@@ -40,6 +40,12 @@ This module develops two foundational results for strongly continuous one-parame
    `HilbertSemigroups.invariantRestriction`), yielding a complex eigenpair `(σ, τ, x, y)`
    (`HilbertSemigroups.exists_complex_eigenpair_of_invariant_submodule`), witnessed by
    planar rotation on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Victor Hugo Gonzalez Martinez, Juan Ricardo Muñoz, *Feedback boundary stabilization for the
+  Hirota-Satsuma system with time-delay*, arXiv:2408.15705 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,7 +74,7 @@ theorem mem_orthogonal_range_smulSub_iff {A : H →ₗ.[ℝ] H}
     have hortho : ∀ x : A.domain, ⟪y, c • (x : H) - A x⟫_ℝ = 0 := fun x ↦
       (Submodule.mem_orthogonal' _ y).mp hy _ (LinearMap.mem_range.mpr ⟨x, A.smulSub_apply c x⟩)
     simpa only [starRingEnd_apply, star_trivial] using
-      LinearPMap.exists_adjoint_apply_eq_of_inner_smul_sub_eq_zero hdense hortho
+      (LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hdense).mp hortho
   · rintro ⟨hy, hAy⟩; rw [Submodule.mem_orthogonal']; rintro _ ⟨x, rfl⟩
     rw [A.smulSub_apply, inner_sub_right, inner_smul_right,
       ← (LinearPMap.adjoint_isFormalAdjoint hdense) ⟨y, hy⟩ x, hAy, inner_smul_left,
@@ -126,7 +132,7 @@ private theorem clm_adjoint_resolvent_smul_sub_adjoint {A : H →ₗ.[ℝ] H}
     (hdense : Dense (A.domain : Set H)) (hA : IsMDissipative A)
     {lambda : ℝ} (hlambda : 0 < lambda) (y : A†.domain) :
     ContinuousLinearMap.adjoint (A.resolvent lambda) (lambda • (y : H) - A† y) = (y : H) := by
-  have hmem := hA.mem_resolventSet hlambda
+  have hmem := hA.mem_continuousResolventSet hlambda
   refine ext_inner_right ℝ fun z ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_left, inner_sub_left, real_inner_smul_left]
   let rz : A.domain := ⟨A.resolvent lambda z, LinearPMap.resolvent_mem_domain hmem z⟩
@@ -155,7 +161,7 @@ Hilbert-space adjoint `A†`. -/
 theorem adjoint_isMDissipative_of_isMDissipative {A : H →ₗ.[ℝ] H}
     (hdense : Dense (A.domain : Set H)) (hA : IsMDissipative A) : IsMDissipative A† := by
   refine (adjoint_isDissipative_of_isMDissipative hdense hA).isMDissipative one_pos fun z ↦ ?_
-  have hmem := hA.mem_resolventSet one_pos
+  have hmem := hA.mem_continuousResolventSet one_pos
   let w : H := ContinuousLinearMap.adjoint (A.resolvent 1) z
   have hpair : ∀ x : A.domain, ⟪(1 : ℝ) • w - z, (x : H)⟫_ℝ = ⟪w, A x⟫_ℝ := by
     intro x
@@ -281,7 +287,7 @@ theorem bot_zero_not_dense_not_isMDissipative {H : Type*} [NormedAddCommGroup H]
   have hgraph : (A.graph : Set (H × H)) = {(0, 0)} := by
     ext p; rw [SetLike.mem_coe, LinearPMap.mem_graph_iff, Set.mem_singleton_iff]
     refine ⟨fun ⟨u, hu1, hu2⟩ ↦ ?_, fun hp ↦ ⟨0, by simp [hp], by simp [hp]⟩⟩
-    have hu0 : (u : H) = 0 := by simpa [A] using u.2
+    have hu0 : (u : H) = 0 := by simpa [A] using u.property
     have h0 : u = (0 : A.domain) := Subtype.ext hu0
     exact Prod.ext (hu1.symm.trans hu0) (hu2.symm.trans (by rw [h0, LinearPMap.map_zero]))
   have hclosed : A.IsClosed := by
@@ -293,7 +299,7 @@ theorem bot_zero_not_dense_not_isMDissipative {H : Type*} [NormedAddCommGroup H]
     rw [Submodule.bot_coe, closure_singleton] at hmem; exact hx₀ hmem
   have hnotM : ¬ IsMDissipative A := by
     rintro ⟨-, lambda, -, hsurj⟩; obtain ⟨u, hu⟩ := hsurj x₀
-    have h0 : u = (0 : A.domain) := Subtype.ext (by simpa [A] using u.2)
+    have h0 : u = (0 : A.domain) := Subtype.ext (by simpa [A] using u.property)
     rw [h0] at hu; dsimp only at hu
     rw [ZeroMemClass.coe_zero, LinearPMap.map_zero, smul_zero, sub_zero] at hu; exact hx₀ hu.symm
   have hadjTop : A.graph.adjoint = ⊤ := by
@@ -317,12 +323,12 @@ private def finSuppL2 : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
   add_mem' := by
     rintro x y ⟨Nx, hx⟩ ⟨Ny, hy⟩
     refine ⟨max Nx Ny, fun n hn ↦ ?_⟩
-    rw [lp.coeFn_add, Pi.add_apply, hx n (le_trans (le_max_left _ _) hn),
+    rw [FunLike.coe_add, Pi.add_apply, hx n (le_trans (le_max_left _ _) hn),
       hy n (le_trans (le_max_right _ _) hn), add_zero]
   zero_mem' := ⟨0, fun _ _ ↦ rfl⟩
   smul_mem' := by
     rintro c x ⟨N, hx⟩
-    exact ⟨N, fun n hn ↦ by rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hx n hn, mul_zero]⟩
+    exact ⟨N, fun n hn ↦ by rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hx n hn, mul_zero]⟩
 
 private theorem dense_finSuppL2 : Dense (finSuppL2 : Set (lp (fun _ : ℕ ↦ ℝ) 2)) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
@@ -331,7 +337,7 @@ private theorem dense_finSuppL2 : Dense (finSuppL2 : Set (lp (fun _ : ℕ ↦ �
   have hsin : lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (1 : ℝ) ∈ finSuppL2 :=
     ⟨n + 1, fun m hm ↦ by rw [lp.coeFn_single, Pi.single_eq_of_ne (by omega)]⟩
   simpa only [lp.inner_single_right, RCLike.inner_apply, conj_trivial, one_mul,
-    lp.coeFn_zero, Pi.zero_apply] using (Submodule.mem_orthogonal' _ z).mp hz _ hsin
+    FunLike.coe_zero, Pi.zero_apply] using (Submodule.mem_orthogonal' _ z).mp hz _ hsin
 
 private def invSuccL2 : lp (fun _ : ℕ ↦ ℝ) 2 :=
   ⟨fun n : ℕ ↦ (n + 1 : ℝ)⁻¹, memℓp_gen <| by
@@ -368,7 +374,7 @@ theorem finSuppNegId_not_isClosed_not_isMDissipative :
     let f : S2 → S2 × S2 := fun x ↦ (x, -x)
     have hpre : f ⁻¹' (A.graph : Set (S2 × S2)) = (finSuppL2 : Set S2) := by
       ext x; rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, LinearPMap.mem_graph_iff]
-      exact ⟨fun ⟨u, hu1, _⟩ ↦ by change (u : S2) = x at hu1; rw [← hu1]; exact u.2,
+      exact ⟨fun ⟨u, hu1, _⟩ ↦ by change (u : S2) = x at hu1; rw [← hu1]; exact u.property,
         fun hx ↦ ⟨⟨x, hx⟩, rfl, rfl⟩⟩
     have hcl : IsClosed (finSuppL2 : Set S2) :=
       hpre ▸ hclosed.preimage (continuous_id.prodMk continuous_neg)
@@ -381,7 +387,7 @@ theorem finSuppNegId_not_isClosed_not_isMDissipative :
     have hinv_eq : (lambda + 1) • (x : S2) = invSuccL2 := by
       change lambda • (x : S2) - (-(x : S2)) = invSuccL2 at hx
       rw [sub_neg_eq_add] at hx; rw [add_smul, one_smul]; exact hx
-    exact hinvNotMem (hinv_eq ▸ finSuppL2.smul_mem (lambda + 1) x.2)
+    exact hinvNotMem (hinv_eq ▸ finSuppL2.smul_mem (lambda + 1) x.property)
   exact ⟨A, dense_finSuppL2, hA, hA_adj, hnotClosed, hnotM⟩
 
 end AdjointSharpness
@@ -487,7 +493,7 @@ private def avgOp (S : StronglyContinuousSemigroup X) (M : Submodule ℝ X)
     [FiniteDimensional ℝ M] (hinv : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ M, S.realOperator t x ∈ M)
     (t : ℝ) (ht : 0 < t) : M →ₗ[ℝ] M where
   toFun x := ⟨(1 / t) • ∫ s in Set.Ioc 0 t, S.realOperator s (x : X),
-    average_orbit_mem_of_invariant S M hinv ht x.2⟩
+    average_orbit_mem_of_invariant S M hinv ht x.property⟩
   map_add' x y := Subtype.ext <| by
     have hfun : (fun s ↦ S.realOperator s ((x + y : M) : X)) =
         fun s ↦ S.realOperator s (x : X) + S.realOperator s (y : X) :=
@@ -517,13 +523,13 @@ private theorem exists_pos_surjective_avgOp (S : StronglyContinuousSemigroup X)
     change Tendsto (fun t i j ↦ LinearMap.toMatrix b b (avgL t) i j)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds fun i j ↦ (1 : Matrix _ _ ℝ) i j)
     rw [tendsto_pi_nhds]; intro i; rw [tendsto_pi_nhds]; intro j
-    have hlim := ((LinearMap.continuous_of_finiteDimensional
-      ((Finsupp.lapply i).comp b.repr.toLinearMap : M →ₗ[ℝ] ℝ)).continuousAt.tendsto).comp
-      (htend (b j))
-    have hid : ((Finsupp.lapply i).comp b.repr.toLinearMap) (b j) =
+    let f : M →ₗ[ℝ] ℝ := (FunLike.evalLinearMap ℝ _ i).comp b.repr.toLinearMap
+    have hlim :=
+      ((LinearMap.continuous_of_finiteDimensional f).continuousAt.tendsto).comp (htend (b j))
+    have hid : f (b j) =
         (1 : Matrix (Fin (Module.finrank ℝ M)) (Fin (Module.finrank ℝ M)) ℝ) i j := by
-      simp [Matrix.one_apply, b.repr_self, Finsupp.single_apply, eq_comm]
-    rw [hid] at hlim; exact hlim.congr fun t ↦ by simp [LinearMap.toMatrix_apply]
+      simp [f, Matrix.one_apply, b.repr_self, Finsupp.single_apply]
+    rw [hid] at hlim; exact hlim.congr fun t ↦ by simp [f, LinearMap.toMatrix_apply]
   have hdet : Tendsto (fun t ↦ (LinearMap.toMatrix b b (avgL t)).det)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
     have hcont : Continuous (Matrix.det :
@@ -557,11 +563,11 @@ theorem generator_mem_of_finiteDimensional (S : StronglyContinuousSemigroup X)
     (M : Submodule ℝ X) [FiniteDimensional ℝ M]
     (hinv : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ M, S.realOperator t x ∈ M) (x : M) :
     S.generator ⟨(x : X), S.generator_domain.symm ▸
-      submodule_le_domain_of_finiteDimensional S M hinv x.2⟩ ∈ M := by
-  have hxdom : (x : X) ∈ S.domain := submodule_le_domain_of_finiteDimensional S M hinv x.2
+      submodule_le_domain_of_finiteDimensional S M hinv x.property⟩ ∈ M := by
+  have hxdom : (x : X) ∈ S.domain := submodule_le_domain_of_finiteDimensional S M hinv x.property
   refine M.isClosed_of_finiteDimensional.mem_of_tendsto (S.generator_tendsto ⟨(x : X), hxdom⟩) ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  exact M.smul_mem (1 / t) (M.sub_mem (hinv t ht.le (x : X) x.2) x.2)
+  exact M.smul_mem (1 / t) (M.sub_mem (hinv t ht.le (x : X) x.property) x.property)
 
 /-- The `ℝ`-linear endomorphism of a finite-dimensional `S`-invariant subspace `M` obtained by
 restricting `S.generator` to `M`. -/
@@ -569,17 +575,17 @@ def invariantRestriction (S : StronglyContinuousSemigroup X) (M : Submodule ℝ 
     [FiniteDimensional ℝ M] (hinv : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ M, S.realOperator t x ∈ M) :
     M →ₗ[ℝ] M where
   toFun x := ⟨S.generator ⟨(x : X), S.generator_domain.symm ▸
-    submodule_le_domain_of_finiteDimensional S M hinv x.2⟩,
+    submodule_le_domain_of_finiteDimensional S M hinv x.property⟩,
     generator_mem_of_finiteDimensional S M hinv x⟩
   map_add' x y := Subtype.ext <| by
     let d : M → S.generator.domain := fun z ↦ ⟨(z : X), S.generator_domain.symm ▸
-      submodule_le_domain_of_finiteDimensional S M hinv z.2⟩
+      submodule_le_domain_of_finiteDimensional S M hinv z.property⟩
     have hsum : d (x + y) = d x + d y := Subtype.ext rfl
     change S.generator (d (x + y)) = S.generator (d x) + S.generator (d y)
     rw [hsum, LinearPMap.map_add]
   map_smul' c x := Subtype.ext <| by
     let d : M → S.generator.domain := fun z ↦ ⟨(z : X), S.generator_domain.symm ▸
-      submodule_le_domain_of_finiteDimensional S M hinv z.2⟩
+      submodule_le_domain_of_finiteDimensional S M hinv z.property⟩
     have hsm : d (c • x) = c • d x := Subtype.ext rfl
     change S.generator (d (c • x)) = c • S.generator (d x)
     rw [hsm, LinearPMap.map_smul]
@@ -590,7 +596,7 @@ theorem invariantRestriction_apply (S : StronglyContinuousSemigroup X) (M : Subm
     [FiniteDimensional ℝ M] (hinv : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ M, S.realOperator t x ∈ M) (x : M) :
     ((invariantRestriction S M hinv x : M) : X) =
       S.generator ⟨(x : X), S.generator_domain.symm ▸
-        submodule_le_domain_of_finiteDimensional S M hinv x.2⟩ := by
+        submodule_le_domain_of_finiteDimensional S M hinv x.property⟩ := by
   rw [invariantRestriction]; rfl
 
 /-- **Complex eigenpairs on finite-dimensional semigroup-invariant subspaces**: if `M` is a
@@ -611,9 +617,10 @@ theorem exists_generator_complex_eigenpair_of_invariant_submodule
     (hinv : ∀ t : ℝ, 0 ≤ t → ∀ x ∈ M, S.realOperator t x ∈ M) :
     ∃ (σ τ : ℝ) (x y : M), (x ≠ 0 ∨ y ≠ 0) ∧
       S.generator ⟨(x : X), S.generator_domain.symm ▸
-        submodule_le_domain_of_finiteDimensional S M hinv x.2⟩ = σ • (x : X) - τ • (y : X) ∧
+        submodule_le_domain_of_finiteDimensional S M hinv x.property⟩ = σ • (x : X) - τ • (y : X) ∧
       S.generator ⟨(y : X), S.generator_domain.symm ▸
-        submodule_le_domain_of_finiteDimensional S M hinv y.2⟩ = τ • (x : X) + σ • (y : X) := by
+        submodule_le_domain_of_finiteDimensional S M hinv y.property⟩ =
+          τ • (x : X) + σ • (y : X) := by
   obtain ⟨σ, τ, x, y, hxy, hx, hy⟩ := exists_complex_eigenpair_of_invariant_submodule S M hinv
   exact ⟨σ, τ, x, y, hxy,
     by simpa only [invariantRestriction_apply, Submodule.coe_sub, Submodule.coe_smul] using

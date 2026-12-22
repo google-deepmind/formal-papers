@@ -216,15 +216,15 @@ lemma exists_dedup_indecomposables {n : ℕ} (Q : Fin n → ModuleCat.{u} Λ) :
     (hrep_eq a (rep a) (hrep_iso a)).symm
   let S : Finset (Fin n) := Finset.univ.image rep
   let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨S.card, fun i ↦ Q (eS i).1, fun i ↦ ⟨(eS i).1, rfl⟩, fun a ↦ ?_, fun i j hij ⟨e⟩ ↦ ?_⟩
+  refine ⟨S.card, fun i ↦ Q (eS i).val, fun i ↦ ⟨(eS i).val, rfl⟩, fun a ↦ ?_, fun i j hij ⟨e⟩ ↦ ?_⟩
   · refine ⟨eS.symm ⟨rep a, Finset.mem_image_of_mem rep (Finset.mem_univ a)⟩, ?_⟩
     simpa using hrep_iso a
-  · obtain ⟨a, _, ha⟩ := Finset.mem_image.mp (eS i).2
-    obtain ⟨b, _, hb⟩ := Finset.mem_image.mp (eS j).2
-    have h1 : rep (eS i).1 = (eS i).1 := by rw [← ha, hrep_idem]
-    have h2 : rep (eS j).1 = (eS j).1 := by rw [← hb, hrep_idem]
-    have h3 : rep (eS i).1 = rep (eS j).1 := hrep_eq _ _ ⟨e⟩
-    have h4 : (eS i).1 = (eS j).1 := h1.symm.trans (h3.trans h2)
+  · obtain ⟨a, _, ha⟩ := Finset.mem_image.mp (eS i).property
+    obtain ⟨b, _, hb⟩ := Finset.mem_image.mp (eS j).property
+    have h1 : rep (eS i).val = (eS i).val := by rw [← ha, hrep_idem]
+    have h2 : rep (eS j).val = (eS j).val := by rw [← hb, hrep_idem]
+    have h3 : rep (eS i).val = rep (eS j).val := hrep_eq _ _ ⟨e⟩
+    have h4 : (eS i).val = (eS j).val := h1.symm.trans (h3.trans h2)
     exact hij (eS.injective (Subtype.ext h4))
 
 /-- Lifting a morphism along an epimorphism `p : Z ⟶ Y` whenever `IsExtOneSplit X (kernel p)`. -/
@@ -784,7 +784,7 @@ theorem exists_radPow_eq_bot {r : ℕ} (U : Fin r → ModuleCat.{u} Λ)
   obtain ⟨J, hJ, hJdim⟩ := Nat.find_spec hSdim_ne
   obtain ⟨a₀, ha₀, y, hyJ, hay0⟩ := hJ.2
   let φy : Ipow N →ₗ[k] (A ⟶ A) :=
-    { toFun := fun a ↦ a.1 ≫ y
+    { toFun := fun a ↦ a.val ≫ y
       map_add' := fun _ _ ↦ Preadditive.add_comp _ _ _ _ _ _
       map_smul' := fun c _ ↦ smul_comp_hom (k := k) c _ _ }
   let J' : Submodule k (A ⟶ A) := LinearMap.range φy
@@ -838,13 +838,13 @@ variable {k Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ]
 and all non-isomorphic endomorphisms `U_i ⟶ U_i`. -/
 @[expose] noncomputable def radKernel {r : ℕ} (U : Fin r → ModuleCat.{u} Λ) (i : Fin r) :
     Submodule Λ (U i) :=
-  (⨆ (j : {j : Fin r // j ≠ i}) (φ : U j.1 ⟶ U i), LinearMap.range φ.hom) ⊔
+  (⨆ (j : {j : Fin r // j ≠ i}) (φ : U j.val ⟶ U i), LinearMap.range φ.hom) ⊔
   (⨆ (h : U i ⟶ U i) (_ : ¬ IsIso h), LinearMap.range h.hom)
 
 @[simp]
 lemma mem_radKernel_iff {r : ℕ} (U : Fin r → ModuleCat.{u} Λ) (i : Fin r) (x : U i) :
     x ∈ radKernel U i ↔
-      x ∈ (⨆ (j : {j : Fin r // j ≠ i}) (φ : U j.1 ⟶ U i), LinearMap.range φ.hom) ⊔
+      x ∈ (⨆ (j : {j : Fin r // j ≠ i}) (φ : U j.val ⟶ U i), LinearMap.range φ.hom) ⊔
         (⨆ (h : U i ⟶ U i) (_ : ¬ IsIso h), LinearMap.range h.hom) :=
   Iff.rfl
 
@@ -886,7 +886,7 @@ lemma mem_radKernel_of_isFinDimTorsionClass {r : ℕ} (U : Fin r → ModuleCat.{
   let A := biproduct U
   have hWA : W A := prop_biproduct_fin U hWU
   let Gen : Set (U i) :=
-    (⋃ (j : {j : Fin r // j ≠ i}) (φ : U j.1 ⟶ U i), Set.range φ.hom) ∪
+    (⋃ (j : {j : Fin r // j ≠ i}) (φ : U j.val ⟶ U i), Set.range φ.hom) ∪
     (⋃ (h : U i ⟶ U i) (_ : ¬ IsIso h), Set.range h.hom)
   have hK_eq_span : radKernel U i = Submodule.span Λ Gen := by
     refine le_antisymm ?_ ?_
@@ -913,13 +913,13 @@ lemma mem_radKernel_of_isFinDimTorsionClass {r : ℕ} (U : Fin r → ModuleCat.{
     · obtain ⟨j, hg⟩ := Set.mem_iUnion.mp hg
       obtain ⟨φ, x, rfl⟩ := Set.mem_iUnion.mp hg
       have hle : LinearMap.range φ.hom ≤ radKernel U i :=
-        le_trans (le_iSup₂ (f := fun (j : {j : Fin r // j ≠ i}) (φ : U j.1 ⟶ U i) ↦
+        le_trans (le_iSup₂ (f := fun (j : {j : Fin r // j ≠ i}) (φ : U j.val ⟶ U i) ↦
           LinearMap.range φ.hom) j φ) le_sup_left
       let ψ : A ⟶ ModuleCat.of Λ (radKernel U i) :=
-        biproduct.π U j.1 ≫
+        biproduct.π U j.val ≫
           ModuleCat.ofHom (φ.hom.codRestrict (radKernel U i) fun z ↦ hle ⟨z, rfl⟩)
-      exact ⟨ψ, (biproduct.ι U j.1).hom x, by
-        change φ.hom ((biproduct.ι U j.1 ≫ biproduct.π U j.1).hom x) = φ.hom x
+      exact ⟨ψ, (biproduct.ι U j.val).hom x, by
+        change φ.hom ((biproduct.ι U j.val ≫ biproduct.π U j.val).hom x) = φ.hom x
         simp⟩
     · obtain ⟨h, hg⟩ := Set.mem_iUnion.mp hg
       obtain ⟨hh, x, rfl⟩ := Set.mem_iUnion.mp hg
@@ -939,7 +939,7 @@ lemma mem_radKernel_of_isFinDimTorsionClass {r : ℕ} (U : Fin r → ModuleCat.{
     have hex : ∀ t : Fin (Module.finrank k (radKernel U i)),
         ∃ s : Finset (U i), (s : Set (U i)) ⊆ Gen ∧
           (bK t : U i) ∈ Submodule.span Λ (s : Set (U i)) := fun t ↦
-      Submodule.mem_span_finite_of_mem_span (hK_eq_span ▸ (bK t).2)
+      Submodule.mem_span_finite_of_mem_span (hK_eq_span ▸ (bK t).property)
     choose s hsGen hsmem using hex
     refine ⟨Finset.univ.biUnion s, ?_, fun t ↦ ?_⟩
     · intro x hx
@@ -948,7 +948,7 @@ lemma mem_radKernel_of_isFinDimTorsionClass {r : ℕ} (U : Fin r → ModuleCat.{
     · exact Submodule.span_mono (Finset.subset_biUnion_of_mem s (Finset.mem_univ t)) (hsmem t)
   obtain ⟨Sgen, hSgen_sub, hSgen_span⟩ := hfin_supp
   let eS : Fin Sgen.card ≃ Sgen := (Fintype.equivFinOfCardEq (by simp)).symm
-  choose φg hφg using fun t : Fin Sgen.card ↦ hGen_mem (eS t).1 (hSgen_sub (eS t).2)
+  choose φg hφg using fun t : Fin Sgen.card ↦ hGen_mem (eS t).val (hSgen_sub (eS t).property)
   let πK : (⨁ fun _ : Fin Sgen.card ↦ A) ⟶ ModuleCat.of Λ (radKernel U i) := biproduct.desc φg
   have hEpi_πK : Epi πK := by
     rw [ModuleCat.epi_iff_surjective]
@@ -1050,21 +1050,21 @@ private lemma ker_radProjB_eq_radFiltration_one {r : ℕ} (U : Fin r → ModuleC
         (radFiltration (k := k) U hfin hind hneq 1).comap (biproduct.ι U i).hom := by
       refine sup_le (iSup₂_le fun j φ ↦ ?_) (iSup₂_le fun h hh ↦ ?_)
       · rintro _ ⟨z, rfl⟩
-        let a : A ⟶ A := biproduct.π U j.1 ≫ φ ≫ biproduct.ι U i
+        let a : A ⟶ A := biproduct.π U j.val ≫ φ ≫ biproduct.ι U i
         have haI : a ∈ radPow (k := k) U hfin hind hneq 1 := by
           rw [radPow_one_eq U hfin hind hneq]
           intro l
-          by_cases hlj : l = j.1
+          by_cases hlj : l = j.val
           · have hz : biproduct.ι U l ≫ a ≫ biproduct.π U l = 0 := by
               rw [hlj]
-              simp [a, biproduct.ι_π_ne U j.2.symm]
+              simp [a, biproduct.ι_π_ne U j.property.symm]
             rw [hz]; exact not_isIso_zero_of_indecomposable (hind l)
           · have hz : biproduct.ι U l ≫ a ≫ biproduct.π U l = 0 := by
               simp [a, biproduct.ι_π_ne_assoc U hlj]
             rw [hz]; exact not_isIso_zero_of_indecomposable (hind l)
         refine Submodule.mem_iSup_of_mem a (Submodule.mem_iSup_of_mem haI
-          ⟨(biproduct.ι U j.1).hom z, ?_⟩)
-        change (biproduct.ι U j.1 ≫ a).hom z = (biproduct.ι U i).hom (φ.hom z)
+          ⟨(biproduct.ι U j.val).hom z, ?_⟩)
+        change (biproduct.ι U j.val ≫ a).hom z = (biproduct.ι U i).hom (φ.hom z)
         simp [a]
       · rintro _ ⟨z, rfl⟩
         let a : A ⟶ A := biproduct.π U i ≫ h ≫ biproduct.ι U i
@@ -1145,17 +1145,18 @@ private lemma radFiltration_quot_mem {r : ℕ} (U : Fin r → ModuleCat.{u} Λ)
   let Qs := ModuleCat.of Λ (F s ⧸ (F (s + 1)).comap (F s).subtype)
   have hmap_ker : ∀ l : Fin d, F 1 ≤ LinearMap.ker
       (((F (s + 1)).comap (F s).subtype).mkQ.comp
-        ((bs l).1.hom.codRestrict (F s) fun x ↦
-          Submodule.mem_iSup_of_mem (bs l).1 (Submodule.mem_iSup_of_mem (bs l).2 ⟨x, rfl⟩))) :=
+        ((bs l).val.hom.codRestrict (F s) fun x ↦
+          Submodule.mem_iSup_of_mem (bs l).val (Submodule.mem_iSup_of_mem
+              (bs l).property ⟨x, rfl⟩))) :=
     fun l ↦ by
     refine iSup₂_le fun a ha ↦ ?_
     rw [radPow_one_eq U hfin hind hneq] at ha
     rintro _ ⟨x, rfl⟩
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
-    change (a ≫ (bs l).1).hom x ∈ F (s + 1)
-    exact Submodule.mem_iSup_of_mem (a ≫ (bs l).1)
-      (Submodule.mem_iSup_of_mem (Submodule.subset_span ⟨a, ha, (bs l).1, (bs l).2, rfl⟩)
+    change (a ≫ (bs l).val).hom x ∈ F (s + 1)
+    exact Submodule.mem_iSup_of_mem (a ≫ (bs l).val)
+      (Submodule.mem_iSup_of_mem (Submodule.subset_span ⟨a, ha, (bs l).val, (bs l).property, rfl⟩)
         ⟨x, rfl⟩)
   let ψ (l : Fin d) : ModuleCat.of Λ (A ⧸ F 1) ⟶ Qs :=
     ModuleCat.ofHom ((F 1).liftQ _ (hmap_ker l))
@@ -1164,28 +1165,28 @@ private lemma radFiltration_quot_mem {r : ℕ} (U : Fin r → ModuleCat.{u} Λ)
     rw [ModuleCat.epi_iff_surjective]
     intro q
     induction q using Submodule.Quotient.induction_on with | _ y =>
-    have hRange_le : F s ≤ ⨆ l : Fin d, LinearMap.range (bs l).1.hom := by
+    have hRange_le : F s ≤ ⨆ l : Fin d, LinearMap.range (bs l).val.hom := by
       refine iSup₂_le fun a ha ↦ ?_
       rintro _ ⟨x, rfl⟩
-      have hval : a = ∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).1 := by
+      have hval : a = ∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).val := by
         have h : (⟨a, ha⟩ : Ipow s) = ∑ l : Fin d, bs.repr ⟨a, ha⟩ l • bs l :=
           (bs.sum_repr ⟨a, ha⟩).symm
         calc a = (Ipow s).subtype (∑ l : Fin d, bs.repr ⟨a, ha⟩ l • bs l) :=
               congrArg (Ipow s).subtype h
-          _ = ∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).1 := by
+          _ = ∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).val := by
             rw [map_sum]; refine Finset.sum_congr rfl fun l _ ↦ ?_; rw [map_smul]; rfl
       rw [hval]
-      change (∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).1).hom x ∈ _
+      change (∑ l : Fin d, bs.repr ⟨a, ha⟩ l • (bs l).val).hom x ∈ _
       rw [ModuleCat.hom_sum, LinearMap.coe_sum, Finset.sum_apply]
       refine Submodule.sum_mem _ fun l _ ↦ ?_
-      change algebraMap k Λ (bs.repr ⟨a, ha⟩ l) • (bs l).1.hom x ∈ _
-      exact Submodule.smul_mem _ _ (le_iSup (fun l ↦ LinearMap.range (bs l).1.hom) l ⟨x, rfl⟩)
-    have hsup_eq : (⨆ l : Fin d, LinearMap.range (bs l).1.hom) =
-        LinearMap.range (biproduct.desc (fun l : Fin d ↦ (bs l).1)).hom := by
+      change algebraMap k Λ (bs.repr ⟨a, ha⟩ l) • (bs l).val.hom x ∈ _
+      exact Submodule.smul_mem _ _ (le_iSup (fun l ↦ LinearMap.range (bs l).val.hom) l ⟨x, rfl⟩)
+    have hsup_eq : (⨆ l : Fin d, LinearMap.range (bs l).val.hom) =
+        LinearMap.range (biproduct.desc (fun l : Fin d ↦ (bs l).val)).hom := by
       refine le_antisymm (iSup_le fun l ↦ ?_) ?_
       · rintro _ ⟨x, rfl⟩
         refine ⟨(biproduct.ι (fun _ : Fin d ↦ A) l).hom x, ?_⟩
-        change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).1).hom x = _
+        change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).val).hom x = _
         rw [biproduct.ι_desc]
       · rintro _ ⟨z, rfl⟩
         have hz : z = ∑ l : Fin d, (biproduct.ι (fun _ : Fin d ↦ A) l).hom
@@ -1197,16 +1198,16 @@ private lemma radFiltration_quot_mem {r : ℕ} (U : Fin r → ModuleCat.{u} Λ)
           rfl
         rw [hz, map_sum]
         refine Submodule.sum_mem _ fun l _ ↦ ?_
-        change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).1).hom _ ∈ _
+        change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).val).hom _ ∈ _
         rw [biproduct.ι_desc]
-        exact le_iSup (fun l ↦ LinearMap.range (bs l).1.hom) l ⟨_, rfl⟩
-    obtain ⟨z, hz⟩ := hsup_eq ▸ hRange_le y.2
+        exact le_iSup (fun l ↦ LinearMap.range (bs l).val.hom) l ⟨_, rfl⟩
+    obtain ⟨z, hz⟩ := hsup_eq ▸ hRange_le y.property
     let qz : biproduct (C := ModuleCat.{u} Λ) (fun _ : Fin d ↦ ModuleCat.of Λ (A ⧸ F 1)) :=
       ∑ l : Fin d, (biproduct.ι (fun _ : Fin d ↦ ModuleCat.of Λ (A ⧸ F 1)) l).hom
         ((F 1).mkQ ((biproduct.π (fun _ : Fin d ↦ A) l).hom z))
     refine ⟨qz, ?_⟩
     have hy_sum : (y : A) = ∑ l : Fin d,
-        (bs l).1.hom ((biproduct.π (fun _ : Fin d ↦ A) l).hom z) := by
+        (bs l).val.hom ((biproduct.π (fun _ : Fin d ↦ A) l).hom z) := by
       rw [← hz]
       have hzt : z = ∑ l : Fin d, (biproduct.ι (fun _ : Fin d ↦ A) l).hom
           ((biproduct.π (fun _ : Fin d ↦ A) l).hom z) := by
@@ -1218,11 +1219,11 @@ private lemma radFiltration_quot_mem {r : ℕ} (U : Fin r → ModuleCat.{u} Λ)
       conv_lhs => rw [hzt]
       rw [map_sum]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).1).hom _ = _
+      change (biproduct.ι (fun _ : Fin d ↦ A) l ≫ biproduct.desc fun l ↦ (bs l).val).hom _ = _
       rw [biproduct.ι_desc]
-    have hy_sub : y = ∑ l : Fin d, (⟨(bs l).1.hom ((biproduct.π (fun _ : Fin d ↦ A) l).hom z),
-        Submodule.mem_iSup_of_mem (bs l).1
-          (Submodule.mem_iSup_of_mem (bs l).2 ⟨_, rfl⟩)⟩ : F s) := by
+    have hy_sub : y = ∑ l : Fin d, (⟨(bs l).val.hom ((biproduct.π (fun _ : Fin d ↦ A) l).hom z),
+        Submodule.mem_iSup_of_mem (bs l).val
+          (Submodule.mem_iSup_of_mem (bs l).property ⟨_, rfl⟩)⟩ : F s) := by
       apply Subtype.ext; simpa using hy_sum
     change πs.hom qz = ((F (s + 1)).comap (F s).subtype).mkQ y
     rw [hy_sub, map_sum]

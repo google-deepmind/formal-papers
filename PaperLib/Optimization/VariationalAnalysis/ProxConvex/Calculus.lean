@@ -66,6 +66,8 @@ and Lipschitz step-length bounds for prox-convex functionals:
   Hilbert Spaces*, 2nd ed., Springer, 2017, doi:10.1007/978-3-319-48311-5.
 - R. Tyrrell Rockafellar and Roger J.-B. Wets, *Variational Analysis*, Grundlehren der
   mathematischen Wissenschaften, Springer, 1998, doi:10.1007/978-3-642-02431-3.
+* José de Brito, Felipe Lara, Tran Van Thang, *Splitting Proximal Point Algorithms for the Sum
+  of Prox-Convex Functions*, arXiv:2601.06970 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

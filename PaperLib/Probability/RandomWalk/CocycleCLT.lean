@@ -53,6 +53,12 @@ second-countability or local compactness of the acting monoid `G`:
 * `ProbabilityTheory.cocycleCenterVariance_eq_zero_iff`,
   `ProbabilityTheory.cocycleCenterVariance_pos_of_exists_ne`: characterization of zero variance
   and support-point criterion for strict positivity of the limiting variance.
+
+## References
+
+* Constantin Kogler, Tassilo Schwarz, Samuel Kittle, *Optimal Initialization in Depth: Lyapunov
+  Initialization and Limit Theorems for Deep Leaky ReLU Networks*, arXiv:2602.10949 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,21 +363,21 @@ private lemma cocycle_martingaleDiffArray_props {G X : Type*} [Monoid G] [MulAct
       rowPredictableQuadVar ξ (fun _ ↦ walkPrefixFiltration (G := G)) id (fun _ ↦ P) l =ᵐ[P]
         fun ω ↦ (l : ℝ)⁻¹ * ∑ k ∈ Finset.range l, V (walkTrajectory ω x k) := by
     have hall : ∀ k : Fin l, ∀ᵐ ω ∂P,
-        (P[fun ω' ↦ ξ l k.1 ω' ^ 2 | walkPrefixFiltration (G := G) k.1]) ω =
-          (l : ℝ)⁻¹ * V (walkTrajectory ω x k.1) := by
+        (P[fun ω' ↦ ξ l k.val ω' ^ 2 | walkPrefixFiltration (G := G) k.val]) ω =
+          (l : ℝ)⁻¹ * V (walkTrajectory ω x k.val) := by
       intro k
-      have hsq_eq : (fun ω' ↦ ξ l k.1 ω' ^ 2) =
-          fun ω' ↦ (l : ℝ)⁻¹ * (c₀ (ω' k.1) (walkTrajectory ω' x k.1) - lam) ^ 2 := by
+      have hsq_eq : (fun ω' ↦ ξ l k.val ω' ^ 2) =
+          fun ω' ↦ (l : ℝ)⁻¹ * (c₀ (ω' k.val) (walkTrajectory ω' x k.val) - lam) ^ 2 := by
         ext ω'
         simp only [ξ, hl, ↓reduceIte, div_pow, Real.sq_sqrt (Nat.cast_nonneg l)]
         ring
       rw [hsq_eq]
       filter_upwards [condExp_smul (μ := P) (l : ℝ)⁻¹
-        (fun ω' ↦ (c₀ (ω' k.1) (walkTrajectory ω' x k.1) - lam) ^ 2)
-        (walkPrefixFiltration (G := G) k.1),
-        condExp_walkPrefix_step_eq μ hsq_meas hB2_int hB2_bdd x k.1] with ω hsmul hcond
-      change P[(l : ℝ)⁻¹ • (fun ω' ↦ (c₀ (ω' k.1) (walkTrajectory ω' x k.1) - lam) ^ 2) |
-        walkPrefixFiltration (G := G) k.1] ω = (l : ℝ)⁻¹ * V (walkTrajectory ω x k.1)
+        (fun ω' ↦ (c₀ (ω' k.val) (walkTrajectory ω' x k.val) - lam) ^ 2)
+        (walkPrefixFiltration (G := G) k.val),
+        condExp_walkPrefix_step_eq μ hsq_meas hB2_int hB2_bdd x k.val] with ω hsmul hcond
+      change P[(l : ℝ)⁻¹ • (fun ω' ↦ (c₀ (ω' k.val) (walkTrajectory ω' x k.val) - lam) ^ 2) |
+        walkPrefixFiltration (G := G) k.val] ω = (l : ℝ)⁻¹ * V (walkTrajectory ω x k.val)
       rw [hsmul]
       simp only [Pi.smul_apply, smul_eq_mul]
       rw [hcond]

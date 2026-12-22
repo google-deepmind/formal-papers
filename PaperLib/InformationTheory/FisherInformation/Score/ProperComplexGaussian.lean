@@ -60,6 +60,11 @@ Lean axioms.
   `InformationTheory.exists_properComplexGaussian_fin2_cramerRao_attained`,
   `InformationTheory.fisherInfo_properComplexGaussian_fin2_zero_eq_top`: zero-noise Dirac
   singularity (`fisherInfo = ∞` when `μ' ≠ 0`) and concrete `Fin 2` attainment witnesses.
+
+## References
+
+* Jie Yang, Chao-Kai Wen, Shi Jin, *Hybrid Active and Passive Sensing for SLAM in Wireless
+  Communication Systems*, arXiv:2203.10267 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,8 +142,8 @@ theorem HasScoreAt.map_measurableEquiv {P : ℝ → Measure Ω₁} {θ : ℝ} {u
     rw [hmap_add, integral_map e.measurable.aemeasurable hf_meas]
     have hw_comp_P : (fun x ↦ w (e x)) =ᵐ[P θ] u := by
       filter_upwards [(ae_map_iff e.measurable.aemeasurable
-        (measurableSet_eq_fun w.1.measurable
-          (u.1.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
+        (measurableSet_eq_fun w.val.measurable
+          (u.val.measurable.comp e.symm.measurable))).mp hw_ae] with x hx
       simpa using hx
     refine integral_congr_ae ?_
     filter_upwards [e.measurableEmbedding.rnDeriv_map (P θ) μ,

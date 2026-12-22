@@ -7,6 +7,7 @@ public import PaperLib.GroupTheory.PGroup.AgemoOhm
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
 import PaperLib.GroupTheory.Finite.PiNilpotent
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 
 /-!
@@ -40,6 +41,11 @@ standard Lean axioms, together with a concrete `[Nontrivial]` non-abelian witnes
   $Z \trianglelefteq G$ is abelian, $Z \le O_p(G)$, and $C_G(Z) = O_p(G)$.
 - `Subgroup.pCoreCentralizer_three_witness_dihedralGroup_nine`: concrete `[Nontrivial]` non-abelian
   witness on `DihedralGroup 9` at $p = 3$.
+
+## References
+
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +93,7 @@ theorem pCore_quotient_pCore_eq_bot' {p : ℕ} [Fact p.Prime] {G : Type*} [Group
   have hQK : Q ≤ K := (QuotientGroup.ker_mk' Q).symm.le.trans (MonoidHom.ker_le_comap π Kbar)
   obtain ⟨a, ha⟩ := IsPGroup.iff_card.mp (Subgroup.isPGroup_pCore p G)
   obtain ⟨b, hb⟩ := IsPGroup.iff_card.mp (Subgroup.isPGroup_pCore p (G ⧸ Q))
-  let f : K →* Kbar := (π.comp K.subtype).codRestrict Kbar fun x ↦ x.2
+  let f : K →* Kbar := (π.comp K.subtype).codRestrict Kbar fun x ↦ x.property
   have hf_surj : Function.Surjective f := by
     rintro ⟨q, hq⟩; obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective Q q; exact ⟨⟨g, hq⟩, rfl⟩
   have hf_ker : f.ker = Q.subgroupOf K := by
@@ -166,15 +172,15 @@ theorem centralizer_ohm_one_eq_pCore {p : ℕ} [hp : Fact p.Prime] {G : Type*} [
   have hAddZ_pi : IsPiGroup ({p} : Set ℕ) (Multiplicative (Additive Z)) :=
     (isPiGroup_singleton_iff_isPGroup.mpr hZ_p).of_equiv eAddZ.symm
   let α : Qact →* Multiplicative (AddAut (Additive Z)) :=
-    { toFun := fun q ↦ Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (q.1 : G)).toAdditive
+    { toFun := fun q ↦ Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (q.val : G)).toAdditive
       map_one' := by
         change Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (1 : G)).toAdditive = 1
         simp [map_one]; rfl
       map_mul' := fun a b ↦ by
         change Multiplicative.ofAdd
-            (MulAut.conjNormal (H := Z) ((a.1 : G) * (b.1 : G))).toAdditive =
-          Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (a.1 : G)).toAdditive *
-          Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (b.1 : G)).toAdditive
+            (MulAut.conjNormal (H := Z) ((a.val : G) * (b.val : G))).toAdditive =
+          Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (a.val : G)).toAdditive *
+          Multiplicative.ofAdd (MulAut.conjNormal (H := Z) (b.val : G)).toAdditive
         rw [map_mul]; rfl }
   let chain : ℕ → AddSubgroup (Additive Z) :=
     fun i ↦ Subgroup.toAddSubgroup (((⊤ : Subgroup Z).ohm p (e - i)))
@@ -203,7 +209,7 @@ theorem centralizer_ohm_one_eq_pCore {p : ℕ} [hp : Fact p.Prime] {G : Type*} [
       rw [Subgroup.mem_top_ohm_iff_pow_eq_one, pow_one] at hz
       have hzV : (z : G) ∈ V :=
         (Subgroup.mem_ohm_iff_pow_eq_one_of_isMulCommutative Z).mpr
-          ⟨z.2, by rw [pow_one]; exact congrArg Subtype.val hz⟩
+          ⟨z.property, by rw [pow_one]; exact congrArg Subtype.val hz⟩
       have hcomm : (z : G) * g = g * (z : G) :=
         Subgroup.mem_centralizer_iff.mp hgCV (z : G) hzV
       have hfix : MulAut.conjNormal (H := Z) g z = z := Subtype.ext <| by
@@ -222,7 +228,7 @@ theorem centralizer_ohm_one_eq_pCore {p : ℕ} [hp : Fact p.Prime] {G : Type*} [
   have hstab : ∀ q : Qact, ∀ i < e, ∀ x ∈ chain i, -x + (α q).toAdd x ∈ chain (i + 1) :=
     fun q i hi x hx ↦ by
       have hsub : e - i = (e - (i + 1)) + 1 := by omega
-      exact hstab_mul q.1.2 (e - (i + 1)) (Additive.toMul x) (hsub ▸ hx)
+      exact hstab_mul q.val.property (e - (i + 1)) (Additive.toMul x) (hsub ▸ hx)
   have htriv := eq_one_of_isPiGroup_compl_stabilizes_chain hQact_pi hAddZ_pi α chain e h0 he
     (fun _ ↦ inferInstance) hanti hstab ⟨c, Subgroup.mem_zpowers c⟩
   have hc_mem_Q : (c : G) ∈ Q := by
@@ -233,7 +239,7 @@ theorem centralizer_ohm_one_eq_pCore {p : ℕ} [hp : Fact p.Prime] {G : Type*} [
     calc z * (c : G) = ((c : G) * z * (c : G)⁻¹) * (c : G) := by rw [hconj]
       _ = (c : G) * z := by group
   have hord_Q : orderOf (⟨(c : G), hc_mem_Q⟩ : Q) = r := by
-    rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_mk (H := CV) (c : G) c.2, hc_ord]
+    rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_mk (H := CV) (c : G) c.property, hc_ord]
   obtain ⟨t, ht⟩ := Subgroup.isPGroup_pCore p G ⟨(c : G), hc_mem_Q⟩
   exact hrp ((Nat.prime_dvd_prime_iff_eq hr hp.out).mp
     (hr.dvd_of_dvd_pow (hord_Q ▸ orderOf_dvd_of_pow_eq_one ht)))

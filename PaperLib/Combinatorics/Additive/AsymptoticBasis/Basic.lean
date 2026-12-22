@@ -53,6 +53,11 @@ nonbases, sumset truncation, and interval sumset covering:
   `Set.isAsymptoticNonbasisOfOrder_even_two`, `Set.isMaxAsymptoticNonbasisOfOrder_even_two`,
   `Set.not_isMaxAsymptoticNonbasisOfOrder_four_mul_two`,
   `Set.not_Icc_add_mul_subset_nsmul_of_gt`.
+
+## References
+
+* Shi-Qiang Chen, *On a problem of Nathanson related to minimal asymptotic bases and maximal
+  asymptotic nonbases*, arXiv:2609.07361 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

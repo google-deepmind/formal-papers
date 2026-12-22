@@ -3,7 +3,6 @@ module
 public import PaperLib.Probability.FunctionalLimit.Donsker
 public import PaperLib.Probability.StochasticIntegration.WienerIntegral.Basic
 
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 
 /-!
@@ -27,6 +26,11 @@ positive and negative independence witnesses on `stdWienerInfinitePi`.
   Ornstein–Uhlenbeck damping variance `(1 - exp (-2 * θ * T)) / (2 * θ)`.
 * `ProbabilityTheory.exists_wienerIntegralL2_orthogonal_indep_and_nonindep_witness`: active
   `[Nontrivial]` positive and negative independence witnesses on `stdWienerInfinitePi`.
+
+## References
+
+* Christopher W. Curtis, David M. Bortz, *Weak-form Extended Dynamic Mode Decomposition*,
+  arXiv:2607.25950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,43 +53,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω 
 /-- Every continuous function on `ℝ≥0` defines an element of `MemLp · 2 (timeMeasure T)` on each
 finite horizon `T : ℝ≥0`. -/
 theorem memLp_continuous_timeMeasure (T : ℝ≥0) {g : ℝ≥0 → ℝ} (hg : Continuous g) :
-    MemLp g 2 (timeMeasure T) := by
-  obtain ⟨C, hC⟩ := ((isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).image hg).isBounded.exists_norm_le
-  have hsupp : MemLp ((Icc 0 T).indicator g) 2 (timeMeasure T) := by
-    refine MemLp.of_bound (hg.aestronglyMeasurable.indicator measurableSet_Icc) (max C 0) ?_
-    filter_upwards with s
-    by_cases hs : s ∈ Icc 0 T
-    · rw [Set.indicator_of_mem hs]
-      exact (hC (g s) ⟨s, hs, rfl⟩).trans (le_max_left C 0)
-    · rw [Set.indicator_of_notMem hs, norm_zero]
-      exact le_max_right C 0
-  refine hsupp.ae_eq ?_
-  have hae : ∀ᵐ s ∂timeMeasure T, s ∈ Ioc 0 T := by
-    rw [timeMeasure_def]
-    exact ae_restrict_mem measurableSet_Ioc
-  filter_upwards [hae] with s hs
-  exact Set.indicator_of_mem (Ioc_subset_Icc_self hs) _
-
-private lemma integral_timeMeasure_eq_intervalIntegral {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (T : ℝ≥0) (f : ℝ → E) :
-    ∫ s, f (s : ℝ) ∂timeMeasure T = ∫ u in (0 : ℝ)..T, f u := by
-  have hsub : Ioc (0 : ℝ) T ⊆ Ici (0 : ℝ) := fun u hu ↦ mem_Ici.mpr hu.1.le
-  have hmap : (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
-    rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc,
-      NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
-      Measure.restrict_restrict measurableSet_Ici, inter_eq_right.mpr hsub]
-  by_cases hint : IntegrableOn f (Ioc (0 : ℝ) T) volume
-  · have hmeas : AEStronglyMeasurable f ((timeMeasure T).map ((↑) : ℝ≥0 → ℝ)) := by
-      rw [hmap]
-      exact hint.aestronglyMeasurable
-    have hmap_int := integral_map (φ := ((↑) : ℝ≥0 → ℝ))
-      (NNReal.continuous_coe.measurable.aemeasurable) hmeas
-    rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap, hmap_int]
-  · have hnot_map : ¬ Integrable f ((timeMeasure T).map ((↑) : ℝ≥0 → ℝ)) := by
-      rw [hmap]; exact hint
-    have hnot_dom : ¬ Integrable (fun s : ℝ≥0 ↦ f (s : ℝ)) (timeMeasure T) := fun h ↦
-      hnot_map ((NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff).mpr h)
-    rw [intervalIntegral.integral_of_le T.coe_nonneg, integral_undef hnot_dom, integral_undef hint]
+    MemLp g 2 (timeMeasure T) :=
+  hg.memLp_timeMeasure 2 T
 
 private lemma sum_smul_sub_eq_by_parts {E : Type*} [AddCommGroup E] [Module ℝ E]
     (a : ℕ → ℝ) (X : ℕ → E) (hX0 : X 0 = 0) (M : ℕ) :
@@ -393,8 +362,13 @@ theorem norm_wienerIntegralL2_ornsteinUhlenbeck_sq (hB : IsPreBrownianReal B P)
     rw [hs, RCLike.inner_apply, conj_trivial, ← Real.exp_add]
     congr 1
     ring
-  rw [integral_congr_ae hae,
-    integral_timeMeasure_eq_intervalIntegral T (fun u ↦ Real.exp (2 * θ * u - 2 * θ * T))]
+  rw [integral_congr_ae hae, integral_timeMeasure]
+  have hcongr : ∫ r in (0 : ℝ)..T, Real.exp (2 * θ * (r.toNNReal : ℝ) - 2 * θ * T) =
+      ∫ u in (0 : ℝ)..T, Real.exp (2 * θ * u - 2 * θ * T) :=
+    intervalIntegral.integral_congr fun u hu ↦ by
+      rw [uIcc_of_le T.coe_nonneg] at hu
+      rw [Real.coe_toNNReal u hu.1]
+  rw [hcongr]
   have h2θ : 2 * θ ≠ 0 := mul_ne_zero two_ne_zero hθ
   have hderiv : ∀ u ∈ uIcc (0 : ℝ) T,
       HasDerivAt (fun x ↦ Real.exp (2 * θ * x - 2 * θ * T) / (2 * θ))

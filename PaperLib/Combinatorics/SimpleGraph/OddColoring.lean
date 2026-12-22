@@ -1,15 +1,17 @@
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Triangle.Basic
 public import PaperLib.Combinatorics.GraphMinor.Subdivision.Basic
 public import PaperLib.Combinatorics.SimpleGraph.DegenerateMixing
 
 /-!
-# Odd Colorings, Parity Recoloring, and Adjacent Triangles
+# Odd Colorings, Parity Recoloring, and Edge-Disjoint Triangles
 
 Theory of odd vertex colorings, the odd chromatic number $\chi_o(G)$, parity-based
-punctured-neighborhood recoloring lemmas, triangles and graphs without adjacent triangles,
-degree-$2$ neighbor counts ($k_i$-vertices), and unique complementary neighbors of degree-$2$
-vertices on canonical `SimpleGraph` carriers.
+punctured-neighborhood recoloring lemmas, graphs with edge-disjoint triangles (no adjacent
+triangles, using Mathlib's `SimpleGraph.EdgeDisjointTriangles`), degree-$2$ neighbor counts
+($k_i$-vertices), and unique complementary neighbors of degree-$2$ vertices on canonical
+`SimpleGraph` carriers.
 
 ## Main declarations
 
@@ -29,10 +31,10 @@ vertices on canonical `SimpleGraph` carriers.
   `SimpleGraph.hasOddColorAt_update_neighbor_of_not_admitsOddColorAt`,
   `SimpleGraph.ne_and_admitsOddColorAt_update_two_vertex`,
   `SimpleGraph.admitsOddColorAt_update_neighbor_of_two_odd_colors`.
-- **Triangles, $k_i$-vertices & degree-$2$ neighbors**: `SimpleGraph.IsThreeCycle`,
-  `SimpleGraph.AdjacentThreeCycles`, `SimpleGraph.HasNoAdjacentTriangles`,
-  `SimpleGraph.hasNoAdjacentTriangles_iff_unique_common_neighbor`,
-  `SimpleGraph.HasNoAdjacentTriangles.subdivideEdge`, `SimpleGraph.twoNeighborFinset`,
+- **Edge-disjoint triangles, $k_i$-vertices & degree-$2$ neighbors**:
+  `SimpleGraph.edgeDisjointTriangles_iff_unique_common_neighbor`,
+  `SimpleGraph.EdgeDisjointTriangles.induce`, `SimpleGraph.Iso.edgeDisjointTriangles_iff`,
+  `SimpleGraph.EdgeDisjointTriangles.subdivideEdge`, `SimpleGraph.twoNeighborFinset`,
   `SimpleGraph.twoNeighborCount`, `SimpleGraph.IsKiVertex`, `SimpleGraph.otherNeighbor`,
   `SimpleGraph.oddColorWitness_erase_eq_otherNeighbor`, plus concrete `[Nontrivial]` witnesses.
 -/
@@ -286,27 +288,28 @@ private lemma connectedComponent_induce_degree_and_colorClass {G : SimpleGraph V
     [DecidableRel G.Adj] [DecidableEq C] (comp : G.ConnectedComponent)
     [Fintype {v : V | G.connectedComponentMk v = comp}]
     (col₁ : V → C) (col₂ : {v : V | G.connectedComponentMk v = comp} → C)
-    (hagree : ∀ x, col₂ x = col₁ x.1) (x : {v : V | G.connectedComponentMk v = comp}) :
-    (G.induce {v : V | G.connectedComponentMk v = comp}).degree x = G.degree x.1 ∧
+    (hagree : ∀ x, col₂ x = col₁ x.val) (x : {v : V | G.connectedComponentMk v = comp}) :
+    (G.induce {v : V | G.connectedComponentMk v = comp}).degree x = G.degree x.val ∧
       ∀ α : C,
         ((G.induce {v : V | G.connectedComponentMk v = comp}).colorClassNeighbors col₂ x α).card =
-          (G.colorClassNeighbors col₁ x.1 α).card := by
-  have hmapN : G.neighborFinset x.1 =
+          (G.colorClassNeighbors col₁ x.val α).card := by
+  have hmapN : G.neighborFinset x.val =
       ((G.induce {v : V | G.connectedComponentMk v = comp}).neighborFinset x).map
         (Function.Embedding.subtype _) := by
     ext u; simp only [mem_neighborFinset, Finset.mem_map, Function.Embedding.coe_subtype,
       Subtype.exists]
-    exact ⟨fun hadj ↦ ⟨u, (ConnectedComponent.sound (Adj.reachable hadj.symm)).trans x.2, hadj,
+    exact ⟨fun hadj ↦ ⟨u, (ConnectedComponent.sound
+        (Adj.reachable hadj.symm)).trans x.property, hadj,
       rfl⟩, fun ⟨_, _, hadj, hu⟩ ↦ hu ▸ hadj⟩
   refine ⟨by rw [← G.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree,
     hmapN, Finset.card_map], fun α ↦ ?_⟩
-  have hmapC : G.colorClassNeighbors col₁ x.1 α =
+  have hmapC : G.colorClassNeighbors col₁ x.val α =
       ((G.induce {v : V | G.connectedComponentMk v = comp}).colorClassNeighbors col₂ x α).map
         (Function.Embedding.subtype _) := by
     ext u; simp only [mem_colorClassNeighbors_iff, Finset.mem_map, Function.Embedding.coe_subtype,
       Subtype.exists]
     exact ⟨fun ⟨hadj, hcu⟩ ↦
-      have hu := (ConnectedComponent.sound (Adj.reachable hadj.symm)).trans x.2
+      have hu := (ConnectedComponent.sound (Adj.reachable hadj.symm)).trans x.property
       ⟨u, hu, ⟨hadj, (hagree ⟨u, hu⟩).trans hcu⟩, rfl⟩,
       fun ⟨u, hu, ⟨hadj, hcu⟩, hux⟩ ↦ hux ▸ ⟨hadj, (hagree ⟨u, hu⟩).symm.trans hcu⟩⟩
   rw [hmapC, Finset.card_map]
@@ -321,11 +324,11 @@ theorem oddColorable_iff_forall_connectedComponent (G : SimpleGraph V) [Finite V
   let _ : Fintype V := Fintype.ofFinite V
   refine ⟨fun hG comp ↦ ?_, fun hcomps ↦ ?_⟩
   · obtain ⟨col, hcol⟩ := oddColorable_iff.mp hG
-    refine oddColorable_iff.mpr ⟨fun x ↦ col x.1, fun _ _ hxy ↦ hcol.isProperColoring hxy,
+    refine oddColorable_iff.mpr ⟨fun x ↦ col x.val, fun _ _ hxy ↦ hcol.isProperColoring hxy,
       fun x hx ↦ ?_⟩
-    have hcc := connectedComponent_induce_degree_and_colorClass comp col (fun y ↦ col y.1)
+    have hcc := connectedComponent_induce_degree_and_colorClass comp col (fun y ↦ col y.val)
       (fun _ ↦ rfl) x
-    obtain ⟨α, hα⟩ := hcol.admitsOddColorAt x.1 (hcc.1 ▸ hx)
+    obtain ⟨α, hα⟩ := hcol.admitsOddColorAt x.val (hcc.1 ▸ hx)
     exact ⟨α, by rwa [hasOddColorAt_iff, hcc.2 α]⟩
   · choose f hf using fun comp ↦ oddColorable_iff.mp (hcomps comp)
     have hcast : ∀ {c₁ c₂ : G.ConnectedComponent} (hc : c₁ = c₂) (v : V)
@@ -577,58 +580,24 @@ theorem admitsOddColorAt_update_neighbor_of_two_odd_colors {G : SimpleGraph V} [
   · exact admitsOddColorAt_update_of_ne h₁ hcw₁ hβ
 end ParityRecoloring
 
-/-! ### 3. Triangles, Adjacent Triangles, $k_i$-Vertices, and Degree-$2$ Complementary Neighbors -/
+/-! ### 3. Edge-Disjoint Triangles, $k_i$-Vertices, and Degree-$2$ Complementary Neighbors -/
 
 section TrianglesAndKiVertices
 variable {V W C : Type*}
 
-/-- A finite vertex set `s` forms a *triangle* ($3$-cycle) in `G` if `|s| = 3` and `(s : Set V)` is
-pairwise adjacent. -/
-def IsThreeCycle (G : SimpleGraph V) (s : Finset V) : Prop :=
-  s.card = 3 ∧ (s : Set V).Pairwise G.Adj
-
-lemma isThreeCycle_def (G : SimpleGraph V) (s : Finset V) :
-    G.IsThreeCycle s = (s.card = 3 ∧ (s : Set V).Pairwise G.Adj) := rfl
-
-@[simp, grind =] lemma isThreeCycle_iff {G : SimpleGraph V} {s : Finset V} :
-    G.IsThreeCycle s ↔ s.card = 3 ∧ (s : Set V).Pairwise G.Adj := Iff.rfl
-
-/-- Two triangles `s₁` and `s₂` in `G` are *adjacent* if they are distinct and share an edge. -/
-def AdjacentThreeCycles (G : SimpleGraph V) (s₁ s₂ : Finset V) : Prop :=
-  let _ : DecidableEq V := Classical.decEq V
-  G.IsThreeCycle s₁ ∧ G.IsThreeCycle s₂ ∧ s₁ ≠ s₂ ∧ 2 ≤ (s₁ ∩ s₂).card
-
-lemma adjacentThreeCycles_def (G : SimpleGraph V) (s₁ s₂ : Finset V) :
-    G.AdjacentThreeCycles s₁ s₂ = (let _ : DecidableEq V := Classical.decEq V
-      G.IsThreeCycle s₁ ∧ G.IsThreeCycle s₂ ∧ s₁ ≠ s₂ ∧ 2 ≤ (s₁ ∩ s₂).card) := rfl
-
-lemma adjacentThreeCycles_iff [DecidableEq V] {G : SimpleGraph V} {s₁ s₂ : Finset V} :
-    G.AdjacentThreeCycles s₁ s₂ ↔
-      G.IsThreeCycle s₁ ∧ G.IsThreeCycle s₂ ∧ s₁ ≠ s₂ ∧ 2 ≤ (s₁ ∩ s₂).card := by
-  rw [adjacentThreeCycles_def]; cases Subsingleton.elim (Classical.decEq V) ‹DecidableEq V›; rfl
-
-/-- A simple graph `G` has *no adjacent triangles* if no two distinct triangles share an edge. -/
-def HasNoAdjacentTriangles (G : SimpleGraph V) : Prop :=
-  ∀ s₁ s₂ : Finset V, ¬ G.AdjacentThreeCycles s₁ s₂
-
-lemma hasNoAdjacentTriangles_def (G : SimpleGraph V) :
-    G.HasNoAdjacentTriangles = ∀ s₁ s₂ : Finset V, ¬ G.AdjacentThreeCycles s₁ s₂ := rfl
-
-@[simp, grind =] lemma hasNoAdjacentTriangles_iff {G : SimpleGraph V} :
-    G.HasNoAdjacentTriangles ↔ ∀ s₁ s₂ : Finset V, ¬ G.AdjacentThreeCycles s₁ s₂ := Iff.rfl
-
-/-- A simple graph has no adjacent triangles if and only if every pair of adjacent vertices has at
-most one common neighbor. -/
-theorem hasNoAdjacentTriangles_iff_unique_common_neighbor {G : SimpleGraph V} :
-    G.HasNoAdjacentTriangles ↔
+/-- A simple graph has edge-disjoint triangles (no adjacent triangles) if and only if every pair of
+adjacent vertices has at most one common neighbor. -/
+theorem edgeDisjointTriangles_iff_unique_common_neighbor {G : SimpleGraph V} :
+    G.EdgeDisjointTriangles ↔
       ∀ ⦃u v w₁ w₂ : V⦄, G.Adj u v → G.Adj u w₁ → G.Adj v w₁ → G.Adj u w₂ → G.Adj v w₂ →
         w₁ = w₂ := by
   classical
-  refine ⟨fun hG u v w₁ w₂ huv hu₁ hv₁ hu₂ hv₂ ↦ by_contra fun h12 ↦ ?_, fun huniq s₁ s₂ hadj ↦ ?_⟩
-  · have htri : ∀ {w : V}, G.Adj u w → G.Adj v w → G.IsThreeCycle ({u, v, w} : Finset V) := by
+  refine ⟨fun hG u v w₁ w₂ huv hu₁ hv₁ hu₂ hv₂ ↦ by_contra fun h12 ↦ ?_,
+    fun huniq s₁ hs₁ s₂ hs₂ hne a ha b hb ↦ by_contra fun hab ↦ ?_⟩
+  · have htri : ∀ {w : V}, G.Adj u w → G.Adj v w → ({u, v, w} : Finset V) ∈ G.cliqueSet 3 := by
       intro w huw hvw
-      refine ⟨by rw [Finset.card_insert_of_notMem, Finset.card_pair hvw.ne]; simp [huv.ne, huw.ne],
-        fun a ha b hb hab ↦ ?_⟩
+      refine ⟨fun a ha b hb hab ↦ ?_, by
+        rw [Finset.card_insert_of_notMem, Finset.card_pair hvw.ne]; simp [huv.ne, huw.ne]⟩
       simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
         Set.mem_singleton_iff] at ha hb
       rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
@@ -638,48 +607,35 @@ theorem hasNoAdjacentTriangles_iff_unique_common_neighbor {G : SimpleGraph V} :
       have hmem : w₁ ∈ ({u, v, w₂} : Finset V) := heq ▸ by simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
       rcases hmem with rfl | rfl | rfl; exacts [hu₁.ne rfl, hv₁.ne rfl, h12 rfl]
-    have hsub : ({u, v} : Finset V) ⊆ ({u, v, w₁} : Finset V) ∩ {u, v, w₂} := fun x hx ↦ by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx; rcases hx with rfl | rfl <;> simp
-    exact hG {u, v, w₁} {u, v, w₂} (adjacentThreeCycles_iff.mpr ⟨htri hu₁ hv₁, htri hu₂ hv₂, hne,
-      by simpa [Finset.card_pair huv.ne] using Finset.card_le_card hsub⟩)
-  · obtain ⟨h₁, h₂, hne, hinter⟩ := adjacentThreeCycles_iff.mp hadj
-    obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp (lt_of_lt_of_le Nat.one_lt_two hinter)
-    have hu₁ := (Finset.mem_inter.mp hu).1; have hv₁ := (Finset.mem_inter.mp hv).1
-    have hu₂ := (Finset.mem_inter.mp hu).2; have hv₂ := (Finset.mem_inter.mp hv).2
-    have hex_third : ∀ {s : Finset V}, G.IsThreeCycle s → u ∈ s → v ∈ s →
-        ∃ w ∈ s, s = {u, v, w} ∧ G.Adj u w ∧ G.Adj v w := by
-      intro s hs hus hvs
-      obtain ⟨w, hw⟩ : (s \ {u, v}).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    exact huv.ne (hG (htri hu₁ hv₁) (htri hu₂ hv₂) hne (by simp) (by simp))
+  · have hex_third : ∀ {s : Finset V}, s ∈ G.cliqueSet 3 → a ∈ s → b ∈ s →
+        ∃ w ∈ s, s = {a, b, w} ∧ G.Adj a w ∧ G.Adj b w := by
+      intro s hs has hbs
+      obtain ⟨w, hw⟩ : (s \ {a, b}).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
         have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-        rw [hs.1, Finset.card_pair huv] at hle; omega
+        rw [hs.card_eq, Finset.card_pair hab] at hle; omega
       rw [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hw
       refine ⟨w, hw.1, (Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_).symm,
-        hs.2 hus hw.1 (Ne.symm hw.2.1), hs.2 hvs hw.1 (Ne.symm hw.2.2)⟩
+        hs.isClique has hw.1 (Ne.symm hw.2.1), hs.isClique hbs hw.1 (Ne.symm hw.2.2)⟩
       · simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        exact hx.elim (fun h ↦ h ▸ hus) fun h ↦ h.elim (fun h ↦ h ▸ hvs) (fun h ↦ h ▸ hw.1)
-      · rw [hs.1, Finset.card_insert_of_notMem, Finset.card_pair (Ne.symm hw.2.2)]
-        simp [huv, Ne.symm hw.2.1]
-    obtain ⟨w₁, _, hs₁, huw₁, hvw₁⟩ := hex_third h₁ hu₁ hv₁
-    obtain ⟨w₂, _, hs₂, huw₂, hvw₂⟩ := hex_third h₂ hu₂ hv₂
-    exact hne (hs₁.trans ((huniq (h₁.2 hu₁ hv₁ huv) huw₁ hvw₁ huw₂ hvw₂) ▸ hs₂.symm))
+        exact hx.elim (fun h ↦ h ▸ has) fun h ↦ h.elim (fun h ↦ h ▸ hbs) (fun h ↦ h ▸ hw.1)
+      · rw [hs.card_eq, Finset.card_insert_of_notMem, Finset.card_pair (Ne.symm hw.2.2)]
+        simp [hab, Ne.symm hw.2.1]
+    obtain ⟨w₁, _, hs₁', haw₁, hbw₁⟩ := hex_third hs₁ ha.1 hb.1
+    obtain ⟨w₂, _, hs₂', haw₂, hbw₂⟩ := hex_third hs₂ ha.2 hb.2
+    exact hne (hs₁'.trans ((huniq (hs₁.isClique ha.1 hb.1 hab) haw₁ hbw₁ haw₂ hbw₂) ▸ hs₂'.symm))
 
-/-- Having no adjacent triangles is hereditary under spanning subgraphs. -/
-theorem HasNoAdjacentTriangles.mono {G H : SimpleGraph V}
-    (hG : G.HasNoAdjacentTriangles) (hHG : H ≤ G) : H.HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor] at hG ⊢
-  exact fun _ _ _ _ huv hu₁ hv₁ hu₂ hv₂ ↦ hG (hHG huv) (hHG hu₁) (hHG hv₁) (hHG hu₂) (hHG hv₂)
-
-/-- Having no adjacent triangles is hereditary under induced subgraphs. -/
-theorem HasNoAdjacentTriangles.induce {G : SimpleGraph V}
-    (hG : G.HasNoAdjacentTriangles) (S : Set V) : (G.induce S).HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor] at hG ⊢
+/-- Having edge-disjoint triangles is hereditary under induced subgraphs. -/
+theorem EdgeDisjointTriangles.induce {G : SimpleGraph V}
+    (hG : G.EdgeDisjointTriangles) (S : Set V) : (G.induce S).EdgeDisjointTriangles := by
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor] at hG ⊢
   exact fun _ _ _ _ huv hu₁ hv₁ hu₂ hv₂ ↦ Subtype.ext (hG huv hu₁ hv₁ hu₂ hv₂)
 
-/-- Graph isomorphisms preserve and reflect `SimpleGraph.HasNoAdjacentTriangles`. -/
-theorem Iso.hasNoAdjacentTriangles_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    G.HasNoAdjacentTriangles ↔ H.HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor,
-    hasNoAdjacentTriangles_iff_unique_common_neighbor]
+/-- Graph isomorphisms preserve and reflect `SimpleGraph.EdgeDisjointTriangles`. -/
+theorem Iso.edgeDisjointTriangles_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    G.EdgeDisjointTriangles ↔ H.EdgeDisjointTriangles := by
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor,
+    edgeDisjointTriangles_iff_unique_common_neighbor]
   exact ⟨fun hG _ _ _ _ huv hu₁ hv₁ hu₂ hv₂ ↦ e.symm.injective <|
       hG (e.symm.map_adj_iff.mpr huv) (e.symm.map_adj_iff.mpr hu₁) (e.symm.map_adj_iff.mpr hv₁)
         (e.symm.map_adj_iff.mpr hu₂) (e.symm.map_adj_iff.mpr hv₂),
@@ -687,10 +643,10 @@ theorem Iso.hasNoAdjacentTriangles_iff {G : SimpleGraph V} {H : SimpleGraph W} (
       hH (e.map_adj_iff.mpr huv) (e.map_adj_iff.mpr hu₁) (e.map_adj_iff.mpr hv₁)
         (e.map_adj_iff.mpr hu₂) (e.map_adj_iff.mpr hv₂)⟩
 
-/-- Elementary edge subdivision preserves `SimpleGraph.HasNoAdjacentTriangles`. -/
-theorem HasNoAdjacentTriangles.subdivideEdge {G : SimpleGraph V}
-    (hG : G.HasNoAdjacentTriangles) (e : Sym2 V) :
-    (G.subdivideEdge e).HasNoAdjacentTriangles := by
+/-- Elementary edge subdivision preserves `SimpleGraph.EdgeDisjointTriangles`. -/
+theorem EdgeDisjointTriangles.subdivideEdge {G : SimpleGraph V}
+    (hG : G.EdgeDisjointTriangles) (e : Sym2 V) :
+    (G.subdivideEdge e).EdgeDisjointTriangles := by
   have hno : ∀ {x y : V} {p : Unit}, (G.subdivideEdge e).Adj (Sum.inl x) (Sum.inr p) →
       (G.subdivideEdge e).Adj (Sum.inl y) (Sum.inr p) →
       ¬ (G.subdivideEdge e).Adj (Sum.inl x) (Sum.inl y) := fun hx hy hxy ↦ by
@@ -698,7 +654,7 @@ theorem HasNoAdjacentTriangles.subdivideEdge {G : SimpleGraph V}
     rcases e with ⟨a, b⟩; simp only [Sym2.mem_iff] at hx hy; apply hxy.2
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
     exacts [absurd rfl hxy.1.ne, rfl, Sym2.eq_swap, absurd rfl hxy.1.ne]
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor] at hG ⊢
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor] at hG ⊢
   intro a b c₁ c₂ hab ha₁ hb₁ ha₂ hb₂
   rcases a with x | p <;> rcases b with y | q <;> rcases c₁ with z₁ | r₁
   · rcases c₂ with z₂ | r₂
@@ -713,10 +669,10 @@ theorem HasNoAdjacentTriangles.subdivideEdge {G : SimpleGraph V}
   · exact (subdivideEdge_adj_inr_inr G e p q hab).elim
   · exact (subdivideEdge_adj_inr_inr G e p q hab).elim
 
-/-- The complete graph $K_7$ contains adjacent triangles. -/
-theorem not_hasNoAdjacentTriangles_top_fin_seven :
-    ¬ (⊤ : SimpleGraph (Fin 7)).HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor]; intro h
+/-- The complete graph $K_7$ does not have edge-disjoint triangles. -/
+theorem not_edgeDisjointTriangles_top_fin_seven :
+    ¬ (⊤ : SimpleGraph (Fin 7)).EdgeDisjointTriangles := by
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor]; intro h
   exact absurd (h (u := (0 : Fin 7)) (v := 1) (w₁ := 2) (w₂ := 3)
     (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
 
@@ -879,17 +835,17 @@ theorem exists_proper_not_isOddColoring_fin_three :
         (hc'.admitsOddColorAt 1))
     have := (c' 0).isLt; have := (c' 1).isLt; have := (c' 2).isLt; omega
 
-/-- Positive witness for `SimpleGraph.HasNoAdjacentTriangles` on `Fin 3`. -/
-theorem hasNoAdjacentTriangles_top_fin_three :
-    (⊤ : SimpleGraph (Fin 3)).HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor]
+/-- Positive witness for `SimpleGraph.EdgeDisjointTriangles` on `Fin 3`. -/
+theorem edgeDisjointTriangles_top_fin_three :
+    (⊤ : SimpleGraph (Fin 3)).EdgeDisjointTriangles := by
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor]
   intro u v w₁ w₂ huv hu₁ hv₁ hu₂ hv₂
   fin_cases u <;> fin_cases v <;> fin_cases w₁ <;> fin_cases w₂ <;> simp_all
 
-/-- Negative witness for `SimpleGraph.HasNoAdjacentTriangles` on `Fin 4`. -/
-theorem not_hasNoAdjacentTriangles_top_fin_four :
-    ¬ (⊤ : SimpleGraph (Fin 4)).HasNoAdjacentTriangles := by
-  rw [hasNoAdjacentTriangles_iff_unique_common_neighbor]; intro h
+/-- Negative witness for `SimpleGraph.EdgeDisjointTriangles` on `Fin 4`. -/
+theorem not_edgeDisjointTriangles_top_fin_four :
+    ¬ (⊤ : SimpleGraph (Fin 4)).EdgeDisjointTriangles := by
+  rw [edgeDisjointTriangles_iff_unique_common_neighbor]; intro h
   exact absurd (h (u := (0 : Fin 4)) (v := 1) (w₁ := 2) (w₂ := 3)
     (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
 

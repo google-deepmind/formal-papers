@@ -34,6 +34,11 @@ Chebyshev-to-polynomial conversion.
   derivative is `HolderOnWith` on an open neighborhood.
 * `MvPolynomial.exists_poly_approx_of_contDiffOn_holder`: explicit norm-bound form of the
   multivariate Jackson theorem on compact Euclidean subsets.
+
+## References
+
+* Jessica Taylor, *Dice enterprises and polynomial approximation: uniform query tails*,
+  arXiv:2610.38964 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,42 +156,44 @@ private lemma vars_aeval_poly_subset {σ : Type*} (P : Polynomial ℝ)
 private lemma re_eq_sum_fourierCoeff_chebyshev {N : ℕ} {Q : C(AddCircle (2 * Real.pi), ℂ)}
     (hQ : Q ∈ AddCircle.trigPolySubspace (2 * Real.pi) N) (heven : ∀ u, Q (-u) = Q u) (θ : ℝ) :
     (Q (θ : AddCircle (2 * Real.pi))).re = ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-      (fourierCoeff (T := 2 * Real.pi) Q k).re *
+      (AddCircle.fourierCoeff (T := 2 * Real.pi) Q k).re *
         (Polynomial.Chebyshev.T ℝ k).eval (Real.cos θ) := by
   set b := AddCircle.trigPolyBasis (T := 2 * Real.pi) N
   set c := b.repr ⟨Q, hQ⟩
-  have hsum : Q = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • fourier (T := 2 * Real.pi) k.1 := by
+  have hsum : Q = ∑ k : Finset.Icc (-(N : ℤ)) N, c k • AddCircle.fourier (T :=
+      2 * Real.pi) k.val := by
     simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, AddCircle.coe_trigPolyBasis, b, c]
       using congrArg Subtype.val (b.sum_repr ⟨Q, hQ⟩).symm
   have lhs_eq : (Q (θ : AddCircle (2 * Real.pi))).re = ∑ k : Finset.Icc (-(N : ℤ)) N,
-      (fourierCoeff (T := 2 * Real.pi) Q k.1).re *
-        (Polynomial.Chebyshev.T ℝ k.1).eval (Real.cos θ) := by
+      (AddCircle.fourierCoeff (T := 2 * Real.pi) Q k.val).re *
+        (Polynomial.Chebyshev.T ℝ k.val).eval (Real.cos θ) := by
     conv_lhs => rw [show Q (θ : AddCircle (2 * Real.pi)) = ((1 / 2 : ℝ) : ℂ) *
       (Q (θ : AddCircle (2 * Real.pi)) + Q (-(θ : AddCircle (2 * Real.pi)))) by
       rw [heven]; push_cast; ring, ← AddCircle.coe_neg, hsum]
-    simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, ← Finset.sum_add_distrib, Finset.mul_sum, Complex.re_sum,
       Polynomial.Chebyshev.T_real_cos]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hck : fourierCoeff (T := 2 * Real.pi) (⇑Q) k.1 = c k :=
+    have hck : AddCircle.fourierCoeff (T := 2 * Real.pi) (⇑Q) k.val = c k :=
       (AddCircle.trigPolyBasis_repr_apply (T := 2 * Real.pi) N ⟨Q, hQ⟩ k).symm
-    rw [hck, fourier_coe_apply, fourier_coe_apply]
-    set z : ℂ := ((k.1 : ℝ) * θ : ℂ)
-    rw [show 2 * (Real.pi : ℂ) * Complex.I * (k.1 : ℂ) * (θ : ℂ) / (2 * Real.pi : ℝ) =
+    rw [hck, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
+    set z : ℂ := ((k.val : ℝ) * θ : ℂ)
+    rw [show 2 * (Real.pi : ℂ) * Complex.I * (k.val : ℂ) * (θ : ℂ) / (2 * Real.pi : ℝ) =
           z * Complex.I by
         dsimp only [z]; push_cast; field_simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero],
-      show 2 * (Real.pi : ℂ) * Complex.I * (k.1 : ℂ) * ((-θ : ℝ) : ℂ) / (2 * Real.pi : ℝ) =
+      show 2 * (Real.pi : ℂ) * Complex.I * (k.val : ℂ) * ((-θ : ℝ) : ℂ) / (2 * Real.pi : ℝ) =
           -(z * Complex.I) by
         dsimp only [z]; push_cast; field_simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero],
       show c k * Complex.exp (z * Complex.I) + c k * Complex.exp (-(z * Complex.I)) =
           c k * (2 * Complex.cos z) by rw [Complex.cos]; field_simp,
-      show Complex.cos z = (Real.cos ((k.1 : ℝ) * θ) : ℂ) by
+      show Complex.cos z = (Real.cos ((k.val : ℝ) * θ) : ℂ) by
         rw [Complex.ofReal_cos]; congr 1; dsimp only [z]; push_cast; rfl,
-      show (((1 / 2 : ℝ) : ℂ) * (c k * (2 * (Real.cos ((k.1 : ℝ) * θ) : ℂ)))) =
-          c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) by push_cast; ring,
+      show (((1 / 2 : ℝ) : ℂ) * (c k * (2 * (Real.cos ((k.val : ℝ) * θ) : ℂ)))) =
+          c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) by push_cast; ring,
       Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
   exact lhs_eq.trans (Finset.sum_attach (Finset.Icc (-(N : ℤ)) N) fun k ↦
-    (fourierCoeff (T := 2 * Real.pi) Q k).re * (Polynomial.Chebyshev.T ℝ k).eval (Real.cos θ))
+    (AddCircle.fourierCoeff (T :=
+        2 * Real.pi) Q k).re * (Polynomial.Chebyshev.T ℝ k).eval (Real.cos θ))
 
 private lemma negSin_iteratedDeriv_bound_and_holder {α : ℝ≥0} (hα1 : α ≤ 1) (i : ℕ) :
     (∀ θ : ℝ, |iteratedDeriv i (fun t ↦ -Real.sin t) θ| ≤ 1) ∧
@@ -387,7 +394,7 @@ private lemma exists_global_contDiff_holderWith_of_isCompact
         Metric.isOpen_ball (convex_ball x (r / 2)) hlt hα1
         (fun y hy ↦ (hM₁ y (Metric.ball_subset_closedBall hy)).trans (Real.le_coe_toNNReal _))
         (fun y hy ↦ (hM₂ y (Metric.ball_subset_closedBall hy)).trans (Real.le_coe_toNNReal _))⟩
-  choose δ hδ_pos Hj Mj hHj hMj using fun j : Fin (a + 1) ↦ hloc j.1 (Nat.lt_succ_iff.mp j.2)
+  choose δ hδ_pos Hj Mj hHj hMj using fun j : Fin (a + 1) ↦ hloc j.val (Nat.lt_succ_iff.mp j.isLt)
   set δ₀ : ℝ := (Finset.univ.image δ).min' (Finset.image_nonempty.mpr Finset.univ_nonempty)
   have hδ₀_pos : 0 < δ₀ := by
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp
@@ -406,9 +413,9 @@ private lemma exists_global_contDiff_holderWith_of_isCompact
   have hgH : ∀ j ≤ a, HolderOnWith H_g α (iteratedFDeriv ℝ j g) W := fun j hj ↦
     ((hHj ⟨j, by omega⟩).mono (hW_sub ⟨j, by omega⟩)).mono_const
       (Finset.single_le_sum (f := Hj) (fun _ _ ↦ zero_le) (Finset.mem_univ _))
-  have hχ_j_bd (j : Fin (a + 2)) : ∃ N_j : ℝ≥0, ∀ x, ‖iteratedFDeriv ℝ j.1 χ x‖ ≤ N_j := by
+  have hχ_j_bd (j : Fin (a + 2)) : ∃ N_j : ℝ≥0, ∀ x, ‖iteratedFDeriv ℝ j.val χ x‖ ≤ N_j := by
     obtain ⟨B, hB⟩ := (hχ_inf.continuous_iteratedFDeriv (by simp)).norm
-      |>.bddAbove_range_of_hasCompactSupport (hχ_cpt.iteratedFDeriv (𝕜 := ℝ) j.1).norm
+      |>.bddAbove_range_of_hasCompactSupport (hχ_cpt.iteratedFDeriv (𝕜 := ℝ) j.val).norm
     exact ⟨B.toNNReal, fun x ↦ (hB ⟨x, rfl⟩).trans (Real.le_coe_toNNReal _)⟩
   choose Nj hNj using hχ_j_bd
   set N_χ : ℝ≥0 := ∑ j : Fin (a + 2), Nj j
@@ -428,8 +435,8 @@ private lemma exists_global_contDiff_holderWith_of_isCompact
       ((ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).flip)
         |>.holderWith_iteratedFDeriv_of_tsupport_subset_right hgW hχa hW_open hχW
           hgb (fun i hi ↦ hχb i (by omega)) hgH hχH⟩⟩
-  refine (TauCeti.norm_iteratedFDeriv_cutoff_smul_le hgW hχa hW_open hχW hj hgb
-    (fun i hi ↦ hχb i (by omega)) x).trans ?_
+  refine (TauCeti.norm_iteratedFDeriv_cutoff_smul_le hgW hχa hW_open hχW hj
+    (fun i hi y hy ↦ hgb i hi y (hχW hy)) (fun i hi ↦ hχb i (by omega)) x).trans ?_
   push_cast; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
     (pow_le_pow_right₀ one_le_two hj) N_χ.coe_nonneg) M_g.coe_nonneg
 
@@ -511,7 +518,7 @@ private lemma coordJacksonOp_eq_integral {D : ℕ} (m r p : ℕ) (i : Fin D)
 private lemma coordJacksonOp_sub {D : ℕ} (m r p : ℕ) (i : Fin D)
     (Φ₁ Φ₂ : C(Fin D → AddCircle (2 * Real.pi), ℂ)) :
     coordJacksonOp m r p i (Φ₁ - Φ₂) = coordJacksonOp m r p i Φ₁ - coordJacksonOp m r p i Φ₂ := by
-  ext u; simp only [ContinuousMap.sub_apply, coordJacksonOp_eq_integral]
+  ext u; simp only [sub_apply, coordJacksonOp_eq_integral]
   rw [← integral_sub
     ((by fun_prop : Continuous fun w ↦ _).integrable_of_hasCompactSupport (.of_compactSpace _))
     ((by fun_prop : Continuous fun w ↦ _).integrable_of_hasCompactSupport (.of_compactSpace _))]
@@ -556,32 +563,35 @@ private lemma coordJacksonOp_indep {D : ℕ} (m r p : ℕ) (i j : Fin D) (hji : 
 
 private def coordFourierCoeffRe {D : ℕ} (i : Fin D) (k : ℤ)
     (G_op : C(Fin D → AddCircle (2 * Real.pi), ℂ)) : C(Fin D → AddCircle (2 * Real.pi), ℂ) where
-  toFun u := ((fourierCoeff (T := 2 * Real.pi) (fun t ↦ G_op (Function.update u i t)) k).re : ℂ)
+  toFun u := ((AddCircle.fourierCoeff (T :=
+      2 * Real.pi) (fun t ↦ G_op (Function.update u i t)) k).re : ℂ)
   continuous_toFun := Complex.continuous_ofReal.comp (Complex.continuous_re.comp <|
     (continuous_of_dominated (μ := AddCircle.haarAddCircle) (bound := fun _ ↦ ‖G_op‖)
       (fun u ↦ (by fun_prop : Continuous fun w : AddCircle (2 * Real.pi) ↦
-        fourier (T := 2 * Real.pi) (-k) w * G_op (Function.update u i w)).aestronglyMeasurable)
+        AddCircle.fourier (T :=
+            2 * Real.pi) (-k) w * G_op (Function.update u i w)).aestronglyMeasurable)
       (fun u ↦ Eventually.of_forall fun w ↦ by
-        rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]; exact G_op.norm_coe_le_norm _)
+        rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]; exact
+            G_op.norm_coe_le_norm _)
       (integrable_const _)
       (Eventually.of_forall fun w ↦ continuous_const.mul
         (G_op.continuous.comp (continuous_id.update i continuous_const)))).congr
-      fun _ ↦ by simp [fourierCoeff])
+      fun _ ↦ by simp [AddCircle.fourierCoeff])
 
 private lemma chebMv_props {D N₁ : ℕ} {R : ℝ} (hR : 0 < R) (i₀ : Fin D)
     (k : Finset.Icc (-(N₁ : ℤ)) N₁) :
-    let q : MvPolynomial (Fin D) ℝ := (Polynomial.Chebyshev.T ℝ k.1).aeval (C R⁻¹ * X i₀)
+    let q : MvPolynomial (Fin D) ℝ := (Polynomial.Chebyshev.T ℝ k.val).aeval (C R⁻¹ * X i₀)
     q.totalDegree ≤ N₁ ∧ (∀ j ∈ q.vars, j = i₀) ∧ ∀ u : Fin D → AddCircle (2 * Real.pi),
       MvPolynomial.eval (fun i ↦ R * cosLift (u i)) q =
-        (Polynomial.Chebyshev.T ℝ k.1).eval (cosLift (u i₀)) := by
+        (Polynomial.Chebyshev.T ℝ k.val).eval (cosLift (u i₀)) := by
   refine ⟨(totalDegree_aeval_poly_le _ ((totalDegree_mul _ _).trans
       (by simp [totalDegree_C, totalDegree_X]))).trans
-    (by rw [Polynomial.Chebyshev.natDegree_T]; have := Finset.mem_Icc.mp k.2; omega),
+    (by rw [Polynomial.Chebyshev.natDegree_T]; have := Finset.mem_Icc.mp k.property; omega),
     fun j hj ↦ ?_, fun u ↦ ?_⟩
   · have h2 := vars_mul (C R⁻¹ : MvPolynomial (Fin D) ℝ) (X i₀)
-      (vars_aeval_poly_subset (Polynomial.Chebyshev.T ℝ k.1) (C R⁻¹ * X i₀) hj)
+      (vars_aeval_poly_subset (Polynomial.Chebyshev.T ℝ k.val) (C R⁻¹ * X i₀) hj)
     rwa [vars_C, Finset.empty_union, vars_X, Finset.mem_singleton] at h2
-  · set P_T : Polynomial ℝ := Polynomial.Chebyshev.T ℝ k.1
+  · set P_T : Polynomial ℝ := Polynomial.Chebyshev.T ℝ k.val
     rw [show P_T.aeval (C R⁻¹ * X i₀ : MvPolynomial (Fin D) ℝ) =
         ∑ l ∈ Finset.range (P_T.natDegree + 1), C (P_T.coeff l) * (C R⁻¹ * X i₀) ^ l by
       conv_lhs => rw [P_T.as_sum_range_C_mul_X_pow]
@@ -635,7 +645,7 @@ private lemma exists_poly_approx_of_global_contDiff_holder
     rw [ContinuousMap.norm_le _ (by positivity)]; intro u
     set sl := sliceMap i F u
     rw [show (F - coordJacksonOp m r p i F) u = (sl - AddCircle.genJacksonOp m r p sl) (u i) by
-      simp only [ContinuousMap.sub_apply, coordJacksonOp_apply]
+      simp only [sub_apply, coordJacksonOp_apply]
       change F u - _ = F (Function.update u i (u i)) - _; rw [Function.update_eq_self]]
     refine ((sl - AddCircle.genJacksonOp m r p sl).norm_coe_le_norm (u i)).trans
       ((AddCircle.norm_sub_genJacksonOp_le hm hp_ge sl).trans ?_)
@@ -679,10 +689,10 @@ private lemma exists_poly_approx_of_global_contDiff_holder
             (∑ l ∈ Finset.range d, ((2 : ℝ) ^ r) ^ l) * C₁ * (m : ℝ) ^ (-((a : ℝ) + (α : ℝ))) ∧
           ∃ (ι : Type) (_ : Fintype ι) (Ps : ι → MvPolynomial (Fin D) ℝ)
             (Φs : ι → C(Fin D → AddCircle (2 * Real.pi), ℂ)),
-            (∀ q, (Ps q).totalDegree ≤ d * N₁) ∧ (∀ q, ∀ j ∈ (Ps q).vars, j.1 < d) ∧
+            (∀ q, (Ps q).totalDegree ≤ d * N₁) ∧ (∀ q, ∀ j ∈ (Ps q).vars, j.val < d) ∧
             (∀ q u, (Φs q u).im = 0) ∧
             (∀ q (j : Fin D) u t, Φs q (Function.update u j (-t)) = Φs q (Function.update u j t)) ∧
-            (∀ q (j : Fin D), j.1 < d → ∀ u t, Φs q (Function.update u j t) = Φs q u) ∧
+            (∀ q (j : Fin D), j.val < d → ∀ u t, Φs q (Function.update u j t) = Φs q u) ∧
             (∀ u, H_d u = ∑ q : ι,
               ((MvPolynomial.eval (fun i ↦ R * cosLift (u i)) (Ps q) : ℝ) : ℂ) * Φs q u) := by
       intro d; induction d with
@@ -708,10 +718,10 @@ private lemma exists_poly_approx_of_global_contDiff_holder
             congr 1; exact Finset.sum_congr rfl fun l _ ↦ pow_succ' ((2 : ℝ) ^ r) l]; ring
         · let K_idx := Finset.Icc (-(N₁ : ℤ)) N₁
           let chebMv (k : K_idx) : MvPolynomial (Fin D) ℝ :=
-            (Polynomial.Chebyshev.T ℝ k.1).aeval (C R⁻¹ * X i₀)
+            (Polynomial.Chebyshev.T ℝ k.val).aeval (C R⁻¹ * X i₀)
           let Ps' (pk : ι × K_idx) : MvPolynomial (Fin D) ℝ := Ps pk.1 * chebMv pk.2
           let Φs' (pk : ι × K_idx) : C(Fin D → AddCircle (2 * Real.pi), ℂ) :=
-            coordFourierCoeffRe i₀ pk.2.1 (coordJacksonOp m r p i₀ (Φs pk.1))
+            coordFourierCoeffRe i₀ pk.2.val (coordJacksonOp m r p i₀ (Φs pk.1))
           refine ⟨ι × K_idx, inferInstance, Ps', Φs', fun pk ↦ ?_, fun pk j hj ↦ ?_,
             fun _ _ ↦ by dsimp only [Φs', coordFourierCoeffRe]; exact Complex.ofReal_im _,
             fun pk j u t ↦ ?_, fun pk j hj u t ↦ ?_, fun u ↦ ?_⟩
@@ -723,14 +733,16 @@ private lemma exists_poly_approx_of_global_contDiff_holder
           · dsimp only [Φs', coordFourierCoeffRe, ContinuousMap.coe_mk]; congr 2
             rcases eq_or_ne j i₀ with rfl | hji
             · simp only [Function.update_idem]
-            · simp only [fourierCoeff]; refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
+            · simp only [AddCircle.fourierCoeff]
+              refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
               dsimp only; congr 1; rw [Function.update_comm hji, Function.update_comm hji]
               exact coordJacksonOp_even m r p i₀ j (heven pk.1) _ t
           · dsimp only [Φs', coordFourierCoeffRe, ContinuousMap.coe_mk]; congr 2
             rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hj) with hjd | hjd
             · subst i₀; obtain rfl : j = ⟨d, hd⟩ := Fin.ext hjd; simp only [Function.update_idem]
             · have hji : j ≠ i₀ := fun h ↦ by subst h; simp [i₀] at hjd
-              simp only [fourierCoeff]; refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
+              simp only [AddCircle.fourierCoeff]
+              refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
               dsimp only; congr 1; rw [Function.update_comm hji]
               exact coordJacksonOp_indep m r p i₀ j hji (hindep pk.1 j hjd) _ t
           · have hP_const (q : ι) (t : AddCircle (2 * Real.pi)) :
@@ -769,8 +781,8 @@ private lemma exists_poly_approx_of_global_contDiff_holder
             obtain ⟨θ, hθ⟩ := QuotientAddGroup.mk'_surjective _ (u i₀)
             have hθ' : (θ : AddCircle (2 * Real.pi)) = u i₀ := hθ
             have hQ_re : (Q_sl (u i₀)).re = ∑ k : K_idx,
-                (fourierCoeff (T := 2 * Real.pi)
-                  (fun t ↦ coordJacksonOp m r p i₀ (Φs q) (Function.update u i₀ t)) k.1).re *
+                (AddCircle.fourierCoeff (T := 2 * Real.pi)
+                  (fun t ↦ coordJacksonOp m r p i₀ (Φs q) (Function.update u i₀ t)) k.val).re *
                 MvPolynomial.eval (fun i ↦ R * cosLift (u i)) (chebMv k) := by
               rw [← hθ', re_eq_sum_fourierCoeff_chebyshev
                 (AddCircle.genJacksonOp_mem_trigPolySubspace hm r p sl_q)
@@ -778,7 +790,8 @@ private lemma exists_poly_approx_of_global_contDiff_holder
                 ← Finset.sum_attach]
               refine Finset.sum_congr rfl fun k _ ↦ ?_
               rw [(chebMv_props hR i₀ k).2.2 u, ← hθ', cosLift_coe,
-                show fourierCoeff (T := 2 * Real.pi) (⇑Q_sl) k.1 = _ by rw [funext hQ_eq]]
+                show AddCircle.fourierCoeff (T :=
+                    2 * Real.pi) (⇑Q_sl) k.val = _ by rw [funext hQ_eq]]
             have hQ_val : coordJacksonOp m r p i₀ (Φs q) u = ∑ k : K_idx,
                 ((MvPolynomial.eval (fun i ↦ R * cosLift (u i)) (chebMv k) : ℝ) : ℂ) *
                   Φs' (q, k) u := by
@@ -798,17 +811,17 @@ private lemma exists_poly_approx_of_global_contDiff_holder
     obtain ⟨H_D, hH_err, ι, hfin, Ps, Φs, hdeg, -, -, -, hindep, hexp⟩ := hstage D le_rfl
     have hconst (q : ι) (u : Fin D → AddCircle (2 * Real.pi)) : Φs q u = Φs q 0 := by
       have hupd (n : ℕ) (hn : n ≤ D) :
-          Φs q (fun i : Fin D ↦ if i.1 < n then (0 : AddCircle (2 * Real.pi)) else u i) =
+          Φs q (fun i : Fin D ↦ if i.val < n then (0 : AddCircle (2 * Real.pi)) else u i) =
             Φs q u := by
         induction n with
         | zero => simp
         | succ k ih =>
-          rw [show (fun i : Fin D ↦ if i.1 < k + 1 then (0 : AddCircle (2 * Real.pi)) else u i) =
-              Function.update (fun i : Fin D ↦ if i.1 < k then 0 else u i) ⟨k, hn⟩ 0 by
+          rw [show (fun i : Fin D ↦ if i.val < k + 1 then (0 : AddCircle (2 * Real.pi)) else u i) =
+              Function.update (fun i : Fin D ↦ if i.val < k then 0 else u i) ⟨k, hn⟩ 0 by
             ext i; rcases eq_or_ne i ⟨k, hn⟩ with rfl | hik; · simp
             rw [Function.update_of_ne hik]
-            have hne : i.1 ≠ k := fun h ↦ hik (Fin.ext h)
-            by_cases hlt : i.1 < k <;> simp [hlt, show (i.1 < k + 1) ↔ i.1 < k by omega],
+            have hne : i.val ≠ k := fun h ↦ hik (Fin.ext h)
+            by_cases hlt : i.val < k <;> simp [hlt, show (i.val < k + 1) ↔ i.val < k by omega],
             hindep q ⟨k, hn⟩ hn, ih (by omega)]
       simpa only [Fin.is_lt, ↓reduceIte, Pi.zero_def] using (hupd D le_rfl).symm
     refine ⟨∑ q : ι, (Φs q 0).re • Ps q,

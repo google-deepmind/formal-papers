@@ -8,6 +8,7 @@ module
 public import PaperLib.Algebra.QuantumGroup.EllipticDynamicalRMatrix.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 
@@ -33,6 +34,12 @@ and the Noumi--Sano functional key identity.
   identity over a generic field with $\lambda$ and over $\mathbb{C}$ without $\lambda$.
 * `oddRiemannTheta_key_identity`: Noumi--Sano functional key identity over $\mathbb{C}$ for entire
   odd Riemann theta functions with $f'(0) \ne 0$.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

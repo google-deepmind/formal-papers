@@ -15,6 +15,11 @@ and two-sided order-regularity predicates (`FrechetLSpace.IsOrderedLUpSpace`,
 $\mathcal{L}$-space of a metric space (`FrechetLSpace.ofMetricSpace`), and the corresponding
 ordered $\mathcal{L}$-metric space typeclasses (`Metric.IsOrderedLDownMetricSpace`,
 `Metric.IsOrderedLUpMetricSpace`) bridged to `IsRegularOrderedSpace` and `OrderClosedTopology`.
+
+## References
+
+* Talat Nazir, Sergei Silvestrov, *Common end points of multivalued mappings in ordered metric
+  spaces*, arXiv:2305.09570 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,10 +43,10 @@ structure FrechetLSpace (X : Type u) where
   /-- The limit of a constant sequence equals its constant value. -/
   lim_const : ∀ x : X, lim ⟨fun _ ↦ x, const_mem x⟩ = x
   /-- Every subsequence of a convergent sequence is convergent. -/
-  subseq_mem : ∀ (s : convSeq) {φ : ℕ → ℕ}, StrictMono φ → (s.1 ∘ φ) ∈ convSeq
+  subseq_mem : ∀ (s : convSeq) {φ : ℕ → ℕ}, StrictMono φ → (s.val ∘ φ) ∈ convSeq
   /-- Every subsequence of a convergent sequence has the same limit. -/
   lim_subseq : ∀ (s : convSeq) {φ : ℕ → ℕ} (hφ : StrictMono φ),
-    lim ⟨s.1 ∘ φ, subseq_mem s hφ⟩ = lim s
+    lim ⟨s.val ∘ φ, subseq_mem s hφ⟩ = lim s
 
 namespace FrechetLSpace
 
@@ -94,7 +99,7 @@ section Metric
 @[expose]
 noncomputable def ofMetricSpace (X : Type u) [MetricSpace X] : FrechetLSpace X where
   convSeq := {x : ℕ → X | ∃ a : X, Tendsto x atTop (nhds a)}
-  lim s := Classical.choose s.2
+  lim s := Classical.choose s.property
   const_mem x := ⟨x, tendsto_const_nhds⟩
   lim_const x :=
     tendsto_nhds_unique
@@ -102,13 +107,13 @@ noncomputable def ofMetricSpace (X : Type u) [MetricSpace X] : FrechetLSpace X w
         ∃ a : X, Tendsto (fun _ : ℕ ↦ x) atTop (nhds a)))
       tendsto_const_nhds
   subseq_mem := fun s {_} hφ ↦
-    ⟨Classical.choose s.2, (Classical.choose_spec s.2).comp hφ.tendsto_atTop⟩
+    ⟨Classical.choose s.property, (Classical.choose_spec s.property).comp hφ.tendsto_atTop⟩
   lim_subseq := fun s {_} hφ ↦
     tendsto_nhds_unique
-      (Classical.choose_spec (⟨Classical.choose s.2,
-        (Classical.choose_spec s.2).comp hφ.tendsto_atTop⟩ :
-        ∃ a : X, Tendsto (s.1 ∘ _) atTop (nhds a)))
-      ((Classical.choose_spec s.2).comp hφ.tendsto_atTop)
+      (Classical.choose_spec (⟨Classical.choose s.property,
+        (Classical.choose_spec s.property).comp hφ.tendsto_atTop⟩ :
+        ∃ a : X, Tendsto (s.val ∘ _) atTop (nhds a)))
+      ((Classical.choose_spec s.property).comp hφ.tendsto_atTop)
 
 /-- Sequential convergence in `FrechetLSpace.ofMetricSpace X` coincides with metric convergence. -/
 @[simp]

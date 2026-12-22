@@ -52,6 +52,8 @@ pool lifts.
   Ser. B **81** (2001), no. 1, 77–99.
 * A. Rosa, *On cyclic decompositions of the complete graph into `(4m + 2)`-gons*, Mat.-Fyz.
   Časopis Sloven. Akad. Vied **16** (1966), 349–353.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +113,7 @@ private lemma hasHDecomposition_cycleGraph_of_cover_card {ι V : Type*} [Fintype
   omega
 
 private lemma local_zmod_decomp_half {h : ℕ} (hh : 1 ≤ h) (z : ZMod (2 * h)) :
-    ∃ j : Fin h, z = (j.1 : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)) := by
+    ∃ j : Fin h, z = (j.val : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)) := by
   have : NeZero (2 * h) := ⟨by omega⟩
   by_cases hlt : z.val < h
   · exact ⟨⟨z.val, hlt⟩, Or.inl (ZMod.natCast_zmod_val z).symm⟩
@@ -194,33 +196,33 @@ private lemma baseReflectedOddGraph_card_edges_ge {h ℓ : ℕ} (hh : 2 ≤ h) (
     rw [← card_neighborFinset_eq_degree]
     let nb : Fin 2 ⊕ (T × Bool) → Option (ZMod (2 * h)) :=
       Sum.elim (fun c ↦ if c = 0 then none else some (x + (h : ZMod (2 * h))))
-        (fun p ↦ if p.2 then some (x + (p.1.1 : ZMod (2 * h)))
-          else some (x - (p.1.1 : ZMod (2 * h))))
+        (fun p ↦ if p.2 then some (x + (p.1.val : ZMod (2 * h)))
+          else some (x - (p.1.val : ZMod (2 * h))))
     have hnb_inj : Function.Injective nb := by
       intro a b hab
       rcases a with c₁ | ⟨d₁, s₁⟩ <;> rcases b with c₂ | ⟨d₂, s₂⟩
       · fin_cases c₁ <;> fin_cases c₂ <;> simp_all [nb]
-      · have ⟨h1, h2⟩ := hT_sub d₂.1 d₂.2; have hdv := hd_val h1 h2 h1 h2
+      · have ⟨h1, h2⟩ := hT_sub d₂.val d₂.property; have hdv := hd_val h1 h2 h1 h2
         fin_cases c₁
         · cases s₂ <;> simp [nb] at hab
         · cases s₂
-          · have hab' : x + (h : ZMod (2 * h)) = x - (d₂.1 : ZMod (2 * h)) := by
+          · have hab' : x + (h : ZMod (2 * h)) = x - (d₂.val : ZMod (2 * h)) := by
               simpa [nb] using hab
             exact absurd (by linear_combination hab') hdv.2.2.2.1
-          · have hab' : x + (h : ZMod (2 * h)) = x + (d₂.1 : ZMod (2 * h)) := by
+          · have hab' : x + (h : ZMod (2 * h)) = x + (d₂.val : ZMod (2 * h)) := by
               simpa [nb] using hab
             exact absurd (by linear_combination -hab') hdv.2.2.1
-      · have ⟨h1, h2⟩ := hT_sub d₁.1 d₁.2; have hdv := hd_val h1 h2 h1 h2
+      · have ⟨h1, h2⟩ := hT_sub d₁.val d₁.property; have hdv := hd_val h1 h2 h1 h2
         fin_cases c₂
         · cases s₁ <;> simp [nb] at hab
         · cases s₁
-          · have hab' : x - (d₁.1 : ZMod (2 * h)) = x + (h : ZMod (2 * h)) := by
+          · have hab' : x - (d₁.val : ZMod (2 * h)) = x + (h : ZMod (2 * h)) := by
               simpa [nb] using hab
             exact absurd (by linear_combination -hab') hdv.2.2.2.1
-          · have hab' : x + (d₁.1 : ZMod (2 * h)) = x + (h : ZMod (2 * h)) := by
+          · have hab' : x + (d₁.val : ZMod (2 * h)) = x + (h : ZMod (2 * h)) := by
               simpa [nb] using hab
             exact absurd (by linear_combination hab') hdv.2.2.1
-      · have ⟨h1, h2⟩ := hT_sub d₁.1 d₁.2; have ⟨h3, h4⟩ := hT_sub d₂.1 d₂.2
+      · have ⟨h1, h2⟩ := hT_sub d₁.val d₁.property; have ⟨h3, h4⟩ := hT_sub d₂.val d₂.property
         have hdv := hd_val h1 h2 h3 h4
         cases s₁ <;> cases s₂ <;> simp only [nb, Sum.elim_inr, Bool.false_eq_true, ↓reduceIte,
           Option.some.injEq] at hab
@@ -236,12 +238,12 @@ private lemma baseReflectedOddGraph_card_edges_ge {h ℓ : ℕ} (hh : 2 ≤ h) (
         · refine Or.inr ⟨fun e ↦ ?_, by ring⟩
           have hh0 : (h : ZMod (2 * h)) = 0 := by linear_combination -e
           have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff h (2 * h)).1 hh0); omega
-      · have ⟨h1, h2⟩ := hT_sub d.1 d.2; have hne0 := (hd_val h1 h2 h1 h2).2.2.2.2
+      · have ⟨h1, h2⟩ := hT_sub d.val d.property; have hne0 := (hd_val h1 h2 h1 h2).2.2.2.2
         cases s
         · exact Or.inl (circulantGraph_adj.2
-            ⟨fun e ↦ hne0 (by linear_combination e), d.1, d.2, Or.inr (by ring)⟩)
+            ⟨fun e ↦ hne0 (by linear_combination e), d.val, d.property, Or.inr (by ring)⟩)
         · exact Or.inl (circulantGraph_adj.2
-            ⟨fun e ↦ hne0 (by linear_combination -e), d.1, d.2, Or.inl (by ring)⟩)
+            ⟨fun e ↦ hne0 (by linear_combination -e), d.val, d.property, Or.inl (by ring)⟩)
     have hcard_nb : (Finset.univ.image nb).card = 2 * ℓ := by
       rw [Finset.card_image_of_injective _ hnb_inj, Finset.card_univ, Fintype.card_sum,
         Fintype.card_fin, Fintype.card_prod, Fintype.card_coe, Fintype.card_bool, hT_card]; omega
@@ -262,18 +264,18 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
   have : NeZero (2 * h) := ⟨by omega⟩; have : NeZero (2 * ℓ + 1) := ⟨by omega⟩
   have : Fact (1 < 2 * ℓ + 1) := ⟨by omega⟩; let L := ℓ - 1
   let eT : Fin L ≃o T := T.orderIsoOfFin hT_card
-  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).1 else 0
+  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).val else 0
   have hpos : ∀ i < L, 0 < t i := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).1
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).1
   have hlt : ∀ i < L, t i < h := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).2
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).2
   have hmono : ∀ i j, i < j → j < L → t i < t j := fun i j hij hj ↦ by
     simp only [t, lt_trans hij hj, hj, ↓reduceDIte]; exact eT.strictMono (Fin.mk_lt_mk.2 hij)
   have ht_mem : ∀ i < L, t i ∈ (T : Set ℕ) := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).2
+    simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).property
   have ht_surj : ∀ d ∈ (T : Set ℕ), ∃ i < L, t i = d := fun d hd ↦
-    ⟨(eT.symm ⟨d, hd⟩).1, (eT.symm ⟨d, hd⟩).2, by
-      simp only [t, (eT.symm ⟨d, hd⟩).2, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩
+    ⟨(eT.symm ⟨d, hd⟩).val, (eT.symm ⟨d, hd⟩).isLt, by
+      simp only [t, (eT.symm ⟨d, hd⟩).isLt, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩
   have hv_inj : ∀ r ≤ L, ∀ s ≤ L,
       (zigZagVertex t r : ZMod (2 * h)) = (zigZagVertex t s : ZMod (2 * h)) → r = s :=
     fun r hr s hs heq ↦ zigZagVertex_injective_zmod (by omega) hpos hmono hlt hr hs
@@ -306,10 +308,10 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
   let f : Fin h → ZMod (2 * ℓ + 1) → Option (ZMod (2 * h)) := fun j r ↦
     if r.val = 0 then none
     else if r.val ≤ ℓ then
-      some ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+      some ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
     else
       some ((zigZagVertex t (2 * ℓ - r.val) : ZMod (2 * h)) +
-        (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+        (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
   have hf_inj : ∀ j : Fin h, Function.Injective (f j) := by
     intro j r₁ r₂ heq; have hr₁ := r₁.val_lt; have hr₂ := r₂.val_lt
     apply ZMod.val_injective (2 * ℓ + 1); dsimp only [f] at heq
@@ -328,13 +330,14 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
   have hφ0 : ∀ j, φ j 0 = none := fun j ↦ by simp [φ, f]
   have hφ_le : ∀ j (k : ℕ), 1 ≤ k → k ≤ ℓ →
       φ j (k : ZMod (2 * ℓ + 1)) =
-        some ((zigZagVertex t (k - 1) : ZMod (2 * h)) + (j.1 : ZMod (2 * h))) := fun j k h1 h2 ↦ by
+        some ((zigZagVertex t (k - 1) : ZMod (2 * h)) + (j.val : ZMod (2 * h))) :=
+            fun j k h1 h2 ↦ by
     have hv : ((k : ZMod (2 * ℓ + 1))).val = k := ZMod.val_natCast_of_lt (by omega)
     simp only [φ, Function.Embedding.coeFn_mk, f, hv, show k ≠ 0 by omega, h2, ↓reduceIte]
   have hφ_gt : ∀ j (k : ℕ), ℓ < k → k < 2 * ℓ + 1 →
       φ j (k : ZMod (2 * ℓ + 1)) =
         some ((zigZagVertex t (2 * ℓ - k) : ZMod (2 * h)) + (h : ZMod (2 * h)) +
-          (j.1 : ZMod (2 * h))) := fun j k h1 h2 ↦ by
+          (j.val : ZMod (2 * h))) := fun j k h1 h2 ↦ by
     have hv : ((k : ZMod (2 * ℓ + 1))).val = k := ZMod.val_natCast_of_lt (by omega)
     simp only [φ, Function.Embedding.coeFn_mk, f, hv, show k ≠ 0 by omega,
       show ¬ k ≤ ℓ by omega, ↓reduceIte]
@@ -361,7 +364,7 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
       · rw [hrs, hrk]; simp only [show k + 1 < 2 * ℓ + 1 by omega, ↓reduceIte]
         rw [hφ_le j k (by omega) (by omega), hφ_le j (k + 1) (by omega) h1]
         rw [show k + 1 - 1 = (k - 1) + 1 by omega]
-        exact Or.inl (hstep_adj (by omega) (j.1 : ZMod (2 * h)))
+        exact Or.inl (hstep_adj (by omega) (j.val : ZMod (2 * h)))
       · by_cases h2 : k = ℓ
         · rw [hrs, hrk, h2]; simp only [show ℓ + 1 < 2 * ℓ + 1 by omega, ↓reduceIte]
           rw [hφ_le j ℓ hℓ le_rfl, hφ_gt j (ℓ + 1) (by omega) (by omega),
@@ -371,7 +374,7 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
           · rw [hrs, hrk]; simp only [h3, ↓reduceIte]
             rw [hφ_gt j k (by omega) hr, hφ_gt j (k + 1) (by omega) h3,
               show 2 * ℓ - k = (2 * ℓ - (k + 1)) + 1 by omega, add_assoc, add_assoc]
-            exact Or.inl (hstep_adj (by omega) ((h : ZMod (2 * h)) + j.1)).symm
+            exact Or.inl (hstep_adj (by omega) ((h : ZMod (2 * h)) + j.val)).symm
           · rw [hrs, hrk]; simp only [h3, ↓reduceIte]
             rw [hφ_gt j k (by omega) hr, hφ0]; trivial
   · have hcov_none : ∀ x : ZMod (2 * h),
@@ -414,8 +417,8 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
                 push_cast; ring,
               hφ_le j (i + 1) (by omega) (by omega), hφ_le j (i + 2) (by omega) (by omega),
               Nat.add_sub_cancel, show i + 2 - 1 = i + 1 by omega]
-            rw [show (zigZagVertex t i : ZMod (2 * h)) + j.1 = a by linear_combination -hj,
-              show (zigZagVertex t (i + 1) : ZMod (2 * h)) + j.1 = b by
+            rw [show (zigZagVertex t i : ZMod (2 * h)) + j.val = a by linear_combination -hj,
+              show (zigZagVertex t (i + 1) : ZMod (2 * h)) + j.val = b by
                 linear_combination -hj - hba]
             exact congrArg (Sym2.map some) hsab
           · refine ⟨j, ((2 * ℓ - 1 - i : ℕ) : ZMod (2 * ℓ + 1)), ?_⟩
@@ -427,9 +430,9 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
               hφ_gt j (2 * ℓ - i) (by omega) (by omega),
               show 2 * ℓ - (2 * ℓ - 1 - i) = i + 1 by omega,
               show 2 * ℓ - (2 * ℓ - i) = i by omega]
-            rw [show (zigZagVertex t (i + 1) : ZMod (2 * h)) + h + j.1 = b by
+            rw [show (zigZagVertex t (i + 1) : ZMod (2 * h)) + h + j.val = b by
                 linear_combination -hj - hba,
-              show (zigZagVertex t i : ZMod (2 * h)) + h + j.1 = a by linear_combination -hj,
+              show (zigZagVertex t i : ZMod (2 * h)) + h + j.val = a by linear_combination -hj,
               Sym2.eq_swap (a := some b)]
             exact congrArg (Sym2.map some) hsab
         · obtain ⟨j, hj | hj⟩ :=
@@ -439,17 +442,17 @@ private lemma baseReflected_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 �
                 push_cast; ring,
               hφ_le j ℓ hℓ le_rfl, hφ_gt j (ℓ + 1) (by omega) (by omega),
               show 2 * ℓ - (ℓ + 1) = L by omega]
-            rw [show (zigZagVertex t (ℓ - 1) : ZMod (2 * h)) + j.1 = x by linear_combination -hj,
-              show (zigZagVertex t L : ZMod (2 * h)) + h + j.1 = y by
+            rw [show (zigZagVertex t (ℓ - 1) : ZMod (2 * h)) + j.val = x by linear_combination -hj,
+              show (zigZagVertex t L : ZMod (2 * h)) + h + j.val = y by
                 linear_combination -hj - hxy]
           · refine ⟨j, (ℓ : ZMod (2 * ℓ + 1)), ?_⟩
             rw [show (ℓ : ZMod (2 * ℓ + 1)) + 1 = ((ℓ + 1 : ℕ) : ZMod (2 * ℓ + 1)) by
                 push_cast; ring,
               hφ_le j ℓ hℓ le_rfl, hφ_gt j (ℓ + 1) (by omega) (by omega),
               show 2 * ℓ - (ℓ + 1) = L by omega]
-            rw [show (zigZagVertex t (ℓ - 1) : ZMod (2 * h)) + j.1 = y by
+            rw [show (zigZagVertex t (ℓ - 1) : ZMod (2 * h)) + j.val = y by
                 linear_combination -hj - hxy - h2h_self,
-              show (zigZagVertex t L : ZMod (2 * h)) + h + j.1 = x by linear_combination -hj,
+              show (zigZagVertex t L : ZMod (2 * h)) + h + j.val = x by linear_combination -hj,
               Sym2.eq_swap (a := some y)]
   · rw [Fintype.card_fin]; exact baseReflectedOddGraph_card_edges_ge hh hℓ hT_sub hT_card
 
@@ -554,7 +557,7 @@ private lemma odd_cycle_decomp_of_block_tuples {m h a b s p : ℕ}
     (hd_range : ∀ j i, 1 ≤ d j i ∧ d j i < h)
     (hd_inj : Function.Injective (fun x : Fin p × Fin a ↦ d x.1 x.2))
     (hP_inj : ∀ j : Fin p, Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ σ j r * (d j r : ℤ)) i.1 : ZMod (2 * s)))
+      (blockPartialSum (fun r ↦ σ j r * (d j r : ℤ)) i.val : ZMod (2 * s)))
     (hsum : ∀ j : Fin p,
       Finset.univ.sum (fun r : Fin a ↦ σ j r * (d j r : ℤ)) = u j * ((2 * s : ℕ) : ℤ))
     (hcop : ∀ j : Fin p, Nat.Coprime (u j).natAbs b) :
@@ -649,7 +652,7 @@ private lemma zigZagVertex_eq_sum_Ico (t : ℕ → ℕ) (n : ℕ) :
 
 /-- Alternating sign pattern `(-1)^i` on `0 ≤ i < a - 1` with final entry `+1` at `i = a - 1`. -/
 @[expose] def oddBaseSign (a : ℕ) (i : Fin a) : ℤ :=
-  if i.1 = a - 1 then 1 else if Even i.1 then 1 else -1
+  if i.val = a - 1 then 1 else if Even i.val then 1 else -1
 
 /-- Every entry of `oddBaseSign` is `1` or `-1`. -/
 theorem oddBaseSign_pm_one (a : ℕ) (i : Fin a) :
@@ -680,19 +683,19 @@ theorem oddBaseSign_sum {a : ℕ} (ha_odd : Odd a) (ha3 : 3 ≤ a) :
 `2u + 2`. -/
 @[expose] def oddBaseSeqA (a : ℕ) (i : Fin a) : ℕ :=
   let u := a / 4
-  if i.1 = a - 1 then 2 * u + 2 else if i.1 < 2 * u + 1 then i.1 + 1 else i.1 + 2
+  if i.val = a - 1 then 2 * u + 2 else if i.val < 2 * u + 1 then i.val + 1 else i.val + 2
 
 /-- Zero-sum base difference sequence for `a ≡ 1 (mod 4)`: `{1, ..., a - 1, a + 1} \ {2u + 2}`
 followed by `2u + 2`. -/
 @[expose] def oddBaseSeqB (a : ℕ) (i : Fin a) : ℕ :=
   let u := a / 4
-  if i.1 = a - 1 then 2 * u + 2 else if i.1 = a - 2 then a + 1
-  else if i.1 < 2 * u + 1 then i.1 + 1 else i.1 + 2
+  if i.val = a - 1 then 2 * u + 2 else if i.val = a - 2 then a + 1
+  else if i.val < 2 * u + 1 then i.val + 1 else i.val + 2
 
 /-- Alternate zero-sum base difference sequence for `a ≡ 1 (mod 4)`: `{1, ..., a - 1}` followed by
 `2u`. -/
 @[expose] def oddBaseSeqC (a : ℕ) (i : Fin a) : ℕ :=
-  if i.1 = a - 1 then 2 * (a / 4) else i.1 + 1
+  if i.val = a - 1 then 2 * (a / 4) else i.val + 1
 
 /-- Partial sums of any strictly increasing positive sequence on `0, ..., a - 2` below `M` weighted
 by `oddBaseSign a` are pairwise distinct modulo `M`. -/
@@ -701,7 +704,7 @@ theorem oddBase_partialSums_inj {a M : ℕ} (ha : 3 ≤ a) (x : Fin a → ℕ)
     (hmono : ∀ i j : ℕ, (hij : i < j) → (hj : j < a - 1) →
       x ⟨i, by omega⟩ < x ⟨j, by omega⟩) :
     Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ oddBaseSign a r * (x r : ℤ)) i.1 : ZMod M) := by
+      (blockPartialSum (fun r ↦ oddBaseSign a r * (x r : ℤ)) i.val : ZMod M) := by
   let t : ℕ → ℕ := fun k ↦ if hk : k < a then x ⟨k, hk⟩ else 0
   have heq_zz : ∀ k ≤ a - 1,
       blockPartialSum (fun r ↦ oddBaseSign a r * (x r : ℤ)) k = zigZagVertex t k := by
@@ -713,9 +716,9 @@ theorem oddBase_partialSums_inj {a M : ℕ} (ha : 3 ≤ a) (x : Fin a → ℕ)
         ↓reduceDIte]
       split_ifs <;> ring
   intro i₁ i₂ heq; dsimp only at heq; apply Fin.ext
-  have hi₁ : i₁.1 ≤ a - 1 := by omega
-  have hi₂ : i₂.1 ≤ a - 1 := by omega
-  rw [heq_zz i₁.1 hi₁, heq_zz i₂.1 hi₂] at heq
+  have hi₁ : i₁.val ≤ a - 1 := by omega
+  have hi₂ : i₂.val ≤ a - 1 := by omega
+  rw [heq_zz i₁.val hi₁, heq_zz i₂.val hi₂] at heq
   have hM : 0 < M := by have := hpos ⟨0, by omega⟩; have := hlt ⟨0, by omega⟩; omega
   exact zigZagVertex_injective_zmod hM
     (fun k hk ↦ by simp only [t, show k < a by omega, ↓reduceDIte]; exact hpos ⟨k, by omega⟩)
@@ -817,13 +820,13 @@ theorem oddBaseSeqC_sum_zero {a : ℕ} (ha5 : 5 ≤ a) (hmod : a % 4 = 1) :
 
 private lemma cyclicStarter_completeGraph_decomp {m : ℕ} (hm : 3 ≤ m)
     (v : ℕ → ℤ) (d : Fin m → ℕ)
-    (hv_inj : Function.Injective fun i : Fin m ↦ (v i.1 : ZMod (2 * m + 1)))
+    (hv_inj : Function.Injective fun i : Fin m ↦ (v i.val : ZMod (2 * m + 1)))
     (hd_range : ∀ i : Fin m, 1 ≤ d i ∧ d i ≤ m)
     (hd_inj : Function.Injective d)
     (hstep : ∀ i : Fin m,
-      (v ((i.1 + 1) % m) : ZMod (2 * m + 1)) - (v i.1 : ZMod (2 * m + 1)) =
+      (v ((i.val + 1) % m) : ZMod (2 * m + 1)) - (v i.val : ZMod (2 * m + 1)) =
         (d i : ZMod (2 * m + 1)) ∨
-      (v ((i.1 + 1) % m) : ZMod (2 * m + 1)) - (v i.1 : ZMod (2 * m + 1)) =
+      (v ((i.val + 1) % m) : ZMod (2 * m + 1)) - (v i.val : ZMod (2 * m + 1)) =
         -(d i : ZMod (2 * m + 1))) :
     (completeGraph (ZMod (2 * m + 1))).HasHDecomposition (cycleGraph m) := by
   classical
@@ -877,16 +880,16 @@ private lemma cyclicStarter_completeGraph_decomp {m : ℕ} (hm : 3 ≤ m)
         rw [ZMod.natCast_zmod_val] at hsum; linear_combination -hsum
     obtain ⟨k, hk1, hkm, hpm⟩ := hk_ex; obtain ⟨i, rfl⟩ := hd_surj k hk1 hkm
     have horient : ∃ a₀ b₀ : ZMod (2 * m + 1), s(x, y) = s(a₀, b₀) ∧
-        b₀ - a₀ = (v ((i.1 + 1) % m) : ZMod (2 * m + 1)) - (v i.1 : ZMod (2 * m + 1)) := by
+        b₀ - a₀ = (v ((i.val + 1) % m) : ZMod (2 * m + 1)) - (v i.val : ZMod (2 * m + 1)) := by
       rcases hstep i with hs | hs
       · exact hpm.elim (fun h ↦ ⟨x, y, rfl, h.trans hs.symm⟩)
           (fun h ↦ ⟨y, x, Sym2.eq_swap, h.trans hs.symm⟩)
       · exact hpm.elim (fun h ↦ ⟨y, x, Sym2.eq_swap, by linear_combination -h - hs⟩)
           (fun h ↦ ⟨x, y, rfl, by linear_combination -h - hs⟩)
     obtain ⟨a₀, b₀, hsab, hba⟩ := horient
-    let c : ZMod (2 * m + 1) := a₀ - (v i.1 : ZMod (2 * m + 1))
-    let r : ZMod m := (i.1 : ZMod m)
-    have hrv : r.val = i.1 := ZMod.val_natCast_of_lt i.isLt
+    let c : ZMod (2 * m + 1) := a₀ - (v i.val : ZMod (2 * m + 1))
+    let r : ZMod m := (i.val : ZMod m)
+    have hrv : r.val = i.val := ZMod.val_natCast_of_lt i.isLt
     have hφ1 : φ c r = a₀ := by rw [hφ, hrv]; ring
     have hφ2 : φ c (r + 1) = b₀ := by
       have hd := hφ_diff c r; rw [hrv, hφ1] at hd; linear_combination hd - hba
@@ -924,15 +927,15 @@ private lemma rosa_case_three {m : ℕ} (hm3 : 3 ≤ m) (hmod : m % 4 = 3) :
   · intro i₁ i₂ heq; apply Fin.ext; have := i₁.isLt; have := i₂.isLt
     unfold oddBaseSeqA at heq; dsimp only at heq; split_ifs at heq <;> omega
   · intro i
-    by_cases hlast : i.1 = m - 1
+    by_cases hlast : i.val = m - 1
     · left
-      rw [show (i.1 + 1) % m = 0 by rw [hlast, show m - 1 + 1 = m by omega, Nat.mod_self],
+      rw [show (i.val + 1) % m = 0 by rw [hlast, show m - 1 + 1 = m by omega, Nat.mod_self],
         hlast, hv_last, zigZagVertex_zero]
       have hdi : oddBaseSeqA m i = 2 * u + 2 := by
         unfold oddBaseSeqA; simp only [hlast, ↓reduceIte, u]
       rw [hdi]; push_cast; ring
     · rw [Nat.mod_eq_of_lt (by omega), zigZagVertex_succ]; simp only [t, i.isLt, ↓reduceDIte]
-      by_cases he : Even i.1
+      by_cases he : Even i.val
       · left; simp only [he, ↓reduceIte]; push_cast; ring
       · right; simp only [he, ↓reduceIte]; push_cast; ring
 
@@ -944,8 +947,8 @@ private lemma rosa_case_one {m : ℕ} (hm5 : 5 ≤ m) (hmod : m % 4 = 1) :
     if i ≤ 4 * u - 2 then zigZagVertex t i
     else if i = 4 * u - 1 then ((2 * u + 1 : ℕ) : ℤ) else ((6 * u + 2 : ℕ) : ℤ)
   let d : Fin m → ℕ := fun i ↦
-    if i.1 < 4 * u - 2 then t i.1 else if i.1 = 4 * u - 2 then 4 * u
-    else if i.1 = 4 * u - 1 then 4 * u + 1 else 2 * u + 1
+    if i.val < 4 * u - 2 then t i.val else if i.val = 4 * u - 2 then 4 * u
+    else if i.val = 4 * u - 1 then 4 * u + 1 else 2 * u + 1
   have hpos : ∀ j < 4 * u - 2, 0 < t j := fun j _ ↦ by dsimp only [t]; split_ifs <;> omega
   have hmono : ∀ j k, j < k → k < 4 * u - 2 → t j < t k := fun j k hjk _ ↦ by
     dsimp only [t]; split_ifs <;> omega
@@ -970,26 +973,29 @@ private lemma rosa_case_one {m : ℕ} (hm5 : 5 ≤ m) (hmod : m % 4 = 1) :
     have ht_top : t (4 * u - 2 - 1) ≤ 4 * u - 1 := by dsimp only [t]; split_ifs <;> omega
     rw [hzz_end] at hmin hw; refine ⟨hmin, ?_⟩
     zify [show 1 ≤ 2 * u by omega, show 1 ≤ 4 * u by omega] at hmin hw ht_top ⊢; linarith
-  have hv_bounds : ∀ i : Fin m, -((2 * u - 1 : ℕ) : ℤ) ≤ v i.1 ∧ v i.1 ≤ ((6 * u + 2 : ℕ) : ℤ) :=
+  have hv_bounds : ∀ i : Fin m, -((2 * u - 1 : ℕ) : ℤ) ≤ v i.val ∧
+      v i.val ≤ ((6 * u + 2 : ℕ) : ℤ) :=
     fun i ↦ by
-      dsimp only [v]; split_ifs with h1 <;> [have := hzz_bounds i.1 h1; skip; skip] <;> omega
-  have hv_inj_int : Function.Injective fun i : Fin m ↦ v i.1 := by
+      dsimp only [v]; split_ifs with h1 <;> [have := hzz_bounds i.val h1; skip; skip] <;> omega
+  have hv_inj_int : Function.Injective fun i : Fin m ↦ v i.val := by
     intro i₁ i₂ heq; apply Fin.ext; have h1 := i₁.isLt; have h2 := i₂.isLt
     dsimp only [v] at heq
-    by_cases a1 : i₁.1 ≤ 4 * u - 2 <;> by_cases b1 : i₂.1 ≤ 4 * u - 2
+    by_cases a1 : i₁.val ≤ 4 * u - 2 <;> by_cases b1 : i₂.val ≤ 4 * u - 2
     · simp only [a1, b1, ↓reduceIte] at heq; exact zigZagVertex_injective_int hpos hmono a1 b1 heq
-    · simp only [a1, b1, ↓reduceIte] at heq; have := hzz_bounds i₁.1 a1; split_ifs at heq <;> omega
-    · simp only [a1, b1, ↓reduceIte] at heq; have := hzz_bounds i₂.1 b1; split_ifs at heq <;> omega
+    · simp only [a1, b1, ↓reduceIte] at heq; have :=
+        hzz_bounds i₁.val a1; split_ifs at heq <;> omega
+    · simp only [a1, b1, ↓reduceIte] at heq; have :=
+        hzz_bounds i₂.val b1; split_ifs at heq <;> omega
     · simp only [a1, b1, ↓reduceIte] at heq; split_ifs at heq <;> omega
   apply cyclicStarter_completeGraph_decomp (by omega) v d
   · intro i₁ i₂ heq
-    have hsub : ((v i₁.1 - v i₂.1 : ℤ) : ZMod (2 * m + 1)) = 0 := by
+    have hsub : ((v i₁.val - v i₂.val : ℤ) : ZMod (2 * m + 1)) = 0 := by
       push_cast; exact sub_eq_zero.2 heq
     rcases (ZMod.intCast_zmod_eq_zero_iff_dvd _ (2 * m + 1)).1 hsub with ⟨q, hq⟩
     have hb1 := hv_bounds i₁; have hb2 := hv_bounds i₂
     have hq0 : q = 0 := by
       by_contra hne; have h1 : (1 : ℤ) ≤ |q| := Int.one_le_abs hne
-      have habs : |v i₁.1 - v i₂.1| < ((2 * m + 1 : ℕ) : ℤ) := by
+      have habs : |v i₁.val - v i₂.val| < ((2 * m + 1 : ℕ) : ℤ) := by
         rw [abs_lt]; zify [show 1 ≤ 2 * u by omega] at hb1 hb2 ⊢; omega
       rw [hq, abs_mul, abs_of_pos (by omega : (0 : ℤ) < ((2 * m + 1 : ℕ) : ℤ))] at habs; nlinarith
     exact hv_inj_int (sub_eq_zero.1 (by simp [hq, hq0]))
@@ -997,14 +1003,15 @@ private lemma rosa_case_one {m : ℕ} (hm5 : 5 ≤ m) (hmod : m % 4 = 1) :
   · intro i₁ i₂ heq; apply Fin.ext; have := i₁.isLt; have := i₂.isLt
     dsimp only [d, t] at heq; split_ifs at heq <;> omega
   · intro i; have hi := i.isLt
-    by_cases h1 : i.1 < 4 * u - 2
+    by_cases h1 : i.val < 4 * u - 2
     · rw [Nat.mod_eq_of_lt (by omega)]
-      simp only [v, show i.1 + 1 ≤ 4 * u - 2 by omega, show i.1 ≤ 4 * u - 2 by omega, ↓reduceIte,
+      simp only [v, show i.val + 1 ≤ 4 * u - 2 by omega, show i.val ≤
+          4 * u - 2 by omega, ↓reduceIte,
         zigZagVertex_succ, d, h1]
-      by_cases he : Even i.1
+      by_cases he : Even i.val
       · left; simp only [he, ↓reduceIte]; push_cast; ring
       · right; simp only [he, ↓reduceIte]; push_cast; ring
-    · by_cases h2 : i.1 = 4 * u - 2
+    · by_cases h2 : i.val = 4 * u - 2
       · left; rw [h2, show (4 * u - 2 + 1) % m = 4 * u - 1 by
           rw [show 4 * u - 2 + 1 = 4 * u - 1 by omega, Nat.mod_eq_of_lt (by omega)]]
         simp only [v, show ¬ 4 * u - 1 ≤ 4 * u - 2 by omega, le_rfl, ↓reduceIte, hzz_end, d, h2,
@@ -1012,14 +1019,14 @@ private lemma rosa_case_one {m : ℕ} (hm5 : 5 ≤ m) (hmod : m % 4 = 1) :
         have hnat : ((2 * u + 1 : ℕ) : ℤ) - -((2 * u - 1 : ℕ) : ℤ) = ((4 * u : ℕ) : ℤ) := by
           zify [show 1 ≤ 2 * u by omega]; ring
         simpa using congrArg (Int.cast (R := ZMod (2 * m + 1))) hnat
-      · by_cases h3 : i.1 = 4 * u - 1
+      · by_cases h3 : i.val = 4 * u - 1
         · left; rw [h3, show (4 * u - 1 + 1) % m = 4 * u by
             rw [show 4 * u - 1 + 1 = 4 * u by omega, Nat.mod_eq_of_lt (by omega)]]
           simp only [v, show ¬ 4 * u ≤ 4 * u - 2 by omega, show 4 * u ≠ 4 * u - 1 by omega,
             show ¬ 4 * u - 1 ≤ 4 * u - 2 by omega, ↓reduceIte, d, h3,
             show ¬ 4 * u - 1 < 4 * u - 2 by omega, show 4 * u - 1 ≠ 4 * u - 2 by omega]
           push_cast; ring
-        · left; have h4 : i.1 = 4 * u := by omega
+        · left; have h4 : i.val = 4 * u := by omega
           rw [h4, show (4 * u + 1) % m = 0 by rw [show 4 * u + 1 = m by omega, Nat.mod_self]]
           simp only [v, Nat.zero_le, show ¬ 4 * u ≤ 4 * u - 2 by omega,
             show 4 * u ≠ 4 * u - 1 by omega, ↓reduceIte, zigZagVertex_zero, Int.cast_zero,
@@ -1073,30 +1080,30 @@ def halvingShiftC (p : ℕ) : ℕ :=
 /-- The `2 * p` values `halvingShiftF p j` and `halvingShiftG p j` (`0 ≤ j < p`) are pairwise
 distinct elements of `{0, ..., 2 * p}`. -/
 theorem halvingShift_disjoint (p : ℕ) :
-    Function.Injective (Sum.elim (fun j : Fin p ↦ halvingShiftF p j.1)
-      (fun j : Fin p ↦ halvingShiftG p j.1)) ∧
-    ∀ j : Fin p, halvingShiftF p j.1 ≤ 2 * p ∧ halvingShiftG p j.1 ≤ 2 * p := by
+    Function.Injective (Sum.elim (fun j : Fin p ↦ halvingShiftF p j.val)
+      (fun j : Fin p ↦ halvingShiftG p j.val)) ∧
+    ∀ j : Fin p, halvingShiftF p j.val ≤ 2 * p ∧ halvingShiftG p j.val ≤ 2 * p := by
   refine ⟨fun x y heq ↦ ?_, fun j ↦ ?_⟩
   · rcases x with j₁ | j₁ <;> rcases y with j₂ | j₂ <;>
       simp only [Sum.elim_inl, Sum.elim_inr, halvingShiftF, halvingShiftG] at heq
     · congr 1; apply Fin.ext; have := j₁.isLt; have := j₂.isLt
-      by_cases hp : Odd p <;> by_cases e1 : Even j₁.1 <;> by_cases e2 : Even j₂.1 <;>
+      by_cases hp : Odd p <;> by_cases e1 : Even j₁.val <;> by_cases e2 : Even j₂.val <;>
         (simp only [hp, e1, e2, ↓reduceIte] at heq; rw [Nat.odd_iff] at hp;
           rw [Nat.even_iff] at e1 e2; omega)
     · exfalso; have := j₁.isLt; have := j₂.isLt
-      by_cases hp : Odd p <;> by_cases e1 : Even j₁.1 <;> by_cases e2 : Even j₂.1 <;>
+      by_cases hp : Odd p <;> by_cases e1 : Even j₁.val <;> by_cases e2 : Even j₂.val <;>
         (simp only [hp, e1, e2, ↓reduceIte] at heq; rw [Nat.odd_iff] at hp;
           rw [Nat.even_iff] at e1 e2; omega)
     · exfalso; have := j₁.isLt; have := j₂.isLt
-      by_cases hp : Odd p <;> by_cases e1 : Even j₁.1 <;> by_cases e2 : Even j₂.1 <;>
+      by_cases hp : Odd p <;> by_cases e1 : Even j₁.val <;> by_cases e2 : Even j₂.val <;>
         (simp only [hp, e1, e2, ↓reduceIte] at heq; rw [Nat.odd_iff] at hp;
           rw [Nat.even_iff] at e1 e2; omega)
     · congr 1; apply Fin.ext; have := j₁.isLt; have := j₂.isLt
-      by_cases hp : Odd p <;> by_cases e1 : Even j₁.1 <;> by_cases e2 : Even j₂.1 <;>
+      by_cases hp : Odd p <;> by_cases e1 : Even j₁.val <;> by_cases e2 : Even j₂.val <;>
         (simp only [hp, e1, e2, ↓reduceIte] at heq; rw [Nat.odd_iff] at hp;
           rw [Nat.even_iff] at e1 e2; omega)
   · have hj := j.isLt; unfold halvingShiftF halvingShiftG; dsimp only
-    by_cases hp : Odd p <;> by_cases ej : Even j.1 <;>
+    by_cases hp : Odd p <;> by_cases ej : Even j.val <;>
       (simp only [hp, ej, ↓reduceIte]; rw [Nat.odd_iff] at hp; rw [Nat.even_iff] at ej; omega)
 
 /-! ### Difference-Pool Parameterization and Lifting Combinator -/
@@ -1203,7 +1210,7 @@ theorem odd_cycle_decomp_completeGraph_of_pool_lifts {m h a b s p : ℕ}
     (hx : ∀ j i, 1 ≤ x j i ∧ x j i < 2 * s)
     (hzero : ∀ j, Finset.univ.sum (fun i : Fin a ↦ σ j i * (x j i : ℤ)) = 0)
     (hP_inj : ∀ j, Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ σ j r * (x j r : ℤ)) i.1 : ZMod (2 * s)))
+      (blockPartialSum (fun r ↦ σ j r * (x j r : ℤ)) i.val : ZMod (2 * s)))
     (hw_bounds : ∀ j i,
       if min (x j i) (2 * s - x j i) < s then
         -((b / 2 : ℕ) : ℤ) ≤ w j i ∧ w j i ≤ (b / 2 : ℕ)
@@ -1270,7 +1277,7 @@ theorem odd_cycle_decomp_completeGraph_of_pool_lifts {m h a b s p : ℕ}
         linear_combination ((eps j ⟨k, by omega⟩ : ZMod (2 * s)) * w j ⟨k, by omega⟩ +
           c0 j ⟨k, by omega⟩) * hM0
     intro i₁ i₂ heq; dsimp only at heq
-    rw [hmod i₁.1 (by omega), hmod i₂.1 (by omega)] at heq
+    rw [hmod i₁.val (by omega), hmod i₂.val (by omega)] at heq
     exact hP_inj j heq
   · intro j
     have hexp : Finset.univ.sum (fun i : Fin a ↦ σ' j i * (d j i : ℤ)) =

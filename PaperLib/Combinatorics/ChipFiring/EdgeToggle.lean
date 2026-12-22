@@ -49,6 +49,11 @@ bounds between the subgroup index of an elementary difference divisor `deltaDivi
   `SimpleGraph.Connected.zmultiples_deltaDivisor_eq_top_iff`.
 * `SimpleGraph.zmultiples_deltaDivisor_top_fin_three`,
   `SimpleGraph.zmultiples_deltaDivisor_pathGraph_three_bridge`.
+
+## References
+
+* Aren Martinian, Andrés R. Vindas-Meléndez, *On the critical group of hinge graphs*,
+  arXiv:2210.01793 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ def deltaDivisor {V : Type*} [Fintype V] [DecidableEq V] (x y : V) : degZeroDivi
 
 /-- Definitional equation for `SimpleGraph.deltaDivisor`. -/
 theorem deltaDivisor_def {V : Type*} [Fintype V] [DecidableEq V] (x y : V) :
-    (deltaDivisor x y).1 = Pi.single x 1 - Pi.single y 1 := by rfl
+    (deltaDivisor x y).val = Pi.single x 1 - Pi.single y 1 := by rfl
 
 @[simp, grind =]
 theorem coe_deltaDivisor {V : Type*} [Fintype V] [DecidableEq V] (x y : V) :
@@ -166,7 +171,7 @@ private lemma det_reducedLapMatrix_eq_spanningTreeCount {V : Type*} [Fintype V] 
 private lemma lapMatrix_mulVec_extend_zero {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (q : V)
     (w : {u : V // u ≠ q} → ℤ) (u : {u : V // u ≠ q}) :
-    (G.lapMatrix ℤ *ᵥ fun v ↦ if hv : v = q then 0 else w ⟨v, hv⟩) u.1 =
+    (G.lapMatrix ℤ *ᵥ fun v ↦ if hv : v = q then 0 else w ⟨v, hv⟩) u.val =
       (((G.lapMatrix ℤ).submatrix (Subtype.val : {v : V // v ≠ q} → V)
         (Subtype.val : {v : V // v ≠ q} → V)) *ᵥ w) u := by
   simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
@@ -174,7 +179,7 @@ private lemma lapMatrix_mulVec_extend_zero {V : Type*} [Fintype V] [DecidableEq 
   simp only [↓reduceDIte, mul_zero, zero_add]
   refine Finset.sum_bij (fun v hv ↦ ⟨v, Finset.ne_of_mem_erase hv⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun x _ ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩, rfl⟩) ?_
+    (fun x _ ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩, rfl⟩) ?_
   intro v hv; simp [Finset.ne_of_mem_erase hv]
 
 private def extendZeroDeg {V : Type*} [Fintype V] [DecidableEq V] (y : V)
@@ -187,7 +192,7 @@ private def extendZeroDeg {V : Type*} [Fintype V] [DecidableEq V] (y : V)
         ∑ w : {z : V // z ≠ y}, u w := by
       refine Finset.sum_bij (fun v hv ↦ ⟨v, Finset.ne_of_mem_erase hv⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun w _ ↦ ⟨w.1, Finset.mem_erase.mpr ⟨w.2, Finset.mem_univ _⟩, rfl⟩) ?_
+        (fun w _ ↦ ⟨w.val, Finset.mem_erase.mpr ⟨w.property, Finset.mem_univ _⟩, rfl⟩) ?_
       intro v hv
       simp [Finset.ne_of_mem_erase hv]
     linarith⟩
@@ -195,8 +200,8 @@ private def extendZeroDeg {V : Type*} [Fintype V] [DecidableEq V] (y : V)
 private def degZeroEquivOffRoot {V : Type*} [Fintype V] [DecidableEq V] (y : V) :
     ({v : V // v ≠ y} → ℤ) ≃+ degZeroDivisors V where
   toFun := extendZeroDeg y
-  invFun D := fun w ↦ D.1 w.1
-  left_inv u := by ext w; simp [extendZeroDeg, w.2]
+  invFun D := fun w ↦ D.val w.val
+  left_inv u := by ext w; simp [extendZeroDeg, w.property]
   right_inv D := Subtype.ext <|
     eq_of_eq_off_of_divisorDeg_eq (q := y) (fun v hv ↦ by simp [extendZeroDeg, hv])
       ((divisorDeg_coe_degZeroDivisors _).trans (divisorDeg_coe_degZeroDivisors D).symm)
@@ -216,7 +221,7 @@ private lemma degZeroEquivOffRoot_single {V : Type*} [Fintype V] [DecidableEq V]
   refine eq_of_eq_off_of_divisorDeg_eq (q := y) (fun v hv ↦ ?_)
     ((divisorDeg_coe_degZeroDivisors _).trans (divisorDeg_coe_degZeroDivisors _).symm)
   let x' : {z : V // z ≠ y} := ⟨x, hxy⟩
-  have hL : (degZeroEquivOffRoot y (Pi.single x' 1)).1 v =
+  have hL : (degZeroEquivOffRoot y (Pi.single x' 1)).val v =
       (Pi.single x' (1 : ℤ) : {z : V // z ≠ y} → ℤ) ⟨v, hv⟩ := by
     simp [degZeroEquivOffRoot, extendZeroDeg, hv]
   rw [hL, deltaDivisor_def, Pi.sub_apply, Pi.single_eq_of_ne hv, sub_zero]
@@ -227,10 +232,12 @@ private lemma degZeroEquivOffRoot_single {V : Type*} [Fintype V] [DecidableEq V]
 private noncomputable def reducedCokernelEquivCriticalGroup {V : Type*} [Fintype V]
     [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (y : V) :
     ((G.lapMatrix ℤ).submatrix (Subtype.val : {v : V // v ≠ y} → V)
-      (Subtype.val : {v : V // v ≠ y} → V)).intCokernel ≃+ G.criticalGroup := by
+      (Subtype.val
+        : {v : V // v ≠ y} → V)).intCokernel ≃+ (PaperLib.Combinatorics.ChipFiring.criticalGroup G)
+        := by
   let val : {v : V // v ≠ y} → V := Subtype.val
   let M := (G.lapMatrix ℤ).submatrix val val
-  let φ : ({v : V // v ≠ y} → ℤ) →+ G.criticalGroup :=
+  let φ : ({v : V // v ≠ y} → ℤ) →+ (PaperLib.Combinatorics.ChipFiring.criticalGroup G) :=
     hG.toCriticalGroup.comp (degZeroEquivOffRoot y).toAddMonoidHom
   have hsurj : Function.Surjective φ :=
     hG.toCriticalGroup_surjective.comp (degZeroEquivOffRoot y).surjective
@@ -244,23 +251,23 @@ private noncomputable def reducedCokernelEquivCriticalGroup {V : Type*} [Fintype
     · rintro ⟨f, hf⟩
       let f' : V → ℤ := f - fun _ ↦ f y
       have hf'y : f' y = 0 := by simp [f']
-      have hf'_eq : (G.lapMatrix ℤ) *ᵥ f' = (degZeroEquivOffRoot y u).1 := by
+      have hf'_eq : (G.lapMatrix ℤ) *ᵥ f' = (degZeroEquivOffRoot y u).val := by
         rw [Matrix.mulVec_sub, G.lapMatrix_mulVec_const_eq_zero, sub_zero, hf]
-      refine ⟨fun w ↦ f' w.1, ?_⟩
+      refine ⟨fun w ↦ f' w.val, ?_⟩
       ext w
-      have hw := lapMatrix_mulVec_extend_zero G y (fun z ↦ f' z.1) w
+      have hw := lapMatrix_mulVec_extend_zero G y (fun z ↦ f' z.val) w
       have hfn : (fun v ↦ if hv : v = y then 0 else f' v) = f' := by
         ext v; by_cases hv : v = y <;> simp [hv, hf'y]
       rw [hfn, hf'_eq] at hw
-      have huw : (degZeroEquivOffRoot y u).1 w.1 = u w := by
-        simp [degZeroEquivOffRoot, extendZeroDeg, w.2]
+      have huw : (degZeroEquivOffRoot y u).val w.val = u w := by
+        simp [degZeroEquivOffRoot, extendZeroDeg, w.property]
       exact hw.symm.trans huw
     · rintro ⟨g, rfl⟩
       refine ⟨fun v ↦ if hv : v = y then 0 else g ⟨v, hv⟩, ?_⟩
       refine eq_of_eq_off_of_divisorDeg_eq (q := y) (fun v hv ↦ ?_)
         ((G.divisorDeg_lapMatrix_mulVec _).trans (divisorDeg_coe_degZeroDivisors _).symm)
       rw [lapMatrix_mulVec_extend_zero G y g ⟨v, hv⟩]
-      have huv : (degZeroEquivOffRoot y (M *ᵥ g)).1 v = (M *ᵥ g) ⟨v, hv⟩ := by
+      have huv : (degZeroEquivOffRoot y (M *ᵥ g)).val v = (M *ᵥ g) ⟨v, hv⟩ := by
         simp [degZeroEquivOffRoot, extendZeroDeg, hv]
       exact huv.symm
   exact (QuotientAddGroup.quotientAddEquivOfEq hker.symm).trans
@@ -277,8 +284,8 @@ private lemma lapMatrix_edgeToggle_eq {V : Type*} [Fintype V] [DecidableEq V]
     (G.edgeToggle x y).lapMatrix ℤ =
       G.lapMatrix ℤ +
         (if G.Adj x y then (-1 : ℤ) else 1) •
-          Matrix.vecMulVec (deltaDivisor x y).1 (deltaDivisor x y).1 := by
-  let δ := (deltaDivisor x y).1
+          Matrix.vecMulVec (deltaDivisor x y).val (deltaDivisor x y).val := by
+  let δ := (deltaDivisor x y).val
   let σ : ℤ := if G.Adj x y then -1 else 1
   ext i j
   refine congrFun (eq_of_eq_off_of_divisorDeg_eq (q := i) (fun j' hji ↦ ?_) ?_) j
@@ -352,24 +359,24 @@ private lemma det_one_updateCol_updateCol {n : Type*} [Fintype n] [DecidableEq n
   let a' : {k : n // k ≠ b} := ⟨a, hab.symm⟩
   rw [Matrix.det_eq_submatrix_ne_mul_sub B b]
   have hsub : B.submatrix (Subtype.val : {k : n // k ≠ b} → n) Subtype.val =
-      (1 : Matrix {k : n // k ≠ b} {k : n // k ≠ b} ℤ).updateCol a' (fun i ↦ u i.1) := by
+      (1 : Matrix {k : n // k ≠ b} {k : n // k ≠ b} ℤ).updateCol a' (fun i ↦ u i.val) := by
     ext i k
     by_cases hk : k = a'
     · simp [hk, B, a', hab.symm]
-    · simp [B, a', k.2, hk, Matrix.one_apply, Subtype.ext_iff,
-        show k.1 ≠ a from fun h ↦ hk (Subtype.ext h)]
-  have hrow : (fun k : {k : n // k ≠ b} ↦ B b k.1) = u b • Pi.single a' 1 := by
+    · simp [B, a', k.property, hk, Matrix.one_apply, Subtype.ext_iff,
+        show k.val ≠ a from fun h ↦ hk (Subtype.ext h)]
+  have hrow : (fun k : {k : n // k ≠ b} ↦ B b k.val) = u b • Pi.single a' 1 := by
     ext k
     by_cases hk : k = a'
     · simp [hk, B, a', hab.symm]
-    · simp [B, k.2, k.2.symm, hk, show k.1 ≠ a from fun h ↦ hk (Subtype.ext h)]
+    · simp [B, k.property, k.property.symm, hk, show k.val ≠ a from fun h ↦ hk (Subtype.ext h)]
   have hBbb : B b b = v b := by simp [B]
   rw [hsub, det_one_updateCol, hBbb, hrow, smul_dotProduct, smul_eq_mul, single_dotProduct,
     one_mul, ← Matrix.cramer_eq_adjugate_mulVec, Matrix.cramer_apply]
-  have hcol : (fun i : {k : n // k ≠ b} ↦ B i.1 b) = fun i ↦ v i.1 := by ext i; simp [B]
+  have hcol : (fun i : {k : n // k ≠ b} ↦ B i.val b) = fun i ↦ v i.val := by ext i; simp [B]
   have hup2 : ((1 : Matrix {k : n // k ≠ b} {k : n // k ≠ b} ℤ).updateCol a'
-      (fun i ↦ u i.1)).updateCol a' (fun i ↦ v i.1) =
-      (1 : Matrix {k : n // k ≠ b} {k : n // k ≠ b} ℤ).updateCol a' (fun i ↦ v i.1) := by
+      (fun i ↦ u i.val)).updateCol a' (fun i ↦ v i.val) =
+      (1 : Matrix {k : n // k ≠ b} {k : n // k ≠ b} ℤ).updateCol a' (fun i ↦ v i.val) := by
     ext i k; by_cases hk : k = a' <;> simp [hk]
   rw [hcol, hup2, det_one_updateCol]
 
@@ -573,8 +580,9 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) {x y : V} (hxy : x ≠ y)
     (hnot : ¬ (G.edgeToggle x y).Connected) :
     (AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))).index =
-      Nat.card G.criticalGroup ∧
-      Nat.card (G.edgeToggle x y).criticalGroup = Nat.card G.criticalGroup := by
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G) ∧
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup (G.edgeToggle x y)) = Nat.card
+        (PaperLib.Combinatorics.ChipFiring.criticalGroup G) := by
   classical
   let G' := G.edgeToggle x y
   have hadj : G.Adj x y := by
@@ -600,7 +608,7 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
     have hiff : G'.Reachable x u ↔ G'.Reachable x v :=
       ⟨fun h ↦ h.trans huv, fun h ↦ h.trans huv.symm⟩
     simp [r, hiff]
-  let δ : V → ℤ := (deltaDivisor x y).1
+  let δ : V → ℤ := (deltaDivisor x y).val
   have hLG : G.lapMatrix ℤ = G'.lapMatrix ℤ + Matrix.vecMulVec δ δ := by
     have hL := lapMatrix_edgeToggle_eq G hxy
     simp only [hadj, ↓reduceIte, neg_smul, one_smul] at hL
@@ -617,7 +625,7 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
     have hfac : ∑ j : V, δ u * (δ j * r j) = δ u := by rw [← Finset.mul_sum, hdot, mul_one]
     simpa [Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply, mul_assoc] using hfac
   have hidx : (AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))).index =
-      Nat.card G.criticalGroup := by
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G) := by
     have hδ_zero : hG.toCriticalGroup (deltaDivisor x y) = 0 := by
       rw [hG.toCriticalGroup_eq_zero_iff, G.divisorEquiv_zero_iff_mem_range_lapMatrix]
       exact ⟨r, hGr⟩
@@ -632,18 +640,18 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
   have hG₁_conn : G₁.Connected := by
     have : Nonempty V₁ := ⟨⟨x, hx₁⟩⟩
     have hr₁ : ∀ u : V₁, G₁.Reachable ⟨x, hx₁⟩ u := fun u ↦
-      let ⟨p⟩ := u.2; walk_lift_reach (fun hac ha ↦ ha.trans hac.reachable) p hx₁ u.2
+      let ⟨p⟩ := u.property; walk_lift_reach (fun hac ha ↦ ha.trans hac.reachable) p hx₁ u.property
     exact Connected.mk fun u v ↦ (hr₁ u).symm.trans (hr₁ v)
   have hG₂_conn : G₂.Connected := by
     have : Nonempty V₂ := ⟨⟨y, hy₂⟩⟩
     have hr₂ : ∀ u : V₂, G₂.Reachable ⟨y, hy₂⟩ u := fun u ↦
-      let ⟨p⟩ := (hreach_or u.1).resolve_left u.2
-      walk_lift_reach (fun hac ha hxc ↦ ha (hxc.trans hac.symm.reachable)) p hy₂ u.2
+      let ⟨p⟩ := (hreach_or u.val).resolve_left u.property
+      walk_lift_reach (fun hac ha hxc ↦ ha (hxc.trans hac.symm.reachable)) p hy₂ u.property
     exact Connected.mk fun u v ↦ (hr₂ u).symm.trans (hr₂ v)
   let e : V₁ ⊕ V₂ ≃ V :=
     { toFun := Sum.elim Subtype.val Subtype.val
       invFun := fun z ↦ if hz : P₁ z then Sum.inl ⟨z, hz⟩ else Sum.inr ⟨z, hz⟩
-      left_inv := fun s ↦ by cases s with | inl u => simp [u.2] | inr v => simp [v.2]
+      left_inv := fun s ↦ by cases s with | inl u => simp [u.property] | inr v => simp [v.property]
       right_inv := fun z ↦ by by_cases hz : P₁ z <;> simp [hz] }
   have hG'_blocks : (G'.lapMatrix ℤ).submatrix e e =
       Matrix.fromBlocks (G₁.lapMatrix ℤ) 0 0 (G₂.lapMatrix ℤ) := by
@@ -657,24 +665,26 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
         | inl u₂ =>
           have hu : u₁ ≠ u₂ := fun h ↦ hab (congrArg Sum.inl h)
           simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix,
-            Matrix.diagonal_apply_ne _ (show u₁.1 ≠ u₂.1 from heab),
+            Matrix.diagonal_apply_ne _ (show u₁.val ≠ u₂.val from heab),
             Matrix.diagonal_apply_ne _ hu, SimpleGraph.adjMatrix_apply, e, G₁]
         | inr v₂ =>
-          have hna : ¬ G'.Adj u₁.1 v₂.1 := fun hadj' ↦ v₂.2 (u₁.2.trans hadj'.reachable)
+          have hna : ¬ G'.Adj u₁.val v₂.val :=
+              fun hadj' ↦ v₂.property (u₁.property.trans hadj'.reachable)
           simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix,
-            Matrix.diagonal_apply_ne _ (show u₁.1 ≠ v₂.1 from heab),
+            Matrix.diagonal_apply_ne _ (show u₁.val ≠ v₂.val from heab),
             SimpleGraph.adjMatrix_apply, e, hna]
       | inr v₁ =>
         cases b' with
         | inl u₂ =>
-          have hna : ¬ G'.Adj v₁.1 u₂.1 := fun hadj' ↦ v₁.2 (u₂.2.trans hadj'.symm.reachable)
+          have hna : ¬ G'.Adj v₁.val u₂.val :=
+              fun hadj' ↦ v₁.property (u₂.property.trans hadj'.symm.reachable)
           simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix,
-            Matrix.diagonal_apply_ne _ (show v₁.1 ≠ u₂.1 from heab),
+            Matrix.diagonal_apply_ne _ (show v₁.val ≠ u₂.val from heab),
             SimpleGraph.adjMatrix_apply, e, hna]
         | inr v₂ =>
           have hv : v₁ ≠ v₂ := fun h ↦ hab (congrArg Sum.inr h)
           simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix,
-            Matrix.diagonal_apply_ne _ (show v₁.1 ≠ v₂.1 from heab),
+            Matrix.diagonal_apply_ne _ (show v₁.val ≠ v₂.val from heab),
             Matrix.diagonal_apply_ne _ hv, SimpleGraph.adjMatrix_apply, e, G₂]
     · have hrow₁ : divisorDeg (((G'.lapMatrix ℤ).submatrix e e) a) = 0 := by
         rw [divisorDeg_def]
@@ -692,8 +702,9 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
           simpa [Matrix.mulVec, dotProduct] using
             congrFun (G₂.lapMatrix_mulVec_one_eq_zero ℤ) v₁
       rw [hrow₁, hrow₂]
-  have hcard_G' : Nat.card G'.criticalGroup =
-      Nat.card G₁.criticalGroup * Nat.card G₂.criticalGroup := by
+  have hcard_G' : Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G') =
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G₁) * Nat.card
+        (PaperLib.Combinatorics.ChipFiring.criticalGroup G₂) := by
     let e₁ := Matrix.intCriticalGroupSubmatrixEquiv (G'.lapMatrix ℤ) e
     let e₂ := Matrix.intCriticalGroupEquivOfEq hG'_blocks
     let e₃ := Matrix.intCriticalGroupFromBlocksEquiv (G₁.lapMatrix ℤ) (G₂.lapMatrix ℤ)
@@ -701,13 +712,14 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
   let y₂ : V₂ := ⟨y, hy₂⟩
   let x₁ : V₁ := ⟨x, hx₁⟩
   let e' : V₁ ⊕ {v : V₂ // v ≠ y₂} ≃ {z : V // z ≠ y} :=
-    { toFun := Sum.elim (fun u ↦ ⟨u.1, fun h ↦ hy₂ (h ▸ u.2)⟩)
-        (fun v ↦ ⟨v.1.1, fun h ↦ v.2 (Subtype.ext h)⟩)
+    { toFun := Sum.elim (fun u ↦ ⟨u.val, fun h ↦ hy₂ (h ▸ u.property)⟩)
+        (fun v ↦ ⟨v.val.val, fun h ↦ v.property (Subtype.ext h)⟩)
       invFun := fun z ↦
-        if hz : P₁ z.1 then Sum.inl ⟨z.1, hz⟩
-        else Sum.inr ⟨⟨z.1, hz⟩, fun h ↦ z.2 (congrArg Subtype.val h)⟩
-      left_inv := fun s ↦ by cases s with | inl u => simp [u.2] | inr v => simp [v.1.2]
-      right_inv := fun z ↦ by by_cases hz : P₁ z.1 <;> simp [hz] }
+        if hz : P₁ z.val then Sum.inl ⟨z.val, hz⟩
+        else Sum.inr ⟨⟨z.val, hz⟩, fun h ↦ z.property (congrArg Subtype.val h)⟩
+      left_inv := fun s ↦ by cases s with | inl u => simp [u.property] | inr v => simp
+          [v.val.property]
+      right_inv := fun z ↦ by by_cases hz : P₁ z.val <;> simp [hz] }
   let val : {z : V // z ≠ y} → V := Subtype.val
   let M := (G.lapMatrix ℤ).submatrix val val
   have hM_blocks : M.submatrix e' e' =
@@ -724,13 +736,13 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
         δ (val (e' s)) = if s = Sum.inl x₁ then 1 else 0 := fun s ↦ by
       cases s with
       | inl u =>
-        have huy : u.1 ≠ y := fun h ↦ hy₂ (h ▸ u.2)
+        have huy : u.val ≠ y := fun h ↦ hy₂ (h ▸ u.property)
         by_cases hux : u = x₁
         · subst hux; simp [δ, hxy, val, e', x₁]
-        · simp [δ, hux, show u.1 ≠ x from fun h ↦ hux (Subtype.ext h), huy, val, e']
+        · simp [δ, hux, show u.val ≠ x from fun h ↦ hux (Subtype.ext h), huy, val, e']
       | inr v =>
-        simp [δ, show v.1.1 ≠ x from fun h ↦ v.1.2 (h ▸ hx₁),
-          show v.1.1 ≠ y from fun h ↦ v.2 (Subtype.ext h), val, e']
+        simp [δ, show v.val.val ≠ x from fun h ↦ v.val.property (h ▸ hx₁),
+          show v.val.val ≠ y from fun h ↦ v.property (Subtype.ext h), val, e']
     ext a b
     have hG'_ab := congrFun (congrFun hG'_sub a) b
     have hLG_ab := congrFun (congrFun hLG (val (e' a))) (val (e' b))
@@ -758,8 +770,9 @@ private lemma bridge_index_and_natCard {V : Type*} [Fintype V] [DecidableEq V]
       rw [← G₁.weightedLapMatrix_one_eq_lapMatrix]
       exact G₁.det_weightedLapMatrix_eq_zero _
     rw [hdet₁, zero_add, one_mul]
-  have hcard_G : Nat.card G.criticalGroup =
-      Nat.card G₁.criticalGroup * Nat.card G₂.criticalGroup := by
+  have hcard_G : Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G) =
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G₁) * Nat.card
+        (PaperLib.Combinatorics.ChipFiring.criticalGroup G₂) := by
     rw [hG.natCard_criticalGroup_eq_spanningTreeCount,
       hG₁_conn.natCard_criticalGroup_eq_spanningTreeCount,
       hG₂_conn.natCard_criticalGroup_eq_spanningTreeCount]
@@ -775,8 +788,9 @@ private lemma connected_edgeToggle_index_and_det {V : Type*} [Fintype V] [Decida
     let M' := ((G.edgeToggle x y).lapMatrix ℤ).submatrix val val
     let x' : {v : V // v ≠ y} := ⟨x, hxy⟩
     0 < M.det ∧
-      Nat.card G.criticalGroup = M.det.natAbs ∧
-      Nat.card (G.edgeToggle x y).criticalGroup = M'.det.natAbs ∧
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G) = M.det.natAbs ∧
+      Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup (G.edgeToggle x y)) = M'.det.natAbs
+        ∧
       (AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))).index =
         Nat.gcd M.det.natAbs (Finset.univ.gcd fun j ↦ (M.adjugate j x').natAbs) ∧
       M'.det = M.det + (if G.Adj x y then (-1 : ℤ) else 1) * M.adjugate x' x' := by
@@ -805,11 +819,11 @@ private lemma connected_edgeToggle_index_and_det {V : Type*} [Fintype V] [Decida
     by_cases hi : i = x' <;> by_cases hj : j = x'
     · simp [hi, hj, x', val, hxy]
     · simp [hi, Ne.symm hj, x', val, hxy,
-        show j.1 ≠ x from fun h ↦ hj (Subtype.ext h), j.2, Matrix.single]
+        show j.val ≠ x from fun h ↦ hj (Subtype.ext h), j.property, Matrix.single]
     · simp [hj, Ne.symm hi, x', val, hxy,
-        show i.1 ≠ x from fun h ↦ hi (Subtype.ext h), i.2, Matrix.single]
+        show i.val ≠ x from fun h ↦ hi (Subtype.ext h), i.property, Matrix.single]
     · simp [Ne.symm hi, Ne.symm hj,
-        show i.1 ≠ x from fun h ↦ hi (Subtype.ext h), i.2, val, Matrix.single]
+        show i.val ≠ x from fun h ↦ hi (Subtype.ext h), i.property, val, Matrix.single]
   refine ⟨hMpos, ?_, ?_, hidx_eq, by rw [hM'_eq, det_add_smul_single_self]⟩
   · rw [hG.natCard_criticalGroup_eq_spanningTreeCount, hMdet, Int.natAbs_natCast]
   · rw [hG'.natCard_criticalGroup_eq_spanningTreeCount, hM'det, Int.natAbs_natCast]
@@ -822,7 +836,8 @@ generated by `deltaDivisor x y` in `G.criticalGroup` divides
 theorem Connected.edgeToggle_index_dvd_gcd {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (x y : V) :
     (AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))).index ∣
-      Nat.gcd (Nat.card G.criticalGroup) (Nat.card (G.edgeToggle x y).criticalGroup) := by
+      Nat.gcd (Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G)) (Nat.card
+        (PaperLib.Combinatorics.ChipFiring.criticalGroup (G.edgeToggle x y))) := by
   rcases eq_or_ne x y with rfl | hxy
   · simp [deltaDivisor_self, edgeToggle_self, AddSubgroup.zmultiples_zero_eq_bot,
       AddSubgroup.index_bot]
@@ -850,12 +865,13 @@ theorem Connected.edgeToggle_index_dvd_gcd {V : Type*} [Fintype V] [DecidableEq 
 square of the index of `AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))`. -/
 theorem Connected.gcd_dvd_edgeToggle_index_sq {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (x y : V) :
-    Nat.gcd (Nat.card G.criticalGroup) (Nat.card (G.edgeToggle x y).criticalGroup) ∣
+    Nat.gcd (Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G)) (Nat.card
+      (PaperLib.Combinatorics.ChipFiring.criticalGroup (G.edgeToggle x y))) ∣
       (AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y))).index ^ 2 := by
   rcases eq_or_ne x y with rfl | hxy
   · simp only [deltaDivisor_self, map_zero, AddSubgroup.zmultiples_zero_eq_bot,
       AddSubgroup.index_bot, edgeToggle_self, Nat.gcd_self]
-    exact ⟨Nat.card G.criticalGroup, sq _⟩
+    exact ⟨Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G), sq _⟩
   by_cases hG' : (G.edgeToggle x y).Connected
   · obtain ⟨hMpos, hcard₁, hcard₂, hidx_eq, hM'det_eq⟩ :=
       connected_edgeToggle_index_and_det hG hxy hG'
@@ -883,7 +899,7 @@ theorem Connected.gcd_dvd_edgeToggle_index_sq {V : Type*} [Fintype V] [Decidable
       (by simpa [Nat.cast_pow, Int.natCast_natAbs, sq_abs] using hh_sq)
   · obtain ⟨hidx, hcard⟩ := bridge_index_and_natCard hG hxy hG'
     rw [hidx, hcard, Nat.gcd_self]
-    exact ⟨Nat.card G.criticalGroup, sq _⟩
+    exact ⟨Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G), sq _⟩
 
 /-- For any connected graph `G` and vertices `x, y : V`, `deltaDivisor x y` generates
 `G.criticalGroup` iff `Nat.card G.criticalGroup` and `Nat.card (G.edgeToggle x y).criticalGroup`
@@ -891,8 +907,9 @@ are coprime. -/
 theorem Connected.zmultiples_deltaDivisor_eq_top_iff {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (x y : V) :
     AddSubgroup.zmultiples (hG.toCriticalGroup (deltaDivisor x y)) = ⊤ ↔
-      Nat.gcd (Nat.card G.criticalGroup) (Nat.card (G.edgeToggle x y).criticalGroup) = 1 := by
-  have : Finite G.criticalGroup := G.finite_criticalGroup
+      Nat.gcd (Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup G)) (Nat.card
+        (PaperLib.Combinatorics.ChipFiring.criticalGroup (G.edgeToggle x y))) = 1 := by
+  have : Finite (PaperLib.Combinatorics.ChipFiring.criticalGroup G) := G.finite_criticalGroup
   rw [← AddSubgroup.index_eq_one]
   exact ⟨fun h1 ↦ Nat.eq_one_of_dvd_one (by simpa [h1] using hG.gcd_dvd_edgeToggle_index_sq x y),
     fun hg ↦ Nat.eq_one_of_dvd_one (hg ▸ hG.edgeToggle_index_dvd_gcd x y)⟩

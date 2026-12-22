@@ -297,7 +297,8 @@ variable (B : Set L) [IsLatticeBasis B]
 abbrev basisSheafDiagFunctor {n : ℕ} (α : Fin n → ↥B) : SheafDiagOb n ⥤ (↥B)ᵒᵖ where
   obj
     | .sing i => op (α i)
-    | .pair i j _ => op ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).2 (α j).2⟩
+    | .pair i j _ => op ⟨(α i : L) ⊓ (α j : L),
+      IsLatticeBasis.inf_mem (α i).property (α j).property⟩
   map
     | .id _ => 𝟙 _
     | .singPairLeft _ => (homOfLE (show _ ≤ α _ from inf_le_left)).op
@@ -312,7 +313,7 @@ lemma basisSheafDiagFunctor_obj_sing {n : ℕ} (α : Fin n → ↥B) (i : Fin n)
 /-- Value of `basisSheafDiagFunctor B α` on ordered pair object `.pair i j hlt`. -/
 lemma basisSheafDiagFunctor_obj_pair {n : ℕ} (α : Fin n → ↥B) (i j : Fin n) (hlt : i < j) :
     (basisSheafDiagFunctor B α).obj (.pair i j hlt) =
-      op ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ := rfl
+      op ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).property (α j).property⟩ := rfl
 
 /-- The `G`-diagram associated to `α : Fin n → ↥B` for a basis presheaf `G : (↥B)ᵒᵖ ⥤ C`. -/
 abbrev basisPresheafDiag (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) :
@@ -331,26 +332,29 @@ lemma basisPresheafDiag_obj_sing (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n 
 lemma basisPresheafDiag_obj_pair (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B)
     (i j : Fin n) (hlt : i < j) :
     (basisPresheafDiag B G α).obj (.pair i j hlt) =
-      G.obj (op ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).2 (α j).2⟩) := rfl
+      G.obj (op ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).property (α j).property⟩) :=
+        rfl
 
 /-- Action of `basisPresheafDiag B G α` on the left projection `.sing i ⟶ .pair i j hlt`. -/
 lemma basisPresheafDiag_map_singPairLeft (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B)
     {i j : Fin n} (hlt : i < j) :
     (basisPresheafDiag B G α).map (SheafDiagHom.singPairLeft hlt) =
       G.map (homOfLE (show (⟨(α i : L) ⊓ (α j : L),
-        IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ α i from inf_le_left)).op := rfl
+        IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤ α i from inf_le_left)).op :=
+          rfl
 
 /-- Action of `basisPresheafDiag B G α` on the right projection `.sing j ⟶ .pair i j hlt`. -/
 lemma basisPresheafDiag_map_singPairRight (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B)
     {i j : Fin n} (hlt : i < j) :
     (basisPresheafDiag B G α).map (SheafDiagHom.singPairRight hlt) =
       G.map (homOfLE (show (⟨(α i : L) ⊓ (α j : L),
-        IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ α j from inf_le_right)).op := rfl
+        IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤ α j from inf_le_right)).op :=
+          rfl
 
 /-- Canonical cone over `basisPresheafDiag B G α` whenever the finite join `⨆ i, α i` lies in `B`
 with witness `u : ↥B`. -/
 abbrev basisSheafCone (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {u : ↥B}
-    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1) :
+    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val) :
     Cone (basisPresheafDiag B G α) where
   pt := G.obj (op u)
   π :=
@@ -360,7 +364,7 @@ abbrev basisSheafCone (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {
               (Finset.le_sup (f := fun j ↦ (α j : L)) (Finset.mem_univ i)).trans_eq hu)).op
         | .pair i j _ =>
             G.map (homOfLE (show (⟨(α i : L) ⊓ (α j : L),
-                IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ u from
+                IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤ u from
               (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L))
                 (Finset.mem_univ i))).trans_eq hu)).op
       naturality := by
@@ -380,22 +384,22 @@ abbrev basisSheafCone (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {
 
 /-- Vertex of `basisSheafCone B G α hu`. -/
 lemma basisSheafCone_pt (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {u : ↥B}
-    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1) :
+    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val) :
     (basisSheafCone B G α hu).pt = G.obj (op u) := rfl
 
 /-- Singleton leg of `basisSheafCone B G α hu`. -/
 lemma basisSheafCone_π_sing (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {u : ↥B}
-    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1) (i : Fin n) :
+    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val) (i : Fin n) :
     (basisSheafCone B G α hu).π.app (.sing i) =
       G.map (homOfLE (show α i ≤ u from
         (Finset.le_sup (f := fun j ↦ (α j : L)) (Finset.mem_univ i)).trans_eq hu)).op := rfl
 
 /-- Pairwise-meet leg of `basisSheafCone B G α hu`. -/
 lemma basisSheafCone_π_pair (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → ↥B) {u : ↥B}
-    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1) (i j : Fin n) (hlt : i < j) :
+    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val) (i j : Fin n) (hlt : i < j) :
     (basisSheafCone B G α hu).π.app (.pair i j hlt) =
       G.map (homOfLE (show (⟨(α i : L) ⊓ (α j : L),
-          IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ u from
+          IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤ u from
         (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L))
           (Finset.mem_univ i))).trans_eq hu)).op := rfl
 
@@ -403,14 +407,14 @@ lemma basisSheafCone_π_pair (G : (↥B)ᵒᵖ ⥤ C) {n : ℕ} (α : Fin n → 
 whose join belongs to `B` induces a limiting cone. -/
 def IsBasisSheaf (G : (↥B)ᵒᵖ ⥤ C) : Prop :=
   ∀ (n : ℕ) (α : Fin n → ↥B) (u : ↥B)
-    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1),
+    (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val),
     Nonempty (IsLimit (basisSheafCone B G α hu))
 
 /-- Definitional unfolding of `Order.IsBasisSheaf`. -/
 lemma isBasisSheaf_def (G : (↥B)ᵒᵖ ⥤ C) :
     IsBasisSheaf B G =
       ∀ (n : ℕ) (α : Fin n → ↥B) (u : ↥B)
-        (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1),
+        (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val),
         Nonempty (IsLimit (basisSheafCone B G α hu)) := by
   rfl
 
@@ -418,7 +422,7 @@ lemma isBasisSheaf_def (G : (↥B)ᵒᵖ ⥤ C) :
 @[simp]
 lemma isBasisSheaf_iff (G : (↥B)ᵒᵖ ⥤ C) :
     IsBasisSheaf B G ↔ ∀ (n : ℕ) (α : Fin n → ↥B) (u : ↥B)
-      (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.1),
+      (hu : (Finset.univ.sup fun i ↦ (α i : L)) = u.val),
       Nonempty (IsLimit (basisSheafCone B G α hu)) := by
   rfl
 
@@ -435,7 +439,7 @@ variable {L : Type u} [Preorder L] (B : Set L)
 /-- The canonical inclusion functor `↥B ⥤ L` from a subset of a preorder, viewed as a full
 sub-preorder category. -/
 @[expose] def inclusionFunctor : ↥B ⥤ L where
-  obj x := x.1
+  obj x := x.val
   map f := homOfLE (leOfHom f)
 
 /-- The opposite inclusion functor `(↥B)ᵒᵖ ⥤ Lᵒᵖ`. -/
@@ -504,13 +508,13 @@ lemma basisRanCounitIso_hom (G : (↥B)ᵒᵖ ⥤ C)
 
 /-- Construct an object in the comma category `StructuredArrow (op x) (inclusionOp B)` from
 `u : ↥B` with `u.1 ≤ x`. -/
-abbrev basisStructuredArrow {x : L} {u : ↥B} (hle : u.1 ≤ x) :
+abbrev basisStructuredArrow {x : L} {u : ↥B} (hle : u.val ≤ x) :
     StructuredArrow (op x) (inclusionOp B) :=
   StructuredArrow.mk (Y := op u) (homOfLE hle).op
 
 /-- Any object `f` of `StructuredArrow (op x) (inclusionOp B)` satisfies `f.right.unop.1 ≤ x`. -/
 lemma basisStructuredArrow_hom_le {x : L} (f : StructuredArrow (op x) (inclusionOp B)) :
-    f.right.unop.1 ≤ x :=
+    f.right.unop.val ≤ x :=
   leOfHom f.hom.unop
 
 private def homMkStructuredArrow {x : L} {f g : StructuredArrow (op x) (inclusionOp B)}
@@ -520,7 +524,7 @@ private def homMkStructuredArrow {x : L} {f g : StructuredArrow (op x) (inclusio
 /-- Canonical projection `(basisRan B G).obj (op x) ⟶ G.obj (op u)` for `u : ↥B` with
 `u.1 ≤ x`. -/
 noncomputable def basisRanProj (G : (↥B)ᵒᵖ ⥤ C)
-    [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x : L} (u : ↥B) (hle : u.1 ≤ x) :
+    [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x : L} (u : ↥B) (hle : u.val ≤ x) :
     (basisRan B G).obj (op x) ⟶ G.obj (op u) :=
   limit.π (StructuredArrow.proj (op x) (inclusionOp B) ⋙ G) (basisStructuredArrow B hle)
 
@@ -538,14 +542,14 @@ of the cone `s`. -/
 lemma basisRanLift_comp_proj (G : (↥B)ᵒᵖ ⥤ C)
     [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x : L}
     (s : Cone (StructuredArrow.proj (op x) (inclusionOp B) ⋙ G))
-    (u : ↥B) (hle : u.1 ≤ x) :
+    (u : ↥B) (hle : u.val ≤ x) :
     basisRanLift B G s ≫ basisRanProj B G u hle = s.π.app (basisStructuredArrow B hle) :=
   limit.lift_π s (basisStructuredArrow B hle)
 
 /-- Coherence of `basisRanProj` along `v ≤ u ≤ x` with `u, v ∈ B`. -/
 lemma basisRanProj_w (G : (↥B)ᵒᵖ ⥤ C)
     [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x : L} {u v : ↥B}
-    (hu : u.1 ≤ x) (hv : v.1 ≤ x) (huv : v ≤ u) :
+    (hu : u.val ≤ x) (hv : v.val ≤ x) (huv : v ≤ u) :
     basisRanProj B G u hu ≫ G.map (homOfLE huv).op = basisRanProj B G v hv :=
   limit.w (StructuredArrow.proj (op x) (inclusionOp B) ⋙ G)
     (homMkStructuredArrow B (f := basisStructuredArrow B hu) (g := basisStructuredArrow B hv) huv)
@@ -553,7 +557,7 @@ lemma basisRanProj_w (G : (↥B)ᵒᵖ ⥤ C)
 /-- Compatibility of restriction maps on `basisRan B G` with `basisRanProj` for `u ≤ x ≤ y`. -/
 lemma basisRan_map_comp_proj (G : (↥B)ᵒᵖ ⥤ C)
     [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x y : L} (hxy : x ≤ y)
-    (u : ↥B) (hux : u.1 ≤ x) :
+    (u : ↥B) (hux : u.val ≤ x) :
     (basisRan B G).map (homOfLE hxy).op ≫ basisRanProj B G u hux =
       basisRanProj B G u (hux.trans hxy) := by
   change limit.lift _ _ ≫ limit.π _ (basisStructuredArrow B hux) = _
@@ -564,7 +568,7 @@ lemma basisRan_map_comp_proj (G : (↥B)ᵒᵖ ⥤ C)
 lemma basisRan_hom_ext (G : (↥B)ᵒᵖ ⥤ C)
     [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {x : L} {X : C}
     {m₁ m₂ : X ⟶ (basisRan B G).obj (op x)}
-    (h : ∀ (u : ↥B) (hle : u.1 ≤ x), m₁ ≫ basisRanProj B G u hle = m₂ ≫ basisRanProj B G u hle) :
+    (h : ∀ (u : ↥B) (hle : u.val ≤ x), m₁ ≫ basisRanProj B G u hle = m₂ ≫ basisRanProj B G u hle) :
     m₁ = m₂ := by
   apply limit.hom_ext
   intro f
@@ -594,7 +598,7 @@ noncomputable abbrev basisRanCoverCone (G : (↥B)ᵒᵖ ⥤ C)
             basisRanProj B G (α i) (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i))
         | .pair i j _ =>
             basisRanProj B G
-              ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).2 (α j).2⟩
+              ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).property (α j).property⟩
               (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i)))
       naturality := by
         intro u v f
@@ -608,7 +612,8 @@ noncomputable abbrev basisRanCoverCone (G : (↥B)ᵒᵖ ⥤ C)
               (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i))
               (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i)))
               (show (⟨(α i : L) ⊓ (α j : L),
-                  IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ α i from inf_le_left)
+                  IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤
+                    α i from inf_le_left)
             simpa [Category.id_comp] using hw.symm
         | singPairRight hlt =>
             rename_i i j
@@ -616,7 +621,8 @@ noncomputable abbrev basisRanCoverCone (G : (↥B)ᵒᵖ ⥤ C)
               (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ j))
               (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i)))
               (show (⟨(α i : L) ⊓ (α j : L),
-                  IsLatticeBasis.inf_mem (α i).2 (α j).2⟩ : ↥B) ≤ α j from inf_le_right)
+                  IsLatticeBasis.inf_mem (α i).property (α j).property⟩ : ↥B) ≤
+                    α j from inf_le_right)
             simpa [Category.id_comp] using hw.symm }
 
 /-- Vertex of `basisRanCoverCone B G α`. -/
@@ -638,7 +644,7 @@ lemma basisRanCoverCone_π_pair (G : (↥B)ᵒᵖ ⥤ C)
     [Functor.HasPointwiseRightKanExtension (inclusionOp B) G] {n : ℕ} (α : Fin n → ↥B)
     (i j : Fin n) (hlt : i < j) :
     (basisRanCoverCone B G α).π.app (.pair i j hlt) =
-      basisRanProj B G ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).2 (α j).2⟩
+      basisRanProj B G ⟨(α i : L) ⊓ (α j : L), IsLatticeBasis.inf_mem (α i).property (α j).property⟩
         (inf_le_left.trans (Finset.le_sup (f := fun k ↦ (α k : L)) (Finset.mem_univ i))) :=
   rfl
 
@@ -667,7 +673,7 @@ instance instIsLatticeBasisFinsetSingletonBasis (n : ℕ) :
     simp only [Finset.mem_sup, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
     · rintro ⟨i, rfl⟩
-      exact (s.equivFin.symm i).2
+      exact (s.equivFin.symm i).property
     · intro hx
       exact ⟨s.equivFin ⟨x, hx⟩, by simp⟩
 

@@ -135,11 +135,10 @@ theorem linearNeumannParabolic_l2_energy_identity {Ω : Opens E} {T κ : ℝ} (h
   have hnorm := half_norm_sq_bochner_primitive_eq hT (W1p.value u₀) hu'_mem ht
   rw [← hu_ftc t ht] at hnorm
   have hval_cont : ContinuousOn (fun s ↦ W1p.value (u s)) (Icc 0 T) :=
-    ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hu_cont).congr
-      fun s _ ↦ (W1p.valueL_apply (u s)).symm
+    (W1p.value (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn hu_cont
   have hgrad_cont : ContinuousOn (fun s ↦ ‖W1p.gradient (u s)‖ ^ 2) (Icc 0 T) :=
-    ((((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
-      hu_cont).congr fun s _ ↦ (W1p.gradientL_apply (u s)).symm).norm).pow 2
+    (((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).continuous.comp_continuousOn
+      hu_cont).norm).pow 2
   have hval_mem : MemLp (fun s ↦ W1p.value (u s)) 2 (volume.restrict (Ioo 0 T)) :=
     hval_cont.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self 2
@@ -182,7 +181,7 @@ theorem eqOn_and_ae_eq_of_isLinearNeumannParabolicSolution {Ω : Opens E} {T κ 
   have := isFiniteMeasure_restrict_Ioo_local 0 T
   set w : ℝ → W1p volume Ω 2 := fun t ↦ u₁ t - u₂ t
   set w' : ℝ → Lp ℝ 2 (volume.restrict (Ω : Set E)) := fun t ↦ u₁' t - u₂' t
-  have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
   have hw_sol : IsLinearNeumannParabolicSolution Ω T κ 0 0 w w' := by
     refine ⟨h₁.1.sub h₂.1, by simp [w, h₁.2.1, h₂.2.1], h₁.2.2.1.sub h₂.2.2.1, fun t ht ↦ ?_, ?_⟩
     · have hint1 : IntervalIntegrable u₁' volume 0 t :=
@@ -193,13 +192,11 @@ theorem eqOn_and_ae_eq_of_isLinearNeumannParabolicSolution {Ω : Opens E} {T κ 
         (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).mpr
           ((h₂.2.2.1.integrable one_le_two).mono_measure
             (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl))
-      have hvsub : W1p.value (w t) = W1p.value (u₁ t) - W1p.value (u₂ t) := by
-        rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+      have hvsub : W1p.value (w t) = W1p.value (u₁ t) - W1p.value (u₂ t) := map_sub _ _ _
       rw [hvsub, hv0, zero_add, h₁.2.2.2.1 t ht, h₂.2.2.2.1 t ht, add_sub_add_left_eq_sub,
         ← intervalIntegral.integral_sub hint1 hint2]
     · filter_upwards [h₁.2.2.2.2, h₂.2.2.2.2] with t ht₁ ht₂ v
-      have hgv : W1p.gradient (w t) = W1p.gradient (u₁ t) - W1p.gradient (u₂ t) := by
-        rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
+      have hgv : W1p.gradient (w t) = W1p.gradient (u₁ t) - W1p.gradient (u₂ t) := map_sub _ _ _
       dsimp only [w']
       rw [Pi.zero_apply, inner_zero_left, inner_sub_left, hgv, inner_sub_left]
       linarith [ht₁ v, ht₂ v]
@@ -573,7 +570,7 @@ private lemma continuousOn_of_hilbertBasis_dominated {ι V : Type*}
   have hnorm_sq : ‖u t - u t₀‖ ^ 2 = ∑' i, (q i t - q i t₀) ^ 2 := by
     rw [← real_inner_self_eq_norm_sq]
     refine ((fV.hasSum_inner_mul_inner (u t - u t₀) (u t - u t₀)).congr_fun fun i ↦ ?_).tsum_eq.symm
-    rw [real_inner_comm (fV i) _, ← fV.repr_apply_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [real_inner_comm (fV i) _, ← fV.repr_apply_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
       hu_repr t ht i, hu_repr t₀ ht₀ i, sq]
   have hterm_le : ∀ i, (q i t - q i t₀) ^ 2 ≤ 4 * M i := fun i ↦ by
     nlinarith [hq_bd i t ht, hq_bd i t₀ ht₀, sq_nonneg (q i t + q i t₀)]
@@ -635,7 +632,8 @@ private lemma exists_memLp_of_hilbertBasis_sq_summable {ι H : Type*} [Countable
   have hu'_coord : ∀ᵐ s ∂ν, ∀ i, ⟪u' s, b i⟫_ℝ = c' i s := by
     filter_upwards [hae_fin] with s hs i
     have hu's : u' s = b.repr.symm ⟨fun j ↦ c' j s, hgood_sum s hs⟩ := dite_eq_left hs
-    rw [hu's, real_inner_comm, ← b.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+    rw [hu's, real_inner_comm, ← b.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply,
+      lp.coe_mk]
   have hu'_norm_sq : (fun s ↦ ‖u' s‖ ^ 2) =ᵐ[ν] fun s ↦ ∑' i, c' i s ^ 2 := by
     filter_upwards [hu'_coord] with s hs; rw [← real_inner_self_eq_norm_sq]
     refine ((b.hasSum_inner_mul_inner (u' s) (u' s)).congr_fun fun i ↦ ?_).tsum_eq.symm
@@ -720,7 +718,7 @@ private lemma exists_continuousOn_of_hilbertBasis_modes {ι V : Type*}
     if ht : t ∈ Icc 0 T then fV.repr.symm ⟨fun i ↦ q i t, hmem t ht⟩ else u₀
   have hu_repr : ∀ t ∈ Icc 0 T, ∀ i, fV.repr (u t) i = q i t := fun t ht i ↦ by
     have hut : u t = fV.repr.symm ⟨fun j ↦ q j t, hmem t ht⟩ := dite_eq_left ht
-    rw [hut, LinearIsometryEquiv.apply_symm_apply]
+    rw [hut, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   refine ⟨u, continuousOn_of_hilbertBasis_dominated fV hM_sum hq_cont hq_bd hu_repr, ?_, hu_repr⟩
   exact fV.repr.injective (lp.ext (funext fun i ↦ (hu_repr 0 ⟨le_rfl, hT⟩ i).trans (hq0 i)))
 
@@ -835,7 +833,7 @@ private lemma exists_linearNeumannParabolic_of_eigenbasis {E ι : Type*} [Counta
           (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2) le_rfl))
     apply b.repr.injective
     refine lp.ext (funext fun i ↦ ?_)
-    rw [map_add, lp.coeFn_add, Pi.add_apply, b.repr_apply_apply, b.repr_apply_apply,
+    rw [map_add, FunLike.coe_add, Pi.add_apply, b.repr_apply_apply, b.repr_apply_apply,
       b.repr_apply_apply, real_inner_comm (W1p.value (u t)) (b i), hu_coord t ht i,
       real_inner_comm (W1p.value u₀) (b i),
       neumannModeCoeff_ftc hT.le hκ (μ i) _ ((hg_mem i).integrable one_le_two) ht]

@@ -70,6 +70,8 @@ All results hold under standard Lean axioms.
   Foundations and Trends in Theoretical Computer Science 6 (2010), doi:10.1561/9781601984814.
 - S. Arora and B. Barak, *Computational Complexity: A Modern Approach*, Cambridge University Press,
   2009, ISBN 978-0-521-42426-4.
+* Igor Pak, Daniel Soskin, *Quantum determinants in polynomial time*, arXiv:2607.13186 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -306,13 +308,13 @@ the unique source vertex and ending at the unique sink vertex. -/
 
 /-- Extensionality for layered `S → T` paths. -/
 @[ext] theorem STPath.ext {P : AlgebraicBranchingProgram.{u, v, w} R X d}
-    {γ₁ γ₂ : P.STPath} (h : ∀ i : Fin (d + 1), γ₁.1 i = γ₂.1 i) : γ₁ = γ₂ :=
+    {γ₁ γ₂ : P.STPath} (h : ∀ i : Fin (d + 1), γ₁.val i = γ₂.val i) : γ₁ = γ₂ :=
   Subtype.ext (funext h)
 
 /-- Because `P.Vertex 0` and `P.Vertex (Fin.last d)` are singletons, `P.STPath` is canonically
 equivalent to `∀ i : Fin (d + 1), P.Vertex i`. -/
 def stPathEquivPi : P.STPath ≃ ∀ i : Fin (d + 1), P.Vertex i where
-  toFun γ := γ.1
+  toFun γ := γ.val
   invFun γ := ⟨γ, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -343,13 +345,13 @@ instance instUniqueSTPathZero (P : AlgebraicBranchingProgram.{u, v, w} R X 0) :
 multiplied from layer `0` to layer `d - 1`. -/
 def pathProdAlgebra {A : Type*} [Semiring A] [Algebra R A] (val : X → A) (γ : P.STPath) : A :=
   ((List.finRange d).map fun i ↦
-    evalLinearForm val (P.edgeWeight i (γ.1 i.castSucc) (γ.1 i.succ))).prod
+    evalLinearForm val (P.edgeWeight i (γ.val i.castSucc) (γ.val i.succ))).prod
 
 /-- Definitional unfolding of `pathProdAlgebra`. -/
 theorem pathProdAlgebra_def {A : Type*} [Semiring A] [Algebra R A] (val : X → A) (γ : P.STPath) :
     P.pathProdAlgebra val γ =
       ((List.finRange d).map fun i ↦
-        evalLinearForm val (P.edgeWeight i (γ.1 i.castSucc) (γ.1 i.succ))).prod := by rfl
+        evalLinearForm val (P.edgeWeight i (γ.val i.castSucc) (γ.val i.succ))).prod := by rfl
 
 /-- Sum over all `γ : P.STPath` of `P.pathProdAlgebra val γ` in an `R`-algebra `A`. -/
 def evalAlgebra {A : Type*} [Semiring A] [Algebra R A] (val : X → A) : A :=
@@ -520,7 +522,7 @@ theorem evalAlgebra_eq_vertexVal_sink {A : Type*} [Semiring A] [Algebra R A] (va
       (∀ j : Fin d, P.Vertex j.castSucc) :=
     Equiv.uniqueProd (∀ j : Fin d, P.Vertex j.castSucc) (P.Vertex (Fin.last d))
   refine Fintype.sum_equiv (e1.trans (e2.trans e3)) _ _ fun γ ↦ ?_
-  have hγ : Fin.snoc (α := P.Vertex) ((e1.trans (e2.trans e3)) γ) default = γ.1 := by
+  have hγ : Fin.snoc (α := P.Vertex) ((e1.trans (e2.trans e3)) γ) default = γ.val := by
     ext r
     refine Fin.lastCases ?_ (fun j ↦ ?_) r
     · simp only [Fin.snoc_last]; exact Subsingleton.elim _ _
@@ -589,12 +591,12 @@ private def dagWalkLastEquiv (u : P.Vertex (Fin.last d)) :
 private def dagWalkStepAux (i : Fin d) (u : P.Vertex i.castSucc) :
     ∀ (zi : Fin (d + 1)) (zv : P.Vertex zi), zi = i.succ →
       P.HasEdge ⟨i.castSucc, u⟩ ⟨zi, zv⟩ → P.DAGWalk ⟨zi, zv⟩ P.sink →
-      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.1⟩ P.sink
+      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.val⟩ P.sink
   | _, zv, rfl, h, w' => ⟨⟨zv, by simpa using h.totalEdgeWeight_ne_zero⟩, w'⟩
 
 private def dagWalkStepToFun (i : Fin d) (u : P.Vertex i.castSucc) :
     ∀ {x : P.TotalVertex}, x = ⟨i.castSucc, u⟩ → P.DAGWalk x P.sink →
-      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.1⟩ P.sink
+      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.val⟩ P.sink
   | _, hx, .nil => False.elim (by
       have hval := congrArg (fun z : P.TotalVertex ↦ z.1.val) hx
       simp only [sink_fst, Fin.val_last, Fin.val_castSucc] at hval
@@ -606,7 +608,7 @@ private def dagWalkStepToFun (i : Fin d) (u : P.Vertex i.castSucc) :
 private lemma dagWalkStep_left_inv (i : Fin d) (u : P.Vertex i.castSucc) :
     ∀ {x : P.TotalVertex} (hx : x = ⟨i.castSucc, u⟩) (w : P.DAGWalk x P.sink),
       (let p := dagWalkStepToFun P i u hx w;
-        hx.symm ▸ DAGWalk.cons (HasEdge.mk i u p.1.1 p.1.2) p.2) = w
+        hx.symm ▸ DAGWalk.cons (HasEdge.mk i u p.1.val p.1.property) p.2) = w
   | _, hx, .nil => False.elim (by
       have hval := congrArg (fun z : P.TotalVertex ↦ z.1.val) hx
       simp only [sink_fst, Fin.val_last, Fin.val_castSucc] at hval
@@ -618,9 +620,9 @@ private lemma dagWalkStep_left_inv (i : Fin d) (u : P.Vertex i.castSucc) :
 
 private def dagWalkStepEquiv (i : Fin d) (u : P.Vertex i.castSucc) :
     P.DAGWalk ⟨i.castSucc, u⟩ P.sink ≃
-      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.1⟩ P.sink where
+      Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0}, P.DAGWalk ⟨i.succ, v.val⟩ P.sink where
   toFun w := dagWalkStepToFun P i u rfl w
-  invFun p := DAGWalk.cons (HasEdge.mk i u p.1.1 p.1.2) p.2
+  invFun p := DAGWalk.cons (HasEdge.mk i u p.1.val p.1.property) p.2
   left_inv w := dagWalkStep_left_inv P i u rfl w
   right_inv _ := rfl
 
@@ -632,9 +634,9 @@ theorem finite_dagWalk_sink :
     fun i ih u ↦ by
       classical
       let _ : ∀ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0},
-          Fintype (P.DAGWalk ⟨i.succ, v.1⟩ P.sink) := fun v ↦ @Fintype.ofFinite _ (ih v.1)
+          Fintype (P.DAGWalk ⟨i.succ, v.val⟩ P.sink) := fun v ↦ @Fintype.ofFinite _ (ih v.val)
       let _ : Fintype (Σ v : {v : P.Vertex i.succ // P.edgeWeight i u v ≠ 0},
-          P.DAGWalk ⟨i.succ, v.1⟩ P.sink) := Sigma.instFintype
+          P.DAGWalk ⟨i.succ, v.val⟩ P.sink) := Sigma.instFintype
       exact Finite.of_equiv _ (dagWalkStepEquiv P i u).symm
 
 /-- Finiteness of the type of support walks from `P.source` to `P.sink`. -/
@@ -660,10 +662,10 @@ private lemma suffixVal_castSucc {A : Type*} [Semiring A] [Algebra R A]
 private lemma dagWalkStepEquiv_symm_prod {A : Type*} [Semiring A] [Algebra R A]
     (val : X → A) (j : Fin d) (u : P.Vertex j.castSucc)
     (v : {v : P.Vertex j.succ // P.edgeWeight j u v ≠ 0})
-    (w' : P.DAGWalk ⟨j.succ, v.1⟩ P.sink) :
+    (w' : P.DAGWalk ⟨j.succ, v.val⟩ P.sink) :
     ((dagWalkStepEquiv P j u).symm ⟨v, w'⟩).prod val =
-      evalLinearForm val (P.edgeWeight j u v.1) * w'.prod val :=
-  DAGWalk.prod_cons_mk val j u v.1 v.2 w'
+      evalLinearForm val (P.edgeWeight j u v.val) * w'.prod val :=
+  DAGWalk.prod_cons_mk val j u v.val v.property w'
 
 private lemma sum_dagWalk_prod_eq_suffixVal {A : Type*} [Semiring A] [Algebra R A]
     (val : X → A) (i : Fin (d + 1)) (u : P.Vertex i) [Fintype (P.DAGWalk ⟨i, u⟩ P.sink)] :
@@ -687,24 +689,24 @@ private lemma sum_dagWalk_prod_eq_suffixVal {A : Type*} [Semiring A] [Algebra R 
       @Fintype.ofFinite _ (P.finite_dagWalk_sink j.succ v)
     have hsum : (∑ w : P.DAGWalk ⟨j.castSucc, u⟩ P.sink, w.prod val) =
         ∑ p : (Σ v : {v : P.Vertex j.succ // P.edgeWeight j u v ≠ 0},
-          P.DAGWalk ⟨j.succ, v.1⟩ P.sink), ((dagWalkStepEquiv P j u).symm p).prod val :=
+          P.DAGWalk ⟨j.succ, v.val⟩ P.sink), ((dagWalkStepEquiv P j u).symm p).prod val :=
       Fintype.sum_equiv (dagWalkStepEquiv P j u) _ _ fun w ↦
         congrArg (DAGWalk.prod val) ((dagWalkStepEquiv P j u).symm_apply_apply w).symm
     rw [hsum, Fintype.sum_sigma]
     have hinner : ∀ v : {v : P.Vertex j.succ // P.edgeWeight j u v ≠ 0},
-        (∑ w' : P.DAGWalk ⟨j.succ, v.1⟩ P.sink,
+        (∑ w' : P.DAGWalk ⟨j.succ, v.val⟩ P.sink,
           ((dagWalkStepEquiv P j u).symm ⟨v, w'⟩).prod val) =
-          evalLinearForm val (P.edgeWeight j u v.1) * suffixVal P val j.succ v.1 := fun v ↦ by
-      simp_rw [dagWalkStepEquiv_symm_prod, ← Finset.mul_sum, ih v.1]
+          evalLinearForm val (P.edgeWeight j u v.val) * suffixVal P val j.succ v.val := fun v ↦ by
+      simp_rw [dagWalkStepEquiv_symm_prod, ← Finset.mul_sum, ih v.val]
     simp_rw [hinner]
     rw [← Fintype.sum_subtype_add_sum_subtype
       (fun v : P.Vertex j.succ ↦ P.edgeWeight j u v ≠ 0)
       (fun v ↦ evalLinearForm val (P.edgeWeight j u v) * suffixVal P val j.succ v)]
     suffices hzero : (∑ v : {v : P.Vertex j.succ // ¬P.edgeWeight j u v ≠ 0},
-        evalLinearForm val (P.edgeWeight j u v.1) * suffixVal P val j.succ v.1) = 0 by
+        evalLinearForm val (P.edgeWeight j u v.val) * suffixVal P val j.succ v.val) = 0 by
       rw [hzero, add_zero]
     refine Finset.sum_eq_zero fun v _ ↦ ?_
-    rw [Classical.not_not.mp v.2, evalLinearForm_zero, zero_mul]
+    rw [Classical.not_not.mp v.property, evalLinearForm_zero, zero_mul]
 
 private lemma sum_vertexVal_mul_suffixVal_eq {A : Type*} [Semiring A] [Algebra R A]
     (val : X → A) (k : Fin (d + 1)) :
@@ -777,7 +779,7 @@ theorem evalAlgebra_mapScalars {R : Type u} [CommSemiring R] {S : Type*} [CommSe
     ((P.mapScalars (algebraMap R S)).stPathEquivPi.trans P.stPathEquivPi.symm) _ _ fun γ ↦ ?_
   rw [pathProdAlgebra_def, pathProdAlgebra_def]
   congr 1
-  exact List.map_congr_left fun i _ ↦ hlin (P.edgeWeight i (γ.1 i.castSucc) (γ.1 i.succ))
+  exact List.map_congr_left fun i _ ↦ hlin (P.edgeWeight i (γ.val i.castSucc) (γ.val i.succ))
 
 /-- Canonical degree-`0` algebraic branching program of size `1` computing `1`. -/
 def constOne (R : Type u) [CommSemiring R] (X : Type v) :

@@ -40,6 +40,12 @@ harmonic mappings `f = h + conj g` and radial derivatives `z * h' - conj (z * g'
 * `Complex.hasSum_diskArea_complexJacobian_radialDeriv`,
   `Complex.setIntegral_ball_complexJacobian_radialDeriv`: disk-area integral of `complexJacobian`
   for `z * deriv h z - conj (z * deriv g z)`, yielding the `(n + 1)^3` weight.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,9 +84,9 @@ private lemma cauchyPowerSeries_coeff_eq_iteratedDeriv_div_factorial {F : ℂ �
   field_simp [hpi]
 
 private lemma fourier_neg_nat_eq_circleMap {ρ : ℝ} (hρ : ρ ≠ 0) (k : ℕ) (θ : ℝ) :
-    fourier (-(k : ℤ)) (θ : AddCircle (2 * π)) =
+    AddCircle.fourier (-(k : ℤ)) (θ : AddCircle (2 * π)) =
       (ρ : ℂ) ^ k * circleMap 0 ρ θ ^ (-(k : ℤ)) := by
-  rw [fourier_coe_apply, circleMap_zero_zpow, circleMap_zero]
+  rw [AddCircle.fourier_coe_apply, circleMap_zero_zpow, circleMap_zero]
   have hρc : (ρ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hρ
   have h2pi : (2 * π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
   have hexp :
@@ -93,12 +99,12 @@ private lemma fourier_neg_nat_eq_circleMap {ρ : ℝ} (hρ : ρ ≠ 0) (k : ℕ)
 
 private lemma fourierCoeffOn_circleMap_nat {F : ℂ → ℂ} {ρ : ℝ}
     (hF : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1)) (hρ_pos : 0 < ρ) (hρ_lt : ρ < 1) (k : ℕ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 ρ θ)) (k : ℤ) =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 ρ θ)) (k : ℤ) =
       (ρ : ℂ) ^ k * (iteratedDeriv k F 0 / (k.factorial : ℂ)) := by
-  rw [fourierCoeffOn_eq_integral, sub_zero]
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero]
   have hcongr :
       (∫ θ in 0..2 * π,
-        fourier (-(k : ℤ)) (θ : AddCircle (2 * π)) • F (circleMap 0 ρ θ)) =
+        AddCircle.fourier (-(k : ℤ)) (θ : AddCircle (2 * π)) • F (circleMap 0 ρ θ)) =
       (ρ : ℂ) ^ k *
         ∫ θ in 0..2 * π, circleMap 0 ρ θ ^ (-(k : ℤ)) • F (circleMap 0 ρ θ) := by
     rw [← intervalIntegral.integral_const_mul]
@@ -112,21 +118,21 @@ private lemma fourierCoeffOn_circleMap_nat {F : ℂ → ℂ} {ρ : ℝ}
 private lemma fourierCoeffOn_circleMap_neg {F : ℂ → ℂ} {ρ : ℝ}
     (hF : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1)) (hρ_pos : 0 < ρ) (hρ_lt : ρ < 1)
     {i : ℤ} (hi : i < 0) :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 ρ θ)) i = 0 := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 ρ θ)) i = 0 := by
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, i = -((m + 1 : ℕ) : ℤ) := ⟨(-i - 1).toNat, by omega⟩
   have hcl := diffContOnCl_ball_of_analyticOnNhd hF hρ_lt
-  have hzero := hcl.intervalIntegral_circleMap_zpow_smul_eq_zero hρ_pos
+  have hzero := hcl.intervalIntegral_circleMap_zpow_smul_eq_zero hρ_pos.le
     (m := ((m + 1 : ℕ) : ℤ)) (by positivity)
-  rw [fourierCoeffOn_eq_integral, sub_zero]
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero]
   have hcongr :
       (∫ θ in 0..2 * π,
-        fourier (-(-((m + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) • F (circleMap 0 ρ θ)) =
+        AddCircle.fourier (-(-((m + 1 : ℕ) : ℤ))) (θ : AddCircle (2 * π)) • F (circleMap 0 ρ θ)) =
       ((ρ : ℂ) ^ ((m + 1 : ℕ) : ℤ))⁻¹ *
         ∫ θ in 0..2 * π,
           circleMap 0 ρ θ ^ ((m + 1 : ℕ) : ℤ) • F (circleMap 0 ρ θ) := by
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-    rw [neg_neg, fourier_coe_apply, circleMap_zero_zpow]
+    rw [neg_neg, AddCircle.fourier_coe_apply, circleMap_zero_zpow]
     simp only [circleMap_zero, smul_eq_mul]
     have hρc : (ρ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hρ_pos.ne'
     have h2pi : (2 * π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
@@ -153,9 +159,9 @@ theorem hasSum_circleMean_sq_of_analyticOnNhd_ball {F : ℂ → ℂ} {ρ : ℝ}
   have hL2 : MemLp φ 2 (volume.restrict (Ioc 0 (2 * π))) :=
     hcont.continuousOn.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
       Ioc_subset_Icc_self 2
-  have hparseval := hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
   simp only [sub_zero, smul_eq_mul] at hparseval
-  have hnat : HasSum (fun k : ℕ ↦ ‖fourierCoeffOn Real.two_pi_pos φ (k : ℤ)‖ ^ 2)
+  have hnat : HasSum (fun k : ℕ ↦ ‖AddCircle.fourierCoeffOn Real.two_pi_pos φ (k : ℤ)‖ ^ 2)
       ((2 * π)⁻¹ * ∫ θ in 0..2 * π, ‖φ θ‖ ^ 2) := by
     refine (Nat.cast_injective.hasSum_iff ?_).mpr hparseval
     intro i hi
@@ -194,11 +200,12 @@ private lemma integral_ball_eq_radial_circleMap {F : ℂ → ℂ} {r : ℝ}
   have hann : {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ r} = closedBall (0 : ℂ) r := by
     ext z
     simp [mem_closedBall, dist_zero_right]
-  have hcont : ContinuousOn (fun z : ℂ ↦ ‖F z‖ ^ 2) {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ r} := by
+  have hint : IntegrableOn (fun z : ℂ ↦ ‖F z‖ ^ 2) {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ r} := by
     rw [hann]
-    exact ((hF.continuousOn.mono (closedBall_subset_ball hr1)).norm).pow 2
+    exact (((hF.continuousOn.mono (closedBall_subset_ball hr1)).norm).pow 2).integrableOn_compact
+      (isCompact_closedBall (0 : ℂ) r)
   rw [setIntegral_congr_set hae, ← hann,
-    TauCeti.integral_annulus_eq_integral_circleMap le_rfl hr0 hcont]
+    TauCeti.integral_annulus_eq_integral_circleMap le_rfl hr0 hint]
   refine intervalIntegral.integral_congr fun ρ _ ↦ ?_
   rw [smul_eq_mul]
   congr 1

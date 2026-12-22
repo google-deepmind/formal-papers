@@ -69,6 +69,11 @@ pseudometric spaces.
 - **Witnesses**:
   `MeasureTheory.ProbabilityMeasure.tvTopology_lt_weak_real`,
   `MeasureTheory.ProbabilityMeasure.tvTopology_eq_weak_bool`.
+
+## References
+
+* Jonathan Root, Mark Kon, *The Topology of Negatively Associated Distributions*,
+  arXiv:2304.09737 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,9 +449,9 @@ theorem homeomorphSimplex_apply [Fintype Ω] (μ : ProbabilityMeasure Ω) :
 /-- The mass vector of `homeomorphSimplex.symm p` recovers the simplex point `p`. -/
 theorem homeomorphSimplex_symm_apply [Fintype Ω]
     (p : {p : Ω → ℝ // (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1}) (x : Ω) :
-    toMassVector (homeomorphSimplex.symm p) x = p.1 x := by
+    toMassVector (homeomorphSimplex.symm p) x = p.val x := by
   have h : ((homeomorphSimplex (homeomorphSimplex.symm p) :
-      {q : Ω → ℝ // (∀ x, 0 ≤ q x) ∧ ∑ x, q x = 1}) : Ω → ℝ) = p.1 := by
+      {q : Ω → ℝ // (∀ x, 0 ≤ q x) ∧ ∑ x, q x = 1}) : Ω → ℝ) = p.val := by
     simp
   rw [homeomorphSimplex_apply] at h
   exact congr_fun h x
@@ -631,9 +636,8 @@ theorem exists_finset_support_mem_nhds (μ : ProbabilityMeasure X)
     have h := (tendstoInDistribution_of_ae_tendsto (μ' := (μ : Measure X))
       (fun n ↦ (f n).measurable.aemeasurable) aemeasurable_id
       (.of_forall stronglyMeasurable_id.tendsto_approx)).tendsto
-    have hμ : (⟨(μ : Measure X), inferInstance⟩ : ProbabilityMeasure X) = μ :=
-      toMeasure_injective (by simp)
-    simpa only [ProbabilityMeasure.map, Measure.map_id, hμ] using h
+    simpa only [Measure.map_id, Measure.toProbabilityMeasure_map,
+      ProbabilityMeasure.toProbabilityMeasure_coe] using h
   obtain ⟨N, hN⟩ := (hlim.eventually hU).exists
   refine ⟨μ.map (f N), ?_⟩
   have hmap : ((μ.map (f N) : ProbabilityMeasure X) : Measure X) = (μ : Measure X).map (f N) :=

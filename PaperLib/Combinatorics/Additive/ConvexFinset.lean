@@ -49,6 +49,11 @@ sets* in linearly ordered abelian groups and over `ℝ`: finite sets `A` whose s
   `Finset.geomTwoFinset`, `Finset.isAddConvex_geomTwoFinset`, `Finset.geomTwoFinset_add_eq_iff`,
   `Finset.isAddConvex_image_sq_range`, `Finset.not_hasConvexAddEnergyBound_of_lt_two`:
   energy exponent hierarchy, concrete families, and sharpness.
+
+## References
+
+* Krishnendu Bhowmick, Miriam Patry, Oliver Roche-Newton, *Local Differences Determined by
+  Convex sets*, arXiv:2304.00888 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +70,7 @@ variable {α : Type*} [LinearOrder α]
 
 /-- Helper transferring `orderEmbOfFin` between equal cardinalities. -/
 private lemma orderEmbOfFin_cast {A : Finset α} {n : ℕ} (h : #A = n) (i : Fin n) :
-    A.orderEmbOfFin rfl ⟨i.1, h.symm ▸ i.2⟩ = A.orderEmbOfFin h i := by
+    A.orderEmbOfFin rfl ⟨i.val, h.symm ▸ i.isLt⟩ = A.orderEmbOfFin h i := by
   subst h; rfl
 
 /-- Helper: strict monotonicity of adjacent steps implies `StrictMono`. -/
@@ -73,12 +78,12 @@ private lemma strictMono_of_step {n : ℕ} {g : Fin n → α}
     (hstep : ∀ (i : ℕ) (h : i + 1 < n), g ⟨i, by omega⟩ < g ⟨i + 1, h⟩) :
     StrictMono g := by
   intro i j hij
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, j.1 = i.1 + 1 + m := ⟨j.1 - i.1 - 1, by omega⟩
-  have aux : ∀ (m : ℕ) (hj : i.1 + 1 + m < n), g i < g ⟨i.1 + 1 + m, hj⟩ := fun m ↦ by
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, j.val = i.val + 1 + m := ⟨j.val - i.val - 1, by omega⟩
+  have aux : ∀ (m : ℕ) (hj : i.val + 1 + m < n), g i < g ⟨i.val + 1 + m, hj⟩ := fun m ↦ by
     induction m with
-    | zero => intro hj; exact hstep i.1 hj
-    | succ m ih => intro hj; exact (ih (by omega)).trans (hstep (i.1 + 1 + m) hj)
-  have hfin : (⟨i.1 + 1 + m, by omega⟩ : Fin n) = j := Fin.ext hm.symm
+    | zero => intro hj; exact hstep i.val hj
+    | succ m ih => intro hj; exact (ih (by omega)).trans (hstep (i.val + 1 + m) hj)
+  have hfin : (⟨i.val + 1 + m, by omega⟩ : Fin n) = j := Fin.ext hm.symm
   rw [← hfin]; exact aux m (by omega)
 
 variable [AddCommGroup α]
@@ -112,29 +117,29 @@ theorem isAddConvex_iff {A : Finset α} :
 increasing as a function of their index. -/
 theorem isAddConvex_iff_lt {A : Finset α} :
     A.IsAddConvex ↔
-      ∀ (i j : Fin #A) (hi : i.1 + 1 < #A) (hj : j.1 + 1 < #A), i < j →
-        A.orderEmbOfFin rfl ⟨i.1 + 1, hi⟩ - A.orderEmbOfFin rfl i <
-          A.orderEmbOfFin rfl ⟨j.1 + 1, hj⟩ - A.orderEmbOfFin rfl j := by
+      ∀ (i j : Fin #A) (hi : i.val + 1 < #A) (hj : j.val + 1 < #A), i < j →
+        A.orderEmbOfFin rfl ⟨i.val + 1, hi⟩ - A.orderEmbOfFin rfl i <
+          A.orderEmbOfFin rfl ⟨j.val + 1, hj⟩ - A.orderEmbOfFin rfl j := by
   let g : Fin (#A - 1) → α := fun k ↦
-    A.orderEmbOfFin rfl ⟨k.1 + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨k.1, by omega⟩
+    A.orderEmbOfFin rfl ⟨k.val + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨k.val, by omega⟩
   refine ⟨fun hA i j hi hj hij ↦ ?_, fun h i hi ↦
     h ⟨i, by omega⟩ ⟨i + 1, by omega⟩ (by dsimp; omega) hi (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i))⟩
   exact (strictMono_of_step (g := g) fun k hk ↦ hA k (by omega))
-    (a := ⟨i.1, by omega⟩) (b := ⟨j.1, by omega⟩) (Fin.mk_lt_mk.mpr hij)
+    (a := ⟨i.val, by omega⟩) (b := ⟨j.val, by omega⟩) (Fin.mk_lt_mk.mpr hij)
 
 /-- In an additively convex finite set, earlier consecutive gaps are strictly smaller than later
 consecutive gaps. -/
 theorem IsAddConvex.gap_lt_gap {A : Finset α} (hA : A.IsAddConvex)
-    {i j : Fin #A} (hi : i.1 + 1 < #A) (hj : j.1 + 1 < #A) (hij : i < j) :
-    A.orderEmbOfFin rfl ⟨i.1 + 1, hi⟩ - A.orderEmbOfFin rfl i <
-      A.orderEmbOfFin rfl ⟨j.1 + 1, hj⟩ - A.orderEmbOfFin rfl j :=
+    {i j : Fin #A} (hi : i.val + 1 < #A) (hj : j.val + 1 < #A) (hij : i < j) :
+    A.orderEmbOfFin rfl ⟨i.val + 1, hi⟩ - A.orderEmbOfFin rfl i <
+      A.orderEmbOfFin rfl ⟨j.val + 1, hj⟩ - A.orderEmbOfFin rfl j :=
   isAddConvex_iff_lt.mp hA i j hi hj hij
 
 /-- In an additively convex finite set, consecutive gaps are monotone in the index. -/
 theorem IsAddConvex.gap_le_gap {A : Finset α} (hA : A.IsAddConvex)
-    {i j : Fin #A} (hi : i.1 + 1 < #A) (hj : j.1 + 1 < #A) (hij : i ≤ j) :
-    A.orderEmbOfFin rfl ⟨i.1 + 1, hi⟩ - A.orderEmbOfFin rfl i ≤
-      A.orderEmbOfFin rfl ⟨j.1 + 1, hj⟩ - A.orderEmbOfFin rfl j := by
+    {i j : Fin #A} (hi : i.val + 1 < #A) (hj : j.val + 1 < #A) (hij : i ≤ j) :
+    A.orderEmbOfFin rfl ⟨i.val + 1, hi⟩ - A.orderEmbOfFin rfl i ≤
+      A.orderEmbOfFin rfl ⟨j.val + 1, hj⟩ - A.orderEmbOfFin rfl j := by
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
   · exact (hA.gap_lt_gap hi hj hlt).le
@@ -174,7 +179,7 @@ if and only if its sequence of consecutive differences is strictly monotone. -/
 theorem isAddConvex_image_univ_iff_strictMono_gap [DecidableEq α] {n : ℕ} {f : Fin n → α}
     (hf : StrictMono f) :
     (Finset.univ.image f).IsAddConvex ↔
-      StrictMono (fun i : Fin (n - 1) ↦ f ⟨i.1 + 1, by omega⟩ - f ⟨i.1, by omega⟩) := by
+      StrictMono (fun i : Fin (n - 1) ↦ f ⟨i.val + 1, by omega⟩ - f ⟨i.val, by omega⟩) := by
   rw [isAddConvex_image_univ_iff hf]
   exact ⟨fun h ↦ strictMono_of_step fun i hi ↦ h i (by omega),
     fun h i hi ↦ h (a := ⟨i, by omega⟩) (b := ⟨i + 1, by omega⟩) (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -185,11 +190,11 @@ theorem isAddConvex_image_range_iff [DecidableEq α] {n : ℕ} {f : ℕ → α}
     (hf : ∀ i j, i < j → j < n → f i < f j) :
     ((Finset.range n).image f).IsAddConvex ↔
       ∀ i : ℕ, i + 2 < n → f (i + 1) - f i < f (i + 2) - f (i + 1) := by
-  let g : Fin n → α := fun i ↦ f i.1
+  let g : Fin n → α := fun i ↦ f i.val
   have himg : (Finset.range n).image f = Finset.univ.image g := by
     ext x; simp only [mem_image, mem_range, mem_univ, true_and, g]
-    exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, hk⟩, h⟩, fun ⟨k, h⟩ ↦ ⟨k.1, k.2, h⟩⟩
-  rw [himg, isAddConvex_image_univ_iff (fun i j hij ↦ hf i.1 j.1 hij j.2)]
+    exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨⟨k, hk⟩, h⟩, fun ⟨k, h⟩ ↦ ⟨k.val, k.isLt, h⟩⟩
+  rw [himg, isAddConvex_image_univ_iff (fun i j hij ↦ hf i.val j.val hij j.isLt)]
 
 /-- Characterization of `Finset.IsAddConvex` on the image of a natural-number interval
 `Finset.Icc a b` under a function strictly increasing on `Finset.Icc a b`. -/
@@ -198,13 +203,13 @@ theorem isAddConvex_image_Icc_nat_iff [DecidableEq α] {a b : ℕ} {f : ℕ → 
     ((Finset.Icc a b).image f).IsAddConvex ↔
       ∀ x : ℕ, a ≤ x → x + 2 ≤ b → f (x + 1) - f x < f (x + 2) - f (x + 1) := by
   by_cases hab : a ≤ b
-  · let g : Fin (b + 1 - a) → α := fun i ↦ f (a + i.1)
+  · let g : Fin (b + 1 - a) → α := fun i ↦ f (a + i.val)
     have hg : StrictMono g := fun i j hij ↦
       hf _ (mem_Icc.mpr ⟨by omega, by omega⟩) _ (mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
     have himg : (Finset.Icc a b).image f = Finset.univ.image g := by
       ext y; simp only [mem_image, mem_Icc, mem_univ, true_and, g]
       refine ⟨fun ⟨x, ⟨hax, hxb⟩, hxy⟩ ↦ ⟨⟨x - a, by omega⟩, ?_⟩,
-        fun ⟨i, hiy⟩ ↦ ⟨a + i.1, ⟨by omega, by omega⟩, hiy⟩⟩
+        fun ⟨i, hiy⟩ ↦ ⟨a + i.val, ⟨by omega, by omega⟩, hiy⟩⟩
       rwa [show a + (x - a) = x by omega]
     rw [himg, isAddConvex_image_univ_iff hg]
     exact ⟨fun h x hax hxb ↦ by
@@ -221,13 +226,13 @@ theorem isAddConvex_image_Icc_int_iff [DecidableEq α] {a b : ℤ} {f : ℤ → 
     ((Finset.Icc a b).image f).IsAddConvex ↔
       ∀ x : ℤ, a ≤ x → x + 2 ≤ b → f (x + 1) - f x < f (x + 2) - f (x + 1) := by
   by_cases hab : a ≤ b
-  · let g : Fin (b + 1 - a).toNat → α := fun i ↦ f (a + i.1)
+  · let g : Fin (b + 1 - a).toNat → α := fun i ↦ f (a + i.val)
     have hg : StrictMono g := fun i j hij ↦
       hf _ (mem_Icc.mpr ⟨by omega, by omega⟩) _ (mem_Icc.mpr ⟨by omega, by omega⟩) (by omega)
     have himg : (Finset.Icc a b).image f = Finset.univ.image g := by
       ext y; simp only [mem_image, mem_Icc, mem_univ, true_and, g]
       refine ⟨fun ⟨x, ⟨hax, hxb⟩, hxy⟩ ↦ ⟨⟨(x - a).toNat, by omega⟩, ?_⟩,
-        fun ⟨i, hiy⟩ ↦ ⟨a + i.1, ⟨by omega, by omega⟩, hiy⟩⟩
+        fun ⟨i, hiy⟩ ↦ ⟨a + i.val, ⟨by omega, by omega⟩, hiy⟩⟩
       rw [show a + ((x - a).toNat : ℤ) = x by omega]; exact hxy
     rw [himg, isAddConvex_image_univ_iff hg]
     exact ⟨fun h x hax hxb ↦ by
@@ -359,8 +364,8 @@ private lemma union_orderEmb_eq [DecidableEq α] {A B : Finset α}
       if h : k < #A then A.orderEmbOfFin rfl ⟨k, h⟩
       else B.orderEmbOfFin rfl ⟨k - #A, by omega⟩ := by
   let f : Fin (#A + #B) → α := fun r ↦
-    if h : r.1 < #A then A.orderEmbOfFin rfl ⟨r.1, h⟩
-    else B.orderEmbOfFin rfl ⟨r.1 - #A, by omega⟩
+    if h : r.val < #A then A.orderEmbOfFin rfl ⟨r.val, h⟩
+    else B.orderEmbOfFin rfl ⟨r.val - #A, by omega⟩
   have hf : StrictMono f := fun i j hij ↦ by
     dsimp only [f]; split_ifs with hi hj hj
     · exact (A.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr hij)
@@ -397,7 +402,7 @@ private lemma biUnion_max'_eq [DecidableEq α] {m : ℕ} (B : Fin (m + 1) → Fi
   refine le_antisymm (max'_le _ hUne _ fun x hx ↦ ?_)
     (le_max' _ _ (mem_biUnion.mpr ⟨Fin.last m, mem_univ _, max'_mem _ _⟩))
   rcases mem_biUnion.mp hx with ⟨j, _, hxj⟩
-  exact (le_max' (B j) x hxj).trans (hmono j.1 (by omega))
+  exact (le_max' (B j) x hxj).trans (hmono j.val (by omega))
 
 omit [LinearOrder α] in
 /-- Helper splitting `Finset.univ.biUnion B` into its prefix and last block. -/
@@ -585,17 +590,17 @@ theorem isAddConvex_biUnion_Icc_int [DecidableEq α] {m : ℕ} (p q : Fin m → 
       · exact absurd hxy (hmono j x hx y hy h).ne
       · rfl
       · exact absurd hxy.symm (hmono j y hy x hx h).ne, Int.card_Icc]
-  have horder : ∀ (j : Fin m) (k : Fin #(B j)), (B j).orderEmbOfFin rfl k = g j (p j + k.1) := by
+  have horder : ∀ (j : Fin m) (k : Fin #(B j)), (B j).orderEmbOfFin rfl k = g j (p j + k.val) := by
     intro j k
     have hcj := hcard j; have hpqj := hpq j
-    let f : Fin #(B j) → α := fun r ↦ g j (p j + r.1)
+    let f : Fin #(B j) → α := fun r ↦ g j (p j + r.val)
     have hf : StrictMono f := fun r s hrs ↦
-      hmono j _ (mem_Icc.mpr ⟨by omega, by have := r.2.trans_eq hcj; omega⟩) _
-        (mem_Icc.mpr ⟨by omega, by have := s.2.trans_eq hcj; omega⟩) (by omega)
+      hmono j _ (mem_Icc.mpr ⟨by omega, by have := r.isLt.trans_eq hcj; omega⟩) _
+        (mem_Icc.mpr ⟨by omega, by have := s.isLt.trans_eq hcj; omega⟩) (by omega)
     have heq : (B j).orderEmbOfFin rfl = OrderEmbedding.ofStrictMono f hf :=
       (orderEmbOfFin_unique' rfl fun r ↦
-        mem_image.mpr ⟨p j + r.1,
-          mem_Icc.mpr ⟨by omega, by have := r.2.trans_eq hcj; omega⟩, rfl⟩).symm
+        mem_image.mpr ⟨p j + r.val,
+          mem_Icc.mpr ⟨by omega, by have := r.isLt.trans_eq hcj; omega⟩, rfl⟩).symm
     rw [heq]; rfl
   have hmin : ∀ j, (B j).min' (hne j) = g j (p j) := fun j ↦ by
     rw [← orderEmbOfFin_zero (s := B j) rfl (hne j).card_pos, horder j ⟨0, (hne j).card_pos⟩]; simp
@@ -846,8 +851,8 @@ theorem isAddConvex_iff_exists_strictConvexOn_strictMono {A : Finset ℝ} :
           have hy' : y ∈ Finset.univ.image (A.orderEmbOfFin rfl) :=
             (image_orderEmbOfFin_univ A rfl).symm ▸ hy
           rcases mem_image.mp hy' with ⟨j, _, rfl⟩
-          refine ⟨j.1 + 1, ⟨by omega, by omega⟩, ?_⟩
-          rw [hL_eval j.1 j.2]; dsimp only [b]; rw [ha_eq j.1 j.2]; ring
+          refine ⟨j.val + 1, ⟨by omega, by omega⟩, ?_⟩
+          rw [hL_eval j.val j.isLt]; dsimp only [b]; rw [ha_eq j.val j.isLt]; ring
         · rintro ⟨k, ⟨hk1, hkn⟩, rfl⟩
           have hjk : (k - 1) + 1 = k := by omega
           rw [← hjk, hL_eval (k - 1) (by omega)]; dsimp only [b]; rw [ha_eq (k - 1) (by omega)]
@@ -906,18 +911,19 @@ elements of `A`. -/
 theorem IsAddConvex.le_card_Ioo_of_nonincreasing_gaps {A : Finset α} (hA : A.IsAddConvex)
     {k : ℕ} {a b : Fin k → α} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ A) (hab : ∀ i, a i < b i)
     (hsep : ∀ i j, i < j → b i ≤ a j) (hdec : ∀ i j, i ≤ j → b j - a j ≤ b i - a i) (i : Fin k) :
-    k - 1 - i.1 ≤ #{x ∈ A | a i < x ∧ x < b i} := by
+    k - 1 - i.val ≤ #{x ∈ A | a i < x ∧ x < b i} := by
   let e := A.orderEmbOfFin rfl
   have hex : ∀ x ∈ A, ∃ r : Fin #A, e r = x := fun x hx ↦ by
     have hx' : x ∈ Finset.univ.map e.toEmbedding := by rw [map_orderEmbOfFin_univ]; exact hx
     rcases mem_map.mp hx' with ⟨r, _, hr⟩; exact ⟨r, hr⟩
   choose p hp using fun r : Fin k ↦ hex (a r) (ha r)
   choose q hq using fun r : Fin k ↦ hex (b r) (hb r)
-  have hpq : ∀ r : Fin k, (p r).1 < (q r).1 := fun r ↦
+  have hpq : ∀ r : Fin k, (p r).val < (q r).val := fun r ↦
     e.lt_iff_lt.mp (by rw [hp r, hq r]; exact hab r)
-  have hcount : ∀ r : Fin k, #{x ∈ A | a r < x ∧ x < b r} = (q r).1 - (p r).1 - 1 := fun r ↦ by
-    have hcard_eq : #{x ∈ A | a r < x ∧ x < b r} = #(Finset.Ioo (p r).1 (q r).1) := by
-      refine Finset.card_bij (fun x hx ↦ (Classical.choose (hex x (mem_filter.mp hx).1)).1) ?_ ?_ ?_
+  have hcount : ∀ r : Fin k, #{x ∈ A | a r < x ∧ x < b r} = (q r).val - (p r).val - 1 := fun r ↦ by
+    have hcard_eq : #{x ∈ A | a r < x ∧ x < b r} = #(Finset.Ioo (p r).val (q r).val) := by
+      refine Finset.card_bij (fun x hx ↦
+        (Classical.choose (hex x (mem_filter.mp hx).1)).val) ?_ ?_ ?_
       · intro x hx
         have hlt := (mem_filter.mp hx).2
         have hidx := Classical.choose_spec (hex x (mem_filter.mp hx).1)
@@ -928,7 +934,7 @@ theorem IsAddConvex.le_card_Ioo_of_nonincreasing_gaps {A : Finset α} (hA : A.Is
           ← Classical.choose_spec (hex y (mem_filter.mp hy).1), Fin.ext hxy]
       · intro m hm
         rw [mem_Ioo] at hm
-        have hmA : m < #A := lt_trans hm.2 (q r).2
+        have hmA : m < #A := lt_trans hm.2 (q r).isLt
         refine ⟨e ⟨m, hmA⟩, mem_filter.mpr ⟨orderEmbOfFin_mem A rfl _,
           by rw [← hp r]; exact e.strictMono (Fin.mk_lt_mk.mpr hm.1),
           by rw [← hq r]; exact e.strictMono (Fin.mk_lt_mk.mpr hm.2)⟩,
@@ -939,35 +945,40 @@ theorem IsAddConvex.le_card_Ioo_of_nonincreasing_gaps {A : Finset α} (hA : A.Is
       #{x ∈ A | a s < x ∧ x < b s} < #{x ∈ A | a r < x ∧ x < b r} := by
     intro r s hrs
     rw [hcount r, hcount s]
-    have hqle : (q r).1 ≤ (p s).1 := e.le_iff_le.mp (by rw [hq r, hp s]; exact hsep r s hrs)
+    have hqle : (q r).val ≤ (p s).val := e.le_iff_le.mp (by rw [hq r, hp s]; exact hsep r s hrs)
     have hpr_lt := hpq r; have hps_lt := hpq s
-    have hbd_r := (hA.sub_bounds_nsmul hpr_lt (q r).2).2
-    have hbd_s := (hA.sub_bounds_nsmul hps_lt (q s).2).1
+    have hbd_r := (hA.sub_bounds_nsmul hpr_lt (q r).isLt).2
+    have hbd_s := (hA.sub_bounds_nsmul hps_lt (q s).isLt).1
     have hgap_lt :
-        A.orderEmbOfFin rfl ⟨(q r).1, (q r).2⟩ - A.orderEmbOfFin rfl ⟨(q r).1 - 1, by omega⟩ <
-          A.orderEmbOfFin rfl ⟨(p s).1 + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).1, (p s).2⟩ := by
-      have h := hA.gap_lt_gap (i := ⟨(q r).1 - 1, by omega⟩) (j := ⟨(p s).1, (p s).2⟩)
+        A.orderEmbOfFin rfl ⟨(q r).val, (q r).isLt⟩ - A.orderEmbOfFin rfl ⟨(q r).val -
+          1, by omega⟩ <
+          A.orderEmbOfFin rfl ⟨(p s).val +
+            1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).val, (p s).isLt⟩ := by
+      have h := hA.gap_lt_gap (i := ⟨(q r).val - 1, by omega⟩) (j := ⟨(p s).val, (p s).isLt⟩)
         (by dsimp; omega) (by dsimp; omega) (Fin.mk_lt_mk.mpr (by omega))
-      have hq1 : (⟨(q r).1 - 1 + 1, by omega⟩ : Fin #A) = ⟨(q r).1, (q r).2⟩ :=
+      have hq1 : (⟨(q r).val - 1 + 1, by omega⟩ : Fin #A) = ⟨(q r).val, (q r).isLt⟩ :=
         Fin.ext (by dsimp; omega)
       simpa only [hq1] using h
     have hgap_pos :
-        0 < A.orderEmbOfFin rfl ⟨(p s).1 + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).1, (p s).2⟩ :=
+        0 < A.orderEmbOfFin rfl ⟨(p s).val +
+          1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).val, (p s).isLt⟩ :=
       sub_pos.mpr ((A.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr (by omega)))
-    have hchain : ((q s).1 - (p s).1) •
-          (A.orderEmbOfFin rfl ⟨(p s).1 + 1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).1, (p s).2⟩) ≤
-        ((q r).1 - (p r).1) •
-          (A.orderEmbOfFin rfl ⟨(q r).1, (q r).2⟩ -
-            A.orderEmbOfFin rfl ⟨(q r).1 - 1, by omega⟩) := by
-      have hqr : A.orderEmbOfFin rfl ⟨(q r).1, (q r).2⟩ = b r := hq r
-      have hpr : A.orderEmbOfFin rfl ⟨(p r).1, (p r).2⟩ = a r := hp r
-      have hqs : A.orderEmbOfFin rfl ⟨(q s).1, (q s).2⟩ = b s := hq s
-      have hps : A.orderEmbOfFin rfl ⟨(p s).1, (p s).2⟩ = a s := hp s
+    have hchain : ((q s).val - (p s).val) •
+          (A.orderEmbOfFin rfl ⟨(p s).val +
+            1, by omega⟩ - A.orderEmbOfFin rfl ⟨(p s).val, (p s).isLt⟩) ≤
+        ((q r).val - (p r).val) •
+          (A.orderEmbOfFin rfl ⟨(q r).val, (q r).isLt⟩ -
+            A.orderEmbOfFin rfl ⟨(q r).val - 1, by omega⟩) := by
+      have hqr : A.orderEmbOfFin rfl ⟨(q r).val, (q r).isLt⟩ = b r := hq r
+      have hpr : A.orderEmbOfFin rfl ⟨(p r).val, (p r).isLt⟩ = a r := hp r
+      have hqs : A.orderEmbOfFin rfl ⟨(q s).val, (q s).isLt⟩ = b s := hq s
+      have hps : A.orderEmbOfFin rfl ⟨(p s).val, (p s).isLt⟩ = a s := hp s
       rw [hqs, hps] at hbd_s; rw [hqr, hpr] at hbd_r; rw [hps, hqr]
       exact hbd_s.trans ((hdec r s hrs.le).trans hbd_r)
     by_contra hle
-    have h1 := nsmul_lt_nsmul_right (show (q r).1 - (p r).1 ≠ 0 by omega) hgap_lt
-    have h2 := nsmul_le_nsmul_left hgap_pos.le (show (q r).1 - (p r).1 ≤ (q s).1 - (p s).1 by omega)
+    have h1 := nsmul_lt_nsmul_right (show (q r).val - (p r).val ≠ 0 by omega) hgap_lt
+    have h2 := nsmul_le_nsmul_left hgap_pos.le (show (q r).val - (p r).val ≤
+      (q s).val - (p s).val by omega)
     exact (h1.trans_le h2).not_ge hchain
   have aux : ∀ (m r : ℕ) (hr : r < k), k - 1 - r = m →
       m ≤ #{x ∈ A | a ⟨r, hr⟩ < x ∧ x < b ⟨r, hr⟩} := fun m ↦ by
@@ -978,7 +989,7 @@ theorem IsAddConvex.le_card_Ioo_of_nonincreasing_gaps {A : Finset α} (hA : A.Is
       have hprev := ih (r + 1) (by omega) (by omega)
       have hlt := hstrict ⟨r, hr⟩ ⟨r + 1, by omega⟩ (Fin.mk_lt_mk.mpr (Nat.lt_succ_self r))
       omega
-  exact aux (k - 1 - i.1) i.1 i.2 rfl
+  exact aux (k - 1 - i.val) i.val i.isLt rfl
 
 /-- Dividing-intervals lemma: in an additively convex finite set `A`, any `k` separated
 non-increasing intervals `[a_i, b_i]` with endpoints in `A` capture at least `k * (k - 1) / 2`
@@ -1003,11 +1014,11 @@ theorem IsAddConvex.card_dividing_intervals_ge {A : Finset α} (hA : A.IsAddConv
   rw [hunion, card_biUnion hdisj]
   calc
     k * (k - 1) / 2 = ∑ i ∈ Finset.range k, i := (Finset.sum_range_id k).symm
-    _ = ∑ i : Fin k, (k - 1 - i.1) := by
+    _ = ∑ i : Fin k, (k - 1 - i.val) := by
       rw [← Fin.sum_univ_eq_sum_range]
       let eRev : Fin k ≃ Fin k :=
-        { toFun := fun i ↦ ⟨k - 1 - i.1, by omega⟩
-          invFun := fun i ↦ ⟨k - 1 - i.1, by omega⟩
+        { toFun := fun i ↦ ⟨k - 1 - i.val, by omega⟩
+          invFun := fun i ↦ ⟨k - 1 - i.val, by omega⟩
           left_inv := fun i ↦ Fin.ext (by dsimp; omega)
           right_inv := fun i ↦ Fin.ext (by dsimp; omega) }
       exact Fintype.sum_equiv eRev _ _ fun i ↦ by dsimp [eRev]; omega
@@ -1039,7 +1050,7 @@ theorem IsAddConvex.card_ge_of_dividing_intervals {A : Finset α} (hA : A.IsAddC
     · exact ha ⟨0, hk⟩
     · rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact hb i
   have ha0_le : ∀ i : Fin k, a ⟨0, hk⟩ ≤ a i := fun i ↦ by
-    rcases eq_or_lt_of_le (Nat.zero_le i.1) with h0 | hpos
+    rcases eq_or_lt_of_le (Nat.zero_le i.val) with h0 | hpos
     · exact (congrArg a (Fin.ext h0)).le
     · exact (hab ⟨0, hk⟩).le.trans (hsep ⟨0, hk⟩ i (Fin.mk_lt_mk.mpr hpos))
   have hdisj : Disjoint interior ends := disjoint_left.mpr fun x hxi hxe ↦ by
@@ -1116,11 +1127,11 @@ theorem IsAddConvex.card_sq_le_four_mul_card_of_const_gap {A P : Finset α}
   · rcases hconst with ⟨d, hd⟩
     let k := #P - 1; let e := P.orderEmbOfFin rfl
     have hcard := hA.card_ge_of_dividing_intervals (k := k) (by omega)
-      (a := fun i : Fin k ↦ e ⟨i.1, by omega⟩) (b := fun i : Fin k ↦ e ⟨i.1 + 1, by omega⟩)
+      (a := fun i : Fin k ↦ e ⟨i.val, by omega⟩) (b := fun i : Fin k ↦ e ⟨i.val + 1, by omega⟩)
       (fun i ↦ hPA (orderEmbOfFin_mem P rfl _)) (fun i ↦ hPA (orderEmbOfFin_mem P rfl _))
       (fun i ↦ e.strictMono (Fin.mk_lt_mk.mpr (by omega)))
       (fun i j hij ↦ e.monotone (Fin.mk_le_mk.mpr (by omega)))
-      (fun i j _ ↦ by rw [hd j.1 (by omega), hd i.1 (by omega)])
+      (fun i j _ ↦ by rw [hd j.val (by omega), hd i.val (by omega)])
     have hmul := two_mul_choose_two k
     have h2A : k * (k - 1) + 2 * k + 2 ≤ 2 * #A := by omega
     have hkk : k * k = k * (k - 1) + k := by
@@ -1140,11 +1151,11 @@ theorem IsAddConvex.card_sq_le_four_mul_card_of_ap_subset [DecidableEq α] {A P 
       (Finset.range n).image (fun i : ℕ ↦ y₀ + i • d') ⊆ A →
       #((Finset.range n).image (fun i : ℕ ↦ y₀ + i • d')) ^ 2 ≤ 4 * #A := by
     intro y₀ d' n hd' hsub
-    let f : Fin n → α := fun i ↦ y₀ + i.1 • d'
+    let f : Fin n → α := fun i ↦ y₀ + i.val • d'
     have hf : StrictMono f := fun i j hij ↦ add_lt_add_right (nsmul_lt_nsmul_left hd' hij) y₀
     have himg : (Finset.range n).image (fun i : ℕ ↦ y₀ + i • d') = Finset.univ.image f := by
       ext z; simp only [mem_image, mem_range, mem_univ, true_and, f]
-      exact ⟨fun ⟨i, hi, h⟩ ↦ ⟨⟨i, hi⟩, h⟩, fun ⟨i, h⟩ ↦ ⟨i.1, i.2, h⟩⟩
+      exact ⟨fun ⟨i, hi, h⟩ ↦ ⟨⟨i, hi⟩, h⟩, fun ⟨i, h⟩ ↦ ⟨i.val, i.isLt, h⟩⟩
     have hcard : #((Finset.range n).image (fun i : ℕ ↦ y₀ + i • d')) = n := by
       rw [himg, card_image_of_injective _ hf.injective, card_univ, Fintype.card_fin]
     have heq : ((Finset.range n).image (fun i : ℕ ↦ y₀ + i • d')).orderEmbOfFin hcard =

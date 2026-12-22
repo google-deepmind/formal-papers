@@ -66,6 +66,12 @@ smoothing on finite-dimensional real inner product spaces `E`:
   `NonsmoothOptimization.gradient_gaussianSmoothedFun_one_norm_zero`,
   `NonsmoothOptimization.gaussianSmoothedFun_one_norm_zero_pos`,
   `NonsmoothOptimization.gaussianSmoothedFun_norm_witness`.
+
+## References
+
+* Spyridon Pougkakiotis, Dionysios S. Kalogerias, *A Zeroth-order Proximal Stochastic Gradient
+  Method for Weakly Convex Stochastic Optimization*, arXiv:2205.01633 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +283,7 @@ theorem integral_norm_sq_stdGaussian :
     ∫ u : E, ‖u‖ ^ 2 ∂stdGaussian E = (Module.finrank ℝ E : ℝ) := by
   have h := integral_sq_chiMeasure (Nat.cast_nonneg (Module.finrank ℝ E)) zero_lt_one
   rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)] at h
-  simpa using h
+  simp
 
 /-- The expected fourth norm power of a standard Gaussian vector equals `d ^ 2 + 2 * d`,
 including in dimension `d = 0`. -/

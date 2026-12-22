@@ -30,6 +30,11 @@ $D \subseteq \mathbb{R}^d$ ($d \ge 3$) for nonpositive Green-tight potentials $q
 * `ProbabilityTheory.eqOn_of_isWeakSchrodingerOn_tendstoControlled`: uniqueness of bounded
   continuous weak solutions of $\frac{1}{2}\Delta u + q u = 0$ under superharmonic-controlled
   boundary convergence.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

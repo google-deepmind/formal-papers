@@ -69,6 +69,11 @@ $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$ on real normed vector spaces:
 - `Optimization.exists_strictConvex_concave_kkt_unique_min_fin2`,
   `Optimization.exists_kkt_licq_not_isMinOn_nonconvex_obj_fin2`,
   `Optimization.exists_kkt_licq_not_isMinOn_nonconcave_ineq_fin2`.
+
+## References
+
+* Mariana Sarkociová Remešíková, Peter Sarkoci, Mária Trnovská, *Length-minimizing LED Trees*,
+  arXiv:2408.11385 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

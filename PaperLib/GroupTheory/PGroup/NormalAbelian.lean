@@ -83,6 +83,11 @@ $p$-groups:
   `IsPGroup.not_isMulCommutative_dihedralGroup_four`,
   `IsPGroup.nilpotencyClass_dihedralGroup_four`: sharpness and non-vacuity witnesses on
   `DihedralGroup 4`.
+
+## References
+
+* Stefanos Aivazidis, Maria Loukaki, *Subgroup congruences for groups of prime power order*,
+  arXiv:2201.07504 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,8 @@ def quotientConjNormalHom (A : Subgroup G) [A.Normal] [IsMulCommutative ↥A] :
     G ⧸ A →* MulAut A :=
   QuotientGroup.lift A (MulAut.conjNormal (H := A)) (fun g hg ↦
     MonoidHom.mem_ker.mpr <| MulEquiv.ext fun a ↦ Subtype.ext <| by
-      rw [MulAut.conjNormal_apply, MulAut.one_apply, ← Subgroup.le_centralizer A hg a.1 a.2,
+      rw [MulAut.conjNormal_apply, MulAut.one_apply,
+        ← Subgroup.le_centralizer A hg a.val a.property,
         mul_inv_cancel_right])
 
 /-- Unfolding equation for `Subgroup.quotientConjNormalHom` as the `QuotientGroup.lift` of
@@ -115,7 +121,8 @@ theorem quotientConjNormalHom_def (A : Subgroup G) [A.Normal] [IsMulCommutative 
     quotientConjNormalHom A =
       QuotientGroup.lift A (MulAut.conjNormal (H := A)) (fun g hg ↦
         MonoidHom.mem_ker.mpr <| MulEquiv.ext fun a ↦ Subtype.ext <| by
-          rw [MulAut.conjNormal_apply, MulAut.one_apply, ← Subgroup.le_centralizer A hg a.1 a.2,
+          rw [MulAut.conjNormal_apply, MulAut.one_apply,
+            ← Subgroup.le_centralizer A hg a.val a.property,
             mul_inv_cancel_right]) :=
   (rfl)
 
@@ -186,7 +193,7 @@ theorem exists_mem_inf_center_orderOf_eq_prime [Finite G] (hG : IsPGroup p G)
   have : Nontrivial ↥(N ⊓ Subgroup.center G) := (Subgroup.nontrivial_iff_ne_bot _).mpr hne
   obtain ⟨z, hz⟩ := exists_prime_orderOf_dvd_card' (G := ↥(N ⊓ Subgroup.center G)) p
     ((hG.to_subgroup _).card_eq_or_dvd.resolve_left Finite.one_lt_card.ne')
-  exact ⟨z, z.2, (Subgroup.orderOf_coe z).trans hz⟩
+  exact ⟨z, z.property, (Subgroup.orderOf_coe z).trans hz⟩
 
 /-- Every nontrivial normal subgroup $N$ of a finite $p$-group $G$ contains a normal subgroup
 $Z_0 \le N \cap Z(G)$ of prime order $p$. -/
@@ -414,7 +421,7 @@ theorem centralizer_eq_self_of_maximal_normal_abelian [Finite G] (hG : IsPGroup 
     rw [Subgroup.mem_center_iff]
     intro k
     ext
-    exact (hKC k.2 a.1 ha).symm
+    exact (hKC k.property a.val ha).symm
   have hKcomm : IsMulCommutative ↥K :=
     (QuotientGroup.mk' (A.subgroupOf K)).isMulCommutative_of_isCyclic_of_ker_le_center hle_center
   have hKA : K ≤ A := hmax.2 ⟨hKnorm, hKcomm⟩ hAK
@@ -474,7 +481,7 @@ private lemma relIndex_centralizer_dvd_of_central_step [Finite G]
     refine ⟨fun hg ↦ Subgroup.mem_centralizer_iff_commutator_eq_one.mp hg x hxB₂, fun hxg ↦ ?_⟩
     have hle : B₂ ≤ Subgroup.centralizer {(g : G)} := by
       rw [hgen, sup_le_iff, Subgroup.zpowers_le]
-      exact ⟨fun b hb ↦ Subgroup.mem_centralizer_singleton_iff.mpr (g.2 b hb),
+      exact ⟨fun b hb ↦ Subgroup.mem_centralizer_singleton_iff.mpr (g.property b hb),
         Subgroup.mem_centralizer_singleton_iff.mpr (commutatorElement_eq_one_iff_mul_comm.mp hxg)⟩
     exact fun y hy ↦ Subgroup.mem_centralizer_singleton_iff.mp (hle hy)
   have hc_mem : ∀ g : H, ⁅x, (g : G)⁆ ∈ B₁ := fun g ↦ hstep hxB₂ (g : G)
@@ -488,7 +495,7 @@ private lemma relIndex_centralizer_dvd_of_central_step [Finite G]
                 simp [commutatorElement_def, mul_assoc]
           _ = ⁅x, (g₁ : G)⁆ * ⁅x, (g₂ : G)⁆ := by
                 have h2 : (g₁ : G) * ⁅x, (g₂ : G)⁆ * (g₁ : G)⁻¹ = ⁅x, (g₂ : G)⁆ := by
-                  rw [← (g₁.2 _ (hc_mem g₂)), mul_inv_cancel_right]
+                  rw [← (g₁.property _ (hc_mem g₂)), mul_inv_cancel_right]
                 rw [h2] }
   have hker : c.ker = (Subgroup.centralizer (B₂ : Set G)).subgroupOf H := by
     ext g

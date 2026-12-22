@@ -7,8 +7,7 @@ module
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 
-import TauCeti.Analysis.GradientFlow.MinimizingMovement
-import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Minimizing-Movement Interpolants and Quantitative Discrete EVI Cauchy Bounds
@@ -69,7 +68,7 @@ theorem movementInterpolant_zero_left (U : ℕ → X) (t : ℝ) :
 theorem movementInterpolant_of_nonpos {τ : ℝ≥0} (U : ℕ → X) {t : ℝ} (ht : t ≤ 0) :
     movementInterpolant τ U t = U 0 := by
   rw [movementInterpolant_def]; congr 1
-  exact Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg ht τ.2)
+  exact Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg ht τ.val_nonneg)
 
 /-- At `t = 0`, `movementInterpolant τ U 0` equals `U 0`. -/
 @[simp, grind =]
@@ -360,25 +359,42 @@ private lemma dist_start_sq_le_two_mul_energy_drop {τ : ℝ≥0} {φ : X → ER
     have hle := EReal.toReal_le_toReal (hUi_le n) (hφ.ne_bot (U n)) hx₀
     linarith
   refine ⟨hA_nonneg, fun i hi ↦ ?_⟩
-  rcases i.eq_zero_or_pos with rfl | hi_pos
-  · simp [hU0]
   have hdrop_i : (φ x₀).toReal - (φ (U i)).toReal ≤ A := by
     have hle : (φ (U n)).toReal ≤ (φ (U i)).toReal :=
       EReal.toReal_le_toReal (hant hi) (hφ.ne_bot (U n)) (hUi_top i)
     linarith
-  have hms := apply_add_edist_sq_div_le_of_forall_mem_moreauYosidaResolvent hU (Nat.zero_le i)
-  rw [Nat.sub_zero, hU0] at hms
+  have hms := apply_add_sum_le_of_forall_mem_moreauYosidaResolvent hU i
+  rw [hU0] at hms
   have hτ' : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
-  have hi' : (0 : ℝ) < i := Nat.cast_pos.2 hi_pos
-  have hP : edist x₀ (U i) ^ 2 / (2 * ((i : ℝ≥0∞) * τ)) ≠ ⊤ :=
+  have hterm : ∀ k ∈ Finset.range i,
+      edist (U k) (U (k + 1)) ^ 2 / (2 * (τ : ℝ≥0∞)) ≠ ⊤ := fun k _ ↦
     ENNReal.div_ne_top (ENNReal.pow_ne_top (edist_ne_top _ _)) (by positivity)
+  have hP : ∑ k ∈ Finset.range i, edist (U k) (U (k + 1)) ^ 2 / (2 * (τ : ℝ≥0∞)) ≠ ⊤ :=
+    ENNReal.sum_ne_top.2 hterm
   rw [← EReal.coe_toReal (hUi_top i) (hφ.ne_bot (U i)), ← EReal.coe_toReal hx₀ (hφ.ne_bot x₀),
-    ← EReal.coe_ennreal_toReal hP, ← EReal.coe_add, EReal.coe_le_coe_iff] at hms
+    ← EReal.coe_ennreal_toReal hP, ← EReal.coe_add, EReal.coe_le_coe_iff,
+    ENNReal.toReal_sum hterm] at hms
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_mul, ← dist_edist,
-    ENNReal.toReal_ofNat, ENNReal.toReal_natCast, ENNReal.coe_toReal] at hms
-  have hdiv : dist x₀ (U i) ^ 2 ≤ ((φ x₀).toReal - (φ (U i)).toReal) * (2 * ((i : ℝ) * τ)) :=
-    (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * (i * τ))).1 (by linarith)
-  exact (hdiv.trans (mul_le_mul_of_nonneg_right hdrop_i (by positivity))).trans_eq (by ring)
+    ENNReal.toReal_ofNat, ENNReal.coe_toReal] at hms
+  have hsum_le : ∑ k ∈ Finset.range i, dist (U k) (U (k + 1)) ^ 2 ≤
+      2 * (τ : ℝ) * ((φ x₀).toReal - (φ (U i)).toReal) := by
+    rw [← Finset.sum_div] at hms
+    have := (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * τ)).1 (le_sub_iff_add_le'.2 hms)
+    linarith
+  have hcs : dist x₀ (U i) ^ 2 ≤ (i : ℝ) * ∑ k ∈ Finset.range i, dist (U k) (U (k + 1)) ^ 2 := by
+    have htri : dist x₀ (U i) ≤ ∑ k ∈ Finset.range i, dist (U k) (U (k + 1)) := by
+      simpa [hU0] using dist_le_range_sum_dist U i
+    calc dist x₀ (U i) ^ 2
+        ≤ (∑ k ∈ Finset.range i, dist (U k) (U (k + 1))) ^ 2 :=
+          pow_le_pow_left₀ dist_nonneg htri 2
+      _ ≤ ↑(Finset.range i).card * ∑ k ∈ Finset.range i, dist (U k) (U (k + 1)) ^ 2 :=
+          sq_sum_le_card_mul_sum_sq
+      _ = (i : ℝ) * ∑ k ∈ Finset.range i, dist (U k) (U (k + 1)) ^ 2 := by simp
+  calc dist x₀ (U i) ^ 2
+      ≤ (i : ℝ) * (2 * (τ : ℝ) * ((φ x₀).toReal - (φ (U i)).toReal)) :=
+        hcs.trans (mul_le_mul_of_nonneg_left hsum_le (Nat.cast_nonneg i))
+    _ ≤ (i : ℝ) * (2 * (τ : ℝ) * A) := by gcongr
+    _ = 2 * A * ((i : ℝ) * τ) := by ring
 
 private lemma two_mul_step_le_barrier {A ε s c : ℝ} (hA : 0 ≤ A) (hε : 0 < ε) (hs : s ^ 2 ≤ c) :
     2 * A * s ≤ A * (ε + ε⁻¹ * c) := by
@@ -404,8 +420,10 @@ theorem dist_sq_le_two_mul_sqrt_of_forall_mem_moreauYosidaResolvent {lam : ℝ} 
   obtain ⟨hA, hU_ax⟩ := dist_start_sq_le_two_mul_energy_drop hφ hτ hx₀ hU0 hU hAn
   obtain ⟨-, hV_ax⟩ := dist_start_sq_le_two_mul_energy_drop hφ hσ hx₀ hV0 hV hAm
   have hμ_le : max (-lam) 0 ≤ |lam| := max_le (neg_le_abs lam) (abs_nonneg lam)
-  have hτ_μ : max (-lam) 0 * τ ≤ 1 / 4 := (mul_le_mul_of_nonneg_right hμ_le τ.2).trans hτ_lam
-  have hσ_μ : max (-lam) 0 * σ ≤ 1 / 4 := (mul_le_mul_of_nonneg_right hμ_le σ.2).trans hσ_lam
+  have hτ_μ : max (-lam) 0 * τ ≤ 1 / 4 :=
+    (mul_le_mul_of_nonneg_right hμ_le τ.val_nonneg).trans hτ_lam
+  have hσ_μ : max (-lam) 0 * σ ≤ 1 / 4 :=
+    (mul_le_mul_of_nonneg_right hμ_le σ.val_nonneg).trans hσ_lam
   set f : ℕ → ℕ → ℝ := fun i j ↦
     ((i : ℝ) * τ - (j : ℝ) * σ) ^ 2 + (i : ℝ) * τ ^ 2 + (j : ℝ) * σ ^ 2
   rcases Nat.eq_zero_or_pos (n + m) with hnm | hnm
@@ -485,16 +503,6 @@ theorem dist_movementInterpolant_sq_le_of_forall_mem_moreauYosidaResolvent {lam 
   refine hdisc.trans ?_
   set μ := max (-lam) 0
   have hμ : 0 ≤ μ := le_max_right _ _
-  have hexp₁ : (1 + 4 * μ * (τ : ℝ)) ^ n ≤ Real.exp (4 * μ * (T + τ + σ)) :=
-    (one_add_mul_pow_ceil_div_le_exp (by positivity) (add_nonneg ht.1 hτ'.le)).trans
-      (Real.exp_le_exp.2 (by nlinarith [ht.2]))
-  have hexp₂ : (1 + 4 * μ * (σ : ℝ)) ^ m ≤ Real.exp (4 * μ * (T + τ + σ)) :=
-    (one_add_mul_pow_ceil_div_le_exp (by positivity) (add_nonneg ht.1 hσ'.le)).trans
-      (Real.exp_le_exp.2 (by nlinarith [ht.2]))
-  have hexp : (1 + 4 * μ * (τ : ℝ)) ^ n * (1 + 4 * μ * (σ : ℝ)) ^ m ≤
-      Real.exp (8 * μ * (T + τ + σ)) :=
-    (mul_le_mul hexp₁ hexp₂ (by positivity) (Real.exp_nonneg _)).trans_eq
-      (by rw [← Real.exp_add]; ring_nf)
   have hn_low : t ≤ (n : ℝ) * τ := (div_le_iff₀ hτ').1 (Nat.le_ceil _)
   have hn_high : (n : ℝ) * τ ≤ t + τ := by
     have := (Nat.ceil_lt_add_one (div_nonneg ht.1 hτ'.le)).le
@@ -503,6 +511,24 @@ theorem dist_movementInterpolant_sq_le_of_forall_mem_moreauYosidaResolvent {lam 
   have hm_high : (m : ℝ) * σ ≤ t + σ := by
     have := (Nat.ceil_lt_add_one (div_nonneg ht.1 hσ'.le)).le
     rwa [div_add_one hσ'.ne', le_div_iff₀ hσ'] at this
+  have hexp₁ : (1 + 4 * μ * (τ : ℝ)) ^ n ≤ Real.exp (4 * μ * (T + τ + σ)) := by
+    have h1 : 1 + 4 * μ * (τ : ℝ) ≤ Real.exp (4 * μ * τ) := by
+      linarith [Real.add_one_le_exp (4 * μ * (τ : ℝ))]
+    calc (1 + 4 * μ * (τ : ℝ)) ^ n
+        ≤ Real.exp (4 * μ * τ) ^ n := pow_le_pow_left₀ (by positivity) h1 n
+      _ = Real.exp ((n : ℝ) * (4 * μ * τ)) := (Real.exp_natCast_mul n _).symm
+      _ ≤ Real.exp (4 * μ * (T + τ + σ)) := Real.exp_le_exp.2 (by nlinarith [ht.2])
+  have hexp₂ : (1 + 4 * μ * (σ : ℝ)) ^ m ≤ Real.exp (4 * μ * (T + τ + σ)) := by
+    have h1 : 1 + 4 * μ * (σ : ℝ) ≤ Real.exp (4 * μ * σ) := by
+      linarith [Real.add_one_le_exp (4 * μ * (σ : ℝ))]
+    calc (1 + 4 * μ * (σ : ℝ)) ^ m
+        ≤ Real.exp (4 * μ * σ) ^ m := pow_le_pow_left₀ (by positivity) h1 m
+      _ = Real.exp ((m : ℝ) * (4 * μ * σ)) := (Real.exp_natCast_mul m _).symm
+      _ ≤ Real.exp (4 * μ * (T + τ + σ)) := Real.exp_le_exp.2 (by nlinarith [ht.2])
+  have hexp : (1 + 4 * μ * (τ : ℝ)) ^ n * (1 + 4 * μ * (σ : ℝ)) ^ m ≤
+      Real.exp (8 * μ * (T + τ + σ)) :=
+    (mul_le_mul hexp₁ hexp₂ (by positivity) (Real.exp_nonneg _)).trans_eq
+      (by rw [← Real.exp_add]; ring_nf)
   have hdiff_sq : ((n : ℝ) * τ - (m : ℝ) * σ) ^ 2 ≤ ((τ : ℝ) + σ) ^ 2 := by
     have h1 : -((τ : ℝ) + σ) ≤ (n : ℝ) * τ - (m : ℝ) * σ := by linarith
     have h2 : (n : ℝ) * τ - (m : ℝ) * σ ≤ (τ : ℝ) + σ := by linarith
@@ -539,8 +565,10 @@ theorem dist_sq_le_mul_of_dist_le_mul_of_forall_mem_moreauYosidaResolvent {lam :
       L ^ 2 * (1 + 4 * max (-lam) 0 * τ) ^ n * (1 + 4 * max (-lam) 0 * σ) ^ m *
         (((n : ℝ) * τ - (m : ℝ) * σ) ^ 2 + (n : ℝ) * τ ^ 2 + (m : ℝ) * σ ^ 2) := by
   have hμ_le : max (-lam) 0 ≤ |lam| := max_le (neg_le_abs lam) (abs_nonneg lam)
-  have hτ_μ : max (-lam) 0 * τ ≤ 1 / 4 := (mul_le_mul_of_nonneg_right hμ_le τ.2).trans hτ_lam
-  have hσ_μ : max (-lam) 0 * σ ≤ 1 / 4 := (mul_le_mul_of_nonneg_right hμ_le σ.2).trans hσ_lam
+  have hτ_μ : max (-lam) 0 * τ ≤ 1 / 4 :=
+    (mul_le_mul_of_nonneg_right hμ_le τ.val_nonneg).trans hτ_lam
+  have hσ_μ : max (-lam) 0 * σ ≤ 1 / 4 :=
+    (mul_le_mul_of_nonneg_right hμ_le σ.val_nonneg).trans hσ_lam
   set f : ℕ → ℕ → ℝ := fun i j ↦
     ((i : ℝ) * τ - (j : ℝ) * σ) ^ 2 + (i : ℝ) * τ ^ 2 + (j : ℝ) * σ ^ 2
   have hbar := dist_sq_le_barrier_of_forall_mem_moreauYosidaResolvent hφ hτ_conv hσ_conv hτ hσ

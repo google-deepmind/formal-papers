@@ -5,7 +5,11 @@ public import Mathlib.Probability.HasLaw
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Classic Matrix Bernstein Inequalities
@@ -21,8 +25,11 @@ Theorem 1.4; Vershynin 2018, Theorem 5.4.1) with prefactors `Fintype.card d` (on
    `V.PosSemidef` and `V.IsSymm`. An abstract MGF-to-tail theorem
    `probReal_lambdaMax_ge_le_of_classic_trace_exp_mgf` yields the one-sided `lambdaMax` bound
    `matrix_bernstein_lambdaMax`, the two-sided norm bound `matrix_bernstein_norm`, the direct
-   `σ² = ‖∑ i ∈ s, ∫ (Z i) ^ 2‖` specialization `matrix_bernstein_norm_eq`, and empty-dimension-safe
-   `0 < t` variants `matrix_bernstein_lambdaMax_of_pos` and `matrix_bernstein_norm_of_pos`.
+   `σ² = ‖∑ i ∈ s, ∫ (Z i) ^ 2‖` specialization `matrix_bernstein_norm_eq`, the strict-threshold
+   extension `matrix_bernstein_norm_gt`, scalar variance-proxy corollaries
+   `matrix_bernstein_lambdaMax_of_norm_sum_sq_le`, `matrix_bernstein_norm_of_norm_sum_sq_le`,
+   `matrix_bernstein_norm_gt_of_norm_sum_sq_le`, and empty-dimension-safe `0 < t` variants
+   `matrix_bernstein_lambdaMax_of_pos` and `matrix_bernstein_norm_of_pos`.
 2. **Classic Matrix Bernstein without replacement and uniform `N`-subsets**:
    Combining `integral_trace_exp_sum_sub_one_withoutReplacement_le` and
    `integral_trace_exp_sum_sub_one_le` yields `matrix_bernstein_withoutReplacement_lambdaMax` and
@@ -32,32 +39,39 @@ Theorem 1.4; Vershynin 2018, Theorem 5.4.1) with prefactors `Fintype.card d` (on
    fixed-cardinality subsets `matrix_bernstein_uniformSubset_norm` and `HasLaw` / `uniformOn`
    `powersetCard` subsets `matrix_bernstein_powersetCard_norm`.
 3. **Concrete positive and sharpness witnesses**:
-   A `Fin 2` Rademacher/permutation witness (`classic_matrix_bernstein_witness_fin_two`) with
-   `V = 1` and `V.intrinsicDim = 2` where the classic two-sided prefactor `2 * Fintype.card d = 4`
-   strictly improves upon the intrinsic prefactor `4 * V.intrinsicDim = 8`, and a negative
-   sharpness witness on `Fin 0` at `t = 0` (`not_classic_matrix_bernstein_isEmpty_zero_threshold`)
-   showing necessity of `[Nonempty d]` (or `0 < t`).
+   An unnamed `Fin 2` Rademacher/permutation `example` witness with `V = 1` and
+   `V.intrinsicDim = 2` where the classic two-sided prefactor `2 * Fintype.card d = 4` strictly
+   improves upon the intrinsic prefactor `4 * V.intrinsicDim = 8`, and a negative sharpness witness
+   on `Fin 0` at `t = 0` (`not_classic_matrix_bernstein_isEmpty_zero_threshold`) showing necessity
+   of `[Nonempty d]` (or `0 < t`).
 
 ## Main declarations
 
 * `Matrix.posSemidef_integral_sq`, `Matrix.posSemidef_sum_integral_sq`
 * `Matrix.probReal_lambdaMax_ge_le_of_classic_trace_exp_mgf`,
   `Matrix.matrix_bernstein_lambdaMax`, `Matrix.matrix_bernstein_norm`,
-  `Matrix.matrix_bernstein_norm_eq`, `Matrix.matrix_bernstein_lambdaMax_of_pos`,
-  `Matrix.matrix_bernstein_norm_of_pos`
+  `Matrix.matrix_bernstein_norm_eq`, `Matrix.matrix_bernstein_norm_gt`,
+  `Matrix.matrix_bernstein_lambdaMax_of_pos`, `Matrix.matrix_bernstein_norm_of_pos`,
+  `Matrix.matrix_bernstein_lambdaMax_of_norm_sum_sq_le`,
+  `Matrix.matrix_bernstein_norm_of_norm_sum_sq_le`,
+  `Matrix.matrix_bernstein_norm_gt_of_norm_sum_sq_le`
 * `Matrix.matrix_bernstein_withoutReplacement_lambdaMax`,
   `Matrix.matrix_bernstein_withoutReplacement_norm`,
   `Matrix.isUniformFintype_perm_image_subtype`,
   `Matrix.matrix_bernstein_uniformSubset_norm`,
   `Matrix.matrix_bernstein_powersetCard_norm`
-* `Matrix.classic_matrix_bernstein_witness_fin_two`,
-  `Matrix.not_classic_matrix_bernstein_isEmpty_zero_threshold`
+* `Matrix.not_classic_matrix_bernstein_isEmpty_zero_threshold`
 
 ## Source correspondence
 
 * J. A. Tropp (2012), *User-Friendly Tail Bounds for Sums of Random Matrices*, Found. Comput.
   Math. 12(4), 389–434, Theorem 1.4.
 * R. Vershynin (2018), *High-Dimensional Probability*, Cambridge Univ. Press, Theorem 5.4.1.
+
+## References
+
+* Roman Vershynin, *Are most Boolean functions determined by low frequencies?*, arXiv:2401.13143
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,6 +448,84 @@ theorem matrix_bernstein_norm_of_pos (hZ_ind : iIndepFun Z μ)
     have h0 : ∀ ω, ∑ i ∈ s, Z i ω = 0 := fun _ ↦ Subsingleton.elim _ _
     simp [h0, not_le.mpr ht]
 
+/-- Empty-dimension-safe strict-threshold two-sided classic Matrix Bernstein inequality for all
+finite `d` (including empty `d`). -/
+theorem matrix_bernstein_norm_gt (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s : Finset ι} {M : ℝ} (hM : 0 ≤ M)
+    (hZ_symm : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm) (hZ_mean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ M)
+    {V : Matrix d d ℝ} (hV_le : ∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ ≤ V) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | t < ‖∑ i ∈ s, Z i ω‖} ≤
+      2 * (Fintype.card d : ℝ) * Real.exp (-(t ^ 2 / 2) / (‖V‖ + M * t / 3)) := by
+  by_cases hd : Nonempty d
+  · exact (measureReal_mono fun _ hω ↦ mem_ofPred_eq.mpr (le_of_lt (mem_ofPred_eq.mp hω))).trans
+      (matrix_bernstein_norm hZ_ind hZ_meas hM hZ_symm hZ_mean hZ_bdd hV_le ht)
+  · have : IsEmpty d := not_nonempty_iff.mp hd
+    have h0 : ∀ ω, ∑ i ∈ s, Z i ω = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [h0, not_lt.mpr ht]
+
+private lemma sum_integral_sq_le_smul_one [Nonempty d] (hZ_meas : ∀ i, AEMeasurable (Z i) μ)
+    {s : Finset ι} {M : ℝ} (hZ_symm : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ M) {v : ℝ}
+    (hV_norm : ‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v) :
+    ∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ ≤ v • (1 : Matrix d d ℝ) := by
+  have hS : (∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ).IsSymm :=
+    isHermitian_iff_isSymm.mp
+      (posSemidef_sum_integral_sq s (fun i _ ↦ hZ_meas i) hZ_symm hZ_bdd).isHermitian
+  exact (hS.lambdaMax_le_iff_le_smul_one v).mp (hS.lambdaMax_le_norm.trans hV_norm)
+
+private lemma norm_smul_one_eq [Nonempty d] {v : ℝ} (hv : 0 ≤ v) :
+    ‖v • (1 : Matrix d d ℝ)‖ = v := by
+  rw [norm_smul, Real.norm_of_nonneg hv, ← PosDef.one.posSemidef.lambdaMax_eq_norm, lambdaMax_one,
+    mul_one]
+
+/-- **Scalar-variance classic Matrix Bernstein inequality (one-sided `lambdaMax`)** on nonempty
+`d`: if `0 ≤ v` and `‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v`, then
+`μ.real {ω | t ≤ (∑ i ∈ s, Z i ω).lambdaMax}` is at most
+`(Fintype.card d : ℝ) * exp (-(t ^ 2 / 2) / (v + M * t / 3))`. -/
+theorem matrix_bernstein_lambdaMax_of_norm_sum_sq_le [Nonempty d] (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s : Finset ι} {M : ℝ} (hM : 0 ≤ M)
+    (hZ_symm : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm) (hZ_mean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ M) {v : ℝ} (hv : 0 ≤ v)
+    (hV_norm : ‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | t ≤ (∑ i ∈ s, Z i ω).lambdaMax} ≤
+      (Fintype.card d : ℝ) * Real.exp (-(t ^ 2 / 2) / (v + M * t / 3)) := by
+  have hle := sum_integral_sq_le_smul_one hZ_meas hZ_symm hZ_bdd hV_norm
+  have h := matrix_bernstein_lambdaMax hZ_ind hZ_meas hM hZ_symm hZ_mean hZ_bdd hle ht
+  rwa [norm_smul_one_eq hv] at h
+
+/-- **Scalar-variance classic Matrix Bernstein inequality (two-sided operator norm)** on nonempty
+`d`: if `0 ≤ v` and `‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v`, then
+`μ.real {ω | t ≤ ‖∑ i ∈ s, Z i ω‖}` is at most
+`2 * (Fintype.card d : ℝ) * exp (-(t ^ 2 / 2) / (v + M * t / 3))`. -/
+theorem matrix_bernstein_norm_of_norm_sum_sq_le [Nonempty d] (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s : Finset ι} {M : ℝ} (hM : 0 ≤ M)
+    (hZ_symm : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm) (hZ_mean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ M) {v : ℝ} (hv : 0 ≤ v)
+    (hV_norm : ‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | t ≤ ‖∑ i ∈ s, Z i ω‖} ≤
+      2 * (Fintype.card d : ℝ) * Real.exp (-(t ^ 2 / 2) / (v + M * t / 3)) := by
+  have hle := sum_integral_sq_le_smul_one hZ_meas hZ_symm hZ_bdd hV_norm
+  have h := matrix_bernstein_norm hZ_ind hZ_meas hM hZ_symm hZ_mean hZ_bdd hle ht
+  rwa [norm_smul_one_eq hv] at h
+
+/-- **Scalar-variance classic Matrix Bernstein inequality (strict two-sided operator norm)** for
+all finite `d` (including empty `d`). -/
+theorem matrix_bernstein_norm_gt_of_norm_sum_sq_le (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s : Finset ι} {M : ℝ} (hM : 0 ≤ M)
+    (hZ_symm : ∀ i ∈ s, ∀ᵐ ω ∂μ, (Z i ω).IsSymm) (hZ_mean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ M) {v : ℝ} (hv : 0 ≤ v)
+    (hV_norm : ‖∑ i ∈ s, ∫ ω, (Z i ω) ^ 2 ∂μ‖ ≤ v) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | t < ‖∑ i ∈ s, Z i ω‖} ≤
+      2 * (Fintype.card d : ℝ) * Real.exp (-(t ^ 2 / 2) / (v + M * t / 3)) := by
+  by_cases hd : Nonempty d
+  · exact (measureReal_mono fun _ hω ↦ mem_ofPred_eq.mpr (le_of_lt (mem_ofPred_eq.mp hω))).trans
+      (matrix_bernstein_norm_of_norm_sum_sq_le hZ_ind hZ_meas hM hZ_symm hZ_mean hZ_bdd hv
+        hV_norm ht)
+  · have : IsEmpty d := not_nonempty_iff.mp hd
+    have h0 : ∀ ω, ∑ i ∈ s, Z i ω = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [h0, not_lt.mpr ht]
+
 end IndependentTail
 
 end ClassicIndependent
@@ -567,13 +659,14 @@ theorem isUniformFintype_perm_image_subtype {Ω : Type*} [MeasurableSpace Ω] {�
         Finset.card_univ, Fintype.card_fin]⟩
   let fiber : {s : Finset (Fin K) // s.card = N} → Finset (Equiv.Perm (Fin K)) :=
     fun u ↦ Finset.univ.filter fun p ↦ φ p = u
-  have hφ_mul (σ p : Equiv.Perm (Fin K)) : (φ (σ * p)).1 = (φ p).1.image σ := by
+  have hφ_mul (σ p : Equiv.Perm (Fin K)) : (φ (σ * p)).val = (φ p).val.image σ := by
     simp only [φ, Equiv.Perm.mul_apply, Finset.image_image]
     rfl
   have hfiber_card (u₁ u₂ : {s : Finset (Fin K) // s.card = N}) :
       (fiber u₁).card = (fiber u₂).card := by
-    obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq u₁.1 u₂.1 (u₁.2.trans u₂.2.symm)
-    have hσ_img : u₁.1.image σ = u₂.1 := by
+    obtain ⟨σ, hσ⟩ :=
+        Equiv.Perm.exists_map_finset_eq u₁.val u₂.val (u₁.property.trans u₂.property.symm)
+    have hσ_img : u₁.val.image σ = u₂.val := by
       rw [← hσ]
       ext x
       simp only [Finset.mem_image, Finset.mem_map_equiv]
@@ -626,7 +719,7 @@ theorem matrix_bernstein_uniformSubset_norm {d : Type*} [Fintype d] [DecidableEq
     (hX_bdd : ∀ i : Fin K, ‖X i‖ ≤ M)
     {V : Matrix d d ℝ} (hV_le : ((N : ℝ) / K) • ∑ i : Fin K, (X i) ^ 2 ≤ V)
     {t : ℝ} (ht : 0 ≤ t) :
-    μ.real {ω | t ≤ ‖∑ i ∈ (I ω).1, X i‖} ≤
+    μ.real {ω | t ≤ ‖∑ i ∈ (I ω).val, X i‖} ≤
       2 * (Fintype.card d : ℝ) * Real.exp (-(t ^ 2 / 2) / (‖V‖ + M * t / 3)) := by
   classical
   let _ : MeasurableSpace (Equiv.Perm (Fin K)) := ⊤
@@ -635,8 +728,8 @@ theorem matrix_bernstein_uniformSubset_norm {d : Type*} [Fintype d] [DecidableEq
   have hπ₀ : IsUniformFintype (id : Equiv.Perm (Fin K) → Equiv.Perm (Fin K)) μ₀ :=
     isUniformFintype_iff.mpr ⟨fun _ ↦ trivial, fun p ↦ by simp [μ₀]⟩
   have hI₀ := isUniformFintype_perm_image_subtype hNK hπ₀
-  let E : Set {s : Finset (Fin K) // s.card = N} := {u | t ≤ ‖∑ i ∈ u.1, X i‖}
-  have heq : μ.real {ω | t ≤ ‖∑ i ∈ (I ω).1, X i‖} =
+  let E : Set {s : Finset (Fin K) // s.card = N} := {u | t ≤ ‖∑ i ∈ u.val, X i‖}
+  have heq : μ.real {ω | t ≤ ‖∑ i ∈ (I ω).val, X i‖} =
       μ₀.real {p : Equiv.Perm (Fin K) | t ≤ ‖∑ i : Fin N, X (p (Fin.castLEEmb hNK i))‖} := by
     have h1 := hI.measureReal_preimage E
     have h2 := hI₀.measureReal_preimage E
@@ -689,9 +782,9 @@ theorem matrix_bernstein_powersetCard_norm {d : Type*} [Fintype d] [DecidableEq 
   let μ_sub : Measure α := (Fintype.card α : ℝ≥0∞)⁻¹ • Measure.count
   have hid_sub : IsUniformFintype (id : α → α) μ_sub :=
     isUniformFintype_iff.mpr ⟨fun _ ↦ trivial, fun u ↦ by simp [μ_sub]⟩
-  have hsub_eval : μ_sub.real {u : α | t ≤ ‖∑ i ∈ u.1, X i‖} =
-      ((Finset.univ.filter (fun u : α ↦ u.1 ∈ E)).card : ℝ) / (Fintype.card α : ℝ) := by
-    simpa [E] using hid_sub.measureReal_preimage_finset (Finset.univ.filter fun u : α ↦ u.1 ∈ E)
+  have hsub_eval : μ_sub.real {u : α | t ≤ ‖∑ i ∈ u.val, X i‖} =
+      ((Finset.univ.filter (fun u : α ↦ u.val ∈ E)).card : ℝ) / (Fintype.card α : ℝ) := by
+    simpa [E] using hid_sub.measureReal_preimage_finset (Finset.univ.filter fun u : α ↦ u.val ∈ E)
   have hcard_total : P_N.card = Fintype.card α := by
     rw [← Finset.card_univ]
     refine Finset.card_bij (fun s hs ↦ (⟨s, Finset.mem_powersetCard_univ.mp hs⟩ : α)) ?_ ?_ ?_
@@ -700,9 +793,9 @@ theorem matrix_bernstein_powersetCard_norm {d : Type*} [Fintype d] [DecidableEq 
     · intro a₁ _ a₂ _ h
       exact congrArg Subtype.val h
     · intro u _
-      exact ⟨u.1, Finset.mem_powersetCard_univ.mpr u.2, rfl⟩
+      exact ⟨u.val, Finset.mem_powersetCard_univ.mpr u.property, rfl⟩
   have hcard_filt : (P_N.filter (fun s ↦ s ∈ E)).card =
-      (Finset.univ.filter (fun u : α ↦ u.1 ∈ E)).card := by
+      (Finset.univ.filter (fun u : α ↦ u.val ∈ E)).card := by
     refine Finset.card_bij (fun s hs ↦ (⟨s, Finset.mem_powersetCard_univ.mp
         (Finset.mem_filter.mp hs).1⟩ : α)) ?_ ?_ ?_
     · intro s hs
@@ -710,8 +803,8 @@ theorem matrix_bernstein_powersetCard_norm {d : Type*} [Fintype d] [DecidableEq 
     · intro a₁ _ a₂ _ h
       exact congrArg Subtype.val h
     · intro u hu
-      refine ⟨u.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_powersetCard_univ.mpr u.2, (Finset.mem_filter.mp hu).2⟩, rfl⟩
+      refine ⟨u.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_powersetCard_univ.mpr u.property, (Finset.mem_filter.mp hu).2⟩, rfl⟩
   rw [hlaw, hcard_eval, hcard_total, hcard_filt, ← hsub_eval]
   exact matrix_bernstein_uniformSubset_norm hNK hid_sub hM X hX_symm hX_sum hX_bdd hV_le ht
 
@@ -741,7 +834,7 @@ private lemma l2_opNorm_one_fin2 : ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ = 1 :=
 /-- Positive `Fin 2` Rademacher/permutation witness (`V = 1`, `intrinsicDim = 2`): verifies that
 the classic Matrix Bernstein two-sided prefactor `2 * Fintype.card (Fin 2) = 4` strictly improves
 upon the intrinsic-dimension prefactor `4 * V.intrinsicDim = 8` when `V` has full rank. -/
-theorem classic_matrix_bernstein_witness_fin_two :
+example :
     ∃ (μ : Measure (Fin 2)) (π : Fin 2 → Equiv.Perm (Fin 2)),
       let X : Fin 2 → Matrix (Fin 2) (Fin 2) ℝ := ![1, -1]
       let e : Fin 1 ↪ Fin 2 := Fin.castLEEmb (by decide)

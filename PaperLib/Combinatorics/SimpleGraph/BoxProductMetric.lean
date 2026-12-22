@@ -84,6 +84,11 @@ This module develops three interconnected metric topics on simple graphs and tre
   `SimpleGraph.IsTree.twoSweep_dist_eq_diam_of_ediam_ne_top`,
   `SimpleGraph.IsTree.twoSweep_dist_eq_diam`
 - `SimpleGraph.diam_pathGraph_four`, `SimpleGraph.diam_piBoxProd_pathGraph_three_four`
+
+## References
+
+* Sandi Klavžar, Balázs Patkós, Gregor Rus, Ismael G. Yero, *On general position sets in
+  Cartesian products*, arXiv:1907.04535 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -690,19 +695,19 @@ variable {V : Type*} {T : SimpleGraph V}
 
 /-- Every subtree of a tree is isometrically embedded for `SimpleGraph.dist`. -/
 theorem Subgraph.IsSubtree.dist_coe (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
-    (u v : H.verts) : H.coe.dist u v = T.dist u.1 v.1 := by
+    (u v : H.verts) : H.coe.dist u v = T.dist u.val v.val := by
   let q : H.coe.Walk u v := hH.isTree.uniquePath u v
   have hp : (q.map H.hom).IsPath := (hH.isTree.uniquePath_isPath u v).map H.hom_injective
   calc H.coe.dist u v
       = q.length := (hH.isTree.uniquePath_length_eq_dist u v).symm
     _ = (q.map H.hom).length := (Walk.length_map _ _).symm
-    _ = (hT.uniquePath u.1 v.1).length := congrArg Walk.length (hT.uniquePath_eq_of_isPath hp)
-    _ = T.dist u.1 v.1 := hT.uniquePath_length_eq_dist u.1 v.1
+    _ = (hT.uniquePath u.val v.val).length := congrArg Walk.length (hT.uniquePath_eq_of_isPath hp)
+    _ = T.dist u.val v.val := hT.uniquePath_length_eq_dist u.val v.val
 
 /-- Every subtree of a tree is isometrically embedded for `SimpleGraph.edist`. -/
 theorem Subgraph.IsSubtree.edist_coe (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
-    (u v : H.verts) : H.coe.edist u v = T.edist u.1 v.1 := by
-  rw [← (hH.isTree.connected u v).coe_dist_eq_edist, ← (hT.connected u.1 v.1).coe_dist_eq_edist,
+    (u v : H.verts) : H.coe.edist u v = T.edist u.val v.val := by
+  rw [← (hH.isTree.connected u v).coe_dist_eq_edist, ← (hT.connected u.val v.val).coe_dist_eq_edist,
     hH.dist_coe hT u v]
 
 private lemma dist_getVert_eq_index {u v : V} (hconn : T.Connected) {p : T.Walk u v}
@@ -718,7 +723,7 @@ private lemma dist_getVert_eq_index {u v : V} (hconn : T.Connected) {p : T.Walk 
 vertex `v : V`. -/
 theorem IsTree.existsUnique_nearestSubtreeVertex (hT : T.IsTree) {H : T.Subgraph}
     (hH : H.IsSubtree) (v : V) :
-    ∃! w : H.verts, ∀ z : H.verts, T.dist v z.1 = T.dist v w.1 + T.dist w.1 z.1 := by
+    ∃! w : H.verts, ∀ z : H.verts, T.dist v z.val = T.dist v w.val + T.dist w.val z.val := by
   classical
   obtain ⟨o, ho⟩ := hH.nonempty_verts
   let p : T.Walk v o := hT.uniquePath v o
@@ -728,8 +733,8 @@ theorem IsTree.existsUnique_nearestSubtreeVertex (hT : T.IsTree) {H : T.Subgraph
   let k₀ : ℕ := Nat.find hex
   have hk₀ : k₀ ≤ p.length ∧ p.getVert k₀ ∈ H.verts := Nat.find_spec hex
   let w : H.verts := ⟨p.getVert k₀, hk₀.2⟩
-  have hw_supp : w.1 ∈ (hT.uniquePath v o).support := Walk.getVert_mem_support p k₀
-  have hdisj : ∀ u ∈ (hT.uniquePath v w.1).support, u ∈ H.verts → u = w.1 := by
+  have hw_supp : w.val ∈ (hT.uniquePath v o).support := Walk.getVert_mem_support p k₀
+  have hdisj : ∀ u ∈ (hT.uniquePath v w.val).support, u ∈ H.verts → u = w.val := by
     intro u hu huH
     have hu_p : u ∈ p.support := by
       change u ∈ (hT.uniquePath v o).support
@@ -737,46 +742,46 @@ theorem IsTree.existsUnique_nearestSubtreeVertex (hT : T.IsTree) {H : T.Subgraph
       exact (Walk.mem_support_append_iff _ _).mpr (Or.inl hu)
     obtain ⟨k, hku, hkle⟩ := Walk.mem_support_iff_exists_getVert.mp hu_p
     have hdu : T.dist v u = k := hku ▸ dist_getVert_eq_index hT.connected hp_len hkle
-    have hdw : T.dist v w.1 = k₀ := dist_getVert_eq_index hT.connected hp_len hk₀.1
-    have hadd : T.dist v u + T.dist u w.1 = T.dist v w.1 :=
+    have hdw : T.dist v w.val = k₀ := dist_getVert_eq_index hT.connected hp_len hk₀.1
+    have hadd : T.dist v u + T.dist u w.val = T.dist v w.val :=
       hT.dist_add_dist_eq_of_mem_uniquePath_support hu
     have hk₀_le : k₀ ≤ k := Nat.find_min' hex ⟨hkle, hku.symm ▸ huH⟩
-    have hzero : T.dist u w.1 = 0 := by omega
+    have hzero : T.dist u w.val = 0 := by omega
     exact hT.connected.dist_eq_zero_iff.mp hzero
-  have hspec : ∀ z : H.verts, T.dist v z.1 = T.dist v w.1 + T.dist w.1 z.1 := by
+  have hspec : ∀ z : H.verts, T.dist v z.val = T.dist v w.val + T.dist w.val z.val := by
     intro z
-    let p₁ : T.Walk v w.1 := hT.uniquePath v w.1
-    let p₂ : T.Walk w.1 z.1 := hT.uniquePath w.1 z.1
+    let p₁ : T.Walk v w.val := hT.uniquePath v w.val
+    let p₂ : T.Walk w.val z.val := hT.uniquePath w.val z.val
     have hq_path : (p₁.append p₂).IsPath := by
       rw [Walk.isPath_def, Walk.support_append]
-      refine List.nodup_append.mpr ⟨(hT.uniquePath_isPath v w.1).support_nodup,
-        (hT.uniquePath_isPath w.1 z.1).support_nodup.tail, fun a ha₁ b hb₂ hab ↦ ?_⟩
+      refine List.nodup_append.mpr ⟨(hT.uniquePath_isPath v w.val).support_nodup,
+        (hT.uniquePath_isPath w.val z.val).support_nodup.tail, fun a ha₁ b hb₂ hab ↦ ?_⟩
       subst hab
       have ha_p₂ : a ∈ p₂.support := List.mem_of_mem_tail hb₂
-      have ha_ne : a ≠ w.1 := by
+      have ha_ne : a ≠ w.val := by
         intro hEq
-        have hnd := (hT.uniquePath_isPath w.1 z.1).support_nodup
+        have hnd := (hT.uniquePath_isPath w.val z.val).support_nodup
         change p₂.support.Nodup at hnd
         have hsupp : ∀ {x y : V} (q : T.Walk x y), q.support = x :: q.support.tail := by
           intro x y q; cases q <;> rfl
         rw [hsupp p₂] at hnd
         exact (List.nodup_cons.mp hnd).1 (hEq ▸ hb₂)
       have ha_H : a ∈ H.verts :=
-        (Subgraph.verts_mono (hT.pathSubgraph_le_of_isSubtree hH w.2 z.2))
+        (Subgraph.verts_mono (hT.pathSubgraph_le_of_isSubtree hH w.property z.property))
           (hT.mem_verts_pathSubgraph_iff.mpr ha_p₂)
       exact ha_ne (hdisj a ha₁ ha_H)
-    have hq_eq : p₁.append p₂ = hT.uniquePath v z.1 := hT.uniquePath_eq_of_isPath hq_path
-    calc T.dist v z.1
-        = (hT.uniquePath v z.1).length := (hT.uniquePath_length_eq_dist v z.1).symm
+    have hq_eq : p₁.append p₂ = hT.uniquePath v z.val := hT.uniquePath_eq_of_isPath hq_path
+    calc T.dist v z.val
+        = (hT.uniquePath v z.val).length := (hT.uniquePath_length_eq_dist v z.val).symm
       _ = (p₁.append p₂).length := congrArg Walk.length hq_eq.symm
       _ = p₁.length + p₂.length := Walk.length_append p₁ p₂
-      _ = T.dist v w.1 + T.dist w.1 z.1 := by
+      _ = T.dist v w.val + T.dist w.val z.val := by
           rw [hT.uniquePath_length_eq_dist, hT.uniquePath_length_eq_dist]
   refine ⟨w, hspec, fun w' hw' ↦ ?_⟩
   have h1 := hw' w
   have h2 := hspec w'
-  have hcomm : T.dist w'.1 w.1 = T.dist w.1 w'.1 := dist_comm
-  have hzero : T.dist w'.1 w.1 = 0 := by omega
+  have hcomm : T.dist w'.val w.val = T.dist w.val w'.val := dist_comm
+  have hzero : T.dist w'.val w.val = 0 := by omega
   exact Subtype.ext (hT.connected.dist_eq_zero_iff.mp hzero)
 
 /-- The unique geodesic nearest point in a subtree `H` of a tree `T` to a vertex `v : V`. -/
@@ -787,15 +792,16 @@ noncomputable def IsTree.nearestSubtreeVertex (hT : T.IsTree) {H : T.Subgraph}
 /-- Geodesic additivity specification of `SimpleGraph.IsTree.nearestSubtreeVertex`. -/
 theorem IsTree.nearestSubtreeVertex_spec (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
     (v : V) (z : H.verts) :
-    T.dist v z.1 =
-      T.dist v (hT.nearestSubtreeVertex hH v).1 + T.dist (hT.nearestSubtreeVertex hH v).1 z.1 :=
+    T.dist v z.val =
+      T.dist v (hT.nearestSubtreeVertex hH v).val +
+          T.dist (hT.nearestSubtreeVertex hH v).val z.val :=
   Classical.choose_spec (hT.existsUnique_nearestSubtreeVertex hH v).exists z
 
 /-- Uniqueness characterization of `SimpleGraph.IsTree.nearestSubtreeVertex`. -/
 theorem IsTree.nearestSubtreeVertex_eq_iff (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
     {v : V} {w : H.verts} :
     hT.nearestSubtreeVertex hH v = w ↔
-      ∀ z : H.verts, T.dist v z.1 = T.dist v w.1 + T.dist w.1 z.1 := by
+      ∀ z : H.verts, T.dist v z.val = T.dist v w.val + T.dist w.val z.val := by
   constructor
   · rintro rfl; exact hT.nearestSubtreeVertex_spec hH v
   · intro hw
@@ -805,13 +811,13 @@ theorem IsTree.nearestSubtreeVertex_eq_iff (hT : T.IsTree) {H : T.Subgraph} (hH 
 /-- The nearest subtree vertex minimizes distance from `v` over all vertices of `H`. -/
 theorem IsTree.dist_nearestSubtreeVertex_le_of_mem (hT : T.IsTree) {H : T.Subgraph}
     (hH : H.IsSubtree) (v : V) (z : H.verts) :
-    T.dist v (hT.nearestSubtreeVertex hH v).1 ≤ T.dist v z.1 := by
+    T.dist v (hT.nearestSubtreeVertex hH v).val ≤ T.dist v z.val := by
   have h := hT.nearestSubtreeVertex_spec hH v z
   omega
 
 @[simp, grind =]
 theorem IsTree.nearestSubtreeVertex_coe (hT : T.IsTree) {H : T.Subgraph} (hH : H.IsSubtree)
-    (w : H.verts) : hT.nearestSubtreeVertex hH w.1 = w :=
+    (w : H.verts) : hT.nearestSubtreeVertex hH w.val = w :=
   (hT.nearestSubtreeVertex_eq_iff hH).mpr fun z ↦ by simp
 
 @[simp, grind =]
@@ -827,16 +833,16 @@ theorem IsTree.nearestSubtreeVertex_eq_or_adj_of_adj (hT : T.IsTree) {H : T.Subg
       H.coe.Adj (hT.nearestSubtreeVertex hH u) (hT.nearestSubtreeVertex hH v) := by
   set pu := hT.nearestSubtreeVertex hH u
   set pv := hT.nearestSubtreeVertex hH v
-  have h1 : T.dist u pv.1 = T.dist u pu.1 + T.dist pu.1 pv.1 :=
+  have h1 : T.dist u pv.val = T.dist u pu.val + T.dist pu.val pv.val :=
     hT.nearestSubtreeVertex_spec hH u pv
-  have h2 : T.dist v pu.1 = T.dist v pv.1 + T.dist pv.1 pu.1 :=
+  have h2 : T.dist v pu.val = T.dist v pv.val + T.dist pv.val pu.val :=
     hT.nearestSubtreeVertex_spec hH v pu
-  have htri1 : T.dist u pv.1 ≤ T.dist u v + T.dist v pv.1 := hT.connected.dist_triangle
-  have htri2 : T.dist v pu.1 ≤ T.dist v u + T.dist u pu.1 := hT.connected.dist_triangle
+  have htri1 : T.dist u pv.val ≤ T.dist u v + T.dist v pv.val := hT.connected.dist_triangle
+  have htri2 : T.dist v pu.val ≤ T.dist v u + T.dist u pu.val := hT.connected.dist_triangle
   have huv1 : T.dist u v = 1 := dist_eq_one_iff_adj.mpr huv
   have hvu1 : T.dist v u = 1 := dist_eq_one_iff_adj.mpr huv.symm
-  have hcomm : T.dist pv.1 pu.1 = T.dist pu.1 pv.1 := dist_comm
-  have hle : T.dist pu.1 pv.1 ≤ 1 := by omega
+  have hcomm : T.dist pv.val pu.val = T.dist pu.val pv.val := dist_comm
+  have hle : T.dist pu.val pv.val ≤ 1 := by omega
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with h0 | h1'
   · exact Or.inl (Subtype.ext (hT.connected.dist_eq_zero_iff.mp h0))
   · refine Or.inr (dist_eq_one_iff_adj.mp ?_)
@@ -896,21 +902,21 @@ theorem IsTree.dist_add_dist_le_max (hT : T.IsTree) (a b x y : V) :
   let hy : H.verts := ⟨y, hT.right_mem_verts_pathSubgraph x y⟩
   set p := hT.nearestSubtreeVertex hH a
   set q := hT.nearestSubtreeVertex hH b
-  have hax : T.dist a x = T.dist a p.1 + T.dist p.1 x := hT.nearestSubtreeVertex_spec hH a hx
-  have hay : T.dist a y = T.dist a p.1 + T.dist p.1 y := hT.nearestSubtreeVertex_spec hH a hy
-  have hbx : T.dist b x = T.dist b q.1 + T.dist q.1 x := hT.nearestSubtreeVertex_spec hH b hx
-  have hby : T.dist b y = T.dist b q.1 + T.dist q.1 y := hT.nearestSubtreeVertex_spec hH b hy
-  have hp_supp : p.1 ∈ (hT.uniquePath x y).support := hT.mem_verts_pathSubgraph_iff.mp p.2
-  have hq_supp : q.1 ∈ (hT.uniquePath x y).support := hT.mem_verts_pathSubgraph_iff.mp q.2
-  have htri1 : T.dist a b ≤ T.dist a p.1 + T.dist p.1 b := hT.connected.dist_triangle
-  have htri2 : T.dist p.1 b ≤ T.dist p.1 q.1 + T.dist q.1 b := hT.connected.dist_triangle
-  have hqb : T.dist q.1 b = T.dist b q.1 := dist_comm
-  have hpx : T.dist p.1 x = T.dist x p.1 := dist_comm
-  have hqx : T.dist q.1 x = T.dist x q.1 := dist_comm
-  have hqp : T.dist q.1 p.1 = T.dist p.1 q.1 := dist_comm
+  have hax : T.dist a x = T.dist a p.val + T.dist p.val x := hT.nearestSubtreeVertex_spec hH a hx
+  have hay : T.dist a y = T.dist a p.val + T.dist p.val y := hT.nearestSubtreeVertex_spec hH a hy
+  have hbx : T.dist b x = T.dist b q.val + T.dist q.val x := hT.nearestSubtreeVertex_spec hH b hx
+  have hby : T.dist b y = T.dist b q.val + T.dist q.val y := hT.nearestSubtreeVertex_spec hH b hy
+  have hp_supp : p.val ∈ (hT.uniquePath x y).support := hT.mem_verts_pathSubgraph_iff.mp p.property
+  have hq_supp : q.val ∈ (hT.uniquePath x y).support := hT.mem_verts_pathSubgraph_iff.mp q.property
+  have htri1 : T.dist a b ≤ T.dist a p.val + T.dist p.val b := hT.connected.dist_triangle
+  have htri2 : T.dist p.val b ≤ T.dist p.val q.val + T.dist q.val b := hT.connected.dist_triangle
+  have hqb : T.dist q.val b = T.dist b q.val := dist_comm
+  have hpx : T.dist p.val x = T.dist x p.val := dist_comm
+  have hqx : T.dist q.val x = T.dist x q.val := dist_comm
+  have hqp : T.dist q.val p.val = T.dist p.val q.val := dist_comm
   have hpxy := hT.dist_add_dist_eq_of_mem_uniquePath_support hp_supp
   have hqxy := hT.dist_add_dist_eq_of_mem_uniquePath_support hq_supp
-  rcases le_total (T.dist x p.1) (T.dist x q.1) with hle | hle
+  rcases le_total (T.dist x p.val) (T.dist x q.val) with hle | hle
   · obtain ⟨h1, h2⟩ := hT.dist_ordered_on_uniquePath hp_supp hq_supp hle
     exact le_trans (by omega : T.dist a b + T.dist x y ≤ T.dist a y + T.dist b x) (le_max_right _ _)
   · obtain ⟨h1, h2⟩ := hT.dist_ordered_on_uniquePath hq_supp hp_supp hle

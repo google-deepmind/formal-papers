@@ -67,12 +67,12 @@ private theorem filter_downward_eq_intSet {d : ℕ} {P : Fin d → Prop} [Decida
   let S := univ.filter P
   have hsub : intSet d 0 S.card ⊆ S := fun j hj ↦ by
     by_contra hjS
-    have hlt : S ⊆ intSet d 0 j.1 := fun i hi ↦ mem_intSet.mpr ⟨Nat.zero_le _, by
+    have hlt : S ⊆ intSet d 0 j.val := fun i hi ↦ mem_intSet.mpr ⟨Nat.zero_le _, by
       by_contra hge; push Not at hge
       exact hjS (mem_filter.mpr
         ⟨mem_univ _, hdown (Fin.le_def.mpr hge) (mem_filter.mp hi).2⟩)⟩
     have hc := card_le_card hlt
-    rw [card_intSet (Nat.zero_le _) j.2.le, Nat.sub_zero] at hc
+    rw [card_intSet (Nat.zero_le _) j.isLt.le, Nat.sub_zero] at hc
     have := (mem_intSet.mp hj).2; omega
   have hle : S.card ≤ d := (card_le_univ S).trans_eq (Fintype.card_fin d)
   exact (eq_of_subset_of_card_le hsub (by rw [card_intSet (Nat.zero_le _) hle, Nat.sub_zero])).symm
@@ -140,18 +140,18 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       (Fin.snoc_castSucc _ _ _)
   have hrel_last_false (v : Fin (N + 1)) : ¬ superRel α' (Fin.last N) v := by
     rw [superRel_def, show α' (Fin.last N) = true from Fin.snoc_last _ _, Fin.val_last,
-      ite_eq_left rfl]; have := v.2; omega
+      ite_eq_left rfl]; have := v.isLt; omega
   have hrel_to_last {v : Fin (N + 1)} (hv : (v : ℕ) < N) : superRel α' v (Fin.last N) := by
     rw [superRel_def, Fin.val_last]; split_ifs <;> omega
-  have hcol_lt {c : ℕ} (f : SuperCol α' c) (r : Fin c) (hr : r.1 + 1 < c) :
-      (f.1 r : ℕ) < N := by
+  have hcol_lt {c : ℕ} (f : SuperCol α' c) (r : Fin c) (hr : r.val + 1 < c) :
+      (f.val r : ℕ) < N := by
     by_contra hge; push Not at hge
-    have heq : f.1 r = Fin.last N := Fin.ext (by have := (f.1 r).2; simp; omega)
-    have hrel := f.2 (show r < ⟨r.1 + 1, hr⟩ from Fin.mk_lt_mk.mpr (Nat.lt_succ_self _))
+    have heq : f.val r = Fin.last N := Fin.ext (by have := (f.val r).isLt; simp; omega)
+    have hrel := f.property (show r < ⟨r.val + 1, hr⟩ from Fin.mk_lt_mk.mpr (Nat.lt_succ_self _))
     rw [heq] at hrel; exact hrel_last_false _ hrel
   let posSet : Finset (Fin d) := univ.filter fun j ↦ 0 < h j
   let topSet (f : SuperFilling α' h) : Finset (Fin d) :=
-    univ.filter fun j ↦ ∃ hj : 0 < h j, (f j).1 ⟨h j - 1, by omega⟩ = Fin.last N
+    univ.filter fun j ↦ ∃ hj : 0 < h j, (f j).val ⟨h j - 1, by omega⟩ = Fin.last N
   let decH (T : Finset (Fin d)) : Fin d → ℕ := fun j ↦ if j ∈ T then h j - 1 else h j
   have hdecH_le (T : Finset (Fin d)) (j : Fin d) : decH T j ≤ h j := by
     dsimp [decH]; split_ifs <;> omega
@@ -168,26 +168,27 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
     have hTpos : ∀ j ∈ T, 0 < h j := fun j hj ↦ (mem_filter.mp ((mem_powerset.mp hT) hj)).2
     rw [superPoly_def, mul_sum]
     have hlt_of_f (f : SuperFilling α' h) (hf : topSet f = T) (j : Fin d) (r : Fin (decH T j)) :
-        ((f j).1 ⟨r.1, r.2.trans_le (hdecH_le T j)⟩ : ℕ) < N := by
-      have hr : r.1 < decH T j := r.2
+        ((f j).val ⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩ : ℕ) < N := by
+      have hr : r.val < decH T j := r.isLt
       by_cases hjT : j ∈ T
       · have : decH T j = h j - 1 := ite_eq_left hjT
-        exact hcol_lt (f j) ⟨r.1, r.2.trans_le (hdecH_le T j)⟩ (by dsimp; omega)
+        exact hcol_lt (f j) ⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩ (by dsimp; omega)
       · have : decH T j = h j := ite_eq_right hjT
-        by_cases hlast : r.1 + 1 < h j
-        · exact hcol_lt (f j) ⟨r.1, r.2.trans_le (hdecH_le T j)⟩ (by dsimp; omega)
+        by_cases hlast : r.val + 1 < h j
+        · exact hcol_lt (f j) ⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩ (by dsimp; omega)
         · by_contra hge; push Not at hge
-          have hreq : (⟨r.1, r.2.trans_le (hdecH_le T j)⟩ : Fin (h j)) =
+          have hreq : (⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩ : Fin (h j)) =
               ⟨h j - 1, by omega⟩ := Fin.ext (by dsimp; omega)
-          have hfeq : (f j).1 ⟨h j - 1, by omega⟩ = Fin.last N := by
-            rw [← hreq]; have := ((f j).1 ⟨r.1, r.2.trans_le (hdecH_le T j)⟩).2
+          have hfeq : (f j).val ⟨h j - 1, by omega⟩ = Fin.last N := by
+            rw [← hreq]; have := ((f j).val ⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩).isLt
             exact Fin.ext (by simp; omega)
           exact hjT (hf ▸ mem_filter.mpr ⟨mem_univ _, by omega, hfeq⟩)
     let toG (f : SuperFilling α' h) (hf : topSet f = T) : SuperFilling α (decH T) := fun j ↦
-      ⟨fun r ↦ ⟨((f j).1 ⟨r.1, r.2.trans_le (hdecH_le T j)⟩ : ℕ), hlt_of_f f hf j r⟩,
+      ⟨fun r ↦ ⟨((f j).val ⟨r.val, r.isLt.trans_le (hdecH_le T j)⟩ : ℕ), hlt_of_f f hf j r⟩,
         fun r₁ r₂ hr ↦ by
-          have hrel := (f j).2 (show (⟨r₁.1, r₁.2.trans_le (hdecH_le T j)⟩ : Fin (h j)) <
-            ⟨r₂.1, r₂.2.trans_le (hdecH_le T j)⟩ from Fin.mk_lt_mk.mpr hr)
+          have hrel := (f j).property (show (⟨r₁.val, r₁.isLt.trans_le (hdecH_le T j)⟩ : Fin
+              (h j)) <
+            ⟨r₂.val, r₂.isLt.trans_le (hdecH_le T j)⟩ from Fin.mk_lt_mk.mpr hr)
           rw [superRel_def, hα'_lt (hlt_of_f f hf j r₁)] at hrel; simpa only [superRel_def]⟩
     refine sum_bij (fun f hf ↦ toG f (mem_filter.mp hf).2) (fun _ _ ↦ mem_univ _)
       (fun f₁ h₁ f₂ h₂ e ↦ funext fun j ↦ Subtype.ext <| funext fun r ↦ by
@@ -198,21 +199,21 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
           rw [show r = ⟨h j - 1, by omega⟩ from Fin.ext hj.2, h1, h2]
         · have hr' : (r : ℕ) < decH T j := by
             dsimp only [decH]; split_ifs with hjT
-            · have := r.2; have : (r : ℕ) ≠ h j - 1 := fun heq ↦ hj ⟨hjT, heq⟩; omega
-            · exact r.2
-          have he : ((toG f₁ (mem_filter.mp h₁).2 j).1 ⟨r.1, hr'⟩ : ℕ) =
-              ((toG f₂ (mem_filter.mp h₂).2 j).1 ⟨r.1, hr'⟩ : ℕ) :=
-            congrArg Fin.val (congrFun (congrArg Subtype.val (congrFun e j)) ⟨r.1, hr'⟩)
+            · have := r.isLt; have : (r : ℕ) ≠ h j - 1 := fun heq ↦ hj ⟨hjT, heq⟩; omega
+            · exact r.isLt
+          have he : ((toG f₁ (mem_filter.mp h₁).2 j).val ⟨r.val, hr'⟩ : ℕ) =
+              ((toG f₂ (mem_filter.mp h₂).2 j).val ⟨r.val, hr'⟩ : ℕ) :=
+            congrArg Fin.val (congrFun (congrArg Subtype.val (congrFun e j)) ⟨r.val, hr'⟩)
           exact Fin.ext he)
       (fun g _ ↦ ⟨fun j ↦ ⟨fun r ↦ if hr : (r : ℕ) < decH T j then
-              ((g j).1 ⟨r.1, hr⟩).castSucc else Fin.last N,
+              ((g j).val ⟨r.val, hr⟩).castSucc else Fin.last N,
           fun r₁ r₂ hr ↦ by
             have hr1 : (r₁ : ℕ) < decH T j := by
-              have h1 := r₁.2; have h2 := r₂.2; have hlt : r₁.1 < r₂.1 := hr
+              have h1 := r₁.isLt; have h2 := r₂.isLt; have hlt : r₁.val < r₂.val := hr
               dsimp only [decH]; split_ifs <;> omega
             dsimp only; rw [dite_eq_left hr1]; split_ifs with hr2
-            · have hrel := (g j).2 (show (⟨r₁.1, hr1⟩ : Fin (decH T j)) <
-                ⟨r₂.1, hr2⟩ from Fin.mk_lt_mk.mpr hr)
+            · have hrel := (g j).property (show (⟨r₁.val, hr1⟩ : Fin (decH T j)) <
+                ⟨r₂.val, hr2⟩ from Fin.mk_lt_mk.mpr hr)
               rw [superRel_def, Fin.val_castSucc, Fin.val_castSucc, hα'_lt (by simp)]
               simpa only [superRel_def, Fin.val_castSucc, Fin.eta] using hrel
             · exact hrel_to_last (by simp)⟩,
@@ -225,18 +226,18 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
             have hlt : h j - 1 < decH T j := by dsimp only [decH]; rw [ite_eq_right hjT]; omega
             rw [dite_eq_left hlt]; exact Fin.castSucc_ne_last _⟩,
         funext fun j ↦ Subtype.ext <| funext fun r ↦ by
-          apply Fin.ext; dsimp only [toG]; rw [dite_eq_left r.2]; rfl⟩)
+          apply Fin.ext; dsimp only [toG]; rw [dite_eq_left r.isLt]; rfl⟩)
       (fun f hf ↦ ?_)
     have htf : topSet f = T := (mem_filter.mp hf).2
     have htop {j : Fin d} (hj : j ∈ T) :
-        (f j).1 ⟨h j - 1, by have := hTpos j hj; omega⟩ = Fin.last N :=
+        (f j).val ⟨h j - 1, by have := hTpos j hj; omega⟩ = Fin.last N :=
       (mem_filter.mp (htf.symm ▸ hj)).2.2
     let g := toG f htf
     have hcoinv : superCoinv f = invT T + superCoinv g := by
       have hpair (j₁ j₂ : Fin d) (hj : j₁ < j₂) :
-          superPairCoinv α' (f j₁).1 (f j₂).1 =
+          superPairCoinv α' (f j₁).val (f j₂).val =
             (if h j₁ = h j₂ ∧ j₁ ∉ T ∧ j₂ ∈ T then 1 else 0) +
-              superPairCoinv α (g j₁).1 (g j₂).1 := by
+              superPairCoinv α (g j₁).val (g j₂).val := by
         have hle : h j₁ ≤ h j₂ := hmono hj.le
         have hrel_iff (a b : Fin (N + 1)) (ha : (a : ℕ) < N) (hb : (b : ℕ) < N) :
             superRel α' a b ↔ superRel α ⟨a, ha⟩ ⟨b, hb⟩ := by
@@ -245,14 +246,14 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
           min_eq_left hle]
         have hmatch_in (r : ℕ) (hr : r ∈ range (min (decH T j₁) (decH T j₂))) :
             (if ∃ (h1 : r < h j₁) (h2 : r < h j₂),
-                superRel α' ((f j₁).1 ⟨r, h1⟩) ((f j₂).1 ⟨r, h2⟩) ∧
+                superRel α' ((f j₁).val ⟨r, h1⟩) ((f j₂).val ⟨r, h2⟩) ∧
                   ∀ h1' : r + 1 < h j₁,
-                    superRel α' ((f j₂).1 ⟨r, h2⟩) ((f j₁).1 ⟨r + 1, h1'⟩)
+                    superRel α' ((f j₂).val ⟨r, h2⟩) ((f j₁).val ⟨r + 1, h1'⟩)
               then 1 else 0) =
             (if ∃ (h1 : r < decH T j₁) (h2 : r < decH T j₂),
-                superRel α ((g j₁).1 ⟨r, h1⟩) ((g j₂).1 ⟨r, h2⟩) ∧
+                superRel α ((g j₁).val ⟨r, h1⟩) ((g j₂).val ⟨r, h2⟩) ∧
                   ∀ h1' : r + 1 < decH T j₁,
-                    superRel α ((g j₂).1 ⟨r, h2⟩) ((g j₁).1 ⟨r + 1, h1'⟩)
+                    superRel α ((g j₂).val ⟨r, h2⟩) ((g j₁).val ⟨r + 1, h1'⟩)
               then 1 else 0) := by
           have hr1d : r < decH T j₁ := (mem_range.mp hr).trans_le (min_le_left _ _)
           have hr2d : r < decH T j₂ := (mem_range.mp hr).trans_le (min_le_right _ _)
@@ -289,12 +290,12 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
           · have h1 : h j₁ - 1 < h j₁ := by omega
             have h2 : h j₁ - 1 < h j₂ := by omega
             have htop_iff : (∃ (h1' : h j₁ - 1 < h j₁) (h2' : h j₁ - 1 < h j₂),
-                  superRel α' ((f j₁).1 ⟨h j₁ - 1, h1'⟩)
-                      ((f j₂).1 ⟨h j₁ - 1, h2'⟩) ∧
+                  superRel α' ((f j₁).val ⟨h j₁ - 1, h1'⟩)
+                      ((f j₂).val ⟨h j₁ - 1, h2'⟩) ∧
                     ∀ h1'' : h j₁ - 1 + 1 < h j₁,
-                      superRel α' ((f j₂).1 ⟨h j₁ - 1, h2'⟩)
-                        ((f j₁).1 ⟨h j₁ - 1 + 1, h1''⟩)) ↔
-                superRel α' ((f j₁).1 ⟨h j₁ - 1, h1⟩) ((f j₂).1 ⟨h j₁ - 1, h2⟩) :=
+                      superRel α' ((f j₂).val ⟨h j₁ - 1, h2'⟩)
+                        ((f j₁).val ⟨h j₁ - 1 + 1, h1''⟩)) ↔
+                superRel α' ((f j₁).val ⟨h j₁ - 1, h1⟩) ((f j₂).val ⟨h j₁ - 1, h2⟩) :=
               ⟨fun ⟨_, _, hr, _⟩ ↦ hr, fun hr ↦ ⟨h1, h2, hr, fun h1'' ↦ by omega⟩⟩
             rw [if_congr htop_iff rfl rfl]
             by_cases hj1T : j₁ ∈ T
@@ -305,11 +306,11 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
               have heqh : h j₁ = h j₂ := by
                 have : decH T j₁ = h j₁ := ite_eq_right hj1T
                 have : decH T j₂ = h j₂ - 1 := ite_eq_left hj2T; omega
-              have h2f : (f j₂).1 ⟨h j₁ - 1, h2⟩ = Fin.last N := by
+              have h2f : (f j₂).val ⟨h j₁ - 1, h2⟩ = Fin.last N := by
                 have hreq : (⟨h j₁ - 1, h2⟩ : Fin (h j₂)) = ⟨h j₂ - 1, by omega⟩ :=
                   Fin.ext (show h j₁ - 1 = h j₂ - 1 by omega)
                 rw [hreq, htop hj2T]
-              have hlt1 : ((f j₁).1 ⟨h j₁ - 1, h1⟩ : ℕ) < N :=
+              have hlt1 : ((f j₁).val ⟨h j₁ - 1, h1⟩ : ℕ) < N :=
                 hlt_of_f f htf j₁ ⟨h j₁ - 1, by dsimp [decH]; rw [ite_eq_right hj1T]; omega⟩
               rw [h2f, ite_eq_left (hrel_to_last hlt1), ite_eq_left ⟨heqh, hj1T, hj2T⟩]
           · exact sum_congr (congrArg range hmin_eq.symm) hmatch_in
@@ -320,16 +321,16 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       by_cases hj : j₁ < j₂
       · simp only [hj, true_and, ↓reduceIte]; exact hpair j₁ j₂ hj
       · simp only [hj, false_and, ↓reduceIte, zero_add]
-    have hmon : (∏ j : Fin d, ∏ r : Fin (h j), w' ((f j).1 r)) =
-        x ^ T.card * ∏ j : Fin d, ∏ r : Fin (decH T j), w ((g j).1 r) := by
+    have hmon : (∏ j : Fin d, ∏ r : Fin (h j), w' ((f j).val r)) =
+        x ^ T.card * ∏ j : Fin d, ∏ r : Fin (decH T j), w ((g j).val r) := by
       have hprod_cast {n₁ n₂ : ℕ} (e : n₁ = n₂) (u : Fin n₂ → S) :
           (∏ r : Fin n₁, u (r.cast e)) = ∏ r : Fin n₂, u r := by subst e; rfl
-      have hcol (j : Fin d) : (∏ r : Fin (h j), w' ((f j).1 r)) =
-          (if j ∈ T then x else 1) * ∏ r : Fin (decH T j), w ((g j).1 r) := by
+      have hcol (j : Fin d) : (∏ r : Fin (h j), w' ((f j).val r)) =
+          (if j ∈ T then x else 1) * ∏ r : Fin (decH T j), w ((g j).val r) := by
         by_cases hjT : j ∈ T
         · have hpos := hTpos j hjT
           have heq : decH T j + 1 = h j := by dsimp [decH]; rw [ite_eq_left hjT]; omega
-          rw [ite_eq_left hjT, ← hprod_cast heq (fun r ↦ w' ((f j).1 r)),
+          rw [ite_eq_left hjT, ← hprod_cast heq (fun r ↦ w' ((f j).val r)),
             Fin.prod_univ_castSucc, mul_comm]
           congr 1
           · have hlast : (Fin.last (decH T j)).cast heq = ⟨h j - 1, by omega⟩ :=
@@ -337,20 +338,20 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
             rw [hlast, htop hjT, show w' (Fin.last N) = x from Fin.snoc_last _ _]
           · exact prod_congr rfl fun r _ ↦ hw'_lt (hlt_of_f f htf j r)
         · rw [ite_eq_right hjT, one_mul,
-            ← hprod_cast (ite_eq_right hjT) (fun r ↦ w' ((f j).1 r))]
+            ← hprod_cast (ite_eq_right hjT) (fun r ↦ w' ((f j).val r))]
           exact prod_congr rfl fun r _ ↦ hw'_lt (hlt_of_f f htf j r)
       simp_rw [hcol, prod_mul_distrib, prod_ite, prod_const_one, mul_one, prod_const,
         filter_mem_eq_inter, univ_inter]
     rw [hcoinv, hmon, pow_add, map_mul]; ring
   rw [hstep1]
   let M : ℕ := D.rowLen 0
-  let B (c : Fin M) : Finset (Fin d) := univ.filter fun j ↦ h j = c.1 + 1
+  let B (c : Fin M) : Finset (Fin d) := univ.filter fun j ↦ h j = c.val + 1
   let cnt (T : Finset (Fin d)) (c : Fin M) : ℕ := (T ∩ B c).card
-  have hB_card (c : Fin M) : (B c).card = D.colLen c.1 - D.colLen (c.1 + 1) := by
-    have hdisj : Disjoint (B c) (univ.filter fun j : Fin d ↦ c.1 + 1 < h j) :=
+  have hB_card (c : Fin M) : (B c).card = D.colLen c.val - D.colLen (c.val + 1) := by
+    have hdisj : Disjoint (B c) (univ.filter fun j : Fin d ↦ c.val + 1 < h j) :=
       disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-    have hunion : B c ∪ (univ.filter fun j : Fin d ↦ c.1 + 1 < h j) =
-        univ.filter fun j : Fin d ↦ c.1 < h j := by
+    have hunion : B c ∪ (univ.filter fun j : Fin d ↦ c.val + 1 < h j) =
+        univ.filter fun j : Fin d ↦ c.val < h j := by
       ext j; simp only [B, mem_union, mem_filter, mem_univ, true_and]; omega
     have hadd := card_union_of_disjoint hdisj; rw [hunion, h_card_gt, h_card_gt] at hadd; omega
   have hB_disj : Pairwise fun c₁ c₂ : Fin M ↦ Disjoint (B c₁) (B c₂) :=
@@ -364,19 +365,19 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
   have hA_le {a : Fin M → ℕ} (ha : a ∈ Aset) (c : Fin M) : a c ≤ (B c).card :=
     Nat.lt_succ_iff.mp (mem_range.mp (Fintype.mem_piFinset.mp ha c))
   have hdiag_anti (a : Fin M → ℕ) :
-      Antitone fun c : Fin M ↦ D.colLen c.1 - min (a c) (B c).card := fun c₁ c₂ hc ↦ by
+      Antitone fun c : Fin M ↦ D.colLen c.val - min (a c) (B c).card := fun c₁ c₂ hc ↦ by
     dsimp only; have hBc := hB_card c₁
     by_cases he : c₁ = c₂
     · subst he; exact le_rfl
-    · have hle : c₁.1 + 1 ≤ c₂.1 :=
+    · have hle : c₁.val + 1 ≤ c₂.val :=
         Nat.succ_le_of_lt (lt_of_le_of_ne hc (Fin.val_ne_of_ne he))
-      have := D.colLen_anti c₁.1 (c₁.1 + 1) (Nat.le_succ _)
-      have := D.colLen_anti (c₁.1 + 1) c₂.1 hle
+      have := D.colLen_anti c₁.val (c₁.val + 1) (Nat.le_succ _)
+      have := D.colLen_anti (c₁.val + 1) c₂.val hle
       have : min (a c₁) (B c₁).card ≤ (B c₁).card := min_le_right _ _
-      have : D.colLen c₂.1 - min (a c₂) (B c₂).card ≤ D.colLen c₂.1 := Nat.sub_le _ _
+      have : D.colLen c₂.val - min (a c₂) (B c₂).card ≤ D.colLen c₂.val := Nat.sub_le _ _
       omega
   let diagOf (a : Fin M → ℕ) : YoungDiagram :=
-    (ofRowLensFin (fun c : Fin M ↦ D.colLen c.1 - min (a c) (B c).card) (hdiag_anti a)).transpose
+    (ofRowLensFin (fun c : Fin M ↦ D.colLen c.val - min (a c) (B c).card) (hdiag_anti a)).transpose
   have hdiag_colLen {a : Fin M → ℕ} (ha : a ∈ Aset) (c : ℕ) :
       (diagOf a).colLen c = if hc : c < M then D.colLen c - a ⟨c, hc⟩ else 0 := by
     dsimp only [diagOf]; rw [YoungDiagram.colLen_transpose]
@@ -394,11 +395,11 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       have := colLen_eq_zero_of_rowLen_le (μ := D) (c := c + 1) (by omega); omega
   have hdiag_card {a : Fin M → ℕ} (ha : a ∈ Aset) :
       (diagOf a).card + ∑ c : Fin M, a c = d := by
-    have hμcard : d = ∑ c : Fin M, D.colLen c.1 := by
+    have hμcard : d = ∑ c : Fin M, D.colLen c.val := by
       rw [← card_ofPartition μ, ← YoungDiagram.card_transpose,
         D.transpose.card_eq_sum_range_rowLen (by rw [YoungDiagram.colLen_transpose]),
         ← Fin.sum_univ_eq_sum_range]
-      exact sum_congr rfl fun c _ ↦ D.rowLen_transpose c.1
+      exact sum_congr rfl fun c _ ↦ D.rowLen_transpose c.val
     rw [hμcard]; dsimp only [diagOf]; rw [YoungDiagram.card_transpose, card_ofRowLensFin,
       ← sum_add_distrib]
     exact sum_congr rfl fun c _ ↦ by
@@ -430,7 +431,7 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
         · split_ifs <;> omega
       refine eq_of_monotone_of_card_gt_eq hlhs_mono
         (fun _ _ hij ↦ (diagOf a).rowLen_anti _ _ (Fin.rev_le_rev.mpr hij)) fun c ↦ ?_
-      have hTcard_eq (c' : Fin M) : (T.filter fun l : Fin d ↦ h l = c'.1 + 1).card = a c' := by
+      have hTcard_eq (c' : Fin M) : (T.filter fun l : Fin d ↦ h l = c'.val + 1).card = a c' := by
         rw [← congrFun hTa c']; dsimp only [cnt]; congr 1; ext l; simp [B]
       have hDle : (diagOf a).colLen 0 ≤ d :=
         (YoungDiagram.colLen_le_of_le (hdiag_vs ha).le 0).trans hμd
@@ -518,9 +519,9 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
     have hpieri : hlPieriCoeff D (diagOf a) (Polynomial.X : ℤ[X]) =
         ∏ c : Fin M, QAnalogue.qBinom (Polynomial.X : ℤ[X]) (B c).card (a c) := by
       rw [hlPieriCoeff_def, ← Fin.prod_univ_eq_prod_range]; refine prod_congr rfl fun c _ ↦ ?_
-      rw [hB_card c, hdiag_colLen ha c.1, dite_eq_left c.2]
+      rw [hB_card c, hdiag_colLen ha c.val, dite_eq_left c.isLt]
       have := hA_le ha c; have := hB_card c; simp only [Fin.eta]
-      have := D.colLen_anti c.1 (c.1 + 1) (Nat.le_succ _); congr 1; omega
+      have := D.colLen_anti c.val (c.val + 1) (Nat.le_succ _); congr 1; omega
     rw [hpieri]; simp_rw [← sum_pow_subsetInv_eq_qBinom (Polynomial.X : ℤ[X])]
     rw [prod_univ_sum]
     change (∑ T ∈ posSet.powerset with cnt T = a, (Polynomial.X : ℤ[X]) ^ invT T) =
@@ -528,35 +529,35 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
         (fun c : Fin M ↦ (univ : Finset (Fin (B c).card)).powersetCard (a c)),
         ∏ c : Fin M, (Polynomial.X : ℤ[X]) ^ subsetInv (f c)
     have hsub_inj {T₁ T₂ : Finset (Fin d)} (h₁ : T₁ ∈ posSet.powerset)
-        (eq : (fun c : Fin M ↦ univ.filter fun i : Fin (B c).card ↦ (e c i).1 ∈ T₁) =
-          fun c ↦ univ.filter fun i ↦ (e c i).1 ∈ T₂) : T₁ ⊆ T₂ := fun j hj ↦ by
+        (eq : (fun c : Fin M ↦ univ.filter fun i : Fin (B c).card ↦ (e c i).val ∈ T₁) =
+          fun c ↦ univ.filter fun i ↦ (e c i).val ∈ T₂) : T₁ ⊆ T₂ := fun j hj ↦ by
       rcases mem_biUnion.mp (hB_union.symm ▸ (mem_powerset.mp h₁) hj) with ⟨c, _, hjc⟩
-      have hm : (e c).symm ⟨j, hjc⟩ ∈ univ.filter fun i ↦ (e c i).1 ∈ T₁ :=
+      have hm : (e c).symm ⟨j, hjc⟩ ∈ univ.filter fun i ↦ (e c i).val ∈ T₁ :=
         mem_filter.mpr ⟨mem_univ _, by simpa using hj⟩
       rw [congrFun eq c] at hm; simpa using (mem_filter.mp hm).2
-    refine sum_bij (fun T _ c ↦ univ.filter fun i : Fin (B c).card ↦ (e c i).1 ∈ T)
+    refine sum_bij (fun T _ c ↦ univ.filter fun i : Fin (B c).card ↦ (e c i).val ∈ T)
       (fun T hT ↦ Fintype.mem_piFinset.mpr fun c ↦ mem_powersetCard.mpr ⟨subset_univ _, by
         rw [← congrFun (mem_filter.mp hT).2 c]
-        exact card_bij (fun i _ ↦ (e c i).1)
-          (fun i hi ↦ mem_inter.mpr ⟨(mem_filter.mp hi).2, (e c i).2⟩)
+        exact card_bij (fun i _ ↦ (e c i).val)
+          (fun i hi ↦ mem_inter.mpr ⟨(mem_filter.mp hi).2, (e c i).property⟩)
           (fun _ _ _ _ eq ↦ (e c).injective (Subtype.ext eq))
           (fun j hj ↦ ⟨(e c).symm ⟨j, (mem_inter.mp hj).2⟩,
             mem_filter.mpr ⟨mem_univ _, by simpa using (mem_inter.mp hj).1⟩, by simp⟩)⟩)
       (fun T₁ h₁ T₂ h₂ eq ↦ subset_antisymm (hsub_inj (mem_filter.mp h₁).1 eq)
         (hsub_inj (mem_filter.mp h₂).1 eq.symm))
-      (fun f hf ↦ ⟨univ.biUnion fun c : Fin M ↦ (f c).image fun i ↦ (e c i).1,
+      (fun f hf ↦ ⟨univ.biUnion fun c : Fin M ↦ (f c).image fun i ↦ (e c i).val,
         mem_filter.mpr ⟨mem_powerset.mpr fun j hj ↦ by
           rcases mem_biUnion.mp hj with ⟨c, _, hjc⟩
           rcases mem_image.mp hjc with ⟨i, _, rfl⟩
-          exact hB_union ▸ mem_biUnion.mpr ⟨c, mem_univ _, (e c i).2⟩,
+          exact hB_union ▸ mem_biUnion.mpr ⟨c, mem_univ _, (e c i).property⟩,
           funext fun c ↦ by
-            have hinter : (univ.biUnion fun c' : Fin M ↦ (f c').image fun i ↦ (e c' i).1) ∩
-                B c = (f c).image fun i ↦ (e c i).1 := by
+            have hinter : (univ.biUnion fun c' : Fin M ↦ (f c').image fun i ↦ (e c' i).val) ∩
+                B c = (f c).image fun i ↦ (e c i).val := by
               ext j; simp only [mem_inter, mem_biUnion, mem_univ, true_and, mem_image]
               refine ⟨fun ⟨⟨c', i, hi, heq⟩, hjB⟩ ↦ ?_,
-                fun ⟨i, hi, heq⟩ ↦ ⟨⟨c, i, hi, heq⟩, heq ▸ (e c i).2⟩⟩
+                fun ⟨i, hi, heq⟩ ↦ ⟨⟨c, i, hi, heq⟩, heq ▸ (e c i).property⟩⟩
               have hcc : c' = c := by
-                by_contra hne; exact disjoint_left.mp (hB_disj hne) (e c' i).2 (heq ▸ hjB)
+                by_contra hne; exact disjoint_left.mp (hB_disj hne) (e c' i).property (heq ▸ hjB)
               subst hcc; exact ⟨i, hi, heq⟩
             dsimp only [cnt]; rw [hinter,
               card_image_of_injective _ fun _ _ eq ↦ (e c).injective (Subtype.ext eq),
@@ -566,7 +567,7 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
           refine ⟨fun ⟨c', i', hi', heq⟩ ↦ ?_, fun hi ↦ ⟨c, i, hi, rfl⟩⟩
           have hcc : c' = c := by
             by_contra hne
-            exact disjoint_left.mp (hB_disj hne) (e c' i').2 (heq ▸ (e c i).2)
+            exact disjoint_left.mp (hB_disj hne) (e c' i').property (heq ▸ (e c i).property)
           subst hcc; exact (e c').injective (Subtype.ext heq) ▸ hi'⟩)
       (fun T hT ↦ ?_)
     rw [prod_pow_eq_pow_sum]; congr 1; dsimp only [invT]
@@ -584,8 +585,8 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       disjoint_left.mp (hB_disj hne) (mem_product.mp (mem_filter.mp h1).1).1
         (mem_product.mp (mem_filter.mp h2).1).1]
     refine sum_congr rfl fun c _ ↦ ?_; rw [subsetInv_eq_card]
-    exact (card_bij (fun p _ ↦ ((e c p.1).1, (e c p.2).1))
-      (fun p hp ↦ mem_filter.mpr ⟨mem_product.mpr ⟨(e c p.1).2, (e c p.2).2⟩,
+    exact (card_bij (fun p _ ↦ ((e c p.1).val, (e c p.2).val))
+      (fun p hp ↦ mem_filter.mpr ⟨mem_product.mpr ⟨(e c p.1).property, (e c p.2).property⟩,
         (e c).strictMono (mem_filter.mp hp).2.1,
         fun h1 ↦ (mem_filter.mp hp).2.2.1 (mem_filter.mpr ⟨mem_univ _, h1⟩),
         (mem_filter.mp (mem_filter.mp hp).2.2.2).2⟩)
@@ -623,8 +624,9 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       have heqD : diagOf a₁ = diagOf a₂ := by
         rw [← htoPart a₁ h₁, ← htoPart a₂ h₂]
         exact congrArg (fun p : (r : ℕ) × (d - r).Partition ↦ ofPartition p.2) eq
-      funext c; have hc := congrArg (fun E : YoungDiagram ↦ E.colLen c.1) heqD
-      rw [hdiag_colLen h₁ c.1, hdiag_colLen h₂ c.1, dite_eq_left c.2, dite_eq_left c.2] at hc
+      funext c; have hc := congrArg (fun E : YoungDiagram ↦ E.colLen c.val) heqD
+      rw [hdiag_colLen h₁ c.val, hdiag_colLen h₂ c.val, dite_eq_left c.isLt, dite_eq_left c.isLt]
+          at hc
       simp only [Fin.eta] at hc
       have := hA_le h₁ c; have := hA_le h₂ c; have := hB_card c; omega)
     (fun ⟨r, ν⟩ hp ↦ by
@@ -632,9 +634,9 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
       have hvs : D.IsVerticalStrip (ofPartition ν) := (mem_filter.mp (mem_sigma.mp hp).2).2
       have hint := YoungDiagram.interlacedBy_iff.mp
         (YoungDiagram.isVerticalStrip_iff_interlacedBy_transpose.mp hvs)
-      let a : Fin M → ℕ := fun c ↦ D.colLen c.1 - (ofPartition ν).colLen c.1
+      let a : Fin M → ℕ := fun c ↦ D.colLen c.val - (ofPartition ν).colLen c.val
       have ha : a ∈ Aset := Fintype.mem_piFinset.mpr fun c ↦ mem_range.mpr (by
-        have h1 := hint c.1; simp only [YoungDiagram.rowLen_transpose] at h1
+        have h1 := hint c.val; simp only [YoungDiagram.rowLen_transpose] at h1
         have := hB_card c; dsimp only [a]; omega)
       have hDeq : diagOf a = ofPartition ν := by
         ext ⟨i, j⟩; change (i, j) ∈ diagOf a ↔ (i, j) ∈ ofPartition ν
@@ -668,7 +670,7 @@ private theorem superPoly_peel_strict_last {S : Type*} [CommRing S] [Algebra ℤ
         have hcol : (diagOf a).colLen 0 ≤ d - ∑ c : Fin M, a c := by
           rw [← htoPart a ha, YoungDiagram.colLen_zero_ofPartition]
           exact (toPart a ha).card_parts_le
-        exact YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol.trans (by dsimp [Fin.rev]; omega)))
+        exact YoungDiagram.rowLen_eq_zero_iff.mpr (hcol.trans (by dsimp [Fin.rev]; omega)))
 
 private noncomputable def superSeries {S : Type*} [CommRing S] [Algebra ℤ[X] S] {N n : ℕ}
     (α : Fin N → Bool) (w : Fin N → S) (v : Fin n → S) : PowerSeries S :=
@@ -773,7 +775,7 @@ private theorem superSeries_zero {S : Type*} [CommRing S] [Algebra ℤ[X] S] {n 
       have hcard0 : (ofPartition μ).cells.card = d' + 1 := card_ofPartition μ
       rw [hcards, card_empty] at hcard0; omega
     have : IsEmpty (SuperFilling α (monoRowLens μ)) :=
-      ⟨fun f ↦ Fin.elim0 ((f (Fin.last d')).1 ⟨0, hpos⟩)⟩
+      ⟨fun f ↦ Fin.elim0 ((f (Fin.last d')).val ⟨0, hpos⟩)⟩
     rw [superPoly_def, Fintype.sum_empty, zero_mul]
 
 private theorem superSeries_const_eq_prod {S : Type*} [CommRing S] [Algebra ℤ[X] S] {m n : ℕ}
@@ -1011,8 +1013,8 @@ abbrev HLStrictFilling (m : ℕ) (μ : YoungDiagram) :=
 def hlStrictCoinv {m : ℕ} {μ : YoungDiagram} (σ : HLStrictFilling m μ) : ℕ :=
   ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0), if h12 : j₁ < j₂ then
     ((range (μ.rowLen j₂)).filter fun r ↦ ∃ (hr2 : r < μ.rowLen j₂),
-      σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ < σ.1 j₂ ⟨r, hr2⟩ ∧
-        ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ < σ.1 j₁ ⟨r - 1,
+      σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ < σ.val j₂ ⟨r, hr2⟩ ∧
+        ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ < σ.val j₁ ⟨r - 1,
           (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
   else 0
 
@@ -1021,8 +1023,8 @@ theorem hlStrictCoinv_def {m : ℕ} {μ : YoungDiagram} (σ : HLStrictFilling m 
     hlStrictCoinv σ = ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0),
       if h12 : j₁ < j₂ then
         ((range (μ.rowLen j₂)).filter fun r ↦ ∃ (hr2 : r < μ.rowLen j₂),
-          σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ < σ.1 j₂ ⟨r, hr2⟩ ∧
-            ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ < σ.1 j₁ ⟨r - 1,
+          σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ < σ.val j₂ ⟨r, hr2⟩ ∧
+            ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ < σ.val j₁ ⟨r - 1,
               (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
       else 0 := (rfl)
 
@@ -1036,8 +1038,8 @@ abbrev HLCoinvFilling (m : ℕ) (μ : YoungDiagram) :=
 def hlCoinv {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) : ℕ :=
   ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0), if h12 : j₁ < j₂ then
     ((range (μ.rowLen j₂)).filter fun r ↦ ∃ (hr2 : r < μ.rowLen j₂),
-      σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.1 j₂ ⟨r, hr2⟩ ∧
-        ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ ≤ σ.1 j₁ ⟨r - 1,
+      σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.val j₂ ⟨r, hr2⟩ ∧
+        ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ ≤ σ.val j₁ ⟨r - 1,
           (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
   else 0
 
@@ -1046,8 +1048,8 @@ theorem hlCoinv_def {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) :
     hlCoinv σ = ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0),
       if h12 : j₁ < j₂ then
         ((range (μ.rowLen j₂)).filter fun r ↦ ∃ (hr2 : r < μ.rowLen j₂),
-          σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.1 j₂ ⟨r, hr2⟩ ∧
-            ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ ≤ σ.1 j₁ ⟨r - 1,
+          σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.val j₂ ⟨r, hr2⟩ ∧
+            ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ ≤ σ.val j₁ ⟨r - 1,
               (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
       else 0 := (rfl)
 
@@ -1055,8 +1057,8 @@ theorem hlCoinv_def {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) :
 def hlInv {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) : ℕ :=
   ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0), if h12 : j₁ < j₂ then
     ((range (μ.rowLen j₂)).filter fun r ↦ ¬ ∃ (hr2 : r < μ.rowLen j₂),
-      σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.1 j₂ ⟨r, hr2⟩ ∧
-        ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ ≤ σ.1 j₁ ⟨r - 1,
+      σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.val j₂ ⟨r, hr2⟩ ∧
+        ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ ≤ σ.val j₁ ⟨r - 1,
           (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
   else 0
 
@@ -1065,8 +1067,8 @@ theorem hlInv_def {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) :
     hlInv σ = ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0),
       if h12 : j₁ < j₂ then
         ((range (μ.rowLen j₂)).filter fun r ↦ ¬ ∃ (hr2 : r < μ.rowLen j₂),
-          σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.1 j₂ ⟨r, hr2⟩ ∧
-            ∀ hr : 0 < r, σ.1 j₂ ⟨r, hr2⟩ ≤ σ.1 j₁ ⟨r - 1,
+          σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩ ≤ σ.val j₂ ⟨r, hr2⟩ ∧
+            ∀ hr : 0 < r, σ.val j₂ ⟨r, hr2⟩ ≤ σ.val j₁ ⟨r - 1,
               (Nat.sub_lt hr Nat.one_pos).trans (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩).card
       else 0 := (rfl)
 
@@ -1087,7 +1089,7 @@ theorem hlInv_def {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) :
         rw [sum_comm, μ.rowWeight_eq_sum_range_colLen_zero, ← Fin.sum_univ_eq_sum_range]
         refine sum_congr rfl fun j₂ _ ↦ ?_
         rw [sum_ite, sum_const_zero, add_zero, sum_const, smul_eq_mul]; congr 1
-        simpa [intSet_def] using card_intSet (n := μ.colLen 0) (Nat.zero_le j₂.1) j₂.2.le
+        simpa [intSet_def] using card_intSet (n := μ.colLen 0) (Nat.zero_le j₂.val) j₂.isLt.le
 
 /-- Upper bound `hlCoinv σ ≤ μ.rowWeight`. -/
 theorem hlCoinv_le_rowWeight {m : ℕ} {μ : YoungDiagram} (σ : HLCoinvFilling m μ) :
@@ -1114,7 +1116,7 @@ private theorem superPoly_monoRowLens_eq_rev_colLen {m : ℕ} (s : Bool) (μ : Y
   · congr 1; funext j; dsimp only [monoRowLens]; rw [ofPartition_shapePartition]
     congr 1; dsimp [Fin.rev]; omega
   · intro j hj; dsimp only [monoRowLens]; rw [ofPartition_shapePartition]
-    exact YoungDiagram.rowLen_eq_zero_of_colLen_le (by dsimp [Fin.rev]; omega)
+    exact YoungDiagram.rowLen_eq_zero_iff.mpr (by dsimp [Fin.rev]; omega)
 
 private theorem rename_rev_superPoly_eq_sum {m : ℕ} (s : Bool) (μ : YoungDiagram)
     (P : (j : Fin (μ.colLen 0)) → (Fin (μ.rowLen j) → Fin m) → Prop)
@@ -1127,48 +1129,49 @@ private theorem rename_rev_superPoly_eq_sum {m : ℕ} (s : Bool) (μ : YoungDiag
         C ((Polynomial.X : ℤ[X]) ^ ∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0),
           if h12 : j₁ < j₂ then
             ((range (μ.rowLen j₂)).filter fun r ↦ ∃ (hr2 : r < μ.rowLen j₂),
-              superRel (fun _ ↦ s) (Fin.rev (σ.1 j₂ ⟨r, hr2⟩))
-                  (Fin.rev (σ.1 j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩)) ∧
+              superRel (fun _ ↦ s) (Fin.rev (σ.val j₂ ⟨r, hr2⟩))
+                  (Fin.rev (σ.val j₁ ⟨r, hr2.trans_le (μ.rowLen_anti _ _ h12.le)⟩)) ∧
                 ∀ hr : 0 < r, superRel (fun _ ↦ s)
-                  (Fin.rev (σ.1 j₁ ⟨r - 1, (Nat.sub_lt hr Nat.one_pos).trans
+                  (Fin.rev (σ.val j₁ ⟨r - 1, (Nat.sub_lt hr Nat.one_pos).trans
                     (hr2.trans_le (μ.rowLen_anti _ _ h12.le))⟩))
-                  (Fin.rev (σ.1 j₂ ⟨r, hr2⟩))).card
+                  (Fin.rev (σ.val j₂ ⟨r, hr2⟩))).card
           else 0) *
-          ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) := by
+          ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) := by
   have hdep {α : Fin (μ.colLen 0) → ℕ} (g : (j : Fin (μ.colLen 0)) → Fin (α j) → Fin m)
       {j₁ j₂ : Fin (μ.colLen 0)} (ej : j₁ = j₂) (r : Fin (α j₂)) :
       g j₁ (r.cast (by rw [ej])) = g j₂ r := by subst ej; rfl
   rw [superPoly_def, map_sum]
   refine (sum_bij
     (fun σ _ (j : Fin (μ.colLen 0)) ↦
-      ⟨fun r ↦ Fin.rev (σ.1 (Fin.rev j) r), (hP (Fin.rev j) (σ.1 (Fin.rev j))).mp (σ.2 _)⟩)
+      ⟨fun r ↦ Fin.rev (σ.val (Fin.rev j) r), (hP (Fin.rev j) (σ.val (Fin.rev j))).mp
+          (σ.property _)⟩)
     (fun _ _ ↦ mem_univ _)
     (fun σ₁ _ σ₂ _ e ↦ Subtype.ext <| funext fun j ↦ funext fun r ↦ by
       have hr := congrFun (congrArg Subtype.val (congrFun e (Fin.rev j)))
         (r.cast (by rw [Fin.rev_rev]))
       dsimp only at hr
-      rw [hdep σ₁.1 (Fin.rev_rev j) r, hdep σ₂.1 (Fin.rev_rev j) r] at hr
+      rw [hdep σ₁.val (Fin.rev_rev j) r, hdep σ₂.val (Fin.rev_rev j) r] at hr
       exact Fin.rev_injective hr)
-    (fun f _ ↦ ⟨⟨fun j r ↦ Fin.rev ((f (Fin.rev j)).1
-          (r.cast (congrArg (fun k : Fin (μ.colLen 0) ↦ μ.rowLen k.1) (Fin.rev_rev j).symm))),
+    (fun f _ ↦ ⟨⟨fun j r ↦ Fin.rev ((f (Fin.rev j)).val
+          (r.cast (congrArg (fun k : Fin (μ.colLen 0) ↦ μ.rowLen k.val) (Fin.rev_rev j).symm))),
         fun j ↦ (hP j _).mpr fun i₁ i₂ hi ↦ by
-          have e := congrArg (fun k : Fin (μ.colLen 0) ↦ μ.rowLen k.1) (Fin.rev_rev j).symm
+          have e := congrArg (fun k : Fin (μ.colLen 0) ↦ μ.rowLen k.val) (Fin.rev_rev j).symm
           have hlt : i₁.cast e < i₂.cast e := Fin.mk_lt_mk.mpr hi
-          simpa only [Fin.rev_rev] using (f (Fin.rev j)).2 hlt⟩,
+          simpa only [Fin.rev_rev] using (f (Fin.rev j)).property hlt⟩,
       mem_univ _, funext fun j ↦ Subtype.ext <| funext fun r ↦ by
-        dsimp only; rw [Fin.rev_rev]; exact hdep (fun k ↦ (f k).1) (Fin.rev_rev j) r⟩)
+        dsimp only; rw [Fin.rev_rev]; exact hdep (fun k ↦ (f k).val) (Fin.rev_rev j) r⟩)
     (fun σ _ ↦ ?_)).symm
   rw [map_mul, MvPolynomial.algebraMap_eq, rename_C, map_prod]; congr 1
   · congr 2; symm; rw [superCoinv_def, ← Equiv.sum_comp Fin.revPerm]
     have hpair_rev {k₁ k₂ k₁' k₂' : Fin (μ.colLen 0)} (e₁ : k₁' = k₁)
         (e₂ : k₂' = k₂) : superPairCoinv (fun _ ↦ s)
-            (fun r ↦ Fin.rev (σ.1 k₁' r)) (fun r ↦ Fin.rev (σ.1 k₂' r)) =
+            (fun r ↦ Fin.rev (σ.val k₁' r)) (fun r ↦ Fin.rev (σ.val k₂' r)) =
           superPairCoinv (fun _ ↦ s)
-            (fun r ↦ Fin.rev (σ.1 k₁ r)) (fun r ↦ Fin.rev (σ.1 k₂ r)) := by
+            (fun r ↦ Fin.rev (σ.val k₁ r)) (fun r ↦ Fin.rev (σ.val k₂ r)) := by
       subst e₁; subst e₂; rfl
     trans (∑ j₁ : Fin (μ.colLen 0), ∑ j₂ : Fin (μ.colLen 0), if j₂ < j₁ then
-      superPairCoinv (fun _ ↦ s) (fun r ↦ Fin.rev (σ.1 j₁ r))
-        (fun r ↦ Fin.rev (σ.1 j₂ r)) else 0)
+      superPairCoinv (fun _ ↦ s) (fun r ↦ Fin.rev (σ.val j₁ r))
+        (fun r ↦ Fin.rev (σ.val j₂ r)) else 0)
     · refine sum_congr rfl fun j₁ _ ↦ ?_
       rw [← Equiv.sum_comp Fin.revPerm]; refine sum_congr rfl fun j₂ _ ↦ ?_
       simp only [Fin.revPerm_apply, Fin.rev_lt_rev]
@@ -1177,7 +1180,7 @@ private theorem rename_rev_superPoly_eq_sum {m : ℕ} (s : Bool) (μ : YoungDiag
       by_cases h12 : j₁ < j₂
       · rw [ite_eq_left h12, dite_eq_left h12]
         exact (decColPair_eq_superPairCoinv_rev s (μ.rowLen_anti _ _ h12.le)
-          (σ.1 j₁) (σ.1 j₂) ((hP j₁ _).mp (σ.2 j₁)) ((hP j₂ _).mp (σ.2 j₂))).symm
+          (σ.val j₁) (σ.val j₂) ((hP j₁ _).mp (σ.property j₁)) ((hP j₂ _).mp (σ.property j₂))).symm
       · rw [ite_eq_right h12, dite_eq_right h12]
   · rw [← Equiv.prod_comp Fin.revPerm]; refine prod_congr rfl fun j _ ↦ ?_
     rw [map_prod]; exact prod_congr rfl fun r _ ↦ by simp [rename_X]; rfl
@@ -1189,11 +1192,11 @@ $$\omega H_\mu(X_m; t) = \sum_{\sigma \in \mathrm{HLStrictFilling}(m, \mu)}
 theorem dualTransformedHL_eq_sum_strictCoinv (R : Type*) [CommRing R] (m : ℕ) (μ : YoungDiagram)
     (t : R) : dualTransformedHL R m μ t = ∑ σ : HLStrictFilling m μ,
       C (t ^ hlStrictCoinv σ) *
-        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) := by
+        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) := by
   classical
   suffices huniv : dualTransformedHL ℤ[X] m μ Polynomial.X = ∑ σ : HLStrictFilling m μ,
       C ((Polynomial.X : ℤ[X]) ^ hlStrictCoinv σ) *
-        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) by
+        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) by
     have h := congrArg (MvPolynomial.map (Polynomial.eval₂RingHom (Int.castRingHom R) t)) huniv
     simpa only [map_dualTransformedHL, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, map_sum,
       map_mul, map_C, map_pow, map_prod, map_X] using h
@@ -1224,11 +1227,11 @@ $$H_\mu(X_m; t) = \sum_{\sigma \in \mathrm{HLCoinvFilling}(m, \mu)}
   t^{\mathrm{hlCoinv}(\sigma)} x^\sigma.$$ -/
 theorem transformedHL_eq_sum_coinv (R : Type*) [CommRing R] (m : ℕ) (μ : YoungDiagram) (t : R) :
     transformedHL R m μ t = ∑ σ : HLCoinvFilling m μ,
-      C (t ^ hlCoinv σ) * ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) := by
+      C (t ^ hlCoinv σ) * ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) := by
   classical
   suffices huniv : transformedHL ℤ[X] m μ Polynomial.X = ∑ σ : HLCoinvFilling m μ,
       C ((Polynomial.X : ℤ[X]) ^ hlCoinv σ) *
-        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) by
+        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) by
     have h := congrArg (MvPolynomial.map (Polynomial.eval₂RingHom (Int.castRingHom R) t)) huniv
     simpa only [map_transformedHL, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, map_sum,
       map_mul, map_C, map_pow, map_prod, map_X] using h
@@ -1275,7 +1278,7 @@ private theorem coeff_coeff_transformedHL_X {m : ℕ} (μ : YoungDiagram) (w : F
   refine sum_congr rfl fun lam _ ↦ ?_
   rw [eval₂_int_X, ← map_schurPoly lam (Polynomial.C : ℤ →+* ℤ[X]), Algebra.smul_def,
     MvPolynomial.algebraMap_eq, coeff_C_mul, coeff_map, Polynomial.coeff_mul_C,
-    coeff_smul, smul_eq_mul]
+    AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
 
 private theorem coeff_coeff_C_X_pow_mul_prod {m : ℕ} {μ : YoungDiagram} (c : ℕ)
     (f : (j : Fin (μ.colLen 0)) → Fin (μ.rowLen j) → Fin m) (w : Fin m →₀ ℕ) (k : ℕ) :
@@ -1306,9 +1309,9 @@ theorem natDegree_kostkaFoulkes_le_rowWeight {d : ℕ} (lam μ : d.Partition) :
     rw [transformedHL_ofPartition, coeff_sum, coeff_sum, poly_sum_coeff, poly_sum_coeff] at hEq
     rw [coeff_sum]; trans (∑ σ : HLCoinvFilling d (ofPartition μ),
       ((C ((Polynomial.X : ℤ[X]) ^ hlCoinv σ) * ∏ j : Fin ((ofPartition μ).colLen 0),
-        ∏ r : Fin ((ofPartition μ).rowLen j), X (σ.1 j r)).coeff w).coeff k)
+        ∏ r : Fin ((ofPartition μ).rowLen j), X (σ.val j r)).coeff w).coeff k)
     · rw [← hEq]; refine sum_congr rfl fun ξ _ ↦ ?_
-      rw [coeff_smul, smul_eq_mul]; symm
+      rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]; symm
       rw [eval₂_int_X, ← map_schurPoly ξ (Polynomial.C : ℤ →+* ℤ[X]), Algebra.smul_def,
         MvPolynomial.algebraMap_eq, coeff_C_mul, coeff_map, Polynomial.coeff_mul_C]
     · exact sum_eq_zero fun σ _ ↦ by
@@ -1415,10 +1418,10 @@ $$\widetilde{H}_\mu(X_m; t) = \sum_{\sigma \in \mathrm{HLCoinvFilling}(m, \mu)}
   t^{\mathrm{hlInv}(\sigma)} x^\sigma.$$ -/
 theorem modifiedHL_eq_sum_inv (R : Type*) [CommRing R] (m : ℕ) (μ : YoungDiagram) (t : R) :
     modifiedHL R m μ t = ∑ σ : HLCoinvFilling m μ,
-      C (t ^ hlInv σ) * ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) := by
+      C (t ^ hlInv σ) * ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) := by
   suffices huniv : modifiedHL ℤ[X] m μ Polynomial.X = ∑ σ : HLCoinvFilling m μ,
       C ((Polynomial.X : ℤ[X]) ^ hlInv σ) *
-        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.1 j r) by
+        ∏ j : Fin (μ.colLen 0), ∏ r : Fin (μ.rowLen j), X (σ.val j r) by
     have h := congrArg (MvPolynomial.map (Polynomial.eval₂RingHom (Int.castRingHom R) t)) huniv
     simpa only [map_modifiedHL, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, map_sum,
       map_mul, map_C, map_pow, map_prod, map_X] using h
@@ -1437,7 +1440,8 @@ theorem modifiedHL_eq_sum_inv (R : Type*) [CommRing R] (m : ℕ) (μ : YoungDiag
         coeff_modifiedKostkaFoulkes, ofPartition_shapePartition]
     simp_rw [hterm]
     by_cases hj : j ≤ μ.rowWeight
-    · simp only [hj, ↓reduceIte, coeff_coeff_transformedHL_X, coeff_sum, coeff_smul, smul_eq_mul]
+    · simp only [hj, ↓reduceIte, coeff_coeff_transformedHL_X, coeff_sum,
+        AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
     · simp [hj]
   rw [hL, transformedHL_eq_sum_coinv ℤ[X] m μ Polynomial.X, coeff_sum, coeff_sum,
     poly_sum_coeff, poly_sum_coeff]
@@ -1465,12 +1469,12 @@ theorem modifiedHL_eq_sum_inv (R : Type*) [CommRing R] (m : ℕ) (μ : YoungDiag
     simp [rowLen_singleCol]
   rw [huniq, sum_singleton, show hlCoinv σ₀ = 0 from by
     rw [hlCoinv_def]; exact sum_eq_zero fun j₁ _ ↦ sum_eq_zero fun j₂ _ ↦
-      dite_eq_right (by have := j₁.2; have := j₂.2; omega),
+      dite_eq_right (by have := j₁.isLt; have := j₂.isLt; omega),
     pow_zero, map_one, one_mul, Finset.prod_eq_single ⟨0, by omega⟩
-      (fun j _ hne ↦ absurd (Fin.ext (by have := j.2; omega)) hne)
+      (fun j _ hne ↦ absurd (Fin.ext (by have := j.isLt; omega)) hne)
       (fun h ↦ absurd (mem_univ _) h),
     Finset.prod_eq_single ⟨0, by omega⟩
-      (fun r _ hne ↦ absurd (Fin.ext (by have := r.2; omega)) hne)
+      (fun r _ hne ↦ absurd (Fin.ext (by have := r.isLt; omega)) hne)
       (fun h ↦ absurd (mem_univ _) h)]
 
 /-- Non-vacuity witness: `transformedHL R 1 (singleCol 1) t ≠ 0` over `[Nontrivial R]`. -/

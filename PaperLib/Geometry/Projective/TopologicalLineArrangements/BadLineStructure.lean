@@ -22,6 +22,8 @@ arrangement:
 
 - J. Csima and E. T. Sawyer, *There exist $6n/13$ ordinary points*, Discrete Comput. Geom. **9**
   (1993), 187–202, DOI `10.1007/BF02189318`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,11 +65,11 @@ lemma mem_pair_of_isLineAdjacent_at_arc
     (hmin_v : R.Φ (R.C.arc m s_min) ∈ vertices 𝒜) (hmax_v : R.Φ (R.C.arc m s_max) ∈ vertices 𝒜)
     (hverts : ∀ s ∈ Ioo (0 : I) 1, R.Φ (R.C.arc m s) ∈ vertices 𝒜 → s ∈ Icc s_min s_max)
     {u : ℙ ℝ (Fin 3 → ℝ)}
-    (hadj : IsLineAdjacent 𝒜 (R.eL m.castSucc).1
+    (hadj : IsLineAdjacent 𝒜 (R.eL m.castSucc).val
       (R.Φ (R.C.param (Circle.exp (R.C.angle m)) : ℂ)) u) :
     u = R.Φ (R.C.arc m s_min) ∨ u = R.Φ (R.C.arc m s_max) := by
   obtain ⟨hne_qu, _, hu_vert, γ, hγ_sub, hγ_miss⟩ := hadj
-  let Lm := (R.eL m.castSucc).1
+  let Lm := (R.eL m.castSucc).val
   let q := R.Φ (R.C.param (Circle.exp (R.C.angle m)) : ℂ)
   have hLm_ne : Lm ≠ L₀ := fun h ↦
     Fin.castSucc_ne_last m
@@ -80,7 +82,7 @@ lemma mem_pair_of_isLineAdjacent_at_arc
     ext p; constructor
     · intro hp
       by_cases hpL : p ∈ L₀
-      · have huniq := isLineArrangement_iff.mp harr Lm (R.eL m.castSucc).2 L₀ hL₀ hLm_ne
+      · have huniq := isLineArrangement_iff.mp harr Lm (R.eL m.castSucc).property L₀ hL₀ hLm_ne
         have hpq : p = q := (huniq.choose_spec.2 _ ⟨hp, hpL⟩).trans
           (huniq.choose_spec.2 _ ⟨hq_mem, R.Φ_param_mem _⟩).symm
         exact ⟨R.C.arc m 0, ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩, by rw [(R.C.arc m).source, hpq]⟩
@@ -88,9 +90,9 @@ lemma mem_pair_of_isLineAdjacent_at_arc
         obtain ⟨s, hs, rfl⟩ := (R.Φ_arc_char m z).mpr ⟨hzI, hp⟩
         exact ⟨R.C.arc m s, ⟨s, Ioo_subset_Icc_self hs, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨s, _, rfl⟩, rfl⟩
-      rcases eq_or_lt_of_le (show (0 : I) ≤ s from s.2.1) with rfl | hs0
+      rcases eq_or_lt_of_le (show (0 : I) ≤ s from s.property.1) with rfl | hs0
       · rw [(R.C.arc m).source]; exact hq_mem
-      · rcases eq_or_lt_of_le (show s ≤ (1 : I) from s.2.2) with rfl | hs1
+      · rcases eq_or_lt_of_le (show s ≤ (1 : I) from s.property.2) with rfl | hs1
         · rw [(R.C.arc m).target]
           have h1 : R.Φ (R.C.param (-Circle.exp (R.C.angle m)) : ℂ) = q :=
             (R.Φ_param_eq_iff _ _).mpr (Or.inr rfl)
@@ -98,7 +100,7 @@ lemma mem_pair_of_isLineAdjacent_at_arc
         · exact ((R.Φ_arc_char m _).mp ⟨s, ⟨hs0, hs1⟩, rfl⟩).2
   have hu_Lm : u ∈ Lm := γ.target ▸ hγ_sub ⟨1, rfl⟩
   have hu_notL₀ : u ∉ L₀ := fun huL₀ ↦ by
-    have huniq := isLineArrangement_iff.mp harr Lm (R.eL m.castSucc).2 L₀ hL₀ hLm_ne
+    have huniq := isLineArrangement_iff.mp harr Lm (R.eL m.castSucc).property L₀ hL₀ hLm_ne
     exact hne_qu ((huniq.choose_spec.2 _ ⟨hq_mem, R.Φ_param_mem _⟩).trans
       (huniq.choose_spec.2 _ ⟨hu_Lm, huL₀⟩).symm)
   obtain ⟨zu, hzuI, rfl⟩ := R.Φ_bij_inside.surjOn hu_notL₀
@@ -119,9 +121,9 @@ lemma mem_pair_of_isLineAdjacent_at_arc
   have hcov : Lm ⊆ K_mid ∪ K_out := by
     rw [hLm_eq]; rintro _ ⟨_, ⟨s, -, rfl⟩, rfl⟩
     by_cases h1 : s ≤ s_min
-    · exact Or.inr ⟨_, ⟨s, Or.inl ⟨s.2.1, h1⟩, rfl⟩, rfl⟩
+    · exact Or.inr ⟨_, ⟨s, Or.inl ⟨s.property.1, h1⟩, rfl⟩, rfl⟩
     · by_cases h2 : s_max ≤ s
-      · exact Or.inr ⟨_, ⟨s, Or.inr ⟨h2, s.2.2⟩, rfl⟩, rfl⟩
+      · exact Or.inr ⟨_, ⟨s, Or.inr ⟨h2, s.property.2⟩, rfl⟩, rfl⟩
       · exact Or.inl ⟨_, ⟨s, ⟨le_of_not_ge h1, le_of_not_ge h2⟩, rfl⟩, rfl⟩
   have hq_not_mid : q ∉ K_mid := by
     rintro ⟨_, ⟨s, hs, rfl⟩, hEq⟩
@@ -129,9 +131,9 @@ lemma mem_pair_of_isLineAdjacent_at_arc
     exact R.Φ_bij_inside.mapsTo (R.C.arc_interior m s hsI) (hEq.symm ▸ R.Φ_param_mem _)
   have hu_not_out : R.Φ (R.C.arc m su) ∉ K_out := by
     rintro ⟨_, ⟨s, hs, rfl⟩, hEq⟩
-    rcases eq_or_lt_of_le (show (0 : I) ≤ s from s.2.1) with rfl | hs0
+    rcases eq_or_lt_of_le (show (0 : I) ≤ s from s.property.1) with rfl | hs0
     · rw [(R.C.arc m).source] at hEq; exact hu_notL₀ (hEq ▸ R.Φ_param_mem _)
-    · rcases eq_or_lt_of_le (show s ≤ (1 : I) from s.2.2) with rfl | hs1
+    · rcases eq_or_lt_of_le (show s ≤ (1 : I) from s.property.2) with rfl | hs1
       · rw [(R.C.arc m).target] at hEq; exact hu_notL₀ (hEq ▸ R.Φ_param_mem _)
       · have hs_eq : s = su := R.C.arc_injective m
           (R.Φ_bij_inside.injOn (R.C.arc_interior m s ⟨hs0, hs1⟩) (R.C.arc_interior m su hsuI) hEq)
@@ -142,10 +144,10 @@ lemma mem_pair_of_isLineAdjacent_at_arc
   have hinter_sub : K_mid ∩ K_out ⊆ {R.Φ (R.C.arc m s_min), R.Φ (R.C.arc m s_max)} := by
     rintro p ⟨⟨_, ⟨s₁, hs₁, rfl⟩, rfl⟩, ⟨_, ⟨s₂, hs₂, rfl⟩, hEq⟩⟩
     have hs₁I : s₁ ∈ Ioo (0 : I) 1 := ⟨hmin.1.trans_le hs₁.1, hs₁.2.trans_lt hmax.2⟩
-    rcases eq_or_lt_of_le (show (0 : I) ≤ s₂ from s₂.2.1) with rfl | hs20
+    rcases eq_or_lt_of_le (show (0 : I) ≤ s₂ from s₂.property.1) with rfl | hs20
     · rw [(R.C.arc m).source] at hEq
       exact False.elim (R.Φ_bij_inside.mapsTo (R.C.arc_interior m s₁ hs₁I) (hEq ▸ R.Φ_param_mem _))
-    · rcases eq_or_lt_of_le (show s₂ ≤ (1 : I) from s₂.2.2) with rfl | hs21
+    · rcases eq_or_lt_of_le (show s₂ ≤ (1 : I) from s₂.property.2) with rfl | hs21
       · rw [(R.C.arc m).target] at hEq
         exact False.elim
           (R.Φ_bij_inside.mapsTo (R.C.arc_interior m s₁ hs₁I) (hEq ▸ R.Φ_param_mem _))
@@ -221,7 +223,7 @@ lemma mem_pair_of_isLineAdjacent_at_boundary
   let f : ℝ → ℙ ℝ (Fin 3 → ℝ) := fun θ ↦ R.Φ (R.C.param (Circle.exp θ) : ℂ)
   have hf_cont : Continuous f :=
     R.continuous_Φ.comp
-      (continuous_subtype_val.comp (R.C.param.continuous.comp Circle.exp.continuous))
+      (continuous_subtypeVal.comp (R.C.param.continuous.comp Circle.exp.continuous))
   have hL₀_eq : L₀ = f '' Icc 0 Real.pi := by
     ext p; constructor
     · intro hp
@@ -260,12 +262,13 @@ lemma mem_pair_of_isLineAdjacent_at_boundary
     let v : ↥(vertices 𝒜) := ⟨u, hu_vert⟩
     rcases h : R.eV.symm v with z | θ
     · exfalso
-      have hv_eq : R.Φ z.1 = u := by
+      have hv_eq : R.Φ z.val = u := by
         rw [← R.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R.eV.apply_symm_apply v)
-      exact R.Φ_bij_inside.mapsTo (R.C.affineVertices_subset_jordanInside z.2) (hv_eq.symm ▸ hu_L₀)
-    · obtain ⟨mu, hmu⟩ := θ.2
+      exact R.Φ_bij_inside.mapsTo (R.C.affineVertices_subset_jordanInside z.property)
+          (hv_eq.symm ▸ hu_L₀)
+    · obtain ⟨mu, hmu⟩ := θ.property
       refine ⟨mu, ?_⟩
-      have hv_eq : (R.eV (.inr θ)).1 = u := by
+      have hv_eq : (R.eV (.inr θ)).val = u := by
         rw [← h]; exact congrArg Subtype.val (R.eV.apply_symm_apply v)
       rw [← hv_eq, R.Φ_eV_inr θ, hmu]
   have hmu_ne0 : mu ≠ m₀ := fun h ↦ hne_qu (hmu_eq.trans (h ▸ rfl)).symm
@@ -334,9 +337,9 @@ lemma mem_pair_of_isLineAdjacent_at_boundary
       · have := hf_eq_of_Ioo ⟨hθ₂.1.trans_le h2, hpi'⟩ haI hEq
         exact Or.inr (by rw [show a = θ₂ by linarith [ha.2, h2]]; rfl)
   have h1_v : f θ₁ ∈ vertices 𝒜 := by
-    have := (R.eV (.inr ⟨θ₁, m₁, rfl⟩)).2; rwa [R.Φ_eV_inr] at this
+    have := (R.eV (.inr ⟨θ₁, m₁, rfl⟩)).property; rwa [R.Φ_eV_inr] at this
   have h2_v : f θ₂ ∈ vertices 𝒜 := by
-    have := (R.eV (.inr ⟨θ₂, m₂, rfl⟩)).2; rwa [R.Φ_eV_inr] at this
+    have := (R.eV (.inr ⟨θ₂, m₂, rfl⟩)).property; rwa [R.Φ_eV_inr] at this
   have hS_sub : γ '' Ioo (0 : I) 1 ⊆ K_midᶜ ∪ K_outᶜ := by
     rintro p ⟨t, ht, rfl⟩
     by_contra hnot_u
@@ -403,8 +406,8 @@ lemma isLineAdjacent_boundary_of_no_between
     rcases hEq with ha | hb
     · linarith [circle_exp_eq_of_mem_Ioo h1 h2 ha]
     · exact circle_exp_ne_neg_of_mem_Ioo h1 h2 hb
-  · have := (R.eV (.inr ⟨R.C.angle m₁, m₁, rfl⟩)).2; rwa [R.Φ_eV_inr] at this
-  · have := (R.eV (.inr ⟨R.C.angle m₂, m₂, rfl⟩)).2; rwa [R.Φ_eV_inr] at this
+  · have := (R.eV (.inr ⟨R.C.angle m₁, m₁, rfl⟩)).property; rwa [R.Φ_eV_inr] at this
+  · have := (R.eV (.inr ⟨R.C.angle m₂, m₂, rfl⟩)).property; rwa [R.Φ_eV_inr] at this
   · rintro _ ⟨s, rfl⟩
     have hmem : γ s ∈ range γ := ⟨s, rfl⟩
     rw [hγ_range] at hmem
@@ -426,11 +429,11 @@ lemma isLineAdjacent_boundary_of_no_between
       change R.Φ (γ s) ∈ vertices 𝒜 at hv; rwa [← hθ_eq] at hv
     let v : ↥(vertices 𝒜) := ⟨R.Φ (R.C.param (Circle.exp θ) : ℂ), hv'⟩
     rcases h : R.eV.symm v with z | φ
-    · have hv_eq : R.Φ z.1 = R.Φ (R.C.param (Circle.exp θ) : ℂ) := by
+    · have hv_eq : R.Φ z.val = R.Φ (R.C.param (Circle.exp θ) : ℂ) := by
         rw [← R.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R.eV.apply_symm_apply v)
-      exact R.Φ_bij_inside.mapsTo (R.C.affineVertices_subset_jordanInside z.2)
+      exact R.Φ_bij_inside.mapsTo (R.C.affineVertices_subset_jordanInside z.property)
         (hv_eq.symm ▸ R.Φ_param_mem _)
-    · obtain ⟨k, hk⟩ := φ.2
+    · obtain ⟨k, hk⟩ := φ.property
       have hv_eq : R.Φ (R.C.param (Circle.exp (R.C.angle k)) : ℂ) =
           R.Φ (R.C.param (Circle.exp θ) : ℂ) := by
         have h1' := congrArg Subtype.val (R.eV.apply_symm_apply v)
@@ -501,12 +504,12 @@ theorem bad_line_adjacent_multiplicity_three
     let v : ↥(vertices 𝒜) := ⟨p, (mem_ordinaryVerticesOn_iff.mp hp_ord).1⟩
     rcases h : R₀.eV.symm v with z | θ
     · exfalso
-      have hv_eq : R₀.Φ z.1 = p := by
+      have hv_eq : R₀.Φ z.val = p := by
         rw [← R₀.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R₀.eV.apply_symm_apply v)
-      exact R₀.Φ_bij_inside.mapsTo (R₀.C.affineVertices_subset_jordanInside z.2)
+      exact R₀.Φ_bij_inside.mapsTo (R₀.C.affineVertices_subset_jordanInside z.property)
         (hv_eq.symm ▸ (mem_ordinaryVerticesOn_iff.mp hp_ord).2.2)
-    · obtain ⟨m_p, hm_p⟩ := θ.2
-      have hv_eq : (R₀.eV (.inr θ)).1 = p := by
+    · obtain ⟨m_p, hm_p⟩ := θ.property
+      have hv_eq : (R₀.eV (.inr θ)).val = p := by
         rw [← h]; exact congrArg Subtype.val (R₀.eV.apply_symm_apply v)
       exact ⟨m_p, by rw [← hv_eq, R₀.Φ_eV_inr θ, hm_p]⟩
   obtain ⟨m_p, hm_p⟩ := hex_mp
@@ -529,15 +532,15 @@ theorem bad_line_adjacent_multiplicity_three
     rw [S.eSort.apply_symm_apply] at hle
     exact not_lt_of_ge hle hlt
   -- Locate wire `iq` corresponding to `L_q`
-  have hLq_wire : ∃ mq : Fin (𝒜.ncard - 1), (R.eL mq.castSucc).1 = L_q := by
+  have hLq_wire : ∃ mq : Fin (𝒜.ncard - 1), (R.eL mq.castSucc).val = L_q := by
     let a : Fin (𝒜.ncard - 1 + 1) := R.eL.symm ⟨L_q, hLq⟩
-    have hMa : (R.eL a).1 = L_q := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L_q, hLq⟩)
+    have hMa : (R.eL a).val = L_q := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L_q, hLq⟩)
     revert hMa
     refine Fin.lastCases (fun hMa ↦ False.elim (hLq_ne (by rw [← hMa, R.eL_last])))
       (fun m hMa ↦ ⟨m, hMa⟩) a
   obtain ⟨mq, hmq_L⟩ := hLq_wire
   let iq : Fin (𝒜.ncard - 1) := S.eSort.symm mq
-  have hiq_L : (R.eL (S.eSort iq).castSucc).1 = L_q := by simpa [iq] using hmq_L
+  have hiq_L : (R.eL (S.eSort iq).castSucc).val = L_q := by simpa [iq] using hmq_L
   have hq_eq : R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort iq))) : ℂ) = q := by
     have hmem_v : R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort iq))) : ℂ) ∈ L_q := by
       have hm := (R.hinc (.inr ⟨R.C.angle (S.eSort iq), S.eSort iq, rfl⟩)
@@ -546,19 +549,19 @@ theorem bad_line_adjacent_multiplicity_three
     obtain ⟨u, -, huniq⟩ := isLineArrangement_iff.mp hcross.isLineArrangement L_q hLq L₀ hL₀ hLq_ne
     exact (huniq _ ⟨hmem_v, R.Φ_param_mem _⟩).trans (huniq _ ⟨hq_Lq, hq_L₀⟩).symm
   have hp_in_R : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) = p := by
-    have hne_L : (R₀.eL m_p.castSucc).1 ≠ L₀ := fun h ↦
+    have hne_L : (R₀.eL m_p.castSucc).val ≠ L₀ := fun h ↦
       Fin.castSucc_ne_last m_p
         (R₀.eL.injective (Subtype.ext (h.trans (congrArg Subtype.val R₀.eL_last.symm))))
-    have h1 : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) ∈ (R₀.eL m_p.castSucc).1 := by
+    have h1 : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) ∈ (R₀.eL m_p.castSucc).val := by
       have hm := (R.hinc (.inr ⟨R.C.angle m_p, m_p, rfl⟩) m_p.castSucc).mp
         ((R.C.memVertex_inr_castSucc _ m_p).mpr rfl)
       rwa [R.Φ_eV_inr, R₀.rotate_eL φ hφ_pi hφ_av] at hm
-    have h2 : p ∈ (R₀.eL m_p.castSucc).1 := by
+    have h2 : p ∈ (R₀.eL m_p.castSucc).val := by
       have hm := (R₀.hinc (.inr ⟨R₀.C.angle m_p, m_p, rfl⟩) m_p.castSucc).mp
         ((R₀.C.memVertex_inr_castSucc _ m_p).mpr rfl)
       rwa [R₀.Φ_eV_inr, hm_p] at hm
     obtain ⟨u, -, huniq⟩ := isLineArrangement_iff.mp hcross.isLineArrangement
-      _ (R₀.eL m_p.castSucc).2 L₀ hL₀ hne_L
+      _ (R₀.eL m_p.castSucc).property L₀ hL₀ hne_L
     exact (huniq _ ⟨h1, R.Φ_param_mem _⟩).trans
       (huniq _ ⟨h2, (mem_ordinaryVerticesOn_iff.mp hp_ord).2.2⟩).symm
   have huniq_iq : ∀ k, R.C.angle k = R.C.angle (S.eSort iq) → k = S.eSort iq :=
@@ -799,10 +802,10 @@ theorem bad_line_adjacent_multiplicity_three
   let v_last := R.Φ (S.evtVert tlast)
   let v_prev := R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort ia1))) : ℂ)
   let v_next := R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort ia3))) : ℂ)
-  let a₁ := (R.eL (S.eSort ia1).castSucc).1
-  let a₃ := (R.eL (S.eSort ia3).castSucc).1
-  let c₁ := (R.eL (S.eSort ic1).castSucc).1
-  let c₃ := (R.eL (S.eSort ic3).castSucc).1
+  let a₁ := (R.eL (S.eSort ia1).castSucc).val
+  let a₃ := (R.eL (S.eSort ia3).castSucc).val
+  let c₁ := (R.eL (S.eSort ic1).castSucc).val
+  let c₃ := (R.eL (S.eSort ic3).castSucc).val
   have hvf_ne_vl : v_first ≠ v_last := fun h ↦
     ht_ne (S.evtVert_inj (R.Φ_bij_inside.injOn
       (R.C.affineVertices_subset_jordanInside (S.evtVert_mem t₀))
@@ -820,16 +823,16 @@ theorem bad_line_adjacent_multiplicity_three
     let v : ↥(vertices 𝒜) := ⟨R.Φ (R.C.arc (S.eSort iq) s), hv⟩
     have haff : R.C.arc (S.eSort iq) s ∈ R.C.affineVertices := by
       rcases h : R.eV.symm v with z | θ
-      · have hz_eq : R.Φ z.1 = R.Φ (R.C.arc (S.eSort iq) s) := by
+      · have hz_eq : R.Φ z.val = R.Φ (R.C.arc (S.eSort iq) s) := by
           rw [← R.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R.eV.apply_symm_apply v)
-        have := R.Φ_bij_inside.injOn (R.C.affineVertices_subset_jordanInside z.2)
+        have := R.Φ_bij_inside.injOn (R.C.affineVertices_subset_jordanInside z.property)
           (R.C.arc_interior _ s hs) hz_eq
-        exact this ▸ z.2
+        exact this ▸ z.property
       · exfalso
         have hL : R.Φ (R.C.arc (S.eSort iq) s) ∈ L₀ := by
           have hv_eq := congrArg Subtype.val (R.eV.apply_symm_apply v)
           rw [h, R.Φ_eV_inr] at hv_eq
-          change R.Φ (R.C.param (Circle.exp θ.1) : ℂ) = R.Φ (R.C.arc (S.eSort iq) s) at hv_eq
+          change R.Φ (R.C.param (Circle.exp θ.val) : ℂ) = R.Φ (R.C.arc (S.eSort iq) s) at hv_eq
           exact hv_eq ▸ R.Φ_param_mem _
         exact R.Φ_bij_inside.mapsTo (R.C.arc_interior _ s hs) hL
     obtain ⟨t', ht'⟩ := S.evtVert_surj _ haff
@@ -868,8 +871,8 @@ theorem bad_line_adjacent_multiplicity_three
         rw [(R.C.arc (S.eSort iq)).target, (R.Φ_param_eq_iff _ _).mpr (Or.inr rfl), hq_eq]
         exact hq_Lq
       · have hsI : s ∈ Ioo (0 : I) 1 :=
-          ⟨lt_of_le_of_ne (show (0 : I) ≤ s from s.2.1) (Ne.symm hs0),
-            lt_of_le_of_ne (show s ≤ (1 : I) from s.2.2) hs1⟩
+          ⟨lt_of_le_of_ne (show (0 : I) ≤ s from s.property.1) (Ne.symm hs0),
+            lt_of_le_of_ne (show s ≤ (1 : I) from s.property.2) hs1⟩
         exact hiq_L ▸ ((R.Φ_arc_char (S.eSort iq) _).mp ⟨s, hsI, rfl⟩).2
   have hadj_q_vf : IsLineAdjacent 𝒜 L_q q v_first := by
     refine ⟨hq_ne_vf, hq_vert, mem_vertices_evtVert R S t₀, ?_⟩
@@ -943,14 +946,15 @@ theorem bad_line_adjacent_multiplicity_three
         rwa [← hs_eq] at hvr
       have hbounds := hverts_iq s ⟨hsmax_Ioo.1.trans hs_Ioo.1, hs_Ioo.2⟩ hvr'
       exact not_lt.mpr hbounds.2 hs_Ioo.1
-  have hne_L₀ : ∀ k : Fin (𝒜.ncard - 1), (R.eL (S.eSort k).castSucc).1 ≠ L₀ := fun k h ↦
+  have hne_L₀ : ∀ k : Fin (𝒜.ncard - 1), (R.eL (S.eSort k).castSucc).val ≠ L₀ := fun k h ↦
     Fin.castSucc_ne_last (S.eSort k)
       (R.eL.injective (Subtype.ext (h.trans (congrArg Subtype.val R.eL_last.symm))))
   have hne_wire : ∀ k₁ k₂ : Fin (𝒜.ncard - 1), k₁ ≠ k₂ →
-      (R.eL (S.eSort k₁).castSucc).1 ≠ (R.eL (S.eSort k₂).castSucc).1 := fun k₁ k₂ hne h ↦
+      (R.eL (S.eSort k₁).castSucc).val ≠ (R.eL (S.eSort k₂).castSucc).val := fun k₁ k₂ hne h ↦
     hne (S.eSort.injective (Fin.castSucc_injective _ (R.eL.injective (Subtype.ext h))))
   have hmem_bnd : ∀ k : Fin (𝒜.ncard - 1),
-      R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort k))) : ℂ) ∈ (R.eL (S.eSort k).castSucc).1 := by
+      R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort k))) : ℂ) ∈ (R.eL
+          (S.eSort k).castSucc).val := by
     intro k
     have hm := (R.hinc (.inr ⟨R.C.angle (S.eSort k), S.eSort k, rfl⟩)
       (S.eSort k).castSucc).mp ((R.C.memVertex_inr_castSucc _ _).mpr rfl)
@@ -964,7 +968,7 @@ theorem bad_line_adjacent_multiplicity_three
     hadj_q_vf, hadj_q_vl, hadj_Lq, hvp_ne_vn,
     hq_eq ▸ isLineAdjacent_symm (isLineAdjacent_boundary_of_no_between R hang_a1_q hno_a1_q),
     hq_eq ▸ isLineAdjacent_boundary_of_no_between R hang_q_a3 hno_q_a3,
-    (R.eL _).2, (R.eL _).2, (R.eL _).2, (R.eL _).2,
+    (R.eL _).property, (R.eL _).property, (R.eL _).property, (R.eL _).property,
     hne_L₀ ia1, hiq_L ▸ hne_wire ia1 iq (fun h ↦ hang_a1_q.ne (by rw [h])),
     hne_L₀ ia3, hiq_L ▸ hne_wire ia3 iq (fun h ↦ hang_q_a3.ne' (by rw [h])),
     hne_wire ia1 ia3 (fun h ↦ (hang_a1_q.trans hang_q_a3).ne (by rw [h])),

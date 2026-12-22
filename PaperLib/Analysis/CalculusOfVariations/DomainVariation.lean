@@ -54,6 +54,12 @@ domain-variation formulas under localized $C^1$ perturbations of the identity:
   `PaperLib.Calculus.hasEulerianShapeDeriv_domainIntegral_of_gaussGreen`,
   `PaperLib.Calculus.hasShapeGradient_domainIntegral_of_gaussGreen`,
   `PaperLib.Calculus.exists_ball_shapeDeriv_benchmarks`.
+
+## References
+
+* Shafeequdheen P, Jyotiranjan Nayak, Vijayakrishna Rowthu, *Shape Gradient Based Non-Parametric
+  Mumford-Shah Segmentation Without Level Sets*, arXiv:2505.01791 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

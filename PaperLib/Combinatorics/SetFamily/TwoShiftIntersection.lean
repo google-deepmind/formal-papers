@@ -117,7 +117,7 @@ private lemma card_le_card_shadow_iterate_of_le_fin :
   | n, k, t, s, 𝒜, hst, htk, h𝒜, h𝒜t => by
     by_cases hne : 𝒜 = ∅
     · subst hne; simp
-    obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp hne
     have hkn : k ≤ n := by rw [← h𝒜 hA₀]; simpa using A₀.card_le_univ
     rcases eq_or_lt_of_le htk with rfl | htk_lt
     · have hle1 : #𝒜 ≤ 1 := by
@@ -262,7 +262,7 @@ theorem card_le_card_shadow_iterate_of_le_of_isTIntersecting
   have hsubU : ∀ ⦃A : Finset α⦄, A ∈ 𝒜 → A ⊆ U := fun A hA ↦ le_sup (f := id) hA
   let e : {x // x ∈ U} ≃ Fin #U := Fintype.equivFinOfCardEq (Fintype.card_coe U)
   let emb : Fin #U ↪ α :=
-    ⟨fun i ↦ (e.symm i).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+    ⟨fun i ↦ (e.symm i).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
   let toFin (S : Finset α) : Finset (Fin #U) := univ.filter fun i : Fin #U ↦ emb i ∈ S
   have hmap_toFin {S : Finset α} (hSU : S ⊆ U) : (toFin S).map emb = S := by
     ext a; rw [mem_map]
@@ -270,7 +270,7 @@ theorem card_le_card_shadow_iterate_of_le_of_isTIntersecting
     · rintro ⟨i, hi, rfl⟩; exact (mem_filter.mp hi).2
     · intro ha
       have hemb : emb (e ⟨a, hSU ha⟩) = a := by
-        change (e.symm (e ⟨a, hSU ha⟩)).1 = a; simp
+        change (e.symm (e ⟨a, hSU ha⟩)).val = a; simp
       exact ⟨e ⟨a, hSU ha⟩, mem_filter.mpr ⟨mem_univ _, hemb.symm ▸ ha⟩, hemb⟩
   have hcard_toFin {S : Finset α} (hSU : S ⊆ U) : #(toFin S) = #S := by
     rw [← card_map emb, hmap_toFin hSU]
@@ -964,8 +964,8 @@ private lemma ak_card_a2_add_d1_le {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 * k ≤ n
     rw [← Nat.choose_symm (by omega : k - 3 ≤ k - 2), show k - 2 - (k - 3) = 1 by omega,
       Nat.choose_one_right] at h
     simp only [Nat.choose_one_right, Nat.choose_self, Nat.choose_zero_right, mul_one] at h; omega
-  obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr ha2
-  obtain ⟨B₀, hB₀⟩ := nonempty_iff_ne_empty.mpr hd1
+  obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp ha2
+  obtain ⟨B₀, hB₀⟩ := ne_empty_iff_nonempty.mp hd1
   have h1 := ak_card_a2_le_q_of_d1 hk h2k ht hB₀
   have h2 := ak_card_d1_le_a_of_a2 hk h2k ht hA₀
   omega
@@ -987,8 +987,8 @@ private lemma ak_card_b2_add_c1_le {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 * k ≤ n
     rw [← Nat.choose_symm (by omega : k - 3 ≤ k - 2), show k - 2 - (k - 3) = 1 by omega,
       Nat.choose_one_right] at h
     simp only [Nat.choose_one_right, Nat.choose_self, Nat.choose_zero_right, mul_one] at h; omega
-  obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr hb2
-  obtain ⟨B₀, hB₀⟩ := nonempty_iff_ne_empty.mpr hc1
+  obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp hb2
+  obtain ⟨B₀, hB₀⟩ := ne_empty_iff_nonempty.mp hc1
   have hle_b2 : #(akBlock n k ℒ (k - 2) 0 1 1) ≤ q := by
     have h := card_le_prod_of_parts (n := n) (k := k) (ℱ := akBlock n k ℒ (k - 2) 0 1 1)
       (ℱS := {akS n k}) (ℱM := {∅}) (ℱP := {B₀ ∩ akP n k}) (ℱQ := (akQ n k).powersetCard 1)
@@ -1131,7 +1131,7 @@ private lemma ak_case_b1_empty {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 * k ≤ n)
     · rw [hc2, card_empty] at hsum
       refine le_trans ?_ (le_max_right _ _)
       rw [hF2]; omega
-    · obtain ⟨Y₀, hY₀⟩ := nonempty_iff_ne_empty.mpr hc2
+    · obtain ⟨Y₀, hY₀⟩ := ne_empty_iff_nonempty.mp hc2
       have hC2_sub : #(akBlock n k ℒ (k - 3) 2 0 1) ≤ 2 * q := by
         by_cases ha_eq2 : a = 2
         · rw [ha_eq2] at hC2; exact hC2
@@ -1211,7 +1211,7 @@ private lemma ak_case_b1_empty {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 * k ≤ n)
     · rw [hd1, card_empty] at hsum
       refine le_trans ?_ (le_max_left _ _)
       rw [hF1]; omega
-    · obtain ⟨B₀, hB₀⟩ := nonempty_iff_ne_empty.mpr hd1
+    · obtain ⟨B₀, hB₀⟩ := ne_empty_iff_nonempty.mp hd1
       have hC2_q : #(akBlock n k ℒ (k - 3) 2 0 1) ≤ q :=
         ak_card_c2_le_q_of_same_s hk h2k (fun Y hY ↦ ak_same_s_of_c2_d1 hk ht hY hB₀)
       by_cases ha2 : akBlock n k ℒ (k - 2) 1 0 1 = ∅
@@ -1219,14 +1219,14 @@ private lemma ak_case_b1_empty {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 * k ≤ n)
         have ha_aq : a ≤ a * q := Nat.le_mul_of_pos_right a (by omega)
         refine le_trans ?_ (le_max_left _ _)
         rw [hF1]; omega
-      · obtain ⟨A₀, hA₀⟩ := nonempty_iff_ne_empty.mpr ha2
+      · obtain ⟨A₀, hA₀⟩ := ne_empty_iff_nonempty.mp ha2
         have hA2_q : #(akBlock n k ℒ (k - 2) 1 0 1) ≤ q := ak_card_a2_le_q_of_d1 hk h2k ht hB₀
         by_cases hc2 : akBlock n k ℒ (k - 3) 2 0 1 = ∅
         · rw [hc2, card_empty] at hsum
           have hD1_a : #(akBlock n k ℒ (k - 3) 1 2 0) ≤ a := ak_card_d1_le_a_of_a2 hk h2k ht hA₀
           refine le_trans ?_ (le_max_left _ _)
           rw [hF1]; omega
-        · obtain ⟨Y₀, hY₀⟩ := nonempty_iff_ne_empty.mpr hc2
+        · obtain ⟨Y₀, hY₀⟩ := ne_empty_iff_nonempty.mp hc2
           have hD1_1 : #(akBlock n k ℒ (k - 3) 1 2 0) ≤ 1 := by
             have h := card_le_prod_of_parts (n := n) (k := k) (ℱ := akBlock n k ℒ (k - 3) 1 2 0)
               (ℱS := {Y₀ ∩ akS n k}) (ℱM := {A₀ ∩ akM n k}) (ℱP := {akP n k}) (ℱQ := {∅})

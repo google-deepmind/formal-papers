@@ -9,6 +9,7 @@ import PaperLib.Analysis.BanachLocalTheory.BanachMazur
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Convex.Gauge.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
 
 /-!
@@ -64,6 +65,11 @@ subgroups:
   `ConvexBody.banachMazurDist_unitSquareEuclideanFinTwo_closedBall`,
   `ConvexBody.one_lt_banachMazurDist_unitSquareEuclideanFinTwo_closedBall`,
   `ConvexBody.not_isOriginEllipsoid_unitSquareEuclideanFinTwo`.
+
+## References
+
+* Dmitry Ryabogin, Artem Zvavitch, *Zonoids whose polars are zonoids: the Banach--Mazur distance
+  need not tend to one*, arXiv:2609.10852 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,27 +88,6 @@ private noncomputable def scaleCLE {E : Type*} [NormedAddCommGroup E] [NormedSpa
 @[simp]
 private lemma scaleCLE_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {c : ℝ} (hc : c ≠ 0) (x : E) : scaleCLE hc x = c • x := rfl
-
-private noncomputable def cleAdjoint {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] (T : E ≃L[ℝ] E) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse (T : E →L[ℝ] E).adjoint (T.symm : E →L[ℝ] E).adjoint
-    (fun x ↦ by
-      have h : (T.symm : E →L[ℝ] E).adjoint.comp (T : E →L[ℝ] E).adjoint =
-          ContinuousLinearMap.id ℝ E := by
-        rw [← ContinuousLinearMap.adjoint_comp, T.coe_comp_coe_symm,
-          ContinuousLinearMap.adjoint_id]
-      exact DFunLike.congr_fun h x)
-    (fun x ↦ by
-      have h : (T : E →L[ℝ] E).adjoint.comp (T.symm : E →L[ℝ] E).adjoint =
-          ContinuousLinearMap.id ℝ E := by
-        rw [← ContinuousLinearMap.adjoint_comp, T.coe_symm_comp_coe,
-          ContinuousLinearMap.adjoint_id]
-      exact DFunLike.congr_fun h x)
-
-@[simp]
-private lemma coe_cleAdjoint {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] (T : E ≃L[ℝ] E) :
-    (cleAdjoint T : E →L[ℝ] E) = (T : E →L[ℝ] E).adjoint := rfl
 
 private lemma isCenteredSymmetric_coe_closedBall_one {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
@@ -238,13 +223,14 @@ theorem IsOriginEllipsoid.polarBody {ℰ : ConvexBody E} (hℰ : ℰ.IsOriginEll
   obtain ⟨T, hT⟩ := hℰ; subst hT
   have hpol : ((closedBall (0 : E) 1 zero_le_one).map (T : E →L[ℝ] E)).polarBody h0 =
       ((closedBall (0 : E) 1 zero_le_one).polarBody
-        (zero_mem_interior_closedBall zero_lt_one)).map (cleAdjoint T.symm : E →L[ℝ] E) :=
-    PaperLib.ConvexBody.polarBody_map_continuousLinearEquiv T (closedBall (0 : E) 1 zero_le_one)
-      (zero_mem_interior_closedBall zero_lt_one)
+        (zero_mem_interior_closedBall zero_lt_one)).map (T.symm.adjointEquiv : E →L[ℝ] E) := by
+    rw [T.symm.coe_adjointEquiv]
+    exact PaperLib.ConvexBody.polarBody_map_continuousLinearEquiv T
+      (closedBall (0 : E) 1 zero_le_one) (zero_mem_interior_closedBall zero_lt_one)
   rw [hpol, polarBody_closedBall zero_lt_one,
     show closedBall (0 : E) _ (inv_nonneg.mpr zero_le_one) = closedBall (0 : E) 1 zero_le_one from
       ConvexBody.ext (by simp [coe_closedBall])]
-  exact isOriginEllipsoid_closedBall_one.map_equiv (cleAdjoint T.symm)
+  exact isOriginEllipsoid_closedBall_one.map_equiv T.symm.adjointEquiv
 
 /-- Every self-adjoint strictly positive-definite operator $A \colon E \to_L E$ realizes the
 squared inner support function of an origin-centered ellipsoid: there exists an origin-centered
@@ -289,8 +275,7 @@ theorem exists_isOriginEllipsoid_innerSupportFun_eq_sqrt {A : E →L[ℝ] E}
       real_inner_smul_right]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm (b i) x]; ring
   have hB_adj : Bclm.adjoint = Bclm := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr hB_symm
-  let B : E ≃L[ℝ] E := ContinuousLinearEquiv.equivOfInverse Bclm Binv
-    (fun x ↦ DFunLike.congr_fun hcomp₁ x) (fun x ↦ DFunLike.congr_fun hcomp₂ x)
+  let B : E ≃L[ℝ] E := ContinuousLinearEquiv.ofContinuousLinearMap Bclm Binv hcomp₂ hcomp₁
   refine ⟨(closedBall (0 : E) 1 zero_le_one).map (B : E →L[ℝ] E), ⟨B, rfl⟩, fun u ↦ ?_⟩
   rw [PaperLib.ConvexBody.innerSupportFun_map_continuousLinearEquiv B,
     innerSupportFun_closedBall_zero zero_le_one, one_mul,
@@ -327,7 +312,7 @@ theorem isOriginEllipsoid_iff_exists_isSelfAdjoint_innerSupportFun {ℰ : Convex
     have hA_pos : ∀ u ≠ 0, 0 < ⟪A u, u⟫_ℝ := fun u hu ↦ by
       rw [hAu]
       exact sq_pos_of_ne_zero (norm_ne_zero_iff.mpr fun h0 ↦
-        hu ((cleAdjoint T).map_eq_zero_iff.mp h0))
+        hu (T.adjointEquiv.map_eq_zero_iff.mp ((T.adjointEquiv_apply u).trans h0)))
     refine ⟨A, hA_sa, hA_pos, fun u ↦ ?_⟩
     rw [PaperLib.ConvexBody.innerSupportFun_map_continuousLinearEquiv T,
       innerSupportFun_closedBall_zero zero_le_one, one_mul, hAu, Real.sqrt_sq (norm_nonneg _)]
@@ -596,25 +581,27 @@ theorem banachMazurDist_polarBody {K L : ConvexBody E}
       A.banachMazurSet B ⊆ (A.polarBody hA).banachMazurSet (B.polarBody hB) := by
     rintro A B hA hB a ⟨ha, T, hBT, hTB⟩
     have ha_pos : 0 < a := zero_lt_one.trans_le ha
-    have hpol₁ : (cleAdjoint T.symm) '' (A.polarBody hA : Set E) ⊆ (B.polarBody hB : Set E) := by
-      rw [coe_polarBody, coe_polarBody]
+    have hadj : (T.symm.adjointEquiv : E → E) = (T.symm : E →L[ℝ] E).adjoint :=
+      funext T.symm.adjointEquiv_apply
+    have hpol₁ : T.symm.adjointEquiv '' (A.polarBody hA : Set E) ⊆ (B.polarBody hB : Set E) := by
+      rw [coe_polarBody, coe_polarBody, hadj]
       have h := InnerProductSpace.oneSidedPolar_antitone hBT
       rw [PaperLib.Convex.oneSidedPolar_image_continuousLinearEquiv T (A : Set E)] at h
       exact h
     have hpol₂ : a⁻¹ • (B.polarBody hB : Set E) ⊆
-        (cleAdjoint T.symm) '' (A.polarBody hA : Set E) := by
-      rw [coe_polarBody, coe_polarBody]
+        T.symm.adjointEquiv '' (A.polarBody hA : Set E) := by
+      rw [coe_polarBody, coe_polarBody, hadj]
       have h := InnerProductSpace.oneSidedPolar_antitone hTB
       rw [InnerProductSpace.oneSidedPolar_smul ha_pos (B : Set E),
         PaperLib.Convex.oneSidedPolar_image_continuousLinearEquiv T (A : Set E)] at h
       exact h
-    refine ⟨ha, (cleAdjoint T.symm).trans (scaleCLE ha_pos.ne'), fun y hy ↦ ?_, ?_⟩
+    refine ⟨ha, T.symm.adjointEquiv.trans (scaleCLE ha_pos.ne'), fun y hy ↦ ?_, ?_⟩
     · obtain ⟨x, hx, hxy⟩ := hpol₂ (smul_mem_smul_set (a := a⁻¹) hy)
       refine ⟨x, hx, ?_⟩
       simp only [ContinuousLinearEquiv.trans_apply, scaleCLE_apply]
       rw [hxy, smul_inv_smul₀ ha_pos.ne']
     · rintro _ ⟨x, hx, rfl⟩
-      exact smul_mem_smul_set (hpol₁ (mem_image_of_mem (cleAdjoint T.symm) hx))
+      exact smul_mem_smul_set (hpol₁ (mem_image_of_mem T.symm.adjointEquiv hx))
   refine congrArg sInf (Subset.antisymm ?_ (hsub K L hK hL))
   have h := hsub (K.polarBody hK) (L.polarBody hL)
     (K.zero_mem_interior_polarBody hK) (L.zero_mem_interior_polarBody hL)
@@ -750,21 +737,21 @@ private lemma innerSupportFun_eq_of_isGroupInvariantSet {G : Subgroup (E ≃ₗ�
 private lemma exists_haarAveraged_operator {G : Subgroup (E ≃ₗᵢ[ℝ] E)}
     (hG : Convex.IsClosedOrthogonalSubgroup G) {A : E →L[ℝ] E} (hA_sa : IsSelfAdjoint A) :
     ∃ A_bar : E →L[ℝ] E, IsSelfAdjoint A_bar ∧
-      ∀ u v : E, ⟪A_bar u, v⟫_ℝ = ∫ g : G, ⟪A (g.1 u), g.1 v⟫_ℝ ∂hG.haarMeasure := by
+      ∀ u v : E, ⟪A_bar u, v⟫_ℝ = ∫ g : G, ⟪A (g.val u), g.val v⟫_ℝ ∂hG.haarMeasure := by
   have : CompactSpace G := hG.compactSpace
   have : IsProbabilityMeasure hG.haarMeasure := hG.isProbabilityMeasure_haarMeasure
   let F : G → (E →L[ℝ] E) := fun g ↦
-    g.1.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-      (A.comp g.1.toContinuousLinearEquiv.toContinuousLinearMap)
-  have hF_inner (g : G) (u v : E) : ⟪F g u, v⟫_ℝ = ⟪A (g.1 u), g.1 v⟫_ℝ := by
-    change ⟪g.1.symm (A (g.1 u)), v⟫_ℝ = ⟪A (g.1 u), g.1 v⟫_ℝ
-    rw [g.1.symm.inner_map_eq_flip, LinearIsometryEquiv.symm_symm]
-  have hcont_act (u : E) : Continuous (fun g : G ↦ g.1 u) :=
+    g.val.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+      (A.comp g.val.toContinuousLinearEquiv.toContinuousLinearMap)
+  have hF_inner (g : G) (u v : E) : ⟪F g u, v⟫_ℝ = ⟪A (g.val u), g.val v⟫_ℝ := by
+    change ⟪g.val.symm (A (g.val u)), v⟫_ℝ = ⟪A (g.val u), g.val v⟫_ℝ
+    rw [g.val.symm.inner_map_eq_flip, LinearIsometryEquiv.symm_symm]
+  have hcont_act (u : E) : Continuous (fun g : G ↦ g.val u) :=
     Convex.continuous_linearIsometryEquiv_apply_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)
+      (continuous_subtypeVal.prodMk continuous_const)
   have hcont_eval (u : E) : Continuous (fun g : G ↦ F g u) :=
     Convex.continuous_linearIsometryEquiv_apply_prod.comp
-      ((continuous_subtype_val.comp continuous_inv).prodMk (A.continuous.comp (hcont_act u)))
+      ((continuous_subtypeVal.comp continuous_inv).prodMk (A.continuous.comp (hcont_act u)))
   let b := stdOrthonormalBasis ℝ E
   have hF_decomp : F = fun g ↦ ∑ i, (innerSL ℝ (b i)).smulRight (F g (b i)) := by
     ext g u
@@ -776,13 +763,13 @@ private lemma exists_haarAveraged_operator {G : Subgroup (E ≃ₗᵢ[ℝ] E)}
     rw [hF_decomp]
     have hterm (i : Fin (finrank ℝ E)) :
         Continuous (fun g : G ↦ (innerSL ℝ (b i)).smulRight (F g (b i))) :=
-      (ContinuousLinearMap.smulRightL ℝ E E (innerSL ℝ (b i))).continuous.comp (hcont_eval (b i))
+      (StrongDual.smulRightL ℝ E E (innerSL ℝ (b i))).continuous.comp (hcont_eval (b i))
     fun_prop
   have hF_int : Integrable F hG.haarMeasure :=
     hF_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace F)
   let A_bar : E →L[ℝ] E := ∫ g : G, F g ∂hG.haarMeasure
   have hA_bar_inner (u v : E) :
-      ⟪A_bar u, v⟫_ℝ = ∫ g : G, ⟪A (g.1 u), g.1 v⟫_ℝ ∂hG.haarMeasure := by
+      ⟪A_bar u, v⟫_ℝ = ∫ g : G, ⟪A (g.val u), g.val v⟫_ℝ ∂hG.haarMeasure := by
     let φ : (E →L[ℝ] E) →L[ℝ] ℝ := (innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ E u)
     have hφ : ⟪v, A_bar u⟫_ℝ = ∫ g : G, ⟪v, F g u⟫_ℝ ∂hG.haarMeasure :=
       (φ.integral_comp_comm hF_int).symm
@@ -795,7 +782,7 @@ private lemma exists_haarAveraged_operator {G : Subgroup (E ≃ₗᵢ[ℝ] E)}
   change ⟪A_bar u, v⟫_ℝ = ⟪u, A_bar v⟫_ℝ
   rw [real_inner_comm (A_bar v) u, hA_bar_inner u v, hA_bar_inner v u]
   exact integral_congr_ae (Filter.Eventually.of_forall fun g ↦
-    (hA_symm (g.1 u) (g.1 v)).trans (real_inner_comm _ _))
+    (hA_symm (g.val u) (g.val v)).trans (real_inner_comm _ _))
 
 /-- **Orthogonal Subgroup Ellipsoid Averaging**: if $K \subseteq E$ is invariant under a closed
 subgroup $G \le O(E)$ and an origin-centered ellipsoid $\mathcal{E}$ satisfies
@@ -814,20 +801,20 @@ theorem exists_groupInvariant_ellipsoid_sandwich {G : Subgroup (E ≃ₗᵢ[ℝ]
   obtain ⟨A, hA_sa, hA_pos, hA_sup⟩ :=
     isOriginEllipsoid_iff_exists_isSelfAdjoint_innerSupportFun.mp hℰ
   obtain ⟨A_bar, hA_bar_sa, hA_bar_inner⟩ := exists_haarAveraged_operator hG hA_sa
-  have hcont_act (u : E) : Continuous (fun g : G ↦ g.1 u) :=
+  have hcont_act (u : E) : Continuous (fun g : G ↦ g.val u) :=
     Convex.continuous_linearIsometryEquiv_apply_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)
-  have hquad_cont (u : E) : Continuous (fun g : G ↦ ⟪A (g.1 u), g.1 u⟫_ℝ) :=
+      (continuous_subtypeVal.prodMk continuous_const)
+  have hquad_cont (u : E) : Continuous (fun g : G ↦ ⟪A (g.val u), g.val u⟫_ℝ) :=
     (A.continuous.comp (hcont_act u)).inner (hcont_act u)
-  have hquad_int (u : E) : Integrable (fun g : G ↦ ⟪A (g.1 u), g.1 u⟫_ℝ) hG.haarMeasure :=
+  have hquad_int (u : E) : Integrable (fun g : G ↦ ⟪A (g.val u), g.val u⟫_ℝ) hG.haarMeasure :=
     (hquad_cont u).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hA_bar_pos : ∀ u ≠ 0, 0 < ⟪A_bar u, u⟫_ℝ := fun u hu ↦ by
     obtain ⟨g₀, -, hg₀_min⟩ :=
       isCompact_univ.exists_isMinOn univ_nonempty (hquad_cont u).continuousOn
-    have hc_pos : 0 < ⟪A (g₀.1 u), g₀.1 u⟫_ℝ :=
-      hA_pos (g₀.1 u) (g₀.1.toLinearEquiv.map_ne_zero_iff.mpr hu)
-    have hint_le : ∫ _ : G, ⟪A (g₀.1 u), g₀.1 u⟫_ℝ ∂hG.haarMeasure ≤
-        ∫ g : G, ⟪A (g.1 u), g.1 u⟫_ℝ ∂hG.haarMeasure :=
+    have hc_pos : 0 < ⟪A (g₀.val u), g₀.val u⟫_ℝ :=
+      hA_pos (g₀.val u) (g₀.val.toLinearEquiv.map_ne_zero_iff.mpr hu)
+    have hint_le : ∫ _ : G, ⟪A (g₀.val u), g₀.val u⟫_ℝ ∂hG.haarMeasure ≤
+        ∫ g : G, ⟪A (g.val u), g.val u⟫_ℝ ∂hG.haarMeasure :=
       integral_mono (integrable_const _) (hquad_int u) fun g ↦ hg₀_min (mem_univ g)
     rw [integral_const, probReal_univ, one_smul, ← hA_bar_inner u u] at hint_le
     exact hc_pos.trans_le hint_le
@@ -851,37 +838,37 @@ theorem exists_groupInvariant_ellipsoid_sandwich {G : Subgroup (E ≃ₗᵢ[ℝ]
         (PaperLib.ConvexBody.le_iff_forall_innerSupportFun_le.mpr fun u ↦ ?_) <;>
       · rw [PaperLib.ConvexBody.innerSupportFun_map_linearIsometryEquiv, hℰ_bar_sup, hℰ_bar_sup,
           hA_bar_inner, hA_bar_inner]
-        have hfn : (fun g : G ↦ ⟪A (g.1 (k.symm u)), g.1 (k.symm u)⟫_ℝ) =
-            fun g : G ↦ ⟪A ((g * ⟨k⁻¹, G.inv_mem hk⟩).1 u),
-              (g * ⟨k⁻¹, G.inv_mem hk⟩).1 u⟫_ℝ := rfl
-        rw [hfn, integral_mul_right_eq_self (fun g : G ↦ ⟪A (g.1 u), g.1 u⟫_ℝ)
+        have hfn : (fun g : G ↦ ⟪A (g.val (k.symm u)), g.val (k.symm u)⟫_ℝ) =
+            fun g : G ↦ ⟪A ((g * ⟨k⁻¹, G.inv_mem hk⟩).val u),
+              (g * ⟨k⁻¹, G.inv_mem hk⟩).val u⟫_ℝ := rfl
+        rw [hfn, integral_mul_right_eq_self (fun g : G ↦ ⟪A (g.val u), g.val u⟫_ℝ)
           ⟨k⁻¹, G.inv_mem hk⟩]
     have hcoe := congrArg (fun M : ConvexBody E ↦ (M : Set E)) hmap
     rwa [coe_map] at hcoe
   · rw [hℰ_bar_sup u, ← Real.sqrt_sq (hK_sup_nonneg u), hA_bar_inner u u]
     refine Real.sqrt_le_sqrt ?_
-    have hpt : ∀ g : G, ⟪A (g.1 u), g.1 u⟫_ℝ ≤ K.innerSupportFun u ^ 2 := fun g ↦ by
-      rw [hA_eq_sq (g.1 u), ← innerSupportFun_eq_of_isGroupInvariantSet hK g.2 u]
-      have h0ℰ : 0 ≤ ℰ.innerSupportFun (g.1 u) := by rw [hA_sup]; exact Real.sqrt_nonneg _
+    have hpt : ∀ g : G, ⟪A (g.val u), g.val u⟫_ℝ ≤ K.innerSupportFun u ^ 2 := fun g ↦ by
+      rw [hA_eq_sq (g.val u), ← innerSupportFun_eq_of_isGroupInvariantSet hK g.property u]
+      have h0ℰ : 0 ≤ ℰ.innerSupportFun (g.val u) := by rw [hA_sup]; exact Real.sqrt_nonneg _
       exact pow_le_pow_left₀ h0ℰ
-        (PaperLib.ConvexBody.le_iff_forall_innerSupportFun_le.mp hℰK (g.1 u)) 2
-    calc ∫ g : G, ⟪A (g.1 u), g.1 u⟫_ℝ ∂hG.haarMeasure
+        (PaperLib.ConvexBody.le_iff_forall_innerSupportFun_le.mp hℰK (g.val u)) 2
+    calc ∫ g : G, ⟪A (g.val u), g.val u⟫_ℝ ∂hG.haarMeasure
         ≤ ∫ _ : G, K.innerSupportFun u ^ 2 ∂hG.haarMeasure :=
           integral_mono (hquad_int u) (integrable_const _) hpt
       _ = K.innerSupportFun u ^ 2 := by rw [integral_const, probReal_univ, one_smul]
   · rw [innerSupportFun_smul_of_nonneg_left ha.le, hℰ_bar_sup u,
       ← Real.sqrt_sq (hK_sup_nonneg u), ← Real.sqrt_sq ha.le, ← Real.sqrt_mul (sq_nonneg a)]
     refine Real.sqrt_le_sqrt ?_
-    have hpt : ∀ g : G, K.innerSupportFun u ^ 2 ≤ a ^ 2 * ⟪A (g.1 u), g.1 u⟫_ℝ := fun g ↦ by
-      have hle := PaperLib.ConvexBody.le_iff_forall_innerSupportFun_le.mp hKℰ (g.1 u)
-      rw [innerSupportFun_eq_of_isGroupInvariantSet hK g.2 u,
+    have hpt : ∀ g : G, K.innerSupportFun u ^ 2 ≤ a ^ 2 * ⟪A (g.val u), g.val u⟫_ℝ := fun g ↦ by
+      have hle := PaperLib.ConvexBody.le_iff_forall_innerSupportFun_le.mp hKℰ (g.val u)
+      rw [innerSupportFun_eq_of_isGroupInvariantSet hK g.property u,
         innerSupportFun_smul_of_nonneg_left ha.le] at hle
       have hsq := pow_le_pow_left₀ (hK_sup_nonneg u) hle 2
-      rwa [mul_pow, ← hA_eq_sq (g.1 u)] at hsq
+      rwa [mul_pow, ← hA_eq_sq (g.val u)] at hsq
     calc K.innerSupportFun u ^ 2
         = ∫ _ : G, K.innerSupportFun u ^ 2 ∂hG.haarMeasure := by
           rw [integral_const, probReal_univ, one_smul]
-      _ ≤ ∫ g : G, a ^ 2 * ⟪A (g.1 u), g.1 u⟫_ℝ ∂hG.haarMeasure :=
+      _ ≤ ∫ g : G, a ^ 2 * ⟪A (g.val u), g.val u⟫_ℝ ∂hG.haarMeasure :=
           integral_mono (integrable_const _) ((hquad_int u).const_mul (a ^ 2)) hpt
       _ = a ^ 2 * ⟪A_bar u, u⟫_ℝ := by rw [integral_const_mul, ← hA_bar_inner u u]
 

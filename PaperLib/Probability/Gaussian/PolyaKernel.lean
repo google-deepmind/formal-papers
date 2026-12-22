@@ -39,6 +39,12 @@ elementary finite-sum and real-analysis arguments.
 * `ProbabilityTheory.invSqrtLogCorr`: Explicit convex correlation sequence
   `n ↦ √(2 / Real.log (Real.exp 2 + n))` with `r 0 = 1`, `r n → 0`, `r n * log n → ∞`, and
   eventual monotonicity of `n ↦ r n * log n`.
+
+## References
+
+* Zhijun Ning, Zhongquan Tan, *The asymptotic relation between the first crossing point and the
+  last exit time of Gaussian order statistics sequences*, arXiv:2303.01088 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 open Filter Topology
@@ -198,17 +204,18 @@ theorem isCovarianceKernel_triangularTent {N : ℕ} (hN : 0 < N) :
   · intro v
     classical
     set S : Finset ℤ := I.biUnion fun i ↦ Finset.Ico i (i + (N : ℤ))
-    have hsub : ∀ i : I, Finset.Ico i.1 (i.1 + (N : ℤ)) ⊆ S := fun i ↦
-      Finset.subset_biUnion_of_mem (fun x ↦ Finset.Ico x (x + (N : ℤ))) i.2
+    have hsub : ∀ i : I, Finset.Ico i.val (i.val + (N : ℤ)) ⊆ S := fun i ↦
+      Finset.subset_biUnion_of_mem (fun x ↦ Finset.Ico x (x + (N : ℤ))) i.property
     have hquad :
-        star v ⬝ᵥ ((Matrix.of fun i j : I ↦ triangularTent N (i.1 - j.1).natAbs) *ᵥ v) =
+        star v ⬝ᵥ ((Matrix.of fun i j : I ↦ triangularTent N (i.val - j.val).natAbs) *ᵥ v) =
           (N : ℝ)⁻¹ * ∑ s ∈ S,
-            (∑ i : I, v i * (if s ∈ Finset.Ico i.1 (i.1 + (N : ℤ)) then (1 : ℝ) else 0)) ^ 2 := by
+            (∑ i : I, v i * (if s ∈ Finset.Ico i.val (i.val +
+                (N : ℤ)) then (1 : ℝ) else 0)) ^ 2 := by
       simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, star_trivial]
       trans ∑ i : I, ∑ j : I,
           v i * ((N : ℝ)⁻¹ * ∑ s ∈ S,
-            (if s ∈ Finset.Ico i.1 (i.1 + (N : ℤ)) then (1 : ℝ) else 0) *
-            (if s ∈ Finset.Ico j.1 (j.1 + (N : ℤ)) then (1 : ℝ) else 0)) * v j
+            (if s ∈ Finset.Ico i.val (i.val + (N : ℤ)) then (1 : ℝ) else 0) *
+            (if s ∈ Finset.Ico j.val (j.val + (N : ℤ)) then (1 : ℝ) else 0)) * v j
       · refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -216,13 +223,13 @@ theorem isCovarianceKernel_triangularTent {N : ℕ} (hN : 0 < N) :
         ring
       · trans ∑ s ∈ S, (N : ℝ)⁻¹ *
             (∑ i : I, ∑ j : I,
-              (v i * (if s ∈ Finset.Ico i.1 (i.1 + (N : ℤ)) then (1 : ℝ) else 0)) *
-              (v j * (if s ∈ Finset.Ico j.1 (j.1 + (N : ℤ)) then (1 : ℝ) else 0)))
+              (v i * (if s ∈ Finset.Ico i.val (i.val + (N : ℤ)) then (1 : ℝ) else 0)) *
+              (v j * (if s ∈ Finset.Ico j.val (j.val + (N : ℤ)) then (1 : ℝ) else 0)))
         · simp_rw [Finset.mul_sum, Finset.sum_mul]
           trans ∑ i : I, ∑ s ∈ S, ∑ j : I,
               (N : ℝ)⁻¹ *
-                ((v i * (if s ∈ Finset.Ico i.1 (i.1 + (N : ℤ)) then (1 : ℝ) else 0)) *
-                 (v j * (if s ∈ Finset.Ico j.1 (j.1 + (N : ℤ)) then (1 : ℝ) else 0)))
+                ((v i * (if s ∈ Finset.Ico i.val (i.val + (N : ℤ)) then (1 : ℝ) else 0)) *
+                 (v j * (if s ∈ Finset.Ico j.val (j.val + (N : ℤ)) then (1 : ℝ) else 0)))
           · refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun s _ ↦ ?_
@@ -348,39 +355,40 @@ theorem isCovarianceKernel_of_convex_tendsto_zero {c : ℕ → ℝ} (hc : IsConv
     rw [natAbs_sub_comm]
   · intro v
     have hanti_d : Antitone (fun n ↦ c n - c (n + 1)) := antitone_firstDiff hc
-    set M₀ : ℕ := ∑ i : I, ∑ j : I, (i.1 - j.1).natAbs
-    have hle_M₀ : ∀ i j : I, (i.1 - j.1).natAbs ≤ M₀ := fun i j ↦
-      le_trans (Finset.single_le_sum (f := fun j' : I ↦ (i.1 - j'.1).natAbs)
+    set M₀ : ℕ := ∑ i : I, ∑ j : I, (i.val - j.val).natAbs
+    have hle_M₀ : ∀ i j : I, (i.val - j.val).natAbs ≤ M₀ := fun i j ↦
+      le_trans (Finset.single_le_sum (f := fun j' : I ↦ (i.val - j'.val).natAbs)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j))
-        (Finset.single_le_sum (f := fun i' : I ↦ ∑ j' : I, (i'.1 - j'.1).natAbs)
+        (Finset.single_le_sum (f := fun i' : I ↦ ∑ j' : I, (i'.val - j'.val).natAbs)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
     let q : ℕ → ℝ := fun M ↦
       ∑ i : I, ∑ j : I,
-        v i * (c (i.1 - j.1).natAbs - c M -
-          ((M : ℝ) - ((i.1 - j.1).natAbs : ℝ)) * (c M - c (M + 1))) * v j
+        v i * (c (i.val - j.val).natAbs - c M -
+          ((M : ℝ) - ((i.val - j.val).natAbs : ℝ)) * (c M - c (M + 1))) * v j
     have hq_nonneg : ∀ᶠ M : ℕ in atTop, 0 ≤ q M := by
       refine eventually_atTop.mpr ⟨M₀, fun M hM ↦ ?_⟩
       have hdecomp :
           q M = ∑ N ∈ Finset.range M,
             ((N + 1 : ℝ) * ((c N - c (N + 1)) - (c (N + 1) - c (N + 2)))) *
               (star v ⬝ᵥ
-                ((Matrix.of fun i j : I ↦ triangularTent (N + 1) (i.1 - j.1).natAbs) *ᵥ v)) := by
+                ((Matrix.of fun i j : I ↦ triangularTent (N +
+                    1) (i.val - j.val).natAbs) *ᵥ v)) := by
         simp only [q, dotProduct, Matrix.mulVec, Matrix.of_apply, star_trivial]
         trans ∑ i : I, ∑ j : I,
             ∑ N ∈ Finset.range M,
               v i * (((N + 1 : ℝ) * ((c N - c (N + 1)) - (c (N + 1) - c (N + 2)))) *
-                triangularTent (N + 1) (i.1 - j.1).natAbs) * v j
+                triangularTent (N + 1) (i.val - j.val).natAbs) * v j
         · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-          have hle : (i.1 - j.1).natAbs ≤ M := le_trans (hle_M₀ i j) hM
-          have hsub_cast : ((M - (i.1 - j.1).natAbs : ℕ) : ℝ) =
-              (M : ℝ) - ((i.1 - j.1).natAbs : ℝ) := Nat.cast_sub hle
+          have hle : (i.val - j.val).natAbs ≤ M := le_trans (hle_M₀ i j) hM
+          have hsub_cast : ((M - (i.val - j.val).natAbs : ℕ) : ℝ) =
+              (M : ℝ) - ((i.val - j.val).natAbs : ℝ) := Nat.cast_sub hle
           rw [← hsub_cast, convex_finite_tent_decomp c M _ hle, Finset.mul_sum, Finset.sum_mul]
         · trans ∑ N ∈ Finset.range M, ∑ i : I, ∑ j : I,
               v i * (((N + 1 : ℝ) * ((c N - c (N + 1)) - (c (N + 1) - c (N + 2)))) *
-                triangularTent (N + 1) (i.1 - j.1).natAbs) * v j
+                triangularTent (N + 1) (i.val - j.val).natAbs) * v j
           · trans ∑ i : I, ∑ N ∈ Finset.range M, ∑ j : I,
                 v i * (((N + 1 : ℝ) * ((c N - c (N + 1)) - (c (N + 1) - c (N + 2)))) *
-                  triangularTent (N + 1) (i.1 - j.1).natAbs) * v j
+                  triangularTent (N + 1) (i.val - j.val).natAbs) * v j
             · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
             · rw [Finset.sum_comm]
           · refine Finset.sum_congr rfl fun N _ ↦ ?_
@@ -395,7 +403,7 @@ theorem isCovarianceKernel_of_convex_tendsto_zero {c : ℕ → ℝ} (hc : IsConv
         mul_nonneg (by positivity) (sub_nonneg.mpr (hanti_d (Nat.le_succ N)))
       have hpsd :
           0 ≤ star v ⬝ᵥ
-            ((Matrix.of fun i j : I ↦ triangularTent (N + 1) (i.1 - j.1).natAbs) *ᵥ v) :=
+            ((Matrix.of fun i j : I ↦ triangularTent (N + 1) (i.val - j.val).natAbs) *ᵥ v) :=
         ((isCovarianceKernel_iff.mp (isCovarianceKernel_triangularTent (Nat.succ_pos N)))
           I).dotProduct_mulVec_nonneg v
       exact mul_nonneg hw hpsd
@@ -405,10 +413,10 @@ theorem isCovarianceKernel_of_convex_tendsto_zero {c : ℕ → ℝ} (hc : IsConv
       tendsto_mul_firstDiff_zero hc h0
     have hq_lim :
         Tendsto q atTop
-          (nhds (star v ⬝ᵥ ((Matrix.of fun i j : I ↦ c (i.1 - j.1).natAbs) *ᵥ v))) := by
+          (nhds (star v ⬝ᵥ ((Matrix.of fun i j : I ↦ c (i.val - j.val).natAbs) *ᵥ v))) := by
       have hrhs :
-          star v ⬝ᵥ ((Matrix.of fun i j : I ↦ c (i.1 - j.1).natAbs) *ᵥ v) =
-            ∑ i : I, ∑ j : I, v i * c (i.1 - j.1).natAbs * v j := by
+          star v ⬝ᵥ ((Matrix.of fun i j : I ↦ c (i.val - j.val).natAbs) *ᵥ v) =
+            ∑ i : I, ∑ j : I, v i * c (i.val - j.val).natAbs * v j := by
         simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, star_trivial]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]
@@ -417,20 +425,20 @@ theorem isCovarianceKernel_of_convex_tendsto_zero {c : ℕ → ℝ} (hc : IsConv
       refine tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦ ?_
       have hterm :
           Tendsto (fun M : ℕ ↦
-            c (i.1 - j.1).natAbs - c M -
-              ((M : ℝ) - ((i.1 - j.1).natAbs : ℝ)) * (c M - c (M + 1)))
-            atTop (nhds (c (i.1 - j.1).natAbs)) := by
+            c (i.val - j.val).natAbs - c M -
+              ((M : ℝ) - ((i.val - j.val).natAbs : ℝ)) * (c M - c (M + 1)))
+            atTop (nhds (c (i.val - j.val).natAbs)) := by
         have h1 :
             Tendsto (fun M : ℕ ↦
-              c (i.1 - j.1).natAbs - c M - (M : ℝ) * (c M - c (M + 1)) +
-                ((i.1 - j.1).natAbs : ℝ) * (c M - c (M + 1)))
-              atTop (nhds (c (i.1 - j.1).natAbs - 0 - 0 + ((i.1 - j.1).natAbs : ℝ) * 0)) :=
+              c (i.val - j.val).natAbs - c M - (M : ℝ) * (c M - c (M + 1)) +
+                ((i.val - j.val).natAbs : ℝ) * (c M - c (M + 1)))
+              atTop (nhds (c (i.val - j.val).natAbs - 0 - 0 + ((i.val - j.val).natAbs : ℝ) * 0)) :=
           (((tendsto_const_nhds.sub h0).sub hMd0).add (hd0.const_mul _))
         have h1' :
             Tendsto (fun M : ℕ ↦
-              c (i.1 - j.1).natAbs - c M - (M : ℝ) * (c M - c (M + 1)) +
-                ((i.1 - j.1).natAbs : ℝ) * (c M - c (M + 1)))
-              atTop (nhds (c (i.1 - j.1).natAbs)) := by
+              c (i.val - j.val).natAbs - c M - (M : ℝ) * (c M - c (M + 1)) +
+                ((i.val - j.val).natAbs : ℝ) * (c M - c (M + 1)))
+              atTop (nhds (c (i.val - j.val).natAbs)) := by
           simpa using h1
         refine h1'.congr fun M ↦ ?_
         ring
@@ -544,15 +552,15 @@ private theorem stationary_shift_of_abs_eq_one {r : ℕ → ℝ}
   have hbI : b ∈ I := by simp [I]
   let t : ℝ := -d
   let v : I → ℝ := fun x ↦
-    (if x.1 = a then t else 0) + (if x.1 = b + (n : ℤ) then 1 else 0) +
-      (if x.1 = b then -ε else 0)
+    (if x.val = a then t else 0) + (if x.val = b + (n : ℤ) then 1 else 0) +
+      (if x.val = b then -ε else 0)
   have hsum_delta : ∀ (y : ℤ) (hy : y ∈ I) (f : I → ℝ),
-      ∑ x : I, (if x.1 = y then (1 : ℝ) else 0) * f x = f ⟨y, hy⟩ := by
+      ∑ x : I, (if x.val = y then (1 : ℝ) else 0) * f x = f ⟨y, hy⟩ := by
     intro y hy f
     rw [Finset.sum_eq_single ⟨y, hy⟩]
     · simp
     · intro x _ hne
-      have hne' : x.1 ≠ y := fun h ↦ hne (Subtype.ext h)
+      have hne' : x.val ≠ y := fun h ↦ hne (Subtype.ext h)
       simp [hne']
     · intro h
       exact absurd (Finset.mem_univ _) h
@@ -561,27 +569,27 @@ private theorem stationary_shift_of_abs_eq_one {r : ℕ → ℝ}
     intro f
     have hsplit : ∀ x : I,
         v x * f x =
-          t * ((if x.1 = a then (1 : ℝ) else 0) * f x) +
-          (if x.1 = b + (n : ℤ) then (1 : ℝ) else 0) * f x -
-          ε * ((if x.1 = b then (1 : ℝ) else 0) * f x) := by
+          t * ((if x.val = a then (1 : ℝ) else 0) * f x) +
+          (if x.val = b + (n : ℤ) then (1 : ℝ) else 0) * f x -
+          ε * ((if x.val = b then (1 : ℝ) else 0) * f x) := by
       intro x
       simp only [v]
       split_ifs <;> ring
     simp_rw [hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
     rw [hsum_delta a haI f, hsum_delta (b + (n : ℤ)) hbnI f, hsum_delta b hbI f]
-  have hpsd : 0 ≤ star v ⬝ᵥ ((Matrix.of fun i j : I ↦ K i.1 j.1) *ᵥ v) :=
+  have hpsd : 0 ≤ star v ⬝ᵥ ((Matrix.of fun i j : I ↦ K i.val j.val) *ᵥ v) :=
     ((isCovarianceKernel_iff.mp hK) I).dotProduct_mulVec_nonneg v
   have hquad :
-      star v ⬝ᵥ ((Matrix.of fun i j : I ↦ K i.1 j.1) *ᵥ v) = t ^ 2 + 2 * t * d := by
+      star v ⬝ᵥ ((Matrix.of fun i j : I ↦ K i.val j.val) *ᵥ v) = t ^ 2 + 2 * t * d := by
     simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, star_trivial]
     rw [hsum_v]
     have hinner : ∀ x : I,
-        ∑ j : I, K x.1 j.1 * v j =
-          t * K x.1 a + K x.1 (b + (n : ℤ)) - ε * K x.1 b := by
+        ∑ j : I, K x.val j.val * v j =
+          t * K x.val a + K x.val (b + (n : ℤ)) - ε * K x.val b := by
       intro x
-      trans ∑ j : I, v j * K x.1 j.1
+      trans ∑ j : I, v j * K x.val j.val
       · refine Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-      · exact hsum_v (fun j ↦ K x.1 j.1)
+      · exact hsum_v (fun j ↦ K x.val j.val)
     rw [hinner ⟨a, haI⟩, hinner ⟨b + (n : ℤ), hbnI⟩, hinner ⟨b, hbI⟩]
     have hKabn : K (b + (n : ℤ)) a = K a (b + (n : ℤ)) := hKsymm _ _
     have hKba : K b a = K a b := hKsymm _ _

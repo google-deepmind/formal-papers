@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.Enumerative.Motzkin
 public import PaperLib.NumberTheory.DiophantineApproximation.NumberWall.Diagonal
 public import PaperLib.RingTheory.PowerSeries.ContinuedFraction
+public import PaperLib.RingTheory.PowerSeries.StieltjesFraction
 
 import TauCeti.GroupTheory.Perm.Inversion
 
@@ -37,9 +38,15 @@ formula, together with Catalan, Motzkin, and degree-sharpness applications.
   `PowerSeries.hankelDet_catalanSeries_two`, `PowerSeries.motzkinSeries_eq_hFraction`,
   `PowerSeries.hankelDet_motzkinSeries_zero`, `PowerSeries.hankelDet_motzkinSeries_add_three_one`,
   `PowerSeries.hankelDet_one_add_X_sq_inv_two_int`.
+
+## References
+
+* Valentin Ovsienko, Emmanuel Pedon, *Continued fractions for $q$-deformed real numbers,
+  $\{-1,0,1\}$-Hankel determinants, and Somos-Gale-Robinson sequences*, arXiv:2312.17009 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped Polynomial
@@ -197,23 +204,6 @@ private lemma constantCoeff_X_pow_of_pos {n : ℕ} (hn : 1 ≤ n) :
     constantCoeff ((X : R⟦X⟧) ^ n) = 0 := by
   rw [map_pow, constantCoeff_X, zero_pow (by omega)]
 
-/-- Leighton--Scott formal **C-fraction**
-`b_0 / (1 - b_1 X^{p_0} / (1 - b_2 X^{p_1} / ...))` in `R⟦X⟧`. -/
-noncomputable def cFraction (b : ℕ → R) (p : ℕ → ℕ) : R⟦X⟧ :=
-  cfLimit (fun i ↦ if i = 0 then 0 else 1)
-    (fun i ↦ if i = 0 then C (b 0) else -C (b i) * X ^ p (i - 1))
-
-/-- Definitional expansion of `PowerSeries.cFraction`. -/
-theorem cFraction_def (b : ℕ → R) (p : ℕ → ℕ) :
-    cFraction b p = cfLimit (fun i ↦ if i = 0 then 0 else 1)
-      (fun i ↦ if i = 0 then C (b 0) else -C (b i) * X ^ p (i - 1)) := rfl
-
-/-- Arbitrary-head formal **S-fraction** `b_0 / (1 - b_1 X / (1 - b_2 X / ...))` in `R⟦X⟧`. -/
-noncomputable def genSFraction (b : ℕ → R) : R⟦X⟧ := cFraction b (fun _ ↦ 1)
-
-/-- Definitional expansion of `PowerSeries.genSFraction`. -/
-theorem genSFraction_def (b : ℕ → R) : genSFraction b = cFraction b (fun _ ↦ 1) := rfl
-
 /-- Formal **generalized J-fraction**
 `b_0 / (1 + X A_0(X) - b_1 X^{p_0} / (1 + X A_1(X) - ...))` in `R⟦X⟧`. -/
 noncomputable def genJFraction (b : ℕ → R) (p : ℕ → ℕ) (A : ℕ → R[X]) : R⟦X⟧ :=
@@ -223,13 +213,28 @@ noncomputable def genJFraction (b : ℕ → R) (p : ℕ → ℕ) (A : ℕ → R[
 /-- Definitional expansion of `PowerSeries.genJFraction`. -/
 theorem genJFraction_def (b : ℕ → R) (p : ℕ → ℕ) (A : ℕ → R[X]) :
     genJFraction b p A = cfLimit (fun i ↦ if i = 0 then 0 else 1 + X * (A (i - 1) : R⟦X⟧))
-      (fun i ↦ if i = 0 then C (b 0) else -C (b i) * X ^ p (i - 1)) := rfl
+      (fun i ↦ if i = 0 then C (b 0) else -C (b i) * X ^ p (i - 1)) := by rfl
+
+/-- Leighton--Scott formal **C-fraction**
+`b_0 / (1 - b_1 X^{p_0} / (1 - b_2 X^{p_1} / ...))` in `R⟦X⟧`,
+factored through `genJFraction`. -/
+noncomputable def cFraction (b : ℕ → R) (p : ℕ → ℕ) : R⟦X⟧ :=
+  genJFraction b p (fun _ ↦ 0)
+
+/-- Definitional expansion of `PowerSeries.cFraction`. -/
+theorem cFraction_def (b : ℕ → R) (p : ℕ → ℕ) :
+    cFraction b p = cfLimit (fun i ↦ if i = 0 then 0 else 1)
+      (fun i ↦ if i = 0 then C (b 0) else -C (b i) * X ^ p (i - 1)) := by
+  simp [cFraction, genJFraction_def]
+
+/-- Arbitrary-head formal **S-fraction** `b_0 / (1 - b_1 X / (1 - b_2 X / ...))` in `R⟦X⟧`,
+factored through `PowerSeries.stieltjesFraction`. -/
+noncomputable def genSFraction (b : ℕ → R) : R⟦X⟧ := stieltjesFraction b
 
 /-- At `A ≡ 0`, `PowerSeries.genJFraction` specializes directly to `PowerSeries.cFraction`. -/
 @[simp, grind =]
 theorem genJFraction_zero (b : ℕ → R) (p : ℕ → ℕ) :
-    genJFraction b p (fun _ ↦ 0) = cFraction b p := by
-  simp [genJFraction_def, cFraction_def]
+    genJFraction b p (fun _ ↦ 0) = cFraction b p := by rfl
 
 /-- Outer quotient form of `PowerSeries.genJFraction` when `1 ≤ p i` for all `i : ℕ`. -/
 theorem genJFraction_eq_mul_inv {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1 ≤ p i) (A : ℕ → R[X]) :
@@ -247,6 +252,13 @@ theorem cFraction_eq_mul_inv {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1 �
     cFraction b p =
       C (b 0) * Ring.inverse (cfLimit (fun _ ↦ 1) (fun i ↦ -C (b (i + 1)) * X ^ p i)) := by
   simpa using genJFraction_eq_mul_inv (b := b) hp (fun _ : ℕ ↦ (0 : R[X]))
+
+/-- Definitional expansion of `PowerSeries.genSFraction`. -/
+theorem genSFraction_def (b : ℕ → R) : genSFraction b = cFraction b (fun _ ↦ 1) := by
+  rw [genSFraction, stieltjesFraction_def, stieltjesUnit_def, cFraction_eq_mul_inv (fun _ ↦ le_rfl)]
+  congr 2
+  funext i
+  simp
 
 /-- **Step equation** for `PowerSeries.genJFraction` when `1 ≤ p i` for all `i : ℕ`. -/
 theorem genJFraction_step {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1 ≤ p i) (A : ℕ → R[X]) :
@@ -269,8 +281,8 @@ theorem cFraction_step {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1 ≤ p i)
 
 /-- **Step equation** for `PowerSeries.genSFraction`. -/
 theorem genSFraction_step (b : ℕ → R) :
-    genSFraction b = C (b 0) * Ring.inverse (1 - X * genSFraction (fun i ↦ b (i + 1))) := by
-  simpa [genSFraction_def] using cFraction_step (b := b) (p := fun _ ↦ 1) (fun _ ↦ le_rfl)
+    genSFraction b = C (b 0) * Ring.inverse (1 - X * genSFraction (fun i ↦ b (i + 1))) :=
+  stieltjesFraction_eq_C_mul_inv b
 
 /-- Constant coefficient of `PowerSeries.genJFraction` when `1 ≤ p i` for all `i : ℕ`. -/
 theorem constantCoeff_genJFraction {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1 ≤ p i) (A : ℕ → R[X]) :
@@ -292,7 +304,7 @@ theorem constantCoeff_cFraction {b : ℕ → R} {p : ℕ → ℕ} (hp : ∀ i, 1
 /-- Constant coefficient of `PowerSeries.genSFraction`. -/
 @[simp, grind =]
 theorem constantCoeff_genSFraction (b : ℕ → R) : constantCoeff (genSFraction b) = b 0 :=
-  constantCoeff_cFraction (fun _ ↦ le_rfl)
+  constantCoeff_stieltjesFraction b
 
 /-- Functoriality of `PowerSeries.genJFraction` under ring homomorphisms. -/
 theorem map_genJFraction {S : Type*} [CommRing S] (f : R →+* S) {b : ℕ → R} {p : ℕ → ℕ}
@@ -321,7 +333,7 @@ theorem map_cFraction {S : Type*} [CommRing S] (f : R →+* S) {b : ℕ → R} {
 /-- Functoriality of `PowerSeries.genSFraction` under ring homomorphisms. -/
 theorem map_genSFraction {S : Type*} [CommRing S] (f : R →+* S) (b : ℕ → R) :
     PowerSeries.map f (genSFraction b) = genSFraction (fun i ↦ f (b i)) :=
-  map_cFraction f (fun _ ↦ le_rfl)
+  map_stieltjesFraction f b
 
 end ContinuedFractionFamilies
 
@@ -379,7 +391,7 @@ noncomputable def superDeltaFraction (δ : ℕ) (v : ℕ → R) (k : ℕ → ℕ
 /-- Definitional expansion of `PowerSeries.superDeltaFraction`. -/
 theorem superDeltaFraction_def (δ : ℕ) (v : ℕ → R) (k : ℕ → ℕ) (U : ℕ → R[X]) :
     superDeltaFraction δ v k U = cfLimit (fun i ↦ if i = 0 then 0 else 1 + X * (U (i - 1) : R⟦X⟧))
-      (fun i ↦ if i = 0 then C (v 0) * X ^ k 0 else -C (v i) * X ^ (k (i - 1) + k i + δ)) := rfl
+      (fun i ↦ if i = 0 then C (v 0) * X ^ k 0 else -C (v i) * X ^ (k (i - 1) + k i + δ)) := by rfl
 
 /-- At `k ≡ 0`, `PowerSeries.superDeltaFraction` specializes to `PowerSeries.genJFraction`. -/
 @[simp, grind =]
@@ -594,7 +606,7 @@ noncomputable def hFraction (v : ℕ → R) (k : ℕ → ℕ) (U : ℕ → R[X])
 
 /-- Definitional expansion of `PowerSeries.hFraction`. -/
 theorem hFraction_def (v : ℕ → R) (k : ℕ → ℕ) (U : ℕ → R[X]) :
-    hFraction v k U = superDeltaFraction 2 v k U := rfl
+    hFraction v k U = superDeltaFraction 2 v k U := by rfl
 
 /-- **Step equation** for `PowerSeries.hFraction`. -/
 theorem hFraction_step (v : ℕ → R) (k : ℕ → ℕ) (U : ℕ → R[X]) :
@@ -661,7 +673,7 @@ noncomputable def hankelMatrix (f : R⟦X⟧) (n ℓ : ℕ) : Matrix (Fin n) (Fi
 
 /-- Definitional expansion of `PowerSeries.hankelMatrix`. -/
 theorem hankelMatrix_def (f : R⟦X⟧) (n ℓ : ℕ) :
-    hankelMatrix f n ℓ = PaperLib.NumberWall.hankelMatrix (fun i ↦ coeff i f) n ℓ := rfl
+    hankelMatrix f n ℓ = PaperLib.NumberWall.hankelMatrix (fun i ↦ coeff i f) n ℓ := by rfl
 
 /-- Entrywise evaluation of `PowerSeries.hankelMatrix`. -/
 @[simp, grind =]
@@ -680,7 +692,7 @@ noncomputable def hankelDet (f : R⟦X⟧) (n ℓ : ℕ) : R :=
 
 /-- Definitional expansion of `PowerSeries.hankelDet`. -/
 theorem hankelDet_def (f : R⟦X⟧) (n ℓ : ℕ) :
-    hankelDet f n ℓ = PaperLib.NumberWall.hankelDet (fun i ↦ coeff i f) n ℓ := rfl
+    hankelDet f n ℓ = PaperLib.NumberWall.hankelDet (fun i ↦ coeff i f) n ℓ := by rfl
 
 /-- `PowerSeries.hankelDet` equals `(PowerSeries.hankelMatrix f n ℓ).det`. -/
 theorem hankelDet_eq_det (f : R⟦X⟧) (n ℓ : ℕ) :
@@ -1024,7 +1036,7 @@ def hFractionIndex (k : ℕ → ℕ) (n : ℕ) : ℕ := ∑ i ∈ Finset.range n
 
 /-- Definitional expansion of `PowerSeries.hFractionIndex`. -/
 theorem hFractionIndex_def (k : ℕ → ℕ) (n : ℕ) :
-    hFractionIndex k n = ∑ i ∈ Finset.range n, k i + n := rfl
+    hFractionIndex k n = ∑ i ∈ Finset.range n, k i + n := by rfl
 
 /-- Base case `hFractionIndex k 0 = 0`. -/
 @[simp, grind =]
@@ -1054,7 +1066,7 @@ def hFractionSignExp (k : ℕ → ℕ) (n : ℕ) : ℕ := ∑ i ∈ Finset.range
 
 /-- Definitional expansion of `PowerSeries.hFractionSignExp`. -/
 theorem hFractionSignExp_def (k : ℕ → ℕ) (n : ℕ) :
-    hFractionSignExp k n = ∑ i ∈ Finset.range n, k i * (k i + 1) / 2 := rfl
+    hFractionSignExp k n = ∑ i ∈ Finset.range n, k i * (k i + 1) / 2 := by rfl
 
 /-- Base case `hFractionSignExp k 0 = 0`. -/
 @[simp, grind =]

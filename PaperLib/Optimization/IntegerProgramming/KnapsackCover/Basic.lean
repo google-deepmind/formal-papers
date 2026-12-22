@@ -19,6 +19,12 @@ Polyhedral and cutting-plane infrastructure for the 0--1 knapsack set over `ι �
   `coverExcess`): single-variable lifting optimality (`liftingFn_eq_sSup_valid`), closed forms
   `balas_liftingFn_eq_zero` / `balas_liftingFn_eq_of_mem_Ioc`, exact-lifting facet theorem
   (`isFacet_cutHyperplaneFace_of_eq_liftingFn`), and `minimalCover_separation_witness_fin_four`.
+
+## References
+
+* Siddharth Prasad, Ellen Vitercik, Maria-Florina Balcan, Tuomas Sandholm, *New
+  Sequence-Independent Lifting Techniques for Cutting Planes and When They Induce Facets*,
+  arXiv:2401.13773 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -567,7 +573,7 @@ theorem sortedWeights_eq_of_bij (a : ι → ℕ) (C : Finset ι) (c : Fin C.card
     refine List.perm_of_nodup_nodup_toFinset_eq
       (List.nodup_ofFn.mpr fun _ _ h ↦ c.injective (Subtype.ext h)) C.nodup_toList ?_
     ext x; simp only [List.mem_toFinset, List.mem_ofFn, Finset.mem_toList]
-    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (c j).2, fun hx ↦ ⟨c.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (c j).property, fun hx ↦ ⟨c.symm ⟨x, hx⟩, by simp⟩⟩
   have hperm : L₁.Perm L₂ := by
     rw [show L₂ = (List.ofFn fun j : Fin C.card ↦ (c j : ι)).map a by
       simp [L₂, Function.comp_def]]
@@ -575,7 +581,7 @@ theorem sortedWeights_eq_of_bij (a : ι → ℕ) (C : Finset ι) (c : Fin C.card
   have hEq : L₁ = L₂ := hperm.eq_of_pairwise' List.sortedGE_mergeSort.pairwise
     ((List.sortedGE_iff_pairwise.mp (List.sortedGE_iff_pairwise.mpr
       (List.pairwise_ofFn.mpr fun {_ _} hij ↦ hc hij.le))))
-  have hk_len : (k : ℕ) < L₁.length := by rw [length_sortedWeights_list]; exact k.2
+  have hk_len : (k : ℕ) < L₁.length := by rw [length_sortedWeights_list]; exact k.isLt
   rw [sortedWeights_def, List.getD_eq_getElem?_getD,
     List.getElem?_eq_getElem hk_len, Option.getD_some]
   have hk_len₂ : (k : ℕ) < L₂.length := by simp [L₂]
@@ -587,11 +593,11 @@ theorem exists_coverOrder (a : ι → ℕ) (C : Finset ι) :
   let L : List ι := C.toList.mergeSort (fun i j ↦ decide (a j ≤ a i))
   have hperm : L.Perm C.toList := List.mergeSort_perm _ _
   have hnodup : L.Nodup := hperm.nodup_iff.mpr C.nodup_toList
-  have hlt (k : Fin C.card) : k.1 < L.length := by
+  have hlt (k : Fin C.card) : k.val < L.length := by
     have : L.length = C.card := by rw [List.length_mergeSort, Finset.length_toList]
     omega
   let f : Fin C.card → C := fun k ↦
-    ⟨L[k.1]'(hlt k), (hperm.mem_iff.trans Finset.mem_toList).mp (List.getElem_mem _)⟩
+    ⟨L[k.val]'(hlt k), (hperm.mem_iff.trans Finset.mem_toList).mp (List.getElem_mem _)⟩
   have hf_inj : Function.Injective f := fun _ _ h ↦
     Fin.ext (hnodup.getElem_inj_iff.mp (Subtype.ext_iff.mp h))
   refine ⟨Equiv.ofBijective f
@@ -603,7 +609,7 @@ theorem exists_coverOrder (a : ι → ℕ) (C : Finset ι) :
       C.toList).imp fun hij ↦ by simpa [decide_eq_true_eq] using hij
   rcases eq_or_lt_of_le hk with rfl | hlt'
   · exact le_rfl
-  · exact (List.pairwise_iff_getElem.mp hpair) k₁.1 k₂.1 (hlt k₁) (hlt k₂) hlt'
+  · exact (List.pairwise_iff_getElem.mp hpair) k₁.val k₂.val (hlt k₁) (hlt k₂) hlt'
 
 /-- Prefix sum $\mu_h = \sum_{k < h} a_{k+1}$ of the sorted cover weights. -/
 noncomputable def prefixSum (a : ι → ℕ) (C : Finset ι) (h : ℕ) : ℕ :=
@@ -649,7 +655,8 @@ theorem coverExcess_le_sortedWeights [DecidableEq ι] {a : ι → ℕ} {b : ℕ}
     coverExcess a b C ≤ (sortedWeights a C k : ℝ) := by
   obtain ⟨c, hc⟩ := exists_coverOrder a C
   let kf : Fin C.card := ⟨k, hk⟩
-  have herase := hC.erase_sum_le (c kf).2; have hsplit := Finset.add_sum_erase C a (c kf).2
+  have herase := hC.erase_sum_le (c kf).property; have hsplit :=
+      Finset.add_sum_erase C a (c kf).property
   rw [coverExcess_def, prefixSum_card_eq_sum, sortedWeights_eq_of_bij a C c hc kf]
   have hreal : ((∑ j ∈ C, a j : ℕ) : ℝ) ≤ (b : ℝ) + (a (c kf) : ℝ) := by
     exact_mod_cast (by omega : ∑ j ∈ C, a j ≤ b + a (c kf))
@@ -686,7 +693,8 @@ private lemma exists_subset_card_eq_sum_eq_sub_prefixSum (a : ι → ℕ) (C : F
   classical
   obtain ⟨c, hc⟩ := exists_coverOrder a C
   let T : Finset ι := Finset.univ.image fun k : Fin h ↦ (c (Fin.castLE hh k) : ι)
-  have hTC : T ⊆ C := fun _ hj ↦ by rcases Finset.mem_image.mp hj with ⟨_, _, rfl⟩; exact (c _).2
+  have hTC : T ⊆ C :=
+      fun _ hj ↦ by rcases Finset.mem_image.mp hj with ⟨_, _, rfl⟩; exact (c _).property
   have hinj : Function.Injective fun k : Fin h ↦ (c (Fin.castLE hh k) : ι) := fun _ _ eq ↦
     Fin.castLE_injective hh (c.injective (Subtype.ext eq))
   have hTcard : T.card = h := by rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]

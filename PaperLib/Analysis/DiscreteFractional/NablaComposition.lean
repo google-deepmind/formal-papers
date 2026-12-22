@@ -41,6 +41,12 @@ right- and left-inversion formulas relating `nablaFracSum` and `nablaRLDiff`.
   `DiscreteFractional.nablaFracSum_nablaFracSum_off_ray_ne`,
   `DiscreteFractional.nablaRLDiff_zero_ne_raySum_risingPow`: explicit evaluation and sharpness
   witnesses.
+
+## References
+
+* Mustafa Aydin, Nazim I. Mahmudov, *Discrete delayed perturbation of Mittag-Leffler function
+  and its application to linear fractional delayed difference system*, arXiv:2401.03299 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

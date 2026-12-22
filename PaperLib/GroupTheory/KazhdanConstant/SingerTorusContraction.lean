@@ -28,6 +28,11 @@ across all intermediate-depth Specht modules `2 ^ (24 * r' - 3) < D ≤ 2 ^ (60 
 * `Equiv.Perm.exists_conjugates_intermediate_of_subgroup`
 * `Equiv.Perm.exists_intermediate_regime_generators_of_field`
 * `Equiv.Perm.exists_intermediate_regime_generators`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,19 +157,20 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
       (∀ W : Submodule ℂ U, (∀ g, ∀ w ∈ W, π g w ∈ W) → W = ⊥ ∨ W = ⊤) ∧
       (∀ σ, LinearMap.trace ℂ U (π σ).toLinearMap = (TauCeti.spechtChar μ σ : ℂ)) ∧
       Module.finrank ℂ U = TauCeti.standardCount (YoungDiagram.ofPartition μ)}
-  let U_fam (i : I_reg1) : Type := Classical.choose i.2.2.2
+  let U_fam (i : I_reg1) : Type := Classical.choose i.property.2.2
   let instNACG (i : I_reg1) : NormedAddCommGroup (U_fam i) :=
-    Classical.choose (Classical.choose_spec i.2.2.2)
+    Classical.choose (Classical.choose_spec i.property.2.2)
   let instIPS (i : I_reg1) : InnerProductSpace ℂ (U_fam i) :=
-    Classical.choose (Classical.choose_spec (Classical.choose_spec i.2.2.2))
+    Classical.choose (Classical.choose_spec (Classical.choose_spec i.property.2.2))
   let instFD (i : I_reg1) : FiniteDimensional ℂ (U_fam i) :=
-    Classical.choose (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec i.2.2.2)))
+    Classical.choose (Classical.choose_spec
+      (Classical.choose_spec (Classical.choose_spec i.property.2.2)))
   let instNT (i : I_reg1) : Nontrivial (U_fam i) :=
     Classical.choose (Classical.choose_spec (Classical.choose_spec
-      (Classical.choose_spec (Classical.choose_spec i.2.2.2))))
+      (Classical.choose_spec (Classical.choose_spec i.property.2.2))))
   let restSpec (i : I_reg1) :=
     Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
-      (Classical.choose_spec (Classical.choose_spec i.2.2.2))))
+      (Classical.choose_spec (Classical.choose_spec i.property.2.2))))
   let π_fam (i : I_reg1) : ContRepresentation ℂ (Equiv.Perm (Fin N)) (U_fam i) :=
     Classical.choose (restSpec i)
   have hπ_fam (i : I_reg1) : (π_fam i).IsUnitary := (Classical.choose_spec (restSpec i)).1
@@ -173,10 +179,10 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
     (Classical.choose_spec (restSpec i)).2.1
   have hchar_fam (i : I_reg1) :
       ∀ σ, LinearMap.trace ℂ (U_fam i) (π_fam i σ).toLinearMap =
-        (TauCeti.spechtChar i.1 σ : ℂ) :=
+        (TauCeti.spechtChar i.val σ : ℂ) :=
     (Classical.choose_spec (restSpec i)).2.2.1
   have hdim_fam (i : I_reg1) :
-      Module.finrank ℂ (U_fam i) = TauCeti.standardCount (YoungDiagram.ofPartition i.1) :=
+      Module.finrank ℂ (U_fam i) = TauCeti.standardCount (YoungDiagram.ofPartition i.val) :=
     (Classical.choose_spec (restSpec i)).2.2.2
   have hsum_lt_one :
       (∑ i : I_reg1, 4 * (Module.finrank ℂ (U_fam i) : ℝ) *
@@ -187,25 +193,25 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
         ((Module.finrank ℂ (((π_fam i).restrict H'.subtype).invariants) : ℝ) /
           (Module.finrank ℂ (U_fam i) : ℝ)) ^ 80
     let D_set := Finset.Ioc (2 ^ (24 * r' - 3)) (2 ^ (60 * r'))
-    have hmaps : ∀ i ∈ (Finset.univ : Finset I_reg1), depthOf i.1 ∈ D_set :=
-      fun i _ ↦ Finset.mem_Ioc.mpr ⟨i.2.1, i.2.2.1⟩
+    have hmaps : ∀ i ∈ (Finset.univ : Finset I_reg1), depthOf i.val ∈ D_set :=
+      fun i _ ↦ Finset.mem_Ioc.mpr ⟨i.property.1, i.property.2.1⟩
     rw [← Finset.sum_fiberwise_of_maps_to hmaps term]
     have hper_D : ∀ D ∈ D_set,
-        (∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D), term i) ≤
+        (∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D), term i) ≤
           (1 / 2 : ℝ) ^ (60 * r' + 2) := by
       intro D hD_mem
       obtain ⟨hD_lo, hD_hi⟩ := Finset.mem_Ioc.mp hD_mem
       have hD1 : 1 ≤ D := Nat.one_le_two_pow.trans hD_lo.le
-      have hterm_D : ∀ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D),
+      have hterm_D : ∀ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D),
           term i ≤ 4 * (2 : ℝ) ^ (72 * r' * D) * (1 / 2 : ℝ) ^ (80 * (r' - 8) * D) := by
         intro i hi
-        have hDi : depthOf i.1 = D := (Finset.mem_filter.mp hi).2
-        have hDi' : N - max ((YoungDiagram.ofPartition i.1).rowLen 0)
-            ((YoungDiagram.ofPartition i.1).colLen 0) = D := hDi
-        have hrat := hinv_ratio_bound (U_fam i) (π_fam i) (hπ_fam i) i.1 (hchar_fam i)
+        have hDi : depthOf i.val = D := (Finset.mem_filter.mp hi).2
+        have hDi' : N - max ((YoungDiagram.ofPartition i.val).rowLen 0)
+            ((YoungDiagram.ofPartition i.val).colLen 0) = D := hDi
+        have hrat := hinv_ratio_bound (U_fam i) (π_fam i) (hπ_fam i) i.val (hchar_fam i)
           (hdim_fam i) (hDi'.symm ▸ hD1) (hDi'.symm ▸ hD_hi)
         change (Module.finrank ℂ (((π_fam i).restrict H'.subtype).invariants) : ℝ) /
-          (Module.finrank ℂ (U_fam i) : ℝ) ≤ (1 / 2 : ℝ) ^ ((r' - 8) * depthOf i.1) at hrat
+          (Module.finrank ℂ (U_fam i) : ℝ) ≤ (1 / 2 : ℝ) ^ ((r' - 8) * depthOf i.val) at hrat
         rw [hDi] at hrat
         have hdim_le : Module.finrank ℂ (U_fam i) ≤ 2 ^ (72 * r' * D) := by
           rw [hdim_fam i]
@@ -213,43 +219,43 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
           have hDN_le : D ≤ N :=
             hD_hi.trans (hN_def ▸ Nat.pow_le_pow_right (by omega) (by omega))
           rw [← hNP]
-          rcases le_total ((YoungDiagram.ofPartition i.1).rowLen 0)
-              ((YoungDiagram.ofPartition i.1).colLen 0) with hle | hle
-          · have hcol_eq : (YoungDiagram.ofPartition i.1).colLen 0 = N - D := by
+          rcases le_total ((YoungDiagram.ofPartition i.val).rowLen 0)
+              ((YoungDiagram.ofPartition i.val).colLen 0) with hle | hle
+          · have hcol_eq : (YoungDiagram.ofPartition i.val).colLen 0 = N - D := by
               have hm := max_eq_right hle
-              have hcN : (YoungDiagram.ofPartition i.1).colLen 0 ≤ N := by
+              have hcN : (YoungDiagram.ofPartition i.val).colLen 0 ≤ N := by
                 have h := PaperLib.YoungDiagram.mul_rowLen_le_card
-                  (YoungDiagram.ofPartition i.1.conjugate) 0
+                  (YoungDiagram.ofPartition i.val.conjugate) 0
                 simpa [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
-                  YoungDiagram.card_ofPartition i.1.conjugate] using h
+                  YoungDiagram.card_ofPartition i.val.conjugate] using h
               dsimp only [depthOf] at hDi
               omega
-            have hrow_c : (YoungDiagram.ofPartition i.1.conjugate).rowLen 0 =
-                (YoungDiagram.ofPartition i.1.conjugate).card - D := by
+            have hrow_c : (YoungDiagram.ofPartition i.val.conjugate).rowLen 0 =
+                (YoungDiagram.ofPartition i.val.conjugate).card - D := by
               rw [YoungDiagram.card_ofPartition, YoungDiagram.ofPartition_conjugate,
                 YoungDiagram.rowLen_transpose, hcol_eq]
-            have hsub_eq : (YoungDiagram.ofPartition i.1.conjugate).card -
-                (YoungDiagram.ofPartition i.1.conjugate).rowLen 0 = D := by
+            have hsub_eq : (YoungDiagram.ofPartition i.val.conjugate).card -
+                (YoungDiagram.ofPartition i.val.conjugate).rowLen 0 = D := by
               rw [hrow_c, Nat.sub_sub_self (by rwa [YoungDiagram.card_ofPartition])]
             have hsc := PaperLib.YoungDiagram.standardCount_le_pow_sub_rowLen_zero
-              (YoungDiagram.ofPartition i.1.conjugate)
+              (YoungDiagram.ofPartition i.val.conjugate)
             rw [hsub_eq] at hsc
             simpa [YoungDiagram.ofPartition_conjugate, TauCeti.standardCount_transpose,
               YoungDiagram.card_ofPartition] using hsc
-          · have hrow_eq : (YoungDiagram.ofPartition i.1).rowLen 0 =
-                (YoungDiagram.ofPartition i.1).card - D := by
+          · have hrow_eq : (YoungDiagram.ofPartition i.val).rowLen 0 =
+                (YoungDiagram.ofPartition i.val).card - D := by
               have hm := max_eq_left hle
-              have hrN : (YoungDiagram.ofPartition i.1).rowLen 0 ≤ N := by
-                simpa [YoungDiagram.card_ofPartition i.1] using
-                  PaperLib.YoungDiagram.mul_rowLen_le_card (YoungDiagram.ofPartition i.1) 0
+              have hrN : (YoungDiagram.ofPartition i.val).rowLen 0 ≤ N := by
+                simpa [YoungDiagram.card_ofPartition i.val] using
+                  PaperLib.YoungDiagram.mul_rowLen_le_card (YoungDiagram.ofPartition i.val) 0
               rw [YoungDiagram.card_ofPartition]
               dsimp only [depthOf] at hDi
               omega
-            have hsub_eq : (YoungDiagram.ofPartition i.1).card -
-                (YoungDiagram.ofPartition i.1).rowLen 0 = D := by
+            have hsub_eq : (YoungDiagram.ofPartition i.val).card -
+                (YoungDiagram.ofPartition i.val).rowLen 0 = D := by
               rw [hrow_eq, Nat.sub_sub_self (by rwa [YoungDiagram.card_ofPartition])]
             have hsc := PaperLib.YoungDiagram.standardCount_le_pow_sub_rowLen_zero
-              (YoungDiagram.ofPartition i.1)
+              (YoungDiagram.ofPartition i.val)
             rw [hsub_eq] at hsc
             rwa [YoungDiagram.card_ofPartition] at hsc
         have hpow80 : ((Module.finrank ℂ (((π_fam i).restrict H'.subtype).invariants) : ℝ) /
@@ -261,27 +267,27 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
           exact_mod_cast hdim_le
         dsimp only [term]
         exact mul_le_mul (by linarith) hpow80 (by positivity) (by positivity)
-      have hcard_fib : (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D)).card ≤
+      have hcard_fib : (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D)).card ≤
           2 * 2 ^ D := by
         let S_row := (Finset.univ : Finset N.Partition).filter
           fun μ ↦ (YoungDiagram.ofPartition μ).rowLen 0 = N - D
         let S_col := (Finset.univ : Finset N.Partition).filter
           fun μ ↦ (YoungDiagram.ofPartition μ).colLen 0 = N - D
-        have hsub : (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D)).image Subtype.val ⊆
+        have hsub : (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D)).image Subtype.val ⊆
             S_row ∪ S_col := fun μ hμ ↦ by
           obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hμ
-          have hDi : depthOf i.1 = D := (Finset.mem_filter.mp hi).2
-          have hrN : (YoungDiagram.ofPartition i.1).rowLen 0 ≤ N := by
-            simpa [YoungDiagram.card_ofPartition i.1] using
-              PaperLib.YoungDiagram.mul_rowLen_le_card (YoungDiagram.ofPartition i.1) 0
-          have hcN : (YoungDiagram.ofPartition i.1).colLen 0 ≤ N := by
+          have hDi : depthOf i.val = D := (Finset.mem_filter.mp hi).2
+          have hrN : (YoungDiagram.ofPartition i.val).rowLen 0 ≤ N := by
+            simpa [YoungDiagram.card_ofPartition i.val] using
+              PaperLib.YoungDiagram.mul_rowLen_le_card (YoungDiagram.ofPartition i.val) 0
+          have hcN : (YoungDiagram.ofPartition i.val).colLen 0 ≤ N := by
             have h := PaperLib.YoungDiagram.mul_rowLen_le_card
-              (YoungDiagram.ofPartition i.1.conjugate) 0
+              (YoungDiagram.ofPartition i.val.conjugate) 0
             simpa [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
-              YoungDiagram.card_ofPartition i.1.conjugate] using h
+              YoungDiagram.card_ofPartition i.val.conjugate] using h
           rw [Finset.mem_union]
-          rcases le_total ((YoungDiagram.ofPartition i.1).rowLen 0)
-              ((YoungDiagram.ofPartition i.1).colLen 0) with hle | hle
+          rcases le_total ((YoungDiagram.ofPartition i.val).rowLen 0)
+              ((YoungDiagram.ofPartition i.val).colLen 0) with hle | hle
           · right
             refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
             have hm := max_eq_right hle
@@ -306,8 +312,9 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
             rw [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose, hμ.2]
           exact (Finset.card_le_card_of_injOn _ hmaps_c hinj).trans hS_row_le
         calc
-          (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D)).card =
-              ((Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D)).image Subtype.val).card :=
+          (Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D)).card =
+              ((Finset.univ.filter
+                (fun i : I_reg1 ↦ depthOf i.val = D)).image Subtype.val).card :=
             (Finset.card_image_of_injective _ Subtype.val_injective).symm
           _ ≤ (S_row ∪ S_col).card := Finset.card_le_card hsub
           _ ≤ S_row.card + S_col.card := Finset.card_union_le _ _
@@ -324,11 +331,11 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
       have hhalf_nn : (0 : ℝ) ≤ 1 / 2 := by norm_num
       have hhalf_le1 : (1 / 2 : ℝ) ≤ 1 := by norm_num
       calc
-        (∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D), term i) ≤
-            ∑ _i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D),
+        (∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D), term i) ≤
+            ∑ _i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D),
               4 * (2 : ℝ) ^ (72 * r' * D) * (1 / 2 : ℝ) ^ (80 * (r' - 8) * D) :=
           Finset.sum_le_sum hterm_D
-        _ = ((Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D)).card : ℝ) *
+        _ = ((Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D)).card : ℝ) *
               (4 * (2 : ℝ) ^ (72 * r' * D) * (1 / 2 : ℝ) ^ (80 * (r' - 8) * D)) := by
           rw [Finset.sum_const, nsmul_eq_mul]
         _ ≤ ((2 * 2 ^ D : ℕ) : ℝ) *
@@ -349,7 +356,7 @@ theorem exists_conjugates_intermediate_of_subgroup {r' N : ℕ} (hr' : 100 ≤ r
       rw [Nat.card_Ioc]
       exact Nat.sub_le _ _
     calc
-      (∑ D ∈ D_set, ∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.1 = D), term i) ≤
+      (∑ D ∈ D_set, ∑ i ∈ Finset.univ.filter (fun i : I_reg1 ↦ depthOf i.val = D), term i) ≤
           ∑ _D ∈ D_set, (1 / 2 : ℝ) ^ (60 * r' + 2) := Finset.sum_le_sum hper_D
       _ = (D_set.card : ℝ) * (1 / 2 : ℝ) ^ (60 * r' + 2) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (2 : ℝ) ^ (60 * r') * (1 / 2 : ℝ) ^ (60 * r' + 2) :=
@@ -438,8 +445,8 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
             ((B : Matrix (Fin 3 × Fin r') (Fin 3 × Fin r') (ZMod 2)) *ᵥ v)) i
         rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.mulVec_mulVec] }
   have hslPerm_inj : Function.Injective slPermHom := fun A B hAB ↦
-    Subtype.ext (Matrix.toLin'.injective (LinearMap.ext fun v ↦ by
-      rw [Matrix.toLin'_apply, Matrix.toLin'_apply]
+    Subtype.ext (Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ by
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
       exact Equiv.congr_fun hAB v))
   let blockSLHom : (Fin M' → SL') →* Equiv.Perm (Fin M' × V') :=
     { toFun A :=
@@ -522,13 +529,14 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
   let vMat (α : Fˣ) : Matrix (Fin 3 × Fin r') (Fin 3 × Fin r') (ZMod 2) :=
     Matrix.toLin'.symm (vLin α)
   have hvMat_one : vMat 1 = 1 := Matrix.toLin'.injective (LinearMap.ext fun v ↦ by
-    rw [Matrix.toLin'.apply_symm_apply, hvLin_one, Matrix.toLin'_apply, Matrix.one_mulVec,
-      LinearMap.id_apply])
+    rw [Matrix.toLin'.apply_symm_apply, hvLin_one, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Matrix.one_mulVec, LinearMap.id_apply])
   have hvMat_mul (α β : Fˣ) : vMat (α * β) = vMat α * vMat β :=
     Matrix.toLin'.injective (LinearMap.ext fun v ↦ by
-      rw [Matrix.toLin'.apply_symm_apply, hvLin_mul, LinearMap.comp_apply, Matrix.toLin'_apply,
-        ← Matrix.mulVec_mulVec, ← Matrix.toLin'_apply, Matrix.toLin'.apply_symm_apply,
-        ← Matrix.toLin'_apply, Matrix.toLin'.apply_symm_apply])
+      rw [Matrix.toLin'.apply_symm_apply, hvLin_mul, LinearMap.comp_apply, Matrix.toLin'_apply',
+        Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, ← Matrix.mulVecLin_apply,
+        ← Matrix.toLin'_apply', Matrix.toLin'.apply_symm_apply, ← Matrix.mulVecLin_apply,
+        ← Matrix.toLin'_apply', Matrix.toLin'.apply_symm_apply])
   have hvMat_det (α : Fˣ) : (vMat α).det = 1 := by
     have h1 : (vMat α).det * (vMat α⁻¹).det = 1 := by
       rw [← Matrix.det_mul, ← hvMat_mul, mul_inv_cancel, hvMat_one, Matrix.det_one]
@@ -564,7 +572,7 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
         ((Equiv.refl (Fin M')).prodCongr e_FV.toEquiv).permCongr (rawSingerPerm u) :=
       Equiv.ext fun ⟨b, v⟩ ↦ Prod.ext rfl (by
         change vMat (u b) *ᵥ v = e_FV ((u b : F) * e_FV.symm v)
-        rw [← Matrix.toLin'_apply, Matrix.toLin'.apply_symm_apply]
+        rw [← Matrix.mulVecLin_apply, ← Matrix.toLin'_apply', Matrix.toLin'.apply_symm_apply]
         rfl)
     change e_MV.permCongr (blockSLHom (singerPiHom u)) = _
     rw [hblk]
@@ -599,42 +607,43 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
         obtain ⟨c, hc_val, rfl⟩ := hk
         have hc : c ∈ (mulPerm α).cycleFactorsFinset := hc_val
         obtain ⟨hc_cyc, hc_eq⟩ := Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc
-        obtain ⟨x, hx⟩ := hc_cyc.nonempty_support
-        have hagree : ∀ m : ℕ, (c ^ m) x ∈ c.support ∧ (c ^ m) x = ((mulPerm α) ^ m) x := by
+        obtain ⟨x, hx⟩ := hc_cyc.nonempty_supportFinset
+        have hagree : ∀ m : ℕ,
+            (c ^ m) x ∈ c.supportFinset ∧ (c ^ m) x = ((mulPerm α) ^ m) x := by
           intro m
           induction m with
           | zero => exact ⟨hx, rfl⟩
           | succ m ih =>
-            have hm_in : c ((c ^ m) x) ∈ c.support :=
-              Equiv.Perm.apply_mem_support.mpr ih.1
+            have hm_in : c ((c ^ m) x) ∈ c.supportFinset :=
+              Equiv.Perm.apply_mem_supportFinset.mpr ih.1
             have hm_step : c ((c ^ m) x) = (mulPerm α) ((c ^ m) x) := hc_eq _ ih.1
             rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply]
             exact ⟨hm_in, hm_step.trans (congrArg (mulPerm α) ih.2)⟩
         have hx_ne0 : x ≠ 0 := fun h0 ↦ by
-          have hmv : c x ≠ x := Equiv.Perm.mem_support.mp hx
+          have hmv : c x ≠ x := Equiv.Perm.mem_supportFinset_iff.mp hx
           rw [hc_eq x hx, h0] at hmv
           exact hmv (mul_zero (α : F))
-        have hord_c : (c ^ c.support.card) x = x := by
+        have hord_c : (c ^ c.supportFinset.card) x = x := by
           rw [← hc_cyc.orderOf, pow_orderOf_eq_one, Equiv.Perm.one_apply]
-        have hα_pow : (α : F) ^ c.support.card * x = x := by
-          rw [← hmulPerm_pow, ← (hagree c.support.card).2, hord_c]
-        have hunit_pow : α ^ c.support.card = 1 := Units.ext <| by
+        have hα_pow : (α : F) ^ c.supportFinset.card * x = x := by
+          rw [← hmulPerm_pow, ← (hagree c.supportFinset.card).2, hord_c]
+        have hunit_pow : α ^ c.supportFinset.card = 1 := Units.ext <| by
           rw [Units.val_pow_eq_pow_val, Units.val_one]
           exact mul_right_cancel₀ hx_ne0 (hα_pow.trans (one_mul x).symm)
-        have hdvd : orderOf α ∣ c.support.card := orderOf_dvd_of_pow_eq_one hunit_pow
-        have hk_pos : 0 < c.support.card := Finset.card_pos.mpr ⟨x, hx⟩
+        have hdvd : orderOf α ∣ c.supportFinset.card := orderOf_dvd_of_pow_eq_one hunit_pow
+        have hk_pos : 0 < c.supportFinset.card := Finset.card_pos.mpr ⟨x, hx⟩
         exact hlt.not_ge (hα.trans (Nat.le_of_dvd hk_pos hdvd))
     have hα_ne1 : (α : F) ≠ 1 := fun h1 ↦ by
       have hu1 : α = 1 := Units.ext h1
       rw [hu1, orderOf_one] at hα
       omega
-    have hsupp_eq : (mulPerm α).support = Finset.univ.erase 0 := by
+    have hsupp_eq : (mulPerm α).supportFinset = Finset.univ.erase 0 := by
       ext x
-      simp only [Equiv.Perm.mem_support, Finset.mem_erase, Finset.mem_univ, and_true]
+      simp only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_erase, Finset.mem_univ, and_true]
       change (α : F) * x ≠ x ↔ x ≠ 0
       refine ⟨fun hne h0 ↦ hne (by rw [h0, mul_zero]), fun hx0 heq ↦ hα_ne1 ?_⟩
       exact mul_right_cancel₀ hx0 (heq.trans (one_mul x).symm)
-    have hfix_one : Fintype.card F - (mulPerm α).support.card = 1 := by
+    have hfix_one : Fintype.card F - (mulPerm α).supportFinset.card = 1 := by
       rw [hsupp_eq, Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ]
       have hc_pos : 2 ≤ Fintype.card F := by
         rw [hcard_F]
@@ -665,7 +674,7 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       let e_b : F ≃ {p : Fin M' × F // p.1 = b} :=
         { toFun x := ⟨(b, x), rfl⟩
-          invFun q := q.1.2
+          invFun q := q.val.2
           left_inv _ := rfl
           right_inv := fun ⟨⟨b', x⟩, hb⟩ ↦ Subtype.ext (Prod.ext hb.symm rfl) }
       refine Eq.trans ?_ (Equiv.Perm.fullCycleType_def (mulPerm (u b)))
@@ -689,9 +698,10 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
           smul_eq_mul, mul_one, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_comm]
   let badUnit : Finset Fˣ := Finset.univ.filter fun α : Fˣ ↦ orderOf α < L
   have hbadUnit_le : badUnit.card ≤ 2 ^ (2 * r') := by
-    let RootsSigma := Σ d : Finset.Ico 1 L, ((Polynomial.X ^ d.1 - 1 : Polynomial F).roots.toFinset)
-    have hpoly_ne (d : Finset.Ico 1 L) : (Polynomial.X ^ d.1 - 1 : Polynomial F) ≠ 0 := by
-      have hd_pos : 0 < d.1 := (Finset.mem_Ico.mp d.2).1
+    let RootsSigma :=
+      Σ d : Finset.Ico 1 L, ((Polynomial.X ^ d.val - 1 : Polynomial F).roots.toFinset)
+    have hpoly_ne (d : Finset.Ico 1 L) : (Polynomial.X ^ d.val - 1 : Polynomial F) ≠ 0 := by
+      have hd_pos : 0 < d.val := (Finset.mem_Ico.mp d.property).1
       simpa using Polynomial.X_pow_sub_C_ne_zero hd_pos (1 : F)
     let f_root : {α : Fˣ // α ∈ badUnit} → RootsSigma := fun ⟨α, hα⟩ ↦
       have hlt : orderOf α < L := (Finset.mem_filter.mp hα).2
@@ -702,23 +712,23 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
           Polynomial.eval_one, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one, Units.val_one,
           sub_self]))⟩⟩
     have hf_inj : Function.Injective f_root := fun ⟨α, hα⟩ ⟨β, hβ⟩ h ↦ by
-      have hv : (f_root ⟨α, hα⟩).2.1 = (f_root ⟨β, hβ⟩).2.1 := by rw [h]
+      have hv : (f_root ⟨α, hα⟩).2.val = (f_root ⟨β, hβ⟩).2.val := by rw [h]
       exact Subtype.ext (Units.ext hv)
     have hcard_sig : Fintype.card RootsSigma ≤ L * L := by
       rw [Fintype.card_sigma]
       calc
         (∑ d : Finset.Ico 1 L,
-            Fintype.card ((Polynomial.X ^ d.1 - 1 : Polynomial F).roots.toFinset))
+            Fintype.card ((Polynomial.X ^ d.val - 1 : Polynomial F).roots.toFinset))
             ≤ ∑ _d : Finset.Ico 1 L, L := Finset.sum_le_sum fun d _ ↦ by
           rw [Fintype.card_coe]
-          have h1 : (Polynomial.X ^ d.1 - 1 : Polynomial F).roots.toFinset.card ≤
-              Multiset.card (Polynomial.X ^ d.1 - 1 : Polynomial F).roots :=
+          have h1 : (Polynomial.X ^ d.val - 1 : Polynomial F).roots.toFinset.card ≤
+              Multiset.card (Polynomial.X ^ d.val - 1 : Polynomial F).roots :=
             Multiset.toFinset_card_le _
-          have h2 := Polynomial.card_roots' (Polynomial.X ^ d.1 - 1 : Polynomial F)
-          have h3 : (Polynomial.X ^ d.1 - 1 : Polynomial F).natDegree ≤ d.1 :=
+          have h2 := Polynomial.card_roots' (Polynomial.X ^ d.val - 1 : Polynomial F)
+          have h3 : (Polynomial.X ^ d.val - 1 : Polynomial F).natDegree ≤ d.val :=
             (Polynomial.natDegree_sub_le _ _).trans
-              (max_le (Polynomial.natDegree_X_pow_le d.1) (by simp))
-          have hdL : d.1 < L := (Finset.mem_Ico.mp d.2).2
+              (max_le (Polynomial.natDegree_X_pow_le d.val) (by simp))
+          have hdL : d.val < L := (Finset.mem_Ico.mp d.property).2
           omega
         _ = (Finset.Ico 1 L).card * L := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul]
@@ -798,12 +808,12 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
           (1 + (badUnit.card : ℝ) / (Fintype.card Fˣ : ℝ)) ^ M' ≤
               (Real.exp ((K_exp : ℝ) / (M' : ℝ))) ^ M' :=
             pow_le_pow_left₀ (by positivity) hratio_le M'
-          _ = Real.exp ((M' : ℝ) * ((K_exp : ℝ) / (M' : ℝ))) := (Real.exp_nat_mul _ M').symm
+          _ = Real.exp ((M' : ℝ) * ((K_exp : ℝ) / (M' : ℝ))) := (Real.exp_natCast_mul M' _).symm
           _ = Real.exp ((K_exp : ℝ) * 1) := by
             congr 1
             have hM_ne : (M' : ℝ) ≠ 0 := by positivity
             field_simp [hM_ne]
-          _ = (Real.exp 1) ^ K_exp := Real.exp_nat_mul 1 K_exp
+          _ = (Real.exp 1) ^ K_exp := Real.exp_natCast_mul K_exp 1
           _ ≤ (4 : ℝ) ^ K_exp := pow_le_pow_left₀ (Real.exp_pos 1).le real_exp_one_le_four K_exp
           _ = (2 : ℝ) ^ (2 * K_exp) := by
             rw [show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul]
@@ -1007,9 +1017,10 @@ theorem exists_intermediate_regime_generators_of_field {r' : ℕ} (hr' : 100 ≤
           rw [one_div, inv_pow]] at hm_inv
       exact hm_inv
     have havg := ContRepresentation.finrank_invariants_le_avg_norm_trace π hπ H'
-    have hsum_H' : (∑ h : H', ‖LinearMap.trace ℂ U (π h.1).toLinearMap‖) =
+    have hsum_H' : (∑ h : H', ‖LinearMap.trace ℂ U (π h.val).toLinearMap‖) =
         ∑ u : Fin M' → Fˣ, ‖LinearMap.trace ℂ U (π (emb_H' u)).toLinearMap‖ :=
-      (Equiv.sum_comp iso_H'.toEquiv fun h : H' ↦ ‖LinearMap.trace ℂ U (π h.1).toLinearMap‖).symm
+      (Equiv.sum_comp iso_H'.toEquiv fun h : H' ↦
+        ‖LinearMap.trace ℂ U (π h.val).toLinearMap‖).symm
     let S_good := (Finset.univ : Finset (Fin M' → Fˣ)).filter fun u ↦ badCount u < B_bad
     let S_bad := (Finset.univ : Finset (Fin M' → Fˣ)).filter fun u ↦ ¬ badCount u < B_bad
     have hbad_eq : S_bad =

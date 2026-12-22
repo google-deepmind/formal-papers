@@ -37,6 +37,11 @@ circulation rounding (`TauCeti.exists_integerRounding_isCirculation`) yields the
   `Finset.not_exists_subset_floor_ceil_three_laminar_fin_three`:
   positive `2 × 2` grid witness on `Fin 4` (where `𝒜 ∪ ℬ` is non-laminar) and sharpness witnesses
   on `Fin 3` showing that simultaneous rounding fails for three laminar families.
+
+## References
+
+* Amin Bahmanian, Anna Johnsen-Yu, *Embedding Equitable Rectangles*, arXiv:2606.26335 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,18 +55,18 @@ section IsLaminar
 variable {α : Type*}
 
 /-- A finite family `ℱ` of finite sets is *laminar* when its distinct members are pairwise nested
-or disjoint (`Finset.NestedOrDisjoint`). -/
+or disjoint (`TauCeti.NestedOrDisjoint`). -/
 def IsLaminar (ℱ : Finset (Finset α)) : Prop :=
-  (ℱ : Set (Finset α)).Pairwise NestedOrDisjoint
+  (ℱ : Set (Finset α)).Pairwise TauCeti.NestedOrDisjoint
 
 /-- Definitional unfolding of `Finset.IsLaminar`. -/
 theorem isLaminar_def (ℱ : Finset (Finset α)) :
-    ℱ.IsLaminar = (ℱ : Set (Finset α)).Pairwise NestedOrDisjoint := by
+    ℱ.IsLaminar = (ℱ : Set (Finset α)).Pairwise TauCeti.NestedOrDisjoint := by
   rfl
 
 /-- Pairwise characterization of `Finset.IsLaminar`. -/
 theorem isLaminar_iff {ℱ : Finset (Finset α)} :
-    ℱ.IsLaminar ↔ ∀ A ∈ ℱ, ∀ B ∈ ℱ, A ≠ B → NestedOrDisjoint A B := by
+    ℱ.IsLaminar ↔ ∀ A ∈ ℱ, ∀ B ∈ ℱ, A ≠ B → TauCeti.NestedOrDisjoint A B := by
   simp [isLaminar_def, Set.Pairwise]
 
 /-- Any subfamily of a laminar family is laminar. -/
@@ -86,9 +91,9 @@ theorem IsLaminar.insert_superset [DecidableEq α] {ℱ : Finset (Finset α)} (h
   rcases mem_insert.mp hA with rfl | hA'
   · rcases mem_insert.mp hB with rfl | hB'
     · exact absurd rfl hAB
-    · exact NestedOrDisjoint.of_superset (hS B hB')
+    · exact TauCeti.NestedOrDisjoint.of_ge (hS B hB')
   · rcases mem_insert.mp hB with rfl | hB'
-    · exact NestedOrDisjoint.of_subset (hS A hA')
+    · exact TauCeti.NestedOrDisjoint.of_le (hS A hA')
     · exact isLaminar_iff.mp hℱ A hA' B hB' hAB
 
 /-- Erasing a set from a laminar family preserves `Finset.IsLaminar`. -/
@@ -109,7 +114,7 @@ private lemma subset_or_subset_of_nonempty_inter {ℱ : Finset (Finset α)} (h�
     A ⊆ B ∨ B ⊆ A := by
   by_cases hAB : A = B
   · exact Or.inl hAB.subset
-  · rcases nestedOrDisjoint_def.mp (isLaminar_iff.mp hℱ A hA B hB hAB) with h | h | h
+  · rcases TauCeti.nestedOrDisjoint_def.mp (isLaminar_iff.mp hℱ A hA B hB hAB) with h | h | h
     · exact Or.inl h
     · exact Or.inr h
     · exact False.elim (not_disjoint_iff_nonempty_inter.mpr hne h)
@@ -242,38 +247,38 @@ private lemma card_eq_sum_lamChildren_add_lamDirect {S : Finset α} {ℱ : Finse
 private lemma rat_div_conservation {S : Finset α} {ℱ : Finset (Finset α)}
     (hℱ : ℱ.IsLaminar) (hS : S ∈ ℱ) (hsub : ∀ W ∈ ℱ, W ⊆ S) (hne : ∀ W ∈ ℱ, W.Nonempty)
     (n : ℕ) {W : Finset α} (hW : W ∈ ℱ)
-    [DecidablePred fun c : {C : Finset α // C ∈ ℱ.erase S} ↦ lamParent ℱ c.1 = W]
-    [DecidablePred fun x : {x : α // x ∈ S} ↦ lamLeaf ℱ x.1 = W] :
+    [DecidablePred fun c : {C : Finset α // C ∈ ℱ.erase S} ↦ lamParent ℱ c.val = W]
+    [DecidablePred fun x : {x : α // x ∈ S} ↦ lamLeaf ℱ x.val = W] :
     (W.card : ℚ) / n =
       (∑ c : {C : Finset α // C ∈ ℱ.erase S},
-          if lamParent ℱ c.1 = W then (c.1.card : ℚ) / n else 0) +
-        ∑ x : {x : α // x ∈ S}, if lamLeaf ℱ x.1 = W then (1 : ℚ) / n else 0 := by
+          if lamParent ℱ c.val = W then (c.val.card : ℚ) / n else 0) +
+        ∑ x : {x : α // x ∈ S}, if lamLeaf ℱ x.val = W then (1 : ℚ) / n else 0 := by
   have hcard := @card_eq_sum_lamChildren_add_lamDirect _ _ _ _ hℱ hS hsub hne _ hW
     (fun _ ↦ Classical.propDecidable _) (fun _ ↦ Classical.propDecidable _)
   have hch :
       (∑ c : {C : Finset α // C ∈ ℱ.erase S},
-          if lamParent ℱ c.1 = W then (c.1.card : ℚ) / n else 0) =
+          if lamParent ℱ c.val = W then (c.val.card : ℚ) / n else 0) =
         ∑ C ∈ @Finset.filter _ (fun C ↦ C ≠ S ∧ lamParent ℱ C = W)
           (fun _ ↦ Classical.propDecidable _) ℱ, (C.card : ℚ) / n := by
     rw [← sum_filter]
-    refine sum_bij (fun c _ ↦ c.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ (fun _ _ ↦ rfl)
+    refine sum_bij (fun c _ ↦ c.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ (fun _ _ ↦ rfl)
     · intro c hc
       simp only [mem_filter] at hc ⊢
-      obtain ⟨hcS, hcℱ⟩ := mem_erase.mp c.2
+      obtain ⟨hcS, hcℱ⟩ := mem_erase.mp c.property
       exact ⟨hcℱ, hcS, hc.2⟩
     · intro C hC
       simp only [mem_filter] at hC ⊢
       exact ⟨⟨C, mem_erase.mpr ⟨hC.2.1, hC.1⟩⟩, ⟨mem_univ _, hC.2.2⟩, rfl⟩
   have hlf :
-      (∑ x : {x : α // x ∈ S}, if lamLeaf ℱ x.1 = W then (1 : ℚ) / n else 0) =
+      (∑ x : {x : α // x ∈ S}, if lamLeaf ℱ x.val = W then (1 : ℚ) / n else 0) =
         ((@Finset.filter _ (fun x ↦ lamLeaf ℱ x = W) (fun _ ↦ Classical.propDecidable _) S).card :
           ℚ) / n := by
     rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one_div]
     congr 2
-    refine card_bij (fun x _ ↦ x.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+    refine card_bij (fun x _ ↦ x.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
     · intro x hx
       simp only [mem_filter] at hx ⊢
-      exact ⟨x.2, hx.2⟩
+      exact ⟨x.property, hx.2⟩
     · intro x hx
       simp only [mem_filter] at hx ⊢
       exact ⟨⟨x, hx.1⟩, ⟨mem_univ _, hx.2⟩, rfl⟩
@@ -298,7 +303,7 @@ private lemma sum_endpointHom {V E K : Type*} [Fintype E] [DecidableEq V] [AddCo
     (src dst : E → V) (g : TauCeti.Assignment (EndpointHom src dst) K) (u v : V) :
     (∑ a : EndpointHom src dst u v, g a) =
       ∑ e ∈ univ.filter (fun e ↦ src e = u ∧ dst e = v), g ⟨e, rfl, rfl⟩ := by
-  refine sum_bij (fun a _ ↦ a.1) (fun a _ ↦ by simp [a.2.1, a.2.2])
+  refine sum_bij (fun a _ ↦ a.val) (fun a _ ↦ by simp [a.property.1, a.property.2])
     (fun _ _ _ _ h ↦ Subtype.ext h) ?_ ?_
   · intro e he
     rw [mem_filter] at he
@@ -353,33 +358,33 @@ private noncomputable def lamSrc {S : Finset α} {𝒜' ℬ' : Finset (Finset α
     (hℬ'lam : ℬ'.IsLaminar) (hS𝒜' : S ∈ 𝒜') (hSℬ' : S ∈ ℬ')
     (hℬ'sub : ∀ W ∈ ℬ', W ⊆ S) (hℬ'ne : ∀ W ∈ ℬ', W.Nonempty) :
     LamEdge S 𝒜' ℬ' → LamVert 𝒜' ℬ'
-  | Sum.inl c => Sum.inl ⟨c.1, (mem_erase.mp c.2).2⟩
+  | Sum.inl c => Sum.inl ⟨c.val, (mem_erase.mp c.property).2⟩
   | Sum.inr (Sum.inl ()) => Sum.inl ⟨S, hS𝒜'⟩
   | Sum.inr (Sum.inr (Sum.inl c)) =>
-      Sum.inr ⟨lamParent ℬ' c.1,
+      Sum.inr ⟨lamParent ℬ' c.val,
         (lamParent_spec hℬ'lam hSℬ' hℬ'sub hℬ'ne
-          (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).1⟩
+          (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).1⟩
   | Sum.inr (Sum.inr (Sum.inr x)) =>
-      Sum.inr ⟨lamLeaf ℬ' x.1, (lamLeaf_spec hℬ'lam hSℬ' x.2).1⟩
+      Sum.inr ⟨lamLeaf ℬ' x.val, (lamLeaf_spec hℬ'lam hSℬ' x.property).1⟩
 
 private noncomputable def lamDst {S : Finset α} {𝒜' ℬ' : Finset (Finset α)}
     (h𝒜'lam : 𝒜'.IsLaminar) (hS𝒜' : S ∈ 𝒜') (hSℬ' : S ∈ ℬ')
     (h𝒜'sub : ∀ W ∈ 𝒜', W ⊆ S) (h𝒜'ne : ∀ W ∈ 𝒜', W.Nonempty) :
     LamEdge S 𝒜' ℬ' → LamVert 𝒜' ℬ'
   | Sum.inl c =>
-      Sum.inl ⟨lamParent 𝒜' c.1,
+      Sum.inl ⟨lamParent 𝒜' c.val,
         (lamParent_spec h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne
-          (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).1⟩
+          (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).1⟩
   | Sum.inr (Sum.inl ()) => Sum.inr ⟨S, hSℬ'⟩
-  | Sum.inr (Sum.inr (Sum.inl c)) => Sum.inr ⟨c.1, (mem_erase.mp c.2).2⟩
+  | Sum.inr (Sum.inr (Sum.inl c)) => Sum.inr ⟨c.val, (mem_erase.mp c.property).2⟩
   | Sum.inr (Sum.inr (Sum.inr x)) =>
-      Sum.inl ⟨lamLeaf 𝒜' x.1, (lamLeaf_spec h𝒜'lam hS𝒜' x.2).1⟩
+      Sum.inl ⟨lamLeaf 𝒜' x.val, (lamLeaf_spec h𝒜'lam hS𝒜' x.property).1⟩
 
 private def lamFracVal (S : Finset α) (𝒜' ℬ' : Finset (Finset α)) (n : ℕ) :
     LamEdge S 𝒜' ℬ' → ℚ
-  | Sum.inl c => (c.1.card : ℚ) / n
+  | Sum.inl c => (c.val.card : ℚ) / n
   | Sum.inr (Sum.inl ()) => (S.card : ℚ) / n
-  | Sum.inr (Sum.inr (Sum.inl c)) => (c.1.card : ℚ) / n
+  | Sum.inr (Sum.inr (Sum.inl c)) => (c.val.card : ℚ) / n
   | Sum.inr (Sum.inr (Sum.inr _)) => (1 : ℚ) / n
 
 private lemma exists_intCirculation_lamEdge {S : Finset α} {𝒜' ℬ' : Finset (Finset α)}
@@ -397,7 +402,7 @@ private lemma exists_intCirculation_lamEdge {S : Finset α} {𝒜' ℬ' : Finset
   classical
   let src := lamSrc hℬ'lam hS𝒜' hSℬ' hℬ'sub hℬ'ne
   let dst := lamDst h𝒜'lam hS𝒜' hSℬ' h𝒜'sub h𝒜'ne
-  let f : TauCeti.Assignment (EndpointHom src dst) ℚ := fun _ _ a ↦ lamFracVal S 𝒜' ℬ' n a.1
+  let f : TauCeti.Assignment (EndpointHom src dst) ℚ := fun _ _ a ↦ lamFracVal S 𝒜' ℬ' n a.val
   have hf_circ : TauCeti.IsCirculation f := by
     rw [TauCeti.isCirculation_iff]
     rintro (⟨W, hW⟩ | ⟨W, hW⟩)
@@ -408,10 +413,10 @@ private lemma exists_intCirculation_lamEdge {S : Finset α} {𝒜' ℬ' : Finset
       have hin := rat_div_conservation h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne n hW
       have hout :
           (∑ c : {C : Finset α // C ∈ 𝒜'.erase S},
-              if c.1 = W then (c.1.card : ℚ) / n else 0) +
+              if c.val = W then (c.val.card : ℚ) / n else 0) +
             (if S = W then (S.card : ℚ) / n else 0) = (W.card : ℚ) / n := by
         rcases eq_or_ne W S with rfl | hWS
-        · rw [ite_eq_left rfl, sum_eq_zero (fun c _ ↦ ite_eq_right (mem_erase.mp c.2).1),
+        · rw [ite_eq_left rfl, sum_eq_zero (fun c _ ↦ ite_eq_right (mem_erase.mp c.property).1),
             zero_add]
         · rw [ite_eq_right (Ne.symm hWS), add_zero,
             Fintype.sum_eq_single ⟨W, mem_erase.mpr ⟨hWS, hW⟩⟩
@@ -426,9 +431,9 @@ private lemma exists_intCirculation_lamEdge {S : Finset α} {𝒜' ℬ' : Finset
       have hin :
           (if S = W then (S.card : ℚ) / n else 0) +
             (∑ c : {C : Finset α // C ∈ ℬ'.erase S},
-                if c.1 = W then (c.1.card : ℚ) / n else 0) = (W.card : ℚ) / n := by
+                if c.val = W then (c.val.card : ℚ) / n else 0) = (W.card : ℚ) / n := by
         rcases eq_or_ne W S with rfl | hWS
-        · rw [ite_eq_left rfl, sum_eq_zero (fun c _ ↦ ite_eq_right (mem_erase.mp c.2).1),
+        · rw [ite_eq_left rfl, sum_eq_zero (fun c _ ↦ ite_eq_right (mem_erase.mp c.property).1),
             add_zero]
         · rw [ite_eq_right (Ne.symm hWS), zero_add,
             Fintype.sum_eq_single ⟨W, mem_erase.mpr ⟨hWS, hW⟩⟩
@@ -471,10 +476,10 @@ theorem exists_subset_floor_le_card_inter_le_ceil
       (mem_insert.mp hW).elim (fun h ↦ h.subset) fun h ↦ hℬS W (erase_subset _ _ h)
     have h𝒜'ne : ∀ W ∈ 𝒜', W.Nonempty := fun W hW ↦
       (mem_insert.mp hW).elim (fun h ↦ h ▸ hSne) fun h ↦
-        nonempty_iff_ne_empty.mpr (mem_erase.mp h).1
+        ne_empty_iff_nonempty.mp (mem_erase.mp h).1
     have hℬ'ne : ∀ W ∈ ℬ', W.Nonempty := fun W hW ↦
       (mem_insert.mp hW).elim (fun h ↦ h ▸ hSne) fun h ↦
-        nonempty_iff_ne_empty.mpr (mem_erase.mp h).1
+        ne_empty_iff_nonempty.mp (mem_erase.mp h).1
     let src := lamSrc hℬ'lam hS𝒜' hSℬ' hℬ'sub hℬ'ne
     let dst := lamDst h𝒜'lam hS𝒜' hSℬ' h𝒜'sub h𝒜'ne
     obtain ⟨g, hg_circ, hg_bounds⟩ :=
@@ -490,15 +495,15 @@ theorem exists_subset_floor_le_card_inter_le_ceil
       change gVal (elem x) ≤ ⌈(1 : ℚ) / n⌉ at hhi
       omega
     let U : Finset α := (S.attach.filter fun x ↦ gVal (elem x) = 1).image Subtype.val
-    have hUS : U ⊆ S := fun _ hy ↦ let ⟨x, _, hx⟩ := mem_image.mp hy; hx ▸ x.2
+    have hUS : U ⊆ S := fun _ hy ↦ let ⟨x, _, hx⟩ := mem_image.mp hy; hx ▸ x.property
     have hsum_elem : ∀ W : Finset α,
-        (∑ x : {x : α // x ∈ S}, if x.1 ∈ W then gVal (elem x) else 0) =
+        (∑ x : {x : α // x ∈ S}, if x.val ∈ W then gVal (elem x) else 0) =
           ((U ∩ W).card : ℤ) := fun W ↦ by
-      have hite : ∀ x : {x : α // x ∈ S}, (if x.1 ∈ W then gVal (elem x) else 0) =
-          if gVal (elem x) = 1 ∧ x.1 ∈ W then (1 : ℤ) else 0 := fun x ↦ by
-        rcases helem01 x with h | h <;> by_cases hxW : x.1 ∈ W <;> simp [h, hxW]
+      have hite : ∀ x : {x : α // x ∈ S}, (if x.val ∈ W then gVal (elem x) else 0) =
+          if gVal (elem x) = 1 ∧ x.val ∈ W then (1 : ℤ) else 0 := fun x ↦ by
+        rcases helem01 x with h | h <;> by_cases hxW : x.val ∈ W <;> simp [h, hxW]
       simp_rw [hite, ← sum_filter, sum_const, nsmul_one]
-      refine congrArg Nat.cast (card_bij (fun x _ ↦ x.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_)
+      refine congrArg Nat.cast (card_bij (fun x _ ↦ x.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_)
       · intro x hx; rw [mem_filter] at hx
         exact mem_inter.mpr ⟨mem_image.mpr ⟨x, mem_filter.mpr ⟨mem_attach _ _, hx.2.1⟩, rfl⟩,
           hx.2.2⟩
@@ -510,7 +515,7 @@ theorem exists_subset_floor_le_card_inter_le_ceil
           ((U ∩ W).card : ℤ) ≤ ⌈(W.card : ℚ) / n⌉ := by
       intro W hW
       let cutA : Finset (LamVert 𝒜' ℬ') := univ.filter fun
-        | Sum.inl t => t.1 ⊆ W
+        | Sum.inl t => t.val ⊆ W
         | Sum.inr _ => False
       have hbal := hg_circ.arrowSum_compl_eq cutA
       rw [arrowSum_endpointHom, arrowSum_endpointHom] at hbal
@@ -524,9 +529,9 @@ theorem exists_subset_floor_le_card_inter_le_ceil
         rw [← zero_add ((U ∩ W).card : ℤ), ← hsum_elem W]
         refine congrArg₂ (· + ·) (sum_eq_zero fun c _ ↦ ite_eq_right fun ⟨hnsub, hpsub⟩ ↦
           hnsub <| (lamParent_spec h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne
-            (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).2.1.subset.trans hpsub) ?_
+            (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).2.1.subset.trans hpsub) ?_
         refine sum_congr rfl fun x _ ↦ ?_
-        simp only [lamLeaf_subset_iff h𝒜'lam hS𝒜' x.2 hW, elem]
+        simp only [lamLeaf_subset_iff h𝒜'lam hS𝒜' x.property hW, elem]
       rw [hlhs] at hbal
       by_cases hWS : W = S
       · subst W
@@ -538,7 +543,7 @@ theorem exists_subset_floor_le_card_inter_le_ceil
             sum_const_zero, add_zero, src, dst, lamSrc, lamDst]
           exact add_eq_right.mpr <| sum_eq_zero fun c _ ↦ ite_eq_right fun ⟨_, hn⟩ ↦ hn <|
             h𝒜'sub _ (lamParent_spec h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne
-              (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).1
+              (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).1
         rw [hbal, hrhs]
         exact hg_bounds (Sum.inr (Sum.inl ()))
       · have hrhs :
@@ -553,9 +558,9 @@ theorem exists_subset_floor_le_card_inter_le_ceil
               (lamParent_spec h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne hW hWS).2.1⟩
           · intro c hc
             refine ite_eq_right fun ⟨hcW, hnP⟩ ↦ hnP ?_
-            have hneCW : c.1 ≠ W := fun h ↦ hc (Subtype.ext h)
+            have hneCW : c.val ≠ W := fun h ↦ hc (Subtype.ext h)
             exact (lamParent_spec h𝒜'lam hS𝒜' h𝒜'sub h𝒜'ne
-              (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).2.2 W hW
+              (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).2.2 W hW
               (ssubset_iff_subset_ne.mpr ⟨hcW, hneCW⟩)
         rw [hbal, hrhs]
         exact hg_bounds (Sum.inl ⟨W, mem_erase.mpr ⟨hWS, hW⟩⟩)
@@ -565,7 +570,7 @@ theorem exists_subset_floor_le_card_inter_le_ceil
       intro W hW
       let cutB : Finset (LamVert 𝒜' ℬ') := univ.filter fun
         | Sum.inl _ => False
-        | Sum.inr t => t.1 ⊆ W
+        | Sum.inr t => t.val ⊆ W
       have hbal := hg_circ.arrowSum_compl_eq cutB
       rw [arrowSum_endpointHom, arrowSum_endpointHom] at hbal
       change (∑ e : LamEdge S 𝒜' ℬ', if src e ∈ cutBᶜ ∧ dst e ∈ cutB then gVal e else 0) =
@@ -579,9 +584,9 @@ theorem exists_subset_floor_le_card_inter_le_ceil
         rw [← zero_add ((U ∩ W).card : ℤ), ← hsum_elem W]
         refine congrArg₂ (· + ·) (sum_eq_zero fun c _ ↦ ite_eq_right fun ⟨hpsub, hnsub⟩ ↦
           hnsub <| (lamParent_spec hℬ'lam hSℬ' hℬ'sub hℬ'ne
-            (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).2.1.subset.trans hpsub) ?_
+            (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).2.1.subset.trans hpsub) ?_
         refine sum_congr rfl fun x _ ↦ ?_
-        simp only [lamLeaf_subset_iff hℬ'lam hSℬ' x.2 hW, elem]
+        simp only [lamLeaf_subset_iff hℬ'lam hSℬ' x.property hW, elem]
       rw [hrhs] at hbal
       by_cases hWS : W = S
       · subst W
@@ -593,7 +598,7 @@ theorem exists_subset_floor_le_card_inter_le_ceil
             sum_const_zero, add_zero, zero_add, src, dst, lamSrc, lamDst]
           exact add_eq_left.mpr <| sum_eq_zero fun c _ ↦ ite_eq_right fun ⟨hn, _⟩ ↦ hn <|
             hℬ'sub _ (lamParent_spec hℬ'lam hSℬ' hℬ'sub hℬ'ne
-              (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).1
+              (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).1
         rw [← hbal, hlhs]
         exact hg_bounds (Sum.inr (Sum.inl ()))
       · have hlhs :
@@ -608,9 +613,9 @@ theorem exists_subset_floor_le_card_inter_le_ceil
               (lamParent_spec hℬ'lam hSℬ' hℬ'sub hℬ'ne hW hWS).2.1, Subset.rfl⟩
           · intro c hc
             refine ite_eq_right fun ⟨hnP, hcW⟩ ↦ hnP ?_
-            have hneCW : c.1 ≠ W := fun h ↦ hc (Subtype.ext h)
+            have hneCW : c.val ≠ W := fun h ↦ hc (Subtype.ext h)
             exact (lamParent_spec hℬ'lam hSℬ' hℬ'sub hℬ'ne
-              (mem_erase.mp c.2).2 (mem_erase.mp c.2).1).2.2 W hW
+              (mem_erase.mp c.property).2 (mem_erase.mp c.property).1).2.2 W hW
               (ssubset_iff_subset_ne.mpr ⟨hcW, hneCW⟩)
         rw [← hbal, hlhs]
         exact hg_bounds (Sum.inr (Sum.inr (Sum.inl ⟨W, mem_erase.mpr ⟨hWS, hW⟩⟩)))
@@ -712,8 +717,8 @@ theorem exists_card_inter_eq_one_two_laminar_fin_four :
     simp only [𝒜, mem_insert, mem_singleton] at hA hB
     rcases hA with rfl | rfl <;> rcases hB with rfl | rfl
     · exact absurd rfl hAB
-    · exact NestedOrDisjoint.of_disjoint (by decide)
-    · exact NestedOrDisjoint.of_disjoint (by decide)
+    · exact TauCeti.NestedOrDisjoint.of_disjoint (by decide)
+    · exact TauCeti.NestedOrDisjoint.of_disjoint (by decide)
     · exact absurd rfl hAB
   have hℬ : ℬ.IsLaminar := by
     rw [isLaminar_iff]
@@ -721,14 +726,14 @@ theorem exists_card_inter_eq_one_two_laminar_fin_four :
     simp only [ℬ, mem_insert, mem_singleton] at hA hB
     rcases hA with rfl | rfl <;> rcases hB with rfl | rfl
     · exact absurd rfl hAB
-    · exact NestedOrDisjoint.of_disjoint (by decide)
-    · exact NestedOrDisjoint.of_disjoint (by decide)
+    · exact TauCeti.NestedOrDisjoint.of_disjoint (by decide)
+    · exact TauCeti.NestedOrDisjoint.of_disjoint (by decide)
     · exact absurd rfl hAB
   have hnot : ¬(𝒜 ∪ ℬ).IsLaminar := by
     rw [isLaminar_iff]
     intro hall
     have hnd := hall {0, 1} (by decide) {0, 2} (by decide) (by decide)
-    rw [nestedOrDisjoint_def] at hnd
+    rw [TauCeti.nestedOrDisjoint_def] at hnd
     revert hnd; decide
   obtain ⟨U, hUS, hUW⟩ := exists_subset_div_le_card_inter_le_ceil_nat_of_isLaminar
     h𝒜 hℬ (fun W _ ↦ subset_univ W) (fun W _ ↦ subset_univ W) (by omega : 0 < 2)

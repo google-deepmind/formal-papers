@@ -75,6 +75,9 @@ left-inversion and kernel characterizations.
 - T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces*, Ergebnisse der
   Mathematik und ihrer Grenzgebiete 63, Springer, Cham, 2016,
   `doi:10.1007/978-3-319-48520-1`.
+* Zaid Laadjal, Nacer Adjeroud, *Sharp estimates for the unique solution of the Hadamard-type
+  two-point fractional boundary value problems*, arXiv:2008.05301 (2020) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -870,24 +873,24 @@ theorem hadamardDeriv_add_eq_zero_of_eq_sum_sub_hadamardIntegral {σ a b : ℝ} 
     contDiffOn_and_iteratedDeriv_riemannLiouvilleIntegral_nat_of_continuousOn_Ioo m
       (continuousOn_comp_exp_Ioo ha hab hy_cont) hY_int
   have hpoly_solve : ∀ (coeff : Fin n → ℝ) (u : ℝ), u ∈ Ioo A (Real.log b) →
-      iteratedDeriv n (fun v ↦ (∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.1 + 1))) • c k) -
+      iteratedDeriv n (fun v ↦ (∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.val + 1))) • c k) -
         riemannLiouvilleIntegral (n : ℝ) A Y v) u + Y u = 0 := fun coeff u hu ↦ by
     have hcd_g : ∀ k : Fin n, ContDiffAt ℝ n
-        (fun v ↦ (coeff k * (v - A) ^ (n - (k.1 + 1))) • c k) u := fun k ↦
+        (fun v ↦ (coeff k * (v - A) ^ (n - (k.val + 1))) • c k) u := fun k ↦
       ((contDiff_const.mul ((contDiff_id.sub contDiff_const).pow
-        (n - (k.1 + 1)))).contDiffAt.of_le le_top).smul_const (c k)
+        (n - (k.val + 1)))).contDiffAt.of_le le_top).smul_const (c k)
     have hcd_Yn : ContDiffAt ℝ n (riemannLiouvilleIntegral (n : ℝ) A Y) u := by
       rw [hm]; exact hcd_Y.contDiffAt (isOpen_Ioo.mem_nhds hu)
     rw [iteratedDeriv_fun_sub (ContDiffAt.sum fun k _ ↦ hcd_g k) hcd_Yn,
       iteratedDeriv_fun_sum fun k _ ↦ hcd_g k]
     have hzero : ∀ k : Fin n,
-        iteratedDeriv n (fun v ↦ (coeff k * (v - A) ^ (n - (k.1 + 1))) • c k) u = 0 := fun k ↦ by
-      have hsc : ContDiff ℝ ⊤ (fun v : ℝ ↦ coeff k * (v - A) ^ (n - (k.1 + 1))) :=
-        contDiff_const.mul ((contDiff_id.sub contDiff_const).pow (n - (k.1 + 1)))
+        iteratedDeriv n (fun v ↦ (coeff k * (v - A) ^ (n - (k.val + 1))) • c k) u = 0 := fun k ↦ by
+      have hsc : ContDiff ℝ ⊤ (fun v : ℝ ↦ coeff k * (v - A) ^ (n - (k.val + 1))) :=
+        contDiff_const.mul ((contDiff_id.sub contDiff_const).pow (n - (k.val + 1)))
       rw [iteratedDeriv_smul_const (hsc.contDiffAt.of_le le_top), iteratedDeriv_const_mul_field]
       change (coeff k *
-        iteratedDeriv n (fun v ↦ (· ^ (n - (k.1 + 1))) (v - A)) u) • c k = 0
-      rw [congrFun (iteratedDeriv_comp_sub_const n (· ^ (n - (k.1 + 1))) A) u,
+        iteratedDeriv n (fun v ↦ (· ^ (n - (k.val + 1))) (v - A)) u) • c k = 0
+      rw [congrFun (iteratedDeriv_comp_sub_const n (· ^ (n - (k.val + 1))) A) u,
         iteratedDeriv_pow, Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)]
       simp
     rw [Finset.sum_eq_zero fun k _ ↦ hzero k, zero_sub, hm, hiter_Y u hu, neg_add_cancel]
@@ -899,7 +902,7 @@ theorem hadamardDeriv_add_eq_zero_of_eq_sum_sub_hadamardIntegral {σ a b : ℝ} 
   rcases hle.eq_or_lt with hEq | hlt
   · rw [hEq, hadamardDeriv_natCast, iteratedDeltaDeriv_eq_iteratedDeriv_comp_exp n _ ht_pos]
     have hev : (x ∘ Real.exp) =ᶠ[𝓝 (Real.log t)]
-        fun v ↦ (∑ k : Fin n, ((1 : ℝ) * (v - A) ^ (n - (k.1 + 1))) • c k) -
+        fun v ↦ (∑ k : Fin n, ((1 : ℝ) * (v - A) ^ (n - (k.val + 1))) • c k) -
           riemannLiouvilleIntegral (n : ℝ) A Y v := by
       filter_upwards [Ioo_mem_nhds hlogt.1 hlogt.2] with v hv
       have hmem := exp_mem_Ioo_of_mem_Ioo_log ha hab hv
@@ -907,19 +910,19 @@ theorem hadamardDeriv_add_eq_zero_of_eq_sum_sub_hadamardIntegral {σ a b : ℝ} 
       congr 1
       · refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [Real.log_div (Real.exp_pos v).ne' ha.ne', Real.log_exp, one_mul,
-          show σ - ((k : ℕ) + 1 : ℝ) = ((n - (k.1 + 1) : ℕ) : ℝ) by
-            have := Nat.cast_sub (R := ℝ) k.2; push_cast at this; linarith,
+          show σ - ((k : ℕ) + 1 : ℝ) = ((n - (k.val + 1) : ℕ) : ℝ) by
+            have := Nat.cast_sub (R := ℝ) k.isLt; push_cast at this; linarith,
           Real.rpow_natCast]
       · rw [hEq, hadamardIntegral_eq_riemannLiouvilleIntegral _ ha hmem.1.le, Real.log_exp]
     rw [hev.iteratedDeriv_eq n]
     simpa [Y, Real.exp_log ht_pos] using hpoly_solve (fun _ ↦ 1) (Real.log t) hlogt
   · let coeff : Fin n → ℝ := fun k ↦
-      Real.Gamma (σ - (k.1 + 1 : ℝ) + 1) / Real.Gamma (((n - (k.1 + 1) : ℕ) : ℝ) + 1)
-    let φ : Fin n → ℝ → E := fun k τ ↦ ((Real.log (τ / a)) ^ (σ - (k.1 + 1 : ℝ))) • c k
+      Real.Gamma (σ - (k.val + 1 : ℝ) + 1) / Real.Gamma (((n - (k.val + 1) : ℕ) : ℝ) + 1)
+    let φ : Fin n → ℝ → E := fun k τ ↦ ((Real.log (τ / a)) ^ (σ - (k.val + 1 : ℝ))) • c k
     rw [hadamardDeriv_def, ite_eq_right_iff.mpr (fun h ↦ absurd h hσ.ne'),
       iteratedDeltaDeriv_eq_iteratedDeriv_comp_exp n _ ht_pos]
     have hev : (hadamardIntegralUnital ((n : ℝ) - σ) a x ∘ Real.exp) =ᶠ[𝓝 (Real.log t)]
-        fun v ↦ (∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.1 + 1))) • c k) -
+        fun v ↦ (∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.val + 1))) • c k) -
           riemannLiouvilleIntegral (n : ℝ) A Y v := by
       filter_upwards [Ioo_mem_nhds hlogt.1 hlogt.2] with v hv
       have hr := exp_mem_Ioo_of_mem_Ioo_log ha hab hv
@@ -928,8 +931,8 @@ theorem hadamardDeriv_add_eq_zero_of_eq_sum_sub_hadamardIntegral {σ a b : ℝ} 
           hadamardIntegral ((n : ℝ) - σ) a ((∑ k : Fin n, φ k) - hadamardIntegral σ a y)
             (Real.exp v) :=
         hadamardIntegral_congr fun τ hτ ↦ by simpa [φ] using hx τ ⟨hτ.1, hτ.2.trans hr.2⟩
-      have hβ_k : ∀ k : Fin n, -1 < σ - (k.1 + 1 : ℝ) := fun k ↦ by
-        have hk_le : ((k.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr k.2
+      have hβ_k : ∀ k : Fin n, -1 < σ - (k.val + 1 : ℝ) := fun k ↦ by
+        have hk_le : ((k.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr k.isLt
         push_cast at hk_le; linarith
       have hint_k : ∀ k ∈ (Finset.univ : Finset (Fin n)),
           HadamardIntegrable ((n : ℝ) - σ) a (φ k) (Real.exp v) := fun k _ ↦ by
@@ -942,20 +945,20 @@ theorem hadamardDeriv_add_eq_zero_of_eq_sum_sub_hadamardIntegral {σ a b : ℝ} 
             smul_eq_mul, smul_smul, A]) measurableSet_Ioo
       obtain ⟨hint_sum, hsum_eq⟩ := hadamardIntegral_finset_sum Finset.univ hint_k
       have hsum_eval : hadamardIntegral ((n : ℝ) - σ) a (∑ k : Fin n, φ k) (Real.exp v) =
-          ∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.1 + 1))) • c k := by
+          ∑ k : Fin n, (coeff k * (v - A) ^ (n - (k.val + 1))) • c k := by
         rw [hsum_eq]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         have hpull : hadamardIntegral ((n : ℝ) - σ) a (φ k) (Real.exp v) =
             hadamardIntegral ((n : ℝ) - σ) a
-              (fun τ ↦ (Real.log (τ / a)) ^ (σ - (k.1 + 1 : ℝ))) (Real.exp v) • c k := by
+              (fun τ ↦ (Real.log (τ / a)) ^ (σ - (k.val + 1 : ℝ))) (Real.exp v) • c k := by
           rw [hadamardIntegral_def, hadamardIntegral_def, ← integral_smul_const]
           exact setIntegral_congr_fun measurableSet_Ioo fun τ _ ↦ by
             dsimp only [φ]; rw [smul_smul, smul_eq_mul]
         rw [hpull, hadamardIntegral_log_div_rpow (sub_pos.mpr hlt) (hβ_k k) ha hr.1,
-          show (n : ℝ) - σ + (σ - (k.1 + 1 : ℝ)) + 1 = ((n - (k.1 + 1) : ℕ) : ℝ) + 1 by
-            rw [Nat.cast_sub k.2]; push_cast; ring,
-          show (n : ℝ) - σ + (σ - (k.1 + 1 : ℝ)) = ((n - (k.1 + 1) : ℕ) : ℝ) by
-            rw [Nat.cast_sub k.2]; push_cast; ring,
+          show (n : ℝ) - σ + (σ - (k.val + 1 : ℝ)) + 1 = ((n - (k.val + 1) : ℕ) : ℝ) + 1 by
+            rw [Nat.cast_sub k.isLt]; push_cast; ring,
+          show (n : ℝ) - σ + (σ - (k.val + 1 : ℝ)) = ((n - (k.val + 1) : ℕ) : ℝ) by
+            rw [Nat.cast_sub k.isLt]; push_cast; ring,
           Real.rpow_natCast, Real.log_div (Real.exp_pos v).ne' ha.ne', Real.log_exp]
       have hint_y : HadamardIntegrable ((n : ℝ) - σ) a (hadamardIntegral σ a y) (Real.exp v) := by
         rw [hadamardIntegrable_iff_riemannLiouvilleIntegrable _ ha hr.1.le, Real.log_exp]
@@ -1074,24 +1077,24 @@ theorem hadamardIntegral_hadamardDeriv_eq_add_sum {σ a b : ℝ} {u : ℝ → E}
   let d : ℕ → E := fun k ↦
     (Real.Gamma (σ - (n : ℝ) + (k : ℝ) + 1))⁻¹ •
       iteratedDerivWithin k h (Icc (Real.log a) (Real.log b)) (Real.log a)
-  refine ⟨fun i ↦ -d (n - 1 - i.1), fun x hx ↦ ?_⟩
+  refine ⟨fun i ↦ -d (n - 1 - i.val), fun x hx ↦ ?_⟩
   have hsum_eq :
-      ∑ i : Fin n, (Real.log (x / a)) ^ (σ - ((i : ℕ) + 1 : ℝ)) • (-d (n - 1 - i.1)) =
+      ∑ i : Fin n, (Real.log (x / a)) ^ (σ - ((i : ℕ) + 1 : ℝ)) • (-d (n - 1 - i.val)) =
         -(∑ k ∈ Finset.range n,
           (Real.log x - Real.log a) ^ (σ - (n : ℝ) + (k : ℝ)) • d k) := by
     rw [← Finset.sum_neg_distrib, ← Fin.sum_univ_eq_sum_range]
     have hrev := Equiv.sum_comp (Fin.revPerm (n := n))
-      (fun i : Fin n ↦ (Real.log (x / a)) ^ (σ - ((i : ℕ) + 1 : ℝ)) • (-d (n - 1 - i.1)))
+      (fun i : Fin n ↦ (Real.log (x / a)) ^ (σ - ((i : ℕ) + 1 : ℝ)) • (-d (n - 1 - i.val)))
     rw [← hrev]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk : k.1 < n := k.2
+    have hk : k.val < n := k.isLt
     simp only [Fin.revPerm_apply, Fin.val_rev, smul_neg, Real.log_div (ha.trans hx.1).ne' ha.ne']
     congr 2
     · congr 1
-      have hsub : ((n - (k.1 + 1) : ℕ) : ℝ) = (n : ℝ) - ((k.1 : ℝ) + 1) := by
+      have hsub : ((n - (k.val + 1) : ℕ) : ℝ) = (n : ℝ) - ((k.val : ℝ) + 1) := by
         rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one]
       rw [hsub]; ring
-    · rw [show n - 1 - (n - (k.1 + 1)) = k.1 by omega]
+    · rw [show n - 1 - (n - (k.val + 1)) = k.val by omega]
   rw [hID_eq x hx, hsum_eq]
   rcases hle.eq_or_lt with hEq | hlt
   · have hgu : g = u := by

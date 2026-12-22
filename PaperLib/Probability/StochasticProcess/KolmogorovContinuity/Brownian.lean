@@ -39,6 +39,11 @@ conditions for every `p > 0`, and constructs the canonical everywhere-continuous
   `ProbabilityTheory.IsPreBrownianReal.memHolderOn_mk_Icc`,
   `ProbabilityTheory.IsPreBrownianReal.memHolderLocally_mk`: canonical continuous locally
   `γ`-Hölder (`γ < 1 / 2`) Brownian modification and its API.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,10 +140,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 theorem IsPreBrownianReal.integral_abs_sub_rpow
     (hB : IsPreBrownianReal B P) {p : ℝ} (hp : 0 < p) (s t : ℝ≥0) :
     ∫ ω, |B t ω - B s ω| ^ p ∂P = stdGaussianAbsMoment p * dist s t ^ (p / 2) := by
-  have hcomp : ∫ ω, |B t ω - B s ω| ^ p ∂P = ∫ z, |z| ^ p ∂gaussianReal 0 (nndist t.1 s.1) :=
+  have hcomp : ∫ ω, |B t ω - B s ω| ^ p ∂P = ∫ z, |z| ^ p ∂gaussianReal 0 (nnDist t.val s.val) :=
     (hB.hasLaw_sub t s).integral_comp (f := fun z : ℝ ↦ |z| ^ p) (by fun_prop)
-  rw [hcomp]; set v : ℝ≥0 := nndist t.1 s.1
-  have hv_dist : (v : ℝ) = dist s t := by change dist t.1 s.1 = dist s t; rw [dist_comm]; rfl
+  rw [hcomp]; set v : ℝ≥0 := nnDist t.val s.val
+  have hv_dist : (v : ℝ) = dist s t := by change dist t.val s.val = dist s t; rw [dist_comm]; rfl
   by_cases hv : v = 0
   · rw [hv, gaussianReal_zero_var, integral_dirac, abs_zero, Real.zero_rpow hp.ne',
       ← hv_dist, hv, NNReal.coe_zero, Real.zero_rpow (by positivity), mul_zero]
@@ -170,7 +175,7 @@ theorem IsPreBrownianReal.lintegral_edist_rpow
     ∫⁻ ω, edist (B s ω) (B t ω) ^ p ∂P =
       ((stdGaussianAbsMoment p).toNNReal : ℝ≥0∞) * edist s t ^ (p / 2) := by
   have hlaw := hB.hasLaw_sub s t; have hint_real := dist_comm t s ▸ hB.integral_abs_sub_rpow hp t s
-  have hg := hlaw.map_eq ▸ integrable_abs_rpow_gaussianReal (nndist s.1 t.1) hp.le
+  have hg := hlaw.map_eq ▸ integrable_abs_rpow_gaussianReal (nnDist s.val t.val) hp.le
   have hint_B : Integrable (fun ω ↦ |B s ω - B t ω| ^ p) P :=
     (integrable_map_measure hg.aestronglyMeasurable hlaw.aemeasurable).mp hg
   have hlint := ofReal_integral_eq_lintegral_ofReal hint_B

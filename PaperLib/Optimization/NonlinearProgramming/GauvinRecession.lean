@@ -55,6 +55,11 @@ $\min \{ f(x) \mid h_i(x) = 0,\ g_j(x) \ge 0 \}$:
 - `finite_extremePoints_kktMultiplierSet`, `convexHull_extremePoints_kktMultiplierSet_eq`.
 - `Optimization.exists_hasMFCQ_extremePoints_kktMultiplierSet_fin2`,
   `Optimization.exists_not_hasMFCQ_singularMultiplier_recession_fin2`.
+
+## References
+
+* Mengmeng Song, Yong Xia, *Polyak's convexity theorem, Yuan's lemma and S-lemma: extensions and
+  applications*, arXiv:2108.08517 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -352,7 +357,7 @@ private lemma surjective_pi_fderiv_of_linearIndependent {E ιEq : Type*}
     rw [P_eq.hasLICQ_iff]
     let e : ιEq ⊕ {j : Empty // P_eq.ineqCon j x = 0} ≃ ιEq := Equiv.sumEmpty _ _
     have hcomp : Sum.elim (fun i : ιEq ↦ fderiv ℝ (P_eq.eqCon i) x)
-        (fun j : {j : Empty // P_eq.ineqCon j x = 0} ↦ fderiv ℝ (P_eq.ineqCon j.1) x) =
+        (fun j : {j : Empty // P_eq.ineqCon j x = 0} ↦ fderiv ℝ (P_eq.ineqCon j.val) x) =
         (fun i : ιEq ↦ fderiv ℝ (eqCon i) x) ∘ e := by
       ext (i | ⟨j, _⟩) <;> [rfl; exact j.elim]
     rw [hcomp]; exact hEqIndep.comp e e.injective
@@ -394,7 +399,7 @@ private lemma sum_subtype_filter_eq {ι M : Type*} [AddCommMonoid M] [Fintype ι
   rw [hinact, add_zero]
   exact Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.1 hj).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+    (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
     (fun j hj ↦ hg j (Finset.mem_filter.1 hj).2)
 
 end SeparationAndSurjectivityHelpers
@@ -535,14 +540,14 @@ theorem hasMFCQ_iff_singularMultiplierSet_eq_empty (P : NonlinearProgram E ιEq 
     let A := {j : ιIneq // j ∈ P.activeSet x}
     by_cases hA : Nonempty A
     · let K : Submodule ℝ E := (ContinuousLinearMap.pi fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x).ker
-      let T : E →L[ℝ] (A → ℝ) := ContinuousLinearMap.pi fun j : A ↦ fderiv ℝ (P.ineqCon j.1) x
+      let T : E →L[ℝ] (A → ℝ) := ContinuousLinearMap.pi fun j : A ↦ fderiv ℝ (P.ineqCon j.val) x
       by_cases hhit : ∃ z ∈ K, ∀ j : A, 0 < T z j
       · obtain ⟨d, hdK, hdA⟩ := hhit
         exact ⟨d, fun i ↦ congr_fun (LinearMap.mem_ker.1 hdK) i, fun j hj ↦ hdA ⟨j, hj⟩⟩
       · exfalso
         have hdisj : Disjoint {u : A → ℝ | ∀ j, 0 < u j} (Set.range fun z : K ↦ T z) := by
           rw [Set.disjoint_left]; rintro u hu ⟨z, rfl⟩
-          exact hhit ⟨z.1, z.2, fun j ↦ hu j⟩
+          exact hhit ⟨z.val, z.property, fun j ↦ hu j⟩
         obtain ⟨α, hα_nn, hα_ne, hα_ker⟩ := exists_nonneg_dual_disjoint_range K T hA hdisj
         let lam : ιIneq → ℝ := fun j ↦ if hj : j ∈ P.activeSet x then α ⟨j, hj⟩ else 0
         have hlam_nn : ∀ j, 0 ≤ lam j := fun j ↦ by
@@ -551,7 +556,7 @@ theorem hasMFCQ_iff_singularMultiplierSet_eq_empty (P : NonlinearProgram E ιEq 
           dsimp only [lam]; split_ifs with hj <;> [rw [(P.mem_activeSet_iff).1 hj, mul_zero];
             rw [zero_mul]]
         have hlam_ne : lam ≠ 0 := fun h0 ↦ hα_ne <| funext fun j ↦ by
-          have hj := congr_fun h0 j.1; simp only [lam, j.2, ↓reduceDIte] at hj; exact hj
+          have hj := congr_fun h0 j.val; simp only [lam, j.property, ↓reduceDIte] at hj; exact hj
         let L : StrongDual ℝ E := ∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x
         have hL_ker : ∀ z : E, (∀ i, fderiv ℝ (P.eqCon i) x z = 0) → L z = 0 := fun z hz ↦ by
           have hsum_lam : ∑ j : ιIneq, lam j * fderiv ℝ (P.ineqCon j) x z =

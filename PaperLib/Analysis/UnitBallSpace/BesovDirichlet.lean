@@ -59,6 +59,8 @@ coordinate projections on `unitBall n`.
   Springer, 2005.
 * N. Arcozzi, R. Rochberg, and E. Sawyer, *Carleson measures for the Drury–Arveson Hardy space and
   other Besov–Sobolev spaces on complex balls*, Adv. Math. 218 (2008), 1107–1180.
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Metric Set Topology
@@ -519,16 +521,16 @@ public theorem norm_eval_le (hs : -1 < s) (u : WeightedBallBergmanSpace n s)
 public noncomputable def evalCLM (hs : -1 < s) (z : unitBall n) :
     WeightedBallBergmanSpace n s →L[ℂ] ℂ :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ representative u z.1
-      map_add' := fun u v ↦ representative_add u v z.2
-      map_smul' := fun c u ↦ by simp [representative_smul c u z.2] }
-    ((∑' α : Fin n → ℕ, ‖∏ j, z.1 j ^ α j‖ ^ 2 / monomialWeight n s α) ^ (1 / 2 : ℝ))
-    (fun u ↦ norm_eval_le hs u z.2)
+    { toFun := fun u ↦ representative u z.val
+      map_add' := fun u v ↦ representative_add u v z.property
+      map_smul' := fun c u ↦ by simp [representative_smul c u z.property] }
+    ((∑' α : Fin n → ℕ, ‖∏ j, z.val j ^ α j‖ ^ 2 / monomialWeight n s α) ^ (1 / 2 : ℝ))
+    (fun u ↦ norm_eval_le hs u z.property)
 
 /-- Evaluation formula for `WeightedBallBergmanSpace.evalCLM`. -/
 @[simp, grind =]
 public theorem evalCLM_apply (hs : -1 < s) (z : unitBall n) (u : WeightedBallBergmanSpace n s) :
-    evalCLM hs z u = representative u z.1 := by
+    evalCLM hs z u = representative u z.val := by
   rw [evalCLM]; rfl
 
 /-- Scalar reproducing kernel Hilbert space (`RKHS`) structure on
@@ -544,7 +546,7 @@ public noncomputable instance instRKHS [Fact (-1 < s)] :
 equals evaluating `representative`. -/
 @[simp, grind =]
 public theorem coe_apply [Fact (-1 < s)] (u : WeightedBallBergmanSpace n s) (z : unitBall n) :
-    u z = representative u z.1 := by
+    u z = representative u z.val := by
   change (RKHS.coeCLM ℂ u) z = _
   rw [show (RKHS.coeCLM ℂ (H := WeightedBallBergmanSpace n s) u) z = evalCLM Fact.out z u from rfl,
     evalCLM_apply]
@@ -1197,9 +1199,9 @@ public noncomputable def evalCLM (n m : ℕ) {s : ℝ} (hs : -1 < s) (z : unitBa
 @[simp, grind =]
 public theorem evalCLM_apply (n m : ℕ) {s : ℝ} (hs : -1 < s) (z : unitBall n)
     (h : BesovDirichletSpace n m s) :
-    evalCLM n m hs z h = representative h z.1 := by
+    evalCLM n m hs z h = representative h z.val := by
   rw [evalCLM, ContinuousLinearMap.comp_apply, WeightedBallBergmanSpace.evalCLM_apply,
-    representative_toBergman hs h z.2]
+    representative_toBergman hs h z.property]
 
 /-- Point-evaluation estimate in `PaperLib.Complex.BesovDirichletSpace n m s` for `-1 < s`. -/
 public theorem norm_eval_le (hs : -1 < s) (h : BesovDirichletSpace n m s)
@@ -1225,10 +1227,10 @@ public noncomputable instance instRKHS [Fact (-1 < s)] :
 evaluating `representative`. -/
 @[simp, grind =]
 public theorem coe_apply [Fact (-1 < s)] (h : BesovDirichletSpace n m s) (z : unitBall n) :
-    h z = representative h z.1 := by
+    h z = representative h z.val := by
   change (RKHS.coeCLM ℂ (toBergman (Fact.out : -1 < s) h)) z = _
   rw [RKHS.coeCLM_apply, WeightedBallBergmanSpace.coe_apply,
-    representative_toBergman Fact.out h z.2]
+    representative_toBergman Fact.out h z.property]
 
 private lemma memLp_iterate_radialDeriv_constOne {n m : ℕ} {s : ℝ} (hs : -1 < s) :
     MemLp (radialDeriv^[m] (fun _ : EuclideanSpace ℂ (Fin n) ↦ (1 : ℂ))) 2
@@ -1255,7 +1257,7 @@ public theorem representative_constOne (n m : ℕ) {s : ℝ} (hs : -1 < s)
 @[grind =]
 public theorem constOne_apply (n m : ℕ) [Fact (-1 < s)] (z : unitBall n) :
     constOne n m (Fact.out : -1 < s) z = 1 := by
-  rw [coe_apply, representative_constOne n m Fact.out z.2]
+  rw [coe_apply, representative_constOne n m Fact.out z.property]
 
 /-- Squared Besov--Dirichlet norm of `BesovDirichletSpace.constOne`:
 `1 + monomialWeight n s 0` when `m = 0` and `1` when `1 ≤ m`. -/
@@ -1322,8 +1324,8 @@ public theorem representative_monomial (n m : ℕ) {s : ℝ} (hs : -1 < s) (α :
 /-- Point evaluation of `BesovDirichletSpace.monomial` on `unitBall n`. -/
 @[grind =]
 public theorem monomial_apply (n m : ℕ) [Fact (-1 < s)] (α : Fin n → ℕ) (z : unitBall n) :
-    monomial n m (Fact.out : -1 < s) α z = ∏ j, z.1 j ^ α j := by
-  rw [coe_apply, representative_monomial n m Fact.out α z.2]
+    monomial n m (Fact.out : -1 < s) α z = ∏ j, z.val j ^ α j := by
+  rw [coe_apply, representative_monomial n m Fact.out α z.property]
 
 /-- Lower-order radial derivatives of any element of `BesovDirichletSpace n m s` belong to
 `L²(weightedBallMeasure n s)` when `-1 < s` and `k ≤ m`. -/
@@ -1358,7 +1360,7 @@ public theorem memLp_iterate_radialDeriv_le (hs : -1 < s) (h : BesovDirichletSpa
 /-- Every monomial `z ↦ ∏ j, z.1 j ^ α j` is a multiplier of `BesovDirichletSpace n m s`
 for arbitrary `n m : ℕ` and `-1 < s`. -/
 public theorem isMultiplier_monomial (n m : ℕ) [Fact (-1 < s)] (α : Fin n → ℕ) :
-    RKHS.IsMultiplier (BesovDirichletSpace n m s) (fun z : unitBall n ↦ ∏ j, z.1 j ^ α j) := by
+    RKHS.IsMultiplier (BesovDirichletSpace n m s) (fun z : unitBall n ↦ ∏ j, z.val j ^ α j) := by
   have hs : -1 < s := Fact.out
   rw [RKHS.isMultiplier_iff]
   intro h
@@ -1413,14 +1415,14 @@ public theorem isMultiplier_monomial (n m : ℕ) [Fact (-1 < s)] (α : Fin n →
     simpa only [T, g] using
       (iterate_radialDeriv_mul (isOpen_unitBall n) hp_diff.differentiableOn hH_diff hz' m).symm
   refine ⟨of g hg_diff hgR_Lp, fun z ↦ ?_⟩
-  rw [coe_apply, representative_of g hg_diff hgR_Lp z.2, coe_apply]
+  rw [coe_apply, representative_of g hg_diff hgR_Lp z.property, coe_apply]
 
 /-- Every coordinate projection `z ↦ z.1 j` is a multiplier of `BesovDirichletSpace n m s`
 for arbitrary `n m : ℕ` and `-1 < s`. -/
 public theorem isMultiplier_coord (n m : ℕ) [Fact (-1 < s)] (j : Fin n) :
-    RKHS.IsMultiplier (BesovDirichletSpace n m s) (fun z : unitBall n ↦ z.1 j) := by
-  have hfun : (fun z : unitBall n ↦ z.1 j) =
-      fun z : unitBall n ↦ ∏ i : Fin n, z.1 i ^ (Pi.single j 1 : Fin n → ℕ) i := by
+    RKHS.IsMultiplier (BesovDirichletSpace n m s) (fun z : unitBall n ↦ z.val j) := by
+  have hfun : (fun z : unitBall n ↦ z.val j) =
+      fun z : unitBall n ↦ ∏ i : Fin n, z.val i ^ (Pi.single j 1 : Fin n → ℕ) i := by
     ext z; rw [Finset.prod_eq_single j]
     · simp
     · intro i _ hij; simp [Pi.single_eq_of_ne hij]
@@ -1439,7 +1441,7 @@ public theorem exists_nonconst_multiplier (n m : ℕ) (hn : 0 < n) [Fact (-1 < s
         sSup (Set.range fun z : unitBall n ↦ ‖f z‖) ≤
           ‖RKHS.multiplierOp (BesovDirichletSpace n m s) hf‖ := by
   let j₀ : Fin n := ⟨0, hn⟩
-  let f : unitBall n → ℂ := fun z ↦ z.1 j₀
+  let f : unitBall n → ℂ := fun z ↦ z.val j₀
   let u : BesovDirichletSpace n m s := monomial n m Fact.out (Pi.single j₀ 1)
   have hu_eval : ∀ z : unitBall n, u z = f z := fun z ↦ by
     dsimp only [u, f]; rw [monomial_apply, Finset.prod_eq_single j₀]
@@ -1467,8 +1469,8 @@ end BesovDirichlet
 example :
     let _ : Fact (-1 < (1 : ℝ)) := ⟨by norm_num⟩
     ∃ (u : BesovDirichletSpace 2 1 1),
-      RKHS.IsMultiplier (BesovDirichletSpace 2 1 1) (fun z : unitBall 2 ↦ 2 + z.1 0) ∧
-      (∀ z : unitBall 2, u z = 2 + z.1 0) := by
+      RKHS.IsMultiplier (BesovDirichletSpace 2 1 1) (fun z : unitBall 2 ↦ 2 + z.val 0) ∧
+      (∀ z : unitBall 2, u z = 2 + z.val 0) := by
   intro _
   refine ⟨(2 : ℂ) • BesovDirichletSpace.constOne 2 1 Fact.out +
       BesovDirichletSpace.monomial 2 1 Fact.out (Pi.single 0 1),

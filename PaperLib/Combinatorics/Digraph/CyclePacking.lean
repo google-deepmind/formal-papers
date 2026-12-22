@@ -54,6 +54,11 @@ decomposition, out-regular spanning subdigraphs, and terminal strongly connected
   `Digraph.outDegree_induce_ge_sub_card`
 - `Digraph.cyclePackingNum_directedCycle_fin3`, `Digraph.cyclePackingNum_loopless_top_fin4`,
   `Digraph.cyclePackingNum_top_fin3`
+
+## References
+
+* Jørgen Bang-Jensen, Guanghui Wang, Yun Wang, *An asymptotic bound for the Bermond--Thomassen
+  Conjecture*, arXiv:2610.11517 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,17 +106,17 @@ theorem IsDirectedCycle.map_iso {W : Type*} {D : Digraph V} {E : Digraph W} (φ 
 
 /-- Cyclic-rotation equivalence on directed cycle lists of `D`. -/
 def cycleSetoid (D : Digraph V) : Setoid {C : List V // D.IsDirectedCycle C} where
-  r C₁ C₂ := C₁.1 ~r C₂.1
-  iseqv := ⟨fun C ↦ .refl C.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r C₁ C₂ := C₁.val ~r C₂.val
+  iseqv := ⟨fun C ↦ .refl C.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 lemma cycleSetoid_def (D : Digraph V) :
     D.cycleSetoid =
-      { r := fun C₁ C₂ : {C : List V // D.IsDirectedCycle C} ↦ C₁.1 ~r C₂.1
-        iseqv := ⟨fun C ↦ .refl C.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩ } := rfl
+      { r := fun C₁ C₂ : {C : List V // D.IsDirectedCycle C} ↦ C₁.val ~r C₂.val
+        iseqv := ⟨fun C ↦ .refl C.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩ } := rfl
 
 @[simp, grind =] theorem cycleSetoid_rel_iff {D : Digraph V}
     {C₁ C₂ : {C : List V // D.IsDirectedCycle C}} :
-    D.cycleSetoid.r C₁ C₂ ↔ C₁.1 ~r C₂.1 := .rfl
+    D.cycleSetoid.r C₁ C₂ ↔ C₁.val ~r C₂.val := .rfl
 
 /-- Directed cycles of a digraph `D`, defined as directed cycle lists modulo cyclic rotation. -/
 def Cycle (D : Digraph V) : Type _ := Quotient D.cycleSetoid
@@ -151,11 +156,11 @@ theorem exists_rep {D : Digraph V} (c : D.Cycle) :
 
 /-- The set of vertices visited by a directed cycle `c : D.Cycle`. -/
 def verts {D : Digraph V} (c : D.Cycle) : Set V :=
-  Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ {v | v ∈ C.1})
+  Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ {v | v ∈ C.val})
     (fun _ _ h ↦ Set.ext fun _ ↦ (cycleSetoid_rel_iff.mp h).mem_iff) c
 
 lemma verts_def {D : Digraph V} (c : D.Cycle) :
-    c.verts = Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ {v | v ∈ C.1})
+    c.verts = Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ {v | v ∈ C.val})
       (fun _ _ h ↦ Set.ext fun _ ↦ (cycleSetoid_rel_iff.mp h).mem_iff) c := rfl
 
 @[simp] theorem verts_mk {D : Digraph V} (C : List V) (hC : D.IsDirectedCycle C) :
@@ -191,7 +196,7 @@ theorem exists_adj_of_mem_verts {D : Digraph V} (c : D.Cycle) :
 `[DecidableEq V]` or `[Fintype V]`. -/
 noncomputable def finset {D : Digraph V} (c : D.Cycle) : Finset V := by
   classical
-  exact Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.1.toFinset)
+  exact Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.val.toFinset)
     (fun _ _ h ↦ by ext v; simp [(cycleSetoid_rel_iff.mp h).mem_iff]) c
 
 lemma finset_def {D : Digraph V} (c : D.Cycle) : (c.finset : Set V) = c.verts := by
@@ -221,11 +226,11 @@ theorem finset_nonempty {D : Digraph V} (c : D.Cycle) : c.finset.Nonempty :=
 
 /-- The length (number of vertices/arcs) of a directed cycle `c : D.Cycle`. -/
 def length {D : Digraph V} (c : D.Cycle) : ℕ :=
-  Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.1.length)
+  Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.val.length)
     (fun _ _ h ↦ (cycleSetoid_rel_iff.mp h).perm.length_eq) c
 
 lemma length_def {D : Digraph V} (c : D.Cycle) :
-    c.length = Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.1.length)
+    c.length = Quotient.lift (fun C : {C : List V // D.IsDirectedCycle C} ↦ C.val.length)
       (fun _ _ h ↦ (cycleSetoid_rel_iff.mp h).perm.length_eq) c := rfl
 
 @[simp] theorem length_mk {D : Digraph V} (C : List V) (hC : D.IsDirectedCycle C) :
@@ -259,7 +264,7 @@ end Cycle
 instance instFiniteCycle [Finite V] (D : Digraph V) : Finite D.Cycle := by
   cases nonempty_fintype V
   let emb : {C : List V // D.IsDirectedCycle C} → Σ n : Fin (Fintype.card V + 1), Fin n → V :=
-    fun C ↦ ⟨⟨C.1.length, Nat.lt_succ_of_le C.2.nodup.length_le_card⟩, fun i ↦ C.1[i]⟩
+    fun C ↦ ⟨⟨C.val.length, Nat.lt_succ_of_le C.property.nodup.length_le_card⟩, fun i ↦ C.val[i]⟩
   have hemb : Function.Injective emb := by
     rintro ⟨L₁, h₁⟩ ⟨L₂, h₂⟩ hEq
     have hlen : L₁.length = L₂.length := Fin.mk.inj (congrArg Sigma.fst hEq)
@@ -282,12 +287,12 @@ namespace Cycle
 /-- Lift a directed cycle along a spanning subdigraph inclusion `D₁ ≤ D₂`. -/
 def mono {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) (c : D₁.Cycle) : D₂.Cycle :=
   Quotient.map (sb := D₂.cycleSetoid)
-    (fun C : {C : List V // D₁.IsDirectedCycle C} ↦ ⟨C.1, C.2.mono hle⟩)
+    (fun C : {C : List V // D₁.IsDirectedCycle C} ↦ ⟨C.val, C.property.mono hle⟩)
     (fun {_ _} h ↦ (cycleSetoid_rel_iff (D := D₂)).mpr ((cycleSetoid_rel_iff (D := D₁)).mp h)) c
 
 lemma mono_def {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) (c : D₁.Cycle) :
     c.mono hle = Quotient.map (sb := D₂.cycleSetoid)
-      (fun C : {C : List V // D₁.IsDirectedCycle C} ↦ ⟨C.1, C.2.mono hle⟩)
+      (fun C : {C : List V // D₁.IsDirectedCycle C} ↦ ⟨C.val, C.property.mono hle⟩)
       (fun {_ _} h ↦ (cycleSetoid_rel_iff (D := D₂)).mpr ((cycleSetoid_rel_iff (D := D₁)).mp h))
       c := rfl
 
@@ -333,13 +338,13 @@ theorem mono_trans {D₁ D₂ D₃ : Digraph V} (h₁₂ : D₁ ≤ D₂) (h₂�
 def mapSubtypeVal {D : Digraph V} {S : Set V} (c : (D.induce S).Cycle) : D.Cycle :=
   Quotient.map
     (fun C : {C : List S // (D.induce S).IsDirectedCycle C} ↦
-      ⟨C.1.map Subtype.val, C.2.map_subtypeVal⟩)
+      ⟨C.val.map Subtype.val, C.property.map_subtypeVal⟩)
     (fun {_ _} h ↦ cycleSetoid_rel_iff.mpr ((cycleSetoid_rel_iff.mp h).map Subtype.val)) c
 
 lemma mapSubtypeVal_def {D : Digraph V} {S : Set V} (c : (D.induce S).Cycle) :
     c.mapSubtypeVal = Quotient.map
       (fun C : {C : List S // (D.induce S).IsDirectedCycle C} ↦
-        ⟨C.1.map Subtype.val, C.2.map_subtypeVal⟩)
+        ⟨C.val.map Subtype.val, C.property.map_subtypeVal⟩)
       (fun {_ _} h ↦ cycleSetoid_rel_iff.mpr ((cycleSetoid_rel_iff.mp h).map Subtype.val)) c := rfl
 
 @[simp] theorem mapSubtypeVal_mk {D : Digraph V} {S : Set V} (C : List S)
@@ -368,7 +373,7 @@ theorem verts_mapSubtypeVal_subset {D : Digraph V} {S : Set V} (c : (D.induce S)
     c.mapSubtypeVal.verts ⊆ S := by
   rw [verts_mapSubtypeVal]
   rintro _ ⟨x, _, rfl⟩
-  exact x.2
+  exact x.property
 
 /-- Lifting directed cycles from `D.induce S` along `Subtype.val` is injective. -/
 theorem mapSubtypeVal_injective {D : Digraph V} {S : Set V} :
@@ -421,11 +426,11 @@ noncomputable def toDeleteVertices {D : Digraph V} {S : Set V} {c : D.Cycle}
   classical
   let opt : Option (D.deleteVertices S).Cycle :=
     Quotient.liftOn c
-      (fun C ↦ if h : ∀ v ∈ C.1, v ∉ S then
-        some (Cycle.mk C.1 (C.2.deleteVertices h)) else none)
+      (fun C ↦ if h : ∀ v ∈ C.val, v ∉ S then
+        some (Cycle.mk C.val (C.property.deleteVertices h)) else none)
       (fun C₁ C₂ hrot ↦ by
-        have hrot' : C₁.1 ~r C₂.1 := hrot
-        have hiff : (∀ v ∈ C₁.1, v ∉ S) ↔ (∀ v ∈ C₂.1, v ∉ S) :=
+        have hrot' : C₁.val ~r C₂.val := hrot
+        have hiff : (∀ v ∈ C₁.val, v ∉ S) ↔ (∀ v ∈ C₂.val, v ∉ S) :=
           ⟨fun h v hv ↦ h v (hrot'.mem_iff.mpr hv), fun h v hv ↦ h v (hrot'.mem_iff.mp hv)⟩
         split_ifs
         · exact congrArg some (mk_eq_mk_iff.mpr hrot')
@@ -437,8 +442,8 @@ noncomputable def toDeleteVertices {D : Digraph V} {S : Set V} {c : D.Cycle}
     | h C hC =>
       have hdisj : ∀ v ∈ C, v ∉ S := fun _ hv ↦ Set.disjoint_left.mp hc hv
       change (Quotient.liftOn (Quotient.mk D.cycleSetoid ⟨C, hC⟩)
-        (fun C ↦ if h : ∀ v ∈ C.1, v ∉ S then
-          some (Cycle.mk C.1 (C.2.deleteVertices h)) else none) _).isSome = true
+        (fun C ↦ if h : ∀ v ∈ C.val, v ∉ S then
+          some (Cycle.mk C.val (C.property.deleteVertices h)) else none) _).isSome = true
       rw [Quotient.liftOn_mk]
       split_ifs with h'
       · rfl
@@ -453,8 +458,8 @@ noncomputable def toDeleteVertices {D : Digraph V} {S : Set V} {c : D.Cycle}
   have hdisj : ∀ v ∈ C, v ∉ S := fun v hv ↦ Set.disjoint_left.mp hc hv
   dsimp only [toDeleteVertices]
   change (Quotient.liftOn (Quotient.mk D.cycleSetoid ⟨C, hC⟩)
-    (fun C ↦ if h : ∀ v ∈ C.1, v ∉ S then
-      some (Cycle.mk C.1 (C.2.deleteVertices h)) else none) _).get _ = _
+    (fun C ↦ if h : ∀ v ∈ C.val, v ∉ S then
+      some (Cycle.mk C.val (C.property.deleteVertices h)) else none) _).get _ = _
   simp only [Quotient.liftOn_mk]
   split_ifs
   rfl
@@ -487,9 +492,9 @@ end Cycle
 vertex sets and lengths. -/
 def Iso.cycleEquiv {W : Type*} {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
     D.Cycle ≃ E.Cycle where
-  toFun := Quotient.map (fun C ↦ ⟨C.1.map φ, C.2.map_iso φ⟩)
+  toFun := Quotient.map (fun C ↦ ⟨C.val.map φ, C.property.map_iso φ⟩)
     (fun {_ _} h ↦ cycleSetoid_rel_iff.mpr ((cycleSetoid_rel_iff.mp h).map φ))
-  invFun := Quotient.map (fun C ↦ ⟨C.1.map φ.symm, C.2.map_iso (φ.symm : E.Iso D)⟩)
+  invFun := Quotient.map (fun C ↦ ⟨C.val.map φ.symm, C.property.map_iso (φ.symm : E.Iso D)⟩)
     (fun {_ _} h ↦ cycleSetoid_rel_iff.mpr ((cycleSetoid_rel_iff.mp h).map φ.symm))
   left_inv c := by
     induction c using Cycle.ind with
@@ -782,10 +787,10 @@ theorem hasCyclePacking_iff_fin {D : Digraph V} {k : ℕ} :
   constructor
   · rintro ⟨Cs, hcard, hdisj⟩
     let e : Cs ≃ Fin k := Cs.equivFinOfCardEq hcard
-    refine ⟨fun i ↦ (e.symm i).1, fun i j hij ↦ ?_⟩
-    have hne : (e.symm i).1 ≠ (e.symm j).1 := fun hEq ↦
+    refine ⟨fun i ↦ (e.symm i).val, fun i j hij ↦ ?_⟩
+    have hne : (e.symm i).val ≠ (e.symm j).val := fun hEq ↦
       hij (e.symm.injective (Subtype.ext hEq))
-    exact hdisj (e.symm i).2 (e.symm j).2 hne
+    exact hdisj (e.symm i).property (e.symm j).property hne
   · rintro ⟨f, hpw⟩
     have hinj : Function.Injective f := fun i j hEq ↦ by
       by_contra hij
@@ -969,7 +974,7 @@ theorem cyclePackingNum_eq_ncard_loopedVertices_add [Finite V] (D : Digraph V) :
         _ ≤ Lfin.card := Finset.card_le_card hsub
     have hCs₂_le : Cs₂.card ≤ D₀.cyclePackingNum := by
       let g : {c : D.Cycle // c ∈ Cs₂} → D₀.Cycle := fun c ↦
-        c.1.toDeleteVertices (Finset.mem_filter.mp c.2).2
+        c.val.toDeleteVertices (Finset.mem_filter.mp c.property).2
       have hginj : Function.Injective g := fun c₁ c₂ hEq ↦ by
         apply Subtype.ext
         have := congrArg Cycle.ofDeleteVertices hEq
@@ -982,8 +987,9 @@ theorem cyclePackingNum_eq_ncard_loopedVertices_add [Finite V] (D : Digraph V) :
         rw [Finset.mem_coe, Finset.mem_image] at hx hy
         obtain ⟨c₁, _, rfl⟩ := hx
         obtain ⟨c₂, _, rfl⟩ := hy
-        have hne' : c₁.1 ≠ c₂.1 := fun hEq ↦ hne (congrArg g (Subtype.ext hEq))
-        have hd := hdisj (Finset.mem_filter.mp c₁.2).1 (Finset.mem_filter.mp c₂.2).1 hne'
+        have hne' : c₁.val ≠ c₂.val := fun hEq ↦ hne (congrArg g (Subtype.ext hEq))
+        have hd := hdisj (Finset.mem_filter.mp c₁.property).1
+            (Finset.mem_filter.mp c₂.property).1 hne'
         change Disjoint (g c₁).verts (g c₂).verts
         dsimp only [g]
         rw [Cycle.verts_toDeleteVertices, Cycle.verts_toDeleteVertices]
@@ -997,10 +1003,10 @@ theorem cyclePackingNum_eq_ncard_loopedVertices_add [Finite V] (D : Digraph V) :
           rw [← hLcard]
   · obtain ⟨Cs₀, hcard₀, hdisj₀⟩ := D₀.hasCyclePacking_cyclePackingNum
     let loopCyc : {v : V // v ∈ Lfin} → D.Cycle := fun v ↦
-      Cycle.mk [v.1] (isDirectedCycle_singleton_of_mem_loopedVertices
-        ((Set.Finite.mem_toFinset _).mp v.2))
+      Cycle.mk [v.val] (isDirectedCycle_singleton_of_mem_loopedVertices
+        ((Set.Finite.mem_toFinset _).mp v.property))
     have hloop_inj : Function.Injective loopCyc := fun v₁ v₂ hEq ↦ by
-      have hmem : v₁.1 ∈ (loopCyc v₂).verts := by
+      have hmem : v₁.val ∈ (loopCyc v₂).verts := by
         rw [← hEq]; simp [loopCyc]
       simp only [loopCyc, Cycle.mem_verts_mk, List.mem_singleton] at hmem
       exact Subtype.ext hmem
@@ -1015,7 +1021,7 @@ theorem cyclePackingNum_eq_ncard_loopedVertices_add [Finite V] (D : Digraph V) :
       intro c₁ hc₁ c₂ hc₂
       obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hc₁
       obtain ⟨c₂', _, rfl⟩ := Finset.mem_map.mp hc₂
-      have hvL : v.1 ∈ L := (Set.Finite.mem_toFinset _).mp v.2
+      have hvL : v.val ∈ L := (Set.Finite.mem_toFinset _).mp v.property
       have hdisj_c₂ := c₂'.disjoint_verts_of_deleteVertices
       rw [Set.disjoint_left]
       intro x hx₁ hx₂
@@ -1036,7 +1042,7 @@ theorem cyclePackingNum_eq_ncard_loopedVertices_add [Finite V] (D : Digraph V) :
     rcases hc₁ with hc₁ | hc₁ <;> rcases hc₂ with hc₂ | hc₂
     · obtain ⟨v₁, _, rfl⟩ := Finset.mem_image.mp hc₁
       obtain ⟨v₂, _, rfl⟩ := Finset.mem_image.mp hc₂
-      have hvne : v₁.1 ≠ v₂.1 := fun hEq ↦ hne (congrArg loopCyc (Subtype.ext hEq))
+      have hvne : v₁.val ≠ v₂.val := fun hEq ↦ hne (congrArg loopCyc (Subtype.ext hEq))
       change Disjoint (loopCyc v₁).verts (loopCyc v₂).verts
       rw [Set.disjoint_left]
       intro x hx₁ hx₂
@@ -1088,7 +1094,7 @@ theorem exists_isSink_scc_induce [Fintype V] [Nonempty V] (D : Digraph V) :
     ∃ S : D.SCC,
       S.IsSink ∧
       (D.induce (S.finset : Set V)).IsStronglyConnected ∧
-      ∀ u : (S.finset : Set V), (D.induce (S.finset : Set V)).outDegree u = D.outDegree u.1 := by
+      ∀ u : (S.finset : Set V), (D.induce (S.finset : Set V)).outDegree u = D.outDegree u.val := by
   obtain ⟨S, hS, -⟩ := D.exists_isSink_le (D.toSCC (Classical.arbitrary V))
   have hsc : (D.induce (S.finset : Set V)).IsStronglyConnected := by
     rw [S.coe_finset]
@@ -1099,7 +1105,7 @@ theorem exists_isSink_scc_induce [Fintype V] [Nonempty V] (D : Digraph V) :
   ext w
   simp only [Set.mem_image, mem_outNeighborSet_iff, induce_adj, Subtype.exists]
   refine ⟨fun ⟨a, _, ha, haw⟩ ↦ haw ▸ ha, fun huw ↦ ?_⟩
-  have hu_car : u.1 ∈ S.carrier := S.coe_finset ▸ u.2
+  have hu_car : u.val ∈ S.carrier := S.coe_finset ▸ u.property
   have hw_car : w ∈ S.carrier := hS.mem_carrier_of_adj hu_car huw
   exact ⟨w, S.coe_finset.symm ▸ hw_car, huw, rfl⟩
 
@@ -1109,38 +1115,38 @@ then for every vertex `u ∈ U`, `D.outDegree u.1 ≤ (D.induce (U : Set V)).out
 theorem outDegree_induce_ge_sub_card [Fintype V] {D : Digraph V} {U S : Finset V}
     (hclosed : ∀ u ∈ U, ∀ w : V, D.Adj u w → w ∈ (U : Set V) ∪ (S : Set V))
     (u : (U : Set V)) :
-    D.outDegree u.1 ≤ (D.induce (U : Set V)).outDegree u + S.card := by
+    D.outDegree u.val ≤ (D.induce (U : Set V)).outDegree u + S.card := by
   rw [outDegree_def, outDegree_def]
-  have hsplit : D.outNeighborSet u.1 =
-      (D.outNeighborSet u.1 ∩ (U : Set V)) ∪ (D.outNeighborSet u.1 ∩ (S : Set V)) := by
+  have hsplit : D.outNeighborSet u.val =
+      (D.outNeighborSet u.val ∩ (U : Set V)) ∪ (D.outNeighborSet u.val ∩ (S : Set V)) := by
     ext w
     simp only [Set.mem_union, Set.mem_inter_iff, mem_outNeighborSet_iff, Finset.mem_coe]
     refine ⟨fun huw ↦ ?_, fun h ↦ h.elim And.left And.left⟩
-    rcases hclosed u.1 u.2 w huw with hwU | hwS
+    rcases hclosed u.val u.property w huw with hwU | hwS
     exacts [.inl ⟨huw, hwU⟩, .inr ⟨huw, hwS⟩]
   have hind : ((D.induce (U : Set V)).outNeighborSet u).ncard =
-      (D.outNeighborSet u.1 ∩ (U : Set V)).ncard := by
+      (D.outNeighborSet u.val ∩ (U : Set V)).ncard := by
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
     congr 1
     ext w
     simp only [Set.mem_image, Set.mem_inter_iff, mem_outNeighborSet_iff, induce_adj, Finset.mem_coe,
       Subtype.exists]
     exact ⟨fun ⟨a, haU, hua, haw⟩ ↦ haw ▸ ⟨hua, haU⟩, fun ⟨huw, hwU⟩ ↦ ⟨w, hwU, huw, rfl⟩⟩
-  have hS_le : (D.outNeighborSet u.1 ∩ (S : Set V)).ncard ≤ S.card :=
+  have hS_le : (D.outNeighborSet u.val ∩ (S : Set V)).ncard ≤ S.card :=
     (Set.ncard_le_ncard Set.inter_subset_right (Set.toFinite _)).trans_eq
       (Set.ncard_coe_finset S)
-  calc (D.outNeighborSet u.1).ncard
-      = ((D.outNeighborSet u.1 ∩ (U : Set V)) ∪
-          (D.outNeighborSet u.1 ∩ (S : Set V))).ncard := by conv_lhs => rw [hsplit]
-    _ ≤ (D.outNeighborSet u.1 ∩ (U : Set V)).ncard +
-          (D.outNeighborSet u.1 ∩ (S : Set V)).ncard := Set.ncard_union_le _ _
+  calc (D.outNeighborSet u.val).ncard
+      = ((D.outNeighborSet u.val ∩ (U : Set V)) ∪
+          (D.outNeighborSet u.val ∩ (S : Set V))).ncard := by conv_lhs => rw [hsplit]
+    _ ≤ (D.outNeighborSet u.val ∩ (U : Set V)).ncard +
+          (D.outNeighborSet u.val ∩ (S : Set V)).ncard := Set.ncard_union_le _ _
     _ ≤ ((D.induce (U : Set V)).outNeighborSet u).ncard + S.card := by
         rw [hind]; exact Nat.add_le_add_left hS_le _
 
 /-- `Finset.union` form of `outDegree_induce_ge_sub_card` when `[DecidableEq V]` is available. -/
 theorem outDegree_induce_ge_sub_card_union [Fintype V] [DecidableEq V] {D : Digraph V}
     {U S : Finset V} (hclosed : ∀ u ∈ U, ∀ w : V, D.Adj u w → w ∈ U ∪ S) (u : (U : Set V)) :
-    D.outDegree u.1 ≤ (D.induce (U : Set V)).outDegree u + S.card :=
+    D.outDegree u.val ≤ (D.induce (U : Set V)).outDegree u + S.card :=
   outDegree_induce_ge_sub_card
     (fun x hx w hxw ↦ by
       simpa only [Finset.coe_union] using Finset.mem_coe.mpr (hclosed x hx w hxw))

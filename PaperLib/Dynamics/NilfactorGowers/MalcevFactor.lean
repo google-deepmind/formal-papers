@@ -161,8 +161,8 @@ theorem continuous_basisPhiInv {d : ℕ} (D_c : ℕ) (m : Fin d → ℤ) (r_star
     · rw [ha]
       have hfun : (fun y : Fin d → ℝ ↦ basisLinScaleInv D_c m r_star y r_star) =
           fun y ↦ (basisScale d D_c (m := m) r_star : ℝ) *
-            (y ⟨0, Nat.zero_lt_of_lt r_star.2⟩ -
-              (∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+            (y ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ -
+              (∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
                 (m (basisPerm r_star k) : ℝ) * y k) / (m r_star : ℝ)) :=
         funext fun y ↦ by rw [basisLinScaleInv_apply, basisLinInv_rstar]
       rw [hfun]
@@ -209,12 +209,12 @@ theorem exists_int_basisPhiInv {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     intro a
     by_cases ha : a = r_star
     · subst ha
-      obtain ⟨z0, hz0⟩ := hx'_int ⟨0, Nat.zero_lt_of_lt a.2⟩
+      obtain ⟨z0, hz0⟩ := hx'_int ⟨0, Nat.zero_lt_of_lt a.isLt⟩
       have hsum_int : ∃ zsum : ℤ,
-          ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+          ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
             (m (basisPerm a k) : ℝ) * x' k = (zsum : ℝ) := by
         choose zx hzx using hx'_int
-        refine ⟨∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+        refine ⟨∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
           m (basisPerm a k) * zx k, ?_⟩
         push_cast
         exact Finset.sum_congr rfl fun k _ ↦ by dsimp only [x']; rw [hzx k]
@@ -223,7 +223,7 @@ theorem exists_int_basisPhiInv {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       dsimp only [y]
       rw [basisLinInv_rstar, hzsum]
       change ((m a).natAbs : ℝ) *
-        (malcevToExp (cBasis D_c m a c) (fun j ↦ (γ j : ℝ)) ⟨0, Nat.zero_lt_of_lt a.2⟩ -
+        (malcevToExp (cBasis D_c m a c) (fun j ↦ (γ j : ℝ)) ⟨0, Nat.zero_lt_of_lt a.isLt⟩ -
           (zsum : ℝ) / (m a : ℝ)) = _
       rw [hz0]
       have hmul : ((m a).natAbs : ℝ) * ((zsum : ℝ) / (m a : ℝ)) =
@@ -432,18 +432,18 @@ theorem exists_basisPhiInv_leftMalcevLip (d : ℕ) :
         by_cases ha : a = r_star
         · subst ha
           rw [basisLinInv_rstar]
-          have hsum_le : |(∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+          have hsum_le : |(∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
               (m (basisPerm a k) : ℝ) * y k) / (m a : ℝ)| ≤ (d : ℝ) * M_m * Y := by
             rw [abs_div]
-            have hnum : |∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+            have hnum : |∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
                 (m (basisPerm a k) : ℝ) * y k| ≤ (d : ℝ) * M_m * Y := by
-              calc _ ≤ ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+              calc _ ≤ ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
                     |(m (basisPerm a k) : ℝ) * y k| := Finset.abs_sum_le_sum_abs _ _
-                _ ≤ ∑ _k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1), M_m * Y := by
+                _ ≤ ∑ _k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val), M_m * Y := by
                     refine Finset.sum_le_sum fun k _ ↦ ?_
                     rw [abs_mul]
                     exact mul_le_mul (hM_bd _) (hy k) (abs_nonneg _) (by linarith)
-                _ = ((Finset.univ.filter (fun k : Fin d ↦ 0 < k.1)).card : ℝ) * (M_m * Y) := by
+                _ = ((Finset.univ.filter (fun k : Fin d ↦ 0 < k.val)).card : ℝ) * (M_m * Y) := by
                     rw [Finset.sum_const, nsmul_eq_mul]
                 _ ≤ (d : ℝ) * (M_m * Y) := by
                     refine mul_le_mul_of_nonneg_right ?_ (by positivity)
@@ -452,12 +452,12 @@ theorem exists_basisPhiInv_leftMalcevLip (d : ℕ) :
             calc _ ≤ (d : ℝ) * M_m * Y / 1 :=
                   div_le_div₀ (by positivity) hnum zero_lt_one hmr1
               _ = (d : ℝ) * M_m * Y := div_one _
-          calc _ ≤ |y ⟨0, Nat.zero_lt_of_lt a.2⟩| +
-                |(∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+          calc _ ≤ |y ⟨0, Nat.zero_lt_of_lt a.isLt⟩| +
+                |(∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
                   (m (basisPerm a k) : ℝ) * y k) / (m a : ℝ)| := abs_sub _ _
             _ ≤ 1 * M_m * Y + (d : ℝ) * M_m * Y := by
-                have hy0 : |y ⟨0, Nat.zero_lt_of_lt a.2⟩| ≤ 1 * M_m * Y := by
-                  nlinarith [hy ⟨0, Nat.zero_lt_of_lt a.2⟩]
+                have hy0 : |y ⟨0, Nat.zero_lt_of_lt a.isLt⟩| ≤ 1 * M_m * Y := by
+                  nlinarith [hy ⟨0, Nat.zero_lt_of_lt a.isLt⟩]
                 linarith
             _ = ((d : ℝ) + 1) * M_m * Y := by ring
         · rw [basisLinInv_ne_rstar m r_star y ha]
@@ -559,32 +559,32 @@ theorem exists_basisPhiInv_leftMalcevLip (d : ℕ) :
 to an integer character on the original nilmanifold `c`. -/
 def basisPullbackChar {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) (k' : Fin d → ℤ)
     (a : Fin d) : ℤ :=
-  if a = r_star then k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ * m r_star
-  else k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ * m a + m r_star * k' ((basisPerm r_star).symm a)
+  if a = r_star then k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ * m r_star
+  else k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ * m a + m r_star * k' ((basisPerm r_star).symm a)
 
 @[simp] theorem basisPullbackChar_rstar {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d)
     (k' : Fin d → ℤ) :
-    basisPullbackChar m r_star k' r_star = k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ * m r_star := by
+    basisPullbackChar m r_star k' r_star = k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ * m r_star := by
   simp [basisPullbackChar]
 
 theorem basisPullbackChar_ne_rstar {d : ℕ} (m : Fin d → ℤ) {r_star a : Fin d}
     (ha : a ≠ r_star) (k' : Fin d → ℤ) :
     basisPullbackChar m r_star k' a =
-      k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ * m a + m r_star * k' ((basisPerm r_star).symm a) := by
+      k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ * m a + m r_star * k' ((basisPerm r_star).symm a) := by
   simp [basisPullbackChar, ha]
 
 theorem basisPullbackChar_ne_zero {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
     (hm_r : m r_star ≠ 0) {k' : Fin d → ℤ} (hk' : k' ≠ 0) :
     basisPullbackChar m r_star k' ≠ 0 := by
   intro h0
-  have h00 : k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ = 0 := by
+  have h00 : k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ = 0 := by
     have hr := congrFun h0 r_star
     rw [basisPullbackChar_rstar, Pi.zero_apply] at hr
     exact (mul_eq_zero.mp hr).resolve_right hm_r
   apply hk'
   funext j
-  by_cases hj : j.1 = 0
-  · have : j = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext hj
+  by_cases hj : j.val = 0
+  · have : j = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext hj
     rw [this, h00]; rfl
   · have hne : basisPerm r_star j ≠ r_star := basisPerm_ne_rstar (Nat.pos_of_ne_zero hj)
     have ha := congrFun h0 (basisPerm r_star j)
@@ -599,14 +599,14 @@ theorem abs_basisPullbackChar_le {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d} 
   by_cases ha : a = r_star
   · subst ha
     rw [basisPullbackChar_rstar, Int.cast_mul, abs_mul]
-    have h1 := mul_le_mul (hk ⟨0, Nat.zero_lt_of_lt a.2⟩) (hm a) (abs_nonneg _) hMk
+    have h1 := mul_le_mul (hk ⟨0, Nat.zero_lt_of_lt a.isLt⟩) (hm a) (abs_nonneg _) hMk
     nlinarith
   · rw [basisPullbackChar_ne_rstar m ha k', Int.cast_add, Int.cast_mul, Int.cast_mul]
-    have h1 : |(k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ : ℝ) * (m a : ℝ)| ≤ M_k * M_m := by
+    have h1 : |(k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ : ℝ) * (m a : ℝ)| ≤ M_k * M_m := by
       rw [abs_mul]; exact mul_le_mul (hk _) (hm a) (abs_nonneg _) hMk
     have h2 : |(m r_star : ℝ) * (k' ((basisPerm r_star).symm a) : ℝ)| ≤ M_m * M_k := by
       rw [abs_mul]; exact mul_le_mul (hm r_star) (hk _) (abs_nonneg _) hMm
-    linarith [abs_add_le ((k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ : ℝ) * (m a : ℝ))
+    linarith [abs_add_le ((k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ : ℝ) * (m a : ℝ))
       ((m r_star : ℝ) * (k' ((basisPerm r_star).symm a) : ℝ))]
 
 theorem sum_mul_basisPullbackChar_eq_mat {d D_c : ℕ} (hDc1 : 1 ≤ D_c)
@@ -629,7 +629,7 @@ theorem sum_mul_basisPullbackChar_eq_mat {d D_c : ℕ} (hDc1 : 1 ≤ D_c)
       (m r_star : ℝ) * ∑ j : Fin d, (k' j : ℝ) * basisLinFwd m r_star x j := by
     field_simp [hD_ne]
   rw [hcancel]
-  let j0 : Fin d := ⟨0, Nat.zero_lt_of_lt r_star.2⟩
+  let j0 : Fin d := ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩
   conv_rhs => rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j0)]
   rw [basisLinFwd_zero, mul_add]
   have hterm0 : (m r_star : ℝ) * ((k' j0 : ℝ) * ((∑ a : Fin d, (m a : ℝ) * x a) / (m r_star : ℝ))) =
@@ -650,7 +650,7 @@ theorem sum_mul_basisPullbackChar_eq_mat {d D_c : ℕ} (hDc1 : 1 ≤ D_c)
       simp only [↓reduceIte, zero_add]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       have hjne : j ≠ j0 := (Finset.mem_erase.mp hj).1
-      have hjpos : 0 < j.1 := Nat.pos_of_ne_zero fun h0 ↦ hjne (Fin.ext h0)
+      have hjpos : 0 < j.val := Nat.pos_of_ne_zero fun h0 ↦ hjne (Fin.ext h0)
       simp only [hjne, ↓reduceIte, basisLinFwd_pos m r_star x hjpos]; ring
     rw [h1, ← (basisPerm r_star).symm.sum_comp]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -913,9 +913,9 @@ theorem exists_int_choosePoly_diff_div {d_star j D_div P : ℕ}
     rw [mul_div_assoc, hrc]
     push_cast; ring
   choose zf hzf using hterm
-  refine ⟨∑ k ∈ (Finset.Icc 1 j).attach, zf k.1 k.2, ?_⟩
+  refine ⟨∑ k ∈ (Finset.Icc 1 j).attach, zf k.val k.property, ?_⟩
   rw [← Finset.sum_attach (Finset.Icc 1 j), Int.cast_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ hzf k.1 k.2
+  exact Finset.sum_congr rfl fun k _ ↦ hzf k.val k.property
 
 theorem abs_choosePoly_shift_sub_le {j n₀ t N : ℕ} {η : ℝ}
     (hn₀ : n₀ ≤ N) (hη0 : 0 ≤ η) (hη1 : η ≤ 1)
@@ -1010,9 +1010,9 @@ theorem isCoordPolySeq_basisFactor {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → �
     let Dinv : ℝ := (basisScale d D_c (m := m) r_star : ℝ)⁻¹
     let P0 : Polynomial ℝ :=
       Polynomial.C (Dinv * (m r_star : ℝ)⁻¹) * (Polynomial.C c₀ + Polynomial.C c₁ * Polynomial.X)
-    refine ⟨fun k ↦ if k.1 = 0 then P0 else Polynomial.C Dinv * P_exp (basisPerm r_star k),
+    refine ⟨fun k ↦ if k.val = 0 then P0 else Polynomial.C Dinv * P_exp (basisPerm r_star k),
       fun k ↦ ?_, fun n' ↦ funext fun k ↦ ?_⟩
-    · by_cases hk : k.1 = 0
+    · by_cases hk : k.val = 0
       · simp only [hk, ↓reduceIte, basisDeg_apply]
         refine ⟨fun h ↦ by omega, ?_⟩
         refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
@@ -1022,8 +1022,8 @@ theorem isCoordPolySeq_basisFactor {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → �
         have hpos := (hc.2.2.2.2.1 (basisPerm r_star k)).1
         refine ⟨fun h ↦ by omega,
           (Polynomial.natDegree_C_mul_le _ _).trans (hP_exp_deg (basisPerm r_star k)).2⟩
-    · by_cases hk : k.1 = 0
-      · have hk0 : k = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext hk
+    · by_cases hk : k.val = 0
+      · have hk0 : k = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext hk
         dsimp only
         rw [basisLinScaleFwd_apply, hk0, basisLinFwd_zero]
         simp only [↓reduceIte]
@@ -1069,7 +1069,7 @@ theorem isCoordPolySeq_basisFactor {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → �
         simp only [P0, Dinv, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C,
           Polynomial.eval_X, div_eq_mul_inv]
         ring
-      · have hkpos : 0 < k.1 := Nat.pos_of_ne_zero hk
+      · have hkpos : 0 < k.val := Nat.pos_of_ne_zero hk
         dsimp only
         rw [basisLinScaleFwd_apply, basisLinFwd_pos m r_star _ hkpos]
         simp only [hk, ↓reduceIte, Dinv, Polynomial.eval_mul, Polynomial.eval_C]
@@ -1283,7 +1283,7 @@ theorem sum_mul_basisFactor_eq {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
           basisPhi D_c m r_star c
             (malcevMul c (malcevInv c (Pi.single r_star e_r))
               (malcevMul c t (malcevInv c (Pi.single r_star z_r)))) j) +
-      (k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ : ℝ) * ((m r_star : ℝ) * e_r) +
+      (k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ : ℝ) * ((m r_star : ℝ) * e_r) +
       (basisPullbackChar m r_star k' r_star : ℝ) * z_r := by
   let k := basisPullbackChar m r_star k'
   have hk := isCoordHorizChar_basisPullbackChar hc hDc1 hm hm_r hk'
@@ -1316,11 +1316,11 @@ theorem sum_mul_basisFactor_eq {s d D_c : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     · simp
     · intro a _ ha; simp [Pi.single_eq_of_ne ha]
     · intro h; exact absurd (Finset.mem_univ _) h
-  have hkr : (k r_star : ℝ) = (k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ : ℝ) * (m r_star : ℝ) := by
+  have hkr : (k r_star : ℝ) = (k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ : ℝ) * (m r_star : ℝ) := by
     dsimp only [k]; rw [basisPullbackChar_rstar, Int.cast_mul]
   dsimp only [k, t₁] at hmul1 hmul2 hinv_s hkr hphi
   have hkr_e : (basisPullbackChar m r_star k' r_star : ℝ) * e_r =
-      (k' ⟨0, Nat.zero_lt_of_lt r_star.2⟩ : ℝ) * ((m r_star : ℝ) * e_r) := by
+      (k' ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ : ℝ) * ((m r_star : ℝ) * e_r) := by
     rw [hkr]; ring
   rw [hmul1, hmul2, hinv_s e_r, hinv_s z_r] at hphi
   linarith [hphi, hkr_e]

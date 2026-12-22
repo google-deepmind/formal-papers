@@ -60,6 +60,11 @@ objectives over arbitrary real inner product spaces:
   `Optimization.hasLipschitzGrad_huber`, `Optimization.silverStepsize_quadratic_witness`,
   `Optimization.silverStepsize_huber_sharpness_witness`,
   `Optimization.exists_not_silverStepsize_gd_sub_le_of_nonconvex`.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Moslem Zamani, *On the convergence rate of the Douglas-Rachford
+  splitting algorithm*, arXiv:2509.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
 import PaperLib.NumberTheory.Multiquadratic.KurodaFormula.Basic
 import PaperLib.NumberTheory.Multiquadratic.KurodaFormula.RealExamples
-import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Multiquadratic.CMField.Basic
 import TauCeti.NumberTheory.Multiquadratic.MinusFive.ClassNumber
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Units
+import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
@@ -145,7 +146,7 @@ private lemma cmBiquadratic_herglotz {d : ℤ} {r : ℝ} (hsf : Squarefree d)
   exact ⟨hdeg, hexp, hmem_iff, hd_x, hd_y, hd_xy, hQ_mem, hherg⟩
 
 /-! ### 2. Worked evaluation on $\mathbb{Q}(i, \sqrt{5})$
-(`\label{cor:mq-herglotz-biquadratic}`(c)(ii)) -/
+( (c)(ii)) -/
 
 /-- The real quadratic field $\mathbb{Q}(\sqrt{5}) \subseteq \mathbb{R}$ has class number $1$. -/
 theorem classNumber_adjoin_sqrt_five :
@@ -219,24 +220,30 @@ private lemma no_sq_zeta_mul_goldenRatio :
     · exact .inr ((mul_eq_zero.mp
         (by linear_combination eq_neg_of_add_eq_zero_left h2 - hi2 : (ζ - iK) * (ζ + iK) = 0)).imp
         sub_eq_zero.mp eq_neg_of_add_eq_zero_left)
-  let a : F₁ := ⟨(v : ℂ).re, (hK_le v.2).1⟩; let b : F₁ := ⟨(v : ℂ).im, (hK_le v.2).2⟩
+  let a : F₁ := ⟨(v : ℂ).re, (hK_le v.property).1⟩
+  let b : F₁ := ⟨(v : ℂ).im, (hK_le v.property).2⟩
   let r5 : F₁ := ⟨Real.sqrt 5, mem_adjoin_simple_self ℚ (Real.sqrt 5)⟩
   let ε₁ : F₁ := (1 + r5) / 2
   have hnsq5 : ¬ IsSquare ((5 : ℤ) : ℚ) :=
     Rat.isSquare_intCast_iff.not.mpr (Nat.prime_iff_prime_int.mp Nat.prime_five).not_isSquare
   have hr5_sqR : Real.sqrt 5 ^ 2 = algebraMap ℚ ℝ ((5 : ℤ) : ℚ) := sq_sqrt_natCast 5
-  have hr5Z : r5 ^ 2 = algebraMap ℤ F₁ 5 := Subtype.ext (Real.sq_sqrt (by norm_num))
+  have hr5Q : r5 ^ 2 = algebraMap ℚ F₁ (5 : ℚ) := Subtype.ext (Real.sq_sqrt (by norm_num))
   have hfinF₁ :=
     TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hr5_sqR hnsq5
-  let _ : NumberField F₁ := numberField_adjoin_of_sq_eq hr5_sqR
+  let _ : Algebra.IsQuadraticExtension ℚ F₁ := ⟨hfinF₁⟩
+  have hr5_notMem : r5 ∉ Set.range (algebraMap ℚ F₁) := fun ⟨q, hq⟩ ↦
+    hnsq5 ⟨q, FaithfulSMul.algebraMap_injective ℚ F₁ (by rw [map_mul, hq, ← sq, hr5Q]; simp)⟩
   have hnorm_ε : Algebra.norm ℚ ε₁ = -1 := by
     rw [show ε₁ = algebraMap ℚ F₁ (1 / 2) + algebraMap ℚ F₁ (1 / 2) * r5 from
-      Subtype.ext (by simp [ε₁, r5]; ring), norm_quadratic_of_sq_int hfinF₁ hr5Z hnsq5]; norm_num
+      Subtype.ext (by simp [ε₁, r5]; ring),
+      Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul_of_sq_eq
+        hr5_notMem hr5Q (1 / 2) (1 / 2)]
+    norm_num
   have hnot_sq : ∀ c : F₁, c ^ 2 ≠ ε₁ := fun c hc ↦ by
     have hn := congrArg (Algebra.norm ℚ) hc; rw [map_pow, hnorm_ε] at hn
     nlinarith [sq_nonneg (Algebra.norm ℚ c)]
-  have hv2_re : ((v : ℂ) ^ 2).re = a.1 ^ 2 - b.1 ^ 2 := by rw [sq, Complex.mul_re]; ring
-  have hv2_im : ((v : ℂ) ^ 2).im = 2 * a.1 * b.1 := by rw [sq, Complex.mul_im]; ring
+  have hv2_re : ((v : ℂ) ^ 2).re = a.val ^ 2 - b.val ^ 2 := by rw [sq, Complex.mul_re]; ring
+  have hv2_im : ((v : ℂ) ^ 2).im = 2 * a.val * b.val := by rw [sq, Complex.mul_im]; ring
   have hvC := congrArg (fun w : K ↦ (w : ℂ)) hv2
   rw [IntermediateField.coe_pow, IntermediateField.coe_mul,
     show (((1 + (⟨(Real.sqrt 5 : ℂ), subset_adjoin ℚ _ (by simp)⟩ : K)) / 2 : K) : ℂ) =
@@ -245,27 +252,30 @@ private lemma no_sq_zeta_mul_goldenRatio :
       push_cast; ring] at hvC
   have hε_pos : (0 : ℝ) < (ε₁ : ℝ) := by change (0 : ℝ) < (1 + Real.sqrt 5) / 2; positivity
   rcases hζ_cases with (rfl | rfl) | hpm
-  · have hre : a.1 ^ 2 - b.1 ^ 2 = ε₁.1 := by simpa [hv2_re] using congrArg Complex.re hvC
-    have him : 2 * a.1 * b.1 = 0 := by simpa [hv2_im] using congrArg Complex.im hvC
-    have hb0 : b.1 = 0 := (mul_eq_zero.mp him).elim (fun _ ↦ by nlinarith [sq_nonneg b.1]) id
-    exact hnot_sq a (Subtype.ext (by change a.1 ^ 2 = ε₁.1; nlinarith))
-  · have hre : a.1 ^ 2 - b.1 ^ 2 = -ε₁.1 := by simpa [hv2_re] using congrArg Complex.re hvC
-    have him : 2 * a.1 * b.1 = 0 := by simpa [hv2_im] using congrArg Complex.im hvC
-    have ha0 : a.1 = 0 := (mul_eq_zero.mp him).elim (by intro; linarith) (by intro; nlinarith)
-    exact hnot_sq b (Subtype.ext (by change b.1 ^ 2 = ε₁.1; nlinarith))
-  · have hre : a.1 ^ 2 - b.1 ^ 2 = 0 := by
+  · have hre : a.val ^ 2 - b.val ^ 2 = ε₁.val := by simpa [hv2_re] using congrArg Complex.re hvC
+    have him : 2 * a.val * b.val = 0 := by simpa [hv2_im] using congrArg Complex.im hvC
+    have hb0 : b.val = 0 :=
+      (mul_eq_zero.mp him).elim (fun _ ↦ by nlinarith [sq_nonneg b.val]) id
+    exact hnot_sq a (Subtype.ext (by change a.val ^ 2 = ε₁.val; nlinarith))
+  · have hre : a.val ^ 2 - b.val ^ 2 = -ε₁.val := by simpa [hv2_re] using congrArg Complex.re hvC
+    have him : 2 * a.val * b.val = 0 := by simpa [hv2_im] using congrArg Complex.im hvC
+    have ha0 : a.val = 0 :=
+      (mul_eq_zero.mp him).elim (by intro; linarith) (by intro; nlinarith)
+    exact hnot_sq b (Subtype.ext (by change b.val ^ 2 = ε₁.val; nlinarith))
+  · have hre : a.val ^ 2 - b.val ^ 2 = 0 := by
       have h := congrArg Complex.re hvC; rw [hv2_re] at h
       rcases hpm with rfl | rfl <;> simpa [iK] using h
-    have him_sq : (2 * a.1 * b.1) ^ 2 = ε₁.1 ^ 2 := by
+    have him_sq : (2 * a.val * b.val) ^ 2 = ε₁.val ^ 2 := by
       have h := congrArg Complex.im hvC; rw [hv2_im] at h
       rcases hpm with rfl | rfl
-      · rw [show 2 * a.1 * b.1 = ε₁.1 by simpa [iK] using h]
-      · rw [show 2 * a.1 * b.1 = -ε₁.1 by simpa [iK] using h]; ring
+      · rw [show 2 * a.val * b.val = ε₁.val by simpa [iK] using h]
+      · rw [show 2 * a.val * b.val = -ε₁.val by simpa [iK] using h]; ring
     have h2a : 2 * a ^ 2 = ε₁ := Subtype.ext <| by
-      change 2 * a.1 ^ 2 = ε₁.1
-      have hsq : (2 * a.1 ^ 2) ^ 2 = ε₁.1 ^ 2 := by
-        linear_combination 4 * a.1 ^ 2 * hre + him_sq
-      exact (sq_eq_sq_iff_eq_or_eq_neg.mp hsq).resolve_right fun h ↦ by nlinarith [sq_nonneg a.1]
+      change 2 * a.val ^ 2 = ε₁.val
+      have hsq : (2 * a.val ^ 2) ^ 2 = ε₁.val ^ 2 := by
+        linear_combination 4 * a.val ^ 2 * hre + him_sq
+      exact (sq_eq_sq_iff_eq_or_eq_neg.mp hsq).resolve_right fun h ↦ by
+        nlinarith [sq_nonneg a.val]
     have hn := congrArg (Algebra.norm ℚ) h2a
     rw [map_mul, show Algebra.norm ℚ (2 : F₁) = 4 by
       rw [show (2 : F₁) = algebraMap ℚ F₁ 2 by simp, Algebra.norm_algebraMap, hfinF₁]; norm_num,
@@ -314,8 +324,11 @@ private lemma adjoin_I_sqrt_five_full_eval :
         · exact h4 (hd_z.symm.trans hd_y')
         · exact h20 (hd_z.symm.trans hd_xy')
     have hnot6 : ¬ 6 ∣ torsionOrder K := fun ⟨k, hk⟩ ↦ by
-      have hcyc := TauCeti.isPrimitiveRoot_six_iff.mp
-        (hζ.pow (torsionOrder_pos K) (a := k) (b := 6) (by rw [hk, mul_comm]))
+      have hcyc := (hζ.pow (torsionOrder_pos K) (a := k) (b := 6)
+        (by rw [hk, mul_comm])).isRoot_cyclotomic (by norm_num)
+      rw [Polynomial.IsRoot, Polynomial.cyclotomic_six] at hcyc
+      simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+        Polynomial.eval_one] at hcyc
       have hfd3 : fundamentalDiscriminant (-3 : ℤ) = -3 :=
         fundamentalDiscriminant_of_mod_four_eq_one (by omega)
       exact hno_sub (d := -3) (z := 2 * ζ ^ k - 1) Int.prime_three.squarefree.neg
@@ -408,19 +421,19 @@ private lemma adjoin_I_sqrt_five_full_eval :
   rw [hwK, hQ1, classNumber_adjoin_I_mul_sqrt_five] at hherg; norm_num at hherg
   exact ⟨hwK, hQ1, by omega⟩
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(ii)): $w(\mathbb{Q}(i, \sqrt{5})) =
+/-- **Worked example ( (c)(ii)): $w(\mathbb{Q}(i, \sqrt{5})) =
 4$.** -/
 theorem torsionOrder_adjoin_I_sqrt_five :
     torsionOrder (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) = 4 :=
   adjoin_I_sqrt_five_full_eval.1
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(ii)): $Q(\mathbb{Q}(i, \sqrt{5})) =
+/-- **Worked example ( (c)(ii)): $Q(\mathbb{Q}(i, \sqrt{5})) =
 1$.** -/
 theorem unitIndex_adjoin_I_sqrt_five :
     unitIndex (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) = 1 :=
   adjoin_I_sqrt_five_full_eval.2.1
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(ii)): $h(\mathbb{Q}(i, \sqrt{5})) =
+/-- **Worked example ( (c)(ii)): $h(\mathbb{Q}(i, \sqrt{5})) =
 1$.** -/
 theorem classNumber_adjoin_I_sqrt_five :
     classNumber (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) = 1 :=
@@ -432,7 +445,7 @@ theorem isPrincipalIdealRing_adjoin_I_sqrt_five :
   classNumber_eq_one_iff.mp classNumber_adjoin_I_sqrt_five
 
 /-! ### 3. Worked evaluation on $\mathbb{Q}(i, \sqrt{2}) = \mathbb{Q}(\zeta_8)$
-(`\label{cor:mq-herglotz-biquadratic}`(c)(iii)) -/
+( (c)(iii)) -/
 
 /-- The imaginary quadratic field $\mathbb{Q}(i\sqrt{2}) \subseteq \mathbb{C}$ has class number
 $1$. -/
@@ -447,13 +460,13 @@ theorem classNumber_adjoin_I_mul_sqrt_two :
     (not_isSquare_of_neg (by norm_num))
     (by rw [fundamentalDiscriminant_of_mod_four_ne_one (by omega)]; omega)
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iii)): $w(\mathbb{Q}(i, \sqrt{2}))
+/-- **Worked example ( (c)(iii)): $w(\mathbb{Q}(i, \sqrt{2}))
 = 8$.** -/
 theorem torsionOrder_adjoin_I_sqrt_two :
     torsionOrder (adjoin ℚ ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ)} : Set ℂ)) = 8 := by
   rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n := 8)]; decide
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iii)): $\mathcal{O}_{\mathbb{Q}(i,
+/-- **Worked example ( (c)(iii)): $\mathcal{O}_{\mathbb{Q}(i,
 \sqrt{2})}$ is a principal ideal domain.** -/
 theorem isPrincipalIdealRing_adjoin_I_sqrt_two :
     IsPrincipalIdealRing (𝓞 (adjoin ℚ ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ)} : Set ℂ))) := by
@@ -461,42 +474,41 @@ theorem isPrincipalIdealRing_adjoin_I_sqrt_two :
   set K := adjoin ℚ ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ)} : Set ℂ)
   have hr2 : nrComplexPlaces K = 2 := by
     rw [IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 8]; decide
-  have hM_lt : (4 / Real.pi) ^ nrComplexPlaces K *
-      ((finrank ℚ K).factorial / (finrank ℚ K) ^ (finrank ℚ K) *
-        Real.sqrt |(NumberField.discr K : ℝ)|) < 3 := by
-    rw [hr2, finrank_adjoin_I_sqrt_two, discr_adjoin_I_sqrt_two]; norm_num [Nat.factorial]
+  have hM_lt : minkowskiNormBound K < 3 := by
+    rw [minkowskiNormBound, hr2, finrank_adjoin_I_sqrt_two, discr_adjoin_I_sqrt_two]
+    norm_num [Nat.factorial]
     rw [show (256 : ℝ) = 16 ^ 2 by norm_num, Real.sqrt_sq (by norm_num), div_pow,
       show (4 ^ 2 / Real.pi ^ 2) * (3 / 32 * 16 : ℝ) = 24 / Real.pi ^ 2 by ring,
       div_lt_iff₀ (by positivity)]
     nlinarith [Real.pi_gt_three]
-  have hfloor : ⌊(4 / Real.pi) ^ nrComplexPlaces K *
-      ((finrank ℚ K).factorial / (finrank ℚ K) ^ (finrank ℚ K) *
-        Real.sqrt |(NumberField.discr K : ℝ)|)⌋₊ ≤ 2 :=
-    Nat.lt_succ_iff.mp ((Nat.floor_lt (by positivity)).mpr hM_lt)
+  have hM_nonneg : 0 ≤ minkowskiNormBound K := by unfold minkowskiNormBound; positivity
+  have hfloor : ⌊minkowskiNormBound K⌋₊ ≤ 2 :=
+    Nat.lt_succ_iff.mp ((Nat.floor_lt hM_nonneg).mpr hM_lt)
   refine NumberField.RingOfIntegers.isPrincipalIdealRing_of_isPrincipal_of_norm_le_of_isPrime
     fun I hIp hIn ↦ ?_
-  have hle2 : I.1.absNorm ≤ 2 := Nat.le_trans ((Nat.le_floor_iff (by positivity)).mpr hIn) hfloor
+  have hle2 : I.val.absNorm ≤ 2 :=
+    Nat.le_trans ((Nat.le_floor_iff hM_nonneg).mpr hIn) hfloor
   have hpos := Ideal.absNorm_pos_of_nonZeroDivisors I
-  have hne1 : I.1.absNorm ≠ 1 := fun h1 ↦ hIp.ne_top (Ideal.absNorm_eq_one_iff.mp h1)
-  have hnorm2 : I.1.absNorm = 2 := by omega
+  have hne1 : I.val.absNorm ≠ 1 := fun h1 ↦ hIp.ne_top (Ideal.absNorm_eq_one_iff.mp h1)
+  have hnorm2 : I.val.absNorm = 2 := by omega
   let _ : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hcyc : IsCyclotomicExtension {2 ^ (2 + 1)} ℚ K := by
     simpa using isCyclotomicExtension_adjoin_I_sqrt_two
   have hζ := hcyc.zeta_spec
-  have h2_mem : (2 : ℤ) ∈ I.1.comap (algebraMap ℤ (𝓞 K)) := by
-    rw [Ideal.mem_comap, map_ofNat]; simpa [hnorm2] using Ideal.absNorm_mem I.1
-  have _ : I.1.LiesOver (span {(2 : ℤ)}) := ⟨(Int.ideal_span_isMaximal_of_prime 2).eq_of_le
+  have h2_mem : (2 : ℤ) ∈ I.val.comap (algebraMap ℤ (𝓞 K)) := by
+    rw [Ideal.mem_comap, map_ofNat]; simpa [hnorm2] using Ideal.absNorm_mem I.val
+  have _ : I.val.LiesOver (span {(2 : ℤ)}) := ⟨(Int.ideal_span_isMaximal_of_prime 2).eq_of_le
     (hIp.comap _).ne_top ((Ideal.span_singleton_le_iff_mem _).mpr h2_mem)⟩
-  rw [IsCyclotomicExtension.Rat.eq_span_zeta_sub_one_of_liesOver 2 2 K hζ I.1]
+  rw [IsCyclotomicExtension.Rat.eq_span_zeta_sub_one_of_liesOver 2 2 K hζ I.val]
   exact ⟨hζ.toInteger - 1, rfl⟩
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iii)): $h(\mathbb{Q}(i, \sqrt{2}))
+/-- **Worked example ( (c)(iii)): $h(\mathbb{Q}(i, \sqrt{2}))
 = 1$.** -/
 theorem classNumber_adjoin_I_sqrt_two :
     classNumber (adjoin ℚ ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ)} : Set ℂ)) = 1 :=
   classNumber_eq_one_iff.mpr isPrincipalIdealRing_adjoin_I_sqrt_two
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iii)): $Q(\mathbb{Q}(i, \sqrt{2}))
+/-- **Worked example ( (c)(iii)): $Q(\mathbb{Q}(i, \sqrt{2}))
 = 1$.** -/
 theorem unitIndex_adjoin_I_sqrt_two :
     unitIndex (adjoin ℚ ({Complex.I, ((Real.sqrt 2 : ℝ) : ℂ)} : Set ℂ)) = 1 := by
@@ -509,7 +521,7 @@ theorem unitIndex_adjoin_I_sqrt_two :
   norm_num at hherg; omega
 
 /-! ### 4. Worked evaluation on $\mathbb{Q}(i, \sqrt{3}) = \mathbb{Q}(\zeta_{12})$ and
-torsion-minimal witness (`\label{cor:mq-herglotz-biquadratic}`(c)(iv)) -/
+torsion-minimal witness ( (c)(iv)) -/
 
 private lemma finrank_adjoin_I_sqrt_three :
     finrank ℚ (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) = 4 := by
@@ -521,7 +533,8 @@ theorem adjoin_I_sqrt_three_eq_adjoin_exp_twelve :
       adjoin ℚ {Complex.exp (2 * Real.pi * Complex.I / 12)} := by
   set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / 12)
   have hζ : IsPrimitiveRoot ζ 12 := by simpa using Complex.isPrimitiveRoot_exp 12 (by norm_num)
-  have : IsCyclotomicExtension {12} ℚ (adjoin ℚ {ζ}) := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {12} ℚ (adjoin ℚ {ζ}) :=
+    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : FiniteDimensional ℚ (adjoin ℚ {ζ}) :=
     IsCyclotomicExtension.finiteDimensional {12} ℚ (adjoin ℚ {ζ})
   apply IntermediateField.eq_of_le_of_finrank_eq
@@ -538,7 +551,8 @@ noncomputable scoped instance isCyclotomicExtension_adjoin_I_sqrt_three :
     IsCyclotomicExtension {12} ℚ (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) := by
   have hζ : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 12)) 12 := by
     simpa using Complex.isPrimitiveRoot_exp 12 (by norm_num)
-  rw [adjoin_I_sqrt_three_eq_adjoin_exp_twelve]; exact hζ.isCyclotomicExtension_adjoin_singleton
+  rw [adjoin_I_sqrt_three_eq_adjoin_exp_twelve]
+  exact hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
 
 /-- $\mathbb{Q}(i, \sqrt{3})$ is a `NumberField`. -/
 noncomputable scoped instance numberField_adjoin_I_sqrt_three :
@@ -573,7 +587,7 @@ theorem classNumber_adjoin_I_mul_sqrt_three :
     (not_isSquare_of_neg (by norm_num))
     (by rw [fundamentalDiscriminant_of_mod_four_eq_one (by omega)]; omega)
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iv)): $w(\mathbb{Q}(i, \sqrt{3})) =
+/-- **Worked example ( (c)(iv)): $w(\mathbb{Q}(i, \sqrt{3})) =
 12$.** -/
 theorem torsionOrder_adjoin_I_sqrt_three :
     torsionOrder (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) = 12 := by
@@ -591,13 +605,13 @@ private lemma adjoin_I_sqrt_three_herglotz_eval :
   have hpos := classNumber_pos (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ))
   simp only [Finset.mem_insert, Finset.mem_singleton] at hQ_mem; omega
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iv)): $Q(\mathbb{Q}(i, \sqrt{3})) =
+/-- **Worked example ( (c)(iv)): $Q(\mathbb{Q}(i, \sqrt{3})) =
 2$.** -/
 theorem unitIndex_adjoin_I_sqrt_three :
     unitIndex (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) = 2 :=
   adjoin_I_sqrt_three_herglotz_eval.1
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(iv)): $h(\mathbb{Q}(i, \sqrt{3})) =
+/-- **Worked example ( (c)(iv)): $h(\mathbb{Q}(i, \sqrt{3})) =
 1$.** -/
 theorem classNumber_adjoin_I_sqrt_three :
     classNumber (adjoin ℚ ({Complex.I, ((Real.sqrt 3 : ℝ) : ℂ)} : Set ℂ)) = 1 :=

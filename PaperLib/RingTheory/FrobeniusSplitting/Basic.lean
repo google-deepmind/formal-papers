@@ -846,7 +846,7 @@ theorem IsCompatible.of_mem_minimalPrimes_of_finite {σ : FrobeniusSplitting R p
   · obtain ⟨Q, hQ, hQP⟩ := (Ideal.IsPrime.inf_le' hP.1.1).mp hle
     have hQm : Q ∈ I.minimalPrimes := hfin.mem_toFinset.mp (Finset.mem_of_mem_erase hQ)
     exact absurd (le_antisymm (hP.2 hQm.1 hQP) hQP ▸ hQ) (Finset.notMem_erase P s)
-  · obtain ⟨x, hx, hxP⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+  · obtain ⟨x, hx, hxP⟩ := not_le_iff_exists_mem_notMem.mp hle
     have hcol : I.colon (Ideal.span {x}) = P := le_antisymm
       (fun r hr ↦ (hP.1.1.mem_or_mem
         (by rw [Ideal.mem_colon_span_singleton, ← hsInf] at hr; exact hr.2)).resolve_right hxP)
@@ -875,7 +875,7 @@ private lemma coeff_perfectCartierSum (k : Type*) [CommRing k] (p : ℕ) [hp : F
         monomial j ((frobeniusEquiv k p).symm (g.coeff (p * j)))).coeff m =
       (frobeniusEquiv k p).symm (g.coeff (p * m)) := by
   rw [← lcoeff_apply, map_sum]
-  simp only [lcoeff_apply, coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [lcoeff_apply, coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hm
   · rfl
   · have hlt : g.natDegree < p * m := by
@@ -961,9 +961,9 @@ theorem perfectSplitting_monomial_mul (k : Type*) [CommRing k] (p : ℕ) [hp : F
 @[simp, grind =]
 theorem perfectSplitting_X (k : Type*) [CommRing k] (p : ℕ) [hp : Fact p.Prime] [ExpChar k p]
     [PerfectRing k p] : perfectSplitting k p X = 0 := by
-  ext m; rw [coeff_perfectSplitting, coeff_zero, coeff_X]
-  have hne : p * m ≠ 1 := fun h ↦ hp.out.ne_one (Nat.eq_one_of_mul_eq_one_right h)
-  simp [hne.symm]
+  ext m
+  rw [coeff_perfectSplitting, coeff_zero,
+    coeff_X_of_ne_one fun h ↦ hp.out.ne_one (Nat.eq_one_of_mul_eq_one_right h), map_zero]
 
 /-- `Polynomial.perfectSplitting k p` compatibly splits the ideal `(X)` of `Polynomial k`. -/
 theorem isCompatible_perfectSplitting_span_X (k : Type*) [CommRing k] (p : ℕ) [Fact p.Prime]

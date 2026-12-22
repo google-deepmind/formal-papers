@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.DirichletCharacter.Decomposition
 public import PaperLib.NumberTheory.DirichletCharacter.RamanujanSum
 
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
@@ -31,8 +32,8 @@ arbitrary integer shifts $a \in \mathbb{Z}$:
 
 ## Main declarations
 
-- `DirichletCharacter.instNeZeroConductor`, `DirichletCharacter.instNeZeroDivConductor`:
-  nonzero-modulus instances for $f(\chi)$ and $N / f(\chi)$.
+- `DirichletCharacter.instNeZeroDivConductor`:
+  nonzero-modulus instance for $N / f(\chi)$.
 - `DirichletCharacter.gaussSum_chineseRemainderProd_mulShift_stdAddChar`,
   `DirichletCharacter.gaussSum_chineseRemainderProd_stdAddChar`,
   `DirichletCharacter.gaussSum_mulShift_stdAddChar_eq_exactDivisorFst_mul_snd`,
@@ -52,6 +53,11 @@ arbitrary integer shifts $a \in \mathbb{Z}$:
   `DirichletCharacter.exists_imprimitive_twelve_gaussSum_ne_zero`,
   `DirichletCharacter.exists_imprimitive_eight_gaussSum_eq_zero`: unshifted imprimitive Gauss sums,
   norms, and composite-modulus witnesses.
+
+## References
+
+* Pierre-Alexandre Bazin, Ihor Pylaiev, Fred Tyrrell, *Bounded Exponential Sums with
+  Multiplicative Coefficients*, arXiv:2506.12845 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,12 +67,7 @@ open scoped ArithmeticFunction.Moebius TauCeti.ExactDivisor
 
 namespace DirichletCharacter
 
-/-! ### Nonzero conductor and quotient instances -/
-
-/-- For any Dirichlet character modulo a nonzero level $N$, its conductor $f(\chi)$ is nonzero. -/
-instance instNeZeroConductor {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter R N) : NeZero χ.conductor :=
-  ⟨χ.conductor_ne_zero⟩
+/-! ### Nonzero quotient-by-conductor instance -/
 
 /-- For any Dirichlet character modulo a nonzero level $N$, $N / f(\chi)$ is nonzero. -/
 instance instNeZeroDivConductor {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N]
@@ -76,12 +77,6 @@ instance instNeZeroDivConductor {R : Type*} [CommMonoidWithZero R] {N : ℕ} [Ne
 /-! ### Twisted Chinese Remainder multiplicativity of shifted Gauss sums -/
 
 section TwistedMultiplicativity
-
-private lemma stdAddChar_intCast_natCast_mul_right {m n : ℕ} [NeZero m] [NeZero n] (x : ℤ) :
-    ZMod.stdAddChar (((m * x : ℤ) : ZMod (m * n))) = ZMod.stdAddChar (x : ZMod n) := by
-  have hm : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
-  rw [ZMod.stdAddChar_coe, ZMod.stdAddChar_coe]
-  congr 1; push_cast; field_simp
 
 /-- **Twisted Chinese Remainder multiplicativity of shifted Gauss sums** (`ℤ`-cast shift): for
 coprime $m, n \ge 1$, complex Dirichlet characters $\chi_1$ modulo $m$ and $\chi_2$ modulo $n$, and
@@ -114,8 +109,8 @@ theorem gaussSum_chineseRemainderProd_mulShift_stdAddChar {m n : ℕ} [NeZero m]
     have hadd : (a : ZMod (m * n)) * ((n * x₁.val + m * x₂.val : ℕ) : ZMod (m * n)) =
         (((n * (a * x₁.val) : ℤ) : ZMod (m * n)) + ((m * (a * x₂.val) : ℤ) : ZMod (m * n))) := by
       push_cast; ring
-    rw [hadd, AddChar.map_add_eq_mul, ZMod.stdAddChar_intCast_natCast_mul,
-      stdAddChar_intCast_natCast_mul_right]
+    rw [hadd, AddChar.map_add_eq_mul, ZMod.stdAddChar_intCast_natCast_mul rfl,
+      ZMod.stdAddChar_intCast_natCast_mul (mul_comm m n)]
     rw [show ((a * (x₁.val : ℤ) : ℤ) : ZMod m) = (a : ZMod m) * x₁ by
         push_cast; rw [ZMod.natCast_zmod_val],
       show ((a * (x₂.val : ℤ) : ℤ) : ZMod n) = (a : ZMod n) * x₂ by

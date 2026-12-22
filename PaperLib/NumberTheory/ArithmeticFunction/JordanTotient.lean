@@ -1,12 +1,15 @@
 module
 
-public import PaperLib.NumberTheory.DirichletCharacter.PrimitiveCount
+public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
+public import Mathlib.NumberTheory.ArithmeticFunction.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
+public import Mathlib.Data.ZMod.Basic
 
 /-!
 # Jordan's Totients, Dedekind's $\psi_k$ Functions, Liouville Squares, and Pillai's Function
 
-This module develops four classical families of arithmetic functions in `ArithmeticFunction ℕ`
+This module develops four classical families of arithmetic functions (building on
+`ArithmeticFunction.jordanTotient` from `TauCeti` and `ArithmeticFunction.totient` from `Mathlib`)
 together with their Dirichlet convolutions, Möbius inversions, prime-power closed forms, and
 pointwise identities:
 
@@ -17,14 +20,13 @@ pointwise identities:
    \mu$ in `ArithmeticFunction ℤ`, evaluates $(\mu_{\mathrm{sf}} * \zeta)(n) = 2^{\omega(n)}$ for
    $n \neq 0$, and establishes Liouville's convolution $\lambda * \zeta = \mathbf{1}_{\square}$ and
    $\mathbf{1}_{\square} * \mu = \lambda$.
-2. **Jordan's totient functions**: defines `ArithmeticFunction.jordanTupleGcd`,
-   `ArithmeticFunction.jordanTotientFinset`, and `ArithmeticFunction.jordanTotient` ($J_k$, counting
-   $k$-tuples in $(\mathbb{Z}/n\mathbb{Z})^k$ whose canonical representatives together with $n$ have
-   greatest common divisor $1$), establishes the fiberwise divisor-sum identity
-   $J_k * \zeta = \mathrm{pow}_k$ and Möbius formula $J_k = \mathrm{pow}_k * \mu$, recovers
-   $J_0 = \delta_1$ and $J_1 = \varphi$ (`ArithmeticFunction.totient`), and proves multiplicativity,
-   prime and prime-power formulas $J_k(p^r) = p^{k(r-1)}(p^k - 1)$, strict positivity for
-   $k, n \neq 0$, and the divisibility $\varphi(n) \mid J_k(n)$ for $k \neq 0$.
+2. **Jordan's totient functions**: defines `ArithmeticFunction.jordanTupleGcd` and
+   `ArithmeticFunction.jordanTotientFinset` (coprime $k$-tuples in $(\mathbb{Z}/n\mathbb{Z})^k$
+   whose canonical representatives together with $n$ have greatest common divisor $1$), proves that
+   their cardinality equals `ArithmeticFunction.jordanTotient k n` via fiberwise divisor-sum
+   partition, recovers $J_0 = \delta_1$ and $J_1 = \varphi$ (`ArithmeticFunction.totient`), proves
+   the prime-power formula $J_k(p^r) = p^{k(r-1)}(p^k - 1)$, the ring-valued Möbius formula
+   $J_k = \mathrm{pow}_k * \mu$, and the divisibility $\varphi(n) \mid J_k(n)$ for $k \neq 0$.
 3. **Dedekind's $\psi_k$ functions and the Jordan–Dedekind identity**: defines
    `ArithmeticFunction.dedekindPsiPow` ($\psi_k = \mathrm{pow}_k * \mu_{\mathrm{sf}}$), proves
    multiplicativity and prime-power formulas $\psi_k(p^r) = p^{k(r-1)}(p^k + 1)$, establishes
@@ -41,25 +43,29 @@ pointwise identities:
 
 - `ArithmeticFunction.moebiusSq`, `ArithmeticFunction.isSquareIndicator`: squarefree and positive
   square indicator arithmetic functions.
-- `ArithmeticFunction.jordanTupleGcd`, `ArithmeticFunction.jordanTotientFinset`,
-  `ArithmeticFunction.jordanTotient`: tuple greatest common divisor modulo $n$, finite set of
-  coprime $k$-tuples in `ZMod n`, and Jordan's $k$-th totient function $J_k$.
+- `ArithmeticFunction.jordanTupleGcd`, `ArithmeticFunction.jordanTotientFinset`: tuple greatest
+  common divisor modulo $n$ and finite set of coprime $k$-tuples in `ZMod n`.
 - `ArithmeticFunction.dedekindPsiPow`: Dedekind's $k$-th $\psi$-function
   $\psi_k = \mathrm{pow}_k * \mu_{\mathrm{sf}}$.
 - `ArithmeticFunction.pillai`: Pillai's gcd-sum function $P(n) = \sum_{m=1}^n \gcd(m, n)$.
-- `ArithmeticFunction.liouville_mul_zeta`, `ArithmeticFunction.isSquareIndicator_mul_moebius`,
-  `ArithmeticFunction.sum_divisors_liouville`: Liouville square-indicator convolutions.
-- `ArithmeticFunction.jordanTotient_mul_zeta`,
+- `ArithmeticFunction.liouville_mul_zeta`, `ArithmeticFunction.isSquareIndicator_mul_moebius`:
+  Liouville square-indicator convolutions.
+- `ArithmeticFunction.jordanTotient_apply_neZero`,
   `ArithmeticFunction.coe_jordanTotient_eq_pow_mul_moebius`,
   `ArithmeticFunction.jordanTotient_apply_prime_pow`,
-  `ArithmeticFunction.totient_dvd_jordanTotient`: convolution, Möbius inversion, prime-power closed
-  form, and Euler-totient divisibility for Jordan's totients.
+  `ArithmeticFunction.totient_dvd_jordanTotient`: combinatorial tuple count, ring-valued Möbius
+  formula, prime-power closed form, and Euler-totient divisibility for Jordan's totients.
 - `ArithmeticFunction.moebiusSq_mul_isSquareIndicator`,
   `ArithmeticFunction.dedekindPsiPow_mul_isSquareIndicator`,
   `ArithmeticFunction.jordanTotient_pmul_dedekindPsiPow`: square-squarefree decomposition and the
   Jordan–Dedekind identity.
 - `ArithmeticFunction.pillai_eq_id_mul_totient`, `ArithmeticFunction.pillai_mul_zeta`,
   `ArithmeticFunction.pillai_apply_prime_pow`: Pillai's theorem and prime-power formula.
+
+## References
+
+* Arya Chandran, K Vishnu Namboothiri, *Some asymptotic formulae involving Cohen-Ramanujan
+  expansions*, arXiv:2303.09363 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,31 +153,6 @@ theorem mem_jordanTotientFinset_iff {k n : ℕ} [NeZero n] {x : Fin k → ZMod n
     x ∈ jordanTotientFinset k n ↔ jordanTupleGcd x = 1 :=
   Finset.mem_filter.trans (and_iff_right (Finset.mem_univ x))
 
-/-- Jordan's $k$-th totient function $J_k \in \mathcal{A}(\mathbb{N})$, vanishing at $0$ and mapping
-$n \ge 1$ to the number of $k$-tuples in $(\mathbb{Z}/n\mathbb{Z})^k$ whose canonical
-representatives together with $n$ have greatest common divisor $1$. -/
-def jordanTotient (k : ℕ) : ArithmeticFunction ℕ where
-  toFun n := if h : n = 0 then 0 else (@jordanTotientFinset k n ⟨h⟩).card
-  map_zero' := rfl
-
-/-- Unfolded `ZeroHom` definition of `ArithmeticFunction.jordanTotient`. -/
-theorem jordanTotient_def (k : ℕ) :
-    jordanTotient k =
-      ⟨fun n ↦ if h : n = 0 then 0 else (@jordanTotientFinset k n ⟨h⟩).card, rfl⟩ := by rfl
-
-/-- At $n = 0$, Jordan's totient vanishes: `jordanTotient k 0 = 0`. -/
-theorem jordanTotient_zero (k : ℕ) : jordanTotient k 0 = 0 := by rfl
-
-/-- For $n \neq 0$, `jordanTotient k n` is the cardinality of `jordanTotientFinset k n`. -/
-theorem jordanTotient_apply_of_ne_zero {k n : ℕ} (hn : n ≠ 0) :
-    jordanTotient k n = (@jordanTotientFinset k n ⟨hn⟩).card :=
-  dite_eq_right hn
-
-/-- Evaluation of `jordanTotient k n` at a positive modulus $n$ (`[NeZero n]`). -/
-theorem jordanTotient_apply_neZero (k n : ℕ) [NeZero n] :
-    jordanTotient k n = (jordanTotientFinset k n).card :=
-  jordanTotient_apply_of_ne_zero (NeZero.ne n)
-
 /-- At modulus $1$, every $k$-tuple is coprime to $1$, so `jordanTotientFinset k 1` has cardinality
 $1$. -/
 @[simp]
@@ -181,11 +162,6 @@ theorem card_jordanTotientFinset_one (k : ℕ) : (jordanTotientFinset k 1).card 
       (Finset.mem_univ x)
   rw [heq, Finset.card_univ, Fintype.card_pi]
   simp
-
-/-- At $n = 1$, Jordan's totient equals $1$ for every $k \in \mathbb{N}$. -/
-@[simp]
-theorem jordanTotient_one (k : ℕ) : jordanTotient k 1 = 1 := by
-  rw [jordanTotient_apply_neZero, card_jordanTotientFinset_one]
 
 /-- Dedekind's $k$-th $\psi$-function $\psi_k := \mathrm{pow}_k * \mu_{\mathrm{sf}} \in
 \mathcal{A}(\mathbb{N})$. -/
@@ -236,7 +212,7 @@ private theorem isSquare_prime_pow_iff {p r : ℕ} (hp : p.Prime) :
     IsSquare (p ^ r) ↔ Even r := by
   rw [Nat.isSquare_iff_even_factorization]
   refine ⟨fun h ↦ by simpa [hp] using h p hp, fun hr q _ ↦ ?_⟩
-  rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+  rw [Nat.factorization_pow, smul_apply, smul_eq_mul]
   exact hr.mul_right _
 
 private theorem dvd_jordanTupleGcd_iff {k n d : ℕ} {x : Fin k → ZMod n} :
@@ -279,14 +255,14 @@ theorem isMultiplicative_isSquareIndicator : isSquareIndicator.IsMultiplicative 
     · by_cases hpm : p ∣ m
       · have hpn : ¬ p ∣ n := fun hpn ↦ hp.not_dvd_one (hmn.gcd_eq_one ▸ Nat.dvd_gcd hpm hpn)
         have hv := h p hp
-        rw [Nat.factorization_mul hm hn, Finsupp.add_apply,
+        rw [Nat.factorization_mul hm hn, add_apply,
           Nat.factorization_eq_zero_of_not_dvd hpn, add_zero] at hv
         exact hv
       · simp [Nat.factorization_eq_zero_of_not_dvd hpm]
     · by_cases hpn : p ∣ n
       · have hpm : ¬ p ∣ m := fun hpm ↦ hp.not_dvd_one (hmn.gcd_eq_one ▸ Nat.dvd_gcd hpm hpn)
         have hv := h p hp
-        rw [Nat.factorization_mul hm hn, Finsupp.add_apply,
+        rw [Nat.factorization_mul hm hn, add_apply,
           Nat.factorization_eq_zero_of_not_dvd hpm, zero_add] at hv
         exact hv
       · simp [Nat.factorization_eq_zero_of_not_dvd hpn]
@@ -381,27 +357,22 @@ theorem isSquareIndicator_mul_moebius :
     (isSquareIndicator : ArithmeticFunction ℤ) * μ = liouville := by
   rw [← liouville_mul_zeta, mul_assoc, coe_zeta_mul_moebius, mul_one]
 
-/-- Divisor-sum form of Liouville's square-indicator identity: for every $n \in \mathbb{N}$,
-$\sum_{d \mid n} \lambda(d) = \mathbf{1}_{\square}(n)$. -/
-theorem sum_divisors_liouville (n : ℕ) :
-    ∑ d ∈ n.divisors, liouville d = isSquareIndicator n := by
-  rw [← coe_mul_zeta_apply, liouville_mul_zeta, natCoe_apply]
-
 end SquarefreeLiouville
 
 /-! ### Structure, Möbius formula, and divisibility of Jordan's totients -/
 
 section JordanTotient
 
-private theorem jordanTotient_fiber_card {k n g : ℕ} [NeZero n] (hg : g ∈ n.divisors) :
+private theorem jordanTotientFinset_fiber_card {k n g : ℕ} [NeZero n] (hg : g ∈ n.divisors) :
     ({x : Fin k → ZMod n | jordanTupleGcd x = g} : Finset (Fin k → ZMod n)).card =
-      jordanTotient k (n / g) := by
+      (@jordanTotientFinset k (n / g)
+        ⟨(Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) (Nat.dvd_of_mem_divisors hg))
+          (Nat.pos_of_mem_divisors hg)).ne'⟩).card := by
   have hg_dvd : g ∣ n := Nat.dvd_of_mem_divisors hg
   have hg_pos : 0 < g := Nat.pos_of_mem_divisors hg
   have hng_pos : 0 < n / g := Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) hg_dvd) hg_pos
   let _ : NeZero (n / g) := ⟨hng_pos.ne'⟩
   have hn_eq : g * (n / g) = n := Nat.mul_div_cancel' hg_dvd
-  rw [jordanTotient_apply_neZero]
   refine Finset.card_bij (fun (x : Fin k → ZMod n) _ i ↦ (((x i).val / g : ℕ) : ZMod (n / g)))
     ?_ ?_ ?_
   · intro x hx
@@ -478,193 +449,118 @@ private theorem jordanTotient_fiber_card {k n g : ℕ} [NeZero n] (hg : g ∈ n.
         _ = n := hn_eq
       rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_right _ hg_pos, ZMod.natCast_zmod_val]
 
-/-- Divisor-sum identity for Jordan's totient: for all $k, n \in \mathbb{N}$,
-$\sum_{d \mid n} J_k(d) = \mathrm{pow}_k(n)$. -/
-theorem sum_divisors_jordanTotient (k n : ℕ) :
-    ∑ d ∈ n.divisors, jordanTotient k d = ArithmeticFunction.pow k n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · let _ : NeZero n := ⟨hn⟩
-    rw [← Nat.sum_div_divisors n (jordanTotient k), pow_apply,
-      ite_eq_right (fun h ↦ hn h.2)]
-    have hcard : n ^ k = (Finset.univ : Finset (Fin k → ZMod n)).card := by
-      rw [Finset.card_univ, Fintype.card_pi]
-      simp
-    rw [hcard]
-    have hpart := Finset.card_eq_sum_card_fiberwise
-      (s := (Finset.univ : Finset (Fin k → ZMod n)))
-      (t := n.divisors) (f := jordanTupleGcd)
-      (fun x _ ↦ Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right _ _, hn⟩)
-    rw [hpart]
-    refine Finset.sum_congr rfl fun g hg ↦ ?_
-    simpa only [Finset.mem_univ, true_and] using (jordanTotient_fiber_card hg).symm
+/-- For $n \neq 0$, `jordanTotient k n` is the cardinality of `jordanTotientFinset k n`. -/
+theorem jordanTotient_apply_of_ne_zero {k n : ℕ} (hn : n ≠ 0) :
+    jordanTotient k n = ((@jordanTotientFinset k n ⟨hn⟩).card : ℤ) := by
+  let f : ArithmeticFunction ℕ :=
+    ⟨fun m ↦ if h : m = 0 then 0 else (@jordanTotientFinset k m ⟨h⟩).card, rfl⟩
+  have hfz : f * ζ = ArithmeticFunction.pow k := by
+    ext m
+    rw [mul_zeta_apply]
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    · let _ : NeZero m := ⟨hm⟩
+      rw [← Nat.sum_div_divisors m f, pow_apply, ite_eq_right (fun h ↦ hm h.2)]
+      have hcard : m ^ k = (Finset.univ : Finset (Fin k → ZMod m)).card := by
+        rw [Finset.card_univ, Fintype.card_pi]
+        simp
+      rw [hcard]
+      have hpart := Finset.card_eq_sum_card_fiberwise
+        (s := (Finset.univ : Finset (Fin k → ZMod m)))
+        (t := m.divisors) (f := jordanTupleGcd)
+        (fun x _ ↦ Nat.mem_divisors.mpr ⟨Nat.gcd_dvd_right _ _, hm⟩)
+      rw [hpart]
+      refine Finset.sum_congr rfl fun g hg ↦ ?_
+      have hmg : m / g ≠ 0 :=
+        (Nat.div_pos (Nat.le_of_dvd (NeZero.pos m) (Nat.dvd_of_mem_divisors hg))
+          (Nat.pos_of_mem_divisors hg)).ne'
+      have hfg : f (m / g) = (@jordanTotientFinset k (m / g) ⟨hmg⟩).card :=
+        dite_eq_right hmg
+      rw [hfg]
+      simpa only [Finset.mem_univ, true_and] using (jordanTotientFinset_fiber_card hg).symm
+  have hf_eq : jordanTotient k = (f : ArithmeticFunction ℤ) := by
+    calc
+      jordanTotient k = μ * (ArithmeticFunction.pow k : ArithmeticFunction ℤ) :=
+        jordanTotient_def k
+      _ = (ArithmeticFunction.pow k : ArithmeticFunction ℤ) * μ := mul_comm _ _
+      _ = (↑(f * ζ) : ArithmeticFunction ℤ) * μ := by rw [hfz]
+      _ = ((f : ArithmeticFunction ℤ) * (ζ : ArithmeticFunction ℤ)) * μ := by rw [natCoe_mul]
+      _ = (f : ArithmeticFunction ℤ) * ((ζ : ArithmeticFunction ℤ) * μ) := mul_assoc _ _ _
+      _ = (f : ArithmeticFunction ℤ) * 1 := by rw [coe_zeta_mul_moebius]
+      _ = (f : ArithmeticFunction ℤ) := mul_one _
+  rw [hf_eq, natCoe_apply]
+  exact congrArg Nat.cast (dite_eq_right hn)
 
-/-- In `ArithmeticFunction ℕ`, the Dirichlet convolution $J_k * \zeta$ equals `pow k`. -/
-theorem jordanTotient_mul_zeta (k : ℕ) :
-    jordanTotient k * ζ = ArithmeticFunction.pow k := by
-  ext n
-  rw [mul_zeta_apply, sum_divisors_jordanTotient]
-
-/-- Möbius formula for Jordan's totient in `ArithmeticFunction ℤ`: $J_k = \mathrm{pow}_k * \mu$. -/
-theorem coe_jordanTotient_int_eq_pow_mul_moebius (k : ℕ) :
-    (jordanTotient k : ArithmeticFunction ℤ) =
-      (ArithmeticFunction.pow k : ArithmeticFunction ℤ) * μ := by
-  calc
-    (jordanTotient k : ArithmeticFunction ℤ)
-      = (jordanTotient k : ArithmeticFunction ℤ) * 1 := (mul_one _).symm
-    _ = (jordanTotient k : ArithmeticFunction ℤ) * ((ζ : ArithmeticFunction ℤ) * μ) := by
-        rw [coe_zeta_mul_moebius]
-    _ = ((jordanTotient k : ArithmeticFunction ℤ) * (ζ : ArithmeticFunction ℤ)) * μ :=
-        (mul_assoc _ _ _).symm
-    _ = (↑(jordanTotient k * ζ) : ArithmeticFunction ℤ) * μ := by rw [natCoe_mul]
-    _ = (ArithmeticFunction.pow k : ArithmeticFunction ℤ) * μ := by rw [jordanTotient_mul_zeta]
+/-- Evaluation of `jordanTotient k n` at a positive modulus $n$ (`[NeZero n]`). -/
+theorem jordanTotient_apply_neZero (k n : ℕ) [NeZero n] :
+    jordanTotient k n = ((jordanTotientFinset k n).card : ℤ) :=
+  jordanTotient_apply_of_ne_zero (NeZero.ne n)
 
 /-- Over any commutative ring $R$, the cast of Jordan's totient in `ArithmeticFunction R` equals
 $\mathrm{pow}_k * \mu$. -/
 theorem coe_jordanTotient_eq_pow_mul_moebius {R : Type*} [CommRing R] (k : ℕ) :
     (jordanTotient k : ArithmeticFunction R) =
       (ArithmeticFunction.pow k : ArithmeticFunction R) * μ := by
-  rw [← coe_coe, coe_jordanTotient_int_eq_pow_mul_moebius, intCoe_mul, coe_coe]
+  rw [jordanTotient_def, mul_comm, intCoe_mul, coe_coe]
 
 /-- At $k = 0$, Jordan's totient $J_0$ is the Dirichlet multiplicative identity $1 = \delta_1$. -/
 @[simp]
 theorem jordanTotient_zero_left : jordanTotient 0 = 1 := by
-  have h := coe_jordanTotient_int_eq_pow_mul_moebius 0
-  rw [pow_zero_eq_zeta, coe_zeta_mul_moebius] at h
-  ext n
-  have hn := congrFun (congrArg DFunLike.coe h) n
-  simp only [natCoe_apply, ArithmeticFunction.one_apply] at hn ⊢
-  split_ifs at hn ⊢ <;> exact Int.ofNat.inj hn
+  rw [jordanTotient_def, pow_zero_eq_zeta, moebius_mul_coe_zeta]
 
 /-- At $k = 1$, Jordan's totient $J_1$ coincides with Euler's totient `ArithmeticFunction.totient`.
 -/
 @[simp]
-theorem jordanTotient_one_left : jordanTotient 1 = totient := by
+theorem jordanTotient_one_left : jordanTotient 1 = (totient : ArithmeticFunction ℤ) := by
   ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · let _ : NeZero n := ⟨hn⟩
-    rw [jordanTotient_apply_neZero, totient_apply, Nat.totient_eq_card_coprime]
-    refine Finset.card_bij (fun (x : Fin 1 → ZMod n) _ ↦ (x 0).val) ?_ ?_ ?_
-    · intro x hx
-      rw [mem_jordanTotientFinset_iff, jordanTupleGcd_eq_finset_gcd] at hx
-      rw [Finset.mem_filter, Finset.mem_range]
-      refine ⟨ZMod.val_lt (x 0), ?_⟩
-      have hfgcd : (Finset.univ.gcd fun i : Fin 1 ↦ (x i).val) = (x 0).val := by simp
-      rw [hfgcd, Nat.gcd_comm] at hx
-      exact hx
-    · intro x₁ _ x₂ _ h
-      funext i
-      rw [Fin.eq_zero i, ← ZMod.natCast_zmod_val (x₁ 0), ← ZMod.natCast_zmod_val (x₂ 0), h]
-    · intro a ha
-      rw [Finset.mem_filter, Finset.mem_range] at ha
-      refine ⟨fun _ ↦ (a : ZMod n), ?_, ZMod.val_natCast_of_lt ha.1⟩
-      rw [mem_jordanTotientFinset_iff, jordanTupleGcd_eq_finset_gcd]
-      have hfgcd : (Finset.univ.gcd fun _ : Fin 1 ↦ ((a : ZMod n)).val) = a := by
-        simp [ZMod.val_natCast_of_lt ha.1]
-      rw [hfgcd, Nat.gcd_comm]
-      exact ha.2
-
-/-- Gauss's divisor-sum identity in `ArithmeticFunction ℕ`: $\varphi * \zeta = \mathrm{id}$. -/
-theorem totient_mul_zeta : totient * ζ = ArithmeticFunction.id := by
-  rw [← jordanTotient_one_left, jordanTotient_mul_zeta, pow_one_eq_id]
-
-/-- Möbius formula for Euler's totient in `ArithmeticFunction ℤ`: $\varphi = \mathrm{id} * \mu$. -/
-theorem coe_totient_int_eq_id_mul_moebius :
-    (totient : ArithmeticFunction ℤ) = (ArithmeticFunction.id : ArithmeticFunction ℤ) * μ := by
-  rw [← jordanTotient_one_left, coe_jordanTotient_int_eq_pow_mul_moebius, pow_one_eq_id]
-
-/-- Jordan's totient $J_k$ is a multiplicative arithmetic function for every $k \in \mathbb{N}$. -/
-@[arith_mult]
-theorem isMultiplicative_jordanTotient (k : ℕ) : (jordanTotient k).IsMultiplicative := by
-  have hint : (jordanTotient k : ArithmeticFunction ℤ).IsMultiplicative := by
-    rw [coe_jordanTotient_int_eq_pow_mul_moebius]
-    exact isMultiplicative_pow.natCast.mul isMultiplicative_moebius
-  refine ⟨jordanTotient_one k, fun {m n} hmn ↦ ?_⟩
-  have h := hint.map_mul_of_coprime hmn
-  simp only [natCoe_apply, ← Nat.cast_mul] at h
-  exact Int.ofNat.inj h
+  rw [jordanTotient_one_apply, natCoe_apply, totient_apply]
 
 /-- Closed-form prime-power evaluation of Jordan's totient: for every prime $p$ and $r \neq 0$,
 $J_k(p^r) = p^{k(r - 1)}(p^k - 1)$. -/
 theorem jordanTotient_apply_prime_pow {k p r : ℕ} (hp : p.Prime) (hr : r ≠ 0) :
-    jordanTotient k (p ^ r) = p ^ (k * (r - 1)) * (p ^ k - 1) := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · have hne1 : p ^ r ≠ 1 := (one_lt_pow₀ hp.one_lt hr).ne'
-    rw [jordanTotient_zero_left, one_apply_ne hne1, pow_zero, tsub_self, mul_zero]
-  · have h := congrFun (congrArg DFunLike.coe (coe_jordanTotient_int_eq_pow_mul_moebius k)) (p ^ r)
-    rw [natCoe_apply, mul_comm, mul_apply_prime_pow _ _ hp] at h
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
-    rw [Finset.sum_range_succ'] at h
-    rcases m with _ | m
-    · have hs1 : Nat.succ 0 - 1 = 0 := rfl
-      have hs0 : Nat.succ 0 - 0 = 1 := rfl
-      have hp1 : p ^ Nat.succ 0 = p := pow_one p
-      rw [Finset.sum_range_one, hs1, hs0, pow_zero, pow_one, moebius_apply_one,
-        moebius_apply_prime hp, natCoe_apply, natCoe_apply, pow_apply, pow_apply,
-        ite_eq_right (fun hc ↦ hk hc.1), ite_eq_right (fun hc ↦ hk hc.1)] at h
-      have hpk1 : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
-      rw [hp1, hs1, mul_zero, pow_zero, one_mul]
-      have hrhs : ((p ^ k - 1 : ℕ) : ℤ) = -1 * (1 ^ k : ℕ) + 1 * (p ^ k : ℕ) := by
-        rw [one_pow, Nat.cast_sub hpk1, Nat.cast_pow, Nat.cast_one]
-        ring
-      exact Int.ofNat.inj (h.trans hrhs.symm)
-    · rw [Finset.sum_range_succ'] at h
-      have hzero : ∑ j ∈ Finset.range (m + 1),
-          μ (p ^ (j + 1 + 1)) *
-            (ArithmeticFunction.pow k : ArithmeticFunction ℤ) (p ^ (m + 1 + 1 - (j + 1 + 1))) =
-          0 := by
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        rw [moebius_apply_prime_pow hp (by omega), ite_eq_right (by omega), zero_mul]
-      have hsub1 : Nat.succ (m + 1) - 1 = m + 1 := rfl
-      have hsub0 : Nat.succ (m + 1) - 0 = m + 2 := rfl
-      rw [hzero, zero_add, pow_zero, pow_one, moebius_apply_one, moebius_apply_prime hp,
-        hsub0, hsub1, natCoe_apply, natCoe_apply, pow_apply, pow_apply,
-        ite_eq_right (fun hc ↦ hk hc.1), ite_eq_right (fun hc ↦ hk hc.1)] at h
-      rw [hsub1]
-      have hpk1 : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
-      have hrhs : ((p ^ (k * (m + 1)) * (p ^ k - 1) : ℕ) : ℤ) =
-          -1 * ((p ^ (m + 1)) ^ k : ℕ) + 1 * ((p ^ (m + 2)) ^ k : ℕ) := by
-        rw [Nat.cast_mul, Nat.cast_sub hpk1, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
-          Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, Nat.cast_pow]
-        simp only [← pow_mul]
-        have he1 : k * (m + 1) + k = (m + 2) * k := by ring
-        have he2 : (m + 1) * k = k * (m + 1) := by ring
-        rw [← he1, pow_add, he2]
-        ring
-      exact Int.ofNat.inj (h.trans hrhs.symm)
-
-/-- At any prime $p$, Jordan's totient evaluates to $J_k(p) = p^k - 1$. -/
-theorem jordanTotient_apply_prime {k p : ℕ} (hp : p.Prime) :
-    jordanTotient k p = p ^ k - 1 := by
-  simpa using jordanTotient_apply_prime_pow (k := k) hp one_ne_zero
-
-/-- For $k \neq 0$ and $n \neq 0$, Jordan's totient $J_k(n)$ is strictly positive. -/
-theorem jordanTotient_pos {k n : ℕ} (hk : k ≠ 0) (hn : n ≠ 0) :
-    0 < jordanTotient k n := by
-  rw [(isMultiplicative_jordanTotient k).multiplicative_factorization _ hn, Finsupp.prod]
-  refine Finset.prod_pos fun p hp ↦ ?_
-  have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hv_ne : n.factorization p ≠ 0 := Finsupp.mem_support_iff.mp hp
-  rw [jordanTotient_apply_prime_pow hp_prime hv_ne]
-  exact mul_pos (pow_pos hp_prime.pos _) (Nat.sub_pos_of_lt (one_lt_pow₀ hp_prime.one_lt hk))
+    jordanTotient k (p ^ r) = (p : ℤ) ^ (k * (r - 1)) * ((p : ℤ) ^ k - 1) := by
+  have hq : (jordanTotient k (p ^ r) : ℚ) =
+      (p : ℚ) ^ (k * (r - 1)) * ((p : ℚ) ^ k - 1) := by
+    rw [jordanTotient_eq_prod k (pow_ne_zero r hp.ne_zero), Nat.primeFactors_pow p hr,
+      hp.primeFactors, Finset.prod_singleton]
+    have hpk0 : (p : ℚ) ^ k ≠ 0 := pow_ne_zero k (Nat.cast_ne_zero.mpr hp.ne_zero)
+    have hexp : k * (r - 1) + k = r * k := by
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
+      simp [Nat.succ_eq_add_one]
+      ring
+    rw [Nat.cast_pow, ← pow_mul, ← hexp, pow_add, mul_sub, mul_one, mul_assoc,
+      mul_inv_cancel₀ hpk0, mul_one, mul_sub, mul_one]
+  exact_mod_cast hq
 
 /-- For every $k \neq 0$ and every $n \in \mathbb{N}$, Euler's totient $\varphi(n)$ divides
 Jordan's totient $J_k(n)$. -/
 theorem totient_dvd_jordanTotient {k n : ℕ} (hk : k ≠ 0) :
-    n.totient ∣ jordanTotient k n := by
+    (n.totient : ℤ) ∣ jordanTotient k n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  · rw [← totient_apply, isMultiplicative_totient.multiplicative_factorization _ hn,
+  · rw [← totient_apply, ← natCoe_apply (R := ℤ),
+      isMultiplicative_totient.natCast.multiplicative_factorization _ hn,
       (isMultiplicative_jordanTotient k).multiplicative_factorization _ hn, Finsupp.prod,
       Finsupp.prod]
     refine Finset.prod_dvd_prod_of_dvd _ _ fun p hp ↦ ?_
     have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
     have hv_ne : n.factorization p ≠ 0 := Finsupp.mem_support_iff.mp hp
-    rw [totient_apply, Nat.totient_prime_pow hp_prime (Nat.pos_of_ne_zero hv_ne),
-      jordanTotient_apply_prime_pow hp_prime hv_ne]
-    exact mul_dvd_mul (pow_dvd_pow p (Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hk)))
-      (Nat.sub_one_dvd_pow_sub_one p k)
+    rw [natCoe_apply, totient_apply,
+      Nat.totient_prime_pow hp_prime (Nat.pos_of_ne_zero hv_ne),
+      jordanTotient_apply_prime_pow hp_prime hv_ne, Nat.cast_mul, Nat.cast_pow,
+      Nat.cast_sub hp_prime.one_lt.le, Nat.cast_one]
+    have hdvd : ∀ j : ℕ, ((p : ℤ) - 1) ∣ ((p : ℤ) ^ j - 1) := fun j ↦ by
+      induction j with
+      | zero => simp
+      | succ m ih =>
+        have hsplit :
+            (p : ℤ) ^ (m + 1) - 1 = (p : ℤ) ^ m * ((p : ℤ) - 1) + ((p : ℤ) ^ m - 1) := by
+          rw [pow_succ]
+          ring
+        rw [hsplit]
+        exact dvd_add (dvd_mul_left _ _) ih
+    exact mul_dvd_mul
+      (pow_dvd_pow (p : ℤ) (Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hk))) (hdvd k)
 
 end JordanTotient
 
@@ -789,17 +685,15 @@ $k \in \mathbb{N}$. -/
 theorem jordanTotient_pmul_dedekindPsiPow (k : ℕ) :
     (jordanTotient k).pmul (dedekindPsiPow k) = jordanTotient (2 * k) := by
   rw [IsMultiplicative.eq_iff_eq_on_prime_powers _
-    ((isMultiplicative_jordanTotient k).pmul (isMultiplicative_dedekindPsiPow k)) _
+    ((isMultiplicative_jordanTotient k).pmul (isMultiplicative_dedekindPsiPow k).natCast) _
     (isMultiplicative_jordanTotient (2 * k))]
   intro p r hp
   rcases eq_or_ne r 0 with rfl | hr
-  · simp [(isMultiplicative_jordanTotient k).pmul (isMultiplicative_dedekindPsiPow k),
+  · simp [(isMultiplicative_jordanTotient k).pmul (isMultiplicative_dedekindPsiPow k).natCast,
       isMultiplicative_jordanTotient]
-  · rw [pmul_apply, jordanTotient_apply_prime_pow hp hr, dedekindPsiPow_apply_prime_pow hp hr,
-      jordanTotient_apply_prime_pow hp hr]
-    have hpk1 : 1 ≤ p ^ k := Nat.one_le_pow k p hp.pos
-    have hp2k1 : 1 ≤ p ^ (2 * k) := Nat.one_le_pow (2 * k) p hp.pos
-    zify [hpk1, hp2k1]
+  · rw [pmul_apply, natCoe_apply, jordanTotient_apply_prime_pow hp hr,
+      dedekindPsiPow_apply_prime_pow hp hr, jordanTotient_apply_prime_pow hp hr,
+      Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_pow, Nat.cast_one]
     have he1 : 2 * k * (r - 1) = k * (r - 1) + k * (r - 1) := by ring
     have he2 : 2 * k = k + k := by ring
     rw [he1, he2, pow_add, pow_add]

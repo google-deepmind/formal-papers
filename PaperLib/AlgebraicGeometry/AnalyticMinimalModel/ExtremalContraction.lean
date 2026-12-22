@@ -56,6 +56,12 @@ monotonicity, and concrete `[Nontrivial]` witnesses on `Fin 2 → ℝ`.
   `TauCeti.AlgebraicGeometry.isExtremalRayContractionSeq_finTwo`,
   `TauCeti.AlgebraicGeometry.not_isExtremalRayContractionSeq_finTwo_sameCoord`: nontrivial positive
   and negative witnesses on `Fin 2 → ℝ`.
+
+## References
+
+* Tu Anh-Nguyen, Joey Huchette, *Neural Network Verification as Piecewise Linear Optimization:
+  Formulations for the Composition of Staircase Functions*, arXiv:2211.14706 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -697,7 +703,7 @@ def finTwoQuadrantCone : PointedCone ℝ (Fin 2 → ℝ) where
     exact ⟨add_nonneg ha.1 hb.1, add_nonneg ha.2 hb.2⟩
   smul_mem' c {x} hx := by
     simp only [Set.mem_ofPred_eq, Pi.smul_apply] at hx ⊢
-    exact ⟨mul_nonneg c.2 hx.1, mul_nonneg c.2 hx.2⟩
+    exact ⟨mul_nonneg c.val_nonneg hx.1, mul_nonneg c.val_nonneg hx.2⟩
 
 /-- Definitional carrier identity for `PointedCone.finTwoQuadrantCone`. -/
 theorem finTwoQuadrantCone_def :

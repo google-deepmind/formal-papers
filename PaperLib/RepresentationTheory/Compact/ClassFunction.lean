@@ -576,8 +576,8 @@ private lemma continuousConv_matrixCoeff_eq_sum (π : ContRepresentation 𝕜 G 
   have hcm : (⟨fun y : G ↦ matrixCoeff π hπ v₁ w₁ (x * y⁻¹) * f y, by fun_prop⟩ : C(G, 𝕜)) =
       ∑ m, matrixCoeff π hπ (e m) w₁ x • (f * star (matrixCoeff π hπ (e m) v₁)) := by
     ext y
-    simp only [ContinuousMap.coe_mk, ContinuousMap.sum_apply, ContinuousMap.smul_apply,
-      ContinuousMap.mul_apply, ContinuousMap.star_apply, smul_eq_mul, RCLike.star_def]
+    simp only [ContinuousMap.coe_mk, sum_apply, smul_apply,
+      mul_apply, ContinuousMap.star_apply, smul_eq_mul, RCLike.star_def]
     rw [matrixCoeff_apply_mul_eq_sum π hπ e v₁ w₁ x y⁻¹, Finset.sum_mul]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [matrixCoeff_apply_inv hπ hunitary v₁ (e m) y]; ring
@@ -618,7 +618,7 @@ theorem continuousConv_matrixCoeff_of_isEmpty_equiv (π : ContRepresentation �
   let _ : NormedSpace ℝ W := .restrictScalars ℝ 𝕜 W
   ext x
   rw [continuousConv_matrixCoeff_eq_sum π hπ huπ (stdOrthonormalBasis 𝕜 V) v₁ w₁
-    (matrixCoeff ρ hρ v₂ w₂) x, ContinuousMap.zero_apply]
+    (matrixCoeff ρ hρ v₂ w₂) x, zero_apply]
   exact Finset.sum_eq_zero fun m _ ↦ by
     rw [← matrixCoeffLp_def, schur_orthogonality π hπ ρ hρ huρ hirrπ hirrρ hne, mul_zero]
 
@@ -649,7 +649,7 @@ theorem continuousConv_matrixCoeff_self [IsAlgClosed 𝕜] (π : ContRepresentat
   let _ : NormedSpace ℝ V := .restrictScalars ℝ 𝕜 V; set e := stdOrthonormalBasis 𝕜 V
   ext x
   rw [continuousConv_matrixCoeff_eq_sum π hπ huπ e v₁ w₁ (matrixCoeff π hπ v₂ w₂) x,
-    ContinuousMap.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   have hsum : ∑ m, matrixCoeff π hπ (e m) w₁ x *
       ⟪matrixCoeffLp π hπ (e m) v₁, matrixCoeffLp π hπ v₂ w₂⟫_𝕜 =
       ((Module.finrank 𝕜 V : 𝕜)⁻¹ * ⟪v₁, w₂⟫_𝕜) *
@@ -671,15 +671,15 @@ theorem conjAverage_matrixCoeff [IsAlgClosed 𝕜] (π : ContRepresentation 𝕜
   let _ : NormedSpace ℝ V := .restrictScalars ℝ 𝕜 V; set e := stdOrthonormalBasis 𝕜 V
   ext g
   let F : C(G, 𝕜) := ⟨fun h ↦ matrixCoeff π hπ v₁ w₁ (h * g * h⁻¹), by fun_prop⟩
-  have hcm : F.comp (Homeomorph.inv G : C(G, G)) = ∑ a, ∑ b, ⟪π g (e a), e b⟫_𝕜 •
+  have hcm : F.comp (Homeomorph.inv G).toContinuousMap = ∑ a, ∑ b, ⟪π g (e a), e b⟫_𝕜 •
       (matrixCoeff π hπ v₁ (e a) * star (matrixCoeff π hπ w₁ (e b))) := by
     ext h
-    have h1 : (F.comp (Homeomorph.inv G : C(G, G))) h = ⟪π g (π h v₁), π h w₁⟫_𝕜 := by
+    have h1 : (F.comp (Homeomorph.inv G).toContinuousMap) h = ⟪π g (π h v₁), π h w₁⟫_𝕜 := by
       change matrixCoeff π hπ v₁ w₁ (h⁻¹ * g * h⁻¹⁻¹) = _
       have hm : π (h⁻¹ * g * h⁻¹⁻¹) v₁ = π h⁻¹ (π g (π h v₁)) := by simp [map_mul]
       rw [matrixCoeff_apply, hm, huπ.inner_map_left, inv_inv]
     rw [h1, ← e.sum_repr' (π h v₁), ← e.sum_repr' (π h w₁), map_sum (π g), sum_inner]
-    simp only [ContinuousMap.sum_apply, ContinuousMap.smul_apply, ContinuousMap.mul_apply,
+    simp only [sum_apply, smul_apply, mul_apply,
       ContinuousMap.star_apply, smul_eq_mul, RCLike.star_def]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [(π g : V →L[𝕜] V).map_smul, inner_smul_left, inner_sum, Finset.mul_sum]
@@ -704,7 +704,7 @@ theorem conjAverage_matrixCoeff [IsAlgClosed 𝕜] (π : ContRepresentation 𝕜
     · intro b _ hba; rw [e.orthonormal.2 hba, mul_zero, mul_zero, mul_zero]
     · simp
   simp_rw [hrow, ← Finset.mul_sum]
-  rw [ContinuousMap.smul_apply, smul_eq_mul, star_character π hπ e, ContinuousMap.sum_apply]
+  rw [smul_apply, smul_eq_mul, star_character π hπ e, sum_apply]
   simp only [matrixCoeff_apply]
 
 /-- Convolving an irreducible unitary character against any continuous class function yields a
@@ -723,7 +723,7 @@ theorem exists_continuousConv_character_eq_smul [IsAlgClosed 𝕜] (π : ContRep
         c • matrixCoeff π hπ (e i) (e i) := fun i ↦ by
       ext x
       rw [continuousConv_matrixCoeff_eq_sum π hπ huπ e (e i) (e i) (star k) x,
-        ContinuousMap.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
       simp_rw [hc _ (e i)]; rw [Finset.sum_eq_single i]
       · have hei : ⟪e i, e i⟫_𝕜 = 1 := by simp [e.orthonormal.1 i]
         rw [hei, mul_one, mul_comm]
@@ -847,7 +847,8 @@ private lemma conjAverage_continuousConv_of_isClassFunction [MeasurableSpace G] 
       change k (h * x * h⁻¹ * (h * u * h⁻¹)⁻¹) * F (h * u * h⁻¹) = k (h * x * u⁻¹ * h⁻¹) * F u
       rw [show h * x * h⁻¹ * (h * u * h⁻¹)⁻¹ = h * x * u⁻¹ * h⁻¹ by group, hF u h]
   have hcm : (⟨fun h ↦ continuousConv k F (h * x * h⁻¹), by fun_prop⟩ : C(G, 𝕜)) =
-      ((haarAverage G (𝕜 := 𝕜) (V := 𝕜) : C(C(G, 𝕜), 𝕜)).comp Φ) := ContinuousMap.ext hinner_eq
+      (ContinuousMap.ofClass (haarAverage G (𝕜 := 𝕜) (V := 𝕜))).comp Φ :=
+    ContinuousMap.ext hinner_eq
   rw [conjAverage_apply_eq_haarAverage G (continuousConv k F) x, hcm,
     (haarAverage G (𝕜 := 𝕜) (V := 𝕜)).haarAverage_comp_comm G Φ]
   have hint_avg : haarAverage G (𝕜 := 𝕜) Φ =
@@ -1045,13 +1046,14 @@ theorem isClassFunction_fourier_one : IsClassFunction
 
 /-- The fundamental Fourier character `fourier 1` on `AddCircle (1 : ℝ)` is non-constant. -/
 theorem fourier_one_ne_const (c : ℂ) :
-    (fourier (T := (1 : ℝ)) 1 : C(AddCircle (1 : ℝ), ℂ)) ≠ ContinuousMap.const _ c := by
+    (AddCircle.fourier (T := (1 : ℝ)) 1 : C(AddCircle (1 : ℝ), ℂ)) ≠ ContinuousMap.const _ c := by
   intro heq
   have h0 := DFunLike.congr_fun heq (0 : AddCircle (1 : ℝ))
   have hhalf := DFunLike.congr_fun heq ((2⁻¹ : ℝ) : AddCircle (1 : ℝ))
-  have hf0 : fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) = 1 := by simp
-  have hfhalf : fourier (T := (1 : ℝ)) 1 ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = -1 := by
-    rw [fourier_coe_apply, show (2 * ↑Real.pi * Complex.I * (1 : ℤ) * (2⁻¹ : ℝ) / (1 : ℝ) : ℂ) =
+  have hf0 : AddCircle.fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) = 1 := by simp
+  have hfhalf : AddCircle.fourier (T := (1 : ℝ)) 1 ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = -1 := by
+    rw [AddCircle.fourier_coe_apply,
+      show (2 * ↑Real.pi * Complex.I * (1 : ℤ) * (2⁻¹ : ℝ) / (1 : ℝ) : ℂ) =
       ↑Real.pi * Complex.I by push_cast; ring, Complex.exp_pi_mul_I]
   rw [hf0, ContinuousMap.const_apply] at h0; rw [hfhalf, ContinuousMap.const_apply, ← h0] at hhalf
   norm_num at hhalf

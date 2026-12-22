@@ -54,6 +54,9 @@ Using `kobayashi_double_index_integral_bound` and `exists_lipschitzWith_integral
   Ph.D. thesis, Université de Paris-Sud, Orsay, 1972.
 * P. Bénilan, M. G. Crandall, and A. Pazy, *Nonlinear Evolution Equations Governed by Accretive
   Operators*, 1988.
+* Davide Bianchi, Alberto G. Setti, Radosław K. Wojciechowski, *The generalized porous medium
+  equation on graphs: existence and uniqueness of solutions with ℓ^1 data*, arXiv:2112.01733
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -529,9 +532,9 @@ private lemma truncate_interval_discretization {A : E → Set E} {f : ℝ → E}
     {u_disc : Fin (n + 1) → E} (hdisc : IsIntervalEpsDiscretization f b ε t f_disc)
     (ht0 : t 0 ≤ a) (hchain : IsImplicitEulerChain A f_disc t u_disc) :
     ∃ (m : ℕ) (hm : m ≤ n),
-      let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.1, by omega⟩
-      let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.1, by omega⟩
-      let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.1, by omega⟩
+      let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.val, by omega⟩
+      let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.val, by omega⟩
+      let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.val, by omega⟩
       IsIntervalEpsDiscretization f a ε s g_disc ∧
       v_disc 0 = u_disc 0 ∧ s 0 = t 0 ∧
       s (Fin.last m) ≤ t (Fin.last n) ∧
@@ -543,33 +546,33 @@ private lemma truncate_interval_discretization {A : E → Set E} {f : ℝ → E}
   let K : Fin (n + 1) := S.max' ⟨0, h0S⟩
   have hK_mem : K ∈ S := Finset.max'_mem S ⟨0, h0S⟩
   have hKt : t K ≤ a := (Finset.mem_filter.mp hK_mem).2
-  let m : ℕ := K.1
-  have hm : m ≤ n := Nat.le_of_lt_succ K.2
+  let m : ℕ := K.val
+  have hm : m ≤ n := Nat.le_of_lt_succ K.isLt
   refine ⟨m, hm, ?_⟩
   intro s g_disc v_disc
   have hs0 : s 0 = t 0 := rfl
   have hs_last : s (Fin.last m) = t K := congrArg t (Fin.ext rfl)
   have hs_strict : StrictMono s := fun i j hij ↦ hdisc.strictMono (by exact hij)
-  have hstep_eq : ∀ l : Fin m, stepSize s l = stepSize t ⟨l.1, by omega⟩ := fun l ↦ by
+  have hstep_eq : ∀ l : Fin m, stepSize s l = stepSize t ⟨l.val, by omega⟩ := fun l ↦ by
     simp only [stepSize_apply, s, Fin.val_succ, Fin.val_castSucc]; rfl
   have hgap : a - s (Fin.last m) ≤ ε := by
     rw [hs_last]
-    rcases lt_or_ge K.1 n with hlt | hge
-    · let K1 : Fin (n + 1) := ⟨K.1 + 1, by omega⟩
+    rcases lt_or_ge K.val n with hlt | hge
+    · let K1 : Fin (n + 1) := ⟨K.val + 1, by omega⟩
       have hK1_gt : K < K1 := by simp [K1, Fin.lt_def]
       have hK1_not : K1 ∉ S := fun hmem ↦ (Finset.le_max' S K1 hmem).not_gt hK1_gt
       have hK1_gt_a : a < t K1 := by
         by_contra hle; exact hK1_not (Finset.mem_filter.mpr ⟨Finset.mem_univ _, not_lt.mp hle⟩)
-      let p : Fin n := ⟨K.1, hlt⟩
+      let p : Fin n := ⟨K.val, hlt⟩
       have h1 : t K1 - t K = stepSize t p := by
         have hp_cast : p.castSucc = K := Fin.ext rfl
         have hp_succ : p.succ = K1 := Fin.ext rfl
         rw [← hp_cast, ← hp_succ, stepSize_apply]
       linarith [hdisc.stepSize_le p]
-    · have hK_eq : K = Fin.last n := Fin.ext (le_antisymm (Nat.le_of_lt_succ K.2) hge)
+    · have hK_eq : K = Fin.last n := Fin.ext (le_antisymm (Nat.le_of_lt_succ K.isLt) hge)
       rw [hK_eq]; linarith [hdisc.gap_le, hab]
   have hsum_int : (∑ l : Fin m, ∫ r in s l.castSucc..s l.succ, ‖f r - g_disc l‖) ≤ ε := by
-    let emb : Fin m ↪ Fin n := ⟨fun l ↦ ⟨l.1, by omega⟩, fun i j h ↦ by
+    let emb : Fin m ↪ Fin n := ⟨fun l ↦ ⟨l.val, by omega⟩, fun i j h ↦ by
       ext; exact Fin.mk.inj h⟩
     have h_eq : (∑ l : Fin m, ∫ r in s l.castSucc..s l.succ, ‖f r - g_disc l‖) =
         ∑ l : Fin m, ∫ r in t (emb l).castSucc..t (emb l).succ, ‖f r - f_disc (emb l)‖ :=
@@ -582,16 +585,16 @@ private lemma truncate_interval_discretization {A : E → Set E} {f : ℝ → E}
       fun _ _ ↦ norm_nonneg _
   rw [isIntervalEpsDiscretization_iff]
   refine ⟨⟨hs0 ▸ hdisc.1, hs0 ▸ hdisc.first_le, hs_strict, hs_last ▸ hKt,
-      fun l ↦ hstep_eq l ▸ hdisc.stepSize_le ⟨l.1, by omega⟩, hgap, hsum_int⟩,
+      fun l ↦ hstep_eq l ▸ hdisc.stepSize_le ⟨l.val, by omega⟩, hgap, hsum_int⟩,
     rfl, rfl, hs_last.symm ▸ hdisc.strictMono.monotone (Fin.le_last K), ?_, ?_⟩
   · rw [isImplicitEulerChain_iff]
     intro l
     have hcl := hchain
     rw [isImplicitEulerChain_iff] at hcl
-    obtain ⟨v, hv, hst⟩ := hcl ⟨l.1, by omega⟩
-    have hsucc : v_disc l.succ = u_disc (⟨l.1, by omega⟩ : Fin n).succ := rfl
-    have hcast : v_disc l.castSucc = u_disc (⟨l.1, by omega⟩ : Fin n).castSucc := rfl
-    have hg : g_disc l = f_disc ⟨l.1, by omega⟩ := rfl
+    obtain ⟨v, hv, hst⟩ := hcl ⟨l.val, by omega⟩
+    have hsucc : v_disc l.succ = u_disc (⟨l.val, by omega⟩ : Fin n).succ := rfl
+    have hcast : v_disc l.castSucc = u_disc (⟨l.val, by omega⟩ : Fin n).castSucc := rfl
+    have hg : g_disc l = f_disc ⟨l.val, by omega⟩ := rfl
     refine ⟨v, hsucc ▸ hv, ?_⟩
     rw [hsucc, hcast, hg, hstep_eq l]
     exact hst
@@ -600,8 +603,8 @@ private lemma truncate_interval_discretization {A : E → Set E} {f : ℝ → E}
     · rw [piecewiseConstApprox_zero, hs0, piecewiseConstApprox_zero]; rfl
     · obtain ⟨l, hl⟩ := mem_Ioc_subinterval hs_strict ⟨hgt, hr.2⟩
       rw [piecewiseConstApprox_of_mem_Ioc hs_strict v_disc hl]
-      have hl' : r ∈ Set.Ioc (t (⟨l.1, by omega⟩ : Fin n).castSucc)
-          (t (⟨l.1, by omega⟩ : Fin n).succ) := hl
+      have hl' : r ∈ Set.Ioc (t (⟨l.val, by omega⟩ : Fin n).castSucc)
+          (t (⟨l.val, by omega⟩ : Fin n).succ) := hl
       rw [piecewiseConstApprox_of_mem_Ioc hdisc.strictMono u_disc hl']
       rfl
 
@@ -618,9 +621,9 @@ theorem IsMildSolutionOn.mono_interval {A : E → Set E} {f : ℝ → E} {a b : 
   obtain ⟨n, t, f_disc, u_disc, hdisc, hu0, hchain, happrox⟩ := hu.2.2 hε'
   obtain ⟨m, hm, htr⟩ := truncate_interval_discretization a hab hdisc
     (hdisc.first_le.trans hε'_le_a) hchain
-  let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.1, by omega⟩
-  let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.1, by omega⟩
-  let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.1, by omega⟩
+  let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.val, by omega⟩
+  let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.val, by omega⟩
+  let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.val, by omega⟩
   rcases htr with ⟨hs_disc, hv0, hs0, hs_le_t, hv_chain, hpca⟩
   refine ⟨m, s, g_disc, v_disc, hs_disc.mono_eps hε'_le_ε, ?_, hv_chain, fun r hr ↦ ?_⟩
   · change ‖u_disc 0 - u₀‖ < ε
@@ -644,15 +647,15 @@ theorem IsSampledMildSolutionOn.mono_interval {A : E → Set E} {f : ℝ → E} 
     hε'.le
   obtain ⟨m, hm, htr⟩ := truncate_interval_discretization a hab hdisc
     (hsdisc.1.1.1 ▸ ha.le) hsol.chain
-  let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.1, by omega⟩
-  let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.1, by omega⟩
-  let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.1, by omega⟩
+  let s : Fin (m + 1) → ℝ := fun j ↦ t ⟨j.val, by omega⟩
+  let g_disc : Fin m → E := fun l ↦ f_disc ⟨l.val, by omega⟩
+  let v_disc : Fin (m + 1) → E := fun j ↦ u_disc ⟨j.val, by omega⟩
   rcases htr with ⟨hs_disc, hv0, hs0, hs_le_t, hv_chain, hpca⟩
   have hs_eps : IsSampledEpsDiscretization f a ε' s g_disc := by
     rw [isSampledEpsDiscretization_iff, isEpsDiscretization_iff, isPartition_iff]
     exact ⟨⟨⟨hs0.trans hsdisc.1.1.1, hs_disc.strictMono, hs_disc.last_le⟩,
       hs_disc.stepSize_le, hs_disc.gap_le, hs_disc.integral_err_le⟩,
-      fun l ↦ hsdisc.2 ⟨l.1, by omega⟩⟩
+      fun l ↦ hsdisc.2 ⟨l.val, by omega⟩⟩
   have hs_sol : IsSampledApproxSolutionOn A f a ε' u₀ s g_disc v_disc :=
     ⟨hs_eps, hv0.trans hsol.initial, hv_chain⟩
   refine ⟨m, s, g_disc, v_disc, hs_sol.mono_eps hε'_le_ε, fun r hr ↦ ?_⟩

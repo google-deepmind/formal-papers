@@ -17,22 +17,22 @@ modules, and proves projective Schur's lemma over arbitrary rings, commutative r
 algebraically closed fields.
 
 1. **Factor-set and Schur-multiplier invariants
-   (`\label{thm:rt-projrep-equiv-pgl-cohomology}`(iii))**:
+   ( (iii))**:
    `TauCeti.IsProjectiveRep.factorSet_eq_of_equiv_smul` shows that a projective equivalence `(e, c)`
    shifts factor sets by the multiplicative coboundary of `c`, and
    `TauCeti.IsProjectiveRep.cohomologyClass_eq_of_areProjectivelyEquiv` deduces equality of
    cohomology classes in `TauCeti.schurMultiplier k G`.
-2. **`PGL(ι, k)` matrix conjugacy (`\label{thm:rt-projrep-equiv-pgl-cohomology}`(iv))**:
+2. **`PGL(ι, k)` matrix conjugacy ( (iv))**:
    `TauCeti.IsProjectiveRep.areProjectivelyEquiv_iff_exists_pgl_conj` characterizes
    `AreProjectivelyEquiv ρ₁ ρ₂` on finite free modules with `ι`-indexed bases `b₁` and `b₂` by
    conjugacy `P * hρ₁.toPGL b₁ g * P⁻¹ = hρ₂.toPGL b₂ g` in `PGL(ι, k)`, including empty `ι`.
 3. **Irreducibility transport, linearization, and twisted modules
-   (`\label{thm:rt-projrep-irreducible-schur}`(i))**: transport of `IsIrreducibleProjectiveRep`
+   ( (i))**: transport of `IsIrreducibleProjectiveRep`
    along `ProjectiveLinearEquiv`, `IsLinearlyProjectiveEquiv`, and `AreProjectivelyEquiv`,
    order-simplicity equivalence with `Subrepresentation (hρ.linearizationRepresentation htriv)` and
    `Representation.IsIrreducible`, and simplicity equivalence with `twistedMonoidAlgebra k G α`
    modules (`IsSimpleOrder` over `CommSemiring` and `IsSimpleModule` over `CommRing`).
-4. **Projective Schur's lemma (`\label{thm:rt-projrep-irreducible-schur}`(ii)–(iii))**: injectivity,
+4. **Projective Schur's lemma ( (ii)–(iii))**: injectivity,
    surjectivity, bijectivity, and `ProjectiveLinearEquiv` promotion
    (`projectiveLinearEquivOfNeZero`) of nonzero intertwiners over `Ring k`, `DivisionRing`
    structures on `projectiveIntertwiningEndSubring ρ` and `projectiveIntertwiningEndSubalgebra ρ`,
@@ -73,6 +73,11 @@ algebraically closed fields.
   `TauCeti.IsIrreducibleProjectiveRep.exists_unit_smul_projectiveLinearEquiv`.
 * `TauCeti.exists_nontrivial_isIrreducibleProjectiveRep_and_not`,
   `TauCeti.exists_nontrivial_areProjectivelyEquiv_and_not`.
+
+## References
+
+* B. V. Rajarama Bhat, Purbayan Chakraborty, Uwe Franz, *Error Basis and Quantum Channel*,
+  arXiv:2305.14274 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,7 +269,7 @@ private theorem isIrreducibleProjectiveRep_iff_isSimpleOrder_submodule :
   rw [isSimpleOrder_iff, isIrreducibleProjectiveRep_iff]
   refine ⟨fun ⟨hV, hW⟩ ↦ ?_, fun ⟨⟨⟨W₁, _⟩, ⟨W₂, _⟩, hne⟩, hW⟩ ↦ ?_⟩
   · refine ⟨⟨⟨⊥, ⊤, fun h01 ↦ bot_ne_top (congrArg Subtype.val h01)⟩⟩, fun W ↦ ?_⟩
-    exact (hW W.1 W.2).imp Subtype.ext Subtype.ext
+    exact (hW W.val W.property).imp Subtype.ext Subtype.ext
   · have hWne : W₁ ≠ W₂ := fun h ↦ hne (Subtype.ext h)
     have hV : Nontrivial V₁ := by
       contrapose! hWne
@@ -468,7 +473,7 @@ theorem IsIrreducibleProjectiveRep.isUnit_endSubring_of_ne_zero
     IsUnit f := by
   have hf_val : (f : V →ₗ[k] V) ≠ 0 := fun h0 ↦ hf (Subtype.ext h0)
   let e : ProjectiveLinearEquiv ρ ρ :=
-    hρ.projectiveLinearEquivOfNeZero hρ (mem_projectiveIntertwiningEndSubring.mp f.2) hf_val
+    hρ.projectiveLinearEquivOfNeZero hρ (mem_projectiveIntertwiningEndSubring.mp f.property) hf_val
   let f_inv : projectiveIntertwiningEndSubring ρ :=
     ⟨e.symm.toLinearEquiv.toLinearMap,
       mem_projectiveIntertwiningEndSubring.mpr e.symm.isProjectiveIntertwining_toLinearMap⟩
@@ -477,11 +482,11 @@ theorem IsIrreducibleProjectiveRep.isUnit_endSubring_of_ne_zero
   · simp only [Subring.coe_mul, Subring.coe_one, mul_apply_eq_comp, one_apply_eq_self, f_inv,
       LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv]
     rw [← hρ.projectiveLinearEquivOfNeZero_apply hρ
-      (mem_projectiveIntertwiningEndSubring.mp f.2) hf_val, e.apply_symm_apply]
+      (mem_projectiveIntertwiningEndSubring.mp f.property) hf_val, e.apply_symm_apply]
   · simp only [Subring.coe_mul, Subring.coe_one, mul_apply_eq_comp, one_apply_eq_self, f_inv,
       LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv]
     rw [← hρ.projectiveLinearEquivOfNeZero_apply hρ
-      (mem_projectiveIntertwiningEndSubring.mp f.2) hf_val, e.symm_apply_apply]
+      (mem_projectiveIntertwiningEndSubring.mp f.property) hf_val, e.symm_apply_apply]
 
 /-- **Projective Schur's lemma (division ring form over rings)**: the intertwining endomorphism
 subring `projectiveIntertwiningEndSubring ρ` of an irreducible projective lift carries a
@@ -509,7 +514,8 @@ theorem IsIrreducibleProjectiveRep.isUnit_endSubalgebra_of_ne_zero
     IsUnit f := by
   have hf_val : (f : V →ₗ[k] V) ≠ 0 := fun h0 ↦ hf (Subtype.ext h0)
   let e : ProjectiveLinearEquiv ρ ρ :=
-    hρ.projectiveLinearEquivOfNeZero hρ (mem_projectiveIntertwiningEndSubalgebra.mp f.2) hf_val
+    hρ.projectiveLinearEquivOfNeZero hρ
+        (mem_projectiveIntertwiningEndSubalgebra.mp f.property) hf_val
   let f_inv : projectiveIntertwiningEndSubalgebra ρ :=
     ⟨e.symm.toLinearEquiv.toLinearMap,
       mem_projectiveIntertwiningEndSubalgebra.mpr e.symm.isProjectiveIntertwining_toLinearMap⟩
@@ -518,11 +524,11 @@ theorem IsIrreducibleProjectiveRep.isUnit_endSubalgebra_of_ne_zero
   · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, mul_apply_eq_comp, one_apply_eq_self, f_inv,
       LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv]
     rw [← hρ.projectiveLinearEquivOfNeZero_apply hρ
-      (mem_projectiveIntertwiningEndSubalgebra.mp f.2) hf_val, e.apply_symm_apply]
+      (mem_projectiveIntertwiningEndSubalgebra.mp f.property) hf_val, e.apply_symm_apply]
   · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, mul_apply_eq_comp, one_apply_eq_self, f_inv,
       LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv]
     rw [← hρ.projectiveLinearEquivOfNeZero_apply hρ
-      (mem_projectiveIntertwiningEndSubalgebra.mp f.2) hf_val, e.symm_apply_apply]
+      (mem_projectiveIntertwiningEndSubalgebra.mp f.property) hf_val, e.symm_apply_apply]
 
 /-- **Projective Schur's lemma (division algebra form over commutative rings)**: the intertwining
 endomorphism `k`-subalgebra `projectiveIntertwiningEndSubalgebra ρ` of an irreducible projective
@@ -622,11 +628,11 @@ theorem IsIrreducibleProjectiveRep.existsUnique_unit_smul_projectiveLinearEquiv
     exact hv ((e₁.trans e₂.symm).toLinearEquiv.injective (by simpa using hv0))
   refine ⟨Units.mk0 c hc_ne, fun x ↦ ?_, fun u hu ↦ Units.ext ?_⟩
   · have hx := DFunLike.congr_fun hc x
-    simp only [LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv,
+    simp only [LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv,
       ProjectiveLinearEquiv.trans_apply, LinearMap.smul_apply, LinearMap.id_apply] at hx
     simpa using congrArg e₂ hx
   · refine hc_uniq (u : k) (LinearMap.ext fun x ↦ ?_)
-    simp only [LinearEquiv.coe_coe, ProjectiveLinearEquiv.coe_toLinearEquiv,
+    simp only [LinearEquiv.coe_toLinearMap, ProjectiveLinearEquiv.coe_toLinearEquiv,
       ProjectiveLinearEquiv.trans_apply, LinearMap.smul_apply, LinearMap.id_apply, hu x, map_smul,
       e₂.symm_apply_apply]
 

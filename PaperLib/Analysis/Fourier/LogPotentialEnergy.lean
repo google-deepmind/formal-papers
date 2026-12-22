@@ -54,6 +54,8 @@ Fourier Plancherel representation and nonnegativity theorem for signed logarithm
 * C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361.
 * P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge University Press, 2015.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,11 +253,11 @@ private lemma circle_coe_zpow_eq_ite (u : Circle) (n : ℤ) :
 /-- On the unit circle `fourier 1 θ`, `trigPolyEval c S (fourier 1 θ)` agrees with the real part
 of the trigonometric polynomial `∑ n ∈ S, c n * fourier n θ`. -/
 theorem trigPolyEval_fourier_eq (c : ℤ → ℂ) (S : Finset ℤ) (θ : UnitAddCircle) :
-    trigPolyEval c S (fourier 1 θ) = (∑ n ∈ S, c n * fourier n θ).re := by
+    trigPolyEval c S (AddCircle.fourier 1 θ) = (∑ n ∈ S, c n * AddCircle.fourier n θ).re := by
   rw [trigPolyEval_def]
   congr 1
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [fourier_one, fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow,
+  rw [AddCircle.fourier_one, AddCircle.fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow,
     ← Circle.coe_zpow θ.toCircle n, circle_coe_zpow_eq_ite]
 
 /-- Uniform bound `|trigPolyEval c S z| ≤ ∑ n ∈ S, ‖c n‖` valid for all `z : ℂ`. -/
@@ -277,10 +279,10 @@ theorem abs_trigPolyEval_le (c : ℤ → ℂ) (S : Finset ℤ) (z : ℂ) :
     · rw [norm_pow, h2, one_pow]
 
 private lemma integral_fourier_unitAddCircle_eq_zero {n : ℤ} (hn : n ≠ 0) :
-    ∫ θ : UnitAddCircle, (fourier n θ : ℂ) = 0 := by
-  rw [← AddCircle.integral_preimage (1 : ℝ) 0 (fun θ : UnitAddCircle ↦ (fourier n θ : ℂ)),
+    ∫ θ : UnitAddCircle, (AddCircle.fourier n θ : ℂ) = 0 := by
+  rw [← AddCircle.integral_preimage (1 : ℝ) 0 (fun θ : UnitAddCircle ↦ (AddCircle.fourier n θ : ℂ)),
     zero_add, ← intervalIntegral.integral_of_le zero_le_one]
-  simp_rw [fourier_coe_apply, Complex.ofReal_one, div_one]
+  simp_rw [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
   have hc : (2 * Real.pi * Complex.I * (n : ℂ)) ≠ 0 := by
     simp [Real.pi_ne_zero, Complex.I_ne_zero, hn]
   have heq : (fun x : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) * (x : ℂ))) =
@@ -298,25 +300,25 @@ private lemma integral_fourier_unitAddCircle_eq_zero {n : ℤ} (hn : n ≠ 0) :
 /-- Mean-zero property on `UnitAddCircle`: if `0 ∉ S`, then
 `∫ θ : UnitAddCircle, trigPolyEval c S (fourier 1 θ) = 0`. -/
 theorem integral_trigPolyEval_unitCircle (c : ℤ → ℂ) {S : Finset ℤ} (hS : (0 : ℤ) ∉ S) :
-    ∫ θ : UnitAddCircle, trigPolyEval c S (fourier 1 θ) = 0 := by
+    ∫ θ : UnitAddCircle, trigPolyEval c S (AddCircle.fourier 1 θ) = 0 := by
   simp_rw [trigPolyEval_fourier_eq]
   induction S using Finset.induction_on with
   | empty => simp
   | @insert a s has ih =>
     have ha0 : a ≠ 0 := fun h ↦ hS (h ▸ Finset.mem_insert_self a s)
     have hs0 : (0 : ℤ) ∉ s := fun h ↦ hS (Finset.mem_insert_of_mem h)
-    have hint_a : Integrable (fun θ : UnitAddCircle ↦ (c a * fourier a θ).re) :=
+    have hint_a : Integrable (fun θ : UnitAddCircle ↦ (c a * AddCircle.fourier a θ).re) :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop)
         (HasCompactSupport.of_compactSpace _)
-    have hint_s : Integrable (fun θ : UnitAddCircle ↦ (∑ n ∈ s, c n * fourier n θ).re) :=
+    have hint_s : Integrable (fun θ : UnitAddCircle ↦ (∑ n ∈ s, c n * AddCircle.fourier n θ).re) :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop)
         (HasCompactSupport.of_compactSpace _)
     simp_rw [Finset.sum_insert has, Complex.add_re]
     rw [integral_add hint_a hint_s, ih hs0, add_zero]
-    have hint_ac : Integrable (fun θ : UnitAddCircle ↦ c a * fourier a θ) :=
+    have hint_ac : Integrable (fun θ : UnitAddCircle ↦ c a * AddCircle.fourier a θ) :=
       Continuous.integrable_of_hasCompactSupport (by fun_prop)
         (HasCompactSupport.of_compactSpace _)
-    change ∫ θ : UnitAddCircle, Complex.reCLM (c a * fourier a θ) = 0
+    change ∫ θ : UnitAddCircle, Complex.reCLM (c a * AddCircle.fourier a θ) = 0
     rw [Complex.reCLM.integral_comp_comm hint_ac, integral_const_mul,
       integral_fourier_unitAddCircle_eq_zero ha0, mul_zero, map_zero]
 

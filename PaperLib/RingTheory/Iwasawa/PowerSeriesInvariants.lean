@@ -85,6 +85,11 @@ $\Lambda = O\llbracket X \rrbracket$:
   `TauCeti.Iwasawa.not_associated_one_X_padic`,
   `TauCeti.Iwasawa.not_associated_X_X_sq_padic`,
   `TauCeti.Iwasawa.not_dvd_of_dvd_C_pow_mul_counterexample`.
+
+## References
+
+* Francesc Castella, Giada Grossi, Christopher Skinner, *Mazur's main conjecture at Eisenstein
+  primes*, arXiv:2303.04373 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +218,7 @@ theorem seriesMu_zero : seriesMu O (0 : O⟦X⟧) = 0 := by
 theorem seriesMu_of_isUnit {f : O⟦X⟧} (hf : IsUnit f) : seriesMu O f = 0 := by
   have : Subsingleton (O⟦X⟧ ⧸ Ideal.span {f}) :=
     Ideal.Quotient.subsingleton_iff.mpr (Ideal.span_singleton_eq_top.mpr hf)
-  rw [seriesMu_def, muInvariant_def, charDivisor_of_subsingleton, Finsupp.coe_zero, Pi.zero_apply]
+  rw [seriesMu_def, muInvariant_def, charDivisor_of_subsingleton, FunLike.coe_zero, Pi.zero_apply]
 
 @[simp, grind =]
 theorem seriesMu_one : seriesMu O (1 : O⟦X⟧) = 0 :=
@@ -256,7 +261,7 @@ theorem seriesMu_mul {f g : O⟦X⟧} (hf : f ≠ 0) (hg : g ≠ 0) :
     Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self (f * g)) (mul_mem hf₀ hg₀)
   rw [seriesMu_def, seriesMu_def, seriesMu_def, muInvariant_eq_charDivisor htfg,
     muInvariant_eq_charDivisor htf, muInvariant_eq_charDivisor htg,
-    charDivisor_quotient_span_singleton_mul hf₀ hg₀, Finsupp.add_apply]
+    charDivisor_quotient_span_singleton_mul hf₀ hg₀, add_apply]
 
 /-- Over a discrete valuation ring $O$, if $f \mid g$ and $g \neq 0$, then
 `seriesMu O f ≤ seriesMu O g`. -/
@@ -318,9 +323,6 @@ theorem span_eq_span_C_pow_seriesMu_mul_charPoly {ϖ : O} (hϖ : Irreducible ϖ)
     (hf : f ≠ 0) :
     Ideal.span {f} =
       Ideal.span {(C ϖ : O⟦X⟧) ^ seriesMu O f * (charPoly O (O⟦X⟧ ⧸ Ideal.span {f}) : O⟦X⟧)} := by
-  have : UniqueFactorizationMonoid O⟦X⟧ :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
-      TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have hM : Module.IsTorsion O⟦X⟧ (O⟦X⟧ ⧸ Ideal.span {f}) :=
     Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self f)
       (mem_nonZeroDivisors_of_ne_zero hf)
@@ -766,7 +768,6 @@ theorem exists_charGen_sub_mem_of_quotient_smul_top_equiv {A M N : Type*} [CommR
     (e : (M ⧸ (I • (⊤ : Submodule A M))) ≃ₗ[A] (N ⧸ (I • (⊤ : Submodule A N)))) :
     ∃ F_M F_N : A, charIdeal A M = Ideal.span {F_M} ∧ charIdeal A N = Ideal.span {F_N} ∧
       F_M - F_N ∈ I := by
-  have : UniqueFactorizationMonoid A := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdim
   obtain ⟨F_M, hFM⟩ := (charIdeal_isPrincipal (A := A) (M := M)).principal
   rw [Ideal.submodule_span_eq] at hFM
   obtain ⟨F_N, hFN, hsub⟩ := exists_eq_span_and_sub_mem_of_isPrincipal_of_sup_eq hFM
@@ -1068,9 +1069,6 @@ theorem exists_charGen_sub_mem_span_C_pow_padic_witness (p : ℕ) [Fact p.Prime]
         charIdeal ℤ_[p]⟦X⟧ N = Ideal.span {F_N} ∧
         F_M - F_N ∈ Ideal.span {(C (p : ℤ_[p]) : ℤ_[p]⟦X⟧) ^ 1} := by
   intro M N
-  have : UniqueFactorizationMonoid ℤ_[p]⟦X⟧ :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
-      TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing.le
   have : IsPseudoNullFree ℤ_[p]⟦X⟧ M := isPseudoNullFree_padicPowerSeries_quotient_X p
   have hP := padic_isDistinguished_X_add_C_p p
   have hirr : Irreducible (Polynomial.X + Polynomial.C (p : ℤ_[p]) : ℤ_[p][X]) :=

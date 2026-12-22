@@ -47,6 +47,11 @@ graphs `G : SimpleGraph V`:
   cover-time upper bound for connected `d`-regular finite simple graphs.
 - `SimpleGraph.gamma2_sqrt_effectiveResistance_le`: `12 * √n` upper bound on
   `ProbabilityTheory.gamma2 Set.univ (fun u v ↦ Real.sqrt (G.effectiveResistance 1 u v))`.
+
+## References
+
+* Dean Kraizberg, *Dynamic Averaging on Regular Graphs*, arXiv:2607.00966 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

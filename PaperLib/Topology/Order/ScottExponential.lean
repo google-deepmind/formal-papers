@@ -69,6 +69,11 @@ standard Lean axioms:
   `Topology.WithScott.isQuotientMap_evenPreimage_set_nat`,
   `Order.isDirectedComplete_Iic_true_bool`, `Order.isContinuousPreorder_Iic_true_bool`:
   non-vacuity and sharpness witnesses on `Bool`, `Set ℕ`, and `Set.Iic true`.
+
+## References
+
+* Peter F. Faul, Graham Manuell, *Machine Space I: Weak exponentials and quantification over
+  compact spaces*, arXiv:2209.11339 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -438,7 +443,7 @@ topological quotient map on the corresponding Scott spaces. -/
 theorem isQuotientMap_of_surjective_scottContinuous {P : Type u} {Q : Type v}
     [SemilatticeSup P] [SemilatticeSup Q] [Order.IsDirectedComplete P]
     {f : P → Q} (hf_surj : Function.Surjective f)
-    (hf_scott : ScottContinuous f) (hf_sup : ∀ a b, f (a ⊔ b) = f a ⊔ f b) :
+    (hf_scott : UpperScottContinuous f) (hf_sup : ∀ a b, f (a ⊔ b) = f a ⊔ f b) :
     IsQuotientMap (fun x : WithScott P ↦ toScott (f (ofScott x))) := by
   let g : WithScott P → WithScott Q := fun x ↦ toScott (f (ofScott x))
   rw [isQuotientMap_iff_isClosed]
@@ -447,8 +452,8 @@ theorem isQuotientMap_of_surjective_scottContinuous {P : Type u} {Q : Type v}
     obtain ⟨a, ha⟩ := hf_surj (ofScott y)
     exact ⟨toScott a, congrArg toScott ha⟩
   · have hg_cont : Continuous g :=
-      (IsScott.scottContinuousOn_iff_continuous (D := univ) fun _ _ _ ↦ mem_univ _).mp
-        hf_scott.scottContinuousOn
+      (IsScott.upperScottContinuousOn_iff_continuous (D := univ) fun _ _ _ ↦ mem_univ _).mp
+        hf_scott.upperScottContinuousOn
     exact hF.preimage hg_cont
   · rw [← isOpen_compl_iff] at hF ⊢
     change IsOpen (g ⁻¹' Fᶜ) at hF
@@ -580,7 +585,7 @@ theorem IsContinuousPreorder.subtype_of_isClosed {D : Type u} [PartialOrder D]
   have hClow : IsLowerSet C := (isLowerSet_and_dirSupClosed_of_scottClosed hC).1
   obtain ⟨hneD, hdirD, hlubD⟩ := (isContinuousPreorder_iff (P := D)).mp ‹_›
   have hmemC : ∀ (y : C) (z : D), WayBelow z (y : D) → z ∈ C :=
-    fun y _ hzy ↦ hClow (WayBelow.le_of_preorder hzy) y.2
+    fun y _ hzy ↦ hClow (WayBelow.le_of_preorder hzy) y.property
   let A : C → Set C := fun y ↦ {a : C | WayBelow (a : D) (y : D)}
   have hA_sub : ∀ y : C, A y ⊆ {x : C | WayBelow x y} :=
     fun y _ ha ↦ wayBelow_subtype_of_wayBelow_of_scottClosed hC ha
@@ -649,7 +654,7 @@ theorem subtypeTopology_eq_scott_of_isClosed {D : Type u} [PartialOrder D]
       have huC : u ∈ ofScott ⁻¹' C := by
         refine hCboth.2 ?_ hE'ne hE'dir hulub
         rintro _ ⟨e, _, rfl⟩
-        exact e.2
+        exact e.property
       have hulubY : IsLUB E (⟨u, huC⟩ : Y) :=
         ⟨fun e heE ↦ hulub.1 ⟨e, heE, rfl⟩,
           fun b hb ↦ hulub.2 (by rintro _ ⟨e, heE, rfl⟩; exact hb heE)⟩
@@ -712,7 +717,7 @@ theorem subtypeTopology_eq_scott_of_isClosed {D : Type u} [PartialOrder D]
     constructor
     · intro hy
       by_contra hyU
-      refine hy ⟨y.2, fun hmem ↦ ?_⟩
+      refine hy ⟨y.property, fun hmem ↦ ?_⟩
       obtain ⟨y', hy'U, hy'eq⟩ := hmem
       exact hyU (Subtype.ext hy'eq ▸ hy'U)
     · intro hyU hbad

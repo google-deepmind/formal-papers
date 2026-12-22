@@ -45,6 +45,11 @@ Lean axioms:
   `ProbabilityTheory.integral_ctPopSize`, `ProbabilityTheory.integral_pow_ctPopSize`.
 - `ProbabilityTheory.ctBinaryTreeMeasure_real_ctPopSize_eq_zero`,
   `ProbabilityTheory.ctBinaryTreeMeasure_real_ctPopSize_eq`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private lemma card_binaryWords (m : ℕ) : (binaryWords m).card = 2 ^ m := by
 private lemma tsum_ennreal_binaryWords {f : List ℕ → ℝ≥0∞}
     (hzero : ∀ u, ¬ (∀ j ∈ u, j < 2) → f u = 0) :
     (∑' u : List ℕ, f u) = ∑' m : ℕ, ∑ u ∈ binaryWords m, f u := by
-  let e : (Σ m : ℕ, {u // u ∈ binaryWords m}) → List ℕ := fun x ↦ x.2.1
+  let e : (Σ m : ℕ, {u // u ∈ binaryWords m}) → List ℕ := fun x ↦ x.2.val
   have hinj : Function.Injective e := by
     rintro ⟨m₁, u₁, hu₁⟩ ⟨m₂, u₂, hu₂⟩ (heq : u₁ = u₂)
     subst heq
@@ -211,7 +216,7 @@ private lemma tsum_ennreal_binaryWords {f : List ℕ → ℝ≥0∞}
       (mem_binaryWords_iff.mp hu₁).1.symm.trans (mem_binaryWords_iff.mp hu₂).1
     subst hm; rfl
   have heq : ∑' u : List ℕ, f u = ∑' x : Σ m : ℕ, {u // u ∈ binaryWords m}, f (e x) := by
-    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ e x.1) ?_ ?_ (fun _ ↦ rfl)
+    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ e x.val) ?_ ?_ (fun _ ↦ rfl)
     · intro x y hxy; exact Subtype.ext (hinj hxy)
     · intro u hu
       have hbin : ∀ j ∈ u, j < 2 := by by_contra hnb; exact hu (hzero u hnb)

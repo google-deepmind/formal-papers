@@ -42,6 +42,11 @@ reachability, and counting-measure irreducibility.
   `ProbabilityTheory.Kernel.tendsto_tvDist_stdLazyKernel_cycleKernel_two`,
   `ProbabilityTheory.Kernel.invariant_lazyKernel_one_dirac_and_not_invariant_cycleKernel_two`:
   non-vacuity and $\alpha < 1$ sharpness witnesses on `Fin 2`.
+
+## References
+
+* Kazuki Okamura, *Asymptotic estimates for multiple point ranges of transient random walks on
+  graphs*, arXiv:2606.00648 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,12 +286,6 @@ private lemma setLIntegral_lazyKernel_apply (κ : Kernel S S) (α : ℝ) (μ : M
     lintegral_const_mul _ (measurable_one.indicator hB), setLIntegral_indicator hB,
     lintegral_const_mul _ (κ.measurable_coe hB), Set.inter_comm B A]
   simp
-
-/-- `ProbabilityTheory.Kernel.id` is reversible with respect to every measure $\mu$ on $S$. -/
-theorem isReversible_id (μ : Measure S) : (Kernel.id : Kernel S S).IsReversible μ := by
-  intro A B hA hB
-  simp_rw [Kernel.id_apply, Measure.dirac_apply' _ hB, Measure.dirac_apply' _ hA]
-  rw [setLIntegral_indicator hB, setLIntegral_indicator hA, Set.inter_comm]
 
 /-- If $\kappa$ is reversible with respect to $\mu$, then $\kappa_{\mathrm{lazy},\alpha}$ is
 reversible with respect to $\mu$ for every $\alpha \in \mathbb{R}$. -/

@@ -95,9 +95,9 @@ theorem conj_simple_mem_evenLengthSubgroup (i₀ : B) {u : W}
 the even-length subgroup `cs.evenLengthSubgroup`. -/
 def evenLengthConjAut (i₀ : B) : MulAut cs.evenLengthSubgroup where
   toFun u := ⟨cs.simple i₀ * (u : W) * cs.simple i₀,
-    cs.conj_simple_mem_evenLengthSubgroup i₀ u.2⟩
+    cs.conj_simple_mem_evenLengthSubgroup i₀ u.property⟩
   invFun u := ⟨cs.simple i₀ * (u : W) * cs.simple i₀,
-    cs.conj_simple_mem_evenLengthSubgroup i₀ u.2⟩
+    cs.conj_simple_mem_evenLengthSubgroup i₀ u.property⟩
   left_inv u := by
     ext
     simp [mul_assoc]
@@ -112,7 +112,7 @@ def evenLengthConjAut (i₀ : B) : MulAut cs.evenLengthSubgroup where
 theorem evenLengthConjAut_def (i₀ : B) (u : cs.evenLengthSubgroup) :
     cs.evenLengthConjAut i₀ u =
       ⟨cs.simple i₀ * (u : W) * cs.simple i₀,
-        cs.conj_simple_mem_evenLengthSubgroup i₀ u.2⟩ := (rfl)
+        cs.conj_simple_mem_evenLengthSubgroup i₀ u.property⟩ := (rfl)
 
 /-- Coercion of `cs.evenLengthConjAut i₀ u` to `W` equals `cs.simple i₀ * u * cs.simple i₀`. -/
 @[simp, grind =]
@@ -189,7 +189,7 @@ def evenLengthSemidirectEquiv (i₀ : B) :
     cs.mul_simple_pow_lengthParity_mem_evenLengthSubgroup i₀ w⟩, cs.lengthParity w⟩
   left_inv p := by
     obtain ⟨u, k⟩ := p
-    have hu : cs.lengthParity (u : W) = 1 := MonoidHom.mem_ker.mp u.2
+    have hu : cs.lengthParity (u : W) = 1 := MonoidHom.mem_ker.mp u.property
     ext1
     · ext
       rcases k.eq_one_or_eq_ofAdd_one with rfl | rfl

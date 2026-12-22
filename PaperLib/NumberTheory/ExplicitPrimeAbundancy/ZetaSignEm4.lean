@@ -686,7 +686,7 @@ private lemma em4_hang_k {tNum k : ℕ} (ht_loN : 13 * 1024 ≤ tNum) (ht_hiN : 
       have hk128 : (k : ℝ) ≤ 128 := by exact_mod_cast hk2
       calc (k : ℝ) ≤ (27 / 10 : ℝ) ^ 5 := by linarith [show (128 : ℝ) ≤ (27 / 10) ^ 5 by norm_num]
         _ ≤ (Real.exp 1) ^ 5 := pow_le_pow_left₀ (by norm_num) h27 5
-        _ = Real.exp 5 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 5 := by rw [← Real.exp_natCast_mul]; norm_num
     calc Real.log (k : ℝ) ≤ Real.log (Real.exp 5) :=
           Real.log_le_log (Nat.cast_pos.mpr (by omega)) hk_e5
       _ = 5 := Real.log_exp 5

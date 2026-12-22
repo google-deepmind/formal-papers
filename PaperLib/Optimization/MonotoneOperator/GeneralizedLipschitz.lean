@@ -34,7 +34,10 @@ operators, and explicit separation witnesses.
   `MonotoneOperator.isL0L1LipschitzOn_of_hasFDerivAt`.
 - **Sublinear-exponent constants & global growth bounds**: `MonotoneOperator.l0l1Exp`,
   `MonotoneOperator.l0l1K0`, `MonotoneOperator.l0l1K1`, `MonotoneOperator.l0l1K2`,
-  `MonotoneOperator.l0l1K2_eq_one_div_sub`, `MonotoneOperator.IsL0L1LipschitzOn.norm_sub_le_exp`,
+  `MonotoneOperator.l0l1K2_eq_one_div_sub`,
+  `MonotoneOperator.IsL0L1LipschitzOn.localLipschitz_le_mul_exp`,
+  `MonotoneOperator.IsL0L1LipschitzOn.norm_sub_le_exp`,
+  `MonotoneOperator.IsL0L1LipschitzOn.norm_sub_le_exp_sub_one_div`,
   `MonotoneOperator.IsL0L1LipschitzOn.norm_le_exp`,
   `MonotoneOperator.IsL0L1LipschitzOn.norm_sub_le_rpow`,
   `MonotoneOperator.IsL0L1LipschitzOn.norm_le_rpow`.
@@ -44,6 +47,12 @@ operators, and explicit separation witnesses.
   `MonotoneOperator.isL0L1LipschitzOn_Ici_sq`, `MonotoneOperator.not_lipschitzOnWith_Ici_sq`,
   `MonotoneOperator.isL0L1LipschitzOn_univ_exp`,
   `MonotoneOperator.not_isL0L1LipschitzOn_univ_exp_sq`.
+
+## References
+
+* Ezra Greenberg, Nicolas Loizou, *Extragradient and Past Extragradient Methods for
+  $(L_0,L_1)$-Lipschitz Variational Inequalities*, arXiv:2610.16886 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -395,11 +404,10 @@ private lemma subdiv_step_f_sub_le {U : Set E} {α L₀ L₁ B : ℝ} {F : E →
   have hL₁ := hF.L1_nonneg
   exact h1.trans (mul_le_mul_of_nonneg_right (by nlinarith) (div_nonneg (norm_nonneg _) hN.le))
 
-private lemma norm_sub_le_of_subdiv_step_bound {F : E → E} {x y : E} {N : ℕ}
-    (hN : 0 < (N : ℝ)) {C : ℝ}
-    (hstep : ∀ k < N, ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ ≤
-      C * (‖x - y‖ / (N : ℝ))) :
-    ‖F x - F y‖ ≤ C * ‖x - y‖ := by
+private lemma norm_sub_le_sum_subdiv {F : E → E} {x y : E} {N : ℕ}
+    (hN : 0 < (N : ℝ)) :
+    ‖F x - F y‖ ≤
+      ∑ k ∈ Finset.range N, ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ := by
   have htel : ∀ m : ℕ, ‖F (subdivPt x y N m) - F (subdivPt x y N 0)‖ ≤
       ∑ k ∈ Finset.range m, ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ := by
     intro m; induction m with
@@ -413,12 +421,115 @@ private lemma norm_sub_le_of_subdiv_step_bound {F : E → E} {x y : E} {N : ℕ}
         _ ≤ _ := (norm_add_le _ _).trans (by gcongr)
   have hz0 : subdivPt x y N 0 = y := by simp [subdivPt]
   have hzN : subdivPt x y N N = x := by simp [subdivPt, div_self hN.ne']
-  have h0 := htel N; rw [hz0, hzN] at h0
+  simpa [hz0, hzN] using htel N
+
+private lemma norm_sub_le_of_subdiv_step_bound {F : E → E} {x y : E} {N : ℕ}
+    (hN : 0 < (N : ℝ)) {C : ℝ}
+    (hstep : ∀ k < N, ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ ≤
+      C * (‖x - y‖ / (N : ℝ))) :
+    ‖F x - F y‖ ≤ C * ‖x - y‖ := by
   calc
     ‖F x - F y‖ ≤ ∑ _k ∈ Finset.range N, C * (‖x - y‖ / (N : ℝ)) :=
-      h0.trans (Finset.sum_le_sum fun k hk ↦ hstep k (Finset.mem_range.mp hk))
+      (norm_sub_le_sum_subdiv hN).trans
+        (Finset.sum_le_sum fun k hk ↦ hstep k (Finset.mem_range.mp hk))
     _ = (N : ℝ) * (C * (‖x - y‖ / (N : ℝ))) := by simp
     _ = C * ‖x - y‖ := by field_simp [hN.ne']
+
+private lemma subdiv_exp_W_bound {U : Set E} {L₀ L₁ : ℝ} {F : E → E}
+    (hU : Convex ℝ U) (hF : IsL0L1LipschitzOn U 1 L₀ L₁ F) {x y : E} (hx : x ∈ U) (hy : y ∈ U)
+    (n : ℕ) :
+    let N : ℕ := n + 1
+    let D := ‖x - y‖
+    let M := sSup ((fun w ↦ ‖F w‖ ^ (1 : ℝ)) '' segment ℝ x y)
+    let L₀' := L₀ + L₁ * ((L₀ + L₁ * M) * (D / (N : ℝ)))
+    let W : ℕ → ℝ := fun k ↦ L₀' + L₁ * ‖F (subdivPt x y N k)‖
+    (∀ k < N,
+      ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ ≤ W k * (D / (N : ℝ))) ∧
+    (∀ k ≤ N, W k ≤ W 0 * Real.exp ((k : ℝ) * (L₁ * (D / (N : ℝ))))) := by
+  intro N D M L₀' W
+  have hL₀ := hF.L0_nonneg; have hL₁ := hF.L1_nonneg
+  have hM := hF.sSup_norm_rpow_segment_nonneg hU hx hy
+  have hD : 0 ≤ D := norm_nonneg _
+  have hN : 0 < (N : ℝ) := by positivity
+  have hh : 0 ≤ D / (N : ℝ) := div_nonneg hD hN.le
+  have hstep : ∀ k < N,
+      ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ ≤ W k * (D / (N : ℝ)) := by
+    intro k hk
+    refine (subdiv_step_f_sub_le hU hF hx hy hN hk
+      (B := ‖F (subdivPt x y N k)‖ + (L₀ + L₁ * M) * (D / (N : ℝ)))
+      fun u hu ↦ by rw [Real.rpow_one]; exact hu).trans_eq ?_
+    dsimp only [W, L₀']; ring
+  refine ⟨hstep, fun k hk ↦ ?_⟩
+  induction k with
+  | zero => simp
+  | succ m ihm =>
+    have hm_lt : m < N := Nat.lt_of_succ_le hk
+    have hWm : 0 ≤ W m := by positivity
+    have hnorm_succ :
+        ‖F (subdivPt x y N (m + 1))‖ ≤ ‖F (subdivPt x y N m)‖ + W m * (D / (N : ℝ)) := by
+      calc
+        ‖F (subdivPt x y N (m + 1))‖
+          = ‖F (subdivPt x y N m) + (F (subdivPt x y N (m + 1)) - F (subdivPt x y N m))‖ := by
+            abel_nf
+        _ ≤ ‖F (subdivPt x y N m)‖ + W m * (D / (N : ℝ)) :=
+          (norm_add_le _ _).trans (by gcongr; exact hstep m hm_lt)
+    have hW_succ : W (m + 1) ≤ W m * Real.exp (L₁ * (D / (N : ℝ))) := by
+      calc
+        W (m + 1) ≤ L₀' + L₁ * (‖F (subdivPt x y N m)‖ + W m * (D / (N : ℝ))) := by
+          dsimp [W]; gcongr
+        _ = W m * (L₁ * (D / (N : ℝ)) + 1) := by ring
+        _ ≤ W m * Real.exp (L₁ * (D / (N : ℝ))) :=
+          mul_le_mul_of_nonneg_left (Real.add_one_le_exp (L₁ * (D / (N : ℝ)))) hWm
+    calc
+      W (m + 1) ≤ (W 0 * Real.exp ((m : ℝ) * (L₁ * (D / (N : ℝ))))) *
+          Real.exp (L₁ * (D / (N : ℝ))) :=
+        hW_succ.trans (mul_le_mul_of_nonneg_right (ihm hm_lt.le) (Real.exp_nonneg _))
+      _ = W 0 * Real.exp (((m + 1 : ℕ) : ℝ) * (L₁ * (D / (N : ℝ)))) := by
+        rw [mul_assoc, ← Real.exp_add]; push_cast; ring_nf
+
+private lemma tendsto_L0_subdiv {E : Type*} [Norm E]
+    (L₀ L₁ M D : ℝ) (F : E → E) (y : E) :
+    Tendsto (fun n : ℕ ↦
+        L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖)
+      atTop (𝓝 (L₀ + L₁ * ‖F y‖)) := by
+  have h1 : Tendsto (fun n : ℕ ↦ (L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+    simpa using (tendsto_div_add_nat D 1).const_mul (L₀ + L₁ * M)
+  simpa using (tendsto_const_nhds.add (h1.const_mul L₁)).add tendsto_const_nhds
+
+/-- Grönwall growth bound on local Lipschitz moduli for $1$-symmetric $(L_0, L_1)$-Lipschitz
+operators on convex sets: $L_0 + L_1 \|F(x)\| \le (L_0 + L_1 \|F(y)\|) \exp(L_1 \|x - y\|)$. -/
+theorem IsL0L1LipschitzOn.localLipschitz_le_mul_exp {U : Set E} {L₀ L₁ : ℝ} {F : E → E}
+    (hU : Convex ℝ U) (hF : IsL0L1LipschitzOn U 1 L₀ L₁ F) {x y : E} (hx : x ∈ U) (hy : y ∈ U) :
+    L₀ + L₁ * ‖F x‖ ≤ (L₀ + L₁ * ‖F y‖) * Real.exp (L₁ * ‖x - y‖) := by
+  let D := ‖x - y‖
+  let M := sSup ((fun w ↦ ‖F w‖ ^ (1 : ℝ)) '' segment ℝ x y)
+  have hL₁ := hF.L1_nonneg
+  have hM := hF.sSup_norm_rpow_segment_nonneg hU hx hy
+  have hbound : ∀ n : ℕ,
+      L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F x‖ ≤
+        (L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖) *
+          Real.exp (L₁ * D) := by
+    intro n
+    let N : ℕ := n + 1
+    have hN : 0 < (N : ℝ) := by positivity
+    have hW_ind := (subdiv_exp_W_bound hU hF hx hy n).2 N le_rfl
+    have hz0 : subdivPt x y N 0 = y := by simp [subdivPt]
+    have hzN : subdivPt x y N N = x := by simp [subdivPt]
+    have hNE : (N : ℝ) * (L₁ * (D / (N : ℝ))) = L₁ * D := by field_simp [hN.ne']
+    dsimp only at hW_ind
+    change L₀ + L₁ * ((L₀ + L₁ * M) * (D / (N : ℝ))) + L₁ * ‖F (subdivPt x y N N)‖ ≤
+      (L₀ + L₁ * ((L₀ + L₁ * M) * (D / (N : ℝ))) + L₁ * ‖F (subdivPt x y N 0)‖) *
+        Real.exp ((N : ℝ) * (L₁ * (D / (N : ℝ)))) at hW_ind
+    rw [hz0, hzN, hNE] at hW_ind
+    simpa only [N, Nat.cast_add, Nat.cast_one] using hW_ind
+  have hlhs : Tendsto (fun n : ℕ ↦
+      L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F x‖)
+      atTop (𝓝 (L₀ + L₁ * ‖F x‖)) := tendsto_L0_subdiv L₀ L₁ M D F x
+  have hrhs : Tendsto (fun n : ℕ ↦
+      (L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖) * Real.exp (L₁ * D))
+      atTop (𝓝 ((L₀ + L₁ * ‖F y‖) * Real.exp (L₁ * D))) :=
+    (tendsto_L0_subdiv L₀ L₁ M D F y).mul_const (Real.exp (L₁ * D))
+  exact le_of_tendsto_of_tendsto hlhs hrhs (Eventually.of_forall hbound)
 
 /-- Global exponential growth bound for $1$-symmetric $(L_0, L_1)$-Lipschitz operators on convex
 sets: $\|F(x) - F(y)\| \le (L_0 + L_1 \|F(y)\|) \exp(L_1 \|x - y\|) \|x - y\|$. -/
@@ -436,42 +547,13 @@ theorem IsL0L1LipschitzOn.norm_sub_le_exp {U : Set E} {L₀ L₁ : ℝ} {F : E �
     have hN : 0 < (N : ℝ) := by positivity
     let h := D / (N : ℝ)
     have hh : 0 ≤ h := div_nonneg hD hN.le
-    let δ := (L₀ + L₁ * M) * h
-    let L₀' := L₀ + L₁ * δ
+    let L₀' := L₀ + L₁ * ((L₀ + L₁ * M) * h)
     let W : ℕ → ℝ := fun k ↦ L₀' + L₁ * ‖F (subdivPt x y N k)‖
-    have hstep : ∀ k < N, ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ ≤ W k * h := by
-      intro k hk
-      refine (subdiv_step_f_sub_le hU hF hx hy hN hk
-        (B := ‖F (subdivPt x y N k)‖ + δ) fun u hu ↦ by rw [Real.rpow_one]; exact hu).trans_eq ?_
-      dsimp only [W, L₀', h]; ring
-    have hW_ind : ∀ k ≤ N, W k ≤ W 0 * Real.exp ((k : ℝ) * (L₁ * h)) := by
-      intro k hk; induction k with
-      | zero => simp
-      | succ m ihm =>
-        have hm_lt : m < N := Nat.lt_of_succ_le hk
-        have hWm : 0 ≤ W m := by positivity
-        have hnorm_succ : ‖F (subdivPt x y N (m + 1))‖ ≤ ‖F (subdivPt x y N m)‖ + W m * h := by
-          calc
-            ‖F (subdivPt x y N (m + 1))‖
-              = ‖F (subdivPt x y N m) + (F (subdivPt x y N (m + 1)) - F (subdivPt x y N m))‖ := by
-                abel_nf
-            _ ≤ ‖F (subdivPt x y N m)‖ + W m * h :=
-              (norm_add_le _ _).trans (by gcongr; exact hstep m hm_lt)
-        have hW_succ : W (m + 1) ≤ W m * Real.exp (L₁ * h) := by
-          calc
-            W (m + 1) ≤ L₀' + L₁ * (‖F (subdivPt x y N m)‖ + W m * h) := by dsimp [W]; gcongr
-            _ = W m * (L₁ * h + 1) := by ring
-            _ ≤ W m * Real.exp (L₁ * h) :=
-              mul_le_mul_of_nonneg_left (Real.add_one_le_exp (L₁ * h)) hWm
-        calc
-          W (m + 1) ≤ (W 0 * Real.exp ((m : ℝ) * (L₁ * h))) * Real.exp (L₁ * h) :=
-            hW_succ.trans (mul_le_mul_of_nonneg_right (ihm hm_lt.le) (Real.exp_nonneg _))
-          _ = W 0 * Real.exp (((m + 1 : ℕ) : ℝ) * (L₁ * h)) := by
-            rw [mul_assoc, ← Real.exp_add]; push_cast; ring_nf
+    obtain ⟨hstep, hW_ind⟩ := subdiv_exp_W_bound hU hF hx hy n
     have hz0 : subdivPt x y N 0 = y := by simp [subdivPt]
     have hW0 : 0 ≤ W 0 := by positivity
     refine (norm_sub_le_of_subdiv_step_bound hN (C := W 0 * Real.exp (L₁ * D))
-      fun k hk ↦ ?_).trans_eq (by simp only [W, L₀', δ, h, hz0, N, D]; push_cast; rfl)
+      fun k hk ↦ ?_).trans_eq (by simp only [W, L₀', h, hz0, N, D]; push_cast; rfl)
     have hk_exp : (k : ℝ) * (L₁ * h) ≤ L₁ * D := by
       calc
         (k : ℝ) * (L₁ * h) ≤ (N : ℝ) * (L₁ * h) :=
@@ -482,14 +564,77 @@ theorem IsL0L1LipschitzOn.norm_sub_le_exp {U : Set E} {L₀ L₁ : ℝ} {F : E �
         (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hk_exp) hW0) hh))
   have htend : Tendsto (fun n : ℕ ↦
       (L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖) * Real.exp (L₁ * D) * D)
-      atTop (𝓝 ((L₀ + L₁ * ‖F y‖) * Real.exp (L₁ * D) * D)) := by
-    have h1 : Tendsto (fun n : ℕ ↦ (L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) atTop (𝓝 0) := by
-      simpa using (tendsto_div_add_nat D 1).const_mul (L₀ + L₁ * M)
-    have hinner : Tendsto (fun n : ℕ ↦
-        L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖)
-        atTop (𝓝 (L₀ + L₁ * 0 + L₁ * ‖F y‖)) :=
-      (tendsto_const_nhds.add (h1.const_mul L₁)).add tendsto_const_nhds
-    simpa using (hinner.mul_const (Real.exp (L₁ * D))).mul_const D
+      atTop (𝓝 ((L₀ + L₁ * ‖F y‖) * Real.exp (L₁ * D) * D)) :=
+    ((tendsto_L0_subdiv L₀ L₁ M D F y).mul_const (Real.exp (L₁ * D))).mul_const D
+  exact le_of_tendsto_of_tendsto' tendsto_const_nhds htend hbound
+
+/-- Sharp integrated exponential increment bound for $1$-symmetric $(L_0, L_1)$-Lipschitz
+operators with $L_1 > 0$ on convex sets:
+$\|F(x) - F(y)\| \le (L_0 + L_1 \|F(y)\|) (\exp(L_1 \|x - y\|) - 1) / L_1$. -/
+theorem IsL0L1LipschitzOn.norm_sub_le_exp_sub_one_div {U : Set E} {L₀ L₁ : ℝ} {F : E → E}
+    (hU : Convex ℝ U) (hF : IsL0L1LipschitzOn U 1 L₀ L₁ F) (hL₁ : 0 < L₁)
+    {x y : E} (hx : x ∈ U) (hy : y ∈ U) :
+    ‖F x - F y‖ ≤ (L₀ + L₁ * ‖F y‖) * ((Real.exp (L₁ * ‖x - y‖) - 1) / L₁) := by
+  let D := ‖x - y‖
+  rcases eq_or_lt_of_le (norm_nonneg (x - y)) with hD0 | hD
+  · have h1 := hF.norm_sub_le hx hy
+    rw [← hD0, mul_zero] at h1 ⊢
+    simpa [D] using h1
+  let M := sSup ((fun w ↦ ‖F w‖ ^ (1 : ℝ)) '' segment ℝ x y)
+  have hL₀ := hF.L0_nonneg
+  have hM := hF.sSup_norm_rpow_segment_nonneg hU hx hy
+  have hbound : ∀ n : ℕ, ‖F x - F y‖ ≤
+      (L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖) *
+        ((Real.exp (L₁ * D) - 1) / L₁) := by
+    intro n
+    let N : ℕ := n + 1
+    have hN : 0 < (N : ℝ) := by positivity
+    let h := D / (N : ℝ)
+    have hh : 0 < h := div_pos hD hN
+    let L₀' := L₀ + L₁ * ((L₀ + L₁ * M) * h)
+    let W : ℕ → ℝ := fun k ↦ L₀' + L₁ * ‖F (subdivPt x y N k)‖
+    obtain ⟨hstep, hW_ind⟩ := subdiv_exp_W_bound hU hF hx hy n
+    have hz0 : subdivPt x y N 0 = y := by simp [subdivPt]
+    have hW0 : 0 ≤ W 0 := by positivity
+    let r : ℝ := Real.exp (L₁ * h)
+    have hr_gt : 1 < r := Real.one_lt_exp_iff.mpr (mul_pos hL₁ hh)
+    have hr_pow : r ^ N = Real.exp (L₁ * D) := by
+      have hNE : (N : ℝ) * (L₁ * h) = L₁ * D := by simp only [h]; field_simp [hN.ne']
+      rw [← Real.exp_natCast_mul, hNE]
+    have hgeom_le : h * ∑ k ∈ Finset.range N, r ^ k ≤ (Real.exp (L₁ * D) - 1) / L₁ := by
+      rw [geom_sum_eq hr_gt.ne' N, hr_pow]
+      have hsub_ge : L₁ * h ≤ r - 1 := by linarith [Real.add_one_le_exp (L₁ * h)]
+      have hdiv_le : (Real.exp (L₁ * D) - 1) / (r - 1) ≤ (Real.exp (L₁ * D) - 1) / (L₁ * h) :=
+        div_le_div_of_nonneg_left (sub_nonneg.mpr (Real.one_le_exp (by positivity)))
+          (mul_pos hL₁ hh) hsub_ge
+      calc
+        h * ((Real.exp (L₁ * D) - 1) / (r - 1))
+          ≤ h * ((Real.exp (L₁ * D) - 1) / (L₁ * h)) :=
+            mul_le_mul_of_nonneg_left hdiv_le hh.le
+        _ = (Real.exp (L₁ * D) - 1) / L₁ := by field_simp [hL₁.ne', hh.ne']
+    have hsum : ‖F x - F y‖ ≤ W 0 * (h * ∑ k ∈ Finset.range N, r ^ k) := by
+      calc
+        ‖F x - F y‖ ≤ ∑ k ∈ Finset.range N,
+            ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖ := norm_sub_le_sum_subdiv hN
+        _ ≤ ∑ k ∈ Finset.range N, (W 0 * h) * r ^ k := by
+            refine Finset.sum_le_sum fun k hk ↦ ?_
+            have hk' : k < N := Finset.mem_range.mp hk
+            have hrk : Real.exp ((k : ℝ) * (L₁ * h)) = r ^ k := Real.exp_natCast_mul k (L₁ * h)
+            calc
+              ‖F (subdivPt x y N (k + 1)) - F (subdivPt x y N k)‖
+                ≤ W k * h := hstep k hk'
+              _ ≤ (W 0 * Real.exp ((k : ℝ) * (L₁ * h))) * h :=
+                  mul_le_mul_of_nonneg_right (hW_ind k hk'.le) hh.le
+              _ = (W 0 * h) * r ^ k := by rw [hrk]; ring
+        _ = W 0 * (h * ∑ k ∈ Finset.range N, r ^ k) := by
+            rw [← Finset.mul_sum]; ring
+    exact hsum.trans (mul_le_mul_of_nonneg_left hgeom_le hW0) |>.trans_eq
+      (by simp only [W, L₀', h, hz0, N, D]; push_cast; rfl)
+  have htend : Tendsto (fun n : ℕ ↦
+      (L₀ + L₁ * ((L₀ + L₁ * M) * (D / ((n : ℝ) + 1))) + L₁ * ‖F y‖) *
+        ((Real.exp (L₁ * D) - 1) / L₁))
+      atTop (𝓝 ((L₀ + L₁ * ‖F y‖) * ((Real.exp (L₁ * D) - 1) / L₁))) :=
+    (tendsto_L0_subdiv L₀ L₁ M D F y).mul_const ((Real.exp (L₁ * D) - 1) / L₁)
   exact le_of_tendsto_of_tendsto' tendsto_const_nhds htend hbound
 
 /-- Pointwise operator-norm upper bound for $1$-symmetric $(L_0, L_1)$-Lipschitz operators on

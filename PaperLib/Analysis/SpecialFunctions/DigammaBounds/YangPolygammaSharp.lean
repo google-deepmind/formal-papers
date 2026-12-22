@@ -34,6 +34,11 @@ for both strict and non-strict polygamma inequalities.
   `Real.forall_polygamma_two_lt_yangTetragammaApprox_iff`,
   `Real.forall_polygamma_two_le_yangTetragammaApprox_iff`: best-possible constant
   characterizations on $(1/15, \infty)$.
+
+## References
+
+* Tiehong Zhao, Miaokun Wang, *A lower bound for the beta function*, arXiv:2305.02754 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

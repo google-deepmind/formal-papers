@@ -25,6 +25,11 @@ and Zhao's duality invariance theorem.
   `SchlesingerZudilin.szCoeffNat_szDualBlocks`, `SchlesingerZudilin.szZetaLinear_szDualAlg`,
   `SchlesingerZudilin.szPsi_szDualAlg`: degree-$N$ coefficient functional $\psi_N$, finite
   partition-block formula, and Zhao's duality invariance theorem.
+
+## References
+
+* Benjamin Brindle, *Combinatorial interpretation of the Schlesinger-Zudilin stuffle product*,
+  arXiv:2409.16966 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -231,67 +236,69 @@ abbrev StrictDecChain (d : ℕ) : Type :=
 
 /-- Next entry $m_{j+1}$ along a strictly decreasing positive chain ($m_d := 0$). -/
 def chainNext {d : ℕ} (m : StrictDecChain d) (j : Fin d) : ℕ :=
-  if h : j.1 + 1 < d then m.1 ⟨j.1 + 1, h⟩ else 0
+  if h : j.val + 1 < d then m.val ⟨j.val + 1, h⟩ else 0
 
 lemma chainNext_def {d : ℕ} (m : StrictDecChain d) (j : Fin d) :
-    chainNext m j = if h : j.1 + 1 < d then m.1 ⟨j.1 + 1, h⟩ else 0 := rfl
+    chainNext m j = if h : j.val + 1 < d then m.val ⟨j.val + 1, h⟩ else 0 := rfl
 
-lemma chainNext_lt {d : ℕ} (m : StrictDecChain d) (j : Fin d) : chainNext m j < m.1 j := by
+lemma chainNext_lt {d : ℕ} (m : StrictDecChain d) (j : Fin d) : chainNext m j < m.val j := by
   rw [chainNext_def]; split_ifs with h
-  · exact m.2.2 (show j < ⟨j.1 + 1, h⟩ from Nat.lt_succ_self j.1)
-  · exact m.2.1 j
+  · exact m.property.2 (show j < ⟨j.val + 1, h⟩ from Nat.lt_succ_self j.val)
+  · exact m.property.1 j
 
 /-- Finite set of strictly decreasing positive $d$-tuples bounded above by $M$. -/
 noncomputable def boundedChainFinset (d M : ℕ) : Finset (StrictDecChain d) := by
   classical
   exact Finset.univ.map
-    { toFun := fun (f : {f : Fin d → Fin (M + 1) // (∀ j, 0 < (f j).1) ∧ StrictAnti f}) ↦
-        ⟨fun j ↦ (f.1 j).1, f.2.1, fun _ _ hij ↦ f.2.2 hij⟩
+    { toFun := fun (f : {f : Fin d → Fin (M + 1) // (∀ j, 0 < (f j).val) ∧ StrictAnti f}) ↦
+        ⟨fun j ↦ (f.val j).val, f.property.1, fun _ _ hij ↦ f.property.2 hij⟩
       inj' _ _ h := by ext j; exact congrFun (congrArg Subtype.val h) j }
 
 @[simp] lemma mem_boundedChainFinset_iff {d M : ℕ} {m : StrictDecChain d} :
-    m ∈ boundedChainFinset d M ↔ ∀ j : Fin d, m.1 j ≤ M := by
+    m ∈ boundedChainFinset d M ↔ ∀ j : Fin d, m.val j ≤ M := by
   classical
   simp only [boundedChainFinset, Finset.mem_map, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨f, hf⟩ j ↦ hf ▸ Nat.lt_succ_iff.mp (f.1 j).2,
-    fun hle ↦ ⟨⟨fun j ↦ ⟨m.1 j, Nat.lt_succ_of_le (hle j)⟩, m.2.1, fun _ _ h ↦ m.2.2 h⟩, rfl⟩⟩
+  exact ⟨fun ⟨f, hf⟩ j ↦ hf ▸ Nat.lt_succ_iff.mp (f.val j).isLt,
+    fun hle ↦ ⟨⟨fun j ↦ ⟨m.val j, Nat.lt_succ_of_le (hle j)⟩, m.property.1,
+      fun _ _ h ↦ m.property.2 h⟩, rfl⟩⟩
 
 lemma mem_boundedChainFinset_of_head_le {d M : ℕ} {m : StrictDecChain d}
-    (h0 : d ≠ 0) (hm0 : m.1 ⟨0, Nat.pos_of_ne_zero h0⟩ ≤ M) :
+    (h0 : d ≠ 0) (hm0 : m.val ⟨0, Nat.pos_of_ne_zero h0⟩ ≤ M) :
     m ∈ boundedChainFinset d M :=
   mem_boundedChainFinset_iff.mpr fun j ↦ by
-    rcases eq_or_lt_of_le (Nat.zero_le j.1) with hj0 | hjpos
+    rcases eq_or_lt_of_le (Nat.zero_le j.val) with hj0 | hjpos
     · have hjeq : j = ⟨0, Nat.pos_of_ne_zero h0⟩ := Fin.ext hj0.symm
       exact hjeq ▸ hm0
-    · exact le_trans (le_of_lt (m.2.2 (show (⟨0, Nat.pos_of_ne_zero h0⟩ : Fin d) < j from hjpos)))
+    · exact le_trans
+        (le_of_lt (m.property.2 (show (⟨0, Nat.pos_of_ne_zero h0⟩ : Fin d) < j from hjpos)))
         hm0
 
 /-- The $q$-series summand in $\mathbb{Q}\llbracket q \rrbracket$ for `bs` and `m`. -/
 noncomputable def szBlockTerm (bs : List (ℕ+ × ℕ)) (m : StrictDecChain bs.length) :
     PowerSeries ℚ :=
   ∏ j : Fin bs.length,
-    (Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) : PowerSeries ℚ) *
-      qGeomFactor (m.1 j) ^ (bs[j.1].1.val)
+    (Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) : PowerSeries ℚ) *
+      qGeomFactor (m.val j) ^ (bs[j.val].1.val)
 
 lemma szBlockTerm_def (bs : List (ℕ+ × ℕ)) (m : StrictDecChain bs.length) :
     szBlockTerm bs m = ∏ j : Fin bs.length,
-      (Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) : PowerSeries ℚ) *
-        qGeomFactor (m.1 j) ^ (bs[j.1].1.val) := rfl
+      (Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) : PowerSeries ℚ) *
+        qGeomFactor (m.val j) ^ (bs[j.val].1.val) := rfl
 
 @[simp] lemma szBlockTerm_nil (m : StrictDecChain 0) : szBlockTerm [] m = 1 := by
   simp [szBlockTerm_def]
 
 lemma coeff_szBlockTerm_eq_zero_of_lt {bs : List (ℕ+ × ℕ)} (hbs : bs ≠ [])
-    (m : StrictDecChain bs.length) {N : ℕ} (hN : N < m.1 ⟨0, List.length_pos_iff.mpr hbs⟩) :
+    (m : StrictDecChain bs.length) {N : ℕ} (hN : N < m.val ⟨0, List.length_pos_iff.mpr hbs⟩) :
     PowerSeries.coeff N (szBlockTerm bs m) = 0 := by
   have hd : 0 < bs.length := List.length_pos_iff.mpr hbs
-  let b : Fin bs.length → ℕ := fun j ↦ bs[j.1].1.val * m.1 j
-  have hsum : m.1 ⟨0, hd⟩ ≤ ∑ j : Fin bs.length, b j :=
+  let b : Fin bs.length → ℕ := fun j ↦ bs[j.val].1.val * m.val j
+  have hsum : m.val ⟨0, hd⟩ ≤ ∑ j : Fin bs.length, b j :=
     le_trans (Nat.le_mul_of_pos_left _ bs[0].1.pos)
       (Finset.single_le_sum (f := b) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ⟨0, hd⟩))
   refine coeff_prod_eq_zero_of_lt_sum Finset.univ _ b (fun j _ n hn ↦ ?_) (lt_of_lt_of_le hN hsum)
   rw [PowerSeries.coeff_natCast_mul,
-    coeff_qGeomFactor_pow_eq_zero_of_lt (m.2.1 j) bs[j.1].1.pos hn, mul_zero]
+    coeff_qGeomFactor_pow_eq_zero_of_lt (m.property.1 j) bs[j.val].1.pos hn, mul_zero]
 
 /-- Coefficientwise finite support of `szBlockTerm bs` for `bs ≠ []`. -/
 theorem finite_support_coeff_szBlockTerm {bs : List (ℕ+ × ℕ)} (hbs : bs ≠ []) (N : ℕ) :
@@ -384,8 +391,8 @@ noncomputable def szZetaLinear : AdmissibleSZAlgebra →ₗ[ℚ] PowerSeries ℚ
 
 @[simp] lemma szZetaLinear_admissibleWordAlg (w : {w : SZWord // IsAdmissibleSZWord w}) :
     szZetaLinear (admissibleWordAlg w) = szZetaWord w := by
-  change szZetaRaw (MonoidAlgebra.single w.1 1) = szZetaWord w
-  rw [szZetaRaw_single_of_admissible w.2, one_smul]
+  change szZetaRaw (MonoidAlgebra.single w.val 1) = szZetaWord w
+  rw [szZetaRaw_single_of_admissible w.property, one_smul]
 
 @[simp] lemma szZetaLinear_one : szZetaLinear 1 = 1 := by
   change szZetaRaw (MonoidAlgebra.single 1 1) = 1
@@ -398,21 +405,23 @@ private lemma eq_on_admissibleSZAlgebra {V : Type*} [AddCommGroup V] [Module ℚ
     L₁ = L₂ := by
   ext ⟨⟨f⟩, hf⟩
   let mkWord (w : {w // w ∈ f.coeff.support}) : {u : SZWord // IsAdmissibleSZWord u} :=
-    ⟨w.1, mem_admissibleSZSubmodule_iff.mp hf w.1 (Finsupp.mem_support_iff.mp w.2)⟩
+    ⟨w.val, mem_admissibleSZSubmodule_iff.mp hf w.val (Finsupp.mem_support_iff.mp w.property)⟩
   have hf_sum : (⟨SZStuffleAlgebra.ofRaw f, hf⟩ : AdmissibleSZAlgebra) =
-      ∑ w ∈ f.coeff.support.attach, f.coeff w.1 • admissibleWordAlg (mkWord w) := by
+      ∑ w ∈ f.coeff.support.attach, f.coeff w.val • admissibleWordAlg (mkWord w) := by
     ext1; apply SZStuffleAlgebra.ext
     have hcoe : ∀ (s : Finset {w // w ∈ f.coeff.support})
         (g : {w // w ∈ f.coeff.support} → AdmissibleSZAlgebra),
-        (∑ u ∈ s, g u).1.toRaw = ∑ u ∈ s, (g u).1.toRaw := by
+        (∑ u ∈ s, g u).val.toRaw = ∑ u ∈ s, (g u).val.toRaw := by
       classical intro s g; induction s using Finset.induction_on with
       | empty => rfl
       | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]; rfl
-    change f = (∑ w ∈ f.coeff.support.attach, f.coeff w.1 • admissibleWordAlg (mkWord w)).1.toRaw
+    change f =
+      (∑ w ∈ f.coeff.support.attach, f.coeff w.val • admissibleWordAlg (mkWord w)).val.toRaw
     rw [hcoe]; conv_lhs => rw [← MonoidAlgebra.sum_coeff_single f]
     rw [Finsupp.sum, ← Finset.sum_attach]
     exact Finset.sum_congr rfl fun w _ ↦ by
-      change MonoidAlgebra.single w.1 (f.coeff w.1) = f.coeff w.1 • MonoidAlgebra.single w.1 1
+      change MonoidAlgebra.single w.val (f.coeff w.val) =
+        f.coeff w.val • MonoidAlgebra.single w.val 1
       simp [MonoidAlgebra.smul_single]
   rw [hf_sum, map_sum, map_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -430,25 +439,26 @@ section CoefficientsAndDuality
 noncomputable def boundedPosVecFinset (d N : ℕ) : Finset {n : Fin d → ℕ // ∀ j, 1 ≤ n j} := by
   classical
   exact Finset.univ.map
-    { toFun := fun (f : Fin d → {x : Fin (N + 1) // 1 ≤ x.1}) ↦ ⟨fun j ↦ (f j).1.1, fun j ↦ (f j).2⟩
+    { toFun := fun (f : Fin d → {x : Fin (N + 1) // 1 ≤ x.val}) ↦
+        ⟨fun j ↦ (f j).val.val, fun j ↦ (f j).property⟩
       inj' _ _ h := by ext j; exact congrFun (congrArg Subtype.val h) j }
 
 private lemma mem_boundedPosVecFinset_iff {d N : ℕ} {n : {n : Fin d → ℕ // ∀ j, 1 ≤ n j}} :
-    n ∈ boundedPosVecFinset d N ↔ ∀ j : Fin d, n.1 j ≤ N := by
+    n ∈ boundedPosVecFinset d N ↔ ∀ j : Fin d, n.val j ≤ N := by
   classical
   simp only [boundedPosVecFinset, Finset.mem_map, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨f, hf⟩ j ↦ hf ▸ Nat.lt_succ_iff.mp (f j).1.2,
-    fun hle ↦ ⟨fun j ↦ ⟨⟨n.1 j, Nat.lt_succ_of_le (hle j)⟩, n.2 j⟩, rfl⟩⟩
+  exact ⟨fun ⟨f, hf⟩ j ↦ hf ▸ Nat.lt_succ_iff.mp (f j).val.isLt,
+    fun hle ↦ ⟨fun j ↦ ⟨⟨n.val j, Nat.lt_succ_of_le (hle j)⟩, n.property j⟩, rfl⟩⟩
 
 /-- Explicit finite partition-block sum for the degree-$N$ coefficient of
 $\zeta_q^{\mathrm{SZ}}(u_{k_1} u_0^{z_1} \cdots u_{k_d} u_0^{z_d})$ in $\mathbb{N}$. -/
 noncomputable def szCoeffNat (bs : List (ℕ+ × ℕ)) (N : ℕ) : ℕ :=
   if bs = [] then if N = 0 then 1 else 0
   else ∑ m ∈ boundedChainFinset bs.length N, ∑ n ∈ boundedPosVecFinset bs.length N,
-    if (∑ j : Fin bs.length, m.1 j * n.1 j) = N then
+    if (∑ j : Fin bs.length, m.val j * n.val j) = N then
       ∏ j : Fin bs.length,
-        Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) *
-          Nat.choose (n.1 j - 1) (bs[j.1].1.val - 1)
+        Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) *
+          Nat.choose (n.val j - 1) (bs[j.val].1.val - 1)
     else 0
 
 @[simp] lemma szCoeffNat_nil (N : ℕ) : szCoeffNat [] N = if N = 0 then 1 else 0 := rfl
@@ -457,7 +467,7 @@ lemma szCoeffNat_zero_of_ne_nil {bs : List (ℕ+ × ℕ)} (hbs : bs ≠ []) : sz
   rw [szCoeffNat, ite_eq_right hbs]; refine Finset.sum_eq_zero fun m hm ↦ ?_
   have hd : 0 < bs.length := List.length_pos_iff.mpr hbs
   have := (mem_boundedChainFinset_iff.mp hm) ⟨0, hd⟩
-  exact absurd (m.2.1 ⟨0, hd⟩) (by omega)
+  exact absurd (m.property.1 ⟨0, hd⟩) (by omega)
 
 /-- Degree-$N$ coefficient functional $\psi_N(x) := [q^N] \zeta_q^{\mathrm{SZ}}(x)$. -/
 noncomputable def szPsi (N : ℕ) (x : AdmissibleSZAlgebra) : ℚ :=
@@ -564,60 +574,61 @@ theorem szPsi_admissibleWordAlg_eq_szCoeffNat (bs : List (ℕ+ × ℕ)) (N : ℕ
     have hlhs : (∑ a ∈ Fintype.piFinset (fun _ : Fin d ↦ Finset.range (N + 1)),
         if (∑ j : Fin d, a j) = N then
           ∏ j : Fin d, PowerSeries.coeff (a j)
-            ((Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) : PowerSeries ℚ) *
-              qGeomFactor (m.1 j) ^ (bs[j.1].1.val)) else 0) =
+            ((Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) : PowerSeries ℚ) *
+              qGeomFactor (m.val j) ^ (bs[j.val].1.val)) else 0) =
         ∑ a ∈ (Fintype.piFinset (fun _ : Fin d ↦ Finset.range (N + 1))).filter
-          (fun a ↦ (∑ j : Fin d, a j) = N ∧ ∀ j : Fin d, 1 ≤ a j ∧ m.1 j ∣ a j),
-          ∏ j : Fin d, ((Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) : ℚ) *
-            PowerSeries.coeff (a j) (qGeomFactor (m.1 j) ^ (bs[j.1].1.val))) := by
+          (fun a ↦ (∑ j : Fin d, a j) = N ∧ ∀ j : Fin d, 1 ≤ a j ∧ m.val j ∣ a j),
+          ∏ j : Fin d, ((Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) : ℚ) *
+            PowerSeries.coeff (a j) (qGeomFactor (m.val j) ^ (bs[j.val].1.val))) := by
       rw [← Finset.sum_filter]; simp_rw [PowerSeries.coeff_natCast_mul]; symm
       refine Finset.sum_subset (fun a ha ↦ Finset.mem_filter.mpr
         ⟨(Finset.mem_filter.mp ha).1, (Finset.mem_filter.mp ha).2.1⟩) ?_
       intro a ha hanot; rcases Finset.mem_filter.mp ha with ⟨ha1, hsum⟩
-      have hnot : ¬ ∀ j : Fin d, 1 ≤ a j ∧ m.1 j ∣ a j := fun hall ↦
+      have hnot : ¬ ∀ j : Fin d, 1 ≤ a j ∧ m.val j ∣ a j := fun hall ↦
         hanot (Finset.mem_filter.mpr ⟨ha1, hsum, hall⟩)
       push Not at hnot; rcases hnot with ⟨j, hjnot⟩
       refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-      rw [coeff_qGeomFactor_pow (m.2.1 j) bs[j.1].1.pos (a j)]
+      rw [coeff_qGeomFactor_pow (m.property.1 j) bs[j.val].1.pos (a j)]
       suffices hz : (∑ b ∈ Finset.Icc 1 (a j),
-          if m.1 j * b = a j then (Nat.choose (b - 1) (bs[j.1].1.val - 1) : ℚ) else 0) = 0 by
+          if m.val j * b = a j then (Nat.choose (b - 1) (bs[j.val].1.val - 1) : ℚ) else 0) = 0 by
         rw [hz, mul_zero]
       refine Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun hmb ↦ ?_
-      exact absurd ⟨b, hmb.symm⟩ (hjnot (hmb ▸ Nat.mul_pos (m.2.1 j) (Finset.mem_Icc.mp hb).1))
+      exact absurd ⟨b, hmb.symm⟩
+        (hjnot (hmb ▸ Nat.mul_pos (m.property.1 j) (Finset.mem_Icc.mp hb).1))
     have hrhs_cast : (∑ n ∈ boundedPosVecFinset bs.length N,
-        (↑(if (∑ j : Fin bs.length, m.1 j * n.1 j) = N then
-          ∏ j : Fin bs.length, Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) *
-            Nat.choose (n.1 j - 1) (bs[j.1].1.val - 1) else 0) : ℚ)) =
-        ∑ n ∈ (boundedPosVecFinset d N).filter (fun n ↦ (∑ j : Fin d, m.1 j * n.1 j) = N),
-          ∏ j : Fin d, (Nat.choose (m.1 j - chainNext m j - 1) (bs[j.1].2) : ℚ) *
-            (Nat.choose (n.1 j - 1) (bs[j.1].1.val - 1) : ℚ) := by
+        (↑(if (∑ j : Fin bs.length, m.val j * n.val j) = N then
+          ∏ j : Fin bs.length, Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) *
+            Nat.choose (n.val j - 1) (bs[j.val].1.val - 1) else 0) : ℚ)) =
+        ∑ n ∈ (boundedPosVecFinset d N).filter (fun n ↦ (∑ j : Fin d, m.val j * n.val j) = N),
+          ∏ j : Fin d, (Nat.choose (m.val j - chainNext m j - 1) (bs[j.val].2) : ℚ) *
+            (Nat.choose (n.val j - 1) (bs[j.val].1.val - 1) : ℚ) := by
       rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun _ _ ↦ ?_
       split_ifs
       · simp only [Nat.cast_prod, Nat.cast_mul]; rfl
       · simp
     rw [hlhs, hrhs_cast]; symm
-    refine Finset.sum_bij' (fun n _ ↦ fun j ↦ m.1 j * n.1 j)
-      (fun a ha ↦ ⟨fun j ↦ a j / m.1 j, fun j ↦ by
+    refine Finset.sum_bij' (fun n _ ↦ fun j ↦ m.val j * n.val j)
+      (fun a ha ↦ ⟨fun j ↦ a j / m.val j, fun j ↦ by
         dsimp only; rcases (Finset.mem_filter.mp ha).2.2 j with ⟨haj1, q, hq⟩
-        rw [hq, Nat.mul_div_cancel_left _ (m.2.1 j)]
+        rw [hq, Nat.mul_div_cancel_left _ (m.property.1 j)]
         cases q with | zero => simp [hq] at haj1 | succ k => exact Nat.le_add_left 1 k⟩)
-      ?_ ?_ (fun _ _ ↦ Subtype.ext (funext fun j ↦ Nat.mul_div_cancel_left _ (m.2.1 j)))
+      ?_ ?_ (fun _ _ ↦ Subtype.ext (funext fun j ↦ Nat.mul_div_cancel_left _ (m.property.1 j)))
       (fun _ ha ↦ funext fun j ↦ by
         rcases (Finset.mem_filter.mp ha).2.2 j with ⟨_, q, hq⟩
-        dsimp only; rw [hq, Nat.mul_div_cancel_left _ (m.2.1 j)])
+        dsimp only; rw [hq, Nat.mul_div_cancel_left _ (m.property.1 j)])
       (fun n _ ↦ Finset.prod_congr rfl fun j _ ↦ by
-        rw [coeff_qGeomFactor_pow_mul (m.2.1 j) bs[j.1].1.pos (n.2 j)])
+        rw [coeff_qGeomFactor_pow_mul (m.property.1 j) bs[j.val].1.pos (n.property j)])
     · intro n hn; rcases Finset.mem_filter.mp hn with ⟨_, hsum⟩
       rw [Finset.mem_filter, Fintype.mem_piFinset]
       exact ⟨fun j ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hsum ▸
-        Finset.single_le_sum (f := fun i : Fin d ↦ m.1 i * n.1 i)
+        Finset.single_le_sum (f := fun i : Fin d ↦ m.val i * n.val i)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j))),
-        hsum, fun j ↦ ⟨Nat.mul_pos (m.2.1 j) (n.2 j), dvd_mul_right _ _⟩⟩
+        hsum, fun j ↦ ⟨Nat.mul_pos (m.property.1 j) (n.property j), dvd_mul_right _ _⟩⟩
     · intro a ha; rcases Finset.mem_filter.mp ha with ⟨_, hsum, hall⟩
       rw [Finset.mem_filter, mem_boundedPosVecFinset_iff]
       refine ⟨fun j ↦ ?_, (Finset.sum_congr rfl fun j _ ↦ ?_).trans hsum⟩ <;> dsimp only <;>
-        rcases hall j with ⟨_, q, hq⟩ <;> rw [hq, Nat.mul_div_cancel_left _ (m.2.1 j)]
-      have := Nat.le_mul_of_pos_left q (m.2.1 j)
+        rcases hall j with ⟨_, q, hq⟩ <;> rw [hq, Nat.mul_div_cancel_left _ (m.property.1 j)]
+      have := Nat.le_mul_of_pos_left q (m.property.1 j)
       have : a j ≤ N := hsum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
       omega
 
@@ -628,18 +639,18 @@ theorem szPsi_admissibleWordAlg_nonneg (w : {w : SZWord // IsAdmissibleSZWord w}
   exact Nat.cast_nonneg _
 
 lemma szPsi_zero_admissibleWordAlg (w : {w : SZWord // IsAdmissibleSZWord w}) :
-    szPsi 0 (admissibleWordAlg w) = if w.1 = 1 then 1 else 0 := by
+    szPsi 0 (admissibleWordAlg w) = if w.val = 1 then 1 else 0 := by
   have hw : w = szBlockEquiv (szBlockEquiv.symm w) := (szBlockEquiv.apply_symm_apply w).symm
   rw [hw, szPsi_admissibleWordAlg_eq_szCoeffNat]
   rcases hbs : szBlockEquiv.symm w with _ | ⟨kz, rest⟩
   · simp
   · have hne_nil : kz :: rest ≠ [] := List.cons_ne_nil _ _
-    have hne : (szBlockEquiv (kz :: rest)).1 ≠ 1 := fun h1 ↦
+    have hne : (szBlockEquiv (kz :: rest)).val ≠ 1 := fun h1 ↦
       hne_nil (szBlockEquiv.injective (Subtype.ext h1))
     rw [szCoeffNat_zero_of_ne_nil hne_nil, Nat.cast_zero, ite_eq_right hne]
 
 private lemma chain_eq_sum_diff {d : ℕ} (m : StrictDecChain d) (j : Fin d) :
-    m.1 j = ∑ r : Fin d, if j ≤ r then m.1 r - chainNext m r else 0 := by
+    m.val j = ∑ r : Fin d, if j ≤ r then m.val r - chainNext m r else 0 := by
   induction d with
   | zero => exact j.elim0
   | succ d ih =>
@@ -647,82 +658,84 @@ private lemma chain_eq_sum_diff {d : ℕ} (m : StrictDecChain d) (j : Fin d) :
     · subst hd0; obtain rfl : j = 0 := Fin.ext (by omega)
       simp [show chainNext m 0 = 0 by simp [chainNext]]
     · let m' : StrictDecChain d :=
-        ⟨fun i ↦ m.1 i.castSucc - m.1 (Fin.last d),
-          fun i ↦ Nat.sub_pos_of_lt (m.2.2 (Fin.castSucc_lt_last i)),
+        ⟨fun i ↦ m.val i.castSucc - m.val (Fin.last d),
+          fun i ↦ Nat.sub_pos_of_lt (m.property.2 (Fin.castSucc_lt_last i)),
           fun _ i₂ hi ↦ by
-            have := m.2.2 (Fin.castSucc_lt_castSucc_iff.mpr hi)
-            have := m.2.2 (Fin.castSucc_lt_last i₂); dsimp only; omega⟩
+            have := m.property.2 (Fin.castSucc_lt_castSucc_iff.mpr hi)
+            have := m.property.2 (Fin.castSucc_lt_last i₂); dsimp only; omega⟩
       have hlast : chainNext m (Fin.last d) = 0 := by simp [chainNext]
       refine Fin.lastCases ?_ (fun i ↦ ?_) j
       · rw [Fin.sum_univ_castSucc, Finset.sum_eq_zero (fun x _ ↦ ite_eq_right_iff.mpr fun hle ↦
           absurd (lt_of_le_of_lt hle (Fin.castSucc_lt_last x)) (lt_irrefl _)),
           zero_add, ite_eq_left (le_refl _), hlast, Nat.sub_zero]
       · have hdiff : ∀ r : Fin d,
-            m'.1 r - chainNext m' r = m.1 r.castSucc - chainNext m r.castSucc := fun r ↦ by
-          have hr' : r.castSucc.1 + 1 < d + 1 := by rw [Fin.val_castSucc]; omega
-          by_cases hr : r.1 + 1 < d
-          · have hc1 : chainNext m' r = m.1 ⟨r.1 + 1, by omega⟩ - m.1 (Fin.last d) := by
+            m'.val r - chainNext m' r = m.val r.castSucc - chainNext m r.castSucc := fun r ↦ by
+          have hr' : r.castSucc.val + 1 < d + 1 := by rw [Fin.val_castSucc]; omega
+          by_cases hr : r.val + 1 < d
+          · have hc1 : chainNext m' r = m.val ⟨r.val + 1, by omega⟩ - m.val (Fin.last d) := by
               simp [chainNext, hr, m']
-            have hc2 : chainNext m r.castSucc = m.1 ⟨r.1 + 1, by omega⟩ := by
+            have hc2 : chainNext m r.castSucc = m.val ⟨r.val + 1, by omega⟩ := by
               rw [chainNext, dite_eq_left hr']; rfl
             rw [hc1, hc2]; dsimp only [m']
-            have := m.2.2 (show (⟨r.1 + 1, by omega⟩ : Fin (d + 1)) < Fin.last d from hr); omega
-          · have hc2 : chainNext m r.castSucc = m.1 (Fin.last d) := by
+            have := m.property.2
+              (show (⟨r.val + 1, by omega⟩ : Fin (d + 1)) < Fin.last d from hr)
+            omega
+          · have hc2 : chainNext m r.castSucc = m.val (Fin.last d) := by
               rw [chainNext, dite_eq_left hr']
-              refine congrArg m.1 (Fin.ext ?_); change r.castSucc.1 + 1 = d
+              refine congrArg m.val (Fin.ext ?_); change r.castSucc.val + 1 = d
               rw [Fin.val_castSucc]; omega
             rw [show chainNext m' r = 0 by simp [chainNext, hr], hc2, Nat.sub_zero]
         have hsum_cast : (∑ x : Fin d, if i.castSucc ≤ x.castSucc then
-            m.1 x.castSucc - chainNext m x.castSucc else 0) =
-            ∑ r : Fin d, if i ≤ r then m'.1 r - chainNext m' r else 0 :=
+            m.val x.castSucc - chainNext m x.castSucc else 0) =
+            ∑ r : Fin d, if i ≤ r then m'.val r - chainNext m' r else 0 :=
           Finset.sum_congr rfl fun r _ ↦ by simp [hdiff r]
         rw [Fin.sum_univ_castSucc, ite_eq_left (le_of_lt (Fin.castSucc_lt_last i)),
           hlast, Nat.sub_zero, hsum_cast, ← ih m' i]
-        exact (Nat.sub_add_cancel (le_of_lt (m.2.2 (Fin.castSucc_lt_last i)))).symm
+        exact (Nat.sub_add_cancel (le_of_lt (m.property.2 (Fin.castSucc_lt_last i)))).symm
 
 private lemma chainOfDiffVec_strictAnti {d : ℕ} (v : {v : Fin d → ℕ // ∀ j, 1 ≤ v j}) :
-    StrictAnti (fun j : Fin d ↦ ∑ r : Fin d, if j ≤ r then v.1 r else 0) := fun i j hij ↦ by
+    StrictAnti (fun j : Fin d ↦ ∑ r : Fin d, if j ≤ r then v.val r else 0) := fun i j hij ↦ by
   dsimp only
-  have hsub : (∑ r : Fin d, if j ≤ r then v.1 r else 0) + v.1 i ≤
-      ∑ r : Fin d, if i ≤ r then v.1 r else 0 :=
-    calc (∑ r : Fin d, if j ≤ r then v.1 r else 0) + v.1 i
-        = ∑ r : Fin d, ((if j ≤ r then v.1 r else 0) + (if r = i then v.1 r else 0)) := by
+  have hsub : (∑ r : Fin d, if j ≤ r then v.val r else 0) + v.val i ≤
+      ∑ r : Fin d, if i ≤ r then v.val r else 0 :=
+    calc (∑ r : Fin d, if j ≤ r then v.val r else 0) + v.val i
+        = ∑ r : Fin d, ((if j ≤ r then v.val r else 0) + (if r = i then v.val r else 0)) := by
           rw [Finset.sum_add_distrib]; simp
-      _ ≤ ∑ r : Fin d, if i ≤ r then v.1 r else 0 := Finset.sum_le_sum fun r _ ↦ by
+      _ ≤ ∑ r : Fin d, if i ≤ r then v.val r else 0 := Finset.sum_le_sum fun r _ ↦ by
           by_cases hjr : j ≤ r
           · simp [hjr, show r ≠ i from fun h ↦ not_le_of_gt hij (h ▸ hjr),
               le_trans (le_of_lt hij) hjr]
           · by_cases hri : r = i
             · subst hri; simp [hjr]
             · by_cases hir : i ≤ r <;> simp [hjr, hri, hir]
-  have := v.2 i; omega
+  have := v.property i; omega
 
 private lemma sum_ite_ge_pos {d : ℕ} (v : {v : Fin d → ℕ // ∀ j, 1 ≤ v j}) (i : Fin d) :
-    0 < ∑ r : Fin d, if i ≤ r then v.1 r else 0 :=
-  lt_of_lt_of_le (v.2 i) (by
-    simpa using Finset.single_le_sum (f := fun r : Fin d ↦ if i ≤ r then v.1 r else 0)
+    0 < ∑ r : Fin d, if i ≤ r then v.val r else 0 :=
+  lt_of_lt_of_le (v.property i) (by
+    simpa using Finset.single_le_sum (f := fun r : Fin d ↦ if i ≤ r then v.val r else 0)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
 
 private lemma chainNext_of_diffVec {d : ℕ} (v : {v : Fin d → ℕ // ∀ j, 1 ≤ v j}) (j : Fin d) :
     let m : StrictDecChain d :=
-      ⟨fun i ↦ ∑ r : Fin d, if i ≤ r then v.1 r else 0,
+      ⟨fun i ↦ ∑ r : Fin d, if i ≤ r then v.val r else 0,
         sum_ite_ge_pos v, chainOfDiffVec_strictAnti v⟩
-    m.1 j - chainNext m j = v.1 j := by
+    m.val j - chainNext m j = v.val j := by
   intro m; dsimp only [m, chainNext]; split_ifs with h
-  · have hterm : ∀ r : Fin d, (if j ≤ r then v.1 r else 0) =
-        (if r = j then v.1 r else 0) +
-          if (⟨j.1 + 1, h⟩ : Fin d) ≤ r then v.1 r else 0 := fun r ↦ by
-      have h1 : j ≤ r ↔ r = j ∨ (⟨j.1 + 1, h⟩ : Fin d) ≤ r := by
+  · have hterm : ∀ r : Fin d, (if j ≤ r then v.val r else 0) =
+        (if r = j then v.val r else 0) +
+          if (⟨j.val + 1, h⟩ : Fin d) ≤ r then v.val r else 0 := fun r ↦ by
+      have h1 : j ≤ r ↔ r = j ∨ (⟨j.val + 1, h⟩ : Fin d) ≤ r := by
         rw [Fin.le_iff_val_le_val, Fin.ext_iff, Fin.le_iff_val_le_val]; dsimp only; omega
-      have h2 : ¬ (r = j ∧ (⟨j.1 + 1, h⟩ : Fin d) ≤ r) := by
+      have h2 : ¬ (r = j ∧ (⟨j.val + 1, h⟩ : Fin d) ≤ r) := by
         rw [Fin.ext_iff, Fin.le_iff_val_le_val]; dsimp only; omega
       by_cases hrj : r = j
-      · subst hrj; simp [show ¬ (⟨r.1 + 1, h⟩ : Fin d) ≤ r from fun hle ↦ h2 ⟨rfl, hle⟩]
-      · have hiff : j ≤ r ↔ (⟨j.1 + 1, h⟩ : Fin d) ≤ r := by tauto
-        by_cases hle : (⟨j.1 + 1, h⟩ : Fin d) ≤ r <;> simp [hrj, hle, hiff]
+      · subst hrj; simp [show ¬ (⟨r.val + 1, h⟩ : Fin d) ≤ r from fun hle ↦ h2 ⟨rfl, hle⟩]
+      · have hiff : j ≤ r ↔ (⟨j.val + 1, h⟩ : Fin d) ≤ r := by tauto
+        by_cases hle : (⟨j.val + 1, h⟩ : Fin d) ≤ r <;> simp [hrj, hle, hiff]
     simp_rw [hterm]; rw [Finset.sum_add_distrib]; simp
   · rw [Nat.sub_zero]; simp_rw [show ∀ r : Fin d, j ≤ r ↔ r = j from fun r ↦ by
-      rw [Fin.le_iff_val_le_val, Fin.ext_iff]; have := r.2; omega]; simp
+      rw [Fin.le_iff_val_le_val, Fin.ext_iff]; have := r.isLt; omega]; simp
 
 private lemma sum_chain_mul_eq_upperTri {d : ℕ} (v n : Fin d → ℕ) :
     (∑ j : Fin d, (∑ r : Fin d, if j ≤ r then v r else 0) * n j) =
@@ -734,16 +747,17 @@ private lemma szCoeffNat_eq_diffSum {bs : List (ℕ+ × ℕ)} (hbs : bs ≠ []) 
     szCoeffNat bs N =
       ∑ v ∈ boundedPosVecFinset bs.length N, ∑ n ∈ boundedPosVecFinset bs.length N,
         if (∑ j : Fin bs.length, ∑ r : Fin bs.length,
-            if j ≤ r then n.1 j * v.1 r else 0) = N then
-          ∏ j : Fin bs.length, Nat.choose (v.1 j - 1) (bs[j.1].2) *
-            Nat.choose (n.1 j - 1) (bs[j.1].1.val - 1) else 0 := by
+            if j ≤ r then n.val j * v.val r else 0) = N then
+          ∏ j : Fin bs.length, Nat.choose (v.val j - 1) (bs[j.val].2) *
+            Nat.choose (n.val j - 1) (bs[j.val].1.val - 1) else 0 := by
   let d := bs.length
   rw [szCoeffNat, ite_eq_right hbs, ← Finset.sum_product', ← Finset.sum_product',
     ← Finset.sum_filter, ← Finset.sum_filter]
   refine Finset.sum_bij'
-    (fun p _ ↦ (⟨fun j ↦ p.1.1 j - chainNext p.1 j, fun j ↦ Nat.sub_pos_of_lt (chainNext_lt p.1 j)⟩,
-      p.2))
-    (fun q _ ↦ (⟨fun j ↦ ∑ r : Fin d, if j ≤ r then q.1.1 r else 0,
+    (fun p _ ↦
+      (⟨fun j ↦ p.1.val j - chainNext p.1 j, fun j ↦ Nat.sub_pos_of_lt (chainNext_lt p.1 j)⟩,
+        p.2))
+    (fun q _ ↦ (⟨fun j ↦ ∑ r : Fin d, if j ≤ r then q.1.val r else 0,
       sum_ite_ge_pos q.1, chainOfDiffVec_strictAnti q.1⟩, q.2))
     ?_ ?_ (fun p _ ↦ Prod.ext (Subtype.ext (funext fun j ↦ (chain_eq_sum_diff p.1 j).symm)) rfl)
     (fun q _ ↦ Prod.ext (Subtype.ext (funext fun j ↦ chainNext_of_diffVec q.1 j)) rfl)
@@ -756,11 +770,11 @@ private lemma szCoeffNat_eq_diffSum {bs : List (ℕ+ × ℕ)} (hbs : bs ≠ []) 
   · intro q hq; rcases Finset.mem_filter.mp hq with ⟨hprod, hsum⟩
     rcases Finset.mem_product.mp hprod with ⟨_, hn⟩
     rw [Finset.mem_filter, Finset.mem_product, mem_boundedChainFinset_iff]
-    have hsum' : (∑ j : Fin d, (∑ r : Fin d, if j ≤ r then q.1.1 r else 0) * q.2.1 j) = N := by
+    have hsum' : (∑ j : Fin d, (∑ r : Fin d, if j ≤ r then q.1.val r else 0) * q.2.val j) = N := by
       rwa [sum_chain_mul_eq_upperTri]
-    exact ⟨⟨fun j ↦ le_trans (Nat.le_mul_of_pos_right _ (q.2.2 j))
+    exact ⟨⟨fun j ↦ le_trans (Nat.le_mul_of_pos_right _ (q.2.property j))
       (hsum' ▸ Finset.single_le_sum
-        (f := fun i : Fin d ↦ (∑ r : Fin d, if i ≤ r then q.1.1 r else 0) * q.2.1 i)
+        (f := fun i : Fin d ↦ (∑ r : Fin d, if i ≤ r then q.1.val r else 0) * q.2.val i)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)), hn⟩, hsum'⟩
 
 /-- Combinatorial duality invariance: `szCoeffNat (szDualBlocks bs) N = szCoeffNat bs N`. -/
@@ -776,10 +790,10 @@ theorem szCoeffNat_szDualBlocks (bs : List (ℕ+ × ℕ)) (N : ℕ) :
     let castFin : Fin (szDualBlocks bs).length ≃ Fin d := (Fin.castOrderIso hlen).toEquiv
     rw [← Finset.sum_product', ← Finset.sum_product']
     refine Finset.sum_bij'
-      (fun p _ ↦ (⟨fun j ↦ p.2.1 (castFin.symm j.rev), fun _ ↦ p.2.2 _⟩,
-        ⟨fun j ↦ p.1.1 (castFin.symm j.rev), fun _ ↦ p.1.2 _⟩))
-      (fun q _ ↦ (⟨fun i ↦ q.2.1 (castFin i).rev, fun _ ↦ q.2.2 _⟩,
-        ⟨fun i ↦ q.1.1 (castFin i).rev, fun _ ↦ q.1.2 _⟩))
+      (fun p _ ↦ (⟨fun j ↦ p.2.val (castFin.symm j.rev), fun _ ↦ p.2.property _⟩,
+        ⟨fun j ↦ p.1.val (castFin.symm j.rev), fun _ ↦ p.1.property _⟩))
+      (fun q _ ↦ (⟨fun i ↦ q.2.val (castFin i).rev, fun _ ↦ q.2.property _⟩,
+        ⟨fun i ↦ q.1.val (castFin i).rev, fun _ ↦ q.1.property _⟩))
       (fun p hp ↦ Finset.mem_product.mpr ⟨mem_boundedPosVecFinset_iff.mpr fun _ ↦
         (mem_boundedPosVecFinset_iff.mp (Finset.mem_product.mp hp).2) _,
         mem_boundedPosVecFinset_iff.mpr fun _ ↦
@@ -792,43 +806,44 @@ theorem szCoeffNat_szDualBlocks (bs : List (ℕ+ × ℕ)) (N : ℕ) :
       (fun _ _ ↦ by ext1 <;> (ext j; dsimp only; simp [castFin])) ?_
     intro p _; dsimp only
     have hbilin : (∑ i : Fin (szDualBlocks bs).length, ∑ r : Fin (szDualBlocks bs).length,
-        if i ≤ r then p.2.1 i * p.1.1 r else 0) =
+        if i ≤ r then p.2.val i * p.1.val r else 0) =
         ∑ a : Fin d, ∑ b : Fin d,
-          if a ≤ b then p.1.1 (castFin.symm a.rev) * p.2.1 (castFin.symm b.rev) else 0 := by
+          if a ≤ b then p.1.val (castFin.symm a.rev) * p.2.val (castFin.symm b.rev) else 0 := by
       calc (∑ i : Fin (szDualBlocks bs).length, ∑ r : Fin (szDualBlocks bs).length,
-            if i ≤ r then p.2.1 i * p.1.1 r else 0)
+            if i ≤ r then p.2.val i * p.1.val r else 0)
           = ∑ u : Fin d, ∑ w : Fin d,
-              if u ≤ w then p.2.1 (castFin.symm u) * p.1.1 (castFin.symm w) else 0 :=
+              if u ≤ w then p.2.val (castFin.symm u) * p.1.val (castFin.symm w) else 0 :=
             Fintype.sum_equiv castFin _ _ fun i ↦ Fintype.sum_equiv castFin _ _ fun r ↦ by
               simp [show i ≤ r ↔ castFin i ≤ castFin r from Iff.rfl]
         _ = ∑ b : Fin d, ∑ a : Fin d,
-              if b.rev ≤ a.rev then p.2.1 (castFin.symm b.rev) * p.1.1 (castFin.symm a.rev)
+              if b.rev ≤ a.rev then p.2.val (castFin.symm b.rev) * p.1.val (castFin.symm a.rev)
               else 0 :=
             Fintype.sum_equiv Fin.revPerm _ _ fun _ ↦
               Fintype.sum_equiv Fin.revPerm _ _ fun _ ↦ by simp
         _ = ∑ a : Fin d, ∑ b : Fin d,
-              if a ≤ b then p.1.1 (castFin.symm a.rev) * p.2.1 (castFin.symm b.rev) else 0 := by
+              if a ≤ b then p.1.val (castFin.symm a.rev) * p.2.val (castFin.symm b.rev) else 0 := by
             rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by
               simp [Fin.rev_le_rev, mul_comm]
     rw [hbilin]; split_ifs with hsum
     · have hprod1 :
           (∏ j : Fin (szDualBlocks bs).length,
-            Nat.choose (p.1.1 j - 1) ((szDualBlocks bs)[j.1].2) *
-              Nat.choose (p.2.1 j - 1) ((szDualBlocks bs)[j.1].1.val - 1)) =
+            Nat.choose (p.1.val j - 1) ((szDualBlocks bs)[j.val].2) *
+              Nat.choose (p.2.val j - 1) ((szDualBlocks bs)[j.val].1.val - 1)) =
           ∏ u : Fin d,
-            Nat.choose (p.1.1 (castFin.symm u) - 1) ((szDualBlocks bs)[u.1].2) *
-              Nat.choose (p.2.1 (castFin.symm u) - 1) ((szDualBlocks bs)[u.1].1.val - 1) :=
+            Nat.choose (p.1.val (castFin.symm u) - 1) ((szDualBlocks bs)[u.val].2) *
+              Nat.choose (p.2.val (castFin.symm u) - 1) ((szDualBlocks bs)[u.val].1.val - 1) :=
         Fintype.prod_equiv castFin _ _ fun _ ↦ by simp [castFin]
       rw [hprod1]
       refine Fintype.prod_equiv Fin.revPerm _ _ fun u ↦ ?_
-      have hget : (szDualBlocks bs)[u.1]'(by omega) =
-          (⟨bs[u.rev.1].2 + 1, Nat.succ_pos _⟩, bs[u.rev.1].1.val - 1) := by
+      have hget : (szDualBlocks bs)[u.val]'(by omega) =
+          (⟨bs[u.rev.val].2 + 1, Nat.succ_pos _⟩, bs[u.rev.val].1.val - 1) := by
         simp only [szDualBlocks_def, List.getElem_map, List.getElem_reverse]
-        simp [show bs.length - 1 - u.1 = u.rev.1 by change d - 1 - u.1 = d - (u.1 + 1); omega]
+        simp [show bs.length - 1 - u.val = u.rev.val by
+          change d - 1 - u.val = d - (u.val + 1); omega]
       simp only [Fin.revPerm_apply, hget, Fin.rev_rev]
-      change Nat.choose (p.1.1 (castFin.symm u) - 1) (bs[u.rev.1].1.val - 1) *
-        Nat.choose (p.2.1 (castFin.symm u) - 1) (bs[u.rev.1].2 + 1 - 1) = _
+      change Nat.choose (p.1.val (castFin.symm u) - 1) (bs[u.rev.val].1.val - 1) *
+        Nat.choose (p.2.val (castFin.symm u) - 1) (bs[u.rev.val].2 + 1 - 1) = _
       rw [Nat.add_sub_cancel]; exact mul_comm _ _
     · rfl
 

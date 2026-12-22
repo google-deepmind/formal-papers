@@ -61,6 +61,8 @@ facilities `i` and `j` along a permutation `π : Equiv.Perm (Fin n)`.
   DOI `10.1007/s10107-012-0533-z`.
 - Bernhard Korte and Jens Vygen, *Combinatorial Optimization*, Springer (2012),
   DOI `10.1007/978-3-642-24488-9`.
+* Thomas Pammer, Markus Sinnl, *A matheuristic for solving the single row facility layout
+  problem*, arXiv:2506.09793 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,9 +378,11 @@ theorem isBetweennessPolytope_iff (x : Fin n → Fin n → Fin n → R) :
       (∀ i j k h : Fin n, i ≠ j → i ≠ k → j ≠ k → h ≠ i → h ≠ j → h ≠ k →
         0 ≤ -x i h j + x i h k + x j h k) ∧
       (∀ i k j : Fin n, 0 ≤ x i k j ∧ x i k j ≤ 1) :=
-  ⟨fun hx ↦ ⟨hx.1, fun i k ↦ hx.2 i k i (Or.inl rfl), fun i j ↦ hx.2 i i j (Or.inr (Or.inl rfl)),
-      fun i j ↦ hx.2 i j j (Or.inr (Or.inr rfl)), hx.3, hx.4, hx.5, hx.6, hx.7,
-      fun i k j ↦ ⟨hx.8 i k j, hx.9 i k j⟩⟩,
+  ⟨fun hx ↦ ⟨hx.symm, fun i k ↦ hx.degenerate_zero i k i (Or.inl rfl),
+    fun i j ↦ hx.degenerate_zero i i j (Or.inr (Or.inl rfl)),
+      fun i j ↦ hx.degenerate_zero i j j (Or.inr (Or.inr rfl)), hx.three_sum, hx.four_sum,
+        hx.triangle_one, hx.triangle_two, hx.triangle_three,
+      fun i k j ↦ ⟨hx.nonneg i k j, hx.le_one i k j⟩⟩,
     fun ⟨h1, h2a, h2b, h2c, h3, h4, h5, h6, h7, h8⟩ ↦
       ⟨h1, fun _ _ _ h ↦ by rcases h with rfl | rfl | rfl; exacts [h2a _ _, h2b _ _, h2c _ _],
         h3, h4, h5, h6, h7, fun i k j ↦ (h8 i k j).1, fun i k j ↦ (h8 i k j).2⟩⟩
@@ -422,8 +426,10 @@ theorem isAmaralFeasible_iff (x : Fin n → Fin n → Fin n → R) :
       (∀ i j k h : Fin n, i ≠ j → i ≠ k → j ≠ k → h ≠ i → h ≠ j → h ≠ k →
         0 ≤ -x i h j + x i h k + x j h k) ∧
       (∀ i k j : Fin n, x i k j = 0 ∨ x i k j = 1) :=
-  ⟨fun hx ↦ ⟨hx.1, fun i k ↦ hx.2 i k i (Or.inl rfl), fun i j ↦ hx.2 i i j (Or.inr (Or.inl rfl)),
-      fun i j ↦ hx.2 i j j (Or.inr (Or.inr rfl)), hx.3, hx.4, hx.5, hx.6, hx.7, hx.8⟩,
+  ⟨fun hx ↦ ⟨hx.symm, fun i k ↦ hx.degenerate_zero i k i (Or.inl rfl),
+    fun i j ↦ hx.degenerate_zero i i j (Or.inr (Or.inl rfl)),
+      fun i j ↦ hx.degenerate_zero i j j (Or.inr (Or.inr rfl)), hx.three_sum, hx.four_sum,
+        hx.triangle_one, hx.triangle_two, hx.triangle_three, hx.binary⟩,
     fun ⟨h1, h2a, h2b, h2c, h3, h4, h5, h6, h7, h8⟩ ↦
       ⟨h1, fun _ _ _ h ↦ by rcases h with rfl | rfl | rfl; exacts [h2a _ _, h2b _ _, h2c _ _],
         h3, h4, h5, h6, h7, h8⟩⟩
@@ -483,7 +489,8 @@ theorem isOrderedBetweennessFeasible_iff (x : Fin n → Fin n → Fin n → R) :
       (∀ i j k h : Fin n, i < j → j < k → h ≠ i → h ≠ j → h ≠ k →
         0 ≤ -x i h j + x i h k + x j h k) ∧
       (∀ i j k : Fin n, i < j → k ≠ i → k ≠ j → x i k j = 0 ∨ x i k j = 1) :=
-  ⟨fun hx ↦ ⟨hx.1, hx.2, hx.3, hx.4, hx.5, hx.6⟩,
+  ⟨fun hx ↦ ⟨hx.three_sum, hx.four_sum, hx.triangle_one, hx.triangle_two, hx.triangle_three,
+    hx.binary⟩,
     fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 /-- Every symmetric feasible array restricts to an ordered-index feasible array. -/

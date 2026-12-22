@@ -448,7 +448,8 @@ private theorem hasDerivAt_inner_exp_smul {n : ℕ} (A W : Matrix (Fin n) (Fin n
     exact Matrix.frobenius_real_inner_eq_sum_mul A (NormedSpace.exp (t • W))
   rw [hfun, Matrix.frobenius_real_inner_eq_sum_mul]
   refine HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun j _ ↦ ?_
-  exact (Matrix.hasDerivAt_exp_smul_apply W i j).const_mul (A i j)
+  simpa [NormedSpace.exp_zero] using
+    (Matrix.hasDerivAt_exp_smul_apply W i j (0 : ℝ)).const_mul (A i j)
 
 private theorem inner_eq_zero_of_isMaxOn_specialOrthogonalGroup {n : ℕ}
     {A W : Matrix (Fin n) (Fin n) ℝ} (hW : Wᵀ = -W)

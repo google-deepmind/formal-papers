@@ -120,7 +120,7 @@ private theorem malcev_iwasawa_of_compactSpace (G : Type u) [Group G] [Topologic
       invFun := fun g ↦ (⟨g, trivial⟩, fun i ↦ i.elim0)
       left_inv := fun p ↦ Prod.ext (Subtype.ext rfl) (funext fun i ↦ i.elim0)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val.comp continuous_fst
+      continuous_toFun := continuous_subtypeVal.comp continuous_fst
       continuous_invFun := (continuous_id.subtype_mk _).prodMk (continuous_pi fun i ↦ i.elim0) }
   have hfun : (fun p : (⊤ : Subgroup G) ×
         ((i : Fin 0) → ((fun j : Fin 0 ↦ j.elim0) i : Subgroup G)) ↦
@@ -144,7 +144,7 @@ private theorem malcev_iwasawa_multiplicative_real :
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   have hbotMax : (⊥ : Subgroup (Multiplicative ℝ)).IsMaximalCompact :=
     _root_.TopologicalGroup.isMaximalCompact_multiplicative_real_iff.mpr rfl
@@ -154,10 +154,10 @@ private theorem malcev_iwasawa_multiplicative_real :
         Multiplicative ℝ :=
       { toFun := fun p ↦ (p.2 0 : Multiplicative ℝ)
         invFun := fun g ↦ (1, fun _ ↦ ⟨g, trivial⟩)
-        left_inv := fun p ↦ Prod.ext (Subtype.ext (Subgroup.mem_bot.mp p.1.2).symm)
+        left_inv := fun p ↦ Prod.ext (Subtype.ext (Subgroup.mem_bot.mp p.1.property).symm)
           (funext fun i ↦ by fin_cases i; rfl)
         right_inv := fun _ ↦ rfl
-        continuous_toFun := continuous_subtype_val.comp ((continuous_apply 0).comp continuous_snd)
+        continuous_toFun := continuous_subtypeVal.comp ((continuous_apply 0).comp continuous_snd)
         continuous_invFun := continuous_const.prodMk
           (continuous_pi fun _ ↦ continuous_id.subtype_mk _) }
     have hfun : (fun p : (⊥ : Subgroup (Multiplicative ℝ)) ×
@@ -165,7 +165,7 @@ private theorem malcev_iwasawa_multiplicative_real :
           (p.1 : Multiplicative ℝ) *
             (List.ofFn fun i : Fin 1 ↦ (p.2 i : Multiplicative ℝ)).prod) = e := by
       ext p
-      have h1 : (p.1 : Multiplicative ℝ) = 1 := Subgroup.mem_bot.mp p.1.2
+      have h1 : (p.1 : Multiplicative ℝ) = 1 := Subgroup.mem_bot.mp p.1.property
       simp [e, h1]
     rw [hfun]
     exact e.isHomeomorph
@@ -268,7 +268,7 @@ variable {E₁ B₁ E₂ B₂ : TopCat.{u}} {p₁ : E₁ ⟶ B₁} {p₂ : E₂ 
   {fE : E₁ ⟶ E₂} {fB : B₁ ⟶ B₂}
 
 private theorem map_map_fiberι (sq : CommSq fE p₁ p₂ fB) {b₁ : B₁} (e₁ : p₁.fiber b₁)
-    {N : Type*} {x₂ : E₂} (hx : fE e₁.1 = x₂) (w : HomotopyGroup N (p₁.fiber b₁) e₁) :
+    {N : Type*} {x₂ : E₂} (hx : fE e₁.val = x₂) (w : HomotopyGroup N (p₁.fiber b₁) e₁) :
     HomotopyGroup.map fE.hom hx
         (HomotopyGroup.map (p₁.fiberι b₁).hom (TopCat.Hom.fiberι_apply p₁ b₁ e₁) w) =
       HomotopyGroup.map (p₂.fiberι (fB b₁)).hom
@@ -278,11 +278,11 @@ private theorem map_map_fiberι (sq : CommSq fE p₁ p₂ fB) {b₁ : B₁} (e�
   exact HomotopyGroup.map_congr (congrArg TopCat.Hom.hom (sq.fiberMap_comp_fiberι b₁)).symm _ _ w
 
 private theorem map_proj_map (sq : CommSq fE p₁ p₂ fB) {b₁ : B₁} (e₁ : p₁.fiber b₁)
-    {N : Type*} {x₂ : E₂} (hx : fE e₁.1 = x₂) (hx' : p₂ x₂ = fB b₁)
-    (x : HomotopyGroup N E₁ e₁.1) :
+    {N : Type*} {x₂ : E₂} (hx : fE e₁.val = x₂) (hx' : p₂ x₂ = fB b₁)
+    (x : HomotopyGroup N E₁ e₁.val) :
     HomotopyGroup.map p₂.hom hx' (HomotopyGroup.map fE.hom hx x) =
       HomotopyGroup.map fB.hom rfl
-        (HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.2) x) := by
+        (HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.property) x) := by
   rw [HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply]
   exact HomotopyGroup.map_congr (congrArg TopCat.Hom.hom sq.w) _ _ x
 
@@ -295,10 +295,11 @@ private theorem bijective_base_pi1 (hp₁ : TauCeti.TopCat.serreFibrations p₁)
     Function.Bijective (HomotopyGroup.map (N := Option (Fin 0)) fB.hom rfl :
       HomotopyGroup (Option (Fin 0)) B₁ b₁ → HomotopyGroup (Option (Fin 0)) B₂ (fB b₁)) := by
   classical
-  have hx : fE e₁.1 = (sq.fiberMap b₁ e₁).1 := (sq.fiberMap_apply_coe b₁ e₁).symm
-  have hx' : p₂ (sq.fiberMap b₁ e₁).1 = fB b₁ := Set.mem_singleton_iff.1 (sq.fiberMap b₁ e₁).2
+  have hx : fE e₁.val = (sq.fiberMap b₁ e₁).val := (sq.fiberMap_apply_coe b₁ e₁).symm
+  have hx' : p₂ (sq.fiberMap b₁ e₁).val = fB b₁ :=
+      Set.mem_singleton_iff.1 (sq.fiberMap b₁ e₁).property
   have hp₁_surj : Function.Surjective
-      (HomotopyGroup.map (N := Option (Fin 0)) p₁.hom (Set.mem_singleton_iff.1 e₁.2)) := by
+      (HomotopyGroup.map (N := Option (Fin 0)) p₁.hom (Set.mem_singleton_iff.1 e₁.property)) := by
     intro y
     have hsub : Subsingleton (HomotopyGroup (Fin 0) (p₁.fiber b₁) e₁) :=
       (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e₁).1 inferInstance
@@ -314,8 +315,8 @@ private theorem bijective_base_pi1 (hp₁ : TauCeti.TopCat.serreFibrations p₁)
       (Subsingleton.elim _ _)
   have hE_bij : Function.Bijective
       (HomotopyGroup.map (N := Option (Fin 0)) fE.hom hx) := by
-    have h := hfE.map_bijective (Option (Fin 0)) e₁.1
-    generalize hgen : (sq.fiberMap b₁ e₁).1 = x₂ at hx
+    have h := hfE.map_bijective (Option (Fin 0)) e₁.val
+    generalize hgen : (sq.fiberMap b₁ e₁).val = x₂ at hx
     subst hx
     exact h
   refine ⟨?_, ?_⟩
@@ -340,7 +341,7 @@ private theorem bijective_base_pi1 (hp₁ : TauCeti.TopCat.serreFibrations p₁)
   · intro y'
     obtain ⟨x', rfl⟩ := hp₂_surj y'
     obtain ⟨x, rfl⟩ := hE_bij.2 x'
-    exact ⟨HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.2) x,
+    exact ⟨HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.property) x,
       (map_proj_map sq e₁ hx hx' x).symm⟩
 
 private theorem bijective_base_pi_succ_succ (hp₁ : TauCeti.TopCat.serreFibrations p₁)
@@ -351,16 +352,17 @@ private theorem bijective_base_pi_succ_succ (hp₁ : TauCeti.TopCat.serreFibrati
     Function.Bijective (HomotopyGroup.map (N := Option N) fB.hom rfl :
       HomotopyGroup (Option N) B₁ b₁ → HomotopyGroup (Option N) B₂ (fB b₁)) := by
   classical
-  have hx : fE e₁.1 = (sq.fiberMap b₁ e₁).1 := (sq.fiberMap_apply_coe b₁ e₁).symm
-  have hx' : p₂ (sq.fiberMap b₁ e₁).1 = fB b₁ := Set.mem_singleton_iff.1 (sq.fiberMap b₁ e₁).2
+  have hx : fE e₁.val = (sq.fiberMap b₁ e₁).val := (sq.fiberMap_apply_coe b₁ e₁).symm
+  have hx' : p₂ (sq.fiberMap b₁ e₁).val = fB b₁ :=
+      Set.mem_singleton_iff.1 (sq.fiberMap b₁ e₁).property
   have hE_bijN : Function.Bijective (HomotopyGroup.map (N := N) fE.hom hx) := by
-    have h := hfE.map_bijective N e₁.1
-    generalize hgen : (sq.fiberMap b₁ e₁).1 = x₂ at hx
+    have h := hfE.map_bijective N e₁.val
+    generalize hgen : (sq.fiberMap b₁ e₁).val = x₂ at hx
     subst hx
     exact h
   have hE_bijON : Function.Bijective (HomotopyGroup.map (N := Option N) fE.hom hx) := by
-    have h := hfE.map_bijective (Option N) e₁.1
-    generalize hgen : (sq.fiberMap b₁ e₁).1 = x₂ at hx
+    have h := hfE.map_bijective (Option N) e₁.val
+    generalize hgen : (sq.fiberMap b₁ e₁).val = x₂ at hx
     subst hx
     exact h
   have hF_bijN := hfF.map_bijective N e₁
@@ -407,7 +409,7 @@ private theorem bijective_base_pi_succ_succ (hp₁ : TauCeti.TopCat.serreFibrati
     obtain ⟨x', hx'_eq⟩ :=
       (TauCeti.TopCat.mem_range_homotopyGroupMap_iff_fibrationBoundary_eq hp₂).2 hdiff_bdry
     obtain ⟨x, rfl⟩ := hE_bijON.2 x'
-    refine ⟨HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.2) x * y₁, ?_⟩
+    refine ⟨HomotopyGroup.map p₁.hom (Set.mem_singleton_iff.1 e₁.property) x * y₁, ?_⟩
     rw [HomotopyGroup.map_mul, ← map_proj_map sq e₁ hx hx' x, hx'_eq, inv_mul_cancel_right]
 
 /-- **Serre Fibration Five-Lemma for Bases** (Hatcher 2002, *Algebraic Topology*, §4.2):
@@ -448,23 +450,23 @@ private theorem small_of_compact_chartedSpace_euclidean {M : Type u} [Topologica
     (fun x ↦ (chartAt (EuclideanSpace ℝ (Fin d)) x).open_source)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, mem_chart_source _ x⟩)
   classical
-  have hmem : ∀ m : M, ∃ x : F, m ∈ (chartAt (EuclideanSpace ℝ (Fin d)) x.1).source := fun m ↦ by
+  have hmem : ∀ m : M, ∃ x : F, m ∈ (chartAt (EuclideanSpace ℝ (Fin d)) x.val).source := fun m ↦ by
     have hm := hF (Set.mem_univ m)
     rw [Set.mem_iUnion₂] at hm
     rcases hm with ⟨x, hx, hmx⟩
     exact ⟨⟨x, hx⟩, hmx⟩
   let ι : M → F × EuclideanSpace ℝ (Fin d) := fun m ↦
     let x := (hmem m).choose
-    (x, chartAt (EuclideanSpace ℝ (Fin d)) x.1 m)
+    (x, chartAt (EuclideanSpace ℝ (Fin d)) x.val m)
   have hinj : Function.Injective ι := by
     intro m₁ m₂ h
     have hx : (hmem m₁).choose = (hmem m₂).choose := congrArg Prod.fst h
-    have hv : chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₁).choose.1 m₁ =
-        chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₂).choose.1 m₂ := congrArg Prod.snd h
+    have hv : chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₁).choose.val m₁ =
+        chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₂).choose.val m₂ := congrArg Prod.snd h
     rw [← hx] at hv
     have hm₁ := (hmem m₁).choose_spec
     have hm₂ := hx ▸ (hmem m₂).choose_spec
-    exact (chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₁).choose.1).injOn hm₁ hm₂ hv
+    exact (chartAt (EuclideanSpace ℝ (Fin d)) (hmem m₁).choose.val).injOn hm₁ hm₂ hv
   have _ : Small.{0} F := inferInstance
   have _ : Small.{0} (F × EuclideanSpace ℝ (Fin d)) := inferInstance
   exact small_of_injective hinj
@@ -559,10 +561,9 @@ theorem finrank_le_of_isWeakHomotopyEquivalence_compact_connected
   have _ : ConnectedSpace (Shrink.{0} M₂) :=
     e₂.surjective.connectedSpace e₂.continuous
   let f' : C(Shrink.{0} M₁, Shrink.{0} M₂) :=
-    ((e₂ : C(M₂, Shrink.{0} M₂)).comp f).comp (e₁.symm : C(Shrink.{0} M₁, M₁))
+    e₂.toContinuousMap.comp (f.comp e₁.symm.toContinuousMap)
   have hf' : f'.IsWeakHomotopyEquivalence :=
-    (e₂.toHomotopyEquiv.isWeakHomotopyEquivalence.comp hf).comp
-      e₁.symm.toHomotopyEquiv.isWeakHomotopyEquivalence
+    (e₁.symm.isWeakHomotopyEquivalence_comp_comp_iff e₂ f).2 hf
   let N : ModuleCat.{0} (ZMod 2) := ModuleCat.of (ZMod 2) (ZMod 2)
   have _ : IsIso
       (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) d₂).obj N).map
@@ -593,17 +594,17 @@ end Mod2DimensionBound
 private def conjSubgroupContinuousMulEquiv {G : Type u} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (K : Subgroup G) (g : G) :
     K ≃ₜ* K.map (MulAut.conj g).toMonoidHom where
-  toFun x := ⟨MulAut.conj g x.val, x.val, x.2, rfl⟩
+  toFun x := ⟨MulAut.conj g x.val, x.val, x.property, rfl⟩
   invFun y := ⟨(MulAut.conj g).symm y.val, by
-    rcases y.2 with ⟨x, hx, hxy⟩
+    rcases y.property with ⟨x, hx, hxy⟩
     rw [← hxy]
     exact ((MulAut.conj g).symm_apply_apply x).symm ▸ hx⟩
   left_inv _ := Subtype.ext ((MulAut.conj g).symm_apply_apply _)
   right_inv _ := Subtype.ext ((MulAut.conj g).apply_symm_apply _)
   map_mul' a b := Subtype.ext (map_mul (MulAut.conj g) a.val b.val)
-  continuous_toFun := ((continuous_const.mul continuous_subtype_val).mul
+  continuous_toFun := ((continuous_const.mul continuous_subtypeVal).mul
     continuous_const).subtype_mk _
-  continuous_invFun := ((continuous_const.mul continuous_subtype_val).mul
+  continuous_invFun := ((continuous_const.mul continuous_subtypeVal).mul
     continuous_const).subtype_mk _
 
 private noncomputable def euclideanPiRealHomeomorph (r : ℕ) :
@@ -681,14 +682,14 @@ theorem exists_maxCompact_prod_euclidean_fixing_subgroup
         (List.ofFn fun i : Fin r ↦ ((eH i).symm (p.2 i) : G)).prod) = _
     rw [map_mul, map_list_prod]
     have h1 : MulAut.conj g (eK.symm p.1 : G) = (p.1 : G) :=
-      (MulAut.conj g).apply_symm_apply p.1.1
+      (MulAut.conj g).apply_symm_apply p.1.val
     rw [h1]
     congr 1
     rw [List.map_ofFn]
     congr 1
     congr 1
     funext i
-    exact (MulAut.conj g).apply_symm_apply (p.2 i).1
+    exact (MulAut.conj g).apply_symm_apply (p.2 i).val
   have hH_real : ∀ i : Fin r, Nonempty (H i ≃ₜ* Multiplicative ℝ) := fun i ↦ by
     obtain ⟨e⟩ := hH₀ i
     exact ⟨(eH i).symm.trans e⟩
@@ -730,51 +731,51 @@ theorem exists_maxCompact_prod_euclidean_fixing_subgroup
     exact @mem_chart_source _ _ _ _ cG (1 : G)
   have _ : Nonempty W := ⟨⟨((1 : K), 0), hW_mem⟩⟩
   let g₁ : W → EuclideanSpace ℝ (Fin (_root_.TopologicalGroup.lieDim K)) ×
-      EuclideanSpace ℝ (Fin r) := fun w ↦ (φK w.1.1, w.1.2)
+      EuclideanSpace ℝ (Fin r) := fun w ↦ (φK w.val.1, w.val.2)
   have hg₁ : Topology.IsOpenEmbedding g₁ := by
-    have hφK_emb : Topology.IsOpenEmbedding (fun x : φK.source ↦ φK x.1) :=
+    have hφK_emb : Topology.IsOpenEmbedding (fun x : φK.source ↦ φK x.val) :=
       φK.isOpenEmbedding_restrict
     have hprod_emb : Topology.IsOpenEmbedding
-        (fun p : φK.source × EuclideanSpace ℝ (Fin r) ↦ (φK p.1.1, p.2)) :=
+        (fun p : φK.source × EuclideanSpace ℝ (Fin r) ↦ (φK p.1.val, p.2)) :=
       hφK_emb.prodMap (Homeomorph.refl _).isOpenEmbedding
     let incl : W → φK.source × EuclideanSpace ℝ (Fin r) :=
-      fun w ↦ (⟨w.1.1, w.2.1.1⟩, w.1.2)
+      fun w ↦ (⟨w.val.1, w.property.1.1⟩, w.val.2)
     have hincl : Topology.IsOpenEmbedding incl := by
       refine ⟨⟨?_, ?_⟩, ?_⟩
       · have hind : Topology.IsInducing
             ((Prod.map (Subtype.val : φK.source → K) id) ∘ incl) :=
           Topology.IsInducing.subtypeVal
         exact Topology.IsInducing.of_comp
-          (((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-            (continuous_snd.comp continuous_subtype_val))
-          (continuous_subtype_val.prodMap continuous_id) hind
+          (((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+            (continuous_snd.comp continuous_subtypeVal))
+          (continuous_subtypeVal.prodMap continuous_id) hind
       · intro a b hab
-        exact Subtype.ext (Prod.ext (congrArg (fun p ↦ p.1.1) hab)
+        exact Subtype.ext (Prod.ext (congrArg (fun p ↦ p.1.val) hab)
           (congrArg (fun p : φK.source × EuclideanSpace ℝ (Fin r) ↦ p.2) hab))
       · have hrange : Set.range incl =
-            (fun p : φK.source × EuclideanSpace ℝ (Fin r) ↦ (p.1.1, p.2)) ⁻¹' W := by
+            (fun p : φK.source × EuclideanSpace ℝ (Fin r) ↦ (p.1.val, p.2)) ⁻¹' W := by
           ext ⟨⟨k, hk⟩, v⟩
           simp only [Set.mem_range, Set.mem_preimage, incl]
           constructor
           · rintro ⟨⟨⟨k', v'⟩, hw⟩, hEq⟩
-            have hk' : k' = k := congrArg (fun p ↦ p.1.1) hEq
+            have hk' : k' = k := congrArg (fun p ↦ p.1.val) hEq
             have hv' : v' = v := congrArg Prod.snd hEq
             subst hk'; subst hv'; exact hw
           · intro hw
             exact ⟨⟨(k, v), hw⟩, rfl⟩
         rw [hrange]
-        exact hW_open.preimage (continuous_subtype_val.prodMap continuous_id)
+        exact hW_open.preimage (continuous_subtypeVal.prodMap continuous_id)
     exact hprod_emb.comp hincl
-  let g₂ : W → EuclideanSpace ℝ (Fin (_root_.TopologicalGroup.lieDim G)) := fun w ↦ φG (Ψ w.1)
+  let g₂ : W → EuclideanSpace ℝ (Fin (_root_.TopologicalGroup.lieDim G)) := fun w ↦ φG (Ψ w.val)
   have hg₂ : Topology.IsOpenEmbedding g₂ := by
-    let inclG : W → φG.source := fun w ↦ ⟨Ψ w.1, w.2.2⟩
+    let inclG : W → φG.source := fun w ↦ ⟨Ψ w.val, w.property.2⟩
     have hinclG : Topology.IsOpenEmbedding inclG := by
       refine ⟨⟨?_, ?_⟩, ?_⟩
       · have hind : Topology.IsInducing (Ψ ∘ (Subtype.val : W → K × EuclideanSpace ℝ (Fin r))) :=
           Ψ.isInducing.comp Topology.IsInducing.subtypeVal
         exact Topology.IsInducing.of_comp
-          ((Ψ.continuous.comp continuous_subtype_val).subtype_mk _)
-          continuous_subtype_val hind
+          ((Ψ.continuous.comp continuous_subtypeVal).subtype_mk _)
+          continuous_subtypeVal hind
       · intro a b hab
         exact Subtype.ext (Ψ.injective (congrArg Subtype.val hab))
       · have hrange : Set.range inclG = Subtype.val ⁻¹' (Ψ '' W) := by
@@ -786,7 +787,7 @@ theorem exists_maxCompact_prod_euclidean_fixing_subgroup
           · rintro ⟨p, hp, rfl⟩
             exact ⟨⟨p, hp⟩, rfl⟩
         rw [hrange]
-        exact (Ψ.isOpenMap W hW_open).preimage continuous_subtype_val
+        exact (Ψ.isOpenMap W hW_open).preimage continuous_subtypeVal
     exact φG.isOpenEmbedding_restrict.comp hinclG
   have hdim : _root_.TopologicalGroup.lieDim K + r = _root_.TopologicalGroup.lieDim G := by
     have hfr := hg₁.finrank_eq hg₂
@@ -824,13 +825,13 @@ theorem isWeakHomotopyEquivalence_subtype_of_isMaximalCompact
     (hG : _root_.TopologicalGroup.IsFiniteDimRealLieGroup G) [ConnectedSpace G]
     {K : Subgroup G} (hK : K.IsMaximalCompact) :
     ContinuousMap.IsWeakHomotopyEquivalence
-      (⟨K.subtype, continuous_subtype_val⟩ : C(K, G)) := by
+      (⟨K.subtype, continuous_subtypeVal⟩ : C(K, G)) := by
   obtain ⟨L, hKL, hL, e, he0⟩ :=
     exists_maxCompact_prod_euclidean_fixing_subgroup hG hK.isCompact
   have hLK : L = K := ((Subgroup.isMaximalCompact_iff.mp hK).2 L hL.isCompact hKL).symm
   subst hLK
   let m := _root_.TopologicalGroup.lieDim G - _root_.TopologicalGroup.lieDim L
-  let f : C(L, G) := ⟨L.subtype, continuous_subtype_val⟩
+  let f : C(L, G) := ⟨L.subtype, continuous_subtypeVal⟩
   let g : C(G, L) := ⟨fun x ↦ (e.symm x).1, continuous_fst.comp e.symm.continuous⟩
   have hleft : g.comp f = ContinuousMap.id L := ContinuousMap.ext fun k ↦ by
     change (e.symm (k : G)).1 = k
@@ -842,7 +843,7 @@ theorem isWeakHomotopyEquivalence_subtype_of_isMaximalCompact
       continuous_toFun := by
         refine e.continuous.comp (Continuous.prodMk
           (continuous_fst.comp (e.symm.continuous.comp continuous_snd))
-          (Continuous.smul (continuous_subtype_val.comp continuous_fst)
+          (Continuous.smul (continuous_subtypeVal.comp continuous_fst)
             (continuous_snd.comp (e.symm.continuous.comp continuous_snd))))
       map_zero_left := fun x ↦ by
         simp only [Set.Icc.coe_zero, zero_smul]
@@ -871,11 +872,11 @@ theorem connectedSpace_of_open_surjective_connected_fibers
   have hsat : ∀ x₁ x₂ : X, f x₁ = f x₂ → (x₁ ∈ U ↔ x₂ ∈ U) := fun x₁ x₂ hEq ↦ by
     have _ : ConnectedSpace (f ⁻¹' {f x₁}) := Subtype.connectedSpace (hf_fib (f x₁))
     rcases isClopen_iff.mp
-        (hU.preimage (continuous_subtype_val : Continuous (Subtype.val : f ⁻¹' {f x₁} → X))) with
+        (hU.preimage (continuous_subtypeVal : Continuous (Subtype.val : f ⁻¹' {f x₁} → X))) with
         h0 | h1
-    · have h0' : ∀ z : f ⁻¹' {f x₁}, z.1 ∉ U := fun z hz ↦ (h0 ▸ hz : z ∈ (∅ : Set _))
+    · have h0' : ∀ z : f ⁻¹' {f x₁}, z.val ∉ U := fun z hz ↦ (h0 ▸ hz : z ∈ (∅ : Set _))
       exact ⟨fun h ↦ absurd h (h0' ⟨x₁, rfl⟩), fun h ↦ absurd h (h0' ⟨x₂, hEq.symm⟩)⟩
-    · have h1' : ∀ z : f ⁻¹' {f x₁}, z.1 ∈ U := fun z ↦ by
+    · have h1' : ∀ z : f ⁻¹' {f x₁}, z.val ∈ U := fun z ↦ by
         have : z ∈ Subtype.val ⁻¹' U := h1 ▸ Set.mem_univ z
         exact this
       exact ⟨fun _ ↦ h1' ⟨x₂, hEq.symm⟩, fun _ ↦ h1' ⟨x₁, rfl⟩⟩

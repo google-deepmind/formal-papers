@@ -41,6 +41,12 @@ metric spaces:
   `VariationalAnalysis.exists_near_min_localSlope_le_pointLip_add`.
 - `VariationalAnalysis.exists_near_mem_effDomSlope_of_mem_effDom`,
   `VariationalAnalysis.iInf_sub_effDom_eq_iInf_sub_effDomSlope`.
+
+## References
+
+* M. Ivanov, M. Konstantinov, N. Zlateva, *Subdifferential determination of a primal lower
+  regular function on a Banach space*, arXiv:2502.13466 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -441,15 +447,15 @@ theorem localSlope_comp_isometry {X Y : Type*} [EMetricSpace X] [PseudoEMetricSp
 
 /-- Restricting a functional to a subset never increases `localSlope`. -/
 theorem localSlope_restrict_le {X : Type*} [PseudoEMetricSpace X] (f : X → EReal) (S : Set X)
-    (x : S) : localSlope (f ∘ Subtype.val) x ≤ localSlope f x.1 := by
-  by_cases hx : f x.1 = ⊤
+    (x : S) : localSlope (f ∘ Subtype.val) x ≤ localSlope f x.val := by
+  by_cases hx : f x.val = ⊤
   · simp [localSlope_of_eq_top hx]
   · rw [localSlope_of_ne_top (f := f ∘ Subtype.val) (by simpa using hx), localSlope_of_ne_top hx]
-    have hmap : Tendsto (Subtype.val : S → X) (𝓝[≠] x) (𝓝[≠] x.1) :=
+    have hmap : Tendsto (Subtype.val : S → X) (𝓝[≠] x) (𝓝[≠] x.val) :=
       tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (tendsto_nhdsWithin_of_tendsto_nhds continuous_subtype_val.continuousAt)
+        (tendsto_nhdsWithin_of_tendsto_nhds continuous_subtypeVal.continuousAt)
         (eventually_nhdsWithin_of_forall fun y hy ↦ Subtype.coe_ne_coe.2 hy)
-    exact (limsup_comp (fun z ↦ (f x.1 - f z).toENNReal / edist x.1 z) Subtype.val
+    exact (limsup_comp (fun z ↦ (f x.val - f z).toENNReal / edist x.val z) Subtype.val
       (𝓝[≠] x)).trans_le (limsup_le_limsup_of_le hmap)
 
 /-- Local minimum slope bound: if $f$ is proper, $x_0 \in \mathrm{dom}(f)$, and $f + g$ attains a
@@ -487,9 +493,9 @@ theorem localSlope_coe_le_pointLip_of_isLocalMin {X : Type*} [PseudoMetricSpace 
   simpa only [← EReal.coe_add, EReal.coe_le_coe_iff] using hx
 
 private lemma localSlope_restrict_eq_of_nhds_sublevel {X : Type*} [PseudoMetricSpace X]
-    {f : X → EReal} (S : Set X) (x : S) (hx : f x.1 ≠ ⊤)
-    (hsub : ∃ U ∈ 𝓝 x.1, ∀ z ∈ U, f z ≤ f x.1 → z ∈ S) :
-    localSlope (f ∘ Subtype.val) x = localSlope f x.1 := by
+    {f : X → EReal} (S : Set X) (x : S) (hx : f x.val ≠ ⊤)
+    (hsub : ∃ U ∈ 𝓝 x.val, ∀ z ∈ U, f z ≤ f x.val → z ∈ S) :
+    localSlope (f ∘ Subtype.val) x = localSlope f x.val := by
   refine le_antisymm (localSlope_restrict_le f S x) ?_
   rw [localSlope_of_ne_top hx, localSlope_of_ne_top (f := f ∘ Subtype.val) (by simpa using hx)]
   obtain ⟨U, hU_nhds, hU_sub⟩ := hsub
@@ -499,29 +505,29 @@ private lemma localSlope_restrict_eq_of_nhds_sublevel {X : Type*} [PseudoMetricS
   obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.1 hW_open
   filter_upwards [nhdsWithin_le_nhds (Filter.inter_mem (hV_open.mem_nhds hxW) hU_nhds),
     self_mem_nhdsWithin] with z ⟨hzV, hzU⟩ hzne
-  by_cases hle : f z ≤ f x.1
+  by_cases hle : f z ≤ f x.val
   · have hzS : z ∈ S := hU_sub z hzU hle
     exact hWa (a := ⟨z, hzS⟩) ⟨hzV, fun h ↦ hzne (congrArg Subtype.val h)⟩
-  · have hgt : f x.1 < f z := lt_of_not_ge hle
+  · have hgt : f x.val < f z := lt_of_not_ge hle
     simp [EReal.toENNReal_of_nonpos (EReal.sub_nonpos.2 hgt.le)]
 
 /-- Sublevel restriction invariance: restricting $f$ to a sublevel set $\{y : f(y) \le f(x_0)\}$
 leaves `localSlope` unchanged. -/
 theorem localSlope_restrict_sublevel_eq {X : Type*} [PseudoMetricSpace X] {f : X → EReal}
     {x₀ : X} (hx₀ : x₀ ∈ effDom f) (x : {y : X // f y ≤ f x₀}) :
-    localSlope (f ∘ Subtype.val) x = localSlope f x.1 :=
+    localSlope (f ∘ Subtype.val) x = localSlope f x.val :=
   localSlope_restrict_eq_of_nhds_sublevel {y : X | f y ≤ f x₀} x
-    (ne_top_of_le_ne_top hx₀ x.2) ⟨Set.univ, univ_mem, fun _ _ hz ↦ hz.trans x.2⟩
+    (ne_top_of_le_ne_top hx₀ x.property) ⟨Set.univ, univ_mem, fun _ _ hz ↦ hz.trans x.property⟩
 
 /-- Open-localized sublevel restriction invariance: restricting $f$ to
 $U \cap \{y : f(y) \le f(x_0)\}$ for an open set $U$ leaves `localSlope` unchanged. -/
 theorem localSlope_restrict_inter_sublevel_eq {X : Type*} [PseudoMetricSpace X] {f : X → EReal}
     {U : Set X} (hU : IsOpen U) {x₀ : X} (x : {y : X // y ∈ U ∧ f y ≤ f x₀}) :
-    localSlope (f ∘ Subtype.val) x = localSlope f x.1 := by
-  by_cases hx : f x.1 = ⊤
+    localSlope (f ∘ Subtype.val) x = localSlope f x.val := by
+  by_cases hx : f x.val = ⊤
   · simp [localSlope_of_eq_top, hx]
   · exact localSlope_restrict_eq_of_nhds_sublevel {y : X | y ∈ U ∧ f y ≤ f x₀} x hx
-      ⟨U, hU.mem_nhds x.2.1, fun _ hzU hzle ↦ ⟨hzU, hzle.trans x.2.2⟩⟩
+      ⟨U, hU.mem_nhds x.property.1, fun _ hzU hzle ↦ ⟨hzU, hzle.trans x.property.2⟩⟩
 
 /-- Extended-real Ekeland variational principle on complete metric spaces. -/
 theorem exists_ekeland_ereal {X : Type*} [MetricSpace X] [CompleteSpace X] {f : X → EReal}
@@ -534,22 +540,22 @@ theorem exists_ekeland_ereal {X : Type*} [MetricSpace X] [CompleteSpace X] {f : 
   set Z : Set X := {z : X | f z ≤ f x₀}
   have hZ_closed : IsClosed Z := hf_lsc.isClosed_preimage (f x₀)
   have : CompleteSpace Z := hZ_closed.isComplete.completeSpace_coe
-  have hZ_ne_top : ∀ z : Z, f z.1 ≠ ⊤ := fun z ↦ ne_top_of_le_ne_top hx₀ z.2
-  have hZ_coe : ∀ z : Z, ((f z.1).toReal : EReal) = f z.1 :=
-    fun z ↦ EReal.coe_toReal (hZ_ne_top z) (hf_prop.ne_bot z.1)
-  set φ : Z → ℝ := fun z ↦ (f z.1).toReal
+  have hZ_ne_top : ∀ z : Z, f z.val ≠ ⊤ := fun z ↦ ne_top_of_le_ne_top hx₀ z.property
+  have hZ_coe : ∀ z : Z, ((f z.val).toReal : EReal) = f z.val :=
+    fun z ↦ EReal.coe_toReal (hZ_ne_top z) (hf_prop.ne_bot z.val)
+  set φ : Z → ℝ := fun z ↦ (f z.val).toReal
   have hφ_lsc : LowerSemicontinuous φ := by
     rw [lowerSemicontinuous_iff_isClosed_preimage]
     intro r
     have heq : φ ⁻¹' Iic r = Subtype.val ⁻¹' (f ⁻¹' Iic (r : EReal)) := by
       ext z; simp only [mem_preimage, mem_Iic, φ]; rw [← EReal.coe_le_coe_iff, hZ_coe z]
     rw [heq]
-    exact (hf_lsc.isClosed_preimage (r : EReal)).preimage continuous_subtype_val
+    exact (hf_lsc.isClosed_preimage (r : EReal)).preimage continuous_subtypeVal
   have hφ_bdd : BddBelow (range φ) := by
     obtain ⟨m, hm⟩ := hf_bdd
     refine ⟨m, ?_⟩
     rintro _ ⟨z, rfl⟩
-    have hmz : (m : EReal) ≤ f z.1 := hm z.1
+    have hmz : (m : EReal) ≤ f z.val := hm z.val
     rwa [← hZ_coe z, EReal.coe_le_coe_iff] at hmz
   obtain ⟨⟨xLam, hxLam_mem⟩, hle, hstrict⟩ :=
     hφ_lsc.exists_add_mul_dist_le_and_lt_add_mul_dist hφ_bdd hlam ⟨x₀, (le_rfl : f x₀ ≤ f x₀)⟩
@@ -688,10 +694,10 @@ theorem exists_near_mem_effDomSlope_of_mem_effDom {X : Type*} [MetricSpace X] [C
   have : CompleteSpace Z := Metric.isClosed_closedBall.isComplete.completeSpace_coe
   let fZ : Z → EReal := f ∘ Subtype.val
   have hfZ_prop : IsProperPotential fZ :=
-    ⟨fun w ↦ hf_prop.ne_bot w.1, ⟨z, Metric.mem_closedBall_self hr_pos.le⟩, hz⟩
-  have hfZ_lsc : LowerSemicontinuous fZ := hf_lsc.comp continuous_subtype_val
+    ⟨fun w ↦ hf_prop.ne_bot w.val, ⟨z, Metric.mem_closedBall_self hr_pos.le⟩, hz⟩
+  have hfZ_lsc : LowerSemicontinuous fZ := hf_lsc.comp continuous_subtypeVal
   have hfZ_bdd : ∃ m : ℝ, ∀ w : Z, (m : EReal) ≤ fZ w :=
-    ⟨(f z).toReal - η, fun w ↦ (hδ_sub (Metric.closedBall_subset_ball hr_lt_delta w.2)).le⟩
+    ⟨(f z).toReal - η, fun w ↦ (hδ_sub (Metric.closedBall_subset_ball hr_lt_delta w.property)).le⟩
   have hlam_pos : 0 < 1 / r := one_div_pos.2 hr_pos
   obtain ⟨⟨x, hx_mem⟩, hx_dom, hx_le, hx_strict⟩ := exists_ekeland_ereal hfZ_prop hfZ_lsc hfZ_bdd
     (x₀ := ⟨z, Metric.mem_closedBall_self hr_pos.le⟩) hz hlam_pos

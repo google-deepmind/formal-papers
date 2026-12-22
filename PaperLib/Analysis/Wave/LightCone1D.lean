@@ -44,6 +44,12 @@ phenomena for the 1D wave operator `∂_t² - ∂_x²`:
 * `PDE.dAlembert_eq_zero_of_integral_eq_zero`
 * `PDE.dAlembert_eq_zero_outside_characteristics`
 * `PDE.dAlembert_tent_eq_half_of_le_sub_abs`
+
+## References
+
+* Shunsuke Kitamura, Katsuaki Morisawa, Hiroyuki Takamura, *The lifespan of classical solutions
+  of semilinear wave equations with spatial weights and compactly supported data in one space
+  dimension*, arXiv:2103.08156 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

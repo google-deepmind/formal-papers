@@ -29,6 +29,12 @@ projection, and tame `Hˢ × Hᵗ → Hᵗ` bilinear products with Leibniz rules
   `PeriodicBox.sum_norm_sq_lerayProj_le`, `PeriodicBox.lerayProj_mixedParity`.
 * Tame `Hˢ × Hᵗ → Hᵗ` & Leibniz: `PeriodicBox.mulHsHt`, `PeriodicBox.realMulHsHt`,
   `PeriodicBox.norm_realMulHsHt_le`, `PeriodicBox.realPartialDeriv_realMulHsHt`.
+
+## References
+
+* Noah Stevenson, *Periodic Gravity-Capillary Roll Wave Solutions to the Inclined Viscous
+  Shallow Water Equations in Two Dimensions*, arXiv:2407.03478 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -225,10 +231,12 @@ def realMultiplierEquiv (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) →
     (hm_inv : ∀ k, sobolevWeight L s k * ‖(m k)⁻¹‖ ≤ C_inv * sobolevWeight L t k)
     (hm_ne : ∀ k, m k ≠ 0) (hm_conj : ∀ k, m (-k) = starRingEnd ℂ (m k)) :
     RealPeriodicBoxSobolev L s ≃L[ℝ] RealPeriodicBoxSobolev L t :=
-  ContinuousLinearEquiv.equivOfInverse (realMultiplier L s t m hC hm hm_conj)
+  ContinuousLinearEquiv.ofContinuousLinearMap (realMultiplier L s t m hC hm hm_conj)
     (realMultiplier L t s (fun k ↦ (m k)⁻¹) hC_inv hm_inv (fun k ↦ by rw [hm_conj k, map_inv₀]))
-    (fun _ ↦ r_ext fun k ↦ by simp [← _root_.mul_assoc, inv_mul_cancel₀ (hm_ne k)])
-    (fun _ ↦ r_ext fun k ↦ by simp [← _root_.mul_assoc, mul_inv_cancel₀ (hm_ne k)])
+    (ContinuousLinearMap.ext fun _ ↦ r_ext fun k ↦ by
+      simp [← _root_.mul_assoc, mul_inv_cancel₀ (hm_ne k)])
+    (ContinuousLinearMap.ext fun _ ↦ r_ext fun k ↦ by
+      simp [← _root_.mul_assoc, inv_mul_cancel₀ (hm_ne k)])
 
 section RealMultiplierEquivAPI
 variable (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) → ℂ) {C C_inv : ℝ}
@@ -274,12 +282,12 @@ def zeroMeanRealMultiplier (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) 
   let m₀ : (Fin d → ℤ) → ℂ := fun k ↦ if k = 0 then 0 else m k
   let T := realMultiplier L s t m₀ hC (zeroMeanWeightBound hC hm) (zeroMeanConjSymm hm_conj)
   LinearMap.mkContinuous
-    { toFun := fun u ↦ ⟨T u.1, realMultiplier_mem_zeroMeanSubmodule_of_zero L s t m₀ hC
-        (zeroMeanWeightBound hC hm) (zeroMeanConjSymm hm_conj) (ite_eq_left_iff.2 (by simp)) u.1⟩
+    { toFun := fun u ↦ ⟨T u.val, realMultiplier_mem_zeroMeanSubmodule_of_zero L s t m₀ hC
+        (zeroMeanWeightBound hC hm) (zeroMeanConjSymm hm_conj) (ite_eq_left_iff.2 (by simp)) u.val⟩
       map_add' := fun _ _ ↦ Subtype.ext (T.map_add _ _)
-      map_smul' := fun r u ↦ Subtype.ext (T.map_smul r u.1) }
+      map_smul' := fun r u ↦ Subtype.ext (T.map_smul r u.val) }
     C fun u ↦ norm_realMultiplier_le L s t m₀ hC (zeroMeanWeightBound hC hm)
-      (zeroMeanConjSymm hm_conj) u.1
+      (zeroMeanConjSymm hm_conj) u.val
 
 section ZeroMeanRealMultiplierAPI
 variable (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) → ℂ) {C : ℝ} (hC : 0 ≤ C)
@@ -288,7 +296,7 @@ variable (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) → ℂ) {C : ℝ}
 theorem zeroMeanRealMultiplier_def (u : zeroMeanSubmodule L s) :
     (zeroMeanRealMultiplier L s t m hC hm hm_conj u : RealPeriodicBoxSobolev L t).coeff =
       fun k ↦ (if k = 0 then 0 else m k) * (u : RealPeriodicBoxSobolev L s).coeff k := by
-  ext k; exact realMultiplier_coeff L s t _ hC _ _ u.1 k
+  ext k; exact realMultiplier_coeff L s t _ hC _ _ u.val k
 @[simp] theorem zeroMeanRealMultiplier_coeff (u : zeroMeanSubmodule L s) (k : Fin d → ℤ) :
     (zeroMeanRealMultiplier L s t m hC hm hm_conj u : RealPeriodicBoxSobolev L t).coeff k =
       (if k = 0 then 0 else m k) * (u : RealPeriodicBoxSobolev L s).coeff k := by
@@ -299,7 +307,7 @@ theorem zeroMeanRealMultiplier_coeff_of_ne (u : zeroMeanSubmodule L s) {k : Fin 
       m k * (u : RealPeriodicBoxSobolev L s).coeff k := by simp [hk]
 theorem norm_zeroMeanRealMultiplier_le (u : zeroMeanSubmodule L s) :
     ‖zeroMeanRealMultiplier L s t m hC hm hm_conj u‖ ≤ C * ‖u‖ :=
-  norm_realMultiplier_le L s t _ hC (zeroMeanWeightBound hC hm) (zeroMeanConjSymm hm_conj) u.1
+  norm_realMultiplier_le L s t _ hC (zeroMeanWeightBound hC hm) (zeroMeanConjSymm hm_conj) u.val
 end ZeroMeanRealMultiplierAPI
 
 theorem zeroMeanRealMultiplier_congr (L : Fin d → ℝ) (s t : ℝ) {m₁ m₂ : (Fin d → ℤ) → ℂ}
@@ -336,17 +344,21 @@ def zeroMeanRealMultiplierEquiv (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → 
     (hm_inv : ∀ k, k ≠ 0 → sobolevWeight L s k * ‖(m k)⁻¹‖ ≤ C_inv * sobolevWeight L t k)
     (hm_ne : ∀ k, k ≠ 0 → m k ≠ 0) (hm_conj : ∀ k, k ≠ 0 → m (-k) = starRingEnd ℂ (m k)) :
     zeroMeanSubmodule L s ≃L[ℝ] zeroMeanSubmodule L t :=
-  ContinuousLinearEquiv.equivOfInverse (zeroMeanRealMultiplier L s t m hC hm hm_conj)
+  ContinuousLinearEquiv.ofContinuousLinearMap (zeroMeanRealMultiplier L s t m hC hm hm_conj)
     (zeroMeanRealMultiplier L t s (fun k ↦ (m k)⁻¹) hC_inv hm_inv
       (fun k hk ↦ by rw [hm_conj k hk, map_inv₀]))
-    (fun u ↦ Subtype.ext <| r_ext fun k ↦ by
-      simp only [zeroMeanRealMultiplier_coeff]; split_ifs with hk
-      · subst hk; rw [MulZeroClass.zero_mul, mem_zeroMeanSubmodule_iff.1 u.2]
-      · rw [← _root_.mul_assoc, inv_mul_cancel₀ (hm_ne k hk), one_mul])
-    (fun v ↦ Subtype.ext <| r_ext fun k ↦ by
-      simp only [zeroMeanRealMultiplier_coeff]; split_ifs with hk
-      · subst hk; rw [MulZeroClass.zero_mul, mem_zeroMeanSubmodule_iff.1 v.2]
+    (ContinuousLinearMap.ext fun v ↦ Subtype.ext <| r_ext fun k ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        zeroMeanRealMultiplier_coeff]
+      split_ifs with hk
+      · subst hk; rw [MulZeroClass.zero_mul, mem_zeroMeanSubmodule_iff.1 v.property]
       · rw [← _root_.mul_assoc, mul_inv_cancel₀ (hm_ne k hk), one_mul])
+    (ContinuousLinearMap.ext fun u ↦ Subtype.ext <| r_ext fun k ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        zeroMeanRealMultiplier_coeff]
+      split_ifs with hk
+      · subst hk; rw [MulZeroClass.zero_mul, mem_zeroMeanSubmodule_iff.1 u.property]
+      · rw [← _root_.mul_assoc, inv_mul_cancel₀ (hm_ne k hk), one_mul])
 
 section ZeroMeanRealMultiplierEquivAPI
 variable (L : Fin d → ℝ) (s t : ℝ) (m : (Fin d → ℤ) → ℂ) {C C_inv : ℝ}
@@ -715,7 +727,7 @@ theorem realLaplacian_invLaplacian (h₁ : r ≤ s + 2) (h₂ : t + 2 ≤ r)
         (u : RealPeriodicBoxSobolev L s) := r_ext fun k ↦ by
   rw [realLaplacian_coeff, invLaplacian_coeff, realInclusion_coeff]
   by_cases hk : k = 0
-  · subst hk; simp [mem_zeroMeanSubmodule_iff.1 u.2]
+  · subst hk; simp [mem_zeroMeanSubmodule_iff.1 u.property]
   · have hfq : (freqSq L k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (freqSq_pos_of_ne_zero L hk).ne'
     simp [hk, ← _root_.mul_assoc, mul_inv_cancel₀ hfq]
 
@@ -741,7 +753,7 @@ private theorem flipCoord_eq_zero_iff (j : Fin d) (k : Fin d → ℤ) :
 theorem reflectCoord_invLaplacian (h : t ≤ s + 2) (j : Fin d) (u : zeroMeanSubmodule L s) :
     reflectCoord j (invLaplacian L h u : RealPeriodicBoxSobolev L t) =
       (invLaplacian L h ⟨reflectCoord j (u : RealPeriodicBoxSobolev L s),
-        (mem_zeroMeanSubmodule_reflectCoord j).2 u.2⟩ : RealPeriodicBoxSobolev L t) :=
+        (mem_zeroMeanSubmodule_reflectCoord j).2 u.property⟩ : RealPeriodicBoxSobolev L t) :=
   r_ext fun k ↦ by
     by_cases hk : k = 0
     · subst hk; simp
@@ -761,7 +773,7 @@ theorem invLaplacian_mem_oddInCoord (h : t ≤ s + 2) (j : Fin d) {u : zeroMeanS
     (invLaplacian L h u : RealPeriodicBoxSobolev L t) ∈ oddInCoord L t j := by
   rw [mem_oddInCoord_iff, reflectCoord_invLaplacian]
   have hsub : (⟨reflectCoord j (u : RealPeriodicBoxSobolev L s),
-      (mem_zeroMeanSubmodule_reflectCoord j).2 u.2⟩ : zeroMeanSubmodule L s) = -u :=
+      (mem_zeroMeanSubmodule_reflectCoord j).2 u.property⟩ : zeroMeanSubmodule L s) = -u :=
     Subtype.ext (mem_oddInCoord_iff.1 hu)
   rw [hsub, map_neg]; rfl
 end DifferentialOperators
@@ -1206,7 +1218,7 @@ private theorem tsum_sq_conv_ht_enorm_le (ht : 0 ≤ t) (hst : t + (d : ℝ) / 2
     exact (mul_le_mul_of_nonneg_right hpe (by positivity)).trans_eq (by ring)
   calc ∑' k, (ENNReal.ofReal (normWeight L t k) * ‖∑' m, u.coeff m * v.coeff (k - m)‖ₑ) ^ 2
         ≤ ∑' k, (ENNReal.ofReal ((2 : ℝ) ^ (t / 2)) * (α ⋆ᵣ₊ β) k) ^ 2 :=
-      _root_.tsum_le_tsum fun k ↦ pow_le_pow_left' (hpt k) 2
+      _root_.tsum_le_tsum fun k ↦ pow_le_pow_left (hpt k) 2
     _ = ENNReal.ofReal ((2 : ℝ) ^ (t / 2)) ^ 2 * ∑' k, (α ⋆ᵣ₊ β) k ^ 2 := by
       simp_rw [mul_pow, ENNReal.tsum_mul_left]
     _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (t / 2)) ^ 2 * ((∑' m, α m) ^ 2 * ∑' n, β n ^ 2) :=

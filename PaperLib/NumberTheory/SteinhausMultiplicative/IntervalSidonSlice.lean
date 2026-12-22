@@ -35,6 +35,12 @@ DFOOS full-interval Dirichlet Sidon upper bound:
 - `SteinhausMultiplicative.card_slice_sphere_le_roughOmegaShell`,
   `SteinhausMultiplicative.sum_norm_sphere_le_card_rpow_mul_bh`,
   `SteinhausMultiplicative.sum_norm_sphere_le_sqrt_card_mul_norm`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,48 +56,48 @@ namespace SteinhausMultiplicative
 
 /-- Projection of an exponent vector `α : Fin R → ℤ` onto the first `r₀ ≤ R` coordinates. -/
 def lowExpProj {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) : Fin r₀ → ℤ :=
-  fun j ↦ α ⟨j.1, lt_of_lt_of_le j.2 hr⟩
+  fun j ↦ α ⟨j.val, lt_of_lt_of_le j.isLt hr⟩
 
 /-- Definitional expansion of `lowExpProj`. -/
 lemma lowExpProj_def {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) :
-    lowExpProj hr α = fun j ↦ α ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by
+    lowExpProj hr α = fun j ↦ α ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by
   unfold lowExpProj; rfl
 
 /-- Coordinatewise evaluation of `lowExpProj`. -/
 @[simp] lemma lowExpProj_apply {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) (j : Fin r₀) :
-    lowExpProj hr α j = α ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by
+    lowExpProj hr α j = α ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by
   unfold lowExpProj; rfl
 
 /-- Projection of an exponent vector `α : Fin R → ℤ` onto the complementary `R - r₀` coordinates.
 -/
 def highExpProj {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) : Fin (R - r₀) → ℤ :=
-  fun j ↦ α ⟨r₀ + j.1, by omega⟩
+  fun j ↦ α ⟨r₀ + j.val, by omega⟩
 
 /-- Definitional expansion of `highExpProj`. -/
 lemma highExpProj_def {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) :
-    highExpProj hr α = fun j ↦ α ⟨r₀ + j.1, by omega⟩ := by
+    highExpProj hr α = fun j ↦ α ⟨r₀ + j.val, by omega⟩ := by
   unfold highExpProj; rfl
 
 /-- Coordinatewise evaluation of `highExpProj`. -/
 @[simp] lemma highExpProj_apply {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ) (j : Fin (R - r₀)) :
-    highExpProj hr α j = α ⟨r₀ + j.1, by omega⟩ := by
+    highExpProj hr α j = α ⟨r₀ + j.val, by omega⟩ := by
   unfold highExpProj; rfl
 
 /-- Concatenation of a low-coordinate vector `α₀ : Fin r₀ → ℤ` and a high-coordinate vector
 `β : Fin (R - r₀) → ℤ` into `Fin R → ℤ`. -/
 def spliceExpVec (r₀ R : ℕ) (α₀ : Fin r₀ → ℤ) (β : Fin (R - r₀) → ℤ) : Fin R → ℤ :=
-  fun j ↦ if hj : j.1 < r₀ then α₀ ⟨j.1, hj⟩ else β ⟨j.1 - r₀, by omega⟩
+  fun j ↦ if hj : j.val < r₀ then α₀ ⟨j.val, hj⟩ else β ⟨j.val - r₀, by omega⟩
 
 /-- Definitional expansion of `spliceExpVec`. -/
 lemma spliceExpVec_def (r₀ R : ℕ) (α₀ : Fin r₀ → ℤ) (β : Fin (R - r₀) → ℤ) :
     spliceExpVec r₀ R α₀ β =
-      fun j ↦ if hj : j.1 < r₀ then α₀ ⟨j.1, hj⟩ else β ⟨j.1 - r₀, by omega⟩ := by
+      fun j ↦ if hj : j.val < r₀ then α₀ ⟨j.val, hj⟩ else β ⟨j.val - r₀, by omega⟩ := by
   unfold spliceExpVec; rfl
 
 /-- Coordinatewise evaluation of `spliceExpVec`. -/
 lemma spliceExpVec_apply (r₀ R : ℕ) (α₀ : Fin r₀ → ℤ) (β : Fin (R - r₀) → ℤ) (j : Fin R) :
     spliceExpVec r₀ R α₀ β j =
-      if hj : j.1 < r₀ then α₀ ⟨j.1, hj⟩ else β ⟨j.1 - r₀, by omega⟩ := by
+      if hj : j.val < r₀ then α₀ ⟨j.val, hj⟩ else β ⟨j.val - r₀, by omega⟩ := by
   unfold spliceExpVec; rfl
 
 /-- Recombining `lowExpProj` and `highExpProj` via `spliceExpVec` recovers `α`. -/
@@ -106,14 +112,14 @@ lemma spliceExpVec_low_high {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ
 /-- Taking the low projection of a spliced vector recovers the low part. -/
 lemma lowExpProj_splice {r₀ R : ℕ} (hr : r₀ ≤ R) (α₀ : Fin r₀ → ℤ) (β : Fin (R - r₀) → ℤ) :
     lowExpProj hr (spliceExpVec r₀ R α₀ β) = α₀ := by
-  ext j; simp [lowExpProj, spliceExpVec, j.2]
+  ext j; simp [lowExpProj, spliceExpVec, j.isLt]
 
 /-- Taking the high projection of a spliced vector recovers the high part. -/
 lemma highExpProj_splice {r₀ R : ℕ} (hr : r₀ ≤ R) (α₀ : Fin r₀ → ℤ) (β : Fin (R - r₀) → ℤ) :
     highExpProj hr (spliceExpVec r₀ R α₀ β) = β := by
   ext j
   dsimp [highExpProj, spliceExpVec]
-  have hnot : ¬ (r₀ + j.1 < r₀) := by omega
+  have hnot : ¬ (r₀ + j.val < r₀) := by omega
   simp only [hnot, ↓reduceDIte]
   congr 1; ext; dsimp; omega
 
@@ -121,43 +127,43 @@ lemma highExpProj_splice {r₀ R : ℕ} (hr : r₀ ≤ R) (α₀ : Fin r₀ → 
 
 private def spliceCircle (r₀ R : ℕ) (u : Fin r₀ → Circle) (v : Fin (R - r₀) → Circle) :
     Fin R → Circle :=
-  fun j ↦ if hj : j.1 < r₀ then u ⟨j.1, hj⟩ else v ⟨j.1 - r₀, by omega⟩
+  fun j ↦ if hj : j.val < r₀ then u ⟨j.val, hj⟩ else v ⟨j.val - r₀, by omega⟩
 
 private lemma prod_spliceCircle_zpow {r₀ R : ℕ} (hr : r₀ ≤ R) (α : Fin R → ℤ)
     (u : Fin r₀ → Circle) (v : Fin (R - r₀) → Circle) :
     (∏ j : Fin R, (spliceCircle r₀ R u v j : ℂ) ^ (α j)) =
       (∏ i : Fin r₀, (u i : ℂ) ^ (lowExpProj hr α i)) *
         (∏ k : Fin (R - r₀), (v k : ℂ) ^ (highExpProj hr α k)) := by
-  let S_low : Finset (Fin R) := Finset.univ.filter fun j : Fin R ↦ j.1 < r₀
-  let S_high : Finset (Fin R) := Finset.univ.filter fun j : Fin R ↦ ¬ j.1 < r₀
+  let S_low : Finset (Fin R) := Finset.univ.filter fun j : Fin R ↦ j.val < r₀
+  let S_high : Finset (Fin R) := Finset.univ.filter fun j : Fin R ↦ ¬ j.val < r₀
   have hunion : (Finset.univ : Finset (Fin R)) = S_low ∪ S_high := by
     ext j
     simp only [Finset.mem_univ, Finset.mem_union, S_low, S_high, Finset.mem_filter, true_and,
       true_iff]
-    exact em (j.1 < r₀)
+    exact em (j.val < r₀)
   have hdisj : Disjoint S_low S_high :=
     Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
   rw [hunion, Finset.prod_union hdisj]
   congr 1
   · symm
-    refine Finset.prod_bij (fun (i : Fin r₀) _ ↦ (⟨i.1, lt_of_lt_of_le i.2 hr⟩ : Fin R))
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    refine Finset.prod_bij (fun (i : Fin r₀) _ ↦ (⟨i.val, lt_of_lt_of_le i.isLt hr⟩ : Fin R))
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
       (fun i _ ↦ ?_)
-    simp [spliceCircle, lowExpProj, i.2]
+    simp [spliceCircle, lowExpProj, i.isLt]
   · symm
-    refine Finset.prod_bij (fun (k : Fin (R - r₀)) _ ↦ (⟨r₀ + k.1, by omega⟩ : Fin R))
+    refine Finset.prod_bij (fun (k : Fin (R - r₀)) _ ↦ (⟨r₀ + k.val, by omega⟩ : Fin R))
       (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩)
       (fun k₁ _ k₂ _ h ↦ Fin.ext (by have := Fin.mk.inj h; omega))
       (fun j hj ↦ ?_)
       (fun k _ ↦ ?_)
-    · have hj_ge : ¬ j.1 < r₀ := (Finset.mem_filter.mp hj).2
-      refine ⟨⟨j.1 - r₀, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
-    · have hnot : ¬ (r₀ + k.1 < r₀) := by omega
+    · have hj_ge : ¬ j.val < r₀ := (Finset.mem_filter.mp hj).2
+      refine ⟨⟨j.val - r₀, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
+    · have hnot : ¬ (r₀ + k.val < r₀) := by omega
       simp only [spliceCircle, highExpProj, hnot, ↓reduceDIte]
-      have hidx : (⟨r₀ + k.1 - r₀, by omega⟩ : Fin (R - r₀)) = k :=
-        Fin.ext (Nat.add_sub_cancel_left r₀ k.1)
+      have hidx : (⟨r₀ + k.val - r₀, by omega⟩ : Fin (R - r₀)) = k :=
+        Fin.ext (Nat.add_sub_cancel_left r₀ k.val)
       rw [hidx]
 
 private lemma integrable_of_cont_haarProb {X E : Type*} [TopologicalSpace X] [CompactSpace X]
@@ -170,7 +176,7 @@ private lemma continuous_coe_zpow_circle (k : ℤ) : Continuous fun z : Circle �
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k :=
     funext fun z ↦ (Circle.coe_zpow z k).symm
-  rw [h]; exact (continuous_subtype_val.comp continuous_id).comp (continuous_zpow k)
+  rw [h]; exact (continuous_subtypeVal.comp continuous_id).comp (continuous_zpow k)
 
 private lemma continuous_pi_zpow {n : ℕ} (α : Fin n → ℤ) :
     Continuous fun z : Fin n → Circle ↦ ∏ j : Fin n, (z j : ℂ) ^ (α j) :=
@@ -362,7 +368,7 @@ theorem homogeneous_proj_bound {m n k : ℕ} (hk : k ≤ m) (c : (Fin n → ℤ)
 /-! ### 3. Rough-Shell Injection and Sphere `ℓ₁` Bounds -/
 
 private def evalHighPrimeProd (r₀ R : ℕ) (β : Fin (R - r₀) → ℤ) : ℕ :=
-  ∏ j : Fin (R - r₀), nthPrime (r₀ + j.1) ^ (β j).natAbs
+  ∏ j : Fin (R - r₀), nthPrime (r₀ + j.val) ^ (β j).natAbs
 
 private lemma evalHighPrimeProd_ne_zero (r₀ R : ℕ) (β : Fin (R - r₀) → ℤ) :
     evalHighPrimeProd r₀ R β ≠ 0 :=
@@ -370,16 +376,16 @@ private lemma evalHighPrimeProd_ne_zero (r₀ R : ℕ) (β : Fin (R - r₀) → 
 
 private lemma factorization_evalHighPrimeProd (r₀ R : ℕ) (β : Fin (R - r₀) → ℤ)
     (j : Fin (R - r₀)) :
-    (evalHighPrimeProd r₀ R β).factorization (nthPrime (r₀ + j.1)) = (β j).natAbs := by
+    (evalHighPrimeProd r₀ R β).factorization (nthPrime (r₀ + j.val)) = (β j).natAbs := by
   dsimp [evalHighPrimeProd]
   rw [Nat.factorization_prod (fun i _ ↦ pow_ne_zero _ (prime_nthPrime _).ne_zero),
-    Finset.sum_apply']
+    sum_apply]
   rw [Finset.sum_eq_single j]
-  · simp [(prime_nthPrime (r₀ + j.1)).factorization]
+  · simp [(prime_nthPrime (r₀ + j.val)).factorization]
   · intro i _ hne
-    have hp_ne : nthPrime (r₀ + i.1) ≠ nthPrime (r₀ + j.1) :=
+    have hp_ne : nthPrime (r₀ + i.val) ≠ nthPrime (r₀ + j.val) :=
       nthPrime_strictMono.injective.ne (by intro h; apply hne; ext; omega)
-    simp [(prime_nthPrime (r₀ + i.1)).factorization, hp_ne]
+    simp [(prime_nthPrime (r₀ + i.val)).factorization, hp_ne]
   · exact fun h ↦ absurd (Finset.mem_univ j) h
 
 private lemma evalHighPrimeProd_injOn {r₀ R k : ℕ} :
@@ -412,14 +418,15 @@ private lemma primeFactors_evalHighPrimeProd_gt {N₀ r₀ R : ℕ}
     ∀ p ∈ (evalHighPrimeProd r₀ R β).primeFactors, N₀ < p := by
   intro p hp
   have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hp_dvd : p ∣ ∏ j : Fin (R - r₀), nthPrime (r₀ + j.1) ^ (β j).natAbs :=
+  have hp_dvd : p ∣ ∏ j : Fin (R - r₀), nthPrime (r₀ + j.val) ^ (β j).natAbs :=
     Nat.dvd_of_mem_primeFactors hp
   obtain ⟨j, _, hj_dvd⟩ := Prime.exists_mem_finset_dvd hp_prime.prime hp_dvd
-  have hp_eq : p = nthPrime (r₀ + j.1) :=
+  have hp_eq : p = nthPrime (r₀ + j.val) :=
     (Nat.prime_dvd_prime_iff_eq hp_prime (prime_nthPrime _)).mp (hp_prime.dvd_of_dvd_pow hj_dvd)
   rw [hp_eq]
   by_contra hle
-  have hlt : r₀ + j.1 < Nat.primeCounting N₀ := nthPrime_le_iff_lt_primeCounting.mp (not_lt.mp hle)
+  have hlt : r₀ + j.val < Nat.primeCounting N₀ :=
+      nthPrime_le_iff_lt_primeCounting.mp (not_lt.mp hle)
   omega
 
 private lemma evalHighPrimeProd_dvd_of_highExpProj {r₀ R n : ℕ} (hr : r₀ ≤ R) (hn0 : n ≠ 0)
@@ -430,15 +437,15 @@ private lemma evalHighPrimeProd_dvd_of_highExpProj {r₀ R n : ℕ} (hr : r₀ �
   intro p
   by_cases hp : p ∈ (evalHighPrimeProd r₀ R β).primeFactors
   · have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hp_dvd : p ∣ ∏ j : Fin (R - r₀), nthPrime (r₀ + j.1) ^ (β j).natAbs :=
+    have hp_dvd : p ∣ ∏ j : Fin (R - r₀), nthPrime (r₀ + j.val) ^ (β j).natAbs :=
       Nat.dvd_of_mem_primeFactors hp
     obtain ⟨j, _, hj_dvd⟩ := Prime.exists_mem_finset_dvd hp_prime.prime hp_dvd
-    have hp_eq : p = nthPrime (r₀ + j.1) :=
+    have hp_eq : p = nthPrime (r₀ + j.val) :=
       (Nat.prime_dvd_prime_iff_eq hp_prime (prime_nthPrime _)).mp (hp_prime.dvd_of_dvd_pow hj_dvd)
     rw [hp_eq, factorization_evalHighPrimeProd]
-    have hj : truncExpVec R n ⟨r₀ + j.1, by omega⟩ = β j := congrFun hβ_eq j
+    have hj : truncExpVec R n ⟨r₀ + j.val, by omega⟩ = β j := congrFun hβ_eq j
     rw [truncExpVec_apply, primeExpFinsupp_apply] at hj
-    have heq : (β j).natAbs = n.factorization (nthPrime (r₀ + j.1)) :=
+    have heq : (β j).natAbs = n.factorization (nthPrime (r₀ + j.val)) :=
       Int.ofNat.inj ((Int.natAbs_of_nonneg (hβ_nn j)).trans hj.symm)
     omega
   · have hz : (evalHighPrimeProd r₀ R β).factorization p = 0 :=

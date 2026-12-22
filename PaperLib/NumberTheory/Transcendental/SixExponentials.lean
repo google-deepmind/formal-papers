@@ -111,7 +111,7 @@ private lemma linearIndependent_rat_log_two_three_five :
 
 private lemma isAlgebraic_exp_natCast_mul_log {m n : ℕ} (hn : 0 < n) :
     IsAlgebraic ℚ (Complex.exp ((m : ℂ) * (Real.log (n : ℝ) : ℂ))) := by
-  rw [Complex.exp_nat_mul, ← Complex.ofReal_exp, Real.exp_log (Nat.cast_pos.mpr hn),
+  rw [Complex.exp_natCast_mul, ← Complex.ofReal_exp, Real.exp_log (Nat.cast_pos.mpr hn),
     Complex.ofReal_natCast]
   exact (isAlgebraic_natCast n).pow m
 
@@ -162,7 +162,7 @@ private lemma map_sixExpMonomial {R : Type*} [CommRing R] (σ : R →+* ℂ)
     (p : Fin 2 → ℕ) (u : Fin 3 → ℕ) :
     σ (sixExpMonomial α p u) =
       Complex.exp ((∑ j : Fin 2, (p j : ℂ) * x j) * (∑ k : Fin 3, (u k : ℂ) * y k)) := by
-  simp only [sixExpMonomial, map_prod, map_pow, hα, ← Complex.exp_nat_mul, ← Complex.exp_sum]
+  simp only [sixExpMonomial, map_prod, map_pow, hα, ← Complex.exp_natCast_mul, ← Complex.exp_sum]
   congr 1
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -423,7 +423,7 @@ private lemma norm_sixExpFn_le {x : Fin 2 → ℂ} {y : Fin 3 → ℂ}
     simp only [T]
     ring
   simp only [Finset.sum_const, smul_eq_mul, mul_one, hZ_card, hratio,
-    ← Real.exp_nat_mul, mul_neg_one] at hsch
+    ← Real.exp_natCast_mul, mul_neg_one] at hsch
   refine hsch.trans_eq ?_
   rw [mul_assoc, ← Real.exp_add]
   push_cast
@@ -838,24 +838,21 @@ theorem not_hasMatrixExponentials_one_three : ¬ expAddChar.HasMatrixExponential
   · intro j k
     fin_cases j
     fin_cases k
-    · change ¬ Transcendental ℚ (Complex.exp ((Real.log 2 : ℂ) * 1))
+    · change IsAlgebraic ℚ (Complex.exp ((Real.log 2 : ℂ) * 1))
       rw [mul_one]
-      exact not_not.mpr
-        (by simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 2) (by omega))
-    · change ¬ Transcendental ℚ
+      simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 2) (by omega)
+    · change IsAlgebraic ℚ
         (Complex.exp ((Real.log 2 : ℂ) * ((Real.log 3 / Real.log 2 : ℝ) : ℂ)))
       have hprod : (Real.log 2 : ℂ) * ((Real.log 3 / Real.log 2 : ℝ) : ℂ) = (Real.log 3 : ℂ) := by
         rw [← Complex.ofReal_mul, mul_div_cancel₀ _ hlog2_pos.ne']
       rw [hprod]
-      exact not_not.mpr
-        (by simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 3) (by omega))
-    · change ¬ Transcendental ℚ
+      simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 3) (by omega)
+    · change IsAlgebraic ℚ
         (Complex.exp ((Real.log 2 : ℂ) * ((Real.log 5 / Real.log 2 : ℝ) : ℂ)))
       have hprod : (Real.log 2 : ℂ) * ((Real.log 5 / Real.log 2 : ℝ) : ℂ) = (Real.log 5 : ℂ) := by
         rw [← Complex.ofReal_mul, mul_div_cancel₀ _ hlog2_pos.ne']
       rw [hprod]
-      exact not_not.mpr
-        (by simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 5) (by omega))
+      simpa using isAlgebraic_exp_natCast_mul_log (m := 1) (n := 5) (by omega)
 
 /-- Dimension-sharpness counterexample: the $(3 \times 1)$-exponentials property fails on
 $(\mathbb{C}, \exp)$. -/

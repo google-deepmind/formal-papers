@@ -42,6 +42,8 @@ down-set slicing method of Green and Tao (2006).
   Q. J. Math. **57** (2006), no. 4, 495–504.
 * T. Tao and V. Vu, *Additive Combinatorics*, Cambridge Studies in Advanced Mathematics **105**,
   Cambridge University Press, 2006.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 open scoped Pointwise
@@ -225,10 +227,10 @@ theorem two_pow_mul_card_le_card_add_self_of_isDownSet {ι : Type*} [Fintype ι]
 /-! ### Fiberwise slicing down-set Brunn–Minkowski bound inside a box -/
 
 private def piOut {ι : Type*} (S : Finset ι) (x : ι → ℤ) : {j : ι // j ∉ S} → ℤ :=
-  fun j ↦ x j.1
+  fun j ↦ x j.val
 
 private def piIn {ι : Type*} (S : Finset ι) (x : ι → ℤ) : {j : ι // j ∈ S} → ℤ :=
-  fun j ↦ x j.1
+  fun j ↦ x j.val
 
 private def slice {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Finset ι) (B : Finset (ι → ℤ))
     (y : {j : ι // j ∉ S} → ℤ) : Finset ({j : ι // j ∈ S} → ℤ) :=
@@ -273,19 +275,20 @@ private lemma isDownSet_slice {ι : Type*} [Fintype ι] [DecidableEq ι]
   intro u hu
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu
   obtain ⟨hxB, hxy⟩ := Finset.mem_filter.mp hx
-  have hBi := (Finset.isCoordDownSet_iff).mp ((Finset.isDownSet_iff).mp hB i.1)
+  have hBi := (Finset.isCoordDownSet_iff).mp ((Finset.isDownSet_iff).mp hB i.val)
   obtain ⟨n, hxn, hupd⟩ := hBi x hxB
   refine ⟨n, hxn, fun m hm ↦ ?_⟩
-  refine Finset.mem_image.mpr ⟨Function.update x i.1 (m : ℤ), Finset.mem_filter.mpr ⟨hupd m hm, ?_⟩,
+  refine Finset.mem_image.mpr ⟨Function.update x i.val
+      (m : ℤ), Finset.mem_filter.mpr ⟨hupd m hm, ?_⟩,
     ?_⟩
   · funext j
-    have hne : j.1 ≠ i.1 := fun h ↦ j.2 (h ▸ i.2)
+    have hne : j.val ≠ i.val := fun h ↦ j.property (h ▸ i.property)
     simpa [piOut, Function.update_of_ne hne] using congrFun hxy j
   · funext k
     by_cases hki : k = i
     · subst hki
       simp [piIn]
-    · have hne : k.1 ≠ i.1 := fun h ↦ hki (Subtype.ext h)
+    · have hne : k.val ≠ i.val := fun h ↦ hki (Subtype.ext h)
       simp [piIn, Function.update_of_ne hne, Function.update_of_ne hki]
 
 private lemma sum_card_slice_add_self_le {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -299,8 +302,8 @@ private lemma sum_card_slice_add_self_le {ι : Type*} [Fintype ι] [DecidableEq 
     refine Finset.card_image_of_injOn ?_
     intro z₁ _ z₂ _ hglue
     funext k
-    have hk := congrFun hglue k.1
-    simpa [glue, k.2] using hk
+    have hk := congrFun hglue k.val
+    simpa [glue, k.property] using hk
   have hsub : Y.biUnion T ⊆ B + B := by
     intro w hw
     obtain ⟨y, _, hwT⟩ := Finset.mem_biUnion.mp hw
@@ -328,10 +331,10 @@ private lemma sum_card_slice_add_self_le {ι : Type*} [Fintype ι] [DecidableEq 
     obtain ⟨z₁, _, rfl⟩ := Finset.mem_image.mp hw₁
     obtain ⟨z₂, _, hglue⟩ := Finset.mem_image.mp hw₂
     funext j
-    have hj := congrFun hglue j.1
+    have hj := congrFun hglue j.val
     dsimp [glue] at hj
     split_ifs at hj with h
-    · exact absurd h j.2
+    · exact absurd h j.property
     · change y₂ j + y₂ j = y₁ j + y₁ j at hj
       omega
   calc
@@ -345,13 +348,13 @@ private lemma card_slice_add_self_filter_zero_le {ι : Type*} [Fintype ι] [Deci
     (hBox : ∀ x ∈ B, ∀ j, 0 ≤ x j ∧ x j ≤ (L j : ℤ))
     (y : {j : ι // j ∉ S} → ℤ) (i : {j : ι // j ∈ S}) :
     #((slice S B y + slice S B y).filter fun z ↦ z i = 0) ≤
-      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) := by
-  have hbox_slice : ∀ u ∈ slice S B y, ∀ k : {j : ι // j ∈ S}, 0 ≤ u k ∧ u k ≤ (L k.1 : ℤ) := by
+      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) := by
+  have hbox_slice : ∀ u ∈ slice S B y, ∀ k : {j : ι // j ∈ S}, 0 ≤ u k ∧ u k ≤ (L k.val : ℤ) := by
     intro u hu k
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu
-    exact hBox x (Finset.mem_filter.mp hx).1 k.1
+    exact hBox x (Finset.mem_filter.mp hx).1 k.val
   let F : {j : ι // j ∈ S} → Finset ℤ :=
-    fun k ↦ if k = i then ({0} : Finset ℤ) else Finset.Icc (0 : ℤ) (2 * (L k.1 : ℤ))
+    fun k ↦ if k = i then ({0} : Finset ℤ) else Finset.Icc (0 : ℤ) (2 * (L k.val : ℤ))
   have hsub : ((slice S B y + slice S B y).filter fun z ↦ z i = 0) ⊆ Fintype.piFinset F := by
     intro z hz
     obtain ⟨hzadd, hzi⟩ := Finset.mem_filter.mp hz
@@ -365,19 +368,19 @@ private lemma card_slice_add_self_filter_zero_le {ι : Type*} [Fintype ι] [Deci
       have h2 := hbox_slice u₂ hu₂ k
       refine Finset.mem_Icc.mpr ⟨?_, ?_⟩
       · change 0 ≤ u₁ k + u₂ k; omega
-      · change u₁ k + u₂ k ≤ 2 * (L k.1 : ℤ); omega
+      · change u₁ k + u₂ k ≤ 2 * (L k.val : ℤ); omega
   calc
     #((slice S B y + slice S B y).filter fun z ↦ z i = 0)
         ≤ #(Fintype.piFinset F) := Finset.card_le_card hsub
     _ = ∏ k : {j : ι // j ∈ S}, #(F k) := Fintype.card_piFinset F
     _ = #(F i) * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, #(F k) :=
         (Finset.mul_prod_erase Finset.univ (fun k ↦ #(F k)) (Finset.mem_univ i)).symm
-    _ = ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) := by
+    _ = ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) := by
         have hFi : #(F i) = 1 := by simp [F]
         rw [hFi, one_mul]
         refine Finset.prod_congr rfl fun k hk ↦ ?_
         have hki : k ≠ i := (Finset.mem_erase.mp hk).1
-        have hFk : F k = Finset.Icc (0 : ℤ) (2 * (L k.1 : ℤ)) :=
+        have hFk : F k = Finset.Icc (0 : ℤ) (2 * (L k.val : ℤ)) :=
           ite_eq_right_iff.mpr fun h ↦ absurd h hki
         rw [hFk, Int.card_Icc]
         omega
@@ -385,39 +388,39 @@ private lemma card_slice_add_self_filter_zero_le {ι : Type*} [Fintype ι] [Deci
 private lemma card_image_piOut_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     {S : Finset ι} {B : Finset (ι → ℤ)} {L : ι → ℕ}
     (hBox : ∀ x ∈ B, ∀ j, 0 ≤ x j ∧ x j ≤ (L j : ℤ)) :
-    #(B.image (piOut S)) ≤ ∏ j : {j : ι // j ∉ S}, (L j.1 + 1) := by
-  let G : {j : ι // j ∉ S} → Finset ℤ := fun j ↦ Finset.Icc (0 : ℤ) (L j.1 : ℤ)
+    #(B.image (piOut S)) ≤ ∏ j : {j : ι // j ∉ S}, (L j.val + 1) := by
+  let G : {j : ι // j ∉ S} → Finset ℤ := fun j ↦ Finset.Icc (0 : ℤ) (L j.val : ℤ)
   have hsub : B.image (piOut S) ⊆ Fintype.piFinset G := by
     intro y hy
     obtain ⟨x, hxB, rfl⟩ := Finset.mem_image.mp hy
-    exact Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_Icc.mpr (hBox x hxB j.1)
+    exact Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_Icc.mpr (hBox x hxB j.val)
   calc
     #(B.image (piOut S)) ≤ #(Fintype.piFinset G) := Finset.card_le_card hsub
     _ = ∏ j : {j : ι // j ∉ S}, #(G j) := Fintype.card_piFinset G
-    _ = ∏ j : {j : ι // j ∉ S}, (L j.1 + 1) := by
+    _ = ∏ j : {j : ι // j ∉ S}, (L j.val + 1) := by
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         simp only [G, Int.card_Icc]
         omega
 
 private lemma prod_box_slice_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     (L : ι → ℕ) (S : Finset ι) (i : {j : ι // j ∈ S}) :
-    (L i.1 + 1) *
-        ((∏ j : {j : ι // j ∉ S}, (L j.1 + 1)) *
-          (∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1))) ≤
+    (L i.val + 1) *
+        ((∏ j : {j : ι // j ∉ S}, (L j.val + 1)) *
+          (∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1))) ≤
       2 ^ #S * ∏ j : ι, (L j + 1) := by
   have hstep1 :
-      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) ≤
+      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) ≤
         2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) *
-          ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1) := by
+          ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1) := by
     calc
-      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1)
-          ≤ ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * (L k.1 + 1)) :=
+      ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1)
+          ≤ ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * (L k.val + 1)) :=
             Finset.prod_le_prod fun _ _ ↦ by omega
       _ = (∏ _k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, 2) *
-            ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1) :=
+            ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1) :=
             Finset.prod_mul_distrib
       _ = 2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) *
-            ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1) := by
+            ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1) := by
             rw [Finset.prod_const]
   have hpow : 2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) ≤ 2 ^ #S := by
     refine Nat.pow_le_pow_right (by norm_num) ?_
@@ -427,15 +430,15 @@ private lemma prod_box_slice_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     simp only [Finset.card_univ, Fintype.card_coe] at h1
     exact h1
   have hprod_S :
-      (L i.1 + 1) * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1) =
+      (L i.val + 1) * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1) =
         ∏ j ∈ S, (L j + 1) := by
-    rw [Finset.mul_prod_erase Finset.univ (fun k : {j : ι // j ∈ S} ↦ L k.1 + 1)
+    rw [Finset.mul_prod_erase Finset.univ (fun k : {j : ι // j ∈ S} ↦ L k.val + 1)
       (Finset.mem_univ i)]
     exact Finset.prod_coe_sort S (fun j ↦ L j + 1)
   have hprod_Sc :
-      ∏ j : {j : ι // j ∉ S}, (L j.1 + 1) = ∏ j ∈ Sᶜ, (L j + 1) := by
+      ∏ j : {j : ι // j ∉ S}, (L j.val + 1) = ∏ j ∈ Sᶜ, (L j + 1) := by
     have heq :
-        ∏ j : {j : ι // j ∉ S}, (L j.1 + 1) = ∏ j : {j : ι // j ∈ Sᶜ}, (L j.1 + 1) :=
+        ∏ j : {j : ι // j ∉ S}, (L j.val + 1) = ∏ j : {j : ι // j ∈ Sᶜ}, (L j.val + 1) :=
       Fintype.prod_equiv (Equiv.subtypeEquivRight fun j ↦ (Finset.mem_compl).symm) _ _ fun _ ↦ rfl
     rw [heq]
     exact Finset.prod_coe_sort Sᶜ (fun j ↦ L j + 1)
@@ -443,18 +446,18 @@ private lemma prod_box_slice_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
       (∏ j ∈ Sᶜ, (L j + 1)) * (∏ j ∈ S, (L j + 1)) = ∏ j : ι, (L j + 1) :=
     Finset.prod_compl_mul_prod S (fun j ↦ L j + 1)
   calc
-    (L i.1 + 1) *
-        ((∏ j : {j : ι // j ∉ S}, (L j.1 + 1)) *
-          (∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1)))
-        ≤ (L i.1 + 1) *
-            ((∏ j : {j : ι // j ∉ S}, (L j.1 + 1)) *
+    (L i.val + 1) *
+        ((∏ j : {j : ι // j ∉ S}, (L j.val + 1)) *
+          (∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1)))
+        ≤ (L i.val + 1) *
+            ((∏ j : {j : ι // j ∉ S}, (L j.val + 1)) *
               (2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) *
-                ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1))) :=
+                ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1))) :=
           Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hstep1)
     _ = 2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) *
-          ((∏ j : {j : ι // j ∉ S}, (L j.1 + 1)) *
-            ((L i.1 + 1) *
-              ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.1 + 1))) := by ring
+          ((∏ j : {j : ι // j ∉ S}, (L j.val + 1)) *
+            ((L i.val + 1) *
+              ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (L k.val + 1))) := by ring
     _ = 2 ^ #((Finset.univ : Finset {j : ι // j ∈ S}).erase i) * ∏ j : ι, (L j + 1) := by
           rw [hprod_S, hprod_Sc, hprod_all]
     _ ≤ 2 ^ #S * ∏ j : ι, (L j + 1) := Nat.mul_le_mul_right _ hpow
@@ -514,37 +517,37 @@ theorem two_pow_mul_card_le_card_add_self_add_box_slice_error {ι : Type*} [Fint
   have hterm :
       ∀ i : {j : ι // j ∈ S},
         (∑ y ∈ Y, (#((slice S B y + slice S B y).filter fun z ↦ z i = 0) : ℝ)) ≤
-          (2 : ℝ) ^ #S * (∏ j : ι, ((L j : ℝ) + 1)) * ((L i.1 : ℝ) + 1)⁻¹ := by
+          (2 : ℝ) ^ #S * (∏ j : ι, ((L j : ℝ) + 1)) * ((L i.val : ℝ) + 1)⁻¹ := by
     intro i
     have hnat_i :
-        (L i.1 + 1) * ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0) ≤
+        (L i.val + 1) * ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0) ≤
           2 ^ #S * ∏ j : ι, (L j + 1) := by
       have h1 :
           ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0) ≤
-            #Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) := by
+            #Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) := by
         calc
           ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0)
               ≤ ∑ _y ∈ Y,
-                  ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) :=
+                  ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) :=
                 Finset.sum_le_sum fun y _ ↦ card_slice_add_self_filter_zero_le hBox y i
-          _ = #Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1) := by
+          _ = #Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1) := by
                 rw [Finset.sum_const, smul_eq_mul]
       calc
-        (L i.1 + 1) * ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0)
-            ≤ (L i.1 + 1) *
-                (#Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1)) :=
+        (L i.val + 1) * ∑ y ∈ Y, #((slice S B y + slice S B y).filter fun z ↦ z i = 0)
+            ≤ (L i.val + 1) *
+                (#Y * ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1)) :=
               Nat.mul_le_mul_left _ h1
-        _ ≤ (L i.1 + 1) *
-              ((∏ j : {j : ι // j ∉ S}, (L j.1 + 1)) *
-                ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.1 + 1)) :=
+        _ ≤ (L i.val + 1) *
+              ((∏ j : {j : ι // j ∉ S}, (L j.val + 1)) *
+                ∏ k ∈ (Finset.univ : Finset {j : ι // j ∈ S}).erase i, (2 * L k.val + 1)) :=
               Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (card_image_piOut_le hBox))
         _ ≤ 2 ^ #S * ∏ j : ι, (L j + 1) := prod_box_slice_bound L S i
     have hreal_i :
-        ((L i.1 : ℝ) + 1) *
+        ((L i.val : ℝ) + 1) *
             (∑ y ∈ Y, (#((slice S B y + slice S B y).filter fun z ↦ z i = 0) : ℝ)) ≤
           (2 : ℝ) ^ #S * ∏ j : ι, ((L j : ℝ) + 1) := by
       exact_mod_cast hnat_i
-    have hpos : (0 : ℝ) < (L i.1 : ℝ) + 1 := by positivity
+    have hpos : (0 : ℝ) < (L i.val : ℝ) + 1 := by positivity
     have hdiv := (le_div_iff₀' hpos).mpr hreal_i
     simpa [div_eq_mul_inv] using hdiv
   have hsum_err :
@@ -557,14 +560,14 @@ theorem two_pow_mul_card_le_card_add_self_add_box_slice_error {ι : Type*} [Fint
       (2 : ℝ) ^ #S * ∑ i : {j : ι // j ∈ S},
             (∑ y ∈ Y, (#((slice S B y + slice S B y).filter fun z ↦ z i = 0) : ℝ))
           ≤ (2 : ℝ) ^ #S * ∑ i : {j : ι // j ∈ S},
-              ((2 : ℝ) ^ #S * (∏ j : ι, ((L j : ℝ) + 1)) * ((L i.1 : ℝ) + 1)⁻¹) := by
+              ((2 : ℝ) ^ #S * (∏ j : ι, ((L j : ℝ) + 1)) * ((L i.val : ℝ) + 1)⁻¹) := by
             refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hterm i) (by positivity)
       _ = (2 : ℝ) ^ #S *
             (((2 : ℝ) ^ #S * (∏ j : ι, ((L j : ℝ) + 1))) *
-              ∑ i : {j : ι // j ∈ S}, ((L i.1 : ℝ) + 1)⁻¹) := by
+              ∑ i : {j : ι // j ∈ S}, ((L i.val : ℝ) + 1)⁻¹) := by
             rw [← Finset.mul_sum]
       _ = (2 : ℝ) ^ (2 * #S) * (∏ j : ι, ((L j : ℝ) + 1)) *
-            ∑ i : {j : ι // j ∈ S}, ((L i.1 : ℝ) + 1)⁻¹ := by
+            ∑ i : {j : ι // j ∈ S}, ((L i.val : ℝ) + 1)⁻¹ := by
             rw [← mul_assoc, ← mul_assoc, hpow2]
       _ = (2 : ℝ) ^ (2 * #S) * (∏ j : ι, ((L j : ℝ) + 1)) * ∑ i ∈ S, ((L i : ℝ) + 1)⁻¹ := by
             rw [Finset.sum_coe_sort S (fun i ↦ ((L i : ℝ) + 1)⁻¹)]

@@ -48,6 +48,11 @@ categorical equivalences.
   topological functors, equivalence invariance, duality, and completeness/cocompleteness lifting.
 - `PaperLib.CategoryTheory.MarkedSet.instIsTopologicalFunctor`: positive and negative nontrivial
   witnesses.
+
+## References
+
+* Partha Pratim Ghosh, *Internal Neighbourhood Structures III: Finite Sum of Subobjects*,
+  arXiv:2012.03125 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ attribute [scoped instance] IsTopologicalFunctor.toFaithful
           ∀ (A₁ A₂ : A) (e₁ : U.obj A₁ = x) (e₂ : U.obj A₂ = x)
             (a₁ : ∀ i, A₁ ⟶ B i) (a₂ : ∀ i, A₂ ⟶ B i),
             IsInitialSourceLift U f A₁ e₁ a₁ → IsInitialSourceLift U f A₂ e₂ a₂ → A₁ = A₂ :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.toFaithful, h.exists_unique_initialSourceLift⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 private lemma sigma_hom_eq {x : X} {C₁ C₂ : A} {φ₁ : x ⟶ U.obj C₁} {φ₂ : x ⟶ U.obj C₂}
     (h : (⟨C₁, φ₁⟩ : Σ C : A, x ⟶ U.obj C) = ⟨C₂, φ₂⟩) :
@@ -201,7 +206,7 @@ lemma exists_initialSourceLift_sort (f : ∀ i : ι, x ⟶ U.obj (B i)) :
   let J : Type (max u₁ v₂) :=
     { p : Σ C : A, x ⟶ U.obj C // ∃ i : ι, (⟨B i, f i⟩ : Σ C : A, x ⟶ U.obj C) = p }
   obtain ⟨A₀, e, aJ, hJ⟩ := (IsTopologicalFunctor.exists_unique_initialSourceLift (U := U)
-    (B := fun p : J ↦ p.1.1) (fun p : J ↦ p.1.2)).1
+    (B := fun p : J ↦ p.val.1) (fun p : J ↦ p.val.2)).1
   refine ⟨A₀, e, fun i ↦ aJ ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩,
     ⟨fun i ↦ hJ.map_eq ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩, fun C g ↦
       (hJ.exists_lift_iff g).trans ⟨fun h i ↦ h ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩, ?_⟩⟩⟩
@@ -215,18 +220,19 @@ lemma eq_of_isInitialSourceLift {f : ∀ i : ι, x ⟶ U.obj (B i)} {A₁ A₂ :
     { p : Σ C : A, x ⟶ U.obj C // ∃ i : ι, (⟨B i, f i⟩ : Σ C : A, x ⟶ U.obj C) = p }
   have mkInit : ∀ {A₀ : A} {e : U.obj A₀ = x} {a : ∀ i : ι, A₀ ⟶ B i},
       IsInitialSourceLift U f A₀ e a →
-      ∃ aJ : ∀ p : J, A₀ ⟶ p.1.1, IsInitialSourceLift U (fun p : J ↦ p.1.2) A₀ e aJ := by
+      ∃ aJ : ∀ p : J, A₀ ⟶ p.val.1, IsInitialSourceLift U (fun p : J ↦ p.val.2) A₀ e aJ := by
     intro A₀ e a hInit
-    let aJ (p : J) : A₀ ⟶ p.1.1 := a p.2.choose ≫ eqToHom (congrArg Sigma.fst p.2.choose_spec)
-    have hmap (p : J) : U.map (aJ p) = eqToHom e ≫ p.1.2 := by
+    let aJ (p : J) : A₀ ⟶ p.val.1 :=
+        a p.property.choose ≫ eqToHom (congrArg Sigma.fst p.property.choose_spec)
+    have hmap (p : J) : U.map (aJ p) = eqToHom e ≫ p.val.2 := by
       dsimp [aJ]; rw [Functor.map_comp, hInit.map_eq, eqToHom_map, assoc]
-      exact congrArg (eqToHom e ≫ ·) (sigma_hom_eq U p.2.choose_spec)
+      exact congrArg (eqToHom e ≫ ·) (sigma_hom_eq U p.property.choose_spec)
     refine ⟨aJ, hmap, fun C g ↦ ⟨fun ⟨k, hk⟩ p ↦ ⟨k ≫ aJ p, by rw [Functor.map_comp, hk]⟩,
       fun hw ↦ hInit.exists_lift g fun i ↦ ?_⟩⟩
     obtain ⟨w, hwi⟩ := hw ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩; exact ⟨w, hwi.trans (by rw [hmap, hInit.map_eq])⟩
   obtain ⟨a₁J, h₁J⟩ := mkInit h₁; obtain ⟨a₂J, h₂J⟩ := mkInit h₂
   exact (IsTopologicalFunctor.exists_unique_initialSourceLift (U := U)
-    (B := fun p : J ↦ p.1.1) (fun p : J ↦ p.1.2)).2 A₁ A₂ e₁ e₂ a₁J a₂J h₁J h₂J
+    (B := fun p : J ↦ p.val.1) (fun p : J ↦ p.val.2)).2 A₁ A₂ e₁ e₂ a₁J a₂J h₁J h₂J
 
 /-- Chosen lifted object `A₀ : A` of a `U`-structured source `f`. -/
 @[expose] noncomputable def initialLiftObj (f : ∀ i : ι, x ⟶ U.obj (B i)) : A :=
@@ -264,29 +270,29 @@ variable {A : Type u₁} [Category.{v₁} A] {X : Type u₂} [Category.{v₂} X]
 /-- The fibre of `U : A ⥤ X` over `x : X`, consisting of objects `B : A` with `U.obj B = x`. -/
 @[expose] def Fibre (U : A ⥤ X) (x : X) : Type u₁ := { B : A // U.obj B = x }
 
-@[ext] lemma Fibre.ext {x : X} {B C : Fibre U x} (h : B.1 = C.1) : B = C := Subtype.ext h
+@[ext] lemma Fibre.ext {x : X} {B C : Fibre U x} (h : B.val = C.val) : B = C := Subtype.ext h
 
 /-- The canonical preorder on `Fibre U x`. -/
 instance instPreorderFibre (x : X) : Preorder (Fibre U x) where
-  le B C := ∃ h : B.1 ⟶ C.1, U.map h = eqToHom (B.2.trans C.2.symm)
-  le_refl B := ⟨𝟙 B.1, by simp⟩
+  le B C := ∃ h : B.val ⟶ C.val, U.map h = eqToHom (B.property.trans C.property.symm)
+  le_refl B := ⟨𝟙 B.val, by simp⟩
   le_trans _ _ _ := fun ⟨h₁, hh₁⟩ ⟨h₂, hh₂⟩ ↦ ⟨h₁ ≫ h₂, by simp [hh₁, hh₂]⟩
 
 @[grind =]
 lemma Fibre.le_iff {x : X} {B C : Fibre U x} :
-    B ≤ C ↔ ∃ h : B.1 ⟶ C.1, U.map h = eqToHom (B.2.trans C.2.symm) := Iff.rfl
+    B ≤ C ↔ ∃ h : B.val ⟶ C.val, U.map h = eqToHom (B.property.trans C.property.symm) := Iff.rfl
 
 /-- When `U` is a topological functor, `Fibre U x` is partially ordered (amnesticity). -/
 instance instPartialOrderFibre [IsTopologicalFunctor U] (x : X) : PartialOrder (Fibre U x) where
   __ := instPreorderFibre U x
   le_antisymm B C hBC hCB := by
     obtain ⟨h₁, hh₁⟩ := hBC; obtain ⟨h₂, hh₂⟩ := hCB
-    have h₁Init : IsInitialSourceLift U (B := fun _ : PUnit.{1} ↦ B.1)
-        (fun _ ↦ eqToHom B.2.symm) B.1 B.2 (fun _ ↦ 𝟙 B.1) :=
+    have h₁Init : IsInitialSourceLift U (B := fun _ : PUnit.{1} ↦ B.val)
+        (fun _ ↦ eqToHom B.property.symm) B.val B.property (fun _ ↦ 𝟙 B.val) :=
       ⟨fun _ ↦ by simp, fun _ _ ↦ ⟨fun ⟨k, hk⟩ _ ↦ ⟨k, by simpa using hk⟩,
         fun hw ↦ let ⟨w, hw'⟩ := hw PUnit.unit; ⟨w, by simpa using hw'⟩⟩⟩
-    have h₂Init : IsInitialSourceLift U (B := fun _ : PUnit.{1} ↦ B.1)
-        (fun _ ↦ eqToHom B.2.symm) C.1 C.2 (fun _ ↦ h₂) :=
+    have h₂Init : IsInitialSourceLift U (B := fun _ : PUnit.{1} ↦ B.val)
+        (fun _ ↦ eqToHom B.property.symm) C.val C.property (fun _ ↦ h₂) :=
       ⟨fun _ ↦ by rw [hh₂, eqToHom_trans], fun _ _ ↦
         ⟨fun ⟨k, hk⟩ _ ↦ ⟨k ≫ h₂, by rw [Functor.map_comp, hk]⟩, fun hw ↦
           let ⟨w, hw'⟩ := hw PUnit.unit
@@ -297,22 +303,23 @@ instance instPartialOrderFibre [IsTopologicalFunctor U] (x : X) : PartialOrder (
 /-- Infimum operation on `Fibre U x` given by initial source lifting. -/
 noncomputable instance instInfSetFibre [IsTopologicalFunctor U] (x : X) : InfSet (Fibre U x) where
   sInf S :=
-    ⟨IsTopologicalFunctor.initialLiftObj U (B := fun s : S ↦ s.1.1) (fun s ↦ eqToHom s.1.2.symm),
-      IsTopologicalFunctor.initialLiftObj_eq U (B := fun s : S ↦ s.1.1)
-        (fun s ↦ eqToHom s.1.2.symm)⟩
+    ⟨IsTopologicalFunctor.initialLiftObj U (B :=
+        fun s : S ↦ s.val.val) (fun s ↦ eqToHom s.val.property.symm),
+      IsTopologicalFunctor.initialLiftObj_eq U (B := fun s : S ↦ s.val.val)
+        (fun s ↦ eqToHom s.val.property.symm)⟩
 
 /-- **Fibre-completeness**: every fibre `Fibre U x` of a topological functor `U` is a complete
 lattice. -/
 noncomputable instance instCompleteLatticeFibre [IsTopologicalFunctor U] (x : X) :
     CompleteLattice (Fibre U x) :=
   completeLatticeOfInf (Fibre U x) fun S ↦ by
-    let f : ∀ s : S, x ⟶ U.obj s.1.1 := fun s ↦ eqToHom s.1.2.symm
+    let f : ∀ s : S, x ⟶ U.obj s.val.val := fun s ↦ eqToHom s.val.property.symm
     have hInit := IsTopologicalFunctor.isInitialSourceLift_initialLift U f
     refine ⟨fun B hB ↦ ⟨IsTopologicalFunctor.initialLiftHom U f ⟨B, hB⟩, by
         rw [hInit.map_eq, eqToHom_trans]⟩,
       fun C hC ↦ hInit.exists_lift
-        (eqToHom (C.2.trans (IsTopologicalFunctor.initialLiftObj_eq U f).symm)) fun s ↦ ?_⟩
-    obtain ⟨w, hw⟩ := hC s.2
+        (eqToHom (C.property.trans (IsTopologicalFunctor.initialLiftObj_eq U f).symm)) fun s ↦ ?_⟩
+    obtain ⟨w, hw⟩ := hC s.property
     exact ⟨w, by rw [hw, hInit.map_eq, eqToHom_trans_assoc, eqToHom_trans]⟩
 
 namespace IsTopologicalFunctor
@@ -549,12 +556,12 @@ theorem exists_unique_finalTargetLift_sort (g : ∀ i : ι, U.obj (B i) ⟶ x) :
   constructor
   · let T : Type (max u₁ v₂) :=
       { p : Σ C : A, x ⟶ U.obj C // ∀ i : ι, ∃ w : B i ⟶ p.1, U.map w = g i ≫ p.2 }
-    let src : ∀ p : T, x ⟶ U.obj p.1.1 := fun p ↦ p.1.2
+    let src : ∀ p : T, x ⟶ U.obj p.val.1 := fun p ↦ p.val.2
     let A₀ : A := initialLiftObj U src; let e : U.obj A₀ = x := initialLiftObj_eq U src
     let a := initialLiftHom U src; have hInit := isInitialSourceLift_initialLift U src
     have hb_exists (i : ι) : ∃ bi : B i ⟶ A₀, U.map bi = g i ≫ eqToHom e.symm :=
       hInit.exists_lift (g i ≫ eqToHom e.symm) fun p ↦ by
-        obtain ⟨w, hw⟩ := p.2 i
+        obtain ⟨w, hw⟩ := p.property i
         exact ⟨w, by rw [hw, hInit.map_eq, assoc, eqToHom_trans_assoc, eqToHom_refl, id_comp]⟩
     choose b hb using hb_exists
     refine ⟨A₀, e, b, hb, fun C h ↦ ⟨fun ⟨k, hk⟩ i ↦ ⟨b i ≫ k, by rw [Functor.map_comp, hk]⟩,
@@ -743,7 +750,8 @@ attribute [scoped instance] IsIsoTopologicalFunctor.toFaithful
     IsIsoTopologicalFunctor U ↔ U.Faithful ∧
       ∀ ⦃ι : Type (max u₁ v₂)⦄ {x : X} {B : ι → A} (f : ∀ i : ι, x ⟶ U.obj (B i)),
         ∃ (A₀ : A) (e : U.obj A₀ ≅ x) (a : ∀ i : ι, A₀ ⟶ B i),
-          IsIsoInitialSourceLift U f A₀ e a := ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+          IsIsoInitialSourceLift U f A₀ e a :=
+              ⟨fun h ↦ ⟨h.toFaithful, h.exists_isoInitialSourceLift⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- Every strict topological functor is an isomorphism-invariant topological functor. -/
 lemma IsTopologicalFunctor.toIsIsoTopologicalFunctor [IsTopologicalFunctor U] :
@@ -822,7 +830,7 @@ lemma exists_isoInitialSourceLift_sort [IsIsoTopologicalFunctor U] {ι : Sort w}
   let J : Type (max u₁ v₂) :=
     { p : Σ C : A, x ⟶ U.obj C // ∃ i : ι, (⟨B i, f i⟩ : Σ C : A, x ⟶ U.obj C) = p }
   obtain ⟨A₀, e, aJ, hJ⟩ := IsIsoTopologicalFunctor.exists_isoInitialSourceLift (U := U)
-    (B := fun p : J ↦ p.1.1) (fun p : J ↦ p.1.2)
+    (B := fun p : J ↦ p.val.1) (fun p : J ↦ p.val.2)
   refine ⟨A₀, e, fun i ↦ aJ ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩,
     ⟨fun i ↦ hJ.map_eq ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩, fun C g ↦
       (hJ.exists_lift_iff g).trans ⟨fun h i ↦ h ⟨⟨B i, f i⟩, ⟨i, rfl⟩⟩, ?_⟩⟩⟩
@@ -900,11 +908,12 @@ lemma exists_isoFinalTargetLift_sort [IsIsoTopologicalFunctor U] {ι : Sort w} {
     ∃ (A₀ : A) (e : U.obj A₀ ≅ x) (b : ∀ i : ι, B i ⟶ A₀), IsIsoFinalTargetLift U g A₀ e b := by
   let T : Type (max u₁ v₂) :=
     { p : Σ C : A, x ⟶ U.obj C // ∀ i : ι, ∃ w : B i ⟶ p.1, U.map w = g i ≫ p.2 }
-  obtain ⟨A₀, e, a, hInit⟩ := exists_isoInitialSourceLift_sort U (B := fun p : T ↦ p.1.1)
-    (fun p : T ↦ p.1.2)
+  obtain ⟨A₀, e, a, hInit⟩ := exists_isoInitialSourceLift_sort U (B := fun p : T ↦ p.val.1)
+    (fun p : T ↦ p.val.2)
   have hb_exists (i : ι) : ∃ bi : B i ⟶ A₀, U.map bi = g i ≫ e.inv :=
     hInit.exists_lift (g i ≫ e.inv) fun p ↦ by
-      obtain ⟨w, hw⟩ := p.2 i; exact ⟨w, by rw [hw, hInit.map_eq, assoc, Iso.inv_hom_id_assoc]⟩
+      obtain ⟨w, hw⟩ :=
+          p.property i; exact ⟨w, by rw [hw, hInit.map_eq, assoc, Iso.inv_hom_id_assoc]⟩
   choose b hb using hb_exists
   refine ⟨A₀, e, b, hb, fun C h ↦ ⟨fun ⟨k, hk⟩ i ↦ ⟨b i ≫ k, by rw [Functor.map_comp, hk]⟩,
     fun hw ↦ ?_⟩⟩
@@ -1057,10 +1066,10 @@ instance MarkedSet.instIsTopologicalFunctor :
       refine MarkedSet.ext rfl fun x ↦ le_antisymm ?_ ?_
       · have hh := ConcreteCategory.congr_hom (IsInitialSourceLift.map_isoOfIsInitialSourceLift_hom
           h₁ h₂) x; simp only [MarkedSet.forgetFunctor_map_apply] at hh
-        have hle := iso.hom.2 x; rwa [hh] at hle
+        have hle := iso.hom.property x; rwa [hh] at hle
       · have hh := ConcreteCategory.congr_hom (IsInitialSourceLift.map_isoOfIsInitialSourceLift_inv
           h₁ h₂) x; simp only [MarkedSet.forgetFunctor_map_apply] at hh
-        have hle := iso.inv.2 x; rwa [hh] at hle
+        have hle := iso.inv.property x; rwa [hh] at hle
 
 private def parityMarkedSet : MarkedSet.{0} := ⟨ℕ, fun n ↦ decide (n % 2 = 0)⟩
 

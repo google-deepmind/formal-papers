@@ -64,8 +64,8 @@ private theorem radial_cauchy_integral_eq_self {f : ℂ → ℂ} (hf : Different
   have hγ_c1 : ContDiff ℝ 1 γ :=
     contDiff_const.add (contDiff_const.mul
       ((B.contDiff_param.of_le (m := 1) (by decide)).sub contDiff_const))
-  have hγ_pw : TauCeti.IsPiecewiseC1On γ 0 B.arcLength :=
-    TauCeti.IsPiecewiseC1On.of_contDiffOn hγ_c1.contDiffOn
+  have hγ_ac : AbsolutelyContinuousOnInterval γ 0 B.arcLength :=
+    hγ_c1.contDiffOn.absolutelyContinuousOnInterval
   have hγ_deriv : ∀ s : ℝ, deriv γ s = (r : ℂ) * deriv B.param s := by
     intro s
     have hd : HasDerivAt γ ((r : ℂ) * deriv B.param s) s := by
@@ -113,7 +113,7 @@ private theorem radial_cauchy_integral_eq_self {f : ℂ → ℂ} (hf : Different
     simp_rw [hkernel]
     rw [B.winding_integral_eq z hz, inv_mul_cancel₀ Complex.two_pi_I_ne_zero]
   have hcif := TauCeti.Contour.cauchyIntegralFormula_starConvex (B.convex_domain.starConvex hz)
-    B.isOpen_domain hf hγ_pw (fun s _ ↦ hγ_in s) hγ_closed hγ_off
+    B.isOpen_domain hf hγ_ac (fun s _ ↦ hγ_in s) hγ_closed hγ_off
   rw [hwind, mul_one] at hcif
   have hlhs : (∫ s in (0 : ℝ)..B.arcLength,
       f (γ s) * ((B.param s - z)⁻¹ * deriv B.param s)) =
@@ -273,7 +273,7 @@ theorem cauchyTransform_conj_eq_doubleLayer_sub {f : ℂ → ℂ} (hf : DiffCont
   rw [coe_doubleLayerKernel]
   ring
 
-/-! ### Part 2: Carl Neumann Extension and Lemma 1 (`\label{average}`) -/
+/-! ### Part 2: Carl Neumann Extension and Lemma 1 -/
 
 /-- Boundary double-layer transform
 $\mathcal{D}(\varphi, z) = \int_0^L \varphi(\sigma(s))\,\mu(\sigma(s), z)\,ds$. -/

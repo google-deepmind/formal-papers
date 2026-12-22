@@ -13,7 +13,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Dual
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Reflexive
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
@@ -98,6 +101,8 @@ axioms:
   `doi:10.1007/bf02760610`.
 - A. Kamińska and M. Mastyło, *The Schur and (weak) Dunford-Pettis properties in Banach lattices*,
   J. Aust. Math. Soc., 2002, `doi:10.1017/s144678870000882x`.
+* Joilson Ribeiro, Fabricio Santos, *Demi Weak Dunford-Pettis Operators*, arXiv:2603.08922
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

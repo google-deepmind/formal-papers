@@ -61,6 +61,12 @@ polynomials, and rank-one eigenpair condition decompositions:
   `Matrix.aeval_eq_sum_rankOneMatrix`, `Matrix.l2_opNorm_aeval_le_sum_of_support`,
   `Matrix.exists_gmresHarmonicRitzValues_norm_eq_minSingularValue_fin_two`,
   `Matrix.exists_nonnormal_eigenpairCondNumber_gt_one_fin_two`.
+
+## References
+
+* Victorita Dolean, Pierre Marchand, Axel Modave, Timothée Raynaud, *Convergence analysis of
+  GMRES applied to Helmholtz problems near resonances*, arXiv:2505.16345 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -928,10 +934,9 @@ theorem l2_opNorm_rankOneMatrix (u w : EuclideanSpace 𝕜 I) :
           ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, norm_smul, RCLike.norm_ofReal]
         have hw_ne : ‖w‖ ≠ 0 := hw_pos.ne'
         rw [show ‖w‖⁻¹ * ‖w‖ ^ 2 = ‖w‖ by field_simp, abs_of_pos hw_pos, mul_comm]
-      have hbound := (rankOneMatrix u w).l2_opNorm_mulVec x
-      have heq : (EuclideanSpace.equiv I 𝕜).symm ((rankOneMatrix u w) *ᵥ x.ofLp) =
-          (rankOneMatrix u w).toEuclideanLin x := rfl
-      rwa [heq, hact, hx_norm, mul_one] at hbound
+      have hbound := (rankOneMatrix u w).l2_opNorm_mulVec x.ofLp
+      change ‖(rankOneMatrix u w).toEuclideanLin x‖ ≤ ‖rankOneMatrix u w‖ * ‖x‖ at hbound
+      rwa [hact, hx_norm, mul_one] at hbound
 
 /-- Every eigenpair condition number is bounded above by the matrix spectral condition number:
 `V.eigenpairCondNumber i ≤ V.l2CondNumber`. -/
@@ -946,13 +951,13 @@ theorem eigenpairCondNumber_le_l2CondNumber (V : Matrix I I 𝕜) (i : I) :
     apply WithLp.ofLp_injective 2; ext r
     simp [e, eigenvectorLeft_def, toLpLin_apply, EuclideanSpace.single]
   have hright_le : ‖V.eigenvectorRight i‖ ≤ ‖V‖ := by
-    have hb := V.l2_opNorm_mulVec e
-    have heq : (EuclideanSpace.equiv I 𝕜).symm (V *ᵥ e.ofLp) = V.toEuclideanLin e := rfl
-    rwa [heq, ← hright_eq, he_norm, mul_one] at hb
+    have hb := V.l2_opNorm_mulVec e.ofLp
+    change ‖V.toEuclideanLin e‖ ≤ ‖V‖ * ‖e‖ at hb
+    rwa [← hright_eq, he_norm, mul_one] at hb
   have hleft_le : ‖V.eigenvectorLeft i‖ ≤ ‖V⁻¹‖ := by
-    have hb := (V⁻¹)ᴴ.l2_opNorm_mulVec e
-    have heq : (EuclideanSpace.equiv I 𝕜).symm ((V⁻¹)ᴴ *ᵥ e.ofLp) = (V⁻¹)ᴴ.toEuclideanLin e := rfl
-    rwa [heq, ← hleft_eq, he_norm, mul_one, l2_opNorm_conjTranspose] at hb
+    have hb := (V⁻¹)ᴴ.l2_opNorm_mulVec e.ofLp
+    change ‖(V⁻¹)ᴴ.toEuclideanLin e‖ ≤ ‖(V⁻¹)ᴴ‖ * ‖e‖ at hb
+    rwa [← hleft_eq, he_norm, mul_one, l2_opNorm_conjTranspose] at hb
   rw [eigenpairCondNumber_def, l2CondNumber_def, mul_comm ‖V‖ ‖V⁻¹‖]
   exact mul_le_mul hleft_le hright_le (norm_nonneg _) (norm_nonneg _)
 
@@ -1044,7 +1049,9 @@ theorem aeval_eq_sum_rankOneMatrix {A V : Matrix I I 𝕜} {d : I → 𝕜} (hV 
     (hAdiag : A = V * diagonal d * V⁻¹) (p : 𝕜[X]) :
     aeval A p =
       ∑ i : I, p.eval (d i) • rankOneMatrix (V.eigenvectorRight i) (V.eigenvectorLeft i) := by
-  rw [aeval_conj_diagonal hV d hAdiag p, mul_diagonal_mul_inv_eq_sum_rankOneMatrix]
+  obtain ⟨k, rfl⟩ := hV
+  rw [hAdiag, ← Matrix.coe_units_inv, aeval_conj_diagonal k p, Matrix.coe_units_inv,
+    mul_diagonal_mul_inv_eq_sum_rankOneMatrix]
 
 /-- Localized polynomial functional-calculus spectral norm bound: when `A = V * diagonal d * V⁻¹`
 with `IsUnit V` and `p.eval (d i) = 0` for `i ∉ S`,
@@ -1053,7 +1060,7 @@ theorem l2_opNorm_aeval_le_sum_of_support {A V : Matrix I I 𝕜} {d : I → �
     (hAdiag : A = V * diagonal d * V⁻¹) (p : 𝕜[X]) {S : Finset I}
     (hS : ∀ i ∉ S, p.eval (d i) = 0) :
     ‖aeval A p‖ ≤ ∑ i ∈ S, ‖p.eval (d i)‖ * V.eigenpairCondNumber i := by
-  rw [aeval_conj_diagonal hV d hAdiag p]
+  rw [aeval_eq_sum_rankOneMatrix hV hAdiag p, ← mul_diagonal_mul_inv_eq_sum_rankOneMatrix V]
   exact l2_opNorm_mul_diagonal_mul_inv_le_sum_of_support V (fun i ↦ p.eval (d i)) hS
 
 end EigenpairConditioning

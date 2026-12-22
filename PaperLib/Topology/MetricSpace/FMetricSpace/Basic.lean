@@ -456,23 +456,23 @@ private lemma exists_fin_chain_of_list (D : X → X → ℝ) (y : X) :
     ∀ (zs : List X) (x : X),
       ∃ (N : ℕ) (hN : 2 ≤ N) (u : Fin N → X),
         u ⟨0, by omega⟩ = x ∧ u ⟨N - 1, by omega⟩ = y ∧
-          (∑ i : Fin (N - 1), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) =
+          (∑ i : Fin (N - 1), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) =
             PaperLib.QuasiUniformity.chainSum D x zs y
   | [], x => by
-    refine ⟨2, le_rfl, fun i ↦ if i.1 = 0 then x else y, rfl, rfl, ?_⟩
+    refine ⟨2, le_rfl, fun i ↦ if i.val = 0 then x else y, rfl, rfl, ?_⟩
     rw [Fin.sum_univ_one, PaperLib.QuasiUniformity.chainSum_nil]
     rfl
   | z :: zs, x => by
     obtain ⟨N', hN', u', hx', hy', hsum'⟩ := exists_fin_chain_of_list D y zs z
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hN'
-    let u : Fin (m + 3) → X := fun i ↦ if _ : i.1 = 0 then x else u' ⟨i.1 - 1, by omega⟩
+    let u : Fin (m + 3) → X := fun i ↦ if _ : i.val = 0 then x else u' ⟨i.val - 1, by omega⟩
     refine ⟨m + 3, by omega, u, rfl, ?_, ?_⟩
     · have hy'' : u' ⟨m + 1, by omega⟩ = y := hy'
       change u' ⟨m + 1, by omega⟩ = y
       exact hy''
     · rw [PaperLib.QuasiUniformity.chainSum_cons, ← hsum']
-      change (∑ i : Fin (m + 2), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) =
-        D x z + ∑ i : Fin (m + 1), D (u' ⟨i.1, by omega⟩) (u' ⟨i.1 + 1, by omega⟩)
+      change (∑ i : Fin (m + 2), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) =
+        D x z + ∑ i : Fin (m + 1), D (u' ⟨i.val, by omega⟩) (u' ⟨i.val + 1, by omega⟩)
       rw [Fin.sum_univ_succ]
       simp only [Fin.val_zero, zero_add]
       have h0 : u ⟨0, by omega⟩ = x := rfl
@@ -484,13 +484,13 @@ private lemma exists_list_chain_of_fin (D : X → X → ℝ) :
     ∀ (m : ℕ) (u : Fin (m + 2) → X),
       ∃ zs : List X,
         PaperLib.QuasiUniformity.chainSum D (u ⟨0, by omega⟩) zs (u ⟨m + 1, by omega⟩) =
-          ∑ i : Fin (m + 1), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)
+          ∑ i : Fin (m + 1), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)
   | 0, u => by
     refine ⟨[], ?_⟩
     rw [PaperLib.QuasiUniformity.chainSum_nil, Fin.sum_univ_one]
     rfl
   | m + 1, u => by
-    obtain ⟨zs, hzs⟩ := exists_list_chain_of_fin D m (fun j ↦ u ⟨j.1 + 1, by omega⟩)
+    obtain ⟨zs, hzs⟩ := exists_list_chain_of_fin D m (fun j ↦ u ⟨j.val + 1, by omega⟩)
     refine ⟨u ⟨1, by omega⟩ :: zs, ?_⟩
     rw [PaperLib.QuasiUniformity.chainSum_cons, hzs]
     symm
@@ -506,7 +506,7 @@ theorem isFMetricWith_iff_fin {f : ℝ → ℝ} {α : ℝ} {D : X → X → ℝ}
         ∀ (x y : X) (N : ℕ) (hN : 2 ≤ N) (u : Fin N → X),
           u ⟨0, by omega⟩ = x → u ⟨N - 1, by omega⟩ = y → 0 < D x y →
             f (D x y) ≤
-              f (∑ i : Fin (N - 1), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) + α := by
+              f (∑ i : Fin (N - 1), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) + α := by
   rw [isFMetricWith_iff]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h x y N hN u hx hy hxy ↦ ?_,
@@ -518,7 +518,7 @@ theorem isFMetricWith_iff_fin {f : ℝ → ℝ} {α : ℝ} {D : X → X → ℝ}
     rcases h0 with rfl
     rcases h1 with rfl
     change f (D (u ⟨0, by omega⟩) (u ⟨m + 1, by omega⟩)) ≤
-      f (∑ i : Fin (m + 1), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) + α
+      f (∑ i : Fin (m + 1), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) + α
     rw [← hzs]
     exact h (u ⟨0, by omega⟩) (u ⟨m + 1, by omega⟩) zs hxy
   · obtain ⟨N, hN, u, hx, hy, hsum⟩ := exists_fin_chain_of_list D y zs x
@@ -530,7 +530,7 @@ theorem IsFMetricWith.chain_le_fin {f : ℝ → ℝ} {α : ℝ} {D : X → X →
     (h : IsFMetricWith f α D) {x y : X} {N : ℕ} (hN : 2 ≤ N) (u : Fin N → X)
     (hx : u ⟨0, by omega⟩ = x) (hy : u ⟨N - 1, by omega⟩ = y) (hxy : 0 < D x y) :
     f (D x y) ≤
-      f (∑ i : Fin (N - 1), D (u ⟨i.1, by omega⟩) (u ⟨i.1 + 1, by omega⟩)) + α :=
+      f (∑ i : Fin (N - 1), D (u ⟨i.val, by omega⟩) (u ⟨i.val + 1, by omega⟩)) + α :=
   (isFMetricWith_iff_fin.mp h).2.2.2.2.2 x y N hN u hx hy hxy
 
 /-- Monotonicity of `PaperLib.FMetric.IsFMetricWith` in the additive slack $\alpha$. -/
@@ -568,12 +568,12 @@ theorem IsFMetric.comp_injective {D : Y → Y → ℝ} (hD : IsFMetric D)
 `PaperLib.FMetric.IsFMetricWith` with the same witness $(f, \alpha)$. -/
 theorem IsFMetricWith.subtype {f : ℝ → ℝ} {α : ℝ} {D : X → X → ℝ}
     (hD : IsFMetricWith f α D) (S : Set X) :
-    IsFMetricWith f α (fun x y : S ↦ D x.1 y.1) :=
+    IsFMetricWith f α (fun x y : S ↦ D x.val y.val) :=
   hD.comp_injective Subtype.coe_injective
 
 /-- Restricting an $\mathcal{F}$-metric to any subset yields an $\mathcal{F}$-metric. -/
 theorem IsFMetric.subtype {D : X → X → ℝ} (hD : IsFMetric D) (S : Set X) :
-    IsFMetric (fun x y : S ↦ D x.1 y.1) :=
+    IsFMetric (fun x y : S ↦ D x.val y.val) :=
   hD.comp_injective Subtype.coe_injective
 
 /-- On any carrier with at least two distinct points, the identically zero function is not an
@@ -1214,7 +1214,7 @@ private noncomputable def flatIntervalControl (t : ℝ) : ℝ :=
   min (1 - 1 / (2 * t)) 0 + max (t - 5 / 4) 0
 
 private noncomputable def threePointFlatPremetric (x y : Fin 3) : ℝ :=
-  match x.1, y.1 with
+  match x.val, y.val with
   | 0, 1 => 1 / 2
   | 1, 0 => 1 / 2
   | 1, 2 => 1 / 2
@@ -1224,7 +1224,7 @@ private noncomputable def threePointFlatPremetric (x y : Fin 3) : ℝ :=
   | _, _ => 0
 
 private noncomputable def threePointFlatMetricDist (x y : Fin 3) : ℝ :=
-  match x.1, y.1 with
+  match x.val, y.val with
   | 0, 1 => 3 / 4
   | 1, 0 => 3 / 4
   | 1, 2 => 3 / 4

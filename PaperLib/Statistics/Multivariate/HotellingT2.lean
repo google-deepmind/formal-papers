@@ -49,6 +49,11 @@ regression, see `PaperLib.Statistics.Multivariate.MultivariateRegression`.
   `ProbabilityTheory.map_hotellingT2_multivariateGaussian_wishart`,
   `ProbabilityTheory.hasLaw_hotellingT2_of_indep`,
   `ProbabilityTheory.measureReal_hotellingT2_le_eq`.
+
+## References
+
+* András Sasfi, Alberto Padoan, Ivan Markovsky, Florian Dörfler, *Gaussian behaviors and
+  stochastic data-driven control*, arXiv:2607.15949 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ theorem measurable_inner_toEuclideanLin_inv {p : ℕ} :
   have hinv : Measurable fun zW : EuclideanSpace ℝ (Fin p) ×
       selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
       (zW.2 : Matrix (Fin p) (Fin p) ℝ)⁻¹ :=
-    measurable_matrix_inv.comp (measurable_subtype_coe.comp measurable_snd)
+    measurable_matrix_inv.comp (measurable_subtypeVal.comp measurable_snd)
   refine Finset.measurable_sum _ fun i _ ↦ Finset.measurable_sum _ fun j _ ↦ ?_
   exact (((PiLp.continuous_apply 2 (fun _ : Fin p ↦ ℝ) i).measurable.comp measurable_fst).mul
     (hinv.eval_matrix (i := i) (j := j))).mul
@@ -295,7 +300,7 @@ theorem map_hotellingT2_stdGaussian_wishart {p ν : ℕ} (hp : 1 ≤ p) (hpν : 
   have hg_meas : Measurable g := measurable_hotellingT2Stat ν p
   have hg₀_meas : Measurable g₀ := by
     refine measurable_const.mul ((continuous_norm.pow 2).measurable.comp measurable_fst |>.mul ?_)
-    exact (measurable_matrix_inv.comp (measurable_subtype_coe.comp measurable_snd)).eval_matrix
+    exact (measurable_matrix_inv.comp (measurable_subtypeVal.comp measurable_snd)).eval_matrix
   have hmap_eq : (μZ.prod μW).map g = (μZ.prod μW).map g₀ := by
     ext s hs
     rw [Measure.map_apply hg_meas hs, Measure.map_apply hg₀_meas hs,
@@ -362,7 +367,7 @@ theorem map_hotellingT2_stdGaussian_wishart {p ν : ℕ} (hp : 1 ≤ p) (hpν : 
   let q : ℝ × ℝ → ℝ := fun ab ↦ ab.1 / (p : ℝ) / (ab.2 / ((ν : ℝ) - p + 1))
   have hf₁_meas : Measurable f₁ := (continuous_norm.pow 2).measurable
   have hf₂_meas : Measurable f₂ :=
-    (measurable_matrix_inv.comp measurable_subtype_coe).eval_matrix.inv
+    (measurable_matrix_inv.comp measurable_subtypeVal).eval_matrix.inv
   have hq_meas : Measurable q := by fun_prop
   have hae_W : ∀ᵐ W ∂μW, f₂ W ≠ 0 := by
     filter_upwards [ae_posDef_nonsingularWishartMeasure (ν : ℝ)

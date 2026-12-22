@@ -83,7 +83,7 @@ theorem isConnected_preimage_of_subset_range
     obtain ⟨B', hB', rfl⟩ := isOpen_induced_iff.mp hB
     obtain ⟨y, hyU, hyA', hyB'⟩ := hF_conn.isPreconnected A' B' hA' hB'
       (fun y hy ↦ hcov (show (⟨y, hF_rng hy⟩ : range φ) ∈ Usub from hy))
-      ⟨a.1, haU, haA⟩ ⟨b.1, hbU, hbB⟩
+      ⟨a.val, haU, haA⟩ ⟨b.val, hbU, hbB⟩
     exact ⟨⟨y, hF_rng hyU⟩, hyU, hyA', hyB'⟩
   rw [hV_eq]
   exact hUsub_conn.image _ φH.symm.continuous.continuousOn
@@ -291,7 +291,8 @@ private lemma radial_path_injective {h : ℂ ≃ₜ ℂ} {w : ℂ} (hw : w ≠ 0
 
 private lemma radial_sub_mem_ball {w : ℂ} (hw : w ∈ sphere (0 : ℂ) 1) {t : I} (ht : t < 1) :
     (t : ℝ) • w ∈ ball (0 : ℂ) 1 := by
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg t.2.1, mem_sphere_zero_iff_norm.mp hw,
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg t.property.1, mem_sphere_zero_iff_norm.mp
+      hw,
     mul_one]
   exact ht
 
@@ -360,8 +361,8 @@ private lemma open_edge_sides_in_single_face_absurd
       · by_cases h2 : t₂ = 1
         · exact ht₂.symm.trans (h2 ▸ α₂.target)
         · exact (Set.disjoint_left.mp hB_disj
-            (hα₁_B t₁ (lt_of_le_of_ne t₁.2.2 h1))
-            (ht₂ ▸ hα₂_B t₂ (lt_of_le_of_ne t₂.2.2 h2))).elim
+            (hα₁_B t₁ (lt_of_le_of_ne t₁.property.2 h1))
+            (ht₂ ▸ hα₂_B t₂ (lt_of_le_of_ne t₂.property.2 h2))).elim
     · rintro rfl; exact ⟨⟨1, α₁.target⟩, ⟨1, α₂.target⟩⟩
   have hp1_V : h₁ 0 ∈ V := hB₁_V ⟨0, mem_ball_self zero_lt_one, rfl⟩
   have hp2_V : h₂ 0 ∈ V := hB₂_V ⟨0, mem_ball_self zero_lt_one, rfl⟩
@@ -383,9 +384,9 @@ private lemma open_edge_sides_in_single_face_absurd
       ⟨⟨0, α₂.source.trans R.target.symm⟩, ⟨1, rfl⟩⟩
   obtain ⟨u₁, hu₁_eq⟩ := hsC₁.1
   obtain ⟨u₂, hu₂_eq⟩ := hs'C₂.1
-  have hu₁_lt : u₁ < 1 := lt_of_le_of_ne u₁.2.2 fun h1 ↦
+  have hu₁_lt : u₁ < 1 := lt_of_le_of_ne u₁.property.2 fun h1 ↦
     hz₀_notV ((h1 ▸ hu₁_eq).symm.trans α₁.target ▸ hR_V (mem_range_self s))
-  have hu₂_lt : u₂ < 1 := lt_of_le_of_ne u₂.2.2 fun h1 ↦
+  have hu₂_lt : u₂ < 1 := lt_of_le_of_ne u₂.property.2 fun h1 ↦
     hz₀_notV ((h1 ▸ hu₂_eq).symm.trans α₂.target ▸ hR_V (mem_range_self s'))
   let β₁ : Path (R s) z₀ :=
     ⟨α₁.toContinuousMap.comp (segParam u₁ 1), by simp [hu₁_eq], by simp [α₁.target]⟩
@@ -419,7 +420,7 @@ private lemma open_edge_sides_in_single_face_absurd
     isJordanCurve_range_union_range_of_inter_eq_pair hγ_inj hβ_inj hγ_inter_β
   have hβ₁_V : ∀ t : I, t < 1 → β₁ t ∈ V := fun t ht ↦ by
     have hlt : segParam u₁ 1 t < 1 := by
-      rcases eq_or_lt_of_le t.2.1 with h0 | ht0
+      rcases eq_or_lt_of_le t.property.1 with h0 | ht0
       · have ht0' : t = 0 := Subtype.ext h0.symm
         rw [ht0']; simpa using hu₁_lt
       · exact (segParam_mem_Ioo hu₁_lt ⟨ht0, ht⟩).2
@@ -438,10 +439,10 @@ private lemma open_edge_sides_in_single_face_absurd
       rcases hzβ with ⟨t, rfl⟩ | ⟨t, rfl⟩
       · by_cases h1 : t = 1
         · exact Or.inr (h1 ▸ β₁.target)
-        · exact Or.inl (hβ₁_V t (lt_of_le_of_ne t.2.2 h1))
+        · exact Or.inl (hβ₁_V t (lt_of_le_of_ne t.property.2 h1))
       · by_cases h0 : t = 0
         · exact Or.inr (h0 ▸ β₂.source)
-        · exact Or.inl (hβ₂_V t (lt_of_le_of_ne t.2.1 (Ne.symm h0)))
+        · exact Or.inl (hβ₂_V t (lt_of_le_of_ne t.property.1 (Ne.symm h0)))
   have hφK_inter_G : (φ '' K) ∩ G.carrier = {G.edge e t₀} := by
     ext y; constructor
     · rintro ⟨⟨z, hzK, rfl⟩, hyG⟩
@@ -504,17 +505,17 @@ private lemma open_edge_sides_in_single_face_absurd
       · rw [Path.trans_range] at hzβ
         rcases hzβ with ⟨t, rfl⟩ | ⟨t, rfl⟩
         · refine ⟨(segParam u₁ 1 t : ℝ), (segParam_range hu₁_lt ▸ mem_range_self t).1,
-            (segParam u₁ 1 t).2.2, ?_⟩
+            (segParam u₁ 1 t).property.2, ?_⟩
           change h₁.symm (h₁ ((segParam u₁ 1 t : ℝ) • w₁)) = _
           exact h₁.symm_apply_apply _
         · by_cases ht0 : t = 0
-          · refine ⟨1, u₁.2.2, le_rfl, ?_⟩
+          · refine ⟨1, u₁.property.2, le_rfl, ?_⟩
             rw [ht0, β₂.source]; simp [z₀]
           · have hzB₂ : β₂ t ∈ h₂ '' ball (0 : ℂ) 1 := by
               have hlt : segParam 1 u₂ t < 1 := by
                 have h1 : (u₂ : ℝ) < 1 := hu₂_lt
                 have ht' : (0 : ℝ) < (t : ℝ) :=
-                  lt_of_le_of_ne t.2.1 fun h ↦ ht0 (Subtype.ext h.symm)
+                  lt_of_le_of_ne t.property.1 fun h ↦ ht0 (Subtype.ext h.symm)
                 change (1 - (t : ℝ)) * 1 + (t : ℝ) * (u₂ : ℝ) < 1; nlinarith
               exact hα₂_B _ hlt
             rcases lt_or_eq_of_le (mem_closedBall_zero_iff.mp hw_cb) with hlt | heq
@@ -528,7 +529,7 @@ private lemma open_edge_sides_in_single_face_absurd
               exact (connectedComponentIn_subset G.carrierᶜ x₀ (hB₂_V hzB₂)
                 (hs.symm ▸ (G.mem_carrier_iff _).mpr (Or.inr ⟨e, s, rfl⟩))).elim
     · rintro ⟨r, hru, hr1, rfl⟩
-      have hr_mem : (⟨r, u₁.2.1.trans hru, hr1⟩ : I) ∈ range (segParam u₁ 1) := by
+      have hr_mem : (⟨r, u₁.property.1.trans hru, hr1⟩ : I) ∈ range (segParam u₁ 1) := by
         rw [segParam_range hu₁_lt]; exact ⟨hru, hr1⟩
       obtain ⟨t, ht⟩ := hr_mem
       refine ⟨β₁ t, Or.inr ((Path.trans_range β₁ β₂).symm.subset (Or.inl ⟨t, rfl⟩)), ?_⟩
@@ -1051,25 +1052,25 @@ theorem exists_unique_two_faces_of_edge
   let F₀ : Set (Set S) :=
     {connectedComponentIn G.carrierᶜ x₁, connectedComponentIn G.carrierᶜ x₂}
   have hconst : ∀ t ∈ Ioo (0 : I) 1, faceSet t = F₀ := by
-    let A : Set (Ioo (0 : I) 1) := {t | faceSet t.1 = F₀}
+    let A : Set (Ioo (0 : I) 1) := {t | faceSet t.val = F₀}
     have hA_open : IsOpen A := by
       rw [isOpen_iff_forall_mem_open]; intro t ht
-      obtain ⟨a, b, y₁, y₂, -, hat, htb, -, -, -, -, hloc_eq⟩ := hloc t.1 t.2
+      obtain ⟨a, b, y₁, y₂, -, hat, htb, -, -, -, -, hloc_eq⟩ := hloc t.val t.property
       have hF_eq :
           {connectedComponentIn G.carrierᶜ y₁, connectedComponentIn G.carrierᶜ y₂} = F₀ :=
-        (hloc_eq t.1 ⟨hat, htb⟩).symm.trans ht
+        (hloc_eq t.val ⟨hat, htb⟩).symm.trans ht
       refine ⟨Subtype.val ⁻¹' Ioo a b, fun s hs ↦ ?_,
-        isOpen_Ioo.preimage continuous_subtype_val, ⟨hat, htb⟩⟩
-      exact (hloc_eq s.1 hs).trans hF_eq
+        isOpen_Ioo.preimage continuous_subtypeVal, ⟨hat, htb⟩⟩
+      exact (hloc_eq s.val hs).trans hF_eq
     have hA_cl : IsClosed A := by
       rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]; intro t ht
-      obtain ⟨a, b, y₁, y₂, -, hat, htb, -, -, -, -, hloc_eq⟩ := hloc t.1 t.2
+      obtain ⟨a, b, y₁, y₂, -, hat, htb, -, -, -, -, hloc_eq⟩ := hloc t.val t.property
       have hF_ne :
           {connectedComponentIn G.carrierᶜ y₁, connectedComponentIn G.carrierᶜ y₂} ≠ F₀ :=
-        fun h ↦ ht ((hloc_eq t.1 ⟨hat, htb⟩).trans h)
+        fun h ↦ ht ((hloc_eq t.val ⟨hat, htb⟩).trans h)
       refine ⟨Subtype.val ⁻¹' Ioo a b,
-        fun s hs hEq ↦ hF_ne ((hloc_eq s.1 hs).symm.trans hEq),
-        isOpen_Ioo.preimage continuous_subtype_val, ⟨hat, htb⟩⟩
+        fun s hs hEq ↦ hF_ne ((hloc_eq s.val hs).symm.trans hEq),
+        isOpen_Ioo.preimage continuous_subtypeVal, ⟨hat, htb⟩⟩
     have _ : PreconnectedSpace (Ioo (0 : I) 1) :=
       Subtype.preconnectedSpace (isPreconnected_Ioo (a := (0 : I)) (b := 1))
     have hconn : IsPreconnected (univ : Set (Ioo (0 : I) 1)) := isPreconnected_univ
@@ -1112,8 +1113,8 @@ theorem exists_unique_two_faces_of_edge
         have hδ_pos : 0 < δ := lt_min (half_pos hε) (by norm_num)
         have hδ_le_eps : δ ≤ ε / 2 := min_le_left _ _
         have hδ_le_half : δ ≤ 1 / 2 := min_le_right _ _
-        have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1
-        have ht1 : (t : ℝ) ≤ 1 := t.2.2
+        have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1
+        have ht1 : (t : ℝ) ≤ 1 := t.property.2
         let s : I := ⟨(1 - δ) * (t : ℝ) + δ * (1 / 2),
           by nlinarith, by nlinarith⟩
         have hs_Ioo : s ∈ Ioo (0 : I) 1 :=

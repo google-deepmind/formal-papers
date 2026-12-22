@@ -19,6 +19,12 @@ the Henning–Yeo matching lower bounds (`SimpleGraph.IsRegularOfDegree.henning_
 - `SimpleGraph.exists_connected_regular_henning_yeo_odd_eq`: exact tightness construction for
   every odd `k ≥ 3` (a center vertex joined to `k` copies of `K_{k+2}` minus two adjacent edges
   and a near-matching).
+
+## References
+
+* Saieed Akbari, Reza Hosseini Dolatabadi, Mohsen Jamaali, Sandi Klavžar, Nazanin Movarraei, *On
+  the $Δ$-edge stability number of graphs*, arXiv:2403.05254 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -66,7 +72,7 @@ private lemma card_filter_le_of_mem_matching {V : Type*}
     (hEM : E ⊆ M) (T : Finset V) (hT : ∀ e ∈ E, ∃ v ∈ e, v ∈ T) : E.card ≤ T.card := by
   classical
   by_cases hE : E = ∅; · simp [hE]
-  · obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hE
+  · obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hE
     let pick : Sym2 V → V := fun e ↦ if h : ∃ v ∈ e, v ∈ T then h.choose else (hT e₀ he₀).choose
     refine Finset.card_le_card_of_injOn pick (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ heq ↦ ?_)
     · simp only [pick, hT e he, ↓reduceDIte]; exact (hT e he).choose_spec.2
@@ -180,10 +186,10 @@ private lemma tightCopyUpper {S₀ : Type*} [Fintype S₀] {k m : ℕ}
 
 private def evenTightGraph (k : ℕ) : SimpleGraph (Bool ⊕ (Fin k × Fin (k + 1))) where
   Adj x y := match x, y with
-    | .inl false, .inr p => p.2.1 = 0 | .inr p, .inl false => p.2.1 = 0
-    | .inl true, .inr p => p.2.1 = 1 | .inr p, .inl true => p.2.1 = 1
+    | .inl false, .inr p => p.2.val = 0 | .inr p, .inl false => p.2.val = 0
+    | .inl true, .inr p => p.2.val = 1 | .inr p, .inl true => p.2.val = 1
     | .inr p₁, .inr p₂ => p₁.1 = p₂.1 ∧ p₁.2 ≠ p₂.2 ∧
-        ¬ ((p₁.2.1 = 0 ∧ p₂.2.1 = 1) ∨ (p₁.2.1 = 1 ∧ p₂.2.1 = 0))
+        ¬ ((p₁.2.val = 0 ∧ p₂.2.val = 1) ∨ (p₁.2.val = 1 ∧ p₂.2.val = 0))
     | .inl _, .inl _ => False
   symm.symm := fun x y h ↦ by
     rcases x with b₁ | p₁ <;> rcases y with b₂ | p₂
@@ -212,8 +218,8 @@ private lemma evenTightGraph_connected {k : ℕ} (hk : 4 ≤ k) : (evenTightGrap
           rfl)).trans ((h01 ⟨0, by omega⟩).trans
           (Adj.reachable (show G.Adj (.inr (⟨0, by omega⟩, ⟨1, by omega⟩)) (.inl true) from rfl)))
     · have p0 : G.Adj (.inl false) (.inr (i, ⟨0, by omega⟩)) := rfl
-      by_cases hj0 : j.1 = 0; · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0]; exact p0.reachable
-      by_cases hj1 : j.1 = 1
+      by_cases hj0 : j.val = 0; · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0]; exact p0.reachable
+      by_cases hj1 : j.val = 1
       · rw [show j = ⟨1, by omega⟩ from Fin.ext hj1]; exact p0.reachable.trans (h01 i)
       · exact p0.reachable.trans (Adj.reachable (⟨rfl, fun h ↦ hj0 (congrArg Fin.val h).symm,
           by dsimp; omega⟩ : G.Adj (.inr (i, ⟨0, by omega⟩)) (.inr (i, j))))
@@ -238,15 +244,15 @@ private lemma evenTightGraph_regular {k : ℕ} (hk : 4 ≤ k) [(evenTightGraph k
         cases b <;> dsimp [G, evenTightGraph] at hp <;> simp [z, hp]))), fun _ ↦ rfl⟩).trans
       (Fintype.card_fin k)
   · let z0 : Fin (k + 1) := ⟨0, by omega⟩; let z1 : Fin (k + 1) := ⟨1, by omega⟩
-    have hz0 : z0.1 = 0 := rfl; have hz1 : z1.1 = 1 := rfl
+    have hz0 : z0.val = 0 := rfl; have hz1 : z1.val = 1 := rfl
     have hz01 : z0 ≠ z1 := Fin.ext_iff.ne.mpr (by rw [hz0, hz1]; omega)
     rw [card_sum_subtype, show Fintype.card {p : _ // G.Adj (.inr (i, j)) (.inr p)} =
         Fintype.card {j' : Fin (k + 1) // G.Adj (.inr (i, j)) (.inr (i, j'))} from
       Fintype.card_congr ⟨fun ⟨⟨_, j'⟩, h⟩ ↦ ⟨j', ⟨rfl, h.2⟩⟩, fun ⟨j', h⟩ ↦ ⟨⟨i, j'⟩, h⟩,
         fun ⟨⟨_, _⟩, h⟩ ↦ by cases h.1; rfl, fun _ ↦ rfl⟩]
-    by_cases hj01 : j.1 = 0 ∨ j.1 = 1
+    by_cases hj01 : j.val = 0 ∨ j.val = 1
     · have hb : Fintype.card {b' : Bool // G.Adj (.inr (i, j)) (.inl b')} = 1 :=
-        Fintype.card_congr ⟨fun _ ↦ (), fun _ ↦ ⟨if j.1 = 0 then false else true, by
+        Fintype.card_congr ⟨fun _ ↦ (), fun _ ↦ ⟨if j.val = 0 then false else true, by
             dsimp [G, evenTightGraph]; split_ifs <;> rcases hj01 with h | h <;> simp_all⟩,
           fun ⟨b', hb'⟩ ↦ Subtype.ext (by
             cases b' <;> dsimp [G, evenTightGraph] at hb' <;> rcases hj01 with h | h <;> simp_all),
@@ -289,19 +295,19 @@ private lemma evenTightGraph_maxMatchingSize_eq {k : ℕ} (heven : Even k) (hk :
   · have hupp := tightCopyUpper (evenTightGraph (r + r)) ⟨r, by ring⟩
       (fun b₁ b₂ h ↦ by cases b₁ <;> cases b₂ <;> exact h) (fun hne h ↦ hne h.1)
     rw [Fintype.card_bool, show r + r + 1 - 1 = r + r by omega, ← sq] at hupp; omega
-  · let pairGe1 : Fin (r + r + 1) → Fin (r + r + 1) := fun j ↦ ⟨pairGe1Nat j.1, by
-      by_cases hj0 : j.1 = 0; · simp [pairGe1Nat, hj0]
-      · exact (pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.2).1⟩
+  · let pairGe1 : Fin (r + r + 1) → Fin (r + r + 1) := fun j ↦ ⟨pairGe1Nat j.val, by
+      by_cases hj0 : j.val = 0; · simp [pairGe1Nat, hj0]
+      · exact (pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.isLt).1⟩
     let m : V → Option V := fun x ↦ match x with
       | .inl false => some (.inr (⟨0, by omega⟩, ⟨0, by omega⟩))
       | .inl true => some (.inr (⟨1, by omega⟩, ⟨1, by omega⟩))
-      | .inr (i, j) => if i.1 = 0 ∧ j.1 = 0 then some (.inl false)
-          else if i.1 = 1 ∧ j.1 = 1 then some (.inl true)
-          else if i.1 = 1 ∧ j.1 = 0 then some (.inr (i, ⟨2, by omega⟩))
-          else if i.1 = 1 ∧ j.1 = 2 then some (.inr (i, ⟨0, by omega⟩))
-          else if j.1 = 0 then none else some (.inr (i, pairGe1 j))
+      | .inr (i, j) => if i.val = 0 ∧ j.val = 0 then some (.inl false)
+          else if i.val = 1 ∧ j.val = 1 then some (.inl true)
+          else if i.val = 1 ∧ j.val = 0 then some (.inr (i, ⟨2, by omega⟩))
+          else if i.val = 1 ∧ j.val = 2 then some (.inr (i, ⟨0, by omega⟩))
+          else if j.val = 0 then none else some (.inr (i, pairGe1 j))
     let U : Finset V :=
-      (Finset.univ.filter fun i : Fin (r + r) ↦ 2 ≤ i.1).image fun i ↦ .inr (i, ⟨0, by omega⟩)
+      (Finset.univ.filter fun i : Fin (r + r) ↦ 2 ≤ i.val).image fun i ↦ .inr (i, ⟨0, by omega⟩)
     have hm_le := two_mul_maxMatchingSize_ge_of_involution (G := evenTightGraph (r + r)) m U
       (fun u v huv ↦ by
         rcases u with b | ⟨i, j⟩
@@ -313,7 +319,7 @@ private lemma evenTightGraph_maxMatchingSize_eq {k : ℕ} (heven : Even k) (hk :
               by rintro (⟨_, h2⟩ | ⟨h1, _⟩) <;> dsimp at * <;> omega⟩
           · exact ⟨rfl, Fin.ext_iff.ne.mpr (by dsimp; omega),
               by rintro (⟨h1, _⟩ | ⟨_, h2⟩) <;> dsimp at * <;> omega⟩
-          · obtain ⟨_, _, _, hne, hno, _⟩ := pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.2
+          · obtain ⟨_, _, _, hne, hno, _⟩ := pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.isLt
             exact ⟨rfl, Fin.ext_iff.ne.mpr hne.symm, hno⟩)
       (fun u v huv ↦ by
         rcases u with b | ⟨i, j⟩
@@ -329,18 +335,18 @@ private lemma evenTightGraph_maxMatchingSize_eq {k : ℕ} (heven : Even k) (hk :
           · dsimp only [m]; simp only [h12.1, show (1 : ℕ) ≠ 0 by omega, show (0 : ℕ) ≠ 1 by omega,
               false_and, true_and, ↓reduceIte]
             exact congrArg some (congrArg Sum.inr (Prod.ext rfl (Fin.ext h12.2.symm)))
-          · obtain ⟨_, hback, _, _, _, h3⟩ := pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.2
+          · obtain ⟨_, hback, _, _, _, h3⟩ := pairGe1Nat_props ⟨r, rfl⟩ (by omega) j.isLt
             have hback' : pairGe1 (pairGe1 j) = j := Fin.ext hback
-            have hj3 : i.1 = 1 → 3 ≤ j.1 := fun hi1 ↦ by
-              by_contra hlt; rcases (by omega : j.1 = 1 ∨ j.1 = 2) with h | h
+            have hj3 : i.val = 1 → 3 ≤ j.val := fun hi1 ↦ by
+              by_contra hlt; rcases (by omega : j.val = 1 ∨ j.val = 2) with h | h
               · exact h11 ⟨hi1, h⟩
               · exact h12 ⟨hi1, h⟩
             dsimp only [m]; split_ifs with ha hb hc hd he
-            · exfalso; exact (by omega : pairGe1Nat j.1 ≠ 0) ha.2
-            · exfalso; have := h3 (hj3 hb.1); exact (by omega : pairGe1Nat j.1 ≠ 1) hb.2
-            · exfalso; exact (by omega : pairGe1Nat j.1 ≠ 0) hc.2
-            · exfalso; have := h3 (hj3 hd.1); exact (by omega : pairGe1Nat j.1 ≠ 2) hd.2
-            · exfalso; exact (by omega : pairGe1Nat j.1 ≠ 0) he
+            · exfalso; exact (by omega : pairGe1Nat j.val ≠ 0) ha.2
+            · exfalso; have := h3 (hj3 hb.1); exact (by omega : pairGe1Nat j.val ≠ 1) hb.2
+            · exfalso; exact (by omega : pairGe1Nat j.val ≠ 0) hc.2
+            · exfalso; have := h3 (hj3 hd.1); exact (by omega : pairGe1Nat j.val ≠ 2) hd.2
+            · exfalso; exact (by omega : pairGe1Nat j.val ≠ 0) he
             · exact congrArg some (congrArg Sum.inr (Prod.ext rfl hback')))
       (fun u hu ↦ by
         rcases u with b | ⟨i, j⟩
@@ -350,7 +356,7 @@ private lemma evenTightGraph_maxMatchingSize_eq {k : ℕ} (heven : Even k) (hk :
             congrArg Sum.inr (Prod.ext rfl (Fin.ext hj0).symm)⟩)
     have hU_card : U.card = r + r - 2 := by
       rw [Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj (Sum.inr.inj h)).1),
-        show (Finset.univ.filter fun i : Fin (r + r) ↦ 2 ≤ i.1) =
+        show (Finset.univ.filter fun i : Fin (r + r) ↦ 2 ≤ i.val) =
           (Finset.univ.erase ⟨0, by omega⟩).erase ⟨1, by omega⟩ from
           Finset.ext fun i ↦ by simp [Fin.ext_iff]; omega,
         card_fin_erase2 (Fin.ext_iff.ne.mpr (by dsimp; omega))]
@@ -412,12 +418,12 @@ theorem exists_connected_regular_henning_yeo_even_eq {k : ℕ} (heven : Even k) 
     rw [hLHS, hfirst, min_eq_left (by rw [hV]; linarith)]
 
 private def oddTightMiss {k : ℕ} (a b : Fin (k + 2)) : Prop :=
-  (a.1 = 0 ∧ (b.1 = 1 ∨ b.1 = 2)) ∨ (b.1 = 0 ∧ (a.1 = 1 ∨ a.1 = 2)) ∨
-    (3 ≤ a.1 ∧ Odd a.1 ∧ b.1 = a.1 + 1) ∨ (3 ≤ b.1 ∧ Odd b.1 ∧ a.1 = b.1 + 1)
+  (a.val = 0 ∧ (b.val = 1 ∨ b.val = 2)) ∨ (b.val = 0 ∧ (a.val = 1 ∨ a.val = 2)) ∨
+    (3 ≤ a.val ∧ Odd a.val ∧ b.val = a.val + 1) ∨ (3 ≤ b.val ∧ Odd b.val ∧ a.val = b.val + 1)
 
 private def oddTightGraph (k : ℕ) : SimpleGraph (Unit ⊕ (Fin k × Fin (k + 2))) where
   Adj x y := match x, y with
-    | .inl _, .inr p => p.2.1 = 0 | .inr p, .inl _ => p.2.1 = 0
+    | .inl _, .inr p => p.2.val = 0 | .inr p, .inl _ => p.2.val = 0
     | .inr p₁, .inr p₂ => p₁.1 = p₂.1 ∧ p₁.2 ≠ p₂.2 ∧ ¬ oddTightMiss p₁.2 p₂.2
     | .inl _, .inl _ => False
   symm.symm := fun x y h ↦ by
@@ -439,8 +445,8 @@ private lemma oddTightGraph_connected {k : ℕ} (hk : 3 ≤ k) : (oddTightGraph 
     · have p0 : G.Adj (.inl ()) (.inr (i, ⟨0, by omega⟩)) := rfl
       have p03 : G.Adj (.inr (i, ⟨0, by omega⟩)) (.inr (i, ⟨3, by omega⟩)) := ⟨rfl,
         Fin.ext_iff.ne.mpr (by dsimp; omega), by rintro (h | h | h | h) <;> dsimp at h <;> omega⟩
-      by_cases hj0 : j.1 = 0; · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0]; exact p0.reachable
-      by_cases h12 : j.1 = 1 ∨ j.1 = 2
+      by_cases hj0 : j.val = 0; · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0]; exact p0.reachable
+      by_cases h12 : j.val = 1 ∨ j.val = 2
       · exact p0.reachable.trans (p03.reachable.trans (Adj.reachable (show G.Adj
           (.inr (i, ⟨3, by omega⟩)) (.inr (i, j)) from ⟨rfl, Fin.ext_iff.ne.mpr (by dsimp; omega),
           by rintro (h | h | h | h) <;> dsimp at h <;> omega⟩)))
@@ -458,11 +464,11 @@ private lemma oddTightGraph_regular {k : ℕ} (hodd : Odd k) (hk : 3 ≤ k)
   rcases v with u | ⟨i, j⟩
   · rw [card_sum_subtype, Fintype.card_eq_zero_iff.mpr ⟨fun ⟨_, h⟩ ↦ h⟩, zero_add]
     exact (Fintype.card_congr ⟨fun ⟨p, _⟩ ↦ p.1, fun i ↦ ⟨(i, ⟨0, by omega⟩), rfl⟩,
-      fun ⟨p, hp⟩ ↦ Subtype.ext (Prod.ext rfl (Fin.ext (show p.2.1 = 0 from hp).symm)),
+      fun ⟨p, hp⟩ ↦ Subtype.ext (Prod.ext rfl (Fin.ext (show p.2.val = 0 from hp).symm)),
       fun _ ↦ rfl⟩).trans (Fintype.card_fin k)
   · let z0 : Fin (k + 2) := ⟨0, by omega⟩; let z1 : Fin (k + 2) := ⟨1, by omega⟩
     let z2 : Fin (k + 2) := ⟨2, by omega⟩
-    have hz0 : z0.1 = 0 := rfl; have hz1 : z1.1 = 1 := rfl; have hz2 : z2.1 = 2 := rfl
+    have hz0 : z0.val = 0 := rfl; have hz1 : z1.val = 1 := rfl; have hz2 : z2.val = 2 := rfl
     have hz01 : z0 ≠ z1 := Fin.ext_iff.ne.mpr (by rw [hz0, hz1]; omega)
     have hz02 : z0 ≠ z2 := Fin.ext_iff.ne.mpr (by rw [hz0, hz2]; omega)
     have hz12 : z1 ≠ z2 := Fin.ext_iff.ne.mpr (by rw [hz1, hz2]; omega)
@@ -471,7 +477,7 @@ private lemma oddTightGraph_regular {k : ℕ} (hodd : Odd k) (hk : 3 ≤ k)
       Fintype.card_congr ⟨fun ⟨⟨_, j'⟩, h⟩ ↦ ⟨j', ⟨rfl, h.2⟩⟩, fun ⟨j', h⟩ ↦ ⟨⟨i, j'⟩, h⟩,
         fun ⟨⟨_, _⟩, h⟩ ↦ by cases h.1; rfl, fun _ ↦ rfl⟩
     rw [card_sum_subtype, hr]; have hodd_iff : ∀ n : ℕ, Odd n ↔ n % 2 = 1 := fun _ ↦ Nat.odd_iff
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · have hb : Fintype.card {_u : Unit // G.Adj (.inr (i, j)) (.inl _u)} = 1 :=
         Fintype.card_congr ⟨fun _ ↦ (), fun _ ↦ ⟨(), hj0⟩, fun ⟨⟨⟩, _⟩ ↦ rfl, fun _ ↦ rfl⟩
       have hf : (Finset.univ.filter fun j' : Fin (k + 2) ↦
@@ -481,13 +487,13 @@ private lemma oddTightGraph_regular {k : ℕ} (hodd : Odd k) (hk : 3 ≤ k)
         omega
       rw [hb, card_fin_subtype_eq hf, card_fin_erase3 hz01 hz02 hz12]; omega
     · rw [Fintype.card_eq_zero_iff.mpr ⟨fun ⟨_, h⟩ ↦ hj0 h⟩, zero_add]
-      by_cases hj12 : j.1 = 1 ∨ j.1 = 2
-      · let zk : Fin (k + 2) := if j.1 = 1 then z1 else z2
+      by_cases hj12 : j.val = 1 ∨ j.val = 2
+      · let zk : Fin (k + 2) := if j.val = 1 then z1 else z2
         have hzk0 : z0 ≠ zk := by
           dsimp [zk]; split_ifs
           · exact hz01
           · exact hz02
-        have hzk_val : zk.1 = j.1 := by dsimp [zk]; split_ifs <;> omega
+        have hzk_val : zk.val = j.val := by dsimp [zk]; split_ifs <;> omega
         have hf : (Finset.univ.filter fun j' : Fin (k + 2) ↦
             G.Adj (.inr (i, j)) (.inr (i, j'))) = (Finset.univ.erase z0).erase zk := by
           ext j'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, ne_eq,
@@ -500,9 +506,10 @@ private lemma oddTightGraph_regular {k : ℕ} (hodd : Odd k) (hk : 3 ≤ k)
               fun h0 ↦ hno (Or.inr (Or.inl ⟨h0, Or.inr rfl⟩))⟩, fun ⟨h2, h0⟩ ↦ ⟨by omega, ?_⟩⟩
             rintro (⟨h', _⟩ | ⟨h', _⟩ | ⟨h', _⟩ | ⟨_, _, h2'⟩) <;> omega
         rw [card_fin_subtype_eq hf, card_fin_erase2 hzk0]; omega
-      · obtain ⟨r, hr⟩ := hodd; have hjlt := j.2
-        let pj : Fin (k + 2) := ⟨if j.1 % 2 = 1 then j.1 + 1 else j.1 - 1, by split_ifs <;> omega⟩
-        have hpj_val : pj.1 = if j.1 % 2 = 1 then j.1 + 1 else j.1 - 1 := rfl
+      · obtain ⟨r, hr⟩ := hodd; have hjlt := j.isLt
+        let pj : Fin (k + 2) :=
+            ⟨if j.val % 2 = 1 then j.val + 1 else j.val - 1, by split_ifs <;> omega⟩
+        have hpj_val : pj.val = if j.val % 2 = 1 then j.val + 1 else j.val - 1 := rfl
         have hpj_ne : pj ≠ j := Fin.ext_iff.ne.mpr (by rw [hpj_val]; split_ifs <;> omega)
         have hf : (Finset.univ.filter fun j' : Fin (k + 2) ↦
             G.Adj (.inr (i, j)) (.inr (i, j'))) = (Finset.univ.erase j).erase pj := by
@@ -557,13 +564,13 @@ private lemma oddTightGraph_maxMatchingSize_eq {k : ℕ} (hodd : Odd k) (hk : 3 
     rw [Fintype.card_unit, show 2 * t + 3 - 1 = 2 * (t + 1) by omega] at hupp
     have : (2 * t + 1) * (2 * (t + 1)) + 2 * 1 = 2 * (1 + (2 * t + 1) * (t + 1)) := by ring
     omega
-  · let pairIn : Fin (2 * t + 3) → Fin (2 * t + 3) := fun j ↦ ⟨pairInNat t j.1, by
-      by_cases hj0 : j.1 = 0; · simp [pairInNat, hj0]
-      · exact (pairInNat_props (by omega) (by omega) j.2).1⟩
+  · let pairIn : Fin (2 * t + 3) → Fin (2 * t + 3) := fun j ↦ ⟨pairInNat t j.val, by
+      by_cases hj0 : j.val = 0; · simp [pairInNat, hj0]
+      · exact (pairInNat_props (by omega) (by omega) j.isLt).1⟩
     let m : V → Option V := fun x ↦ match x with
       | .inl _ => some (.inr (⟨0, by omega⟩, ⟨0, by omega⟩))
-      | .inr (i, j) => if i.1 = 0 ∧ j.1 = 0 then some (.inl ())
-          else if j.1 = 0 then none else some (.inr (i, pairIn j))
+      | .inr (i, j) => if i.val = 0 ∧ j.val = 0 then some (.inl ())
+          else if j.val = 0 then none else some (.inr (i, pairIn j))
     let U : Finset V :=
       (Finset.univ.erase (⟨0, by omega⟩ : Fin (2 * t + 1))).image fun i ↦ .inr (i, ⟨0, by omega⟩)
     have hm_le := two_mul_maxMatchingSize_ge_of_involution (G := oddTightGraph (2 * t + 1)) m U
@@ -572,7 +579,7 @@ private lemma oddTightGraph_maxMatchingSize_eq {k : ℕ} (hodd : Odd k) (hk : 3 
         · simp only [m, Option.some.injEq] at huv; subst huv; rfl
         · simp only [m] at huv; split_ifs at huv with h00 hj0 <;> cases huv
           · exact h00.2
-          · obtain ⟨_, _, _, hne, hno⟩ := pairInNat_props (by omega) (Nat.pos_of_ne_zero hj0) j.2
+          · obtain ⟨_, _, _, hne, hno⟩ := pairInNat_props (by omega) (Nat.pos_of_ne_zero hj0) j.isLt
             exact ⟨rfl, Fin.ext_iff.ne.mpr hne.symm, hno⟩)
       (fun u v huv ↦ by
         rcases u with _ | ⟨i, j⟩
@@ -580,8 +587,8 @@ private lemma oddTightGraph_maxMatchingSize_eq {k : ℕ} (hodd : Odd k) (hk : 3 
         · simp only [m] at huv; split_ifs at huv with h00 hj0 <;> cases huv
           · simp only [m]; exact congrArg (some ∘ Sum.inr)
               (Prod.ext (Fin.ext h00.1).symm (Fin.ext h00.2).symm)
-          · obtain ⟨_, hback, _, _, _⟩ := pairInNat_props (by omega) (Nat.pos_of_ne_zero hj0) j.2
-            have hne0 : (pairIn j).1 ≠ 0 := by dsimp [pairIn]; omega
+          · obtain ⟨_, hback, _, _, _⟩ := pairInNat_props (by omega) (Nat.pos_of_ne_zero hj0) j.isLt
+            have hne0 : (pairIn j).val ≠ 0 := by dsimp [pairIn]; omega
             have hback' : pairIn (pairIn j) = j := Fin.ext hback
             dsimp only [m]; simp only [hne0, and_false, ↓reduceIte, hback'])
       (fun u hu ↦ by

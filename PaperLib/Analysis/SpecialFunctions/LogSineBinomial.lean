@@ -313,7 +313,7 @@ theorem integral_two_sin_half_rpow_mul_exp_pi {l : ℝ} (hl : 0 < l) {μ : ℝ}
     rw [hfac] at hhs
     refine hhs.congr_fun fun n ↦ ?_
     dsimp only [F]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hexp : Complex.exp (-Complex.I * l * θ / 2) * Complex.exp (Complex.I * μ * θ) *
         Complex.exp (n * (Complex.I * θ)) =
         Complex.exp (Complex.I * ((μ - l / 2 + n : ℝ) : ℂ) * θ) := by
@@ -338,7 +338,7 @@ theorem integral_two_sin_half_rpow_mul_exp_pi {l : ℝ} (hl : 0 < l) {μ : ℝ}
     rw [← Complex.exp_add,
       show Complex.I * ((μ - l / 2 + n : ℝ) : ℂ) * π + Complex.I * π * l / 2 =
         (n : ℂ) * (π * Complex.I) + Complex.I * π * μ by push_cast; ring,
-      Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+      Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
   have hsign : (-1 : ℂ) ^ n * (-1 : ℂ) ^ n = 1 := by
     rw [← pow_add]; exact Even.neg_one_pow ⟨n, rfl⟩
   have hden : ((μ - l / 2 + n : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hμ n)
@@ -517,7 +517,7 @@ private lemma integral_two_sin_half_rpow_mul_exp_two_pi_of_pos {l : ℝ} (hl : 0
         rw [ofReal_two_sin_half_rpow_eq_exp_mul_one_sub_exp_cpow hθoo l]; ring
       rw [hfac] at hhs
       refine hhs.congr_fun fun n ↦ ?_
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp : Complex.exp (-Complex.I * l * θ / 2) * Complex.exp (Complex.I * μ * θ) *
           Complex.exp (n * (Complex.I * θ)) = Complex.exp (Complex.I * ((a + n : ℝ) : ℂ) * θ) := by
         rw [← Complex.exp_add, ← Complex.exp_add]; congr 1; dsimp only [a]; push_cast; ring
@@ -605,7 +605,7 @@ private lemma integral_two_sin_half_rpow_mul_exp_two_pi_of_pos {l : ℝ} (hl : 0
             Complex.exp (2 * Complex.I * π * a) := by
           rw [show Complex.I * ((a + n : ℝ) : ℂ) * ((2 * π : ℝ) : ℂ) =
               2 * Complex.I * π * a + (n : ℂ) * (2 * π * Complex.I) by push_cast; ring,
-            Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+            Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
         have hsin_id : Complex.exp (Complex.I * π * l / 2) *
             (Complex.exp (2 * Complex.I * π * a) - 1) / Complex.I =
             2 * Complex.exp (Complex.I * π * μ) * Complex.sin (π * a) := by

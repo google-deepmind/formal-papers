@@ -82,32 +82,9 @@ lemma abs_prod_sub_prod_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (a b : 
 
 /-- Telescoping difference bound for natural-number powers in `ℝ`. -/
 lemma abs_pow_sub_pow_le (x y : ℝ) :
-    ∀ n : ℕ, |x ^ n - y ^ n| ≤ (n : ℝ) * |x - y| * max |x| |y| ^ (n - 1)
-  | 0 => by simp
-  | 1 => by simp
-  | n + 2 => by
-    have ih := abs_pow_sub_pow_le x y (n + 1)
-    have hM_nn : 0 ≤ max |x| |y| := le_trans (abs_nonneg _) (le_max_left _ _)
-    have hsplit : x ^ (n + 2) - y ^ (n + 2) =
-        (x - y) * x ^ (n + 1) + y * (x ^ (n + 1) - y ^ (n + 1)) := by ring
-    rw [hsplit]
-    have h1 : |(x - y) * x ^ (n + 1)| ≤ |x - y| * max |x| |y| ^ (n + 1) := by
-      rw [abs_mul, abs_pow]
-      exact mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ (abs_nonneg _) (le_max_left _ _) _) (abs_nonneg _)
-    have h2 : |y * (x ^ (n + 1) - y ^ (n + 1))| ≤
-        ((n + 1 : ℕ) : ℝ) * |x - y| * max |x| |y| ^ (n + 1) := by
-      rw [abs_mul]
-      calc |y| * |x ^ (n + 1) - y ^ (n + 1)|
-          ≤ max |x| |y| * (((n + 1 : ℕ) : ℝ) * |x - y| * max |x| |y| ^ n) :=
-            mul_le_mul (le_max_right _ _) ih (abs_nonneg _) hM_nn
-        _ = ((n + 1 : ℕ) : ℝ) * |x - y| * max |x| |y| ^ (n + 1) := by
-            rw [pow_succ']; ring
-    calc |(x - y) * x ^ (n + 1) + y * (x ^ (n + 1) - y ^ (n + 1))|
-        ≤ |x - y| * max |x| |y| ^ (n + 1) +
-            ((n + 1 : ℕ) : ℝ) * |x - y| * max |x| |y| ^ (n + 1) :=
-          (abs_add_le _ _).trans (add_le_add h1 h2)
-      _ = ((n + 2 : ℕ) : ℝ) * |x - y| * max |x| |y| ^ (n + 1) := by push_cast; ring
+    ∀ n : ℕ, |x ^ n - y ^ n| ≤ (n : ℝ) * |x - y| * max |x| |y| ^ (n - 1) := fun n ↦ by
+  rw [mul_comm (n : ℝ)]
+  exact _root_.abs_pow_sub_pow_le x y n
 
 /-- Telescoping difference bound for monomials in `ℝ`. -/
 lemma abs_monomial_sub_le {σ : Type*} [DecidableEq σ] (mon : σ →₀ ℕ) (u v : σ → ℝ) :
@@ -118,8 +95,9 @@ lemma abs_monomial_sub_le {σ : Type*} [DecidableEq σ] (mon : σ →₀ ℕ) (u
   refine (abs_prod_sub_prod_le mon.support (fun s ↦ u s ^ mon s) (fun s ↦ v s ^ mon s)).trans ?_
   refine Finset.sum_le_sum fun s _ ↦ ?_
   have h1 : |u s ^ mon s - v s ^ mon s| ≤
-      (mon s : ℝ) * |u s - v s| * (max |u s| |v s|) ^ (mon s - 1) :=
-    abs_pow_sub_pow_le (u s) (v s) (mon s)
+      (mon s : ℝ) * |u s - v s| * (max |u s| |v s|) ^ (mon s - 1) := by
+    rw [mul_comm (mon s : ℝ)]
+    exact _root_.abs_pow_sub_pow_le (u s) (v s) (mon s)
   have h2 : (∏ t ∈ mon.support.erase s, max |u t ^ mon t| |v t ^ mon t|) ≤
       ∏ t ∈ mon.support.erase s, (max |u t| |v t|) ^ mon t := by
     refine Finset.prod_le_prod₀ (fun _ _ ↦ le_trans (abs_nonneg _) (le_max_left _ _)) fun t _ ↦ ?_
@@ -710,7 +688,8 @@ theorem HallGroup.coordReal_sub_evalCarnot_le {G : Type*} [Group G] {r : ℕ} (M
             (∃ i : Fin M.sys.dim, 0 < mon (Sum.inl i)) := fun mon hmon ↦ by
           have hne : R_l.coeff mon ≠ 0 := MvPolynomial.mem_support_iff.mp hmon
           dsimp only [R_l] at hne
-          rw [MvPolynomial.coeff_sub, HallGroup.carnotPoly_def, coeff_topWeightedPart] at hne
+          rw [AddMonoidAlgebra.coeff_sub, sub_apply, HallGroup.carnotPoly_def,
+            coeff_topWeightedPart] at hne
           have hneq_wt : monoWeight (Sum.elim M.sys.wt M.sys.wt) mon ≠ M.sys.wt l₀ := by
             intro heq; simp [heq] at hne
           have hpm_ne : (M.polyMul l₀).coeff mon ≠ 0 := by
@@ -725,9 +704,10 @@ theorem HallGroup.coordReal_sub_evalCarnot_le {G : Type*} [Group G] {r : ℕ} (M
             simp [monoWeight_def]
           have hmem_tri : mon ∈ (M.polyMul l₀ - MvPolynomial.X (Sum.inl l₀) -
               MvPolynomial.X (Sum.inr l₀)).support := by
-            rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, MvPolynomial.coeff_sub,
-              MvPolynomial.coeff_X, MvPolynomial.coeff_X]
-            simp [hnot_inl.symm, hnot_inr.symm, hpm_ne]
+            rw [MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
+              AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_X,
+              MvPolynomial.coeff_X]
+            simp [hnot_inl, hnot_inr, hpm_ne]
           exact ⟨by omega, (M.polyMul_lower_tri l₀ mon hmem_tri).2.2.1⟩
         let K_R : ℝ := ∑ mon ∈ R_l.support, |(R_l.coeff mon : ℝ)| * B₀ ^ M.sys.wt l₀
         have hKR_nn : 0 ≤ K_R := Finset.sum_nonneg fun _ _ ↦ by positivity
@@ -917,7 +897,8 @@ theorem HallGroup.coordReal_sub_evalCarnot_le {G : Type*} [Group G] {r : ℕ} (M
                   intro h0
                   apply hmon
                   dsimp only [Q_C]
-                  rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_sub, h0, zero_sub]
+                  rw [AddMonoidAlgebra.coeff_sub, sub_apply, AddMonoidAlgebra.coeff_sub,
+                    sub_apply, h0, zero_sub]
                   have hne_l : ∀ i, 0 < mon (Sum.inl i) → i < l₀ := hmon_tri.1
                   have hne_r : ∀ j, 0 < mon (Sum.inr j) → j < l₀ := hmon_tri.2.1
                   have hnot1 : mon ≠ Finsupp.single (Sum.inl l₀) 1 := fun h ↦ by
@@ -925,7 +906,7 @@ theorem HallGroup.coordReal_sub_evalCarnot_le {G : Type*} [Group G] {r : ℕ} (M
                   have hnot2 : mon ≠ Finsupp.single (Sum.inr l₀) 1 := fun h ↦ by
                     have := hne_r l₀ (by rw [h]; simp); exact lt_irrefl _ this
                   rw [MvPolynomial.coeff_X, MvPolynomial.coeff_X]
-                  simp [hnot1.symm, hnot2.symm]
+                  simp [hnot1, hnot2]
                 exact (support_topWeightedPart_subset (Sum.elim M.sys.wt M.sys.wt) (M.sys.wt l₀)
                   (M.polyMul l₀) mon hmem_c).2
               rw [MvPolynomial.aeval_monomial, MvPolynomial.aeval_monomial]

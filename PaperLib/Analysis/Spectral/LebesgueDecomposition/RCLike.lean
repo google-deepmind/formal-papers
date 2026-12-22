@@ -40,6 +40,11 @@ both the real and complex continuous functional calculi.
   `re_inner_cfcHom_eq_integral_spectralDiagMeasure`, `re_inner_cfc_eq_integral_spectralDiagMeasure`,
   `spectral_cfc_eigenvalue`, `spectral_cfcHom_complex_unique`,
   `inner_cfc_complex_eq_integral_spectralDiagMeasure`, `spectral_cfc_complex_eigenvalue`.
+
+## References
+
+* Iryna Karpenko, Olesia Zavarzina, *Linear Expand-Contract Plasticity of Ellipsoids Revisited*,
+  arXiv:2204.06300 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,18 +126,18 @@ private lemma integral_pow_realSpectralPVM_diag {E : Type*} [NormedAddCommGroup 
     ∫ t : ℝ, t ^ k ∂((T.realSpectralPVM hT).diag ξ) = (⟪ξ, (T ^ k) ξ⟫_ℂ).re := by
   have := hT.isStarNormal
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   have hcont_pow : Continuous (fun t : ℝ ↦ (t : ℂ) ^ k) := by fun_prop
   have hC : ∫ t : ℝ, (t : ℂ) ^ k ∂((T.realSpectralPVM hT).diag ξ) = ⟪ξ, (T ^ k) ξ⟫_ℂ := by
     rw [T.realSpectralPVM_diag hT ξ, integral_map hκ.aemeasurable hcont_pow.aestronglyMeasurable]
     have hcongr : (fun w : spectrum ℂ T ↦ ((w : ℂ).re : ℂ) ^ k) =
-        fun w : spectrum ℂ T ↦ (w : ℂ) ^ k := by ext w; rw [← hT.mem_spectrum_eq_re w.2]
+        fun w : spectrum ℂ T ↦ (w : ℂ) ^ k := by ext w; rw [← hT.mem_spectrum_eq_re w.property]
     rw [hcongr, T.integral_diagMeasure_eq_inner_cfc ξ (fun w : ℂ ↦ w ^ k)
       (continuousOn_id.pow k), cfc_pow_id (R := ℂ) T k]
   have hint : Integrable (fun t : ℝ ↦ (t : ℂ) ^ k) ((T.realSpectralPVM hT).diag ξ) := by
     rw [T.realSpectralPVM_diag hT ξ,
       integrable_map_measure hcont_pow.aestronglyMeasurable hκ.aemeasurable]
-    exact (hcont_pow.comp (Complex.continuous_re.comp continuous_subtype_val))
+    exact (hcont_pow.comp (Complex.continuous_re.comp continuous_subtypeVal))
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hre := Complex.reCLM.integral_comp_comm hint
   rw [hC] at hre
@@ -143,15 +148,15 @@ private lemma realSpectralPVM_diag_compl_Icc {E : Type*} [NormedAddCommGroup E]
     {C : ℝ} (hC : ‖T‖ ≤ C) (ξ : E) : ((T.realSpectralPVM hT).diag ξ) (Icc (-C) C)ᶜ = 0 := by
   have := hT.isStarNormal
   have hκ : Measurable (fun w : spectrum ℂ T ↦ (w : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   rw [T.realSpectralPVM_diag hT ξ, Measure.map_apply hκ measurableSet_Icc.compl]
   have hempty : (fun w : spectrum ℂ T ↦ (w : ℂ).re) ⁻¹' (Icc (-C) C)ᶜ = ∅ := by
     ext w; simp only [mem_preimage, mem_compl_iff, mem_Icc, mem_empty_iff_false, iff_false, not_not]
     by_cases hE : Nontrivial E
     · exact abs_le.mp ((Complex.abs_re_le_norm (w : ℂ)).trans
-        ((spectrum.norm_le_norm_of_mem w.2).trans hC))
+        ((spectrum.norm_le_norm_of_mem w.property).trans hC))
     · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hE
-      exact False.elim (by simpa [spectrum.of_subsingleton] using w.2)
+      exact False.elim (by simpa [spectrum.of_subsingleton] using w.property)
   rw [hempty, measure_empty]
 
 private lemma integrable_eval_of_measure_Icc_compl {μ : Measure ℝ} [IsFiniteMeasure μ]
@@ -249,7 +254,7 @@ private lemma realSpectralPVM_proj_conjL2 {X : Type*} [NormedAddCommGroup X]
 namespace ContinuousLinearMap
 
 /-! ### Spectral diagonal measure and projections over `RCLike 𝕜`
-(`\label{prop:rclike-spectral-measure-proj}`) -/
+-/
 
 section RCLikeSpectral
 
@@ -324,7 +329,7 @@ theorem spectralDiagMeasure_spectrum_compl (A : H →L[𝕜] H) (hA : IsSelfAdjo
   have hA_ℂ : IsSelfAdjoint T_ℂ := isSelfAdjoint_complexifyL2_iff.2 hA_ℝ
   have := hA_ℂ.isStarNormal
   have hκ : Measurable (fun z : spectrum ℂ T_ℂ ↦ (z : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   have hclosed : IsClosed (spectrum ℝ (A.restrictScalars ℝ)) := by
     rw [← spectrum_complexifyL2 hA_ℝ]
     exact (ContinuousFunctionalCalculus.isCompact_spectrum (R := ℝ) _).isClosed
@@ -630,7 +635,7 @@ theorem spectralDiagMeasure_restrict (A : H →L[𝕜] H) (hA : IsSelfAdjoint A)
 
 end RCLikeSpectral
 
-/-! ### Continuous functional calculus bridges and uniqueness (`\label{thm:rclike-cfc}`) -/
+/-! ### Continuous functional calculus bridges and uniqueness -/
 
 section ContinuousFunctionalCalculus
 
@@ -688,16 +693,16 @@ theorem norm_cfcHom_real (A : H →L[𝕜] H) (hA : IsSelfAdjoint A) (f : C(spec
     cfc_apply g (A.restrictScalars ℝ) hA_ℝ hg_ℝ, norm_cfcHom (ha := hA_ℝ)]
   apply le_antisymm
   · refine ContinuousMap.norm_le _ (norm_nonneg f) |>.2 fun x ↦ ?_
-    rw [ContinuousMap.coe_mk, Set.domRestrict_apply, hgf ⟨x.1, hsp ▸ x.2⟩]
+    rw [ContinuousMap.coe_mk, Set.domRestrict_apply, hgf ⟨x.val, hsp ▸ x.property⟩]
     exact f.norm_coe_le_norm _
   · refine ContinuousMap.norm_le _ (norm_nonneg _) |>.2 fun x ↦ ?_
-    have hx : x.1 ∈ spectrum ℝ (A.restrictScalars ℝ) := hsp.symm ▸ x.2
+    have hx : x.val ∈ spectrum ℝ (A.restrictScalars ℝ) := hsp.symm ▸ x.property
     simpa only [ContinuousMap.coe_mk, Set.domRestrict_apply, hgf x] using
       ContinuousMap.norm_coe_le_norm
         ({ toFun := (spectrum ℝ (A.restrictScalars ℝ)).domRestrict g,
            continuous_toFun := continuousOn_iff_continuous_domRestrict.mp hg_ℝ } :
           C(spectrum ℝ (A.restrictScalars ℝ), ℝ))
-        ⟨x.1, hx⟩
+        ⟨x.val, hx⟩
 
 /-- Spectral integral representation for `cfcHom (R := ℝ) hA`. -/
 theorem re_inner_cfcHom_eq_integral_spectralDiagMeasure (A : H →L[𝕜] H) (hA : IsSelfAdjoint A)
@@ -811,7 +816,7 @@ theorem spectral_cfc_eigenvalue (A : H →L[𝕜] H) (hA : IsSelfAdjoint A) {f :
         have hadd : (p + q).toContinuousMapOn (spectrum ℝ A) =
             p.toContinuousMapOn (spectrum ℝ A) + q.toContinuousMapOn (spectrum ℝ A) := by ext; simp
         rw [hadd]
-        simp only [φ₁, φ₂, map_add, add_apply, ContinuousMap.add_apply, add_smul] at hp hq ⊢
+        simp only [φ₁, φ₂, map_add, add_apply, add_apply, add_smul] at hp hq ⊢
         rw [hp, hq]
       | monomial k a =>
         have hpow_ψ : (A ^ k) ψ = ((r ^ k : ℝ) : 𝕜) • ψ := by
@@ -825,8 +830,8 @@ theorem spectral_cfc_eigenvalue (A : H →L[𝕜] H) (hA : IsSelfAdjoint A) {f :
             a • ((ContinuousMap.id ℝ).restrict (spectrum ℝ A)) ^ k := by ext x; simp
         rw [hpow]
         simp only [φ₁, φ₂, map_smul, map_pow, cfcHom_id, ← IsScalarTower.algebraMap_smul 𝕜 a,
-          smul_apply, RCLike.algebraMap_eq_ofReal, hpow_ψ, smul_smul, ContinuousMap.smul_apply,
-          ContinuousMap.pow_apply, ContinuousMap.restrict_apply, ContinuousMap.id_apply,
+          smul_apply, RCLike.algebraMap_eq_ofReal, hpow_ψ, smul_smul, smul_apply,
+          pow_apply, ContinuousMap.restrict_apply, ContinuousMap.id_apply,
           smul_eq_mul, RCLike.ofReal_mul]
     have hdense : closure (polynomialFunctions (spectrum ℝ A) : Set C(spectrum ℝ A, ℝ)) =
         Set.univ := by

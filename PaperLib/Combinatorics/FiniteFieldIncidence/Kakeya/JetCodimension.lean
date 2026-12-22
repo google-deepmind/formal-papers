@@ -48,6 +48,12 @@ sum it across all degrees `m < N` and across all `q` parallel hyperplanes in `F`
   full-field hyperplane cycle.
 - `FiniteFieldIncidence.sum_pow_sub_le_sumHasseJetCodim`: inductive `(n + 1)`-st power lower bound
   for `sumHasseJetCodim`.
+
+## References
+
+* Thang Pham, Andrea Pinamonti, Dung The Tran, Boqing Xue, *Horizontal Kakeya maximal operators
+  in finite Heisenberg groups: Exact exponents and applications*, arXiv:2603.02111 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,13 +67,13 @@ private lemma moduleFinite_restrictTotalDegree {F : Type*} [Field F] (n m : ℕ)
   classical
   let S : Finset (Fin n →₀ ℕ) :=
     (Finset.range (m + 1)).biUnion fun k ↦ (Finset.univ : Finset (Fin n)).finsuppAntidiag k
-  have hmem : ∀ s : {s : Fin n →₀ ℕ // s.degree ≤ m}, s.1 ∈ S := by
+  have hmem : ∀ s : {s : Fin n →₀ ℕ // s.degree ≤ m}, s.val ∈ S := by
     intro ⟨s, hs⟩
     rw [Finset.mem_biUnion]
     refine ⟨s.degree, Finset.mem_range.2 (Nat.lt_succ_of_le hs), ?_⟩
     rw [Finset.mem_finsuppAntidiag]
     exact ⟨by rw [Finsupp.degree_eq_sum], fun _ _ ↦ Finset.mem_univ _⟩
-  let emb : {s : Fin n →₀ ℕ // s.degree ≤ m} → S := fun s ↦ ⟨s.1, hmem s⟩
+  let emb : {s : Fin n →₀ ℕ // s.degree ≤ m} → S := fun s ↦ ⟨s.val, hmem s⟩
   have hemb : Function.Injective emb := fun s₁ s₂ h ↦ Subtype.ext (Subtype.mk.inj h)
   have hfin : Finite {s : Fin n →₀ ℕ // s.degree ≤ m} := Finite.of_injective emb hemb
   exact Module.Finite.of_basis (MvPolynomial.basisRestrictTotalDegree (Fin n) F m)
@@ -91,7 +97,7 @@ noncomputable def boundedHasseJetSubmodule {F : Type*} [Field F] {n : ℕ}
     Submodule F (MvPolynomial.restrictTotalDegree (Fin n) F m) where
   carrier := {Q | ∀ (y : Fin n → F) (γ : Fin n →₀ ℕ),
     m + Nat.card F * γ.degree < B y →
-      MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.1) = 0}
+      MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.val) = 0}
   add_mem' {Q₁ Q₂} h₁ h₂ y γ hγ := by
     rw [Submodule.coe_add, map_add, map_add, h₁ y γ hγ, h₂ y γ hγ, add_zero]
   zero_mem' y γ _ := by
@@ -106,7 +112,7 @@ theorem boundedHasseJetSubmodule_def {F : Type*} [Field F] {n : ℕ}
     (boundedHasseJetSubmodule m B : Set (MvPolynomial.restrictTotalDegree (Fin n) F m)) =
       {Q | ∀ (y : Fin n → F) (γ : Fin n →₀ ℕ),
         m + Nat.card F * γ.degree < B y →
-          MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.1) = 0} :=
+          MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.val) = 0} :=
   rfl
 
 /-- Membership characterization for `boundedHasseJetSubmodule`. -/
@@ -116,7 +122,7 @@ theorem mem_boundedHasseJetSubmodule_iff {F : Type*} [Field F] {n m : ℕ}
     Q ∈ boundedHasseJetSubmodule m B ↔
       ∀ (y : Fin n → F) (γ : Fin n →₀ ℕ),
         m + Nat.card F * γ.degree < B y →
-          MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.1) = 0 :=
+          MvPolynomial.eval y (MvPolynomial.hasseDeriv γ Q.val) = 0 :=
   Iff.rfl
 
 /-- Codimension of `boundedHasseJetSubmodule m B` inside
@@ -188,10 +194,10 @@ theorem hasseJetCodim_zero_vars_eq_one {F : Type*} [Field F] {m : ℕ}
     intro Q hQ
     rw [Submodule.mem_bot]
     ext1
-    have hev : MvPolynomial.eval Fin.elim0 (MvPolynomial.hasseDeriv 0 Q.1) = 0 :=
+    have hev : MvPolynomial.eval Fin.elim0 (MvPolynomial.hasseDeriv 0 Q.val) = 0 :=
       hQ Fin.elim0 0 (by simpa using hm)
     simp only [MvPolynomial.hasseDeriv_zero, LinearMap.id_apply] at hev
-    rw [MvPolynomial.eq_C_of_isEmpty Q.1] at hev ⊢
+    rw [MvPolynomial.eq_C_of_isEmpty Q.val] at hev ⊢
     simp only [MvPolynomial.eval_C] at hev
     simp [hev]
   have hdim : Module.finrank F (MvPolynomial.restrictTotalDegree (Fin 0) F m) = 1 := by
@@ -236,9 +242,9 @@ private noncomputable def restrictEvalZero {F : Type*} [Field F] {n : ℕ} (a : 
     MvPolynomial.restrictTotalDegree (Fin (n + 1)) F m →ₗ[F]
       MvPolynomial.restrictTotalDegree (Fin n) F m where
   toFun Q :=
-    ⟨(MvPolynomial.finSuccEquiv F n Q.1).eval (MvPolynomial.C a), by
+    ⟨(MvPolynomial.finSuccEquiv F n Q.val).eval (MvPolynomial.C a), by
       rw [finSuccEquiv_eval_C_eq_aeval]
-      refine MvPolynomial.aeval_mem_restrictTotalDegree (fun i ↦ ?_) Q.2
+      refine MvPolynomial.aeval_mem_restrictTotalDegree Q.val (fun i _ ↦ ?_) Q.property
       refine Fin.cases ?_ (fun j ↦ ?_) i
       · simp
       · simp⟩
@@ -253,15 +259,15 @@ private lemma restrictEvalZero_surjective {F : Type*} [Field F] {n : ℕ} (a : F
     Function.Surjective (restrictEvalZero (n := n) a m) := by
   intro R
   have hmem :
-      MvPolynomial.rename Fin.succ R.1 ∈
+      MvPolynomial.rename Fin.succ R.val ∈
         MvPolynomial.restrictTotalDegree (Fin (n + 1)) F m := by
     rw [MvPolynomial.mem_restrictTotalDegree]
-    exact (MvPolynomial.totalDegree_rename_le Fin.succ R.1).trans
-      ((MvPolynomial.mem_restrictTotalDegree (Fin n) m R.1).1 R.2)
-  refine ⟨⟨MvPolynomial.rename Fin.succ R.1, hmem⟩, ?_⟩
+    exact (MvPolynomial.totalDegree_rename_le Fin.succ R.val).trans
+      ((MvPolynomial.mem_restrictTotalDegree (Fin n) m R.val).1 R.property)
+  refine ⟨⟨MvPolynomial.rename Fin.succ R.val, hmem⟩, ?_⟩
   ext1
-  change (MvPolynomial.finSuccEquiv F n (MvPolynomial.rename Fin.succ R.1)).eval
-      (MvPolynomial.C a) = R.1
+  change (MvPolynomial.finSuccEquiv F n (MvPolynomial.rename Fin.succ R.val)).eval
+      (MvPolynomial.C a) = R.val
   rw [finSuccEquiv_eval_C_eq_aeval, MvPolynomial.aeval_rename]
   have hcomp :
       Fin.cons (MvPolynomial.C a) (MvPolynomial.X : Fin n → MvPolynomial (Fin n) F) ∘
@@ -279,8 +285,8 @@ private lemma restrictEvalZero_maps_jet {F : Type*} [Field F] {n : ℕ}
   intro y' γ' hγ'
   change MvPolynomial.eval y'
     (MvPolynomial.hasseDeriv γ'
-      ((MvPolynomial.finSuccEquiv F n Q.1).eval (MvPolynomial.C a))) = 0
-  have hcons := MvPolynomial.eval_cons_hasseDeriv_cons a y' 0 γ' Q.1
+      ((MvPolynomial.finSuccEquiv F n Q.val).eval (MvPolynomial.C a))) = 0
+  have hcons := MvPolynomial.eval_cons_hasseDeriv_cons a y' 0 γ' Q.val
   simp only [Finsupp.single_zero, MvPolynomial.hasseDeriv_zero, LinearMap.id_apply] at hcons
   rw [← hcons]
   apply hQ (Fin.cons a y') (Finsupp.cons 0 γ')
@@ -302,15 +308,15 @@ theorem hasseJetCodim_succ_zero_ge {F : Type*} [Field F] {n : ℕ}
     intro Q₁ Q₂ h
     ext1
     have h₁ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1
-      (Nat.eq_zero_of_le_zero ((MvPolynomial.mem_restrictTotalDegree _ 0 Q₁.1).1 Q₁.2))
+      (Nat.eq_zero_of_le_zero ((MvPolynomial.mem_restrictTotalDegree _ 0 Q₁.val).1 Q₁.property))
     have h₂ := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1
-      (Nat.eq_zero_of_le_zero ((MvPolynomial.mem_restrictTotalDegree _ 0 Q₂.1).1 Q₂.2))
+      (Nat.eq_zero_of_le_zero ((MvPolynomial.mem_restrictTotalDegree _ 0 Q₂.val).1 Q₂.property))
     have hval := congrArg Subtype.val h
-    change (MvPolynomial.finSuccEquiv F n Q₁.1).eval (MvPolynomial.C a) =
-      (MvPolynomial.finSuccEquiv F n Q₂.1).eval (MvPolynomial.C a) at hval
+    change (MvPolynomial.finSuccEquiv F n Q₁.val).eval (MvPolynomial.C a) =
+      (MvPolynomial.finSuccEquiv F n Q₂.val).eval (MvPolynomial.C a) at hval
     rw [finSuccEquiv_eval_C_eq_aeval, finSuccEquiv_eval_C_eq_aeval,
       h₁, h₂, MvPolynomial.aeval_C, MvPolynomial.aeval_C] at hval
-    have hc : Q₁.1.coeff 0 = Q₂.1.coeff 0 := MvPolynomial.C_injective _ _ hval
+    have hc : Q₁.val.coeff 0 = Q₂.val.coeff 0 := MvPolynomial.C_injective _ _ hval
     rw [h₁, h₂, hc]
   let W := boundedHasseJetSubmodule 0 B
   let W' := boundedHasseJetSubmodule 0 (fun y' ↦ B (Fin.cons a y'))
@@ -348,7 +354,7 @@ private lemma totalDegree_X_zero_mul_ge {F : Type*} [Field F] {n : ℕ}
   have hsum_add :
       ((Finsupp.single 0 1 + μ).sum fun _ e ↦ e) = (∑ i : Fin (n + 1), μ i) + 1 := by
     rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-    simp only [Finsupp.add_apply, Finset.sum_add_distrib, Fin.sum_univ_succ,
+    simp only [add_apply, Finset.sum_add_distrib, Fin.sum_univ_succ,
       Finsupp.single_eq_same]
     have htail : (∑ j : Fin n, (Finsupp.single (0 : Fin (n + 1)) 1) j.succ) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ Finsupp.single_eq_of_ne (Fin.succ_ne_zero j)
@@ -380,7 +386,7 @@ private noncomputable def mulSubZero {F : Type*} [Field F] {n : ℕ} (a : F) (m 
     MvPolynomial.restrictTotalDegree (Fin (n + 1)) F m →ₗ[F]
       MvPolynomial.restrictTotalDegree (Fin (n + 1)) F (m + 1) where
   toFun R :=
-    ⟨(MvPolynomial.X 0 - MvPolynomial.C a) * R.1, by
+    ⟨(MvPolynomial.X 0 - MvPolynomial.C a) * R.val, by
       rw [MvPolynomial.mem_restrictTotalDegree]
       refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       have hlin : (MvPolynomial.X 0 - MvPolynomial.C a :
@@ -388,7 +394,7 @@ private noncomputable def mulSubZero {F : Type*} [Field F] {n : ℕ} (a : F) (m 
         refine (MvPolynomial.totalDegree_sub _ _).trans (max_le ?_ ?_)
         · simp
         · simp
-      have hR := (MvPolynomial.mem_restrictTotalDegree _ m R.1).1 R.2
+      have hR := (MvPolynomial.mem_restrictTotalDegree _ m R.val).1 R.property
       omega⟩
   map_add' R₁ R₂ := by
     ext1
@@ -404,11 +410,7 @@ private lemma mulSubZero_injective {F : Type*} [Field F] {n : ℕ} (a : F) (m : 
     intro h0
     have hc := congrArg (fun p : MvPolynomial (Fin (n + 1)) F ↦
       p.coeff (Finsupp.single 0 1)) h0
-    have h01 : (0 : Fin (n + 1) →₀ ℕ) ≠ Finsupp.single 0 1 := by
-      intro heq
-      have := DFunLike.congr_fun heq 0
-      simp at this
-    simp [MvPolynomial.coeff_X, MvPolynomial.coeff_C, h01] at hc
+    simp [MvPolynomial.coeff_X, MvPolynomial.coeff_C] at hc
   intro R₁ R₂ h
   ext1
   exact mul_left_cancel₀ hne (congrArg Subtype.val h)
@@ -422,19 +424,19 @@ private lemma range_mulSubZero_eq_ker {F : Type*} [Field F] {n : ℕ} (a : F) (m
   · rintro ⟨R, rfl⟩
     ext1
     change (MvPolynomial.finSuccEquiv F n
-      ((MvPolynomial.X 0 - MvPolynomial.C a) * R.1)).eval (MvPolynomial.C a) = 0
+      ((MvPolynomial.X 0 - MvPolynomial.C a) * R.val)).eval (MvPolynomial.C a) = 0
     rw [finSuccEquiv_eval_C_eq_aeval, map_mul, map_sub]
     simp
   · intro hker
-    have hev : (MvPolynomial.finSuccEquiv F n Q.1).eval (MvPolynomial.C a) = 0 :=
+    have hev : (MvPolynomial.finSuccEquiv F n Q.val).eval (MvPolynomial.C a) = 0 :=
       congrArg Subtype.val hker
     have hdvd :
         Polynomial.X - Polynomial.C (MvPolynomial.C a) ∣
-          MvPolynomial.finSuccEquiv F n Q.1 :=
+          MvPolynomial.finSuccEquiv F n Q.val :=
       Polynomial.dvd_iff_isRoot.2 hev
     obtain ⟨q, hq⟩ := hdvd
     let R₀ : MvPolynomial (Fin (n + 1)) F := (MvPolynomial.finSuccEquiv F n).symm q
-    have hQ : Q.1 = (MvPolynomial.X 0 - MvPolynomial.C a) * R₀ := by
+    have hQ : Q.val = (MvPolynomial.X 0 - MvPolynomial.C a) * R₀ := by
       apply (MvPolynomial.finSuccEquiv F n).injective
       rw [hq, map_mul, map_sub, MvPolynomial.finSuccEquiv_X_zero,
         AlgEquiv.apply_symm_apply]
@@ -445,7 +447,7 @@ private lemma range_mulSubZero_eq_ker {F : Type*} [Field F] {n : ℕ} (a : F) (m
     have hdegR : R₀.totalDegree ≤ m := by
       apply totalDegree_X_sub_C_mul_le_iff a m
       rw [← hQ]
-      exact (MvPolynomial.mem_restrictTotalDegree _ (m + 1) Q.1).1 Q.2
+      exact (MvPolynomial.mem_restrictTotalDegree _ (m + 1) Q.val).1 Q.property
     refine ⟨⟨R₀, (MvPolynomial.mem_restrictTotalDegree _ m R₀).2 hdegR⟩, ?_⟩
     ext1
     exact hQ.symm
@@ -480,7 +482,7 @@ private lemma comap_mulSubZero_le {F : Type*} [Field F] {n : ℕ}
     have hγ_deg : (m + 1) + Nat.card F * γ.degree < B y := by
       have hd : γ.degree = δ.degree + 1 := by
         rw [Finsupp.degree_eq_sum, Finsupp.degree_eq_sum]
-        simp only [γ, Finsupp.add_apply, Finset.sum_add_distrib]
+        simp only [γ, add_apply, Finset.sum_add_distrib]
         have hs1 : (∑ i : Fin (n + 1), (Finsupp.single (0 : Fin (n + 1)) 1) i) = 1 := by
           rw [Fin.sum_univ_succ, Finsupp.single_eq_same]
           have htail : (∑ j : Fin n, (Finsupp.single (0 : Fin (n + 1)) 1) j.succ) = 0 :=
@@ -491,7 +493,7 @@ private lemma comap_mulSubZero_le {F : Type*} [Field F] {n : ℕ}
       omega
     have hvan := hR y γ hγ_deg
     change MvPolynomial.eval y
-      (MvPolynomial.hasseDeriv γ ((MvPolynomial.X 0 - MvPolynomial.C a) * R.1)) = 0 at hvan
+      (MvPolynomial.hasseDeriv γ ((MvPolynomial.X 0 - MvPolynomial.C a) * R.val)) = 0 at hvan
     rw [hasseDeriv_X_sub_C_mul, ite_eq_right_iff.2 fun h ↦ absurd h hγ0, hγ_sub,
       map_add, map_mul, map_sub, MvPolynomial.eval_X, MvPolynomial.eval_C, hy,
       sub_self, zero_mul, add_zero] at hvan
@@ -500,14 +502,14 @@ private lemma comap_mulSubZero_le {F : Type*} [Field F] {n : ℕ}
     have hstrong :
         ∀ (c : ℕ) (η : Fin (n + 1) →₀ ℕ),
           η 0 = c → m + Nat.card F * η.degree < B y - 1 →
-            MvPolynomial.eval y (MvPolynomial.hasseDeriv η R.1) = 0 := by
+            MvPolynomial.eval y (MvPolynomial.hasseDeriv η R.val) = 0 := by
       intro c
       induction c using Nat.strong_induction_on with
       | _ c ih =>
         intro η hηc hηdeg
         have hvan := hR y η (by omega)
         change MvPolynomial.eval y
-          (MvPolynomial.hasseDeriv η ((MvPolynomial.X 0 - MvPolynomial.C a) * R.1)) = 0 at hvan
+          (MvPolynomial.hasseDeriv η ((MvPolynomial.X 0 - MvPolynomial.C a) * R.val)) = 0 at hvan
         rw [hasseDeriv_X_sub_C_mul, map_add, map_mul, map_sub,
           MvPolynomial.eval_X, MvPolynomial.eval_C] at hvan
         have hne : y 0 - a ≠ 0 := sub_ne_zero.2 hy
@@ -524,7 +526,7 @@ private lemma comap_mulSubZero_le {F : Type*} [Field F] {n : ℕ}
               simp only [Finsupp.degree_eq_sum]
               exact Finset.sum_le_sum fun i _ ↦ Nat.sub_le _ _
             exact lt_of_le_of_lt (Nat.add_le_add_left (Nat.mul_le_mul_left _ hle) m) hηdeg
-          have hprev : MvPolynomial.eval y (MvPolynomial.hasseDeriv η' R.1) = 0 :=
+          have hprev : MvPolynomial.eval y (MvPolynomial.hasseDeriv η' R.val) = 0 :=
             ih (η' 0) hη'0 η' rfl hη'deg
           rw [hprev, zero_add] at hvan
           exact (mul_eq_zero.1 hvan).resolve_left hne

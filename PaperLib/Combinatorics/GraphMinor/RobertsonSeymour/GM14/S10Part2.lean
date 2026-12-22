@@ -621,7 +621,7 @@ private theorem exists_disc_extension_of_bd_homeo
       MapsTo f D₁ D₂ ∧ MapsTo f' D₂ D₁ ∧
       ContinuousOn f D₁ ∧ ContinuousOn f' D₂ ∧
       LeftInvOn f' f D₁ ∧ LeftInvOn f f' D₂ ∧
-      ∀ x : discBd D₁, f x.1 = (e_bd x).1 := by
+      ∀ x : discBd D₁, f x.val = (e_bd x).val := by
   obtain ⟨h₁, g₁, c₁⟩ := hD₁.exists_isChart
   obtain ⟨h₂, g₂, c₂⟩ := hD₂.exists_isChart
   have hsub₁ := Surface.discBd_subset D₁
@@ -631,11 +631,11 @@ private theorem exists_disc_extension_of_bd_homeo
   obtain ⟨e₁', he₁'⟩ := exists_homeomorph_image (c₁.hc.mono hsub₁)
     (by rw [c₁.bd]; exact c₁.gc.mono hs_sub) (c₁.gh.mono hsub₁)
   let e₁ : discBd D₁ ≃ₜ Metric.sphere (0 : ℂ) 1 := e₁'.trans (Homeomorph.setCongr c₁.bd)
-  have he₁ : ∀ x : discBd D₁, (e₁ x).1 = h₁ x.1 := fun x => he₁' x
+  have he₁ : ∀ x : discBd D₁, (e₁ x).val = h₁ x.val := fun x => he₁' x
   obtain ⟨e₂', he₂'⟩ := exists_homeomorph_image (c₂.hc.mono hsub₂)
     (by rw [c₂.bd]; exact c₂.gc.mono hs_sub) (c₂.gh.mono hsub₂)
   let e₂ : discBd D₂ ≃ₜ Metric.sphere (0 : ℂ) 1 := e₂'.trans (Homeomorph.setCongr c₂.bd)
-  have he₂ : ∀ x : discBd D₂, (e₂ x).1 = h₂ x.1 := fun x => he₂' x
+  have he₂ : ∀ x : discBd D₂, (e₂ x).val = h₂ x.val := fun x => he₂' x
   let e_sph : Metric.sphere (0 : ℂ) 1 ≃ₜ Metric.sphere (0 : ℂ) 1 := (e₁.symm.trans e_bd).trans e₂
   obtain ⟨h₀, k₀, m, hh₀⟩ := exists_bdMatch e_sph
   obtain ⟨ψ, χ, m', hψ⟩ := exists_bdMatch_closedInner oArc_sphere oArc_sphere m
@@ -658,11 +658,11 @@ private theorem exists_disc_extension_of_bd_homeo
     rw [c₁.hg (m_maps₂ (c₂.hm hy)), m_right (c₂.hm hy), c₂.gh hy]
   · intro x
     dsimp only [f, Function.comp_apply]
-    have hx_sph : h₁ x.1 ∈ Metric.sphere (0 : ℂ) 1 := c₁.bd ▸ mem_image_of_mem h₁ x.2
-    have he₁_x : (⟨h₁ x.1, hx_sph⟩ : Metric.sphere (0 : ℂ) 1) = e₁ x := Subtype.ext (he₁ x).symm
-    rw [hψ hx_sph, hh₀ ⟨h₁ x.1, hx_sph⟩, he₁_x]
+    have hx_sph : h₁ x.val ∈ Metric.sphere (0 : ℂ) 1 := c₁.bd ▸ mem_image_of_mem h₁ x.property
+    have he₁_x : (⟨h₁ x.val, hx_sph⟩ : Metric.sphere (0 : ℂ) 1) = e₁ x := Subtype.ext (he₁ x).symm
+    rw [hψ hx_sph, hh₀ ⟨h₁ x.val, hx_sph⟩, he₁_x]
     simp only [e_sph, Homeomorph.trans_apply, Homeomorph.symm_apply_apply]
-    rw [he₂ (e_bd x), c₂.gh (hsub₂ (e_bd x).2)]
+    rw [he₂ (e_bd x), c₂.gh (hsub₂ (e_bd x).property)]
 
 omit [T2Space S] in
 /-- Given `AgreesWithOArcHomeo ν Ω C φ`, `InjOn ν Ω.bar`, and a nonempty `Ω`-clockwise list `L`,
@@ -676,10 +676,10 @@ private theorem exists_angles_of_isClockwiseSeq
     ∃ t : ℕ → ℝ,
       StrictMono t ∧
       (∀ i < L.length, t i < t 0 + 2 * Real.pi) ∧
-      ∀ (i : ℕ) (hi : i < L.length), (φ (Circle.exp (t i))).1 = ν (L[i]'hi) := by
+      ∀ (i : ℕ) (hi : i < L.length), (φ (Circle.exp (t i))).val = ν (L[i]'hi) := by
   classical
   have hpi : 0 < 2 * Real.pi := Real.two_pi_pos
-  let pt : ℝ → S₁ := fun t => (φ (Circle.exp t)).1
+  let pt : ℝ → S₁ := fun t => (φ (Circle.exp t)).val
   have hpt_eq_iff : ∀ t₁ t₂ : ℝ, pt t₁ = pt t₂ ↔ ∃ m : ℤ, t₁ = t₂ + m * (2 * Real.pi) := by
     intro t₁ t₂
     constructor
@@ -777,7 +777,7 @@ private theorem exists_angles_of_isClockwiseSeq
       simpa [pt] using (ht_spec i hi).2.1
   · have hmem0 : L[0]'hlen ∈ Ω.bar := hcw.2.1 _ (List.getElem_mem hlen)
     obtain ⟨θ₀, hθ₀⟩ := Circle.exp_surjective (φ.symm ⟨ν (L[0]'hlen), hA.1 _ hmem0⟩)
-    have hpt0 : (φ (Circle.exp θ₀)).1 = ν (L[0]'hlen) := by
+    have hpt0 : (φ (Circle.exp θ₀)).val = ν (L[0]'hlen) := by
       rw [hθ₀, φ.apply_symm_apply]
     rcases ( by omega : L.length = 1 ∨ L.length = 2 ) with hlen1 | hlen2
     · refine ⟨fun i => θ₀ + i, ?_, ?_, ?_⟩
@@ -796,7 +796,7 @@ private theorem exists_angles_of_isClockwiseSeq
       have hmem1 : L[1]'h1_lt ∈ Ω.bar := hcw.2.1 _ (List.getElem_mem h1_lt)
       obtain ⟨θ₁', hθ₁'⟩ := Circle.exp_surjective (φ.symm ⟨ν (L[1]'h1_lt), hA.1 _ hmem1⟩)
       obtain ⟨θ₁, hθ₁_mem, hθ₁_exp⟩ := Circle.periodic_exp.exists_mem_Ico hpi θ₁' θ₀
-      have hpt1 : (φ (Circle.exp θ₁)).1 = ν (L[1]'h1_lt) := by
+      have hpt1 : (φ (Circle.exp θ₁)).val = ν (L[1]'h1_lt) := by
         rw [← hθ₁_exp, hθ₁', φ.apply_symm_apply]
       have hne01 : L[0]'hlen ≠ L[1]'h1_lt := by
         intro heq
@@ -850,7 +850,7 @@ private theorem exists_bd_homeo_of_agreesWithOArcHomeo
     {φ₁ : Circle ≃ₜ C₁} {φ₂ : Circle ≃ₜ C₂}
     (hA₁ : AgreesWithOArcHomeo ν₁ Ω C₁ φ₁) (hA₂ : AgreesWithOArcHomeo ν₂ Ω C₂ φ₂)
     (hinj₁ : InjOn ν₁ Ω.bar) (hinj₂ : InjOn ν₂ Ω.bar) :
-    ∃ e_bd : C₁ ≃ₜ C₂, ∀ v (hv : v ∈ Ω.bar), (e_bd ⟨ν₁ v, hA₁.1 v hv⟩).1 = ν₂ v := by
+    ∃ e_bd : C₁ ≃ₜ C₂, ∀ v (hv : v ∈ Ω.bar), (e_bd ⟨ν₁ v, hA₁.1 v hv⟩).val = ν₂ v := by
   rcases Ω.bar.eq_empty_or_nonempty with hemp | ⟨w₀, hw₀⟩
   · refine ⟨φ₁.symm.trans φ₂, fun v hv => ?_⟩
     rw [hemp] at hv
@@ -907,7 +907,7 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
   obtain ⟨S_seg_0, α_disc_D, α_pt_D, h3seg_0, hbar_0, harr_D, hpull_D⟩ :=
     (theorem_8_1_proof.{v, w, u} soc_star hSurf_D ⟨φ_Δ.symm⟩).mp hno_crooked2
   let disc₁ : Society α β → Set S := fun B => Subtype.val '' (α_disc_D B)
-  let pt₁ : α → S := fun v => (α_pt_D v).1
+  let pt₁ : α → S := fun v => (α_pt_D v).val
   have hinj_pt₁ : InjOn pt₁ (segregationVertices S_seg_0) :=
     Subtype.val_injective.comp_injOn harr_D.injOn_pts
   have hbd_S : subBd Δ = discBd Δ := IsClosedDisc.subBd_eq_discBd hS hΔ
@@ -916,16 +916,16 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
   -- Δ`.
   obtain ⟨_, φ_D, hA_D⟩ := hpull_D.2
   let g_bd : Circle → subBd Δ := fun z =>
-    ⟨(φ_D z).1.1, hbd_Δ_eq.symm ▸ mem_image_of_mem Subtype.val (φ_D z).2⟩
+    ⟨(φ_D z).val.val, hbd_Δ_eq.symm ▸ mem_image_of_mem Subtype.val (φ_D z).property⟩
   have hg_bd_cont : Continuous g_bd := by fun_prop
   have hg_bd_bij : Function.Bijective g_bd := by
     refine ⟨fun z₁ z₂ h => ?_, fun y => ?_⟩
-    · have h0 : (g_bd z₁).1 = (g_bd z₂).1 := congrArg Subtype.val h
+    · have h0 : (g_bd z₁).val = (g_bd z₂).val := congrArg Subtype.val h
       exact φ_D.injective (Subtype.ext (Subtype.ext h0))
-    · have hy2 : y.1 ∈ Subtype.val '' (bd ↥Δ) := hbd_Δ_eq ▸ y.2
+    · have hy2 : y.val ∈ Subtype.val '' (bd ↥Δ) := hbd_Δ_eq ▸ y.property
       obtain ⟨x, hx, hxy⟩ := hy2
       refine ⟨φ_D.symm ⟨x, hx⟩, Subtype.ext ?_⟩
-      change ((φ_D (φ_D.symm ⟨x, hx⟩)).1).1 = y.1
+      change ((φ_D (φ_D.symm ⟨x, hx⟩)).val).val = y.val
       rw [φ_D.apply_symm_apply]
       exact hxy
   let φ₁ : Circle ≃ₜ subBd Δ :=
@@ -943,7 +943,7 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
     (Homeomorph.setCongr hbd_S.symm).trans (e_subBd.trans (Homeomorph.setCongr hbd_S))
   obtain ⟨f, f', hf_maps, hf'_maps, hf_cont, hf'_cont, hf_left, _, hf_bd⟩ :=
     exists_disc_extension_of_bd_homeo hΔ hΔ e_bd
-  have hf_subBd : ∀ x (hx : x ∈ subBd Δ), f x = (e_subBd ⟨x, hx⟩).1 := by
+  have hf_subBd : ∀ x (hx : x ∈ subBd Δ), f x = (e_subBd ⟨x, hx⟩).val := by
     intro x hx
     have hx' : x ∈ discBd Δ := hbd_S ▸ hx
     exact hf_bd ⟨x, hx'⟩
@@ -953,47 +953,47 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
     · intro hfx
       have hfx' : f x ∈ discBd Δ := hbd_S ▸ hfx
       let x₀ : discBd Δ := e_bd.symm ⟨f x, hfx'⟩
-      have hx₀_eq : f x₀.1 = f x := by
+      have hx₀_eq : f x₀.val = f x := by
         rw [hf_bd x₀, e_bd.apply_symm_apply]
-      have hx_eq : x₀.1 = x := hf_left.injOn (Surface.discBd_subset Δ x₀.2) hx hx₀_eq
+      have hx_eq : x₀.val = x := hf_left.injOn (Surface.discBd_subset Δ x₀.property) hx hx₀_eq
       rw [← hx_eq, hbd_S]
-      exact x₀.2
+      exact x₀.property
     · intro hx_bd
       rw [hf_subBd x hx_bd]
-      exact (e_subBd ⟨x, hx_bd⟩).2
+      exact (e_subBd ⟨x, hx_bd⟩).property
   -- Establish closed-disc and boundary properties of `(disc₁, pt₁)` in `Δ ⊆ S`.
   have hdisc₁_closed : ∀ B ∈ S_seg_0, IsClosedDisc (disc₁ B) ∧ disc₁ B ⊆ Δ := by
     intro B hB
     obtain ⟨⟨φ_B⟩, _⟩ := harr_D.isClosedDisc B hB
     let g_B : ClosedUnitDisc → disc₁ B := fun z =>
-      ⟨(φ_B z).1.1, mem_image_of_mem Subtype.val (φ_B z).2⟩
+      ⟨(φ_B z).val.val, mem_image_of_mem Subtype.val (φ_B z).property⟩
     have hg_B_cont : Continuous g_B := by fun_prop
     have hg_B_bij : Function.Bijective g_B := by
       refine ⟨fun z₁ z₂ h => ?_, fun y => ?_⟩
-      · have h0 : (g_B z₁).1 = (g_B z₂).1 := congrArg Subtype.val h
+      · have h0 : (g_B z₁).val = (g_B z₂).val := congrArg Subtype.val h
         exact φ_B.injective (Subtype.ext (Subtype.ext h0))
-      · obtain ⟨x, hx, hxy⟩ := y.2
+      · obtain ⟨x, hx, hxy⟩ := y.property
         refine ⟨φ_B.symm ⟨x, hx⟩, Subtype.ext ?_⟩
-        change ((φ_B (φ_B.symm ⟨x, hx⟩)).1).1 = y.1
+        change ((φ_B (φ_B.symm ⟨x, hx⟩)).val).val = y.val
         rw [φ_B.apply_symm_apply]
         exact hxy
     exact ⟨⟨hg_B_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective g_B hg_B_bij)⟩,
-      by rintro _ ⟨x, _, rfl⟩; exact x.2⟩
+      by rintro _ ⟨x, _, rfl⟩; exact x.property⟩
   have hdisc₁_subBd_eq : ∀ B ∈ S_seg_0,
       subBd (disc₁ B) = Subtype.val '' subBd (α_disc_D B) := by
     intro B hB
     obtain ⟨⟨φ_bdB⟩, _⟩ := harr_D.natural_order B hB
     let F_B : Set S := Subtype.val '' subBd (α_disc_D B)
     let g_F : Circle → F_B := fun z =>
-      ⟨(φ_bdB z).1.1, mem_image_of_mem Subtype.val (φ_bdB z).2⟩
+      ⟨(φ_bdB z).val.val, mem_image_of_mem Subtype.val (φ_bdB z).property⟩
     have hg_F_cont : Continuous g_F := by fun_prop
     have hg_F_bij : Function.Bijective g_F := by
       refine ⟨fun z₁ z₂ h => ?_, fun y => ?_⟩
-      · have h0 : (g_F z₁).1 = (g_F z₂).1 := congrArg Subtype.val h
+      · have h0 : (g_F z₁).val = (g_F z₂).val := congrArg Subtype.val h
         exact φ_bdB.injective (Subtype.ext (Subtype.ext h0))
-      · obtain ⟨x, hx, hxy⟩ := y.2
+      · obtain ⟨x, hx, hxy⟩ := y.property
         refine ⟨φ_bdB.symm ⟨x, hx⟩, Subtype.ext ?_⟩
-        change ((φ_bdB (φ_bdB.symm ⟨x, hx⟩)).1).1 = y.1
+        change ((φ_bdB (φ_bdB.symm ⟨x, hx⟩)).val).val = y.val
         rw [φ_bdB.apply_symm_apply]
         exact hxy
     have hF_OArc : IsOArc F_B :=
@@ -1006,7 +1006,7 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
         (harr_D.isClosedDisc B hB).1.isCompact.isClosed.closure_eq ▸ hx_bd.1
       refine ⟨subset_closure (mem_image_of_mem Subtype.val hx_disc), fun hx_int => ?_⟩
       have hU_open : IsOpen ((Subtype.val : ↥Δ → S) ⁻¹' interior (disc₁ B)) :=
-        isOpen_interior.preimage continuous_subtype_val
+        isOpen_interior.preimage continuous_subtypeVal
       have hU_sub : (Subtype.val : ↥Δ → S) ⁻¹' interior (disc₁ B) ⊆ α_disc_D B := by
         intro y hy
         obtain ⟨z, hz, hzy⟩ := interior_subset hy
@@ -1019,16 +1019,16 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
     obtain ⟨_, φ_bdB, hA_bdB⟩ := harr_D.natural_order B hB
     have hbd_eq := hdisc₁_subBd_eq B hB
     let g_F : Circle → subBd (disc₁ B) := fun z =>
-      ⟨(φ_bdB z).1.1, hbd_eq.symm ▸ mem_image_of_mem Subtype.val (φ_bdB z).2⟩
+      ⟨(φ_bdB z).val.val, hbd_eq.symm ▸ mem_image_of_mem Subtype.val (φ_bdB z).property⟩
     have hg_F_cont : Continuous g_F := by fun_prop
     have hg_F_bij : Function.Bijective g_F := by
       refine ⟨fun z₁ z₂ h => ?_, fun y => ?_⟩
-      · have h0 : (g_F z₁).1 = (g_F z₂).1 := congrArg Subtype.val h
+      · have h0 : (g_F z₁).val = (g_F z₂).val := congrArg Subtype.val h
         exact φ_bdB.injective (Subtype.ext (Subtype.ext h0))
-      · have hy2 : y.1 ∈ Subtype.val '' subBd (α_disc_D B) := hbd_eq ▸ y.2
+      · have hy2 : y.val ∈ Subtype.val '' subBd (α_disc_D B) := hbd_eq ▸ y.property
         obtain ⟨x, hx, hxy⟩ := hy2
         refine ⟨φ_bdB.symm ⟨x, hx⟩, Subtype.ext ?_⟩
-        change ((φ_bdB (φ_bdB.symm ⟨x, hx⟩)).1).1 = y.1
+        change ((φ_bdB (φ_bdB.symm ⟨x, hx⟩)).val).val = y.val
         rw [φ_bdB.apply_symm_apply]
         exact hxy
     let φ_B_1 : Circle ≃ₜ subBd (disc₁ B) :=
@@ -1041,7 +1041,7 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
   have hdisc₁_inter_bd : ∀ B ∈ S_seg_0,
       disc₁ B ∩ subBd Δ ⊆ pt₁ '' (B.Ω.bar ∩ soc_star.Ω.bar) := by
     rintro B hB _ ⟨⟨x, hxB, rfl⟩, hx_bdΔ⟩
-    have hx_bdD : x.1 ∈ Subtype.val '' (bd ↥Δ) := hbd_Δ_eq ▸ hx_bdΔ
+    have hx_bdD : x.val ∈ Subtype.val '' (bd ↥Δ) := hbd_Δ_eq ▸ hx_bdΔ
     obtain ⟨y, hy_bdD, hyx⟩ := hx_bdD
     have hy_eq : y = x := Subtype.val_injective hyx
     subst hy_eq
@@ -1057,7 +1057,7 @@ theorem exists_surface_arrangement_in_disc_of_8_1 {α : Type v} {β : Type w}
     subst hx12
     obtain ⟨v, hv, hxv⟩ := harr_D.inter_discs B₁ hB₁ B₂ hB₂ hne ⟨hx₁, hx₂⟩
     exact ⟨v, hv, congrArg Subtype.val hxv⟩
-  have hpt₁_mem : ∀ v ∈ segregationVertices S_seg_0, pt₁ v ∈ Δ := fun v _ => (α_pt_D v).2
+  have hpt₁_mem : ∀ v ∈ segregationVertices S_seg_0, pt₁ v ∈ Δ := fun v _ => (α_pt_D v).property
   -- Push `(disc₁, pt₁)` along `f : Δ → Δ`.
   let α_disc_0 : Society α β → Set S := fun B => f '' disc₁ B
   let α_pt_0 : α → S := fun v => f (pt₁ v)

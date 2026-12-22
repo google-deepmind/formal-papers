@@ -80,6 +80,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Hoboken, NJ, 2006, `doi:10.1002/047174882x`, ISBN 978-0-471-24195-9.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer Nature Switzerland, 2021,
   `doi:10.1007/978-3-030-61871-1`, ISBN 978-3-030-61871-1.
+* Yun-Feng Lo, Yen-Chi Lee, Min-Hsiu Hsieh, *Capacity Bounds for Vertically-Drifted First
+  Arrival Position Channels under a Covariance Constraint*, arXiv:2305.02706 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -37,6 +37,11 @@ All results are proved under standard Lean axioms.
 * `CategoryTheory.PartiallyMonoidalCategory.toPromonoidalCategory_unit_isRepresentable`
 * `CategoryTheory.PartiallyMonoidalCategory.toPromonoidalCategory_tensor_isRepresentable_or_isEmpty`
 * `CategoryTheory.PartiallyMonoidalCategory.exists_strictly_partial_promonoidal`
+
+## References
+
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of Spacetime*,
+  arXiv:2206.09678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ private lemma eqToHom_prod3_comp {D : Type u} [Category.{v} D]
       (((f₁, (eqToHom h₁' ≫ ((f₂, f₃) : (y₁', z₁') ⟶ (y₂', z₂')) ≫ eqToHom h₂'.symm).1),
         (eqToHom h₁' ≫ ((f₂, f₃) : (y₁', z₁') ⟶ (y₂', z₂')) ≫ eqToHom h₂'.symm).2) :
         ((x₁, y₁), z₁) ⟶ ((x₂, y₂), z₂)) := by
-  cases h₁'; cases h₂'; simp
+  cases h₁'; cases h₂'; simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
 
 /-- Natural isomorphism identifying `(tensorAssocLeft T).toProfunctor` with
 `assocLeftProf T.toProfunctor` for any cosieve partial tensor `T : C × C ⇀ C`. -/

@@ -58,6 +58,11 @@ infinitesimal generators:
   `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.similar`,
   `TauCeti.Semigroups.ContractionSemigroup.similarIsometry`: similarity algebra and isometric
   conjugation of contraction semigroups.
+
+## References
+
+* Robert Salzmann, *Quantitative Quantum Zeno and Strong Damping Limits in Strong Topology*,
+  arXiv:2409.06469 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,11 +334,11 @@ theorem prod_generator_apply (S : StronglyContinuousSemigroup X)
     (S.prod T).generator p =
       (S.generator ⟨(p : X × Y).1,
           S.generator_domain.symm ▸
-            ((S.mem_prod_domain_iff T p).mp ((S.prod T).generator_domain ▸ p.2)).1⟩,
+            ((S.mem_prod_domain_iff T p).mp ((S.prod T).generator_domain ▸ p.property)).1⟩,
         T.generator ⟨(p : X × Y).2,
           T.generator_domain.symm ▸
-            ((S.mem_prod_domain_iff T p).mp ((S.prod T).generator_domain ▸ p.2)).2⟩) := by
-  have hp : (p : X × Y) ∈ (S.prod T).domain := (S.prod T).generator_domain ▸ p.2
+            ((S.mem_prod_domain_iff T p).mp ((S.prod T).generator_domain ▸ p.property)).2⟩) := by
+  have hp : (p : X × Y) ∈ (S.prod T).domain := (S.prod T).generator_domain ▸ p.property
   have hp₁ : (p : X × Y).1 ∈ S.domain := ((S.mem_prod_domain_iff T p).mp hp).1
   have hp₂ : (p : X × Y).2 ∈ T.domain := ((S.mem_prod_domain_iff T p).mp hp).2
   refine (S.prod T).generator_eq_of_tendsto hp ?_
@@ -470,7 +475,7 @@ theorem mem_restrict_domain_iff (S : StronglyContinuousSemigroup X) (W : Submodu
   refine ⟨S.coe_mem_domain_of_mem_restrict_domain W hW, fun hw ↦ ?_⟩
   rw [mem_domain_iff_tendsto] at hw ⊢
   obtain ⟨y, hy⟩ := hw
-  have hyW : y ∈ W := hWc.mem_of_tendsto hy (eventually_genQuot_mem_of_invariant S W hW w.2)
+  have hyW : y ∈ W := hWc.mem_of_tendsto hy (eventually_genQuot_mem_of_invariant S W hW w.property)
   exact ⟨⟨y, hyW⟩, Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr <|
     hy.congr' (Eventually.of_forall fun t ↦ (coe_restrict_genQuot S W hW t w).symm)⟩
 
@@ -490,8 +495,8 @@ theorem coe_restrict_generator_apply (S : StronglyContinuousSemigroup X) (W : Su
       S.generator ⟨(w : X),
         S.generator_domain.symm ▸
           S.coe_mem_domain_of_mem_restrict_domain W hW
-            ((S.restrict W hW).generator_domain ▸ w.2)⟩ := by
-  have hwR : (w : W) ∈ (S.restrict W hW).domain := (S.restrict W hW).generator_domain ▸ w.2
+            ((S.restrict W hW).generator_domain ▸ w.property)⟩ := by
+  have hwR : (w : W) ∈ (S.restrict W hW).domain := (S.restrict W hW).generator_domain ▸ w.property
   have hwX : ((w : W) : X) ∈ S.domain := S.coe_mem_domain_of_mem_restrict_domain W hW hwR
   symm
   refine S.generator_eq_of_tendsto hwX ?_
@@ -506,7 +511,7 @@ theorem generator_isInvariant_of_isClosed (S : StronglyContinuousSemigroup X) (W
     S.generator.IsInvariant W := by
   rw [LinearPMap.isInvariant_iff]
   intro x hxW
-  exact hWc.mem_of_tendsto (S.generator_tendsto ⟨(x : X), S.generator_domain ▸ x.2⟩)
+  exact hWc.mem_of_tendsto (S.generator_tendsto ⟨(x : X), S.generator_domain ▸ x.property⟩)
     (eventually_genQuot_mem_of_invariant S W hW hxW)
 
 /-- **Closed invariant subspace generator theorem.** When `W` is a closed `S`-invariant submodule,

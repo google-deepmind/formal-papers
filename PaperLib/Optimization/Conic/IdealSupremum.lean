@@ -31,6 +31,11 @@ preorders over ordered modules and dynamic conditional $L^1$ spaces:
   `MeasureTheory.lpVsupSet_condExp_add_eq`, `MeasureTheory.lpVsupSet_condExp_sub_eq`,
   `MeasureTheory.lpConeLe_condExp_vsupSet`.
 - `PointedCone.iInter_singleton_add_nonempty`, `MeasureTheory.iInter_lpMeasCone_add_nonempty`.
+
+## References
+
+* Igor Cialenco, Gabriela Kováčová, *Vector-valued robust stochastic control*, arXiv:2407.00266
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -655,9 +660,9 @@ theorem exists_lpConeLe_pair_of_mem_interior {m m₀ : MeasurableSpace Ω} (P : 
   obtain ⟨x₀, hx₀⟩ := hC
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx₀)
   have hx_aem : AEStronglyMeasurable[m] ((X : Lp E 1 P) : Ω → E) P :=
-    mem_lpMeas_iff_aestronglyMeasurable.mp X.2
+    mem_lpMeas_iff_aestronglyMeasurable.mp X.property
   have hy_aem : AEStronglyMeasurable[m] ((Y : Lp E 1 P) : Ω → E) P :=
-    mem_lpMeas_iff_aestronglyMeasurable.mp Y.2
+    mem_lpMeas_iff_aestronglyMeasurable.mp Y.property
   let xRep : Ω → E := hx_aem.mk ((X : Lp E 1 P) : Ω → E)
   let yRep : Ω → E := hy_aem.mk ((Y : Lp E 1 P) : Ω → E)
   have hx_sm : StronglyMeasurable[m] xRep := hx_aem.stronglyMeasurable_mk

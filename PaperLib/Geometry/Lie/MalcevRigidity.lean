@@ -64,6 +64,8 @@ axioms (1-to-1):
   Applications*, Cambridge University Press, 1990, Theorems 1.2.1 and 5.1.8, Corollary 1.2.2.
 - K. Dekimpe, *Almost-Bieberbach Groups: Affine and Polynomial Structures*, Lecture Notes in
   Mathematics **1639**, Springer, 1996, Lemma 1.2.6.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +121,7 @@ theorem exists_malcevBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G] [SecondCountableTopology G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     ∃ X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G),
       (∀ i : ℕ, ∃ j ≤ d,
         (_root_.LieAlgebra.lowerCentralFiltration ℝ
@@ -143,7 +145,7 @@ theorem exists_malcevBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
         (LeftInvariantDerivation (𝓡 d) G) i).toSubmodule =
         QuotientGroup.malcevTailSpan X j := fun i ↦ by
     obtain ⟨j, hj⟩ := hrange ⟨i, rfl⟩
-    exact ⟨j.1, Nat.le_of_lt_succ j.2, hj.symm⟩
+    exact ⟨j.val, Nat.le_of_lt_succ j.isLt, hj.symm⟩
   have hstrict := _root_.LieGroup.strict_of_adaptedBasis hadapt hbot
   exact ⟨X, hadapt, ⟨hstrict, _root_.LieGroup.rational_malcevStructConst_of_intLattice hstrict
     hleft.injective hN_eq⟩,
@@ -161,9 +163,9 @@ theorem existsUnique_malcev_hom_extension (d₁ d₂ : ℕ) (G₁ G₂ : Type*)
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (φ : N₁ →* G₂) :
-    ∃ Φ : G₁ →* G₂, (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x : N₁, Φ x.1 = φ x) ∧
-      ∀ Ψ : G₁ →* G₂, Continuous Ψ → (∀ x : N₁, Ψ x.1 = φ x) → Ψ = Φ := by
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁] (φ : N₁ →* G₂) :
+    ∃ Φ : G₁ →* G₂, (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x : N₁, Φ x.val = φ x) ∧
+      ∀ Ψ : G₁ →* G₂, Continuous Ψ → (∀ x : N₁, Ψ x.val = φ x) → Ψ = Φ := by
   obtain ⟨X₁, -, ⟨hstrict₁, -⟩, ⟨ψ₁, hψ₁_s, hψ₁_l, hψ₁_r⟩, hN₁_eq, -⟩ :=
     exists_malcevBasis_of_isUniformLattice d₁ G₁ N₁
   obtain ⟨log₂, -, hleft₂, hright₂⟩ := nilpotent_exists_smooth_lieLog d₂ G₂
@@ -219,7 +221,7 @@ theorem fg_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G] [SecondCountableTopology G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     Group.FG N := by
   obtain ⟨X, -, -, -, hN_eq, -⟩ := exists_malcevBasis_of_isUniformLattice d G N
   let gen : Fin d → N := fun r ↦ ⟨lieExp (I := 𝓡 d) (X r), lieExp_basis_mem_of_eq hN_eq r⟩
@@ -258,12 +260,13 @@ theorem existsUnique_malcev_mulEquiv_extension (d₁ d₂ : ℕ) (G₁ G₂ : Ty
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁]
+      (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₂]
     (e : N₁ ≃* N₂) :
     ∃ E : G₁ ≃* G₂,
       (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ E ∧ ContMDiff (𝓡 d₂) (𝓡 d₁) ∞ E.symm ∧
-        ∀ x : N₁, E x.1 = (e x).1) ∧
-      ∀ F : G₁ ≃* G₂, Continuous F → (∀ x : N₁, F x.1 = (e x).1) → F = E := by
+        ∀ x : N₁, E x.val = (e x).val) ∧
+      ∀ F : G₁ ≃* G₂, Continuous F → (∀ x : N₁, F x.val = (e x).val) → F = E := by
   obtain ⟨Φ, ⟨hΦ_s, hΦ_e⟩, hΦ_u⟩ :=
     existsUnique_malcev_hom_extension d₁ d₂ G₁ G₂ N₁ (N₂.subtype.comp e.toMonoidHom)
   obtain ⟨Ψ, ⟨hΨ_s, hΨ_e⟩, -⟩ :=
@@ -291,9 +294,10 @@ theorem surjective_malcev_extension_of_surjective (d₁ d₂ : ℕ) (G₁ G₂ :
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      N₂]
     (φ : N₁ →* N₂) (hφ_surj : Function.Surjective φ)
-    (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.1 = (φ x).1) :
+    (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.val = (φ x).val) :
     Function.Surjective Φ := by
   obtain ⟨⟨log₁, -, -, hright₁⟩, -⟩ := nilpotent_lieExp_diffeomorph d₁ G₁
   obtain ⟨⟨log₂, -, hleft₂, hright₂⟩, -⟩ := nilpotent_lieExp_diffeomorph d₂ G₂
@@ -304,9 +308,9 @@ theorem surjective_malcev_extension_of_surjective (d₁ d₂ : ℕ) (G₁ G₂ :
     rw [← LinearMap.range_eq_top, eq_top_iff, ← X₂.span_eq, Submodule.span_le]
     rintro _ ⟨r, rfl⟩
     obtain ⟨x₁, hx₁⟩ := hφ_surj ⟨lieExp (I := 𝓡 d₂) (X₂ r), lieExp_basis_mem_of_eq hN₂_eq r⟩
-    refine ⟨log₁ x₁.1, hleft₂.injective ?_⟩
+    refine ⟨log₁ x₁.val, hleft₂.injective ?_⟩
     change lieExp (I := 𝓡 d₂)
-      (_root_.LieGroup.differentialHom (d₁ := d₁) (d₂ := d₂) Φ hΦ_cont (log₁ x₁.1)) =
+      (_root_.LieGroup.differentialHom (d₁ := d₁) (d₂ := d₂) Φ hΦ_cont (log₁ x₁.val)) =
       lieExp (I := 𝓡 d₂) (X₂ r)
     rw [_root_.LieGroup.lieExp_differentialHom, hright₁, hΦ_ext x₁, hx₁]
   intro g₂; obtain ⟨w, hw⟩ := hL_surj (log₂ g₂)
@@ -380,9 +384,10 @@ theorem injective_malcev_extension_of_injective (d₁ d₂ : ℕ) (G₁ G₂ : T
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁]
+      (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₂]
     (φ : N₁ →* N₂) (hφ_inj : Function.Injective φ)
-    (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.1 = (φ x).1) :
+    (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.val = (φ x).val) :
     Function.Injective Φ := by
   classical
   have : LocallyCompactSpace G₁ := ChartedSpace.locallyCompactSpace (EuclideanSpace ℝ (Fin d₁)) G₁
@@ -414,10 +419,9 @@ theorem injective_malcev_extension_of_injective (d₁ d₂ : ℕ) (G₁ G₂ : T
       rw [_root_.LieGroup.lieExp_differentialHom, ← hk_eq,
         QuotientGroup.lieExp_malcevToExp X₂ hstrict₂]
     choose m hm using fun r ↦ hmte₂ (fun i ↦ (k i : ℚ)) r
-    refine ⟨m, fun r ↦ ?_⟩; rw [hlie, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-    simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, X₂.repr_self,
-      Finsupp.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte]
+    refine ⟨m, fun r ↦ ?_⟩; rw [hlie, map_sum, FunLike.coe_sum, Finset.sum_apply]
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, X₂.repr_self,
+      Finsupp.single_apply, mul_ite, mul_one, mul_zero]
     simpa using hm r
   choose M hM using hrat_mat
   have hL_inj : Function.Injective L := by
@@ -429,21 +433,21 @@ theorem injective_malcev_extension_of_injective (d₁ d₂ : ℕ) (G₁ G₂ : T
     have hu_ker : ∀ r : Fin d₂, ∑ a : Fin d₁, (M a r : ℝ) * u a = 0 := fun r ↦ by
       have hv0 := congrArg (fun y ↦ X₂.repr y r) (LinearMap.mem_ker.mp hv_ker)
       conv_lhs at hv0 =>
-        rw [← X₁.sum_repr v, map_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-      simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hM, map_zero,
-        Finsupp.zero_apply] at hv0
+        rw [← X₁.sum_repr v, map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
+      simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hM, map_zero,
+        zero_apply] at hv0
       simpa [u, mul_comm] using hv0
     obtain ⟨k, hk_ne, hk_ker⟩ := exists_nonzero_int_ker (fun r a ↦ M a r) hu_ne hu_ker
     let w : LeftInvariantDerivation (𝓡 d₁) G₁ := ∑ a : Fin d₁, (k a : ℝ) • X₁ a
     have hX₁_w : ∀ a : Fin d₁, X₁.repr w a = (k a : ℝ) := fun a ↦ by
-      dsimp only [w]; rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+      dsimp only [w]; rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
       simp [map_smul, X₁.repr_self, Finsupp.single_apply]
     have hw_ne : w ≠ 0 := fun hw0 ↦ hk_ne (funext fun a ↦ Int.cast_injective (α := ℝ) (by
       rw [← hX₁_w a, hw0, map_zero]; simp))
     have hLw0 : L w = 0 := X₂.repr.injective (Finsupp.ext fun r ↦ by
       dsimp only [w]
-      rw [map_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, map_zero, Finsupp.zero_apply]
-      simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hM]
+      rw [map_sum, map_sum, FunLike.coe_sum, Finset.sum_apply, map_zero, zero_apply]
+      simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hM]
       have hq : ((∑ a : Fin d₁, (k a : ℚ) * M a r : ℚ) : ℝ) = 0 := by
         rw [show ∑ a : Fin d₁, (k a : ℚ) * M a r = 0 from by
           simpa [mul_comm] using hk_ker r, Rat.cast_zero]
@@ -455,9 +459,9 @@ theorem injective_malcev_extension_of_injective (d₁ d₂ : ℕ) (G₁ G₂ : T
       rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
       suffices hterm : ∀ n ∈ (P r).support, ∃ m : ℤ, (P r).coeff n * (D : ℚ) ^ n = m by
         choose m hm using hterm
-        refine ⟨∑ n ∈ (P r).support.attach, m n.1 n.2, ?_⟩
+        refine ⟨∑ n ∈ (P r).support.attach, m n.val n.property, ?_⟩
         rw [Int.cast_sum, ← Finset.sum_attach (P r).support fun n ↦ (P r).coeff n * (D : ℚ) ^ n]
-        exact Finset.sum_congr rfl fun n _ ↦ hm n.1 n.2
+        exact Finset.sum_congr rfl fun n _ ↦ hm n.val n.property
       intro n hn
       have hn_ne : n ≠ 0 := fun h0 ↦
         Polynomial.mem_support_iff.mp hn (by rw [h0, hP0 r])
@@ -680,7 +684,7 @@ theorem euclidean_malcevBasis_properties (d : ℕ) :
           rw [eq_bot_iff]; intro x hx
           obtain ⟨n, hn, hxn⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp hx
           rw [Subgroup.mem_bot] at hxn ⊢; apply Subtype.ext; apply Multiplicative.toAdd.injective
-          have h0 : (n : ℝ) • Multiplicative.toAdd x.1 = 0 := by
+          have h0 : (n : ℝ) • Multiplicative.toAdd x.val = 0 := by
             simpa [Nat.cast_smul_eq_nsmul] using congrArg (Multiplicative.toAdd ∘ Subtype.val) hxn
           exact (smul_eq_zero.mp h0).resolve_left (Nat.cast_ne_zero.mpr hn.ne')
         rw [hsub, hisol, Subgroup.map_bot]
@@ -691,10 +695,10 @@ theorem euclidean_existsUnique_hom_extension (d₁ d₂ : ℕ)
       Multiplicative (EuclideanSpace ℝ (Fin d₂))) :
     ∃ Φ : Multiplicative (EuclideanSpace ℝ (Fin d₁)) →*
         Multiplicative (EuclideanSpace ℝ (Fin d₂)),
-      (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x, Φ x.1 = φ x) ∧
+      (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x, Φ x.val = φ x) ∧
         ∀ Ψ : Multiplicative (EuclideanSpace ℝ (Fin d₁)) →*
           Multiplicative (EuclideanSpace ℝ (Fin d₂)),
-          Continuous Ψ → (∀ x, Ψ x.1 = φ x) → Ψ = Φ := by
+          Continuous Ψ → (∀ x, Ψ x.val = φ x) → Ψ = Φ := by
   let eBasis : Fin d₁ → QuotientGroup.euclideanIntLattice d₁ := fun r ↦
     ⟨Multiplicative.ofAdd (EuclideanSpace.single r 1), fun i ↦ ⟨if i = r then 1 else 0, by
       by_cases h : i = r <;> simp [h]⟩⟩
@@ -705,8 +709,8 @@ theorem euclidean_existsUnique_hom_extension (d₁ d₂ : ℕ)
       map_one' := by simp
       map_mul' := fun g₁ g₂ ↦ by
         apply Multiplicative.toAdd.injective; simp [add_smul, Finset.sum_add_distrib] }
-  have hΦ_ext : ∀ x : QuotientGroup.euclideanIntLattice d₁, Φ x.1 = φ x := fun x ↦ by
-    choose k hk using x.2
+  have hΦ_ext : ∀ x : QuotientGroup.euclideanIntLattice d₁, Φ x.val = φ x := fun x ↦ by
+    choose k hk using x.property
     have hx_eq : x = ∏ r : Fin d₁, eBasis r ^ k r := by
       apply Subtype.ext; apply Multiplicative.toAdd.injective
       rw [SubmonoidClass.coe_finsetProd, toAdd_prod]; ext i
@@ -716,7 +720,7 @@ theorem euclidean_existsUnique_hom_extension (d₁ d₂ : ℕ)
         (fun hi ↦ absurd (Finset.mem_univ i) hi)]
       simp [hk i]
     conv_rhs => rw [hx_eq, map_prod]
-    rw [show Φ x.1 = Multiplicative.ofAdd (∑ r : Fin d₁, (k r : ℝ) •
+    rw [show Φ x.val = Multiplicative.ofAdd (∑ r : Fin d₁, (k r : ℝ) •
         Multiplicative.toAdd (φ (eBasis r))) from by
       simp only [Φ, MonoidHom.coe_mk, OneHom.coe_mk, hk], ofAdd_sum]
     refine Finset.prod_congr rfl fun r _ ↦ Multiplicative.toAdd.injective (by
@@ -777,10 +781,11 @@ theorem not_injective_lieExp_circle :
 /-- **Sharpness of simple connectedness (non-unique extensions from `⊥ ≤ Circle`)** under
 standard Lean axioms. -/
 theorem not_unique_extension_circle_bot :
-    ¬ SimplyConnectedSpace Circle ∧ (⊥ : Subgroup Circle).IsUniformLattice ∧
+    ¬ SimplyConnectedSpace Circle ∧ (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (⊥ : Subgroup Circle)) ∧
       ∃ (φ : (⊥ : Subgroup Circle) →* Circle) (Φ₁ Φ₂ : Circle →* Circle),
         Continuous Φ₁ ∧ Continuous Φ₂ ∧
-          (∀ x, Φ₁ x.1 = φ x) ∧ (∀ x, Φ₂ x.1 = φ x) ∧ Φ₁ ≠ Φ₂ := by
+          (∀ x, Φ₁ x.val = φ x) ∧ (∀ x, Φ₂ x.val = φ x) ∧ Φ₁ ≠ Φ₂ := by
   refine ⟨Circle.not_simplyConnectedSpace, inferInstance, 1, 1, MonoidHom.id Circle,
     continuous_const, continuous_id, fun _ ↦ rfl, fun ⟨_, hx⟩ ↦ Subgroup.mem_bot.mp hx,
     fun h ↦ ?_⟩
@@ -791,13 +796,14 @@ theorem not_unique_extension_circle_bot :
 /-- **Sharpness of cocompactness (non-unique extensions from `⊥ ≤ ℝ`)** under standard Lean
 axioms. -/
 theorem not_unique_extension_euclidean_bot :
-    ¬ (⊥ : Subgroup (Multiplicative (EuclideanSpace ℝ (Fin 1)))).IsUniformLattice ∧
+    ¬ (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (⊥ : Subgroup (Multiplicative
+      (EuclideanSpace ℝ (Fin 1))))) ∧
       ∃ (φ : (⊥ : Subgroup (Multiplicative (EuclideanSpace ℝ (Fin 1)))) →*
           Multiplicative (EuclideanSpace ℝ (Fin 1)))
         (Φ₁ Φ₂ : Multiplicative (EuclideanSpace ℝ (Fin 1)) →*
           Multiplicative (EuclideanSpace ℝ (Fin 1))),
         Continuous Φ₁ ∧ Continuous Φ₂ ∧
-          (∀ x, Φ₁ x.1 = φ x) ∧ (∀ x, Φ₂ x.1 = φ x) ∧ Φ₁ ≠ Φ₂ := by
+          (∀ x, Φ₁ x.val = φ x) ∧ (∀ x, Φ₂ x.val = φ x) ∧ Φ₁ ≠ Φ₂ := by
   refine ⟨fun h ↦ ?_, 1, 1, MonoidHom.id _, continuous_const, continuous_id, fun _ ↦ rfl,
     fun ⟨_, hx⟩ ↦ Subgroup.mem_bot.mp hx, fun h ↦ ?_⟩
   · have hc : CompactSpace (Multiplicative (EuclideanSpace ℝ (Fin 1))) :=

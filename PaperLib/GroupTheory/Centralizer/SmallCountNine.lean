@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Centralizer.SmallCountSix
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.SpecificGroups.Affine
 
 /-!
@@ -23,6 +24,11 @@ Frobenius realization $\mathrm{Aff}_1(\mathbb{F}_7)$:
 * `Group.quotient_center_of_hasCentralizerCount_nine`.
 * `Group.hasCentralizerCount_of_quotient_center_affineGroup_zmod_seven`,
   `Group.hasCentralizerCount_affineGroup_zmod_seven`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +57,7 @@ private lemma not_isCyclic_quotient_center_of_hasCentralizerCount {G : Type*} [G
 
 private lemma factorization_eq_of_mul_not_dvd {n p k m : ℕ} (hp : p.Prime) (hn : n = p ^ k * m)
     (hm0 : m ≠ 0) (hndvd : ¬ p ∣ m) : n.factorization p = k := by
-  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, Finsupp.add_apply,
+  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndvd,
     add_zero]
 
@@ -171,20 +177,12 @@ private noncomputable def mulEquivZModOfIsCyclic {C : Type*} [Group C] [Finite C
   exact MulEquiv.ofBijective φ (bijective_of_injective_of_natCard_eq hφ_inj
     (by rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod, hcard]))
 
-private def mulAutCongrEquiv {A B : Type*} [Group A] [Group B] (e : A ≃* B) :
-    MulAut A ≃* MulAut B where
-  toFun α := (e.symm.trans α).trans e
-  invFun β := (e.trans β).trans e.symm
-  left_inv α := MulEquiv.ext fun x ↦ by simp
-  right_inv β := MulEquiv.ext fun y ↦ by simp
-  map_mul' α₁ α₂ := MulEquiv.ext fun y ↦ by simp [MulAut.mul_apply]
-
 private lemma card_mulAut_of_isCyclic {C : Type*} [Group C] [Finite C] [IsCyclic C] {m : ℕ}
     (hm : 0 < m) (hcard : Nat.card C = m) : Nat.card (MulAut C) = Nat.card (ZMod m)ˣ := by
   have : NeZero m := ⟨hm.ne'⟩
   let eAut : (ZMod m)ˣ ≃* MulAut C :=
     (MulEquiv.ofBijective (TauCeti.affineAction (ZMod m)) (affineAction_bijective m)).trans
-      (mulAutCongrEquiv (mulEquivZModOfIsCyclic hm hcard))
+      (MulAut.congr (mulEquivZModOfIsCyclic hm hcard))
   exact (Nat.card_congr eAut.toEquiv).symm
 
 private lemma exists_ne_one_commute_of_not_dvd_card_mulAut {Q : Type*} [Group Q]
@@ -224,11 +222,11 @@ private lemma nonempty_mulEquiv_affineGroup_zmod {Q : Type*} [Group Q] [Finite Q
       map_one' := MulEquiv.ext fun _ ↦ Subtype.ext (by simp)
       map_mul' := fun h₁ h₂ ↦ MulEquiv.ext fun _ ↦ Subtype.ext (by simp [mul_assoc]) }
   let ψ : H →* (ZMod p)ˣ :=
-    eAct.symm.toMonoidHom.comp ((mulAutCongrEquiv eN.symm).toMonoidHom.comp conjH)
+    eAct.symm.toMonoidHom.comp ((MulAut.congr eN.symm).toMonoidHom.comp conjH)
   have hψ_inj : Function.Injective ψ := by
-    refine eAct.symm.injective.comp ((mulAutCongrEquiv eN.symm).injective.comp ?_)
+    refine eAct.symm.injective.comp ((MulAut.congr eN.symm).injective.comp ?_)
     refine (injective_iff_map_eq_one conjH).mpr fun h hh ↦
-      Subtype.ext (hfaith h.1 h.2 fun n hn ↦ ?_)
+      Subtype.ext (hfaith h.val h.property fun n hn ↦ ?_)
     simpa [conjH] using congrArg Subtype.val (MulEquiv.ext_iff.mp hh ⟨n, hn⟩)
   let eH : H ≃* (ZMod p)ˣ := MulEquiv.ofBijective ψ
     (bijective_of_injective_of_natCard_eq hψ_inj (by rw [hH, Nat.card_units, Nat.card_zmod]))
@@ -237,16 +235,16 @@ private lemma nonempty_mulEquiv_affineGroup_zmod {Q : Type*} [Group Q] [Finite Q
       fun u ↦ MonoidHom.ext fun x ↦ by
         change (eN (TauCeti.affineAction (ZMod p) u x) : Q) =
           (eH.symm u : Q) * (eN x : Q) * (eH.symm u : Q)⁻¹
-        have hψ : eAct.symm (mulAutCongrEquiv eN.symm (conjH (eH.symm u))) = u :=
+        have hψ : eAct.symm (MulAut.congr eN.symm (conjH (eH.symm u))) = u :=
           eH.apply_symm_apply u
-        have hact : eAct u = mulAutCongrEquiv eN.symm (conjH (eH.symm u)) :=
+        have hact : eAct u = MulAut.congr eN.symm (conjH (eH.symm u)) :=
           (congrArg eAct hψ).symm.trans (eAct.apply_symm_apply _)
         have hx := congrArg (fun α : MulAut (Multiplicative (ZMod p)) ↦ (eN (α x) : Q)) hact
-        simpa [eAct, mulAutCongrEquiv, conjH] using hx
+        simpa [eAct, conjH] using hx
   have hlift_inj : Function.Injective lift := (injective_iff_map_eq_one lift).mpr fun g hg ↦ by
     have hval : (eN g.left : Q) * (eH.symm g.right : Q) = 1 := hg
     have hmem : (eN g.left : Q) ∈ (⊥ : Subgroup Q) := hinf ▸
-      ⟨(eN g.left).2, eq_inv_of_mul_eq_one_left hval ▸ H.inv_mem (eH.symm g.right).2⟩
+      ⟨(eN g.left).property, eq_inv_of_mul_eq_one_left hval ▸ H.inv_mem (eH.symm g.right).property⟩
     have hl1 : g.left = 1 := eN.injective (Subtype.ext (by
       rw [map_one, Subgroup.coe_one]; exact Subgroup.mem_bot.mp hmem))
     have hr1 : g.right = 1 := eH.symm.injective (Subtype.ext (by
@@ -383,10 +381,11 @@ private lemma not_seven_order_four_of_natCard_twenty_four {H : Type*} [Group H] 
             calc (a₁ : Q)⁻¹ * (a₂ : Q) = (a₁ : Q)⁻¹ * ((a₂ : Q) * (b₂ : Q)) * (b₂ : Q)⁻¹ := by group
               _ = (a₁ : Q)⁻¹ * ((a₁ : Q) * (b₁ : Q)) * (b₂ : Q)⁻¹ := by rw [← h]
               _ = (b₁ : Q) * (b₂ : Q)⁻¹ := by group
-          have hb_mem : (b₁ : Q) * (b₂ : Q)⁻¹ ∈ A₂ := A₂.mul_mem b₁.2 (A₂.inv_mem b₂.2)
+          have hb_mem : (b₁ : Q) * (b₂ : Q)⁻¹ ∈ A₂ :=
+              A₂.mul_mem b₁.property (A₂.inv_mem b₂.property)
           rw [← hrel] at hb_mem
           have hmemK₁ : a₁⁻¹ * a₂ ∈ K₁ := Subgroup.mem_subgroupOf.mpr
-            ⟨A₁.mul_mem (A₁.inv_mem a₁.2) a₂.2, hb_mem⟩
+            ⟨A₁.mul_mem (A₁.inv_mem a₁.property) a₂.property, hb_mem⟩
           have hqeq : q₁ = q₂ := by
             rw [← Quotient.out_eq q₁, ← Quotient.out_eq q₂]; exact QuotientGroup.eq.mpr hmemK₁
           subst hqeq; exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))

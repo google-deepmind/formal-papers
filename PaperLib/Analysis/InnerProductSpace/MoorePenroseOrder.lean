@@ -51,6 +51,11 @@ pseudoinverse `ContinuousLinearMap.moorePenrose` on complete Hilbert spaces over
   `ContinuousLinearMap.exists_le_not_moorePenrose_le_complex_fin_two`: sharpness witnesses on
   `EuclideanSpace ℂ (Fin 2)` refuting the unrestricted reverse-order law and unrestricted
   Loewner antitonicity without range-kernel disjointness.
+
+## References
+
+* Guillermina Fongi, María Celeste Gonzalez, *Proper splittings of Hilbert space operators*,
+  arXiv:2403.10247 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

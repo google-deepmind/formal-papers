@@ -63,6 +63,11 @@ Nullstellensatz:
   `#(A.val.subsumSet 2) = 5 = min 7 (2 * #A - 2 ^ 2 + 1)`.
 - `ZMod.exists_subsumSet_composite_lt_zmod6`: composite-modulus counterexample in `ZMod 6` with
   `#(A.val.subsumSet 2) = 4 < 5 = min 6 (2 * #A - 2 ^ 2 + 1)`.
+
+## References
+
+* Shanshan Du, Hao Pan, *The restricted sumsets in finite abelian groups*, arXiv:2403.03549
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -287,11 +292,11 @@ private lemma exists_strictMono_exponents {k n m : ℕ} (hk : 2 ≤ k) (hkn : k 
   let t : Fin k → ℕ := fun i ↦ if (i : ℕ) < k - r then (i : ℕ) + q else (i : ℕ) + q + 1
   refine ⟨t, ?_, ?_, ?_⟩
   · intro i j hij
-    change i.1 < j.1 at hij
+    change i.val < j.val at hij
     dsimp only [t]
     split_ifs <;> omega
   · intro i
-    have hi : (i : ℕ) < k := i.2
+    have hi : (i : ℕ) < k := i.isLt
     dsimp only [t]
     rcases eq_or_lt_of_le (Nat.zero_le r) with hr0 | hr_pos
     · have hq_le : q ≤ n - k := by

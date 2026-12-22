@@ -59,6 +59,8 @@ module are proved unconditionally under standard Lean axioms.
   rings*][barker_2004] (2004), Journal of Algebra, doi:10.1016/j.jalgebra.2004.07.022.
 * [S. Bouc, *Biset Functors for Finite Groups*][bouc_2010] (2010), Springer,
   doi:10.1007/978-3-642-11297-3.
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -199,7 +201,7 @@ lemma coeff_basis_of_ne {o o' : SubcharacterOrbit G A} (h : o ≠ o') :
 /-- Kronecker formula for the coefficients of `FiberedBurnsideAlgebra.basis o`. -/
 lemma coeff_basis [DecidableEq (SubcharacterOrbit G A)] (o o' : SubcharacterOrbit G A) :
     (basis o : FiberedBurnsideAlgebra R G A).coeff o' = if o = o' then 1 else 0 := by
-  simp [basis, coeff, Finsupp.single_apply]
+  simp [basis, coeff, Finsupp.single_apply, eq_comm]
 
 /-- The basis map $o \mapsto [H, \varphi]_G$ is injective when $R$ is nontrivial. -/
 lemma basis_injective [Nontrivial R] :
@@ -632,7 +634,7 @@ lemma pairBasisMul_congr [Finite G] {p₁ p₂ q₁ q₂ : Subcharacter G A}
   refine (Fintype.sum_equiv e
     (fun d ↦ (basis (doubleCosetTerm q₁ q₂ d) : FiberedBurnsideAlgebra R G A))
     (fun d ↦ basis (doubleCosetTerm (x • q₁) (y • q₂) d)) fun d ↦ ?_).symm
-  induction d using Quotient.inductionOn' with | h g =>
+  induction d using Quotient.inductionOn with | h g =>
   change (basis (doubleCosetTerm q₁ q₂ (DoubleCoset.mk q₁.subgroup q₂.subgroup g)) :
       FiberedBurnsideAlgebra R G A) =
     basis (doubleCosetTerm (x • q₁) (y • q₂)
@@ -705,7 +707,7 @@ theorem basisMul_top_left [Finite G] (o : SubcharacterOrbit G A) :
   induction o using SubcharacterOrbit.ind with | h p =>
   let _ := Fintype.ofFinite (DoubleCoset.Quotient ((⊤ : Subgroup G) : Set G) p.subgroup)
   have hsub : Subsingleton (DoubleCoset.Quotient ((⊤ : Subgroup G) : Set G) p.subgroup) :=
-    ⟨fun d₁ d₂ ↦ Quotient.inductionOn₂' d₁ d₂ fun g₁ g₂ ↦
+    ⟨fun d₁ d₂ ↦ Quotient.inductionOn₂ d₁ d₂ fun g₁ g₂ ↦
       DoubleCoset.eq.mpr ⟨g₂ * g₁⁻¹, Subgroup.mem_top _, 1, p.subgroup.one_mem, by simp⟩⟩
   change pairBasisMul (R := R) ⟨⊤, 1⟩ p = basis (SubcharacterOrbit.mk p)
   rw [pairBasisMul_def, Fintype.sum_subsingleton _ (DoubleCoset.mk ⊤ p.subgroup 1)]
@@ -721,7 +723,7 @@ theorem basisMul_top_right [Finite G] (o : SubcharacterOrbit G A) :
   induction o using SubcharacterOrbit.ind with | h p =>
   let _ := Fintype.ofFinite (DoubleCoset.Quotient (p.subgroup : Set G) (⊤ : Subgroup G))
   have hsub : Subsingleton (DoubleCoset.Quotient (p.subgroup : Set G) (⊤ : Subgroup G)) :=
-    ⟨fun d₁ d₂ ↦ Quotient.inductionOn₂' d₁ d₂ fun g₁ g₂ ↦
+    ⟨fun d₁ d₂ ↦ Quotient.inductionOn₂ d₁ d₂ fun g₁ g₂ ↦
       DoubleCoset.eq.mpr ⟨1, p.subgroup.one_mem, g₁⁻¹ * g₂, Subgroup.mem_top _, by simp⟩⟩
   change pairBasisMul (R := R) p ⟨⊤, 1⟩ = basis (SubcharacterOrbit.mk p)
   rw [pairBasisMul_def, Fintype.sum_subsingleton _ (DoubleCoset.mk p.subgroup ⊤ 1)]

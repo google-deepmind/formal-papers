@@ -564,8 +564,8 @@ theorem coe_mapCocycles₁_innerConj_sub (A : Rep.{u} k G) (g : G) (c : cocycles
   change (mapCocycles₁ (MulAut.conj g⁻¹).toMonoidHom (innerConjResHom A g) c : G → A) x - c x =
     (d₀₁ A).hom (c g) x
   rw [TauCeti.groupCohomology.mapCocycles₁_apply, innerConjResHom_hom_apply, d₀₁_hom_apply]
-  have h1 := (mem_cocycles₁_iff c).1 c.2 g (g⁻¹ * x * g)
-  have h2 := (mem_cocycles₁_iff c).1 c.2 x g
+  have h1 := (mem_cocycles₁_iff c).1 c.property g (g⁻¹ * x * g)
+  have h2 := (mem_cocycles₁_iff c).1 c.property x g
   rw [show (MulAut.conj g⁻¹).toMonoidHom x = g⁻¹ * x * g by simp]
   rw [show g * (g⁻¹ * x * g) = x * g by group, h2] at h1
   linear_combination (norm := abel) -h1
@@ -582,9 +582,9 @@ theorem coe_mapCocycles₂_innerConj_sub (A : Rep.{u} k G) (g : G) (c : cocycles
   rw [TauCeti.groupCohomology.mapCocycles₂_apply, innerConjResHom_hom_apply, d₁₂_hom_apply,
     show (MulAut.conj g⁻¹).toMonoidHom x = g⁻¹ * x * g by simp,
     show (MulAut.conj g⁻¹).toMonoidHom y = g⁻¹ * y * g by simp, map_sub]
-  have h1 := (mem_cocycles₂_iff c).1 c.2 g (g⁻¹ * x * g) (g⁻¹ * y * g)
-  have h2 := (mem_cocycles₂_iff c).1 c.2 x g (g⁻¹ * y * g)
-  have h3 := (mem_cocycles₂_iff c).1 c.2 x y g
+  have h1 := (mem_cocycles₂_iff c).1 c.property g (g⁻¹ * x * g) (g⁻¹ * y * g)
+  have h2 := (mem_cocycles₂_iff c).1 c.property x g (g⁻¹ * y * g)
+  have h3 := (mem_cocycles₂_iff c).1 c.property x y g
   rw [show g * (g⁻¹ * x * g) = x * g by group,
     show (g⁻¹ * x * g) * (g⁻¹ * y * g) = g⁻¹ * (x * y) * g by group] at h1
   rw [show g * (g⁻¹ * y * g) = y * g by group] at h2
@@ -685,7 +685,7 @@ theorem conjActMap_eq_id_of_mem (A : Rep.{u} k G) (N : Subgroup G) [N.Normal]
 
 @[simp, grind =] theorem conjActMap_coe (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] (x : N)
     (n : ℕ) : conjActMap A N (x : G) n = 𝟙 (groupCohomology (Rep.res N.subtype A) n) :=
-  conjActMap_eq_id_of_mem A N x.2 n
+  conjActMap_eq_id_of_mem A N x.property n
 
 /-- Conjugation by `g : G` on `Hⁿ(N, Res_N A)` as a `k`-linear automorphism. -/
 noncomputable def conjActLinearEquiv (A : Rep.{u} k G) (N : Subgroup G) [N.Normal]
@@ -872,8 +872,8 @@ theorem quotientCohomologyRepMap_def {A B : Rep.{u} k G} (ψ : A ⟶ B) (N : Sub
       groupCohomology.map (MonoidHom.id G) ψ n ≫ resToConjInvariants B N n := by
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext ?_
   change (groupCohomology.map (MonoidHom.id N) ((Rep.resFunctor N.subtype).map ψ) n).hom
-      ((resToConjInvariants A N n).hom x).1 =
-    ((resToConjInvariants B N n).hom ((groupCohomology.map (MonoidHom.id G) ψ n).hom x)).1
+      ((resToConjInvariants A N n).hom x).val =
+    ((resToConjInvariants B N n).hom ((groupCohomology.map (MonoidHom.id G) ψ n).hom x)).val
   rw [coe_resToConjInvariants_apply, coe_resToConjInvariants_apply, ← LinearMap.comp_apply,
     ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp,
     ← groupCohomology.map_comp, ← groupCohomology.map_comp]
@@ -915,7 +915,7 @@ def reflElem : DihedralThree := SemidirectProduct.inr (Multiplicative.ofAdd 1)
 def rotGen : normalSubgroup := ⟨SemidirectProduct.inl (Multiplicative.ofAdd 1), rfl⟩
 
 /-- Ambient element `r ∈ C₃ ⋊ C₂` of the rotation generator `rotGen`. -/
-abbrev rotElem : DihedralThree := rotGen.1
+abbrev rotElem : DihedralThree := rotGen.val
 
 /-- `reflElem` is distinct from `1`. -/
 theorem reflElem_ne_one : reflElem ≠ 1 := by decide
@@ -924,7 +924,7 @@ theorem reflElem_ne_one : reflElem ≠ 1 := by decide
 theorem reflElem_notMem_normalSubgroup : reflElem ∉ normalSubgroup := by decide
 
 /-- `rotElem` belongs to `normalSubgroup`. -/
-theorem rotElem_mem_normalSubgroup : rotElem ∈ normalSubgroup := rotGen.2
+theorem rotElem_mem_normalSubgroup : rotElem ∈ normalSubgroup := rotGen.property
 
 /-- `rotElem` is a non-identity element of `DihedralThree`. -/
 theorem rotElem_ne_one : rotElem ≠ 1 := by decide
@@ -934,15 +934,15 @@ theorem reflElem_conj_rotElem : reflElem⁻¹ * rotElem * reflElem = rotElem⁻�
 
 /-- Canonical additive isomorphism `Additive normalSubgroup ≃+ ZMod 3`. -/
 def normalAddEquiv : Additive normalSubgroup ≃+ ZMod 3 where
-  toFun n := n.toMul.1.left.toAdd
+  toFun n := n.toMul.val.left.toAdd
   invFun z := Additive.ofMul ⟨SemidirectProduct.inl (Multiplicative.ofAdd z), rfl⟩
   left_inv n := Additive.toMul.injective <| Subtype.ext <| by
-    have hr : n.toMul.1.right = 1 := n.toMul.2; ext <;> simp [hr]
+    have hr : n.toMul.val.right = 1 := n.toMul.property; ext <;> simp [hr]
   right_inv _ := rfl
   map_add' x y := by
     change ((x.toMul * y.toMul : normalSubgroup) : DihedralThree).left.toAdd =
-      x.toMul.1.left.toAdd + y.toMul.1.left.toAdd
-    have hx : x.toMul.1.right = 1 := x.toMul.2; simp [hx]
+      x.toMul.val.left.toAdd + y.toMul.val.left.toAdd
+    have hx : x.toMul.val.right = 1 := x.toMul.property; simp [hx]
 
 private def homToZModThreeLinearEquiv : (Additive normalSubgroup →+ ZMod 3) ≃ₗ[ℤ] ZMod 3 where
   toFun φ := φ (Additive.ofMul rotGen)
@@ -955,7 +955,7 @@ private def homToZModThreeLinearEquiv : (Additive normalSubgroup →+ ZMod 3) �
     have hx : x = (normalAddEquiv x).val • Additive.ofMul rotGen := by
       apply Additive.toMul.injective; apply Subtype.ext
       rw [toMul_nsmul, Subgroup.coe_pow, toMul_ofMul]
-      have hval : (normalAddEquiv x).val = x.toMul.1.left.toAdd.val := rfl
+      have hval : (normalAddEquiv x).val = x.toMul.val.left.toAdd.val := rfl
       rw [hval]
       rcases x.toMul with ⟨⟨a, b⟩, hb⟩
       change SemidirectProduct.mk a b = rotElem ^ a.toAdd.val; revert a b hb; decide

@@ -40,7 +40,7 @@ open scoped ENNReal NNReal Finset
 
 namespace TauCeti.Probability
 
-/-! ### Box Exit Times and Displacement Exit Times (`\label{def:rw-box-exit-times}`) -/
+/-! ### Box Exit Times and Displacement Exit Times -/
 
 section ExitTimes
 
@@ -53,13 +53,14 @@ private lemma measurable_enat_of_le {α : Type*} [MeasurableSpace α] (f : α �
     cases h : f a with | top => simp | coe m => norm_cast; omega]
   exact (hf n).inter (hf (n + 1)).compl
 
-/-- First exit time of `ω : ℕ → V` from `B : Set V`, valued in `ℕ∞`, via `hittingAfter` of `Bᶜ`. -/
+/-- First exit time of `ω : ℕ → V` from `B : Set V`, valued in `ℕ∞`,
+via `Function.hittingAfter` of `Bᶜ`. -/
 def boxExitTime {V : Type*} (B : Set V) (ω : ℕ → V) : ℕ∞ :=
-  hittingAfter (fun k (ω : ℕ → V) ↦ ω k) Bᶜ 0 ω
+  Function.hittingAfter ω Bᶜ 0
 
 /-- Definitional expansion of `boxExitTime`. -/
 theorem boxExitTime_def {V : Type*} (B : Set V) (ω : ℕ → V) :
-    boxExitTime B ω = (hittingAfter (fun k (ω : ℕ → V) ↦ ω k) Bᶜ 0 ω : ℕ∞) := (rfl)
+    boxExitTime B ω = (Function.hittingAfter ω Bᶜ 0 : ℕ∞) := (rfl)
 
 /-- Characterization of `boxExitTime B ω ≤ n`: some time `k ≤ n` leaves `B`. -/
 @[simp, grind =]
@@ -67,7 +68,7 @@ theorem boxExitTime_le_iff {V : Type*} (B : Set V) (ω : ℕ → V) (n : ℕ) :
     boxExitTime B ω ≤ n ↔ ∃ k ≤ n, ω k ∉ B := by
   simpa only [Set.mem_Icc, zero_le, true_and, Set.mem_compl_iff] using
     (show (boxExitTime B ω ≤ n) ↔ _ from
-      hittingAfter_le_iff (u := fun k (ω : ℕ → V) ↦ ω k) (s := Bᶜ) (n := 0) (i := n) (ω := ω))
+      Function.hittingAfter_le_iff (f := ω) (A := Bᶜ) (t₀ := 0) (t := n))
 
 /-- Characterization of `boxExitTime B ω < n`: some time `k < n` leaves `B`. -/
 @[simp, grind =]
@@ -75,7 +76,7 @@ theorem boxExitTime_lt_iff {V : Type*} (B : Set V) (ω : ℕ → V) (n : ℕ) :
     boxExitTime B ω < n ↔ ∃ k < n, ω k ∉ B := by
   simpa only [Set.mem_Ico, zero_le, true_and, Set.mem_compl_iff] using
     (show (boxExitTime B ω < n) ↔ _ from
-      hittingAfter_lt_iff (u := fun k (ω : ℕ → V) ↦ ω k) (s := Bᶜ) (n := 0) (i := n) (ω := ω))
+      Function.hittingAfter_lt_iff (f := ω) (A := Bᶜ) (t₀ := 0) (t := n))
 
 /-- Characterization of `(n : ℕ∞) ≤ boxExitTime B ω`: `ω` remains in `B` for all `k < n`. -/
 @[simp, grind =]
@@ -95,12 +96,12 @@ theorem boxExitTime_eq_top_iff {V : Type*} (B : Set V) (ω : ℕ → V) :
     boxExitTime B ω = ⊤ ↔ ∀ k : ℕ, ω k ∈ B := by
   simpa only [zero_le, true_implies, Set.mem_compl_iff, not_not] using
     (show (boxExitTime B ω = ⊤) ↔ _ from
-      hittingAfter_eq_top_iff (u := fun k (ω : ℕ → V) ↦ ω k) (s := Bᶜ) (n := 0) (ω := ω))
+      Function.hittingAfter_eq_top_iff (f := ω) (A := Bᶜ) (t₀ := 0))
 
 /-- Monotonicity of `boxExitTime` with respect to set inclusion `B₁ ⊆ B₂`. -/
 theorem boxExitTime_mono {V : Type*} {B₁ B₂ : Set V} (h : B₁ ⊆ B₂) (ω : ℕ → V) :
     boxExitTime B₁ ω ≤ boxExitTime B₂ ω :=
-  hittingAfter_anti (fun k (ω : ℕ → V) ↦ ω k) 0 (Set.compl_subset_compl.mpr h) ω
+  Function.hittingAfter_set_antitone ω 0 (Set.compl_subset_compl.mpr h)
 
 /-- Measurability of `{ω | (n : ℕ∞) ≤ boxExitTime B ω}` for a measurable subset `B`. -/
 theorem measurableSet_le_boxExitTime {V : Type*} [MeasurableSpace V] {B : Set V}
@@ -179,7 +180,7 @@ theorem measurable_displacementExitTime (d : ℕ) (L : ℝ) :
 
 end ExitTimes
 
-/-! ### Path Symmetries of `latticeWalk d` (`\label{lem:rw-lattice-path-symmetries}`) -/
+/-! ### Path Symmetries of `latticeWalk d` -/
 
 section PathSymmetries
 
@@ -270,7 +271,7 @@ theorem latticeWalk_markovChainLaw_map_flipCoords (d : ℕ) [NeZero d] (σ : Fin
 end PathSymmetries
 
 /-! ### Kolmogorov `L²` Maximal Inequality for `latticeWalk d`
-(`\label{lem:rw-lattice-kolmogorov-max}`) -/
+-/
 
 section KolmogorovMax
 
@@ -355,15 +356,15 @@ private lemma latticeWalk_coord_setIntegral_le (d : ℕ) [NeZero d] (i : Fin d) 
     rw [Filtration.piLE_eq_comap_prefix] at hA'
     obtain ⟨B, hB, rfl⟩ := hA'
     let n := k + r
-    have hpre : Measurable fun ω : ℕ → (Fin d → ℤ) ↦ fun j : Fin (n + 1) ↦ ω j.1 := by fun_prop
+    have hpre : Measurable fun ω : ℕ → (Fin d → ℤ) ↦ fun j : Fin (n + 1) ↦ ω j.val := by fun_prop
     have hpm : Measurable fun ω : ℕ → (Fin d → ℤ) ↦
-        ((fun j : Fin (n + 1) ↦ ω j.1), ω (n + 1)) := hpre.prodMk (measurable_pi_apply (n + 1))
+        ((fun j : Fin (n + 1) ↦ ω j.val), ω (n + 1)) := hpre.prodMk (measurable_pi_apply (n + 1))
     have hcomp := markovChainLaw_map_prefix_succ_eq_compProd
       (Measure.dirac (0 : Fin d → ℤ)) (latticeWalk d) n
     let g2 : (Fin (n + 1) → Fin d → ℤ) × (Fin d → ℤ) → ℝ := fun p ↦ (p.2 i : ℝ) ^ 2
     let g1 : (Fin (n + 1) → Fin d → ℤ) → ℝ := fun w ↦ (w (Fin.last n) i : ℝ) ^ 2
     have hint_n1 : Integrable g2
-        ((P.map fun ω (j : Fin (n + 1)) ↦ ω j.1) ⊗ₘ
+        ((P.map fun ω (j : Fin (n + 1)) ↦ ω j.val) ⊗ₘ
           (latticeWalk d).comap (fun w : Fin (n + 1) → Fin d → ℤ ↦ w (Fin.last n))
             (measurable_pi_apply _)) := by
       rw [← hcomp]
@@ -371,19 +372,19 @@ private lemma latticeWalk_coord_setIntegral_le (d : ℕ) [NeZero d] (i : Fin d) 
         hpm.aemeasurable).mpr (latticeWalk_coord_sq_integrable_and_integral d i (n + 1)).1
     have hmap := setIntegral_map (f := g2) (hB.prod MeasurableSet.univ)
       (by rw [hcomp]; exact hint_n1.1) hpm.aemeasurable
-    rw [show (fun ω : ℕ → (Fin d → ℤ) ↦ ((fun j : Fin (n + 1) ↦ ω j.1), ω (n + 1))) ⁻¹'
-        (B ×ˢ Set.univ) = (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B by ext; simp] at hmap
-    have hlhs : ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B, (ω n i : ℝ) ^ 2 ∂P =
-        ∫ w in B, g1 w ∂(P.map fun ω (j : Fin (n + 1)) ↦ ω j.1) :=
+    rw [show (fun ω : ℕ → (Fin d → ℤ) ↦ ((fun j : Fin (n + 1) ↦ ω j.val), ω (n + 1))) ⁻¹'
+        (B ×ˢ Set.univ) = (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B by ext; simp] at hmap
+    have hlhs : ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B, (ω n i : ℝ) ^ 2 ∂P =
+        ∫ w in B, g1 w ∂(P.map fun ω (j : Fin (n + 1)) ↦ ω j.val) :=
       (setIntegral_map (f := g1) hB Measurable.of_discrete.aestronglyMeasurable
         hpre.aemeasurable).symm
-    have hrhs : ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B, (ω (n + 1) i : ℝ) ^ 2 ∂P =
+    have hrhs : ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B, (ω (n + 1) i : ℝ) ^ 2 ∂P =
         ∫ w in B, ∫ y, (y i : ℝ) ^ 2 ∂(latticeWalk d (w (Fin.last n)))
-          ∂(P.map fun ω (j : Fin (n + 1)) ↦ ω j.1) := by
+          ∂(P.map fun ω (j : Fin (n + 1)) ↦ ω j.val) := by
       rw [← hmap, hcomp, Measure.setIntegral_compProd hB MeasurableSet.univ hint_n1.integrableOn]
       simp [g2, Kernel.comap_apply]
-    change ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B, (ω n i : ℝ) ^ 2 ∂P ≤
-      ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B, (ω (n + 1) i : ℝ) ^ 2 ∂P
+    change ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B, (ω n i : ℝ) ^ 2 ∂P ≤
+      ∫ ω in (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B, (ω (n + 1) i : ℝ) ^ 2 ∂P
     rw [hlhs, hrhs]
     refine setIntegral_mono_on
       ((integrable_map_measure (g := g1) Measurable.of_discrete.aestronglyMeasurable
@@ -402,11 +403,11 @@ private lemma latticeWalk_coord_kolmogorov_max_ineq (d : ℕ) [NeZero d] (i : Fi
   have hA_piLE (k : ℕ) : MeasurableSet[Filtration.piLE k] (A k) := by
     rw [Filtration.piLE_eq_comap_prefix]
     refine ⟨{w : Fin (k + 1) → Fin d → ℤ |
-      t < |(w (Fin.last k) i : ℝ)| ∧ ∀ j : Fin (k + 1), j.1 < k → |(w j i : ℝ)| ≤ t},
+      t < |(w (Fin.last k) i : ℝ)| ∧ ∀ j : Fin (k + 1), j.val < k → |(w j i : ℝ)| ≤ t},
       MeasurableSet.of_discrete, ?_⟩
     ext ω; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Fin.val_last, A]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun j hj ↦ h2 ⟨j, by omega⟩ hj⟩,
-      fun ⟨h1, h2⟩ ↦ ⟨h1, fun j hj ↦ h2 j.1 hj⟩⟩
+      fun ⟨h1, h2⟩ ↦ ⟨h1, fun j hj ↦ h2 j.val hj⟩⟩
   have hA_meas (k : ℕ) : MeasurableSet (A k) := Filtration.le _ k _ (hA_piLE k)
   have hdisj : PairwiseDisjoint (Finset.range (m + 1) : Set ℕ) A := fun k₁ _ k₂ _ hne ↦ by
     rw [Function.onFun, Set.disjoint_left]; intro ω h1 h2
@@ -476,7 +477,7 @@ theorem latticeWalk_kolmogorov_max_ineq (d : ℕ) [NeZero d] (m : ℕ) {t : ℝ}
 end KolmogorovMax
 
 /-! ### Unconditional Exponential Lower Bound on Box Confinement
-(`\label{thm:rw-box-confinement-lower}`) -/
+-/
 
 section BoxConfinement
 
@@ -596,11 +597,12 @@ private lemma latticeWalk_epoch_markov_iter (d : ℕ) [NeZero d] {R m : ℕ} {p 
     let A : Set (Fin (q * m + 1) → Fin d → ℤ) :=
       {w | (∀ j : Fin (q * m + 1), w j ∈ intLInfBall (0 : Fin d → ℤ) R) ∧
         w (Fin.last (q * m)) ∈ intLInfBall (0 : Fin d → ℤ) (R / 2)}
-    let H : Set (ℕ → (Fin d → ℤ)) := (fun (ω : ℕ → (Fin d → ℤ)) (j : Fin (q * m + 1)) ↦ ω j.1) ⁻¹' A
+    let H : Set (ℕ → (Fin d → ℤ)) :=
+        (fun (ω : ℕ → (Fin d → ℤ)) (j : Fin (q * m + 1)) ↦ ω j.val) ⁻¹' A
     have hH_eq : H = stayBox d R (q * m) := by
       ext ω; simp only [H, A, stayBox, Set.mem_preimage, Set.mem_ofPred_eq, Fin.val_last]
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun k hk ↦ h1 ⟨k, Nat.lt_succ_of_le hk⟩, h2⟩,
-        fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.1 (Nat.lt_succ_iff.mp j.2), h2⟩⟩
+        fun ⟨h1, h2⟩ ↦ ⟨fun j ↦ h1 j.val (Nat.lt_succ_iff.mp j.isLt), h2⟩⟩
     have hsub : H ∩ (shift (Fin d → ℤ))^[q * m] ⁻¹' (stayBox d R m) ⊆
         stayBox d R ((q + 1) * m) := by
       intro ω ⟨hH, hG⟩; rw [hH_eq] at hH
@@ -782,7 +784,7 @@ theorem latticeWalk_displacementConfinement_lower (d : ℕ) [NeZero d] :
 end BoxConfinement
 
 /-! ### Two-Replica Collision Probability and First-Collision Renewal Bound
-(`\label{def:rw-two-replica-collision}`, `\label{thm:rw-two-replica-renewal}`) -/
+-/
 
 section TwoReplicaCollision
 
@@ -1025,7 +1027,7 @@ private lemma latticeReplicaMoment_collision_shift_integral (d : ℕ) [NeZero d]
   let A : Set (Fin (k + 1) → (Fin d → ℤ) × (Fin d → ℤ)) :=
     {w | (w (Fin.last k)).1 = (w (Fin.last k)).2}
   let H : Set (ℕ → (Fin d → ℤ) × (Fin d → ℤ)) :=
-    (fun (q : ℕ → (Fin d → ℤ) × (Fin d → ℤ)) (i : Fin (k + 1)) ↦ q i.1) ⁻¹' A
+    (fun (q : ℕ → (Fin d → ℤ) × (Fin d → ℤ)) (i : Fin (k + 1)) ↦ q i.val) ⁻¹' A
   have hH_eq : H = {q | (q k).1 = (q k).2} := by ext q; simp [H, A]
   have hH_meas : MeasurableSet H := hH_eq ▸ MeasurableSet.of_discrete.preimage
     (t := {v : (Fin d → ℤ) × (Fin d → ℤ) | v.1 = v.2}) (measurable_pi_apply k)
@@ -1160,7 +1162,7 @@ theorem latticeReplicaMoment_le_inv_sub {d : ℕ} [NeZero d] {γ : ℝ} (hγ : 0
 
 end TwoReplicaCollision
 
-/-! ### Non-Vacuity Witness at `d = 3` (`\label{rem:rw-two-replica-witness}`) -/
+/-! ### Non-Vacuity Witness at `d = 3` -/
 
 section Witnesses
 

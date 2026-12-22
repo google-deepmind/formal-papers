@@ -4,24 +4,27 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import PaperLib.Optimization.FirstOrder.ZeroChain
+public import PaperLib.Optimization.FirstOrder.ZeroChain.ChainFunction
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Probabilistic Zero-Chains, Soft Radial Compression, and SFO Lower-Bound Rollouts
-
 Reusable infrastructure for stochastic first-order oracle (SFO) lower-bound constructions via
 probabilistic zero-chains and soft radial compression (Carmon–Duchi–Hinder–Sidford;
 Arjevani–Carmon–Duchi–Foster–Sridharan–Woodworth):
 
 1. **Coordinate progress, coordinate truncation, soft radial compression, probabilistic
    zero-chains, and randomized first-order algorithms**:
-   `Optimization.coordProg`, `Optimization.coordTrunc`, `Optimization.radialCompression`,
+   `Optimization.coordProg` (factored onto `Optimization.progressIndex`),
+   `Optimization.coordTrunc`, `Optimization.radialCompression`,
    `Optimization.IsProbabilisticZeroChain` (with measurable progress/validity event extraction
-   `Optimization.IsProbabilisticZeroChain.exists_measurable_progress_event`), and
+   `Optimization.IsProbabilisticZeroChain.exists_measurable_progress_event` and implication
+   `Optimization.IsProbabilisticZeroChain.isFirstOrderProbZeroChain`), and
    `Optimization.RandFirstOrderAlg` with its 0-indexed (`algQueryZero`), finite-horizon
    (`algQueryFin`), and 1-indexed (`algQuery`) oracle query rollouts and joint measurability.
 2. **First and second Fréchet derivative bounds for soft radial compression**:
@@ -40,9 +43,8 @@ Arjevani–Carmon–Duchi–Foster–Sridharan–Woodworth):
    in a single query.
 
 ## Main declarations
-
-- `Optimization.coordProg`, `Optimization.coordProg_def`, `Optimization.coordProg_le`,
-  `Optimization.coordProg_zero_vec`, `Optimization.coordProg_le_iff`,
+- `Optimization.coordProg`, `Optimization.coordProg_eq_progressIndex`, `Optimization.coordProg_def`,
+  `Optimization.coordProg_le`, `Optimization.coordProg_zero_vec`, `Optimization.coordProg_le_iff`,
   `Optimization.abs_le_of_coordProg_le`, `Optimization.lt_coordProg_of_lt_abs`,
   `Optimization.coordProg_anti`, `Optimization.exists_abs_le_of_coordProg_lt`,
   `Optimization.coordTrunc`, `Optimization.coordTrunc_def`, `Optimization.coordTrunc_apply`,
@@ -66,6 +68,7 @@ Arjevani–Carmon–Duchi–Foster–Sridharan–Woodworth):
 - `Optimization.IsProbabilisticZeroChain`, `Optimization.isProbabilisticZeroChain_def`,
   `Optimization.isProbabilisticZeroChain_iff`,
   `Optimization.IsProbabilisticZeroChain.exists_measurable_progress_event`,
+  `Optimization.IsProbabilisticZeroChain.isFirstOrderProbZeroChain`,
   `Optimization.RandFirstOrderAlg`, `Optimization.algQueryZero`, `Optimization.algQueryZero_eq`,
   `Optimization.algQueryZero_zero`, `Optimization.algQueryZero_succ`, `Optimization.algQueryFin`,
   `Optimization.algQueryFin_eq`, `Optimization.algQueryFin_zero`,
@@ -82,11 +85,15 @@ Arjevani–Carmon–Duchi–Foster–Sridharan–Woodworth):
   `Optimization.activeCoinCount_mono`, `Optimization.activeCoinCount_horizon_eq`,
   `Optimization.algQueryFin_eq_simulated_zeroChain`,
   `Optimization.measureReal_indicator_sum_ge_le`,
-  `Optimization.exists_probabilisticZeroChain_witness`,
   `Optimization.exists_nonZeroChain_instant_progress`.
--/
 
-@[expose] public section
+## References
+
+* Yanpeng Liang, Luo Luo, *On the Complexity of Finding Stationary Points in Stochastic $(L_0,
+  L_1)$-Smooth Nonconvex Optimization*, arXiv:2610.21692 (2026) (source licensed under CC BY
+  4.0). -/
+
+public section
 
 open Filter Finset MeasureTheory Set
 open scoped ENNReal RealInnerProductSpace Topology
@@ -98,10 +105,15 @@ namespace Optimization
 section CoordProgTrunc
 
 /-- Coordinate progress $\mathrm{prog}_\alpha(y) = \max(\{0\} \cup \{i \in \{1, \dots, T\} :
-|y_i| > \alpha\})$ of `y : EuclideanSpace ℝ (Fin T)`, encoded as the supremum of `i.val + 1` over
-`{i | α < |y i|}`. -/
-noncomputable def coordProg {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) : ℕ :=
-  Finset.sup (Finset.univ.filter fun i : Fin T ↦ α < |y i|) (fun i ↦ i.val + 1)
+|y_i| > \alpha\})$ of `y : EuclideanSpace ℝ (Fin T)`, factored onto
+`Optimization.progressIndex`. -/
+@[expose] noncomputable def coordProg {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) : ℕ :=
+  progressIndex α y
+
+/-- Definitional identification `coordProg α y = progressIndex α y`. -/
+theorem coordProg_eq_progressIndex {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) :
+    coordProg α y = progressIndex α y :=
+  rfl
 
 /-- Explicit unfolding formula for `coordProg`. -/
 theorem coordProg_def {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) :
@@ -112,60 +124,48 @@ theorem coordProg_def {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) :
 /-- Coordinate progress on `EuclideanSpace ℝ (Fin T)` never exceeds `T`. -/
 theorem coordProg_le {T : ℕ} (α : ℝ) (y : EuclideanSpace ℝ (Fin T)) :
     coordProg α y ≤ T :=
-  Finset.sup_le fun i _ ↦ Nat.succ_le_of_lt i.isLt
+  progressIndex_le_dim α y
 
 /-- For `0 ≤ α`, the zero vector has coordinate progress `0`. -/
 @[simp, grind =]
 theorem coordProg_zero_vec {T : ℕ} {α : ℝ} (hα : 0 ≤ α) :
-    coordProg α (0 : EuclideanSpace ℝ (Fin T)) = 0 := by
-  rw [coordProg_def]
-  have hempty :
-      (Finset.univ.filter fun i : Fin T ↦ α < |(0 : EuclideanSpace ℝ (Fin T)) i|) = ∅ := by
-    ext i; simp [not_lt.mpr hα]
-  rw [hempty, Finset.sup_empty]; rfl
+    coordProg α (0 : EuclideanSpace ℝ (Fin T)) = 0 :=
+  progressIndex_zero_vec hα
 
 /-- Characterization of `coordProg α y ≤ s`: every coordinate at 0-based index `i.val ≥ s` has
 magnitude at most `α`. -/
 theorem coordProg_le_iff {T : ℕ} {α : ℝ} {y : EuclideanSpace ℝ (Fin T)} {s : ℕ} :
-    coordProg α y ≤ s ↔ ∀ i : Fin T, s ≤ i.val → |y i| ≤ α := by
-  rw [coordProg_def, Finset.sup_le_iff]
-  refine ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩
-  · by_contra hlt
-    have his := h i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, not_le.mp hlt⟩)
-    omega
-  · have hlt : α < |y i| := (Finset.mem_filter.mp hi).2
-    by_contra his
-    linarith [h i (by omega)]
+    coordProg α y ≤ s ↔ ∀ i : Fin T, s ≤ i.val → |y i| ≤ α :=
+  progressIndex_le_iff
 
 /-- If `coordProg α y ≤ s`, every coordinate `i` with `s ≤ i.val` satisfies `|y i| ≤ α`. -/
 theorem abs_le_of_coordProg_le {T : ℕ} {α : ℝ} {y : EuclideanSpace ℝ (Fin T)} {s : ℕ}
     (h : coordProg α y ≤ s) {i : Fin T} (hi : s ≤ i.val) :
     |y i| ≤ α :=
-  coordProg_le_iff.mp h i hi
+  abs_le_of_progressIndex_le i (h.trans hi)
 
 /-- Any coordinate `i` with `α < |y i|` forces `i.val < coordProg α y`. -/
 theorem lt_coordProg_of_lt_abs {T : ℕ} {α : ℝ} {y : EuclideanSpace ℝ (Fin T)} {i : Fin T}
     (h : α < |y i|) :
-    i.val < coordProg α y := by
-  by_contra hge
-  linarith [coordProg_le_iff.mp le_rfl i (not_lt.mp hge)]
+    i.val < coordProg α y :=
+  le_progressIndex_of_abs_lt h
 
 /-- Coordinate progress is antitone in the threshold `α`. -/
 theorem coordProg_anti {T : ℕ} {α₁ α₂ : ℝ} (hα : α₁ ≤ α₂) (y : EuclideanSpace ℝ (Fin T)) :
     coordProg α₂ y ≤ coordProg α₁ y :=
-  coordProg_le_iff.mpr fun _ hi ↦ (abs_le_of_coordProg_le le_rfl hi).trans hα
+  progressIndex_antitone y hα
 
 /-- When `1 ≤ T` and `coordProg α y < T`, there exists `i : Fin T` (specifically `⟨T - 1, _⟩`) with
 `|y i| ≤ α`. -/
 theorem exists_abs_le_of_coordProg_lt {T : ℕ} {α : ℝ} {y : EuclideanSpace ℝ (Fin T)}
     (hT : 1 ≤ T) (h : coordProg α y < T) :
     ∃ i : Fin T, |y i| ≤ α :=
-  ⟨⟨T - 1, by omega⟩, coordProg_le_iff.mp (by omega : coordProg α y ≤ T - 1) ⟨T - 1, by omega⟩
-    le_rfl⟩
+  ⟨⟨T - 1, by omega⟩, coordProg_le_iff.mp (by omega : coordProg α y ≤ T - 1)
+    ⟨T - 1, by omega⟩ le_rfl⟩
 
 /-- Coordinate prefix truncation $\Pi_s(y) = [y_1, \dots, y_s, 0, \dots, 0]^\top$ on
 `EuclideanSpace ℝ (Fin T)`, preserving coordinates `i.val < s` and zeroing `s ≤ i.val`. -/
-noncomputable def coordTrunc {T : ℕ} (s : ℕ) (y : EuclideanSpace ℝ (Fin T)) :
+@[expose] noncomputable def coordTrunc {T : ℕ} (s : ℕ) (y : EuclideanSpace ℝ (Fin T)) :
     EuclideanSpace ℝ (Fin T) :=
   WithLp.toLp 2 (fun i : Fin T ↦ if i.val < s then y i else 0)
 
@@ -289,7 +289,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Soft radial compression $\rho_R(x) = (1 + \|x\|^2 / R^2)^{-1/2} x$ mapping a real inner
 product space `H` smoothly into the open ball of radius `R`. -/
-noncomputable def radialCompression (R : ℝ) (x : H) : H :=
+@[expose] noncomputable def radialCompression (R : ℝ) (x : H) : H :=
   (Real.sqrt (1 + ‖x‖ ^ 2 / R ^ 2))⁻¹ • x
 
 /-- Explicit unfolding formula for `radialCompression`. -/
@@ -332,7 +332,7 @@ theorem norm_radialCompression_le {R : ℝ} (hR : 0 < R) (x : H) :
 /-- First Fréchet derivative operator of `radialCompression R` at `x : H`:
 $D\rho_R(x)[h] = \alpha h - (\alpha^3 / R^2 \langle x, h \rangle) x$ with
 $\alpha = (1 + \|x\|^2 / R^2)^{-1/2}$. -/
-noncomputable def radialCompressionFDeriv (R : ℝ) (x : H) : H →L[ℝ] H :=
+@[expose] noncomputable def radialCompressionFDeriv (R : ℝ) (x : H) : H →L[ℝ] H :=
   let α : ℝ := (Real.sqrt (1 + ‖x‖ ^ 2 / R ^ 2))⁻¹
   α • ContinuousLinearMap.id ℝ H - ((α ^ 3 / R ^ 2) • innerSL ℝ x).smulRight x
 
@@ -433,13 +433,13 @@ theorem norm_fderiv_radialCompression_le_one {R : ℝ} (hR : 0 < R) (x : H) :
 /-- Second Fréchet derivative operator of `radialCompression R` at `x : H`:
 $D^2\rho_R(x)[k, h] = -(\alpha^3 / R^2)(\langle x, k\rangle h + \langle k, h\rangle x +
 \langle x, h\rangle k) + (3\alpha^5 / R^4 \langle x, k\rangle \langle x, h\rangle) x$. -/
-noncomputable def radialCompressionFDeriv2 (R : ℝ) (x : H) : H →L[ℝ] H →L[ℝ] H :=
+@[expose] noncomputable def radialCompressionFDeriv2 (R : ℝ) (x : H) : H →L[ℝ] H →L[ℝ] H :=
   let α : ℝ := (Real.sqrt (1 + ‖x‖ ^ 2 / R ^ 2))⁻¹
   let L : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
   (-(α ^ 3 / R ^ 2)) •
       ((L x).smulRight (ContinuousLinearMap.id ℝ H) +
-        ((ContinuousLinearMap.smulRightL ℝ H H).flip x).comp L +
-        ContinuousLinearMap.smulRightL ℝ H H (L x)) +
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).flip x).comp L +
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H (L x)) +
     (3 * α ^ 5 / R ^ 4) • (L x).smulRight ((L x).smulRight x)
 
 /-- Explicit unfolding formula for `radialCompressionFDeriv2`. -/
@@ -449,8 +449,8 @@ theorem radialCompressionFDeriv2_def (R : ℝ) (x : H) :
       let L : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
       (-(α ^ 3 / R ^ 2)) •
           ((L x).smulRight (ContinuousLinearMap.id ℝ H) +
-            ((ContinuousLinearMap.smulRightL ℝ H H).flip x).comp L +
-            ContinuousLinearMap.smulRightL ℝ H H (L x)) +
+            ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).flip x).comp L +
+            ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H (L x)) +
         (3 * α ^ 5 / R ^ 4) • (L x).smulRight ((L x).smulRight x) :=
   rfl
 
@@ -464,8 +464,8 @@ theorem radialCompressionFDeriv2_apply (R : ℝ) (x k h : H) :
   let L : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
   have h1 : ((-(α ^ 3 / R ^ 2)) •
       ((L x).smulRight (ContinuousLinearMap.id ℝ H) +
-        ((ContinuousLinearMap.smulRightL ℝ H H).flip x).comp L +
-        ContinuousLinearMap.smulRightL ℝ H H (L x))) k h =
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).flip x).comp L +
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H (L x))) k h =
       (-(α ^ 3 / R ^ 2)) • (⟪x, k⟫ • h + ⟪k, h⟫ • x + ⟪x, h⟫ • k) := rfl
   have h2 : ((3 * α ^ 5 / R ^ 4) • (L x).smulRight ((L x).smulRight x)) k h =
       (3 * α ^ 5 / R ^ 4 * ⟪x, k⟫ * ⟪x, h⟫) • x := by
@@ -494,16 +494,16 @@ theorem hasFDerivAt_radialCompressionFDeriv {R : ℝ} (hR : 0 < R) (x : H) :
       field_simp [hR.ne']
     exact hclm ▸ hpow
   let L : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
-  let B : H →L[ℝ] H →L[ℝ] H →L[ℝ] H := (ContinuousLinearMap.smulRightL ℝ H H).comp L
+  let B : H →L[ℝ] H →L[ℝ] H →L[ℝ] H := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).comp L
   have hB_diag : HasFDerivAt (fun y : H ↦ B y y)
-      (((ContinuousLinearMap.smulRightL ℝ H H).flip x).comp L +
-        ContinuousLinearMap.smulRightL ℝ H H (L x)) x := by
+      (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).flip x).comp L +
+        ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H (L x)) x := by
     have hb := (B.isBoundedBilinearMap.hasFDerivAt (x, x)).comp x
       (f := fun y : H ↦ (y, y)) ((hasFDerivAt_id x).prodMk (hasFDerivAt_id x))
     have hclm : (B.isBoundedBilinearMap.deriv (x, x)).comp
         ((ContinuousLinearMap.id ℝ H).prod (ContinuousLinearMap.id ℝ H)) =
-        ((ContinuousLinearMap.smulRightL ℝ H H).flip x).comp L +
-          ContinuousLinearMap.smulRightL ℝ H H (L x) := by
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H).flip x).comp L +
+          ContinuousLinearMap.smulRightL ℝ ℝ ℝ H H (L x) := by
       ext k h; exact add_comm (⟪x, h⟫ • k) (⟪k, h⟫ • x)
     exact hclm ▸ hb
   have hfn : radialCompressionFDeriv R =
@@ -674,8 +674,8 @@ section ProbabilisticZeroChain
 measurable space `(Z, D)` is a probability-`θ` zero-chain (`0 ≤ θ ≤ 1`) if `g` is jointly
 measurable, the zero-progress set is `D`-null-measurable with real measure at least `1 - θ`, and
 the complement of the one-step progress set has `D`-measure `0`. -/
-def IsProbabilisticZeroChain {T : ℕ} {Z : Type*} [MeasurableSpace Z] (θ : ℝ) (D : Measure Z)
-    (g : EuclideanSpace ℝ (Fin T) → Z → EuclideanSpace ℝ (Fin T)) : Prop :=
+@[expose] def IsProbabilisticZeroChain {T : ℕ} {Z : Type*} [MeasurableSpace Z] (θ : ℝ)
+    (D : Measure Z) (g : EuclideanSpace ℝ (Fin T) → Z → EuclideanSpace ℝ (Fin T)) : Prop :=
   let noStepSet := {z : Z | ∀ y : EuclideanSpace ℝ (Fin T),
     coordProg 0 (g y z) ≤ coordProg (1 / 4) y ∧ g y z = g (coordTrunc (coordProg (1 / 4) y) y) z}
   let oneStepSet := {z : Z | ∀ y : EuclideanSpace ℝ (Fin T),
@@ -698,7 +698,7 @@ theorem isProbabilisticZeroChain_def {T : ℕ} {Z : Type*} [MeasurableSpace Z] (
         NullMeasurableSet noStepSet D ∧ 1 - θ ≤ D.real noStepSet ∧ D oneStepSetᶜ = 0) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isProbabilisticZeroChain_iff {T : ℕ} {Z : Type*} [MeasurableSpace Z] {θ : ℝ}
     {D : Measure Z} {g : EuclideanSpace ℝ (Fin T) → Z → EuclideanSpace ℝ (Fin T)} :
     IsProbabilisticZeroChain θ D g ↔
@@ -816,6 +816,36 @@ theorem exists_measurable_progress_event {T : ℕ} {Z : Type*} [MeasurableSpace 
       by_contra fun hnot ↦ hz (subset_toMeasurable D oneStepSetᶜ fun hall ↦ hnot (hall y))
     exact ⟨hz_one, fun k y hy ↦ oneStep_trunc_eq hz_one k hy⟩
 
+/-- Every `IsProbabilisticZeroChain θ D g` on a probability space `(Z, D)` is in particular a
+first-order probability-`θ` zero-chain `IsFirstOrderProbZeroChain θ D g`. -/
+theorem isFirstOrderProbZeroChain {T : ℕ} {Z : Type*} [MeasurableSpace Z] {θ : ℝ}
+    {D : Measure Z} [IsProbabilityMeasure D]
+    {g : EuclideanSpace ℝ (Fin T) → Z → EuclideanSpace ℝ (Fin T)}
+    (hg : IsProbabilisticZeroChain θ D g) :
+    IsFirstOrderProbZeroChain θ D g := by
+  rw [isFirstOrderProbZeroChain_iff_real]
+  obtain ⟨stepEvent, validEvent, _, hstep_le, _, hvalid_compl, _, hno, hone⟩ :=
+    hg.exists_measurable_progress_event
+  intro x
+  refine ⟨?_, measure_mono_null (t := validEventᶜ) (fun z hz hv ↦ ?_) hvalid_compl⟩
+  · have hsub : {z : Z | zeroChainProg 0 (g x z) = zeroChainProg (1 / 4) x + 1} ⊆
+        stepEvent ∪ validEventᶜ := fun z hz ↦ by
+      by_cases hv : z ∈ validEvent
+      · left; by_contra hs
+        have hle := ((hno z ⟨hv, hs⟩).1 x).1
+        change progressIndex 0 (g x z) = progressIndex (1 / 4) x + 1 at hz
+        change progressIndex 0 (g x z) ≤ progressIndex (1 / 4) x at hle; omega
+      · exact Or.inr hv
+    have hmu : D {z : Z | zeroChainProg 0 (g x z) = zeroChainProg (1 / 4) x + 1} ≤ D stepEvent := by
+      calc D {z : Z | zeroChainProg 0 (g x z) = zeroChainProg (1 / 4) x + 1}
+          ≤ D (stepEvent ∪ validEventᶜ) := measure_mono hsub
+        _ ≤ D stepEvent + D validEventᶜ := measure_union_le _ _
+        _ = D stepEvent := by rw [hvalid_compl, add_zero]
+    exact (ENNReal.toReal_mono (measure_ne_top D _) hmu).trans hstep_le
+  · have hle := ((hone z hv).1 x).1
+    change progressIndex (1 / 4) x + 1 < progressIndex 0 (g x z) at hz
+    change progressIndex 0 (g x z) ≤ 1 + progressIndex (1 / 4) x at hle; omega
+
 end IsProbabilisticZeroChain
 
 end ProbabilisticZeroChain
@@ -848,7 +878,7 @@ structure RandFirstOrderAlg (H : Type u) [MeasurableSpace H] : Type (max u (v + 
 attribute [instance] RandFirstOrderAlg.measurableSeed RandFirstOrderAlg.isProbSeed
 
 /-- 0-indexed query rollout of `alg` interacting with `oracle` on seed `r` and noise `ξ : ℕ → Z`. -/
-def algQueryZero {H : Type*} [MeasurableSpace H] {Z : Type*}
+@[expose] def algQueryZero {H : Type*} [MeasurableSpace H] {Z : Type*}
     (alg : RandFirstOrderAlg H) (oracle : H → Z → H) (r : alg.Seed) (ξ : ℕ → Z) (n : ℕ) : H :=
   alg.step n r (fun i : Fin n ↦ oracle (algQueryZero alg oracle r ξ i.val) (ξ i.val))
 termination_by n
@@ -875,7 +905,7 @@ theorem algQueryZero_succ {H : Type*} [MeasurableSpace H] {Z : Type*}
   algQueryZero_eq alg oracle r ξ (n + 1)
 
 /-- Finite-horizon `N`-query rollout of `alg` interacting with `oracle` on `ξ : Fin N → Z`. -/
-def algQueryFin {H : Type*} [MeasurableSpace H] {Z : Type*} {N : ℕ}
+@[expose] def algQueryFin {H : Type*} [MeasurableSpace H] {Z : Type*} {N : ℕ}
     (alg : RandFirstOrderAlg H) (oracle : H → Z → H) (r : alg.Seed) (ξ : Fin N → Z)
     (t : Fin N) : H :=
   alg.step t.val r (fun i : Fin t.val ↦
@@ -914,7 +944,7 @@ theorem algQueryFin_eq_algQueryZero {H : Type*} [MeasurableSpace H] {Z : Type*} 
 /-- 1-indexed query rollout $x^{(t)}$ (`t ≥ 1`) of `alg`, defined as
 `algQueryZero alg oracle r ξ (t - 1)` so $x^{(1)} = \mathsf{A}^{(1)}(r)$ and
 $x^{(t)} = \mathsf{A}^{(t)}(r, g^{(1)}, \dots, g^{(t-1)})$ for all `1 ≤ t`. -/
-def algQuery {H : Type*} [MeasurableSpace H] {Z : Type*}
+@[expose] def algQuery {H : Type*} [MeasurableSpace H] {Z : Type*}
     (alg : RandFirstOrderAlg H) (oracle : H → Z → H) (r : alg.Seed) (ξ : ℕ → Z) (t : ℕ) : H :=
   algQueryZero alg oracle r ξ (t - 1)
 
@@ -987,7 +1017,7 @@ section ZeroChainCouplingAndTail
 
 /-- Step-indexed simulated finite-horizon rollout of `alg`, where step `s : Fin N` uses
 `simOracle s : H → Z → H`. -/
-def algSimQueryFin {H : Type*} [MeasurableSpace H] {Z : Type*} {N : ℕ}
+@[expose] def algSimQueryFin {H : Type*} [MeasurableSpace H] {Z : Type*} {N : ℕ}
     (alg : RandFirstOrderAlg H) (simOracle : Fin N → H → Z → H) (r : alg.Seed) (ξ : Fin N → Z)
     (t : Fin N) : H :=
   alg.step t.val r (fun i : Fin t.val ↦
@@ -1108,7 +1138,8 @@ theorem measurable_algQuery {H Z : Type*} [MeasurableSpace H] [MeasurableSpace Z
 
 /-- Cumulative number of active progress draws in `{0, ..., m - 1}` among `ξ : Fin N → Z` for an
 event `B : Set Z`. -/
-noncomputable def activeCoinCount {Z : Type*} {N : ℕ} (B : Set Z) (ξ : Fin N → Z) (m : ℕ) : ℕ :=
+@[expose] noncomputable def activeCoinCount {Z : Type*} {N : ℕ} (B : Set Z) (ξ : Fin N → Z)
+    (m : ℕ) : ℕ :=
   have := Classical.decPred (· ∈ B)
   ∑ s ∈ Finset.univ.filter (fun s : Fin N ↦ s.val < m), if ξ s ∈ B then 1 else 0
 
@@ -1265,7 +1296,7 @@ theorem measureReal_indicator_sum_ge_le {Z : Type*} [MeasurableSpace Z] {D : Mea
     rw [hprod]
     calc (∫ z, f z ∂D) ^ N ≤ (Real.exp (2 * q)) ^ N :=
           pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hf_mgf N
-      _ = Real.exp (2 * q * (N : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (2 * q * (N : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hind_le_G : E.indicator (fun _ : Fin N → Z ↦ Real.exp (T : ℝ)) ≤ G := fun ξ ↦ by
     by_cases hξ : ξ ∈ E
     · rw [Set.indicator_of_mem hξ]
@@ -1306,7 +1337,7 @@ There exist a probability measure `fairCoin` on `Bool` and a gated stochastic gr
 `IsProbabilisticZeroChain (1 / 2) fairCoin g`, failing `IsProbabilisticZeroChain θ fairCoin g` for
 every `θ < 1 / 2`, with `g 0 false = 0`, `coordProg 0 (g 0 true) = 1`, and
 `coordProg 0 (g (WithLp.toLp 2 ![1, 0]) true) = 2`. -/
-theorem exists_probabilisticZeroChain_witness :
+private theorem exists_probabilisticZeroChain_witness :
     ∃ (fairCoin : Measure Bool) (_ : IsProbabilityMeasure fairCoin)
       (g : EuclideanSpace ℝ (Fin 2) → Bool → EuclideanSpace ℝ (Fin 2)),
       IsProbabilisticZeroChain (1 / 2) fairCoin g ∧

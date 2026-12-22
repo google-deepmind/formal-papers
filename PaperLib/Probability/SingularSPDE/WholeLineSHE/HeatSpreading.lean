@@ -182,16 +182,17 @@ public lemma lineHeatPropagator_trapFun_ge {α s x₀ R δ x : ℝ} (hα : 0 < �
 public lemma lineHeatPropagatorPath_trapFun_ge_interior {α Δ x₀ R δ : ℝ} (hα : 0 < α)
     (hδ : 0 < δ) (hR : √(α * Δ) ≤ R) (t : Icc (0 : ℝ) Δ) {x : ℝ} (hx : |x - x₀| ≤ R) :
     muellerSpreadConst ≤ lineHeatPropagatorPath α Δ (trapFun x₀ R δ) t x := by
-  rcases eq_or_lt_of_le t.2.1 with h0 | ht_pos
-  · have h0mem : (0 : ℝ) ∈ Icc (0 : ℝ) Δ := ⟨le_rfl, t.2.1.trans t.2.2⟩
+  rcases eq_or_lt_of_le t.property.1 with h0 | ht_pos
+  · have h0mem : (0 : ℝ) ∈ Icc (0 : ℝ) Δ := ⟨le_rfl, t.property.1.trans t.property.2⟩
     have ht0 : t = ⟨0, h0mem⟩ := Subtype.ext h0.symm
     rw [ht0, lineHeatPropagatorPath_zero hα (hasSubexpGrowth_trapFun x₀ R δ) h0mem x,
       trapFun_eq_one hδ hx]
     exact muellerSpreadConst_le_one
   · rw [lineHeatPropagatorPath_of_pos hα (hasSubexpGrowth_trapFun x₀ R δ) ht_pos x]
-    have hR' : √(α * t.1) ≤ R :=
-      (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left t.2.2 hα.le)).trans hR
-    exact lineHeatPropagator_trapFun_ge hα ht_pos hδ hR' (by linarith [Real.sqrt_nonneg (α * t.1)])
+    have hR' : √(α * t.val) ≤ R :=
+      (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left t.property.2 hα.le)).trans hR
+    exact lineHeatPropagator_trapFun_ge hα ht_pos hδ hR'
+      (by linarith [Real.sqrt_nonneg (α * t.val)])
 
 /-- Terminal spreading lower bound at $t = \Delta$ extending the plateau width by
 $2\sqrt{\alpha\Delta}$. -/
@@ -229,19 +230,19 @@ public theorem IsLineWalshIntegralFor.restrict {μ : Measure Ω} {ℱ : Filtrati
 $S \le T$. -/
 @[expose] public def restrictPathIcc {S T : ℝ} (hST : S ≤ T) (f : C(Icc (0 : ℝ) T, C(ℝ, ℝ))) :
     C(Icc (0 : ℝ) S, C(ℝ, ℝ)) :=
-  f.comp ⟨fun s : Icc (0 : ℝ) S ↦ ⟨s.1, s.2.1, s.2.2.trans hST⟩,
-    continuous_subtype_val.subtype_mk _⟩
+  f.comp ⟨fun s : Icc (0 : ℝ) S ↦ ⟨s.val, s.property.1, s.property.2.trans hST⟩,
+    continuous_subtypeVal.subtype_mk _⟩
 
 @[simp] public lemma restrictPathIcc_apply {S T : ℝ} (hST : S ≤ T) (f : C(Icc (0 : ℝ) T, C(ℝ, ℝ)))
     (s : Icc (0 : ℝ) S) :
-    restrictPathIcc hST f s = f ⟨s.1, s.2.1, s.2.2.trans hST⟩ := rfl
+    restrictPathIcc hST f s = f ⟨s.val, s.property.1, s.property.2.trans hST⟩ := rfl
 
 public lemma measurable_restrictPathIcc {S T : ℝ} (hST : S ≤ T) :
     Measurable (restrictPathIcc hST) := by
   refine ContinuousMap.measurable_iff_eval.mpr fun s ↦
     ContinuousMap.measurable_iff_eval.mpr fun x ↦ ?_
-  exact ((continuous_eval_const x).comp
-    (continuous_eval_const (⟨s.1, s.2.1, s.2.2.trans hST⟩ : Icc (0 : ℝ) T))).measurable
+  exact ((continuous_eval_const x).comp (continuous_eval_const
+    (⟨s.val, s.property.1, s.property.2.trans hST⟩ : Icc (0 : ℝ) T))).measurable
 
 /-- Restricting a random-initial mild SHE solution on $[0, T]$ to $[0, S]$ ($0 < S \le T$). -/
 public theorem IsRandomInitMildSheSolution.restrict {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
@@ -255,26 +256,26 @@ public theorem IsRandomInitMildSheSolution.restrict {μ : Measure Ω} {ℱ : Fil
   let Z' : Ω → C(Icc (0 : ℝ) S, C(ℝ, ℝ)) := fun om ↦ restrictPathIcc hST (Z om)
   have hZ'_meas : Measurable Z' := (measurable_restrictPathIcc hST).comp hZ.measurable
   have hZ'_ad : ∀ (s : Icc (0 : ℝ) S) (x : ℝ),
-      ∃ Y, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z' om s x) =ᵐ[μ] Y :=
-    fun s x ↦ hZ.adapted ⟨s.1, s.2.1, s.2.2.trans hST⟩ x
+      ∃ Y, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z' om s x) =ᵐ[μ] Y :=
+    fun s x ↦ hZ.adapted ⟨s.val, s.property.1, s.property.2.trans hST⟩ x
   rcases hZ.growth with ⟨C, hC, a, ha, hbd⟩
   have hZ'_growth : HasExpGrowthBound μ S Z' :=
-    ⟨C, hC, a, ha, fun s x ↦ hbd ⟨s.1, s.2.1, s.2.2.trans hST⟩ x⟩
+    ⟨C, hC, a, ha, fun s x ↦ hbd ⟨s.val, s.property.1, s.property.2.trans hST⟩ x⟩
   refine ⟨hZ'_meas, hZ'_ad, hZ'_growth, fun s hs x ↦ ?_⟩
   have hH_eq : lineSheMildIntegrand α lam Z' s x =
-      lineSheMildIntegrand α lam Z ⟨s.1, s.2.1, s.2.2.trans hST⟩ x := by
+      lineSheMildIntegrand α lam Z ⟨s.val, s.property.1, s.property.2.trans hST⟩ x := by
     ext z om
     rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def]
-    by_cases h : 0 < z.1 ∧ z.1 ≤ s.1
+    by_cases h : 0 < z.1 ∧ z.1 ≤ s.val
     · rw [dite_eq_left h, dite_eq_left h]; rfl
     · rw [dite_eq_right h, dite_eq_right h]
   have hpred : IsLinePredictableWalshIntegrand μ ℱ S (lineSheMildIntegrand α lam Z' s x) :=
     isLinePredictableWalshIntegrand_lineSheMildIntegrand hZ'_ad
       (memLp_lineSheMildIntegrand (lam := lam) hα hZ'_meas hC ha
-        (fun r y ↦ hbd ⟨r.1, r.2.1, r.2.2.trans hST⟩ y) s x).1
+        (fun r y ↦ hbd ⟨r.val, r.property.1, r.property.2.trans hST⟩ y) s x).1
   refine ⟨hpred, ?_⟩
   rw [hH_eq]
-  exact (hZ.mild_eq ⟨s.1, s.2.1, s.2.2.trans hST⟩ hs x).2
+  exact (hZ.mild_eq ⟨s.val, s.property.1, s.property.2.trans hST⟩ hs x).2
 
 end HorizonRestriction
 
@@ -344,17 +345,17 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
   let P₀ : C(Icc (0 : ℝ) Δ, C(ℝ, ℝ)) := lineHeatPropagatorPath α Δ z₀
   let I : Ω → C(Icc (0 : ℝ) Δ, C(ℝ, ℝ)) := fun om ↦ Z om - P₀
   let τ : Icc (0 : ℝ) 1 → Icc (0 : ℝ) Δ := fun u ↦
-    ⟨Δ * u.1, mul_nonneg hΔ.le u.2.1,
-      (mul_le_mul_of_nonneg_left u.2.2 hΔ.le).trans_eq (mul_one Δ)⟩
-  let χ : Icc (0 : ℝ) 1 → ℝ := fun ξ ↦ a + (b - a) * ξ.1
+    ⟨Δ * u.val, mul_nonneg hΔ.le u.property.1,
+      (mul_le_mul_of_nonneg_left u.property.2 hΔ.le).trans_eq (mul_one Δ)⟩
+  let χ : Icc (0 : ℝ) 1 → ℝ := fun ξ ↦ a + (b - a) * ξ.val
   have hχ_mem : ∀ ξ : Icc (0 : ℝ) 1, χ ξ ∈ Icc (m : ℝ) ((m : ℝ) + 1) := fun ξ ↦ by
     dsimp only [χ]
-    refine ⟨by linarith [ha_mem.1, mul_nonneg (sub_pos.mpr hab).le ξ.2.1], ?_⟩
-    have h1 : (b - a) * ξ.1 ≤ b - a :=
-      (mul_le_mul_of_nonneg_left ξ.2.2 (sub_pos.mpr hab).le).trans_eq (mul_one _)
+    refine ⟨by linarith [ha_mem.1, mul_nonneg (sub_pos.mpr hab).le ξ.property.1], ?_⟩
+    have h1 : (b - a) * ξ.val ≤ b - a :=
+      (mul_le_mul_of_nonneg_left ξ.property.2 (sub_pos.mpr hab).le).trans_eq (mul_one _)
     linarith [hb_mem.2]
-  have hτ_cont : Continuous τ := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  have hχ_cont : Continuous χ := continuous_const.add (continuous_const.mul continuous_subtype_val)
+  have hτ_cont : Continuous τ := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+  have hχ_cont : Continuous χ := continuous_const.add (continuous_const.mul continuous_subtypeVal)
   let Ibox : Ω → C(Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1, ℝ) := fun om ↦
     ⟨fun p ↦ I om (τ p.1) (χ p.2),
       (I om).uncurry.continuous.comp ((hτ_cont.comp continuous_fst).prodMk
@@ -366,7 +367,7 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
       sub_self]
   have hI_ae_J : ∀ (t : Icc (0 : ℝ) Δ) (x : ℝ),
       (fun om ↦ I om t x) =ᵐ[μ] J (lineSheMildIntegrand α lam Z t x) := fun t x ↦ by
-    rcases eq_or_lt_of_le t.2.1 with h0 | ht_pos
+    rcases eq_or_lt_of_le t.property.1 with h0 | ht_pos
     · have ht0 : t = ⟨0, ⟨le_rfl, hΔ.le⟩⟩ := Subtype.ext h0.symm
       rw [ht0]
       have hH0 : lineSheMildIntegrand α lam Z ⟨0, ⟨le_rfl, hΔ.le⟩⟩ x = 0 := by
@@ -383,7 +384,7 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
       filter_upwards [hm] with om hom
       change Z om t x - P₀ t x = J (lineSheMildIntegrand α lam Z t x) om
       rw [lineHeatPropagatorPath_of_pos hα hz₀ ht_pos x]
-      have h1 : Z om t x = lineHeatPropagator α t.1 z₀ x +
+      have h1 : Z om t x = lineHeatPropagator α t.val z₀ x +
           J (lineSheMildIntegrand α lam Z t x) om := hom
       linarith
   have hX_meas : ∀ p, Measurable (X p) := fun p ↦
@@ -399,7 +400,7 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
   have hA_nn : 0 ≤ A := mul_nonneg (muellerIncBase_nonneg hα hB) (by positivity)
   have hX_inc : ∀ p₁ p₂ : Icc (0 : ℝ) 1 × Icc (0 : ℝ) 1,
       ∫ om, (X p₁ om - X p₂ om) ^ (2 * 7) ∂μ ≤
-        A * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) := fun p₁ p₂ ↦ by
+        A * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) := fun p₁ p₂ ↦ by
     have hcongr : ∫ om, (X p₁ om - X p₂ om) ^ (2 * 7) ∂μ =
         ∫ om, (J (lineSheMildIntegrand α lam Z (τ p₁.1) (χ p₁.2)) om -
           J (lineSheMildIntegrand α lam Z (τ p₂.1) (χ p₂.2)) om) ^ (2 * 7) ∂μ := by
@@ -411,32 +412,32 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
     have hinc := walsh_lineSheMild_increment_le (lam := lam) hα hΔ hJ hZ.measurable hZ.adapted
       hB le_rfl hZ14_0 m (τ p₁.1) (τ p₂.1) (χ p₁.2) (χ p₂.2) (hχ_mem p₁.2) (hχ_mem p₂.2)
     rw [wholeLineIncBoxConst_zero_eq] at hinc
-    have hdist : |(τ p₁.1).1 - (τ p₂.1).1| + |χ p₁.2 - χ p₂.2| ≤
-        Δ * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) := by
-      have ht_d : |(τ p₁.1).1 - (τ p₂.1).1| = Δ * |p₁.1.1 - p₂.1.1| := by
-        change |Δ * p₁.1.1 - Δ * p₂.1.1| = _
+    have hdist : |(τ p₁.1).val - (τ p₂.1).val| + |χ p₁.2 - χ p₂.2| ≤
+        Δ * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) := by
+      have ht_d : |(τ p₁.1).val - (τ p₂.1).val| = Δ * |p₁.1.val - p₂.1.val| := by
+        change |Δ * p₁.1.val - Δ * p₂.1.val| = _
         rw [← mul_sub, abs_mul, abs_of_pos hΔ]
-      have hx_d : |χ p₁.2 - χ p₂.2| ≤ Δ * |p₁.2.1 - p₂.2.1| := by
-        have heq : χ p₁.2 - χ p₂.2 = (b - a) * (p₁.2.1 - p₂.2.1) := by dsimp only [χ]; ring
+      have hx_d : |χ p₁.2 - χ p₂.2| ≤ Δ * |p₁.2.val - p₂.2.val| := by
+        have heq : χ p₁.2 - χ p₂.2 = (b - a) * (p₁.2.val - p₂.2.val) := by dsimp only [χ]; ring
         rw [heq, abs_mul, abs_of_pos (sub_pos.mpr hab)]
         exact mul_le_mul_of_nonneg_right hba (abs_nonneg _)
       linarith
-    have hpow : (|(τ p₁.1).1 - (τ p₂.1).1| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ) ≤
-        Δ ^ 3 * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) := by
-      calc (|(τ p₁.1).1 - (τ p₂.1).1| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ)
-          ≤ (Δ * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|)) ^ (3 : ℝ) :=
+    have hpow : (|(τ p₁.1).val - (τ p₂.1).val| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ) ≤
+        Δ ^ 3 * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) := by
+      calc (|(τ p₁.1).val - (τ p₂.1).val| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ)
+          ≤ (Δ * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|)) ^ (3 : ℝ) :=
             Real.rpow_le_rpow (by positivity) hdist (by norm_num)
-        _ = Δ ^ (3 : ℝ) * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) :=
+        _ = Δ ^ (3 : ℝ) * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) :=
             Real.mul_rpow hΔ.le (by positivity)
-        _ = Δ ^ 3 * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) := by
+        _ = Δ ^ 3 * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) := by
             rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
     calc _ ≤ muellerIncBase α lam B * √Δ *
-            (|(τ p₁.1).1 - (τ p₂.1).1| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ) := hinc
+            (|(τ p₁.1).val - (τ p₂.1).val| + |χ p₁.2 - χ p₂.2|) ^ (3 : ℝ) := hinc
       _ ≤ muellerIncBase α lam B * √Δ *
-            (Δ ^ 3 * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ)) :=
+            (Δ ^ 3 * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ)) :=
           mul_le_mul_of_nonneg_left hpow
             (mul_nonneg (muellerIncBase_nonneg hα hB) (Real.sqrt_nonneg _))
-      _ = A * (|p₁.1.1 - p₂.1.1| + |p₁.2.1 - p₂.2.1|) ^ (3 : ℝ) := by dsimp only [A]; ring
+      _ = A * (|p₁.1.val - p₂.1.val| + |p₁.2.val - p₂.2.val|) ^ (3 : ℝ) := by dsimp only [A]; ring
   obtain ⟨Y, _hYm, hYmod, hYint, hYbd⟩ := exists_continuous_modification_unitSquare_integrable
     (μ := μ) (m := 7) (by norm_num) (q := 3) (by norm_num) hA_nn hX_meas hX_lp hX_inc
   -- Identify Y om = Ibox om a.s. via a countable dense subset of [0, 1]²
@@ -460,12 +461,13 @@ public theorem stochConv_box_bad_measure_le {μ : Measure Ω} {ℱ : Filtration 
       om ∈ {om | ∃ (t : Icc (0 : ℝ) Δ), ∃ x ∈ Icc a b, ε ≤ |Z om t x - P₀ t x|} →
       ε ^ 14 ≤ g om := by
     filter_upwards [hY_eq_Ibox] with om hom ⟨t, x, hx, hε_le⟩
-    let u : Icc (0 : ℝ) 1 := ⟨t.1 / Δ, div_nonneg t.2.1 hΔ.le, (div_le_one hΔ).mpr t.2.2⟩
+    let u : Icc (0 : ℝ) 1 :=
+      ⟨t.val / Δ, div_nonneg t.property.1 hΔ.le, (div_le_one hΔ).mpr t.property.2⟩
     let ξ : Icc (0 : ℝ) 1 := ⟨(x - a) / (b - a),
       div_nonneg (sub_nonneg.mpr hx.1) (sub_pos.mpr hab).le,
       (div_le_one (sub_pos.mpr hab)).mpr (by linarith [hx.2])⟩
     have hτu : τ u = t := Subtype.ext (by
-      change Δ * (t.1 / Δ) = t.1; field_simp [hΔ.ne'])
+      change Δ * (t.val / Δ) = t.val; field_simp [hΔ.ne'])
     have hχξ : χ ξ = x := by
       change a + (b - a) * ((x - a) / (b - a)) = x
       field_simp [(sub_pos.mpr hab).ne']; ring

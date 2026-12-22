@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Schwarz
@@ -40,6 +41,12 @@ on the open unit disc `Metric.ball (0 : ℂ) 1` (`B(0, 1)`):
   exact-order Schwarz class $\mathcal{B}_n$ and non-vacuity witnesses.
 - `Complex.IsSchwarzMapVanishingOrder.norm_le_norm_pow`,
   `Complex.IsSchwarzMapOfOrder.norm_le_norm_pow`: higher-order Schwarz lemma `‖ω z‖ ≤ ‖z‖ ^ n`.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

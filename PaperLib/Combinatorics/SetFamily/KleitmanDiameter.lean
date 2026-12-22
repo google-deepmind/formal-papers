@@ -24,9 +24,14 @@ both binary-vector (`ι → Bool`, `hammingDist`) and finite-subset (`Finset ι`
 4. Parametric attainment (`Finset.exists_hammingDist_le_card_eq_kleitmanBallBound`,
    `Finset.exists_kleitmanStability_even_attains_bound`,
    `Finset.exists_kleitmanStability_odd_attains_bound`) and `Fin 3`/`Fin 4`/`Fin 5` witnesses.
+
+## References
+
+* Xinbu Cheng, Meiqin Wang, Zixiang Xu, Chi Hoi Yip, *Exact values and improved bounds on
+  $k$-neighborly families of boxes*, arXiv:2301.06485 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 open scoped FinsetFamily
 namespace Finset
 
@@ -50,7 +55,7 @@ section HammingBallSection
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Closed Hamming ball of radius `r` centered at `c : ι → Bool`. -/
-def hammingBall (c : ι → Bool) (r : ℕ) : Finset (ι → Bool) := {v | hammingDist c v ≤ r}
+@[expose] def hammingBall (c : ι → Bool) (r : ℕ) : Finset (ι → Bool) := {v | hammingDist c v ≤ r}
 /-- Definitional unfolding of `Finset.hammingBall`. -/
 theorem hammingBall_def (c : ι → Bool) (r : ℕ) :
     hammingBall c r = ({v : ι → Bool | hammingDist c v ≤ r} : Finset (ι → Bool)) := rfl
@@ -90,7 +95,7 @@ theorem card_hammingBall (c : ι → Bool) (r : ℕ) :
 end HammingBallSection
 
 /-- Kleitman's isodiametric bound for diameter-`k` subsets of `{0, 1}^d`. -/
-def kleitmanBallBound (d k : ℕ) : ℕ :=
+@[expose] def kleitmanBallBound (d k : ℕ) : ℕ :=
   if Even k then ∑ i ∈ range (k / 2 + 1), d.choose i
   else 2 * ∑ i ∈ range (k / 2 + 1), (d - 1).choose i
 /-- Definitional unfolding of `Finset.kleitmanBallBound`. -/
@@ -117,7 +122,7 @@ theorem kleitmanBallBound_two_mul_add_one (d t : ℕ) :
 section OddBallAndConfig
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- Kleitman odd-diameter cylinder around `c : ι → Bool` with free axis `i₀` and radius `r`. -/
-def kleitmanOddBall (c : ι → Bool) (i₀ : ι) (r : ℕ) : Finset (ι → Bool) :=
+@[expose] def kleitmanOddBall (c : ι → Bool) (i₀ : ι) (r : ℕ) : Finset (ι → Bool) :=
   {v | #{i ∈ univ.erase i₀ | c i ≠ v i} ≤ r}
 /-- Definitional unfolding of `Finset.kleitmanOddBall`. -/
 theorem kleitmanOddBall_def (c : ι → Bool) (i₀ : ι) (r : ℕ) : kleitmanOddBall c i₀ r =
@@ -151,31 +156,31 @@ theorem hammingDist_le_of_mem_kleitmanOddBall {c u v : ι → Bool} {i₀ : ι} 
 /-- Exact cardinality of `Finset.kleitmanOddBall c i₀ r`. -/
 theorem card_kleitmanOddBall (c : ι → Bool) (i₀ : ι) (r : ℕ) :
     #(kleitmanOddBall c i₀ r) = 2 * ∑ i ∈ range (r + 1), (Fintype.card ι - 1).choose i := by
-  let ι' := {i : ι // i ≠ i₀}; let c' : ι' → Bool := fun j ↦ c j.1
+  let ι' := {i : ι // i ≠ i₀}; let c' : ι' → Bool := fun j ↦ c j.val
   have hdist (v : ι → Bool) :
-      hammingDist c' (fun j : ι' ↦ v j.1) = #{i ∈ univ.erase i₀ | c i ≠ v i} :=
-    card_nbij (fun j : ι' ↦ j.1) (fun j hj ↦ by
-        rw [mem_coe, mem_filter] at hj ⊢; exact ⟨mem_erase.mpr ⟨j.2, mem_univ _⟩, hj.2⟩)
+      hammingDist c' (fun j : ι' ↦ v j.val) = #{i ∈ univ.erase i₀ | c i ≠ v i} :=
+    card_nbij (fun j : ι' ↦ j.val) (fun j hj ↦ by
+        rw [mem_coe, mem_filter] at hj ⊢; exact ⟨mem_erase.mpr ⟨j.property, mem_univ _⟩, hj.2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun i hi ↦ by
         rw [mem_coe, mem_filter] at hi
         exact ⟨⟨i, (mem_erase.mp hi.1).1⟩, mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, hi.2⟩), rfl⟩)
   rw [show #(kleitmanOddBall c i₀ r) = #((univ : Finset Bool) ×ˢ hammingBall c' r) from
-    card_nbij' (fun v ↦ (v i₀, fun j : ι' ↦ v j.1))
+    card_nbij' (fun v ↦ (v i₀, fun j : ι' ↦ v j.val))
       (fun p i ↦ if h : i = i₀ then p.1 else p.2 ⟨i, h⟩)
       (fun v hv ↦ mem_coe.mpr (mem_product.mpr ⟨mem_univ _, mem_hammingBall.mpr
         ((hdist v).trans_le (mem_kleitmanOddBall.mp (mem_coe.mp hv)))⟩))
       (fun p hp ↦ by
         rw [mem_coe, mem_product, mem_hammingBall] at hp; rw [mem_coe, mem_kleitmanOddBall]
         have h' := hdist (fun i ↦ if h : i = i₀ then p.1 else p.2 ⟨i, h⟩)
-        rw [show (fun j : ι' ↦ if h : j.1 = i₀ then p.1 else p.2 ⟨j.1, h⟩) = p.2 from
-          funext fun j ↦ by simp [j.2]] at h'; exact h'.symm.trans_le hp.2)
+        rw [show (fun j : ι' ↦ if h : j.val = i₀ then p.1 else p.2 ⟨j.val, h⟩) = p.2 from
+          funext fun j ↦ by simp [j.property]] at h'; exact h'.symm.trans_le hp.2)
       (fun v _ ↦ by funext i; by_cases hi : i = i₀ <;> simp [hi])
-      (fun p _ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2])),
+      (fun p _ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.property])),
     card_product, card_univ, Fintype.card_bool, card_hammingBall,
     Fintype.card_subtype_compl, Fintype.card_subtype_eq]
 
 /-- A code `A : Finset (ι → Bool)` is contained in a Kleitman configuration for diameter `k`. -/
-def IsContainedInKleitmanConfig (k : ℕ) (A : Finset (ι → Bool)) : Prop :=
+@[expose] def IsContainedInKleitmanConfig (k : ℕ) (A : Finset (ι → Bool)) : Prop :=
   if Even k then ∃ c : ι → Bool, A ⊆ hammingBall c (k / 2)
   else ∃ (c : ι → Bool) (i₀ : ι), A ⊆ kleitmanOddBall c i₀ (k / 2)
 /-- Definitional unfolding of `Finset.IsContainedInKleitmanConfig`. -/
@@ -704,7 +709,7 @@ private lemma card_le_kleitmanStability_odd_lower {ι : Type*} [Fintype ι] [Dec
 private noncomputable def projSub {ι : Type*} (p : ι → Prop) (S : Finset ι) :
     Finset {x : ι // p x} := S.preimage Subtype.val Subtype.val_injective.injOn
 private lemma mem_projSub {ι : Type*} {p : ι → Prop} {S : Finset ι}
-    {x : {x : ι // p x}} : x ∈ projSub p S ↔ x.1 ∈ S := mem_preimage
+    {x : {x : ι // p x}} : x ∈ projSub p S ↔ x.val ∈ S := mem_preimage
 private lemma card_projSub {ι : Type*} {p : ι → Prop}
     {S : Finset ι} (hS : ∀ x ∈ S, p x) : #(projSub p S) = #S := by
   classical
@@ -902,7 +907,7 @@ private lemma ne_of_card_symmDiff_le_one {ι : Type*} [DecidableEq ι] {ℱ : Fi
   have hsd1 : #(symmDiff X₀ X₁) = 1 := by
     have hle := hdiam X₀ hX₀ X₁ hX₁
     have hpos : 0 < #(symmDiff X₀ X₁) :=
-      card_pos.mpr (nonempty_iff_ne_empty.mpr fun h ↦ hne (symmDiff_eq_empty.mp h))
+      card_pos.mpr (ne_empty_iff_nonempty.mp fun h ↦ hne (symmDiff_eq_empty.mp h))
     omega
   obtain ⟨i₀, hi₀⟩ := card_eq_one.mp hsd1
   refine ⟨X₀, i₀, fun Z hZ ↦ ?_⟩; rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
@@ -1406,7 +1411,7 @@ theorem exists_kleitmanStability_odd_attains_bound {ι : Type*} [Fintype ι] [De
   rwa [← erase_symmDiff_boolSupport_eq_filter, boolSupport_boolIndicator, symmDiff_comm] at this
 
 /-- Concrete `[Nontrivial]` sharpness witness for Kleitman's theorem (`Fin 4`, `k = 2`). -/
-theorem exists_kleitman_witness_fin_four :
+private theorem exists_kleitman_witness_fin_four :
     let c : Fin 4 → Bool := fun _ ↦ false; let A := hammingBall c 1
     Nontrivial (Fin 4) ∧ (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 2) ∧
       ¬ (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 1) ∧
@@ -1420,7 +1425,7 @@ theorem exists_kleitman_witness_fin_four :
   have h := h1 (fun i ↦ decide (i = 0)) (by decide) (fun i ↦ decide (i = 1)) (by decide)
   revert h; decide
 /-- Concrete `[Nontrivial]` sharpness witness for Kleitman's theorem (`Fin 5`, `k = 3`). -/
-theorem exists_kleitman_witness_fin_five :
+private theorem exists_kleitman_witness_fin_five :
     let c : Fin 5 → Bool := fun _ ↦ false; let A := kleitmanOddBall c 0 1
     Nontrivial (Fin 5) ∧ (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 3) ∧
       ¬ (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 2) ∧
@@ -1445,7 +1450,7 @@ theorem exists_kleitman_threshold_counterexample_fin_four :
   exact ⟨inferInstance, fun u _ v _ ↦ by
     simpa [Fintype.card_fin] using (hammingDist_le_card_fintype (x := u) (y := v)), by omega⟩
 /-- Concrete `[Nontrivial]` sharpness witness for Frankl's even stability (`Fin 4`, `t = 1`). -/
-theorem exists_kleitmanStability_witness_fin_four : Nontrivial (Fin 4) ∧
+private theorem exists_kleitmanStability_witness_fin_four : Nontrivial (Fin 4) ∧
     ∃ A : Finset (Fin 4 → Bool), (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 2) ∧
       (¬ ∃ c : Fin 4 → Bool, A ⊆ hammingBall c 1) ∧
       #A = (∑ i ∈ range 2, (Fintype.card (Fin 4)).choose i) -
@@ -1454,7 +1459,7 @@ theorem exists_kleitmanStability_witness_fin_four : Nontrivial (Fin 4) ∧
     (by decide)
   exact ⟨inferInstance, A, hd, hn, hc, hc.trans (by rw [Fintype.card_fin]; decide)⟩
 /-- Concrete `[Nontrivial]` sharpness witness for Frankl's odd stability (`Fin 5`, `t = 1`). -/
-theorem exists_kleitmanStability_witness_fin_five : Nontrivial (Fin 5) ∧
+private theorem exists_kleitmanStability_witness_fin_five : Nontrivial (Fin 5) ∧
     ∃ A : Finset (Fin 5 → Bool), (∀ u ∈ A, ∀ v ∈ A, hammingDist u v ≤ 3) ∧
       (¬ ∃ (c : Fin 5 → Bool) (i₀ : Fin 5), A ⊆ kleitmanOddBall c i₀ 1) ∧
       #A = 2 * (∑ i ∈ range 2, (Fintype.card (Fin 5) - 1).choose i) -

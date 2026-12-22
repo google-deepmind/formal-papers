@@ -48,6 +48,12 @@ and input-equals-output strongly connected component factorization for SISO home
   `Dynamics.det_sisoHomeostasisMatrix_self_eq_prod_scc`
 - `Dynamics.sisoBenchmark_admissible_stable_and_homeostatic`,
   `Dynamics.not_isDownstream_formalDet_eq_zero_witness`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -81,14 +87,14 @@ theorem colBlk_blockEquiv {RIdx CIdx BIdx : Type*}
     (rowBlk : RIdx → BIdx) (colBlk : CIdx → BIdx)
     (eBlk : ∀ b, {r // rowBlk r = b} ≃ {c // colBlk c = b}) (r : RIdx) :
     colBlk (blockEquiv rowBlk colBlk eBlk r) = rowBlk r :=
-  (eBlk (rowBlk r) ⟨r, rfl⟩).2
+  (eBlk (rowBlk r) ⟨r, rfl⟩).property
 
 /-- Evaluation of `blockEquiv` on a fiber element `⟨r, hr⟩`. -/
 theorem blockEquiv_apply_coe {RIdx CIdx BIdx : Type*}
     (rowBlk : RIdx → BIdx) (colBlk : CIdx → BIdx)
     (eBlk : ∀ b, {r // rowBlk r = b} ≃ {c // colBlk c = b})
     {b : BIdx} (r : {r // rowBlk r = b}) :
-    blockEquiv rowBlk colBlk eBlk r.1 = (eBlk b r).1 := by
+    blockEquiv rowBlk colBlk eBlk r.val = (eBlk b r).val := by
   obtain ⟨r, rfl⟩ := r
   rfl
 
@@ -146,9 +152,9 @@ theorem det_submatrix_eq_prod_blocks_of_isAcyclic {RIdx CIdx BIdx R : Type*}
   rw [← Matrix.det_submatrix_equiv_self eqv]
   congr 1
   ext r₁ r₂
-  have hval : (eBlk b (eqv r₂)).1 = e r₂ :=
+  have hval : (eBlk b (eqv r₂)).val = e r₂ :=
     (blockEquiv_apply_coe rowBlk colBlk eBlk (eqv r₂)).symm
-  change M r₁.1 (eBlk b (eqv r₂)).1 = M r₁.1 (e r₂)
+  change M r₁.val (eBlk b (eqv r₂)).val = M r₁.val (e r₂)
   rw [hval]
 
 /-- Square-matrix specialization of `Dynamics.det_submatrix_eq_prod_blocks_of_isAcyclic`. -/
@@ -281,44 +287,46 @@ theorem core_reduction_det_siso {V R : Type*} [CommRing R] [Fintype V] [Decidabl
   let ιc : Vc := ⟨ι, ReflTransGen.refl, hio⟩
   let oc : Vc := ⟨o, hio, ReflTransGen.refl⟩
   let M := sisoHomeostasisRect J ι o
-  let rowBlk : {v : V // v ≠ ι} → Fin 3 := fun r ↦ blk r.1
-  let colBlk : {v : V // v ≠ o} → Fin 3 := fun c ↦ blk c.1
+  let rowBlk : {v : V // v ≠ ι} → Fin 3 := fun r ↦ blk r.val
+  let colBlk : {v : V // v ≠ o} → Fin 3 := fun c ↦ blk c.val
   have hι_not_0 : ¬ (¬ IsDownstream G ι ι) := not_not.mpr ReflTransGen.refl
   have ho_not_0 : ¬ (¬ IsDownstream G ι o) := not_not.mpr hio
   have hι_not_2 : ¬ (IsDownstream G ι ι ∧ ¬ IsUpstream G o ι) := fun h ↦ h.2 hio
   have ho_not_2 : ¬ (IsDownstream G ι o ∧ ¬ IsUpstream G o o) := fun h ↦ h.2 ReflTransGen.refl
   let e0 : {r : {v : V // v ≠ ι} // rowBlk r = 0} ≃ {c : {v : V // v ≠ o} // colBlk c = 0} :=
     { toFun := fun r ↦
-        ⟨⟨r.1.1, fun ho ↦ ho_not_0 (ho ▸
-          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o)).mp r.2)⟩, r.2⟩
+        ⟨⟨r.val.val, fun ho ↦ ho_not_0 (ho ▸
+          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o)).mp r.property)⟩, r.property⟩
       invFun := fun c ↦
-        ⟨⟨c.1.1, fun hι ↦ hι_not_0 (hι ▸
-          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o)).mp c.2)⟩, c.2⟩
+        ⟨⟨c.val.val, fun hι ↦ hι_not_0 (hι ▸
+          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o)).mp c.property)⟩, c.property⟩
       left_inv := fun r ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun c ↦ Subtype.ext (Subtype.ext rfl) }
   let e2 : {r : {v : V // v ≠ ι} // rowBlk r = 2} ≃ {c : {v : V // v ≠ o} // colBlk c = 2} :=
     { toFun := fun r ↦
-        ⟨⟨r.1.1, fun ho ↦ ho_not_2 (ho ▸
-          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o)).mp r.2)⟩, r.2⟩
+        ⟨⟨r.val.val, fun ho ↦ ho_not_2 (ho ▸
+          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o)).mp r.property)⟩, r.property⟩
       invFun := fun c ↦
-        ⟨⟨c.1.1, fun hι ↦ hι_not_2 (hι ▸
-          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o)).mp c.2)⟩, c.2⟩
+        ⟨⟨c.val.val, fun hι ↦ hι_not_2 (hι ▸
+          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o)).mp c.property)⟩, c.property⟩
       left_inv := fun r ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun c ↦ Subtype.ext (Subtype.ext rfl) }
   let r1Equiv : {r : {v : V // v ≠ ι} // rowBlk r = 1} ≃ {v : Vc // v ≠ ιc} :=
     { toFun := fun r ↦
-        ⟨⟨r.1.1, (sisoPartitionIdx_eq_one_iff (G := G) (ι := ι) (o := o)).mp r.2⟩,
-          fun h ↦ r.1.2 (congrArg Subtype.val h)⟩
+        ⟨⟨r.val.val, (sisoPartitionIdx_eq_one_iff (G := G) (ι := ι) (o := o)).mp r.property⟩,
+          fun h ↦ r.val.property (congrArg Subtype.val h)⟩
       invFun := fun v ↦
-        ⟨⟨v.1.1, fun h ↦ v.2 (Subtype.ext h)⟩, sisoPartitionIdx_eq_one_iff.mpr v.1.2⟩
+        ⟨⟨v.val.val, fun h ↦ v.property
+            (Subtype.ext h)⟩, sisoPartitionIdx_eq_one_iff.mpr v.val.property⟩
       left_inv := fun r ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun v ↦ Subtype.ext (Subtype.ext rfl) }
   let c1Equiv : {c : {v : V // v ≠ o} // colBlk c = 1} ≃ {v : Vc // v ≠ oc} :=
     { toFun := fun c ↦
-        ⟨⟨c.1.1, (sisoPartitionIdx_eq_one_iff (G := G) (ι := ι) (o := o)).mp c.2⟩,
-          fun h ↦ c.1.2 (congrArg Subtype.val h)⟩
+        ⟨⟨c.val.val, (sisoPartitionIdx_eq_one_iff (G := G) (ι := ι) (o := o)).mp c.property⟩,
+          fun h ↦ c.val.property (congrArg Subtype.val h)⟩
       invFun := fun v ↦
-        ⟨⟨v.1.1, fun h ↦ v.2 (Subtype.ext h)⟩, sisoPartitionIdx_eq_one_iff.mpr v.1.2⟩
+        ⟨⟨v.val.val, fun h ↦ v.property
+            (Subtype.ext h)⟩, sisoPartitionIdx_eq_one_iff.mpr v.val.property⟩
       left_inv := fun c ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun v ↦ Subtype.ext (Subtype.ext rfl) }
   let e1 : {r : {v : V // v ≠ ι} // rowBlk r = 1} ≃ {c : {v : V // v ≠ o} // colBlk c = 1} :=
@@ -333,21 +341,21 @@ theorem core_reduction_det_siso {V R : Type*} [CommRing R] [Fintype V] [Decidabl
     exact sisoPartitionIdx_lt_of_compatible_ne hComp hne hM
   have hM_prod := det_submatrix_eq_prod_blocks_of_isAcyclic M rowBlk colBlk eBlk hAcycM
   let r0Equiv : {r : {v : V // v ≠ ι} // rowBlk r = 0} ≃ V₁ :=
-    { toFun := fun r ↦ ⟨r.1.1, sisoPartitionIdx_eq_zero_iff.mp r.2⟩
+    { toFun := fun r ↦ ⟨r.val.val, sisoPartitionIdx_eq_zero_iff.mp r.property⟩
       invFun := fun v ↦
-        ⟨⟨v.1, fun hι ↦ by
-          have hv : ¬ IsDownstream G ι v.1 := v.2
+        ⟨⟨v.val, fun hι ↦ by
+          have hv : ¬ IsDownstream G ι v.val := v.property
           exact hι_not_0 (hι ▸ hv)⟩,
-          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o) (v := v.1)).mpr v.2⟩
+          (sisoPartitionIdx_eq_zero_iff (G := G) (ι := ι) (o := o) (v := v.val)).mpr v.property⟩
       left_inv := fun r ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun v ↦ Subtype.ext rfl }
   let r2Equiv : {r : {v : V // v ≠ ι} // rowBlk r = 2} ≃ V₃ :=
-    { toFun := fun r ↦ ⟨r.1.1, sisoPartitionIdx_eq_two_iff.mp r.2⟩
+    { toFun := fun r ↦ ⟨r.val.val, sisoPartitionIdx_eq_two_iff.mp r.property⟩
       invFun := fun v ↦
-        ⟨⟨v.1, fun hι ↦ by
-          have hv : IsDownstream G ι v.1 ∧ ¬ IsUpstream G o v.1 := v.2
+        ⟨⟨v.val, fun hι ↦ by
+          have hv : IsDownstream G ι v.val ∧ ¬ IsUpstream G o v.val := v.property
           exact hι_not_2 (hι ▸ hv)⟩,
-          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o) (v := v.1)).mpr v.2⟩
+          (sisoPartitionIdx_eq_two_iff (G := G) (ι := ι) (o := o) (v := v.val)).mpr v.property⟩
       left_inv := fun r ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun v ↦ Subtype.ext rfl }
   have hm0 :
@@ -426,7 +434,7 @@ theorem isMatrixCompatible_formalJacobian [DecidableEq V] (G : Digraph V) :
 private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
     (hP : IsIOPath G ι o P) :
     ∃ σ : {v : V // v ≠ ι} ≃ {v : V // v ≠ o},
-      ∀ v : {v : V // v ≠ ι}, v.1 = (σ v).1 ∨ G.Adj (σ v).1 v.1 := by
+      ∀ v : {v : V // v ≠ ι}, v.val = (σ v).val ∨ G.Adj (σ v).val v.val := by
   classical
   have hnd : P.Nodup := hP.1.1.nodup
   have hchain : P.IsChain G.Adj := hP.1.1.isChain
@@ -440,14 +448,14 @@ private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
   have hι_mem : ι ∈ P := List.mem_of_head? hhead
   have ho_mem : o ∈ P := List.mem_of_getLast? hlast
   let toFun : {v : V // v ≠ ι} → {v : V // v ≠ o} := fun v ↦
-    if hv : v.1 ∈ P then
-      let idx := P.idxOf v.1
+    if hv : v.val ∈ P then
+      let idx := P.idxOf v.val
       have hidx_lt : idx < P.length := List.idxOf_lt_length_iff.mpr hv
       have hidx_pos : 0 < idx := by
         by_contra h0
         have hidx0 : idx = 0 := by omega
         have h0' : P[idx]'hidx_lt = P[0]'(by omega) := by congr 1
-        exact v.2 (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
+        exact v.property (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
       have hpred_lt : idx - 1 < P.length := by omega
       ⟨P[idx - 1]'hpred_lt, fun hpo ↦ by
         have hinj := List.nodup_iff_injective_getElem.mp hnd
@@ -456,14 +464,14 @@ private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
         have : idx - 1 = P.length - 1 := congrArg Fin.val heq
         omega⟩
     else
-      ⟨v.1, fun hvo ↦ hv (hvo ▸ ho_mem)⟩
+      ⟨v.val, fun hvo ↦ hv (hvo ▸ ho_mem)⟩
   let invFun : {v : V // v ≠ o} → {v : V // v ≠ ι} := fun u ↦
-    if hu : u.1 ∈ P then
-      let idx := P.idxOf u.1
+    if hu : u.val ∈ P then
+      let idx := P.idxOf u.val
       have hidx_lt : idx < P.length := List.idxOf_lt_length_iff.mpr hu
       have hidx_ne_last : idx ≠ P.length - 1 := fun hlast_eq ↦ by
         have hl' : P[idx]'hidx_lt = P[P.length - 1]'(by omega) := by congr 1
-        exact u.2 (((List.getElem_idxOf hidx_lt).symm.trans hl').trans hPlast)
+        exact u.property (((List.getElem_idxOf hidx_lt).symm.trans hl').trans hPlast)
       have hsucc_lt : idx + 1 < P.length := by omega
       ⟨P[idx + 1]'hsucc_lt, fun hpι ↦ by
         have hinj := List.nodup_iff_injective_getElem.mp hnd
@@ -472,18 +480,18 @@ private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
         have : idx + 1 = 0 := congrArg Fin.val heq
         omega⟩
     else
-      ⟨u.1, fun huι ↦ hu (huι ▸ hι_mem)⟩
+      ⟨u.val, fun huι ↦ hu (huι ▸ hι_mem)⟩
   have hleft : LeftInverse invFun toFun := fun v ↦ by
-    by_cases hv : v.1 ∈ P
+    by_cases hv : v.val ∈ P
     · dsimp only [toFun]
       rw [dite_eq_left_of_eq_true (eq_true hv)]
-      set idx := P.idxOf v.1
+      set idx := P.idxOf v.val
       have hidx_lt : idx < P.length := List.idxOf_lt_length_iff.mpr hv
       have hidx_pos : 0 < idx := by
         by_contra h0
         have hidx0 : idx = 0 := by omega
         have h0' : P[idx]'hidx_lt = P[0]'(by omega) := by congr 1
-        exact v.2 (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
+        exact v.property (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
       have hpred_lt : idx - 1 < P.length := by omega
       have hmem_pred : P[idx - 1]'hpred_lt ∈ P := List.getElem_mem hpred_lt
       dsimp only [invFun]
@@ -504,14 +512,14 @@ private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
       dsimp only [invFun]
       rw [dite_eq_right_of_eq_false (eq_false hv)]
   have hright : RightInverse invFun toFun := fun u ↦ by
-    by_cases hu : u.1 ∈ P
+    by_cases hu : u.val ∈ P
     · dsimp only [invFun]
       rw [dite_eq_left_of_eq_true (eq_true hu)]
-      set idx := P.idxOf u.1
+      set idx := P.idxOf u.val
       have hidx_lt : idx < P.length := List.idxOf_lt_length_iff.mpr hu
       have hidx_ne_last : idx ≠ P.length - 1 := fun hlast_eq ↦ by
         have hl' : P[idx]'hidx_lt = P[P.length - 1]'(by omega) := by congr 1
-        exact u.2 (((List.getElem_idxOf hidx_lt).symm.trans hl').trans hPlast)
+        exact u.property (((List.getElem_idxOf hidx_lt).symm.trans hl').trans hPlast)
       have hsucc_lt : idx + 1 < P.length := by omega
       have hmem_succ : P[idx + 1]'hsucc_lt ∈ P := List.getElem_mem hsucc_lt
       dsimp only [toFun]
@@ -532,24 +540,24 @@ private lemma exists_bij_of_isIOPath {G : Digraph V} {ι o : V} {P : List V}
       dsimp only [toFun]
       rw [dite_eq_right_of_eq_false (eq_false hu)]
   refine ⟨⟨toFun, invFun, hleft, hright⟩, fun v ↦ ?_⟩
-  by_cases hv : v.1 ∈ P
+  by_cases hv : v.val ∈ P
   · right
-    change G.Adj (toFun v).1 v.1
+    change G.Adj (toFun v).val v.val
     dsimp only [toFun]
     rw [dite_eq_left_of_eq_true (eq_true hv)]
-    set idx := P.idxOf v.1
+    set idx := P.idxOf v.val
     have hidx_lt : idx < P.length := List.idxOf_lt_length_iff.mpr hv
     have hidx_pos : 0 < idx := by
       by_contra h0
       have hidx0 : idx = 0 := by omega
       have h0' : P[idx]'hidx_lt = P[0]'(by omega) := by congr 1
-      exact v.2 (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
+      exact v.property (((List.getElem_idxOf hidx_lt).symm.trans h0').trans hP0)
     have hadj := List.isChain_iff_getElem.mp hchain (idx - 1) (by omega)
     have h2 : P[idx - 1 + 1]'(by omega) = P[idx]'hidx_lt := by congr 1; omega
     rw [h2, List.getElem_idxOf hidx_lt] at hadj
     exact hadj
   · left
-    change v.1 = (toFun v).1
+    change v.val = (toFun v).val
     dsimp only [toFun]
     rw [dite_eq_right_of_eq_false (eq_false hv)]
 
@@ -568,20 +576,20 @@ theorem det_formalHomeostasisMatrix_ne_zero_iff_isDownstream [Fintype V] [Decida
     have hιo : ι ≠ o := fun h ↦ hnot (h ▸ isDownstream_refl G ι)
     let RIdx := {v : V // v ≠ ι}
     let CIdx := {v : V // v ≠ o}
-    let R₀ : Finset RIdx := Finset.univ.filter fun r ↦ ¬ IsDownstream G ι r.1
-    let C₀ : Finset CIdx := Finset.univ.filter fun c ↦ ¬ IsDownstream G ι c.1
+    let R₀ : Finset RIdx := Finset.univ.filter fun r ↦ ¬ IsDownstream G ι r.val
+    let C₀ : Finset CIdx := Finset.univ.filter fun c ↦ ¬ IsDownstream G ι c.val
     let f : C₀ → R₀ := fun c ↦
-      ⟨⟨c.1.1, fun hι ↦ (Finset.mem_filter.mp c.2).2 (hι ▸ isDownstream_refl G ι)⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp c.2).2⟩⟩
+      ⟨⟨c.val.val, fun hι ↦ (Finset.mem_filter.mp c.property).2 (hι ▸ isDownstream_refl G ι)⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp c.property).2⟩⟩
     have hf_inj : Function.Injective f := fun c₁ c₂ h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun x : R₀ ↦ x.1.1) h))
+      Subtype.ext (Subtype.ext (congrArg (fun x : R₀ ↦ x.val.val) h))
     have hcard_le : C₀.card ≤ R₀.card := by
       simpa using Fintype.card_le_of_injective f hf_inj
     have ho_mem : (⟨o, hιo.symm⟩ : RIdx) ∈ R₀ :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩
     have ho_not_img : (⟨⟨o, hιo.symm⟩, ho_mem⟩ : R₀) ∉ Set.range f := by
       rintro ⟨c, hc⟩
-      exact c.1.2 (congrArg (fun x : R₀ ↦ x.1.1) hc)
+      exact c.val.property (congrArg (fun x : R₀ ↦ x.val.val) hc)
     have hcard_lt : C₀.card < R₀.card := by
       have hsub : Finset.univ.image f ⊂ Finset.univ := by
         rw [Finset.ssubset_iff_of_subset (Finset.subset_univ _)]
@@ -592,7 +600,7 @@ theorem det_formalHomeostasisMatrix_ne_zero_iff_isDownstream [Fintype V] [Decida
       simpa using this
     let M := sisoHomeostasisRect FJ ι o
     have hM0 : ∀ r : RIdx, ∀ c : CIdx,
-        ¬ IsDownstream G ι r.1 → IsDownstream G ι c.1 → M r c = 0 := by
+        ¬ IsDownstream G ι r.val → IsDownstream G ι c.val → M r c = 0 := by
       intro r c hr hc
       apply formalJacobian_apply_neg
       rintro (heq | hadj)
@@ -601,13 +609,14 @@ theorem det_formalHomeostasisMatrix_ne_zero_iff_isDownstream [Fintype V] [Decida
     have hdet_eq0 : (sisoHomeostasisMatrix FJ ι o).det = 0 := by
       rw [Matrix.det_apply']
       refine Finset.sum_eq_zero fun σ _ ↦ ?_
-      have hex : ∃ r : RIdx, ¬ IsDownstream G ι r.1 ∧
-          IsDownstream G ι ((sisoColEquiv ι o).symm (σ⁻¹ r)).1 := by
+      have hex : ∃ r : RIdx, ¬ IsDownstream G ι r.val ∧
+          IsDownstream G ι ((sisoColEquiv ι o).symm (σ⁻¹ r)).val := by
         by_contra hall
         push Not at hall
         let g : R₀ → C₀ := fun r ↦
-          ⟨(sisoColEquiv ι o).symm (σ⁻¹ r.1),
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hall r.1 (Finset.mem_filter.mp r.2).2⟩⟩
+          ⟨(sisoColEquiv ι o).symm (σ⁻¹ r.val),
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hall r.val
+                (Finset.mem_filter.mp r.property).2⟩⟩
         have hg_inj : Function.Injective g := fun r₁ r₂ h ↦
           Subtype.ext (σ⁻¹.injective ((sisoColEquiv ι o).symm.injective
             (congrArg Subtype.val h)))
@@ -627,14 +636,14 @@ theorem det_formalHomeostasisMatrix_ne_zero_iff_isDownstream [Fintype V] [Decida
     exact hne hdet_eq0
   · intro hdown
     obtain ⟨σ, hσ⟩ : ∃ σ : {v : V // v ≠ ι} ≃ {v : V // v ≠ o},
-        ∀ v : {v : V // v ≠ ι}, v.1 = (σ v).1 ∨ G.Adj (σ v).1 v.1 := by
+        ∀ v : {v : V // v ≠ ι}, v.val = (σ v).val ∨ G.Adj (σ v).val v.val := by
       by_cases hιo : ι = o
       · subst hιo
         exact ⟨Equiv.refl _, fun v ↦ Or.inl rfl⟩
       · obtain ⟨P, hP⟩ := exists_isIOPath_of_isDownstream hιo hdown
         exact exists_bij_of_isIOPath hP
     let val : FormalEntryVar G → ℤ := fun e ↦
-      if ∃ v : {v : V // v ≠ ι}, e.1 = (v.1, (σ v).1) then 1 else 0
+      if ∃ v : {v : V // v ≠ ι}, e.val = (v.val, (σ v).val) then 1 else 0
     have hrect_det : ((sisoHomeostasisRect FJ ι o).submatrix id σ).det ≠ 0 := by
       intro h0
       have heval : ((MvPolynomial.eval val).mapMatrix
@@ -658,14 +667,14 @@ theorem det_formalHomeostasisMatrix_ne_zero_iff_isDownstream [Fintype V] [Decida
           · rfl
           · exact False.elim (h ⟨u, rfl⟩)
         · rw [Matrix.one_apply_ne huv]
-          have hnot : ¬ ∃ w : {x : V // x ≠ ι}, (u.1, (σ v).1) = (w.1, (σ w).1) := by
+          have hnot : ¬ ∃ w : {x : V // x ≠ ι}, (u.val, (σ v).val) = (w.val, (σ w).val) := by
             rintro ⟨w, hw⟩
             have huw : u = w := Subtype.ext (Prod.mk.inj hw).1
             subst huw
             have hsv : σ v = σ u := Subtype.ext (Prod.mk.inj hw).2
             exact huv (σ.injective hsv).symm
           dsimp only [FJ]
-          by_cases hadj : u.1 = (σ v).1 ∨ G.Adj (σ v).1 u.1
+          by_cases hadj : u.val = (σ v).val ∨ G.Adj (σ v).val u.val
           · rw [formalJacobian_apply_pos G hadj]
             simp only [MvPolynomial.eval_X]
             dsimp only [val]
@@ -750,8 +759,8 @@ theorem det_sisoHomeostasisMatrix_self_eq_prod_scc {V R : Type*}
     [∀ C : Digraph.SCC (regulatorySubnetwork G ι), Fintype C.carrier] :
     (sisoHomeostasisMatrix J ι ι).det =
       ∏ C : Digraph.SCC (regulatorySubnetwork G ι),
-        (J.submatrix (fun x : C.carrier ↦ (x : {v // v ≠ ι}).1)
-          (fun x : C.carrier ↦ (x : {v // v ≠ ι}).1)).det := by
+        (J.submatrix (fun x : C.carrier ↦ (x : {v // v ≠ ι}).val)
+          (fun x : C.carrier ↦ (x : {v // v ≠ ι}).val)).det := by
   rw [sisoHomeostasisMatrix_self_eq_regulatoryJacobian]
   let Greg := regulatorySubnetwork G ι
   let Jreg : Matrix {v // v ≠ ι} {v // v ≠ ι} R :=
@@ -762,7 +771,7 @@ theorem det_sisoHomeostasisMatrix_self_eq_prod_scc {V R : Type*}
       have huv : v ≠ u := fun h ↦ hne (congrArg Greg.toSCC h.symm)
       have hadj : Greg.Adj v u := by
         by_contra hnadj
-        exact hJ (hComp u.1 v.1 (Subtype.val_injective.ne huv)
+        exact hJ (hComp u.val v.val (Subtype.val_injective.ne huv)
           (fun hG ↦ hnadj (Digraph.induce_adj.mpr hG)))
       exact ⟨hne.symm, v, u, rfl, rfl, hadj⟩
     exact (Digraph.isAcyclic_condensation Greg).reverse.anti hle
@@ -908,7 +917,7 @@ theorem sisoBenchmark_admissible_stable_and_homeostatic :
         ∑ j : Fin 3, ((spatialJacobian sisoBenchmarkField 0 0 i j : ℝ) : ℂ) * v j =
           μ * v i := fun i ↦ by
       have hi := congrFun hv_mem i
-      simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using hi
+      simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using hi
     have h0eq : (μ + 1) * v 0 = 0 := by
       have hr := hrow 0
       rw [Fin.sum_univ_three, hJ 0 0, hJ 0 1, hJ 0 2] at hr

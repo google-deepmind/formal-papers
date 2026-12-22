@@ -1,10 +1,11 @@
 module
 
+public import PaperLib.Analysis.FunctionalEquation.SemigroupCharacter
 public import PaperLib.Analysis.FunctionalEquation.SemigroupSineExt
-public import Mathlib.Data.PNat.Basic
-public import Mathlib.GroupTheory.Perm.Fin
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Data.PNat.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Semigroup Variants of d'Alembert's and Wilson's Functional Equations
@@ -31,12 +32,14 @@ endomorphism `σ : S →ₙ* S`.
 - `FunctionalEquation.dAlembertVariant_classification`,
   `FunctionalEquation.dAlembertVariant_abelian`
 - `FunctionalEquation.wilsonVariant_classification`, `FunctionalEquation.wilsonVariant_abelian`
-- `FunctionalEquation.nonAbelianNonMonoidal_wilson_witnesses`: concrete non-abelian, non-monoidal
-  semigroup `Equiv.Perm (Fin 3) × Multiplicative (ℕ+ × ℕ+)` admitting nonzero solutions in both
-  nontrivial Wilson families alongside a non-abelian map solving neither equation.
+
+## References
+
+* Youssef Aserrar, Elhoucien Elqorachi, *Kannappan-Wilson and Van Vleck-Wilson functional
+  equations on semigroups*, arXiv:2405.03835 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace FunctionalEquation
 
@@ -44,9 +47,9 @@ section Definitions
 
 /-- Stetkær's semigroup variant of d'Alembert's functional equation relative to `σ : S → S`:
 `f (x * y) + f (σ y * x) = 2 * f x * f y` for all `x, y : S`. -/
-def IsSemigroupDAlembert {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
+@[expose] def IsSemigroupDAlembert {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
     (σ : S → S) (f : S → K) : Prop :=
-  ∀ x y : S, f (x * y) + f (σ y * x) = 2 * f x * f y
+  Semigroup.IsTwistedDAlembert σ f
 
 /-- Definitional unfolding of `FunctionalEquation.IsSemigroupDAlembert`. -/
 theorem isSemigroupDAlembert_def {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
@@ -63,9 +66,9 @@ theorem isSemigroupDAlembert_iff {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 
 
 /-- Semigroup variant of Wilson's functional equation relative to `σ : S → S`:
 `f (x * y) + f (σ y * x) = 2 * f x * g y` for all `x, y : S`. -/
-def IsSemigroupWilson {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
+@[expose] def IsSemigroupWilson {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
     (σ : S → S) (f g : S → K) : Prop :=
-  ∀ x y : S, f (x * y) + f (σ y * x) = 2 * f x * g y
+  Semigroup.IsTwistedWilson σ f g
 
 /-- Definitional unfolding of `FunctionalEquation.IsSemigroupWilson`. -/
 theorem isSemigroupWilson_def {S K : Type*} [Mul S] [Add K] [Mul K] [OfNat K 2]
@@ -424,7 +427,7 @@ with a non-identity involutive automorphism `σ` witnessing:
 3. a nonzero solution `(f₃, g₃)` in Wilson Family (3) with non-constant `χ` and `φ ≠ 0`; and
 4. a function `h : S → ℂ` that is not central (hence not abelian) and satisfies neither
    `IsSemigroupDAlembert σ h` nor `IsSemigroupWilson σ h g` for any `g ≠ 0`. -/
-theorem nonAbelianNonMonoidal_wilson_witnesses :
+private theorem nonAbelianNonMonoidal_wilson_witnesses :
     let S := Equiv.Perm (Fin 3) × Multiplicative (ℕ+ × ℕ+)
     ∃ (σ : S →ₙ* S) (f₂ g₂ f₃ g₃ h : S → ℂ),
       Function.Involutive σ ∧

@@ -543,15 +543,15 @@ predecessors of `d₁` and `d₁.symm` jump to `R.rot d₁` and `R.rot d₁.symm
 lemma deleteEdgeDart_facePerm_step {G : SimpleGraph V} (R : G.RotationScheme) (d₁ : G.Dart)
     (x : (G.deleteEdges {d₁.edge}).Dart) :
     let e := deleteEdgeDartEquiv G d₁.edge
-    let y : G.Dart := (e x).1
-    let y' : G.Dart := (e ((R.deleteEdgeDart d₁).facePerm x)).1
+    let y : G.Dart := (e x).val
+    let y' : G.Dart := (e ((R.deleteEdgeDart d₁).facePerm x)).val
     (R.facePerm y = d₁ → y' = R.rot d₁) ∧
     (R.facePerm y = d₁.symm → y' = R.rot d₁.symm) ∧
     ((R.facePerm y).edge ≠ d₁.edge → y' = R.facePerm y) := by
   classical
   intro e y y'
   have hF := R.facePerm_deleteEdgeDart_eq d₁
-  have hy_edge : y.edge ≠ d₁.edge := (e x).2
+  have hy_edge : y.edge ≠ d₁.edge := (e x).property
   let φ₂ : Equiv.Perm G.Dart :=
     Equiv.swap d₁.symm (R.rot d₁.symm) * (Equiv.swap d₁ (R.rot d₁) * R.facePerm)
   have hy'_eq : y' = φ₂ y := by
@@ -608,10 +608,10 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
     · exact hrot1 h1
     · exact d₁.fst_ne_snd ((R.fst_rot d₁).symm.trans (congrArg (fun z : G.Dart ↦ z.fst) h2))
   let d₀' : G'.Dart := e.symm ⟨R.rot d₁, hne_edge_r1⟩
-  have hd₀'_val : (e d₀').1 = R.rot d₁ := by simp [d₀']
+  have hd₀'_val : (e d₀').val = R.rot d₁ := by simp [d₀']
   -- Trace powers of `R'.facePerm` starting from `d₀'`
   have hpow_seg1 : ∀ k : ℕ, k < R.faceLen d₁.symm - 1 →
-      (e ((R'.facePerm ^ k) d₀')).1 = (R.facePerm ^ (k + 1)) d₁.symm := by
+      (e ((R'.facePerm ^ k) d₀')).val = (R.facePerm ^ (k + 1)) d₁.symm := by
     intro k; induction k with
     | zero => intro _; rw [pow_zero, pow_one]; exact hd₀'_val
     | succ k ih =>
@@ -619,7 +619,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
       have ih' := ih (by omega)
       rw [pow_succ', Equiv.Perm.mul_apply]
       have hst := deleteEdgeDart_facePerm_step R d₁ ((R'.facePerm ^ k) d₀')
-      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d₀')).1) =
+      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d₀')).val) =
           (R.facePerm ^ (k + 2)) d₁.symm := by
         rw [ih', ← Equiv.Perm.mul_apply, ← pow_succ']
       have hnext_ne : ((R.facePerm ^ (k + 2)) d₁.symm).edge ≠ d₁.edge := by
@@ -629,7 +629,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
             (Equiv.Perm.SameCycle.symm ⟨((k + 2 : ℕ) : ℤ), by rw [zpow_natCast]; exact h1⟩)
         · exact R.pow_ne_self_of_lt_faceLen hfin2 (by omega) (by omega) h2
       rw [hst.2.2 (hnext_eq.symm ▸ hnext_ne), hnext_eq]
-  have hstep_mid : (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).1 = R.rot d₁.symm := by
+  have hstep_mid : (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).val = R.rot d₁.symm := by
     have hidx : R.faceLen d₁.symm - 1 = (R.faceLen d₁.symm - 2) + 1 := by omega
     rw [hidx, pow_succ', Equiv.Perm.mul_apply]
     have hprev := hpow_seg1 (R.faceLen d₁.symm - 2) (by omega)
@@ -639,7 +639,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
     have hsum : (R.faceLen d₁.symm - 2 + 1) + 1 = R.faceLen d₁.symm := by omega
     rw [← Equiv.Perm.mul_apply, ← pow_succ', hsum, R.pow_faceLen_facePerm hfin2]
   have hpow_seg2 : ∀ j : ℕ, j < R.faceLen d₁ - 1 →
-      (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).1 = (R.facePerm ^ (j + 1)) d₁ := by
+      (e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).val = (R.facePerm ^ (j + 1)) d₁ := by
     intro j; induction j with
     | zero => intro _; rw [add_zero, pow_one]; exact hstep_mid
     | succ j ih =>
@@ -648,7 +648,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
       rw [← add_assoc, pow_succ', Equiv.Perm.mul_apply]
       have hst := deleteEdgeDart_facePerm_step R d₁
         ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')
-      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).1) =
+      have hnext_eq : R.facePerm ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1 + j)) d₀')).val) =
           (R.facePerm ^ (j + 2)) d₁ := by
         rw [ih', ← Equiv.Perm.mul_apply, ← pow_succ']
       have hnext_ne : ((R.facePerm ^ (j + 2)) d₁).edge ≠ d₁.edge := by
@@ -677,7 +677,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
     by_contra hne
     have hlt : R'.faceLen d₀' < (R.faceLen d₁.symm - 1) + (R.faceLen d₁ - 1) := by omega
     have hpos := R'.faceLen_pos hfin0
-    have hfix := congrArg (fun z : G'.Dart ↦ (e z).1) (R'.pow_faceLen_facePerm hfin0)
+    have hfix := congrArg (fun z : G'.Dart ↦ (e z).val) (R'.pow_faceLen_facePerm hfin0)
     rw [hd₀'_val] at hfix
     by_cases hk1 : R'.faceLen d₀' < R.faceLen d₁.symm - 1
     · rw [hpow_seg1 _ hk1] at hfix
@@ -693,20 +693,20 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
           (Equiv.Perm.SameCycle.symm ⟨(((R'.faceLen d₀' - (R.faceLen d₁.symm - 1)) + 1 : ℕ) : ℤ),
             by rw [zpow_natCast]; exact hfix⟩)))
   -- Case split on whether `d'` lies in `d₀'`'s face or an untouched face
-  by_cases hsc_merge : R.facePerm.SameCycle (e d').1 d₁ ∨ R.facePerm.SameCycle (e d').1 d₁.symm
+  by_cases hsc_merge : R.facePerm.SameCycle (e d').val d₁ ∨ R.facePerm.SameCycle (e d').val d₁.symm
   · -- `d'` is in the merged face of `d₀'`
     have hsc0 : R'.facePerm.SameCycle d₀' d' := by
       rcases hsc_merge with h1 | h2
       · obtain ⟨m, hm⟩ := h1.symm.exists_nat_pow_eq
         let k := m % R.faceLen d₁
         have hk_lt : k < R.faceLen d₁ := Nat.mod_lt _ (R.faceLen_pos hfin1)
-        have hkeq : (R.facePerm ^ k) d₁ = (e d').1 := by
+        have hkeq : (R.facePerm ^ k) d₁ = (e d').val := by
           rw [R.pow_facePerm_mod_faceLen hfin1, hm]
         have hk_pos : 0 < k := by
           by_contra h0
           have hk0 : k = 0 := by omega
           rw [hk0, pow_zero] at hkeq
-          exact (e d').2 (hkeq ▸ rfl)
+          exact (e d').property (hkeq ▸ rfl)
         have hEq := hpow_seg2 (k - 1) (by omega)
         rw [Nat.sub_add_cancel hk_pos, hkeq] at hEq
         exact ⟨((R.faceLen d₁.symm - 1 + (k - 1) : ℕ) : ℤ),
@@ -714,13 +714,13 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
       · obtain ⟨m, hm⟩ := h2.symm.exists_nat_pow_eq
         let k := m % R.faceLen d₁.symm
         have hk_lt : k < R.faceLen d₁.symm := Nat.mod_lt _ (R.faceLen_pos hfin2)
-        have hkeq : (R.facePerm ^ k) d₁.symm = (e d').1 := by
+        have hkeq : (R.facePerm ^ k) d₁.symm = (e d').val := by
           rw [R.pow_facePerm_mod_faceLen hfin2, hm]
         have hk_pos : 0 < k := by
           by_contra h0
           have hk0 : k = 0 := by omega
           rw [hk0, pow_zero] at hkeq
-          exact (e d').2 (hkeq ▸ d₁.edge_symm)
+          exact (e d').property (hkeq ▸ d₁.edge_symm)
         have hEq := hpow_seg1 (k - 1) (by omega)
         rw [Nat.sub_add_cancel hk_pos, hkeq] at hEq
         exact ⟨((k - 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact e.injective (Subtype.ext hEq)⟩
@@ -795,7 +795,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
         have hiL : i < (R.faceLen d₁.symm - 1) + (R.faceLen d₁ - 1) := by
           simpa [hd₀'_len] using hi1
         by_cases h1 : i < R.faceLen d₁.symm - 1
-        · have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).1).fst := rfl
+        · have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).val).fst := rfl
           rw [hfst, hpow_seg1 i h1]
           have hlt1 : i < (W2.dropLast ++ [d₁.snd]).length := by simp [hW2_len]; omega
           have hlt2 : i < W2.dropLast.length := by simp [hW2_len]; omega
@@ -808,7 +808,7 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
         · by_cases h2 : i = R.faceLen d₁.symm - 1
           · subst h2
             have hfst : ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀').fst =
-                ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).1).fst := rfl
+                ((e ((R'.facePerm ^ (R.faceLen d₁.symm - 1)) d₀')).val).fst := rfl
             rw [hfst, hstep_mid, R.fst_rot d₁.symm]
             have hlt1 : R.faceLen d₁.symm - 1 < (W2.dropLast ++ [d₁.snd]).length := by
               simp [hW2_len]
@@ -818,8 +818,8 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
           · let j := i - (R.faceLen d₁.symm - 1)
             have hj_lt : j < R.faceLen d₁ - 1 := by omega
             have hsum_i : (R.faceLen d₁.symm - 1) + j = i := by omega
-            have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).1).fst := rfl
-            have heq : (e ((R'.facePerm ^ i) d₀')).1 = (R.facePerm ^ (j + 1)) d₁ := by
+            have hfst : ((R'.facePerm ^ i) d₀').fst = ((e ((R'.facePerm ^ i) d₀')).val).fst := rfl
+            have heq : (e ((R'.facePerm ^ i) d₀')).val = (R.facePerm ^ (j + 1)) d₁ := by
               rw [← hsum_i]; exact hpow_seg2 j hj_lt
             have hle1 : (W2.dropLast ++ [d₁.snd]).length ≤ i := by simp [hW2_len]; omega
             rw [hfst, heq, List.getElem_append_right hle1]
@@ -834,38 +834,38 @@ lemma faceWalk_deleteEdgeDart_closedWalkGenerated [Finite V] {G : SimpleGraph V}
     rw [hface_eq]; exact hdel
   · -- `d'` is in an untouched face of `R`: `R'.faceWalk d' = R.faceWalk (e d').1`
     push Not at hsc_merge
-    have hpow_eq : ∀ k : ℕ, (e ((R'.facePerm ^ k) d')).1 = (R.facePerm ^ k) (e d').1 := by
+    have hpow_eq : ∀ k : ℕ, (e ((R'.facePerm ^ k) d')).val = (R.facePerm ^ k) (e d').val := by
       intro k; induction k with
       | zero => rfl
       | succ k ih =>
         rw [pow_succ', Equiv.Perm.mul_apply]
         have hst := deleteEdgeDart_facePerm_step R d₁ ((R'.facePerm ^ k) d')
-        have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d')).1) =
-            (R.facePerm ^ (k + 1)) (e d').1 := by
+        have hnext_eq : R.facePerm ((e ((R'.facePerm ^ k) d')).val) =
+            (R.facePerm ^ (k + 1)) (e d').val := by
           rw [ih, ← Equiv.Perm.mul_apply, ← pow_succ']
-        have hne : ((R.facePerm ^ (k + 1)) (e d').1).edge ≠ d₁.edge := by
+        have hne : ((R.facePerm ^ (k + 1)) (e d').val).edge ≠ d₁.edge := by
           intro hEq
           rcases (dart_edge_eq_iff _ d₁).mp hEq with h1 | h2
           · exact hsc_merge.1 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h1⟩
           · exact hsc_merge.2 ⟨((k + 1 : ℕ) : ℤ), by rw [zpow_natCast]; exact h2⟩
         rw [hst.2.2 (hnext_eq.symm ▸ hne), hnext_eq]
     have hfin' : R'.HasFiniteFace d' := R'.hasFiniteFace_of_finite d'
-    have hfin : R.HasFiniteFace (e d').1 := R.hasFiniteFace_of_finite _
-    have hlen_eq : R'.faceLen d' = R.faceLen (e d').1 := by
+    have hfin : R.HasFiniteFace (e d').val := R.hasFiniteFace_of_finite _
+    have hlen_eq : R'.faceLen d' = R.faceLen (e d').val := by
       simp only [RotationScheme.faceLen, hfin', hfin, ↓reduceDIte]
       refine le_antisymm (Nat.find_min' hfin' ⟨(Nat.find_spec hfin).1, ?_⟩)
         (Nat.find_min' hfin ⟨(Nat.find_spec hfin').1, ?_⟩)
       · apply e.injective; apply Subtype.ext
         rw [hpow_eq]; exact (Nat.find_spec hfin).2
       · rw [← hpow_eq, (Nat.find_spec hfin').2]
-    have hwalk_eq : R'.faceWalk d' = R.faceWalk (e d').1 := by
+    have hwalk_eq : R'.faceWalk d' = R.faceWalk (e d').val := by
       unfold RotationScheme.faceWalk
       rw [hlen_eq]
       refine List.map_congr_left fun k _ ↦ ?_
-      change ((e ((R'.facePerm ^ k) d')).1).fst = ((R.facePerm ^ k) (e d').1).fst
+      change ((e ((R'.facePerm ^ k) d')).val).fst = ((R.facePerm ^ k) (e d').val).fst
       rw [hpow_eq]
     rw [hwalk_eq]
-    exact .base (Or.inl ⟨(e d').1, hfin, rfl⟩) (R.isClosedSeqWalk_faceWalk hfin)
+    exact .base (Or.inl ⟨(e d').val, hfin, rfl⟩) (R.isClosedSeqWalk_faceWalk hfin)
 
 /-- **Facial Cycle-Space Generation for Finite Planar Maps**: in any finite genus-0 planar map
 `(G, R)`, the facial walks together with singletons generate all closed sequential walks of `G`. -/

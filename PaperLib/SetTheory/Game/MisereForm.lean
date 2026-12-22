@@ -44,6 +44,11 @@ bridge to plain short pre-games in `SetTheory.PGame`:
   misère outcomes and recursive play evaluation.
 - `SetTheory.AugGame.IsPlain`, `SetTheory.AugGame.toPGame`, `SetTheory.PGame.toAugGame`:
   identification of tombstone-free augmented forms with short `SetTheory.PGame` trees.
+
+## References
+
+* Alfie Davies, Vishal Yadav, *Invertibility in the Misère Multiverse*, arXiv:2410.06924 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,16 +111,16 @@ private theorem height_pos_of_mem_right {y : RawAugGame} :
 private def Iso : RawAugGame → RawAugGame → Prop
   | mk L₁ R₁ tL₁ tR₁, mk L₂ R₂ tL₂ tR₂ =>
       tL₁ = tL₂ ∧ tR₁ = tR₂ ∧
-        (∀ x : {x // x ∈ L₁}, ∃ y : {y // y ∈ L₂}, Iso x.1 y.1) ∧
-        (∀ y : {y // y ∈ L₂}, ∃ x : {x // x ∈ L₁}, Iso x.1 y.1) ∧
-        (∀ x : {x // x ∈ R₁}, ∃ y : {y // y ∈ R₂}, Iso x.1 y.1) ∧
-        (∀ y : {y // y ∈ R₂}, ∃ x : {x // x ∈ R₁}, Iso x.1 y.1)
+        (∀ x : {x // x ∈ L₁}, ∃ y : {y // y ∈ L₂}, Iso x.val y.val) ∧
+        (∀ y : {y // y ∈ L₂}, ∃ x : {x // x ∈ L₁}, Iso x.val y.val) ∧
+        (∀ x : {x // x ∈ R₁}, ∃ y : {y // y ∈ R₂}, Iso x.val y.val) ∧
+        (∀ y : {y // y ∈ R₂}, ∃ x : {x // x ∈ R₁}, Iso x.val y.val)
 termination_by a b => height a + height b
 decreasing_by
   all_goals
     first
-    | exact Nat.add_lt_add (height_pos_of_mem_left x.2) (height_pos_of_mem_left y.2)
-    | exact Nat.add_lt_add (height_pos_of_mem_right x.2) (height_pos_of_mem_right y.2)
+    | exact Nat.add_lt_add (height_pos_of_mem_left x.property) (height_pos_of_mem_left y.property)
+    | exact Nat.add_lt_add (height_pos_of_mem_right x.property) (height_pos_of_mem_right y.property)
 
 private theorem iso_mk_iff (L₁ R₁ : List RawAugGame) (tL₁ tR₁ : Bool)
     (L₂ R₂ : List RawAugGame) (tL₂ tR₂ : Bool) :
@@ -392,29 +397,29 @@ private theorem RawAugGame.formalBirthday_congr :
     have eqL := Nat.le_antisymm
       (RawAugGame.fold_le_of_iso L₁ L₂ fun a ha ↦ by
         obtain ⟨y, hab'⟩ := h1 ⟨a, ha⟩
-        exact ⟨y.1, y.2, RawAugGame.formalBirthday_congr hab'⟩)
+        exact ⟨y.val, y.property, RawAugGame.formalBirthday_congr hab'⟩)
       (RawAugGame.fold_le_of_iso L₂ L₁ fun a ha ↦ by
         obtain ⟨x, hab'⟩ := h2 ⟨a, ha⟩
-        exact ⟨x.1, x.2, (RawAugGame.formalBirthday_congr hab').symm⟩)
+        exact ⟨x.val, x.property, (RawAugGame.formalBirthday_congr hab').symm⟩)
     have eqR := Nat.le_antisymm
       (RawAugGame.fold_le_of_iso R₁ R₂ fun a ha ↦ by
         obtain ⟨y, hab'⟩ := h3 ⟨a, ha⟩
-        exact ⟨y.1, y.2, RawAugGame.formalBirthday_congr hab'⟩)
+        exact ⟨y.val, y.property, RawAugGame.formalBirthday_congr hab'⟩)
       (RawAugGame.fold_le_of_iso R₂ R₁ fun a ha ↦ by
         obtain ⟨x, hab'⟩ := h4 ⟨a, ha⟩
-        exact ⟨x.1, x.2, (RawAugGame.formalBirthday_congr hab').symm⟩)
+        exact ⟨x.val, x.property, (RawAugGame.formalBirthday_congr hab').symm⟩)
     simp only [RawAugGame.formalBirthday, hL, hR, eqL, eqR]
 termination_by a b => RawAugGame.height a + RawAugGame.height b
 decreasing_by
   all_goals
     first
     | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_left ha)
-        (RawAugGame.height_pos_of_mem_left y.2)
-    | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_left x.2)
+        (RawAugGame.height_pos_of_mem_left y.property)
+    | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_left x.property)
         (RawAugGame.height_pos_of_mem_left ha)
     | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_right ha)
-        (RawAugGame.height_pos_of_mem_right y.2)
-    | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_right x.2)
+        (RawAugGame.height_pos_of_mem_right y.property)
+    | exact Nat.add_lt_add (RawAugGame.height_pos_of_mem_right x.property)
         (RawAugGame.height_pos_of_mem_right ha)
 
 /-- The formal birthday `b̃(G) ∈ ℕ` of an augmented form `G`: `0` for `0 = {· | ·}`, and
@@ -1143,18 +1148,18 @@ mutual
 /-- Left wins `G` moving first under misère play (either `G` is Left end-like or Left has an
 option `Gᴸ` from which Right loses moving first). -/
 def winsLeft (G : AugGame) : Prop :=
-  G.IsLeftEndLike ∨ ∃ x : {x // x ∈ G.leftOpts}, ¬ winsRight x.1
+  G.IsLeftEndLike ∨ ∃ x : {x // x ∈ G.leftOpts}, ¬ winsRight x.val
 termination_by formalBirthday G
 decreasing_by
-  exact formalBirthday_lt_of_mem_left x.2
+  exact formalBirthday_lt_of_mem_left x.property
 
 /-- Right wins `G` moving first under misère play (either `G` is Right end-like or Right has an
 option `Gᴿ` from which Left loses moving first). -/
 def winsRight (G : AugGame) : Prop :=
-  G.IsRightEndLike ∨ ∃ y : {y // y ∈ G.rightOpts}, ¬ winsLeft y.1
+  G.IsRightEndLike ∨ ∃ y : {y // y ∈ G.rightOpts}, ¬ winsLeft y.val
 termination_by formalBirthday G
 decreasing_by
-  exact formalBirthday_lt_of_mem_right y.2
+  exact formalBirthday_lt_of_mem_right y.property
 end
 
 theorem winsLeft_iff {G : AugGame} :
@@ -1361,19 +1366,21 @@ pre-games `SetTheory.PGame.{u}`. -/
 noncomputable def toPGame (G : AugGame) : PGame.{u} :=
   PGame.mk (ULift.{u} G.leftOpts) (ULift.{u} G.rightOpts)
     (fun i ↦
-      have : formalBirthday i.down.1 < formalBirthday G := formalBirthday_lt_of_mem_left i.down.2
-      toPGame i.down.1)
+      have : formalBirthday i.down.val < formalBirthday G :=
+          formalBirthday_lt_of_mem_left i.down.property
+      toPGame i.down.val)
     (fun j ↦
-      have : formalBirthday j.down.1 < formalBirthday G := formalBirthday_lt_of_mem_right j.down.2
-      toPGame j.down.1)
+      have : formalBirthday j.down.val < formalBirthday G :=
+          formalBirthday_lt_of_mem_right j.down.property
+      toPGame j.down.val)
 termination_by formalBirthday G
 
 instance instIsShortToPGame (G : AugGame) : PGame.IsShort (G.toPGame.{u}) := by
   induction G using inductionOn with
   | h G ihL ihR =>
     rw [toPGame, PGame.isShort_mk_iff]
-    exact ⟨inferInstance, inferInstance, fun i ↦ ihL i.down.1 i.down.2,
-      fun j ↦ ihR j.down.1 j.down.2⟩
+    exact ⟨inferInstance, inferInstance, fun i ↦ ihL i.down.val i.down.property,
+      fun j ↦ ihR j.down.val j.down.property⟩
 
 end AugGame
 

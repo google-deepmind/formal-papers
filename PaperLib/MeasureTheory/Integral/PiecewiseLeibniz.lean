@@ -10,7 +10,9 @@ import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import TauCeti.Order.Interval.Finite
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.Interval.Jumps
+import TauCeti.Topology.Order.Interval.LocallyCompact
 
 /-!
 # Piecewise Smoothness, One-Sided Jump FTC, and Moving-Breakpoint Leibniz Rules

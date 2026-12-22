@@ -594,23 +594,23 @@ variable {K : Type u} [Field K]
 
 private def moduleTorsionAddEquiv {G : Type*} [AddCommGroup G] :
     Submodule.torsion ℤ G ≃+ AddCommGroup.torsion G where
-  toFun x := ⟨x.1, by
+  toFun x := ⟨x.val, by
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero]
-    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.1).mp x.2
+    obtain ⟨⟨a, ha⟩, hax⟩ := (Submodule.mem_torsion_iff x.val).mp x.property
     refine ⟨a.natAbs, Int.natAbs_pos.mpr (mem_nonZeroDivisors_iff_ne_zero.mp ha), ?_⟩
-    have hsmul : a • x.1 = 0 := hax
+    have hsmul : a • x.val = 0 := hax
     rcases Int.natAbs_eq a with h | h
     · rw [← natCast_zsmul, ← h]
       exact hsmul
     · rw [← neg_eq_zero, ← natCast_zsmul, ← neg_smul, ← h]
       exact hsmul⟩
-  invFun x := ⟨x.1, by
+  invFun x := ⟨x.val, by
     rw [Submodule.mem_torsion_iff]
-    have hx := x.2
+    have hx := x.property
     rw [AddCommGroup.mem_torsion, isOfFinAddOrder_iff_nsmul_eq_zero] at hx
     obtain ⟨n, hn, hnx⟩ := hx
     refine ⟨⟨(n : ℤ), mem_nonZeroDivisors_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn.ne')⟩, ?_⟩
-    change (n : ℤ) • x.1 = 0
+    change (n : ℤ) • x.val = 0
     rwa [natCast_zsmul]⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -734,12 +734,12 @@ theorem IsIsogeny.finite_ker_rationalPointsMap_of_fg {A B : AbelianVariety K} {f
   have : Finite (AddCommGroup.torsion (RationalPoints A)) := finite_torsion_of_fg A
   refine Finite.of_injective
     (fun x : (RationalPoints.map f).ker ↦
-      (⟨x.1, isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨degree f, IsIsogeny.degree_pos hf, by
-        have h1 : RationalPoints.map (f ≫ IsIsogeny.dual hf) x.1 =
-            ((degree f : ℕ) : ℤ) • x.1 := by
+      (⟨x.val, isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨degree f, IsIsogeny.degree_pos hf, by
+        have h1 : RationalPoints.map (f ≫ IsIsogeny.dual hf) x.val =
+            ((degree f : ℕ) : ℤ) • x.val := by
           rw [IsIsogeny.comp_dual hf, RationalPoints.map_mulBy]
           rfl
-        have hx : RationalPoints.map f x.1 = 0 := x.2
+        have hx : RationalPoints.map f x.val = 0 := x.property
         rw [← natCast_zsmul, ← h1, RationalPoints.map_comp, AddMonoidHom.comp_apply, hx,
           map_zero]⟩⟩ : AddCommGroup.torsion (RationalPoints A))) ?_
   intro x y hxy
@@ -755,8 +755,8 @@ theorem IsIsogeny.finite_quotient_range_rationalPointsMap_of_fg {A B : AbelianVa
   have hfinBy : Finite (AddSubgroup.torsionBy (RationalPoints B) ((degree f : ℕ) : ℤ)) :=
     Finite.of_injective
       (fun x : AddSubgroup.torsionBy (RationalPoints B) ((degree f : ℕ) : ℤ) ↦
-        (⟨x.1, isOfFinAddOrder_iff_nsmul_eq_zero.mpr
-          ⟨degree f, IsIsogeny.degree_pos hf, AddSubgroup.torsionBy.nsmul_iff.mp x.2⟩⟩ :
+        (⟨x.val, isOfFinAddOrder_iff_nsmul_eq_zero.mpr
+          ⟨degree f, IsIsogeny.degree_pos hf, AddSubgroup.torsionBy.nsmul_iff.mp x.property⟩⟩ :
           AddCommGroup.torsion (RationalPoints B)))
       fun _ _ h ↦ Subtype.ext
         (congrArg (Subtype.val : AddCommGroup.torsion (RationalPoints B) → _) h)

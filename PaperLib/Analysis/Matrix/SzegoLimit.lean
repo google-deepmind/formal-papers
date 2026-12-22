@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Matrix.CirculantFourier
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Szegő's First Limit Theorem for Hermitian and Real Symmetric Toeplitz Symbols
@@ -30,6 +31,11 @@ real symmetric Toeplitz matrices `Matrix.realToeplitzSymbol N f`.
 - **Concrete benchmark and separation witnesses**:
   `Matrix.realToeplitzSymbol_const_inv_mul_log_det`, `Matrix.realToeplitzSymbol_zero_det`,
   `Matrix.realToeplitzSymbol_ne_toeplitzSymbol_two_add_sin_witness`.
+
+## References
+
+* Ferenc Cole Thierrin, Fady Alajaji, Tamás Linder, *On the R\'{e}nyi Cross-Entropy*,
+  arXiv:2206.14329 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,9 +90,9 @@ theorem exists_fourierTrigPoly_norm_sub_lt {f : ℝ → ℝ} (hf_cont : Continuo
       Complex.continuous_ofReal.comp hf_cont)
   let F : C(AddCircle (2 * Real.pi), ℂ) := ⟨hfC_per.lift, hF_cont⟩
   have hmem : F ∈
-      (Submodule.span ℂ (Set.range (@fourier (2 * Real.pi)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]; trivial
-  change F ∈ closure ((Submodule.span ℂ (Set.range (@fourier (2 * Real.pi))) :
+      (Submodule.span ℂ (Set.range (@AddCircle.fourier (2 * Real.pi)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]; trivial
+  change F ∈ closure ((Submodule.span ℂ (Set.range (@AddCircle.fourier (2 * Real.pi))) :
       Submodule ℂ _) : Set _) at hmem
   rw [Metric.mem_closure_iff] at hmem
   obtain ⟨G, hG_span, hG_dist⟩ := hmem ε hε
@@ -106,13 +112,13 @@ theorem exists_fourierTrigPoly_norm_sub_lt {f : ℝ → ℝ} (hf_cont : Continuo
     simp [c, Finsupp.notMem_support_iff.mp hk1, Finsupp.notMem_support_iff.mp hk2]
   · have hG_eval : G (θ : AddCircle (2 * Real.pi)) =
         ∑ k ∈ Finset.Icc (-K : ℤ) K, a k * Complex.exp ((k : ℂ) * Complex.I * θ) := by
-      have hG_eq : G = ∑ k ∈ a.support, a k • @fourier (2 * Real.pi) k := by
+      have hG_eq : G = ∑ k ∈ a.support, a k • @AddCircle.fourier (2 * Real.pi) k := by
         simpa [Finsupp.sum] using ha.symm
-      rw [hG_eq, ContinuousMap.coe_sum, Finset.sum_apply]
+      rw [hG_eq, FunLike.coe_sum, Finset.sum_apply]
       have hterm : ∀ k : ℤ,
-          (a k • @fourier (2 * Real.pi) k) (θ : AddCircle (2 * Real.pi)) =
+          (a k • @AddCircle.fourier (2 * Real.pi) k) (θ : AddCircle (2 * Real.pi)) =
             a k * Complex.exp ((k : ℂ) * Complex.I * θ) := fun k ↦ by
-        rw [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, fourier_coe_apply]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, AddCircle.fourier_coe_apply]
         congr 2
         have h2pi : ((2 * Real.pi : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr two_pi_ne_zero
         push_cast; field_simp [h2pi]

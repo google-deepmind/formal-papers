@@ -4,19 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.SpecialFunctions.ParabolicCylinder.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 
+import PaperLib.Analysis.SpecialFunctions.ParabolicCylinder.Integral
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.Gamma
 
 /-!
 # Weber's Negative-Order Parabolic Cylinder Function and Gaussian--Laplace Integrals
 
 This module defines Weber's negative-order real parabolic cylinder function $D_{-\nu}(z)$ for
-$\nu > 0$ and $z \in \mathbb{R}$ via its canonical Mellin--Laplace integral representation
-(Gradshteyn and Ryzhik 2007, 9.241.2):
+$\nu > 0$ and $z \in \mathbb{R}$ as the real restriction of `Complex.parabolicCylinderU` at
+parameter $\nu - 1 / 2$ (extended by `0` for $\nu \le 0$), matching its canonical Mellin--Laplace
+integral representation (Gradshteyn and Ryzhik 2007, 9.241.2):
 $$D_{-\nu}(z) = \frac{e^{-z^2 / 4}}{\Gamma(\nu)}
   \int_0^\infty t^{\nu - 1} e^{-t^2 / 2 - z t}\,dt.$$
 We establish integrability and strict positivity for all $\nu > 0$ and $z \in \mathbb{R}$, the
@@ -46,6 +49,12 @@ $$D_{-1}(z) = \sqrt{\frac{\pi}{2}}\, e^{z^2 / 4}
   `Real.parabolicCylinderDNeg_one_zero`: closed-form representation of $D_{-1}(z)$ in terms of
   `TauCeti.Real.erf` and `TauCeti.Real.erfc` (Gradshteyn and Ryzhik 2007, 9.254.1) and evaluation
   $D_{-1}(0) = \sqrt{\pi / 2}$.
+
+## References
+
+* Christopher K I Williams, *The Elliptical Quartic Exponential Distribution: An Annular
+  Distribution Obtained via Maximum Entropy*, arXiv:2210.04221 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -59,20 +68,67 @@ namespace Real
 
 /-! ### 1. Definition and integrability of Weber's negative-order parabolic cylinder function -/
 
-/-- Weber's negative-order real parabolic cylinder function $D_{-\nu}(z)$, defined by its
-Mellin--Laplace integral representation (Gradshteyn and Ryzhik 2007, 9.241.2)
+/-- Weber's negative-order real parabolic cylinder function $D_{-\nu}(z)$, defined for $\nu > 0$
+as the real restriction `(Complex.parabolicCylinderU (ν - 1 / 2) z).re` (and extended by `0` for
+$\nu \le 0$). For $\nu > 0$, it agrees with the Mellin--Laplace integral representation
+(Gradshteyn and Ryzhik 2007, 9.241.2)
 $$D_{-\nu}(z) = \frac{e^{-z^2 / 4}}{\Gamma(\nu)}
   \int_0^\infty t^{\nu - 1} e^{-t^2 / 2 - z t}\,dt.$$ -/
-def parabolicCylinderDNeg (ν z : ℝ) : ℝ :=
-  Real.exp (-z ^ 2 / 4) / Real.Gamma ν *
-    ∫ t in Ioi (0 : ℝ), t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t)
+@[expose] def parabolicCylinderDNeg (ν z : ℝ) : ℝ :=
+  if 0 < ν then (Complex.parabolicCylinderU ((ν : ℂ) - 1 / 2) (z : ℂ)).re else 0
 
 /-- Unfolding lemma for `Real.parabolicCylinderDNeg`. -/
 theorem parabolicCylinderDNeg_def (ν z : ℝ) :
     parabolicCylinderDNeg ν z =
       Real.exp (-z ^ 2 / 4) / Real.Gamma ν *
         ∫ t in Ioi (0 : ℝ), t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t) := by
-  rfl
+  rcases lt_or_ge 0 ν with hν | hν
+  · rw [parabolicCylinderDNeg, ite_eq_left_of_eq_true _ _ (eq_true hν)]
+    have ha : 0 < (((ν : ℂ) - 1 / 2) + 1 / 2).re := by simpa using hν
+    have hU := Complex.parabolicCylinderU_eq_integral ha (z : ℂ)
+    have hpre : Complex.exp (-(z : ℂ) ^ 2 / 4) / Complex.Gamma (((ν : ℂ) - 1 / 2) + 1 / 2) =
+        ((Real.exp (-z ^ 2 / 4) / Real.Gamma ν : ℝ) : ℂ) := by
+      rw [sub_add_cancel, Complex.Gamma_ofReal]
+      push_cast
+      rfl
+    have hint : (∫ t : ℝ in Ioi (0 : ℝ),
+          (t : ℂ) ^ (((ν : ℂ) - 1 / 2) - 1 / 2) *
+            Complex.exp (-(t : ℂ) ^ 2 / 2 - (z : ℂ) * (t : ℂ))) =
+        ((∫ t : ℝ in Ioi (0 : ℝ), t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t) : ℝ) : ℂ) := by
+      have hcongr : (∫ t : ℝ in Ioi (0 : ℝ),
+            (t : ℂ) ^ (((ν : ℂ) - 1 / 2) - 1 / 2) *
+              Complex.exp (-(t : ℂ) ^ 2 / 2 - (z : ℂ) * (t : ℂ))) =
+          ∫ t : ℝ in Ioi (0 : ℝ), ((t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t) : ℝ) : ℂ) := by
+        refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+        have hexp : ((ν : ℂ) - 1 / 2) - 1 / 2 = ((ν - 1 : ℝ) : ℂ) := by push_cast; ring
+        rw [hexp, ← Complex.ofReal_cpow ht.le]
+        push_cast
+        rfl
+      rw [hcongr]
+      exact integral_ofReal
+    rw [hU, hpre, hint, ← Complex.ofReal_mul, Complex.ofReal_re]
+  · rw [parabolicCylinderDNeg, ite_eq_right_of_eq_false _ _ (eq_false (not_lt_of_ge hν))]
+    have hnot : ¬ IntegrableOn
+        (fun t : ℝ ↦ t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t)) (Ioi 0) := by
+      intro hint
+      have hIoo : IntegrableOn
+          (fun t : ℝ ↦ t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t)) (Ioo (0 : ℝ) 1) :=
+        hint.mono_set Ioo_subset_Ioi_self
+      have hII : IntervalIntegrable
+          (fun t : ℝ ↦ t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - z * t)) volume 0 1 :=
+        (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 hIoo
+      have hcont : ContinuousOn (fun t : ℝ ↦ Real.exp (t ^ 2 / 2 + z * t)) (uIcc 0 1) :=
+        (Real.continuous_exp.comp (by fun_prop)).continuousOn
+      have hrpow : IntegrableOn (fun t : ℝ ↦ t ^ (ν - 1)) (Ioo (0 : ℝ) 1) := by
+        have hprod := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+          (hII.mul_continuousOn hcont)
+        refine hprod.congr_fun (fun t _ ↦ ?_) measurableSet_Ioo
+        dsimp only
+        have hsum : -t ^ 2 / 2 - z * t + (t ^ 2 / 2 + z * t) = 0 := by ring
+        rw [mul_assoc, ← Real.exp_add, hsum, Real.exp_zero, mul_one]
+      rw [intervalIntegral.integrableOn_Ioo_rpow_iff zero_lt_one] at hrpow
+      linarith
+    rw [integral_undef hnot, mul_zero]
 
 /-- For $\nu > 0$, $\beta > 0$, and $\gamma \in \mathbb{R}$, the quadratic-exponential Mellin
 integrand $y \mapsto y^{\nu - 1} e^{-\beta y^2 - \gamma y}$ is integrable on $(0, \infty)$. -/
@@ -241,141 +297,36 @@ theorem integral_rpow_mul_exp_sub_sq {ν b : ℝ} (hν : 0 < ν) (hb : 0 < b) (a
 $$D_{-\nu}(0) = \frac{2^{\nu / 2 - 1}\,\Gamma(\nu / 2)}{\Gamma(\nu)}.$$ -/
 theorem parabolicCylinderDNeg_zero {ν : ℝ} (hν : 0 < ν) :
     parabolicCylinderDNeg ν 0 = 2 ^ (ν / 2 - 1) * Real.Gamma (ν / 2) / Real.Gamma ν := by
-  rw [parabolicCylinderDNeg_def]
-  have hcongr :
-      (∫ t in Ioi (0 : ℝ), t ^ (ν - 1) * Real.exp (-t ^ 2 / 2 - 0 * t)) =
-        ∫ t in Ioi (0 : ℝ), t ^ (ν - 1) * Real.exp (-(1 / 2) * t ^ (2 : ℝ)) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [rpow_two]
-    congr 2
-    ring
-  rw [hcongr, integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2) (by linarith)
-    (by norm_num : (0 : ℝ) < 1 / 2)]
-  have hpow : ((1 / 2 : ℝ) ^ (-((ν - 1) + 1) / 2)) * (1 / 2 : ℝ) = 2 ^ (ν / 2 - 1) := by
-    have h1 : (1 / 2 : ℝ) = (2 : ℝ)⁻¹ := by norm_num
-    rw [h1, inv_rpow (by positivity), ← rpow_neg (by positivity)]
-    have h2 : (2 : ℝ)⁻¹ = (2 : ℝ) ^ (-1 : ℝ) := by rw [rpow_neg_one]
-    rw [h2, ← rpow_add (by positivity)]
-    congr 1
-    ring
-  have harg : (ν - 1 + 1) / 2 = ν / 2 := by ring
-  rw [harg]
-  calc
-    Real.exp (-(0 : ℝ) ^ 2 / 4) / Real.Gamma ν *
-        ((1 / 2 : ℝ) ^ (-(ν - 1 + 1) / 2) * (1 / 2) * Real.Gamma (ν / 2))
-      = 1 / Real.Gamma ν * (((1 / 2 : ℝ) ^ (-(ν - 1 + 1) / 2) * (1 / 2)) *
-          Real.Gamma (ν / 2)) := by
-        simp [mul_assoc]
-    _ = 1 / Real.Gamma ν * (2 ^ (ν / 2 - 1) * Real.Gamma (ν / 2)) := by rw [hpow]
-    _ = 2 ^ (ν / 2 - 1) * Real.Gamma (ν / 2) / Real.Gamma ν := by ring
-
-/-- Shifting a set integral over $(0, \infty)$ by a constant $c \in \mathbb{R}$. -/
-private theorem setIntegral_Ioi_comp_add_right (g : ℝ → ℝ) (c : ℝ) :
-    (∫ x in Ioi (0 : ℝ), g (x + c)) = ∫ u in Ioi c, g u := by
-  rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
-  have hfun : (fun x : ℝ ↦ (Ioi (0 : ℝ)).indicator (fun y ↦ g (y + c)) x) =
-      fun x : ℝ ↦ (Ioi c).indicator g (x + c) := by
-    funext x
-    by_cases hx : 0 < x
-    · have hxc : c < x + c := by linarith
-      simp [Set.indicator_of_mem, hx, hxc]
-    · have hxc : ¬ c < x + c := by linarith
-      simp [Set.indicator_of_notMem, hx, hxc]
-  rw [hfun]
-  exact integral_add_right_eq_self (fun u ↦ (Ioi c).indicator g u) c
-
-/-- Helper identity expressing the shifted Gaussian half-line integral
-$\int_0^\infty e^{-t^2 / 2 - z t}\,dt$ in terms of `TauCeti.Real.erf`. -/
-private theorem integral_exp_neg_half_sq_sub (z : ℝ) :
-    (∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 2 / 2 - z * t)) =
-      √(Real.pi / 2) * Real.exp (z ^ 2 / 2) * (1 - TauCeti.Real.erf (z / √2)) := by
-  have hsqrt2 : (0 : ℝ) < √2 := Real.sqrt_pos.mpr two_pos
-  have hinv : (0 : ℝ) < (√2)⁻¹ := inv_pos.mpr hsqrt2
-  have hcomplete :
-      (∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 2 / 2 - z * t)) =
-        Real.exp (z ^ 2 / 2) *
-          ∫ t in Ioi (0 : ℝ), Real.exp (-(((√2)⁻¹ * t + z / √2) ^ 2)) := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [← Real.exp_add]
-    congr 1
-    have h2 : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt two_pos.le
-    have hinv2 : ((√2 : ℝ)⁻¹) ^ 2 = 1 / 2 := by
-      rw [inv_pow, h2, one_div]
-    calc
-      -t ^ 2 / 2 - z * t
-        = z ^ 2 / 2 + -(((√2)⁻¹) ^ 2 * t ^ 2 + 2 * ((√2)⁻¹ * (z / √2)) * t + (z / √2) ^ 2) := by
-            rw [hinv2, div_pow, h2]
-            have hmul : (√2)⁻¹ * (z / √2) = z / 2 := by
-              calc
-                (√2)⁻¹ * (z / √2) = z / (√2 * √2) := by ring
-                _ = z / 2 := by rw [Real.mul_self_sqrt two_pos.le]
-            rw [hmul]
-            ring
-      _ = z ^ 2 / 2 + -(((√2)⁻¹ * t + z / √2) ^ 2) := by ring
-  have hscale := integral_comp_mul_left_Ioi
-    (fun s : ℝ ↦ Real.exp (-((s + z / √2) ^ 2))) 0 hinv
-  simp only [mul_zero, smul_eq_mul, inv_inv] at hscale
-  have hshift :
-      (∫ s in Ioi (0 : ℝ), Real.exp (-((s + z / √2) ^ 2))) =
-        ∫ u in Ioi (z / √2), Real.exp (-u ^ 2) :=
-    setIntegral_Ioi_comp_add_right (fun u : ℝ ↦ Real.exp (-u ^ 2)) (z / √2)
-  have hsplit :
-      (∫ u in Ioi (z / √2), Real.exp (-u ^ 2)) =
-        (∫ u in Ioi (0 : ℝ), Real.exp (-u ^ 2)) -
-          ∫ u in (0 : ℝ)..(z / √2), Real.exp (-u ^ 2) := by
-    have hint : Integrable (fun u : ℝ ↦ Real.exp (-u ^ 2)) := by
-      simpa using integrable_exp_neg_mul_sq (b := 1) one_pos
-    rcases le_total 0 (z / √2) with hz | hz
-    · rw [intervalIntegral.integral_of_le hz]
-      have hunion : Ioi (0 : ℝ) = Ioc 0 (z / √2) ∪ Ioi (z / √2) :=
-        (Ioc_union_Ioi_eq_Ioi hz).symm
-      rw [hunion, setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-        hint.integrableOn hint.integrableOn]
-      ring
-    · rw [intervalIntegral.integral_of_ge hz]
-      have hunion : Ioi (z / √2) = Ioc (z / √2) 0 ∪ Ioi 0 :=
-        (Ioc_union_Ioi_eq_Ioi hz).symm
-      rw [hunion, setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-        hint.integrableOn hint.integrableOn]
-      ring
-  have hgauss : (∫ u in Ioi (0 : ℝ), Real.exp (-u ^ 2)) = √Real.pi / 2 := by
-    simpa using integral_gaussian_Ioi 1
-  have herf :
-      (∫ u in (0 : ℝ)..(z / √2), Real.exp (-u ^ 2)) =
-        √Real.pi / 2 * TauCeti.Real.erf (z / √2) := by
-    have hπ : √Real.pi ≠ 0 := Real.sqrt_ne_zero'.mpr Real.pi_pos
-    rw [TauCeti.Real.erf_def]
-    field_simp
-  rw [hcomplete, hscale, hshift, hsplit, hgauss, herf, Real.sqrt_div Real.pi_pos.le]
-  have h2 : √2 ≠ 0 := hsqrt2.ne'
-  field_simp
-  rw [Real.sq_sqrt two_pos.le]
-
-/-- **Gradshteyn and Ryzhik (2007), Equation 9.254.1** (in terms of `TauCeti.Real.erf`):
-$$D_{-1}(z) = \sqrt{\frac{\pi}{2}}\, e^{z^2 / 4}
-  \left(1 - \mathrm{erf}\left(\frac{z}{\sqrt{2}}\right)\right).$$ -/
-theorem parabolicCylinderDNeg_one_eq_erf (z : ℝ) :
-    parabolicCylinderDNeg 1 z =
-      √(Real.pi / 2) * Real.exp (z ^ 2 / 4) * (1 - TauCeti.Real.erf (z / √2)) := by
-  rw [parabolicCylinderDNeg_def, Real.Gamma_one, div_one]
-  have hcongr :
-      (∫ t in Ioi (0 : ℝ), t ^ ((1 : ℝ) - 1) * Real.exp (-t ^ 2 / 2 - z * t)) =
-        ∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 2 / 2 - z * t) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    simp
-  rw [hcongr, integral_exp_neg_half_sq_sub]
-  have hexp : Real.exp (-z ^ 2 / 4) * Real.exp (z ^ 2 / 2) = Real.exp (z ^ 2 / 4) := by
-    rw [← Real.exp_add]
+  rw [parabolicCylinderDNeg, ite_eq_left_of_eq_true _ _ (eq_true hν), Complex.ofReal_zero,
+    Complex.parabolicCylinderU_zero]
+  have harg1 : -(((ν : ℂ) - 1 / 2) / 2 + 1 / 4) = ((-(ν / 2) : ℝ) : ℂ) := by
+    push_cast; ring
+  have harg2 : (3 / 4 : ℂ) + ((ν : ℂ) - 1 / 2) / 2 = (((ν + 1) / 2 : ℝ) : ℂ) := by
+    push_cast; ring
+  have h2pow : (2 : ℂ) ^ ((-(ν / 2) : ℝ) : ℂ) = ((2 ^ (-(ν / 2)) : ℝ) : ℂ) := by
+    rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_cast, ← Complex.ofReal_cpow (by norm_num)]
+  rw [harg1, harg2, h2pow, Complex.Gamma_ofReal]
+  have hcast : (Real.sqrt Real.pi : ℂ) * ((2 ^ (-(ν / 2)) : ℝ) : ℂ) /
+        (Real.Gamma ((ν + 1) / 2) : ℂ) =
+      ((Real.sqrt Real.pi * 2 ^ (-(ν / 2)) / Real.Gamma ((ν + 1) / 2) : ℝ) : ℂ) := by
+    push_cast; rfl
+  rw [hcast, Complex.ofReal_re]
+  have hdup := Real.Gamma_mul_Gamma_add_half (ν / 2)
+  rw [show ν / 2 + 1 / 2 = (ν + 1) / 2 by ring, show 2 * (ν / 2) = ν by ring] at hdup
+  have hGν : Real.Gamma ν ≠ 0 := (Real.Gamma_pos_of_pos hν).ne'
+  have hG1 : Real.Gamma ((ν + 1) / 2) ≠ 0 :=
+    (Real.Gamma_pos_of_pos (by linarith)).ne'
+  rw [div_eq_div_iff hG1 hGν]
+  have hpow : (2 : ℝ) ^ (-(ν / 2)) = (2 : ℝ) ^ (ν / 2 - 1) * (2 : ℝ) ^ (1 - ν) := by
+    rw [← Real.rpow_add two_pos]
     congr 1
     ring
   calc
-    Real.exp (-z ^ 2 / 4) *
-        (√(Real.pi / 2) * Real.exp (z ^ 2 / 2) * (1 - TauCeti.Real.erf (z / √2)))
-      = √(Real.pi / 2) * (Real.exp (-z ^ 2 / 4) * Real.exp (z ^ 2 / 2)) *
-          (1 - TauCeti.Real.erf (z / √2)) := by ring
-    _ = √(Real.pi / 2) * Real.exp (z ^ 2 / 4) * (1 - TauCeti.Real.erf (z / √2)) := by
-        rw [hexp]
+    Real.sqrt Real.pi * 2 ^ (-(ν / 2)) * Real.Gamma ν
+      = 2 ^ (ν / 2 - 1) * (Real.Gamma ν * 2 ^ (1 - ν) * Real.sqrt Real.pi) := by
+          rw [hpow]; ring
+    _ = 2 ^ (ν / 2 - 1) * (Real.Gamma (ν / 2) * Real.Gamma ((ν + 1) / 2)) := by rw [hdup]
+    _ = 2 ^ (ν / 2 - 1) * Real.Gamma (ν / 2) * Real.Gamma ((ν + 1) / 2) := by ring
 
 /-- **Gradshteyn and Ryzhik (2007), Equation 9.254.1** (in terms of `TauCeti.Real.erfc`):
 $$D_{-1}(z) = \sqrt{\frac{\pi}{2}}\, e^{z^2 / 4}\,
@@ -383,7 +334,23 @@ $$D_{-1}(z) = \sqrt{\frac{\pi}{2}}\, e^{z^2 / 4}\,
 theorem parabolicCylinderDNeg_one_eq_erfc (z : ℝ) :
     parabolicCylinderDNeg 1 z =
       √(Real.pi / 2) * Real.exp (z ^ 2 / 4) * TauCeti.Real.erfc (z / √2) := by
-  rw [parabolicCylinderDNeg_one_eq_erf, TauCeti.Real.erfc_def]
+  rw [parabolicCylinderDNeg, ite_eq_left_of_eq_true _ _ (eq_true zero_lt_one),
+    show ((1 : ℝ) : ℂ) - 1 / 2 = (1 / 2 : ℂ) by norm_num,
+    Complex.parabolicCylinderU_half_ofReal]
+  have hcast : Complex.exp ((z : ℂ) ^ 2 / 4) * (Real.sqrt (Real.pi / 2) : ℂ) *
+        (TauCeti.Real.erfc (z / √2) : ℂ) =
+      ((√(Real.pi / 2) * Real.exp (z ^ 2 / 4) * TauCeti.Real.erfc (z / √2) : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [hcast, Complex.ofReal_re]
+
+/-- **Gradshteyn and Ryzhik (2007), Equation 9.254.1** (in terms of `TauCeti.Real.erf`):
+$$D_{-1}(z) = \sqrt{\frac{\pi}{2}}\, e^{z^2 / 4}
+  \left(1 - \mathrm{erf}\left(\frac{z}{\sqrt{2}}\right)\right).$$ -/
+theorem parabolicCylinderDNeg_one_eq_erf (z : ℝ) :
+    parabolicCylinderDNeg 1 z =
+      √(Real.pi / 2) * Real.exp (z ^ 2 / 4) * (1 - TauCeti.Real.erf (z / √2)) := by
+  rw [parabolicCylinderDNeg_one_eq_erfc, TauCeti.Real.erfc_def]
 
 /-- Special value $D_{-1}(0) = \sqrt{\pi / 2}$ at the origin. -/
 @[simp]

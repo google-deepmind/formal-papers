@@ -380,14 +380,14 @@ theorem continuous_gibbsSoftmin [Nonempty α] (ε : ℝ) : Continuous (gibbsSoft
   rw [show gibbsSoftmin (α := α) ε = fun c ↦ -ε * Real.log (∑ a : α, Real.exp (-c a / ε)) from
     funext (gibbsSoftmin_eq ε)]
   exact continuous_const.mul (Continuous.log hsum fun c ↦
-    (Finset.sum_exp_pos (Finset.univ_nonempty (α := α)) fun a ↦ -c a / ε).ne')
+    (Finset.sum_exp_pos Finset.univ (Finset.univ_nonempty (α := α)) fun a ↦ -c a / ε).ne')
 
 /-- Pointwise continuity of `c ↦ gibbsPolicy ε c a` on nonempty `α`. -/
 theorem continuous_gibbsPolicy_apply [Nonempty α] (ε : ℝ) (a : α) :
     Continuous (fun c : α → ℝ ↦ gibbsPolicy ε c a) :=
   (show Continuous (fun c : α → ℝ ↦ Real.exp (-c a / ε)) by fun_prop).div
     (continuous_finsetSum Finset.univ fun _ _ ↦ by fun_prop) fun c ↦
-      (Finset.sum_exp_pos (Finset.univ_nonempty (α := α)) fun a' ↦ -c a' / ε).ne'
+      (Finset.sum_exp_pos Finset.univ (Finset.univ_nonempty (α := α)) fun a' ↦ -c a' / ε).ne'
 
 /-- Continuity of `gibbsPolicy ε : (α → ℝ) → (α → ℝ)` on nonempty `α`. -/
 theorem continuous_gibbsPolicy [Nonempty α] (ε : ℝ) : Continuous (gibbsPolicy (α := α) ε) :=

@@ -31,6 +31,11 @@ Kowalski–Słomczyńska Lemma 2.3
   `ComplPseudocomplementedLattice.LeeAlgebra.spectrumOrderIso`,
   `ComplPseudocomplementedLattice.LeeAlgebra.dualLeePosetEquiv`,
   `FirstOrder.Language.holds_splittingQuasiIdentity_iff_not_exists_surjective_ppMorphism`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -71,6 +71,8 @@ collisions.
 - Arnur Nigmetov and Dmitriy Morozov, *Topological optimization with big steps*,
   Discrete & Computational Geometry **72** (2024), no. 1, 310–344,
   doi:10.1007/s00454-023-00613-x, arXiv:2203.16748.
+* Tamal K. Dey, Tao Hou, Dmitriy Morozov, *Apex Representatives*, arXiv:2502.17704 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -461,17 +463,17 @@ theorem isUnit_reduceMatrixV {N : ℕ} {K : Type*} [Field K]
 
 private lemma col_reducePrefixPair_of_le {N : ℕ} {K : Type*} [Field K]
     (D : Matrix (Fin N) (Fin N) K) :
-    ∀ (m : ℕ) {j : Fin N}, m ≤ j.1 →
+    ∀ (m : ℕ) {j : Fin N}, m ≤ j.val →
       (reducePrefixPair D m).1.col j = D.col j ∧
         (reducePrefixPair D m).2.col j = (1 : Matrix (Fin N) (Fin N) K).col j
   | 0, _, _ => by
       rw [reducePrefixPair_zero]
       exact ⟨rfl, rfl⟩
   | m + 1, j, hmj => by
-      have hm : m < N := lt_of_le_of_lt (Nat.le_of_succ_le hmj) j.2
+      have hm : m < N := lt_of_le_of_lt (Nat.le_of_succ_le hmj) j.isLt
       rw [reducePrefixPair_succ_of_lt D hm]
       have hne : j ≠ ⟨m, hm⟩ := fun h ↦ by
-        have : j.1 = m := congrArg Fin.val h
+        have : j.val = m := congrArg Fin.val h
         omega
       have ih := col_reducePrefixPair_of_le D m (Nat.le_of_succ_le hmj)
       refine ⟨?_, ?_⟩
@@ -482,7 +484,7 @@ private lemma col_reducePrefixPair_of_le {N : ℕ} {K : Type*} [Field K]
 
 private lemma col_reducePrefixPair_stabilize {N : ℕ} {K : Type*} [Field K]
     (D : Matrix (Fin N) (Fin N) K) (m : ℕ) :
-    ∀ (q : ℕ), m ≤ q → ∀ {j : Fin N}, j.1 < m →
+    ∀ (q : ℕ), m ≤ q → ∀ {j : Fin N}, j.val < m →
       (reducePrefixPair D q).1.col j = (reducePrefixPair D m).1.col j ∧
         (reducePrefixPair D q).2.col j = (reducePrefixPair D m).2.col j
   | 0, hmq, j, hjm => by
@@ -496,7 +498,7 @@ private lemma col_reducePrefixPair_stabilize {N : ℕ} {K : Type*} [Field K]
         by_cases hq : q < N
         · rw [reducePrefixPair_succ_of_lt D hq]
           have hne : j ≠ ⟨q, hq⟩ := fun h ↦ by
-            have : j.1 = q := congrArg Fin.val h
+            have : j.val = q := congrArg Fin.val h
             omega
           refine ⟨?_, ?_⟩
           · rw [reduceStepPair_fst, col_reduceStep_of_ne _ hne]
@@ -563,7 +565,7 @@ private lemma reducePrefixPair_zero_of_col_eq_zero {N : ℕ} {K : Type*} [Field 
             · exact (reducePrefixPair_isUpperUnitriangular D q).isUpperTriangular hki
             · exfalso
               apply hkne
-              have hk_lt_q : k.1 < q := hkj
+              have hk_lt_q : k.val < q := hkj
               have hstab :=
                 (col_reducePrefixPair_stabilize D q N (le_of_lt hq) hk_lt_q).1
               have hred : (reducePrefixPair D q).1.col k = (reduceMatrix D).col k := by
@@ -672,7 +674,7 @@ theorem lazyReduction_lt_of_ne_zero {N : ℕ} {K : Type*} [Field K]
       lowPivot? ((reduceMatrix D).col j₂) = some i₂ →
       ∃ i₁ : Fin N, lowPivot? ((reduceMatrix D).col j₁) = some i₁ ∧ i₂ < i₁ := by
   have hstrong :
-      ∀ (m : ℕ) {j₁ j₂ i₂ : Fin N}, j₂.1 = m → j₁ < j₂ →
+      ∀ (m : ℕ) {j₁ j₂ i₂ : Fin N}, j₂.val = m → j₁ < j₂ →
         (reduceMatrixV D) j₁ j₂ ≠ 0 →
         lowPivot? ((reduceMatrix D).col j₂) = some i₂ →
         ∃ i₁ : Fin N, lowPivot? ((reduceMatrix D).col j₁) = some i₁ ∧ i₂ < i₁ := by
@@ -680,19 +682,21 @@ theorem lazyReduction_lt_of_ne_zero {N : ℕ} {K : Type*} [Field K]
     induction m using Nat.strong_induction_on with
     | ind m ih =>
         intro j₁ j₂ i₂ hm hj hV_ne hp₂
-        let R := (reducePrefixPair D j₂.1).1
-        let V := (reducePrefixPair D j₂.1).2
+        let R := (reducePrefixPair D j₂.val).1
+        let V := (reducePrefixPair D j₂.val).2
         have hstepR : (reduceMatrix D).col j₂ = (reduceColPair R V j₂).1 := by
-          have hstab := (col_reducePrefixPair_stabilize D (j₂.1 + 1) N j₂.2 (Nat.lt_succ_self _)).1
+          have hstab :=
+            (col_reducePrefixPair_stabilize D (j₂.val + 1) N j₂.isLt (Nat.lt_succ_self _)).1
           rw [reduceMatrix_def, ← reducePrefixPair_fst, hstab,
-            reducePrefixPair_succ_of_lt D j₂.2, reduceStepPair_fst, col_reduceStep_self,
+            reducePrefixPair_succ_of_lt D j₂.isLt, reduceStepPair_fst, col_reduceStep_self,
             ← reduceColPair_fst]
         have hstepV : (reduceMatrixV D).col j₂ = (reduceColPair R V j₂).2 := by
-          have hstab := (col_reducePrefixPair_stabilize D (j₂.1 + 1) N j₂.2 (Nat.lt_succ_self _)).2
+          have hstab :=
+            (col_reducePrefixPair_stabilize D (j₂.val + 1) N j₂.isLt (Nat.lt_succ_self _)).2
           rw [reduceMatrixV_def, reduceMatrixPair_def, hstab,
-            reducePrefixPair_succ_of_lt D j₂.2, col_reduceStepPair_snd_self]
+            reducePrefixPair_succ_of_lt D j₂.isLt, col_reduceStepPair_snd_self]
         have hV_init : V.col j₂ j₁ = 0 := by
-          have hpre := (col_reducePrefixPair_of_le D j₂.1 le_rfl).2
+          have hpre := (col_reducePrefixPair_of_le D j₂.val le_rfl).2
           change V.col j₂ j₁ = 0
           rw [hpre, Matrix.col_apply, Matrix.one_apply_ne (ne_of_lt hj)]
         have hp₂' : lowPivot? (reduceColPairFuel R V j₂ (R.col j₂) (V.col j₂) N).1 = some i₂ := by
@@ -703,8 +707,8 @@ theorem lazyReduction_lt_of_ne_zero {N : ℕ} {K : Type*} [Field K]
           exact hV_ne
         obtain ⟨k, hkj₂, hVjk, p, hkp, hi₂p⟩ :=
           exists_col_of_reduceColPairFuel_snd_ne R V j₂ j₁ N (R.col j₂) (V.col j₂) hp₂' hV_ne'
-        have hk_lt_j₂ : k.1 < j₂.1 := hkj₂
-        have hstab_k := col_reducePrefixPair_stabilize D j₂.1 N (le_of_lt j₂.2) hk_lt_j₂
+        have hk_lt_j₂ : k.val < j₂.val := hkj₂
+        have hstab_k := col_reducePrefixPair_stabilize D j₂.val N (le_of_lt j₂.isLt) hk_lt_j₂
         have hRk : R.col k = (reduceMatrix D).col k := by
           rw [reduceMatrix_def, ← reducePrefixPair_fst, hstab_k.1]
         have hVk : V.col k = (reduceMatrixV D).col k := by
@@ -720,10 +724,10 @@ theorem lazyReduction_lt_of_ne_zero {N : ℕ} {K : Type*} [Field K]
           exact hVk_ne (isUpperTriangular_reduceMatrixV D (lt_of_not_ge hlt))
         rcases eq_or_lt_of_le hj₁k with rfl | hj₁k_lt
         · exact ⟨p, hkp_final, hi₂p⟩
-        · obtain ⟨i₁, hp₁, hpi₁⟩ := ih k.1 (hm ▸ hkj₂) rfl hj₁k_lt hVk_ne hkp_final
+        · obtain ⟨i₁, hp₁, hpi₁⟩ := ih k.val (hm ▸ hkj₂) rfl hj₁k_lt hVk_ne hkp_final
           exact ⟨i₁, hp₁, lt_trans hi₂p hpi₁⟩
   intro j₁ j₂ i₂ hj hV_ne hp₂
-  exact hstrong j₂.1 rfl hj hV_ne hp₂
+  exact hstrong j₂.val rfl hj hV_ne hp₂
 
 /-- **Nigmetov–Morozov Lazy Reduction Lemma** (Lemma 1 of Nigmetov–Morozov, 2024):
 if `j₁ < j₂`, `lowPivot? ((reduceMatrix D).col j₁) = some i₁`,

@@ -12,12 +12,18 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 
-import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerAlgebra
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
+import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # Oriented Laplace–Beltrami Eigenbases and Weyl Counting Primitives on Closed Manifolds
@@ -62,6 +68,11 @@ Weyl counting primitives:
 * `TauCeti.Manifold.eigenvalueCounting`, `TauCeti.Manifold.eigenvalueStrictCounting`,
   `TauCeti.Manifold.laplaceEigenvalueCounting`,
   `TauCeti.Manifold.laplaceEigenvalueStrictCounting`: Weyl eigenvalue counting primitives.
+
+## References
+
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,15 +94,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
 private def zeroFormToContinuousMap (α : SmoothForm I M ℝ 0) : C(M, ℝ) :=
-  ⟨fun x ↦ α.1 x 0,
-    (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).continuous⟩
+  ⟨fun x ↦ α.val x 0,
+    (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).continuous⟩
 
 @[simp]
 private lemma zeroFormToContinuousMap_apply (α : SmoothForm I M ℝ 0) (x : M) :
-    zeroFormToContinuousMap α x = α.1 x 0 := (rfl)
+    zeroFormToContinuousMap α x = α.val x 0 := (rfl)
 
 private lemma zeroFormToContinuousMap_ofFunction (f : C^∞⟮I, M; ℝ⟯) :
-    zeroFormToContinuousMap (SmoothForm.ofFunction f) = (f : C(M, ℝ)) := by
+    zeroFormToContinuousMap (SmoothForm.ofFunction f) = ContinuousMap.ofClass f := by
   ext x
   exact congrFun (SmoothForm.ofFunction_apply_zero f) x
 
@@ -108,28 +119,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {m : ℕ} [NeZero m]
 
-omit [T2Space M] [NeZero m] in
+omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [NeZero m] in
 /-- Integral formula for the `L²` inner product of smooth `0`-forms on a compact oriented
 Riemannian manifold. -/
 theorem hodgeInner_zero_eq_integral (o : Manifold.Orientation I M (Fin m))
     (α β : SmoothForm I M ℝ 0) :
-    hodgeInner o α β = ∫ x, (α.1 x 0) * (β.1 x 0) ∂riemannianVolume I M := by
+    hodgeInner o α β = ∫ x, (α.val x 0) * (β.val x 0) ∂riemannianVolume I M := by
   rw [hodgeInner_def]
   have hpt : ∀ x,
-      alternatingFormInner (TangentSpace I x) 0 (α.1 x) (β.1 x) = α.1 x 0 * β.1 x 0 := by
+      alternatingFormInner (TangentSpace I x) 0 (α.val x) (β.val x) = α.val x 0 * β.val x 0 := by
     intro x
     let _ : Unique (Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I x))) 0) :=
-      ⟨⟨⟨∅, by simp⟩⟩, fun s ↦ Subtype.ext (Finset.card_eq_zero.mp s.2)⟩
+      ⟨⟨⟨∅, by simp⟩⟩, fun s ↦ Subtype.ext (Finset.card_eq_zero.mp s.property)⟩
     rw [alternatingFormInner_eq_sum (stdOrthonormalBasis ℝ (TangentSpace I x))]
     change ∑ _ : Set.powersetCard (Fin (Module.finrank ℝ (TangentSpace I x))) 0, _ = _
     rw [Fintype.sum_unique]
     congr 1 <;> (congr 1; ext i; exact i.elim0)
   simp_rw [hpt]
-  have hα : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ α.1 x 0) :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)
-  have hβ : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ β.1 x 0) :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.1 ▸ β.isSmoothForm)
-  exact integralTopForm_smul_riemannianVolumeForm_eq_integral o (hα.continuous.mul hβ.continuous)
+  have hα : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ α.val x 0) :=
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)
+  have hβ : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ β.val x 0) :=
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.val ▸ β.isSmoothForm)
+  exact integralTopForm_smul_riemannianVolumeForm o (hα.continuous.mul hβ.continuous)
+    (HasCompactSupport.of_compactSpace _)
 
 private def preHodgeL2ToLpLinear (o : Manifold.Orientation I M (Fin m)) (h0m : 0 + m = m) :
     PreHodgeL2 o h0m →ₗ[ℝ] Lp ℝ 2 (riemannianVolume I M) where
@@ -186,23 +199,24 @@ private lemma denseRange_preHodgeL2ToLpLinear
   have hδ_pos : 0 < δ := div_pos (half_pos hε) (by positivity)
   obtain ⟨g, hg, _⟩ :=
     f.continuous.exists_contMDiff_approx I (⊤ : ℕ∞) continuous_const (fun _ ↦ hδ_pos)
-  have hg_norm : ‖(g : C(M, ℝ)) - f‖ ≤ δ := by
+  let gC : C(M, ℝ) := ContinuousMap.ofClass g
+  have hg_norm : ‖gC - f‖ ≤ δ := by
     rw [ContinuousMap.norm_le _ hδ_pos.le]
     intro x
     exact (hg x).le
-  have hTg : ‖T (g : C(M, ℝ)) - T f‖ < ε / 2 := by
-    calc ‖T (g : C(M, ℝ)) - T f‖ = ‖T ((g : C(M, ℝ)) - f)‖ := by rw [← map_sub]
-      _ ≤ ‖T‖ * ‖(g : C(M, ℝ)) - f‖ := T.le_opNorm _
+  have hTg : ‖T gC - T f‖ < ε / 2 := by
+    calc ‖T gC - T f‖ = ‖T (gC - f)‖ := by rw [← map_sub]
+      _ ≤ ‖T‖ * ‖gC - f‖ := T.le_opNorm _
       _ ≤ ‖T‖ * δ := mul_le_mul_of_nonneg_left hg_norm (norm_nonneg T)
       _ < (‖T‖ + 1) * δ := mul_lt_mul_of_pos_right (lt_add_one ‖T‖) hδ_pos
       _ = ε / 2 := by dsimp [δ]; field_simp
   refine ⟨toPreHodgeL2 o h0m (SmoothForm.ofFunction g), ?_⟩
   have heq : preHodgeL2ToLpLinear o h0m (toPreHodgeL2 o h0m (SmoothForm.ofFunction g)) =
-      T (g : C(M, ℝ)) := by
+      T gC := by
     simp only [preHodgeL2ToLpLinear, LinearMap.coe_mk, AddHom.coe_mk, ofPreHodgeL2_toPreHodgeL2,
-      zeroFormToContinuousMap_ofFunction, T]
+      zeroFormToContinuousMap_ofFunction, T, gC]
   rw [heq, dist_eq_norm]
-  have htri : ‖v - T (g : C(M, ℝ))‖ ≤ ‖v - T f‖ + ‖T f - T (g : C(M, ℝ))‖ :=
+  have htri : ‖v - T gC‖ ≤ ‖v - T f‖ + ‖T f - T gC‖ :=
     norm_sub_le_norm_sub_add_norm_sub _ _ _
   have hTf : ‖v - T f‖ < ε / 2 := by simpa only [dist_eq_norm] using hf
   rw [norm_sub_rev (T f)] at htri
@@ -242,8 +256,8 @@ theorem hodgeL2ZeroEquivLp_toH (o : Manifold.Orientation I M (Fin m)) (h0m : 0 +
     (α : SmoothForm I M ℝ 0) :
     hodgeL2ZeroEquivLp o h0m (toH o h0m α) =
       ContinuousMap.toLp 2 (riemannianVolume I M) ℝ
-        ⟨fun x ↦ α.1 x 0, (isSmoothForm_ofFunction_iff.1
-          (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).continuous⟩ := by
+        ⟨fun x ↦ α.val x 0, (isSmoothForm_ofFunction_iff.1
+          (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).continuous⟩ := by
   rw [toH_apply]
   refine (LinearMap.extendOfNorm_eq UniformSpace.Completion.denseRange_coe
     ⟨1, norm_preHodgeL2ToLpLinear_le o h0m⟩ (toPreHodgeL2 o h0m α)).trans ?_
@@ -253,7 +267,7 @@ theorem hodgeL2ZeroEquivLp_toH (o : Manifold.Orientation I M (Fin m)) (h0m : 0 +
 theorem hodgeL2ZeroEquivLp_toH_ofFunction (o : Manifold.Orientation I M (Fin m)) (h0m : 0 + m = m)
     (f : C^∞⟮I, M; ℝ⟯) :
     hodgeL2ZeroEquivLp o h0m (toH o h0m (SmoothForm.ofFunction f)) =
-      ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (f : C(M, ℝ)) := by
+      ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass f) := by
   rw [hodgeL2ZeroEquivLp_toH]
   congr 1
   ext x
@@ -261,7 +275,7 @@ theorem hodgeL2ZeroEquivLp_toH_ofFunction (o : Manifold.Orientation I M (Fin m))
 
 theorem hodgeL2ZeroEquivLp_ae_eq (o : Manifold.Orientation I M (Fin m)) (h0m : 0 + m = m)
     (α : SmoothForm I M ℝ 0) :
-    hodgeL2ZeroEquivLp o h0m (toH o h0m α) =ᵐ[riemannianVolume I M] fun x ↦ α.1 x 0 := by
+    hodgeL2ZeroEquivLp o h0m (toH o h0m α) =ᵐ[riemannianVolume I M] fun x ↦ α.val x 0 := by
   rw [hodgeL2ZeroEquivLp_toH]
   exact ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) _ _
 
@@ -485,85 +499,18 @@ theorem smoothForm_zero_eigen_to_fun
     {m : ℕ} (o : Manifold.Orientation I M (Fin m)) (h0m : 0 + m = m)
     (α : SmoothForm I M ℝ 0) (lam : ℝ)
     (hα_lap : SmoothForm.hodgeLaplacian o h0m α = lam • α) :
-    let φ : M → ℝ := fun x ↦ α.1 x 0
+    let φ : M → ℝ := fun x ↦ α.val x 0
     ContMDiff I 𝓘(ℝ) ∞ φ ∧ ∀ x : M, laplaceBeltrami I φ x = -lam * φ x := by
   intro φ
   have hφ_sm : ContMDiff I 𝓘(ℝ) ∞ φ :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)
   refine ⟨hφ_sm, fun x ↦ ?_⟩
   have h1 := congrFun (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o h0m α) x
-  have h2 := congrArg (fun γ : SmoothForm I M ℝ 0 ↦ γ.1 x 0) hα_lap
+  have h2 := congrArg (fun γ : SmoothForm I M ℝ 0 ↦ γ.val x 0) hα_lap
   have h3 := congrFun (congrArg DFunLike.coe h1) (0 : Fin 0 → TangentSpace I x)
   simp only [RoughForm.ofFunction_apply, Pi.neg_apply] at h2 h3
   have h4 : -laplaceBeltrami I φ x = lam * φ x := h3.symm.trans h2
   linarith
-
-private lemma finite_setOf_le_of_orthonormal_compact_diag
-    {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℝ H']
-    {s : Type*} (v : s → H') (hv_norm : ∀ x, ‖v x‖ = 1)
-    (hv_orth : ∀ x y, x ≠ y → ⟪v x, v y⟫_ℝ = 0)
-    (S : H' →L[ℝ] H') (hS : IsCompactOperator S)
-    (f : s → ℝ) (hf_nonneg : ∀ x, 0 ≤ f x)
-    (hSx : ∀ x, S (v x) = (f x + 1)⁻¹ • v x) (R : ℝ) :
-    {x : s | f x ≤ R}.Finite := by
-  classical
-  let c : ℝ := (max R 0 + 1)⁻¹
-  have hc_pos : 0 < c := inv_pos.mpr (by positivity)
-  have hcomp : IsCompact (closure ((S : H' →ₗ[ℝ] H') '' Metric.ball 0 2)) :=
-    (isCompactOperator_iff_isCompact_closure_image_ball
-      (S : H' →ₗ[ℝ] H') (by norm_num)).mp hS
-  obtain ⟨t, ht_fin, ht⟩ :=
-    Metric.totallyBounded_iff.mp hcomp.totallyBounded (c / 2) (half_pos hc_pos)
-  let A : Set s := {x : s | f x ≤ R}
-  have hmem_cov : ∀ x : A, ∃ z ∈ t, S (v x.1) ∈ Metric.ball z (c / 2) := by
-    rintro ⟨x, hx⟩
-    have hsb : S (v x) ∈ closure ((S : H' →ₗ[ℝ] H') '' Metric.ball 0 2) :=
-      subset_closure ⟨v x, mem_ball_zero_iff.mpr (by rw [hv_norm x]; norm_num), rfl⟩
-    have hcov := ht hsb
-    simp only [Set.mem_iUnion, exists_prop] at hcov
-    exact hcov
-  choose idx hidx_mem hidx_ball using hmem_cov
-  have hidx_inj : Function.Injective idx := by
-    rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
-    by_contra hne
-    have hne' : x ≠ y := fun h ↦ hne (Subtype.ext h)
-    have hbx : c ≤ ‖S (v x)‖ := by
-      rw [hSx x, norm_smul,
-        Real.norm_of_nonneg (inv_nonneg.mpr (add_nonneg (hf_nonneg x) zero_le_one)),
-        hv_norm x, mul_one]
-      exact inv_anti₀ (add_pos_of_nonneg_of_pos (hf_nonneg x) zero_lt_one)
-        (add_le_add_left ((mem_ofPred_eq.mp hx).trans (le_max_left R 0)) 1)
-    have hby : c ≤ ‖S (v y)‖ := by
-      rw [hSx y, norm_smul,
-        Real.norm_of_nonneg (inv_nonneg.mpr (add_nonneg (hf_nonneg y) zero_le_one)),
-        hv_norm y, mul_one]
-      exact inv_anti₀ (add_pos_of_nonneg_of_pos (hf_nonneg y) zero_lt_one)
-        (add_le_add_left ((mem_ofPred_eq.mp hy).trans (le_max_left R 0)) 1)
-    have horth : ⟪S (v x), S (v y)⟫_ℝ = 0 := by
-      rw [hSx x, hSx y, inner_smul_left, inner_smul_right, hv_orth x y hne', mul_zero, mul_zero]
-    have hpyth : ‖S (v x) - S (v y)‖ ^ 2 = ‖S (v x)‖ ^ 2 + ‖S (v y)‖ ^ 2 := by
-      rw [norm_sub_sq_real, horth, mul_zero, sub_zero]
-    have htri : dist (S (v x)) (S (v y)) < c := by
-      have h1 := hidx_ball ⟨x, hx⟩
-      have h2 := hidx_ball ⟨y, hy⟩
-      rw [hxy] at h1
-      calc dist (S (v x)) (S (v y))
-          ≤ dist (S (v x)) (idx ⟨y, hy⟩) + dist (idx ⟨y, hy⟩) (S (v y)) :=
-            dist_triangle _ _ _
-        _ < c / 2 + c / 2 := add_lt_add h1 (by rwa [dist_comm])
-        _ = c := add_halves c
-    rw [dist_eq_norm] at htri
-    have hsq1 : c ^ 2 + c ^ 2 ≤ ‖S (v x)‖ ^ 2 + ‖S (v y)‖ ^ 2 :=
-      add_le_add (sq_le_sq' (by linarith only [hc_pos, hbx]) hbx)
-        (sq_le_sq' (by linarith only [hc_pos, hby]) hby)
-    have hsq2 : ‖S (v x) - S (v y)‖ ^ 2 < c ^ 2 :=
-      sq_lt_sq' (by linarith only [norm_nonneg (S (v x) - S (v y)), htri]) htri
-    have hc2 : 0 < c ^ 2 := sq_pos_of_pos hc_pos
-    linarith only [hpyth, hsq1, hsq2, hc2]
-  have _ : Finite t := ht_fin
-  have _ : Finite A := Finite.of_injective (fun a ↦ (⟨idx a, hidx_mem a⟩ : t))
-    fun a₁ a₂ h ↦ hidx_inj (congrArg Subtype.val h)
-  exact Set.toFinite A
 
 /-- Finiteness of sublevel sets for eigenvalues of a diagonal compact operator on an
 orthonormal basis. -/
@@ -572,9 +519,14 @@ theorem finite_setOf_le_of_compact_diag
     {s : Type*} (b : HilbertBasis s ℝ H') (S : H' →L[ℝ] H') (hS : IsCompactOperator S)
     (f : s → ℝ) (hf_nonneg : ∀ x, 0 ≤ f x)
     (hSx : ∀ x, S (b x) = (f x + 1)⁻¹ • b x) (R : ℝ) :
-    {x : s | f x ≤ R}.Finite :=
-  finite_setOf_le_of_orthonormal_compact_diag b b.orthonormal.norm_eq_one
-    (fun _ _ hxy ↦ b.orthonormal.inner_eq_zero hxy) S hS f hf_nonneg hSx R
+    {x : s | f x ≤ R}.Finite := by
+  have hδ : 0 < (max R 0 + 1)⁻¹ := inv_pos.mpr (by positivity)
+  refine (hS.finite_setOf_le_norm_of_orthonormal (T := (S : H' →ₗ[ℝ] H'))
+    b.orthonormal hSx hδ).subset fun x hx ↦ ?_
+  rw [mem_ofPred_eq] at hx ⊢
+  rw [Real.norm_of_nonneg (inv_nonneg.mpr (add_nonneg (hf_nonneg x) zero_le_one))]
+  exact inv_anti₀ (add_pos_of_nonneg_of_pos (hf_nonneg x) zero_lt_one)
+    (add_le_add_left (hx.trans (le_max_left R 0)) 1)
 
 /-- Enumerate an infinite type `s` into `ℕ ≃ s` so that `f ∘ e` is monotone whenever every
 sublevel set `{x : s | f x ≤ R}` is finite. -/
@@ -582,129 +534,17 @@ theorem exists_equiv_monotone_of_finite_sublevel
     {s : Type*} [Infinite s] (f : s → ℝ)
     (hfin : ∀ R : ℝ, {x : s | f x ≤ R}.Finite) :
     ∃ e : ℕ ≃ s, Monotone (f ∘ e) ∧ Tendsto (f ∘ e) atTop atTop := by
-  classical
-  let step : ∀ n : ℕ, (Fin n → s) → s := fun n v ↦
-    let chosen : Finset s := Finset.univ.image v
-    let x₀ : s := (Infinite.exists_notMem_finset chosen).choose
-    have hx₀ : x₀ ∉ chosen := (Infinite.exists_notMem_finset chosen).choose_spec
-    let F : Set s := {x : s | f x ≤ f x₀ ∧ x ∉ chosen}
-    have hF_fin : F.Finite := (hfin (f x₀)).subset fun _ hx ↦ hx.1
-    have hx₀_mem : x₀ ∈ hF_fin.toFinset := hF_fin.mem_toFinset.mpr ⟨le_rfl, hx₀⟩
-    (Finset.exists_min_image hF_fin.toFinset f ⟨x₀, hx₀_mem⟩).choose
-  have hstep_spec : ∀ (n : ℕ) (v : Fin n → s),
-      (∀ j : Fin n, v j ≠ step n v) ∧
-      (∀ y : s, (∀ j : Fin n, v j ≠ y) → f (step n v) ≤ f y) := by
-    intro n v
-    dsimp only [step]
-    set chosen : Finset s := Finset.univ.image v
-    set x₀ : s := (Infinite.exists_notMem_finset chosen).choose
-    have hx₀ : x₀ ∉ chosen := (Infinite.exists_notMem_finset chosen).choose_spec
-    set F : Set s := {x : s | f x ≤ f x₀ ∧ x ∉ chosen}
-    have hF_fin : F.Finite := (hfin (f x₀)).subset fun _ hx ↦ hx.1
-    have hx₀_mem : x₀ ∈ hF_fin.toFinset := hF_fin.mem_toFinset.mpr ⟨le_rfl, hx₀⟩
-    have hmin := (Finset.exists_min_image hF_fin.toFinset f ⟨x₀, hx₀_mem⟩).choose_spec
-    set xmin := (Finset.exists_min_image hF_fin.toFinset f ⟨x₀, hx₀_mem⟩).choose
-    have hxmin_F : xmin ∈ F := hF_fin.mem_toFinset.mp hmin.1
-    refine ⟨fun j hEq ↦ hxmin_F.2 (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, hEq⟩), fun y hy ↦ ?_⟩
-    have hy_chosen : y ∉ chosen := by
-      intro hmem
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hmem
-      exact hy j rfl
-    by_cases hy0 : f y ≤ f x₀
-    · exact hmin.2 y (hF_fin.mem_toFinset.mpr ⟨hy0, hy_chosen⟩)
-    · exact hxmin_F.1.trans (lt_of_not_ge hy0).le
-  let seq : ∀ n : ℕ, Fin n → s :=
-    Nat.rec (motive := fun n ↦ Fin n → s) Fin.elim0
-      (fun n v ↦ Fin.snoc (α := fun _ ↦ s) v (step n v))
-  let eFun : ℕ → s := fun n ↦ seq (n + 1) (Fin.last n)
-  have hseq_self : ∀ n : ℕ, step n (seq n) = eFun n := fun n ↦
-    (Fin.snoc_last (α := fun _ ↦ s) (step n (seq n)) (seq n)).symm
-  have hseq_eq : ∀ (n : ℕ) (j : Fin n), seq n j = eFun j.1 := by
-    intro n
-    induction n with
-    | zero => intro j; exact j.elim0
-    | succ n ih =>
-      intro j
-      have hlast : seq (n + 1) (Fin.last n) = eFun (Fin.last n).1 := by
-        rw [Fin.val_last, ← hseq_self n]
-        exact Fin.snoc_last (α := fun _ ↦ s) (step n (seq n)) (seq n)
-      refine Fin.lastCases (motive := fun k : Fin (n + 1) ↦ seq (n + 1) k = eFun k.1)
-        hlast (fun i : Fin n ↦ ?_) j
-      change Fin.snoc (α := fun _ ↦ s) (seq n) (step n (seq n)) i.castSucc = eFun i.castSucc.1
-      rw [Fin.snoc_castSucc, Fin.val_castSucc]
-      exact ih i
-  have he_ne : ∀ j n : ℕ, j < n → eFun j ≠ eFun n := fun j n hjn ↦ by
-    have h1 := (hstep_spec n (seq n)).1 ⟨j, hjn⟩
-    rwa [hseq_eq n ⟨j, hjn⟩, hseq_self n] at h1
-  have he_min : ∀ (n : ℕ) (y : s), (∀ j < n, eFun j ≠ y) → f (eFun n) ≤ f y := fun n y hy ↦ by
-    have h2 := (hstep_spec n (seq n)).2 y fun j ↦ by
-      rw [hseq_eq n j]
-      exact hy j.1 j.2
-    rwa [hseq_self n] at h2
-  have he_inj : Function.Injective eFun := by
-    intro j k hjk
-    rcases lt_trichotomy j k with hlt | rfl | hgt
-    · exact absurd hjk (he_ne j k hlt)
-    · rfl
-    · exact absurd hjk.symm (he_ne k j hgt)
-  have he_mono : Monotone (f ∘ eFun) := by
-    intro m n hmn
-    exact he_min m (eFun n) (fun j hjm ↦ he_ne j n (lt_of_lt_of_le hjm hmn))
-  have he_tend : Tendsto (f ∘ eFun) atTop atTop := by
-    rw [Filter.tendsto_atTop_atTop]
-    intro R
-    have hsub_fin : {n : ℕ | f (eFun n) ≤ R}.Finite :=
-      (hfin R).preimage he_inj.injOn
-    obtain ⟨N, hN⟩ := hsub_fin.bddAbove
-    refine ⟨N + 1, fun n hn ↦ ?_⟩
-    by_contra! hlt
-    have hmem : n ∈ {n : ℕ | f (eFun n) ≤ R} := hlt.le
-    have hnN : n ≤ N := hN hmem
-    omega
-  have he_surj : Function.Surjective eFun := by
-    intro y
-    by_contra hy
-    have hall_ne : ∀ n : ℕ, ∀ j < n, eFun j ≠ y := fun _ j _ hEq ↦ hy ⟨j, hEq⟩
-    have hle_y : ∀ n : ℕ, f (eFun n) ≤ f y := fun n ↦ he_min n y (hall_ne n)
-    obtain ⟨N, hN⟩ := Filter.tendsto_atTop_atTop.mp he_tend (f y + 1)
-    have h1 : f y + 1 ≤ f (eFun N) := hN N le_rfl
-    have h2 : f (eFun N) ≤ f y := hle_y N
-    linarith
-  exact ⟨Equiv.ofBijective eFun ⟨he_inj, he_surj⟩, he_mono, he_tend⟩
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le f hfin
+  exact ⟨e, he, TauCeti.tendsto_comp_atTop_of_finite_setOf_le hfin e.injective⟩
 
 /-- Transport and reindex a Hilbert basis along `e : ℕ ≃ s` and a linear isometry equivalence. -/
 theorem hilbertBasis_nat_of_isometryEquiv
     {H₁ H₂ : Type*} [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁]
     [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂] [CompleteSpace H₂]
     {s : Type*} (b : HilbertBasis s ℝ H₁) (e : ℕ ≃ s) (E_equiv : H₁ ≃ₗᵢ[ℝ] H₂) :
-    ∃ bNat : HilbertBasis ℕ ℝ H₂, ∀ k : ℕ, bNat k = E_equiv (b (e k)) := by
-  classical
-  let v : ℕ → H₂ := fun k ↦ E_equiv (b (e k))
-  have hv_ortho : Orthonormal ℝ v := by
-    rw [orthonormal_iff_ite]
-    intro j k
-    simp only [v, E_equiv.inner_map_map]
-    rw [orthonormal_iff_ite.mp b.orthonormal (e j) (e k)]
-    simp [e.injective.eq_iff]
-  have hv_bot : (Submodule.span ℝ (Set.range v))ᗮ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro y hy
-    have hy0 : E_equiv.symm y = 0 := by
-      have hcoord : ∀ x : s, b.repr (E_equiv.symm y) x = 0 := fun x ↦ by
-        rw [b.repr_apply_apply]
-        have hk := (Submodule.mem_orthogonal _ y).mp hy (v (e.symm x))
-          (Submodule.subset_span ⟨_, rfl⟩)
-        dsimp only [v] at hk
-        rw [e.apply_symm_apply, ← E_equiv.symm.inner_map_map, E_equiv.symm_apply_apply] at hk
-        exact hk
-      have hsum0 : (fun x : s ↦ b.repr (E_equiv.symm y) x • b x) = 0 :=
-        funext fun x ↦ by rw [hcoord x, zero_smul]; rfl
-      have hsum := b.hasSum_repr (E_equiv.symm y)
-      rw [hsum0] at hsum
-      exact (hasSum_zero.unique hsum).symm
-    exact E_equiv.symm.injective (by simpa using hy0)
-  exact ⟨HilbertBasis.mkOfOrthogonalEqBot hv_ortho hv_bot,
-    fun k ↦ congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot hv_ortho hv_bot) k⟩
+    ∃ bNat : HilbertBasis ℕ ℝ H₂, ∀ k : ℕ, bNat k = E_equiv (b (e k)) :=
+  ⟨(b.mapₗᵢ E_equiv).reindex e.symm, fun k ↦ by
+    rw [HilbertBasis.reindex_apply, Equiv.symm_symm, HilbertBasis.mapₗᵢ_apply]⟩
 
 /-- **Oriented closed manifold Laplace–Beltrami eigenbasis**: on any nonempty compact boundaryless
 Hausdorff smooth Riemannian manifold `(M, g)` with orientation
@@ -794,7 +634,7 @@ theorem exists_hilbertBasis_laplaceBeltrami_of_orientation
     exact not_finiteDimensional_Lp_riemannianVolume (I := I) (M := M) hdimE ‹_›
   obtain ⟨e, he_mono, he_tendsto⟩ := exists_equiv_monotone_of_finite_sublevel lam hfin
   obtain ⟨bNat, hbNat⟩ := hilbertBasis_nat_of_isometryEquiv b e (hodgeL2ZeroEquivLp o h0m)
-  refine ⟨bNat, lam ∘ e, fun k x ↦ (α (e k)).1 x 0, he_mono, hlam_nonneg (e 0), he_tendsto,
+  refine ⟨bNat, lam ∘ e, fun k x ↦ (α (e k)).val x 0, he_mono, hlam_nonneg (e 0), he_tendsto,
     fun k ↦ (smoothForm_zero_eigen_to_fun o h0m (α (e k)) (lam (e k)) (hα_lap (e k))).1,
     fun k ↦ ?_,
     fun k x ↦ (smoothForm_zero_eigen_to_fun o h0m (α (e k)) (lam (e k)) (hα_lap (e k))).2 x⟩
@@ -825,9 +665,9 @@ theorem bessel_dirichletForm_ineq
     exact real_inner_self_pos.mpr fun h0 ↦ hwne (hJ_inj (h0.trans (map_zero J).symm))
   have hD_nn : D.toBilinForm.IsNonnegOn ⊤ := fun w _ ↦ hD_nonneg w
   have hbdd := LinearMap.BilinForm.bddBelow_courantFischerSet_of_nonneg hD_nn hM_pos k
-  let g : Fin (k + 1) → V := fun j ↦ u j.1
+  let g : Fin (k + 1) → V := fun j ↦ u j.val
   have hg_li : LinearIndependent ℝ g := by
-    have hJb : LinearIndependent ℝ (fun j : Fin (k + 1) ↦ b j.1) :=
+    have hJb : LinearIndependent ℝ (fun j : Fin (k + 1) ↦ b j.val) :=
       b.orthonormal.linearIndependent.comp Fin.val Fin.val_injective
     refine LinearIndependent.of_comp J.toLinearMap ?_
     simpa only [Function.comp_def, ContinuousLinearMap.coe_coe, g, hJu] using hJb
@@ -843,23 +683,23 @@ theorem bessel_dirichletForm_ineq
     obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hw
     have hM_sum : M_form (∑ j : Fin (k + 1), c j • g j) (∑ j : Fin (k + 1), c j • g j) =
         ∑ j : Fin (k + 1), c j ^ 2 := by
-      change ⟪J (∑ j, c j • u j.1), J (∑ j, c j • u j.1)⟫_ℝ = _
+      change ⟪J (∑ j, c j • u j.val), J (∑ j, c j • u j.val)⟫_ℝ = _
       simp only [map_sum, map_smul, hJu, sum_inner, inner_sum, inner_smul_left, inner_smul_right,
         conj_trivial, orthonormal_iff_ite.mp b.orthonormal, Fin.val_inj, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ← sq]
     have hD_sum : D.toBilinForm (∑ j : Fin (k + 1), c j • g j)
         (∑ j : Fin (k + 1), c j • g j) =
-        ∑ j : Fin (k + 1), eig j.1 * c j ^ 2 := by
-      change D (∑ j, c j • u j.1) (∑ j, c j • u j.1) = _
+        ∑ j : Fin (k + 1), eig j.val * c j ^ 2 := by
+      change D (∑ j, c j • u j.val) (∑ j, c j • u j.val) = _
       simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul, heig_eq, hJu,
         orthonormal_iff_ite.mp b.orthonormal, Fin.val_inj, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       refine Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hD_sum, hM_sum, Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    exact mul_le_mul_of_nonneg_right (heig_mono (Nat.lt_succ_iff.mp j.2)) (sq_nonneg (c j))
+    exact mul_le_mul_of_nonneg_right (heig_mono (Nat.lt_succ_iff.mp j.isLt)) (sq_nonneg (c j))
   · refine LinearMap.BilinForm.le_courantFischer_of_forall_ortho_le hM_pos hcf_ne
-      (fun j : Fin k ↦ u j.1) fun w _ horth_fin ↦ ?_
+      (fun j : Fin k ↦ u j.val) fun w _ horth_fin ↦ ?_
     have horth : ∀ j : ℕ, j < k → ⟪b j, J w⟫_ℝ = 0 := fun j hj ↦ by
       have h1 := horth_fin ⟨j, hj⟩
       change ⟪J (u j), J w⟫_ℝ = 0 at h1

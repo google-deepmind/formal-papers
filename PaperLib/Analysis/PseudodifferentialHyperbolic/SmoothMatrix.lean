@@ -348,7 +348,7 @@ theorem clampT_of_mem {T : ℝ} (hT : 0 < T) {t : ℝ} (ht : t ∈ Icc 0 T) :
   simp [clampT, Set.projIcc_of_mem hT.le ht]
 
 theorem clampT_mem {T : ℝ} (hT : 0 < T) (t : ℝ) : clampT hT t ∈ Icc 0 T :=
-  (Set.projIcc 0 T hT.le t).2
+  (Set.projIcc 0 T hT.le t).property
 
 private lemma hasFDerivAt_prodMk_right (t : ℝ) (x : CoordinateSpace d) :
     HasFDerivAt (fun y : CoordinateSpace d ↦ (t, y))

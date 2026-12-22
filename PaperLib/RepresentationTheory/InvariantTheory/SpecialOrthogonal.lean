@@ -32,6 +32,11 @@ have opposite parity, and provides an explicit $3$-dimensional determinantal sha
 - `Matrix.exists_specialOrthogonal_multilinear_not_orthogonal_invariant`: explicit $3$-multilinear
   determinantal witness on $\mathbb{R}^3$ invariant under $SO(3, \mathbb{R})$ but not
   $O(3, \mathbb{R})$.
+
+## References
+
+* Edward Pearce-Crump, *Brauer's Group Equivariant Neural Networks*, arXiv:2212.08630 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ private lemma mul_submatrix_id {m d n : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
 private lemma det_sq_eq_one_of_mem_orthogonalGroup {m : ℕ}
     (g : Matrix.orthogonalGroup (Fin m) ℝ) :
     (g : Matrix (Fin m) (Fin m) ℝ).det ^ 2 = 1 := by
-  have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp g.2)
+  have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).mp g.property)
   rw [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one, ← sq] at h
   exact h
 
@@ -307,7 +312,8 @@ theorem mem_span_gramSubalgebra_mul_minorPoly_iff (m d : ℕ)
           rw [hsub, htpow]; ring
         rw [hL, hR, hQ Z]
       have hc := congrArg (fun q : MvPolynomial (Fin m) ℝ ↦ q.coeff ones) hpoly
-      simpa [MvPolynomial.coeff_monomial, MvPolynomial.coeff_sum, Finset.sum_filter] using hc
+      simpa [MvPolynomial.coeff_monomial, MvPolynomial.coeff_sum, Finset.sum_filter,
+        eq_comm (a := ones)] using hc
     let S := Q.support.filter fun β ↦
       deg β = ones ∧ ∀ a b : Fin m, β (Sum.inr a, Sum.inr b) = 0
     have hS_term : ∀ β ∈ S, ∃ (a : MvPolynomial (Fin m × Fin d) ℝ) (f : Fin m → Fin d),
@@ -364,7 +370,7 @@ theorem mem_span_gramSubalgebra_mul_minorPoly_iff (m d : ℕ)
       rw [hprod_all, ← mul_assoc]
       congr 1
       simp [a]
-    choose a_β f_β ha_β hval_β using fun β : S ↦ hS_term β.1 β.2
+    choose a_β f_β ha_β hval_β using fun β : S ↦ hS_term β.val β.property
     have hP_eq : P = ∑ β : S, ((m.factorial : ℝ)⁻¹ • a_β β) * minorPoly m d (f_β β) := by
       apply MvPolynomial.funext; intro v
       let X : Matrix (Fin m) (Fin d) ℝ := Matrix.of fun r i ↦ v (r, i)
@@ -479,11 +485,11 @@ theorem mem_specialOrthogonalSubalgebra_iff_specialOrthogonalGroup_invariant (m 
       (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) hP
     rintro _ (⟨⟨i, j⟩, rfl⟩ | ⟨f, rfl⟩)
     · have hg_orth : (g : Matrix (Fin m) (Fin m) ℝ) ∈ Matrix.orthogonalGroup (Fin m) ℝ :=
-        (Matrix.mem_specialOrthogonalGroup_iff.mp g.2).1
+        (Matrix.mem_specialOrthogonalGroup_iff.mp g.property).1
       exact (mem_gramSubalgebra_iff_orthogonalGroup_invariant m d (gramPoly m d i j)).mp
         (gramPoly_mem_gramSubalgebra m d i j) ⟨g, hg_orth⟩ X
     · rw [eval_minorPoly, eval_minorPoly, mul_submatrix_id, Matrix.det_mul,
-        (Matrix.mem_specialOrthogonalGroup_iff.mp g.2).2, one_mul]
+        (Matrix.mem_specialOrthogonalGroup_iff.mp g.property).2, one_mul]
   · rcases m with _ | n
     · rw [MvPolynomial.eq_C_of_isEmpty P]
       exact Subalgebra.algebraMap_mem _ _
@@ -514,12 +520,12 @@ theorem mem_specialOrthogonalSubalgebra_iff_specialOrthogonalGroup_invariant (m 
         rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g with hdet | hdet
         · have hg_so : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
-            Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨g.2, hdet⟩
+            Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨g.property, hdet⟩
           have hconj_so : s₀ * (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * s₀ ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ := by
             refine Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨?_, ?_⟩
-            · exact Submonoid.mul_mem _ (Submonoid.mul_mem _ (lastSignOrth n).2 g.2)
-                (lastSignOrth n).2
+            · exact Submonoid.mul_mem _ (Submonoid.mul_mem _ (lastSignOrth n).property g.property)
+                (lastSignOrth n).property
             · rw [Matrix.det_mul, Matrix.det_mul, det_lastSignOrth, hdet]; ring
           have h1 := hinv ⟨g, hg_so⟩ X
           have h2 : MvPolynomial.eval
@@ -536,12 +542,12 @@ theorem mem_specialOrthogonalSubalgebra_iff_specialOrthogonalGroup_invariant (m 
         · have hgs_so : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * s₀ ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
             Matrix.mem_specialOrthogonalGroup_iff.mpr
-              ⟨Submonoid.mul_mem _ g.2 (lastSignOrth n).2,
+              ⟨Submonoid.mul_mem _ g.property (lastSignOrth n).property,
                 by rw [Matrix.det_mul, hdet, det_lastSignOrth]; ring⟩
           have hsg_so : s₀ * (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
             Matrix.mem_specialOrthogonalGroup_iff.mpr
-              ⟨Submonoid.mul_mem _ (lastSignOrth n).2 g.2,
+              ⟨Submonoid.mul_mem _ (lastSignOrth n).property g.property,
                 by rw [Matrix.det_mul, det_lastSignOrth, hdet]; ring⟩
           have h1 : MvPolynomial.eval
               (fun p ↦ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * X) p.1 p.2) P =
@@ -628,81 +634,81 @@ section MultilinearSpecialOrthogonal
 
 private lemma det_update_perm_lt {m k : ℕ} [DecidableEq (Fin (m + 2 * k))]
     (σ : Equiv.Perm (Fin (m + 2 * k))) (v : Fin (m + 2 * k) → Fin m → ℝ)
-    (i : Fin (m + 2 * k)) (hi : (σ.symm i).1 < m) (w : Fin m → ℝ) :
-    (Matrix.of fun a b : Fin m ↦ Function.update v i w (σ ⟨b.1, by omega⟩) a) =
-      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a).updateCol ⟨(σ.symm i).1, hi⟩ w := by
+    (i : Fin (m + 2 * k)) (hi : (σ.symm i).val < m) (w : Fin m → ℝ) :
+    (Matrix.of fun a b : Fin m ↦ Function.update v i w (σ ⟨b.val, by omega⟩) a) =
+      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a).updateCol ⟨(σ.symm i).val, hi⟩ w := by
   ext a b
-  by_cases hb : b = ⟨(σ.symm i).1, hi⟩
+  by_cases hb : b = ⟨(σ.symm i).val, hi⟩
   · subst hb
-    have hσ : σ ⟨(σ.symm i).1, by omega⟩ = i := by
-      rw [show (⟨(σ.symm i).1, by omega⟩ : Fin (m + 2 * k)) = σ.symm i from rfl,
+    have hσ : σ ⟨(σ.symm i).val, by omega⟩ = i := by
+      rw [show (⟨(σ.symm i).val, by omega⟩ : Fin (m + 2 * k)) = σ.symm i from rfl,
         Equiv.apply_symm_apply]
     simp [hσ]
-  · have hσ : σ ⟨b.1, by omega⟩ ≠ i := fun h ↦ hb <| Fin.ext <| by
+  · have hσ : σ ⟨b.val, by omega⟩ ≠ i := fun h ↦ hb <| Fin.ext <| by
       have hv := congrArg Fin.val (σ.symm_apply_eq.mpr h.symm); simpa using hv.symm
     simp [Function.update_of_ne hσ, Matrix.updateCol_ne hb]
 
 private lemma prod_pairing_update_perm_lt {m k : ℕ} [DecidableEq (Fin (m + 2 * k))]
     (σ : Equiv.Perm (Fin (m + 2 * k))) (v : Fin (m + 2 * k) → Fin m → ℝ)
-    (i : Fin (m + 2 * k)) (hi : (σ.symm i).1 < m) (w : Fin m → ℝ) :
-    (∏ r : Fin k, dotProduct (Function.update v i w (σ ⟨m + 2 * r.1, by omega⟩))
-        (Function.update v i w (σ ⟨m + 2 * r.1 + 1, by omega⟩))) =
-      ∏ r : Fin k, dotProduct (v (σ ⟨m + 2 * r.1, by omega⟩))
-        (v (σ ⟨m + 2 * r.1 + 1, by omega⟩)) := by
+    (i : Fin (m + 2 * k)) (hi : (σ.symm i).val < m) (w : Fin m → ℝ) :
+    (∏ r : Fin k, dotProduct (Function.update v i w (σ ⟨m + 2 * r.val, by omega⟩))
+        (Function.update v i w (σ ⟨m + 2 * r.val + 1, by omega⟩))) =
+      ∏ r : Fin k, dotProduct (v (σ ⟨m + 2 * r.val, by omega⟩))
+        (v (σ ⟨m + 2 * r.val + 1, by omega⟩)) := by
   refine Finset.prod_congr rfl fun r _ ↦ ?_
-  have h0 : σ ⟨m + 2 * r.1, by omega⟩ ≠ i := fun h ↦ by
+  have h0 : σ ⟨m + 2 * r.val, by omega⟩ ≠ i := fun h ↦ by
     have hv := congrArg Fin.val (σ.symm_apply_eq.mpr h.symm); simp at hv; omega
-  have h1 : σ ⟨m + 2 * r.1 + 1, by omega⟩ ≠ i := fun h ↦ by
+  have h1 : σ ⟨m + 2 * r.val + 1, by omega⟩ ≠ i := fun h ↦ by
     have hv := congrArg Fin.val (σ.symm_apply_eq.mpr h.symm); simp at hv; omega
   simp [Function.update_of_ne h0, Function.update_of_ne h1]
 
 private lemma det_update_perm_ge {m k : ℕ} [DecidableEq (Fin (m + 2 * k))]
     (σ : Equiv.Perm (Fin (m + 2 * k))) (v : Fin (m + 2 * k) → Fin m → ℝ)
-    (i : Fin (m + 2 * k)) (hi : ¬ (σ.symm i).1 < m) (w : Fin m → ℝ) :
-    (Matrix.of fun a b : Fin m ↦ Function.update v i w (σ ⟨b.1, by omega⟩) a) =
-      Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a := by
+    (i : Fin (m + 2 * k)) (hi : ¬ (σ.symm i).val < m) (w : Fin m → ℝ) :
+    (Matrix.of fun a b : Fin m ↦ Function.update v i w (σ ⟨b.val, by omega⟩) a) =
+      Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a := by
   ext a b
-  have hσ : σ ⟨b.1, by omega⟩ ≠ i := fun h ↦ by
+  have hσ : σ ⟨b.val, by omega⟩ ≠ i := fun h ↦ by
     have hv := congrArg Fin.val (σ.symm_apply_eq.mpr h.symm); simp at hv; omega
   simp [Function.update_of_ne hσ]
 
 private lemma prod_pairing_update_perm_ge {m k : ℕ} [DecidableEq (Fin (m + 2 * k))]
     (σ : Equiv.Perm (Fin (m + 2 * k))) (v : Fin (m + 2 * k) → Fin m → ℝ)
-    (i : Fin (m + 2 * k)) (hi : ¬ (σ.symm i).1 < m) (w : Fin m → ℝ) :
-    (∏ r : Fin k, dotProduct (Function.update v i w (σ ⟨m + 2 * r.1, by omega⟩))
-        (Function.update v i w (σ ⟨m + 2 * r.1 + 1, by omega⟩))) =
+    (i : Fin (m + 2 * k)) (hi : ¬ (σ.symm i).val < m) (w : Fin m → ℝ) :
+    (∏ r : Fin k, dotProduct (Function.update v i w (σ ⟨m + 2 * r.val, by omega⟩))
+        (Function.update v i w (σ ⟨m + 2 * r.val + 1, by omega⟩))) =
       pairingMultilinear m k 1
-        (Function.update (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.1, by omega⟩))
-          ⟨(σ.symm i).1 - m, by omega⟩ w) := by
+        (Function.update (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.val, by omega⟩))
+          ⟨(σ.symm i).val - m, by omega⟩ w) := by
   rw [pairingMultilinear_apply]
   refine Finset.prod_congr rfl fun r _ ↦ ?_
   have hslot : ∀ s : Fin (2 * k),
-      Function.update v i w (σ ⟨m + s.1, by omega⟩) =
-        Function.update (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.1, by omega⟩))
-          ⟨(σ.symm i).1 - m, by omega⟩ w s := fun s ↦ by
-    by_cases hs : s = ⟨(σ.symm i).1 - m, by omega⟩
+      Function.update v i w (σ ⟨m + s.val, by omega⟩) =
+        Function.update (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.val, by omega⟩))
+          ⟨(σ.symm i).val - m, by omega⟩ w s := fun s ↦ by
+    by_cases hs : s = ⟨(σ.symm i).val - m, by omega⟩
     · subst hs
-      have hσ : σ ⟨m + ((σ.symm i).1 - m), by omega⟩ = i := by
-        rw [show (⟨m + ((σ.symm i).1 - m), by omega⟩ : Fin (m + 2 * k)) = σ.symm i from
+      have hσ : σ ⟨m + ((σ.symm i).val - m), by omega⟩ = i := by
+        rw [show (⟨m + ((σ.symm i).val - m), by omega⟩ : Fin (m + 2 * k)) = σ.symm i from
           Fin.ext (by simp only; omega), Equiv.apply_symm_apply]
       simp [hσ]
-    · have hσ : σ ⟨m + s.1, by omega⟩ ≠ i := fun h ↦ hs <| Fin.ext <| by
+    · have hσ : σ ⟨m + s.val, by omega⟩ ≠ i := fun h ↦ hs <| Fin.ext <| by
         have hv := congrArg Fin.val (σ.symm_apply_eq.mpr h.symm)
         simp only at hv ⊢; omega
       simp [Function.update_of_ne hσ, Function.update_of_ne hs]
-  rw [show (⟨m + 2 * r.1 + 1, by omega⟩ : Fin (m + 2 * k)) = ⟨m + (2 * r.1 + 1), by omega⟩ from
+  rw [show (⟨m + 2 * r.val + 1, by omega⟩ : Fin (m + 2 * k)) = ⟨m + (2 * r.val + 1), by omega⟩ from
     Fin.ext (by simp only; omega)]
-  exact congrArg₂ dotProduct (hslot ⟨2 * r.1, by omega⟩) (hslot ⟨2 * r.1 + 1, by omega⟩)
+  exact congrArg₂ dotProduct (hslot ⟨2 * r.val, by omega⟩) (hslot ⟨2 * r.val + 1, by omega⟩)
 
 /-- Determinantal-pairing `(m + 2 * k)`-multilinear functional on `Fin m → ℝ` associated to a
 permutation `σ : Equiv.Perm (Fin (m + 2 * k))`: multiplies the determinant of the first `m`
 permuted vector columns by the product of `k` inner products of the remaining `2 * k` vectors. -/
 def detPairingMultilinear (m k : ℕ) (σ : Equiv.Perm (Fin (m + 2 * k))) :
     MultilinearMap (RingHom.id ℝ) (fun _ : Fin (m + 2 * k) ↦ Fin m → ℝ) ℝ where
-  toFun v := (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a).det *
-    ∏ r : Fin k, dotProduct (v (σ ⟨m + 2 * r.1, by omega⟩)) (v (σ ⟨m + 2 * r.1 + 1, by omega⟩))
+  toFun v := (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a).det *
+    ∏ r : Fin k, dotProduct (v (σ ⟨m + 2 * r.val, by omega⟩)) (v (σ ⟨m + 2 * r.val + 1, by omega⟩))
   map_update_add' := fun {_} v i x y ↦ by
-    by_cases hi : (σ.symm i).1 < m
+    by_cases hi : (σ.symm i).val < m
     · rw [det_update_perm_lt _ _ _ hi, det_update_perm_lt _ _ _ hi, det_update_perm_lt _ _ _ hi,
         prod_pairing_update_perm_lt _ _ _ hi, prod_pairing_update_perm_lt _ _ _ hi,
         prod_pairing_update_perm_lt _ _ _ hi, Matrix.det_updateCol_add, add_mul]
@@ -710,7 +716,7 @@ def detPairingMultilinear (m k : ℕ) (σ : Equiv.Perm (Fin (m + 2 * k))) :
         prod_pairing_update_perm_ge _ _ _ hi, prod_pairing_update_perm_ge _ _ _ hi,
         prod_pairing_update_perm_ge _ _ _ hi, (pairingMultilinear m k 1).map_update_add, mul_add]
   map_update_smul' := fun {_} v i c x ↦ by
-    by_cases hi : (σ.symm i).1 < m
+    by_cases hi : (σ.symm i).val < m
     · rw [det_update_perm_lt _ _ _ hi, det_update_perm_lt _ _ _ hi,
         prod_pairing_update_perm_lt _ _ _ hi, prod_pairing_update_perm_lt _ _ _ hi,
         Matrix.det_updateCol_smul, RingHom.id_apply, smul_eq_mul, mul_assoc]
@@ -723,18 +729,20 @@ def detPairingMultilinear (m k : ℕ) (σ : Equiv.Perm (Fin (m + 2 * k))) :
 theorem detPairingMultilinear_def (m k : ℕ) (σ : Equiv.Perm (Fin (m + 2 * k)))
     (v : Fin (m + 2 * k) → Fin m → ℝ) :
     detPairingMultilinear m k σ v =
-      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a).det *
+      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a).det *
         ∏ r : Fin k,
-          dotProduct (v (σ ⟨m + 2 * r.1, by omega⟩)) (v (σ ⟨m + 2 * r.1 + 1, by omega⟩)) := by rfl
+          dotProduct (v (σ ⟨m + 2 * r.val, by omega⟩)) (v (σ ⟨m + 2 * r.val + 1, by omega⟩)) :=
+              by rfl
 
 /-- Evaluation formula for `Matrix.detPairingMultilinear`. -/
 @[simp, grind =]
 theorem detPairingMultilinear_apply (m k : ℕ) (σ : Equiv.Perm (Fin (m + 2 * k)))
     (v : Fin (m + 2 * k) → Fin m → ℝ) :
     detPairingMultilinear m k σ v =
-      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a).det *
+      (Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a).det *
         ∏ r : Fin k,
-          dotProduct (v (σ ⟨m + 2 * r.1, by omega⟩)) (v (σ ⟨m + 2 * r.1 + 1, by omega⟩)) := by rfl
+          dotProduct (v (σ ⟨m + 2 * r.val, by omega⟩)) (v (σ ⟨m + 2 * r.val + 1, by omega⟩)) :=
+              by rfl
 
 /-- Under the diagonal action of `g : Matrix.orthogonalGroup (Fin m) ℝ`,
 `Matrix.detPairingMultilinear` transforms by `(g : Matrix (Fin m) (Fin m) ℝ).det`. -/
@@ -744,11 +752,11 @@ theorem detPairingMultilinear_orthogonalGroup (m k : ℕ) (σ : Equiv.Perm (Fin 
       (g : Matrix (Fin m) (Fin m) ℝ).det * detPairingMultilinear m k σ v := by
   simp only [detPairingMultilinear_apply]
   have hmat : (Matrix.of fun a b : Fin m ↦
-      ((g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v (σ ⟨b.1, by omega⟩)) a) =
-      (g : Matrix (Fin m) (Fin m) ℝ) * Matrix.of fun a b : Fin m ↦ v (σ ⟨b.1, by omega⟩) a := by
+      ((g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v (σ ⟨b.val, by omega⟩)) a) =
+      (g : Matrix (Fin m) (Fin m) ℝ) * Matrix.of fun a b : Fin m ↦ v (σ ⟨b.val, by omega⟩) a := by
     ext a b; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
   have hpair := pairingMultilinear_orthogonalGroup_invariant m k 1 g
-    (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.1, by omega⟩))
+    (fun t : Fin (2 * k) ↦ v (σ ⟨m + t.val, by omega⟩))
   simp only [pairingMultilinear_apply, Equiv.Perm.coe_one, id_eq] at hpair
   rw [hmat, Matrix.det_mul, mul_assoc]
   congr 2
@@ -759,7 +767,7 @@ theorem detPairingMultilinear_specialOrthogonalGroup_invariant (m k : ℕ)
     (g : Matrix.specialOrthogonalGroup (Fin m) ℝ) (v : Fin (m + 2 * k) → Fin m → ℝ) :
     detPairingMultilinear m k σ (fun i ↦ (g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v i) =
       detPairingMultilinear m k σ v := by
-  obtain ⟨hg_orth, hg_det⟩ := Matrix.mem_specialOrthogonalGroup_iff.mp g.2
+  obtain ⟨hg_orth, hg_det⟩ := Matrix.mem_specialOrthogonalGroup_iff.mp g.property
   rw [detPairingMultilinear_orthogonalGroup m k σ ⟨g, hg_orth⟩ v, hg_det, one_mul]
 
 /-- The set of complete inner-product pairing generators in
@@ -849,11 +857,11 @@ private lemma exists_perm_of_deg_one_local {k : ℕ} {β : Fin (2 * k) × Fin (2
     omega
   let e : Fin k ≃ β.support := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
   let split : Fin k × Fin 2 ≃ Fin (2 * k) :=
-    { toFun := fun ⟨r, b⟩ ↦ ⟨2 * r.1 + b.1, by omega⟩
-      invFun := fun t ↦ (⟨t.1 / 2, by omega⟩, ⟨t.1 % 2, Nat.mod_lt _ (by omega)⟩)
+    { toFun := fun ⟨r, b⟩ ↦ ⟨2 * r.val + b.val, by omega⟩
+      invFun := fun t ↦ (⟨t.val / 2, by omega⟩, ⟨t.val % 2, Nat.mod_lt _ (by omega)⟩)
       left_inv := fun ⟨r, b⟩ ↦ Prod.ext (Fin.ext (by simp; omega)) (Fin.ext (by simp; omega))
       right_inv := fun t ↦ Fin.ext (by simp; omega) }
-  let g : β.support × Fin 2 → Fin (2 * k) := fun ⟨p, b⟩ ↦ if b = 0 then p.1.1 else p.1.2
+  let g : β.support × Fin 2 → Fin (2 * k) := fun ⟨p, b⟩ ↦ if b = 0 then p.val.1 else p.val.2
   have hg_surj : Function.Surjective g := fun i ↦ by
     have hcnt : (Finset.univ.filter fun x : β.support × Fin 2 ↦ g x = i).card = 1 := by
       rw [Finset.card_eq_sum_ones, Finset.sum_filter, Fintype.sum_prod_type]
@@ -881,16 +889,16 @@ private lemma exists_perm_of_deg_one_local {k : ℕ} {β : Fin (2 * k) × Fin (2
   let σ : Equiv.Perm (Fin (2 * k)) := split.symm.trans ((e.prodCongr (Equiv.refl (Fin 2))).trans eg)
   refine ⟨σ, fun m v ↦ ?_⟩
   rw [pairingMultilinear_apply, ← Finset.prod_coe_sort β.support,
-    Finset.prod_congr rfl fun p _ ↦ show dotProduct (v p.1.1) (v p.1.2) ^ (β p.1) =
-      dotProduct (v p.1.1) (v p.1.2) by rw [hval1 p.1 p.2, pow_one],
-    ← Fintype.prod_equiv e (fun r ↦ dotProduct (v (e r).1.1) (v (e r).1.2))
-      (fun p : β.support ↦ dotProduct (v p.1.1) (v p.1.2)) (fun _ ↦ rfl)]
+    Finset.prod_congr rfl fun p _ ↦ show dotProduct (v p.val.1) (v p.val.2) ^ (β p.val) =
+      dotProduct (v p.val.1) (v p.val.2) by rw [hval1 p.val p.property, pow_one],
+    ← Fintype.prod_equiv e (fun r ↦ dotProduct (v (e r).val.1) (v (e r).val.2))
+      (fun p : β.support ↦ dotProduct (v p.val.1) (v p.val.2)) (fun _ ↦ rfl)]
   refine Finset.prod_congr rfl fun r _ ↦ ?_
-  rw [show σ ⟨2 * r.1, by omega⟩ = (e r).1.1 by
-      rw [← show split (r, 0) = ⟨2 * r.1, by omega⟩ from Fin.ext (by simp [split])]
+  rw [show σ ⟨2 * r.val, by omega⟩ = (e r).val.1 by
+      rw [← show split (r, 0) = ⟨2 * r.val, by omega⟩ from Fin.ext (by simp [split])]
       simp [σ, eg, g],
-    show σ ⟨2 * r.1 + 1, by omega⟩ = (e r).1.2 by
-      rw [← show split (r, 1) = ⟨2 * r.1 + 1, by omega⟩ from Fin.ext (by simp [split])]
+    show σ ⟨2 * r.val + 1, by omega⟩ = (e r).val.2 by
+      rw [← show split (r, 1) = ⟨2 * r.val + 1, by omega⟩ from Fin.ext (by simp [split])]
       simp [σ, eg, g]]
 
 private lemma exists_detPairing_of_totDeg_one {m d : ℕ} {f : Fin m → Fin d}
@@ -955,36 +963,38 @@ private lemma exists_detPairing_of_totDeg_one {m d : ℕ} {f : Fin m → Fin d}
   let eU : Fin (2 * k) ≃ U :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hU_card, hdm])).symm
   let β' : Fin (2 * k) × Fin (2 * k) →₀ ℕ :=
-    Finsupp.equivFunOnFinite.symm fun q ↦ β ((eU q.1).1, (eU q.2).1)
+    Finsupp.equivFunOnFinite.symm fun q ↦ β ((eU q.1).val, (eU q.2).val)
   have hdeg' : ∀ q₁ : Fin (2 * k),
       (∑ q₂ : Fin (2 * k), β' (q₁, q₂)) + (∑ q₂ : Fin (2 * k), β' (q₂, q₁)) = 1 := fun q₁ ↦ by
-    have hL : ∑ q₂ : Fin (2 * k), β' (q₁, q₂) = ∑ j : Fin d, β ((eU q₁).1, j) := by
-      change ∑ q₂ : Fin (2 * k), β ((eU q₁).1, (eU q₂).1) = _
-      rw [Fintype.sum_equiv eU _ (fun u : U ↦ β ((eU q₁).1, u.1)) (fun _ ↦ rfl),
-        Finset.sum_coe_sort U (fun j ↦ β ((eU q₁).1, j))]
+    have hL : ∑ q₂ : Fin (2 * k), β' (q₁, q₂) = ∑ j : Fin d, β ((eU q₁).val, j) := by
+      change ∑ q₂ : Fin (2 * k), β ((eU q₁).val, (eU q₂).val) = _
+      rw [Fintype.sum_equiv eU _ (fun u : U ↦ β ((eU q₁).val, u.val)) (fun _ ↦ rfl),
+        Finset.sum_coe_sort U (fun j ↦ β ((eU q₁).val, j))]
       refine Finset.sum_subset (Finset.subset_univ _) fun j _ hjU ↦ ?_
       by_contra hnz
       exact hjU (hsupp_U _ (Finsupp.mem_support_iff.mpr hnz)).2
-    have hR : ∑ q₂ : Fin (2 * k), β' (q₂, q₁) = ∑ j : Fin d, β (j, (eU q₁).1) := by
-      change ∑ q₂ : Fin (2 * k), β ((eU q₂).1, (eU q₁).1) = _
-      rw [Fintype.sum_equiv eU _ (fun u : U ↦ β (u.1, (eU q₁).1)) (fun _ ↦ rfl),
-        Finset.sum_coe_sort U (fun j ↦ β (j, (eU q₁).1))]
+    have hR : ∑ q₂ : Fin (2 * k), β' (q₂, q₁) = ∑ j : Fin d, β (j, (eU q₁).val) := by
+      change ∑ q₂ : Fin (2 * k), β ((eU q₂).val, (eU q₁).val) = _
+      rw [Fintype.sum_equiv eU _ (fun u : U ↦ β (u.val, (eU q₁).val)) (fun _ ↦ rfl),
+        Finset.sum_coe_sort U (fun j ↦ β (j, (eU q₁).val))]
       refine Finset.sum_subset (Finset.subset_univ _) fun j _ hjU ↦ ?_
       by_contra hnz
       exact hjU (hsupp_U _ (Finsupp.mem_support_iff.mpr hnz)).1
     rw [hL, hR]
-    exact hβ_one_of_U (eU q₁).1 (eU q₁).2
+    exact hβ_one_of_U (eU q₁).val (eU q₁).property
   obtain ⟨τ, hτ⟩ := exists_perm_of_deg_one_local hdeg'
   let g_map : Fin (m + 2 * k) → Fin d := fun s ↦
-    if hs : s.1 < m then f ⟨s.1, hs⟩ else (eU (τ ⟨s.1 - m, by omega⟩)).1
+    if hs : s.val < m then f ⟨s.val, hs⟩ else (eU (τ ⟨s.val - m, by omega⟩)).val
   have hg_inj : Function.Injective g_map := fun s₁ s₂ hg ↦ by
     dsimp only [g_map] at hg
     split_ifs at hg with h₁ h₂ h₂
     · exact Fin.ext (Fin.mk.inj_iff.mp (hf_inj hg))
     · exfalso
-      exact (Finset.mem_compl.mp (eU _).2) (hg ▸ Finset.mem_image_of_mem f (Finset.mem_univ _))
+      exact (Finset.mem_compl.mp (eU _).property) (hg ▸ Finset.mem_image_of_mem f
+          (Finset.mem_univ _))
     · exfalso
-      exact (Finset.mem_compl.mp (eU _).2) (hg.symm ▸ Finset.mem_image_of_mem f (Finset.mem_univ _))
+      exact (Finset.mem_compl.mp (eU _).property) (hg.symm ▸ Finset.mem_image_of_mem f
+          (Finset.mem_univ _))
     · have hτ_eq := τ.injective (eU.injective (Subtype.ext hg))
       have hv := congrArg Fin.val hτ_eq; simp at hv; exact Fin.ext (by omega)
   let eg : Fin (m + 2 * k) ≃ Fin d :=
@@ -994,26 +1004,26 @@ private lemma exists_detPairing_of_totDeg_one {m d : ℕ} {f : Fin m → Fin d}
   refine ⟨(detPairingMultilinear m k σ).domDomCongr (finCongr hmd), ⟨k, hmd, σ, rfl⟩, fun v ↦ ?_⟩
   have hσ_app : ∀ s : Fin (m + 2 * k), finCongr hmd (σ s) = g_map s := fun s ↦ by simp [σ, eg]
   have hdet_part : (Matrix.of fun a b : Fin m ↦ v (f b) a).det =
-      (Matrix.of fun a b : Fin m ↦ v (finCongr hmd (σ ⟨b.1, by omega⟩)) a).det := by
+      (Matrix.of fun a b : Fin m ↦ v (finCongr hmd (σ ⟨b.val, by omega⟩)) a).det := by
     congr 1; ext a b; simp [hσ_app, g_map]
   have hpair_part : ∏ p ∈ β.support, dotProduct (v p.1) (v p.2) ^ (β p) =
-      ∏ r : Fin k, dotProduct (v (finCongr hmd (σ ⟨m + 2 * r.1, by omega⟩)))
-        (v (finCongr hmd (σ ⟨m + 2 * r.1 + 1, by omega⟩))) := by
+      ∏ r : Fin k, dotProduct (v (finCongr hmd (σ ⟨m + 2 * r.val, by omega⟩)))
+        (v (finCongr hmd (σ ⟨m + 2 * r.val + 1, by omega⟩))) := by
     have hprod_eq : ∏ p ∈ β.support, dotProduct (v p.1) (v p.2) ^ (β p) =
-        ∏ q ∈ β'.support, dotProduct (v (eU q.1).1) (v (eU q.2).1) ^ (β' q) := by
+        ∏ q ∈ β'.support, dotProduct (v (eU q.1).val) (v (eU q.2).val) ^ (β' q) := by
       rw [Finset.prod_subset (Finset.subset_univ β.support)
           (fun p _ hp ↦ by rw [Finsupp.notMem_support_iff.mp hp, pow_zero]),
         Finset.prod_subset (Finset.subset_univ β'.support)
           (fun q _ hq ↦ by rw [Finsupp.notMem_support_iff.mp hq, pow_zero]),
         Fintype.prod_equiv (eU.prodCongr eU)
-          (fun q ↦ dotProduct (v (eU q.1).1) (v (eU q.2).1) ^ (β' q))
-          (fun u : U × U ↦ dotProduct (v u.1.1) (v u.2.1) ^ β (u.1.1, u.2.1))
+          (fun q ↦ dotProduct (v (eU q.1).val) (v (eU q.2).val) ^ (β' q))
+          (fun u : U × U ↦ dotProduct (v u.1.val) (v u.2.val) ^ β (u.1.val, u.2.val))
           (fun _ ↦ rfl),
         Fintype.prod_prod_type]
       symm
       rw [Fintype.prod_prod_type,
         Finset.prod_congr rfl (fun (u₁ : U) _ ↦
-          Finset.prod_coe_sort U (fun j ↦ dotProduct (v u₁.1) (v j) ^ β (u₁.1, j))),
+          Finset.prod_coe_sort U (fun j ↦ dotProduct (v u₁.val) (v j) ^ β (u₁.val, j))),
         Finset.prod_coe_sort U (fun i ↦ ∏ j ∈ U, dotProduct (v i) (v j) ^ β (i, j)),
         Finset.prod_congr rfl fun i _ ↦ Finset.prod_subset (Finset.subset_univ U) fun j _ hjU ↦ by
           have hnot : (i, j) ∉ β.support := fun hp ↦ hjU (hsupp_U (i, j) hp).2
@@ -1022,15 +1032,15 @@ private lemma exists_detPairing_of_totDeg_one {m d : ℕ} {f : Fin m → Fin d}
         Finset.prod_eq_one fun j _ ↦ ?_
       have hnot : (i, j) ∉ β.support := fun hp ↦ hiU (hsupp_U (i, j) hp).1
       rw [Finsupp.notMem_support_iff.mp hnot, pow_zero]
-    rw [hprod_eq, hτ m (fun q ↦ v (eU q).1), pairingMultilinear_apply]
+    rw [hprod_eq, hτ m (fun q ↦ v (eU q).val), pairingMultilinear_apply]
     refine Finset.prod_congr rfl fun r _ ↦ ?_
-    have h0 : finCongr hmd (σ ⟨m + 2 * r.1, by omega⟩) = (eU (τ ⟨2 * r.1, by omega⟩)).1 := by
+    have h0 : finCongr hmd (σ ⟨m + 2 * r.val, by omega⟩) = (eU (τ ⟨2 * r.val, by omega⟩)).val := by
       rw [hσ_app]; dsimp only [g_map]
       split_ifs with hs
       · omega
       · congr 3; exact Fin.ext (by simp only; omega)
-    have h1 : finCongr hmd (σ ⟨m + 2 * r.1 + 1, by omega⟩) =
-        (eU (τ ⟨2 * r.1 + 1, by omega⟩)).1 := by
+    have h1 : finCongr hmd (σ ⟨m + 2 * r.val + 1, by omega⟩) =
+        (eU (τ ⟨2 * r.val + 1, by omega⟩)).val := by
       rw [hσ_app]; dsimp only [g_map]
       split_ifs with hs
       · omega
@@ -1162,17 +1172,19 @@ private lemma skew_multilinearMap_mem_span_detPairingSet {m d : ℕ}
         rw [hsub, htpow]; ring
       rw [hL, hR, hP X, hQ X]
     have hc := congrArg (fun q : MvPolynomial (Fin d) ℝ ↦ q.coeff ones) hpoly
-    simpa [MvPolynomial.coeff_monomial, MvPolynomial.coeff_sum, Finset.sum_filter] using hc
+    simpa [MvPolynomial.coeff_monomial, MvPolynomial.coeff_sum, Finset.sum_filter,
+      eq_comm (a := ones)] using hc
   let Pairs := Σ f : Fin m → Fin d,
     { β // β ∈ (Q f).support.filter fun β ↦ totDeg f β = ones }
   have hpair_mem : ∀ x : Pairs, ∃ D ∈ detPairingSet m d,
       ∀ v : Fin d → Fin m → ℝ,
         (Matrix.of fun a b : Fin m ↦ v (x.1 b) a).det *
-          (∏ p ∈ x.2.1.support, dotProduct (v p.1) (v p.2) ^ (x.2.1 p)) = D v := fun ⟨f, β, hβ⟩ ↦
+          (∏ p ∈ x.2.val.support, dotProduct (v p.1) (v p.2) ^ (x.2.val p)) = D v :=
+              fun ⟨f, β, hβ⟩ ↦
     exists_detPairing_of_totDeg_one fun i ↦ by
       simpa [totDeg, ones] using congrArg (fun u : Fin d →₀ ℕ ↦ u i) (Finset.mem_filter.mp hβ).2
   choose D hD_mem hD_eq using hpair_mem
-  rw [show T = ∑ x : Pairs, (Q x.1).coeff x.2.1 • D x by
+  rw [show T = ∑ x : Pairs, (Q x.1).coeff x.2.val • D x by
     ext v
     rw [hT_eval v, sum_apply, Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
@@ -1196,7 +1208,7 @@ theorem multilinearMap_mem_span_evenPairingSet_union_detPairingSet_iff (m d : �
     refine Submodule.span_induction ?_ (by simp)
       (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ _ hx ↦ by simp [hx]) hT
     rintro _ (⟨k, rfl, σ, rfl⟩ | ⟨k, rfl, σ, rfl⟩)
-    · obtain ⟨hg_orth, -⟩ := Matrix.mem_specialOrthogonalGroup_iff.mp g.2
+    · obtain ⟨hg_orth, -⟩ := Matrix.mem_specialOrthogonalGroup_iff.mp g.property
       simpa using pairingMultilinear_orthogonalGroup_invariant m k σ ⟨g, hg_orth⟩ v
     · simpa using detPairingMultilinear_specialOrthogonalGroup_invariant m k σ g v
   · intro hinv
@@ -1230,11 +1242,12 @@ theorem multilinearMap_mem_span_evenPairingSet_union_detPairingSet_iff (m d : �
         rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g with hdet | hdet
         · have hg_so : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
-            Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨g.2, hdet⟩
+            Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨g.property, hdet⟩
           have hconj_so : s₀ * (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * s₀ ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
             Matrix.mem_specialOrthogonalGroup_iff.mpr
-              ⟨Submonoid.mul_mem _ (Submonoid.mul_mem _ (lastSignOrth n).2 g.2) (lastSignOrth n).2,
+              ⟨Submonoid.mul_mem _ (Submonoid.mul_mem _ (lastSignOrth n).property g.property)
+                  (lastSignOrth n).property,
                 by rw [Matrix.det_mul, Matrix.det_mul, det_lastSignOrth, hdet]; ring⟩
           have h1 := hinv ⟨g, hg_so⟩ v
           have h2 : T (fun i ↦ s₀ *ᵥ ((g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *ᵥ v i)) =
@@ -1251,12 +1264,12 @@ theorem multilinearMap_mem_span_evenPairingSet_union_detPairingSet_iff (m d : �
         · have hgs_so : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) * s₀ ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
             Matrix.mem_specialOrthogonalGroup_iff.mpr
-              ⟨Submonoid.mul_mem _ g.2 (lastSignOrth n).2,
+              ⟨Submonoid.mul_mem _ g.property (lastSignOrth n).property,
                 by rw [Matrix.det_mul, hdet, det_lastSignOrth]; ring⟩
           have hsg_so : s₀ * (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) ∈
               Matrix.specialOrthogonalGroup (Fin (n + 1)) ℝ :=
             Matrix.mem_specialOrthogonalGroup_iff.mpr
-              ⟨Submonoid.mul_mem _ (lastSignOrth n).2 g.2,
+              ⟨Submonoid.mul_mem _ (lastSignOrth n).property g.property,
                 by rw [Matrix.det_mul, det_lastSignOrth, hdet]; ring⟩
           have h1 : T (fun i ↦ (g : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *ᵥ v i) =
               T (fun i ↦ s₀ *ᵥ v i) := by

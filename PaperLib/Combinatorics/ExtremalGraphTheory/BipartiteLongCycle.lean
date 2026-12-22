@@ -41,6 +41,11 @@ The proof combines three main ingredients:
 * `SimpleGraph.exists_isCycle_completeBipartiteGraph_four_three_tight`: tightness in the `3 ≤ s`
   regime on `completeBipartiteGraph (Fin 4) (Fin 3)` with `(#A, #B, s, t) = (4, 3, 3, 4)`, where
   the bound `6 = 2 * min 3 (min 6 4)` matches the maximum cycle length.
+
+## References
+
+* Rao Li, *The First Zagreb Index Conditions for Some Hamiltonian Properties of Graphs*,
+  arXiv:2409.02593 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,9 +321,10 @@ private lemma two_le_degree_of_isVertexConnected_two {V : Type*} [Fintype V]
   | nil => exact hv₂_not.1 rfl
   | cons hadj_ind _ =>
     rename_i u_next _
-    have hu_mem : u_next.1 ∈ G.neighborFinset v := (G.mem_neighborFinset v u_next.1).mpr hadj_ind
+    have hu_mem : u_next.val ∈ G.neighborFinset v :=
+        (G.mem_neighborFinset v u_next.val).mpr hadj_ind
     rw [hz₀_eq, mem_singleton] at hu_mem
-    exact u_next.2 (by simp [hu_mem])
+    exact u_next.property (by simp [hu_mem])
 
 private lemma exists_dm_decomposition {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {A B : Finset V} {s : ℕ}
@@ -375,17 +381,17 @@ private lemma exists_dm_decomposition {V : Type*} [Fintype V] [DecidableEq V]
       simp [A₁, N, hTeq, hd0]
     · omega
   have hall_M₀ : ∀ s : Finset B₀,
-      #s ≤ #(s.biUnion fun b ↦ G.neighborFinset b.1 ∩ A₀) := by
+      #s ≤ #(s.biUnion fun b ↦ G.neighborFinset b.val ∩ A₀) := by
     intro s
     let X := s.image Subtype.val
     have hX_card : #X = #s := card_image_of_injective s Subtype.val_injective
-    have hXB₀ : X ⊆ B₀ := fun x hx ↦ by obtain ⟨b, _, rfl⟩ := mem_image.mp hx; exact b.2
+    have hXB₀ : X ⊆ B₀ := fun x hx ↦ by obtain ⟨b, _, rfl⟩ := mem_image.mp hx; exact b.property
     have hXT_disj : Disjoint X T := Finset.disjoint_left.mpr fun x hxX hxT ↦
       (mem_sdiff.mp (hXB₀ hxX)).2 hxT
     have hXTB : X ∪ T ⊆ B := union_subset (hXB₀.trans sdiff_subset) hTB
-    have hbiU_eq : (s.biUnion fun b ↦ G.neighborFinset b.1 ∩ A₀) = N X ∩ A₀ := by
+    have hbiU_eq : (s.biUnion fun b ↦ G.neighborFinset b.val ∩ A₀) = N X ∩ A₀ := by
       ext x; simp only [mem_biUnion, mem_inter, X, mem_image, N]
-      exact ⟨fun ⟨b, hbs, hxn, hxA₀⟩ ↦ ⟨⟨b.1, ⟨b, hbs, rfl⟩, hxn⟩, hxA₀⟩,
+      exact ⟨fun ⟨b, hbs, hxn, hxA₀⟩ ↦ ⟨⟨b.val, ⟨b, hbs, rfl⟩, hxn⟩, hxA₀⟩,
         fun ⟨⟨_, ⟨b, hbs, rfl⟩, hxn⟩, hxA₀⟩ ↦ ⟨b, hbs, hxn, hxA₀⟩⟩
     have hN_union : N (X ∪ T) = (N X ∩ A₀) ∪ A₁ := by
       have hNX_A : N X ⊆ A := hNB X (hXB₀.trans sdiff_subset)
@@ -406,7 +412,7 @@ private lemma exists_dm_decomposition {V : Type*} [Fintype V] [DecidableEq V]
     omega
   obtain ⟨f₀, hf₀_inj, hf₀_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective'
-      (fun b : B₀ ↦ G.neighborFinset b.1 ∩ A₀)).mp hall_M₀
+      (fun b : B₀ ↦ G.neighborFinset b.val ∩ A₀)).mp hall_M₀
   let M₀ : V → V := fun v ↦ if hv : v ∈ B₀ then f₀ ⟨v, hv⟩ else v
   have hM₀_inj : Set.InjOn M₀ B₀ := by
     intro b₁ hb₁ b₂ hb₂ heq
@@ -418,14 +424,14 @@ private lemma exists_dm_decomposition {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨hn, hA₀_m⟩ := mem_inter.mp (hf₀_mem ⟨b, hb⟩)
     exact ⟨hA₀_m, (G.mem_neighborFinset b _).mp hn⟩
   have hall_M₁ : ∀ s_A : Finset A₁,
-      #s_A ≤ #(s_A.biUnion fun a ↦ G.neighborFinset a.1 ∩ T) := by
+      #s_A ≤ #(s_A.biUnion fun a ↦ G.neighborFinset a.val ∩ T) := by
     intro s_A
     by_cases hs_ne : s_A.Nonempty
     · let Y := s_A.image Subtype.val
       have hY_card : #Y = #s_A := card_image_of_injective s_A Subtype.val_injective
-      have hYA₁ : Y ⊆ A₁ := fun x hx ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hx; exact a.2
+      have hYA₁ : Y ⊆ A₁ := fun x hx ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hx; exact a.property
       obtain ⟨a₀, ha₀_s⟩ := hs_ne
-      obtain ⟨t₀, ht₀_T, ht₀_adj⟩ := mem_biUnion.mp a₀.2
+      obtain ⟨t₀, ht₀_T, ht₀_adj⟩ := mem_biUnion.mp a₀.property
       let T' := T.filter fun y ↦ Disjoint (G.neighborFinset y) Y
       have hT'_sub : T' ⊆ T := filter_subset _ T
       have ht₀_not : t₀ ∉ T' := fun ht' ↦
@@ -452,20 +458,20 @@ private lemma exists_dm_decomposition {V : Type*} [Fintype V] [DecidableEq V]
         have := card_sdiff_add_card_eq_card hYA₁
         omega
       have hT_split : #(T \ T') + #T' = #T := card_sdiff_add_card_eq_card hT'_sub
-      have hT_sdiff_sub : T \ T' ⊆ s_A.biUnion fun a ↦ G.neighborFinset a.1 ∩ T := by
+      have hT_sdiff_sub : T \ T' ⊆ s_A.biUnion fun a ↦ G.neighborFinset a.val ∩ T := by
         intro y hy
         obtain ⟨hyT, hy_nT'⟩ := mem_sdiff.mp hy
         rw [mem_filter, not_and] at hy_nT'
         obtain ⟨x, hx_nbr, hxY⟩ := Finset.not_disjoint_iff.mp (hy_nT' hyT)
         obtain ⟨a, ha_s, rfl⟩ := mem_image.mp hxY
         exact mem_biUnion.mpr ⟨a, ha_s, mem_inter.mpr
-          ⟨(G.mem_neighborFinset a.1 y).mpr ((G.mem_neighborFinset y a.1).mp hx_nbr).symm, hyT⟩⟩
+          ⟨(G.mem_neighborFinset a.val y).mpr ((G.mem_neighborFinset y a.val).mp hx_nbr).symm, hyT⟩⟩
       have := card_le_card hT_sdiff_sub
       omega
     · simp [not_nonempty_iff_eq_empty.mp hs_ne]
   obtain ⟨f₁, hf₁_inj, hf₁_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective'
-      (fun a : A₁ ↦ G.neighborFinset a.1 ∩ T)).mp hall_M₁
+      (fun a : A₁ ↦ G.neighborFinset a.val ∩ T)).mp hall_M₁
   let M₁ : V → V := fun v ↦ if hv : v ∈ A₁ then f₁ ⟨v, hv⟩ else v
   have hM₁_inj : Set.InjOn M₁ A₁ := by
     intro a₁ ha₁ a₂ ha₂ heq
@@ -966,7 +972,7 @@ private lemma cycle_disjoint_T_and_A1 {V : Type*} [DecidableEq V] {G : SimpleGra
       rwa [Nat.mod_add_mod, show i + 2 * k + 2 = i + 2 * (k + 1) by omega] at h1
   have hIT_empty : I_T = ∅ := by
     by_contra hne
-    obtain ⟨i₀, hi₀⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨i₀, hi₀⟩ := ne_empty_iff_nonempty.mp hne
     have hi₀_lt : i₀ < 2 * m := mem_range.mp (mem_filter.mp hi₀).1
     have hi₀_B : c.getVert i₀ ∈ B := hB_u ▸ mem_union_right B₀ (mem_filter.mp hi₀).2
     have hpar := walk_getVert_bipartite_iff hbip hcov c

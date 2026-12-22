@@ -23,6 +23,11 @@ factor $e^{9 \kappa - s} K^{10}$ ($s \ge 9 \kappa + 1$) at the dual-density, loc
   `Nat.sum_divisors_betaSieveWeight_true_mul_le`, `Nat.le_sum_divisors_betaSieveWeight_false_mul`
 - `Finset.siftedSum_Icc_le_betaSieve_upper`, `Finset.betaSieve_lower_le_siftedSum_Icc`,
   `BoundingSieve.siftedSum_le_betaSieve_upper`, `BoundingSieve.betaSieve_lower_le_siftedSum`
+
+## References
+
+* John B. Friedlander, *A weaker but simpler sieve inequality*, arXiv:2607.05707 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,17 +179,17 @@ private lemma exp_sub_one_le_mul_exp (x : ℝ) : Real.exp x - 1 ≤ x * Real.exp
 private lemma div_le_exp_neg_one : (1000 / 2729 : ℝ) ≤ Real.exp (-1) := by
   have hp := pow_le_pow_left₀ (by norm_num)
     (show (127 / 128 : ℝ) ≤ Real.exp (-1 / 128) by linarith [Real.add_one_le_exp (-1 / 128)]) 128
-  rw [← Real.exp_nat_mul, show (128 : ℕ) * (-1 / 128 : ℝ) = -1 by norm_num] at hp
+  rw [← Real.exp_natCast_mul, show (128 : ℕ) * (-1 / 128 : ℝ) = -1 by norm_num] at hp
   exact le_trans (by norm_num) hp
 
 private lemma sq_div_le_exp_neg_two : (1000 / 2729 : ℝ) ^ 2 ≤ Real.exp (-2) := by
   have hp := pow_le_pow_left₀ (by norm_num) div_le_exp_neg_one 2
-  rwa [← Real.exp_nat_mul, show (2 : ℕ) * (-1 : ℝ) = -2 by norm_num] at hp
+  rwa [← Real.exp_natCast_mul, show (2 : ℕ) * (-1 : ℝ) = -2 by norm_num] at hp
 
 private lemma exp_twenty_ninths_div_le : Real.exp (20 / 9) / 36 ≤ 265 / 1000 := by
   have hp := pow_le_pow_left₀ (by norm_num)
     (show (35 / 36 : ℝ) ≤ Real.exp (-1 / 36) by linarith [Real.add_one_le_exp (-1 / 36)]) 80
-  rw [← Real.exp_nat_mul, show (80 : ℕ) * (-1 / 36 : ℝ) = -20 / 9 by norm_num] at hp
+  rw [← Real.exp_natCast_mul, show (80 : ℕ) * (-1 / 36 : ℝ) = -20 / 9 by norm_num] at hp
   have hm := mul_le_mul_of_nonneg_right hp (Real.exp_pos (20 / 9)).le
   rw [← Real.exp_add, show (-20 / 9 : ℝ) + 20 / 9 = 0 by norm_num, Real.exp_zero] at hm
   have hnum : (1000 / (265 * 36) : ℝ) ≤ (35 / 36 : ℝ) ^ 80 := by norm_num
@@ -260,7 +265,7 @@ private lemma beta_sieve_slice_term_le {K θ : ℝ} (hK : 1 ≤ K) (hθ0 : 0 ≤
     (add_nonneg (Real.log_nonneg hK) (by positivity)) hms).trans (le_of_eq ?_)
   rw [show 10 * (Real.log K + (θ + 2 * (j : ℝ)) / 9) =
       (10 : ℕ) * Real.log K + 10 * θ / 9 + (j : ℝ) * (20 / 9) by push_cast; ring,
-    Real.exp_add, Real.exp_add, Real.exp_nat_mul, Real.exp_log hK_pos, Real.exp_nat_mul,
+    Real.exp_add, Real.exp_add, Real.exp_natCast_mul, Real.exp_log hK_pos, Real.exp_natCast_mul,
     _root_.pow_add, _root_.pow_mul, div_pow]; norm_num; ring
 
 /-- Elementary factorial-geometric series bound for the beta-sieve at $\beta = 9 \kappa + 1$. -/
@@ -370,7 +375,7 @@ lemma beta_sieve_elementary_series_le {K θ : ℝ} (hK : 1 ≤ K) (hθ0 : 0 ≤ 
     have hexp_ms : (1 / 6 : ℝ) ^ ms ≤ (2729 / 6000 : ℝ) * Real.exp (-(ms : ℝ)) := by
       have hp : (1000 / 2729 : ℝ) ^ ms ≤ Real.exp (-(ms : ℝ)) := by
         have := pow_le_pow_left₀ (by norm_num) div_le_exp_neg_one ms
-        rwa [← Real.exp_nat_mul, show (ms : ℝ) * (-1) = -(ms : ℝ) by ring] at this
+        rwa [← Real.exp_natCast_mul, show (ms : ℝ) * (-1) = -(ms : ℝ) by ring] at this
       obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hms0
       have hrat : (1 / 6 : ℝ) ^ (k + 1) ≤ (2729 / 6000 : ℝ) * (1000 / 2729 : ℝ) ^ (k + 1) := by
         rw [_root_.pow_succ', _root_.pow_succ']

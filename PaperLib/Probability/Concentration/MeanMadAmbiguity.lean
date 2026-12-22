@@ -46,6 +46,11 @@ and sharp upper-tail partial expectation bounds.
   `ProbabilityTheory.exists_twoPointMeanMadMeasure_setIntegral_id_Ici_eq`: sharp upper-tail partial
   expectation bound $\int_{[t, \infty)} x \, dP(x) \le \frac{d}{2(t - \mu)} \mu + \frac{d}{2}$ for
   $t > \mu$, tail probability bound, and two-point tightness witness.
+
+## References
+
+* Tim S. G. van Eck, Pieter Kleer, Johan S. H. van Leeuwaarden, *Robust Optimality of Bundling
+  Goods Beyond Finite Variance*, arXiv:2510.04343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +305,7 @@ noncomputable def twoPointMeanMadMeasure (μ d α : ℝ) : Measure ℝ :=
   let hp_sum : ∑ i ∈ (Finset.univ : Finset (Fin 2)), p i = 1 := sum_binaryPrior w
   let x : Fin 2 → ℝ := fun i ↦ if i = 0 then μ - d / (2 * α) else μ + d / (2 * (1 - α))
   @Measure.map (Finset.univ : Finset (Fin 2)) ℝ ⊤ Real.measurableSpace
-    (fun i ↦ x i.1) (finsetWeightMeasure Finset.univ p hp_nn hp_sum)
+    (fun i ↦ x i.val) (finsetWeightMeasure Finset.univ p hp_nn hp_sum)
 
 /-- Unfolding formula for `ProbabilityTheory.twoPointMeanMadMeasure`. -/
 lemma twoPointMeanMadMeasure_def (μ d α : ℝ) :
@@ -313,13 +318,13 @@ lemma twoPointMeanMadMeasure_def (μ d α : ℝ) :
       let hp_sum : ∑ i ∈ (Finset.univ : Finset (Fin 2)), p i = 1 := sum_binaryPrior w
       let x : Fin 2 → ℝ := fun i ↦ if i = 0 then μ - d / (2 * α) else μ + d / (2 * (1 - α))
       @Measure.map (Finset.univ : Finset (Fin 2)) ℝ ⊤ Real.measurableSpace
-        (fun i ↦ x i.1) (finsetWeightMeasure Finset.univ p hp_nn hp_sum) :=
+        (fun i ↦ x i.val) (finsetWeightMeasure Finset.univ p hp_nn hp_sum) :=
   rfl
 
 private lemma twoPointMeanMadMeasure_eq_map_base (μ d α : ℝ) :
     twoPointMeanMadMeasure μ d α =
       @Measure.map (Finset.univ : Finset (Fin 2)) ℝ ⊤ Real.measurableSpace
-        (fun i ↦ if i.1 = 0 then μ - d / (2 * α) else μ + d / (2 * (1 - α)))
+        (fun i ↦ if i.val = 0 then μ - d / (2 * α) else μ + d / (2 * (1 - α)))
         (twoPointBaseMeasure α) :=
   rfl
 
@@ -354,7 +359,7 @@ private lemma aestronglyMeasurable_twoPointMeanMadMeasure {E : Type*} [NormedAdd
     rw [map_top_apply _ _ hS.compl]
     have hempty :
         ((fun i : (Finset.univ : Finset (Fin 2)) ↦
-          if i.1 = 0 then x₀ else x₁) ⁻¹' ({x₀, x₁} : Set ℝ)ᶜ) = ∅ := by
+          if i.val = 0 then x₀ else x₁) ⁻¹' ({x₀, x₁} : Set ℝ)ᶜ) = ∅ := by
       ext i
       simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
         Set.mem_empty_iff_false, iff_false, not_not]
@@ -412,10 +417,10 @@ theorem integral_twoPointMeanMadMeasure {E : Type*} [NormedAddCommGroup E] [Norm
   let g : Fin 2 → E := fun i ↦
     (ENNReal.ofReal (p i)).toReal •
       f (if i = 0 then μ - d / (2 * α) else μ + d / (2 * (1 - α)))
-  have hsum : (∑ a : (Finset.univ : Finset (Fin 2)), g a.1) = ∑ i : Fin 2, g i :=
+  have hsum : (∑ a : (Finset.univ : Finset (Fin 2)), g a.val) = ∑ i : Fin 2, g i :=
     Fintype.sum_bijective Subtype.val
       ⟨Subtype.val_injective, fun i ↦ ⟨⟨i, Finset.mem_univ i⟩, rfl⟩⟩
-      (fun a ↦ g a.1) g (fun _ ↦ rfl)
+      (fun a ↦ g a.val) g (fun _ ↦ rfl)
   refine hsum.trans ?_
   rw [Fin.sum_univ_two]
   simp only [g, p, binaryPrior_zero, binaryPrior_one, w,

@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 
+import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Topology.Order.IntermediateValue
@@ -47,6 +49,11 @@ This module develops two general polynomial-positivity tools on `Polynomial ℝ`
   `Polynomial.Chebyshev.leadingCoeff_dirichletPoly`,
   `Polynomial.Chebyshev.eval_dirichletPoly_cos`.
 * `Polynomial.Chebyshev.partialProd_mem_nonnegSpan_of_discreteOrtho`.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

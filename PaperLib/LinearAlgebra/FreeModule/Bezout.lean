@@ -10,7 +10,12 @@ public import PaperLib.LinearAlgebra.Submodule.Saturation
 
 import Mathlib.Algebra.Polynomial.Coeff
 import PaperLib.RingTheory.Bezout.Basic
-import TauCeti.Algebra.Module.Primitive
+import TauCeti.Algebra.Module.Primitive.Basic
+import TauCeti.Algebra.Module.Primitive.Matrix
+import TauCeti.Algebra.Module.Primitive.Rational
+import TauCeti.Algebra.Module.Primitive.SingleRelation
+import TauCeti.Algebra.Module.Primitive.Submodule
+import TauCeti.Algebra.Module.Primitive.TensorProduct
 import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -96,6 +101,8 @@ unconditionally under standard Lean axioms.
   Springer New York, NY, doi:10.1007/978-1-4612-0525-8.
 * [P. M. Cohn, *Basic algebra. Groups, rings and fields*][cohn_2003] (2003), London: Springer,
   doi:10.1007/978-0-85729-428-9, ISBN 1-85233-587-4.
+* V. Bovdi, V. Shchedryk, *Adequacy of nonsingular matrices over commutative principal ideal
+  domains*, arXiv:2209.01408 (2022) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -125,14 +132,14 @@ section NoncommBezout
 private def kerProjLastEquiv (R : Type*) [Ring R] (m : ℕ) :
     ↥(LinearMap.ker (LinearMap.proj (R := R) (φ := fun _ : Fin (m + 1) ↦ R) (Fin.last m))) ≃ₗ[R]
       (Fin m → R) where
-  toFun z i := z.1 i.castSucc
+  toFun z i := z.val i.castSucc
   invFun f := ⟨Fin.snoc f 0, by simp [LinearMap.mem_ker]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv z := by
     ext i
     refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · have hz : z.1 (Fin.last m) = 0 := z.2
+    · have hz : z.val (Fin.last m) = 0 := z.property
       simp [hz]
     · simp
   right_inv f := by
@@ -198,39 +205,40 @@ theorem exists_fin_basis_pi_of_isBezout {m : ℕ} {N : Submodule R (Fin m → R)
         exact sub_eq_zero.mp ((mul_eq_zero.mp heq).resolve_right hg0)
       let K : Submodule R (Fin (m + 1) → R) := N ⊓ LinearMap.ker π
       let ρ_fun : N → K := fun z ↦
-        ⟨z.1 - divG (π z.1) (Submodule.mem_map_of_mem z.2) • y,
-          ⟨N.sub_mem z.2 (N.smul_mem _ hyN), by
-            change π (z.1 - divG (π z.1) (Submodule.mem_map_of_mem z.2) • y) = 0
+        ⟨z.val - divG (π z.val) (Submodule.mem_map_of_mem z.property) • y,
+          ⟨N.sub_mem z.property (N.smul_mem _ hyN), by
+            change π (z.val - divG (π z.val) (Submodule.mem_map_of_mem z.property) • y) = 0
             rw [map_sub, map_smul, hπy, smul_eq_mul,
-              ← hdivG (π z.1) (Submodule.mem_map_of_mem z.2), sub_self]⟩⟩
+              ← hdivG (π z.val) (Submodule.mem_map_of_mem z.property), sub_self]⟩⟩
       let ρ : N →ₗ[R] K :=
         { toFun := ρ_fun
           map_add' := fun z₁ z₂ ↦ by
             ext1
             have hc :
-                divG (π (z₁.1 + z₂.1)) (Submodule.mem_map_of_mem (N.add_mem z₁.2 z₂.2)) =
-                  divG (π z₁.1) (Submodule.mem_map_of_mem z₁.2) +
-                    divG (π z₂.1) (Submodule.mem_map_of_mem z₂.2) := by
+                divG (π (z₁.val +
+                    z₂.val)) (Submodule.mem_map_of_mem (N.add_mem z₁.property z₂.property)) =
+                  divG (π z₁.val) (Submodule.mem_map_of_mem z₁.property) +
+                    divG (π z₂.val) (Submodule.mem_map_of_mem z₂.property) := by
               apply hdivG_unique
-              rw [map_add, add_mul, ← hdivG (π z₁.1) (Submodule.mem_map_of_mem z₁.2),
-                ← hdivG (π z₂.1) (Submodule.mem_map_of_mem z₂.2)]
+              rw [map_add, add_mul, ← hdivG (π z₁.val) (Submodule.mem_map_of_mem z₁.property),
+                ← hdivG (π z₂.val) (Submodule.mem_map_of_mem z₂.property)]
             simp only [ρ_fun, Submodule.coe_add, hc, add_smul]
             abel
           map_smul' := fun r z ↦ by
             ext1
             have hc :
-                divG (π (r • z.1)) (Submodule.mem_map_of_mem (N.smul_mem r z.2)) =
-                  r * divG (π z.1) (Submodule.mem_map_of_mem z.2) := by
+                divG (π (r • z.val)) (Submodule.mem_map_of_mem (N.smul_mem r z.property)) =
+                  r * divG (π z.val) (Submodule.mem_map_of_mem z.property) := by
               apply hdivG_unique
               rw [map_smul, smul_eq_mul, mul_assoc,
-                ← hdivG (π z.1) (Submodule.mem_map_of_mem z.2)]
+                ← hdivG (π z.val) (Submodule.mem_map_of_mem z.property)]
             simp only [ρ_fun, RingHom.id_apply, Submodule.coe_smul, hc, mul_smul, smul_sub] }
       have hρ_surj : Function.Surjective ρ := fun w ↦ by
-        refine ⟨⟨w.1, w.2.1⟩, ?_⟩
+        refine ⟨⟨w.val, w.property.1⟩, ?_⟩
         ext1
-        have hc0 : divG (π w.1) (Submodule.mem_map_of_mem w.2.1) = 0 := by
+        have hc0 : divG (π w.val) (Submodule.mem_map_of_mem w.property.1) = 0 := by
           apply hdivG_unique
-          have hw0 : π w.1 = 0 := w.2.2
+          have hw0 : π w.val = 0 := w.property.2
           rw [hw0, zero_mul]
         simp [ρ, ρ_fun, hc0]
       have hN_fin : Module.Finite R N := Module.Finite.iff_fg.mpr hN
@@ -247,7 +255,7 @@ theorem exists_fin_basis_pi_of_isBezout {m : ℕ} {N : Submodule R (Fin m → R)
           (fun z hz ↦ by
             refine ⟨-divG (π z) (Submodule.mem_map_of_mem hz), ?_⟩
             rw [neg_smul, ← sub_eq_add_neg]
-            exact (ρ ⟨z, hz⟩).2)
+            exact (ρ ⟨z, hz⟩).property)
       exact ⟨r' + 1, Nat.succ_le_succ hr'm, ⟨bN⟩⟩
 
 /-- Chosen `Fin`-indexed left `R`-basis (bundled with its finite rank `r : ℕ`) of a finitely
@@ -309,7 +317,7 @@ theorem exists_fin_basis_of_basis_of_isBezout {ι M : Type*} [AddCommGroup M] [M
       rw [map_smul]
       exact Finsupp.support_smul.trans hu
   let resJ : M →ₗ[R] (J → R) :=
-    { toFun := fun x j ↦ b.repr x j.1
+    { toFun := fun x j ↦ b.repr x j.val
       map_add' := fun x y ↦ by ext j; simp
       map_smul' := fun c x ↦ by ext j; simp }
   let resN : N →ₗ[R] (J → R) := resJ.comp N.subtype
@@ -320,10 +328,10 @@ theorem exists_fin_basis_of_basis_of_isBezout {ι M : Type*} [AddCommGroup M] [M
     ext i
     by_cases hi : i ∈ J
     · exact congrFun hxy ⟨i, hi⟩
-    · have hx0 : b.repr x.1 i = 0 :=
-        Finsupp.notMem_support_iff.mp fun hmem ↦ hi (hN_supp x.1 x.2 hmem)
-      have hy0 : b.repr y.1 i = 0 :=
-        Finsupp.notMem_support_iff.mp fun hmem ↦ hi (hN_supp y.1 y.2 hmem)
+    · have hx0 : b.repr x.val i = 0 :=
+        Finsupp.notMem_support_iff.mp fun hmem ↦ hi (hN_supp x.val x.property hmem)
+      have hy0 : b.repr y.val i = 0 :=
+        Finsupp.notMem_support_iff.mp fun hmem ↦ hi (hN_supp y.val y.property hmem)
       rw [hx0, hy0]
   let eFin : (J → R) ≃ₗ[R] (Fin J.card → R) :=
     LinearEquiv.funCongrLeft R R J.equivFin.symm

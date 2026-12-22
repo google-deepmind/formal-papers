@@ -39,7 +39,7 @@ private lemma eq_preimage_domRestrict_of_finset_dep (I : Finset ℤ) {A : Set (�
 
 private lemma measurable_domRestrict_finset (I : Finset ℤ) :
     Measurable (fun y : ℤ → Bool ↦ (I : Set ℤ).domRestrict y) :=
-  measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.1
+  measurable_pi_iff.mpr fun t ↦ measurable_pi_apply t.val
 
 private lemma measurableSet_of_finset_dep (I : Finset ℤ) {A : Set (ℤ → Bool)}
     (hA : ∀ y₁ y₂ : ℤ → Bool, (∀ t ∈ I, y₁ t = y₂ t) → (y₁ ∈ A ↔ y₂ ∈ A)) :
@@ -105,7 +105,7 @@ theorem fairBernoulli_bhsMark (P k : ℕ) (t : ℤ) :
       ENNReal.ofReal (bhsMarkProb P (k + 1)) := by
   set a := bhsRunLen P (k + 1)
   set F : Finset ℤ := Finset.Icc (t - (a : ℤ)) t
-  let ω₀ : ↥(F : Set ℤ) → Bool := fun x ↦ decide (x.1 ≠ t)
+  let ω₀ : ↥(F : Set ℤ) → Bool := fun x ↦ decide (x.val ≠ t)
   have hpre : {y : ℤ → Bool | bhsMark P (k + 1) y t} =
       (fun y : ℤ → Bool ↦ (F : Set ℤ).domRestrict y) ⁻¹' {ω₀} := by
     ext y
@@ -788,7 +788,7 @@ theorem bhsValidTail_fail_le {P : ℕ} (hP : 32 ≤ P) (k : ℕ) (s : ℤ) :
       refine hmul_inv.trans (ENNReal.ofReal_le_ofReal ?_)
       calc (81 / 128 : ℝ) ^ q ≤ (Real.exp (-1 / 4 : ℝ)) ^ q :=
             pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (-1 / 4 : ℝ)]) q
-        _ = Real.exp (-(q : ℝ) / 4) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (-(q : ℝ) / 4) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ (2 : ℝ) ^ (-(k + 6 : ℤ)) := bhsBinomFail_le (by omega) k
     calc μ {y : ℤ → Bool | ¬ bhsValidTail P (k + 1) y s}
         ≤ μ (E₁ ∪ E₂ ∪ E₃) := measure_mono hcover

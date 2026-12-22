@@ -47,14 +47,17 @@ Develops forbidden-family extremal and spectral extremal sets on finite simple g
   `SimpleGraph.FamilyFree.of_isContained`, `SimpleGraph.FamilyFree.induce`,
   `SimpleGraph.familyFree_empty`, `SimpleGraph.familyFree_insert`,
   `SimpleGraph.familyFree_union`, `SimpleGraph.familyFree_singleton_toFinGraphSigma`,
-  `SimpleGraph.familyFree_bot`.
+  `SimpleGraph.familyFree_bot`, `SimpleGraph.familyFree_setOf_exists_iso_iff`.
 - **Extremal functions & sets**: `SimpleGraph.exFamily`, `SimpleGraph.EXFamily`,
   `SimpleGraph.exConnected`, `SimpleGraph.EXConnected`, `SimpleGraph.exContains`,
   `SimpleGraph.EXContains`, `SimpleGraph.exConnectedContains`, `SimpleGraph.EXConnectedContains`,
   `SimpleGraph.spexFamily`, `SimpleGraph.SPEXFamily`, `SimpleGraph.spexAlphaFamily`,
   `SimpleGraph.SPEXAlphaFamily`, `SimpleGraph.card_edgeFinset_le_exFamily`,
-  `SimpleGraph.card_edgeFinset_le_exFamily_of_fintype`, `SimpleGraph.exFamily_le_iff`,
-  `SimpleGraph.lt_exFamily_iff`, `SimpleGraph.card_edgeFinset_le_exConnected`,
+  `SimpleGraph.card_edgeFinset_le_exFamily_of_fintype`, `SimpleGraph.ncard_edgeSet_le_exFamily`,
+  `SimpleGraph.exFamily_le_iff`, `SimpleGraph.exFamily_le_iff_of_fintype`,
+  `SimpleGraph.lt_exFamily_iff`, `SimpleGraph.exFamily_anti`, `SimpleGraph.exFamily_congr`,
+  `SimpleGraph.exFamily_eq_sSup_card_of_fintypeCard_eq`, `SimpleGraph.exFamily_eq_sSup_ncard`,
+  `SimpleGraph.card_edgeFinset_le_exConnected`,
   `SimpleGraph.card_edgeFinset_le_exContains`, `SimpleGraph.card_edgeFinset_le_exConnectedContains`,
   `SimpleGraph.exConnected_le_exFamily`, `SimpleGraph.exContains_le_exFamily`,
   `SimpleGraph.exConnectedContains_le_exConnected`, `SimpleGraph.exConnectedContains_le_exContains`,
@@ -98,9 +101,14 @@ Develops forbidden-family extremal and spectral extremal sets on finite simple g
   `SimpleGraph.exists_connected_mem_SPEXAlphaFamily_one_not_isFamilySaturated`,
   `SimpleGraph.exists_exConnected_lt_exContains`,
   `SimpleGraph.exists_connected_mem_EXContains_not_mem_EXConnected`.
+
+## References
+
+* John Byrne, Dheer Noal Desai, Michael Tait, *A general theorem in spectral extremal graph
+  theory*, arXiv:2401.07266 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -111,7 +119,7 @@ namespace SimpleGraph
 section FamilyFreeAndRealizations
 
 /-- Canonical `Fin`-indexed realization `⟨|W|, G.comap (Fintype.equivFin W).symm⟩` of `G`. -/
-noncomputable def toFinGraphSigma {W : Type*} [Fintype W] (G : SimpleGraph W) :
+@[expose] noncomputable def toFinGraphSigma {W : Type*} [Fintype W] (G : SimpleGraph W) :
     Σ m : ℕ, SimpleGraph (Fin m) := ⟨Fintype.card W, G.comap (Fintype.equivFin W).symm⟩
 
 /-- Definitional expansion of `SimpleGraph.toFinGraphSigma`. -/
@@ -124,7 +132,7 @@ theorem toFinGraphSigma_fst {W : Type*} [Fintype W] (G : SimpleGraph W) :
     (toFinGraphSigma G).1 = Fintype.card W := rfl
 
 /-- Canonical graph isomorphism `(toFinGraphSigma G).2 ≃g G`. -/
-noncomputable def toFinGraphSigmaIso {W : Type*} [Fintype W] (G : SimpleGraph W) :
+@[expose] noncomputable def toFinGraphSigmaIso {W : Type*} [Fintype W] (G : SimpleGraph W) :
     (toFinGraphSigma G).2 ≃g G := Iso.comap (Fintype.equivFin W).symm G
 
 /-- Freeness with respect to `toFinGraphSigma G` coincides with `G.Free`. -/
@@ -140,7 +148,7 @@ theorem isContained_toFinGraphSigma_iff {W V : Type*} [Fintype W] (G : SimpleGra
   isContained_congr_left (toFinGraphSigmaIso G)
 
 /-- Maximum vertex order `Finset.sup` among members of a finite family `ℱ` (`0` if empty). -/
-noncomputable def familyMaxOrder (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m)))
+@[expose] noncomputable def familyMaxOrder (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m)))
     (hℱ : ℱ.Finite) : ℕ := hℱ.toFinset.sup Sigma.fst
 
 /-- Definitional expansion of `SimpleGraph.familyMaxOrder`. -/
@@ -208,6 +216,19 @@ theorem familyFree_bot {V : Type*} {ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))}
     (hℱ : ∀ F ∈ ℱ, F.2 ≠ ⊥) : FamilyFree ℱ (⊥ : SimpleGraph V) :=
   fun F hF ↦ free_bot (hℱ F hF)
 
+/-- For a finite host graph `G`, forbidding all finite canonical copies of an indexed family
+`F : ∀ i, SimpleGraph (W i)` is equivalent to `(F i).Free G` for every `i`. -/
+theorem familyFree_setOf_exists_iso_iff {V : Type*} [Finite V] {ι : Type*} {W : ι → Type*}
+    (F : ∀ i, SimpleGraph (W i)) (G : SimpleGraph V) :
+    FamilyFree { P : Σ m : ℕ, SimpleGraph (Fin m) | ∃ i, Nonempty (P.2 ≃g F i) } G ↔
+      ∀ i, (F i).Free G := by
+  rw [familyFree_iff]
+  refine ⟨fun h i ⟨f⟩ ↦ ?_, fun h P ⟨i, ⟨e⟩⟩ ↦ (free_congr_left e).mpr (h i)⟩
+  have : Finite (W i) := Finite.of_injective f f.injective
+  have : Fintype (W i) := Fintype.ofFinite (W i)
+  exact ((free_toFinGraphSigma_iff (F i) G).mp
+    (h (toFinGraphSigma (F i)) ⟨i, ⟨toFinGraphSigmaIso (F i)⟩⟩)) ⟨f⟩
+
 end FamilyFreeAndRealizations
 
 /-! ### 2. Extremal Functions and Extremal Sets on `Fin n` -/
@@ -256,39 +277,41 @@ private lemma exists_max_real_filter {n : ℕ} {P : SimpleGraph (Fin n) → Prop
   rw [dite_eq_left_of_eq_true (eq_true hS), hmax]
 
 /-- Maximum number of edges in an `ℱ`-free simple graph on `Fin n` (`0` if none exists). -/
-noncomputable def exFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
+@[expose] noncomputable def exFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
   classical
   exact (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ FamilyFree ℱ G).sup
     fun G ↦ G.edgeFinset.card
 
 /-- Set of `ℱ`-free simple graphs on `Fin n` attaining `exFamily n ℱ` edges. -/
-def EXFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : Set (SimpleGraph (Fin n)) :=
+@[expose] def EXFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+    Set (SimpleGraph (Fin n)) :=
   { G | FamilyFree ℱ G ∧ (by classical exact G.edgeFinset.card) = exFamily n ℱ }
 
 /-- Maximum number of edges in a connected `ℱ`-free simple graph on `Fin n` (`0` if none). -/
-noncomputable def exConnected (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
+@[expose] noncomputable def exConnected (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
   classical
   exact (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ G.Connected ∧ FamilyFree ℱ G).sup
     fun G ↦ G.edgeFinset.card
 
 /-- Set of connected `ℱ`-free simple graphs on `Fin n` attaining `exConnected n ℱ` edges. -/
-def EXConnected (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : Set (SimpleGraph (Fin n)) :=
+@[expose] def EXConnected (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+    Set (SimpleGraph (Fin n)) :=
   { G | G.Connected ∧ FamilyFree ℱ G ∧ (by classical exact G.edgeFinset.card) = exConnected n ℱ }
 
 /-- Maximum number of edges in an `ℱ`-free simple graph on `Fin n` containing `H₀`. -/
-noncomputable def exContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
+@[expose] noncomputable def exContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
     (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
   classical
   exact (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ H₀ ⊑ G ∧ FamilyFree ℱ G).sup
     fun G ↦ G.edgeFinset.card
 
 /-- Set of `ℱ`-free simple graphs on `Fin n` containing `H₀` with `exContains n H₀ ℱ` edges. -/
-def EXContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
+@[expose] def EXContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
     (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : Set (SimpleGraph (Fin n)) :=
   { G | H₀ ⊑ G ∧ FamilyFree ℱ G ∧ (by classical exact G.edgeFinset.card) = exContains n H₀ ℱ }
 
 /-- Maximum number of edges in a connected `ℱ`-free simple graph on `Fin n` containing `H₀`. -/
-noncomputable def exConnectedContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
+@[expose] noncomputable def exConnectedContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
     (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℕ := by
   classical
   exact (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦
@@ -296,24 +319,25 @@ noncomputable def exConnectedContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph 
 
 /-- Set of connected `ℱ`-free graphs on `Fin n` containing `H₀` with
 `exConnectedContains n H₀ ℱ` edges. -/
-def EXConnectedContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
+@[expose] def EXConnectedContains (n : ℕ) {W : Type*} (H₀ : SimpleGraph W)
     (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : Set (SimpleGraph (Fin n)) :=
   { G | G.Connected ∧ H₀ ⊑ G ∧ FamilyFree ℱ G ∧
       (by classical exact G.edgeFinset.card) = exConnectedContains n H₀ ℱ }
 
 /-- Maximum adjacency spectral radius among `ℱ`-free simple graphs on `Fin n` (`0` if empty). -/
-noncomputable def spexFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℝ := by
+@[expose] noncomputable def spexFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℝ := by
   classical
   exact if h : (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ FamilyFree ℱ G).Nonempty
     then (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ FamilyFree ℱ G).sup' h
       fun G ↦ G.adjSpectralRadius else 0
 
 /-- Set of `ℱ`-free simple graphs on `Fin n` attaining `spexFamily n ℱ`. -/
-def SPEXFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : Set (SimpleGraph (Fin n)) :=
+@[expose] def SPEXFamily (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+    Set (SimpleGraph (Fin n)) :=
   { G | FamilyFree ℱ G ∧ (by classical exact G.adjSpectralRadius) = spexFamily n ℱ }
 
 /-- Maximum `α`-spectral radius among `ℱ`-free simple graphs on `Fin n` (`0` if empty). -/
-noncomputable def spexAlphaFamily (n : ℕ) (α : ℝ)
+@[expose] noncomputable def spexAlphaFamily (n : ℕ) (α : ℝ)
     (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) : ℝ := by
   classical
   exact if h : (Finset.univ.filter fun G : SimpleGraph (Fin n) ↦ FamilyFree ℱ G).Nonempty
@@ -321,7 +345,7 @@ noncomputable def spexAlphaFamily (n : ℕ) (α : ℝ)
       fun G ↦ G.convexAdjSpectralRadius α else 0
 
 /-- Set of `ℱ`-free simple graphs on `Fin n` attaining `spexAlphaFamily n α ℱ`. -/
-def SPEXAlphaFamily (n : ℕ) (α : ℝ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+@[expose] def SPEXAlphaFamily (n : ℕ) (α : ℝ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
     Set (SimpleGraph (Fin n)) :=
   { G | FamilyFree ℱ G ∧
       (by classical exact G.convexAdjSpectralRadius α) = spexAlphaFamily n α ℱ }
@@ -486,6 +510,67 @@ theorem lt_exFamily_iff {n m : ℕ} {ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))
   refine ⟨fun ⟨G, hG, hlt⟩ ↦ ⟨G, inferInstance, (Finset.mem_filter.mp hG).2, hlt⟩,
     fun ⟨G, _, hG, hlt⟩ ↦ ⟨G, Finset.mem_filter.mpr ⟨Finset.mem_univ G, hG⟩, ?_⟩⟩
   rwa [← card_edgeFinset_congr_fintype]
+
+/-- Every `ℱ`-free simple graph on any finite type `V` satisfies
+`G.edgeSet.ncard ≤ exFamily (Fintype.card V) ℱ`. -/
+theorem ncard_edgeSet_le_exFamily {V : Type*} [Fintype V]
+    {ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))} {G : SimpleGraph V} (hG : FamilyFree ℱ G) :
+    G.edgeSet.ncard ≤ exFamily (Fintype.card V) ℱ := by
+  classical
+  rw [← coe_edgeFinset, Set.ncard_coe_finset]
+  exact card_edgeFinset_le_exFamily_of_fintype hG
+
+/-- `exFamily (Fintype.card V) ℱ ≤ m` iff every `ℱ`-free graph on `V` has at most `m` edges. -/
+theorem exFamily_le_iff_of_fintype {V : Type*} [Fintype V] {m : ℕ}
+    {ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))} :
+    exFamily (Fintype.card V) ℱ ≤ m ↔
+      ∀ ⦃G : SimpleGraph V⦄ [DecidableRel G.Adj], FamilyFree ℱ G → G.edgeFinset.card ≤ m := by
+  refine ⟨fun h G _ hG ↦ (card_edgeFinset_le_exFamily_of_fintype hG).trans h,
+    fun h ↦ exFamily_le_iff.mpr fun G _ hG ↦ ?_⟩
+  classical
+  let e := Iso.map (Fintype.equivFin V).symm G
+  rw [e.card_edgeFinset_eq]
+  exact h (e.familyFree_iff.mp hG)
+
+/-- Antitonicity of `SimpleGraph.exFamily`: enlarging `ℱ` cannot increase `exFamily n ℱ`. -/
+theorem exFamily_anti {n : ℕ} {ℱ₁ ℱ₂ : Set (Σ m : ℕ, SimpleGraph (Fin m))} (hsub : ℱ₁ ⊆ ℱ₂) :
+    exFamily n ℱ₂ ≤ exFamily n ℱ₁ :=
+  exFamily_le_iff.mpr fun _ _ hG ↦ card_edgeFinset_le_exFamily (hG.anti hsub)
+
+/-- Two forbidden families admitting the same `FamilyFree` graphs on `Fin n` have equal
+`exFamily`. -/
+theorem exFamily_congr {n : ℕ} {ℱ₁ ℱ₂ : Set (Σ m : ℕ, SimpleGraph (Fin m))}
+    (h : ∀ G : SimpleGraph (Fin n), FamilyFree ℱ₁ G ↔ FamilyFree ℱ₂ G) :
+    exFamily n ℱ₁ = exFamily n ℱ₂ :=
+  le_antisymm
+    (exFamily_le_iff.mpr fun G _ hG ↦ card_edgeFinset_le_exFamily ((h G).mp hG))
+    (exFamily_le_iff.mpr fun G _ hG ↦ card_edgeFinset_le_exFamily ((h G).mpr hG))
+
+/-- `sSup` characterization of `SimpleGraph.exFamily` over any finite vertex type `V` of
+cardinality `n`. -/
+theorem exFamily_eq_sSup_card_of_fintypeCard_eq {V : Type*} [Fintype V] {n : ℕ}
+    (hc : Fintype.card V = n) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+    exFamily n ℱ = sSup {m : ℕ | ∃ (G : SimpleGraph V) (_ : DecidableRel G.Adj),
+      FamilyFree ℱ G ∧ G.edgeFinset.card = m} := by
+  subst hc
+  have hbdd : BddAbove {m : ℕ | ∃ (G : SimpleGraph V) (_ : DecidableRel G.Adj),
+      FamilyFree ℱ G ∧ G.edgeFinset.card = m} :=
+    ⟨exFamily (Fintype.card V) ℱ, fun _ ⟨_, _, hG, hm⟩ ↦
+      hm ▸ card_edgeFinset_le_exFamily_of_fintype hG⟩
+  refine le_antisymm ?_ ((csSup_le_iff' hbdd).mpr fun _ ⟨_, _, hG, hm⟩ ↦
+    hm ▸ card_edgeFinset_le_exFamily_of_fintype hG)
+  exact exFamily_le_iff_of_fintype.mpr fun G _ hG ↦ le_csSup hbdd ⟨G, inferInstance, hG, rfl⟩
+
+/-- `sSup` characterization of `SimpleGraph.exFamily` via `edgeSet.ncard`. -/
+theorem exFamily_eq_sSup_ncard (n : ℕ) (ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))) :
+    exFamily n ℱ = sSup {e : ℕ | ∃ G : SimpleGraph (Fin n),
+      FamilyFree ℱ G ∧ G.edgeSet.ncard = e} := by
+  rw [exFamily_eq_sSup_card_of_fintypeCard_eq (Fintype.card_fin n) ℱ]
+  congr 1; ext e
+  refine ⟨fun ⟨G, _, hG, he⟩ ↦ ⟨G, hG, by rw [← coe_edgeFinset, Set.ncard_coe_finset, he]⟩,
+    fun ⟨G, hG, he⟩ ↦ ?_⟩
+  classical
+  exact ⟨G, inferInstance, hG, by rw [← Set.ncard_coe_finset, coe_edgeFinset, he]⟩
 
 /-- Every connected `ℱ`-free simple graph on `Fin n` has at most `exConnected n ℱ` edges. -/
 theorem card_edgeFinset_le_exConnected {n : ℕ} {ℱ : Set (Σ m : ℕ, SimpleGraph (Fin m))}

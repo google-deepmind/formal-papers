@@ -44,6 +44,11 @@ ideals (Francisco–Mermin–Schweig), submatrix reduction for the Waldschmidt l
   `MvPolynomial.sfLexIdeal_le_sfPrincipalBorelIdeal_tailSegmentFinset`,
   `MvPolynomial.sfPrincipalBorelWitness_minimalPrimes`,
   `MvPolynomial.sfPrincipalBorelWitness_submatrix_sum`, `MvPolynomial.sfLexWitness_sandwich`
+
+## References
+
+* Ajay Kumar, Rajiv Kumar, Paramhans Kushwaha, *The Waldschmidt constant of square-free
+  principal Borel ideals*, arXiv:2609.32524 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 namespace MvPolynomial
@@ -53,26 +58,26 @@ open scoped MonomialOrder
 
 section BorelMoves
 private lemma strictMono_nat_le {k : ℕ} (f : Fin k → ℕ) (hf : StrictMono f) (r : Fin k) :
-    r.1 ≤ f r := by
+    r.val ≤ f r := by
   rcases r with ⟨r, hr⟩; induction r with
   | zero => exact Nat.zero_le _
   | succ r ih =>
     exact Nat.succ_le_of_lt ((ih (Nat.lt_of_succ_lt hr)).trans_lt (hf (Nat.lt_succ_self r)))
 private lemma strictMono_nat_add_le {k : ℕ} (f : Fin k → ℕ) (hf : StrictMono f)
-    {q r : Fin k} (hqr : q ≤ r) : f q + (r.1 - q.1) ≤ f r := by
+    {q r : Fin k} (hqr : q ≤ r) : f q + (r.val - q.val) ≤ f r := by
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_iff_val_le_val.mp hqr)
-  have hdr : r.1 - q.1 = d := by omega
+  have hdr : r.val - q.val = d := by omega
   rw [hdr]; clear hqr hdr
   induction d generalizing r with
   | zero => have h : q = r := Fin.ext (by omega); subst h; simp
   | succ d ih =>
-    have hr2 := r.2; have hr1 : q.1 + d < k := by omega
-    have ih' := ih (r := ⟨q.1 + d, hr1⟩) (by simp)
-    have hlt2 := hf (show (⟨q.1 + d, hr1⟩ : Fin k) < r from Fin.lt_def.mpr (by simp; omega))
+    have hr2 := r.isLt; have hr1 : q.val + d < k := by omega
+    have ih' := ih (r := ⟨q.val + d, hr1⟩) (by simp)
+    have hlt2 := hf (show (⟨q.val + d, hr1⟩ : Fin k) < r from Fin.lt_def.mpr (by simp; omega))
     omega
 private lemma orderEmbOfFin_eq_of_eq {n k₁ k₂ : ℕ} (s₁ s₂ : Finset (Fin n))
     (hs : s₁ = s₂) (h₁ : s₁.card = k₁) (h₂ : s₂.card = k₂)
-    {i₁ : Fin k₁} {i₂ : Fin k₂} (hi : i₁.1 = i₂.1) :
+    {i₁ : Fin k₁} {i₂ : Fin k₂} (hi : i₁.val = i₂.val) :
     s₁.orderEmbOfFin h₁ i₁ = s₂.orderEmbOfFin h₂ i₂ := by
   subst hs h₁ h₂; exact congrArg (s₁.orderEmbOfFin rfl) (Fin.ext hi)
 private lemma min'_Icc_fin {n : ℕ} {a b : Fin n} (hab : a ≤ b) :
@@ -81,17 +86,19 @@ private lemma min'_Icc_fin {n : ℕ} {a b : Fin n} (hab : a ≤ b) :
     (Finset.le_min' (Finset.Icc a b) (Finset.nonempty_Icc.mpr hab) a
       fun _ hy ↦ (Finset.mem_Icc.mp hy).1)
 private lemma orderEmbOfFin_Icc {n : ℕ} (a b : Fin n) (hab : a ≤ b)
-    (r : Fin (Finset.Icc a b).card) : ((Finset.Icc a b).orderEmbOfFin rfl r).1 = a.1 + r.1 := by
+    (r : Fin (Finset.Icc a b).card) :
+    ((Finset.Icc a b).orderEmbOfFin rfl r).val = a.val + r.val := by
   let k := (Finset.Icc a b).card; let g : Fin k → Fin n := fun q ↦
-    ⟨a.1 + q.1, by have hq := q.2; simp only [k, Fin.card_Icc] at hq; omega⟩
+    ⟨a.val + q.val, by have hq := q.isLt; simp only [k, Fin.card_Icc] at hq; omega⟩
   have hg_mono : StrictMono g := fun _ _ hq ↦
-    Fin.lt_def.mpr (Nat.add_lt_add_left (Fin.lt_def.mp hq) a.1)
+    Fin.lt_def.mpr (Nat.add_lt_add_left (Fin.lt_def.mp hq) a.val)
   have hg_mem : ∀ q, g q ∈ Finset.Icc a b := fun q ↦
     Finset.mem_Icc.mpr ⟨Fin.le_def.mpr (by dsimp only [g]; omega),
-      Fin.le_def.mpr (by have hq := q.2; simp only [k, Fin.card_Icc] at hq; dsimp only [g]; omega)⟩
+      Fin.le_def.mpr (by
+        have hq := q.isLt; simp only [k, Fin.card_Icc] at hq; dsimp only [g]; omega)⟩
   exact congrArg Fin.val (congrFun (Finset.orderEmbOfFin_unique rfl hg_mem hg_mono) r).symm
 private lemma card_filter_le_orderEmbOfFin {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) :
-    (σ.filter (· ≤ σ.orderEmbOfFin rfl r)).card = r.1 + 1 := by
+    (σ.filter (· ≤ σ.orderEmbOfFin rfl r)).card = r.val + 1 := by
   let f := σ.orderEmbOfFin rfl; rw [show σ.filter (· ≤ f r) = (Finset.Iic r).image f by
     ext x; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_Iic]
     refine ⟨fun ⟨hx, hxr⟩ ↦ ?_,
@@ -100,7 +107,7 @@ private lemma card_filter_le_orderEmbOfFin {n : ℕ} (σ : Finset (Fin n)) (r : 
       (Finset.range_orderEmbOfFin σ rfl).symm ▸ Finset.mem_coe.mpr hx
     exact ⟨q, f.le_iff_le.mp hxr, rfl⟩, Finset.card_image_of_injective _ f.injective, Fin.card_Iic]
 private lemma lt_orderEmbOfFin_of_card_filter_le {n : ℕ} (τ : Finset (Fin n))
-    (r : Fin τ.card) (k : Fin n) (hk : r.1 + 1 ≤ (τ.filter (· ≤ k)).card) :
+    (r : Fin τ.card) (k : Fin n) (hk : r.val + 1 ≤ (τ.filter (· ≤ k)).card) :
     τ.orderEmbOfFin rfl r ≤ k := by
   by_contra! hlt; let f := τ.orderEmbOfFin rfl
   have hsub : τ.filter (· ≤ k) ⊆ (Finset.Iio r).image f := fun x hx ↦ by
@@ -123,13 +130,13 @@ private lemma sfBorelStep_card_eq {n : ℕ} {σ τ : Finset (Fin n)} (h : sfBore
     Finset.card_erase_of_mem hj]
   have _hpos : 0 < σ.card := Finset.card_pos.mpr ⟨j, hj⟩; omega
 private lemma sfBorelStep_sum_lt {n : ℕ} {σ τ : Finset (Fin n)} (h : sfBorelStep σ τ) :
-    ∑ x ∈ τ, x.1 < ∑ x ∈ σ, x.1 := by
+    ∑ x ∈ τ, x.val < ∑ x ∈ σ, x.val := by
   obtain ⟨i, j, hij, hj, hi, rfl⟩ := h
-  have hsum_τ : ∑ x ∈ insert i (σ.erase j), x.1 = i.1 + ∑ x ∈ σ.erase j, x.1 :=
+  have hsum_τ : ∑ x ∈ insert i (σ.erase j), x.val = i.val + ∑ x ∈ σ.erase j, x.val :=
     Finset.sum_insert (fun hm ↦ hi (Finset.mem_of_mem_erase hm))
-  have hsum_σ : ∑ x ∈ σ, x.1 = j.1 + ∑ x ∈ σ.erase j, x.1 :=
-    (Finset.add_sum_erase σ (fun x : Fin n ↦ x.1) hj).symm
-  have hij' : i.1 < j.1 := hij; omega
+  have hsum_σ : ∑ x ∈ σ, x.val = j.val + ∑ x ∈ σ.erase j, x.val :=
+    (Finset.add_sum_erase σ (fun x : Fin n ↦ x.val) hj).symm
+  have hij' : i.val < j.val := hij; omega
 private lemma sfBorelStep_filter_card {n : ℕ} {σ τ : Finset (Fin n)} (h : sfBorelStep σ τ)
     (k : Fin n) : (σ.filter (· ≤ k)).card ≤ (τ.filter (· ≤ k)).card := by
   obtain ⟨i, j, hij, hj, hi, rfl⟩ := h; have hi_f : i ∉ (σ.erase j).filter (· ≤ k) :=
@@ -176,21 +183,23 @@ private theorem isSquarefreeBorelMove_to_filter_card {n : ℕ} {τ σ : Finset (
 private theorem filter_card_to_orderEmb {n : ℕ} {τ σ : Finset (Fin n)} (hcard : τ.card = σ.card)
     (hfilt : ∀ k : Fin n, (σ.filter (· ≤ k)).card ≤ (τ.filter (· ≤ k)).card) :
     ∃ h : τ.card = σ.card,
-      ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.1, h ▸ r.2⟩ :=
-  ⟨hcard, fun r ↦ lt_orderEmbOfFin_of_card_filter_le τ r (σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
-    (card_filter_le_orderEmbOfFin σ ⟨r.1, hcard ▸ r.2⟩ ▸
-      hfilt (σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩))⟩
+      ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.val, h ▸ r.isLt⟩ :=
+  ⟨hcard, fun r ↦ lt_orderEmbOfFin_of_card_filter_le τ r
+    (σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
+    (card_filter_le_orderEmbOfFin σ ⟨r.val, hcard ▸ r.isLt⟩ ▸
+      hfilt (σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩))⟩
 private lemma filter_card_le_of_orderEmb {n : ℕ} {τ σ : Finset (Fin n)} (hcard : τ.card = σ.card)
-    (hle : ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
+    (hle : ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
     (k : Fin n) : (σ.filter (· ≤ k)).card ≤ (τ.filter (· ≤ k)).card := by
   let a := τ.orderEmbOfFin rfl
-  let b : Fin τ.card → Fin n := fun r ↦ σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩
+  let b : Fin τ.card → Fin n := fun r ↦ σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩
   let S : Finset (Fin τ.card) := Finset.univ.filter (fun r ↦ a r ≤ k)
   have hσ_sub : σ.filter (· ≤ k) ⊆ S.image b := fun x hx ↦ by
     obtain ⟨q', rfl⟩ : x ∈ Set.range (σ.orderEmbOfFin rfl) :=
       (Finset.range_orderEmbOfFin σ rfl).symm ▸ Finset.mem_coe.mpr (Finset.mem_filter.mp hx).1
-    exact Finset.mem_image.mpr ⟨⟨q'.1, hcard.symm ▸ q'.2⟩, Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, (hle ⟨q'.1, hcard.symm ▸ q'.2⟩).trans (Finset.mem_filter.mp hx).2⟩, rfl⟩
+    exact Finset.mem_image.mpr ⟨⟨q'.val, hcard.symm ▸ q'.isLt⟩, Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _,
+        (hle ⟨q'.val, hcard.symm ▸ q'.isLt⟩).trans (Finset.mem_filter.mp hx).2⟩, rfl⟩
   rw [show τ.filter (· ≤ k) = S.image a by
       ext x; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and, S]
       refine ⟨fun ⟨hx, hxk⟩ ↦ ?_,
@@ -202,31 +211,32 @@ private lemma filter_card_le_of_orderEmb {n : ℕ} {τ σ : Finset (Fin n)} (hca
   exact (Finset.card_le_card hσ_sub).trans Finset.card_image_le
 private theorem orderEmb_to_isSquarefreeBorelMove {n : ℕ} {τ σ : Finset (Fin n)}
     (h : ∃ hcard : τ.card = σ.card,
-      ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩) :
+      ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩) :
     IsSquarefreeBorelMove τ σ := by
   classical
-  obtain ⟨hcard, hle⟩ := h; obtain ⟨m, hm⟩ : ∃ m : ℕ, ∑ y ∈ σ, y.1 = m := ⟨_, rfl⟩
+  obtain ⟨hcard, hle⟩ := h; obtain ⟨m, hm⟩ : ∃ m : ℕ, ∑ y ∈ σ, y.val = m := ⟨_, rfl⟩
   induction m using Nat.strongRecOn generalizing σ with
   | ind m ih =>
     let a := τ.orderEmbOfFin rfl
-    let b : Fin τ.card → Fin n := fun r ↦ σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩
+    let b : Fin τ.card → Fin n := fun r ↦ σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩
     by_cases heq : ∀ r : Fin τ.card, a r = b r
     · exact (Finset.eq_of_subset_of_card_le (fun x hx ↦ by
         obtain ⟨r, rfl⟩ := (Finset.range_orderEmbOfFin τ rfl).symm ▸ Finset.mem_coe.mpr hx
         rw [heq r]; exact Finset.orderEmbOfFin_mem σ rfl _) hcard.ge) ▸ IsSquarefreeBorelMove.refl _
     · have hex : ∃ r : ℕ, ∃ hr : r < τ.card, a ⟨r, hr⟩ ≠ b ⟨r, hr⟩ := by
-        push Not at heq; obtain ⟨r, hr⟩ := heq; exact ⟨r.1, r.2, hr⟩
+        push Not at heq; obtain ⟨r, hr⟩ := heq; exact ⟨r.val, r.isLt, hr⟩
       let r₀ := Nat.find hex; have hr₀ : r₀ < τ.card := (Nat.find_spec hex).1
       have hne := (Nat.find_spec hex).2
       have hlt : a ⟨r₀, hr₀⟩ < b ⟨r₀, hr₀⟩ := lt_of_le_of_ne (hle ⟨r₀, hr₀⟩) hne
       have ha_not_mem : a ⟨r₀, hr₀⟩ ∉ σ := fun hmem ↦ by
         obtain ⟨q', hbq⟩ : a ⟨r₀, hr₀⟩ ∈ Set.range (σ.orderEmbOfFin rfl) :=
           (Finset.range_orderEmbOfFin σ rfl).symm ▸ Finset.mem_coe.mpr hmem
-        let q : Fin τ.card := ⟨q'.1, hcard.symm ▸ q'.2⟩
-        rcases lt_trichotomy q.1 r₀ with hqr | hqr | hqr
+        let q : Fin τ.card := ⟨q'.val, hcard.symm ▸ q'.isLt⟩
+        rcases lt_trichotomy q.val r₀ with hqr | hqr | hqr
         · have hmin := Nat.find_min hex hqr; push Not at hmin
           have hlt_a := a.strictMono (show q < ⟨r₀, hr₀⟩ from Fin.lt_def.mpr hqr)
-          have hq_eq : a q = b q := hmin q.2; rw [hq_eq] at hlt_a; exact lt_irrefl _ (hbq ▸ hlt_a)
+          have hq_eq : a q = b q := hmin q.isLt
+          rw [hq_eq] at hlt_a; exact lt_irrefl _ (hbq ▸ hlt_a)
         · exact hne ((orderEmbOfFin_eq_of_eq σ σ rfl rfl hcard.symm hqr.symm).trans hbq).symm
         · exact lt_irrefl _
             (hlt.trans (hbq ▸ (σ.orderEmbOfFin rfl).strictMono (Fin.lt_def.mpr hqr)))
@@ -251,7 +261,8 @@ private theorem orderEmb_to_isSquarefreeBorelMove {n : ℕ} {τ σ : Finset (Fin
               obtain ⟨q', rfl⟩ : x ∈ Set.range (σ.orderEmbOfFin rfl) :=
                 (Finset.range_orderEmbOfFin σ rfl).symm ▸
                   Finset.mem_coe.mpr (Finset.mem_filter.mp hx).1
-              refine Finset.mem_image.mpr ⟨⟨q'.1, hcard.symm ▸ q'.2⟩, Finset.mem_Iio.mpr ?_, rfl⟩
+              refine Finset.mem_image.mpr
+                ⟨⟨q'.val, hcard.symm ▸ q'.isLt⟩, Finset.mem_Iio.mpr ?_, rfl⟩
               by_contra! hrq; exact hbk (((σ.orderEmbOfFin rfl).monotone
                 (Fin.le_def.mpr hrq)).trans (Finset.mem_filter.mp hx).2))).trans
               (Finset.card_image_le.trans (Fin.card_Iio _).le)
@@ -267,12 +278,12 @@ private theorem orderEmb_to_isSquarefreeBorelMove {n : ℕ} {τ σ : Finset (Fin
           omega
         · exact absurd (hlt.le.trans hbk) hak
         · rw [ite_eq_right hak]; rw [ite_eq_right hbk] at hbase; exact hbase
-      exact Relation.ReflTransGen.head hstep (ih (∑ y ∈ σ', y.1) (hm ▸ sfBorelStep_sum_lt hstep)
+      exact Relation.ReflTransGen.head hstep (ih (∑ y ∈ σ', y.val) (hm ▸ sfBorelStep_sum_lt hstep)
         hcard' (filter_card_to_orderEmb hcard' hfilt').2 rfl)
 /-- **Sorted-index characterization of square-free Borel moves.** -/
 theorem isSquarefreeBorelMove_iff_orderEmb {n : ℕ} {τ σ : Finset (Fin n)} :
     IsSquarefreeBorelMove τ σ ↔ ∃ hcard : τ.card = σ.card,
-        ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩ :=
+        ∀ r : Fin τ.card, τ.orderEmbOfFin rfl r ≤ σ.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩ :=
   ⟨fun h ↦ let hfc := isSquarefreeBorelMove_to_filter_card h; filter_card_to_orderEmb hfc.1 hfc.2,
     orderEmb_to_isSquarefreeBorelMove⟩
 /-- **Prefix-counting characterization of square-free Borel moves.** -/
@@ -319,7 +330,7 @@ private lemma sum_filter_single_one_eq_ite {n : ℕ} (P : Fin n → Prop) [Decid
 private lemma sum_filter_finset_sum_single_one {n : ℕ} (σ : Finset (Fin n)) (P : Fin n → Prop)
     [DecidablePred P] :
     ∑ v ∈ Finset.univ.filter P, (σ.sum fun x ↦ Finsupp.single x (1 : ℕ)) v = (σ.filter P).card := by
-  simp_rw [Finset.sum_apply']; rw [Finset.sum_comm]; simp_rw [sum_filter_single_one_eq_ite]
+  simp_rw [sum_apply]; rw [Finset.sum_comm]; simp_rw [sum_filter_single_one_eq_ite]
   rw [Finset.sum_boole, Nat.cast_id]
 
 /-- Monomial Borel moves on square-free exponent vectors coincide with square-free Borel moves. -/
@@ -332,12 +343,12 @@ theorem isMonomialBorelMove_iff_isSquarefreeBorelMove {n : ℕ} (τ σ : Finset 
         (τ.filter P).card + ∑ t : Fin q, (if P (j t) then 1 else 0) =
           (σ.filter P).card + ∑ t : Fin q, (if P (i t) then 1 else 0) := fun P _ ↦ by
       have h1 := congrArg (fun f : Fin n →₀ ℕ ↦ ∑ v ∈ Finset.univ.filter P, f v) heq
-      simp only [Finsupp.coe_add, Pi.add_apply, Finset.sum_add_distrib,
+      simp only [FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib,
         sum_filter_finset_sum_single_one] at h1
       have hsum_fn : ∀ g : Fin q → Fin n,
           ∑ v ∈ Finset.univ.filter P, (∑ t : Fin q, Finsupp.single (g t) (1 : ℕ)) v =
             ∑ t : Fin q, (if P (g t) then 1 else 0) := fun g ↦ by
-        simp_rw [Finset.sum_apply']; rw [Finset.sum_comm]; simp_rw [sum_filter_single_one_eq_ite]
+        simp_rw [sum_apply]; rw [Finset.sum_comm]; simp_rw [sum_filter_single_one_eq_ite]
       rwa [hsum_fn j, hsum_fn i] at h1
     refine ⟨?_, fun k ↦ ?_⟩
     · have hcard := hsum_P (fun _ ↦ True)
@@ -360,9 +371,9 @@ theorem isMonomialBorelMove_iff_isSquarefreeBorelMove {n : ℕ} (τ σ : Finset 
 
 /-- **Interval characterization of square-free Borel moves.** -/
 theorem isSquarefreeBorelMove_Icc_iff {n : ℕ} {a b : Fin n} (hab : a ≤ b) (τ : Finset (Fin n)) :
-    IsSquarefreeBorelMove τ (Finset.Icc a b) ↔ τ.card = b.1 - a.1 + 1 ∧ ∀ x ∈ τ, x ≤ b := by
-  have hab' : a.1 ≤ b.1 := hab; have hb' : b.1 < n := b.2
-  have hIcc_card : (Finset.Icc a b).card = b.1 - a.1 + 1 := by rw [Fin.card_Icc]; omega
+    IsSquarefreeBorelMove τ (Finset.Icc a b) ↔ τ.card = b.val - a.val + 1 ∧ ∀ x ∈ τ, x ≤ b := by
+  have hab' : a.val ≤ b.val := hab; have hb' : b.val < n := b.isLt
+  have hIcc_card : (Finset.Icc a b).card = b.val - a.val + 1 := by rw [Fin.card_Icc]; omega
   rw [isSquarefreeBorelMove_iff_orderEmb]; constructor
   · rintro ⟨hcard, hle⟩; refine ⟨hcard.trans hIcc_card, fun x hx ↦ ?_⟩
     obtain ⟨r, rfl⟩ : x ∈ Set.range (τ.orderEmbOfFin rfl) :=
@@ -370,26 +381,26 @@ theorem isSquarefreeBorelMove_Icc_iff {n : ℕ} {a b : Fin n} (hab : a ≤ b) (�
     exact (hle r).trans (Finset.mem_Icc.mp (Finset.orderEmbOfFin_mem (Finset.Icc a b) rfl _)).2
   · rintro ⟨hτ_card, hmax⟩
     have hcard : τ.card = (Finset.Icc a b).card := hτ_card.trans hIcc_card.symm
-    refine ⟨hcard, fun r ↦ ?_⟩; have hr_lt : r.1 < τ.card := r.2
-    rw [Fin.le_def, orderEmbOfFin_Icc a b hab ⟨r.1, hcard ▸ r.2⟩]
+    refine ⟨hcard, fun r ↦ ?_⟩; have hr_lt : r.val < τ.card := r.isLt
+    rw [Fin.le_def, orderEmbOfFin_Icc a b hab ⟨r.val, hcard ▸ r.isLt⟩]
     let last : Fin τ.card := ⟨τ.card - 1, Nat.sub_lt (by omega) one_pos⟩
-    have hadd := strictMono_nat_add_le (fun q ↦ (τ.orderEmbOfFin rfl q).1)
+    have hadd := strictMono_nat_add_le (fun q ↦ (τ.orderEmbOfFin rfl q).val)
       (fun _ _ hq ↦ (τ.orderEmbOfFin rfl).strictMono hq) (q := r) (r := last)
       (Fin.le_def.mpr (by simp [last]; omega))
-    have hlast_le : (τ.orderEmbOfFin rfl last).1 ≤ b.1 :=
+    have hlast_le : (τ.orderEmbOfFin rfl last).val ≤ b.val :=
       hmax _ (Finset.orderEmbOfFin_mem τ rfl last)
-    have hlast_val : last.1 = b.1 - a.1 := by simp [last, hτ_card]
-    rw [hlast_val] at hadd; exact (by omega : (τ.orderEmbOfFin rfl r).1 ≤ a.1 + r.1)
+    have hlast_val : last.val = b.val - a.val := by simp [last, hτ_card]
+    rw [hlast_val] at hadd; exact (by omega : (τ.orderEmbOfFin rfl r).val ≤ a.val + r.val)
 
 /-- **Fixed-subset and disjoint-subset counting formula for Borel moves of an interval.** -/
 theorem card_filter_isSquarefreeBorelMove_Icc_subset_disjoint {n : ℕ} {a b : Fin n} (hab : a ≤ b)
     {S T : Finset (Fin n)} (hSb : ∀ x ∈ S, x ≤ b) (hST : Disjoint S T)
-    (hScard : S.card ≤ b.1 - a.1 + 1) : (Finset.univ.filter fun τ : Finset (Fin n) ↦
+    (hScard : S.card ≤ b.val - a.val + 1) : (Finset.univ.filter fun τ : Finset (Fin n) ↦
         IsSquarefreeBorelMove τ (Finset.Icc a b) ∧ S ⊆ τ ∧ Disjoint T τ).card =
-      Nat.choose (b.1 + 1 - S.card - (T.filter (· ≤ b)).card) (b.1 - a.1 + 1 - S.card) := by
-  let I := Finset.Iic b; let U₀ := I \ (S ∪ T); let k := b.1 - a.1 + 1 - S.card
+      Nat.choose (b.val + 1 - S.card - (T.filter (· ≤ b)).card) (b.val - a.val + 1 - S.card) := by
+  let I := Finset.Iic b; let U₀ := I \ (S ∪ T); let k := b.val - a.val + 1 - S.card
   have hSI : S ⊆ I := fun x hx ↦ Finset.mem_Iic.mpr (hSb x hx)
-  have hU₀_card : U₀.card = b.1 + 1 - S.card - (T.filter (· ≤ b)).card := by
+  have hU₀_card : U₀.card = b.val + 1 - S.card - (T.filter (· ≤ b)).card := by
     rw [show U₀ = (I \ S) \ (T.filter (· ≤ b)) by
         ext x; simp only [U₀, I, Finset.mem_sdiff, Finset.mem_union, Finset.mem_Iic,
           Finset.mem_filter]; tauto,
@@ -422,7 +433,7 @@ theorem card_filter_isSquarefreeBorelMove_Icc_subset_disjoint {n : ℕ} {a b : F
 /-- **Counting formula for square-free Borel moves of an interval.** -/
 theorem card_filter_isSquarefreeBorelMove_Icc {n : ℕ} {a b : Fin n} (hab : a ≤ b) :
     (Finset.univ.filter fun τ : Finset (Fin n) ↦ IsSquarefreeBorelMove τ (Finset.Icc a b)).card =
-      Nat.choose (b.1 + 1) (b.1 - a.1 + 1) := by
+      Nat.choose (b.val + 1) (b.val - a.val + 1) := by
   simpa using card_filter_isSquarefreeBorelMove_Icc_subset_disjoint hab
     (S := ∅) (T := ∅) (fun _ hx ↦ (Finset.notMem_empty _ hx).elim)
     (Finset.disjoint_empty_left _) (Nat.zero_le _)
@@ -552,11 +563,11 @@ private lemma borelPointwise_spec {n : ℕ} (op : Fin n → Fin n → Fin n)
     (hop : ∀ a₁ a₂ b₁ b₂ : Fin n, a₁ < a₂ → b₁ < b₂ → op a₁ b₁ < op a₂ b₂)
     (σ₁ σ₂ : Finset (Fin n)) (hcard : σ₁.card = σ₂.card) :
     let S := Finset.univ.image fun r : Fin σ₁.card ↦
-      op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
+      op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
     ∃ h : S.card = σ₁.card, ∀ r : Fin σ₁.card, S.orderEmbOfFin h r =
-        op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩) := by
+        op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩) := by
   intro S; let f : Fin σ₁.card → Fin n :=
-    fun r ↦ op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
+    fun r ↦ op (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
   have hf : StrictMono f := fun _ _ hqr ↦ hop _ _ _ _
     ((σ₁.orderEmbOfFin rfl).strictMono hqr) ((σ₂.orderEmbOfFin rfl).strictMono (Fin.lt_def.mpr hqr))
   have hc : S.card = σ₁.card := by
@@ -568,11 +579,11 @@ private lemma borelPointwise_spec {n : ℕ} (op : Fin n → Fin n → Fin n)
 /-- Componentwise join `σ₁ ∨ σ₂` of two equal-cardinality subsets `σ₁, σ₂ : Finset (Fin n)`. -/
 def borelSup {n : ℕ} (σ₁ σ₂ : Finset (Fin n)) (hcard : σ₁.card = σ₂.card) : Finset (Fin n) :=
   Finset.univ.image fun r : Fin σ₁.card ↦
-    max (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
+    max (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
 /-- Componentwise meet `σ₁ ∧ σ₂` of two equal-cardinality subsets `σ₁, σ₂ : Finset (Fin n)`. -/
 def borelInf {n : ℕ} (σ₁ σ₂ : Finset (Fin n)) (hcard : σ₁.card = σ₂.card) : Finset (Fin n) :=
   Finset.univ.image fun r : Fin σ₁.card ↦
-    min (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩)
+    min (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩)
 
 /-- Both `σ₁` and `σ₂` are square-free Borel moves of `borelSup σ₁ σ₂ hcard`. -/
 theorem isSquarefreeBorelMove_borelSup {n : ℕ} (σ₁ σ₂ : Finset (Fin n))
@@ -581,14 +592,15 @@ theorem isSquarefreeBorelMove_borelSup {n : ℕ} (σ₁ σ₂ : Finset (Fin n))
   obtain ⟨hc, hemb⟩ := borelPointwise_spec max (fun _ _ _ _ h₁ h₂ ↦ max_lt_max h₁ h₂) σ₁ σ₂ hcard
   have hc' : (borelSup σ₁ σ₂ hcard).card = σ₁.card := hc
   have hemb' : ∀ r : Fin σ₁.card, (borelSup σ₁ σ₂ hcard).orderEmbOfFin hc' r =
-      max (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩) := hemb
+      max (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩) := hemb
   rw [isSquarefreeBorelMove_iff_orderEmb, isSquarefreeBorelMove_iff_orderEmb]
   refine ⟨⟨hc'.symm, fun r ↦ ?_⟩, ⟨hcard.symm.trans hc'.symm, fun r ↦ ?_⟩⟩
   · rw [orderEmbOfFin_eq_of_eq _ _ rfl rfl hc'
-      (i₁ := ⟨r.1, Nat.lt_of_lt_of_eq r.2 hc'.symm⟩) (i₂ := r) rfl, hemb']; exact le_max_left _ _
+      (i₁ := ⟨r.val, Nat.lt_of_lt_of_eq r.isLt hc'.symm⟩) (i₂ := r) rfl, hemb']
+    exact le_max_left _ _
   · rw [orderEmbOfFin_eq_of_eq _ _ rfl rfl hc'
-      (i₁ := ⟨r.1, Nat.lt_of_lt_of_eq r.2 (hcard.symm.trans hc'.symm)⟩)
-      (i₂ := ⟨r.1, Nat.lt_of_lt_of_eq r.2 hcard.symm⟩) rfl, hemb']; exact le_max_right _ _
+      (i₁ := ⟨r.val, Nat.lt_of_lt_of_eq r.isLt (hcard.symm.trans hc'.symm)⟩)
+      (i₂ := ⟨r.val, Nat.lt_of_lt_of_eq r.isLt hcard.symm⟩) rfl, hemb']; exact le_max_right _ _
 /-- `borelInf σ₁ σ₂ hcard` is a square-free Borel move of both `σ₁` and `σ₂`. -/
 theorem borelInf_isSquarefreeBorelMove {n : ℕ} (σ₁ σ₂ : Finset (Fin n))
     (hcard : σ₁.card = σ₂.card) : IsSquarefreeBorelMove (borelInf σ₁ σ₂ hcard) σ₁ ∧
@@ -596,11 +608,11 @@ theorem borelInf_isSquarefreeBorelMove {n : ℕ} (σ₁ σ₂ : Finset (Fin n))
   obtain ⟨hc, hemb⟩ := borelPointwise_spec min (fun _ _ _ _ h₁ h₂ ↦ min_lt_min h₁ h₂) σ₁ σ₂ hcard
   have hc' : (borelInf σ₁ σ₂ hcard).card = σ₁.card := hc
   have hemb' : ∀ r : Fin σ₁.card, (borelInf σ₁ σ₂ hcard).orderEmbOfFin hc' r =
-      min (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.1, hcard ▸ r.2⟩) := hemb
+      min (σ₁.orderEmbOfFin rfl r) (σ₂.orderEmbOfFin rfl ⟨r.val, hcard ▸ r.isLt⟩) := hemb
   rw [isSquarefreeBorelMove_iff_orderEmb, isSquarefreeBorelMove_iff_orderEmb]
   refine ⟨⟨hc', fun r ↦ ?_⟩, ⟨hc'.trans hcard, fun r ↦ ?_⟩⟩ <;>
     rw [orderEmbOfFin_eq_of_eq _ _ rfl rfl hc'
-      (i₁ := r) (i₂ := ⟨r.1, Nat.lt_of_lt_of_eq r.2 hc'⟩) rfl, hemb']
+      (i₁ := r) (i₂ := ⟨r.val, Nat.lt_of_lt_of_eq r.isLt hc'⟩) rfl, hemb']
   · exact min_le_left _ _
   · exact min_le_right _ _
 end BorelIdealsMem
@@ -608,28 +620,28 @@ end BorelIdealsMem
 section MinimalPrimes
 /-- The `r`-th tail interval `tailInterval σ r = Finset.Icc ⟨r, _⟩ (σ.orderEmbOfFin rfl r)`. -/
 def tailInterval {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) : Finset (Fin n) :=
-  Finset.Icc ⟨r.1, r.2.trans_le (σ.card_le_univ.trans_eq (Fintype.card_fin n))⟩
+  Finset.Icc ⟨r.val, r.isLt.trans_le (σ.card_le_univ.trans_eq (Fintype.card_fin n))⟩
     (σ.orderEmbOfFin rfl r)
 /-- Definitional unfolding of `MvPolynomial.tailInterval`. -/
 lemma tailInterval_def {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) : tailInterval σ r =
-      Finset.Icc ⟨r.1, r.2.trans_le (σ.card_le_univ.trans_eq (Fintype.card_fin n))⟩
+      Finset.Icc ⟨r.val, r.isLt.trans_le (σ.card_le_univ.trans_eq (Fintype.card_fin n))⟩
         (σ.orderEmbOfFin rfl r) := rfl
 /-- Membership criterion for `MvPolynomial.tailInterval`. -/
 @[simp] lemma mem_tailInterval {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) (x : Fin n) :
-    x ∈ tailInterval σ r ↔ r.1 ≤ x.1 ∧ x ≤ σ.orderEmbOfFin rfl r := by
+    x ∈ tailInterval σ r ↔ r.val ≤ x.val ∧ x ≤ σ.orderEmbOfFin rfl r := by
   rw [tailInterval, Finset.mem_Icc, Fin.le_def]
 /-- Cardinality of `MvPolynomial.tailInterval σ r`. -/
 @[simp] lemma card_tailInterval {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) :
-    (tailInterval σ r).card = (σ.orderEmbOfFin rfl r).1 - r.1 + 1 := by
-  have hle := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
+    (tailInterval σ r).card = (σ.orderEmbOfFin rfl r).val - r.val + 1 := by
+  have hle := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
     (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r
-  have hlt := (σ.orderEmbOfFin rfl r).2
+  have hlt := (σ.orderEmbOfFin rfl r).isLt
   rw [tailInterval, Fin.card_Icc]; dsimp; omega
 private lemma tailInterval_endpoints_le {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) :
-    (⟨r.1, lt_of_le_of_lt (strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
-      (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r) (σ.orderEmbOfFin rfl r).2⟩ :
+    (⟨r.val, lt_of_le_of_lt (strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
+      (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r) (σ.orderEmbOfFin rfl r).isLt⟩ :
         Fin n) ≤ σ.orderEmbOfFin rfl r :=
-  Fin.le_def.mpr (strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
+  Fin.le_def.mpr (strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
     (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r)
 private lemma squarefreeMonomial_mem_coordVarIdeal_iff {R : Type*} [CommSemiring R] [Nontrivial R]
     {n : ℕ} (υ C : Finset (Fin n)) :
@@ -638,11 +650,11 @@ private lemma squarefreeMonomial_mem_coordVarIdeal_iff {R : Type*} [CommSemiring
   rw [mem_coordVarIdeal_iff, support_squarefreeMonomial, Finset.not_disjoint_iff]
   simp only [Finset.mem_singleton, forall_eq, Finset.mem_coe]
   refine ⟨fun ⟨i, hiC, hi0⟩ ↦ ⟨i, ?_, hiC⟩, fun ⟨i, hiυ, hiC⟩ ↦ ⟨i, hiC, ?_⟩⟩
-  · by_contra hiυ; apply hi0; rw [Finset.sum_apply']
+  · by_contra hiυ; apply hi0; rw [sum_apply]
     exact Finset.sum_eq_zero fun x hx ↦ Finsupp.single_eq_of_ne (fun hix : i = x ↦ hiυ (hix ▸ hx))
   · have hzero : ∑ x ∈ υ.erase i, (Finsupp.single x (1 : ℕ)) i = 0 :=
       Finset.sum_eq_zero fun x hx ↦ Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hx).symm
-    rw [Finset.sum_apply', ← Finset.add_sum_erase _ _ hiυ, Finsupp.single_eq_same, hzero, add_zero]
+    rw [sum_apply, ← Finset.add_sum_erase _ _ hiυ, Finsupp.single_eq_same, hzero, add_zero]
     exact one_ne_zero
 
 /-- **Francisco–Mermin–Schweig cardinality criterion for coordinate-prime containment.** -/
@@ -660,17 +672,17 @@ theorem sfPrincipalBorelIdeal_le_coordVarIdeal_iff_card {R : Type*} [CommSemirin
   · constructor
     · contrapose!; intro hlt
       let A : Fin σ.card → Finset (Fin n) := fun r ↦ Finset.Iic (σ.orderEmbOfFin rfl r) \ C
-      have hA_card : ∀ r : Fin σ.card, r.1 + 1 ≤ (A r).card := fun r ↦ by
+      have hA_card : ∀ r : Fin σ.card, r.val + 1 ≤ (A r).card := fun r ↦ by
         rw [show A r = Finset.Iic (σ.orderEmbOfFin rfl r) \
             (C ∩ Finset.Iic (σ.orderEmbOfFin rfl r)) by ext x; simp [A],
           Finset.card_sdiff_of_subset Finset.inter_subset_right, Fin.card_Iic]
-        have hr_le := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
+        have hr_le := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
           (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r
-        have hbr_lt := (σ.orderEmbOfFin rfl r).2; have hr := hlt r; rw [card_tailInterval] at hr
+        have hbr_lt := (σ.orderEmbOfFin rfl r).isLt; have hr := hlt r; rw [card_tailInterval] at hr
         omega
       let last : Fin σ.card := ⟨σ.card - 1, Nat.sub_lt hs.card_pos one_pos⟩
       have hlast_card : σ.card ≤ (A last).card := by
-        have := hA_card last; have : last.1 + 1 = σ.card := Nat.sub_add_cancel hs.card_pos; omega
+        have := hA_card last; have : last.val + 1 = σ.card := Nat.sub_add_cancel hs.card_pos; omega
       let f := (A last).orderEmbOfCardLe hlast_card; let υ := Finset.univ.image f
       have hυ_card : υ.card = σ.card := by
         rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin]
@@ -678,11 +690,11 @@ theorem sfPrincipalBorelIdeal_le_coordVarIdeal_iff_card {R : Type*} [CommSemirin
         (fun r ↦ Finset.mem_image_of_mem f (Finset.mem_univ r)) f.strictMono
       refine ⟨υ, ?_, Finset.disjoint_left.mpr fun x hx hxC ↦ ?_⟩
       · rw [isSquarefreeBorelMove_iff_orderEmb]; refine ⟨hυ_card, fun r ↦ ?_⟩
-        let r' : Fin σ.card := ⟨r.1, hυ_card ▸ r.2⟩
+        let r' : Fin σ.card := ⟨r.val, hυ_card ▸ r.isLt⟩
         rw [orderEmbOfFin_eq_of_eq υ υ rfl rfl hυ_card (i₁ := r) (i₂ := r') rfl,
           ← congrArg (fun g : Fin σ.card → Fin n ↦ g r') hυ_emb]
         change f r' ≤ σ.orderEmbOfFin rfl r'; by_contra! hlt_fb; have hAr_sub : A r' ⊆
-            (Finset.Iio (⟨r'.1, lt_of_lt_of_le r'.2 hlast_card⟩ : Fin (A last).card)).image
+            (Finset.Iio (⟨r'.val, lt_of_lt_of_le r'.isLt hlast_card⟩ : Fin (A last).card)).image
               ((A last).orderEmbOfFin rfl) := fun y hy ↦ by
           rw [Finset.mem_sdiff, Finset.mem_Iic] at hy
           have hy_last : y ∈ A last := Finset.mem_sdiff.mpr ⟨Finset.mem_Iic.mpr
@@ -694,31 +706,32 @@ theorem sfPrincipalBorelIdeal_le_coordVarIdeal_iff_card {R : Type*} [CommSemirin
             (((A last).orderEmbOfFin rfl).lt_iff_lt.mp (hy.1.trans_lt hlt_fb)), rfl⟩
         have hcard_le := (Finset.card_le_card hAr_sub).trans
           (Finset.card_image_le.trans (Fin.card_Iio _).le)
-        have hAr := hA_card r'; have hr'_val : r'.1 = r.1 := rfl
-        have hmk_le : (⟨r'.1, lt_of_lt_of_le r'.2 hlast_card⟩ : Fin (A last).card).1 = r'.1 := rfl
+        have hAr := hA_card r'; have hr'_val : r'.val = r.val := rfl
+        have hmk_le :
+            (⟨r'.val, lt_of_lt_of_le r'.isLt hlast_card⟩ : Fin (A last).card).val = r'.val := rfl
         rw [hmk_le, hr'_val] at hcard_le; omega
       · obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
         exact (Finset.mem_sdiff.mp (Finset.orderEmbOfCardLe_mem (A last) hlast_card r)).2 hxC
     · rintro ⟨r, hcard_r⟩ υ hmove hdisj; rw [card_tailInterval] at hcard_r
       obtain ⟨hcard, hle⟩ := isSquarefreeBorelMove_iff_orderEmb.mp hmove
-      let a := υ.orderEmbOfFin rfl; let r' : Fin υ.card := ⟨r.1, hcard.symm ▸ r.2⟩
+      let a := υ.orderEmbOfFin rfl; let r' : Fin υ.card := ⟨r.val, hcard.symm ▸ r.isLt⟩
       let υ_le := υ ∩ Finset.Iic (σ.orderEmbOfFin rfl r)
-      let C_le := C ∩ Finset.Iic (σ.orderEmbOfFin rfl r); have hr_υ : r.1 + 1 ≤ υ_le.card := by
+      let C_le := C ∩ Finset.Iic (σ.orderEmbOfFin rfl r); have hr_υ : r.val + 1 ≤ υ_le.card := by
         have h1 := Finset.card_le_card (show (Finset.Iic r').image a ⊆ υ_le from fun x hx ↦ by
           obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hx
           exact Finset.mem_inter.mpr ⟨Finset.orderEmbOfFin_mem υ rfl q,
             Finset.mem_Iic.mpr ((a.monotone (Finset.mem_Iic.mp hq)).trans (hle r'))⟩)
         rwa [Finset.card_image_of_injective _ a.injective, Fin.card_Iic] at h1
-      have hunion_card : υ_le.card + C_le.card ≤ (σ.orderEmbOfFin rfl r).1 + 1 := by
+      have hunion_card : υ_le.card + C_le.card ≤ (σ.orderEmbOfFin rfl r).val + 1 := by
         rw [← Finset.card_union_of_disjoint
           (hdisj.mono Finset.inter_subset_left Finset.inter_subset_left),
           ← Fin.card_Iic (σ.orderEmbOfFin rfl r)]
         exact Finset.card_le_card
           (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_right)
-      have hr_le := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
+      have hr_le := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
         (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r
-      have hbr_lt := (σ.orderEmbOfFin rfl r).2
-      change (σ.orderEmbOfFin rfl r).1 - r.1 + 1 ≤ C_le.card at hcard_r; omega
+      have hbr_lt := (σ.orderEmbOfFin rfl r).isLt
+      change (σ.orderEmbOfFin rfl r).val - r.val + 1 ≤ C_le.card at hcard_r; omega
   · rw [Finset.not_nonempty_iff_eq_empty] at hs; subst hs
     exact ⟨fun h ↦ False.elim (h ∅ (IsSquarefreeBorelMove.refl ∅) (Finset.disjoint_empty_left C)),
       fun ⟨r, _⟩ ↦ r.elim0⟩
@@ -794,7 +807,7 @@ theorem mem_minimalPrimes_sfPrincipalBorelIdeal_iff {K : Type*} [Field K] {n : �
 private lemma finset_sum_single_one_coord {n : ℕ} (σ : Finset (Fin n)) (v : Fin n) :
     (σ.sum fun u ↦ Finsupp.single u (1 : ℕ)) v = if v ∈ σ then 1 else 0 := by
   classical
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   by_cases hv : v ∈ σ
   · have hzero : ∑ x ∈ σ.erase v, (Finsupp.single x (1 : ℕ)) v = 0 :=
       Finset.sum_eq_zero fun x hx ↦ Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hx).symm
@@ -858,7 +871,7 @@ theorem IsSquarefreeMonomialIdeal.mem_associatedPrimes_iff_mem_minimalPrimes {K 
       (by rw [support_monomial, ite_eq_right one_ne_zero]; exact Finset.mem_singleton_self _)
     have hvτ : v ∈ τ := by
       by_contra hv_not; have hτ_le_α : (τ.sum fun u ↦ Finsupp.single u 1) ≤ α := fun u ↦ by
-        have hu := hτ_le u; rw [Finsupp.add_apply] at hu
+        have hu := hτ_le u; rw [add_apply] at hu
         by_cases huv : u = v
         · subst huv; rw [finset_sum_single_one_coord, ite_eq_right hv_not]; exact Nat.zero_le _
         · rwa [Finsupp.single_eq_of_ne huv, zero_add] at hu
@@ -877,7 +890,7 @@ theorem IsSquarefreeMonomialIdeal.mem_associatedPrimes_iff_mem_minimalPrimes {K 
         (fun h ↦ False.elim (hz0 (Finsupp.single_eq_of_ne h)))
     have hwv : w = v := by
       by_contra hw_ne; have hw_le := hτ_le w
-      rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hw_ne, zero_add,
+      rw [add_apply, Finsupp.single_eq_of_ne hw_ne, zero_add,
         finset_sum_single_one_coord, ite_eq_left hwτ] at hw_le
       have := hα_lt w hwT; omega
     exact hwv ▸ hwQ
@@ -919,47 +932,48 @@ theorem mem_associatedPrimes_sfPrincipalBorelIdeal_iff {K : Type*} [Field K] {n 
   (isSquarefreeMonomialIdeal_sfPrincipalBorelIdeal K σ).mem_associatedPrimes_iff_mem_minimalPrimes P
 
 /-- Gap-index condition for `r : Fin σ.card`. -/
-def IsGapIndex {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) : Prop := r.1 = σ.card - 1 ∨
-    ∃ h : r.1 + 1 < σ.card, (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl ⟨r.1 + 1, h⟩).1
+def IsGapIndex {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) : Prop := r.val = σ.card - 1 ∨
+    ∃ h : r.val + 1 < σ.card,
+      (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl ⟨r.val + 1, h⟩).val
 /-- Definitional unfolding of `MvPolynomial.IsGapIndex`. -/
 lemma isGapIndex_def {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) : IsGapIndex σ r =
-      (r.1 = σ.card - 1 ∨ ∃ h : r.1 + 1 < σ.card,
-          (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl ⟨r.1 + 1, h⟩).1) := rfl
+      (r.val = σ.card - 1 ∨ ∃ h : r.val + 1 < σ.card,
+          (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl ⟨r.val + 1, h⟩).val) := rfl
 instance instDecidablePredIsGapIndex {n : ℕ} (σ : Finset (Fin n)) :
     DecidablePred (IsGapIndex σ) := fun r ↦
-  if h : r.1 = σ.card - 1 then isTrue (Or.inl h)
+  if h : r.val = σ.card - 1 then isTrue (Or.inl h)
   else
-    have hlt : r.1 + 1 < σ.card := by have := r.2; omega
-    if hgap : (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl ⟨r.1 + 1, hlt⟩).1 then
+    have hlt : r.val + 1 < σ.card := by have := r.isLt; omega
+    if hgap : (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl ⟨r.val + 1, hlt⟩).val then
       isTrue (Or.inr ⟨hlt, hgap⟩)
     else isFalse (fun h_or ↦ h_or.elim h (fun ⟨_, hgap'⟩ ↦ hgap hgap'))
 private lemma tailInterval_move_of_no_gap {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card)
-    (hr : r.1 + 1 < σ.card)
-    (hnogap : ¬ (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl ⟨r.1 + 1, hr⟩).1) :
-    IsSquarefreeBorelMove (tailInterval σ r) (tailInterval σ ⟨r.1 + 1, hr⟩) := by
-  let r' : Fin σ.card := ⟨r.1 + 1, hr⟩
-  change ¬ (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl r').1 at hnogap
+    (hr : r.val + 1 < σ.card)
+    (hnogap : ¬ (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl ⟨r.val + 1, hr⟩).val) :
+    IsSquarefreeBorelMove (tailInterval σ r) (tailInterval σ ⟨r.val + 1, hr⟩) := by
+  let r' : Fin σ.card := ⟨r.val + 1, hr⟩
+  change ¬ (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl r').val at hnogap
   have hlt := (σ.orderEmbOfFin rfl).strictMono
-    (show r < r' from Fin.lt_def.mpr (Nat.lt_succ_self r.1))
-  have h1 := (σ.orderEmbOfFin rfl r).2; have h2 := (σ.orderEmbOfFin rfl r').2
-  have hle := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).1)
+    (show r < r' from Fin.lt_def.mpr (Nat.lt_succ_self r.val))
+  have h1 := (σ.orderEmbOfFin rfl r).isLt; have h2 := (σ.orderEmbOfFin rfl r').isLt
+  have hle := strictMono_nat_le (fun q ↦ (σ.orderEmbOfFin rfl q).val)
     (fun _ _ hq ↦ (σ.orderEmbOfFin rfl).strictMono hq) r
   have hcard_r := card_tailInterval σ r
   rw [tailInterval_def σ r', isSquarefreeBorelMove_Icc_iff (tailInterval_endpoints_le σ r')]
   refine ⟨?_, fun x hx ↦ ((mem_tailInterval σ r x).mp hx).2.trans hlt.le⟩
-  change (tailInterval σ r).card = (σ.orderEmbOfFin rfl r').1 - r'.1 + 1
-  have hr'_val : r'.1 = r.1 + 1 := rfl; rw [hcard_r, hr'_val]; omega
+  change (tailInterval σ r).card = (σ.orderEmbOfFin rfl r').val - r'.val + 1
+  have hr'_val : r'.val = r.val + 1 := rfl; rw [hcard_r, hr'_val]; omega
 private lemma exists_gap_tailInterval_move {n : ℕ} (σ : Finset (Fin n)) (r : Fin σ.card) :
     ∃ q : Fin σ.card, IsGapIndex σ q ∧
       IsSquarefreeBorelMove (tailInterval σ r) (tailInterval σ q) := by
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, σ.card - 1 - r.1 = d := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, σ.card - 1 - r.val = d := ⟨_, rfl⟩
   induction d generalizing r with
-  | zero => exact ⟨r, Or.inl (by have := r.2; omega), IsSquarefreeBorelMove.refl _⟩
+  | zero => exact ⟨r, Or.inl (by have := r.isLt; omega), IsSquarefreeBorelMove.refl _⟩
   | succ d ih =>
-    have hr : r.1 + 1 < σ.card := by have := r.2; omega
-    by_cases hgap : (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl ⟨r.1 + 1, hr⟩).1
+    have hr : r.val + 1 < σ.card := by have := r.isLt; omega
+    by_cases hgap : (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl ⟨r.val + 1, hr⟩).val
     · exact ⟨r, Or.inr ⟨hr, hgap⟩, IsSquarefreeBorelMove.refl _⟩
-    · obtain ⟨q, hq_gap, hq_move⟩ := ih ⟨r.1 + 1, hr⟩ (by simp; omega)
+    · obtain ⟨q, hq_gap, hq_move⟩ := ih ⟨r.val + 1, hr⟩ (by simp; omega)
       exact ⟨q, hq_gap, (tailInterval_move_of_no_gap σ r hr hgap).trans hq_move⟩
 
 /-- The square-free Borel ideal generated by all `tailInterval σ r` (`r : Fin σ.card`) coincides
@@ -989,28 +1003,28 @@ theorem coordVarIdeal_tailInterval_mem_minimalPrimes_of_isGapIndex {K : Type*} [
         (hτC (Finset.orderEmbOfFin_mem τ rfl ⟨0, hτ_pos⟩))).1
       have hq_pos : 0 < (tailInterval σ q).card :=
         (isSquarefreeBorelMove_iff_orderEmb.mp hmove).1 ▸ hτ_pos
-      have hq_min : ((tailInterval σ q).orderEmbOfFin rfl ⟨0, hq_pos⟩).1 = q.1 := by
+      have hq_min : ((tailInterval σ q).orderEmbOfFin rfl ⟨0, hq_pos⟩).val = q.val := by
         rw [Finset.orderEmbOfFin_zero rfl hq_pos]; dsimp only [tailInterval]
         exact congrArg Fin.val (min'_Icc_fin (tailInterval_endpoints_le σ q))
-      have hx₀_le : x₀.1 ≤ ((tailInterval σ q).orderEmbOfFin rfl ⟨0, hq_pos⟩).1 :=
+      have hx₀_le : x₀.val ≤ ((tailInterval σ q).orderEmbOfFin rfl ⟨0, hq_pos⟩).val :=
         (isSquarefreeBorelMove_iff_orderEmb.mp hmove).2 ⟨0, hτ_pos⟩
-      rw [hq_min] at hx₀_le; have hqr' : q.1 < r.1 := hqr; omega
+      rw [hq_min] at hx₀_le; have hqr' : q.val < r.val := hqr; omega
     · rfl
-    · exfalso; have hnot_last : r.1 ≠ σ.card - 1 := by have := q.2; have := hrq; omega
-      obtain ⟨hr1, hgap⟩ := hr.resolve_left hnot_last; let r1 : Fin σ.card := ⟨r.1 + 1, hr1⟩
-      have hgap' : (σ.orderEmbOfFin rfl r).1 + 1 < (σ.orderEmbOfFin rfl r1).1 := hgap
-      have hqr' : r.1 < q.1 := hrq
-      have hmono_diff := strictMono_nat_add_le (fun p ↦ (σ.orderEmbOfFin rfl p).1)
+    · exfalso; have hnot_last : r.val ≠ σ.card - 1 := by have := q.isLt; have := hrq; omega
+      obtain ⟨hr1, hgap⟩ := hr.resolve_left hnot_last; let r1 : Fin σ.card := ⟨r.val + 1, hr1⟩
+      have hgap' : (σ.orderEmbOfFin rfl r).val + 1 < (σ.orderEmbOfFin rfl r1).val := hgap
+      have hqr' : r.val < q.val := hrq
+      have hmono_diff := strictMono_nat_add_le (fun p ↦ (σ.orderEmbOfFin rfl p).val)
         (fun _ _ hp ↦ (σ.orderEmbOfFin rfl).strictMono hp) (q := r1) (r := q)
         (Fin.le_def.mpr (by simp [r1]; omega))
-      have h1 := (σ.orderEmbOfFin rfl r).2; have h3 := (σ.orderEmbOfFin rfl q).2
-      have hr_le := strictMono_nat_le (fun p ↦ (σ.orderEmbOfFin rfl p).1)
+      have h1 := (σ.orderEmbOfFin rfl r).isLt; have h3 := (σ.orderEmbOfFin rfl q).isLt
+      have hr_le := strictMono_nat_le (fun p ↦ (σ.orderEmbOfFin rfl p).val)
         (fun _ _ hp ↦ (σ.orderEmbOfFin rfl).strictMono hp) r
-      have hr1_le := strictMono_nat_le (fun p ↦ (σ.orderEmbOfFin rfl p).1)
+      have hr1_le := strictMono_nat_le (fun p ↦ (σ.orderEmbOfFin rfl p).val)
         (fun _ _ hp ↦ (σ.orderEmbOfFin rfl).strictMono hp) r1
       have hcard_lt : (tailInterval σ r).card < (tailInterval σ q).card := by
         rw [card_tailInterval, card_tailInterval]
-        have hr1_val : r1.1 = r.1 + 1 := rfl; rw [hr1_val] at hmono_diff hr1_le; omega
+        have hr1_val : r1.val = r.val + 1 := rfl; rw [hr1_val] at hmono_diff hr1_le; omega
       have hcard_le := hmove.card_eq ▸ Finset.card_le_card hτC; omega
   subst hq_eq; exact (Finset.eq_of_subset_of_card_le hτC hmove.card_eq.ge) ▸ hτD
 end MinimalPrimes
@@ -1022,8 +1036,8 @@ section SubmatrixReduction
 theorem forall_le_sum_of_monotone_submatrix {K : Type*} [Field K] {n : ℕ}
     {σ : Finset (Fin n)} (hs : σ.Nonempty) (x : Fin n → ℝ)
     (h1 : ∀ r : Fin σ.card, 1 ≤ ∑ v ∈ tailInterval σ r, x v)
-    (h2 : ∀ a b : Fin n, a ≤ b → b.1 < σ.card → x b ≤ x a)
-    (h3 : ∀ v : Fin n, σ.card ≤ v.1 → v ≤ σ.max' hs →
+    (h2 : ∀ a b : Fin n, a ≤ b → b.val < σ.card → x b ≤ x a)
+    (h3 : ∀ v : Fin n, σ.card ≤ v.val → v ≤ σ.max' hs →
       x v ≤ x ⟨σ.card - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hs.card_pos one_pos)
         (by simpa using Finset.card_le_univ σ)⟩)
     {C : Finset (Fin n)}
@@ -1032,8 +1046,8 @@ theorem forall_le_sum_of_monotone_submatrix {K : Type*} [Field K] {n : ℕ}
   classical
   let m_s : Fin n := ⟨σ.card - 1, Nat.lt_of_lt_of_le (Nat.sub_lt hs.card_pos one_pos)
     (by simpa using Finset.card_le_univ σ)⟩
-  have hanti_pair : ∀ a b : Fin n, a ≤ b → a.1 < σ.card → b ≤ σ.max' hs → x b ≤ x a :=
-    fun a b hab ha hbmax ↦ if hb : b.1 < σ.card then h2 a b hab hb
+  have hanti_pair : ∀ a b : Fin n, a ≤ b → a.val < σ.card → b ≤ σ.max' hs → x b ≤ x a :=
+    fun a b hab ha hbmax ↦ if hb : b.val < σ.card then h2 a b hab hb
       else (h3 b (by omega) hbmax).trans
         (h2 a m_s (Fin.le_def.mpr (by simp [m_s]; omega)) (Nat.sub_lt hs.card_pos one_pos))
   obtain ⟨C', hCeq, ⟨r, τ, hmove, hτC⟩, hC_min⟩ :=
@@ -1059,12 +1073,12 @@ theorem forall_le_sum_of_monotone_submatrix {K : Type*} [Field K] {n : ℕ}
     refine Finset.sum_le_sum fun q _ ↦ ?_
     have hv_mem := Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem (C \ T) rfl q)
     have hw_mem := Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem (T \ C) hdiff_card.symm q)
-    have hv_lt : (fC q).1 < r.1 := by
+    have hv_lt : (fC q).val < r.val := by
       by_contra! hr_le
       exact hv_mem.2 ((mem_tailInterval σ r (fC q)).mpr ⟨hr_le, hle_max (fC q) hv_mem.1⟩)
     have hw_T := (mem_tailInterval σ r (fT q)).mp hw_mem.1
-    have hr_lt : r.1 < σ.card := r.2; have hcard_pos : 0 < σ.card := hs.card_pos
-    have hlast_val : (⟨σ.card - 1, Nat.sub_lt hcard_pos one_pos⟩ : Fin σ.card).1 =
+    have hr_lt : r.val < σ.card := r.isLt; have hcard_pos : 0 < σ.card := hs.card_pos
+    have hlast_val : (⟨σ.card - 1, Nat.sub_lt hcard_pos one_pos⟩ : Fin σ.card).val =
         σ.card - 1 := rfl
     have hlast : σ.orderEmbOfFin rfl r ≤ σ.max' hs :=
       (Finset.orderEmbOfFin_last rfl hcard_pos) ▸ (σ.orderEmbOfFin rfl).monotone
@@ -1181,9 +1195,9 @@ private lemma exists_first_diff_of_ne {n : ℕ} {τ σ : Finset (Fin n)} (hcard 
       obtain ⟨q, rfl⟩ := (Finset.range_orderEmbOfFin τ hcard).symm ▸ Finset.mem_coe.mpr hx
       rw [hall q]; exact Finset.orderEmbOfFin_mem σ rfl q) hcard.ge
   push Not at hab_ne; obtain ⟨q₀, hq₀⟩ := hab_ne
-  have hex : ∃ q : ℕ, ∃ hq : q < σ.card, a ⟨q, hq⟩ ≠ b ⟨q, hq⟩ := ⟨q₀.1, q₀.2, hq₀⟩
+  have hex : ∃ q : ℕ, ∃ hq : q < σ.card, a ⟨q, hq⟩ ≠ b ⟨q, hq⟩ := ⟨q₀.val, q₀.isLt, hq₀⟩
   refine ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, fun q hqp ↦ ?_, (Nat.find_spec hex).2⟩
-  have hmin := Nat.find_min hex (Fin.lt_def.mp hqp); push Not at hmin; exact hmin q.2
+  have hmin := Nat.find_min hex (Fin.lt_def.mp hqp); push Not at hmin; exact hmin q.isLt
 
 /-- **Coordinatewise lexicographic comparison of equal-cardinality finite subsets of `Fin n`.** -/
 theorem finset_lex_le_iff {n : ℕ} {τ σ : Finset (Fin n)} (hcard : τ.card = σ.card) :
@@ -1208,16 +1222,16 @@ theorem finset_lex_le_iff {n : ℕ} {τ σ : Finset (Fin n)} (hcard : τ.card = 
     · exact (finset_toLex_lt_of_first_diff a b
         (Finset.range_orderEmbOfFin τ hcard) (Finset.range_orderEmbOfFin σ rfl) p hpre hltp).le
 private lemma card_le_sub_min' {n : ℕ} (σ : Finset (Fin n)) (h : σ.Nonempty) :
-    σ.card ≤ n - (σ.min' h).1 := by
+    σ.card ≤ n - (σ.min' h).val := by
   simpa [Fin.card_Ici] using Finset.card_le_card (fun x hx ↦ Finset.mem_Ici.mpr (σ.min'_le x hx))
 
 /-- Initial contiguous segment `{i₀, i₀ + 1, ..., i₀ + s - 1}` of `σ`. -/
 def initSegmentFinset {n : ℕ} (σ : Finset (Fin n)) : Finset (Fin n) :=
-  if h : σ.Nonempty then Finset.Icc (σ.min' h) ⟨(σ.min' h).1 + σ.card - 1, by
+  if h : σ.Nonempty then Finset.Icc (σ.min' h) ⟨(σ.min' h).val + σ.card - 1, by
     have hcard := card_le_sub_min' σ h; have _hpos : 0 < σ.card := h.card_pos; omega⟩ else ∅
 /-- Definitional unfolding of `MvPolynomial.initSegmentFinset`. -/
 lemma initSegmentFinset_def {n : ℕ} (σ : Finset (Fin n)) : initSegmentFinset σ =
-      if h : σ.Nonempty then Finset.Icc (σ.min' h) ⟨(σ.min' h).1 + σ.card - 1, by
+      if h : σ.Nonempty then Finset.Icc (σ.min' h) ⟨(σ.min' h).val + σ.card - 1, by
         have hcard := card_le_sub_min' σ h; have _hpos : 0 < σ.card := h.card_pos; omega⟩
       else ∅ := rfl
 /-- `initSegmentFinset σ` has the same cardinality as `σ`. -/
@@ -1226,34 +1240,35 @@ lemma initSegmentFinset_def {n : ℕ} (σ : Finset (Fin n)) : initSegmentFinset 
   by_cases h : σ.Nonempty
   · rw [initSegmentFinset, dite_eq_left h, Fin.card_Icc]
     have hcard := card_le_sub_min' σ h; have _hpos : 0 < σ.card := h.card_pos
-    have hmin_lt := (σ.min' h).2; have hmk : (⟨(σ.min' h).1 + σ.card - 1, by omega⟩ : Fin n).1 =
-        (σ.min' h).1 + σ.card - 1 := rfl; rw [hmk]; omega
+    have hmin_lt := (σ.min' h).isLt
+    have hmk : (⟨(σ.min' h).val + σ.card - 1, by omega⟩ : Fin n).val =
+        (σ.min' h).val + σ.card - 1 := rfl; rw [hmk]; omega
   · rw [initSegmentFinset, dite_eq_right h, Finset.card_empty,
       Finset.not_nonempty_iff_eq_empty.mp h, Finset.card_empty]
 
 /-- Tail segment `{i₀} ∪ {n - s + 1, ..., n - 1}` of `σ`. -/
 def tailSegmentFinset {n : ℕ} (σ : Finset (Fin n)) : Finset (Fin n) :=
   if h : σ.Nonempty then
-    insert (σ.min' h) (Finset.univ.filter fun v : Fin n ↦ n - σ.card + 1 ≤ v.1) else ∅
+    insert (σ.min' h) (Finset.univ.filter fun v : Fin n ↦ n - σ.card + 1 ≤ v.val) else ∅
 /-- Definitional unfolding of `MvPolynomial.tailSegmentFinset`. -/
 lemma tailSegmentFinset_def {n : ℕ} (σ : Finset (Fin n)) : tailSegmentFinset σ =
       if h : σ.Nonempty then
-        insert (σ.min' h) (Finset.univ.filter fun v : Fin n ↦ n - σ.card + 1 ≤ v.1)
+        insert (σ.min' h) (Finset.univ.filter fun v : Fin n ↦ n - σ.card + 1 ≤ v.val)
       else ∅ := rfl
 /-- `tailSegmentFinset σ` has the same cardinality as `σ`. -/
 @[simp] theorem card_tailSegmentFinset {n : ℕ} (σ : Finset (Fin n)) :
     (tailSegmentFinset σ).card = σ.card := by
   by_cases h : σ.Nonempty
   · rw [tailSegmentFinset, dite_eq_left h]
-    have hcard := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).2
+    have hcard := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).isLt
     rw [Finset.card_insert_of_notMem (fun hm ↦ by rw [Finset.mem_filter] at hm; omega)]
     by_cases hs1 : σ.card = 1
-    · rw [show Finset.univ.filter (fun v : Fin n ↦ n - σ.card + 1 ≤ v.1) = ∅ by
+    · rw [show Finset.univ.filter (fun v : Fin n ↦ n - σ.card + 1 ≤ v.val) = ∅ by
         ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false]; have hn : 1 ≤ n := hs1 ▸ hcard.trans (Nat.sub_le n _); omega,
         Finset.card_empty, hs1]
     · let k : Fin n := ⟨n - σ.card + 1, by omega⟩
-      rw [show Finset.univ.filter (fun v : Fin n ↦ n - σ.card + 1 ≤ v.1) = Finset.Ici k by
+      rw [show Finset.univ.filter (fun v : Fin n ↦ n - σ.card + 1 ≤ v.val) = Finset.Ici k by
         ext v; simp [Fin.le_def, k], Fin.card_Ici]; simp only [k]; omega
   · rw [tailSegmentFinset, dite_eq_right h, Finset.card_empty,
       Finset.not_nonempty_iff_eq_empty.mp h, Finset.card_empty]
@@ -1267,8 +1282,8 @@ theorem sfPrincipalBorelIdeal_initSegmentFinset_le_sfLexIdeal (R : Type*) [CommS
   · have hcard : τ.card = σ.card := hmove.card_eq.trans (card_initSegmentFinset σ)
     refine squarefreeMonomial_mem_sfLexIdeal_of_lex hcard ?_; rw [finset_lex_le_iff hcard]
     let a := τ.orderEmbOfFin hcard; let b := σ.orderEmbOfFin rfl
-    have hcard' := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).2
-    let hi : Fin n := ⟨(σ.min' h).1 + σ.card - 1, by omega⟩
+    have hcard' := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).isLt
+    let hi : Fin n := ⟨(σ.min' h).val + σ.card - 1, by omega⟩
     have hle_init : σ.min' h ≤ hi := Fin.le_def.mpr (by simp [hi]; omega)
     rw [show initSegmentFinset σ = Finset.Icc (σ.min' h) hi by
       rw [initSegmentFinset, dite_eq_left h]] at hmove
@@ -1282,7 +1297,7 @@ theorem sfPrincipalBorelIdeal_initSegmentFinset_le_sfLexIdeal (R : Type*) [CommS
       exact ((isSquarefreeBorelMove_iff_orderEmb.mp hmove).2 ⟨0, hcard.symm ▸ hpos⟩).trans
         ((Finset.orderEmbOfFin_zero rfl hinit_pos).trans (min'_Icc_fin hle_init)).le
     rcases lt_or_eq_of_le ha0_le with ha0_lt | ha0_eq
-    · exact Or.inr ⟨⟨0, hpos⟩, fun q hq ↦ absurd (Fin.lt_def.mp hq) (Nat.not_lt_zero q.1), ha0_lt⟩
+    · exact Or.inr ⟨⟨0, hpos⟩, fun q hq ↦ absurd (Fin.lt_def.mp hq) (Nat.not_lt_zero q.val), ha0_lt⟩
     · have hIcc_card : (Finset.Icc (σ.min' h) hi).card = σ.card := by
         rw [Fin.card_Icc]; simp [hi]; omega
       have hτ_eq_Icc := Finset.eq_of_subset_of_card_le (fun x hx ↦ Finset.mem_Icc.mpr ⟨by
@@ -1292,10 +1307,11 @@ theorem sfPrincipalBorelIdeal_initSegmentFinset_le_sfLexIdeal (R : Type*) [CommS
           a.monotone (Fin.le_def.mpr (Nat.zero_le _)), hτ_le x hx⟩) (hIcc_card.trans hcard.symm).le
       have hall_le : ∀ q : Fin σ.card, a q ≤ b q := fun q ↦ by
         have h1 := orderEmbOfFin_eq_of_eq τ (Finset.Icc (σ.min' h) hi) hτ_eq_Icc hcard rfl
-          (i₁ := q) (i₂ := ⟨q.1, hIcc_card.symm ▸ q.2⟩) rfl
-        change a q = (Finset.Icc (σ.min' h) hi).orderEmbOfFin rfl ⟨q.1, hIcc_card.symm ▸ q.2⟩ at h1
+          (i₁ := q) (i₂ := ⟨q.val, hIcc_card.symm ▸ q.isLt⟩) rfl
+        change a q =
+          (Finset.Icc (σ.min' h) hi).orderEmbOfFin rfl ⟨q.val, hIcc_card.symm ▸ q.isLt⟩ at h1
         have haq := (congrArg Fin.val h1).trans (orderEmbOfFin_Icc (σ.min' h) hi hle_init _)
-        have hadd := strictMono_nat_add_le (fun p ↦ (b p).1) (fun _ _ hp ↦ b.strictMono hp)
+        have hadd := strictMono_nat_add_le (fun p ↦ (b p).val) (fun _ _ hp ↦ b.strictMono hp)
           (q := ⟨0, hpos⟩) (r := q) (Fin.le_def.mpr (Nat.zero_le _))
         rw [congrArg Fin.val (Finset.orderEmbOfFin_zero rfl hpos)] at hadd
         exact Fin.le_def.mpr (by rw [haq]; exact hadd)
@@ -1318,43 +1334,43 @@ theorem sfLexIdeal_le_sfPrincipalBorelIdeal_tailSegmentFinset (R : Type*) [CommS
   by_cases h : σ.Nonempty
   · have htail_card : (tailSegmentFinset σ).card = σ.card := card_tailSegmentFinset σ
     rw [isSquarefreeBorelMove_iff_orderEmb]; refine ⟨hcard.trans htail_card.symm, fun r ↦ ?_⟩
-    let r' : Fin σ.card := ⟨r.1, hcard ▸ r.2⟩
-    let r'' : Fin (tailSegmentFinset σ).card := ⟨r.1, (hcard.trans htail_card.symm) ▸ r.2⟩
+    let r' : Fin σ.card := ⟨r.val, hcard ▸ r.isLt⟩
+    let r'' : Fin (tailSegmentFinset σ).card := ⟨r.val, (hcard.trans htail_card.symm) ▸ r.isLt⟩
     rw [orderEmbOfFin_eq_of_eq τ τ rfl rfl hcard (i₁ := r) (i₂ := r') rfl,
       orderEmbOfFin_eq_of_eq (tailSegmentFinset σ) (tailSegmentFinset σ) rfl rfl htail_card
         (i₁ := r'') (i₂ := r') rfl]
-    have hcard_le := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).2
+    have hcard_le := card_le_sub_min' σ h; have hpos := h.card_pos; have hmin_lt := (σ.min' h).isLt
     let g : Fin σ.card → Fin n := fun q ↦
-      if hq : q.1 = 0 then σ.min' h else ⟨n - σ.card + q.1, by have := q.2; omega⟩
+      if hq : q.val = 0 then σ.min' h else ⟨n - σ.card + q.val, by have := q.isLt; omega⟩
     have hg_mono : StrictMono g := fun q₁ q₂ hq ↦ by
-      have hq' : q₁.1 < q₂.1 := hq; have hq₂ : q₂.1 ≠ 0 := by omega
-      by_cases hq₁ : q₁.1 = 0
+      have hq' : q₁.val < q₂.val := hq; have hq₂ : q₂.val ≠ 0 := by omega
+      by_cases hq₁ : q₁.val = 0
       · simp only [g, dite_eq_left hq₁, dite_eq_right hq₂, Fin.lt_def]; omega
       · simp only [g, dite_eq_right hq₁, dite_eq_right hq₂, Fin.lt_def]; omega
     have hg_mem : ∀ q : Fin σ.card, g q ∈ tailSegmentFinset σ := fun q ↦ by
       rw [tailSegmentFinset, dite_eq_left h]
-      by_cases hq : q.1 = 0
+      by_cases hq : q.val = 0
       · simp only [g, dite_eq_left hq]; exact Finset.mem_insert_self _ _
       · simp only [g, dite_eq_right hq]
         exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp; omega⟩)
     rw [← congrArg (fun f : Fin σ.card → Fin n ↦ f r')
       (Finset.orderEmbOfFin_unique htail_card hg_mem hg_mono)]
-    by_cases hr0 : r'.1 = 0
+    by_cases hr0 : r'.val = 0
     · simp only [g, dite_eq_left hr0]; rw [← (Fin.ext hr0.symm : (⟨0, hpos⟩ : Fin σ.card) = r'),
         ← Finset.orderEmbOfFin_zero rfl hpos]
       rcases (finset_lex_le_iff hcard).mp hlex with rfl | ⟨p, hpre, hltp⟩
       · exact le_rfl
-      · by_cases hp0 : p.1 = 0
+      · by_cases hp0 : p.val = 0
         · exact ((Fin.ext hp0.symm : (⟨0, hpos⟩ : Fin σ.card) = p) ▸ hltp).le
         · exact (hpre ⟨0, hpos⟩ (Fin.lt_def.mpr (Nat.pos_of_ne_zero hp0))).le
     · simp only [g, dite_eq_right hr0, Fin.le_def]
       let last : Fin σ.card := ⟨σ.card - 1, Nat.sub_lt hpos one_pos⟩
-      have hadd := strictMono_nat_add_le (fun q ↦ (τ.orderEmbOfFin hcard q).1)
+      have hadd := strictMono_nat_add_le (fun q ↦ (τ.orderEmbOfFin hcard q).val)
         (fun _ _ hq ↦ (τ.orderEmbOfFin hcard).strictMono hq) (q := r') (r := last)
         (Fin.le_def.mpr (by simp [last]; omega))
-      have hr_lt : r'.1 < σ.card := r'.2
-      have hlast_lt : (τ.orderEmbOfFin hcard last).1 < n := (τ.orderEmbOfFin hcard last).2
-      have hlast_val : last.1 = σ.card - 1 := rfl; rw [hlast_val] at hadd; omega
+      have hr_lt : r'.val < σ.card := r'.isLt
+      have hlast_lt : (τ.orderEmbOfFin hcard last).val < n := (τ.orderEmbOfFin hcard last).isLt
+      have hlast_val : last.val = σ.card - 1 := rfl; rw [hlast_val] at hadd; omega
   · rw [Finset.not_nonempty_iff_eq_empty] at h; subst h
     obtain rfl : τ = ∅ := Finset.card_eq_zero.mp hcard
     rw [show tailSegmentFinset (∅ : Finset (Fin n)) = ∅ by
@@ -1391,8 +1407,8 @@ theorem sfPrincipalBorelWitness_minimalPrimes : let σ : Finset (Fin 4) := {1, 3
   have hemb1 : σ.orderEmbOfFin rfl ⟨1, by decide⟩ = (3 : Fin 4) :=
     (witness_orderEmb_pair 1 3 (by decide) (by decide) (by decide)).2
   have hgap : ∀ r : Fin σ.card, IsGapIndex σ r := fun r ↦ by
-    have hr2 : r.1 < 2 := hcard ▸ r.2
-    rcases (by omega : r.1 = 0 ∨ r.1 = 1) with hr0 | hr1
+    have hr2 : r.val < 2 := hcard ▸ r.isLt
+    rcases (by omega : r.val = 0 ∨ r.val = 1) with hr0 | hr1
     · obtain rfl : r = ⟨0, by decide⟩ := Fin.ext hr0
       refine Or.inr ⟨by omega, ?_⟩; rw [hemb0, hemb1]; decide
     · obtain rfl : r = ⟨1, by decide⟩ := Fin.ext hr1; exact Or.inl (by omega)
@@ -1411,8 +1427,8 @@ theorem sfPrincipalBorelWitness_minimalPrimes : let σ : Finset (Fin 4) := {1, 3
   refine ⟨{0, 2, 3}, rfl, ⟨⟨1, by decide⟩, {0, 2, 3}, hmove023, Finset.Subset.rfl⟩, ?_⟩
   rintro D ⟨q, τ, hqτ, hτD⟩ hD023
   have hτ023 : τ ⊆ ({0, 2, 3} : Finset (Fin 4)) := hτD.trans hD023
-  have hq2 : q.1 < 2 := hcard ▸ q.2
-  rcases (by omega : q.1 = 0 ∨ q.1 = 1) with hq0 | hq1
+  have hq2 : q.val < 2 := hcard ▸ q.isLt
+  rcases (by omega : q.val = 0 ∨ q.val = 1) with hq0 | hq1
   · obtain rfl : q = ⟨0, by decide⟩ := Fin.ext hq0; rw [htail0] at hqτ
     have hτ0 : τ ⊆ ({0} : Finset (Fin 4)) := fun x hx ↦ by
       have h1 := ((isSquarefreeBorelMove_Icc_iff (by decide : (0 : Fin 4) ≤ 1) τ).mp hqτ).2 x hx
@@ -1434,8 +1450,8 @@ theorem sfPrincipalBorelWitness_submatrix_sum :
     (witness_orderEmb_pair 1 3 (by decide) (by decide) (by decide)).2
   refine forall_le_sum_of_monotone_submatrix hs x (fun r ↦ ?_) (fun a b hab hb ↦ ?_)
     (fun v hv _ ↦ ?_) hC
-  · have hr2 : r.1 < 2 := hcard ▸ r.2
-    rcases (by omega : r.1 = 0 ∨ r.1 = 1) with hr0 | hr1
+  · have hr2 : r.val < 2 := hcard ▸ r.isLt
+    rcases (by omega : r.val = 0 ∨ r.val = 1) with hr0 | hr1
     · obtain rfl : r = ⟨0, by decide⟩ := Fin.ext hr0
       rw [show tailInterval σ ⟨0, by decide⟩ = ({0, 1} : Finset (Fin 4)) by
         ext v; rw [mem_tailInterval, hemb0]; dsimp only [σ]; fin_cases v <;> decide]; norm_num [x]
@@ -1459,7 +1475,7 @@ theorem sfLexWitness_sandwich : let σ : Finset (Fin 4) := {1, 3}
     refine squarefreeMonomial_mem_sfLexIdeal_of_lex hcard_eq ?_
     rw [finset_lex_le_iff hcard_eq]; right
     have hpos13 : 0 < ({1, 3} : Finset (Fin 4)).card := by decide
-    refine ⟨⟨0, hpos13⟩, fun q hq ↦ absurd (Fin.lt_def.mp hq) (Nat.not_lt_zero q.1), ?_⟩
+    refine ⟨⟨0, hpos13⟩, fun q hq ↦ absurd (Fin.lt_def.mp hq) (Nat.not_lt_zero q.val), ?_⟩
     rw [orderEmbOfFin_eq_of_eq _ _ rfl hcard_eq rfl (i₁ := ⟨0, hpos13⟩) (i₂ := ⟨0, by decide⟩) rfl,
       (witness_orderEmb_pair 0 3 (by decide) (by decide) (by decide)).1,
       orderEmbOfFin_eq_of_eq _ _ rfl rfl rfl (i₁ := ⟨0, hpos13⟩) (i₂ := ⟨0, by decide⟩) rfl,

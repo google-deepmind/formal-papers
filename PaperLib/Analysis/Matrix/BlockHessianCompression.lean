@@ -41,6 +41,8 @@ resolvent parameter `s > 0` with a block variational completing-the-square test 
 * R. Bhatia, *Matrix Analysis*, Springer, 1997.
 
 All proofs use standard Lean axioms.
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +359,7 @@ private lemma le_re_trace_fromBlocks_cube_of_square {𝕜 n : Type*} [RCLike �
       rw [cfc_const_mul (3 : ℝ) (fun x : ℝ ↦ x ^ 2) (M_sa t : Matrix (n ⊕ n) (n ⊕ n) 𝕜)
         ((M_sa t : Matrix (n ⊕ n) (n ⊕ n) 𝕜).finite_real_spectrum.continuousOn _),
         cfc_pow_id (R := ℝ) (p := IsSelfAdjoint) (M_sa t : Matrix (n ⊕ n) (n ⊕ n) 𝕜) 2
-          (M_sa t).2]
+          (M_sa t).property]
     rw [hcfc3, smul_mul_assoc, trace_smul, hM_coe t,
       show (J : Matrix (n ⊕ n) (n ⊕ n) 𝕜) = fromBlocks 0 Q Q 0 from rfl,
       sq, fromBlocks_multiply, fromBlocks_multiply]
@@ -383,7 +385,7 @@ private lemma le_re_trace_fromBlocks_cube_of_square {𝕜 n : Type*} [RCLike �
     dsimp only [F, f]
     rw [traceSpectralFun_def,
       cfc_pow_id (R := ℝ) (p := IsSelfAdjoint) (M_sa 0 : Matrix (n ⊕ n) (n ⊕ n) 𝕜) 3
-        (M_sa 0).2,
+        (M_sa 0).property,
       hM_coe 0, zero_smul]
     have hpow : (fromBlocks P (0 : Matrix n n 𝕜) 0 R) ^ (3 : ℕ) =
         fromBlocks (P ^ (3 : ℕ)) 0 0 (R ^ (3 : ℕ)) := by
@@ -394,7 +396,7 @@ private lemma le_re_trace_fromBlocks_cube_of_square {𝕜 n : Type*} [RCLike �
     dsimp only [F, f]
     rw [traceSpectralFun_def,
       cfc_pow_id (R := ℝ) (p := IsSelfAdjoint) (M_sa 1 : Matrix (n ⊕ n) (n ⊕ n) 𝕜) 3
-        (M_sa 1).2,
+        (M_sa 1).property,
       hM_coe 1, one_smul]
   change F 0 - G 0 ≤ F 1 - G 1 at hle
   simp only [G, sq, mul_zero, mul_one] at hle
@@ -500,7 +502,7 @@ private lemma re_trace_mul_hermitian_pair {𝕜 ι : Type*} [RCLike 𝕜] [Finty
           ((hM.eigenvectorUnitary : Matrix ι ι 𝕜)ᴴ * B * hM.eigenvectorUnitary) i j) := by
   let U : Matrix ι ι 𝕜 := (hM.eigenvectorUnitary : Matrix ι ι 𝕜)
   have hUU : U * Uᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.property
   have hBU : (Uᴴ * B * U).IsHermitian := by
     simp [IsHermitian, conjTranspose_mul, hB.eq, Matrix.mul_assoc]
   have hspec : M = U * diagonal (RCLike.ofReal ∘ hM.eigenvalues) * Uᴴ := by
@@ -653,7 +655,7 @@ private lemma cfc_block_resolvent_pointwise_bound {𝕜 n : Type*} [RCLike 𝕜]
           RCLike.re (X₀ ^ 2).trace) := by
     have h1 := re_trace_mul_hermitian_mul_eq_sum hMt.isHermitian hX₀_herm hJ_herm
     have h2 := re_trace_mul_hermitian_sq_eq_sum hMt.isHermitian hX₀_herm
-    have h3 := re_trace_hermitian_sq_eq_sum U hMt.isHermitian.eigenvectorUnitary.2 hX₀_herm
+    have h3 := re_trace_hermitian_sq_eq_sum U hMt.isHermitian.eigenvectorUnitary.property hX₀_herm
     have hsum_split :
         ∑ i : n ⊕ n, ∑ j : n ⊕ n,
             s ^ (r - 1) * ((((lam i + lam j) / 2) / s) *
@@ -983,7 +985,7 @@ private lemma le_re_trace_fromBlocks_rpow_of_posDef {𝕜 n : Type*} [RCLike �
     simp only [F₁, traceSpectralGradCLM_apply, hcfc]
     change RCLike.re (fromBlocks (cfc (deriv f) P) 0 0 (cfc (deriv f) R) *
       fromBlocks (0 : Matrix n n 𝕜) Q Q 0).trace = 0
-    simp [fromBlocks_multiply, trace_fromBlocks]
+    simp [fromBlocks_multiply]
   have hG₁_0 : G₁ 0 = 0 := by simp [G₁]
   have hF₁_ge_G₁ (b : ℝ) (hb : b ∈ Ico (0 : ℝ) 1) : G₁ b ≤ F₁ b := by
     have hle := le_of_forall_hasDerivAt_nonneg (h := F₁ - G₁) (h' := F₂ - G₂) hb.1 fun t ht ↦ by

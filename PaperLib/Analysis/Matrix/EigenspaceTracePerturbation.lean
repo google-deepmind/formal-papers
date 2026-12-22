@@ -7,13 +7,15 @@ module
 public import PaperLib.Analysis.Matrix.UnitaryStiefel
 public import TauCeti.Analysis.InnerProductSpace.Projection.FrobeniusSine
 
-import PaperLib.Analysis.Matrix.PolarFrobeniusPerturbation
 import PaperLib.NumericalAnalysis.LinearAlgebra.IterativeRefinement.LeastSquaresPerturbation
 import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.SpanProjection
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Hermitian Spectral-Spread Ritz-Residual and Kovač-Striko–Veselić Trace-Gap Bounds
@@ -47,6 +49,11 @@ and residual estimates for invariant and extremal eigenspaces of Hermitian matri
   `Matrix.IsHermitian.eigenvalues₀_gap_mul_sinThetaFrobenius_sq_le_re_trace_sub`,
   `Matrix.IsHermitian.exists_unitaryGroup_matrixFrobNorm_sub_sq_le_two_div_re_trace_sub`.
 - `Matrix.kovac_striko_veselic_bottom_eigenspace_counterexample_fin_two_complex`.
+
+## References
+
+* Ren-Cang Li, *Approximations of extremal eigenspace and orthonormal polar factor*,
+  arXiv:2601.04479 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,12 +98,12 @@ theorem IsHermitian.l2_opNorm_sub_midpoint_smul_one
       ext i j; by_cases hij : i = j <;> simp [hij]
     have hone : (ξ : 𝕜) • (1 : Matrix m m 𝕜) =
         (U : Matrix m m 𝕜) * diagonal (fun _ : m ↦ (ξ : 𝕜)) * Us := by
-      have hmul : (U : Matrix m m 𝕜) * Us = 1 := Unitary.mul_star_self_of_mem U.2
+      have hmul : (U : Matrix m m 𝕜) * Us = 1 := Unitary.mul_star_self_of_mem U.property
       rw [hdiag_const, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hmul]
     conv_lhs => rw [hspec, hone]
     rw [← Matrix.sub_mul, ← Matrix.mul_sub]
     congr 2; ext i j; by_cases hij : i = j <;> simp [hij, RCLike.ofReal_sub]
-  have hU_cols : (U : Matrix m m 𝕜).IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.2
+  have hU_cols : (U : Matrix m m 𝕜).IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.property
   have hnorm : ‖(U : Matrix m m 𝕜) *
       diagonal (fun i : m ↦ ((hH.eigenvalues i - ξ : ℝ) : 𝕜)) * Us‖ =
       ‖fun i : m ↦ ((hH.eigenvalues i - ξ : ℝ) : 𝕜)‖ := by
@@ -111,7 +118,9 @@ theorem IsHermitian.l2_opNorm_sub_midpoint_smul_one
     have hhi : hH.eigenvalues i ≤ lamMax := by
       rw [← e.apply_symm_apply i, hH.eigenvalues_apply_equivOfCardEq]
       exact hH.eigenvalues₀_antitone (Fin.zero_le _)
-    have hlo : lamMin ≤ hH.eigenvalues i := hH.eigenvalues₀_last_le_eigenvalues i
+    have hlo : lamMin ≤ hH.eigenvalues i := by
+      rw [← e.apply_symm_apply i, hH.eigenvalues_apply_equivOfCardEq]
+      exact hH.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt (e.symm i).isLt))
     constructor <;> dsimp [ξ, r] <;> linarith
   · let i₀ : m := e ⟨0, Fintype.card_pos⟩
     have hi₀ : hH.eigenvalues i₀ = lamMax := by
@@ -271,11 +280,11 @@ theorem IsHermitian.im_trace_conjTranspose_mul_mul_eq_zero {m n : Type*} [Fintyp
 
 private lemma filter_lt_eq_map_fin {k n : ℕ} (hkn : k ≤ n) :
     (Finset.univ.filter fun i : Fin n ↦ (i : ℕ) < k) =
-      Finset.univ.map ⟨fun j : Fin k ↦ ⟨j.1, j.2.trans_le hkn⟩,
+      Finset.univ.map ⟨fun j : Fin k ↦ ⟨j.val, j.isLt.trans_le hkn⟩,
         fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩ := by
   ext i
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-  exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+  exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
 
 private lemma re_trace_conjTranspose_mul_mul_eq_sum_eigenbasis
     {m : Type*} [Fintype m] [DecidableEq m] {k : ℕ}
@@ -429,14 +438,14 @@ theorem IsHermitian.eigenvalues₀_gap_mul_sinThetaFrobenius_sq_le_re_trace_sub
       ∑ i ∈ s, hH.eigenvalues₀ i * (1 - w i) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i hi ↦ ?_
-    have hik : i.1 < k := (Finset.mem_filter.mp hi).2
+    have hik : i.val < k := (Finset.mem_filter.mp hi).2
     exact mul_le_mul_of_nonneg_right
       (hH.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by omega))) (sub_nonneg.mpr (hw1 i))
   have hupp_compl : ∑ i ∈ sᶜ, hH.eigenvalues₀ i * w i ≤
       hH.eigenvalues₀ ⟨k, hkm⟩ * ∑ i ∈ sᶜ, w i := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i hi ↦ ?_
-    have hki : k ≤ i.1 := by
+    have hki : k ≤ i.val := by
       simpa only [s, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] using
         hi
     exact mul_le_mul_of_nonneg_right
@@ -456,6 +465,174 @@ theorem IsHermitian.eigenvalues₀_gap_mul_sinThetaFrobenius_sq_le_re_trace_sub
           hH.eigenvalues₀ ⟨k, hkm⟩ * ∑ i ∈ sᶜ, w i := by rw [hs, hcompl]; ring
     _ ≤ ∑ i ∈ s, hH.eigenvalues₀ i * (1 - w i) - ∑ i ∈ sᶜ, hH.eigenvalues₀ i * w i :=
         sub_le_sub hlow_s hupp_compl
+
+private lemma exists_unitaryGroup_matrixFrobNorm_sub_sq_le_two_mul_sinThetaFrobenius_sq_aux
+    {m : Type*} [Fintype m] {k : ℕ} {P P_star : Matrix m (Fin k) 𝕜}
+    (hP : P.IsUnitaryCols) (hP_star : P_star.IsUnitaryCols) :
+    ∃ Q : Matrix.unitaryGroup (Fin k) 𝕜,
+      (P - P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ).matrixFrobNorm ^ 2 ≤
+        2 * ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
+          (LinearMap.range P_star.toEuclideanLin)) ^ 2 := by
+  classical
+  let A : Matrix (Fin k) (Fin k) 𝕜 := P_starᴴ * P
+  let σ : Fin k → ℝ := fun i ↦ A.toEuclideanLin.singularValues i
+  let D : Matrix (Fin k) (Fin k) 𝕜 := diagonal fun i ↦ (σ i : 𝕜)
+  obtain ⟨U, V, hSVD⟩ := Matrix.exists_unitary_mul_diagonal_mul_unitary A
+  change A = (U : Matrix (Fin k) (Fin k) 𝕜) * D * (V : Matrix (Fin k) (Fin k) 𝕜) at hSVD
+  have hU_mul : (U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜) = 1 :=
+    Unitary.star_mul_self_of_mem U.property
+  have hV_mul : (V : Matrix (Fin k) (Fin k) 𝕜) * (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ = 1 :=
+    Unitary.mul_star_self_of_mem V.property
+  have hD_eq : D = (U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * A * (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ := by
+    rw [hSVD]
+    calc D = 1 * D * 1 := by rw [Matrix.one_mul, Matrix.mul_one]
+      _ = ((U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜)) * D *
+            ((V : Matrix (Fin k) (Fin k) 𝕜) * (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ) := by
+          rw [hU_mul, hV_mul]
+      _ = (U : Matrix (Fin k) (Fin k) 𝕜)ᴴ *
+            ((U : Matrix (Fin k) (Fin k) 𝕜) * D * (V : Matrix (Fin k) (Fin k) 𝕜)) *
+            (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ := by
+          simp only [Matrix.mul_assoc]
+  have hσ_nonneg (i : Fin k) : 0 ≤ σ i := A.toEuclideanLin.singularValues_nonneg i
+  have hσ_le_one (i : Fin k) : σ i ≤ 1 := by
+    have hD_norm : ‖D‖ ≤ 1 := by
+      have hU_le : ‖(U : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖ ≤ 1 := by
+        rw [l2_opNorm_conjTranspose]
+        exact PaperLib.Matrix.IsUnitaryCols.l2_opNorm_le_one
+          (IsUnitaryCols.of_mem_unitaryGroup U.property)
+      have hV_le : ‖(V : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖ ≤ 1 := by
+        rw [l2_opNorm_conjTranspose]
+        exact PaperLib.Matrix.IsUnitaryCols.l2_opNorm_le_one
+          (IsUnitaryCols.of_mem_unitaryGroup V.property)
+      have hA_le : ‖A‖ ≤ 1 := by
+        have hP_le : ‖P‖ ≤ 1 := PaperLib.Matrix.IsUnitaryCols.l2_opNorm_le_one hP
+        have hPs_le : ‖P_starᴴ‖ ≤ 1 := by
+          rw [l2_opNorm_conjTranspose]
+          exact PaperLib.Matrix.IsUnitaryCols.l2_opNorm_le_one hP_star
+        calc ‖A‖ ≤ ‖P_starᴴ‖ * ‖P‖ := l2_opNorm_mul P_starᴴ P
+          _ ≤ 1 * 1 := mul_le_mul hPs_le hP_le (norm_nonneg P) zero_le_one
+          _ = 1 := one_mul 1
+      rw [hD_eq]
+      calc ‖(U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * A * (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖
+          ≤ ‖(U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * A‖ * ‖(V : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖ :=
+            l2_opNorm_mul _ _
+        _ ≤ (‖(U : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖ * ‖A‖) * ‖(V : Matrix (Fin k) (Fin k) 𝕜)ᴴ‖ :=
+            mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
+        _ ≤ (1 * 1) * 1 := mul_le_mul
+            (mul_le_mul hU_le hA_le (norm_nonneg A) zero_le_one) hV_le (norm_nonneg _)
+            (by positivity)
+        _ = 1 := by ring
+    have hnorm_i : σ i = ‖(σ i : 𝕜)‖ := by
+      rw [RCLike.norm_ofReal, abs_of_nonneg (hσ_nonneg i)]
+    rw [hnorm_i]
+    exact (norm_le_pi_norm (fun j : Fin k ↦ (σ j : 𝕜)) i).trans
+      (by simpa only [D, l2_opNorm_diagonal] using hD_norm)
+  let Q : Matrix.unitaryGroup (Fin k) 𝕜 := star V * star U
+  refine ⟨Q, ?_⟩
+  have hQ_coe : (Q : Matrix (Fin k) (Fin k) 𝕜) =
+      (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜)ᴴ := rfl
+  have hQ_mul : (Q : Matrix (Fin k) (Fin k) 𝕜) * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ = 1 :=
+    Unitary.mul_star_self_of_mem Q.property
+  have hQA_trace : ((Q : Matrix (Fin k) (Fin k) 𝕜) * A).trace = ∑ i : Fin k, (σ i : 𝕜) := by
+    have hQA : (Q : Matrix (Fin k) (Fin k) 𝕜) * A =
+        (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * D * (V : Matrix (Fin k) (Fin k) 𝕜) := by
+      rw [hQ_coe, hSVD]
+      calc (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜)ᴴ *
+            ((U : Matrix (Fin k) (Fin k) 𝕜) * D * (V : Matrix (Fin k) (Fin k) 𝕜))
+          = (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ *
+              ((U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜)) *
+              D * (V : Matrix (Fin k) (Fin k) 𝕜) := by simp only [Matrix.mul_assoc]
+        _ = (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * D * (V : Matrix (Fin k) (Fin k) 𝕜) := by
+            rw [hU_mul, Matrix.mul_one]
+    rw [hQA, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hV_mul, Matrix.one_mul,
+      Matrix.trace_diagonal]
+  have hlhs : (P - P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ).matrixFrobNorm ^ 2 =
+      2 * ∑ i : Fin k, (1 - σ i) := by
+    rw [matrixFrobNorm_sq_eq_re_trace_conjTranspose_mul]
+    have hexpand : (P - P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ)ᴴ *
+        (P - P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ) =
+        (1 : Matrix (Fin k) (Fin k) 𝕜) - ((Q : Matrix (Fin k) (Fin k) 𝕜) * A)ᴴ -
+          (Q : Matrix (Fin k) (Fin k) 𝕜) * A + 1 := by
+      rw [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.sub_mul,
+        Matrix.mul_sub, Matrix.mul_sub, isUnitaryCols_iff.mp hP,
+        show (Q : Matrix (Fin k) (Fin k) 𝕜) * P_starᴴ *
+              (P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ) =
+            (Q : Matrix (Fin k) (Fin k) 𝕜) * (P_starᴴ * P_star) *
+              (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ by simp only [Matrix.mul_assoc],
+        isUnitaryCols_iff.mp hP_star, Matrix.mul_one, hQ_mul,
+        show Pᴴ * (P_star * (Q : Matrix (Fin k) (Fin k) 𝕜)ᴴ) =
+            ((Q : Matrix (Fin k) (Fin k) 𝕜) * A)ᴴ by
+          simp only [A, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc],
+        show (Q : Matrix (Fin k) (Fin k) 𝕜) * P_starᴴ * P =
+            (Q : Matrix (Fin k) (Fin k) 𝕜) * A by simp only [A, Matrix.mul_assoc]]
+      abel
+    rw [hexpand, trace_add, trace_sub, trace_sub, trace_one, trace_conjTranspose,
+      map_add, map_sub, map_sub, RCLike.star_def, RCLike.conj_re, hQA_trace, map_sum,
+      show RCLike.re (Fintype.card (Fin k) : 𝕜) = (k : ℝ) by simp]
+    simp_rw [RCLike.ofReal_re]
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, mul_one]
+    ring
+  have hrhs : ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
+      (LinearMap.range P_star.toEuclideanLin)) ^ 2 = ∑ i : Fin k, (1 - σ i ^ 2) := by
+    rw [← matrixFrobNorm_one_sub_colProj_mul_colProj_eq_sinThetaFrobenius,
+      ← hP.mul_conjTranspose_eq_colProj, ← hP_star.mul_conjTranspose_eq_colProj,
+      matrixFrobNorm_sq_eq_re_trace_conjTranspose_mul]
+    have hproj_herm : (1 - P_star * P_starᴴ)ᴴ = 1 - P_star * P_starᴴ := by
+      simp [conjTranspose_sub, conjTranspose_mul]
+    have hproj_idem : (1 - P_star * P_starᴴ) * (1 - P_star * P_starᴴ) = 1 - P_star * P_starᴴ := by
+      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one]
+      rw [show P_star * P_starᴴ * (P_star * P_starᴴ) = P_star * (P_starᴴ * P_star) * P_starᴴ by
+          simp only [Matrix.mul_assoc],
+        isUnitaryCols_iff.mp hP_star, Matrix.mul_one]
+      abel
+    have htr : (((1 - P_star * P_starᴴ) * (P * Pᴴ))ᴴ *
+        ((1 - P_star * P_starᴴ) * (P * Pᴴ))).trace =
+        ((1 : Matrix (Fin k) (Fin k) 𝕜) - Aᴴ * A).trace := by
+      calc (((1 - P_star * P_starᴴ) * (P * Pᴴ))ᴴ *
+            ((1 - P_star * P_starᴴ) * (P * Pᴴ))).trace
+          = (P * Pᴴ * ((1 - P_star * P_starᴴ) * (1 - P_star * P_starᴴ)) * (P * Pᴴ)).trace := by
+            simp only [conjTranspose_mul, conjTranspose_conjTranspose, hproj_herm, Matrix.mul_assoc]
+        _ = (P * (Pᴴ * (1 - P_star * P_starᴴ) * P) * Pᴴ).trace := by
+            rw [hproj_idem]; simp only [Matrix.mul_assoc]
+        _ = (Pᴴ * (P * (Pᴴ * (1 - P_star * P_starᴴ) * P))).trace := Matrix.trace_mul_comm _ _
+        _ = ((Pᴴ * P) * (Pᴴ * (1 - P_star * P_starᴴ) * P)).trace := by
+            simp only [Matrix.mul_assoc]
+        _ = (Pᴴ * (1 - P_star * P_starᴴ) * P).trace := by
+            rw [isUnitaryCols_iff.mp hP, Matrix.one_mul]
+        _ = ((1 : Matrix (Fin k) (Fin k) 𝕜) - Aᴴ * A).trace := by
+            rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, isUnitaryCols_iff.mp hP]
+            congr 2
+            simp only [A, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+    have hAhA : (Aᴴ * A).trace = ∑ i : Fin k, ((σ i ^ 2 : ℝ) : 𝕜) := by
+      have hDh : Dᴴ = D := by
+        ext i j
+        by_cases hij : i = j
+        · subst hij; simp [D]
+        · simp [D, hij, Ne.symm hij]
+      have hmul : Aᴴ * A =
+          (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (D * D) * (V : Matrix (Fin k) (Fin k) 𝕜) := by
+        rw [hSVD]
+        calc ((U : Matrix (Fin k) (Fin k) 𝕜) * D * (V : Matrix (Fin k) (Fin k) 𝕜))ᴴ *
+              ((U : Matrix (Fin k) (Fin k) 𝕜) * D * (V : Matrix (Fin k) (Fin k) 𝕜))
+            = (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * Dᴴ *
+                ((U : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (U : Matrix (Fin k) (Fin k) 𝕜)) *
+                D * (V : Matrix (Fin k) (Fin k) 𝕜) := by
+              simp only [conjTranspose_mul, Matrix.mul_assoc]
+          _ = (V : Matrix (Fin k) (Fin k) 𝕜)ᴴ * (D * D) * (V : Matrix (Fin k) (Fin k) 𝕜) := by
+              rw [hU_mul, hDh, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+      rw [hmul, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hV_mul, Matrix.one_mul,
+        show D * D = diagonal fun i ↦ ((σ i ^ 2 : ℝ) : 𝕜) by
+          simp only [D, diagonal_mul_diagonal, sq, RCLike.ofReal_mul],
+        Matrix.trace_diagonal]
+    rw [htr, trace_sub, trace_one, hAhA, map_sub, map_sum,
+      show RCLike.re (Fintype.card (Fin k) : 𝕜) = (k : ℝ) by simp]
+    simp_rw [RCLike.ofReal_re]
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, mul_one]
+  rw [hlhs, hrhs]
+  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_) zero_le_two
+  nlinarith [hσ_nonneg i, hσ_le_one i]
 
 /-- **Procrustes-aligned Kovač-Striko–Veselić perturbation corollary.**
 Under the hypotheses of `eigenvalues₀_gap_mul_sinThetaFrobenius_sq_le_re_trace_sub`, if the
@@ -478,7 +655,7 @@ theorem IsHermitian.exists_unitaryGroup_matrixFrobNorm_sub_sq_le_two_div_re_trac
         2 * RCLike.re ((P_starᴴ * H * P_star).trace - (Pᴴ * H * P).trace) /
           (hH.eigenvalues₀ ⟨k - 1, by omega⟩ - hH.eigenvalues₀ ⟨k, hkm⟩) := by
   obtain ⟨Q, hQ⟩ :=
-    exists_unitaryGroup_matrixFrobNorm_sub_sq_le_two_mul_sinThetaFrobenius_sq hP hP_star
+    exists_unitaryGroup_matrixFrobNorm_sub_sq_le_two_mul_sinThetaFrobenius_sq_aux hP hP_star
   refine ⟨Q, hQ.trans ?_⟩
   rw [le_div_iff₀ (sub_pos.mpr hgap)]
   linarith [hH.eigenvalues₀_gap_mul_sinThetaFrobenius_sq_le_re_trace_sub hk hkm hP hP_star hb hU]
@@ -558,7 +735,7 @@ theorem kovac_striko_veselic_bottom_eigenspace_counterexample_fin_two_complex :
     have h2 : (Pᴴ * H * P).trace = 2 := by
       change ∑ j : Fin 1, (Pᴴ * H * P) j j = 2; rw [Fin.sum_univ_one]
       have h00 : (Pᴴ * H * P) 0 0 = -Complex.I * 2 * Complex.I := by
-        simp [P, H, Matrix.mul_apply, Fin.sum_univ_two]
+        simp [P, H, Matrix.mul_apply]
       rw [h00]; linear_combination -2 * Complex.I_sq
     rw [h1, h2]; norm_num
   refine ⟨H, hH, P, P_star, rfl, hP, hP_star, hinv, ?_, htr_diff, ?_⟩

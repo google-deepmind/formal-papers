@@ -18,7 +18,8 @@ $1 \le p < \dim_{\mathbb{R}} E$ on a finite-dimensional real normed space $E$ eq
 Borel $\sigma$-algebra and an additive Haar measure $\mu$.
 
 By combining strict positivity of the subcritical Gagliardo--Nirenberg--Sobolev constants with
-expanding smooth radial cutoffs (`TauCeti.exists_contDiff_hasCompactSupport_approximation`) and
+expanding smooth radial cutoffs
+(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`) and
 Fatou's lemma along an almost-everywhere convergent subsequence, the compact-support hypothesis is
 removed in favor of whole-space $L^p(\mu)$ membership (`MemLp u p μ`), whether the derivative
 seminorm `eLpNorm (fderiv ℝ u) p μ` is finite or infinite. Homogeneous dilation scaling under
@@ -176,8 +177,9 @@ end ConstPos
 section WholeSpaceGNS
 
 /-- Transfers any compact-support first-order Sobolev estimate with a positive constant `C > 0` to
-all `C¹` maps in `L^p(μ)` via `TauCeti.exists_contDiff_hasCompactSupport_approximation` and Fatou's
-lemma along an almost-everywhere convergent subsequence. -/
+all `C¹` maps in `L^p(μ)` via
+`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub` and Fatou's lemma along
+an almost-everywhere convergent subsequence. -/
 private lemma eLpNorm_le_mul_eLpNorm_fderiv_of_forall_hasCompactSupport
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     [FiniteDimensional ℝ E] (μ : Measure E) [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -189,43 +191,22 @@ private lemma eLpNorm_le_mul_eLpNorm_fderiv_of_forall_hasCompactSupport
   rcases eq_or_ne (eLpNorm (fderiv ℝ u) p μ) ∞ with htop | htop
   · rw [htop, ENNReal.mul_top (by exact_mod_cast hCpos.ne')]
     exact le_top
-  have hdu : AEStronglyMeasurable (fderiv ℝ u) μ :=
-    (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
-  have hmem_iter : ∀ i ≤ 1, MemLp (iteratedFDeriv ℝ i u) p μ := fun i hi ↦ by
-    interval_cases i
-    · exact hmem.congr_norm
-        (hu.continuous_iteratedFDeriv (by simp) |>.aestronglyMeasurable)
-        (.of_forall fun x ↦ norm_iteratedFDeriv_zero.symm)
-    · have hdm : MemLp (fderiv ℝ u) p μ := memLp_iff.mpr (lt_top_iff_ne_top.mpr htop)
-      exact hdm.congr_norm
-        (hu.continuous_iteratedFDeriv le_rfl |>.aestronglyMeasurable)
-        (.of_forall fun x ↦ (norm_iteratedFDeriv_one u).symm)
-  obtain ⟨g, hg, -, hlim⟩ := TauCeti.exists_contDiff_hasCompactSupport_approximation (μ := μ)
-    (p := (p : ℝ≥0∞)) ENNReal.coe_ne_top (m := 1) hu 1 le_rfl hmem_iter
-  have hval : Tendsto (fun m ↦ eLpNorm (g m - u) p μ) atTop (𝓝 0) :=
-    (hlim 0 zero_le_one).congr fun m ↦ eLpNorm_congr_norm_ae
-      (((hg m).1.continuous_iteratedFDeriv (by simp)).sub
-        (hu.continuous_iteratedFDeriv (by simp))).aestronglyMeasurable
-      ((hg m).1.continuous.sub hu.continuous).aestronglyMeasurable
-      (.of_forall fun x ↦ by
-        simp only [iteratedFDeriv_zero_eq_comp, Pi.sub_apply, Function.comp_apply, ← map_sub,
-          LinearIsometryEquiv.norm_map])
-  set ε : ℕ → ℝ≥0∞ := fun m ↦ eLpNorm (iteratedFDeriv ℝ 1 (g m) - iteratedFDeriv ℝ 1 u) p μ
-  have hderiv (m : ℕ) : eLpNorm (fderiv ℝ (g m)) p μ ≤ eLpNorm (fderiv ℝ u) p μ + ε m := by
-    rw [eLpNorm_congr_norm_ae ((hg m).1.continuous_fderiv one_ne_zero).aestronglyMeasurable
-        ((hg m).1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (.of_forall fun x ↦ (norm_iteratedFDeriv_one _).symm),
-      eLpNorm_congr_norm_ae hdu (hu.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (.of_forall fun x ↦ (norm_iteratedFDeriv_one _).symm), add_comm]
-    simpa using eLpNorm_add_le (μ := μ)
-      (f := iteratedFDeriv ℝ 1 (g m) - iteratedFDeriv ℝ 1 u) (g := iteratedFDeriv ℝ 1 u)
-      (by exact_mod_cast hp)
-  have hbound : Tendsto (fun m ↦ (C : ℝ≥0∞) * (eLpNorm (fderiv ℝ u) p μ + ε m)) atTop
-      (𝓝 ((C : ℝ≥0∞) * eLpNorm (fderiv ℝ u) p μ)) := by
-    simpa using ENNReal.Tendsto.const_mul (tendsto_const_nhds.add (hlim 1 le_rfl))
-      (Or.inr ENNReal.coe_ne_top)
   have hp0 : (p : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast (zero_lt_one.trans_le hp).ne'
+  have hdm : MemLp (fderiv ℝ u) p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr htop)
+  obtain ⟨g, hg, hval, hlim⟩ :=
+    TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub (μ := μ)
+      (p := (p : ℝ≥0∞)) ENNReal.coe_ne_top (m := 1) hu le_rfl hmem hdm
+  set ε : ℕ → ℝ≥0∞ := fun m ↦ eLpNorm (fderiv ℝ (g m) - fderiv ℝ u) p μ
+  have hderiv (m : ℕ) : eLpNorm (fderiv ℝ (g m)) p μ ≤ eLpNorm (fderiv ℝ u) p μ + ε m := by
+    rw [add_comm]
+    simpa using eLpNorm_add_le (μ := μ)
+      (f := fderiv ℝ (g m) - fderiv ℝ u) (g := fderiv ℝ u) (by exact_mod_cast hp)
+  have hbound : Tendsto (fun m ↦ (C : ℝ≥0∞) * (eLpNorm (fderiv ℝ u) p μ + ε m)) atTop
+      (𝓝 ((C : ℝ≥0∞) * eLpNorm (fderiv ℝ u) p μ)) := by
+    simpa using ENNReal.Tendsto.const_mul (tendsto_const_nhds.add hlim)
+      (Or.inr ENNReal.coe_ne_top)
   obtain ⟨ns, hns, hae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm hp0 hval).exists_seq_tendsto_ae
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ (hg (ns k)).1.continuous.aestronglyMeasurable)
@@ -281,6 +262,17 @@ theorem eLpNorm_le_eLpNorm_fderiv_of_eq_of_memLp
       (sNormLESNormFDerivOfEqConst_pos μ hp hnp) hp
       (fun _ hg hgc ↦ eLpNorm_le_eLpNorm_fderiv_of_eq μ hg hgc hp hn hp') hu hmem
 
+private lemma sobolevConjugate_ne_zero {n : ℕ} {p p' : ℝ≥0} (hp : 1 ≤ p) (hnp : (p : ℝ) < n)
+    (hp' : (p' : ℝ)⁻¹ = (p : ℝ)⁻¹ - (n : ℝ)⁻¹) : (p' : ℝ≥0∞) ≠ 0 := by
+  have h1p : (1 : ℝ) ≤ p := mod_cast hp
+  have hn_real : (0 : ℝ) < n := by linarith
+  have hpinv : 0 < (p : ℝ)⁻¹ - (n : ℝ)⁻¹ := by
+    rw [sub_pos, inv_lt_inv₀ hn_real (by positivity)]
+    exact hnp
+  refine ENNReal.coe_ne_zero.mpr fun h0 ↦ ?_
+  rw [h0, NNReal.coe_zero, inv_zero] at hp'
+  linarith
+
 /-- If `u : E → F'` is `C¹` into a real inner product space `F'` with both `u` and `fderiv ℝ u` in
 `L^p(μ)` for `1 ≤ p < Module.finrank ℝ E`, then `u` belongs to `L^{p'}(μ)` at the critical Sobolev
 conjugate exponent `(p' : ℝ)⁻¹ = (p : ℝ)⁻¹ - (Module.finrank ℝ E : ℝ)⁻¹`. -/
@@ -290,7 +282,7 @@ theorem memLp_of_contDiff_of_memLp_fderiv_inner
     (hdmem : MemLp (fderiv ℝ u) p μ) (hp : 1 ≤ p) (hnp : (p : ℝ) < finrank ℝ E)
     (hp' : (p' : ℝ)⁻¹ = (p : ℝ)⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     MemLp u p' μ :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_ne_zero (sobolevConjugate_ne_zero hp hnp hp')).mpr
     ((eLpNorm_le_eLpNorm_fderiv_of_eq_inner_of_memLp μ hu hmem hp hnp hp').trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hdmem.eLpNorm_lt_top))
 
@@ -303,7 +295,7 @@ theorem memLp_of_contDiff_of_memLp_fderiv
     (hdmem : MemLp (fderiv ℝ u) p μ) (hp : 1 ≤ p) (hnp : (p : ℝ) < finrank ℝ E)
     (hp' : (p' : ℝ)⁻¹ = (p : ℝ)⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
     MemLp u p' μ :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_ne_zero (sobolevConjugate_ne_zero hp hnp hp')).mpr
     ((eLpNorm_le_eLpNorm_fderiv_of_eq_of_memLp μ hu hmem hp hnp hp').trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hdmem.eLpNorm_lt_top))
 
@@ -684,17 +676,17 @@ theorem not_hasCompactSupport_gaussianPlanarWitness :
   have huniv : IsCompact (Set.univ : Set (EuclideanSpace ℝ (Fin 2))) := htsupp ▸ hcpt
   exact not_compactSpace_iff.mpr inferInstance ⟨huniv⟩
 
-/-- The planar Gaussian `x ↦ Real.exp (-‖x‖ ^ 2)` belongs to `L^p(ℝ²)` for every `p : ℝ≥0∞` (in
-particular for every finite `1 ≤ p < ∞`). -/
-theorem memLp_gaussianPlanarWitness (p : ℝ≥0∞) :
+/-- The planar Gaussian `x ↦ Real.exp (-‖x‖ ^ 2)` belongs to `L^p(ℝ²)` for every nonzero
+`p : ℝ≥0∞` (in particular for every finite `1 ≤ p < ∞`). -/
+theorem memLp_gaussianPlanarWitness (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp gaussianPlanarWitness p volume := by
   rw [← coe_gaussianPlanarSchwartz]
-  exact gaussianPlanarSchwartz.memLp p volume
+  exact gaussianPlanarSchwartz.memLp p hp volume
 
 /-- **Non-compact-support planar Gaussian witness for whole-space Gagliardo--Nirenberg--Sobolev.**
 On `EuclideanSpace ℝ (Fin 2)` with Lebesgue measure `volume`, `u = fun x ↦ Real.exp (-‖x‖ ^ 2)`
 satisfies `ContDiff ℝ (⊤ : ℕ∞) u`, `¬ HasCompactSupport u`, `MemLp u 1 volume`, `MemLp u p volume`
-for all `p : ℝ≥0`, and the strict two-sided Sobolev bound at `p = 1`, `p* = 2`:
+for all nonzero `p : ℝ≥0`, and the strict two-sided Sobolev bound at `p = 1`, `p* = 2`:
 `0 < eLpNorm u 2 volume`,
 `eLpNorm u 2 volume ≤ SNormLESNormFDerivOfEqConst ℝ volume 1 * eLpNorm (fderiv ℝ u) 1 volume`, and
 `eLpNorm (fderiv ℝ u) 1 volume < ∞`. -/
@@ -703,14 +695,15 @@ theorem gaussianPlanarWitness_gns_bounds :
     ContDiff ℝ (⊤ : ℕ∞) u ∧
       ¬ HasCompactSupport u ∧
       MemLp u 1 volume ∧
-      (∀ p : ℝ≥0, MemLp u p volume) ∧
+      (∀ p : ℝ≥0, p ≠ 0 → MemLp u p volume) ∧
       0 < eLpNorm u 2 volume ∧
       eLpNorm u 2 volume ≤
         SNormLESNormFDerivOfEqConst ℝ (volume : Measure (EuclideanSpace ℝ (Fin 2))) 1 *
           eLpNorm (fderiv ℝ u) 1 volume ∧
       eLpNorm (fderiv ℝ u) 1 volume < ∞ := by
   refine ⟨contDiff_gaussianPlanarWitness, not_hasCompactSupport_gaussianPlanarWitness,
-    memLp_gaussianPlanarWitness 1, fun p ↦ memLp_gaussianPlanarWitness p, ?_, ?_, ?_⟩
+    memLp_gaussianPlanarWitness 1 one_ne_zero,
+    fun p hp ↦ memLp_gaussianPlanarWitness p (ENNReal.coe_ne_zero.mpr hp), ?_, ?_, ?_⟩
   · refine pos_iff_ne_zero.mpr fun h0 ↦ ?_
     have hae : gaussianPlanarWitness =ᵐ[volume] 0 :=
       (eLpNorm_eq_zero_iff (by norm_num)).mp h0
@@ -730,7 +723,7 @@ theorem gaussianPlanarWitness_gns_bounds :
     exact eLpNorm_le_eLpNorm_fderiv_of_eq_of_memLp (F := ℝ)
       (volume : Measure (EuclideanSpace ℝ (Fin 2)))
       (contDiff_gaussianPlanarWitness.of_le (by simp))
-      (memLp_gaussianPlanarWitness 1) le_rfl h12 hexp
+      (memLp_gaussianPlanarWitness 1 one_ne_zero) le_rfl h12 hexp
   · have hfg : fderiv ℝ gaussianPlanarWitness =
         ((SchwartzMap.fderivCLM ℝ (EuclideanSpace ℝ (Fin 2)) ℝ gaussianPlanarSchwartz :
           SchwartzMap (EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)) :
@@ -740,7 +733,7 @@ theorem gaussianPlanarWitness_gns_bounds :
     change eLpNorm (fderiv ℝ gaussianPlanarWitness) 1 volume < ∞
     rw [hfg]
     exact ((SchwartzMap.fderivCLM ℝ (EuclideanSpace ℝ (Fin 2)) ℝ gaussianPlanarSchwartz).memLp
-      1 volume).eLpNorm_lt_top
+      1 one_ne_zero volume).eLpNorm_lt_top
 
 /-- **Necessity of `L^p` decay at infinity (constant-function sharpness on `ℝ²`).** On
 `EuclideanSpace ℝ (Fin 2)` with Lebesgue measure `volume`, for every `1 ≤ p` with `(p : ℝ) < 2` and
@@ -782,7 +775,7 @@ theorem const_one_planar_fderiv_zero_and_eLpNorm_top
   refine ⟨contDiff_const, hfd0, hc_top, ?_⟩
   rintro ⟨C, hle⟩
   rw [hfd0, mul_zero, hc_top] at hle
-  exact ENNReal.top_ne_zero (le_zero_iff.mp hle)
+  exact ENNReal.top_ne_zero (nonpos_iff_eq_zero.mp hle)
 
 end PlanarSharpness
 

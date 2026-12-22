@@ -33,6 +33,12 @@ disjoint secants indexed by the non-absolute points on a fixed tangent line.
 - `Configuration.exists_resolvable_hermitianUnital_of_isPrimePow`,
   `Configuration.hermitianUnital_galoisField_two_two_resolvable`: prime-power existence of
   resolvable Hermitian unitals and concrete `q = 2` witness on `GaloisField 2 2`.
+
+## References
+
+* Seung-Hyun Nam, Hyun-Young Park, Si-Hyeon Lee, *Achieving the Exactly Optimal Privacy-Utility
+  Trade-Off With Low Communication Cost via Shared Randomness*, arXiv:2307.03962 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,94 +54,94 @@ variable {E : Type*} [Field E] [Finite E] (σ : E →+* E)
 
 /-- The unique absolute tangent line in `ℙ E (Fin 3 → E)` passing through `p₀`. -/
 def hermitianTangentLine (p₀ : HermitianUnitalPoint σ) : ℙ E (Fin 3 → E) :=
-  Dual.ofDual ((hermitianPolarity σ).pointEquiv p₀.1)
+  Dual.ofDual ((hermitianPolarity σ).pointEquiv p₀.val)
 
 /-- Definitional unfolding of `Configuration.hermitianTangentLine`. -/
 lemma hermitianTangentLine_def (p₀ : HermitianUnitalPoint σ) :
-    hermitianTangentLine σ p₀ = Dual.ofDual ((hermitianPolarity σ).pointEquiv p₀.1) := by rfl
+    hermitianTangentLine σ p₀ = Dual.ofDual ((hermitianPolarity σ).pointEquiv p₀.val) := by rfl
 
 /-- The base point `p₀` lies on its tangent line `hermitianTangentLine σ p₀`. -/
 lemma mem_hermitianTangentLine_self (p₀ : HermitianUnitalPoint σ) :
-    p₀.1 ∈ hermitianTangentLine σ p₀ := by
+    p₀.val ∈ hermitianTangentLine σ p₀ := by
   rw [hermitianTangentLine_def]
-  exact p₀.2
+  exact p₀.property
 
 /-- The tangent line `hermitianTangentLine σ p₀` is an absolute line of `hermitianPolarity σ`. -/
 lemma isAbsoluteLine_hermitianTangentLine (p₀ : HermitianUnitalPoint σ) :
     IsAbsoluteLine (hermitianPolarity σ) (hermitianTangentLine σ p₀) := by
   rw [hermitianTangentLine_def]
-  exact (isPolarity_hermitianPolarity σ).isAbsoluteLine_pointEquiv_iff.mpr p₀.2
+  exact (isPolarity_hermitianPolarity σ).isAbsoluteLine_pointEquiv_iff.mpr p₀.property
 
 /-- No secant line of $\mathcal{H}_q$ coincides with `hermitianTangentLine σ p₀`. -/
 lemma hermitianTangentLine_ne_secant (p₀ : HermitianUnitalPoint σ)
-    (s : HermitianUnitalSecant σ) : s.1 ≠ hermitianTangentLine σ p₀ :=
-  fun h ↦ s.2 (h ▸ isAbsoluteLine_hermitianTangentLine σ p₀)
+    (s : HermitianUnitalSecant σ) : s.val ≠ hermitianTangentLine σ p₀ :=
+  fun h ↦ s.property (h ▸ isAbsoluteLine_hermitianTangentLine σ p₀)
 
 /-- `p₀` is the unique absolute point on `hermitianTangentLine σ p₀`. -/
 lemma eq_of_mem_hermitianTangentLine {p₀ p : HermitianUnitalPoint σ}
-    (hp : p.1 ∈ hermitianTangentLine σ p₀) : p = p₀ := by
+    (hp : p.val ∈ hermitianTangentLine σ p₀) : p = p₀ := by
   let _ := ofField.projectivePlane E
   let _ : PartialLinear (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
   obtain ⟨q, -, huniq⟩ := (isPolarity_hermitianPolarity σ).existsUnique_absolutePoint_mem
     (isAbsoluteLine_hermitianTangentLine σ p₀)
-  exact Subtype.ext ((huniq p.1 ⟨hp, p.2⟩).trans
-    (huniq p₀.1 ⟨mem_hermitianTangentLine_self σ p₀, p₀.2⟩).symm)
+  exact Subtype.ext ((huniq p.val ⟨hp, p.property⟩).trans
+    (huniq p₀.val ⟨mem_hermitianTangentLine_self σ p₀, p₀.property⟩).symm)
 
 /-- Every point `x` on `hermitianTangentLine σ p₀` distinct from `p₀.1` is non-absolute for
 `hermitianPolarity σ`. -/
 lemma not_isAbsolutePoint_of_mem_hermitianTangentLine_ne (p₀ : HermitianUnitalPoint σ)
-    {x : ℙ E (Fin 3 → E)} (hx : x ∈ hermitianTangentLine σ p₀) (hne : x ≠ p₀.1) :
+    {x : ℙ E (Fin 3 → E)} (hx : x ∈ hermitianTangentLine σ p₀) (hne : x ≠ p₀.val) :
     ¬ IsAbsolutePoint (hermitianPolarity σ) x :=
   fun hxabs ↦ hne (congrArg Subtype.val (eq_of_mem_hermitianTangentLine σ (p := ⟨x, hxabs⟩) hx))
 
 /-- Polar secant line `Dual.ofDual ((hermitianPolarity σ).pointEquiv x.1)` attached to a
 non-absolute point `x` on `hermitianTangentLine σ p₀`. -/
 def hermitianPolarSecant (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     HermitianUnitalSecant σ :=
-  ⟨Dual.ofDual ((hermitianPolarity σ).pointEquiv x.1),
+  ⟨Dual.ofDual ((hermitianPolarity σ).pointEquiv x.val),
     mt (isPolarity_hermitianPolarity σ).isAbsoluteLine_pointEquiv_iff.mp
-      (not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.2.1 x.2.2)⟩
+      (not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.property.1 x.property.2)⟩
 
 /-- Underlying projective line of `Configuration.hermitianPolarSecant`. -/
 @[simp, grind =] lemma coe_hermitianPolarSecant (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     (hermitianPolarSecant σ p₀ x : ℙ E (Fin 3 → E)) =
-      Dual.ofDual ((hermitianPolarity σ).pointEquiv x.1) := by rfl
+      Dual.ofDual ((hermitianPolarity σ).pointEquiv x.val) := by rfl
 
 /-- The assignment `x ↦ hermitianPolarSecant σ p₀ x` is injective. -/
 lemma hermitianPolarSecant_injective (p₀ : HermitianUnitalPoint σ) :
     Function.Injective (hermitianPolarSecant σ p₀) := fun x y hxy ↦ by
   apply Subtype.ext
-  have h1 : (hermitianPolarity σ).pointEquiv x.1 = (hermitianPolarity σ).pointEquiv y.1 := by
+  have h1 : (hermitianPolarity σ).pointEquiv x.val = (hermitianPolarity σ).pointEquiv y.val := by
     apply Dual.ofDual.injective
     simpa [coe_hermitianPolarSecant] using congrArg Subtype.val hxy
   exact (hermitianPolarity σ).pointEquiv.injective h1
 
 /-- The base point `p₀` lies on every polar secant `hermitianPolarSecant σ p₀ x`. -/
 lemma mem_hermitianPolarSecant_base (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     p₀ ∈ hermitianPolarSecant σ p₀ x := by
   rw [mem_hermitianUnital_iff, coe_hermitianPolarSecant]
   exact (isPolarity_hermitianPolarity σ).mem_pointEquiv_comm.mp
-    (hermitianTangentLine_def σ p₀ ▸ x.2.1)
+    (hermitianTangentLine_def σ p₀ ▸ x.property.1)
 
 /-- No non-absolute point `x` on `hermitianTangentLine σ p₀` lies on its own polar secant. -/
 lemma notMem_hermitianPolarSecant_self (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
-    x.1 ∉ (hermitianPolarSecant σ p₀ x).1 := by
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
+    x.val ∉ (hermitianPolarSecant σ p₀ x).val := by
   rw [coe_hermitianPolarSecant]
-  exact not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.2.1 x.2.2
+  exact not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.property.1 x.property.2
 
 /-- The parallel class of secants associated to a non-absolute point `x` on
 `hermitianTangentLine σ p₀`: the polar secant `hermitianPolarSecant σ p₀ x` together with all
 secants passing through `x`. -/
 noncomputable def hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     Finset (HermitianUnitalSecant σ) := by
   classical
-  exact Finset.univ.filter fun s ↦ s = hermitianPolarSecant σ p₀ x ∨ x.1 ∈ s.1
+  exact Finset.univ.filter fun s ↦ s = hermitianPolarSecant σ p₀ x ∨ x.val ∈ s.val
 
 end TangentAndParallelClasses
 
@@ -147,9 +153,9 @@ variable {E : Type*} [Field E] [Finite E] {σ : E →+* E}
 /-- Membership characterization for `Configuration.hermitianParallelClass`. -/
 @[simp, grind =] lemma mem_hermitianParallelClass_iff [Fintype (HermitianUnitalSecant σ)]
     {p₀ : HermitianUnitalPoint σ}
-    {x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}}
+    {x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}}
     {s : HermitianUnitalSecant σ} :
-    s ∈ hermitianParallelClass σ p₀ x ↔ s = hermitianPolarSecant σ p₀ x ∨ x.1 ∈ s.1 := by
+    s ∈ hermitianParallelClass σ p₀ x ↔ s = hermitianPolarSecant σ p₀ x ∨ x.val ∈ s.val := by
   classical
   simp [hermitianParallelClass]
 
@@ -163,14 +169,14 @@ variable {E : Type*} [Field E] [Finite E] (σ : E →+* E)
 /-- Every parallel class `hermitianParallelClass σ p₀ x` contains `hermitianPolarSecant σ p₀ x`. -/
 lemma hermitianPolarSecant_mem_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     hermitianPolarSecant σ p₀ x ∈ hermitianParallelClass σ p₀ x :=
   mem_hermitianParallelClass_iff.mpr (Or.inl rfl)
 
 /-- Every parallel class `hermitianParallelClass σ p₀ x` is nonempty. -/
 lemma nonempty_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     (hermitianParallelClass σ p₀ x).Nonempty :=
   ⟨hermitianPolarSecant σ p₀ x, hermitianPolarSecant_mem_hermitianParallelClass σ p₀ x⟩
 
@@ -185,64 +191,64 @@ variable {E : Type*} [Field E] [Finite E] (σ : E →+* E)
 `hermitianParallelClass σ p₀ x`. -/
 theorem existsUnique_mem_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ) (s : HermitianUnitalSecant σ) :
-    ∃! x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1},
+    ∃! x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val},
       s ∈ hermitianParallelClass σ p₀ x := by
   let _ := ofField.projectivePlane E
   let _ : PartialLinear (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
   have hπ : IsPolarity (hermitianPolarity σ) := isPolarity_hermitianPolarity σ
-  have hs_ne : s.1 ≠ hermitianTangentLine σ p₀ := hermitianTangentLine_ne_secant σ p₀ s
+  have hs_ne : s.val ≠ hermitianTangentLine σ p₀ := hermitianTangentLine_ne_secant σ p₀ s
   let y := HasPoints.mkPoint (P := ℙ E (Fin 3 → E)) hs_ne
-  have hy : y ∈ s.1 ∧ y ∈ hermitianTangentLine σ p₀ := HasPoints.mkPoint_ax hs_ne
-  have hy_uniq : ∀ z : ℙ E (Fin 3 → E), z ∈ s.1 → z ∈ hermitianTangentLine σ p₀ → z = y :=
+  have hy : y ∈ s.val ∧ y ∈ hermitianTangentLine σ p₀ := HasPoints.mkPoint_ax hs_ne
+  have hy_uniq : ∀ z : ℙ E (Fin 3 → E), z ∈ s.val → z ∈ hermitianTangentLine σ p₀ → z = y :=
     fun z hzs hzl ↦ PartialLinear.eq_of_ne_line hs_ne hzs hy.1 hzl hy.2
-  by_cases hyp : y = p₀.1
-  · let x₀ : ℙ E (Fin 3 → E) := Dual.ofDual ((hermitianPolarity σ).lineEquiv s.1)
+  by_cases hyp : y = p₀.val
+  · let x₀ : ℙ E (Fin 3 → E) := Dual.ofDual ((hermitianPolarity σ).lineEquiv s.val)
     have hx₀_l₀ : x₀ ∈ hermitianTangentLine σ p₀ := by
-      have hcomm := hπ.lineEquiv_mem_comm (l := s.1) (m := hermitianTangentLine σ p₀)
+      have hcomm := hπ.lineEquiv_mem_comm (l := s.val) (m := hermitianTangentLine σ p₀)
       have hpole : Dual.ofDual ((hermitianPolarity σ).lineEquiv (hermitianTangentLine σ p₀)) =
-          p₀.1 := by
+          p₀.val := by
         rw [hermitianTangentLine_def]
-        exact hπ p₀.1
+        exact hπ p₀.val
       rw [hpole] at hcomm
       exact hcomm.mpr (hyp ▸ hy.1)
-    have hx₀_ne : x₀ ≠ p₀.1 := fun heq ↦ hs_ne <| by
+    have hx₀_ne : x₀ ≠ p₀.val := fun heq ↦ hs_ne <| by
       have h1 := congrArg (fun p ↦ Dual.ofDual ((hermitianPolarity σ).pointEquiv p)) heq
-      have h2 : Dual.ofDual ((hermitianPolarity σ).pointEquiv x₀) = s.1 :=
-        hπ.pointEquiv_lineEquiv s.1
+      have h2 : Dual.ofDual ((hermitianPolarity σ).pointEquiv x₀) = s.val :=
+        hπ.pointEquiv_lineEquiv s.val
       rwa [h2, ← hermitianTangentLine_def] at h1
-    let x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1} :=
+    let x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val} :=
       ⟨x₀, hx₀_l₀, hx₀_ne⟩
     refine ⟨x, mem_hermitianParallelClass_iff.mpr (Or.inl ?_), ?_⟩
     · apply Subtype.ext
       rw [coe_hermitianPolarSecant]
-      exact (hπ.pointEquiv_lineEquiv s.1).symm
+      exact (hπ.pointEquiv_lineEquiv s.val).symm
     · intro z hz
       rcases mem_hermitianParallelClass_iff.mp hz with hpol | hmem
       · apply Subtype.ext
-        have heq1 : Dual.ofDual ((hermitianPolarity σ).pointEquiv z.1) = s.1 := by
+        have heq1 : Dual.ofDual ((hermitianPolarity σ).pointEquiv z.val) = s.val := by
           rw [← coe_hermitianPolarSecant σ p₀ z]
           exact (congrArg Subtype.val hpol).symm
-        have heq2 : Dual.ofDual ((hermitianPolarity σ).lineEquiv s.1) = z.1 := by
+        have heq2 : Dual.ofDual ((hermitianPolarity σ).lineEquiv s.val) = z.val := by
           rw [← heq1]
-          exact hπ z.1
+          exact hπ z.val
         exact heq2.symm
-      · exact absurd ((hy_uniq z.1 hmem z.2.1).trans hyp) z.2.2
-  · let x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1} :=
+      · exact absurd ((hy_uniq z.val hmem z.property.1).trans hyp) z.property.2
+  · let x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val} :=
       ⟨y, hy.2, hyp⟩
     refine ⟨x, mem_hermitianParallelClass_iff.mpr (Or.inr hy.1), ?_⟩
     intro z hz
     rcases mem_hermitianParallelClass_iff.mp hz with hpol | hmem
     · exfalso
-      have hp₀s : p₀.1 ∈ s.1 := by
+      have hp₀s : p₀.val ∈ s.val := by
         rw [hpol]
         exact mem_hermitianPolarSecant_base σ p₀ z
-      exact hyp (hy_uniq p₀.1 hp₀s (mem_hermitianTangentLine_self σ p₀)).symm
-    · exact Subtype.ext (hy_uniq z.1 hmem z.2.1)
+      exact hyp (hy_uniq p₀.val hp₀s (mem_hermitianTangentLine_self σ p₀)).symm
+    · exact Subtype.ext (hy_uniq z.val hmem z.property.1)
 
 /-- Distinct indices give disjoint parallel classes. -/
 lemma disjoint_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    {x y : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}} (hne : x ≠ y) :
+    {x y : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}} (hne : x ≠ y) :
     Disjoint (hermitianParallelClass σ p₀ x) (hermitianParallelClass σ p₀ y) :=
   Finset.disjoint_left.mpr fun s hsx hsy ↦
     hne ((existsUnique_mem_hermitianParallelClass σ p₀ s).unique hsx hsy)
@@ -259,7 +265,7 @@ lemma hermitianParallelClass_injective [Fintype (HermitianUnitalSecant σ)]
 $\mathcal{H}_q$. -/
 theorem isResolutionClass_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     IsResolutionClass (HermitianUnitalPoint σ) (hermitianParallelClass σ p₀ x) 1 := by
   let _ := ofField.projectivePlane E
   let _ : PartialLinear (ℙ E (Fin 3 → E)) (ℙ E (Fin 3 → E)) := inferInstance
@@ -277,15 +283,16 @@ theorem isResolutionClass_hermitianParallelClass [Fintype (HermitianUnitalSecant
     rcases mem_hermitianParallelClass_iff.mp hs with rfl | hxs
     · rfl
     · exfalso
-      have hs_eq : s.1 = hermitianTangentLine σ p₀ :=
-        PartialLinear.eq_of_ne_point x.2.2 hxs (mem_hermitianUnital_iff.mp hps)
-          x.2.1 (mem_hermitianTangentLine_self σ p₀)
+      have hs_eq : s.val = hermitianTangentLine σ p₀ :=
+        PartialLinear.eq_of_ne_point x.property.2 hxs (mem_hermitianUnital_iff.mp hps)
+          x.property.1 (mem_hermitianTangentLine_self σ p₀)
       exact hermitianTangentLine_ne_secant σ p₀ s hs_eq
-  · have hpx : p.1 ≠ x.1 := fun heq ↦
-      not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.2.1 x.2.2 (heq ▸ p.2)
+  · have hpx : p.val ≠ x.val := fun heq ↦
+      not_isAbsolutePoint_of_mem_hermitianTangentLine_ne σ p₀ x.property.1 x.property.2
+          (heq ▸ p.property)
     let m := HasLines.mkLine (L := ℙ E (Fin 3 → E)) hpx
-    have hm : p.1 ∈ m ∧ x.1 ∈ m := HasLines.mkLine_ax hpx
-    have hm_uniq : ∀ l : ℙ E (Fin 3 → E), p.1 ∈ l → x.1 ∈ l → l = m :=
+    have hm : p.val ∈ m ∧ x.val ∈ m := HasLines.mkLine_ax hpx
+    have hm_uniq : ∀ l : ℙ E (Fin 3 → E), p.val ∈ l → x.val ∈ l → l = m :=
       fun l hpl hxl ↦ PartialLinear.eq_of_ne_point hpx hpl hxl hm.1 hm.2
     by_cases hp_pol : p ∈ hermitianPolarSecant σ p₀ x
     · refine ⟨⟨⟨hermitianPolarSecant σ p₀ x,
@@ -295,22 +302,22 @@ theorem isResolutionClass_hermitianParallelClass [Fintype (HermitianUnitalSecant
       rcases mem_hermitianParallelClass_iff.mp hs with rfl | hxs
       · rfl
       · exfalso
-        have hxp : x.1 ∈ Dual.ofDual ((hermitianPolarity σ).pointEquiv p.1) :=
+        have hxp : x.val ∈ Dual.ofDual ((hermitianPolarity σ).pointEquiv p.val) :=
           hπ.mem_pointEquiv_comm.mp (by simpa [coe_hermitianPolarSecant] using hp_pol)
-        have hpol_eq : Dual.ofDual ((hermitianPolarity σ).pointEquiv p.1) = m :=
-          hm_uniq _ p.2 hxp
-        have hs_eq : s.1 = m := hm_uniq s.1 (mem_hermitianUnital_iff.mp hps) hxs
+        have hpol_eq : Dual.ofDual ((hermitianPolarity σ).pointEquiv p.val) = m :=
+          hm_uniq _ p.property hxp
+        have hs_eq : s.val = m := hm_uniq s.val (mem_hermitianUnital_iff.mp hps) hxs
         have hm_abs : IsAbsoluteLine (hermitianPolarity σ) m := by
           rw [← hpol_eq]
-          exact hπ.isAbsoluteLine_pointEquiv_iff.mpr p.2
-        exact s.2 (hs_eq ▸ hm_abs)
+          exact hπ.isAbsoluteLine_pointEquiv_iff.mpr p.property
+        exact s.property (hs_eq ▸ hm_abs)
     · have hm_sec : ¬ IsAbsoluteLine (hermitianPolarity σ) m := fun hm_abs ↦ by
-        obtain ⟨l, _, hl_uniq⟩ := hπ.existsUnique_absoluteLine_mem p.2
-        have hm_eq : m = Dual.ofDual ((hermitianPolarity σ).pointEquiv p.1) :=
+        obtain ⟨l, _, hl_uniq⟩ := hπ.existsUnique_absoluteLine_mem p.property
+        have hm_eq : m = Dual.ofDual ((hermitianPolarity σ).pointEquiv p.val) :=
           (hl_uniq m ⟨hm.1, hm_abs⟩).trans
-            (hl_uniq (Dual.ofDual ((hermitianPolarity σ).pointEquiv p.1))
-              ⟨p.2, hπ.isAbsoluteLine_pointEquiv_iff.mpr p.2⟩).symm
-        have hxp : x.1 ∈ Dual.ofDual ((hermitianPolarity σ).pointEquiv p.1) := hm_eq ▸ hm.2
+            (hl_uniq (Dual.ofDual ((hermitianPolarity σ).pointEquiv p.val))
+              ⟨p.property, hπ.isAbsoluteLine_pointEquiv_iff.mpr p.property⟩).symm
+        have hxp : x.val ∈ Dual.ofDual ((hermitianPolarity σ).pointEquiv p.val) := hm_eq ▸ hm.2
         exact hp_pol (by
           rw [mem_hermitianUnital_iff, coe_hermitianPolarSecant]
           exact hπ.mem_pointEquiv_comm.mp hxp)
@@ -322,13 +329,13 @@ theorem isResolutionClass_hermitianParallelClass [Fintype (HermitianUnitalSecant
       apply Subtype.ext; apply Subtype.ext
       rcases mem_hermitianParallelClass_iff.mp hs with hpol | hxs
       · exact absurd (hpol ▸ hps) hp_pol
-      · exact Subtype.ext (hm_uniq s.1 (mem_hermitianUnital_iff.mp hps) hxs)
+      · exact Subtype.ext (hm_uniq s.val (mem_hermitianUnital_iff.mp hps) hxs)
 
 /-- Every parallel class `hermitianParallelClass σ p₀ x` contains exactly `q ^ 2 - q + 1` secant
 lines, where `q = Nat.card (σ.eqLocusField (RingHom.id E))`. -/
 theorem card_hermitianParallelClass [Fintype (HermitianUnitalSecant σ)]
     (p₀ : HermitianUnitalPoint σ)
-    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}) :
+    (x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}) :
     (hermitianParallelClass σ p₀ x).card =
       Nat.card (σ.eqLocusField (RingHom.id E)) ^ 2 -
         Nat.card (σ.eqLocusField (RingHom.id E)) + 1 := by
@@ -352,7 +359,7 @@ noncomputable def hermitianUnitalResolution
     (p₀ : HermitianUnitalPoint σ) :
     Finpartition (Finset.univ : Finset (HermitianUnitalSecant σ)) :=
   let _ := Fintype.ofFinite
-    {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}
+    {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}
   Finpartition.ofExistsUnique
     (Finset.univ.image (hermitianParallelClass σ p₀))
     (fun _ _ ↦ Finset.subset_univ _)
@@ -381,7 +388,7 @@ lemma mem_parts_hermitianUnitalResolution_iff
     [Fintype (HermitianUnitalSecant σ)] [DecidableEq (HermitianUnitalSecant σ)]
     {p₀ : HermitianUnitalPoint σ} {C : Finset (HermitianUnitalSecant σ)} :
     C ∈ (hermitianUnitalResolution σ p₀).parts ↔
-      ∃ x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1},
+      ∃ x : {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val},
         hermitianParallelClass σ p₀ x = C := by
   rw [hermitianUnitalResolution, Finpartition.ofExistsUnique_parts, Finset.mem_image]
   exact exists_congr fun x ↦ by simp
@@ -417,12 +424,12 @@ theorem card_parts_hermitianUnitalResolution
 /-- Every tangent line `hermitianTangentLine σ p₀` contains exactly `q ^ 2` non-absolute points
 other than `p₀`. -/
 theorem natCard_hermitianTangentNonAbsolute (p₀ : HermitianUnitalPoint σ) :
-    Nat.card {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1} =
+    Nat.card {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val} =
       Nat.card (σ.eqLocusField (RingHom.id E)) ^ 2 := by
   classical
   let _ := Fintype.ofFinite (HermitianUnitalSecant σ)
   let _ := Fintype.ofFinite
-    {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.1}
+    {x : ℙ E (Fin 3 → E) // x ∈ hermitianTangentLine σ p₀ ∧ x ≠ p₀.val}
   have himg : Finset.univ.image (hermitianParallelClass σ p₀) =
       (hermitianUnitalResolution σ p₀).parts := by
     ext C

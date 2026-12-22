@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Dynamics.Hyperbolic.CenterStableGraphExt
-public import PaperLib.Dynamics.Hyperbolic.ShiftedDichotomy
+public import PaperLib.Dynamics.TransientCenter.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.LinearAlgebra.Charpoly.Basic
@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
+import PaperLib.Dynamics.Hyperbolic.CenterStableManifoldExt
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -18,19 +19,20 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.MeasureTheory.Measure.Haar.Differentiable
 
 /-!
 # Haar-Nullity and Spherical Convergent-Basin Nullity at Unstable Equilibria
-
 This module proves Haar-nullity and product-of-spheres uniform-measure nullity of convergent
 basins at equilibria whose linearization has at least one eigenvalue with positive real part:
 
@@ -38,10 +40,13 @@ basins at equilibria whose linearization has at least one eigenvalue with positi
    `Dynamics.volume_preimage_stableLipGraph_eq_zero` show that
    `{x | Φ.symm (x - p) ∈ stableLipGraph τ}` has measure zero for every additive Haar measure
    whenever `Eu` is nontrivial.
-2. **Euclidean flow convergent-basin nullity**: `Dynamics.addHaar_tendsto_eq_zero_of_isFlowOf`,
+2. **Euclidean flow and local trajectory basin nullity**:
+   `Dynamics.addHaar_stays_in_closedBall_eq_zero_of_contDiffAt`,
+   `Dynamics.addHaar_tendsto_eq_zero_of_isFlowOf`,
    `Dynamics.volume_tendsto_eq_zero_of_isFlowOf`, and
-   `Dynamics.volume_tendsto_eq_zero_of_flowOfLipschitz` prove that the basin of attraction to an
-   equilibrium `p` with an unstable eigenvalue (`0 < z.re`) has Haar/Lebesgue measure zero.
+   `Dynamics.volume_tendsto_eq_zero_of_flowOfLipschitz` prove that locally confined trajectories and
+   the basin of attraction to an equilibrium `p` with an unstable eigenvalue (`0 < z.re`) have
+   Haar/Lebesgue measure zero.
 3. **Product-of-spheres flow convergent-basin nullity**: `Dynamics.sphereProdTangentSubspace`,
    `Dynamics.pi_uniformSphereMeasure_tendsto_eq_zero_of_isFlowOf`, and
    `Dynamics.pi_uniformSphereMeasure_tendsto_eq_zero_of_flowOfLipschitz` establish
@@ -53,10 +58,10 @@ basins at equilibria whose linearization has at least one eigenvalue with positi
    and a planar linear sink whose convergent basin is `Set.univ` with nonzero volume.
 
 ## Main declarations
-
 - `Dynamics.addHaar_preimage_stableLipGraph_eq_zero`,
   `Dynamics.volume_preimage_stableLipGraph_eq_zero`.
-- `Dynamics.addHaar_tendsto_eq_zero_of_isFlowOf`, `Dynamics.volume_tendsto_eq_zero_of_isFlowOf`,
+- `Dynamics.addHaar_stays_in_closedBall_eq_zero_of_contDiffAt`,
+  `Dynamics.addHaar_tendsto_eq_zero_of_isFlowOf`, `Dynamics.volume_tendsto_eq_zero_of_isFlowOf`,
   `Dynamics.volume_tendsto_eq_zero_of_flowOfLipschitz`.
 - `Dynamics.sphereProdTangentSubspace`, `Dynamics.sphereProdTangentSubspace_def`,
   `Dynamics.mem_sphereProdTangentSubspace_iff`,
@@ -67,9 +72,13 @@ basins at equilibria whose linearization has at least one eigenvalue with positi
   `Dynamics.exists_nontrivial_stable_flow_volume_ne_zero`.
 
 Every declaration in this module uses only standard Lean axioms.
--/
 
-@[expose] public section
+## References
+
+* Nikita Karagodin, Yury Polyanskiy, Philippe Rigollet, *Clustering in Causal Attention
+  Masking*, arXiv:2411.04990 (2024) (source licensed under CC BY 4.0). -/
+
+public section
 
 namespace Dynamics
 
@@ -80,32 +89,6 @@ section BasinNullity
 
 section GraphNullity
 
-private lemma prod_addHaar_stableLipGraph_eq_zero_aux
-    {Es Eu : Type*} [NormedAddCommGroup Es]
-    [MeasurableSpace Es] [BorelSpace Es]
-    [NormedAddCommGroup Eu] [NormedSpace ℝ Eu] [FiniteDimensional ℝ Eu]
-    [MeasurableSpace Eu] [BorelSpace Eu] [Nontrivial Eu]
-    (μs : Measure Es)
-    (μu : Measure Eu) [μu.IsAddHaarMeasure]
-    (τ : Es → Eu) (hτ : Continuous τ) :
-    (μs.prod μu) (stableLipGraph τ) = 0 := by
-  have : OpensMeasurableSpace Es := BorelSpace.opensMeasurable
-  have : OpensMeasurableSpace Eu := BorelSpace.opensMeasurable
-  have hgraph_meas : MeasurableSet (stableLipGraph τ) := by
-    have hclosed : IsClosed (stableLipGraph τ) := by
-      have heq : stableLipGraph τ = {z : Es × Eu | z.2 = τ z.1} := by
-        ext z; exact mem_stableLipGraph_iff
-      rw [heq]
-      exact isClosed_eq continuous_snd (hτ.comp continuous_fst)
-    exact hclosed.measurableSet
-  rw [Measure.prod_apply hgraph_meas]
-  have hzero : (fun x : Es ↦ μu (Prod.mk x ⁻¹' stableLipGraph τ)) = fun _ ↦ 0 := by
-    funext x
-    have hslice : Prod.mk x ⁻¹' stableLipGraph τ = ({τ x} : Set Eu) := by
-      ext y; simp [mem_stableLipGraph_iff]
-    rw [hslice, measure_singleton]
-  rw [hzero, lintegral_zero]
-
 private lemma basis_prod_addHaar_stableLipGraph_eq_zero
     {E Es Eu : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -115,28 +98,23 @@ private lemma basis_prod_addHaar_stableLipGraph_eq_zero
     [MeasurableSpace Eu] [BorelSpace Eu] [Nontrivial Eu]
     (Φ : (Es × Eu) ≃L[ℝ] E) (p : E) (τ : Es → Eu) (hτ : Continuous τ) :
     μ {x : E | Φ.symm (x - p) ∈ stableLipGraph τ} = 0 := by
-  let bs := Module.Free.chooseBasis ℝ Es
-  let bu := Module.Free.chooseBasis ℝ Eu
-  have hnull_prod : (bs.prod bu).addHaar (stableLipGraph τ) = 0 := by
-    rw [bs.prod_addHaar bu]
-    exact prod_addHaar_stableLipGraph_eq_zero_aux bs.addHaar bu.addHaar τ hτ
-  have hfin : Module.finrank ℝ (Es × Eu) ≤ Module.finrank ℝ E :=
-    (LinearEquiv.finrank_eq Φ.toLinearEquiv).le
-  have hdiff : DifferentiableOn ℝ (fun z : Es × Eu ↦ p + Φ z) (stableLipGraph τ) :=
-    ((Φ : (Es × Eu) →L[ℝ] E).differentiable.const_add p).differentiableOn
+  let bprod := (Module.finBasis ℝ Es).prod (Module.finBasis ℝ Eu)
+  have hnull_prod : bprod.addHaar (stableLipGraph τ) = 0 := by
+    rw [show stableLipGraph τ = {z : Es × Eu | z.2 = τ z.1} from
+      Set.ext fun _ ↦ mem_stableLipGraph_iff]
+    exact MeasureTheory.addHaar_graph_eq_zero_of_continuous bprod.addHaar hτ
   have himg_null : μ ((fun z : Es × Eu ↦ p + Φ z) '' stableLipGraph τ) = 0 :=
-    DifferentiableOn.addHaar_image_eq_zero (bs.prod bu).addHaar μ hfin hdiff hnull_prod
+    DifferentiableOn.addHaar_image_eq_zero bprod.addHaar μ
+      (LinearEquiv.finrank_eq Φ.toLinearEquiv).le
+      ((Φ : (Es × Eu) →L[ℝ] E).differentiable.const_add p).differentiableOn hnull_prod
   have hset_eq : {x : E | Φ.symm (x - p) ∈ stableLipGraph τ} =
       (fun z : Es × Eu ↦ p + Φ z) '' stableLipGraph τ := by
     ext x
     simp only [mem_ofPred_eq, mem_image]
-    constructor
-    · intro hx
-      exact ⟨Φ.symm (x - p), hx, by rw [Φ.apply_symm_apply]; abel⟩
-    · rintro ⟨z, hz, rfl⟩
-      simpa only [add_sub_cancel_left, Φ.symm_apply_apply] using hz
-  rw [hset_eq]
-  exact himg_null
+    refine ⟨fun hx ↦ ⟨Φ.symm (x - p), hx, by rw [Φ.apply_symm_apply]; abel⟩, ?_⟩
+    rintro ⟨z, hz, rfl⟩
+    simpa only [add_sub_cancel_left, Φ.symm_apply_apply] using hz
+  rwa [hset_eq]
 
 /-- Any continuous graph `stableLipGraph τ` pulled back under `x ↦ Φ.symm (x - p)` has measure
 zero for every additive Haar measure on `E` whenever `Eu` is nontrivial. -/
@@ -146,8 +124,8 @@ theorem addHaar_preimage_stableLipGraph_eq_zero
     [NormedAddCommGroup Es] [NormedSpace ℝ Es] [FiniteDimensional ℝ Es]
     [NormedAddCommGroup Eu] [NormedSpace ℝ Eu] [FiniteDimensional ℝ Eu] [Nontrivial Eu]
     (Φ : (Es × Eu) ≃L[ℝ] E) (p : E) {τ : Es → Eu} (hτ : Continuous τ) :
-    μ {x : E | Φ.symm (x - p) ∈ stableLipGraph τ} = 0 := by
-  exact @basis_prod_addHaar_stableLipGraph_eq_zero E Es Eu _ _ _ _ _ μ _ _ _ _
+    μ {x : E | Φ.symm (x - p) ∈ stableLipGraph τ} = 0 :=
+  @basis_prod_addHaar_stableLipGraph_eq_zero E Es Eu _ _ _ _ _ μ _ _ _ _
     (borel Es) (@BorelSpace.mk Es _ (borel Es) rfl)
     _ _ _ (borel Eu) (@BorelSpace.mk Eu _ (borel Eu) rfl) _ Φ p τ hτ
 
@@ -208,43 +186,61 @@ private lemma flow_eq_of_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     simpa only [Flow.reverse_apply, neg_neg] using
       (eq_flow_of_isIntegralCurveOn_Iic' hφ.reverse hf.neg hy (neg_nonpos.mpr ht)).symm
 
-private lemma time_one_contDiffAt_hasFDerivAt_exp_at {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {φ : Flow ℝ E} {f : E → E} {p : E}
-    (hφ : IsFlowOf φ f) (hf : ContDiff ℝ 1 f) (hfp : f p = 0) :
-    ContDiffAt ℝ 1 (fun x ↦ φ 1 x) p ∧
-      HasFDerivAt (fun x ↦ φ 1 x) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p := by
+private lemma local_cutoff_time_one_flow_of_contDiffAt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {f : E → E} {p : E} (hf : ContDiffAt ℝ 1 f p) (hfp : f p = 0) :
+    ∃ (r₀ : ℝ) (fCut : E → E) (K : ℝ≥0) (hLip : LipschitzWith K fCut),
+      0 < r₀ ∧
+      EqOn fCut f (closedBall p r₀) ∧
+      (∀ t : ℝ, TauCeti.flowOfLipschitz fCut hLip t p = p) ∧
+      ContDiff ℝ 1 (TauCeti.flowOfLipschitz fCut hLip 1) ∧
+      HasFDerivAt (TauCeti.flowOfLipschitz fCut hLip 1)
+        (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  obtain ⟨R, hR_pos, hR⟩ := Metric.mem_nhds_iff.mp (hf.eventually (by simp))
+  let r₀ : ℝ := R / 2
+  have hr₀_pos : 0 < r₀ := half_pos hR_pos
   obtain ⟨χ, hχ_cd, _, hχ_one, _, hχ_tsupp⟩ :=
-    (isCompact_closedBall p 1).exists_contDiff_cutoff isOpen_ball
-      (closedBall_subset_ball one_lt_two)
+    (isCompact_closedBall p r₀).exists_contDiff_cutoff isOpen_ball
+      (closedBall_subset_ball (half_lt_self hR_pos))
   let fCut : E → E := fun x ↦ χ x • f x
-  have hfCut_cd : ContDiff ℝ 1 fCut := (hχ_cd.of_le (by simp)).smul hf
-  obtain ⟨z₀, -, hz₀⟩ := (isCompact_closedBall p 2).exists_isMaxOn
-    (nonempty_closedBall.mpr (by norm_num))
+  have hfCut_cd : ContDiff ℝ 1 fCut := by
+    rw [contDiff_iff_contDiffAt]
+    intro x
+    by_cases hx : x ∈ ball p R
+    · exact ((hχ_cd.contDiffAt).of_le (by simp)).smul (hR hx)
+    · have hx_supp : x ∉ tsupport χ := fun hs ↦ hx (hχ_tsupp hs)
+      have hev : fCut =ᶠ[𝓝 x] fun _ ↦ (0 : E) := by
+        filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hx_supp] with y hy
+        have hy_supp : y ∉ support χ := fun hs ↦ hy (subset_tsupport χ hs)
+        simp only [fCut, Function.notMem_support.mp hy_supp, zero_smul]
+      exact contDiffAt_const.congr_of_eventuallyEq hev
+  obtain ⟨z₀, -, hz₀⟩ := (isCompact_closedBall p R).exists_isMaxOn
+    (nonempty_closedBall.mpr hR_pos.le)
     ((hfCut_cd.continuous_fderiv one_ne_zero).nnNorm).continuousOn
   have hfCut_lip : LipschitzWith ‖fderiv ℝ fCut z₀‖₊ fCut :=
     lipschitzWith_of_nnNorm_fderiv_le (hfCut_cd.differentiable one_ne_zero) fun x ↦ by
-      by_cases hx : dist x p ≤ 2
+      by_cases hx : dist x p ≤ R
       · exact hz₀ (mem_closedBall.mpr hx)
       · have hopen := (isOpen_lt continuous_const (continuous_id.dist continuous_const)).mem_nhds
           (not_le.mp hx)
         have hev : fCut =ᶠ[𝓝 x] fun _ ↦ (0 : E) := by
           filter_upwards [hopen] with y hy
-          have hy_not_ball : y ∉ ball p 2 := by simpa [mem_ball, not_lt] using le_of_lt hy
+          have hy_not_ball : y ∉ ball p R := by simpa [mem_ball, not_lt] using le_of_lt hy
           have hy_not_supp : y ∉ support χ := fun hsupp ↦
             hy_not_ball (hχ_tsupp (subset_tsupport χ hsupp))
           simp only [fCut, Function.notMem_support.mp hy_not_supp, zero_smul]
         rw [hev.fderiv_eq, fderiv_const_apply, nnNorm_zero]
         exact bot_le
-  have hfCut_eq : EqOn fCut f (closedBall p 1) := fun x hx ↦ by
+  have hfCut_eq : EqOn fCut f (closedBall p r₀) := fun x hx ↦ by
     have h1 : χ x = 1 := interior_subset (hχ_one hx)
     simp only [fCut, h1, one_smul]
   let ψ : Flow ℝ E := TauCeti.flowOfLipschitz fCut hfCut_lip
   have hfCut_deriv : fderiv ℝ fCut p = fderiv ℝ f p :=
-    (eventuallyEq_of_mem (closedBall_mem_nhds p zero_lt_one) hfCut_eq).fderiv_eq
+    (eventuallyEq_of_mem (closedBall_mem_nhds p hr₀_pos) hfCut_eq).fderiv_eq
   have hψp : ∀ t : ℝ, ψ t p = p :=
     (TauCeti.forall_flowOfLipschitz_eq_self_iff hfCut_lip p).mpr
-      (by rw [hfCut_eq (mem_closedBall_self zero_le_one), hfp])
+      (by rw [hfCut_eq (mem_closedBall_self hr₀_pos.le), hfp])
   have hvar1 : fderiv ℝ (ψ 1) p = NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p) := by
     ext w
     have hderiv : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt (fun r ↦ fderiv ℝ (ψ r) p w)
@@ -259,11 +255,25 @@ private lemma time_one_contDiffAt_hasFDerivAt_exp_at {E : Type*} [NormedAddCommG
       rw [show ψ 0 = id from funext fun x ↦ ψ.map_zero_apply x, fderiv_id]
       rfl
     exact h.trans (by rw [h0])
-  have hopen : IsOpen {q : ℝ × E | dist (φ q.1 q.2) p < 1} :=
+  have hψ1_cd : ContDiff ℝ 1 (ψ 1) := by
+    simpa using TauCeti.contDiff_flowOfLipschitz_apply 0 fCut hfCut_lip (by simpa using hfCut_cd) 1
+  have hfd : HasFDerivAt (ψ 1) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p :=
+    hvar1 ▸ (hψ1_cd.differentiable one_ne_zero p).hasFDerivAt
+  exact ⟨r₀, fCut, ‖fderiv ℝ fCut z₀‖₊, hfCut_lip, hr₀_pos, hfCut_eq, hψp, hψ1_cd, hfd⟩
+
+private lemma time_one_contDiffAt_hasFDerivAt_exp_at {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {φ : Flow ℝ E} {f : E → E} {p : E}
+    (hφ : IsFlowOf φ f) (hf : ContDiff ℝ 1 f) (hfp : f p = 0) :
+    ContDiffAt ℝ 1 (fun x ↦ φ 1 x) p ∧
+      HasFDerivAt (fun x ↦ φ 1 x) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p := by
+  obtain ⟨r₀, fCut, _, hfCut_lip, hr₀_pos, hfCut_eq, _, hψ1_cd, hfd⟩ :=
+    local_cutoff_time_one_flow_of_contDiffAt hf.contDiffAt hfp
+  let ψ : Flow ℝ E := TauCeti.flowOfLipschitz fCut hfCut_lip
+  have hopen : IsOpen {q : ℝ × E | dist (φ q.1 q.2) p < r₀} :=
     isOpen_lt ((φ.continuous continuous_fst continuous_snd).dist continuous_const) continuous_const
-  have hsub : Icc (0 : ℝ) 1 ×ˢ ({p} : Set E) ⊆ {q : ℝ × E | dist (φ q.1 q.2) p < 1} := by
+  have hsub : Icc (0 : ℝ) 1 ×ˢ ({p} : Set E) ⊆ {q : ℝ × E | dist (φ q.1 q.2) p < r₀} := by
     rintro ⟨s, y⟩ ⟨_, rfl⟩
-    simp only [mem_ofPred_eq, flow_eq_of_zero hφ hf hfp s, dist_self, zero_lt_one]
+    simp only [mem_ofPred_eq, flow_eq_of_zero hφ hf hfp s, dist_self, hr₀_pos]
   obtain ⟨_, V, -, hVopen, hIccW, hpV, hWV⟩ :=
     generalized_tube_lemma isCompact_Icc isCompact_singleton hopen hsub
   have hev : (fun x ↦ φ 1 x) =ᶠ[𝓝 p] (fun x ↦ ψ 1 x) :=
@@ -276,12 +286,60 @@ private lemma time_one_contDiffAt_hasFDerivAt_exp_at {E : Type*} [NormedAddCommG
         exact (hφ x s).hasDerivWithinAt
       simpa only [Flow.map_zero_apply] using
         TauCeti.eq_flowOfLipschitz_of_isIntegralCurveOn hfCut_lip hcurve le_rfl
-  have hψ1_cd : ContDiff ℝ 1 (ψ 1) := by
-    simpa using TauCeti.contDiff_flowOfLipschitz_apply 0 fCut hfCut_lip (by simpa using hfCut_cd) 1
-  have hfd : HasFDerivAt (ψ 1) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p := by
-    rw [← hvar1]
-    exact (hψ1_cd.differentiable one_ne_zero p).hasFDerivAt
   exact ⟨hψ1_cd.contDiffAt.congr_of_eventuallyEq hev, hfd.congr_of_eventuallyEq hev⟩
+
+/-- **Local center-stable Haar nullity for locally confined trajectories**: if `v` is `C¹` at an
+equilibrium `p` (`v p = 0`) whose linearization `fderiv ℝ v p` has a complex characteristic
+polynomial root with `0 < z.re`, then there exists `r > 0` such that any set `S` of initial
+points admitting forward `v`-trajectories remaining in `closedBall p r` has `μ S = 0`. -/
+theorem addHaar_stays_in_closedBall_eq_zero_of_contDiffAt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {v : E → E} {p : E} (hv0 : v p = 0) (hv : ContDiffAt ℝ 1 v p)
+    (hz : ∃ z : ℂ, Polynomial.aeval z ((fderiv ℝ v p : E →L[ℝ] E) : E →ₗ[ℝ] E).charpoly = 0 ∧
+      0 < z.re) :
+    ∃ r > 0, ∀ S : Set E,
+      (∀ x ∈ S, ∃ γ : ℝ → E, γ 0 = x ∧
+        ∀ t ∈ Ici (0 : ℝ), γ t ∈ closedBall p r ∧ HasDerivWithinAt γ (v (γ t)) (Ici 0) t) →
+      μ S = 0 := by
+  obtain ⟨r₀, vCut, _, hvCut_lip, hr₀_pos, hvCut_eq, hψp, hψ1_cd, hψ1_fd⟩ :=
+    local_cutoff_time_one_flow_of_contDiffAt hv hv0
+  let ψ : Flow ℝ E := TauCeti.flowOfLipschitz vCut hvCut_lip
+  have hFD : HasStrictFDerivAt (fun x ↦ ψ 1 x) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ v p)) p :=
+    hψ1_fd.fderiv ▸ hψ1_cd.hasStrictFDerivAt one_ne_zero
+  obtain ⟨Es, Eu, instNACGs, instNSs, _, hFDs, instNACGu, instNSu, _, hFDu, hEu_nontriv,
+    r₁, Φ, τ, hr₁_pos, _, ⟨_, hτ_lip⟩, horbit⟩ :=
+    exists_localCenterStableGraph_of_hasStrictFDerivAt_exp (hψp 1) hFD hz
+  let S_loc : Set E := {y : E | Φ.symm (y - p) ∈ stableLipGraph τ}
+  have hS_loc : μ S_loc = 0 :=
+    @addHaar_preimage_stableLipGraph_eq_zero E Es Eu _ _ _ _ _ μ _
+      instNACGs instNSs hFDs instNACGu instNSu hFDu hEu_nontriv Φ p τ hτ_lip.continuous
+  refine ⟨min r₀ r₁, lt_min hr₀_pos hr₁_pos, fun S hS ↦ ?_⟩
+  refine measure_mono_null (fun x hx ↦ ?_) hS_loc
+  obtain ⟨γ, hγ0, hγ⟩ := hS x hx
+  let u : ℕ → E := fun n ↦ γ (n : ℝ)
+  have hu_ball : ∀ n : ℕ, u n ∈ closedBall p r₁ := fun n ↦
+    closedBall_subset_closedBall (min_le_right _ _) (hγ (n : ℝ) (Nat.cast_nonneg n)).1
+  have hu_step : ∀ n : ℕ, ψ 1 (u n) = u (n + 1) := fun n ↦ by
+    have hcurve : IsIntegralCurveOn (fun s ↦ γ ((n : ℝ) + s)) (fun _ z ↦ vCut z) (uIcc 0 1) := by
+      intro s hs
+      rw [uIcc_of_le zero_le_one] at hs
+      have hns : (0 : ℝ) ≤ (n : ℝ) + s := by linarith [Nat.cast_nonneg (α := ℝ) n, hs.1]
+      have hball0 : γ ((n : ℝ) + s) ∈ closedBall p r₀ :=
+        closedBall_subset_closedBall (min_le_left _ _) (hγ ((n : ℝ) + s) hns).1
+      dsimp only
+      rw [hvCut_eq hball0]
+      have hmaps : MapsTo (fun t : ℝ ↦ (n : ℝ) + t) (uIcc 0 1) (Ici 0) := fun t ht ↦ by
+        rw [uIcc_of_le zero_le_one] at ht
+        exact mem_Ici.mpr (by linarith [Nat.cast_nonneg (α := ℝ) n, ht.1])
+      have hd_shift : HasDerivWithinAt (fun t : ℝ ↦ (n : ℝ) + t) 1 (uIcc 0 1) s :=
+        ((hasDerivAt_id s).const_add (n : ℝ)).hasDerivWithinAt
+      have hd_γ := ((hγ ((n : ℝ) + s) hns).2)
+      simpa only [Function.comp_def, one_smul] using HasDerivWithinAt.scomp s hd_γ hd_shift hmaps
+    have hflow := TauCeti.eq_flowOfLipschitz_of_isIntegralCurveOn hvCut_lip hcurve le_rfl
+    simpa only [u, Nat.cast_add, Nat.cast_one, add_zero] using hflow.symm
+  have h0 := horbit u hu_ball hu_step 0
+  simpa only [u, Nat.cast_zero, hγ0, S_loc, mem_ofPred_eq] using h0
 
 /-- **Additive-Haar basin nullity at an unstable equilibrium**: if `f : E → E` is `C¹` on a
 finite-dimensional real normed space, `φ : Flow ℝ E` is a `C¹` flow of `f`, `f p = 0`, and
@@ -296,42 +354,28 @@ theorem addHaar_tendsto_eq_zero_of_isFlowOf
     (hpos : ∃ z : ℂ, Polynomial.aeval z ((fderiv ℝ f p : E →L[ℝ] E) : E →ₗ[ℝ] E).charpoly = 0 ∧
       0 < z.re) :
     μ {x : E | Filter.Tendsto (fun t : ℝ ↦ φ t x) Filter.atTop (𝓝 p)} = 0 := by
-  obtain ⟨hφ1_cd, hφ1_fd⟩ := time_one_contDiffAt_hasFDerivAt_exp_at hφ hf hfp
-  have hFD : HasStrictFDerivAt (fun x ↦ φ 1 x) (NormedSpace.exp ((1 : ℝ) • fderiv ℝ f p)) p :=
-    hφ1_cd.hasStrictFDerivAt hφ1_fd one_ne_zero
-  have hF1 : φ 1 p = p := flow_eq_of_zero hφ hf hfp 1
-  obtain ⟨Es, Eu, instNACGs, instNSs, _, hFDs, instNACGu, instNSu, _, hFDu, hEu_nontriv,
-    r, Φ, τ, hr_pos, _, ⟨Kτ, hτ_lip⟩, horbit⟩ :=
-    exists_localCenterStableGraph_of_hasStrictFDerivAt_exp hF1 hFD hpos
-  let S_loc : Set E := {y : E | Φ.symm (y - p) ∈ stableLipGraph τ}
-  have hS_loc : μ S_loc = 0 :=
-    @addHaar_preimage_stableLipGraph_eq_zero E Es Eu _ _ _ _ _ μ _
-      instNACGs instNSs hFDs instNACGu instNSu hFDu hEu_nontriv Φ p τ hτ_lip.continuous
+  obtain ⟨r, hr_pos, hstays⟩ :=
+    addHaar_stays_in_closedBall_eq_zero_of_contDiffAt μ hfp hf.contDiffAt hpos
+  let S_loc : Set E := {y : E | ∃ γ : ℝ → E, γ 0 = y ∧
+    ∀ t ∈ Ici (0 : ℝ), γ t ∈ closedBall p r ∧ HasDerivWithinAt γ (f (γ t)) (Ici 0) t}
+  have hS_loc : μ S_loc = 0 := hstays S_loc fun _ h ↦ h
   have hsub : {x : E | Filter.Tendsto (fun t : ℝ ↦ φ t x) Filter.atTop (𝓝 p)} ⊆
       ⋃ k : ℕ, (φ (-(k : ℝ))) '' S_loc := by
     intro x hx
-    simp only [mem_ofPred_eq] at hx
-    have hev : ∀ᶠ t : ℝ in Filter.atTop, φ t x ∈ closedBall p r :=
-      hx.eventually (closedBall_mem_nhds p hr_pos)
-    obtain ⟨T, hT⟩ := eventually_atTop.mp hev
+    obtain ⟨T, hT⟩ :=
+      eventually_atTop.mp ((mem_ofPred_eq.mp hx).eventually (closedBall_mem_nhds p hr_pos))
     let k : ℕ := Nat.ceil (max T 0)
     have hkT : T ≤ (k : ℝ) := (le_max_left T 0).trans (Nat.le_ceil _)
-    let u : ℕ → E := fun n ↦ φ (n : ℝ) (φ (k : ℝ) x)
-    have hu_ball : ∀ n : ℕ, u n ∈ closedBall p r := fun n ↦ by
-      dsimp only [u]
-      rw [← φ.map_add]
-      apply hT
-      have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-      linarith
-    have hu_step : ∀ n : ℕ, φ 1 (u n) = u (n + 1) := fun n ↦ by
-      dsimp only [u]
-      rw [← φ.map_add]
-      congr 1
-      push_cast
-      ring
     have hy_mem : φ (k : ℝ) x ∈ S_loc := by
-      have h0 := horbit u hu_ball hu_step 0
-      simpa only [u, Nat.cast_zero, Flow.map_zero_apply, S_loc, mem_ofPred_eq] using h0
+      refine ⟨fun s ↦ φ ((k : ℝ) + s) x, by dsimp only; rw [add_zero], fun s hs ↦ ⟨?_, ?_⟩⟩
+      · exact hT ((k : ℝ) + s) (by linarith [mem_Ici.mp hs])
+      · have hmaps : MapsTo (fun u : ℝ ↦ (k : ℝ) + u) (Ici 0) (Ici 0) :=
+          fun u hu ↦ mem_Ici.mpr (by linarith [Nat.cast_nonneg (α := ℝ) k, mem_Ici.mp hu])
+        have hd_shift : HasDerivWithinAt (fun u : ℝ ↦ (k : ℝ) + u) 1 (Ici 0) s :=
+          ((hasDerivAt_id s).const_add (k : ℝ)).hasDerivWithinAt
+        have hd_φ : HasDerivWithinAt (fun u : ℝ ↦ φ u x) (f (φ ((k : ℝ) + s) x)) (Ici 0)
+            ((k : ℝ) + s) := (hφ x ((k : ℝ) + s)).hasDerivWithinAt
+        simpa only [Function.comp_def, one_smul] using hd_φ.scomp s hd_shift hmaps
     refine mem_iUnion.mpr ⟨k, φ (k : ℝ) x, hy_mem, ?_⟩
     rw [← φ.map_add, neg_add_cancel, Flow.map_zero_apply]
   refine measure_mono_null hsub (measure_iUnion_null fun k ↦ ?_)
@@ -375,7 +419,7 @@ section ProductSphereFlowBasin
 
 /-- The tangent submodule `{v : Fin m → E | ∀ i, ⟪v i, (p i : E)⟫_ℝ = 0}` to the product of unit
 spheres `(Metric.sphere (0 : E) 1)^m` at `p`. -/
-def sphereProdTangentSubspace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+@[expose] def sphereProdTangentSubspace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {m : ℕ} (p : Fin m → Metric.sphere (0 : E) 1) : Submodule ℝ (Fin m → E) where
   carrier := {v : Fin m → E | ∀ i : Fin m, ⟪v i, (p i : E)⟫_ℝ = 0}
   zero_mem' _ := inner_zero_left _
@@ -419,70 +463,52 @@ private lemma pi_uniformSphereMeasure_eq_zero_of_unitConeSet_eq_zero
     (M : Set (Fin m → Metric.sphere (0 : E) 1))
     (hcone : (volume : Measure (Fin m → E)) (unitConeSet m M) = 0) :
     Measure.pi (fun _ : Fin m ↦ TauCeti.Probability.uniformSphereMeasure E) M = 0 := by
-  let +nondep : Nontrivial E :=
-    Module.nontrivial_of_finrank_pos (lt_of_lt_of_le zero_lt_two hd)
-  let +nondep :
-      SigmaFinite ((volume : Measure E).comap (Subtype.val : ({0}ᶜ : Set E) → E)) :=
-    sigmaFinite_comap_of_measurable measurable_subtype_coe volume
+  let +nondep : Nontrivial E := Module.nontrivial_of_finrank_pos (lt_of_lt_of_le zero_lt_two hd)
+  let +nondep : SigmaFinite ((volume : Measure E).comap (Subtype.val : ({0}ᶜ : Set E) → E)) :=
+    sigmaFinite_comap_of_measurable measurable_subtypeVal volume
   let +nondep : SigmaFinite ((volume : Measure E).toSphere) := inferInstance
   let +nondep : SigmaFinite (Measure.volumeIoiPow (Module.finrank ℝ E - 1)) := inferInstance
-  let +nondep :
-      SigmaFinite ((volume : Measure E).toSphere.prod
-        (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
-    inferInstance
+  let +nondep : SigmaFinite ((volume : Measure E).toSphere.prod
+      (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := inferInstance
   let e₁ : (Fin m → ({0}ᶜ : Set E)) ≃ᵐ (Fin m → Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) :=
     MeasurableEquiv.piCongrRight (fun _ ↦ (homeomorphUnitSphereProd E).toMeasurableEquiv)
-  have he₁ : MeasurePreserving e₁
-      (Measure.pi fun _ : Fin m ↦ (volume : Measure E).comap (Subtype.val : ({0}ᶜ : Set E) → E))
-      (Measure.pi fun _ : Fin m ↦
-        (volume : Measure E).toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
-    measurePreserving_pi _ _ fun _ ↦ Measure.measurePreserving_homeomorphUnitSphereProd volume
   let e₂ : (Fin m → Metric.sphere (0 : E) 1 × Set.Ioi (0 : ℝ)) ≃ᵐ
       ((Fin m → Metric.sphere (0 : E) 1) × (Fin m → Set.Ioi (0 : ℝ))) :=
     MeasurableEquiv.arrowProdEquivProdArrow _ _ _
-  have he₂ : MeasurePreserving e₂
-      (Measure.pi fun _ : Fin m ↦
-        (volume : Measure E).toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1)))
-      ((Measure.pi fun _ : Fin m ↦ (volume : Measure E).toSphere).prod
-        (Measure.pi fun _ : Fin m ↦ Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
-    measurePreserving_arrowProdEquivProdArrow _ _ _ _ _
   have he : MeasurePreserving (e₁.trans e₂)
       (Measure.pi fun _ : Fin m ↦ (volume : Measure E).comap (Subtype.val : ({0}ᶜ : Set E) → E))
       ((Measure.pi fun _ : Fin m ↦ (volume : Measure E).toSphere).prod
         (Measure.pi fun _ : Fin m ↦ Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :=
-    he₁.trans he₂
+    (measurePreserving_pi _ _ fun _ ↦
+      Measure.measurePreserving_homeomorphUnitSphereProd volume).trans
+      (measurePreserving_arrowProdEquivProdArrow _ _ _ _ _)
   let ι_nz : (Fin m → ({0}ᶜ : Set E)) → (Fin m → E) := fun z i ↦ (z i : E)
   have hι_emb : MeasurableEmbedding ι_nz := by
     let U_nz : Set (Fin m → E) := Set.univ.pi (fun _ : Fin m ↦ ({0}ᶜ : Set E))
     have hUnz_open : IsOpen U_nz := isOpen_set_pi finite_univ fun _ _ ↦ isOpen_compl_singleton
     let e_sub : (Fin m → ({0}ᶜ : Set E)) ≃ᵐ U_nz :=
-      { toFun := fun z ↦ ⟨ι_nz z, fun i _ ↦ (z i).2⟩
-        invFun := fun x i ↦ ⟨x.1 i, x.2 i trivial⟩
+      { toFun := fun z ↦ ⟨ι_nz z, fun i _ ↦ (z i).property⟩
+        invFun := fun x i ↦ ⟨x.val i, x.property i trivial⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
-        measurable_toFun := by
-          have h : Measurable (fun z : Fin m → ({0}ᶜ : Set E) ↦ ι_nz z) :=
-            measurable_pi_iff.mpr fun i ↦
-              measurable_subtype_coe.comp (measurable_pi_apply i)
-          exact h.subtype_mk
-        measurable_invFun := by
-          refine measurable_pi_iff.mpr fun i ↦ ?_
-          have h : Measurable (fun x : U_nz ↦ (x.1 i : E)) :=
-            (measurable_pi_apply i).comp measurable_subtype_coe
-          exact h.subtype_mk }
+        measurable_toFun :=
+          (measurable_pi_iff.mpr fun i ↦
+            measurable_subtypeVal.comp (measurable_pi_apply i)).subtype_mk
+        measurable_invFun := measurable_pi_iff.mpr fun i ↦
+          ((measurable_pi_apply i).comp measurable_subtypeVal).subtype_mk }
     refine ⟨fun z₁ z₂ h ↦ funext fun i ↦ Subtype.ext (congr_fun h i),
-      measurable_pi_iff.mpr fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i),
+      measurable_pi_iff.mpr fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i),
       fun s hs ↦ ?_⟩
     have himg : ι_nz '' s = Subtype.val '' (e_sub '' s) := by
       ext x
       simp only [mem_image, e_sub, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, Subtype.exists]
       constructor
       · rintro ⟨z, hzs, rfl⟩
-        exact ⟨ι_nz z, fun i _ ↦ (z i).2, ⟨z, hzs, rfl⟩, rfl⟩
+        exact ⟨ι_nz z, fun i _ ↦ (z i).property, ⟨z, hzs, rfl⟩, rfl⟩
       · rintro ⟨_, _, ⟨z, hzs, h_eq⟩, rfl⟩
         exact ⟨z, hzs, congr_arg Subtype.val h_eq⟩
     rw [himg]
-    exact (MeasurableEmbedding.subtype_coe hUnz_open.measurableSet).measurableSet_image.mpr
+    exact (MeasurableEmbedding.subtypeVal hUnz_open.measurableSet).measurableSet_image.mpr
       (e_sub.measurableEmbedding.measurableSet_image.mpr hs)
   have hpi_comap :
       Measure.pi (fun _ : Fin m ↦ (volume : Measure E).comap (Subtype.val : ({0}ᶜ : Set E) → E)) =
@@ -503,7 +529,7 @@ private lemma pi_uniformSphereMeasure_eq_zero_of_unitConeSet_eq_zero
         exact ⟨z, hz_mem, funext hz_eq⟩
     rw [himg, volume_pi_pi]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [(MeasurableEmbedding.subtype_coe (measurableSet_singleton _).compl).comap_apply]
+    rw [(MeasurableEmbedding.subtypeVal (measurableSet_singleton _).compl).comap_apply]
   let J : Set (Set.Ioi (0 : ℝ)) := Set.Iio ⟨1, zero_lt_one⟩
   let J_pi : Set (Fin m → Set.Ioi (0 : ℝ)) := Set.univ.pi (fun _ : Fin m ↦ J)
   have hJ_val : Measure.volumeIoiPow (Module.finrank ℝ E - 1) J =
@@ -524,10 +550,10 @@ private lemma pi_uniformSphereMeasure_eq_zero_of_unitConeSet_eq_zero
     simp only [mem_image, mem_preimage, mem_prod, unitConeSet, mem_ofPred_eq]
     constructor
     · rintro ⟨z, ⟨hzM, hzJ⟩, rfl⟩
-      refine ⟨fun i ↦ (z i).2, fun i ↦ ?_, hzM⟩
+      refine ⟨fun i ↦ (z i).property, fun i ↦ ?_, hzM⟩
       have hlt : (((e₁.trans e₂) z).2 i : ℝ) < 1 := by
         simpa only [J, mem_Iio, ← Subtype.coe_lt_coe] using hzJ i trivial
-      exact (homeomorphUnitSphereProd_apply_snd_coe E ⟨(z i).1, (z i).2⟩).symm.trans_lt hlt
+      exact (homeomorphUnitSphereProd_apply_snd_coe E (z i)).symm.trans_lt hlt
     · rintro ⟨hx, hx1, hxM⟩
       refine ⟨fun i ↦ ⟨x i, hx i⟩, ⟨hxM, fun i _ ↦ ?_⟩, rfl⟩
       simp only [J, mem_Iio, ← Subtype.coe_lt_coe]
@@ -544,10 +570,9 @@ private lemma pi_uniformSphereMeasure_eq_zero_of_unitConeSet_eq_zero
       (c_E ^ m) • Measure.pi (fun _ : Fin m ↦ (volume : Measure E).toSphere) := by
     refine Measure.pi_eq fun s _ ↦ ?_
     simp only [smul_apply, smul_eq_mul, Measure.pi_pi]
-    have hpow : c_E ^ m = ∏ _i : Fin m, c_E := by simp
-    rw [hpow, ← Finset.prod_mul_distrib]
-    refine (Finset.prod_congr rfl fun i _ ↦ ?_).symm
-    rw [TauCeti.Probability.uniformSphereMeasure_def E, smul_apply, smul_eq_mul]
+    rw [show c_E ^ m = ∏ _i : Fin m, c_E by simp, ← Finset.prod_mul_distrib]
+    exact (Finset.prod_congr rfl fun i _ ↦ by
+      rw [TauCeti.Probability.uniformSphereMeasure_def E, smul_apply, smul_eq_mul]).symm
   rw [hpi_eq, smul_apply, smul_eq_mul, hraw_zero, mul_zero]
 
 private lemma exp_restrict_eq_exp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -566,8 +591,7 @@ private lemma exp_restrict_eq_exp {V : Type*} [NormedAddCommGroup V] [NormedSpac
     (W.subtypeL.continuous.comp ((differentiable_exp_smul_const ℝ A_res).continuous.clm_apply
       continuous_const)).continuousOn
   rcases le_total 0 t with ht | ht
-  · have heq := ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt hcont hderiv ht
-    simpa [γ] using heq
+  · simpa [γ] using ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt hcont hderiv ht
   · let γ' : ℝ → V := fun s ↦ (NormedSpace.exp (s • (-A_res)) u : V)
     have hderiv' : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt γ' ((-A) (γ' s)) (Ici s) s := fun s _ ↦ by
       have hd : HasDerivAt (fun r : ℝ ↦ NormedSpace.exp (r • (-A_res)) u)
@@ -580,11 +604,7 @@ private lemma exp_restrict_eq_exp {V : Type*} [NormedAddCommGroup V] [NormedSpac
         continuous_const)).continuousOn
     have heq := ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt
       hcont' hderiv' (neg_nonneg.mpr ht)
-    have hneg1 : (-t) • (-A_res) = t • A_res := by rw [neg_smul, smul_neg, neg_neg]
-    have hneg2 : (-t) • (-A) = t • A := by rw [neg_smul, smul_neg, neg_neg]
-    dsimp only [γ'] at heq
-    rw [hneg1, hneg2] at heq
-    simpa using heq
+    simpa [γ', neg_smul, smul_neg, neg_neg] using heq
 
 private lemma exp_conj_cle {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
     [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
@@ -594,19 +614,16 @@ private lemma exp_conj_cle {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ
   let C_op : V →L[ℝ] V := (L.symm : W →L[ℝ] V).comp (B.comp (L : V →L[ℝ] W))
   let γ : ℝ → V := fun s ↦ L.symm (NormedSpace.exp (s • B) (L v))
   have hderiv : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt γ (C_op (γ s)) (Ici s) s := fun s _ ↦ by
-    have hd : HasDerivAt (fun r : ℝ ↦ NormedSpace.exp (r • B) (L v))
-        (B (NormedSpace.exp (s • B) (L v))) s := by
-      simpa [mul_apply_eq_comp] using
-        (hasDerivAt_exp_smul_const' B s).clm_apply (hasDerivAt_const s (L v))
-    have hcomp : HasDerivWithinAt γ (L.symm (B (NormedSpace.exp (s • B) (L v)))) (Ici s) s :=
-      ((L.symm : W →L[ℝ] V).hasFDerivAt.comp_hasDerivAt s hd).hasDerivWithinAt
-    refine hcomp.congr_deriv ?_
-    simp [C_op, γ]
+    have hd := (hasDerivAt_exp_smul_const' B s).clm_apply (hasDerivAt_const s (L v))
+    have hd' : HasDerivAt (fun r : ℝ ↦ NormedSpace.exp (r • B) (L v))
+        (B (NormedSpace.exp (s • B) (L v))) s := by simpa [mul_apply_eq_comp] using hd
+    exact (((L.symm : W →L[ℝ] V).hasFDerivAt.comp_hasDerivAt s hd').hasDerivWithinAt).congr_deriv
+      (by simp [C_op, γ])
   have hcont : ContinuousOn γ (Ici 0) :=
     (L.symm.continuous.comp ((differentiable_exp_smul_const ℝ B).continuous.clm_apply
       continuous_const)).continuousOn
-  have heq := ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt hcont hderiv zero_le_one
-  simpa [γ, C_op] using heq.symm
+  simpa [γ, C_op] using
+    (ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt hcont hderiv zero_le_one).symm
 
 private lemma volume_pi_isAddHaarMeasure {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -706,12 +723,12 @@ private lemma stereographic_amb_extension
   have hfin_Tp : Module.finrank ℝ Tp = Module.finrank ℝ V := by
     let e_tan : Tp ≃ₗ[ℝ] (∀ i : Fin m, (ℝ ∙ (p i : E))ᗮ) :=
       { toFun := fun v i ↦
-          ⟨v.1 i, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (v.2 i)⟩
+          ⟨v.val i, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (v.property i)⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         invFun := fun u ↦
           ⟨fun i ↦ (u i : E),
-            fun i ↦ Submodule.mem_orthogonal_singleton_iff_inner_left.mp (u i).2⟩
+            fun i ↦ Submodule.mem_orthogonal_singleton_iff_inner_left.mp (u i).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [e_tan.finrank_eq, Module.finrank_pi_fintype, Module.finrank_pi_fintype]
@@ -1399,7 +1416,7 @@ theorem exists_nontrivial_productSphere_flow_measure_zero :
     let Tp_sub := sphereProdTangentSubspace p
     let v₁ : Tp_sub := ⟨fun _ ↦ e₁, fun i ↦ by fin_cases i; exact he₁_orth⟩
     have hv₁_ne : v₁ ≠ 0 := fun h0 ↦ by
-      have h := congr_arg (fun w : Tp_sub ↦ w.1 0) h0
+      have h := congr_arg (fun w : Tp_sub ↦ w.val 0) h0
       simp only [v₁, ZeroMemClass.coe_zero, Pi.zero_apply] at h
       have hn := congr_arg norm h
       rw [he₁_norm, norm_zero] at hn; exact one_ne_zero hn
@@ -1437,11 +1454,10 @@ theorem exists_nontrivial_stable_flow_volume_ne_zero :
       map_add' := fun t s p ↦ by ext <;> dsimp <;> rw [neg_add, Real.exp_add, mul_assoc]
       map_zero' := fun p ↦ by ext <;> simp }
   have hφ : IsFlowOf φ L := fun p t ↦ by
-    have hd_exp : HasDerivAt (fun s : ℝ ↦ Real.exp (-s)) (-Real.exp (-t)) t := by
-      convert (Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t) using 1
-      · rfl
-      · ring
-    simpa [φ, L] using (hd_exp.mul_const p.1).prodMk (hd_exp.mul_const p.2)
+    have hd : HasDerivAt (fun s : ℝ ↦ Real.exp (-s)) (-Real.exp (-t)) t := by
+      simpa [mul_neg, mul_one] using (hasDerivAt_neg t).exp
+    simpa [φ, L] using ((hd.mul_const p.1).congr_deriv (by ring)).prodMk
+      ((hd.mul_const p.2).congr_deriv (by ring))
   have hfd : fderiv ℝ (⇑L) (0, 0) = L := L.hasFDerivAt.fderiv
   have hneg_roots : ∀ z : ℂ,
       Polynomial.aeval z

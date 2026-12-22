@@ -182,7 +182,7 @@ theorem indecomposableMultiplicity_ne_zero_iff :
     have hN : TauCeti.IsIndecomposableModule A N :=
       TauCeti.isIndecomposableModule_of_indecomposableMultiplicity_ne_zero h
     obtain ⟨s, hs, hsi, hsup⟩ :=
-      TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+      Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
     have hcard : Nat.card {P : Submodule A M // P ∈ s ∧ Nonempty (↥P ≃ₗ[A] N)} ≠ 0 := by
       rwa [← TauCeti.decompositionMultiplicity_def,
         TauCeti.decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup]
@@ -241,7 +241,7 @@ theorem finite_of_linearEquiv_directSum_isIndecomposableModule {ι : Type*} {P :
     Finite ι := by
   obtain ⟨σ, -⟩ := TauCeti.exists_equiv_linearEquiv_of_directSum
     (chosenDirectSumEquiv (A := A) (M := M)) e
-    (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.1 Q.2) hP
+    (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.val Q.property) hP
   exact Finite.of_equiv _ σ
 
 /-- Given an external direct-sum decomposition `M ≃ₗ[A] ⨁ i, P i` of a finite-length module `M`
@@ -253,7 +253,7 @@ theorem indecomposableMultiplicity_eq_natCard_of_directSum {ι : Type*} {P : ι 
     TauCeti.indecomposableMultiplicity A M N = Nat.card {i : ι // Nonempty (P i ≃ₗ[A] N)} := by
   obtain ⟨σ, hσ⟩ := TauCeti.exists_equiv_linearEquiv_of_directSum
     (chosenDirectSumEquiv (A := A) (M := M)) e
-    (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.1 Q.2) hP
+    (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.val Q.property) hP
   rw [← TauCeti.decompositionMultiplicity_eq_indecomposableMultiplicity
       chosenDecomposition_isIndecomposable chosenDecomposition_isInternal,
     TauCeti.decompositionMultiplicity_def]
@@ -382,7 +382,7 @@ theorem indecomposableSummandCount_eq_one_iff :
           (chosenDecomposition_isIndecomposable P hP).nontrivial hPbot).elim
       · exact eq_top_of_isCompl_bot (hrest ▸ hcompl)
     have hne : s.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hs0
       have := hM.nontrivial
       exact top_ne_bot (α := Submodule A M) (by simpa [hs0] using hsup'.symm)
@@ -418,7 +418,7 @@ theorem indecomposableSummandCount_coe_eq_length_iff_isSemisimpleModule :
       exact Order.one_le_iff_pos.mpr Module.length_pos
     have hall : ∀ P ∈ s, Module.length A P = 1 := eq_one_of_one_le_of_sum_eq_card hone hsum
     have : ∀ P : s, IsSemisimpleModule A (P : Submodule A M) := fun P ↦ by
-      have : IsSimpleModule A (P : Submodule A M) := Module.length_eq_one_iff.mp (hall P P.2)
+      have : IsSimpleModule A (P : Submodule A M) := Module.length_eq_one_iff.mp (hall P P.property)
       infer_instance
     exact e.isSemisimpleModule_iff.mpr inferInstance
   · intro _
@@ -453,7 +453,7 @@ theorem natCard_eq_indecomposableSummandCount_of_directSum {ι : Type*} {P : ι 
     (hP : ∀ i, TauCeti.IsIndecomposableModule A (P i)) :
     Nat.card ι = indecomposableSummandCount A M := by
   rw [TauCeti.card_eq_card_of_directSum e (chosenDirectSumEquiv (A := A) (M := M)) hP
-      (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.1 Q.2),
+      (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.val Q.property),
     Nat.card_eq_fintype_card, Fintype.card_coe, indecomposableSummandCount_def]
   rfl
 
@@ -465,7 +465,7 @@ theorem indecomposableSummandCount_congr {M' : Type v'} [AddCommGroup M'] [Modul
   have : IsNoetherian A M' := isNoetherian_of_linearEquiv e
   rw [← natCard_eq_indecomposableSummandCount_of_directSum
       (e.symm.trans (chosenDirectSumEquiv (A := A) (M := M)))
-      (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.1 Q.2),
+      (fun Q ↦ chosenDecomposition_isIndecomposable (A := A) Q.val Q.property),
     Nat.card_eq_fintype_card, Fintype.card_coe, indecomposableSummandCount_def]
   rfl
 
@@ -477,9 +477,9 @@ theorem indecomposableSummandCount_prod {M' : Type v'} [AddCommGroup M'] [Module
       indecomposableSummandCount A M + indecomposableSummandCount A M' := by
   classical
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M)
   obtain ⟨t, ht, hti, htup⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A M')
   set s' := s.image (Submodule.map (LinearMap.inl A M M')) with hs'
   set t' := t.image (Submodule.map (LinearMap.inr A M M')) with ht'
   have hsup' : s'.sup id = LinearMap.range (LinearMap.inl A M M') :=
@@ -644,8 +644,8 @@ theorem nonempty_linearEquiv_iff_forall_isIndecomposableModule_multiplicity_eq :
       Submodule.equivMapOfInjective (LinearMap.inr A M M') LinearMap.inr_injective P'
     have hc : ∀ x, TauCeti.IsIndecomposableModule A (c x) := by
       rintro (P | P')
-      · exact (hs P P.2).of_linearEquiv (eInl P)
-      · exact (ht P' P'.2).of_linearEquiv (eInr P')
+      · exact (hs P P.property).of_linearEquiv (eInl P)
+      · exact (ht P' P'.property).of_linearEquiv (eInr P')
     let isoSetoid : Setoid (s ⊕ t) :=
       { r x y := Nonempty (c x ≃ₗ[A] c y)
         iseqv := ⟨fun _ ↦ ⟨LinearEquiv.refl A _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
@@ -656,12 +656,12 @@ theorem nonempty_linearEquiv_iff_forall_isIndecomposableModule_multiplicity_eq :
       simp only [Quotient.eq]
       have hL : Nat.card {P : s // isoSetoid.r (.inl P) x} =
           TauCeti.indecomposableMultiplicity A M (c x) := by
-        rw [indecomposableMultiplicity_eq_natCard_of_directSum eM (fun P ↦ hs P P.2)]
+        rw [indecomposableMultiplicity_eq_natCard_of_directSum eM (fun P ↦ hs P P.property)]
         exact Nat.card_congr <| Equiv.subtypeEquivRight fun P ↦
           ⟨fun ⟨e⟩ ↦ ⟨(eInl P).trans e⟩, fun ⟨e⟩ ↦ ⟨(eInl P).symm.trans e⟩⟩
       have hR : Nat.card {P' : t // isoSetoid.r (.inr P') x} =
           TauCeti.indecomposableMultiplicity A M' (c x) := by
-        rw [indecomposableMultiplicity_eq_natCard_of_directSum eM' (fun P' ↦ ht P' P'.2)]
+        rw [indecomposableMultiplicity_eq_natCard_of_directSum eM' (fun P' ↦ ht P' P'.property)]
         exact Nat.card_congr <| Equiv.subtypeEquivRight fun P' ↦
           ⟨fun ⟨e⟩ ↦ ⟨(eInr P').trans e⟩, fun ⟨e⟩ ↦ ⟨(eInr P').symm.trans e⟩⟩
       exact hL.trans ((h (c x) (hc x)).trans hR.symm)

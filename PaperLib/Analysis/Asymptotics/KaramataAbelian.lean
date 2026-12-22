@@ -33,6 +33,12 @@ $-\alpha \in (-1, 0)$ (Bingham–Goldie–Teugels, *Regular Variation*, Theorem 
   $\mathbb{P}(X > x) \sim c x^{-\alpha} \log x$ ($c > 0$, $\alpha \in (0, 1)$).
 - `Asymptotics.exists_isEquivalent_one_sub_laplace_rpow`: non-vacuity witness on the Pareto
   distribution with shape $\alpha = 1 / 2$ and scale $1$.
+
+## References
+
+* Luca Avena, Diego Garlaschelli, Rajat Subhra Hazra, Margherita Lalli, *Inhomogeneous random
+  graphs with infinite-mean fitness variables*, arXiv:2212.08462 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,11 @@ Galvin's theorem yields `χ_ℓ(M₁, M₂) ≤ max (2 * χ(M₁) - 1) (χ(M₂)
   `Matroid.completeFour_cycleMatroid_reduction_witness`,
   `Matroid.completeFour_freeOn_commonListColoring_witness`,
   `Matroid.bouquet_singleton_cycleMatroid_loop_witness`.
+
+## References
+
+* Bence Garami, *A note on the list chromatic number of two matroids*, arXiv:2610.07318 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,10 +73,10 @@ theorem partitionMatroid_one_colorable_of_ncard_le {α ι : Type*} {E : Set α}
   let σ : (i : ι) → ↑(E ∩ P i) ≃ Fin (E ∩ P i).ncard := fun i ↦
     let _ : Fintype ↑(E ∩ P i) := (hEP_fin i).fintype
     Fintype.equivFinOfCardEq (by rw [ncard_eq_toFinset_card']; simp)
-  let idx : E → ι := fun x ↦ Classical.choose (mem_iUnion.mp (hcov x.2))
-  have hidx (x : E) : x.1 ∈ P (idx x) := Classical.choose_spec (mem_iUnion.mp (hcov x.2))
+  let idx : E → ι := fun x ↦ Classical.choose (mem_iUnion.mp (hcov x.property))
+  have hidx (x : E) : x.val ∈ P (idx x) := Classical.choose_spec (mem_iUnion.mp (hcov x.property))
   let Is : Fin m → Set α := fun j ↦
-    {e : α | ∃ he : e ∈ E, (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).1 = j.1}
+    {e : α | ∃ he : e ∈ E, (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).val = j.val}
   refine ⟨Is, fun j ↦ ?_, ?_⟩
   · rw [partitionMatroid_indep_iff_of_subset hcov]
     refine ⟨fun _ ⟨he, _⟩ ↦ he, fun i ↦ ?_⟩
@@ -84,7 +89,7 @@ theorem partitionMatroid_one_colorable_of_ncard_le {α ι : Type*} {E : Set α}
       by_contra hne
       exact (hP hne).le_bot ⟨hidx ⟨x₂, hx₂E⟩, hx₂P⟩
     have hσ (k : ι) (hk : k = i) (x : α) (h1 : x ∈ E ∩ P k) (h2 : x ∈ E ∩ P i) :
-        (σ k ⟨x, h1⟩).1 = (σ i ⟨x, h2⟩).1 := by
+        (σ k ⟨x, h1⟩).val = (σ i ⟨x, h2⟩).val := by
       subst hk; rfl
     have h1 := (hσ _ hi₁ x₁ ⟨hx₁E, hidx ⟨x₁, hx₁E⟩⟩ ⟨hx₁E, hx₁P⟩).symm.trans hx₁j
     have h2 := (hσ _ hi₂ x₂ ⟨hx₂E, hidx ⟨x₂, hx₂E⟩⟩ ⟨hx₂E, hx₂P⟩).symm.trans hx₂j
@@ -92,8 +97,8 @@ theorem partitionMatroid_one_colorable_of_ncard_le {α ι : Type*} {E : Set α}
   · ext e
     simp only [Is, mem_iUnion, mem_ofPred_eq, partitionMatroid_ground]
     refine ⟨fun ⟨_, he, _⟩ ↦ he, fun he ↦ ?_⟩
-    have hlt : (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).1 < m :=
-      lt_of_lt_of_le (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).2 (hcard (idx ⟨e, he⟩))
+    have hlt : (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).val < m :=
+      lt_of_lt_of_le (σ (idx ⟨e, he⟩) ⟨e, he, hidx ⟨e, he⟩⟩).isLt (hcard (idx ⟨e, he⟩))
     exact ⟨⟨_, hlt⟩, he, rfl⟩
 
 /-- Every finite unit-capacity partition matroid `N` whose rank-at-most-one subsets of `N.E` have
@@ -103,13 +108,13 @@ theorem IsUnitPartitionMatroid.colorable_of_block_ncard_le {α : Type*} {N : Mat
     (hcard : ∀ B ⊆ N.E, N.eRk B ≤ 1 → B.ncard ≤ m) :
     N.Colorable m := by
   obtain ⟨S, hS, hsub, hcov, hN⟩ := (isUnitPartitionMatroid_iff).mp hU
-  have hcov' : N.E ⊆ ⋃ B : S, B.1 := by rw [← sUnion_eq_iUnion, hcov]
-  have hfin : (partitionMatroid N.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+  have hcov' : N.E ⊆ ⋃ B : S, B.val := by rw [← sUnion_eq_iUnion, hcov]
+  have hfin : (partitionMatroid N.E (fun B : S ↦ B.val) (fun _ ↦ 1)
       (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)).Finite := by
     rw [← hN]; infer_instance
-  have hBcard : ∀ B : S, (N.E ∩ B.1).ncard ≤ m := fun B ↦ by
-    rw [inter_eq_right.mpr (hsub B.1 B.2)]
-    refine hcard B.1 (hsub B.1 B.2) ?_
+  have hBcard : ∀ B : S, (N.E ∩ B.val).ncard ≤ m := fun B ↦ by
+    rw [inter_eq_right.mpr (hsub B.val B.property)]
+    refine hcard B.val (hsub B.val B.property) ?_
     rw [eRk_le_iff]
     intro I hIB hI
     rw [hN, partitionMatroid_indep_iff] at hI
@@ -230,7 +235,7 @@ theorem exists_edge_assignment_of_forall_induce_degree_le {α β : Type*} (G : G
     [Finite V(G)] [Finite E(G)] {d : ℕ} (hloop : ∀ e x, ¬ G.IsLoopAt e x)
     (hdeg : ∀ S ⊆ V(G), S.Nonempty → ∃ v ∈ S, (G.induce S).degree v ≤ d) :
     ∃ f : E(G) → V(G),
-      (∀ e : E(G), G.Inc e.1 (f e).1) ∧
+      (∀ e : E(G), G.Inc e.val (f e).val) ∧
       (∀ v : V(G), {e : E(G) | f e = v}.encard ≤ d) ∧
       (∀ I ⊆ E(G), (∀ v : V(G), (I ∩ {e : β | ∃ he : e ∈ E(G), f ⟨e, he⟩ = v}).encard ≤ 1) →
         G.cycleMatroid.Indep I) := by
@@ -239,7 +244,7 @@ theorem exists_edge_assignment_of_forall_induce_degree_le {α β : Type*} (G : G
       V(K).ncard = n → (∀ e x, ¬ K.IsLoopAt e x) →
       (∀ S ⊆ V(K), S.Nonempty → ∃ v ∈ S, (K.induce S).degree v ≤ d) →
       ∃ f : E(K) → V(K),
-        (∀ e : E(K), K.Inc e.1 (f e).1) ∧
+        (∀ e : E(K), K.Inc e.val (f e).val) ∧
         (∀ v : V(K), {e : E(K) | f e = v}.encard ≤ d) ∧
         (∀ I ⊆ E(K), (∀ v : V(K), (I ∩ {e : β | ∃ he : e ∈ E(K), f ⟨e, he⟩ = v}).encard ≤ 1) →
           K.cycleMatroid.Indep I) := by
@@ -271,21 +276,22 @@ theorem exists_edge_assignment_of_forall_induce_degree_le {α β : Type*} (G : G
           exact ⟨v, hvS, by rwa [induce_induce_of_subset K hS]⟩
         obtain ⟨f', hf'inc, hf'card, hf'indep⟩ := ih V(K').ncard hlt K' rfl hloopK' hdegK'
         let f : E(K) → V(K) := fun e ↦
-          if he' : e.1 ∈ E(K') then ⟨(f' ⟨e.1, he'⟩).1, hK'le.vertexSet_mono (f' ⟨e.1, he'⟩).2⟩
+          if he' : e.val ∈ E(K') then ⟨(f' ⟨e.val, he'⟩).val, hK'le.vertexSet_mono
+              (f' ⟨e.val, he'⟩).property⟩
           else ⟨v₀, hv₀⟩
         refine ⟨f, fun e ↦ ?_, fun v ↦ ?_, fun I hIK hIcard ↦ ?_⟩
-        · by_cases he' : e.1 ∈ E(K')
-          · simpa [f, he'] using (hf'inc ⟨e.1, he'⟩).mono hK'le
-          · simpa [f, he'] using inc_left_of_notMem_edgeSet_induce_sdiff K e.2 he'
-        · by_cases hv : v.1 = v₀
+        · by_cases he' : e.val ∈ E(K')
+          · simpa [f, he'] using (hf'inc ⟨e.val, he'⟩).mono hK'le
+          · simpa [f, he'] using inc_left_of_notMem_edgeSet_induce_sdiff K e.property he'
+        · by_cases hv : v.val = v₀
           · have hsub_inc : Subtype.val '' {e : E(K) | f e = v} ⊆ K.incidenceSet v₀ := by
               rintro x ⟨e, he, rfl⟩
-              by_cases he' : e.1 ∈ E(K')
-              · have hne : (f e).1 ≠ v₀ := by
-                  have hmem : (f' ⟨e.1, he'⟩).1 ∈ V' := hVK' ▸ (f' ⟨e.1, he'⟩).2
+              by_cases he' : e.val ∈ E(K')
+              · have hne : (f e).val ≠ v₀ := by
+                  have hmem : (f' ⟨e.val, he'⟩).val ∈ V' := hVK' ▸ (f' ⟨e.val, he'⟩).property
                   simpa [f, he'] using hmem.2
                 exact (hne (congrArg Subtype.val he |>.trans hv)).elim
-              · exact inc_left_of_notMem_edgeSet_induce_sdiff K e.2 he'
+              · exact inc_left_of_notMem_edgeSet_induce_sdiff K e.property he'
             have henc : {e : E(K) | f e = v}.encard ≤ (K.incidenceSet v₀).encard := by
               rw [← Subtype.coe_injective.encard_image]
               exact encard_le_encard hsub_inc
@@ -296,27 +302,27 @@ theorem exists_edge_assignment_of_forall_induce_degree_le {α β : Type*} (G : G
                 (K.cast_degree_eq (K.finite_incidenceSet v₀)).symm
               exact h1.trans (h2 ▸ Nat.cast_le.mpr hv₀_deg)
             exact henc.trans hdeg_le
-          · have hv' : v.1 ∈ V(K') := hVK' ▸ ⟨v.2, hv⟩
+          · have hv' : v.val ∈ V(K') := hVK' ▸ ⟨v.property, hv⟩
             have hsub_f' :
                 Subtype.val '' {e : E(K) | f e = v} ⊆
-                  Subtype.val '' {e' : E(K') | f' e' = ⟨v.1, hv'⟩} := by
+                  Subtype.val '' {e' : E(K') | f' e' = ⟨v.val, hv'⟩} := by
               rintro x ⟨e, he, rfl⟩
-              by_cases he' : e.1 ∈ E(K')
-              · refine ⟨⟨e.1, he'⟩, Subtype.ext ?_, rfl⟩
-                have hfe : (f e).1 = v.1 := congrArg Subtype.val he
+              by_cases he' : e.val ∈ E(K')
+              · refine ⟨⟨e.val, he'⟩, Subtype.ext ?_, rfl⟩
+                have hfe : (f e).val = v.val := congrArg Subtype.val he
                 simpa [f, he'] using hfe
-              · have hfe : (f e).1 = v₀ := by simp [f, he']
+              · have hfe : (f e).val = v₀ := by simp [f, he']
                 exact (hv ((congrArg Subtype.val he).symm.trans hfe)).elim
             rw [← Subtype.coe_injective.encard_image (s := {e : E(K) | f e = v})]
             refine (encard_le_encard hsub_f').trans ?_
             rw [Subtype.coe_injective.encard_image]
-            exact hf'card ⟨v.1, hv'⟩
+            exact hf'card ⟨v.val, hv'⟩
         · let I' : Set β := I ∩ E(K')
           let I₀ : Set β := I \ E(K')
           have hI_split : I = I' ∪ I₀ := (inter_union_sdiff I E(K')).symm
           have hI'indep : K'.cycleMatroid.Indep I' := by
             refine hf'indep I' inter_subset_right fun v' ↦ ?_
-            let v : V(K) := ⟨v'.1, hK'le.vertexSet_mono v'.2⟩
+            let v : V(K) := ⟨v'.val, hK'le.vertexSet_mono v'.property⟩
             have hsubI :
                 I' ∩ {e : β | ∃ he' : e ∈ E(K'), f' ⟨e, he'⟩ = v'} ⊆
                   I ∩ {e : β | ∃ he : e ∈ E(K), f ⟨e, he⟩ = v} := by
@@ -371,7 +377,7 @@ theorem exists_edge_assignment_of_forall_induce_degree_le {α β : Type*} (G : G
           have hmem : x ∈ V(K) := hxy.left_mem
           rw [hV] at hmem
           exact hmem
-        have hIsempty : IsEmpty E(K) := ⟨fun e ↦ by simpa [hEK] using e.2⟩
+        have hIsempty : IsEmpty E(K) := ⟨fun e ↦ by simpa [hEK] using e.property⟩
         let f : E(K) → V(K) := fun e ↦ (hIsempty.false e).elim
         refine ⟨f, fun e ↦ (hIsempty.false e).elim, fun v ↦ ?_, fun I hIK _ ↦ ?_⟩
         · have hempty : {e : E(K) | f e = v} = ∅ := eq_empty_of_forall_notMem fun e _ ↦
@@ -390,7 +396,7 @@ section GraphicReduction
 private lemma finite_active_vertices {α β : Type*} (G : Graph α β) [Finite E(G)] :
     {v ∈ V(G) | ∃ e ∈ E(G), G.Inc e v}.Finite := by
   have : Finite E(G) := inferInstance
-  choose x y hxy using fun e : E(G) ↦ G.exists_isLink_of_mem_edgeSet e.2
+  choose x y hxy using fun e : E(G) ↦ G.exists_isLink_of_mem_edgeSet e.property
   exact (finite_iUnion fun e : E(G) ↦ (finite_singleton (y e)).insert (x e)).subset
     fun v ⟨_, e, he, hv⟩ ↦
       mem_iUnion.mpr ⟨⟨e, he⟩, by simpa using hv.eq_or_eq_of_isLink (hxy ⟨e, he⟩)⟩
@@ -714,7 +720,7 @@ theorem completeFour_freeOn_commonListColoring_witness :
   have hcol₁ : M₁.Colorable 2 := completeFour_cycleMatroid_colorable_two
   have : M₁.Loopless := hcol₁.loopless
   have hP₂ : M₂.IsPartitionMatroid := by
-    let P : M₁.E → Set (Sym2 (Fin 4)) := fun e ↦ {e.1}
+    let P : M₁.E → Set (Sym2 (Fin 4)) := fun e ↦ {e.val}
     have hP : Pairwise (Disjoint on P) := fun x y hxy ↦
       disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hxy)
     have hcov : M₁.E ⊆ ⋃ e : M₁.E, P e := fun e he ↦ mem_iUnion.mpr ⟨⟨e, he⟩, rfl⟩
@@ -757,7 +763,7 @@ theorem bouquet_singleton_cycleMatroid_loop_witness :
     refine ⟨fun hInd ↦ ?_, fun hI0 ↦ hI0 ▸ M.empty_indep⟩
     by_contra hne
     have h0I : (0 : Fin 1) ∈ I := by
-      obtain ⟨e, he⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨e, he⟩ := ne_empty_iff_nonempty.mp hne
       simpa [Fin.eq_zero e] using he
     have hloop : G.IsLoopAt 0 () := by simp [G]
     exact (Graph.cycleMatroid_indep_iff.mp hInd).2.loopless.not_isLoopAt 0 () ⟨h0I, hloop⟩
@@ -766,7 +772,7 @@ theorem bouquet_singleton_cycleMatroid_loop_witness :
   have hnot : ∀ k : ℕ, ¬ M.Colorable k := fun k hcol ↦ by
     have hll : M.Loopless := hcol.loopless
     rw [hEq, loopyOn_isLoopless_iff] at hll
-    exact singleton_ne_empty (0 : Fin 1) hll
+    exact (singleton_nonempty (0 : Fin 1)).ne_empty hll
   exact ⟨hEq, hG, hfin, hnot⟩
 
 end Witnesses

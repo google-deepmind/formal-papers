@@ -75,6 +75,11 @@ predicates, never as axioms or megatheorems):
   `SimpleGraph.hasNonorientableMinCDCGirthReduction_zero`,
   `SimpleGraph.HasOrientableMinCDCGirthReduction.mono_left`,
   `SimpleGraph.HasNonorientableMinCDCGirthReduction.mono_left`.
+
+## References
+
+* Shiva Kintali, *Three-Bit Flows and Cycle Covers. Part I*, arXiv:2607.14140 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,7 +449,7 @@ private noncomputable def cubicEmbeddingOfCDC [Fintype V] [DecidableRel G.Adj]
   have hsides_pos : ∀ i : ι, 0 < (cyc i).length := fun i ↦ by
     have := (hcyc i).three_le_length; omega
   let sideFn : (i : ι) → Fin (cyc i).length → G.Dart := fun i k ↦
-    (cyc i).darts[k.1]'(by rw [Walk.length_darts]; exact k.2)
+    (cyc i).darts[k.val]'(by rw [Walk.length_darts]; exact k.isLt)
   have htgt : ∀ (i : ι) (k : Fin (cyc i).length),
       (sideFn i k).snd = (sideFn i (finRotate (cyc i).length k)).fst := fun i k ↦ by
     have hgt1 : 1 < (cyc i).length := by have := (hcyc i).three_le_length; omega
@@ -456,14 +461,14 @@ private noncomputable def cubicEmbeddingOfCDC [Fintype V] [DecidableRel G.Adj]
     have hsnd : ∀ (m : ℕ) (hm : m < (cyc i).darts.length),
         ((cyc i).darts[m]).snd = (cyc i).getVert (m + 1) :=
       fun m hm ↦ congrArg (fun d : G.Dart ↦ d.snd) (Walk.darts_getElem_eq_getVert m hm)
-    change ((cyc i).darts[k.1]'_).snd = ((cyc i).darts[(finRotate (cyc i).length k).1]'_).fst
+    change ((cyc i).darts[k.val]'_).snd = ((cyc i).darts[(finRotate (cyc i).length k).val]'_).fst
     rw [hsnd, hfst]
-    by_cases hlast : k.1 + 1 < (cyc i).length
-    · have hrot : (finRotate (cyc i).length k).1 = k.1 + 1 := by
+    by_cases hlast : k.val + 1 < (cyc i).length
+    · have hrot : (finRotate (cyc i).length k).val = k.val + 1 := by
         rw [finRotate_apply, Fin.val_add, hv1, Nat.mod_eq_of_lt hlast]
       rw [hrot]
-    · have heq : k.1 + 1 = (cyc i).length := by omega
-      have hrot : (finRotate (cyc i).length k).1 = 0 := by
+    · have heq : k.val + 1 = (cyc i).length := by omega
+      have hrot : (finRotate (cyc i).length k).val = 0 := by
         rw [finRotate_apply, Fin.val_add, hv1, heq, Nat.mod_self]
       rw [hrot, heq, Walk.getVert_length, Walk.getVert_zero]
   let C : PolygonalComplex.{u, u, 0} :=
@@ -486,12 +491,12 @@ private noncomputable def cubicEmbeddingOfCDC [Fintype V] [DecidableRel G.Adj]
       fun i k₁ k₂ h1 h2 ↦ by
         have hnodup : (cyc i).edges.Nodup := (hcyc i).edges_nodup
         have hlen : (cyc i).edges.length = (cyc i).length := Walk.length_edges (cyc i)
-        have he (k : Fin (cyc i).length) : (cyc i).edges[k.1]'(by omega) = (sideFn i k).edge :=
+        have he (k : Fin (cyc i).length) : (cyc i).edges[k.val]'(by omega) = (sideFn i k).edge :=
           Walk.getElem_edges_eq_edge_getElem_darts (p := cyc i) (by omega)
         have hfin := (List.nodup_iff_injective_getElem.mp hnodup)
-          (a₁ := ⟨k₁.1, by omega⟩) (a₂ := ⟨k₂.1, by omega⟩)
+          (a₁ := ⟨k₁.val, by omega⟩) (a₂ := ⟨k₂.val, by omega⟩)
           ((he k₁).trans (h1.trans (h2.symm.trans (he k₂).symm)))
-        exact Fin.ext (congrArg (fun x : Fin (cyc i).edges.length ↦ x.1) hfin)
+        exact Fin.ext (congrArg (fun x : Fin (cyc i).edges.length ↦ x.val) hfin)
     have hbij : S_sum ≃ {i : ι // dd.edge ∈ (cyc i).edges} :=
       { toFun := Sum.elim
           (fun ⟨⟨i, k⟩, hk⟩ ↦ ⟨i, (mem_edges_iff_mem_darts_or_symm dd).mpr (.inr (by
@@ -570,20 +575,20 @@ private noncomputable def cubicEmbeddingOfCDC [Fintype V] [DecidableRel G.Adj]
     have hld : C.linkDegree e = 2 := hlinkDeg e
     rw [C.linkDegree_def] at hld
     have hpos : 0 < Nat.card {d : (C.vertexLink (C.graph.src e)).E //
-        ((C.vertexLink (C.graph.src e)).src d).1 = e} := by omega
+        ((C.vertexLink (C.graph.src e)).src d).val = e} := by omega
     obtain ⟨⟨d, hd⟩⟩ := Nat.card_pos_iff.mp hpos
     refine ⟨d, Subtype.ext hd, fun htgt_eq ↦ ?_⟩
     rcases d with ⟨⟨c, hc⟩, b0⟩
     cases b0
-    · have hs : ((C.vertexLink (C.graph.src e)).src (⟨c, hc⟩, false)).1 =
+    · have hs : ((C.vertexLink (C.graph.src e)).src (⟨c, hc⟩, false)).val =
           C.graph.rev (C.incoming c) := C.vertexLink_src_false ⟨c, hc⟩
-      have ht : ((C.vertexLink (C.graph.src e)).tgt (⟨c, hc⟩, false)).1 = C.outgoing c :=
+      have ht : ((C.vertexLink (C.graph.src e)).tgt (⟨c, hc⟩, false)).val = C.outgoing c :=
         (congrArg Subtype.val ((C.vertexLink (C.graph.src e)).src_rev (⟨c, hc⟩, false))).symm.trans
           (C.vertexLink_src_true ⟨c, hc⟩)
       exact hno_loop c (ht.symm.trans ((congrArg Subtype.val htgt_eq).trans (hd.symm.trans hs)))
-    · have hs : ((C.vertexLink (C.graph.src e)).src (⟨c, hc⟩, true)).1 = C.outgoing c :=
+    · have hs : ((C.vertexLink (C.graph.src e)).src (⟨c, hc⟩, true)).val = C.outgoing c :=
         C.vertexLink_src_true ⟨c, hc⟩
-      have ht : ((C.vertexLink (C.graph.src e)).tgt (⟨c, hc⟩, true)).1 =
+      have ht : ((C.vertexLink (C.graph.src e)).tgt (⟨c, hc⟩, true)).val =
           C.graph.rev (C.incoming c) :=
         (congrArg Subtype.val ((C.vertexLink (C.graph.src e)).src_rev (⟨c, hc⟩, true))).symm.trans
           (C.vertexLink_src_false ⟨c, hc⟩)
@@ -659,7 +664,7 @@ private lemma cubicEmbeddingOfCDC_isStrong [Fintype V] [DecidableRel G.Adj]
   rw [SurfaceEmbedding.isStrong_iff]
   intro f
   change 3 ≤ (cyc f).length ∧ Function.Injective fun k : Fin (cyc f).length ↦
-    ((cyc f).darts[k.1]'(by rw [Walk.length_darts]; exact k.2)).fst
+    ((cyc f).darts[k.val]'(by rw [Walk.length_darts]; exact k.isLt)).fst
   refine ⟨(hcyc f).three_le_length, fun i j hij ↦ ?_⟩
   have hpath : (cyc f).dropLast.IsPath :=
     (Walk.isCycle_iff_isPath_dropLast_and_le_length.mp (hcyc f)).1
@@ -672,9 +677,9 @@ private lemma cubicEmbeddingOfCDC_isStrong [Fintype V] [DecidableRel G.Adj]
   rw [SurfaceEmbedding.support_dropLast_eq_map_fst, List.nodup_iff_injective_getElem] at hnodup
   have hlen : ((cyc f).darts.map fun d ↦ d.fst).length = (cyc f).length := by
     rw [List.length_map, Walk.length_darts]
-  have hfin_eq := hnodup (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) (by
+  have hfin_eq := hnodup (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) (by
     simp only [List.getElem_map]; exact hij)
-  exact Fin.ext (congrArg (fun x : Fin ((cyc f).darts.map fun d ↦ d.fst).length ↦ x.1) hfin_eq)
+  exact Fin.ext (congrArg (fun x : Fin ((cyc f).darts.map fun d ↦ d.fst).length ↦ x.val) hfin_eq)
 
 /-- Every finite connected cubic graph admitting a cycle double cover admits a strong closed
 2-cell surface embedding. -/
@@ -724,8 +729,8 @@ theorem hasOrientableStrongEmbedding_of_hasOrientableCycleDoubleCover_of_cubic [
         exact List.Nodup.of_map _ hed
       rw [Φ.toSurfaceModel.outgoing_def, Φ.toSurfaceModel.outgoing_def] at heq
       have hfin_eq := (List.nodup_iff_injective_getElem.mp hnodup)
-        (a₁ := ⟨k₂.1, by rw [Walk.length_darts]; exact k₂.2⟩)
-        (a₂ := ⟨k₁.1, by rw [Walk.length_darts]; exact k₁.2⟩) heq
+        (a₁ := ⟨k₂.val, by rw [Walk.length_darts]; exact k₂.isLt⟩)
+        (a₂ := ⟨k₁.val, by rw [Walk.length_darts]; exact k₁.isLt⟩) heq
       have hk : k₁ = k₂ := Fin.ext (congrArg Fin.val hfin_eq).symm
       exact hne (Sigma.ext rfl (heq_of_eq hk))
     · exact hrev

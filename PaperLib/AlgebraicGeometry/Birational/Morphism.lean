@@ -216,7 +216,7 @@ theorem exists_isIso_morphismRestrict_preimage_le {f : X ⟶ Y} (hf : IsBiration
         hV.preimage (f ⁻¹ᵁ U).ι.isOpenEmbedding.isOpenMap
   have hWU : W ≤ U := by
     rintro _ ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have hpre : f ⁻¹ᵁ W = (f ⁻¹ᵁ U) ⊓ V := by
     dsimp only [W]
     rw [← image_morphismRestrict_preimage, Scheme.Hom.preimage_image_eq,
@@ -232,7 +232,7 @@ instance (priority := 100) toIsDominant (f : X ⟶ Y) [hf : IsBirational f] :
   refine Set.eq_univ_of_subset (closure_mono ?_) hU.closure_eq
   rintro y (hy : y ∈ U)
   obtain ⟨x, hx⟩ := (f ∣_ U).surjective ⟨y, hy⟩
-  exact ⟨x.1, by simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hx⟩
+  exact ⟨x.val, by simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hx⟩
 
 /-- The composite of two birational morphisms is a birational morphism. -/
 instance comp (f : X ⟶ Y) (g : Y ⟶ Z) [hf : IsBirational f] [hg : IsBirational g] :
@@ -373,9 +373,9 @@ private lemma quasiCompact_support_compl_ι {Y : Scheme.{u}} {J : Y.IdealSheafDa
   let j := Scheme.Opens.ι J.support.compl
   refine quasiCompact_iff_forall_isAffineOpen.mpr fun U hU ↦ ?_
   classical
-  choose V hVU hxV a _ hVa using fun x : U ↦ hJ.exists_eq_span_singleton_le U x.2
-  obtain ⟨t, ht⟩ := hU.isCompact.elim_finite_subcover (fun x : U ↦ (V x).1)
-    (fun x ↦ (V x).1.isOpen) (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hxV ⟨y, hy⟩⟩)
+  choose V hVU hxV a _ hVa using fun x : U ↦ hJ.exists_eq_span_singleton_le U x.property
+  obtain ⟨t, ht⟩ := hU.isCompact.elim_finite_subcover (fun x : U ↦ (V x).val)
+    (fun x ↦ (V x).val.isOpen) (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hxV ⟨y, hy⟩⟩)
   rw [j.isOpenEmbedding.isInducing.isCompact_iff]
   have himg : j '' (j ⁻¹ᵁ U : Set J.support.compl) = ⋃ x ∈ t, (Y.basicOpen (a x) : Set Y) := by
     change j '' (j ⁻¹' (U : Set Y)) = ⋃ x ∈ t, (Y.basicOpen (a x) : Set Y)
@@ -394,12 +394,12 @@ private lemma quasiCompact_support_compl_ι {Y : Scheme.{u}} {J : Y.IdealSheafDa
       rcases Ideal.mem_span_singleton.mp hs with ⟨c, rfl⟩
       exact hna ((Y.basicOpen_mul (a x) c).le hyac).1
     · rintro ⟨x, _, hy⟩
-      have hyV : y ∈ (V x).1 := Y.basicOpen_le (a x) hy
+      have hyV : y ∈ (V x).val := Y.basicOpen_le (a x) hy
       refine ⟨hVU x hyV, fun hyJ ↦ ?_⟩
       rw [J.mem_support_iff_of_mem hyV, hVa x, Y.mem_zeroLocus_iff] at hyJ
       exact hyJ (a x) (Ideal.mem_span_singleton_self _) hy
   rw [himg]
-  exact t.finite_toSet.isCompact_biUnion fun x _ ↦ ((V x).2.basicOpen (a x)).isCompact
+  exact t.finite_toSet.isCompact_biUnion fun x _ ↦ ((V x).property.basicOpen (a x)).isCompact
 
 /-- On any scheme `X`, if an ideal sheaf `I` has topologically dense zero-locus complement
 `X \ Supp(I)`, then the blowup projection `I.blowupToBase : Bl_I(X) ⟶ X` is a birational
@@ -455,7 +455,7 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y)
 isomorphism open `f.maxIsoOpen`. -/
 instance isIso_morphismRestrict_maxIsoOpen : IsIso (f ∣_ f.maxIsoOpen) := by
   let S := { U : Y.Opens // IsIso (f ∣_ U) }
-  let V : S → f.maxIsoOpen.toScheme.Opens := fun U ↦ f.maxIsoOpen.ι ⁻¹ᵁ U.1
+  let V : S → f.maxIsoOpen.toScheme.Opens := fun U ↦ f.maxIsoOpen.ι ⁻¹ᵁ U.val
   have hcov : ⨆ U : S, V U = ⊤ := by
     apply le_antisymm le_top
     rintro ⟨y, hy⟩ -
@@ -465,12 +465,12 @@ instance isIso_morphismRestrict_maxIsoOpen : IsIso (f ∣_ f.maxIsoOpen) := by
   rw [← MorphismProperty.isomorphisms.iff,
     IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := .isomorphisms Scheme) V hcov]
   intro U
-  have himg : f.maxIsoOpen.ι ''ᵁ V U = U.1 := by
+  have himg : f.maxIsoOpen.ι ''ᵁ V U = U.val := by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-    exact inf_eq_right.mpr (le_sSup U.2)
+    exact inf_eq_right.mpr (le_sSup U.property)
   exact ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
     (morphismRestrictRestrict f f.maxIsoOpen (V U) ≪≫ morphismRestrictEq f himg)).mpr
-    ((MorphismProperty.isomorphisms.iff _).mpr U.2)
+    ((MorphismProperty.isomorphisms.iff _).mpr U.property)
 
 /-- An open subscheme `U ⊆ Y` lies in `f.maxIsoOpen` if and only if `f ∣_ U : f ⁻¹ᵁ U ⟶ U` is an
 isomorphism of schemes. -/
@@ -510,7 +510,7 @@ theorem maxIsoOpen_eq_opensRange [IsOpenImmersion f] :
   · refine sSup_le fun U hU y hy ↦ ?_
     have : IsIso (f ∣_ U) := hU
     obtain ⟨x, hx⟩ := (f ∣_ U).surjective ⟨y, hy⟩
-    exact ⟨x.1, by simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hx⟩
+    exact ⟨x.val, by simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hx⟩
   · exact f.le_maxIsoOpen_iff.mpr (f.isIso_morphismRestrict_of_le_opensRange le_rfl)
 
 /-- The exceptional locus `f.exceptionalLocus` is closed in `X`. -/
@@ -544,7 +544,7 @@ theorem exceptionalLocus_comp_subset (f : X ⟶ Y) (g : Y ⟶ Z) :
   let W : Z.Opens := g.maxIsoOpen.ι ''ᵁ ((g ∣_ g.maxIsoOpen) ''ᵁ T)
   have hWg : W ≤ g.maxIsoOpen := by
     rintro _ ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have hpre : g ⁻¹ᵁ W = (g ⁻¹ᵁ g.maxIsoOpen) ⊓ f.maxIsoOpen := by
     dsimp only [W, T]
     rw [← image_morphismRestrict_preimage, Scheme.Hom.preimage_image_eq,
@@ -666,7 +666,7 @@ theorem exceptionalLocus_affineLinePuncturedRatι :
   ext x
   simp only [Scheme.Hom.mem_exceptionalLocus_iff, maxIsoOpen_affineLinePuncturedRatι,
     Set.mem_empty_iff_false, iff_false, not_not]
-  exact x.2
+  exact x.property
 
 /-- `affineLinePuncturedRatι` is not surjective because its image misses the origin `(X)`. -/
 theorem not_surjective_affineLinePuncturedRatι : ¬ Surjective affineLinePuncturedRatι := by
@@ -674,7 +674,7 @@ theorem not_surjective_affineLinePuncturedRatι : ¬ Surjective affineLinePunctu
   let pX : Spec (.of ℚ[X]) := ⟨Ideal.span {Polynomial.X},
     (Ideal.span_singleton_prime (Polynomial.X_ne_zero (R := ℚ))).mpr Polynomial.prime_X⟩
   obtain ⟨u, hu⟩ := hSurj.surj pX
-  have hmem : pX ∈ affineLineBasicOpenXRat := hu ▸ u.2
+  have hmem : pX ∈ affineLineBasicOpenXRat := hu ▸ u.property
   exact hmem (Ideal.mem_span_singleton_self Polynomial.X)
 
 /-- `affineLinePuncturedRatι` is not a modification (it is birational, yet not universally closed
@@ -723,12 +723,12 @@ theorem maxIsoOpen_affineLineOriginRatι :
     exact (U.isOpen.isClosed_compl.closure_subset_iff.mpr
       (Set.singleton_subset_iff.mpr hnot) hcl) hp
   obtain ⟨q, hq⟩ := (affineLineOriginRatι ∣_ U).surjective ⟨(⊥ : PrimeSpectrum ℚ[X]), hbot⟩
-  have hq' : affineLineOriginRatι q.1 = (⊥ : PrimeSpectrum ℚ[X]) := by
+  have hq' : affineLineOriginRatι q.val = (⊥ : PrimeSpectrum ℚ[X]) := by
     simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hq
-  have hXmem : (Polynomial.X : ℚ[X]) ∈ (affineLineOriginRatι q.1).asIdeal := by
-    change Polynomial.eval (0 : ℚ) Polynomial.X ∈ q.1.asIdeal
+  have hXmem : (Polynomial.X : ℚ[X]) ∈ (affineLineOriginRatι q.val).asIdeal := by
+    change Polynomial.eval (0 : ℚ) Polynomial.X ∈ q.val.asIdeal
     rw [Polynomial.eval_X]
-    exact q.1.asIdeal.zero_mem
+    exact q.val.asIdeal.zero_mem
   rw [hq'] at hXmem
   exact Polynomial.X_ne_zero (Ideal.mem_bot.mp hXmem)
 
@@ -767,7 +767,7 @@ theorem nontrivial_affineLineBasicOpenXRat :
     simp at hev
   refine ⟨⟨⟨p₀, hp₀⟩, ⟨p₁, hp₁⟩, fun h ↦ hne1 ?_⟩⟩
   have hId : (⊥ : Ideal ℚ[X]) = Ideal.span {Polynomial.X - 1} :=
-    congrArg (fun z ↦ z.1.asIdeal) h
+    congrArg (fun z ↦ z.val.asIdeal) h
   exact Ideal.mem_bot.mp (hId.symm ▸ Ideal.mem_span_singleton_self _)
 
 /-- Over `ℚ`, there exist `Nontrivial` `ℚ`-schemes `X` and `Y` and a `ℚ`-morphism `f : X ⟶ Y` that
@@ -826,14 +826,14 @@ theorem exists_isProper_not_isBirational :
       exact (U.isOpen.isClosed_compl.closure_subset_iff.mpr
         (Set.singleton_subset_iff.mpr hnot) hcl) hp
     obtain ⟨q, hq⟩ := (f ∣_ U).surjective ⟨(⊥ : PrimeSpectrum ℚ[X]), hbot⟩
-    have hq' : f q.1 = (⊥ : PrimeSpectrum ℚ[X]) := by
+    have hq' : f q.val = (⊥ : PrimeSpectrum ℚ[X]) := by
       simpa only [morphismRestrict_base_coe] using congrArg Subtype.val hq
     let g : ℚ[X] := Polynomial.X * (Polynomial.X - 1)
-    have hgmem : g ∈ (f q.1).asIdeal := by
-      change ev01 g ∈ q.1.asIdeal
+    have hgmem : g ∈ (f q.val).asIdeal := by
+      change ev01 g ∈ q.val.asIdeal
       have hg0 : ev01 g = 0 := by ext <;> simp [ev01, g]
       rw [hg0]
-      exact q.1.asIdeal.zero_mem
+      exact q.val.asIdeal.zero_mem
     rw [hq'] at hgmem
     have hg_ne : g ≠ 0 := mul_ne_zero Polynomial.X_ne_zero (Polynomial.X_sub_C_ne_zero 1)
     exact hg_ne (Ideal.mem_bot.mp hgmem)

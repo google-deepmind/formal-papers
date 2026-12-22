@@ -458,7 +458,7 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
     have hdisj : Disjoint (univ.filter fun l : Lit m ↦ (litVecs W l).Nonempty) (Z1.image f) :=
       disjoint_left.mpr fun l h1 h2 ↦ by
         obtain ⟨z, hz, rfl⟩ := mem_image.mp h2; simp only [f, hz, ↓reduceDIte] at h1
-        exact (nonempty_iff_ne_empty.mp (mem_filter.mp h1).2) (hZ1_empty z hz).choose_spec
+        exact (ne_empty_iff_nonempty.mpr (mem_filter.mp h1).2) (hZ1_empty z hz).choose_spec
     have hfc : (Z1.image f).card = n1 := by
       rw [card_image_of_injOn fun z₁ h₁ z₂ h₂ heq ↦ by
         simp only [f, mem_coe.mp h₁, mem_coe.mp h₂, ↓reduceDIte, Prod.mk.injEq] at heq; exact heq.1,
@@ -491,11 +491,11 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
     simp only [mem_insert, mem_singleton] at hl
     rcases hl with rfl | rfl
     · rcases Bool.eq_or_eq_not bz sa with rfl | rfl <;>
-        [exact (nonempty_iff_ne_empty.mp (litKind_star_spec (twoCycle_l hstd.1)).1) hbz;
-         exact (nonempty_iff_ne_empty.mp ⟨wa, mem_litVecs.mpr ⟨(mem_litVecs.mp hwa).1, hwaa⟩⟩) hbz]
+        [exact (ne_empty_iff_nonempty.mpr (litKind_star_spec (twoCycle_l hstd.1)).1) hbz;
+         exact (ne_empty_iff_nonempty.mpr ⟨wa, mem_litVecs.mpr ⟨(mem_litVecs.mp hwa).1, hwaa⟩⟩) hbz]
     · rcases Bool.eq_or_eq_not bz sb with rfl | rfl <;>
-        [exact (nonempty_iff_ne_empty.mp (litKind_star_spec (twoCycle_r hstd.1)).1) hbz;
-         exact (nonempty_iff_ne_empty.mp ⟨wb, mem_litVecs.mpr ⟨(mem_litVecs.mp hwb).1, hwbb⟩⟩) hbz]
+        [exact (ne_empty_iff_nonempty.mpr (litKind_star_spec (twoCycle_r hstd.1)).1) hbz;
+         exact (ne_empty_iff_nonempty.mpr ⟨wb, mem_litVecs.mpr ⟨(mem_litVecs.mp hwb).1, hwbb⟩⟩) hbz]
   have hy3_cap : (tcPart W 2).card ≤ 3 * (stdTwoCycles W).card := by
     rw [← sum_card_y3OfCyc hW hNoPair]
     exact (sum_le_sum (g := fun _ ↦ 3) fun e he ↦ by
@@ -542,7 +542,7 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
           ext l; simp only [Su, Tu, Pu, mem_union, mem_filter, mem_insert, mem_singleton]
           refine ⟨fun h ↦ h.elim And.left And.left, fun hl ↦ ?_⟩
           cases hk : litKind W l with
-          | empty => exact absurd ((litKind_empty_iff hW).mp hk) (nonempty_iff_ne_empty.mp
+          | empty => exact absurd ((litKind_empty_iff hW).mp hk) (ne_empty_iff_nonempty.mpr
               (by rcases hl with rfl | rfl <;> exact hu0_ne h1 u huZ _))
           | star c => exact Or.inl ⟨hl, mem_starLits.mpr ⟨c, hk⟩⟩
           | triangle T => exact Or.inr ⟨hl, mem_triLits.mpr ⟨T, hk⟩⟩
@@ -608,7 +608,7 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
                exact ⟨l₁.1, (mem_filter.mp he).2 l₁ (by simp), twoCycle_r hst.1⟩]
         obtain ⟨bc, hbc⟩ := hZ1_empty c hcZ
         exact mem_image (f := Prod.fst).mpr ⟨(l, (c, bc)), mem_deadHalfEdges.mpr ⟨hkc, fun h2c ↦
-          (nonempty_iff_ne_empty.mp (litKind_star_spec (twoCycle_r h2c)).1) hbc,
+          (ne_empty_iff_nonempty.mpr (litKind_star_spec (twoCycle_r h2c)).1) hbc,
           filter_eq_empty_iff.mpr fun v hv ⟨_, hvc⟩ ↦
             notMem_empty v (hbc ▸ mem_litVecs (l := (c, bc)).mpr ⟨hv, hvc⟩)⟩, rfl⟩).trans
         card_image_le
@@ -669,16 +669,16 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
         (fun h ↦ absurd h h1) ht_sum hy3_eq hy3_cap (fun h ↦ absurd h h1) hy3_n0_two h2cyc_cap
         (by omega) hH (by simp only [h1, ↓reduceIte]; omega)
         (by simp only [h1, ↓reduceIte, add_zero]; exact hB0)
-  · have htw : (twinPairs W).Nonempty := nonempty_iff_ne_empty.mpr htw_e
+  · have htw : (twinPairs W).Nonempty := ne_empty_iff_nonempty.mp htw_e
     have htw_U0 : ∀ t ∈ twinPairs W, t.1 ∈ U0 ∧ t.2.1 ∈ U0 := fun ⟨a, b, sb⟩ ht ↦ by
       have htw' := mem_twinPairs.mp ht
       refine ⟨mem_sdiff.mpr ⟨mem_univ _, fun hz ↦ ?_⟩, mem_sdiff.mpr ⟨mem_univ _, fun hz ↦ ?_⟩⟩
       · obtain ⟨ba, hba⟩ := hZ1_empty a hz
-        exact (nonempty_iff_ne_empty.mp
+        exact (ne_empty_iff_nonempty.mpr
           (litKind_star_spec (star_at_bool_eq ba htw'.2.1 htw'.2.2.1)).1) hba
       · obtain ⟨bb, hbb⟩ := hZ1_empty b hz
         rcases Bool.eq_or_eq_not bb sb with rfl | rfl
-        · exact (nonempty_iff_ne_empty.mp (litKind_star_spec htw'.2.2.2.1).1) hbb
+        · exact (ne_empty_iff_nonempty.mpr (litKind_star_spec htw'.2.2.2.1).1) hbb
         · exact hNoPair ⟨a, b, htw'.1, htw'.2.1, htw'.2.2.1, fun v hv hbv ↦
             (litKind_star_mem_vecSupp htw'.2.2.2.1).2 v (mem_litVecs.mpr ⟨hv, by
               simpa [Bool.not_not] using hempty_val hbb hv hbv⟩)⟩
@@ -729,7 +729,7 @@ theorem one_core_rest_le_ckrFormula {n0 n1 n2 m : ℕ} (hsplit : 3 + n0 + n1 + n
             · exact (litKind_star_mem_vecSupp hk).1 rfl
           obtain ⟨bc, hbc⟩ := hZ1_empty c hcZ
           have : 1 ≤ (deadHalfEdges W).card := card_pos.mpr ⟨((b₀, !sb₀), (c, bc)),
-            mem_deadHalfEdges.mpr ⟨hk, fun h2c ↦ (nonempty_iff_ne_empty.mp
+            mem_deadHalfEdges.mpr ⟨hk, fun h2c ↦ (ne_empty_iff_nonempty.mpr
               (litKind_star_spec (twoCycle_r h2c)).1) hbc, filter_eq_empty_iff.mpr fun v hv ⟨_,
                 hvc⟩ ↦
               notMem_empty v (hbc ▸ mem_litVecs (l := (c, bc)).mpr ⟨hv, hvc⟩)⟩⟩

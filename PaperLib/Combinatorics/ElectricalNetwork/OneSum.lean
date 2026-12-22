@@ -50,6 +50,11 @@ mesh–star transformations:
   `ElectricalNetwork.attachStar`, `ElectricalNetwork.effectiveResistance_attachStar_eq_attachMesh`.
 - `SimpleGraph.pathGraph_three_oneSum_witness`, `SimpleGraph.cycleGraph_three_non_cut_witness`,
   `ElectricalNetwork.mesh_star_fin_three_witness`.
+
+## References
+
+* Nolan Faught, Mark Kempton, Adam Knudson, *A 1-Separation Formula for the Graph Kemeny
+  Constant and Braess Edges*, arXiv:2108.01061 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,10 +107,11 @@ theorem oneSumInr_injective (v₁ : V₁) (v₂ : V₂) : Function.Injective (on
 @[simp, grind =] theorem inl_eq_oneSumInr_iff {v₁ a : V₁} {v₂ b : V₂} :
     .inl a = oneSumInr v₁ v₂ b ↔ b = v₂ ∧ a = v₁ := by rw [eq_comm, oneSumInr_eq_inl_iff]
 @[simp, grind =] theorem oneSumInr_eq_inr_iff {v₁ : V₁} {v₂ b : V₂} {b' : {x : V₂ // x ≠ v₂}} :
-    oneSumInr v₁ v₂ b = .inr b' ↔ b = b'.1 := by
-  by_cases hb : b = v₂ <;> [subst hb; skip] <;> [simp [Ne.symm b'.2]; simp [hb, Subtype.ext_iff]]
+    oneSumInr v₁ v₂ b = .inr b' ↔ b = b'.val := by
+  by_cases hb : b =
+      v₂ <;> [subst hb; skip] <;> [simp [Ne.symm b'.property]; simp [hb, Subtype.ext_iff]]
 @[simp, grind =] theorem inr_eq_oneSumInr_iff {v₁ : V₁} {v₂ b : V₂} {b' : {x : V₂ // x ≠ v₂}} :
-    .inr b' = oneSumInr v₁ v₂ b ↔ b = b'.1 := by rw [eq_comm, oneSumInr_eq_inr_iff]
+    .inr b' = oneSumInr v₁ v₂ b ↔ b = b'.val := by rw [eq_comm, oneSumInr_eq_inr_iff]
 
 theorem oneSumVertex_eq_inl_or_inr (v₁ : V₁) (v₂ : V₂) (x : OneSumVertex V₁ V₂ v₂) :
     (∃ a : V₁, x = .inl a) ∨ (∃ b : V₂, x = oneSumInr v₁ v₂ b) := by
@@ -116,33 +122,33 @@ theorem oneSumVertex_eq_inl_or_inr (v₁ : V₁) (v₂ : V₂) (x : OneSumVertex
 def oneSum (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁) (v₂ : V₂) :
     SimpleGraph (OneSumVertex V₁ V₂ v₂) where
   Adj
-    | .inl a₁, .inl a₂ => G₁.Adj a₁ a₂ | .inl a₁, .inr b₂ => a₁ = v₁ ∧ G₂.Adj v₂ b₂.1
-    | .inr b₁, .inl a₂ => a₂ = v₁ ∧ G₂.Adj b₁.1 v₂ | .inr b₁, .inr b₂ => G₂.Adj b₁.1 b₂.1
+    | .inl a₁, .inl a₂ => G₁.Adj a₁ a₂ | .inl a₁, .inr b₂ => a₁ = v₁ ∧ G₂.Adj v₂ b₂.val
+    | .inr b₁, .inl a₂ => a₂ = v₁ ∧ G₂.Adj b₁.val v₂ | .inr b₁, .inr b₂ => G₂.Adj b₁.val b₂.val
   symm := ⟨by rintro (a₁ | b₁) (a₂ | b₂) h <;> first | exact h.symm | exact ⟨h.1, h.2.symm⟩⟩
   loopless := ⟨by
-    rintro (a | b) h <;> [exact G₁.loopless.irrefl a h; exact G₂.loopless.irrefl b.1 h]⟩
+    rintro (a | b) h <;> [exact G₁.loopless.irrefl a h; exact G₂.loopless.irrefl b.val h]⟩
 
 /-- Decidability of adjacency in `G₁.oneSum G₂ v₁ v₂`. -/
 instance instDecidableRelOneSumAdj (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     [DecidableEq V₁] [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (v₁ : V₁) (v₂ : V₂) :
     DecidableRel (G₁.oneSum G₂ v₁ v₂).Adj
   | .inl a₁, .inl a₂ => ‹DecidableRel G₁.Adj› a₁ a₂
-  | .inl a₁, .inr b₂ => inferInstanceAs (Decidable (a₁ = v₁ ∧ G₂.Adj v₂ b₂.1))
-  | .inr b₁, .inl a₂ => inferInstanceAs (Decidable (a₂ = v₁ ∧ G₂.Adj b₁.1 v₂))
-  | .inr b₁, .inr b₂ => ‹DecidableRel G₂.Adj› b₁.1 b₂.1
+  | .inl a₁, .inr b₂ => inferInstanceAs (Decidable (a₁ = v₁ ∧ G₂.Adj v₂ b₂.val))
+  | .inr b₁, .inl a₂ => inferInstanceAs (Decidable (a₂ = v₁ ∧ G₂.Adj b₁.val v₂))
+  | .inr b₁, .inr b₂ => ‹DecidableRel G₂.Adj› b₁.val b₂.val
 
 @[simp, grind =] theorem oneSum_adj_inl_inl (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (a₁ a₂ : V₁) :
     (G₁.oneSum G₂ v₁ v₂).Adj (.inl a₁) (.inl a₂) ↔ G₁.Adj a₁ a₂ := Iff.rfl
 @[simp, grind =] theorem oneSum_adj_inl_inr (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (a₁ : V₁) (b₂ : {b : V₂ // b ≠ v₂}) :
-    (G₁.oneSum G₂ v₁ v₂).Adj (.inl a₁) (.inr b₂) ↔ a₁ = v₁ ∧ G₂.Adj v₂ b₂.1 := Iff.rfl
+    (G₁.oneSum G₂ v₁ v₂).Adj (.inl a₁) (.inr b₂) ↔ a₁ = v₁ ∧ G₂.Adj v₂ b₂.val := Iff.rfl
 @[simp, grind =] theorem oneSum_adj_inr_inl (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (b₁ : {b : V₂ // b ≠ v₂}) (a₂ : V₁) :
-    (G₁.oneSum G₂ v₁ v₂).Adj (.inr b₁) (.inl a₂) ↔ a₂ = v₁ ∧ G₂.Adj b₁.1 v₂ := Iff.rfl
+    (G₁.oneSum G₂ v₁ v₂).Adj (.inr b₁) (.inl a₂) ↔ a₂ = v₁ ∧ G₂.Adj b₁.val v₂ := Iff.rfl
 @[simp, grind =] theorem oneSum_adj_inr_inr (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (b₁ b₂ : {b : V₂ // b ≠ v₂}) :
-    (G₁.oneSum G₂ v₁ v₂).Adj (.inr b₁) (.inr b₂) ↔ G₂.Adj b₁.1 b₂.1 := Iff.rfl
+    (G₁.oneSum G₂ v₁ v₂).Adj (.inr b₁) (.inr b₂) ↔ G₂.Adj b₁.val b₂.val := Iff.rfl
 @[simp, grind =] theorem oneSumInl_adj_iff (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (a₁ a₂ : V₁) :
     (G₁.oneSum G₂ v₁ v₂).Adj (oneSumInl a₁) (oneSumInl a₂) ↔ G₁.Adj a₁ a₂ := Iff.rfl
@@ -201,20 +207,20 @@ variable {V₁ V₂ : Type*}
 def oneSumSingletonIso (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁) (v₂ : V₂) :
     G₁.induce ({v₁} : Set V₁) ≃g G₂.induce ({v₂} : Set V₂) where
   toFun _ := ⟨v₂, rfl⟩; invFun _ := ⟨v₁, rfl⟩
-  left_inv x := Subtype.ext (Set.mem_singleton_iff.mp x.2).symm
-  right_inv y := Subtype.ext (Set.mem_singleton_iff.mp y.2).symm
+  left_inv x := Subtype.ext (Set.mem_singleton_iff.mp x.property).symm
+  right_inv y := Subtype.ext (Set.mem_singleton_iff.mp y.property).symm
   map_rel_iff' {x y} := by
     have hxy : x = y := Subtype.ext
-      ((Set.mem_singleton_iff.mp x.2).trans (Set.mem_singleton_iff.mp y.2).symm)
+      ((Set.mem_singleton_iff.mp x.property).trans (Set.mem_singleton_iff.mp y.property).symm)
     subst hxy; simp
 
 /-- Isomorphism identifying `G₁.oneSum G₂ v₁ v₂` with `SimpleGraph.glue φ`. -/
 noncomputable def oneSumIsoGlue {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} {v₁ : V₁} {v₂ : V₂}
     (φ : G₁.induce ({v₁} : Set V₁) ≃g G₂.induce ({v₂} : Set V₂)) :
     G₁.oneSum G₂ v₁ v₂ ≃g SimpleGraph.glue φ where
-  toFun | .inl a => gluingInl φ a | .inr b => gluingInr φ b.1
+  toFun | .inl a => gluingInl φ a | .inr b => gluingInr φ b.val
   invFun u := match gluingVertexEquivSum φ u with
-    | .inl a => .inl a | .inr b => .inr ⟨b.1, fun hb ↦ b.2 (Set.mem_singleton_iff.mpr hb)⟩
+    | .inl a => .inl a | .inr b => .inr ⟨b.val, fun hb ↦ b.property (Set.mem_singleton_iff.mpr hb)⟩
   left_inv
     | .inl a => by simp [gluingVertexEquivSum_inl]
     | .inr ⟨b, hb⟩ => by
@@ -228,7 +234,7 @@ noncomputable def oneSumIsoGlue {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V�
         exact (gluingInr_apply_eq_gluingInl φ ⟨b, hb⟩).symm
       · have hnmem := gluingVertexEquivSum_inr_of_notMem φ hb; dsimp only; rw [hnmem]
   map_rel_iff' {x y} := by
-    have hφ : (φ.symm ⟨v₂, rfl⟩).1 = v₁ := Set.mem_singleton_iff.mp (φ.symm ⟨v₂, rfl⟩).2
+    have hφ : (φ.symm ⟨v₂, rfl⟩).val = v₁ := Set.mem_singleton_iff.mp (φ.symm ⟨v₂, rfl⟩).property
     have hginl : gluingInr φ v₂ = gluingInl φ v₁ := by
       have h := gluingInr_apply_eq_gluingInl φ ⟨v₂, rfl⟩; rwa [hφ] at h
     have hcross : ∀ {a : V₁} {b : V₂} (hb : b ≠ v₂),
@@ -249,7 +255,7 @@ noncomputable def oneSumIsoGlue {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V�
     oneSumIsoGlue φ (.inl a) = gluingInl φ a := rfl
 @[simp, grind =] theorem oneSumIsoGlue_apply_inr {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     {v₁ : V₁} {v₂ : V₂} (φ : G₁.induce ({v₁} : Set V₁) ≃g G₂.induce ({v₂} : Set V₂))
-    (b : {x : V₂ // x ≠ v₂}) : oneSumIsoGlue φ (.inr b) = gluingInr φ b.1 := rfl
+    (b : {x : V₂ // x ≠ v₂}) : oneSumIsoGlue φ (.inr b) = gluingInr φ b.val := rfl
 @[simp, grind =] theorem oneSumIsoGlue_symm_apply_inl {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     {v₁ : V₁} {v₂ : V₂} (φ : G₁.induce ({v₁} : Set V₁) ≃g G₂.induce ({v₂} : Set V₂)) (a : V₁) :
     (oneSumIsoGlue φ).symm (gluingInl φ a) = .inl a := (oneSumIsoGlue φ).symm_apply_apply (.inl a)
@@ -258,7 +264,7 @@ noncomputable def oneSumIsoGlue {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V�
     (oneSumIsoGlue φ).symm (gluingInr φ b) = oneSumInr v₁ v₂ b := by
   by_cases hb : b = v₂
   · subst hb
-    have hφ : (φ.symm ⟨b, rfl⟩).1 = v₁ := Set.mem_singleton_iff.mp (φ.symm ⟨b, rfl⟩).2
+    have hφ : (φ.symm ⟨b, rfl⟩).val = v₁ := Set.mem_singleton_iff.mp (φ.symm ⟨b, rfl⟩).property
     have hginl : gluingInr φ b = gluingInl φ v₁ := by
       have h := gluingInr_apply_eq_gluingInl φ ⟨b, rfl⟩; rwa [hφ] at h
     rw [hginl, oneSumIsoGlue_symm_apply_inl, oneSumInr_self]
@@ -275,7 +281,7 @@ variable {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
 private def oneSumProjLeft {v₂ : V₂} (v₁ : V₁) : OneSumVertex V₁ V₂ v₂ → V₁
   | .inl a => a | .inr _ => v₁
 private def oneSumProjRight (v₂ : V₂) : OneSumVertex V₁ V₂ v₂ → V₂
-  | .inl _ => v₂ | .inr b => b.1
+  | .inl _ => v₂ | .inr b => b.val
 
 @[simp] private lemma oneSumProjLeft_oneSumInr (v₁ : V₁) (v₂ : V₂) (b : V₂) :
     oneSumProjLeft v₁ (oneSumInr v₁ v₂ b) = v₁ := by
@@ -506,7 +512,7 @@ theorem degree_oneSum_inl_self (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V�
     ← G₂.card_neighborSet_eq_degree, ← Fintype.card_sum]
   refine Fintype.card_congr
     { toFun := fun ⟨x, hx⟩ ↦ match x with
-        | .inl a' => Sum.inl ⟨a', hx⟩ | .inr b => Sum.inr ⟨b.1, hx.2⟩
+        | .inl a' => Sum.inl ⟨a', hx⟩ | .inr b => Sum.inr ⟨b.val, hx.2⟩
       invFun := fun
         | .inl ⟨a', ha'⟩ => ⟨.inl a', ha'⟩
         | .inr ⟨b, hb⟩ => ⟨.inr ⟨b, G₂.ne_of_adj hb |>.symm⟩, ⟨rfl, hb⟩⟩
@@ -517,10 +523,10 @@ theorem degree_oneSum_inl_self (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V�
 theorem degree_oneSum_inr (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     [DecidableEq V₁] [DecidableEq V₂] [DecidableRel G₁.Adj] [DecidableRel G₂.Adj]
     (v₁ : V₁) (v₂ : V₂) (b : {b : V₂ // b ≠ v₂}) :
-    (G₁.oneSum G₂ v₁ v₂).degree (.inr b) = G₂.degree b.1 := by
+    (G₁.oneSum G₂ v₁ v₂).degree (.inr b) = G₂.degree b.val := by
   rw [← G₂.card_neighborSet_eq_degree, ← (G₁.oneSum G₂ v₁ v₂).card_neighborSet_eq_degree]
-  let f : (G₁.oneSum G₂ v₁ v₂).neighborSet (.inr b) → G₂.neighborSet b.1 :=
-    fun ⟨x, hx⟩ ↦ match x with | .inl _ => ⟨v₂, hx.2⟩ | .inr b' => ⟨b'.1, hx⟩
+  let f : (G₁.oneSum G₂ v₁ v₂).neighborSet (.inr b) → G₂.neighborSet b.val :=
+    fun ⟨x, hx⟩ ↦ match x with | .inl _ => ⟨v₂, hx.2⟩ | .inr b' => ⟨b'.val, hx⟩
   refine Fintype.card_congr (Equiv.ofBijective f ⟨?_, ?_⟩)
   · rintro ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ heq
     rcases x₁ with a₁ | ⟨b₁, hb₁⟩ <;> rcases x₂ with a₂ | ⟨b₂, hb₂⟩
@@ -641,7 +647,7 @@ theorem IsTree.exists_oneSum_decomp_at [Fintype V] [DecidableRel G.Adj] (hT : G.
     · exact hvw
     · exact absurd hv₂ (Set.disjoint_left.mp hbr.disjoint_bridgeReachSet hv₁)
   let e : OneSumVertex (S₁ : Set V) (S₂ : Set V) ⟨w, hw₂⟩ ≃ V :=
-    { toFun := fun | .inl a => a.1 | .inr b => b.1.1
+    { toFun := fun | .inl a => a.val | .inr b => b.val.val
       invFun := fun v ↦
         if hv₁ : v ∈ S₁ then .inl ⟨v, hv₁⟩
         else .inr ⟨⟨v, Finset.mem_coe.mp (hS₂.symm ▸ Set.mem_insert_of_mem w
@@ -710,46 +716,46 @@ noncomputable def oneSum (N₁ : ResistorNetwork V₁) (N₂ : ResistorNetwork V
     ResistorNetwork (OneSumVertex V₁ V₂ v₂) where
   conductance
     | .inl a₁, .inl a₂ => N₁.conductance a₁ a₂
-    | .inl a₁, .inr b₂ => @ite ℝ (a₁ = v₁) (Classical.propDecidable _) (N₂.conductance v₂ b₂.1) 0
-    | .inr b₁, .inl a₂ => @ite ℝ (a₂ = v₁) (Classical.propDecidable _) (N₂.conductance b₁.1 v₂) 0
-    | .inr b₁, .inr b₂ => N₂.conductance b₁.1 b₂.1
+    | .inl a₁, .inr b₂ => @ite ℝ (a₁ = v₁) (Classical.propDecidable _) (N₂.conductance v₂ b₂.val) 0
+    | .inr b₁, .inl a₂ => @ite ℝ (a₂ = v₁) (Classical.propDecidable _) (N₂.conductance b₁.val v₂) 0
+    | .inr b₁, .inr b₂ => N₂.conductance b₁.val b₂.val
   conductance_nonneg := by
     classical rintro (a₁ | b₁) (a₂ | b₂)
     · exact N₁.conductance_nonneg a₁ a₂
-    · dsimp only; split_ifs <;> [exact N₂.conductance_nonneg v₂ b₂.1; exact le_rfl]
-    · dsimp only; split_ifs <;> [exact N₂.conductance_nonneg b₁.1 v₂; exact le_rfl]
-    · exact N₂.conductance_nonneg b₁.1 b₂.1
+    · dsimp only; split_ifs <;> [exact N₂.conductance_nonneg v₂ b₂.val; exact le_rfl]
+    · dsimp only; split_ifs <;> [exact N₂.conductance_nonneg b₁.val v₂; exact le_rfl]
+    · exact N₂.conductance_nonneg b₁.val b₂.val
   conductance_symm := by
     classical rintro (a₁ | b₁) (a₂ | b₂)
     · exact N₁.conductance_symm a₁ a₂
     · dsimp only; split_ifs <;> simp [N₂.conductance_symm]
     · dsimp only; split_ifs <;> simp [N₂.conductance_symm]
-    · exact N₂.conductance_symm b₁.1 b₂.1
+    · exact N₂.conductance_symm b₁.val b₂.val
   conductance_self := by
-    rintro (a | b) <;> [exact N₁.conductance_self a; exact N₂.conductance_self b.1]
+    rintro (a | b) <;> [exact N₁.conductance_self a; exact N₂.conductance_self b.val]
 
 @[simp, grind =] theorem oneSum_conductance_inl_inl (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (a₁ a₂ : V₁) :
     (N₁.oneSum N₂ v₁ v₂).conductance (.inl a₁) (.inl a₂) = N₁.conductance a₁ a₂ := rfl
 @[simp, grind =] theorem oneSum_conductance_inl_inr_self (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (b₂ : {b : V₂ // b ≠ v₂}) :
-    (N₁.oneSum N₂ v₁ v₂).conductance (.inl v₁) (.inr b₂) = N₂.conductance v₂ b₂.1 := by
-  classical change (if v₁ = v₁ then N₂.conductance v₂ b₂.1 else 0) = _; simp
+    (N₁.oneSum N₂ v₁ v₂).conductance (.inl v₁) (.inr b₂) = N₂.conductance v₂ b₂.val := by
+  classical change (if v₁ = v₁ then N₂.conductance v₂ b₂.val else 0) = _; simp
 @[simp, grind =] theorem oneSum_conductance_inl_inr_of_ne (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) {a₁ : V₁} (ha₁ : a₁ ≠ v₁)
     (b₂ : {b : V₂ // b ≠ v₂}) : (N₁.oneSum N₂ v₁ v₂).conductance (.inl a₁) (.inr b₂) = 0 := by
-  classical change (if a₁ = v₁ then N₂.conductance v₂ b₂.1 else 0) = 0; simp [ha₁]
+  classical change (if a₁ = v₁ then N₂.conductance v₂ b₂.val else 0) = 0; simp [ha₁]
 @[simp, grind =] theorem oneSum_conductance_inr_inl_self (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (b₁ : {b : V₂ // b ≠ v₂}) :
-    (N₁.oneSum N₂ v₁ v₂).conductance (.inr b₁) (.inl v₁) = N₂.conductance b₁.1 v₂ := by
-  classical change (if v₁ = v₁ then N₂.conductance b₁.1 v₂ else 0) = _; simp
+    (N₁.oneSum N₂ v₁ v₂).conductance (.inr b₁) (.inl v₁) = N₂.conductance b₁.val v₂ := by
+  classical change (if v₁ = v₁ then N₂.conductance b₁.val v₂ else 0) = _; simp
 @[simp, grind =] theorem oneSum_conductance_inr_inl_of_ne (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (b₁ : {b : V₂ // b ≠ v₂}) {a₂ : V₁}
     (ha₂ : a₂ ≠ v₁) : (N₁.oneSum N₂ v₁ v₂).conductance (.inr b₁) (.inl a₂) = 0 := by
-  classical change (if a₂ = v₁ then N₂.conductance b₁.1 v₂ else 0) = 0; simp [ha₂]
+  classical change (if a₂ = v₁ then N₂.conductance b₁.val v₂ else 0) = 0; simp [ha₂]
 @[simp, grind =] theorem oneSum_conductance_inr_inr (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (b₁ b₂ : {b : V₂ // b ≠ v₂}) :
-    (N₁.oneSum N₂ v₁ v₂).conductance (.inr b₁) (.inr b₂) = N₂.conductance b₁.1 b₂.1 := rfl
+    (N₁.oneSum N₂ v₁ v₂).conductance (.inr b₁) (.inr b₂) = N₂.conductance b₁.val b₂.val := rfl
 @[simp, grind =] theorem oneSum_conductance_oneSumInr (N₁ : ResistorNetwork V₁)
     (N₂ : ResistorNetwork V₂) (v₁ : V₁) (v₂ : V₂) (j₁ j₂ : V₂) :
     (N₁.oneSum N₂ v₁ v₂).conductance (oneSumInr v₁ v₂ j₁) (oneSumInr v₁ v₂ j₂) =
@@ -777,12 +783,13 @@ theorem connected_oneSum_iff (N₁ : ResistorNetwork V₁) (N₂ : ResistorNetwo
 
 /-- Glued potential on `OneSumVertex V₁ V₂ v₂` extending `φ₁ : V₁ → ℝ` and `φ₂ : V₂ → ℝ`. -/
 def oneSumPotential (v₁ : V₁) (v₂ : V₂) (φ₁ : V₁ → ℝ) (φ₂ : V₂ → ℝ) : OneSumVertex V₁ V₂ v₂ → ℝ
-  | .inl a => φ₁ a | .inr b => φ₂ b.1 - φ₂ v₂ + φ₁ v₁
+  | .inl a => φ₁ a | .inr b => φ₂ b.val - φ₂ v₂ + φ₁ v₁
 
 @[simp, grind =] theorem oneSumPotential_inl (v₁ : V₁) (v₂ : V₂) (φ₁ : V₁ → ℝ) (φ₂ : V₂ → ℝ)
     (a : V₁) : oneSumPotential v₁ v₂ φ₁ φ₂ (.inl a) = φ₁ a := rfl
 @[simp, grind =] theorem oneSumPotential_inr (v₁ : V₁) (v₂ : V₂) (φ₁ : V₁ → ℝ) (φ₂ : V₂ → ℝ)
-    (b : {b : V₂ // b ≠ v₂}) : oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b) = φ₂ b.1 - φ₂ v₂ + φ₁ v₁ := rfl
+    (b : {b : V₂ // b ≠ v₂}) : oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b) =
+        φ₂ b.val - φ₂ v₂ + φ₁ v₁ := rfl
 @[simp, grind =] theorem oneSumPotential_oneSumInr (v₁ : V₁) (v₂ : V₂) (φ₁ : V₁ → ℝ)
     (φ₂ : V₂ → ℝ) (j : V₂) :
     oneSumPotential v₁ v₂ φ₁ φ₂ (oneSumInr v₁ v₂ j) = φ₂ j - φ₂ v₂ + φ₁ v₁ := by
@@ -790,9 +797,9 @@ def oneSumPotential (v₁ : V₁) (v₂ : V₂) (φ₁ : V₁ → ℝ) (φ₂ : 
 
 private lemma sum_compl_subtype_conductance [Fintype V₂] [DecidableEq V₂]
     (N₂ : ResistorNetwork V₂) (v₂ x : V₂) (f : V₂ → ℝ) (hx : f x = 0) :
-    ∑ b : {b : V₂ // b ≠ x}, N₂.conductance v₂ b.1 * f b.1 =
+    ∑ b : {b : V₂ // b ≠ x}, N₂.conductance v₂ b.val * f b.val =
       ∑ b : V₂, N₂.conductance v₂ b * f b := by
-  have hsub : ∑ b : {b : V₂ // b ≠ x}, N₂.conductance v₂ b.1 * f b.1 =
+  have hsub : ∑ b : {b : V₂ // b ≠ x}, N₂.conductance v₂ b.val * f b.val =
       ∑ b ∈ Finset.univ.erase x, N₂.conductance v₂ b * f b :=
     (Finset.sum_subtype (Finset.univ.erase x) (fun _ ↦ by simp)
       (fun b ↦ N₂.conductance v₂ b * f b)).symm
@@ -832,7 +839,7 @@ private lemma netCurrent_oneSumPotential_inl_self [Fintype V₁] [Fintype V₂] 
   congr 1
   have hterm : ∀ b : {b : V₂ // b ≠ v₂}, (N₁.oneSum N₂ v₁ v₂).conductance (.inl v₁) (.inr b) *
       (oneSumPotential v₁ v₂ φ₁ φ₂ (.inl v₁) - oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b)) =
-      N₂.conductance v₂ b.1 * (φ₂ v₂ - φ₂ b.1) := fun b ↦ by
+      N₂.conductance v₂ b.val * (φ₂ v₂ - φ₂ b.val) := fun b ↦ by
     rw [oneSum_conductance_inl_inr_self, oneSumPotential_inl, oneSumPotential_inr]; ring
   simp_rw [hterm]
   exact sum_compl_subtype_conductance N₂ v₂ v₂ (fun b ↦ φ₂ v₂ - φ₂ b) (sub_self _)
@@ -841,7 +848,7 @@ private lemma netCurrent_oneSumPotential_inr [Fintype V₂] {v₂ : V₂}
     [instOS : Fintype (OneSumVertex V₁ V₂ v₂)] (N₁ : ResistorNetwork V₁) (N₂ : ResistorNetwork V₂)
     (v₁ : V₁) (φ₁ : V₁ → ℝ) (φ₂ : V₂ → ℝ) (b : {b : V₂ // b ≠ v₂}) :
     (N₁.oneSum N₂ v₁ v₂).netCurrent (oneSumPotential v₁ v₂ φ₁ φ₂) (.inr b) =
-      N₂.netCurrent φ₂ b.1 := by
+      N₂.netCurrent φ₂ b.val := by
   classical
   have hfin : Finite V₁ :=
     Finite.of_injective (oneSumInl (V₁ := V₁) (V₂ := V₂) (v₂ := v₂)) (oneSumInl_injective v₂)
@@ -849,7 +856,7 @@ private lemma netCurrent_oneSumPotential_inr [Fintype V₂] {v₂ : V₂}
   rw [netCurrent_apply, sum_oneSumVertex instOS, netCurrent_apply]
   have h1 : ∑ a' : V₁, (N₁.oneSum N₂ v₁ v₂).conductance (.inr b) (.inl a') *
       (oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b) - oneSumPotential v₁ v₂ φ₁ φ₂ (.inl a')) =
-      N₂.conductance b.1 v₂ * (φ₂ b.1 - φ₂ v₂) := by
+      N₂.conductance b.val v₂ * (φ₂ b.val - φ₂ v₂) := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v₁)]
     have hzero : ∑ a' ∈ Finset.univ.erase v₁,
         (N₁.oneSum N₂ v₁ v₂).conductance (.inr b) (.inl a') *
@@ -860,16 +867,17 @@ private lemma netCurrent_oneSumPotential_inr [Fintype V₂] {v₂ : V₂}
       oneSumPotential_inl]; ring
   have h2 : ∑ b' : {b' : V₂ // b' ≠ v₂}, (N₁.oneSum N₂ v₁ v₂).conductance (.inr b) (.inr b') *
       (oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b) - oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b')) =
-      ∑ b' ∈ Finset.univ.erase v₂, N₂.conductance b.1 b' * (φ₂ b.1 - φ₂ b') := by
+      ∑ b' ∈ Finset.univ.erase v₂, N₂.conductance b.val b' * (φ₂ b.val - φ₂ b') := by
     have hterm : ∀ b' : {b' : V₂ // b' ≠ v₂},
         (N₁.oneSum N₂ v₁ v₂).conductance (.inr b) (.inr b') *
           (oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b) - oneSumPotential v₁ v₂ φ₁ φ₂ (.inr b')) =
-        N₂.conductance b.1 b'.1 * (φ₂ b.1 - φ₂ b'.1) := fun b' ↦ by
+        N₂.conductance b.val b'.val * (φ₂ b.val - φ₂ b'.val) := fun b' ↦ by
       rw [oneSum_conductance_inr_inr, oneSumPotential_inr, oneSumPotential_inr]; ring
     simp_rw [hterm]
     exact (Finset.sum_subtype (Finset.univ.erase v₂) (fun _ ↦ by simp)
-      (fun b' ↦ N₂.conductance b.1 b' * (φ₂ b.1 - φ₂ b'))).symm
-  rw [h1, h2, Finset.add_sum_erase Finset.univ (fun b' ↦ N₂.conductance b.1 b' * (φ₂ b.1 - φ₂ b'))
+      (fun b' ↦ N₂.conductance b.val b' * (φ₂ b.val - φ₂ b'))).symm
+  rw [h1, h2, Finset.add_sum_erase Finset.univ (fun b' ↦ N₂.conductance b.val b' * (φ₂ b.val -
+      φ₂ b'))
     (Finset.mem_univ v₂)]
 
 /-- **Cut-vertex theorem (same-side left)**: effective resistance inside `N₁` is preserved in

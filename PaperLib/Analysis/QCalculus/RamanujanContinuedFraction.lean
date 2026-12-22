@@ -49,6 +49,11 @@ All results are proved under standard Lean axioms.
   `GenContFract.tendsto_convs_ramanujanCF_F`, `GenContFract.tendsto_convs_ramanujanCF`,
   `GenContFract.tendsto_convs_ramanujanCF_rogersRamanujan_witness`,
   `GenContFract.tendsto_convs_ramanujanCF_generic_witness`.
+
+## References
+
+* Kiyoshi Sogo, *Divergent series in Gauss's diary and their extensions*, arXiv:2601.08456
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import PaperLib.Combinatorics.Enumerative.BellPolynomial
 
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Bell Partition Expansions and Formal Inverse / Logarithm Coefficient Formulas
@@ -56,6 +58,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   no. 9, 1544–1547, `doi:10.1016/j.aml.2011.03.043`.
 - M. Mihoubi, *Bell polynomials and binomial type sequences*, Discrete Math. **308** (2007),
   no. 12, 2450–2459, `doi:10.1016/j.disc.2007.05.010`.
+* Pawan Singh Mehta, *A note on the multiple zeta functions and their variants at identical
+  arguments*, arXiv:2603.27266 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -81,17 +85,17 @@ section Partitions
 satisfying $\sum_{i = 0}^{n - 1} (i + 1) c_i = n$. -/
 def weightPartitions (n : ℕ) : Finset (Fin n → ℕ) :=
   (Fintype.piFinset fun _ : Fin n ↦ Finset.range (n + 1)).filter
-    fun c ↦ ∑ i : Fin n, (i.1 + 1) * c i = n
+    fun c ↦ ∑ i : Fin n, (i.val + 1) * c i = n
 
 /-- Membership characterization for `PaperLib.Combinatorics.weightPartitions`. -/
 @[simp, grind =]
 theorem mem_weightPartitions_iff {n : ℕ} {c : Fin n → ℕ} :
-    c ∈ weightPartitions n ↔ ∑ i : Fin n, (i.1 + 1) * c i = n := by
+    c ∈ weightPartitions n ↔ ∑ i : Fin n, (i.val + 1) * c i = n := by
   simp only [weightPartitions, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
     and_iff_right_iff_imp]
   intro hsum i
-  have hterm : c i ≤ (i.1 + 1) * c i := Nat.le_mul_of_pos_left (c i) (Nat.succ_pos i.1)
-  have hle := Finset.single_le_sum (f := fun j : Fin n ↦ (j.1 + 1) * c j)
+  have hterm : c i ≤ (i.val + 1) * c i := Nat.le_mul_of_pos_left (c i) (Nat.succ_pos i.val)
+  have hle := Finset.single_le_sum (f := fun j : Fin n ↦ (j.val + 1) * c j)
     (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
   omega
 
@@ -103,19 +107,19 @@ def bellPartitions (n k : ℕ) : Finset (Fin n → ℕ) :=
 /-- Membership characterization for `PaperLib.Combinatorics.bellPartitions`. -/
 @[simp, grind =]
 theorem mem_bellPartitions_iff {n k : ℕ} {c : Fin n → ℕ} :
-    c ∈ bellPartitions n k ↔ (∑ i : Fin n, (i.1 + 1) * c i = n) ∧ ∑ i : Fin n, c i = k := by
+    c ∈ bellPartitions n k ↔ (∑ i : Fin n, (i.val + 1) * c i = n) ∧ ∑ i : Fin n, c i = k := by
   simp only [bellPartitions, Finset.mem_filter, mem_weightPartitions_iff]
 
 /-- The natural-number Bell partition coefficient
 $\frac{n!}{\prod_{i = 0}^{n - 1} (i + 1)!^{c_i}\, c_i!}$. -/
 @[expose] def bellPartCoeff (n : ℕ) (c : Fin n → ℕ) : ℕ :=
-  n.factorial / ∏ i : Fin n, (i.1 + 1).factorial ^ c i * (c i).factorial
+  n.factorial / ∏ i : Fin n, (i.val + 1).factorial ^ c i * (c i).factorial
 
 private lemma sum_le_of_mem_weightPartitions {n : ℕ} {c : Fin n → ℕ}
     (hc : c ∈ weightPartitions n) : ∑ i : Fin n, c i ≤ n :=
   calc
-    ∑ i : Fin n, c i ≤ ∑ i : Fin n, (i.1 + 1) * c i :=
-      Finset.sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_left (c i) (Nat.succ_pos i.1)
+    ∑ i : Fin n, c i ≤ ∑ i : Fin n, (i.val + 1) * c i :=
+      Finset.sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_left (c i) (Nat.succ_pos i.val)
     _ = n := mem_weightPartitions_iff.mp hc
 
 private lemma one_le_sum_of_mem_weightPartitions {n : ℕ} {c : Fin n → ℕ}
@@ -160,19 +164,20 @@ private lemma factorial_pow_mul_factorial_dvd_factorial_mul {a : ℕ} (ha : 1 �
 $\prod_{i} (i + 1)!^{c_i}\, c_i! \mid n!$ whenever $\sum_i (i + 1) c_i = n$. -/
 theorem prod_factorial_pow_mul_factorial_dvd_factorial {n : ℕ} {c : Fin n → ℕ}
     (hc : c ∈ weightPartitions n) :
-    (∏ i : Fin n, (i.1 + 1).factorial ^ c i * (c i).factorial) ∣ n.factorial := by
+    (∏ i : Fin n, (i.val + 1).factorial ^ c i * (c i).factorial) ∣ n.factorial := by
   have hdvd1 :
-      (∏ i : Fin n, (i.1 + 1).factorial ^ c i * (c i).factorial) ∣
-        ∏ i : Fin n, ((i.1 + 1) * c i).factorial :=
+      (∏ i : Fin n, (i.val + 1).factorial ^ c i * (c i).factorial) ∣
+        ∏ i : Fin n, ((i.val + 1) * c i).factorial :=
     Finset.prod_dvd_prod_of_dvd _ _ fun i _ ↦
-      factorial_pow_mul_factorial_dvd_factorial_mul (Nat.succ_pos i.1) (c i)
-  have hdvd2 := Nat.prod_factorial_dvd_factorial_sum Finset.univ fun i : Fin n ↦ (i.1 + 1) * c i
+      factorial_pow_mul_factorial_dvd_factorial_mul (Nat.succ_pos i.val) (c i)
+  have hdvd2 := Nat.prod_factorial_dvd_factorial_sum Finset.univ fun i : Fin n ↦ (i.val + 1) * c i
   rw [mem_weightPartitions_iff.mp hc] at hdvd2
   exact dvd_trans hdvd1 hdvd2
 
 /-- Cleared-denominator natural-number identity for `PaperLib.Combinatorics.bellPartCoeff`. -/
 theorem bellPartCoeff_mul_prod {n : ℕ} {c : Fin n → ℕ} (hc : c ∈ weightPartitions n) :
-    bellPartCoeff n c * ∏ i : Fin n, ((i.1 + 1).factorial ^ c i * (c i).factorial) = n.factorial :=
+    bellPartCoeff n c * ∏ i : Fin n, ((i.val + 1).factorial ^ c i * (c i).factorial) =
+      n.factorial :=
   Nat.div_mul_cancel (prod_factorial_pow_mul_factorial_dvd_factorial hc)
 
 end Partitions
@@ -189,14 +194,14 @@ $\widehat{B}_{n, k}(x) =
 theorem ordBellPoly_eq_sum_bellPartitions (n k : ℕ) (x : ℕ → R) :
     ordBellPoly n k x =
       ∑ c ∈ bellPartitions n k,
-        (Nat.multinomial Finset.univ c : R) * ∏ i : Fin n, x (i.1 + 1) ^ c i := by
+        (Nat.multinomial Finset.univ c : R) * ∏ i : Fin n, x (i.val + 1) ^ c i := by
   rw [← Polynomial.coeff_pow_sum_Icc_of_le x (le_rfl : n ≤ n) k]
   have hsum_Icc :
       ∑ m ∈ Finset.Icc 1 n, Polynomial.C (x m) * Polynomial.X ^ m =
-        ∑ i : Fin n, Polynomial.C (x (i.1 + 1)) * Polynomial.X ^ (i.1 + 1) := by
+        ∑ i : Fin n, Polynomial.C (x (i.val + 1)) * Polynomial.X ^ (i.val + 1) := by
     symm
-    refine Finset.sum_bij (fun i _ ↦ i.1 + 1)
-      (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos i.1, i.2⟩)
+    refine Finset.sum_bij (fun i _ ↦ i.val + 1)
+      (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
       (fun m hm ↦ ⟨⟨m - 1, by rcases Finset.mem_Icc.mp hm with ⟨h1, h2⟩; omega⟩,
         Finset.mem_univ _, by rcases Finset.mem_Icc.mp hm with ⟨h1, h2⟩; simp; omega⟩)
@@ -204,15 +209,15 @@ theorem ordBellPoly_eq_sum_bellPartitions (n k : ℕ) (x : ℕ → R) :
   rw [hsum_Icc, Finset.sum_pow_eq_sum_piAntidiag, Polynomial.finsetSum_coeff]
   have hterm : ∀ c : Fin n → ℕ,
       ((Nat.multinomial Finset.univ c : Polynomial R) *
-          ∏ i : Fin n, (Polynomial.C (x (i.1 + 1)) * Polynomial.X ^ (i.1 + 1)) ^ c i).coeff n =
-        if ∑ i : Fin n, (i.1 + 1) * c i = n then
-          (Nat.multinomial Finset.univ c : R) * ∏ i : Fin n, x (i.1 + 1) ^ c i
+          ∏ i : Fin n, (Polynomial.C (x (i.val + 1)) * Polynomial.X ^ (i.val + 1)) ^ c i).coeff n =
+        if ∑ i : Fin n, (i.val + 1) * c i = n then
+          (Nat.multinomial Finset.univ c : R) * ∏ i : Fin n, x (i.val + 1) ^ c i
         else 0 := by
     intro c
     have hprod :
-        ∏ i : Fin n, (Polynomial.C (x (i.1 + 1)) * Polynomial.X ^ (i.1 + 1)) ^ c i =
-          Polynomial.C (∏ i : Fin n, x (i.1 + 1) ^ c i) *
-            Polynomial.X ^ (∑ i : Fin n, (i.1 + 1) * c i) := by
+        ∏ i : Fin n, (Polynomial.C (x (i.val + 1)) * Polynomial.X ^ (i.val + 1)) ^ c i =
+          Polynomial.C (∏ i : Fin n, x (i.val + 1) ^ c i) *
+            Polynomial.X ^ (∑ i : Fin n, (i.val + 1) * c i) := by
       simp_rw [mul_pow, Finset.prod_mul_distrib, ← map_pow, ← map_prod, ← pow_mul,
         Finset.prod_pow_eq_pow_sum]
     rw [hprod, ← Polynomial.C_eq_natCast, ← mul_assoc, ← map_mul, Polynomial.coeff_C_mul_X_pow]
@@ -253,7 +258,7 @@ theorem coeff_invOfUnit_one_eq_sum_weightPartitions {R : Type*} [CommRing R] {f 
     coeff n (invOfUnit f 1) =
       ∑ c ∈ weightPartitions n,
         (-1 : R) ^ (∑ i : Fin n, c i) * (Nat.multinomial Finset.univ c : R) *
-          ∏ i : Fin n, coeff (i.1 + 1) f ^ c i := by
+          ∏ i : Fin n, coeff (i.val + 1) f ^ c i := by
   -- Step 1: approximate `invOfUnit f 1` up to degree `n` by the truncated geometric sum `q`.
   let h : R⟦X⟧ := f - 1
   have hh0 : constantCoeff h = 0 := by simp [h, hf]
@@ -290,7 +295,7 @@ theorem coeff_invOfUnit_one_eq_sum_weightPartitions {R : Type*} [CommRing R] {f 
         ∑ k ∈ Finset.range (n + 1), ∑ c ∈ weightPartitions n,
           if ∑ i : Fin n, c i = k then
             (-1 : R) ^ k * (Nat.multinomial Finset.univ c : R) *
-              ∏ i : Fin n, coeff (i.1 + 1) f ^ c i
+              ∏ i : Fin n, coeff (i.val + 1) f ^ c i
           else 0 := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [hpow_smul k, coeff_smul, smul_eq_mul, hcoeff_h k, ordBellPoly_eq_sum_bellPartitions,
@@ -310,7 +315,7 @@ theorem coeff_inv_eq_sum_weightPartitions {k : Type*} [Field k] {f : k⟦X⟧}
     coeff n f⁻¹ =
       ∑ c ∈ weightPartitions n,
         (-1 : k) ^ (∑ i : Fin n, c i) * (Nat.multinomial Finset.univ c : k) *
-          ∏ i : Fin n, coeff (i.1 + 1) f ^ c i := by
+          ∏ i : Fin n, coeff (i.val + 1) f ^ c i := by
   have h := coeff_invOfUnit_one_eq_sum_weightPartitions hf n
   rw [invOfUnit_eq' f (1 : kˣ) (by simpa using hf)] at h
   exact h
@@ -349,7 +354,7 @@ theorem coeff_logOf_eq_sum_weightPartitions {R : Type*} [CommRing R] [Algebra �
       ∑ c ∈ weightPartitions n,
         algebraMap ℚ R ((-1 : ℚ) ^ (∑ i : Fin n, c i - 1) *
           (((∑ i : Fin n, c i - 1).factorial : ℚ) / ∏ i : Fin n, ((c i).factorial : ℚ))) *
-          ∏ i : Fin n, coeff (i.1 + 1) f ^ c i := by
+          ∏ i : Fin n, coeff (i.val + 1) f ^ c i := by
   -- Step 1: truncate the substitution `logOf f = (log R).subst (f - 1)` to `1 ≤ k ≤ n`.
   have hh0 : constantCoeff (f - 1) = 0 := by simp [hf]
   have hsub : HasSubst (f - 1) := HasSubst.of_constantCoeff_zero' hh0
@@ -360,7 +365,7 @@ theorem coeff_logOf_eq_sum_weightPartitions {R : Type*} [CommRing R] [Algebra �
           ∑ c ∈ weightPartitions n, if ∑ i : Fin n, c i = k then
             algebraMap ℚ R ((-1 : ℚ) ^ (k - 1) *
               (((k - 1).factorial : ℚ) / ∏ i : Fin n, ((c i).factorial : ℚ))) *
-              ∏ i : Fin n, coeff (i.1 + 1) f ^ c i
+              ∏ i : Fin n, coeff (i.val + 1) f ^ c i
           else 0 := by
       intro k hk
       rw [Finset.mem_Icc] at hk

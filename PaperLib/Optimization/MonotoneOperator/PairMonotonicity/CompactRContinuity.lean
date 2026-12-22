@@ -78,6 +78,12 @@ This module extends `PaperLib.Optimization.MonotoneOperator.PairMonotonicity.RCo
   `PaperLib.MonotoneOperator.norm_le_norm_nearestPointProj_of_neg_smul_mem`
 - `PaperLib.MonotoneOperator.exists_isCompactlyRContinuousAt_and_not_isRContinuousAt`,
   `PaperLib.MonotoneOperator.exists_isCompactlyRContinuousAt_and_not_isClosed_apply`
+
+## References
+
+* Ba Khiet Le, Boris S. Mordukhovich, Michel A. Thera, *Inexact Proximal Point and Tseng
+  Algorithms with Nonsummable Errors to Solve Monotone Inclusions*, arXiv:2606.01536 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

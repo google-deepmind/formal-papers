@@ -24,8 +24,8 @@ coordinate subspace API that stays completely abstract from `toLp` and `ScaledNo
 ## Main declarations
 
 * **Scaled norm wrapper**: `SequenceSpace.ScaledNorm`, diamond-free `NormedAddCommGroup`,
-  `NormedSpace 𝕜`, `CompleteSpace`, and `@[simp]` coordinate lemmas (`val_zero`, `val_add`,
-  `val_neg`, `val_sub`, `val_nsmul`, `val_zsmul`, `val_smul`, `norm_def`).
+  `NormedSpace 𝕜`, `CompleteSpace`, `@[simp]` coordinate lemmas (`val_zero`, `val_add`, `val_neg`,
+  `val_sub`, `val_nsmul`, `val_zsmul`, `val_smul`), and `norm_def`.
 * **Weighted $\ell^p$ space and Banach structure**: `SequenceSpace.WeightedLp`, `FunLike`,
   `WeightedLp.ext`, diamond-free `NormedAddCommGroup`, `NormedSpace 𝕜`, `WeightedLp.toLpEquiv`,
   `CompleteSpace`, and `@[simp, grind =]` coordinate lemmas (`coe_zero`, `coe_add`, `coe_neg`,
@@ -44,13 +44,19 @@ coordinate subspace API that stays completely abstract from `toLp` and `ScaledNo
   `WeightedLp.completeSpace_coordSubmodule`, `WeightedLp.supportSubmodule`,
   `WeightedLp.isClosed_supportSubmodule`, and `WeightedLp.completeSpace_supportSubmodule`.
 * **Infinite-dimensional Hilbert-valued witnesses**: `SequenceSpace.linWeight`,
-  `SequenceSpace.sqWeight`, `SequenceSpace.constOneWeight`, `SequenceSpace.linWeightInftyWitness`,
-  `SequenceSpace.linWeightOneWitness`, `SequenceSpace.norm_single_linWeight_hilbert`,
-  `SequenceSpace.sqToLinInclusion`, `SequenceSpace.constOneInftyReciprocalWitness`, and
+  `SequenceSpace.sqWeight`, `SequenceSpace.constOneWeight`,
+  `SequenceSpace.norm_single_linWeight_hilbert`, `SequenceSpace.sqToLinInclusion`, and
   `SequenceSpace.not_exists_sqWeight_infty_reciprocalShiftSeq`.
+
+## References
+
+* Lucas Backes, Davor Dragicevic, *A characterization of $(μ,ν)$-dichotomies via admissibility*,
+  arXiv:2406.04126 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public noncomputable section
+public section
+
+noncomputable section
 
 open Filter Set
 open scoped ENNReal BigOperators
@@ -112,7 +118,8 @@ instance instNormedAddCommGroup [NormedAddCommGroup X] :
     rw [dist_eq_norm_neg_add]
 
 /-- Diamond-free `NormedSpace 𝕜` on `ScaledNorm r hr X` over any normed field `𝕜`. -/
-instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] :
+instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] :
     NormedSpace 𝕜 (ScaledNorm r hr X) where
   smul c x := ⟨c • x.val⟩
   one_smul x := ScaledNorm.ext (one_smul 𝕜 x.val)
@@ -183,7 +190,6 @@ theorem val_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [Norme
     (c : 𝕜) (x : ScaledNorm r hr X) : (c • x).val = c • x.val := rfl
 
 /-- Definitional norm formula `‖x‖ = r * ‖x.val‖` on `ScaledNorm r hr X`. -/
-@[simp]
 theorem norm_def [NormedAddCommGroup X] (x : ScaledNorm r hr X) : ‖x‖ = r * ‖x.val‖ := rfl
 
 end ScaledNorm
@@ -280,7 +286,7 @@ instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X] 
 
 /-- Canonical linear isometric equivalence between `WeightedLp p w hw X` and the dependent `ℓᵖ`
 space `lp (fun i ↦ ScaledNorm (w i) (hw i) X) p`. -/
-def toLpEquiv (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)] :
+@[expose] def toLpEquiv (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)] :
     WeightedLp p w hw X ≃ₗᵢ[𝕜] lp (fun i ↦ ScaledNorm (w i) (hw i) X) p where
   toFun := WeightedLp.toLp
   invFun := WeightedLp.mk
@@ -386,7 +392,7 @@ variable {p : ℝ≥0∞} {ι : Type*} {w : ι → ℝ} {hw : ∀ i, 0 < w i}
 
 /-- Construct an element of `WeightedLp p w hw X` from a sequence `f : ι → X` whose weighted
 norms `(w i * ‖f i‖)_{i : ι}` belong to `ℓᵖ`. -/
-def ofMemℓp (f : ι → X) (hf : Memℓp (fun i ↦ w i * ‖f i‖) p) : WeightedLp p w hw X :=
+@[expose] def ofMemℓp (f : ι → X) (hf : Memℓp (fun i ↦ w i * ‖f i‖) p) : WeightedLp p w hw X :=
   ⟨⟨fun i ↦ ⟨f i⟩, show Memℓp (fun i ↦ (⟨f i⟩ : ScaledNorm (w i) (hw i) X)) p from by
     have hnorm : ∀ i, ‖(⟨f i⟩ : ScaledNorm (w i) (hw i) X)‖ = ‖w i * ‖f i‖‖ := fun i ↦ by
       rw [ScaledNorm.norm_def, Real.norm_of_nonneg (mul_nonneg (hw i).le (norm_nonneg _))]
@@ -406,7 +412,7 @@ theorem ofMemℓp_apply (f : ι → X) (hf : Memℓp (fun i ↦ w i * ‖f i‖)
 
 /-- Construct an element of `WeightedLp ∞ w hw X` from a sequence `f : ι → X` with bounded
 weighted norms `w i * ‖f i‖`. -/
-def ofBddAbove (f : ι → X) (hf : BddAbove (Set.range fun i ↦ w i * ‖f i‖)) :
+@[expose] def ofBddAbove (f : ι → X) (hf : BddAbove (Set.range fun i ↦ w i * ‖f i‖)) :
     WeightedLp ∞ w hw X :=
   ofMemℓp f (memℓp_infty <| by
     simpa [Real.norm_of_nonneg (mul_nonneg (hw _).le (norm_nonneg _))] using hf)
@@ -418,7 +424,7 @@ theorem ofBddAbove_apply (f : ι → X) (hf : BddAbove (Set.range fun i ↦ w i 
 
 /-- Construct an element of `WeightedLp ∞ w hw X` from a uniform pointwise bound
 `∀ i, w i * ‖f i‖ ≤ C`. -/
-def ofForallMulLe (f : ι → X) {C : ℝ} (hC : ∀ i, w i * ‖f i‖ ≤ C) :
+@[expose] def ofForallMulLe (f : ι → X) {C : ℝ} (hC : ∀ i, w i * ‖f i‖ ≤ C) :
     WeightedLp ∞ w hw X :=
   ofBddAbove f ⟨C, by rintro _ ⟨i, rfl⟩; exact hC i⟩
 
@@ -429,7 +435,7 @@ theorem ofForallMulLe_apply (f : ι → X) {C : ℝ} (hC : ∀ i, w i * ‖f i�
 
 /-- Construct an element of `WeightedLp 1 w hw X` from a sequence `f : ι → X` with summable
 weighted norms `w i * ‖f i‖`. -/
-def ofSummableOne (f : ι → X) (hf : Summable fun i ↦ w i * ‖f i‖) :
+@[expose] def ofSummableOne (f : ι → X) (hf : Summable fun i ↦ w i * ‖f i‖) :
     WeightedLp 1 w hw X :=
   ofMemℓp f (memℓp_gen <| by
     simpa [Real.norm_of_nonneg (mul_nonneg (hw _).le (norm_nonneg _))] using hf)
@@ -441,7 +447,7 @@ theorem ofSummableOne_apply (f : ι → X) (hf : Summable fun i ↦ w i * ‖f i
 
 /-- Construct an element of `WeightedLp p w hw X` (for `0 < p.toReal`) from summability of the
 `p.toReal`-th powers `(w i * ‖f i‖) ^ p.toReal`. -/
-def ofSummableRpow (f : ι → X) (hp : 0 < p.toReal)
+@[expose] def ofSummableRpow (f : ι → X) (hp : 0 < p.toReal)
     (hf : Summable fun i ↦ (w i * ‖f i‖) ^ p.toReal) : WeightedLp p w hw X :=
   ofMemℓp f ((memℓp_gen_iff hp).mpr <| by
     simpa [Real.norm_of_nonneg (mul_nonneg (hw _).le (norm_nonneg _))] using hf)
@@ -531,7 +537,7 @@ variable {p : ℝ≥0∞} {ι : Type*} {w : ι → ℝ} {hw : ∀ i, 0 < w i}
 
 /-- Continuous coordinate evaluation `f ↦ f i` as a bounded `𝕜`-linear map
 `WeightedLp p w hw X →L[𝕜] X`. -/
-def evalCLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)] (i : ι) :
+@[expose] def evalCLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)] (i : ι) :
     WeightedLp p w hw X →L[𝕜] X :=
   LinearMap.mkContinuous
     { toFun f := f i
@@ -553,7 +559,7 @@ theorem norm_evalCLM_le (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpa
   LinearMap.mkContinuous_norm_le _ (inv_nonneg.mpr (hw i).le) _
 
 /-- The `WeightedLp p w hw X` element supported at `i : ι` with value `x : X`. -/
-def single (p : ℝ≥0∞) [DecidableEq ι] (i : ι) (x : X) : WeightedLp p w hw X :=
+@[expose] def single (p : ℝ≥0∞) [DecidableEq ι] (i : ι) (x : X) : WeightedLp p w hw X :=
   ⟨lp.single p i ⟨x⟩⟩
 
 /-- Coordinate formula for `WeightedLp.single p i x`. -/
@@ -587,7 +593,7 @@ theorem norm_single [DecidableEq ι] (hp : 0 < p) (i : ι) (x : X) :
 
 /-- Continuous coordinate insertion `x ↦ single p i x` as a bounded `𝕜`-linear map
 `X →L[𝕜] WeightedLp p w hw X`. -/
-def singleCLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
+@[expose] def singleCLM (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
     [DecidableEq ι] [Fact (1 ≤ p)] (i : ι) : X →L[𝕜] WeightedLp p w hw X :=
   LinearMap.mkContinuous
     { toFun x := single p i x
@@ -670,7 +676,7 @@ theorem memℓp_of_weight_le [Fact (1 ≤ p)] {w₁ w₂ : ι → ℝ} {C : ℝ}
 
 /-- Continuous linear inclusion `WeightedLp p w₂ hw₂ X →L[𝕜] WeightedLp p w₁ hw₁ X`
 induced by a uniform weight domination `∀ i, w₁ i ≤ C * w₂ i` (`0 ≤ C`). -/
-def changeWeight (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)]
+@[expose] def changeWeight (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] [Fact (1 ≤ p)]
     {w₁ w₂ : ι → ℝ} (hw₁ : ∀ i, 0 < w₁ i) (hw₂ : ∀ i, 0 < w₂ i)
     {C : ℝ} (hC : 0 ≤ C) (hle : ∀ i, w₁ i ≤ C * w₂ i) :
     WeightedLp p w₂ hw₂ X →L[𝕜] WeightedLp p w₁ hw₁ X :=
@@ -736,7 +742,7 @@ theorem norm_changeWeight_le (𝕜 : Type*) [NontriviallyNormedField 𝕜] [Norm
 
 /-- Coordinatewise `𝕜`-submodule `{f : WeightedLp p w hw X | ∀ i, f i ∈ V i}` determined by a
 family of subspaces `V : ι → Submodule 𝕜 X`. -/
-def coordSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
+@[expose] def coordSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
     (V : ι → Submodule 𝕜 X) : Submodule 𝕜 (WeightedLp p w hw X) where
   carrier := {f | ∀ i, f i ∈ V i}
   zero_mem' i := (V i).zero_mem
@@ -744,7 +750,7 @@ def coordSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X]
   smul_mem' c _ hx i := (V i).smul_mem c (hx i)
 
 /-- Membership characterization for `WeightedLp.coordSubmodule`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_coordSubmodule_iff {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X]
     (V : ι → Submodule 𝕜 X) (f : WeightedLp p w hw X) :
     f ∈ coordSubmodule 𝕜 V ↔ ∀ i, f i ∈ V i := Iff.rfl
@@ -758,7 +764,7 @@ theorem isClosed_coordSubmodule {𝕜 : Type*} [NormedField 𝕜] [NormedSpace �
       Set (WeightedLp p w hw X)) =
       ⋂ i : ι, (evalCLM (p := p) (w := w) (hw := hw) 𝕜 i) ⁻¹' (V i : Set X) := by
     ext f
-    simp [evalCLM_apply]
+    simp [mem_coordSubmodule_iff, evalCLM_apply]
   rw [hset]
   exact isClosed_iInter fun i ↦ (hV i).preimage (evalCLM 𝕜 i).continuous
 
@@ -791,7 +797,7 @@ theorem completeSpace_coordSubmodule {𝕜 : Type*} [NormedField 𝕜] [NormedSp
 
 /-- Coordinate subspace `{f : WeightedLp p w hw X | ∀ i, i ∉ S → f i = 0}` supported on
 `S : Set ι`. -/
-def supportSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] (S : Set ι) :
+@[expose] def supportSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] (S : Set ι) :
     Submodule 𝕜 (WeightedLp p w hw X) where
   carrier := {f | ∀ i, i ∉ S → f i = 0}
   zero_mem' i _ := rfl
@@ -799,7 +805,7 @@ def supportSubmodule (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 X] (S :
   smul_mem' c _ hx i hi := by simp [hx i hi]
 
 /-- Membership characterization for `WeightedLp.supportSubmodule`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_supportSubmodule_iff {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X]
     (S : Set ι) (f : WeightedLp p w hw X) :
     f ∈ supportSubmodule 𝕜 S ↔ ∀ i, i ∉ S → f i = 0 := Iff.rfl
@@ -838,19 +844,19 @@ end WeightedLp
 section Witnesses
 
 /-- Constant unit weight `n ↦ 1` on `ℕ`. -/
-def constOneWeight (_ : ℕ) : ℝ := 1
+@[expose] def constOneWeight (_ : ℕ) : ℝ := 1
 
 /-- Positivity of `constOneWeight`. -/
 theorem constOneWeight_pos (n : ℕ) : 0 < constOneWeight n := zero_lt_one
 
 /-- Unbounded linear weight `n ↦ n + 1` on `ℕ`. -/
-def linWeight (n : ℕ) : ℝ := (n : ℝ) + 1
+@[expose] def linWeight (n : ℕ) : ℝ := (n : ℝ) + 1
 
 /-- Positivity of `linWeight`. -/
 theorem linWeight_pos (n : ℕ) : 0 < linWeight n := by rw [linWeight]; positivity
 
 /-- Unbounded quadratic weight `n ↦ (n + 1) ^ 2` on `ℕ`. -/
-def sqWeight (n : ℕ) : ℝ := ((n : ℝ) + 1) ^ 2
+@[expose] def sqWeight (n : ℕ) : ℝ := ((n : ℝ) + 1) ^ 2
 
 /-- Positivity of `sqWeight`. -/
 theorem sqWeight_pos (n : ℕ) : 0 < sqWeight n := by rw [sqWeight]; positivity
@@ -860,7 +866,7 @@ private lemma norm_lp_single_two_one (n : ℕ) :
   rw [lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2), norm_one]
 
 /-- Sequence `n ↦ (n + 1)⁻¹ • eₙ` in the infinite-dimensional Hilbert space `ℓ²(ℕ, ℝ)`. -/
-def reciprocalShiftSeq (n : ℕ) : lp (fun _ : ℕ ↦ ℝ) 2 :=
+@[expose] def reciprocalShiftSeq (n : ℕ) : lp (fun _ : ℕ ↦ ℝ) 2 :=
   ((n : ℝ) + 1)⁻¹ • lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (1 : ℝ)
 
 /-- Norm of `reciprocalShiftSeq n` in `lp (fun _ : ℕ ↦ ℝ) 2`. -/
@@ -868,14 +874,11 @@ theorem norm_reciprocalShiftSeq (n : ℕ) : ‖reciprocalShiftSeq n‖ = ((n : �
   rw [reciprocalShiftSeq, norm_smul, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2), norm_one,
     mul_one, Real.norm_of_nonneg (by positivity)]
 
-/-- Concrete sequence in `WeightedLp ∞ linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2)` with
-unbounded weight `w n = n + 1` and infinitely many nonzero orthogonal coordinates. -/
-def linWeightInftyWitness : WeightedLp ∞ linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
+private def linWeightInftyWitness : WeightedLp ∞ linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
   WeightedLp.ofForallMulLe reciprocalShiftSeq (C := 1) fun n ↦ by
     rw [linWeight, norm_reciprocalShiftSeq, mul_inv_cancel₀ (by positivity)]
 
-/-- `linWeightInftyWitness` has exact norm `1`. -/
-theorem norm_linWeightInftyWitness : ‖linWeightInftyWitness‖ = 1 := by
+private theorem norm_linWeightInftyWitness : ‖linWeightInftyWitness‖ = 1 := by
   refine le_antisymm ?_ ?_
   · refine WeightedLp.norm_le_of_forall_mul_le _ zero_le_one fun n ↦ ?_
     rw [linWeightInftyWitness, WeightedLp.ofForallMulLe_apply, linWeight, norm_reciprocalShiftSeq,
@@ -883,9 +886,7 @@ theorem norm_linWeightInftyWitness : ‖linWeightInftyWitness‖ = 1 := by
   · simpa [linWeightInftyWitness, linWeight, norm_reciprocalShiftSeq] using
       WeightedLp.norm_mul_apply_le_norm ENNReal.top_ne_zero linWeightInftyWitness 0
 
-/-- Concrete sequence `n ↦ ((1 / 2) ^ n / (n + 1)) • eₙ` in
-`WeightedLp 1 linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2)`. -/
-def linWeightOneWitness : WeightedLp 1 linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
+private def linWeightOneWitness : WeightedLp 1 linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
   WeightedLp.ofSummableOne
     (fun n ↦ ((1 / 2 : ℝ) ^ n / ((n : ℝ) + 1)) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (1 : ℝ))
     (by
@@ -897,8 +898,7 @@ def linWeightOneWitness : WeightedLp 1 linWeight linWeight_pos (lp (fun _ : ℕ 
       rw [hterm]
       exact summable_geometric_two)
 
-/-- `linWeightOneWitness` has exact norm `2`. -/
-theorem norm_linWeightOneWitness : ‖linWeightOneWitness‖ = 2 := by
+private theorem norm_linWeightOneWitness : ‖linWeightOneWitness‖ = 2 := by
   rw [WeightedLp.norm_eq_tsum_mul_norm_one]
   have hterm : (fun n : ℕ ↦ linWeight n * ‖linWeightOneWitness n‖) = fun n ↦ (1 / 2 : ℝ) ^ n := by
     ext n
@@ -915,7 +915,7 @@ theorem norm_single_linWeight_hilbert (p : ℝ≥0∞) (hp : 0 < p) (n : ℕ) :
   rw [WeightedLp.norm_single hp, norm_lp_single_two_one, mul_one, linWeight]
 
 /-- Continuous `changeWeight` inclusion from `sqWeight` into `linWeight` on `ℓ²(ℕ, ℝ)`. -/
-def sqToLinInclusion (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+@[expose] def sqToLinInclusion (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     WeightedLp p sqWeight sqWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) →L[ℝ]
       WeightedLp p linWeight linWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
   WeightedLp.changeWeight ℝ linWeight_pos sqWeight_pos zero_le_one fun n ↦ by
@@ -938,15 +938,13 @@ theorem norm_sqToLinInclusion (p : ℝ≥0∞) [Fact (1 ≤ p)] : ‖sqToLinIncl
   have hle := (sqToLinInclusion p).le_opNorm x
   rwa [hx, hy, mul_one] at hle
 
-/-- The sequence `reciprocalShiftSeq` lies in unweighted `ℓ^∞` (`WeightedLp ∞ constOneWeight`). -/
-def constOneInftyReciprocalWitness :
+private def constOneInftyReciprocalWitness :
     WeightedLp ∞ constOneWeight constOneWeight_pos (lp (fun _ : ℕ ↦ ℝ) 2) :=
   WeightedLp.ofForallMulLe reciprocalShiftSeq (C := 1) fun n ↦ by
     rw [constOneWeight, one_mul, norm_reciprocalShiftSeq]
     exact inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
 
-/-- `constOneInftyReciprocalWitness` has norm `1`. -/
-theorem norm_constOneInftyReciprocalWitness : ‖constOneInftyReciprocalWitness‖ = 1 := by
+private theorem norm_constOneInftyReciprocalWitness : ‖constOneInftyReciprocalWitness‖ = 1 := by
   refine le_antisymm ?_ ?_
   · refine WeightedLp.norm_le_of_forall_mul_le _ zero_le_one fun n ↦ ?_
     rw [constOneInftyReciprocalWitness, WeightedLp.ofForallMulLe_apply, constOneWeight, one_mul,

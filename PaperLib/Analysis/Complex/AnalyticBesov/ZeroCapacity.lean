@@ -14,7 +14,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Zero-Set Capacity in $\mathcal{B}^0_{p,q}(\mathbb{D})$ and Blaschke Division
@@ -43,6 +43,11 @@ along the diagonal `p ∈ [1, pMax]`).
 * `Complex.tendsto_analyticBesovCapFinite_eq_seq`,
   `Complex.eventually_le_analyticBesovCapFinite_diag_uniform`: Montel continuity as `N → ∞`
   and uniform diagonal continuity on compact intervals `[1, pMax]`.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1063,7 +1068,7 @@ theorem analyticBesovCapFinite_elim0 (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (
         analyticBesovESeminorm p q (fun _ : ℂ ↦ (0 : ℂ)) := by
       by_cases hq : q = ⊤
       · subst hq; simp only [analyticBesovESeminorm_top]; congr 1; funext r
-        rw [radialSliceELpNorm_congr_ball p heq r.2.1.le r.2.2]
+        rw [radialSliceELpNorm_congr_ball p heq r.property.1.le r.property.2]
       · simp only [analyticBesovESeminorm_of_ne_top p hq]; congr 1
         refine setLIntegral_congr_fun measurableSet_Ioo fun ρ hρ ↦ ?_
         rw [radialSliceELpNorm_congr_ball p heq hρ.1.le hρ.2]

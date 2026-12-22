@@ -220,9 +220,9 @@ private def colorSplitEquiv {V : Type*} (f : V → Fin 2) :
     by_cases h : f v = 0 <;> simp [h]
   right_inv x := by
     cases x with
-    | inl v => simp [v.2]
+    | inl v => simp [v.property]
     | inr v =>
-      have hne : f v.1 ≠ 0 := by omega
+      have hne : f v.val ≠ 0 := by omega
       simp [hne]
 
 private lemma le_completeBipartiteGraph_comap_colorSplitEquiv {V : Type*}

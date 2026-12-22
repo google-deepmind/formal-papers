@@ -31,6 +31,11 @@ local estimate to the global compactly supported inequality defining `euclideanD
 ## Formalization notes
 
 None.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,7 +416,7 @@ private lemma exists_annulus_oscillation_bound {n : ℕ} {p : ℝ} (hn : 2 ≤ n
       rw [mem_sphere, dist_zero_right] at hz
       exact ⟨by rw [mem_closedBall, dist_zero_right, hz]; norm_num,
         by rw [mem_ball, dist_zero_right, hz]; norm_num⟩
-    have hKeq : K_ann = ⋃ z : K_ann, (S ∪ segment ℝ z.1 ((3 / (2 * ‖z.1‖)) • z.1)) := by
+    have hKeq : K_ann = ⋃ z : K_ann, (S ∪ segment ℝ z.val ((3 / (2 * ‖z.val‖)) • z.val)) := by
       refine subset_antisymm (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, Or.inr (left_mem_segment ℝ _ _)⟩)
         (iUnion_subset fun ⟨z, hz⟩ ↦ union_subset hSK fun w ⟨a, b, ha, hb, hab, hw⟩ ↦ ?_)
       have hz1 : 5 / 4 ≤ ‖z‖ := not_lt.mp (by simpa [mem_ball, dist_zero_right] using hz.2)

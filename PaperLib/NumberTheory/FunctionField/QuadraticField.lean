@@ -127,7 +127,7 @@ noncomputable def quadConj {D : Fq[X]} (hD : Squarefree D) (hdeg : 0 < D.natDegr
         algebraMap (RatFunc Fq) K (-b.repr z 1) * y by simp [f, sub_eq_add_neg],
       hf_pair, map_neg, neg_mul, sub_neg_eq_add, ← hz_eq z]
   { toFun := f, invFun := f, left_inv := hinv, right_inv := hinv
-    map_add' := fun z₁ z₂ ↦ by simp only [f, map_add, Finsupp.coe_add, Pi.add_apply]; ring
+    map_add' := fun z₁ z₂ ↦ by simp only [f, map_add, FunLike.coe_add, Pi.add_apply]; ring
     map_mul' := fun z₁ z₂ ↦ by
       set a₁ := b.repr z₁ 0; set c₁ := b.repr z₁ 1
       set a₂ := b.repr z₂ 0; set c₂ := b.repr z₂ 1
@@ -139,7 +139,10 @@ noncomputable def quadConj {D : Fq[X]} (hD : Squarefree D) (hdeg : 0 < D.natDegr
         linear_combination (algebraMap (RatFunc Fq) K c₁ * algebraMap (RatFunc Fq) K c₂) * hy
       rw [hprod, hf_pair, h1, h2', hf_pair, hf_pair]; simp only [map_add, map_mul]
       linear_combination -(algebraMap (RatFunc Fq) K c₁ * algebraMap (RatFunc Fq) K c₂) * hy
-    commutes' := fun r ↦ by simpa using hf_pair r 0 }
+    map_smul' := fun r z ↦ by
+      simp only [f, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul]
+      rw [Algebra.smul_def]
+      ring }
 
 theorem quadConj_def {D : Fq[X]} (hD : Squarefree D) (hdeg : 0 < D.natDegree)
     {y : K} (hgen : (RatFunc Fq)⟮y⟯ = ⊤)
@@ -278,7 +281,7 @@ theorem polySubalgebraEquiv_apply_X :
 theorem algebraMap_polynomial_mem_adjoin (p : Fq[X]) :
     algebraMap (RatFunc Fq) K (algebraMap Fq[X] (RatFunc Fq) p) ∈
       Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X} := by
-  rw [← coe_polySubalgebraEquiv_symm_apply]; exact ((polySubalgebraEquiv Fq K).symm p).2
+  rw [← coe_polySubalgebraEquiv_symm_apply]; exact ((polySubalgebraEquiv Fq K).symm p).property
 
 /-- A quadratic extension `K = Fq(X, y)` (`y ^ 2 = D`, `D` squarefree nonconstant, `2 ≠ 0`) is an
 algebraic function field over `Fq`. -/
@@ -410,19 +413,21 @@ noncomputable def quadConjInt {D : Fq[X]} (hD : Squarefree D) (hdeg : 0 < D.natD
     (hy : y ^ 2 = algebraMap (RatFunc Fq) K (algebraMap Fq[X] (RatFunc Fq) D)) :
     integralClosure (Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X}) K ≃+*
       integralClosure (Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X}) K where
-  toFun z := ⟨quadConj hD hdeg hgen hy z.1, quadConj_mem_integralClosure hD hdeg hgen hy z.2⟩
-  invFun z := ⟨quadConj hD hdeg hgen hy z.1, quadConj_mem_integralClosure hD hdeg hgen hy z.2⟩
-  left_inv z := Subtype.ext (quadConj_quadConj hD hdeg hgen hy z.1)
-  right_inv z := Subtype.ext (quadConj_quadConj hD hdeg hgen hy z.1)
-  map_mul' z₁ z₂ := Subtype.ext (map_mul _ z₁.1 z₂.1)
-  map_add' z₁ z₂ := Subtype.ext (map_add _ z₁.1 z₂.1)
+  toFun z := ⟨quadConj hD hdeg hgen hy z.val, quadConj_mem_integralClosure hD hdeg hgen hy
+      z.property⟩
+  invFun z := ⟨quadConj hD hdeg hgen hy z.val, quadConj_mem_integralClosure hD hdeg hgen hy
+      z.property⟩
+  left_inv z := Subtype.ext (quadConj_quadConj hD hdeg hgen hy z.val)
+  right_inv z := Subtype.ext (quadConj_quadConj hD hdeg hgen hy z.val)
+  map_mul' z₁ z₂ := Subtype.ext (map_mul _ z₁.val z₂.val)
+  map_add' z₁ z₂ := Subtype.ext (map_add _ z₁.val z₂.val)
 
 @[simp]
 theorem coe_quadConjInt {D : Fq[X]} (hD : Squarefree D) (hdeg : 0 < D.natDegree)
     {y : K} (hgen : (RatFunc Fq)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc Fq) K (algebraMap Fq[X] (RatFunc Fq) D))
     (z : integralClosure (Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X}) K) :
-    (quadConjInt hD hdeg hgen hy z : K) = quadConj hD hdeg hgen hy z.1 := rfl
+    (quadConjInt hD hdeg hgen hy z : K) = quadConj hD hdeg hgen hy z.val := rfl
 
 end QuadraticAlgebra
 
@@ -596,15 +601,15 @@ theorem exists_two_restrict_eq_infty_of_real_sq_eq [Algebra.IsIntegral (RatFunc 
     (IsFunctionField.ratFunc Fq) (Place.infty Fq) hz_gen hφ_min
     (fun b ↦ by cases b <;> exact Polynomial.monic_X_sub_C _)
     (fun b ↦ by cases b <;> exact Polynomial.irreducible_X_sub_C _) hinj hprod
-  refine ⟨(e true).1, (e false).1,
+  refine ⟨(e true).val, (e false).val,
     fun h ↦ Bool.noConfusion (e.injective (Subtype.ext h)), ?_, ?_, ?_⟩
-  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e true).2,
+  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e true).property,
       Place.degree_infty, he true]; simp [γ]
-  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e false).2,
+  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e false).property,
       Place.degree_infty, he false]; simp [γ]
   · ext P; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
     refine ⟨fun hP ↦ ?_,
-      fun h ↦ h.elim (fun h ↦ h ▸ (e true).2) (fun h ↦ h ▸ (e false).2)⟩
+      fun h ↦ h.elim (fun h ↦ h ▸ (e true).property) (fun h ↦ h ▸ (e false).property)⟩
     have hmem := e.apply_symm_apply ⟨P, hP⟩
     cases hb : e.symm ⟨P, hP⟩ <;> [right; left] <;>
       · rw [hb] at hmem; exact (congrArg Subtype.val hmem).symm
@@ -638,8 +643,8 @@ theorem existsUnique_restrict_eq_infty_of_inert_sq_eq [Algebra.IsIntegral (RatFu
     (IsFunctionField.ratFunc Fq) (Place.infty Fq) hz_gen hφ_min
     (fun _ ↦ Polynomial.monic_X_pow_sub_C c' two_ne_zero)
     (fun _ ↦ irreducible_X_sq_sub_C_of_not_isSquare hnsq') (fun _ _ _ ↦ rfl) hprod
-  refine ⟨(e ()).1, (e ()).2, ?_, fun Q hQ ↦ ?_⟩
-  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e ()).2,
+  refine ⟨(e ()).val, (e ()).property, ?_, fun Q hQ ↦ ?_⟩
+  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree Fq (RatFunc Fq), (e ()).property,
       Place.degree_infty, he ()]; simp
   · have hmem := e.apply_symm_apply ⟨Q, hQ⟩
     rw [show e.symm ⟨Q, hQ⟩ = () from rfl] at hmem; exact (congrArg Subtype.val hmem).symm
@@ -777,7 +782,8 @@ noncomputable def integralClosureEquivProd (h2 : (2 : Fq) ≠ 0) {D : Fq[X]} (hD
     have hinj := FaithfulSMul.algebraMap_injective Fq[X] (RatFunc Fq)
     exact Prod.ext ((polySubalgebraEquiv Fq K).injective (hinj h1))
       ((polySubalgebraEquiv Fq K).injective (hinj h2'))
-  · obtain ⟨a, b, hab⟩ := (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp z.2
+  · obtain ⟨a, b, hab⟩ :=
+      (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp z.property
     refine ⟨((polySubalgebraEquiv Fq K).symm a, (polySubalgebraEquiv Fq K).symm b),
       Subtype.ext ?_⟩
     change ((polySubalgebraEquiv Fq K).symm a : K) + ((polySubalgebraEquiv Fq K).symm b : K) * y = z
@@ -848,7 +854,7 @@ theorem absNorm_span_singleton_of_sq_eq
   let A := Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X}
   have _ : Infinite (integralClosure A K) := infinite_integralClosure_adjoin_ratFunc_X
   let σ := quadConjInt hD hdeg hgen hy
-  obtain ⟨a, b, hab⟩ := (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp c.2
+  obtain ⟨a, b, hab⟩ := (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp c.property
   set d : Fq[X] := a ^ 2 - b ^ 2 * D
   have hnorm_c : Algebra.norm (RatFunc Fq) (c : K) = algebraMap Fq[X] (RatFunc Fq) d := by
     rw [hab, norm_add_mul_of_sq_eq hD hdeg hgen hy]; simp only [d, map_sub, map_pow, map_mul]
@@ -886,7 +892,7 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotient
 private theorem absNorm_span_den_ne_zero (d : R⁰) :
     (Ideal.absNorm (Ideal.span {(d : R)}) : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp
-    (by rw [Ideal.span_singleton_eq_bot]; exact nonZeroDivisors.ne_zero d.2))
+    (by rw [Ideal.span_singleton_eq_bot]; exact nonZeroDivisors.ne_zero d.property))
 
 omit [IsDedekindDomain R] [Ring.HasFiniteQuotients R] in
 private theorem fractionalIdeal_num_zero_eq_bot :
@@ -966,7 +972,7 @@ theorem fracIdealNorm_eq_zero_iff (I : FractionalIdeal R⁰ K) : fracIdealNorm I
   exact (mul_eq_zero.mp h).resolve_left fun hs0 ↦ by
     rw [← FractionalIdeal.coeIdeal_span_singleton, FractionalIdeal.coeIdeal_eq_zero,
       Ideal.span_singleton_eq_bot] at hs0
-    exact nonZeroDivisors.ne_zero I.den.2 hs0
+    exact nonZeroDivisors.ne_zero I.den.property hs0
 
 theorem fracIdealNorm_pos_of_ne_zero {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) :
     0 < fracIdealNorm I :=
@@ -1011,7 +1017,8 @@ theorem fracIdealNorm_spanSingleton_of_sq_eq {Fq K : Type*} [Field Fq] [Finite F
   have hnonneg :
       ∀ w : integralClosure (Algebra.adjoin Fq {algebraMap (RatFunc Fq) K RatFunc.X}) K,
         0 ≤ (Algebra.norm (RatFunc Fq) (w : K)).intDegree := fun w ↦ by
-    obtain ⟨p, q, hpq⟩ := (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp w.2
+    obtain ⟨p, q, hpq⟩ :=
+        (mem_integralClosure_iff_exists_eq_add_mul h2 hD hdeg hgen hy).mp w.property
     rw [hpq, norm_add_mul_of_sq_eq hD hdeg hgen hy,
       show algebraMap Fq[X] (RatFunc Fq) p ^ 2 -
         algebraMap Fq[X] (RatFunc Fq) q ^ 2 * algebraMap Fq[X] (RatFunc Fq) D =
@@ -1056,7 +1063,7 @@ theorem degreeZeroToClassGroupHom_def (hF : IsFunctionField k F) :
 
 @[simp]
 theorem degreeZeroToClassGroupHom_apply (hF : IsFunctionField k F) (c : (degreeClass hF).ker) :
-    degreeZeroToClassGroupHom R hF c = classGroupHom R hF c.1 := rfl
+    degreeZeroToClassGroupHom R hF c = classGroupHom R hF c.val := rfl
 
 /-- **Single infinite place class-number formula**: if `R` has a unique infinite place `P` and `F`
 admits a divisor of degree `1`, then `#ClassGroup R = P.degree * classNumber hF`. -/
@@ -1218,7 +1225,7 @@ private theorem card_classGroup_eq_degree_mul_classNumber_of_unique_infty_sq_eq
     ext Q; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
     exact ⟨hP_uniq Q, fun h ↦ h ▸ hP_inf⟩) hD₁
 
-/-- **Ramified quadratic class number** (`\label{rem:twoclass}`): when `D` has odd degree,
+/-- **Ramified quadratic class number**: when `D` has odd degree,
 `#ClassGroup O_K = classNumber hK`. -/
 theorem card_classGroup_eq_classNumber_of_ramified_sq_eq
     [IsDedekindDomain
@@ -1239,7 +1246,7 @@ theorem card_classGroup_eq_classNumber_of_ramified_sq_eq
   simpa [hP_deg] using card_classGroup_eq_degree_mul_classNumber_of_unique_infty_sq_eq hK hP_inf
     hP_uniq ⟨WeilDivisor.ofPoint P, by rw [degree_ofPoint, hP_deg, Nat.cast_one]⟩
 
-/-- **Inert quadratic class number** (`\label{rem:twoclass}`): when `D` has even degree and
+/-- **Inert quadratic class number**: when `D` has even degree and
 non-square leading coefficient, `#ClassGroup O_K = 2 * classNumber hK`. -/
 theorem card_classGroup_eq_two_mul_classNumber_of_inert_sq_eq
     [IsDedekindDomain

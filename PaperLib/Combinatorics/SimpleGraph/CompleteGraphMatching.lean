@@ -39,6 +39,11 @@ in `PaperLib.Combinatorics.SimpleGraph.OneFactorization.Starter`:
   `SimpleGraph.biUnion_completeGraphMatching_eq_edgeFinset`,
   `SimpleGraph.sum_card_completeGraphMatching`,
   `SimpleGraph.witness_completeGraphMatching_four_three`.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

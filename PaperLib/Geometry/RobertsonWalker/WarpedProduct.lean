@@ -7,6 +7,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.WarpedBilinear
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -29,7 +30,6 @@ formulas.
   `TauCeti.Manifold.IsLorentzianMetric.of_isLocalIsometry`,
   `TauCeti.Manifold.IsLorentzianMetric.iff_of_isLocalIsometry`.
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsTimelikeAt.ne_zero`,
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsSpacelikeAt.ne_zero`,
   `TauCeti.Manifold.IsTimelikeVectorField`.
 - `TauCeti.Manifold.signature_constNondegenerateMetric`,
   `TauCeti.Manifold.negNondegenerateMetric`,
@@ -91,7 +91,7 @@ theorem IsLorentzianMetric.restrictOpen
     IsLorentzianMetric n (g.restrictOpenTangentSpace U) :=
   (isLorentzianMetric_iff n _).mpr fun x ↦
     (signature_eq_of_isLocalIsometry (g.isLocalIsometry_subtype_val U) x).trans
-      ((isLorentzianMetric_iff n g).mp hg x.1)
+      ((isLorentzianMetric_iff n g).mp hg x.val)
 
 /-- If `φ : M → M'` is a local isometry from `(M, g)` to `(M', g')`, then `g` is Lorentzian of
 spatial dimension `n` whenever `g'` is. -/
@@ -128,14 +128,6 @@ lemma ContMDiffNondegenerateMetric.IsTimelikeAt.ne_zero
     {x : M} {u : TangentSpace I x} (hu : g.IsTimelikeAt x u) : u ≠ 0 := by
   rintro rfl
   rw [ContMDiffNondegenerateMetric.isTimelikeAt_iff] at hu
-  simp at hu
-
-/-- Every spacelike tangent vector is nonzero. -/
-lemma ContMDiffNondegenerateMetric.IsSpacelikeAt.ne_zero
-    {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
-    {x : M} {u : TangentSpace I x} (hu : g.IsSpacelikeAt x u) : u ≠ 0 := by
-  rintro rfl
-  rw [ContMDiffNondegenerateMetric.isSpacelikeAt_iff] at hu
   simp at hu
 
 /-- A vector field `v` on `M` is a **smooth timelike vector field** with respect to `g` if `v` is
@@ -240,70 +232,6 @@ lemma signature_negNondegenerateMetric
   · rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_snd, g.signature_fst, hq,
       QuadraticForm.sigNeg_smul_of_neg _ neg_one_lt_zero]
 
-private def warpedNondegenerateBilinear
-    (g₁ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₁) (M := M₁))
-    (f : M₁ → ℝ)
-    (g₂ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₂) (M := M₂))
-    (p : M₁ × M₂) :
-    TangentSpace (I₁.prod I₂) p →L[ℝ] TangentSpace (I₁.prod I₂) p →L[ℝ] ℝ :=
-  let e := TauCeti.Manifold.tangentSpaceProdEquiv (I := I₁) (J := I₂) p
-  e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))
-    ((ContinuousLinearMap.coprodEquivL (S := ℝ)).toContinuousLinearMap.comp
-      ((g₁ p.1).prodMap (f p.1 ^ 2 • g₂ p.2)))
-
-private lemma warpedNondegenerateBilinear_apply
-    (g₁ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₁) (M := M₁))
-    (f : M₁ → ℝ)
-    (g₂ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₂) (M := M₂))
-    (p : M₁ × M₂) (v w : TangentSpace (I₁.prod I₂) p) :
-    warpedNondegenerateBilinear g₁ f g₂ p v w =
-      g₁ p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
-        f p.1 ^ 2 * g₂ p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := rfl
-
-private lemma contMDiff_warpedNondegenerateBilinear
-    (g₁ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₁) (M := M₁))
-    {f : M₁ → ℝ} (hf : ContMDiff I₁ 𝓘(ℝ) ∞ f)
-    (g₂ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₂) (M := M₂)) :
-    ContMDiff (I₁.prod I₂) ((I₁.prod I₂).prod 𝓘(ℝ, E₁ × E₂ →L[ℝ] E₁ × E₂ →L[ℝ] ℝ)) ∞
-      (fun p ↦ TotalSpace.mk' (E₁ × E₂ →L[ℝ] E₁ × E₂ →L[ℝ] ℝ) p
-        (warpedNondegenerateBilinear g₁ f g₂ p)) :=
-  fun p₀ ↦ by
-    rw [contMDiffAt_section_iff]
-    have h₁ := g₁.contMDiff p₀.1
-    have h₂ := g₂.contMDiff p₀.2
-    rw [contMDiffAt_section_iff] at h₁ h₂
-    have hf₂ : ContMDiffAt (I₁.prod I₂) 𝓘(ℝ) ∞ (fun q : M₁ × M₂ ↦ f q.1 ^ 2) p₀ :=
-      ((hf p₀.1).comp p₀ contMDiffAt_fst).pow 2
-    have h := contMDiffAt_const (c := (ContinuousLinearMap.coprodEquivL ℝ :
-        ((E₁ →L[ℝ] ℝ) × (E₂ →L[ℝ] ℝ)) ≃L[ℝ] (E₁ × E₂ →L[ℝ] ℝ)).toContinuousLinearMap)
-      |>.clm_comp ((h₁.comp p₀ contMDiffAt_fst).clm_prodMap
-        (hf₂.smul (h₂.comp p₀ contMDiffAt_snd)))
-    apply h.congr_of_eventuallyEq
-    filter_upwards [(trivializationAt (E₁ × E₂) (TangentSpace (I₁.prod I₂) : M₁ × M₂ → Type _)
-      p₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt (E₁ × E₂)
-        (TangentSpace (I₁.prod I₂) : M₁ × M₂ → Type _) p₀)] with q hq
-    have hq₁ : q.1 ∈ (trivializationAt E₁ (TangentSpace I₁ : M₁ → Type _) p₀.1).baseSet := by
-      simp only [TangentBundle.trivializationAt_baseSet] at hq ⊢; exact hq.1
-    have hq₂ : q.2 ∈ (trivializationAt E₂ (TangentSpace I₂ : M₂ → Type _) p₀.2).baseSet := by
-      simp only [TangentBundle.trivializationAt_baseSet] at hq ⊢; exact hq.2
-    refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
-    simp only [hom_trivializationAt_apply]
-    rw [inCoordinates_apply_eq₂ hq hq (by simp)]
-    simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_prodMap', ContinuousLinearEquiv.coe_coe, Prod.map_fst, Prod.map_snd,
-      ContinuousLinearMap.coprodEquivL_apply_apply, Pi.smul_apply', smul_apply, smul_eq_mul]
-    rw [inCoordinates_apply_eq₂ hq₁ hq₁ (by simp), inCoordinates_apply_eq₂ hq₂ hq₂ (by simp)]
-    simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-      LinearMap.id_apply, warpedNondegenerateBilinear_apply]
-    rw [← Trivialization.symmL_apply (R := ℝ) _ hq, ← Trivialization.symmL_apply (R := ℝ) _ hq,
-      ← Trivialization.symmL_apply (R := ℝ) _ hq₁, ← Trivialization.symmL_apply (R := ℝ) _ hq₁,
-      ← Trivialization.symmL_apply (R := ℝ) _ hq₂, ← Trivialization.symmL_apply (R := ℝ) _ hq₂]
-    have hq' : q ∈ (chartAt (ModelProd H₁ H₂) p₀).source := by simpa using hq
-    rw [TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt hq',
-      TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt hq']
-
 /-- **Semi-Riemannian warped product metric** $M_1 \times_f M_2$ of smooth nondegenerate metrics
 `g₁` on `M₁` and `g₂` on `M₂` with smooth nowhere-vanishing warping function `f : M₁ → ℝ`. -/
 def warpedNondegenerateMetric
@@ -311,34 +239,13 @@ def warpedNondegenerateMetric
     (f : M₁ → ℝ) (hf : ContMDiff I₁ 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
     (g₂ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₂) (M := M₂)) :
     TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₁.prod I₂) (M := M₁ × M₂) where
-  toContMDiffSection := ⟨warpedNondegenerateBilinear g₁ f g₂,
-    contMDiff_warpedNondegenerateBilinear g₁ hf g₂⟩
-  symm p := ⟨fun v w ↦ by
-    change warpedNondegenerateBilinear g₁ f g₂ p v w =
-      warpedNondegenerateBilinear g₁ f g₂ p w v
-    rw [warpedNondegenerateBilinear_apply, warpedNondegenerateBilinear_apply,
-      g₁.apply_comm, g₂.apply_comm]⟩
-  nondegenerate p := by
-    let e := TauCeti.Manifold.tangentSpaceProdEquiv (I := I₁) (J := I₂) p
-    have hsq : f p.1 ^ 2 ≠ 0 := pow_ne_zero 2 (hf₀ p.1)
-    have hleft : ∀ v : TangentSpace (I₁.prod I₂) p,
-        (∀ w, warpedNondegenerateBilinear g₁ f g₂ p v w = 0) → v = 0 := by
-      intro v hv
-      apply e.injective
-      rw [map_zero]
-      ext
-      · refine (g₁.nondegenerate p.1).1 (e v).1 fun w₁ ↦ ?_
-        have h1 := hv (e.symm (w₁, 0))
-        rw [warpedNondegenerateBilinear_apply, e.apply_symm_apply] at h1
-        simpa [e] using h1
-      · refine (g₂.nondegenerate p.2).1 (e v).2 fun w₂ ↦ ?_
-        have h2 := hv (e.symm (0, w₂))
-        rw [warpedNondegenerateBilinear_apply, e.apply_symm_apply] at h2
-        simpa [e, hsq] using h2
-    refine ⟨fun v hv ↦ hleft v fun w ↦ hv w, fun w hw ↦ hleft w fun v ↦ ?_⟩
-    rw [warpedNondegenerateBilinear_apply, g₁.apply_comm, g₂.apply_comm,
-      ← warpedNondegenerateBilinear_apply]
-    exact hw v
+  toContMDiffSection :=
+    ⟨TauCeti.Manifold.warpedProdTangentSpaceBilinear (fun x ↦ g₁ x) f (fun y ↦ g₂ y),
+      TauCeti.Manifold.contMDiff_warpedProdTangentSpaceBilinear g₁.contMDiff hf g₂.contMDiff⟩
+  symm p := TauCeti.Manifold.isSymm_warpedProdTangentSpaceBilinear (g₁.symm p.1) (g₂.symm p.2)
+  nondegenerate p :=
+    TauCeti.Manifold.nondegenerate_warpedProdTangentSpaceBilinear (hf₀ p.1)
+      (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
 
 /-- Pointwise evaluation of `warpedNondegenerateMetric`. -/
 @[simp, grind =]
@@ -351,7 +258,8 @@ lemma warpedNondegenerateMetric_apply
       g₁ p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         f p.1 ^ 2 * g₂ p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by rfl
+          (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
+  TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply p v w
 
 /-- Signature additivity for `warpedNondegenerateMetric`: both positive and negative inertia
 indices add across the base and fiber factors. -/
@@ -365,32 +273,13 @@ theorem signature_warpedNondegenerateMetric
     (warpedNondegenerateMetric g₁ f hf hf₀ g₂).signature p =
       ((g₁.signature p.1).1 + (g₂.signature p.2).1,
        (g₁.signature p.1).2 + (g₂.signature p.2).2) := by
-  have : FiniteDimensional ℝ (TangentSpace I₁ p.1) := ‹FiniteDimensional ℝ E₁›
-  have : FiniteDimensional ℝ (TangentSpace I₂ p.2) := ‹FiniteDimensional ℝ E₂›
-  let e := (TauCeti.Manifold.tangentSpaceProdEquiv (I := I₁) (J := I₂) p).toLinearEquiv
-  let Q₁ := (g₁ p.1).toBilinForm.toQuadraticMap
-  let Q₂ := (f p.1 ^ 2) • (g₂ p.2).toBilinForm.toQuadraticMap
-  have hfpos : 0 < f p.1 ^ 2 := sq_pos_of_ne_zero (hf₀ p.1)
-  have heq : QuadraticMap.Equivalent
-      ((warpedNondegenerateMetric g₁ f hf hf₀ g₂ p).toBilinForm.toQuadraticMap)
-      (Q₁.prod Q₂) :=
-    ⟨{ toLinearEquiv := e
-       map_app' v := by
-         change Q₁ (e v).1 + Q₂ (e v).2 =
-           warpedNondegenerateMetric g₁ f hf hf₀ g₂ p v v
-         rw [warpedNondegenerateMetric_apply]
-         simp [e, Q₁, Q₂, LinearMap.BilinMap.toQuadraticMap_apply] }⟩
-  have hpos := heq.sigPos_eq
-  have hneg := heq.sigNeg_eq
-  rw [QuadraticForm.sigPos_prod, QuadraticForm.sigPos_smul_of_pos _ hfpos] at hpos
-  rw [QuadraticForm.sigNeg_prod, QuadraticForm.sigNeg_smul_of_pos _ hfpos] at hneg
   refine Prod.ext ?_ ?_
   · rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_fst, g₁.signature_fst,
       g₂.signature_fst]
-    exact hpos
+    exact TauCeti.Manifold.sigPos_warpedProdTangentSpaceBilinear (hf₀ p.1)
   · rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_snd, g₁.signature_snd,
       g₂.signature_snd]
-    exact hneg
+    exact TauCeti.Manifold.sigNeg_warpedProdTangentSpaceBilinear (hf₀ p.1)
 
 private lemma mvfderiv_warpedNondegenerateMetric_prodVectorField
     (g₁ : TauCeti.Manifold.ContMDiffNondegenerateMetric (I := I₁) (M := M₁))
@@ -415,18 +304,19 @@ private lemma mvfderiv_warpedNondegenerateMetric_prodVectorField
       (fun x ↦ g₁ x (Y₁ x) (Z₁ x)) ∘ Prod.fst +
         ((fun x ↦ f x ^ 2) ∘ Prod.fst) * ((fun y ↦ g₂ y (Y₂ y) (Z₂ y)) ∘ Prod.snd) :=
     funext fun q ↦ by
-      rw [warpedNondegenerateMetric_apply, TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField,
+      rw [warpedNondegenerateMetric_apply,
+        TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField,
         TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField, Pi.add_apply, Pi.mul_apply,
         Function.comp_apply, Function.comp_apply, Function.comp_apply]
   have hf_diff : MDiffAt f p.1 := (hf p.1).mdifferentiableAt (by simp)
   have h₁ : MDifferentiableAt (I₁.prod I₂) 𝓘(ℝ)
       ((fun x ↦ g₁ x (Y₁ x) (Z₁ x)) ∘ Prod.fst) p :=
-    (g₁.mdifferentiableAt_apply hY₁ hZ₁).comp p mdifferentiableAt_fst
+    (g₁.mdifferentiableAt_apply (by simp) hY₁ hZ₁).comp p mdifferentiableAt_fst
   have hf₂ : MDifferentiableAt (I₁.prod I₂) 𝓘(ℝ) ((fun x ↦ f x ^ 2) ∘ Prod.fst) p :=
     (hf_diff.pow 2).comp p mdifferentiableAt_fst
   have h₂ : MDifferentiableAt (I₁.prod I₂) 𝓘(ℝ)
       ((fun y ↦ g₂ y (Y₂ y) (Z₂ y)) ∘ Prod.snd) p :=
-    (g₂.mdifferentiableAt_apply hY₂ hZ₂).comp p mdifferentiableAt_snd
+    (g₂.mdifferentiableAt_apply (by simp) hY₂ hZ₂).comp p mdifferentiableAt_snd
   have hsq : mvfderiv I₁ (fun x ↦ f x ^ 2) p.1 (X₁ p.1) =
       2 * f p.1 * mvfderiv I₁ f p.1 (X₁ p.1) := by
     simp only [pow_two, mvfderiv_fun_mul hf_diff hf_diff, add_apply, FunLike.coe_smul,

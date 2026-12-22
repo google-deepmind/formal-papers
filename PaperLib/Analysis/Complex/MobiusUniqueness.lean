@@ -42,6 +42,11 @@ $(0, 1, 1, 0)$, and concludes via Besicovitch differentiation on $\mathbb{C}$.
 - `Complex.amp_sphere_measure_eq_witness_dirac`: non-vacuity witness on equal Dirac measures.
 - `Complex.not_amp_sphere_measure_eq_of_one_point_le`: sharpness witness showing a single Möbius
   tuple does not suffice.
+
+## References
+
+* Marcus Michelen, Xuan-Truong Vu, *Almost sure behavior of the zeros of iterated derivatives of
+  random polynomials*, arXiv:2307.06788 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,12 @@ expansivity.
 - `Dynamics.exists_isUniformlyPositivelyExpansiveCLM`,
   `Dynamics.exists_not_isUniformlyPositivelyExpansiveCLM`: nontrivial positive and negative
   witnesses.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

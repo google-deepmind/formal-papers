@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Algebra.Algebra.StrictPositivity
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
@@ -33,6 +34,11 @@ operators between `L²` direct sums `WithLp 2 (E₁ × E₂)` and `WithLp 2 (F�
   `ContinuousLinearMap.isStrictlyPositive_blockOp_iff_22`,
   `ContinuousLinearMap.contraction_blockOp_tfae`: strict positivity, Schur positivity, and
   contraction dilations.
+
+## References
+
+* Shifang Zhang, Huaijie Zhong, Junde Wu, *Fredholm Perturbation of Spectra of $2\times 2$ Upper
+  Triangular Matrix*, arXiv:0906.5056 (2009) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -134,6 +140,20 @@ theorem coe_inrLi : ⇑(inrLi p 𝕜 E₁ E₂) = fun x₂ ↦ toLp p (0, x₂) 
   ext x; exact ofLp_injective p <| Prod.ext (add_zero x.fst) (zero_add x.snd)
 end Seminormed
 
+section NormedField
+variable (𝕜 E₁ E₂ : Type*) [NormedField 𝕜]
+  [SeminormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [SeminormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+
+/-- At `p = 2` on normed spaces over a normed field, `WithLp.inlL 2` equals `WithLp.inlL2`. -/
+theorem inlL_two_eq_inlL2 : inlL 2 𝕜 E₁ E₂ = inlL2 𝕜 E₁ E₂ := by
+  ext x; simp
+
+/-- At `p = 2` on normed spaces over a normed field, `WithLp.inrL 2` equals `WithLp.inrL2`. -/
+theorem inrL_two_eq_inrL2 : inrL 2 𝕜 E₁ E₂ = inrL2 𝕜 E₁ E₂ := by
+  ext x; simp
+end NormedField
+
 section Adjoint
 variable (𝕜 E₁ E₂ : Type*) [RCLike 𝕜]
   [NormedAddCommGroup E₁] [InnerProductSpace 𝕜 E₁] [CompleteSpace E₁]
@@ -141,17 +161,11 @@ variable (𝕜 E₁ E₂ : Type*) [RCLike 𝕜]
 
 /-- On complete inner product spaces, the adjoint of `inlL 2` is `fstL 2`. -/
 @[simp, grind =] theorem adjoint_inlL : (inlL 2 𝕜 E₁ E₂).adjoint = fstL 2 𝕜 E₁ E₂ := by
-  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x₁ y ↦ ?_).symm; simp
+  rw [inlL_two_eq_inlL2, adjoint_inlL2]
 
+/-- On complete inner product spaces, the adjoint of `inrL 2` is `sndL 2`. -/
 @[simp, grind =] theorem adjoint_inrL : (inrL 2 𝕜 E₁ E₂).adjoint = sndL 2 𝕜 E₁ E₂ := by
-  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x₂ y ↦ ?_).symm; simp
-
-@[simp, grind =] theorem adjoint_fstL : (fstL 2 𝕜 E₁ E₂).adjoint = inlL 2 𝕜 E₁ E₂ := by
-  rw [← adjoint_inlL, ContinuousLinearMap.adjoint_adjoint]
-
-/-- On complete inner product spaces, the adjoint of `sndL 2` is `inrL 2`. -/
-@[simp, grind =] theorem adjoint_sndL : (sndL 2 𝕜 E₁ E₂).adjoint = inrL 2 𝕜 E₁ E₂ := by
-  rw [← adjoint_inrL, ContinuousLinearMap.adjoint_adjoint]
+  rw [inrL_two_eq_inrL2, adjoint_inrL2]
 end Adjoint
 
 end WithLp
@@ -424,29 +438,25 @@ variable {𝕜 E₁ E₂ : Type*} [Ring 𝕜]
 
 /-- Upper unipotent `2 × 2` block shear `[[1, X], [0, 1]]` on `WithLp 2 (E₁ × E₂)`. -/
 def upperBlockShear (X : E₂ →L[𝕜] E₁) : WithLp 2 (E₁ × E₂) ≃L[𝕜] WithLp 2 (E₁ × E₂) :=
-  ContinuousLinearEquiv.equivOfInverse (blockOp (.id 𝕜 E₁) X 0 (.id 𝕜 E₂))
+  ContinuousLinearEquiv.ofContinuousLinearMap (blockOp (.id 𝕜 E₁) X 0 (.id 𝕜 E₂))
     (blockOp (.id 𝕜 E₁) (-X) 0 (.id 𝕜 E₂))
-    (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
-    (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
+    (by simp) (by simp)
 
 /-- Lower unipotent `2 × 2` block shear `[[1, 0], [Y, 1]]` on `WithLp 2 (E₁ × E₂)`. -/
 def lowerBlockShear (Y : E₁ →L[𝕜] E₂) : WithLp 2 (E₁ × E₂) ≃L[𝕜] WithLp 2 (E₁ × E₂) :=
-  ContinuousLinearEquiv.equivOfInverse (blockOp (.id 𝕜 E₁) 0 Y (.id 𝕜 E₂))
+  ContinuousLinearEquiv.ofContinuousLinearMap (blockOp (.id 𝕜 E₁) 0 Y (.id 𝕜 E₂))
     (blockOp (.id 𝕜 E₁) 0 (-Y) (.id 𝕜 E₂))
-    (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
-    (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
+    (by simp) (by simp)
 
 theorem upperBlockShear_def (X : E₂ →L[𝕜] E₁) : upperBlockShear X =
-    ContinuousLinearEquiv.equivOfInverse (blockOp (.id 𝕜 E₁) X 0 (.id 𝕜 E₂))
+    ContinuousLinearEquiv.ofContinuousLinearMap (blockOp (.id 𝕜 E₁) X 0 (.id 𝕜 E₂))
       (blockOp (.id 𝕜 E₁) (-X) 0 (.id 𝕜 E₂))
-      (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
-      (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp)) := rfl
+      (by simp) (by simp) := rfl
 
 theorem lowerBlockShear_def (Y : E₁ →L[𝕜] E₂) : lowerBlockShear Y =
-    ContinuousLinearEquiv.equivOfInverse (blockOp (.id 𝕜 E₁) 0 Y (.id 𝕜 E₂))
+    ContinuousLinearEquiv.ofContinuousLinearMap (blockOp (.id 𝕜 E₁) 0 Y (.id 𝕜 E₂))
       (blockOp (.id 𝕜 E₁) 0 (-Y) (.id 𝕜 E₂))
-      (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp))
-      (fun x ↦ WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp)) := rfl
+      (by simp) (by simp) := rfl
 
 @[simp, grind =] theorem upperBlockShear_apply (X : E₂ →L[𝕜] E₁) (x : WithLp 2 (E₁ × E₂)) :
     upperBlockShear X x = WithLp.toLp 2 (x.fst + X x.snd, x.snd) := by simp [upperBlockShear]

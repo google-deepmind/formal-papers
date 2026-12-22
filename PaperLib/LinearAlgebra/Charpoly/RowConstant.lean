@@ -63,6 +63,12 @@ matrices `Matrix.rowConstant m`, whose `(i, j)`-entry equals `m i` for all `i, j
   `Matrix.tendsto_inv_mul_rowConstant_pow_mulVec_iff`
 * `Matrix.rowConstant_converging_witness`, `Matrix.rowConstant_nilpotent_witness`,
   `Matrix.rowConstant_diverging_witness`
+
+## References
+
+* Francis Appiah, Daniel Appelö, Jeffrey W. Banks, Cassandra Carrick, William D. Henshaw, et
+  al., *A Multi-Frequency Helmholtz Solver Based on the WaveHoltz Algorithm*, arXiv:2507.23613
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

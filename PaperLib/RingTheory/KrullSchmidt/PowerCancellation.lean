@@ -346,7 +346,7 @@ theorem _root_.LinearEquiv.exists_linearEquiv_isUnit_snd_comp_inr_of_hasStableRa
     ext p
     have he : e (0, p) = (b p, d p) := by simp [b, d]
     simp only [c', d', mul_apply_eq_comp, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearMap.inl_apply, LinearMap.inr_apply, LinearMap.snd_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.inl_apply, LinearMap.inr_apply, LinearMap.snd_apply,
       one_apply_eq_self]
     rw [add_comm, ← Prod.snd_add, ← map_add, Prod.mk_add_mk, add_zero, zero_add, ← he,
       e.symm_apply_apply]
@@ -431,10 +431,10 @@ theorem exists_sup_eq_and_disjoint_isIndecomposableModule_of_isCompl
   have hR₁0 : R₁ ≠ ⊥ := fun h ↦ hR₂.ne (by rw [← hs, h, bot_sup_eq])
   have hR₂0 : R₂ ≠ ⊥ := fun h ↦ hR₁.ne (by rw [← hs, h, sup_bot_eq])
   have hcompl₁ : IsCompl R₁ (K ⊔ R₂) :=
-    ⟨by rw [sup_comm]; exact hd.disjoint_sup_right_of_disjoint_sup_left (hs ▸ hQK.1),
+    ⟨by rw [sup_comm]; exact hd.disjoint_sup_right_of_disjoint_sup_left (hs ▸ hQK.disjoint),
       codisjoint_iff.mpr (by rw [← hQK.sup_eq_top, ← hs]; ac_rfl)⟩
   have hlt₂ : K < K ⊔ R₂ :=
-    left_lt_sup.mpr fun h ↦ hR₂0 ((hQK.1.mono_left hR₂.le).eq_bot_of_le h)
+    left_lt_sup.mpr fun h ↦ hR₂0 ((hQK.disjoint.mono_left hR₂.le).eq_bot_of_le h)
   obtain ⟨Q₁, Q₂', hsup', hdisj', hind₁⟩ := ih (K ⊔ R₂) hlt₂ hcompl₁ hR₁0
   exact ⟨Q₁, Q₂' ⊔ R₂, by rw [← sup_assoc, hsup', hs],
     hdisj'.disjoint_sup_right_of_disjoint_sup_left (by rwa [hsup']), hind₁⟩
@@ -505,15 +505,17 @@ theorem nonempty_linearEquiv_of_pi_linearEquiv_of_isNoetherian
   obtain ⟨Q₁, Q₂, hsup, hdisj, hind₁⟩ :=
     exists_sup_eq_and_disjoint_isIndecomposableModule_of_isCompl hQK hQ
   have hcompl₁ : IsCompl Q₁ (K ⊔ Q₂) :=
-    ⟨by rw [sup_comm]; exact hdisj.disjoint_sup_right_of_disjoint_sup_left (hsup ▸ hQK.1),
+    ⟨by rw [sup_comm]; exact hdisj.disjoint_sup_right_of_disjoint_sup_left (hsup ▸ hQK.disjoint),
       codisjoint_iff.mpr (by rw [← hQK.sup_eq_top, ← hsup]; ac_rfl)⟩
   have hcompl₂ : IsCompl Q₂ (K ⊔ Q₁) := by
     refine ⟨?_, codisjoint_iff.mpr (by rw [← hQK.sup_eq_top, ← hsup]; ac_rfl)⟩
     rw [sup_comm]
-    exact hdisj.symm.disjoint_sup_right_of_disjoint_sup_left (by rw [sup_comm, hsup]; exact hQK.1)
+    exact hdisj.symm.disjoint_sup_right_of_disjoint_sup_left <| by
+      rw [sup_comm, hsup]
+      exact hQK.disjoint
   have hQ₁0 : Q₁ ≠ ⊥ := Submodule.nontrivial_iff_ne_bot.mp hind₁.nontrivial
   have hlt₁ : K < K ⊔ Q₁ :=
-    left_lt_sup.mpr fun hle ↦ hQ₁0 ((hQK.1.mono_left (hsup ▸ le_sup_left)).eq_bot_of_le hle)
+    left_lt_sup.mpr fun hle ↦ hQ₁0 ((hQK.disjoint.mono_left (hsup ▸ le_sup_left)).eq_bot_of_le hle)
   have : IsLocalRing (Module.End A Q₁) := hM Q₁ (K ⊔ Q₂) hcompl₁ hind₁
   have hinj : Function.Injective (Q₁.subtype.coprod Q₂.subtype) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range] <;> simp [hdisj]

@@ -10,7 +10,8 @@ public import TauCeti.Probability.Distributions.Gamma.Poisson
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.Poisson.Laplace
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
@@ -466,14 +467,15 @@ against `N ω`. -/
 theorem IsCoxProcess.ae_integrable {E : Type*} [NormedAddCommGroup E] (hCox : IsCoxProcess P N Λ)
     {g : X → E} (hint : Integrable g (P.bind Λ)) : ∀ᵐ ω ∂P, Integrable g (N ω) := by
   have hintN : Integrable g (P.bind N) := hCox.bind_eq.symm ▸ hint
-  exact ((Measure.integrable_bind_iff hCox.measurable_left hintN.aestronglyMeasurable).mp hintN).1
+  exact ((Measure.integrable_bind_iff hCox.measurable_left.aemeasurable
+    hintN.aestronglyMeasurable).mp hintN).1
 
 /-- If `g : X → E` is integrable with respect to `P.bind Λ`, then `ω ↦ ∫ x, g x ∂N ω` is
 `P`-integrable. -/
 theorem IsCoxProcess.integrable_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hCox : IsCoxProcess P N Λ) {g : X → E} (hint : Integrable g (P.bind Λ)) :
     Integrable (fun ω ↦ ∫ x, g x ∂N ω) P :=
-  Measure.integrable_integral_bind hCox.measurable_left (hCox.bind_eq.symm ▸ hint)
+  Measure.integrable_integral_bind hCox.measurable_left.aemeasurable (hCox.bind_eq.symm ▸ hint)
 
 /-- **Bochner Campbell formula** for `g : X → E` integrable against `P.bind Λ`. -/
 theorem IsCoxProcess.integral_integral_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

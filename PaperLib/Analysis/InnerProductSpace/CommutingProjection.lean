@@ -57,6 +57,11 @@ and its specialization to coordinate-expectation projections on weighted finite 
   `ContinuousLinearMap.exists_commuting_proj_not_le_without_vanishing`,
   `ContinuousLinearMap.exists_commuting_proj_not_le_without_fixed`:
   nontrivial equality-sharpness and hypothesis-necessity witnesses on `EuclideanSpace ℝ (Fin n)`.
+
+## References
+
+* Keith M. Ball, Barnabás Gárgyán, *On the discrete Fisher information*, arXiv:2610.19076 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

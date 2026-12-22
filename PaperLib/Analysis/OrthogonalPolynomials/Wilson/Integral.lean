@@ -7,6 +7,7 @@ import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Wilson Weight, Exponential Moments, and the Wilson Beta Integral
@@ -56,6 +57,11 @@ The proof proceeds in three (under standard Lean axioms) stages:
   parameter-shift ratio.
 * `Polynomial.wilsonWeight_pos_witness`, `Polynomial.integral_Ioi_wilsonWeight_half_witness`:
   non-vacuity witnesses.
+
+## References
+
+* Hongrui Yuan, *The Casimir on the $K$-fixed tensor square of the minimal representation of
+  $G_{2(2)}$*, arXiv:2610.24656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -416,7 +422,7 @@ private lemma exists_wilsonThreeWeight_tail_bound (b c d : ℝ) :
   have hrpow2 : (|x| ^ (b + c + d - 1)) ^ 2 = |x| ^ (2 * (b + c + d) - 2) := by
     rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul hxpos.le]; congr 1; push_cast; ring
   have hexp2 : (Real.exp (-Real.pi * |x| / 2)) ^ 2 = Real.exp (-Real.pi * |x|) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   simp only [C, mul_pow, hrpow2, hexp2]; ring
 
 private lemma integrableOn_Ioi_wilsonThreeWeight {b c d : ℝ}
@@ -443,7 +449,7 @@ private lemma exists_wilsonWeight_tail_bound (a b c d : ℝ) :
     have hrp : (|x| ^ (a - 1 / 2)) ^ 2 = |x| ^ (2 * a - 1) := by
       rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul hxpos.le]; congr 1; push_cast; ring
     have hexp : (Real.exp (-Real.pi * |x| / 2)) ^ 2 = Real.exp (-Real.pi * |x|) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     simp only [mul_pow, hrp, hexp]
   have hw3_nn : 0 ≤ wilsonThreeWeight b c d x := by rw [wilsonThreeWeight]; positivity
   refine (mul_le_mul hsq (h3 x hx) hw3_nn (by positivity)).trans (le_of_eq ?_)
@@ -937,6 +943,13 @@ private lemma norm_Gamma_add_mul_I_le_Gamma {t : ℝ} (ht : 0 < t) (x : ℝ) :
     Complex.norm_cpow_eq_rpow_re_of_pos hu]
   simp
 
+private lemma abs_log_norm_Gamma_sub_stirling_le_of_re_pos {z : ℂ} (hz : 0 < z.re) :
+    |Real.log ‖Complex.Gamma z‖ - ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re +
+      Real.log (2 * Real.pi) / 2)| ≤ 1 / (6 * ‖z‖) := by
+  rw [← TauCeti.stirlingRemainder_re (Or.inl hz)]
+  exact ((Complex.abs_re_le_norm _).trans_lt
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz.le fun h ↦ by simp [h] at hz)).le
+
 private lemma tendsto_norm_Gamma_add_mul_I_div_Gamma (x : ℝ) :
     Tendsto (fun t : ℝ ↦ ‖Complex.Gamma ((t : ℂ) + x * Complex.I)‖ / Real.Gamma t)
       atTop (𝓝 1) := by
@@ -994,17 +1007,11 @@ private lemma tendsto_norm_Gamma_add_mul_I_div_Gamma (x : ℝ) :
       (Real.log ‖Complex.Gamma ((t : ℂ) + x * Complex.I)‖ - Real.log (Real.Gamma t)) - main t)
       atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (tendsto_const_nhds.div_atTop tendsto_id :
-      Tendsto (fun t : ℝ ↦ (4 : ℝ) / t) atTop (𝓝 0))
+      Tendsto (fun t : ℝ ↦ (1 / 3 : ℝ) / t) atTop (𝓝 0))
     filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with t ht
-    have hst1 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (t : ℂ) + x * Complex.I)
-      (δ := Real.pi / 2) Real.pi_div_two_pos (by linarith [Real.pi_pos])
-      (by rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
-          exact Complex.abs_arg_le_pi_div_two_iff.mpr (by simp [ht.le]))
-      (fun h ↦ by have := congrArg Complex.re h; simp at this; linarith)
-    have hst2 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (t : ℂ))
-      (δ := Real.pi / 2) Real.pi_div_two_pos (by linarith [Real.pi_pos])
-      (by rw [Complex.arg_ofReal_of_nonneg ht.le, abs_zero]; linarith [Real.pi_pos])
-      (Complex.ofReal_ne_zero.mpr ht.ne')
+    have hst1 := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := (t : ℂ) + x * Complex.I)
+      (by simp [ht])
+    have hst2 := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := (t : ℂ)) (by simp [ht])
     have hnorm_s : ‖(t : ℂ) + x * Complex.I‖ = Real.sqrt (t ^ 2 + x ^ 2) :=
       Complex.norm_add_mul_I t x
     have hnorm_s_ge : t ≤ Real.sqrt (t ^ 2 + x ^ 2) := by
@@ -1012,11 +1019,10 @@ private lemma tendsto_norm_Gamma_add_mul_I_div_Gamma (x : ℝ) :
       exact Real.sqrt_le_sqrt (by linarith [sq_nonneg x])
     rw [Complex.Gamma_ofReal, Complex.norm_real, Real.norm_of_nonneg (Real.Gamma_pos_of_pos ht).le,
       Complex.norm_real, Real.norm_of_nonneg ht.le, Complex.arg_ofReal_of_nonneg ht.le] at hst2
-    simp only [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul] at hst2
-    simp only [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.I_re, mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self,
-      add_zero, Complex.add_im, Complex.mul_im, zero_add, hnorm_s] at hst1
+    simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hst2
+    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
+      Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im, Complex.mul_im,
+      zero_add, hnorm_s] at hst1
     have hlog_div : Real.log (Real.sqrt (t ^ 2 + x ^ 2) / t) =
         Real.log (Real.sqrt (t ^ 2 + x ^ 2)) - Real.log t :=
       Real.log_div (Real.sqrt_pos.mpr (by positivity)).ne' ht.ne'
@@ -1029,13 +1035,13 @@ private lemma tendsto_norm_Gamma_add_mul_I_div_Gamma (x : ℝ) :
           ((t - 1 / 2) * Real.log t - t + Real.log (2 * Real.pi) / 2)) := by
       dsimp only [main]; rw [hlog_div]; ring
     rw [Real.norm_eq_abs, hdiff_eq]
-    have h2div : 2 / Real.sqrt (t ^ 2 + x ^ 2) ≤ 2 / t :=
-      div_le_div_of_nonneg_left zero_le_two ht hnorm_s_ge
+    have hdiv : 1 / (6 * Real.sqrt (t ^ 2 + x ^ 2)) ≤ 1 / (6 * t) :=
+      div_le_div_of_nonneg_left zero_le_one (by positivity) (by linarith)
     calc _ ≤ |Real.log ‖Complex.Gamma ((t : ℂ) + x * Complex.I)‖ - _| +
             |Real.log (Real.Gamma t) - _| := abs_sub _ _
-      _ ≤ 2 / Real.sqrt (t ^ 2 + x ^ 2) + 2 / t := add_le_add hst1 hst2
-      _ ≤ 2 / t + 2 / t := add_le_add h2div le_rfl
-      _ = 4 / t := by ring
+      _ ≤ 1 / (6 * Real.sqrt (t ^ 2 + x ^ 2)) + 1 / (6 * t) := add_le_add hst1 hst2
+      _ ≤ 1 / (6 * t) + 1 / (6 * t) := add_le_add hdiv le_rfl
+      _ = (1 / 3 : ℝ) / t := by ring
   simpa using herr.add hmain
 
 private lemma tendsto_Gamma_add_div_Gamma_mul_rpow (u : ℝ) :
@@ -1077,25 +1083,23 @@ private lemma tendsto_Gamma_add_div_Gamma_mul_rpow (u : ℝ) :
   have herr : Tendsto (fun t : ℝ ↦
       (Real.log (Real.Gamma (t + u)) - Real.log (Real.Gamma t) - u * Real.log t) - main t)
       atTop (𝓝 0) := by
-    have h4 : Tendsto (fun t : ℝ ↦ (2 : ℝ) / (t + u) + 2 / t) atTop (𝓝 0) := by
-      simpa using ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop
+    have h4 : Tendsto (fun t : ℝ ↦ (1 / 6 : ℝ) / (t + u) + (1 / 6 : ℝ) / t) atTop (𝓝 0) := by
+      simpa using ((tendsto_const_nhds (x := (1 / 6 : ℝ))).div_atTop
         (tendsto_id.atTop_add (tendsto_const_nhds (x := u)))).add
-        ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop tendsto_id)
+        ((tendsto_const_nhds (x := (1 / 6 : ℝ))).div_atTop tendsto_id)
     refine squeeze_zero_norm' ?_ h4
     filter_upwards [Filter.eventually_gt_atTop (max 0 (-u))] with t ht
     have ht0 : 0 < t := lt_of_le_of_lt (le_max_left _ _) ht
     have htu : 0 < t + u := by linarith [lt_of_le_of_lt (le_max_right (0 : ℝ) (-u)) ht]
     have hst : ∀ {r : ℝ}, 0 < r →
         |Real.log (Real.Gamma r) - ((r - 1 / 2) * Real.log r - r + Real.log (2 * Real.pi) / 2)| ≤
-          2 / r := fun {r} hr ↦ by
-      have h := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (r : ℂ)) (δ := Real.pi / 2)
-        Real.pi_div_two_pos (by linarith [Real.pi_pos])
-        (by rw [Complex.arg_ofReal_of_nonneg hr.le, abs_zero]; linarith [Real.pi_pos])
-        (Complex.ofReal_ne_zero.mpr hr.ne')
+          (1 / 6 : ℝ) / r := fun {r} hr ↦ by
+      have h := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := (r : ℂ)) (by simp [hr])
       rw [Complex.Gamma_ofReal, Complex.norm_real,
         Real.norm_of_nonneg (Real.Gamma_pos_of_pos hr).le, Complex.norm_real,
         Real.norm_of_nonneg hr.le, Complex.arg_ofReal_of_nonneg hr.le] at h
-      simpa using h
+      simpa only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
+        show (1 : ℝ) / (6 * r) = (1 / 6 : ℝ) / r by ring] using h
     have hlog_div : Real.log (1 + u / t) = Real.log (t + u) - Real.log t := by
       rw [show 1 + u / t = (t + u) / t by field_simp, Real.log_div htu.ne' ht0.ne']
     have hdiff_eq :

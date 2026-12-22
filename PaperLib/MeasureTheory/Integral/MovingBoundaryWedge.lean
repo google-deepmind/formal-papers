@@ -179,7 +179,7 @@ theorem continuousOn_invFunOn_of_isCompact {X Y : Type*} [TopologicalSpace X] [T
     rw [h.symm_apply_apply]
     exact hinj.leftInvOn_invFunOn hx
   rw [hEq]
-  exact continuous_subtype_val.comp h.symm.continuous
+  exact continuous_subtypeVal.comp h.symm.continuous
 
 end MovingInterfaceChainRule
 

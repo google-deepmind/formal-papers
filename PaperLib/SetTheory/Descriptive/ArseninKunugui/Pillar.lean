@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.SetTheory.Descriptive.BorelUniformization
 public import Mathlib.Topology.MetricSpace.Polish
 
@@ -32,18 +31,23 @@ uniformization.
 - `Descriptive.arsenin_kunugui_uniformization`: the Arsenin–Kunugui Borel projection and
   uniformization theorem for Borel sets with $\sigma$-compact vertical sections on Polish Borel
   spaces.
+
+## References
+
+* Julius Lohmann, Bernhard Schmitzer, Benedikt Wirth, *Formulation of branched transport as
+  geometry optimization*, arXiv:2109.07820 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Descriptive
 
-/-- **The Arsenin–Kunugui Uniformization Theorem** (Arsenin 1940; Kunugui 1940; Brown–Purves 1973,
-*Ann. Statist.* 1, 902–912, Theorem 1; Kechris 1995, *Classical Descriptive Set Theory*,
-Theorem 35.46): if `U` and `V` are Polish Borel spaces and `E ⊆ U × V` is a Borel measurable set
-whose vertical sections `{v : V | (u, v) ∈ E}` are $\sigma$-compact for every `u : U`, then
-`Prod.fst '' E` is Borel measurable in `U` and `E` admits a Borel measurable uniformization
-`S ⊆ E`. -/
+/-- **The Arsenin–Kunugui Uniformization Theorem** (Arsenin 1940; Kunugui 1940;
+Brown–Purves 1973, *Ann. Statist.* 1, 902–912, Theorem 1; Kechris 1995, *Classical Descriptive
+Set Theory*, Theorem 35.46): if `U` and `V` are Polish spaces and `E ⊆ U × V` is a Borel
+measurable set whose vertical sections `{v : V | (u, v) ∈ E}` are $\sigma$-compact for every
+`u : U`, then `Prod.fst '' E` is Borel measurable in `U` and `E` admits a Borel measurable
+uniformization `S ⊆ E`. -/
 theorem arsenin_kunugui_uniformization
     {U V : Type*} [TopologicalSpace U] [PolishSpace U] [MeasurableSpace U] [BorelSpace U]
     [TopologicalSpace V] [PolishSpace V] [MeasurableSpace V] [BorelSpace V]

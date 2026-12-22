@@ -3,7 +3,7 @@ module
 public import PaperLib.Statistics.Asymptotic.WaldWilks.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 
-import PaperLib.Statistics.Asymptotic.MEstimator
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # Matrix Consistency and Quadratic Perturbation Equivalence for Score and Wilks Tests
@@ -39,6 +39,12 @@ noncentral chi-squared limit:
   `ProbabilityTheory.tendsto_measureReal_abs_wilksLRStat_sub_mahalanobisForm_ge`,
   `ProbabilityTheory.tendsto_measureReal_abs_raoScoreStat_sub_wilksLRStat_ge`,
   `ProbabilityTheory.tendstoInDistribution_mahalanobisForm_score_noncentralChiSquared`.
+
+## References
+
+* Narayanaswamy Balakrishnan, Elena Castilla, María Jaenada, Leandro Pardo, *Robust inference
+  for non-destructive one-shot device testing under step-stress model with exponential
+  lifetimes*, arXiv:2204.11560 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,10 +160,24 @@ theorem tendsto_measureReal_abs_inner_matrix_diff_ge
       {ω | ε ≤ |⟪X i ω, (A i ω).toEuclideanLin (X i ω)⟫ -
         ⟪X i ω, A₀.toEuclideanLin (X i ω)⟫|}) l (𝓝 0) := by
   rw [Metric.tendsto_nhds]; intro η hη
-  obtain ⟨R, hR1, hevR⟩ := hXZ.exists_eventually_measureReal_norm_ge_lt (half_pos hη)
+  obtain ⟨R₀, hevR₀⟩ :=
+    hXZ.exists_measure_nnnorm_ge_le (ENNReal.ofReal_pos.mpr (by positivity : 0 < η / 4))
+  let R : ℝ := (R₀ : ℝ) + 1
+  have hR_pos : 0 < R := by positivity
+  have hevR : ∀ᶠ i in l, (P i).real {ω | R ≤ ‖X i ω‖} < η / 2 :=
+    hevR₀.mono fun i hi ↦ by
+      have hsubR : {ω : Ω i | R ≤ ‖X i ω‖} ⊆ {ω : Ω i | R₀ ≤ ‖X i ω‖₊} := fun ω hω ↦ by
+        change R₀ ≤ ‖X i ω‖₊
+        rw [← NNReal.coe_le_coe, coe_nnNorm]
+        exact (le_add_of_nonneg_right zero_le_one).trans hω
+      calc
+        (P i).real {ω | R ≤ ‖X i ω‖} ≤ (P i).real {ω | R₀ ≤ ‖X i ω‖₊} :=
+          measureReal_mono hsubR
+        _ ≤ (ENNReal.ofReal (η / 4)).toReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hi
+        _ = η / 4 := ENNReal.toReal_ofReal (by positivity)
+        _ < η / 2 := by linarith
   let N : ℝ := (Fintype.card I₀ : ℝ) ^ 2 + 1
   have hN_pos : 0 < N := by positivity
-  have hR_pos : 0 < R := zero_lt_one.trans_le hR1
   let δ : ℝ := ε / (2 * R ^ 2 * N)
   have hδ_pos : 0 < δ := by positivity
   have hsum_tend : Tendsto (fun i ↦ ∑ p : I₀ × I₀,
@@ -241,11 +261,9 @@ theorem tendstoInDistribution_congr_target_law {ι E Ω₁ Ω₂ : Type*} {Ω : 
     [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {X : (i : ι) → Ω i → E} {Z₁ : Ω₁ → E} {Z₂ : Ω₂ → E} {l : Filter ι}
     (hZ₁ : AEMeasurable Z₁ P₁) (hZ₂ : AEMeasurable Z₂ P₂) (hmap : P₁.map Z₁ = P₂.map Z₂) :
-    TendstoInDistribution X l Z₁ P P₁ ↔ TendstoInDistribution X l Z₂ P P₂ := by
-  have hpm : (⟨P₁.map Z₁, inferInstance⟩ : ProbabilityMeasure E) = ⟨P₂.map Z₂, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective hmap
-  exact ⟨fun h ↦ ⟨h.forall_aemeasurable, hZ₂, hpm ▸ h.tendsto⟩,
-    fun h ↦ ⟨h.forall_aemeasurable, hZ₁, hpm.symm ▸ h.tendsto⟩⟩
+    TendstoInDistribution X l Z₁ P P₁ ↔ TendstoInDistribution X l Z₂ P P₂ :=
+  ⟨fun h ↦ h.congr_map h.forall_aemeasurable hZ₂ (.of_forall fun _ ↦ rfl) hmap,
+    fun h ↦ h.congr_map h.forall_aemeasurable hZ₁ (.of_forall fun _ ↦ rfl) hmap.symm⟩
 
 end QuadraticPerturbationHelpers
 
@@ -403,8 +421,8 @@ theorem tendstoInDistribution_mahalanobisForm_score_noncentralChiSquared
         Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec, WithLp.toLp_ofLp]
     rw [hcancel, real_inner_comm]
   rw [hncp] at hZ_law
-  exact (tendstoInDistribution_congr_target_law hZ_law.aemeasurable hW.aemeasurable
-    (hZ_law.map_eq.trans hW.map_eq.symm)).mp hQ_lim
+  exact hQ_lim.congr_map hQ_lim.forall_aemeasurable hW.aemeasurable (.of_forall fun _ ↦ rfl)
+    (hZ_law.map_eq.trans hW.map_eq.symm)
 
 end UnconditionalPerturbations
 

@@ -46,15 +46,15 @@ theorem mul_eq_zero_of_sq_mul_eq_zero_of_isReduced {A R : Type u} [CommRing A] [
   have hf_inj : Function.Injective f := by
     intro x y hxy
     apply Subtype.ext
-    have hdiff : b * (x.1 - y.1) = 0 := by
-      have h1 : b * x.1 = b * y.1 := congrArg Subtype.val hxy
+    have hdiff : b * (x.val - y.val) = 0 := by
+      have h1 : b * x.val = b * y.val := congrArg Subtype.val hxy
       rw [mul_sub, h1, sub_self]
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (x - y).2
-    have hsq : (x.1 - y.1) ^ 2 = 0 := by
-      have hxy' : x.1 - y.1 = b * c := hc
-      calc (x.1 - y.1) ^ 2 = (x.1 - y.1) * (x.1 - y.1) := pow_two _
-        _ = (b * c) * (x.1 - y.1) := by rw [hxy']
-        _ = c * (b * (x.1 - y.1)) := by ring
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (x - y).property
+    have hsq : (x.val - y.val) ^ 2 = 0 := by
+      have hxy' : x.val - y.val = b * c := hc
+      calc (x.val - y.val) ^ 2 = (x.val - y.val) * (x.val - y.val) := pow_two _
+        _ = (b * c) * (x.val - y.val) := by rw [hxy']
+        _ = c * (b * (x.val - y.val)) := by ring
         _ = 0 := by rw [hdiff, mul_zero]
     exact sub_eq_zero.mp (IsReduced.eq_zero _ ⟨2, hsq⟩)
   have hfR : Function.Injective (f.rTensor R) :=

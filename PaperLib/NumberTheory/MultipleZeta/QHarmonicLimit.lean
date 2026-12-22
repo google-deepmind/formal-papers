@@ -44,6 +44,12 @@ $z_n(\mathbf{s}; e^{2\pi i / n})$ as $n \to \infty$ over $\mathbb{C}$:
 - `MultipleZeta.cyclotomicQHarmonicLimit_one_witness`,
   `MultipleZeta.cyclotomicQHarmonicLimit_two_witness`,
   `MultipleZeta.cyclotomicQHarmonicLimit_three_witness`: concrete depth-$1$ witnesses
+
+## References
+
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,7 +326,7 @@ theorem norm_qInt_exp_ge {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k) (hkn : k ≤
         Complex.I * ((2 * Real.pi * r / n : ℝ) : ℂ) := by push_cast; ring
     rw [norm_sub_rev,
       show ζ ^ r = Complex.exp (Complex.I * ((2 * Real.pi * r / n : ℝ) : ℂ)) by
-        dsimp only [ζ]; rw [← Complex.exp_nat_mul, harg],
+        dsimp only [ζ]; rw [← Complex.exp_natCast_mul, harg],
       Complex.norm_exp_I_mul_ofReal_sub_one,
       show (2 * Real.pi * r / n) / 2 = Real.pi * r / n by ring, Real.norm_of_nonneg]
     have hpi_lt : Real.pi * r / n < Real.pi := by
@@ -480,34 +486,34 @@ theorem seqHarmonicSum_eq_reverse_shift {R : Type*} [CommRing R] (M : ℕ)
       fun _ ↦ by ext; simp, fun _ ↦ by ext; simp⟩
   let e : {u : Fin fs.reverse.length → Fin M // StrictAnti u} ≃
       {v : Fin gs.length → Fin M // StrictAnti v} :=
-    { toFun := fun u ↦ ⟨fun i ↦ ⟨M - 1 - (u.1 (eIdx.symm i) : ℕ), by
-          have := (u.1 (eIdx.symm i)).2; omega⟩,
+    { toFun := fun u ↦ ⟨fun i ↦ ⟨M - 1 - (u.val (eIdx.symm i) : ℕ), by
+          have := (u.val (eIdx.symm i)).isLt; omega⟩,
         fun i₁ i₂ hi ↦ Fin.mk_lt_mk.mpr (by
           have hrev : eIdx.symm i₂ < eIdx.symm i₁ := Fin.rev_lt_rev.mpr hi
-          have hu := u.2 hrev
-          have := (u.1 (eIdx.symm i₁)).2; have := (u.1 (eIdx.symm i₂)).2; omega)⟩
-      invFun := fun v ↦ ⟨fun j ↦ ⟨M - 1 - (v.1 (eIdx j) : ℕ), by
-          have := (v.1 (eIdx j)).2; omega⟩,
+          have hu := u.property hrev
+          have := (u.val (eIdx.symm i₁)).isLt; have := (u.val (eIdx.symm i₂)).isLt; omega)⟩
+      invFun := fun v ↦ ⟨fun j ↦ ⟨M - 1 - (v.val (eIdx j) : ℕ), by
+          have := (v.val (eIdx j)).isLt; omega⟩,
         fun j₁ j₂ hj ↦ Fin.mk_lt_mk.mpr (by
           have hrev : eIdx j₂ < eIdx j₁ := Fin.rev_lt_rev.mpr hj
-          have hv := v.2 hrev
-          have := (v.1 (eIdx j₁)).2; have := (v.1 (eIdx j₂)).2; omega)⟩
+          have hv := v.property hrev
+          have := (v.val (eIdx j₁)).isLt; have := (v.val (eIdx j₂)).isLt; omega)⟩
       left_inv := fun u ↦ Subtype.ext (funext fun j ↦ Fin.ext (by
-        dsimp only; rw [eIdx.symm_apply_apply]; have := (u.1 j).2; omega))
+        dsimp only; rw [eIdx.symm_apply_apply]; have := (u.val j).isLt; omega))
       right_inv := fun v ↦ Subtype.ext (funext fun i ↦ Fin.ext (by
-        dsimp only; rw [eIdx.apply_symm_apply]; have := (v.1 i).2; omega)) }
+        dsimp only; rw [eIdx.apply_symm_apply]; have := (v.val i).isLt; omega)) }
   refine Fintype.sum_equiv e _ _ fun u ↦ Fintype.prod_equiv eIdx _ _ fun j ↦ ?_
-  have hj : (j : ℕ) < fs.length := hrev_len ▸ j.2
-  have hev : ((e u).1 (eIdx j) : ℕ) + 1 = M + 1 - ((u.1 j : ℕ) + 1) := by
-    change (M - 1 - (u.1 (eIdx.symm (eIdx j)) : ℕ)) + 1 = M + 1 - ((u.1 j : ℕ) + 1)
-    rw [eIdx.symm_apply_apply]; have := (u.1 j).2; omega
+  have hj : (j : ℕ) < fs.length := hrev_len ▸ j.isLt
+  have hev : ((e u).val (eIdx j) : ℕ) + 1 = M + 1 - ((u.val j : ℕ) + 1) := by
+    change (M - 1 - (u.val (eIdx.symm (eIdx j)) : ℕ)) + 1 = M + 1 - ((u.val j : ℕ) + 1)
+    rw [eIdx.symm_apply_apply]; have := (u.val j).isLt; omega
   have heidx_eq : eIdx j = Fin.cast hlen ⟨fs.length - 1 - (j : ℕ), by omega⟩ := by
     ext; simp [eIdx]; omega
   rw [hev, heidx_eq]
   dsimp only [Fin.getElem_fin]
-  rw [List.getElem_reverse (h := j.2)]
-  exact hfg ⟨fs.length - 1 - (j : ℕ), by omega⟩ ((u.1 j : ℕ) + 1)
-    (Nat.succ_pos _) (u.1 j).2
+  rw [List.getElem_reverse (h := j.isLt)]
+  exact hfg ⟨fs.length - 1 - (j : ℕ), by omega⟩ ((u.val j : ℕ) + 1)
+    (Nat.succ_pos _) (u.val j).isLt
 
 end SharedAnalysisHelpers
 

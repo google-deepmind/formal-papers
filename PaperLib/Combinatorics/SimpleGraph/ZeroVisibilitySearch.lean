@@ -57,6 +57,12 @@ characterizations, and vertex-boundary lower-bound criteria on finite simple gra
   `SimpleGraph.inspectionNumber_bot`, `SimpleGraph.inspectionNumber_top`,
   `SimpleGraph.inspectionNumber_bot_unit`, `SimpleGraph.inspectionNumber_top_fin2`,
   `SimpleGraph.not_exists_intBoundaryFinset_lt_unit`
+
+## References
+
+* Athipatana Iamphongsai, Teeradej Kittipassorn, *An Isoperimetric Inequality and
+  Pursuit-Evasion Games on Triangular Grid Graphs*, arXiv:2312.12110 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -97,8 +97,8 @@ private theorem labelledCopyCount_congr_left {V₁ V₂ : Type*} [Fintype V₁] 
   rw [← H₁.card_injective_hom_eq_labelledCopyCount G,
     ← H₂.card_injective_hom_eq_labelledCopyCount G]
   refine Nat.card_congr
-    { toFun := fun ψ ↦ ⟨ψ.1.comp φ.symm.toHom, ψ.2.comp φ.symm.injective⟩
-      invFun := fun ψ ↦ ⟨ψ.1.comp φ.toHom, ψ.2.comp φ.injective⟩
+    { toFun := fun ψ ↦ ⟨ψ.val.comp φ.symm.toHom, ψ.property.comp φ.symm.injective⟩
+      invFun := fun ψ ↦ ⟨ψ.val.comp φ.toHom, ψ.property.comp φ.injective⟩
       left_inv := fun ψ ↦ Subtype.ext <| RelHom.ext fun v ↦ by simp
       right_inv := fun ψ ↦ Subtype.ext <| RelHom.ext fun v ↦ by simp }
 
@@ -109,8 +109,8 @@ private theorem labelledCopyCount_congr_right {W₁ W₂ : Type*} [Fintype W₁]
   rw [← H.card_injective_hom_eq_labelledCopyCount G₁,
     ← H.card_injective_hom_eq_labelledCopyCount G₂]
   refine Nat.card_congr
-    { toFun := fun ψ ↦ ⟨φ.toHom.comp ψ.1, φ.injective.comp ψ.2⟩
-      invFun := fun ψ ↦ ⟨φ.symm.toHom.comp ψ.1, φ.symm.injective.comp ψ.2⟩
+    { toFun := fun ψ ↦ ⟨φ.toHom.comp ψ.val, φ.injective.comp ψ.property⟩
+      invFun := fun ψ ↦ ⟨φ.symm.toHom.comp ψ.val, φ.symm.injective.comp ψ.property⟩
       left_inv := fun ψ ↦ Subtype.ext <| RelHom.ext fun v ↦ by simp
       right_inv := fun ψ ↦ Subtype.ext <| RelHom.ext fun v ↦ by simp }
 
@@ -200,7 +200,7 @@ private theorem sum_labelledCopyCount_comap_succAbove (H : SimpleGraph V) {n : �
           rcases hmem with ⟨j, hj⟩
           exact ⟨j, Subtype.ext hj⟩⟩
   have hsucc_symm : ∀ (i : Fin (n + 1)) (x : {x : Fin (n + 1) // x ≠ i}),
-      i.succAbove ((succEquiv i).symm x) = x.1 := fun i x ↦
+      i.succAbove ((succEquiv i).symm x) = x.val := fun i x ↦
     congrArg Subtype.val ((succEquiv i).apply_symm_apply x)
   let LHS := Σ i : Fin (n + 1), Copy H (G.comap i.succAbove)
   let RHS := {p : Copy H G × Fin (n + 1) // p.2 ∉ Set.range p.1}
@@ -237,7 +237,7 @@ private theorem sum_labelledCopyCount_comap_succAbove (H : SimpleGraph V) {n : �
     rw [← H.card_injective_hom_eq_labelledCopyCount, Nat.card_eq_fintype_card]
     exact Fintype.card_congr
       { toFun := fun c ↦ ⟨c.toHom, c.injective⟩
-        invFun := fun f ↦ ⟨f.1, f.2⟩
+        invFun := fun f ↦ ⟨f.val, f.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have hRHS : Fintype.card RHS = (n + 1 - Fintype.card V) * G.labelledCopyCount H := by
@@ -259,7 +259,7 @@ private theorem sum_labelledCopyCount_comap_succAbove (H : SimpleGraph V) {n : �
     rw [← H.card_injective_hom_eq_labelledCopyCount, Nat.card_eq_fintype_card]
     exact Fintype.card_congr
       { toFun := fun c ↦ ⟨c.toHom, c.injective⟩
-        invFun := fun f ↦ ⟨f.1, f.2⟩
+        invFun := fun f ↦ ⟨f.val, f.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [← hLHS, Fintype.card_congr heq, hRHS]
@@ -640,26 +640,26 @@ private theorem homDensity_finiteGraphGraphon_compl_eq_sum
           ⟨TauCeti.unitInterval.cellIdx n (x b), TauCeti.unitInterval.cellIdx_lt hn (x b)⟩
     · rw [ite_eq_left (hp_iff.2 h), ite_eq_left h]
     · rw [ite_eq_right (fun hp ↦ h (hp_iff.1 hp)), ite_eq_right h]
-  let f : (V → ℕ) → ℝ := fun ν ↦
-    by classical exact
-      if ∀ a b, H.Adj a b →
-        ∀ (ha : ν a < n) (hb : ν b < n), ¬ G.Adj ⟨ν a, ha⟩ ⟨ν b, hb⟩
-      then 1 else 0
+  have : NeZero n := ⟨hn.ne'⟩
+  let f : (V → Fin n) → ℝ := fun ψ ↦
+    by classical exact if ∀ a b, H.Adj a b → ¬ G.Adj (ψ a) (ψ b) then 1 else 0
   have hf_cell : ∀ x : V → I,
       ∏ e ∈ H.edgeFinset, edgeFactor (finiteGraphGraphon G).compl x e =
-        f (fun v ↦ TauCeti.unitInterval.cellIdx n (x v)) := by
+        f (fun v ↦ TauCeti.unitInterval.cellFin n (x v)) := by
     intro x
     rw [hprod x]
     dsimp only [f]
-    refine if_congr ⟨fun h a b hab _ _ ↦ h a b hab, fun h a b hab ↦ h a b hab _ _⟩ rfl rfl
+    refine if_congr (forall₂_congr fun a b ↦ imp_congr_right fun _ ↦ ?_) rfl rfl
+    have hcell (v : V) :
+        (⟨TauCeti.unitInterval.cellIdx n (x v), TauCeti.unitInterval.cellIdx_lt hn (x v)⟩ :
+          Fin n) = TauCeti.unitInterval.cellFin n (x v) :=
+      Fin.ext (TauCeti.unitInterval.coe_cellFin (x v)).symm
+    rw [hcell a, hcell b]
   rw [homDensity_def, integral_congr_ae (ae_of_all _ hf_cell),
-    TauCeti.unitInterval.integral_pi_comp_cellIdx_eq_inv_smul_sum (V := V) hn f,
+    TauCeti.unitInterval.integral_pi_comp_cellFin_eq_inv_smul_sum (V := V) f,
     smul_eq_mul, inv_mul_eq_div]
   congr 1
-  refine Finset.sum_congr (by ext ψ; simp) fun ψ _ ↦ ?_
-  dsimp only [f]
-  refine if_congr ?_ rfl rfl
-  exact ⟨fun h a b hab ↦ h a b hab (ψ a).isLt (ψ b).isLt, fun h a b hab _ _ ↦ h a b hab⟩
+  exact Finset.sum_congr (by ext ψ; simp) fun _ _ ↦ rfl
 
 private theorem card_not_injective_fun_fin_le [DecidableEq V] (n : ℕ) :
     (Finset.univ.filter fun ψ : V → Fin n ↦ ¬ Function.Injective ψ).card ≤
@@ -691,13 +691,13 @@ private theorem card_not_injective_fun_fin_le [DecidableEq V] (n : ℕ) :
     have hinj_rest : Function.Injective
         (fun ψ : {ψ : V → Fin n // ∀ x ∈ ({a, b} : Finset V),
             ∀ y ∈ ({a, b} : Finset V), ψ x = ψ y} ↦
-          fun v : rest ↦ ψ.1 v.1) := by
+          fun v : rest ↦ ψ.val v.val) := by
       intro ψ₁ ψ₂ h
       refine Subtype.ext (funext fun v ↦ ?_)
       by_cases hvb : v = b
-      · have h1 := ψ₁.2 b (by simp) a (by simp)
-        have h2 := ψ₂.2 b (by simp) a (by simp)
-        have ha : ψ₁.1 a = ψ₂.1 a := congrFun h ⟨a, hab⟩
+      · have h1 := ψ₁.property b (by simp) a (by simp)
+        have h2 := ψ₂.property b (by simp) a (by simp)
+        have ha : ψ₁.val a = ψ₂.val a := congrFun h ⟨a, hab⟩
         rw [hvb, h1, h2, ha]
       · exact congrFun h ⟨v, hvb⟩
     calc (Finset.univ.filter fun ψ : V → Fin n ↦

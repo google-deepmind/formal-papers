@@ -87,6 +87,11 @@ C⋆-algebra regime:
   `ContinuousLinearMap.not_sq_le_sq_euclideanFinTwo`,
   `ContinuousLinearMap.not_midpoint_cube_le_euclideanFinTwo`: infinite-dimensional and `2 × 2`
   sharpness witnesses.
+
+## References
+
+* Frank Hansen, *A note on the parallel sum*, arXiv:2107.07935 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -1129,12 +1134,11 @@ private def diagInvSuccLp (𝕜 : Type*) [RCLike 𝕜] :
     { toFun x := ⟨fun n : ℕ ↦ ((((n : ℝ) + 1)⁻¹ : ℝ) : 𝕜) * x n, diagInvSucc_memℓp 𝕜 x⟩
       map_add' x y := by
         ext n
-        dsimp only
-        rw [lp.coeFn_add, lp.coeFn_add, Pi.add_apply, Pi.add_apply, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, mul_add]
       map_smul' c x := by
         ext n
-        dsimp only
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm] }
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, lp.coe_mk, smul_eq_mul,
+          mul_left_comm] }
     1 fun x ↦ by
       let y : lp (fun _ : ℕ ↦ 𝕜) 2 :=
         ⟨fun n : ℕ ↦ ((((n : ℝ) + 1)⁻¹ : ℝ) : 𝕜) * x n, diagInvSucc_memℓp 𝕜 x⟩

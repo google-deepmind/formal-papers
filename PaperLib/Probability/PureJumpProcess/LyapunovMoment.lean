@@ -51,6 +51,12 @@ approximation, and Dynkin's formula for countable-state pure-jump Markov process
 * `yuleJumpMap`, `yuleJumpRate`, `not_bddAbove_totalJumpRate_yule`,
   `ae_tendsto_jumpTime_nhds_top_yule`, `ae_jumpCountAt_lt_top_yule`,
   `integral_jumpProcess_yule_le`, `integral_jumpProcess_yule_dynkin`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +83,7 @@ private lemma hasDerivAt_exp_smul_jumpOpMatrix_mulVec [Fintype S] [DecidableEq S
       fun r ↦ ∑ y : S, NormedSpace.exp (r • Q) x₀ y * f y from
     funext fun _ ↦ by simp [Matrix.mulVec, dotProduct]]
   refine (HasDerivAt.fun_sum fun y _ ↦
-    (Matrix.hasDerivAt_exp_smul_const_apply Q s x₀ y).mul_const (f y)).congr_deriv ?_
+    (Matrix.hasDerivAt_exp_smul_apply Q x₀ y s).mul_const (f y)).congr_deriv ?_
   rw [show (∑ y : S, (NormedSpace.exp (s • Q) * Q) x₀ y * f y) =
       ((NormedSpace.exp (s • Q) * Q) *ᵥ f) x₀ from by simp [Matrix.mulVec, dotProduct],
     ← Matrix.mulVec_mulVec, jumpOpMatrix_mulVec]
@@ -158,78 +164,78 @@ section LyapunovCountable
 variable {S ι : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [Fintype ι]
 
 private def liftDplusPath {Dplus : Set S} (ω : ℕ → ↥Dplus × ℝ≥0∞) : ℕ → S × ℝ≥0∞ :=
-  fun n ↦ ((ω n).1.1, (ω n).2)
+  fun n ↦ ((ω n).1.val, (ω n).2)
 
 omit [Countable S] [MeasurableSingletonClass S] [Fintype ι] in
 private lemma measurable_liftDplusPath {Dplus : Set S} :
     Measurable (liftDplusPath (Dplus := Dplus)) :=
   measurable_pi_iff.mpr fun n ↦
-    (measurable_subtype_coe.comp (measurable_fst.comp (measurable_pi_apply n))).prodMk
+    (measurable_subtypeVal.comp (measurable_fst.comp (measurable_pi_apply n))).prodMk
       (measurable_snd.comp (measurable_pi_apply n))
 
 private lemma map_liftDplusPath_jumpChainLaw {D Dplus : Set S}
     {Δ : ι → S → S} (hmap : ∀ i, ∀ x ∈ D, Δ i x ∈ Dplus) {Φ : ι → S → ℝ}
     (hΦ : ∀ i x, 0 ≤ Φ i x) {x₀ : S} (hx₀ : x₀ ∈ Dplus) :
     let Δsub : ι → ↥Dplus → ↥Dplus :=
-      fun i z ↦ by classical exact if hz : z.1 ∈ D then ⟨Δ i z.1, hmap i z.1 hz⟩ else z
-    let Φsub : ι → ↥Dplus → ℝ := fun i z ↦ stoppedJumpRate D Φ i z.1
+      fun i z ↦ by classical exact if hz : z.val ∈ D then ⟨Δ i z.val, hmap i z.val hz⟩ else z
+    let Φsub : ι → ↥Dplus → ℝ := fun i z ↦ stoppedJumpRate D Φ i z.val
     (jumpChainLaw Δsub Φsub ⟨x₀, hx₀⟩).map liftDplusPath =
       jumpChainLaw Δ (stoppedJumpRate D Φ) x₀ := by
   classical
   intro Δsub Φsub
   let f : ↥Dplus × ℝ≥0∞ → S × ℝ≥0∞ := Prod.map Subtype.val id
-  have hf : Measurable f := measurable_subtype_coe.prodMap measurable_id
+  have hf : Measurable f := measurable_subtypeVal.prodMap measurable_id
   have hstep : ∀ s : ↥Dplus × ℝ≥0∞,
       (jumpChainKernel Δsub Φsub s).map f =
         jumpChainKernel Δ (stoppedJumpRate D Φ) (f s) := fun s ↦ by
     rw [jumpChainKernel_apply, jumpChainKernel_apply]
     have : IsProbabilityMeasure ((jumpStepKernel Δsub Φsub s.1).map Subtype.val) :=
       isProbabilityMeasure_iff.mpr (by
-        rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, Set.preimage_univ,
+        rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, Set.preimage_univ,
           measure_univ])
     have hprod : ((jumpStepKernel Δsub Φsub s.1).prod (waitingKernel Φsub s.1)).map f =
         ((jumpStepKernel Δsub Φsub s.1).map Subtype.val).prod (waitingKernel Φsub s.1) := by
       refine (Measure.prod_eq fun A B hA hB ↦ ?_).symm
       rw [Measure.map_apply hf (hA.prod hB),
         show f ⁻¹' (A ×ˢ B) = (Subtype.val ⁻¹' A) ×ˢ B from rfl,
-        Measure.prod_prod, Measure.map_apply measurable_subtype_coe hA]
+        Measure.prod_prod, Measure.map_apply measurable_subtypeVal hA]
     dsimp only [f] at hprod ⊢
     rw [hprod]
     dsimp only [Prod.map_fst, Prod.map_snd, id_eq]
     congr 1
     refine Measure.ext_of_singleton fun y ↦ ?_
-    rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton y)]
-    have h0_sub : ∀ i, 0 ≤ Φsub i s.1 := fun i ↦ stoppedJumpRate_nonneg hΦ i s.1.1
-    have h0 : ∀ i, 0 ≤ stoppedJumpRate D Φ i s.1.1 := fun i ↦ stoppedJumpRate_nonneg hΦ i s.1.1
+    rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton y)]
+    have h0_sub : ∀ i, 0 ≤ Φsub i s.1 := fun i ↦ stoppedJumpRate_nonneg hΦ i s.1.val
+    have h0 : ∀ i, 0 ≤ stoppedJumpRate D Φ i s.1.val := fun i ↦ stoppedJumpRate_nonneg hΦ i s.1.val
     by_cases hy : y ∈ Dplus
     · rw [show Subtype.val ⁻¹' ({y} : Set S) = ({⟨y, hy⟩} : Set ↥Dplus) from by
           ext z; simp [Subtype.ext_iff],
         jumpStepKernel_apply_singleton h0_sub ⟨y, hy⟩, jumpStepKernel_apply_singleton h0 y,
-        show totalJumpRate Φsub s.1 = totalJumpRate (stoppedJumpRate D Φ) s.1.1 from rfl]
-      by_cases hpos : 0 < totalJumpRate (stoppedJumpRate D Φ) s.1.1
-      · have hsD : s.1.1 ∈ D := by
+        show totalJumpRate Φsub s.1 = totalJumpRate (stoppedJumpRate D Φ) s.1.val from rfl]
+      by_cases hpos : 0 < totalJumpRate (stoppedJumpRate D Φ) s.1.val
+      · have hsD : s.1.val ∈ D := by
           by_contra hnot
           exact (lt_irrefl 0) (totalJumpRate_stoppedJumpRate_of_notMem Φ hnot ▸ hpos)
         rw [ite_eq_left hpos, ite_eq_left hpos]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hΔeq : (Δsub i s.1 = ⟨y, hy⟩) ↔ (Δ i s.1.1 = y) := by
+        have hΔeq : (Δsub i s.1 = ⟨y, hy⟩) ↔ (Δ i s.1.val = y) := by
           simp [Δsub, hsD, Subtype.ext_iff]
-        by_cases hiy : Δ i s.1.1 = y
+        by_cases hiy : Δ i s.1.val = y
         · rw [ite_eq_left (hΔeq.mpr hiy), ite_eq_left hiy]
         · rw [ite_eq_right (mt hΔeq.mp hiy), ite_eq_right hiy]
       · simp only [ite_eq_right hpos, Measure.dirac_apply' _ (measurableSet_singleton _),
           Set.indicator_apply, Set.mem_singleton_iff, Subtype.ext_iff, Pi.one_apply]
     · rw [show Subtype.val ⁻¹' ({y} : Set S) = (∅ : Set ↥Dplus) from by
-          ext z; simp [show z.1 ≠ y from fun h ↦ hy (h ▸ z.2)],
+          ext z; simp [show z.val ≠ y from fun h ↦ hy (h ▸ z.property)],
         measure_empty, jumpStepKernel_apply_singleton h0 y]
       split_ifs with hpos
-      · have hsD : s.1.1 ∈ D := by
+      · have hsD : s.1.val ∈ D := by
           by_contra hnot
           exact (lt_irrefl 0) (totalJumpRate_stoppedJumpRate_of_notMem Φ hnot ▸ hpos)
         symm; refine Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun hiy ↦ hy ?_
-        rw [← hiy]; exact hmap i s.1.1 hsD
+        rw [← hiy]; exact hmap i s.1.val hsD
       · rw [Measure.dirac_apply' _ (measurableSet_singleton y)]
-        simp [show y ≠ s.1.1 from fun h ↦ hy (h ▸ s.1.2)]
+        simp [show y ≠ s.1.val from fun h ↦ hy (h ▸ s.1.property)]
   rw [jumpChainLaw_def, jumpChainLaw_def]
   have hcomp := Measure.markovChainLaw_map_comp
     (Measure.dirac (⟨x₀, hx₀⟩, (0 : ℝ≥0∞))) (jumpChainKernel Δsub Φsub)
@@ -288,20 +294,20 @@ private lemma stoppedJumpRate_finite_set_props {D : Set S} (hD_fin : D.Finite)
     Set.mem_union_right _ (Set.mem_biUnion hx (Set.mem_iUnion.mpr ⟨i, rfl⟩))
   have hx₀ : x₀ ∈ Dplus := Set.subset_union_left hx₀D
   let Δsub : ι → ↥Dplus → ↥Dplus :=
-    fun i z ↦ if hz : z.1 ∈ D then ⟨Δ i z.1, hmap i z.1 hz⟩ else z
-  let Φsub : ι → ↥Dplus → ℝ := fun i z ↦ stoppedJumpRate D Φ i z.1
+    fun i z ↦ if hz : z.val ∈ D then ⟨Δ i z.val, hmap i z.val hz⟩ else z
+  let Φsub : ι → ↥Dplus → ℝ := fun i z ↦ stoppedJumpRate D Φ i z.val
   let P_sub := jumpChainLaw Δsub Φsub ⟨x₀, hx₀⟩
-  have hΦsub : ∀ i z, 0 ≤ Φsub i z := fun i z ↦ stoppedJumpRate_nonneg hΦ i z.1
+  have hΦsub : ∀ i z, 0 ≤ Φsub i z := fun i z ↦ stoppedJumpRate_nonneg hΦ i z.val
   have hlaw : P_sub.map liftDplusPath = P_stop := map_liftDplusPath_jumpChainLaw hmap hΦ hx₀
   have hint_eq : ∀ (h : S → ℝ) (t : ℝ≥0),
-      ∫ ω, h (jumpProcess ω t) ∂P_stop = ∫ ω, h (jumpProcess ω t).1 ∂P_sub := fun h t ↦ by
+      ∫ ω, h (jumpProcess ω t) ∂P_stop = ∫ ω, h (jumpProcess ω t).val ∂P_sub := fun h t ↦ by
     rw [← hlaw]
     exact integral_map measurable_liftDplusPath.aemeasurable
       ((measurable_of_countable h).comp (measurable_jumpProcess t)).aestronglyMeasurable
   have hJ_eq : ∀ (h : S → ℝ) (z : ↥Dplus),
-      jumpOp Δsub Φsub (fun y : ↥Dplus ↦ h y.1) z = jumpOp Δ (stoppedJumpRate D Φ) h z.1 :=
+      jumpOp Δsub Φsub (fun y : ↥Dplus ↦ h y.val) z = jumpOp Δ (stoppedJumpRate D Φ) h z.val :=
     fun h z ↦ by
-      by_cases hz : z.1 ∈ D
+      by_cases hz : z.val ∈ D
       · simp only [jumpOp_apply, Φsub, stoppedJumpRate_of_mem Φ _ hz, Δsub, dite_eq_left hz]
       · simp [jumpOp_apply, Φsub, hz]
   refine ⟨?_, ?_, ?_⟩
@@ -321,12 +327,12 @@ private lemma stoppedJumpRate_finite_set_props {D : Set S} (hD_fin : D.Finite)
     rw [Measure.map_apply measurable_liftDplusPath hm_set.compl]
     exact ae_iff.mp ((ae_jumpCountAt_lt_top_of_finite Δsub Φsub ⟨x₀, hx₀⟩).mono fun _ hω ↦ hω)
   · intro V c T hV hc hdrift
-    let Vsub : ↥Dplus → ℝ := fun z ↦ V z.1
+    let Vsub : ↥Dplus → ℝ := fun z ↦ V z.val
     have hdrift_sub : ∀ z : ↥Dplus, jumpOp Δsub Φsub Vsub z ≤ c * Vsub z := fun z ↦ by
       rw [hJ_eq V z]
-      by_cases hz : z.1 ∈ D
-      · rw [jumpOp_stoppedJumpRate_of_mem (fun _ _ _ ↦ rfl) Φ V hz]; exact hdrift z.1 hz
-      · rw [jumpOp_stoppedJumpRate_of_notMem Δ Φ V hz]; exact mul_nonneg hc (hV z.1)
+      by_cases hz : z.val ∈ D
+      · rw [jumpOp_stoppedJumpRate_of_mem (fun _ _ _ ↦ rfl) Φ V hz]; exact hdrift z.val hz
+      · rw [jumpOp_stoppedJumpRate_of_notMem Δ Φ V hz]; exact mul_nonneg hc (hV z.val)
     have hint_sub : Integrable (fun ω ↦ Vsub (jumpProcess ω T)) P_sub := by
       let M : ℝ := Finset.univ.sup' ⟨⟨x₀, hx₀⟩, Finset.mem_univ _⟩ fun z ↦ |Vsub z|
       exact Integrable.mono' (integrable_const M)
@@ -341,7 +347,7 @@ private lemma stoppedJumpRate_finite_set_props {D : Set S} (hD_fin : D.Finite)
       (hint_eq V T).trans_le (integral_jumpProcess_le_of_finite_drift Δsub hΦsub hdrift_sub T
         ⟨x₀, hx₀⟩)⟩
   · intro f T
-    let fsub : ↥Dplus → ℝ := fun z ↦ f z.1
+    let fsub : ↥Dplus → ℝ := fun z ↦ f z.val
     have hRHS_eq : ∀ s : ℝ,
         (∫ ω, jumpOp Δ (stoppedJumpRate D Φ) f (jumpProcess ω s.toNNReal) ∂P_stop) =
           ∫ ω, jumpOp Δsub Φsub fsub (jumpProcess ω s.toNNReal) ∂P_sub := fun s ↦

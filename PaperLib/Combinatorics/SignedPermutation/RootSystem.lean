@@ -1,14 +1,18 @@
 module
 
 public import PaperLib.Combinatorics.SignedPermutation.FlagMajorIndex
+public import PaperLib.Combinatorics.SignedPermutation.Coxeter
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Euclidean Reflection Representation and Type-$B_n$ Root System of Signed Permutations
 
-This module constructs the canonical simple generators, semidirect normal form, faithful orthogonal
-Euclidean representation, type-$B_n$ root system, root-inversion length function, simple-root step
-law, exchange condition, and central longest element of the hyperoctahedral group `SignedPerm n`
+This module constructs the faithful orthogonal Euclidean representation, type-$B_n$ root system,
+root-inversion length function (shown equal to `SignedPerm.invCount`), simple-root step law,
+exchange condition, and semidirect/flag factorizations for the canonical Coxeter generators
+(`SignedPerm.signFlip := SignedPerm.flipGen`, `SignedPerm.adjTransp := SignedPerm.swapGen`,
+`SignedPerm.simpleGen := SignedPerm.coxeterSimpleRev`,
+`SignedPerm.longestElem := SignedPerm.longestElement`) of the hyperoctahedral group `SignedPerm n`
 ($B_n \cong C_2 \wr S_n$).
 
 ## Main declarations
@@ -29,9 +33,9 @@ law, exchange condition, and central longest element of the hyperoctahedral grou
   `SignedPerm.toEuclideanLin_adjTransp_eq_reflection`: faithful orthogonal action on
   `EuclideanSpace ℝ (Fin n)` and hyperplane reflection realization of generators.
 - `SignedPerm.posRoots`, `SignedPerm.negRoots`, `SignedPerm.allRoots`, `SignedPerm.rootLength`,
-  `SignedPerm.rootLength_eq_combinatorial`: type-$B_n$ positive, negative, and full root sets of
-  cardinalities $n^2$, $n^2$, and $2n^2$, root-inversion length $L(w) = |w(\Psi^+) \cap \Psi^-|$,
-  and signed-value inversion formulas.
+  `SignedPerm.rootLength_eq_combinatorial`, `SignedPerm.rootLength_eq_invCount`: type-$B_n$
+  positive, negative, and full root sets of cardinalities $n^2$, $n^2$, and $2n^2$, root-inversion
+  length $L(w) = |w(\Psi^+) \cap \Psi^-|$, and identification with `SignedPerm.invCount`.
 - `SignedPerm.simpleRoot`, `SignedPerm.image_toEuclideanLin_simpleGen_erase`,
   `SignedPerm.rootLength_mul_simpleGen_of_mem_posRoots`,
   `SignedPerm.rootLength_mul_simpleGen_of_mem_negRoots`,
@@ -39,9 +43,14 @@ law, exchange condition, and central longest element of the hyperoctahedral grou
   `SignedPerm.exists_eraseIdx_of_rootLength_mul_simpleGen_lt`,
   `SignedPerm.rootLength_longestElem`, `SignedPerm.rootLength_eq_sq_iff`: simple roots, step law,
   reduced words, exchange condition, and longest-element length laws.
+
+## References
+
+* Hasan Arslan, Alnour Altoum, Hilal Karakus Arslan, *An Inversion Statistic on the
+  Hyperoctahedral Group*, arXiv:2307.05198 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SignedPerm
 
@@ -51,13 +60,18 @@ variable {n : ℕ}
 
 /-- The `k`-th coordinate sign-flip $t_k \in B_n$, fixing all coordinates as a permutation and
 negating the sign solely at `k`. -/
-def signFlip {n : ℕ} (k : Fin n) : SignedPerm n := ⟨1, fun m ↦ m == k⟩
+@[expose] def signFlip {n : ℕ} (k : Fin n) : SignedPerm n := flipGen k
 
-lemma signFlip_def (k : Fin n) : signFlip k = ⟨1, fun m ↦ m == k⟩ := rfl
+lemma signFlip_def (k : Fin n) : signFlip k = ⟨1, fun m ↦ m == k⟩ := by
+  refine SignedPerm.ext rfl (funext fun m ↦ ?_)
+  change decide (m = k) = (m == k)
+  by_cases h : m = k <;> simp [h]
 
 @[simp, grind =] lemma signFlip_perm (k : Fin n) : (signFlip k).perm = 1 := rfl
 
-@[simp, grind =] lemma signFlip_sign (k m : Fin n) : (signFlip k).sign m = (m == k) := rfl
+@[simp, grind =] lemma signFlip_sign (k m : Fin n) : (signFlip k).sign m = (m == k) := by
+  change decide (m = k) = (m == k)
+  by_cases h : m = k <;> simp [h]
 
 /-- `signFlip k` coincides with the length-`1` signed interval reversal `signedRevRange k k`. -/
 theorem signFlip_eq_signedRevRange (k : Fin n) : signFlip k = signedRevRange k k := by
@@ -69,20 +83,20 @@ theorem signFlip_eq_signedRevRange (k : Fin n) : signFlip k = signedRevRange k k
     exact fun hk ↦ h hk.symm
 
 /-- Every coordinate sign-flip `signFlip k` is an involution in `SignedPerm n`. -/
-@[simp] theorem signFlip_mul_self (k : Fin n) : signFlip k * signFlip k = 1 := by
-  rw [signFlip_eq_signedRevRange, signedRevRange_mul_self]
+@[simp] theorem signFlip_mul_self (k : Fin n) : signFlip k * signFlip k = 1 :=
+  flipGen_mul_self k
 
 @[simp] theorem signFlip_inv (k : Fin n) : (signFlip k)⁻¹ = signFlip k :=
-  inv_eq_iff_mul_eq_one.mpr (signFlip_mul_self k)
+  flipGen_inv k
 
 /-- Coordinate sign-flips pairwise commute in `SignedPerm n`. -/
 theorem signFlip_comm (k l : Fin n) : signFlip k * signFlip l = signFlip l * signFlip k :=
-  SignedPerm.ext (by simp) (funext fun _ ↦ by simp [Bool.xor_comm])
+  flipGen_comm k l
 
 /-- Signed integer sequence of `signFlip k`, negating entry `k + 1` at `k` and fixing all others. -/
 theorem signedVal_signFlip (k m : Fin n) :
-    (signFlip k).signedVal m = if m = k then -((m.val : ℤ) + 1) else (m.val : ℤ) + 1 := by
-  rw [signedVal_def]; by_cases h : m = k <;> simp [h]
+    (signFlip k).signedVal m = if m = k then -((m.val : ℤ) + 1) else (m.val : ℤ) + 1 :=
+  signedVal_flipGen k m
 
 /-- Conjugating `signFlip k` by `permEmbedHom n β` yields `signFlip (β k)`. -/
 theorem permEmbedHom_mul_signFlip_mul_inv (β : Equiv.Perm (Fin n)) (k : Fin n) :
@@ -126,7 +140,7 @@ private lemma listProd_signFlip_pow_sign (r : Fin n → ℕ) :
       by_cases ho : Odd (r k) <;> simp [ho, hmk, hbeq]
 
 /-- Ordered product $\prod_{k=0}^{n-1} t_k^{r_k} \in B_n$ of coordinate sign-flip powers. -/
-def signProd {n : ℕ} (r : Fin n → ℕ) : SignedPerm n :=
+@[expose] def signProd {n : ℕ} (r : Fin n → ℕ) : SignedPerm n :=
   ((List.finRange n).map fun k ↦ signFlip k ^ r k).prod
 
 lemma signProd_def (r : Fin n → ℕ) :
@@ -173,11 +187,11 @@ theorem eq_permEmbedHom_mul_signProd_iff {w : SignedPerm n} {β : Equiv.Perm (Fi
   · rintro ⟨rfl, hrw⟩; rw [funext hrw]; exact self_eq_permEmbedHom_mul_signProd w
 
 /-- The `i`-th adjacent transposition $s_i = \iota((i\;\; i + 1)) \in B_n$ for `i : Fin (n - 1)`. -/
-def adjTransp {n : ℕ} (i : Fin (n - 1)) : SignedPerm n :=
-  permEmbedHom n (Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
+@[expose] def adjTransp {n : ℕ} (i : Fin (n - 1)) : SignedPerm n := swapGen i
 
 lemma adjTransp_def (i : Fin (n - 1)) :
-    adjTransp i = permEmbedHom n (Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) := rfl
+    adjTransp i = permEmbedHom n (Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) := by
+  refine SignedPerm.ext (by simp [adjTransp]) (funext fun k ↦ by simp [adjTransp])
 
 @[simp, grind =] lemma adjTransp_perm (i : Fin (n - 1)) :
     (adjTransp i).perm = Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ := rfl
@@ -186,19 +200,19 @@ lemma adjTransp_def (i : Fin (n - 1)) :
     (adjTransp i).sign k = false := rfl
 
 /-- Every adjacent transposition `adjTransp i` is an involution in `SignedPerm n`. -/
-@[simp] theorem adjTransp_mul_self (i : Fin (n - 1)) : adjTransp i * adjTransp i = 1 := by
-  rw [adjTransp_def, ← map_mul, Equiv.swap_mul_self, map_one]
+@[simp] theorem adjTransp_mul_self (i : Fin (n - 1)) : adjTransp i * adjTransp i = 1 :=
+  swapGen_mul_self i
 
 @[simp] theorem adjTransp_inv (i : Fin (n - 1)) : (adjTransp i)⁻¹ = adjTransp i :=
-  inv_eq_iff_mul_eq_one.mpr (adjTransp_mul_self i)
+  swapGen_inv i
 
 /-- Conjugating `signFlip i` by `adjTransp i` yields `signFlip (i + 1)`: $s_i t_i s_i = t_{i+1}$. -/
 theorem adjTransp_mul_signFlip_mul_adjTransp (i : Fin (n - 1)) :
     adjTransp i * signFlip ⟨i.val, by omega⟩ * adjTransp i = signFlip ⟨i.val + 1, by omega⟩ := by
-  calc adjTransp i * signFlip ⟨i.val, by omega⟩ * adjTransp i
-      = adjTransp i * signFlip ⟨i.val, by omega⟩ * (adjTransp i)⁻¹ := by rw [adjTransp_inv]
-    _ = signFlip ⟨i.val + 1, by omega⟩ := by
-        rw [adjTransp_def, permEmbedHom_mul_signFlip_mul_inv, Equiv.swap_apply_left]
+  rw [adjTransp, signFlip, signFlip, swapGen_conj_flipGen]
+  congr 1
+  ext
+  simp
 
 private def adjTranspOfNat (n m : ℕ) : SignedPerm n :=
   if h : m < n - 1 then adjTransp ⟨m, h⟩ else 1
@@ -209,9 +223,9 @@ private lemma attach_reverse_range_adjTransp {k : ℕ} (hk : k < n) :
           have := List.mem_range.mp (List.mem_reverse.mp hm); omega⟩)) =
       (List.range k).reverse.map (adjTranspOfNat n) := by
   have hfn : (fun x : {m // m ∈ (List.range k).reverse} ↦
-      adjTransp (n := n) ⟨x.1, by
-        have := List.mem_range.mp (List.mem_reverse.mp x.2); omega⟩) =
-      fun x ↦ adjTranspOfNat n x.1 := by
+      adjTransp (n := n) ⟨x.val, by
+        have := List.mem_range.mp (List.mem_reverse.mp x.property); omega⟩) =
+      fun x ↦ adjTranspOfNat n x.val := by
     funext ⟨m, hm⟩
     have hlt : m < n - 1 := by have := List.mem_range.mp (List.mem_reverse.mp hm); omega
     simp [adjTranspOfNat, hlt]
@@ -222,8 +236,8 @@ private lemma attach_range_adjTransp {k : ℕ} (hk : k < n) :
         adjTransp (n := n) ⟨m, by have := List.mem_range.mp hm; omega⟩)) =
       (List.range k).map (adjTranspOfNat n) := by
   have hfn : (fun x : {m // m ∈ List.range k} ↦
-      adjTransp (n := n) ⟨x.1, by have := List.mem_range.mp x.2; omega⟩) =
-      fun x ↦ adjTranspOfNat n x.1 := by
+      adjTransp (n := n) ⟨x.val, by have := List.mem_range.mp x.property; omega⟩) =
+      fun x ↦ adjTranspOfNat n x.val := by
     funext ⟨m, hm⟩
     have hlt : m < n - 1 := by have := List.mem_range.mp hm; omega
     simp [adjTranspOfNat, hlt]
@@ -264,66 +278,48 @@ theorem signFlip_eq_listProd_conj (k : Fin n) :
 
 /-- The `k`-th canonical simple Coxeter generator of `SignedPerm n`: `signFlip 0` ($t_0$) at
 `k = 0`, and `adjTransp (k - 1)` ($s_{k-1}$) for `k ≥ 1`. -/
-def simpleGen {n : ℕ} (k : Fin n) : SignedPerm n :=
-  if hk : k.val = 0 then signFlip ⟨0, Nat.zero_lt_of_lt k.isLt⟩
-  else adjTransp ⟨k.val - 1, by omega⟩
+@[expose] def simpleGen {n : ℕ} (k : Fin n) : SignedPerm n := coxeterSimpleRev k
 
 lemma simpleGen_def (k : Fin n) :
     simpleGen k =
       if hk : k.val = 0 then signFlip ⟨0, Nat.zero_lt_of_lt k.isLt⟩
-      else adjTransp ⟨k.val - 1, by omega⟩ := rfl
+      else adjTransp ⟨k.val - 1, by omega⟩ := by
+  cases n with
+  | zero => exact k.elim0
+  | succ m =>
+    cases k using Fin.cases with
+    | zero => simp [simpleGen, signFlip]
+    | succ i => simp [simpleGen, adjTransp]
 
 /-- At index `0`, `simpleGen` is `signFlip 0`. -/
 theorem simpleGen_zero (hn : 0 < n) : simpleGen ⟨0, hn⟩ = signFlip ⟨0, hn⟩ := by
-  simp [simpleGen_def]
+  cases n with
+  | zero => omega
+  | succ m => exact rfl
 
 /-- At index `i + 1`, `simpleGen` is `adjTransp i`. -/
 theorem simpleGen_succ (i : Fin (n - 1)) : simpleGen ⟨i.val + 1, by omega⟩ = adjTransp i := by
-  simp [simpleGen_def]
+  cases n with
+  | zero => exact i.elim0
+  | succ m => exact coxeterSimpleRev_succ i
 
 /-- Every simple generator `simpleGen k` is an involution in `SignedPerm n`. -/
-@[simp] theorem simpleGen_mul_self (k : Fin n) : simpleGen k * simpleGen k = 1 := by
-  rw [simpleGen_def]; split_ifs <;> simp
+@[simp] theorem simpleGen_mul_self (k : Fin n) : simpleGen k * simpleGen k = 1 :=
+  coxeterSimpleRev_mul_self k
 
 @[simp] theorem simpleGen_inv (k : Fin n) : (simpleGen k)⁻¹ = simpleGen k :=
-  inv_eq_iff_mul_eq_one.mpr (simpleGen_mul_self k)
+  coxeterSimpleRev_inv k
 
 /-- The indexing `k ↦ simpleGen k` of the canonical simple generators is injective. -/
-theorem simpleGen_injective : Function.Injective (simpleGen (n := n)) := by
-  intro k l h
-  by_cases hk : k.val = 0 <;> by_cases hl : l.val = 0
-  · exact Fin.ext (hk.trans hl.symm)
-  · exfalso
-    have hp := congrArg (fun w ↦ (w.perm ⟨l.val - 1, by omega⟩).val) h
-    simp [simpleGen_def, hk, hl, Equiv.swap_apply_left] at hp
-  · exfalso
-    have hp := congrArg (fun w ↦ (w.perm ⟨k.val - 1, by omega⟩).val) h
-    simp [simpleGen_def, hk, hl, Equiv.swap_apply_left] at hp
-  · by_cases hkl : k.val = l.val
-    · exact Fin.ext hkl
-    · exfalso
-      rcases lt_or_gt_of_ne hkl with hlt | hgt
-      · have hp := congrArg (fun w ↦ (w.perm ⟨k.val - 1, by omega⟩).val) h
-        have h1 : (⟨k.val - 1, by omega⟩ : Fin n) ≠ ⟨l.val - 1, by omega⟩ := by
-          simp [Fin.ext_iff]; omega
-        have h2 : (⟨k.val - 1, by omega⟩ : Fin n) ≠ ⟨l.val - 1 + 1, by omega⟩ := by
-          simp [Fin.ext_iff]; omega
-        simp [simpleGen_def, hk, hl, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne h1 h2]
-          at hp
-      · have hp := congrArg (fun w ↦ (w.perm ⟨l.val - 1, by omega⟩).val) h
-        have h1 : (⟨l.val - 1, by omega⟩ : Fin n) ≠ ⟨k.val - 1, by omega⟩ := by
-          simp [Fin.ext_iff]; omega
-        have h2 : (⟨l.val - 1, by omega⟩ : Fin n) ≠ ⟨k.val - 1 + 1, by omega⟩ := by
-          simp [Fin.ext_iff]; omega
-        simp [simpleGen_def, hk, hl, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne h1 h2]
-          at hp
+theorem simpleGen_injective : Function.Injective (simpleGen (n := n)) :=
+  coxeterSimpleRev_injective
 
 /-- The canonical simple generating set $S = \{t_0, s_0, \dots, s_{n-2}\} \subseteq B_n$. -/
-def simpleGenerators (n : ℕ) : Set (SignedPerm n) := Set.range (simpleGen (n := n))
+@[expose] def simpleGenerators (n : ℕ) : Set (SignedPerm n) := Set.range (simpleGen (n := n))
 
 lemma simpleGenerators_def (n : ℕ) : simpleGenerators n = Set.range (simpleGen (n := n)) := rfl
 
-@[simp, grind =] lemma mem_simpleGenerators_iff {w : SignedPerm n} :
+@[grind =] lemma mem_simpleGenerators_iff {w : SignedPerm n} :
     w ∈ simpleGenerators n ↔ ∃ k : Fin n, simpleGen k = w := Iff.rfl
 
 /-- Every coordinate sign-flip `signFlip k` lies in `Subgroup.closure (simpleGenerators n)`. -/
@@ -405,7 +401,7 @@ theorem closure_simpleGenerators (n : ℕ) : Subgroup.closure (simpleGenerators 
       ⟨⟨0, Nat.zero_lt_of_lt i.isLt⟩, simpleGen_zero (Nat.zero_lt_of_lt i.isLt)⟩
 
 /-- The central longest element $w_0 = (\mathrm{id}, \mathrm{true}) \in B_n$. -/
-def longestElem (n : ℕ) : SignedPerm n := ⟨1, fun _ ↦ true⟩
+@[expose] def longestElem (n : ℕ) : SignedPerm n := longestElement n
 
 lemma longestElem_def (n : ℕ) : longestElem n = ⟨1, fun _ ↦ true⟩ := rfl
 
@@ -419,19 +415,19 @@ theorem longestElem_eq_signProd (n : ℕ) : longestElem n = signProd (fun _ ↦ 
 
 /-- `longestElem n` is an involution in `SignedPerm n`. -/
 @[simp] theorem longestElem_mul_self (n : ℕ) : longestElem n * longestElem n = 1 :=
-  SignedPerm.ext (by simp) (funext fun _ ↦ by simp)
+  longestElement_mul_self n
 
 @[simp] theorem longestElem_inv (n : ℕ) : (longestElem n)⁻¹ = longestElem n :=
-  inv_eq_iff_mul_eq_one.mpr (longestElem_mul_self n)
+  longestElement_inv n
 
 /-- Signed integer sequence $v_{w_0}(k) = -(k + 1)$ of `longestElem n`. -/
 @[simp, grind =] theorem signedVal_longestElem (k : Fin n) :
-    (longestElem n).signedVal k = -((k.val : ℤ) + 1) := by simp [signedVal_def]
+    (longestElem n).signedVal k = -((k.val : ℤ) + 1) :=
+  signedVal_longestElement n k
 
 /-- `longestElem n` lies in the center of `SignedPerm n`. -/
 theorem longestElem_mem_center (n : ℕ) : longestElem n ∈ Subgroup.center (SignedPerm n) :=
-  Subgroup.mem_center_iff.mpr fun _ ↦
-    SignedPerm.ext (by simp) (funext fun _ ↦ by simp [Bool.xor_comm])
+  Subgroup.mem_center_iff.mpr fun w ↦ (longestElement_mul_comm w).symm
 
 /-- Concrete `SignedPerm 3` witness verifying the flag factorization $\sigma_2 = s_1 s_0 t_0$,
 the conjugation $t_2 = s_1 s_0 t_0 s_0 s_1$, and $w_0 = t_0 t_1 t_2$. -/
@@ -456,7 +452,7 @@ section EuclideanRepresentationAndRoots
 variable {n : ℕ}
 
 /-- The `k`-th standard orthonormal basis vector $e_k$ of `EuclideanSpace ℝ (Fin n)`. -/
-def stdBasis {n : ℕ} (k : Fin n) : EuclideanSpace ℝ (Fin n) :=
+@[expose] def stdBasis {n : ℕ} (k : Fin n) : EuclideanSpace ℝ (Fin n) :=
   EuclideanSpace.single k (1 : ℝ)
 
 lemma stdBasis_def (k : Fin n) : stdBasis k = EuclideanSpace.single k (1 : ℝ) := rfl
@@ -484,7 +480,7 @@ private lemma linearIsometryEquiv_ext_stdBasis
 
 /-- Faithful orthogonal Euclidean representation $B_n \hookrightarrow \mathrm{O}(\mathbb{R}^n)$
 sending $e_k \mapsto (-1)^{\varepsilon(k)} e_{\pi(k)}$ for $w = (\pi, \varepsilon) \in B_n$. -/
-def toEuclideanLin (n : ℕ) :
+@[expose] def toEuclideanLin (n : ℕ) :
     SignedPerm n →* (EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) where
   toFun w :=
     { toFun := fun x ↦ WithLp.toLp 2 fun m ↦
@@ -556,7 +552,7 @@ private lemma toEuclideanLin_apply_inv (w : SignedPerm n) (x : EuclideanSpace �
     simp [hm, hne]
 
 /-- Strict-positivity grading vector $\rho = \sum_{m=0}^{n-1} (m + 1) e_m \in \mathbb{R}^n$. -/
-def rhoVec (n : ℕ) : EuclideanSpace ℝ (Fin n) :=
+@[expose] def rhoVec (n : ℕ) : EuclideanSpace ℝ (Fin n) :=
   ∑ m : Fin n, ((m.val : ℝ) + 1) • stdBasis m
 
 lemma rhoVec_def (n : ℕ) : rhoVec n = ∑ m : Fin n, ((m.val : ℝ) + 1) • stdBasis m := rfl
@@ -627,7 +623,7 @@ theorem toEuclideanLin_adjTransp_eq_reflection (i : Fin (n - 1)) :
       simp [adjTransp, Equiv.swap_apply_of_ne_of_ne hm0 hm1]
 
 /-- Positive roots $\Psi^+ = \{e_l\} \cup \{e_j - e_i, e_j + e_i : i < j\}$ of type $B_n$. -/
-def posRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) :=
+@[expose] def posRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) :=
   Finset.univ.image (stdBasis (n := n)) ∪
     ((Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2).image
       fun p ↦ stdBasis p.2 - stdBasis p.1) ∪
@@ -643,12 +639,12 @@ lemma posRoots_def (n : ℕ) :
           fun p ↦ stdBasis p.2 + stdBasis p.1) := rfl
 
 /-- Negative roots $\Psi^- = -\Psi^+$ of type $B_n$ in `EuclideanSpace ℝ (Fin n)`. -/
-def negRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) := (posRoots n).image (- ·)
+@[expose] def negRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) := (posRoots n).image (- ·)
 
 lemma negRoots_def (n : ℕ) : negRoots n = (posRoots n).image (- ·) := rfl
 
 /-- Full root system $\Psi = \Psi^+ \cup \Psi^-$ of type $B_n$ in `EuclideanSpace ℝ (Fin n)`. -/
-def allRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) := posRoots n ∪ negRoots n
+@[expose] def allRoots (n : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) := posRoots n ∪ negRoots n
 
 lemma allRoots_def (n : ℕ) : allRoots n = posRoots n ∪ negRoots n := rfl
 
@@ -869,7 +865,7 @@ private lemma mem_negRoots_iff_inner_rhoVec_neg_of_mem_allRoots
       lt_asymm (inner_rhoVec_pos_of_mem_posRoots hp) hneg⟩
 
 /-- The root-inversion length $L(w) = |w(\Psi^+) \cap \Psi^-|$ of `w : SignedPerm n`. -/
-def rootLength {n : ℕ} (w : SignedPerm n) : ℕ :=
+@[expose] def rootLength {n : ℕ} (w : SignedPerm n) : ℕ :=
   ((posRoots n).image (toEuclideanLin n w) ∩ negRoots n).card
 
 lemma rootLength_def (w : SignedPerm n) :
@@ -1005,6 +1001,42 @@ theorem rootLength_eq_combinatorial (w : SignedPerm n) :
   change S.card = _
   rw [hpart, Finset.card_union_of_disjoint hd123, Finset.card_union_of_disjoint hd12, hc1, hc2, hc3]
 
+/-- The root-inversion length `rootLength w` equals the intrinsic type-$B$ inversion count
+`w.invCount`. -/
+theorem rootLength_eq_invCount (w : SignedPerm n) : rootLength w = w.invCount := by
+  rw [rootLength_eq_combinatorial, invCount_def]
+  have hdiag : (Finset.univ.filter fun l : Fin n ↦ w.signedVal l < 0).card =
+      (Finset.univ.filter fun p : Fin n × Fin n ↦
+        p.1 = p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0).card := by
+    have himg : (Finset.univ.filter fun p : Fin n × Fin n ↦
+          p.1 = p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0) =
+        (Finset.univ.filter fun l : Fin n ↦ w.signedVal l < 0).image (fun l ↦ (l, l)) := by
+      ext ⟨a, b⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+      constructor
+      · rintro ⟨rfl, h⟩; exact ⟨a, by omega, rfl⟩
+      · rintro ⟨l, hl, h⟩; cases h; exact ⟨rfl, by omega⟩
+    rw [himg, Finset.card_image_of_injective _ fun _ _ h ↦ (Prod.mk.inj h).1]
+  have hunion : (Finset.univ.filter fun p : Fin n × Fin n ↦
+        p.1 ≤ p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0) =
+      (Finset.univ.filter fun p : Fin n × Fin n ↦
+          p.1 = p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0) ∪
+        (Finset.univ.filter fun p : Fin n × Fin n ↦
+          p.1 < p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0) := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+    exact ⟨fun ⟨hle, hw⟩ ↦ (eq_or_lt_of_le hle).imp (fun h ↦ ⟨h, hw⟩) (fun h ↦ ⟨h, hw⟩),
+      fun h ↦ h.elim (fun ⟨heq, hw⟩ ↦ ⟨heq.le, hw⟩) (fun ⟨hlt, hw⟩ ↦ ⟨hlt.le, hw⟩)⟩
+  have hdisj : Disjoint
+      (Finset.univ.filter fun p : Fin n × Fin n ↦
+        p.1 = p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0)
+      (Finset.univ.filter fun p : Fin n × Fin n ↦
+        p.1 < p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0) :=
+    Finset.disjoint_left.mpr fun p h1 h2 ↦
+      (Finset.mem_filter.mp h2).2.1.ne (Finset.mem_filter.mp h1).2.1
+  rw [hunion, Finset.card_union_of_disjoint hdisj, hdiag]
+  omega
+
 end EuclideanRepresentationAndRoots
 
 section SimpleRootsExchangeAndLongest
@@ -1013,7 +1045,7 @@ variable {n : ℕ}
 
 /-- The `k`-th simple root $\alpha_k \in \Psi^+$ associated to `simpleGen k`: `stdBasis 0` ($e_0$)
 for `k = 0`, and `stdBasis k - stdBasis (k - 1)` ($e_k - e_{k-1}$) for `k ≥ 1`. -/
-def simpleRoot {n : ℕ} (k : Fin n) : EuclideanSpace ℝ (Fin n) :=
+@[expose] def simpleRoot {n : ℕ} (k : Fin n) : EuclideanSpace ℝ (Fin n) :=
   if hk : k.val = 0 then stdBasis ⟨0, Nat.zero_lt_of_lt k.isLt⟩
   else stdBasis k - stdBasis ⟨k.val - 1, by omega⟩
 
@@ -1207,58 +1239,11 @@ private lemma rootLength_mul_simpleGen_lt_iff {w : SignedPerm n} {k : Fin n} :
 
 /-- The identity signed permutation has root-inversion length `0`. -/
 @[simp] theorem rootLength_one (n : ℕ) : rootLength (1 : SignedPerm n) = 0 := by
-  rw [rootLength_eq_card_filter, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro γ hγ
-  simpa using Finset.disjoint_left.mp (disjoint_posRoots_negRoots n) hγ
-
-private lemma eq_one_of_signedVal_zero_pos_and_adj_le {w : SignedPerm n}
-    (h0 : ∀ hn : 0 < n, 0 ≤ w.signedVal ⟨0, hn⟩)
-    (hadj : ∀ (m : ℕ) (hm : m + 1 < n), w.signedVal ⟨m, by omega⟩ ≤ w.signedVal ⟨m + 1, hm⟩) :
-    w = 1 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact eq_one_of_forall_signedVal fun k ↦ k.elim0
-  have hpos : ∀ k : Fin n, 0 < w.signedVal k := by
-    rintro ⟨m, hm⟩
-    induction m with
-    | zero => have := signedVal_ne_zero w ⟨0, hm⟩; have := h0 hm; omega
-    | succ m ih => have := ih (by omega); have := hadj m hm; omega
-  have hsval : ∀ k : Fin n, w.signedVal k = ((w.perm k).val : ℤ) + 1 := by
-    intro k
-    have hfalse : w.sign k = false := by
-      cases hs : w.sign k
-      · rfl
-      · exfalso
-        have hneg := (isNegative_iff_signedVal_lt_zero w k).mp hs
-        have hp := hpos k
-        omega
-    simp [signedVal_def, hfalse]
-  have hge_id : ∀ (m : ℕ) (hm : m < n), m ≤ (w.perm ⟨m, hm⟩).val := by
-    intro m hm
-    induction m with
-    | zero => exact Nat.zero_le _
-    | succ m ih =>
-      have h1 := ih (by omega)
-      have h2 := hadj m hm
-      rw [hsval, hsval] at h2
-      have hne : (w.perm ⟨m, by omega⟩).val ≠ (w.perm ⟨m + 1, hm⟩).val := fun hv ↦ by
-        have hinj := w.perm.injective (Fin.ext hv); simp [Fin.ext_iff] at hinj
-      omega
-  have hsum : (∑ k : Fin n, k.val) = ∑ k : Fin n, (w.perm k).val :=
-    (Equiv.sum_comp w.perm Fin.val).symm
-  have heq : ∀ k ∈ (Finset.univ : Finset (Fin n)), k.val = (w.perm k).val :=
-    (Finset.sum_eq_sum_iff_of_le fun k _ ↦ hge_id k.val k.isLt).mp hsum
-  exact eq_one_of_forall_signedVal fun k ↦ by rw [hsval k, ← heq k (Finset.mem_univ k)]
+  rw [rootLength_eq_invCount, invCount_one]
 
 /-- A signed permutation has root-inversion length `0` if and only if it is `1`. -/
 @[simp] theorem rootLength_eq_zero_iff {w : SignedPerm n} : rootLength w = 0 ↔ w = 1 := by
-  refine ⟨fun hz ↦ ?_, fun h ↦ h ▸ rootLength_one n⟩
-  rw [rootLength_eq_card_filter, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at hz
-  refine eq_one_of_signedVal_zero_pos_and_adj_le (fun hn ↦ ?_) (fun m hm ↦ ?_)
-  · have hnot := hz (mem_posRoots_iff.mpr (Or.inl ⟨⟨0, hn⟩, rfl⟩))
-    rw [toEuclideanLin_stdBasis_mem_negRoots_iff] at hnot; omega
-  · have hij : (⟨m, by omega⟩ : Fin n) < ⟨m + 1, hm⟩ := by simp [Fin.lt_def]
-    have hnot := hz (mem_posRoots_iff.mpr (Or.inr (Or.inl ⟨⟨m, by omega⟩, ⟨m + 1, hm⟩, hij, rfl⟩)))
-    rw [toEuclideanLin_sub_mem_negRoots_iff w hij] at hnot; omega
+  rw [rootLength_eq_invCount, invCount_eq_zero_iff]
 
 /-- Every non-identity signed permutation `w ≠ 1` admits a simple generator reducing `rootLength`
 by `1`. -/
@@ -1267,14 +1252,39 @@ theorem exists_simpleGen_rootLength_lt_of_ne_one {w : SignedPerm n} (hw : w ≠ 
   suffices ∃ k : Fin n, toEuclideanLin n w (simpleRoot k) ∈ negRoots n from
     let ⟨k, hk⟩ := this; ⟨k, rootLength_mul_simpleGen_of_mem_negRoots hk⟩
   by_contra! hall
-  refine hw (eq_one_of_signedVal_zero_pos_and_adj_le (fun hn ↦ ?_) (fun m hm ↦ ?_))
-  · have hnot := hall ⟨0, hn⟩
-    rw [simpleRoot_zero hn, toEuclideanLin_stdBasis_mem_negRoots_iff] at hnot; omega
-  · have hnot := hall ⟨m + 1, hm⟩
+  refine hw ((invCount_eq_zero_iff w).mp ?_)
+  have hadj : ∀ (m : ℕ) (hm : m + 1 < n),
+      w.signedVal ⟨m, by omega⟩ ≤ w.signedVal ⟨m + 1, hm⟩ := fun m hm ↦ by
+    have hnot := hall ⟨m + 1, hm⟩
     have hij : (⟨m, by omega⟩ : Fin n) < ⟨m + 1, hm⟩ := by simp [Fin.lt_def]
     have hsr : simpleRoot (⟨m + 1, hm⟩ : Fin n) =
         stdBasis ⟨m + 1, hm⟩ - stdBasis ⟨m, by omega⟩ := by simp [simpleRoot_def]
     rw [hsr, toEuclideanLin_sub_mem_negRoots_iff w hij] at hnot; omega
+  have hmono : ∀ {a b : ℕ} (ha : a < n) (hb : b < n), a ≤ b →
+      w.signedVal ⟨a, ha⟩ ≤ w.signedVal ⟨b, hb⟩ := by
+    intro a b ha hb hab
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
+    induction d with
+    | zero => rfl
+    | succ d ih =>
+      exact (ih (by omega) (Nat.le_add_right _ _)).trans (hadj (a + d) hb)
+  have hpos : ∀ k : Fin n, 0 < w.signedVal k := fun k ↦ by
+    have hn : 0 < n := Nat.zero_lt_of_lt k.isLt
+    have hnot := hall ⟨0, hn⟩
+    rw [simpleRoot_zero hn, toEuclideanLin_stdBasis_mem_negRoots_iff] at hnot
+    have hnz := w.signedVal_ne_zero ⟨0, hn⟩
+    have hle := hmono hn k.isLt (Nat.zero_le k.val)
+    rw [Fin.eta] at hle
+    omega
+  have h1 : (Finset.univ.filter fun p : Fin n × Fin n ↦
+      p.1 < p.2 ∧ w.signedVal p.2 < w.signedVal p.1).card = 0 :=
+    Finset.card_eq_zero.mpr <| Finset.filter_eq_empty_iff.mpr fun p _ ⟨hlt, hp⟩ ↦
+      not_lt.mpr (hmono p.1.isLt p.2.isLt (le_of_lt hlt)) hp
+  have h2 : (Finset.univ.filter fun p : Fin n × Fin n ↦
+      p.1 ≤ p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0).card = 0 :=
+    Finset.card_eq_zero.mpr <| Finset.filter_eq_empty_iff.mpr fun p _ ⟨_, hp⟩ ↦
+      by have := hpos p.1; have := hpos p.2; omega
+  rw [invCount_def, h1, h2]
 
 /-- Every `w : SignedPerm n` is a product of `rootLength w` simple generators. -/
 theorem exists_word_length_eq_rootLength (w : SignedPerm n) :
@@ -1310,7 +1320,7 @@ private lemma map_orthogonal_singleton
     ((ℝ ∙ α)ᗮ).map (f.toLinearEquiv : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
       (ℝ ∙ (f α))ᗮ := by
   ext y
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
     Submodule.mem_orthogonal_singleton_iff_inner_left]
   constructor
   · rintro ⟨x, hx, rfl⟩; rw [f.inner_map_map, hx]
@@ -1371,48 +1381,26 @@ theorem exists_eraseIdx_of_rootLength_mul_simpleGen_lt {ω : List (Fin n)} {k : 
 
 /-- `longestElem n` has root-inversion length `n ^ 2`. -/
 @[simp] theorem rootLength_longestElem (n : ℕ) : rootLength (longestElem n) = n ^ 2 := by
-  have hfilt : ((posRoots n).filter fun γ ↦
-      toEuclideanLin n (longestElem n) γ ∈ negRoots n) = posRoots n :=
-    Finset.filter_true_of_mem fun γ hγ ↦ by simpa using hγ
-  rw [rootLength_eq_card_filter, hfilt, card_posRoots]
+  rw [rootLength_eq_invCount, longestElem, invCount_longestElement]
 
 /-- Right-multiplying `u` by `longestElem n` complements its root-inversion set:
 `rootLength (u * longestElem n) + rootLength u = rootLength (longestElem n)`. -/
 theorem rootLength_mul_longestElem_add (u : SignedPerm n) :
     rootLength (u * longestElem n) + rootLength u = rootLength (longestElem n) := by
-  rw [rootLength_eq_card_filter, rootLength_eq_card_filter, rootLength_longestElem,
-    ← card_posRoots n]
-  let P : EuclideanSpace ℝ (Fin n) → Prop := fun γ ↦ toEuclideanLin n u γ ∈ negRoots n
-  have hcompl : ((posRoots n).filter fun γ ↦
-        toEuclideanLin n (u * longestElem n) γ ∈ negRoots n) =
-      (posRoots n).filter fun γ ↦ ¬ P γ := by
-    refine Finset.filter_congr fun γ hγ ↦ ?_
-    rw [map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply, toEuclideanLin_longestElem,
-      map_neg, neg_mem_negRoots_iff]
-    have hall := Finset.mem_union.mp
-      ((toEuclideanLin_mem_allRoots_iff u γ).mpr (Finset.subset_union_left hγ))
-    exact ⟨fun hp ↦ Finset.disjoint_left.mp (disjoint_posRoots_negRoots n) hp,
-      fun hnot ↦ hall.resolve_right hnot⟩
-  have hunion : ((posRoots n).filter fun γ ↦ ¬ P γ) ∪ (posRoots n).filter P = posRoots n := by
-    ext γ; simp only [Finset.mem_union, Finset.mem_filter]; by_cases h : P γ <;> simp [h]
-  have hdisj : Disjoint ((posRoots n).filter fun γ ↦ ¬ P γ) ((posRoots n).filter P) :=
-    Finset.disjoint_left.mpr fun _ h1 h2 ↦ (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
-  rw [hcompl, ← Finset.card_union_of_disjoint hdisj, hunion]
+  have hle := u.invCount_le_sq
+  rw [rootLength_eq_invCount, rootLength_eq_invCount, rootLength_longestElem, longestElem,
+    ← longestElement_mul_comm u, invCount_longestElement_mul]
+  omega
 
 /-- Every signed permutation `w : SignedPerm n` satisfies `rootLength w ≤ n ^ 2`. -/
 theorem rootLength_le_sq (w : SignedPerm n) : rootLength w ≤ n ^ 2 := by
-  have h := rootLength_mul_longestElem_add w; rw [rootLength_longestElem] at h; omega
+  rw [rootLength_eq_invCount]; exact w.invCount_le_sq
 
 /-- `rootLength w = n ^ 2` if and only if `w = longestElem n`. -/
 theorem rootLength_eq_sq_iff {w : SignedPerm n} :
     rootLength w = n ^ 2 ↔ w = longestElem n := by
-  refine ⟨fun hw ↦ ?_, fun h ↦ h ▸ rootLength_longestElem n⟩
-  have h := rootLength_mul_longestElem_add w
-  rw [hw, rootLength_longestElem] at h
-  have heq : w * longestElem n = 1 := rootLength_eq_zero_iff.mp (by omega)
-  calc w = w * (longestElem n * longestElem n) := by rw [longestElem_mul_self, mul_one]
-    _ = (w * longestElem n) * longestElem n := (mul_assoc _ _ _).symm
-    _ = longestElem n := by rw [heq, one_mul]
+  rw [rootLength_eq_invCount, longestElem]
+  exact ⟨eq_longestElement_of_invCount_eq_sq, fun h ↦ h ▸ invCount_longestElement n⟩
 
 /-- Concrete `SignedPerm 3` benchmark witnesses for `rootLength`: `L(t_0) = 1`, `L(t_2) = 5`,
 `L(ϱ_{0,2}) = 6` (full signed reversal `(-3, -2, -1)`), and `L(w_0) = 9` (`(-1, -2, -3)`). -/

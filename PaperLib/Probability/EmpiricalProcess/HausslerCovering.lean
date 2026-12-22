@@ -10,19 +10,15 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
-# Symmetric Real Clipping, $L^p(\nu)$ Covering/Packing Numbers, and Haussler's Bound
+# $L^p(\nu)$ Covering and Packing Numbers and Haussler's Bound
 
-Symmetric truncation $\mathrm{clip}_M(t) = \max(-M, \min(M, t))$ and clipped classes
-$\mathrm{clip}_M(\mathcal{F})$ preserving Pollard pseudo-dimension, $L^p(\nu)$ norms and
-pseudometrics, internal $L^p(\nu)$ covering and packing numbers with empirical specializations and
-`MeasureTheory.Lp` metric bridges, the packing–covering sandwich $M(2\varepsilon) \le N(\varepsilon)
-\le M(\varepsilon)$, Haussler's (1992) $L^1(\nu)$ packing and covering bounds via
-pseudo-dimension, and concrete `[Nontrivial]` witnesses on $\mathbb{R}$.
+$L^p(\nu)$ norms and pseudometrics, internal $L^p(\nu)$ covering and packing numbers with
+empirical specializations and `MeasureTheory.Lp` metric bridges, the packing–covering sandwich
+$M(2\varepsilon) \le N(\varepsilon) \le M(\varepsilon)$, and Haussler's (1992) $L^1(\nu)$
+packing and covering bounds via pseudo-dimension.
 
 ## Main declarations
 
-- `Real.clipReal`, `ProbabilityTheory.clipClass`, `ProbabilityTheory.HasPseudoDimLe.clipClass`,
-  `ProbabilityTheory.pseudoDim_clipClass_le`.
 - `ProbabilityTheory.lpNorm`, `ProbabilityTheory.lpDist`, `ProbabilityTheory.lpDist_triangle`,
   `ProbabilityTheory.lpDist_le_sup`, `ProbabilityTheory.lpDist_empiricalMeasureOfFintype`.
 - `ProbabilityTheory.IsLpSeparated`, `ProbabilityTheory.internalLpCoveringNumber`,
@@ -34,198 +30,44 @@ pseudo-dimension, and concrete `[Nontrivial]` witnesses on $\mathbb{R}$.
   `ProbabilityTheory.internalLpCoveringNumber_subset_le`.
 - `ProbabilityTheory.HasPseudoDimLe.lpPackingNumber_two_mul_le`,
   `ProbabilityTheory.HasPseudoDimLe.internalLpCoveringNumber_one_le`.
-- `ProbabilityTheory.exists_nontrivial_haussler_lpPacking_witness`,
-  `ProbabilityTheory.exists_internalLpCoveringNumber_gt_lpPackingNumber_two_mul_witness`.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Filter MeasureTheory Real Set
 open scoped BigOperators ENNReal NNReal ProbabilityTheory
 
-/-! ### 1. Symmetric Real Clipping -/
-
-namespace Real
-
-/-- Symmetric clipping $\mathrm{clip}_M(t) := \max(-M, \min(M, t))$ onto $[-M, M]$. -/
-def clipReal (M t : ℝ) : ℝ := max (-M) (min M t)
-/-- Definitional expansion of `Real.clipReal`. -/
-lemma clipReal_def (M t : ℝ) : clipReal M t = max (-M) (min M t) := rfl
-/-- Symmetric clipping at height `0` collapses every real number to `0`. -/
-@[simp, grind =] theorem clipReal_zero (t : ℝ) : clipReal 0 t = 0 := by
-  rw [clipReal_def, neg_zero]; exact max_eq_left (min_le_left 0 t)
-/-- Symmetric clipping at nonnegative height `M` fixes `0`. -/
-@[simp] theorem clipReal_zero_right {M : ℝ} (hM : 0 ≤ M) : clipReal M 0 = 0 := by
-  rw [clipReal_def, min_eq_right hM, max_eq_right (neg_nonpos.mpr hM)]
-/-- Clipped values lie in $[-M, M]$ whenever $0 \le M$. -/
-theorem clipReal_mem_Icc {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : clipReal M t ∈ Set.Icc (-M) M :=
-  ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-/-- Clipped values satisfy $|\mathrm{clip}_M(t)| \le M$ whenever $0 \le M$. -/
-theorem abs_clipReal_le {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : |clipReal M t| ≤ M :=
-  abs_le.mpr (clipReal_mem_Icc hM t)
-/-- Symmetric clipping acts as the identity on $[-M, M]$. -/
-theorem clipReal_eq_self {M t : ℝ} (ht : t ∈ Set.Icc (-M) M) : clipReal M t = t := by
-  rw [clipReal_def, min_eq_right ht.2, max_eq_right ht.1]
-/-- Symmetric clipping acts as the identity when $|t| \le M$. -/
-theorem clipReal_eq_self_of_abs_le {M t : ℝ} (ht : |t| ≤ M) : clipReal M t = t :=
-  clipReal_eq_self (abs_le.mp ht)
-/-- Symmetric clipping is $1$-Lipschitz for every $M \in \mathbb{R}$. -/
-theorem abs_clipReal_sub_clipReal_le (M t₁ t₂ : ℝ) :
-    |clipReal M t₁ - clipReal M t₂| ≤ |t₁ - t₂| := by
-  have hmin : ∀ a b : ℝ, |min M a - min M b| ≤ |a - b| := fun a b ↦ by
-    have h1 := le_abs_self (a - b); have h2 := neg_le_abs (a - b)
-    rcases le_total M a with ha | ha <;> rcases le_total M b with hb | hb
-    · simp [ha, hb]
-    · rw [min_eq_left ha, min_eq_right hb, abs_le]; constructor <;> linarith
-    · rw [min_eq_right ha, min_eq_left hb, abs_le]; constructor <;> linarith
-    · rw [min_eq_right ha, min_eq_right hb]
-  have hmax : ∀ a b : ℝ, |max (-M) a - max (-M) b| ≤ |a - b| := fun a b ↦ by
-    have h1 := le_abs_self (a - b); have h2 := neg_le_abs (a - b)
-    rcases le_total (-M) a with ha | ha <;> rcases le_total (-M) b with hb | hb
-    · rw [max_eq_right ha, max_eq_right hb]
-    · rw [max_eq_right ha, max_eq_left hb, abs_le]; constructor <;> linarith
-    · rw [max_eq_left ha, max_eq_right hb, abs_le]; constructor <;> linarith
-    · simp [ha, hb]
-  rw [clipReal_def, clipReal_def]; exact (hmax _ _).trans (hmin t₁ t₂)
-/-- Clipping to $[-M, M]$ never increases distance to any target $y \in [-M, M]$. -/
-theorem abs_clipReal_sub_le_abs_sub {M t y : ℝ} (hy : |y| ≤ M) :
-    |clipReal M t - y| ≤ |t - y| := by
-  calc |clipReal M t - y| = |clipReal M t - clipReal M y| := by rw [clipReal_eq_self_of_abs_le hy]
-    _ ≤ |t - y| := abs_clipReal_sub_clipReal_le M t y
-/-- Monotonicity of `Real.clipReal M`. -/
-theorem clipReal_mono (M : ℝ) {t₁ t₂ : ℝ} (h : t₁ ≤ t₂) : clipReal M t₁ ≤ clipReal M t₂ :=
-  max_le_max_left (-M) (min_le_min_left M h)
-/-- Bundled monotonicity of `Real.clipReal M`. -/
-theorem monotone_clipReal (M : ℝ) : Monotone (clipReal M) := fun _ _ h ↦ clipReal_mono M h
-/-- Continuity of `Real.clipReal M`. -/
-@[continuity, fun_prop] theorem continuous_clipReal (M : ℝ) : Continuous (clipReal M) :=
-  continuous_const.max (continuous_const.min continuous_id)
-/-- Borel measurability of `Real.clipReal M`. -/
-@[fun_prop] theorem measurable_clipReal (M : ℝ) : Measurable (clipReal M) :=
-  (continuous_clipReal M).measurable
-/-- Branch formula for `Real.clipReal` when $0 \le M$. -/
-theorem clipReal_of_nonneg_eq_ite {M : ℝ} (hM : 0 ≤ M) (t : ℝ) :
-    clipReal M t = if t = 0 then 0 else if 0 < t then min M t else -min M (-t) := by
-  rcases lt_trichotomy t 0 with hlt | rfl | hgt
-  · rw [ite_eq_right hlt.ne, ite_eq_right hlt.not_gt, clipReal_def, min_eq_right (hlt.le.trans hM)]
-    rcases le_total (-M) t with h | h
-    · rw [max_eq_right h, min_eq_right (by linarith), neg_neg]
-    · rw [max_eq_left h, min_eq_left (by linarith)]
-  · simp [clipReal_zero_right hM]
-  · rw [ite_eq_right hgt.ne', ite_eq_left hgt, clipReal_def]
-    exact max_eq_right (le_min (by linarith) (by linarith))
-/-- Odd symmetry of symmetric clipping for $0 \le M$. -/
-theorem clipReal_neg {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : clipReal M (-t) = -clipReal M t := by
-  rw [clipReal_of_nonneg_eq_ite hM, clipReal_of_nonneg_eq_ite hM]
-  rcases lt_trichotomy t 0 with h | rfl | h
-  · rw [ite_eq_right h.ne, ite_eq_right h.not_gt, ite_eq_right (neg_ne_zero.mpr h.ne),
-      ite_eq_left (neg_pos.mpr h), neg_neg]
-  · simp
-  · rw [ite_eq_right h.ne', ite_eq_left h, ite_eq_right (neg_ne_zero.mpr h.ne'),
-      ite_eq_right (not_lt.mpr (neg_nonpos.mpr h.le)), neg_neg]
-/-- Sign-magnitude identity $\mathrm{clip}_M(t) = \min(M, |t|) \cdot \mathrm{sign}(t)$ for
-$0 \le M$. -/
-theorem clipReal_of_nonneg_eq_min_abs_sign {M : ℝ} (hM : 0 ≤ M) (t : ℝ) :
-    clipReal M t = min M |t| * (SignType.sign t : ℝ) := by
-  rw [clipReal_of_nonneg_eq_ite hM]
-  rcases lt_trichotomy t 0 with hlt | rfl | hgt
-  · rw [ite_eq_right hlt.ne, ite_eq_right hlt.not_gt, _root_.sign_neg hlt,
-      SignType.coe_neg_one, abs_of_neg hlt, mul_neg_one]
-  · simp
-  · rw [ite_eq_right hgt.ne', ite_eq_left hgt, _root_.sign_pos hgt, SignType.coe_one,
-      abs_of_pos hgt, mul_one]
-
-end Real
-
-/-! ### 2. Clipped Function Classes and Pseudo-Dimension -/
-
 namespace ProbabilityTheory
 
-section ClipClass
-variable {α : Type*}
-
-/-- Function class obtained by symmetrically clipping each $f \in \mathcal{F}$ to $[-M, M]$. -/
-def clipClass (M : ℝ) (ℱ : Set (α → ℝ)) : Set (α → ℝ) := (fun f a ↦ Real.clipReal M (f a)) '' ℱ
-/-- Definitional expansion of `clipClass`. -/
-lemma clipClass_def (M : ℝ) (ℱ : Set (α → ℝ)) :
-    clipClass M ℱ = (fun f a ↦ Real.clipReal M (f a)) '' ℱ := rfl
-/-- Membership characterization for `clipClass`. -/
-@[simp, grind =] theorem mem_clipClass_iff {M : ℝ} {ℱ : Set (α → ℝ)} {g : α → ℝ} :
-    g ∈ clipClass M ℱ ↔ ∃ f ∈ ℱ, (fun a ↦ Real.clipReal M (f a)) = g := Iff.rfl
-@[simp, grind =] theorem clipClass_empty (M : ℝ) : clipClass M (∅ : Set (α → ℝ)) = ∅ := by
-  simp [clipClass_def]
-@[simp, grind =] theorem clipClass_singleton (M : ℝ) (f : α → ℝ) :
-    clipClass M ({f} : Set (α → ℝ)) = {fun a ↦ Real.clipReal M (f a)} := by simp [clipClass_def]
-@[simp] theorem clipClass_nonempty_iff {M : ℝ} {ℱ : Set (α → ℝ)} :
-    (clipClass M ℱ).Nonempty ↔ ℱ.Nonempty := image_nonempty
-/-- Monotonicity of `clipClass M` under $\mathcal{F} \subseteq \mathcal{G}$. -/
-theorem clipClass_mono (M : ℝ) {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) :
-    clipClass M ℱ ⊆ clipClass M 𝒢 := image_mono hsub
-/-- Countability transfers from $\mathcal{F}$ to `clipClass M ℱ`. -/
-theorem countable_clipClass {M : ℝ} {ℱ : Set (α → ℝ)} (hcount : ℱ.Countable) :
-    (clipClass M ℱ).Countable := hcount.image _
-/-- Measurability transfers from $\mathcal{F}$ to `clipClass M ℱ`. -/
-theorem measurable_of_mem_clipClass [MeasurableSpace α] {M : ℝ} {ℱ : Set (α → ℝ)}
-    (hmeas : ∀ f ∈ ℱ, Measurable f) {g : α → ℝ} (hg : g ∈ clipClass M ℱ) : Measurable g := by
-  obtain ⟨f, hf, rfl⟩ := mem_clipClass_iff.mp hg
-  exact (Real.measurable_clipReal M).comp (hmeas f hf)
-/-- Every function in `clipClass M ℱ` is uniformly bounded by $M$ whenever $0 \le M$. -/
-theorem abs_le_of_mem_clipClass {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)} {g : α → ℝ}
-    (hg : g ∈ clipClass M ℱ) (a : α) : |g a| ≤ M := by
-  obtain ⟨f, _, rfl⟩ := mem_clipClass_iff.mp hg; exact Real.abs_clipReal_le hM (f a)
-/-- Any sample–threshold tuple pseudo-shattered by `clipClass M ℱ` ($0 \le M$) is already
-pseudo-shattered by $\mathcal{F}$. -/
-theorem PseudoShatters.of_clipClass {m : ℕ} {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)}
-    {x : Fin m → α} {y : Fin m → ℝ} (h : PseudoShatters (clipClass M ℱ) x y) :
-    PseudoShatters ℱ x y := by
-  rw [pseudoShatters_iff] at h ⊢
-  intro γ
-  obtain ⟨g, hg, hiff⟩ := h γ
-  obtain ⟨f, hf, rfl⟩ := mem_clipClass_iff.mp hg
-  refine ⟨f, hf, fun i ↦ ?_⟩
-  obtain ⟨g₁, hg₁, hiff₁⟩ := h (fun _ ↦ true)
-  obtain ⟨g₀, hg₀, hiff₀⟩ := h (fun _ ↦ false)
-  have hy_lt : y i < M :=
-    ((hiff₁ i).mpr rfl).trans_le (abs_le.mp (abs_le_of_mem_clipClass hM hg₁ (x i))).2
-  have hnegM_le : -M ≤ y i :=
-    (abs_le.mp (abs_le_of_mem_clipClass hM hg₀ (x i))).1.trans
-      (not_lt.mp (by simpa using (hiff₀ i).not))
-  rw [← hiff i]
-  refine ⟨fun hlt ↦ ?_, fun hclip ↦ ?_⟩
-  · dsimp only; rw [Real.clipReal_def]; exact lt_max_of_lt_right (lt_min hy_lt hlt)
-  · by_contra! hle
-    have hc : Real.clipReal M (f (x i)) ≤ y i := by
-      rw [Real.clipReal_def]; exact max_le hnegM_le ((min_le_right _ _).trans hle)
-    exact hclip.not_ge hc
-/-- Symmetric clipping does not increase bounded pseudo-dimension (`HasPseudoDimLe`). -/
-theorem HasPseudoDimLe.clipClass {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)} {d : ℕ}
-    (hpdim : HasPseudoDimLe ℱ d) : HasPseudoDimLe (clipClass M ℱ) d :=
-  hasPseudoDimLe_iff.mpr fun x y hshat ↦ hasPseudoDimLe_iff.mp hpdim x y (hshat.of_clipClass hM)
-/-- Symmetric clipping does not increase `pseudoDim` whenever $0 \le M$. -/
-theorem pseudoDim_clipClass_le {M : ℝ} (hM : 0 ≤ M) (ℱ : Set (α → ℝ)) :
-    pseudoDim (clipClass M ℱ) ≤ pseudoDim ℱ := by
-  rw [pseudoDim_def, pseudoDim_def]
-  exact sSup_le_sSup fun _ ⟨m, ⟨x, y, h⟩, hEq⟩ ↦ ⟨m, ⟨x, y, h.of_clipClass hM⟩, hEq⟩
-end ClipClass
-
-/-! ### 3. $L^p(\nu)$ Norms and Pseudometrics on Functions -/
+/-! ### 1. $L^p(\nu)$ Norms and Pseudometrics on Functions -/
 
 section LpNormAndDist
 variable {α : Type*} [MeasurableSpace α]
 
 /-- Real-valued $L^p(\nu)$ seminorm $\|f\|_{L^p(\nu)} := (\int |f|^p\,\mathrm{d}\nu)^{1/p}$. -/
-def lpNorm (p : ℝ) (ν : Measure α) (f : α → ℝ) : ℝ := (∫ a, |f a| ^ p ∂ν) ^ (1 / p)
+@[expose] def lpNorm (p : ℝ) (ν : Measure α) (f : α → ℝ) : ℝ :=
+  (∫ a, |f a| ^ p ∂ν) ^ (1 / p)
+
 /-- Definitional expansion of `lpNorm`. -/
 lemma lpNorm_def (p : ℝ) (ν : Measure α) (f : α → ℝ) :
     lpNorm p ν f = (∫ a, |f a| ^ p ∂ν) ^ (1 / p) := rfl
+
 /-- Real-valued $L^p(\nu)$ pseudometric $d_{L^p(\nu)}(f, g) := \|f - g\|_{L^p(\nu)}$. -/
-def lpDist (p : ℝ) (ν : Measure α) (f g : α → ℝ) : ℝ := lpNorm p ν (f - g)
+@[expose] def lpDist (p : ℝ) (ν : Measure α) (f g : α → ℝ) : ℝ := lpNorm p ν (f - g)
+
 /-- Definitional expansion of `lpDist`. -/
 lemma lpDist_def (p : ℝ) (ν : Measure α) (f g : α → ℝ) : lpDist p ν f g = lpNorm p ν (f - g) := rfl
+
 /-- Nonnegativity of `lpNorm`. -/
 theorem lpNorm_nonneg (p : ℝ) (ν : Measure α) (f : α → ℝ) : 0 ≤ lpNorm p ν f :=
   Real.rpow_nonneg (integral_nonneg fun a ↦ Real.rpow_nonneg (abs_nonneg (f a)) p) _
+
 /-- Nonnegativity of `lpDist`. -/
 theorem lpDist_nonneg (p : ℝ) (ν : Measure α) (f g : α → ℝ) : 0 ≤ lpDist p ν f g :=
   lpNorm_nonneg p ν (f - g)
@@ -341,14 +183,14 @@ theorem memLp_empiricalMeasureOfFintype {κ : Type*} [Fintype κ] [Nonempty κ] 
     simp [hle])
 end LpNormAndDist
 
-/-! ### 4. $L^p(\nu)$ Separation, Covering Numbers, Packing Numbers, and Bridges -/
+/-! ### 2. $L^p(\nu)$ Separation, Covering Numbers, Packing Numbers, and Bridges -/
 
 section CoveringAndPacking
 variable {α : Type*} [MeasurableSpace α]
 
 /-- Non-strict $\varepsilon$-separation in $L^p(\nu)$: distinct $f, g \in S$ satisfy
 $\varepsilon \le d_{L^p(\nu)}(f, g)$. -/
-def IsLpSeparated (p : ℝ) (ν : Measure α) (ε : ℝ) (S : Set (α → ℝ)) : Prop :=
+@[expose] def IsLpSeparated (p : ℝ) (ν : Measure α) (ε : ℝ) (S : Set (α → ℝ)) : Prop :=
   S.Pairwise fun f g ↦ ε ≤ lpDist p ν f g
 /-- Definitional expansion of `IsLpSeparated`. -/
 lemma isLpSeparated_def (p : ℝ) (ν : Measure α) (ε : ℝ) (S : Set (α → ℝ)) :
@@ -370,7 +212,8 @@ theorem IsLpSeparated.anti_eps {p : ℝ} {ν : Measure α} {ε₁ ε₂ : ℝ} {
 /-- Internal $L^p(\nu)$ covering number $N(\varepsilon, \mathcal{F}, L^p(\nu)) \in
 \mathbb{N}_\infty$: minimal cardinality of a finite $C \subseteq \mathcal{F}$ with
 $\forall f \in \mathcal{F},\,\exists g \in C,\,d_{L^p(\nu)}(f, g) < \varepsilon$. -/
-def internalLpCoveringNumber (p : ℝ) (ν : Measure α) (ε : ℝ) (ℱ : Set (α → ℝ)) : ℕ∞ :=
+@[expose] def internalLpCoveringNumber (p : ℝ) (ν : Measure α) (ε : ℝ) (ℱ : Set (α → ℝ)) :
+    ℕ∞ :=
   ⨅ (C : Finset (α → ℝ)) (_ : (C : Set (α → ℝ)) ⊆ ℱ)
     (_ : ∀ f ∈ ℱ, ∃ g ∈ C, lpDist p ν f g < ε), (C.card : ℕ∞)
 /-- Definitional expansion of `internalLpCoveringNumber`. -/
@@ -401,7 +244,7 @@ theorem internalLpCoveringNumber_singleton {p : ℝ} (hp : p ≠ 0) (ν : Measur
 @[simp] theorem internalLpCoveringNumber_eq_zero_iff {p : ℝ} {ν : Measure α} {ε : ℝ}
     {ℱ : Set (α → ℝ)} : internalLpCoveringNumber p ν ε ℱ = 0 ↔ ℱ = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ internalLpCoveringNumber_empty p ν ε⟩
-  by_contra hne; obtain ⟨f, hf⟩ := nonempty_iff_ne_empty.mpr hne
+  by_contra hne; obtain ⟨f, hf⟩ := ne_empty_iff_nonempty.mp hne
   have hone : (1 : ℕ∞) ≤ internalLpCoveringNumber p ν ε ℱ := by
     simp only [internalLpCoveringNumber_def, le_iInf_iff]
     intro C _ hC_cov; obtain ⟨g, hgC, _⟩ := hC_cov f hf
@@ -409,7 +252,8 @@ theorem internalLpCoveringNumber_singleton {p : ℝ} (hp : p ≠ 0) (ν : Measur
   exact absurd (hone.trans_eq h0) (by simp)
 @[simp] theorem internalLpCoveringNumber_pos_iff {p : ℝ} {ν : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     0 < internalLpCoveringNumber p ν ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, internalLpCoveringNumber_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, internalLpCoveringNumber_eq_zero_iff]
+  exact ne_empty_iff_nonempty
 /-- Antitonicity of `internalLpCoveringNumber` in the covering radius $\varepsilon$. -/
 theorem internalLpCoveringNumber_anti_eps {p : ℝ} (ν : Measure α) {ε₁ ε₂ : ℝ} (hε : ε₁ ≤ ε₂)
     (ℱ : Set (α → ℝ)) : internalLpCoveringNumber p ν ε₂ ℱ ≤ internalLpCoveringNumber p ν ε₁ ℱ := by
@@ -434,13 +278,13 @@ theorem exists_finset_lpCover_card_eq {p : ℝ} {ν : Measure α} {ε : ℝ} {�
       exact (hemp.false ⟨C, hs, hc⟩).elim
     exact h htop
   obtain ⟨C, hC⟩ := ENat.exists_eq_iInf (fun C : {C : Finset (α → ℝ) //
-      (C : Set (α → ℝ)) ⊆ ℱ ∧ ∀ f ∈ ℱ, ∃ g ∈ C, lpDist p ν f g < ε} ↦ (C.1.card : ℕ∞))
-  refine ⟨C.1, C.2.1, C.2.2, ?_⟩
+      (C : Set (α → ℝ)) ⊆ ℱ ∧ ∀ f ∈ ℱ, ∃ g ∈ C, lpDist p ν f g < ε} ↦ (C.val.card : ℕ∞))
+  refine ⟨C.val, C.property.1, C.property.2, ?_⟩
   rw [hC, internalLpCoveringNumber_def]; simp_rw [iInf_subtype, iInf_and]
 
 /-- $L^p(\nu)$ packing number $M(\varepsilon, \mathcal{F}, L^p(\nu)) \in \mathbb{N}_\infty$:
 supremum of cardinalities of finite $\varepsilon$-separated subsets of $\mathcal{F}$. -/
-def lpPackingNumber (p : ℝ) (ν : Measure α) (ε : ℝ) (ℱ : Set (α → ℝ)) : ℕ∞ :=
+@[expose] def lpPackingNumber (p : ℝ) (ν : Measure α) (ε : ℝ) (ℱ : Set (α → ℝ)) : ℕ∞ :=
   ⨆ (S : Finset (α → ℝ)) (_ : (S : Set (α → ℝ)) ⊆ ℱ)
     (_ : IsLpSeparated p ν ε (S : Set (α → ℝ))), (S.card : ℕ∞)
 /-- Definitional expansion of `lpPackingNumber`. -/
@@ -467,13 +311,14 @@ theorem card_le_lpPackingNumber {p : ℝ} {ν : Measure α} {ε : ℝ} {ℱ : Se
 @[simp] theorem lpPackingNumber_eq_zero_iff {p : ℝ} {ν : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     lpPackingNumber p ν ε ℱ = 0 ↔ ℱ = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ lpPackingNumber_empty p ν ε⟩
-  by_contra hne; obtain ⟨f, hf⟩ := nonempty_iff_ne_empty.mpr hne
+  by_contra hne; obtain ⟨f, hf⟩ := ne_empty_iff_nonempty.mp hne
   have h1 : (1 : ℕ∞) ≤ lpPackingNumber p ν ε ℱ := by
     simpa using card_le_lpPackingNumber (S := {f}) (by simpa) (by simp)
   exact absurd (h1.trans_eq h0) (by simp)
 @[simp] theorem lpPackingNumber_pos_iff {p : ℝ} {ν : Measure α} {ε : ℝ} {ℱ : Set (α → ℝ)} :
     0 < lpPackingNumber p ν ε ℱ ↔ ℱ.Nonempty := by
-  rw [pos_iff_ne_zero, ne_eq, lpPackingNumber_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, ne_eq, lpPackingNumber_eq_zero_iff]
+  exact ne_empty_iff_nonempty
 /-- Monotonicity of `lpPackingNumber` under $\mathcal{F} \subseteq \mathcal{G}$. -/
 theorem lpPackingNumber_mono_set {p : ℝ} (ν : Measure α) (ε : ℝ) {ℱ 𝒢 : Set (α → ℝ)}
     (hsub : ℱ ⊆ 𝒢) : lpPackingNumber p ν ε ℱ ≤ lpPackingNumber p ν ε 𝒢 :=
@@ -494,15 +339,16 @@ theorem exists_finset_isLpSeparated_card_eq {p : ℝ} {ν : Measure α} {ε : �
       (S : Set (α → ℝ)) ⊆ ℱ ∧ IsLpSeparated p ν ε (S : Set (α → ℝ))} :=
     ⟨⟨∅, by simp, by simp⟩⟩
   have hlt : ⨆ S : {S : Finset (α → ℝ) //
-      (S : Set (α → ℝ)) ⊆ ℱ ∧ IsLpSeparated p ν ε (S : Set (α → ℝ))}, (S.1.card : ℕ∞) < ⊤ := by
+      (S : Set (α → ℝ)) ⊆ ℱ ∧ IsLpSeparated p ν ε (S : Set (α → ℝ))}, (S.val.card : ℕ∞) < ⊤ := by
     rw [iSup_subtype, lpPackingNumber_def] at *; simpa [iSup_and] using h.lt_top
   obtain ⟨S, hS⟩ := ENat.exists_eq_iSup_of_lt_top hlt
-  refine ⟨S.1, S.2.1, S.2.2, ?_⟩
+  refine ⟨S.val, S.property.1, S.property.2, ?_⟩
   rw [hS, lpPackingNumber_def]; simp_rw [iSup_subtype, iSup_and]
 
 /-- Empirical $L^p$ covering number along a sample $x : \mathrm{Fin}\,m \to \alpha$, using
 `TauCeti.Probability.empiricalMeasureOfFintype x` when $0 < m$ and `0` when $m = 0$. -/
-def empiricalLpCoveringNumber {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) : ℕ∞ :=
+@[expose] def empiricalLpCoveringNumber {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) :
+    ℕ∞ :=
   internalLpCoveringNumber p (if hm : 0 < m then let _ : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
     (TauCeti.Probability.empiricalMeasureOfFintype x : Measure α) else 0) ε ℱ
 lemma empiricalLpCoveringNumber_def {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) :
@@ -534,7 +380,8 @@ theorem empiricalLpCoveringNumber_anti_eps {m : ℕ} (p : ℝ) {ε₁ ε₂ : �
 
 /-- Empirical $L^p$ packing number along a sample $x : \mathrm{Fin}\,m \to \alpha$, using
 `TauCeti.Probability.empiricalMeasureOfFintype x` when $0 < m$ and `0` when $m = 0$. -/
-def empiricalLpPackingNumber {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) : ℕ∞ :=
+@[expose] def empiricalLpPackingNumber {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) :
+    ℕ∞ :=
   lpPackingNumber p (if hm : 0 < m then let _ : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
     (TauCeti.Probability.empiricalMeasureOfFintype x : Measure α) else 0) ε ℱ
 lemma empiricalLpPackingNumber_def {m : ℕ} (p ε : ℝ) (ℱ : Set (α → ℝ)) (x : Fin m → α) :
@@ -580,10 +427,10 @@ theorem internalLpCoveringNumber_one_le_uniformLinfCoveringNumber {m : ℕ} {ℱ
   have hS_coe : (S : Set (Fin m → ℝ)) = C := hC_fin.coe_toFinset
   have hchoose : ∀ c ∈ S, ∃ g ∈ ℱ, (fun i ↦ g (x i)) = c := fun c hc ↦
     mem_evalSet_iff.mp (hC_sub (hS_coe ▸ Finset.mem_coe.mp hc))
-  let G : Finset (α → ℝ) := S.attach.image fun c ↦ (hchoose c.1 c.2).choose
+  let G : Finset (α → ℝ) := S.attach.image fun c ↦ (hchoose c.val c.property).choose
   have hG_sub : (G : Set (α → ℝ)) ⊆ ℱ := by
     rintro g hg; obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hg)
-    exact (hchoose c.1 c.2).choose_spec.1
+    exact (hchoose c.val c.property).choose_spec.1
   have hG_cov : ∀ f ∈ ℱ, ∃ g ∈ G, lpDist 1 (if hm : 0 < m then
       let _ : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
       (TauCeti.Probability.empiricalMeasureOfFintype x : Measure α) else 0) f g < δ := by
@@ -636,10 +483,10 @@ theorem metricCoveringNumber_toLp_le_internalLpCoveringNumber
   have hp0 : 0 < p := zero_lt_one.trans_le (ENNReal.one_le_ofReal.mp Fact.out)
   refine le_iInf₂ fun C hC_sub ↦ le_iInf fun hC_cov ↦ ?_
   let C' : Finset (MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν) :=
-    C.attach.image fun g ↦ (hmem g.1 (hC_sub g.2)).toLp g.1
+    C.attach.image fun g ↦ (hmem g.val (hC_sub g.property)).toLp g.val
   have hC'_sub : (C' : Set _) ⊆ {u | ∃ (f : α → ℝ) (hf : f ∈ ℱ), (hmem f hf).toLp f = u} := by
     rintro u hu; obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu)
-    exact ⟨g.1, hC_sub g.2, rfl⟩
+    exact ⟨g.val, hC_sub g.property, rfl⟩
   have hC'_cov : Metric.IsCover r {u : MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν |
       ∃ (f : α → ℝ) (hf : f ∈ ℱ), (hmem f hf).toLp f = u} (C' : Set _) := by
     rintro u ⟨f, hf, rfl⟩
@@ -674,10 +521,10 @@ theorem internalLpCoveringNumber_le_metricCoveringNumber_toLp
   have hS'_coe : (S' : Set _) = C' := hC'_fin.coe_toFinset
   have hchoose : ∀ u ∈ S', ∃ (g : α → ℝ) (hg : g ∈ ℱ), (hmem g hg).toLp g = u := fun u hu ↦
     hC'_sub (hS'_coe ▸ Finset.mem_coe.mpr hu)
-  let C : Finset (α → ℝ) := S'.attach.image fun u ↦ (hchoose u.1 u.2).choose
+  let C : Finset (α → ℝ) := S'.attach.image fun u ↦ (hchoose u.val u.property).choose
   have hC_sub : (C : Set (α → ℝ)) ⊆ ℱ := by
     rintro g hg; obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hg)
-    exact (hchoose u.1 u.2).choose_spec.1
+    exact (hchoose u.val u.property).choose_spec.1
   have hC_cov : ∀ f ∈ ℱ, ∃ g ∈ C, lpDist p ν f g < ε := fun f hf ↦ by
     obtain ⟨u, huC', hed⟩ := hC'_cov ⟨f, hf, rfl⟩
     have huS' : u ∈ S' := hC'_fin.mem_toFinset.mpr huC'
@@ -707,31 +554,34 @@ theorem metricPackingNumber_toLp_le_lpPackingNumber
         (D.card : ℕ∞) ≤ lpPackingNumber p ν (r : ℝ) ℱ := by
     intro D hDA hDsep
     have hchoose : ∀ u ∈ D, ∃ (g : α → ℝ) (hg : g ∈ ℱ), (hmem g hg).toLp g = u := fun u hu ↦ hDA hu
-    let S : Finset (α → ℝ) := D.attach.image fun u ↦ (hchoose u.1 u.2).choose
+    let S : Finset (α → ℝ) := D.attach.image fun u ↦ (hchoose u.val u.property).choose
     have hS_sub : (S : Set (α → ℝ)) ⊆ ℱ := by
       rintro g hg; obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hg)
-      exact (hchoose u.1 u.2).choose_spec.1
-    have hinj : Function.Injective (fun u : D ↦ (hchoose u.1 u.2).choose) := by
+      exact (hchoose u.val u.property).choose_spec.1
+    have hinj : Function.Injective (fun u : D ↦ (hchoose u.val u.property).choose) := by
       intro u₁ u₂ heq
-      have h1 := (hchoose u₁.1 u₁.2).choose_spec.2
-      have h2 := (hchoose u₂.1 u₂.2).choose_spec.2
-      have hlp : (hmem _ (hchoose u₁.1 u₁.2).choose_spec.1).toLp (hchoose u₁.1 u₁.2).choose =
-          (hmem _ (hchoose u₂.1 u₂.2).choose_spec.1).toLp (hchoose u₂.1 u₂.2).choose :=
+      have h1 := (hchoose u₁.val u₁.property).choose_spec.2
+      have h2 := (hchoose u₂.val u₂.property).choose_spec.2
+      have hlp : (hmem _ (hchoose u₁.val u₁.property).choose_spec.1).toLp
+          (hchoose u₁.val u₁.property).choose =
+          (hmem _ (hchoose u₂.val u₂.property).choose_spec.1).toLp
+              (hchoose u₂.val u₂.property).choose :=
         MeasureTheory.MemLp.toLp_congr _ _ (Filter.EventuallyEq.of_eq heq)
       exact Subtype.ext (by rw [← h1, ← h2, hlp])
     have hS_sep : IsLpSeparated p ν (r : ℝ) (S : Set (α → ℝ)) := by
       intro g₁ hg₁ g₂ hg₂ hne
       obtain ⟨u₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hg₁)
       obtain ⟨u₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hg₂)
-      have hed : (r : ℝ≥0∞) < edist u₁.1 u₂.1 :=
-        hDsep u₁.2 u₂.2 (fun h ↦ hne (by rw [Subtype.ext h]))
-      have hdist : (r : ℝ) < dist u₁.1 u₂.1 := by
+      have hed : (r : ℝ≥0∞) < edist u₁.val u₂.val :=
+        hDsep u₁.property u₂.property (fun h ↦ hne (by rw [Subtype.ext h]))
+      have hdist : (r : ℝ) < dist u₁.val u₂.val := by
         rw [MeasureTheory.Lp.dist_edist]
         rw [← ENNReal.ofReal_coe_nnreal] at hed
         exact (ENNReal.ofReal_lt_iff_lt_toReal r.coe_nonneg (edist_ne_top _ _)).mp hed
-      rw [lpDist_eq_dist_toLp hp0 (hmem _ (hchoose u₁.1 u₁.2).choose_spec.1)
-        (hmem _ (hchoose u₂.1 u₂.2).choose_spec.1), (hchoose u₁.1 u₁.2).choose_spec.2,
-        (hchoose u₂.1 u₂.2).choose_spec.2]
+      rw [lpDist_eq_dist_toLp hp0 (hmem _ (hchoose u₁.val u₁.property).choose_spec.1)
+        (hmem _ (hchoose u₂.val u₂.property).choose_spec.1),
+            (hchoose u₁.val u₁.property).choose_spec.2,
+        (hchoose u₂.val u₂.property).choose_spec.2]
       exact hdist.le
     rw [← Finset.card_attach (s := D), ← Finset.card_image_of_injective _ hinj]
     exact card_le_lpPackingNumber hS_sub hS_sep
@@ -755,23 +605,27 @@ theorem lpPackingNumber_le_metricPackingNumber_toLp
   have hp0 : 0 < p := zero_lt_one.trans_le (ENNReal.one_le_ofReal.mp Fact.out)
   have hε0 : 0 < ε := r.coe_nonneg.trans_lt hrε
   refine iSup₂_le fun S hS_sub ↦ iSup_le fun hS_sep ↦ ?_
-  let φ : S → MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν := fun f ↦ (hmem f.1 (hS_sub f.2)).toLp f.1
+  let φ : S → MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν :=
+      fun f ↦ (hmem f.val (hS_sub f.property)).toLp f.val
   have hinj : Function.Injective φ := fun f g hfg ↦ by
     by_contra hne
-    have hsep : ε ≤ lpDist p ν f.1 g.1 := hS_sep f.2 g.2 (fun h ↦ hne (Subtype.ext h))
-    rw [lpDist_eq_dist_toLp hp0 (hmem f.1 (hS_sub f.2)) (hmem g.1 (hS_sub g.2))] at hsep
+    have hsep : ε ≤ lpDist p ν f.val g.val :=
+        hS_sep f.property g.property (fun h ↦ hne (Subtype.ext h))
+    rw [lpDist_eq_dist_toLp hp0 (hmem f.val (hS_sub f.property)) (hmem g.val
+        (hS_sub g.property))] at hsep
     change ε ≤ dist (φ f) (φ g) at hsep; rw [hfg, dist_self] at hsep; exact hε0.not_ge hsep
   let D : Finset (MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν) := S.attach.image φ
   have hD_sub : (D : Set _) ⊆ {u | ∃ (f : α → ℝ) (hf : f ∈ ℱ), (hmem f hf).toLp f = u} := by
     rintro u hu; obtain ⟨f, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu)
-    exact ⟨f.1, hS_sub f.2, rfl⟩
+    exact ⟨f.val, hS_sub f.property, rfl⟩
   have hD_sep : Metric.IsSeparated r (D : Set (MeasureTheory.Lp ℝ (ENNReal.ofReal p) ν)) := by
     intro u hu v hv huv
     obtain ⟨f, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hu)
     obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hv)
     have hlt : (r : ℝ) < dist (φ f) (φ g) := by
-      rw [← lpDist_eq_dist_toLp hp0 (hmem f.1 (hS_sub f.2)) (hmem g.1 (hS_sub g.2))]
-      exact hrε.trans_le (hS_sep f.2 g.2 (fun h ↦ huv (congrArg φ (Subtype.ext h))))
+      rw [← lpDist_eq_dist_toLp hp0 (hmem f.val (hS_sub f.property)) (hmem g.val
+          (hS_sub g.property))]
+      exact hrε.trans_le (hS_sep f.property g.property (fun h ↦ huv (congrArg φ (Subtype.ext h))))
     rw [MeasureTheory.Lp.edist_dist, ← ENNReal.ofReal_coe_nnreal]
     exact (ENNReal.ofReal_lt_ofReal_iff (r.coe_nonneg.trans_lt hlt)).mpr hlt
   calc (S.card : ℕ∞) = (D : Set _).encard := by
@@ -782,7 +636,7 @@ theorem lpPackingNumber_le_metricPackingNumber_toLp
 end MetricLpBridge
 end CoveringAndPacking
 
-/-! ### 5. Packing–Covering Sandwich Inequalities -/
+/-! ### 3. Packing–Covering Sandwich Inequalities -/
 
 section PackingCoveringSandwich
 variable {α : Type*} [MeasurableSpace α]
@@ -796,18 +650,20 @@ theorem lpPackingNumber_two_mul_le_internalLpCoveringNumber {p : ℝ} (hp : 1 �
   refine le_iInf₂ fun C hC_sub ↦ le_iInf fun hC_cov ↦
     iSup₂_le fun S hS_sub ↦ iSup_le fun hS_sep ↦ ?_
   have hcenter : ∀ f ∈ S, ∃ g ∈ C, lpDist p ν f g < ε := fun f hf ↦ hC_cov f (hS_sub hf)
-  let φ : S → C := fun f ↦ ⟨(hcenter f.1 f.2).choose, (hcenter f.1 f.2).choose_spec.1⟩
+  let φ : S → C :=
+      fun f ↦ ⟨(hcenter f.val f.property).choose, (hcenter f.val f.property).choose_spec.1⟩
   have hinj : Function.Injective φ := fun f₁ f₂ heq ↦ by
     by_contra hne
-    let g := (φ f₁).1
-    have h1 : lpDist p ν f₁.1 g < ε := (hcenter f₁.1 f₁.2).choose_spec.2
-    have h2 : lpDist p ν g f₂.1 < ε := by
+    let g := (φ f₁).val
+    have h1 : lpDist p ν f₁.val g < ε := (hcenter f₁.val f₁.property).choose_spec.2
+    have h2 : lpDist p ν g f₂.val < ε := by
       rw [lpDist_comm]
-      have h2' := (hcenter f₂.1 f₂.2).choose_spec.2
-      rwa [show (hcenter f₂.1 f₂.2).choose = g from congrArg Subtype.val heq.symm] at h2'
-    have htri := lpDist_triangle hp (hmem f₁.1 (hS_sub f₁.2)) (hmem g (hC_sub (φ f₁).2))
-      (hmem f₂.1 (hS_sub f₂.2))
-    have hsep := hS_sep f₁.2 f₂.2 (fun h ↦ hne (Subtype.ext h))
+      have h2' := (hcenter f₂.val f₂.property).choose_spec.2
+      rwa [show (hcenter f₂.val f₂.property).choose = g from congrArg Subtype.val heq.symm] at h2'
+    have htri := lpDist_triangle hp (hmem f₁.val (hS_sub f₁.property)) (hmem g (hC_sub
+        (φ f₁).property))
+      (hmem f₂.val (hS_sub f₂.property))
+    have hsep := hS_sep f₁.property f₂.property (fun h ↦ hne (Subtype.ext h))
     linarith
   exact Nat.cast_le.mpr (by simpa using Fintype.card_le_of_injective φ hinj)
 
@@ -881,7 +737,7 @@ theorem empiricalLpCoveringNumber_subset_le {m : ℕ} {p : ℝ} (hp : 1 ≤ p) {
   · simp [hm]
 end PackingCoveringSandwich
 
-/-! ### 6. Haussler's (1992) $L^1(\nu)$ Packing Bound via Pseudo-Dimension -/
+/-! ### 4. Haussler's (1992) $L^1(\nu)$ Packing Bound via Pseudo-Dimension -/
 
 section HausslerLpBound
 
@@ -948,11 +804,11 @@ private lemma haussler_prob_decay_le {d m : ℕ} {p x : ℝ} (hd : 1 ≤ d) (hp0
       calc (1 - p) ^ m ≤ (Real.exp (-p - p ^ 2 / 2)) ^ m :=
             pow_le_pow_left₀ (sub_nonneg.mpr hp1) (one_sub_le_exp_neg_sub_half_sq hp0.le hp_lt) m
         _ = Real.exp (-((m : ℝ) * (p + p ^ 2 / 2))) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-(((2 * d : ℕ) : ℝ) * Real.log x)) :=
             Real.exp_le_exp.mpr (by push_cast; linarith)
         _ = (x ^ (2 * d))⁻¹ := by
-            rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log hx_pos]
+            rw [Real.exp_neg, exp_natCast_mul, Real.exp_log hx_pos]
     have h2K : 2 * (x * Real.log x) ^ d ≤ x ^ (2 * d) := by
       have hlog_div : Real.log x ≤ x / Real.exp 1 := by
         have h := Real.log_le_sub_one_of_pos (div_pos hx_pos (Real.exp_pos 1))
@@ -1331,14 +1187,14 @@ theorem HasPseudoDimLe.empiricalLpCoveringNumber_one_le {α : Type*} [Measurable
 
 end HausslerLpBound
 
-/-! ### 7. Non-Vacuity and Sharpness Witnesses on `ℝ` -/
+/-! ### 5. Non-Vacuity and Sharpness Witnesses on `ℝ` -/
 
 section Witnesses
 
 /-- Concrete Haussler witness on $\mathbb{R}$: `clipClass 1 constRealClass` has pseudo-dimension at
 most $1$, achieves a $1$-separated packing of cardinality $3$ in $L^1(\delta_0)$, and satisfies
 Haussler's finite upper bound. -/
-theorem exists_nontrivial_haussler_lpPacking_witness :
+private theorem exists_nontrivial_haussler_lpPacking_witness :
     Nontrivial ℝ ∧ HasPseudoDimLe (clipClass 1 constRealClass) 1 ∧
       (3 : ℕ∞) ≤ lpPackingNumber 1 (Measure.dirac (0 : ℝ)) (2 * (1 / 2 : ℝ))
         (clipClass 1 constRealClass) ∧
@@ -1393,8 +1249,8 @@ private lemma lpDist_zero_const_three_halves {α : Type*} [MeasurableSpace α] (
 
 /-- Exact $L^1(\nu)$ covering number evaluation on a two-point separated constant class:
 for $V = \{0, \frac{3}{2}\varepsilon\}$, $N(\varepsilon, V, L^1(\nu)) = 2$. -/
-theorem internalLpCoveringNumber_two_point_witness {α : Type*} [MeasurableSpace α] (ν : Measure α)
-    [IsProbabilityMeasure ν] {ε : ℝ} (hε : 0 < ε) :
+private theorem internalLpCoveringNumber_two_point_witness {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) [IsProbabilityMeasure ν] {ε : ℝ} (hε : 0 < ε) :
     internalLpCoveringNumber 1 ν ε ({(fun _ : α ↦ (0 : ℝ)), (fun _ : α ↦ (3 / 2 : ℝ) * ε)} :
       Set (α → ℝ)) = 2 := by
   classical
@@ -1428,8 +1284,8 @@ theorem internalLpCoveringNumber_two_point_witness {α : Type*} [MeasurableSpace
 
 /-- Exact $L^1(\nu)$ $(2\varepsilon)$-packing number on the two-point class
 $V = \{0, \frac{3}{2}\varepsilon\}$: $M(2\varepsilon, V, L^1(\nu)) = 1$. -/
-theorem lpPackingNumber_two_mul_two_point_witness {α : Type*} [MeasurableSpace α] (ν : Measure α)
-    [IsProbabilityMeasure ν] {ε : ℝ} (hε : 0 < ε) :
+private theorem lpPackingNumber_two_mul_two_point_witness {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) [IsProbabilityMeasure ν] {ε : ℝ} (hε : 0 < ε) :
     lpPackingNumber 1 ν (2 * ε) ({(fun _ : α ↦ (0 : ℝ)), (fun _ : α ↦ (3 / 2 : ℝ) * ε)} :
       Set (α → ℝ)) = 1 := by
   let f₀ : α → ℝ := fun _ ↦ 0; let f₁ : α → ℝ := fun _ ↦ (3 / 2 : ℝ) * ε
@@ -1447,7 +1303,8 @@ theorem lpPackingNumber_two_mul_two_point_witness {α : Type*} [MeasurableSpace 
 
 /-- Concrete separation witness on $\mathbb{R}$ showing that the factor-$2$ gap in
 $M(2\varepsilon, V, L^1(\nu)) \le N(\varepsilon, V, L^1(\nu))$ is strict. -/
-theorem exists_internalLpCoveringNumber_gt_lpPackingNumber_two_mul_witness {ε : ℝ} (hε : 0 < ε) :
+private theorem exists_internalLpCoveringNumber_gt_lpPackingNumber_two_mul_witness {ε : ℝ}
+    (hε : 0 < ε) :
     ∃ (ν : Measure ℝ) (_ : IsProbabilityMeasure ν) (V : Set (ℝ → ℝ)),
       internalLpCoveringNumber 1 ν ε V = 2 ∧ lpPackingNumber 1 ν (2 * ε) V = 1 ∧
       lpPackingNumber 1 ν (2 * ε) V < internalLpCoveringNumber 1 ν ε V := by

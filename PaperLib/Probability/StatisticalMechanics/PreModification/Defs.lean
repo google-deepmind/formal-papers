@@ -24,6 +24,11 @@ pre-modification consistency identity `h_{Λ₁}(σ) h_{Λ₂}(σ') = h_{Λ₁}(
   `Hypergraph.finite_vertexBoundary_of_finset`.
 * `ProbabilityTheory.preModProdWeight`, `ProbabilityTheory.preModLogOsc`,
   `ProbabilityTheory.IsPreModWeights`, `ProbabilityTheory.preModProdWeight_consistency`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,41 +61,41 @@ theorem IsLocallyFinite.finite_incEdges {H : Hypergraph V} (hH : H.IsLocallyFini
     (H.incEdges v).Finite := hH v
 
 /-- Hyperedges of `H` intersecting `Λ` (`E_Λ`). -/
-def edgesTouching (H : Hypergraph V) (Λ : Set V) : Set ↥E(H) := {e | (e.1 ∩ Λ).Nonempty}
+def edgesTouching (H : Hypergraph V) (Λ : Set V) : Set ↥E(H) := {e | (e.val ∩ Λ).Nonempty}
 
 /-- Definitional unfolding of `Hypergraph.edgesTouching`. -/
 lemma edgesTouching_def (H : Hypergraph V) (Λ : Set V) :
-    H.edgesTouching Λ = {e : ↥E(H) | (e.1 ∩ Λ).Nonempty} := rfl
+    H.edgesTouching Λ = {e : ↥E(H) | (e.val ∩ Λ).Nonempty} := rfl
 
 /-- Membership characterization for `Hypergraph.edgesTouching`. -/
 @[simp, grind =]
 theorem mem_edgesTouching_iff {H : Hypergraph V} {Λ : Set V} {e : ↥E(H)} :
-    e ∈ H.edgesTouching Λ ↔ (e.1 ∩ Λ).Nonempty := Iff.rfl
+    e ∈ H.edgesTouching Λ ↔ (e.val ∩ Λ).Nonempty := Iff.rfl
 
 /-- Hyperedges of `H` contained in `Λ` (`E°_Λ`). -/
-def edgesWithin (H : Hypergraph V) (Λ : Set V) : Set ↥E(H) := {e | e.1 ⊆ Λ}
+def edgesWithin (H : Hypergraph V) (Λ : Set V) : Set ↥E(H) := {e | e.val ⊆ Λ}
 
 /-- Definitional unfolding of `Hypergraph.edgesWithin`. -/
 lemma edgesWithin_def (H : Hypergraph V) (Λ : Set V) :
-    H.edgesWithin Λ = {e : ↥E(H) | e.1 ⊆ Λ} := rfl
+    H.edgesWithin Λ = {e : ↥E(H) | e.val ⊆ Λ} := rfl
 
 /-- Membership characterization for `Hypergraph.edgesWithin`. -/
 @[simp, grind =]
 theorem mem_edgesWithin_iff {H : Hypergraph V} {Λ : Set V} {e : ↥E(H)} :
-    e ∈ H.edgesWithin Λ ↔ e.1 ⊆ Λ := Iff.rfl
+    e ∈ H.edgesWithin Λ ↔ e.val ⊆ Λ := Iff.rfl
 
 /-- Boundary hyperedges of `H` intersecting both `Λ` and `Λᶜ` (`∂E_Λ`). -/
 def edgesBoundary (H : Hypergraph V) (Λ : Set V) : Set ↥E(H) :=
-  {e | (e.1 ∩ Λ).Nonempty ∧ (e.1 ∩ Λᶜ).Nonempty}
+  {e | (e.val ∩ Λ).Nonempty ∧ (e.val ∩ Λᶜ).Nonempty}
 
 /-- Definitional unfolding of `Hypergraph.edgesBoundary`. -/
 lemma edgesBoundary_def (H : Hypergraph V) (Λ : Set V) :
-    H.edgesBoundary Λ = {e : ↥E(H) | (e.1 ∩ Λ).Nonempty ∧ (e.1 ∩ Λᶜ).Nonempty} := rfl
+    H.edgesBoundary Λ = {e : ↥E(H) | (e.val ∩ Λ).Nonempty ∧ (e.val ∩ Λᶜ).Nonempty} := rfl
 
 /-- Membership characterization for `Hypergraph.edgesBoundary`. -/
 @[simp, grind =]
 theorem mem_edgesBoundary_iff {H : Hypergraph V} {Λ : Set V} {e : ↥E(H)} :
-    e ∈ H.edgesBoundary Λ ↔ (e.1 ∩ Λ).Nonempty ∧ (e.1 ∩ Λᶜ).Nonempty := Iff.rfl
+    e ∈ H.edgesBoundary Λ ↔ (e.val ∩ Λ).Nonempty ∧ (e.val ∩ Λᶜ).Nonempty := Iff.rfl
 
 /-- Exterior vertex boundary `∂Δ`: vertices outside `Δ` sharing an edge with `Δ`. -/
 def vertexBoundary (H : Hypergraph V) (Δ : Set V) : Set V :=
@@ -111,23 +116,23 @@ theorem vertexBoundary_subset_compl (H : Hypergraph V) (Δ : Set V) :
 
 /-- Union formula for `H.vertexBoundary Δ` over boundary hyperedges. -/
 theorem vertexBoundary_eq_biUnion (H : Hypergraph V) (Δ : Set V) :
-    H.vertexBoundary Δ = ⋃ e ∈ H.edgesBoundary Δ, e.1 ∩ Δᶜ := by
+    H.vertexBoundary Δ = ⋃ e ∈ H.edgesBoundary Δ, e.val ∩ Δᶜ := by
   ext y
   simp only [mem_vertexBoundary_iff, mem_iUnion, mem_edgesBoundary_iff, mem_inter_iff, exists_prop]
   exact ⟨fun ⟨hy, x, hx, e, he, hxe, hye⟩ ↦ ⟨⟨e, he⟩, ⟨⟨x, hxe, hx⟩, ⟨y, hye, hy⟩⟩, hye, hy⟩,
-    fun ⟨e, ⟨⟨x, hxe, hx⟩, _⟩, hye, hy⟩ ↦ ⟨hy, x, hx, e.1, e.2, hxe, hye⟩⟩
+    fun ⟨e, ⟨⟨x, hxe, hx⟩, _⟩, hye, hy⟩ ↦ ⟨hy, x, hx, e.val, e.property, hxe, hye⟩⟩
 
 /-- Subtype-indexed incident edge set `{e : ↥E(H) | v ∈ e.1}` (`E_v`). -/
-def incEdgesSub (H : Hypergraph V) (v : V) : Set ↥E(H) := {e | v ∈ e.1}
+def incEdgesSub (H : Hypergraph V) (v : V) : Set ↥E(H) := {e | v ∈ e.val}
 
 /-- Definitional unfolding of `Hypergraph.incEdgesSub`. -/
 lemma incEdgesSub_def (H : Hypergraph V) (v : V) :
-    H.incEdgesSub v = {e : ↥E(H) | v ∈ e.1} := rfl
+    H.incEdgesSub v = {e : ↥E(H) | v ∈ e.val} := rfl
 
 /-- Membership characterization for `Hypergraph.incEdgesSub`. -/
 @[simp, grind =]
 theorem mem_incEdgesSub_iff {H : Hypergraph V} {v : V} {e : ↥E(H)} :
-    e ∈ H.incEdgesSub v ↔ v ∈ e.1 := Iff.rfl
+    e ∈ H.incEdgesSub v ↔ v ∈ e.val := Iff.rfl
 
 /-- Finite set of hyperedges in `↥E(H)` incident to `v`, when `H` is locally finite. -/
 noncomputable def incEdgesSubFinset (H : Hypergraph V) (hH : H.IsLocallyFinite) (v : V) :
@@ -136,7 +141,7 @@ noncomputable def incEdgesSubFinset (H : Hypergraph V) (hH : H.IsLocallyFinite) 
 /-- Membership characterization for `Hypergraph.incEdgesSubFinset`. -/
 @[simp, grind =]
 theorem mem_incEdgesSubFinset_iff {H : Hypergraph V} {hH : H.IsLocallyFinite} {v : V}
-    {e : ↥E(H)} : e ∈ H.incEdgesSubFinset hH v ↔ v ∈ e.1 := by
+    {e : ↥E(H)} : e ∈ H.incEdgesSubFinset hH v ↔ v ∈ e.val := by
   simp [incEdgesSubFinset, mem_incEdges_iff]
 
 /-- Coercion of `H.incEdgesSubFinset hH v` to `Set ↥E(H)` equals `H.incEdgesSub v`. -/
@@ -151,12 +156,12 @@ noncomputable def edgesTouchingFinset (H : Hypergraph V) (hH : H.IsLocallyFinite
 /-- Membership in `H.edgesTouchingFinset hH Λ` by intersecting `Λ`. -/
 @[simp]
 theorem mem_edgesTouchingFinset_iff {H : Hypergraph V} {hH : H.IsLocallyFinite} {Λ : Finset V}
-    {e : ↥E(H)} : e ∈ H.edgesTouchingFinset hH Λ ↔ (e.1 ∩ (Λ : Set V)).Nonempty := by
+    {e : ↥E(H)} : e ∈ H.edgesTouchingFinset hH Λ ↔ (e.val ∩ (Λ : Set V)).Nonempty := by
   classical simp [edgesTouchingFinset, Set.Nonempty, and_comm]
 
 /-- Membership in `H.edgesTouchingFinset hH Λ` as an existential over `v ∈ Λ`. -/
 theorem mem_edgesTouchingFinset_iff_exists {H : Hypergraph V} {hH : H.IsLocallyFinite}
-    {Λ : Finset V} {e : ↥E(H)} : e ∈ H.edgesTouchingFinset hH Λ ↔ ∃ v ∈ Λ, v ∈ e.1 := by
+    {Λ : Finset V} {e : ↥E(H)} : e ∈ H.edgesTouchingFinset hH Λ ↔ ∃ v ∈ Λ, v ∈ e.val := by
   rw [mem_edgesTouchingFinset_iff]
   exact ⟨fun ⟨v, h1, h2⟩ ↦ ⟨v, h2, h1⟩, fun ⟨v, h1, h2⟩ ↦ ⟨v, h2, h1⟩⟩
 
@@ -186,12 +191,12 @@ theorem edgesTouchingFinset_mono {H : Hypergraph V} (hH : H.IsLocallyFinite)
 theorem subset_union_vertexBoundary_of_mem_edgesTouchingFinset {H : Hypergraph V}
     {hH : H.IsLocallyFinite} {Λ : Finset V} {e : ↥E(H)}
     (he : e ∈ H.edgesTouchingFinset hH Λ) :
-    e.1 ⊆ (Λ : Set V) ∪ H.vertexBoundary (Λ : Set V) := by
+    e.val ⊆ (Λ : Set V) ∪ H.vertexBoundary (Λ : Set V) := by
   obtain ⟨x, hxΛ, hxe⟩ := mem_edgesTouchingFinset_iff_exists.mp he
   intro y hye
   by_cases hyΛ : y ∈ (Λ : Set V)
   · exact Or.inl hyΛ
-  · exact Or.inr ⟨hyΛ, x, hxΛ, e.1, e.2, hxe, hye⟩
+  · exact Or.inr ⟨hyΛ, x, hxΛ, e.val, e.property, hxe, hye⟩
 
 /-- Finite set of hyperedges containing both `i` and `j`, when `H` is locally finite. -/
 noncomputable def sharedEdgesFinset (H : Hypergraph V) (hH : H.IsLocallyFinite) (i j : V) :
@@ -200,7 +205,7 @@ noncomputable def sharedEdgesFinset (H : Hypergraph V) (hH : H.IsLocallyFinite) 
 /-- Membership characterization for `Hypergraph.sharedEdgesFinset`. -/
 @[simp, grind =]
 theorem mem_sharedEdgesFinset_iff {H : Hypergraph V} {hH : H.IsLocallyFinite} {i j : V}
-    {e : ↥E(H)} : e ∈ H.sharedEdgesFinset hH i j ↔ i ∈ e.1 ∧ j ∈ e.1 := by
+    {e : ↥E(H)} : e ∈ H.sharedEdgesFinset hH i j ↔ i ∈ e.val ∧ j ∈ e.val := by
   classical simp [sharedEdgesFinset]
 
 /-- Under `[DecidableEq ↥E(H)]`, `sharedEdgesFinset` is the intersection of incident finsets. -/
@@ -211,29 +216,30 @@ theorem sharedEdgesFinset_eq_inter (H : Hypergraph V) [DecidableEq ↥E(H)]
 
 /-- Finite vertex set of a hyperedge `e : ↥E(H)` when every hyperedge of `H` is finite. -/
 noncomputable def edgeVertexFinset (H : Hypergraph V) (hfin : ∀ e ∈ E(H), e.Finite) (e : ↥E(H)) :
-    Finset V := (hfin e.1 e.2).toFinset
+    Finset V := (hfin e.val e.property).toFinset
 
 /-- Definitional unfolding of `Hypergraph.edgeVertexFinset`. -/
 lemma edgeVertexFinset_def (H : Hypergraph V) (hfin : ∀ e ∈ E(H), e.Finite) (e : ↥E(H)) :
-    H.edgeVertexFinset hfin e = (hfin e.1 e.2).toFinset := rfl
+    H.edgeVertexFinset hfin e = (hfin e.val e.property).toFinset := rfl
 
 /-- Membership characterization for `Hypergraph.edgeVertexFinset`. -/
 @[simp, grind =]
 theorem mem_edgeVertexFinset_iff {H : Hypergraph V} {hfin : ∀ e ∈ E(H), e.Finite}
     {e : ↥E(H)} {v : V} :
-    v ∈ H.edgeVertexFinset hfin e ↔ v ∈ e.1 := by simp [edgeVertexFinset]
+    v ∈ H.edgeVertexFinset hfin e ↔ v ∈ e.val := by simp [edgeVertexFinset]
 
 /-- Coercion of `H.edgeVertexFinset hfin e` to `Set V` equals `e.1`. -/
 @[simp]
 theorem coe_edgeVertexFinset (H : Hypergraph V) (hfin : ∀ e ∈ E(H), e.Finite) (e : ↥E(H)) :
-    (H.edgeVertexFinset hfin e : Set V) = e.1 := by simp [edgeVertexFinset]
+    (H.edgeVertexFinset hfin e : Set V) = e.val := by simp [edgeVertexFinset]
 
 /-- The exterior vertex boundary of any finite set in a locally finite hypergraph with finite
 edges is finite. -/
 theorem finite_vertexBoundary_of_finset (H : Hypergraph V) (hH : H.IsLocallyFinite)
     (hfin : ∀ e ∈ E(H), e.Finite) (Λ : Finset V) :
     (H.vertexBoundary (Λ : Set V)).Finite := by
-  refine ((H.edgesTouchingFinset hH Λ).finite_toSet.biUnion fun e _ ↦ hfin e.1 e.2).subset ?_
+  refine ((H.edgesTouchingFinset hH Λ).finite_toSet.biUnion fun e _ ↦ hfin e.val
+      e.property).subset ?_
   rintro y ⟨_, x, hxΛ, e, he, hxe, hye⟩
   exact Set.mem_iUnion₂.mpr ⟨⟨e, he⟩, mem_edgesTouchingFinset_iff_exists.mpr ⟨x, hxΛ, hxe⟩, hye⟩
 
@@ -297,7 +303,7 @@ variable [MeasurableSpace S]
 def IsPreModWeights (H : Hypergraph V) (h : ↥E(H) → (V → S) → ℝ≥0)
     (m M : ↥E(H) → ℝ≥0) : Prop :=
   (∀ e : ↥E(H),
-    Measurable[cylinderEvents (X := fun _ : V ↦ S) e.1, inferInstance] (h e)) ∧
+    Measurable[cylinderEvents (X := fun _ : V ↦ S) e.val, inferInstance] (h e)) ∧
     (∀ e : ↥E(H), 0 < m e) ∧ (∀ (e : ↥E(H)) (σ : V → S), m e ≤ h e σ ∧ h e σ ≤ M e)
 
 /-- Definitional unfolding of `IsPreModWeights`. -/
@@ -305,7 +311,7 @@ lemma isPreModWeights_def (H : Hypergraph V) (h : ↥E(H) → (V → S) → ℝ�
     (m M : ↥E(H) → ℝ≥0) :
     IsPreModWeights H h m M ↔
       (∀ e : ↥E(H),
-        Measurable[cylinderEvents (X := fun _ : V ↦ S) e.1, inferInstance] (h e)) ∧
+        Measurable[cylinderEvents (X := fun _ : V ↦ S) e.val, inferInstance] (h e)) ∧
         (∀ e : ↥E(H), 0 < m e) ∧ (∀ (e : ↥E(H)) (σ : V → S), m e ≤ h e σ ∧ h e σ ≤ M e) :=
   Iff.rfl
 
@@ -315,7 +321,7 @@ theorem isPreModWeights_iff {H : Hypergraph V} {h : ↥E(H) → (V → S) → �
     {m M : ↥E(H) → ℝ≥0} :
     IsPreModWeights H h m M ↔
       (∀ e : ↥E(H),
-        Measurable[cylinderEvents (X := fun _ : V ↦ S) e.1, inferInstance] (h e)) ∧
+        Measurable[cylinderEvents (X := fun _ : V ↦ S) e.val, inferInstance] (h e)) ∧
         (∀ e : ↥E(H), 0 < m e) ∧ (∀ (e : ↥E(H)) (σ : V → S), m e ≤ h e σ ∧ h e σ ≤ M e) :=
   Iff.rfl
 
@@ -323,7 +329,7 @@ theorem isPreModWeights_iff {H : Hypergraph V} {h : ↥E(H) → (V → S) → �
 theorem IsPreModWeights.measurable_cylinderEvents {H : Hypergraph V}
     {h : ↥E(H) → (V → S) → ℝ≥0} {m M : ↥E(H) → ℝ≥0}
     (hw : IsPreModWeights H h m M) (e : ↥E(H)) :
-    Measurable[cylinderEvents (X := fun _ : V ↦ S) e.1, inferInstance] (h e) := hw.1 e
+    Measurable[cylinderEvents (X := fun _ : V ↦ S) e.val, inferInstance] (h e) := hw.1 e
 
 /-- Each weight `h e` is measurable with respect to the product `σ`-algebra. -/
 theorem IsPreModWeights.measurable {H : Hypergraph V}
@@ -357,13 +363,14 @@ theorem IsPreModWeights.m_le_M [Nonempty S] {H : Hypergraph V}
 theorem IsPreModWeights.eq_of_eqOn {H : Hypergraph V}
     {h : ↥E(H) → (V → S) → ℝ≥0} {m M : ↥E(H) → ℝ≥0}
     (hw : IsPreModWeights H h m M) (e : ↥E(H)) {σ σ' : V → S}
-    (heq : ∀ v ∈ e.1, σ v = σ' v) : h e σ = h e σ' := by
-  have hm : Measurable[MeasurableSpace.comap (fun (ξ : V → S) (k : e.1) ↦ ξ k.1) inferInstance,
+    (heq : ∀ v ∈ e.val, σ v = σ' v) : h e σ = h e σ' := by
+  have hm : Measurable[MeasurableSpace.comap (fun (ξ : V → S) (k : e.val) ↦ ξ k.val) inferInstance,
       inferInstance] (h e) :=
-    cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) e.1 ▸ hw.1 e
+    cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) e.val ▸ hw.1 e
   rcases hm (MeasurableSet.singleton (h e σ)) with ⟨B, _, hB⟩
-  have hmem : σ ∈ (fun (ξ : V → S) (k : e.1) ↦ ξ k.1) ⁻¹' B := hB.symm ▸ rfl
-  have hrestr : (fun k : e.1 ↦ σ k.1) = (fun k : e.1 ↦ σ' k.1) := funext fun k ↦ heq k.1 k.2
+  have hmem : σ ∈ (fun (ξ : V → S) (k : e.val) ↦ ξ k.val) ⁻¹' B := hB.symm ▸ rfl
+  have hrestr : (fun k : e.val ↦ σ k.val) = (fun k : e.val ↦ σ' k.val) :=
+      funext fun k ↦ heq k.val k.property
   have hmem' : σ' ∈ h e ⁻¹' {h e σ} := by
     rw [← hB, mem_preimage, ← hrestr]; exact hmem
   exact (mem_singleton_iff.mp (mem_preimage.mp hmem')).symm

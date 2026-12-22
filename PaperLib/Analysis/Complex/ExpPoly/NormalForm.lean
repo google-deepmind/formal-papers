@@ -24,6 +24,11 @@ top-order nonzero frequency sets (`Complex.expFreqSet`), degree-`q` multipliers
   `Complex.mem_expFreqSet_iff`, and `Complex.eq_zero_and_expFreqSet_eq_of_sum_eq`.
 * `Complex.conjExpFreqSet`, `Complex.conjExpFreqSetZero`: conjugate frequency sets `W_q(f)` and
   `W_q^0(f)`.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

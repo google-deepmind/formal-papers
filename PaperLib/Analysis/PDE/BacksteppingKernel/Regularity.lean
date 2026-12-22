@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.ContinuousMap.Compact
@@ -31,6 +32,12 @@ $k(\sigma, y)$ on $\mathcal{T} = \{(\sigma, y) : 0 \le y \le \sigma \le 1\}$.
   `BacksteppingKernel.contDiffOn_backsteppingCharKernel`,
   `BacksteppingKernel.contDiffOn_backsteppingKernel`,
   `BacksteppingKernel.backsteppingKernel_goursat_pde`.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,8 +135,8 @@ private lemma continuous_extSimp {u : ℝ × ℝ → ℝ} (hu : ContinuousOn u b
 
 private lemma continuous_extIcc01 {g : ℝ → ℝ} (hg : ContinuousOn g (Icc 0 1)) :
     Continuous (extIcc01 g) :=
-  hg.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := zero_le_one)))
-    fun x ↦ (projIcc 0 1 zero_le_one x).2
+  hg.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := zero_le_one)))
+    fun x ↦ (projIcc 0 1 zero_le_one x).property
 
 private lemma continuous_parametric_intervalIntegral_both {X : Type*} [TopologicalSpace X]
     {a b : X → ℝ} {Ψ : X → ℝ → ℝ} (ha : Continuous a) (hb : Continuous b)
@@ -779,7 +786,8 @@ private lemma exists_unique_bielecki_linear_fixed {G : ℝ → ℝ} {F : ℝ →
     (Real.continuous_exp.comp (by fun_prop)).mul
       (v.continuous.comp (continuous_retractCharSimplex.subtype_mk retractCharSimplex_mem))
   let T : C(backsteppingCharSimplex, ℝ) → C(backsteppingCharSimplex, ℝ) := fun v ↦
-    ⟨fun q ↦ Real.exp (-M * (2 * q.1.1 + q.1.2)) * (bieleckiLinearOp G F (lift v) q.1 + H q.1),
+    ⟨fun q ↦ Real.exp (-M * (2 * q.val.1 + q.val.2)) * (bieleckiLinearOp G F (lift v) q.val +
+        H q.val),
       (Real.continuous_exp.comp (by fun_prop)).mul
         ((continuousOn_iff_continuous_domRestrict.mp
           (continuousOn_bieleckiLinearOp hG hF (hlift_cont_all v).continuousOn)).add

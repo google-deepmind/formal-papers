@@ -36,6 +36,11 @@ on edgeless graphs, paths `P_n`, and cycles `C_n`.
   `SimpleGraph.minDegree_middleGraph_cycleGraph`.
 - Nontrivial witnesses: `SimpleGraph.middleGraph_pathGraph_two_adj_witness`,
   `SimpleGraph.middleGraph_cycleGraph_four_minDegree_witness`.
+
+## References
+
+* Kijung Kim, *On $k$-rainbow domination in middle graphs*, arXiv:2011.08635 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,9 +138,9 @@ instance instDecidableRelMiddleGraphAdj [DecidableEq V] (G : SimpleGraph V) :
 theorem middleGraph_bot : (⊥ : SimpleGraph V).middleGraph = ⊥ := by
   ext (u | e₁) (v | e₂)
   · simp
-  · exact (by simpa using e₂.2 : False).elim
-  · exact (by simpa using e₁.2 : False).elim
-  · exact (by simpa using e₁.2 : False).elim
+  · exact (by simpa using e₂.property : False).elim
+  · exact (by simpa using e₁.property : False).elim
+  · exact (by simpa using e₁.property : False).elim
 
 /-- The canonical induced embedding of `G.lineGraph` into `G.middleGraph` via `Sum.inr`. -/
 @[expose] def middleGraphInrEmb (G : SimpleGraph V) : G.lineGraph ↪g G.middleGraph where
@@ -160,7 +165,7 @@ theorem isIndepSet_range_inl_middleGraph (G : SimpleGraph V) :
     H.middleGraph ↪g G.middleGraph where
   toFun
     | Sum.inl v => Sum.inl v
-    | Sum.inr e => Sum.inr ⟨e.1, edgeSet_mono h e.2⟩
+    | Sum.inr e => Sum.inr ⟨e.val, edgeSet_mono h e.property⟩
   inj' := by
     rintro (u | ⟨e₁, he₁⟩) (v | ⟨e₂, he₂⟩) heq
     · cases heq; rfl
@@ -177,7 +182,7 @@ theorem middleGraphEmbOfLE_apply_inl {G H : SimpleGraph V} (h : H ≤ G) (v : V)
 
 @[simp, grind =]
 theorem middleGraphEmbOfLE_apply_inr {G H : SimpleGraph V} (h : H ≤ G) (e : H.edgeSet) :
-    middleGraphEmbOfLE h (Sum.inr e) = Sum.inr ⟨e.1, edgeSet_mono h e.2⟩ := rfl
+    middleGraphEmbOfLE h (Sum.inr e) = Sum.inr ⟨e.val, edgeSet_mono h e.property⟩ := rfl
 
 /-- Lift a graph isomorphism `G ≃g G'` to an isomorphism between middle graphs. -/
 @[expose] def Iso.middleGraph {G : SimpleGraph V} {G' : SimpleGraph W} (f : G ≃g G') :
@@ -186,9 +191,9 @@ theorem middleGraphEmbOfLE_apply_inr {G H : SimpleGraph V} (h : H ≤ G) (e : H.
   map_rel_iff' := by
     rintro (u | e₁) (v | e₂)
     · simp
-    · change f u ∈ (e₂.1.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
+    · change f u ∈ (e₂.val.map f : Sym2 W) ↔ u ∈ (e₂ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
-    · change f v ∈ (e₁.1.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
+    · change f v ∈ (e₁.val.map f : Sym2 W) ↔ v ∈ (e₁ : Sym2 V)
       simp [Sym2.mem_map, f.injective.eq_iff]
     · simp only [Equiv.sumCongr_apply, Sum.map_inr, middleGraph_adj_inr_inr_iff_lineGraph]
       exact f.lineGraph.map_rel_iff
@@ -221,9 +226,9 @@ private def middleInlNeighborEquiv (G : SimpleGraph V) (v : V) :
     G.middleGraph.neighborSet (Sum.inl v) ≃ G.incidenceSet v where
   toFun x := match x with
     | ⟨Sum.inl u, h⟩ => False.elim ((middleGraph_adj_inl_inl G v u).mp h)
-    | ⟨Sum.inr e, h⟩ => ⟨e.1, e.2, (middleGraph_adj_inl_inr G v e).mp h⟩
-  invFun e := ⟨Sum.inr ⟨e.1, G.incidenceSet_subset v e.2⟩,
-    (middleGraph_adj_inl_inr G v _).mpr e.2.2⟩
+    | ⟨Sum.inr e, h⟩ => ⟨e.val, e.property, (middleGraph_adj_inl_inr G v e).mp h⟩
+  invFun e := ⟨Sum.inr ⟨e.val, G.incidenceSet_subset v e.property⟩,
+    (middleGraph_adj_inl_inr G v _).mpr e.property.2⟩
   left_inv := by
     rintro ⟨u | e, h⟩
     · exact False.elim ((middleGraph_adj_inl_inl G v u).mp h)
@@ -241,7 +246,7 @@ private lemma adj_other_of_mem {G : SimpleGraph V} {v : V} {e : G.edgeSet} (hv :
     G.Adj v (Sym2.Mem.other hv) := by
   have hmem : s(v, Sym2.Mem.other hv) ∈ G.edgeSet := by
     rw [Sym2.other_spec hv]
-    exact e.2
+    exact e.property
   exact G.mem_edgeSet.mp hmem
 
 private lemma other_mk_left {a b : V} (ha : a ∈ s(a, b)) : Sym2.Mem.other ha = b := by
@@ -303,7 +308,7 @@ private noncomputable def middleInrNeighborEquiv (G : SimpleGraph V) {u w : V} (
       · simp [h.ne.symm]
     · by_cases hu : u ∈ (e : Sym2 V)
       · have hne : Sym2.Mem.other hu ≠ w := fun heq ↦ by
-          have hspec : s(u, w) = e.1 := heq ▸ Sym2.other_spec hu
+          have hspec : s(u, w) = e.val := heq ▸ Sym2.other_spec hu
           exact ((middleGraph_adj_inr_inr G ⟨s(u, w), h⟩ e).mp hz).1 (Subtype.ext hspec)
         dsimp only
         simp only [hu, ↓reduceDIte, hne]

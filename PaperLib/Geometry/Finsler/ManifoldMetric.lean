@@ -54,6 +54,11 @@ witness on `ℝ²`, proved under standard Lean axioms.
 - D. Bao, S.-S. Chern, and Z. Shen, *An Introduction to Riemann-Finsler Geometry*, GTM 200,
   Springer, 2000, Ch. 1, 6; Z. Shen, *Lectures on Finsler Geometry*, World Scientific, 2001,
   Ch. 1–3; S. Ohta, *Comparison Finsler Geometry*, Springer, 2021, Ch. 1–2.
+
+## References
+
+* Xinyue Cheng, Yalu Feng, *Concentration and relevant properties of Finsler metric measure
+  manifolds*, arXiv:2512.00703 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

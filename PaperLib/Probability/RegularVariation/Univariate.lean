@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Asymptotics.RegularVariation
+public import PaperLib.Probability.RegularVariation.Basic
 public import Mathlib.Probability.Distributions.Pareto
 public import Mathlib.Probability.IdentDistrib
 
@@ -13,23 +14,39 @@ import TauCeti.Probability.Distributions.Rademacher.Basic
 /-!
 # Univariate Regular Variation and Karamata's Truncated Variance Theorem
 
-Tail-balanced univariate regular variation, absolute moment thresholds under dominated regularly
-varying tails, and Karamata's truncated variance theorem across $\alpha > 2$ and
-$0 < \alpha \le 2$.
+Tail-balanced univariate regular variation bridged to `ProbabilityTheory.HasRegularlyVaryingTail`,
+absolute moment thresholds under dominated regularly varying tails, and Karamata's truncated
+variance theorem across $\alpha > 2$ and $0 < \alpha \le 2$.
 
 ## Main declarations
 
 - `ProbabilityTheory.HasTailBalancedRegularVariation`, `ProbabilityTheory.IsRegularlyVaryingRV`,
   `ProbabilityTheory.HasDominatedRegularlyVaryingTail`, `ProbabilityTheory.truncAbs`.
+- `ProbabilityTheory.HasRegularlyVaryingTail.hasTailBalancedRegularVariation`,
+  `ProbabilityTheory.HasRegularlyVaryingTail.isRegularlyVaryingRV`,
+  `ProbabilityTheory.HasTailBalancedRegularVariation.hasRegularlyVaryingTail`,
+  `ProbabilityTheory.hasTailBalancedRegularVariation_iff_hasRegularlyVaryingTail`,
+  `ProbabilityTheory.isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail`.
 - `ProbabilityTheory.isRegularlyVaryingRV_iff_tail_balance`,
+  `ProbabilityTheory.HasRegularlyVaryingTail.hasDominatedRegularlyVaryingTail`,
   `ProbabilityTheory.IsRegularlyVaryingRV.hasDominatedRegularlyVaryingTail`,
   `ProbabilityTheory.HasDominatedRegularlyVaryingTail.integrable_abs_rpow`,
+  `ProbabilityTheory.HasRegularlyVaryingTail.integrable_abs_rpow`,
+  `ProbabilityTheory.hasRegularlyVaryingTail_id_paretoMeasure`,
   `ProbabilityTheory.isRegularlyVaryingRV_id_paretoMeasure`,
   `ProbabilityTheory.not_isRegularlyVaryingRV_of_ae_abs_le`.
 - `ProbabilityTheory.integral_sq_truncAbs_eq`,
+  `ProbabilityTheory.HasRegularlyVaryingTail.variance_truncAbs_le_integral_sq`,
   `ProbabilityTheory.IsRegularlyVaryingRV.variance_truncAbs_le_integral_sq`,
+  `ProbabilityTheory.HasRegularlyVaryingTail.isRegularlyVarying_variance_truncAbs`,
   `ProbabilityTheory.IsRegularlyVaryingRV.isRegularlyVarying_variance_truncAbs`,
   `ProbabilityTheory.HasDominatedRegularlyVaryingTail.exists_variance_truncAbs_le`.
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,6 +204,29 @@ private lemma measureReal_abs_gt_eq_add [IsFiniteMeasure P] {Z : Ω → ℝ} (hZ
   exact hset ▸ measureReal_union₀ (hZ.nullMeasurable measurableSet_Iio)
     (disjoint_left.mpr (fun _ (h1 : z < _) (h2 : _ < -z) ↦ by linarith)).aedisjoint
 
+private lemma tail_balance_of_hasTailBalancedRegularVariation [IsFiniteMeasure P]
+    {Z : Ω → ℝ} (hZ : AEMeasurable Z P) {α p : ℝ} {L : ℝ → ℝ}
+    (h : HasTailBalancedRegularVariation Z P α p L) :
+    0 < α ∧ p ∈ Set.Icc 0 1 ∧
+      Asymptotics.IsRegularlyVarying (fun z ↦ P.real {ω | z < |Z ω|}) (-α) ∧
+      Tendsto (fun z ↦ P.real {ω | z < Z ω} / P.real {ω | z < |Z ω|}) atTop (𝓝 p) ∧
+      Tendsto (fun z ↦ P.real {ω | Z ω < -z} / P.real {ω | z < |Z ω|}) atTop (𝓝 (1 - p)) := by
+  rcases h with ⟨hα, hp, hL, _, hpos, hneg⟩
+  have hsum : Tendsto (fun z ↦ P.real {ω | z < |Z ω|} / (z ^ (-α) * L z)) atTop (𝓝 1) := by
+    have hadd := hpos.add hneg; rw [add_sub_cancel] at hadd
+    refine hadd.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun z hz ↦ ?_)
+    change P.real {ω | z < Z ω} / (z ^ (-α) * L z) +
+        P.real {ω | Z ω < -z} / (z ^ (-α) * L z) = P.real {ω | z < |Z ω|} / (z ^ (-α) * L z)
+    rw [← add_div, measureReal_abs_gt_eq_add hZ hz]
+  have hrv_base := hL.rpow_mul (-α)
+  refine ⟨hα, hp, hrv_base.of_isEquivalent (Asymptotics.isEquivalent_of_tendsto_one hsum), ?_, ?_⟩
+  · have hquot := hpos.div hsum one_ne_zero; rw [div_one] at hquot
+    exact hquot.congr' (hrv_base.eventually_ne_zero.mono fun z hb ↦
+      div_div_div_cancel_right₀ hb (P.real {ω | z < Z ω}) (P.real {ω | z < |Z ω|}))
+  · have hquot := hneg.div hsum one_ne_zero; rw [div_one] at hquot
+    exact hquot.congr' (hrv_base.eventually_ne_zero.mono fun z hb ↦
+      div_div_div_cancel_right₀ hb (P.real {ω | Z ω < -z}) (P.real {ω | z < |Z ω|}))
+
 /-- Equivalence between `IsRegularlyVaryingRV Z P α`, regular variation of $z \mapsto P(|Z| > z)$
 of index $-\alpha$ ($\alpha > 0$), and asymptotic tail balance. -/
 theorem isRegularlyVaryingRV_iff_tail_balance [IsFiniteMeasure P] {Z : Ω → ℝ}
@@ -196,18 +236,9 @@ theorem isRegularlyVaryingRV_iff_tail_balance [IsFiniteMeasure P] {Z : Ω → �
         ∃ p ∈ Set.Icc 0 1,
           Tendsto (fun z ↦ P.real {ω | z < Z ω} / P.real {ω | z < |Z ω|}) atTop (𝓝 p) := by
   constructor
-  · rintro ⟨p, L, hα, hp, hL, _, hpos, hneg⟩
-    have hsum : Tendsto (fun z ↦ P.real {ω | z < |Z ω|} / (z ^ (-α) * L z)) atTop (𝓝 1) := by
-      have hadd := hpos.add hneg; rw [add_sub_cancel] at hadd
-      refine hadd.congr' ((eventually_ge_atTop (0 : ℝ)).mono fun z hz ↦ ?_)
-      change P.real {ω | z < Z ω} / (z ^ (-α) * L z) +
-          P.real {ω | Z ω < -z} / (z ^ (-α) * L z) = P.real {ω | z < |Z ω|} / (z ^ (-α) * L z)
-      rw [← add_div, measureReal_abs_gt_eq_add hZ hz]
-    have hrv_base := hL.rpow_mul (-α)
-    refine ⟨hα, hrv_base.of_isEquivalent (Asymptotics.isEquivalent_of_tendsto_one hsum), p, hp, ?_⟩
-    have hquot := hpos.div hsum one_ne_zero; rw [div_one] at hquot
-    exact hquot.congr' (hrv_base.eventually_ne_zero.mono fun z hb ↦
-      div_div_div_cancel_right₀ hb (P.real {ω | z < Z ω}) (P.real {ω | z < |Z ω|}))
+  · rintro ⟨p, L, h⟩
+    obtain ⟨hα, hp, hrv, hpos, _⟩ := tail_balance_of_hasTailBalancedRegularVariation hZ h
+    exact ⟨hα, hrv, p, hp, hpos⟩
   · rintro ⟨hα, hrv, p, hp, hbal⟩
     let L : ℝ → ℝ := fun z ↦ z ^ α * P.real {ω | z < |Z ω|}
     have hL : Asymptotics.IsSlowlyVarying L := by
@@ -225,6 +256,58 @@ theorem isRegularlyVaryingRV_iff_tail_balance [IsFiniteMeasure P] {Z : Ω → �
     rw [hident z hz, show P.real {ω | Z ω < -z} =
       P.real {ω | z < |Z ω|} - P.real {ω | z < Z ω} by linarith, sub_div, div_self htail]
 
+/-- A random variable satisfying `HasRegularlyVaryingTail Z P α pPos pNeg` satisfies
+`HasTailBalancedRegularVariation Z P α pPos` with slowly varying factor
+$L(z) = z^\alpha \mathbb{P}(|Z| > z)$. -/
+theorem HasRegularlyVaryingTail.hasTailBalancedRegularVariation {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) :
+    HasTailBalancedRegularVariation Z P α pPos
+      (fun z ↦ z ^ α * P.real {ω | z < |Z ω|}) := by
+  refine ⟨h.alpha_pos, ⟨h.pPos_nonneg, by linarith [h.pNeg_nonneg, h.pPos_add_pNeg]⟩,
+    h.isSlowlyVarying_rpow_mul, (measurable_id.pow_const α).mul (measurable_measureReal_abs_gt Z P),
+    ?_, ?_⟩
+  · refine h.tendsto_Ioi_div_abs.congr' ((eventually_gt_atTop (0 : ℝ)).mono fun z hz ↦ ?_)
+    dsimp only
+    rw [← mul_assoc, ← Real.rpow_add hz, neg_add_cancel, Real.rpow_zero, one_mul]
+  · rw [show 1 - pPos = pNeg by linarith [h.pPos_add_pNeg]]
+    refine h.tendsto_Iio_div_abs.congr' ((eventually_gt_atTop (0 : ℝ)).mono fun z hz ↦ ?_)
+    dsimp only
+    rw [← mul_assoc, ← Real.rpow_add hz, neg_add_cancel, Real.rpow_zero, one_mul]
+
+/-- Every random variable with `HasRegularlyVaryingTail Z P α pPos pNeg` satisfies
+`IsRegularlyVaryingRV Z P α`. -/
+theorem HasRegularlyVaryingTail.isRegularlyVaryingRV {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) :
+    IsRegularlyVaryingRV Z P α :=
+  ⟨pPos, _, h.hasTailBalancedRegularVariation⟩
+
+/-- On a probability space, an a.e. measurable random variable satisfying
+`HasTailBalancedRegularVariation Z P α p L` satisfies `HasRegularlyVaryingTail Z P α p (1 - p)`. -/
+theorem HasTailBalancedRegularVariation.hasRegularlyVaryingTail [IsProbabilityMeasure P]
+    {Z : Ω → ℝ} (hZ : AEMeasurable Z P) {α p : ℝ} {L : ℝ → ℝ}
+    (h : HasTailBalancedRegularVariation Z P α p L) :
+    HasRegularlyVaryingTail Z P α p (1 - p) := by
+  obtain ⟨hα, hp, hrv, hpos, hneg⟩ := tail_balance_of_hasTailBalancedRegularVariation hZ h
+  exact hasRegularlyVaryingTail_iff_measureReal.mpr
+    ⟨hZ, inferInstance, hα, hp.1, sub_nonneg.mpr hp.2, add_sub_cancel p 1, hrv, hpos, hneg⟩
+
+/-- On a probability space, existence of a slowly varying factor `L` witnessing
+`HasTailBalancedRegularVariation Z P α p L` is equivalent to
+`HasRegularlyVaryingTail Z P α p (1 - p)`. -/
+theorem hasTailBalancedRegularVariation_iff_hasRegularlyVaryingTail [IsProbabilityMeasure P]
+    {Z : Ω → ℝ} (hZ : AEMeasurable Z P) {α p : ℝ} :
+    (∃ L, HasTailBalancedRegularVariation Z P α p L) ↔
+      HasRegularlyVaryingTail Z P α p (1 - p) :=
+  ⟨fun ⟨_, h⟩ ↦ h.hasRegularlyVaryingTail hZ, fun h ↦ ⟨_, h.hasTailBalancedRegularVariation⟩⟩
+
+/-- On a probability space, `IsRegularlyVaryingRV Z P α` holds for an a.e. measurable random
+variable iff `HasRegularlyVaryingTail Z P α pPos pNeg` holds for some `(pPos, pNeg)`. -/
+theorem isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail [IsProbabilityMeasure P]
+    {Z : Ω → ℝ} (hZ : AEMeasurable Z P) {α : ℝ} :
+    IsRegularlyVaryingRV Z P α ↔ ∃ pPos pNeg, HasRegularlyVaryingTail Z P α pPos pNeg :=
+  ⟨fun ⟨p, _, h⟩ ↦ ⟨p, 1 - p, h.hasRegularlyVaryingTail hZ⟩,
+    fun ⟨_, _, h⟩ ↦ h.isRegularlyVaryingRV⟩
+
 /-- A regularly varying random variable has strictly positive index $\alpha > 0$. -/
 theorem IsRegularlyVaryingRV.pos {Z : Ω → ℝ} {P : Measure Ω} {α : ℝ}
     (h : IsRegularlyVaryingRV Z P α) : 0 < α := by rcases h with ⟨_, _, hα, _⟩; exact hα
@@ -235,6 +318,14 @@ theorem IsRegularlyVaryingRV.isRegularlyVarying_tail [IsFiniteMeasure P] {Z : Ω
     (h : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P) :
     Asymptotics.IsRegularlyVarying (fun z ↦ P.real {ω | z < |Z ω|}) (-α) :=
   ((isRegularlyVaryingRV_iff_tail_balance hZ).mp h).2.1
+
+/-- Every `HasRegularlyVaryingTail Z P α pPos pNeg` satisfies `HasDominatedRegularlyVaryingTail`
+with its own two-sided tail $z \mapsto P(|Z| > z)$. -/
+theorem HasRegularlyVaryingTail.hasDominatedRegularlyVaryingTail {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) :
+    HasDominatedRegularlyVaryingTail Z P (fun z ↦ P.real {ω | z < |Z ω|}) α :=
+  ⟨h.alpha_pos, h.isRegularlyVarying_abs, measurable_measureReal_abs_gt Z P,
+    Eventually.of_forall fun _ ↦ le_rfl⟩
 
 /-- Every `IsRegularlyVaryingRV Z P α` satisfies `HasDominatedRegularlyVaryingTail` with its own
 two-sided tail $z \mapsto P(|Z| > z)$. -/
@@ -294,6 +385,30 @@ theorem HasDominatedRegularlyVaryingTail.memLp_two [IsFiniteMeasure P] {Y : Ω �
   simpa only [Real.rpow_two, sq_abs] using hdom.integrable_abs_rpow hY two_pos.le hα
 
 /-- Absolute moment finiteness $|Z|^r \in L^1(P)$ for $0 \le r < \alpha$ under
+`HasRegularlyVaryingTail`. -/
+theorem HasRegularlyVaryingTail.integrable_abs_rpow {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg r : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg)
+    (hr0 : 0 ≤ r) (hrα : r < α) :
+    Integrable (fun ω ↦ |Z ω| ^ r) P :=
+  let _ := h.isProbabilityMeasure
+  h.hasDominatedRegularlyVaryingTail.integrable_abs_rpow h.aemeasurable hr0 hrα
+
+/-- First-moment finiteness $Z \in L^1(P)$ when $\alpha > 1$ under `HasRegularlyVaryingTail`. -/
+theorem HasRegularlyVaryingTail.integrable {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) (hα : 1 < α) :
+    Integrable Z P :=
+  let _ := h.isProbabilityMeasure
+  h.hasDominatedRegularlyVaryingTail.integrable h.aemeasurable hα
+
+/-- Second-moment finiteness $Z \in \mathcal{L}^2(P)$ when $\alpha > 2$ under
+`HasRegularlyVaryingTail`. -/
+theorem HasRegularlyVaryingTail.memLp_two {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) (hα : 2 < α) :
+    MemLp Z 2 P :=
+  let _ := h.isProbabilityMeasure
+  h.hasDominatedRegularlyVaryingTail.memLp_two h.aemeasurable hα
+
+/-- Absolute moment finiteness $|Z|^r \in L^1(P)$ for $0 \le r < \alpha$ under
 `IsRegularlyVaryingRV`. -/
 theorem IsRegularlyVaryingRV.integrable_abs_rpow [IsFiniteMeasure P] {Z : Ω → ℝ} {α r : ℝ}
     (hrv : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P) (hr0 : 0 ≤ r) (hrα : r < α) :
@@ -310,6 +425,13 @@ theorem IsRegularlyVaryingRV.integrable [IsFiniteMeasure P] {Z : Ω → ℝ} {α
 theorem IsRegularlyVaryingRV.memLp_two [IsFiniteMeasure P] {Z : Ω → ℝ} {α : ℝ}
     (hrv : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P) (hα : 2 < α) : MemLp Z 2 P :=
   (hrv.hasDominatedRegularlyVaryingTail hZ).memLp_two hZ hα
+
+/-- Under `paretoMeasure 1 α` ($\alpha > 0$), `id` satisfies `HasRegularlyVaryingTail` with
+balance `(1, 0)`. -/
+theorem hasRegularlyVaryingTail_id_paretoMeasure {α : ℝ} (hα : 0 < α) :
+    HasRegularlyVaryingTail id (paretoMeasure 1 α) α 1 0 :=
+  ⟨measurable_id.aemeasurable,
+    by simpa only [Measure.map_id] using hasRegularlyVaryingTail_paretoMeasure zero_lt_one hα⟩
 
 /-- Under `paretoMeasure 1 α` ($\alpha > 0$), `id` satisfies `HasTailBalancedRegularVariation` with
 $p = 1$ and $L \equiv 1$. -/
@@ -341,7 +463,7 @@ theorem hasTailBalancedRegularVariation_id_paretoMeasure {α : ℝ} (hα : 0 < �
 /-- For every $\alpha > 0$, `id` under `paretoMeasure 1 α` satisfies `IsRegularlyVaryingRV`. -/
 theorem isRegularlyVaryingRV_id_paretoMeasure {α : ℝ} (hα : 0 < α) :
     IsRegularlyVaryingRV id (paretoMeasure 1 α) α :=
-  ⟨1, fun _ ↦ 1, hasTailBalancedRegularVariation_id_paretoMeasure hα⟩
+  (hasRegularlyVaryingTail_id_paretoMeasure hα).isRegularlyVaryingRV
 
 /-- Any a.e. bounded random variable on a finite measure space is not regularly varying of any
 index $\alpha \in \mathbb{R}$. -/
@@ -530,14 +652,24 @@ theorem HasDominatedRegularlyVaryingTail.variance_truncAbs_le [IsProbabilityMeas
     integral_mono (memLp_truncAbs hY x 2).integrable_sq (hdom.memLp_two hY hα).integrable_sq
       fun ω ↦ sq_le_sq.mpr (abs_truncAbs_le_abs Y x ω)
 
+/-- **Karamata's truncated variance theorem ($\alpha > 2$)**: under
+`HasRegularlyVaryingTail Z P α pPos pNeg` with $\alpha > 2$, $Z \in \mathcal{L}^2(P)$ and
+$\mathrm{Var}(Z_x^*) \le \int Z^2\,\mathrm{d}P$ for all $x > 0$. -/
+theorem HasRegularlyVaryingTail.variance_truncAbs_le_integral_sq {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) (hα : 2 < α) :
+    MemLp Z 2 P ∧ ∀ x > 0, variance (truncAbs Z x) P ≤ ∫ ω, (Z ω) ^ 2 ∂P :=
+  let _ := h.isProbabilityMeasure
+  ⟨h.memLp_two hα, fun x _ ↦
+    h.hasDominatedRegularlyVaryingTail.variance_truncAbs_le h.aemeasurable hα x⟩
+
 /-- **Karamata's truncated variance theorem ($\alpha > 2$)**: $Z \in \mathcal{L}^2(P)$ and
 $\mathrm{Var}(Z_x^*) \le \int Z^2\,\mathrm{d}P$ for all $x > 0$. -/
 theorem IsRegularlyVaryingRV.variance_truncAbs_le_integral_sq [IsProbabilityMeasure P]
     {Z : Ω → ℝ} {α : ℝ} (hrv : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P)
     (hα : 2 < α) :
-    MemLp Z 2 P ∧ ∀ x > 0, variance (truncAbs Z x) P ≤ ∫ ω, (Z ω) ^ 2 ∂P :=
-  ⟨hrv.memLp_two hZ hα, fun x _ ↦
-    (hrv.hasDominatedRegularlyVaryingTail hZ).variance_truncAbs_le hZ hα x⟩
+    MemLp Z 2 P ∧ ∀ x > 0, variance (truncAbs Z x) P ≤ ∫ ω, (Z ω) ^ 2 ∂P := by
+  obtain ⟨_, _, h⟩ := (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail hZ).mp hrv
+  exact h.variance_truncAbs_le_integral_sq hα
 
 private lemma tendsto_integral_two_mul_tail_div {f L : ℝ → ℝ} {α x₀ : ℝ}
     (hx₀ : 0 < x₀) (hα : α < 2) (hL : Asymptotics.IsSlowlyVarying L) (hL_meas : Measurable L)
@@ -708,18 +840,17 @@ private lemma tendsto_sq_mean_truncAbs_div_zero [IsProbabilityMeasure P] {Z : Ω
         _ = C ^ 2 * (x ^ (-(α / 2)) * L x) := by
             rw [hpow2, hdiv_pow, div_self hLx_pos.ne', mul_one, mul_assoc]
 
-/-- **Karamata's truncated variance theorem ($0 < \alpha \le 2$)**: on a probability space, if $Z$
-is a.e. measurable and `IsRegularlyVaryingRV Z P α` with $0 < \alpha \le 2$, then
+/-- **Karamata's truncated variance theorem ($0 < \alpha \le 2$)**: under
+`HasRegularlyVaryingTail Z P α pPos pNeg` with $0 < \alpha \le 2$,
 $x \mapsto \mathrm{Var}(Z_x^*)$ is regularly varying of index $2 - \alpha$ at $+\infty$. -/
-theorem IsRegularlyVaryingRV.isRegularlyVarying_variance_truncAbs [IsProbabilityMeasure P]
-    {Z : Ω → ℝ} {α : ℝ} (hrv : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P)
-    (hα2 : α ≤ 2) :
+theorem HasRegularlyVaryingTail.isRegularlyVarying_variance_truncAbs {Z : Ω → ℝ} {P : Measure Ω}
+    {α pPos pNeg : ℝ} (h : HasRegularlyVaryingTail Z P α pPos pNeg) (hα2 : α ≤ 2) :
     Asymptotics.IsRegularlyVarying (fun x ↦ variance (truncAbs Z x) P) (2 - α) := by
-  have hα0 : 0 < α := hrv.pos; let T : ℝ → ℝ := fun t ↦ P.real {ω | t < |Z ω|}
-  have hrv_T := hrv.isRegularlyVarying_tail hZ; let L : ℝ → ℝ := fun t ↦ t ^ α * T t
-  have hL : Asymptotics.IsSlowlyVarying L := by
-    simpa only [L, neg_neg] using
-      Asymptotics.isRegularlyVarying_iff_isSlowlyVarying_rpow_neg_mul.mp hrv_T
+  have _hprob := h.isProbabilityMeasure
+  have hZ := h.aemeasurable
+  have hα0 : 0 < α := h.alpha_pos; let T : ℝ → ℝ := fun t ↦ P.real {ω | t < |Z ω|}
+  have hrv_T := h.isRegularlyVarying_abs; let L : ℝ → ℝ := fun t ↦ t ^ α * T t
+  have hL : Asymptotics.IsSlowlyVarying L := h.isSlowlyVarying_rpow_mul
   have hL_meas : Measurable L := (measurable_id.pow_const α).mul (measurable_measureReal_abs_gt Z P)
   rcases hα2.lt_or_eq with hα_lt | rfl
   · have h_int_lim := tendsto_integral_two_mul_tail_div zero_lt_one hα_lt hL hL_meas
@@ -757,11 +888,17 @@ theorem IsRegularlyVaryingRV.isRegularlyVarying_variance_truncAbs [IsProbability
     have h1 := h_var_lim.div_const (α / (2 - α)); rw [div_self hc_pos.ne'] at h1
     exact h1.congr fun x ↦ by simp only [Pi.div_apply]; rw [div_div, mul_comm (x ^ (2 - α) * L x)]
   · rw [sub_self, Asymptotics.isRegularlyVarying_zero_iff]
-    have hintZ : Integrable Z P := hrv.integrable hZ one_lt_two
+    have hintZ : Integrable Z P := h.integrable one_lt_two
     by_cases hL2 : MemLp Z 2 P
-    · have hvar_pos : 0 < variance Z P := lt_of_le_of_ne (variance_nonneg Z P) fun hzero ↦
-        not_isRegularlyVaryingRV_of_ae_abs_le hZ (M := |P[Z]|)
-          ((ae_eq_integral_of_variance_eq_zero hL2 hzero.symm).mono fun _ hω ↦ by rw [hω]) 2 hrv
+    · have hvar_pos : 0 < variance Z P := lt_of_le_of_ne (variance_nonneg Z P) fun hzero ↦ by
+        have hconst : ∀ᵐ ω ∂P, Z ω = P[Z] := ae_eq_integral_of_variance_eq_zero hL2 hzero.symm
+        have hnull : P {ω | |P[Z]| < |Z ω|} = 0 := by
+          rw [measure_eq_zero_iff_ae_notMem]
+          filter_upwards [hconst] with _ hω (hlt : |P[Z]| < _)
+          rw [hω] at hlt; exact lt_irrefl _ hlt
+        have hpos := h.abs_tail_pos |P[Z]|
+        rw [measureReal_def, hnull, ENNReal.toReal_zero] at hpos
+        exact lt_irrefl 0 hpos
       have h_mean := tendsto_integral_filter_of_dominated_convergence (fun ω ↦ |Z ω|)
         (Eventually.of_forall fun x ↦ (aemeasurable_truncAbs hZ x).aestronglyMeasurable)
         (Eventually.of_forall fun x ↦ Eventually.of_forall fun ω ↦ by
@@ -851,6 +988,16 @@ theorem IsRegularlyVaryingRV.isRegularlyVarying_variance_truncAbs [IsProbability
       rw [integral_sq_truncAbs_eq hZ hx_pos.le, ← hadj, hC₀_eq, hI_eq,
         show x ^ 2 * P.real {ω | x < |Z ω|} = L x by dsimp only [L, T]; rw [Real.rpow_two]]
       field_simp [hIx.ne']
+
+/-- **Karamata's truncated variance theorem ($0 < \alpha \le 2$)**: on a probability space, if $Z$
+is a.e. measurable and `IsRegularlyVaryingRV Z P α` with $0 < \alpha \le 2$, then
+$x \mapsto \mathrm{Var}(Z_x^*)$ is regularly varying of index $2 - \alpha$ at $+\infty$. -/
+theorem IsRegularlyVaryingRV.isRegularlyVarying_variance_truncAbs [IsProbabilityMeasure P]
+    {Z : Ω → ℝ} {α : ℝ} (hrv : IsRegularlyVaryingRV Z P α) (hZ : AEMeasurable Z P)
+    (hα2 : α ≤ 2) :
+    Asymptotics.IsRegularlyVarying (fun x ↦ variance (truncAbs Z x) P) (2 - α) := by
+  obtain ⟨_, _, h⟩ := (isRegularlyVaryingRV_iff_exists_hasRegularlyVaryingTail hZ).mp hrv
+  exact h.isRegularlyVarying_variance_truncAbs hα2
 
 /-- **Upper-dominated truncated variance bound ($0 < \alpha \le 2$)**: under
 `HasDominatedRegularlyVaryingTail Y P h α`, there exists Borel measurable $g$ regularly varying of

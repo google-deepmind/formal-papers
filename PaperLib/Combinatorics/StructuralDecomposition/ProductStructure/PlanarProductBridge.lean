@@ -27,6 +27,11 @@ graph product structure theorems:
    bag tree covering a triangulation `T ≥ G` directly into a finite graph `H` of treewidth at
    most `tw` and a strong-product containment into `H ⊠ pathGraph n` (for `c = 1`) or
    `(H ⊠ pathGraph n) ⊠ completeGraph (Fin c)`.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,14 +106,14 @@ theorem exists_triangulated_planarMap_of_isWagnerPlanar {V : Type u} [Finite V]
   have hper_symm₁ : (M₁.facePerm ^ 3) d₁.symm = d₁.symm := htri₁ d₁.symm hnot_sf₁
   have houter_card₁ : ({v : V | onOuter M₁ d₁.symm v}).ncard ≤ 3 := by
     have hsub : {v : V | onOuter M₁ d₁.symm v} ⊆
-        Set.range (fun i : Fin 3 ↦ ((M₁.facePerm ^ i.1) d₁.symm).fst) := by
+        Set.range (fun i : Fin 3 ↦ ((M₁.facePerm ^ i.val) d₁.symm).fst) := by
       intro v ⟨d, hsf, hfst⟩
       obtain ⟨k, hk⟩ := hsf.exists_nat_pow_eq
       refine ⟨⟨k % 3, Nat.mod_lt k (by omega)⟩, ?_⟩
       change ((M₁.facePerm ^ (k % 3)) d₁.symm).fst = v
       rw [pow_mod_of_pow_eq M₁.facePerm hper_symm₁ k, hk, hfst]
     calc ({v : V | onOuter M₁ d₁.symm v}).ncard
-        ≤ (Set.range (fun i : Fin 3 ↦ ((M₁.facePerm ^ i.1) d₁.symm).fst)).ncard :=
+        ≤ (Set.range (fun i : Fin 3 ↦ ((M₁.facePerm ^ i.val) d₁.symm).fst)).ncard :=
           Set.ncard_le_ncard hsub (Set.toFinite _)
       _ ≤ Nat.card (Fin 3) := ncard_range_le _
       _ = 3 := by simp
@@ -118,10 +123,10 @@ theorem exists_triangulated_planarMap_of_isWagnerPlanar {V : Type u} [Finite V]
   by_cases hsf : MT.SameFace d d₂
   · obtain ⟨m, hm3, hper, _, hc_inj, _, _⟩ := MT.exists_faceCycle_enum h2T d₂
     have hm_le : m ≤ 3 := by
-      let f : Fin m → V := fun i ↦ ((MT.facePerm ^ i.1) d₂).fst
+      let f : Fin m → V := fun i ↦ ((MT.facePerm ^ i.val) d₂).fst
       have hsub : Set.range f ⊆ {v : V | onOuter M₁ d₁.symm v} := by
         rintro _ ⟨i, rfl⟩
-        exact (houter₂ _).mp ⟨(MT.facePerm ^ i.1) d₂, ⟨(i.1 : ℤ), by simp⟩, rfl⟩
+        exact (houter₂ _).mp ⟨(MT.facePerm ^ i.val) d₂, ⟨(i.val : ℤ), by simp⟩, rfl⟩
       have hcard_range : (Set.range f).ncard = m := by
         rw [Set.ncard_range_of_injective hc_inj]; simp
       have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -387,12 +392,12 @@ private lemma glueTree_isTree {I₁ I₂ : Type u}
     have hto₁ : ∀ a : I₁,
         (glueTree T₁ T₂ r₁ r₂).Reachable (Sum.inl a) (Sum.inl r₁) := by
       intro a
-      obtain ⟨p⟩ := hT₁.1 a r₁
+      obtain ⟨p⟩ := hT₁.connected a r₁
       exact ⟨p.map ⟨Sum.inl, fun h ↦ h⟩⟩
     have hto₂ : ∀ b : I₂,
         (glueTree T₁ T₂ r₁ r₂).Reachable (Sum.inr b) (Sum.inr r₂) := by
       intro b
-      obtain ⟨p⟩ := hT₂.1 b r₂
+      obtain ⟨p⟩ := hT₂.connected b r₂
       exact ⟨p.map ⟨Sum.inr, fun h ↦ h⟩⟩
     have hbr : (glueTree T₁ T₂ r₁ r₂).Reachable (Sum.inl r₁) (Sum.inr r₂) :=
       Adj.reachable ⟨rfl, rfl⟩
@@ -473,21 +478,21 @@ private lemma glue_preconnected_fiber {I₁ I₂ : Type u}
   intro x ⟨u, hu⟩ ⟨v, hv⟩
   have hlift₁ : ∀ a b : {t : I₁ | x ∈ X₁ t},
       ((glueTree T₁ T₂ r₁ r₂).induce {t | x ∈ Sum.elim X₁ X₂ t}).Reachable
-        ⟨Sum.inl a.1, a.2⟩ ⟨Sum.inl b.1, b.2⟩ := by
+        ⟨Sum.inl a.val, a.property⟩ ⟨Sum.inl b.val, b.property⟩ := by
     intro a b
     obtain ⟨p⟩ := hfib₁ x a b
     let φ : T₁.induce {t | x ∈ X₁ t} →g
         (glueTree T₁ T₂ r₁ r₂).induce {t | x ∈ Sum.elim X₁ X₂ t} :=
-      ⟨fun z ↦ ⟨Sum.inl z.1, z.2⟩, fun h ↦ h⟩
+      ⟨fun z ↦ ⟨Sum.inl z.val, z.property⟩, fun h ↦ h⟩
     exact ⟨p.map φ⟩
   have hlift₂ : ∀ a b : {t : I₂ | x ∈ X₂ t},
       ((glueTree T₁ T₂ r₁ r₂).induce {t | x ∈ Sum.elim X₁ X₂ t}).Reachable
-        ⟨Sum.inr a.1, a.2⟩ ⟨Sum.inr b.1, b.2⟩ := by
+        ⟨Sum.inr a.val, a.property⟩ ⟨Sum.inr b.val, b.property⟩ := by
     intro a b
     obtain ⟨p⟩ := hfib₂ x a b
     let φ : T₂.induce {t | x ∈ X₂ t} →g
         (glueTree T₁ T₂ r₁ r₂).induce {t | x ∈ Sum.elim X₁ X₂ t} :=
-      ⟨fun z ↦ ⟨Sum.inr z.1, z.2⟩, fun h ↦ h⟩
+      ⟨fun z ↦ ⟨Sum.inr z.val, z.property⟩, fun h ↦ h⟩
     exact ⟨p.map φ⟩
   cases u with
   | inl a =>
@@ -650,7 +655,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
   let W : Type u := {B : Finset V // τ.mem B}
   have _ : Finite W := Subtype.finite
   let H : SimpleGraph W :=
-    { Adj := fun x y ↦ x ≠ y ∧ τ.CoversPair x.1 y.1
+    { Adj := fun x y ↦ x ≠ y ∧ τ.CoversPair x.val y.val
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
   have htw : H.treewidth ≤ tw := by
@@ -660,12 +665,12 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
       refine ⟨⟨hTr, ?_, ?_, ?_⟩, fun t ↦ ?_⟩
       · ext x
         simp only [Set.mem_iUnion, Set.mem_univ, iff_true, X', Set.mem_preimage]
-        exact (hmem x.1).mp x.2
+        exact (hmem x.val).mp x.property
       · intro x y hxy
-        obtain ⟨t, htx, hty⟩ := hcov x.1 y.1 hxy.2
+        obtain ⟨t, htx, hty⟩ := hcov x.val y.val hxy.2
         exact ⟨t, htx, hty⟩
       · intro x
-        exact hfib x.1
+        exact hfib x.val
       · have hfin' : (X' t).Finite := (hsz t).1.preimage Subtype.val_injective.injOn
         have hnc : (X' t).ncard ≤ (X t).ncard := by
           have himg : Subtype.val '' X' t ⊆ X t := Set.image_preimage_subset _ _
@@ -676,7 +681,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
   -- Choose the unique bag for each vertex `v : V`.
   let bagOf : V → W := fun v ↦
     ⟨Classical.choose (hcoverV v), (Classical.choose_spec (hcoverV v)).1⟩
-  have hmem_bagOf : ∀ v : V, v ∈ (bagOf v).1 := fun v ↦ (Classical.choose_spec (hcoverV v)).2
+  have hmem_bagOf : ∀ v : V, v ∈ (bagOf v).val := fun v ↦ (Classical.choose_spec (hcoverV v)).2
   -- Path length `n := max_v dist(root, v) + 1`.
   let n : ℕ := (Finset.univ.image (fun v : V ↦ T.dist root v)).sup id + 1
   have hn : 1 ≤ n := Nat.succ_le_succ (Nat.zero_le _)
@@ -686,8 +691,8 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
       Finset.le_sup (f := id) (Finset.mem_image_of_mem _ (Finset.mem_univ v))
     omega
   -- For each `(x, d)`, assign distinct indices in `Fin c` to `x.1.filter (dist = d)`.
-  let layerSet : W → ℕ → Finset V := fun x d ↦ x.1.filter (fun v ↦ T.dist root v = d)
-  have hlayer_le : ∀ x d, (layerSet x d).card ≤ c := fun x d ↦ hlay x.1 x.2 d
+  let layerSet : W → ℕ → Finset V := fun x d ↦ x.val.filter (fun v ↦ T.dist root v = d)
+  have hlayer_le : ∀ x d, (layerSet x d).card ≤ c := fun x d ↦ hlay x.val x.property d
   let idxOf : ∀ (x : W) (d : ℕ), {v : V // v ∈ layerSet x d} → Fin c := fun x d v ↦
     Fin.castLE (hlayer_le x d) ((Fintype.equivFinOfCardEq (Fintype.card_coe (layerSet x d))) v)
   have hidx_inj : ∀ x d, Function.Injective (idxOf x d) := fun x d ↦
@@ -702,7 +707,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
     constructor
     · by_cases hbe : bagOf u = bagOf v
       · exact Or.inl hbe
-      · exact Or.inr ⟨hbe, hcoverE u v hTuv _ _ (bagOf u).2 (bagOf v).2
+      · exact Or.inr ⟨hbe, hcoverE u v hTuv _ _ (bagOf u).property (bagOf v).property
           (hmem_bagOf u) (hmem_bagOf v)⟩
     · rcases T.isIntraLayer_or_isInterLayer_of_adj root hTuv with hintra | hinter
       · exact Or.inl (Fin.ext hintra)
@@ -718,7 +723,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
     have hf_inj : Function.Injective f := by
       intro u v huv
       have hb : bagOf u = bagOf v := congrArg Prod.fst huv
-      have hd : T.dist root u = T.dist root v := congrArg (fun p ↦ p.2.1) huv
+      have hd : T.dist root u = T.dist root v := congrArg (fun p ↦ p.2.val) huv
       have hcard1 : (layerSet (bagOf u) (T.dist root u)).card ≤ 1 := hc1 ▸ hlayer_le _ _
       have hu_mem : u ∈ layerSet (bagOf u) (T.dist root u) :=
         Finset.mem_filter.mpr ⟨hmem_bagOf u, rfl⟩
@@ -735,7 +740,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
     have hg_inj : Function.Injective g := by
       intro u v huv
       have hb : bagOf u = bagOf v := congrArg (fun p ↦ p.1.1) huv
-      have hd : T.dist root u = T.dist root v := congrArg (fun p ↦ p.1.2.1) huv
+      have hd : T.dist root u = T.dist root v := congrArg (fun p ↦ p.1.2.val) huv
       have hi : idxOf (bagOf u) (T.dist root u)
             ⟨u, Finset.mem_filter.mpr ⟨hmem_bagOf u, rfl⟩⟩ =
           idxOf (bagOf v) (T.dist root v)
@@ -743,7 +748,7 @@ theorem exists_strongProd_of_bagTree {V : Type u} [Finite V] {G T : SimpleGraph 
         congrArg Prod.snd huv
       have hheq : ∀ (x₁ x₂ : W) (d₁ d₂ : ℕ), x₁ = x₂ → d₁ = d₂ →
           ∀ (a : {z // z ∈ layerSet x₁ d₁}) (b : {z // z ∈ layerSet x₂ d₂}),
-            idxOf x₁ d₁ a = idxOf x₂ d₂ b → a.1 = b.1 := by
+            idxOf x₁ d₁ a = idxOf x₂ d₂ b → a.val = b.val := by
         rintro x _ d _ rfl rfl a b h
         exact congrArg Subtype.val (hidx_inj x d h)
       exact hheq _ _ _ _ hb hd _ _ hi

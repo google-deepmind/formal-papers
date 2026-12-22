@@ -24,6 +24,11 @@ bounds under bounded jump increments and continuous-time total-variation converg
 3. **Infinite-state M/M/1 and non-uniformizable witnesses**: `mm1Rates`,
    `mm1Rates_ergodic_and_hajek_bounds`, `exists_infinite_mm1_witness`, and
    `exists_not_isUniformizableRate_nat`.
+
+## References
+
+* Weina Wang, Qiaomin Xie, Mor Harchol-Balter, *Zero Queueing for Multi-Server Jobs*,
+  arXiv:2011.10521 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

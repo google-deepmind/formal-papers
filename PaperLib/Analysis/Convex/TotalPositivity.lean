@@ -67,6 +67,11 @@ regularity theory together with discrete expectation monotonicity:
   `Convex.antitoneOn_sum_mul_div_of_tp2_antitone`
 * `Convex.isRR2On_exp_neg_mul`, `Convex.not_isRR2On_exp_mul`,
   `Convex.exists_not_monotoneOn_sum_mul_without_tail_le`
+
+## References
+
+* Mohamed Kayid, *Stochastic comparisons of record values based on their relative aging*,
+  arXiv:2406.15196 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

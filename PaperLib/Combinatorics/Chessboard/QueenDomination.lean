@@ -48,6 +48,11 @@ $\{1, \ldots, n\}^2 \subseteq \mathbb{Z} \times \mathbb{Z}$):
   `dominationNumber_queenGraphFin_eight_le`,
   `dominationNumber_queenGraph_squareBoard_eight_le`,
   `dominationNumber_queenGraphFin_twelve`, `dominationNumber_queenGraph_squareBoard_twelve`.
+
+## References
+
+* Sean Deyo, Veit Elser, *Avoiding Traps in Nonconvex Problems*, arXiv:2106.05206 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,12 +69,12 @@ section DegreePositivity
 `queenGraph (squareBoard n)`. -/
 theorem three_mul_sub_one_le_degree_queenGraph_squareBoard {n : ℕ} (u : squareBoard n) :
     3 * (n - 1) ≤ (queenGraph (squareBoard n)).degree u := by
-  have hu := mem_squareBoard_iff.mp u.2
+  have hu := mem_squareBoard_iff.mp u.property
   have hn : 1 ≤ n := by omega
   have hdeg := degree_queenGraph_squareBoard_int hn u
   have hZ : (3 * ((n : ℤ) - 1)) ≤ ((queenGraph (squareBoard n)).degree u : ℤ) := by
-    rcases le_or_gt 0 (u.1.1 - u.1.2) with h1 | h1 <;>
-      rcases le_or_gt 0 (u.1.1 + u.1.2 - n - 1) with h2 | h2 <;>
+    rcases le_or_gt 0 (u.val.1 - u.val.2) with h1 | h1 <;>
+      rcases le_or_gt 0 (u.val.1 + u.val.2 - n - 1) with h2 | h2 <;>
       simp only [abs_of_nonneg, abs_of_neg, h1, h2] at hdeg <;> omega
   omega
 
@@ -456,8 +461,8 @@ theorem isDominatingSet_queenDomSet12 :
   have hq66 : ((6, 6) : Fin 12 × Fin 12) ∈ queenDomSet12 := by simp [queenDomSet12_def]
   have hq82 : ((8, 2) : Fin 12 × Fin 12) ∈ queenDomSet12 := by simp [queenDomSet12_def]
   have hqa8 : ((10, 8) : Fin 12 × Fin 12) ∈ queenDomSet12 := by simp [queenDomSet12_def]
-  by_cases hx : x.1 % 2 = 0
-  · have hcases : x.1 = 0 ∨ x.1 = 2 ∨ x.1 = 4 ∨ x.1 = 6 ∨ x.1 = 8 ∨ x.1 = 10 := by omega
+  by_cases hx : x.val % 2 = 0
+  · have hcases : x.val = 0 ∨ x.val = 2 ∨ x.val = 4 ∨ x.val = 6 ∨ x.val = 8 ∨ x.val = 10 := by omega
     rcases hcases with h | h | h | h | h | h
     · exact hit _ hq00 (Or.inl (by dsimp; omega))
     · exact hit _ hq24 (Or.inl (by dsimp; omega))
@@ -465,8 +470,9 @@ theorem isDominatingSet_queenDomSet12 :
     · exact hit _ hq66 (Or.inl (by dsimp; omega))
     · exact hit _ hq82 (Or.inl (by dsimp; omega))
     · exact hit _ hqa8 (Or.inl (by dsimp; omega))
-  · by_cases hy : y.1 % 2 = 0
-    · have hcases : y.1 = 0 ∨ y.1 = 2 ∨ y.1 = 4 ∨ y.1 = 6 ∨ y.1 = 8 ∨ y.1 = 10 := by omega
+  · by_cases hy : y.val % 2 = 0
+    · have hcases : y.val = 0 ∨ y.val = 2 ∨ y.val = 4 ∨ y.val = 6 ∨ y.val = 8 ∨ y.val = 10 := by
+        omega
       rcases hcases with h | h | h | h | h | h
       · exact hit _ hq00 (Or.inr (Or.inl (by dsimp; omega)))
       · exact hit _ hq82 (Or.inr (Or.inl (by dsimp; omega)))
@@ -474,11 +480,11 @@ theorem isDominatingSet_queenDomSet12 :
       · exact hit _ hq66 (Or.inr (Or.inl (by dsimp; omega)))
       · exact hit _ hqa8 (Or.inr (Or.inl (by dsimp; omega)))
       · exact hit _ hq4a (Or.inr (Or.inl (by dsimp; omega)))
-    · have hxN : x.1 = 2 * (x.1 / 2) + 1 := by omega
-      have hyN : y.1 = 2 * (y.1 / 2) + 1 := by omega
-      have hxZ : (x : ℤ) = 2 * ((x.1 / 2 : ℕ) : ℤ) + 1 := by exact_mod_cast hxN
-      have hyZ : (y : ℤ) = 2 * ((y.1 / 2 : ℕ) : ℤ) + 1 := by exact_mod_cast hyN
-      have hodd := odd_subgrid_queenDom12 ⟨x.1 / 2, by omega⟩ ⟨y.1 / 2, by omega⟩
+    · have hxN : x.val = 2 * (x.val / 2) + 1 := by omega
+      have hyN : y.val = 2 * (y.val / 2) + 1 := by omega
+      have hxZ : (x : ℤ) = 2 * ((x.val / 2 : ℕ) : ℤ) + 1 := by exact_mod_cast hxN
+      have hyZ : (y : ℤ) = 2 * ((y.val / 2 : ℕ) : ℤ) + 1 := by exact_mod_cast hyN
+      have hodd := odd_subgrid_queenDom12 ⟨x.val / 2, by omega⟩ ⟨y.val / 2, by omega⟩
       dsimp at hodd
       rcases hodd with h | h | h | h | h | h | h | h | h | h
       · exact hit _ hq00 (Or.inr (Or.inr (Or.inl (by dsimp; omega))))

@@ -7,7 +7,15 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Stirling Scaling Limit for the Continuous Dual Hahn Continuous Integral
@@ -211,16 +219,12 @@ private lemma stirlingPhase_bounds {t : ℝ} (ht : 0 ≤ t) :
 private lemma abs_log_Gamma_real_sub_stirling {x : ℝ} (hx : 0 < x) :
     |Real.log (Real.Gamma x) - ((x - 1 / 2) * Real.log x - x + Real.log (2 * Real.pi) / 2)| ≤
       2 / x := by
-  have hδ : (0 : ℝ) < Real.pi / 2 := by positivity
-  have hδπ : Real.pi / 2 < Real.pi := by linarith [Real.pi_pos]
   have hs0 : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.ne'
-  have harg : ((x : ℂ)).arg = 0 := Complex.arg_ofReal_of_nonneg hx.le
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (x : ℂ)) hδ hδπ
-    (by rw [harg, abs_zero]; linarith) hs0
-  rw [Complex.Gamma_ofReal, Complex.norm_real, Real.norm_of_nonneg (Real.Gamma_pos_of_pos hx).le,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.norm_real, Real.norm_of_nonneg hx.le,
-    harg, Real.cos_pi_div_two] at hst
-  simpa using hst
+  have hst := ((Complex.abs_re_le_norm (TauCeti.stirlingRemainder (x : ℂ))).trans_lt
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by simpa using hx.le) hs0)).le
+  rw [TauCeti.stirlingRemainder_ofReal hx, Complex.ofReal_re, Complex.norm_real,
+    Real.norm_of_nonneg hx.le] at hst
+  exact hst.trans (by rw [div_le_div_iff₀ (by positivity) hx]; linarith)
 
 private lemma abs_log_stirling_ratio_le {a b c y : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hc : 1 ≤ c) (hy : 0 < y) :
@@ -231,8 +235,6 @@ private lemma abs_log_stirling_ratio_le {a b c y : ℝ} (ha : 0 < a) (hb : 0 < b
         Real.log (1 + (y / c) ^ 2) / 2)| ≤
       (8 + 2 * a ^ 2 + 2 * b ^ 2 + a + b) / c := by
   have hc_pos : 0 < c := by linarith
-  have hδ : (0 : ℝ) < Real.pi / 2 := by positivity
-  have hδπ : Real.pi / 2 < Real.pi := by linarith [Real.pi_pos]
   set s : ℂ := (c : ℂ) + Complex.I * y
   have hs_re : s.re = c := by simp [s]
   have hs_im : s.im = y := by simp [s]
@@ -243,11 +245,10 @@ private lemma abs_log_stirling_ratio_le {a b c y : ℝ} (ha : 0 < a) (hb : 0 < b
     have h2 := Real.arctan_inv_of_pos (div_pos hy hc_pos)
     rw [inv_div] at h2
     linarith
-  have harg_le : |s.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [harg_eq, abs_of_pos (Real.arctan_pos.mpr (div_pos hy hc_pos))]
-    linarith [Real.arctan_lt_pi_div_two (y / c)]
-  have hst_s := TauCeti.abs_log_norm_Gamma_sub_stirling_le hδ hδπ harg_le hs0
-  rw [hs_re, hs_im, harg_eq, Real.cos_pi_div_two] at hst_s
+  have hs_slit : s ∈ Complex.slitPlane := Complex.mem_slitPlane_iff.mpr (Or.inl (by linarith))
+  have hst_s := ((Complex.abs_re_le_norm (TauCeti.stirlingRemainder s)).trans_lt
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith) hs0)).le
+  rw [TauCeti.stirlingRemainder_re hs_slit, hs_re, hs_im, harg_eq] at hst_s
   have hnorm_s : ‖s‖ = c * Real.sqrt (1 + (y / c) ^ 2) := by
     have hsq : ‖s‖ ^ 2 = (c * Real.sqrt (1 + (y / c) ^ 2)) ^ 2 := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hs_re, hs_im, mul_pow,
@@ -263,8 +264,9 @@ private lemma abs_log_stirling_ratio_le {a b c y : ℝ} (ha : 0 < a) (hb : 0 < b
       rw [hnorm_s, Real.log_mul hc_pos.ne' (Real.sqrt_pos.mpr (by positivity)).ne',
         Real.log_sqrt (by positivity)]
     rw [hlog_s] at hst_s
-    have h2div : 2 / ((1 - 0) ^ 3 * ‖s‖) ≤ 2 / c := by
-      simpa using div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 2) hc_pos hnorm_ge
+    have h2div : 1 / (6 * ‖s‖) ≤ 2 / c := by
+      rw [div_le_div_iff₀ (by linarith) hc_pos]
+      linarith
     exact hst_s.trans h2div
   have hst_a := (abs_log_Gamma_real_sub_stirling (by linarith : 0 < a + c)).trans
     (div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 2) hc_pos (by linarith))

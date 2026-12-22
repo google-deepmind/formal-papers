@@ -41,6 +41,11 @@ Dyadic martingale and Hardy-space infrastructure on $G = (\mathbb{Z}/2\mathbb{Z}
   `MeasureTheory.DyadicMartingale.quadVarN`, `MeasureTheory.DyadicMartingale.quadVar`,
   `MeasureTheory.DyadicMartingale.conjTransform`,
   `MeasureTheory.DyadicMartingale.conjTransform_regular_fejerMean`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -69,14 +74,14 @@ private lemma pairwiseDisjoint_dyadicCylinder_dyadicRep (n : ℕ) :
     Set.PairwiseDisjoint (Set.univ : Set (Fin n → ZMod 2))
       (fun p ↦ dyadicCylinder n (dyadicRep n p)) := fun p₁ _ p₂ _ hp ↦
   (dyadicCylinder_eq_or_disjoint n (dyadicRep n p₁) (dyadicRep n p₂)).resolve_left fun heq ↦ hp <|
-    funext fun i ↦ by simpa [dyadicRep, i.2] using dyadicCylinder_eq_iff.mp heq i i.2
+    funext fun i ↦ by simpa [dyadicRep, i.isLt] using dyadicCylinder_eq_iff.mp heq i i.isLt
 /-- $s \subseteq G$ is $\mathcal{F}_n$-measurable iff $\forall x \in s, I_n(x) \subseteq s$. -/
 theorem measurableSet_dyadicMeasurableSpace_iff {n : ℕ} {s : Set CantorGroup} :
     MeasurableSet[dyadicMeasurableSpace n] s ↔ ∀ x ∈ s, dyadicCylinder n x ⊆ s := by
   rw [dyadicMeasurableSpace_def]
   refine ⟨?_, fun hs ↦ ⟨(fun (x : CantorGroup) (j : Fin n) ↦ x j) '' s, trivial, ?_⟩⟩
   · rintro ⟨A, -, rfl⟩ x hx y hy
-    simpa [Set.mem_preimage, funext fun j : Fin n ↦ mem_dyadicCylinder.mp hy j j.2] using hx
+    simpa [Set.mem_preimage, funext fun j : Fin n ↦ mem_dyadicCylinder.mp hy j j.isLt] using hx
   · ext y; simp only [Set.mem_preimage, Set.mem_image]
     exact ⟨fun ⟨x, hx, hxy⟩ ↦ hs x hx
       (mem_dyadicCylinder.mpr fun j hj ↦ (congrFun hxy ⟨j, hj⟩).symm), fun hy ↦ ⟨y, hy, rfl⟩⟩
@@ -434,7 +439,7 @@ theorem setIntegral_dyadicCylinder_eq (F : DyadicMartingale) {n m : ℕ} (hnm : 
 /-- Every `DyadicMartingale` is a Mathlib `Martingale` on `dyadicFiltration` and `cantorMeasure`. -/
 theorem martingale (F : DyadicMartingale) :
     Martingale (fun n ↦ F n) dyadicFiltration cantorMeasure :=
-  ⟨fun n ↦ (F.measurable_dyadic n).stronglyMeasurable, fun i j hij ↦
+  ⟨fun n ↦ (F.measurable_dyadic n).stronglyMeasurable, fun {i j} hij ↦
     (ae_eq_condexp_dyadicFiltration i (F.integrable j)).trans
       (Eventually.of_forall (congrFun (F.condExp_eq hij)))⟩
 /-- Construct a `DyadicMartingale` from a `dyadicFiltration`-measurable Mathlib `Martingale`. -/

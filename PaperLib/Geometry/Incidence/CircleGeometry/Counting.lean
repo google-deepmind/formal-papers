@@ -41,15 +41,20 @@ relations:
   `CircleGeometry.HasOrder.card_circle`, `CircleGeometry.HasOrder.intCast_card_circle`,
   `CircleGeometry.HasOrder.card_tangentAt`, `CircleGeometry.HasOrder.card_tangent_circles`:
   unified finite-order counting formulas.
+
+## References
+
+* Christoph Capellaro, *Design of Ciphers based on the Geometric Structure of the M\"obius
+  Plane*, arXiv:2102.10321 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section CircleGeometryCounting
 namespace CircleGeometry
 variable {ρ : ℕ} {P C : Type*} (CG : CircleGeometry ρ P C)
 /-- A circle geometry has finite order $q$ if $2 \le q$ and every circle contains $q + 1$ points. -/
-def HasOrder (q : ℕ) : Prop := (∀ c : C, Nat.card (CG.circleSet c) = q + 1) ∧ 2 ≤ q
+@[expose] def HasOrder (q : ℕ) : Prop := (∀ c : C, Nat.card (CG.circleSet c) = q + 1) ∧ 2 ≤ q
 
 lemma hasOrder_def (q : ℕ) :
     CG.HasOrder q = ((∀ c : C, Nat.card (CG.circleSet c) = q + 1) ∧ 2 ≤ q) := rfl
@@ -96,12 +101,13 @@ lemma HasOrder.card_circleSet {q : ℕ} (hq : CG.HasOrder q) (c : C) :
     Nat.card (CG.circleSet c) = q + 1 := hq.1 c
 
 /-- Bijection between a circle-type derived line at $p$ and $\kappa(c) \setminus \{p\}$. -/
-def derivedLineSetInrEquiv (hCG : CG.IsCircleGeometry) {p : P}
+@[expose] def derivedLineSetInrEquiv (hCG : CG.IsCircleGeometry) {p : P}
     (c : { c : C // p ∈ CG.circleSet c }) :
-    CG.derivedLineSet p (Sum.inr c) ≃ { x : CG.circleSet c.1 // x ≠ ⟨p, c.2⟩ } where
-  toFun q := ⟨⟨q.1.1, q.2⟩, fun h ↦ q.1.2 (congrArg Subtype.val h ▸ CG.parallel_self p)⟩
-  invFun x := ⟨⟨x.1.1, hCG.not_parallel_of_mem_circleSet c.2 x.1.2
-    (fun h ↦ x.2 (Subtype.ext h.symm))⟩, x.1.2⟩
+    CG.derivedLineSet p (Sum.inr c) ≃ { x : CG.circleSet c.val // x ≠ ⟨p, c.property⟩ } where
+  toFun q := ⟨⟨q.val.val, q.property⟩,
+    fun h ↦ q.val.property (congrArg Subtype.val h ▸ CG.parallel_self p)⟩
+  invFun x := ⟨⟨x.val.val, hCG.not_parallel_of_mem_circleSet c.property x.val.property
+    (fun h ↦ x.property (Subtype.ext h.symm))⟩, x.val.property⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext (Subtype.ext rfl)
 
@@ -109,32 +115,33 @@ lemma derivedLineSetInrEquiv_def (hCG : CG.IsCircleGeometry) {p : P}
     (c : { c : C // p ∈ CG.circleSet c }) :
     derivedLineSetInrEquiv hCG c =
       { toFun := fun q ↦
-          ⟨⟨q.1.1, q.2⟩, fun h ↦ q.1.2 (congrArg Subtype.val h ▸ CG.parallel_self p)⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, hCG.not_parallel_of_mem_circleSet c.2 x.1.2
-          (fun h ↦ x.2 (Subtype.ext h.symm))⟩, x.1.2⟩
+          ⟨⟨q.val.val, q.property⟩,
+            fun h ↦ q.val.property (congrArg Subtype.val h ▸ CG.parallel_self p)⟩
+        invFun := fun x ↦ ⟨⟨x.val.val, hCG.not_parallel_of_mem_circleSet c.property x.val.property
+          (fun h ↦ x.property (Subtype.ext h.symm))⟩, x.val.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) } := rfl
 
 @[simp, grind =] lemma coe_derivedLineSetInrEquiv_apply (hCG : CG.IsCircleGeometry) {p : P}
     (c : { c : C // p ∈ CG.circleSet c }) (q : CG.derivedLineSet p (Sum.inr c)) :
-    (derivedLineSetInrEquiv hCG c q).1.1 = q.1.1 := rfl
+    (derivedLineSetInrEquiv hCG c q).val.val = q.val.val := rfl
 
 @[simp, grind =] lemma coe_derivedLineSetInrEquiv_symm_apply (hCG : CG.IsCircleGeometry) {p : P}
-    (c : { c : C // p ∈ CG.circleSet c }) (x : { x : CG.circleSet c.1 // x ≠ ⟨p, c.2⟩ }) :
-    ((derivedLineSetInrEquiv hCG c).symm x).1.1 = x.1.1 := rfl
+    (c : { c : C // p ∈ CG.circleSet c }) (x : { x : CG.circleSet c.val // x ≠ ⟨p, c.property⟩ }) :
+    ((derivedLineSetInrEquiv hCG c).symm x).val.val = x.val.val := rfl
 
 /-- For a finite circle $c$ through $p$, the derived line of $c$ at $p$ has one fewer point than
 $c$. -/
 lemma card_derivedLineSet_inr_add_one (hCG : CG.IsCircleGeometry) {p : P}
-    (c : { c : C // p ∈ CG.circleSet c }) [Finite (CG.circleSet c.1)] :
-    Nat.card (CG.derivedLineSet p (Sum.inr c)) + 1 = Nat.card (CG.circleSet c.1) := by
+    (c : { c : C // p ∈ CG.circleSet c }) [Finite (CG.circleSet c.val)] :
+    Nat.card (CG.derivedLineSet p (Sum.inr c)) + 1 = Nat.card (CG.circleSet c.val) := by
   rw [Nat.card_congr (derivedLineSetInrEquiv hCG c)]
   classical
   exact Finite.card_option.symm.trans
-    (Nat.card_congr (Equiv.optionSubtypeNe (⟨p, c.2⟩ : CG.circleSet c.1)))
+    (Nat.card_congr (Equiv.optionSubtypeNe (⟨p, c.property⟩ : CG.circleSet c.val)))
 
 /-- Any two circles meeting at a common point have equipotent point sets. -/
-noncomputable def circleSetEquivOfInter (hCG : CG.IsCircleGeometry) {c₁ c₂ : C} {p : P}
+@[expose] noncomputable def circleSetEquivOfInter (hCG : CG.IsCircleGeometry) {c₁ c₂ : C} {p : P}
     (hp₁ : p ∈ CG.circleSet c₁) (hp₂ : p ∈ CG.circleSet c₂) :
     CG.circleSet c₁ ≃ CG.circleSet c₂ := by
   classical
@@ -173,7 +180,7 @@ lemma circleSetEquivOfInter_def (hCG : CG.IsCircleGeometry) {c₁ c₂ : C} {p :
     (circleSetEquivOfInter_base hCG hp₁ hp₂).symm
 
 /-- Any two circles in a circle geometry have equipotent point sets. -/
-noncomputable def circleSetEquiv (hCG : CG.IsCircleGeometry) (c₁ c₂ : C) :
+@[expose] noncomputable def circleSetEquiv (hCG : CG.IsCircleGeometry) (c₁ c₂ : C) :
     CG.circleSet c₁ ≃ CG.circleSet c₂ := by
   classical
   exact if hρ : 1 ≤ ρ then
@@ -310,57 +317,57 @@ theorem HasOrder.card_parallelClass_type {q : ℕ} (hq : CG.HasOrder q)
 points. -/
 theorem HasOrder.card_parallelClass {q : ℕ} (hq : CG.HasOrder q)
     (hCG : CG.IsCircleGeometry) (i : Fin ρ) (s : CG.ParallelClass i) :
-    Nat.card s.1 = q + ρ - 1 := by
+    Nat.card s.val = q + ρ - 1 := by
   obtain ⟨c₀⟩ := hCG.nonempty_circle
   obtain ⟨a, b, _, ha, hb, _, hab, _, _⟩ := hCG.exists_three_mem_circleSet c₀
-  obtain ⟨x, hxs⟩ : ∃ x : P, x ∉ s.1 := by
-    by_cases has : a ∉ s.1; · exact ⟨a, has⟩
+  obtain ⟨x, hxs⟩ : ∃ x : P, x ∉ s.val := by
+    by_cases has : a ∉ s.val; · exact ⟨a, has⟩
     exact ⟨b, fun hbs ↦ hab ((CG.eq_circleClassInter_of_mem hCG ha
       (Classical.not_not.mp has)).trans (CG.eq_circleClassInter_of_mem hCG hb hbs).symm)⟩
   let m : CG.DerivedLine x := Sum.inl ⟨i, ⟨s, hxs⟩⟩
-  have hm_card : Nat.card { r : s.1 // ¬ CG.Parallel x r.1 } = q := by
-    let heq : { r : s.1 // ¬ CG.Parallel x r.1 } ≃ CG.derivedLineSet x m :=
-      { toFun := fun r ↦ ⟨⟨r.1.1, r.2⟩, r.1.2⟩
-        invFun := fun y ↦ ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+  have hm_card : Nat.card { r : s.val // ¬ CG.Parallel x r.val } = q := by
+    let heq : { r : s.val // ¬ CG.Parallel x r.val } ≃ CG.derivedLineSet x m :=
+      { toFun := fun r ↦ ⟨⟨r.val.val, r.property⟩, r.val.property⟩
+        invFun := fun y ↦ ⟨⟨y.val.val, y.property⟩, y.val.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
     exact (Nat.card_congr heq).trans (hq.card_derivedLineSet hCG x m)
-  have hρ := hCG.rho_le_two; have := i.2; have := hq.2
+  have hρ := hCG.rho_le_two; have := i.isLt; have := hq.2
   rcases (by omega : ρ = 1 ∨ ρ = 2) with rfl | rfl
-  · have h_all (r : s.1) : ¬ CG.Parallel x r.1 := by
+  · have h_all (r : s.val) : ¬ CG.Parallel x r.val := by
       rw [hCG.parallel_iff_exists_rel le_rfl]; rintro ⟨j, hj⟩
       obtain rfl : j = 0 := Subsingleton.elim j 0; obtain rfl : i = 0 := Subsingleton.elim i 0
-      exact hxs (hCG.mem_parallelClass_of_rel r.2 (hCG.rel_symm hj))
-    let heq : s.1 ≃ { r : s.1 // ¬ CG.Parallel x r.1 } :=
+      exact hxs (hCG.mem_parallelClass_of_rel r.property (hCG.rel_symm hj))
+    let heq : s.val ≃ { r : s.val // ¬ CG.Parallel x r.val } :=
       ⟨fun r ↦ ⟨r, h_all r⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Nat.card_congr heq, hm_card]; omega
   · let j : Fin 2 := if i = 0 then 1 else 0
     have hij : i ≠ j := by fin_cases i <;> decide
     let r₀ := CG.classInter hCG hij s (CG.mkParallelClass j x)
-    have hr₀_s : r₀ ∈ s.1 := CG.classInter_mem_left hCG hij s (CG.mkParallelClass j x)
+    have hr₀_s : r₀ ∈ s.val := CG.classInter_mem_left hCG hij s (CG.mkParallelClass j x)
     have hr₀_j : CG.Rel j x r₀ := by
       simpa using CG.classInter_mem_right hCG hij s (CG.mkParallelClass j x)
-    have h_iff (r : s.1) : ¬ CG.Parallel x r.1 ↔ r ≠ ⟨r₀, hr₀_s⟩ := by
+    have h_iff (r : s.val) : ¬ CG.Parallel x r.val ↔ r ≠ ⟨r₀, hr₀_s⟩ := by
       rw [hCG.parallel_iff_exists_rel (by decide)]
       refine ⟨fun h heq ↦ h ⟨j, congrArg Subtype.val heq ▸ hr₀_j⟩, fun hne ⟨k, hk⟩ ↦ ?_⟩
-      have hij' : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-      rcases (by omega : k.1 = i.1 ∨ k.1 = j.1).imp Fin.ext Fin.ext with rfl | rfl
-      · exact hxs (hCG.mem_parallelClass_of_rel r.2 (hCG.rel_symm hk))
-      · exact hne (Subtype.ext (CG.eq_classInter_of_mem hCG hij r.2 (by simpa using hk)))
-    have : Finite { r : s.1 // ¬ CG.Parallel x r.1 } :=
+      have hij' : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+      rcases (by omega : k.val = i.val ∨ k.val = j.val).imp Fin.ext Fin.ext with rfl | rfl
+      · exact hxs (hCG.mem_parallelClass_of_rel r.property (hCG.rel_symm hk))
+      · exact hne (Subtype.ext (CG.eq_classInter_of_mem hCG hij r.property (by simpa using hk)))
+    have : Finite { r : s.val // ¬ CG.Parallel x r.val } :=
       Nat.finite_of_card_ne_zero (by rw [hm_card]; omega)
-    have : Finite { r : s.1 // r ≠ ⟨r₀, hr₀_s⟩ } :=
+    have : Finite { r : s.val // r ≠ ⟨r₀, hr₀_s⟩ } :=
       Finite.of_equiv _ (Equiv.subtypeEquivRight h_iff)
     classical
-    have : Finite s.1 := Finite.of_equiv _ (Equiv.optionSubtypeNe (⟨r₀, hr₀_s⟩ : s.1))
-    have h1 : Nat.card { r : s.1 // r ≠ ⟨r₀, hr₀_s⟩ } + 1 = Nat.card s.1 :=
-      Finite.card_option.symm.trans (Nat.card_congr (Equiv.optionSubtypeNe (⟨r₀, hr₀_s⟩ : s.1)))
+    have : Finite s.val := Finite.of_equiv _ (Equiv.optionSubtypeNe (⟨r₀, hr₀_s⟩ : s.val))
+    have h1 : Nat.card { r : s.val // r ≠ ⟨r₀, hr₀_s⟩ } + 1 = Nat.card s.val :=
+      Finite.card_option.symm.trans (Nat.card_congr (Equiv.optionSubtypeNe (⟨r₀, hr₀_s⟩ : s.val)))
     rw [← Nat.card_congr (Equiv.subtypeEquivRight h_iff), hm_card] at h1
     exact h1.symm
 
 /-- In a circle geometry of finite order $q$, every $i$-th parallel class is finite. -/
 lemma HasOrder.finite_parallelClass {q : ℕ} (hq : CG.HasOrder q)
-    (hCG : CG.IsCircleGeometry) (i : Fin ρ) (s : CG.ParallelClass i) : Finite s.1 := by
+    (hCG : CG.IsCircleGeometry) (i : Fin ρ) (s : CG.ParallelClass i) : Finite s.val := by
   have := hq.2; have := hCG.rho_le_two
   exact Nat.finite_of_card_ne_zero (by rw [hq.card_parallelClass hCG i s]; omega)
 
@@ -375,13 +382,13 @@ theorem HasOrder.finite_point {q : ℕ} (hq : CG.HasOrder q)
     have hρ := hCG.rho_le_two
     rcases (by omega : ρ = 0 ∨ 1 ≤ ρ) with rfl | hρ1
     · exact Finite.of_injective (fun _ : { x : P // CG.Parallel p x } ↦ ())
-        fun x y _ ↦ Subtype.ext (((parallel_zero_iff CG).mp x.2).symm.trans
-          ((parallel_zero_iff CG).mp y.2))
+        fun x y _ ↦ Subtype.ext (((parallel_zero_iff CG).mp x.property).symm.trans
+          ((parallel_zero_iff CG).mp y.property))
     · classical
-      have (i : Fin ρ) : Fintype (CG.mkParallelClass i p).1 :=
+      have (i : Fin ρ) : Fintype (CG.mkParallelClass i p).val :=
         @Fintype.ofFinite _ (hq.finite_parallelClass hCG i (CG.mkParallelClass i p))
-      refine Finite.of_surjective (fun ix : (Σ i : Fin ρ, (CG.mkParallelClass i p).1) ↦
-        (⟨ix.2.1, Or.inr ⟨ix.1, ix.2.2⟩⟩ : { x : P // CG.Parallel p x })) fun ⟨x, hx⟩ ↦ ?_
+      refine Finite.of_surjective (fun ix : (Σ i : Fin ρ, (CG.mkParallelClass i p).val) ↦
+        (⟨ix.2.val, Or.inr ⟨ix.1, ix.2.property⟩⟩ : { x : P // CG.Parallel p x })) fun ⟨x, hx⟩ ↦ ?_
       obtain ⟨i, hi⟩ := (hCG.parallel_iff_exists_rel hρ1).mp hx
       exact ⟨⟨i, ⟨x, by simpa using hi⟩⟩, rfl⟩
   classical
@@ -403,7 +410,7 @@ theorem IsCircleGeometry.card_circles_through_triple (hCG : CG.IsCircleGeometry)
     { default := ⟨CG.circleOfThree hCG h₁₂ h₁₃ h₂₃, CG.first_mem_circleOfThree hCG h₁₂ h₁₃ h₂₃,
         CG.second_mem_circleOfThree hCG h₁₂ h₁₃ h₂₃, CG.third_mem_circleOfThree hCG h₁₂ h₁₃ h₂₃⟩
       uniq := fun c ↦ Subtype.ext
-        (CG.eq_circleOfThree_of_mem hCG h₁₂ h₁₃ h₂₃ c.2.1 c.2.2.1 c.2.2.2) }
+        (CG.eq_circleOfThree_of_mem hCG h₁₂ h₁₃ h₂₃ c.property.1 c.property.2.1 c.property.2.2) }
   exact Nat.card_unique
 
 /-- In a circle geometry of order $q$, any two non-parallel points lie on $q + 1 - \rho$ circles. -/
@@ -420,17 +427,17 @@ theorem HasOrder.card_circles_through_pair {q : ℕ} (hq : CG.HasOrder q)
       Fin ρ ⊕ { c : C // p₁ ∈ CG.circleSet c ∧ p₂ ∈ CG.circleSet c } :=
     { toFun := fun ⟨m, hm⟩ ↦ match m, hm with
         | Sum.inl ⟨i, _⟩, _ => Sum.inl i
-        | Sum.inr c, hm => Sum.inr ⟨c.1, c.2, hm⟩
+        | Sum.inr c, hm => Sum.inr ⟨c.val, c.property, hm⟩
       invFun := fun
         | Sum.inl i => ⟨Sum.inl ⟨i, ⟨CG.mkParallelClass i p₂,
             fun hp ↦ hnp (Or.inr ⟨i, hCG.rel_symm hp⟩)⟩⟩,
           hCG.mem_parallelClassOf_self i p₂⟩
-        | Sum.inr c => ⟨Sum.inr ⟨c.1, c.2.1⟩, c.2.2⟩
+        | Sum.inr c => ⟨Sum.inr ⟨c.val, c.property.1⟩, c.property.2⟩
       left_inv := fun ⟨m, hm⟩ ↦ by
         rcases m with ⟨i, s⟩ | ⟨c, hc⟩
         · apply Subtype.ext; dsimp only
           have hs : (⟨CG.mkParallelClass i p₂, fun hp ↦ hnp (Or.inr ⟨i, hCG.rel_symm hp⟩)⟩ :
-              { s : CG.ParallelClass i // p₁ ∉ s.1 }) = s :=
+              { s : CG.ParallelClass i // p₁ ∉ s.val }) = s :=
             Subtype.ext (hCG.eq_mkParallelClass_of_mem hm).symm
           exact congrArg Sum.inl (Sigma.ext rfl (heq_of_eq hs))
         · rfl
@@ -454,8 +461,8 @@ theorem HasOrder.card_circles_through_point {q : ℕ} (hq : CG.HasOrder q)
   classical
   cases nonempty_fintype C
   have (i : Fin ρ) : Fintype (CG.ParallelClass i) := Fintype.ofFinite _
-  have hpar_sub (i : Fin ρ) : Fintype.card { s : CG.ParallelClass i // p ∉ s.1 } = q := by
-    have heq : { s : CG.ParallelClass i // p ∉ s.1 } ≃
+  have hpar_sub (i : Fin ρ) : Fintype.card { s : CG.ParallelClass i // p ∉ s.val } = q := by
+    have heq : { s : CG.ParallelClass i // p ∉ s.val } ≃
         { s : CG.ParallelClass i // s ≠ CG.mkParallelClass i p } :=
       Equiv.subtypeEquivRight fun s ↦ not_congr
         ⟨hCG.eq_mkParallelClass_of_mem, fun hs ↦ hs ▸ by simp [hCG.mem_parallelClassOf_self i p]⟩
@@ -510,7 +517,7 @@ theorem HasOrder.card_point_zero {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.IsCirc
   obtain ⟨p, _, _, _, _, _, _, _, _⟩ := hCG.exists_three_mem_circleSet c₀
   have hpar : Nat.card { x : P // CG.Parallel p x } = 1 := by
     have : Unique { x : P // CG.Parallel p x } :=
-      ⟨⟨p, CG.parallel_self p⟩, fun x ↦ Subtype.ext ((parallel_zero_iff CG).mp x.2).symm⟩
+      ⟨⟨p, CG.parallel_self p⟩, fun x ↦ Subtype.ext ((parallel_zero_iff CG).mp x.property).symm⟩
     exact Nat.card_unique
   rw [hq.card_point_eq_add_parallel hCG p, hpar, add_comm]
 
@@ -519,7 +526,7 @@ theorem HasOrder.card_point_one {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.IsCircl
     (hρ : ρ = 1) : Nat.card P = q * (q + 1) := by
   subst hρ; obtain ⟨c₀⟩ := hCG.nonempty_circle
   obtain ⟨p, _, _, _, _, _, _, _, _⟩ := hCG.exists_three_mem_circleSet c₀
-  have heq : { x : P // CG.Parallel p x } ≃ (CG.mkParallelClass 0 p).1 :=
+  have heq : { x : P // CG.Parallel p x } ≃ (CG.mkParallelClass 0 p).val :=
     Equiv.subtypeEquivRight fun x ↦ (hCG.parallel_iff_exists_rel le_rfl).trans
       ⟨fun ⟨i, hi⟩ ↦ by simpa [Subsingleton.elim i 0] using hi, fun h ↦ ⟨0, by simpa using h⟩⟩
   have hpar : Nat.card { x : P // CG.Parallel p x } = q := by
@@ -533,33 +540,33 @@ theorem HasOrder.card_point_two {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.IsCircl
   obtain ⟨p, _, _, _, _, _, _, _, _⟩ := hCG.exists_three_mem_circleSet c₀
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   let s₀ := CG.mkParallelClass 0 p; let s₁ := CG.mkParallelClass 1 p
-  have hs₀ : Nat.card s₀.1 = q + 1 := by rw [hq.card_parallelClass hCG 0 s₀]; omega
-  have hp1 : p ∈ s₁.1 := by simp [s₁, hCG.mem_parallelClassOf_self 1 p]
-  have hs₁_ne : Nat.card { x : s₁.1 // x ≠ ⟨p, hp1⟩ } = q := by
+  have hs₀ : Nat.card s₀.val = q + 1 := by rw [hq.card_parallelClass hCG 0 s₀]; omega
+  have hp1 : p ∈ s₁.val := by simp [s₁, hCG.mem_parallelClassOf_self 1 p]
+  have hs₁_ne : Nat.card { x : s₁.val // x ≠ ⟨p, hp1⟩ } = q := by
     have := hq.finite_parallelClass hCG 1 s₁
     classical
-    have h1 : Nat.card { x : s₁.1 // x ≠ ⟨p, hp1⟩ } + 1 = Nat.card s₁.1 :=
-      Finite.card_option.symm.trans (Nat.card_congr (Equiv.optionSubtypeNe (⟨p, hp1⟩ : s₁.1)))
+    have h1 : Nat.card { x : s₁.val // x ≠ ⟨p, hp1⟩ } + 1 = Nat.card s₁.val :=
+      Finite.card_option.symm.trans (Nat.card_congr (Equiv.optionSubtypeNe (⟨p, hp1⟩ : s₁.val)))
     rw [hq.card_parallelClass hCG 1 s₁] at h1; omega
   classical
-  let e2 : { x : P // CG.Parallel p x } ≃ s₀.1 ⊕ { x : s₁.1 // x ≠ ⟨p, hp1⟩ } :=
-    { toFun := fun x ↦ if h0 : CG.Rel 0 p x.1 then Sum.inl ⟨x.1, by simpa [s₀] using h0⟩
-        else Sum.inr ⟨⟨x.1, by
-          obtain ⟨i, hi⟩ := (hCG.parallel_iff_exists_rel (by decide)).mp x.2
+  let e2 : { x : P // CG.Parallel p x } ≃ s₀.val ⊕ { x : s₁.val // x ≠ ⟨p, hp1⟩ } :=
+    { toFun := fun x ↦ if h0 : CG.Rel 0 p x.val then Sum.inl ⟨x.val, by simpa [s₀] using h0⟩
+        else Sum.inr ⟨⟨x.val, by
+          obtain ⟨i, hi⟩ := (hCG.parallel_iff_exists_rel (by decide)).mp x.property
           fin_cases i; · exact (h0 hi).elim
           · simpa [s₁] using hi⟩,
           fun hp ↦ h0 (congrArg Subtype.val hp ▸ hCG.rel_refl 0 p)⟩
       invFun := fun
-        | Sum.inl x => ⟨x.1, Or.inr ⟨0, x.2⟩⟩
-        | Sum.inr x => ⟨x.1.1, Or.inr ⟨1, x.1.2⟩⟩
+        | Sum.inl x => ⟨x.val, Or.inr ⟨0, x.property⟩⟩
+        | Sum.inr x => ⟨x.val.val, Or.inr ⟨1, x.val.property⟩⟩
       left_inv := fun _ ↦ by dsimp only; split_ifs <;> rfl
       right_inv := fun y ↦ by
         rcases y with x | x
-        · have hx0 : CG.Rel 0 p x.1 := by simpa [s₀] using x.2
+        · have hx0 : CG.Rel 0 p x.val := by simpa [s₀] using x.property
           rw [CG.rel_iff] at hx0; simp [hx0]
-        · have hnot0 : ¬ CG.Rel 0 p x.1.1 := fun h0 ↦ x.2 (Subtype.ext
+        · have hnot0 : ¬ CG.Rel 0 p x.val.val := fun h0 ↦ x.property (Subtype.ext
             ((CG.eq_classInter_of_mem hCG h01 (s₁ := s₀) (s₂ := s₁)
-              (by simpa [s₀] using h0) x.1.2).trans
+              (by simpa [s₀] using h0) x.val.property).trans
              (CG.eq_classInter_of_mem hCG h01 (s₁ := s₀) (s₂ := s₁)
                (hCG.rel_refl 0 p) hp1).symm))
           rw [CG.rel_iff] at hnot0; simp [hnot0] }
@@ -605,7 +612,8 @@ theorem HasOrder.card_circle {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.IsCircleGe
   classical
   cases nonempty_fintype P; cases nonempty_fintype C
   let e : (Σ p : P, { c : C // p ∈ CG.circleSet c }) ≃ Σ c : C, CG.circleSet c :=
-    ⟨fun ⟨p, c⟩ ↦ ⟨c.1, ⟨p, c.2⟩⟩, fun ⟨c, p⟩ ↦ ⟨p.1, ⟨c, p.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun ⟨p, c⟩ ↦ ⟨c.val, ⟨p, c.property⟩⟩, fun ⟨c, p⟩ ↦ ⟨p.val, ⟨c, p.property⟩⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hp_fib (p : P) : Fintype.card { c : C // p ∈ CG.circleSet c } = q * (q + 1 - ρ) := by
     rw [← Nat.card_eq_fintype_card]; exact hq.card_circles_through_point hCG p
   have hc_fib (c : C) : Fintype.card (CG.circleSet c) = q + 1 := by
@@ -631,7 +639,8 @@ theorem HasOrder.intCast_card_circle {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.Is
   push_cast [hsq]; ring
 
 private lemma not_parallel_derived_inl_inr (hCG : CG.IsCircleGeometry) {p : P}
-    (i : Fin ρ) (s : { s : CG.ParallelClass i // p ∉ s.1 }) (c : { c : C // p ∈ CG.circleSet c }) :
+    (i : Fin ρ) (s : { s : CG.ParallelClass i // p ∉ s.val })
+    (c : { c : C // p ∈ CG.circleSet c }) :
     ¬ Configuration.Parallel (CG.DerivedPoint p) (L := CG.DerivedLine p)
       (Sum.inl ⟨i, s⟩) (Sum.inr c) := by
   rintro (heq | hdisj); · nomatch heq
@@ -667,7 +676,7 @@ theorem HasOrder.card_tangentAt {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.IsCircl
       invFun := fun ⟨⟨m', hpar⟩, hne⟩ ↦ match m', hpar, hne with
         | Sum.inl ⟨i, s⟩, hpar, _ =>
             (not_parallel_derived_inl_inr hCG i s ⟨c, hpc⟩ hpar).elim
-        | Sum.inr c', hpar, hne => ⟨c'.1, CG.tangentAt_iff.mpr ⟨c'.2, hpc,
+        | Sum.inr c', hpar, hne => ⟨c'.val, CG.tangentAt_iff.mpr ⟨c'.property, hpc,
             (derivedLineSet_inr_inter_inr_eq_empty_iff hCG c' ⟨c, hpc⟩).mp
               (Set.eq_empty_iff_forall_notMem.mpr
                 (hpar.resolve_left fun heq ↦ hne (Subtype.ext heq)))⟩⟩
@@ -704,18 +713,18 @@ theorem HasOrder.card_tangent_circles {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.I
   have hfib (p : CG.circleSet c) :
       Fintype.card { x : { c' : C // ∃ p : P, CG.TangentAt c' c p } // f x = p } = q - 1 := by
     let efib : { x : { c' : C // ∃ p : P, CG.TangentAt c' c p } // f x = p } ≃
-        { c' : C // CG.TangentAt c' c p.1 } :=
+        { c' : C // CG.TangentAt c' c p.val } :=
       { toFun := fun ⟨⟨c', hex⟩, hfp⟩ ↦
-          ⟨c', (congrArg Subtype.val hfp : hex.choose = p.1) ▸ hex.choose_spec⟩
-        invFun := fun ⟨c', htan⟩ ↦ ⟨⟨c', p.1, htan⟩, Subtype.ext (by
-          have hex : ∃ q : P, CG.TangentAt c' c q := ⟨p.1, htan⟩
+          ⟨c', (congrArg Subtype.val hfp : hex.choose = p.val) ▸ hex.choose_spec⟩
+        invFun := fun ⟨c', htan⟩ ↦ ⟨⟨c', p.val, htan⟩, Subtype.ext (by
+          have hex : ∃ q : P, CG.TangentAt c' c q := ⟨p.val, htan⟩
           have ht := CG.tangentAt_iff.mp hex.choose_spec
           have hmem : hex.choose ∈ CG.circleSet c' ∩ CG.circleSet c := ⟨ht.1, ht.2.1⟩
           rwa [(CG.tangentAt_iff.mp htan).2.2, Set.mem_singleton_iff] at hmem)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl }
     rw [Fintype.card_congr efib, ← Nat.card_eq_fintype_card]
-    exact hq.card_tangentAt hCG p.2
+    exact hq.card_tangentAt hCG p.property
   have hbase : Fintype.card (CG.circleSet c) = q + 1 := by
     rw [← Nat.card_eq_fintype_card]; exact hq.1 c
   rw [Nat.card_eq_fintype_card, Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm,
@@ -724,7 +733,7 @@ theorem HasOrder.card_tangent_circles {q : ℕ} (hq : CG.HasOrder q) (hCG : CG.I
 
 /-- `CircleGeometry.mobiusOrderTwo` has order $2$. -/
 theorem mobiusOrderTwo_hasOrder : mobiusOrderTwo.HasOrder 2 :=
-  ⟨fun c ↦ (Nat.card_eq_finsetCard c.1).trans c.2, le_rfl⟩
+  ⟨fun c ↦ (Nat.card_eq_finsetCard c.val).trans c.property, le_rfl⟩
 
 /-- Non-tautology witness: `CircleGeometry.mobiusOrderTwo` does not have order $3$. -/
 theorem not_mobiusOrderTwo_hasOrder_three : ¬ mobiusOrderTwo.HasOrder 3 := fun h ↦ by
@@ -733,15 +742,21 @@ theorem not_mobiusOrderTwo_hasOrder_three : ¬ mobiusOrderTwo.HasOrder 3 := fun 
 
 /-- `CircleGeometry.laguerreOrderTwo` has order $2$. -/
 theorem laguerreOrderTwo_hasOrder : laguerreOrderTwo.HasOrder 2 := by
-  rw [laguerreOrderTwo_def, LaguerrePlane.toCircleGeometry_hasOrder_iff]
-  exact LaguerrePlane.orderTwoLaguerrePlane_hasOrder
+  refine ⟨fun c ↦ ?_, le_rfl⟩
+  let e : Fin 3 ≃ laguerreOrderTwo.circleSet c :=
+    { toFun := fun i ↦ ⟨(i, c i), mem_laguerreOrderTwo_circleSet.mpr rfl⟩
+      invFun := fun p ↦ p.val.1
+      left_inv := fun _ ↦ rfl
+      right_inv := fun ⟨⟨_, _⟩, hj⟩ ↦
+        Subtype.ext (Prod.ext rfl (mem_laguerreOrderTwo_circleSet.mp hj).symm) }
+  exact (Nat.card_congr e.symm).trans (Nat.card_fin 3)
 
 /-- `CircleGeometry.minkowskiOrderTwo` has order $2$. -/
 theorem minkowskiOrderTwo_hasOrder : minkowskiOrderTwo.HasOrder 2 := by
   refine ⟨fun σ ↦ ?_, le_rfl⟩
   let e : Fin 3 ≃ minkowskiOrderTwo.circleSet σ :=
     { toFun := fun i ↦ ⟨(i, σ i), mem_minkowskiOrderTwo_circleSet.mpr rfl⟩
-      invFun := fun p ↦ p.1.1
+      invFun := fun p ↦ p.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, hj⟩ ↦
         Subtype.ext (Prod.ext rfl (mem_minkowskiOrderTwo_circleSet.mp hj).symm) }

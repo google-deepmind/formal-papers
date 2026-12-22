@@ -67,6 +67,12 @@ Banach space `lp (fun _ : S ↦ ℝ) ⊤` of bounded real-valued functions:
   `Dynamics.discountedCost_policyRollout_eq_discreteValueFun`.
 - `Dynamics.dampedScalar_bellman_witness`, `Dynamics.not_unique_bellmanFun_fixedPt_beta_one`,
   `Dynamics.not_unique_discreteBellmanOp_fixedPt_beta_one`.
+
+## References
+
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,10 +375,10 @@ theorem dist_discreteBellmanOp_le [Nonempty U] (f : S → U → S) (c : S → U 
     dist (discreteBellmanOp f c β hc V₁) (discreteBellmanOp f c β hc V₂) ≤ β * dist V₁ V₂ := by
   rw [dist_eq_norm]
   refine lp.norm_le_of_forall_le (mul_nonneg hβ0 dist_nonneg) fun x ↦ ?_
-  simp only [lp.coeFn_sub, Pi.sub_apply, discreteBellmanOp_apply, Real.norm_eq_abs]
+  simp only [FunLike.coe_sub, Pi.sub_apply, discreteBellmanOp_apply, Real.norm_eq_abs]
   refine abs_bellmanFun_sub_le f c hβ0 (fun y ↦ ?_) x
   have hle := lp.norm_apply_le_norm ENNReal.top_ne_zero (V₁ - V₂) y
-  rwa [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
+  rwa [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, ← dist_eq_norm] at hle
 
 /-- Lipschitz continuity of `Dynamics.discreteBellmanOp` with constant `⟨β, hβ0⟩ : ℝ≥0`. -/
 theorem lipschitzWith_discreteBellmanOp [Nonempty U] (f : S → U → S) (c : S → U → ℝ) {β : ℝ}
@@ -792,7 +798,7 @@ theorem dampedScalar_bellman_witness :
         ring
       exact hmin.trans_eq hval
     · refine le_bellmanFun f c (1 / 2) V x fun u ↦ ?_
-      dsimp [c, V, f]
+      dsimp [V_lp, lp.coe_mk, c, V, f]
       have hu0 := dampedQuad_nonneg (x / 2 + u)
       linarith
   have hdisc : discreteValueFun f c (1 / 2) = V := by
@@ -848,10 +854,10 @@ theorem not_unique_discreteBellmanOp_fixedPt_beta_one {S U : Type*} [Nonempty S]
   · ext x
     have hset : { v | ∃ u : U, v = c x u + 1 * (0 : lp (fun _ : S ↦ ℝ) ⊤) (f x u) } = {0} := by
       ext v
-      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, f, c, lp.coeFn_zero, Pi.zero_apply,
+      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, f, c, FunLike.coe_zero, Pi.zero_apply,
         mul_zero, add_zero]
       exact ⟨fun ⟨_, hu⟩ ↦ hu, fun hv ↦ ⟨Classical.arbitrary U, hv⟩⟩
-    rw [discreteBellmanOp_apply, bellmanFun_apply, hset, csInf_singleton, lp.coeFn_zero,
+    rw [discreteBellmanOp_apply, bellmanFun_apply, hset, csInf_singleton, FunLike.coe_zero,
       Pi.zero_apply]
   · ext x
     have hset : { v | ∃ u : U, v = c x u + 1 * V₁ (f x u) } = {1} := by
@@ -859,6 +865,7 @@ theorem not_unique_discreteBellmanOp_fixedPt_beta_one {S U : Type*} [Nonempty S]
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, f, c, V₁, zero_add, one_mul]
       exact ⟨fun ⟨_, hu⟩ ↦ hu, fun hv ↦ ⟨Classical.arbitrary U, hv⟩⟩
     rw [discreteBellmanOp_apply, bellmanFun_apply, hset, csInf_singleton]
+    rfl
   · have hpt := congrArg (fun W : lp (fun _ : S ↦ ℝ) ⊤ ↦ W (Classical.arbitrary S)) hEq
     change (0 : ℝ) = 1 at hpt
     norm_num at hpt

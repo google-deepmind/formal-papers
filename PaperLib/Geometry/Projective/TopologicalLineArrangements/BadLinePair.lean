@@ -81,6 +81,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 - J. Csima and E. T. Sawyer, *There exist $6n/13$ ordinary points*, Discrete Comput. Geom. **9**
   (1993), 187–202, DOI `10.1007/BF02189318`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped unitInterval LinearAlgebra.Projectivization
@@ -179,8 +181,7 @@ public lemma permAt_succ_of_not_inEvent {n : ℕ} (W : WiringDiagram n)
     {t : Fin W.numEvents} {u : Fin n} (hu : ¬ W.inEvent t u) :
     W.permAt (t.val + 1) u = W.permAt t.val u := by
   rw [W.permAt_succ_of_lt t.isLt]
-  exact reverseIntervalPerm_apply_of_not_mem (W.rightIdx_lt t)
-    (by rwa [← WiringDiagram.inEvent_iff])
+  exact reverseIntervalPerm_apply_of_not_mem (W.rightIdx_lt t) hu
 
 /-- If wire `u` does not participate in any event `t` with `a ≤ t < b`, then
 `W.permAt b u = W.permAt a u`. -/
@@ -268,7 +269,7 @@ public structure BadLinePair {𝒜 : Set (Set (ℙ ℝ (Fin 3 → ℝ)))}
   /-- Wiring-diagram sweep witness of `R.C`. -/
   S : R.C.SweepWitness
   /-- Sorted wire `0` corresponds to pseudoline `L₁`. -/
-  hL1_wire : (R.eL (S.eSort ⟨0, by omega⟩).castSucc).1 = L₁
+  hL1_wire : (R.eL (S.eSort ⟨0, by omega⟩).castSucc).val = L₁
   /-- Wire `0` has strictly smaller crosscut angle along `L₂` than every other wire. -/
   h0_min : ∀ k : Fin n, k ≠ ⟨0, by omega⟩ →
     R.C.angle (S.eSort ⟨0, by omega⟩) < R.C.angle (S.eSort k)
@@ -324,23 +325,29 @@ public structure BadLinePair {𝒜 : Set (Set (ℙ ℝ (Fin 3 → ℝ)))}
   `3 ≤ k ≤ n - 3`. -/
   hy_uniq_single : ∀ (d₁ d₂ : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3}),
     (Finset.univ.filter fun d : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3} ↦
-      t0 d.1 (by intro h; have := congrArg Fin.val h; dsimp at this; have := d.2.1; omega) =
-      t0 d₁.1 (by
-        intro h; have := congrArg Fin.val h; dsimp at this; have := d₁.2.1; omega)).card = 1 →
+      t0 d.val (by intro h; have := congrArg Fin.val h; dsimp at this; have :=
+          d.property.1; omega) =
+      t0 d₁.val (by
+        intro h; have := congrArg Fin.val h; dsimp at this; have :=
+            d₁.property.1; omega)).card = 1 →
     (Finset.univ.filter fun d : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3} ↦
-      t0 d.1 (by intro h; have := congrArg Fin.val h; dsimp at this; have := d.2.1; omega) =
-      t0 d₂.1 (by
-        intro h; have := congrArg Fin.val h; dsimp at this; have := d₂.2.1; omega)).card = 1 →
-    t0 d₁.1 (by intro h; have := congrArg Fin.val h; dsimp at this; have := d₁.2.1; omega) =
-      t0 d₂.1 (by intro h; have := congrArg Fin.val h; dsimp at this; have := d₂.2.1; omega)
+      t0 d.val (by intro h; have := congrArg Fin.val h; dsimp at this; have :=
+          d.property.1; omega) =
+      t0 d₂.val (by
+        intro h; have := congrArg Fin.val h; dsimp at this; have :=
+            d₂.property.1; omega)).card = 1 →
+    t0 d₁.val (by intro h; have := congrArg Fin.val h; dsimp at this; have :=
+        d₁.property.1; omega) =
+      t0 d₂.val (by intro h; have := congrArg Fin.val h; dsimp at this; have :=
+          d₂.property.1; omega)
   /-- At most one crosscut angle along `L₂` has a singleton fiber among interior wires
   `3 ≤ k ≤ n - 3`. -/
   hs_uniq_single : ∀ (d₁ d₂ : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3}),
     (Finset.univ.filter fun d : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3} ↦
-      R.C.angle (S.eSort d.1) = R.C.angle (S.eSort d₁.1)).card = 1 →
+      R.C.angle (S.eSort d.val) = R.C.angle (S.eSort d₁.val)).card = 1 →
     (Finset.univ.filter fun d : {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3} ↦
-      R.C.angle (S.eSort d.1) = R.C.angle (S.eSort d₂.1)).card = 1 →
-    R.C.angle (S.eSort d₁.1) = R.C.angle (S.eSort d₂.1)
+      R.C.angle (S.eSort d.val) = R.C.angle (S.eSort d₂.val)).card = 1 →
+    R.C.angle (S.eSort d₁.val) = R.C.angle (S.eSort d₂.val)
 
 namespace BadLinePair
 
@@ -742,8 +749,8 @@ private lemma card_angle_eq_of_boundary_mult
   let v := R.Φ (R.C.param (Circle.exp θ) : ℂ)
   let F := Finset.univ.filter fun k : Fin n ↦ R.C.angle (S.eSort k) = θ
   let img : Finset (Set (ℙ ℝ (Fin 3 → ℝ))) :=
-    F.image fun k ↦ (R.eL (S.eSort k).castSucc).1
-  have hinj : Function.Injective (fun k : Fin n ↦ (R.eL (S.eSort k).castSucc).1) :=
+    F.image fun k ↦ (R.eL (S.eSort k).castSucc).val
+  have hinj : Function.Injective (fun k : Fin n ↦ (R.eL (S.eSort k).castSucc).val) :=
     fun a b h ↦ S.eSort.injective (Fin.castSucc_injective _ (R.eL.injective (Subtype.ext h)))
   have hnotL₀ : L₀ ∉ img := by
     intro hmem
@@ -760,7 +767,7 @@ private lemma card_angle_eq_of_boundary_mult
       · exact Or.inl hEq
       · right
         let a : Fin (n + 1) := R.eL.symm ⟨L, hL⟩
-        have hMa : (R.eL a).1 = L := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L, hL⟩)
+        have hMa : (R.eL a).val = L := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L, hL⟩)
         have hne_last : a ≠ Fin.last n := fun h ↦ hEq (by rw [← hMa, h, R.eL_last])
         obtain ⟨m, hm⟩ := Fin.exists_castSucc_eq.mpr hne_last
         rw [← hm] at hMa
@@ -771,7 +778,7 @@ private lemma card_angle_eq_of_boundary_mult
         simpa [θ] using hm_eq
     · rintro (rfl | ⟨k, hk, rfl⟩)
       · exact ⟨hL₀, R.Φ_param_mem _⟩
-      · refine ⟨(R.eL _).2, ?_⟩
+      · refine ⟨(R.eL _).property, ?_⟩
         have hm := (R.hinc (.inr ⟨θ, S.eSort j, rfl⟩) (S.eSort k).castSucc).mp
           ((R.C.memVertex_inr_castSucc _ _).mpr hk)
         rwa [R.Φ_eV_inr] at hm
@@ -829,9 +836,9 @@ public theorem exists_badLinePair
   have hn7 : 7 ≤ n := by dsimp [n]; omega
   obtain ⟨R₀⟩ := exists_antipodalCrosscutRealization_at hfin
     hcross.isTopologicalLineArrangement (by omega) hnotp L₂ hL₂
-  have hex_m0 : ∃ m₀ : Fin n, (R₀.eL m₀.castSucc).1 = L₁ := by
+  have hex_m0 : ∃ m₀ : Fin n, (R₀.eL m₀.castSucc).val = L₁ := by
     let a : Fin (n + 1) := R₀.eL.symm ⟨L₁, hL₁⟩
-    have hMa : (R₀.eL a).1 = L₁ :=
+    have hMa : (R₀.eL a).val = L₁ :=
       congrArg Subtype.val (R₀.eL.apply_symm_apply ⟨L₁, hL₁⟩)
     revert hMa
     refine Fin.lastCases (fun hMa ↦ False.elim (hL_ne (by rw [← hMa, R₀.eL_last])))
@@ -861,7 +868,7 @@ public theorem exists_badLinePair
       (show (⟨0, by omega⟩ : Fin n) ≤ S.eSort.symm m₀ from Nat.zero_le _)
     dsimp only at hle; rw [S.eSort.apply_symm_apply] at hle
     exact not_lt_of_ge hle hlt
-  have hL1_wire : (R.eL (S.eSort ⟨0, by omega⟩).castSucc).1 = L₁ := by
+  have hL1_wire : (R.eL (S.eSort ⟨0, by omega⟩).castSucc).val = L₁ := by
     rw [h0_eq, R₀.rotate_eL]; exact hm₀_L1
   have h0_min : ∀ k : Fin n, k ≠ ⟨0, by omega⟩ →
       R.C.angle (S.eSort ⟨0, by omega⟩) < R.C.angle (S.eSort k) := fun k hk ↦
@@ -1040,14 +1047,14 @@ public theorem exists_badLinePair
     let v : ↥(vertices 𝒜) := ⟨R.Φ (R.C.arc (S.eSort w0) s), hv⟩
     have haff : R.C.arc (S.eSort w0) s ∈ R.C.affineVertices := by
       rcases h : R.eV.symm v with z | θ
-      · have hz_eq : R.Φ z.1 = R.Φ (R.C.arc (S.eSort w0) s) := by
+      · have hz_eq : R.Φ z.val = R.Φ (R.C.arc (S.eSort w0) s) := by
           rw [← R.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R.eV.apply_symm_apply v)
-        exact (R.Φ_bij_inside.injOn (R.C.affineVertices_subset_jordanInside z.2)
-          (R.C.arc_interior _ s hs) hz_eq) ▸ z.2
+        exact (R.Φ_bij_inside.injOn (R.C.affineVertices_subset_jordanInside z.property)
+          (R.C.arc_interior _ s hs) hz_eq) ▸ z.property
       · exfalso
         have hv_eq := congrArg Subtype.val (R.eV.apply_symm_apply v)
         rw [h, R.Φ_eV_inr] at hv_eq
-        change R.Φ (R.C.param (Circle.exp θ.1) : ℂ) = R.Φ (R.C.arc (S.eSort w0) s) at hv_eq
+        change R.Φ (R.C.param (Circle.exp θ.val) : ℂ) = R.Φ (R.C.arc (S.eSort w0) s) at hv_eq
         exact R.Φ_bij_inside.mapsTo (R.C.arc_interior _ s hs) (hv_eq ▸ R.Φ_param_mem _)
     obtain ⟨t', ht'⟩ := S.evtVert_surj _ haff
     have ht'_0 : S.W.inEvent t' w0 := (S.inEvent_iff t' w0).mpr (ht'.symm ▸ ⟨s, hs, rfl⟩)
@@ -1072,21 +1079,21 @@ public theorem exists_badLinePair
     rwa [hsmin_eq, hsmax_eq] at h
   -- Helpers mapping lines to wires and incidences to events / boundary angles
   have hwire_of_line : ∀ {L : Set (ℙ ℝ (Fin 3 → ℝ))}, L ∈ 𝒜 → L ≠ L₂ →
-      ∃ k : Fin n, (R.eL (S.eSort k).castSucc).1 = L := fun {L} hLA hLne ↦ by
+      ∃ k : Fin n, (R.eL (S.eSort k).castSucc).val = L := fun {L} hLA hLne ↦ by
     let a : Fin (n + 1) := R.eL.symm ⟨L, hLA⟩
-    have hMa : (R.eL a).1 = L := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L, hLA⟩)
+    have hMa : (R.eL a).val = L := congrArg Subtype.val (R.eL.apply_symm_apply ⟨L, hLA⟩)
     have hne_last : a ≠ Fin.last n := fun h ↦ hLne (by rw [← hMa, h, R.eL_last])
     obtain ⟨m, hm⟩ := Fin.exists_castSucc_eq.mpr hne_last
     rw [← hm] at hMa
     exact ⟨S.eSort.symm m, by simpa using hMa⟩
   have hwire_in_evt : ∀ {k : Fin n} {t : Fin S.W.numEvents},
-      R.Φ (S.evtVert t) ∈ (R.eL (S.eSort k).castSucc).1 →
+      R.Φ (S.evtVert t) ∈ (R.eL (S.eSort k).castSucc).val →
       S.W.inEvent t k := fun {k t} hmem ↦
     (S.inEvent_iff t k).mpr ((R.Φ_arc_char (S.eSort k) _).mpr
       ⟨R.C.affineVertices_subset_jordanInside (S.evtVert_mem t), hmem⟩)
   have hwire_angle_of_bnd : ∀ {k j : Fin n},
       R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort j))) : ℂ) ∈
-        (R.eL (S.eSort k).castSucc).1 →
+        (R.eL (S.eSort k).castSucc).val →
       R.C.angle (S.eSort k) = R.C.angle (S.eSort j) := fun {k j} hmem ↦ by
     have hm := (R.hinc (.inr ⟨R.C.angle (S.eSort j), S.eSort j, rfl⟩) (S.eSort k).castSucc).mpr
       (by rwa [R.Φ_eV_inr])
@@ -1101,7 +1108,7 @@ public theorem exists_badLinePair
   have hka3_ne0 : ka3 ≠ w0 := fun h ↦ ha3_ne1 (by rw [← hka3, h, hL1_wire])
   have hkc3_ne0 : kc3 ≠ w0 := fun h ↦ hc3_ne1 (by rw [← hkc3, h, hL1_wire])
   have hk_ne_of_L : ∀ {i j : Fin n} {A B : Set (ℙ ℝ (Fin 3 → ℝ))},
-      (R.eL (S.eSort i).castSucc).1 = A → (R.eL (S.eSort j).castSucc).1 = B →
+      (R.eL (S.eSort i).castSucc).val = A → (R.eL (S.eSort j).castSucc).val = B →
       A ≠ B → i ≠ j :=
     fun hA hB hne h ↦ hne (by rw [← hA, ← hB, h])
   have hpair_eq_12 : ∀ {i j : Fin n}, i ≠ j →
@@ -1157,7 +1164,7 @@ public theorem exists_badLinePair
   have ha3_ne_c3 : a₃ ≠ c₃ := hne_of_fl ha3_A ha3_ne1 hvf_a3 hvl_c3
   have hts_pair : ∀ {A C : Set (ℙ ℝ (Fin 3 → ℝ))} {kA kC : Fin n}
       (hkA0 : kA ≠ w0) (hkC0 : kC ≠ w0),
-      (R.eL (S.eSort kA).castSucc).1 = A → (R.eL (S.eSort kC).castSucc).1 = C →
+      (R.eL (S.eSort kA).castSucc).val = A → (R.eL (S.eSort kC).castSucc).val = C →
       v_first ∈ A → v_last ∈ C →
       (t0 kA hkA0 = tMin ∧ t0 kC hkC0 = tMax) ∨
         (t0 kA hkA0 = tMax ∧ t0 kC hkC0 = tMin) := by
@@ -1344,18 +1351,18 @@ public theorem exists_badLinePair
       · exact False.elim (hx.2 rfl)
   -- Unique singleton fiber for `t0` (`L₁`) and for `angle` (`L₂`)
   let D := {k : Fin n // 3 ≤ k.val ∧ k.val ≤ n - 3}
-  let hd0 : ∀ d : D, d.1 ≠ w0 := fun d h ↦ by
-    have := congrArg Fin.val h; dsimp [w0] at this; have := d.2.1; omega
+  let hd0 : ∀ d : D, d.val ≠ w0 := fun d h ↦ by
+    have := congrArg Fin.val h; dsimp [w0] at this; have := d.property.1; omega
   have hy_uniq_single : ∀ d₁ d₂ : D,
-      (Finset.univ.filter fun d : D ↦ t0 d.1 (hd0 d) = t0 d₁.1 (hd0 d₁)).card = 1 →
-      (Finset.univ.filter fun d : D ↦ t0 d.1 (hd0 d) = t0 d₂.1 (hd0 d₂)).card = 1 →
-      t0 d₁.1 (hd0 d₁) = t0 d₂.1 (hd0 d₂) := by
+      (Finset.univ.filter fun d : D ↦ t0 d.val (hd0 d) = t0 d₁.val (hd0 d₁)).card = 1 →
+      (Finset.univ.filter fun d : D ↦ t0 d.val (hd0 d) = t0 d₂.val (hd0 d₂)).card = 1 →
+      t0 d₁.val (hd0 d₁) = t0 d₂.val (hd0 d₂) := by
     have hord_of_card1 : ∀ d : D,
-        (Finset.univ.filter fun d' : D ↦ t0 d'.1 (hd0 d') = t0 d.1 (hd0 d)).card = 1 →
-        R.Φ (S.evtVert (t0 d.1 (hd0 d))) ∈ ordinaryVerticesOn 𝒜 L₁ \ {q} := by
+        (Finset.univ.filter fun d' : D ↦ t0 d'.val (hd0 d') = t0 d.val (hd0 d)).card = 1 →
+        R.Φ (S.evtVert (t0 d.val (hd0 d))) ∈ ordinaryVerticesOn 𝒜 L₁ \ {q} := by
       intro d hc1
-      let td := t0 d.1 (hd0 d)
-      have htd_D := ht_min_lt_D d.1 d.2
+      let td := t0 d.val (hd0 d)
+      have htd_D := ht_min_lt_D d.val d.property
       have hsz2 : S.W.rightIdx td = S.W.leftIdx td + 1 := by
         have hge : S.W.leftIdx td + 1 ≤ S.W.rightIdx td := S.W.lt_idx td
         by_contra hne
@@ -1366,44 +1373,44 @@ public theorem exists_badLinePair
         have hBcard : 3 ≤ B.card := by
           let f : {y // y ∈ Finset.Icc (S.W.leftIdx td) (S.W.rightIdx td)} → Fin n :=
             fun x ↦ (S.W.permAt td.val).symm
-              ⟨x.1, lt_of_le_of_lt (Finset.mem_Icc.mp x.2).2 (S.W.rightIdx_lt td)⟩
+              ⟨x.val, lt_of_le_of_lt (Finset.mem_Icc.mp x.property).2 (S.W.rightIdx_lt td)⟩
           have hsub : (Finset.Icc (S.W.leftIdx td) (S.W.rightIdx td)).attach.image f ⊆ B := by
             intro u hu
             obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hu
             simp only [B, f, Finset.mem_filter, Finset.mem_univ, true_and,
               Equiv.apply_symm_apply]
-            exact Finset.mem_Icc.mp x.2
+            exact Finset.mem_Icc.mp x.property
           have hinj : Function.Injective f := fun a b h ↦
             Subtype.ext (congrArg Fin.val ((S.W.permAt td.val).symm.injective h))
           have hle := Finset.card_le_card hsub
           rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, Nat.card_Icc] at hle
           omega
-        have hsub2 : ¬ B ⊆ {w0, d.1} := fun h ↦ by
+        have hsub2 : ¬ B ⊆ {w0, d.val} := fun h ↦ by
           have := Finset.card_le_card h
-          have := Finset.card_le_two (a := w0) (b := d.1); omega
+          have := Finset.card_le_two (a := w0) (b := d.val); omega
         obtain ⟨u, huB, hu_not⟩ := Finset.not_subset.mp hsub2
         have hu_in : S.W.inEvent td u :=
           (S.W.inEvent_iff td u).mpr (Finset.mem_filter.mp huB).2
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hu_not
-        have htu : t0 u hu_not.1 = td := (ht0_uniq u hu_not.1 td (ht0_in0 d.1 (hd0 d)) hu_in).symm
+        have htu : t0 u hu_not.1 = td := (ht0_uniq u hu_not.1 td (ht0_in0 d.val (hd0 d)) hu_in).symm
         have huD : 3 ≤ u.val ∧ u.val ≤ n - 3 := by
           have h0 : u.val ≠ 0 := fun h ↦ hu_not.1 (Fin.ext h)
           have h1 : u.val ≠ 1 := fun h ↦ htd_D.1.ne (hassign.1.1.trans
-            (ht0_uniq w1 hw1_ne0 td (ht0_in0 d.1 (hd0 d))
+            (ht0_uniq w1 hw1_ne0 td (ht0_in0 d.val (hd0 d))
               ((Fin.ext h : u = w1) ▸ hu_in)).symm)
           have h2 : u.val ≠ 2 := fun h ↦ htd_D.2.ne
-            ((ht0_uniq w2 hw2_ne0 td (ht0_in0 d.1 (hd0 d))
+            ((ht0_uniq w2 hw2_ne0 td (ht0_in0 d.val (hd0 d))
               ((Fin.ext h : u = w2) ▸ hu_in)).trans hassign.1.2.symm)
           have hn2 : u.val ≠ n - 2 := fun h ↦ htd_D.1.ne (hassign.2.1.trans
-            (ht0_uniq wn2 hwn2_ne0 td (ht0_in0 d.1 (hd0 d))
+            (ht0_uniq wn2 hwn2_ne0 td (ht0_in0 d.val (hd0 d))
               ((Fin.ext h : u = wn2) ▸ hu_in)).symm)
           have hn1 : u.val ≠ n - 1 := fun h ↦ htd_D.2.ne
-            ((ht0_uniq wn1 hwn1_ne0 td (ht0_in0 d.1 (hd0 d))
+            ((ht0_uniq wn1 hwn1_ne0 td (ht0_in0 d.val (hd0 d))
               ((Fin.ext h : u = wn1) ▸ hu_in)).trans hassign.2.2.symm)
           have := u.isLt; omega
-        have hmem_d : d ∈ Finset.univ.filter fun d' : D ↦ t0 d'.1 (hd0 d') = td :=
+        have hmem_d : d ∈ Finset.univ.filter fun d' : D ↦ t0 d'.val (hd0 d') = td :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
-        have hmem_u : (⟨u, huD⟩ : D) ∈ Finset.univ.filter fun d' : D ↦ t0 d'.1 (hd0 d') = td :=
+        have hmem_u : (⟨u, huD⟩ : D) ∈ Finset.univ.filter fun d' : D ↦ t0 d'.val (hd0 d') = td :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, htu⟩
         have hcard2 := Finset.one_lt_card.mpr ⟨d, hmem_d, ⟨u, huD⟩, hmem_u,
           fun h ↦ hu_not.2 (congrArg Subtype.val h).symm⟩
@@ -1411,7 +1418,7 @@ public theorem exists_badLinePair
       refine ⟨mem_ordinaryVerticesOn_iff.mpr ⟨mem_vertices_evtVert R S td,
         by rw [multiplicity_affine_eq_event_size R S td, hsz2]; omega,
         hL1_wire ▸
-          ((R.Φ_arc_char (S.eSort w0) _).mp ((S.inEvent_iff td w0).mp (ht0_in0 d.1 (hd0 d)))).2⟩,
+          ((R.Φ_arc_char (S.eSort w0) _).mp ((S.inEvent_iff td w0).mp (ht0_in0 d.val (hd0 d)))).2⟩,
         fun hq_eq ↦ R.Φ_bij_inside.mapsTo
           (R.C.affineVertices_subset_jordanInside (S.evtVert_mem td))
           (by rw [mem_singleton_iff] at hq_eq; exact hq_eq.symm ▸ hq_L₂)⟩
@@ -1422,34 +1429,36 @@ public theorem exists_badLinePair
       (R.C.affineVertices_subset_jordanInside (S.evtVert_mem _))
       (R.C.affineVertices_subset_jordanInside (S.evtVert_mem _)) hv_eq)
   have hs_uniq_single : ∀ d₁ d₂ : D,
-      (Finset.univ.filter fun d : D ↦ R.C.angle (S.eSort d.1) = R.C.angle (S.eSort d₁.1)).card = 1 →
-      (Finset.univ.filter fun d : D ↦ R.C.angle (S.eSort d.1) = R.C.angle (S.eSort d₂.1)).card = 1 →
-      R.C.angle (S.eSort d₁.1) = R.C.angle (S.eSort d₂.1) := by
+      (Finset.univ.filter fun d : D ↦ R.C.angle (S.eSort d.val) =
+          R.C.angle (S.eSort d₁.val)).card = 1 →
+      (Finset.univ.filter fun d : D ↦ R.C.angle (S.eSort d.val) =
+          R.C.angle (S.eSort d₂.val)).card = 1 →
+      R.C.angle (S.eSort d₁.val) = R.C.angle (S.eSort d₂.val) := by
     have hord_of_card1 : ∀ d : D,
         (Finset.univ.filter fun d' : D ↦
-          R.C.angle (S.eSort d'.1) = R.C.angle (S.eSort d.1)).card = 1 →
-        R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort d.1))) : ℂ) ∈
+          R.C.angle (S.eSort d'.val) = R.C.angle (S.eSort d.val)).card = 1 →
+        R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort d.val))) : ℂ) ∈
           ordinaryVerticesOn 𝒜 L₂ \ {q} := by
       intro d hc1
-      refine ⟨(mem_ordinaryVerticesOn_iff_angle_unique R (S.eSort d.1)).mpr fun k hk ↦ ?_,
+      refine ⟨(mem_ordinaryVerticesOn_iff_angle_unique R (S.eSort d.val)).mpr fun k hk ↦ ?_,
         fun hq_eq ↦ ?_⟩
       · let j := S.eSort.symm k
-        have hj_ang : R.C.angle (S.eSort j) = R.C.angle (S.eSort d.1) := by simpa [j] using hk
+        have hj_ang : R.C.angle (S.eSort j) = R.C.angle (S.eSort d.val) := by simpa [j] using hk
         have hjD : 3 ≤ j.val ∧ j.val ≤ n - 3 := by
           refine ⟨?_, ?_⟩
           · by_contra hlt
             have hle2 : j ≤ w2 := Fin.le_def.mpr (by dsimp [w2]; omega)
-            have h1 := h2_lt_D d.1 d.2.1; have h2 := S.angle_mono hle2; linarith
+            have h1 := h2_lt_D d.val d.property.1; have h2 := S.angle_mono hle2; linarith
           · by_contra hgt
             have hge2 : wn2 ≤ j := Fin.le_def.mpr (by dsimp [wn2]; omega)
-            have h1 := hD_lt_n2 d.1 d.2.2; have h2 := S.angle_mono hge2; linarith
+            have h1 := hD_lt_n2 d.val d.property.2; have h2 := S.angle_mono hge2; linarith
         have hmem_d : d ∈ Finset.univ.filter fun d' : D ↦
-            R.C.angle (S.eSort d'.1) = R.C.angle (S.eSort d.1) :=
+            R.C.angle (S.eSort d'.val) = R.C.angle (S.eSort d.val) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
         have hmem_j : (⟨j, hjD⟩ : D) ∈ Finset.univ.filter fun d' : D ↦
-            R.C.angle (S.eSort d'.1) = R.C.angle (S.eSort d.1) :=
+            R.C.angle (S.eSort d'.val) = R.C.angle (S.eSort d.val) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj_ang⟩
-        have hj_eq : j = d.1 :=
+        have hj_eq : j = d.val :=
           congrArg Subtype.val (Finset.card_le_one.mp hc1.le _ hmem_j _ hmem_d)
         simpa [j] using congrArg S.eSort hj_eq
       · rw [mem_singleton_iff] at hq_eq
@@ -1457,7 +1466,7 @@ public theorem exists_badLinePair
         rw [R.Φ_param_eq_iff] at hEq
         rcases hEq with h1 | h2
         · have hang := circle_exp_eq_of_mem_Ioo (R.C.angle_mem _) (R.C.angle_mem _) h1
-          exact (h0_min d.1 (hd0 d)).ne' hang
+          exact (h0_min d.val (hd0 d)).ne' hang
         · exact circle_exp_ne_neg_of_mem_Ioo (R.C.angle_mem _) (R.C.angle_mem _) h2
     intro d₁ d₂ hc1 hc2
     rw [ordinaryCountOn_def] at ht2_2

@@ -62,6 +62,12 @@ bit):
   `SimpleGraph.card_edgeFinset_enhancedHypercubeGraph_four_two`,
   `SimpleGraph.adj_enhancedHypercubeGraph_four_two_complementary_witness`,
   `SimpleGraph.not_adj_enhancedHypercubeGraph_four_two_witness`.
+
+## References
+
+* Yali Sun, Mingzu Zhang, Xing Feng, Xing Yang, *A concentration phenomenon for $h$-extra
+  edge-connectivity reliability analysis of enhanced hypercubes $Q_{n,2}$ with exponentially
+  many faulty links*, arXiv:2404.17150 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,14 +84,14 @@ section ComplementaryFlip
 lower bits `i` satisfying `i.1 + k ≤ n` (indices $1 \le i + 1 \le n - k + 1$) and preserves all
 higher bits with `n < i.1 + k`. -/
 def kComplementaryFlip (n k : ℕ) (x : Fin n → Bool) : Fin n → Bool :=
-  fun i ↦ if i.1 + k ≤ n then !x i else x i
+  fun i ↦ if i.val + k ≤ n then !x i else x i
 
 /-- Definitional unfolding of `SimpleGraph.kComplementaryFlip`. -/
 theorem kComplementaryFlip_def (n k : ℕ) (x : Fin n → Bool) :
-    kComplementaryFlip n k x = fun i ↦ if i.1 + k ≤ n then !x i else x i := rfl
+    kComplementaryFlip n k x = fun i ↦ if i.val + k ≤ n then !x i else x i := rfl
 
 @[simp, grind =] theorem kComplementaryFlip_apply (n k : ℕ) (x : Fin n → Bool) (i : Fin n) :
-    kComplementaryFlip n k x i = if i.1 + k ≤ n then !x i else x i := rfl
+    kComplementaryFlip n k x i = if i.val + k ≤ n then !x i else x i := rfl
 
 /-- `SimpleGraph.kComplementaryFlip n k` is an involution on `Fin n → Bool`. -/
 theorem kComplementaryFlip_involutive (n k : ℕ) :
@@ -105,7 +111,7 @@ theorem kComplementaryFlip_involutive (n k : ℕ) :
 @[simp] theorem kComplementaryFlip_one_eq_cubeAntipode (n : ℕ) (x : Fin n → Bool) :
     kComplementaryFlip n 1 x = cubeAntipode x := by
   funext i
-  have hi : i.1 + 1 ≤ n := i.isLt
+  have hi : i.val + 1 ≤ n := i.isLt
   simp [kComplementaryFlip_apply, cubeAntipode_apply, hi]
 
 /-- For `1 ≤ k ≤ n`, `kComplementaryFlip n k x` lies at exact Hamming distance `n - k + 1` from
@@ -113,24 +119,24 @@ theorem kComplementaryFlip_involutive (n k : ℕ) :
 theorem hammingDist_kComplementaryFlip {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n) (x : Fin n → Bool) :
     hammingDist x (kComplementaryFlip n k x) = n - k + 1 := by
   have hfilter : (Finset.univ.filter fun i : Fin n ↦ x i ≠ kComplementaryFlip n k x i) =
-      Finset.univ.filter fun i : Fin n ↦ i.1 < n - k + 1 := by
+      Finset.univ.filter fun i : Fin n ↦ i.val < n - k + 1 := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, kComplementaryFlip_apply]
-    by_cases h : i.1 + k ≤ n
-    · have hlt : i.1 < n - k + 1 := by omega
+    by_cases h : i.val + k ≤ n
+    · have hlt : i.val < n - k + 1 := by omega
       simp [h, hlt]
-    · have hge : ¬ i.1 < n - k + 1 := by omega
+    · have hge : ¬ i.val < n - k + 1 := by omega
       simp [h, hge]
-  have hcard : #(Finset.univ.filter fun i : Fin n ↦ i.1 < n - k + 1) = n - k + 1 := by
+  have hcard : #(Finset.univ.filter fun i : Fin n ↦ i.val < n - k + 1) = n - k + 1 := by
     let e : Fin (n - k + 1) ↪ Fin n := Fin.castLEEmb (by omega)
     have hmap : (Finset.univ : Finset (Fin (n - k + 1))).map e =
-        Finset.univ.filter fun i : Fin n ↦ i.1 < n - k + 1 := by
+        Finset.univ.filter fun i : Fin n ↦ i.val < n - k + 1 := by
       ext i
       simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter, e,
         Fin.castLEEmb_apply]
       constructor
       · rintro ⟨j, rfl⟩; exact j.isLt
-      · intro hi; exact ⟨⟨i.1, hi⟩, Fin.ext rfl⟩
+      · intro hi; exact ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
     rw [← hmap, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   rw [hammingDist, hfilter, hcard]
 
@@ -342,7 +348,7 @@ def enhancedHypercubeGraphSuccIsoBoxProd (n k : ℕ) (hk1 : 1 ≤ k) (hkn : k �
           kComplementaryFlip n k (fun i : Fin n ↦ z i.castSucc) := fun z ↦ by
       funext i
       simp only [kComplementaryFlip_apply, Fin.val_castSucc]
-      have hiff : i.1 + (k + 1) ≤ n + 1 ↔ i.1 + k ≤ n := by omega
+      have hiff : i.val + (k + 1) ≤ n + 1 ↔ i.val + k ≤ n := by omega
       simp [hiff]
     have hflip_last : ∀ z : Fin (n + 1) → Bool,
         kComplementaryFlip (n + 1) (k + 1) z (Fin.last n) = z (Fin.last n) := fun z ↦ by
@@ -434,7 +440,7 @@ def foldedHypercubeCoordPermIso (d : ℕ) (σ : Equiv.Perm (Fin d)) :
     (foldedHypercubeCoordPermIso d σ).symm x = fun i ↦ x (σ i) := rfl
 
 private lemma flipLast_last (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :
-    (if (⟨d - 1, by omega⟩ : Fin d).1 + 1 < d then
+    (if (⟨d - 1, by omega⟩ : Fin d).val + 1 < d then
       xor (x ⟨d - 1, by omega⟩) (x ⟨d - 1, by omega⟩) else x ⟨d - 1, by omega⟩) =
       x ⟨d - 1, by omega⟩ := by
   have hnot : ¬ (d - 1 + 1 < d) := by omega
@@ -442,32 +448,32 @@ private lemma flipLast_last (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :
 
 private lemma flipLast_involutive (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :
     (fun i : Fin d ↦
-      if i.1 + 1 < d then
-        xor (if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
-          (if (⟨d - 1, by omega⟩ : Fin d).1 + 1 < d then
+      if i.val + 1 < d then
+        xor (if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
+          (if (⟨d - 1, by omega⟩ : Fin d).val + 1 < d then
             xor (x ⟨d - 1, by omega⟩) (x ⟨d - 1, by omega⟩) else x ⟨d - 1, by omega⟩)
-      else if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i) = x := by
+      else if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i) = x := by
   funext i
   rw [flipLast_last d hd x]
-  by_cases hi : i.1 + 1 < d
+  by_cases hi : i.val + 1 < d
   · simp only [hi, ↓reduceIte]
     cases x i <;> cases x ⟨d - 1, by omega⟩ <;> rfl
   · simp [hi]
 
 private lemma flipLast_kComplementaryFlip (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :
     (fun i : Fin d ↦
-      if i.1 + 1 < d then
+      if i.val + 1 < d then
         xor (kComplementaryFlip d 1 x i) (kComplementaryFlip d 1 x ⟨d - 1, by omega⟩)
       else kComplementaryFlip d 1 x i) =
       Function.update
-        (fun i : Fin d ↦ if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
+        (fun i : Fin d ↦ if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
         ⟨d - 1, by omega⟩
-        (!(if (⟨d - 1, by omega⟩ : Fin d).1 + 1 < d then
+        (!(if (⟨d - 1, by omega⟩ : Fin d).val + 1 < d then
           xor (x ⟨d - 1, by omega⟩) (x ⟨d - 1, by omega⟩) else x ⟨d - 1, by omega⟩)) := by
   funext i
   rw [flipLast_last d hd x]
   simp only [kComplementaryFlip_one_eq_cubeAntipode, cubeAntipode_apply]
-  by_cases hi : i.1 + 1 < d
+  by_cases hi : i.val + 1 < d
   · have hne : i ≠ ⟨d - 1, by omega⟩ := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp at hv; omega
     simp only [hi, ↓reduceIte, Function.update_of_ne hne]
@@ -479,15 +485,15 @@ private lemma flipLast_kComplementaryFlip (d : ℕ) (hd : 2 ≤ d) (x : Fin d �
 
 private lemma flipLast_update_last (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :
     (fun i : Fin d ↦
-      if i.1 + 1 < d then
+      if i.val + 1 < d then
         xor (Function.update x ⟨d - 1, by omega⟩ (!x ⟨d - 1, by omega⟩) i)
           (Function.update x ⟨d - 1, by omega⟩ (!x ⟨d - 1, by omega⟩) ⟨d - 1, by omega⟩)
       else Function.update x ⟨d - 1, by omega⟩ (!x ⟨d - 1, by omega⟩) i) =
       kComplementaryFlip d 1
-        (fun i : Fin d ↦ if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i) := by
+        (fun i : Fin d ↦ if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i) := by
   funext i
   simp only [kComplementaryFlip_one_eq_cubeAntipode, cubeAntipode_apply, Function.update_self]
-  by_cases hi : i.1 + 1 < d
+  by_cases hi : i.val + 1 < d
   · have hne : i ≠ ⟨d - 1, by omega⟩ := fun h ↦ by
       have hv := congrArg Fin.val h; dsimp at hv; omega
     simp only [hi, ↓reduceIte, Function.update_of_ne hne]
@@ -500,13 +506,13 @@ private lemma flipLast_update_last (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool)
 private lemma flipLast_map_adj (d : ℕ) (hd : 2 ≤ d) {x y : Fin d → Bool}
     (hadj : (enhancedHypercubeGraph d 1).Adj x y) :
     (enhancedHypercubeGraph d 1).Adj
-      (fun i ↦ if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
-      (fun i ↦ if i.1 + 1 < d then xor (y i) (y ⟨d - 1, by omega⟩) else y i) := by
+      (fun i ↦ if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i)
+      (fun i ↦ if i.val + 1 < d then xor (y i) (y ⟨d - 1, by omega⟩) else y i) := by
   rw [enhancedHypercubeGraph_adj] at hadj ⊢
   rcases hadj with hq | ⟨-, rfl⟩
   · rw [hypercubeGraph_adj_iff_exists_update_not] at hq
     obtain ⟨j, rfl⟩ := hq
-    by_cases hj : j.1 + 1 < d
+    by_cases hj : j.val + 1 < d
     · left
       rw [hypercubeGraph_adj_iff_exists_update_not]
       refine ⟨j, funext fun i ↦ ?_⟩
@@ -530,8 +536,8 @@ private lemma flipLast_map_adj (d : ℕ) (hd : 2 ≤ d) {x y : Fin d → Bool}
 swaps complementary edges with last-coordinate hypercube edges. -/
 def foldedHypercubeFlipLastAut (d : ℕ) (hd : 2 ≤ d) :
     enhancedHypercubeGraph d 1 ≃g enhancedHypercubeGraph d 1 where
-  toFun x i := if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i
-  invFun x i := if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i
+  toFun x i := if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i
+  invFun x i := if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i
   left_inv x := by exact flipLast_involutive d hd x
   right_inv x := by exact flipLast_involutive d hd x
   map_rel_iff' {x y} := by
@@ -543,12 +549,12 @@ def foldedHypercubeFlipLastAut (d : ℕ) (hd : 2 ≤ d) :
 @[simp] theorem foldedHypercubeFlipLastAut_apply (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool)
     (i : Fin d) :
     foldedHypercubeFlipLastAut d hd x i =
-      if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i := rfl
+      if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i := rfl
 
 @[simp] theorem foldedHypercubeFlipLastAut_symm_apply (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool)
     (i : Fin d) :
     (foldedHypercubeFlipLastAut d hd).symm x i =
-      if i.1 + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i := rfl
+      if i.val + 1 < d then xor (x i) (x ⟨d - 1, by omega⟩) else x i := rfl
 
 /-- `SimpleGraph.foldedHypercubeFlipLastAut d hd` is an involution. -/
 theorem foldedHypercubeFlipLastAut_involutive (d : ℕ) (hd : 2 ≤ d) (x : Fin d → Bool) :

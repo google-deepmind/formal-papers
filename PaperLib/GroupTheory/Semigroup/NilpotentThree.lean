@@ -65,6 +65,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   New Series 12, Oxford University Press, ISBN 0-19-851194-9.
 * A. H. Clifford and G. B. Preston, *The Algebraic Theory of Semigroups*, Vol. I (1961),
   Mathematical Surveys 7, American Mathematical Society.
+* IGOR DOLINKA, D. G. FITZGERALD, JAMES D. MITCHELL, *Semirigidity and the enumeration of
+  nilpotent semigroups of index three*, arXiv:2411.00466 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -642,18 +645,18 @@ section UniversalRepresentation
       {x : S // x ∉ setMulPow (Set.univ : Set S) 2} →
       Option {k : S // k ∈ setMulPow (Set.univ : Set S) 2 ∧ k ≠ hS.zero} := fun p ↦ by
   classical
-  exact if h : p.1.1 * p.2.1 = hS.zero then none
-    else some ⟨p.1.1 * p.2.1, mem_setMulPow_two_iff.mpr ⟨p.1.1, p.2.1, rfl⟩, h⟩
+  exact if h : p.1.val * p.2.val = hS.zero then none
+    else some ⟨p.1.val * p.2.val, mem_setMulPow_two_iff.mpr ⟨p.1.val, p.2.val, rfl⟩, h⟩
 
 /-- `repMap` evaluates to `none` when the product in `S` is `hS.zero`. -/
 @[simp] theorem repMap_of_eq_zero {S : Type*} [Semigroup S] (hS : IsThreeNilpotent S)
-    {x y : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}} (h : x.1 * y.1 = hS.zero) :
+    {x y : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}} (h : x.val * y.val = hS.zero) :
     repMap hS (x, y) = none := by classical simp [repMap, h]
 
 /-- `repMap` evaluates to `some` when the product in `S` differs from `hS.zero`. -/
 @[simp] theorem repMap_of_ne_zero {S : Type*} [Semigroup S] (hS : IsThreeNilpotent S)
-    {x y : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}} (h : x.1 * y.1 ≠ hS.zero) :
-    repMap hS (x, y) = some ⟨x.1 * y.1, mem_setMulPow_two_iff.mpr ⟨x.1, y.1, rfl⟩, h⟩ := by
+    {x y : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}} (h : x.val * y.val ≠ hS.zero) :
+    repMap hS (x, y) = some ⟨x.val * y.val, mem_setMulPow_two_iff.mpr ⟨x.val, y.val, rfl⟩, h⟩ := by
   classical simp [repMap, h]
 
 /-- Universal representation: every $3$-nilpotent semigroup `S` is isomorphic to
@@ -666,7 +669,7 @@ section UniversalRepresentation
   let toF : ThreeNilpExt {x : S // x ∉ setMulPow (Set.univ : Set S) 2}
       {k : S // k ∈ setMulPow (Set.univ : Set S) 2 ∧ k ≠ hS.zero} (repMap hS) → S :=
     fun w ↦ match w.val with
-      | none => hS.zero | some (Sum.inl x) => x.1 | some (Sum.inr k) => k.1
+      | none => hS.zero | some (Sum.inl x) => x.val | some (Sum.inr k) => k.val
   let invF : S → ThreeNilpExt {x : S // x ∉ setMulPow (Set.univ : Set S) 2}
       {k : S // k ∈ setMulPow (Set.univ : Set S) 2 ∧ k ≠ hS.zero} (repMap hS) :=
     fun s ↦ if hs : s ∈ setMulPow (Set.univ : Set S) 2 then
@@ -679,8 +682,8 @@ section UniversalRepresentation
       left_inv := fun w ↦ by
         induction w using ThreeNilpExt.cases with
         | h0 => simp [toF, invF, hS.zero_mem_setMulPow_two]
-        | hgen x => simp [toF, invF, x.2]
-        | hprod k => simp [toF, invF, k.2.1, k.2.2]
+        | hgen x => simp [toF, invF, x.property]
+        | hprod k => simp [toF, invF, k.property.1, k.property.2]
       right_inv := fun s ↦ by
         by_cases hs : s ∈ setMulPow (Set.univ : Set S) 2
         · by_cases h0 : s = hS.zero
@@ -689,16 +692,16 @@ section UniversalRepresentation
         · simp [toF, invF, hs, gen] }
   have hmul : ∀ u v, e (u * v) = e u * e v := fun u v ↦ by
     have he0 : e 0 = hS.zero := rfl
-    have hegen : ∀ x, e (gen x) = x.1 := fun _ ↦ rfl
-    have heprod : ∀ k, e (prod k) = k.1 := fun _ ↦ rfl
+    have hegen : ∀ x, e (gen x) = x.val := fun _ ↦ rfl
+    have heprod : ∀ k, e (prod k) = k.val := fun _ ↦ rfl
     induction u using ThreeNilpExt.cases with
     | h0 => simp [he0, hS.zero_mul]
     | hgen x =>
       induction v using ThreeNilpExt.cases with
       | h0 => simp [he0, hS.mul_zero]
-      | hgen y => by_cases hxy : x.1 * y.1 = hS.zero <;> simp [hxy, he0, hegen, heprod]
-      | hprod k => simp [he0, hegen, heprod, hS.mul_eq_zero_of_mem_right k.2.1]
-    | hprod k => simp [he0, heprod, hS.mul_eq_zero_of_mem_left k.2.1]
+      | hgen y => by_cases hxy : x.val * y.val = hS.zero <;> simp [hxy, he0, hegen, heprod]
+      | hprod k => simp [he0, hegen, heprod, hS.mul_eq_zero_of_mem_right k.property.1]
+    | hprod k => simp [he0, heprod, hS.mul_eq_zero_of_mem_left k.property.1]
   exact (MulEquiv.mk e hmul).symm
 
 /-- `ofThreeNilpotentEquiv hS` maps `hS.zero` to `0`. -/
@@ -708,12 +711,12 @@ section UniversalRepresentation
 /-- `ofThreeNilpotentEquiv hS` maps an indecomposable element `x` to `gen x`. -/
 @[simp] theorem ofThreeNilpotentEquiv_gen {S : Type*} [Semigroup S] (hS : IsThreeNilpotent S)
     (x : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}) :
-    ofThreeNilpotentEquiv hS x.1 = gen x := (MulEquiv.symm_apply_eq _).mpr rfl
+    ofThreeNilpotentEquiv hS x.val = gen x := (MulEquiv.symm_apply_eq _).mpr rfl
 
 /-- `ofThreeNilpotentEquiv hS` maps a nonzero product element `k` to `prod k`. -/
 @[simp] theorem ofThreeNilpotentEquiv_prod {S : Type*} [Semigroup S] (hS : IsThreeNilpotent S)
     (k : {k : S // k ∈ setMulPow (Set.univ : Set S) 2 ∧ k ≠ hS.zero}) :
-    ofThreeNilpotentEquiv hS k.1 = prod k := (MulEquiv.symm_apply_eq _).mpr rfl
+    ofThreeNilpotentEquiv hS k.val = prod k := (MulEquiv.symm_apply_eq _).mpr rfl
 
 /-- `(ofThreeNilpotentEquiv hS).symm` maps `0` to `hS.zero`. -/
 @[simp] theorem ofThreeNilpotentEquiv_symm_zero {S : Type*} [Semigroup S]
@@ -722,12 +725,12 @@ section UniversalRepresentation
 /-- `(ofThreeNilpotentEquiv hS).symm` maps `gen x` to `x.1`. -/
 @[simp] theorem ofThreeNilpotentEquiv_symm_gen {S : Type*} [Semigroup S] (hS : IsThreeNilpotent S)
     (x : {x : S // x ∉ setMulPow (Set.univ : Set S) 2}) :
-    (ofThreeNilpotentEquiv hS).symm (gen x) = x.1 := rfl
+    (ofThreeNilpotentEquiv hS).symm (gen x) = x.val := rfl
 
 /-- `(ofThreeNilpotentEquiv hS).symm` maps `prod k` to `k.1`. -/
 @[simp] theorem ofThreeNilpotentEquiv_symm_prod {S : Type*} [Semigroup S]
     (hS : IsThreeNilpotent S) (k : {k : S // k ∈ setMulPow (Set.univ : Set S) 2 ∧ k ≠ hS.zero}) :
-    (ofThreeNilpotentEquiv hS).symm (prod k) = k.1 := rfl
+    (ofThreeNilpotentEquiv hS).symm (prod k) = k.val := rfl
 
 /-- Opposite isomorphism `(ThreeNilpExt X K m)ᵐᵒᵖ ≃* ThreeNilpExt X K (fun p ↦ m (p.2, p.1))`. -/
 @[expose] def mulOppositeEquiv (X K : Type*) (m : X × X → Option K) :
@@ -854,8 +857,8 @@ lemma def_eq (n : ℕ) :
 
 /-- Extensionality for `ThreeNilpSemigroup n` via pointwise equality of multiplication. -/
 @[ext] theorem ext {n : ℕ} {S₁ S₂ : ThreeNilpSemigroup n}
-    (h : ∀ a b : Fin n, @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) a b =
-      @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) a b) : S₁ = S₂ :=
+    (h : ∀ a b : Fin n, @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) a b =
+      @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) a b) : S₁ = S₂ :=
   Subtype.ext (Semigroup.ext (funext fun a ↦ funext fun b ↦ h a b))
 
 /-- Finiteness of `ThreeNilpSemigroup n`. -/
@@ -870,52 +873,52 @@ instance instMulActionPerm (n : ℕ) :
     MulAction (Equiv.Perm (Fin n)) (ThreeNilpSemigroup n) where
   smul σ S :=
     let S' : Semigroup (Fin n) := @Semigroup.mk (Fin n)
-      ⟨fun x y ↦ σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm x) (σ.symm y))⟩
+      ⟨fun x y ↦ σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm x) (σ.symm y))⟩
       fun x y z ↦ congrArg σ (by
-        change @Mul.mul (Fin n) (@Semigroup.toMul _ S.1)
-            (σ.symm (σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm x) (σ.symm y))))
+        change @Mul.mul (Fin n) (@Semigroup.toMul _ S.val)
+            (σ.symm (σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm x) (σ.symm y))))
             (σ.symm z) =
-          @Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm x)
-            (σ.symm (σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm y) (σ.symm z))))
-        simp only [Equiv.symm_apply_apply]; exact @Semigroup.mul_assoc (Fin n) S.1 _ _ _)
-    let e : @MulEquiv (Fin n) (Fin n) (@Semigroup.toMul _ S.1) (@Semigroup.toMul _ S') :=
-      @MulEquiv.mk (Fin n) (Fin n) (@Semigroup.toMul _ S.1) (@Semigroup.toMul _ S') σ fun a b ↦
+          @Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm x)
+            (σ.symm (σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm y) (σ.symm z))))
+        simp only [Equiv.symm_apply_apply]; exact @Semigroup.mul_assoc (Fin n) S.val _ _ _)
+    let e : @MulEquiv (Fin n) (Fin n) (@Semigroup.toMul _ S.val) (@Semigroup.toMul _ S') :=
+      @MulEquiv.mk (Fin n) (Fin n) (@Semigroup.toMul _ S.val) (@Semigroup.toMul _ S') σ fun a b ↦
         congrArg σ (by
-          change @Mul.mul (Fin n) (@Semigroup.toMul _ S.1) a b =
-            @Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm (σ a)) (σ.symm (σ b))
+          change @Mul.mul (Fin n) (@Semigroup.toMul _ S.val) a b =
+            @Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm (σ a)) (σ.symm (σ b))
           simp only [Equiv.symm_apply_apply])
-    ⟨S', @IsThreeNilpotent.of_mulEquiv (Fin n) (Fin n) S.1 S' e S.2⟩
+    ⟨S', @IsThreeNilpotent.of_mulEquiv (Fin n) (Fin n) S.val S' e S.property⟩
   one_smul _ := ext fun _ _ ↦ rfl
   mul_smul _ _ _ := ext fun _ _ ↦ rfl
 
 /-- Multiplication formula for the relabeling action `σ • S`. -/
 theorem smul_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) (S : ThreeNilpSemigroup n)
-    (a b : Fin n) : @Mul.mul (Fin n) (@Semigroup.toMul _ (σ • S).1) a b =
-      σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.1) (σ.symm a) (σ.symm b)) := rfl
+    (a b : Fin n) : @Mul.mul (Fin n) (@Semigroup.toMul _ (σ • S).val) a b =
+      σ (@Mul.mul (Fin n) (@Semigroup.toMul _ S.val) (σ.symm a) (σ.symm b)) := rfl
 
 /-- Two $3$-nilpotent semigroups on `Fin n` are multiplicatively isomorphic iff they lie in the
 same `Equiv.Perm (Fin n)`-orbit. -/
 theorem mulEquiv_iff_orbitRel {n : ℕ} {S₁ S₂ : ThreeNilpSemigroup n} :
-    Nonempty (@MulEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul) ↔
+    Nonempty (@MulEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul) ↔
       MulAction.orbitRel (Equiv.Perm (Fin n)) (ThreeNilpSemigroup n) S₁ S₂ := by
   rw [MulAction.orbitRel_apply]; constructor
   · rintro ⟨φ⟩
-    let e : Fin n ≃ Fin n := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ
+    let e : Fin n ≃ Fin n := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ
     refine ⟨e.symm, ext fun a b ↦ ?_⟩; rw [smul_mul]
-    have hmul : @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) (e a) (e b) =
-        e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) a b) :=
-      (@MulEquiv.map_mul' (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ a b).symm
+    have hmul : @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) (e a) (e b) =
+        e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) a b) :=
+      (@MulEquiv.map_mul' (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ a b).symm
     exact (congrArg e.symm hmul).trans (e.left_inv _)
   · rintro ⟨σ, rfl⟩
-    let e : @MulEquiv (Fin n) (Fin n) (@Semigroup.toMul _ S₂.1)
-        (@Semigroup.toMul _ (σ • S₂).1) :=
-      @MulEquiv.mk (Fin n) (Fin n) (@Semigroup.toMul _ S₂.1) (@Semigroup.toMul _ (σ • S₂).1) σ
+    let e : @MulEquiv (Fin n) (Fin n) (@Semigroup.toMul _ S₂.val)
+        (@Semigroup.toMul _ (σ • S₂).val) :=
+      @MulEquiv.mk (Fin n) (Fin n) (@Semigroup.toMul _ S₂.val) (@Semigroup.toMul _ (σ • S₂).val) σ
         fun a b ↦ congrArg σ (by
-          change @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) a b =
-            @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) (σ.symm (σ a)) (σ.symm (σ b))
+          change @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) a b =
+            @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) (σ.symm (σ a)) (σ.symm (σ b))
           simp only [Equiv.symm_apply_apply])
-    exact ⟨@MulEquiv.symm (Fin n) (Fin n) (@Semigroup.toMul _ S₂.1)
-      (@Semigroup.toMul _ (σ • S₂).1) e⟩
+    exact ⟨@MulEquiv.symm (Fin n) (Fin n) (@Semigroup.toMul _ S₂.val)
+      (@Semigroup.toMul _ (σ • S₂).val) e⟩
 
 /-- Isomorphism classes of $3$-nilpotent semigroups on `Fin n`. -/
 abbrev IsoClass (n : ℕ) : Type :=
@@ -929,32 +932,33 @@ lemma isoMk_def {n : ℕ} (S : ThreeNilpSemigroup n) : isoMk S = Quotient.mk'' S
 
 /-- Induction principle for `IsoClass n` along `isoMk`. -/
 @[elab_as_elim] theorem isoClass_inductionOn {n : ℕ} {C : IsoClass n → Prop} (c : IsoClass n)
-    (h : ∀ S : ThreeNilpSemigroup n, C (isoMk S)) : C c := Quotient.inductionOn' c h
+    (h : ∀ S : ThreeNilpSemigroup n, C (isoMk S)) : C c := Quotient.inductionOn c h
 
 /-- Surjectivity of `isoMk`. -/
 theorem isoMk_surjective (n : ℕ) : Function.Surjective (@isoMk n) := Quotient.mk''_surjective
 
 /-- Equality in `IsoClass n` corresponds to existence of a multiplicative isomorphism. -/
 theorem isoMk_eq_iff_mulEquiv {n : ℕ} {S₁ S₂ : ThreeNilpSemigroup n} :
-    isoMk S₁ = isoMk S₂ ↔ Nonempty (@MulEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul) :=
+    isoMk S₁ = isoMk S₂ ↔ Nonempty (@MulEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul) :=
   (Quotient.eq'').trans mulEquiv_iff_orbitRel.symm
 
 /-- Opposite ($3$-nilpotent) semigroup on `Fin n`, reversing multiplication `(a, b) ↦ b * a`. -/
 @[expose] def dual {n : ℕ} (S : ThreeNilpSemigroup n) : ThreeNilpSemigroup n :=
   let S' : Semigroup (Fin n) := @Semigroup.mk (Fin n)
-    ⟨fun x y ↦ @Mul.mul (Fin n) (@Semigroup.toMul _ S.1) y x⟩
-    fun x y z ↦ (@Semigroup.mul_assoc (Fin n) S.1 z y x).symm
-  let e : @MulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.1))
+    ⟨fun x y ↦ @Mul.mul (Fin n) (@Semigroup.toMul _ S.val) y x⟩
+    fun x y z ↦ (@Semigroup.mul_assoc (Fin n) S.val z y x).symm
+  let e : @MulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup
+      (Fin n) S.val))
       (@Semigroup.toMul _ S') :=
-    @MulEquiv.mk (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.1))
+    @MulEquiv.mk (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.val))
       (@Semigroup.toMul _ S') MulOpposite.opEquiv.symm fun _ _ ↦ rfl
-  ⟨S', @IsThreeNilpotent.of_mulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.1)
-    S' e ((@isThreeNilpotent_mulOpposite_iff (Fin n) S.1).mpr S.2)⟩
+  ⟨S', @IsThreeNilpotent.of_mulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.val)
+    S' e ((@isThreeNilpotent_mulOpposite_iff (Fin n) S.val).mpr S.property)⟩
 
 /-- Multiplication formula for the opposite structure `dual S`. -/
 theorem dual_mul {n : ℕ} (S : ThreeNilpSemigroup n) (a b : Fin n) :
-    @Mul.mul (Fin n) (@Semigroup.toMul _ (dual S).1) a b =
-      @Mul.mul (Fin n) (@Semigroup.toMul _ S.1) b a := rfl
+    @Mul.mul (Fin n) (@Semigroup.toMul _ (dual S).val) a b =
+      @Mul.mul (Fin n) (@Semigroup.toMul _ S.val) b a := rfl
 
 /-- `dual` is an involution on `ThreeNilpSemigroup n`. -/
 theorem dual_involutive (n : ℕ) : Function.Involutive (@dual n) := fun _ ↦ ext fun _ _ ↦ rfl
@@ -1014,55 +1018,55 @@ lemma isSelfDualClass_def {n : ℕ} (c : IsoClass n) :
 /-- A class `isoMk S` is self-dual iff `dual S` is multiplicatively isomorphic to `S`. -/
 theorem isSelfDualClass_mk_iff {n : ℕ} {S : ThreeNilpSemigroup n} :
     IsSelfDualClass (isoMk S) ↔
-      Nonempty (@MulEquiv (Fin n) (Fin n) (dual S).1.toMul S.1.toMul) := by
+      Nonempty (@MulEquiv (Fin n) (Fin n) (dual S).val.toMul S.val.toMul) := by
   rw [isSelfDualClass_iff, IsoClass.dual_mk, isoMk_eq_iff_mulEquiv]
 
 private def dualOppositeMulEquiv {n : ℕ} (S : ThreeNilpSemigroup n) :
-    @MulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.1))
-      (@Semigroup.toMul _ (dual S).1) :=
-  @MulEquiv.mk (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.1))
-    (@Semigroup.toMul _ (dual S).1) MulOpposite.opEquiv.symm fun _ _ ↦ rfl
+    @MulEquiv (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.val))
+      (@Semigroup.toMul _ (dual S).val) :=
+  @MulEquiv.mk (Fin n)ᵐᵒᵖ (Fin n) (@Semigroup.toMul _ (@MulOpposite.instSemigroup (Fin n) S.val))
+    (@Semigroup.toMul _ (dual S).val) MulOpposite.opEquiv.symm fun _ _ ↦ rfl
 
 /-- Class-level rigidity predicate on `IsoClass n`. -/
 @[expose] def IsRigidClass {n : ℕ} (c : IsoClass n) : Prop :=
-  Quotient.liftOn' c (fun S ↦ @IsRigid (Fin n) S.1) fun S₁ S₂ h ↦ by
+  Quotient.liftOn' c (fun S ↦ @IsRigid (Fin n) S.val) fun S₁ S₂ h ↦ by
     obtain ⟨φ⟩ := mulEquiv_iff_orbitRel.mpr h
-    exact propext (@isRigid_mulEquiv_iff (Fin n) (Fin n) S₁.1 S₂.1 φ)
+    exact propext (@isRigid_mulEquiv_iff (Fin n) (Fin n) S₁.val S₂.val φ)
 
 /-- Rigidity of `isoMk S` coincides with rigidity of `S`. -/
 @[simp, grind =] theorem isRigidClass_mk {n : ℕ} (S : ThreeNilpSemigroup n) :
-    IsRigidClass (isoMk S) ↔ @IsRigid (Fin n) S.1 := Iff.rfl
+    IsRigidClass (isoMk S) ↔ @IsRigid (Fin n) S.val := Iff.rfl
 
 /-- Duality preserves and reflects class-level rigidity. -/
 theorem isRigidClass_dual {n : ℕ} (c : IsoClass n) :
     IsRigidClass (IsoClass.dual n c) ↔ IsRigidClass c :=
   isoClass_inductionOn c fun S ↦ by
     simp only [IsoClass.dual_mk, isRigidClass_mk]
-    exact (@isRigid_mulEquiv_iff (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.1)
-      (dual S).1 (dualOppositeMulEquiv S)).symm.trans (@isRigid_mulOpposite_iff (Fin n) S.1)
+    exact (@isRigid_mulEquiv_iff (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.val)
+      (dual S).val (dualOppositeMulEquiv S)).symm.trans (@isRigid_mulOpposite_iff (Fin n) S.val)
 
 /-- Class-level semirigidity predicate on `IsoClass n`. -/
 @[expose] def IsSemirigidClass {n : ℕ} (c : IsoClass n) : Prop :=
-  Quotient.liftOn' c (fun S ↦ @IsSemirigid (Fin n) S.1) fun S₁ S₂ h ↦ by
+  Quotient.liftOn' c (fun S ↦ @IsSemirigid (Fin n) S.val) fun S₁ S₂ h ↦ by
     obtain ⟨φ⟩ := mulEquiv_iff_orbitRel.mpr h
-    exact propext (@isSemirigid_mulEquiv_iff (Fin n) (Fin n) S₁.1 S₂.1 φ)
+    exact propext (@isSemirigid_mulEquiv_iff (Fin n) (Fin n) S₁.val S₂.val φ)
 
 /-- Semirigidity of `isoMk S` coincides with semirigidity of `S`. -/
 @[simp, grind =] theorem isSemirigidClass_mk {n : ℕ} (S : ThreeNilpSemigroup n) :
-    IsSemirigidClass (isoMk S) ↔ @IsSemirigid (Fin n) S.1 := Iff.rfl
+    IsSemirigidClass (isoMk S) ↔ @IsSemirigid (Fin n) S.val := Iff.rfl
 
 /-- Duality preserves and reflects class-level semirigidity. -/
 theorem isSemirigidClass_dual {n : ℕ} (c : IsoClass n) :
     IsSemirigidClass (IsoClass.dual n c) ↔ IsSemirigidClass c :=
   isoClass_inductionOn c fun S ↦ by
     simp only [IsoClass.dual_mk, isSemirigidClass_mk]
-    exact (@isSemirigid_mulEquiv_iff (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.1)
-      (dual S).1 (dualOppositeMulEquiv S)).symm.trans (@isSemirigid_mulOpposite_iff (Fin n) S.1)
+    exact (@isSemirigid_mulEquiv_iff (Fin n)ᵐᵒᵖ (Fin n) (@MulOpposite.instSemigroup (Fin n) S.val)
+      (dual S).val (dualOppositeMulEquiv S)).symm.trans (@isSemirigid_mulOpposite_iff (Fin n) S.val)
 
 /-- Every rigid isomorphism class is semirigid. -/
 theorem IsRigidClass.isSemirigidClass {n : ℕ} {c : IsoClass n} (hc : IsRigidClass c) :
     IsSemirigidClass c :=
-  isoClass_inductionOn c (fun S h ↦ @IsRigid.isSemirigid (Fin n) S.1 h) hc
+  isoClass_inductionOn c (fun S h ↦ @IsRigid.isSemirigid (Fin n) S.val h) hc
 
 /-- Equivalence-class-level rigidity predicate on `EquivClass n`. -/
 @[expose] def IsRigidEquivClass {n : ℕ} (e : EquivClass n) : Prop :=
@@ -1097,21 +1101,21 @@ lemma t_def (n : ℕ) : t n = Nat.card (ThreeNilpSemigroup n) := rfl
 
 /-- Number `r(n)` of rigid labeled $3$-nilpotent semigroups on `Fin n`. -/
 @[expose] noncomputable def r (n : ℕ) : ℕ :=
-  Nat.card {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.1}
+  Nat.card {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.val}
 
-lemma r_def (n : ℕ) : r n = Nat.card {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.1} := rfl
+lemma r_def (n : ℕ) : r n = Nat.card {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.val} := rfl
 
 /-- Number `f(n)` of non-rigid (flexible) labeled $3$-nilpotent semigroups on `Fin n`. -/
 @[expose] noncomputable def f (n : ℕ) : ℕ :=
-  Nat.card {S : ThreeNilpSemigroup n // ¬ @IsRigid (Fin n) S.1}
+  Nat.card {S : ThreeNilpSemigroup n // ¬ @IsRigid (Fin n) S.val}
 
-lemma f_def (n : ℕ) : f n = Nat.card {S : ThreeNilpSemigroup n // ¬ @IsRigid (Fin n) S.1} := rfl
+lemma f_def (n : ℕ) : f n = Nat.card {S : ThreeNilpSemigroup n // ¬ @IsRigid (Fin n) S.val} := rfl
 
 /-- Number `s(n)` of semirigid labeled $3$-nilpotent semigroups on `Fin n`. -/
 @[expose] noncomputable def s (n : ℕ) : ℕ :=
-  Nat.card {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.1}
+  Nat.card {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.val}
 
-lemma s_def (n : ℕ) : s n = Nat.card {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.1} := rfl
+lemma s_def (n : ℕ) : s n = Nat.card {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.val} := rfl
 
 /-- Total number `t̄(n)` of isomorphism classes of $3$-nilpotent semigroups on `Fin n`. -/
 @[expose] noncomputable def tBar (n : ℕ) : ℕ := Nat.card (IsoClass n)
@@ -1188,8 +1192,8 @@ private noncomputable def restrictOrbitQuotientEquiv {Q : Type*} {τ : Q → Q}
         rcases hτ.orbitRel_iff.mp h with rfl | rfl
         · rfl
         · exact propext (hP q₁).symm} :=
-    fun c ↦ Quotient.liftOn c (fun u ↦ ⟨hτ.orbitMk u.1, by
-      rw [Function.Involutive.orbitMk_def]; exact u.2⟩) fun u₁ u₂ h ↦ Subtype.ext (by
+    fun c ↦ Quotient.liftOn c (fun u ↦ ⟨hτ.orbitMk u.val, by
+      rw [Function.Involutive.orbitMk_def]; exact u.property⟩) fun u₁ u₂ h ↦ Subtype.ext (by
         rw [hτ.orbitMk_eq_iff]
         rcases (hτ.involutive_restrict hP).orbitRel_iff.mp h with rfl | hu
         · exact Or.inl rfl
@@ -1199,7 +1203,7 @@ private noncomputable def restrictOrbitQuotientEquiv {Q : Type*} {τ : Q → Q}
     ⟨fun c₁ c₂ h ↦ by
       induction c₁ using (hτ.involutive_restrict hP).orbitQuotient_inductionOn with | h u₁ =>
       induction c₂ using (hτ.involutive_restrict hP).orbitQuotient_inductionOn with | h u₂ =>
-      have hmk : hτ.orbitMk u₁.1 = hτ.orbitMk u₂.1 := by
+      have hmk : hτ.orbitMk u₁.val = hτ.orbitMk u₂.val := by
         have hv := congrArg Subtype.val h
         simpa only [toFun, Function.Involutive.orbitMk_def, Quotient.liftOn_mk] using hv
       rw [Function.Involutive.orbitMk_def, Function.Involutive.orbitMk_def]
@@ -1217,7 +1221,7 @@ private noncomputable def restrictOrbitQuotientEquiv {Q : Type*} {τ : Q → Q}
 
 /-- Labeled partition `t(n) = r(n) + f(n)`. -/
 theorem t_eq_r_add_f (n : ℕ) : t n = r n + f n :=
-  card_eq_card_subtype_add_compl (fun S : ThreeNilpSemigroup n ↦ @IsRigid (Fin n) S.1)
+  card_eq_card_subtype_add_compl (fun S : ThreeNilpSemigroup n ↦ @IsRigid (Fin n) S.val)
 
 /-- Isomorphism-class partition `t̄(n) = r̄(n) + f̄(n)`. -/
 theorem tBar_eq_rBar_add_fBar (n : ℕ) : tBar n = rBar n + fBar n :=
@@ -1229,10 +1233,10 @@ theorem tBarBar_eq_rBarBar_add_fBarBar (n : ℕ) : tBarBar n = rBarBar n + fBarB
 
 /-- Every rigid labeled $3$-nilpotent semigroup is semirigid: `r(n) ≤ s(n)`. -/
 theorem r_le_s (n : ℕ) : r n ≤ s n :=
-  Nat.card_le_card_of_injective (fun u : {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.1} ↦
-    (⟨u.1, @IsRigid.isSemirigid (Fin n) u.1.1 u.2⟩ :
-      {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.1}))
-    fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.1) h)
+  Nat.card_le_card_of_injective (fun u : {S : ThreeNilpSemigroup n // @IsRigid (Fin n) S.val} ↦
+    (⟨u.val, @IsRigid.isSemirigid (Fin n) u.val.val u.property⟩ :
+      {S : ThreeNilpSemigroup n // @IsSemirigid (Fin n) S.val}))
+    fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.val) h)
 
 /-- `s(n) ≤ t(n)`. -/
 theorem s_le_t (n : ℕ) : s n ≤ t n :=
@@ -1241,8 +1245,8 @@ theorem s_le_t (n : ℕ) : s n ≤ t n :=
 /-- Every rigid isomorphism class is semirigid: `r̄(n) ≤ s̄(n)`. -/
 theorem rBar_le_sBar (n : ℕ) : rBar n ≤ sBar n :=
   Nat.card_le_card_of_injective (fun u : {c : IsoClass n // IsRigidClass c} ↦
-    (⟨u.1, u.2.isSemirigidClass⟩ : {c : IsoClass n // IsSemirigidClass c}))
-    fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.1) h)
+    (⟨u.val, u.property.isSemirigidClass⟩ : {c : IsoClass n // IsSemirigidClass c}))
+    fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.val) h)
 
 /-- `s̄(n) ≤ t̄(n)`. -/
 theorem sBar_le_tBar (n : ℕ) : sBar n ≤ tBar n :=
@@ -1267,12 +1271,12 @@ theorem two_mul_sBarBar_eq_sBar_add_sBarSD (n : ℕ) : 2 * sBarBar n = sBar n + 
   have h2 : ((IsoClass.dual_involutive n).involutive_restrict hP).achiralCount = sBarSD n := by
     rw [Function.Involutive.achiralCount_def, sBarSD_def]
     refine Nat.card_congr
-      { toFun := fun u ↦ ⟨u.1.1, u.1.2, by
+      { toFun := fun u ↦ ⟨u.val.val, u.val.property, by
           rw [isSelfDualClass_iff]
-          have hu := congrArg Subtype.val (Function.isAchiral_iff.mp u.2)
+          have hu := congrArg Subtype.val (Function.isAchiral_iff.mp u.property)
           rwa [Function.Involutive.coe_restrict_apply] at hu⟩
-        invFun := fun v ↦ ⟨⟨v.1, v.2.1⟩, Function.isAchiral_iff.mpr (Subtype.ext (by
-          rw [Function.Involutive.coe_restrict_apply]; exact isSelfDualClass_iff.mp v.2.2))⟩
+        invFun := fun v ↦ ⟨⟨v.val, v.property.1⟩, Function.isAchiral_iff.mpr (Subtype.ext (by
+          rw [Function.Involutive.coe_restrict_apply]; exact isSelfDualClass_iff.mp v.property.2))⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [h1, h2] at hid; exact hid
 
@@ -1323,14 +1327,14 @@ private def twoStepSemigroup {n : ℕ} [NeZero n] (p : Fin n) (hp : p ≠ 0)
 
 private lemma twoStep_map_zero {n : ℕ} [NeZero n] (p : Fin n) (P₁ P₂ : Fin n → Fin n → Bool)
     (hpL : ∀ j, P₂ p j = false) (h0L : ∀ j, P₁ 0 j = false) (S₁ S₂ : ThreeNilpSemigroup n)
-    (hS₁ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) i j = if P₁ i j then p else 0)
-    (hS₂ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) i j = if P₂ i j then p else 0)
-    (φ : @MulEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul) :
-    (@MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ) 0 = 0 := by
-  let e := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ
-  have hmul : e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) 0 0) =
-      @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) (e 0) (e 0) :=
-    @MulEquiv.map_mul' (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ 0 0
+    (hS₁ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) i j = if P₁ i j then p else 0)
+    (hS₂ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) i j = if P₂ i j then p else 0)
+    (φ : @MulEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul) :
+    (@MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ) 0 = 0 := by
+  let e := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ
+  have hmul : e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) 0 0) =
+      @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) (e 0) (e 0) :=
+    @MulEquiv.map_mul' (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ 0 0
   rw [hS₁ 0 0, h0L 0, ite_eq_right_iff.mpr (fun h ↦ False.elim (Bool.false_ne_true h)), hS₂] at hmul
   split_ifs at hmul with hP
   · rw [hmul] at hP; exact False.elim (Bool.false_ne_true ((hpL p).symm.trans hP))
@@ -1338,17 +1342,17 @@ private lemma twoStep_map_zero {n : ℕ} [NeZero n] (p : Fin n) (P₁ P₂ : Fin
 
 private lemma twoStep_cond_of_map_mul {n : ℕ} [NeZero n] (p : Fin n) (hp : p ≠ 0)
     (P₂ : Fin n → Fin n → Bool) (S₁ S₂ : ThreeNilpSemigroup n)
-    (hS₂ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) i j = if P₂ i j then p else 0)
-    (φ : @MulEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul)
-    (h0 : (@MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ) 0 = 0)
-    {a b : Fin n} (hab : @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) a b = p) :
-    P₂ ((@MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ) a)
-      ((@MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ) b) = true := by
-  let e := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ
-  have hmul : @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) (e a) (e b) = e p := by
-    have hmap : e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.1) a b) =
-        @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.1) (e a) (e b) :=
-      @MulEquiv.map_mul' (Fin n) (Fin n) S₁.1.toMul S₂.1.toMul φ a b
+    (hS₂ : ∀ i j, @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) i j = if P₂ i j then p else 0)
+    (φ : @MulEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul)
+    (h0 : (@MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ) 0 = 0)
+    {a b : Fin n} (hab : @Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) a b = p) :
+    P₂ ((@MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ) a)
+      ((@MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ) b) = true := by
+  let e := @MulEquiv.toEquiv (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ
+  have hmul : @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) (e a) (e b) = e p := by
+    have hmap : e (@Mul.mul (Fin n) (@Semigroup.toMul _ S₁.val) a b) =
+        @Mul.mul (Fin n) (@Semigroup.toMul _ S₂.val) (e a) (e b) :=
+      @MulEquiv.map_mul' (Fin n) (Fin n) S₁.val.toMul S₂.val.toMul φ a b
     rw [hab] at hmap; exact hmap.symm
   rw [hS₂] at hmul
   cases hP : P₂ (e a) (e b)
@@ -1362,20 +1366,20 @@ def finThreeRigidWitness : ThreeNilpSemigroup 3 :=
     (by decide) (by decide) (by decide) (by decide) 1 1 (by decide)
 
 /-- The concrete $3$-element semigroup `finThreeRigidWitness` is rigid. -/
-theorem isRigid_finThreeRigidWitness : @IsRigid (Fin 3) finThreeRigidWitness.1 := by
-  rw [@isRigid_iff_forall_eq_refl (Fin 3) finThreeRigidWitness.1]; intro φ
-  let e := @MulEquiv.toEquiv (Fin 3) (Fin 3) finThreeRigidWitness.1.toMul
-    finThreeRigidWitness.1.toMul φ
-  refine @MulEquiv.ext (Fin 3) (Fin 3) finThreeRigidWitness.1.toMul
-    finThreeRigidWitness.1.toMul φ _ fun x ↦ ?_
+theorem isRigid_finThreeRigidWitness : @IsRigid (Fin 3) finThreeRigidWitness.val := by
+  rw [@isRigid_iff_forall_eq_refl (Fin 3) finThreeRigidWitness.val]; intro φ
+  let e := @MulEquiv.toEquiv (Fin 3) (Fin 3) finThreeRigidWitness.val.toMul
+    finThreeRigidWitness.val.toMul φ
+  refine @MulEquiv.ext (Fin 3) (Fin 3) finThreeRigidWitness.val.toMul
+    finThreeRigidWitness.val.toMul φ _ fun x ↦ ?_
   have h0 : e 0 = 0 := twoStep_map_zero 2 _ _ (by decide) (by decide) _ _
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) φ
   have hP := twoStep_cond_of_map_mul (2 : Fin 3) (by decide)
     (fun i j ↦ i == 1 && j == 1) _ _ (fun _ _ ↦ rfl) φ h0 (a := 1) (b := 1) rfl
   have h1 : e 1 = 1 := by simpa only [Bool.and_eq_true, beq_iff_eq, and_self] using hP
-  have hm11 : @Mul.mul (Fin 3) (@Semigroup.toMul _ finThreeRigidWitness.1) (e 1) (e 1) = e 2 :=
-    (@MulEquiv.map_mul' (Fin 3) (Fin 3) finThreeRigidWitness.1.toMul
-      finThreeRigidWitness.1.toMul φ 1 1).symm
+  have hm11 : @Mul.mul (Fin 3) (@Semigroup.toMul _ finThreeRigidWitness.val) (e 1) (e 1) = e 2 :=
+    (@MulEquiv.map_mul' (Fin 3) (Fin 3) finThreeRigidWitness.val.toMul
+      finThreeRigidWitness.val.toMul φ 1 1).symm
   have h2 : e 2 = 2 := by rw [← hm11, h1]; rfl
   change e x = x; fin_cases x <;> simp [h0, h1, h2]
 
@@ -1387,18 +1391,18 @@ def finFourSemirigidWitness : ThreeNilpSemigroup 4 :=
 
 /-- The concrete $4$-element semigroup `finFourSemirigidWitness` is semirigid. -/
 theorem isSemirigid_finFourSemirigidWitness :
-    @IsSemirigid (Fin 4) finFourSemirigidWitness.1 := by
-  rw [@isSemirigid_iff_forall_mul_eq (Fin 4) finFourSemirigidWitness.1]; intro φ a b
-  let e := @MulEquiv.toEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.1.toMul
-    finFourSemirigidWitness.1.toMul φ
+    @IsSemirigid (Fin 4) finFourSemirigidWitness.val := by
+  rw [@isSemirigid_iff_forall_mul_eq (Fin 4) finFourSemirigidWitness.val]; intro φ a b
+  let e := @MulEquiv.toEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.val.toMul
+    finFourSemirigidWitness.val.toMul φ
   have h0 : e 0 = 0 := twoStep_map_zero 3 _ _ (by decide) (by decide) _ _
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) φ
   have hP := twoStep_cond_of_map_mul (3 : Fin 4) (by decide)
     (fun i j ↦ (i == 1 && j == 1) || (i == 2 && j == 2)) _ _ (fun _ _ ↦ rfl) φ h0
     (a := 1) (b := 1) rfl
-  have hm : e 3 = @Mul.mul (Fin 4) (@Semigroup.toMul _ finFourSemirigidWitness.1) (e 1) (e 1) :=
-    @MulEquiv.map_mul' (Fin 4) (Fin 4) finFourSemirigidWitness.1.toMul
-      finFourSemirigidWitness.1.toMul φ 1 1
+  have hm : e 3 = @Mul.mul (Fin 4) (@Semigroup.toMul _ finFourSemirigidWitness.val) (e 1) (e 1) :=
+    @MulEquiv.map_mul' (Fin 4) (Fin 4) finFourSemirigidWitness.val.toMul
+      finFourSemirigidWitness.val.toMul φ 1 1
   have h3 : e 3 = 3 := by
     change e 3 = if ((e 1 == 1 && e 1 == 1) || (e 1 == 2 && e 1 == 2)) = true then 3 else 0 at hm
     rw [hP] at hm; exact hm
@@ -1408,11 +1412,11 @@ theorem isSemirigid_finFourSemirigidWitness :
 
 /-- The transposition `(1 2)` witnesses that `finFourSemirigidWitness` is not rigid. -/
 theorem not_isRigid_finFourSemirigidWitness :
-    ¬ @IsRigid (Fin 4) finFourSemirigidWitness.1 := by
-  rw [@isRigid_iff_forall_eq_refl (Fin 4) finFourSemirigidWitness.1]; push Not
-  let φ : @MulEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.1.toMul
-      finFourSemirigidWitness.1.toMul :=
-    @MulEquiv.mk (Fin 4) (Fin 4) finFourSemirigidWitness.1.toMul finFourSemirigidWitness.1.toMul
+    ¬ @IsRigid (Fin 4) finFourSemirigidWitness.val := by
+  rw [@isRigid_iff_forall_eq_refl (Fin 4) finFourSemirigidWitness.val]; push Not
+  let φ : @MulEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.val.toMul
+      finFourSemirigidWitness.val.toMul :=
+    @MulEquiv.mk (Fin 4) (Fin 4) finFourSemirigidWitness.val.toMul finFourSemirigidWitness.val.toMul
       (Equiv.swap 1 2) fun a b ↦ by
         change Equiv.swap (1 : Fin 4) 2 (if ((a == 1 && b == 1) || (a == 2 && b == 2)) = true
           then 3 else 0) =
@@ -1421,9 +1425,9 @@ theorem not_isRigid_finFourSemirigidWitness :
           then 3 else 0
         fin_cases a <;> fin_cases b <;> decide
   refine ⟨φ, fun h ↦ absurd (congrArg (fun f : @MulEquiv (Fin 4) (Fin 4)
-    finFourSemirigidWitness.1.toMul finFourSemirigidWitness.1.toMul ↦
-      (@MulEquiv.toEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.1.toMul
-        finFourSemirigidWitness.1.toMul f) 1) h) (by decide)⟩
+    finFourSemirigidWitness.val.toMul finFourSemirigidWitness.val.toMul ↦
+      (@MulEquiv.toEquiv (Fin 4) (Fin 4) finFourSemirigidWitness.val.toMul
+        finFourSemirigidWitness.val.toMul f) 1) h) (by decide)⟩
 
 /-- Concrete non-self-dual (chiral) $3$-nilpotent semigroup on `Fin 4`: `1 * 1 = 1 * 2 = 3`, all
 other products `0`. -/
@@ -1435,8 +1439,8 @@ def finFourChiralWitness : ThreeNilpSemigroup 4 :=
 theorem not_isSelfDualClass_finFourChiralWitness :
     ¬ IsSelfDualClass (isoMk finFourChiralWitness) := by
   rw [isSelfDualClass_mk_iff]; rintro ⟨φ⟩
-  let e := @MulEquiv.toEquiv (Fin 4) (Fin 4) (dual finFourChiralWitness).1.toMul
-    finFourChiralWitness.1.toMul φ
+  let e := @MulEquiv.toEquiv (Fin 4) (Fin 4) (dual finFourChiralWitness).val.toMul
+    finFourChiralWitness.val.toMul φ
   have h0 : e 0 = 0 := twoStep_map_zero 3 (fun i j ↦ j == 1 && (i == 1 || i == 2))
     (fun i j ↦ i == 1 && (j == 1 || j == 2)) (by decide) (by decide) _ _
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) φ
@@ -1451,11 +1455,11 @@ theorem not_isSelfDualClass_finFourChiralWitness :
 private lemma nat_card_lt_of_subtype {Q : Type*} [Finite Q] {P₁ P₂ : Q → Prop}
     (himp : ∀ q, P₁ q → P₂ q) (x₀ : Q) (hx₂ : P₂ x₀) (hx₁ : ¬ P₁ x₀) :
     Nat.card {q : Q // P₁ q} < Nat.card {q : Q // P₂ q} := by
-  let f : {q : Q // P₁ q} → {q : Q // P₂ q} := fun u ↦ ⟨u.1, himp u.1 u.2⟩
-  have hinj : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.1) h)
+  let f : {q : Q // P₁ q} → {q : Q // P₂ q} := fun u ↦ ⟨u.val, himp u.val u.property⟩
+  have hinj : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg (fun x ↦ x.val) h)
   refine lt_of_le_of_ne (Nat.card_le_card_of_injective f hinj) fun heq ↦ ?_
   obtain ⟨⟨y, hy⟩, hyx⟩ := ((Nat.bijective_iff_injective_and_card f).mpr ⟨hinj, heq⟩).2 ⟨x₀, hx₂⟩
-  have hyeq : y = x₀ := congrArg (fun x ↦ x.1) hyx; exact hx₁ (hyeq ▸ hy)
+  have hyeq : y = x₀ := congrArg (fun x ↦ x.val) hyx; exact hx₁ (hyeq ▸ hy)
 
 /-- Combined non-vacuity and strict separation witnesses for finite $3$-nilpotent semigroups. -/
 theorem exists_nontrivial_rigid_and_semirigid_nonrigid_witnesses :
@@ -1464,7 +1468,7 @@ theorem exists_nontrivial_rigid_and_semirigid_nonrigid_witnesses :
     rw [r_def, Nat.card_pos_iff]
     exact ⟨⟨⟨finThreeRigidWitness, isRigid_finThreeRigidWitness⟩⟩, inferInstance⟩
   have hr4s4 : r 4 < s 4 :=
-    nat_card_lt_of_subtype (fun S h ↦ @IsRigid.isSemirigid (Fin 4) S.1 h) finFourSemirigidWitness
+    nat_card_lt_of_subtype (fun S h ↦ @IsRigid.isSemirigid (Fin 4) S.val h) finFourSemirigidWitness
       isSemirigid_finFourSemirigidWitness not_isRigid_finFourSemirigidWitness
   have hrBar4 : rBar 4 < sBar 4 :=
     nat_card_lt_of_subtype (fun _ h ↦ h.isSemirigidClass) (isoMk finFourSemirigidWitness)

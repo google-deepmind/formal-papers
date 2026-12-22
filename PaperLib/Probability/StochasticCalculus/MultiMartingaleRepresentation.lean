@@ -9,7 +9,12 @@ import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.TwoDimIto
 import PaperLib.Probability.StochasticCalculus.StochasticExpSDE
 import PaperLib.Probability.StochasticIntegration.Elementary
-import TauCeti.Probability.BrownianMotion.GridExponential
+import TauCeti.Probability.BrownianMotion.GridExponential.Basic
+import TauCeti.Probability.BrownianMotion.GridExponential.Congruence
+import TauCeti.Probability.BrownianMotion.GridExponential.Girsanov
+import TauCeti.Probability.BrownianMotion.GridExponential.Limit
+import TauCeti.Probability.BrownianMotion.GridExponential.Process
+import TauCeti.Probability.BrownianMotion.GridExponential.Stability
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
@@ -20,6 +25,11 @@ This module establishes the multidimensional scalar Brownian $L^2$-martingale re
 `exists_brownianIntegrable_martingale_ae_eq_indepMultiIto`)
 on finite and infinite horizons together with uniqueness of the predictable integrand
 (`ProbabilityTheory.IsFilteredIndepPreBrownian.eq_and_ae_eq_of_const_add_indepMultiIto_ae_eq`).
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,12 +91,12 @@ private lemma exists_brownianIntegrable_ae_eq_of_tendsto_eLpNorm_multi [IsProbab
       (continuous_coe_real_ereal.tendsto (g q)).comp hlim
     rw [ite_eq_left hqle, hlim_e.limsup_eq, EReal.toReal_coe]
   refine ⟨ZLim, ⟨hZLim_pred, fun S' ↦ ?_⟩, hZLim_ae⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hg_mem : MemLp (Function.uncurry ZLim) 2 μ := (Lp.memLp g).ae_eq hZLim_ae.symm
   have haesm (S'' : ℝ≥0) :
       AEStronglyMeasurable (Function.uncurry ZLim) ((timeMeasure S'').prod P) :=
     (hZLim_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
-  change eLpNorm (Function.uncurry ZLim) 2 ((timeMeasure S').prod P) < ∞
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
   refine lt_of_le_of_lt ?_ hg_mem.eLpNorm_lt_top
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm S'),
     eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm T)]
@@ -488,9 +498,10 @@ private lemma locallyBrownianIntegrable_continuous_mul
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := S)).exists_bound_of_continuousOn
     hcX.continuousOn
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hσlp S
   refine (hmem'.const_mul C).mono
     (((hX_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
@@ -694,7 +705,7 @@ private lemma prod_stochasticExp_indist_one_add_sum
     have hpred : IsStronglyPredictable ℱ' (fun u ω ↦ (∏ r ∈ a, E r u ω) * H i u ω) :=
       (Finset.stronglyMeasurable_fun_prod a fun r _ ↦ hE_pred r).mul (hH_pred i)
     refine ⟨hpred, fun T ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     obtain ⟨C, _, hC⟩ := hprod_L2 a T
     refine memLp_prod_of_uniform_L2_multi hpred T (C := K ^ 2 * C) fun u hu ↦ ?_
     obtain ⟨hm2, hbd2⟩ := hC u hu
@@ -990,7 +1001,7 @@ private lemma setIntegral_preimage_increments_eq_zero_multi
     {n : ℕ} {τ : ℕ → ℝ≥0} (hτ_mono : Monotone τ) (hτ_le : τ n ≤ T)
     {S : Set (EuclideanSpace ℝ (ι × Fin n))} (hS : MeasurableSet S) :
     let ΔB : Ω → EuclideanSpace ℝ (ι × Fin n) :=
-      fun ω ↦ WithLp.toLp 2 (fun p : ι × Fin n ↦ B p.1 (τ (p.2.1 + 1)) ω - B p.1 (τ p.2.1) ω)
+      fun ω ↦ WithLp.toLp 2 (fun p : ι × Fin n ↦ B p.1 (τ (p.2.val + 1)) ω - B p.1 (τ p.2.val) ω)
     ∫ ω in ΔB ⁻¹' S, η ω ∂P = 0 := by
   intro ΔB
   have := hB.isProbabilityMeasure
@@ -1020,8 +1031,8 @@ private lemma setIntegral_preimage_increments_eq_zero_multi
     (measurable_pi_apply i).comp (hmeas t).measurable
   have hΔB_meas : Measurable ΔB :=
     (EuclideanSpace.equiv (ι × Fin n) ℝ).symm.continuous.measurable.comp
-      (measurable_pi_iff.mpr fun p ↦ (hcoord_meas p.1 (τ (p.2.1 + 1))).sub
-        (hcoord_meas p.1 (τ p.2.1)))
+      (measurable_pi_iff.mpr fun p ↦ (hcoord_meas p.1 (τ (p.2.val + 1))).sub
+        (hcoord_meas p.1 (τ p.2.val)))
   have hsplit_pt (ω : Ω) : ηp ω - ηm ω = η ω := by
     dsimp only [ηp, ηm]
     by_cases h : 0 ≤ η ω
@@ -1041,10 +1052,10 @@ private lemma setIntegral_preimage_increments_eq_zero_multi
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hterm (j : Fin n) :
           ⟪(WithLp.toLp 2 fun p : ι × Fin n ↦
-              B p.1 (τ (p.2.1 + 1)) ω - B p.1 (τ p.2.1) ω).ofLp (i, j), v.ofLp (i, j)⟫_ℝ =
-            (if h : j.1 < n then v (i, ⟨j.1, h⟩) else 0) *
-              (B i (τ (j.1 + 1)) ω - B i (τ j.1) ω) := by
-        simp only [j.2, ↓reduceDIte, RCLike.inner_apply, conj_trivial]
+              B p.1 (τ (p.2.val + 1)) ω - B p.1 (τ p.2.val) ω).ofLp (i, j), v.ofLp (i, j)⟫_ℝ =
+            (if h : j.val < n then v (i, ⟨j.val, h⟩) else 0) *
+              (B i (τ (j.val + 1)) ω - B i (τ j.val) ω) := by
+        simp only [j.isLt, ↓reduceDIte, RCLike.inner_apply, conj_trivial]
       simp_rw [hterm]
       exact Fin.sum_univ_eq_sum_range
         (fun j ↦ (if h : j < n then v (i, ⟨j, h⟩) else 0) * (B i (τ (j + 1)) ω - B i (τ j) ω)) n
@@ -1159,13 +1170,13 @@ private lemma setIntegral_iInter_eq_zero_multi
   have hτ_le : τ n ≤ T := by
     dsimp only [τ]; rw [dite_eq_left le_rfl]; exact he_le_T ⟨n, Nat.lt_succ_self n⟩
   let ΔB : Ω → EuclideanSpace ℝ (ι × Fin n) :=
-    fun ω ↦ WithLp.toLp 2 (fun p : ι × Fin n ↦ B p.1 (τ (p.2.1 + 1)) ω - B p.1 (τ p.2.1) ω)
+    fun ω ↦ WithLp.toLp 2 (fun p : ι × Fin n ↦ B p.1 (τ (p.2.val + 1)) ω - B p.1 (τ p.2.val) ω)
   let L : EuclideanSpace ℝ (ι × Fin n) → (Fin (n + 1) → ι → ℝ) :=
-    fun x k i ↦ ∑ j : Fin n, if j.1 < k.1 then x (i, j) else 0
+    fun x k i ↦ ∑ j : Fin n, if j.val < k.val then x (i, j) else 0
   have hL_meas : Measurable L :=
     measurable_pi_iff.mpr fun k ↦ measurable_pi_iff.mpr fun i ↦
       Finset.measurable_sum Finset.univ fun j _ ↦ by
-        by_cases hjk : j.1 < k.1
+        by_cases hjk : j.val < k.val
         · simp only [hjk, ↓reduceIte]; exact (EuclideanSpace.proj (i, j)).continuous.measurable
         · simp only [hjk, ↓reduceIte]; exact measurable_const
   let C : Set (Fin (n + 1) → ι → ℝ) := ⋂ k : Fin (n + 1),
@@ -1180,16 +1191,17 @@ private lemma setIntegral_iInter_eq_zero_multi
     filter_upwards [hB0_ae] with ω hB0
     have hLΔ (k : Fin (n + 1)) : L (ΔB ω) k = fun i : ι ↦ B i (e k) ω := by
       ext i; dsimp only [L, ΔB]
-      have hsum : (∑ j : Fin n, if j.1 < k.1 then B i (τ (j.1 + 1)) ω - B i (τ j.1) ω else 0) =
-          ∑ j ∈ range k.1, (B i (τ (j + 1)) ω - B i (τ j) ω) := by
+      have hsum :
+          (∑ j : Fin n, if j.val < k.val then B i (τ (j.val + 1)) ω - B i (τ j.val) ω else 0) =
+            ∑ j ∈ range k.val, (B i (τ (j + 1)) ω - B i (τ j) ω) := by
         rw [Fin.sum_univ_eq_sum_range
-          (fun j ↦ if j < k.1 then B i (τ (j + 1)) ω - B i (τ j) ω else 0)]
-        rw [← Finset.sum_subset (Finset.range_mono (Nat.lt_succ_iff.mp k.2)) (fun j _ hj ↦ by
+          (fun j ↦ if j < k.val then B i (τ (j + 1)) ω - B i (τ j) ω else 0)]
+        rw [← Finset.sum_subset (Finset.range_mono (Nat.lt_succ_iff.mp k.isLt)) (fun j _ hj ↦ by
           rw [ite_eq_right (by simpa [Finset.mem_range] using hj)])]
         exact Finset.sum_congr rfl fun j hj ↦ by rw [ite_eq_left (Finset.mem_range.mp hj)]
       rw [hsum, Finset.sum_range_sub (fun j ↦ B i (τ j) ω)]
       have hτ0 : τ 0 = 0 := by dsimp only [τ]; rw [dite_eq_left (Nat.zero_le n)]; exact he0
-      have hτk : τ k.1 = e k := by dsimp only [τ]; rw [dite_eq_left (Nat.lt_succ_iff.mp k.2)]
+      have hτk : τ k.val = e k := by dsimp only [τ]; rw [dite_eq_left (Nat.lt_succ_iff.mp k.isLt)]
       rw [hτk, hτ0, hB0 i, sub_zero]
     simp only [Set.mem_preimage, C, Set.mem_iInter]
     constructor

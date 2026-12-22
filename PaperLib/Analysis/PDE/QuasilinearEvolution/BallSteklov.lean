@@ -12,13 +12,22 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak Limits in `S`-Balls, Steklov Step Approximations, and `KatoBallBounds`
 
 Hilbert-space weak compactness and Bochner measurability, uniform Steklov step approximations, and
 `PaperLib.QuasilinearEvolution.KatoBallBounds`, proved under standard Lean axioms.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -120,8 +129,8 @@ theorem aestronglyMeasurable_of_weak_continuousOn_Icc {Y : Type*} [NormedAddComm
     obtain ⟨seq, hseq_mem, hseq_lim⟩ := mem_closure_iff_seq_limit.mp (hd₀ ⟨t, ht⟩)
     have hvt_y : ⟪v t, y⟫_ℝ = 0 := tendsto_nhds_unique
       (((hweak y t ht).tendsto).comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        ((continuous_subtype_val.tendsto ⟨t, ht⟩).comp hseq_lim)
-        (Eventually.of_forall fun k ↦ (seq k).2)))
+        ((continuous_subtypeVal.tendsto ⟨t, ht⟩).comp hseq_lim)
+        (Eventually.of_forall fun k ↦ (seq k).property)))
       (tendsto_const_nhds.congr fun k ↦ let ⟨n, hn⟩ := hseq_mem k; (hn ▸ hvd n).symm)
     have hy_self : ⟪y, y⟫_ℝ = 0 := by
       rw [inner_sub_left, hvt_y, (Submodule.mem_orthogonal _ _).mp hy_orth

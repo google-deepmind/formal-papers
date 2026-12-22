@@ -404,19 +404,20 @@ variable (R S) in
 `d^p_dR : ⋀[S]^p Ω[S⁄R] →ₗ[R] ⋀[S]^(p + 1) Ω[S⁄R]`. -/
 @[expose] noncomputable def deRhamGradedDiff (p : ℕ) :
     ↥(⋀[S]^p Ω[S⁄R]) →ₗ[R] ↥(⋀[S]^(p + 1) Ω[S⁄R]) where
-  toFun x := ⟨deRhamDiff R S x.1, deRhamDiff_mem_exteriorPower x.2⟩
-  map_add' x y := Subtype.ext (map_add (deRhamDiff R S) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (deRhamDiff R S) r x.1)
+  toFun x := ⟨deRhamDiff R S x.val, deRhamDiff_mem_exteriorPower x.property⟩
+  map_add' x y := Subtype.ext (map_add (deRhamDiff R S) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (deRhamDiff R S) r x.val)
 
 variable (R S) in
 /-- Definitional evaluation of `deRhamGradedDiff R S p` on a homogeneous `p`-form. -/
 theorem deRhamGradedDiff_def (p : ℕ) (x : ↥(⋀[S]^p Ω[S⁄R])) :
-    deRhamGradedDiff R S p x = ⟨deRhamDiff R S x.1, deRhamDiff_mem_exteriorPower x.2⟩ := rfl
+    deRhamGradedDiff R S p x = ⟨deRhamDiff R S x.val, deRhamDiff_mem_exteriorPower x.property⟩ :=
+      rfl
 
 /-- Underlying exterior algebra element of `deRhamGradedDiff R S p x` is `deRhamDiff R S x`. -/
 @[simp, grind =]
 theorem coe_deRhamGradedDiff_apply (p : ℕ) (x : ↥(⋀[S]^p Ω[S⁄R])) :
-    (deRhamGradedDiff R S p x : ExteriorAlgebra S Ω[S⁄R]) = deRhamDiff R S x.1 := rfl
+    (deRhamGradedDiff R S p x : ExteriorAlgebra S Ω[S⁄R]) = deRhamDiff R S x.val := rfl
 
 open scoped DirectSum in
 variable (R S) in
@@ -430,8 +431,8 @@ theorem deRhamDiff_def (x : ExteriorAlgebra S Ω[S⁄R]) :
   | zero => simp
   | add u v ihu ihv => rw [map_add, ihu, ihv, ← map_add, ← map_add]
   | @homogeneous q hm =>
-    let ysub : ↥(⋀[S]^q Ω[S⁄R]) := ⟨hm.1, hm.2⟩
-    change deRhamDiff R S ysub.1 =
+    let ysub : ↥(⋀[S]^q Ω[S⁄R]) := ⟨hm.val, hm.property⟩
+    change deRhamDiff R S ysub.val =
       DirectSum.toModule R ℕ (ExteriorAlgebra S Ω[S⁄R])
         (fun p : ℕ ↦ (⋀[S]^(p + 1) Ω[S⁄R]).subtype.restrictScalars R ∘ₗ deRhamGradedDiff R S p)
         (DirectSum.decompose (fun p : ℕ ↦ ⋀[S]^p Ω[S⁄R]) (ysub : ExteriorAlgebra S Ω[S⁄R]))
@@ -442,7 +443,7 @@ theorem deRhamDiff_def (x : ExteriorAlgebra S Ω[S⁄R]) :
 @[simp, grind =]
 theorem deRhamGradedDiff_succ_apply (p : ℕ) (x : ↥(⋀[S]^p Ω[S⁄R])) :
     deRhamGradedDiff R S (p + 1) (deRhamGradedDiff R S p x) = 0 :=
-  Subtype.ext (deRhamDiff_deRhamDiff x.1)
+  Subtype.ext (deRhamDiff_deRhamDiff x.val)
 
 /-- Cochain condition `d^{p + 1}_dR ∘ d^p_dR = 0` for the graded de Rham differential. -/
 @[simp]
@@ -464,7 +465,7 @@ theorem deRhamCocycle_def (p : ℕ) :
 /-- A homogeneous `p`-form `x` lies in `deRhamCocycle R S p` iff `deRhamDiff R S x = 0`. -/
 @[simp, grind =]
 theorem mem_deRhamCocycle_iff {p : ℕ} {x : ↥(⋀[S]^p Ω[S⁄R])} :
-    x ∈ deRhamCocycle R S p ↔ deRhamDiff R S x.1 = 0 := by
+    x ∈ deRhamCocycle R S p ↔ deRhamDiff R S x.val = 0 := by
   rw [deRhamCocycle, LinearMap.mem_ker, Subtype.ext_iff, coe_deRhamGradedDiff_apply,
     ZeroMemClass.coe_zero]
 
@@ -542,7 +543,7 @@ theorem deRhamCohomologyMk_surjective (p : ℕ) :
 `deRhamCoboundary R S p`. -/
 @[simp, grind =]
 theorem deRhamCohomologyMk_eq_zero_iff {p : ℕ} (z : ↥(deRhamCocycle R S p)) :
-    deRhamCohomologyMk R S p z = 0 ↔ z.1 ∈ deRhamCoboundary R S p := by
+    deRhamCohomologyMk R S p z = 0 ↔ z.val ∈ deRhamCoboundary R S p := by
   rw [deRhamCohomologyMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
     Submodule.coe_subtype]
 
@@ -729,25 +730,26 @@ theorem mapExterior_deRhamDiff (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A�
 /-- The `R`-linear graded map `⋀[A]^p Ω[A⁄R] →ₗ[R] ⋀[B]^p Ω[B⁄R]` induced by `mapExterior f`. -/
 @[expose] noncomputable def mapExteriorGraded (f : A →ₐ[R] B) (p : ℕ) :
     ↥(⋀[A]^p Ω[A⁄R]) →ₗ[R] ↥(⋀[B]^p Ω[B⁄R]) where
-  toFun x := ⟨mapExterior f x.1, mapExterior_mem_exteriorPower f x.2⟩
-  map_add' x y := Subtype.ext (map_add (mapExterior f) x.1 y.1)
-  map_smul' r x := Subtype.ext ((mapExterior f).toLinearMap.map_smul r x.1)
+  toFun x := ⟨mapExterior f x.val, mapExterior_mem_exteriorPower f x.property⟩
+  map_add' x y := Subtype.ext (map_add (mapExterior f) x.val y.val)
+  map_smul' r x := Subtype.ext ((mapExterior f).toLinearMap.map_smul r x.val)
 
 /-- Definitional evaluation of `mapExteriorGraded f p`. -/
 theorem mapExteriorGraded_def (f : A →ₐ[R] B) (p : ℕ) (x : ↥(⋀[A]^p Ω[A⁄R])) :
-    mapExteriorGraded f p x = ⟨mapExterior f x.1, mapExterior_mem_exteriorPower f x.2⟩ := rfl
+    mapExteriorGraded f p x = ⟨mapExterior f x.val, mapExterior_mem_exteriorPower f x.property⟩ :=
+      rfl
 
 /-- Underlying exterior algebra element of `mapExteriorGraded f p x` is `mapExterior f x`. -/
 @[simp, grind =]
 theorem coe_mapExteriorGraded_apply (f : A →ₐ[R] B) (p : ℕ) (x : ↥(⋀[A]^p Ω[A⁄R])) :
-    (mapExteriorGraded f p x : ExteriorAlgebra B Ω[B⁄R]) = mapExterior f x.1 := rfl
+    (mapExteriorGraded f p x : ExteriorAlgebra B Ω[B⁄R]) = mapExterior f x.val := rfl
 
 /-- `mapExteriorGraded f` commutes with the graded de Rham differential `deRhamGradedDiff`. -/
 @[simp, grind =]
 theorem mapExteriorGraded_deRhamGradedDiff (f : A →ₐ[R] B) (p : ℕ) (x : ↥(⋀[A]^p Ω[A⁄R])) :
     mapExteriorGraded f (p + 1) (deRhamGradedDiff R A p x) =
       deRhamGradedDiff R B p (mapExteriorGraded f p x) :=
-  Subtype.ext (mapExterior_deRhamDiff f x.1)
+  Subtype.ext (mapExterior_deRhamDiff f x.val)
 
 /-- `mapExteriorGraded f p` carries `p`-cocycles of `A` into `p`-cocycles of `B`. -/
 theorem mapExteriorGraded_mem_deRhamCocycle (f : A →ₐ[R] B) {p : ℕ}
@@ -771,19 +773,19 @@ theorem mapExteriorGraded_mem_deRhamCoboundary (f : A →ₐ[R] B) {p : ℕ}
 /-- Restriction of `mapExteriorGraded f p` to `p`-cocycle `R`-submodules. -/
 @[expose] noncomputable def mapDeRhamCocycle (f : A →ₐ[R] B) (p : ℕ) :
     ↥(deRhamCocycle R A p) →ₗ[R] ↥(deRhamCocycle R B p) where
-  toFun z := ⟨mapExteriorGraded f p z.1, mapExteriorGraded_mem_deRhamCocycle f z.2⟩
-  map_add' z₁ z₂ := Subtype.ext (map_add (mapExteriorGraded f p) z₁.1 z₂.1)
-  map_smul' r z := Subtype.ext (map_smul (mapExteriorGraded f p) r z.1)
+  toFun z := ⟨mapExteriorGraded f p z.val, mapExteriorGraded_mem_deRhamCocycle f z.property⟩
+  map_add' z₁ z₂ := Subtype.ext (map_add (mapExteriorGraded f p) z₁.val z₂.val)
+  map_smul' r z := Subtype.ext (map_smul (mapExteriorGraded f p) r z.val)
 
 /-- Definitional evaluation of `mapDeRhamCocycle f p`. -/
 theorem mapDeRhamCocycle_def (f : A →ₐ[R] B) (p : ℕ) (z : ↥(deRhamCocycle R A p)) :
     mapDeRhamCocycle f p z =
-      ⟨mapExteriorGraded f p z.1, mapExteriorGraded_mem_deRhamCocycle f z.2⟩ := rfl
+      ⟨mapExteriorGraded f p z.val, mapExteriorGraded_mem_deRhamCocycle f z.property⟩ := rfl
 
 /-- Underlying homogeneous form of `mapDeRhamCocycle f p z` is `mapExteriorGraded f p z`. -/
 @[simp, grind =]
 theorem coe_mapDeRhamCocycle_apply (f : A →ₐ[R] B) (p : ℕ) (z : ↥(deRhamCocycle R A p)) :
-    (mapDeRhamCocycle f p z : ↥(⋀[B]^p Ω[B⁄R])) = mapExteriorGraded f p z.1 := rfl
+    (mapDeRhamCocycle f p z : ↥(⋀[B]^p Ω[B⁄R])) = mapExteriorGraded f p z.val := rfl
 
 /-- The functorial `R`-linear homomorphism
 `H^p_dR(f) : DeRhamCohomology R A p →ₗ[R] DeRhamCohomology R B p` induced on algebraic de Rham

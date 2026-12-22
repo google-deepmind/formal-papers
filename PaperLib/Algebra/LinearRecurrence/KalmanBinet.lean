@@ -44,6 +44,12 @@ characteristic roots cannot be omitted.
 * `LinearRecurrence.fundamentalSeq_fib_real`,
   `LinearRecurrence.not_exists_coeff_fundamentalSeq_double_one`: Fibonacci example and
   repeated-root counterexample.
+
+## References
+
+* Gersica Freitas, Alessandra Kreutz, Jean Lelis, Elaine Silva, *On the Sequences of
+  $(q,k)$-Generalized Fibonacci Numbers*, arXiv:2211.08941 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 open Finset Polynomial
@@ -234,7 +240,7 @@ theorem fundamentalSeq_eq_sum_roots_div_derivative [DecidableEq K] {E : LinearRe
       natDegree_eq_of_degree_eq_some E.charPoly_degree_eq_order]
   let e : Fin E.order ≃ E.charPoly.roots.toFinset :=
     (E.charPoly.roots.toFinset.equivFinOfCardEq hcard).symm
-  let α : Fin E.order → K := fun i ↦ (e i).1
+  let α : Fin E.order → K := fun i ↦ (e i).val
   have hinj : Function.Injective α := Subtype.val_injective.comp e.injective
   have hprod : E.charPoly = ∏ i : Fin E.order, (X - C (α i)) := by
     have hsplit_prod := hsplit.eq_prod_roots
@@ -247,13 +253,13 @@ theorem fundamentalSeq_eq_sum_roots_div_derivative [DecidableEq K] {E : LinearRe
       rw [hval]
     have hbij : ∏ i : Fin E.order, (X - C (α i)) =
         ∏ r ∈ E.charPoly.roots.toFinset, (X - C r) :=
-      Finset.prod_bij (fun i _ ↦ α i) (fun i _ ↦ (e i).2)
+      Finset.prod_bij (fun i _ ↦ α i) (fun i _ ↦ (e i).property)
         (fun _ _ _ _ hEq ↦ hinj hEq)
         (fun r hr ↦ ⟨e.symm ⟨r, hr⟩, Finset.mem_univ _, by simp [α]⟩)
         (fun _ _ ↦ rfl)
     exact hsplit_prod.trans (hfinset.trans hbij.symm)
   rw [fundamentalSeq_eq_sum_pow_div_derivative h hinj hprod n]
-  refine Finset.sum_bij (fun i _ ↦ α i) (fun i _ ↦ (e i).2) (fun _ _ _ _ hEq ↦ hinj hEq)
+  refine Finset.sum_bij (fun i _ ↦ α i) (fun i _ ↦ (e i).property) (fun _ _ _ _ hEq ↦ hinj hEq)
     (fun r hr ↦ ⟨e.symm ⟨r, hr⟩, Finset.mem_univ _, by simp [α]⟩) (fun _ _ ↦ rfl)
 
 /-- Integer-indexed Kalman `zpow` formula for nonnegative indices `0 ≤ m`. -/

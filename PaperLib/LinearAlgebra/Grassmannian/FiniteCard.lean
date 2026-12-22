@@ -59,6 +59,12 @@ to point-incidence constraints, under standard Lean axioms.
   `Projectivization.Subspace.natCard_hyperplanes_fin_three_zmod_three`,
   `Projectivization.Subspace.natCard_hyperplanes_mem_fin_three_zmod_three`,
   `Projectivization.Subspace.natCard_hyperplanes_mem_pair_fin_three_zmod_three`.
+
+## References
+
+* Sudhir R. Ghorpade, Rati Ludhani, *On the Minimum Distance, Minimum Weight Codewords, and the
+  Dimension of Projective Reed-Muller Codes*, arXiv:2309.10196 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -86,23 +92,23 @@ private lemma natCard_subtype_not {α : Type*} [Finite α] (p : α → Prop) :
 
 private def subtypeProdEquivSigma {α : Type*} {β : Type*} (r : α → β → Prop) :
     {x : α × β // r x.1 x.2} ≃ Σ a : α, {b : β // r a b} where
-  toFun x := ⟨x.1.1, ⟨x.1.2, x.2⟩⟩
-  invFun s := ⟨(s.1, s.2.1), s.2.2⟩
+  toFun x := ⟨x.val.1, ⟨x.val.2, x.property⟩⟩
+  invFun s := ⟨(s.1, s.2.val), s.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def subtypeProdEquivSigmaRight {α : Type*} {β : Type*} (r : α → β → Prop) :
     {x : α × β // r x.1 x.2} ≃ Σ b : β, {a : α // r a b} where
-  toFun x := ⟨x.1.2, ⟨x.1.1, x.2⟩⟩
-  invFun s := ⟨(s.2.1, s.1), s.2.2⟩
+  toFun x := ⟨x.val.2, ⟨x.val.1, x.property⟩⟩
+  invFun s := ⟨(s.2.val, s.1), s.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def subtypeProdAndEquivSigma {α : Type*} {β : Type*}
     (p : α → Prop) (q : α → β → Prop) :
-    {x : α × β // p x.1 ∧ q x.1 x.2} ≃ Σ a : {a : α // p a}, {b : β // q a.1 b} where
-  toFun x := ⟨⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩⟩
-  invFun s := ⟨(s.1.1, s.2.1), ⟨s.1.2, s.2.2⟩⟩
+    {x : α × β // p x.1 ∧ q x.1 x.2} ≃ Σ a : {a : α // p a}, {b : β // q a.val b} where
+  toFun x := ⟨⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩⟩
+  invFun s := ⟨(s.1.val, s.2.val), ⟨s.1.property, s.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -146,7 +152,7 @@ def equivSubmoduleFinrankEq (K : Type*) [DivisionRing K] (k : ℕ) (V : Type*)
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] :
     Grassmannian K k V ≃ {U : Submodule K V // Module.finrank K U = k} where
   toFun U := ⟨U.submodule, U.finrank_submodule⟩
-  invFun U := ⟨U.1, inferInstance, U.2⟩
+  invFun U := ⟨U.val, inferInstance, U.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -169,7 +175,7 @@ submodule. -/
 theorem submodule_equivSubmoduleFinrankEq_symm_apply {K : Type*} [DivisionRing K] {k : ℕ}
     {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     (U : {U : Submodule K V // Module.finrank K U = k}) :
-    ((equivSubmoduleFinrankEq K k V).symm U).submodule = U.1 := by rfl
+    ((equivSubmoduleFinrankEq K k V).symm U).submodule = U.val := by rfl
 
 /-- **Gaussian-Binomial Cardinality of Finite Grassmannians**: over a finite division ring $K$ of
 cardinality $q = \mathrm{Nat.card}\,K$, the cardinality of $\mathrm{Gr}_K(k, V)$ for any
@@ -216,17 +222,17 @@ $E \hookrightarrow V$. -/
 def subtypeLeEquiv (E : Submodule K V) (h : ℕ) :
     {H : Grassmannian K h V // H.submodule ≤ E} ≃ Grassmannian K h E where
   toFun H :=
-    ⟨H.1.submodule.comap E.subtype,
-      Module.Finite.equiv (Submodule.comapSubtypeEquivOfLe H.2).symm,
-      (Submodule.comapSubtypeEquivOfLe H.2).finrank_eq.trans H.1.finrank_submodule⟩
+    ⟨H.val.submodule.comap E.subtype,
+      Module.Finite.equiv (Submodule.comapSubtypeEquivOfLe H.property).symm,
+      (Submodule.comapSubtypeEquivOfLe H.property).finrank_eq.trans H.val.finrank_submodule⟩
   invFun U :=
     ⟨U.map E.subtype E.injective_subtype,
       (U.map_submodule E.subtype E.injective_subtype).trans_le
         (Submodule.map_subtype_le E U.submodule)⟩
   left_inv H := by
     apply Subtype.ext; apply Grassmannian.ext
-    change (H.1.submodule.comap E.subtype).map E.subtype = H.1.submodule
-    rw [Submodule.map_comap_subtype, inf_eq_right.mpr H.2]
+    change (H.val.submodule.comap E.subtype).map E.subtype = H.val.submodule
+    rw [Submodule.map_comap_subtype, inf_eq_right.mpr H.property]
   right_inv U := by
     apply Grassmannian.ext
     change (U.submodule.map E.subtype).comap E.subtype = U.submodule
@@ -236,15 +242,16 @@ def subtypeLeEquiv (E : Submodule K V) (h : ℕ) :
 theorem subtypeLeEquiv_def (E : Submodule K V) (h : ℕ) :
     (subtypeLeEquiv E h :
       {H : Grassmannian K h V // H.submodule ≤ E} → Grassmannian K h E) =
-      fun H ↦ ⟨H.1.submodule.comap E.subtype,
-        Module.Finite.equiv (Submodule.comapSubtypeEquivOfLe H.2).symm,
-        (Submodule.comapSubtypeEquivOfLe H.2).finrank_eq.trans H.1.finrank_submodule⟩ := by rfl
+      fun H ↦ ⟨H.val.submodule.comap E.subtype,
+        Module.Finite.equiv (Submodule.comapSubtypeEquivOfLe H.property).symm,
+        (Submodule.comapSubtypeEquivOfLe H.property).finrank_eq.trans H.val.finrank_submodule⟩ :=
+            by rfl
 
 /-- Underlying submodule of `Grassmannian.subtypeLeEquiv` applied to $H$. -/
 @[simp]
 theorem submodule_subtypeLeEquiv_apply (E : Submodule K V) (h : ℕ)
     (H : {H : Grassmannian K h V // H.submodule ≤ E}) :
-    (subtypeLeEquiv E h H).submodule = H.1.submodule.comap E.subtype := by rfl
+    (subtypeLeEquiv E h H).submodule = H.val.submodule.comap E.subtype := by rfl
 
 /-- Applying the inverse of `Grassmannian.subtypeLeEquiv` pushes forward along `E.subtype`. -/
 @[simp]
@@ -286,8 +293,8 @@ noncomputable def quotientGeEquiv {P : Submodule K V} {k : ℕ} (hPk : Module.fi
     {W : Grassmannian K k V // P ≤ W.submodule} ≃
       Grassmannian K (k - Module.finrank K P) (V ⧸ P) where
   toFun W :=
-    ⟨W.1.submodule.map P.mkQ, inferInstance, by
-      rw [finrank_map_mkQ_of_le W.2, W.1.finrank_submodule]⟩
+    ⟨W.val.submodule.map P.mkQ, inferInstance, by
+      rw [finrank_map_mkQ_of_le W.property, W.val.finrank_submodule]⟩
   invFun Q :=
     ⟨⟨Q.submodule.comap P.mkQ,
         (Submodule.isGrassmannianSubspace_iff _ _).mpr ⟨inferInstance, by
@@ -298,8 +305,8 @@ noncomputable def quotientGeEquiv {P : Submodule K V} {k : ℕ} (hPk : Module.fi
         exact Q.submodule.zero_mem⟩
   left_inv W := by
     apply Subtype.ext; apply Grassmannian.ext
-    change (W.1.submodule.map P.mkQ).comap P.mkQ = W.1.submodule
-    rw [Submodule.comap_map_eq, Submodule.ker_mkQ, sup_eq_left.mpr W.2]
+    change (W.val.submodule.map P.mkQ).comap P.mkQ = W.val.submodule
+    rw [Submodule.comap_map_eq, Submodule.ker_mkQ, sup_eq_left.mpr W.property]
   right_inv Q := by
     apply Grassmannian.ext
     change (Q.submodule.comap P.mkQ).map P.mkQ = Q.submodule
@@ -310,14 +317,14 @@ theorem quotientGeEquiv_def {P : Submodule K V} {k : ℕ} (hPk : Module.finrank 
     (quotientGeEquiv hPk :
       {W : Grassmannian K k V // P ≤ W.submodule} →
         Grassmannian K (k - Module.finrank K P) (V ⧸ P)) =
-      fun W ↦ ⟨W.1.submodule.map P.mkQ, inferInstance, by
-        rw [finrank_map_mkQ_of_le W.2, W.1.finrank_submodule]⟩ := by rfl
+      fun W ↦ ⟨W.val.submodule.map P.mkQ, inferInstance, by
+        rw [finrank_map_mkQ_of_le W.property, W.val.finrank_submodule]⟩ := by rfl
 
 /-- Underlying submodule of `Grassmannian.quotientGeEquiv` applied to $W$. -/
 @[simp]
 theorem submodule_quotientGeEquiv_apply {P : Submodule K V} {k : ℕ}
     (hPk : Module.finrank K P ≤ k) (W : {W : Grassmannian K k V // P ≤ W.submodule}) :
-    (quotientGeEquiv hPk W).submodule = W.1.submodule.map P.mkQ := by rfl
+    (quotientGeEquiv hPk W).submodule = W.val.submodule.map P.mkQ := by rfl
 
 /-- Underlying submodule of `(Grassmannian.quotientGeEquiv hPk).symm` applied to $Q$. -/
 @[simp]
@@ -369,7 +376,7 @@ theorem natCard_flag_le_swap (h k : ℕ) :
   let e :
       {p : Grassmannian K h V × Grassmannian K k V // p.1.submodule ≤ p.2.submodule} ≃
         {p : Grassmannian K k V × Grassmannian K h V // p.2.submodule ≤ p.1.submodule} :=
-    ⟨fun p ↦ ⟨p.1.swap, p.2⟩, fun p ↦ ⟨p.1.swap, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun p ↦ ⟨p.val.swap, p.property⟩, fun p ↦ ⟨p.val.swap, p.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   exact (Nat.card_congr e).trans (natCard_flag_le k h)
 
 /-- Quotient-fiber form of the nested flag cardinality: when $h \le k$, fibering over the lower
@@ -402,7 +409,7 @@ theorem finrank_inf_ker_of_not_le {K V : Type*} [Field K] [AddCommGroup V] [Modu
     {W : Submodule K V} [FiniteDimensional K W] {φ : Module.Dual K V}
     (hφ : ¬ W ≤ LinearMap.ker φ) :
     Module.finrank K ↥(W ⊓ LinearMap.ker φ) = Module.finrank K W - 1 := by
-  obtain ⟨w, hwW, hw0⟩ := IsConcreteLE.not_le_iff_exists.mp hφ
+  obtain ⟨w, hwW, hw0⟩ := not_le_iff_exists_mem_notMem.mp hφ
   rw [LinearMap.mem_ker] at hw0
   let f : W →ₗ[K] K := φ.domRestrict W
   have hrange : LinearMap.range f = ⊤ := by
@@ -490,7 +497,7 @@ theorem natCard_dual_pair_not_ker_ge (W : Submodule K V) :
     have : IsEmpty
         {p : Module.Dual K V × Module.Dual K V //
           ¬ (W ≤ LinearMap.ker p.1) ∧ ¬ (W ⊓ LinearMap.ker p.1 ≤ LinearMap.ker p.2)} :=
-      ⟨fun p ↦ p.2.1 (hW.trans_le bot_le)⟩
+      ⟨fun p ↦ p.property.1 (hW.trans_le bot_le)⟩
     rw [Nat.card_of_isEmpty, hr0, Nat.sub_zero, Nat.sub_self, zero_mul]
   · have hWV : Module.finrank K W ≤ Module.finrank K V := Submodule.finrank_le W
     rw [Nat.card_congr
@@ -501,7 +508,8 @@ theorem natCard_dual_pair_not_ker_ge (W : Submodule K V) :
         (Nat.card K ^ Module.finrank K V -
           Nat.card K ^ (Module.finrank K V - Module.finrank K W + 1))
         fun φ₁ ↦ by
-          rw [natCard_dual_not_ker_ge (W ⊓ LinearMap.ker φ₁.1), finrank_inf_ker_of_not_le φ₁.2]
+          rw [natCard_dual_not_ker_ge
+              (W ⊓ LinearMap.ker φ₁.val), finrank_inf_ker_of_not_le φ₁.property]
           congr 2; omega,
       natCard_dual_not_ker_ge]
 
@@ -571,11 +579,11 @@ left $K$-vector space $V$. -/
 def equivGrassmannian (K : Type*) [DivisionRing K] (r : ℕ) (V : Type*)
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] :
     {E : Subspace K V // Module.finrank K E.submodule = r} ≃ Grassmannian K r V where
-  toFun E := ⟨E.1.submodule, inferInstance, E.2⟩
+  toFun E := ⟨E.val.submodule, inferInstance, E.property⟩
   invFun U :=
     ⟨U.submodule.projectivization, by
       rw [Submodule.projectivization, Subspace.submodule.apply_symm_apply, U.finrank_submodule]⟩
-  left_inv E := Subtype.ext (Subspace.submodule.symm_apply_apply E.1)
+  left_inv E := Subtype.ext (Subspace.submodule.symm_apply_apply E.val)
   right_inv U := Grassmannian.ext (Subspace.submodule.apply_symm_apply U.submodule)
 
 /-- Explicit forward formula for `Projectivization.Subspace.equivGrassmannian`. -/
@@ -583,14 +591,14 @@ theorem equivGrassmannian_def (K : Type*) [DivisionRing K] (r : ℕ) (V : Type*)
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] :
     (equivGrassmannian K r V :
       {E : Subspace K V // Module.finrank K E.submodule = r} → Grassmannian K r V) =
-      fun E ↦ ⟨E.1.submodule, inferInstance, E.2⟩ := by rfl
+      fun E ↦ ⟨E.val.submodule, inferInstance, E.property⟩ := by rfl
 
 /-- Applying `Projectivization.Subspace.equivGrassmannian` preserves the underlying submodule. -/
 @[simp]
 theorem submodule_equivGrassmannian_apply {K V : Type*} [DivisionRing K] [AddCommGroup V]
     [Module K V] [FiniteDimensional K V] {r : ℕ}
     (E : {E : Subspace K V // Module.finrank K E.submodule = r}) :
-    (equivGrassmannian K r V E).submodule = E.1.submodule := by rfl
+    (equivGrassmannian K r V E).submodule = E.val.submodule := by rfl
 
 /-- Applying the inverse of `Projectivization.Subspace.equivGrassmannian` produces the
 projectivization of the underlying submodule. -/
@@ -611,16 +619,18 @@ private lemma natCard_subtype_not_of_subspace {p : Subspace K V → Prop} (q : S
       Nat.card {H : Subspace K V // p H} - Nat.card {H : Subspace K V // p H ∧ q H} := by
   have : Finite V := Module.finite_of_finite K
   have : Finite (Subspace K V) := Finite.of_equiv _ Subspace.submodule.symm.toEquiv
-  let eAll : {x : {H : Subspace K V // p H} // q x.1} ≃ {H : Subspace K V // p H ∧ q H} :=
-    ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  let eNot : {x : {H : Subspace K V // p H} // ¬ q x.1} ≃ {H : Subspace K V // p H ∧ ¬ q H} :=
-    ⟨fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eAll : {x : {H : Subspace K V // p H} // q x.val} ≃ {H : Subspace K V // p H ∧ q H} :=
+    ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, fun y ↦ ⟨⟨y.val, y.property.1⟩,
+        y.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eNot : {x : {H : Subspace K V // p H} // ¬ q x.val} ≃ {H : Subspace K V // p H ∧ ¬ q H} :=
+    ⟨fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, fun y ↦ ⟨⟨y.val, y.property.1⟩,
+        y.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   classical
   have hsum :
-      Nat.card ({x : {H : Subspace K V // p H} // q x.1} ⊕
-        {x : {H : Subspace K V // p H} // ¬ q x.1}) =
+      Nat.card ({x : {H : Subspace K V // p H} // q x.val} ⊕
+        {x : {H : Subspace K V // p H} // ¬ q x.val}) =
         Nat.card {H : Subspace K V // p H} :=
-    Nat.card_congr (Equiv.sumCompl fun x : {H : Subspace K V // p H} ↦ q x.1)
+    Nat.card_congr (Equiv.sumCompl fun x : {H : Subspace K V // p H} ↦ q x.val)
   rw [Nat.card_sum, Nat.card_congr eAll, Nat.card_congr eNot] at hsum; omega
 
 /-- Over a finite division ring $K$ of cardinality $q = \mathrm{Nat.card}\,K$, the number of
@@ -642,13 +652,14 @@ theorem natCard_of_finrank_eq_and_le (L : Subspace K V) (r : ℕ) :
       {E : Subspace K V // Module.finrank K E.submodule = r ∧ E ≤ L} ≃
         {H : Grassmannian K r V // H.submodule ≤ L.submodule} :=
     { toFun := fun E ↦
-        ⟨equivGrassmannian K r V ⟨E.1, E.2.1⟩, by
-          rw [submodule_equivGrassmannian_apply]; exact Subspace.submodule.monotone E.2.2⟩
+        ⟨equivGrassmannian K r V ⟨E.val, E.property.1⟩, by
+          rw [submodule_equivGrassmannian_apply]; exact Subspace.submodule.monotone E.property.2⟩
       invFun := fun H ↦
-        ⟨((equivGrassmannian K r V).symm H.1).1, ((equivGrassmannian K r V).symm H.1).2, by
+        ⟨((equivGrassmannian K r V).symm H.val).val,
+            ((equivGrassmannian K r V).symm H.val).property, by
           rw [coe_equivGrassmannian_symm_apply, Submodule.projectivization,
-            Subspace.submodule.symm_apply_le]; exact H.2⟩
-      left_inv := fun E ↦ Subtype.ext (Subspace.submodule.symm_apply_apply E.1)
+            Subspace.submodule.symm_apply_le]; exact H.property⟩
+      left_inv := fun E ↦ Subtype.ext (Subspace.submodule.symm_apply_apply E.val)
       right_inv := fun H ↦ Subtype.ext (Grassmannian.ext (Subspace.submodule.apply_symm_apply _)) }
   exact (Nat.card_congr e).trans (Grassmannian.natCard_le_submodule L.submodule r)
 
@@ -665,13 +676,14 @@ theorem natCard_of_le_and_finrank_eq {L : Subspace K V} {r : ℕ}
       {E : Subspace K V // Module.finrank K E.submodule = r ∧ L ≤ E} ≃
         {W : Grassmannian K r V // L.submodule ≤ W.submodule} :=
     { toFun := fun E ↦
-        ⟨equivGrassmannian K r V ⟨E.1, E.2.1⟩, by
-          rw [submodule_equivGrassmannian_apply]; exact Subspace.submodule.monotone E.2.2⟩
+        ⟨equivGrassmannian K r V ⟨E.val, E.property.1⟩, by
+          rw [submodule_equivGrassmannian_apply]; exact Subspace.submodule.monotone E.property.2⟩
       invFun := fun W ↦
-        ⟨((equivGrassmannian K r V).symm W.1).1, ((equivGrassmannian K r V).symm W.1).2, by
+        ⟨((equivGrassmannian K r V).symm W.val).val,
+            ((equivGrassmannian K r V).symm W.val).property, by
           rw [coe_equivGrassmannian_symm_apply, Submodule.projectivization,
-            Subspace.submodule.le_symm_apply]; exact W.2⟩
-      left_inv := fun E ↦ Subtype.ext (Subspace.submodule.symm_apply_apply E.1)
+            Subspace.submodule.le_symm_apply]; exact W.property⟩
+      left_inv := fun E ↦ Subtype.ext (Subspace.submodule.symm_apply_apply E.val)
       right_inv := fun W ↦ Subtype.ext (Grassmannian.ext (Subspace.submodule.apply_symm_apply _)) }
   exact (Nat.card_congr e).trans (Grassmannian.natCard_submodule_le hLr)
 
@@ -694,8 +706,8 @@ theorem natCard_hyperplanes_mem {m : ℕ} (hm : Module.finrank K V = m + 1) (P :
   rcases eq_zero_or_pos m with rfl | hmpos
   · have : IsEmpty {H : Subspace K V // Module.finrank K H.submodule = 0 ∧ P ∈ H} :=
       ⟨fun H ↦ by
-        have hle := Submodule.finrank_mono (mem_iff_submodule_le.mp H.2.2)
-        rw [P.finrank_submodule, H.2.1] at hle; omega⟩
+        have hle := Submodule.finrank_mono (mem_iff_submodule_le.mp H.property.2)
+        rw [P.finrank_submodule, H.property.1] at hle; omega⟩
     rw [Nat.card_of_isEmpty, Finset.range_zero, Finset.sum_empty]
   · have heq :
         {H : Subspace K V // Module.finrank K H.submodule = m ∧ P ∈ H} ≃
@@ -735,8 +747,8 @@ theorem natCard_hyperplanes_mem_pair {m : ℕ} (hm : Module.finrank K V = m + 1)
   · have : IsEmpty {H : Subspace K V // Module.finrank K H.submodule = m ∧ P ∈ H ∧ Q ∈ H} :=
       ⟨fun H ↦ by
         have hle := Submodule.finrank_mono
-          (Subspace.submodule.monotone (joinLine_le_iff.mpr H.2.2))
-        rw [hjoin, H.2.1] at hle; omega⟩
+          (Subspace.submodule.monotone (joinLine_le_iff.mpr H.property.2))
+        rw [hjoin, H.property.1] at hle; omega⟩
     rw [Nat.card_of_isEmpty, show m - 1 = 0 by omega, Finset.range_zero, Finset.sum_empty]
   · have heq :
         {H : Subspace K V // Module.finrank K H.submodule = m ∧ P ∈ H ∧ Q ∈ H} ≃

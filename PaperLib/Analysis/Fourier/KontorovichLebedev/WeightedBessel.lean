@@ -35,6 +35,12 @@ kind `Real.besselJ` and Airy functions `Real.airyAi`:
   `PaperLib.Real.bddAbove_range_abs_airyAi`, `PaperLib.Real.lt_landauConstant`,
   `PaperLib.Real.nonempty_pos_airyAi_neg_eq_zero`, `PaperLib.Real.airyAi_neg_pos_of_mem_Ioc`,
   `PaperLib.Real.three_div_two_lt_airyZeroScale`, `PaperLib.Real.one_lt_olenkoBound`.
+
+## References
+
+* S. Yakubovich, *Upper bounds and asymptotic expansion for Macdonald's function and the
+  summability of the Kontorovich-Lebedev integrals*, arXiv:2211.03435 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section

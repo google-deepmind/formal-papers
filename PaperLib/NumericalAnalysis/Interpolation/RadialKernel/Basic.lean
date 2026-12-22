@@ -66,6 +66,12 @@ $\mathbb{R}^d$:
   `PaperLib.RadialBasis.gradient_norm_sub`, `PaperLib.RadialBasis.hasGradientAt_sub_norm`,
   `PaperLib.RadialBasis.not_differentiableAt_tentNorm_zero`: everywhere Euclidean gradient calculus
   and origin sharpness counterexample.
+
+## References
+
+* Yu Fan, Xiaoliang Li, Shuoguo Zhang, Xiangyu Hu, Nikolaus A. Adams, *Analysis of the particle
+  relaxation method for generating uniform particle distributions in smoothed particle
+  hydrodynamics*, arXiv:2403.00623 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -18,6 +18,7 @@ import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Length.Endomorphism
 
 /-!
 # Maximal-Ideal Generator Bounds and the Eakin–Sathaye Theorem
@@ -43,6 +44,11 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
   `r(𝔪) ≤ d! * ℓ_A(A/Q) - 1`.
 * `IsLocalRing.witness_powerSeries_maximalIdeal`, `IsLocalRing.witness_powerSeries_square`:
   concrete sharpness and non-maximal parameter ideal witnesses over `ℚ⟦X⟧`.
+
+## References
+
+* Mohsen Asgharzadeh, *Reduction numbers under flat extensions*, arXiv:2610.41659 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,29 +62,10 @@ at most `h * Module.length A (M ⧸ (x • ⊤))`. -/
 theorem length_quotient_pow_smul_top_le (x : A) (h : ℕ) :
     Module.length A (M ⧸ (x ^ h • (⊤ : Submodule A M))) ≤
       h * Module.length A (M ⧸ (x • (⊤ : Submodule A M))) := by
-  induction h with
-  | zero => simp
-  | succ h ih =>
-    have hle : x ^ (h + 1) • (⊤ : Submodule A M) ≤ x ^ h • (⊤ : Submodule A M) := by
-      rw [← TauCeti.range_lsmul_eq_smul_top, ← TauCeti.range_lsmul_eq_smul_top]; rintro _ ⟨m, rfl⟩
-      exact ⟨x • m, by rw [LinearMap.lsmul_apply, LinearMap.lsmul_apply, ← mul_smul, ← pow_succ]⟩
-    rw [TauCeti.length_quotient_eq_length_quotient_comap_subtype_add hle, Nat.cast_add,
-      Nat.cast_one, add_mul, one_mul, add_comm]
-    refine add_le_add ih ?_
-    let f : M →ₗ[A] ↥(x ^ h • (⊤ : Submodule A M)) ⧸
-        (x ^ (h + 1) • (⊤ : Submodule A M)).comap (x ^ h • (⊤ : Submodule A M)).subtype :=
-      Submodule.mkQ _ ∘ₗ (LinearMap.lsmul A M (x ^ h)).codRestrict _
-        (fun m ↦ (TauCeti.range_lsmul_eq_smul_top (M := M) (x ^ h)).symm ▸ ⟨m, rfl⟩)
-    have hker : x • (⊤ : Submodule A M) ≤ LinearMap.ker f := by
-      rw [← TauCeti.range_lsmul_eq_smul_top]; rintro _ ⟨m, rfl⟩
-      simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
-        LinearMap.codRestrict_apply, LinearMap.lsmul_apply, ← mul_smul, ← pow_succ,
-        ← TauCeti.range_lsmul_eq_smul_top]; exact ⟨m, rfl⟩
-    exact Module.length_le_of_surjective (Submodule.liftQ _ f hker) fun q ↦ by
-      obtain ⟨⟨_, hm⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      obtain ⟨m, rfl⟩ := (TauCeti.range_lsmul_eq_smul_top (M := M) (x ^ h)).symm ▸ hm
-      exact ⟨Submodule.Quotient.mk m, rfl⟩
+  have heq : ∀ y : A, LinearMap.lsmul A M y = Algebra.lsmul A A M y := fun _ ↦
+    LinearMap.ext fun _ ↦ rfl
+  rw [← TauCeti.range_lsmul_eq_smul_top, ← TauCeti.range_lsmul_eq_smul_top, heq, heq, map_pow]
+  exact TauCeti.length_quotient_range_pow_le (Algebra.lsmul A A M x) h
 
 /-- Adding `(x ^ h)` to an ideal `I : Ideal A` gives a quotient of length at most `h` times the
 length of `A ⧸ (I ⊔ Ideal.span {x})`. -/
@@ -98,29 +85,29 @@ theorem length_quotient_sup_span_pow_le (I : Ideal A) (x : A) (h : ℕ) :
 
 private lemma length_quotient_span_pow_prefix_le {d : ℕ} (x : Fin d → A) (h : ℕ) :
     ∀ k ≤ d,
-      Module.length A (A ⧸ (Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i | i.1 < k}) ⊔
-          Ideal.span ((fun i : Fin d ↦ x i) '' {i | k ≤ i.1}))) ≤
+      Module.length A (A ⧸ (Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i | i.val < k}) ⊔
+          Ideal.span ((fun i : Fin d ↦ x i) '' {i | k ≤ i.val}))) ≤
         (h : ℕ∞) ^ k * Module.length A (A ⧸ Ideal.span (Set.range x)) := by
   intro k hk; induction k with
   | zero =>
-    rw [show {i : Fin d | i.1 < 0} = ∅ by ext i; simp,
-      show (fun i : Fin d ↦ x i) '' {i : Fin d | 0 ≤ i.1} = Set.range x by ext a; simp,
+    rw [show {i : Fin d | i.val < 0} = ∅ by ext i; simp,
+      show (fun i : Fin d ↦ x i) '' {i : Fin d | 0 ≤ i.val} = Set.range x by ext a; simp,
       Set.image_empty, Ideal.span_empty, bot_sup_eq, pow_zero, one_mul]
   | succ k ih =>
     let ik : Fin d := ⟨k, Nat.lt_of_succ_le hk⟩
-    let J := Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.1 < k}) ⊔
-      Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k + 1 ≤ i.1})
-    have hlt : {i : Fin d | i.1 < k + 1} = insert ik {i : Fin d | i.1 < k} := by
+    let J := Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.val < k}) ⊔
+      Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k + 1 ≤ i.val})
+    have hlt : {i : Fin d | i.val < k + 1} = insert ik {i : Fin d | i.val < k} := by
       ext i; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Fin.ext_iff, ik]; omega
-    have hge : {i : Fin d | k ≤ i.1} = insert ik {i : Fin d | k + 1 ≤ i.1} := by
+    have hge : {i : Fin d | k ≤ i.val} = insert ik {i : Fin d | k + 1 ≤ i.val} := by
       ext i; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Fin.ext_iff, ik]; omega
-    have hlhs : Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.1 < k + 1}) ⊔
-        Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k + 1 ≤ i.1}) =
+    have hlhs : Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.val < k + 1}) ⊔
+        Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k + 1 ≤ i.val}) =
         J ⊔ Ideal.span {x ik ^ h} := by
       dsimp only [J]; rw [hlt, Set.image_insert_eq, Ideal.span_insert]; ac_rfl
     have hrhs : J ⊔ Ideal.span {x ik} =
-        Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.1 < k}) ⊔
-          Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k ≤ i.1}) := by
+        Ideal.span ((fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.val < k}) ⊔
+          Ideal.span ((fun i : Fin d ↦ x i) '' {i : Fin d | k ≤ i.val}) := by
       dsimp only [J]; rw [hge, Set.image_insert_eq, Ideal.span_insert]; ac_rfl
     calc _ = Module.length A (A ⧸ (J ⊔ Ideal.span {x ik ^ h})) := by rw [hlhs]
       _ ≤ (h : ℕ∞) * Module.length A (A ⧸ (J ⊔ Ideal.span {x ik})) :=
@@ -196,7 +183,7 @@ theorem spanFinrank_maximalIdeal_pow_le {d : ℕ} (hd : 1 ≤ d) {x : Fin d → 
   have hQ_fin : Module.length A (A ⧸ Q) ≠ ⊤ := Module.length_ne_top_iff.mpr
     (Q.isFiniteLength_quotient_of_isMaximal_radical
       (isMaximalPrimary_iff.mp hx ▸ maximalIdeal.isMaximal A))
-  let S : Set A := (fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.1 < d - 1}; let J := Ideal.span S
+  let S : Set A := (fun i : Fin d ↦ x i ^ h) '' {i : Fin d | i.val < d - 1}; let J := Ideal.span S
   have hx_mem : ∀ i : Fin d, x i ∈ maximalIdeal A := fun i ↦
     hx.le_maximalIdeal (Ideal.subset_span ⟨i, rfl⟩)
   have hJ_le_mh : J ≤ maximalIdeal A ^ h := Ideal.span_le.mpr fun _ ⟨i, _, hi⟩ ↦
@@ -207,10 +194,10 @@ theorem spanFinrank_maximalIdeal_pow_le {d : ℕ} (hd : 1 ≤ d) {x : Fin d → 
   let _ : IsLocalRing (A ⧸ J) :=
     IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
   have hJ_rank : J.spanFinrank ≤ d - 1 := by
-    let g : Fin (d - 1) → A := fun j ↦ x ⟨j.1, by omega⟩ ^ h
+    let g : Fin (d - 1) → A := fun j ↦ x ⟨j.val, by omega⟩ ^ h
     have heq : S = Set.range g := Set.ext fun a ↦ by
       simp only [S, g, Set.mem_image, Set.mem_ofPred_eq, Set.mem_range]
-      exact ⟨fun ⟨i, hi, h'⟩ ↦ ⟨⟨i.1, hi⟩, h'⟩, fun ⟨j, h'⟩ ↦ ⟨⟨j.1, by omega⟩, j.2, h'⟩⟩
+      exact ⟨fun ⟨i, hi, h'⟩ ↦ ⟨⟨i.val, hi⟩, h'⟩, fun ⟨j, h'⟩ ↦ ⟨⟨j.val, by omega⟩, j.isLt, h'⟩⟩
     exact (Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family
       (IsNoetherian.noetherian _) (d - 1)).mpr ⟨g, heq ▸ rfl⟩
   have hlift : (maximalIdeal A ^ h).spanFinrank ≤
@@ -222,7 +209,7 @@ theorem spanFinrank_maximalIdeal_pow_le {d : ℕ} (hd : 1 ≤ d) {x : Fin d → 
   let idm1 : Fin d := ⟨d - 1, by omega⟩; let xbar : A ⧸ J := Ideal.Quotient.mk J (x idm1)
   have hsup_prim : IsMaximalPrimary (J ⊔ Ideal.span {x idm1}) := by
     have hrad_le : Q ≤ (J ⊔ Ideal.span {x idm1}).radical := Ideal.span_le.mpr fun _ ⟨i, hi⟩ ↦ by
-      subst hi; by_cases hlt : i.1 < d - 1
+      subst hi; by_cases hlt : i.val < d - 1
       · exact ⟨h, Ideal.mem_sup_left (Ideal.subset_span ⟨i, hlt, rfl⟩)⟩
       · rw [show i = idm1 from Fin.ext (by dsimp [idm1]; omega)]
         exact Ideal.le_radical (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
@@ -250,10 +237,11 @@ theorem spanFinrank_maximalIdeal_pow_le {d : ℕ} (hd : 1 ≤ d) {x : Fin d → 
     change Module.length A ((A ⧸ J) ⧸ (Ideal.span {xbar}).restrictScalars A) = _
     rw [hsub]; exact (Submodule.quotientQuotientEquivQuotientSup J (Ideal.span {x idm1})).length_eq
   have hprefix := length_quotient_span_pow_prefix_le x h (d - 1) (by omega)
-  have hge_eq : (fun i : Fin d ↦ x i) '' {i : Fin d | d - 1 ≤ i.1} = {x idm1} := Set.ext fun a ↦ by
-    simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    exact ⟨fun ⟨i, hi, h'⟩ ↦ (show i = idm1 from Fin.ext (by dsimp [idm1]; omega)) ▸ h'.symm,
-      fun ha ↦ ⟨idm1, by simp [idm1], ha.symm⟩⟩
+  have hge_eq : (fun i : Fin d ↦ x i) '' {i : Fin d | d - 1 ≤ i.val} = {x idm1} :=
+    Set.ext fun a ↦ by
+      simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_singleton_iff]
+      exact ⟨fun ⟨i, hi, h'⟩ ↦ (show i = idm1 from Fin.ext (by dsimp [idm1]; omega)) ▸ h'.symm,
+        fun ha ↦ ⟨idm1, by simp [idm1], ha.symm⟩⟩
   rw [hge_eq] at hprefix
   have hbar_nat : (maximalIdeal (A ⧸ J) ^ h).spanFinrank ≤
       h ^ (d - 1) * (Module.length A (A ⧸ Q)).toNat := ENat.natCast_le_natCast.mp <| by
@@ -595,7 +583,7 @@ private lemma baseChange_repr_algMap_tmul {K R L : Type u} [Field K] [CommRing R
     (b.baseChange L).repr (algebraMap R L p ⊗ₜ[K] v) r = algebraMap R L (b.repr v r • p) := by
   rw [show algebraMap R L p ⊗ₜ[K] v = algebraMap R L p • ((1 : L) ⊗ₜ[K] v) by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one],
-    map_smul, Finsupp.smul_apply, smul_eq_mul, Module.Basis.baseChange_repr_tmul L b 1 v r,
+    map_smul, smul_apply, smul_eq_mul, Module.Basis.baseChange_repr_tmul L b 1 v r,
     Algebra.smul_def, mul_one, Algebra.smul_def, map_mul,
     IsScalarTower.algebraMap_apply K R L, mul_comm]
 
@@ -669,7 +657,7 @@ private theorem genericForm_span_eq_top_one {K : Type u} [Field K] {n : ℕ}
       rw [hwk, map_sum, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ baseChange_repr_algMap_tmul b _ _ r
     let σ : ULift.{u} (Fin d × Fin n) → K := fun p ↦
-      if hlt : p.down.1.1 < m then if p.down.2 = g ⟨p.down.1.1, hlt⟩ then 1 else 0 else 0
+      if hlt : p.down.1.val < m then if p.down.2 = g ⟨p.down.1.val, hlt⟩ then 1 else 0 else 0
     have heval_M : Mpoly.map (MvPolynomial.eval σ) = 1 := by
       ext r k
       have hsum : (MvPolynomial.eval σ) (Mpoly r k) = b.repr (b k) r := by
@@ -679,14 +667,13 @@ private theorem genericForm_span_eq_top_one {K : Type u} [Field K] {n : ℕ}
             b.repr (G.act 0 (G.x j) e₀) r * σ (ULift.up (Fin.castLE hm_le k, j)) := fun j ↦ by
           rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
         dsimp only [Mpoly]; rw [map_sum]; simp_rw [hterm]; rw [Finset.sum_eq_single (g k)]
-        · rw [show σ (ULift.up (Fin.castLE hm_le k, g k)) = 1 by simp [σ, k.2], mul_one]
+        · rw [show σ (ULift.up (Fin.castLE hm_le k, g k)) = 1 by simp [σ, k.isLt], mul_one]
           exact congrArg (fun x ↦ b.repr x r)
             (Module.Basis.mk_apply (hf_li.comp eqv eqv.injective) hb_span k).symm
-        · intro j _ hj; simp [σ, k.2, hj]
+        · intro j _ hj; simp [σ, k.isLt, hj]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
       change (MvPolynomial.eval σ) (Mpoly r k) = (1 : Matrix (Fin m) (Fin m) K) r k
       rw [hsum, Module.Basis.repr_self, Finsupp.single_apply, Matrix.one_apply]
-      by_cases hrk : k = r <;> simp [hrk, Ne.symm]
     have hdet_L : (Mpoly.map (algebraMap Rpoly L)).det ≠ 0 := by
       rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
       refine (map_ne_zero_iff _ (IsFractionRing.injective Rpoly L)).mpr fun h0 ↦
@@ -715,7 +702,7 @@ private lemma eq_top_of_rowForm_range_le {L : Type u} [Field L] {n : ℕ}
   let φ : H.V (p + 1) →ₗ[L] L := (b.coord ι).comp π
   have hφW : ∀ w ∈ W, φ w = 0 := fun w hw ↦ by
     change b.repr (Submodule.Quotient.mk w) ι = 0
-    rw [(Submodule.Quotient.mk_eq_zero W).mpr hw, map_zero, Finsupp.zero_apply]
+    rw [(Submodule.Quotient.mk_eq_zero W).mpr hw, map_zero, zero_apply]
   let Rrow := MvPolynomial (ULift.{u} (Fin n)) L; let F := RowField L n
   let φF : (H.baseChange F).V (p + 1) →ₗ[F] F :=
     (TensorProduct.AlgebraTensorModule.rid L F F).toLinearMap ∘ₗ φ.baseChange F
@@ -852,9 +839,9 @@ private lemma genericForm_step_caseA {K : Type u} [Field K] {n : ℕ}
       ULift.{u} (Fin (d' + 1) × Fin n) :=
     { toFun := Sum.elim (fun p ↦ ULift.up (p.down.1.castSucc, p.down.2))
         (fun j ↦ ULift.up (Fin.last d', j.down))
-      invFun := fun p ↦ if hlt : p.down.1.1 < d' then
-        Sum.inl (ULift.up (⟨p.down.1.1, hlt⟩, p.down.2)) else Sum.inr (ULift.up p.down.2)
-      left_inv := fun s ↦ by cases s with | inl p => simp [p.down.1.2] | inr j => simp
+      invFun := fun p ↦ if hlt : p.down.1.val < d' then
+        Sum.inl (ULift.up (⟨p.down.1.val, hlt⟩, p.down.2)) else Sum.inr (ULift.up p.down.2)
+      left_inv := fun s ↦ by cases s with | inl p => simp [p.down.1.isLt] | inr j => simp
       right_inv := fun p ↦ by
         dsimp only; split_ifs with hlt
         · ext <;> simp
@@ -1069,7 +1056,7 @@ theorem exists_linearForms_span_eq_top {K : Type u} [Field K] [Infinite K] {n : 
     rw [show v = fun α ↦ b_tgtL.repr w α by ext α; simp [w]]
     refine Submodule.iSup_induction _ (motive := fun u ↦ (fun α ↦ b_tgtL.repr u α) ∈ _)
       (hgen.symm ▸ Submodule.mem_top) ?_
-      (by simp only [map_zero, Finsupp.zero_apply]; exact zero_mem _)
+      (by simp only [map_zero, zero_apply]; exact zero_mem _)
       (fun u₁ u₂ ha hb ↦ by
         rw [show (fun α ↦ b_tgtL.repr (u₁ + u₂) α) =
           (fun α ↦ b_tgtL.repr u₁ α) + (fun α ↦ b_tgtL.repr u₂ α) by ext α; simp]
@@ -1152,7 +1139,8 @@ theorem eakin_sathaye {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRin
   have hx_mem : ∀ j : Fin n, x j ∈ I := fun j ↦ hx ▸ Ideal.subset_span ⟨j, rfl⟩
   let mulGen : ∀ (p : ℕ) (j : Fin n), Wq p →ₗ[K] Wq (p + 1) := fun p j ↦
     let fA : ↥(I ^ p) →ₗ[A] ↥(I ^ (p + 1)) :=
-      { toFun := fun y ↦ ⟨x j * y.1, by rw [pow_succ']; exact Ideal.mul_mem_mul (hx_mem j) y.2⟩
+      { toFun := fun y ↦
+          ⟨x j * y.val, by rw [pow_succ']; exact Ideal.mul_mem_mul (hx_mem j) y.property⟩
         map_add' := fun _ _ ↦ Subtype.ext (mul_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (by simp [smul_eq_mul, mul_left_comm]) }
     let gA : Wq p →ₗ[A] Wq (p + 1) :=
@@ -1332,19 +1320,20 @@ theorem isMinimalReduction_of_span_fin_isReductionOn {d : ℕ} (hd : ringKrullDi
       _ ≤ d := (Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family
           (IsNoetherian.noetherian J) d).mpr ⟨a, rfl⟩
     let s := Module.finrank 𝔽 W; let b := Module.finBasis 𝔽 W
-    choose y hyN hyq using (fun i : Fin s ↦ (b i).2 : ∀ i : Fin s, ∃ y : ↥J, y ∈ N ∧ q y = (b i).1)
-    let k : Fin s → A := fun i ↦ (y i).1; let K' := Ideal.span (Set.range k)
+    choose y hyN hyq using (fun i : Fin s ↦ (b i).property :
+      ∀ i : Fin s, ∃ y : ↥J, y ∈ N ∧ q y = (b i).val)
+    let k : Fin s → A := fun i ↦ (y i).val; let K' := Ideal.span (Set.range k)
     have hK'_le : K' ≤ K := Ideal.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hyN i)
     have hK_le : K ≤ K' ⊔ maximalIdeal A * J := fun x hx ↦ by
       have hqx : q ⟨x, hKJ hx⟩ ∈ W := ⟨⟨x, hKJ hx⟩, hx, rfl⟩
       let c : Fin s → 𝔽 := fun i ↦ b.repr ⟨q ⟨x, hKJ hx⟩, hqx⟩ i
       choose r hr using fun i ↦ Ideal.Quotient.mk_surjective (I := maximalIdeal A) (c i)
       let t : ↥J := ∑ i : Fin s, r i • y i
-      have htK' : t.1 ∈ K' := by
-        rw [show t.1 = ∑ i : Fin s, r i * k i by simp [t, k]]
+      have htK' : t.val ∈ K' := by
+        rw [show t.val = ∑ i : Fin s, r i * k i by simp [t, k]]
         exact sum_mem fun i _ ↦ K'.mul_mem_left _ (Ideal.subset_span ⟨i, rfl⟩)
       have hqt : q t = q ⟨x, hKJ hx⟩ := by
-        have hsum : (∑ i : Fin s, c i • (b i).1) = q ⟨x, hKJ hx⟩ := by
+        have hsum : (∑ i : Fin s, c i • (b i).val) = q ⟨x, hKJ hx⟩ := by
           have h := congrArg W.subtype (b.sum_repr ⟨q ⟨x, hKJ hx⟩, hqx⟩)
           simpa only [map_sum, map_smul, Submodule.coe_subtype] using h
         dsimp only [t]; rw [map_sum, ← hsum]
@@ -1352,10 +1341,10 @@ theorem isMinimalReduction_of_span_fin_isReductionOn {d : ℕ} (hd : ringKrullDi
       have hdiff : (⟨x, hKJ hx⟩ - t : ↥J) ∈ maximalIdeal A • (⊤ : Submodule A ↥J) :=
         (Submodule.Quotient.mk_eq_zero _).mp (by
           rw [Submodule.Quotient.mk_sub]; exact sub_eq_zero.mpr hqt.symm)
-      have hdiff_mem : x - t.1 ∈ maximalIdeal A * J := by
+      have hdiff_mem : x - t.val ∈ maximalIdeal A * J := by
         have hmap := Submodule.mem_map_of_mem (f := J.subtype) hdiff
         rwa [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, smul_eq_mul] at hmap
-      rw [show x = t.1 + (x - t.1) by ring]; exact Submodule.add_mem_sup htK' hdiff_mem
+      rw [show x = t.val + (x - t.val) by ring]; exact Submodule.add_mem_sup htK' hdiff_mem
     have hJ_le : J ^ (m + 1) ≤ K' * J ^ m ⊔ maximalIdeal A • (J ^ (m + 1)) := calc
       J ^ (m + 1) = K * J ^ m := hm.symm
       _ ≤ (K' ⊔ maximalIdeal A * J) * J ^ m := Ideal.mul_mono_left hK_le

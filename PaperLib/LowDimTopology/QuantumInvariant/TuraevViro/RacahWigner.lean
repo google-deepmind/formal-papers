@@ -50,6 +50,8 @@ quantum `6j`-symbols for Turaev–Viro state-sum invariants of `3`-manifolds.
   DOI:10.1007/978-3-662-05102-3.
 * V. G. Turaev, *Quantum Invariants of Knots and $3$-Manifolds*, 2nd rev. ed., De Gruyter, 2010,
   DOI:10.1515/9783110221848.
+* Philipp Korablev, *Homologically trivial part of the Turaev-Viro invariant order 7*,
+  arXiv:2310.05802 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -498,7 +500,7 @@ theorem norm_eq_one_of_pow_eq_one {q : ℂ} {m : ℕ} (hq : q ^ m = 1) (hm : 0 <
 /-- Quantum integers at `‖q‖ = 1` have vanishing imaginary part. -/
 theorem quantumInteger_im_eq_zero_of_norm_eq_one {q : ℂ} (hq : ‖q‖ = 1) (n : ℤ) :
     (quantumInteger q n).im = 0 := by
-  rw [← Complex.conj_eq_iff_im, RingHom.map_quantumInteger, ← inv_eq_conj_of_norm_eq_one hq,
+  rw [← Complex.conj_eq_iff_im, map_quantumInteger, ← inv_eq_conj_of_norm_eq_one hq,
     quantumInteger_inv]
 
 /-- Quantum integers at `‖q‖ = 1` equal the `ℂ`-cast of their real part. -/
@@ -551,7 +553,7 @@ theorem turaevViroRoot_def (r : ℕ) : turaevViroRoot r = Complex.exp (Real.pi *
 /-- For `2 ≤ r`, `(turaevViroRoot r) ^ r = -1`. -/
 theorem turaevViroRoot_pow_self {r : ℕ} (hr : 2 ≤ r) : turaevViroRoot r ^ r = -1 := by
   have hr0 : (r : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [turaevViroRoot_def, ← Complex.exp_nat_mul, mul_div_cancel₀ _ hr0, Complex.exp_pi_mul_I]
+  rw [turaevViroRoot_def, ← Complex.exp_natCast_mul, mul_div_cancel₀ _ hr0, Complex.exp_pi_mul_I]
 
 /-- For `2 ≤ r`, `turaevViroRoot r` is a primitive `(2 * r)`-th root of unity. -/
 theorem isPrimitiveRoot_turaevViroRoot {r : ℕ} (hr : 2 ≤ r) :
@@ -569,7 +571,7 @@ theorem isPrimitiveRoot_turaevViroRoot_sq {r : ℕ} (hr : 2 ≤ r) :
     IsPrimitiveRoot (turaevViroRoot r ^ 2) r := by
   have hprim := Complex.isPrimitiveRoot_exp r (by omega)
   have heq : turaevViroRoot r ^ 2 = Complex.exp (2 * Real.pi * Complex.I / r) := by
-    rw [turaevViroRoot_def, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [turaevViroRoot_def, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   rwa [← heq] at hprim
 
 /-- For `2 ≤ r`, `turaevViroRoot r - (turaevViroRoot r)⁻¹ ≠ 0`. -/

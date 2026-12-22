@@ -73,6 +73,11 @@ reflecting birth-and-death Markov chains on `ℕ` governed by upward step parame
   `ProbabilityTheory.birthDeathPoissonSum_sub_eq_integral_reflectingBirthDeathKernel`:
   Dynkin–Yushkevich Poisson solver, uniqueness, source monotonicity, and expected pre-exit
   additive functional identity.
+
+## References
+
+* Andrey Pilipenko, Vadym Tkachenko, *Explosion and implosion of birth-and-death continuous-time
+  random walks*, arXiv:2511.11076 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,36 +310,35 @@ private lemma withTop_one_add_le_succ_iff (t : WithTop ℕ) (n : ℕ) :
     rw [WithTop.coe_le_coe, WithTop.coe_le_coe]; omega
 
 private lemma hittingAfter_pos_of_notMem_zero {A : Set ℕ} {ω : ℕ → ℕ} (h0 : ω 0 ∉ A) :
-    (0 : WithTop ℕ) < hittingAfter (fun k w ↦ w k) A 0 ω := by
+    (0 : WithTop ℕ) < Function.hittingAfter ω A 0 := by
   by_contra! hle
-  obtain ⟨j, ⟨_, hj0⟩, hjA⟩ := (hittingAfter_le_iff (i := 0)).mp (hle : _ ≤ WithTop.some 0)
+  obtain ⟨j, ⟨_, hj0⟩, hjA⟩ := Function.hittingAfter_le_iff.mp (hle : _ ≤ WithTop.some 0)
   exact h0 ((by omega : j = 0) ▸ hjA)
 
 private lemma hittingAfter_eq_top_of_subset {A B : Set ℕ} (hAB : A ⊆ B) (ω : ℕ → ℕ)
-    (htop : hittingAfter (fun k w ↦ w k) B 0 ω = ⊤) :
-    hittingAfter (fun k w ↦ w k) A 0 ω = ⊤ := by
-  cases h : hittingAfter (fun k w ↦ w k) A 0 ω with
+    (htop : Function.hittingAfter ω B 0 = ⊤) :
+    Function.hittingAfter ω A 0 = ⊤ := by
+  cases h : Function.hittingAfter ω A 0 with
   | top => rfl
   | coe k =>
-    have hle : hittingAfter (fun j w ↦ w j) A 0 ω ≤ WithTop.some k := by
-      change hittingAfter (fun j w ↦ w j) A 0 ω ≤ (k : WithTop ℕ); rw [h]; exact le_rfl
-    obtain ⟨j, ⟨_, hjk⟩, hjA⟩ := (hittingAfter_le_iff (i := k)).mp hle
-    have hleB : hittingAfter (fun j w ↦ w j) B 0 ω ≤ WithTop.some k :=
-      (hittingAfter_le_iff (u := fun j (w : ℕ → ℕ) ↦ w j) (s := B) (i := k)).mpr
-        ⟨j, ⟨Nat.zero_le _, hjk⟩, hAB hjA⟩
+    have hle : Function.hittingAfter ω A 0 ≤ WithTop.some k := by
+      change Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ); rw [h]; exact le_rfl
+    obtain ⟨j, ⟨_, hjk⟩, hjA⟩ := Function.hittingAfter_le_iff.mp hle
+    have hleB : Function.hittingAfter ω B 0 ≤ WithTop.some k :=
+      Function.hittingAfter_le_iff.mpr ⟨j, ⟨Nat.zero_le _, hjk⟩, hAB hjA⟩
     rw [htop] at hleB; exact absurd hleB (by simp)
 
 private lemma hittingAfter_zero_eq_one_add_shift {A : Set ℕ} {ω : ℕ → ℕ} (h0 : ω 0 ∉ A) :
-    hittingAfter (fun k w ↦ w k) A 0 ω = 1 + hittingAfter (fun k w ↦ w k) A 0 (shift ℕ ω) := by
+    Function.hittingAfter ω A 0 = 1 + Function.hittingAfter (shift ℕ ω) A 0 := by
   apply WithTop.eq_of_forall_le_coe_iff; rintro (_ | k)
   · refine iff_of_false (not_le_of_gt (hittingAfter_pos_of_notMem_zero h0)) ?_
-    induction hittingAfter (fun k w ↦ w k) A 0 (shift ℕ ω) using WithTop.recTopCoe with
+    induction Function.hittingAfter (shift ℕ ω) A 0 using WithTop.recTopCoe with
     | top => simp
     | coe j => intro hj; have hj' : 1 + j ≤ 0 := WithTop.coe_le_coe.mp hj; omega
   · refine Iff.trans ?_ (withTop_one_add_le_succ_iff _ k).symm
-    change hittingAfter (fun j w ↦ w j) A 0 ω ≤ WithTop.some (k + 1) ↔
-      hittingAfter (fun j w ↦ w j) A 0 (shift ℕ ω) ≤ WithTop.some k
-    rw [hittingAfter_le_iff (i := k + 1), hittingAfter_le_iff (i := k)]
+    change Function.hittingAfter ω A 0 ≤ WithTop.some (k + 1) ↔
+      Function.hittingAfter (shift ℕ ω) A 0 ≤ WithTop.some k
+    rw [Function.hittingAfter_le_iff, Function.hittingAfter_le_iff]
     refine ⟨fun ⟨j, ⟨_, hjk⟩, hjA⟩ ↦ ?_, fun ⟨j, ⟨_, hjk⟩, hjA⟩ ↦
       ⟨j + 1, ⟨Nat.zero_le _, by omega⟩, by simpa [shift_apply] using hjA⟩⟩
     rcases eq_or_ne j 0 with rfl | hj0
@@ -343,7 +347,7 @@ private lemma hittingAfter_zero_eq_one_add_shift {A : Set ℕ} {ω : ℕ → ℕ
         by simpa [shift_apply, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)] using hjA⟩
 
 private lemma measurableSet_hittingAfter_le (A : Set ℕ) (n : ℕ) :
-    MeasurableSet {ω : ℕ → ℕ | hittingAfter (fun k w ↦ w k) A 0 ω ≤ (n : WithTop ℕ)} :=
+    MeasurableSet {ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≤ (n : WithTop ℕ)} :=
   (measurableSet_Iic : MeasurableSet (Set.Iic (n : WithTop ℕ))).preimage
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
       MeasurableSet.of_discrete).measurable'
@@ -376,10 +380,10 @@ private lemma markovChainLaw_dirac_null_of_zero_imp (κ : Kernel ℕ ℕ) [IsMar
 
 private lemma ae_hittingAfter_ne_top_of_law_eq_one (κ : Kernel ℕ ℕ) [IsMarkovKernel κ]
     (A : Set ℕ) (x : ℕ)
-    (h : markovChainLaw (Measure.dirac x) κ {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≠ ⊤} = 1) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun k w ↦ w k) A 0 ω ≠ ⊤ := by
-  have heq : {a : ℕ → ℕ | ¬hittingAfter (fun k w ↦ w k) A 0 a ≠ ⊤} =
-      ({ω : ℕ → ℕ | hittingAfter (fun k w ↦ w k) A 0 ω ≠ ⊤})ᶜ := by ext ω; simp
+    (h : markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≠ ⊤} = 1) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω A 0 ≠ ⊤ := by
+  have heq : {a : ℕ → ℕ | ¬Function.hittingAfter a A 0 ≠ ⊤} =
+      ({ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≠ ⊤})ᶜ := by ext ω; simp
   rw [ae_iff, heq,
     prob_compl_eq_zero_iff (measurableSet_hittingAfter_coord_ne_top MeasurableSet.of_discrete 0)]
   exact h
@@ -387,11 +391,11 @@ private lemma ae_hittingAfter_ne_top_of_law_eq_one (κ : Kernel ℕ ℕ) [IsMark
 private lemma markovChainLaw_hittingAfter_le_succ_eq_integral (κ : Kernel ℕ ℕ) [IsMarkovKernel κ]
     {A : Set ℕ} {x : ℕ} (hx : x ∉ A) (n : ℕ) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≤ ((n + 1 : ℕ) : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω A 0 ≤ ((n + 1 : ℕ) : WithTop ℕ)} =
       ∫⁻ y, markovChainLaw (Measure.dirac y) κ
-        {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≤ (n : WithTop ℕ)} ∂(κ x) := by
-  let E : Set (ℕ → ℕ) := {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≤ (n : WithTop ℕ)}
-  have hae : {ω : ℕ → ℕ | hittingAfter (fun k w ↦ w k) A 0 ω ≤ ((n + 1 : ℕ) : WithTop ℕ)}
+        {ω | Function.hittingAfter ω A 0 ≤ (n : WithTop ℕ)} ∂(κ x) := by
+  let E : Set (ℕ → ℕ) := {ω | Function.hittingAfter ω A 0 ≤ (n : WithTop ℕ)}
+  have hae : {ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≤ ((n + 1 : ℕ) : WithTop ℕ)}
       =ᵐ[markovChainLaw (Measure.dirac x) κ] ((shift ℕ)^[1] ⁻¹' E) := by
     filter_upwards [κ.ae_eval_zero_mem_of_mem MeasurableSet.of_discrete (show x ∈ Aᶜ from hx)]
       with ω hω0
@@ -403,10 +407,10 @@ private lemma markovChainLaw_hittingAfter_le_succ_eq_integral (κ : Kernel ℕ �
 private lemma markovChainLaw_hittingAfter_le_of_mem (κ : Kernel ℕ ℕ) [IsMarkovKernel κ]
     {A : Set ℕ} {x : ℕ} (hx : x ∈ A) (n : ℕ) :
     markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≤ (n : WithTop ℕ)} = 1 := by
+      {ω | Function.hittingAfter ω A 0 ≤ (n : WithTop ℕ)} = 1 := by
   rw [← prob_compl_eq_zero_iff (measurableSet_hittingAfter_le A n)]
   exact markovChainLaw_dirac_null_of_zero_imp κ x fun ω hle h0 ↦
-    hle ((hittingAfter_le_of_mem le_rfl (by simpa [h0] using hx)).trans
+    hle ((Function.hittingAfter_le_of_mem le_rfl (by simpa [h0] using hx)).trans
       (WithTop.coe_le_coe.mpr (Nat.zero_le n)))
 
 private lemma prod_le_one_of_bounds {N : ℕ} {f : ℕ → ℝ} (h0 : ∀ j ∈ Finset.Icc 1 N, 0 ≤ f j)
@@ -427,7 +431,7 @@ private lemma birthDeathClampRight_hittingAfter_le_of_le {p : ℕ → ℝ}
     ∀ (d x : ℕ), x ≤ N → N - x ≤ d →
       ENNReal.ofReal (∏ j ∈ Finset.Ico (max x 1) N, p j) ≤
         markovChainLaw (Measure.dirac x) (birthDeathClampRight p N)
-          {ω | hittingAfter (fun k w ↦ w k) {N} 0 ω ≤ (d : WithTop ℕ)} := by
+          {ω | Function.hittingAfter ω {N} 0 ≤ (d : WithTop ℕ)} := by
   intro d; induction d with
   | zero =>
     intro x hxN hdx; have hx_eq : x = N := by omega
@@ -463,20 +467,20 @@ private lemma birthDeathClampRight_maxHittingTail_lt_one {p : ℕ → ℝ}
   have hc_le : c ≤ 1 := prod_le_one_of_bounds hp0' hp1' Finset.Subset.rfl
   have hpoint : ∀ x : ℕ,
       markovChainLaw (Measure.dirac x) (birthDeathClampRight p N)
-        {ω | ((N + 2 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k w ↦ w k) {N} 0 ω} ≤
+        {ω | ((N + 2 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {N} 0} ≤
       ENNReal.ofReal (1 - c) := fun x ↦ by
     have hcompl :
-        {ω : ℕ → ℕ | ((N + 2 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k w ↦ w k) {N} 0 ω} =
-          {ω : ℕ → ℕ | hittingAfter (fun k w ↦ w k) {N} 0 ω ≤ ((N + 1 : ℕ) : WithTop ℕ)}ᶜ := by
+        {ω : ℕ → ℕ | ((N + 2 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {N} 0} =
+          {ω : ℕ → ℕ | Function.hittingAfter ω {N} 0 ≤ ((N + 1 : ℕ) : WithTop ℕ)}ᶜ := by
       ext ω; simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_le]
-      induction hittingAfter (fun k w ↦ w k) {N} 0 ω using WithTop.recTopCoe with
+      induction Function.hittingAfter ω {N} 0 using WithTop.recTopCoe with
       | top => simp
       | coe k =>
         change WithTop.some (N + 2) ≤ WithTop.some k ↔ WithTop.some (N + 1) < WithTop.some k
         rw [WithTop.coe_le_coe, WithTop.coe_lt_coe]; omega
     have hlow : ENNReal.ofReal c ≤
         markovChainLaw (Measure.dirac x) (birthDeathClampRight p N)
-          {ω | hittingAfter (fun k w ↦ w k) {N} 0 ω ≤ ((N + 1 : ℕ) : WithTop ℕ)} := by
+          {ω | Function.hittingAfter ω {N} 0 ≤ ((N + 1 : ℕ) : WithTop ℕ)} := by
       by_cases hxN : x ≤ N
       · have hc_sub : c ≤ ∏ j ∈ Finset.Ico (max x 1) N, p j := by
           have hsub : Finset.Ico (max x 1) N ⊆ Finset.Icc 1 N := by
@@ -499,7 +503,7 @@ private lemma birthDeathClampRight_maxHittingTail_lt_one {p : ℕ → ℝ}
 private lemma birthDeathClampRight_hittingAfter_ne_top {p : ℕ → ℝ}
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) (N x : ℕ) :
     markovChainLaw (Measure.dirac x) (birthDeathClampRight p N)
-      {ω | hittingAfter (fun k w ↦ w k) {N} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {N} 0 ≠ ⊤} = 1 := by
   have hlt := (birthDeathClampRight p N).iSup_meanSetHittingTime_lt_top_of_maxHittingTail_lt_one
     MeasurableSet.of_discrete (by omega : 0 < N + 2)
     (birthDeathClampRight_maxHittingTail_lt_one hp N)
@@ -511,9 +515,9 @@ private lemma birthDeathKernel_hittingAfter_le_eq_clampRight (p : ℕ → ℝ) {
     (hNA : N ∈ A) :
     ∀ (k i : ℕ), i ≤ N →
       markovChainLaw (Measure.dirac i) (birthDeathKernel p)
-          {ω | hittingAfter (fun m w ↦ w m) A 0 ω ≤ (k : WithTop ℕ)} =
+          {ω | Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ)} =
         markovChainLaw (Measure.dirac i) (birthDeathClampRight p N)
-          {ω | hittingAfter (fun m w ↦ w m) A 0 ω ≤ (k : WithTop ℕ)} := by
+          {ω | Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ)} := by
   intro k; induction k with
   | zero =>
     intro i hiN; by_cases hiA : i ∈ A
@@ -521,7 +525,7 @@ private lemma birthDeathKernel_hittingAfter_le_eq_clampRight (p : ℕ → ℝ) {
         markovChainLaw_hittingAfter_le_of_mem _ hiA 0]
     · have h0 : ∀ (κ : Kernel ℕ ℕ) [IsMarkovKernel κ],
           markovChainLaw (Measure.dirac i) κ
-            {ω | hittingAfter (fun m w ↦ w m) A 0 ω ≤ ((0 : ℕ) : WithTop ℕ)} = 0 := fun κ _ ↦
+            {ω | Function.hittingAfter ω A 0 ≤ ((0 : ℕ) : WithTop ℕ)} = 0 := fun κ _ ↦
         markovChainLaw_dirac_null_of_zero_imp κ i fun ω hle h0 ↦
           not_lt_of_ge hle (hittingAfter_pos_of_notMem_zero (by rwa [h0]))
       rw [h0 (birthDeathKernel p), h0 (birthDeathClampRight p N)]
@@ -543,18 +547,18 @@ private lemma birthDeathKernel_hittingAfter_le_eq_clampRight (p : ℕ → ℝ) {
 private lemma birthDeathKernel_hittingAfter_ne_top_of_mem {p : ℕ → ℝ}
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) {A : Set ℕ} {N i : ℕ} (hNA : N ∈ A) (hiN : i ≤ N) :
     markovChainLaw (Measure.dirac i) (birthDeathKernel p)
-      {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω A 0 ≠ ⊤} = 1 := by
   have hunion : ∀ (κ : Kernel ℕ ℕ) [IsMarkovKernel κ],
-      markovChainLaw (Measure.dirac i) κ {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≠ ⊤} =
+      markovChainLaw (Measure.dirac i) κ {ω | Function.hittingAfter ω A 0 ≠ ⊤} =
         ⨆ k : ℕ, markovChainLaw (Measure.dirac i) κ
-          {ω | hittingAfter (fun k w ↦ w k) A 0 ω ≤ (k : WithTop ℕ)} := fun κ _ ↦ by
+          {ω | Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ)} := fun κ _ ↦ by
     have hmon : Monotone fun k : ℕ ↦
-        {ω : ℕ → ℕ | hittingAfter (fun m w ↦ w m) A 0 ω ≤ (k : WithTop ℕ)} :=
+        {ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ)} :=
       fun a b hab _ hω ↦ hω.trans (WithTop.coe_le_coe.mpr hab)
-    have heq : (⋃ k : ℕ, {ω : ℕ → ℕ | hittingAfter (fun m w ↦ w m) A 0 ω ≤ (k : WithTop ℕ)}) =
-        {ω : ℕ → ℕ | hittingAfter (fun m w ↦ w m) A 0 ω ≠ ⊤} := by
+    have heq : (⋃ k : ℕ, {ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≤ (k : WithTop ℕ)}) =
+        {ω : ℕ → ℕ | Function.hittingAfter ω A 0 ≠ ⊤} := by
       ext ω; simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-      induction hittingAfter (fun m w ↦ w m) A 0 ω using WithTop.recTopCoe with
+      induction Function.hittingAfter ω A 0 using WithTop.recTopCoe with
       | top => simp
       | coe k => exact ⟨fun _ ↦ WithTop.coe_ne_top, fun _ ↦ ⟨k, le_rfl⟩⟩
     rw [← heq, hmon.measure_iUnion]
@@ -572,7 +576,7 @@ private lemma birthDeathKernel_hitBeforeProb_eq_clampRight (p : ℕ → ℝ) {l 
       (birthDeathClampRight p r).hitBeforeProb {r} {l} i := by
   let T (n : ℕ) : Set (ℕ → ℕ) :=
     {ω | ω ∈ hitBeforeEvent ({r} : Set ℕ) {l} ∧
-      hittingAfter (fun k w ↦ w k) {r} 0 ω ≤ (n : WithTop ℕ)}
+      Function.hittingAfter ω {r} 0 ≤ (n : WithTop ℕ)}
   have hT_meas : ∀ n : ℕ, MeasurableSet (T n) := fun n ↦
     (measurableSet_hitBeforeEvent MeasurableSet.of_discrete MeasurableSet.of_discrete).inter
       (measurableSet_hittingAfter_le {r} n)
@@ -589,10 +593,10 @@ private lemma birthDeathKernel_hitBeforeProb_eq_clampRight (p : ℕ → ℝ) {l 
         Set.mem_ofPred_eq, hittingAfter_zero_eq_one_add_shift h0r,
         hittingAfter_zero_eq_one_add_shift h0l, withTop_one_add_le_succ_iff]
       refine and_congr_left' ?_
-      induction hittingAfter (fun k w ↦ w k) {r} 0 (shift ℕ ω) using WithTop.recTopCoe with
+      induction Function.hittingAfter (shift ℕ ω) {r} 0 using WithTop.recTopCoe with
       | top => simp
       | coe a =>
-        induction hittingAfter (fun k w ↦ w k) {l} 0 (shift ℕ ω) using WithTop.recTopCoe with
+        induction Function.hittingAfter (shift ℕ ω) {l} 0 using WithTop.recTopCoe with
         | top => simp
         | coe b =>
           change WithTop.some (1 + a) < WithTop.some (1 + b) ↔ WithTop.some a < WithTop.some b
@@ -602,15 +606,15 @@ private lemma birthDeathKernel_hitBeforeProb_eq_clampRight (p : ℕ → ℝ) {l 
       markovChainLaw (Measure.dirac r) κ (T n) = 1 := fun n κ _ ↦ by
     rw [← prob_compl_eq_zero_iff (hT_meas n)]
     refine markovChainLaw_dirac_null_of_zero_imp κ r fun ω hnot h0 ↦ ?_
-    have h0' : hittingAfter (fun k w ↦ w k) {r} 0 ω = 0 :=
-      le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (by simpa using h0))
+    have h0' : Function.hittingAfter ω {r} 0 = 0 :=
+      le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (by simpa using h0))
     refine hnot ⟨?_, h0' ▸ bot_le⟩; rw [mem_hitBeforeEvent_iff, h0']
     exact hittingAfter_pos_of_notMem_zero (by simp [h0]; omega)
   have hT_l : ∀ (n : ℕ) (κ : Kernel ℕ ℕ) [IsMarkovKernel κ],
       markovChainLaw (Measure.dirac l) κ (T n) = 0 := fun n κ _ ↦
     markovChainLaw_dirac_null_of_zero_imp κ l fun ω hmem h0 ↦ by
-      have h0' : hittingAfter (fun k w ↦ w k) {l} 0 ω = 0 :=
-        le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (by simpa using h0))
+      have h0' : Function.hittingAfter ω {l} 0 = 0 :=
+        le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (by simpa using h0))
       exact not_lt_bot (h0' ▸ mem_hitBeforeEvent_iff.mp hmem.1)
   have heq_T : ∀ (n x : ℕ), l ≤ x → x ≤ r →
       markovChainLaw (Measure.dirac x) (birthDeathKernel p) (T n) =
@@ -642,7 +646,7 @@ private lemma birthDeathKernel_hitBeforeProb_eq_clampRight (p : ℕ → ℝ) {l 
       have heq : (⋃ n : ℕ, T n) = hitBeforeEvent {r} {l} := by
         ext ω; simp only [Set.mem_iUnion, T, Set.mem_ofPred_eq]
         refine ⟨fun ⟨_, hω, _⟩ ↦ hω, fun hω ↦ ?_⟩
-        cases hBω : hittingAfter (fun k w ↦ w k) {r} 0 ω with
+        cases hBω : Function.hittingAfter ω {r} 0 with
         | top =>
           have hlt := mem_hitBeforeEvent_iff.mp hω; rw [hBω] at hlt; exact absurd hlt not_top_lt
         | coe n => exact ⟨n, hω, le_rfl⟩
@@ -663,7 +667,7 @@ chain enters `{l, r}` in finite time almost surely. -/
 theorem birthDeathKernel_hittingAfter_pair_ne_top {p : ℕ → ℝ} (_hp0 : p 0 = 1)
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) {l i r : ℕ} (_hli : l ≤ i) (hir : i ≤ r) (_hlr : l < r) :
     markovChainLaw (Measure.dirac i) (birthDeathKernel p)
-      {ω | hittingAfter (fun k ω ↦ ω k) ({l, r} : Set ℕ) 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω ({l, r} : Set ℕ) 0 ≠ ⊤} = 1 :=
   birthDeathKernel_hittingAfter_ne_top_of_mem hp (by simp) hir
 
 /-- **Two-barrier upper exit probability.** For `l ≤ i ≤ r` with `l < r`, the probability that the
@@ -702,7 +706,7 @@ theorem birthDeathKernel_hitBeforeProb_right {p : ℕ → ℝ} (_hp0 : p 0 = 1)
         · exact div_nonneg (sub_nonneg.mpr (birthDeathScale_strictMono hp (show l < x by omega)).le)
             hD_pos.le
   have hhit : ∀ x : ℕ, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) (({r} : Set ℕ) ∪ {l}) 0 ω ≠ ⊤} = 1 := fun x ↦ by
+      {ω | Function.hittingAfter ω (({r} : Set ℕ) ∪ {l}) 0 ≠ ⊤} = 1 := fun x ↦ by
     refine le_antisymm prob_le_one ?_; rw [← birthDeathClampRight_hittingAfter_ne_top hp r x]
     exact measure_mono fun ω hω htop ↦
       hω (hittingAfter_eq_top_of_subset Set.subset_union_left ω htop)
@@ -748,7 +752,7 @@ theorem birthDeathKernel_hitBeforeProb_left {p : ℕ → ℝ} (hp0 : p 0 = 1)
       (birthDeathScale p r - birthDeathScale p i) /
         (birthDeathScale p r - birthDeathScale p l) := by
   have hpair : markovChainLaw (Measure.dirac i) (birthDeathKernel p)
-      {ω | hittingAfter (fun k ω ↦ ω k) (({l} : Set ℕ) ∪ {r}) 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω (({l} : Set ℕ) ∪ {r}) 0 ≠ ⊤} = 1 := by
     rw [Set.singleton_union]; exact birthDeathKernel_hittingAfter_pair_ne_top hp0 hp hli hir hlr
   have hsum := (birthDeathKernel p).hitBeforeProb_add_symm_eq_one
     MeasurableSet.of_discrete MeasurableSet.of_discrete (Set.disjoint_singleton.mpr hlr.ne) hpair
@@ -778,7 +782,7 @@ theorem reflectingBirthDeathKernel_hittingAfter_pair_ne_top {p : ℕ → ℝ} (h
     (hp_icc : ∀ x, p x ∈ Set.Icc (0 : ℝ) 1) (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1)
     {l i r : ℕ} (hir : i ≤ r) :
     markovChainLaw (Measure.dirac i) (Kernel.reflectingBirthDeathKernel p hp0 hp_icc)
-      {ω | hittingAfter (fun k ω ↦ ω k) ({l, r} : Set ℕ) 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω ({l, r} : Set ℕ) 0 ≠ ⊤} = 1 := by
   rw [markovChainLaw_eq_of_kernel_eq
     (birthDeathKernel_eq_reflectingBirthDeathKernel hp0 hp_icc).symm]
   exact birthDeathKernel_hittingAfter_ne_top_of_mem hp (by simp) hir
@@ -818,11 +822,11 @@ theorem birthDeathKernel_hittingAfter_singleton_ne_top_of_not_summable {p : ℕ 
     (hp0 : p 0 = 1) (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1)
     (hsum : ¬ Summable (birthDeathScaleStep p)) (l i : ℕ) :
     markovChainLaw (Measure.dirac i) (birthDeathKernel p)
-      {ω | hittingAfter (fun k ω ↦ ω k) {l} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {l} 0 ≠ ⊤} = 1 := by
   by_cases hil : i ≤ l
   · exact birthDeathKernel_hittingAfter_ne_top_of_mem hp (Set.mem_singleton l) hil
   · have hli : l < i := not_le.mp hil
-    let E : Set (ℕ → ℕ) := {ω | hittingAfter (fun k ω ↦ ω k) {l} 0 ω ≠ ⊤}
+    let E : Set (ℕ → ℕ) := {ω | Function.hittingAfter ω {l} 0 ≠ ⊤}
     have htend_scale : Tendsto (birthDeathScale p) atTop atTop :=
       (not_summable_iff_tendsto_nat_atTop_of_nonneg
         fun k ↦ (birthDeathScaleStep_pos hp k).le).mp hsum
@@ -873,7 +877,7 @@ theorem reflectingBirthDeathKernel_hittingAfter_singleton_ne_top_of_not_summable
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) (hsum : ¬ Summable (birthDeathScaleStep p))
     (l i : ℕ) :
     markovChainLaw (Measure.dirac i) (Kernel.reflectingBirthDeathKernel p hp0 hp_icc)
-      {ω | hittingAfter (fun k ω ↦ ω k) {l} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {l} 0 ≠ ⊤} = 1 := by
   rw [markovChainLaw_eq_of_kernel_eq
     (birthDeathKernel_eq_reflectingBirthDeathKernel hp0 hp_icc).symm]
   exact birthDeathKernel_hittingAfter_singleton_ne_top_of_not_summable hp0 hp hsum l i
@@ -1024,9 +1028,9 @@ theorem birthDeathPoissonSum_sub_mono {p : ℕ → ℝ} (hp0 : p 0 = 1)
 
 private lemma measurable_stoppedRangeSum (B : ℕ → ℝ) (n : ℕ) :
     Measurable fun ω : ℕ → ℕ ↦
-      ∑ k ∈ Finset.range ((hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0), B (ω k) := by
+      ∑ k ∈ Finset.range ((Function.hittingAfter ω {n} 0).untopD 0), B (ω k) := by
   have hτ_meas : Measurable (fun ω : ℕ → ℕ ↦
-      (hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0) :=
+      (Function.hittingAfter ω {n} 0).untopD 0) :=
     (measurable_of_countable _).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         MeasurableSet.of_discrete).measurable'
@@ -1084,13 +1088,13 @@ private lemma birthDeathClampRight_ae_le {p : ℕ → ℝ} (hp : ∀ i ≥ 1, 0 
 private lemma lintegral_stoppedRangeSum_eq_clampRight {p : ℕ → ℝ}
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) {A : ℕ → ℝ} (hA : 0 ≤ A) {n i : ℕ} (hin : i ≤ n) :
     ∫⁻ ω, ENNReal.ofReal (∑ k ∈ Finset.range
-          ((hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0), A (ω k))
+          ((Function.hittingAfter ω {n} 0).untopD 0), A (ω k))
         ∂(markovChainLaw (Measure.dirac i) (birthDeathKernel p)) =
       ∫⁻ ω, ENNReal.ofReal (∑ k ∈ Finset.range
-            ((hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0), A (ω k))
+            ((Function.hittingAfter ω {n} 0).untopD 0), A (ω k))
           ∂(markovChainLaw (Measure.dirac i) (birthDeathClampRight p n)) := by
   let κ := birthDeathClampRight p n
-  let τ : (ℕ → ℕ) → WithTop ℕ := fun ω ↦ hittingAfter (fun m w ↦ w m) {n} 0 ω
+  let τ : (ℕ → ℕ) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {n} 0
   let Fenn : (ℕ → ℕ) → ℝ≥0∞ := fun ω ↦
     ENNReal.ofReal (∑ k ∈ Finset.range ((τ ω).untopD 0), A (ω k))
   have hFf_meas : Measurable Fenn := (measurable_stoppedRangeSum A n).ennreal_ofReal
@@ -1110,7 +1114,7 @@ private lemma lintegral_stoppedRangeSum_eq_clampRight {p : ℕ → ℝ}
         · subst hxn_eq
           filter_upwards [κ'.ae_eval_zero_mem_of_mem MeasurableSet.of_discrete
             (Set.mem_singleton x)] with ω hω0
-          have h0 : τ ω = 0 := le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hω0)
+          have h0 : τ ω = 0 := le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hω0)
           dsimp only [Henn, Fenn]
           rw [Set.indicator_of_mem (show τ ω ≤ ((0 : ℕ) : WithTop ℕ) by simp [h0]), h0]; simp
         · filter_upwards [κ'.ae_eval_zero_mem_of_mem MeasurableSet.of_discrete
@@ -1126,7 +1130,7 @@ private lemma lintegral_stoppedRangeSum_eq_clampRight {p : ℕ → ℝ}
           rw [lintegral_eq_zero_iff (hH_meas (m + 1))]
           filter_upwards [κ'.ae_eval_zero_mem_of_mem MeasurableSet.of_discrete
             (Set.mem_singleton x)] with ω hω0
-          have h0 : τ ω = 0 := le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hω0)
+          have h0 : τ ω = 0 := le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hω0)
           dsimp only [Henn, Fenn]
           rw [Set.indicator_of_mem (show τ ω ≤ ((m + 1 : ℕ) : WithTop ℕ) by simp [h0]), h0]; simp
         rw [hzero (birthDeathKernel p), hzero κ]
@@ -1204,10 +1208,10 @@ birth-and-death chain started at `i`. -/
 theorem birthDeathPoissonSum_sub_eq_integral {p : ℕ → ℝ} (hp0 : p 0 = 1)
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) {A : ℕ → ℝ} (hA : 0 ≤ A) {n i : ℕ} (hin : i ≤ n) :
     birthDeathPoissonSum p A n - birthDeathPoissonSum p A i =
-      ∫ ω, (∑ k ∈ Finset.range ((hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0), A (ω k))
+      ∫ ω, (∑ k ∈ Finset.range ((Function.hittingAfter ω {n} 0).untopD 0), A (ω k))
         ∂(markovChainLaw (Measure.dirac i) (birthDeathKernel p)) := by
   let κ := birthDeathClampRight p n
-  let τ : (ℕ → ℕ) → WithTop ℕ := fun ω ↦ hittingAfter (fun m w ↦ w m) {n} 0 ω
+  let τ : (ℕ → ℕ) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {n} 0
   let Atrunc : ℕ → ℝ := fun m ↦ if m < n then A m else 0
   let M_A : ℝ := ∑ m ∈ Finset.range n, A m
   have hAt_nn : ∀ m : ℕ, 0 ≤ Atrunc m := fun m ↦ by
@@ -1232,7 +1236,7 @@ theorem birthDeathPoissonSum_sub_eq_integral {p : ℕ → ℝ} (hp0 : p 0 = 1)
         ∂(markovChainLaw (Measure.dirac x) κ) ≤ κ.meanSetHittingTime {n} x := by
       rw [Kernel.meanSetHittingTime_def]; refine lintegral_mono fun ω ↦ ?_
       rw [Real.eNorm_eq_ofReal (Nat.cast_nonneg _)]
-      cases hτ : hittingAfter (fun m w ↦ w m) {n} 0 ω with
+      cases hτ : Function.hittingAfter ω {n} 0 with
       | top => simp [τ, hτ]
       | coe k => dsimp only [τ]; rw [hτ, WithTop.untopD_coe, ENNReal.ofReal_natCast]; exact le_rfl
     exact hlint.trans_lt ((le_iSup (fun y ↦ κ.meanSetHittingTime {n} y) x).trans_lt hmean_lt_top)
@@ -1250,7 +1254,7 @@ theorem birthDeathPoissonSum_sub_eq_integral {p : ℕ → ℝ} (hp0 : p 0 = 1)
     have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac n) κ, Ftrunc ω = 0 := by
       filter_upwards [κ.ae_eval_zero_mem_of_mem MeasurableSet.of_discrete
         (Set.mem_singleton n)] with ω hω0
-      have h0 : τ ω = 0 := le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hω0)
+      have h0 : τ ω = 0 := le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hω0)
       dsimp only [Ftrunc]; rw [h0]; simp
     dsimp only [v]; rw [integral_congr_ae hae, integral_zero]
   have hbind_add : ∀ (μ₁ μ₂ : Measure ℕ), (μ₁ + μ₂).bind κ.markovChainKernel =
@@ -1308,7 +1312,7 @@ theorem birthDeathPoissonSum_sub_eq_integral {p : ℕ → ℝ} (hp0 : p 0 = 1)
           (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
             MeasurableSet.of_discrete).measurable'
       have hcompl : ({ω : ℕ → ℕ | τ ω = ⊤})ᶜ =
-          {ω : ℕ → ℕ | hittingAfter (fun m w ↦ w m) {n} 0 ω ≠ ⊤} := by ext ω; simp [τ]
+          {ω : ℕ → ℕ | Function.hittingAfter ω {n} 0 ≠ ⊤} := by ext ω; simp [τ]
       have hnull : markovChainLaw (Measure.dirac x) κ ((shift ℕ)^[1] ⁻¹' {ω | τ ω = ⊤}) = 0 := by
         rw [markovChainLaw_dirac_shift_one_apply κ x htop_meas,
           lintegral_eq_zero_iff Measurable.of_discrete]
@@ -1358,7 +1362,7 @@ theorem birthDeathPoissonSum_sub_eq_integral {p : ℕ → ℝ} (hp0 : p 0 = 1)
     have hk_lt : k < (τ ω).untopD 0 := Finset.mem_range.mp hk
     have hkne : ω k ≠ n := fun hkn ↦ by
       have hle_k : τ ω ≤ (k : WithTop ℕ) :=
-        hittingAfter_le_of_mem (Nat.zero_le k) (by simpa using hkn)
+        Function.hittingAfter_le_of_mem (Nat.zero_le k) (by simpa using hkn)
       cases hτ : τ ω with
       | top => exact hfin hτ
       | coe t =>
@@ -1395,7 +1399,7 @@ theorem birthDeathPoissonSum_sub_eq_integral_reflectingBirthDeathKernel {p : ℕ
     (hp0 : p 0 = 1) (hp_icc : ∀ x, p x ∈ Set.Icc (0 : ℝ) 1)
     (hp : ∀ i ≥ 1, 0 < p i ∧ p i < 1) {A : ℕ → ℝ} (hA : 0 ≤ A) {n i : ℕ} (hin : i ≤ n) :
     birthDeathPoissonSum p A n - birthDeathPoissonSum p A i =
-      ∫ ω, (∑ k ∈ Finset.range ((hittingAfter (fun m w ↦ w m) {n} 0 ω).untopD 0), A (ω k))
+      ∫ ω, (∑ k ∈ Finset.range ((Function.hittingAfter ω {n} 0).untopD 0), A (ω k))
         ∂(markovChainLaw (Measure.dirac i)
           (Kernel.reflectingBirthDeathKernel p hp0 hp_icc)) := by
   rw [markovChainLaw_eq_of_kernel_eq

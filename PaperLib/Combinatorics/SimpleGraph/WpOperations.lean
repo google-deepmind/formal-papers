@@ -28,6 +28,11 @@ This module continues the structural theory of $\mathbf{W}_p$ graphs on canonica
 * `SimpleGraph.IsWpGraph.exists_pairwiseDisjoint_sup_isNIndepSet`,
   `SimpleGraph.IsWpGraph.exists_pairwiseDisjoint_disjoint_isNIndepSet`
 * `SimpleGraph.isWpGraph_iff_forall_connectedComponent`
+
+## References
+
+* Do Trong Hoang, Vadim E. Levit, Eugen Mandrescu, *Structural properties and characterizations
+  of $\mathbf{W}_{p}$ class*, arXiv:2509.03847 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,7 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
       (by simp only [t, Fintype.card_fin, Fintype.card_coe, G.card_neighborFinset_eq_degree])
   let idxW : Fin t := eNbr.symm ⟨w, (G.mem_neighborFinset v w).mpr hvw⟩
   let A : Fin (t + 1) → Finset V := fun i ↦
-    if h : i.1 < t then {(eNbr ⟨i.1, h⟩).1} else {u}
+    if h : i.val < t then {(eNbr ⟨i.val, h⟩).val} else {u}
   have hAind : ∀ i, G.IsIndepSet (A i : Set V) := by
     intro i; dsimp only [A]; split_ifs <;> simp
   have hAdisj : Pairwise (Disjoint on A) := by
@@ -138,10 +143,10 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
       exact hij (Fin.ext (congrArg (Fin.val : Fin t → ℕ) (eNbr.injective (Subtype.ext heq))))
     · rw [Finset.disjoint_singleton]
       rintro rfl
-      exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨i.1, hi⟩).2)
+      exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨i.val, hi⟩).property)
     · rw [Finset.disjoint_singleton]
       rintro rfl
-      exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨j.1, hj2⟩).2)
+      exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨j.val, hj2⟩).property)
     · exfalso; apply hij; apply Fin.ext; omega
   obtain ⟨S, hSmax, hSdisj, hSsub⟩ := hWt1.2.2 A hAind hAdisj
   let lastIdx : Fin (t + 1) := ⟨t, by omega⟩
@@ -150,27 +155,27 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
     dsimp only [A, lastIdx] at hsub
     rw [dite_eq_right (fun h ↦ (lt_irrefl _ h).elim)] at hsub
     exact Finset.singleton_subset_iff.mp hsub
-  have hnbr_in_S : ∀ k : Fin t, (eNbr k).1 ∈ S ⟨k.1, by omega⟩ := by
+  have hnbr_in_S : ∀ k : Fin t, (eNbr k).val ∈ S ⟨k.val, by omega⟩ := by
     intro k
-    have hsub := hSsub ⟨k.1, by omega⟩
+    have hsub := hSsub ⟨k.val, by omega⟩
     dsimp only [A] at hsub
-    rw [dite_eq_left k.2] at hsub
+    rw [dite_eq_left k.isLt] at hsub
     exact Finset.singleton_subset_iff.mp hsub
   have hno_nbr_in_Slast : ∀ x, G.Adj v x → x ∉ S lastIdx := by
     intro x hvx hxS
     let k : Fin t := eNbr.symm ⟨x, (G.mem_neighborFinset v x).mpr hvx⟩
-    have hxk : (eNbr k).1 = x := by simp [k]
-    have hne : (⟨k.1, by omega⟩ : Fin (t + 1)) ≠ lastIdx := by
+    have hxk : (eNbr k).val = x := by simp [k]
+    have hne : (⟨k.val, by omega⟩ : Fin (t + 1)) ≠ lastIdx := by
       intro h; have := congrArg Fin.val h; dsimp only [lastIdx] at this; omega
-    have hx_in : x ∈ S ⟨k.1, by omega⟩ := by
+    have hx_in : x ∈ S ⟨k.val, by omega⟩ := by
       have hsub := hnbr_in_S k
       rwa [hxk] at hsub
     exact Finset.disjoint_left.mp (hSdisj hne) hx_in hxS
   by_cases hv_Slast : v ∈ S lastIdx
-  · let idxW' : Fin (t + 1) := ⟨idxW.1, by omega⟩
+  · let idxW' : Fin (t + 1) := ⟨idxW.val, by omega⟩
     have hw_SidxW : w ∈ S idxW' := by
       have h1 := hnbr_in_S idxW
-      have h2 : (eNbr idxW).1 = w := by simp [idxW]
+      have h2 : (eNbr idxW).val = w := by simp [idxW]
       rwa [h2] at h1
     let T1 : Finset V := insert v ((S idxW').erase w)
     have hT1_ind : G.IsIndepSet (T1 : Set V) := by
@@ -182,14 +187,14 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
         rw [Finset.mem_coe, Finset.mem_erase] at hb
         intro hvb
         let k : Fin t := eNbr.symm ⟨b, (G.mem_neighborFinset v b).mpr hvb⟩
-        have hbk : (eNbr k).1 = b := by simp [k]
-        have hkne : (⟨k.1, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
+        have hbk : (eNbr k).val = b := by simp [k]
+        have hkne : (⟨k.val, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
           intro h
           have hkeq : k = idxW := Fin.ext (congrArg (Fin.val : Fin (t + 1) → ℕ) h)
           apply hb.1
-          have hbw : (eNbr k).1 = w := by rw [hkeq]; simp [idxW]
+          have hbw : (eNbr k).val = w := by rw [hkeq]; simp [idxW]
           exact hbk.symm.trans hbw
-        have hb_in : b ∈ S ⟨k.1, by omega⟩ := by
+        have hb_in : b ∈ S ⟨k.val, by omega⟩ := by
           have hsub := hnbr_in_S k
           rwa [hbk] at hsub
         exact Finset.disjoint_left.mp (hSdisj hkne) hb_in hb.2
@@ -197,19 +202,19 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
         rw [Finset.mem_coe, Finset.mem_erase] at ha
         intro hab_v
         let k : Fin t := eNbr.symm ⟨a, (G.mem_neighborFinset v a).mpr hab_v.symm⟩
-        have hak : (eNbr k).1 = a := by simp [k]
-        have hkne : (⟨k.1, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
+        have hak : (eNbr k).val = a := by simp [k]
+        have hkne : (⟨k.val, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
           intro h
           have hkeq : k = idxW := Fin.ext (congrArg (Fin.val : Fin (t + 1) → ℕ) h)
           apply ha.1
-          have haw : (eNbr k).1 = w := by rw [hkeq]; simp [idxW]
+          have haw : (eNbr k).val = w := by rw [hkeq]; simp [idxW]
           exact hak.symm.trans haw
-        have ha_in : a ∈ S ⟨k.1, by omega⟩ := by
+        have ha_in : a ∈ S ⟨k.val, by omega⟩ := by
           have hsub := hnbr_in_S k
           rwa [hak] at hsub
         exact Finset.disjoint_left.mp (hSdisj hkne) ha_in ha.2
       · rw [Finset.mem_coe, Finset.mem_erase] at ha hb
-        exact (hSmax idxW').1 ha.2 hb.2 hab
+        exact (hSmax idxW').isIndepSet ha.2 hb.2 hab
     have hu_not_T1 : u ∉ T1 := by
       simp only [T1, Finset.mem_insert, Finset.mem_erase, not_or, not_and]
       refine ⟨huv, fun _ huS ↦ ?_⟩
@@ -218,7 +223,7 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
       exact Finset.disjoint_left.mp (hSdisj hne) huS hu_Slast
     let A' : Fin (t + 1) → Finset V := fun i ↦
       if i = idxW' then T1
-      else if h : i.1 < t then {(eNbr ⟨i.1, h⟩).1}
+      else if h : i.val < t then {(eNbr ⟨i.val, h⟩).val}
       else {u}
     have hA'ind : ∀ i, G.IsIndepSet (A' i : Set V) := by
       intro i
@@ -238,12 +243,13 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
           split_ifs with hj2
           · rw [Finset.disjoint_singleton_right]
             intro hmem
-            have hkne : (⟨j.1, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
+            have hkne : (⟨j.val, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
               intro h; exact hij (Fin.ext (congrArg (Fin.val : Fin (t + 1) → ℕ) h)).symm
             rcases Finset.mem_insert.mp hmem with hveq | hmem'
-            · exact (G.ne_of_adj ((G.mem_neighborFinset v _).mp (eNbr ⟨j.1, hj2⟩).2)) hveq.symm
+            · exact (G.ne_of_adj ((G.mem_neighborFinset v _).mp
+                (eNbr ⟨j.val, hj2⟩).property)) hveq.symm
             · exact Finset.disjoint_left.mp (hSdisj hkne)
-                (hnbr_in_S ⟨j.1, hj2⟩) (Finset.mem_of_mem_erase hmem')
+                (hnbr_in_S ⟨j.val, hj2⟩) (Finset.mem_of_mem_erase hmem')
           · rw [Finset.disjoint_singleton_right]
             exact hu_not_T1
       · by_cases hj : j = idxW'
@@ -252,12 +258,13 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
           split_ifs with hi2
           · rw [Finset.disjoint_singleton_left]
             intro hmem
-            have hkne : (⟨i.1, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
+            have hkne : (⟨i.val, by omega⟩ : Fin (t + 1)) ≠ idxW' := by
               intro h; exact hij (Fin.ext (congrArg (Fin.val : Fin (t + 1) → ℕ) h))
             rcases Finset.mem_insert.mp hmem with hveq | hmem'
-            · exact (G.ne_of_adj ((G.mem_neighborFinset v _).mp (eNbr ⟨i.1, hi2⟩).2)) hveq.symm
+            · exact (G.ne_of_adj ((G.mem_neighborFinset v _).mp
+                (eNbr ⟨i.val, hi2⟩).property)) hveq.symm
             · exact Finset.disjoint_left.mp (hSdisj hkne)
-                (hnbr_in_S ⟨i.1, hi2⟩) (Finset.mem_of_mem_erase hmem')
+                (hnbr_in_S ⟨i.val, hi2⟩) (Finset.mem_of_mem_erase hmem')
           · rw [Finset.disjoint_singleton_left]
             exact hu_not_T1
         · rw [ite_eq_right hi, ite_eq_right hj]
@@ -267,10 +274,10 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
             exact hij (Fin.ext (congrArg (Fin.val : Fin t → ℕ) (eNbr.injective (Subtype.ext heq))))
           · rw [Finset.disjoint_singleton]
             rintro rfl
-            exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨i.1, hi2⟩).2)
+            exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨i.val, hi2⟩).property)
           · rw [Finset.disjoint_singleton]
             rintro rfl
-            exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨j.1, hj3⟩).2)
+            exact hnot_vu ((G.mem_neighborFinset v _).mp (eNbr ⟨j.val, hj3⟩).property)
           · exfalso; apply hij; apply Fin.ext; omega
     obtain ⟨R, hRmax, hRdisj, hRsub⟩ := hWt1.2.2 A' hA'ind hA'disj
     have hu_Rlast : u ∈ R lastIdx := by
@@ -292,18 +299,18 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
     have hno_nbr_Rlast : ∀ x, G.Adj v x → x ∉ R lastIdx := by
       intro x hvx hxR
       let k : Fin t := eNbr.symm ⟨x, (G.mem_neighborFinset v x).mpr hvx⟩
-      have hxk : (eNbr k).1 = x := by simp [k]
-      by_cases hkx : (⟨k.1, by omega⟩ : Fin (t + 1)) = idxW'
+      have hxk : (eNbr k).val = x := by simp [k]
+      by_cases hkx : (⟨k.val, by omega⟩ : Fin (t + 1)) = idxW'
       · have hkeq : k = idxW := Fin.ext (congrArg (Fin.val : Fin (t + 1) → ℕ) hkx)
         have hxw : x = w := hxk.symm.trans (by rw [hkeq]; simp [idxW])
         subst hxw
-        exact (hRmax lastIdx).1 hu_Rlast hxR hwu.ne.symm hwu.symm
-      · have hsub := hRsub ⟨k.1, by omega⟩
+        exact (hRmax lastIdx).isIndepSet hu_Rlast hxR hwu.ne.symm hwu.symm
+      · have hsub := hRsub ⟨k.val, by omega⟩
         dsimp only [A'] at hsub
-        rw [ite_eq_right hkx, dite_eq_left k.2] at hsub
-        have hne : (⟨k.1, by omega⟩ : Fin (t + 1)) ≠ lastIdx := by
+        rw [ite_eq_right hkx, dite_eq_left k.isLt] at hsub
+        have hne : (⟨k.val, by omega⟩ : Fin (t + 1)) ≠ lastIdx := by
           intro h; have := congrArg Fin.val h; dsimp only [lastIdx] at this; omega
-        have hx_in : x ∈ R ⟨k.1, by omega⟩ := by
+        have hx_in : x ∈ R ⟨k.val, by omega⟩ := by
           have hsub' := Finset.singleton_subset_iff.mp hsub
           rwa [hxk] at hsub'
         exact Finset.disjoint_left.mp (hRdisj hne) hx_in hxR
@@ -314,9 +321,9 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
       · exact (hab rfl).elim
       · exact fun hvb ↦ hno_nbr_Rlast b hvb hb
       · exact fun hab_v ↦ hno_nbr_Rlast a hab_v.symm ha
-      · exact (hRmax lastIdx).1 ha hb hab
+      · exact (hRmax lastIdx).isIndepSet ha hb hab
     have hle := hins_ind.card_le_indepNum
-    rw [Finset.card_insert_of_notMem hv_not_Rlast, (hRmax lastIdx).2] at hle
+    rw [Finset.card_insert_of_notMem hv_not_Rlast, (hRmax lastIdx).card_eq] at hle
     omega
   · have hins_ind : G.IsIndepSet ((insert v (S lastIdx) : Finset V) : Set V) := by
       intro a ha b hb hab
@@ -325,9 +332,9 @@ theorem IsWpGraph.le_degree_of_connected_of_ne_top [Finite V] {G : SimpleGraph V
       · exact (hab rfl).elim
       · exact fun hvb ↦ hno_nbr_in_Slast b hvb hb
       · exact fun hab_v ↦ hno_nbr_in_Slast a hab_v.symm ha
-      · exact (hSmax lastIdx).1 ha hb hab
+      · exact (hSmax lastIdx).isIndepSet ha hb hab
     have hle := hins_ind.card_le_indepNum
-    rw [Finset.card_insert_of_notMem hv_Slast, (hSmax lastIdx).2] at hle
+    rw [Finset.card_insert_of_notMem hv_Slast, (hSmax lastIdx).card_eq] at hle
     omega
 
 /-- **Single-vertex localization stability**: If $G \in \mathbf{W}_p$ and $\alpha(G) > 1$, then
@@ -361,7 +368,7 @@ theorem IsWpGraph.localizeVertex [Finite V] {G : SimpleGraph V} {p : ℕ}
       have hx_not_Sx : x ∉ Sx := by
         simp only [Sx, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
         intro u _ hux
-        exact u.2 ((G.mem_closedNeighborSet _ _).mpr (Or.inl hux))
+        exact u.property ((G.mem_closedNeighborSet _ _).mpr (Or.inl hux))
       have hSx_card : Sx.card ≤ p - 1 := by
         rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card]
         exact hle_p1
@@ -389,15 +396,15 @@ theorem IsWpGraph.localizeVertex [Finite V] {G : SimpleGraph V} {p : ℕ}
           (by omega : 1 < (G.deleteVertices (A : Set V)).indepNum)).mp hwc_A ⟨x, hx_not_A⟩
       let eIso := G.localizeDeleteVerticesIso (A : Set V) hx_not_A
       have hα_iso : ((G.localizeVertex x).deleteVertices
-          {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.1 ∈ (A : Set V)}).indepNum =
+          {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.val ∈ (A : Set V)}).indepNum =
           G.indepNum - 1 := by
         rw [← ((G.deleteVertices (A : Set V)).localizeVertex ⟨x, hx_not_A⟩).indepNum_congr eIso,
           hα_Ax, hα_A]
       let delSet : Set {z : V // z ∈ (G.closedNeighborSet x)ᶜ} :=
-        {y | y.1 ∈ (A : Set V)}
+        {y | y.val ∈ (A : Set V)}
       have hemp_del : IsEmpty (delSetᶜ : Set _) := by
-        refine ⟨fun y ↦ y.2 ?_⟩
-        exact Finset.mem_union_left _ (Finset.mem_map.mpr ⟨y.1, Finset.mem_univ y.1, rfl⟩)
+        refine ⟨fun y ↦ y.property ?_⟩
+        exact Finset.mem_union_left _ (Finset.mem_map.mpr ⟨y.val, Finset.mem_univ y.val, rfl⟩)
       have hα0 : ((G.localizeVertex x).deleteVertices delSet).indepNum = 0 := by
         have : IsEmpty (delSetᶜ : Set _) := hemp_del
         obtain ⟨N, hN⟩ := ((G.localizeVertex x).deleteVertices delSet).maximumIndepSet_exists
@@ -412,21 +419,21 @@ theorem IsWpGraph.localizeVertex [Finite V] {G : SimpleGraph V} {p : ℕ}
     have hx_not_A : x ∉ A := by
       simp only [A, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro u _ hux
-      exact u.2 ((G.mem_closedNeighborSet _ _).mpr (Or.inl hux))
+      exact u.property ((G.mem_closedNeighborSet _ _).mpr (Or.inl hux))
     obtain ⟨hwc_A, hα_A⟩ := hG.deleteVertices_isWellCovered_of_card hp2 A hA_card
     obtain ⟨hwc_Ax, hα_Ax⟩ :=
       (isWellCovered_iff_forall_localizeVertex
         (by omega : 1 < (G.deleteVertices (A : Set V)).indepNum)).mp hwc_A ⟨x, hx_not_A⟩
     let eIso := G.localizeDeleteVerticesIso (A : Set V) hx_not_A
     let eSet : (G.localizeVertex x).deleteVertices
-        {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.1 ∈ (A : Set V)} ≃g
+        {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.val ∈ (A : Set V)} ≃g
         (G.localizeVertex x).deleteVertices
           (B : Set {z : V // z ∈ (G.closedNeighborSet x)ᶜ}) :=
       { toFun := fun y ↦
-          ⟨y.1, fun hyB ↦ y.2 (Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y.1, hyB, rfl⟩))⟩
-        invFun := fun y ↦ ⟨y.1, fun hyA ↦ by
+          ⟨y.val, fun hyB ↦ y.property (Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y.val, hyB, rfl⟩))⟩
+        invFun := fun y ↦ ⟨y.val, fun hyA ↦ by
           rcases Finset.mem_map.mp (Finset.mem_coe.mp hyA) with ⟨u, huB, huy⟩
-          exact y.2 (Subtype.ext huy ▸ huB)⟩
+          exact y.property (Subtype.ext huy ▸ huB)⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -491,15 +498,15 @@ theorem IsWpGraph.localize [Finite V] {G : SimpleGraph V} {p : ℕ} (hG : G.IsWp
     let eSingleton : (G.localize (S' : Set V)).localize ({⟨v, hv_loc⟩} :
         Set {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ}) ≃g
         (G.localize (S' : Set V)).localize
-          {x : {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ} | x.1 ∈ ({v} : Set V)} :=
-      { toFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+          {x : {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ} | x.val ∈ ({v} : Set V)} :=
+      { toFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_singleton_iff,
             Subtype.ext_iff, Set.mem_ofPred_eq, comap_adj,
             Function.Embedding.coe_subtype] at hx ⊢
           exact hx⟩
-        invFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+        invFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_singleton_iff,
             Subtype.ext_iff, Set.mem_ofPred_eq, comap_adj,
             Function.Embedding.coe_subtype] at hx ⊢
@@ -509,10 +516,10 @@ theorem IsWpGraph.localize [Finite V] {G : SimpleGraph V} {p : ℕ} (hG : G.IsWp
         map_rel_iff' := Iff.rfl }
     let eTail : G.localize ((S' : Set V) ∪ ({v} : Set V)) ≃g
         G.localize ((insert v S' : Finset V) : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, by
-          have hx := x.2; simp only [Set.mem_compl_iff] at hx ⊢; rwa [← hset_eq]⟩
-        invFun := fun x ↦ ⟨x.1, by
-          have hx := x.2; simp only [Set.mem_compl_iff] at hx ⊢; rwa [hset_eq]⟩
+      { toFun := fun x ↦ ⟨x.val, by
+          have hx := x.property; simp only [Set.mem_compl_iff] at hx ⊢; rwa [← hset_eq]⟩
+        invFun := fun x ↦ ⟨x.val, by
+          have hx := x.property; simp only [Set.mem_compl_iff] at hx ⊢; rwa [hset_eq]⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -549,24 +556,24 @@ theorem IsWpGraph.exists_pairwiseDisjoint_sup_isNIndepSet [Finite V] [DecidableE
     rcases hx1 with ⟨u, hu, rfl⟩
     rcases hx2 with ⟨w, hw, hw_eq⟩
     exact Finset.disjoint_left.mp (hSdisj hij) hu
-      (Subtype.ext (hw_eq.symm : u.1 = w.1) ▸ hw)
+      (Subtype.ext (hw_eq.symm : u.val = w.val) ▸ hw)
   · have hdisj_i : Disjoint A (B i) := by
       rw [Finset.disjoint_left]
       intro x hxA hxB
       simp only [B, Finset.mem_map] at hxB
       rcases hxB with ⟨u, _, rfl⟩
-      exact u.2 ((G.mem_setClosedNeighborSet _ _).mpr (Or.inl hxA))
+      exact u.property ((G.mem_setClosedNeighborSet _ _).mpr (Or.inl hxA))
     refine ⟨hdisj_i, fun a ha b hb hab ↦ ?_, ?_⟩
     · simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe, B, Finset.coe_map,
         Set.mem_image] at ha hb
       rcases ha with haA | ⟨u, hu, rfl⟩ <;> rcases hb with hbA | ⟨w, hw, rfl⟩
       · exact hAind haA hbA hab
       · intro h_aw
-        exact w.2 ((G.mem_setClosedNeighborSet _ _).mpr (Or.inr ⟨a, haA, h_aw⟩))
+        exact w.property ((G.mem_setClosedNeighborSet _ _).mpr (Or.inr ⟨a, haA, h_aw⟩))
       · intro h_ub
-        exact u.2 ((G.mem_setClosedNeighborSet _ _).mpr (Or.inr ⟨b, hbA, h_ub.symm⟩))
-      · exact (hSmax i).1 hu hw (fun h ↦ hab (congrArg Subtype.val h))
-    · rw [Finset.card_union_of_disjoint hdisj_i, Finset.card_map, (hSmax i).2]
+        exact u.property ((G.mem_setClosedNeighborSet _ _).mpr (Or.inr ⟨b, hbA, h_ub.symm⟩))
+      · exact (hSmax i).isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h))
+    · rw [Finset.card_union_of_disjoint hdisj_i, Finset.card_map, (hSmax i).card_eq]
       omega
 
 /-- **Disjoint maximum independent sets avoiding $A$**: If $G \in \mathbf{W}_p$ ($p \ge 2$) and $A$
@@ -591,7 +598,7 @@ theorem IsWpGraph.exists_pairwiseDisjoint_disjoint_isNIndepSet [Finite V] {G : S
   rcases Finset.mem_sdiff.mp hu with ⟨huM, huA⟩
   let lastIdx : Fin p := ⟨p - 1, by omega⟩
   let A' : Fin p → Finset V := fun i ↦
-    if i.1 = 0 then {u} else if i = lastIdx then A else ∅
+    if i.val = 0 then {u} else if i = lastIdx then A else ∅
   have hA'ind : ∀ i, G.IsIndepSet (A' i : Set V) := by
     intro i
     dsimp only [A']
@@ -602,15 +609,15 @@ theorem IsWpGraph.exists_pairwiseDisjoint_disjoint_isNIndepSet [Finite V] {G : S
   have hA'disj : Pairwise (Disjoint on A') := by
     intro i j hij
     dsimp only [Function.onFun, A']
-    by_cases hi0 : i.1 = 0
-    · by_cases hj0 : j.1 = 0
+    by_cases hi0 : i.val = 0
+    · by_cases hj0 : j.val = 0
       · exact (hij (Fin.ext (hi0.trans hj0.symm))).elim
       · rw [ite_eq_left hi0, ite_eq_right hj0]
         split_ifs with hjL
         · exact Finset.disjoint_singleton_left.mpr huA
         · exact Finset.disjoint_empty_right _
     · rw [ite_eq_right hi0]
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · rw [ite_eq_left hj0]
         split_ifs with hiL
         · exact Finset.disjoint_singleton_right.mpr huA
@@ -624,13 +631,13 @@ theorem IsWpGraph.exists_pairwiseDisjoint_disjoint_isNIndepSet [Finite V] {G : S
   obtain ⟨S', hS'max, hS'disj, hS'sub⟩ := hG.2.2 A' hA'ind hA'disj
   have hA_Slast : A ⊆ S' lastIdx := by
     have hsub := hS'sub lastIdx
-    have hne0 : lastIdx.1 ≠ 0 := by dsimp only [lastIdx]; omega
+    have hne0 : lastIdx.val ≠ 0 := by dsimp only [lastIdx]; omega
     dsimp only [A'] at hsub
     rw [ite_eq_right hne0, ite_eq_left rfl] at hsub
     exact hsub
-  refine ⟨fun i ↦ S' ⟨i.1, by omega⟩, fun i ↦ hS'max _, fun i j hij ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨fun i ↦ S' ⟨i.val, by omega⟩, fun i ↦ hS'max _, fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · exact hS'disj (fun h ↦ hij (Fin.ext (congrArg (Fin.val : Fin p → ℕ) h)))
-  · have hne : (⟨i.1, by omega⟩ : Fin p) ≠ lastIdx := by
+  · have hne : (⟨i.val, by omega⟩ : Fin p) ≠ lastIdx := by
       intro h; have := congrArg Fin.val h; dsimp only [lastIdx] at this; omega
     exact Finset.disjoint_of_subset_left hA_Slast (hS'disj hne).symm
 
@@ -677,7 +684,8 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
         · subst hc
           exact (hM_c c₁).isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h))
         · intro hadj
-          exact hc (u.2.symm.trans ((ConnectedComponent.sound (Adj.reachable hadj)).trans w.2))
+          exact hc (u.property.symm.trans ((ConnectedComponent.sound
+              (Adj.reachable hadj)).trans w.property))
       have hMcard : M.card = ∑ c : G.ConnectedComponent, (G.induce c.supp).indepNum := by
         rw [Finset.card_biUnion]
         · simp only [Finset.card_map, fun c ↦ maximumIndepSet_card_eq_indepNum (M_c c) (hM_c c)]
@@ -687,7 +695,8 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
           simp only [Finset.mem_map, Function.Embedding.coeFn_mk] at hx1 hx2
           rcases hx1 with ⟨u, _, rfl⟩
           rcases hx2 with ⟨w, _, hw_eq⟩
-          exact hne (u.2.symm.trans ((congrArg G.connectedComponentMk hw_eq.symm).trans w.2))
+          exact hne (u.property.symm.trans
+              ((congrArg G.connectedComponentMk hw_eq.symm).trans w.property))
       rw [← hMcard]
       exact hMind.card_le_indepNum
   constructor
@@ -710,7 +719,7 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
               (((S i).subtype (fun x ↦ x ∈ d.supp)) : Set _) := by
             intro a ha b hb hab
             rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
-            exact (hSmax i).1 ha hb (fun h ↦ hab (Subtype.ext h))
+            exact (hSmax i).isIndepSet ha hb (fun h ↦ hab (Subtype.ext h))
           exact hind_d.card_le_indepNum
         have hpart : (S i).card =
             ∑ d : G.ConnectedComponent, ((S i).subtype (fun x ↦ x ∈ d.supp)).card := by
@@ -721,7 +730,7 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
           congr 1; ext x; simp
         have hsum_eq : ∑ d : G.ConnectedComponent, ((S i).subtype (fun x ↦ x ∈ d.supp)).card =
             ∑ d : G.ConnectedComponent, (G.induce d.supp).indepNum := by
-          rw [← hpart, (hSmax i).2, hα_sum]
+          rw [← hpart, (hSmax i).card_eq, hα_sum]
         by_contra hne_c
         have hlt_c : ((S i).subtype (fun x ↦ x ∈ c.supp)).card < (G.induce c.supp).indepNum :=
           Nat.lt_of_le_of_ne (hle_d c) hne_c
@@ -753,12 +762,12 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
       simp only [A, Finset.mem_map, Function.Embedding.coeFn_mk] at hx1 hx2
       rcases hx1 with ⟨u, hu, rfl⟩
       rcases hx2 with ⟨w, hw, hw_eq⟩
-      exact Finset.disjoint_left.mp (hAdisj hij) hu (Subtype.ext (hw_eq.symm : u.1 = w.1) ▸ hw)
+      exact Finset.disjoint_left.mp (hAdisj hij) hu (Subtype.ext (hw_eq.symm : u.val = w.val) ▸ hw)
     obtain ⟨S, hSmax, hSdisj, hSsub⟩ := hG.2.2 A hA_ind_G hA_disj_G
     refine ⟨fun i ↦ (S i).subtype (fun x ↦ x ∈ c.supp), fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
     · refine ⟨fun a ha b hb hab ↦ ?_, ?_⟩
       · rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
-        exact (hSmax i).1 ha hb (fun h ↦ hab (Subtype.ext h))
+        exact (hSmax i).isIndepSet ha hb (fun h ↦ hab (Subtype.ext h))
       · have hle_d : ∀ d : G.ConnectedComponent,
             ((S i).subtype (fun x ↦ x ∈ d.supp)).card ≤ (G.induce d.supp).indepNum := by
           intro d
@@ -766,7 +775,7 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
               (((S i).subtype (fun x ↦ x ∈ d.supp)) : Set _) := by
             intro a ha b hb hab
             rw [Finset.mem_coe, Finset.mem_subtype] at ha hb
-            exact (hSmax i).1 ha hb (fun h ↦ hab (Subtype.ext h))
+            exact (hSmax i).isIndepSet ha hb (fun h ↦ hab (Subtype.ext h))
           exact hind_d.card_le_indepNum
         have hpart : (S i).card =
             ∑ d : G.ConnectedComponent, ((S i).subtype (fun x ↦ x ∈ d.supp)).card := by
@@ -777,7 +786,7 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
           congr 1; ext x; simp
         have hsum_eq : ∑ d : G.ConnectedComponent, ((S i).subtype (fun x ↦ x ∈ d.supp)).card =
             ∑ d : G.ConnectedComponent, (G.induce d.supp).indepNum := by
-          rw [← hpart, (hSmax i).2, hα_sum]
+          rw [← hpart, (hSmax i).card_eq, hα_sum]
         by_contra hne_c
         have hlt_c : ((S i).subtype (fun x ↦ x ∈ c.supp)).card < (G.induce c.supp).indepNum :=
           Nat.lt_of_le_of_ne (hle_d c) hne_c
@@ -796,7 +805,7 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
       have hle := (hc (G.connectedComponentMk v₀)).le_natCard
       have hemb : {x : V // x ∈ (G.connectedComponentMk v₀).supp} ↪ V :=
         ⟨Subtype.val, Subtype.val_injective⟩
-      exact hle.trans (Nat.card_le_card_of_injective hemb.1 hemb.2)
+      exact hle.trans (Nat.card_le_card_of_injective hemb.toFun hemb.inj')
     refine ⟨hp, hcardV, fun A hAind hAdisj ↦ ?_⟩
     choose S_c hS_c_max hS_c_disj hS_c_sub using fun c : G.ConnectedComponent ↦
       (hc c).2.2
@@ -819,19 +828,21 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
       rcases hb with ⟨c₂, w, hw, rfl⟩
       by_cases hceq : c₁ = c₂
       · subst hceq
-        exact (hS_c_max c₁ i).1 hu hw (fun h ↦ hab (congrArg Subtype.val h))
+        exact (hS_c_max c₁ i).isIndepSet hu hw (fun h ↦ hab (congrArg Subtype.val h))
       · intro hadj
-        exact hceq (u.2.symm.trans ((ConnectedComponent.sound (Adj.reachable hadj)).trans w.2))
+        exact hceq (u.property.symm.trans ((ConnectedComponent.sound
+            (Adj.reachable hadj)).trans w.property))
     · dsimp only [S]
       rw [Finset.card_biUnion]
-      · simp only [Finset.card_map, fun c ↦ (hS_c_max c i).2, hα_sum]
+      · simp only [Finset.card_map, fun c ↦ (hS_c_max c i).card_eq, hα_sum]
       · intro c₁ _ c₂ _ hne
         rw [Function.onFun, Finset.disjoint_left]
         intro x hx1 hx2
         simp only [Finset.mem_map, Function.Embedding.coeFn_mk] at hx1 hx2
         rcases hx1 with ⟨u, _, rfl⟩
         rcases hx2 with ⟨w, _, hw_eq⟩
-        exact hne (u.2.symm.trans ((congrArg G.connectedComponentMk hw_eq.symm).trans w.2))
+        exact hne (u.property.symm.trans
+            ((congrArg G.connectedComponentMk hw_eq.symm).trans w.property))
     · rw [Function.onFun, Finset.disjoint_left]
       intro x hx1 hx2
       simp only [S, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_map,
@@ -839,10 +850,10 @@ theorem isWpGraph_iff_forall_connectedComponent [Finite V] [Nonempty V] (G : Sim
       rcases hx1 with ⟨c₁, u, hu, rfl⟩
       rcases hx2 with ⟨c₂, w, hw, hw_eq⟩
       have hceq : c₁ = c₂ :=
-        u.2.symm.trans ((congrArg G.connectedComponentMk hw_eq.symm).trans w.2)
+        u.property.symm.trans ((congrArg G.connectedComponentMk hw_eq.symm).trans w.property)
       subst hceq
       exact Finset.disjoint_left.mp (hS_c_disj c₁ hij) hu
-        (Subtype.ext (hw_eq.symm : u.1 = w.1) ▸ hw)
+        (Subtype.ext (hw_eq.symm : u.val = w.val) ▸ hw)
     · simp only [S, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_map,
         Function.Embedding.coeFn_mk, true_and]
       refine ⟨G.connectedComponentMk x, ⟨x, rfl⟩, ?_, rfl⟩

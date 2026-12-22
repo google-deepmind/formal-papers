@@ -55,6 +55,11 @@ level-$\ell$ $\ell_1$-Fourier growth consequences:
 - `BooleanFunction.discreteBohnenblustHilleConst_one_eq_exp_sqrt_log`,
   `BooleanFunction.not_forall_discreteBohnenblustHilleConst_le_exp_of_nonpos`: degree-one base
   case and $\kappa > 0$ sharpness counterexample.
+
+## References
+
+* Alexandros Eskenazis, Paata Ivanisvili, *Learning low-degree functions from a logarithmic
+  number of random queries*, arXiv:2109.10162 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ private lemma discreteBohnenblustHilleConst_le_exp_of_lt {d : ℕ} (hd1 : 1 ≤ 
 private lemma six_le_log_of_le {d : ℕ} (hd : 1296 ≤ d) : (6 : ℝ) ≤ Real.log (d : ℝ) := by
   have hexp1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hexp6 : Real.exp 6 < (1296 : ℝ) := by
-    rw [show (6 : ℝ) = ((6 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (6 : ℝ) = ((6 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     calc (Real.exp 1) ^ 6
         < (3 : ℝ) ^ 6 := pow_lt_pow_left₀ hexp1 (Real.exp_pos 1).le (by norm_num)
       _ < (1296 : ℝ) := by norm_num
@@ -440,7 +445,7 @@ private lemma abs_fourierCoeff_empty_le_norm {n : ℕ} (f : Ω[Fin n] → ℝ) :
     rw [fullMultilinearEval_def, Finset.sum_eq_single (∅ : Finset (Fin n))]
     · simp
     · intro S _ hSne
-      obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hSne
+      obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hSne
       rw [Finset.prod_eq_zero hi (by simp), mul_zero]
     · simp
   rw [← hfm, norm_eq_of_fintype Pi.instFintype instFintypeBoolCube f]
@@ -529,7 +534,7 @@ private lemma discreteBohnenblustHilleConst_le_exp_nine_of_ge {d : ℕ} (hd : 12
   have hd_three_k : (d : ℝ) ^ (3 * k) ≤ Real.exp (3 * u) := by
     calc (d : ℝ) ^ (3 * k)
         = (Real.exp (Real.log (d : ℝ))) ^ (3 * k) := by rw [Real.exp_log hd_pos]
-      _ = Real.exp (((3 * k : ℕ) : ℝ) * Real.log (d : ℝ)) := by rw [Real.exp_nat_mul]
+      _ = Real.exp (((3 * k : ℕ) : ℝ) * Real.log (d : ℝ)) := by rw [Real.exp_natCast_mul]
       _ = Real.exp (3 * ((k : ℝ) * Real.log (d : ℝ))) := by push_cast; ring_nf
       _ ≤ Real.exp (3 * u) := Real.exp_le_exp.mpr (by linarith)
   refine discreteBohnenblustHilleConst_le_of_forall (by positivity) fun {n} _ f hf ↦ ?_
@@ -614,7 +619,8 @@ private lemma discreteBohnenblustHilleConst_le_exp_nine_of_ge {d : ℕ} (hd : 12
               _ ≤ 2 * u := by linarith
           calc ((1 - r)⁻¹) ^ (d - k)
               ≤ (Real.exp (2 * r)) ^ (d - k) := pow_le_pow_left₀ (by positivity) h1e _
-            _ = Real.exp (((d - k : ℕ) : ℝ) * (2 * r)) := (Real.exp_nat_mul (2 * r) (d - k)).symm
+            _ = Real.exp (((d - k : ℕ) : ℝ) * (2 * r)) :=
+                (Real.exp_natCast_mul (d - k) (2 * r)).symm
             _ ≤ Real.exp (2 * u) := Real.exp_le_exp.mpr he2
         have hfac2 :
             (TauCeti.bhExponent k - 1) ^ (-(((d - k : ℕ) : ℝ) / 2)) ≤ Real.exp (2 * u) := by
@@ -742,7 +748,7 @@ private lemma discreteBohnenblustHilleConst_le_exp_nine_of_ge {d : ℕ} (hd : 12
     have hd1_sq : (d : ℝ) + 1 ≤ (d : ℝ) ^ 2 := by nlinarith
     have hdsq_exp : (d : ℝ) ^ 2 = Real.exp (2 * Real.log (d : ℝ)) := by
       rw [show (2 : ℝ) * Real.log (d : ℝ) = ((2 : ℕ) : ℝ) * Real.log (d : ℝ) by norm_num,
-        Real.exp_nat_mul, Real.exp_log hd_pos]
+        Real.exp_natCast_mul, Real.exp_log hd_pos]
     exact hd1_rpow.trans (hd1_sq.trans (hdsq_exp ▸ Real.exp_le_exp.mpr (by linarith)))
   calc (∑ S : Finset (Fin n), |fourierCoeff f S| ^ TauCeti.bhExponent d) ^
           (1 / TauCeti.bhExponent d)

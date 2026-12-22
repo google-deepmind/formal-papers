@@ -63,6 +63,12 @@ Hilbert-space-valued Carathéodory mappings indexed by a pseudometric space:
 - Separation witnesses:
   `ProbabilityTheory.exists_nontrivial_saaHilbertAvg_chaining_witness`,
   `ProbabilityTheory.exists_nontrivial_coveringEntropyENNIntegrand_eq_top`.
+
+## References
+
+* Olena Melnikov, Johannes Milz, *Convergence Rates for Ensemble-Based Solutions to Optimal
+  Control of Uncertain Dynamical Systems*, arXiv:2407.18182 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -358,11 +364,11 @@ private lemma chaining_core_enorm_bound {P : Measure Ω} [IsProbabilityMeasure P
     (hdiam : ∀ x ∈ C, ∀ y ∈ C, dist x y ≤ D₁)
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     {σ : ℝ≥0}
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤) :
     ∃ (D_sub : Set C) (Δ : ℕ → Ω → ℝ),
       D_sub.Countable ∧ D_sub.Nonempty ∧
-      (∀ x : C, ∃ seq : ℕ → D_sub, Tendsto (fun n ↦ (seq n : C).1) atTop (𝓝[C] x.1)) ∧
+      (∀ x : C, ∃ seq : ℕ → D_sub, Tendsto (fun n ↦ (seq n : C).val) atTop (𝓝[C] x.val)) ∧
       (∀ m ω, 0 ≤ Δ m ω) ∧
       (∀ m, Integrable (Δ m) P) ∧
       (∀ ω, ∀ x ∈ C, ‖G x ω‖ₑ ≤ ‖G x₀ ω‖ₑ + ∑' m : ℕ, ENNReal.ofReal (Δ m ω)) ∧
@@ -417,8 +423,8 @@ private lemma chaining_core_enorm_bound {P : Measure Ω} [IsProbabilityMeasure P
     have hzC : z ∈ C := hCk_sub (m + 1) hz
     obtain ⟨hπC_mem, hdist⟩ := hπk_spec m z hzC
     have hπC : πk m z ∈ C := hCk_sub m hπC_mem
-    have hnnd : nndist z (πk m z) ≤ Real.toNNReal (D₁ / 2 ^ m) := by
-      rw [← NNReal.coe_le_coe, coe_nndist, Real.coe_toNNReal _ (by positivity)]
+    have hnnd : nnDist z (πk m z) ≤ Real.toNNReal (D₁ / 2 ^ m) := by
+      rw [← NNReal.coe_le_coe, coe_nnDist, Real.coe_toNNReal _ (by positivity)]
       exact hdist
     exact (hG_cosh z hzC (πk m z) hπC).mono (mul_le_mul_of_nonneg_left hnnd σ.coe_nonneg)
   have hΔ_int : ∀ m, Integrable (Δ m) P := fun m ↦
@@ -549,16 +555,16 @@ private lemma chaining_core_enorm_bound {P : Measure Ω} [IsProbabilityMeasure P
         gcongr
         exact Set.iUnion_subset hIm_sub
   let D_raw : Set Y₁ := ⋃ k : ℕ, {z : Y₁ | z ∈ Ck k}
-  let D_sub : Set C := {x : C | x.1 ∈ D_raw}
+  let D_sub : Set C := {x : C | x.val ∈ D_raw}
   have hD_count : D_sub.Countable :=
     (Set.countable_iUnion fun k ↦ (Ck k).countable_toSet).preimage Subtype.val_injective
   have hD_ne : D_sub.Nonempty :=
     ⟨⟨x₀, hx₀⟩, Set.mem_iUnion.mpr ⟨0, Finset.mem_singleton_self x₀⟩⟩
   have hD_dense : ∀ x : C, ∃ seq : ℕ → D_sub,
-      Tendsto (fun n ↦ (seq n : C).1) atTop (𝓝[C] x.1) := fun x ↦
-    ⟨fun n ↦ ⟨⟨πk (n + 1) x.1, hCk_sub (n + 1) (hπk_spec (n + 1) x.1 x.2).1⟩,
-      Set.mem_iUnion.mpr ⟨n + 1, (hπk_spec (n + 1) x.1 x.2).1⟩⟩,
-      htend_π x.1 x.2⟩
+      Tendsto (fun n ↦ (seq n : C).val) atTop (𝓝[C] x.val) := fun x ↦
+    ⟨fun n ↦ ⟨⟨πk (n + 1) x.val, hCk_sub (n + 1) (hπk_spec (n + 1) x.val x.property).1⟩,
+      Set.mem_iUnion.mpr ⟨n + 1, (hπk_spec (n + 1) x.val x.property).1⟩⟩,
+      htend_π x.val x.property⟩
   exact ⟨D_sub, Δ, hD_count, hD_ne, hD_dense, hΔ_nonneg, hΔ_int, hpt_enorm, hlinteg_le⟩
 
 /-- **Extended-real Banach-valued multiscale chaining bound.**
@@ -573,8 +579,8 @@ theorem lintegral_iSup_enorm_le_of_hasSubgaussianCosh {P : Measure Ω} [IsProbab
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas₀ : AEStronglyMeasurable (G x₀) P) {σ : ℝ≥0}
     (hσ : 0 < σ ∨ ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P) :
-    ∫⁻ ω, (⨆ x : C, ‖G x.1 ω‖ₑ) ∂P ≤
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P) :
+    ∫⁻ ω, (⨆ x : C, ‖G x.val ω‖ₑ) ∂P ≤
       (∫⁻ ω, ‖G x₀ ω‖ₑ ∂P) +
         ENNReal.ofReal (4 * Real.sqrt 2 * (σ : ℝ)) *
           ∫⁻ ε in Set.Ioc 0 (D₁ / 2), coveringEntropyENNIntegrand C ε := by
@@ -584,10 +590,10 @@ theorem lintegral_iSup_enorm_le_of_hasSubgaussianCosh {P : Measure Ω} [IsProbab
       exact (Metric.edist_le_ediam_of_mem hx hy).trans hediam
     obtain ⟨_, Δ, _, _, _, _, _, hpt_enorm, hlinteg_le⟩ :=
       chaining_core_enorm_bound hx₀ hD₁ hdiam hG_cont hG_cosh hcov
-    have hsup_le : ∀ ω, (⨆ x : C, ‖G x.1 ω‖ₑ) ≤
+    have hsup_le : ∀ ω, (⨆ x : C, ‖G x.val ω‖ₑ) ≤
         ‖G x₀ ω‖ₑ + ∑' m : ℕ, ENNReal.ofReal (Δ m ω) := fun ω ↦
-      iSup_le fun x ↦ hpt_enorm ω x.1 x.2
-    calc ∫⁻ ω, (⨆ x : C, ‖G x.1 ω‖ₑ) ∂P
+      iSup_le fun x ↦ hpt_enorm ω x.val x.property
+    calc ∫⁻ ω, (⨆ x : C, ‖G x.val ω‖ₑ) ∂P
       _ ≤ ∫⁻ ω, (‖G x₀ ω‖ₑ + ∑' m : ℕ, ENNReal.ofReal (Δ m ω)) ∂P := lintegral_mono hsup_le
       _ = (∫⁻ ω, ‖G x₀ ω‖ₑ ∂P) + ∫⁻ ω, (∑' m : ℕ, ENNReal.ofReal (Δ m ω)) ∂P :=
         lintegral_add_left' hG_meas₀.eNorm _
@@ -623,8 +629,8 @@ theorem lintegral_iSup_enorm_le_of_hasSubgaussianCosh_one {P : Measure Ω}
     (hediam : Metric.ediam C ≤ ENNReal.ofReal D₁)
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas₀ : AEStronglyMeasurable (G x₀) P)
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (nndist x y) P) :
-    ∫⁻ ω, (⨆ x : C, ‖G x.1 ω‖ₑ) ∂P ≤
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (nnDist x y) P) :
+    ∫⁻ ω, (⨆ x : C, ‖G x.val ω‖ₑ) ∂P ≤
       (∫⁻ ω, ‖G x₀ ω‖ₑ ∂P) +
         ENNReal.ofReal (4 * Real.sqrt 2) *
           ∫⁻ ε in Set.Ioc 0 (D₁ / 2), coveringEntropyENNIntegrand C ε := by
@@ -637,12 +643,12 @@ private lemma bddAbove_and_integrable_and_integral_iSup_norm_aux {P : Measure Ω
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas : ∀ x ∈ C, AEStronglyMeasurable (G x) P)
     (hint₀ : Integrable (G x₀) P) {σ : ℝ≥0}
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
     (∀ᵐ ω ∂P, BddAbove ((fun x ↦ ‖G x ω‖) '' C)) ∧
-      Integrable (fun ω ↦ ⨆ x : C, ‖G x.1 ω‖) P ∧
-      ∫ ω, (⨆ x : C, ‖G x.1 ω‖) ∂P ≤
+      Integrable (fun ω ↦ ⨆ x : C, ‖G x.val ω‖) P ∧
+      ∫ ω, (⨆ x : C, ‖G x.val ω‖) ∂P ≤
         ∫ ω, ‖G x₀ ω‖ ∂P +
           4 * Real.sqrt 2 * (σ : ℝ) * ∫ ε in (0 : ℝ)..(D₁ / 2), coveringEntropyIntegrand C ε := by
   have hC_bdd : Bornology.IsBounded C :=
@@ -693,62 +699,62 @@ private lemma bddAbove_and_integrable_and_integral_iSup_norm_aux {P : Measure Ω
   have : Nonempty C := ⟨⟨x₀, hx₀⟩⟩
   have : Nonempty D_sub := hD_ne.to_subtype
   have : Countable D_sub := hD_count.to_subtype
-  let f_count : Ω → ℝ := fun ω ↦ (⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖).toReal
+  let f_count : Ω → ℝ := fun ω ↦ (⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖).toReal
   have hf_count_meas : AEStronglyMeasurable f_count P := by
-    let hy : ∀ y : D_sub, AEMeasurable (fun ω ↦ ENNReal.ofReal ‖G y.1.1 ω‖) P :=
-      fun y ↦ (hG_meas y.1.1 y.1.2).norm.aemeasurable.ennreal_ofReal
+    let hy : ∀ y : D_sub, AEMeasurable (fun ω ↦ ENNReal.ofReal ‖G y.val.val ω‖) P :=
+      fun y ↦ (hG_meas y.val.val y.val.property).norm.aemeasurable.ennreal_ofReal
     have hmk_meas : Measurable (fun ω ↦ ⨆ y : D_sub, (hy y).mk _ ω) :=
       Measurable.iSup fun y ↦ (hy y).measurable_mk
     have hmk_ae : (fun ω ↦ ⨆ y : D_sub, (hy y).mk _ ω) =ᵐ[P]
-        fun ω ↦ ⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖ := by
+        fun ω ↦ ⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖ := by
       filter_upwards [ae_all_iff.mpr fun y ↦ (hy y).ae_eq_mk] with ω hω
       exact iSup_congr fun y ↦ (hω y).symm
     exact ENNReal.measurable_toReal.aestronglyMeasurable.comp_aemeasurable
       (hmk_meas.aemeasurable.congr hmk_ae)
-  have hae_eq_sup : (fun ω ↦ ⨆ x : C, ‖G x.1 ω‖) =ᵐ[P] f_count := by
+  have hae_eq_sup : (fun ω ↦ ⨆ x : C, ‖G x.val ω‖) =ᵐ[P] f_count := by
     filter_upwards [hae_fin] with ω hfin
     let Mω : ℝ := ‖G x₀ ω‖ + (S_enn ω).toReal
-    have hbdd_C : BddAbove (Set.range (fun x : C ↦ ‖G x.1 ω‖)) :=
-      ⟨Mω, by rintro _ ⟨x, rfl⟩; exact hpt_real ω hfin x.1 x.2⟩
-    have hsup_enn_le : (⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖) ≤ ENNReal.ofReal Mω :=
-      iSup_le fun y ↦ ENNReal.ofReal_le_ofReal (hpt_real ω hfin y.1.1 y.1.2)
-    have hsup_enn_ne_top : (⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖) ≠ ⊤ :=
+    have hbdd_C : BddAbove (Set.range (fun x : C ↦ ‖G x.val ω‖)) :=
+      ⟨Mω, by rintro _ ⟨x, rfl⟩; exact hpt_real ω hfin x.val x.property⟩
+    have hsup_enn_le : (⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖) ≤ ENNReal.ofReal Mω :=
+      iSup_le fun y ↦ ENNReal.ofReal_le_ofReal (hpt_real ω hfin y.val.val y.val.property)
+    have hsup_enn_ne_top : (⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖) ≠ ⊤ :=
       (hsup_enn_le.trans_lt ENNReal.ofReal_lt_top).ne
     apply le_antisymm
     · refine ciSup_le fun x ↦ ?_
       obtain ⟨seq, hseq⟩ := hD_dense x
-      have htend_norm : Tendsto (fun n ↦ ‖G (seq n : C).1 ω‖) atTop (𝓝 ‖G x.1 ω‖) :=
-        ((hG_cont ω x.1 x.2).norm.tendsto).comp hseq
+      have htend_norm : Tendsto (fun n ↦ ‖G (seq n : C).val ω‖) atTop (𝓝 ‖G x.val ω‖) :=
+        ((hG_cont ω x.val x.property).norm.tendsto).comp hseq
       refine le_of_tendsto' htend_norm fun n ↦ ?_
-      have hle_enn : ENNReal.ofReal ‖G (seq n : C).1 ω‖ ≤
-          ⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖ :=
-        le_iSup (fun y : D_sub ↦ ENNReal.ofReal ‖G y.1.1 ω‖) (seq n)
+      have hle_enn : ENNReal.ofReal ‖G (seq n : C).val ω‖ ≤
+          ⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖ :=
+        le_iSup (fun y : D_sub ↦ ENNReal.ofReal ‖G y.val.val ω‖) (seq n)
       have htr := ENNReal.toReal_mono hsup_enn_ne_top hle_enn
       rwa [ENNReal.toReal_ofReal (norm_nonneg _)] at htr
     · dsimp [f_count]
-      have hsup_le_ofReal : (⨆ y : D_sub, ENNReal.ofReal ‖G y.1.1 ω‖) ≤
-          ENNReal.ofReal (⨆ x : C, ‖G x.1 ω‖) :=
-        iSup_le fun y ↦ ENNReal.ofReal_le_ofReal (le_ciSup hbdd_C y.1)
-      have hsup_nn : 0 ≤ ⨆ x : C, ‖G x.1 ω‖ :=
+      have hsup_le_ofReal : (⨆ y : D_sub, ENNReal.ofReal ‖G y.val.val ω‖) ≤
+          ENNReal.ofReal (⨆ x : C, ‖G x.val ω‖) :=
+        iSup_le fun y ↦ ENNReal.ofReal_le_ofReal (le_ciSup hbdd_C y.val)
+      have hsup_nn : 0 ≤ ⨆ x : C, ‖G x.val ω‖ :=
         (norm_nonneg (G x₀ ω)).trans (le_ciSup hbdd_C ⟨x₀, hx₀⟩)
       exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hsup_le_ofReal).trans_eq
         (ENNReal.toReal_ofReal hsup_nn)
-  have hsup_meas : AEStronglyMeasurable (fun ω ↦ ⨆ x : C, ‖G x.1 ω‖) P :=
+  have hsup_meas : AEStronglyMeasurable (fun ω ↦ ⨆ x : C, ‖G x.val ω‖) P :=
     hf_count_meas.congr hae_eq_sup.symm
   have hae_sup_bound : ∀ᵐ ω ∂P,
-      0 ≤ (⨆ x : C, ‖G x.1 ω‖) ∧ (⨆ x : C, ‖G x.1 ω‖) ≤ ‖G x₀ ω‖ + (S_enn ω).toReal := by
+      0 ≤ (⨆ x : C, ‖G x.val ω‖) ∧ (⨆ x : C, ‖G x.val ω‖) ≤ ‖G x₀ ω‖ + (S_enn ω).toReal := by
     filter_upwards [hae_fin] with ω hfin
-    have hbdd_C : BddAbove (Set.range (fun x : C ↦ ‖G x.1 ω‖)) :=
-      ⟨‖G x₀ ω‖ + (S_enn ω).toReal, by rintro _ ⟨x, rfl⟩; exact hpt_real ω hfin x.1 x.2⟩
+    have hbdd_C : BddAbove (Set.range (fun x : C ↦ ‖G x.val ω‖)) :=
+      ⟨‖G x₀ ω‖ + (S_enn ω).toReal, by rintro _ ⟨x, rfl⟩; exact hpt_real ω hfin x.val x.property⟩
     exact ⟨(norm_nonneg (G x₀ ω)).trans (le_ciSup hbdd_C ⟨x₀, hx₀⟩),
-      ciSup_le fun x ↦ hpt_real ω hfin x.1 x.2⟩
+      ciSup_le fun x ↦ hpt_real ω hfin x.val x.property⟩
   have hdom_int : Integrable (fun ω ↦ ‖G x₀ ω‖ + (S_enn ω).toReal) P :=
     Integrable.add hint₀.norm hS_toReal_int
-  have hsup_int : Integrable (fun ω ↦ ⨆ x : C, ‖G x.1 ω‖) P :=
+  have hsup_int : Integrable (fun ω ↦ ⨆ x : C, ‖G x.val ω‖) P :=
     Integrable.mono' hdom_int hsup_meas
       (hae_sup_bound.mono fun _ hω ↦ (Real.norm_of_nonneg hω.1).trans_le hω.2)
   refine ⟨hae_bdd, hsup_int, ?_⟩
-  calc ∫ ω, (⨆ x : C, ‖G x.1 ω‖) ∂P
+  calc ∫ ω, (⨆ x : C, ‖G x.val ω‖) ∂P
     _ ≤ ∫ ω, (‖G x₀ ω‖ + (S_enn ω).toReal) ∂P :=
       integral_mono_ae hsup_int hdom_int (hae_sup_bound.mono fun _ h ↦ h.2)
     _ = ∫ ω, ‖G x₀ ω‖ ∂P + ∫ ω, (S_enn ω).toReal ∂P := integral_add hint₀.norm hS_toReal_int
@@ -765,7 +771,7 @@ theorem bddAbove_ae_norm_of_hasSubgaussianCosh {P : Measure Ω} [IsProbabilityMe
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas : ∀ x ∈ C, AEStronglyMeasurable (G x) P)
     (hint₀ : Integrable (G x₀) P) {σ : ℝ≥0}
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
     ∀ᵐ ω ∂P, BddAbove ((fun x ↦ ‖G x ω‖) '' C) :=
@@ -779,10 +785,10 @@ theorem integrable_iSup_norm_of_hasSubgaussianCosh {P : Measure Ω} [IsProbabili
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas : ∀ x ∈ C, AEStronglyMeasurable (G x) P)
     (hint₀ : Integrable (G x₀) P) {σ : ℝ≥0}
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
-    Integrable (fun ω ↦ ⨆ x : C, ‖G x.1 ω‖) P :=
+    Integrable (fun ω ↦ ⨆ x : C, ‖G x.val ω‖) P :=
   (bddAbove_and_integrable_and_integral_iSup_norm_aux hx₀ hD₁ hdiam hG_cont hG_meas hint₀
     hG_cosh hcov hent).2.1
 
@@ -800,10 +806,10 @@ theorem integral_iSup_norm_le_of_hasSubgaussianCosh {P : Measure Ω} [IsProbabil
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas : ∀ x ∈ C, AEStronglyMeasurable (G x) P)
     (hint₀ : Integrable (G x₀) P) {σ : ℝ≥0}
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
-    ∫ ω, (⨆ x : C, ‖G x.1 ω‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖G x.val ω‖) ∂P ≤
       ∫ ω, ‖G x₀ ω‖ ∂P +
         4 * Real.sqrt 2 * (σ : ℝ) * ∫ ε in (0 : ℝ)..(D₁ / 2), coveringEntropyIntegrand C ε :=
   (bddAbove_and_integrable_and_integral_iSup_norm_aux hx₀ hD₁ hdiam hG_cont hG_meas hint₀
@@ -816,10 +822,10 @@ theorem integral_iSup_norm_le_of_hasSubgaussianCosh_one {P : Measure Ω}
     {G : Y₁ → Ω → Y₂} (hG_cont : ∀ ω, ContinuousOn (fun x ↦ G x ω) C)
     (hG_meas : ∀ x ∈ C, AEStronglyMeasurable (G x) P)
     (hint₀ : Integrable (G x₀) P)
-    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (nndist x y) P)
+    (hG_cosh : ∀ x ∈ C, ∀ y ∈ C, HasSubgaussianCosh (fun ω ↦ G x ω - G y ω) (nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
-    ∫ ω, (⨆ x : C, ‖G x.1 ω‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖G x.val ω‖) ∂P ≤
       ∫ ω, ‖G x₀ ω‖ ∂P +
         4 * Real.sqrt 2 * ∫ ε in (0 : ℝ)..(D₁ / 2), coveringEntropyIntegrand C ε := by
   simpa using integral_iSup_norm_le_of_hasSubgaussianCosh hx₀ hD₁ hdiam hG_cont hG_meas hint₀
@@ -835,10 +841,10 @@ theorem integral_iSup_norm_comp_le_of_hasSubgaussianCosh {Ξ : Type*} [Measurabl
     (hG_meas : ∀ x ∈ C, StronglyMeasurable (fun z ↦ G₀ x z))
     (hint₀ : Integrable (fun ω ↦ G₀ x₀ (ξ ω)) P) {σ : ℝ≥0}
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
-      HasSubgaussianCosh (fun ω ↦ G₀ x (ξ ω) - G₀ y (ξ ω)) (σ * nndist x y) P)
+      HasSubgaussianCosh (fun ω ↦ G₀ x (ξ ω) - G₀ y (ξ ω)) (σ * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D₁ / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D₁ / 2)) :
-    ∫ ω, (⨆ x : C, ‖G₀ x.1 (ξ ω)‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖G₀ x.val (ξ ω)‖) ∂P ≤
       ∫ ω, ‖G₀ x₀ (ξ ω)‖ ∂P +
         4 * Real.sqrt 2 * (σ : ℝ) * ∫ ε in (0 : ℝ)..(D₁ / 2), coveringEntropyIntegrand C ε :=
   integral_iSup_norm_le_of_hasSubgaussianCosh hx₀ hD₁ hdiam (fun ω ↦ hG_cont (ξ ω))
@@ -893,13 +899,13 @@ private lemma saaHilbertAvg_chaining_setup {C : Set Y₁} {x₀ : Y₁} (hx₀ :
     (hG_mean : ∀ x ∈ C, ∫ ω, G x (ξ_base ω) ∂P = 0)
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P) :
+        (Real.toNNReal M * nnDist x y) P) :
     (∀ ω, ContinuousOn (fun x ↦ saaHilbertAvg G ξ x ω) C) ∧
       (∀ x ∈ C, AEStronglyMeasurable (saaHilbertAvg G ξ x) P) ∧
       Integrable (saaHilbertAvg G ξ x₀) P ∧
       ∀ x ∈ C, ∀ y ∈ C,
         HasSubgaussianCosh (fun ω ↦ saaHilbertAvg G ξ x ω - saaHilbertAvg G ξ y ω)
-          (Real.toNNReal (Real.sqrt (3 / 2) * M / Real.sqrt N) * nndist x y) P := by
+          (Real.toNNReal (Real.sqrt (3 / 2) * M / Real.sqrt N) * nnDist x y) P := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   let mH : MeasurableSpace H := borel H
   have : BorelSpace H := ⟨rfl⟩
@@ -935,17 +941,17 @@ private lemma saaHilbertAvg_chaining_setup {C : Set Y₁} {x₀ : Y₁} (hx₀ :
   have hΦ_i_mean : ∀ i : Fin N, ∫ ω, Φxy (ξ i ω) ∂P = 0 := fun i ↦
     ((h_ident i).comp hΦ_smeas.measurable).integral_eq.trans hΦ_base_mean
   have hΦ_i_cosh : ∀ i : Fin N,
-      HasSubgaussianCosh (fun ω ↦ Φxy (ξ i ω)) (Real.toNNReal M * nndist x y) P := fun i ↦
+      HasSubgaussianCosh (fun ω ↦ Φxy (ξ i ω)) (Real.toNNReal M * nnDist x y) P := fun i ↦
     (hG_cosh x hx y hy).congr_identDistrib_comp hΦ_smeas (h_ident i)
   have havg_cosh := h_indep.hasSubgaussianCosh_inv_smul_sum_comp hN
     (Φ := fun _ ↦ Φxy) (fun i ↦ (h_ident i).aemeasurable_fst)
     (fun _ ↦ hΦ_smeas.aestronglyMeasurable) hΦ_i_mean hΦ_i_cosh
   have hparam_eq : Real.toNNReal (Real.sqrt (3 / 2) *
-      ((Real.toNNReal M * nndist x y : ℝ≥0) : ℝ) / Real.sqrt N) =
-      Real.toNNReal (Real.sqrt (3 / 2) * M / Real.sqrt N) * nndist x y := by
+      ((Real.toNNReal M * nnDist x y : ℝ≥0) : ℝ) / Real.sqrt N) =
+      Real.toNNReal (Real.sqrt (3 / 2) * M / Real.sqrt N) * nnDist x y := by
     ext
-    rw [NNReal.coe_mul, coe_nndist, Real.coe_toNNReal _ (by positivity),
-      Real.coe_toNNReal M hM, NNReal.coe_mul, coe_nndist, Real.coe_toNNReal _ (by positivity)]
+    rw [NNReal.coe_mul, coe_nnDist, Real.coe_toNNReal _ (by positivity),
+      Real.coe_toNNReal M hM, NNReal.coe_mul, coe_nnDist, Real.coe_toNNReal _ (by positivity)]
     ring
   rw [← hparam_eq]
   exact havg_cosh.congr (Eventually.of_forall fun ω ↦ (saaHilbertAvg_sub G ξ x y ω).symm)
@@ -961,7 +967,7 @@ theorem bddAbove_ae_norm_saaHilbertAvg {C : Set Y₁} {x₀ : Y₁} (hx₀ : x�
     (hG_mean : ∀ x ∈ C, ∫ ω, G x (ξ_base ω) ∂P = 0)
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P)
+        (Real.toNNReal M * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D / 2)) :
     ∀ᵐ ω ∂P, BddAbove ((fun x ↦ ‖saaHilbertAvg G ξ x ω‖) '' C) := by
@@ -981,10 +987,10 @@ theorem integrable_iSup_norm_saaHilbertAvg {C : Set Y₁} {x₀ : Y₁} (hx₀ :
     (hG_mean : ∀ x ∈ C, ∫ ω, G x (ξ_base ω) ∂P = 0)
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P)
+        (Real.toNNReal M * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D / 2)) :
-    Integrable (fun ω ↦ ⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) P := by
+    Integrable (fun ω ↦ ⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) P := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   obtain ⟨hc, hm, hi₀, hcosh⟩ := saaHilbertAvg_chaining_setup hx₀ hM hN h_indep h_ident
     hG_cont hG_meas hG_int hG_mean hG_cosh
@@ -1010,10 +1016,10 @@ theorem integral_iSup_norm_saaHilbertAvg_le {C : Set Y₁} {x₀ : Y₁} (hx₀ 
     (hG_mean : ∀ x ∈ C, ∫ ω, G x (ξ_base ω) ∂P = 0)
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P)
+        (Real.toNNReal M * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D / 2)) :
-    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P ≤
       ∫ ω, ‖saaHilbertAvg G ξ x₀ ω‖ ∂P +
         (4 * Real.sqrt 3 * M / Real.sqrt N) *
           ∫ ε in (0 : ℝ)..(D / 2), coveringEntropyIntegrand C ε := by
@@ -1046,10 +1052,10 @@ theorem integral_iSup_norm_saaHilbertAvg_le_of_diam_eq {C : Set Y₁} {x₀ : Y�
     (hG_mean : ∀ x ∈ C, ∫ ω, G x (ξ_base ω) ∂P = 0)
     (hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P)
+        (Real.toNNReal M * nnDist x y) P)
     (hcov : ∀ ε ∈ Set.Ioc 0 (D / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hent : IntervalIntegrable (coveringEntropyIntegrand C) volume 0 (D / 2)) :
-    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P ≤
       ∫ ω, ‖saaHilbertAvg G ξ x₀ ω‖ ∂P +
         (4 * Real.sqrt 3 * M / Real.sqrt N) *
           ∫ ε in (0 : ℝ)..(D / 2), coveringEntropyIntegrand C ε :=
@@ -1074,7 +1080,7 @@ theorem integral_iSup_norm_saaHilbertAvg_le_of_lipschitz_of_covering {C : Set Y�
     (hcov_fin : ∀ ε ∈ Set.Ioc 0 (D / 2), Metric.coveringNumber (Real.toNNReal ε) C < ⊤)
     (hcov_le : ∀ ε ∈ Set.Ioc 0 (D / 2),
       ((Metric.coveringNumber (Real.toNNReal ε) C).toNat : ℝ) ≤ (2 : ℝ) ^ (c / ε)) :
-    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P ≤
+    ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P ≤
       (Real.sqrt (∫ ω, ‖G x₀ (ξ_base ω)‖ ^ 2 ∂P) +
         4 * Real.sqrt 3 * M * (Real.sqrt (2 * c * D) + D / 2)) / Real.sqrt N := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
@@ -1095,7 +1101,7 @@ theorem integral_iSup_norm_saaHilbertAvg_le_of_lipschitz_of_covering {C : Set Y�
       add_sub_cancel (G x₀ (ξ_base ω)) (G x (ξ_base ω)))
   have hG_cosh : ∀ x ∈ C, ∀ y ∈ C,
       HasSubgaussianCosh (fun ω ↦ G x (ξ_base ω) - G y (ξ_base ω))
-        (Real.toNNReal M * nndist x y) P := fun x hx y hy ↦
+        (Real.toNNReal M * nnDist x y) P := fun x hx y hy ↦
     hasSubgaussianCosh_sub_of_lipschitzOnWith
       (G := fun u ω ↦ G u (ξ_base ω))
       (fun u hu v hv ↦
@@ -1121,7 +1127,7 @@ theorem integral_iSup_norm_saaHilbertAvg_le_of_lipschitz_of_covering {C : Set Y�
   have hyur' : Real.sqrt ((∫ ω, ‖G x₀ (ξ_base ω)‖ ^ 2 ∂P) / N) =
       Real.sqrt (∫ ω, ‖G x₀ (ξ_base ω)‖ ^ 2 ∂P) / Real.sqrt N :=
     Real.sqrt_div (integral_nonneg fun _ ↦ sq_nonneg _) N
-  calc ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P
+  calc ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P
     _ ≤ (Real.sqrt (∫ ω, ‖G x₀ (ξ_base ω)‖ ^ 2 ∂P) / Real.sqrt N) +
           (4 * Real.sqrt 3 * M / Real.sqrt N) * (Real.sqrt (2 * c * D) + D / 2) :=
       hmain.trans (add_le_add (hyur.trans_eq hyur')
@@ -1219,8 +1225,8 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
       Nontrivial (Fin 2 → ℝ) ∧ Nontrivial (EuclideanSpace ℝ (Fin 2)) ∧
       x₀ ∈ C ∧ IsClosed C ∧ Metric.diam C = 1 ∧
       iIndepFun ξ P ∧ (∀ i, IdentDistrib (ξ i) ξ_base P P) ∧
-      0 < ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P ∧
-      ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.1 ω‖) ∂P ≤
+      0 < ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P ∧
+      ∫ ω, (⨆ x : C, ‖saaHilbertAvg G ξ x.val ω‖) ∂P ≤
         (Real.sqrt (∫ ω, ‖G x₀ (ξ_base ω)‖ ^ 2 ∂P) +
           4 * Real.sqrt 3 * 1 * (Real.sqrt (2 * 1 * 1) + 1 / 2)) / Real.sqrt (2 : ℕ) := by
   have he₀_norm : ‖witnessE0‖ = 1 := by simp [witnessE0]
@@ -1249,7 +1255,7 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
   have hbound := integral_iSup_norm_saaHilbertAvg_le_of_lipschitz_of_covering hx₀ zero_lt_one
     hC_diam.le zero_le_one zero_le_one (by decide : 0 < 2) h_indep h_ident hG_lip hG_meas
     hG_lp₀ hG_mean hcov_fin hcov_le
-  have hsup_int : Integrable (fun ω ↦ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖)
+  have hsup_int : Integrable (fun ω ↦ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖)
       witnessRadPi := by
     have hG_int : ∀ x ∈ witnessTwoPtSet, Integrable (fun ω ↦ witnessField x (ξ_base ω))
         witnessRadPi := fun x hx ↦ by
@@ -1261,7 +1267,7 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
           exact mul_le_of_le_one_left (norm_nonneg x) (hclamp_abs _))
     have hG_cosh : ∀ x ∈ witnessTwoPtSet, ∀ y ∈ witnessTwoPtSet,
         HasSubgaussianCosh (fun ω ↦ witnessField x (ξ_base ω) - witnessField y (ξ_base ω))
-          (Real.toNNReal 1 * nndist x y) witnessRadPi := fun x hx y hy ↦
+          (Real.toNNReal 1 * nnDist x y) witnessRadPi := fun x hx y hy ↦
       hasSubgaussianCosh_sub_of_lipschitzOnWith
         (G := fun u ω ↦ witnessField u (ξ_base ω))
         (fun u hu v hv ↦
@@ -1273,7 +1279,7 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
       hG_mean hG_cosh hcov_fin
       (intervalIntegrable_coveringEntropyIntegrand_of_rpow_le ⟨0, hx₀⟩ zero_le_one zero_lt_one
         hcov_fin hcov_le)
-  have hpos : 0 < ∫ ω, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖)
+  have hpos : 0 < ∫ ω, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖)
       ∂witnessRadPi := by
     let E1 : Set (Fin 2 → ℝ) := Set.univ.pi (fun _ : Fin 2 ↦ {(1 : ℝ)})
     have hE1_meas : MeasurableSet E1 :=
@@ -1291,15 +1297,15 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
     have hfin_two : Finite witnessTwoPtSet :=
       (Set.Finite.insert (0 : EuclideanSpace ℝ (Fin 2)) (Set.finite_singleton witnessE0)).to_subtype
     have hsup_nonneg : ∀ ω : Fin 2 → ℝ,
-        0 ≤ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖ := fun ω ↦ by
+        0 ≤ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖ := fun ω ↦ by
       have hbdd : BddAbove (Set.range
-          (fun x : witnessTwoPtSet ↦ ‖saaHilbertAvg witnessField ξ x.1 ω‖)) :=
+          (fun x : witnessTwoPtSet ↦ ‖saaHilbertAvg witnessField ξ x.val ω‖)) :=
         (Set.finite_range _).bddAbove
       exact (norm_nonneg _).trans (le_ciSup hbdd ⟨0, hx₀⟩)
     have hE1_one : ∀ ω ∈ E1,
-        (1 : ℝ) ≤ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖ := fun ω hω ↦ by
+        (1 : ℝ) ≤ ⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖ := fun ω hω ↦ by
       have hbdd : BddAbove (Set.range
-          (fun x : witnessTwoPtSet ↦ ‖saaHilbertAvg witnessField ξ x.1 ω‖)) :=
+          (fun x : witnessTwoPtSet ↦ ‖saaHilbertAvg witnessField ξ x.val ω‖)) :=
         (Set.finite_range _).bddAbove
       have hω0 : ω 0 = 1 := Set.mem_singleton_iff.mp (hω 0 (Set.mem_univ 0))
       have hω1 : ω 1 = 1 := Set.mem_singleton_iff.mp (hω 1 (Set.mem_univ 1))
@@ -1311,11 +1317,11 @@ theorem exists_nontrivial_saaHilbertAvg_chaining_witness :
     calc (0 : ℝ)
       _ < witnessRadPi.real E1 * 1 := by linarith
       _ = ∫ _ in E1, (1 : ℝ) ∂witnessRadPi := by rw [setIntegral_const, smul_eq_mul]
-      _ ≤ ∫ ω in E1, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖)
+      _ ≤ ∫ ω in E1, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖)
             ∂witnessRadPi :=
         setIntegral_mono_on (integrableOn_const (hs := measure_ne_top witnessRadPi E1))
           hsup_int.integrableOn hE1_meas hE1_one
-      _ ≤ ∫ ω, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.1 ω‖) ∂witnessRadPi :=
+      _ ≤ ∫ ω, (⨆ x : witnessTwoPtSet, ‖saaHilbertAvg witnessField ξ x.val ω‖) ∂witnessRadPi :=
         setIntegral_le_integral hsup_int (Eventually.of_forall hsup_nonneg)
   have hnt_dom : Nontrivial (Fin 2 → ℝ) :=
     ⟨0, fun _ ↦ 1, fun h ↦ zero_ne_one (congrFun h 0)⟩

@@ -33,6 +33,11 @@ to a row vector `α : ι → ℝ` and a finite square matrix `C : Matrix ι ι �
    `det(I - z C) * B(z) = (resolventGfNum α C).eval z` on all of `U`.
 4. **Spectral poles**: `Matrix.resolventGfPole_mem_spectrum` (every isolated pole `w` of `B` is
    nonzero and satisfies `w⁻¹ ∈ spectrum ℂ (C.map Complex.ofReal)`).
+
+## References
+
+* Oscar Peralta, *Rational arrival processes with strictly positive densities need not be
+  Markovian*, arXiv:2603.28047 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

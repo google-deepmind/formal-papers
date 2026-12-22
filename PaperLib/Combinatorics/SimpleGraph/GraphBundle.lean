@@ -46,6 +46,11 @@ $C_m \boxtimes^\alpha C_n$.
   `SimpleGraph.cycleStrongBundle_four_shift_one_ne_strongProd`,
   `SimpleGraph.cycleStrongBundle_four_shift_two_adj_and_not_adj`,
   `SimpleGraph.isRegularOfDegree_eight_cycleStrongBundle_three_eleven`.
+
+## References
+
+* Irena Hrastnik Ladinek, *Optimal $L(2,1)$-labeling of certain strong graph bundles cycles over
+  cycles*, arXiv:2411.18992 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

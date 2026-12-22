@@ -32,6 +32,11 @@ layer-cake maximal bounds in `PaperLib.Analysis.Complex.HardySpace.ArcMaximal`).
   `Complex.IsInUnitDiskHardyOne.norm_le_integral_poissonKernel_mul_circleLebesgueMeasure`:
   Poisson integral representation and pointwise norm majorization for
   $\mathcal{H}_1(\mathbb{D}; E)$.
+
+## References
+
+* Roman Bessonov, *On rate of convergence for universality limits*, arXiv:2306.13722 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,8 @@ theorem isInUnitDiskHardyOne_def (F : ℂ → E) : IsInUnitDiskHardyOne F ↔
     IntegrableOn (fun θ : ℝ ↦ ‖F (unitCircleParam θ)‖) (Ioc 0 (2 * π)) volume ∧
     Tendsto (fun r : ℝ ↦ ∫ θ in (0 : ℝ)..(2 * π),
         ‖F ((r : ℂ) * unitCircleParam θ) - F (unitCircleParam θ)‖) (𝓝[<] 1) (𝓝 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.differentiableOn, h.exists_norm_bound, h.aestronglyMeasurable, h.integrableOn_norm,
+      h.tendsto_radial_L1⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 private lemma vol_Ioc_ne_top : volume (Ioc (0 : ℝ) (2 * π)) ≠ ⊤ := by
   rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top

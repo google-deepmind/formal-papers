@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.Gabor.ShortTimeFourier
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import TauCeti.MeasureTheory.Function.Lp.Star
 
@@ -35,6 +35,11 @@ Fourier transform, linear independence of nonzero $L^2$ translates, and Hermite/
 - Witnesses (`Gabor`): `reflectLp_gaussianWindowLp`, `reflectLp_hermiteWindowOneLp`,
   `isRealValuedLp_gaussianWindowLp`, `not_isRealValuedLp_I_smul_gaussianWindowLp`,
   `linearIndependent_translateLp_gaussianWindowLp`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *On foundational discretization barriers in STFT phase retrieval*,
+  arXiv:2111.02227 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,13 +179,13 @@ theorem fourierTransform_reflectLp (f : Lp ℂ 2 (volume : Measure ℝ)) :
     (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have hr1 : Integrable (reflectFun (φ : ℝ → ℂ)) volume := by
     simpa only [reflectFun_def] using hφ1.comp_neg
   have hr2 : MemLp (reflectFun (φ : ℝ → ℂ)) 2 volume :=
     hφ2.comp_measurePreserving (Measure.measurePreserving_neg (volume : Measure ℝ))
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [SchwartzMap.toLp_of_ne_zero φ two_ne_zero,
     Lp.ext ((coeFn_reflectLp_toLp hφ2).trans hr2.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ ℝ ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) from
@@ -203,9 +208,10 @@ theorem fourierInv_eq_reflectLp_fourierTransform (f : Lp ℂ 2 (volume : Measure
   change 𝓕⁻ (φ.toLp 2 volume) = reflectLp (𝓕 (φ.toLp 2 volume))
   rw [SchwartzMap.toLp_fourierInv_eq, SchwartzMap.toLp_fourier_eq]
   apply Lp.ext
-  filter_upwards [(𝓕⁻ φ).coeFn_toLp 2 volume, coeFn_reflectLp ((𝓕 φ).toLp 2 volume),
+  filter_upwards [(𝓕⁻ φ).coeFn_toLp (p := 2) two_ne_zero volume,
+    coeFn_reflectLp ((𝓕 φ).toLp 2 volume),
     (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp
-      ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2 h3
+      ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)] with ξ h1 h2 h3
   simp only [Function.comp_apply, reflectFun_apply] at h2 h3
   rw [h1, h2, h3, SchwartzMap.fourierInv_coe, SchwartzMap.fourier_coe,
     Real.fourierInv_eq_fourier_neg]
@@ -312,7 +318,8 @@ theorem star_fourierTransform (f : Lp ℂ 2 (volume : Measure ℝ)) :
   have hstar_sch : star (φ.toLp 2 (volume : Measure ℝ)) = φ_conj.toLp 2 (volume : Measure ℝ) :=
     Lp.ext (by
       filter_upwards [Lp.coeFn_star (φ.toLp 2 (volume : Measure ℝ)),
-        φ.coeFn_toLp 2 (volume : Measure ℝ), φ_conj.coeFn_toLp 2 (volume : Measure ℝ)]
+        φ.coeFn_toLp (p := 2) two_ne_zero (volume : Measure ℝ),
+        φ_conj.coeFn_toLp (p := 2) two_ne_zero (volume : Measure ℝ)]
         with t h1 h2 h3
       rw [h1, Pi.star_apply, h2, h3]
       rfl)
@@ -321,9 +328,10 @@ theorem star_fourierTransform (f : Lp ℂ 2 (volume : Measure ℝ)) :
   rw [hstar_sch, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   apply Lp.ext
   filter_upwards [Lp.coeFn_star ((𝓕 φ).toLp 2 (volume : Measure ℝ)),
-    (𝓕 φ).coeFn_toLp 2 (volume : Measure ℝ), coeFn_reflectLp ((𝓕 φ_conj).toLp 2 volume),
+    (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero (volume : Measure ℝ),
+    coeFn_reflectLp ((𝓕 φ_conj).toLp 2 volume),
     (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp
-      ((𝓕 φ_conj).coeFn_toLp 2 (volume : Measure ℝ))] with ξ h1 h2 h3 h4
+      ((𝓕 φ_conj).coeFn_toLp (p := 2) two_ne_zero (volume : Measure ℝ))] with ξ h1 h2 h3 h4
   simp only [Pi.star_apply, Function.comp_apply, reflectFun_apply] at h1 h2 h3 h4
   rw [h1, h2, h3, h4, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, star_fourier_apply]
   rfl
@@ -600,9 +608,9 @@ private lemma tendsto_stft_cocompact_schwartz (φ ψ : 𝓢(ℝ, ℂ)) :
   rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le, Prod.norm_def,
     lt_max_iff] at hp
   change dist (stft (φ.toLp 2 (volume : Measure ℝ)) (ψ.toLp 2 (volume : Measure ℝ)) p.1 p.2) 0 < ε
-  rw [dist_zero_right, show φ.toLp 2 (volume : Measure ℝ) = (φ.memLp 2 volume).toLp φ from rfl,
-    show ψ.toLp 2 (volume : Measure ℝ) = (ψ.memLp 2 volume).toLp ψ from rfl,
-    stft_toLp_eq_stftFun (φ.memLp 2 volume) (ψ.memLp 2 volume)]
+  rw [dist_zero_right, SchwartzMap.toLp_of_ne_zero φ two_ne_zero,
+    SchwartzMap.toLp_of_ne_zero ψ two_ne_zero,
+    stft_toLp_eq_stftFun (φ.memLp 2 two_ne_zero volume) (ψ.memLp 2 two_ne_zero volume)]
   rcases hp with hxp | hωp
   · have h1x : R < 1 + |p.1| := by
       have : R < ‖p.1‖ := hxp
@@ -712,11 +720,11 @@ private lemma countable_zeros_of_differentiable_ne_zero {H : ℂ → ℂ} (hH : 
   have hK_comp : IsCompact ({ζ : ℂ | H ζ = 0} ∩ Metric.closedBall 0 k) :=
     (isCompact_closedBall (0 : ℂ) k).inter_left (isClosed_eq hH.continuous continuous_const)
   choose U hU_open hzU hU_uniq using hisol
-  obtain ⟨t, ht⟩ := hK_comp.elim_finite_subcover (fun z : {ζ : ℂ | H ζ = 0} ↦ U z.1 z.2)
-    (fun z ↦ hU_open z.1 z.2) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz.1⟩, hzU z hz.1⟩)
+  obtain ⟨t, ht⟩ := hK_comp.elim_finite_subcover (fun z : {ζ : ℂ | H ζ = 0} ↦ U z.val z.property)
+    (fun z ↦ hU_open z.val z.property) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz.1⟩, hzU z hz.1⟩)
   exact ((t.finite_toSet.image Subtype.val).subset fun w hw ↦ by
     obtain ⟨z, hz_mem, hwU⟩ := mem_iUnion₂.mp (ht hw)
-    exact ⟨z, hz_mem, (hU_uniq z.1 z.2 w hwU hw.1).symm⟩).countable
+    exact ⟨z, hz_mem, (hU_uniq z.val z.property w hwU hw.1).symm⟩).countable
 
 private lemma coeFn_sum_smul_modulateLp (s : Finset ℝ) (c : ℝ → ℂ)
     (w : Lp ℂ 2 (volume : Measure ℝ)) :

@@ -47,6 +47,11 @@ equipped with a sampling probability measure `ν` and a radial connection functi
   `ProbabilityTheory.rcmLaw_indicator_dist_le`, `ProbabilityTheory.rcmAvgEdgeProb`,
   `ProbabilityTheory.rcmAvgEdgeProb_def`, `ProbabilityTheory.coe_rcmAvgEdgeProb`,
   `ProbabilityTheory.rcmLaw_real_singleton`, `ProbabilityTheory.rcmLaw_real_adj`.
+
+## References
+
+* O. K. Kazemi, S. M. Taheri, *Entropy of spatial network with applications to non-extensive
+  statistical mechanics*, arXiv:2502.13225 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,8 +104,8 @@ theorem rcmCondLaw_real_singleton (V : Type*) [Fintype V] [DecidableEq V] {{X : 
     [PseudoMetricSpace X] (g : ℝ → unitInterval) (x : V → X) (G : SimpleGraph V) :
     (rcmCondLaw V g x).real {G} =
       ∏ e : (⊤ : SimpleGraph V).edgeSet,
-        by classical exact if e.1 ∈ G.edgeSet then (rcmEdgeProb g x e.1 : ℝ)
-          else 1 - (rcmEdgeProb g x e.1 : ℝ) := by
+        by classical exact if e.val ∈ G.edgeSet then (rcmEdgeProb g x e.val : ℝ)
+          else 1 - (rcmEdgeProb g x e.val : ℝ) := by
   rw [rcmCondLaw_def, SimpleGraph.inhomogRandom_real_singleton]
 
 /-- Given vertex positions `x : V → X`, distinct vertices `u ≠ v` are adjacent with probability
@@ -163,7 +168,7 @@ theorem measurable_rcmCondLaw (V : Type*) [Finite V] {{X : Type*}} [PseudoMetric
   | _ u v =>
     have hmeas_edge : Measurable (fun x : V → X ↦ (rcmEdgeProb g x s(u, v) : ℝ)) := by
       simp only [rcmEdgeProb_mk]
-      exact continuous_subtype_val.measurable.comp
+      exact continuous_subtypeVal.measurable.comp
         (hg.comp (measurable_dist.comp ((measurable_pi_apply u).prodMk (measurable_pi_apply v))))
     by_cases hmem : s(u, v) ∈ G.edgeSet
     · simp only [hmem, ↓reduceIte]; exact hmeas_edge
@@ -261,12 +266,12 @@ spatial random connection model. -/
 noncomputable def rcmAvgEdgeProb {{X : Type*}} [PseudoMetricSpace X] [MeasurableSpace X]
     (ν : Measure X) [IsProbabilityMeasure ν] (g : ℝ → unitInterval) : unitInterval :=
   ⟨∫ p : X × X, (g (Dist.dist p.1 p.2) : ℝ) ∂(ν.prod ν),
-    integral_nonneg fun p ↦ (g (Dist.dist p.1 p.2)).2.1,
+    integral_nonneg fun p ↦ (g (Dist.dist p.1 p.2)).property.1,
     by
       by_cases hint : Integrable (fun p : X × X ↦ (g (Dist.dist p.1 p.2) : ℝ)) (ν.prod ν)
       · calc ∫ p : X × X, (g (Dist.dist p.1 p.2) : ℝ) ∂(ν.prod ν)
             ≤ ∫ _ : X × X, (1 : ℝ) ∂(ν.prod ν) :=
-              integral_mono hint (integrable_const 1) fun p ↦ (g (Dist.dist p.1 p.2)).2.2
+              integral_mono hint (integrable_const 1) fun p ↦ (g (Dist.dist p.1 p.2)).property.2
           _ = 1 := by simp
       · rw [integral_undef hint]; exact zero_le_one⟩
 
@@ -274,7 +279,7 @@ noncomputable def rcmAvgEdgeProb {{X : Type*}} [PseudoMetricSpace X] [Measurable
 theorem rcmAvgEdgeProb_def {{X : Type*}} [PseudoMetricSpace X] [MeasurableSpace X]
     (ν : Measure X) [IsProbabilityMeasure ν] (g : ℝ → unitInterval) :
     rcmAvgEdgeProb ν g =
-      ⟨∫ p : X × X, (g (Dist.dist p.1 p.2) : ℝ) ∂(ν.prod ν), (rcmAvgEdgeProb ν g).2⟩ := rfl
+      ⟨∫ p : X × X, (g (Dist.dist p.1 p.2) : ℝ) ∂(ν.prod ν), (rcmAvgEdgeProb ν g).property⟩ := rfl
 
 /-- Real coercion of `ProbabilityTheory.rcmAvgEdgeProb`. -/
 @[simp, grind =]
@@ -318,7 +323,7 @@ theorem rcmLaw_real_adj (V : Type*) [Fintype V] {{X : Type*}} [PseudoMetricSpace
     rw [uniformSampleMeasure_def]
     exact TauCeti.measurePreserving_eval_pair (fun _ : V ↦ ν) huv
   have hmeas_pair : Measurable (fun p : X × X ↦ (g (Dist.dist p.1 p.2) : ℝ)) :=
-    continuous_subtype_val.measurable.comp (hg.comp measurable_dist)
+    continuous_subtypeVal.measurable.comp (hg.comp measurable_dist)
   rw [coe_rcmAvgEdgeProb, ← hmp.map_eq,
     integral_map (f := fun p : X × X ↦ (g (Dist.dist p.1 p.2) : ℝ))
       hmp.measurable.aemeasurable (hmp.map_eq ▸ hmeas_pair.aestronglyMeasurable)]

@@ -40,6 +40,12 @@ ideals and normal vertex-cover ideals:
   `SimpleGraph.blowupWeightV`, `SimpleGraph.blowupWeightV_of_eq_zero`,
   `SimpleGraph.blowupWeightV_le_two`, `SimpleGraph.two_le_blowupWeightV_add_of_adj`,
   `SimpleGraph.sum_blowupWeightV_mul_le`, `SimpleGraph.exists_matching_partition`.
+
+## References
+
+* Daniel Munoz George, Humberto Muñoz-George, Kevin Muñoz George, *Probabilities of random
+  monomial ideals associated to large graphs*, arXiv:2601.06739 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -363,7 +369,7 @@ private lemma exists_induced_odd_cycle_of_not_isBipartite {V : Type*} {G : Simpl
   let k := Nat.find hex; obtain ⟨u, p, hp_cyc, hp_odd, hp_len⟩ := Nat.find_spec hex
   have hk_eq : k = p.length := hp_len.symm
   have hk3 : 3 ≤ k := hk_eq ▸ hp_cyc.three_le_length; have hkodd : Odd k := hk_eq ▸ hp_odd
-  let γ₀ : Fin k → V := fun i ↦ (p.getVert i.val).1.1
+  let γ₀ : Fin k → V := fun i ↦ (p.getVert i.val).val.1
   have hadj : ∀ i j : Fin k, G.Adj (γ₀ i) (γ₀ j) ↔ (cycleGraph k).Adj i j := fun i j ↦ by
     change HC.Adj (p.getVert i.val) (p.getVert j.val) ↔ (cycleGraph k).Adj i j; constructor
     · intro hHC; by_contra hncyc
@@ -412,7 +418,7 @@ private lemma exists_induced_odd_cycle_of_not_isBipartite {V : Type*} {G : Simpl
         rw [Fin.val_sub]; change (p.length - i.val + j.val) % p.length = 1; rw [← hk_eq]; exact hji
   refine ⟨k, hk3, hkodd, ⟨⟨γ₀, fun i j hij ↦ cycleGraph_twin_free hk3 hkodd i j fun m ↦ by
     rw [← hadj i m, ← hadj j m, hij]⟩, hadj _ _⟩, ?_⟩
-  rintro x ⟨i, rfl⟩; exact ⟨(p.getVert i.val).1, (p.getVert i.val).2, rfl⟩
+  rintro x ⟨i, rfl⟩; exact ⟨(p.getVert i.val).val, (p.getVert i.val).property, rfl⟩
 
 private lemma at_most_one_nonbipartite_comp {V : Type*} [Fintype V]
     {G : SimpleGraph V} (hno : ¬ G.HasHochsterConfig) (a : V → ℕ)
@@ -463,9 +469,9 @@ private lemma bipColor_twin_eq {V : Type*} {G : SimpleGraph V} {a : V → ℕ}
     cases p with
     | nil => exact False.elim (hxeq (Subtype.ext_iff.mp hy').symm)
     | @cons _ z _ hxz _ =>
-      exact fin2_eq_of_ne_of_ne (bipColor_adj_ne hbip hx z.2 hxz)
-        (bipColor_adj_ne hbip hy z.2
-          (show (blowupGraph G a).Adj y z.1 by change G.Adj y.1 z.1.1; rw [← hxy]; exact hxz))
+      exact fin2_eq_of_ne_of_ne (bipColor_adj_ne hbip hx z.property hxz)
+        (bipColor_adj_ne hbip hy z.property
+          (show (blowupGraph G a).Adj y z.val by change G.Adj y.1 z.val.1; rw [← hxy]; exact hxz))
 
 private noncomputable def bipSmallPart {W : Type*} (H : SimpleGraph W) (C : Finset W) : Finset W :=
   let B₀ := C.filter fun x ↦ bipColor (H := H) C x = 0
@@ -593,8 +599,8 @@ private lemma singleton_comp_of_twin_ne {V : Type*} [Fintype V]
   cases p with
   | nil => exact hzx rfl
   | @cons _ w _ hxw _ =>
-    have hyCx : y ∈ Cx := hCclosed Cx hCx w.1 w.2 y ((hCbasic Cy hCy).2.1 hyCy)
-      (show H.Adj w.1 y by change G.Adj w.1.1 y.1; rw [← hxy]; exact hxw.symm)
+    have hyCx : y ∈ Cx := hCclosed Cx hCx w.val w.property y ((hCbasic Cy hCy).2.1 hyCy)
+      (show H.Adj w.val y by change G.Adj w.val.1 y.1; rw [← hxy]; exact hxw.symm)
     exact hCne ((comp_filter_biUnion_eq H hCx hyCx).symm.trans (comp_filter_biUnion_eq H hCy hyCy))
 
 private lemma blowupWeightW_twin_eq {V : Type*} [Fintype V]

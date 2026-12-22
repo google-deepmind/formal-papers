@@ -69,8 +69,8 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
 
 private lemma integral_unitInterval_eq_setIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in Set.Icc (0 : ℝ) 1, f x := by
-  rw [← unitInterval.measurePreserving_coe.map_eq,
-    unitInterval.measurableEmbedding_coe.integral_map]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map]
 
 private lemma integral_unitInterval_eq_intervalIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in (0 : ℝ)..1, f x := by
@@ -85,8 +85,9 @@ private lemma integral_prod_unitInterval_eq_setIntegral (F : ℝ × ℝ → ℝ)
       ((volume : Measure (ℝ × ℝ)).restrict (Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1)) := by
     rw [Measure.volume_eq_prod unitInterval unitInterval, Measure.volume_eq_prod ℝ ℝ,
       ← Measure.prod_restrict]
-    exact unitInterval.measurePreserving_coe.prod unitInterval.measurePreserving_coe
-  have hme := unitInterval.measurableEmbedding_coe.prodMap unitInterval.measurableEmbedding_coe
+    exact unitInterval.measurePreserving_subtypeVal.prod unitInterval.measurePreserving_subtypeVal
+  have hme := unitInterval.measurableEmbedding_subtypeVal.prodMap
+      unitInterval.measurableEmbedding_subtypeVal
   rw [← hmp.map_eq, hme.integral_map]; rfl
 
 private lemma intervalIntegral_sub_pow (a b c : ℝ) (n : ℕ) :
@@ -121,7 +122,7 @@ private lemma integral_unitInterval_mul_one_sub :
     (∫ u : unitInterval, (u : ℝ) * (1 - (u : ℝ))) = 1 / 6 := by
   have heq : (fun u : unitInterval ↦ (u : ℝ) * (1 - (u : ℝ))) =
       fun u : unitInterval ↦ (u : ℝ) - (u : ℝ) ^ 2 := funext fun _ ↦ by ring
-  rw [heq, integral_sub (integrable_of_continuous_compact continuous_subtype_val)
+  rw [heq, integral_sub (integrable_of_continuous_compact continuous_subtypeVal)
     (integrable_of_continuous_compact (f := fun u : unitInterval ↦ (u : ℝ) ^ 2) (by fun_prop)),
     integral_unitInterval_coe, integral_unitInterval_sq]
   norm_num
@@ -167,7 +168,7 @@ private lemma integrable_uncurry (C : Copula) :
 private lemma continuous_sub_indep (C : Copula) :
     Continuous (fun p : unitInterval × unitInterval ↦ C p.1 p.2 - (p.1 : ℝ) * p.2) :=
   C.continuous_uncurry.sub
-    ((continuous_subtype_val.comp continuous_fst).mul (continuous_subtype_val.comp continuous_snd))
+    ((continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd))
 
 private lemma integrable_abs_sub_indep (C : Copula) :
     Integrable (fun p : unitInterval × unitInterval ↦ |C p.1 p.2 - (p.1 : ℝ) * p.2|) volume :=
@@ -336,7 +337,7 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
   have hh1 : h 1 = 0 := by simpa [Icc.coe_one, one_left] using hh_coe 1
   have hh_cont : Continuous h :=
     (C.continuous_uncurry_cdf.comp (continuous_id.prodMk continuous_const)).sub
-      ((continuous_subtype_val.comp continuous_projIcc).mul continuous_const)
+      ((continuous_subtypeVal.comp continuous_projIcc).mul continuous_const)
   have hh_inc {x₁ x₂ : ℝ} (hx₁ : x₁ ∈ Set.Icc (0 : ℝ) 1) (hx₂ : x₂ ∈ Set.Icc (0 : ℝ) 1)
       (hle : x₁ ≤ x₂) :
       -(v : ℝ) * (x₂ - x₁) ≤ h x₂ - h x₁ ∧ h x₂ - h x₁ ≤ (1 - (v : ℝ)) * (x₂ - x₁) := by
@@ -347,8 +348,8 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
   let Zr : unitInterval → Set ℝ := fun u ↦ Set.Icc (u : ℝ) 1 ∩ h ⁻¹' {0}
   let a : unitInterval → ℝ := fun u ↦ sSup (Zl u)
   let b : unitInterval → ℝ := fun u ↦ sInf (Zr u)
-  have hZl_ne (u : unitInterval) : (Zl u).Nonempty := ⟨0, ⟨le_rfl, u.2.1⟩, hh0⟩
-  have hZr_ne (u : unitInterval) : (Zr u).Nonempty := ⟨1, ⟨u.2.2, le_rfl⟩, hh1⟩
+  have hZl_ne (u : unitInterval) : (Zl u).Nonempty := ⟨0, ⟨le_rfl, u.property.1⟩, hh0⟩
+  have hZr_ne (u : unitInterval) : (Zr u).Nonempty := ⟨1, ⟨u.property.2, le_rfl⟩, hh1⟩
   have hZl_bdd (u : unitInterval) : BddAbove (Zl u) :=
     isCompact_Icc.bddAbove.mono Set.inter_subset_left
   have hZr_bdd (u : unitInterval) : BddBelow (Zr u) :=
@@ -382,19 +383,19 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
         (y : ℝ) ∈ Set.Ioo (a x) (b x) → (x : ℝ) ∈ Set.Ioo (a y) (b y) from ⟨this u t, this t u⟩
     intro x y hy
     have hx_ne : h x ≠ 0 := fun hxz ↦ by
-      linarith [hy.1, hy.2, le_csSup (hZl_bdd x) ⟨⟨x.2.1, le_rfl⟩, hxz⟩,
-        csInf_le (hZr_bdd x) ⟨⟨le_rfl, x.2.2⟩, hxz⟩]
+      linarith [hy.1, hy.2, le_csSup (hZl_bdd x) ⟨⟨x.property.1, le_rfl⟩, hxz⟩,
+        csInf_le (hZr_bdd x) ⟨⟨le_rfl, x.property.2⟩, hxz⟩]
     exact ⟨(hab_eq hy).1 ▸ ((ha_mem x).1.2.lt_of_ne fun e ↦ hx_ne (e ▸ ha_zero x)),
       (hab_eq hy).2 ▸ ((hb_mem x).1.1.lt_of_ne fun e ↦ hx_ne (e.symm ▸ hb_zero x))⟩
   let S : Set (unitInterval × unitInterval) := {p | a p.1 < p.2 ∧ (p.2 : ℝ) < b p.1}
   have hS_meas : MeasurableSet S :=
     (measurableSet_lt (ha_mono.measurable.comp measurable_fst)
-      (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_lt (measurable_subtype_coe.comp measurable_snd)
+      (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_lt (measurable_subtypeVal.comp measurable_snd)
         (hb_mono.measurable.comp measurable_fst))
   let K : unitInterval × unitInterval → ℝ := S.indicator fun p ↦ |h p.1| / (b p.1 - a p.1)
   have hK_meas : Measurable K :=
-    (((hh_cont.abs.comp (continuous_subtype_val.comp continuous_fst)).measurable).div
+    (((hh_cont.abs.comp (continuous_subtypeVal.comp continuous_fst)).measurable).div
       ((hb_mono.measurable.comp measurable_fst).sub
         (ha_mono.measurable.comp measurable_fst))).indicator hS_meas
   have hK_int : Integrable K (volume.prod volume) := by
@@ -404,10 +405,11 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
     · have hpos : 0 < b p.1 - a p.1 := by linarith [hp.1, hp.2]
       simp only [K, indicator_of_mem hp, Real.norm_eq_abs,
         abs_of_nonneg (div_nonneg (abs_nonneg _) hpos.le), div_le_one hpos]
-      have hinc := hh_inc ⟨(ha_mem p.1).1.1, (ha_mem p.1).1.2.trans p.1.2.2⟩ p.1.2 (ha_mem p.1).1.2
+      have hinc := hh_inc ⟨(ha_mem p.1).1.1, (ha_mem p.1).1.2.trans p.1.property.2⟩ p.1.property
+          (ha_mem p.1).1.2
       rw [ha_zero p.1, sub_zero] at hinc
-      exact abs_le.mpr ⟨by nlinarith [hinc.1, v.2.1, v.2.2, (hb_mem p.1).1.1],
-        by nlinarith [hinc.2, v.2.1, v.2.2, (hb_mem p.1).1.1]⟩
+      exact abs_le.mpr ⟨by nlinarith [hinc.1, v.property.1, v.property.2, (hb_mem p.1).1.1],
+        by nlinarith [hinc.2, v.property.1, v.property.2, (hb_mem p.1).1.1]⟩
     · simp [K, hp]
   have hslice_left (u : unitInterval) : (∫ t : unitInterval, K (u, t)) = |h u| := by
     by_cases hhu : h u = 0
@@ -416,8 +418,8 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
       rw [hz, Pi.zero_def, integral_zero, hhu, abs_zero]
     · have hau_lt : a u < u := (ha_mem u).1.2.lt_of_ne fun e ↦ hhu (e ▸ ha_zero u)
       have hub_lt : (u : ℝ) < b u := (hb_mem u).1.1.lt_of_ne fun e ↦ hhu (e.symm ▸ hb_zero u)
-      let α' : unitInterval := ⟨a u, (ha_mem u).1.1, (ha_mem u).1.2.trans u.2.2⟩
-      let β' : unitInterval := ⟨b u, u.2.1.trans (hb_mem u).1.1, (hb_mem u).1.2⟩
+      let α' : unitInterval := ⟨a u, (ha_mem u).1.1, (ha_mem u).1.2.trans u.property.2⟩
+      let β' : unitInterval := ⟨b u, u.property.1.trans (hb_mem u).1.1, (hb_mem u).1.2⟩
       let c_val : ℝ := |h u| / (b u - a u)
       have hfun : (fun t : unitInterval ↦ K (u, t)) = (Set.Ioo α' β').indicator fun _ ↦ c_val := by
         ext t; have hiff : (u, t) ∈ S ↔ t ∈ Set.Ioo α' β' := Iff.rfl
@@ -430,7 +432,7 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
         unitInterval.volume_Ioo, ENNReal.toReal_ofReal hpos.le, smul_eq_mul,
         mul_div_cancel₀ _ hpos.ne']
   have hv_nonneg : 0 ≤ (v : ℝ) * (1 - v) / 2 :=
-    div_nonneg (mul_nonneg v.2.1 (unitInterval.one_sub_nonneg v)) (by norm_num)
+    div_nonneg (mul_nonneg v.property.1 (unitInterval.one_sub_nonneg v)) (by norm_num)
   have hslice_right (t : unitInterval) :
       (∫ u : unitInterval, K (u, t)) ≤ (v : ℝ) * (1 - v) / 2 := by
     have hK_symm (u : unitInterval) :
@@ -455,7 +457,8 @@ private lemma slice_abs_sub_indep_integral_le (C : Copula) (v : unitInterval) :
         setIntegral_indicator measurableSet_Ioo, Set.inter_eq_right.mpr hsub_Icc,
         ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
         div_le_iff₀ (by linarith : 0 < b t - a t)]
-      have hex := excursion_abs_integral_le hab v.2.1 v.2.2 hh_cont (ha_zero t) (hb_zero t)
+      have hex := excursion_abs_integral_le hab v.property.1 v.property.2 hh_cont (ha_zero t)
+          (hb_zero t)
         (fun x hx ↦ hno_zero t hx) fun x₁ x₂ hx₁ hx₂ hle ↦
           hh_inc ⟨(ha_mem t).1.1.trans hx₁.1, hx₁.2.trans (hb_mem t).1.2⟩
             ⟨(ha_mem t).1.1.trans hx₂.1, hx₂.2.trans (hb_mem t).1.2⟩ hle
@@ -518,15 +521,15 @@ theorem schweizerWolffSigma_mem_Icc (C : Copula) : C.schweizerWolffSigma ∈ Set
           (hm_cont.intervalIntegrable (u : ℝ) 1)]
       have h1 : (∫ y in (0 : ℝ)..(u : ℝ), min (u : ℝ) y) = (u : ℝ) ^ 2 / 2 := by
         have hc : EqOn (fun y : ℝ ↦ min (u : ℝ) y) (fun y ↦ y - 0) (uIcc 0 (u : ℝ)) := by
-          rw [uIcc_of_le u.2.1]; exact fun y hy ↦ by simp [min_eq_right hy.2]
+          rw [uIcc_of_le u.property.1]; exact fun y hy ↦ by simp [min_eq_right hy.2]
         rw [intervalIntegral.integral_congr hc, intervalIntegral_sub_linear 0 (u : ℝ) 0]; ring
       have h2 : (∫ y in (u : ℝ)..1, min (u : ℝ) y) = (u : ℝ) * (1 - (u : ℝ)) := by
         have hc : EqOn (fun y : ℝ ↦ min (u : ℝ) y) (fun _ ↦ (u : ℝ)) (uIcc (u : ℝ) 1) := by
-          rw [uIcc_of_le u.2.2]; exact fun y hy ↦ min_eq_left hy.1
+          rw [uIcc_of_le u.property.2]; exact fun y hy ↦ min_eq_left hy.1
         rw [intervalIntegral.integral_congr hc, intervalIntegral.integral_const, smul_eq_mul]; ring
       rw [h1, h2]; ring
     simp_rw [hslice]
-    rw [integral_sub (integrable_of_continuous_compact continuous_subtype_val)
+    rw [integral_sub (integrable_of_continuous_compact continuous_subtypeVal)
       (integrable_of_continuous_compact (f := fun u : unitInterval ↦ (u : ℝ) ^ 2 / 2)
         (by fun_prop)),
       integral_div, integral_unitInterval_coe, integral_unitInterval_sq]
@@ -609,8 +612,9 @@ private lemma integral_fgm_kernel :
       |θ| * (((p.1 : ℝ) * (1 - p.1)) * ((p.2 : ℝ) * (1 - p.2))) := by
     rw [show fgm θ hθ p.1 p.2 - (p.1 : ℝ) * p.2 =
       θ * (((p.1 : ℝ) * (1 - p.1)) * ((p.2 : ℝ) * (1 - p.2))) by rw [fgm_apply]; ring,
-      abs_mul, abs_of_nonneg (mul_nonneg (mul_nonneg p.1.2.1 (unitInterval.one_sub_nonneg p.1))
-        (mul_nonneg p.2.2.1 (unitInterval.one_sub_nonneg p.2)))]
+      abs_mul, abs_of_nonneg (mul_nonneg (mul_nonneg p.1.property.1
+          (unitInterval.one_sub_nonneg p.1))
+        (mul_nonneg p.2.property.1 (unitInterval.one_sub_nonneg p.2)))]
   rw [schweizerWolffSigma_def]; simp_rw [hpt]
   rw [integral_const_mul, integral_fgm_kernel]; ring
 

@@ -49,6 +49,11 @@ terms of the recursive pivot sequence `Matrix.tridiagonalPivot a b c`:
   `Matrix.posDef_tridiagonalMatrix_of_tridiagonalPivot_pos`,
   `Matrix.posDef_tridiagonalMatrix_iff_forall_tridiagonalPivot_pos`,
   `Matrix.posDef_symm_tridiagonalMatrix_iff`.
+
+## References
+
+* Moawwad El-Mikkawy, AbdelRahman Karawia, *A Hybrid Numerical Algorithm for Evaluating n-th
+  Order Tridiagonal Determinants*, arXiv:2207.11157 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

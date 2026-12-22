@@ -49,7 +49,7 @@ private lemma exists_testFunction_L2_close
     (W1p0.denseRange_valueL_two (mu := volume) (Omega := Ω₁)) ψ (ε / 2) (half_pos hε)
   have hw_cl : (w : W1p volume Ω₁ 2) ∈
       closure (Set.range (W1p.ofTestFunctionₗ volume Ω₁ 2)) := by
-    rw [← coe_w1p0Submodule]; exact w.2
+    rw [← coe_w1p0Submodule]; exact w.property
   obtain ⟨φ, hφ⟩ := Metric.mem_closure_range_iff.mp hw_cl (ε / 2) (half_pos hε)
   refine ⟨φ, ?_⟩
   rw [dist_eq_norm, W1p0.valueL_apply] at hw
@@ -58,7 +58,7 @@ private lemma exists_testFunction_L2_close
       ε / 2 := by
     have hsub : W1p.value (w : W1p volume Ω₁ 2) - W1p.value (W1p.ofTestFunctionₗ volume Ω₁ 2 φ) =
         W1p.value ((w : W1p volume Ω₁ 2) - W1p.ofTestFunctionₗ volume Ω₁ 2 φ) := by
-      simp only [← W1p.valueL_apply, map_sub]
+      simp only [map_sub]
     rw [hsub]
     exact (W1p.norm_value_le _).trans_lt hφ
   calc ‖ψ - W1p.value (W1p.ofTestFunctionₗ volume Ω₁ 2 φ)‖

@@ -26,18 +26,24 @@ characteristic exponential. All results are proved under standard Lean axioms.
 ## Main results (in `PaperLib.ProbabilityTheory`)
 
 *
-  (`\label{sec:kcf-overview}`):
-  * `\label{thm:kcf-symmetry}`: `kroneckerDiagLogDetMI_swapConj`,
+:
+  * `kroneckerDiagLogDetMI_swapConj`,
     `trace_channel_mul_conjTranspose_mul_kroneckerLeftRes_eq_ofReal`.
-  * `\label{thm:kcf-time-deriv}`: `hasDerivAt_integral_kroneckerDiagLogDetMI`,
+  * `hasDerivAt_integral_kroneckerDiagLogDetMI`,
     `continuousOn_integral_kroneckerDiagLogDetMI`,
     `hasDerivAt_integral_exp_kroneckerDiagLogDetMI`,
     `continuousOn_integral_exp_kroneckerDiagLogDetMI`.
-  * `\label{thm:kcf-charfun-ibp}`:
+  *
     `integral_exp_mul_trace_mul_kroneckerLeftRes_mul_channel_conjTranspose`,
     `integral_exp_mul_trace_channel_quad_eq`,
     `integral_exp_mul_trace_leftRes_eq`,
     `integral_exp_mul_trace_rightRes_eq`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

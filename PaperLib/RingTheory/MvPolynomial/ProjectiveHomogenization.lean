@@ -168,30 +168,30 @@ of total degree at most `m` and homogeneous polynomials of degree `m` in `n + 1`
 with inverse given by `TauCeti.dehomogenize 0`. -/
 noncomputable def projHomogenizeLinearEquiv (n m : ℕ) :
     restrictTotalDegree (Fin n) R m ≃ₗ[R] homogeneousSubmodule (Fin (n + 1)) R m where
-  toFun p := ⟨projHomogenize n m p.1, projHomogenize_mem_homogeneousSubmodule n m p.1⟩
-  map_add' p q := Subtype.ext (projHomogenize_add n m p.1 q.1)
-  map_smul' r p := Subtype.ext (projHomogenize_smul n m r p.1)
+  toFun p := ⟨projHomogenize n m p.val, projHomogenize_mem_homogeneousSubmodule n m p.val⟩
+  map_add' p q := Subtype.ext (projHomogenize_add n m p.val q.val)
+  map_smul' r p := Subtype.ext (projHomogenize_smul n m r p.val)
   invFun q :=
-    ⟨TauCeti.dehomogenize 0 q.1,
+    ⟨TauCeti.dehomogenize 0 q.val,
       (mem_restrictTotalDegree (Fin n) m _).mpr
-        ((TauCeti.totalDegree_dehomogenize_le 0 q.1).trans
-          ((mem_homogeneousSubmodule m q.1).mp q.2).totalDegree_le)⟩
+        ((TauCeti.totalDegree_dehomogenize_le 0 q.val).trans
+          ((mem_homogeneousSubmodule m q.val).mp q.property).totalDegree_le)⟩
   left_inv p := Subtype.ext <|
-    dehomogenize_zero_projHomogenize ((mem_restrictTotalDegree (Fin n) m p.1).mp p.2)
+    dehomogenize_zero_projHomogenize ((mem_restrictTotalDegree (Fin n) m p.val).mp p.property)
   right_inv q := Subtype.ext <|
-    projHomogenize_dehomogenize_zero ((mem_homogeneousSubmodule m q.1).mp q.2)
+    projHomogenize_dehomogenize_zero ((mem_homogeneousSubmodule m q.val).mp q.property)
 
 @[simp]
 theorem coe_projHomogenizeLinearEquiv_apply (n m : ℕ) (p : restrictTotalDegree (Fin n) R m) :
     ((projHomogenizeLinearEquiv R n m p : homogeneousSubmodule (Fin (n + 1)) R m) :
-      MvPolynomial (Fin (n + 1)) R) = projHomogenize n m p.1 := by
+      MvPolynomial (Fin (n + 1)) R) = projHomogenize n m p.val := by
   rfl
 
 @[simp]
 theorem coe_projHomogenizeLinearEquiv_symm_apply (n m : ℕ)
     (q : homogeneousSubmodule (Fin (n + 1)) R m) :
     (((projHomogenizeLinearEquiv R n m).symm q : restrictTotalDegree (Fin n) R m) :
-      MvPolynomial (Fin n) R) = TauCeti.dehomogenize 0 q.1 := by
+      MvPolynomial (Fin n) R) = TauCeti.dehomogenize 0 q.val := by
   rfl
 
 /-- Evaluating a projective homogenization at `(1, x)` recovers `eval x p`. -/
@@ -673,22 +673,23 @@ is nonnegative on `K ⊆ ℝⁿ` if and only if its degree-`2 * d` projective ho
 nonnegative on `projSphereClosure K`. -/
 theorem forall_eval_nonneg_iff_projSphereClosure {n d : ℕ}
     (K : Set (EuclideanSpace ℝ (Fin n))) (p : restrictTotalDegree (Fin n) ℝ (2 * d)) :
-    (∀ x ∈ K, 0 ≤ eval (fun i ↦ x i) p.1) ↔
+    (∀ x ∈ K, 0 ≤ eval (fun i ↦ x i) p.val) ↔
       ∀ z ∈ projSphereClosure K,
-        0 ≤ eval (fun i ↦ z i) (projHomogenizeLinearEquiv ℝ n (2 * d) p).1 := by
-  have hp : p.1.totalDegree ≤ 2 * d := (mem_restrictTotalDegree (Fin n) (2 * d) p.1).mp p.2
+        0 ≤ eval (fun i ↦ z i) (projHomogenizeLinearEquiv ℝ n (2 * d) p).val := by
+  have hp : p.val.totalDegree ≤ 2 * d :=
+    (mem_restrictTotalDegree (Fin n) (2 * d) p.val).mp p.property
   simp only [coe_projHomogenizeLinearEquiv_apply]
   constructor
   · intro h
     have hclosed : IsClosed {z : EuclideanSpace ℝ (Fin (n + 1)) |
-        0 ≤ eval (fun i ↦ z i) (projHomogenize n (2 * d) p.1)} :=
-      isClosed_le continuous_const (continuous_eval_euclideanSpace (projHomogenize n (2 * d) p.1))
+        0 ≤ eval (fun i ↦ z i) (projHomogenize n (2 * d) p.val)} :=
+      isClosed_le continuous_const (continuous_eval_euclideanSpace (projHomogenize n (2 * d) p.val))
     refine closure_minimal ?_ hclosed
     rintro z ⟨_, t, x, hx, rfl⟩
     have hcoord : (fun i ↦ (t • affineLift x) i) = t • (fun i ↦ affineLift x i) := by
       ext j
       simp
-    rw [mem_ofPred_eq, hcoord, (isHomogeneous_projHomogenize n (2 * d) p.1).eval_smul,
+    rw [mem_ofPred_eq, hcoord, (isHomogeneous_projHomogenize n (2 * d) p.val).eval_smul,
       eval_projHomogenize_affineLift hp, pow_mul]
     exact mul_nonneg (pow_nonneg (sq_nonneg t) d) (h x hx)
   · intro h x hx
@@ -763,7 +764,7 @@ theorem map_val_uniformSphereMeasure_setOf_eval_eq_zero {σ : Type*} [Fintype σ
       {z : EuclideanSpace ℝ σ | eval (fun i ↦ z i) p = 0} = 0 := by
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ σ | eval (fun i ↦ z i) p = 0} :=
     (continuous_eval_euclideanSpace p).measurable (measurableSet_singleton 0)
-  rw [Measure.map_apply continuous_subtype_val.measurable hmeas]
+  rw [Measure.map_apply continuous_subtypeVal.measurable hmeas]
   exact uniformSphereMeasure_setOf_eval_eq_zero hp hp0
 
 end SphericalZeroSetNullity
@@ -839,7 +840,7 @@ theorem uniformSphereMeasure_setOf_eval_normSq_sub_one_eq_one :
           (normSq (Fin 2) ℝ - 1 : MvPolynomial (Fin 2) ℝ) = 0} = Set.univ := by
       ext u
       simp only [mem_ofPred_eq, mem_univ, map_sub, map_one, eval_normSq,
-        ← EuclideanSpace.real_norm_sq_eq, mem_sphere_zero_iff_norm.mp u.2, one_pow, sub_self]
+        ← EuclideanSpace.real_norm_sq_eq, mem_sphere_zero_iff_norm.mp u.property, one_pow, sub_self]
     rw [huniv, MeasureTheory.measure_univ]
 
 end Witnesses

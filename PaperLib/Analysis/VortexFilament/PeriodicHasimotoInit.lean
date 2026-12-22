@@ -794,7 +794,7 @@ theorem exists_periodicHasimoto_init (L : ℝ) [hL : Fact (0 < L)]
           (CircleSobolev.inclusion (by norm_num : (1 : ℝ) ≤ 2) T₀') ↑s = ofRealE3 (t' s) := by
         rw [toContinuousMap_inclusion,
           toContinuousMap_eq_ofRealE3_realRep L (by norm_num : (1 / 2 : ℝ) < 2) hT₀'_real]
-      simp only [G₁, map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+      simp only [G₁, map_sub, map_smul, sub_apply, smul_apply,
         toContinuousMap_smulPeriodic, u₁, toContinuousMap_dotPeriodic, hN₁s, hT₀s, hT₀'s]
       rw [← hu₀_pt_eq s]; rfl
   obtain ⟨N₂_raw, hN₂_inc, _⟩ := exists_circleSobolev_succ_of_derivative (L := L)

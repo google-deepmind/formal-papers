@@ -74,6 +74,11 @@ and power-weighted analytic differentiation formulas:
   `Complex.iteratedDeriv_powerSeries`, `Complex.iteratedDeriv_pow_mul_powerSeries`.
 * `Hypergeometric.ordinaryHypergeometric_pfaff_transform_witness`,
   `Hypergeometric.not_summable_two_zero_witness`.
+
+## References
+
+* Hayato Motohashi, *Differentiation identities for hypergeometric functions*, arXiv:2212.04271
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,7 +256,7 @@ private lemma tsum_pfaffDoubleTerm_eq_lhs (a b : ℂ) {c : ℂ} (hc : ∀ n : �
     {z : ℂ} (hz1 : ‖z‖ < 1) (hF_sum : Summable (pfaffDoubleTerm a b c z)) :
     (∑' p : ℕ × ℕ, pfaffDoubleTerm a b c z p) = ordinaryHypergeometric a b c z := by
   let e : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ :=
-    { toFun := fun s ↦ (s.2.1, s.1 - s.2.1)
+    { toFun := fun s ↦ (s.2.val, s.1 - s.2.val)
       invFun := fun p ↦ ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
       left_inv := fun ⟨n, ⟨k, hk⟩⟩ ↦ by
         have hn : k + (n - k) = n := Nat.add_sub_of_le (Nat.lt_succ_iff.mp hk)
@@ -261,7 +266,7 @@ private lemma tsum_pfaffDoubleTerm_eq_lhs (a b : ℂ) {c : ℂ} (hc : ∀ n : �
       (∑' p : ℕ × ℕ, pfaffDoubleTerm a b c z p) :=
     (Equiv.hasSum_iff e).mpr hF_sum.hasSum
   have hsig_eq : (∑' p : ℕ × ℕ, pfaffDoubleTerm a b c z p) =
-      ∑' n : ℕ, ∑ k : Fin (n + 1), pfaffDoubleTerm a b c z (k.1, n - k.1) := by
+      ∑' n : ℕ, ∑ k : Fin (n + 1), pfaffDoubleTerm a b c z (k.val, n - k.val) := by
     rw [← hsum_sig.tsum_eq, hsum_sig.summable.tsum_sigma' (fun _ ↦ Summable.of_finite)]
     congr 1; ext n; exact tsum_fintype _
   rw [hsig_eq, ← (hasSum_ordinaryHypergeometric a b c hz1).tsum_eq]
@@ -280,7 +285,7 @@ private lemma tsum_pfaffDoubleTerm_eq_lhs (a b : ℂ) {c : ℂ} (hc : ∀ n : �
     have hneg := Hypergeometric.ascPochhammer_eval_neg_natCast_div_factorial (K := ℂ) n k
     rw [div_eq_iff hk_ne] at hneg
     simp only [smul_eq_mul, one_pow, mul_one]; rw [hneg]; field_simp [hk_ne]
-  have hfin : ∑ k : Fin (n + 1), pfaffDoubleTerm a b c z (k.1, n - k.1) =
+  have hfin : ∑ k : Fin (n + 1), pfaffDoubleTerm a b c z (k.val, n - k.val) =
       ∑ k ∈ range (n + 1), pfaffDoubleTerm a b c z (k, n - k) :=
     Fin.sum_univ_eq_sum_range (fun k ↦ pfaffDoubleTerm a b c z (k, n - k)) n.succ
   rw [hfin]

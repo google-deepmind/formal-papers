@@ -55,6 +55,12 @@ shift-operator, unit-inversion, product-algebra, and polynomial-evaluation API.
   `(ι → TruncatedPolynomial R n) ≃ₐ[R] TruncatedPolynomial (ι → R) n`.
 - `PaperLib.TruncatedPolynomial.eval`, `PaperLib.TruncatedPolynomial.eval_mul_mod`: finite
   polynomial evaluation at `t : R` and multiplicativity modulo $t^{n+1}$.
+
+## References
+
+* Marat S. Mukhametzhanov, *High Precision Differentiation Techniques for Data-Driven Solution
+  of Nonlinear PDEs by Physics-Informed Neural Networks*, arXiv:2210.00518 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -759,14 +765,13 @@ noncomputable def piAlgEquiv (ι : Type*) :
     intro k hk
     funext i
     simp [coeff_ofCoeff, dite_eq_left hk]
-  commutes' r := by
+  map_smul' r f := by
     apply TruncatedPolynomial.ext
     intro k hk
     funext i
-    rw [coeff_ofCoeff, dite_eq_left hk, Pi.algebraMap_apply, coeff_algebraMap,
-      AdjoinRoot.algebraMap_eq' R ((Polynomial.X : (ι → R)[X]) ^ (n + 1)), RingHom.comp_apply,
-      ← AdjoinRoot.algebraMap_eq, coeff_algebraMap]
-    split_ifs <;> rfl
+    rw [coeff_ofCoeff, dite_eq_left hk, Pi.smul_apply, coeff_smul, ← algebraMap_smul (ι → R),
+      coeff_smul, coeff_ofCoeff, dite_eq_left hk, Pi.mul_apply, Pi.algebraMap_apply,
+      Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- Definitional characterization of `TruncatedPolynomial.piAlgEquiv`. -/
 theorem piAlgEquiv_def (ι : Type*) (f : ι → TruncatedPolynomial R n) :

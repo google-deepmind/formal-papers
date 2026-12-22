@@ -89,6 +89,8 @@ and `m ≤ C (log₂(n + 2))^d₂ k^(1 + α)` for constants `C, d₁, d₂` depe
   doi:10.1112/jlms/s1-10.37.26.
 * S. P. Vadhan, *Pseudorandomness*, Found. Trends Theor. Comput. Sci. 7 (2012), no. 1–3,
   1–336, Theorem 6.22, doi:10.1561/0400000010.
+* Huacheng Yu, Wei Zhan, *Randomized vs. Deterministic Separation in Time-Space Tradeoffs of
+  Multi-Output Functions*, arXiv:2306.15817 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +151,7 @@ theorem IsBipartiteVertexExpander.mono {U V : Type*} [DecidableEq U] [DecidableE
 `M` is injective and maps every `u ∈ L` to a neighbor of `u` in `Γ`. -/
 def IsBipartiteMatching {U V : Type*} (Γ : Finset (U × V)) (L : Finset U) (M : L → V) :
     Prop :=
-  Function.Injective M ∧ ∀ u : L, (u.1, M u) ∈ Γ
+  Function.Injective M ∧ ∀ u : L, (u.val, M u) ∈ Γ
 
 /-- By Hall's marriage theorem, in any `(k, a)`-vertex expander with `1 ≤ a`, every left
 subset `L` of size at most `k` admits a matching `M : L → V` in `Γ`. -/
@@ -157,7 +159,7 @@ theorem IsBipartiteVertexExpander.exists_matching {U V : Type*} [DecidableEq U] 
     {Γ : Finset (U × V)} {k : ℕ} {a : ℝ}
     (hΓ : IsBipartiteVertexExpander Γ k a) (ha : 1 ≤ a) {L : Finset U} (hL : #L ≤ k) :
     ∃ M : L → V, IsBipartiteMatching Γ L M := by
-  let adj : L → Finset V := fun x ↦ bipartiteRightNeighbors Γ {x.1}
+  let adj : L → Finset V := fun x ↦ bipartiteRightNeighbors Γ {x.val}
   have hhall : ∀ S : Finset L, #S ≤ #(S.biUnion adj) := by
     intro S
     let S' : Finset U := S.image Subtype.val
@@ -165,7 +167,7 @@ theorem IsBipartiteVertexExpander.exists_matching {U V : Type*} [DecidableEq U] 
     have hsub : S' ⊆ L := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     have hS'le : #S' ≤ k := (Finset.card_le_card hsub).trans hL
     have heq : S.biUnion adj = bipartiteRightNeighbors Γ S' := by
       ext v
@@ -191,7 +193,7 @@ theorem IsBipartiteVertexExpander.exists_matching {U V : Type*} [DecidableEq U] 
 /-- The value sequence `[M u₁, ..., M u_s]` of a candidate map `M : L → V` listed along the
 strictly increasing enumeration `L.sort (· ≤ ·)` of `L`. -/
 def matchingValueList {U V : Type*} [LinearOrder U] (L : Finset U) (M : L → V) : List V :=
-  (L.sort (· ≤ ·)).attach.map fun x ↦ M ⟨x.1, (Finset.mem_sort (· ≤ ·)).mp x.2⟩
+  (L.sort (· ≤ ·)).attach.map fun x ↦ M ⟨x.val, (Finset.mem_sort (· ≤ ·)).mp x.property⟩
 
 private theorem matchingValueList_injective {U V : Type*} [LinearOrder U] (L : Finset U) :
     Function.Injective (matchingValueList L : (L → V) → List V) := by
@@ -245,7 +247,7 @@ theorem lexMinMatching_injective {U V : Type*} [LinearOrder U] [LinearOrder V] [
 theorem lexMinMatching_mem {U V : Type*} [LinearOrder U] [LinearOrder V] [Fintype V]
     (Γ : Finset (U × V)) (L : Finset U) (hex : ∃ M : L → V, IsBipartiteMatching Γ L M)
     (u : L) :
-    (u.1, lexMinMatching Γ L hex u) ∈ Γ :=
+    (u.val, lexMinMatching Γ L hex u) ∈ Γ :=
   (isBipartiteMatching_lexMinMatching Γ L hex).2 u
 
 /-- `lexMinMatching` is lexicographically at most every matching `M` of `L` in `Γ`. -/
@@ -273,7 +275,7 @@ noncomputable def lexMinMatchingInv {U V : Type*} [LinearOrder U] [LinearOrder V
   exact
     if hex : ∃ M : L → V, IsBipartiteMatching Γ L M then
       let M := lexMinMatching Γ L hex
-      if hy : ∃ u : L, M u = y then some hy.choose.1 else none
+      if hy : ∃ u : L, M u = y then some hy.choose.val else none
     else
       none
 
@@ -292,7 +294,7 @@ theorem lexMinMatchingInv_eq_some_iff {U V : Type*} [LinearOrder U] [LinearOrder
   · rw [dite_eq_left hy, Option.some.injEq]
     constructor
     · rintro rfl
-      exact ⟨hy.choose.2, hy.choose_spec⟩
+      exact ⟨hy.choose.property, hy.choose_spec⟩
     · rintro ⟨hu, hMu⟩
       have heq : hy.choose = ⟨u, hu⟩ :=
         lexMinMatching_injective Γ L hex (hy.choose_spec.trans hMu.symm)
@@ -506,7 +508,7 @@ theorem card_le_rightNeighbors_parvareshVardyGraph {Fq U : Type*} [Field Fq] [Fi
   -- Step 1: Linear interpolation of a nonzero base-`h` polynomial `Q(Z)` vanishing on `N`.
   let Φ : (Fin (r + 1) → Fq) →ₗ[Fq] (N → Fq) :=
     { toFun := fun c w ↦
-        ∑ d : Fin (r + 1), c d * ∏ i : Fin t, (w.1.2 i) ^ baseDigit h d.val i.val
+        ∑ d : Fin (r + 1), c d * ∏ i : Fin t, (w.val.2 i) ^ baseDigit h d.val i.val
       map_add' := fun c₁ c₂ ↦ by
         funext w
         simp [add_mul, Finset.sum_add_distrib]

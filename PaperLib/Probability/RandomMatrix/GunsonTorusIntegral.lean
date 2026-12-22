@@ -32,6 +32,11 @@ $$\int_{\mathbb{T}^M} \prod_{i < j} |z_j - z_i|^{2 k} \, d\mu^{\otimes M}(z)
 * `ProbabilityTheory.gunson_torus_integral_circle_eq_multinomial`,
   `ProbabilityTheory.gunson_torus_integral_circle`: Gunson's torus integral on `Circle^M` for any
   left-invariant Borel probability measure `μ` on `Circle` (including `TauCeti.haarProb Circle`).
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ private lemma integral_evalLaurentPoly_zeroTwoPi {M : ℕ}
     rw [Combinatorics.evalLaurentPoly_def, Finsupp.sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     congr 1; refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← Complex.exp_int_mul]; congr 1; ring
+    rw [← Complex.exp_intCast_mul]; congr 1; ring
   have hint (k : Fin M → ℤ) :
       Integrable (fun θ : Fin M → ℝ ↦
           f.coeff k * ∏ i : Fin M, Complex.exp (Complex.I * (k i : ℂ) * (θ i : ℂ)))
@@ -247,8 +252,8 @@ theorem gunson_torus_integral_circle_eq_multinomial (μ : Measure Circle) [IsPro
   have hf_cont : Continuous fun z : Fin M → Circle ↦
       ∏ i : Fin M, ∏ j ∈ Finset.Ioi i, ‖(z j : ℂ) - (z i : ℂ)‖ ^ (2 * k) :=
     continuous_finsetProd _ fun i _ ↦ continuous_finsetProd _ fun j _ ↦
-      ((continuous_subtype_val.comp (continuous_apply j)).sub
-        (continuous_subtype_val.comp (continuous_apply i))).norm.pow (2 * k)
+      ((continuous_subtypeVal.comp (continuous_apply j)).sub
+        (continuous_subtypeVal.comp (continuous_apply i))).norm.pow (2 * k)
   rw [hpi, MeasureTheory.integral_map hmap_meas hf_cont.aestronglyMeasurable]
   have hrew :
       (fun θ : Fin M → ℝ ↦ ∏ i : Fin M, ∏ j ∈ Finset.Ioi i,

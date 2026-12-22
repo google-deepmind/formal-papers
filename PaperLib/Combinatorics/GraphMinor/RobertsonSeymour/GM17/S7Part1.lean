@@ -1090,7 +1090,7 @@ theorem theorem_7_1_proof {α : Type u} {β : Type v} {G : Hypergraph α β}
           let Q : Fin (q + 1) →
               PathFromTo (π.cellGraph c').skeleton (π.borderPlus n₁) (π.borderPlus n₂) := fun i =>
             let R := (restrictPathFromToLeft (π.cellGraph_le c' hc') hI₁_le hcard_inter
-              hS₁ hS₂ (P i)).1
+              hS₁ hS₂ (P i)).val
             { first := R.first
               last := R.last
               walk := R.walk
@@ -1101,16 +1101,16 @@ theorem theorem_7_1_proof {α : Type u} {β : Type v} {G : Hypergraph α β}
               Disjoint {z | z ∈ (Q i).walk.support} {z | z ∈ (Q j).walk.support} := by
             intro i j hij
             have hsup_i := (restrictPathFromToLeft (π.cellGraph_le c' hc') hI₁_le hcard_inter
-              hS₁ hS₂ (P i)).2.2.2
+              hS₁ hS₂ (P i)).property.2.2
             have hsup_j := (restrictPathFromToLeft (π.cellGraph_le c' hc') hI₁_le hcard_inter
-              hS₁ hS₂ (P j)).2.2.2
+              hS₁ hS₂ (P j)).property.2.2
             refine Set.disjoint_left.mpr fun z hzi hzj => ?_
             exact Set.disjoint_left.mp (hP hij) ((hsup_i z).mp hzi) ((hsup_j z).mp hzj)
           obtain ⟨i, hi3, hi4⟩ := h3 hb₁ hb₂ Q hQ
           have hfi := (restrictPathFromToLeft (π.cellGraph_le c' hc') hI₁_le hcard_inter
-            hS₁ hS₂ (P i)).2.1
+            hS₁ hS₂ (P i)).property.1
           have hli := (restrictPathFromToLeft (π.cellGraph_le c' hc') hI₁_le hcard_inter
-            hS₁ hS₂ (P i)).2.2.1
+            hS₁ hS₂ (P i)).property.2.1
           exact ⟨i, hfi.symm.trans hi3, hli.symm.trans hi4⟩
       · constructor
         · intro h n₁ hn₁ n₂ hn₂ hne
@@ -1177,8 +1177,8 @@ theorem theorem_7_1_proof {α : Type u} {β : Type v} {G : Hypergraph α β}
   · right
     by_cases hI₁_ne : I₁.Nonempty
     · have hsub_τ : ∀ j : Fin 4,
-          {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - j.1} ⊆
-          {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - j.1} := by
+          {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - j.val} ⊆
+          {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - j.val} := by
         intro j c hc
         rw [hC'] at hc
         exact ⟨hc.1.1, hc.2⟩
@@ -1190,18 +1190,19 @@ theorem theorem_7_1_proof {α : Type u} {β : Type v} {G : Hypergraph α β}
       have hk₀_lt : k₀ < 4 := (Nat.find_spec hex_nat).1
       obtain ⟨c₀, hc₀, hc₀_card⟩ := (Nat.find_spec hex_nat).2
       refine ⟨⟨k₀, by omega⟩, fun i hi => ?_, ?_⟩
-      · have hi_lt : i.1 < k₀ := hi
-        have hnot : ¬ (i.1 < 4 ∧ ∃ c ∈ I₁, (tilde c).ncard = 3 - i.1) := Nat.find_min hex_nat hi_lt
-        have hno_c : ¬ ∃ c ∈ I₁, (tilde c).ncard = 3 - i.1 := fun h => hnot ⟨by omega, h⟩
-        have hset_eq : {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1} =
-            {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1} := by
-          refine Subset.antisymm (hsub_τ ⟨i.1, by omega⟩) ?_
+      · have hi_lt : i.val < k₀ := hi
+        have hnot : ¬ (i.val < 4 ∧ ∃ c ∈ I₁, (tilde c).ncard = 3 - i.val) :=
+            Nat.find_min hex_nat hi_lt
+        have hno_c : ¬ ∃ c ∈ I₁, (tilde c).ncard = 3 - i.val := fun h => hnot ⟨by omega, h⟩
+        have hset_eq : {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val} =
+            {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val} := by
+          refine Subset.antisymm (hsub_τ ⟨i.val, by omega⟩) ?_
           rintro c ⟨hc, hint, hcard_c⟩
           rw [hC']
           rcases hdich c hc with hc_in | hc_out
           · exact False.elim (hno_c ⟨c, ⟨hc, hc_in.trans sdiff_subset⟩, hcard_c⟩)
           · exact ⟨⟨hc, hc_out⟩, hint, hcard_c⟩
-        have hi4 : i.1 < 4 := by omega
+        have hi4 : i.val < 4 := by omega
         simp only [Portrayal.truth, π', hi4, ↓reduceIte, hset_eq]
       · have hc₀_int : ¬ (c₀ ∩ bd π.S).Nonempty := fun hbd =>
           Set.disjoint_left.mp hdisj_I hc₀ ⟨hc₀.1, hbd_cells c₀ hc₀.1 hbd⟩
@@ -1239,7 +1240,7 @@ theorem theorem_7_1_proof {α : Type u} {β : Type v} {G : Hypergraph α β}
       have hn₀_not_bd : n₀ ∉ bd π.S := fun h => hn₀_open.2 (hbd_sub ⟨hn₀_open.1, h⟩)
       have hn₀_not_N' : n₀ ∉ Γ'.N := fun h => (hN'_sub h).2 hn₀_open
       refine ⟨⟨4, by decide⟩, fun i hi => ?_, ?_⟩
-      · have hi4 : i.1 < 4 := hi
+      · have hi4 : i.val < 4 := hi
         simp only [Portrayal.truth, π', hi4, ↓reduceIte, hC_same]
       · have hssub : Γ'.N \ bd π.S ⊂ π.Γ.N \ bd π.S :=
           ⟨sdiff_le_sdiff_right (hN'_sub.trans sdiff_subset),
@@ -1275,14 +1276,14 @@ theorem isClosedDisc_sdiff_subset_discBd [T2Space S] {Δ F : Set S}
     have hz_cb : z ∈ closedBall (0 : ℂ) 1 := c.hm hy.1
     have hgz : g z = y := c.gh hy.1
     let φ : unitInterval → ℂ := fun t => (t : ℝ) • z
-    have hφ_cont : Continuous φ := continuous_subtype_val.smul continuous_const
+    have hφ_cont : Continuous φ := continuous_subtypeVal.smul continuous_const
     have hφ_mem : ∀ t : unitInterval, φ t ∈ closedBall (0 : ℂ) 1 := by
       intro t
       rw [mem_closedBall_zero_iff] at hz_cb ⊢
       change ‖(t : ℝ) • z‖ ≤ 1
-      rw [norm_smul, Real.norm_of_nonneg t.2.1]
-      calc (t : ℝ) * ‖z‖ ≤ (t : ℝ) * 1 := mul_le_mul_of_nonneg_left hz_cb t.2.1
-        _ ≤ 1 := by linarith [t.2.2]
+      rw [norm_smul, Real.norm_of_nonneg t.property.1]
+      calc (t : ℝ) * ‖z‖ ≤ (t : ℝ) * 1 := mul_le_mul_of_nonneg_left hz_cb t.property.1
+        _ ≤ 1 := by linarith [t.property.2]
     let γ : Path (g 0) y :=
       { toFun := g ∘ φ
         continuous_toFun := c.gc.comp_continuous hφ_cont hφ_mem
@@ -1295,13 +1296,13 @@ theorem isClosedDisc_sdiff_subset_discBd [T2Space S] {Δ F : Set S}
         rw [ht1, one_smul, hgz]
       rw [this]
       exact hy
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht1
       have hφ_ball : φ t ∈ ball (0 : ℂ) 1 := by
         rw [mem_ball_zero_iff]
         rw [mem_closedBall_zero_iff] at hz_cb
         change ‖(t : ℝ) • z‖ < 1
-        rw [norm_smul, Real.norm_of_nonneg t.2.1]
-        calc (t : ℝ) * ‖z‖ ≤ (t : ℝ) * 1 := mul_le_mul_of_nonneg_left hz_cb t.2.1
+        rw [norm_smul, Real.norm_of_nonneg t.property.1]
+        calc (t : ℝ) * ‖z‖ ≤ (t : ℝ) * 1 := mul_le_mul_of_nonneg_left hz_cb t.property.1
           _ < 1 := by linarith
       exact hball_sub ⟨φ t, hφ_ball, rfl⟩
   have hcl : closure (Δ \ F) = Δ := by

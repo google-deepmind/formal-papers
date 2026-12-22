@@ -366,7 +366,7 @@ theorem hasCohomologicalDimensionLE_davisQuotient {V : Type} [Finite V] (Γ : Si
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     {Λ : Subgroup Γ.RightAngledCoxeterGroup} [Λ.FiniteIndex] (hnorm : Λ.Normal)
     (htf : IsMulTorsionFree Λ)
     (hr : ∀ g ∈ Λ, g ≠ 1 → 2 * Nat.card V < Γ.rightAngledCoxeterSystem.length g) :
@@ -402,7 +402,7 @@ theorem cohomologicalDimension_davisQuotient_le {V : Type} [Finite V] (Γ : Simp
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n)
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n)
     {Λ : Subgroup Γ.RightAngledCoxeterGroup} [Λ.FiniteIndex] (hnorm : Λ.Normal)
     (htf : IsMulTorsionFree Λ)
     (hr : ∀ g ∈ Λ, g ≠ 1 → 2 * Nat.card V < Γ.rightAngledCoxeterSystem.length g) :
@@ -418,7 +418,7 @@ theorem hasVirtualCohomologicalDimensionLE_racg {V : Type} [Finite V] (Γ : Simp
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
     TauCeti.TateCohomology.HasVirtualCohomologicalDimensionLE ℤ
       Γ.RightAngledCoxeterGroup (n + 1) := by
   obtain ⟨Λ, hnorm, hfin, htf, hr⟩ :=
@@ -432,7 +432,7 @@ theorem virtualCohomologicalDimension_racg_le {V : Type} [Finite V] (Γ : Simple
     {n : ℕ} (hSig : (TopCat.of Γ.cliqueComplex.Realization).HasCohomDimLE n)
     (hcompl : ∀ σ ∈ Γ.cliqueComplex, σ.Nonempty →
       (TopCat.of { y : Γ.cliqueComplex.Realization |
-        ¬ ((y.1.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
+        ¬ ((y.val.support : Set V) ⊆ σ) }).HasCohomDimLE n) :
     TauCeti.TateCohomology.virtualCohomologicalDimension ℤ
       Γ.RightAngledCoxeterGroup ≤ ((n + 1 : ℕ) : ℕ∞) :=
   (TauCeti.TateCohomology.virtualCohomologicalDimension_le_nat_iff ℤ

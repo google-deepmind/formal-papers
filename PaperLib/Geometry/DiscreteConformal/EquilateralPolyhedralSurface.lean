@@ -4,7 +4,7 @@ public import PaperLib.Geometry.DiscreteConformal.PolyhedralSurface
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import all PaperLib.Geometry.DiscreteConformal.PolyhedralSurface
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
 # Canonical Equilateral Polyhedral Metrics and Multi-Vertex Surface Witnesses
@@ -56,6 +56,11 @@ and provides non-vacuity and non-tautology witnesses on `[Nontrivial]` carriers:
 - `DiscreteConformal.flatPlaneMetric`
 - `DiscreteConformal.not_isMarkedIsometric_flatPlaneMetric_scale_two`
 - `DiscreteConformal.exists_not_isAdmissible_tetraGeodesicTriangulation`
+
+## References
+
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,21 +441,21 @@ namespace PaperLib.DiscreteConformal
 
 /-- Every barycentric coordinate of `faceBarycenter` equals `1 / 3`. -/
 @[simp, grind =]
-theorem faceBarycenter_apply (k : Fin 3) : faceBarycenter.1 k = 1 / 3 := rfl
+theorem faceBarycenter_apply (k : Fin 3) : faceBarycenter.val k = 1 / 3 := rfl
 
 private lemma openFaceSimplex_sum_three (w : openFaceSimplex) :
-    w.1 0 + w.1 1 + w.1 2 = 1 := by
-  simpa [Fin.sum_univ_three] using w.2.2
+    w.val 0 + w.val 1 + w.val 2 = 1 := by
+  simpa [Fin.sum_univ_three] using w.property.2
 
 private abbrev shiftSimplex (w : openFaceSimplex) : openFaceSimplex :=
-  ⟨w.1 ∘ Equiv.addRight (1 : Fin 3),
-    ⟨fun k ↦ w.2.1 (k + 1),
-      (Equiv.sum_comp (Equiv.addRight (1 : Fin 3)) w.1).trans w.2.2⟩⟩
+  ⟨w.val ∘ Equiv.addRight (1 : Fin 3),
+    ⟨fun k ↦ w.property.1 (k + 1),
+      (Equiv.sum_comp (Equiv.addRight (1 : Fin 3)) w.val).trans w.property.2⟩⟩
 
 private lemma openFaceSimplex_sector2_of_not {w : openFaceSimplex}
-    (h0 : ¬ (w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1))
-    (h1 : ¬ (w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2)) :
-    w.1 1 ≤ w.1 2 ∧ w.1 1 ≤ w.1 0 := by
+    (h0 : ¬ (w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1))
+    (h1 : ¬ (w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2)) :
+    w.val 1 ≤ w.val 2 ∧ w.val 1 ≤ w.val 0 := by
   rcases not_and_or.mp h0 with h | h <;> rcases not_and_or.mp h1 with h' | h' <;>
     exact ⟨by linarith, by linarith⟩
 
@@ -505,21 +510,21 @@ theorem not_isFaceOrientationPreserving_and_reversing
   obtain ⟨m₁, hm₁⟩ := hpres d faceBarycenter
   obtain ⟨m₂, hm₂⟩ := hrev d faceBarycenter
   have hev : ∀ᶠ w : openFaceSimplex in 𝓝 faceBarycenter,
-      m₁ • triEuclidPoint l w.1 = m₂ • starRingEnd ℂ (triEuclidPoint l w.1) := by
+      m₁ • triEuclidPoint l w.val = m₂ • starRingEnd ℂ (triEuclidPoint l w.val) := by
     filter_upwards [hm₁, hm₂] with w hw₁ hw₂
     simp only [Bool.false_eq_true, ↓reduceIte] at hw₁ hw₂
     exact hw₁.symm.trans hw₂
   have h0_eq := hev.self_of_nhds
   obtain ⟨S_sub, hS_ev, hS_open, hfbS⟩ := eventually_nhds_iff.mp hev
   obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hS_open
-  have hfbW : faceBarycenter.1 ∈ W := by
+  have hfbW : faceBarycenter.val ∈ W := by
     have : faceBarycenter ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hfbS; exact this
   let f₁ : ℝ → Fin 3 → ℝ :=
     fun t k ↦ if k = 0 then 1 / 3 - t else if k = 1 then 1 / 3 + t else 1 / 3
   let f₂ : ℝ → Fin 3 → ℝ :=
     fun t k ↦ if k = 0 then 1 / 3 - t else if k = 1 then 1 / 3 else 1 / 3 + t
-  have hf₁_0 : f₁ 0 = faceBarycenter.1 := by ext k; fin_cases k <;> simp [f₁]
-  have hf₂_0 : f₂ 0 = faceBarycenter.1 := by ext k; fin_cases k <;> simp [f₂]
+  have hf₁_0 : f₁ 0 = faceBarycenter.val := by ext k; fin_cases k <;> simp [f₁]
+  have hf₂_0 : f₂ 0 = faceBarycenter.val := by ext k; fin_cases k <;> simp [f₂]
   have hf₁_cont : Continuous f₁ := continuous_pi fun k ↦ by
     fin_cases k <;> [change Continuous fun t : ℝ ↦ 1 / 3 - t;
       change Continuous fun t : ℝ ↦ 1 / 3 + t;
@@ -549,25 +554,25 @@ theorem not_isFaceOrientationPreserving_and_reversing
   have hw₁_eq := hS_ev w₁ (by rw [← hW_eq]; exact hδ₁ (ht_ball (min_le_left _ _)))
   have hw₂_eq := hS_ev w₂ (by rw [← hW_eq]; exact hδ₂ (ht_ball (min_le_right _ _)))
   have hdiff_eq : ∀ {w : openFaceSimplex},
-      m₁ • triEuclidPoint l w.1 = m₂ • starRingEnd ℂ (triEuclidPoint l w.1) →
-      (m₁.rot : ℂ) * (triEuclidPoint l w.1 - triEuclidPoint l faceBarycenter.1) =
+      m₁ • triEuclidPoint l w.val = m₂ • starRingEnd ℂ (triEuclidPoint l w.val) →
+      (m₁.rot : ℂ) * (triEuclidPoint l w.val - triEuclidPoint l faceBarycenter.val) =
         (m₂.rot : ℂ) *
-          starRingEnd ℂ (triEuclidPoint l w.1 - triEuclidPoint l faceBarycenter.1) := by
+          starRingEnd ℂ (triEuclidPoint l w.val - triEuclidPoint l faceBarycenter.val) := by
     intro w hw
     have hsub := congrArg₂ (· - ·) hw h0_eq
     rw [TauCeti.EuclideanMotion2D.smul_def, TauCeti.EuclideanMotion2D.smul_def,
       TauCeti.EuclideanMotion2D.smul_def, TauCeti.EuclideanMotion2D.smul_def] at hsub
-    have hL : (m₁.rot : ℂ) * (triEuclidPoint l w.1 - triEuclidPoint l faceBarycenter.1) =
-        (m₁.rot : ℂ) * triEuclidPoint l w.1 + m₁.trans -
-          ((m₁.rot : ℂ) * triEuclidPoint l faceBarycenter.1 + m₁.trans) := by ring
+    have hL : (m₁.rot : ℂ) * (triEuclidPoint l w.val - triEuclidPoint l faceBarycenter.val) =
+        (m₁.rot : ℂ) * triEuclidPoint l w.val + m₁.trans -
+          ((m₁.rot : ℂ) * triEuclidPoint l faceBarycenter.val + m₁.trans) := by ring
     have hR : (m₂.rot : ℂ) *
-          starRingEnd ℂ (triEuclidPoint l w.1 - triEuclidPoint l faceBarycenter.1) =
-        (m₂.rot : ℂ) * starRingEnd ℂ (triEuclidPoint l w.1) + m₂.trans -
-          ((m₂.rot : ℂ) * starRingEnd ℂ (triEuclidPoint l faceBarycenter.1) + m₂.trans) := by
+          starRingEnd ℂ (triEuclidPoint l w.val - triEuclidPoint l faceBarycenter.val) =
+        (m₂.rot : ℂ) * starRingEnd ℂ (triEuclidPoint l w.val) + m₂.trans -
+          ((m₂.rot : ℂ) * starRingEnd ℂ (triEuclidPoint l faceBarycenter.val) + m₂.trans) := by
       rw [map_sub]; ring
     exact hL.trans (hsub.trans hR.symm)
   have hdiff1 :
-      triEuclidPoint l w₁.1 - triEuclidPoint l faceBarycenter.1 = (t : ℂ) * (l 2 : ℂ) := by
+      triEuclidPoint l w₁.val - triEuclidPoint l faceBarycenter.val = (t : ℂ) * (l 2 : ℂ) := by
     rw [triEuclidPoint_eq, triEuclidPoint_eq, triEuclidVert_zero, triEuclidVert_one]
     simp only [w₁, f₁, faceBarycenter_apply]; norm_num; ring
   have hrot_eq : (m₁.rot : ℂ) = (m₂.rot : ℂ) := by
@@ -576,7 +581,8 @@ theorem not_isFaceOrientationPreserving_and_reversing
     exact mul_right_cancel₀
       (mul_ne_zero (Complex.ofReal_ne_zero.mpr ht_pos.ne') (Complex.ofReal_ne_zero.mpr hl2.ne')) h1
   have hdiff2 :
-      triEuclidPoint l w₂.1 - triEuclidPoint l faceBarycenter.1 = (t : ℂ) * triEuclidVert l 2 := by
+      triEuclidPoint l w₂.val - triEuclidPoint l faceBarycenter.val =
+          (t : ℂ) * triEuclidVert l 2 := by
     rw [triEuclidPoint_eq, triEuclidPoint_eq, triEuclidVert_zero, triEuclidVert_one]
     simp only [w₂, f₂, faceBarycenter_apply]; norm_num; ring
   have hconj_v2 : triEuclidVert l 2 = starRingEnd ℂ (triEuclidVert l 2) := by
@@ -593,8 +599,8 @@ theorem triFacePoint_faceBarycenter {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
     (htri : G.IsTriangulation) (d : G.D) :
     triFacePoint hconn htri d faceBarycenter =
       TauCeti.faceCenter (hconn := hconn) (G.faceOf d) := by
-  have h0 : faceBarycenter.1 2 ≤ faceBarycenter.1 0 ∧
-      faceBarycenter.1 2 ≤ faceBarycenter.1 1 := by
+  have h0 : faceBarycenter.val 2 ≤ faceBarycenter.val 0 ∧
+      faceBarycenter.val 2 ≤ faceBarycenter.val 1 := by
     simp [faceBarycenter_apply]
   rw [triFacePoint_eq_sectorPt hconn htri d faceBarycenter 0 h0, TauCeti.faceCenter_faceOf]
   unfold sectorPt
@@ -611,14 +617,14 @@ theorem triFacePoint_faceBarycenter {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
 theorem triFacePoint_facePerm {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (htri : G.IsTriangulation) (d : G.D) (w : openFaceSimplex) :
     triFacePoint hconn htri (G.facePerm d)
-        ⟨w.1 ∘ Equiv.addRight (1 : Fin 3),
-          ⟨fun k ↦ w.2.1 (k + 1),
-            (Equiv.sum_comp (Equiv.addRight (1 : Fin 3)) w.1).trans w.2.2⟩⟩ =
+        ⟨w.val ∘ Equiv.addRight (1 : Fin 3),
+          ⟨fun k ↦ w.property.1 (k + 1),
+            (Equiv.sum_comp (Equiv.addRight (1 : Fin 3)) w.val).trans w.property.2⟩⟩ =
       triFacePoint hconn htri d w := by
   change triFacePoint hconn htri (G.facePerm d) (shiftSimplex w) = triFacePoint hconn htri d w
-  by_cases h0 : w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1
-  · have h0' : (shiftSimplex w).1 (2 + 2) ≤ (shiftSimplex w).1 2 ∧
-        (shiftSimplex w).1 (2 + 2) ≤ (shiftSimplex w).1 (2 + 1) := by
+  by_cases h0 : w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1
+  · have h0' : (shiftSimplex w).val (2 + 2) ≤ (shiftSimplex w).val 2 ∧
+        (shiftSimplex w).val (2 + 2) ≤ (shiftSimplex w).val (2 + 1) := by
       simpa [shiftSimplex, Equiv.coe_addRight] using h0
     rw [triFacePoint_eq_sectorPt hconn htri (G.facePerm d) (shiftSimplex w) 2 h0',
       triFacePoint_eq_sectorPt hconn htri d w 0 h0]
@@ -628,9 +634,9 @@ theorem triFacePoint_facePerm {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnec
     dsimp only [sectorStdTri, shiftSimplex]
     simp [Equiv.coe_addRight, show (2 : Fin 3) + 2 = 1 from rfl,
       show (2 : Fin 3) + 1 = 0 from rfl, show (1 : Fin 3) + 1 = 2 from rfl]
-  · by_cases h1 : w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2
-    · have h1' : (shiftSimplex w).1 (0 + 2) ≤ (shiftSimplex w).1 0 ∧
-          (shiftSimplex w).1 (0 + 2) ≤ (shiftSimplex w).1 (0 + 1) := by
+  · by_cases h1 : w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2
+    · have h1' : (shiftSimplex w).val (0 + 2) ≤ (shiftSimplex w).val 0 ∧
+          (shiftSimplex w).val (0 + 2) ≤ (shiftSimplex w).val (0 + 1) := by
         simpa [shiftSimplex, Equiv.coe_addRight] using h1
       rw [triFacePoint_eq_sectorPt hconn htri (G.facePerm d) (shiftSimplex w) 0 h1',
         triFacePoint_eq_sectorPt hconn htri d w 1 h1]
@@ -640,10 +646,10 @@ theorem triFacePoint_facePerm {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnec
       simp [Equiv.coe_addRight, show (0 : Fin 3) + 2 = 2 from rfl,
         show (0 : Fin 3) + 1 = 1 from rfl, show (1 : Fin 3) + 1 = 2 from rfl,
         show (2 : Fin 3) + 1 = 0 from rfl]
-    · have h2 : w.1 (2 + 2) ≤ w.1 2 ∧ w.1 (2 + 2) ≤ w.1 (2 + 1) :=
+    · have h2 : w.val (2 + 2) ≤ w.val 2 ∧ w.val (2 + 2) ≤ w.val (2 + 1) :=
         openFaceSimplex_sector2_of_not h0 h1
-      have h2' : (shiftSimplex w).1 (1 + 2) ≤ (shiftSimplex w).1 1 ∧
-          (shiftSimplex w).1 (1 + 2) ≤ (shiftSimplex w).1 (1 + 1) := by
+      have h2' : (shiftSimplex w).val (1 + 2) ≤ (shiftSimplex w).val 1 ∧
+          (shiftSimplex w).val (1 + 2) ≤ (shiftSimplex w).val (1 + 1) := by
         simpa [shiftSimplex, Equiv.coe_addRight] using h2
       rw [triFacePoint_eq_sectorPt hconn htri (G.facePerm d) (shiftSimplex w) 1 h2',
         triFacePoint_eq_sectorPt hconn htri d w 2 h2]
@@ -692,9 +698,9 @@ private lemma spokeToNextMotion_three_smul (z : ℂ) :
 /-- Cyclic shift of barycentric coordinates in `openFaceSimplex` corresponds to rotation by
 `-2π / 3` about the triangle center under `triEuclidPoint (fun _ ↦ 1)`. -/
 theorem triEuclidPoint_ones_shift (w : openFaceSimplex) :
-    triEuclidPoint (fun _ ↦ 1) (w.1 ∘ Equiv.addRight (1 : Fin 3)) =
-      TauCeti.spokeToNextMotion 3 • triEuclidPoint (fun _ ↦ 1) w.1 := by
-  have hsumC : (w.1 0 : ℂ) + (w.1 1 : ℂ) + (w.1 2 : ℂ) = 1 := by
+    triEuclidPoint (fun _ ↦ 1) (w.val ∘ Equiv.addRight (1 : Fin 3)) =
+      TauCeti.spokeToNextMotion 3 • triEuclidPoint (fun _ ↦ 1) w.val := by
+  have hsumC : (w.val 0 : ℂ) + (w.val 1 : ℂ) + (w.val 2 : ℂ) = 1 := by
     exact_mod_cast openFaceSimplex_sum_three w
   have hsq : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
   have h0 : TauCeti.spokeToNextMotion 3 • triEuclidVert (fun _ ↦ 1) 0 =
@@ -713,24 +719,24 @@ theorem triEuclidPoint_ones_shift (w : openFaceSimplex) :
   simp only [triEuclidPoint_eq, Function.comp_apply, Equiv.coe_addRight,
     show (0 : Fin 3) + 1 = 1 from rfl, show (1 : Fin 3) + 1 = 2 from rfl,
     show (2 : Fin 3) + 1 = 0 from rfl]
-  linear_combination -(w.1 0 : ℂ) * h0 - (w.1 1 : ℂ) * h1 - (w.1 2 : ℂ) * h2 +
+  linear_combination -(w.val 0 : ℂ) * h0 - (w.val 1 : ℂ) * h1 - (w.val 2 : ℂ) * h2 +
     (TauCeti.spokeToNextMotion 3).trans * hsumC
 
 private lemma triEuclidPoint_ones_re (w : openFaceSimplex) :
-    (triEuclidPoint (fun _ ↦ 1) w.1).re = w.1 1 + w.1 2 / 2 := by
+    (triEuclidPoint (fun _ ↦ 1) w.val).re = w.val 1 + w.val 2 / 2 := by
   rw [triEuclidPoint_eq, triEuclidVert_zero, triEuclidVert_ones_one, triEuclidVert_ones_two]
   simp; ring
 
 private lemma triEuclidPoint_ones_im (w : openFaceSimplex) :
-    (triEuclidPoint (fun _ ↦ 1) w.1).im = w.1 2 * (Real.sqrt 3 / 2) := by
+    (triEuclidPoint (fun _ ↦ 1) w.val).im = w.val 2 * (Real.sqrt 3 / 2) := by
   rw [triEuclidPoint_eq, triEuclidVert_zero, triEuclidVert_ones_one, triEuclidVert_ones_two]
   simp
 
 private lemma stdTriBary_wedgeToStd_triEuclidPoint_ones (w : openFaceSimplex) :
-    stdTriBary 0 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.1)) = w.1 0 - w.1 2 ∧
-    stdTriBary 1 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.1)) = w.1 1 - w.1 2 ∧
-    stdTriBary 2 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.1)) = 3 * w.1 2 := by
-  have hb := TauCeti.stdTriBary_wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.1)
+    stdTriBary 0 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.val)) = w.val 0 - w.val 2 ∧
+    stdTriBary 1 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.val)) = w.val 1 - w.val 2 ∧
+    stdTriBary 2 (TauCeti.wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.val)) = 3 * w.val 2 := by
+  have hb := TauCeti.stdTriBary_wedgeToStd 3 (triEuclidPoint (fun _ ↦ 1) w.val)
   have hsum := openFaceSimplex_sum_three w
   have hne : Real.sqrt 3 ≠ 0 := by positivity
   rw [triEuclidPoint_ones_re w, triEuclidPoint_ones_im w, equilateralApothem_three] at hb
@@ -741,12 +747,13 @@ private lemma stdTriBary_wedgeToStd_triEuclidPoint_ones (w : openFaceSimplex) :
 
 private lemma triFacePoint_eq_wedgeToStd_of_sector0 {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w : openFaceSimplex)
-    (h0 : w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1)
-    (hmem : TauCeti.wedgeToStd (G.faceDegree (G.faceOf d)) (triEuclidPoint (fun _ ↦ 1) w.1) ∈
+    (h0 : w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1)
+    (hmem : TauCeti.wedgeToStd (G.faceDegree (G.faceOf d)) (triEuclidPoint (fun _ ↦ 1) w.val) ∈
       stdTriangle) :
     triFacePoint hconn htri d w = TauCeti.equilateralQuotMk (hconn := hconn) d ⟨_, hmem⟩ := by
   have hdeg : G.faceDegree (G.faceOf d) = 3 := G.isTriangulation_iff.mp htri (G.faceOf d)
-  have hcomb := stdTriBary_comb0 (a := w.1 0 - w.1 2) (b := w.1 1 - w.1 2) (c := 3 * w.1 2)
+  have hcomb := stdTriBary_comb0 (a := w.val 0 - w.val 2) (b := w.val 1 - w.val 2) (c :=
+      3 * w.val 2)
     (by linarith [openFaceSimplex_sum_three w])
   rw [triFacePoint_eq_sectorPt hconn htri d w 0 h0]
   unfold sectorPt
@@ -758,13 +765,13 @@ private lemma triFacePoint_eq_wedgeToStd_of_sector0 {G : PaperLib.RibbonGraph.{0
   · rw [hcomb.2.2, hdeg, (stdTriBary_wedgeToStd_triEuclidPoint_ones w).2.2]
 
 private lemma continuous_smul_triEuclidPoint_ones (m : TauCeti.EuclideanMotion2D) :
-    Continuous (fun w : openFaceSimplex ↦ m • triEuclidPoint (fun _ ↦ 1) w.1) := by
+    Continuous (fun w : openFaceSimplex ↦ m • triEuclidPoint (fun _ ↦ 1) w.val) := by
   refine (continuous_const_smul m).comp ?_
-  have hc : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ (w.1 j : ℂ)) := fun j ↦
-    Complex.continuous_ofReal.comp ((continuous_apply j).comp continuous_subtype_val)
+  have hc : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ (w.val j : ℂ)) := fun j ↦
+    Complex.continuous_ofReal.comp ((continuous_apply j).comp continuous_subtypeVal)
   change Continuous (fun w : openFaceSimplex ↦
-    (w.1 0 : ℂ) * triEuclidVert (fun _ ↦ 1) 0 + (w.1 1 : ℂ) * triEuclidVert (fun _ ↦ 1) 1 +
-      (w.1 2 : ℂ) * triEuclidVert (fun _ ↦ 1) 2)
+    (w.val 0 : ℂ) * triEuclidVert (fun _ ↦ 1) 0 + (w.val 1 : ℂ) * triEuclidVert (fun _ ↦ 1) 1 +
+      (w.val 2 : ℂ) * triEuclidVert (fun _ ↦ 1) 2)
   exact (((hc 0).mul continuous_const).add ((hc 1).mul continuous_const)).add
     ((hc 2).mul continuous_const)
 
@@ -780,22 +787,22 @@ private def eqOpenFaceAt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex) : Prop :=
   ∃ m : TauCeti.EuclideanMotion2D, ∀ᶠ w : openFaceSimplex in 𝓝 w₀,
     (equilateralPolyhedralMetric hconn htri).flatChartAt (eqSmoothPt hconn htri d w₀)
-      (eqSmoothPt hconn htri d w) = m • triEuclidPoint (fun _ ↦ 1) w.1
+      (eqSmoothPt hconn htri d w) = m • triEuclidPoint (fun _ ↦ 1) w.val
 
 private lemma openFaceFlatRealization_of_embed_eventually {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex)
     (i : TauCeti.EquilateralFlatChartIdx G) (m' : TauCeti.EuclideanMotion2D)
-    (hmem₀ : m' • triEuclidPoint (fun _ ↦ 1) w₀.1 ∈ TauCeti.equilateralFlatChartOpens G i)
+    (hmem₀ : m' • triEuclidPoint (fun _ ↦ 1) w₀.val ∈ TauCeti.equilateralFlatChartOpens G i)
     (hev : ∀ᶠ w : openFaceSimplex in 𝓝 w₀,
-      ∃ hm : m' • triEuclidPoint (fun _ ↦ 1) w.1 ∈ TauCeti.equilateralFlatChartOpens G i,
+      ∃ hm : m' • triEuclidPoint (fun _ ↦ 1) w.val ∈ TauCeti.equilateralFlatChartOpens G i,
         triFacePoint hconn htri d w =
           (TauCeti.equilateralFlatChartEmbed hconn
             (faceDegree_ge_three_of_isTriangulation htri) i
-            ⟨m' • triEuclidPoint (fun _ ↦ 1) w.1, hm⟩).1) :
+            ⟨m' • triEuclidPoint (fun _ ↦ 1) w.val, hm⟩).val) :
     eqOpenFaceAt hconn htri d w₀ := by
   let hface := faceDegree_ge_three_of_isTriangulation htri
   let x₀ := eqSmoothPt hconn htri d w₀
-  let z₀ : TauCeti.equilateralFlatChartOpens G i := ⟨m' • triEuclidPoint (fun _ ↦ 1) w₀.1, hmem₀⟩
+  let z₀ : TauCeti.equilateralFlatChartOpens G i := ⟨m' • triEuclidPoint (fun _ ↦ 1) w₀.val, hmem₀⟩
   have hz₀ : TauCeti.equilateralFlatChartEmbed hconn hface i z₀ = x₀ :=
     Subtype.ext hev.self_of_nhds.2.symm
   let k := (TauCeti.equilateralFlatChart_cover hconn hface x₀).choose
@@ -804,13 +811,13 @@ private lemma openFaceFlatRealization_of_embed_eventually {G : PaperLib.RibbonGr
     (hz₀.trans hy.symm)
   obtain ⟨S_sub, hS_ev, hS_open, hz₀S⟩ := eventually_nhds_iff.mp hev₁
   obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hS_open
-  have hz₀W : m' • triEuclidPoint (fun _ ↦ 1) w₀.1 ∈ W := by
+  have hz₀W : m' • triEuclidPoint (fun _ ↦ 1) w₀.val ∈ W := by
     have : z₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hz₀S; exact this
   refine ⟨m₁ * m', ?_⟩
   filter_upwards [hev,
     (continuous_smul_triEuclidPoint_ones m').continuousAt.eventually (hW_open.mem_nhds hz₀W)] with
     w ⟨hm_w, hval_w⟩ hwW
-  let z_w : TauCeti.equilateralFlatChartOpens G i := ⟨m' • triEuclidPoint (fun _ ↦ 1) w.1, hm_w⟩
+  let z_w : TauCeti.equilateralFlatChartOpens G i := ⟨m' • triEuclidPoint (fun _ ↦ 1) w.val, hm_w⟩
   have hzwS : z_w ∈ S_sub := by rw [← hW_eq]; exact hwW
   obtain ⟨_, hval_k⟩ := hS_ev z_w hzwS
   have hsub_eq : eqSmoothPt hconn htri d w = TauCeti.equilateralFlatChartEmbed hconn hface i z_w :=
@@ -827,7 +834,7 @@ private lemma openFaceFlatRealization_step {G : PaperLib.RibbonGraph.{0}} (hconn
     eqOpenFaceAt hconn htri d w₀ := by
   have hshift_cont : Continuous shiftSimplex := by
     refine Continuous.subtype_mk (continuous_pi fun k ↦ ?_) _
-    exact (continuous_apply _).comp continuous_subtype_val
+    exact (continuous_apply _).comp continuous_subtypeVal
   obtain ⟨m, hm⟩ := hnext
   refine ⟨m * TauCeti.spokeToNextMotion 3, ?_⟩
   filter_upwards [hshift_cont.continuousAt.eventually hm] with w hw
@@ -840,65 +847,65 @@ private lemma openFaceFlatRealization_step {G : PaperLib.RibbonGraph.{0}} (hconn
 
 private lemma triEuclidPoint_ones_mem_edgeDiamond {G : PaperLib.RibbonGraph.{0}}
     (htri : G.IsTriangulation) (d : G.D) {w : openFaceSimplex}
-    (h0 : w.1 2 < w.1 0) (h1 : w.1 2 < w.1 1) :
-    triEuclidPoint (fun _ ↦ 1) w.1 ∈ TauCeti.edgeDiamond G d := by
+    (h0 : w.val 2 < w.val 0) (h1 : w.val 2 < w.val 1) :
+    triEuclidPoint (fun _ ↦ 1) w.val ∈ TauCeti.edgeDiamond G d := by
   have hd : G.faceDegree (G.faceOf d) = 3 := G.isTriangulation_iff.mp htri _
   have hr : G.faceDegree (G.faceOf (G.edgeRev d)) = 3 := G.isTriangulation_iff.mp htri _
   have hsq3 : 0 < Real.sqrt 3 := by positivity
   have hsum := openFaceSimplex_sum_three w
-  have hw0 := w.2.1 0; have hw1 := w.2.1 1; have hw2 := w.2.1 2
-  change (triEuclidPoint (fun _ ↦ 1) w.1).im <
+  have hw0 := w.property.1 0; have hw1 := w.property.1 1; have hw2 := w.property.1 2
+  change (triEuclidPoint (fun _ ↦ 1) w.val).im <
       2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-        (triEuclidPoint (fun _ ↦ 1) w.1).re ∧
-    (triEuclidPoint (fun _ ↦ 1) w.1).im <
+        (triEuclidPoint (fun _ ↦ 1) w.val).re ∧
+    (triEuclidPoint (fun _ ↦ 1) w.val).im <
       2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-        (1 - (triEuclidPoint (fun _ ↦ 1) w.1).re) ∧
-    -(triEuclidPoint (fun _ ↦ 1) w.1).im <
+        (1 - (triEuclidPoint (fun _ ↦ 1) w.val).re) ∧
+    -(triEuclidPoint (fun _ ↦ 1) w.val).im <
       2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf (G.edgeRev d))) *
-        (triEuclidPoint (fun _ ↦ 1) w.1).re ∧
-    -(triEuclidPoint (fun _ ↦ 1) w.1).im <
+        (triEuclidPoint (fun _ ↦ 1) w.val).re ∧
+    -(triEuclidPoint (fun _ ↦ 1) w.val).im <
       2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf (G.edgeRev d))) *
-        (1 - (triEuclidPoint (fun _ ↦ 1) w.1).re)
+        (1 - (triEuclidPoint (fun _ ↦ 1) w.val).re)
   rw [hd, hr, equilateralApothem_three, triEuclidPoint_ones_re, triEuclidPoint_ones_im]
   exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
 
 private lemma triEuclidPoint_ones_mem_spokeDiamond {G : PaperLib.RibbonGraph.{0}}
     (htri : G.IsTriangulation) (d : G.D) {w : openFaceSimplex}
-    (h21 : w.1 2 < w.1 1) (h01 : w.1 0 < w.1 1) :
-    triEuclidPoint (fun _ ↦ 1) w.1 ∈ TauCeti.spokeDiamond (G.faceDegree (G.faceOf d)) := by
+    (h21 : w.val 2 < w.val 1) (h01 : w.val 0 < w.val 1) :
+    triEuclidPoint (fun _ ↦ 1) w.val ∈ TauCeti.spokeDiamond (G.faceDegree (G.faceOf d)) := by
   have hd : G.faceDegree (G.faceOf d) = 3 := G.isTriangulation_iff.mp htri _
   have hsq3 : 0 < Real.sqrt 3 := by positivity
-  have hw0 := w.2.1 0; have hw2 := w.2.1 2; have hsum := openFaceSimplex_sum_three w
-  have hrot : TauCeti.spokeRotToNext 3 (triEuclidPoint (fun _ ↦ 1) w.1) =
-      triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).1 := by
+  have hw0 := w.property.1 0; have hw2 := w.property.1 2; have hsum := openFaceSimplex_sum_three w
+  have hrot : TauCeti.spokeRotToNext 3 (triEuclidPoint (fun _ ↦ 1) w.val) =
+      triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).val := by
     rw [← TauCeti.spokeToNextMotion_smul, ← triEuclidPoint_ones_shift]
   rw [hd, TauCeti.mem_spokeDiamond_iff, equilateralApothem_three, hrot,
     triEuclidPoint_ones_re, triEuclidPoint_ones_im, triEuclidPoint_ones_re,
     triEuclidPoint_ones_im]
-  have h1' : (shiftSimplex w).1 1 = w.1 2 := rfl
-  have h2' : (shiftSimplex w).1 2 = w.1 0 := rfl
+  have h1' : (shiftSimplex w).val 1 = w.val 2 := rfl
+  have h2' : (shiftSimplex w).val 2 = w.val 0 := rfl
   rw [h1', h2']
   exact ⟨⟨by positivity, by nlinarith⟩, ⟨by positivity, by nlinarith⟩⟩
 
 private lemma openFaceFlatRealization_equilateral_edge {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex)
-    (h20 : w₀.1 2 < w₀.1 0) (h21 : w₀.1 2 < w₀.1 1) :
+    (h20 : w₀.val 2 < w₀.val 0) (h21 : w₀.val 2 < w₀.val 1) :
     eqOpenFaceAt hconn htri d w₀ := by
   let hface := faceDegree_ge_three_of_isTriangulation htri
-  have hcont : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ w.1 j) := fun j ↦
-    (continuous_apply j).comp continuous_subtype_val
-  have hev_lt : ∀ᶠ w : openFaceSimplex in 𝓝 w₀, w.1 2 < w.1 0 ∧ w.1 2 < w.1 1 :=
+  have hcont : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ w.val j) := fun j ↦
+    (continuous_apply j).comp continuous_subtypeVal
+  have hev_lt : ∀ᶠ w : openFaceSimplex in 𝓝 w₀, w.val 2 < w.val 0 ∧ w.val 2 < w.val 1 :=
     ((isOpen_lt (hcont 2) (hcont 0)).inter (isOpen_lt (hcont 2) (hcont 1))).mem_nhds ⟨h20, h21⟩
   refine openFaceFlatRealization_of_embed_eventually hconn htri d w₀ (.edge d) 1
     (by rw [one_smul]; exact triEuclidPoint_ones_mem_edgeDiamond htri d h20 h21) ?_
   filter_upwards [hev_lt] with w ⟨hw20, hw21⟩
-  have hm : (1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.1 ∈
+  have hm : (1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.val ∈
       TauCeti.equilateralFlatChartOpens G (.edge d) := by
     rw [one_smul]; exact triEuclidPoint_ones_mem_edgeDiamond htri d hw20 hw21
   refine ⟨hm, ?_⟩
   change triFacePoint hconn htri d w = TauCeti.equilateralEdgeEmbed hconn hface d ⟨_, hm⟩
-  have him : 0 ≤ ((1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.1).im := by
-    rw [one_smul, triEuclidPoint_ones_im]; exact mul_nonneg (w.2.1 2).le (by positivity)
+  have him : 0 ≤ ((1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.val).im := by
+    rw [one_smul, triEuclidPoint_ones_im]; exact mul_nonneg (w.property.1 2).le (by positivity)
   rw [TauCeti.equilateralEdgeEmbed_of_im_nonneg hconn hface d _ him]
   have hmem_tri := TauCeti.wedgeToStd_mem_of_edgeDiamond_nonneg hface hm him
   rw [one_smul] at hmem_tri
@@ -907,38 +914,38 @@ private lemma openFaceFlatRealization_equilateral_edge {G : PaperLib.RibbonGraph
 
 private lemma openFaceFlatRealization_equilateral_spoke {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex)
-    (h21 : w₀.1 2 < w₀.1 1) (h01 : w₀.1 0 < w₀.1 1) :
+    (h21 : w₀.val 2 < w₀.val 1) (h01 : w₀.val 0 < w₀.val 1) :
     eqOpenFaceAt hconn htri d w₀ := by
   let hface := faceDegree_ge_three_of_isTriangulation htri
   have hdeg : G.faceDegree (G.faceOf d) = 3 := G.isTriangulation_iff.mp htri _
-  have hcont : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ w.1 j) := fun j ↦
-    (continuous_apply j).comp continuous_subtype_val
-  have hev_lt : ∀ᶠ w : openFaceSimplex in 𝓝 w₀, w.1 2 < w.1 1 ∧ w.1 0 < w.1 1 :=
+  have hcont : ∀ j : Fin 3, Continuous (fun w : openFaceSimplex ↦ w.val j) := fun j ↦
+    (continuous_apply j).comp continuous_subtypeVal
+  have hev_lt : ∀ᶠ w : openFaceSimplex in 𝓝 w₀, w.val 2 < w.val 1 ∧ w.val 0 < w.val 1 :=
     ((isOpen_lt (hcont 2) (hcont 1)).inter (isOpen_lt (hcont 0) (hcont 1))).mem_nhds ⟨h21, h01⟩
   refine openFaceFlatRealization_of_embed_eventually hconn htri d w₀ (.spoke d) 1
     (by rw [one_smul]; exact triEuclidPoint_ones_mem_spokeDiamond htri d h21 h01) ?_
   filter_upwards [hev_lt] with w ⟨hw21, hw01⟩
-  have hm : (1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.1 ∈
+  have hm : (1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.val ∈
       TauCeti.equilateralFlatChartOpens G (.spoke d) := by
     rw [one_smul]; exact triEuclidPoint_ones_mem_spokeDiamond htri d hw21 hw01
   refine ⟨hm, ?_⟩
   change triFacePoint hconn htri d w = TauCeti.equilateralSpokeEmbed hconn hface d ⟨_, hm⟩
-  have hdiff : (triEuclidPoint (fun _ ↦ 1) w.1).im -
+  have hdiff : (triEuclidPoint (fun _ ↦ 1) w.val).im -
       2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-        (1 - (triEuclidPoint (fun _ ↦ 1) w.1).re) =
-      (Real.sqrt 3 / 3) * (w.1 2 - w.1 0) := by
+        (1 - (triEuclidPoint (fun _ ↦ 1) w.val).re) =
+      (Real.sqrt 3 / 3) * (w.val 2 - w.val 0) := by
     rw [hdeg, equilateralApothem_three, triEuclidPoint_ones_re, triEuclidPoint_ones_im]
     linear_combination (Real.sqrt 3 / 3) * openFaceSimplex_sum_three w
-  by_cases hle : w.1 2 ≤ w.1 0
-  · have hline_val : (triEuclidPoint (fun _ ↦ 1) w.1).im ≤
+  by_cases hle : w.val 2 ≤ w.val 0
+  · have hline_val : (triEuclidPoint (fun _ ↦ 1) w.val).im ≤
         2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-          (1 - (triEuclidPoint (fun _ ↦ 1) w.1).re) := by
-      have : (Real.sqrt 3 / 3) * (w.1 2 - w.1 0) ≤ 0 :=
+          (1 - (triEuclidPoint (fun _ ↦ 1) w.val).re) := by
+      have : (Real.sqrt 3 / 3) * (w.val 2 - w.val 0) ≤ 0 :=
         mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr hle)
       linarith
-    have hline : ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).1).im ≤
+    have hline : ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).val).im ≤
         2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-          (1 - ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).1).re) := by
+          (1 - ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).val).re) := by
       simpa only [one_smul] using hline_val
     rw [TauCeti.equilateralSpokeEmbed_of_le hconn hface d _ hline]
     have hmem_tri := TauCeti.wedgeToStd_mem_of_spokeDiamond_left (hface (G.faceOf d)) hm hline
@@ -947,22 +954,22 @@ private lemma openFaceFlatRealization_equilateral_spoke {G : PaperLib.RibbonGrap
     congr 1; exact Subtype.ext (by dsimp only; rw [one_smul])
   · push Not at hle
     have hline_val : 2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-          (1 - (triEuclidPoint (fun _ ↦ 1) w.1).re) <
-        (triEuclidPoint (fun _ ↦ 1) w.1).im := by
-      have : 0 < (Real.sqrt 3 / 3) * (w.1 2 - w.1 0) :=
+          (1 - (triEuclidPoint (fun _ ↦ 1) w.val).re) <
+        (triEuclidPoint (fun _ ↦ 1) w.val).im := by
+      have : 0 < (Real.sqrt 3 / 3) * (w.val 2 - w.val 0) :=
         mul_pos (by positivity) (sub_pos.mpr hle)
       linarith
     have hline : 2 * TauCeti.equilateralApothem (G.faceDegree (G.faceOf d)) *
-          (1 - ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).1).re) <
-        ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).1).im := by
+          (1 - ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).val).re) <
+        ((⟨_, hm⟩ : TauCeti.spokeDiamond (G.faceDegree (G.faceOf d))).val).im := by
       simpa only [one_smul] using hline_val
     rw [TauCeti.equilateralSpokeEmbed_of_gt hconn hface d _ hline]
     have hrot : TauCeti.spokeRotToNext (G.faceDegree (G.faceOf d))
-        ((1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.1) =
-        triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).1 := by
+        ((1 : TauCeti.EuclideanMotion2D) • triEuclidPoint (fun _ ↦ 1) w.val) =
+        triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).val := by
       rw [one_smul, hdeg, ← TauCeti.spokeToNextMotion_smul, ← triEuclidPoint_ones_shift]
     have hmem_tri : TauCeti.wedgeToStd (G.faceDegree (G.faceOf (G.facePerm d)))
-        (triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).1) ∈ stdTriangle := by
+        (triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).val) ∈ stdTriangle := by
       have hmem_sp := TauCeti.wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right
         (hface (G.faceOf d)) hm hline.le
       rw [G.faceOf_facePerm]
@@ -974,7 +981,7 @@ private lemma openFaceFlatRealization_equilateral_spoke {G : PaperLib.RibbonGrap
 
 private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex)
-    (h20 : w₀.1 2 = w₀.1 0) (h21 : w₀.1 2 = w₀.1 1) :
+    (h20 : w₀.val 2 = w₀.val 0) (h21 : w₀.val 2 = w₀.val 1) :
     eqOpenFaceAt hconn htri d w₀ := by
   let hface := faceDegree_ge_three_of_isTriangulation htri
   have hdeg : G.faceDegree (G.faceOf d) = 3 := G.isTriangulation_iff.mp htri _
@@ -984,18 +991,18 @@ private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph
   have hw₀_eq : w₀ = faceBarycenter := by
     have hsum := openFaceSimplex_sum_three w₀
     apply Subtype.ext; ext k; fin_cases k <;>
-      [change w₀.1 0 = 1 / 3; change w₀.1 1 = 1 / 3; change w₀.1 2 = 1 / 3] <;> linarith
-  have hm'_zero : m' • triEuclidPoint (fun _ ↦ 1) w₀.1 = 0 := by
-    have hap : triEuclidPoint (fun _ ↦ 1) w₀.1 = TauCeti.wedgeApex (G.faceDegree f) := by
+      [change w₀.val 0 = 1 / 3; change w₀.val 1 = 1 / 3; change w₀.val 2 = 1 / 3] <;> linarith
+  have hm'_zero : m' • triEuclidPoint (fun _ ↦ 1) w₀.val = 0 := by
+    have hap : triEuclidPoint (fun _ ↦ 1) w₀.val = TauCeti.wedgeApex (G.faceDegree f) := by
       rw [hw₀_eq, TauCeti.wedgeApex_def, hdeg, equilateralApothem_three]
       apply Complex.ext
       · rw [triEuclidPoint_ones_re]; simp [faceBarycenter_apply]; norm_num
       · rw [triEuclidPoint_ones_im]; simp [faceBarycenter_apply]; ring
     dsimp only [m']
     rw [hap, TauCeti.wedgeToFaceMotion_smul, TauCeti.wedgeToFaceSector_def, sub_self, mul_zero]
-  have hmem₀ : m' • triEuclidPoint (fun _ ↦ 1) w₀.1 ∈
+  have hmem₀ : m' • triEuclidPoint (fun _ ↦ 1) w₀.val ∈
       TauCeti.equilateralFlatChartOpens G (.face f) := by
-    change m' • triEuclidPoint (fun _ ↦ 1) w₀.1 ∈ TauCeti.faceCenterBall (G.faceDegree f)
+    change m' • triEuclidPoint (fun _ ↦ 1) w₀.val ∈ TauCeti.faceCenterBall (G.faceDegree f)
     rw [hm'_zero]; exact TauCeti.zero_mem_faceCenterBall (hface f)
   refine openFaceFlatRealization_of_embed_eventually hconn htri d w₀ (.face f) m' hmem₀ ?_
   filter_upwards [(continuous_smul_triEuclidPoint_ones m').continuousAt.eventually
@@ -1003,14 +1010,14 @@ private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph
   refine ⟨hm, ?_⟩
   change triFacePoint hconn htri d w = TauCeti.equilateralFaceEmbed hconn hface f ⟨_, hm⟩
   have hbranch : ∀ (j : Fin (G.faceDegree f)) (d' : G.D) (w' : openFaceSimplex),
-      w'.1 2 ≤ w'.1 0 ∧ w'.1 2 ≤ w'.1 1 →
+      w'.val 2 ≤ w'.val 0 ∧ w'.val 2 ≤ w'.val 1 →
       TauCeti.faceCycleDart G f j = d' →
-      TauCeti.faceSectorToWedge (G.faceDegree f) j (m' • triEuclidPoint (fun _ ↦ 1) w.1) =
-        triEuclidPoint (fun _ ↦ 1) w'.1 →
+      TauCeti.faceSectorToWedge (G.faceDegree f) j (m' • triEuclidPoint (fun _ ↦ 1) w.val) =
+        triEuclidPoint (fun _ ↦ 1) w'.val →
       triFacePoint hconn htri d' w' = triFacePoint hconn htri d w →
       triFacePoint hconn htri d w = TauCeti.equilateralFaceEmbed hconn hface f ⟨_, hm⟩ := by
     intro j d' w' hw' hjd hfj hpt
-    have hsec : m' • triEuclidPoint (fun _ ↦ 1) w.1 ∈
+    have hsec : m' • triEuclidPoint (fun _ ↦ 1) w.val ∈
         TauCeti.faceClosedSector (G.faceDegree f) j := by
       rw [TauCeti.mem_faceClosedSector_iff, hfj, hdeg, equilateralApothem_three,
         triEuclidPoint_ones_re, triEuclidPoint_ones_im]
@@ -1018,7 +1025,7 @@ private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph
       have hsq3 : 0 ≤ Real.sqrt 3 := by positivity
       exact ⟨by nlinarith [hw'.2], by nlinarith [hw'.1]⟩
     have hmem_w : TauCeti.wedgeToStd (G.faceDegree (G.faceOf d'))
-        (triEuclidPoint (fun _ ↦ 1) w'.1) ∈ stdTriangle := by
+        (triEuclidPoint (fun _ ↦ 1) w'.val) ∈ stdTriangle := by
       have ht := TauCeti.wedgeToStd_faceCenterBall_mem (hface f) hm hsec
       rw [← hjd, TauCeti.faceOf_faceCycleDart]
       rwa [hfj] at ht
@@ -1026,27 +1033,28 @@ private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph
       triFacePoint_eq_wedgeToStd_of_sector0 hconn htri d' w' hw' hmem_w]
     congr 1; apply Subtype.ext; dsimp only; rw [← hjd, TauCeti.faceOf_faceCycleDart, hfj]
   have hf0 : TauCeti.faceSectorToWedge (G.faceDegree f) j₀
-      (m' • triEuclidPoint (fun _ ↦ 1) w.1) = triEuclidPoint (fun _ ↦ 1) w.1 := by
+      (m' • triEuclidPoint (fun _ ↦ 1) w.val) = triEuclidPoint (fun _ ↦ 1) w.val := by
     dsimp only [m']
     rw [TauCeti.wedgeToFaceMotion_smul, TauCeti.faceSectorToWedge_wedgeToFaceSector]
-  by_cases hw0 : w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1
+  by_cases hw0 : w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1
   · exact hbranch j₀ d w hw0 hj₀ hf0 rfl
   · let j₁ := finRotate (G.faceDegree f) j₀
     have hf1 : TauCeti.faceSectorToWedge (G.faceDegree f) j₁
-        (m' • triEuclidPoint (fun _ ↦ 1) w.1) = triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).1 := by
+        (m' • triEuclidPoint (fun _ ↦ 1) w.val) =
+            triEuclidPoint (fun _ ↦ 1) (shiftSimplex w).val := by
       dsimp only [j₁]
       rw [TauCeti.faceSectorToWedge_finRotate (hface f), hf0, hdeg,
         ← TauCeti.spokeToNextMotion_smul, ← triEuclidPoint_ones_shift]
     have hj₁ : TauCeti.faceCycleDart G f j₁ = G.facePerm d := by
       dsimp only [j₁]; rw [← TauCeti.facePerm_faceCycleDart, hj₀]
-    by_cases hw1 : w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2
+    by_cases hw1 : w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2
     · exact hbranch j₁ (G.facePerm d) (shiftSimplex w) hw1 hj₁ hf1
         (triFacePoint_facePerm hconn htri d w)
-    · have hw2 : w.1 1 ≤ w.1 2 ∧ w.1 1 ≤ w.1 0 := openFaceSimplex_sector2_of_not hw0 hw1
+    · have hw2 : w.val 1 ≤ w.val 2 ∧ w.val 1 ≤ w.val 0 := openFaceSimplex_sector2_of_not hw0 hw1
       let j₂ := finRotate (G.faceDegree f) j₁
       have hf2 : TauCeti.faceSectorToWedge (G.faceDegree f) j₂
-          (m' • triEuclidPoint (fun _ ↦ 1) w.1) =
-          triEuclidPoint (fun _ ↦ 1) (shiftSimplex (shiftSimplex w)).1 := by
+          (m' • triEuclidPoint (fun _ ↦ 1) w.val) =
+          triEuclidPoint (fun _ ↦ 1) (shiftSimplex (shiftSimplex w)).val := by
         dsimp only [j₂]
         rw [TauCeti.faceSectorToWedge_finRotate (hface f), hf1, hdeg,
           ← TauCeti.spokeToNextMotion_smul, ← triEuclidPoint_ones_shift]
@@ -1058,7 +1066,7 @@ private lemma openFaceFlatRealization_equilateral_face {G : PaperLib.RibbonGraph
 
 private lemma openFaceFlatRealization_equilateral_sector0 {G : PaperLib.RibbonGraph.{0}}
     (hconn : G.IsConnected) (htri : G.IsTriangulation) (d : G.D) (w₀ : openFaceSimplex)
-    (hsec0 : w₀.1 2 ≤ w₀.1 0 ∧ w₀.1 2 ≤ w₀.1 1) :
+    (hsec0 : w₀.val 2 ≤ w₀.val 0 ∧ w₀.val 2 ≤ w₀.val 1) :
     eqOpenFaceAt hconn htri d w₀ := by
   rcases lt_or_eq_of_le hsec0.1 with h20 | h20 <;>
   rcases lt_or_eq_of_le hsec0.2 with h21 | h21
@@ -1067,7 +1075,7 @@ private lemma openFaceFlatRealization_equilateral_sector0 {G : PaperLib.RibbonGr
     refine openFaceFlatRealization_step hconn htri (G.facePerm d) (shiftSimplex w₀) ?_
     exact openFaceFlatRealization_equilateral_spoke hconn htri (G.facePerm (G.facePerm d))
       (shiftSimplex (shiftSimplex w₀))
-      (by change w₀.1 1 < w₀.1 0; linarith) (by change w₀.1 2 < w₀.1 0; exact h20)
+      (by change w₀.val 1 < w₀.val 0; linarith) (by change w₀.val 2 < w₀.val 0; exact h20)
   · exact openFaceFlatRealization_equilateral_spoke hconn htri d w₀ h21 (by linarith)
   · exact openFaceFlatRealization_equilateral_face hconn htri d w₀ h20 h21
 
@@ -1080,9 +1088,9 @@ theorem openFaceFlatRealization_equilateral {G : PaperLib.RibbonGraph.{0}} (hcon
       (fun v ↦ (equilateralVertexEmbed_apply hconn v).symm) (fun _ ↦ 1) false := fun d w₀ ↦ by
   simp only [Bool.false_eq_true, ↓reduceIte]
   change eqOpenFaceAt hconn htri d w₀
-  by_cases h0 : w₀.1 2 ≤ w₀.1 0 ∧ w₀.1 2 ≤ w₀.1 1
+  by_cases h0 : w₀.val 2 ≤ w₀.val 0 ∧ w₀.val 2 ≤ w₀.val 1
   · exact openFaceFlatRealization_equilateral_sector0 hconn htri d w₀ h0
-  · by_cases h1 : w₀.1 0 ≤ w₀.1 1 ∧ w₀.1 0 ≤ w₀.1 2
+  · by_cases h1 : w₀.val 0 ≤ w₀.val 1 ∧ w₀.val 0 ≤ w₀.val 2
     · exact openFaceFlatRealization_step hconn htri d w₀
         (openFaceFlatRealization_equilateral_sector0 hconn htri (G.facePerm d)
           (shiftSimplex w₀) h1)
@@ -1211,7 +1219,7 @@ theorem flatPlaneEmbed_apply (i : Fin 2) : flatPlaneEmbed i = (i.val : ℂ) := b
 
 /-- Standard flat Euclidean polyhedral metric on `(ℂ, flatPlaneEmbed)` with empty cone set. -/
 def flatPlaneMetric : PolyhedralMetric ℂ flatPlaneEmbed :=
-  let hp := (TauCeti.emptyConeHomeomorph ℂ).isLocalHomeomorph
+  let pHomeo := TauCeti.emptyConeHomeomorph ℂ
   { chartedSpace := inferInstance
     isManifold := inferInstance
     coneSurface :=
@@ -1220,9 +1228,9 @@ def flatPlaneMetric : PolyhedralMetric ℂ flatPlaneEmbed :=
         coneAngle_pos := fun _ ↦ by positivity
         coneAngle_eq_two_pi_of_not_mem := fun _ _ ↦ rfl
         coneAngle_ne_two_pi_of_mem := fun _ h ↦ (Finset.notMem_empty _ h).elim
-        flatAtlas := hp.chartedSpaceComap
+        flatAtlas := pHomeo.pullbackChartedSpace
         hasGroupoid_flat := by
-          have hG : HasGroupoid ℂ (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ) :=
+          have : HasGroupoid ℂ (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ) :=
             { compatible := fun {e e'} he he' ↦ by
                 have he1 : e = OpenPartialHomeomorph.refl ℂ := he
                 have he2 : e' = OpenPartialHomeomorph.refl ℂ := he'
@@ -1230,7 +1238,7 @@ def flatPlaneMetric : PolyhedralMetric ℂ flatPlaneEmbed :=
                 subst he2
                 rw [OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_trans]
                 exact (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ).id_mem }
-          exact hp.hasGroupoid_chartedSpaceComap (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ)
+          exact pHomeo.pullback_hasGroupoid (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ)
         hasConeChart := fun p ↦ by
           let shiftHomeo : ℂ ≃ₜ ℂ :=
             { toFun := fun z ↦ z - p
@@ -1275,38 +1283,38 @@ def flatPlaneMetric : PolyhedralMetric ℂ flatPlaneEmbed :=
           refine ⟨1, e, one_pos, he_max, hp_src, hep, he_tgt,
             fun _ _ hq ↦ (Finset.notMem_empty _ hq).elim, fun x hx ↦ ?_⟩
           have hpb : TauCeti.pullbackChart (∅ : Finset ℂ) e
-              (@chartAt ℂ _ _ _ hp.chartedSpaceComap x) =ᶠ[𝓝 (e x.1)]
+              (@chartAt ℂ _ _ _ pHomeo.pullbackChartedSpace x) =ᶠ[𝓝 (e x.val)]
               fun w ↦ w + p := by
             filter_upwards [Metric.isOpen_ball.mem_nhds (he_tgt ▸ e.map_source hx)] with w _
             rw [TauCeti.pullbackChart_apply_of_not_mem (Finset.notMem_empty _),
-              hp.chartAt_chartedSpaceComap_apply]
-            simp [e, shift, shiftHomeo]
-          have hderiv : ∀ᶠ w in 𝓝 (e x.1),
+              Homeomorph.pullbackChartedSpace_chartAt]
+            simp [pHomeo, e, shift, shiftHomeo]
+          have hderiv : ∀ᶠ w in 𝓝 (e x.val),
               HasDerivAt (TauCeti.pullbackChart (∅ : Finset ℂ) e
-                (@chartAt ℂ _ _ _ hp.chartedSpaceComap x)) 1 w := by
+                (@chartAt ℂ _ _ _ pHomeo.pullbackChartedSpace x)) 1 w := by
             obtain ⟨W, hW_eq, hW_open, hexW⟩ := eventually_nhds_iff.mp hpb
             filter_upwards [hW_open.mem_nhds hexW] with w hw
             exact ((hasDerivAt_id w).add_const p).congr_of_eventuallyEq
               (Filter.eventuallyEq_of_mem (hW_open.mem_nhds hw) hW_eq)
           refine ⟨fun hne ↦ ?_, fun heq ↦ ⟨1, one_ne_zero, by simpa [heq, hep] using hderiv⟩⟩
-          have hex_ne : e x.1 ≠ 0 := fun h0 ↦ hne <| by
-            calc x.1 = e.symm (e x.1) := (e.left_inv hx).symm
+          have hex_ne : e x.val ≠ 0 := fun h0 ↦ hne <| by
+            calc x.val = e.symm (e x.val) := (e.left_inv hx).symm
               _ = e.symm (e p) := by rw [h0, hep]
               _ = p := e.left_inv hp_src
-          have hmem1 : (e x.1)⁻¹ * e x.1 ∈ Complex.slitPlane := by
+          have hmem1 : (e x.val)⁻¹ * e x.val ∈ Complex.slitPlane := by
             rw [inv_mul_cancel₀ hex_ne]
             exact Complex.one_mem_slitPlane
-          let logBranch : ℂ → ℂ := fun w ↦ Complex.log ((e x.1)⁻¹ * w) + Complex.log (e x.1)
+          let logBranch : ℂ → ℂ := fun w ↦ Complex.log ((e x.val)⁻¹ * w) + Complex.log (e x.val)
           refine ⟨1, logBranch, one_ne_zero, ?_⟩
           filter_upwards [(continuousAt_const.mul continuousAt_id).eventually
             (Complex.isOpen_slitPlane.mem_nhds hmem1), hderiv] with w hw hdw
-          have hw_slit : (e x.1)⁻¹ * w ∈ Complex.slitPlane := hw
+          have hw_slit : (e x.val)⁻¹ * w ∈ Complex.slitPlane := hw
           refine ⟨((Complex.differentiableAt_log hw_slit).comp w
               ((differentiableAt_const _).mul differentiableAt_id)).add (differentiableAt_const _),
             ?_, ?_⟩
           · dsimp only [logBranch]
             rw [Complex.exp_add, Complex.exp_log (Complex.slitPlane_ne_zero hw_slit),
-              Complex.exp_log hex_ne, mul_comm ((e x.1)⁻¹ * w) (e x.1), ← mul_assoc,
+              Complex.exp_log hex_ne, mul_comm ((e x.val)⁻¹ * w) (e x.val), ← mul_assoc,
               mul_inv_cancel₀ hex_ne, one_mul]
           · have hzero : (2 * Real.pi / (2 * Real.pi) - 1 : ℝ) = 0 := by
               rw [div_self (mul_ne_zero two_ne_zero Real.pi_ne_zero), sub_self]
@@ -1320,13 +1328,14 @@ theorem flatPlaneMetric_coneSet : flatPlaneMetric.coneSet = ∅ := by
 
 @[simp, grind =]
 theorem flatPlaneMetric_flatChartAt_apply (x z : flatPlaneMetric.SmoothLocus) :
-    flatPlaneMetric.flatChartAt x z = z.1 := by
+    flatPlaneMetric.flatChartAt x z = z.val := by
   rcases x with ⟨xv, hxv⟩
   rcases z with ⟨zv, hzv⟩
   unfold flatPlaneMetric at hxv hzv ⊢
   change @chartAt ℂ _ _ _
-    (TauCeti.emptyConeHomeomorph ℂ).isLocalHomeomorph.chartedSpaceComap ⟨xv, hxv⟩ ⟨zv, hzv⟩ = zv
-  simp [IsLocalHomeomorph.chartAt_chartedSpaceComap_apply]
+    (TauCeti.emptyConeHomeomorph ℂ).pullbackChartedSpace ⟨xv, hxv⟩ ⟨zv, hzv⟩ = zv
+  rw [Homeomorph.pullbackChartedSpace_chartAt]
+  simp
 
 /-- Non-tautology witness (`[Nontrivial (Fin 2)]`): `flatPlaneMetric` is **not** marked-isometric to
 `flatPlaneMetric.scale 2 two_pos` because any marked isometry fixes `0` and `1` while contracting
@@ -1351,7 +1360,7 @@ theorem not_isMarkedIsometric_flatPlaneMetric_scale_two :
       filter_upwards [hcont.continuousAt.eventually hev] with s hs
       have hs' : (2 : ℂ) * φ (s : ℂ) = (m.rot : ℂ) * (s : ℂ) + m.trans := by
         have hs1 := PolyhedralMetric.flatChartAt_scale_apply flatPlaneMetric 2 two_pos
-          (x := φ x.1) (y := φ (s : ℂ)) (by simp) (by simp)
+          (x := φ x.val) (y := φ (s : ℂ)) (by simp) (by simp)
         rw [hs1, TauCeti.EuclideanMotion2D.smul_def, flatPlaneMetric_flatChartAt_apply,
           flatPlaneMetric_flatChartAt_apply] at hs
         simpa using hs

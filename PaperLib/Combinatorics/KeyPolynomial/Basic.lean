@@ -96,6 +96,7 @@ theorem compMonomial_def (R : Type*) [CommSemiring R] (α : Fin n → ℕ) :
 theorem coeff_compMonomial {R : Type*} [CommSemiring R] (α β : Fin n → ℕ) :
     (compMonomial R α).coeff (compToFinsupp β) = if α = β then 1 else 0 := by
   simp only [compMonomial_def, MvPolynomial.coeff_monomial, compToFinsupp_eq_iff]
+  exact if_congr eq_comm rfl rfl
 
 /-- Express the composition monomial `compMonomial R α` as a product of variable powers. -/
 theorem compMonomial_eq_prod_X_pow (R : Type*) [CommSemiring R] (α : Fin n → ℕ) :

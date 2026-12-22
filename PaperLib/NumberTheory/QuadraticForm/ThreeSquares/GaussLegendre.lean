@@ -43,6 +43,11 @@ parity corollaries.
   `Nat.exists_sq_add_sq_add_two_mul_sq_of_odd`:
   representation of $8n + 3$ as a sum of three odd squares and representation of odd natural
   numbers by $x^2 + y^2 + 2z^2$.
+
+## References
+
+* Rob Burns, *Factorials and Legendre's three-square theorem*, arXiv:2101.01567 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -350,21 +350,22 @@ lemma inNormalCone_iff_mem_normalCone (P : GeomHPolytope F n) (σ : Finset F) (c
       obtain ⟨f, hf, hfy⟩ := hsupp hy
       exact ⟨f, hf, hfy⟩
     choose f_of hf_mem hf_eq using hchoose
-    let μ : F → ℝ := fun f ↦ ∑ y ∈ g.support.attach, if f_of y.1 y.2 = f then g y.1 else 0
+    let μ : F → ℝ :=
+      fun f ↦ ∑ y ∈ g.support.attach, if f_of y.val y.property = f then g y.val else 0
     refine ⟨μ, fun f _ ↦ Finset.sum_nonneg fun y _ ↦ ?_, ?_⟩
     · split_ifs
-      · exact hg0 y.1
+      · exact hg0 y.val
       · exact le_rfl
     have hsum1 : (∑ f ∈ σ, μ f • P.normal f) =
-        ∑ y ∈ g.support.attach, g y.1 • P.normal (f_of y.1 y.2) := by
+        ∑ y ∈ g.support.attach, g y.val • P.normal (f_of y.val y.property) := by
       simp only [μ, Finset.sum_smul]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
-      simp [ite_smul, hf_mem y.1 y.2]
+      simp [ite_smul, hf_mem y.val y.property]
     rw [hsum1, Finsupp.sum]
     rw [← Finset.sum_attach (s := g.support) (f := fun y ↦ g y • y)]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [hf_eq y.1 y.2]
+    rw [hf_eq y.val y.property]
 
 /-- `P` has a complete normal fan if every vector `c : Fin n → ℝ` lies in the outer normal
 cone of some nonempty face `P.faceSet σ`. -/
@@ -401,14 +402,14 @@ structure IsCompactSimpleHPolytope [Fintype F] (P : GeomHPolytope F n) : Prop wh
   irredundant : ∀ f : F, ∃ x ∈ P.carrier, P.activeFacets x = {f}
   /-- For every nonempty face `P_σ`, the outer normals `{v_f | f ∈ σ}` are linearly independent. -/
   geomSimple : ∀ σ : Finset F, (P.faceSet σ).Nonempty →
-    LinearIndependent ℝ (fun f : σ ↦ P.normal f.1)
+    LinearIndependent ℝ (fun f : σ ↦ P.normal f.val)
 
 lemma isCompactSimpleHPolytope_iff [Fintype F] {P : GeomHPolytope F n} :
     P.IsCompactSimpleHPolytope ↔
       Bornology.IsBounded P.carrier ∧
       P.strictInterior.Nonempty ∧
       (∀ f : F, ∃ x ∈ P.carrier, P.activeFacets x = {f}) ∧
-      (∀ σ : Finset F, (P.faceSet σ).Nonempty → LinearIndependent ℝ (fun f : σ ↦ P.normal f.1)) :=
+      (∀ σ : Finset F, (P.faceSet σ).Nonempty → LinearIndependent ℝ (fun f : σ ↦ P.normal f.val)) :=
   ⟨fun h ↦ ⟨h.isBounded, h.interior_nonempty, h.irredundant, h.geomSimple⟩,
    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
@@ -431,7 +432,7 @@ lemma rescale (hP : P.IsCompactSimpleHPolytope) {lam : F → ℝ} (hlam : ∀ f,
   · intro σ hσ
     rw [rescale_faceSet_eq hlam] at hσ
     have hli := hP.geomSimple σ hσ
-    have hunit : ∀ f : σ, IsUnit (lam f.1) := fun f ↦ (hlam f.1).ne'.isUnit
+    have hunit : ∀ f : σ, IsUnit (lam f.val) := fun f ↦ (hlam f.val).ne'.isUnit
     exact hli.units_smul (fun f ↦ (hunit f).unit)
 
 lemma isCompact (hP : P.IsCompactSimpleHPolytope) : IsCompact P.carrier :=
@@ -476,9 +477,9 @@ lemma mem_vertices_of_card_eq (hP : P.IsCompactSimpleHPolytope) {σ : Finset F}
 
 omit [Fintype F] in
 private lemma span_eq_top_of_card_eq {σ : Finset F}
-    (hli : LinearIndependent ℝ (fun f : σ ↦ P.normal f.1))
-    (hcard : σ.card = n) : Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.1) = ⊤ := by
-  have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.1)) =
+    (hli : LinearIndependent ℝ (fun f : σ ↦ P.normal f.val))
+    (hcard : σ.card = n) : Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.val) = ⊤ := by
+  have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.val)) =
       Module.finrank ℝ (Fin n → ℝ) := by
     rw [finrank_span_eq_card hli, Fintype.card_coe, hcard, Module.finrank_fin_fun]
   exact Submodule.eq_top_of_finrank_eq hfin
@@ -491,16 +492,16 @@ theorem faceSet_eq_singleton (hP : P.IsCompactSimpleHPolytope) {σ : Finset F}
   obtain ⟨hwv, hact⟩ := hP.mem_vertices_of_card_eq hw hcard
   refine ⟨w, hwv, Set.Subset.antisymm (fun y hy ↦ ?_) (Set.singleton_subset_iff.mpr hw), hact⟩
   have hli := hP.geomSimple σ ⟨w, hw⟩
-  have hspan : Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.1) = ⊤ :=
+  have hspan : Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.val) = ⊤ :=
     span_eq_top_of_card_eq hli hcard
   have hdiff : ∀ z : Fin n → ℝ, z ⬝ᵥ (y - w) = 0 := fun z ↦ by
-    have hz : z ∈ Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.1) := by
+    have hz : z ∈ Submodule.span ℝ (Set.range fun f : σ ↦ P.normal f.val) := by
       rw [hspan]; exact Submodule.mem_top
     induction hz using Submodule.span_induction with
     | mem u hu =>
       obtain ⟨f, rfl⟩ := hu
       simp only [dotProduct_sub]
-      rw [hy.2 f.1 f.2, hw.2 f.1 f.2, sub_self]
+      rw [hy.2 f.val f.property, hw.2 f.val f.property, sub_self]
     | zero => simp
     | add u v _ _ hu hv => rw [add_dotProduct, hu, hv, add_zero]
     | smul a u _ hu => rw [smul_dotProduct, hu, smul_eq_mul, mul_zero]
@@ -518,7 +519,7 @@ private lemma exists_ne_zero_dotProduct_eq_zero {P : GeomHPolytope F n}
     (σ : Finset F) (hcard : σ.card < n) :
     ∃ z : Fin n → ℝ, z ≠ 0 ∧ ∀ f ∈ σ, P.normal f ⬝ᵥ z = 0 := by
   let L : (Fin n → ℝ) →ₗ[ℝ] (σ → ℝ) :=
-    { toFun := fun z f ↦ P.normal f.1 ⬝ᵥ z
+    { toFun := fun z f ↦ P.normal f.val ⬝ᵥ z
       map_add' := fun x y ↦ by ext f; simp [dotProduct_add]
       map_smul' := fun a x ↦ by ext f; simp [dotProduct_smul] }
   have hker_ne : LinearMap.ker L ≠ ⊥ := by
@@ -808,7 +809,8 @@ theorem isMaxOn_sum_normal (hP : P.IsCompactSimpleHPolytope) {σ : Finset F}
 
 theorem finite_vertices (hP : P.IsCompactSimpleHPolytope) : P.vertices.Finite := by
   let S : Type _ := {σ : Finset F // (P.faceSet σ).Nonempty ∧ σ.card = n}
-  refine (Set.finite_range (fun σ : S ↦ (hP.faceSet_eq_singleton σ.2.1 σ.2.2).choose)).subset ?_
+  refine (Set.finite_range (fun σ : S ↦
+    (hP.faceSet_eq_singleton σ.property.1 σ.property.2).choose)).subset ?_
   intro w hw
   have hσ : (P.faceSet (P.activeFacets w)).Nonempty :=
     ⟨w, (subset_activeFacets_iff_mem_faceSet hw.1).mp Finset.Subset.rfl⟩
@@ -822,7 +824,7 @@ theorem finite_vertices (hP : P.IsCompactSimpleHPolytope) : P.vertices.Finite :=
 satisfying `P.normal g ⬝ᵥ u f = if g = f then 1 else 0` for `f, g ∈ σ`. -/
 lemma exists_dual_vectors_of_card_eq [DecidableEq F] (hP : P.IsCompactSimpleHPolytope)
     {σ : Finset F} (hσ : (P.faceSet σ).Nonempty) (hcard : σ.card = n) :
-    ∃ u : σ → (Fin n → ℝ), ∀ f g : σ, P.normal g.1 ⬝ᵥ u f = if g = f then 1 else 0 := by
+    ∃ u : σ → (Fin n → ℝ), ∀ f g : σ, P.normal g.val ⬝ᵥ u f = if g = f then 1 else 0 := by
   have hli := hP.geomSimple σ hσ
   let b : Module.Basis σ ℝ (Fin n → ℝ) :=
     Module.Basis.mk hli (span_eq_top_of_card_eq hli hcard).ge
@@ -834,9 +836,10 @@ lemma exists_dual_vectors_of_card_eq [DecidableEq F] (hP : P.IsCompactSimpleHPol
       simp [Finset.sum_apply, Pi.single_apply]
     conv_rhs => rw [hx, map_sum]
     simp [u, dotProduct, smul_eq_mul]
-  rw [hdot (P.normal g.1)]
-  have hbg : P.normal g.1 = b g := by simp [b]
-  rw [hbg, b.coord_apply, b.repr_self, Finsupp.single_apply, eq_comm]
+  rw [hdot (P.normal g.val)]
+  have hbg : P.normal g.val = b g := by simp [b]
+  rw [hbg, b.coord_apply, b.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Completeness of the normal fan of any compact simple facet $H$-polytope: every `c : Fin n → ℝ`
 lies in the outer normal cone of the active facets `P.activeFacets w` at some vertex `w`. -/
@@ -939,7 +942,7 @@ theorem hasCompleteVertexNormalFan (hP : P.IsCompactSimpleHPolytope) (c : Fin n 
         split_ifs <;> linarith
     obtain ⟨t, ht, hwt⟩ := hstep
     have hmax_t : c ⬝ᵥ (w - t • uf) ≤ c ⬝ᵥ w := hwmax _ hwt
-    have hc_repr : c = ∑ g : σ, b.repr c g • P.normal g.1 := by
+    have hc_repr : c = ∑ g : σ, b.repr c g • P.normal g.val := by
       have := (b.sum_repr c).symm
       simpa [b] using this
     have hc_dot : c ⬝ᵥ uf = b.repr c ⟨f, hfσ⟩ := by
@@ -948,16 +951,16 @@ theorem hasCompleteVertexNormalFan (hP : P.IsCompactSimpleHPolytope) (c : Fin n 
       simp
     rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, hc_dot] at hmax_t
     linarith [mul_pos ht (neg_pos.mpr hneg)]
-  · have hc_repr : c = ∑ g : σ, b.repr c g • P.normal g.1 := by
+  · have hc_repr : c = ∑ g : σ, b.repr c g • P.normal g.val := by
       have := (b.sum_repr c).symm
       simpa [b] using this
     conv_lhs => rw [hc_repr]
-    change (∑ g : σ, b.repr c g • P.normal g.1) =
+    change (∑ g : σ, b.repr c g • P.normal g.val) =
       ∑ f ∈ σ, (if hf : f ∈ σ then b.repr c ⟨f, hf⟩ else 0) • P.normal f
     rw [← Finset.sum_coe_sort σ
       (fun g ↦ (if hg : g ∈ σ then b.repr c ⟨g, hg⟩ else 0) • P.normal g)]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    simp [g.2]
+    simp [g.property]
 
 /-- **Completeness of the normal fan of a compact simple facet $H$-polytope**. -/
 theorem hasCompleteNormalFan (hP : P.IsCompactSimpleHPolytope) : P.HasCompleteNormalFan := by
@@ -1015,8 +1018,8 @@ theorem geomNerve_eq_of_hasCompleteNormalFan_of_eq_normal [Fintype F]
     rw [hy₀_eq] at hy₀
     exact (subset_activeFacets_iff_mem_faceSet hy₀.1).mpr hy₀
   have hli := hQ.geomSimple σ₀ hσ₀ne
-  have hc_diff : ∑ f : σ₀, ((if f.1 ∈ σ then μ f.1 else 0) - 1) • Q.normal f.1 = 0 := by
-    have hsum1 : ∑ f : σ₀, (if f.1 ∈ σ then μ f.1 else 0) • Q.normal f.1 = c := by
+  have hc_diff : ∑ f : σ₀, ((if f.val ∈ σ then μ f.val else 0) - 1) • Q.normal f.val = 0 := by
+    have hsum1 : ∑ f : σ₀, (if f.val ∈ σ then μ f.val else 0) • Q.normal f.val = c := by
       have h1 := Finset.sum_coe_sort σ₀ (fun f ↦ (if f ∈ σ then μ f else 0) • Q.normal f)
       rw [h1]
       simp only [ite_smul, zero_smul]
@@ -1025,11 +1028,11 @@ theorem geomNerve_eq_of_hasCompleteNormalFan_of_eq_normal [Fintype F]
         ext f; simp only [Finset.mem_filter]; exact ⟨fun h ↦ h.2, fun h ↦ ⟨hσsub h, h⟩⟩
       rw [hf_eq]
       simpa [hnorm] using hcμ.symm
-    have hsum2 : ∑ f : σ₀, (1 : ℝ) • Q.normal f.1 = c := by
+    have hsum2 : ∑ f : σ₀, (1 : ℝ) • Q.normal f.val = c := by
       simpa [c] using Finset.sum_coe_sort σ₀ Q.normal
     simp only [sub_smul, Finset.sum_sub_distrib, hsum1, hsum2, sub_self]
   have hcoeff := linearIndependent_iff'.mp hli Finset.univ
-    (fun f ↦ (if f.1 ∈ σ then μ f.1 else 0) - 1) (by simpa using hc_diff)
+    (fun f ↦ (if f.val ∈ σ then μ f.val else 0) - 1) (by simpa using hc_diff)
   have hσ₀_eq : σ₀ = σ := by
     refine Finset.Subset.antisymm (fun f hf ↦ ?_) hσsub
     have h0 := hcoeff ⟨f, hf⟩ (Finset.mem_univ _)
@@ -1063,7 +1066,7 @@ theorem geomNerve_eq_of_hasCompleteNormalFan [Fintype F]
     simp [mem_geomNerve_iff, Q', Q.rescale_faceSet_eq hlam' σ]
   rw [← hmem, heq]
 
-/-- Face-intersection equivalence from nerve rigidity (`\label{norm}`). -/
+/-- Face-intersection equivalence from nerve rigidity. -/
 theorem nonempty_faceSet_iff_of_hasCompleteNormalFan [Fintype F]
     {P Q : GeomHPolytope F n} {lam : F → ℝ} (hlam : ∀ f, 0 < lam f)
     (hnorm : ∀ f, Q.normal f = lam f • P.normal f)

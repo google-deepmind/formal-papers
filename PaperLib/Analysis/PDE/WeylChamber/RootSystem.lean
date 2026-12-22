@@ -22,6 +22,11 @@ minimal cone basis `weylSimpleRoots R x₀` of linearly independent simple roots
 * `WeylChamber.weylSimpleRoots`: cone generation, nonpositive pairwise inner products, linear
   independence, `R₊ \ {α}` reflection bijection, simple-reflection generation and finiteness of
   `weylGroup R`, and simple-root characterizations of `weylChamber` and `closure (weylChamber)`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -353,7 +358,7 @@ private theorem mem_span_nnreal_iff_exists_sum {S : Set E} (hS : S.Finite) {v : 
   refine ⟨fun hv ↦ ?_, fun ⟨c, hc, hv⟩ ↦ hv ▸ Submodule.sum_mem _ fun γ hγ ↦ ?_⟩
   · have hlhs : v ∈ Submodule.span ℝ≥0 (hS.toFinset : Set E) := by rwa [hS.coe_toFinset]
     rcases Submodule.mem_span_finset.mp hlhs with ⟨f, _, rfl⟩
-    exact ⟨fun γ ↦ (f γ : ℝ), fun γ _ ↦ (f γ).2,
+    exact ⟨fun γ ↦ (f γ : ℝ), fun γ _ ↦ (f γ).val_nonneg,
       Finset.sum_congr rfl fun _ _ ↦ (NNReal.smul_def _ _).symm⟩
   · have hγS := hS.mem_toFinset.mp hγ
     have hsmul : c γ • γ = (⟨c γ, hc γ hγS⟩ : ℝ≥0) • γ := (NNReal.smul_def ⟨c γ, hc γ hγS⟩ γ).symm
@@ -370,7 +375,7 @@ private theorem inner_nonneg_of_mem_span_nnreal {S : Set E} {y : E}
   | mem x hx => exact hy x hx
   | zero => simp
   | add _ _ _ _ ih₁ ih₂ => rw [inner_add_left]; exact add_nonneg ih₁ ih₂
-  | smul r _ _ ih => rw [NNReal.smul_def, real_inner_smul_left]; exact mul_nonneg r.2 ih
+  | smul r _ _ ih => rw [NNReal.smul_def, real_inner_smul_left]; exact mul_nonneg r.val_nonneg ih
 
 private theorem eq_zero_of_mem_span_nnreal_of_inner_eq_zero {S : Set E} (hS : S.Finite) {y : E}
     (hy : ∀ γ ∈ S, 0 < ⟪γ, y⟫_ℝ) {v : E} (hv : v ∈ Submodule.span ℝ≥0 S)
@@ -481,16 +486,16 @@ private theorem linearIndependent_of_nonpos {R : Set E} {x₀ : E} {Δ : Set E}
     rw [real_inner_smul_left, real_inner_smul_right]
     exact mul_nonpos_of_nonneg_of_nonpos (Finset.mem_filter.mp hj).2
       (mul_nonpos_of_nonneg_of_nonpos (neg_nonneg.mpr (Finset.mem_filter.mp hk).2.le)
-        (hΔ_nonpos j.1 j.2 k.1 k.2 hjk_ne))
+        (hΔ_nonpos j.val j.property k.val k.property hjk_ne))
   have hv0 : v = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hv_sq (sq_nonneg _)))
   have hzero_coeff : ∀ (t : Finset Δ) (w : Δ → ℝ), (∀ j ∈ t, 0 ≤ w j) →
       ∑ j ∈ t, w j • (j : E) = 0 → ∀ j ∈ t, w j = 0 := fun t w hw hsum j hj ↦ by
     have h0 : ⟪∑ k ∈ t, w k • (k : E), x₀⟫_ℝ = 0 := by rw [hsum, inner_zero_left]
     rw [sum_inner] at h0
     have hall := (Finset.sum_eq_zero_iff_of_nonneg fun k hk ↦ by
-      rw [real_inner_smul_left]; exact mul_nonneg (hw k hk) (hΔ_sub k.2).2.le).mp h0
+      rw [real_inner_smul_left]; exact mul_nonneg (hw k hk) (hΔ_sub k.property).2.le).mp h0
     have hj0 := hall j hj; rw [real_inner_smul_left, mul_eq_zero] at hj0
-    exact hj0.resolve_right (hΔ_sub j.2).2.ne'
+    exact hj0.resolve_right (hΔ_sub j.property).2.ne'
   rcases le_or_gt 0 (d i) with hdi | hdi
   · exact sub_eq_zero.mp (hzero_coeff sPos d (fun _ hj ↦ (Finset.mem_filter.mp hj).2) hv0
       i (Finset.mem_filter.mpr ⟨hi, hdi⟩))
@@ -526,17 +531,17 @@ private theorem minimal_cone_basis_eq_simpleRoots {R : Set E} (hR : IsFiniteEucl
     _ = ∑ α ∈ hΔ_fin.toFinset, b α • α := by
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_smul.symm
   let _ : Fintype ↥Δ := hΔ_fin.fintype
-  have hcoord : ∀ α : Δ, b α.1 = if α.1 = δ then 1 else 0 := fun α₀ ↦
-    linearIndependent_iff'ₛ.mp hΔ_lin Finset.univ (fun α : Δ ↦ b α.1)
-      (fun α : Δ ↦ if α.1 = δ then (1 : ℝ) else 0) (by
-        have hlhs : ∑ α : Δ, b α.1 • (α : E) = ∑ α ∈ hΔ_fin.toFinset, b α • α :=
-          Finset.sum_bij (fun (α : Δ) _ ↦ α.1) (fun α _ ↦ hΔ_fin.mem_toFinset.mpr α.2)
+  have hcoord : ∀ α : Δ, b α.val = if α.val = δ then 1 else 0 := fun α₀ ↦
+    linearIndependent_iff'ₛ.mp hΔ_lin Finset.univ (fun α : Δ ↦ b α.val)
+      (fun α : Δ ↦ if α.val = δ then (1 : ℝ) else 0) (by
+        have hlhs : ∑ α : Δ, b α.val • (α : E) = ∑ α ∈ hΔ_fin.toFinset, b α • α :=
+          Finset.sum_bij (fun (α : Δ) _ ↦ α.val) (fun α _ ↦ hΔ_fin.mem_toFinset.mpr α.property)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun α hα ↦ ⟨⟨α, hΔ_fin.mem_toFinset.mp hα⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
-        have hrhs : (∑ α : Δ, (if α.1 = δ then (1 : ℝ) else 0) • (α : E)) = δ := by
+        have hrhs : (∑ α : Δ, (if α.val = δ then (1 : ℝ) else 0) • (α : E)) = δ := by
           rw [Finset.sum_eq_single ⟨δ, hδ⟩]
           · simp
-          · intro β _ hβ; have hne : β.1 ≠ δ := fun h ↦ hβ (Subtype.ext h); simp [hne]
+          · intro β _ hβ; have hne : β.val ≠ δ := fun h ↦ hβ (Subtype.ext h); simp [hne]
           · intro hnot; exact absurd (Finset.mem_univ _) hnot
         rw [hlhs, hrhs, ← hδ_sum]) α₀ (Finset.mem_univ α₀)
   have hbδ : b δ = 1 := by simpa using hcoord ⟨δ, hδ⟩
@@ -640,14 +645,14 @@ private theorem eq_of_sum_weylSimpleRoots_eq {R : Set E} (hR : IsFiniteEuclidean
   classical
   let s := (finite_weylSimpleRoots hR.finite x₀).toFinset
   let _ : Fintype ↥(weylSimpleRoots R x₀) := (finite_weylSimpleRoots hR.finite x₀).fintype
-  have hconv : ∀ h : E → ℝ, (∑ β : weylSimpleRoots R x₀, h β.1 • (β : E)) = ∑ β ∈ s, h β • β :=
-    fun h ↦ Finset.sum_bij (fun (β : weylSimpleRoots R x₀) _ ↦ β.1)
-      (fun β _ ↦ (finite_weylSimpleRoots hR.finite x₀).mem_toFinset.mpr β.2)
+  have hconv : ∀ h : E → ℝ, (∑ β : weylSimpleRoots R x₀, h β.val • (β : E)) = ∑ β ∈ s, h β • β :=
+    fun h ↦ Finset.sum_bij (fun (β : weylSimpleRoots R x₀) _ ↦ β.val)
+      (fun β _ ↦ (finite_weylSimpleRoots hR.finite x₀).mem_toFinset.mpr β.property)
       (fun _ _ _ _ heq ↦ Subtype.ext heq)
       (fun β hβ ↦ ⟨⟨β, (finite_weylSimpleRoots hR.finite x₀).mem_toFinset.mp hβ⟩,
         Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   exact linearIndependent_iff'ₛ.mp (linearIndependent_weylSimpleRoots hR hx₀)
-    Finset.univ (fun β ↦ f β.1) (fun β ↦ g β.1) (by rw [hconv f, hconv g, hsum])
+    Finset.univ (fun β ↦ f β.val) (fun β ↦ g β.val) (by rw [hconv f, hconv g, hsum])
     ⟨α, hα⟩ (Finset.mem_univ _)
 
 /-- For `α ∈ weylSimpleRoots R x₀`, `weylReflection α` maps `posRoots R x₀ \ {α}` to itself. -/
@@ -717,7 +722,7 @@ theorem closure_weylSimpleRoots_eq_weylGroup {R : Set E}
       rintro f ⟨β, hβ, rfl⟩
       exact (mem_posRoots_or_neg_mem_posRoots hR hx₀ hβ).elim (hpos_gen β) fun hβn ↦ by
         rw [← weylReflection_neg]; exact hpos_gen (-β) hβn
-    intro β hβ; let O : Set E := {γ ∈ posRoots R x₀ | ∃ w : W', w.1 β = γ}
+    intro β hβ; let O : Set E := {γ ∈ posRoots R x₀ | ∃ w : W', w.val β = γ}
     have hO_fin : O.Finite := (finite_posRoots hR.finite x₀).subset fun _ h ↦ h.1
     obtain ⟨γ, hγf, hγ_min⟩ := Finset.exists_min_image hO_fin.toFinset (fun γ ↦ ⟪γ, x₀⟫_ℝ)
       (hO_fin.toFinset_nonempty.mpr ⟨β, hβ, 1, rfl⟩)
@@ -745,7 +750,7 @@ theorem closure_weylSimpleRoots_eq_weylGroup {R : Set E}
       have hsγ_O : weylReflection α γ ∈ hO_fin.toFinset :=
         hO_fin.mem_toFinset.mpr ⟨hsγ_pos,
           ⟨weylReflection α, Subgroup.subset_closure ⟨α, hαS, rfl⟩⟩ * w,
-          by change weylReflection α (w.1 β) = weylReflection α γ; rw [hw]⟩
+          by change weylReflection α (w.val β) = weylReflection α γ; rw [hw]⟩
       have hstrict : ⟪weylReflection α γ, x₀⟫_ℝ < ⟪γ, x₀⟫_ℝ := by
         rw [weylReflection_apply, inner_sub_left, real_inner_smul_left]
         have hpos_drop : 0 < (2 * ⟪α, γ⟫_ℝ / ‖α‖ ^ 2) * ⟪α, x₀⟫_ℝ :=
@@ -753,31 +758,32 @@ theorem closure_weylSimpleRoots_eq_weylGroup {R : Set E}
             (sq_pos_of_pos (norm_pos_iff.mpr (hR.ne_zero (weylSimpleRoots_subset hαS))))) hαS.1.2
         linarith
       exact not_lt_of_ge (hγ_min (weylReflection α γ) hsγ_O) hstrict
-    subst hγα_eq; have hβ_eq : β = w⁻¹.1 γ := by rw [← hw]; exact (w.1.symm_apply_apply β).symm
+    subst hγα_eq; have hβ_eq : β = w⁻¹.val γ := by rw [← hw]; exact (w.val.symm_apply_apply β).symm
     rw [hβ_eq, weylReflection_apply_linearIsometryEquiv]
-    exact W'.mul_mem (W'.mul_mem w⁻¹.2 (Subgroup.subset_closure ⟨γ, hαS, rfl⟩)) (W'.inv_mem w⁻¹.2)
+    exact W'.mul_mem (W'.mul_mem w⁻¹.property (Subgroup.subset_closure ⟨γ, hαS,
+      rfl⟩)) (W'.inv_mem w⁻¹.property)
 
 private def weylGroupToPerm {R : Set E} (hR : IsFiniteEuclideanRootSystem R) (g : weylGroup R) :
     Equiv.Perm ↥R where
-  toFun α := ⟨g.1 α.1, mapsTo_rootSystem_of_mem_weylGroup hR g.2 α.2⟩
-  invFun α := ⟨(g⁻¹).1 α.1, mapsTo_rootSystem_of_mem_weylGroup hR g⁻¹.2 α.2⟩
-  left_inv α := Subtype.ext (g.1.symm_apply_apply α.1)
-  right_inv α := Subtype.ext (g.1.apply_symm_apply α.1)
+  toFun α := ⟨g.val α.val, mapsTo_rootSystem_of_mem_weylGroup hR g.property α.property⟩
+  invFun α := ⟨(g⁻¹).val α.val, mapsTo_rootSystem_of_mem_weylGroup hR g⁻¹.property α.property⟩
+  left_inv α := Subtype.ext (g.val.symm_apply_apply α.val)
+  right_inv α := Subtype.ext (g.val.apply_symm_apply α.val)
 
 private theorem weylGroupToPerm_injective {R : Set E} (hR : IsFiniteEuclideanRootSystem R) :
     Function.Injective (weylGroupToPerm hR) := by
   intro g₁ g₂ hperm; suffices hg1 : g₂⁻¹ * g₁ = 1 from (eq_of_inv_mul_eq_one hg1).symm
   let g := g₂⁻¹ * g₁
-  have hfixR : ∀ α ∈ R, g.1 α = α := fun α hα ↦ by
-    have h12 : g₁.1 α = g₂.1 α := congr_arg Subtype.val (Equiv.congr_fun hperm ⟨α, hα⟩)
-    change g₂.1.symm (g₁.1 α) = α; rw [h12, g₂.1.symm_apply_apply]
+  have hfixR : ∀ α ∈ R, g.val α = α := fun α hα ↦ by
+    have h12 : g₁.val α = g₂.val α := congr_arg Subtype.val (Equiv.congr_fun hperm ⟨α, hα⟩)
+    change g₂.val.symm (g₁.val α) = α; rw [h12, g₂.val.symm_apply_apply]
   let K : Submodule ℝ E := Submodule.span ℝ R
   have : FiniteDimensional ℝ K := FiniteDimensional.span_of_finite ℝ hR.finite
   have : CompleteSpace K := (Submodule.isComplete_of_finiteDimensional K).completeSpace_coe
-  have hfixK : ∀ x ∈ K, g.1 x = x := fun x hx ↦ by
+  have hfixK : ∀ x ∈ K, g.val x = x := fun x hx ↦ by
     induction hx using Submodule.span_induction with
     | mem α hα => exact hfixR α hα
-    | zero => exact map_zero g.1
+    | zero => exact map_zero g.val
     | add _ _ _ _ ihu ihv => rw [map_add, ihu, ihv]
     | smul _ _ _ ihu => rw [map_smul, ihu]
   have hfixOrth : ∀ y ∈ Kᗮ, ∀ h ∈ weylGroup R, h y = y := fun y hy h hh ↦ by
@@ -792,7 +798,7 @@ private theorem weylGroupToPerm_injective {R : Set E} (hR : IsFiniteEuclideanRoo
   ext z
   have hz_top : z ∈ K ⊔ Kᗮ := by rw [Submodule.sup_orthogonal_of_hasOrthogonalProjection]; trivial
   rcases Submodule.mem_sup.mp hz_top with ⟨x, hxK, y, hyK, rfl⟩
-  change g.1 (x + y) = x + y; rw [map_add, hfixK x hxK, hfixOrth y hyK g.1 g.2]
+  change g.val (x + y) = x + y; rw [map_add, hfixK x hxK, hfixOrth y hyK g.val g.property]
 
 /-- The Weyl group `weylGroup R` of a finite Euclidean root system is finite. -/
 theorem IsFiniteEuclideanRootSystem.finite_weylGroup {R : Set E}

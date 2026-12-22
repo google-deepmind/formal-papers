@@ -178,7 +178,7 @@ theorem mk_surjective : Function.Surjective (mk (G := G) (X := X) (I := I)) :=
 /-- Quotient induction principle for `OrbitConfigurationSpace G X I`. -/
 @[elab_as_elim] protected theorem inductionOn {motive : OrbitConfigurationSpace G X I → Prop}
     (c : OrbitConfigurationSpace G X I)
-    (h : ∀ p : OrderedConfigurationSpace X I, motive (mk p)) : motive c := Quotient.inductionOn' c h
+    (h : ∀ p : OrderedConfigurationSpace X I, motive (mk p)) : motive c := Quotient.inductionOn c h
 
 /-- Universal descent of a `diagSMul`-invariant function out of `OrderedConfigurationSpace X I`. -/
 @[expose] protected def lift {α : Sort*} (f : OrderedConfigurationSpace X I → α)
@@ -413,21 +413,21 @@ instance instCoeOrderedConfigurationSpace :
 
 /-- Function-like coercion evaluating `p : AdmissibleConfigurationSpace X Y I` at `i : I`. -/
 instance instFunLike : FunLike (AdmissibleConfigurationSpace X Y I) I (X × Y) :=
-  ⟨fun p ↦ ⇑p.1,
+  ⟨fun p ↦ ⇑p.val,
    fun _ _ h ↦ Subtype.ext (OrderedConfigurationSpace.ext (congrFun h))⟩
 
 @[ext] theorem ext {p q : AdmissibleConfigurationSpace X Y I} (h : ∀ i : I, p i = q i) : p = q :=
   DFunLike.ext p q h
 @[simp, grind =] lemma val_apply (p : AdmissibleConfigurationSpace X Y I) (i : I) :
-    p.1 i = p i := rfl
+    p.val i = p i := rfl
 
 /-- Injectivity of `i ↦ (p i).1`. -/
 theorem fst_injective (p : AdmissibleConfigurationSpace X Y I) :
-    Function.Injective (fun i : I ↦ (p i).1) := p.2.1
+    Function.Injective (fun i : I ↦ (p i).1) := p.property.1
 
 /-- Injectivity of `i ↦ (p i).2`. -/
 theorem snd_injective (p : AdmissibleConfigurationSpace X Y I) :
-    Function.Injective (fun i : I ↦ (p i).2) := p.2.2
+    Function.Injective (fun i : I ↦ (p i).2) := p.property.2
 
 /-- First factor ordered configuration in `OrderedConfigurationSpace X I`. -/
 @[expose] def fstConfig (p : AdmissibleConfigurationSpace X Y I) :
@@ -462,12 +462,12 @@ theorem snd_injective (p : AdmissibleConfigurationSpace X Y I) :
 /-- Contravariant reindexing of an admissible configuration along `e : I' ≃ I`. -/
 @[expose] def reindex (e : I' ≃ I) (p : AdmissibleConfigurationSpace X Y I) :
     AdmissibleConfigurationSpace X Y I' :=
-  ⟨p.1.reindex e,
-    fun _ _ h ↦ e.injective (p.2.1 (by simpa [Function.comp_apply] using h)),
-    fun _ _ h ↦ e.injective (p.2.2 (by simpa [Function.comp_apply] using h))⟩
+  ⟨p.val.reindex e,
+    fun _ _ h ↦ e.injective (p.property.1 (by simpa [Function.comp_apply] using h)),
+    fun _ _ h ↦ e.injective (p.property.2 (by simpa [Function.comp_apply] using h))⟩
 
 @[simp, grind =] lemma reindex_apply (e : I' ≃ I) (p : AdmissibleConfigurationSpace X Y I)
-    (i' : I') : p.reindex e i' = p (e i') := p.1.reindex_apply e i'
+    (i' : I') : p.reindex e i' = p (e i') := p.val.reindex_apply e i'
 @[simp, grind =] theorem reindex_refl (p : AdmissibleConfigurationSpace X Y I) :
     p.reindex (Equiv.refl I) = p := by apply ext; intro _; simp
 theorem reindex_trans {I₁ I₂ I₃ : Type*} (e₁ : I₁ ≃ I₂) (e₂ : I₂ ≃ I₃)
@@ -544,7 +544,7 @@ instance instT2Space [T2Space X] [T2Space Y] : T2Space (AdmissibleConfigurationS
 
 @[continuity, fun_prop] theorem continuous_eval (i : I) :
     Continuous (fun p : AdmissibleConfigurationSpace X Y I ↦ p i) :=
-  (OrderedConfigurationSpace.continuous_eval i).comp continuous_subtype_val
+  (OrderedConfigurationSpace.continuous_eval i).comp continuous_subtypeVal
 @[continuity, fun_prop] theorem continuous_fstConfig :
     Continuous (fstConfig : AdmissibleConfigurationSpace X Y I → OrderedConfigurationSpace X I) :=
   OrderedConfigurationSpace.continuous_iff.mpr fun i ↦
@@ -624,7 +624,7 @@ theorem mk_surjective :
     {motive : AdmissibleOrbitConfigurationSpace G H X Y I → Prop}
     (c : AdmissibleOrbitConfigurationSpace G H X Y I)
     (h : ∀ p : AdmissibleConfigurationSpace X Y I, motive (mk p)) : motive c :=
-  Quotient.inductionOn' c h
+  Quotient.inductionOn c h
 
 /-- Universal descent of a `prodSMul`-invariant function out of `AdmissibleConfigurationSpace`. -/
 @[expose] protected def lift {α : Sort*} (f : AdmissibleConfigurationSpace X Y I → α)
@@ -845,7 +845,8 @@ theorem isPositiveCrossRatio_iff {X : OrderedConfigurationSpace S (Fin 4) → �
       (∀ p, X (p.reindex permSwap0213) = X p) ∧ (∀ p, X (p.reindex permSwap0312) = X p) ∧
       (∀ p, X p * X (p.reindex permSwap23) = 1) ∧
       (∀ p, X p * X (p.reindex permCycle132) * X (p.reindex permCycle123) = 1) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.pos, h.map_permSwap0123, h.map_permSwap0213, h.map_permSwap0312, h.mul_permSwap23,
+      h.mul_three_cycle⟩,
    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 /-- Constructor of `IsPositiveCrossRatio` deriving `map_permSwap0312` from `permSwap0123` and
@@ -1353,31 +1354,31 @@ private lemma isPseudoSemimetric_pullback {A B : Type*} (f : A ≃ B) {σ : B �
 induced by conjugation along `e : S ≃ T`. -/
 @[expose] def crossRatioAutMulEquiv (e : S ≃ T) (X : OrderedConfigurationSpace T (Fin 4) → ℝ) :
     crossRatioAutSubgroup (pullbackCrossRatio e X) ≃* crossRatioAutSubgroup X where
-  toFun g := ⟨Equiv.permCongr e g.1, mem_crossRatioAutSubgroup_iff.mpr fun q ↦ by
-    have hq := (mem_crossRatioAutSubgroup_iff.mp g.2) (mapConfigEquiv e.symm q)
+  toFun g := ⟨Equiv.permCongr e g.val, mem_crossRatioAutSubgroup_iff.mpr fun q ↦ by
+    have hq := (mem_crossRatioAutSubgroup_iff.mp g.property) (mapConfigEquiv e.symm q)
     have hmap : mapConfigEquiv e
-        (OrderedConfigurationSpace.diagSMul g.1 (mapConfigEquiv e.symm q)) =
-        OrderedConfigurationSpace.diagSMul (Equiv.permCongr e g.1) q := by
+        (OrderedConfigurationSpace.diagSMul g.val (mapConfigEquiv e.symm q)) =
+        OrderedConfigurationSpace.diagSMul (Equiv.permCongr e g.val) q := by
       ext i; simp [Equiv.permCongr_apply]
     simpa only [pullbackCrossRatio_apply, hmap, mapConfigEquiv_mapConfigEquiv_symm] using hq⟩
-  invFun h := ⟨Equiv.permCongr e.symm h.1, mem_crossRatioAutSubgroup_iff.mpr fun p ↦ by
-    have hp := (mem_crossRatioAutSubgroup_iff.mp h.2) (mapConfigEquiv e p)
+  invFun h := ⟨Equiv.permCongr e.symm h.val, mem_crossRatioAutSubgroup_iff.mpr fun p ↦ by
+    have hp := (mem_crossRatioAutSubgroup_iff.mp h.property) (mapConfigEquiv e p)
     have hmap : mapConfigEquiv e
-        (OrderedConfigurationSpace.diagSMul (Equiv.permCongr e.symm h.1) p) =
-        OrderedConfigurationSpace.diagSMul h.1 (mapConfigEquiv e p) := by
+        (OrderedConfigurationSpace.diagSMul (Equiv.permCongr e.symm h.val) p) =
+        OrderedConfigurationSpace.diagSMul h.val (mapConfigEquiv e p) := by
       ext i; simp [Equiv.permCongr_apply]
     simpa only [pullbackCrossRatio_apply, hmap] using hp⟩
   left_inv g := Subtype.ext (Equiv.ext fun x ↦ by simp [Equiv.permCongr_apply])
   right_inv h := Subtype.ext (Equiv.ext fun y ↦ by simp [Equiv.permCongr_apply])
-  map_mul' g₁ g₂ := Subtype.ext (Equiv.permCongr_mul e g₁.1 g₂.1)
+  map_mul' g₁ g₂ := Subtype.ext (Equiv.permCongr_mul e g₁.val g₂.val)
 
 @[simp, grind =] lemma coe_crossRatioAutMulEquiv_apply (e : S ≃ T)
     (X : OrderedConfigurationSpace T (Fin 4) → ℝ)
     (g : crossRatioAutSubgroup (pullbackCrossRatio e X)) :
-    (crossRatioAutMulEquiv e X g : Equiv.Perm T) = Equiv.permCongr e g.1 := rfl
+    (crossRatioAutMulEquiv e X g : Equiv.Perm T) = Equiv.permCongr e g.val := rfl
 @[simp, grind =] lemma coe_crossRatioAutMulEquiv_symm_apply (e : S ≃ T)
     (X : OrderedConfigurationSpace T (Fin 4) → ℝ) (h : crossRatioAutSubgroup X) :
-    ((crossRatioAutMulEquiv e X).symm h : Equiv.Perm S) = Equiv.permCongr e.symm h.1 := rfl
+    ((crossRatioAutMulEquiv e X).symm h : Equiv.Perm S) = Equiv.permCongr e.symm h.val := rfl
 end SemimetricAndTransport
 
 /-! ### Euclidean `ℝ` Ptolemaean witnesses and non-Ptolemaean positive cross-ratio witnesses -/

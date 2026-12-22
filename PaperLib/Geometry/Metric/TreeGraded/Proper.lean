@@ -50,6 +50,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Berlin, 1999, Chapters I.3 and I.7, ISBN 978-3-540-64324-1.
 * D. Burago, Yu. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics, vol. 33, American Mathematical Society, 2001, Chapters 2–3.
+* Mykhailo Zarichnyi, *There is no universal proper metric spaces for asymptotic dimension 1*,
+  arXiv:2211.10761 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

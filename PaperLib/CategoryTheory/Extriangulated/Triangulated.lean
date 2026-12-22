@@ -59,6 +59,11 @@ of `ℤ` and multiplication by `2`.
   `CategoryTheory.ExtriangulatedStructure.exists_nonSplit_etriangle_homotopyCategory`:
   non-degenerate non-split witnesses in general triangulated categories and in
   `HomotopyCategory (ModuleCat.{0} ℤ) (ComplexShape.up ℤ)`.
+
+## References
+
+* Jing He, Chenbei Xie, Panyue Zhou, *Homotopy cartesian squares in extriangulated categories*,
+  arXiv:2206.11429 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

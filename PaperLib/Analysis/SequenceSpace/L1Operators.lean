@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Bounded Operators and $\ell^1$ Logarithmic Norms on Arbitrary Index Sets
@@ -20,9 +21,9 @@ $\ell^1(\kappa) \to \ell^1(\iota)$ induced by uniformly $\ell^1$-column-bounded 
 
 ## Main declarations
 
-* **Operators out of and on $\ell^1(\iota)$**: `ContinuousLinearMap.lpOne_opNorm_le`,
-  `ContinuousLinearMap.lpOne_opNorm_eq_ciSup`, `ContinuousLinearMap.lpOne_logNorm_eq_ciSup`,
-  `ContinuousLinearMap.lpOne_logNorm_le`.
+* **$\ell^1(\iota)$ logarithmic norm** (reusing `TauCeti`'s
+  `ContinuousLinearMap.opNorm_lpOne_le` and `ContinuousLinearMap.norm_eq_ciSup_norm_lp_single`):
+  `ContinuousLinearMap.lpOne_logNorm_eq_ciSup`, `ContinuousLinearMap.lpOne_logNorm_le`.
 * **Column-bounded infinite matrix operators on $\ell^1$**: `SequenceSpace.lpOneMatrixCLM`,
   `SequenceSpace.lpOneMatrixCLM_def`, `SequenceSpace.lpOneMatrixCLM_apply`,
   `SequenceSpace.lpOneMatrixCLM_single`, `SequenceSpace.norm_lpOneMatrixCLM_single_one`,
@@ -38,6 +39,12 @@ $\ell^1(\kappa) \to \ell^1(\iota)$ induced by uniformly $\ell^1$-column-bounded 
   `SequenceSpace.summable_abs_twoByTwoCoupledMatrix`,
   `SequenceSpace.tsum_abs_twoByTwoCoupledMatrix`,
   `SequenceSpace.twoByTwoCoupledMatrix_sign_sharpness`.
+
+## References
+
+* Yacov Satin, Rostislav Razumchik, Alexander Zeifman, Ivan Kovalev, *Upper bound on the rate of
+  convergence and truncation bound for nonhomogeneous birth and death processes on
+  $\mathbb{Z}$*, arXiv:2110.02191 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,16 +56,14 @@ section Helpers
 
 private lemma lpOne_summable_abs {ι : Type*} (x : lp (fun _ : ι ↦ ℝ) 1) :
     Summable fun i : ι ↦ |x i| := by
-  simpa [Real.norm_eq_abs] using
-    (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 x.2
+  simpa [Real.norm_eq_abs] using (lp.hasSum_norm_one x).summable
 
 private lemma lpOne_norm_eq_tsum {ι : Type*} (x : lp (fun _ : ι ↦ ℝ) 1) :
     ‖x‖ = ∑' i : ι, |x i| := by
-  rw [lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)]
-  simp [Real.norm_eq_abs]
+  simpa [Real.norm_eq_abs] using (lp.hasSum_norm_one x).tsum_eq.symm
 
 private lemma tsum_eq_add_tsum_ne {ι : Type*} {f : ι → ℝ} (hf : Summable f) (j : ι) :
-    ∑' i : ι, f i = f j + ∑' i : {i : ι // i ≠ j}, f i.1 := by
+    ∑' i : ι, f i = f j + ∑' i : {i : ι // i ≠ j}, f i.val := by
   have h := (hf.subtype (· ∈ ({j} : Set ι))).tsum_add_tsum_compl
     (hf.subtype (· ∈ ({j} : Set ι)ᶜ))
   let e : {i : ι // i ≠ j} ≃ ↑({j} : Set ι)ᶜ :=
@@ -66,71 +71,15 @@ private lemma tsum_eq_add_tsum_ne {ι : Type*} {f : ι → ℝ} (hf : Summable f
   rw [tsum_singleton, ← e.tsum_eq] at h
   exact h.symm
 
-private lemma lpOne_nontrivial {ι : Type*} [Nonempty ι] :
-    Nontrivial (lp (fun _ : ι ↦ ℝ) 1) := by
-  classical
-  obtain ⟨j₀⟩ := ‹Nonempty ι›
-  refine ⟨⟨lp.single 1 j₀ 1, 0, fun h ↦ ?_⟩⟩
-  have h0 := congrArg (fun x : lp (fun _ : ι ↦ ℝ) 1 ↦ x j₀) h
-  simp at h0
-
 private lemma norm_lpOne_single_one {ι : Type*} [DecidableEq ι] (j : ι) :
     ‖lp.single (E := fun _ : ι ↦ ℝ) 1 j 1‖ = 1 := by
   simp
 
 end Helpers
 
-/-! ### Section 1: Operator norm and logarithmic norm out of and on $\ell^1(\iota)$ -/
+/-! ### Section 1: Logarithmic norm on $\ell^1(\iota)$ -/
 
 namespace ContinuousLinearMap
-
-section OpNorm
-
-variable {ι E : Type*} [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- **Column-bound operator norm criterion on $\ell^1(\iota)$**: if `T : ℓ¹(ι, ℝ) →L[ℝ] E`
-satisfies `‖T (lp.single 1 j 1)‖ ≤ C` for every coordinate `j : ι` with `0 ≤ C`, then
-`‖T‖ ≤ C`. -/
-theorem lpOne_opNorm_le (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] E) {C : ℝ} (hC0 : 0 ≤ C)
-    (hC : ∀ j : ι, ‖T (lp.single 1 j 1)‖ ≤ C) : ‖T‖ ≤ C := by
-  refine opNorm_le_bound T hC0 fun x ↦ ?_
-  have hsum : HasSum (fun j : ι ↦ x j • T (lp.single 1 j 1)) (T x) := by
-    have hfn : (fun j : ι ↦ x j • T (lp.single 1 j 1)) =
-        T ∘ fun j : ι ↦ lp.single 1 j (x j) := by
-      ext j
-      rw [Function.comp_apply, ← T.map_smul, ← lp.single_smul, smul_eq_mul, mul_one]
-    rw [hfn]
-    exact (lp.hasSum_single ENNReal.one_ne_top x).map T T.continuous
-  have hx := lpOne_summable_abs x
-  refine le_of_tendsto hsum.norm (Eventually.of_forall fun s ↦ ?_)
-  calc ‖∑ j ∈ s, x j • T (lp.single 1 j 1)‖
-      ≤ ∑ j ∈ s, ‖x j • T (lp.single 1 j 1)‖ := norm_sum_le _ _
-    _ = ∑ j ∈ s, |x j| * ‖T (lp.single 1 j 1)‖ := Finset.sum_congr rfl fun j _ ↦ by
-        rw [norm_smul, Real.norm_eq_abs]
-    _ ≤ ∑ j ∈ s, C * |x j| := Finset.sum_le_sum fun j _ ↦ by
-        rw [mul_comm]
-        exact mul_le_mul_of_nonneg_right (hC j) (abs_nonneg _)
-    _ = C * ∑ j ∈ s, |x j| := (Finset.mul_sum _ _ _).symm
-    _ ≤ C * ∑' j : ι, |x j| :=
-        mul_le_mul_of_nonneg_left (hx.sum_le_tsum s fun _ _ ↦ abs_nonneg _) hC0
-    _ = C * ‖x‖ := by rw [← lpOne_norm_eq_tsum]
-
-/-- **Exact operator norm out of $\ell^1(\iota)$**: on any nonempty index type `ι`, the operator
-norm of `T : ℓ¹(ι, ℝ) →L[ℝ] E` equals the supremum `⨆ j, ‖T (lp.single 1 j 1)‖`. -/
-theorem lpOne_opNorm_eq_ciSup [Nonempty ι] (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] E) :
-    ‖T‖ = ⨆ j : ι, ‖T (lp.single 1 j 1)‖ := by
-  have hle : ∀ j : ι, ‖T (lp.single 1 j 1)‖ ≤ ‖T‖ := fun j ↦ by
-    simpa [norm_lpOne_single_one j] using T.le_opNorm (lp.single 1 j 1)
-  have hbdd : BddAbove (Set.range fun j : ι ↦ ‖T (lp.single 1 j 1)‖) :=
-    ⟨‖T‖, Set.forall_mem_range.2 hle⟩
-  obtain ⟨j₀⟩ := ‹Nonempty ι›
-  have hsup0 : 0 ≤ ⨆ j : ι, ‖T (lp.single 1 j 1)‖ :=
-    (norm_nonneg _).trans (le_ciSup hbdd j₀)
-  exact le_antisymm
-    (T.lpOne_opNorm_le hsup0 fun j ↦ le_ciSup hbdd j)
-    (ciSup_le hle)
-
-end OpNorm
 
 section LogNorm
 
@@ -142,10 +91,10 @@ operator `T : ℓ¹(ι, ℝ) →L[ℝ] ℓ¹(ι, ℝ)`,
 -/
 theorem lpOne_logNorm_eq_ciSup (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] lp (fun _ : ι ↦ ℝ) 1) :
     T.logNorm = ⨆ j : ι,
-      (T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.1|) := by
-  have : Nontrivial (lp (fun _ : ι ↦ ℝ) 1) := lpOne_nontrivial
+      (T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.val|) := by
+  have : Nontrivial (lp (fun _ : ι ↦ ℝ) 1) := lp.instNontrivialOfNonempty
   let c : ι → ℝ := fun j ↦
-    T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.1|
+    T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.val|
   have hcol_le : ∀ j : ι, c j ≤ ‖T‖ := fun j ↦ by
     have hv := lpOne_summable_abs (T (lp.single 1 j 1))
     have hsplit := tsum_eq_add_tsum_ne hv j
@@ -181,20 +130,20 @@ theorem lpOne_logNorm_eq_ciSup (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] lp (fun 
       rw [lpOne_norm_eq_tsum, tsum_eq_add_tsum_ne hL_sum j]
       have hj_coord : (L (lp.single 1 j 1)) j = 1 + h * v j := by
         change (lp.single (E := fun _ : ι ↦ ℝ) 1 j (1 : ℝ) + h • v) j = 1 + h * v j
-        rw [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        rw [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           lp.single_apply_self]
       have hne_coord : ∀ i : {i : ι // i ≠ j},
-          |L (lp.single 1 j 1) i.1| = h * |v i.1| := fun i ↦ by
-        change |(lp.single (E := fun _ : ι ↦ ℝ) 1 j (1 : ℝ) + h • v) i.1| = h * |v i.1|
-        rw [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          lp.single_apply_ne (E := fun _ : ι ↦ ℝ) 1 j (1 : ℝ) i.2, zero_add, abs_mul,
+          |L (lp.single 1 j 1) i.val| = h * |v i.val| := fun i ↦ by
+        change |(lp.single (E := fun _ : ι ↦ ℝ) 1 j (1 : ℝ) + h • v) i.val| = h * |v i.val|
+        rw [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+          lp.single_apply_ne (E := fun _ : ι ↦ ℝ) 1 j (1 : ℝ) i.property, zero_add, abs_mul,
           abs_of_nonneg hh_pos.le]
       rw [hj_coord, abs_of_nonneg hdiag_nn]
       simp_rw [hne_coord, tsum_mul_left]
       dsimp [c, v]
       ring
     have hL_norm : ‖L‖ = 1 + h * μ := by
-      rw [L.lpOne_opNorm_eq_ciSup]
+      rw [L.norm_eq_ciSup_norm_lp_single]
       simp_rw [hL_single]
       have hbdd1 : BddAbove (Set.range fun j : ι ↦ 1 + h * c j) :=
         ⟨1 + h * ‖T‖, by
@@ -218,7 +167,7 @@ theorem lpOne_logNorm_eq_ciSup (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] lp (fun 
 `T (lp.single 1 j 1) j + ∑' i ≠ j, |T (lp.single 1 j 1) i| ≤ μ`, then `T.logNorm ≤ μ`. -/
 theorem lpOne_logNorm_le (T : lp (fun _ : ι ↦ ℝ) 1 →L[ℝ] lp (fun _ : ι ↦ ℝ) 1) {μ : ℝ}
     (hμ : ∀ j : ι,
-      T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.1| ≤ μ) :
+      T (lp.single 1 j 1) j + ∑' i : {i : ι // i ≠ j}, |T (lp.single 1 j 1) i.val| ≤ μ) :
     T.logNorm ≤ μ :=
   (T.lpOne_logNorm_eq_ciSup).trans_le (ciSup_le hμ)
 
@@ -288,12 +237,12 @@ private noncomputable def lpOneMatrixLM {ι κ : Type*} (A : ι → κ → ℝ)
   toFun x := ⟨fun i ↦ ∑' j : κ, A i j * x j, lpOneMatrix_memℓp A hcol hbdd x⟩
   map_add' x y := by
     ext i
-    simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+    simp only [FunLike.coe_add, Pi.add_apply, mul_add]
     exact (lpOneMatrix_row_summable A hcol hbdd x i).tsum_add
       (lpOneMatrix_row_summable A hcol hbdd y i)
   map_smul' c x := by
     ext i
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
     simpa [smul_eq_mul, mul_left_comm] using
       (lpOneMatrix_row_summable A hcol hbdd x i).tsum_const_smul c
 
@@ -384,18 +333,18 @@ theorem norm_lpOneMatrixCLM_le {ι κ : Type*} (A : ι → κ → ℝ)
     {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ j : κ, ∑' i : ι, |A i j| ≤ C) :
     ‖lpOneMatrixCLM A hcol hbdd‖ ≤ C := by
   classical
-  refine (lpOneMatrixCLM A hcol hbdd).lpOne_opNorm_le hC0 fun j ↦ ?_
+  refine (lpOneMatrixCLM A hcol hbdd).opNorm_lpOne_le hC0 fun j ↦ ?_
   rw [norm_lpOneMatrixCLM_single_one]
   exact hC j
 
-/-- **Exact operator norm of an $\ell^1$ matrix operator**: for nonempty `κ`,
+/-- **Exact operator norm of an $\ell^1$ matrix operator**:
 `‖lpOneMatrixCLM A hcol hbdd‖ = ⨆ j : κ, ∑' i : ι, |A i j|`. -/
-theorem norm_lpOneMatrixCLM_eq_ciSup {ι κ : Type*} [Nonempty κ] (A : ι → κ → ℝ)
+theorem norm_lpOneMatrixCLM_eq_ciSup {ι κ : Type*} (A : ι → κ → ℝ)
     (hcol : ∀ j : κ, Summable fun i : ι ↦ |A i j|)
     (hbdd : ∃ C, 0 ≤ C ∧ ∀ j : κ, ∑' i : ι, |A i j| ≤ C) :
     ‖lpOneMatrixCLM A hcol hbdd‖ = ⨆ j : κ, ∑' i : ι, |A i j| := by
   classical
-  rw [(lpOneMatrixCLM A hcol hbdd).lpOne_opNorm_eq_ciSup]
+  rw [(lpOneMatrixCLM A hcol hbdd).norm_eq_ciSup_norm_lp_single]
   exact iSup_congr fun j ↦ norm_lpOneMatrixCLM_single_one A hcol hbdd j
 
 /-- **Exact $\ell^1$ matrix logarithmic norm formula**: for nonempty `ι`,
@@ -405,7 +354,7 @@ theorem lpOneMatrixCLM_logNorm_eq_ciSup {ι : Type*} [Nonempty ι] (A : ι → �
     (hcol : ∀ j : ι, Summable fun i : ι ↦ |A i j|)
     (hbdd : ∃ C, 0 ≤ C ∧ ∀ j : ι, ∑' i : ι, |A i j| ≤ C) :
     (lpOneMatrixCLM A hcol hbdd).logNorm =
-      ⨆ j : ι, (A j j + ∑' i : {i : ι // i ≠ j}, |A i.1 j|) := by
+      ⨆ j : ι, (A j j + ∑' i : {i : ι // i ≠ j}, |A i.val j|) := by
   classical
   rw [(lpOneMatrixCLM A hcol hbdd).lpOne_logNorm_eq_ciSup]
   refine iSup_congr fun j ↦ ?_
@@ -417,7 +366,7 @@ theorem lpOneMatrixCLM_logNorm_eq_ciSup {ι : Type*} [Nonempty ι] (A : ι → �
 theorem lpOneMatrixCLM_logNorm_le {ι : Type*} [Nonempty ι] (A : ι → ι → ℝ)
     (hcol : ∀ j : ι, Summable fun i : ι ↦ |A i j|)
     (hbdd : ∃ C, 0 ≤ C ∧ ∀ j : ι, ∑' i : ι, |A i j| ≤ C)
-    {μ : ℝ} (hμ : ∀ j : ι, A j j + ∑' i : {i : ι // i ≠ j}, |A i.1 j| ≤ μ) :
+    {μ : ℝ} (hμ : ∀ j : ι, A j j + ∑' i : {i : ι // i ≠ j}, |A i.val j| ≤ μ) :
     (lpOneMatrixCLM A hcol hbdd).logNorm ≤ μ :=
   (lpOneMatrixCLM_logNorm_eq_ciSup A hcol hbdd).trans_le (ciSup_le hμ)
 
@@ -436,7 +385,7 @@ theorem lpOneMatrixCLM_logNorm_eq_ciSup_of_nonneg_offDiag {ι : Type*} [Nonempty
     simpa [Real.norm_eq_abs] using hcol j
   rw [tsum_eq_add_tsum_ne hsum j]
   congr 1
-  exact tsum_congr fun i ↦ abs_of_nonneg (hoff i.1 j i.2)
+  exact tsum_congr fun i ↦ abs_of_nonneg (hoff i.val j i.property)
 
 /-- **Metzler column-sum logarithmic-norm bound**: when off-diagonal entries of `A` are
 nonnegative (`i ≠ j → 0 ≤ A i j`) and every column sum satisfies `∑' i, A i j ≤ μ`, we have
@@ -605,7 +554,7 @@ theorem twoByTwoCoupledMatrix_sign_sharpness :
   have hlog_neg : Tneg.logNorm = -1 := by
     rw [lpOneMatrixCLM_logNorm_eq_ciSup]
     have hterm : ∀ j : Fin 2, twoByTwoCoupledMatrix (-1) j j +
-        ∑' i : {i : Fin 2 // i ≠ j}, |twoByTwoCoupledMatrix (-1) i.1 j| = -1 := fun j ↦ by
+        ∑' i : {i : Fin 2 // i ≠ j}, |twoByTwoCoupledMatrix (-1) i.val j| = -1 := fun j ↦ by
       have hsplit := tsum_eq_add_tsum_ne (summable_abs_twoByTwoCoupledMatrix (-1) j) j
       rw [tsum_abs_twoByTwoCoupledMatrix] at hsplit
       have hdiag : twoByTwoCoupledMatrix (-1) j j = -2 := by simp

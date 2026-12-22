@@ -64,6 +64,11 @@ finiteness or decidable-equality assumption on `B`), this module establishes:
 * `CoxeterSystem.universal_fin_three_witness`,
   `CoxeterSystem.universal_hypothesis_sharpness_witness`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Junjie Liao, *Palindromic Length in Free Groups: Reflections, Noncrossing Matchings, and
+  Catalan Forms*, arXiv:2609.17027 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,7 +583,7 @@ equal. -/
 theorem eq_of_isChain_ne_of_wordProd_eq (hM : M.IsUniversal) {ω₁ ω₂ : List B}
     (h₁ : ω₁.IsChain (· ≠ ·)) (h₂ : ω₂.IsChain (· ≠ ·))
     (heq : cs.wordProd ω₁ = cs.wordProd ω₂) : ω₁ = ω₂ := by
-  have h := congrArg (fun g ↦ (cs.universalChainHom hM g ⟨[], List.isChain_nil⟩).1) heq
+  have h := congrArg (fun g ↦ (cs.universalChainHom hM g ⟨[], List.isChain_nil⟩).val) heq
   simpa [cs.universalChainHom_wordProd_nil hM h₁,
     cs.universalChainHom_wordProd_nil hM h₂] using h
 

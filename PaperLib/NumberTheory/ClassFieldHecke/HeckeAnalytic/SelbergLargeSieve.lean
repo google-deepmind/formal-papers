@@ -82,14 +82,11 @@ private lemma norm_normCoeff_rayClass_le {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} (χ : GlobalNumberFields.RayClassCharacter 𝔪) (m : ℕ) :
     ‖TauCeti.normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction m‖ ≤
       (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re := by
-  rw [TauCeti.normCoeff_eq_sum_normFiber, normCoeff_one_eq_natCast, Complex.natCast_re]
-  calc ‖∑ I ∈ TauCeti.normFiber K m, χ.toUnitaryIdealWeight.toIdealArithmeticFunction I‖
-      ≤ ∑ I ∈ TauCeti.normFiber K m, ‖χ.toUnitaryIdealWeight.toIdealArithmeticFunction I‖ :=
-        norm_sum_le _ _
-    _ ≤ ∑ _ ∈ TauCeti.normFiber K m, (1 : ℝ) := Finset.sum_le_sum fun I _ ↦ by
-        rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_apply]
-        exact χ.toUnitaryIdealWeight.norm_le_one I
-    _ = ((TauCeti.normFiber K m).card : ℝ) := by simp
+  calc ‖TauCeti.normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction m‖
+      ≤ ‖TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m‖ :=
+        TauCeti.UnitaryIdealWeight.norm_normCoeff_le_norm_normCoeff_one K χ.toUnitaryIdealWeight m
+    _ = (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re := by
+        rw [TauCeti.normCoeff_one_apply, Complex.norm_natCast, Complex.natCast_re]
 
 /-- **Uniform Selberg–Halász–Montgomery prime-ideal large sieve**: for any `2 δ`-well-spaced
 family of ray class characters and ordinates `(χ_r, γ_r)` (`|γ_r| ≤ T`) and any prime-ideal
@@ -435,7 +432,7 @@ theorem selberg_large_sieve_prime_mean {C_mel : ℝ} (hC : 0 < C_mel)
           have hcoeff1 : (1 : GlobalNumberFields.RayClassCharacter
               (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.toIdealArithmeticFunction =
               (1 : TauCeti.IdealArithmeticFunction K) := by
-            rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+            rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
               TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
           simp only [hχ, ite_true, innerSum]
           have hfun_eq : (fun I : (Ideal (𝓞 K))⁰ ↦
@@ -451,7 +448,7 @@ theorem selberg_large_sieve_prime_mean {C_mel : ℝ} (hC : 0 < C_mel)
                 1 * (Ideal.absNorm (I : Ideal (𝓞 K)) : ℂ) ^ (-(((γ r - γ s : ℝ) : ℂ)) * Complex.I) *
                 (Real.exp (-(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) / Real.exp u) : ℂ)
               else 0 := funext fun I ↦ by
-            rw [hw1 I.1 (mem_nonZeroDivisors_iff_ne_zero.mp I.property)]
+            rw [hw1 I.val (mem_nonZeroDivisors_iff_ne_zero.mp I.property)]
           rw [hfun_eq, hw1 (𝔡₁ ⊓ 𝔡₂) hne, hcoeff1, one_mul] at hts
           exact hts
         · have hts := tsum_ideal_dvd_eq_normCoeff_mellin (χ r * (χ s)⁻¹) hne (γ r - γ s)
@@ -630,7 +627,7 @@ theorem selberg_large_sieve_prime_mean {C_mel : ℝ} (hC : 0 < C_mel)
       have hcoeff1 : (1 : GlobalNumberFields.RayClassCharacter
           (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.toIdealArithmeticFunction =
           (1 : TauCeti.IdealArithmeticFunction K) := by
-        rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+        rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
           TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
       rw [hcoeff1, ite_eq_left rfl, rayClassResidue_modulus_one,
         GlobalNumberFields.Modulus.one_finitePart, Ideal.absNorm_top, mul_one] at hm

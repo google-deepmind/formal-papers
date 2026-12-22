@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Topology.ContinuousMap.Weierstrass
-import TauCeti.Analysis.Complex.LaplaceTransform
+import TauCeti.Analysis.LaplaceTransform.Truncated
 
 /-!
 # Müntz–Szász Uniqueness for the Laplace Transform and $L^1(0, 1)$ Completeness
@@ -68,6 +68,12 @@ transforms and the corresponding completeness of Müntz power systems in $L^1(0,
   `MeasureTheory.ae_eq_zero_of_integral_Ioo_zero_one_mul_inv_succ_rpow_eq_zero`,
   `MeasureTheory.exists_integrableOn_laplace_zero_muntz_counterexample`: positive and sharpness
   witnesses.
+
+## References
+
+* Gwo Dong Lin, Xiaoling Dou, *An Identity for Two Integral Transforms Applied to the Uniqueness
+  of a Distribution via its Laplace-Stieltjes Transform*, arXiv:2012.00960 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +446,7 @@ private lemma integral_exp_neg_one_comp_exp_eq_zero_of_continuous {w : ℝ → �
       ext x
       rw [Polynomial.eval_eq_sum_range, Finset.sum_mul]
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       ring_nf
     have hint_term : ∀ n ∈ Finset.range (P.natDegree + 1),
         IntegrableOn (fun x ↦ P.coeff n * (Real.exp (-((n : ℝ) * x)) * w x)) (Set.Ioi 0) := by

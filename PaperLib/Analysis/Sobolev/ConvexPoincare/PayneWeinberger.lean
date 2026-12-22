@@ -8,7 +8,7 @@ import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
 /-!
 # Payne–Weinberger Inequality on `W^{1,2}(Ω)`
@@ -40,6 +40,9 @@ mean convergence (`TauCeti.tendsto_setAverage_inter_of_monotone`) and Fatou's le
   Arch. Rational Mech. Anal. 5 (1960), 286–292.
 * M. Bebendorf, *A note on the Poincaré inequality for convex domains*,
   Arch. Math. 80 (2003), 394–398.
+* Mats K. Brun, Elyes Ahmed, Jan Martin Nordbotten, Nils Christian Stenseth, *Modeling the
+  process of speciation using a multi-scale framework including error estimates*,
+  arXiv:2102.04746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,16 +144,11 @@ private theorem eLpNorm_value_sub_average_le_of_mem_closure {d : ℕ}
         ‖W1p.value w - Lp.const 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d))))
           (⨍ y in (U : Set (EuclideanSpace ℝ (Fin d))), W1p.value w y)‖ := by
       refine Continuous.norm (Continuous.sub ?_ ?_)
-      · have hcont : Continuous fun w : W1p volume U 2 ↦ W1p.valueL w :=
-          (W1p.valueL (mu := volume) (Omega := U) (p := 2)).continuous
-        simpa only [W1p.valueL_apply] using hcont
+      · exact (W1p.value (mu := volume) (Omega := U) (p := 2)).continuous
       · exact (Lp.constL 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d))))
           ℝ).continuous.comp (W1p.continuous_setAverage_value Subset.rfl)
-    have h2 : Continuous fun w : W1p volume U 2 ↦ C * ‖W1p.gradient w‖ := by
-      refine continuous_const.mul (Continuous.norm ?_)
-      have hcont : Continuous fun w : W1p volume U 2 ↦ W1p.gradientL w :=
-          (W1p.gradientL (mu := volume) (Omega := U) (p := 2)).continuous
-      simpa only [W1p.gradientL_apply] using hcont
+    have h2 : Continuous fun w : W1p volume U 2 ↦ C * ‖W1p.gradient w‖ :=
+      continuous_const.mul (W1p.gradient (mu := volume) (Omega := U) (p := 2)).continuous.norm
     exact isClosed_le h1 h2
   have hrange : (Set.range fun (φ : 𝓓(Ω, ℝ)) ↦
       W1p.restrictL hU (W1p.ofTestFunctionₗ volume Ω 2 φ)) ⊆ {w : W1p volume U 2 |

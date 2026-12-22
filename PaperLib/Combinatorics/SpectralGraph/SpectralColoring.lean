@@ -55,6 +55,11 @@ provides concrete `[Nontrivial]` sharpness and separation witnesses.
   `SimpleGraph.spectralColoring_witness_cycleGraph_five`,
   `SimpleGraph.spectralColoring_witness_pathGraph_three`,
   `SimpleGraph.spectralColoring_witness_sum_completeGraph_fin_two`.
+
+## References
+
+* Anders Martinsson, Raphael Steiner, *Local Shearer bound*, arXiv:2501.00567 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,25 +84,25 @@ private theorem exists_connectedComponent_adjSpectralRadius_eq {V : Type*} [Fint
   let c : G.ConnectedComponent := G.connectedComponentMk u₀
   refine ⟨c, fun [Fintype c.supp] [DecidableRel (G.induce c.supp).Adj] ↦ ?_⟩
   refine le_antisymm (G.adjSpectralRadius_induce_le c.supp) ?_
-  let w : c.supp → ℝ := fun u ↦ v u.1
+  let w : c.supp → ℝ := fun u ↦ v u.val
   have hu₀_mem : u₀ ∈ c.supp := ConnectedComponent.connectedComponentMk_mem
   have hw_ne : w ≠ 0 := Function.ne_iff.mpr ⟨⟨u₀, hu₀_mem⟩, hu₀⟩
   have heig_w : (G.induce c.supp).adjMatrix ℝ *ᵥ w = G.adjSpectralRadius • w := by
     ext u
-    have hrow := congrFun heig u.1
+    have hrow := congrFun heig u.val
     simp only [Matrix.mulVec, dotProduct, adjMatrix_apply, induce_adj, Pi.smul_apply,
       smul_eq_mul, w] at hrow ⊢
     rw [← hrow]
     let emb : c.supp ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
     have hmap :
-        (∑ y : c.supp, (if G.Adj u.1 y.1 then (1 : ℝ) else 0) * v y.1) =
-          ∑ z ∈ Finset.univ.map emb, (if G.Adj u.1 z then (1 : ℝ) else 0) * v z :=
+        (∑ y : c.supp, (if G.Adj u.val y.val then (1 : ℝ) else 0) * v y.val) =
+          ∑ z ∈ Finset.univ.map emb, (if G.Adj u.val z then (1 : ℝ) else 0) * v z :=
       (Finset.sum_map Finset.univ emb
-        (fun z : V ↦ (if G.Adj u.1 z then (1 : ℝ) else 0) * v z)).symm
+        (fun z : V ↦ (if G.Adj u.val z then (1 : ℝ) else 0) * v z)).symm
     rw [hmap]
     refine Finset.sum_subset (Finset.subset_univ _) fun z _ hz_not ↦ ?_
-    have hna : ¬ G.Adj u.1 z := fun hadj ↦
-      hz_not (Finset.mem_map.mpr ⟨⟨z, c.mem_supp_of_adj_mem_supp u.2 hadj⟩,
+    have hna : ¬ G.Adj u.val z := fun hadj ↦
+      hz_not (Finset.mem_map.mpr ⟨⟨z, c.mem_supp_of_adj_mem_supp u.property hadj⟩,
         Finset.mem_univ _, rfl⟩)
     simp [hna]
   have habs := Matrix.abs_le_realSpectralRadius_of_mulVec_eq_smul hw_ne heig_w

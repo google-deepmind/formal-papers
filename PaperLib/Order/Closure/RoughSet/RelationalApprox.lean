@@ -56,6 +56,8 @@ framework and extending Pawlak's equivalence-based operators in
   DOI `10.1007/bf01001956`.
 - Y. Y. Yao, *Two views of the theory of rough sets in finite universes*,
   Internat. J. Approx. Reason. **15**(4) (1996), 291–317, DOI `10.1016/s0888-613x(96)00071-0`.
+* Dieter Spreen, *Domains, Information Frames, Rough Sets: An Equivalence of Categories*,
+  arXiv:2502.20991 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

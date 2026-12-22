@@ -56,6 +56,11 @@ Kung, *Adv. in Appl. Math.* 164 (2025), 102866) on finite matroids using their T
   `Matroid.emptyOn_merinoWelsh_eq`, `Matroid.not_merinoWelshIneq_sum_unif_two_three_zero_one`,
   `Matroid.not_merinoWelshIneq_sum_unif_one_three_one_one`: concrete positive and sharpness
   witnesses.
+
+## References
+
+* Joseph P. S. Kung, *Inconsequential results on the Merino-Welsh conjecture for Tutte
+  polynomials*, arXiv:2105.01825 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,13 +320,13 @@ private def Iso.sum {δ : Type*} {M₁ : Matroid α} {N₁ : Matroid β}
     (M₁.sum M₂).Iso (N₁.sum N₂) := by
   let toFun : (M₁.sum M₂).E → (N₁.sum N₂).E :=
     fun ⟨p, hp⟩ ↦ Sum.casesOn p
-      (fun a hp ↦ ⟨Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).1, by simp⟩)
-      (fun b hp ↦ ⟨Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).1, by simp⟩)
+      (fun a hp ↦ ⟨Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).val, by simp⟩)
+      (fun b hp ↦ ⟨Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).val, by simp⟩)
       hp
   let invFun : (N₁.sum N₂).E → (M₁.sum M₂).E :=
     fun ⟨q, hq⟩ ↦ Sum.casesOn q
-      (fun c hq ↦ ⟨Sum.inl (e₁.toEquiv.symm ⟨c, by simpa using hq⟩).1, by simp⟩)
-      (fun d hq ↦ ⟨Sum.inr (e₂.toEquiv.symm ⟨d, by simpa using hq⟩).1, by simp⟩)
+      (fun c hq ↦ ⟨Sum.inl (e₁.toEquiv.symm ⟨c, by simpa using hq⟩).val, by simp⟩)
+      (fun d hq ↦ ⟨Sum.inr (e₂.toEquiv.symm ⟨d, by simpa using hq⟩).val, by simp⟩)
       hq
   let g : (M₁.sum M₂).E ≃ (N₁.sum N₂).E :=
     { toFun := toFun
@@ -359,14 +364,14 @@ private def Iso.sum {δ : Type*} {M₁ : Matroid α} {N₁ : Matroid β}
     · rintro ⟨⟨q, hq⟩, ⟨⟨p, hp⟩, hI, hgp⟩, hqc⟩
       cases p with
       | inl a =>
-        have hq_eq : Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).1 = q :=
+        have hq_eq : Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).val = q :=
           congrArg Subtype.val hgp
-        have hc : (e₁.toEquiv ⟨a, by simpa using hp⟩).1 = c :=
+        have hc : (e₁.toEquiv ⟨a, by simpa using hp⟩).val = c :=
           Sum.inl.inj (hq_eq.trans hqc)
         exact ⟨e₁.toEquiv ⟨a, by simpa using hp⟩,
           ⟨⟨a, by simpa using hp⟩, ⟨⟨Sum.inl a, hp⟩, hI, rfl⟩, rfl⟩, hc⟩
       | inr b =>
-        have hq_eq : Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).1 = q :=
+        have hq_eq : Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).val = q :=
           congrArg Subtype.val hgp
         exact absurd (hq_eq.trans hqc) (by simp)
     · rintro ⟨_, ⟨⟨a, ha⟩, ⟨⟨p, hp⟩, hI, hpa⟩, rfl⟩, rfl⟩
@@ -381,13 +386,13 @@ private def Iso.sum {δ : Type*} {M₁ : Matroid α} {N₁ : Matroid β}
     · rintro ⟨⟨q, hq⟩, ⟨⟨p, hp⟩, hI, hgp⟩, hqd⟩
       cases p with
       | inl a =>
-        have hq_eq : Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).1 = q :=
+        have hq_eq : Sum.inl (e₁.toEquiv ⟨a, by simpa using hp⟩).val = q :=
           congrArg Subtype.val hgp
         exact absurd (hq_eq.trans hqd) (by simp)
       | inr b =>
-        have hq_eq : Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).1 = q :=
+        have hq_eq : Sum.inr (e₂.toEquiv ⟨b, by simpa using hp⟩).val = q :=
           congrArg Subtype.val hgp
-        have hd : (e₂.toEquiv ⟨b, by simpa using hp⟩).1 = d :=
+        have hd : (e₂.toEquiv ⟨b, by simpa using hp⟩).val = d :=
           Sum.inr.inj (hq_eq.trans hqd)
         exact ⟨e₂.toEquiv ⟨b, by simpa using hp⟩,
           ⟨⟨b, by simpa using hp⟩, ⟨⟨Sum.inr b, hp⟩, hI, rfl⟩, rfl⟩, hd⟩

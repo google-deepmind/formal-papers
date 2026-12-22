@@ -71,6 +71,11 @@ with classical differential calculus, the Euclidean Laplacian, and classical spa
   `PeriodicBox.hasDerivAt_eval_schrodinger`, `PeriodicBox.schrodinger_classical_pde`,
   `PeriodicBox.contDiff_one_uncurry_eval_schrodinger`,
   `PeriodicBox.classical_pde_of_hasDerivWithinAt`, `PeriodicBox.duhamel_classical_pde`.
+
+## References
+
+* Nemanja Kosovalic, Brian Pigott, *Hopf-Like Bifurcation in a Wave Equation at a Removable
+  Singularity*, arXiv:2302.12092 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1323,7 +1328,8 @@ theorem contDiff_one_uncurry_eval (a b : Fin d → ℝ) {r s : ℝ} (hr : (d : �
         Fin.elim0).continuous.comp hc
     exact (((ContinuousLinearMap.compL ℝ (ℝ × (Fin d → ℝ)) ℝ ℂ).flip
       (ContinuousLinearMap.fst ℝ ℝ (Fin d → ℝ))).continuous.comp
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)).continuous).comp heval
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℂ
+        (ContinuousLinearMap.id ℝ ℝ)).continuous).comp heval
   have h2 : Continuous fun p : ℝ × (Fin d → ℝ) ↦
       (fderiv ℝ (eval a b (u p.1)) p.2).comp (ContinuousLinearMap.snd ℝ ℝ (Fin d → ℝ)) := by
     have hc := continuousOn_iteratedFDeriv_eval a b (j := 1) (by simpa using hs)

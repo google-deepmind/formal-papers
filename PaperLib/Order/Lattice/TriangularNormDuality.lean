@@ -27,6 +27,11 @@ the zero-default expression for the drastic triangular conorm.
   `TNorm.lukasiewicz_le_nilpotentMin`, `SNorm.product_le_lukasiewicz`: bounded-order structures and
   pointwise dominance chains $T_{\mathrm{D}} \le T_{\mathrm{L}} \le T_{\mathrm{P}} \le
   T_{\mathrm{G}}$ and $T_{\mathrm{L}} \le T_{\mathrm{NM}} \le T_{\mathrm{G}}$.
+
+## References
+
+* Delavar Varasteh Tafti, Mahdi Azhini, *Bounded linear operators in PN-spaces*,
+  arXiv:1807.02767 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,10 +45,11 @@ namespace TNorm
 /-- The Łukasiewicz t-norm $T_{\mathrm{L}}(x, y) = \max\{0, x + y - 1\}$ on $[0, 1]$. -/
 def lukasiewicz : TNorm where
   toFun x y := ⟨max 0 ((x : ℝ) + (y : ℝ) - 1),
-    le_max_left 0 _, max_le zero_le_one (by linarith [x.2.2, y.2.2])⟩
+    le_max_left 0 _, max_le zero_le_one (by linarith [x.property.2, y.property.2])⟩
   assoc' x y z := by
     apply Subtype.ext; simp only [max_def]
-    split_ifs <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2, z.2.1, z.2.2]
+    split_ifs <;> linarith [x.property.1, x.property.2, y.property.1, y.property.2, z.property.1,
+      z.property.2]
   comm' x y := by apply Subtype.ext; dsimp; rw [add_comm]
   mono' x₁ x₂ y₁ y₂ hx hy := by
     rw [← Subtype.coe_le_coe]
@@ -62,7 +68,7 @@ lemma continuous_lukasiewicz :
     Continuous (fun p : unitInterval × unitInterval ↦ lukasiewicz p.1 p.2) := by
   refine Continuous.subtype_mk ?_ _
   exact continuous_const.max
-    ((continuous_fst.subtype_val.add continuous_snd.subtype_val).sub continuous_const)
+    ((continuous_fst.subtypeVal.add continuous_snd.subtypeVal).sub continuous_const)
 
 /-- The Gödel (minimum) t-norm $T_{\mathrm{G}}(x, y) = \min\{x, y\}$ on $[0, 1]$. -/
 def godel : TNorm where
@@ -102,7 +108,7 @@ lemma coe_product (x y : unitInterval) : (product x y : ℝ) = (x : ℝ) * (y : 
 
 /-- The product t-norm $T_{\mathrm{P}}$ is continuous on $[0, 1]^2$. -/
 lemma continuous_product : Continuous (fun p : unitInterval × unitInterval ↦ product p.1 p.2) :=
-  Continuous.subtype_mk (continuous_fst.subtype_val.mul continuous_snd.subtype_val) _
+  Continuous.subtype_mk (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal) _
 
 private noncomputable def drasticFun (x y : unitInterval) : unitInterval := by
   classical exact if max x y = 1 then min x y else 0
@@ -197,7 +203,8 @@ private lemma nilpotentMinFun_mono {x₁ x₂ y₁ y₂ : unitInterval} (hx : x�
 private lemma nilpotentMinFun_assoc (x y z : unitInterval) :
     nilpotentMinFun (nilpotentMinFun x y) z = nilpotentMinFun x (nilpotentMinFun y z) := by
   apply Subtype.ext; simp only [coe_nilpotentMinFun, min_def]
-  split_ifs <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2, z.2.1, z.2.2]
+  split_ifs <;> linarith [x.property.1, x.property.2, y.property.1, y.property.2, z.property.1,
+    z.property.2]
 
 /-- Fodor's nilpotent minimum t-norm $T_{\mathrm{NM}}(x, y)$ on $[0, 1]$, defined as $0$ when
 $x + y \le 1$ and $\min(x, y)$ when $x + y > 1$. -/
@@ -229,7 +236,8 @@ def lukasiewicz : SNorm where
     le_min zero_le_one (add_nonneg (nonneg x) (nonneg y)), min_le_left 1 _⟩
   assoc' x y z := by
     apply Subtype.ext; simp only [min_def]
-    split_ifs <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2, z.2.1, z.2.2]
+    split_ifs <;> linarith [x.property.1, x.property.2, y.property.1, y.property.2, z.property.1,
+      z.property.2]
   comm' x y := by apply Subtype.ext; dsimp; rw [add_comm]
   mono' x₁ x₂ y₁ y₂ hx hy := by
     rw [← Subtype.coe_le_coe]
@@ -247,7 +255,7 @@ lemma coe_lukasiewicz (x y : unitInterval) :
 lemma continuous_lukasiewicz :
     Continuous (fun p : unitInterval × unitInterval ↦ lukasiewicz p.1 p.2) := by
   refine Continuous.subtype_mk ?_ _
-  exact continuous_const.min (continuous_fst.subtype_val.add continuous_snd.subtype_val)
+  exact continuous_const.min (continuous_fst.subtypeVal.add continuous_snd.subtypeVal)
 
 /-- The Gödel (maximum) s-norm $S_{\mathrm{G}}(x, y) = \max\{x, y\}$ on $[0, 1]$. -/
 def godel : SNorm where
@@ -273,14 +281,16 @@ lemma continuous_godel : Continuous (fun p : unitInterval × unitInterval ↦ go
 $[0, 1]$. -/
 def product : SNorm where
   toFun x y := ⟨(x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ),
-    by nlinarith [x.2.1, x.2.2, y.2.1, y.2.2], by nlinarith [x.2.1, x.2.2, y.2.1, y.2.2]⟩
+    by nlinarith [x.property.1, x.property.2, y.property.1, y.property.2],
+      by nlinarith [x.property.1, x.property.2, y.property.1, y.property.2]⟩
   assoc' x y z := by apply Subtype.ext; dsimp; ring
   comm' x y := by apply Subtype.ext; dsimp; ring
   mono' x₁ x₂ y₁ y₂ hx hy := by
     rw [← Subtype.coe_le_coe]
     have hx' : (x₁ : ℝ) ≤ x₂ := hx
     have hy' : (y₁ : ℝ) ≤ y₂ := hy
-    dsimp; nlinarith [x₁.2.1, x₁.2.2, x₂.2.1, x₂.2.2, y₁.2.1, y₁.2.2, y₂.2.1, y₂.2.2]
+    dsimp; nlinarith [x₁.property.1, x₁.property.2, x₂.property.1, x₂.property.2, y₁.property.1,
+      y₁.property.2, y₂.property.1, y₂.property.2]
   zero_left' x := by apply Subtype.ext; dsimp; ring
 
 /-- Real-valued formula for the product s-norm: $S_{\mathrm{P}}(x, y) = x + y - x \cdot y$. -/
@@ -291,8 +301,8 @@ lemma coe_product (x y : unitInterval) :
 /-- The product s-norm $S_{\mathrm{P}}$ is continuous on $[0, 1]^2$. -/
 lemma continuous_product : Continuous (fun p : unitInterval × unitInterval ↦ product p.1 p.2) := by
   refine Continuous.subtype_mk ?_ _
-  exact (continuous_fst.subtype_val.add continuous_snd.subtype_val).sub
-    (continuous_fst.subtype_val.mul continuous_snd.subtype_val)
+  exact (continuous_fst.subtypeVal.add continuous_snd.subtypeVal).sub
+    (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal)
 
 private noncomputable def drasticFun (x y : unitInterval) : unitInterval := by
   classical exact if min x y = 0 then max x y else 1
@@ -544,7 +554,7 @@ theorem drastic_le_lukasiewicz : drastic ≤ lukasiewicz := drastic_le lukasiewi
 $T_{\mathrm{L}} \le T_{\mathrm{P}}$. -/
 theorem lukasiewicz_le_product : lukasiewicz ≤ product := by
   intro x y; rw [← Subtype.coe_le_coe, coe_lukasiewicz, coe_product]
-  exact max_le (mul_nonneg (nonneg x) (nonneg y)) (by nlinarith [x.2.2, y.2.2])
+  exact max_le (mul_nonneg (nonneg x) (nonneg y)) (by nlinarith [x.property.2, y.property.2])
 
 /-- The product t-norm is weaker than the Gödel t-norm: $T_{\mathrm{P}} \le T_{\mathrm{G}}$. -/
 theorem product_le_godel : product ≤ godel := le_godel product
@@ -554,7 +564,7 @@ $T_{\mathrm{L}} \le T_{\mathrm{NM}}$. -/
 theorem lukasiewicz_le_nilpotentMin : lukasiewicz ≤ nilpotentMin := by
   classical intro x y
   rw [← Subtype.coe_le_coe, coe_lukasiewicz, coe_nilpotentMin, max_def, min_def]
-  split_ifs <;> linarith [x.2.1, x.2.2, y.2.1, y.2.2]
+  split_ifs <;> linarith [x.property.1, x.property.2, y.property.1, y.property.2]
 
 /-- The nilpotent minimum t-norm is weaker than the Gödel t-norm:
 $T_{\mathrm{NM}} \le T_{\mathrm{G}}$. -/
@@ -607,7 +617,8 @@ theorem godel_le_product : godel ≤ product := godel_le product
 $S_{\mathrm{P}} \le S_{\mathrm{L}}$. -/
 theorem product_le_lukasiewicz : product ≤ lukasiewicz := by
   intro x y; rw [← Subtype.coe_le_coe, coe_product, coe_lukasiewicz]
-  exact le_min (by nlinarith [x.2.2, y.2.2]) (by nlinarith [x.2.1, y.2.1])
+  exact le_min (by nlinarith [x.property.2, y.property.2]) (by nlinarith [x.property.1,
+    y.property.1])
 
 /-- The Łukasiewicz s-norm is weaker than the drastic s-norm:
 $S_{\mathrm{L}} \le S_{\mathrm{D}}$. -/

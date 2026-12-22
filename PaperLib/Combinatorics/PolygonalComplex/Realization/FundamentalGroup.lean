@@ -32,6 +32,11 @@ spanning-tree collapse onto a wedge of circles, and deduces the canonical group 
   `surjective_map_realizationIncl`, `exists_serrePathToTopPath_homotopic_of_loop`,
   `toTopFundamentalGroup_surjective`, `fundamentalGroupRealizationEquiv`,
   `simplyConnectedSpace_realization_of_isSimplyConnected`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,8 +96,8 @@ theorem pathConnectedSpace_oneSkeleton (hC : C.IsPathConnected) :
     rcases C.oneSkeleton_mem_or_exists_edge x with ⟨v, rfl⟩ | ⟨e, t, rfl⟩
     · exact ⟨C.serrePathToTopPath (hC.2 v₀ v).some⟩
     · let seg : Path (C.oneSkeletonVert (C.graph.src (C.geomEdgeRep e))) (C.oneSkeletonEdge e t) :=
-        { toFun s := C.oneSkeletonEdge e ⟨s.1 * t.1, mul_nonneg s.2.1 t.2.1,
-            by nlinarith [s.2.1, s.2.2, t.2.1, t.2.2]⟩
+        { toFun s := C.oneSkeletonEdge e ⟨s.val * t.val, mul_nonneg s.property.1 t.property.1,
+            by nlinarith [s.property.1, s.property.2, t.property.1, t.property.2]⟩
           continuous_toFun := (C.oneSkeletonEdge e).continuous.comp
             (Continuous.subtype_mk (by fun_prop) _)
           source' := by simp
@@ -137,8 +142,8 @@ theorem serrePathToTopPath_comp {u v w : C.graph.V}
   | cons q e ih =>
     rw [Quiver.Path.comp_cons, C.serrePathToTopPath_cons, C.serrePathToTopPath_cons]
     exact (Path.Homotopic.hcomp ih (Path.Homotopic.refl
-      ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-        (congrArg C.oneSkeletonVert e.2.2.symm)))).trans (Path.Homotopic.trans_assoc _ _ _)
+      ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+        (congrArg C.oneSkeletonVert e.property.2.symm)))).trans (Path.Homotopic.trans_assoc _ _ _)
 
 /-- In `C.Realization`, the boundary path of every face `f` is null-homotopic relative to its
 basepoint. -/
@@ -153,14 +158,14 @@ theorem faceBoundaryPath_map_realizationIncl_homotopic_refl (f : C.Face) :
             ≤ ‖(1 - (s : ℝ)) • (TauCeti.unitToCircle t : ℂ)‖ + ‖(s : ℝ) • (1 : ℂ)‖ :=
               norm_add_le _ _
           _ = (1 - (s : ℝ)) + (s : ℝ) := by
-              rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.2.2),
-                Real.norm_of_nonneg s.2.1, Circle.norm_coe, norm_one, mul_one, mul_one]
+              rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.property.2),
+                Real.norm_of_nonneg s.property.1, Circle.norm_coe, norm_one, mul_one, mul_one]
           _ = 1 := by ring⟩
   have hconv_cont : Continuous fun st : I × I ↦ convDisk st.1 st.2 :=
     diskTwoHomeomorphComplexClosedBall.symm.continuous.comp (Continuous.subtype_mk
-      (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp (TauCeti.unitToCircle.continuous.comp continuous_snd))).add
-        ((continuous_subtype_val.comp continuous_fst).smul continuous_const)) _)
+      (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+        (continuous_subtypeVal.comp (TauCeti.unitToCircle.continuous.comp continuous_snd))).add
+        ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)) _)
   have hconv_zero (t : I) : convDisk 0 t = diskTwoPolar 1 (TauCeti.unitToCircle t) := by
     apply diskTwoHomeomorphComplexClosedBall.injective; apply Subtype.ext
     rw [coe_diskTwoHomeomorphComplexClosedBall_polar]; simp [convDisk]
@@ -207,15 +212,16 @@ theorem serrePathToTopPath_map_homotopic_of_pathHomotopic {u v : C.graph.V}
     rw [Path.map_trans, Path.map_trans]
     refine Path.Homotopic.hcomp ?_ (Path.Homotopic.refl _)
     rw [C.serrePathToTopPath_cons, C.serrePathToTopPath_cons, Path.map_trans, Path.map_trans]
-    have hrev : (((C.dartPathTop (Quiver.reverse e).1).cast
-        (congrArg C.oneSkeletonVert (Quiver.reverse e).2.1.symm)
-        (congrArg C.oneSkeletonVert (Quiver.reverse e).2.2.symm)).map
+    have hrev : (((C.dartPathTop (Quiver.reverse e).val).cast
+        (congrArg C.oneSkeletonVert (Quiver.reverse e).property.1.symm)
+        (congrArg C.oneSkeletonVert (Quiver.reverse e).property.2.symm)).map
         C.realizationIncl.continuous) =
-        (((C.dartPathTop e.1).cast
-          (congrArg C.oneSkeletonVert e.2.1.symm)
-          (congrArg C.oneSkeletonVert e.2.2.symm)).map C.realizationIncl.continuous).symm := by
+        (((C.dartPathTop e.val).cast
+          (congrArg C.oneSkeletonVert e.property.1.symm)
+          (congrArg C.oneSkeletonVert e.property.2.symm)).map
+          C.realizationIncl.continuous).symm := by
       ext t
-      have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.1)) t
+      have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.val)) t
       simp only [Path.map_coe, Path.cast_coe, Path.symm_apply, Function.comp_apply] at hr ⊢
       rw [C.graph.reverse_val]
       exact congrArg C.realizationIncl hr
@@ -367,15 +373,16 @@ theorem exists_mapOfEq_comp_toTopFundamentalGroup (hC : C.IsPathConnected) (v₀
         exact Quotient.sound (PathHomotopic.comp_reverse_self _)
       rw [hnil, map_one, inv_one]; rfl
     | @cons b c p e ih =>
-      have hstep : (((C.dartPathTop e.1).cast
-          (congrArg C.oneSkeletonVert e.2.1.symm) (congrArg C.oneSkeletonVert e.2.2.symm)).map
-          f₁.continuous).cast (hf₁v b).symm (hf₁v c).symm = fE e.1 := by
-        ext t; exact C.oneSkeletonLift_dartPathTop _ _ _ e.1 t
+      have hstep : (((C.dartPathTop e.val).cast
+          (congrArg C.oneSkeletonVert e.property.1.symm)
+              (congrArg C.oneSkeletonVert e.property.2.symm)).map
+          f₁.continuous).cast (hf₁v b).symm (hf₁v c).symm = fE e.val := by
+        ext t; exact C.oneSkeletonLift_dartPathTop _ _ _ e.val t
       have hmul :
           _root_.FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk
             (((C.serrePathToTopPath (p.cons e)).map f₁.continuous).cast
               (hf₁v u).symm (hf₁v c).symm)) =
-          _root_.FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (fE e.1)) *
+          _root_.FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (fE e.val)) *
             _root_.FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk
               (((C.serrePathToTopPath p).map f₁.continuous).cast
                 (hf₁v u).symm (hf₁v b).symm)) := by
@@ -383,17 +390,17 @@ theorem exists_mapOfEq_comp_toTopFundamentalGroup (hC : C.IsPathConnected) (v₀
         refine congrArg _root_.FundamentalGroup.fromPath (Quotient.sound ?_)
         rw [C.serrePathToTopPath_cons, Path.map_trans, ← hstep]
         let q₁ := (C.serrePathToTopPath p).map f₁.continuous
-        let q₂ := ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-          (congrArg C.oneSkeletonVert e.2.2.symm)).map f₁.continuous
+        let q₂ := ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+          (congrArg C.oneSkeletonVert e.property.2.symm)).map f₁.continuous
         have heq : (q₁.trans q₂).cast (hf₁v u).symm (hf₁v c).symm =
             (q₁.cast (hf₁v u).symm (hf₁v b).symm).trans (q₂.cast (hf₁v b).symm (hf₁v c).symm) := by
           ext t; simp [Path.trans_apply]
         change ((q₁.trans q₂).cast (hf₁v u).symm (hf₁v c).symm).Homotopic _
         rw [heq]
-      rw [hmul, ih, hfE_class e.1, ← mul_inv_rev, ← map_mul]
+      rw [hmul, ih, hfE_class e.val, ← mul_inv_rev, ← map_mul]
       congr 2
       have hdecomp : PathClass.mk (C := C) (((T.path v₀ u).comp (p.cons e)).comp (T.path c v₀)) =
-          PathClass.mk (C := C) (((T.path v₀ u).comp p).comp (T.path b v₀)) * baseClass e.1 := by
+          PathClass.mk (C := C) (((T.path v₀ u).comp p).comp (T.path b v₀)) * baseClass e.val := by
         rcases e with ⟨d, rfl, rfl⟩
         have hd_eq : (⟨d, rfl, rfl⟩ : @Quiver.Hom C.graph.V C.graph.toQuiver
             (C.graph.src d) (C.graph.tgt d)) = C.graph.dart d :=
@@ -557,8 +564,8 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
   let qMap : C(C.OneSkeleton, TauCeti.WedgeSum fun _ : S ↦ (1 : Circle)) :=
     C.oneSkeletonLift (fun _ ↦ TauCeti.WedgeSum.base _) qE hqE_rev
   let chordSerre (s : S) : C.graph.Path v₀ v₀ :=
-    ((T.path v₀ (C.graph.src (C.geomEdgeRep s.1))).cons
-      (C.graph.dart (C.geomEdgeRep s.1))).comp (T.path (C.graph.tgt (C.geomEdgeRep s.1)) v₀)
+    ((T.path v₀ (C.graph.src (C.geomEdgeRep s.val))).cons
+      (C.graph.dart (C.geomEdgeRep s.val))).comp (T.path (C.graph.tgt (C.geomEdgeRep s.val)) v₀)
   let sMap : C(TauCeti.WedgeSum fun _ : S ↦ (1 : Circle), C.OneSkeleton) :=
     TauCeti.WedgeSum.lift (fun s ↦ (C.serrePathToTopPath (chordSerre s)).toCircle)
       (C.oneSkeletonVert v₀) fun s ↦ (C.serrePathToTopPath (chordSerre s)).toCircle_one
@@ -575,18 +582,18 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
       rw [hrev_cons]
       refine (C.serrePathToTopPath_comp (Quiver.reverse e).toPath r.reverse).trans ?_
       have he1 : (C.serrePathToTopPath (Quiver.reverse e).toPath).Homotopic
-          ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-            (congrArg C.oneSkeletonVert e.2.2.symm)).symm := by
+          ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+            (congrArg C.oneSkeletonVert e.property.2.symm)).symm := by
         rw [show (Quiver.reverse e).toPath = Quiver.Path.nil.cons (Quiver.reverse e) from rfl,
           C.serrePathToTopPath_cons, C.serrePathToTopPath_nil]
         refine (Path.Homotopic.refl_trans _).trans ?_
-        have heq : (C.dartPathTop (Quiver.reverse e).1).cast
-            (congrArg C.oneSkeletonVert (Quiver.reverse e).2.1.symm)
-            (congrArg C.oneSkeletonVert (Quiver.reverse e).2.2.symm) =
-            ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-              (congrArg C.oneSkeletonVert e.2.2.symm)).symm := by
+        have heq : (C.dartPathTop (Quiver.reverse e).val).cast
+            (congrArg C.oneSkeletonVert (Quiver.reverse e).property.1.symm)
+            (congrArg C.oneSkeletonVert (Quiver.reverse e).property.2.symm) =
+            ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+              (congrArg C.oneSkeletonVert e.property.2.symm)).symm := by
           ext t
-          have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.1)) t
+          have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.val)) t
           simp only [Path.cast_coe, Path.symm_apply, Function.comp_apply] at hr ⊢
           rw [C.graph.reverse_val]; exact hr
         rw [heq]
@@ -611,17 +618,17 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
       | cons _ e ih =>
         rw [C.serrePathToTopPath_cons, C.serrePathToTopPath_cons]
         exact Path.Homotopic.hcomp ih (Path.Homotopic.refl
-          ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-            (congrArg C.oneSkeletonVert e.2.2.symm)))
+          ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+            (congrArg C.oneSkeletonVert e.property.2.symm)))
       | backtrack p e =>
         rw [C.serrePathToTopPath_cons, C.serrePathToTopPath_cons]
-        have hrev : (C.dartPathTop (Quiver.reverse e).1).cast
-            (congrArg C.oneSkeletonVert (Quiver.reverse e).2.1.symm)
-            (congrArg C.oneSkeletonVert (Quiver.reverse e).2.2.symm) =
-            ((C.dartPathTop e.1).cast (congrArg C.oneSkeletonVert e.2.1.symm)
-              (congrArg C.oneSkeletonVert e.2.2.symm)).symm := by
+        have hrev : (C.dartPathTop (Quiver.reverse e).val).cast
+            (congrArg C.oneSkeletonVert (Quiver.reverse e).property.1.symm)
+            (congrArg C.oneSkeletonVert (Quiver.reverse e).property.2.symm) =
+            ((C.dartPathTop e.val).cast (congrArg C.oneSkeletonVert e.property.1.symm)
+              (congrArg C.oneSkeletonVert e.property.2.symm)).symm := by
           ext t
-          have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.1)) t
+          have hr := congrFun (congrArg DFunLike.coe (C.dartPathTop_rev e.val)) t
           simp only [Path.cast_coe, Path.symm_apply, Function.comp_apply] at hr ⊢
           rw [C.graph.reverse_val]; exact hr
         rw [hrev]
@@ -676,19 +683,19 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
     have hγ_eq : ∀ t, C.dartPathTop d t = γ_d t := fun t ↦ C.dartPathTop_geomEdgeRep e t
     let a_fn (s : ℝ) : ℝ := (1 - s) / 4
     let b_fn (s : ℝ) : ℝ := (1 + s) / 2
-    have hden : ∀ s : I, 0 < 1 + 3 * s.1 := fun s ↦ by linarith [s.2.1]
-    let idx₁ (st : I × I) : I := Set.projIcc 0 1 zero_le_one (st.1.1 + 4 * st.2.1)
+    have hden : ∀ s : I, 0 < 1 + 3 * s.val := fun s ↦ by linarith [s.property.1]
+    let idx₁ (st : I × I) : I := Set.projIcc 0 1 zero_le_one (st.1.val + 4 * st.2.val)
     let idx₂ (st : I × I) : I :=
-      Set.projIcc 0 1 zero_le_one ((4 * st.2.1 - (1 - st.1.1)) / (1 + 3 * st.1.1))
-    let idx₃ (st : I × I) : I := Set.projIcc 0 1 zero_le_one (2 + st.1.1 - 2 * st.2.1)
+      Set.projIcc 0 1 zero_le_one ((4 * st.2.val - (1 - st.1.val)) / (1 + 3 * st.1.val))
+    let idx₃ (st : I × I) : I := Set.projIcc 0 1 zero_le_one (2 + st.1.val - 2 * st.2.val)
     let Rfun (st : I × I) : C.OneSkeleton :=
-      if st.2.1 ≤ a_fn st.1.1 then p₁ (idx₁ st)
-      else if st.2.1 ≤ b_fn st.1.1 then γ_d (idx₂ st) else p₂ (idx₃ st)
+      if st.2.val ≤ a_fn st.1.val then p₁ (idx₁ st)
+      else if st.2.val ≤ b_fn st.1.val then γ_d (idx₂ st) else p₂ (idx₃ st)
     have hRcont : Continuous Rfun := by
       have hs : Continuous (fun st : I × I ↦ (st.1 : ℝ)) :=
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
       have ht : Continuous (fun st : I × I ↦ (st.2 : ℝ)) :=
-        continuous_subtype_val.comp continuous_snd
+        continuous_subtypeVal.comp continuous_snd
       refine continuous_if_le ht (by unfold a_fn; fun_prop)
         (p₁.continuous.comp (continuous_projIcc.comp
           (hs.add (continuous_const.mul ht)))).continuousOn
@@ -702,21 +709,21 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
             ((continuous_const.add hs).sub (continuous_const.mul ht)))).continuousOn
           fun st hstb ↦ ?_).continuousOn
         have h2 : idx₂ st = 1 := Subtype.ext <| by
-          have hval : (4 * st.2.1 - (1 - st.1.1)) / (1 + 3 * st.1.1) = 1 :=
+          have hval : (4 * st.2.val - (1 - st.1.val)) / (1 + 3 * st.1.val) = 1 :=
             (div_eq_one_iff_eq (hden st.1).ne').mpr (by dsimp [b_fn] at hstb; linarith)
           dsimp only [idx₂]; rw [hval, Set.projIcc_right]; rfl
         have h3 : idx₃ st = 1 := Subtype.ext <| by
-          have hval : 2 + st.1.1 - 2 * st.2.1 = 1 := by dsimp [b_fn] at hstb; linarith
+          have hval : 2 + st.1.val - 2 * st.2.val = 1 := by dsimp [b_fn] at hstb; linarith
           dsimp only [idx₃]; rw [hval, Set.projIcc_right]; rfl
         change γ_d (idx₂ st) = p₂ (idx₃ st)
         rw [h2, h3, C.oneSkeletonEdge_one, p₂.target]
       · intro st hsta
-        rw [ite_eq_left (hsta.le.trans (by dsimp [a_fn, b_fn]; linarith [st.1.2.1]))]
+        rw [ite_eq_left (hsta.le.trans (by dsimp [a_fn, b_fn]; linarith [st.1.property.1]))]
         have h1 : idx₁ st = 1 := Subtype.ext <| by
-          have hval : st.1.1 + 4 * st.2.1 = 1 := by dsimp [a_fn] at hsta; linarith
+          have hval : st.1.val + 4 * st.2.val = 1 := by dsimp [a_fn] at hsta; linarith
           dsimp only [idx₁]; rw [hval, Set.projIcc_right]; rfl
         have h2 : idx₂ st = 0 := Subtype.ext <| by
-          have hval : (4 * st.2.1 - (1 - st.1.1)) / (1 + 3 * st.1.1) = 0 :=
+          have hval : (4 * st.2.val - (1 - st.1.val)) / (1 + 3 * st.1.val) = 0 :=
             div_eq_zero_iff.mpr (Or.inl (by dsimp [a_fn] at hsta; linarith))
           dsimp only [idx₂]; rw [hval, Set.projIcc_left]; rfl
         rw [h1, h2, p₁.target, C.oneSkeletonEdge_zero]
@@ -725,27 +732,28 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
         ((p₁.trans (C.dartPathTop d)).trans p₂.symm) t := fun t ↦ by
       dsimp only [R, Rfun, ContinuousMap.coe_mk, a_fn, b_fn]
       rw [Path.trans_apply]
-      by_cases ht1 : t.1 ≤ 1 / 4
+      by_cases ht1 : t.val ≤ 1 / 4
       · rw [ite_eq_left (by simp; linarith), dite_eq_left (by linarith), Path.trans_apply,
           dite_eq_left (by linarith)]
         congr 1; apply Subtype.ext
-        change (Set.projIcc 0 1 zero_le_one ((0 : I).1 + 4 * t.1) : ℝ) = 2 * (2 * t.1)
+        change (Set.projIcc 0 1 zero_le_one ((0 : I).val + 4 * t.val) : ℝ) = 2 * (2 * t.val)
         rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-          ⟨by simp; linarith [t.2.1], by simp; linarith⟩)]; simp; ring
-      · by_cases ht2 : t.1 ≤ 1 / 2
+          ⟨by simp; linarith [t.property.1], by simp; linarith⟩)]; simp; ring
+      · by_cases ht2 : t.val ≤ 1 / 2
         · rw [ite_eq_right (by simp; linarith), ite_eq_left (by simp; linarith),
             dite_eq_left ht2, Path.trans_apply, dite_eq_right (by linarith), hγ_eq]
           congr 1; apply Subtype.ext
           change (Set.projIcc 0 1 zero_le_one
-            ((4 * t.1 - (1 - (0 : I).1)) / (1 + 3 * (0 : I).1)) : ℝ) = 2 * (2 * t.1) - 1
+            ((4 * t.val - (1 - (0 : I).val)) / (1 + 3 * (0 : I).val)) : ℝ) = 2 * (2 * t.val) - 1
           rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
             ⟨by simp; linarith, by simp; linarith⟩)]; simp; ring
         · rw [ite_eq_right (by simp; linarith), ite_eq_right (by simp; linarith),
             dite_eq_right ht2, Path.symm_apply]
           congr 1; apply Subtype.ext
-          change (Set.projIcc 0 1 zero_le_one (2 + (0 : I).1 - 2 * t.1) : ℝ) = 1 - (2 * t.1 - 1)
+          change (Set.projIcc 0 1 zero_le_one (2 + (0 : I).val - 2 * t.val) : ℝ) =
+              1 - (2 * t.val - 1)
           rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-            ⟨by simp; linarith [t.2.2], by simp; linarith⟩)]; simp; ring
+            ⟨by simp; linarith [t.property.2], by simp; linarith⟩)]; simp; ring
     have hR1 : ∀ t : I, R (1, t) = γ_d t := fun t ↦ by
       dsimp only [R, Rfun, ContinuousMap.coe_mk]
       by_cases ht0 : t = 0
@@ -753,20 +761,21 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
         rw [ite_eq_left (by simp [a_fn])]
         have h1 : idx₁ (1, 0) = 1 := Subtype.ext (by simp [idx₁])
         rw [h1, p₁.target, C.oneSkeletonEdge_zero]
-      · have hgt : ¬ (t.1 ≤ a_fn (1 : I).1) := by
+      · have hgt : ¬ (t.val ≤ a_fn (1 : I).val) := by
           simpa [a_fn] using unitInterval.pos_iff_ne_zero.mpr ht0
-        rw [ite_eq_right hgt, ite_eq_left (by dsimp [b_fn]; linarith [t.2.2])]
+        rw [ite_eq_right hgt, ite_eq_left (by dsimp [b_fn]; linarith [t.property.2])]
         congr 1; apply Subtype.ext
         change (Set.projIcc 0 1 zero_le_one
-          ((4 * t.1 - (1 - (1 : I).1)) / (1 + 3 * (1 : I).1)) : ℝ) = t.1
+          ((4 * t.val - (1 - (1 : I).val)) / (1 + 3 * (1 : I).val)) : ℝ) = t.val
         rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-          ⟨by simp; linarith [t.2.1], by simp; linarith [t.2.2]⟩)]; simp; ring
+          ⟨by simp; linarith [t.property.1], by simp; linarith [t.property.2]⟩)]; simp; ring
     have hRl : ∀ s : I, R (s, 0) = p₁ s := fun s ↦ by
       dsimp only [R, Rfun, ContinuousMap.coe_mk]
-      rw [ite_eq_left (by simp [a_fn]; linarith [s.2.2])]
+      rw [ite_eq_left (by simp [a_fn]; linarith [s.property.2])]
       congr 1; apply Subtype.ext
-      change (Set.projIcc 0 1 zero_le_one (s.1 + 4 * (0 : I).1) : ℝ) = s.1
-      rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one ⟨by simp [s.2.1], by simp [s.2.2]⟩)]
+      change (Set.projIcc 0 1 zero_le_one (s.val + 4 * (0 : I).val) : ℝ) = s.val
+      rw [congrArg Subtype.val
+          (Set.projIcc_of_mem zero_le_one ⟨by simp [s.property.1], by simp [s.property.2]⟩)]
       simp
     have hRr : ∀ s : I, R (s, 1) = p₂ s := fun s ↦ by
       dsimp only [R, Rfun, ContinuousMap.coe_mk]
@@ -775,13 +784,13 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
         rw [ite_eq_right (by simp [a_fn]), ite_eq_left (by simp [b_fn])]
         have h2 : idx₂ (1, 1) = 1 := Subtype.ext (by simp [idx₂]; norm_num)
         rw [h2, C.oneSkeletonEdge_one, p₂.target]
-      · have hlt1 : s.1 < 1 := unitInterval.lt_one_iff_ne_one.mpr hs1
-        rw [ite_eq_right (by simp [a_fn]; linarith [s.2.1]),
+      · have hlt1 : s.val < 1 := unitInterval.lt_one_iff_ne_one.mpr hs1
+        rw [ite_eq_right (by simp [a_fn]; linarith [s.property.1]),
           ite_eq_right (by simp [b_fn]; linarith)]
         congr 1; apply Subtype.ext
-        change (Set.projIcc 0 1 zero_le_one (2 + s.1 - 2 * (1 : I).1) : ℝ) = s.1
+        change (Set.projIcc 0 1 zero_le_one (2 + s.val - 2 * (1 : I).val) : ℝ) = s.val
         rw [congrArg Subtype.val
-          (Set.projIcc_of_mem zero_le_one ⟨by simp [s.2.1], by simp [s.2.2]⟩)]
+          (Set.projIcc_of_mem zero_le_one ⟨by simp [s.property.1], by simp [s.property.2]⟩)]
         simp
     let sqTopPath : Path (C.oneSkeletonVert v₀) (C.oneSkeletonVert v₀) :=
       { toFun t := sMap (qMap (γ_d t))
@@ -819,12 +828,12 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
         refine (C.serrePathToTopPath_comp _ _).trans ?_
         rw [C.serrePathToTopPath_cons]
         refine Path.Homotopic.hcomp (Path.Homotopic.hcomp (Path.Homotopic.refl _) ?_) ?_
-        · have hcast_id : (C.dartPathTop (C.graph.dart d).1).cast
-              (congrArg C.oneSkeletonVert (C.graph.dart d).2.1.symm)
-              (congrArg C.oneSkeletonVert (C.graph.dart d).2.2.symm) = C.dartPathTop d := by
+        · have hcast_id : (C.dartPathTop (C.graph.dart d).val).cast
+              (congrArg C.oneSkeletonVert (C.graph.dart d).property.1.symm)
+              (congrArg C.oneSkeletonVert (C.graph.dart d).property.2.symm) = C.dartPathTop d := by
             ext t
-            have hdval : (C.graph.dart d).1 = d := C.graph.dart_val d
-            change C.dartPathTop (C.graph.dart d).1 t = C.dartPathTop d t
+            have hdval : (C.graph.dart d).val = d := C.graph.dart_val d
+            change C.dartPathTop (C.graph.dart d).val t = C.dartPathTop d t
             rw [hdval]
           rw [hcast_id]
         · rw [← T.reverse_path v₀ v]; exact hrev_top (T.path v₀ v)
@@ -842,15 +851,15 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
         rw [hpath_eq]
         exact ((Path.Homotopic.trans_assoc _ _ _).trans (hTreeHom d rfl rfl he_in)).symm
     obtain ⟨L⟩ := hL_hom
-    let j₁ (s : I) : I := Set.projIcc 0 1 zero_le_one (2 * s.1)
-    let j₂ (s : I) : I := Set.projIcc 0 1 zero_le_one (2 * s.1 - 1)
+    let j₁ (s : I) : I := Set.projIcc 0 1 zero_le_one (2 * s.val)
+    let j₂ (s : I) : I := Set.projIcc 0 1 zero_le_one (2 * s.val - 1)
     let G_I : C(I × I, C.OneSkeleton) :=
-      ⟨fun st ↦ if st.1.1 ≤ (1 / 2 : ℝ) then L (j₁ st.1, st.2) else R (j₂ st.1, st.2), by
-        refine continuous_if_le (continuous_subtype_val.comp continuous_fst) continuous_const
+      ⟨fun st ↦ if st.1.val ≤ (1 / 2 : ℝ) then L (j₁ st.1, st.2) else R (j₂ st.1, st.2), by
+        refine continuous_if_le (continuous_subtypeVal.comp continuous_fst) continuous_const
           (L.continuous.comp ((continuous_projIcc.comp (continuous_const.mul
-            (continuous_subtype_val.comp continuous_fst))).prodMk continuous_snd)).continuousOn
+            (continuous_subtypeVal.comp continuous_fst))).prodMk continuous_snd)).continuousOn
           (R.continuous.comp ((continuous_projIcc.comp ((continuous_const.mul
-            (continuous_subtype_val.comp continuous_fst)).sub
+            (continuous_subtypeVal.comp continuous_fst)).sub
             continuous_const)).prodMk continuous_snd)).continuousOn fun st hst ↦ ?_
         have hj1 : j₁ st.1 = 1 := Subtype.ext (by simp [j₁, hst])
         have hj2 : j₂ st.1 = 0 := Subtype.ext (by simp [j₂, hst])
@@ -869,15 +878,17 @@ theorem exists_serrePathToTopPath_homotopic_of_loop (hC : C.IsPathConnected) (v�
       dsimp only [G_I, ContinuousMap.coe_mk, vPath]; rw [Path.trans_apply]
       split_ifs with hs
       · exact L.source (j₁ s)
-      · have hj2_eq : j₂ s = ⟨2 * s.1 - 1, by linarith [not_le.mp hs], by linarith [s.2.2]⟩ :=
-          Set.projIcc_of_mem zero_le_one ⟨by linarith [not_le.mp hs], by linarith [s.2.2]⟩
+      · have hj2_eq : j₂ s =
+          ⟨2 * s.val - 1, by linarith [not_le.mp hs], by linarith [s.property.2]⟩ :=
+          Set.projIcc_of_mem zero_le_one ⟨by linarith [not_le.mp hs], by linarith [s.property.2]⟩
         rw [hj2_eq, hRl]
     · change G_I (s, 1) = vPath v s
       dsimp only [G_I, ContinuousMap.coe_mk, vPath]; rw [Path.trans_apply]
       split_ifs with hs
       · exact L.target (j₁ s)
-      · have hj2_eq : j₂ s = ⟨2 * s.1 - 1, by linarith [not_le.mp hs], by linarith [s.2.2]⟩ :=
-          Set.projIcc_of_mem zero_le_one ⟨by linarith [not_le.mp hs], by linarith [s.2.2]⟩
+      · have hj2_eq : j₂ s =
+          ⟨2 * s.val - 1, by linarith [not_le.mp hs], by linarith [s.property.2]⟩ :=
+          Set.projIcc_of_mem zero_le_one ⟨by linarith [not_le.mp hs], by linarith [s.property.2]⟩
         rw [hj2_eq, hRr]
   have hH_rel : (sMap.comp qMap).HomotopicRel (.id C.OneSkeleton) {C.oneSkeletonVert v₀} :=
     C.oneSkeleton_homotopicRel_of_cells v₀ (sMap.comp qMap) (.id C.OneSkeleton) vPath

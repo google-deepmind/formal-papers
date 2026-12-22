@@ -47,6 +47,11 @@ showing transitivity cannot be dropped.
   `ProbabilityTheory.graphMeasure_orderLevelFun_lt_eq_id`, `ProbabilityTheory.rpsRel`,
   `ProbabilityTheory.not_isPermuton_graphMeasure_orderLevelFun_rpsRel`:
   standard strict order witness and rock-paper-scissors circular tournament counterexample.
+
+## References
+
+* Balázs Maga, *On the Sampling Entropy of Permutons*, arXiv:2503.18518 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

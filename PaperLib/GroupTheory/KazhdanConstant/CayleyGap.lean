@@ -51,6 +51,11 @@ with normalized Laplacian spectral gaps `Group.cayleySpectralGap G S`:
   `Group.kazhdanConstant_sq_bounds_cayleySpectralGap`
 * `Group.cayleySpectralGap_eq_one_sub_sup_of_characters`
 * `Group.cayleySpectralGap_perm_fin_two`, `Group.cayleySpectralGap_perm_swap_finRotate_le`
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,8 +512,8 @@ theorem spectralGap_pos_iff_connected {Γ : SerreGraph.{u, v}} [Finite Γ.V]
           intro x y p; induction p with
           | nil => rfl
           | cons _ e ih =>
-            exact ih.trans ((congrArg f₀ e.2.1.symm).trans
-              ((hedge0 e.1).symm.trans (congrArg f₀ e.2.2)))
+            exact ih.trans ((congrArg f₀ e.property.1.symm).trans
+              ((hedge0 e.val).symm.trans (congrArg f₀ e.property.2)))
         obtain ⟨⟨u₀⟩, hpre⟩ := Γ.connected_iff.mp hconn
         have hconst : ∀ u : Γ.V, f₀ u = f₀ u₀ := fun u ↦
           hpath_const ((Γ.preconnected_iff.mp hpre u u₀).some)
@@ -730,7 +735,7 @@ namespace Group
   V := G
   E := G × S × Bool
   src e := e.1
-  rev e := if e.2.2 then (e.1 * e.2.1.1, e.2.1, false) else (e.1 * e.2.1.1⁻¹, e.2.1, true)
+  rev e := if e.2.2 then (e.1 * e.2.1.val, e.2.1, false) else (e.1 * e.2.1.val⁻¹, e.2.1, true)
   rev_rev := by rintro ⟨g, s, _ | _⟩ <;> simp
   rev_ne := by rintro ⟨g, s, _ | _⟩ <;> simp
 
@@ -740,19 +745,19 @@ theorem cayleyMultigraph_src (G : Type u) [Group G] (S : Set G) (e : G × S × B
 
 @[simp]
 theorem cayleyMultigraph_rev_true (G : Type u) [Group G] (S : Set G) (g : G) (s : S) :
-    (cayleyMultigraph G S).rev (g, s, true) = (g * s.1, s, false) := (rfl)
+    (cayleyMultigraph G S).rev (g, s, true) = (g * s.val, s, false) := (rfl)
 
 @[simp]
 theorem cayleyMultigraph_rev_false (G : Type u) [Group G] (S : Set G) (g : G) (s : S) :
-    (cayleyMultigraph G S).rev (g, s, false) = (g * s.1⁻¹, s, true) := (rfl)
+    (cayleyMultigraph G S).rev (g, s, false) = (g * s.val⁻¹, s, true) := (rfl)
 
 @[simp]
 theorem cayleyMultigraph_tgt_true (G : Type u) [Group G] (S : Set G) (g : G) (s : S) :
-    (cayleyMultigraph G S).tgt (g, s, true) = g * s.1 := (rfl)
+    (cayleyMultigraph G S).tgt (g, s, true) = g * s.val := (rfl)
 
 @[simp]
 theorem cayleyMultigraph_tgt_false (G : Type u) [Group G] (S : Set G) (g : G) (s : S) :
-    (cayleyMultigraph G S).tgt (g, s, false) = g * s.1⁻¹ := (rfl)
+    (cayleyMultigraph G S).tgt (g, s, false) = g * s.val⁻¹ := (rfl)
 
 /-- Vertex finiteness instance for `Group.cayleyMultigraph`. -/
 instance instFiniteCayleyMultigraphV (G : Type u) [Group G] [Finite G] (S : Set G) :
@@ -807,11 +812,11 @@ private theorem nonempty_path_cayleyMultigraph_iff {G : Type u} [Group G] {S : S
       obtain ⟨⟨g, s, b⟩, rfl, htgt⟩ := e
       cases b
       · simp only [cayleyMultigraph_tgt_false] at htgt; subst htgt
-        rw [show u⁻¹ * (g * s.1⁻¹) = (u⁻¹ * g) * s.1⁻¹ by group]
-        exact mul_mem ih (inv_mem (Subgroup.subset_closure s.2))
+        rw [show u⁻¹ * (g * s.val⁻¹) = (u⁻¹ * g) * s.val⁻¹ by group]
+        exact mul_mem ih (inv_mem (Subgroup.subset_closure s.property))
       · simp only [cayleyMultigraph_tgt_true] at htgt; subst htgt
-        rw [show u⁻¹ * (g * s.1) = (u⁻¹ * g) * s.1 by group]
-        exact mul_mem ih (Subgroup.subset_closure s.2)
+        rw [show u⁻¹ * (g * s.val) = (u⁻¹ * g) * s.val by group]
+        exact mul_mem ih (Subgroup.subset_closure s.property)
   · suffices hgen : ∀ x ∈ Subgroup.closure S, ∀ a : G,
         Nonempty ((cayleyMultigraph G S).Path a (a * x)) by
       simpa using hgen (u⁻¹ * v) hmem u
@@ -848,8 +853,8 @@ private theorem exists_walk_mulCayley_le_length {G : Type u} [Group G] {S : Set 
         refine ⟨hxy, ?_⟩
         obtain ⟨⟨g, s, b⟩, rfl, htgt⟩ := e
         cases b
-        · simp only [cayleyMultigraph_tgt_false] at htgt; subst htgt; right; simp [s.2]
-        · simp only [cayleyMultigraph_tgt_true] at htgt; subst htgt; left; simp [s.2]
+        · simp only [cayleyMultigraph_tgt_false] at htgt; subst htgt; right; simp [s.property]
+        · simp only [cayleyMultigraph_tgt_true] at htgt; subst htgt; left; simp [s.property]
       refine ⟨w'.append hadj.toWalk, ?_⟩
       have hlen1 : (w'.append hadj.toWalk).length = w'.length + 1 := by simp
       exact hlen1.trans_le (Nat.add_le_add_right hw' 1)
@@ -922,17 +927,17 @@ private theorem cayley_dirichlet_sum_eq {G : Type u} [Group G] [Fintype G] {S : 
     (f : G → ℂ) :
     ∑ e : (cayleyMultigraph G S).E,
         ‖f ((cayleyMultigraph G S).tgt e) - f ((cayleyMultigraph G S).src e)‖ ^ 2 =
-      2 * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2 := by
+      2 * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2 := by
   change ∑ e : G × S × Bool,
       ‖f ((cayleyMultigraph G S).tgt e) - f ((cayleyMultigraph G S).src e)‖ ^ 2 = _
   rw [Fintype.sum_prod_type, Finset.sum_comm]
   simp_rw [Fintype.sum_prod_type, Fintype.sum_bool, cayleyMultigraph_src,
     cayleyMultigraph_tgt_true, cayleyMultigraph_tgt_false, Finset.sum_add_distrib]
   have hinv_sum (s : S) :
-      ∑ g : G, ‖f (g * s.1⁻¹) - f g‖ ^ 2 = ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2 := by
-    rw [← Equiv.sum_comp (Equiv.mulRight s.1)]
+      ∑ g : G, ‖f (g * s.val⁻¹) - f g‖ ^ 2 = ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2 := by
+    rw [← Equiv.sum_comp (Equiv.mulRight s.val)]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    change ‖f ((g * s.1) * s.1⁻¹) - f (g * s.1)‖ ^ 2 = _
+    change ‖f ((g * s.val) * s.val⁻¹) - f (g * s.val)‖ ^ 2 = _
     rw [mul_inv_cancel_right, norm_sub_rev]
   simp_rw [hinv_sum, ← two_mul]
 
@@ -940,7 +945,7 @@ private theorem cayleySpectralGap_eq_sInf {G : Type u} [Group G] [Fintype G] [No
     {S : Set G} [Fintype S] (hS : S.Nonempty) :
     cayleySpectralGap G S =
       sInf {r : ℝ | ∃ f : G → ℂ, (∑ g : G, f g = 0) ∧ (∑ g : G, ‖f g‖ ^ 2 = 1) ∧
-        r = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2} := by
+        r = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2} := by
   have hS_pos : 0 < S.ncard := (Set.ncard_pos (Set.toFinite S)).mpr hS
   have hd_pos : 0 < 2 * S.ncard := by omega
   rw [cayleySpectralGap_def,
@@ -958,7 +963,7 @@ private theorem cayleySpectralGap_eq_sInf {G : Type u} [Group G] [Fintype G] [No
 private theorem kazhdanConstant_sq_le_sum_cayley {G : Type u} [Group G] [Fintype G]
     {S : Set G} [Fintype S] (hS : S.Nonempty) (f : G → ℂ) (hf0 : ∑ g : G, f g = 0)
     (hf1 : ∑ g : G, ‖f g‖ ^ 2 = 1) :
-    kazhdanConstant G S ^ 2 ≤ ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2 := by
+    kazhdanConstant G S ^ 2 ≤ ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2 := by
   let φ : G →* Equiv.Perm G :=
     { toFun x := Equiv.mulRight x⁻¹
       map_one' := by ext g; simp
@@ -994,7 +999,7 @@ private theorem kazhdanConstant_sq_le_sum_cayley {G : Type u} [Group G] [Fintype
     rw [ContRepresentation.ofPerm_apply_apply]
     simp [φ, v]
   let s₀' : S := ⟨s₀, hs₀⟩
-  let term : S → ℝ := fun s ↦ ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2
+  let term : S → ℝ := fun s ↦ ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2
   calc
     kazhdanConstant G S ^ 2 ≤ ‖ρ s₀ v - v‖ ^ 2 :=
       pow_le_pow_left₀ (kazhdanConstant_nonneg G S) hkaz 2
@@ -1021,7 +1026,7 @@ theorem kazhdanConstant_sq_div_le_cayleySpectralGap {G : Type u} [Group G] [Fini
 private theorem cayleySpectralGap_mul_norm_sq_le {G : Type u} [Group G] [Fintype G] [Nontrivial G]
     {S : Set G} [Fintype S] (hS : S.Nonempty) (f : G → ℂ) (hf0 : ∑ g : G, f g = 0) :
     cayleySpectralGap G S * ∑ g : G, ‖f g‖ ^ 2 ≤
-      (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2 := by
+      (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2 := by
   let N : ℝ := ∑ g : G, ‖f g‖ ^ 2
   have hN_nn : 0 ≤ N := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   rcases eq_or_lt_of_le hN_nn with hN0 | hN_pos
@@ -1038,25 +1043,25 @@ private theorem cayleySpectralGap_mul_norm_sq_le {G : Type u} [Group G] [Fintype
       simp_rw [hterm, ← Finset.mul_sum]; exact inv_mul_cancel₀ hN_pos.ne'
     have hbdd : BddBelow
         {r : ℝ | ∃ h : G → ℂ, (∑ g : G, h g = 0) ∧ (∑ g : G, ‖h g‖ ^ 2 = 1) ∧
-          r = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖h (g * s.1) - h g‖ ^ 2} :=
+          r = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖h (g * s.val) - h g‖ ^ 2} :=
       ⟨0, fun _ ⟨_, _, _, hr⟩ ↦ hr ▸ mul_nonneg (by positivity)
         (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)⟩
     have hle := csInf_le hbdd ⟨f₁, hf₁0, hf₁1, rfl⟩
     rw [← cayleySpectralGap_eq_sInf hS] at hle
     have hscale (s : S) (g : G) :
-        ‖f₁ (g * s.1) - f₁ g‖ ^ 2 = N⁻¹ * ‖f (g * s.1) - f g‖ ^ 2 := by
-      rw [show f₁ (g * s.1) - f₁ g = (c : ℂ) * (f (g * s.1) - f g) by dsimp [f₁]; ring]
+        ‖f₁ (g * s.val) - f₁ g‖ ^ 2 = N⁻¹ * ‖f (g * s.val) - f g‖ ^ 2 := by
+      rw [show f₁ (g * s.val) - f₁ g = (c : ℂ) * (f (g * s.val) - f g) by dsimp [f₁]; ring]
       simp [Complex.norm_real, mul_pow, c, inv_pow, Real.sq_sqrt hN_pos.le]
     simp_rw [hscale, ← Finset.mul_sum] at hle
     change cayleySpectralGap G S * N ≤ _
     have hN_ne : N ≠ 0 := hN_pos.ne'
     calc
       cayleySpectralGap G S * N
-          ≤ ((2 * (S.ncard : ℝ))⁻¹ * (N⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2)) * N :=
+          ≤ ((2 * (S.ncard : ℝ))⁻¹ * (N⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2)) * N :=
             mul_le_mul_of_nonneg_right hle hN_pos.le
-      _ = ((2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2) * (N⁻¹ * N) := by
+      _ = ((2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2) * (N⁻¹ * N) := by
             ring
-      _ = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.1) - f g‖ ^ 2 := by
+      _ = (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ∑ g : G, ‖f (g * s.val) - f g‖ ^ 2 := by
             rw [inv_mul_cancel₀ hN_ne, mul_one]
 
 /-- **de la Harpe–Robertson–Valette upper bound.** For any nontrivial finite group `G` and nonempty
@@ -1107,43 +1112,43 @@ theorem cayleySpectralGap_le_kazhdanConstant_sq_div_two {G : Type u} [Group G] [
         simp_rw [hg_norm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
       have hdisp_sum :
           ∑ j : Fin (Module.finrank ℂ W), ∑ s : S, ∑ g : G,
-            ‖coeff j (g * s.1) - coeff j g‖ ^ 2 =
-              (Fintype.card G : ℝ) * ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2 := by
+            ‖coeff j (g * s.val) - coeff j g‖ ^ 2 =
+              (Fintype.card G : ℝ) * ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2 := by
         calc
           ∑ j : Fin (Module.finrank ℂ W), ∑ s : S, ∑ g : G,
-              ‖coeff j (g * s.1) - coeff j g‖ ^ 2
+              ‖coeff j (g * s.val) - coeff j g‖ ^ 2
               = ∑ s : S, ∑ g : G, ∑ j : Fin (Module.finrank ℂ W),
-                  ‖coeff j (g * s.1) - coeff j g‖ ^ 2 := by
+                  ‖coeff j (g * s.val) - coeff j g‖ ^ 2 := by
                 rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-          _ = ∑ s : S, ∑ _g : G, ‖π s.1 ξ - ξ‖ ^ 2 := by
+          _ = ∑ s : S, ∑ _g : G, ‖π s.val ξ - ξ‖ ^ 2 := by
                 refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
                 have hdiff (j : Fin (Module.finrank ℂ W)) :
-                    coeff j (g * s.1) - coeff j g = (b.repr (w (g * s.1) - w g)) j := by
+                    coeff j (g * s.val) - coeff j g = (b.repr (w (g * s.val) - w g)) j := by
                   rw [map_sub, PiLp.sub_apply]
                 simp_rw [hdiff, ← EuclideanSpace.norm_sq_eq, LinearIsometryEquiv.norm_map]
-                change ‖π (g * s.1) ξ - π g ξ‖ ^ 2 = ‖π s.1 ξ - ξ‖ ^ 2
+                change ‖π (g * s.val) ξ - π g ξ‖ ^ 2 = ‖π s.val ξ - ξ‖ ^ 2
                 rw [map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
                   ← map_sub, hπ.norm_map]
-          _ = (Fintype.card G : ℝ) * ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2 := by
+          _ = (Fintype.card G : ℝ) * ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2 := by
                 simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; rw [Finset.mul_sum]
       have hray_sum :
           γ * (Fintype.card G : ℝ) ≤
-            (2 * (S.ncard : ℝ))⁻¹ * ((Fintype.card G : ℝ) * ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2) := by
+            (2 * (S.ncard : ℝ))⁻¹ * ((Fintype.card G : ℝ) * ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2) := by
         conv_lhs => rw [← hnorm_sum, Finset.mul_sum]
         conv_rhs => rw [← hdisp_sum, Finset.mul_sum]
         exact Finset.sum_le_sum fun j _ ↦ cayleySpectralGap_mul_norm_sq_le hS (coeff j)
           (hcoeff_zero j)
       have hcardG_pos : (0 : ℝ) < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
-      have havg_ge : γ ≤ (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2 := by
+      have havg_ge : γ ≤ (2 * (S.ncard : ℝ))⁻¹ * ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2 := by
         refine le_of_mul_le_mul_right ?_ hcardG_pos
         linarith
       have _ : Nonempty S := hS.to_subtype
-      have hsum_lt : ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2 < (S.ncard : ℝ) * (2 * γ) := by
-        have hlt_each : ∀ s ∈ (Finset.univ : Finset S), ‖π s.1 ξ - ξ‖ ^ 2 < 2 * γ := fun s _ ↦
-          (pow_lt_pow_left₀ (hF s.1 (Set.mem_toFinset.mpr s.2)) (norm_nonneg _)
+      have hsum_lt : ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2 < (S.ncard : ℝ) * (2 * γ) := by
+        have hlt_each : ∀ s ∈ (Finset.univ : Finset S), ‖π s.val ξ - ξ‖ ^ 2 < 2 * γ := fun s _ ↦
+          (pow_lt_pow_left₀ (hF s.val (Set.mem_toFinset.mpr s.property)) (norm_nonneg _)
             two_ne_zero).trans_eq (Real.sq_sqrt (by positivity))
         calc
-          ∑ s : S, ‖π s.1 ξ - ξ‖ ^ 2
+          ∑ s : S, ‖π s.val ξ - ξ‖ ^ 2
               < ∑ _s : S, (2 * γ) := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty hlt_each
           _ = (S.ncard : ℝ) * (2 * γ) := by
                 rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
@@ -1279,7 +1284,7 @@ theorem cayleySpectralGap_eq_one_sub_sup_of_characters
         have hpair (s : S) :
             b i ((cayleyMultigraph A (S : Set A)).tgt (eqv (a₁, s, true))) +
               b i ((cayleyMultigraph A (S : Set A)).tgt (eqv (a₁, s, false))) =
-            b i (a₁ * s.1) + b i (a₁ * s.1⁻¹) := rfl
+            b i (a₁ * s.val) + b i (a₁ * s.val⁻¹) := rfl
         simp_rw [hpair]
         exact Finset.sum_attach S fun s ↦ b i (a₁ * s) + b i (a₁ * s⁻¹)
       exact hrhs.symm.trans (hdart_sum.symm.trans hlhs)

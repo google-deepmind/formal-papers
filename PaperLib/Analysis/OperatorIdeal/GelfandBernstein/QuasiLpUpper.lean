@@ -227,14 +227,14 @@ private lemma quasiLp_exists_submodule_of_real_matrix_ker (𝕜 : Type u) [RCLik
       (∑ i : Fin N, |y i| ^ q) ^ (1 / q) ≤ C * (∑ i : Fin N, |y i| ^ p) ^ (1 / p)) :
     ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
       Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m ∧
-      ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+      ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
         ((2 : ℝ) ^ (1 + 1 / q) * C) * ‖x‖ := by
   let L : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) →ₗ[𝕜] (Fin m → 𝕜) :=
     { toFun := fun x j ↦ ∑ i : Fin N, (G j i : 𝕜) * x i
       map_add' := fun x y ↦ by ext j; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c x ↦ by
         ext j
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by ring }
   refine ⟨LinearMap.ker L, ?_, ?_⟩
   · calc Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ LinearMap.ker L)
@@ -346,7 +346,7 @@ private lemma nat_choose_le_exp_div_pow {N s : ℕ} (hs : 1 ≤ s) :
         (fun _ _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self s))).trans hsum
     have hfact_pos : (0 : ℝ) < s.factorial := Nat.cast_pos.mpr (Nat.factorial_pos s)
     rw [div_le_iff₀ hfact_pos] at hsingle
-    rw [div_pow, ← Real.exp_nat_mul, mul_one, div_le_iff₀ (Real.exp_pos _)]
+    rw [div_pow, ← exp_natCast_mul, mul_one, div_le_iff₀ (Real.exp_pos _)]
     linarith
   have hpow_pos : (0 : ℝ) < ((s : ℝ) / Real.exp 1) ^ s := by positivity
   have h1 : ((s : ℝ) / Real.exp 1) ^ s * (N.choose s : ℝ) ≤ (N : ℝ) ^ s :=
@@ -403,14 +403,14 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
       exact Nat.lt_div_mul_add hs1
     omega
   let block (k : Fin (L + 1)) : Finset (Fin N) :=
-    Finset.univ.filter fun i : Fin N ↦ k.1 * s ≤ (σ.symm i).1 ∧ (σ.symm i).1 < (k.1 + 1) * s
+    Finset.univ.filter fun i : Fin N ↦ k.val * s ≤ (σ.symm i).val ∧ (σ.symm i).val < (k.val + 1) * s
   let vB (k : Fin (L + 1)) : Fin N → ℝ := fun i ↦ if i ∈ block k then v i else 0
   have hblock_unique : ∀ i : Fin N, ∃! k : Fin (L + 1), i ∈ block k := by
     intro i
-    have hk_lt : (σ.symm i).1 / s < L + 1 := by
-      have hiN : (σ.symm i).1 < (L + 1) * s := lt_of_lt_of_le (σ.symm i).2 hN_le
+    have hk_lt : (σ.symm i).val / s < L + 1 := by
+      have hiN : (σ.symm i).val < (L + 1) * s := lt_of_lt_of_le (σ.symm i).isLt hN_le
       exact (Nat.div_lt_iff_lt_mul hs1).mpr hiN
-    refine ⟨⟨(σ.symm i).1 / s, hk_lt⟩, ?_, ?_⟩
+    refine ⟨⟨(σ.symm i).val / s, hk_lt⟩, ?_, ?_⟩
     · simp only [block, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨Nat.div_mul_le_self _ _, ?_⟩
       rw [Nat.add_mul, one_mul]
@@ -419,8 +419,8 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
       simp only [block, Finset.mem_filter, Finset.mem_univ, true_and] at hk
       ext
       dsimp
-      have h1 : k.1 ≤ (σ.symm i).1 / s := (Nat.le_div_iff_mul_le hs1).mpr hk.1
-      have h2 : (σ.symm i).1 / s < k.1 + 1 := (Nat.div_lt_iff_lt_mul hs1).mpr hk.2
+      have h1 : k.val ≤ (σ.symm i).val / s := (Nat.le_div_iff_mul_le hs1).mpr hk.1
+      have h2 : (σ.symm i).val / s < k.val + 1 := (Nat.div_lt_iff_lt_mul hs1).mpr hk.2
       omega
   have hv_sum : ∀ i : Fin N, ∑ k : Fin (L + 1), vB k i = v i := by
     intro i
@@ -433,27 +433,27 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
     · intro h; exact absurd (Finset.mem_univ k₀) h
   have hblock_card_le : ∀ k : Fin (L + 1), (block k).card ≤ s := by
     intro k
-    have hinj : Set.InjOn (fun i : Fin N ↦ (σ.symm i).1 - k.1 * s) (block k : Set (Fin N)) := by
+    have hinj : Set.InjOn (fun i : Fin N ↦ (σ.symm i).val - k.val * s) (block k : Set (Fin N)) := by
       intro i hi j hj hij
       simp only [Finset.mem_coe, block, Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
       dsimp only at hij
-      have heq : (σ.symm i).1 = (σ.symm j).1 := by omega
+      have heq : (σ.symm i).val = (σ.symm j).val := by omega
       exact σ.symm.injective (Fin.ext heq)
-    have hmap : ∀ i ∈ block k, (σ.symm i).1 - k.1 * s ∈ Finset.range s := fun i hi ↦ by
+    have hmap : ∀ i ∈ block k, (σ.symm i).val - k.val * s ∈ Finset.range s := fun i hi ↦ by
       simp only [block, Finset.mem_filter, Finset.mem_univ, true_and] at hi
       rw [Finset.mem_range]
-      have : (k.1 + 1) * s = k.1 * s + s := by ring
+      have : (k.val + 1) * s = k.val * s + s := by ring
       omega
-    have hle := Finset.card_le_card_of_injOn (fun i : Fin N ↦ (σ.symm i).1 - k.1 * s) hmap hinj
+    have hle := Finset.card_le_card_of_injOn (fun i : Fin N ↦ (σ.symm i).val - k.val * s) hmap hinj
     simpa [Finset.card_range] using hle
-  have hblock_card_eq : ∀ k : Fin (L + 1), k.1 < L → (block k).card = s := by
+  have hblock_card_eq : ∀ k : Fin (L + 1), k.val < L → (block k).card = s := by
     intro k hkL
     refine le_antisymm (hblock_card_le k) ?_
-    have hksN : (k.1 + 1) * s ≤ N := by
-      have : k.1 + 1 ≤ L := hkL
+    have hksN : (k.val + 1) * s ≤ N := by
+      have : k.val + 1 ≤ L := hkL
       exact (Nat.mul_le_mul_right s this).trans hLs_lt.le
-    let f : Fin s → Fin N := fun r ↦ σ ⟨k.1 * s + r.1, by
-      have : k.1 * s + r.1 < (k.1 + 1) * s := by rw [Nat.add_mul, one_mul]; omega
+    let f : Fin s → Fin N := fun r ↦ σ ⟨k.val * s + r.val, by
+      have : k.val * s + r.val < (k.val + 1) * s := by rw [Nat.add_mul, one_mul]; omega
       exact lt_of_lt_of_le this hksN⟩
     have hf_mem : ∀ r ∈ (Finset.univ : Finset (Fin s)), f r ∈ block k := fun r _ ↦ by
       simp only [block, Finset.mem_filter, Finset.mem_univ, true_and, f, Equiv.symm_apply_apply]
@@ -526,13 +526,13 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
   -- Stechkin bound per tail block k = k' + 1 (k' : Fin L)
   have hs_pos : (0 : ℝ) < s := Nat.cast_pos.mpr hs1
   have htail_each : ∀ k' : Fin L,
-      √(∑ i : Fin N, (vB ⟨k'.1 + 1, Nat.add_lt_add_right k'.2 1⟩ i) ^ 2) ≤
+      √(∑ i : Fin N, (vB ⟨k'.val + 1, Nat.add_lt_add_right k'.isLt 1⟩ i) ^ 2) ≤
         (s : ℝ) ^ (1 / 2 - 1 / p) *
-          (∑ j ∈ block ⟨k'.1, Nat.lt_succ_of_lt k'.2⟩, |v j| ^ p) ^ (1 / p) := by
+          (∑ j ∈ block ⟨k'.val, Nat.lt_succ_of_lt k'.isLt⟩, |v j| ^ p) ^ (1 / p) := by
     intro k'
-    let k1 : Fin (L + 1) := ⟨k'.1 + 1, Nat.add_lt_add_right k'.2 1⟩
-    let k0' : Fin (L + 1) := ⟨k'.1, Nat.lt_succ_of_lt k'.2⟩
-    have hcard0 : (block k0').card = s := hblock_card_eq k0' k'.2
+    let k1 : Fin (L + 1) := ⟨k'.val + 1, Nat.add_lt_add_right k'.isLt 1⟩
+    let k0' : Fin (L + 1) := ⟨k'.val, Nat.lt_succ_of_lt k'.isLt⟩
+    have hcard0 : (block k0').card = s := hblock_card_eq k0' k'.isLt
     have hcard1 : (block k1).card ≤ s := hblock_card_le k1
     have hpt : ∀ i ∈ block k1,
         |v i| ≤ (s : ℝ) ^ (-(1 / p)) * (∑ j ∈ block k0', |v j| ^ p) ^ (1 / p) := by
@@ -576,7 +576,7 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
   -- Reindex Finset.univ.erase k0 by Fin L and use ℓ_p ↪ ℓ_1 (since 0 < p ≤ 1)
   have hsum_tail : ∑ k ∈ Finset.univ.erase k0, √(∑ i : Fin N, (vB k i) ^ 2) ≤
       (s : ℝ) ^ (1 / 2 - 1 / p) * (∑ i : Fin N, |v i| ^ p) ^ (1 / p) := by
-    let succF : Fin L → Fin (L + 1) := fun k' ↦ ⟨k'.1 + 1, Nat.add_lt_add_right k'.2 1⟩
+    let succF : Fin L → Fin (L + 1) := fun k' ↦ ⟨k'.val + 1, Nat.add_lt_add_right k'.isLt 1⟩
     have hbij : ∑ k ∈ Finset.univ.erase k0, √(∑ i : Fin N, (vB k i) ^ 2) =
         ∑ k' : Fin L, √(∑ i : Fin N, (vB (succF k') i) ^ 2) := by
       refine (Finset.sum_bij (fun (k' : Fin L) _ ↦ succF k') ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
@@ -588,11 +588,11 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
       · intro a _ b _ h
         exact Fin.ext (by have := congrArg Fin.val h; dsimp [succF] at this; omega)
       · intro k hk
-        have hne : k.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h0)
-        refine ⟨⟨k.1 - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp [succF]; omega)⟩
+        have hne : k.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h0)
+        refine ⟨⟨k.val - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp [succF]; omega)⟩
     rw [hbij]
     set a : Fin L → ℝ := fun k' ↦
-      (∑ j ∈ block ⟨k'.1, Nat.lt_succ_of_lt k'.2⟩, |v j| ^ p) ^ (1 / p)
+      (∑ j ∈ block ⟨k'.val, Nat.lt_succ_of_lt k'.isLt⟩, |v j| ^ p) ^ (1 / p)
     have ha_nn : ∀ k' : Fin L, 0 ≤ a k' := fun k' ↦
       Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) _
     have hstep1 : ∑ k' : Fin L, √(∑ i : Fin N, (vB (succF k') i) ^ 2) ≤
@@ -604,14 +604,14 @@ private lemma ker_sparse_embedding_l2_le_lp {N m s : ℕ} (hs1 : 1 ≤ s) (hsN :
         finset_sum_rpow_le_of_le Finset.univ (fun k' _ ↦ ha_nn k') hp0 hp1
     have hstep3 : ∑ k' : Fin L, a k' ^ p ≤ ∑ i : Fin N, |v i| ^ p := by
       have ha_pow : ∀ k' : Fin L,
-          a k' ^ p = ∑ j ∈ block ⟨k'.1, Nat.lt_succ_of_lt k'.2⟩, |v j| ^ p :=
+          a k' ^ p = ∑ j ∈ block ⟨k'.val, Nat.lt_succ_of_lt k'.isLt⟩, |v j| ^ p :=
         fun k' ↦ by
           dsimp [a]
           rw [← Real.rpow_mul (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
             one_div_mul_cancel hp0.ne', Real.rpow_one]
       simp_rw [ha_pow]
       have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin L))
-          (fun k' : Fin L ↦ block ⟨k'.1, Nat.lt_succ_of_lt k'.2⟩) := by
+          (fun k' : Fin L ↦ block ⟨k'.val, Nat.lt_succ_of_lt k'.isLt⟩) := by
         intro k₁ _ k₂ _ hne
         dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
@@ -639,7 +639,7 @@ theorem lpFin_fpru_upper_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
         ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
           Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m ∧
           ∀ x ∈ M,
-            ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+            ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
               c₂ * (min 1 (Real.log (Real.exp 1 * N / m) / m)) ^ (1 / p - 1 / q) * ‖x‖ := by
   have hq0 : 0 < q := hp0.trans hpq
   have hp2 : p < 2 := hpq.trans_le hq2
@@ -664,7 +664,7 @@ theorem lpFin_fpru_upper_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
   by_cases hsmall : (m : ℝ) < 2000 * Lval
   · refine ⟨⊤, by simp, fun x _ ↦ ?_⟩
     have hq_le_p :
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤ ‖x‖ := by
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤ ‖x‖ := by
       rw [quasiLp_norm_eq_sum_rpow hq0, quasiLp_norm_eq_sum_rpow hp0]
       exact finset_sum_rpow_le_of_le Finset.univ (fun _ _ ↦ norm_nonneg _) hp0 hpq.le
     have hmin_ge : (1 / 2000 : ℝ) ≤ min 1 (Lval / (m : ℝ)) := by
@@ -726,11 +726,11 @@ theorem lpFin_fpru_upper_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
     have h641_le : (641 : ℝ) ≤ Real.exp 8 := by
       have h1 : (3 / 2 : ℝ) ≤ Real.exp (1 / 2 : ℝ) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
       have hpow := pow_le_pow_left₀ (by norm_num) h1 16
-      rw [← Real.exp_nat_mul] at hpow; norm_num at hpow; linarith
+      rw [← exp_natCast_mul] at hpow; norm_num at hpow; linarith
     have h2000_le : (2000 : ℝ) ≤ Real.exp 11 := by
       have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       have hpow := pow_le_pow_left₀ (by norm_num) h1 11
-      rw [← Real.exp_nat_mul] at hpow; norm_num at hpow; linarith
+      rw [← exp_natCast_mul] at hpow; norm_num at hpow; linarith
     have hlog_bound : Real.log (Real.exp 1 * (N : ℝ) / (s : ℝ)) ≤ 13 * Lval := by
       have harg_le : Real.exp 1 * (N : ℝ) / (s : ℝ) ≤
           Real.exp 11 * (Real.exp 1 * (N : ℝ) / (m : ℝ)) ^ 2 := by
@@ -759,12 +759,12 @@ theorem lpFin_fpru_upper_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
       refine hch.trans ?_
       have heq : (Real.exp 1 * (N : ℝ) / (s : ℝ)) ^ s =
           Real.exp ((s : ℝ) * Real.log (Real.exp 1 * (N : ℝ) / (s : ℝ))) := by
-        rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+        rw [exp_natCast_mul, Real.exp_log (by positivity)]
       rw [heq]
       exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hlog_bound hs_pos.le)
     have h641_exp : (641 : ℝ) ^ s ≤ Real.exp ((s : ℝ) * 8) := by
       calc (641 : ℝ) ^ s ≤ (Real.exp 8) ^ s := pow_le_pow_left₀ (by norm_num) h641_le s
-        _ = Real.exp ((s : ℝ) * 8) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((s : ℝ) * 8) := by rw [← exp_natCast_mul]
     have hs_L_le : (s : ℝ) * Lval ≤ (m : ℝ) / 1000 := by
       have h1 := mul_le_mul_of_nonneg_right hs_le_real hLval_pos.le
       have hrew : (m : ℝ) / (1000 * Lval) * Lval = (m : ℝ) / 1000 := by field_simp [hLval_pos.ne']
@@ -777,7 +777,7 @@ theorem lpFin_fpru_upper_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1)
       have h2 : (2 : ℝ) < Real.exp 2 := by
         have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have hpow := pow_le_pow_left₀ (by norm_num) h1 2
-        rw [← Real.exp_nat_mul] at hpow; norm_num at hpow; linarith
+        rw [← exp_natCast_mul] at hpow; norm_num at hpow; linarith
       rw [Real.exp_neg, inv_eq_one_div]
       exact one_div_lt_one_div_of_lt (by norm_num) h2
     calc (N.choose s : ℝ) * (641 : ℝ) ^ s * Real.exp (-(m : ℝ) / 25)

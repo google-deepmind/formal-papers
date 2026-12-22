@@ -7,7 +7,10 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import PaperLib.Combinatorics.HereditaryGraph.P5Kite
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import PaperLib.Combinatorics.StructuralDecomposition.ModularDecomposition
 import PaperLib.Combinatorics.SimpleGraph.HereditaryGraph.P5KiteObstructions
@@ -37,6 +40,8 @@ partitions the vertices into two independent sets in `Gᶜ`.
   Birkhäuser (2021), 311–317, doi:10.1007/978-3-030-83823-2_49.
 - J. L. Fouquet, *A strengthening of Ben Rebea's lemma*, J. Combin. Theory Ser. B **59** (1993),
   35–40, doi:10.1006/jctb.1993.1051.
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -174,24 +179,24 @@ private lemma false_of_hasObs_c4_fin7 {V : Type*} {G : _root_.SimpleGraph V}
     (h23 : Gᶜ.Adj (v 2) (v 3)) (h30 : Gᶜ.Adj (v 3) (v 0))
     (hn02 : ¬ Gᶜ.Adj (v 0) (v 2)) (hn13 : ¬ Gᶜ.Adj (v 1) (v 3))
     (m : Fin 7 → Fin 7 → Bool)
-    (hm0 : ∀ i j : Fin 4, m ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = ((i.1 + 1) % 4 == j.1))
-    (hm : ∀ i j : Fin 7, 4 ≤ i.1 ∨ 4 ≤ j.1 → m i j = true → Gᶜ.Adj (v i) (v j))
-    (hrev : ∀ i j : Fin 7, i ≠ j → 4 ≤ i.1 ∨ 4 ≤ j.1 →
+    (hm0 : ∀ i j : Fin 4, m ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ = ((i.val + 1) % 4 == j.val))
+    (hm : ∀ i j : Fin 7, 4 ≤ i.val ∨ 4 ≤ j.val → m i j = true → Gᶜ.Adj (v i) (v j))
+    (hrev : ∀ i j : Fin 7, i ≠ j → 4 ≤ i.val ∨ 4 ≤ j.val →
       m i j ≠ true → m j i ≠ true → ¬ Gᶜ.Adj (v i) (v j))
     (l : List (Bool × Fin 7 × Fin 7 × Fin 7 × Fin 7 × Fin 7)) (hl : hasObs (symMat m) l = true) :
     False := by
-  have hm0' : ∀ i j : Fin 7, i.1 < 4 → j.1 < 4 → m i j = ((i.1 + 1) % 4 == j.1) :=
-    fun i j hi hj ↦ hm0 ⟨i.1, hi⟩ ⟨j.1, hj⟩
+  have hm0' : ∀ i j : Fin 7, i.val < 4 → j.val < 4 → m i j = ((i.val + 1) % 4 == j.val) :=
+    fun i j hi hj ↦ hm0 ⟨i.val, hi⟩ ⟨j.val, hj⟩
   refine false_of_hasObs_symMat hP5 hKite v hinj m
     (fun i j h ↦ ?_) (fun i j hij h1 h2 hadj ↦ ?_) l hl
-  · by_cases hij4 : 4 ≤ i.1 ∨ 4 ≤ j.1
+  · by_cases hij4 : 4 ≤ i.val ∨ 4 ≤ j.val
     · exact hm i j hij4 h
     · fin_cases i <;> fin_cases j <;> first
         | exact absurd hij4 (by decide)
         | exact h01 | exact h12 | exact h23 | exact h30
         | exact False.elim (Bool.false_ne_true
             ((hm0' _ _ (by decide) (by decide)).symm.trans h))
-  · by_cases hij4 : 4 ≤ i.1 ∨ 4 ≤ j.1
+  · by_cases hij4 : 4 ≤ i.val ∨ 4 ≤ j.val
     · exact hrev i j hij hij4 h1 h2 hadj
     · fin_cases i <;> fin_cases j <;> first
         | exact absurd rfl hij

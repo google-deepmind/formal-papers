@@ -69,6 +69,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Comput. Sci.* 9 (2014), no. 3–4, 211–407, `doi:10.1561/0400000042`.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling 99, Springer, Cham, 2021, `doi:10.1007/978-3-030-61871-1`, ISBN 978-3-030-61871-1.
+* Sina Rezaei Aghdam, Ehsan Amid, Marija Furdek, Alexandre Graell i Amat, *Privacy-Preserving
+  Wireless Federated Learning Exploiting Inherent Hardware Impairments*, arXiv:2102.10639 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

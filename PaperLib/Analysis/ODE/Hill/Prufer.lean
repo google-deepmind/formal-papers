@@ -42,6 +42,11 @@ equation `-y'' + q(x) y = λ y` with real integrable potential `q ∈ L¹([0, 1]
 * `ODE.hillPruferAngle_gt_mul_pi_of_ge`, `ODE.hillPruferAngle_pos`,
   `ODE.strictMono_hillPruferAngle_at`, `ODE.strictMono_hillPruferAngle`,
   `ODE.continuous_hillPruferAngle`, `ODE.hillPruferAngle_lt_pi_of_lt`.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section

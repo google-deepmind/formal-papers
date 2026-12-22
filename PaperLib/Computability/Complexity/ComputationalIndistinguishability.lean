@@ -58,28 +58,28 @@ computational indistinguishability for discrete probability ensembles under stan
 Exposition
 (following O. Goldreich, *Foundations of Cryptography*, Vol. 1, Cambridge University Press, 2001,
 Sections 1.3.4 and 3.2):
-- `\label{sec:comp_indist}`: section overview.
-- `\label{def:comp_indist_negligible}`: `IsNegligible`, `isNegligible_def`, `isNegligible_iff`,
+- section overview.
+- `IsNegligible`, `isNegligible_def`, `isNegligible_iff`,
   `IsNegligibleOn`, `isNegligibleOn_def`, `isNegligibleOn_iff`, `isNegligibleOn_univ_iff`.
-- `\label{prop:comp_indist_negligible_closure}`: `IsNegligibleOn.zero`, `IsNegligibleOn.mono`,
+- `IsNegligibleOn.zero`, `IsNegligibleOn.mono`,
   `IsNegligibleOn.add`, `IsNegligible.zero`, `IsNegligible.neg`, `IsNegligible.abs`,
   `IsNegligible.mono`, `IsNegligible.add`, `IsNegligible.const_mul`,
   `not_isNegligibleOn_of_frequently_ge`, `not_isNegligible_of_frequently_ge`,
   `not_isNegligible_const_of_ne_zero`.
-- `\label{thm:comp_indist_exp_neg}`: `isNegligible_exp_neg_pow`.
-- `\label{def:comp_indist_advantage}`: `distinguishingAdvantage`, `distinguishingAdvantage_def`,
+- `isNegligible_exp_neg_pow`.
+- `distinguishingAdvantage`, `distinguishingAdvantage_def`,
   `toReal_map_bool_true_add_false`, `toReal_map_uniformFintype_true`,
   `toReal_map_uniformFintype_false`.
-- `\label{prop:comp_indist_advantage_bounds}`: `distinguishingAdvantage_nonneg`,
+- `distinguishingAdvantage_nonneg`,
   `distinguishingAdvantage_le_one`, `distinguishingAdvantage_self`,
   `distinguishingAdvantage_comm`, `distinguishingAdvantage_triangle`,
   `distinguishingAdvantage_not`, `distinguishingAdvantage_le_statisticalDistance`,
   `le_distinguishingAdvantage_of_prob_bounds`.
-- `\label{def:comp_indist_ensembles}`: `ComputationallyIndistinguishable`,
+- `ComputationallyIndistinguishable`,
   `computationallyIndistinguishable_def`, `computationallyIndistinguishable_iff`,
   `ComputationallyIndistinguishableOn`, `computationallyIndistinguishableOn_def`,
   `computationallyIndistinguishableOn_iff`, `computationallyIndistinguishableOn_univ_iff`.
-- `\label{prop:comp_indist_equivalence}`: `ComputationallyIndistinguishable.refl`,
+- `ComputationallyIndistinguishable.refl`,
   `ComputationallyIndistinguishable.symm`, `ComputationallyIndistinguishable.trans`,
   `ComputationallyIndistinguishableOn.refl`, `ComputationallyIndistinguishableOn.symm`,
   `ComputationallyIndistinguishableOn.trans`,
@@ -87,10 +87,15 @@ Sections 1.3.4 and 3.2):
   `not_computationallyIndistinguishable_of_distinguisher`,
   `not_computationallyIndistinguishableOn_of_distinguisher`,
   `not_computationallyIndistinguishable_pure_true_false`.
-- `\label{thm:comp_indist_yao}`: `hasCircuitSize_fixCoins`,
+- `hasCircuitSize_fixCoins`,
   `exists_coin_fixing_ge_randomized_advantage`,
   `computationallyIndistinguishable_iff_randomized`,
   `computationallyIndistinguishableOn_iff_randomized`.
+
+## References
+
+* Keller Blackwell, Mary Wootters, *A Note on the Permuted Puzzles Toy Conjecture*,
+  arXiv:2108.07885 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

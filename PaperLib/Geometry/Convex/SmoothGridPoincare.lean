@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -424,7 +425,7 @@ private lemma prod_hat_erase_sum_eq_one {m N : ℕ} (L : ℝ) (hN : 0 < N)
           ∏ j ∈ Finset.univ.erase i, centeredGridHat L N (e.symm (a, k') j) (x j) else 0) =
       if a = r then
         ∑ k' : {j : Fin m // j ≠ i} → Fin N,
-          ∏ j : {j : Fin m // j ≠ i}, centeredGridHat L N (k' j) (x j.1)
+          ∏ j : {j : Fin m // j ≠ i}, centeredGridHat L N (k' j) (x j.val)
       else 0 := fun a ↦ by
     by_cases har : a = r
     · subst har; simp only [↓reduceIte]
@@ -434,15 +435,15 @@ private lemma prod_hat_erase_sum_eq_one {m N : ℕ} (L : ℝ) (hN : 0 < N)
       refine Finset.prod_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp hj).1⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ by simpa using congrArg Subtype.val h)
-        (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩)
         fun j hj ↦ by simp [e, Equiv.piSplitAt_symm_apply, (Finset.mem_erase.mp hj).1]
     · simp only [har, ↓reduceIte]
       exact Finset.sum_eq_zero fun k' _ ↦ by simp [e, har]
   simp_rw [hterm]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   rw [← Fintype.prod_sum
-    (fun (j : {j : Fin m // j ≠ i}) (a : Fin N) ↦ centeredGridHat L N a (x j.1))]
-  exact Finset.prod_eq_one fun j _ ↦ sum_centeredGridHat_eq_one L hN (x j.1)
+    (fun (j : {j : Fin m // j ≠ i}) (a : Fin N) ↦ centeredGridHat L N a (x j.val))]
+  exact Finset.prod_eq_one fun j _ ↦ sum_centeredGridHat_eq_one L hN (x j.val)
 
 private lemma slab_weight_sum_le {m N : ℕ} {L C_osc : ℝ} (hL : 0 < L) (hCosc : 0 ≤ C_osc)
     {w : EuclideanSpace ℝ (Fin m) → ℝ} (hw_pos : ∀ x, 0 < w x)

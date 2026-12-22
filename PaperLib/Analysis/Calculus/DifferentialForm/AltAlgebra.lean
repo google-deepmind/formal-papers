@@ -3,7 +3,9 @@ module
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 /-!
 # Graded Exterior Algebra of Continuous Alternating Forms
@@ -40,6 +42,11 @@ and matrix-valued differential forms.
 * `AltAlgebra.exists_anticomm_ne_zero_prod`, `EvenAltAlgebra.exists_of_one_ne_zero_prod`, and
   `altExtDerivWithin_nontrivial_witness`: non-vacuity and graded non-commutativity witnesses on
   `ℝ × ℝ`.
+
+## References
+
+* Piotr Hajłasz, Armin Schikorra, *On the Gromov non-embedding theorem*, arXiv:2303.12960 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,7 +753,7 @@ theorem altExtDerivWithin_mul {N k l : ℕ} {s : Set E} {x : E}
     ← AltAlgebra.of_domDomCongr (show k + (l + 1) = k + l + 1 by omega), ← map_add]
   congr 1
   ext v
-  rw [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.domDomCongr_finCongr_apply,
+  rw [add_apply, ContinuousAlternatingMap.domDomCongr_finCongr_apply,
     ContinuousAlternatingMap.domDomCongr_finCongr_apply]
   exact extDerivWithin_wedge hs hφ hψ v
 

@@ -30,6 +30,11 @@ polynomial optimality and unitary equivariance.
   `Matrix.exists_monic_aeval_eq_arnoldiProj`, `Matrix.norm_arnoldiProj_eq_sInf_monic`,
   `Matrix.arnoldiProj_eq_zero_iff`, `Matrix.existsUnique_monic_aeval_eq_arnoldiProj`,
   `Matrix.arnoldiProj_one_eq_sub_rayleigh`, `Matrix.arnoldiProj_conj_unitary`.
+
+## References
+
+* Vance Faber, Jörg Liesen, Petr Tichý, *On the Forsythe conjecture*, arXiv:2209.14579 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ theorem pow_apply_mem_krylovSubspace_iff_krylovGrade_le [FiniteDimensional K V]
         congr 1
         ext x
         simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-        exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.1, j.2, hx⟩⟩
+        exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.val, j.isLt, hx⟩⟩
       rw [krylovGrade_def, heq, hspan]
       exact (finrank_range_le_card _).trans (Fintype.card_fin _).le
   · intro hk
@@ -195,7 +200,7 @@ theorem linearIndependent_pow_apply_of_le_krylovGrade [FiniteDimensional K V]
           rw [← h1, smul_smul, inv_mul_cancel₀ hne, one_smul]
         rw [heq]
         refine Submodule.smul_mem _ _ (Submodule.neg_mem _ (Submodule.sum_mem _ fun i _ ↦ ?_))
-        exact Submodule.smul_mem _ _ (f.pow_apply_mem_krylovSubspace v i.2)
+        exact Submodule.smul_mem _ _ (f.pow_apply_mem_krylovSubspace v i.isLt)
       have hle : f.krylovGrade v ≤ k :=
         (pow_apply_mem_krylovSubspace_iff_krylovGrade_le f v k).mp hpow_mem
       omega
@@ -432,7 +437,7 @@ theorem arnoldiProj_conj_unitary (A : Matrix I I 𝕜) (U : Matrix.unitaryGroup 
     (U : Matrix I I 𝕜).toEuclideanLin (A.arnoldiProj s v) =
       ((U : Matrix I I 𝕜) * A * star (U : Matrix I I 𝕜)).arnoldiProj s
         ((U : Matrix I I 𝕜).toEuclideanLin v) := by
-  set Um : Matrix I I 𝕜 := U.1
+  set Um : Matrix I I 𝕜 := U.val
   have hU_star : Um * star Um = 1 := Unitary.coe_mul_star_self U
   have hstar_U : star Um * Um = 1 := Unitary.coe_star_mul_self U
   have hU_inner : ∀ x y : EuclideanSpace 𝕜 I,

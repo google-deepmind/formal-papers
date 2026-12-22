@@ -199,9 +199,9 @@ theorem IsGeodesicSpace.subtype_of_isGeodesicallyConvex {X : Type*} [PseudoMetri
     IsGeodesicSpace C where
   exists_isGeodesicSegment x y := by
     classical
-    obtain ⟨γ, hγ⟩ := _root_.TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x.1 y.1
+    obtain ⟨γ, hγ⟩ := _root_.TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x.val y.val
     refine ⟨fun t ↦ if ht : t ∈ Icc (0 : ℝ) 1 then
-      ⟨γ t, isGeodesicallyConvex_iff.1 hC hγ x.2 y.2 t ht⟩ else x,
+      ⟨γ t, isGeodesicallyConvex_iff.1 hC hγ x.property y.property t ht⟩ else x,
       by simp only [left_mem_Icc.2 zero_le_one, dite_true]; exact Subtype.ext hγ.source,
       by simp only [right_mem_Icc.2 zero_le_one, dite_true]; exact Subtype.ext hγ.target,
       fun s hs t ht ↦ ?_⟩
@@ -212,7 +212,7 @@ theorem IsGeodesicSpace.subtype_of_isGeodesicallyConvex {X : Type*} [PseudoMetri
 theorem IsCATZeroSpace.subtype_of_isGeodesicallyConvex {X : Type*} [PseudoMetricSpace X]
     [IsCATZeroSpace X] {C : Set X} (hC : IsGeodesicallyConvex C) : IsCATZeroSpace C :=
   have : IsGeodesicSpace C := IsGeodesicSpace.subtype_of_isGeodesicallyConvex hC
-  _root_.TauCeti.IsCATZeroSpace.of_isometry (isometry_subtype_coe (s := C))
+  _root_.TauCeti.IsCATZeroSpace.of_isometry (isometry_subtypeVal (s := C))
 
 /-- Pulling back a geodesic structure along an isometry whose range is geodesically convex. -/
 theorem IsGeodesicSpace.of_isometry_isGeodesicallyConvex {X A : Type*} [PseudoMetricSpace X]

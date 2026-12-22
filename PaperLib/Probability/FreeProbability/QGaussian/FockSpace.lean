@@ -48,6 +48,7 @@ constructed in `PaperLib.Probability.FreeProbability.QGaussian.Operators`.
   positive definiteness of $P_q^{(n)}$ and boundedness of $q$-creation/annihilation operators.
 * Bożejko–Kümmerer–Speicher (1997), *$q$-Gaussian processes: non-commutative and classical
   aspects*, Comm. Math. Phys. 185: $q$-Fock space and $q$-Gaussian field operators.
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +69,7 @@ def finStrictPairs (n : ℕ) : Finset (Fin n × Fin n) :=
 
 /-- Inversion code $u(\sigma) : \mathrm{finStrictPairs}\,n \to \mathrm{Bool}$. -/
 def permInvCode {n : ℕ} (σ : Equiv.Perm (Fin n)) (p : finStrictPairs n) : Bool :=
-  decide (σ⁻¹ p.1.1 < σ⁻¹ p.1.2)
+  decide (σ⁻¹ p.val.1 < σ⁻¹ p.val.2)
 
 @[simp] lemma card_finStrictPairs (n : ℕ) : (finStrictPairs n).card = n * (n - 1) / 2 := by
   have heq : 2 * (finStrictPairs n).card = n * (n - 1) := by
@@ -147,11 +148,11 @@ lemma invCount_finInsertPerm {n : ℕ} (j : Fin (n + 1)) (τ : Equiv.Perm (Fin n
   · have hcardj :
         ((Finset.univ : Finset (Fin n)).filter fun x ↦ x.castSucc < j).card = (j : ℕ) := by
       have heq : ((Finset.univ : Finset (Fin n)).filter fun x ↦ x.castSucc < j) =
-          Finset.map ⟨fun y : Fin j ↦ ⟨y.1, lt_of_lt_of_le y.2 (Nat.lt_succ_iff.mp j.2)⟩,
+          Finset.map ⟨fun y : Fin j ↦ ⟨y.val, lt_of_lt_of_le y.isLt (Nat.lt_succ_iff.mp j.isLt)⟩,
             fun _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)⟩ Finset.univ := by
         ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Fin.lt_def, Fin.val_castSucc]
-        exact ⟨fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ by rw [← hy]; exact y.2⟩
+        exact ⟨fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ by rw [← hy]; exact y.isLt⟩
       rw [heq, Finset.card_map, Finset.card_fin]
     rw [← hcardj]
     refine Finset.card_bij (fun p hp ↦ τ (p.2.pred fun h0 ↦ by
@@ -352,8 +353,8 @@ private lemma walsh_fourier_perm_eq {E : Type*} [SeminormedAddCommGroup E] [Inne
       refine Finset.card_bij (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).1⟩)
         (fun p hp ↦ by simpa [permInvCode] using (Finset.mem_filter.mp hp).2)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h) fun q' hq' ↦
-          ⟨q'.1, Finset.mem_filter.mpr
-            ⟨q'.2, by simpa [permInvCode] using (Finset.mem_filter.mp hq').2⟩, rfl⟩
+          ⟨q'.val, Finset.mem_filter.mpr
+            ⟨q'.property, by simpa [permInvCode] using (Finset.mem_filter.mp hq').2⟩, rfl⟩
   calc
     (∑ σ, ∑ τ, (q : ℂ) ^ PaperLib.Equiv.Perm.invCount (σ⁻¹ * τ) * ⟪v σ, v τ⟫_ℂ).re
       = ∑ σ, ∑ τ, q ^ PaperLib.Equiv.Perm.invCount (σ⁻¹ * τ) * (⟪v σ, v τ⟫_ℂ).re := by
@@ -750,7 +751,7 @@ private lemma inner_toLp_ofReal {H : Type u} [NormedAddCommGroup H] [InnerProduc
     ⟪WithLp.toLp 2 (TauCeti.Complexification.ofReal f),
       WithLp.toLp 2 (TauCeti.Complexification.ofReal g)⟫_ℂ = (⟪f, g⟫_ℝ : ℂ) := by
   apply Complex.ext <;>
-    simp [WithLp.complexification_re_inner, WithLp.complexification_im_inner]
+    simp
 
 /-- Clamped deformation parameter $\mathrm{clamp}_{[-1,1]}(q) = \max(-1, \min(1, q))$. -/
 @[expose] def qClamp (q : ℝ) : ℝ := max (-1) (min 1 q)

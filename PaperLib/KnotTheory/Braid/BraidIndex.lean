@@ -246,7 +246,7 @@ private theorem coeff_homflyMirrorEquiv_eq_zero_iff {R : Type*} [CommRing R]
   have haux : ∀ Q : LaurentPolynomial (LaurentPolynomial R), ∀ i : ℤ,
       Q.coeff (-i) = 0 → (KnotTheory.homflyMirrorEquiv R Q).coeff i = 0 := fun Q i h ↦ by
     ext k; rw [KnotTheory.coeff_homflyMirrorEquiv, h, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply, mul_zero]
+      zero_apply, mul_zero]
   refine ⟨fun h ↦ ?_, haux P j⟩
   have h' := haux (KnotTheory.homflyMirrorEquiv R P) (-j) (by rwa [neg_neg])
   rwa [KnotTheory.homflyMirrorEquiv_apply_apply] at h'
@@ -496,19 +496,19 @@ private def mortonBand (K : Type*) [Field K] (m : ℕ) :
   carrier := {Q | ∀ k : ℤ, (m : ℤ) < k.natAbs → Q.coeff k = 0}
   zero_mem' _ _ := by simp
   add_mem' {p q} hp hq k hk := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp k hk, hq k hk, add_zero]
+    rw [AddMonoidAlgebra.coeff_add, add_apply, hp k hk, hq k hk, add_zero]
   smul_mem' c p hp k hk := by rw [smul_eq_C_mul, coeff_C_mul, hp k hk, mul_zero]
 
 private theorem T_mul_mem_mortonBand (K : Type*) [Field K] {m : ℕ} (s : ℤ)
     {Q : LaurentPolynomial (LaurentPolynomial K)}
     (hs : s.natAbs ≤ 1) (hQ : Q ∈ mortonBand K m) :
     T s * Q ∈ mortonBand K (m + 1) := fun k hk ↦ by
-  rw [coeff_T_mul]; exact hQ (k - s) (by omega)
+  rw [T_mul, coeff_mul_T]; exact hQ (k - s) (by omega)
 
 private theorem homflyUnknot_mem_mortonBand_one (K : Type*) [Field K] :
     homflyUnknot K ∈ mortonBand K 1 := fun k hk ↦ by
   rw [homflyUnknot_def, sub_mul, mul_comm (T 1), mul_comm (T (-1)),
-    AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul, coeff_C_mul, T_apply, T_apply]
+    AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C_mul, coeff_C_mul, T_apply, T_apply]
   split_ifs <;> [omega; omega; omega; simp]
 
 private theorem homflyUnknot_mul_mem_mortonBand (K : Type*) [Field K] {m : ℕ}
@@ -590,7 +590,7 @@ theorem coeff_homfly_eq_zero_of_lt (K : Type*) [Field K] (β : MarkovBraid) {k :
     (hk : k < -writhe β - strands β) : (β.homfly K).coeff k = 0 := by
   rcases β with ⟨n, g⟩; rw [writhe_mk, strands_mk] at hk
   have hmem := T_writhe_mul_homfly_mem_mortonBand K n g (k + BraidGroup.writhe g) (by omega)
-  rwa [coeff_T_mul, add_sub_cancel_right] at hmem
+  rwa [T_mul, coeff_mul_T, add_sub_cancel_right] at hmem
 
 /-- **Morton's upper $a$-support bound for unreduced HOMFLY**: every $a$-exponent strictly above
 $-w(\beta) + s(\beta)$ has coefficient zero in $\widetilde{P}_K(\beta)$. -/
@@ -598,7 +598,7 @@ theorem coeff_homfly_eq_zero_of_gt (K : Type*) [Field K] (β : MarkovBraid) {k :
     (hk : -writhe β + strands β < k) : (β.homfly K).coeff k = 0 := by
   rcases β with ⟨n, g⟩; rw [writhe_mk, strands_mk] at hk
   have hmem := T_writhe_mul_homfly_mem_mortonBand K n g (k + BraidGroup.writhe g) (by omega)
-  rwa [coeff_T_mul, add_sub_cancel_right] at hmem
+  rwa [T_mul, coeff_mul_T, add_sub_cancel_right] at hmem
 
 /-- Coefficient of $a^j$ in `homflyUnknot K * P`: multiplying by the unknot HOMFLY factor
 $(a - a^{-1}) z^{-1}$ yields $z^{-1} P_{j - 1} - z^{-1} P_{j + 1}$. -/
@@ -607,8 +607,8 @@ theorem coeff_homflyUnknot_mul (K : Type*) [Field K]
     (homflyUnknot K * P).coeff j = T (-1) * P.coeff (j - 1) - T (-1) * P.coeff (j + 1) := by
   have heq : homflyUnknot K * P = C (T (-1)) * (T 1 * P) - C (T (-1)) * (T (-1) * P) := by
     rw [homflyUnknot_def]; ring
-  rw [heq, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul, coeff_C_mul,
-    coeff_T_mul, coeff_T_mul, sub_neg_eq_add]
+  rw [heq, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C_mul, coeff_C_mul,
+    T_mul 1 P, coeff_mul_T, T_mul (-1) P, coeff_mul_T, sub_neg_eq_add]
 
 /-- **Morton's lower bound on the minimum HOMFLY $a$-exponent**:
 $-w(\beta) - (s(\beta) - 1) \le E_{\min}^K(\beta)$. -/
@@ -732,22 +732,22 @@ section ClassicalBraidIndices
 open TauCeti.BraidGroup BraidGroup _root_.LaurentPolynomial
 private theorem coeff_twoStrand_three (K : Type*) [Field K] (k : ℤ) :
     ((twoStrand 3).reducedHomfly K).coeff k =
-      (if -2 = k then T 2 else 0) + (if -2 = k then 2 else 0) - (if -4 = k then 1 else 0) := by
-  rw [reducedHomfly_twoStrand_three, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_comm (T (-2)), coeff_C_mul,
+      (if k = -2 then T 2 else 0) + (if k = -2 then 2 else 0) - (if k = -4 then 1 else 0) := by
+  rw [reducedHomfly_twoStrand_three, AddMonoidAlgebra.coeff_sub, sub_apply,
+    AddMonoidAlgebra.coeff_add, add_apply, mul_comm (T (-2)), coeff_C_mul,
     show (2 : LaurentPolynomial (LaurentPolynomial K)) = C 2 from rfl, coeff_C_mul,
     T_apply, T_apply]
   split_ifs <;> simp
 
 private theorem coeff_figureEightBraid (K : Type*) [Field K] (k : ℤ) :
     (figureEightBraid.reducedHomfly K).coeff k =
-      (if 2 = k then 1 else 0) + (if -2 = k then 1 else 0) -
+      (if k = 2 then 1 else 0) + (if k = -2 then 1 else 0) -
         (if k = 0 then T 2 else 0) - (if k = 0 then 1 else 0) := by
   rw [reducedHomfly_figureEightBraid,
     show (T 2 + T (-2) - C (T 2) - 1 : LaurentPolynomial (LaurentPolynomial K)) =
       T 2 + T (-2) - C (T 2) - C 1 by rw [map_one],
-    AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, T_apply, T_apply, C_apply, C_apply]
+    AddMonoidAlgebra.coeff_sub, sub_apply, AddMonoidAlgebra.coeff_sub, sub_apply,
+    AddMonoidAlgebra.coeff_add, add_apply, T_apply, T_apply, C_apply, C_apply]
 
 /-- Every two-strand braid `twoStrand m` has `2` strands. -/
 @[simp] theorem strands_twoStrand (m : ℤ) : strands (twoStrand m) = 2 := by

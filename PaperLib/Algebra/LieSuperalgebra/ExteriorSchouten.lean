@@ -62,6 +62,11 @@ characterizes the canonical Schouten–Nijenhuis bracket on the exterior algebra
   `ExteriorAlgebra.schoutenBracket_eq_zero_iff`,
   `ExteriorAlgebra.schoutenBracket_derivation_self_eq_zero`,
   `ExteriorAlgebra.schoutenBracket_derivation_polynomial_ne_zero`.
+
+## References
+
+* Kentaro Mikami, Tadayoshi Mizutani, Hajime Sato, *Poisson-like cohomologies associated with
+  some Lie superalgebras*, arXiv:2306.17409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,16 +516,14 @@ theorem schoutenBracket_ιMulti_mul_ιMulti {r s : ℕ} (X : Fin (r + 1) → L) 
           (-1 : R) ^ (1 * (r + 1)) •
             ((ExteriorAlgebra.ι R ⁅X i, Matrix.vecTail Y j⁆ * ιMulti R r (X ∘ i.succAbove)) *
               ExteriorAlgebra.ι R (Y 0)) := by
-        refine ExteriorAlgebra.mul_comm_of_mem_exteriorPower ?_ ?_
-        · rw [_root_.ExteriorAlgebra.exteriorPower, pow_one]
-          exact LinearMap.mem_range_self _ _
-        · have h1 : ExteriorAlgebra.ι R ⁅X i, Matrix.vecTail Y j⁆ ∈ ⋀[R]^1 L := by
-            rw [_root_.ExteriorAlgebra.exteriorPower, pow_one]
-            exact LinearMap.mem_range_self _ _
-          have h2 : ιMulti R r (X ∘ i.succAbove) ∈ ⋀[R]^r L :=
-            ιMulti_mem_exteriorPower R L r _
-          have hm := SetLike.mul_mem_graded h1 h2
-          rwa [Nat.add_comm 1 r] at hm
+        have h1 : ExteriorAlgebra.ι R (Y 0) * ExteriorAlgebra.ι R ⁅X i, Matrix.vecTail Y j⁆ =
+            -(ExteriorAlgebra.ι R ⁅X i, Matrix.vecTail Y j⁆ * ExteriorAlgebra.ι R (Y 0)) :=
+          eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap _ _)
+        rw [← mul_assoc, h1, neg_mul, mul_assoc,
+          ExteriorAlgebra.ι_mul_ιMulti_anticomm R (Y 0) (X ∘ i.succAbove), Units.smul_def,
+          ← Int.cast_smul_eq_zsmul R, mul_smul_comm, ← neg_smul, ← mul_assoc]
+        congr 1
+        simp [one_mul, pow_succ]
       rw [hcomm, smul_mul_assoc, mul_assoc _ (ExteriorAlgebra.ι R (Y 0)),
         ι_mul_ιMulti_succAbove R L Y j, smul_smul, Units.smul_def,
         ← Int.cast_smul_eq_zsmul R, smul_smul]

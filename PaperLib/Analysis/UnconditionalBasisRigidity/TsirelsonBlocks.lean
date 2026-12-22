@@ -143,15 +143,15 @@ theorem sum_tENorm_le_twelve_mul_tENorm_sum {N : ℕ} (hN : 1 ≤ N)
         exact ⟨i₀, Finset.mem_filter.2 ⟨hi₀I, ⟨n₀, Finset.mem_filter.2 ⟨hn₀, hn₀, rfl⟩⟩⟩⟩
       let k := I'.card
       let eqv : Fin k ≃ I' := (Fintype.equivFinOfCardEq (by simp [k])).symm
-      let E' : Fin k → Finset ℕ := fun j ↦ E (eqv j).1
-      let g' : Fin k → ℕ → ℝ := fun j ↦ Tsirelson.restrict (E' j) (f' (eqv j).1)
+      let E' : Fin k → Finset ℕ := fun j ↦ E (eqv j).val
+      let g' : Fin k → ℕ → ℝ := fun j ↦ Tsirelson.restrict (E' j) (f' (eqv j).val)
       have hk_le_N : k ≤ N := by simpa [k] using Finset.card_le_univ I'
-      have hE'_sub (j : Fin k) : E' j ⊆ S' (eqv j).1 := fun n hn ↦ by
+      have hE'_sub (j : Fin k) : E' j ⊆ S' (eqv j).val := fun n hn ↦ by
         obtain ⟨hnU, hnU', hpeq⟩ := Finset.mem_filter.1 hn
         have := (Finset.mem_filter.1 (hpick_spec n hnU').1).2
         rwa [hpeq] at this
       have hE'_adm : IsModAdmissible E' := by
-        refine ⟨Finset.Nonempty.card_pos hI'_ne, fun j ↦ (Finset.mem_filter.1 (eqv j).2).2,
+        refine ⟨Finset.Nonempty.card_pos hI'_ne, fun j ↦ (Finset.mem_filter.1 (eqv j).property).2,
           fun j n hn ↦ hk_le_N.trans (Finset.mem_filter.1 (Finset.mem_inter.1 (hE'_sub j hn)).2).2,
           fun j₁ j₂ hjne ↦ ?_⟩
         dsimp only; rw [Finset.disjoint_left]; intro n h1 h2
@@ -159,11 +159,11 @@ theorem sum_tENorm_le_twelve_mul_tENorm_sum {N : ℕ} (hN : 1 ≤ N)
         obtain ⟨_, hnU2, hp2⟩ := Finset.mem_filter.1 h2
         exact hjne (eqv.injective (Subtype.ext (hp1.symm.trans hp2)))
       have hg'_M (j : Fin k) : MPlus (g' j) (E' j) := by
-        have hK : KPlus (f' (eqv j).1) (S' (eqv j).1) :=
-          (hf (eqv j).1).restrict (Finset.mem_filter.1 (Finset.mem_filter.1 (eqv j).2).1).2
-        have hEq : S' (eqv j).1 ∩ E' j = E' j := Finset.inter_eq_right.2 (hE'_sub j)
-        have hne : (S' (eqv j).1 ∩ E' j).Nonempty := by
-          rw [hEq]; exact (Finset.mem_filter.1 (eqv j).2).2
+        have hK : KPlus (f' (eqv j).val) (S' (eqv j).val) :=
+          (hf (eqv j).val).restrict (Finset.mem_filter.1 (Finset.mem_filter.1 (eqv j).property).1).2
+        have hEq : S' (eqv j).val ∩ E' j = E' j := Finset.inter_eq_right.2 (hE'_sub j)
+        have hne : (S' (eqv j).val ∩ E' j).Nonempty := by
+          rw [hEq]; exact (Finset.mem_filter.1 (eqv j).property).2
         have hres := hK.restrict hne
         rw [hEq] at hres
         exact hres.mPlus
@@ -428,37 +428,37 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
           obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 hi
           exact ⟨r, Finset.mem_filter.2 ⟨Finset.mem_univ r, (Finset.mem_filter.1 hr).1⟩⟩
         let rmin : B → Fin (k - 1) := fun i ↦
-          let r0 := (Finset.univ.filter fun r : Fin k ↦ i.1 ∈ I r).min' (hneR i.1 i.2)
-          ⟨r0.1, by
-            obtain ⟨r1, _, hr1⟩ := Finset.mem_biUnion.1 i.2
+          let r0 := (Finset.univ.filter fun r : Fin k ↦ i.val ∈ I r).min' (hneR i.val i.property)
+          ⟨r0.val, by
+            obtain ⟨r1, _, hr1⟩ := Finset.mem_biUnion.1 i.property
             obtain ⟨hr1I, r2, hr2ne, hr2I⟩ := Finset.mem_filter.1 hr1
             have hle1 : r0 ≤ r1 :=
               Finset.min'_le _ r1 (Finset.mem_filter.2 ⟨Finset.mem_univ _, hr1I⟩)
             have hle2 : r0 ≤ r2 :=
               Finset.min'_le _ r2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, hr2I⟩)
-            have hlt : r0.1 < max r1.1 r2.1 := by
-              have hne : r1.1 ≠ r2.1 := fun h ↦ hr2ne (Fin.ext h.symm)
-              have : r0.1 ≤ r1.1 := hle1
-              have : r0.1 ≤ r2.1 := hle2
+            have hlt : r0.val < max r1.val r2.val := by
+              have hne : r1.val ≠ r2.val := fun h ↦ hr2ne (Fin.ext h.symm)
+              have : r0.val ≤ r1.val := hle1
+              have : r0.val ≤ r2.val := hle2
               omega
-            have hmaxlt : max r1.1 r2.1 < k := max_lt r1.2 r2.2
+            have hmaxlt : max r1.val r2.val < k := max_lt r1.isLt r2.isLt
             omega⟩
         have hinj : Function.Injective rmin := by
           intro i₁ i₂ hEq
           by_contra hne
-          have hval : (rmin i₁).1 = (rmin i₂).1 := congrArg Fin.val hEq
-          have hlt_or : i₁.1 < i₂.1 ∨ i₂.1 < i₁.1 :=
+          have hval : (rmin i₁).val = (rmin i₂).val := congrArg Fin.val hEq
+          have hlt_or : i₁.val < i₂.val ∨ i₂.val < i₁.val :=
             lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h))
-          have hcontr : ∀ u v : B, u.1 < v.1 → (rmin u).1 = (rmin v).1 → False := by
+          have hcontr : ∀ u v : B, u.val < v.val → (rmin u).val = (rmin v).val → False := by
             intro u v huv hrm
-            let R_a := Finset.univ.filter fun r : Fin k ↦ u.1 ∈ I r
-            let R_b := Finset.univ.filter fun r : Fin k ↦ v.1 ∈ I r
-            let ra := R_a.min' (hneR u.1 u.2)
-            let rb := R_b.min' (hneR v.1 v.2)
+            let R_a := Finset.univ.filter fun r : Fin k ↦ u.val ∈ I r
+            let R_b := Finset.univ.filter fun r : Fin k ↦ v.val ∈ I r
+            let ra := R_a.min' (hneR u.val u.property)
+            let rb := R_b.min' (hneR v.val v.property)
             have hrab : ra = rb := Fin.ext hrm
-            obtain ⟨r1, _, hr1⟩ := Finset.mem_biUnion.1 u.2
+            obtain ⟨r1, _, hr1⟩ := Finset.mem_biUnion.1 u.property
             obtain ⟨hr1I, r2, hr2ne, hr2I⟩ := Finset.mem_filter.1 hr1
-            have hex_gt : ∃ r' : Fin k, ra < r' ∧ u.1 ∈ I r' := by
+            have hex_gt : ∃ r' : Fin k, ra < r' ∧ u.val ∈ I r' := by
               by_cases h1 : ra < r1
               · exact ⟨r1, h1, hr1I⟩
               · have hle1 : ra ≤ r1 :=
@@ -469,12 +469,12 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
                 exact ⟨r2, lt_of_le_of_ne hle2 (hEq1 ▸ hr2ne.symm), hr2I⟩
             obtain ⟨r', hlt', haI'⟩ := hex_gt
             obtain ⟨x, hxE', hxa⟩ := (Finset.mem_filter.1 haI').2
-            have hbI : v.1 ∈ I ra :=
-              hrab ▸ (Finset.mem_filter.1 (Finset.min'_mem R_b (hneR v.1 v.2))).2
+            have hbI : v.val ∈ I ra :=
+              hrab ▸ (Finset.mem_filter.1 (Finset.min'_mem R_b (hneR v.val v.property))).2
             obtain ⟨y, hyE, hyb⟩ := (Finset.mem_filter.1 hbI).2
             have hyx : y < x := hE.lt_of_lt hlt' hyE hxE'
-            have hxb : x ≤ b u.1 := hw_le u.1 x hxa
-            have hby : b u.1 < y := hw_gt huv y hyb
+            have hxb : x ≤ b u.val := hw_le u.val x hxa
+            have hby : b u.val < y := hw_gt huv y hyb
             omega
           rcases hlt_or with h | h
           · exact hcontr i₁ i₂ h hval
@@ -490,7 +490,7 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
         have hS0 (r : Fin k) : S r = ∅ := by
           by_contra hne
           have hmem : r ∈ R_ne :=
-            Finset.mem_filter.2 ⟨Finset.mem_univ r, Finset.nonempty_iff_ne_empty.2 hne⟩
+            Finset.mem_filter.2 ⟨Finset.mem_univ r, Finset.ne_empty_iff_nonempty.1 hne⟩
           rw [hR0] at hmem; exact Finset.notMem_empty r hmem
         have hBloc0 (r : Fin k) : B_loc r = ∅ := by
           ext i; simp only [Finset.notMem_empty, iff_false]
@@ -505,8 +505,8 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
       · let eqR : Fin R_ne.card ≃ R_ne := (Fintype.equivFinOfCardEq (by simp)).symm
         let eqB : Fin B.card ≃ B := (Fintype.equivFinOfCardEq (by simp)).symm
         let Fsets : Fin K → Finset ℕ :=
-          Fin.append (fun j ↦ (S (eqR j).1).image fun i ↦ 2 * b i)
-            (fun j ↦ {2 * b (eqB j).1})
+          Fin.append (fun j ↦ (S (eqR j).val).image fun i ↦ 2 * b i)
+            (fun j ↦ {2 * b (eqB j).val})
         have hK_le : K ≤ 2 * k := by
           have hR_le : R_ne.card ≤ k := by simpa using Finset.card_le_univ R_ne
           have := hE.one_le
@@ -517,30 +517,30 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
             exact Finset.image_subset_image fun i hi ↦
               (Finset.mem_filter.1 (Finset.mem_filter.1 hi).1).1
           · simp only [Fsets, Fin.append_right]
-            obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j).2
+            obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j).property
             exact Finset.singleton_subset_iff.2 (Finset.mem_image.2
-              ⟨(eqB j).1, (Finset.mem_filter.1 (Finset.mem_filter.1 hr).1).1, rfl⟩)
+              ⟨(eqB j).val, (Finset.mem_filter.1 (Finset.mem_filter.1 hr).1).1, rfl⟩)
         have hF_ge : ∀ idx : Fin K, ∀ n ∈ Fsets idx, K ≤ n := fun idx n hn ↦ by
           have hge2k : 2 * k ≤ n := by
             refine Fin.addCases (fun j hn' ↦ ?_) (fun j hn' ↦ ?_) idx hn
             · simp only [Fsets, Fin.append_left] at hn'
               obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hn'
               obtain ⟨x, hxE, hxw⟩ := (Finset.mem_filter.1 (Finset.mem_filter.1 hi).1).2
-              have hkx := hE.le_of_mem (eqR j).1 hxE
+              have hkx := hE.le_of_mem (eqR j).val hxE
               have hxb := hw_le i x hxw
               omega
             · simp only [Fsets, Fin.append_right, Finset.mem_singleton] at hn'
-              obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j).2
+              obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j).property
               obtain ⟨x, hxE, hxw⟩ := (Finset.mem_filter.1 (Finset.mem_filter.1 hr).1).2
               have hkx := hE.le_of_mem r hxE
-              have hxb := hw_le (eqB j).1 x hxw
+              have hxb := hw_le (eqB j).val x hxw
               omega
           omega
         have hF_adm : IsModAdmissible Fsets := by
           refine ⟨by omega, fun idx ↦ ?_, hF_ge, fun idx₁ idx₂ hne ↦ ?_⟩
           · refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) idx
             · simp only [Fsets, Fin.append_left]
-              exact ((Finset.mem_filter.1 (eqR j).2).2).image _
+              exact ((Finset.mem_filter.1 (eqR j).property).2).image _
             · simp only [Fsets, Fin.append_right]; exact Finset.singleton_nonempty _
           · refine Fin.addCases
               (fun j₁ ↦ Fin.addCases
@@ -551,20 +551,20 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
                   obtain ⟨i₂, hi₂, hEq⟩ := Finset.mem_image.1 h2
                   have hiEq : i₁ = i₂ := hb_mono.injective (by omega)
                   subst hiEq
-                  have hrne : (eqR j₁).1 ≠ (eqR j₂).1 := fun h ↦
+                  have hrne : (eqR j₁).val ≠ (eqR j₂).val := fun h ↦
                     hne' (congrArg (Fin.castAdd B.card) (eqR.injective (Subtype.ext h)))
-                  exact (Finset.mem_filter.1 hi₁).2 (eqR j₂).1 hrne.symm
+                  exact (Finset.mem_filter.1 hi₁).2 (eqR j₂).val hrne.symm
                     (Finset.mem_filter.1 hi₂).1)
                 (fun j₂ _ ↦ by
                   simp only [Fsets, Fin.append_left, Fin.append_right,
                     Finset.disjoint_singleton_right]
                   intro hmem
                   obtain ⟨i₁, hi₁, hEq⟩ := Finset.mem_image.1 hmem
-                  have hiEq : i₁ = (eqB j₂).1 := hb_mono.injective (by omega)
+                  have hiEq : i₁ = (eqB j₂).val := hb_mono.injective (by omega)
                   subst hiEq
-                  obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j₂).2
+                  obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j₂).property
                   obtain ⟨hrI, r', hr'ne, hr'I⟩ := Finset.mem_filter.1 hr
-                  by_cases heq : r = (eqR j₁).1
+                  by_cases heq : r = (eqR j₁).val
                   · exact (Finset.mem_filter.1 hi₁).2 r' (heq ▸ hr'ne) hr'I
                   · exact (Finset.mem_filter.1 hi₁).2 r heq hrI) idx₂)
               (fun j₁ ↦ Fin.addCases
@@ -573,17 +573,17 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
                     Finset.disjoint_singleton_left]
                   intro hmem
                   obtain ⟨i₂, hi₂, hEq⟩ := Finset.mem_image.1 hmem
-                  have hiEq : i₂ = (eqB j₁).1 := hb_mono.injective (by omega)
+                  have hiEq : i₂ = (eqB j₁).val := hb_mono.injective (by omega)
                   subst hiEq
-                  obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j₁).2
+                  obtain ⟨r, _, hr⟩ := Finset.mem_biUnion.1 (eqB j₁).property
                   obtain ⟨hrI, r', hr'ne, hr'I⟩ := Finset.mem_filter.1 hr
-                  by_cases heq : r = (eqR j₂).1
+                  by_cases heq : r = (eqR j₂).val
                   · exact (Finset.mem_filter.1 hi₂).2 r' (heq ▸ hr'ne) hr'I
                   · exact (Finset.mem_filter.1 hi₂).2 r heq hrI)
                 (fun j₂ hne' ↦ by
                   simp only [Fsets, Fin.append_right, Finset.disjoint_singleton]
                   intro hEq
-                  have hiEq : (eqB j₁).1 = (eqB j₂).1 := hb_mono.injective (by omega)
+                  have hiEq : (eqB j₁).val = (eqB j₂).val := hb_mono.injective (by omega)
                   exact hne' (congrArg (Fin.natAdd R_ne.card)
                     (eqB.injective (Subtype.ext hiEq)))) idx₂)
               idx₁ hne
@@ -701,25 +701,26 @@ theorem tENorm_block_sum_le {N : ℕ} {w : Fin N → ℕ → ℝ} {b : Fin N →
 theorem kPlus_subst_blocks {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p)
     {g : Fin M → ℕ → ℝ} {T : Fin M → Finset ℕ}
     (hg : ∀ r, KPlus (g r) (T r))
-    (hT : ∀ r, T r ⊆ Finset.Ico (p r.1) (p (r.1 + 1)))
+    (hT : ∀ r, T r ⊆ Finset.Ico (p r.val) (p (r.val + 1)))
     {f : ℕ → ℝ} {S : Finset ℕ} (hf : KPlus f S)
-    (hSsub : S ⊆ Finset.univ.image fun r : Fin M ↦ p r.1) :
-    KPlus (fun j ↦ ∑ r : Fin M, f (p r.1) * g r j)
-      ((Finset.univ.filter fun r : Fin M ↦ p r.1 ∈ S).biUnion T) := by
+    (hSsub : S ⊆ Finset.univ.image fun r : Fin M ↦ p r.val) :
+    KPlus (fun j ↦ ∑ r : Fin M, f (p r.val) * g r j)
+      ((Finset.univ.filter fun r : Fin M ↦ p r.val ∈ S).biUnion T) := by
   classical
   obtain ⟨d, hfd⟩ := hf
   induction hfd with
   | single d x hx =>
     obtain ⟨r₀, _, hr₀⟩ := Finset.mem_image.1 (hSsub (Finset.mem_singleton_self x))
-    have hEqF : (fun j ↦ ∑ r : Fin M, (if p r.1 = x then (1 : ℝ) else 0) * g r j) = g r₀ := by
+    have hEqF : (fun j ↦ ∑ r : Fin M, (if p r.val = x then (1 : ℝ) else 0) * g r j) = g r₀ := by
       ext j
       rw [Finset.sum_eq_single r₀]
       · simp [hr₀]
       · intro r _ hne
-        have : p r.1 ≠ x := fun h ↦ hne (Fin.ext (hp.injective (h.trans hr₀.symm)))
+        have : p r.val ≠ x := fun h ↦ hne (Fin.ext (hp.injective (h.trans hr₀.symm)))
         simp [this]
       · intro h; exact absurd (Finset.mem_univ r₀) h
-    have hEqS : (Finset.univ.filter fun r : Fin M ↦ p r.1 ∈ ({x} : Finset ℕ)).biUnion T = T r₀ := by
+    have hEqS : (Finset.univ.filter fun r : Fin M ↦ p r.val ∈ ({x} : Finset ℕ)).biUnion T =
+        T r₀ := by
       ext j
       simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, Finset.mem_singleton,
         true_and]
@@ -727,10 +728,10 @@ theorem kPlus_subst_blocks {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p)
         fun hj ↦ ⟨r₀, hr₀, hj⟩⟩
     rw [hEqF, hEqS]; exact hg r₀
   | @avg d k f S hS hfm ih =>
-    have hsub_i (i : Fin k) : S i ⊆ Finset.univ.image fun r : Fin M ↦ p r.1 := fun x hx ↦
+    have hsub_i (i : Fin k) : S i ⊆ Finset.univ.image fun r : Fin M ↦ p r.val := fun x hx ↦
       hSsub (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, hx⟩)
-    let U (i : Fin k) : Finset ℕ := (Finset.univ.filter fun r : Fin M ↦ p r.1 ∈ S i).biUnion T
-    let F (i : Fin k) (j : ℕ) : ℝ := ∑ r : Fin M, f i (p r.1) * g r j
+    let U (i : Fin k) : Finset ℕ := (Finset.univ.filter fun r : Fin M ↦ p r.val ∈ S i).biUnion T
+    let F (i : Fin k) (j : ℕ) : ℝ := ∑ r : Fin M, f i (p r.val) * g r j
     have hUadm : IsAdmissible U := by
       refine (isAdmissible_iff U).2 ⟨hS.one_le, fun i ↦ ?_, fun i j hj ↦ ?_,
         fun hij a ha b hb ↦ ?_⟩
@@ -743,21 +744,21 @@ theorem kPlus_subst_blocks {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p)
         exact (hS.le_of_mem i (Finset.mem_filter.1 hr).2).trans (Finset.mem_Ico.1 (hT r hjT)).1
       · obtain ⟨r₁, hr₁, haT⟩ := Finset.mem_biUnion.1 ha
         obtain ⟨r₂, hr₂, hbT⟩ := Finset.mem_biUnion.1 hb
-        have hlt_p : p r₁.1 < p r₂.1 :=
+        have hlt_p : p r₁.val < p r₂.val :=
           hS.lt_of_lt hij (Finset.mem_filter.1 hr₁).2 (Finset.mem_filter.1 hr₂).2
-        have hr_lt : r₁.1 < r₂.1 := hp.lt_iff_lt.1 hlt_p
-        have ha_lt : a < p (r₁.1 + 1) := (Finset.mem_Ico.1 (hT r₁ haT)).2
-        have hle_p : p (r₁.1 + 1) ≤ p r₂.1 := hp.monotone (Nat.succ_le_of_lt hr_lt)
-        have hb_ge : p r₂.1 ≤ b := (Finset.mem_Ico.1 (hT r₂ hbT)).1
+        have hr_lt : r₁.val < r₂.val := hp.lt_iff_lt.1 hlt_p
+        have ha_lt : a < p (r₁.val + 1) := (Finset.mem_Ico.1 (hT r₁ haT)).2
+        have hle_p : p (r₁.val + 1) ≤ p r₂.val := hp.monotone (Nat.succ_le_of_lt hr_lt)
+        have hb_ge : p r₂.val ≤ b := (Finset.mem_Ico.1 (hT r₂ hbT)).1
         omega
-    have hEqF : (fun j ↦ ∑ r : Fin M, ((1 / 2 : ℝ) * ∑ i : Fin k, f i (p r.1)) * g r j) =
+    have hEqF : (fun j ↦ ∑ r : Fin M, ((1 / 2 : ℝ) * ∑ i : Fin k, f i (p r.val)) * g r j) =
         fun j ↦ (1 / 2 : ℝ) * ∑ i : Fin k, F i j := by
       ext j; simp only [F, Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have hEqU : (Finset.univ.filter fun r : Fin M ↦ p r.1 ∈ Finset.univ.biUnion S).biUnion T =
+    have hEqU : (Finset.univ.filter fun r : Fin M ↦ p r.val ∈ Finset.univ.biUnion S).biUnion T =
         Finset.univ.biUnion U := by
       ext j; simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, U]
       exact ⟨fun ⟨r, ⟨i, hi⟩, hj⟩ ↦ ⟨i, r, hi, hj⟩, fun ⟨i, r, hi, hj⟩ ↦ ⟨r, ⟨i, hi⟩, hj⟩⟩
@@ -769,27 +770,27 @@ theorem kPlus_subst_blocks {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p)
 theorem tENorm_lump_le {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p) (hp0 : 1 ≤ p 0)
     {C : ℝ} {y : ℕ → ℝ} (hy : ∀ n, 0 ≤ y n)
     (hl1 : ∀ r : Fin M,
-      ENNReal.ofReal (∑ j ∈ Finset.Ico (p r.1) (p (r.1 + 1)), y j) ≤
-        ENNReal.ofReal C * tENorm (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y)) :
+      ENNReal.ofReal (∑ j ∈ Finset.Ico (p r.val) (p (r.val + 1)), y j) ≤
+        ENNReal.ofReal C * tENorm (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y)) :
     tENorm (fun n ↦ ∑ r : Fin M,
-        if n = p r.1 then ∑ j ∈ Finset.Ico (p r.1) (p (r.1 + 1)), y j else 0) ≤
+        if n = p r.val then ∑ j ∈ Finset.Ico (p r.val) (p (r.val + 1)), y j else 0) ≤
       ENNReal.ofReal C * tENorm (Tsirelson.restrict (Finset.Ico (p 0) (p M)) y) := by
   classical
   let w : ℕ → ℝ := fun n ↦ ∑ r : Fin M,
-    if n = p r.1 then ∑ j ∈ Finset.Ico (p r.1) (p (r.1 + 1)), y j else 0
+    if n = p r.val then ∑ j ∈ Finset.Ico (p r.val) (p (r.val + 1)), y j else 0
   have hw0 : w 0 = 0 := Finset.sum_eq_zero fun r _ ↦ by
-    have : 1 ≤ p r.1 := hp0.trans (hp.monotone (Nat.zero_le r.1)); split_ifs <;> [omega; rfl]
+    have : 1 ≤ p r.val := hp0.trans (hp.monotone (Nat.zero_le r.val)); split_ifs <;> [omega; rfl]
   have hw_nonneg : ∀ n, 0 ≤ w n := fun n ↦ Finset.sum_nonneg fun r _ ↦ by
     split_ifs <;> [exact Finset.sum_nonneg fun _ _ ↦ hy _; exact le_rfl]
   rw [tENorm_eq_iSup_kPlus hw0 hw_nonneg]
   refine iSup_le fun f ↦ iSup_le fun S ↦ iSup_le fun hf ↦ ?_
-  let P := Finset.univ.image fun r : Fin M ↦ p r.1
+  let P := Finset.univ.image fun r : Fin M ↦ p r.val
   by_cases hne : (S ∩ P).Nonempty
   · have hf' := hf.restrict hne
     let S' := S ∩ P
     let f' := Tsirelson.restrict P f
     have hsum_eq : ∑ n ∈ S, f n * w n =
-        ∑ r : Fin M, f' (p r.1) * ∑ j ∈ Finset.Ico (p r.1) (p (r.1 + 1)), y j := by
+        ∑ r : Fin M, f' (p r.val) * ∑ j ∈ Finset.Ico (p r.val) (p (r.val + 1)), y j := by
       have h1 : ∑ n ∈ S, f n * w n = ∑ n ∈ S', f' n * w n := by
         calc ∑ n ∈ S, f n * w n
             = ∑ n ∈ S', f n * w n := by
@@ -807,36 +808,37 @@ theorem tENorm_lump_le {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p) (hp0 : 1 
       conv_lhs => simp only [w, Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hmem : p r.1 ∈ S'
-      · rw [Finset.sum_eq_single (p r.1)]
+      by_cases hmem : p r.val ∈ S'
+      · rw [Finset.sum_eq_single (p r.val)]
         · simp
         · intro n _ hne'; simp [hne']
         · intro h; exact absurd hmem h
-      · have hf0 : f' (p r.1) = 0 := hf'.eq_zero_of_not_mem hmem
+      · have hf0 : f' (p r.val) = 0 := hf'.eq_zero_of_not_mem hmem
         rw [hf0, zero_mul]
         refine Finset.sum_eq_zero fun n hn ↦ ?_
-        have : n ≠ p r.1 := fun h ↦ hmem (h ▸ hn)
+        have : n ≠ p r.val := fun h ↦ hmem (h ▸ hn)
         simp [this]
     -- Use `tENorm (restrict I_r y) = ⨆ m, tStepENorm m (restrict I_r y)` and exact attainment!
-    have hstep_r (r : Fin M) (m : ℕ) : ∃ g T, KPlus g T ∧ T ⊆ Finset.Ico (p r.1) (p (r.1 + 1)) ∧
+    have hstep_r (r : Fin M) (m : ℕ) : ∃ g T, KPlus g T ∧ T ⊆ Finset.Ico (p r.val) (p (r.val + 1)) ∧
         ENNReal.ofReal (∑ j ∈ T, g j * y j) =
-          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) :=
-      exists_kPlus_eq_tStepENorm m (Finset.nonempty_Ico.2 (hp (Nat.lt_succ_self r.1)))
-        (fun n hn ↦ hp0.trans ((hp.monotone (Nat.zero_le r.1)).trans (Finset.mem_Ico.1 hn).1))
+          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) :=
+      exists_kPlus_eq_tStepENorm m (Finset.nonempty_Ico.2 (hp (Nat.lt_succ_self r.val)))
+        (fun n hn ↦ hp0.trans ((hp.monotone (Nat.zero_le r.val)).trans (Finset.mem_Ico.1 hn).1))
         y (fun n _ ↦ hy n)
     have hsum_bound :
-        ENNReal.ofReal (∑ r : Fin M, f' (p r.1) * ∑ j ∈ Finset.Ico (p r.1) (p (r.1 + 1)), y j) ≤
-          ENNReal.ofReal C * ∑ r : Fin M, ENNReal.ofReal (f' (p r.1)) *
-            tENorm (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) := by
+        ENNReal.ofReal (∑ r : Fin M, f' (p r.val) * ∑ j ∈ Finset.Ico (p r.val) (p (r.val +
+            1)), y j) ≤
+          ENNReal.ofReal C * ∑ r : Fin M, ENNReal.ofReal (f' (p r.val)) *
+            tENorm (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun r _ ↦ mul_nonneg (hf'.nonneg _)
         (Finset.sum_nonneg fun _ _ ↦ hy _), Finset.mul_sum]
       refine Finset.sum_le_sum fun r _ ↦ ?_
       rw [ENNReal.ofReal_mul (hf'.nonneg _), mul_left_comm]
       exact mul_le_mul_right (hl1 r) _
-    have hsup_eq : ∑ r : Fin M, ENNReal.ofReal (f' (p r.1)) *
-          tENorm (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) =
-        ⨆ m : ℕ, ∑ r : Fin M, ENNReal.ofReal (f' (p r.1)) *
-          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) := by
+    have hsup_eq : ∑ r : Fin M, ENNReal.ofReal (f' (p r.val)) *
+          tENorm (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) =
+        ⨆ m : ℕ, ∑ r : Fin M, ENNReal.ofReal (f' (p r.val)) *
+          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) := by
       simp_rw [← iSup_tStepENorm_eq_tENorm, ENNReal.mul_iSup]
       exact sum_iSup_monotone_ennreal Finset.univ _ fun r m₁ m₂ h ↦
         mul_le_mul_right (tStepENorm_monotone _ h) _
@@ -846,10 +848,10 @@ theorem tENorm_lump_le {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p) (hp0 : 1 
     refine iSup_le fun m ↦ mul_le_mul_right ?_ _
     choose g T hgK hTsub hTval using fun r ↦ hstep_r r m
     have hKsubst := kPlus_subst_blocks hp hgK hTsub hf' Finset.inter_subset_right
-    have hpair : ∑ r : Fin M, ENNReal.ofReal (f' (p r.1)) *
-          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) ≤
-        ∑ j ∈ (Finset.univ.filter fun r : Fin M ↦ p r.1 ∈ S').biUnion T,
-          ENNReal.ofReal (∑ r : Fin M, f' (p r.1) * g r j) *
+    have hpair : ∑ r : Fin M, ENNReal.ofReal (f' (p r.val)) *
+          tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) ≤
+        ∑ j ∈ (Finset.univ.filter fun r : Fin M ↦ p r.val ∈ S').biUnion T,
+          ENNReal.ofReal (∑ r : Fin M, f' (p r.val) * g r j) *
             ‖Tsirelson.restrict (Finset.Ico (p 0) (p M)) y j‖ₑ := by
       have hdisjT : Pairwise (fun r₁ r₂ : Fin M ↦ Disjoint (T r₁) (T r₂)) := by
         intro r₁ r₂ hne
@@ -857,20 +859,20 @@ theorem tENorm_lump_le {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p) (hp0 : 1 
         rcases lt_or_gt_of_ne hne with hlt | hgt
         · have := (Finset.mem_Ico.1 (hTsub r₁ h1)).2
           have := (Finset.mem_Ico.1 (hTsub r₂ h2)).1
-          have := hp.monotone (show r₁.1 + 1 ≤ r₂.1 by omega)
+          have := hp.monotone (show r₁.val + 1 ≤ r₂.val by omega)
           omega
         · have := (Finset.mem_Ico.1 (hTsub r₂ h2)).2
           have := (Finset.mem_Ico.1 (hTsub r₁ h1)).1
-          have := hp.monotone (show r₂.1 + 1 ≤ r₁.1 by omega)
+          have := hp.monotone (show r₂.val + 1 ≤ r₁.val by omega)
           omega
       rw [Finset.sum_biUnion fun r₁ _ r₂ _ hne ↦ hdisjT hne]
-      have hzero_out : ∑ r : Fin M, ENNReal.ofReal (f' (p r.1)) *
-            tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) =
-          ∑ r ∈ Finset.univ.filter (fun r : Fin M ↦ p r.1 ∈ S'),
-            ENNReal.ofReal (f' (p r.1)) *
-              tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.1) (p (r.1 + 1))) y) := by
+      have hzero_out : ∑ r : Fin M, ENNReal.ofReal (f' (p r.val)) *
+            tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) =
+          ∑ r ∈ Finset.univ.filter (fun r : Fin M ↦ p r.val ∈ S'),
+            ENNReal.ofReal (f' (p r.val)) *
+              tStepENorm m (Tsirelson.restrict (Finset.Ico (p r.val) (p (r.val + 1))) y) := by
         symm; refine Finset.sum_subset (Finset.subset_univ _) fun r _ hnot ↦ ?_
-        have hnotS : p r.1 ∉ S' := fun h ↦ hnot (Finset.mem_filter.2 ⟨Finset.mem_univ r, h⟩)
+        have hnotS : p r.val ∉ S' := fun h ↦ hnot (Finset.mem_filter.2 ⟨Finset.mem_univ r, h⟩)
         dsimp only [f']; rw [hf'.eq_zero_of_not_mem hnotS]; simp
       rw [hzero_out]
       refine Finset.sum_le_sum fun r _ ↦ ?_
@@ -880,13 +882,13 @@ theorem tENorm_lump_le {M : ℕ} {p : ℕ → ℕ} (hp : StrictMono p) (hp0 : 1 
       have hjIco : j ∈ Finset.Ico (p 0) (p M) := by
         have h1 := (Finset.mem_Ico.1 (hTsub r hjT)).1
         have h2 := (Finset.mem_Ico.1 (hTsub r hjT)).2
-        exact Finset.mem_Ico.2 ⟨(hp.monotone (Nat.zero_le r.1)).trans h1,
-          lt_of_lt_of_le h2 (hp.monotone (Nat.succ_le_of_lt r.2))⟩
+        exact Finset.mem_Ico.2 ⟨(hp.monotone (Nat.zero_le r.val)).trans h1,
+          lt_of_lt_of_le h2 (hp.monotone (Nat.succ_le_of_lt r.isLt))⟩
       rw [restrict_apply, ← ofReal_norm, Real.norm_eq_abs]
       simp only [hjIco, ite_true, abs_of_nonneg (hy j)]
       rw [ENNReal.ofReal_mul ((hgK r).nonneg j), ← mul_assoc, ← ENNReal.ofReal_mul (hf'.nonneg _)]
       gcongr
-      exact Finset.single_le_sum (f := fun r' : Fin M ↦ f' (p r'.1) * g r' j)
+      exact Finset.single_le_sum (f := fun r' : Fin M ↦ f' (p r'.val) * g r' j)
         (fun r' _ ↦ mul_nonneg (hf'.nonneg _) ((hgK r').nonneg j)) (Finset.mem_univ r)
     exact hpair.trans (hKsubst.sum_le_tENorm _)
   · have hsum0 : ∑ n ∈ S, f n * w n = 0 := Finset.sum_eq_zero fun n hnS ↦ by
@@ -972,7 +974,7 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
     have ha_mono : StrictMono a := fun r₁ r₂ hlt ↦
       hS.lt_of_lt hlt (Finset.min'_mem _ _) (Finset.min'_mem _ _)
     let J (r : Fin u) : Finset ℕ :=
-      if h : r.1 + 1 < u then s'.filter fun m ↦ a r ≤ m ∧ m < a ⟨r.1 + 1, h⟩
+      if h : r.val + 1 < u then s'.filter fun m ↦ a r ≤ m ∧ m < a ⟨r.val + 1, h⟩
       else s'.filter fun m ↦ a r ≤ m
     have hJ_sub (r : Fin u) : J r ⊆ s' := by
       dsimp only [J]; split_ifs <;> exact Finset.filter_subset _ _
@@ -981,13 +983,13 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
       rw [Finset.disjoint_left]; intro m h1 h2
       have hcontr : ∀ p q : Fin u, p < q → m ∈ J p → m ∈ J q → False := by
         intro p q hpq hp hq
-        have hp_lt : p.1 + 1 < u := lt_of_le_of_lt (Nat.succ_le_of_lt hpq) q.2
+        have hp_lt : p.val + 1 < u := lt_of_le_of_lt (Nat.succ_le_of_lt hpq) q.isLt
         simp only [J, hp_lt, dite_true, Finset.mem_filter] at hp
         have hq_ge : a q ≤ m := by
           dsimp only [J] at hq; split_ifs at hq
           · exact (Finset.mem_filter.1 hq).2.1
           · exact (Finset.mem_filter.1 hq).2
-        have hle : a ⟨p.1 + 1, hp_lt⟩ ≤ a q :=
+        have hle : a ⟨p.val + 1, hp_lt⟩ ≤ a q :=
           ha_mono.monotone (Fin.mk_le_mk.2 (Nat.succ_le_of_lt hpq))
         omega
       rcases lt_or_gt_of_ne hne with h | h
@@ -998,7 +1000,7 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
       · exact (Finset.mem_filter.1 hm).2.1
       · exact (Finset.mem_filter.1 hm).2
     have hJ_lt (r : Fin u) (m : ℕ) (hm : m ∈ J r) (r' : Fin u) (hgt : r < r') : m < a r' := by
-      have hr_lt : r.1 + 1 < u := lt_of_le_of_lt (Nat.succ_le_of_lt hgt) r'.2
+      have hr_lt : r.val + 1 < u := lt_of_le_of_lt (Nat.succ_le_of_lt hgt) r'.isLt
       simp only [J, hr_lt, dite_true, Finset.mem_filter] at hm
       exact lt_of_lt_of_le hm.2.2 (ha_mono.monotone (Fin.mk_le_mk.2 (Nat.succ_le_of_lt hgt)))
     -- Coordinates `m < a 0` contribute `0`!
@@ -1017,15 +1019,15 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
         dsimp only [J]; split_ifs with hnext
         · refine Finset.mem_filter.2 ⟨hms', hr_le, ?_⟩
           by_contra hnot; push Not at hnot
-          have hmem : (⟨r.1 + 1, hnext⟩ : Fin u) ∈ R :=
+          have hmem : (⟨r.val + 1, hnext⟩ : Fin u) ∈ R :=
             Finset.mem_filter.2 ⟨Finset.mem_univ _, hnot⟩
-          have hle := Finset.le_max' R ⟨r.1 + 1, hnext⟩ hmem
-          have : r.1 + 1 ≤ r.1 := hle
+          have hle := Finset.le_max' R ⟨r.val + 1, hnext⟩ hmem
+          have : r.val + 1 ≤ r.val := hle
           omega
         · exact Finset.mem_filter.2 ⟨hms', hr_le⟩
       · rintro ⟨r, hmr⟩
         exact ⟨hJ_sub r hmr,
-          (ha_mono.monotone (Fin.mk_le_mk.2 (Nat.zero_le r.1))).trans (hJ_ge r m hmr)⟩
+          (ha_mono.monotone (Fin.mk_le_mk.2 (Nat.zero_le r.val))).trans (hJ_ge r m hmr)⟩
     have hsplit_s' : ∑ m ∈ s', (∑ j ∈ U, F j * x m j) * c m =
         ∑ r : Fin u, ∑ m ∈ J r, (∑ j ∈ U, F j * x m j) * c m := by
       have hzero : ∑ m ∈ s', (∑ j ∈ U, F j * x m j) * c m =
@@ -1035,7 +1037,7 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
         refine mul_eq_zero_of_left (Finset.sum_eq_zero fun j hjU ↦ ?_) _
         obtain ⟨r, _, hjr⟩ := Finset.mem_biUnion.1 hjU
         have hage : a ⟨0, hS.one_le⟩ ≤ j :=
-          (ha_mono.monotone (Fin.mk_le_mk.2 (Nat.zero_le r.1))).trans (Finset.min'_le _ _ hjr)
+          (ha_mono.monotone (Fin.mk_le_mk.2 (Nat.zero_le r.val))).trans (Finset.min'_le _ _ hjr)
         have hxz : x m j = 0 := by
           by_contra hne; have := (hx_supp m (hs' hms') j hne).2; omega
         rw [hxz, mul_zero]
@@ -1151,27 +1153,28 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
         by_cases hAne : (A r).Nonempty
         · let kA := (A r).card
           let eqA : Fin kA ≃ A r := (Fintype.equivFinOfCardEq (by simp [kA])).symm
-          let E_A : Fin kA → Finset ℕ := fun i ↦ {2 * (eqA i).1}
+          let E_A : Fin kA → Finset ℕ := fun i ↦ {2 * (eqA i).val}
           have hEA_adm : IsModAdmissible E_A := by
             refine ⟨Finset.Nonempty.card_pos hAne, fun _ ↦ Finset.singleton_nonempty _,
               fun i n hn ↦ ?_, fun i₁ i₂ hne ↦ ?_⟩
             · rw [Finset.mem_singleton.1 hn]
               have h1 : kA ≤ a r := by dsimp only [kA]; rw [hAcard r]; exact Nat.min_le_left _ _
-              have h2 : a r ≤ (eqA i).1 := hJ_ge r _ (hAJ r (eqA i).2)
+              have h2 : a r ≤ (eqA i).val := hJ_ge r _ (hAJ r (eqA i).property)
               omega
             · simp only [E_A, Finset.disjoint_singleton]
               intro hEq; exact hne (eqA.injective (Subtype.ext (by omega)))
           have h1 : (1 / 2 : ℝ≥0∞) * ENNReal.ofReal (∑ m ∈ A r, c m) ≤ modENorm (D2 (A r)) := by
             rw [ENNReal.ofReal_sum_of_nonneg fun m _ ↦ hc m, ← Finset.sum_coe_sort (A r),
               ← Equiv.sum_comp eqA]
-            have hle : ∑ i : Fin kA, ENNReal.ofReal (c (eqA i).1) ≤
+            have hle : ∑ i : Fin kA, ENNReal.ofReal (c (eqA i).val) ≤
                 ∑ i : Fin kA, modENorm (Tsirelson.restrict (E_A i) (D2 (A r))) :=
               Finset.sum_le_sum fun i _ ↦ by
-                have hD : Tsirelson.restrict (E_A i) (D2 (A r)) (2 * (eqA i).1) = c (eqA i).1 := by
+                have hD : Tsirelson.restrict (E_A i) (D2 (A r)) (2 * (eqA i).val) =
+                    c (eqA i).val := by
                   simp [E_A, restrict_apply, D2,
-                    Nat.mul_div_cancel_left (eqA i).1 (by decide : 0 < 2), (eqA i).2]
-                calc ENNReal.ofReal (c (eqA i).1)
-                    = ‖Tsirelson.restrict (E_A i) (D2 (A r)) (2 * (eqA i).1)‖ₑ := by
+                    Nat.mul_div_cancel_left (eqA i).val (by decide : 0 < 2), (eqA i).property]
+                calc ENNReal.ofReal (c (eqA i).val)
+                    = ‖Tsirelson.restrict (E_A i) (D2 (A r)) (2 * (eqA i).val)‖ₑ := by
                       rw [hD, ← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg (hc _)]
                   _ ≤ modENorm (Tsirelson.restrict (E_A i) (D2 (A r))) :=
                       enorm_coord_le_modENorm _ _
@@ -1198,15 +1201,16 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
       by_cases hact : active.Nonempty
       · let K := active.card
         let eqK : Fin K ≃ active := (Fintype.equivFinOfCardEq (by simp [K])).symm
-        let E_K : Fin K → Finset ℕ := fun idx ↦ blk (eqK idx).1
+        let E_K : Fin K → Finset ℕ := fun idx ↦ blk (eqK idx).val
         have hK_le : K ≤ 2 * u := by
           have hcard : active.card ≤ u + u := by simpa using Finset.card_le_univ active
           dsimp only [K]; omega
         have hEK_adm : IsModAdmissible E_K := by
-          refine ⟨Finset.Nonempty.card_pos hact, fun idx ↦ (Finset.mem_filter.1 (eqK idx).2).2,
+          refine ⟨Finset.Nonempty.card_pos hact, fun idx ↦ (Finset.mem_filter.1
+              (eqK idx).property).2,
             fun idx n hn ↦ ?_, fun i₁ i₂ hne ↦ ?_⟩
           · have h2u : 2 * u ≤ n := by
-              cases h : (eqK idx).1 with
+              cases h : (eqK idx).val with
               | inl r =>
                 simp only [E_K, h, blk, Sum.elim_inl] at hn
                 obtain ⟨m, hmA, rfl⟩ := Finset.mem_image.1 hn
@@ -1218,9 +1222,9 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
                 have := (ha_ge r).trans (hJ_ge r m (Finset.mem_sdiff.1 hmB).1)
                 omega
             omega
-          · have hne' : (eqK i₁).1 ≠ (eqK i₂).1 := fun h ↦ hne (eqK.injective (Subtype.ext h))
+          · have hne' : (eqK i₁).val ≠ (eqK i₂).val := fun h ↦ hne (eqK.injective (Subtype.ext h))
             dsimp only; rw [Finset.disjoint_left]; intro n h1 h2
-            cases h₁ : (eqK i₁).1 <;> cases h₂ : (eqK i₂).1 <;>
+            cases h₁ : (eqK i₁).val <;> cases h₂ : (eqK i₂).val <;>
               simp only [E_K, h₁, h₂, blk, Sum.elim_inl, Sum.elim_inr] at h1 h2
             · rename_i r₁ r₂
               obtain ⟨m₁, hm₁, rfl⟩ := Finset.mem_image.1 h1
@@ -1304,12 +1308,12 @@ theorem left_supported_matrix_kPlus {s : Finset ℕ}
           have hA0 : A r = ∅ := by
             by_contra hne
             have hmem : Sum.inl r ∈ active := Finset.mem_filter.2 ⟨Finset.mem_univ _,
-              (Finset.nonempty_iff_ne_empty.2 hne).image _⟩
+              (Finset.ne_empty_iff_nonempty.1 hne).image _⟩
             exact hact ⟨Sum.inl r, hmem⟩
           have hB0 : B r = ∅ := by
             by_contra hne
             have hmem : Sum.inr r ∈ active := Finset.mem_filter.2 ⟨Finset.mem_univ _,
-              (Finset.nonempty_iff_ne_empty.2 hne).image _⟩
+              (Finset.ne_empty_iff_nonempty.1 hne).image _⟩
             exact hact ⟨Sum.inr r, hmem⟩
           have hzA : D2 (A r) = 0 := by ext n; simp [D2, hA0]
           have hzB : D2 (B r) = 0 := by ext n; simp [D2, hB0]

@@ -45,6 +45,12 @@ quantum control under standard Lean axioms:
   `QuantumInformation.exp_mem_closure_of_mem_tangentLieSubalgebra`,
   `QuantumInformation.neg_I_smul_mem_tangentLieSubalgebra`:
   tangent Lie subalgebra of a closed submonoid via Lie–Trotter and commutator product formulas.
+
+## References
+
+* Chinonso Onah, Kristel Michielsen, *Exposing Finite-Depth, Finite-Shot Guarantees for
+  Constrained Quantum Optimization via Fejér Filtering*, arXiv:2603.01809 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +200,7 @@ private lemma tendsto_pow_exp_of_norm_sub {A : Type*} [NormedRing A] [NormedAlge
     have hpow := norm_pow_sub_pow_le h1 (a k) b
       (Real.one_le_exp (div_nonneg hC0 hk_pos.le)) hak hb_norm k
     have hexp_pow : (Real.exp (C / (k : ℝ))) ^ k = Real.exp C := by
-      rw [← Real.exp_nat_mul, mul_div_cancel₀ C hk_ne]
+      rw [← Real.exp_natCast_mul, mul_div_cancel₀ C hk_ne]
     rw [← hbk]
     calc ‖a k ^ k - b ^ k‖ ≤ (k : ℝ) * (Real.exp (C / (k : ℝ))) ^ k * ‖a k - b‖ := hpow
       _ = (k : ℝ) * Real.exp C * ‖a k - b‖ := by rw [hexp_pow]

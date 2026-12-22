@@ -1,12 +1,20 @@
 module
 
 public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.MaximalGlue
+  PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
 
+import PaperLib.Analysis.NonlinearParabolicRegularity.BoundaryCharts
 import PaperLib.Analysis.NonlinearParabolicRegularity.EvansKrylov.InitialGluing
+import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SeeleyMoments
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
 # Left-Right PDE Jet Propagation and Smooth Pasting for Maximal Continuation
@@ -17,8 +25,8 @@ time-partition pasting infrastructure used by `MaximalContinuation.lean`:
   compatibility bounds from `[0, T_star)` to `u_bar(·, T_star)`.
 * `paste_continuation_solution`: pastes `u ∈ C^∞(closure Q × [0, T_star))` with a short-time
   continuation `v ∈ C^∞(closure Q × [0, τ])` across `t = T_star` via
-  `contDiffAt_piecewise_zero`, spatial extension `exists_spatial_extension_from_closure`,
-  and a smooth partition of unity.
+  `HasFTaylorSeriesUpToOn.union_of_isClosed`, local Seeley half-space extension
+  (`seeleyInf_halfSpace_extension`), and smooth gluing (`IsClosed.exists_contMDiffMap_eqOn`).
 * `grad_hess_eq_of_eqOn_Q`, `grad_hess_eq_of_eqOn_closure`: spatial gradient and Hessian agreement
   from agreement on `Q` or `closure Q`.
 
@@ -35,8 +43,8 @@ noncomputable section
 
 namespace TauCeti.PDE
 
-open Filter Function Matrix Metric Set Topology PaperLib.Analysis.PDE
-open scoped ContDiff Matrix.Norms.Elementwise RealInnerProductSpace
+open Filter Function Matrix Metric Set Topology TauCeti
+open scoped ContDiff Manifold Matrix.Norms.Elementwise RealInnerProductSpace
 
 variable {n : ℕ}
 
@@ -244,7 +252,9 @@ private lemma iteratedFDeriv_eq_of_parabolic_pde_left_right
           have hevV : (fun y ↦ u₁ y 0) =ᶠ[𝓝 x] (fun y ↦ u₂ y 0) :=
             Filter.eventuallyEq_iff_exists_mem.mpr ⟨V, hV.mem_nhds hx, hinit⟩
           have hgr : gradient (fun y ↦ u₁ y 0) x = gradient (fun y ↦ u₂ y 0) x := by
-            ext a; rw [gradient_apply_eq_fderiv, gradient_apply_eq_fderiv, hevV.fderiv_eq]
+            ext a
+            rw [gradient_apply_eq_fderiv_apply_single, gradient_apply_eq_fderiv_apply_single,
+              hevV.fderiv_eq]
           have hhs : hessianMatrix (fun y ↦ u₁ y 0) x = hessianMatrix (fun y ↦ u₂ y 0) x := by
             ext a b; rw [hessianMatrix_apply, hessianMatrix_apply]
             have hev_fd : fderiv ℝ (fun y ↦ u₁ y 0) =ᶠ[𝓝 x] fderiv ℝ (fun y ↦ u₂ y 0) := by
@@ -595,7 +605,9 @@ lemma compat_and_bounds_at_terminal
       exact (Filter.eventuallyEq_iff_exists_mem.mpr ⟨Q, hQ.isOpen.mem_nhds hy, fun w hw ↦
         hu_bar_eq w (subset_closure hw) t ⟨ht.1.le, ht.2⟩⟩).fderiv_eq
     have hgr : gradient (fun y ↦ u_bar y t) x = gradient (fun y ↦ u y t) x := by
-      ext a; rw [gradient_apply_eq_fderiv, gradient_apply_eq_fderiv, hev_x.fderiv_eq]
+      ext a
+      rw [gradient_apply_eq_fderiv_apply_single, gradient_apply_eq_fderiv_apply_single,
+        hev_x.fderiv_eq]
     have hhs : hessianMatrix (fun y ↦ u_bar y t) x = hessianMatrix (fun y ↦ u y t) x := by
       ext a b; rw [hessianMatrix_apply, hessianMatrix_apply, hev_fd.fderiv_eq]
     simp [jet_bar, hu_bar_eq x (subset_closure hxQ) t ⟨ht.1.le, ht.2⟩, hgr, hhs]
@@ -729,7 +741,10 @@ lemma grad_hess_eq_of_eqOn_Q {Q : Set (EuclideanSpace ℝ (Fin n))} (hQ_open : I
   have hev_fd : fderiv ℝ f₁ =ᶠ[𝓝 x] fderiv ℝ f₂ := by
     filter_upwards [hQ_open.mem_nhds hxQ] with y hy
     exact (Filter.eventuallyEq_iff_exists_mem.mpr ⟨Q, hQ_open.mem_nhds hy, heq⟩).fderiv_eq
-  exact ⟨by ext a; rw [gradient_apply_eq_fderiv, gradient_apply_eq_fderiv, hev.fderiv_eq],
+  exact ⟨by
+      ext a
+      rw [gradient_apply_eq_fderiv_apply_single, gradient_apply_eq_fderiv_apply_single,
+        hev.fderiv_eq],
     by ext a b; rw [hessianMatrix_apply, hessianMatrix_apply, hev_fd.fderiv_eq]⟩
 
 /-- Spatial gradient and Hessian matrix of two `C²` functions agreeing on `closure Q` (for an open
@@ -756,22 +771,159 @@ lemma grad_hess_eq_of_eqOn_closure {Q : Set (EuclideanSpace ℝ (Fin n))} (hQ_op
       ((((hf₂.fderiv_right (m := 1) (by decide)).fderiv_right (m := 0)
         (by decide)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr'
         (eventually_mem_nhdsWithin.mono fun y hy ↦ (hfd2_Q hy).symm))
-  exact ⟨by ext a; rw [gradient_apply_eq_fderiv, gradient_apply_eq_fderiv, hfd_x],
+  exact ⟨by
+      ext a
+      rw [gradient_apply_eq_fderiv_apply_single, gradient_apply_eq_fderiv_apply_single, hfd_x],
     by ext a b; rw [hessianMatrix_apply, hessianMatrix_apply, hfd2_x]⟩
 
-private lemma continuousWithinAt_ite_time {E : Type*} [PseudoMetricSpace E]
-    {S : Set (Euc n × ℝ)} {f₁ f₂ : Euc n × ℝ → E} {x : Euc n} {T : ℝ}
-    (hf₁ : ContinuousAt f₁ (x, T)) (hf₂ : ContinuousAt f₂ (x, T)) (heq : f₁ (x, T) = f₂ (x, T)) :
-    ContinuousWithinAt (fun z : Euc n × ℝ ↦ if z.2 < T then f₁ z else f₂ z) S (x, T) := by
-  rw [Metric.continuousWithinAt_iff]
-  intro ε hε
-  obtain ⟨δ₁, hδ₁, h1⟩ := Metric.continuousAt_iff.mp hf₁ ε hε
-  obtain ⟨δ₂, hδ₂, h2⟩ := Metric.continuousAt_iff.mp hf₂ ε hε
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun z _ hdist ↦ ?_⟩
-  simp only [lt_self_iff_false, ↓reduceIte]
-  split_ifs with hlt
-  · rw [← heq]; exact h1 (hdist.trans_le (min_le_left _ _))
-  · exact h2 (hdist.trans_le (min_le_right _ _))
+private lemma hasFTaylorSeriesUpToOn_of_contDiffAt
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : E → F} {s : Set E} (hf : ∀ x ∈ s, ContDiffAt ℝ ∞ f x) :
+    HasFTaylorSeriesUpToOn ∞ f (ftaylorSeries ℝ f) s where
+  zero_eq x _ := iteratedFDeriv_zero_apply _
+  fderivWithin m hm x hx := by
+    have hfd := ((hf x hx).differentiableAt_iteratedFDeriv (m := m)
+      hm).hasFDerivAt.hasFDerivWithinAt (s := s)
+    rwa [fderiv_iteratedFDeriv] at hfd
+  cont m _ x hx := ((hf x hx).continuousAt_iteratedFDeriv (by simp)).continuousWithinAt
+
+private lemma exists_contDiff_eqOn_halfSpace {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (ℓ : E →L[ℝ] ℝ) {e : E} (hℓe : ℓ e = 1)
+    {s : Set E} (hs : IsOpen s) {a : E} (ha : a ∈ s)
+    {f : E → ℝ} (hf : ContDiffOn ℝ ∞ f (s ∩ {z | 0 ≤ ℓ z})) :
+    ∃ (g : E → ℝ) (r : ℝ), 0 < r ∧ ball a r ⊆ s ∧ ContDiff ℝ ∞ g ∧
+      EqOn g f (ball a r ∩ {z | 0 ≤ ℓ z}) := by
+  let H : Set E := {z | 0 ≤ ℓ z}
+  have hH_closed : IsClosed H := isClosed_le continuous_const ℓ.continuous
+  have hH_conv : Convex ℝ H := by
+    intro x hx y hy c d hc hd _
+    simp only [H, mem_ofPred_eq, map_add, map_smul, smul_eq_mul] at hx hy ⊢
+    nlinarith
+  have hH_int : (interior H).Nonempty :=
+    ⟨e, mem_interior.mpr ⟨{z | 0 < ℓ z}, fun _ hz ↦ show 0 ≤ ℓ _ from le_of_lt hz,
+      isOpen_lt continuous_const ℓ.continuous, by simp [hℓe]⟩⟩
+  have hH_ud : UniqueDiffOn ℝ H := uniqueDiffOn_convex hH_conv hH_int
+  obtain ⟨R, hR, hRs⟩ := Metric.isOpen_iff.mp hs a ha
+  let χ : ContDiffBump a := ⟨R / 4, R / 2, by positivity, by linarith⟩
+  have hχ_supp : tsupport χ ⊆ s :=
+    χ.tsupport_eq.subset.trans ((closedBall_subset_ball (by dsimp [χ]; linarith)).trans hRs)
+  have hχ_comp : IsCompact (tsupport χ) := by
+    rw [χ.tsupport_eq]; exact isCompact_closedBall a _
+  let f_cut : E → ℝ := fun z ↦ χ z * f z
+  have hf_cut_zero : ∀ z, z ∉ tsupport χ → f_cut =ᶠ[𝓝 z] 0 := fun z hz ↦ by
+    filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hz] with w hw
+    simp [f_cut, image_eq_zero_of_notMem_tsupport hw]
+  have hf_cut : ContDiffOn ℝ ∞ f_cut H := by
+    intro z hz
+    by_cases hzs : z ∈ s
+    · have h1 : ContDiffWithinAt ℝ ∞ f_cut (H ∩ s) z :=
+        ((χ.contDiff.contDiffOn (s := s ∩ H)).mul hf) z ⟨hzs, hz⟩ |>.mono (by
+          rw [inter_comm])
+      exact (contDiffWithinAt_inter (hs.mem_nhds hzs)).mp h1
+    · have hz_nsupp : z ∉ tsupport χ := fun h ↦ hzs (hχ_supp h)
+      exact (contDiffAt_const.congr_of_eventuallyEq (hf_cut_zero z hz_nsupp)).contDiffWithinAt
+  let F : ∀ m : ℕ, E → ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) ℝ :=
+    fun m ↦ iteratedFDerivWithin ℝ m f_cut H
+  obtain ⟨h_eq, -, h_cd, -, -⟩ := seeleyInf_halfSpace_extension ℓ hℓe isOpen_univ subset_rfl
+    (fun _ _ _ _ ↦ mem_univ _) (fun _ _ _ _ ↦ mem_univ _) (f := f_cut) (F := F)
+    (fun m ↦ by rw [univ_inter]; exact hf_cut.continuousOn_iteratedFDerivWithin (by simp) hH_ud)
+    (fun m ↦ by
+      obtain ⟨B, hB⟩ := (hχ_comp.inter_right hH_closed).exists_bound_of_continuousOn
+        ((hf_cut.continuousOn_iteratedFDerivWithin (m := m) (by simp) hH_ud).mono
+          inter_subset_right)
+      refine ⟨max B 0, le_max_right _ _, fun z hz ↦ ?_⟩
+      by_cases hzs : z ∈ tsupport χ
+      · exact (hB z ⟨hzs, hz.2⟩).trans (le_max_left _ _)
+      · have hev := hf_cut_zero z hzs
+        have hcd_z : ContDiffAt ℝ m f_cut z :=
+          (contDiffAt_const.congr_of_eventuallyEq hev).of_le (natCast_le_infty m)
+        have h0 : F m z = 0 := by
+          rw [show F m z = iteratedFDeriv ℝ m f_cut z from
+            iteratedFDerivWithin_eq_iteratedFDeriv hH_ud hcd_z hz.2,
+            (hev.iteratedFDeriv ℝ m).eq_of_nhds, iteratedFDeriv_zero]
+          rfl
+        simp [h0])
+    (hf_cut.mono fun z hz ↦ show 0 ≤ ℓ z from le_of_lt hz.2)
+    (fun m z hz ↦ by
+      have hH_nhds : H ∈ 𝓝 z :=
+        Filter.mem_of_superset ((isOpen_lt continuous_const ℓ.continuous).mem_nhds hz.2)
+          fun w hw ↦ show 0 ≤ ℓ w from le_of_lt hw
+      exact iteratedFDerivWithin_eq_iteratedFDeriv hH_ud
+        ((hf_cut.contDiffAt hH_nhds).of_le (natCast_le_infty m))
+        (show 0 ≤ ℓ z from le_of_lt hz.2))
+    (fun z _ ↦ iteratedFDerivWithin_zero_apply _)
+  refine ⟨seeleyInfExtend ℓ e f_cut, R / 4, by positivity,
+    (ball_subset_ball (by linarith)).trans hRs, contDiffOn_univ.mp h_cd, fun z hz ↦ ?_⟩
+  rw [h_eq z (mem_univ z) hz.2]
+  have hχ1 : χ z = 1 := χ.one_of_mem_closedBall (ball_subset_closedBall hz.1)
+  simp [f_cut, hχ1]
+
+private lemma exists_spatial_extension_of_contDiffOn_closure
+    {Q : Set (Euc n)} (hn : 0 < n) (hQ : IsSmoothBoundedDomain Q)
+    {a₀ a' b' b₀ : ℝ} (ha : a₀ < a') (hb : b' < b₀)
+    {u : Euc n → ℝ → ℝ} (hu : ContDiffOn ℝ ∞ (uncurry u) (closure Q ×ˢ Icc a₀ b₀)) :
+    ∃ G : Euc n × ℝ → ℝ, ContDiff ℝ ∞ G ∧
+      ∀ x ∈ closure Q, ∀ t ∈ Ioo a' b', G (x, t) = u x t := by
+  obtain ⟨G, hG_eq, -⟩ :=
+    (isClosed_closure.prod isClosed_Icc :
+      IsClosed (closure Q ×ˢ Icc a' b')).exists_contMDiffMap_eqOn
+      (I := 𝓘(ℝ, Euc n × ℝ)) (n := (⊤ : ℕ∞)) isOpen_univ (subset_univ _)
+      (g := uncurry u) fun ⟨x₀, t₀⟩ ⟨hx₀, ht₀⟩ ↦ by
+        have ht₀_ioo : t₀ ∈ Ioo a₀ b₀ := ⟨lt_of_lt_of_le ha ht₀.1, lt_of_le_of_lt ht₀.2 hb⟩
+        by_cases hx₀Q : x₀ ∈ Q
+        · refine ⟨Q ×ˢ Ioo a₀ b₀, (hQ.isOpen.prod isOpen_Ioo).mem_nhds ⟨hx₀Q, ht₀_ioo⟩,
+            uncurry u, contMDiffOn_iff_contDiffOn.mpr
+              (hu.mono (Set.prod_mono subset_closure Ioo_subset_Icc_self)),
+            fun _ _ ↦ rfl⟩
+        · have hx₀_fr : x₀ ∈ frontier Q := ⟨hx₀, by rwa [hQ.isOpen.interior_eq]⟩
+          obtain ⟨C⟩ := PaperLib.Analysis.NonlinearParabolicRegularity.exists_boundaryChart
+            hn hQ isOpen_univ ⟨mem_univ x₀, hx₀_fr⟩
+          let i_last : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
+          let ℓ : Euc n × ℝ →L[ℝ] ℝ :=
+            (EuclideanSpace.proj i_last).comp (ContinuousLinearMap.fst ℝ (Euc n) ℝ)
+          let e_vec : Euc n × ℝ := (EuclideanSpace.single i_last 1, 0)
+          have hℓe : ℓ e_vec = 1 := by simp [ℓ, e_vec]
+          let f_ch : Euc n × ℝ → ℝ := fun z ↦ u (C.e.symm z.1) z.2
+          have hf_ch_cd : ContDiffOn ℝ ∞ f_ch
+              ((ball (0 : Euc n) C.R ×ˢ Ioo a₀ b₀) ∩ {z | 0 ≤ ℓ z}) := by
+            have hmap : ContDiffOn ℝ ∞ (fun z : Euc n × ℝ ↦ (C.e.symm z.1, z.2))
+                ((ball (0 : Euc n) C.R ×ˢ Ioo a₀ b₀) ∩ {z | 0 ≤ ℓ z}) := by
+              rintro ⟨y, t⟩ ⟨⟨hy_ball, _⟩, _⟩
+              have hsymm_at : ContDiffAt ℝ ∞ C.e.symm y :=
+                C.symm_cd y (ball_subset_ball (by linarith [C.hR]) hy_ball)
+              exact ((hsymm_at.comp (y, t) contDiffAt_fst).prodMk contDiffAt_snd).contDiffWithinAt
+            refine hu.comp hmap ?_
+            rintro ⟨y, t⟩ ⟨⟨hy_ball, ht_ioo⟩, hy_nn⟩
+            have hy2 : y ∈ ball (0 : Euc n) (2 * C.R) :=
+              ball_subset_ball (by linarith [C.hR]) hy_ball
+            exact ⟨(C.symm_mem_closure_iff y hy2).mpr hy_nn, Ioo_subset_Icc_self ht_ioo⟩
+          have ha_mem : ((0 : Euc n), t₀) ∈ ball (0 : Euc n) C.R ×ˢ Ioo a₀ b₀ :=
+            ⟨mem_ball_self C.hR, ht₀_ioo⟩
+          obtain ⟨g, r, hr, -, hg_cd, hg_eq⟩ :=
+            exists_contDiff_eqOn_halfSpace ℓ hℓe (isOpen_ball.prod isOpen_Ioo) ha_mem hf_ch_cd
+          let φ_loc : Euc n × ℝ → Euc n × ℝ := fun z ↦ (C.e z.1, z.2)
+          let V : Set (Euc n × ℝ) :=
+            ((C.e.source ∩ C.e ⁻¹' ball 0 C.R) ×ˢ Ioo a₀ b₀) ∩ φ_loc ⁻¹' ball (0, t₀) r
+          have hφ_cd : ContDiff ℝ ∞ φ_loc := (C.toFun_cd.comp contDiff_fst).prodMk contDiff_snd
+          have hV_open : IsOpen V :=
+            ((C.e.continuousOn.isOpen_inter_preimage C.e.open_source isOpen_ball).prod
+              isOpen_Ioo).inter (isOpen_ball.preimage hφ_cd.continuous)
+          have hz₀_V : (x₀, t₀) ∈ V :=
+            ⟨⟨⟨C.x₀_mem, by simp [C.toFun_x₀, C.hR]⟩, ht₀_ioo⟩,
+              by simp [φ_loc, C.toFun_x₀, mem_ball_self hr]⟩
+          refine ⟨V, hV_open.mem_nhds hz₀_V, g ∘ φ_loc,
+            contMDiffOn_iff_contDiffOn.mpr (hg_cd.comp hφ_cd).contDiffOn, ?_⟩
+          rintro ⟨x, t⟩ ⟨⟨hxcl, _⟩, ⟨⟨⟨hx_src, hx_ball⟩, _⟩, hφ_ball⟩⟩
+          have he_symm : C.e.symm (C.e x) = x := C.e.left_inv hx_src
+          have hx2 : C.e x ∈ ball (0 : Euc n) (2 * C.R) :=
+            ball_subset_ball (by linarith [C.hR]) hx_ball
+          have hnn : 0 ≤ ℓ (φ_loc (x, t)) :=
+            (C.symm_mem_closure_iff (C.e x) hx2).mp (by rwa [he_symm])
+          simpa [Function.comp_apply, f_ch, φ_loc, he_symm] using hg_eq ⟨hφ_ball, hnn⟩
+  exact ⟨G, contMDiff_iff_contDiff.mp G.contMDiff,
+    fun x hx t ht ↦ hG_eq ⟨hx, Ioo_subset_Icc_self ht⟩⟩
 
 /-- Smoothly pastes an admissible solution `u` on `closure Q × [0, T_star)` with a short-time
 continuation `v` on `closure Q × [0, τ]` across `t = T_star`, preserving smoothness, 2-jet
@@ -900,124 +1052,70 @@ lemma paste_continuation_solution
       ((hc2.tendsto.mono_left (nhdsWithin_mono _ subset_closure)).congr'
         (eventually_mem_nhdsWithin.mono fun y hy ↦ (hjet_shift_Q m y hy).symm))
   let u_mid : Euc n → ℝ → ℝ := fun x t ↦ if t < T_star then u_bar x t else v_shift x t
-  let D_mid : ∀ m : ℕ, Euc n × ℝ →
-      ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ Euc n × ℝ) ℝ := fun m z ↦
+  let a₀ := T_star - 3 * δ / 4
+  let b₀ := T_star + 3 * τ / 4
+  let S_le : Set (Euc n × ℝ) := closure Q ×ˢ Icc a₀ T_star
+  let S_ge : Set (Euc n × ℝ) := closure Q ×ˢ Icc T_star b₀
+  let p_mid : Euc n × ℝ → FormalMultilinearSeries ℝ (Euc n × ℝ) ℝ := fun z m ↦
     if z.2 < T_star then iteratedFDeriv ℝ m (uncurry u_bar) z
     else iteratedFDeriv ℝ m (uncurry v_shift) z
-  have hu_mid_cd : ContDiffOn ℝ ∞ (uncurry u_mid) (Q ×ˢ Ioo (T_star - δ) (T_star + τ)) := by
-    rintro ⟨x, t⟩ ⟨hxQ, ht⟩
-    rcases lt_trichotomy t T_star with hlt | heq | hgt
-    · have hev : uncurry u_mid =ᶠ[𝓝 (x, t)] uncurry u_bar := by
-        filter_upwards [(isOpen_Iio.preimage continuous_snd).mem_nhds hlt] with w hw
-        simp [uncurry, u_mid, show w.2 < T_star from hw]
-      exact ((hu_bar_cd.contDiffAt ((hU_star.prod isOpen_Ioo).mem_nhds
-        ⟨hcl_star (subset_closure hxQ), ⟨ht.1, by linarith⟩⟩)).congr_of_eventuallyEq
-        hev).contDiffWithinAt
-    · rw [heq]
-      have hpw : ContDiffAt ℝ ∞ (fun z : Euc n × ℝ ↦
-          if z.2 < 0 then (uncurry u_bar ∘ unshiftT) z else uncurry v z) (x, 0) :=
-        contDiffAt_piecewise_zero hQ.isOpen hxQ
-          (fun y hy ↦ ContDiffWithinAt.comp_of_eq (y, 0)
-            (hu_bar_cd.contDiffAt ((hU_star.prod isOpen_Ioo).mem_nhds
-              ⟨hcl_star (subset_closure hy), ⟨by linarith, by linarith⟩⟩) :
-                ContDiffAt ℝ ∞ (uncurry u_bar) (y, T_star))
-            (contDiffAt_fst.prodMk (contDiffAt_const.add contDiffAt_snd) :
-              ContDiffAt ℝ ∞ unshiftT (y, 0)) (Set.mapsTo_univ _ _)
-            (by dsimp [unshiftT]; rw [add_zero]))
-          (fun y hy ↦ hv_sm (y, 0) ⟨subset_closure hy, left_mem_Icc.mpr hτ.le⟩)
-          hjet_agree
-      have hcomp_eq : uncurry u_mid =
-          (fun z : Euc n × ℝ ↦ if z.2 < 0 then (uncurry u_bar ∘ unshiftT) z else uncurry v z) ∘
-            shiftT := by
-        ext ⟨y, s⟩
-        simp only [uncurry, u_mid, Function.comp_apply, shiftT, unshiftT, v_shift,
-          add_sub_cancel, sub_lt_zero]
-      have hst : shiftT (x, T_star) = (x, 0) := by simp [shiftT]
-      rw [← hst] at hpw
-      rw [hcomp_eq]; exact (hpw.comp (x, T_star)
-        (contDiffAt_fst.prodMk (contDiffAt_snd.sub contDiffAt_const) :
-          ContDiffAt ℝ ∞ shiftT (x, T_star))).contDiffWithinAt
-    · have hev : uncurry u_mid =ᶠ[𝓝 (x, t)] uncurry v_shift := by
-        filter_upwards [(isOpen_Ioi.preimage continuous_snd).mem_nhds hgt] with w hw
-        simp [uncurry, u_mid, not_lt.mpr (le_of_lt hw)]
-      exact ((hv_shift_cd x (subset_closure hxQ) t ⟨hgt.le, ht.2.le⟩).congr_of_eventuallyEq
-        hev).contDiffWithinAt
-  have hD_mid_cont : ∀ m, ContinuousOn (D_mid m) (closure Q ×ˢ Ioo (T_star - δ) (T_star + τ)) := by
-    intro m ⟨x, t⟩ ⟨hx, ht⟩
-    rcases lt_trichotomy t T_star with hlt | heq | hgt
-    · have hc : ContinuousWithinAt (iteratedFDeriv ℝ m (uncurry u_bar))
-          (closure Q ×ˢ Ioo (T_star - δ) (T_star + τ)) (x, t) :=
-        ((hu_bar_cd.contDiffAt ((hU_star.prod isOpen_Ioo).mem_nhds
-          ⟨hcl_star hx, ⟨ht.1, by linarith⟩⟩)).continuousAt_iteratedFDeriv
-          (k := m) (by simp)).continuousWithinAt
-      have hev : D_mid m =ᶠ[𝓝[closure Q ×ˢ Ioo (T_star - δ) (T_star + τ)] (x, t)]
-          iteratedFDeriv ℝ m (uncurry u_bar) := by
-        filter_upwards [nhdsWithin_le_nhds ((isOpen_Iio.preimage continuous_snd).mem_nhds hlt)] with
-          w hw
-        simp [D_mid, show w.2 < T_star from hw]
-      exact hc.congr_of_eventuallyEq hev (by simp [D_mid, hlt])
-    · rw [heq]
-      have hc1 : ContinuousAt (iteratedFDeriv ℝ m (uncurry u_bar)) (x, T_star) :=
-        (hu_bar_cd.contDiffAt ((hU_star.prod isOpen_Ioo).mem_nhds
-          ⟨hcl_star hx, ⟨by linarith, by linarith⟩⟩) :
-            ContDiffAt ℝ ∞ (uncurry u_bar) (x, T_star)).continuousAt_iteratedFDeriv
-          (k := m) (by simp)
-      have hc2 : ContinuousAt (iteratedFDeriv ℝ m (uncurry v_shift)) (x, T_star) :=
-        (hv_shift_cd x hx T_star ⟨le_rfl, by linarith⟩).continuousAt_iteratedFDeriv
-          (k := m) (by simp)
-      exact continuousWithinAt_ite_time hc1 hc2 (hjet_shift_cl m x hx)
-    · have hc : ContinuousWithinAt (iteratedFDeriv ℝ m (uncurry v_shift))
-          (closure Q ×ˢ Ioo (T_star - δ) (T_star + τ)) (x, t) :=
-        ((hv_shift_cd x hx t ⟨hgt.le, ht.2.le⟩).continuousAt_iteratedFDeriv
-          (k := m) (by simp)).continuousWithinAt
-      have hev : D_mid m =ᶠ[𝓝[closure Q ×ˢ Ioo (T_star - δ) (T_star + τ)] (x, t)]
-          iteratedFDeriv ℝ m (uncurry v_shift) := by
-        filter_upwards [nhdsWithin_le_nhds ((isOpen_Ioi.preimage continuous_snd).mem_nhds hgt)] with
-          w hw
-        exact ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr (le_of_lt hw))
-      exact hc.congr_of_eventuallyEq hev
-        (ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hgt.le))
-  obtain ⟨U_br, H_br, hU_br, hcl_br, hH_br_cd, hH_br_eq⟩ :=
-    exists_spatial_extension_from_closure hn hQ
-      (a := T_star - δ) (a' := T_star - δ / 2) (b' := T_star + τ / 2) (b := T_star + τ)
-      (by linarith) (by linarith)
-      hD_mid_cont hu_mid_cd
-      (fun m ⟨x, t⟩ ⟨hxQ, ht⟩ ↦ by
-        rcases lt_trichotomy t T_star with hlt | heq | hgt
-        · have hev : uncurry u_mid =ᶠ[𝓝 (x, t)] uncurry u_bar := by
-            filter_upwards [(isOpen_Iio.preimage continuous_snd).mem_nhds hlt] with w hw
-            simp [uncurry, u_mid, show w.2 < T_star from hw]
-          simp [D_mid, hlt, (hev.iteratedFDeriv ℝ m).eq_of_nhds]
-        · rw [heq]
-          simp only [D_mid, lt_self_iff_false, ↓reduceIte]
-          have hcl_gt : (x, T_star) ∈ closure (Q ×ˢ Ioo T_star (T_star + τ)) := by
-            rw [closure_prod_eq, closure_Ioo (by linarith : T_star ≠ T_star + τ)]
-            exact ⟨subset_closure hxQ, left_mem_Icc.mpr (by linarith)⟩
-          have hc_mid : ContinuousAt (iteratedFDeriv ℝ m (uncurry u_mid)) (x, T_star) :=
-            (hu_mid_cd.contDiffAt ((hQ.isOpen.prod isOpen_Ioo).mem_nhds
-              ⟨hxQ, ⟨by linarith, by linarith⟩⟩) :
-                ContDiffAt ℝ ∞ (uncurry u_mid) (x, T_star)).continuousAt_iteratedFDeriv
-              (k := m) (by simp)
-          have hc_v : ContinuousAt (iteratedFDeriv ℝ m (uncurry v_shift)) (x, T_star) :=
-            (hv_shift_cd x (subset_closure hxQ) T_star
-              ⟨le_rfl, by linarith⟩).continuousAt_iteratedFDeriv (k := m) (by simp)
-          have hne : (𝓝[Q ×ˢ Ioo T_star (T_star + τ)] (x, T_star)).NeBot :=
-            mem_closure_iff_nhdsWithin_neBot.mp hcl_gt
-          exact tendsto_nhds_unique
-            (hc_v.tendsto.mono_left
-              (nhdsWithin_le_nhds : 𝓝[Q ×ˢ Ioo T_star (T_star + τ)] (x, T_star) ≤ 𝓝 (x, T_star)))
-            ((hc_mid.tendsto.mono_left nhdsWithin_le_nhds).congr'
-              (eventually_mem_nhdsWithin.mono fun w (hw : w ∈ Q ×ˢ Ioo T_star (T_star + τ)) ↦ by
-                have hev_w : uncurry u_mid =ᶠ[𝓝 w] uncurry v_shift := by
-                  filter_upwards [(isOpen_Ioi.preimage continuous_snd).mem_nhds hw.2.1] with z hz
-                  simp [uncurry, u_mid, not_lt.mpr (le_of_lt hz)]
-                exact (hev_w.iteratedFDeriv ℝ m).eq_of_nhds))
-        · have hev : uncurry u_mid =ᶠ[𝓝 (x, t)] uncurry v_shift := by
-            filter_upwards [(isOpen_Ioi.preimage continuous_snd).mem_nhds hgt] with w hw
-            simp [uncurry, u_mid, not_lt.mpr (le_of_lt hw)]
-          simp [D_mid, not_lt.mpr hgt.le, (hev.iteratedFDeriv ℝ m).eq_of_nhds])
-      (fun ⟨x, t⟩ _ ↦ by
-        dsimp only [D_mid]; split_ifs <;> simp [iteratedFDeriv_zero_apply, u_mid, ‹_›])
+  have hu_mid_le : HasFTaylorSeriesUpToOn ∞ (uncurry u_mid) p_mid S_le := by
+    have hbar : HasFTaylorSeriesUpToOn ∞ (uncurry u_bar)
+        (ftaylorSeries ℝ (uncurry u_bar)) S_le :=
+      hasFTaylorSeriesUpToOn_of_contDiffAt fun ⟨x, t⟩ ⟨hx, ht⟩ ↦
+        hu_bar_cd.contDiffAt ((hU_star.prod isOpen_Ioo).mem_nhds
+          ⟨hcl_star hx, ⟨by dsimp only [a₀] at ht; linarith [ht.1], by linarith [ht.2]⟩⟩)
+    refine (hbar.congr fun ⟨x, t⟩ ⟨hx, ht⟩ ↦ ?_).congr_series fun m _ ⟨x, t⟩ ⟨hx, ht⟩ ↦ ?_
+    · change (if t < T_star then u_bar x t else v_shift x t) = u_bar x t
+      split_ifs with hlt
+      · rfl
+      · have htT : t = T_star := le_antisymm ht.2 (not_lt.mp hlt)
+        simp [v_shift, htT, hv_init x hx]
+    · change iteratedFDeriv ℝ m (uncurry u_bar) (x, t) =
+        if t < T_star then iteratedFDeriv ℝ m (uncurry u_bar) (x, t)
+        else iteratedFDeriv ℝ m (uncurry v_shift) (x, t)
+      split_ifs with hlt
+      · rfl
+      · have htT : t = T_star := le_antisymm ht.2 (not_lt.mp hlt)
+        rw [htT, hjet_shift_cl m x hx]
+  have hu_mid_ge : HasFTaylorSeriesUpToOn ∞ (uncurry u_mid) p_mid S_ge := by
+    have hvsh : HasFTaylorSeriesUpToOn ∞ (uncurry v_shift)
+        (ftaylorSeries ℝ (uncurry v_shift)) S_ge :=
+      hasFTaylorSeriesUpToOn_of_contDiffAt fun ⟨x, t⟩ ⟨hx, ht⟩ ↦
+        hv_shift_cd x hx t ⟨ht.1, by dsimp only [b₀] at ht; linarith [ht.2]⟩
+    refine (hvsh.congr fun ⟨x, t⟩ ⟨_, ht⟩ ↦ ?_).congr_series fun m _ ⟨x, t⟩ ⟨_, ht⟩ ↦ ?_
+    · change (if t < T_star then u_bar x t else v_shift x t) = v_shift x t
+      simp [not_lt.mpr ht.1]
+    · change iteratedFDeriv ℝ m (uncurry v_shift) (x, t) =
+        if t < T_star then iteratedFDeriv ℝ m (uncurry u_bar) (x, t)
+        else iteratedFDeriv ℝ m (uncurry v_shift) (x, t)
+      simp [not_lt.mpr ht.1]
+  have hS_union : S_le ∪ S_ge = closure Q ×ˢ Icc a₀ b₀ := by
+    ext ⟨x, t⟩
+    simp only [S_le, S_ge, mem_union, mem_prod, mem_Icc]
+    constructor
+    · rintro (⟨hx, h1, h2⟩ | ⟨hx, h1, h2⟩)
+      · exact ⟨hx, h1, by dsimp only [b₀]; linarith⟩
+      · exact ⟨hx, by dsimp only [a₀]; linarith, h2⟩
+    · rintro ⟨hx, h1, h2⟩
+      rcases le_total t T_star with hle | hge
+      · exact Or.inl ⟨hx, h1, hle⟩
+      · exact Or.inr ⟨hx, hge, h2⟩
+  have hu_mid_cd_cl : ContDiffOn ℝ ∞ (uncurry u_mid) (closure Q ×ˢ Icc a₀ b₀) :=
+    hS_union ▸ (hu_mid_le.union_of_isClosed hu_mid_ge
+      (isClosed_closure.prod isClosed_Icc) (isClosed_closure.prod isClosed_Icc)).contDiffOn
+  obtain ⟨G_br, hG_br_cd, hG_br_eq⟩ :=
+    exists_spatial_extension_of_contDiffOn_closure hn hQ
+      (a₀ := a₀) (a' := T_star - δ / 2) (b' := T_star + τ / 2) (b₀ := b₀)
+      (by dsimp only [a₀]; linarith) (by dsimp only [b₀]; linarith) hu_mid_cd_cl
+  let U_br : Set (Euc n) := univ
+  let H_br : Euc n → ℝ → ℝ := fun x t ↦ G_br (x, t)
+  have hU_br : IsOpen U_br := isOpen_univ
+  have hcl_br : closure Q ⊆ U_br := subset_univ _
+  have hH_br_cd : ContDiffOn ℝ ∞ (uncurry H_br) (U_br ×ˢ Ioo (T_star - δ / 2) (T_star + τ / 2)) :=
+    hG_br_cd.contDiffOn
+  have hH_br_eq : ∀ x ∈ closure Q, ∀ t ∈ Ioo (T_star - δ / 2) (T_star + τ / 2),
+      H_br x t = u_mid x t := hG_br_eq
   let a₁ := T_star - δ / 4
   let b₁ := T_star - δ / 8
   let a₂ := T_star + τ / 8

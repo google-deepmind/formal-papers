@@ -53,7 +53,8 @@ theorem IsBallHardyAtom.memLp_two {X F : Type*} [PseudoMetricSpace X] [Measurabl
     {a : X → F} (ha : IsBallHardyAtom μ q a) : MemLp a 2 μ := by
   obtain ⟨_, c, r, _, hB0, hBtop, _, _, hnorm⟩ :=
     ha.mono_exponent (by norm_num : (0 : ℝ≥0∞) < 2) hq
-  exact hnorm.trans_lt (ENNReal.rpow_ne_top_of_nonneg' hB0 hBtop.ne).lt_top
+  exact (memLp_iff_eLpNorm_of_pos (by norm_num)).mpr <|
+    hnorm.trans_lt (ENNReal.rpow_ne_top_of_nonneg' hB0 hBtop.ne).lt_top
 
 private lemma volume_closedBall_eq_volume_ball {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
@@ -217,22 +218,23 @@ theorem IsCalderonZygmundOperator.exists_weighted_strongTypeExtension
       add_mem' := fun hf hg ↦ (hf.add hg).ae_eq (hvol_ac.ae_eq (Lp.coeFn_add _ _)).symm
       smul_mem' := fun c _ hf ↦ (hf.const_smul c).ae_eq (hvol_ac.ae_eq (Lp.coeFn_smul c _)).symm }
   let toL2 : D →ₗ[ℝ] Lp H 2 (volume : Measure V) :=
-    { toFun := fun f ↦ f.property.toLp (f.1 : V → H)
+    { toFun := fun f ↦ f.property.toLp (f.val : V → H)
       map_add' := fun f g ↦ Lp.ext <| by
         filter_upwards [(f + g).property.coeFn_toLp, f.property.coeFn_toLp, g.property.coeFn_toLp,
-          hvol_ac.ae_eq (Lp.coeFn_add f.1 g.1),
+          hvol_ac.ae_eq (Lp.coeFn_add f.val g.val),
           Lp.coeFn_add (f.property.toLp _) (g.property.toLp _)] with x h1 h2 h3 h4 h5
         exact h1.trans (h4.trans (by simp only [Pi.add_apply, ← h2, ← h3]; exact h5.symm))
       map_smul' := fun c f ↦ Lp.ext <| by
         filter_upwards [(c • f).property.coeFn_toLp, f.property.coeFn_toLp,
-          hvol_ac.ae_eq (Lp.coeFn_smul c f.1),
+          hvol_ac.ae_eq (Lp.coeFn_smul c f.val),
           Lp.coeFn_smul c (f.property.toLp _)] with x h1 h2 h3 h4
         exact h1.trans (h3.trans (by simp only [Pi.smul_apply, ← h2]; exact h4.symm)) }
-  have htoL2_ae : ∀ f : D, (toL2 f : V → H) =ᵐ[ν] (f.1 : V → H) := fun f ↦
+  have htoL2_ae : ∀ f : D, (toL2 f : V → H) =ᵐ[ν] (f.val : V → H) := fun f ↦
     hν_ac.ae_eq f.property.coeFn_toLp
   have hmemLp_T : ∀ f : D, MemLp (T (toL2 f)) q ν := fun f ↦
-    (hC_eLp (toL2 f)).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      ((Lp.memLp f.1).ae_eq (htoL2_ae f).symm))
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos)).mpr <|
+      (hC_eLp (toL2 f)).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
+        ((Lp.memLp f.val).ae_eq (htoL2_ae f).symm).eLpNorm_lt_top)
   let TD : D →ₗ[ℝ] Lp G q ν :=
     { toFun := fun f ↦ (hmemLp_T f).toLp (T (toL2 f))
       map_add' := fun f g ↦ Lp.ext <| by
@@ -246,8 +248,9 @@ theorem IsCalderonZygmundOperator.exists_weighted_strongTypeExtension
           Lp.coeFn_smul c ((hmemLp_T f).toLp _)] with x h1 h2 h3 h4
         rw [h1, map_smul, map_smul, h3, Pi.smul_apply, ← h2]; exact h4.symm }
   have hTD_norm : ∀ f : D, ‖TD f‖ ≤ (C : ℝ) * ‖(f : Lp H q ν)‖ := fun f ↦ by
-    have hfq : MemLp (toL2 f) q ν := (Lp.memLp f.1).ae_eq (htoL2_ae f).symm
-    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfq.ne) (hC_eLp (toL2 f))
+    have hfq : MemLp (toL2 f) q ν := (Lp.memLp f.val).ae_eq (htoL2_ae f).symm
+    have h := ENNReal.toReal_mono
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top hfq.eLpNorm_ne_top) (hC_eLp (toL2 f))
     change ‖(hmemLp_T f).toLp (T (toL2 f))‖ ≤ (C : ℝ) * ‖(f : Lp H q ν)‖
     rw [Lp.norm_toLp, Lp.norm_def]
     simpa [eLpNorm_congr_ae (htoL2_ae f), ENNReal.toReal_mul] using h
@@ -263,8 +266,8 @@ theorem IsCalderonZygmundOperator.exists_weighted_strongTypeExtension
       ((Lp.memLp g).ae_eq hg₀_ae).indicator (hEm n).nullMeasurableSet
     refine ⟨fun n ↦ (hmem_ν n).toLp ((E n).indicator g₀), fun n ↦ ?_, ?_⟩
     · refine (show MemLp ((E n).indicator g₀) 2 volume by
-        change eLpNorm ((E n).indicator g₀) 2 volume < ∞
-        rw [eLpNorm_indicator_eq_eLpNorm_restrict (hEm n).nullMeasurableSet]
+        rw [memLp_iff_eLpNorm_of_pos (by norm_num),
+          eLpNorm_indicator_eq_eLpNorm_restrict (hEm n).nullMeasurableSet]
         exact (eLpNorm_le_of_ae_bound hg₀_m.aestronglyMeasurable.restrict
           ((ae_restrict_mem (hEm n)).mono fun _ hx ↦ hx.2)).trans_lt <| ENNReal.mul_lt_top
             (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (by
@@ -284,7 +287,7 @@ theorem IsCalderonZygmundOperator.exists_weighted_strongTypeExtension
       rw [hx n, indicator_of_mem (show x ∈ E n from
         ⟨mem_ball.mpr (by linarith [le_max_left (dist x 0) ‖g₀ x‖]),
           by change ‖g₀ x‖ ≤ (n : ℝ) + 1; linarith [le_max_right (dist x 0) ‖g₀ x‖]⟩), ← hgx]
-  have hdense_sub : DenseRange (D.subtype) := denseRange_subtype_val.2 hD_dense
+  have hdense_sub : DenseRange (D.subtype) := denseRange_subtypeVal.2 hD_dense
   let S : Lp H q ν →L[ℝ] Lp G q ν := TD.extendOfNorm D.subtype
   refine ⟨C, S, LinearMap.opNorm_extendOfNorm_le hdense_sub C.coe_nonneg
     (fun f ↦ by simpa only [Submodule.coe_subtype] using hTD_norm f), fun f hf ↦ ?_⟩

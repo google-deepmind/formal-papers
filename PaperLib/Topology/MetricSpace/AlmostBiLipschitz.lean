@@ -62,6 +62,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   doi:10.1090/s0002-9947-09-04604-2.
 * James C. Robinson, *Dimensions, Embeddings, and Attractors*, Cambridge Tracts in Mathematics,
   Cambridge University Press, 2010, doi:10.1017/cbo9780511933912.
+* François Netillard, *Almost bi-Lipschitz embeddings and proper subsets of a Banach space -- An
+  extension of a theorem by M.I. Ostrovskii*, arXiv:2209.11828 (2022) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -635,7 +638,7 @@ theorem AlmostBiLipschitzEmbeds.of_isometry {M N P : Type*}
 theorem AlmostBiLipschitzEmbeds.subtype {M N : Type*}
     [PseudoMetricSpace M] [PseudoMetricSpace N]
     (hMN : AlmostBiLipschitzEmbeds M N) (s : Set M) : AlmostBiLipschitzEmbeds s N :=
-  hMN.of_isometry isometry_subtype_coe
+  hMN.of_isometry isometry_subtypeVal
 
 end AlmostBiLipschitzEmbeds
 
@@ -765,7 +768,7 @@ theorem AlmostBiLipschitzEmbedsAdd.of_isometry {M N P : Type*}
 theorem AlmostBiLipschitzEmbedsAdd.subtype {M N : Type*}
     [PseudoMetricSpace M] [PseudoMetricSpace N]
     (hMN : AlmostBiLipschitzEmbedsAdd M N) (s : Set M) : AlmostBiLipschitzEmbedsAdd s N :=
-  hMN.of_isometry isometry_subtype_coe
+  hMN.of_isometry isometry_subtypeVal
 
 end AlmostBiLipschitzEmbedsAdd
 

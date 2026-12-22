@@ -57,7 +57,9 @@ subfamily theorem over countably closed forcing preorders:
 - `PaperLib.Forcing.TwoStep.isProper_of_isOmegaClosed_of_hasForcedChainCondition`,
   `PaperLib.Forcing.nontrivial_isProper_twoStep_alephOneCohenBase_luzinConstUniv`
 - `PaperLib.Forcing.exists_proper_twoStep_luzinSubfamily`
--/
+## References
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (CC BY 4.0). -/
 
 public section
 
@@ -232,7 +234,7 @@ private noncomputable def luzinStep (α : (Ordinal.omega 1 : Ordinal.{u}).ToType
   else
     let e := enumIio α hfin
     let cand : ℕ → _root_.Set ℕ := fun m ↦
-      (rec (e m).1 (e m).2 \ ⋃ j < m, rec (e j).1 (e j).2) ∩ Ici m
+      (rec (e m).val (e m).property \ ⋃ j < m, rec (e j).val (e j).property) ∩ Ici m
     if hcand : ∀ m : ℕ, (cand m).Nonempty then range fun m : ℕ ↦ (hcand m).choose else univ
 
 private noncomputable def luzinWitness :
@@ -266,36 +268,37 @@ private lemma luzinWitness_invariant (α : (Ordinal.omega 1 : Ordinal.{u}).ToTyp
       refine finite_empty.subset fun z ⟨⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩⟩ ↦ hlt.ne ?_
       simpa [Nat.unpair_pair] using congr_arg (fun p ↦ (Nat.unpair p).1) (hm₁.trans hm₂.symm)
     · let e := enumIio α hfin
-      have hcand : ∀ m : ℕ, ((luzinWitness (e m).1 \
-          ⋃ j < m, luzinWitness (e j).1) ∩ Ici m).Nonempty := fun m ↦ by
-        have hpair : ∀ j < m, (luzinWitness (e m).1 ∩ luzinWitness (e j).1).Finite := fun j hj ↦ by
+      have hcand : ∀ m : ℕ, ((luzinWitness (e m).val \
+          ⋃ j < m, luzinWitness (e j).val) ∩ Ici m).Nonempty := fun m ↦ by
+        have hpair : ∀ j < m, (luzinWitness (e m).val ∩ luzinWitness (e j).val).Finite :=
+            fun j hj ↦ by
           rcases lt_or_gt_of_ne (fun h ↦ hj.ne' (e.injective (Subtype.ext h))) with hlt | hgt
-          · exact (ih (e j).1 (e j).2).1.2 (e m).1 hlt
-          · rw [inter_comm]; exact (ih (e m).1 (e m).2).1.2 (e j).1 hgt
-        have hbad : ((⋃ j < m, luzinWitness (e m).1 ∩ luzinWitness (e j).1) ∪ Iio m).Finite :=
+          · exact (ih (e j).val (e j).property).1.2 (e m).val hlt
+          · rw [inter_comm]; exact (ih (e m).val (e m).property).1.2 (e j).val hgt
+        have hbad : ((⋃ j < m, luzinWitness (e m).val ∩ luzinWitness (e j).val) ∪ Iio m).Finite :=
           ((finite_Iio m).biUnion hpair).union (finite_Iio m)
-        obtain ⟨y, hyA, hyn⟩ := ((ih (e m).1 (e m).2).1.1.sdiff hbad).nonempty
+        obtain ⟨y, hyA, hyn⟩ := ((ih (e m).val (e m).property).1.1.sdiff hbad).nonempty
         exact ⟨y, ⟨hyA, fun hyU ↦ let ⟨j, hj, hyj⟩ := mem_iUnion₂.mp hyU
           hyn (Or.inl (mem_iUnion₂.mpr ⟨j, hj, hyA, hyj⟩))⟩,
           mem_Ici.mpr (not_lt.mp fun hlt ↦ hyn (Or.inr (mem_Iio.mpr hlt)))⟩
       let x : ℕ → ℕ := fun m ↦ (hcand m).choose
       have haα : luzinWitness α = range x := by
         rw [luzinWitness_eq, luzinStep, dite_eq_right hfin, dite_eq_left hcand]
-      have hx : ∀ m : ℕ, (x m ∈ luzinWitness (e m).1 ∧
-          ∀ j < m, x m ∉ luzinWitness (e j).1) ∧ m ≤ x m := fun m ↦
+      have hx : ∀ m : ℕ, (x m ∈ luzinWitness (e m).val ∧
+          ∀ j < m, x m ∉ luzinWitness (e j).val) ∧ m ≤ x m := fun m ↦
         let hm := (hcand m).choose_spec
         ⟨⟨hm.1.1, fun j hj hmem ↦ hm.1.2 (mem_iUnion₂.mpr ⟨j, hj, hmem⟩)⟩, mem_Ici.mp hm.2⟩
       refine ⟨⟨haα ▸ fun hfr ↦ ?_, fun β hβα ↦ ?_⟩, fun n ↦ ?_⟩
       · obtain ⟨M, hM⟩ := hfr.bddAbove; have := (hx (M + 1)).2
         have := hM (mem_range_self (M + 1)); omega
       · rw [haα]; let j₀ := e.symm ⟨β, hβα⟩
-        have hej₀ : (e j₀).1 = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
+        have hej₀ : (e j₀).val = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
         refine ((finite_Iic j₀).image x).subset ?_; rintro z ⟨hzβ, m, rfl⟩
         refine ⟨m, ?_, rfl⟩; by_contra hgt
         exact (hx m).1.2 j₀ (Nat.lt_of_not_ge hgt) (hej₀.symm ▸ hzβ)
-      · rw [haα]; refine ((finite_Iio n).image fun m ↦ (e m).1).subset ?_
+      · rw [haα]; refine ((finite_Iio n).image fun m ↦ (e m).val).subset ?_
         rintro β ⟨hβα, hsub⟩; let m := e.symm ⟨β, hβα⟩
-        have hem : (e m).1 = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
+        have hem : (e m).val = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
         exact ⟨m, Nat.lt_of_le_of_lt (hx m).2
           (hsub ⟨hem ▸ (hx m).1.1, mem_range_self m⟩), hem⟩
 
@@ -483,8 +486,8 @@ theorem hasCCC_luzinSubfamilyPoset {a : (Ordinal.omega 1 : Ordinal.{u}).ToType �
       ∃ p : LuzinSubfamilyPoset a, p ∈ T₂ ∧ (∀ α ∈ p.dom \ R, δR < α) ∧
         (∀ (η : Ω) (hη : η < ξ), ∀ β ∈ (ih η hη).dom, ∀ α ∈ p.dom \ R, β < α) := fun ξ ih ↦ by
     have : Countable {η : Ω // η < ξ} := (Ordinal.countable_Iio_omegaOneToType ξ).to_subtype
-    have hprev_cnt : (⋃ η : {η : Ω // η < ξ}, ((ih η.1 η.2).dom : Set Ω)).Countable :=
-      Set.countable_iUnion fun η ↦ (ih η.1 η.2).dom.finite_toSet.countable
+    have hprev_cnt : (⋃ η : {η : Ω // η < ξ}, ((ih η.val η.property).dom : Set Ω)).Countable :=
+      Set.countable_iUnion fun η ↦ (ih η.val η.property).dom.finite_toSet.countable
     obtain ⟨δ, hδ⟩ := Ordinal.exists_gt_of_countable_omegaOneToType (hprev_cnt.insert δR)
     obtain ⟨p, hpT₂, hpnot⟩ := Set.not_subset.mp fun hsub ↦ hT₂_unc ((hmeet_cnt δ).mono hsub)
     have hgt : ∀ α ∈ p.dom \ R, δ < α := fun α hα ↦ by
@@ -519,7 +522,7 @@ theorem hasCCC_luzinSubfamilyPoset {a : (Ordinal.omega 1 : Ordinal.{u}).ToType �
       (hcap ▸ Finset.mem_inter.mpr ⟨(Finset.mem_sdiff.mp (hγ_mem ξ i)).1, hmemη⟩)
   let K : ℕ := k * k; let e : Fin K ≃ Fin k × Fin k := finProdFinEquiv.symm
   let S : ∀ r : ℕ, (Fin r → ℕ) → Set Ω := fun r m ↦
-    {η : Ω | ∀ (t : Fin r) (ht : t.1 < K), N ≤ m t ∧ m t ∈ a (γ η (e ⟨t.1, ht⟩).2)}
+    {η : Ω | ∀ (t : Fin r) (ht : t.val < K), N ≤ m t ∧ m t ∈ a (γ η (e ⟨t.val, ht⟩).2)}
   let M : ∀ (r : ℕ), r < K → (Fin r → ℕ) → Set ℕ := fun r hr m ↦
     {n : ℕ | N ≤ n ∧ ¬ {η ∈ S r m | n ∈ a (γ η (e ⟨r, hr⟩).2)}.Countable}
   have hM_cofin : ∀ (r : ℕ) (hr : r < K) (m : Fin r → ℕ),
@@ -540,28 +543,25 @@ theorem hasCCC_luzinSubfamilyPoset {a : (Ordinal.omega 1 : Ordinal.{u}).ToType �
         if h : (a (γ η j) \ M r hr m).Finite then Or.inl ⟨hη, h⟩ else Or.inr ⟨hη, h⟩)
     exact fun hcnt ↦ hgood_unc (Set.countable_of_injective_of_countable_image (hγ_inj j).injOn
       (hcnt.mono (by rintro _ ⟨η, hη, rfl⟩; exact hη.2)))
-  have hbad_ξ_cnt : ∀ (r : ℕ) (hr : r < K) (m : Fin r → ℕ) (i : Fin k),
-      ¬ (S r m).Countable → {ξ : Ω | ¬ (a (γ ξ i) \ M r hr m).Finite}.Countable :=
-    fun r hr m i hS_unc ↦ Set.countable_of_injective_of_countable_image (hγ_inj i).injOn
-      ((hM_cofin r hr m hS_unc).mono (by rintro _ ⟨ξ, hξ, rfl⟩; exact hξ))
-  let badSet : ∀ (r : Fin K), (Fin r.1 → ℕ) → Fin k → Set Ω := fun r m i ↦
-    if (S r.1 m).Countable then ∅ else {ξ : Ω | ¬ (a (γ ξ i) \ M r.1 r.2 m).Finite}
-  have hall_bad_cnt : (⋃ (r : Fin K) (m : Fin r.1 → ℕ) (i : Fin k), badSet r m i).Countable :=
+  let badSet : ∀ (r : Fin K), (Fin r.val → ℕ) → Fin k → Set Ω := fun r m i ↦
+    if (S r.val m).Countable then ∅ else {ξ : Ω | ¬ (a (γ ξ i) \ M r.val r.isLt m).Finite}
+  have hall_bad_cnt : (⋃ (r : Fin K) (m : Fin r.val → ℕ) (i : Fin k), badSet r m i).Countable :=
     Set.countable_iUnion fun r ↦ Set.countable_iUnion fun m ↦ Set.countable_iUnion fun i ↦ by
       dsimp only [badSet]; split_ifs with h
       · exact Set.countable_empty
-      · exact hbad_ξ_cnt r.1 r.2 m i h
+      · exact Set.countable_of_injective_of_countable_image (hγ_inj i).injOn
+          ((hM_cofin r.val r.isLt m h).mono (by rintro _ ⟨ξ, hξ, rfl⟩; exact hξ))
   obtain ⟨ξ, hξ_gt⟩ := Ordinal.exists_gt_of_countable_omegaOneToType hall_bad_cnt
-  have hξ_good : ∀ (r : Fin K) (m : Fin r.1 → ℕ) (i : Fin k),
-      ¬ (S r.1 m).Countable → (a (γ ξ i) \ M r.1 r.2 m).Finite := fun r m i hS_unc ↦ by
+  have hξ_good : ∀ (r : Fin K) (m : Fin r.val → ℕ) (i : Fin k),
+      ¬ (S r.val m).Countable → (a (γ ξ i) \ M r.val r.isLt m).Finite := fun r m i hS_unc ↦ by
     by_contra hnot
-    have hbad_eq : badSet r m i = {ξ : Ω | ¬ (a (γ ξ i) \ M r.1 r.2 m).Finite} :=
+    have hbad_eq : badSet r m i = {ξ : Ω | ¬ (a (γ ξ i) \ M r.val r.isLt m).Finite} :=
       ite_eq_right_iff.mpr fun hcnt ↦ False.elim (hS_unc hcnt)
     exact lt_irrefl ξ (hξ_gt ξ
       (Set.mem_iUnion.mpr ⟨r, Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion.mpr ⟨i, hbad_eq ▸ hnot⟩⟩⟩))
   have hind : ∀ r : ℕ, r ≤ K →
       ∃ m : Fin r → ℕ, ¬ (S r m).Countable ∧
-        ∀ (t : Fin r) (ht : t.1 < K), N ≤ m t ∧ m t ∈ a (γ ξ (e ⟨t.1, ht⟩).1) := fun r ↦ by
+        ∀ (t : Fin r) (ht : t.val < K), N ≤ m t ∧ m t ∈ a (γ ξ (e ⟨t.val, ht⟩).1) := fun r ↦ by
     induction r with
     | zero =>
       refine fun _ ↦ ⟨Fin.elim0, ?_, fun t ↦ Fin.elim0 t⟩
@@ -599,11 +599,11 @@ theorem hasCCC_luzinSubfamilyPoset {a : (Ordinal.omega 1 : Ordinal.{u}).ToType �
       obtain ⟨i, hi⟩ := hγ_surj ξ β (Finset.mem_sdiff.mpr ⟨hβξ, hβ_notR⟩)
       obtain ⟨j, hj⟩ := hγ_surj η α (Finset.mem_sdiff.mpr ⟨hαη, hα_notR⟩)
       let t : Fin K := e.symm (i, j)
-      have he_t : e ⟨t.1, t.2⟩ = (i, j) := by simp [t]
+      have he_t : e ⟨t.val, t.isLt⟩ = (i, j) := by simp [t]
       have hmt_ξ : N ≤ m t ∧ m t ∈ a β := by
-        have h := hm_ξ t t.2; rw [he_t] at h; exact ⟨h.1, hi ▸ h.2⟩
+        have h := hm_ξ t t.isLt; rw [he_t] at h; exact ⟨h.1, hi ▸ h.2⟩
       have hmt_η : m t ∈ a α := by
-        have h := hηS t t.2; rw [he_t] at h; exact hj ▸ h.2
+        have h := hηS t t.isLt; rw [he_t] at h; exact hj ▸ h.2
       exact fun hsub ↦ not_lt_of_ge ((congrArg Prod.snd (hT₁U₀ (hP η).1.1).2).trans_le hmt_ξ.1)
         (Set.mem_Iio.mp (hsub ⟨hmt_ξ.2, hmt_η⟩))
   exact isAntichain_compat_iff.mp hanti (hT₁U₀ (hP ξ).1.1).1 (hT₁U₀ (hP η).1.1).1
@@ -636,20 +636,21 @@ private lemma exists_maxAntichain_in_lowerSet {P : Type u} [Preorder P] {S₀ : 
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne hc
     obtain ⟨r, hra, hrb⟩ := compat_iff.mp hc
     exact isAntichain_compat_iff.mp hanti ha hb (fun h ↦ hne (congrArg Subtype.val h))
-      (compat_iff.mpr ⟨⟨r, hlow hra a.2⟩, hra, hrb⟩)
+      (compat_iff.mpr ⟨⟨r, hlow hra a.property⟩, hra, hrb⟩)
   · obtain ⟨a, ha, hc⟩ := isPredense_iff.mp hpre ⟨d, hd⟩
     obtain ⟨r, hrd, hra⟩ := compat_iff.mp hc
-    exact ⟨a.1, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.1, hrd, hra⟩⟩
+    exact ⟨a.val, Set.mem_image_of_mem _ ha, compat_iff.mpr ⟨r.val, hrd, hra⟩⟩
 
 private lemma countable_lt_aleph_one_ord (α : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType) :
     Countable {β : (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType // β < α} := by
   let αo := Ordinal.ToType.toOrd α
-  have hlt : αo.1 < (Ordinal.omega 1 : Ordinal.{u}) := by simpa [Cardinal.ord_aleph] using αo.2
-  have : Countable (Set.Iio αo.1) := (Cardinal.countable_Iio_of_lt_omega_one hlt).to_subtype
+  have hlt : αo.val < (Ordinal.omega 1 : Ordinal.{u}) := by
+      simpa [Cardinal.ord_aleph] using αo.property
+  have : Countable (Set.Iio αo.val) := (Cardinal.countable_Iio_of_lt_omega_one hlt).to_subtype
   exact (show Function.Injective (fun p : {β // β < α} ↦
-      (⟨(Ordinal.ToType.toOrd p.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.2⟩ :
-        Set.Iio αo.1)) from fun _ _ hpq ↦ Subtype.ext (Ordinal.ToType.mk.symm.injective
-    (Subtype.ext (congrArg (Subtype.val : Set.Iio αo.1 → _) hpq)))).countable
+      (⟨(Ordinal.ToType.toOrd p.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.property⟩ :
+        Set.Iio αo.val)) from fun _ _ hpq ↦ Subtype.ext (Ordinal.ToType.mk.symm.injective
+    (Subtype.ext (congrArg (Subtype.val : Set.Iio αo.val → _) hpq)))).countable
 
 private lemma exists_countable_same_fst_predense
     {P : Type u} [Preorder P] [IsOmegaClosed P]
@@ -670,34 +671,35 @@ private lemma exists_countable_same_fst_predense
   let StepData := {z : Q p₀ // IsDense (L z)}
   have hex_step : ∀ (α : Ω) (ih : ∀ β : Ω, β < α → StepData),
       ∃ s : StepData, ∀ (r : P) (hr : r ≤ p₀) (β : Ω) (hβ : β < α),
-        ¬ Compat (F.res hr s.1) (F.res hr (ih β hβ).1) := fun α ih ↦ by
+        ¬ Compat (F.res hr s.val) (F.res hr (ih β hβ).val) := fun α ih ↦ by
     have havoid_dense : ∀ r₀ ≤ p₀, ∃ r ≤ r₀, ∃ w : Q r,
         (⟨r, w⟩ : TwoStep F) ∈ E ∧
-          ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨p₀, (ih β hβ).1⟩ := by
+          ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨p₀, (ih β hβ).val⟩ := by
       intro r₀ hr₀; by_contra hall; push Not at hall
       let Sub := {β : Ω // β < α}; have : Countable Sub := countable_lt_aleph_one_ord α
       rcases isEmpty_or_nonempty Sub with hEmp | hNe
       · obtain ⟨t₁, ht₁, ht₁E⟩ := isDense_iff.mp hEdense ⟨r₀, ⊤⟩
         obtain ⟨β, hβ, -⟩ := hall t₁.fst ht₁.1 t₁.snd ht₁E; exact hEmp.false ⟨β, hβ⟩
       · obtain ⟨e, he⟩ := exists_surjective_nat Sub
-        have hd_inter : IsDense (⋂ u : Sub, L (ih u.1 u.2).1) :=
-          isDense_iInter_countable (fun u ↦ (ih u.1 u.2).2) (fun _ ↦ hL_low _)
+        have hd_inter : IsDense (⋂ u : Sub, L (ih u.val u.property).val) :=
+          isDense_iInter_countable (fun u ↦ (ih u.val u.property).property) (fun _ ↦ hL_low _)
         obtain ⟨p', hp'r₀, hp'mem⟩ := isDense_iff.mp hd_inter r₀
         have hp'₀ : p' ≤ p₀ := hp'r₀.trans hr₀
-        have hp'E : ∀ u : Sub, (⟨p', F.res hp'₀ (ih u.1 u.2).1⟩ : TwoStep F) ∈ E := fun u ↦
+        have hp'E : ∀ u : Sub, (⟨p', F.res hp'₀ (ih u.val u.property).val⟩ : TwoStep F) ∈ E :=
+            fun u ↦
           (Set.mem_iInter.mp hp'mem u).elim (fun ⟨_, hmem⟩ ↦ hmem)
             fun hnc ↦ False.elim (hnc (compat_of_le_right hp'₀))
-        let y : ℕ → Q p' := fun m ↦ F.res hp'₀ (ih (e m).1 (e m).2).1
+        let y : ℕ → Q p' := fun m ↦ F.res hp'₀ (ih (e m).val (e m).property).val
         refine hno ⟨p', hp'₀, y, fun m ↦ hp'E (e m), fun t ht ↦ ?_⟩
         obtain ⟨s, hst, hsE⟩ := isDense_iff.mp hEdense t
         obtain ⟨β, hβ, hc⟩ := hall s.fst ((hst.1.trans ht).trans hp'r₀) s.snd hsE
         obtain ⟨n, hn⟩ := he ⟨β, hβ⟩; obtain ⟨v, hvs, hvp₀⟩ := compat_iff.mp hc
         have hvp' : v.fst ≤ p' := (hvs.1.trans hst.1).trans ht
-        have hyn : y n = F.res hp'₀ (ih β hβ).1 := by dsimp only [y]; rw [hn]
+        have hyn : y n = F.res hp'₀ (ih β hβ).val := by dsimp only [y]; rw [hn]
         refine ⟨n, compat_iff.mpr ⟨v, hvs.trans hst, hvp', ?_⟩⟩
         change v.snd ≤ F.res hvp' (y n); rw [hyn, F.res_trans hvp' hp'₀]; exact hvp₀.2
     let U : Set P := {r : P | r ≤ p₀ ∧ ∃ w : Q r, (⟨r, w⟩ : TwoStep F) ∈ E ∧
-      ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨p₀, (ih β hβ).1⟩}
+      ∀ (β : Ω) (hβ : β < α), ¬ Compat (⟨r, w⟩ : TwoStep F) ⟨p₀, (ih β hβ).val⟩}
     have hU_low : IsLowerSet U := by
       rintro r s hsr ⟨hrp₀, w, hwE, hw_inc⟩
       have hle : (⟨s, F.res hsr w⟩ : TwoStep F) ≤ ⟨r, w⟩ := ⟨hsr, le_rfl⟩
@@ -709,7 +711,7 @@ private lemma exists_countable_same_fst_predense
       obtain ⟨r, hrr₀, w, hwE, hw_inc⟩ := havoid_dense r₀ hr₀
       obtain ⟨a, haA, hca⟩ := hA_meet r ⟨hrr₀.trans hr₀, w, hwE, hw_inc⟩
       exact ⟨a, haA, hca.of_le_left hrr₀⟩
-    choose w hwE hw_inc using fun a : A ↦ (hAU a.2).2
+    choose w hwE hw_inc using fun a : A ↦ (hAU a.property).2
     obtain ⟨z, -, hz⟩ := hmix p₀ ⊤ A hA_le hA_anti w (fun _ ↦ le_top.trans_eq (F.res_top _).symm)
     have hz_dense : IsDense (L z) := isDense_iff.mpr fun s ↦ by
       by_cases hcs : Compat s p₀
@@ -729,19 +731,19 @@ private lemma exists_countable_same_fst_predense
         rw [← F.res_trans hr₁r hr]; exact (F.res hr₁r).monotone hu₀z
       exact h₁.trans (by
         rw [← F.res_trans hr₁a (hA_le a haA)]; exact (F.res hr₁a).monotone (hz ⟨a, haA⟩).1)⟩
-    have hle_β : (⟨r₁, u₁⟩ : TwoStep F) ≤ ⟨p₀, (ih β hβ).1⟩ := ⟨hr₁r.trans hr, by
-      change F.res hr₁r u₀ ≤ F.res (hr₁r.trans hr) (ih β hβ).1
+    have hle_β : (⟨r₁, u₁⟩ : TwoStep F) ≤ ⟨p₀, (ih β hβ).val⟩ := ⟨hr₁r.trans hr, by
+      change F.res hr₁r u₀ ≤ F.res (hr₁r.trans hr) (ih β hβ).val
       rw [← F.res_trans hr₁r hr]; exact (F.res hr₁r).monotone hu₀β⟩
     exact hw_inc ⟨a, haA⟩ β hβ (compat_iff.mpr ⟨⟨r₁, u₁⟩, hle_a, hle_β⟩)
   let step : ∀ (α : Ω), (∀ β : Ω, β < α → StepData) → StepData :=
     fun α ih ↦ (hex_step α ih).choose
   let zSeq : Ω → StepData := WellFounded.fix wellFounded_lt step
   have hzSeq_inc : ∀ (ζ : Ω) (r : P) (hr : r ≤ p₀) (ξ : Ω), ξ < ζ →
-      ¬ Compat (F.res hr (zSeq ζ).1) (F.res hr (zSeq ξ).1) := fun ζ ↦ by
+      ¬ Compat (F.res hr (zSeq ζ).val) (F.res hr (zSeq ξ).val) := fun ζ ↦ by
     have hfix : zSeq ζ = step ζ (fun ξ _ ↦ zSeq ξ) := WellFounded.fix_eq wellFounded_lt step ζ
     have hspec := (hex_step ζ (fun ξ _ ↦ zSeq ξ)).choose_spec
     dsimp only [step] at hfix; rw [← hfix] at hspec; exact fun r hr ξ hξ ↦ hspec r hr ξ hξ
-  obtain ⟨r, hr, ξ, ζ, hne, hc⟩ := hforced p₀ (fun α ↦ (zSeq α).1)
+  obtain ⟨r, hr, ξ, ζ, hne, hc⟩ := hforced p₀ (fun α ↦ (zSeq α).val)
   exact (lt_or_gt_of_ne hne).elim (fun hlt ↦ hzSeq_inc ζ r hr ξ hlt hc.symm)
     fun hgt ↦ hzSeq_inc ξ r hr ζ hgt hc
 
@@ -772,22 +774,21 @@ theorem TwoStep.isProper_of_isOmegaClosed_of_hasForcedChainCondition
         (Set.CountableSubset.countable_coe Z).preimage Sum.inl_injective
       obtain ⟨e, he⟩ := hZI_cnt.exists_eq_range hNe
       let seq : ℕ → {q : TwoStep F // Sum.inr q ∈ Z} := Nat.rec ⟨q₀, hq₀Z⟩ fun k cur ↦
-        ⟨⟨stepP (e k) cur.1.fst, stepY (e k) cur.1.fst 0⟩,
-          hZ [Sum.inl (e k), Sum.inr cur.1] (by
+        ⟨⟨stepP (e k) cur.val.fst, stepY (e k) cur.val.fst 0⟩,
+          hZ [Sum.inl (e k), Sum.inr cur.val] (by
             simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-            exact ⟨by change e k ∈ ZI; rw [he]; exact Set.mem_range_self k, cur.2⟩) ⟨0, rfl⟩⟩
-      obtain ⟨pStar, hpStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun k ↦ (seq k).1.fst)
-        (antitone_nat_of_succ_le fun k ↦ hstepP_le (e k) (seq k).1.fst)
+            exact ⟨by change e k ∈ ZI; rw [he]; exact Set.mem_range_self k, cur.property⟩) ⟨0, rfl⟩⟩
+      obtain ⟨pStar, hpStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun k ↦ (seq k).val.fst)
+        (antitone_nat_of_succ_le fun k ↦ hstepP_le (e k) (seq k).val.fst)
       refine ⟨⟨pStar, F.res (hpStar 0) q₀.snd⟩, ⟨hpStar 0, le_rfl⟩, ?_⟩
       rintro _ ⟨i, hiZ, rfl⟩ r hrq; obtain ⟨k, rfl⟩ : i ∈ Set.range e := he ▸ hiZ
-      obtain ⟨n, hcompat⟩ := hstepY_pre (e k) (seq k).1.fst r (hrq.1.trans (hpStar (k + 1)))
-      have hsZ : Sum.inr (⟨stepP (e k) (seq k).1.fst, stepY (e k) (seq k).1.fst n⟩ : TwoStep F) ∈
-          Z :=
-        hZ [Sum.inl (e k), Sum.inr (seq k).1] (by
+      let qk := (seq k).val
+      obtain ⟨n, hcompat⟩ := hstepY_pre (e k) qk.fst r (hrq.1.trans (hpStar (k + 1)))
+      have hsZ : Sum.inr (⟨stepP (e k) qk.fst, stepY (e k) qk.fst n⟩ : TwoStep F) ∈ Z :=
+        hZ [Sum.inl (e k), Sum.inr qk] (by
           simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-          exact ⟨by change e k ∈ ZI; rw [he]; exact Set.mem_range_self k, (seq k).2⟩) ⟨n, rfl⟩
-      exact ⟨⟨stepP (e k) (seq k).1.fst, stepY (e k) (seq k).1.fst n⟩,
-        ⟨hstepY_mem (e k) (seq k).1.fst n, hsZ⟩, hcompat⟩
+          exact ⟨by change e k ∈ ZI; rw [he]; exact ⟨k, rfl⟩, (seq k).property⟩) ⟨n, rfl⟩
+      exact ⟨⟨stepP (e k) qk.fst, stepY (e k) qk.fst n⟩, ⟨hstepY_mem (e k) qk.fst n, hsZ⟩, hcompat⟩
 
 /-- Concrete `[Nontrivial]` witness under standard Lean axioms for
 `PaperLib.Forcing.TwoStep.isProper_of_isOmegaClosed_of_hasForcedChainCondition`: iterating
@@ -944,7 +945,7 @@ private def LuzinRawLe {P : Type u} [Preorder P]
     (a : (Ordinal.omega 1 : Ordinal.{u}).ToType → ℕ → RegularOpenAlgebra P) {p : P}
     (y x : {f : P → Option LuzinCond.{u} // IsLocalName p f}) : Prop :=
   ∀ r ≤ p, ∃ s ≤ r, ∃ cy cx : LuzinCond.{u},
-    y.1 s = some cy ∧ x.1 s = some cx ∧ CondForcesLe a s cy cx
+    y.val s = some cy ∧ x.val s = some cx ∧ CondForcesLe a s cy cx
 
 private lemma luzinRawLe_congr {P : Type u} [Preorder P]
     (a : (Ordinal.omega 1 : Ordinal.{u}).ToType → ℕ → RegularOpenAlgebra P) {p : P}
@@ -960,9 +961,9 @@ private lemma luzinRawLe_congr {P : Type u} [Preorder P]
     obtain ⟨s₁, hs₁r, cu, hu₁, hu₂⟩ := hu r hrp
     obtain ⟨s₂, hs₂s₁, cu', cv', hu₁', hv₁', hle⟩ := huv s₁ (hs₁r.trans hrp)
     obtain ⟨s₃, hs₃s₂, cv, hv₁, hv₂⟩ := hv s₂ ((hs₂s₁.trans hs₁r).trans hrp)
-    have hcu : cu = cu' := Option.some.inj ((u₁.2.1 hs₂s₁ hu₁).symm.trans hu₁')
-    have hcv : cv' = cv := Option.some.inj ((v₁.2.1 hs₃s₂ hv₁').symm.trans hv₁)
-    exact ⟨s₃, (hs₃s₂.trans hs₂s₁).trans hs₁r, cu, cv, u₂.2.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂,
+    have hcu : cu = cu' := Option.some.inj ((u₁.property.1 hs₂s₁ hu₁).symm.trans hu₁')
+    have hcv : cv' = cv := Option.some.inj ((v₁.property.1 hs₃s₂ hv₁').symm.trans hv₁)
+    exact ⟨s₃, (hs₃s₂.trans hs₂s₁).trans hs₁r, cu, cv, u₂.property.1 (hs₃s₂.trans hs₂s₁) hu₂, hv₂,
       condForcesLe_mono hs₃s₂ (hcu ▸ hcv ▸ hle)⟩
   exact ⟨aux hy hx, aux ((maxAntichainNameSetoid P LuzinCond.{u} p).symm hy)
     ((maxAntichainNameSetoid P LuzinCond.{u} p).symm hx)⟩
@@ -972,12 +973,12 @@ private instance instPreorderLuzinName {P : Type u} [Preorder P]
     Preorder (LuzinName a p) where
   le := Quotient.lift₂ (LuzinRawLe a) fun _ _ _ _ hy hx ↦ propext (luzinRawLe_congr a hy hx)
   le_refl := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hrp; ⟨s, hsr, c, c, hs, hs, condForcesLe_refl a s c⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hrp; ⟨s, hsr, c, c, hs, hs, condForcesLe_refl a s c⟩
   le_trans := Quotient.ind fun z ↦ Quotient.ind fun y ↦ Quotient.ind fun x hzy hyx r hrp ↦ by
     obtain ⟨s₁, hs₁r, cz, cy₁, hz₁, hy₁, hle₁⟩ := hzy r hrp
     obtain ⟨s₂, hs₂s₁, cy₂, cx, hy₂, hx₂, hle₂⟩ := hyx s₁ (hs₁r.trans hrp)
-    have hcy : cy₁ = cy₂ := Option.some.inj ((y.2.1 hs₂s₁ hy₁).symm.trans hy₂)
-    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.2.1 hs₂s₁ hz₁, hx₂,
+    have hcy : cy₁ = cy₂ := Option.some.inj ((y.property.1 hs₂s₁ hy₁).symm.trans hy₂)
+    exact ⟨s₂, hs₂s₁.trans hs₁r, cz, cx, z.property.1 hs₂s₁ hz₁, hx₂,
       condForcesLe_trans (condForcesLe_mono hs₂s₁ hle₁) (hcy ▸ hle₂)⟩
 
 private def luzinConst {P : Type u} [Preorder P]
@@ -990,7 +991,7 @@ private instance instOrderTopLuzinName {P : Type u} [Preorder P]
     OrderTop (LuzinName a p) where
   top := luzinConst a p (∅, 0)
   le_top := Quotient.ind fun x r hrp ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hrp; ⟨s, hsr, c, (∅, 0), hs, rfl, condForcesLe_top a s c⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hrp; ⟨s, hsr, c, (∅, 0), hs, rfl, condForcesLe_top a s c⟩
 
 private lemma luzinConst_le_luzinConst_iff {P : Type u} [Preorder P]
     {a : (Ordinal.omega 1 : Ordinal.{u}).ToType → ℕ → RegularOpenAlgebra P}
@@ -1009,13 +1010,13 @@ private def luzinFiberedForcing {P : Type u} [Preorder P]
     (a : (Ordinal.omega 1 : Ordinal.{u}).ToType → ℕ → RegularOpenAlgebra P) :
     FiberedForcing P (LuzinName a) where
   res {_ _} h :=
-    { toFun := Quotient.map' (fun x ↦ ⟨x.1, x.2.1, fun r hr ↦ x.2.2 r (hr.trans h)⟩)
+    { toFun := Quotient.map' (fun x ↦ ⟨x.val, x.property.1, fun r hr ↦ x.property.2 r (hr.trans h)⟩)
         fun _ _ hx r hr ↦ hx r (hr.trans h)
       monotone' := Quotient.ind₂ fun _ _ hyx r hr ↦ hyx r (hr.trans h) }
   res_refl _ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r hr; ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r hr; ⟨s, hsr, c, hs, hs⟩
   res_trans {_ _ _} h₂ h₁ := Quotient.ind fun x ↦ Quotient.sound' fun r hr ↦
-    let ⟨s, hsr, c, hs⟩ := x.2.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
+    let ⟨s, hsr, c, hs⟩ := x.property.2 r ((hr.trans h₂).trans h₁); ⟨s, hsr, c, hs, hs⟩
   res_top {_ _} _ := Quotient.sound' fun r _ ↦ ⟨r, le_rfl, (∅, 0), rfl, rfl⟩
 
 private lemma luzinRes_const {P : Type u} [Preorder P]
@@ -1030,8 +1031,8 @@ private lemma exists_luzinConst_eq_res {P : Type u} [Preorder P]
     ∃ (r : P) (hr : r ≤ p) (c : LuzinCond.{u}),
       (luzinFiberedForcing a).res hr x = luzinConst a r c := by
   obtain ⟨x_raw, rfl⟩ := Quotient.exists_rep x
-  obtain ⟨s, hsp, c, hs⟩ := x_raw.2.2 p le_rfl
-  exact ⟨s, hsp, c, Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.2.1 hrs hs, rfl⟩⟩
+  obtain ⟨s, hsp, c, hs⟩ := x_raw.property.2 p le_rfl
+  exact ⟨s, hsp, c, Quotient.sound' fun r hrs ↦ ⟨r, le_rfl, c, x_raw.property.1 hrs hs, rfl⟩⟩
 
 private lemma hasAntichainMixing_luzinFiberedForcing {P : Type u} [Preorder P]
     (a : (Ordinal.omega 1 : Ordinal.{u}).ToType → ℕ → RegularOpenAlgebra P) :
@@ -1039,55 +1040,53 @@ private lemma hasAntichainMixing_luzinFiberedForcing {P : Type u} [Preorder P]
   classical
   intro p x₀ A hA hanti y₀ hy₀; obtain ⟨x, rfl⟩ := Quotient.exists_rep x₀
   choose y hy_rep using fun b : A ↦ Quotient.exists_rep (y₀ b)
-  let Br : P → LuzinCond.{u} → Prop := fun s c ↦ ∃ b : A, s ≤ b.1 ∧ (y b).1 s = some c
+  let Br : P → LuzinCond.{u} → Prop := fun s c ↦ ∃ b : A, s ≤ b.val ∧ (y b).val s = some c
   have hBr_uniq : ∀ {s : P} {c₁ c₂ : LuzinCond.{u}}, Br s c₁ → Br s c₂ → c₁ = c₂ := by
     rintro s c₁ c₂ ⟨b₁, hs₁, hc₁⟩ ⟨b₂, hs₂, hc₂⟩
-    obtain rfl : b₁ = b₂ := Subtype.ext (hanti.eq b₁.2 b₂.2 (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
+    obtain rfl : b₁ = b₂ :=
+        Subtype.ext (hanti.eq b₁.property b₂.property (compat_iff.mpr ⟨s, hs₁, hs₂⟩))
     exact Option.some.inj (hc₁.symm.trans hc₂)
   let g : P → Option LuzinCond.{u} := fun s ↦
     if hb : ∃ c, Br s c then some (Classical.choose hb)
-    else if ∀ b ∈ A, ¬ Compat s b then x.1 s else none
+    else if ∀ b ∈ A, ¬ Compat s b then x.val s else none
   have hg_br : ∀ {s : P} {c : LuzinCond.{u}}, Br s c → g s = some c := fun hc ↦ by
     have hb : ∃ c', Br _ c' := ⟨_, hc⟩
-    change (if h : ∃ c', Br _ c' then some (Classical.choose h) else _) = _
-    rw [dite_eq_left hb]; exact congrArg some (hBr_uniq (Classical.choose_spec hb) hc)
-  have hg_disj : ∀ {s : P}, (∀ b ∈ A, ¬ Compat s b) → g s = x.1 s := fun hd ↦ by
-    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, b, hsb, _⟩ ↦ hd b.1 b.2 (compat_of_le_right hsb)
-    change (if h : ∃ c', Br _ c' then _ else if ∀ b ∈ A, ¬ Compat _ b then _ else none) = _
-    rw [dite_eq_right hnb, ite_eq_left hd]
+    dsimp only [g]; rw [dite_eq_left hb]
+    exact congrArg some (hBr_uniq (Classical.choose_spec hb) hc)
+  have hg_disj : ∀ {s : P}, (∀ b ∈ A, ¬ Compat s b) → g s = x.val s := fun hd ↦ by
+    have hnb : ¬ ∃ c, Br _ c := fun ⟨_, b, hsb, _⟩ ↦ hd b.val b.property (compat_of_le_right hsb)
+    dsimp only [g]; rw [dite_eq_right hnb, ite_eq_left hd]
   have hg_loc : IsLocalName p g := by
     refine ⟨fun {s t c} hts hs ↦ ?_, fun r hrp ↦ ?_⟩
     · by_cases hb : ∃ c', Br s c'
       · obtain ⟨c', b, hsb, hc'⟩ := hb
-        exact (hg_br ⟨b, hts.trans hsb, (y b).2.1 hts hc'⟩).trans
+        exact (hg_br ⟨b, hts.trans hsb, (y b).property.1 hts hc'⟩).trans
           ((hg_br ⟨b, hsb, hc'⟩).symm.trans hs)
       · by_cases hd : ∀ b ∈ A, ¬ Compat s b
         · rw [hg_disj hd] at hs
-          rw [hg_disj fun b hb hc ↦ hd b hb (hc.of_le_left hts)]; exact x.2.1 hts hs
-        · change (if h : ∃ c', Br s c' then _ else if ∀ b ∈ A, ¬ Compat s b then _ else none) =
-            some c at hs
-          rw [dite_eq_right hb, ite_eq_right hd] at hs; cases hs
+          rw [hg_disj fun b hb hc ↦ hd b hb (hc.of_le_left hts)]; exact x.property.1 hts hs
+        · simp only [g, hb, hd, ↓reduceDIte, ↓reduceIte] at hs; cases hs
     · by_cases hm : ∃ b ∈ A, Compat r b
       · obtain ⟨b, hb, hc⟩ := hm; obtain ⟨s₁, hs₁r, hs₁b⟩ := compat_iff.mp hc
-        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨b, hb⟩).2.2 s₁ hs₁b
+        obtain ⟨s, hss₁, c, hs⟩ := (y ⟨b, hb⟩).property.2 s₁ hs₁b
         exact ⟨s, hss₁.trans hs₁r, c, hg_br ⟨⟨b, hb⟩, hss₁.trans hs₁b, hs⟩⟩
-      · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.2.2 r hrp
+      · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.property.2 r hrp
         exact ⟨s, hsr, c, (hg_disj fun b hb hc ↦ hm b hb (hc.of_le_left hsr)).trans hs⟩
   refine ⟨Quotient.mk'' ⟨g, hg_loc⟩, fun r hrp ↦ ?_, fun b₀ ↦ ?_⟩
   · by_cases hm : ∃ b ∈ A, Compat r b
     · obtain ⟨b, hb, hc⟩ := hm; obtain ⟨s₁, hs₁r, hs₁b⟩ := compat_iff.mp hc
       have hy_le : LuzinRawLe a (y ⟨b, hb⟩)
-          ⟨x.1, x.2.1, fun r hr ↦ x.2.2 r (hr.trans (hA b hb))⟩ := by
+          ⟨x.val, x.property.1, fun r hr ↦ x.property.2 r (hr.trans (hA b hb))⟩ := by
         have h := hy₀ ⟨b, hb⟩; rwa [← hy_rep ⟨b, hb⟩] at h
       obtain ⟨s, hss₁, cy, cx, hys, hxs, hle⟩ := hy_le s₁ hs₁b
       exact ⟨s, hss₁.trans hs₁r, cy, cx, hg_br ⟨⟨b, hb⟩, hss₁.trans hs₁b, hys⟩, hxs, hle⟩
-    · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.2.2 r hrp
+    · push Not at hm; obtain ⟨s, hsr, c, hs⟩ := x.property.2 r hrp
       exact ⟨s, hsr, c, c, (hg_disj fun b hb hc ↦ hm b hb (hc.of_le_left hsr)).trans hs, hs,
         condForcesLe_refl a s c⟩
-  · have h_eq : (luzinFiberedForcing a).res (hA b₀.1 b₀.2) (Quotient.mk'' ⟨g, hg_loc⟩) =
+  · have h_eq : (luzinFiberedForcing a).res (hA b₀.val b₀.property) (Quotient.mk'' ⟨g, hg_loc⟩) =
         y₀ b₀ := by
       rw [← hy_rep b₀]; refine Quotient.sound' fun r hrb₀ ↦ ?_
-      obtain ⟨s, hsr, c, hys⟩ := (y b₀).2.2 r hrb₀
+      obtain ⟨s, hsr, c, hys⟩ := (y b₀).property.2 r hrb₀
       exact ⟨s, hsr, c, hg_br ⟨b₀, hsr.trans hrb₀, hys⟩, hys⟩
     exact ⟨h_eq.le, h_eq.ge⟩
 
@@ -1123,16 +1122,16 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
   have hex_mN : ∃ (r₀ : P) (m N : ℕ), CohUnb r₀ ∅ m N := by
     by_contra hno; push Not at hno
     have hkill : ∀ (q : {q : P // q ≤ p₀}) (t : ℕ),
-        ∃ (q' : {q : P // q ≤ p₀}), q'.1 ≤ q.1 ∧ ∃ γ₀ : Ω,
-          ∀ r'' ≤ q'.1, ∀ η : Ω, γ₀ ≤ η → ∀ dom : Finset Ω,
+        ∃ (q' : {q : P // q ≤ p₀}), q'.val ≤ q.val ∧ ∃ γ₀ : Ω,
+          ∀ r'' ≤ q'.val, ∀ η : Ω, γ₀ ≤ η → ∀ dom : Finset Ω,
             ¬ (dom.card = (Nat.unpair t).1 ∧ Decides r'' η (dom, (Nat.unpair t).2)) := by
-      intro q t; have hnot := hno q.1 (Nat.unpair t).1 (Nat.unpair t).2
-      dsimp only [CohUnb] at hnot; push Not at hnot; obtain ⟨r', hr'q, γ₀, hγ₀⟩ := hnot q.2
-      exact ⟨⟨r', hr'q.trans q.2⟩, hr'q, γ₀, fun r'' hr'' η hη dom ⟨hcard, hdec⟩ ↦
+      intro q t; have hnot := hno q.val (Nat.unpair t).1 (Nat.unpair t).2
+      dsimp only [CohUnb] at hnot; push Not at hnot; obtain ⟨r', hr'q, γ₀, hγ₀⟩ := hnot q.property
+      exact ⟨⟨r', hr'q.trans q.property⟩, hr'q, γ₀, fun r'' hr'' η hη dom ⟨hcard, hdec⟩ ↦
         hγ₀ r'' hr'' η hη dom (Finset.empty_subset dom) hcard hdec⟩
     choose nextQ hnextQ_le γKill hγKill using hkill
     let pSeq : ℕ → {q : P // q ≤ p₀} := Nat.rec ⟨p₀, le_rfl⟩ fun t cur ↦ nextQ cur t
-    obtain ⟨qStar, hqStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun t ↦ (pSeq t).1)
+    obtain ⟨qStar, hqStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun t ↦ (pSeq t).val)
       (antitone_nat_of_succ_le fun t ↦ hnextQ_le (pSeq t) t)
     obtain ⟨γStar, hγStar⟩ := Ordinal.exists_gt_of_countable_omegaOneToType
       (Set.countable_range fun t ↦ γKill (pSeq t) t)
@@ -1191,18 +1190,18 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
       · have hScnt : Sprev.Countable := (Ordinal.countable_Iio_omegaOneToType γ₀).mono fun _ h ↦ h.1
         obtain ⟨eS, heS⟩ := hScnt.exists_eq_range hNe
         have hkill_α : ∀ (q : {q : P // q ≤ r'}) (t : ℕ),
-            ∃ (q' : {q : P // q ≤ r'}), q'.1 ≤ q.1 ∧ ∃ δ : Ω,
-              ∀ q'' ≤ q'.1, ∀ η : Ω, δ ≤ η → ∀ dom : Finset Ω,
+            ∃ (q' : {q : P // q ≤ r'}), q'.val ≤ q.val ∧ ∃ δ : Ω,
+              ∀ q'' ≤ q'.val, ∀ η : Ω, δ ≤ η → ∀ dom : Finset Ω,
                 ¬ (insert (eS t) R ⊆ dom ∧ dom.card = m ∧ Decides q'' η (dom, N)) := by
           intro q t; have heS_mem : eS t ∈ Sprev := heS ▸ Set.mem_range_self t
-          have hnot := hR_max q.1 (q.2.trans hr'r₁) (eS t) heS_mem.2
+          have hnot := hR_max q.val (q.property.trans hr'r₁) (eS t) heS_mem.2
           dsimp only [CohUnb] at hnot; push Not at hnot
-          obtain ⟨q₁, hq₁q, δ, hδ⟩ := hnot ((q.2.trans hr'r₁).trans hcohR.1)
-          exact ⟨⟨q₁, hq₁q.trans q.2⟩, hq₁q, δ,
+          obtain ⟨q₁, hq₁q, δ, hδ⟩ := hnot ((q.property.trans hr'r₁).trans hcohR.1)
+          exact ⟨⟨q₁, hq₁q.trans q.property⟩, hq₁q, δ,
             fun q'' hq'' η hη dom ⟨hsub, hcard, hdec⟩ ↦ hδ q'' hq'' η hη dom hsub hcard hdec⟩
         choose nextQ hnextQ_le δKill hδKill using hkill_α
         let qSeq : ℕ → {q : P // q ≤ r'} := Nat.rec ⟨r', le_rfl⟩ fun t cur ↦ nextQ cur t
-        obtain ⟨qStar, hqStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun t ↦ (qSeq t).1)
+        obtain ⟨qStar, hqStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun t ↦ (qSeq t).val)
           (antitone_nat_of_succ_le fun t ↦ hnextQ_le (qSeq t) t)
         obtain ⟨δStar, hδStar⟩ := Ordinal.exists_gt_of_countable_omegaOneToType
           ((Set.countable_range fun t ↦ δKill (qSeq t) t).insert γ₀)
@@ -1222,29 +1221,28 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
     let Match : SeqType → P → Ω → Ω → Prop := fun s r η γ₀ ↦
       ∃ dom : Finset Ω, ∃ hcard : (dom \ R).card = k,
         R ⊆ dom ∧ (∀ β ∈ dom \ R, γ₀ ≤ β) ∧ γ₀ ≤ η ∧ Decides r η (dom, N) ∧
-          ∀ (t : Fin s.1) (ht : t.1 < K),
-            N ≤ s.2 t ∧ toRegularOpen r ≤ a (petal dom hcard (pairIdx ⟨t.1, ht⟩).2) (s.2 t)
+          ∀ (t : Fin s.1) (ht : t.val < K),
+            N ≤ s.2 t ∧ toRegularOpen r ≤ a (petal dom hcard (pairIdx ⟨t.val, ht⟩).2) (s.2 t)
     let Unblocked : P → SeqType → Prop := fun q₀ s ↦
       ∀ q' ≤ q₀, ∀ γ₀ : Ω, ∃ q'' ≤ q', ∃ η : Ω, Match s q'' η γ₀
     obtain ⟨eSeq, heSeq⟩ := exists_surjective_nat SeqType
     have hstep_seq : ∀ (q : {q : P // q ≤ r₁}) (idx : ℕ),
-        ∃ (q' : {q : P // q ≤ r₁}), q'.1 ≤ q.1 ∧ ∃ γ₀ : Ω, ¬ Unblocked q.1 (eSeq idx) →
-          ∀ q'' ≤ q'.1, ∀ η : Ω, ¬ Match (eSeq idx) q'' η γ₀ := fun q idx ↦ by
-      by_cases hunb : Unblocked q.1 (eSeq idx)
+        ∃ (q' : {q : P // q ≤ r₁}), q'.val ≤ q.val ∧ ∃ γ₀ : Ω, ¬ Unblocked q.val (eSeq idx) →
+          ∀ q'' ≤ q'.val, ∀ η : Ω, ¬ Match (eSeq idx) q'' η γ₀ := fun q idx ↦ by
+      by_cases hunb : Unblocked q.val (eSeq idx)
       · exact ⟨q, le_rfl, ω₀, fun hnot ↦ False.elim (hnot hunb)⟩
-      · have hnot : ¬ ∀ q' ≤ q.1, ∀ γ₀ : Ω, ∃ q'' ≤ q', ∃ η : Ω, Match (eSeq idx) q'' η γ₀ := hunb
-        push Not at hnot; obtain ⟨q', hq'q, γ₀, hγ₀⟩ := hnot
-        exact ⟨⟨q', hq'q.trans q.2⟩, hq'q, γ₀, fun _ ↦ hγ₀⟩
+      · dsimp only [Unblocked] at hunb; push Not at hunb; obtain ⟨q', hq'q, γ₀, hγ₀⟩ := hunb
+        exact ⟨⟨q', hq'q.trans q.property⟩, hq'q, γ₀, fun _ ↦ hγ₀⟩
     choose nextSeq hnextSeq_le γSeq hγSeq using hstep_seq
     let rSeq : ℕ → {q : P // q ≤ r₁} := Nat.rec ⟨r₁, le_rfl⟩ fun idx cur ↦ nextSeq cur idx
-    obtain ⟨rStar, hrStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun idx ↦ (rSeq idx).1)
+    obtain ⟨rStar, hrStar⟩ := IsOmegaClosed.exists_lowerBound_nat (fun idx ↦ (rSeq idx).val)
       (antitone_nat_of_succ_le fun idx ↦ hnextSeq_le (rSeq idx) idx)
     obtain ⟨δStar, hδStar⟩ := Ordinal.exists_gt_of_countable_omegaOneToType
       (Set.countable_range fun idx ↦ γSeq (rSeq idx) idx)
     have hStar_dichot : ∀ s : SeqType, ¬ Unblocked rStar s →
         ∀ q ≤ rStar, ∀ η : Ω, ¬ Match s q η δStar := fun s hnot q hq η hmatch ↦ by
       obtain ⟨idx, rfl⟩ := heSeq s
-      have hnot_idx : ¬ Unblocked (rSeq idx).1 (eSeq idx) :=
+      have hnot_idx : ¬ Unblocked (rSeq idx).val (eSeq idx) :=
         fun hunb ↦ hnot fun q' hq' γ₀ ↦ hunb q' (hq'.trans (hrStar idx)) γ₀
       have hle_δ : γSeq (rSeq idx) idx ≤ δStar := (hδStar _ ⟨idx, rfl⟩).le
       obtain ⟨dom, hcard, hRdom, hβge, hηge, hdec, ht⟩ := hmatch
@@ -1261,11 +1259,7 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
       by_contra hnot_le
       obtain ⟨q₁, hq₁_star, hq₁_c⟩ := exists_le_compl_of_not_toRegularOpen_le hnot_le
       have hcompl_le : (u (Mset s))ᶜ ≤ u (Mset s)ᶜ :=
-        calc (u (Mset s))ᶜ = (u (Mset s))ᶜ ⊓ ⊤ := (inf_top_eq _).symm
-          _ = (u (Mset s))ᶜ ⊓ (u (Mset s) ⊔ u (Mset s)ᶜ) := by rw [hu_compl (Mset s)]
-          _ = ((u (Mset s))ᶜ ⊓ u (Mset s)) ⊔ ((u (Mset s))ᶜ ⊓ u (Mset s)ᶜ) := inf_sup_left _ _ _
-          _ ≤ ⊥ ⊔ u (Mset s)ᶜ := sup_le_sup compl_inf_eq_bot.le inf_le_right
-          _ = u (Mset s)ᶜ := bot_sup_eq _
+        himp_eq_top_iff.mp (by rw [himp_eq, compl_compl, sup_comm]; exact hu_compl _)
       obtain ⟨γ₁, q₂, hq₂q₁, hq₂_tail⟩ :=
         exists_le_of_le_iSup ((hq₁_c.trans hcompl_le).trans (hu_tail (Mset s)ᶜ))
       obtain ⟨q₃, hq₃q₂, η, dom, hcard, hRdom, hβge, hηge, hdec, hprev⟩ :=
@@ -1290,8 +1284,7 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
         ((((hq₅q₄.trans hq₄q₃).trans hq₃q₂).trans hq₂q₁).trans hq₁_star) η
         ⟨dom, hcard, hRdom, fun β hβ ↦ (le_max_left δStar γ₁).trans (hβge β hβ),
           (le_max_left δStar γ₁).trans hηge, hDec_mono (hq₅q₄.trans hq₄q₃) hdec,
-          Fin.lastCases (fun ht ↦ by simpa [snocSeq] using ⟨hn_N, (show (⟨s.1, ht⟩ : Fin K) =
-              ⟨s.1, hs_lt⟩ from rfl) ▸ hq₅_a⟩)
+          Fin.lastCases (fun _ ↦ by simpa [snocSeq] using ⟨hn_N, hq₅_a⟩)
             (fun t₀ ht ↦ by simpa [snocSeq] using ⟨(hprev t₀ ht).1,
               (toRegularOpen.monotone (hq₅q₄.trans hq₄q₃)).trans (hprev t₀ ht).2⟩)⟩
     let R_tail : ℕ → P → Ω → Prop := fun idx p γ ↦
@@ -1320,8 +1313,8 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
     obtain ⟨r_ξ, hr_ξ_s2, ξ, dom_ξ, hcard_ξ, hR_ξ, hβ_ξ_ge, -, hdec_ξ, -⟩ :=
       hunb_nil rStar2 hrStar2 Γ
     have hbuild : ∀ len : ℕ, len ≤ K → ∃ (q : P) (mSeq : Fin len → ℕ),
-        q ≤ r_ξ ∧ Unblocked rStar ⟨len, mSeq⟩ ∧ ∀ (t : Fin len) (ht : t.1 < K),
-          N ≤ mSeq t ∧ toRegularOpen q ≤ a (petal dom_ξ hcard_ξ (pairIdx ⟨t.1, ht⟩).1) (mSeq t) :=
+        q ≤ r_ξ ∧ Unblocked rStar ⟨len, mSeq⟩ ∧ ∀ (t : Fin len) (ht : t.val < K),
+          N ≤ mSeq t ∧ toRegularOpen q ≤ a (petal dom_ξ hcard_ξ (pairIdx ⟨t.val, ht⟩).1) (mSeq t) :=
       fun len ↦ by
       induction len with
       | zero => exact fun _ ↦ ⟨r_ξ, Fin.elim0, le_rfl, hunb_nil, fun t ↦ Fin.elim0 t⟩
@@ -1352,8 +1345,7 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
           exact toRegularOpen_ne_bot q₂
             (le_bot_iff.mp ((le_inf hq₂_a hq₂_c).trans_eq inf_compl_eq_bot))
         exact ⟨q₂, Fin.snoc mSeq n, (hq₂q₁.trans hq₁q).trans hq_ξ, hn_M.2,
-          Fin.lastCases (fun ht ↦ by simpa using ⟨hn_N, (show (⟨len, ht⟩ : Fin K) =
-              ⟨len, hlen⟩ from rfl) ▸ hq₂_a⟩)
+          Fin.lastCases (fun _ ↦ by simpa using ⟨hn_N, hq₂_a⟩)
             (fun t₀ ht ↦ by simpa using ⟨(hprev_ξ t₀ ht).1,
               (toRegularOpen.monotone (hq₂q₁.trans hq₁q)).trans (hprev_ξ t₀ ht).2⟩)⟩
     obtain ⟨q_ξ, mFull, hq_ξ_le, hunb_full, hmFull_ξ⟩ := hbuild K le_rfl
@@ -1382,9 +1374,9 @@ private lemma hasForcedChainCondition_luzinFiberedForcing
       obtain ⟨j, hj⟩ : α ∈ Set.range ((dom_η \ R).orderEmbOfFin hcard_η) := by
         rw [Finset.range_orderEmbOfFin]; exact Finset.mem_sdiff.mpr ⟨hαη, hαnotR⟩
       let t : Fin K := pairIdx.symm (i, j)
-      have he_t : pairIdx ⟨t.1, t.2⟩ = (i, j) := by simp [t]
-      have hm_ξ := hmFull_ξ t t.2; rw [he_t] at hm_ξ
-      have hm_η := (hmFull_η t t.2).2; rw [he_t] at hm_η
+      have he_t : pairIdx ⟨t.val, t.isLt⟩ = (i, j) := by simp [t]
+      have hm_ξ := hmFull_ξ t t.isLt; rw [he_t] at hm_ξ
+      have hm_η := (hmFull_η t t.isLt).2; rw [he_t] at hm_η
       exact le_iSup₂_of_le (mFull t) hm_ξ.1
         (le_inf ((toRegularOpen.monotone hr_η_q).trans (hi ▸ hm_ξ.2)) (hj ▸ hm_η))
 
@@ -1414,8 +1406,9 @@ theorem exists_proper_twoStep_luzinSubfamily
         I α ≤ ⨆ F_fin : Finset {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < α},
           ⨅ β : {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < α},
             @ite (RegularOpenAlgebra (TwoStep F)) (β ∈ F_fin) (Classical.propDecidable _) ⊤
-              (I β.1 ⇨
-                ⨆ m ≥ n, (TwoStep.isCompleteEmbedding_inl F).regularOpenHom (a β.1 m ⊓ a α m)) := by
+              (I β.val ⇨
+                ⨆ m ≥ n, (TwoStep.isCompleteEmbedding_inl F).regularOpenHom
+                    (a β.val m ⊓ a α m)) := by
   classical
   let Ω := (Ordinal.omega 1 : Ordinal.{u}).ToType
   let F : FiberedForcing P (LuzinName a) := luzinFiberedForcing a
@@ -1455,11 +1448,11 @@ theorem exists_proper_twoStep_luzinSubfamily
     by_cases hβF : β ∈ F_fin
     · simp [hβF]
     · simp only [hβF, ↓reduceIte]
-      have hβnot : β.1 ∉ d.1 := fun hmem ↦ hβF (Finset.mem_subtype.mpr hmem)
-      let W : RegularOpenAlgebra (TwoStep F) := ⨆ m ≥ n, emb.regularOpenHom (a β.1 m ⊓ a α m)
-      change toRegularOpen t₂ ≤ I β.1 ⇨ W; rw [himp_eq]
+      have hβnot : β.val ∉ d.1 := fun hmem ↦ hβF (Finset.mem_subtype.mpr hmem)
+      let W : RegularOpenAlgebra (TwoStep F) := ⨆ m ≥ n, emb.regularOpenHom (a β.val m ⊓ a α m)
+      change toRegularOpen t₂ ≤ I β.val ⇨ W; rw [himp_eq]
       refine toRegularOpen_le_of_forall_le_exists fun u₁ hu₁ ↦ ?_
-      by_cases hu₁_c : toRegularOpen u₁ ≤ (I β.1)ᶜ
+      by_cases hu₁_c : toRegularOpen u₁ ≤ (I β.val)ᶜ
       · exact ⟨u₁, le_rfl, hu₁_c.trans le_sup_right⟩
       · obtain ⟨u₂, hu₂u₁, hu₂I⟩ := exists_le_toRegularOpen_le_of_inf_ne_bot
           (fun hbot ↦ hu₁_c (le_compl_iff_disjoint_right.mpr (disjoint_iff.mpr hbot)))
@@ -1479,7 +1472,7 @@ theorem exists_proper_twoStep_luzinSubfamily
         have hc₇_c' : CondForcesLe a r₇ c₇ c' :=
           luzinConst_le_luzinConst_iff.mp (hs₇_p'_snd.trans_eq (luzinRes_const a hr₇_p' c'))
         obtain ⟨m, hm_d, r₈, hr₈r₇, hr₈_a⟩ :=
-          exists_le_of_le_biSup (hc₇_d.2.2 α hαc₁ β.1 (hc₇_c'.1 hβc') hβnot β.2)
+          exists_le_of_le_biSup (hc₇_d.2.2 α hαc₁ β.val (hc₇_c'.1 hβc') hβnot β.property)
         let s₈ : TwoStep F := ⟨r₈, luzinConst a r₈ c₇⟩
         have hs₈_inl : s₈ ≤ TwoStep.inl F r₈ := ⟨le_rfl, (F.res_top le_rfl).symm ▸ le_top⟩
         have hs₈_W : toRegularOpen s₈ ≤ W :=

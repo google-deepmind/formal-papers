@@ -45,6 +45,8 @@ Billera--Lee (1981) realization of simple convex polytopes for arbitrary finite 
 
 * L. J. Billera and C. W. Lee, *A proof of the sufficiency of McMullen's conditions for
   $f$-vectors of simplicial convex polytopes*, J. Combin. Theory Ser. A **31** (1981), 237--255.
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

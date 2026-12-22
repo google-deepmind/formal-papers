@@ -333,14 +333,14 @@ lemma IsADRMeasureWith.hausdorffMeasure_inter_ball_le {C : ℝ}
   obtain ⟨S, _, hScov, hScard⟩ := h.exists_net_inter_ball x₀ hR hr_pos hr_le_one
   let e := S.equivFin
   let t : ℕ → Set (EuclideanSpace ℝ (Fin (n + 1))) := fun i ↦
-    if hi : i < S.card then Metric.ball (e.symm ⟨i, hi⟩).1 r else ∅
+    if hi : i < S.card then Metric.ball (e.symm ⟨i, hi⟩).val r else ∅
   have ht_cov : E ∩ Metric.ball x₀ R ⊆ ⋃ i, t i := by
     intro y hy
     obtain ⟨a, haS, hya⟩ := hScov y hy
-    refine mem_iUnion.mpr ⟨(e ⟨a, haS⟩).1, ?_⟩
-    have hlt : (e ⟨a, haS⟩).1 < S.card := (e ⟨a, haS⟩).2
+    refine mem_iUnion.mpr ⟨(e ⟨a, haS⟩).val, ?_⟩
+    have hlt : (e ⟨a, haS⟩).val < S.card := (e ⟨a, haS⟩).isLt
     simp only [t, hlt, ↓reduceDIte]
-    have heq : (e.symm ⟨(e ⟨a, haS⟩).1, hlt⟩).1 = a :=
+    have heq : (e.symm ⟨(e ⟨a, haS⟩).val, hlt⟩).val = a :=
       congrArg Subtype.val (e.symm_apply_apply ⟨a, haS⟩)
     rw [heq]
     exact Metric.mem_ball.mpr hya
@@ -369,7 +369,7 @@ lemma IsADRMeasureWith.hausdorffMeasure_inter_ball_le {C : ℝ}
     have hlt : i < S.card := Finset.mem_range.mp hi
     simp only [t, hlt, ↓reduceDIte]
     refine iSup_le fun _ ↦ ?_
-    calc Metric.ediam (Metric.ball (e.symm ⟨i, hlt⟩).1 r) ^ (n : ℝ)
+    calc Metric.ediam (Metric.ball (e.symm ⟨i, hlt⟩).val r) ^ (n : ℝ)
         ≤ ENNReal.ofReal (2 * r) ^ (n : ℝ) :=
           ENNReal.rpow_le_rpow (hediam_ball _) (Nat.cast_nonneg n)
       _ = ENNReal.ofReal ((2 * r) ^ n) := by

@@ -31,6 +31,8 @@ identity `√[N]{γ_i(N)} = N ∩ γ_i(G)` (1-to-1).
   Applications*, Cambridge University Press, 1990, Theorem 5.1.8.
 - K. Dekimpe, *Almost-Bieberbach Groups: Affine and Polynomial Structures*, Lecture Notes in
   Mathematics **1639**, Springer, 1996, Lemma 1.2.6.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -425,16 +427,16 @@ private lemma isCocompact_of_span_log_eq_top_type0 :
         span_log_lowerCentralFiltration_eq hleft hright hspan (s + 1)
       let Λ_Zs : _root_.AddSubgroup Is.toSubmodule :=
         { carrier :=
-            {x | lieExp (I := 𝓡 d) x.1 ∈ (Group.lowerCentralFiltration H (s + 1)).map H.subtype}
+            {x | lieExp (I := 𝓡 d) x.val ∈ (Group.lowerCentralFiltration H (s + 1)).map H.subtype}
           zero_mem' := by simp
           add_mem' := fun {a b} ha hb ↦ by
-            have hab : ⁅a.1, b.1⁆ = 0 := by
-              have hm : ⁅a.1, b.1⁆ ∈ _root_.LieAlgebra.lowerCentralFiltration ℝ 𝔤 (s + 2) := by
+            have hab : ⁅a.val, b.val⁆ = 0 := by
+              have hm : ⁅a.val, b.val⁆ ∈ _root_.LieAlgebra.lowerCentralFiltration ℝ 𝔤 (s + 2) := by
                 rw [_root_.LieAlgebra.lowerCentralFiltration_succ_of_pos hs1]
-                exact LieSubmodule.lie_mem_lie trivial b.2
+                exact LieSubmodule.lie_mem_lie trivial b.property
               exact (Submodule.mem_bot ℝ).mp (hbot ▸ hm)
             rw [Set.mem_ofPred_eq, Submodule.coe_add, ← _root_.LieAlgebra.bch_of_lie_eq_zero hab,
-              ← (LieAlgebra.bchConverges_of_isNilpotent a.1 b.1).lieExp_mul_lieExp_eq_bch]
+              ← (LieAlgebra.bchConverges_of_isNilpotent a.val b.val).lieExp_mul_lieExp_eq_bch]
             exact Subgroup.mul_mem _ ha hb
           neg_mem' := fun {a} ha ↦ by
             rw [Set.mem_ofPred_eq, Submodule.coe_neg, lieExp_neg]
@@ -486,11 +488,11 @@ private lemma isCocompact_of_span_log_eq_top_type0 :
         Module.Basis.mk hb_ind (le_of_eq htop.symm)
       let C : Set (b_set → ℝ) := Set.pi Set.univ fun _ ↦ Set.Icc (0 : ℝ) 1
       have hC : IsCompact C := isCompact_univ_pi fun _ ↦ isCompact_Icc
-      let f_exp : (b_set → ℝ) → G := fun t ↦ lieExp (I := 𝓡 d) (∑ r, t r • (B₀ r).1)
+      let f_exp : (b_set → ℝ) → G := fun t ↦ lieExp (I := 𝓡 d) (∑ r, t r • (B₀ r).val)
       have hf_cont : Continuous f_exp := by
         classical
         have hsum_cont : ∀ S : Finset b_set,
-            Continuous (fun t : b_set → ℝ ↦ ∑ r ∈ S, t r • (B₀ r).1) := fun S ↦ by
+            Continuous (fun t : b_set → ℝ ↦ ∑ r ∈ S, t r • (B₀ r).val) := fun S ↦ by
           induction S using Finset.induction with
           | empty => simp [continuous_const]
           | insert a S ha ihS =>
@@ -513,7 +515,7 @@ private lemma isCocompact_of_span_log_eq_top_type0 :
         let u_sub : Is.toSubmodule := ∑ r, t r • B₀ r
         let v_sub : Is.toSubmodule := ∑ r, k r • B₀ r
         have hv_sub_mem : v_sub ∈ Λ_Zs :=
-          Λ_Zs.sum_mem fun r _ ↦ Λ_Zs.zsmul_mem (by simpa [B₀] using hb_sub r.2) (k r)
+          Λ_Zs.sum_mem fun r _ ↦ Λ_Zs.zsmul_mem (by simpa [B₀] using hb_sub r.property) (k r)
         have hv_sum : (⟨v, hv⟩ : Is.toSubmodule) = u_sub + v_sub := by
           have hrep : (⟨v, hv⟩ : Is.toSubmodule) = ∑ r, B₀.repr ⟨v, hv⟩ r • B₀ r :=
             (B₀.sum_repr ⟨v, hv⟩).symm
@@ -521,31 +523,33 @@ private lemma isCocompact_of_span_log_eq_top_type0 :
           simp_rw [sub_smul, Finset.sum_sub_distrib, Int.cast_smul_eq_zsmul]
           rw [sub_add_cancel]
           exact hrep
-        have hv_eq : v = u_sub.1 + v_sub.1 := congrArg Subtype.val hv_sum
-        have hcomm_kh : ⁅u_sub.1, v_sub.1⁆ = 0 := by
-          have hm : ⁅u_sub.1, v_sub.1⁆ ∈ _root_.LieAlgebra.lowerCentralFiltration ℝ 𝔤 (s + 2) := by
+        have hv_eq : v = u_sub.val + v_sub.val := congrArg Subtype.val hv_sum
+        have hcomm_kh : ⁅u_sub.val, v_sub.val⁆ = 0 := by
+          have hm : ⁅u_sub.val, v_sub.val⁆ ∈ _root_.LieAlgebra.lowerCentralFiltration ℝ 𝔤 (s +
+              2) := by
             rw [_root_.LieAlgebra.lowerCentralFiltration_succ_of_pos hs1]
-            exact LieSubmodule.lie_mem_lie trivial v_sub.2
-          change ⁅u_sub.1, v_sub.1⁆ ∈
+            exact LieSubmodule.lie_mem_lie trivial v_sub.property
+          change ⁅u_sub.val, v_sub.val⁆ ∈
             (_root_.LieAlgebra.lowerCentralFiltration ℝ 𝔤 (s + 1 + 1)).toSubmodule at hm
           rw [hbot] at hm
           exact (Submodule.mem_bot ℝ).mp hm
-        have hh₁_sub : lieExp (I := 𝓡 d) v_sub.1 ∈
+        have hh₁_sub : lieExp (I := 𝓡 d) v_sub.val ∈
             (Group.lowerCentralFiltration H (s + 1)).map H.subtype := hv_sub_mem
-        have hh₁_H : lieExp (I := 𝓡 d) v_sub.1 ∈ H := by
-          obtain ⟨y, _, hy⟩ := hh₁_sub; exact hy ▸ y.2
-        have hh₁_Zs : lieExp (I := 𝓡 d) v_sub.1 ∈ Zs := by
-          change lieExp (I := 𝓡 d) v_sub.1 ∈ (Group.lowerCentralFiltration G (s + 1) : Set G)
+        have hh₁_H : lieExp (I := 𝓡 d) v_sub.val ∈ H := by
+          obtain ⟨y, _, hy⟩ := hh₁_sub; exact hy ▸ y.property
+        have hh₁_Zs : lieExp (I := 𝓡 d) v_sub.val ∈ Zs := by
+          change lieExp (I := 𝓡 d) v_sub.val ∈ (Group.lowerCentralFiltration G (s + 1) : Set G)
           rw [nilpotent_lowerCentralFiltration_eq_image_lieExp d G (s + 1)]
-          exact ⟨v_sub.1, v_sub.2, rfl⟩
-        have hf_eq : f_exp t = lieExp (I := 𝓡 d) u_sub.1 := by
+          exact ⟨v_sub.val, v_sub.property, rfl⟩
+        have hf_eq : f_exp t = lieExp (I := 𝓡 d) u_sub.val := by
           dsimp only [f_exp, u_sub]
           rw [Submodule.coe_sum]
           rfl
-        refine ⟨f_exp t, ⟨t, htC, rfl⟩, lieExp (I := 𝓡 d) v_sub.1, hh₁_H, hh₁_Zs, ?_⟩
+        refine ⟨f_exp t, ⟨t, htC, rfl⟩, lieExp (I := 𝓡 d) v_sub.val, hh₁_H, hh₁_Zs, ?_⟩
         rw [hf_eq, hv_eq, ← _root_.LieAlgebra.bch_of_lie_eq_zero hcomm_kh]
         exact
-          ((LieAlgebra.bchConverges_of_isNilpotent u_sub.1 v_sub.1).lieExp_mul_lieExp_eq_bch).symm
+          ((LieAlgebra.bchConverges_of_isNilpotent u_sub.val
+              v_sub.val).lieExp_mul_lieExp_eq_bch).symm
       -- Quotient by Is to get Q := BCHModel d_q e_q of step <= s
       let Lq := 𝔤 ⧸ Is
       let q : 𝔤 →ₗ⁅ℝ⁆ Lq :=
@@ -826,16 +830,16 @@ theorem isCocompact_lowerCentralFiltration_of_isCocompact {d : ℕ} {G : Type*} 
       hcont_inv_i, _, hmul_i, D_i, hexp_i, hlog_i_sm⟩ :=
     exists_bchLieGroup d_i e_i
   let Φ_i : Group.lowerCentralFiltration G i ≃ₜ* G_i :=
-    { toFun := fun g ↦ toFun_i ⟨log g.1,
-        (mem_lowerCentralFiltration_iff_log_mem hleft hright i g.1).mp g.2⟩
-      invFun := fun m ↦ ⟨lieExp (I := 𝓡 d) (invFun_i m).1,
+    { toFun := fun g ↦ toFun_i ⟨log g.val,
+        (mem_lowerCentralFiltration_iff_log_mem hleft hright i g.val).mp g.property⟩
+      invFun := fun m ↦ ⟨lieExp (I := 𝓡 d) (invFun_i m).val,
         (mem_lowerCentralFiltration_iff_log_mem hleft hright i _).mpr
-          (by rw [hleft]; exact (invFun_i m).2)⟩
+          (by rw [hleft]; exact (invFun_i m).property)⟩
       left_inv := fun g ↦ Subtype.ext (by dsimp; rw [hleft_i, hright])
       right_inv := fun m ↦ by
         dsimp only
-        rw [show (⟨log (lieExp (I := 𝓡 d) (invFun_i m).1),
-            by rw [hleft]; exact (invFun_i m).2⟩ : I_i) = invFun_i m from
+        rw [show (⟨log (lieExp (I := 𝓡 d) (invFun_i m).val),
+            by rw [hleft]; exact (invFun_i m).property⟩ : I_i) = invFun_i m from
           Subtype.ext (hleft _), hright_i]
       map_mul' := fun g₁ g₂ ↦ by
         rw [← hmul_i]
@@ -844,19 +848,21 @@ theorem isCocompact_lowerCentralFiltration_of_isCocompact {d : ℕ} {G : Type*} 
           { toFun := Subtype.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
             map_lie' := fun {_ _} ↦ rfl }
         let x₁ : I_i :=
-          ⟨log g₁.1, (mem_lowerCentralFiltration_iff_log_mem hleft hright i g₁.1).mp g₁.2⟩
+          ⟨log g₁.val, (mem_lowerCentralFiltration_iff_log_mem hleft hright i g₁.val).mp
+              g₁.property⟩
         let x₂ : I_i :=
-          ⟨log g₂.1, (mem_lowerCentralFiltration_iff_log_mem hleft hright i g₂.1).mp g₂.2⟩
-        change log (g₁.1 * g₂.1) =
+          ⟨log g₂.val, (mem_lowerCentralFiltration_iff_log_mem hleft hright i g₂.val).mp
+              g₂.property⟩
+        change log (g₁.val * g₂.val) =
           ι_I (_root_.LieAlgebra.bch x₁ x₂)
         rw [log_mul_eq_bch hleft hright]
         exact (ι_I.map_bch_of_finiteDimensional
           (LieAlgebra.bchConverges_of_isNilpotent x₁ x₂)).symm
       continuous_toFun := hcont_to_i.comp
-        (Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtype_val) _)
+        (Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtypeVal) _)
       continuous_invFun := Continuous.subtype_mk
         ((contMDiff_lieExp (I := 𝓡 d) (G := G)).continuous.comp
-          (continuous_subtype_val.comp hcont_inv_i)) _ }
+          (continuous_subtypeVal.comp hcont_inv_i)) _ }
   let log_i : G_i → LeftInvariantDerivation (𝓡 d_i) G_i := fun m ↦ D_i (invFun_i m)
   have hlog_i_left : Function.LeftInverse log_i (lieExp (I := 𝓡 d_i) (G := G_i)) := fun v ↦ by
     obtain ⟨w, rfl⟩ := D_i.surjective v
@@ -878,7 +884,7 @@ theorem isCocompact_lowerCentralFiltration_of_isCocompact {d : ℕ} {G : Type*} 
         (log '' ((Group.lowerCentralFiltration H i).map H.subtype : Set G)) := by
       rw [hspan_i]; exact hw
     let Λ_i : Set I_i :=
-      {u | u.1 ∈ log '' ((Group.lowerCentralFiltration H i).map H.subtype : Set G)}
+      {u | u.val ∈ log '' ((Group.lowerCentralFiltration H i).map H.subtype : Set G)}
     have hw_I : (⟨w, hw⟩ : I_i) ∈ Submodule.span ℝ Λ_i := by
       have hsub : Submodule.span ℝ (Subtype.val '' Λ_i) ≤
           Submodule.map I_i.toSubmodule.subtype (Submodule.span ℝ Λ_i) := by
@@ -911,7 +917,7 @@ theorem isCocompact_lowerCentralFiltration_of_isCocompact {d : ℕ} {G : Type*} 
       ?_ ?_ ?_ ?_ hw_I
     · rintro u ⟨g, hg, hgu⟩
       have hgG : g ∈ Group.lowerCentralFiltration G i :=
-        (mem_lowerCentralFiltration_iff_log_mem hleft hright i g).mpr (hgu.symm ▸ u.2)
+        (mem_lowerCentralFiltration_iff_log_mem hleft hright i g).mpr (hgu.symm ▸ u.property)
       refine Submodule.subset_span ⟨Φ_i ⟨g, hgG⟩, ⟨⟨g, hgG⟩, hg, rfl⟩, ?_⟩
       have hlog_eq :
           u = ⟨log g, (mem_lowerCentralFiltration_iff_log_mem hleft hright i g).mp hgG⟩ :=
@@ -932,7 +938,7 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
     [Group G] [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice] (i : ℕ) :
+    (N : Subgroup G) [hN : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)] (i : ℕ) :
     ((Group.lowerCentralFiltration N i).isolator).map N.subtype =
       N ⊓ Group.lowerCentralFiltration G i := by
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
@@ -945,8 +951,8 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
   refine le_antisymm ?_ ?_
   · rintro g ⟨x, hx, rfl⟩
     obtain ⟨n, hn_pos, hxn⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp hx
-    refine ⟨x.2, ?_⟩
-    have hxpow_G : (x.1 ^ n) ∈ Group.lowerCentralFiltration G i := by
+    refine ⟨x.property, ?_⟩
+    have hxpow_G : (x.val ^ n) ∈ Group.lowerCentralFiltration G i := by
       rcases i with _ | k
       · rw [Group.lowerCentralFiltration_zero]; trivial
       · rw [Group.lowerCentralFiltration_succ] at hxn ⊢
@@ -955,9 +961,9 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
           rw [Subgroup.map_lowerCentralSeries]
           exact Subgroup.lowerCentralSeries_mono k le_top
         exact hle ⟨x ^ n, hxn, rfl⟩
-    change x.1 ∈ Group.lowerCentralFiltration G i
+    change x.val ∈ Group.lowerCentralFiltration G i
     rw [mem_lowerCentralFiltration_iff_log_mem hleft hright i] at hxpow_G ⊢
-    have hlog_pow : log (x.1 ^ n) = (n : ℝ) • log x.1 := by
+    have hlog_pow : log (x.val ^ n) = (n : ℝ) • log x.val := by
       apply hleft.injective
       rw [hright, Nat.cast_smul_eq_nsmul, lieExp_nsmul, hright]
     rw [hlog_pow] at hxpow_G
@@ -980,29 +986,29 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
     have hH_le_I : H_sub ≤ I_sub := by
       rintro ⟨y, hyG⟩ ⟨z, _, hz_eq⟩
       change y ∈ N
-      have hz_val : z.1 = y := hz_eq
-      exact hz_val ▸ z.2
+      have hz_val : z.val = y := hz_eq
+      exact hz_val ▸ z.property
     have hI_closed : IsClosed (I_sub : Set (Group.lowerCentralFiltration G i)) :=
-      hN_closed.preimage continuous_subtype_val
+      hN_closed.preimage continuous_subtypeVal
     have hI_disc : DiscreteTopology I_sub :=
       DiscreteTopology.of_continuous_injective
-        (f := fun x : I_sub ↦ (⟨x.1.1, x.2⟩ : N))
-        (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _)
-        fun a b hab ↦ Subtype.ext (Subtype.ext (congrArg (fun x : N ↦ x.1) hab))
+        (f := fun x : I_sub ↦ (⟨x.val.val, x.property⟩ : N))
+        (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _)
+        fun a b hab ↦ Subtype.ext (Subtype.ext (congrArg (fun x : N ↦ x.val) hab))
     have hKI_comp : IsCompact (K ∩ (I_sub : Set (Group.lowerCentralFiltration G i))) :=
       hK_comp.inter_right hI_closed
     have hKI_disc : DiscreteTopology ↥(K ∩ (I_sub : Set (Group.lowerCentralFiltration G i))) :=
       DiscreteTopology.of_continuous_injective
         (f := fun x : ↥(K ∩ (I_sub : Set (Group.lowerCentralFiltration G i))) ↦
-          (⟨x.1, x.2.2⟩ : I_sub))
-        (Continuous.subtype_mk continuous_subtype_val _)
-        fun a b hab ↦ Subtype.ext (congrArg (fun x : I_sub ↦ x.1) hab)
+          (⟨x.val, x.property.2⟩ : I_sub))
+        (Continuous.subtype_mk continuous_subtypeVal _)
+        fun a b hab ↦ Subtype.ext (congrArg (fun x : I_sub ↦ x.val) hab)
     have hKI_fin : (K ∩ (I_sub : Set (Group.lowerCentralFiltration G i))).Finite :=
       hKI_comp.finite isDiscrete_of_discreteTopology
     let H_in_I : Subgroup I_sub := H_sub.subgroupOf I_sub
     have hq_fin : Finite (I_sub ⧸ H_in_I) := by
       let φ : ↥(K ∩ (I_sub : Set (Group.lowerCentralFiltration G i))) → I_sub ⧸ H_in_I :=
-        fun k ↦ QuotientGroup.mk ⟨k.1, k.2.2⟩
+        fun k ↦ QuotientGroup.mk ⟨k.val, k.property.2⟩
       have hφ_surj : Function.Surjective φ := fun q ↦ by
         obtain ⟨⟨x, hxI⟩, rfl⟩ := QuotientGroup.mk_surjective q
         have hx_cov : x ∈ K * (H_sub : Set (Group.lowerCentralFiltration G i)) := by
@@ -1033,8 +1039,8 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
       constructor
       rintro ⟨⟨a, haG⟩, haN⟩ ⟨z, hz, hza⟩ ⟨⟨b, hbG⟩, hbN⟩
       refine ⟨⟨b, hbN⟩ * z * ⟨b, hbN⟩⁻¹, hN_norm.conj_mem z hz ⟨b, hbN⟩, ?_⟩
-      change (⟨b, hbN⟩ * z * ⟨b, hbN⟩⁻¹).1 = b * a * b⁻¹
-      have hza_val : z.1 = a := hza
+      change (⟨b, hbN⟩ * z * ⟨b, hbN⟩⁻¹).val = b * a * b⁻¹
+      have hza_val : z.val = a := hza
       simp [hza_val]
     have hpow_mem : (⟨⟨g, hgG⟩, hgN⟩ : I_sub) ^ m ∈ H_in_I := by
       have hq1 : ((QuotientGroup.mk ⟨⟨g, hgG⟩, hgN⟩ : I_sub ⧸ H_in_I)) ^ m = 1 :=
@@ -1043,7 +1049,7 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
       exact hq1
     have hg_pow_mem : ⟨g, hgN⟩ ^ m ∈ Group.lowerCentralFiltration N i := by
       obtain ⟨z, hz, hz_eq⟩ := hpow_mem
-      have hz_val : z.1 = g ^ m := by simpa using hz_eq
+      have hz_val : z.val = g ^ m := by simpa using hz_eq
       have heq : z = ⟨g, hgN⟩ ^ m := Subtype.ext hz_val
       rwa [← heq]
     refine ⟨⟨g, hgN⟩, Subgroup.mem_isolator_iff_exists_pow_mem.mpr ⟨m, hm_pos, hg_pow_mem⟩, rfl⟩

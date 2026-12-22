@@ -27,6 +27,8 @@ Harper's unified critical-chaos moment theorem under standard Lean axioms.
   better than squareroot cancellation, and critical multiplicative chaos*,
   Forum of Mathematics, Pi **8** (2020), e1, Section 4 (Key Propositions 1–4),
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +56,7 @@ private lemma integrable_rademacher_subinterval_rpow {Ω : Type*} [MeasurableSpa
       ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
     have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
       ((Measurable.of_eval fun p : Nat.primesLE ⌊y⌋₊ ↦
-        (hR.measurable p.1).comp measurable_fst).prodMk measurable_snd)
+        (hR.measurable p.val).comp measurable_fst).prodMk measurable_snd)
     convert h using 1; ext ⟨ω, t⟩; simp [rademacherProd_eq_coord]
   have hm := ((measurable_const (a := 1 / Real.log y)).mul
     (measurable_setIntegral_Icc_of_joint hFy a b)).pow_const q
@@ -89,7 +91,7 @@ private lemma integrableOn_rademacher_Icc {Ω : Type*} [MeasurableSpace Ω]
   obtain ⟨B_y, _, hbd_y⟩ := norm_rademacherProd_sq_bound hR hSp
   have hFy_t : Measurable (fun t ↦ ‖rademacherProd f (Nat.primesLE ⌊y⌋₊) t ω‖ ^ 2) := by
     have h := ((measurable_rademacherProd_coord (Nat.primesLE ⌊y⌋₊)).norm.pow_const 2).comp
-      ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.1 ω)).prodMk measurable_id)
+      ((measurable_const (a := fun p : Nat.primesLE ⌊y⌋₊ ↦ f p.val ω)).prodMk measurable_id)
     convert h using 1; ext t; simp [rademacherProd_eq_coord]
   have : IsFiniteMeasure (volume.restrict (Set.Icc u v)) :=
     ⟨by rw [Measure.restrict_apply_univ, Real.volume_Icc]; exact ENNReal.ofReal_lt_top⟩

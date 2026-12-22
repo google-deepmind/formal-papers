@@ -27,7 +27,7 @@ JB-algebras (Hanche-Olsen and Størmer 1984, *Jordan Operator Algebras*, Theorem
 unconditionally under standard Lean axioms, together with its base cases, hypothesis-sharpness
 counterexamples, and sharp quadratic-operator and Lie–Trotter estimates:
 
-1. **Base cases (`\label{prop:jb-shirshov-cohn-base}`)**:
+1. **Base cases**:
    `JBAlgebra.shirshovCohn_of_isJC`, `JBAlgebra.shirshovCohn_of_isJC_range_isClosed`,
    `JBAlgebra.shirshovCohn_singleGen_continuousMap` (explicit $C(\Delta, \mathbb{C})$ isomorphism
    when `[Nontrivial A]`), `JBAlgebra.shirshovCohn_singleGen`, and
@@ -38,10 +38,10 @@ counterexamples, and sharp quadratic-operator and Lie–Trotter estimates:
    `Complex.not_exists_isometry_adjoinTwo_cstarSelfAdjoint` (`ℂ` as a real Jordan–Banach algebra),
    and `CommJordan.SpinFactor.exists_jordanBanach_norm_quadOp_gt` /
    `CommJordan.SpinFactor.not_exists_isometry_adjoinTwo_cstarSelfAdjoint` on
-   `SpinFactor ((3 : ℝ)⁻¹ • dotProductBilin ℝ ℝ)` equipped with `‖x‖ = |x.scalar| + ‖x.vec‖`.
-3. **Shirshov–Cohn theorem (`\label{thm:jb-shirshov-cohn}`)**: `JBAlgebra.shirshovCohn`.
+   `SpinFactor ((3: ℝ)⁻¹ • dotProductBilin ℝ ℝ)` equipped with `‖x‖ = |x.scalar| + ‖x.vec‖`.
+3. **Shirshov–Cohn theorem**: `JBAlgebra.shirshovCohn`.
 4. **Sharp quadratic-operator and Lie–Trotter estimates**
-   (`\label{cor:jb-shirshov-cohn-estimates}`):
+:
    `JBAlgebra.shirshovCohn_range_isClosed`, `JBAlgebra.norm_quadOp_le`,
    `JBAlgebra.norm_quadOpCLM_le`, `JBAlgebra.norm_quadOp_quadOp_le`,
    `JBAlgebra.exists_cstar_telescoping`, `JBAlgebra.norm_quadOp_exp_half_le`, and
@@ -65,6 +65,12 @@ counterexamples, and sharp quadratic-operator and Lie–Trotter estimates:
   `JBAlgebra.norm_quadOpCLM_le`, `JBAlgebra.norm_quadOp_quadOp_le`,
   `JBAlgebra.exists_cstar_telescoping`, `JBAlgebra.norm_quadOp_exp_half_le`,
   `JBAlgebra.norm_unitalMulPow_quadOp_exp_half_sub_exp_add_le`
+
+## References
+
+* Sarah Chehade, Shuzhou Wang, Zhenhua Wang, *Suzuki Type Estimates for Exponentiated Sums and
+  Generalized Lie-Trotter Formulas in JB-Algebras*, arXiv:2306.13168 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +81,7 @@ open Filter Topology PaperLib.CommJordan PaperLib.JordanBanach
 open PaperLib (NormSymAlg)
 open scoped JordanAlgHom Nat
 
-/-! ### 1. Helper Lemmas (under standard Lean axioms)-/
+/-! ### 1. Helper Lemmas (under standard Lean axioms) -/
 
 section StandardLeanAxiomsHelpers
 
@@ -269,7 +275,7 @@ private lemma norm_exp_half_mul_exp_mul_exp_half_sub_exp_add_le
 
 end StandardLeanAxiomsHelpers
 
-/-! ### 2. Base Cases (under standard Lean axioms) (`\label{prop:jb-shirshov-cohn-base}`) -/
+/-! ### 2. Base Cases (under standard Lean axioms) -/
 
 namespace JBAlgebra
 
@@ -732,7 +738,7 @@ theorem shirshovCohn_singleGen_continuousMap.{u} {A : Type u} [JBAlgebra A] [Non
   let instNE : Nonempty Δ := inferInstance
   let toSG : _root_.CommJordan.ClosedJordanSubalgebra.singleGen ℝ a →ⱼ[ℝ]
       CommJordan.SingleGenSubalgebra ℝ a :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let Φ : _root_.CommJordan.ClosedJordanSubalgebra.singleGen ℝ a →ⱼ[ℝ]
@@ -779,7 +785,7 @@ theorem shirshovCohn_singleGen_continuousMap.{u} {A : Type u} [JBAlgebra A] [Non
   have hΦ_bij : Function.Bijective Φ := by
     refine ⟨hΦ_iso.injective, fun g ↦ ?_⟩
     let gC : C(Δ, ℂ) := NormSymAlg.ofNormSym (g : NormSymAlg ℝ C(Δ, ℂ))
-    have hgC_sa : IsSelfAdjoint gC := CStarAlgebra.mem_selfAdjointSubalgebra.mp g.2
+    have hgC_sa : IsSelfAdjoint gC := CStarAlgebra.mem_selfAdjointSubalgebra.mp g.property
     let gR : C(Δ, ℝ) := ⟨fun χ ↦ (gC χ).re, Complex.continuous_re.comp gC.continuous⟩
     let ψ := SingleGenComplex.realCMapHom a
     have hψ_iso : Isometry ψ := by
@@ -880,7 +886,7 @@ theorem shirshovCohn_adjoinTwo_self.{u} {A : Type u} [JBAlgebra A] (a : A) :
   obtain ⟨B, instB, Φ₀, hΦ₀⟩ := shirshovCohn_singleGen a
   let castHom : ClosedJordanSubalgebra.adjoinTwo ℝ a a →ⱼ[ℝ]
       _root_.CommJordan.ClosedJordanSubalgebra.singleGen ℝ a :=
-    { toFun := fun x ↦ ⟨x.1, mem_singleGen_of_mem_adjoinTwo_self x.2⟩
+    { toFun := fun x ↦ ⟨x.val, mem_singleGen_of_mem_adjoinTwo_self x.property⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   exact ⟨B, instB, Φ₀.comp castHom, hΦ₀.comp (Isometry.of_dist_eq fun _ _ ↦ rfl)⟩
@@ -1211,7 +1217,7 @@ end SpinFactorCounterexample
 
 end CommJordan.SpinFactor
 
-/-! ### 4. Shirshov–Cohn Theorem (`\label{thm:jb-shirshov-cohn}`) -/
+/-! ### 4. Shirshov–Cohn Theorem -/
 
 namespace JBAlgebra
 
@@ -1229,7 +1235,7 @@ theorem shirshovCohn.{u} {A : Type u} [JBAlgebra A] (a b : A) :
   (SpinCliffordEmbed.shirshovCohn_iff_adjoinTwo_separating a b).mpr fun _ hx ↦
     PaperLib.JBAlgebra.TypeIFactorCoord.exists_cstar_rep_ne_zero a b hx
 
-/-! ### 5. Quadratic-Operator & Lie–Trotter Estimates (`\label{cor:jb-shirshov-cohn-estimates}`) -/
+/-! ### 5. Quadratic-Operator & Lie–Trotter Estimates -/
 
 /-- Closed-range $C^*$-realization: every two-generated closed JB-subalgebra embeds isometrically
 onto a norm-closed unital real Jordan subalgebra of `CStarAlgebra.selfAdjointSubalgebra B`. -/
@@ -1337,7 +1343,7 @@ theorem norm_quadOp_exp_half_le {A : Type*} [JBAlgebra A] (a b : A) (t : ℝ) {n
           ≤ (Real.exp ‖(t / (2 * (n : ℝ))) • a‖) ^ 2 := by
             gcongr; exact JBAlgebra.norm_exp_le _
       _ = Real.exp (2 * ‖(t / (2 * (n : ℝ))) • a‖) := by
-            rw [← Real.exp_nat_mul]; push_cast; rfl
+            rw [← Real.exp_natCast_mul]; push_cast; rfl
       _ = Real.exp (|t| * ‖a‖ / (n : ℝ)) := by
             congr 1; rw [norm_smul, Real.norm_eq_abs, abs_div,
               abs_of_pos (by positivity : 0 < 2 * (n : ℝ))]; ring
@@ -1461,7 +1467,7 @@ theorem norm_unitalMulPow_quadOp_exp_half_sub_exp_add_le {A : Type*} [JBAlgebra 
           ≤ (Real.exp (|t| * (‖a‖ + ‖b‖) / (n : ℝ))) ^ (n - 1) :=
             pow_le_pow_left₀ (le_max_of_le_left (norm_nonneg _)) hmax _
       _ = Real.exp (((n - 1 : ℕ) : ℝ) * (|t| * (‖a‖ + ‖b‖) / (n : ℝ))) :=
-            (Real.exp_nat_mul _ _).symm
+            (Real.exp_natCast_mul _ _).symm
       _ ≤ Real.exp (|t| * (‖a‖ + ‖b‖)) := Real.exp_le_exp.mpr <| by
             have hle_n : ((n - 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.sub_le n 1
             calc

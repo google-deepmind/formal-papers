@@ -67,6 +67,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * Stéphane Boucheron, Gábor Lugosi, and Pascal Massart, *Concentration Inequalities: A
   Nonasymptotic Theory of Independence*, Oxford University Press, 2013,
   `doi:10.1093/acprof:oso/9780199535255.001.0001`, ISBN `978-0-19-953525-5`.
+* Petr Zamolodtchikov, *A Minimax Theory of Nonparametric Regression Under Covariate Shift*,
+  arXiv:2603.05897 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -573,7 +575,7 @@ theorem measurableSet_mem_range_nnOrder {E : Type*} [NormedAddCommGroup E] [Inne
       exact ⟨fun ⟨a, b, hz, ha⟩ ↦ ⟨a, ⟨b, Metric.mem_closedBall.mpr
         (by rw [dist_zero_right]; exact hz.1)⟩, hz, ha⟩, fun ⟨a, ⟨b, _⟩, hz, ha⟩ ↦ ⟨a, b, hz, ha⟩⟩]
     exact isClosedMap_fst_of_compactSpace _
-      ((hclosed_K R m).preimage (continuous_id.prodMap continuous_subtype_val))
+      ((hclosed_K R m).preimage (continuous_id.prodMap continuous_subtypeVal))
   rw [hunion]; exact MeasurableSet.iUnion fun R ↦ MeasurableSet.iUnion fun m ↦
     (hclosed_proj R m).measurableSet
 

@@ -45,11 +45,19 @@ global `C^∞` smoothness or everywhere positive-definite Hessian.
   `IsC2MinkowskiNorm.abs_inner_le_mul_dualNorm`, `IsC2MinkowskiNorm.legendreMap_neg`,
   `IsC2MinkowskiNorm.legendreMap_smul`, `IsC2MinkowskiNorm.legendreInv_neg`,
   `IsC2MinkowskiNorm.legendreInv_smul`.
-- **Witnesses & separation**: `isC2MinkowskiNorm_norm`, `ell4Norm2`, `isC2MinkowskiNorm_ell4Norm2`,
-  `isReversible_ell4Norm2`, `not_isMinkowskiNorm_ell4Norm2`.
+- **Witnesses & separation**: `isC2MinkowskiNorm_norm`, `ell4Norm2`, `ell4Norm2_nonneg`,
+  `ell4Norm2_zero`, `ell4Norm2_pos`, `ell4Norm2_smul`, `isPosHomogeneousOn_ell4Norm2`,
+  `contDiffOn_ell4Norm2`, `ell4Norm2_add_le`, `isC2MinkowskiNorm_ell4Norm2`,
+  `isReversible_ell4Norm2`, `fundamentalTensor_ell4Norm2_single_eq_zero`,
+  `not_isMinkowskiNorm_ell4Norm2`.
+
+## References
+
+* Nicola Garofalo, Paolo Salani, *Positive solutions of a critical equation in sub-Finsler
+  geometry*, arXiv:2401.09319 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open PaperLib
@@ -66,6 +74,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A functional `F : E → ℝ` is a *$C^2$ strictly convex Minkowski norm* if it is nonnegative,
 vanishes at `0`, is positively `1`-homogeneous on `{0}ᶜ`, has `F²` of class `C^2` on `{0}ᶜ`, and
 has `F²` strictly convex on `E`. -/
+@[expose]
 def IsC2MinkowskiNorm (F : E → ℝ) : Prop :=
   (∀ y, 0 ≤ F y) ∧ F 0 = 0 ∧
     LorentzFinsler.IsPosHomogeneousOn 1 ({(0 : E)}ᶜ : Set E) F ∧
@@ -1085,6 +1094,7 @@ theorem isC2MinkowskiNorm_norm {n : ℕ} :
 
 /-- The planar $\ell^4$ norm `(y₀⁴ + y₁⁴)^{1/4}` on `ℝ²`, illustrating a reversible $C^2$ strictly
 convex Minkowski norm whose Hessian degenerates along the coordinate axes. -/
+@[expose]
 noncomputable def ell4Norm2 (y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   Real.sqrt (Real.sqrt (y 0 ^ 4 + y 1 ^ 4))
 
@@ -1096,6 +1106,9 @@ theorem ell4Norm2_def :
 @[simp, grind =]
 theorem ell4Norm2_apply (y : EuclideanSpace ℝ (Fin 2)) :
     ell4Norm2 y = Real.sqrt (Real.sqrt (y 0 ^ 4 + y 1 ^ 4)) := rfl
+
+/-- Nonnegativity of `ell4Norm2`. -/
+theorem ell4Norm2_nonneg (y : EuclideanSpace ℝ (Fin 2)) : 0 ≤ ell4Norm2 y := Real.sqrt_nonneg _
 
 /-- The square of `ell4Norm2 y` is `√(y₀⁴ + y₁⁴)`. -/
 theorem sq_ell4Norm2 (y : EuclideanSpace ℝ (Fin 2)) :
@@ -1110,11 +1123,93 @@ theorem pow_four_ell4Norm2 (y : EuclideanSpace ℝ (Fin 2)) :
     _ = Real.sqrt (y 0 ^ 4 + y 1 ^ 4) ^ 2 := by rw [sq_ell4Norm2]
     _ = y 0 ^ 4 + y 1 ^ 4 := Real.sq_sqrt hnn
 
+/-- `ell4Norm2` vanishes at `0`. -/
+theorem ell4Norm2_zero : ell4Norm2 0 = 0 := by simp [ell4Norm2_apply]
+
+private lemma sum_pow_four_pos {y : EuclideanSpace ℝ (Fin 2)} (hy : y ≠ 0) :
+    0 < y 0 ^ 4 + y 1 ^ 4 := by
+  have hex : ∃ i : Fin 2, y i ≠ 0 := by
+    by_contra hall; push Not at hall; exact hy (by ext i; exact hall i)
+  rcases Fin.exists_fin_two.mp hex with h0 | h1
+  · have hpos : 0 < (y 0 ^ 2) ^ 2 := sq_pos_of_pos (sq_pos_of_ne_zero h0)
+    nlinarith [show (y 0 ^ 2) ^ 2 = y 0 ^ 4 by ring, show 0 ≤ y 1 ^ 4 by positivity]
+  · have hpos : 0 < (y 1 ^ 2) ^ 2 := sq_pos_of_pos (sq_pos_of_ne_zero h1)
+    nlinarith [show (y 1 ^ 2) ^ 2 = y 1 ^ 4 by ring, show 0 ≤ y 0 ^ 4 by positivity]
+
+/-- `ell4Norm2` is strictly positive off `0`. -/
+theorem ell4Norm2_pos {y : EuclideanSpace ℝ (Fin 2)} (hy : y ≠ 0) : 0 < ell4Norm2 y :=
+  Real.sqrt_pos.mpr (Real.sqrt_pos.mpr (sum_pow_four_pos hy))
+
+/-- Absolute `1`-homogeneity of `ell4Norm2` under real scalar multiplication. -/
+theorem ell4Norm2_smul (t : ℝ) (y : EuclideanSpace ℝ (Fin 2)) :
+    ell4Norm2 (t • y) = |t| * ell4Norm2 y := by
+  have h1 : (t * y 0) ^ 4 + (t * y 1) ^ 4 = (t ^ 2) ^ 2 * (y 0 ^ 4 + y 1 ^ 4) := by ring
+  rw [ell4Norm2_apply, ell4Norm2_apply]
+  change Real.sqrt (Real.sqrt ((t * y 0) ^ 4 + (t * y 1) ^ 4)) = _
+  rw [h1, Real.sqrt_mul (by positivity), Real.sqrt_sq (sq_nonneg t),
+    Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq_eq_abs]
+
 /-- `ell4Norm2` is reversible. -/
 theorem isReversible_ell4Norm2 : IsReversible ell4Norm2 := fun y ↦ by
-  have h0 : (-y) 0 ^ 4 = y 0 ^ 4 := by change (-y 0) ^ 4 = y 0 ^ 4; ring
-  have h1 : (-y) 1 ^ 4 = y 1 ^ 4 := by change (-y 1) ^ 4 = y 1 ^ 4; ring
-  rw [ell4Norm2_apply, ell4Norm2_apply, h0, h1]
+  simpa only [neg_one_smul, abs_neg, abs_one, one_mul] using ell4Norm2_smul (-1) y
+
+/-- Positive `1`-homogeneity of `ell4Norm2` on `{0}ᶜ`. -/
+theorem isPosHomogeneousOn_ell4Norm2 :
+    LorentzFinsler.IsPosHomogeneousOn 1 ({(0 : EuclideanSpace ℝ (Fin 2))}ᶜ : Set _) ell4Norm2 := by
+  rw [LorentzFinsler.isPosHomogeneousOn_iff]
+  intro y _ t ht; rw [Real.rpow_one, smul_eq_mul, ell4Norm2_smul, abs_of_pos ht]
+
+/-- `ell4Norm2` is `C^∞` on `{0}ᶜ`. -/
+theorem contDiffOn_ell4Norm2 :
+    ContDiffOn ℝ ∞ ell4Norm2 ({(0 : EuclideanSpace ℝ (Fin 2))}ᶜ : Set _) := by
+  let p₀ : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  let p₁ : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 1
+  have hq : ContDiffOn ℝ ∞ (fun y : EuclideanSpace ℝ (Fin 2) ↦ y 0 ^ 4 + y 1 ^ 4)
+      ({(0 : EuclideanSpace ℝ (Fin 2))}ᶜ : Set _) :=
+    (p₀.contDiff.contDiffOn.pow 4).add (p₁.contDiff.contDiffOn.pow 4)
+  have hs1 := hq.sqrt fun _ hy ↦ (sum_pow_four_pos hy).ne'
+  rw [ell4Norm2_def]; exact hs1.sqrt fun _ hy ↦ (Real.sqrt_pos.mpr (sum_pow_four_pos hy)).ne'
+
+private lemma le_of_sq_le_sq_nonneg {x y : ℝ} (h : x ^ 2 ≤ y ^ 2) (hy : 0 ≤ y) : x ≤ y := by
+  by_contra hlt; push Not at hlt; nlinarith
+
+/-- **Subadditivity (Minkowski Inequality) for `ell4Norm2`.** For all `u, v ∈ ℝ²`,
+`ell4Norm2 (u + v) ≤ ell4Norm2 u + ell4Norm2 v`. -/
+theorem ell4Norm2_add_le (u v : EuclideanSpace ℝ (Fin 2)) :
+    ell4Norm2 (u + v) ≤ ell4Norm2 u + ell4Norm2 v := by
+  set U := ell4Norm2 u; set V := ell4Norm2 v
+  have hU : 0 ≤ U := ell4Norm2_nonneg u; have hV : 0 ≤ V := ell4Norm2_nonneg v
+  have hU4 : U ^ 4 = u 0 ^ 4 + u 1 ^ 4 := pow_four_ell4Norm2 u
+  have hV4 : V ^ 4 = v 0 ^ 4 + v 1 ^ 4 := pow_four_ell4Norm2 v
+  set a := u 0; set c := u 1; set b := v 0; set d := v 1
+  have h22 : a ^ 2 * b ^ 2 + c ^ 2 * d ^ 2 ≤ U ^ 2 * V ^ 2 := by
+    refine le_of_sq_le_sq_nonneg ?_ (by positivity)
+    have hid : U ^ 4 * V ^ 4 - (a ^ 2 * b ^ 2 + c ^ 2 * d ^ 2) ^ 2 =
+        (a ^ 2 * d ^ 2 - c ^ 2 * b ^ 2) ^ 2 := by rw [hU4, hV4]; ring
+    nlinarith [sq_nonneg (a ^ 2 * d ^ 2 - c ^ 2 * b ^ 2),
+      show (U ^ 2 * V ^ 2) ^ 2 = U ^ 4 * V ^ 4 by ring]
+  have h31 : a ^ 3 * b + c ^ 3 * d ≤ U ^ 3 * V := by
+    refine le_of_sq_le_sq_nonneg ?_ (by positivity)
+    have hcs : U ^ 4 * (a ^ 2 * b ^ 2 + c ^ 2 * d ^ 2) - (a ^ 3 * b + c ^ 3 * d) ^ 2 =
+        (a ^ 2 * c * d - c ^ 2 * a * b) ^ 2 := by rw [hU4]; ring
+    nlinarith [sq_nonneg (a ^ 2 * c * d - c ^ 2 * a * b),
+      mul_le_mul_of_nonneg_left h22 (show 0 ≤ U ^ 4 by positivity),
+      show U ^ 4 * (U ^ 2 * V ^ 2) = (U ^ 3 * V) ^ 2 by ring]
+  have h13 : a * b ^ 3 + c * d ^ 3 ≤ U * V ^ 3 := by
+    refine le_of_sq_le_sq_nonneg ?_ (by positivity)
+    have hcs : V ^ 4 * (a ^ 2 * b ^ 2 + c ^ 2 * d ^ 2) - (a * b ^ 3 + c * d ^ 3) ^ 2 =
+        (b ^ 2 * c * d - d ^ 2 * a * b) ^ 2 := by rw [hV4]; ring
+    nlinarith [sq_nonneg (b ^ 2 * c * d - d ^ 2 * a * b),
+      mul_le_mul_of_nonneg_left h22 (show 0 ≤ V ^ 4 by positivity),
+      show V ^ 4 * (U ^ 2 * V ^ 2) = (U * V ^ 3) ^ 2 by ring]
+  have h4 : (ell4Norm2 (u + v) ^ 2) ^ 2 ≤ ((U + V) ^ 2) ^ 2 := by
+    calc (ell4Norm2 (u + v) ^ 2) ^ 2 = ell4Norm2 (u + v) ^ 4 := by ring
+      _ = (a + b) ^ 4 + (c + d) ^ 4 := pow_four_ell4Norm2 (u + v)
+      _ = U ^ 4 + 4 * (a ^ 3 * b + c ^ 3 * d) + 6 * (a ^ 2 * b ^ 2 + c ^ 2 * d ^ 2) +
+            4 * (a * b ^ 3 + c * d ^ 3) + V ^ 4 := by rw [hU4, hV4]; ring
+      _ ≤ U ^ 4 + 4 * (U ^ 3 * V) + 6 * (U ^ 2 * V ^ 2) + 4 * (U * V ^ 3) + V ^ 4 := by linarith
+      _ = ((U + V) ^ 2) ^ 2 := by ring
+  exact le_of_sq_le_sq_nonneg (le_of_sq_le_sq_nonneg h4 (by positivity)) (by positivity)
 
 private lemma fourth_strict_convex {a b x y : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1)
     (hxy : x ≠ y) : (a * x + b * y) ^ 4 < a * x ^ 4 + b * y ^ 4 := by
@@ -1136,106 +1231,14 @@ private lemma fourth_strict_convex {a b x y : ℝ} (ha : 0 < a) (hb : 0 < b) (ha
     pow_lt_pow_left₀ h1 hnn_lhs two_ne_zero
   linarith [show ((a * x + b * y) ^ 2) ^ 2 = (a * x + b * y) ^ 4 by ring]
 
-private lemma ell4Norm2_add_le (u v : EuclideanSpace ℝ (Fin 2)) :
-    ell4Norm2 (u + v) ≤ ell4Norm2 u + ell4Norm2 v := by
-  by_cases hu : ell4Norm2 u = 0
-  · have hu0 : u = 0 := by
-      have h4 := pow_four_ell4Norm2 u; rw [hu, zero_pow (by norm_num)] at h4
-      have h0sq : u 0 ^ 2 = 0 := by
-        have : u 0 ^ 4 ≤ 0 := by linarith [show 0 ≤ u 1 ^ 4 by positivity]
-        nlinarith [show u 0 ^ 4 = (u 0 ^ 2) ^ 2 by ring, sq_nonneg (u 0 ^ 2)]
-      have h1sq : u 1 ^ 2 = 0 := by
-        have : u 1 ^ 4 ≤ 0 := by linarith [show 0 ≤ u 0 ^ 4 by positivity]
-        nlinarith [show u 1 ^ 4 = (u 1 ^ 2) ^ 2 by ring, sq_nonneg (u 1 ^ 2)]
-      ext i; fin_cases i <;> simp [sq_eq_zero_iff.mp h0sq, sq_eq_zero_iff.mp h1sq]
-    rw [hu, hu0, zero_add, zero_add]
-  by_cases hv : ell4Norm2 v = 0
-  · have hv0 : v = 0 := by
-      have h4 := pow_four_ell4Norm2 v; rw [hv, zero_pow (by norm_num)] at h4
-      have h0sq : v 0 ^ 2 = 0 := by
-        have : v 0 ^ 4 ≤ 0 := by linarith [show 0 ≤ v 1 ^ 4 by positivity]
-        nlinarith [show v 0 ^ 4 = (v 0 ^ 2) ^ 2 by ring, sq_nonneg (v 0 ^ 2)]
-      have h1sq : v 1 ^ 2 = 0 := by
-        have : v 1 ^ 4 ≤ 0 := by linarith [show 0 ≤ v 0 ^ 4 by positivity]
-        nlinarith [show v 1 ^ 4 = (v 1 ^ 2) ^ 2 by ring, sq_nonneg (v 1 ^ 2)]
-      ext i; fin_cases i <;> simp [sq_eq_zero_iff.mp h0sq, sq_eq_zero_iff.mp h1sq]
-    rw [hv, hv0, add_zero, add_zero]
-  have hup : 0 < ell4Norm2 u := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hu)
-  have hvp : 0 < ell4Norm2 v := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hv)
-  set S := ell4Norm2 u + ell4Norm2 v
-  have hS : 0 < S := add_pos hup hvp
-  set a := ell4Norm2 u / S; set b := ell4Norm2 v / S
-  have ha : 0 < a := div_pos hup hS
-  have hb : 0 < b := div_pos hvp hS
-  have hab : a + b = 1 := by simp only [a, b, S]; field_simp
-  have hconv4 : ∀ x y : ℝ, (a * x + b * y) ^ 4 ≤ a * x ^ 4 + b * y ^ 4 := fun x y ↦ by
-    by_cases hxy : x = y
-    · rw [hxy, ← add_mul, hab, one_mul]; linear_combination -y ^ 4 * hab
-    · exact (fourth_strict_convex ha hb hab hxy).le
-  have h0 := hconv4 (u 0 / ell4Norm2 u) (v 0 / ell4Norm2 v)
-  have h1 := hconv4 (u 1 / ell4Norm2 u) (v 1 / ell4Norm2 v)
-  have hsum : ((u 0 + v 0) / S) ^ 4 + ((u 1 + v 1) / S) ^ 4 ≤ 1 := by
-    have hl0 : a * (u 0 / ell4Norm2 u) + b * (v 0 / ell4Norm2 v) = (u 0 + v 0) / S := by
-      simp only [a, b]; field_simp [hup.ne', hvp.ne', hS.ne']
-    have hl1 : a * (u 1 / ell4Norm2 u) + b * (v 1 / ell4Norm2 v) = (u 1 + v 1) / S := by
-      simp only [a, b]; field_simp [hup.ne', hvp.ne', hS.ne']
-    rw [hl0] at h0; rw [hl1] at h1
-    have hr : a * (u 0 / ell4Norm2 u) ^ 4 + b * (v 0 / ell4Norm2 v) ^ 4 +
-        (a * (u 1 / ell4Norm2 u) ^ 4 + b * (v 1 / ell4Norm2 v) ^ 4) = 1 := by
-      have hu4 : u 0 ^ 4 + u 1 ^ 4 = ell4Norm2 u ^ 4 := (pow_four_ell4Norm2 u).symm
-      have hv4 : v 0 ^ 4 + v 1 ^ 4 = ell4Norm2 v ^ 4 := (pow_four_ell4Norm2 v).symm
-      calc a * (u 0 / ell4Norm2 u) ^ 4 + b * (v 0 / ell4Norm2 v) ^ 4 +
-            (a * (u 1 / ell4Norm2 u) ^ 4 + b * (v 1 / ell4Norm2 v) ^ 4)
-          = a * ((u 0 ^ 4 + u 1 ^ 4) / ell4Norm2 u ^ 4) +
-              b * ((v 0 ^ 4 + v 1 ^ 4) / ell4Norm2 v ^ 4) := by ring
-        _ = a * 1 + b * 1 := by rw [hu4, hv4, div_self (pow_ne_zero 4 hup.ne'),
-              div_self (pow_ne_zero 4 hvp.ne')]
-        _ = 1 := by linarith
-    linarith
-  have hpow4 : ell4Norm2 (u + v) ^ 4 ≤ S ^ 4 := by
-    have hmul := mul_le_mul_of_nonneg_right hsum (pow_nonneg hS.le 4)
-    have hlhs : (((u 0 + v 0) / S) ^ 4 + ((u 1 + v 1) / S) ^ 4) * S ^ 4 =
-        ell4Norm2 (u + v) ^ 4 := by
-      rw [pow_four_ell4Norm2]; change (((u 0 + v 0) / S) ^ 4 + ((u 1 + v 1) / S) ^ 4) * S ^ 4 =
-        (u 0 + v 0) ^ 4 + (u 1 + v 1) ^ 4
-      field_simp [hS.ne']
-    linarith
-  have hsq : ell4Norm2 (u + v) ^ 2 ≤ S ^ 2 := by
-    nlinarith [sq_nonneg (ell4Norm2 (u + v) ^ 2), sq_nonneg (S ^ 2),
-      show ell4Norm2 (u + v) ^ 4 = (ell4Norm2 (u + v) ^ 2) ^ 2 by ring,
-      show S ^ 4 = (S ^ 2) ^ 2 by ring]
-  nlinarith [Real.sqrt_nonneg (Real.sqrt ((u + v) 0 ^ 4 + (u + v) 1 ^ 4))]
-
-private lemma ell4Norm2_smul_pos {t : ℝ} (ht : 0 < t) (y : EuclideanSpace ℝ (Fin 2)) :
-    ell4Norm2 (t • y) = t * ell4Norm2 y := by
-  rw [ell4Norm2_apply, ell4Norm2_apply]
-  have hpow : (t * y 0) ^ 4 + (t * y 1) ^ 4 = t ^ 4 * (y 0 ^ 4 + y 1 ^ 4) := by ring
-  change Real.sqrt (Real.sqrt ((t * y 0) ^ 4 + (t * y 1) ^ 4)) =
-    t * Real.sqrt (Real.sqrt (y 0 ^ 4 + y 1 ^ 4))
-  rw [hpow, Real.sqrt_mul (by positivity), show t ^ 4 = (t ^ 2) ^ 2 by ring,
-    Real.sqrt_sq (sq_nonneg t), Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq ht.le]
-
 /-- `ell4Norm2` is a $C^2$ strictly convex Minkowski norm on `ℝ²`. -/
 theorem isC2MinkowskiNorm_ell4Norm2 : IsC2MinkowskiNorm ell4Norm2 := by
-  refine ⟨fun _ ↦ Real.sqrt_nonneg _, by simp [ell4Norm2_apply], ?_, ?_, convex_univ, ?_⟩
-  · intro y _ t ht
-    rw [Real.rpow_one, smul_eq_mul]
-    exact ell4Norm2_smul_pos ht y
+  refine ⟨ell4Norm2_nonneg, ell4Norm2_zero, isPosHomogeneousOn_ell4Norm2, ?_, convex_univ, ?_⟩
   · have heq : (fun y ↦ ell4Norm2 y ^ 2) = fun y ↦ Real.sqrt (y 0 ^ 4 + y 1 ^ 4) :=
       funext sq_ell4Norm2
     rw [heq]
     intro y hy
-    have hpos : 0 < y 0 ^ 4 + y 1 ^ 4 := by
-      by_contra hle; push Not at hle
-      have h0sq : y 0 ^ 2 = 0 := by
-        have h4 : y 0 ^ 4 ≤ 0 := by linarith [show 0 ≤ y 1 ^ 4 by positivity]
-        nlinarith [show y 0 ^ 4 = (y 0 ^ 2) ^ 2 by ring, sq_nonneg (y 0 ^ 2)]
-      have h1sq : y 1 ^ 2 = 0 := by
-        have h4 : y 1 ^ 4 ≤ 0 := by linarith [show 0 ≤ y 0 ^ 4 by positivity]
-        nlinarith [show y 1 ^ 4 = (y 1 ^ 2) ^ 2 by ring, sq_nonneg (y 1 ^ 2)]
-      have h0 : y 0 = 0 := sq_eq_zero_iff.mp h0sq
-      have h1 : y 1 = 0 := sq_eq_zero_iff.mp h1sq
-      exact hy (by ext i; fin_cases i <;> simp [h0, h1])
+    have hpos : 0 < y 0 ^ 4 + y 1 ^ 4 := sum_pow_four_pos hy
     let p0 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj (0 : Fin 2)
     let p1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj (1 : Fin 2)
     have hpoly : ContDiff ℝ 2 (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0 ^ 4 + z 1 ^ 4) :=
@@ -1246,7 +1249,7 @@ theorem isC2MinkowskiNorm_ell4Norm2 : IsC2MinkowskiNorm ell4Norm2 := by
       calc ell4Norm2 (a • u + b • v) ≤ ell4Norm2 (a • u) + ell4Norm2 (b • v) :=
             ell4Norm2_add_le _ _
         _ = a * ell4Norm2 u + b * ell4Norm2 v := by
-            rw [ell4Norm2_smul_pos ha, ell4Norm2_smul_pos hb]
+            rw [ell4Norm2_smul, abs_of_pos ha, ell4Norm2_smul, abs_of_pos hb]
     by_cases heq : ell4Norm2 u = ell4Norm2 v
     · have hcoord : u 0 ≠ v 0 ∨ u 1 ≠ v 1 := by
         by_contra h; push Not at h
@@ -1288,66 +1291,64 @@ theorem isC2MinkowskiNorm_ell4Norm2 : IsC2MinkowskiNorm ell4Norm2 := by
         linarith
       simp only [smul_eq_mul]; linarith
 
-/-- **Strict Separation Witness.** `ell4Norm2` is NOT a strongly convex `IsMinkowskiNorm`, because
-its fundamental tensor vanishes in direction `e₁` at base point `e₀`. -/
-theorem not_isMinkowskiNorm_ell4Norm2 : ¬ IsMinkowskiNorm ell4Norm2 := by
-  intro hM
+/-- At `y = e₀` and `w = e₁`, `fundamentalTensor ell4Norm2 e₀ e₁ e₁ = 0`. -/
+theorem fundamentalTensor_ell4Norm2_single_eq_zero :
+    fundamentalTensor ell4Norm2
+      (EuclideanSpace.single (0 : Fin 2) 1)
+      (EuclideanSpace.single (1 : Fin 2) 1)
+      (EuclideanSpace.single (1 : Fin 2) 1) = 0 := by
   let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   let e₁ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
-  have he₀ : e₀ ≠ 0 := fun h0 ↦ by
-    have h := congrFun (congrArg WithLp.ofLp h0) 0; simp [e₀, EuclideanSpace.single] at h
-  have he₁ : e₁ ≠ 0 := fun h0 ↦ by
-    have h := congrFun (congrArg WithLp.ofLp h0) 1; simp [e₁, EuclideanSpace.single] at h
-  have hpos := hM.fundamentalTensor_pos he₀ he₁
-  have hcd : ContDiffAt ℝ 2 (halfSq ell4Norm2) e₀ := (hM.contDiffAt_halfSq he₀).of_le (by simp)
   let γ : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦ e₀ + t • e₁
-  have hγ0 : γ 0 = e₀ := by simp [γ]
-  have hγd : ∀ t, HasDerivAt γ e₁ t := fun t ↦ by
+  have hγ_ne : ∀ t : ℝ, γ t ≠ 0 := fun t h0 ↦ by
+    have h := congrFun (congrArg WithLp.ofLp h0) 0; simp [γ, e₀, e₁, EuclideanSpace.single] at h
+  have hγ_deriv : ∀ t : ℝ, HasDerivAt γ e₁ t := fun t ↦ by
     simpa only [one_smul] using ((hasDerivAt_id' t).smul_const e₁).const_add e₀
-  have hg_eq : (fun t ↦ halfSq ell4Norm2 (γ t)) = fun t ↦ (1 / 2 : ℝ) * Real.sqrt (1 + t ^ 4) := by
-    funext t
-    rw [halfSq_apply, sq_ell4Norm2]
-    have h0 : γ t 0 = 1 := by simp [γ, e₀, e₁, EuclideanSpace.single]
-    have h1 : γ t 1 = t := by simp [γ, e₀, e₁, EuclideanSpace.single]
-    rw [h0, h1, one_pow]
-    ring
-  have hg1 : ∀ t, HasDerivAt (fun s ↦ (1 / 2 : ℝ) * Real.sqrt (1 + s ^ 4))
-      (t ^ 3 / Real.sqrt (1 + t ^ 4)) t := fun t ↦ by
-    have h1 : HasDerivAt (fun s : ℝ ↦ 1 + s ^ 4) (4 * t ^ 3) t := by
-      simpa using (hasDerivAt_pow 4 t).const_add (1 : ℝ)
-    have hpos_t : 1 + t ^ 4 ≠ 0 := by positivity
-    have h2 := (h1.sqrt hpos_t).const_mul (1 / 2 : ℝ)
-    convert h2 using 1; field_simp; ring
-  have hg2 : HasDerivAt (fun s : ℝ ↦ s ^ 3 / Real.sqrt (1 + s ^ 4)) 0 0 := by
-    have hnum : HasDerivAt (fun s : ℝ ↦ s ^ 3) 0 0 := by simpa using hasDerivAt_pow 3 (0 : ℝ)
-    have hden : HasDerivAt (fun s : ℝ ↦ Real.sqrt (1 + s ^ 4)) 0 0 := by
-      have h1 : HasDerivAt (fun s : ℝ ↦ 1 + s ^ 4) 0 0 := by
-        simpa using (hasDerivAt_pow 4 (0 : ℝ)).const_add (1 : ℝ)
-      simpa using h1.sqrt (by norm_num : (1 : ℝ) + 0 ^ 4 ≠ 0)
-    have hdiv := hnum.div hden (by norm_num)
-    exact hdiv.congr_deriv (by norm_num)
-  have hev_ne : ∀ᶠ t in 𝓝 (0 : ℝ), γ t ≠ 0 := by
-    have hcont : Continuous γ := continuous_const.add (continuous_id.smul continuous_const)
-    exact hcont.continuousAt.eventually (isOpen_compl_singleton.mem_nhds (by simpa [γ] using he₀))
-  have hderiv_ev : (fun t ↦ fderiv ℝ (halfSq ell4Norm2) (γ t) e₁) =ᶠ[𝓝 (0 : ℝ)]
-      fun t ↦ t ^ 3 / Real.sqrt (1 + t ^ 4) := by
-    filter_upwards [hev_ne] with t ht
-    have hd1 : HasDerivAt (fun s ↦ halfSq ell4Norm2 (γ s))
-        (fderiv ℝ (halfSq ell4Norm2) (γ t) e₁) t :=
-      ((hM.contDiffAt_halfSq ht).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t (hγd t)
-    exact hd1.unique (hg_eq ▸ hg1 t)
-  have hd2_lhs : HasDerivAt (fun t ↦ fderiv ℝ (halfSq ell4Norm2) (γ t) e₁)
+  have hg_cd : ∀ t : ℝ, ContDiffAt ℝ ∞ (halfSq ell4Norm2) (γ t) := fun t ↦
+    (contDiffOn_halfSq contDiffOn_ell4Norm2).contDiffAt
+      (isOpen_compl_singleton.mem_nhds (hγ_ne t))
+  have hh_eq : ∀ t : ℝ, halfSq ell4Norm2 (γ t) = (1 / 2 : ℝ) * Real.sqrt (1 + t ^ 4) :=
+    fun t ↦ by
+      have hc0 : (γ t) 0 = 1 := by simp [γ, e₀, e₁, EuclideanSpace.single]
+      have hc1 : (γ t) 1 = t := by simp [γ, e₀, e₁, EuclideanSpace.single]
+      rw [halfSq_apply, ell4Norm2_apply, hc0, hc1, one_pow,
+        Real.sq_sqrt (Real.sqrt_nonneg _), one_div]
+  have hh_deriv1 : ∀ t : ℝ,
+      HasDerivAt (fun s ↦ halfSq ell4Norm2 (γ s)) (t ^ 3 * (Real.sqrt (1 + t ^ 4))⁻¹) t :=
+    fun t ↦ by
+      rw [funext hh_eq]
+      have hp : HasDerivAt (fun s : ℝ ↦ 1 + s ^ 4) (4 * t ^ 3) t := by
+        simpa using (hasDerivAt_pow 4 t).const_add (1 : ℝ)
+      have hpos : 0 < 1 + t ^ 4 := by positivity
+      refine ((hp.sqrt hpos.ne').const_mul (1 / 2 : ℝ)).congr_deriv ?_
+      have hsq_ne : Real.sqrt (1 + t ^ 4) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
+      field_simp [hsq_ne]; ring
+  have hchain1 : ∀ t : ℝ,
+      fderiv ℝ (halfSq ell4Norm2) (γ t) e₁ = t ^ 3 * (Real.sqrt (1 + t ^ 4))⁻¹ := fun t ↦
+    (((hg_cd t).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t (hγ_deriv t)).unique
+      (hh_deriv1 t)
+  have hchain2 : HasDerivAt (fun t : ℝ ↦ fderiv ℝ (halfSq ell4Norm2) (γ t) e₁)
       (fundamentalTensor ell4Norm2 e₀ e₁ e₁) 0 := by
-    have h1 : HasFDerivAt (fderiv ℝ (halfSq ell4Norm2))
-        (fderiv ℝ (fderiv ℝ (halfSq ell4Norm2)) (γ 0)) (γ 0) :=
-      hγ0.symm ▸ ((hcd.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
-    have h2 := (ContinuousLinearMap.apply ℝ ℝ e₁).hasFDerivAt.comp_hasDerivAt 0
-      (h1.comp_hasDerivAt 0 (hγd 0))
-    rw [hγ0] at h2
-    exact h2
-  have hzero : fundamentalTensor ell4Norm2 e₀ e₁ e₁ = 0 :=
-    (hd2_lhs.congr_of_eventuallyEq hderiv_ev.symm).unique hg2
-  linarith
+    have hdf : DifferentiableAt ℝ (fderiv ℝ (halfSq ell4Norm2)) (γ 0) :=
+      (((hg_cd 0).of_le (by simp)).fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
+    exact ((ContinuousLinearMap.apply ℝ ℝ e₁).hasFDerivAt.comp_hasDerivAt 0
+      (hdf.hasFDerivAt.comp_hasDerivAt 0 (hγ_deriv 0))).congr_deriv (by simp [γ]; rfl)
+  have hh_deriv2 : HasDerivAt (fun t : ℝ ↦ t ^ 3 * (Real.sqrt (1 + t ^ 4))⁻¹) 0 0 := by
+    have hd1 : HasDerivAt (fun t : ℝ ↦ t ^ 3) (3 * (0 : ℝ) ^ (3 - 1)) 0 := hasDerivAt_pow 3 0
+    have hd2 : DifferentiableAt ℝ (fun t : ℝ ↦ (Real.sqrt (1 + t ^ 4))⁻¹) 0 :=
+      (((differentiableAt_id.pow 4).const_add 1).sqrt (by norm_num)).inv (by norm_num)
+    exact (hd1.mul hd2.hasDerivAt).congr_deriv (by norm_num)
+  rw [funext hchain1] at hchain2; exact hchain2.unique hh_deriv2
+
+/-- **Strict Separation Witness.** `ell4Norm2` is NOT a strongly convex `IsMinkowskiNorm`, because
+its fundamental tensor vanishes in direction `e₁` at base point `e₀`. -/
+theorem not_isMinkowskiNorm_ell4Norm2 : ¬ IsMinkowskiNorm ell4Norm2 := fun hM ↦ by
+  have he₀ : (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) ≠ 0 := fun h0 ↦ by
+    have h := congrFun (congrArg WithLp.ofLp h0) 0; simp [EuclideanSpace.single] at h
+  have he₁ : (EuclideanSpace.single (1 : Fin 2) (1 : ℝ)) ≠ 0 := fun h0 ↦ by
+    have h := congrFun (congrArg WithLp.ofLp h0) 1; simp [EuclideanSpace.single] at h
+  have hpos := hM.fundamentalTensor_pos he₀ he₁
+  rw [fundamentalTensor_ell4Norm2_single_eq_zero] at hpos; exact lt_irrefl 0 hpos
 
 end Witnesses
 

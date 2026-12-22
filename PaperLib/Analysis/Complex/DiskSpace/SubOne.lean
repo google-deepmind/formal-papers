@@ -79,6 +79,11 @@ classical disc Hardy space $H^p(\mathbb{D})$ for the full range $0 < p < \infty$
   `Complex.DiskHardyFSpace.radDil`, `Complex.DiskHardyFSpace.radDil_apply_of_mem`,
   `Complex.DiskHardyFSpace.norm_radDil_rpow`, `Complex.DiskHardyFSpace.norm_radDil_le`,
   `Complex.DiskHardyFSpace.taylorCoeffCLM_radDil`, `Complex.DiskHardyFSpace.diskHardyEquiv`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,14 +379,15 @@ theorem radialMean_le_norm_rpow (f : DiskHardyFSpace p) {r : ℝ} (hr : r ∈ Se
 /-- The $p$-th power of the `DiskHardyFSpace p` quasi-norm equals
 `⨆ r : {r : ℝ // r ∈ Set.Ico 0 1}, DiskHardySpace.radialMean p f r.1`. -/
 theorem norm_rpow_eq_iSup (f : DiskHardyFSpace p) :
-    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, DiskHardySpace.radialMean p f r.1 := by
+    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, DiskHardySpace.radialMean p f r.val := by
   rw [norm_eq_toPolydisc, PolydiscHardy.norm_rpow_eq_iSup]
   let e : {r : Fin 1 → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} ≃ {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} :=
-    { toFun := fun r ↦ ⟨r.1 0, r.2 0⟩, invFun := fun r ↦ ⟨fun _ ↦ r.1, fun _ ↦ r.2⟩
+    { toFun := fun r ↦ ⟨r.val 0, r.property 0⟩, invFun :=
+        fun r ↦ ⟨fun _ ↦ r.val, fun _ ↦ r.property⟩
       left_inv := fun r ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv := fun r ↦ Subtype.ext rfl }
   refine Equiv.iSup_congr e fun r ↦ ?_
-  exact (polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.1).symm
+  exact (polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.val).symm
 
 /-- The radial $p$-th power means of `f : DiskHardyFSpace p` converge to `‖f‖ ^ p` as `r → 1⁻`. -/
 theorem tendsto_radialMean (f : DiskHardyFSpace p) :
@@ -399,7 +405,7 @@ theorem norm_le_of_forall_radialMean_le (f : DiskHardyFSpace p) {M : ℝ} (hM0 :
   have hrpow : ‖f‖ ^ p ≤ M ^ p := by
     rw [norm_rpow_eq_iSup]
     have hne : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := ⟨⟨0, ⟨le_rfl, zero_lt_one⟩⟩⟩
-    exact ciSup_le fun r ↦ hM r.1 r.2
+    exact ciSup_le fun r ↦ hM r.val r.property
   calc
     ‖f‖ = (‖f‖ ^ p) ^ (1 / p) := by
       rw [← Real.rpow_mul (norm_nonneg f), mul_one_div_cancel hp0.ne', Real.rpow_one]

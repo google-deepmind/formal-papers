@@ -94,7 +94,7 @@ degree at most `d` if `f(x) = a₀ + ∑_{k=1}^d a_k*(x)` for some constant `a�
 `ℤ`-multilinear maps `a_k : V^k → B`. -/
 @[expose]
 def IsGeneralizedPolynomialOfDegLe (d : ℕ) (f : V → B) : Prop :=
-  ∃ (a₀ : B) (a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B),
+  ∃ (a₀ : B) (a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B),
     (∀ j, (a j).IsSymmetric) ∧ ∀ x, f x = a₀ + ∑ j : Fin d, (a j).evalDiag x
 
 /-- Characterization of `PaperLib.GroupPolynomial.IsGeneralizedPolynomialOfDegLe`. -/
@@ -102,7 +102,7 @@ def IsGeneralizedPolynomialOfDegLe (d : ℕ) (f : V → B) : Prop :=
 theorem isGeneralizedPolynomialOfDegLe_iff {d : ℕ} {f : V → B} :
     IsGeneralizedPolynomialOfDegLe d f ↔
       ∃ (a₀ : B)
-        (a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B),
+        (a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B),
         (∀ j, (a j).IsSymmetric) ∧ ∀ x, f x = a₀ + ∑ j : Fin d, (a j).evalDiag x := Iff.rfl
 
 /-- A map `f : V → B` between additive commutative groups is a generalized polynomial function of
@@ -153,7 +153,7 @@ theorem IsHomogeneousMonomial.isGeneralizedPolynomialOfDegLe {k d : ℕ} {f : V 
     (hk1 : 1 ≤ k) (hkd : k ≤ d) (hf : IsHomogeneousMonomial k f) :
     IsGeneralizedPolynomialOfDegLe d f := by
   obtain ⟨a, ha, rfl⟩ := hf; let j₀ : Fin d := ⟨k - 1, by omega⟩
-  have hj₀ : j₀.1 + 1 = k := by dsimp [j₀]; omega
+  have hj₀ : j₀.val + 1 = k := by dsimp [j₀]; omega
   refine ⟨0, fun j ↦ if h : j = j₀ then a.domDomCongr (finCongr (h ▸ hj₀.symm)) else 0,
     fun j ↦ ?_, fun x ↦ ?_⟩
   · by_cases h : j = j₀
@@ -168,28 +168,28 @@ theorem isGeneralizedPolynomialOfDegLe_zero_iff {f : V → B} :
   exact fun ⟨a₀, hf⟩ ↦ ⟨a₀, fun j ↦ j.elim0, fun j ↦ j.elim0, fun x ↦ by simp [hf x]⟩
 
 private def extendMultilinearFin {m n : ℕ}
-    (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B) (j : Fin n) :
-    MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B :=
-  if h : j.1 < m then a ⟨j.1, h⟩ else 0
+    (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B) (j : Fin n) :
+    MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B :=
+  if h : j.val < m then a ⟨j.val, h⟩ else 0
 
 private lemma sum_extendMultilinearFin_evalDiag {m n : ℕ} (hmn : m ≤ n)
-    (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B) (x : V) :
+    (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B) (x : V) :
     ∑ j : Fin n, (extendMultilinearFin a j).evalDiag x = ∑ i : Fin m, (a i).evalDiag x := by
   have hsum : ∑ j : Fin n, (extendMultilinearFin a j).evalDiag x =
-      ∑ j ∈ univ.filter (fun j : Fin n ↦ j.1 < m), (extendMultilinearFin a j).evalDiag x := by
+      ∑ j ∈ univ.filter (fun j : Fin n ↦ j.val < m), (extendMultilinearFin a j).evalDiag x := by
     rw [sum_filter]; refine sum_congr rfl fun j _ ↦ ?_
-    by_cases h : j.1 < m <;> simp [extendMultilinearFin, h]
-  rw [hsum]; refine (sum_bij (fun (i : Fin m) _ ↦ (⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩ : Fin n))
-    (fun i _ ↦ mem_filter.mpr ⟨mem_univ _, i.2⟩) (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun j hj ↦ ⟨⟨j.1, (mem_filter.mp hj).2⟩, mem_univ _, rfl⟩) fun i _ ↦ ?_).symm
-  simp [extendMultilinearFin, i.2]
+    by_cases h : j.val < m <;> simp [extendMultilinearFin, h]
+  rw [hsum]; refine (sum_bij (fun (i : Fin m) _ ↦ (⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩ : Fin n))
+    (fun i _ ↦ mem_filter.mpr ⟨mem_univ _, i.isLt⟩) (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
+    (fun j hj ↦ ⟨⟨j.val, (mem_filter.mp hj).2⟩, mem_univ _, rfl⟩) fun i _ ↦ ?_).symm
+  simp [extendMultilinearFin, i.isLt]
 
 /-- Generalized polynomials of bounded degree are monotone in the degree bound. -/
 theorem IsGeneralizedPolynomialOfDegLe.mono {m n : ℕ} {f : V → B} (hmn : m ≤ n)
     (hf : IsGeneralizedPolynomialOfDegLe m f) : IsGeneralizedPolynomialOfDegLe n f := by
   obtain ⟨a₀, a, ha, hf⟩ := hf; refine ⟨a₀, extendMultilinearFin a, fun j ↦ ?_, fun x ↦ ?_⟩
-  · by_cases h : j.1 < m
-    · simp only [extendMultilinearFin, h, ↓reduceDIte]; exact ha ⟨j.1, h⟩
+  · by_cases h : j.val < m
+    · simp only [extendMultilinearFin, h, ↓reduceDIte]; exact ha ⟨j.val, h⟩
     · simp only [extendMultilinearFin, h, ↓reduceDIte]; exact MultilinearMap.IsSymmetric.zero
   · rw [hf x, sum_extendMultilinearFin_evalDiag hmn]
 
@@ -235,9 +235,9 @@ theorem IsGeneralizedPolynomialOfDegLe.isGroupPolynomialOfDegLe {d : ℕ} {f : V
 /-- Rational-argument scaling formula for a generalized polynomial expansion on `ℚ`-vector spaces:
 `f (r • x) = a₀ + ∑ j : Fin d, r ^ (j.1 + 1) • (a j).evalDiag x`. -/
 theorem eval_rat_smul_eq_sum [Module ℚ V] [Module ℚ B] {d : ℕ} {f : V → B} {a₀ : B}
-    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (hf : ∀ x, f x = a₀ + ∑ j : Fin d, (a j).evalDiag x) (r : ℚ) (x : V) :
-    f (r • x) = a₀ + ∑ j : Fin d, r ^ (j.1 + 1) • (a j).evalDiag x := by
+    f (r • x) = a₀ + ∑ j : Fin d, r ^ (j.val + 1) • (a j).evalDiag x := by
   rw [hf (r • x)]; exact congr_arg (a₀ + ·) (sum_congr rfl fun j _ ↦ (a j).evalDiag_rat_smul r x)
 
 private lemma fwdDiff_iter_smul_const_fun {R Y G : Type*} [Ring R] [AddCommMonoid Y]
@@ -259,42 +259,42 @@ private lemma fwdDiff_iter_sum_apply {α Y G : Type*} [AddCommMonoid Y] [AddComm
 /-- If `∑ j : Fin d, (n ^ (j.1 + 1)) • c j = 0` in a `ℚ`-module `B` for every integer `n : ℤ`, then
 every coefficient `c j` vanishes. -/
 theorem eq_zero_of_sum_zpow_smul_eq_zero [Module ℚ B] {d : ℕ} {c : Fin d → B}
-    (hsum : ∀ n : ℤ, ∑ j : Fin d, (n ^ (j.1 + 1)) • c j = 0) : ∀ j : Fin d, c j = 0 := by
-  suffices htail : ∀ m ≤ d, ∀ j : Fin d, d - m ≤ j.1 → c j = 0 from
+    (hsum : ∀ n : ℤ, ∑ j : Fin d, (n ^ (j.val + 1)) • c j = 0) : ∀ j : Fin d, c j = 0 := by
+  suffices htail : ∀ m ≤ d, ∀ j : Fin d, d - m ≤ j.val → c j = 0 from
     fun j ↦ htail d le_rfl j (by omega)
   intro m hm; induction m with
   | zero => intro j hj; omega
   | succ m ih =>
-    intro j hj; by_cases hgt : d - m ≤ j.1
+    intro j hj; by_cases hgt : d - m ≤ j.val
     · exact ih (Nat.le_of_succ_le hm) j hgt
     · have htrunc : ∀ n : ℤ,
-          ∑ i ∈ univ.filter (fun i : Fin d ↦ i.1 ≤ j.1), (n ^ (i.1 + 1)) • c i = 0 := by
-        intro n; rw [← hsum n, ← sum_filter_add_sum_filter_not univ (fun i : Fin d ↦ i.1 ≤ j.1)]
-        have hvan : ∑ i ∈ univ.filter (fun i : Fin d ↦ ¬ i.1 ≤ j.1),
-            (n ^ (i.1 + 1)) • c i = 0 := sum_eq_zero fun i hi ↦ by
-            have hilt : j.1 < i.1 := not_le.mp (mem_filter.mp hi).2
+          ∑ i ∈ univ.filter (fun i : Fin d ↦ i.val ≤ j.val), (n ^ (i.val + 1)) • c i = 0 := by
+        intro n; rw [← hsum n, ← sum_filter_add_sum_filter_not univ (fun i : Fin d ↦ i.val ≤ j.val)]
+        have hvan : ∑ i ∈ univ.filter (fun i : Fin d ↦ ¬ i.val ≤ j.val),
+            (n ^ (i.val + 1)) • c i = 0 := sum_eq_zero fun i hi ↦ by
+            have hilt : j.val < i.val := not_le.mp (mem_filter.mp hi).2
             rw [ih (Nat.le_of_succ_le hm) i (by omega), smul_zero]
         rw [hvan, add_zero]
-      have hdiff := congr_fun (congr_arg (Δ_[(1 : ℤ)]^[j.1 + 1])
+      have hdiff := congr_fun (congr_arg (Δ_[(1 : ℤ)]^[j.val + 1])
         (funext htrunc : _ = (0 : ℤ → B))) 0
       rw [fwdDiff_iter_zero_right, Pi.zero_apply, fwdDiff_iter_sum_apply,
         sum_eq_single j] at hdiff
       · rw [fwdDiff_iter_smul_const_fun, fwdDiff_iter_eq_factorial] at hdiff
-        have hfac : ((j.1 + 1).factorial : ℚ) ≠ 0 :=
+        have hfac : ((j.val + 1).factorial : ℚ) ≠ 0 :=
           Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-        have hrat : ((j.1 + 1).factorial : ℚ) • c j = 0 := by
+        have hrat : ((j.val + 1).factorial : ℚ) • c j = 0 := by
           simpa [← Nat.cast_smul_eq_nsmul ℚ] using hdiff
-        simpa [inv_smul_smul₀ hfac] using congr_arg (((j.1 + 1).factorial : ℚ)⁻¹ • ·) hrat
+        simpa [inv_smul_smul₀ hfac] using congr_arg (((j.val + 1).factorial : ℚ)⁻¹ • ·) hrat
       · intro i hi hij
-        have hile : i.1 ≤ j.1 := (mem_filter.mp hi).2
-        have hilt : i.1 + 1 < j.1 + 1 := by
-          have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h); omega
+        have hile : i.val ≤ j.val := (mem_filter.mp hi).2
+        have hilt : i.val + 1 < j.val + 1 := by
+          have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h); omega
         rw [fwdDiff_iter_smul_const_fun, fwdDiff_iter_pow_eq_zero_of_lt hilt]; simp
-      · intro hjmem; exact absurd (mem_filter.mpr ⟨mem_univ j, Nat.le_refl j.1⟩) hjmem
+      · intro hjmem; exact absurd (mem_filter.mpr ⟨mem_univ j, Nat.le_refl j.val⟩) hjmem
 
 /-- **Uniqueness of the constant component** of a generalized polynomial representation. -/
 theorem const_eq_of_sum_evalDiag_eq {d : ℕ} {a₀ b₀ : B}
-    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (heq : ∀ x : V, a₀ + ∑ j : Fin d, (a j).evalDiag x = b₀ + ∑ j : Fin d, (b j).evalDiag x) :
     a₀ = b₀ := by
   have h0 := heq 0
@@ -304,12 +304,12 @@ theorem const_eq_of_sum_evalDiag_eq {d : ℕ} {a₀ b₀ : B}
 /-- **Uniqueness of homogeneous monomial components** of a generalized polynomial representation
 with values in a `ℚ`-module. -/
 theorem evalDiag_eq_of_sum_evalDiag_eq [Module ℚ B] {d : ℕ} {a₀ b₀ : B}
-    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (heq : ∀ x : V, a₀ + ∑ j : Fin d, (a j).evalDiag x = b₀ + ∑ j : Fin d, (b j).evalDiag x)
     (j : Fin d) : (a j).evalDiag = (b j).evalDiag := by
   have ha₀ : a₀ = b₀ := const_eq_of_sum_evalDiag_eq heq; subst ha₀
   ext x; have hhom : ∀ n : ℤ, ∑ i : Fin d,
-      (n ^ (i.1 + 1)) • ((a i).evalDiag x - (b i).evalDiag x) = 0 := by
+      (n ^ (i.val + 1)) • ((a i).evalDiag x - (b i).evalDiag x) = 0 := by
     intro n; have hsub := sub_eq_zero.mpr (add_left_cancel (heq (n • x)))
     rw [← sum_sub_distrib] at hsub
     simp only [MultilinearMap.evalDiag_zsmul_fin, ← smul_sub] at hsub; exact hsub
@@ -318,7 +318,7 @@ theorem evalDiag_eq_of_sum_evalDiag_eq [Module ℚ B] {d : ℕ} {a₀ b₀ : B}
 /-- **Uniqueness of symmetric multiadditive kernels** in a generalized polynomial representation
 with values in a `ℚ`-module. -/
 theorem multilinear_eq_of_sum_evalDiag_eq [Module ℚ B] {d : ℕ} {a₀ b₀ : B}
-    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a b : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (ha : ∀ j, (a j).IsSymmetric) (hb : ∀ j, (b j).IsSymmetric)
     (heq : ∀ x : V, a₀ + ∑ j : Fin d, (a j).evalDiag x = b₀ + ∑ j : Fin d, (b j).evalDiag x)
     (j : Fin d) : a j = b j :=
@@ -337,21 +337,21 @@ of degree `m` whose top-degree diagonal component is nonzero. -/
 theorem IsGeneralizedPolynomialOfDeg.exists_top_evalDiag_ne_zero {m : ℕ} {f : V → B}
     (hf : IsGeneralizedPolynomialOfDeg m f) :
     ∃ (a₀ : B)
-      (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B),
-      (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin m, j.1 + 1 = m → (a j).evalDiag ≠ 0) ∧
+      (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B),
+      (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin m, j.val + 1 = m → (a j).evalDiag ≠ 0) ∧
         ∀ x, f x = a₀ + ∑ j : Fin m, (a j).evalDiag x := by
   obtain ⟨_, ⟨a₀, a, ha, hfeq⟩, hnot⟩ := hf
   refine ⟨a₀, a, ha, fun j hj hj0 ↦ hnot ?_, hfeq⟩
-  refine ⟨a₀, fun i ↦ a ⟨i.1, by omega⟩, fun i ↦ ha ⟨i.1, by omega⟩, fun x ↦ ?_⟩
+  refine ⟨a₀, fun i ↦ a ⟨i.val, by omega⟩, fun i ↦ ha ⟨i.val, by omega⟩, fun x ↦ ?_⟩
   rw [hfeq x]; refine congrArg (a₀ + ·) ?_
   rw [← add_sum_erase univ _ (mem_univ j), hj0, Pi.zero_apply, zero_add]
-  refine (sum_bij (fun i _ ↦ (⟨i.1, by omega⟩ : Fin m))
+  refine (sum_bij (fun i _ ↦ (⟨i.val, by omega⟩ : Fin m))
     (fun i _ ↦ mem_erase.mpr ⟨Fin.ne_of_val_ne (by dsimp; omega), mem_univ _⟩)
     (fun i₁ _ i₂ _ h ↦ Fin.ext (Fin.mk.inj h))
     (fun i hi ↦ ?_)
     fun _ _ ↦ rfl).symm
   have hne := Fin.val_ne_of_ne (mem_erase.mp hi).1
-  exact ⟨⟨i.1, by omega⟩, mem_univ _, rfl⟩
+  exact ⟨⟨i.val, by omega⟩, mem_univ _, rfl⟩
 
 /-- Over a `ℚ`-module `B`, a map `f : V → B` is a generalized polynomial of exact degree `m` iff
 `1 ≤ m` and `f` admits a degree-`m` symmetric multilinear expansion with nonzero top diagonal. -/
@@ -360,8 +360,8 @@ theorem isGeneralizedPolynomialOfDeg_iff_exists_top_evalDiag_ne_zero [Module ℚ
     IsGeneralizedPolynomialOfDeg m f ↔
       1 ≤ m ∧
         ∃ (a₀ : B)
-          (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B),
-          (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin m, j.1 + 1 = m → (a j).evalDiag ≠ 0) ∧
+          (a : ∀ j : Fin m, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B),
+          (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin m, j.val + 1 = m → (a j).evalDiag ≠ 0) ∧
             ∀ x, f x = a₀ + ∑ j : Fin m, (a j).evalDiag x := by
   refine ⟨fun hf ↦ ⟨hf.one_le, hf.exists_top_evalDiag_ne_zero⟩, ?_⟩
   rintro ⟨hm1, a₀, a, ha, htop, hfeq⟩
@@ -382,7 +382,7 @@ theorem IsMonomialOfDegree.isGeneralizedPolynomialOfDeg [Module ℚ B] {k : ℕ}
     (hf : IsMonomialOfDegree k f) : IsGeneralizedPolynomialOfDeg k f := by
   obtain ⟨hk1, hne, a, ha, rfl⟩ := hf
   let j₀ : Fin k := ⟨k - 1, by omega⟩
-  have hj₀ : j₀.1 + 1 = k := by dsimp [j₀]; omega
+  have hj₀ : j₀.val + 1 = k := by dsimp [j₀]; omega
   refine isGeneralizedPolynomialOfDeg_iff_exists_top_evalDiag_ne_zero.mpr
     ⟨hk1, 0, fun j ↦ if h : j = j₀ then a.domDomCongr (finCongr (h ▸ hj₀.symm)) else 0,
       fun j ↦ ?_, fun j hj ↦ ?_, fun x ↦ ?_⟩
@@ -443,11 +443,11 @@ example : ¬ IsGeneralizedPolynomialOfDeg 2 (fun n : ℤ ↦ n) := by
 
 example :
     (∃ (a₀ : ZMod 2)
-      (a : ∀ j : Fin 2, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ ZMod 2) (ZMod 2)),
-      (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin 2, j.1 + 1 = 2 → (a j).evalDiag ≠ 0) ∧
+      (a : ∀ j : Fin 2, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ ZMod 2) (ZMod 2)),
+      (∀ j, (a j).IsSymmetric) ∧ (∀ j : Fin 2, j.val + 1 = 2 → (a j).evalDiag ≠ 0) ∧
         ∀ x : ZMod 2, (0 : ZMod 2 → ZMod 2) x = a₀ + ∑ j : Fin 2, (a j).evalDiag x) ∧
     ¬ IsGeneralizedPolynomialOfDeg 2 (0 : ZMod 2 → ZMod 2) := by
-  refine ⟨⟨0, fun j ↦ MultilinearMap.mkPiAlgebra ℤ (Fin (j.1 + 1)) (ZMod 2),
+  refine ⟨⟨0, fun j ↦ MultilinearMap.mkPiAlgebra ℤ (Fin (j.val + 1)) (ZMod 2),
     fun _ ↦ MultilinearMap.isSymmetric_iff.mpr fun σ v ↦ by simp [Equiv.prod_comp],
     fun j hj h0 ↦ ?_, fun x ↦ ?_⟩, ?_⟩
   · have h1 := congr_fun h0 1
@@ -894,7 +894,7 @@ theorem djokovic_tfae {V B : Type*} [AddCommGroup V] [AddCommGroup B] [Module �
 `f x = ∑ j : Fin d, (a j).evalDiag x`. -/
 theorem eq_sum_evalDiag_of_apply_zero {V B : Type*} [AddCommGroup V] [AddCommGroup B] {d : ℕ}
     {f : V → B} {a₀ : B}
-    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (hfeq : ∀ x : V, f x = a₀ + ∑ j : Fin d, (a j).evalDiag x) (hf0 : f 0 = 0) (x : V) :
     f x = ∑ j : Fin d, (a j).evalDiag x := by
   have ha₀ : a₀ = 0 := by
@@ -906,10 +906,10 @@ theorem eq_sum_evalDiag_of_apply_zero {V B : Type*} [AddCommGroup V] [AddCommGro
 private lemma rat_smul_sub_evalDiag_eq_zero {V B F : Type*}
     [AddCommGroup V] [Module ℚ V] [AddCommGroup B] [Field F] [CharZero F] [Module F B]
     {d : ℕ} {f : V → B} {q : ℚ} {c : F}
-    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.1 + 1) ↦ V) B}
+    {a : ∀ j : Fin d, MultilinearMap (RingHom.id ℤ) (fun _ : Fin (j.val + 1) ↦ V) B}
     (hfeq : ∀ x : V, f x = ∑ j : Fin d, (a j).evalDiag x)
     (heig : ∀ x : V, f (q • x) = c • f x) (j : Fin d) (x : V) :
-    ((q : F) ^ (j.1 + 1) - c) • (a j).evalDiag x = 0 := by
+    ((q : F) ^ (j.val + 1) - c) • (a j).evalDiag x = 0 := by
   let : Module ℚ B := Module.compHom B (Rat.castHom F)
   have hqsmul : ∀ (r : ℚ) (b : B), r • b = (r : F) • b := fun _ _ ↦ rfl
   have hzsmul : ∀ (m : ℤ) (b : B), (m : ℚ) • b = m • b := fun m b ↦ by
@@ -917,14 +917,14 @@ private lemma rat_smul_sub_evalDiag_eq_zero {V B F : Type*}
   have hfeq0 : ∀ y : V, f y = (0 : B) + ∑ i : Fin d, (a i).evalDiag y :=
     fun y ↦ by rw [zero_add, hfeq y]
   have hpoly : ∀ n : ℤ,
-      ∑ i : Fin d, (n ^ (i.1 + 1)) • (((q : F) ^ (i.1 + 1) - c) • (a i).evalDiag x) = 0 := by
+      ∑ i : Fin d, (n ^ (i.val + 1)) • (((q : F) ^ (i.val + 1) - c) • (a i).evalDiag x) = 0 := by
     intro n; have hnx := heig ((n : ℚ) • x)
     rw [smul_comm q (n : ℚ) x, eval_rat_smul_eq_sum hfeq0 (n : ℚ) (q • x),
       eval_rat_smul_eq_sum hfeq0 (n : ℚ) x, zero_add, zero_add, smul_sum] at hnx
     have hdiff := sub_eq_zero.mpr hnx; rw [← sum_sub_distrib] at hdiff; rw [← hdiff]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [(a i).evalDiag_rat_smul q x, ← Int.cast_pow n (i.1 + 1), hzsmul, hzsmul,
-      hqsmul (q ^ (i.1 + 1)), Rat.cast_pow, smul_comm c, sub_smul, smul_sub]
+    rw [(a i).evalDiag_rat_smul q x, ← Int.cast_pow n (i.val + 1), hzsmul, hzsmul,
+      hqsmul (q ^ (i.val + 1)), Rat.cast_pow, smul_comm c, sub_smul, smul_sub]
   exact eq_zero_of_sum_zpow_smul_eq_zero hpoly j
 
 /-- For a nonzero generalized polynomial `f : V → B` of degree `≤ d` into an `F`-vector space
@@ -937,10 +937,10 @@ theorem IsGeneralizedPolynomialOfDegLe.exists_eq_pow_of_rat_smul_eq {V B F : Typ
   obtain ⟨a₀, a, _, hfeq⟩ := hf; have hfeq' := eq_sum_evalDiag_of_apply_zero hfeq hf0
   have hex : ∃ j : Fin d, ∃ x : V, (a j).evalDiag x ≠ 0 := by
     by_contra! hall; apply hf_ne; ext x; rw [hfeq' x]; exact sum_eq_zero fun j _ ↦ hall j x
-  obtain ⟨j, x, hjx⟩ := hex; have hsc : (q : F) ^ (j.1 + 1) - c = 0 := by
+  obtain ⟨j, x, hjx⟩ := hex; have hsc : (q : F) ^ (j.val + 1) - c = 0 := by
     by_contra hne; have h0 := rat_smul_sub_evalDiag_eq_zero hfeq' heig j x
-    exact hjx (by simpa [inv_smul_smul₀ hne] using congr_arg (((q : F) ^ (j.1 + 1) - c)⁻¹ • ·) h0)
-  exact ⟨j.1 + 1, Nat.succ_pos j.1, j.2, (sub_eq_zero.mp hsc).symm⟩
+    exact hjx (by simpa [inv_smul_smul₀ hne] using congr_arg (((q : F) ^ (j.val + 1) - c)⁻¹ • ·) h0)
+  exact ⟨j.val + 1, Nat.succ_pos j.val, j.isLt, (sub_eq_zero.mp hsc).symm⟩
 
 /-- **Rational-eigenfunction monomial collapse**: if `f : V → B` is a nonzero generalized
 polynomial of degree at most `d` with `f 0 = 0` and `f (q • x) = c • f x`, and `(q : F) ^ j ≠ c`
@@ -952,17 +952,17 @@ theorem IsGeneralizedPolynomialOfDegLe.isMonomialOfDegree_of_rat_smul_eq {V B F 
     (heig : ∀ x : V, f (q • x) = c • f x) (hk1 : 1 ≤ k) (hkd : k ≤ d)
     (hsep : ∀ j : ℕ, 1 ≤ j → j ≤ d → j ≠ k → (q : F) ^ j ≠ c) : IsMonomialOfDegree k f := by
   obtain ⟨a₀, a, ha, hfeq⟩ := hf; have hfeq' := eq_sum_evalDiag_of_apply_zero hfeq hf0
-  let j₀ : Fin d := ⟨k - 1, by omega⟩; have hj₀ : j₀.1 + 1 = k := by dsimp [j₀]; omega
+  let j₀ : Fin d := ⟨k - 1, by omega⟩; have hj₀ : j₀.val + 1 = k := by dsimp [j₀]; omega
   let a_k : MultilinearMap (RingHom.id ℤ) (fun _ : Fin k ↦ V) B :=
     (a j₀).domDomCongr (finCongr hj₀)
   refine ⟨hk1, hf_ne, a_k, (ha j₀).domDomCongr _, ?_⟩; ext x; rw [hfeq' x, sum_eq_single j₀]
   · simp [a_k]
   · intro j _ hjne
-    have hj_ne_k : j.1 + 1 ≠ k := fun heq ↦ hjne (Fin.ext (by dsimp [j₀]; omega))
-    have hpow_ne : (q : F) ^ (j.1 + 1) - c ≠ 0 :=
-      sub_ne_zero.mpr (hsep (j.1 + 1) (Nat.succ_pos j.1) j.2 hj_ne_k)
+    have hj_ne_k : j.val + 1 ≠ k := fun heq ↦ hjne (Fin.ext (by dsimp [j₀]; omega))
+    have hpow_ne : (q : F) ^ (j.val + 1) - c ≠ 0 :=
+      sub_ne_zero.mpr (hsep (j.val + 1) (Nat.succ_pos j.val) j.isLt hj_ne_k)
     have h0 := rat_smul_sub_evalDiag_eq_zero hfeq' heig j x
-    simpa [inv_smul_smul₀ hpow_ne] using congr_arg (((q : F) ^ (j.1 + 1) - c)⁻¹ • ·) h0
+    simpa [inv_smul_smul₀ hpow_ne] using congr_arg (((q : F) ^ (j.val + 1) - c)⁻¹ • ·) h0
   · intro hmem; exact absurd (mem_univ j₀) hmem
 
 end GroupPolynomial

@@ -60,6 +60,11 @@ ordered simplicial homology for `PreAbstractSimplicialComplex` (both ordered and
   `PreAbstractSimplicialComplex.realInterleavingDist_contravariantPrecomplexHomologyDiagram_self`,
   `PreAbstractSimplicialComplex.realInterleavingDist_contravariantPrecomplexHomologyDiagram_shift`:
   concrete `Fin 2` homology witnesses and filtration interleaving witnesses.
+
+## References
+
+* Tom Needham, Ethan Semrad, *Stability of Hypergraph Invariants and Transformations*,
+  arXiv:2412.02020 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem image_prismTuple_mem
     (hfg : PreAbstractSimplicialComplex.AreContiguous f g)
     {n : ℕ} (c : RealizationCell K n) (i : Fin (n + 1)) :
     Finset.univ.image (prismTuple f g c i) ∈ L := by
-  refine L.isRelLowerSet_faces.mem_of_le (hfg c.1.2) ?_ ⟨prismTuple f g c i 0, by simp⟩
+  refine L.isRelLowerSet_faces.mem_of_le (hfg c.val.property) ?_ ⟨prismTuple f g c i 0, by simp⟩
   intro x hx
   rw [Finset.mem_image] at hx
   obtain ⟨j, -, rfl⟩ := hx
@@ -1340,8 +1345,8 @@ theorem homologyMap_const_bot_fin_two_ne (R : Type v) [Ring R] [Nontrivial R] :
   have hd1 : C.d 1 0 = 0 := by
     rw [TauCeti.orderedSimplicialChainComplex_d]
     have : IsEmpty (AbstractSimplicialComplex.RealizationCell D 1) := ⟨fun c ↦ by
-      obtain ⟨v, hv⟩ := TauCeti.AbstractSimplicialComplex.mem_bot.mp c.1.2
-      have hcard := c.2
+      obtain ⟨v, hv⟩ := TauCeti.AbstractSimplicialComplex.mem_bot.mp c.val.property
+      have hcard := c.property
       rw [hv, Finset.card_singleton] at hcard
       omega⟩
     have hbd : TauCeti.OrderedSimplicialChain.boundary (K := D) R 0 = 0 :=
@@ -1384,7 +1389,7 @@ theorem homologyMap_const_bot_fin_two_ne (R : Type v) [Ring R] [Nontrivial R] :
     (AbstractSimplicialComplex.RealizationCell.vertex D (0 : Fin 2))
   have hne_cell : AbstractSimplicialComplex.RealizationCell.vertex D (1 : Fin 2) ≠
       AbstractSimplicialComplex.RealizationCell.vertex D (0 : Fin 2) := fun h ↦ by
-    have hs := congrArg (fun x : AbstractSimplicialComplex.RealizationCell D 0 ↦ x.1.1) h
+    have hs := congrArg (fun x : AbstractSimplicialComplex.RealizationCell D 0 ↦ x.val.val) h
     simp only [AbstractSimplicialComplex.RealizationCell.vertex_val, Finset.singleton_inj] at hs
     exact absurd hs (by decide)
   rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne_cell.symm] at hcoeff

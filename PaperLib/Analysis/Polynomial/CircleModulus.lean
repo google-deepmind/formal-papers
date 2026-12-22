@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Polynomial.BernsteinLax
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -49,6 +50,11 @@ $\{|z| \ge k\}$:
 - `Polynomial.pow_div_mul_norm_eval_le_norm_eval`,
   `Polynomial.pow_div_mul_norm_eval_lt_norm_eval_of_exists_root_lt`,
   `Polynomial.pow_div_mul_norm_eval_lt_norm_eval_of_exists_root_lt_of_one_le_norm`.
+
+## References
+
+* N. A. Rather, Suhail Gulzar, *On an Operator Preserving Inequalities between Polynomials*,
+  arXiv:1304.0067 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -386,7 +392,7 @@ private lemma exists_norm_eq_and_pow_eq {n : ℕ} (hn : 1 ≤ n) {k : ℝ} (hk :
   have hζ_pow : ζ ^ n = u := by
     have hexp := Complex.norm_mul_exp_arg_mul_I u
     rw [hu, Complex.ofReal_one, one_mul] at hexp
-    rwa [← Complex.exp_nat_mul, show (n : ℂ) * (((u.arg / n : ℝ) : ℂ) * Complex.I) =
+    rwa [← Complex.exp_natCast_mul, show (n : ℂ) * (((u.arg / n : ℝ) : ℂ) * Complex.I) =
       (u.arg : ℂ) * Complex.I by push_cast; field_simp [Nat.cast_ne_zero.mpr hn0]]
   refine ⟨(k : ℂ) * ζ, ?_, ?_⟩
   · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hk, hζ_norm, mul_one]

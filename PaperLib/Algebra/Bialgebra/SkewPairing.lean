@@ -42,6 +42,11 @@ entries.
 - `Bialgebra.linearIndependent_left_of_pair_eq_zero`,
   `Bialgebra.linearIndependent_right_of_pair_eq_zero`: linear independence from pairwise orthogonal
   pairings with right-regular diagonal values.
+
+## References
+
+* Tudor Pădurariu, *K-theoretic Hall algebras of quivers with potential as Hopf algebras*,
+  arXiv:2106.05169 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,13 +268,13 @@ and $e_B : B_1 \simeq_{\mathrm{coalg}} B_2$ as a $k$-coalgebra equivalence
 $(A_1 \otimes_k B_1) \simeq_{\mathrm{coalg}} (A_2 \otimes_k B_2)$. -/
 noncomputable def Coalgebra.TensorProduct.congr (eA : A₁ ≃ₗc[k] A₂) (eB : B₁ ≃ₗc[k] B₂) :
     (A₁ ⊗[k] B₁) ≃ₗc[k] (A₂ ⊗[k] B₂) :=
-  { Coalgebra.TensorProduct.map (eA : A₁ →ₗc[k] A₂) (eB : B₁ →ₗc[k] B₂),
+  { Coalgebra.TensorProduct.map eA.toCoalgHom eB.toCoalgHom,
     _root_.TensorProduct.congr (eA : A₁ ≃ₗ[k] A₂) (eB : B₁ ≃ₗ[k] B₂) with }
 
 /-- Explicit structural unfolding of `Coalgebra.TensorProduct.congr`. -/
 theorem Coalgebra.TensorProduct.congr_def (eA : A₁ ≃ₗc[k] A₂) (eB : B₁ ≃ₗc[k] B₂) :
     Coalgebra.TensorProduct.congr eA eB =
-      { Coalgebra.TensorProduct.map (eA : A₁ →ₗc[k] A₂) (eB : B₁ →ₗc[k] B₂),
+      { Coalgebra.TensorProduct.map eA.toCoalgHom eB.toCoalgHom,
         _root_.TensorProduct.congr (eA : A₁ ≃ₗ[k] A₂) (eB : B₁ ≃ₗ[k] B₂) with } := rfl
 
 /-- Applying `Coalgebra.TensorProduct.congr eA eB` to `x` agrees with the underlying tensor
@@ -567,14 +572,14 @@ theorem IsSkewPairing.comp_bialgHom {P' : A' →ₗ[k] B' →ₗ[k] k} (hP' : Is
 $e_A : A \simeq_{\mathrm{bialg}} A'$ and $e_B : B \simeq_{\mathrm{bialg}} B'$. -/
 theorem isSkewPairing_comp_iff (eA : A ≃ₐc[k] A') (eB : B ≃ₐc[k] B')
     (P' : A' →ₗ[k] B' →ₗ[k] k) :
-    IsSkewPairing ((P'.comp (eA : A →ₐc[k] A').toAlgHom.toLinearMap).compl₂
-      (eB : B →ₐc[k] B').toAlgHom.toLinearMap) ↔ IsSkewPairing P' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_bialgHom (eA : A →ₐc[k] A') (eB : B →ₐc[k] B')⟩
-  have h' := h.comp_bialgHom (eA.symm : A' →ₐc[k] A) (eB.symm : B' →ₐc[k] B)
-  have hP : (((P'.comp (eA : A →ₐc[k] A').toAlgHom.toLinearMap).compl₂
-      (eB : B →ₐc[k] B').toAlgHom.toLinearMap).comp
-      (eA.symm : A' →ₐc[k] A).toAlgHom.toLinearMap).compl₂
-      (eB.symm : B' →ₐc[k] B).toAlgHom.toLinearMap = P' := by ext a' b'; simp
+    IsSkewPairing ((P'.comp eA.toBialgHom.toAlgHom.toLinearMap).compl₂
+      eB.toBialgHom.toAlgHom.toLinearMap) ↔ IsSkewPairing P' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_bialgHom eA.toBialgHom eB.toBialgHom⟩
+  have h' := h.comp_bialgHom eA.symm.toBialgHom eB.symm.toBialgHom
+  have hP : (((P'.comp eA.toBialgHom.toAlgHom.toLinearMap).compl₂
+      eB.toBialgHom.toAlgHom.toLinearMap).comp
+      eA.symm.toBialgHom.toAlgHom.toLinearMap).compl₂
+      eB.symm.toBialgHom.toAlgHom.toLinearMap = P' := by ext a' b'; simp
   rwa [hP] at h'
 
 /-- On any commutative semiring $k$ viewed as a $k$-bialgebra over itself, scalar multiplication

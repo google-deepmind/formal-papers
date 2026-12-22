@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.Toughness.Basic
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.Linarith
@@ -42,6 +45,11 @@ canonical separating witnesses (`cycleGraph`, unbalanced complete bipartite grap
   `SimpleGraph.isTough_one_chvatalSevenGraph`, `SimpleGraph.toughness_chvatalSevenGraph`,
   `SimpleGraph.not_isHamiltonian_chvatalSevenGraph`: exact toughness evaluations and separating
   witnesses.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +73,7 @@ private lemma natCard_connectedComponent_le_ncard {V : Type*} [Finite V] (G : Si
 
 private def induceComplEmptyIso {V : Type*} (G : SimpleGraph V) :
     G.induce (∅ : Set V)ᶜ ≃g G where
-  toEquiv := ⟨fun x ↦ x.1, fun x ↦ ⟨x, Set.notMem_empty x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := ⟨fun x ↦ x.val, fun x ↦ ⟨x, Set.notMem_empty x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   map_rel_iff' := Iff.rfl
 
 /-! ### 1. Longest-Cycle Attachment Successors and the Chvátal–Erdős Theorem -/
@@ -163,7 +171,7 @@ private lemma exists_path_in_disjoint_preconnected {V : Type*} {G : SimpleGraph 
   obtain ⟨q, hq⟩ := (hpre ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩).exists_isPath
   let emb : G.induce U ↪g G := Embedding.induce U
   have hsupp : ∀ z ∈ (q.map emb.toHom).support, z ∈ U := fun z hz ↦ by
-    rw [Walk.support_map, List.mem_map] at hz; obtain ⟨y, _, rfl⟩ := hz; exact y.2
+    rw [Walk.support_map, List.mem_map] at hz; obtain ⟨y, _, rfl⟩ := hz; exact y.property
   exact ⟨q.map emb.toHom, hq.map emb.injective, hsupp⟩
 
 section LongestCycleLemmas
@@ -263,10 +271,10 @@ theorem IsCycle.isIndepSet_image_cycleSucc_cycleAttachSet (hc : c.IsCycle)
     rw [Walk.support_copy] at hz₁ hz₂
     obtain ⟨j₁, hj₁, rfl⟩ := hc.mem_arc_support.mp hz₁
     obtain ⟨j₂, hj₂, heq⟩ := hc.mem_arc_support.mp hz₂
-    have hmod_le : ∀ k, k % c.length ≤ c.length - 1 :=
-      fun k ↦ Nat.le_pred_of_lt (Nat.mod_lt k (by omega))
+    have hmod_lt : ∀ k, k % c.length < c.length :=
+      fun k ↦ Nat.mod_lt k (by omega)
     have hdvd : c.length ∣ ((a + d + 1 + j₂) - (a + 1 + j₁)) :=
-      (Nat.modEq_iff_dvd' (by omega)).mp (hc.getVert_injOn' (hmod_le _) (hmod_le _) heq)
+      (Nat.modEq_iff_dvd' (by omega)).mp (hc.getVert_injOn' (hmod_lt _) (hmod_lt _) heq)
     exact absurd (Nat.le_of_dvd (by omega) hdvd) (by omega)
   let R := Walk.cons hchord A₂
   have hR_path : R.IsPath :=
@@ -349,7 +357,8 @@ theorem not_reachable_induce_compl_cycleAttachSet_componentVerts {V : Type*} {G 
   rintro ⟨p⟩
   let emb : G.induce (c.cycleAttachSet (c.componentVerts K))ᶜ ↪g G := Embedding.induce _
   have hq_not_X : ∀ z ∈ (p.map emb.toHom).support, z ∉ c.cycleAttachSet (c.componentVerts K) := by
-    intro z hz; rw [Walk.support_map, List.mem_map] at hz; obtain ⟨x, _, rfl⟩ := hz; exact x.2
+    intro z hz; rw [Walk.support_map, List.mem_map] at hz
+    obtain ⟨x, _, rfl⟩ := hz; exact x.property
   let q : G.Walk w₀ y := p.map emb.toHom
   have hy_not_U : y ∉ c.componentVerts K :=
     Set.disjoint_right.mp (c.disjoint_componentVerts_support K) hy
@@ -503,10 +512,10 @@ theorem isVertexConnected_completeBipartiteGraph_succ (m : ℕ) :
       have hle := Set.ncard_le_ncard_of_injOn Sum.inr (Set.mapsTo_preimage _ _)
         Sum.inr_injective.injOn (Set.toFinite s)
       rw [Nat.card_eq_fintype_card, Fintype.card_fin]; omega
-    obtain ⟨a₀, ha₀⟩ : (Sum.inl ⁻¹' s)ᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    obtain ⟨a₀, ha₀⟩ : (Sum.inl ⁻¹' s)ᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hsum := Set.ncard_add_ncard_compl (Sum.inl ⁻¹' s); rw [hemp, Set.ncard_empty] at hsum
       omega
-    obtain ⟨b₀, hb₀⟩ : (Sum.inr ⁻¹' s)ᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    obtain ⟨b₀, hb₀⟩ : (Sum.inr ⁻¹' s)ᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hsum := Set.ncard_add_ncard_compl (Sum.inr ⁻¹' s); rw [hemp, Set.ncard_empty] at hsum
       omega
     have hadj₀ : ((completeBipartiteGraph (Fin m) (Fin (m + 1))).induce sᶜ).Adj
@@ -742,7 +751,7 @@ theorem isTough_one_chvatalSevenGraph : chvatalSevenGraph.IsTough 1 := by
   rw [isTough_iff]; intro S hc; rw [one_mul]
   have h6 : (6 : Fin 7) ∈ S := by_contra fun h6 ↦ by
     have hreach6 : ∀ x : ↑Sᶜ, (chvatalSevenGraph.induce Sᶜ).Reachable ⟨6, h6⟩ x := fun x ↦
-      if hx6 : x.1 = 6 then (Subtype.ext hx6.symm : (⟨6, h6⟩ : ↑Sᶜ) = x) ▸ Reachable.rfl
+      if hx6 : x.val = 6 then (Subtype.ext hx6.symm : (⟨6, h6⟩ : ↑Sᶜ) = x) ▸ Reachable.rfl
       else Adj.reachable (chvatalSevenGraph_adj.mpr ⟨Ne.symm hx6, .inr (.inl rfl)⟩)
     have hpre : (chvatalSevenGraph.induce Sᶜ).Preconnected :=
       fun x y ↦ (hreach6 x).symm.trans (hreach6 y)
@@ -775,7 +784,7 @@ theorem isTough_one_chvatalSevenGraph : chvatalSevenGraph.IsTough 1 := by
         ((Set.ncard_le_ncard hSc_sub (Set.toFinite _)).trans hL_ncard.le)
     exact_mod_cast (show Nat.card (chvatalSevenGraph.induce Sᶜ).ConnectedComponent ≤ S.ncard by
       omega)
-  · have hT_diff : (T \ A).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  · have hT_diff : (T \ A).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have h3 := Finset.card_le_card (sdiff_eq_empty_iff_subset.mp hemp); omega
     obtain ⟨t₀, ht₀_mem⟩ := hT_diff
     obtain ⟨ht₀T, ht₀_notA⟩ := mem_sdiff.mp ht₀_mem
@@ -784,8 +793,8 @@ theorem isTough_one_chvatalSevenGraph : chvatalSevenGraph.IsTough 1 := by
       simp only [T, mem_insert, mem_singleton] at ht₀T
       rcases ht₀T with rfl | rfl | rfl <;> decide
     let K₀ := (chvatalSevenGraph.induce Sᶜ).connectedComponentMk ⟨t₀, ht₀S⟩
-    let leafOf : ↑A → Fin 7 := fun u ↦ ⟨u.1.val + 3, by
-      have huT := (mem_inter.mp u.2).2
+    let leafOf : ↑A → Fin 7 := fun u ↦ ⟨u.val.val + 3, by
+      have huT := (mem_inter.mp u.property).2
       simp only [T, mem_insert, mem_singleton] at huT
       rcases huT with h | h | h <;> simp [h]⟩
     let φ : Option ↑A → (chvatalSevenGraph.induce Sᶜ).ConnectedComponent

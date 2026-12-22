@@ -57,6 +57,11 @@ spaces.
   block-supremum spectral bound `‖sampleGroupAverage U hU S - fullGroupAverage U hU‖ ≤ min 1 τ`
   across all `RCLike 𝕜` and arbitrary inner product spaces `H`, together with its sharpness
   under equivariant isometric embeddings of nontrivial irreducible blocks.
+
+## References
+
+* Behrooz Tahmasebi, Melanie Weber, *Sparse Data Augmentation for Optimization with Provable
+  Guarantees*, arXiv:2609.08133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -519,7 +524,7 @@ private noncomputable def unitaryIrrepAux (G : Type*) [Group G] [Fintype G] (C :
 acting on `EuclideanSpace ℂ (Fin (unitaryIrrepDim G C))`. -/
 def unitaryIrrep (G : Type*) [Group G] [Fintype G] (C : ConjClasses G) :
     ContRepresentation ℂ G (EuclideanSpace ℂ (Fin (unitaryIrrepDim G C))) :=
-  (unitaryIrrepAux G C).1
+  (unitaryIrrepAux G C).val
 
 /-- Canonical unitary irreducible representation of `G` indexed by `C : ConjClasses G`,
 acting on `EuclideanSpace ℂ (Fin (unitaryIrrepDim G C))`. -/
@@ -530,7 +535,7 @@ acting on `EuclideanSpace ℂ (Fin (unitaryIrrepDim G C))`. -/
 /-- Each canonical representation `unitaryIrrep G C` is unitary. -/
 theorem isUnitary_unitaryIrrep (G : Type*) [Group G] [Fintype G] (C : ConjClasses G) :
     (unitaryIrrep G C).IsUnitary :=
-  (unitaryIrrepAux G C).2.1
+  (unitaryIrrepAux G C).property.1
 
 /-- Each canonical representation `unitaryIrrepRep G C` preserves the inner product. -/
 theorem isUnitary_unitaryIrrepRep (G : Type*) [Group G] [Fintype G] (C : ConjClasses G) :
@@ -541,7 +546,7 @@ theorem isUnitary_unitaryIrrepRep (G : Type*) [Group G] [Fintype G] (C : ConjCla
 /-- Each canonical representation `unitaryIrrepRep G C` is irreducible. -/
 theorem isIrreducible_unitaryIrrepRep (G : Type*) [Group G] [Fintype G] (C : ConjClasses G) :
     IsIrreducible (unitaryIrrepRep G C) :=
-  (unitaryIrrepAux G C).2.2.1
+  (unitaryIrrepAux G C).property.2.1
 
 /-- Distinct conjugacy classes index pairwise inequivalent representations
 `unitaryIrrepRep G C`. -/
@@ -549,8 +554,8 @@ theorem pairwise_isEmpty_equiv_unitaryIrrepRep (G : Type*) [Group G] [Fintype G]
     Pairwise fun C D : ConjClasses G ↦
       IsEmpty ((unitaryIrrepRep G C).Equiv (unitaryIrrepRep G D)) := by
   intro C D hCD
-  obtain ⟨φC⟩ := (unitaryIrrepAux G C).2.2.2
-  obtain ⟨φD⟩ := (unitaryIrrepAux G D).2.2.2
+  obtain ⟨φC⟩ := (unitaryIrrepAux G C).property.2.2
+  obtain ⟨φD⟩ := (unitaryIrrepAux G D).property.2.2
   have hempty : IsEmpty ((TauCeti.blockRepresentation (wedderburnAlgEquiv G) C).Equiv
       (TauCeti.blockRepresentation (wedderburnAlgEquiv G) D)) :=
     TauCeti.isEmpty_equiv_blockRepresentation (wedderburnAlgEquiv G) hCD
@@ -797,10 +802,10 @@ private lemma complex_norm_sampleGroupAverage_sub_fullGroupAverage_le
             let U_N := U.subrepresentation N hNinv
             have hU_N_irr : IsIrreducible U_N := by
               let eMN : N_sub.toSubmodule ≃ₗ[ℂ] N :=
-                { toFun := fun y ↦ ⟨M.subtype y, Submodule.mem_map_of_mem y.2⟩
-                  invFun := fun z ↦ ⟨⟨z.1, hNM z.2⟩, by
-                    obtain ⟨y, hy, hyz⟩ := z.2
-                    exact (Subtype.ext hyz : y = ⟨z.1, hNM z.2⟩) ▸ hy⟩
+                { toFun := fun y ↦ ⟨M.subtype y, Submodule.mem_map_of_mem y.property⟩
+                  invFun := fun z ↦ ⟨⟨z.val, hNM z.property⟩, by
+                    obtain ⟨y, hy, hyz⟩ := z.property
+                    exact (Subtype.ext hyz : y = ⟨z.val, hNM z.property⟩) ▸ hy⟩
                   left_inv := fun _ ↦ Subtype.ext rfl
                   right_inv := fun _ ↦ Subtype.ext rfl
                   map_add' := fun _ _ ↦ Subtype.ext rfl
@@ -815,7 +820,7 @@ private lemma complex_norm_sampleGroupAverage_sub_fullGroupAverage_le
                 (pairwise_isEmpty_equiv_unitaryIrrepRep G) rfl U_N
               obtain ⟨y₀, hy₀⟩ := exists_ne (0 : N)
               have hy₀_fix : U_N.asAlgebraHom (e C) y₀ = y₀ := by
-                obtain ⟨z, hz⟩ := hNle y₀.2
+                obtain ⟨z, hz⟩ := hNle y₀.property
                 apply Subtype.ext
                 rw [asAlgebraHom_apply_eq_sum, AddSubmonoidClass.coe_finsetSum]
                 simp only [SetLike.val_smul]

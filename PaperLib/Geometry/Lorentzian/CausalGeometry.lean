@@ -4,6 +4,7 @@ public import PaperLib.Geometry.Lorentzian.LocalConeChart
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -148,9 +149,15 @@ theorem isPastLightlikeVector_iff_neg (τ : TimeOrientation g) (x : X) (v : Tang
     IsPastLightlikeVector τ x v ↔ IsFutureLightlikeVector τ x (-v) :=
   isFutureLightlikeVector_reverse_iff τ x v
 
+theorem IsPastLightlikeVector.ne_zero {τ : TimeOrientation g} {x : X} {v : TangentSpace I x}
+    (hv : IsPastLightlikeVector τ x v) : v ≠ 0 := IsFutureLightlikeVector.ne_zero hv
+
+theorem IsPastLightlikeVector.isLightlikeVector {τ : TimeOrientation g} {x : X}
+    {v : TangentSpace I x} (hv : IsPastLightlikeVector τ x v) : IsLightlikeVector g x v :=
+  IsFutureLightlikeVector.isLightlikeVector hv
+
 theorem IsPastLightlikeVector.smul {τ : TimeOrientation g} {x : X} {v : TangentSpace I x} {c : ℝ}
-    (hv : IsPastLightlikeVector τ x v) (hc : 0 < c) :
-    IsPastLightlikeVector τ x (c • v) :=
+    (hv : IsPastLightlikeVector τ x v) (hc : 0 < c) : IsPastLightlikeVector τ x (c • v) :=
   IsFutureLightlikeVector.smul hv hc
 
 theorem isPastLightlikeVector_reverse_iff (τ : TimeOrientation g) (x : X) (v : TangentSpace I x) :
@@ -188,6 +195,13 @@ theorem IsPiecewiseFutureTimelikeOn.isPiecewiseContMDiffOn {τ : TimeOrientation
     {γ : ℝ → X} {a b : ℝ} (h : IsPiecewiseFutureTimelikeOn τ γ a b) :
     IsPiecewiseContMDiffOn I ∞ γ a b :=
   h.isFutureCausalCurveOn.isPiecewiseContMDiffOn
+
+/-- Every piecewise-smooth future-pointing timelike curve on `[a, b]` is locally Lipschitz
+future-pointing causal on `[a, b]`. -/
+theorem IsPiecewiseFutureTimelikeOn.isLipFutureCausalCurveOn {τ : TimeOrientation g}
+    {γ : ℝ → X} {a b : ℝ} (h : IsPiecewiseFutureTimelikeOn τ γ a b) :
+    IsLipFutureCausalCurveOn τ γ a b :=
+  h.isFutureCausalCurveOn.isLipFutureCausalCurveOn
 
 /-- Appending a smooth future-pointing timelike segment `[b, c]` to a piecewise-smooth
 future-pointing timelike curve on `[a, b]` yields one on `[a, c]`. -/
@@ -1481,5 +1495,4 @@ example : ¬ CausalLe minkowskiTimeOrientation2 ((0 : ℝ), (2 : ℝ)) ((0 : ℝ
     rw [ha, hb] at hlt; norm_num at hlt
 
 end Lorentzian
-
 end

@@ -253,9 +253,9 @@ theorem card_boundedWeakCompositions_const_one (r : ℕ) :
   rw [hbij, Finset.card_powersetCard, Finset.card_univ]
 
 private lemma card_filter_lt_fin {n m : ℕ} (hmn : m ≤ n) :
-    #(Finset.univ.filter fun k : Fin n ↦ k.1 < m) = m := by
-  have hbij : #(Finset.univ.filter fun k : Fin n ↦ k.1 < m) = #(Finset.range m) := by
-    refine Finset.card_bij (fun k _ ↦ k.1) ?_ ?_ ?_
+    #(Finset.univ.filter fun k : Fin n ↦ k.val < m) = m := by
+  have hbij : #(Finset.univ.filter fun k : Fin n ↦ k.val < m) = #(Finset.range m) := by
+    refine Finset.card_bij (fun k _ ↦ k.val) ?_ ?_ ?_
     · intro k hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
       exact Finset.mem_range.mpr hk
@@ -274,7 +274,7 @@ theorem card_boundedWeakCompositions_le_choose (a : ι → ℕ) (r : ℕ) :
     #(boundedWeakCompositions a r) ≤ (∑ j, a j).choose r := by
   classical
   let φ : (ι → ℕ) → Finset (Σ j : ι, Fin (a j)) :=
-    fun x ↦ Finset.univ.filter fun p : Σ j : ι, Fin (a j) ↦ p.2.1 < x p.1
+    fun x ↦ Finset.univ.filter fun p : Σ j : ι, Fin (a j) ↦ p.2.val < x p.1
   have hle :
       #(boundedWeakCompositions a r) ≤
         #((Finset.univ : Finset (Σ j : ι, Fin (a j))).powersetCard r) := by
@@ -283,7 +283,7 @@ theorem card_boundedWeakCompositions_le_choose (a : ι → ℕ) (r : ℕ) :
       rcases mem_boundedWeakCompositions_iff.mp hx with ⟨hxa, hsum⟩
       rw [Finset.mem_coe, Finset.mem_powersetCard]
       refine ⟨Finset.subset_univ _, ?_⟩
-      change #(Finset.univ.filter fun p : Σ j : ι, Fin (a j) ↦ p.2.1 < x p.1) = r
+      change #(Finset.univ.filter fun p : Σ j : ι, Fin (a j) ↦ p.2.val < x p.1) = r
       rw [Finset.card_filter, Fintype.sum_sigma, ← hsum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← Finset.card_filter, card_filter_lt_fin (hxa j)]

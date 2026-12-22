@@ -85,6 +85,12 @@ finite connected simple graphs.
   `SimpleGraph.IsConnectedStepDominatingSet.cast_toNat_radius_le_card_div_two_add`,
   `SimpleGraph.connectedDominationNumber_pathGraph_four`,
   `SimpleGraph.connectedStepDominationNumber_two_pathGraph_four`.
+
+## References
+
+* L. Sunil Chandran, Anita Das, Deepak Rajendraprasad, Nithin M. Varma, *Rainbow Connection
+  Number and Connected Dominating Sets*, arXiv:1010.2296 (2010) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section
@@ -476,10 +482,10 @@ theorem IsConnectedDominatingSet.of_le {G H : SimpleGraph V} {D : Set V}
 
 private def isoInduceImage {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (D : Set V) :
     G.induce D ≃g H.induce (e '' D) where
-  toFun x := ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨e.symm y.1, by obtain ⟨x, hx, hxy⟩ := y.2; simpa [← hxy] using hx⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨e.symm y.val, by obtain ⟨x, hx, hxy⟩ := y.property; simpa [← hxy] using hx⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 /-- Graph isomorphisms preserve connectivity of induced subgraphs on image sets. -/
@@ -817,7 +823,7 @@ theorem Connected.exists_isConnectedStepDominatingSet_card_eq [Finite V] {G : Si
   have : Nonempty {D : Set V // G.IsConnectedStepDominatingSet k D} :=
     ⟨⟨Set.univ, hG.isConnectedStepDominatingSet_univ k⟩⟩
   obtain ⟨⟨D₀, hD₀⟩, hmin⟩ :=
-    ENat.exists_eq_iInf fun x : {D : Set V // G.IsConnectedStepDominatingSet k D} ↦ x.1.encard
+    ENat.exists_eq_iInf fun x : {D : Set V // G.IsConnectedStepDominatingSet k D} ↦ x.val.encard
   have hmin' : D₀.encard = G.connectedStepDominationNumber k := by
     simpa [connectedStepDominationNumber_def, iInf_subtype'] using hmin
   have hcast : (D₀.toFinset.card : ℕ∞) = G.connectedStepDominationNumber k := by
@@ -867,13 +873,13 @@ theorem IsStepDominatingSet.radius_le {G : SimpleGraph V} {k : ℕ} {D : Set V}
   rcases isEmpty_or_nonempty D with hE | hN
   · rw [(G.induce D).radius_eq_top_of_isEmpty, top_add]; exact le_top
   · obtain ⟨d₀, hd₀⟩ := (G.induce D).exists_eccent_eq_radius
-    refine G.radius_le_eccent (u := d₀.1) |>.trans ?_
+    refine G.radius_le_eccent (u := d₀.val) |>.trans ?_
     rw [← hd₀, eccent_le_iff]; intro x
     obtain ⟨y, hy, hxy⟩ := exists_mem_edist_eq_edistToSet
       (ne_top_of_le_ne_top (ENat.natCast_ne_top k) (hD x))
-    calc G.edist d₀.1 x
-        ≤ G.edist d₀.1 y + G.edist y x := G.edist_triangle
-      _ = G.edist d₀.1 y + G.edist x y := by rw [edist_comm (u := y) (v := x)]
+    calc G.edist d₀.val x
+        ≤ G.edist d₀.val y + G.edist y x := G.edist_triangle
+      _ = G.edist d₀.val y + G.edist x y := by rw [edist_comm (u := y) (v := x)]
       _ ≤ (G.induce D).edist d₀ ⟨y, hy⟩ + (k : ℕ∞) :=
           add_le_add ((Embedding.induce D).toHom.edist_le d₀ ⟨y, hy⟩) (hxy.trans_le (hD x))
       _ ≤ (G.induce D).eccent d₀ + (k : ℕ∞) := add_le_add edist_le_eccent le_rfl

@@ -52,6 +52,11 @@ Reusable directed-network infrastructure on arrow families `Q : V → V → Type
   `TauCeti.le_maxArcDisjointPaths_iff`, `TauCeti.maxArcDisjointPaths_le_cutSize`,
   `TauCeti.exists_cut_cutSize_eq_maxArcDisjointPaths`,
   `TauCeti.le_maxArcDisjointPaths_iff_forall_cutSize`, `TauCeti.maxArcDisjointPaths_reverse`.
+
+## References
+
+* Łukasz Bożyk, Oscar Defrain, Karolina Okrasa, Michał Pilipczuk, *On digraphs without onion
+  star immersions*, arXiv:2211.15477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,11 +318,11 @@ theorem arcLt_trichotomous (p : ArrowWalk Q s t) (ha : a ∈ p.arrows) (hb : b �
 
 /-- Along a trail, `ArcLt` defines a strict total order on the traversed arcs. -/
 theorem IsTrail.isStrictTotalOrder_arcLt (hp : p.IsTrail) :
-    IsStrictTotalOrder {a // a ∈ p.arrows} (fun x y ↦ p.ArcLt x.1 y.1) where
+    IsStrictTotalOrder {a // a ∈ p.arrows} (fun x y ↦ p.ArcLt x.val y.val) where
   trans _ _ _ := hp.arcLt_trans
-  irrefl x := hp.arcLt_irrefl x.1
+  irrefl x := hp.arcLt_irrefl x.val
   trichotomous x y h₁ h₂ := by
-    rcases arcLt_trichotomous p x.2 y.2 with h | h | h
+    rcases arcLt_trichotomous p x.property y.property with h | h | h
     · exact (h₁ h).elim
     · exact Subtype.ext h
     · exact (h₂ h).elim
@@ -1237,7 +1242,7 @@ theorem hasArcDisjointPaths_le_cutSize {x y : V} {A : Finset V} (hx : x ∈ A) (
   have hsep : ¬ ReachableWithout (F : Set (Σ u v, Q u v)) x y := fun h ↦ hy <|
     h.mem_of_mem (C := (A : Set V)) hx fun _ _ _ hu he ↦
       by_contra fun hv ↦ he (by simpa [F] using ⟨hu, hv⟩)
-  simpa [F, cutSize_eq_card_filter] using card_le_card_of_not_reachableWithout hdisj hsep
+  simpa [F, cutSize_eq_card_filter] using natCard_le_card_of_not_reachableWithout hdisj hsep
 
 variable (Q) in
 /-- There exist `maxArcDisjointPaths Q x y` pairwise arrow-disjoint simple paths from `x` to `y`.
@@ -1258,7 +1263,7 @@ theorem le_maxArcDisjointPaths_iff {x y : V} (hxy : x ≠ y) {k : ℕ} :
   rw [maxArcDisjointPaths, dite_eq_right hxy]
   obtain ⟨_, F, -, -, hsep, hcard⟩ :=
     (exists_paths_arrowSeparator_card_eq (Q := Q) hxy).choose_spec
-  simpa [hcard] using card_le_card_of_not_reachableWithout hdisj hsep
+  simpa [hcard] using natCard_le_card_of_not_reachableWithout hdisj hsep
 
 variable (Q) in
 /-- For distinct vertices `x ≠ y`, `maxArcDisjointPaths Q x y` is the supremum of all `k`

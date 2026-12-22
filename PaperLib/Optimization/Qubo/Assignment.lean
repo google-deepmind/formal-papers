@@ -38,6 +38,11 @@ Optimization (QUBO) encodings, built on `PaperLib.UnitCommitment.IsBinaryVec`,
   `partitionIncentive_eq_partitionPenalty_sub`, `isMinOn_add_partitionIncentive_iff`,
   `card_filter_lt_card_filter_not`.
 - **Two-coordinate witnesses**: `assignment_fin_two_witnesses`.
+
+## References
+
+* Michele Cattelan, Sheir Yarkoni, *Modeling routing problems in QUBO with application to
+  ride-hailing*, arXiv:2212.04894 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -416,11 +421,11 @@ theorem exists_isBinaryVec_unarySlackSum_eq_iff {Ω : ℕ} (k : ℤ) :
         have hbij : (Finset.univ.filter fun c : Fin Ω ↦ (c : ℕ) < m).card =
             (Finset.univ : Finset (Fin m)).card :=
           Finset.card_bij
-            (fun c hc ↦ ⟨c.1, (Finset.mem_filter.mp hc).2⟩)
+            (fun c hc ↦ ⟨c.val, (Finset.mem_filter.mp hc).2⟩)
             (fun _ _ ↦ Finset.mem_univ _)
             (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-            (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hm_le⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+            (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hm_le⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
         simpa using hbij
       have hsum : unarySlackSum y =
           ((Finset.univ.filter fun c : Fin Ω ↦ (c : ℕ) < m).card : ℝ) := by

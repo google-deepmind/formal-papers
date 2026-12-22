@@ -54,6 +54,11 @@ building on `PaperLib.Combinatorics.CentralSet.IdealKernel`:
   `Semigroup.exists_isIdempotentElem_mem_closure_smallestIdeal`: properties of $\overline{K(S)}$.
 - `Semigroup.smallestIdeal_rightZeroSemigroup`,
   `Semigroup.exists_nontrivial_smallestIdeal_witnesses`: `[Nontrivial]` separation witnesses.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

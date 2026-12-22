@@ -106,7 +106,7 @@ theorem Integrable.mul_char [BorelSpace G] {μ : Measure G} {f : G → ℂ} (hf 
     (χ : PontryaginDual G) :
     Integrable (fun g ↦ f g * (χ g : ℂ)) μ := by
   have hcont : Continuous (fun g : G ↦ (χ g : ℂ)) :=
-    continuous_subtype_val.comp (map_continuous χ)
+    continuous_subtypeVal.comp (map_continuous χ)
   refine hf.norm.mono' (hf.aestronglyMeasurable.mul hcont.aestronglyMeasurable) ?_
   filter_upwards with g
   rw [norm_mul, Circle.norm_coe, mul_one]
@@ -267,7 +267,7 @@ theorem isCompact_polar {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
     IsCompact {χ : PontryaginDual G | ∀ x ∈ U, ‖(χ x : ℂ) - 1‖ ≤ 1 / 2} := by
   let W : Set Circle := {z : Circle | ‖(z : ℂ) - 1‖ ≤ 1 / 2}
   have hW_closed : IsClosed W :=
-    isClosed_le (continuous_subtype_val.sub continuous_const).norm continuous_const
+    isClosed_le (continuous_subtypeVal.sub continuous_const).norm continuous_const
   let V : ℕ → Set Circle := fun n ↦ Circle.centeredArc (Real.pi / 2 ^ (n + 1))
   have hV_iff : ∀ n (z : Circle), z ∈ V n ↔ |Complex.arg z| < Real.pi / 2 ^ (n + 1) :=
     fun n z ↦ Circle.mem_centeredArc (z := z)
@@ -286,12 +286,13 @@ theorem isCompact_polar {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
     simpa [V] using Circle.hasBasis_centeredArc_div_two_pow
   let Un_aux : ℕ → {S : Set G | S ∈ 𝓝 (1 : G)} :=
     Nat.rec ⟨U, hU⟩ fun _ S ↦
-      let h := exists_closed_nhds_one_inv_eq_mul_subset S.2
+      let h := exists_closed_nhds_one_inv_eq_mul_subset S.property
       ⟨Classical.choose h, (Classical.choose_spec h).1⟩
-  let Un : ℕ → Set G := fun n ↦ (Un_aux n).1
-  have hUn1 : ∀ n, Un n ∈ 𝓝 (1 : G) := fun n ↦ (Un_aux n).2
+  let Un : ℕ → Set G := fun n ↦ (Un_aux n).val
+  have hUn1 : ∀ n, Un n ∈ 𝓝 (1 : G) := fun n ↦ (Un_aux n).property
   have hUn2 : ∀ n, Un (n + 1) * Un (n + 1) ⊆ Un n :=
-    fun n ↦ (Classical.choose_spec (exists_closed_nhds_one_inv_eq_mul_subset (Un_aux n).2)).2.2.2
+    fun n ↦ (Classical.choose_spec (exists_closed_nhds_one_inv_eq_mul_subset
+        (Un_aux n).property)).2.2.2
   have hUn3 : ∀ n, Un (n + 1) ⊆ Un n :=
     fun n x hx ↦ hUn2 n (mul_one x ▸ Set.mul_mem_mul hx (mem_of_mem_nhds (hUn1 (n + 1))))
   have hUn4 : ∀ f : G →* Circle, Set.MapsTo f U W → ∀ n, Set.MapsTo f (Un n) (V n) := by
@@ -307,13 +308,13 @@ theorem isCompact_polar {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
   let S2 : Set (PontryaginDual G) := {χ | ∀ x ∈ U, ‖(χ x : ℂ) - 1‖ ≤ 1 / 2}
   let S3 : Set C(G, Circle) := ContinuousMonoidHom.toContinuousMap '' S2
   let S4 : Set (G → Circle) := (fun f : C(G, Circle) ↦ (f : G → Circle)) '' S3
-  have hequi1 : EquicontinuousAt (fun f : S1 ↦ (f.1 : G → Circle)) 1 := by
+  have hequi1 : EquicontinuousAt (fun f : S1 ↦ (f.val : G → Circle)) 1 := by
     rw [hV_basis.uniformity_of_nhds_one.equicontinuousAt_iff_right]
     refine fun n _ ↦ Filter.eventually_iff_exists_mem.mpr ⟨Un n, hUn1 n, fun x hx ⟨f, hf⟩ ↦ ?_⟩
     change f x / f 1 ∈ V n
     rw [_root_.map_one, div_one]
     exact hUn4 f hf n hx
-  have hequi_all : Equicontinuous (fun f : S1 ↦ (f.1 : G → Circle)) :=
+  have hequi_all : Equicontinuous (fun f : S1 ↦ (f.val : G → Circle)) :=
     equicontinuous_of_equicontinuousAt_one _ hequi1
   have hS4_eq : S4 = (fun f : G →* Circle ↦ (f : G → Circle)) '' S1 := by
     ext g
@@ -323,7 +324,7 @@ theorem isCompact_polar {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
     · rintro ⟨f, hf, rfl⟩
       let χ : PontryaginDual G := ⟨f, hequi_all.continuous ⟨f, hf⟩⟩
       exact ⟨χ.toContinuousMap, ⟨χ, hf, rfl⟩, rfl⟩
-  have hequi3 : Equicontinuous (fun f : S3 ↦ (f.1 : G → Circle)) := by
+  have hequi3 : Equicontinuous (fun f : S3 ↦ (f.val : G → Circle)) := by
     rw [equicontinuous_iff_range, ← Set.image_eq_range] at hequi_all ⊢
     rwa [← hS4_eq] at hequi_all
   have hS4_pi : S4 = Set.pi U (fun _ ↦ W) ∩ Set.range (fun f : G →* Circle ↦ (f : G → Circle)) := by
@@ -659,8 +660,8 @@ private theorem exists_continuous_hasCompactSupport_fourierTransform_ne
     positivity
   have hcont : Continuous (fun g : G ↦ ‖((χ₁ g : ℂ) - (χ₂ g : ℂ)) -
       ((χ₁ g₀ : ℂ) - (χ₂ g₀ : ℂ))‖) :=
-    ((((continuous_subtype_val.comp (map_continuous χ₁)).sub
-      (continuous_subtype_val.comp (map_continuous χ₂))).sub continuous_const)).norm
+    ((((continuous_subtypeVal.comp (map_continuous χ₁)).sub
+      (continuous_subtypeVal.comp (map_continuous χ₂))).sub continuous_const)).norm
   let U : Set G :=
     {g : G | ‖((χ₁ g : ℂ) - (χ₂ g : ℂ)) - ((χ₁ g₀ : ℂ) - (χ₂ g₀ : ℂ))‖ < δ}
   have hU_nhds : U ∈ 𝓝 g₀ :=
@@ -795,7 +796,7 @@ theorem dense_fourierTransformC0_compactSupport (μ : Measure G) [μ.IsHaarMeasu
     let f : G → ℂ := fun g ↦ (φ g : ℂ) * star (χ g : ℂ)
     have hf_c : Continuous f :=
       (Complex.continuous_ofReal.comp φ.continuous).mul
-        (continuous_star.comp (continuous_subtype_val.comp (map_continuous χ)))
+        (continuous_star.comp (continuous_subtypeVal.comp (map_continuous χ)))
     have hf_s : HasCompactSupport f :=
       HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport fun g hg ↦
         subset_tsupport (φ : G → ℝ) fun h0 ↦ hg (by simp [f, h0])

@@ -35,6 +35,11 @@ Aardenne-Ehrenfest's theorem, and Halton low-discrepancy sequences in all dimens
   `NumberTheory.Discrepancy.exists_seqExtremeDiscrepancy_haltonSeq_le`,
   `NumberTheory.Discrepancy.exists_seqStarDiscrepancy_haltonSeq_le`,
   `NumberTheory.Discrepancy.isUniformlyDistributedCube_haltonSeq`.
+
+## References
+
+* Manuel Hauke, Agamemnon Zafeiropoulos, *Weak Poissonian Correlations*, arXiv:2112.11813 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -30,9 +30,15 @@ dichotomy spectrum $\Sigma_{\mu\mathrm{D}}(\Phi) \subseteq [-\infty, +\infty]$.
   `Dynamics.discreteZFiniteResolvent`, `Dynamics.discreteZFiniteSpectrum`:
   uniform discrete $\mu$-dichotomy, $\mu$-bounded growth, $(\mu,\gamma)$-weighted evolution
   families, and the extended dichotomy spectrum in $\mathrm{EReal}$.
+
+## References
+
+* Néstor Jara, Claudio A. Gallegos, *The interplay of $μ$-dichotomy, bounded growth, and
+  spectral properties via growth rate comparisons*, arXiv:2507.21940 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set
 open scoped Topology
@@ -45,7 +51,7 @@ section TwoSidedDiscreteGrowthRate
 
 /-- A sequence `μ : ℤ → ℝ` is a two-sided discrete growth rate if it is everywhere positive,
 non-decreasing, satisfies `μ 0 = 1`, `μ k → +∞` as `k → +∞`, and `μ k → 0` as `k → -∞`. -/
-def IsTwoSidedDiscreteGrowthRate (μ : ℤ → ℝ) : Prop :=
+@[expose] def IsTwoSidedDiscreteGrowthRate (μ : ℤ → ℝ) : Prop :=
   (∀ k : ℤ, 0 < μ k) ∧ μ 0 = 1 ∧ Monotone μ ∧
     Tendsto μ atTop atTop ∧ Tendsto μ atBot (𝓝 0)
 
@@ -54,7 +60,7 @@ lemma isTwoSidedDiscreteGrowthRate_def (μ : ℤ → ℝ) :
       ((∀ k : ℤ, 0 < μ k) ∧ μ 0 = 1 ∧ Monotone μ ∧
         Tendsto μ atTop atTop ∧ Tendsto μ atBot (𝓝 0)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isTwoSidedDiscreteGrowthRate_iff {μ : ℤ → ℝ} :
     IsTwoSidedDiscreteGrowthRate μ ↔
       (∀ k : ℤ, 0 < μ k) ∧ μ 0 = 1 ∧ Monotone μ ∧
@@ -102,7 +108,7 @@ end IsTwoSidedDiscreteGrowthRate
 
 /-- Symmetric two-sided extension of a half-line sequence `ν : ℕ → ℝ`, given by `ν k.toNat` for
 `0 ≤ k` and `(ν (-k).toNat)⁻¹` for `k < 0`. -/
-noncomputable def symmDiscreteGrowthRate (ν : ℕ → ℝ) (k : ℤ) : ℝ :=
+@[expose] noncomputable def symmDiscreteGrowthRate (ν : ℕ → ℝ) (k : ℤ) : ℝ :=
   if 0 ≤ k then ν k.toNat else (ν (-k).toNat)⁻¹
 
 lemma symmDiscreteGrowthRate_def (ν : ℕ → ℝ) (k : ℤ) :
@@ -154,7 +160,7 @@ theorem isTwoSidedDiscreteGrowthRate_symmDiscreteGrowthRate {ν : ℕ → ℝ} (
       ((eventually_lt_atBot (0 : ℤ)).mono fun k hk ↦ (symmDiscreteGrowthRate_of_neg ν hk).symm)
 
 /-- The canonical discrete exponential growth rate `k ↦ exp k` on `ℤ`. -/
-noncomputable def discreteExpZRate (k : ℤ) : ℝ := Real.exp k
+@[expose] noncomputable def discreteExpZRate (k : ℤ) : ℝ := Real.exp k
 
 lemma discreteExpZRate_def (k : ℤ) : discreteExpZRate k = Real.exp k := rfl
 
@@ -192,7 +198,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- An invertible two-sided discrete linear evolution family on `ℤ`: `Φ k k = id` and
 `Φ k m ∘ Φ m n = Φ k n` for all `k, m, n : ℤ`. -/
-def IsInvertibleDiscreteZEvol (Φ : ℤ → ℤ → E →L[ℝ] E) : Prop :=
+@[expose] def IsInvertibleDiscreteZEvol (Φ : ℤ → ℤ → E →L[ℝ] E) : Prop :=
   (∀ k : ℤ, Φ k k = ContinuousLinearMap.id ℝ E) ∧
   (∀ k m n : ℤ, (Φ k m).comp (Φ m n) = Φ k n)
 
@@ -201,7 +207,7 @@ lemma isInvertibleDiscreteZEvol_def (Φ : ℤ → ℤ → E →L[ℝ] E) :
       ((∀ k : ℤ, Φ k k = ContinuousLinearMap.id ℝ E) ∧
        (∀ k m n : ℤ, (Φ k m).comp (Φ m n) = Φ k n)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isInvertibleDiscreteZEvol_iff {Φ : ℤ → ℤ → E →L[ℝ] E} :
     IsInvertibleDiscreteZEvol Φ ↔
       (∀ k : ℤ, Φ k k = ContinuousLinearMap.id ℝ E) ∧
@@ -237,7 +243,7 @@ theorem IsInvertibleDiscreteZEvol.bijective {Φ : ℤ → ℤ → E →L[ℝ] E}
    fun y ↦ ⟨Φ n k y, hΦ.comp_symm_apply k n y⟩⟩
 
 /-- Helper recursion defining the forward `d`-step product `A(k + d - 1) ∘ ⋯ ∘ A(k)`. -/
-def discreteZEvolAux (A : ℤ → E ≃L[ℝ] E) (k : ℤ) : ℕ → E ≃L[ℝ] E
+@[expose] def discreteZEvolAux (A : ℤ → E ≃L[ℝ] E) (k : ℤ) : ℕ → E ≃L[ℝ] E
   | 0 => ContinuousLinearEquiv.refl ℝ E
   | d + 1 => (discreteZEvolAux A k d).trans (A (k + d))
 
@@ -251,7 +257,7 @@ lemma discreteZEvolAux_succ (A : ℤ → E ≃L[ℝ] E) (k : ℤ) (d : ℕ) :
 
 /-- The two-sided discrete evolution operator `Φ(k, n) : E ≃L[ℝ] E` associated to a sequence of
 continuous linear automorphisms `A : ℤ → E ≃L[ℝ] E` via `x(k + 1) = A(k) x(k)`. -/
-def discreteZEvol (A : ℤ → E ≃L[ℝ] E) (k n : ℤ) : E ≃L[ℝ] E :=
+@[expose] def discreteZEvol (A : ℤ → E ≃L[ℝ] E) (k n : ℤ) : E ≃L[ℝ] E :=
   if n ≤ k then discreteZEvolAux A n (k - n).toNat
   else (discreteZEvolAux A k (n - k).toNat).symm
 
@@ -352,7 +358,7 @@ lemma discreteZEvol_succ_left (A : ℤ → E ≃L[ℝ] E) (k n : ℤ) :
 
 /-- An invariant projector family for the discrete system `x(k+1) = A(k) x(k)` is a sequence of
 idempotent operators `P : ℤ → E →L[ℝ] E` satisfying `A(k) ∘ P(k) = P(k+1) ∘ A(k)`. -/
-def IsInvariantZProj (A : ℤ → E ≃L[ℝ] E) (P : ℤ → E →L[ℝ] E) : Prop :=
+@[expose] def IsInvariantZProj (A : ℤ → E ≃L[ℝ] E) (P : ℤ → E →L[ℝ] E) : Prop :=
   (∀ k : ℤ, IsIdempotentElem (P k)) ∧
   (∀ k : ℤ, (A k : E →L[ℝ] E).comp (P k) = (P (k + 1)).comp (A k : E →L[ℝ] E))
 
@@ -361,7 +367,7 @@ lemma isInvariantZProj_def (A : ℤ → E ≃L[ℝ] E) (P : ℤ → E →L[ℝ] 
       ((∀ k : ℤ, IsIdempotentElem (P k)) ∧
        (∀ k : ℤ, (A k : E →L[ℝ] E).comp (P k) = (P (k + 1)).comp (A k : E →L[ℝ] E))) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isInvariantZProj_iff {A : ℤ → E ≃L[ℝ] E} {P : ℤ → E →L[ℝ] E} :
     IsInvariantZProj A P ↔
       (∀ k : ℤ, IsIdempotentElem (P k)) ∧
@@ -410,7 +416,8 @@ theorem IsInvariantZProj.comm_evol {A : ℤ → E ≃L[ℝ] E} {P : ℤ → E �
       hL, ContinuousLinearMap.id_comp] using h1
 
 /-- Scalar discrete linear automorphism sequence `x(k + 1) = a(k) x(k)` on `ℝ`. -/
-noncomputable def scalarDiscreteEquiv (a : ℤ → ℝ) (ha : ∀ k : ℤ, a k ≠ 0) (k : ℤ) : ℝ ≃L[ℝ] ℝ :=
+@[expose] noncomputable def scalarDiscreteEquiv (a : ℤ → ℝ) (ha : ∀ k : ℤ, a k ≠ 0) (k : ℤ) :
+    ℝ ≃L[ℝ] ℝ :=
   { toFun := fun x ↦ a k * x
     invFun := fun x ↦ (a k)⁻¹ * x
     map_add' := fun x y ↦ mul_add (a k) x y
@@ -434,7 +441,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Uniform two-sided discrete `μ`-dichotomy on `ℤ` with invariant projections `P`, constant
 `K ≥ 1`, and exponents `α < 0`, `β > 0`. -/
-def HasDiscreteZMuDichotomyWith (Φ : ℤ → ℤ → E →L[ℝ] E) (P : ℤ → E →L[ℝ] E) (μ : ℤ → ℝ)
+@[expose] def HasDiscreteZMuDichotomyWith (Φ : ℤ → ℤ → E →L[ℝ] E) (P : ℤ → E →L[ℝ] E) (μ : ℤ → ℝ)
     (K α β : ℝ) : Prop :=
   1 ≤ K ∧ α < 0 ∧ 0 < β ∧
   (∀ k : ℤ, IsIdempotentElem (P k)) ∧
@@ -452,7 +459,7 @@ lemma hasDiscreteZMuDichotomyWith_def (Φ : ℤ → ℤ → E →L[ℝ] E) (P : 
        (∀ k n : ℤ, k ≤ n →
          ‖(Φ k n).comp (ContinuousLinearMap.id ℝ E - P n)‖ ≤ K * (μ k / μ n) ^ β)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZMuDichotomyWith_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {P : ℤ → E →L[ℝ] E}
     {μ : ℤ → ℝ} {K α β : ℝ} :
     HasDiscreteZMuDichotomyWith Φ P μ K α β ↔
@@ -464,14 +471,14 @@ lemma hasDiscreteZMuDichotomyWith_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {P : 
         ‖(Φ k n).comp (ContinuousLinearMap.id ℝ E - P n)‖ ≤ K * (μ k / μ n) ^ β) := Iff.rfl
 
 /-- Existence of a uniform two-sided discrete `μ`-dichotomy for `Φ` on `ℤ`. -/
-def HasDiscreteZMuDichotomy (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Prop :=
+@[expose] def HasDiscreteZMuDichotomy (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Prop :=
   ∃ (P : ℤ → E →L[ℝ] E) (K α β : ℝ), HasDiscreteZMuDichotomyWith Φ P μ K α β
 
 lemma hasDiscreteZMuDichotomy_def (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) :
     HasDiscreteZMuDichotomy Φ μ =
       ∃ (P : ℤ → E →L[ℝ] E) (K α β : ℝ), HasDiscreteZMuDichotomyWith Φ P μ K α β := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZMuDichotomy_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ → ℝ} :
     HasDiscreteZMuDichotomy Φ μ ↔
       ∃ (P : ℤ → E →L[ℝ] E) (K α β : ℝ), HasDiscreteZMuDichotomyWith Φ P μ K α β := Iff.rfl
@@ -498,7 +505,7 @@ lemma hasDiscreteZMuDichotomyWith_zero {Φ : ℤ → ℤ → E →L[ℝ] E} {μ 
 
 /-- Two-sided discrete `μ`-bounded growth with constants `K ≥ 1`, `a ≥ 0`:
 `‖Φ(k, n)‖ ≤ K * (μ k / μ n) ^ (sgn(k - n) * a)` for all `k, n : ℤ`. -/
-def HasDiscreteZMuGrowthWith (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) (K a : ℝ) : Prop :=
+@[expose] def HasDiscreteZMuGrowthWith (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) (K a : ℝ) : Prop :=
   1 ≤ K ∧ 0 ≤ a ∧
   ∀ k n : ℤ, ‖Φ k n‖ ≤ K * (μ k / μ n) ^ (Real.sign (k - n : ℝ) * a)
 
@@ -507,20 +514,20 @@ lemma hasDiscreteZMuGrowthWith_def (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : �
       (1 ≤ K ∧ 0 ≤ a ∧
         ∀ k n : ℤ, ‖Φ k n‖ ≤ K * (μ k / μ n) ^ (Real.sign (k - n : ℝ) * a)) := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZMuGrowthWith_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ → ℝ} {K a : ℝ} :
     HasDiscreteZMuGrowthWith Φ μ K a ↔
       1 ≤ K ∧ 0 ≤ a ∧
       ∀ k n : ℤ, ‖Φ k n‖ ≤ K * (μ k / μ n) ^ (Real.sign (k - n : ℝ) * a) := Iff.rfl
 
 /-- Existence of two-sided discrete `μ`-bounded growth for `Φ`. -/
-def HasDiscreteZMuGrowth (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Prop :=
+@[expose] def HasDiscreteZMuGrowth (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Prop :=
   ∃ K a : ℝ, HasDiscreteZMuGrowthWith Φ μ K a
 
 lemma hasDiscreteZMuGrowth_def (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) :
     HasDiscreteZMuGrowth Φ μ = ∃ K a : ℝ, HasDiscreteZMuGrowthWith Φ μ K a := rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZMuGrowth_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ → ℝ} :
     HasDiscreteZMuGrowth Φ μ ↔ ∃ K a : ℝ, HasDiscreteZMuGrowthWith Φ μ K a := Iff.rfl
 
@@ -562,7 +569,7 @@ lemma HasDiscreteZMuGrowthWith.bound_of_ge {Φ : ℤ → ℤ → E →L[ℝ] E} 
     simpa [hsign] using hb k n
 
 /-- The `(μ, γ)`-weighted evolution family `Φ_{μ,γ}(k, n) = (μ k / μ n) ^ (-γ) • Φ(k, n)`. -/
-noncomputable def discreteZWeightedEvol (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) (γ : ℝ)
+@[expose] noncomputable def discreteZWeightedEvol (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) (γ : ℝ)
     (k n : ℤ) : E →L[ℝ] E :=
   (μ k / μ n) ^ (-γ) • Φ k n
 
@@ -601,7 +608,8 @@ theorem IsInvertibleDiscreteZEvol.weighted {Φ : ℤ → ℤ → E →L[ℝ] E}
 /-- Extended dichotomy predicate for `γ ∈ [-∞, +∞]` (`EReal`), using Rasmussen's convention at
 `±∞`: `+∞` admits dichotomy iff some real shift admits dichotomy with projector `id`, and `-∞`
 admits dichotomy iff some real shift admits dichotomy with projector `0`. -/
-def HasDiscreteZExtendedDichotomy (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) (γ : EReal) : Prop :=
+@[expose] def HasDiscreteZExtendedDichotomy (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ)
+    (γ : EReal) : Prop :=
   match γ with
   | ⊥ => ∃ r : ℝ, ∃ K α β : ℝ, HasDiscreteZMuDichotomyWith (discreteZWeightedEvol Φ μ r) 0 μ K α β
   | ⊤ => ∃ r : ℝ, ∃ K α β : ℝ,
@@ -613,24 +621,24 @@ lemma hasDiscreteZExtendedDichotomy_coe_iff {Φ : ℤ → ℤ → E →L[ℝ] E}
     HasDiscreteZExtendedDichotomy Φ μ (r : EReal) ↔
       HasDiscreteZMuDichotomy (discreteZWeightedEvol Φ μ r) μ := Iff.rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZExtendedDichotomy_top_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ → ℝ} :
     HasDiscreteZExtendedDichotomy Φ μ ⊤ ↔
       ∃ r : ℝ, ∃ K α β : ℝ, HasDiscreteZMuDichotomyWith (discreteZWeightedEvol Φ μ r)
         (fun _ ↦ ContinuousLinearMap.id ℝ E) μ K α β := Iff.rfl
 
-@[simp, grind =]
+@[grind =]
 lemma hasDiscreteZExtendedDichotomy_bot_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ → ℝ} :
     HasDiscreteZExtendedDichotomy Φ μ ⊥ ↔
       ∃ r : ℝ, ∃ K α β : ℝ, HasDiscreteZMuDichotomyWith (discreteZWeightedEvol Φ μ r)
         0 μ K α β := Iff.rfl
 
 /-- The extended `μ`-resolvent set `ρ_{μD}(Φ) ⊆ [-∞, +∞]`. -/
-def discreteZResolvent (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set EReal :=
+@[expose] def discreteZResolvent (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set EReal :=
   {γ : EReal | HasDiscreteZExtendedDichotomy Φ μ γ}
 
 /-- The extended `μ`-dichotomy spectrum `Σ_{μD}(Φ) = [-∞, +∞] \ ρ_{μD}(Φ)`. -/
-def discreteZSpectrum (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set EReal :=
+@[expose] def discreteZSpectrum (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set EReal :=
   (discreteZResolvent Φ μ)ᶜ
 
 lemma discreteZResolvent_def (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) :
@@ -648,11 +656,11 @@ lemma mem_discreteZSpectrum_iff {Φ : ℤ → ℤ → E →L[ℝ] E} {μ : ℤ �
     γ ∈ discreteZSpectrum Φ μ ↔ ¬ HasDiscreteZExtendedDichotomy Φ μ γ := Iff.rfl
 
 /-- The finite part `ρ_{μD}(Φ) ∩ ℝ` of the `μ`-resolvent set. -/
-def discreteZFiniteResolvent (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set ℝ :=
+@[expose] def discreteZFiniteResolvent (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set ℝ :=
   {r : ℝ | (r : EReal) ∈ discreteZResolvent Φ μ}
 
 /-- The finite part `Σ_{μD}(Φ) ∩ ℝ` of the `μ`-dichotomy spectrum. -/
-def discreteZFiniteSpectrum (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set ℝ :=
+@[expose] def discreteZFiniteSpectrum (Φ : ℤ → ℤ → E →L[ℝ] E) (μ : ℤ → ℝ) : Set ℝ :=
   {r : ℝ | (r : EReal) ∈ discreteZSpectrum Φ μ}
 
 @[simp, grind =]

@@ -25,6 +25,11 @@ fixed-object and full Bergner model structures:
    - `CategoryTheory.MorphismProperty.pushouts_coproducts_le_transfiniteCompositions_pushouts`:
      in any `u`-cocomplete category, every pushout of a `u`-coproduct of morphisms in `P` is a
      `u`-indexed transfinite composition of single pushouts of morphisms in `P`.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private lemma exists_lift_of_compactSpace_filtered_mono
     intro d x hx
     rcases d with ⟨⟨n⟩⟩
     obtain ⟨m, φ, _, τ, hxτ⟩ := A.toSSet.exists_nonDegenerate ⟨x, hx⟩
-    let τN : A.toSSet.N := SSet.N.mk τ.1 τ.2
+    let τN : A.toSSet.N := SSet.N.mk τ.val τ.property
     have hjτ : jτ τN ∈ s.image jτ := Finset.mem_image.2 ⟨τN, by simp [s], rfl⟩
     let u : jτ τN ⟶ j₀ := IsFiltered.toSup (s.image jτ) ∅ hjτ
     refine ⟨(X.obj j₀).map φ.op (((X.map u).app (op ⦋m⦌)) (yτ τN)), ?_⟩
@@ -209,8 +214,8 @@ theorem weakEquivalence_colimit_map_of_mono {J : Type u} [SmallCategory J] [IsFi
   · intro a b hab
     induction a using Quotient.inductionOn with | h γ₀ =>
     induction b using Quotient.inductionOn with | h γ₁ =>
-    obtain ⟨j₀, γ₀', hγ₀'⟩ := exists_lift_of_compactSpace_filtered_mono hcX hX γ₀.1
-    obtain ⟨j₁, γ₁', hγ₁'⟩ := exists_lift_of_compactSpace_filtered_mono hcX hX γ₁.1
+    obtain ⟨j₀, γ₀', hγ₀'⟩ := exists_lift_of_compactSpace_filtered_mono hcX hX γ₀.val
+    obtain ⟨j₁, γ₁', hγ₁'⟩ := exists_lift_of_compactSpace_filtered_mono hcX hX γ₁.val
     obtain ⟨H⟩ := Quotient.exact hab
     obtain ⟨j₂, H', hH'⟩ := exists_lift_of_compactSpace_filtered_mono hcY hY H.toContinuousMap
     obtain ⟨jx, xj₀, hxj₀⟩ := Types.jointly_surjective_of_isColimit
@@ -243,9 +248,9 @@ theorem weakEquivalence_colimit_map_of_mono {J : Type u} [SmallCategory J] [IsFi
       rw [← toTop.map_comp, cY.w u₂]
       exact congrArg (fun q : C(I × I^(Fin k), |cY.pt|) ↦ q p) hH'
     let l₀ : GenLoop (Fin k) |X.obj j| x' :=
-      ⟨γ₀j, fun t ht ↦ hinjX ((hγ₀j t).trans ((γ₀.2 t ht).trans hx'.symm))⟩
+      ⟨γ₀j, fun t ht ↦ hinjX ((hγ₀j t).trans ((γ₀.property t ht).trans hx'.symm))⟩
     let l₁ : GenLoop (Fin k) |X.obj j| x' :=
-      ⟨γ₁j, fun t ht ↦ hinjX ((hγ₁j t).trans ((γ₁.2 t ht).trans hx'.symm))⟩
+      ⟨γ₁j, fun t ht ↦ hinjX ((hγ₁j t).trans ((γ₁.property t ht).trans hx'.symm))⟩
     have hH_rel : GenLoop.Homotopic
         (GenLoop.map (toTop.map (α.app j)).hom rfl l₀)
         (GenLoop.map (toTop.map (α.app j)).hom rfl l₁) :=
@@ -295,7 +300,7 @@ theorem weakEquivalence_colimit_map_of_mono {J : Type u} [SmallCategory J] [IsFi
         rw [hb]; exact hγ₀j t }⟩
   · intro z
     induction z using Quotient.inductionOn with | h γ =>
-    obtain ⟨j₀, γ', hγ'⟩ := exists_lift_of_compactSpace_filtered_mono hcY hY γ.1
+    obtain ⟨j₀, γ', hγ'⟩ := exists_lift_of_compactSpace_filtered_mono hcY hY γ.val
     obtain ⟨jx, xj₀, hxj₀⟩ := Types.jointly_surjective_of_isColimit
       (isColimitOfPreserves (forget TopCat) htop_colimX) x₀
     let j : J := IsFiltered.max j₀ jx
@@ -316,7 +321,7 @@ theorem weakEquivalence_colimit_map_of_mono {J : Type u} [SmallCategory J] [IsFi
             toTop.map (cY.ι.app j) (toTop.map (α.app j) x') :=
           ConcreteCategory.congr_hom (htop_comm j) x'
         rw [hx'] at hc
-        exact (hγj t).trans ((γ.2 t ht).trans hc))⟩
+        exact (hγj t).trans ((γ.property t ht).trans hc))⟩
     have hαj := (weakEquivalence_iff (α.app j)).1 (hα j)
     obtain ⟨a, ha⟩ := (hαj.bijective k x').2 ⟦lY⟧
     induction a using Quotient.inductionOn with | h lX =>
@@ -387,7 +392,7 @@ theorem weakEquivalence_of_transfiniteComposition_mono
         let coc : Cocone F' :=
           { pt := c.F.obj j
             ι :=
-              { app := fun a ↦ c.F.map (homOfLE a.2.le)
+              { app := fun a ↦ c.F.map (homOfLE a.property.le)
                 naturality := fun _ _ _ ↦ by
                   dsimp [F']
                   rw [Category.comp_id, ← c.F.map_comp]; rfl } }
@@ -395,7 +400,7 @@ theorem weakEquivalence_of_transfiniteComposition_mono
         have _ : Nonempty (Set.Iio j) := ⟨⟨i, hlt⟩⟩
         let _ : IsFiltered (Set.Iio j) := isFilteredOfLinearOrder
         have hmonoF' : ∀ ⦃a b : Set.Iio j⦄ (φ : a ⟶ b), Mono (F'.map φ) := fun a b φ ↦
-          (ih b.1 b.2 a.1 (leOfHom φ)).1
+          (ih b.val b.property a.val (leOfHom φ)).1
         have hm_all : Mono (coc.ι.app ⟨i, hlt⟩) := mono_ι_of_filtered_mono hcoc hmonoF' ⟨i, hlt⟩
         let J' := Set.Ico i j
         have _ : Nonempty J' := ⟨⟨i, le_rfl, hlt⟩⟩
@@ -405,45 +410,45 @@ theorem weakEquivalence_of_transfiniteComposition_mono
         let cocG : Cocone G :=
           { pt := c.F.obj j
             ι :=
-              { app := fun a ↦ c.F.map (homOfLE a.2.2.le)
+              { app := fun a ↦ c.F.map (homOfLE a.property.2.le)
                 naturality := fun _ _ _ ↦ by
                   dsimp [G]; rw [Category.comp_id, ← c.F.map_comp]; rfl } }
         let liftCoc (s : Cocone G) : Cocone F' :=
           { pt := s.pt
             ι :=
               { app := fun a ↦
-                  c.F.map (homOfLE (le_max_right i a.1)) ≫
-                    s.ι.app ⟨max i a.1, le_max_left _ _, max_lt hlt a.2⟩
+                  c.F.map (homOfLE (le_max_right i a.val)) ≫
+                    s.ι.app ⟨max i a.val, le_max_left _ _, max_lt hlt a.property⟩
                 naturality := fun a b u ↦ by
                   dsimp only [F', Functor.comp_obj, Functor.comp_map, Functor.const_obj_obj,
                     Functor.const_obj_map]
                   rw [Category.comp_id, ← Category.assoc, ← c.F.map_comp]
-                  have hmax : max i a.1 ≤ max i b.1 := max_le_max_left i (leOfHom u)
+                  have hmax : max i a.val ≤ max i b.val := max_le_max_left i (leOfHom u)
                   have hw := s.w (homOfLE hmax :
-                    (⟨max i a.1, le_max_left _ _, max_lt hlt a.2⟩ : J') ⟶
-                      ⟨max i b.1, le_max_left _ _, max_lt hlt b.2⟩)
+                    (⟨max i a.val, le_max_left _ _, max_lt hlt a.property⟩ : J') ⟶
+                      ⟨max i b.val, le_max_left _ _, max_lt hlt b.property⟩)
                   dsimp only [G, Functor.comp_map] at hw
                   rw [← hw, ← Category.assoc, ← c.F.map_comp]
                   rfl } }
         have hcocG : IsColimit cocG :=
           { desc := fun s ↦ hcoc.desc (liftCoc s)
             fac := fun s a ↦ by
-              have h := hcoc.fac (liftCoc s) ⟨a.1, a.2.2⟩
+              have h := hcoc.fac (liftCoc s) ⟨a.val, a.property.2⟩
               dsimp only [coc, liftCoc] at h
-              change c.F.map (homOfLE a.2.2.le) ≫ hcoc.desc (liftCoc s) = s.ι.app a
+              change c.F.map (homOfLE a.property.2.le) ≫ hcoc.desc (liftCoc s) = s.ι.app a
               rw [h]
-              have hmax : max i a.1 = a.1 := max_eq_right a.2.1
-              have hpair : (⟨max i a.1, le_max_left _ _, max_lt hlt a.2.2⟩ : J') = a :=
+              have hmax : max i a.val = a.val := max_eq_right a.property.1
+              have hpair : (⟨max i a.val, le_max_left _ _, max_lt hlt a.property.2⟩ : J') = a :=
                 Subtype.ext hmax
               have hcast : ∀ (b : J') (hb : b = a),
-                  c.F.map (homOfLE (by rw [hb] : a.1 ≤ b.1)) ≫ s.ι.app b = s.ι.app a := by
+                  c.F.map (homOfLE (by rw [hb] : a.val ≤ b.val)) ≫ s.ι.app b = s.ι.app a := by
                 rintro b rfl
-                rw [show homOfLE (le_rfl : b.1 ≤ b.1) = 𝟙 b.1 from rfl, c.F.map_id,
+                rw [show homOfLE (le_rfl : b.val ≤ b.val) = 𝟙 b.val from rfl, c.F.map_id,
                   Category.id_comp]
               exact hcast _ hpair
             uniq := fun s m hm ↦ hcoc.uniq (liftCoc s) m fun a ↦ by
               dsimp only [coc, liftCoc]
-              have h1 := hm ⟨max i a.1, le_max_left _ _, max_lt hlt a.2⟩
+              have h1 := hm ⟨max i a.val, le_max_left _ _, max_lt hlt a.property⟩
               dsimp only [cocG] at h1
               rw [← h1, ← Category.assoc, ← c.F.map_comp]
               rfl }
@@ -454,18 +459,18 @@ theorem weakEquivalence_of_transfiniteComposition_mono
         have hcocConst : IsColimit cocConst :=
           { desc := fun s ↦ s.ι.app ⟨i, le_rfl, hlt⟩
             fac := fun s a ↦ by
-              have hw := s.w (homOfLE a.2.1 : (⟨i, le_rfl, hlt⟩ : J') ⟶ a)
+              have hw := s.w (homOfLE a.property.1 : (⟨i, le_rfl, hlt⟩ : J') ⟶ a)
               simpa [Cconst, cocConst] using hw.symm
             uniq := fun s m hm ↦ by simpa [cocConst] using hm ⟨i, le_rfl, hlt⟩ }
         let α : Cconst ⟶ G :=
-          { app := fun a ↦ c.F.map (homOfLE a.2.1)
+          { app := fun a ↦ c.F.map (homOfLE a.property.1)
             naturality := fun _ _ _ ↦ by
               dsimp [Cconst, G]; rw [Category.id_comp, ← c.F.map_comp]; rfl }
         have hw : WeakEquivalence (c.F.map (homOfLE h)) :=
           weakEquivalence_colimit_map_of_mono hcocConst hcocG
             (fun _ _ _ ↦ by dsimp [Cconst]; infer_instance)
-            (fun a b φ ↦ (ih b.1 b.2.2 a.1 (leOfHom φ)).1)
-            α (fun a ↦ (ih a.1 a.2.2 i a.2.1).2)
+            (fun a b φ ↦ (ih b.val b.property.2 a.val (leOfHom φ)).1)
+            α (fun a ↦ (ih a.val a.property.2 i a.property.1).2)
             (c.F.map (homOfLE h))
             (fun _ ↦ by dsimp [cocConst, cocG, α]; rw [Category.id_comp, ← c.F.map_comp]; rfl)
         exact ⟨hm_all, hw⟩
@@ -513,21 +518,21 @@ private abbrev CoprodIdx (α : Type u) : Type u :=
   (Order.succ (Ordinal.type (@WellOrderingRel α))).ToType
 
 private noncomputable def coprodOrdOf {α : Type u} (j : CoprodIdx α) : Ordinal.{u} :=
-  j.toOrd.1
+  j.toOrd.val
 
 private lemma coprodOrdOf_strictMono (α : Type u) : StrictMono (coprodOrdOf (α := α)) :=
   fun _ _ h ↦ (Ordinal.ToType.mk.symm.lt_iff_lt).2 h
 
 private lemma coprodOrdOf_mk {α : Type u}
     (x : Set.Iio (Order.succ (Ordinal.type (@WellOrderingRel α)))) :
-    coprodOrdOf (Ordinal.ToType.mk x) = x.1 := by
+    coprodOrdOf (Ordinal.ToType.mk x) = x.val := by
   dsimp [coprodOrdOf, Ordinal.ToType.toOrd]
   rw [OrderIso.symm_apply_apply]
 
 private lemma coprodOrdOf_top (α : Type u) :
     coprodOrdOf (α := α) ⊤ = Ordinal.type (@WellOrderingRel α) := by
   apply le_antisymm
-  · exact Order.le_of_lt_succ (⊤ : CoprodIdx α).toOrd.2
+  · exact Order.le_of_lt_succ (⊤ : CoprodIdx α).toOrd.property
   · have hle := (coprodOrdOf_strictMono α).monotone
       (le_top : Ordinal.ToType.mk
         (o := Order.succ (Ordinal.type (@WellOrderingRel α)))
@@ -550,7 +555,7 @@ private lemma coprodOrdOf_succ {α : Type u} (j : CoprodIdx α) (hj : ¬ IsMax j
     coprodOrdOf (Order.succ j) = Order.succ (coprodOrdOf j) := by
   have hlt : coprodOrdOf j < Ordinal.type (@WellOrderingRel α) := by
     have hne : j ≠ ⊤ := fun h ↦ hj (h ▸ isMax_top)
-    exact lt_of_le_of_ne (Order.le_of_lt_succ j.toOrd.2)
+    exact lt_of_le_of_ne (Order.le_of_lt_succ j.toOrd.property)
       (fun heq ↦ hne ((coprodOrdOf_strictMono α).injective (heq.trans (coprodOrdOf_top α).symm)))
   apply le_antisymm
   · let k : CoprodIdx α := Ordinal.ToType.mk
@@ -570,45 +575,45 @@ variable {α : Type u} (X₁ X₂ : Discrete α ⥤ C) (φ : X₁ ⟶ X₂) {X :
   (h₁ : ∀ a : α, X₁.obj ⟨a⟩ ⟶ X)
 
 private noncomputable def prefI (j : CoprodIdx α) :
-    (∐ fun p : CoprodPref j ↦ X₁.obj ⟨p.1⟩) ⟶ (∐ fun p : CoprodPref j ↦ X₂.obj ⟨p.1⟩) :=
-  Limits.Sigma.map fun p : CoprodPref j ↦ φ.app ⟨p.1⟩
+    (∐ fun p : CoprodPref j ↦ X₁.obj ⟨p.val⟩) ⟶ (∐ fun p : CoprodPref j ↦ X₂.obj ⟨p.val⟩) :=
+  Limits.Sigma.map fun p : CoprodPref j ↦ φ.app ⟨p.val⟩
 
 private noncomputable def prefH (j : CoprodIdx α) :
-    (∐ fun p : CoprodPref j ↦ X₁.obj ⟨p.1⟩) ⟶ X :=
-  Sigma.desc fun p : CoprodPref j ↦ h₁ p.1
+    (∐ fun p : CoprodPref j ↦ X₁.obj ⟨p.val⟩) ⟶ X :=
+  Sigma.desc fun p : CoprodPref j ↦ h₁ p.val
 
 private noncomputable abbrev prefObj (j : CoprodIdx α) : C :=
   pushout (prefI X₁ X₂ φ j) (prefH X₁ h₁ j)
 
 private noncomputable def prefInclB {j₁ j₂ : CoprodIdx α} (hle : j₁ ≤ j₂) :
-    (∐ fun p : CoprodPref j₁ ↦ X₂.obj ⟨p.1⟩) ⟶ (∐ fun p : CoprodPref j₂ ↦ X₂.obj ⟨p.1⟩) :=
-  Sigma.desc fun p ↦ Sigma.ι (fun q : CoprodPref j₂ ↦ X₂.obj ⟨q.1⟩)
-    ⟨p.1, lt_of_lt_of_le p.2 ((coprodOrdOf_strictMono α).monotone hle)⟩
+    (∐ fun p : CoprodPref j₁ ↦ X₂.obj ⟨p.val⟩) ⟶ (∐ fun p : CoprodPref j₂ ↦ X₂.obj ⟨p.val⟩) :=
+  Sigma.desc fun p ↦ Sigma.ι (fun q : CoprodPref j₂ ↦ X₂.obj ⟨q.val⟩)
+    ⟨p.val, lt_of_lt_of_le p.property ((coprodOrdOf_strictMono α).monotone hle)⟩
 
 private lemma ι_prefI (j : CoprodIdx α) (p : CoprodPref j) :
-    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.1⟩) p ≫ prefI X₁ X₂ φ j =
-      φ.app ⟨p.1⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.1⟩) p :=
+    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.val⟩) p ≫ prefI X₁ X₂ φ j =
+      φ.app ⟨p.val⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.val⟩) p :=
   Limits.Sigma.ι_map _ p
 
 private lemma ι_prefI_assoc (j : CoprodIdx α) (p : CoprodPref j) {Y : C}
-    (g : (∐ fun q : CoprodPref j ↦ X₂.obj ⟨q.1⟩) ⟶ Y) :
-    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.1⟩) p ≫ prefI X₁ X₂ φ j ≫ g =
-      φ.app ⟨p.1⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.1⟩) p ≫ g := by
+    (g : (∐ fun q : CoprodPref j ↦ X₂.obj ⟨q.val⟩) ⟶ Y) :
+    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.val⟩) p ≫ prefI X₁ X₂ φ j ≫ g =
+      φ.app ⟨p.val⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.val⟩) p ≫ g := by
   rw [← Category.assoc, ι_prefI, Category.assoc]
 
 private lemma ι_prefH (j : CoprodIdx α) (p : CoprodPref j) :
-    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.1⟩) p ≫ prefH X₁ h₁ j = h₁ p.1 :=
+    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.val⟩) p ≫ prefH X₁ h₁ j = h₁ p.val :=
   Sigma.ι_comp_desc _ p
 
 private lemma ι_prefH_assoc (j : CoprodIdx α) (p : CoprodPref j) {Y : C} (g : X ⟶ Y) :
-    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.1⟩) p ≫ prefH X₁ h₁ j ≫ g = h₁ p.1 ≫ g := by
+    Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.val⟩) p ≫ prefH X₁ h₁ j ≫ g = h₁ p.val ≫ g := by
   rw [← Category.assoc, ι_prefH]
 
 private lemma pref_condition (j : CoprodIdx α) (p : CoprodPref j) :
-    φ.app ⟨p.1⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.1⟩) p ≫
+    φ.app ⟨p.val⟩ ≫ Sigma.ι (fun q : CoprodPref j ↦ X₂.obj ⟨q.val⟩) p ≫
       pushout.inl (prefI X₁ X₂ φ j) (prefH X₁ h₁ j) =
-    h₁ p.1 ≫ pushout.inr (prefI X₁ X₂ φ j) (prefH X₁ h₁ j) := by
-  have h := congrArg (Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.1⟩) p ≫ ·)
+    h₁ p.val ≫ pushout.inr (prefI X₁ X₂ φ j) (prefH X₁ h₁ j) := by
+  have h := congrArg (Sigma.ι (fun q : CoprodPref j ↦ X₁.obj ⟨q.val⟩) p ≫ ·)
     (pushout.condition (f := prefI X₁ X₂ φ j) (g := prefH X₁ h₁ j))
   rwa [ι_prefI_assoc, ι_prefH_assoc] at h
 
@@ -621,7 +626,7 @@ private noncomputable def prefMap {j₁ j₂ : CoprodIdx α} (hle : j₁ ≤ j�
       apply Sigma.hom_ext; intro p
       rw [ι_prefI_assoc, ι_prefH_assoc, prefInclB, Sigma.ι_comp_desc_assoc]
       exact pref_condition X₁ X₂ φ h₁ j₂
-        ⟨p.1, lt_of_lt_of_le p.2 ((coprodOrdOf_strictMono α).monotone hle)⟩)
+        ⟨p.val, lt_of_lt_of_le p.property ((coprodOrdOf_strictMono α).monotone hle)⟩)
 
 private lemma inl_prefMap {j₁ j₂ : CoprodIdx α} (hle : j₁ ≤ j₂) :
     pushout.inl (prefI X₁ X₂ φ j₁) (prefH X₁ h₁ j₁) ≫ prefMap X₁ X₂ φ h₁ hle =
@@ -657,22 +662,22 @@ private lemma coprodPrefix_isWellOrderContinuous [OrderBot (CoprodIdx α)] :
       have hj_ne : j ≠ ⊥ := fun h ↦ hj.not_isMin (h ▸ isMin_bot)
       let stageOf (p : CoprodPref j) : CoprodIdx α :=
         Ordinal.ToType.mk (o := Order.succ (Ordinal.type (@WellOrderingRel α)))
-          ⟨Ordinal.typein (@WellOrderingRel α) p.1, lt_trans p.2 j.toOrd.2⟩
+          ⟨Ordinal.typein (@WellOrderingRel α) p.val, lt_trans p.property j.toOrd.property⟩
       have hstage_ord (p : CoprodPref j) :
-          coprodOrdOf (stageOf p) = Ordinal.typein (@WellOrderingRel α) p.1 := coprodOrdOf_mk _
+          coprodOrdOf (stageOf p) = Ordinal.typein (@WellOrderingRel α) p.val := coprodOrdOf_mk _
       have hstage_lt (p : CoprodPref j) : stageOf p < j :=
-        (coprodOrdOf_strictMono α).lt_iff_lt.1 ((hstage_ord p).symm ▸ p.2)
+        (coprodOrdOf_strictMono α).lt_iff_lt.1 ((hstage_ord p).symm ▸ p.property)
       have hstage_succ_lt (p : CoprodPref j) : Order.succ (stageOf p) < j :=
         hj.succ_lt (hstage_lt p)
       have hstage_mem (p : CoprodPref j) :
-          Ordinal.typein (@WellOrderingRel α) p.1 < coprodOrdOf (Order.succ (stageOf p)) := by
+          Ordinal.typein (@WellOrderingRel α) p.val < coprodOrdOf (Order.succ (stageOf p)) := by
         rw [coprodOrdOf_succ _ (not_isMax_of_lt (hstage_lt p)), hstage_ord p]
         exact Order.lt_succ _
       refine ⟨{
         desc := fun s ↦ pushout.desc
           (Sigma.desc fun p ↦
-            Sigma.ι (fun q : CoprodPref (Order.succ (stageOf p)) ↦ X₂.obj ⟨q.1⟩)
-              ⟨p.1, hstage_mem p⟩ ≫
+            Sigma.ι (fun q : CoprodPref (Order.succ (stageOf p)) ↦ X₂.obj ⟨q.val⟩)
+              ⟨p.val, hstage_mem p⟩ ≫
               pushout.inl (prefI X₁ X₂ φ (Order.succ (stageOf p)))
                 (prefH X₁ h₁ (Order.succ (stageOf p))) ≫
               s.ι.app ⟨Order.succ (stageOf p), hstage_succ_lt p⟩)
@@ -682,7 +687,7 @@ private lemma coprodPrefix_isWellOrderContinuous [OrderBot (CoprodIdx α)] :
             apply Sigma.hom_ext; intro p
             rw [ι_prefI_assoc, ι_prefH_assoc, Sigma.ι_comp_desc,
               reassoc_of% (pref_condition X₁ X₂ φ h₁ (Order.succ (stageOf p))
-                ⟨p.1, hstage_mem p⟩)]
+                ⟨p.val, hstage_mem p⟩)]
             have hw := s.w (homOfLE (bot_le : (⊥ : CoprodIdx α) ≤ Order.succ (stageOf p)) :
               (⟨⊥, bot_lt_iff_ne_bot.2 hj_ne⟩ : Set.Iio j) ⟶
                 ⟨Order.succ (stageOf p), hstage_succ_lt p⟩)
@@ -692,25 +697,25 @@ private lemma coprodPrefix_isWellOrderContinuous [OrderBot (CoprodIdx α)] :
         fac := fun s a ↦ by
           apply pushout.hom_ext
           · apply Sigma.hom_ext; intro p
-            change Sigma.ι (fun q : CoprodPref a.1 ↦ X₂.obj ⟨q.1⟩) p ≫
-              pushout.inl (prefI X₁ X₂ φ a.1) (prefH X₁ h₁ a.1) ≫
-              prefMap X₁ X₂ φ h₁ a.2.le ≫ _ = _
+            change Sigma.ι (fun q : CoprodPref a.val ↦ X₂.obj ⟨q.val⟩) p ≫
+              pushout.inl (prefI X₁ X₂ φ a.val) (prefH X₁ h₁ a.val) ≫
+              prefMap X₁ X₂ φ h₁ a.property.le ≫ _ = _
             rw [← Category.assoc (pushout.inl _ _), inl_prefMap, Category.assoc,
               pushout.inl_desc, prefInclB, Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
-            let p' : CoprodPref j := ⟨p.1, lt_of_lt_of_le p.2
-              ((coprodOrdOf_strictMono α).monotone a.2.le)⟩
-            have hka : stageOf p' < a.1 :=
-              (coprodOrdOf_strictMono α).lt_iff_lt.1 ((hstage_ord p').symm ▸ p.2)
-            have hska : Order.succ (stageOf p') ≤ a.1 := Order.succ_le_of_lt hka
+            let p' : CoprodPref j := ⟨p.val, lt_of_lt_of_le p.property
+              ((coprodOrdOf_strictMono α).monotone a.property.le)⟩
+            have hka : stageOf p' < a.val :=
+              (coprodOrdOf_strictMono α).lt_iff_lt.1 ((hstage_ord p').symm ▸ p.property)
+            have hska : Order.succ (stageOf p') ≤ a.val := Order.succ_le_of_lt hka
             have hw := s.w (homOfLE hska :
               (⟨Order.succ (stageOf p'), hstage_succ_lt p'⟩ : Set.Iio j) ⟶ a)
             dsimp only [coprodPrefixFunctor, Functor.comp_map] at hw
             rw [← hw, ← Category.assoc (pushout.inl _ _), inl_prefMap,
               ← Category.assoc, prefInclB, Sigma.ι_comp_desc_assoc, Category.assoc]
-          · change pushout.inr (prefI X₁ X₂ φ a.1) (prefH X₁ h₁ a.1) ≫
-              prefMap X₁ X₂ φ h₁ a.2.le ≫ _ = _
+          · change pushout.inr (prefI X₁ X₂ φ a.val) (prefH X₁ h₁ a.val) ≫
+              prefMap X₁ X₂ φ h₁ a.property.le ≫ _ = _
             rw [← Category.assoc, inr_prefMap, pushout.inr_desc]
-            have hw := s.w (homOfLE (bot_le : (⊥ : CoprodIdx α) ≤ a.1) :
+            have hw := s.w (homOfLE (bot_le : (⊥ : CoprodIdx α) ≤ a.val) :
               (⟨⊥, bot_lt_iff_ne_bot.2 hj_ne⟩ : Set.Iio j) ⟶ a)
             dsimp only [coprodPrefixFunctor, Functor.comp_map] at hw
             rw [← hw, ← Category.assoc (pushout.inr _ _), inr_prefMap]
@@ -723,8 +728,8 @@ private lemma coprodPrefix_isWellOrderContinuous [OrderBot (CoprodIdx α)] :
                 s.ι.app ⟨Order.succ (stageOf p), hstage_succ_lt p⟩ :=
               hm ⟨Order.succ (stageOf p), hstage_succ_lt p⟩
             have h2 := congrArg
-              (Sigma.ι (fun q : CoprodPref (Order.succ (stageOf p)) ↦ X₂.obj ⟨q.1⟩)
-                ⟨p.1, hstage_mem p⟩ ≫
+              (Sigma.ι (fun q : CoprodPref (Order.succ (stageOf p)) ↦ X₂.obj ⟨q.val⟩)
+                ⟨p.val, hstage_mem p⟩ ≫
                 pushout.inl (prefI X₁ X₂ φ (Order.succ (stageOf p)))
                   (prefH X₁ h₁ (Order.succ (stageOf p))) ≫ ·) h1
             rw [← Category.assoc (pushout.inl _ _), inl_prefMap,
@@ -744,7 +749,7 @@ private lemma coprodPrefix_step_pushout (P : MorphismProperty C)
   classical
   have hlt_o : coprodOrdOf j < Ordinal.type (@WellOrderingRel α) := by
     have hne : j ≠ ⊤ := fun h ↦ hj (h ▸ isMax_top)
-    exact lt_of_le_of_ne (Order.le_of_lt_succ j.toOrd.2)
+    exact lt_of_le_of_ne (Order.le_of_lt_succ j.toOrd.property)
       (fun heq ↦ hne ((coprodOrdOf_strictMono α).injective (heq.trans (coprodOrdOf_top α).symm)))
   let a₀ : α := Ordinal.enum (@WellOrderingRel α) ⟨coprodOrdOf j, hlt_o⟩
   have ha₀ : Ordinal.typein (@WellOrderingRel α) a₀ = coprodOrdOf j :=
@@ -752,19 +757,19 @@ private lemma coprodPrefix_step_pushout (P : MorphismProperty C)
   have ha₀_lt : Ordinal.typein (@WellOrderingRel α) a₀ < coprodOrdOf (Order.succ j) := by
     rw [ha₀, coprodOrdOf_succ j hj]; exact Order.lt_succ _
   have hpred : ∀ p : CoprodPref (Order.succ j),
-      p.1 = a₀ ∨ Ordinal.typein (@WellOrderingRel α) p.1 < coprodOrdOf j := fun p ↦ by
-    have hle : Ordinal.typein (@WellOrderingRel α) p.1 ≤ coprodOrdOf j :=
-      Order.le_of_lt_succ (coprodOrdOf_succ j hj ▸ p.2)
+      p.val = a₀ ∨ Ordinal.typein (@WellOrderingRel α) p.val < coprodOrdOf j := fun p ↦ by
+    have hle : Ordinal.typein (@WellOrderingRel α) p.val ≤ coprodOrdOf j :=
+      Order.le_of_lt_succ (coprodOrdOf_succ j hj ▸ p.property)
     rcases eq_or_lt_of_le hle with heq | hlt
     · exact Or.inl ((Ordinal.typein_inj (@WellOrderingRel α)).1 (heq.trans ha₀.symm))
     · exact Or.inr hlt
   refine ⟨X₁.obj ⟨a₀⟩, X₂.obj ⟨a₀⟩, φ.app ⟨a₀⟩,
     h₁ a₀ ≫ pushout.inr (prefI X₁ X₂ φ j) (prefH X₁ h₁ j),
-    Sigma.ι (fun q : CoprodPref (Order.succ j) ↦ X₂.obj ⟨q.1⟩) ⟨a₀, ha₀_lt⟩ ≫
+    Sigma.ι (fun q : CoprodPref (Order.succ j) ↦ X₂.obj ⟨q.val⟩) ⟨a₀, ha₀_lt⟩ ≫
       pushout.inl (prefI X₁ X₂ φ (Order.succ j)) (prefH X₁ h₁ (Order.succ j)),
     hφ ⟨a₀⟩, ?_⟩
   have hw : φ.app ⟨a₀⟩ ≫
-      Sigma.ι (fun q : CoprodPref (Order.succ j) ↦ X₂.obj ⟨q.1⟩) ⟨a₀, ha₀_lt⟩ ≫
+      Sigma.ι (fun q : CoprodPref (Order.succ j) ↦ X₂.obj ⟨q.val⟩) ⟨a₀, ha₀_lt⟩ ≫
         pushout.inl (prefI X₁ X₂ φ (Order.succ j)) (prefH X₁ h₁ (Order.succ j)) =
       (h₁ a₀ ≫ pushout.inr (prefI X₁ X₂ φ j) (prefH X₁ h₁ j)) ≫
         (coprodPrefixFunctor X₁ X₂ φ h₁).map (homOfLE (Order.le_succ j)) := by
@@ -775,8 +780,8 @@ private lemma coprodPrefix_step_pushout (P : MorphismProperty C)
     (PushoutCocone.IsColimit.mk hw
       (fun s ↦ pushout.desc
         (Sigma.desc fun q ↦
-          if hq : Ordinal.typein (@WellOrderingRel α) q.1 < coprodOrdOf j then
-            Sigma.ι (fun p : CoprodPref j ↦ X₂.obj ⟨p.1⟩) ⟨q.1, hq⟩ ≫
+          if hq : Ordinal.typein (@WellOrderingRel α) q.val < coprodOrdOf j then
+            Sigma.ι (fun p : CoprodPref j ↦ X₂.obj ⟨p.val⟩) ⟨q.val, hq⟩ ≫
               pushout.inl (prefI X₁ X₂ φ j) (prefH X₁ h₁ j) ≫ s.inr
           else
             eqToHom (by rw [(hpred q).resolve_right hq]) ≫ s.inl)
@@ -784,11 +789,11 @@ private lemma coprodPrefix_step_pushout (P : MorphismProperty C)
         (by
           apply Sigma.hom_ext; intro q
           rw [ι_prefI_assoc, ι_prefH_assoc, Sigma.ι_comp_desc]
-          by_cases hq : Ordinal.typein (@WellOrderingRel α) q.1 < coprodOrdOf j
+          by_cases hq : Ordinal.typein (@WellOrderingRel α) q.val < coprodOrdOf j
           · simp only [hq, ↓reduceDIte]
-            exact (reassoc_of% (pref_condition X₁ X₂ φ h₁ j ⟨q.1, hq⟩)) s.inr
+            exact (reassoc_of% (pref_condition X₁ X₂ φ h₁ j ⟨q.val, hq⟩)) s.inr
           · simp only [hq, ↓reduceDIte]
-            have hqa : q.1 = a₀ := (hpred q).resolve_right hq
+            have hqa : q.val = a₀ := (hpred q).resolve_right hq
             rcases q with ⟨qv, qlt⟩
             dsimp only at hqa ⊢
             subst hqa
@@ -804,24 +809,24 @@ private lemma coprodPrefix_step_pushout (P : MorphismProperty C)
           dsimp only [coprodPrefixFunctor]
           rw [← Category.assoc (pushout.inl _ _), inl_prefMap, Category.assoc, pushout.inl_desc,
             prefInclB, Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
-          simp [p.2]
+          simp [p.property]
         · dsimp only [coprodPrefixFunctor]
           rw [← Category.assoc, inr_prefMap, pushout.inr_desc])
       (fun s m hm₁ hm₂ ↦ by
         apply pushout.hom_ext
         · apply Sigma.hom_ext; intro q
           rw [pushout.inl_desc, Sigma.ι_comp_desc]
-          by_cases hq : Ordinal.typein (@WellOrderingRel α) q.1 < coprodOrdOf j
+          by_cases hq : Ordinal.typein (@WellOrderingRel α) q.val < coprodOrdOf j
           · simp only [hq, ↓reduceDIte]
             have h2 := congrArg
-              (Sigma.ι (fun p : CoprodPref j ↦ X₂.obj ⟨p.1⟩) ⟨q.1, hq⟩ ≫
+              (Sigma.ι (fun p : CoprodPref j ↦ X₂.obj ⟨p.val⟩) ⟨q.val, hq⟩ ≫
                 pushout.inl (prefI X₁ X₂ φ j) (prefH X₁ h₁ j) ≫ ·) hm₂
             dsimp only [coprodPrefixFunctor] at h2
             rw [← Category.assoc (pushout.inl _ _), inl_prefMap,
               ← Category.assoc, prefInclB, Sigma.ι_comp_desc_assoc] at h2
             simpa only [Category.assoc] using h2
           · simp only [hq, ↓reduceDIte]
-            have hqa : q.1 = a₀ := (hpred q).resolve_right hq
+            have hqa : q.val = a₀ := (hpred q).resolve_right hq
             rcases q with ⟨qv, qlt⟩
             dsimp only at hqa ⊢
             subst hqa
@@ -854,7 +859,7 @@ theorem pushouts_coproducts_le_transfiniteCompositions_pushouts (P : MorphismPro
     let _ : OrderBot J := WellFoundedLT.toOrderBot J
     let F : J ⥤ C := coprodPrefixFunctor X₁ X₂ φ h₁
     have hbot_empty : IsEmpty (CoprodPref (α := α) ⊥) := ⟨fun p ↦
-      not_lt_of_ge (bot_le : (0 : Ordinal.{u}) ≤ _) (lt_of_lt_of_eq p.2 (coprodOrdOf_bot α))⟩
+      not_lt_of_ge (bot_le : (0 : Ordinal.{u}) ≤ _) (lt_of_lt_of_eq p.property (coprodOrdOf_bot α))⟩
     let isoBot : prefObj X₁ X₂ φ h₁ ⊥ ≅ X :=
       { hom := pushout.desc (Sigma.desc fun p ↦ hbot_empty.elim p) (𝟙 X)
           (Sigma.hom_ext _ _ fun p ↦ hbot_empty.elim p)
@@ -866,12 +871,12 @@ theorem pushouts_coproducts_le_transfiniteCompositions_pushouts (P : MorphismPro
         inv_hom_id := by simp }
     let isoTop : prefObj X₁ X₂ φ h₁ ⊤ ≅ Y :=
       { hom := pushout.desc
-          (Sigma.desc fun p ↦ c₂.ι.app ⟨p.1⟩ ≫ i_desc)
+          (Sigma.desc fun p ↦ c₂.ι.app ⟨p.val⟩ ≫ i_desc)
           f
           (by
             apply Sigma.hom_ext; intro p
             rw [ι_prefI_assoc, ι_prefH_assoc, Sigma.ι_comp_desc,
-              ← Category.assoc (φ.app ⟨p.1⟩), ← hcomm_i ⟨p.1⟩, Category.assoc, ← hpo.w]
+              ← Category.assoc (φ.app ⟨p.val⟩), ← hcomm_i ⟨p.val⟩, Category.assoc, ← hpo.w]
             exact (Category.assoc _ _ _).symm)
         inv := hpo.desc
           (pushout.inr (prefI X₁ X₂ φ ⊤) (prefH X₁ h₁ ⊤))
@@ -879,7 +884,7 @@ theorem pushouts_coproducts_le_transfiniteCompositions_pushouts (P : MorphismPro
             { pt := prefObj X₁ X₂ φ h₁ ⊤
               ι :=
                 { app := fun a ↦
-                    Sigma.ι (fun p : CoprodPref (α := α) ⊤ ↦ X₂.obj ⟨p.1⟩)
+                    Sigma.ι (fun p : CoprodPref (α := α) ⊤ ↦ X₂.obj ⟨p.val⟩)
                       ⟨a.as, (coprodOrdOf_top α).symm ▸ Ordinal.typein_lt_type _ a.as⟩ ≫
                       pushout.inl (prefI X₁ X₂ φ ⊤) (prefH X₁ h₁ ⊤)
                   naturality := fun a b u ↦ by

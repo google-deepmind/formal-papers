@@ -82,8 +82,8 @@ theorem card_eq_succ_and_interlacedBy_iff {ν lam : YoungDiagram} :
       by_cases hiN : i < N
       · have h0 := hi₀_eq.2 i (Finset.mem_erase.mpr ⟨hi, Finset.mem_range.mpr hiN⟩)
         have hle := (hint i).2; omega
-      · rw [rowLen_eq_zero_of_colLen_le (hνN.trans (not_lt.mp hiN)),
-          rowLen_eq_zero_of_colLen_le (hlamN.trans (not_lt.mp hiN))]
+      · rw [rowLen_eq_zero_iff.mpr (hνN.trans (not_lt.mp hiN)),
+          rowLen_eq_zero_iff.mpr (hlamN.trans (not_lt.mp hiN))]
     have hrow_i₀ : ν.rowLen i₀ = lam.rowLen i₀ + 1 := by have := (hint i₀).2; omega
     have hc : ν.IsCorner (i₀, lam.rowLen i₀) := by
       rw [isCorner_def]
@@ -139,44 +139,44 @@ namespace TauCeti
 /-- Multiplicative hook-length identity for the full `k × m` rectangular Young diagram
 `□_{k, m}`: `f^{□_{k, m}} * ∏_{c ∈ □_{k, m}} h_{□_{k, m}}(c) = (k * m)!`. -/
 theorem standardCount_boxTop_mul_prod_hookLength (k m : ℕ) :
-    standardCount (YoungDiagram.BoxDiagram.boxTop k m).1 *
-      ∏ c ∈ (YoungDiagram.BoxDiagram.boxTop k m).1.cells,
-        (YoungDiagram.BoxDiagram.boxTop k m).1.hookLength c =
+    standardCount (YoungDiagram.BoxDiagram.boxTop k m).val *
+      ∏ c ∈ (YoungDiagram.BoxDiagram.boxTop k m).val.cells,
+        (YoungDiagram.BoxDiagram.boxTop k m).val.hookLength c =
       (k * m).factorial := by
   simpa only [YoungDiagram.BoxDiagram.card_boxTop] using
-    standardCount_mul_prod_hookLength (YoungDiagram.BoxDiagram.boxTop k m).1
+    standardCount_mul_prod_hookLength (YoungDiagram.BoxDiagram.boxTop k m).val
 
 /-- **Schubert's closed factorial identity** for the standard tableau count of the `k × m`
 rectangle `□_{k, m}`:
 `f^{□_{k, m}} * ∏_{i = 0}^{k - 1} (m + i)! = (k * m)! * ∏_{i = 0}^{k - 1} i!`. -/
 theorem standardCount_boxTop_mul_prod_factorial (k m : ℕ) :
-    standardCount (YoungDiagram.BoxDiagram.boxTop k m).1 *
+    standardCount (YoungDiagram.BoxDiagram.boxTop k m).val *
       ∏ i : Fin k, (m + i.val).factorial =
     (k * m).factorial * ∏ i : Fin k, i.val.factorial := by
   have hfrob := standardCount_mul_prod_factorial_betaNumber
-    (YoungDiagram.BoxDiagram.boxTop k m).1 (YoungDiagram.BoxDiagram.boxTop k m).colLen_zero_le
+    (YoungDiagram.BoxDiagram.boxTop k m).val (YoungDiagram.BoxDiagram.boxTop k m).colLen_zero_le
   rw [YoungDiagram.BoxDiagram.card_boxTop] at hfrob
   have hbeta : ∀ i < k,
-      (YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k i = m + (k - 1 - i) := fun i hi ↦ by
+      (YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k i = m + (k - 1 - i) := fun i hi ↦ by
     rw [YoungDiagram.betaNumber_def, YoungDiagram.BoxDiagram.rowLen_boxTop, ite_eq_left hi]
   have hprod_lhs : ∏ i ∈ Finset.range k,
-      ((YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k i).factorial =
+      ((YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k i).factorial =
       ∏ i : Fin k, (m + i.val).factorial := by
     rw [Fin.prod_univ_eq_prod_range (fun i ↦ (m + i).factorial) k,
       ← Finset.prod_range_reflect (fun i ↦ (m + i).factorial) k]
     exact Finset.prod_congr rfl fun i hi ↦
       congrArg Nat.factorial (hbeta i (Finset.mem_range.mp hi))
   have hprod_rhs : ∏ a ∈ Finset.range k, ∏ b ∈ Finset.Ico (a + 1) k,
-      ((YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k a -
-        (YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k b) =
+      ((YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k a -
+        (YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k b) =
       ∏ i : Fin k, i.val.factorial := by
     rw [Fin.prod_univ_eq_prod_range (fun i ↦ i.factorial) k,
       ← Finset.prod_range_reflect (fun i ↦ i.factorial) k]
     refine Finset.prod_congr rfl fun a ha ↦ ?_
     have hak : a < k := Finset.mem_range.mp ha
     rw [show ∏ b ∈ Finset.Ico (a + 1) k,
-        ((YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k a -
-          (YoungDiagram.BoxDiagram.boxTop k m).1.betaNumber k b) =
+        ((YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k a -
+          (YoungDiagram.BoxDiagram.boxTop k m).val.betaNumber k b) =
         ∏ x ∈ Finset.range (k - 1 - a), (x + 1) from
       Finset.prod_bij (fun b _ ↦ b - (a + 1))
         (fun b hb ↦ by rw [Finset.mem_Ico] at hb; exact Finset.mem_range.mpr (by omega))
@@ -190,7 +190,7 @@ theorem standardCount_boxTop_mul_prod_factorial (k m : ℕ) :
 /-- The number of standard Young tableaux of the `2 × m` rectangle `□_{2, m}` equals the `m`-th
 Catalan number `catalan m`. -/
 theorem standardCount_boxTop_two_eq_catalan (m : ℕ) :
-    standardCount (YoungDiagram.BoxDiagram.boxTop 2 m).1 = catalan m := by
+    standardCount (YoungDiagram.BoxDiagram.boxTop 2 m).val = catalan m := by
   have hid := standardCount_boxTop_mul_prod_factorial 2 m
   rw [Fin.prod_univ_two, Fin.prod_univ_two, Fin.val_zero, Fin.val_one, add_zero,
     Nat.factorial_zero, Nat.factorial_one, mul_one, mul_one] at hid
@@ -224,7 +224,7 @@ theorem schubertPluckerDegree_def (R : Type*) [CommRing R] (k m : ℕ) :
 private theorem schurSym_expand {R : Type*} [CommRing R] {k : ℕ}
     (p : symmetricSubalgebra (Fin k) R) :
     p = ∑ μ ∈ ((schurSymBasis R k).repr p).support,
-      (schurSymBasis R k).repr p μ • schurSym R k μ.1 := by
+      (schurSymBasis R k).repr p μ • schurSym R k μ.val := by
   conv_lhs => rw [← (schurSymBasis R k).linearCombination_repr p]
   rw [Finsupp.linearCombination_apply, Finsupp.sum]
   exact Finset.sum_congr rfl fun μ _ ↦ by rw [schurSymBasis_apply]
@@ -239,16 +239,17 @@ private theorem schubertDegree_mk_eq_zero_of_isHomogeneous_ne {R : Type*} [CommR
     schubertDegree R k m (Ideal.Quotient.mk (schubertIdeal R k m) p) = 0 := by
   classical
   set r := (schurSymBasis R k).repr p
-  have hp_eq : p = ∑ μ ∈ r.support, r μ • schurSym R k μ.1 := schurSym_expand p
+  have hp_eq : p = ∑ μ ∈ r.support, r μ • schurSym R k μ.val := schurSym_expand p
   rw [hp_eq, map_sum, map_sum]
   refine Finset.sum_eq_zero fun μ hμ ↦ ?_
   rw [mk_smul_schurSym, map_smul]
-  by_cases hcard : μ.1.card = n
-  · by_cases hrow : μ.1.rowLen 0 ≤ m
-    · let ν : YoungDiagram.BoxDiagram k m := ⟨μ.1, YoungDiagram.fitsInBox_iff.mpr ⟨μ.2, hrow⟩⟩
-      change _ • schubertDegree R k m (schubertClass R k m ν.1) = 0
+  by_cases hcard : μ.val.card = n
+  · by_cases hrow : μ.val.rowLen 0 ≤ m
+    · let ν : YoungDiagram.BoxDiagram k m :=
+        ⟨μ.val, YoungDiagram.fitsInBox_iff.mpr ⟨μ.property, hrow⟩⟩
+      change _ • schubertDegree R k m (schubertClass R k m ν.val) = 0
       have hne_top : ν ≠ YoungDiagram.BoxDiagram.boxTop k m := fun heq ↦ hne <| by
-        have hc := congrArg (fun x : YoungDiagram.BoxDiagram k m ↦ x.1.card) heq
+        have hc := congrArg (fun x : YoungDiagram.BoxDiagram k m ↦ x.val.card) heq
         exact (YoungDiagram.BoxDiagram.card_boxTop k m).symm.trans (hc.symm.trans hcard)
       rw [schubertDegree_schubertClass_boxDiagram, ite_eq_right hne_top, smul_zero]
     · rw [schubertClass_eq_zero_of_not_fitsInBox
@@ -256,41 +257,42 @@ private theorem schubertDegree_mk_eq_zero_of_isHomogeneous_ne {R : Type*} [CommR
   · have hcoeff : r μ = 0 := by
       have hval := congrArg (Subalgebra.val (symmetricSubalgebra (Fin k) R)) hp_eq
       simp only [map_sum, map_smul, Subalgebra.val_apply, coe_schurSym] at hval
-      have hhom := congrArg (homogeneousComponent μ.1.card) hval
+      have hhom := congrArg (homogeneousComponent μ.val.card) hval
       rw [homogeneousComponent_of_mem hp, ite_eq_right hcard, map_sum] at hhom
       have hcomp : ∀ ν : {ν : YoungDiagram // ν.colLen 0 ≤ k},
-          homogeneousComponent μ.1.card (r ν • TauCeti.diagramSchurPoly k R ν.1) =
-            if ν.1.card = μ.1.card then r ν • TauCeti.diagramSchurPoly k R ν.1 else 0 := fun ν ↦ by
-        have hisHom : (r ν • TauCeti.diagramSchurPoly k R ν.1).IsHomogeneous ν.1.card := by
+          homogeneousComponent μ.val.card (r ν • TauCeti.diagramSchurPoly k R ν.val) =
+            if ν.val.card = μ.val.card then r ν • TauCeti.diagramSchurPoly k R ν.val else 0 :=
+                fun ν ↦ by
+        have hisHom : (r ν • TauCeti.diagramSchurPoly k R ν.val).IsHomogeneous ν.val.card := by
           rw [← C_mul']
           simpa using (isHomogeneous_C (Fin k) _).mul TauCeti.isHomogeneous_diagramSchurPoly
         split_ifs with hc
         · exact hc ▸ homogeneousComponent_eq_self hisHom
         · rw [homogeneousComponent_of_mem hisHom, ite_eq_right (Ne.symm hc)]
       simp_rw [hcomp, ← Finset.sum_filter] at hhom
-      have hsym : ∑ ν ∈ r.support.filter (fun ν ↦ ν.1.card = μ.1.card),
-          r ν • schurSym R k ν.1 = 0 := Subtype.ext <| by
+      have hsym : ∑ ν ∈ r.support.filter (fun ν ↦ ν.val.card = μ.val.card),
+          r ν • schurSym R k ν.val = 0 := Subtype.ext <| by
         change (Subalgebra.val (symmetricSubalgebra (Fin k) R)) _ = 0
         rw [map_sum]
         refine (Finset.sum_congr rfl fun ν _ ↦ ?_).trans hhom.symm
         rw [map_smul, Subalgebra.val_apply, coe_schurSym]
       exact (linearIndependent_iff'.mp (schurSymBasis R k).linearIndependent)
-        (r.support.filter (fun ν ↦ ν.1.card = μ.1.card)) (fun ν ↦ r ν)
+        (r.support.filter (fun ν ↦ ν.val.card = μ.val.card)) (fun ν ↦ r ν)
         (by simpa only [schurSymBasis_apply] using hsym) μ (Finset.mem_filter.mpr ⟨hμ, rfl⟩)
     rw [hcoeff, zero_smul]
 
 private theorem map_schubertDegree_of_mk {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (k m : ℕ) (p : symmetricSubalgebra (Fin k) R)
-    (q : symmetricSubalgebra (Fin k) S) (hq : q.1 = MvPolynomial.map f p.1) :
+    (q : symmetricSubalgebra (Fin k) S) (hq : q.val = MvPolynomial.map f p.val) :
     f (schubertDegree R k m (Ideal.Quotient.mk (schubertIdeal R k m) p)) =
       schubertDegree S k m (Ideal.Quotient.mk (schubertIdeal S k m) q) := by
   classical
   set r := (schurSymBasis R k).repr p
-  have hp_eq : p = ∑ μ ∈ r.support, r μ • schurSym R k μ.1 := schurSym_expand p
-  have hmap_eq : q = ∑ μ ∈ r.support, f (r μ) • schurSym S k μ.1 := Subtype.ext <| by
+  have hp_eq : p = ∑ μ ∈ r.support, r μ • schurSym R k μ.val := schurSym_expand p
+  have hmap_eq : q = ∑ μ ∈ r.support, f (r μ) • schurSym S k μ.val := Subtype.ext <| by
     have hval := congrArg (Subalgebra.val (symmetricSubalgebra (Fin k) R)) hp_eq
     simp only [map_sum, map_smul, Subalgebra.val_apply, coe_schurSym] at hval
-    change q.1 = (Subalgebra.val (symmetricSubalgebra (Fin k) S)) _
+    change q.val = (Subalgebra.val (symmetricSubalgebra (Fin k) S)) _
     rw [hq, hval, map_sum, map_sum]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
     rw [← C_mul', map_mul, map_C, TauCeti.map_diagramSchurPoly, map_smul, Subalgebra.val_apply,
@@ -299,10 +301,11 @@ private theorem map_schubertDegree_of_mk {R S : Type*} [CommRing R] [CommRing S]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
   rw [mk_smul_schurSym, mk_smul_schurSym, (schubertDegree R k m).map_smul,
     (schubertDegree S k m).map_smul, smul_eq_mul, smul_eq_mul, map_mul]
-  by_cases hrow : μ.1.rowLen 0 ≤ m
-  · let ν : YoungDiagram.BoxDiagram k m := ⟨μ.1, YoungDiagram.fitsInBox_iff.mpr ⟨μ.2, hrow⟩⟩
-    change f (r μ) * f (schubertDegree R k m (schubertClass R k m ν.1)) =
-      f (r μ) * schubertDegree S k m (schubertClass S k m ν.1)
+  by_cases hrow : μ.val.rowLen 0 ≤ m
+  · let ν : YoungDiagram.BoxDiagram k m :=
+      ⟨μ.val, YoungDiagram.fitsInBox_iff.mpr ⟨μ.property, hrow⟩⟩
+    change f (r μ) * f (schubertDegree R k m (schubertClass R k m ν.val)) =
+      f (r μ) * schubertDegree S k m (schubertClass S k m ν.val)
     rw [schubertDegree_schubertClass_boxDiagram, schubertDegree_schubertClass_boxDiagram]
     split_ifs <;> simp
   · rw [schubertClass_eq_zero_of_not_fitsInBox
@@ -353,7 +356,7 @@ theorem coe_fanoSymPowerPoly (R : Type*) [CommRing R] (d : ℕ) :
 /-- Symmetry of `P_d(x_0, x_1)` under every permutation of `Fin 2`. -/
 theorem rename_coe_fanoSymPowerPoly (R : Type*) [CommRing R] (d : ℕ) (e : Equiv.Perm (Fin 2)) :
     rename e (fanoSymPowerPoly R d : MvPolynomial (Fin 2) R) = fanoSymPowerPoly R d :=
-  ((mem_symmetricSubalgebra _).mp (fanoSymPowerPoly R d).2) e
+  ((mem_symmetricSubalgebra _).mp (fanoSymPowerPoly R d).property) e
 
 /-- `P_d(x_0, x_1)` is homogeneous of total degree `d + 1`. -/
 theorem isHomogeneous_coe_fanoSymPowerPoly (R : Type*) [CommRing R] (d : ℕ) :
@@ -419,14 +422,14 @@ special hyperplane class `σ_1` expands in the Schubert basis as
 `σ_1^n = ∑_{ν ∈ ℬ(k, m), |ν| = n} f^ν • σ_ν`. -/
 theorem specialSchubertClass_one_pow (R : Type*) [CommRing R] (k m n : ℕ) :
     specialSchubertClass R k m 1 ^ n =
-      ∑ ν ∈ Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = n),
-        (TauCeti.standardCount ν.1 : R) • schubertClass R k m ν.1 := by
+      ∑ ν ∈ Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = n),
+        (TauCeti.standardCount ν.val : R) • schubertClass R k m ν.val := by
   classical
   induction n with
   | zero =>
     rw [pow_zero]
     let botBox : YoungDiagram.BoxDiagram k m := ⟨⊥, YoungDiagram.fitsInBox_bot k m⟩
-    have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = 0) =
+    have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = 0) =
         {botBox} := Finset.ext fun ν ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       exact ⟨fun h0 ↦ Subtype.ext (YoungDiagram.ext (Finset.card_eq_zero.mp h0)),
@@ -441,44 +444,45 @@ theorem specialSchubertClass_one_pow (R : Type*) [CommRing R] (k m n : ℕ) :
   | succ n ih =>
     rw [pow_succ', ih, Finset.mul_sum]
     have hstep : ∀ lam ∈ Finset.univ.filter
-          (fun lam : YoungDiagram.BoxDiagram k m ↦ lam.1.card = n),
+          (fun lam : YoungDiagram.BoxDiagram k m ↦ lam.val.card = n),
         specialSchubertClass R k m 1 *
-          ((TauCeti.standardCount lam.1 : R) • schubertClass R k m lam.1) =
+          ((TauCeti.standardCount lam.val : R) • schubertClass R k m lam.val) =
         ∑ ν ∈ Finset.univ.filter
-            (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = n + 1 ∧ ν.1.InterlacedBy lam.1),
-          (TauCeti.standardCount lam.1 : R) • schubertClass R k m ν.1 := fun lam hlam ↦ by
+            (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = n + 1 ∧ ν.val.InterlacedBy lam.val),
+          (TauCeti.standardCount lam.val : R) • schubertClass R k m ν.val := fun lam hlam ↦ by
       rw [mul_smul_comm, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl,
         specialSchubertClass_mul_schubertClass R 1 lam, Finset.smul_sum]
       exact Finset.sum_congr (Finset.ext fun ν ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, (Finset.mem_filter.mp hlam).2])
         fun _ _ ↦ rfl
     rw [Finset.sum_congr rfl hstep]
-    let L := Finset.univ.filter (fun lam : YoungDiagram.BoxDiagram k m ↦ lam.1.card = n)
-    let Nset := Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = n + 1)
+    let L := Finset.univ.filter (fun lam : YoungDiagram.BoxDiagram k m ↦ lam.val.card = n)
+    let Nset := Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = n + 1)
     have hcomm : ∑ lam ∈ L, ∑ ν ∈ Finset.univ.filter
-          (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = n + 1 ∧ ν.1.InterlacedBy lam.1),
-          (TauCeti.standardCount lam.1 : R) • schubertClass R k m ν.1 =
-        ∑ ν ∈ Nset, ∑ lam ∈ L.filter (fun lam ↦ ν.1.InterlacedBy lam.1),
-          (TauCeti.standardCount lam.1 : R) • schubertClass R k m ν.1 := by
+          (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = n + 1 ∧ ν.val.InterlacedBy lam.val),
+          (TauCeti.standardCount lam.val : R) • schubertClass R k m ν.val =
+        ∑ ν ∈ Nset, ∑ lam ∈ L.filter (fun lam ↦ ν.val.InterlacedBy lam.val),
+          (TauCeti.standardCount lam.val : R) • schubertClass R k m ν.val := by
       trans ∑ lam ∈ L, ∑ ν ∈ Nset,
-        if ν.1.InterlacedBy lam.1 then
-          (TauCeti.standardCount lam.1 : R) • schubertClass R k m ν.1
+        if ν.val.InterlacedBy lam.val then
+          (TauCeti.standardCount lam.val : R) • schubertClass R k m ν.val
         else 0
       · refine Finset.sum_congr rfl fun lam _ ↦ ?_
         rw [← Finset.sum_filter, Finset.filter_filter]
       · rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun ν _ ↦ (Finset.sum_filter _ _).symm
-    rw [Finset.filter_congr_decidable (p := fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = n + 1),
-      Finset.filter_congr_decidable (p := fun lam : YoungDiagram.BoxDiagram k m ↦ lam.1.card = n)]
+    rw [Finset.filter_congr_decidable (p :=
+        fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = n + 1),
+      Finset.filter_congr_decidable (p := fun lam : YoungDiagram.BoxDiagram k m ↦ lam.val.card = n)]
     change ∑ lam ∈ L, _ = ∑ ν ∈ Nset, _
     rw [hcomm]
     refine Finset.sum_congr rfl fun ν hν ↦ ?_
-    have hcard_ν : ν.1.card = n + 1 := (Finset.mem_filter.mp hν).2
+    have hcard_ν : ν.val.card = n + 1 := (Finset.mem_filter.mp hν).2
     rw [← Finset.sum_smul]
     congr 1
-    rw [TauCeti.standardCount_eq_sum_corners (by omega : 0 < ν.1.card), Nat.cast_sum]
+    rw [TauCeti.standardCount_eq_sum_corners (by omega : 0 < ν.val.card), Nat.cast_sum]
     symm
-    refine Finset.sum_bij (fun c _ ↦ ⟨ν.1.erase c, YoungDiagram.fitsInBox_erase ν.2 c⟩)
+    refine Finset.sum_bij (fun c _ ↦ ⟨ν.val.erase c, YoungDiagram.fitsInBox_erase ν.property c⟩)
       (fun c hc ↦ ?_) (fun c₁ hc₁ c₂ hc₂ heq ↦ ?_) (fun lam hlam ↦ ?_) (fun _ _ ↦ rfl)
     · have hpair :=
         YoungDiagram.card_eq_succ_and_interlacedBy_iff.mpr ⟨c, YoungDiagram.mem_corners.mp hc, rfl⟩
@@ -491,7 +495,7 @@ theorem specialSchubertClass_one_pow (R : Type*) [CommRing R] (k m n : ℕ) :
         ⟨YoungDiagram.mem_corners.mp hc₁, rfl⟩
         ⟨YoungDiagram.mem_corners.mp hc₂, (congrArg Subtype.val heq).symm⟩)
     · obtain ⟨hlamL, hint⟩ := Finset.mem_filter.mp hlam
-      have hcard_lam : lam.1.card = n := (Finset.mem_filter.mp hlamL).2
+      have hcard_lam : lam.val.card = n := (Finset.mem_filter.mp hlamL).2
       obtain ⟨c, hc, herase⟩ :=
         YoungDiagram.card_eq_succ_and_interlacedBy_iff.mp ⟨by omega, hint⟩
       exact ⟨c, YoungDiagram.mem_corners.mpr hc, Subtype.ext herase⟩
@@ -502,19 +506,20 @@ theorem specialSchubertClass_one_pow_eq_zero {R : Type*} [CommRing R] {k m n : �
     specialSchubertClass R k m 1 ^ n = 0 := by
   rw [specialSchubertClass_one_pow]
   refine Finset.sum_eq_zero fun ν hν ↦ ?_
-  have hcard : ν.1.card = n := (Finset.mem_filter.mp hν).2
-  have hle : ν.1.card ≤ k * m := by
+  have hcard : ν.val.card = n := (Finset.mem_filter.mp hν).2
+  have hle : ν.val.card ≤ k * m := by
     simpa only [YoungDiagram.card, YoungDiagram.BoxDiagram.card_boxTop] using
-      Finset.card_le_card (ν.le_boxTop : ν.1.cells ⊆ (YoungDiagram.BoxDiagram.boxTop k m).1.cells)
+      Finset.card_le_card (ν.le_boxTop : ν.val.cells ⊆
+          (YoungDiagram.BoxDiagram.boxTop k m).val.cells)
   omega
 
 /-- At the top codimension `n = k * m`, `σ_1^{k m} = f^{□_{k, m}} • σ_{□_{k, m}}`. -/
 theorem specialSchubertClass_one_pow_top (R : Type*) [CommRing R] (k m : ℕ) :
     specialSchubertClass R k m 1 ^ (k * m) =
-      (TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k m).1 : R) •
-        schubertClass R k m (YoungDiagram.BoxDiagram.boxTop k m).1 := by
+      (TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k m).val : R) •
+        schubertClass R k m (YoungDiagram.BoxDiagram.boxTop k m).val := by
   rw [specialSchubertClass_one_pow]
-  have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.1.card = k * m) =
+  have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram k m ↦ ν.val.card = k * m) =
       {YoungDiagram.BoxDiagram.boxTop k m} := Finset.ext fun ν ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     exact ⟨fun hcard ↦ Subtype.ext (YoungDiagram.ext (Finset.eq_of_subset_of_card_le ν.le_boxTop
@@ -527,7 +532,7 @@ theorem specialSchubertClass_one_pow_top (R : Type*) [CommRing R] (k m : ℕ) :
 equals the standard Young tableau count `f^{□_{k, m}}` cast into `R`. -/
 theorem schubertPluckerDegree_eq_standardCount_boxTop (R : Type*) [CommRing R] (k m : ℕ) :
     schubertPluckerDegree R k m =
-      (TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k m).1 : R) := by
+      (TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k m).val : R) := by
   rw [schubertPluckerDegree_def, specialSchubertClass_one_pow_top, map_smul,
     schubertDegree_schubertClass_boxDiagram, ite_eq_left rfl, smul_eq_mul, mul_one]
 
@@ -547,7 +552,7 @@ theorem schubertPluckerDegree_zero_right (R : Type*) [CommRing R] (k : ℕ) :
   rw [schubertPluckerDegree_eq_standardCount_boxTop]
   have hid := TauCeti.standardCount_boxTop_mul_prod_factorial k 0
   simp only [zero_add, mul_zero, Nat.factorial_zero, one_mul] at hid
-  have h1 : TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k 0).1 = 1 :=
+  have h1 : TauCeti.standardCount (YoungDiagram.BoxDiagram.boxTop k 0).val = 1 :=
     Nat.eq_of_mul_eq_mul_right (Finset.prod_pos fun i _ ↦ i.val.factorial_pos)
       (hid.trans (one_mul _).symm)
   rw [h1, Nat.cast_one]
@@ -609,7 +614,7 @@ private theorem eq_diagPair_of_rowLen {μ : YoungDiagram} {a b : ℕ} (hab : b �
       · rw [rowLen_diagPair_zero, h0]
       · obtain rfl : i = 1 := by omega
         rw [rowLen_diagPair_one, h1]
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol.trans hi), rowLen_diagPair_of_le _ _ _ hi]
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hcol.trans hi), rowLen_diagPair_of_le _ _ _ hi]
 
 private theorem card_diagPair (a b : ℕ) (hab : b ≤ a) :
     (diagPair a b hab).card = a + b := by
@@ -618,7 +623,7 @@ private theorem card_diagPair (a b : ℕ) (hab : b ≤ a) :
     rowLen_diagPair_zero, rowLen_diagPair_one, zero_add]
 
 private theorem diagPair_eq_boxTop (m : ℕ) :
-    diagPair m m le_rfl = (YoungDiagram.BoxDiagram.boxTop 2 m).1 :=
+    diagPair m m le_rfl = (YoungDiagram.BoxDiagram.boxTop 2 m).val :=
   (eq_diagPair_of_rowLen le_rfl (YoungDiagram.BoxDiagram.boxTop 2 m).colLen_zero_le
     (by rw [YoungDiagram.BoxDiagram.rowLen_boxTop]; simp)
     (by rw [YoungDiagram.BoxDiagram.rowLen_boxTop]; simp)).symm
@@ -695,7 +700,7 @@ private theorem esymmTwoSym_mul_schurSym {R : Type*} [CommRing R] {μ : YoungDia
       · obtain rfl : i = 1 := by omega
         rw [rowLen_diagPair_one]; omega
     · rw [rowLen_diagPair_of_le _ _ _ hi,
-        YoungDiagram.rowLen_eq_zero_of_colLen_le (hcol.trans hi)]; omega
+        YoungDiagram.rowLen_eq_zero_iff.mpr (hcol.trans hi)]; omega
   rw [Finset.filter_congr_decidable,
     ← Finset.add_sum_erase _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ p₀, hp₀_strip⟩)]
   have hrest : ∑ p ∈ (Finset.univ.filter
@@ -770,7 +775,7 @@ private theorem specialSchubertClass_two_sq {R : Type*} [CommRing R] {m : ℕ} (
   rw [specialSchubertClass_one_pow]
   let ν₁ := boxDiagPair (Nat.zero_le 2) hm
   let ν₂ := boxDiagPair le_rfl (by omega : 1 ≤ m)
-  have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram 2 m ↦ ν.1.card = 2) =
+  have hfilt : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram 2 m ↦ ν.val.card = 2) =
       {ν₁, ν₂} := Finset.ext fun ν ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton]
@@ -778,16 +783,16 @@ private theorem specialSchubertClass_two_sq {R : Type*} [CommRing R] {m : ℕ} (
       rintro (rfl | rfl)
       · exact card_diagPair 2 0 (Nat.zero_le 2)
       · exact card_diagPair 1 1 le_rfl⟩
-    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.1 ν.colLen_zero_le
+    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.val ν.colLen_zero_le
     rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero] at hsum
-    have hanti := ν.1.rowLen_anti 0 1 (Nat.zero_le 1)
-    rcases eq_or_ne (ν.1.rowLen 1) 0 with h1 | h1
+    have hanti := ν.val.rowLen_anti 0 1 (Nat.zero_le 1)
+    rcases eq_or_ne (ν.val.rowLen 1) 0 with h1 | h1
     · exact Or.inl (Subtype.ext
         (eq_diagPair_of_rowLen (Nat.zero_le 2) ν.colLen_zero_le (by omega) h1))
     · exact Or.inr (Subtype.ext
         (eq_diagPair_of_rowLen le_rfl ν.colLen_zero_le (by omega) (by omega)))
   have hne : ν₁ ≠ ν₂ := fun heq ↦ by
-    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.1.rowLen 0) heq
+    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 2 m ↦ x.val.rowLen 0) heq
     dsimp [ν₁, ν₂, boxDiagPair] at hr; rw [rowLen_diagPair_zero, rowLen_diagPair_zero] at hr; omega
   rw [Finset.filter_congr_decidable, hfilt, Finset.sum_pair hne]
   dsimp [ν₁, ν₂, boxDiagPair]
@@ -796,7 +801,7 @@ private theorem specialSchubertClass_two_sq {R : Type*} [CommRing R] {m : ℕ} (
 /-- For `m = 1` and `d = 1` (lines on a line in `ℙ^2`), the Fano line-incidence class equals the
 top rectangular Schubert class `σ_{□_{2, 1}}`. -/
 theorem fanoLineClass_one_one (R : Type*) [CommRing R] :
-    fanoLineClass R 1 1 = schubertClass R 2 1 (YoungDiagram.BoxDiagram.boxTop 2 1).1 := by
+    fanoLineClass R 1 1 = schubertClass R 2 1 (YoungDiagram.BoxDiagram.boxTop 2 1).val := by
   have hfano : fanoSymPowerPoly R 1 = esymmTwoSym R := Subtype.ext <| by
     rw [coe_fanoSymPowerPoly, coe_esymmTwoSym, Fin.prod_univ_two]
     simp only [Fin.val_zero, Fin.val_one, Nat.sub_zero, Nat.sub_self, Nat.cast_one, Nat.cast_zero,
@@ -814,7 +819,7 @@ theorem fanoLineCount_one_one (R : Type*) [CommRing R] :
 `γ_{2, 3}(R) = 27 • σ_{□_{2, 2}}`. -/
 theorem fanoLineClass_two_three (R : Type*) [CommRing R] :
     fanoLineClass R 2 3 =
-      (27 : R) • schubertClass R 2 2 (YoungDiagram.BoxDiagram.boxTop 2 2).1 := by
+      (27 : R) • schubertClass R 2 2 (YoungDiagram.BoxDiagram.boxTop 2 2).val := by
   have hfano : fanoSymPowerPoly R 3 =
       (18 : R) • (hsymmSym R 2 1 ^ 2 * esymmTwoSym R) + (9 : R) • (esymmTwoSym R ^ 2) :=
     Subtype.ext <| by
@@ -844,7 +849,7 @@ theorem fanoLineCount_two_three (R : Type*) [CommRing R] :
 `γ_{3, 5}(R) = 2875 • σ_{□_{2, 3}}`. -/
 theorem fanoLineClass_three_five (R : Type*) [CommRing R] :
     fanoLineClass R 3 5 =
-      (2875 : R) • schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).1 := by
+      (2875 : R) • schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).val := by
   classical
   have hfano : fanoSymPowerPoly R 5 =
       (600 : R) • (hsymmSym R 2 1 ^ 4 * esymmTwoSym R) +
@@ -862,7 +867,7 @@ theorem fanoLineClass_three_five (R : Type*) [CommRing R] :
     Ideal.Quotient.mkₐ_eq_mk, ← specialSchubertClass_def, ← esymmTwoClass]
   let w₁ := boxDiagPair (by omega : 1 ≤ 3) (le_rfl : 3 ≤ 3)
   let w₂ := boxDiagPair le_rfl (by omega : 2 ≤ 3)
-  have hfilt4 : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram 2 3 ↦ ν.1.card = 4) =
+  have hfilt4 : Finset.univ.filter (fun ν : YoungDiagram.BoxDiagram 2 3 ↦ ν.val.card = 4) =
       {w₁, w₂} := Finset.ext fun ν ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton]
@@ -870,20 +875,20 @@ theorem fanoLineClass_three_five (R : Type*) [CommRing R] :
       rintro (rfl | rfl)
       · exact card_diagPair 3 1 (by omega)
       · exact card_diagPair 2 2 le_rfl⟩
-    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.1 ν.colLen_zero_le
+    have hsum := YoungDiagram.card_eq_sum_range_rowLen ν.val ν.colLen_zero_le
     rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero] at hsum
-    have hle0 : ν.1.rowLen 0 ≤ 3 := ν.rowLen_le 0
-    have hanti := ν.1.rowLen_anti 0 1 (Nat.zero_le 1)
-    rcases eq_or_ne (ν.1.rowLen 1) 1 with h1 | h1
+    have hle0 : ν.val.rowLen 0 ≤ 3 := ν.rowLen_le 0
+    have hanti := ν.val.rowLen_anti 0 1 (Nat.zero_le 1)
+    rcases eq_or_ne (ν.val.rowLen 1) 1 with h1 | h1
     · exact Or.inl (Subtype.ext
         (eq_diagPair_of_rowLen (by omega) ν.colLen_zero_le (by omega) h1))
     · exact Or.inr (Subtype.ext
         (eq_diagPair_of_rowLen le_rfl ν.colLen_zero_le (by omega) (by omega)))
   have hne4 : w₁ ≠ w₂ := fun heq ↦ by
-    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 2 3 ↦ x.1.rowLen 0) heq
+    have hr := congrArg (fun x : YoungDiagram.BoxDiagram 2 3 ↦ x.val.rowLen 0) heq
     dsimp [w₁, w₂, boxDiagPair] at hr; rw [rowLen_diagPair_zero, rowLen_diagPair_zero] at hr; omega
   have hpow4 : specialSchubertClass R 2 3 1 ^ 4 * esymmTwoClass R 3 =
-      (2 : R) • schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).1 := by
+      (2 : R) • schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).val := by
     rw [specialSchubertClass_one_pow, Finset.filter_congr_decidable, hfilt4, Finset.sum_pair hne4,
       add_mul, smul_mul_assoc, smul_mul_assoc]
     dsimp [w₁, w₂, boxDiagPair]
@@ -891,13 +896,13 @@ theorem fanoLineClass_three_five (R : Type*) [CommRing R] :
       std_diagPair_two_two, Nat.cast_ofNat, schubertClass_diagPair_eq_zero (by omega) (by omega),
       smul_zero, zero_add, diagPair_eq_boxTop]
   have hpow2 : specialSchubertClass R 2 3 1 ^ 2 * esymmTwoClass R 3 ^ 2 =
-      schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).1 := by
+      schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).val := by
     rw [specialSchubertClass_two_sq (by omega), sq, ← mul_assoc, add_mul,
       schubertClass_diagPair_mul_esymmTwoClass, schubertClass_diagPair_mul_esymmTwoClass, add_mul,
       schubertClass_diagPair_mul_esymmTwoClass, schubertClass_diagPair_mul_esymmTwoClass,
       schubertClass_diagPair_eq_zero (by omega) (by omega), zero_add, diagPair_eq_boxTop]
   have he2_cube : esymmTwoClass R 3 ^ 3 =
-      schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).1 := by
+      schubertClass R 2 3 (YoungDiagram.BoxDiagram.boxTop 2 3).val := by
     rw [show esymmTwoClass R 3 ^ 3 = esymmTwoClass R 3 * esymmTwoClass R 3 * esymmTwoClass R 3 by
       ring]
     nth_rw 1 [esymmTwoClass_eq]

@@ -46,9 +46,14 @@ for Lipschitz stochastic differential equations:
 * Mao (2007), *Stochastic Differential Equations and Applications* (2nd ed., Woodhead Publishing),
   Chapter 2, Sections 2.2–2.3, Theorems 2.3.1–2.3.2; Kloeden & Platen (1992), *Numerical Solution
   of Stochastic Differential Equations* (Springer), Chapter 4, Section 4.5, Theorem 4.5.3
-  (`\label{sec:prob-mbsde}`, `\label{def:prob-mbsde-multi-ito}`,
-  `\label{prop:prob-mbsde-unique-driver}`, `\label{thm:prob-mbsde-pathwise-uniqueness}`,
-  `\label{thm:prob-mbsde-strong-existence}`).
+  (
+
+ ).
+
+## References
+
+* Andras Balogh, Tamer Oraby, *Stochastic games of parental vaccination decision making and
+  bounded rationality*, arXiv:2411.05369 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,9 @@ theorem isMultiBrownianItoProcess_iff :
         (∀ i : ι, X i ≡ᵐ[P] fun t ω ↦
           X i 0 ω + (∫ s in Ioc 0 t, b i s ω ∂nnvolume) +
             ∑ j : κ, (hW j).localItoIntegral (σ i j) t ω) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.isFilteredPreBrownian, h.ae_continuous_W, h.isStronglyPredictable_X,
+      h.ae_continuous_X, h.stronglyPredictable_drift, h.ae_integrableOn_drift,
+          h.locallyBrownianIntegrable_diff, h.eq_indist⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 private lemma ae_sum_localItoIntegral_eq_single (hW : ∀ j : κ, IsFilteredPreBrownianReal ℱ (W j) P)
@@ -272,14 +279,6 @@ private lemma IsItoProcess.isBrownianItoProcess {Ω : Type*} {mΩ : MeasurableSp
     with ω h1 h2
   rw [h1 t, h2 t, timeMeasure_def, nnvolume_def]
 
-private lemma memLp_timeMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
-    (hH : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
-    MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) := by
-  have heq : (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) = timeMeasure T := by
-    rw [NNReal.comap_volume_restrict_Ioc, timeMeasure_def]
-  simpa only [heq] using hH.memLp T
-
 private lemma denseRange_rat_toNNReal : DenseRange (fun q : ℚ ↦ Real.toNNReal (q : ℝ)) := by
   rw [Metric.denseRange_iff]; intro t ε hε
   obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_add_of_pos_right (t : ℝ) hε)
@@ -427,7 +426,7 @@ theorem pathwise_uniqueness_of_lipschitzOn
       have ht_coe : (t : ℝ) = r := Real.coe_toNNReal r hr.1
       have hμ_int_p (i : ι) : Integrable (fun p : ℝ≥0 × Ω ↦ μ₂ i p.1 p.2)
           ((timeMeasure t).prod P) :=
-        (memLp_timeMeasure (hZ2_bi i).brownianIntegrable_drift t).integrable one_le_two
+        ((hZ2_bi i).brownianIntegrable_drift.memLp_timeMeasure t).integrable one_le_two
       have h_eq_i (i : ι) : ∫ ω, (Z i t ω) ^ 2 ∂P = ∫ s, (∫ ω, μ₂ i s ω ∂P) ∂(timeMeasure t) := by
         have h1 := (hZ2_bi i).integral_eq (hZ2_ito i).ae_continuous_W t
         have hz0 : (fun ω ↦ (Z i 0 ω) ^ 2) =ᵐ[P] fun _ ↦ (0 : ℝ) :=
@@ -616,7 +615,7 @@ theorem exists_strong_solution_of_lipschitz [IsProbabilityMeasure P]
       have hM_sq (g : ℝ≥0 → Ω → ℝ) (hg : BrownianIntegrable ℱ P g)
           (h_le : ∀ s ω, |g s ω| ≤ M) :
           ∫ p, (g p.1 p.2) ^ 2 ∂((timeMeasure T).prod P) ≤ (M : ℝ) ^ 2 * (T : ℝ) :=
-        (integral_mono_ae (memLp_timeMeasure hg T).integrable_sq (integrable_const ((M : ℝ) ^ 2))
+        (integral_mono_ae (hg.memLp_timeMeasure T).integrable_sq (integrable_const ((M : ℝ) ^ 2))
           (.of_forall fun p ↦ by
             change (g p.1 p.2) ^ 2 ≤ (M : ℝ) ^ 2
             rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (h_le p.1 p.2) 2)).trans_eq
@@ -644,7 +643,7 @@ theorem exists_strong_solution_of_lipschitz [IsProbabilityMeasure P]
           (hLip_g : ∀ (s : ℝ≥0) (ω : Ω), (g s ω) ^ 2 ≤ (L : ℝ) * ∑ j : ι, (Δ k j s ω) ^ 2) :
           ∫ p, (g p.1 p.2) ^ 2 ∂((timeMeasure t).prod P) ≤ (L : ℝ) * ∫ s in Ioc 0 r, D k s := by
         have hint_lhs : Integrable (fun p : ℝ≥0 × Ω ↦ (g p.1 p.2) ^ 2) ((timeMeasure t).prod P) :=
-          (memLp_timeMeasure hg t).integrable_sq
+          (hg.memLp_timeMeasure t).integrable_sq
         rw [integral_prod _ hint_lhs, show ∫ s in Ioc 0 r, D k s =
           ∫ s : ℝ≥0, D k (s : ℝ) ∂(timeMeasure t) by
             rw [← ht_coe, ← map_coe_timeMeasure t,
@@ -856,7 +855,7 @@ theorem exists_strong_solution_of_lipschitz [IsProbabilityMeasure P]
         simpa using tendsto_integral_of_dominated_convergence
           (F := fun n (p : ℝ≥0 × Ω) ↦ ((σn n i - σX i) p.1 p.2) ^ 2)
           (f := fun _ ↦ (0 : ℝ)) (bound := fun _ ↦ (2 * (M : ℝ)) ^ 2)
-          (fun n ↦ (memLp_timeMeasure (hσ_diff_bi n i) t).integrable_sq.aestronglyMeasurable)
+          (fun n ↦ ((hσ_diff_bi n i).memLp_timeMeasure t).integrable_sq.aestronglyMeasurable)
           (integrable_const _)
           (fun n ↦ .of_forall fun p ↦ by
             rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]

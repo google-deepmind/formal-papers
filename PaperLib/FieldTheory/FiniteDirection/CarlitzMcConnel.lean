@@ -58,9 +58,14 @@ determined directions lie in a multiplicative subgroup of $d$-th powers:
   McConnel (1963) theorem.
 * `FiniteField.witness_carlitzMcConnel_galoisField_three_two`,
   `FiniteField.witness_cube_zmod_five`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Bence Csajbók, *Extending a result of Carlitz and McConnel to polynomials which are not
+  permutations*, arXiv:2409.04045 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -74,6 +79,7 @@ variable {F : Type*} [Field F]
 
 /-- The set of nonzero multiplicative inverses of nonzero elements of `A : Set F`, faithfully
 excluding `0⁻¹ = 0`. -/
+@[expose]
 def nonzeroInvSet (A : Set F) : Set F :=
   {x : F | x ≠ 0 ∧ x⁻¹ ∈ A}
 
@@ -193,6 +199,7 @@ end NonzeroInvSet
 section PowSet
 
 /-- The set `{x ^ d | x : F, x ≠ 0}` of nonzero `d`-th powers in a field `F`. -/
+@[expose]
 def powSet (F : Type*) [Field F] (d : ℕ) : Set F :=
   {y : F | ∃ x : F, x ≠ 0 ∧ x ^ d = y}
 
@@ -832,7 +839,8 @@ theorem witness_carlitzMcConnel_galoisField_three_two :
     have hne : x - y ≠ 0 := sub_ne_zero.mpr hxy
     rw [← hsub3, pow_succ (x - y) 2, mul_div_cancel_right₀ _ hne]
 
-local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+/-- Local primality witness `Fact (Nat.Prime 5)` for the `ZMod 5` field instance. -/
+local instance instFactPrimeFiveCarlitzMcConnel : Fact (Nat.Prime 5) := ⟨by decide⟩
 
 /-- Sharpness / negative witness on `ZMod 5`: the cubing map `x ↦ x ^ 3` is a permutation,
 is not of the form `a * x ^ (5 ^ k) + b`, and has

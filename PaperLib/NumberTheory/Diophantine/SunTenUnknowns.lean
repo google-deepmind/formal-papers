@@ -6,7 +6,6 @@ public import Mathlib.Computability.Partrec
 public import Mathlib.Computability.RE
 public import Mathlib.Data.Fin.VecNotation
 
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Data.Int.ModEq
 import Mathlib.Data.Nat.ModEq
 import Mathlib.NumberTheory.PellMatiyasevic
@@ -39,6 +38,8 @@ and only if `P(a, z₀, …, z₉) = 0` has an integer solution `z : Fin 10 → 
   no. 2, 281–306, Theorem 1.1(ii), DOI: `10.1007/s11425-020-1813-5`.
 - Yu. V. Matiyasevich and J. Robinson (1975), *Reduction of an arbitrary Diophantine equation to
   one in 13 unknowns*, Acta Arithmetica **27**, 521–553.
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,9 +269,9 @@ private noncomputable def sunTenPoly {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin 
   let U : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := (6 * z 0 + 2) ^ 2
   let halfU : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := 2 * (3 * z 0 + 1) ^ 2
   let Q : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := U ^ (d + 3)
-  let M_nat : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.bind₁ ![U] (sunMaskPoly P)
+  let M_nat : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.aeval ![U] (sunMaskPoly P)
   let F : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ :=
-    MvPolynomial.bind₁ ![aP, U, z 1] (sunConvPoly P) +
+    MvPolynomial.aeval ![aP, U, z 1] (sunConvPoly P) +
       halfU * U ^ (d + 2) * Q ^ (N_K - 1) + Q ^ (2 * N_K + 2)
   let M_F : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ :=
     (Q ^ (2 * N_K + 3) - 1) - (Q - 1) * Q ^ N_K
@@ -280,7 +281,7 @@ private noncomputable def sunTenPoly {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin 
   let B_comb : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := z 1 + P_shift * F
   let N₀ : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ :=
     B_comb + P_pow * (A_comb - B_comb) + P_pow ^ 2 * (P_pow - 1 - A_comb)
-  let radB : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.bind₁ ![aP] (sunRadixBoundPoly P)
+  let radB : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.aeval ![aP] (sunRadixBoundPoly P)
   pellCombinePoly radB (z 1) F U P_shift P_pow N₀
     (z 2) (z 3) (z 4) (z 5) (z 6) (z 7) (z 8) (z 9)
 
@@ -308,13 +309,13 @@ private lemma eval_sunTenPoly_eq {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin m) �
   rw [eval_pellCombinePoly]
   set v : Fin 1 ⊕ Fin 10 → ℤ := Sum.elim ![a] z
   have hbind1 : ∀ (q : MvPolynomial (Fin 1) ℤ) (e : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ),
-      MvPolynomial.eval v (MvPolynomial.bind₁ ![e] q) =
+      MvPolynomial.eval v (MvPolynomial.aeval ![e] q) =
         MvPolynomial.eval ![MvPolynomial.eval v e] q := fun q e ↦ by
     rw [eval_bind₁_eq]
     refine congrArg (fun f ↦ MvPolynomial.eval f q) ?_
     ext i; fin_cases i; rfl
   have hbind3 : ∀ (q : MvPolynomial (Fin 3) ℤ) (e0 e1 e2 : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ),
-      MvPolynomial.eval v (MvPolynomial.bind₁ ![e0, e1, e2] q) =
+      MvPolynomial.eval v (MvPolynomial.aeval ![e0, e1, e2] q) =
         MvPolynomial.eval ![MvPolynomial.eval v e0, MvPolynomial.eval v e1,
           MvPolynomial.eval v e2] q := fun q e0 e1 e2 ↦ by
     rw [eval_bind₁_eq]
@@ -328,9 +329,9 @@ private lemma eval_sunTenPoly_eq {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin m) �
   set U_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := (6 * MvPolynomial.X (Sum.inr 0) + 2) ^ 2
   set halfU_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := 2 * (3 * MvPolynomial.X (Sum.inr 0) + 1) ^ 2
   set Q_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := U_p ^ (d + 3)
-  set M_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.bind₁ ![U_p] (sunMaskPoly P)
+  set M_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := MvPolynomial.aeval ![U_p] (sunMaskPoly P)
   set F_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ :=
-    MvPolynomial.bind₁ ![MvPolynomial.X (Sum.inl 0), U_p, MvPolynomial.X (Sum.inr 1)]
+    MvPolynomial.aeval ![MvPolynomial.X (Sum.inl 0), U_p, MvPolynomial.X (Sum.inr 1)]
       (sunConvPoly P) + halfU_p * U_p ^ (d + 2) * Q_p ^ (N_K - 1) + Q_p ^ (2 * N_K + 2)
   set MF_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := (Q_p ^ (2 * N_K + 3) - 1) - (Q_p - 1) * Q_p ^ N_K
   set Ps_p : MvPolynomial (Fin 1 ⊕ Fin 10) ℤ := Q_p ^ (2 * N_K + 5)
@@ -358,11 +359,11 @@ private lemma eval_sunTenPoly_eq {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin m) �
   have hN₀ : MvPolynomial.eval v N₀_p = N₀ := by
     simp only [N₀_p, N₀, map_add, map_sub, map_mul, map_pow, map_one, hBc, hPp, hAc]
   have hR : MvPolynomial.eval v
-      (MvPolynomial.bind₁ ![MvPolynomial.X (Sum.inl 0)] (sunRadixBoundPoly P)) =
+      (MvPolynomial.aeval ![MvPolynomial.X (Sum.inl 0)] (sunRadixBoundPoly P)) =
       MvPolynomial.eval ![a] (sunRadixBoundPoly P) := by
     rw [hbind1, hev_a]
   change pellCombineEval
-      (MvPolynomial.eval v (MvPolynomial.bind₁ ![MvPolynomial.X (Sum.inl 0)] (sunRadixBoundPoly P)))
+      (MvPolynomial.eval v (MvPolynomial.aeval ![MvPolynomial.X (Sum.inl 0)] (sunRadixBoundPoly P)))
       (MvPolynomial.eval v (MvPolynomial.X (Sum.inr 1)))
       (MvPolynomial.eval v F_p) (MvPolynomial.eval v U_p)
       (MvPolynomial.eval v Ps_p) (MvPolynomial.eval v Pp_p) (MvPolynomial.eval v N₀_p)

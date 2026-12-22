@@ -75,6 +75,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 * I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011, ISBN 978-0-521-19681-9.
+* Yifei Wang, Kaiwen Hu, Sharut Gupta, Ziyu Ye, Yisen Wang, et al., *Understanding the Role of
+  Equivariance in Self-supervised Learning*, arXiv:2411.06508 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

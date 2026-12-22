@@ -200,8 +200,8 @@ theorem exists_pos_dvd_lehmerSeqInt (c₁ : ℤ) {c₂ : ℤ} {m : ℕ} (hm : 1 
     ∃ k : ℕ, 1 ≤ k ∧ (m : ℤ) ∣ lehmerSeqInt c₁ c₂ k := by
   have : NeZero m := ⟨Nat.ne_of_gt hm⟩
   let f : Fin (m ^ 2 + 1) → ZMod m × ZMod m := fun r ↦
-    ((lehmerSeqInt c₁ c₂ (2 * r.1) : ZMod m),
-      (lehmerSeqInt c₁ c₂ (2 * r.1 + 1) : ZMod m))
+    ((lehmerSeqInt c₁ c₂ (2 * r.val) : ZMod m),
+      (lehmerSeqInt c₁ c₂ (2 * r.val + 1) : ZMod m))
   have hcard : Fintype.card (ZMod m × ZMod m) < Fintype.card (Fin (m ^ 2 + 1)) := by
     simp [sq]
   obtain ⟨r₁, r₂, hne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
@@ -209,10 +209,10 @@ theorem exists_pos_dvd_lehmerSeqInt (c₁ : ℤ) {c₂ : ℤ} {m : ℕ} (hm : 1 
       (lehmerSeqInt c₁ c₂ (2 * i) : ZMod m) = (lehmerSeqInt c₁ c₂ (2 * j) : ZMod m) ∧
       (lehmerSeqInt c₁ c₂ (2 * i + 1) : ZMod m) =
         (lehmerSeqInt c₁ c₂ (2 * j + 1) : ZMod m) := by
-    rcases lt_trichotomy r₁.1 r₂.1 with hlt | heq | hgt
-    · exact ⟨r₁.1, r₂.1, hlt, (Prod.mk.inj hfeq).1, (Prod.mk.inj hfeq).2⟩
+    rcases lt_trichotomy r₁.val r₂.val with hlt | heq | hgt
+    · exact ⟨r₁.val, r₂.val, hlt, (Prod.mk.inj hfeq).1, (Prod.mk.inj hfeq).2⟩
     · exact absurd (Fin.ext heq) hne
-    · exact ⟨r₂.1, r₁.1, hgt, (Prod.mk.inj hfeq).1.symm, (Prod.mk.inj hfeq).2.symm⟩
+    · exact ⟨r₂.val, r₁.val, hgt, (Prod.mk.inj hfeq).1.symm, (Prod.mk.inj hfeq).2.symm⟩
   obtain ⟨i, j, hij, heven, hodd⟩ := hwlog
   have hshift := (zmod_lehmerSeqInt_shift_eq hcop hij.le heven hodd (2 * i) le_rfl).1
   have hsub_i : 2 * i - 2 * i = 0 := by omega

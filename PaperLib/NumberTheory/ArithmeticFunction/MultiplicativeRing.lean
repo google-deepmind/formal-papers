@@ -502,10 +502,10 @@ private noncomputable def invAux (f : IdealArithmeticFunction K) (hf : f 1 ≠ 0
   else -↑((Units.mk0 (f 1) hf)⁻¹) *
     ∑ p ∈ (TauCeti.Ideal.divisorsAntidiagonal A).filter
       (fun p ↦ Ideal.absNorm (p.2 : Ideal (𝓞 K)) < Ideal.absNorm (A : Ideal (𝓞 K))) |>.attach,
-      f p.1.1 * invAux f hf p.1.2
+      f p.val.1 * invAux f hf p.val.2
 termination_by Ideal.absNorm (A : Ideal (𝓞 K))
 decreasing_by
-  exact (Finset.mem_filter.mp p.2).2
+  exact (Finset.mem_filter.mp p.property).2
 
 /-- The Dirichlet convolution inverse of a number-field ideal arithmetic function
 `f : TauCeti.IdealArithmeticFunction K` with `f 1 ≠ 0`, defined by well-founded recursion on

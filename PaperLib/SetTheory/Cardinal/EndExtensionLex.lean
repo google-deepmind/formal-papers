@@ -60,6 +60,8 @@ bounded-length subtree of `Order.EndExtensionLex (WithTop α) β`.
   `doi:10.1007/3-540-44761-x`, ISBN `978-3-540-44085-7`.
 * S. Todorčević, *Walks on Ordinals and Their Characteristics*, Progress in Mathematics, vol. 263,
   Birkhäuser, Basel, 2007, `doi:10.1007/978-3-7643-8529-3`, ISBN `978-3-7643-8528-6`.
+* John Ginsburg, Bill Sands, *Cutsets in ${\mathcal P}(X)$*, arXiv:2508.10221 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -337,14 +339,16 @@ variable {α : Type u} [Preorder α] {β : Type v}
 /-- Embeds a bounded-length sequence `f : Set.Iio a → β` into `EndExtensionLex (WithTop α) β`. -/
 @[expose] def ofIio (a : α) (f : Set.Iio a → β) : EndExtensionLex (WithTop α) β :=
   toEndExtensionLex ⟨(a : WithTop α), fun i ↦
-    f ⟨i.1.untop (ne_top_of_lt i.2),
-      WithTop.coe_lt_coe.mp ((WithTop.coe_untop i.1 (ne_top_of_lt i.2)).symm ▸ i.2)⟩⟩
+    f ⟨i.val.untop (ne_top_of_lt i.property),
+      WithTop.coe_lt_coe.mp ((WithTop.coe_untop i.val
+          (ne_top_of_lt i.property)).symm ▸ i.property)⟩⟩
 
 /-- Definitional equation for `ofIio`. -/
 theorem ofIio_def (a : α) (f : Set.Iio a → β) :
     ofIio a f = toEndExtensionLex ⟨(a : WithTop α), fun i ↦
-      f ⟨i.1.untop (ne_top_of_lt i.2),
-        WithTop.coe_lt_coe.mp ((WithTop.coe_untop i.1 (ne_top_of_lt i.2)).symm ▸ i.2)⟩⟩ := rfl
+      f ⟨i.val.untop (ne_top_of_lt i.property),
+        WithTop.coe_lt_coe.mp ((WithTop.coe_untop i.val
+            (ne_top_of_lt i.property)).symm ▸ i.property)⟩⟩ := rfl
 
 /-- The underlying sequence length of `ofIio a f` is `(a : WithTop α)`. -/
 @[simp, grind =] theorem len_ofIio (a : α) (f : Set.Iio a → β) :
@@ -365,11 +369,11 @@ theorem ofIio_injective (a : α) : Function.Injective (ofIio (α := α) (β := �
 /-- Embeds a full-length sequence `f : α → β` at length `⊤` into
 `EndExtensionLex (WithTop α) β`. -/
 @[expose] def ofTop (f : α → β) : EndExtensionLex (WithTop α) β :=
-  toEndExtensionLex ⟨⊤, fun i ↦ f (i.1.untop (ne_top_of_lt i.2))⟩
+  toEndExtensionLex ⟨⊤, fun i ↦ f (i.val.untop (ne_top_of_lt i.property))⟩
 
 /-- Definitional equation for `ofTop`. -/
 theorem ofTop_def (f : α → β) :
-    ofTop f = toEndExtensionLex ⟨⊤, fun i ↦ f (i.1.untop (ne_top_of_lt i.2))⟩ := rfl
+    ofTop f = toEndExtensionLex ⟨⊤, fun i ↦ f (i.val.untop (ne_top_of_lt i.property))⟩ := rfl
 
 /-- The underlying sequence length of `ofTop f` is `⊤`. -/
 @[simp, grind =] theorem len_ofTop (f : α → β) :
@@ -421,13 +425,14 @@ end WithTopBoundedSubtree
 @[expose] def boundedSubtreeEquivSigma (α : Type u) [Preorder α] (β : Type v) :
     boundedSubtree α β ≃ Σ a : α, (Set.Iio a → β) where
   toFun t :=
-    ⟨(ofEndExtensionLex t.1).len.untop t.2, fun i ↦
-      (ofEndExtensionLex t.1).val
-        ⟨(i.1 : WithTop α), (WithTop.coe_lt_coe.mpr i.2).trans_eq (WithTop.coe_untop _ t.2)⟩⟩
+    ⟨(ofEndExtensionLex t.val).len.untop t.property, fun i ↦
+      (ofEndExtensionLex t.val).val
+        ⟨(i.val : WithTop α), (WithTop.coe_lt_coe.mpr i.property).trans_eq
+            (WithTop.coe_untop _ t.property)⟩⟩
   invFun p := ⟨ofIio p.1 p.2, ofIio_mem_boundedSubtree p.1 p.2⟩
   left_inv t := by
     apply Subtype.ext
-    refine ext (WithTop.coe_untop _ t.2) fun x hx ↦ ?_
+    refine ext (WithTop.coe_untop _ t.property) fun x hx ↦ ?_
     obtain ⟨y, rfl⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hx)
     rfl
   right_inv _ := rfl
@@ -437,18 +442,18 @@ variable {α : Type u} [Preorder α] {β : Type v}
 
 /-- First component of `boundedSubtreeEquivSigma α β t` is the un-topped length of `t`. -/
 @[simp, grind =] theorem boundedSubtreeEquivSigma_apply_fst (t : boundedSubtree α β) :
-    (boundedSubtreeEquivSigma α β t).1 = (ofEndExtensionLex t.1).len.untop t.2 := rfl
+    (boundedSubtreeEquivSigma α β t).1 = (ofEndExtensionLex t.val).len.untop t.property := rfl
 
 /-- Second component of `boundedSubtreeEquivSigma α β t` reads the entries of `t` below its
 un-topped length. -/
 @[simp, grind =] theorem boundedSubtreeEquivSigma_apply_snd (t : boundedSubtree α β)
     (i : Set.Iio (boundedSubtreeEquivSigma α β t).1) :
     (boundedSubtreeEquivSigma α β t).2 i =
-      (ofEndExtensionLex t.1).val
-        ⟨(i.1 : WithTop α),
-          (WithTop.coe_lt_coe.mpr i.2).trans_eq
+      (ofEndExtensionLex t.val).val
+        ⟨(i.val : WithTop α),
+          (WithTop.coe_lt_coe.mpr i.property).trans_eq
             ((congrArg ((↑) : α → WithTop α) (boundedSubtreeEquivSigma_apply_fst t)).trans
-              (WithTop.coe_untop _ t.2))⟩ := rfl
+              (WithTop.coe_untop _ t.property))⟩ := rfl
 
 /-- The inverse map `(boundedSubtreeEquivSigma α β).symm` sends `p` to `⟨ofIio p.1 p.2, ...⟩`. -/
 @[simp, grind =] theorem boundedSubtreeEquivSigma_symm_apply (p : Σ a : α, (Set.Iio a → β)) :
@@ -560,7 +565,7 @@ theorem exists_mem_boundedSubtree_between_ofTop [NoMaxOrder α] {f g : α → β
     ∃ d ∈ boundedSubtree α β, ofTop f < d ∧ d < ofTop g := by
   obtain ⟨c, hag, hlt⟩ := ofTop_lt_ofTop_iff.mp hfg
   obtain ⟨a, hca⟩ := exists_gt c
-  refine ⟨ofIio a (fun j ↦ g j.1), ofIio_mem_boundedSubtree a _, ?_, ?_⟩
+  refine ⟨ofIio a (fun j ↦ g j.val), ofIio_mem_boundedSubtree a _, ?_, ?_⟩
   · exact ofTop_lt_ofIio_iff.mpr ⟨c, hca, hag, hlt⟩
   · exact ofIio_lt_ofTop_iff.mpr (Or.inl fun _ _ ↦ rfl)
 
@@ -570,7 +575,7 @@ private lemma exists_mem_boundedSubtree_lt_ofTop [NoMaxOrder α]
   by_cases hl : l ∈ boundedSubtree α β
   · obtain ⟨a, f, rfl⟩ := eq_ofIio_of_mem_boundedSubtree hl
     obtain ⟨a', ha'⟩ := exists_gt a
-    refine ⟨ofIio a' (fun j ↦ g j.1), ofIio_mem_boundedSubtree a' _, ?_,
+    refine ⟨ofIio a' (fun j ↦ g j.val), ofIio_mem_boundedSubtree a' _, ?_,
       ofIio_lt_ofTop_iff.mpr (Or.inl fun _ _ ↦ rfl)⟩
     rcases ofIio_lt_ofTop_iff.mp hlg with hpref | ⟨c, hc, hag, hlt⟩
     · exact ofIio_lt_ofIio_iff.mpr (Or.inl ⟨ha', hpref⟩)
@@ -591,7 +596,7 @@ theorem dense_boundedSubtree [NoMaxOrder α] [Nonempty α] :
   · -- Step 2: Otherwise `x = ofTop g` has a strictly smaller bounded-length initial segment `l₀`.
     obtain ⟨g, rfl⟩ := eq_ofTop_of_notMem_boundedSubtree hx
     obtain ⟨a₀⟩ := ‹Nonempty α›
-    have hl₀ : ofIio a₀ (fun j ↦ g j.1) < ofTop g :=
+    have hl₀ : ofIio a₀ (fun j ↦ g j.val) < ofTop g :=
       ofIio_lt_ofTop_iff.mpr (Or.inl fun _ _ ↦ rfl)
     -- Step 3: Find `(l, ofTop g] ⊆ U` in the order topology and place `d ∈ boundedSubtree` inside.
     obtain ⟨l, hl, hIoc⟩ := exists_Ioc_subset_of_mem_nhds (hU.mem_nhds hxU) ⟨_, hl₀⟩
@@ -619,7 +624,7 @@ theorem mk_le_Ioo_inter_boundedSubtree [SuccOrder α] [NoMaxOrder α] [NoMaxOrde
   -- Step 2: Embed `b : β` via length-`a` sequences branching strictly above `f c₁` at `c₁`.
   obtain ⟨u, hu⟩ := exists_gt (f c₁)
   let h : β → Set.Iio a → β := fun b j ↦
-    if j.1 ≤ c then f j.1 else if j.1 = c₁ then u else b
+    if j.val ≤ c then f j.val else if j.val = c₁ then u else b
   let φ : β → {d : EndExtensionLex (WithTop α) β |
       d ∈ boundedSubtree α β ∧ ofTop f < d ∧ d < ofTop g} := fun b ↦
     ⟨ofIio a (h b), ofIio_mem_boundedSubtree a (h b), by

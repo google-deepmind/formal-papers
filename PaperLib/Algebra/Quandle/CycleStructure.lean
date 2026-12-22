@@ -59,6 +59,11 @@ module develops under standard Lean axioms:
   `Quandle.not_forall_hasRegularCycle_act'_without_isConnected`: Hayashi's conjecture, dihedral
   witnesses, action-extension sums, and the universe-polymorphic `7`-element disconnected
   counterexample.
+
+## References
+
+* António Lages, Pedro Lopes, Petr Vojtěchovský, *A Sufficient Condition for a Quandle to be
+  Latin*, arXiv:2104.10199 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +361,7 @@ theorem IsLatin.count_one_fullCycleType_act' {Q : Type*} [Quandle Q] [Fintype Q]
     (hQ : IsLatin Q) (i : Q) :
     (Equiv.Perm.fullCycleType (Rack.act' i)).count 1 = 1 := by
   let σ : Equiv.Perm Q := Rack.act' i
-  have hcard : σ.support.card + 1 = Fintype.card Q :=
+  have hcard : σ.supportFinset.card + 1 = Fintype.card Q :=
     (TauCeti.card_support_add_one_eq_card_iff_existsUnique_fixedPoint σ).mpr
       (hQ.existsUnique_fixedPt_act' i)
   change σ.fullCycleType.count 1 = 1
@@ -429,9 +434,9 @@ theorem fullCycleType_act'_dihedral_of_odd {n : ℕ} (hn : Odd n) (x : Dihedral 
     Equiv.Perm.cycleType_of_pow_prime_eq_one hsq
   have hl := isLatin_dihedral_of_odd hn
   have hcount : σ.fullCycleType.count 1 = 1 := hl.count_one_fullCycleType_act' x
-  have hcard : σ.support.card + 1 = Fintype.card (Dihedral n) := by
+  have hcard : σ.supportFinset.card + 1 = Fintype.card (Dihedral n) := by
     rw [Equiv.Perm.count_one_fullCycleType] at hcount
-    have hle : σ.support.card ≤ Fintype.card (Dihedral n) := σ.support.card_le_univ
+    have hle : σ.supportFinset.card ≤ Fintype.card (Dihedral n) := σ.supportFinset.card_le_univ
     omega
   have hcardZ : Fintype.card (Dihedral n) = n :=
     (Fintype.card_congr (Dihedral.equivZMod n)).trans (ZMod.card n)
@@ -442,7 +447,7 @@ theorem fullCycleType_act'_dihedral_of_odd {n : ℕ} (hn : Odd n) (x : Dihedral 
   have hlen : σ.cycleType.card = (n - 1) / 2 := by omega
   change σ.fullCycleType = Multiset.replicate ((n - 1) / 2) 2 + {1}
   rw [Equiv.Perm.fullCycleType_def, Equiv.Perm.parts_partition, hct, hlen, hcardZ]
-  have hsub : n - σ.support.card = 1 := by omega
+  have hsub : n - σ.supportFinset.card = 1 := by omega
   rw [hsub, Multiset.replicate_one]
 
 /-- For every `n ≥ 3`, every left translation `Rack.act' x` on `Dihedral n` has order `2`. -/
@@ -654,8 +659,8 @@ private def phi3Perm : Equiv.Perm (ZMod 2 × ZMod 2) where
   right_inv p := by revert p; decide
 
 private lemma fullCycleType_phi3Perm : phi3Perm.fullCycleType = {1, 3} := by
-  have hsup : phi3Perm.support.card = 3 := by decide
-  have h3 : phi3Perm.cycleType = {3} := (card_support_eq_three_iff.mp hsup).cycleType
+  have hsup : phi3Perm.supportFinset.card = 3 := by decide
+  have h3 : phi3Perm.cycleType = {3} := (card_supportFinset_eq_three_iff.mp hsup).cycleType
   rw [Equiv.Perm.fullCycleType_def, Equiv.Perm.parts_partition, h3]
   decide
 

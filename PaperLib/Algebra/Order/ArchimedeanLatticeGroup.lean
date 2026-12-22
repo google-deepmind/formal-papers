@@ -498,18 +498,6 @@ def AddCommGroup.ofIsArchimedeanLatticeGroup [IsArchimedeanLatticeGroup G] : Add
   add_comm := IsArchimedeanLatticeGroup.add_comm
 end IwasawaCommutativity
 section MaximalIdealRealCharacters
-/-- Upgrade a lattice `L` with `Std.Total (· ≤ ·)` to a `LinearOrder L` preserving `⊔` and `⊓`. -/
-@[instance_reducible]
-noncomputable def Lattice.toLinearOrderOfIsTotal (L : Type*) [Lattice L]
-    [htot : Std.Total (α := L) (· ≤ ·)] : LinearOrder L :=
-  let dec : DecidableLE L := fun _ _ ↦ Classical.dec _
-  { __ := ‹Lattice L›, le_total := htot.total, toDecidableLE := dec
-    max_def := fun a b ↦ by
-      change a ⊔ b = @ite L (a ≤ b) (dec a b) b a; split_ifs with h
-      exacts [sup_eq_right.mpr h, sup_eq_left.mpr ((htot.total a b).resolve_left h)]
-    min_def := fun a b ↦ by
-      change a ⊓ b = @ite L (a ≤ b) (dec a b) a b; split_ifs with h
-      exacts [inf_eq_left.mpr h, inf_eq_right.mpr ((htot.total a b).resolve_left h)] }
 namespace AddSubgroup.IsMaximalLatticeIdeal
 
 /-- The quotient `A ⧸ M` modulo a maximal $\ell$-ideal `M` is Archimedean. -/
@@ -556,7 +544,8 @@ theorem IsArchimedeanLatticeGroup.existsUnique_latticeAddMonoidHom_real_of_pos
     {L : Type*} [AddCommGroup L] [Lattice L] [IsOrderedAddMonoid L]
     [htot : Std.Total (α := L) (· ≤ ·)] [IsArchimedeanLatticeGroup L] {e : L} (he : 0 < e) :
     ∃! f : LatticeAddMonoidHom L ℝ, Function.Injective f ∧ f e = 1 := by
-  let lin : LinearOrder L := Lattice.toLinearOrderOfIsTotal L
+  classical
+  let lin : LinearOrder L := Lattice.toLinearOrder L
   let _ : One L := ⟨e⟩; have _ : ZeroLEOneClass L := ⟨he.le⟩; have _ : NeZero (1 : L) := ⟨he.ne'⟩
   have hArch : @Archimedean L _ lin.toPartialOrder :=
     (@isArchimedeanLatticeGroup_iff_archimedean L _ lin _).mp ‹_›
@@ -768,9 +757,9 @@ noncomputable instance instModuleRat : Module ℚ (LatticeDivisibleHull A) :=
 @[simp, grind =] lemma toDivisibleHull_qsmul (q : ℚ) (x : LatticeDivisibleHull A) :
     (q • x).toDivisibleHull = q • x.toDivisibleHull := rfl
 
-/-- `DivisibleBy (LatticeDivisibleHull A) ℕ` instance induced by its `ℚ`-module structure. -/
-noncomputable instance instDivisibleByNat : DivisibleBy (LatticeDivisibleHull A) ℕ :=
-  DivisibleHull.divisibleByNatOfModuleRat (LatticeDivisibleHull A)
+/-- `IsDivisibleBy (LatticeDivisibleHull A) ℕ` instance induced by its `ℚ`-module structure. -/
+instance instIsDivisibleByNat : IsDivisibleBy (LatticeDivisibleHull A) ℕ :=
+  DivisibleHull.isDivisibleByNatOfModuleRat (LatticeDivisibleHull A)
 
 /-- The fraction `0 / s` equals `0` in `LatticeDivisibleHull A`. -/
 @[simp, grind =] lemma mk_zero (s : ℕ+) : mk (0 : A) s = 0 := ext (DivisibleHull.mk_zero s)
@@ -926,7 +915,7 @@ lemma coeLatticeAddMonoidHom_le_iff {a b : A} :
     coeLatticeAddMonoidHom A a ≤ coeLatticeAddMonoidHom A b ↔ a ≤ b := by
   simp [coeLatticeAddMonoidHom_apply, mk_le_mk]
 section UniversalProperty
-variable {D : Type*} [AddCommGroup D] [Lattice D] [IsOrderedAddMonoid D] [DivisibleBy D ℕ]
+variable {D : Type*} [AddCommGroup D] [Lattice D] [IsOrderedAddMonoid D] [IsDivisibleBy D ℕ]
 /-- Canonical extension of `f : LatticeAddMonoidHom A D` to `LatticeDivisibleHull A`. -/
 noncomputable def liftLatticeAddMonoidHom (f : LatticeAddMonoidHom A D) :
     LatticeAddMonoidHom (LatticeDivisibleHull A) D :=
@@ -952,15 +941,15 @@ lemma liftLatticeAddMonoidHom_def (f : LatticeAddMonoidHom A D) : liftLatticeAdd
     ⟨(liftLatticeAddMonoidHom f).toAddMonoidHom, (liftLatticeAddMonoidHom f).map_sup',
       (liftLatticeAddMonoidHom f).map_inf'⟩ := rfl
 
-/-- Evaluation of `LatticeDivisibleHull.liftLatticeAddMonoidHom f` on a fraction `mk m s`. -/
-@[simp, grind =] lemma liftLatticeAddMonoidHom_mk (f : LatticeAddMonoidHom A D) (m : A) (s : ℕ+) :
-    liftLatticeAddMonoidHom f (mk m s) = DivisibleBy.div (f m) s.val :=
-  DivisibleHull.liftAddMonoidHom_mk f.toAddMonoidHom m s
+/-- Characterization of `LatticeDivisibleHull.liftLatticeAddMonoidHom f` on `mk m s`. -/
+lemma liftLatticeAddMonoidHom_mk_eq_iff (f : LatticeAddMonoidHom A D) (m : A) (s : ℕ+) {y : D} :
+    liftLatticeAddMonoidHom f (mk m s) = y ↔ s.val • y = f m :=
+  DivisibleHull.liftAddMonoidHom_mk_eq_iff f.toAddMonoidHom m s
 
 /-- Scaling `LatticeDivisibleHull.liftLatticeAddMonoidHom f (mk m s)` by `s` recovers `f m`. -/
 lemma nsmul_liftLatticeAddMonoidHom_mk (f : LatticeAddMonoidHom A D) (m : A) (s : ℕ+) :
-    s.val • liftLatticeAddMonoidHom f (mk m s) = f m := by
-  rw [liftLatticeAddMonoidHom_mk, DivisibleBy.div_cancel (f m) s.ne_zero]
+    s.val • liftLatticeAddMonoidHom f (mk m s) = f m :=
+  DivisibleHull.nsmul_liftAddMonoidHom_mk f.toAddMonoidHom m s
 
 /-- Composing `liftLatticeAddMonoidHom f` with `coeLatticeAddMonoidHom A` recovers `f`. -/
 @[simp, grind =] lemma liftLatticeAddMonoidHom_comp_coe (f : LatticeAddMonoidHom A D) :

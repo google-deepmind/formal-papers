@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Lie.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import PaperLib.Algebra.Lie.YangBaxter
 public import PaperLib.Algebra.NonAssociative.Leibniz.Right
 
 import Mathlib.LinearAlgebra.Basis.Basic
@@ -46,8 +47,7 @@ twisted derivations, anti-pre-Lie algebras, and Lie triple systems, and supplies
   `PaperLib.LeftAlia.IsTwistedDerivation.twistedBracket_eq_specialBracket`,
   `PaperLib.LeftAlia.IsTwistedDerivation.isLeftAlia_twistedBracket`.
 - `PaperLib.LeftAlia.IsAntiPreLie`, `PaperLib.LeftAlia.isAntiPreLie_iff_of_isLeftAlia`,
-  `PaperLib.LeftAlia.IsLieTripleSystem`, `PaperLib.LeftAlia.commTriple`,
-  `PaperLib.LeftAlia.halfCommTriple`,
+  `PaperLib.LeftAlia.commTriple`, `PaperLib.LeftAlia.halfCommTriple`,
   `PaperLib.LeftAlia.IsLeftAlia.isLieTripleSystem_commTriple_of_fundamental`,
   `PaperLib.LeftAlia.IsLeftAlia.isLieTripleSystem_halfCommTriple_of_fundamental`.
 - `PaperLib.LeftAlia.witnessBracketRat`, `PaperLib.LeftAlia.isLeftAlia_witnessBracketRat`,
@@ -55,6 +55,12 @@ twisted derivations, anti-pre-Lie algebras, and Lie triple systems, and supplies
   `PaperLib.LeftAlia.not_alternating_witnessBracketRat`,
   `PaperLib.LeftAlia.nonLeftAliaBracketRat`,
   `PaperLib.LeftAlia.not_isLeftAlia_nonLeftAliaBracketRat`.
+
+## References
+
+* Kang Chuangchuang, Liu Guilai, Wang Zhuo, Yu Shizhuo, *Manin triples and bialgebras of
+  Left-Alia algebras associated to invariant theory*, arXiv:2403.05339 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -518,22 +524,22 @@ theorem isLeftAlia_iff_structConst {R A ι : Type*} [CommRing R] [AddCommGroup A
       intro p q r
       conv_lhs => rw [← b.sum_repr (μ (b p) (b q) - μ (b q) (b p))]
       rw [map_sum, LinearMap.sum_apply, map_sum]
-      change Finsupp.applyAddHom m _ = _
+      change FunLike.evalAddMonoidHom (ι →₀ R) m _ = _
       rw [map_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      simp only [Finsupp.applyAddHom_apply, map_sub, Finsupp.sub_apply, map_smul,
-        LinearMap.smul_apply, Finsupp.smul_apply, smul_eq_mul, structConst_apply]
-    simp only [symJacobi_apply, map_add, Finsupp.add_apply, hterm, Finset.sum_add_distrib]
+      simp only [FunLike.evalAddMonoidHom_apply, map_sub, sub_apply, map_smul,
+        LinearMap.smul_apply, smul_apply, smul_eq_mul, structConst_apply]
+    simp only [symJacobi_apply, map_add, add_apply, hterm, Finset.sum_add_distrib]
   rw [isLeftAlia_iff_symJacobi_eq_zero]
   constructor
   · intro h i j l m
-    rw [← hcoord i j l m, h (b i) (b j) (b l), map_zero, Finsupp.zero_apply]
+    rw [← hcoord i j l m, h (b i) (b j) (b l), map_zero, zero_apply]
   · intro h x y z
     rw [symJacobi_eq_sum_basis b μ x y z]
     have hbasis : ∀ i j l : ι, symJacobi μ (b i) (b j) (b l) = 0 := fun i j l ↦ by
       apply b.repr.injective
       ext m
-      rw [hcoord i j l m, h i j l m, map_zero, Finsupp.zero_apply]
+      rw [hcoord i j l m, h i j l m, map_zero, zero_apply]
     simp only [hbasis, smul_zero, Finset.sum_const_zero]
 
 end RankTwoAndStructConst
@@ -652,31 +658,6 @@ theorem isAntiPreLie_iff_of_isLeftAlia {μ : A →ₗ[R] A →ₗ[R] A} (hμ : I
     IsAntiPreLie μ ↔ ∀ x y z : A, μ x (μ y z) - μ y (μ x z) = μ (μ y x - μ x y) z :=
   ⟨fun h ↦ h.1, fun h ↦ ⟨h, (isLeftAlia_iff_symJacobi_eq_zero μ).mp hμ⟩⟩
 
-/-- An `R`-trilinear map `T : A →ₗ[R] A →ₗ[R] A →ₗ[R] A` defines a *Lie triple system* over `R`
-if `T x x y = 0`, `T x y z + T y z x + T z x y = 0`, and
-`T a b (T x y z) = T (T a b x) y z + T x (T a b y) z + T x y (T a b z)` for all elements. -/
-@[expose] def IsLieTripleSystem (T : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) : Prop :=
-  (∀ x y : A, T x x y = 0) ∧
-    (∀ x y z : A, T x y z + T y z x + T z x y = 0) ∧
-    (∀ a b x y z : A, T a b (T x y z) = T (T a b x) y z + T x (T a b y) z + T x y (T a b z))
-
-/-- Definitional unfolding of `PaperLib.LeftAlia.IsLieTripleSystem`. -/
-theorem isLieTripleSystem_def (T : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) :
-    IsLieTripleSystem T ↔
-      (∀ x y : A, T x x y = 0) ∧
-        (∀ x y z : A, T x y z + T y z x + T z x y = 0) ∧
-        (∀ a b x y z : A,
-          T a b (T x y z) = T (T a b x) y z + T x (T a b y) z + T x y (T a b z)) :=
-  Iff.rfl
-
-@[grind =] theorem isLieTripleSystem_iff (T : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) :
-    IsLieTripleSystem T ↔
-      (∀ x y : A, T x x y = 0) ∧
-        (∀ x y z : A, T x y z + T y z x + T z x y = 0) ∧
-        (∀ a b x y z : A,
-          T a b (T x y z) = T (T a b x) y z + T x (T a b y) z + T x y (T a b z)) :=
-  Iff.rfl
-
 /-- The commutator ternary bracket `T x y z = μ (μ x y - μ y x) z` associated to an `R`-bilinear
 operation `μ`. -/
 @[expose] def commTriple (μ : A →ₗ[R] A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] A where
@@ -725,7 +706,7 @@ theorem IsLeftAlia.isLieTripleSystem_commTriple_of_fundamental {μ : A →ₗ[R]
         commTriple μ (commTriple μ a b x) y z +
         commTriple μ x (commTriple μ a b y) z +
         commTriple μ x y (commTriple μ a b z)) :
-    IsLieTripleSystem (commTriple μ) :=
+    LinearMap.IsLieTripleSystem (commTriple μ) :=
   ⟨commTriple_self_left μ, hμ.commTriple_cyclic, hfund⟩
 
 /-- The half-scaled commutator ternary bracket `(1/2) • commTriple μ`, defined when `2` is
@@ -750,7 +731,7 @@ theorem IsLeftAlia.isLieTripleSystem_halfCommTriple_of_fundamental [Invertible (
         halfCommTriple μ (halfCommTriple μ a b x) y z +
         halfCommTriple μ x (halfCommTriple μ a b y) z +
         halfCommTriple μ x y (halfCommTriple μ a b z)) :
-    IsLieTripleSystem (halfCommTriple μ) := by
+    LinearMap.IsLieTripleSystem (halfCommTriple μ) := by
   refine ⟨fun x y ↦ ?_, fun x y z ↦ ?_, hfund⟩
   · simp only [halfCommTriple_apply, sub_self, map_zero, LinearMap.zero_apply, smul_zero]
   · simp only [halfCommTriple_apply, ← smul_add]

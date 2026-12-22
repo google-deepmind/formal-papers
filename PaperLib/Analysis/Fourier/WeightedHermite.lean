@@ -6,7 +6,6 @@ public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
 # Weighted-Hermite Bochner–Fourier Transforms and Gaussian Density Convolution
@@ -39,6 +38,11 @@ Gaussian density, and the exact 1D Gaussian density convolution identity.
   `MeasureTheory.bochnerFourier_gaussianPDFReal_zero_var_ne`,
   `ProbabilityTheory.integral_gaussianPDFReal_zero_var_left_ne`: non-vacuity recovery at `k = 0`
   and sharpness witnesses at `c = a ^ 2` and `v₁ = 0` / `v = 0`.
+
+## References
+
+* Arlene K. H. Kim, Adityanand Guntuboyina, *Minimax bounds for estimating multivariate Gaussian
+  location mixtures*, arXiv:2012.00444 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,7 +248,7 @@ private lemma bochnerFourier_exp_neg_mul_sq_mul_hermite_ibp_step {c : ℝ} (hc :
       have hmul : HasDerivAt (fun v : ℝ ↦ a * v) a u := by
         simpa using (hasDerivAt_id u).const_mul a
       have hcomp := ((Polynomial.hermite m).hasDerivAt_aeval (a * u)).comp u hmul
-      rw [Polynomial.derivative_hermite m, map_nsmul, nsmul_eq_mul] at hcomp
+      rw [Polynomial.derivative_hermite m, map_mul, map_natCast] at hcomp
       exact (hcomp.congr_of_eventuallyEq (.of_forall fun _ ↦ rfl)).congr_deriv (by ring)
     have h_real :
         HasDerivAt (fun v : ℝ ↦ Real.exp (-(c * v ^ 2 / 2)) * pm.eval v)
@@ -304,7 +308,7 @@ private lemma bochnerFourier_exp_neg_mul_sq_mul_hermite_ibp_step {c : ℝ} (hc :
     funext u
     dsimp only [T2, T3]
     rw [Polynomial.hermite_succ m, Polynomial.derivative_hermite m, map_sub, map_mul,
-      Polynomial.aeval_X, map_nsmul, nsmul_eq_mul, Polynomial.eval_mul, Polynomial.eval_X,
+      Polynomial.aeval_X, map_mul, map_natCast, Polynomial.eval_mul, Polynomial.eval_X,
       hpm_eval, hpm1_eval]
     push_cast
     ring
@@ -412,8 +416,8 @@ theorem bochnerFourier_exp_neg_mul_sq_mul_hermite {c a : ℝ} (hc : 0 < c) (hca 
       simp
     have hI1 : (-Complex.I) ^ (n + 2) = (-Complex.I) * (-Complex.I) ^ (n + 1) := by
       rw [pow_succ']
-    rw [Polynomial.hermite_add_two n, map_sub, map_mul, Polynomial.aeval_X, map_nsmul,
-      nsmul_eq_mul]
+    rw [Polynomial.hermite_add_two n, map_sub, map_mul, Polynomial.aeval_X, map_mul, map_add,
+      map_natCast, map_one, ← Nat.cast_add_one]
     change (-Complex.I * (a : ℂ) * (t : ℂ) / (c : ℂ)) *
         ((-Complex.I) ^ (n + 1) * ((α ^ (((n + 1 : ℕ) : ℝ) / 2) : ℝ) : ℂ) *
           ((c ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *

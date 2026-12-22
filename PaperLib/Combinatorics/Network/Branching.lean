@@ -55,6 +55,11 @@ tree and a matroid base of the contracted graphic matroid.
   `TauCeti.IsBranching.isBase_contractedCycleMatroid`: contracting `Finset.univ \ headSet B` turns
   any branching `B ⊆ F` into a spanning tree of `contractVertexSet F (univ \ headSet B)` and a
   base of `contractedCycleMatroid F (univ \ headSet B)`.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -754,7 +759,7 @@ theorem IsBranching.sdiff_headSet_nonempty [Nonempty V] {B : Finset (Σ u v, Q u
       ⟨(underlyingMultigraph B).toSimpleGraph.connectedComponentMk
         ⟨Classical.arbitrary V, Set.mem_univ _⟩⟩
     exact Nat.card_pos.ne' h0
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro hemp
   have hle : Fintype.card V ≤ (headSet B).card := by
     simpa [Finset.card_univ] using Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)

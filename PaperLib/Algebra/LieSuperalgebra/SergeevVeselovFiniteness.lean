@@ -54,6 +54,11 @@ results:
   `LieSuperalgebra.svWeylAction_one_one_all_orbits_finite`,
   `LieSuperalgebra.not_svWeylAction_all_orbits_finite_one_one_neg_one`,
   `LieSuperalgebra.svWeylAction_all_orbits_finite_char_two`.
+
+## References
+
+* Ian M. Musson, *Young diagrams, deformed Calogero-Moser systems and Cayley graphs*,
+  arXiv:2412.16259 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,22 +137,22 @@ theorem isNegativeSpecial_neg_div_iff (𝕜 : Type u) [Field 𝕜] [CharZero �
 /-- Canonical base supervector $\Lambda_0 = (m(n-1), \dots, m, 0 \mid 0, n, \dots, n(m-1)) \in
 \mathbb{k}^{n|m}$ for the scaled Sergeev-Veselov action at $(p, q) = (m, n)$. -/
 def baseLambda0SuperVec (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) : SuperVec 𝕜 n m :=
-  (fun i ↦ (m : 𝕜) * ((n : 𝕜) - 1 - (i.1 : 𝕜)), fun j ↦ (n : 𝕜) * (j.1 : 𝕜))
+  (fun i ↦ (m : 𝕜) * ((n : 𝕜) - 1 - (i.val : 𝕜)), fun j ↦ (n : 𝕜) * (j.val : 𝕜))
 
 /-- Unfolding of `baseLambda0SuperVec`. -/
 theorem baseLambda0SuperVec_def (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) :
     baseLambda0SuperVec 𝕜 n m =
-      (fun i ↦ (m : 𝕜) * ((n : 𝕜) - 1 - (i.1 : 𝕜)), fun j ↦ (n : 𝕜) * (j.1 : 𝕜)) := by rfl
+      (fun i ↦ (m : 𝕜) * ((n : 𝕜) - 1 - (i.val : 𝕜)), fun j ↦ (n : 𝕜) * (j.val : 𝕜)) := by rfl
 
 /-- First component of `baseLambda0SuperVec`. -/
 @[simp, grind =]
 theorem baseLambda0SuperVec_fst (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (i : Fin n) :
-    (baseLambda0SuperVec 𝕜 n m).1 i = (m : 𝕜) * ((n : 𝕜) - 1 - (i.1 : 𝕜)) := by rfl
+    (baseLambda0SuperVec 𝕜 n m).1 i = (m : 𝕜) * ((n : 𝕜) - 1 - (i.val : 𝕜)) := by rfl
 
 /-- Second component of `baseLambda0SuperVec`. -/
 @[simp, grind =]
 theorem baseLambda0SuperVec_snd (𝕜 : Type u) [Ring 𝕜] (n m : ℕ) (j : Fin m) :
-    (baseLambda0SuperVec 𝕜 n m).2 j = (n : 𝕜) * (j.1 : 𝕜) := by rfl
+    (baseLambda0SuperVec 𝕜 n m).2 j = (n : 𝕜) * (j.val : 𝕜) := by rfl
 
 end NegativeSpecialAndBase
 
@@ -633,14 +638,15 @@ private theorem svTIsoAction_all_orbits_finite_of_not_isNegativeSpecial
 
 private def svBlockWalkVec (𝕜 : Type u) [Ring 𝕜] (n m p q : ℕ)
     (r c : ℕ) (shift : 𝕜) : SuperVec 𝕜 n m :=
-  (fun i ↦ if i.1 < q then
-      if q - r ≤ i.1 then (p : 𝕜) * ((q : 𝕜) - 1 - (i.1 : 𝕜)) + (p : 𝕜) * (q : 𝕜) + shift
-      else if i.1 + 1 + r = q then (p : 𝕜) * ((q : 𝕜) - 1 - (i.1 : 𝕜)) + (q : 𝕜) * (c : 𝕜) + shift
-      else (p : 𝕜) * ((q : 𝕜) - 1 - (i.1 : 𝕜)) + shift
+  (fun i ↦ if i.val < q then
+      if q - r ≤ i.val then (p : 𝕜) * ((q : 𝕜) - 1 - (i.val : 𝕜)) + (p : 𝕜) * (q : 𝕜) + shift
+      else if i.val + 1 + r =
+          q then (p : 𝕜) * ((q : 𝕜) - 1 - (i.val : 𝕜)) + (q : 𝕜) * (c : 𝕜) + shift
+      else (p : 𝕜) * ((q : 𝕜) - 1 - (i.val : 𝕜)) + shift
     else 0,
-   fun j ↦ if j.1 < p then
-      if j.1 < c then (q : 𝕜) * (j.1 : 𝕜) + (p : 𝕜) * ((r : 𝕜) + 1) + shift
-      else (q : 𝕜) * (j.1 : 𝕜) + (p : 𝕜) * (r : 𝕜) + shift
+   fun j ↦ if j.val < p then
+      if j.val < c then (q : 𝕜) * (j.val : 𝕜) + (p : 𝕜) * ((r : 𝕜) + 1) + shift
+      else (q : 𝕜) * (j.val : 𝕜) + (p : 𝕜) * (r : 𝕜) + shift
     else 0)
 
 private theorem svBlockWalkVec_step {𝕜 : Type u} [CommRing 𝕜] {n m p q : ℕ}
@@ -652,14 +658,14 @@ private theorem svBlockWalkVec_step {𝕜 : Type u} [CommRing 𝕜] {n m p q : �
       svScaledStep (p : 𝕜) (q : 𝕜) (IsoRoot.pos i₀ j₀) (svBlockWalkVec 𝕜 n m p q r c shift) =
         svBlockWalkVec 𝕜 n m p q r (c + 1) shift := by
   intro i₀ j₀
-  have hi₀_lt : i₀.1 < q := by simp only [i₀]; omega
-  have hj₀_lt : j₀.1 < p := by simp only [j₀]; omega
-  have hi₀_nle : ¬ (q - r ≤ i₀.1) := by simp only [i₀]; omega
-  have hi₀_eq : i₀.1 + 1 + r = q := by simp only [i₀]; omega
-  have hj₀_nlt : ¬ (j₀.1 < c) := by simp only [j₀]; omega
-  have hcast_i₀ : (q : 𝕜) - 1 - (i₀.1 : 𝕜) = (r : 𝕜) := by
-    have hnat : i₀.1 + 1 + r = q := hi₀_eq
-    have hnat' : ((i₀.1 + 1 + r : ℕ) : 𝕜) = (q : 𝕜) := congrArg Nat.cast hnat
+  have hi₀_lt : i₀.val < q := by simp only [i₀]; omega
+  have hj₀_lt : j₀.val < p := by simp only [j₀]; omega
+  have hi₀_nle : ¬ (q - r ≤ i₀.val) := by simp only [i₀]; omega
+  have hi₀_eq : i₀.val + 1 + r = q := by simp only [i₀]; omega
+  have hj₀_nlt : ¬ (j₀.val < c) := by simp only [j₀]; omega
+  have hcast_i₀ : (q : 𝕜) - 1 - (i₀.val : 𝕜) = (r : 𝕜) := by
+    have hnat : i₀.val + 1 + r = q := hi₀_eq
+    have hnat' : ((i₀.val + 1 + r : ℕ) : 𝕜) = (q : 𝕜) := congrArg Nat.cast hnat
     push_cast at hnat'
     linear_combination -hnat'
   refine ⟨?_, ?_⟩
@@ -673,20 +679,20 @@ private theorem svBlockWalkVec_step {𝕜 : Type u} [CommRing 𝕜] {n m p q : �
       · subst hk
         simp only [hi₀_lt, hi₀_nle, hi₀_eq, ↓reduceIte, Nat.cast_add, Nat.cast_one]
         ring
-      · by_cases hkq : k.1 < q
-        · have hk_ne : k.1 + 1 + r ≠ q := fun h ↦ hk (Fin.ext (by simp only [i₀]; omega))
+      · by_cases hkq : k.val < q
+        · have hk_ne : k.val + 1 + r ≠ q := fun h ↦ hk (Fin.ext (by simp only [i₀]; omega))
           simp [hk, hkq, hk_ne]
         · simp [hk, hkq]
     · simp only [svScaledStep_def, svScaledRootVec_def, IsoRoot.pos_def, ↓reduceIte, Prod.snd_add,
         Pi.add_apply, svBlockWalkVec, Pi.single_apply]
       by_cases hk : k = j₀
       · subst hk
-        have hj_lt_succ : j₀.1 < c + 1 := by simp only [j₀]; omega
+        have hj_lt_succ : j₀.val < c + 1 := by simp only [j₀]; omega
         simp only [hj₀_lt, hj₀_nlt, ↓reduceIte, hj_lt_succ]
         ring
-      · have hk_val : k.1 ≠ c := fun h ↦ hk (Fin.ext (by simpa [j₀] using h))
-        have hlt_iff : k.1 < c + 1 ↔ k.1 < c := by omega
-        by_cases hkp : k.1 < p <;> simp [hk, hkp, hlt_iff]
+      · have hk_val : k.val ≠ c := fun h ↦ hk (Fin.ext (by simpa [j₀] using h))
+        have hlt_iff : k.val < c + 1 ↔ k.val < c := by omega
+        by_cases hkp : k.val < p <;> simp [hk, hkp, hlt_iff]
 
 private theorem svBlockWalkVec_col_end {𝕜 : Type u} [CommRing 𝕜] (n m p q r : ℕ)
     (hr : r < q) (shift : 𝕜) :
@@ -789,8 +795,8 @@ private theorem exists_infinite_orbit_of_isNegativeSpecial
     intro a b hab
     let i₀ : Fin n := ⟨0, by omega⟩
     have h0 := congrArg (fun v : SuperVec 𝕜 n m ↦ v.1 i₀) hab
-    have hq_pos : i₀.1 < q := by simp only [i₀]; omega
-    have hq_nle : ¬ (q - 0 ≤ i₀.1) := by simp only [i₀]; omega
+    have hq_pos : i₀.val < q := by simp only [i₀]; omega
+    have hq_nle : ¬ (q - 0 ≤ i₀.val) := by simp only [i₀]; omega
     have h1 : (seq a).1 i₀ - (seq b).1 i₀ = 0 := sub_eq_zero.mpr h0
     simp only [seq, svBlockWalkVec, hq_pos, hq_nle, ↓reduceIte] at h1
     have hdiff : ((a : 𝕜) - (b : 𝕜)) * ((p : 𝕜) * (q : 𝕜)) = 0 := by

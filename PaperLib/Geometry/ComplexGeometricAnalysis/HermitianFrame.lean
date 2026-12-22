@@ -498,9 +498,10 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
   have hrhs : (∑ idx : FrameIdx m, ((γ idx : ℝ) : ℂ) • rankOne (frameVec U idx)) p q =
       (∑ i : Fin (m + 1), (((D i i).re - (m : ℝ) * c₀ : ℝ) : ℂ) * (U p i * star (U q i))) +
       ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        ((c₀ : ℂ) * (U p pair.1.1 * star (U q pair.1.1) + U p pair.1.2 * star (U q pair.1.2)) +
-          D pair.1.1 pair.1.2 * (U p pair.1.1 * star (U q pair.1.2)) +
-          D pair.1.2 pair.1.1 * (U p pair.1.2 * star (U q pair.1.1))) := by
+        ((c₀ : ℂ) * (U p pair.val.1 * star (U q pair.val.1) +
+            U p pair.val.2 * star (U q pair.val.2)) +
+          D pair.val.1 pair.val.2 * (U p pair.val.1 * star (U q pair.val.2)) +
+          D pair.val.2 pair.val.1 * (U p pair.val.2 * star (U q pair.val.1))) := by
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Fintype.sum_sum_type,
       Fintype.sum_prod_type]
     congr 1
@@ -508,13 +509,14 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
   rw [hrhs]
   have hc₀_sum :
       ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        (c₀ : ℂ) * (U p pair.1.1 * star (U q pair.1.1) + U p pair.1.2 * star (U q pair.1.2)) =
+        (c₀ : ℂ) * (U p pair.val.1 * star (U q pair.val.1) +
+            U p pair.val.2 * star (U q pair.val.2)) =
       ∑ i : Fin (m + 1), ((m : ℝ) * c₀ : ℂ) * (U p i * star (U q i)) := by
     have hcount (f : Fin (m + 1) → ℂ) :
-        ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (f pair.1.1 + f pair.1.2) =
+        ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (f pair.val.1 + f pair.val.2) =
         ∑ i : Fin (m + 1), (m : ℂ) * f i := by
       have hhalf : 2 * ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-          (f pair.1.1 + f pair.1.2) =
+          (f pair.val.1 + f pair.val.2) =
           ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), if i ≠ j then f i + f j else 0 := by
         have hlt_gt : ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), (if i ≠ j then f i + f j else 0) =
             (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), if i < j then f i + f j else 0) +
@@ -533,7 +535,8 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
           exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
             split_ifs <;> ring
         have hsub_eq : (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), if i < j then f i + f j else 0) =
-            ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (f pair.1.1 + f pair.1.2) := by
+            ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (f pair.val.1 +
+                f pair.val.2) := by
           rw [← Fintype.sum_prod_type', ← Finset.sum_filter]
           exact Finset.sum_subtype
             (p := fun x : Fin (m + 1) × Fin (m + 1) ↦ x.1 < x.2)
@@ -571,8 +574,8 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
     refine this.trans (Finset.sum_congr rfl fun i _ ↦ by push_cast; ring)
   have hoff_sum :
       ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        (D pair.1.1 pair.1.2 * (U p pair.1.1 * star (U q pair.1.2)) +
-          D pair.1.2 pair.1.1 * (U p pair.1.2 * star (U q pair.1.1))) =
+        (D pair.val.1 pair.val.2 * (U p pair.val.1 * star (U q pair.val.2)) +
+          D pair.val.2 pair.val.1 * (U p pair.val.2 * star (U q pair.val.1))) =
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
         if i ≠ j then D i j * (U p i * star (U q j)) else 0 := by
     let g : Fin (m + 1) → Fin (m + 1) → ℂ := fun i j ↦ D i j * (U p i * star (U q j))
@@ -592,8 +595,8 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
       rw [Finset.sum_comm]
     have hcomb : (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), if i < j then g i j else 0) +
         (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), if i < j then g j i else 0) =
-        ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (g pair.1.1 pair.1.2 +
-          g pair.1.2 pair.1.1) := by
+        ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2}, (g pair.val.1 pair.val.2 +
+          g pair.val.2 pair.val.1) := by
       rw [← Finset.sum_add_distrib]
       have : ∀ i : Fin (m + 1),
           (∑ j : Fin (m + 1), if i < j then g i j else 0) +
@@ -613,14 +616,16 @@ private lemma unitary_frame_decomp {m : ℕ} {U D : Matrix (Fin (m + 1)) (Fin (m
     exact Complex.ext rfl (by simpa using him.symm)
   have hsum_split :
       (∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        ((c₀ : ℂ) * (U p pair.1.1 * star (U q pair.1.1) + U p pair.1.2 * star (U q pair.1.2)) +
-          D pair.1.1 pair.1.2 * (U p pair.1.1 * star (U q pair.1.2)) +
-          D pair.1.2 pair.1.1 * (U p pair.1.2 * star (U q pair.1.1)))) =
+        ((c₀ : ℂ) * (U p pair.val.1 * star (U q pair.val.1) +
+            U p pair.val.2 * star (U q pair.val.2)) +
+          D pair.val.1 pair.val.2 * (U p pair.val.1 * star (U q pair.val.2)) +
+          D pair.val.2 pair.val.1 * (U p pair.val.2 * star (U q pair.val.1)))) =
       (∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        (c₀ : ℂ) * (U p pair.1.1 * star (U q pair.1.1) + U p pair.1.2 * star (U q pair.1.2))) +
+        (c₀ : ℂ) * (U p pair.val.1 * star (U q pair.val.1) +
+            U p pair.val.2 * star (U q pair.val.2))) +
       ∑ pair : {x : Fin (m + 1) × Fin (m + 1) // x.1 < x.2},
-        (D pair.1.1 pair.1.2 * (U p pair.1.1 * star (U q pair.1.2)) +
-          D pair.1.2 pair.1.1 * (U p pair.1.2 * star (U q pair.1.1))) := by
+        (D pair.val.1 pair.val.2 * (U p pair.val.1 * star (U q pair.val.2)) +
+          D pair.val.2 pair.val.1 * (U p pair.val.2 * star (U q pair.val.1))) := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hsum_split, hc₀_sum, hoff_sum, ← add_assoc, ← Finset.sum_add_distrib]
@@ -804,8 +809,9 @@ theorem exists_finite_pos_herm_decomp {m : ℕ} {lam_A Lam_A : ℝ}
         (hA.2 v).2⟩) i j
   have hdiag (A₀ : K) : ∃ U : Matrix (Fin n) (Fin n) ℂ,
       Uᴴ * U = 1 ∧ U * Uᴴ = 1 ∧
-      ∀ i j : Fin n, i ≠ j → ‖(Uᴴ * A₀.1 * U) i j‖ < c₀ / 4 := by
-    obtain ⟨P, μ, _, h1, h2⟩ := exists_simultaneous_diag (Matrix.PosDef.one (n := Fin n)) A₀.2.1
+      ∀ i j : Fin n, i ≠ j → ‖(Uᴴ * A₀.val * U) i j‖ < c₀ / 4 := by
+    obtain ⟨P, μ, _, h1, h2⟩ := exists_simultaneous_diag (Matrix.PosDef.one (n :=
+        Fin n)) A₀.property.1
     let U : Matrix (Fin n) (Fin n) ℂ := P.map star
     have hUH : Uᴴ = Pᵀ := by ext r s; simp [U, conjTranspose_apply, transpose_apply]
     have hU1 : Uᴴ * U = 1 := by rw [hUH]; simpa [U] using h1
@@ -844,11 +850,11 @@ theorem exists_finite_pos_herm_decomp {m : ℕ} {lam_A Lam_A : ℝ}
   let equivS : Fin (N₀ + 1) ≃ S := (Fintype.equivFinOfCardEq hN_eq.symm).symm
   let U_idx : Option {x : K // x ∈ t} → Matrix (Fin n) (Fin n) ℂ
     | none => 1
-    | some a => U_of a.1
+    | some a => U_of a.val
   have hU_idx1 (o : Option {x : K // x ∈ t}) : (U_idx o)ᴴ * U_idx o = 1 := by
     cases o with
     | none => simp [U_idx]
-    | some a => exact hU1_of a.1
+    | some a => exact hU1_of a.val
   let eS : S → Fin n → ℂ := fun p ↦ frameVec (U_idx p.1) p.2
   let e : Fin (N₀ + 1) → Fin n → ℂ := fun s ↦ eS (equivS s)
   let ε_shift : ℝ := lam_A / (2 * (N_tot : ℝ))

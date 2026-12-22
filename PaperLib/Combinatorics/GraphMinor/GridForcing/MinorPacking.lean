@@ -187,10 +187,10 @@ lemma hasMinorErdosPosaProperty_iff {W : Type*} (H : SimpleGraph W) :
 
 private def isoInduceComplImage {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (e : G₁ ≃g G₂) (X : Set V₁) : G₁.induce Xᶜ ≃g G₂.induce (e '' X)ᶜ where
-  toFun u := ⟨e u.1, fun ⟨_, hw, hwe⟩ ↦ u.2 (e.injective hwe ▸ hw)⟩
-  invFun v := ⟨e.symm v.1, fun hx ↦ v.2 ⟨e.symm v.1, hx, e.apply_symm_apply v.1⟩⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  toFun u := ⟨e u.val, fun ⟨_, hw, hwe⟩ ↦ u.property (e.injective hwe ▸ hw)⟩
+  invFun v := ⟨e.symm v.val, fun hx ↦ v.property ⟨e.symm v.val, hx, e.apply_symm_apply v.val⟩⟩
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' := e.map_rel_iff
 
 private lemma hasMinorPacking_or_exists_ncard_le_of_iso {W V₁ V₂ : Type*} {H : SimpleGraph W}
@@ -473,12 +473,12 @@ private lemma connected_induce_union_walk_img {V : Type*} {G : SimpleGraph V} {B
     (G.induce (Subtype.val '' {z : ↥B | z ∈ p.support ∨ z ∈ q.support})).Connected := by
   classical
   let S : Set V := Subtype.val '' {z : ↥B | z ∈ p.support ∨ z ∈ q.support}
-  have hmS : m.1 ∈ S := ⟨m, .inl hmp, rfl⟩
-  have hwalk : ∀ {x y : ↥B} (w : (G.induce B).Walk x y) (hw : ∀ z ∈ w.support, z.1 ∈ S),
-      (G.induce S).Reachable ⟨x.1, hw x w.start_mem_support⟩ ⟨y.1, hw y w.end_mem_support⟩ :=
+  have hmS : m.val ∈ S := ⟨m, .inl hmp, rfl⟩
+  have hwalk : ∀ {x y : ↥B} (w : (G.induce B).Walk x y) (hw : ∀ z ∈ w.support, z.val ∈ S),
+      (G.induce S).Reachable ⟨x.val, hw x w.start_mem_support⟩ ⟨y.val, hw y w.end_mem_support⟩ :=
     fun w hw ↦ reachable_induce_of_walk (w.map (Embedding.induce B).toHom) fun z hz ↦ by
       rw [Walk.support_map] at hz; obtain ⟨z', hz', rfl⟩ := List.mem_map.mp hz; exact hw z' hz'
-  have hreach : ∀ x : ↥S, (G.induce S).Reachable ⟨m.1, hmS⟩ x := by
+  have hreach : ∀ x : ↥S, (G.induce S).Reachable ⟨m.val, hmS⟩ x := by
     rintro ⟨v, z, hz | hz, rfl⟩
     · exact (hwalk (p.takeUntil m hmp) fun u hu ↦
           ⟨u, .inl (p.support_takeUntil_subset_support hmp hu), rfl⟩).symm.trans
@@ -488,7 +488,7 @@ private lemma connected_induce_union_walk_img {V : Type*} {G : SimpleGraph V} {B
           ⟨u, .inr (q.support_takeUntil_subset_support hmq hu), rfl⟩).symm.trans
         (hwalk (q.takeUntil z hz) fun u hu ↦
           ⟨u, .inr (q.support_takeUntil_subset_support hz hu), rfl⟩)
-  exact (connected_iff _).mpr ⟨fun x y ↦ (hreach x).symm.trans (hreach y), ⟨⟨m.1, hmS⟩⟩⟩
+  exact (connected_iff _).mpr ⟨fun x y ↦ (hreach x).symm.trans (hreach y), ⟨⟨m.val, hmS⟩⟩⟩
 
 private lemma split_of_ordered_hits_on_path {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     {B : Set V} {a b c d w₁ w₂ : ↥B}
@@ -502,7 +502,7 @@ private lemma split_of_ordered_hits_on_path {V : Type*} [DecidableEq V] {G : Sim
     ∃ (S₁ S₂ : Set V), S₁ ⊆ B ∧ S₂ ⊆ B ∧ Disjoint S₁ S₂ ∧
       (G.induce S₁).Connected ∧ (G.induce S₂).Connected ∧
       (∃ u ∈ S₁, ∃ v ∈ S₂, G.Adj u v) ∧
-      a.1 ∈ S₁ ∧ c.1 ∈ S₁ ∧ b.1 ∈ S₂ ∧ d.1 ∈ S₂ := by
+      a.val ∈ S₁ ∧ c.val ∈ S₁ ∧ b.val ∈ S₂ ∧ d.val ∈ S₂ := by
   have hps : ∀ {z : ↥B}, z ∈ (p.takeUntil w₁ hw₁).support →
       z ∈ (p.dropUntil w₁ hw₁).support → z = w₁ := fun {z} h1 h2 ↦ by
     by_contra hz
@@ -533,12 +533,12 @@ private lemma split_of_ordered_hits_on_path {V : Type*} [DecidableEq V] {G : Sim
       · exact (hr_sub z₂ hr).2
           (hq₁_p z₂ h1 (p.support_dropUntil_subset_support hw₁ (hr_sub z₂ hr).1))
       · exact hq_disj z₂ h1 h2
-    exact ⟨S₁, S₂, fun _ ⟨z, _, h⟩ ↦ h ▸ z.2, fun _ ⟨z, _, h⟩ ↦ h ▸ z.2, hdisj,
+    exact ⟨S₁, S₂, fun _ ⟨z, _, h⟩ ↦ h ▸ z.property, fun _ ⟨z, _, h⟩ ↦ h ▸ z.property, hdisj,
       connected_induce_union_walk_img (p.takeUntil w₁ hw₁) q₁
         (Walk.end_mem_support _) (Walk.end_mem_support _),
       connected_induce_union_walk_img r q₂ hw₂_r (Walk.end_mem_support _),
-      ⟨w₁.1, ⟨w₁, .inr (Walk.end_mem_support q₁), rfl⟩,
-        b₀.1, ⟨b₀, .inl (Walk.start_mem_support r), rfl⟩, hadj⟩,
+      ⟨w₁.val, ⟨w₁, .inr (Walk.end_mem_support q₁), rfl⟩,
+        b₀.val, ⟨b₀, .inl (Walk.start_mem_support r), rfl⟩, hadj⟩,
       ⟨a, .inl (Walk.start_mem_support _), rfl⟩, ⟨c, .inr (Walk.start_mem_support _), rfl⟩,
       ⟨b, .inl (Walk.end_mem_support _), rfl⟩, ⟨d, .inr (Walk.start_mem_support _), rfl⟩⟩
 
@@ -616,9 +616,9 @@ private lemma exists_center_paths_or_split_fin4 {V : Type*} {G : SimpleGraph V} 
         | exact h3 a ha₂ (.inr (by simpa [r] using ha₁))
         | exact h3 a ha₁ (.inr (by simpa [r] using ha₂))
     let ι := (Embedding.induce B (G := G)).toHom
-    refine ⟨ι w₂, w₂.2, fun i ↦ (r i).map ι,
+    refine ⟨ι w₂, w₂.property, fun i ↦ (r i).map ι,
       fun i ↦ (hr_path i).map hι_inj, fun i z hz ↦ ?_, fun i j hij z hz₁ hz₂ ↦ ?_⟩
-    · obtain ⟨a, -, rfl⟩ := List.mem_map.mp ((Walk.support_map ι (r i)) ▸ hz); exact a.2
+    · obtain ⟨a, -, rfl⟩ := List.mem_map.mp ((Walk.support_map ι (r i)) ▸ hz); exact a.property
     · obtain ⟨a₁, ha₁, rfl⟩ := List.mem_map.mp ((Walk.support_map ι (r i)) ▸ hz₁)
       obtain ⟨a₂, ha₂, heq⟩ := List.mem_map.mp ((Walk.support_map ι (r j)) ▸ hz₂)
       have ha : a₂ = a₁ := Subtype.ext heq; subst ha
@@ -650,12 +650,12 @@ private lemma exists_center_paths_or_split_fin4 {V : Type*} {G : SimpleGraph V} 
               .inr (q₂.support_dropUntil_subset_support hw3_q2 (hr₂_sub z₂ hr).1))
             subst heq3
             exact hz₁.elim (fun hp ↦ hw32 (hfirst₂ z₂ hw3_q2 hp)) (fun hr ↦ (hr₂_sub z₂ hr).2 rfl)
-        exact ⟨S₁, S₂, fun _ ⟨z, _, h⟩ ↦ h ▸ z.2, fun _ ⟨z, _, h⟩ ↦ h ▸ z.2, hdisj,
+        exact ⟨S₁, S₂, fun _ ⟨z, _, h⟩ ↦ h ▸ z.property, fun _ ⟨z, _, h⟩ ↦ h ▸ z.property, hdisj,
           connected_induce_union_walk_img p₀₁ r₂ hw₂_p₀₁ (Walk.end_mem_support r₂),
           connected_induce_union_walk_img (q₂.takeUntil w₃ hw3_q2) q₃
             (Walk.end_mem_support _) (Walk.end_mem_support _),
-          ⟨b.1, ⟨b, .inr (Walk.start_mem_support r₂), rfl⟩,
-            w₃.1, ⟨w₃, .inr (Walk.end_mem_support q₃), rfl⟩, hadj.symm⟩,
+          ⟨b.val, ⟨b, .inr (Walk.start_mem_support r₂), rfl⟩,
+            w₃.val, ⟨w₃, .inr (Walk.end_mem_support q₃), rfl⟩, hadj.symm⟩,
           0, 1, 2, 3, by decide,
           ⟨⟨y 0, hy 0⟩, .inl (Walk.start_mem_support _), rfl⟩,
           ⟨⟨y 1, hy 1⟩, .inl (Walk.end_mem_support _), rfl⟩,
@@ -694,7 +694,7 @@ theorem isTopologicalMinor_completeGraph_fin5_or_isMinor_completeBipartiteGraph_
   classical
   obtain ⟨B, hB⟩ := (isMinor_iff _ _).mp h
   have hex : ∀ p : {q : Fin 5 × Fin 5 // q.1 < q.2},
-      ∃ a ∈ B p.1.1, ∃ b ∈ B p.1.2, G.Adj a b := fun p ↦ hB.exists_adj (ne_of_lt p.2)
+      ∃ a ∈ B p.val.1, ∃ b ∈ B p.val.2, G.Adj a b := fun p ↦ hB.exists_adj (ne_of_lt p.property)
   let x : ∀ {u v : Fin 5}, u ≠ v → V := fun {u v} huv ↦
     if hlt : u < v then (hex ⟨(u, v), hlt⟩).choose
     else (hex ⟨(v, u), lt_of_le_of_ne (not_lt.mp hlt) huv.symm⟩).choose_spec.2.choose

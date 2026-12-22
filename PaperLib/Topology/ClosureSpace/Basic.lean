@@ -36,6 +36,11 @@ concrete finite separation witnesses on `Fin 3` and `Fin 2`.
   `ClosureSpace.ofPreorder`, `ClosureSpace.exists_nontrivial_closure_union_ne`,
   `ClosureSpace.exists_nontrivial_not_isClosed_empty`: (co)induced and subspace structures,
   topological and preorder embeddings, and finite separation witnesses.
+
+## References
+
+* George Janelidze, Manuela Sobral, *Strict monadic topology II: descent for closure spaces*,
+  arXiv:2310.16636 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -252,20 +257,20 @@ theorem closeds_def (X : Type u) [ClosureSpace X] :
     closeds X = ⟨{s : Set X | IsClosed s}, fun 𝒮 h𝒮 ↦ isClosed_sInter 𝒮 h𝒮⟩ := rfl
 
 @[simp, grind =]
-theorem mem_closeds_iff [ClosureSpace X] {s : Set X} : s ∈ (closeds X).1 ↔ IsClosed s := Iff.rfl
+theorem mem_closeds_iff [ClosureSpace X] {s : Set X} : s ∈ (closeds X).val ↔ IsClosed s := Iff.rfl
 
 /-- The `ClosureSpace` structure on `X` determined by a bundled Moore family `𝒞`. -/
 @[instance_reducible]
 def ofMooreFamily (𝒞 : {𝒞 : Set (Set X) // IsMooreFamily 𝒞}) : ClosureSpace X where
-  IsClosed s := s ∈ 𝒞.1
-  isClosed_sInter 𝒮 h𝒮 := 𝒞.2 𝒮 h𝒮
+  IsClosed s := s ∈ 𝒞.val
+  isClosed_sInter 𝒮 h𝒮 := 𝒞.property 𝒮 h𝒮
 
 theorem ofMooreFamily_def (𝒞 : {𝒞 : Set (Set X) // IsMooreFamily 𝒞}) :
-    (ofMooreFamily 𝒞).IsClosed = fun s ↦ s ∈ 𝒞.1 := rfl
+    (ofMooreFamily 𝒞).IsClosed = fun s ↦ s ∈ 𝒞.val := rfl
 
 @[simp, grind norm]
 theorem isClosed_ofMooreFamily_iff {𝒞 : {𝒞 : Set (Set X) // IsMooreFamily 𝒞}} {s : Set X} :
-    @IsClosed X (ofMooreFamily 𝒞) s ↔ s ∈ 𝒞.1 := Iff.rfl
+    @IsClosed X (ofMooreFamily 𝒞) s ↔ s ∈ 𝒞.val := Iff.rfl
 
 @[simp] theorem ofMooreFamily_closeds (t : ClosureSpace X) : ofMooreFamily (@closeds X t) = t :=
   ext fun _ ↦ Iff.rfl

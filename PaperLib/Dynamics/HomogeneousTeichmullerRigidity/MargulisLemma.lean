@@ -80,16 +80,16 @@ theorem discreteTopology_conj [FiniteDimensional ℝ V] (h : OrthochronousLorent
     (Γ : Subgroup (OrthochronousLorentz V)) [DiscreteTopology Γ] :
     DiscreteTopology (conjSubgroup h Γ) := by
   let e : Γ ≃ₜ conjSubgroup h Γ :=
-    { toFun := fun x ↦ ⟨h * x.1 * h⁻¹, mem_conjSubgroup_iff.mpr (by
-        have heq : h⁻¹ * (h * x.1 * h⁻¹) * h = x.1 := by group
-        rw [heq]; exact x.2)⟩
-      invFun := fun y ↦ ⟨h⁻¹ * y.1 * h, mem_conjSubgroup_iff.mp y.2⟩
+    { toFun := fun x ↦ ⟨h * x.val * h⁻¹, mem_conjSubgroup_iff.mpr (by
+        have heq : h⁻¹ * (h * x.val * h⁻¹) * h = x.val := by group
+        rw [heq]; exact x.property)⟩
+      invFun := fun y ↦ ⟨h⁻¹ * y.val * h, mem_conjSubgroup_iff.mp y.property⟩
       left_inv := fun x ↦ Subtype.ext (by group)
       right_inv := fun y ↦ Subtype.ext (by group)
       continuous_toFun := Continuous.subtype_mk
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
       continuous_invFun := Continuous.subtype_mk
-        ((continuous_const.mul continuous_subtype_val).mul continuous_const) _ }
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _ }
   exact e.symm.isEmbedding.discreteTopology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -103,7 +103,7 @@ theorem IsTorsionFree.smul_hyperboloid_ne
   intro hfix
   let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
   let s : OrthochronousLorentz (WithLp 2 (E × ℝ)) :=
-    (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace x)).1
+    (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace x)).val
   have hs : s • o = x := by
     rw [upperHalfSpaceIwasawaSection_smul_base, cayley_hyperboloidToUpperHalfSpace]
   have hk_mem : s⁻¹ * γ * s ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) := by
@@ -152,7 +152,7 @@ theorem IsTorsionFree.isParabolic_pow_iff
         lorentzSimilarity (Real.exp ((m : ℝ) * translationLength γ))
           (Real.exp_pos _) (A ^ m) 0 := by
       rw [← conj_pow, hconj, lorentzSimilarity_pow]
-      congr 1; rw [← Real.exp_nat_mul]
+      congr 1; rw [← Real.exp_natCast_mul]
     exact isLoxodromic_iff_exists_conj_similarity.mpr
       ⟨h, (m : ℝ) * translationLength γ, A ^ m, mul_pos (Nat.cast_pos.mpr hm) hl.2, hconj_pow⟩
   have hpara_pow : IsParabolic γ → IsParabolic (γ ^ m) := fun hp ↦ by
@@ -620,19 +620,19 @@ theorem exists_pow_toCLM_sub_one_lt_of_dist_lt {g : OrthochronousLorentz (WithLp
       have := Real.exp_lt_exp.mpr hℓ_lt
       rwa [Real.exp_log (by linarith)] at this
     exact (norm_lorentzBoost_toCLM_sub_one_le hℓ_nn).trans (by linarith)
-  let k : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.1 * k₂.1
+  let k : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.val * k₂.val
   have hk_mem : k ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) :=
-    (lorentzBaseStabilizer _).mul_mem k₁.2 k₂.2
+    (lorentzBaseStabilizer _).mul_mem k₁.property k₂.property
   have hgk : ‖g.toCLM - k.toCLM‖ ≤ η := by
     have hfac : g.toCLM - k.toCLM =
-        k₁.1.toCLM.comp (((lorentzBoost (E := E) ℓ).toCLM -
-          ContinuousLinearMap.id ℝ (ℝ × WithLp 2 (E × ℝ))).comp k₂.1.toCLM) :=
+        k₁.val.toCLM.comp (((lorentzBoost (E := E) ℓ).toCLM -
+          ContinuousLinearMap.id ℝ (ℝ × WithLp 2 (E × ℝ))).comp k₂.val.toCLM) :=
       ContinuousLinearMap.ext fun v ↦ by
         rw [hcart]
         simp only [k, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
           OrthochronousLorentz.toCLM_apply, OrthochronousLorentz.mul_apply, map_sub]
-    rw [hfac, lorentzBaseStabilizer_opNorm_comp_left k₁.2,
-      lorentzBaseStabilizer_opNorm_comp_right k₂.2]
+    rw [hfac, lorentzBaseStabilizer_opNorm_comp_left k₁.property,
+      lorentzBaseStabilizer_opNorm_comp_right k₂.property]
     exact hboost
   obtain ⟨m, hm1, hmM, hkm⟩ := hspec.2 k hk_mem
   refine ⟨m, hm1, ?_⟩
@@ -854,7 +854,7 @@ theorem margulis_lemma
         ξ₁ ≠ ξ₂ ∧ α • ξ₁ = ξ₁ ∧ α • ξ₂ = ξ₂ ∧ β • ξ₁ = ξ₁ ∧ β • ξ₂ = ξ₂) := by
   let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
   let s : OrthochronousLorentz (WithLp 2 (E × ℝ)) :=
-    (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace x)).1
+    (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace x)).val
   have hs : s • o = x := by
     rw [upperHalfSpaceIwasawaSection_smul_base, cayley_hyperboloidToUpperHalfSpace]
   let _ : DiscreteTopology (conjSubgroup s⁻¹ Γ) := discreteTopology_conj s⁻¹ Γ
@@ -964,10 +964,10 @@ theorem isOpen_parabolicThin (Γ : Subgroup (OrthochronousLorentz (WithLp 2 (E �
               (x : ℝ × WithLp 2 (E × ℝ)).1 * (γ (x : ℝ × WithLp 2 (E × ℝ))).1) :=
         funext fun x ↦ congrArg Neg.neg (lorentzForm_apply _ _)
       rw [hfun]
-      exact (((continuous_snd.comp continuous_subtype_val).inner
-        (continuous_snd.comp (γ.toEquiv.continuous.comp continuous_subtype_val))).sub
-        ((continuous_fst.comp continuous_subtype_val).mul
-          (continuous_fst.comp (γ.toEquiv.continuous.comp continuous_subtype_val)))).neg
+      exact (((continuous_snd.comp continuous_subtypeVal).inner
+        (continuous_snd.comp (γ.toEquiv.continuous.comp continuous_subtypeVal))).sub
+        ((continuous_fst.comp continuous_subtypeVal).mul
+          (continuous_fst.comp (γ.toEquiv.continuous.comp continuous_subtypeVal)))).neg
     have hset : {x : hyperboloid (WithLp 2 (E × ℝ)) | Hyperboloid.hyperboloidDist x (γ • x) < ε} =
         {x : hyperboloid (WithLp 2 (E × ℝ)) |
           -lorentzForm (x : ℝ × WithLp 2 (E × ℝ)) (γ (x : ℝ × WithLp 2 (E × ℝ))) <

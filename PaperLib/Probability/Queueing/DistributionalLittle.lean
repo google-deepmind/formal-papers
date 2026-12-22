@@ -56,6 +56,11 @@ Theorem 1, and its Laplace-inversion and classical mean corollaries under standa
   `ProbabilityTheory.mm1_integral_stationary_eq`,
   `ProbabilityTheory.coupledFirstArrival_pgf_ne_laplace`,
   `ProbabilityTheory.coupledFirstArrival_mean_little_law`.
+
+## References
+
+* Céline Comte, *Stochastic Non-Bipartite Matching Models and Order-Independent Loss Queues*,
+  arXiv:2012.00851 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +365,7 @@ private lemma hasLaw_eval_infinitePi_nnrealExp {lam : ℝ≥0} (hlam : 0 < lam) 
 def mm1IdleProb (lam mu : ℝ≥0) (h : lam ≤ mu) : unitInterval :=
   ⟨1 - (lam : ℝ) / (mu : ℝ), by
     rcases eq_or_lt_of_le (zero_le : 0 ≤ mu) with hmu0 | hmu
-    · have hmu_eq : mu = 0 := hmu0.symm; simp [le_zero_iff.mp (hmu_eq ▸ h), hmu_eq]
+    · have hmu_eq : mu = 0 := hmu0.symm; simp [nonpos_iff_eq_zero.mp (hmu_eq ▸ h), hmu_eq]
     · have hmu' : (0 : ℝ) < (mu : ℝ) := by exact_mod_cast hmu
       have hle' : (lam : ℝ) ≤ (mu : ℝ) := by exact_mod_cast h
       exact ⟨by linarith [(div_le_one hmu').mpr hle'],

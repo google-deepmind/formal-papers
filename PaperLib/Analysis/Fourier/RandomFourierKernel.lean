@@ -5,19 +5,18 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Fourier.RandomFourier
 public import PaperLib.Analysis.PositiveDefinite.GaussianRbfMatrix
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.Distributions.Uniform.Basic
 
-import PaperLib.Analysis.Matrix.CompactSVD
 import PaperLib.Probability.Concentration.MatrixBernstein.Expectation
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Topology.Instances.Matrix
@@ -25,19 +24,24 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Random Fourier Feature Kernels and Hierarchical Multi-Scale Spectral Measures
 
-This module develops normalized cosine random Fourier feature (RFF) maps and empirical Gram and
-cross-kernel matrices on `EuclideanSpace ℝ (Fin d)`, Bochner unbiasedness for anisotropic,
-isotropic, and continuous uniform scale-mixture Gaussian RBF kernel matrices, Tropp Matrix
-Bernstein spectral-norm concentration bounds, and hierarchical multi-scale Gaussian spectral
-densities and probability measures.
+This module develops normalized cosine random Fourier feature (RFF) empirical Gram and
+cross-kernel matrices on `EuclideanSpace ℝ (Fin d)` built on the canonical phase-shifted cosine
+RFF carrier (`ProbabilityTheory.rffCosFeatureMap`, `ProbabilityTheory.rffCosKernel`, and
+`ProbabilityTheory.cosKernelOfMeasure`) in `PaperLib.Analysis.Fourier.RandomFourier`, together
+with Bochner unbiasedness for anisotropic, isotropic, and continuous uniform scale-mixture
+Gaussian RBF kernel matrices, Tropp Matrix Bernstein spectral-norm concentration bounds, and
+hierarchical multi-scale Gaussian spectral densities and probability measures. All results are
+proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main declarations
 
 * `Matrix.cosRffFeature`, `Matrix.cosRffFeatureMatrix`, `Matrix.cosRffCrossKernelMatrix`,
-  `Matrix.cosRffKernelMatrix`, `Matrix.isSymm_cosRffKernelMatrix`,
+  `Matrix.cosRffKernelMatrix`, `Matrix.cosRffCrossKernelMatrix_apply_eq_rffCosKernel`,
+  `Matrix.cosRffKernelMatrix_apply_eq_rffCosKernel`, `Matrix.isSymm_cosRffKernelMatrix`,
   `Matrix.posSemidef_cosRffKernelMatrix`: normalized cosine random Fourier features
   $\phi(y; (w, b)) = \sqrt{2/P}\cos(\langle w, y\rangle + b)$, empirical feature matrices, cross
-  and Gram kernel matrices, symmetry, and positive semidefiniteness.
+  and Gram kernel matrices factored onto `ProbabilityTheory.rffCosFeatureMap` and
+  `ProbabilityTheory.rffCosKernel`, symmetry, and positive semidefiniteness.
 * `Matrix.integrable_cosRffCrossKernelMatrix`,
   `Matrix.integral_cosRffKernelMatrix_eq_gaussianRbf_apply`,
   `Matrix.integral_cosRffKernelMatrix_eq_gaussianRbf`,
@@ -65,9 +69,23 @@ densities and probability measures.
   `Matrix.integral_l2_opNorm_multiScaleCosRff_sub_le`: stratified multi-scale RFF Gram matrix,
   finite-scale expected Gaussian mixture matrix, unbiasedness, and Matrix Bernstein operator-norm
   concentration bound.
-* `Matrix.exists_multiScaleCosRff_pi_witness`,
-  `Matrix.exists_cosRffKernelMatrix_ne_isotropic_finTwo`: canonical product-measure instantiation
-  witness and two-node non-degeneracy witness.
+* `Matrix.exists_cosRffKernelMatrix_ne_isotropic_finTwo`: two-node non-degeneracy witness.
+
+## References
+
+* A. Rahimi and B. Recht, *Random Features for Large-Scale Kernel Machines*, Advances in Neural
+  Information Processing Systems **20** (2007), 1177–1184.
+* J. A. Tropp, *An Introduction to Matrix Concentration Inequalities*, Found. Trends Mach. Learn.
+  **8** (2015), 1–230 (`doi:10.1561/2200000048`).
+* F. Liu, X. Huang, Y. Chen, and J. A. K. Suykens, *Random Features for Kernel Approximation: A
+  Survey on Algorithms, Theory, and Beyond*, IEEE Trans. Pattern Anal. Mach. Intell. **44** (2022),
+  7128–7148 (`doi:10.1109/tpami.2021.3097011`).
+* S. Mei and A. Montanari, *The Generalization Error of Random Features Regression: Precise
+  Asymptotics and the Double Descent Curve*, Comm. Pure Appl. Math. **75** (2022), 667–766
+  (`doi:10.1002/cpa.22008`).
+* Dimitrios G. Patsatzis, Alessandro Della Pia, Lucia Russo, Constantinos Siettos, *RANDSMAPs:
+  Random-Feature/multi-Scale Neural Decoders with Mass Preservation*, arXiv:2601.14794 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,11 +111,13 @@ theorem cosRffFeature_def {d : ℕ} (P : ℕ) (w : EuclideanSpace ℝ (Fin d)) (
     cosRffFeature P w b y = Real.sqrt (2 / (P : ℝ)) * Real.cos (⟪w, y⟫_ℝ + b) :=
   rfl
 
-/-- Random Fourier feature matrix with `(i, k)` entry `cosRffFeature P (w k) (b k) (y i)`. -/
+/-- Random Fourier feature matrix whose `i`-th row is the canonical phase-shifted cosine feature
+vector `ProbabilityTheory.rffCosFeatureMap w b (y i)`, with `(i, k)` entry
+`cosRffFeature P (w k) (b k) (y i)`. -/
 @[expose]
 noncomputable def cosRffFeatureMatrix {d n P : ℕ} (w : Fin P → EuclideanSpace ℝ (Fin d))
     (b : Fin P → ℝ) (y : Fin n → EuclideanSpace ℝ (Fin d)) : Matrix (Fin n) (Fin P) ℝ :=
-  Matrix.of fun i k ↦ cosRffFeature P (w k) (b k) (y i)
+  Matrix.of fun i k ↦ ProbabilityTheory.rffCosFeatureMap w b (y i) k
 
 /-- Definitional formula for `Matrix.cosRffFeatureMatrix`. -/
 theorem cosRffFeatureMatrix_def {d n P : ℕ} (w : Fin P → EuclideanSpace ℝ (Fin d))
@@ -129,6 +149,21 @@ theorem cosRffCrossKernelMatrix_def {d n L : ℕ} (P : ℕ)
       cosRffFeatureMatrix w b yStar * (cosRffFeatureMatrix w b y)ᵀ :=
   rfl
 
+/-- Entrywise identification of `Matrix.cosRffCrossKernelMatrix` with the canonical phase-shifted
+cosine RFF kernel `ProbabilityTheory.rffCosKernel`. -/
+theorem cosRffCrossKernelMatrix_apply_eq_rffCosKernel {d n L : ℕ} (P : ℕ)
+    (w : Fin P → EuclideanSpace ℝ (Fin d)) (b : Fin P → ℝ)
+    (yStar : Fin L → EuclideanSpace ℝ (Fin d))
+    (y : Fin n → EuclideanSpace ℝ (Fin d)) (i : Fin L) (j : Fin n) :
+    cosRffCrossKernelMatrix P w b yStar y i j =
+      ProbabilityTheory.rffCosKernel w b (yStar i) (y j) := by
+  rw [cosRffCrossKernelMatrix_def, Matrix.mul_apply, ProbabilityTheory.rffCosKernel,
+    PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp only [Matrix.transpose_apply, cosRffFeatureMatrix, Matrix.of_apply,
+    RCLike.inner_apply, conj_trivial]
+  exact mul_comm _ _
+
 /-- Entrywise sum expansion of `Matrix.cosRffCrossKernelMatrix`. -/
 theorem cosRffCrossKernelMatrix_apply {d n L : ℕ} (P : ℕ)
     (w : Fin P → EuclideanSpace ℝ (Fin d)) (b : Fin P → ℝ)
@@ -137,12 +172,10 @@ theorem cosRffCrossKernelMatrix_apply {d n L : ℕ} (P : ℕ)
     cosRffCrossKernelMatrix P w b yStar y i j =
       (P : ℝ)⁻¹ * ∑ k : Fin P,
         2 * Real.cos (⟪w k, yStar i⟫_ℝ + b k) * Real.cos (⟪w k, y j⟫_ℝ + b k) := by
-  rw [cosRffCrossKernelMatrix_def, Matrix.mul_apply, Finset.mul_sum]
-  have hsq : Real.sqrt (2 / (P : ℝ)) * Real.sqrt (2 / (P : ℝ)) = 2 * (P : ℝ)⁻¹ := by
-    rw [Real.mul_self_sqrt (by positivity), div_eq_mul_inv]
+  rw [cosRffCrossKernelMatrix_apply_eq_rffCosKernel, ProbabilityTheory.rffCosKernel_def,
+    div_eq_mul_inv, mul_comm (2 : ℝ) (P : ℝ)⁻¹, mul_assoc, Finset.mul_sum]
+  congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Matrix.transpose_apply, cosRffFeatureMatrix_apply, cosRffFeature_def]
-  rw [mul_mul_mul_comm, hsq]
   ring
 
 /-- Empirical cosine RFF Gram kernel matrix `Φ(y) * Φ(y)ᵀ`. -/
@@ -159,6 +192,14 @@ theorem cosRffKernelMatrix_def {d n : ℕ} (P : ℕ)
     cosRffKernelMatrix P w b y = cosRffFeatureMatrix w b y * (cosRffFeatureMatrix w b y)ᵀ :=
   rfl
 
+/-- Entrywise identification of `Matrix.cosRffKernelMatrix` with the canonical phase-shifted
+cosine RFF kernel `ProbabilityTheory.rffCosKernel`. -/
+theorem cosRffKernelMatrix_apply_eq_rffCosKernel {d n : ℕ} (P : ℕ)
+    (w : Fin P → EuclideanSpace ℝ (Fin d)) (b : Fin P → ℝ)
+    (y : Fin n → EuclideanSpace ℝ (Fin d)) (i j : Fin n) :
+    cosRffKernelMatrix P w b y i j = ProbabilityTheory.rffCosKernel w b (y i) (y j) :=
+  cosRffCrossKernelMatrix_apply_eq_rffCosKernel P w b y y i j
+
 /-- Entrywise sum expansion of `Matrix.cosRffKernelMatrix`. -/
 theorem cosRffKernelMatrix_apply {d n : ℕ} (P : ℕ)
     (w : Fin P → EuclideanSpace ℝ (Fin d)) (b : Fin P → ℝ)
@@ -174,7 +215,8 @@ theorem isSymm_cosRffKernelMatrix {d n : ℕ} (P : ℕ)
     (y : Fin n → EuclideanSpace ℝ (Fin d)) :
     (cosRffKernelMatrix P w b y).IsSymm := by
   ext i j
-  simp [cosRffKernelMatrix_def, Matrix.mul_apply, mul_comm]
+  simp only [Matrix.transpose_apply, cosRffKernelMatrix_apply_eq_rffCosKernel]
+  exact ProbabilityTheory.rffCosKernel_symm w b (y j) (y i)
 
 /-- Every empirical cosine RFF Gram matrix is positive semidefinite. -/
 theorem posSemidef_cosRffKernelMatrix {d n : ℕ} (P : ℕ)
@@ -190,62 +232,12 @@ end CosineRffKernels
 
 section BochnerAndBernstein
 
-private lemma integral_cos_add_two_mul_uniform {c : ℝ} :
-    ∫ b : ℝ, Real.cos (c + 2 * b) ∂TauCeti.Probability.uniformMeasure 0 (2 * Real.pi) = 0 := by
-  rw [TauCeti.Probability.integral_uniformMeasure (by positivity)]
-  have hcomp := intervalIntegral.integral_comp_mul_add (fun x ↦ Real.cos x) (a := 0)
-    (b := 2 * Real.pi) (by norm_num : (2 : ℝ) ≠ 0) c
-  have hint : ∫ b in (0 : ℝ)..(2 * Real.pi), Real.cos (c + 2 * b) = 0 := by
-    rw [show (fun b : ℝ ↦ Real.cos (c + 2 * b)) = fun b ↦ Real.cos (2 * b + c) from
-        funext fun b ↦ by rw [add_comm],
-      hcomp, integral_cos, add_comm (2 * 0) c, mul_zero, add_zero,
-      show 2 * (2 * Real.pi) + c = c + 2 * (2 * Real.pi) by ring,
-      show Real.sin (c + 2 * (2 * Real.pi)) = Real.sin c by
-        simpa [mul_assoc] using Real.sin_add_nat_mul_two_pi c 2,
-      sub_self, smul_zero]
-  rw [hint, smul_zero]
-
-private lemma integral_two_cos_mul_cos_uniform (u v : ℝ) :
-    ∫ b : ℝ, 2 * Real.cos (u + b) * Real.cos (v + b)
-        ∂TauCeti.Probability.uniformMeasure 0 (2 * Real.pi) = Real.cos (u - v) := by
-  have _ : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
-    TauCeti.Probability.isProbabilityMeasure_uniformMeasure (by positivity)
-  have htrig (b : ℝ) : 2 * Real.cos (u + b) * Real.cos (v + b) =
-      Real.cos (u - v) + Real.cos (u + v + 2 * b) := by
-    have h := Real.two_mul_cos_mul_cos (u + b) (v + b)
-    rw [show u + b + (v + b) = u + v + 2 * b by ring,
-      show u + b - (v + b) = u - v by ring] at h
-    linarith [h]
-  simp_rw [htrig]
-  have hint2 : Integrable (fun b : ℝ ↦ Real.cos (u + v + 2 * b))
-      (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
-    Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun b ↦ by
-      rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _)
-  rw [integral_add (integrable_const _) hint2, integral_const, probReal_univ, one_smul,
-    integral_cos_add_two_mul_uniform, add_zero]
-
-private lemma integral_cos_inner_of_prob {d : ℕ} {ν : Measure (EuclideanSpace ℝ (Fin d))}
-    [IsProbabilityMeasure ν] (δ : EuclideanSpace ℝ (Fin d)) :
-    ∫ w : EuclideanSpace ℝ (Fin d), Real.cos ⟪w, δ⟫_ℝ ∂ν = (charFun ν δ).re := by
-  have hint : Integrable (fun w : EuclideanSpace ℝ (Fin d) ↦
-      Complex.exp (⟪w, δ⟫_ℝ * Complex.I)) ν :=
-    Integrable.of_bound (by fun_prop : Continuous fun w : EuclideanSpace ℝ (Fin d) ↦
-      Complex.exp (⟪w, δ⟫_ℝ * Complex.I)).aestronglyMeasurable 1 (ae_of_all _ fun w ↦ by
-      rw [Complex.norm_exp]; simp)
-  have hre : (fun w : EuclideanSpace ℝ (Fin d) ↦ Real.cos ⟪w, δ⟫_ℝ) =
-      fun w ↦ Complex.reCLM (Complex.exp (⟪w, δ⟫_ℝ * Complex.I)) := by
-    ext w
-    rw [Complex.reCLM_apply, Complex.exp_re, Complex.mul_re,
-      Complex.ofReal_re, Complex.I_re, Complex.ofReal_im, Complex.I_im]
-    simp
-  rw [hre, Complex.reCLM.integral_comp_comm hint, Complex.reCLM_apply, charFun_apply]
-
 private lemma integral_cos_inner_multivariateGaussian {d : ℕ}
     {Sw : Matrix (Fin d) (Fin d) ℝ} (hSw : Sw.PosSemidef) (δ : EuclideanSpace ℝ (Fin d)) :
     ∫ w : EuclideanSpace ℝ (Fin d), Real.cos ⟪w, δ⟫_ℝ ∂multivariateGaussian 0 Sw =
       Real.exp (-(1 / 2 : ℝ) * (δ ⬝ᵥ Sw *ᵥ δ)) := by
-  rw [integral_cos_inner_of_prob, charFun_multivariateGaussian hSw δ, inner_zero_right,
-    Complex.ofReal_zero, zero_mul, zero_sub,
+  rw [MeasureTheory.integral_cos_inner_eq_re_charFun, charFun_multivariateGaussian hSw δ,
+    inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub,
     show (-(↑(δ ⬝ᵥ Sw *ᵥ δ) / 2) : ℂ) = ((-(1 / 2 : ℝ) * (δ ⬝ᵥ Sw *ᵥ δ) : ℝ) : ℂ) by
       push_cast; ring,
     Complex.exp_ofReal_re]
@@ -270,48 +262,20 @@ private lemma integral_rff_atom_prod {d : ℕ} (νw : Measure (EuclideanSpace �
         2 * Real.cos (⟪p.1, a⟫_ℝ + p.2) * Real.cos (⟪p.1, b⟫_ℝ + p.2)
         ∂(νw.prod (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi))) =
       ∫ w : EuclideanSpace ℝ (Fin d), Real.cos ⟪w, a - b⟫_ℝ ∂νw := by
-  have _ : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
+  have hprob : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
     TauCeti.Probability.isProbabilityMeasure_uniformMeasure (by positivity)
-  have hint : Integrable (fun p : EuclideanSpace ℝ (Fin d) × ℝ ↦
-      2 * Real.cos (⟪p.1, a⟫_ℝ + p.2) * Real.cos (⟪p.1, b⟫_ℝ + p.2))
-      (νw.prod (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi))) :=
-    Integrable.of_bound (continuous_rff_atom_fn a b).aestronglyMeasurable 2
-      (ae_of_all _ fun p ↦ norm_rff_atom_fn_le a b p.1 p.2)
-  rw [integral_prod _ hint]
-  refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
-  dsimp only
-  rw [integral_two_cos_mul_cos_uniform, inner_sub_right]
-
-private lemma integral_cosRffCrossKernelMatrix_eq_of_prod {d n L P : ℕ} (hP : 0 < P)
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {w : Ω → Fin P → EuclideanSpace ℝ (Fin d)} {b : Ω → Fin P → ℝ}
-    {νw : Measure (EuclideanSpace ℝ (Fin d))} [IsProbabilityMeasure νw]
-    (h_law : ∀ k : Fin P, HasLaw (fun ω ↦ (w ω k, b ω k))
-      (νw.prod (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi))) μ)
-    (yStar : Fin L → EuclideanSpace ℝ (Fin d)) (y : Fin n → EuclideanSpace ℝ (Fin d))
-    (i : Fin L) (j : Fin n) :
-    ∫ ω, cosRffCrossKernelMatrix P (w ω) (b ω) yStar y i j ∂μ =
-      ∫ u : EuclideanSpace ℝ (Fin d), Real.cos ⟪u, yStar i - y j⟫_ℝ ∂νw := by
-  have hPne : (P : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hP.ne'
-  have hint (k : Fin P) : Integrable (fun ω ↦
-      2 * Real.cos (⟪w ω k, yStar i⟫_ℝ + b ω k) * Real.cos (⟪w ω k, y j⟫_ℝ + b ω k)) μ :=
-    Integrable.of_bound ((continuous_rff_atom_fn (yStar i) (y j)).measurable.comp_aemeasurable
-      (h_law k).aemeasurable).aestronglyMeasurable 2
-      (ae_of_all _ fun ω ↦ norm_rff_atom_fn_le (yStar i) (y j) (w ω k) (b ω k))
-  simp_rw [cosRffCrossKernelMatrix_apply]
-  rw [integral_const_mul, integral_finsetSum Finset.univ fun k _ ↦ hint k]
-  have hterm (k : Fin P) : ∫ ω, 2 * Real.cos (⟪w ω k, yStar i⟫_ℝ + b ω k) *
-      Real.cos (⟪w ω k, y j⟫_ℝ + b ω k) ∂μ =
-      ∫ u : EuclideanSpace ℝ (Fin d), Real.cos ⟪u, yStar i - y j⟫_ℝ ∂νw := by
-    rw [← integral_rff_atom_prod νw (yStar i) (y j)]
-    exact (h_law k).integral_comp (continuous_rff_atom_fn (yStar i) (y j)).aestronglyMeasurable
-  simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [← mul_assoc, inv_mul_cancel₀ hPne, one_mul]
+  have h := ProbabilityTheory.integral_rffCosKernel_eq_cosKernelOfMeasure (D := 1)
+    Nat.one_pos νw (W := fun p : EuclideanSpace ℝ (Fin d) × ℝ ↦ fun _ ↦ p.1)
+    (b := fun p : EuclideanSpace ℝ (Fin d) × ℝ ↦ fun _ ↦ p.2)
+    (fun _ ↦ ⟨aemeasurable_id, Measure.map_id⟩) a b
+  simpa [ProbabilityTheory.rffCosKernel_def, ProbabilityTheory.cosKernelOfMeasure_def,
+    mul_assoc] using h
 
 private lemma l2_opNorm_le_sqrt_sum_sq {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
     ‖A‖ ≤ Real.sqrt (∑ i : Fin m, ∑ j : Fin n, A i j ^ 2) := by
-  rw [l2_opNorm_def]
-  exact l2_opNorm_le_sqrt_sum_sq_entries A
+  refine (Matrix.l2_opNorm_le_frobenius_norm A).trans_eq ?_
+  rw [Matrix.frobenius_norm_def, Real.sqrt_eq_rpow]
+  simp [Real.norm_eq_abs, sq_abs]
 
 private noncomputable def matrix_evalCLM (m n : ℕ) (i : Fin m) (j : Fin n) :
     Matrix (Fin m) (Fin n) ℝ →L[ℝ] ℝ :=
@@ -385,9 +349,10 @@ theorem integral_cosRffKernelMatrix_eq_gaussianRbf_apply {d n P : ℕ} (hP : 0 <
         (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi))) μ)
     (y : Fin n → EuclideanSpace ℝ (Fin d)) (i j : Fin n) :
     ∫ ω, cosRffKernelMatrix P (w ω) (b ω) y i j ∂μ = gaussianRbfMatrix Sw y i j := by
-  change ∫ ω, cosRffCrossKernelMatrix P (w ω) (b ω) y y i j ∂μ = _
-  rw [integral_cosRffCrossKernelMatrix_eq_of_prod hP h_law y y i j,
-    integral_cos_inner_multivariateGaussian hSw]
+  simp_rw [cosRffKernelMatrix_apply_eq_rffCosKernel]
+  rw [ProbabilityTheory.integral_rffCosKernel_eq_cosKernelOfMeasure hP
+      (multivariateGaussian 0 Sw) h_law (y i) (y j),
+    ProbabilityTheory.cosKernelOfMeasure_def, integral_cos_inner_multivariateGaussian hSw]
   simp only [gaussianRbfMatrix_apply, WithLp.ofLp_sub]
 
 /-- Matrix-valued Bochner unbiasedness: for `0 < P`, `Sw.PosSemidef`, and feature draws
@@ -441,7 +406,10 @@ theorem integral_cosRffCrossKernelMatrix_eq_isotropic {d n L P : ℕ} (hP : 0 < 
   change matrix_evalCLM L n i j (∫ ω, cosRffCrossKernelMatrix P (w ω) (b ω) yStar y ∂μ) = _
   rw [← (matrix_evalCLM L n i j).integral_comp_comm hint]
   change ∫ ω, cosRffCrossKernelMatrix P (w ω) (b ω) yStar y i j ∂μ = _
-  rw [integral_cosRffCrossKernelMatrix_eq_of_prod hP h_law yStar y i j,
+  simp_rw [cosRffCrossKernelMatrix_apply_eq_rffCosKernel]
+  rw [ProbabilityTheory.integral_rffCosKernel_eq_cosKernelOfMeasure hP
+      (multivariateGaussian 0 (σ_w ^ 2 • 1)) h_law (yStar i) (y j),
+    ProbabilityTheory.cosKernelOfMeasure_def,
     integral_cos_inner_multivariateGaussian (PosDef.one.posSemidef.smul (sq_nonneg σ_w))]
   simp only [isotropicGaussianCrossMatrix_apply, smul_mulVec, one_mulVec, dotProduct_smul,
     smul_eq_mul]
@@ -1013,7 +981,7 @@ theorem integral_multiScaleGaussianPDF_eq_one (d : ℕ) {a b : ℝ} (ha : 0 < a)
     ∫ w : EuclideanSpace ℝ (Fin d), multiScaleGaussianPDF d a b w = 1 := by
   have _ : IsProbabilityMeasure (multiScaleGaussianMeasure d a b) :=
     isProbabilityMeasure_multiScaleGaussianMeasure d hab
-  have hint := TauCeti.Probability.integral_withDensity_ofReal
+  have hint := TauCeti.MeasureTheory.integral_withDensity_ofReal
     (μ := (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (continuous_multiScaleGaussianPDF d ha hab.le).measurable.aemeasurable
     (ae_of_all _ fun w ↦ multiScaleGaussianPDF_nonneg d ha hab.le w) (fun _ ↦ (1 : ℝ))
@@ -1034,17 +1002,19 @@ theorem integral_cosRffKernelMatrix_multiScale_eq_apply {d n P : ℕ} (hP : 0 < 
     (y : Fin n → EuclideanSpace ℝ (Fin d)) (i j : Fin n) :
     ∫ ω, cosRffKernelMatrix P (w ω) (bPhase ω) y i j ∂μ =
       multiGaussianMatrix a b y i j := by
-  have _ : IsProbabilityMeasure (multiScaleGaussianMeasure d a b) :=
+  have hms : IsProbabilityMeasure (multiScaleGaussianMeasure d a b) :=
     isProbabilityMeasure_multiScaleGaussianMeasure d hab
-  have _ : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure a b) :=
+  have hunif : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure a b) :=
     TauCeti.Probability.isProbabilityMeasure_uniformMeasure hab
   have hint_bind : Integrable (fun u : EuclideanSpace ℝ (Fin d) ↦ Real.cos ⟪u, y i - y j⟫_ℝ)
       (multiScaleGaussianMeasure d a b) :=
     Integrable.of_bound (Real.continuous_cos.comp
       (continuous_id.inner continuous_const)).aestronglyMeasurable 1
       (ae_of_all _ fun u ↦ by rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _)
-  change ∫ ω, cosRffCrossKernelMatrix P (w ω) (bPhase ω) y y i j ∂μ = _
-  rw [integral_cosRffCrossKernelMatrix_eq_of_prod hP h_law y y i j, multiScaleGaussianMeasure_def]
+  simp_rw [cosRffKernelMatrix_apply_eq_rffCosKernel]
+  rw [ProbabilityTheory.integral_rffCosKernel_eq_cosKernelOfMeasure hP
+      (multiScaleGaussianMeasure d a b) h_law (y i) (y j),
+    ProbabilityTheory.cosKernelOfMeasure_def, multiScaleGaussianMeasure_def]
   rw [Measure.integral_bind (measurable_gaussianScale d).aemeasurable hint_bind]
   have hinner (σ : ℝ) : ∫ u : EuclideanSpace ℝ (Fin d), Real.cos ⟪u, y i - y j⟫_ℝ
       ∂multivariateGaussian 0 (σ ^ 2 • 1) = Real.exp (-(1 / 2 : ℝ) * σ ^ 2 * ‖y i - y j‖ ^ 2) := by
@@ -1094,7 +1064,7 @@ theorem integral_cos_mul_multiScaleGaussianPDF {d n : ℕ} {a b : ℝ} (ha : 0 <
   simp_rw [cosRffCrossKernelMatrix_apply, Nat.cast_one, inv_one, one_mul, Finset.univ_unique,
     Fin.default_eq_zero, Finset.sum_singleton] at h1
   rw [integral_rff_atom_prod, multiScaleGaussianMeasure_eq_withDensity d ha hab,
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (μ := (volume : Measure (EuclideanSpace ℝ (Fin d))))
       (continuous_multiScaleGaussianPDF d ha hab.le).measurable.aemeasurable
       (ae_of_all _ fun w ↦ multiScaleGaussianPDF_nonneg d ha hab.le w)] at h1
@@ -1264,7 +1234,7 @@ section Witnesses
 /-- Canonical product-measure instantiation witness for the stratified multi-scale Matrix
 Bernstein bound: on `Measure.pi`, the per-scale Gaussian matrices satisfy `‖K_q‖ ≤ n` and the
 expected operator-norm deviation satisfies the explicit `O(√(n² Q log(2n) / (QL)))` bound. -/
-theorem exists_multiScaleCosRff_pi_witness {d n Q L : ℕ} (hQ : 0 < Q) (hL : 0 < L)
+example {d n Q L : ℕ} (hQ : 0 < Q) (hL : 0 < L)
     (hn : 0 < n) (σ : Fin Q → ℝ) (y : Fin n → EuclideanSpace ℝ (Fin d)) :
     let ν : Fin Q → Measure (EuclideanSpace ℝ (Fin d) × ℝ) := fun q ↦
       (multivariateGaussian 0 ((σ q) ^ 2 • 1)).prod
@@ -1280,9 +1250,9 @@ theorem exists_multiScaleCosRff_pi_witness {d n Q L : ℕ} (hQ : 0 < Q) (hL : 0 
         2 * Real.sqrt (n * (n : ℝ) * Q * Real.log (2 * n) / (Q * L)) +
           4 * n * Q * Real.log (2 * n) / (3 * (Q * L)) := by
   intro ν Ω μ w b
-  have _ : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
+  have hunif : IsProbabilityMeasure (TauCeti.Probability.uniformMeasure 0 (2 * Real.pi)) :=
     TauCeti.Probability.isProbabilityMeasure_uniformMeasure (by positivity)
-  have _ (q : Fin Q) : IsProbabilityMeasure (ν q) := inferInstance
+  have hν (q : Fin Q) : IsProbabilityMeasure (ν q) := inferInstance
   have h_mu_prob : IsProbabilityMeasure μ := inferInstance
   have h_norm (q : Fin Q) : ‖isotropicGaussianMatrix (σ q) y‖ ≤ (n : ℝ) := by
     refine (l2_opNorm_le_sqrt_sum_sq _).trans ?_

@@ -67,6 +67,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   66(6) (2020), 5781--5789.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Graduate Texts in Mathematics,
   Springer New York, NY, Ch. V--VI, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Kirpa Garg, Sartaj Ul Hasan, Pantelimon Stanica, *The differential properties of certain
+  permutation polynomials over finite fields*, arXiv:2310.20205 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

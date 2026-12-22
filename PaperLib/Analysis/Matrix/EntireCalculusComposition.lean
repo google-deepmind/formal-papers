@@ -9,6 +9,7 @@ public import PaperLib.LinearAlgebra.JordanNormalForm.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Analysis.Matrix.Normed
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
@@ -48,6 +49,11 @@ functional calculus `Matrix.entireEval` on arbitrary finite index types `ι` (`[
 * `Matrix.tendsto_entireEval_of_tendstoUniformlyOn_closedBall`, `Matrix.entireEval_comp`
 * `Matrix.entireEval_upperJordanBlock_eq_sum`, `Matrix.entireEval_upperJordanBlock_apply`,
   `Matrix.entireEval_sigmaBlockDiag`
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *A Picard little theorem for entire functions of matrices*,
+  arXiv:2412.08678 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

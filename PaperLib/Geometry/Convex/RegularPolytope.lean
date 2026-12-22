@@ -52,6 +52,11 @@ polytopes in finite-dimensional real inner product spaces, building directly on 
 - `Convex.isRegularPolytope_Icc_neg_one_one`, `Convex.isFullDimensional_Icc_neg_one_one`,
   `Convex.hasCentroidAtOrigin_Icc_neg_one_one`, `Convex.not_isPolytope_oneSidedPolar_Icc_zero_one`:
   nontrivial positive and negative/sharpness witnesses on $\mathbb{R}$.
+
+## References
+
+* Domenico Cantone, Jean-Paul Doignon, Alfio Giarlotta, Stephen Watson, *Resolutions of Convex
+  Geometries*, arXiv:2103.01581 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -766,21 +771,21 @@ face lattice of `P` and the order dual of the face lattice of `P°`. -/
     (hP_cent : HasCentroidAtOrigin P) :
     {F : Set E // IsFace P F} ≃o
       {F' : Set E // IsFace (InnerProductSpace.oneSidedPolar P) F'}ᵒᵈ where
-  toFun F := OrderDual.toDual ⟨dualFace (InnerProductSpace.oneSidedPolar P) F.1, by
+  toFun F := OrderDual.toDual ⟨dualFace (InnerProductSpace.oneSidedPolar P) F.val, by
     obtain ⟨S, hP_S⟩ := hP_poly
-    have hF : IsFace P F.1 := F.2
-    generalize F.1 = G at hF ⊢
+    have hF : IsFace P F.val := F.property
+    generalize F.val = G at hF ⊢
     rw [← hP_S] at hF ⊢
     exact isFace_dualFace S G hF⟩
-  invFun F' := ⟨dualFace P (OrderDual.ofDual F').1, by
+  invFun F' := ⟨dualFace P (OrderDual.ofDual F').val, by
     have hP''_eq : InnerProductSpace.oneSidedPolar (InnerProductSpace.oneSidedPolar P) = P :=
       oneSidedPolar_oneSidedPolar_of_polytope_centroid hP_poly hP_cent
     have hP'_poly : IsPolytope (InnerProductSpace.oneSidedPolar P) :=
       (isPolytope_oneSidedPolar hP_poly hP_full hP_cent).1
     obtain ⟨S', hP'_S'⟩ := hP'_poly
-    have hF' : IsFace (InnerProductSpace.oneSidedPolar P) (OrderDual.ofDual F').1 :=
-      (OrderDual.ofDual F').2
-    generalize (OrderDual.ofDual F').1 = G' at hF' ⊢
+    have hF' : IsFace (InnerProductSpace.oneSidedPolar P) (OrderDual.ofDual F').val :=
+      (OrderDual.ofDual F').property
+    generalize (OrderDual.ofDual F').val = G' at hF' ⊢
     rw [← hP''_eq]
     rw [← hP'_S'] at hF' ⊢
     exact isFace_dualFace S' G' hF'⟩
@@ -795,7 +800,7 @@ face lattice of `P` and the order dual of the face lattice of `P°`. -/
     obtain ⟨S', hP'_S'⟩ := hP'_poly
     have hP_eq : P = InnerProductSpace.oneSidedPolar (convexHull ℝ (S' : Set E)) := by
       rw [hP'_S', hP''_eq]
-    exact dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F.1 F.2
+    exact dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F.val F.property
   right_inv F' := by
     apply OrderDual.ofDual.injective
     refine Subtype.ext ?_
@@ -810,11 +815,11 @@ face lattice of `P` and the order dual of the face lattice of `P°`. -/
     have h0P'' : (0 : E) ∈ InnerProductSpace.oneSidedPolar (InnerProductSpace.oneSidedPolar P) := by
       rw [hP''_eq]; exact h0P
     have h := dualFace_dualFace_eq_self (InnerProductSpace.oneSidedPolar P) S hP'_eq h0P' h0P''
-      (OrderDual.ofDual F').1 (OrderDual.ofDual F').2
+      (OrderDual.ofDual F').val (OrderDual.ofDual F').property
     rwa [hP''_eq] at h
   map_rel_iff' {F₁ F₂} := by
-    change dualFace (InnerProductSpace.oneSidedPolar P) F₂.1 ⊆
-        dualFace (InnerProductSpace.oneSidedPolar P) F₁.1 ↔ F₁.1 ⊆ F₂.1
+    change dualFace (InnerProductSpace.oneSidedPolar P) F₂.val ⊆
+        dualFace (InnerProductSpace.oneSidedPolar P) F₁.val ↔ F₁.val ⊆ F₂.val
     constructor
     · intro hsub
       have hrev := dualFace_antitone P hsub
@@ -828,8 +833,8 @@ face lattice of `P` and the order dual of the face lattice of `P°`. -/
       obtain ⟨S', hP'_S'⟩ := hP'_poly
       have hP_eq : P = InnerProductSpace.oneSidedPolar (convexHull ℝ (S' : Set E)) := by
         rw [hP'_S', hP''_eq]
-      rw [dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F₁.1 F₁.2,
-        dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F₂.1 F₂.2] at hrev
+      rw [dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F₁.val F₁.property,
+        dualFace_dualFace_eq_self P S' hP_eq h0P h0P' F₂.val F₂.property] at hrev
       exact hrev
     · intro hle
       exact dualFace_antitone (InnerProductSpace.oneSidedPolar P) hle
@@ -839,8 +844,8 @@ face lattice of `P` and the order dual of the face lattice of `P°`. -/
 theorem dualFaceOrderIso_apply {P : Set E}
     (hP_poly : IsPolytope P) (hP_full : IsFullDimensional P)
     (hP_cent : HasCentroidAtOrigin P) (F : {F : Set E // IsFace P F}) :
-    (OrderDual.ofDual (dualFaceOrderIso hP_poly hP_full hP_cent F)).1 =
-      dualFace (InnerProductSpace.oneSidedPolar P) F.1 := rfl
+    (OrderDual.ofDual (dualFaceOrderIso hP_poly hP_full hP_cent F)).val =
+      dualFace (InnerProductSpace.oneSidedPolar P) F.val := rfl
 
 /-- Inverse formula for `dualFaceOrderIso`: it maps a dual face `F'` of `P°` back to its dual face
 in `P`. -/
@@ -849,8 +854,8 @@ theorem dualFaceOrderIso_symm_apply {P : Set E}
     (hP_poly : IsPolytope P) (hP_full : IsFullDimensional P)
     (hP_cent : HasCentroidAtOrigin P)
     (F' : {F' : Set E // IsFace (InnerProductSpace.oneSidedPolar P) F'}ᵒᵈ) :
-    ((dualFaceOrderIso hP_poly hP_full hP_cent).symm F').1 =
-      dualFace P (OrderDual.ofDual F').1 := rfl
+    ((dualFaceOrderIso hP_poly hP_full hP_cent).symm F').val =
+      dualFace P (OrderDual.ofDual F').val := rfl
 
 /-- **Polar duality of regular polytopes** (Ratcliffe, §6.3; McMullen–Schulte, §2B; Ziegler, §2.3).
 If `P` is a full-dimensional regular polytope in a finite-dimensional real inner product space `E`

@@ -24,6 +24,11 @@ Sommerfeld radiation condition `√‖x‖ * ‖∂_r V(x) - i V(x)‖ → 0` as
   `TemperedDistribution.contDiff_helmholtzConv2D`,
   `TemperedDistribution.planarScalarLaplacian_helmholtzConv2D_add`,
   `TemperedDistribution.tendsto_sommerfeld_helmholtzConv2D`.
+
+## References
+
+* Clemens Kirisits, Noemi Naujoks, Otmar Scherzer, *Diffraction Tomography for a Generalized
+  Incident Field*, arXiv:2403.16835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,9 +457,9 @@ private lemma hasFDerivAt_helmholtzConv2D (h : 𝓢(EuclideanSpace ℝ (Fin 2), 
     simpa [schwartzReflTranslate_apply] using
       integrable_schwartz_mul_helmholtzFundSol2D (schwartzReflTranslate φ x)
   have hF'_meas : AEStronglyMeasurable (F' x₀) volume :=
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ
+    ((StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ
       L₀).continuous.comp_aestronglyMeasurable (hint_fn h₀ x₀).aestronglyMeasurable).add
-      ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ
+      ((StrongDual.smulRightL ℝ (EuclideanSpace ℝ (Fin 2)) ℂ
         L₁).continuous.comp_aestronglyMeasurable (hint_fn h₁ x₀).aestronglyMeasurable)
   have hbound : ∀ᵐ z ∂volume, ∀ x ∈ ball x₀ 1,
       ‖F' x z‖ ≤ K * ((1 + ‖z‖) ^ (-3 : ℝ) * hankelWeight ‖z‖) := .of_forall fun z x hx ↦ by

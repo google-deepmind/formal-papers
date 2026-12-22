@@ -45,6 +45,8 @@ under standard Lean axioms:
 ## References
 
 * P. Terwilliger, *Linear Algebra Appl.* 387 (2004), 235–276.
+* Kazumasa Nomura, Paul Terwilliger, *Compatibility and companions for Leonard pairs*,
+  arXiv:2112.13326 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -587,7 +589,7 @@ theorem firstSplitSeq_sub_secondSplitSeq (Φ : LeonardSys K V d) (i : Fin d) :
       linear_combination -heq
   have hsub : Φ.thetaStar i.succ - Φ.thetaStar i.castSucc ≠ 0 :=
     sub_ne_zero.mpr (Φ.injective_thetaStar.ne (Fin.ne_of_val_ne (by simp [Fin.val_castSucc])))
-  have hi := hdiv i.1 i.isLt; rwa [div_eq_iff hsub, mul_comm] at hi
+  have hi := hdiv i.val i.isLt; rwa [div_eq_iff hsub, mul_comm] at hi
 /-- Dual telescoping difference identity for `Φ.firstSplitSeq i - Φ.secondSplitSeq (Fin.rev i)`. -/
 theorem firstSplitSeq_sub_secondSplitSeq_rev (Φ : LeonardSys K V d) (i : Fin d) :
     Φ.firstSplitSeq i - Φ.secondSplitSeq (Fin.rev i) =
@@ -748,7 +750,7 @@ theorem Estar_apply_ne_zero_of_mem_range_E_zero (Φ : LeonardSys K V d) {u : V}
     end_mul_apply, algebraMap_end_apply] at h0
   have hq0 : (Polynomial.aeval Φ.Astar q) (b 0) = 0 := by
     rw [adaptedBasisAtZero_zero]; exact (smul_eq_zero.mp h0).resolve_left hc_ne
-  exact hrepr (by rw [hq0, map_zero, Finsupp.zero_apply])
+  exact hrepr (by rw [hq0, map_zero, zero_apply])
 
 /-- Canonical `Estar`-adapted *dual-projection basis* `i ↦ Φ.Estar i u` (`0 ≠ u ∈ E_0 V`). -/
 noncomputable def dualProjBasis (Φ : LeonardSys K V d) {u : V}
@@ -794,7 +796,7 @@ private lemma row_sum_toMatrix_A_dualProjBasis (Φ : LeonardSys K V d) {u : V}
     exact Finset.sum_congr rfl fun j _ ↦ (LinearMap.toMatrix_apply y y Φ.A i j).symm
   have hsum_y : ∑ j : Fin (d + 1), y j = u := Φ.sum_dualProjBasis hu_mem hu_ne
   have h2 : y.repr (Φ.A (∑ j : Fin (d + 1), y j)) i = Φ.theta 0 := by
-    rw [hsum_y, hAu, ← hsum_y, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_sum_fin,
+    rw [hsum_y, hAu, ← hsum_y, map_smul, smul_apply, smul_eq_mul, repr_sum_fin,
       Finset.sum_eq_single i]
     · simp
     · intro j _ hji; rw [y.repr_self, Finsupp.single_eq_of_ne hji.symm]
@@ -849,13 +851,13 @@ theorem trace_Estar_mul_E_zero_ne_zero (Φ : LeonardSys K V d) (i : Fin (d + 1))
       intro hn; have hj := hbal ⟨n + 1, by omega⟩
       rw [isTridiagonal_row_sum_mul hM.transpose.isTridiagonal,
         isTridiagonal_row_sum_mul hM.isTridiagonal] at hj
-      have hp : 0 < (⟨n + 1, by omega⟩ : Fin (d + 1)).1 := Nat.succ_pos _
-      have hd' : (⟨n + 1, by omega⟩ : Fin (d + 1)).1 < d := hn
+      have hp : 0 < (⟨n + 1, by omega⟩ : Fin (d + 1)).val := Nat.succ_pos _
+      have hd' : (⟨n + 1, by omega⟩ : Fin (d + 1)).val < d := hn
       simp only [hp, hd', ↓reduceDIte, Matrix.transpose_apply] at hj
-      rw [show (⟨(⟨n + 1, by omega⟩ : Fin (d + 1)).1 - 1, by omega⟩ : Fin (d + 1)) = ⟨n, by omega⟩
-          from rfl,
-        show (⟨(⟨n + 1, by omega⟩ : Fin (d + 1)).1 + 1, by omega⟩ : Fin (d + 1)) = ⟨n + 2, by omega⟩
-          from rfl] at hj
+      rw [show (⟨(⟨n + 1, by omega⟩ : Fin (d + 1)).val - 1, by omega⟩ : Fin (d + 1)) =
+            ⟨n, by omega⟩ from rfl,
+        show (⟨(⟨n + 1, by omega⟩ : Fin (d + 1)).val + 1, by omega⟩ : Fin (d + 1)) =
+            ⟨n + 2, by omega⟩ from rfl] at hj
       linear_combination hj + ih (Nat.lt_of_succ_lt hn)
   have hiff : ∀ n : ℕ, (hn : n ≤ d) → (lam ⟨n, by omega⟩ = 0 ↔ lam 0 = 0) := by
     intro n; induction n with
@@ -869,7 +871,7 @@ theorem trace_Estar_mul_E_zero_ne_zero (Φ : LeonardSys K V d) (i : Fin (d + 1))
         exact (mul_eq_zero.mp heq).resolve_left (hM.subdiag_ne_zero rfl)
   intro hi0
   have hall : ∀ k : Fin (d + 1), lam k = 0 := fun k ↦
-    (hiff k.1 (Nat.le_of_lt_succ k.isLt)).mpr ((hiff i.1 (Nat.le_of_lt_succ i.isLt)).mp hi0)
+    (hiff k.val (Nat.le_of_lt_succ k.isLt)).mpr ((hiff i.val (Nat.le_of_lt_succ i.isLt)).mp hi0)
   have hsum1 : ∑ k : Fin (d + 1), lam k = 1 := by
     simp only [lam, ← map_sum, ← Finset.sum_mul, Φ.sum_Estar, one_mul, Φ.trace_E 0]
   rw [Finset.sum_eq_zero fun k _ ↦ hall k] at hsum1; exact zero_ne_one hsum1
@@ -1265,15 +1267,15 @@ theorem interB_eq_firstSplitSeq_mul (Φ : LeonardSys K V d) (k : Fin d) :
         Matrix.splitUpperBidiag Φ.theta Φ.firstSplitSeq := hw_split.2
     refine wstar.repr.injective (Finsupp.ext fun i ↦ ?_)
     rw [← LinearMap.toMatrix_apply, hmat, map_add, map_smul, map_smul, wstar.repr_self,
-      wstar.repr_self, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul,
+      wstar.repr_self, add_apply, smul_apply, smul_apply, smul_eq_mul,
       smul_eq_mul, Finsupp.single_apply, Finsupp.single_apply]
     by_cases his : i = k.succ
-    · subst his; simp [Fin.ne_of_val_ne (by simp [Fin.val_castSucc] : (k.castSucc : ℕ) ≠ k.succ)]
+    · subst his; simp [(Fin.castSucc_lt_succ (i := k)).ne']
     · by_cases hik : i = k.castSucc
-      · subst hik; simp [Ne.symm his]
+      · subst hik; simp [his]
       · have hsup : (i : ℕ) + 1 ≠ (k.succ : ℕ) := fun h ↦
           hik (Fin.ext (by simp [Fin.val_succ] at h; simp [Fin.val_castSucc]; omega))
-        rw [Matrix.splitUpperBidiag_eq_zero_of_ne _ _ his hsup]; simp [Ne.symm hik, Ne.symm his]
+        rw [Matrix.splitUpperBidiag_eq_zero_of_ne _ _ his hsup]; simp [hik, his]
   have hw_exp : ∀ m : Fin (d + 1), wstar m = ∑ j : Fin (d + 1),
         (tauPoly Φ.thetaStar m).eval (Φ.thetaStar j) • Φ.dualProjBasis hu_mem hu_ne j := fun m ↦ by
     have hpoly_y : ∀ (p : K[X]) (j : Fin (d + 1)),
@@ -1395,20 +1397,20 @@ theorem exists_isBipartite_fin_two :
       left_inv := fun v ↦ by ext i; fin_cases i <;> simp
       right_inv := fun v ↦ by ext i; fin_cases i <;> simp <;> ring }
   let b₁ : Module.Basis (Fin 2) ℚ (Fin 2 → ℚ) := b₀.map eP
-  have hM_b₁ : LinearMap.toMatrix b₁ b₁ (Matrix.toLin' M) = Mstar := by
+  have hM_b₁ : LinearMap.toMatrix b₁ b₁ M.mulVecLin = Mstar := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [b₁, b₀, eP, M, Mstar, LinearMap.toMatrix_apply,
       Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]
-  have hMs_b₁ : LinearMap.toMatrix b₁ b₁ (Matrix.toLin' Mstar) = M := by
+  have hMs_b₁ : LinearMap.toMatrix b₁ b₁ Mstar.mulVecLin = M := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [b₁, b₀, eP, M, Mstar, LinearMap.toMatrix_apply,
       Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.tridiagonalMatrix_apply]; norm_num
-  have hb₁ : IsLeonardBasis (Matrix.toLin' Mstar) (Matrix.toLin' M) b₁ := by
+  have hb₁ : IsLeonardBasis Mstar.mulVecLin M.mulVecLin b₁ := by
     rw [isLeonardBasis_def, hMs_b₁, hM_b₁, Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
     exact ⟨Matrix.isDiag_diagonal _, fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-  have hb₀ : IsLeonardBasis (Matrix.toLin' M) (Matrix.toLin' Mstar) b₀ := by
-    rw [isLeonardBasis_def, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
-      LinearMap.toMatrix'_toLin', Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
+  have hb₀ : IsLeonardBasis M.mulVecLin Mstar.mulVecLin b₀ := by
+    rw [isLeonardBasis_def, LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
+      Matrix.toMatrix'_mulVecLin, Matrix.isIrredTridiagonal_tridiagonalMatrix_iff]
     exact ⟨Matrix.isDiag_diagonal _, fun _ _ ↦ one_ne_zero, fun _ _ ↦ one_ne_zero⟩
-  have hLP : FormsLeonardPair (Matrix.toLin' M) (Matrix.toLin' Mstar) :=
+  have hLP : FormsLeonardPair M.mulVecLin Mstar.mulVecLin :=
     formsLeonardPair_iff_exists_isLeonardBasis.mpr ⟨1, ⟨b₁, hb₁⟩, ⟨b₀, hb₀⟩⟩
   obtain ⟨Φ', hA, hAs⟩ := hLP.exists_leonardSys_of_finrank_eq (d := 1) (by simp)
   have hb₁' : IsLeonardBasis Φ'.Astar Φ'.A b₁ := by rwa [hA, hAs]

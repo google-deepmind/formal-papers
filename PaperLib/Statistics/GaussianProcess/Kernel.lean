@@ -10,11 +10,11 @@ public import PaperLib.Statistics.Bayesian.OrdinaryKriging
 public import Mathlib.Analysis.Matrix.Order
 
 import PaperLib.Statistics.Bayesian.RidgePrecision
+import PaperLib.Statistics.GaussianProcess.SquaredExponential
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Matrix.QuadraticBounds
 
 /-!
@@ -23,7 +23,7 @@ import TauCeti.Analysis.Matrix.QuadraticBounds
 Anisotropic Gaussian radial basis function (RBF) kernels, strict positive definiteness,
 Loewner reproducing-kernel inclusion and sharp 1D non-inclusion, variational Loewner inverse
 inequalities, Kriging Schur-complement variance bounds, scale- and noise-uniform Stochastic
-Kriging predictor bounds, uniform compact-box coercivity, and nontrivial `Fin 2` witnesses.
+Kriging predictor bounds, and uniform compact-box coercivity.
 
 ## Main declarations
 
@@ -52,11 +52,20 @@ Kriging predictor bounds, uniform compact-box coercivity, and nontrivial `Fin 2`
   `ProbabilityTheory.abs_krigingMean_smul_add_diagonal_le`,
   `ProbabilityTheory.exists_pos_coercivity_on_compact_box`: uniform Stochastic Kriging mean bounds
   and compact-box kernel coercivity.
-* `ProbabilityTheory.exists_nontrivial_gaussianRBF_finTwo_witness`: nontrivial `Fin 2` witnesses
-  for strict PD, strict Loewner separation, and strict Kriging variance positivity.
+
+## References
+
+* H. Wendland, *Scattered Data Approximation*, Cambridge University Press, 2004,
+  doi:10.1017/cbo9780511617539.
+* M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer, 1999,
+  ISBN 0-387-98629-4.
+* C. E. Rasmussen and C. K. I. Williams, *Gaussian Processes for Machine Learning*, MIT Press,
+  2006, ISBN 978-0-262-18253-9.
+* A. D. Bull, *Convergence rates of efficient global optimization algorithms*, J. Mach. Learn.
+  Res. 12 (2011), 2879--2904, doi:10.48550/arxiv.1101.3501.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ComplexConjugate ComplexOrder Matrix MatrixOrder Real Topology
@@ -70,7 +79,7 @@ section GaussianRBFKernel
 /-- Anisotropic Gaussian radial basis function (RBF) kernel
 $k_\varphi(x, y) = \exp\bigl(-\sum_{j \in \iota} \varphi_j (x_j - y_j)^2\bigr)$ on
 $\mathbb{R}^\iota$ with inverse-squared-lengthscale weights $\varphi : \iota \to \mathbb{R}$. -/
-noncomputable def gaussianRBFKernel {ι : Type*} [Fintype ι] (φ : ι → ℝ)
+@[expose] noncomputable def gaussianRBFKernel {ι : Type*} [Fintype ι] (φ : ι → ℝ)
     (x y : ι → ℝ) : ℝ :=
   Real.exp (-∑ j : ι, φ j * (x j - y j) ^ 2)
 
@@ -144,33 +153,31 @@ private lemma injective_sqrtScaleToEuclidean {ι : Type*} {φ : ι → ℝ}
   intro x y hxy; ext j
   exact mul_left_cancel₀ (Real.sqrt_ne_zero'.mpr (hφ j)) (congrFun (congrArg WithLp.ofLp hxy) j)
 
+private lemma squaredExpKernel_sqrtScaleToEuclidean {ι : Type*} [Fintype ι] {φ : ι → ℝ}
+    (hφ : ∀ j, 0 ≤ φ j) :
+    (fun x y : ι → ℝ ↦
+      PaperLib.ProbabilityTheory.squaredExpKernel (V := EuclideanSpace ℝ ι) 1 (Real.sqrt 2)⁻¹
+        (sqrtScaleToEuclidean φ x) (sqrtScaleToEuclidean φ y)) =
+      gaussianRBFKernel φ := by
+  ext x y
+  rw [PaperLib.ProbabilityTheory.squaredExpKernel_apply,
+    norm_sq_sqrtScaleToEuclidean_sub hφ, gaussianRBFKernel_def, one_mul]
+  congr 1
+  have hden : 2 * ((Real.sqrt 2)⁻¹) ^ 2 = 1 := by
+    rw [inv_pow, Real.sq_sqrt zero_le_two]
+    norm_num
+  rw [hden, div_one]
+
 /-- **Strict positive definiteness of the anisotropic Gaussian RBF kernel**: if $\varphi_j > 0$
 for all $j \in \iota$, then `gaussianRBFKernel φ` is strictly positive definite on
 $\mathbb{R}^\iota$. -/
 theorem isStrictlyPosDef_gaussianRBFKernel {ι : Type*} [Fintype ι] {φ : ι → ℝ}
     (hφ : ∀ j, 0 < φ j) :
     Matrix.IsStrictlyPosDef (gaussianRBFKernel φ) := by
-  have hF_pd : TauCeti.IsPositiveDefiniteSub
-      (fun v : EuclideanSpace ℝ ι ↦ Complex.exp (-(‖v‖ ^ 2 : ℝ))) :=
-    TauCeti.IsPositiveDefiniteSub.of_posSemidef TauCeti.posSemidef_cexp_neg_sq_norm
-  have hF_cont : Continuous (fun v : EuclideanSpace ℝ ι ↦ Complex.exp (-(‖v‖ ^ 2 : ℝ))) := by
-    simpa only [one_mul] using TauCeti.continuous_cexp_neg_mul_sq_norm (V := EuclideanSpace ℝ ι) 1
-  have hF_int : Integrable (fun v : EuclideanSpace ℝ ι ↦ Complex.exp (-(‖v‖ ^ 2 : ℝ))) := by
-    simpa only [one_mul] using
-      TauCeti.integrable_cexp_neg_mul_sq_norm (V := EuclideanSpace ℝ ι) zero_lt_one
-  have hF_strict : Matrix.IsStrictlyPosDef
-      (fun a b : EuclideanSpace ℝ ι ↦ Complex.exp (-(‖a - b‖ ^ 2 : ℝ))) :=
-    TauCeti.isStrictlyPositiveDefiniteSub_iff.mp
-      (hF_pd.isStrictlyPositiveDefiniteSub_of_integrable hF_cont hF_int ⟨0, by simp⟩)
-  have hpull := Matrix.IsStrictlyPosDef.comp_injective hF_strict
-    (injective_sqrtScaleToEuclidean hφ)
-  have heq : (fun x y : ι → ℝ ↦
-      Complex.exp (-(‖sqrtScaleToEuclidean φ x - sqrtScaleToEuclidean φ y‖ ^ 2 : ℝ))) =
-      fun x y : ι → ℝ ↦ (gaussianRBFKernel φ x y : ℂ) := by
-    ext x y
-    rw [norm_sq_sqrtScaleToEuclidean_sub (fun j ↦ (hφ j).le), gaussianRBFKernel_def,
-      ← Complex.ofReal_neg, Complex.ofReal_exp]
-  exact (Matrix.isStrictlyPosDef_ofReal_iff (𝕜 := ℂ)).mp (heq ▸ hpull)
+  have hpull := (PaperLib.ProbabilityTheory.isStrictlyPosDef_squaredExpKernel
+    (V := EuclideanSpace ℝ ι) zero_lt_one (inv_ne_zero (Real.sqrt_ne_zero'.mpr zero_lt_two))
+    ).comp_injective (injective_sqrtScaleToEuclidean hφ)
+  exact (squaredExpKernel_sqrtScaleToEuclidean fun j ↦ (hφ j).le) ▸ hpull
 
 /-- Any finite nodal Gram matrix of `gaussianRBFKernel φ` at pairwise distinct points
 (`Function.Injective x`) is positive definite when $\varphi_j > 0$. -/
@@ -184,15 +191,10 @@ $j \in \iota$. -/
 theorem posSemidef_gaussianRBFKernel {ι : Type*} [Fintype ι] {φ : ι → ℝ}
     (hφ : ∀ j, 0 ≤ φ j) :
     Matrix.PosSemidef (gaussianRBFKernel φ) := by
-  have hpsd := (TauCeti.posSemidef_cexp_neg_sq_norm (V := EuclideanSpace ℝ ι)).submatrix
-    (sqrtScaleToEuclidean φ)
-  have heq : (fun x y : ι → ℝ ↦
-      Complex.exp (-(‖sqrtScaleToEuclidean φ x - sqrtScaleToEuclidean φ y‖ ^ 2 : ℝ))) =
-      fun x y : ι → ℝ ↦ (gaussianRBFKernel φ x y : ℂ) := by
-    ext x y
-    rw [norm_sq_sqrtScaleToEuclidean_sub hφ, gaussianRBFKernel_def, ← Complex.ofReal_neg,
-      Complex.ofReal_exp]
-  exact (Matrix.posSemidef_ofReal_iff (𝕜 := ℂ)).mp (heq ▸ hpsd)
+  have hpsd := (PaperLib.ProbabilityTheory.posSemidef_squaredExpKernel
+    (V := EuclideanSpace ℝ ι) zero_le_one
+    (inv_ne_zero (Real.sqrt_ne_zero'.mpr zero_lt_two))).submatrix (sqrtScaleToEuclidean φ)
+  exact (squaredExpKernel_sqrtScaleToEuclidean hφ) ▸ hpsd
 
 end GaussianRBFKernel
 
@@ -323,8 +325,8 @@ private lemma posSemidef_sub_gaussianRBF_oneD {φ₁ φ₂ : ℝ} (hφ₁ : 0 < 
   · change √(φ₂ / φ₁) * Real.exp (-φ₂ * (y - x) ^ 2) - Real.exp (-φ₁ * (y - x) ^ 2) =
       √(φ₂ / φ₁) * Real.exp (-φ₂ * (x - y) ^ 2) - Real.exp (-φ₁ * (x - y) ^ 2)
     simp only [sub_sq_comm]
-  let c : v.support → ℝ := fun i ↦ v i.1
-  let t : v.support → ℝ := fun i ↦ i.1
+  let c : v.support → ℝ := fun i ↦ v i.val
+  let t : v.support → ℝ := fun i ↦ i.val
   have hsum_eq (φ : ℝ) :
       (∑ x ∈ v.support, ∑ y ∈ v.support, v x * Real.exp (-φ * (x - y) ^ 2) * v y) =
         ∑ i : v.support, ∑ j : v.support, c i * Real.exp (-φ * (t i - t j) ^ 2) * c j := by
@@ -467,7 +469,7 @@ private lemma norm_sq_binom_cexp_sum (m : ℕ) (θ : ℝ) :
     rw [sub_eq_add_neg, add_comm (1 : ℂ) (-z), add_pow]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hexp : Complex.exp (Complex.I * ((k : ℂ) * (θ : ℂ))) = z ^ k := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     rw [hexp, one_pow, mul_one, neg_pow]; ring
   have hnorm_sq : ‖1 - z‖ ^ 2 = (2 * Real.sin (θ / 2)) ^ 2 := by
     have hz : z = (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * Complex.I := by
@@ -817,26 +819,26 @@ private lemma sum_dite_ne_eq {T : Type*} [Fintype T] [DecidableEq T]
     (j₀ : T) (f : {k : T // k ≠ j₀} → ℝ) :
     (∑ k : T, if hk : k = j₀ then 0 else f ⟨k, hk⟩) = ∑ r : {k : T // k ≠ j₀}, f r := by
   have h := sum_dite_mem_eq (Finset.univ.erase j₀)
-    (fun r : ↥(Finset.univ.erase j₀) ↦ f ⟨r.1, (Finset.mem_erase.mp r.2).1⟩)
+    (fun r : ↥(Finset.univ.erase j₀) ↦ f ⟨r.val, (Finset.mem_erase.mp r.property).1⟩)
   have hL : (∑ k : T, if hk : k = j₀ then 0 else f ⟨k, hk⟩) =
       ∑ k : T, if h : k ∈ Finset.univ.erase j₀ then f ⟨k, (Finset.mem_erase.mp h).1⟩ else 0 :=
     Finset.sum_congr rfl fun k _ ↦ by by_cases hk : k = j₀ <;> simp [hk]
-  have hR : (∑ r : ↥(Finset.univ.erase j₀), f ⟨r.1, (Finset.mem_erase.mp r.2).1⟩) =
+  have hR : (∑ r : ↥(Finset.univ.erase j₀), f ⟨r.val, (Finset.mem_erase.mp r.property).1⟩) =
       ∑ r : {k : T // k ≠ j₀}, f r :=
     Fintype.sum_equiv
-      { toFun := fun r ↦ ⟨r.1, (Finset.mem_erase.mp r.2).1⟩
-        invFun := fun r ↦ ⟨r.1, Finset.mem_erase.mpr ⟨r.2, Finset.mem_univ _⟩⟩
+      { toFun := fun r ↦ ⟨r.val, (Finset.mem_erase.mp r.property).1⟩
+        invFun := fun r ↦ ⟨r.val, Finset.mem_erase.mpr ⟨r.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } _ _ (fun _ ↦ rfl)
   rw [hL, h, hR]
 
 private lemma submatrix_quad_le_quad {n : Type*} [Fintype n] [DecidableEq n]
     {Ψ : Matrix n n ℝ} (hΨ : Ψ.PosDef) (T : Finset n) (y : n → ℝ) :
-    (fun i : T ↦ y i.1) ⬝ᵥ ((Ψ.submatrix Subtype.val Subtype.val)⁻¹ *ᵥ (fun i : T ↦ y i.1)) ≤
+    (fun i : T ↦ y i.val) ⬝ᵥ ((Ψ.submatrix Subtype.val Subtype.val)⁻¹ *ᵥ (fun i : T ↦ y i.val)) ≤
       y ⬝ᵥ (Ψ⁻¹ *ᵥ y) := by
   let ΨT : Matrix T T ℝ := Ψ.submatrix Subtype.val Subtype.val
   have hΨT : ΨT.PosDef := hΨ.submatrix Subtype.coe_injective
-  let yT : T → ℝ := fun i ↦ y i.1
+  let yT : T → ℝ := fun i ↦ y i.val
   let αT : T → ℝ := ΨT⁻¹ *ᵥ yT
   let α : n → ℝ := fun i ↦ if h : i ∈ T then αT ⟨i, h⟩ else 0
   have hΨT_αT : ΨT *ᵥ αT = yT := by
@@ -844,12 +846,12 @@ private lemma submatrix_quad_le_quad {n : Type*} [Fintype n] [DecidableEq n]
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hΨT.det_pos.ne'.isUnit, Matrix.one_mulVec]
   have hα_y : α ⬝ᵥ y = αT ⬝ᵥ yT := by
     simp only [dotProduct, α, dite_mul, zero_mul]
-    exact sum_dite_mem_eq T (fun i ↦ αT i * y i.1)
+    exact sum_dite_mem_eq T (fun i ↦ αT i * y i.val)
   have hα_Ψα : α ⬝ᵥ (Ψ *ᵥ α) = αT ⬝ᵥ (ΨT *ᵥ αT) := by
     simp only [dotProduct, Matrix.mulVec, α, dite_mul, zero_mul, mul_dite, mul_zero]
-    rw [sum_dite_mem_eq T (fun i ↦ αT i * ∑ j : n, if h : j ∈ T then Ψ i.1 j * αT ⟨j, h⟩ else 0)]
+    rw [sum_dite_mem_eq T (fun i ↦ αT i * ∑ j : n, if h : j ∈ T then Ψ i.val j * αT ⟨j, h⟩ else 0)]
     exact Finset.sum_congr rfl fun i _ ↦ congrArg (αT i * ·)
-      (sum_dite_mem_eq T (fun j ↦ Ψ i.1 j.1 * αT j))
+      (sum_dite_mem_eq T (fun j ↦ Ψ i.val j.val * αT j))
   have hvar := two_mul_dot_sub_quad_le_inv_quad hΨ α y
   rw [hα_y, hα_Ψα, hΨT_αT, dotProduct_comm αT yT] at hvar
   linarith
@@ -886,11 +888,11 @@ private lemma inv_trace_le_ones_dotProduct_inv_ones {n : Type*} [Fintype n] [Dec
 private lemma abs_ordinaryKrigingMean_submatrix_le {n : Type*} [Fintype n] [DecidableEq n]
     [Nonempty n] {Ψ : Matrix n n ℝ} (hΨ : Ψ.PosDef) {T : Finset n} (hT : T.Nonempty)
     (y : n → ℝ) :
-    |ordinaryKrigingMean (Ψ.submatrix Subtype.val Subtype.val) (fun i : T ↦ y i.1)| ≤
+    |ordinaryKrigingMean (Ψ.submatrix Subtype.val Subtype.val) (fun i : T ↦ y i.val)| ≤
       √(Ψ.trace * (y ⬝ᵥ (Ψ⁻¹ *ᵥ y))) := by
   let ΨT : Matrix T T ℝ := Ψ.submatrix Subtype.val Subtype.val
   have hΨT : ΨT.PosDef := hΨ.submatrix Subtype.coe_injective
-  let yT : T → ℝ := fun i ↦ y i.1
+  let yT : T → ℝ := fun i ↦ y i.val
   let den : ℝ := (fun _ : T ↦ (1 : ℝ)) ⬝ᵥ (ΨT⁻¹ *ᵥ (fun _ : T ↦ (1 : ℝ)))
   have htr_pos : 0 < Ψ.trace := hΨ.trace_pos
   have hden_ge : (Ψ.trace)⁻¹ ≤ den := inv_trace_le_ones_dotProduct_inv_ones hΨ hT
@@ -928,23 +930,23 @@ private lemma ordinaryKrigingMean_submatrix_equiv {α β : Type*} [Fintype α] [
 private lemma schur_ones_dotProduct_inv {T : Type*} [Fintype T] [DecidableEq T]
     {P : Matrix T T ℝ} (hP : P.PosDef) (j₀ : T) (w : T → ℝ) :
     (fun _ : {k : T // k ≠ j₀} ↦ (1 : ℝ)) ⬝ᵥ
-        ((P.submatrix Subtype.val Subtype.val)⁻¹ *ᵥ (fun r : {k : T // k ≠ j₀} ↦ w r.1)) =
+        ((P.submatrix Subtype.val Subtype.val)⁻¹ *ᵥ (fun r : {k : T // k ≠ j₀} ↦ w r.val)) =
       (fun _ : T ↦ (1 : ℝ)) ⬝ᵥ (P⁻¹ *ᵥ w) -
         ((P⁻¹ *ᵥ (fun _ : T ↦ (1 : ℝ))) j₀) * ((P⁻¹ *ᵥ w) j₀) / (P⁻¹ j₀ j₀) := by
   let T' := {k : T // k ≠ j₀}
   let P' : Matrix T' T' ℝ := P.submatrix Subtype.val Subtype.val
   have hP' : P'.PosDef := hP.submatrix Subtype.coe_injective
-  let u' : T' → ℝ := P'⁻¹ *ᵥ (fun r : T' ↦ w r.1)
+  let u' : T' → ℝ := P'⁻¹ *ᵥ (fun r : T' ↦ w r.val)
   let u₀ : T → ℝ := fun k ↦ if hk : k = j₀ then 0 else u' ⟨k, hk⟩
   have hu₀_ones : (fun _ : T ↦ (1 : ℝ)) ⬝ᵥ u₀ = (fun _ : T' ↦ (1 : ℝ)) ⬝ᵥ u' := by
     simp only [dotProduct, u₀, one_mul]; exact sum_dite_ne_eq j₀ u'
-  have hP'u' : P' *ᵥ u' = fun r : T' ↦ w r.1 := by
+  have hP'u' : P' *ᵥ u' = fun r : T' ↦ w r.val := by
     dsimp [u']
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hP'.det_pos.ne'.isUnit, Matrix.one_mulVec]
   have hPu₀ (k : T) (hk : k ≠ j₀) : (P *ᵥ u₀) k = w k := by
     have h1 : (P *ᵥ u₀) k = (P' *ᵥ u') ⟨k, hk⟩ := by
       simp only [Matrix.mulVec, dotProduct, u₀, mul_dite, mul_zero, P', Matrix.submatrix_apply]
-      exact sum_dite_ne_eq j₀ (fun r ↦ P k r.1 * u' r)
+      exact sum_dite_ne_eq j₀ (fun r ↦ P k r.val * u' r)
     rw [h1, hP'u']
   have hPu₀_eq : P *ᵥ u₀ = w + ((P *ᵥ u₀) j₀ - w j₀) • Pi.single j₀ (1 : ℝ) := by
     ext k; by_cases hk : k = j₀
@@ -986,7 +988,7 @@ private lemma abs_ordinaryKrigingMean_add_single_le_of_nontrivial
     |ordinaryKrigingMean (P + Matrix.single j₀ j₀ u) y| ≤
       max |ordinaryKrigingMean P y|
         |ordinaryKrigingMean (P.submatrix (Subtype.val : {k : T // k ≠ j₀} → T) Subtype.val)
-          (fun r ↦ y r.1)| := by
+          (fun r ↦ y r.val)| := by
   let p : ℝ := P⁻¹ j₀ j₀
   have hp : 0 < p := hP.inv.diag_pos
   have hden_ne : 1 + u * p ≠ 0 := by positivity
@@ -1026,7 +1028,7 @@ private lemma abs_ordinaryKrigingMean_add_single_le_of_nontrivial
   obtain ⟨r₀, hr₀⟩ := exists_ne j₀
   have hT'_ne : Nonempty T' := ⟨⟨r₀, hr₀⟩⟩
   let P' : Matrix T' T' ℝ := P.submatrix Subtype.val Subtype.val
-  let a' : ℝ := (fun _ : T' ↦ (1 : ℝ)) ⬝ᵥ (P'⁻¹ *ᵥ (fun r : T' ↦ y r.1))
+  let a' : ℝ := (fun _ : T' ↦ (1 : ℝ)) ⬝ᵥ (P'⁻¹ *ᵥ (fun r : T' ↦ y r.val))
   let b' : ℝ := (fun _ : T' ↦ (1 : ℝ)) ⬝ᵥ (P'⁻¹ *ᵥ (fun _ : T' ↦ (1 : ℝ)))
   have ha'_eq : a' = a - c * d / p := schur_ones_dotProduct_inv hP j₀ y
   have hb'_eq : b' = b - c ^ 2 / p := by
@@ -1038,12 +1040,12 @@ private lemma abs_ordinaryKrigingMean_add_single_le_of_nontrivial
   have hden_split : b - t * c ^ 2 = (1 - θ) * b + θ * b' := by
     rw [hb'_eq]; dsimp [θ]; field_simp [hp.ne']; ring
   have hden_Q_pos : 0 < (1 - θ) * b + θ * b' := by positivity
-  let M : ℝ := max |ordinaryKrigingMean P y| |ordinaryKrigingMean P' (fun r ↦ y r.1)|
+  let M : ℝ := max |ordinaryKrigingMean P y| |ordinaryKrigingMean P' (fun r ↦ y r.val)|
   have ha_bd : |a| ≤ M * b := by
     have hle : |a / b| ≤ M := (ordinaryKrigingMean_def P y) ▸ le_max_left _ _
     rwa [abs_div, abs_of_pos hb_pos, div_le_iff₀ hb_pos] at hle
   have ha'_bd : |a'| ≤ M * b' := by
-    have hle : |a' / b'| ≤ M := (ordinaryKrigingMean_def P' (fun r ↦ y r.1)) ▸ le_max_right _ _
+    have hle : |a' / b'| ≤ M := (ordinaryKrigingMean_def P' (fun r ↦ y r.val)) ▸ le_max_right _ _
     rwa [abs_div, abs_of_pos hb'_pos, div_le_iff₀ hb'_pos] at hle
   rw [ordinaryKrigingMean_def, hnum_Q, hden_Q, hnum_split, hden_split, abs_div,
     abs_of_pos hden_Q_pos, div_le_iff₀ hden_Q_pos]
@@ -1063,8 +1065,8 @@ private lemma abs_ordinaryKrigingMean_add_diagonal_one_le
   let M : ℝ := √(Ψ.trace * (y ⬝ᵥ (Ψ⁻¹ *ᵥ y)))
   have hind : ∀ k : ℕ, ∀ (S T : Finset n), S.card ≤ k → T.Nonempty → S ⊆ T →
       |ordinaryKrigingMean (Ψ.submatrix Subtype.val Subtype.val +
-          Matrix.diagonal (fun i : T ↦ if i.1 ∈ S then vDiag i.1 else 0))
-        (fun i : T ↦ y i.1)| ≤ M := by
+          Matrix.diagonal (fun i : T ↦ if i.val ∈ S then vDiag i.val else 0))
+        (fun i : T ↦ y i.val)| ≤ M := by
     intro k
     induction k with
     | zero =>
@@ -1082,11 +1084,11 @@ private lemma abs_ordinaryKrigingMean_add_diagonal_one_le
           have hce : S'.card + 1 = S.card := Finset.card_erase_add_one hjS; omega
         have hS'T : S' ⊆ T := (Finset.erase_subset j S).trans hST
         let P : Matrix T T ℝ := Ψ.submatrix Subtype.val Subtype.val +
-          Matrix.diagonal (fun i : T ↦ if i.1 ∈ S' then vDiag i.1 else 0)
+          Matrix.diagonal (fun i : T ↦ if i.val ∈ S' then vDiag i.val else 0)
         have hP : P.PosDef := (hΨ.submatrix Subtype.coe_injective).add_posSemidef
-          (Matrix.PosSemidef.diagonal fun i ↦ by split_ifs <;> [exact hv i.1; exact le_rfl])
+          (Matrix.PosSemidef.diagonal fun i ↦ by split_ifs <;> [exact hv i.val; exact le_rfl])
         have hP_add : Ψ.submatrix Subtype.val Subtype.val +
-            Matrix.diagonal (fun i : T ↦ if i.1 ∈ S then vDiag i.1 else 0) =
+            Matrix.diagonal (fun i : T ↦ if i.val ∈ S then vDiag i.val else 0) =
             P + Matrix.single j₀ j₀ (vDiag j) := by
           ext a b
           have hnot : j ∉ S' := Finset.notMem_erase j S
@@ -1100,7 +1102,7 @@ private lemma abs_ordinaryKrigingMean_add_diagonal_one_le
             · subst hb; simp [ha, Ne.symm ha]
             · by_cases hab : a = b
               · subst hab
-                have hmem : a.1 ∈ S' ↔ a.1 ∈ S :=
+                have hmem : a.val ∈ S' ↔ a.val ∈ S :=
                   Finset.mem_erase.trans (and_iff_right fun h ↦ ha (Subtype.ext h))
                 simp [Ne.symm ha, hmem]
               · simp [hab, Ne.symm ha, Ne.symm hb]
@@ -1111,27 +1113,27 @@ private lemma abs_ordinaryKrigingMean_add_diagonal_one_le
           let T' : Finset n := T.erase j
           have hT' : T'.Nonempty := by
             obtain ⟨a, ha⟩ := exists_ne j₀
-            exact ⟨a.1, Finset.mem_erase.mpr ⟨fun h ↦ ha (Subtype.ext h), a.2⟩⟩
+            exact ⟨a.val, Finset.mem_erase.mpr ⟨fun h ↦ ha (Subtype.ext h), a.property⟩⟩
           have hS'T' : S' ⊆ T' := fun x hx ↦
             Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hx).1, hS'T hx⟩
           let e : T' ≃ {r : T // r ≠ j₀} :=
-            { toFun := fun x ↦ ⟨⟨x.1, Finset.mem_of_mem_erase x.2⟩,
-                fun h ↦ (Finset.ne_of_mem_erase x.2) (congrArg Subtype.val h)⟩
-              invFun := fun r ↦ ⟨r.1.1,
-                Finset.mem_erase.mpr ⟨fun h ↦ r.2 (Subtype.ext h), r.1.2⟩⟩
+            { toFun := fun x ↦ ⟨⟨x.val, Finset.mem_of_mem_erase x.property⟩,
+                fun h ↦ (Finset.ne_of_mem_erase x.property) (congrArg Subtype.val h)⟩
+              invFun := fun r ↦ ⟨r.val.val,
+                Finset.mem_erase.mpr ⟨fun h ↦ r.property (Subtype.ext h), r.val.property⟩⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           have hsub_eq : P.submatrix (Subtype.val : {r : T // r ≠ j₀} → T) Subtype.val =
               (Ψ.submatrix Subtype.val Subtype.val +
-                Matrix.diagonal (fun i : T' ↦ if i.1 ∈ S' then vDiag i.1 else 0)).submatrix
+                Matrix.diagonal (fun i : T' ↦ if i.val ∈ S' then vDiag i.val else 0)).submatrix
                 e.symm e.symm := by
             ext r s
             simp only [P, Matrix.submatrix_apply, Matrix.add_apply, Matrix.diagonal_apply, e]
             by_cases hrs : r = s
             · subst hrs; simp
             · simp [Subtype.coe_injective.ne hrs]
-          rw [hsub_eq, show (fun r : {r : T // r ≠ j₀} ↦ y r.1.1) =
-            (fun i : T' ↦ y i.1) ∘ e.symm from rfl, ordinaryKrigingMean_submatrix_equiv]
+          rw [hsub_eq, show (fun r : {r : T // r ≠ j₀} ↦ y r.val.val) =
+            (fun i : T' ↦ y i.val) ∘ e.symm from rfl, ordinaryKrigingMean_submatrix_equiv]
           exact ih S' T' hS'_card hT' hS'T'
         · have : Subsingleton T := not_nontrivial_iff_subsingleton.mp hnt
           have hP_pos : (P + Matrix.single j₀ j₀ (vDiag j)).PosDef := hP.add_posSemidef (by
@@ -1141,18 +1143,18 @@ private lemma abs_ordinaryKrigingMean_add_diagonal_one_le
             rw [hsingle]
             exact Matrix.PosSemidef.diagonal fun k ↦ by
               rw [Subsingleton.elim k j₀]; simp [hv j])
-          rw [ordinaryKrigingMean_eq_of_subsingleton hP_pos j₀ (fun i : T ↦ y i.1),
-            ← ordinaryKrigingMean_eq_of_subsingleton hP j₀ (fun i : T ↦ y i.1)]
+          rw [ordinaryKrigingMean_eq_of_subsingleton hP_pos j₀ (fun i : T ↦ y i.val),
+            ← ordinaryKrigingMean_eq_of_subsingleton hP j₀ (fun i : T ↦ y i.val)]
           exact ih S' T hS'_card hT hS'T
   let e : n ≃ (Finset.univ : Finset n) := (Equiv.subtypeUnivEquiv Finset.mem_univ).symm
   have hmat_eq : Ψ + Matrix.diagonal vDiag =
       (Ψ.submatrix Subtype.val Subtype.val +
         Matrix.diagonal (fun i : (Finset.univ : Finset n) ↦
-          if i.1 ∈ (Finset.univ : Finset n) then vDiag i.1 else 0)).submatrix e e := by
+          if i.val ∈ (Finset.univ : Finset n) then vDiag i.val else 0)).submatrix e e := by
     ext i j; by_cases hij : i = j
     · subst hij; simp [e]
     · simp [e, hij]
-  rw [hmat_eq, show y = (fun i : (Finset.univ : Finset n) ↦ y i.1) ∘ e from rfl,
+  rw [hmat_eq, show y = (fun i : (Finset.univ : Finset n) ↦ y i.val) ∘ e from rfl,
     ordinaryKrigingMean_submatrix_equiv]
   exact hind Finset.univ.card Finset.univ Finset.univ le_rfl Finset.univ_nonempty
     (Finset.Subset.refl _)
@@ -1330,19 +1332,20 @@ theorem exists_pos_coercivity_on_compact_box {ι X : Type*} [Fintype ι] [Finite
       ∀ φ : ι → ℝ, (∀ j, φ j ∈ Set.Icc (φMin j) (φMax j)) →
         ∀ (S : Finset X) (w : S → ℝ),
           c * (w ⬝ᵥ w) ≤
-            w ⬝ᵥ ((Matrix.of fun i j : S ↦ gaussianRBFKernel φ (p i.1) (p j.1)) *ᵥ w) := by
+            w ⬝ᵥ ((Matrix.of fun i j : S ↦ gaussianRBFKernel φ (p i.val) (p j.val)) *ᵥ w) := by
   classical
   let _ : Fintype X := Fintype.ofFinite X
   let B : Set (ι → ℝ) := Set.pi Set.univ fun j ↦ Set.Icc (φMin j) (φMax j)
   have : CompactSpace B := isCompact_iff_compactSpace.mp (isCompact_univ_pi fun _ ↦ isCompact_Icc)
-  let A : B → Matrix X X ℝ := fun φ ↦ Matrix.of fun i j ↦ gaussianRBFKernel φ.1 (p i) (p j)
+  let A : B → Matrix X X ℝ := fun φ ↦ Matrix.of fun i j ↦ gaussianRBFKernel φ.val (p i) (p j)
   have hA_cont : Continuous A := by
     refine continuous_matrix fun i j ↦ ?_
     simp only [A, Matrix.of_apply, gaussianRBFKernel_def]
     exact Real.continuous_exp.comp (continuous_neg.comp (continuous_finsetSum Finset.univ
-      fun k _ ↦ (((continuous_apply k).comp continuous_subtype_val).mul continuous_const)))
+      fun k _ ↦ (((continuous_apply k).comp continuous_subtypeVal).mul continuous_const)))
   have hA_pos : ∀ φ : B, (A φ).PosDef := fun φ ↦
-    posDef_gaussianRBFKernel_submatrix (fun j ↦ lt_of_lt_of_le (hφMin j) (φ.2 j trivial).1) hp
+    posDef_gaussianRBFKernel_submatrix (fun j ↦ lt_of_lt_of_le (hφMin j)
+        (φ.property j trivial).1) hp
   obtain ⟨c, _, hc_pos, _, hbd⟩ := TauCeti.exists_uniform_quadratic_bounds A hA_cont hA_pos
   refine ⟨c, hc_pos, fun φ hφ S w ↦ ?_⟩
   let φB : B := ⟨φ, fun j _ ↦ hφ j⟩
@@ -1356,15 +1359,15 @@ theorem exists_pos_coercivity_on_compact_box {ι X : Type*} [Fintype ι] [Finite
     simp_rw [hpt]
     exact sum_dite_mem_eq S (fun i ↦ w i * w i)
   have hquad : (A φB).toQuadraticForm' ξ =
-      w ⬝ᵥ ((Matrix.of fun i j : S ↦ gaussianRBFKernel φ (p i.1) (p j.1)) *ᵥ w) := by
+      w ⬝ᵥ ((Matrix.of fun i j : S ↦ gaussianRBFKernel φ (p i.val) (p j.val)) *ᵥ w) := by
     rw [Matrix.toQuadraticForm'_apply]
     change wVec ⬝ᵥ (A φB *ᵥ wVec) = _
     simp only [dotProduct, Matrix.mulVec, wVec, dite_mul, zero_mul, mul_dite, mul_zero, A,
       Matrix.of_apply, φB]
     rw [sum_dite_mem_eq S (fun i ↦ w i * ∑ j : X,
-      if h : j ∈ S then gaussianRBFKernel φ (p i.1) (p j) * w ⟨j, h⟩ else 0)]
+      if h : j ∈ S then gaussianRBFKernel φ (p i.val) (p j) * w ⟨j, h⟩ else 0)]
     exact Finset.sum_congr rfl fun i _ ↦ congrArg (w i * ·)
-      (sum_dite_mem_eq S (fun j ↦ gaussianRBFKernel φ (p i.1) (p j.1) * w j))
+      (sum_dite_mem_eq S (fun j ↦ gaussianRBFKernel φ (p i.val) (p j.val) * w j))
   simpa only [hnorm_sq, hquad] using (hbd φB ξ).1
 
 end StochasticKrigingUniformBounds
@@ -1375,7 +1378,7 @@ section FinTwoWitnesses
 
 /-- Concrete nontrivial `Fin 2` witness package verifying strict positive definiteness, strict
 Loewner separation, and strict Kriging predictive variance positivity under diagonal noise. -/
-theorem exists_nontrivial_gaussianRBF_finTwo_witness :
+private theorem exists_nontrivial_gaussianRBF_finTwo_witness :
     let φ₁ : Fin 1 → ℝ := fun _ ↦ 1
     let φ₂ : Fin 1 → ℝ := fun _ ↦ 4
     let x : Fin 2 → (Fin 1 → ℝ) := ![fun _ ↦ 0, fun _ ↦ 1]

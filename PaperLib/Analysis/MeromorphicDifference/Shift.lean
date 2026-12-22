@@ -30,6 +30,12 @@ difference kernel dimension bounds (`casorati_ne_zero_iff_linearIndependent`,
 - `TauCeti.RiemannSurface.MeromorphicFunction.casorati_ne_zero_iff_linearIndependent`,
   `rank_linearDiffKer_le`, `rank_linearDiffKer_eq_iff`, `finrank_linearDiffKer_le`,
   `finrank_linearDiffKer_eq_iff`.
+
+## References
+
+* Rod Halburd, Risto Korhonen, Yan Liu, Techheang Meng, *On the extension of analytic solutions
+  of first-order difference equations*, arXiv:2502.03955 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -348,13 +354,13 @@ theorem mem_periodicSubfield_iff {c : ℂ} {f : MeromorphicFunction ℂ} :
 $\iota : \mathbb{C}(X) \hookrightarrow \mathcal{M}(\mathbb{C})$, obtained by pulling back
 `ratFuncEquiv` along $\mathbb{C} \hookrightarrow \widehat{\mathbb{C}}$. -/
 @[expose] def ofPlaneRatFunc : RatFunc ℂ →ₐ[ℂ] MeromorphicFunction ℂ :=
-  (comapₐ ((↑) : ℂ → OnePoint ℂ) (OnePoint.contMDiff_coe.mdifferentiable (by simp))
+  (comap ((↑) : ℂ → OnePoint ℂ) (OnePoint.contMDiff_coe.mdifferentiable (by simp))
     ⟨0, 1, OnePoint.coe_injective.ne zero_ne_one⟩).comp (ratFuncEquiv : RatFunc ℂ →ₐ[ℂ] _)
 
 /-- Definitional presentation of `ofPlaneRatFunc`. -/
 theorem ofPlaneRatFunc_def :
     ofPlaneRatFunc =
-      (comapₐ ((↑) : ℂ → OnePoint ℂ) (OnePoint.contMDiff_coe.mdifferentiable (by simp))
+      (comap ((↑) : ℂ → OnePoint ℂ) (OnePoint.contMDiff_coe.mdifferentiable (by simp))
         ⟨0, 1, OnePoint.coe_injective.ne zero_ne_one⟩).comp
           (ratFuncEquiv : RatFunc ℂ →ₐ[ℂ] _) := rfl
 
@@ -362,7 +368,7 @@ theorem ofPlaneRatFunc_def :
 @[simp, grind =]
 theorem ofPlaneRatFunc_apply (R : RatFunc ℂ) (z : ℂ) :
     ofPlaneRatFunc R z = ratFuncEquiv R (z : OnePoint ℂ) := by
-  rw [ofPlaneRatFunc_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, comapₐ_apply, comap_apply]
+  rw [ofPlaneRatFunc_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, comap_apply]
 
 /-- The rational embedding `ofPlaneRatFunc` is injective. -/
 theorem ofPlaneRatFunc_injective : Function.Injective ofPlaneRatFunc :=
@@ -454,8 +460,8 @@ theorem order_shiftAlgEquiv (c : ℂ) (f : MeromorphicFunction ℂ) (z : ℂ) :
   have hcomap : shiftAlgEquiv c f =
       comap (Diffeomorph.translate c)
         ((Diffeomorph.translate c).mdifferentiable (by simp)) hne f := by
-    rw [shiftAlgEquiv_def, ← comapₐ_apply, ← toAlgHom_comapAlgEquiv (Diffeomorph.translate c) hne,
-      AlgEquiv.coe_toAlgHom]
+    rw [shiftAlgEquiv_def, ← AlgEquiv.coe_toAlgHom,
+      toAlgHom_comapAlgEquiv (Diffeomorph.translate c) hne]
   rw [hcomap, meromorphicOrderAt_finitePart_comap]
   have hmult : localMultiplicity (Diffeomorph.translate c) z = 1 := by
     rw [localMultiplicity_eq_analyticOrderNatAt_sub]
@@ -734,7 +740,7 @@ theorem order_ofPlaneRatFunc (R : RatFunc ℂ) (z : ℂ) :
   have hcomap : ofPlaneRatFunc R =
       comap ((↑) : ℂ → OnePoint ℂ) (OnePoint.contMDiff_coe.mdifferentiable (by simp))
         ⟨0, 1, OnePoint.coe_injective.ne zero_ne_one⟩ (ratFuncEquiv R) := by
-    rw [ofPlaneRatFunc_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, comapₐ_apply]
+    rw [ofPlaneRatFunc_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
   rw [hcomap, meromorphicOrderAt_finitePart_comap]
   have hmult : localMultiplicity ((↑) : ℂ → OnePoint ℂ) z = 1 := by
     rw [localMultiplicity_def]

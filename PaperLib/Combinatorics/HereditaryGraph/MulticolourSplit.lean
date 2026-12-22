@@ -47,6 +47,11 @@ multicolour Chudnovsky–Scott–Seymour $p$-split theorem (arising from Chudnov
   `SimpleGraph.hasMonochromaticCliqueCoverLE_two_pathGraph_three`,
   `SimpleGraph.not_hasMonochromaticCliqueCoverLE_one_pathGraph_three`,
   `SimpleGraph.maxMonochromaticCliqueNum_toTopEdgeLabeling_pathGraph_three`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Trees and near-linear stable sets*, arXiv:2409.09397
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ lemma induceTop_def (c : (⊤ : SimpleGraph V).EdgeLabeling κ) (s : Set V) :
 
 @[simp, grind =]
 lemma get_induceTop (c : (⊤ : SimpleGraph V).EdgeLabeling κ) (s : Set V) (u v : s) (h : u ≠ v) :
-    (c.induceTop s).get u v h = c.get u.1 v.1 (Subtype.coe_ne_coe.mpr h) := rfl
+    (c.induceTop s).get u v h = c.get u.val v.val (Subtype.coe_ne_coe.mpr h) := rfl
 
 @[simp, grind =]
 lemma labelGraph_induceTop (c : (⊤ : SimpleGraph V).EdgeLabeling κ) (s : Set V) (a : κ) :
@@ -428,26 +433,26 @@ lemma HasMonochromaticCliqueCoverLE.mono_of_pos {c : (⊤ : SimpleGraph V).EdgeL
     {n₁ n₂ : ℕ} (hn₁ : 0 < n₁) (h : c.HasMonochromaticCliqueCoverLE n₁) (hle : n₁ ≤ n₂) :
     c.HasMonochromaticCliqueCoverLE n₂ := by
   obtain ⟨P, col, hU, hP⟩ := h
-  refine ⟨fun j ↦ if hj : j.1 < n₁ then P ⟨j.1, hj⟩ else ∅,
-    fun j ↦ if hj : j.1 < n₁ then col ⟨j.1, hj⟩ else col ⟨0, hn₁⟩, ?_, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ if hj : j.val < n₁ then P ⟨j.val, hj⟩ else ∅,
+    fun j ↦ if hj : j.val < n₁ then col ⟨j.val, hj⟩ else col ⟨0, hn₁⟩, ?_, fun j ↦ ?_⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU.symm ▸ Set.mem_univ v)
     exact ⟨Fin.castLE hle i, by simpa [i.isLt] using hi⟩
   · dsimp only; split_ifs with hj
-    · exact hP ⟨j.1, hj⟩
+    · exact hP ⟨j.val, hj⟩
     · exact c.isMonochromaticClique_empty _
 
 lemma HasMonochromaticCliqueCoverLE.mono [Nonempty κ] {c : (⊤ : SimpleGraph V).EdgeLabeling κ}
     {n₁ n₂ : ℕ} (h : c.HasMonochromaticCliqueCoverLE n₁) (hle : n₁ ≤ n₂) :
     c.HasMonochromaticCliqueCoverLE n₂ := by
   obtain ⟨P, col, hU, hP⟩ := h
-  refine ⟨fun j ↦ if hj : j.1 < n₁ then P ⟨j.1, hj⟩ else ∅,
-    fun j ↦ if hj : j.1 < n₁ then col ⟨j.1, hj⟩ else Classical.arbitrary κ, ?_, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ if hj : j.val < n₁ then P ⟨j.val, hj⟩ else ∅,
+    fun j ↦ if hj : j.val < n₁ then col ⟨j.val, hj⟩ else Classical.arbitrary κ, ?_, fun j ↦ ?_⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU.symm ▸ Set.mem_univ v)
     exact ⟨Fin.castLE hle i, by simpa [i.isLt] using hi⟩
   · dsimp only; split_ifs with hj
-    · exact hP ⟨j.1, hj⟩
+    · exact hP ⟨j.val, hj⟩
     · exact c.isMonochromaticClique_empty _
 
 lemma HasMonochromaticCliqueCoverLE.pullback {c : (⊤ : SimpleGraph V₂).EdgeLabeling κ} {n : ℕ}
@@ -488,14 +493,14 @@ private lemma hasMonochromaticCliqueCoverLE_induceTop_union
     (hS : (c.induceTop S).HasMonochromaticCliqueCoverLE n₁)
     (hT : (c.induceTop T).HasMonochromaticCliqueCoverLE n₂) :
     (c.induceTop (S ∪ T)).HasMonochromaticCliqueCoverLE (n₁ + n₂) := by
-  let lift : ∀ U : Set V, {x : (S ∪ T : Set V) | x.1 ∈ U} ↪ U := fun _ ↦
-    ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))⟩
+  let lift : ∀ U : Set V, {x : (S ∪ T : Set V) | x.val ∈ U} ↪ U := fun _ ↦
+    ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))⟩
   have hpull : ∀ U : Set V,
       TopEdgeLabeling.pullback (c.induceTop U) (lift U) =
-        (c.induceTop (S ∪ T)).induceTop {x | x.1 ∈ U} := fun _ ↦
+        (c.induceTop (S ∪ T)).induceTop {x | x.val ∈ U} := fun _ ↦
     EdgeLabeling.ext_get fun _ _ _ ↦ rfl
   exact HasMonochromaticCliqueCoverLE.add_of_union_eq_univ
-    (S := {x | x.1 ∈ S}) (T := {x | x.1 ∈ T})
+    (S := {x | x.val ∈ S}) (T := {x | x.val ∈ T})
     (by ext ⟨x, hx⟩; simpa using hx)
     (hpull S ▸ hS.pullback (lift S)) (hpull T ▸ hT.pullback (lift T))
 
@@ -546,7 +551,7 @@ lemma hasMonochromaticCliqueCoverLE_of_natCard_le [Finite V] [Nonempty κ]
     {c : (⊤ : SimpleGraph V).EdgeLabeling κ} {n : ℕ} (hn : Nat.card V ≤ n) :
     c.HasMonochromaticCliqueCoverLE n := by
   let eV : V ≃ Fin (Nat.card V) := Finite.equivFin V
-  refine ⟨fun i ↦ if hi : i.1 < Nat.card V then {eV.symm ⟨i.1, hi⟩} else ∅,
+  refine ⟨fun i ↦ if hi : i.val < Nat.card V then {eV.symm ⟨i.val, hi⟩} else ∅,
     fun _ ↦ Classical.arbitrary κ, ?_, fun i ↦ ?_⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     refine ⟨Fin.castLE hn (eV v), ?_⟩
@@ -579,7 +584,7 @@ lemma maxMonochromaticCliqueNum_le_iff [Finite κ]
     c.maxMonochromaticCliqueNum ≤ m ↔ ∀ a : κ, (c.labelGraph a).cliqueNum ≤ m := by
   refine ⟨fun h a ↦ (c.cliqueNum_labelGraph_le_maxMonochromaticCliqueNum a).trans h, fun h ↦ ?_⟩
   rcases isEmpty_or_nonempty κ with _ | _
-  · rw [maxMonochromaticCliqueNum_def, Set.range_eq_empty, csSup_empty]
+  · rw [maxMonochromaticCliqueNum_def, Set.range_eq_empty, sSup_empty]
     exact Nat.zero_le m
   · obtain ⟨a, ha⟩ := c.exists_cliqueNum_labelGraph_eq_maxMonochromaticCliqueNum
     exact ha ▸ h a
@@ -636,7 +641,7 @@ theorem hasMonochromaticCliqueCoverLE_fin_two_iff_hasCochromaticNumberLE
   · rintro ⟨P, col, hU, hP⟩
     refine ⟨P, hU, fun i ↦ ?_⟩
     rw [isCliqueOrIndepSet_def]
-    rcases (by omega : (col i).1 = 0 ∨ (col i).1 = 1) with h0 | h1
+    rcases (by omega : (col i).val = 0 ∨ (col i).val = 1) with h0 | h1
     · right
       have hc : col i = 0 := Fin.ext h0
       have hPi : (c.labelGraph 0).IsClique (P i) := hc ▸ hP i
@@ -814,21 +819,24 @@ private lemma exists_bipartite_shrink_list {κ : Type*} [Finite κ] {n a : ℕ} 
     obtain ⟨S₂, hS₂sub, hS₂card⟩ := Finset.exists_subset_card_eq hX2
     obtain ⟨e₁⟩ := Fintype.truncEquivFinOfCardEq (by simp [hS₁card] : Fintype.card S₁ = M₀)
     obtain ⟨e₂⟩ := Fintype.truncEquivFinOfCardEq (by simp [hS₂card] : Fintype.card S₂ = M₀)
-    have hdisj12 : ∀ x y : Fin M₀, (e₁.symm x).1 ≠ (e₂.symm y).1 := fun x y heq ↦
-      Finset.disjoint_left.mp (hdisj hp₀_ne) (hS₁sub (e₁.symm x).2)
-        (heq ▸ hS₂sub (e₂.symm y).2)
-    let colMat : Fin M₀ → Fin M₀ → κ := fun x y ↦ c.get (e₁.symm x).1 (e₂.symm y).1 (hdisj12 x y)
+    have hdisj12 : ∀ x y : Fin M₀, (e₁.symm x).val ≠ (e₂.symm y).val := fun x y heq ↦
+      Finset.disjoint_left.mp (hdisj hp₀_ne) (hS₁sub (e₁.symm x).property)
+        (heq ▸ hS₂sub (e₂.symm y).property)
+    let colMat : Fin M₀ → Fin M₀ → κ :=
+        fun x y ↦ c.get (e₁.symm x).val (e₂.symm y).val (hdisj12 x y)
     obtain ⟨col₀, A, B, hAcard, hBcard, hAB⟩ := hbip colMat
     let f₁ : Fin M₀ ↪ V :=
-      ⟨fun x ↦ (e₁.symm x).1, fun _ _ h ↦ e₁.symm.injective (Subtype.ext h)⟩
+      ⟨fun x ↦ (e₁.symm x).val, fun _ _ h ↦ e₁.symm.injective (Subtype.ext h)⟩
     let f₂ : Fin M₀ ↪ V :=
-      ⟨fun y ↦ (e₂.symm y).1, fun _ _ h ↦ e₂.symm.injective (Subtype.ext h)⟩
+      ⟨fun y ↦ (e₂.symm y).val, fun _ _ h ↦ e₂.symm.injective (Subtype.ext h)⟩
     let X' : Fin n → Finset V := fun i ↦
       if i = p₀.1 then A.map f₁ else if i = p₀.2 then B.map f₂ else X i
     have hX'_sub : ∀ i, X' i ⊆ X i := fun i ↦ by
       dsimp only [X']; split_ifs with h1 h2
-      · subst h1; intro v hv; obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hv; exact hS₁sub (e₁.symm x).2
-      · subst h2; intro v hv; obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hv; exact hS₂sub (e₂.symm y).2
+      · subst h1; intro v hv; obtain ⟨x, _, rfl⟩ :=
+          Finset.mem_map.mp hv; exact hS₁sub (e₁.symm x).property
+      · subst h2; intro v hv; obtain ⟨y, _, rfl⟩ :=
+          Finset.mem_map.mp hv; exact hS₂sub (e₂.symm y).property
       · exact Finset.Subset.refl _
     have hX'_card : ∀ i, M_rest ≤ (X' i).card := fun i ↦ by
       dsimp only [X']; split_ifs
@@ -911,9 +919,10 @@ private lemma isInducedSubgraphFree_disjCliques_of_bicoloured_free
     · rw [EdgeLabeling.get_comm v u huv, hlt_case hgt hv hu huv.symm,
         EdgeLabeling.get_comm i₂ i₁ hi]
   have hjne : j ≠ r := by
-    obtain ⟨i₁, hi₁, i₂, hi₂, hi₁₂⟩ := Finset.one_lt_card.mp (by rw [hS.2]; omega : 1 < S.card)
+    obtain ⟨i₁, hi₁, i₂, hi₂, hi₁₂⟩ :=
+        Finset.one_lt_card.mp (by rw [hS.card_eq]; omega : 1 < S.card)
     have hcol : c_meta.get i₁ i₂ hi₁₂ = j :=
-      ((TopEdgeLabeling.labelGraph_adj i₁ i₂).mp (hS.1 hi₁ hi₂ hi₁₂)).2
+      ((TopEdgeLabeling.labelGraph_adj i₁ i₂).mp (hS.isClique hi₁ hi₂ hi₁₂)).2
     have hrep₁ : rep i₁ ∈ X i₁ := hYsub i₁ (hYne i₁).choose_spec
     have hrep₂ : rep i₂ ∈ X i₂ := hYsub i₂ (hYne i₂).choose_spec
     obtain ⟨k₁, _, hk₁⟩ := Finset.mem_image.mp hrep₁
@@ -924,19 +933,19 @@ private lemma isInducedSubgraphFree_disjCliques_of_bicoloured_free
       exact (TopEdgeLabeling.labelGraph_adj (rep i₁) (rep i₂)).mpr
         ⟨rep.injective.ne hi₁₂, hcol.trans hEq⟩
     exact hi₁₂ (f.map_adj_iff.mp hadj).1
-  let eS : S ≃ Fin a := Finset.equivFinOfCardEq hS.2
+  let eS : S ≃ Fin a := Finset.equivFinOfCardEq hS.card_eq
   let eY (i : Fin N) : Y i ≃ Fin a := Finset.equivFinOfCardEq (hYcard i)
-  let embFun : Fin a × Fin a → V := fun p ↦ ((eY (eS.symm p.1).1).symm p.2).1
+  let embFun : Fin a × Fin a → V := fun p ↦ ((eY (eS.symm p.1).val).symm p.2).val
   have hemb_inj : Function.Injective embFun := fun p₁ p₂ heq ↦ by
     have h1 : p₁.1 = p₂.1 := by
       by_contra hne
-      have hi : (eS.symm p₁.1).1 ≠ (eS.symm p₂.1).1 :=
+      have hi : (eS.symm p₁.1).val ≠ (eS.symm p₂.1).val :=
         fun h ↦ hne (eS.symm.injective (Subtype.ext h))
-      have hmem : embFun p₁ ∈ Y (eS.symm p₂.1).1 := by
+      have hmem : embFun p₁ ∈ Y (eS.symm p₂.1).val := by
         dsimp only [embFun] at heq ⊢
         rw [heq]
-        exact ((eY _).symm p₂.2).2
-      exact Finset.disjoint_left.mp (hYdisj hi) ((eY _).symm p₁.2).2 hmem
+        exact ((eY _).symm p₂.2).property
+      exact Finset.disjoint_left.mp (hYdisj hi) ((eY _).symm p₁.2).property hmem
     have h2 : p₁.2 = p₂.2 := by
       rcases p₁ with ⟨x₁, y₁⟩; rcases p₂ with ⟨x₂, y₂⟩
       dsimp only at h1; subst h1
@@ -946,8 +955,8 @@ private lemma isInducedSubgraphFree_disjCliques_of_bicoloured_free
   constructor
   · intro hadj
     rcases hadj with ⟨hp1, hp2⟩
-    have hu : embFun p₁ ∈ X (eS.symm p₁.1).1 := hYsub _ ((eY _).symm p₁.2).2
-    have hv : embFun p₂ ∈ X (eS.symm p₁.1).1 := hp1 ▸ hYsub _ ((eY _).symm p₂.2).2
+    have hu : embFun p₁ ∈ X (eS.symm p₁.1).val := hYsub _ ((eY _).symm p₁.2).property
+    have hv : embFun p₂ ∈ X (eS.symm p₁.1).val := hp1 ▸ hYsub _ ((eY _).symm p₂.2).property
     obtain ⟨k₁, _, hk₁⟩ := Finset.mem_image.mp hu
     obtain ⟨k₂, _, hk₂⟩ := Finset.mem_image.mp hv
     have hk_ne : k₁ ≠ k₂ := fun h ↦
@@ -958,10 +967,11 @@ private lemma isInducedSubgraphFree_disjCliques_of_bicoloured_free
     exact ((TopEdgeLabeling.labelGraph_adj _ _).mp hcl).2
   · intro hnadj
     have hp1 : p₁.1 ≠ p₂.1 := fun h ↦ hnadj ⟨h, fun h2 ↦ hpne (Prod.ext h h2)⟩
-    have hi : (eS.symm p₁.1).1 ≠ (eS.symm p₂.1).1 :=
+    have hi : (eS.symm p₁.1).val ≠ (eS.symm p₂.1).val :=
       fun h ↦ hp1 (eS.symm.injective (Subtype.ext h))
-    exact (hcross_eq hi ((eY _).symm p₁.2).2 ((eY _).symm p₂.2).2 _).trans
-      ((TopEdgeLabeling.labelGraph_adj _ _).mp (hS.1 (eS.symm p₁.1).2 (eS.symm p₂.1).2 hi)).2
+    exact (hcross_eq hi ((eY _).symm p₁.2).property ((eY _).symm p₂.2).property _).trans
+      ((TopEdgeLabeling.labelGraph_adj _ _).mp (hS.isClique (eS.symm p₁.1).property
+          (eS.symm p₂.1).property hi)).2
 
 private lemma isInducedSubgraphFree_compl_disjCliques_of_bicoloured_free
     {κ : Type*} [Finite κ] {a : ℕ} (ha : 2 ≤ a) :
@@ -983,8 +993,8 @@ private lemma isInducedSubgraphFree_compl_disjCliques_of_bicoloured_free
     have hcardM : R ≤ Nat.card (Fin M) := by
       rw [Nat.card_eq_fintype_card, Fintype.card_fin]; exact le_max_left R 2
     obtain ⟨col, Y, hY⟩ := hR (TopEdgeLabeling.pullback c emb) hcardM
-    exact ⟨col, Y, hY.2, fun x hx y hy hxy ↦
-      ((TopEdgeLabeling.labelGraph_adj x y).mp (hY.1 hx hy hxy)).2⟩
+    exact ⟨col, Y, hY.card_eq, fun x hx y hy hxy ↦
+      ((TopEdgeLabeling.labelGraph_adj x y).mp (hY.isClique hx hy hxy)).2⟩
   choose col Y hYcard hYcol using hpart
   have hlt : Fintype.card κ * (a - 1) < Fintype.card (Fin N) := by
     rw [Fintype.card_fin]
@@ -1010,7 +1020,8 @@ private lemma isInducedSubgraphFree_compl_disjCliques_of_bicoloured_free
     exact hcompl.2 ⟨rfl, hx₁₂⟩
   let eS : S ≃ Fin a := Finset.equivFinOfCardEq hScard
   let eY (i : Fin N) : Y i ≃ Fin a := Finset.equivFinOfCardEq (hYcard i)
-  let embFun : Fin a × Fin a → V := fun p ↦ f ((eS.symm p.1).1, ((eY (eS.symm p.1).1).symm p.2).1)
+  let embFun : Fin a × Fin a → V :=
+      fun p ↦ f ((eS.symm p.1).val, ((eY (eS.symm p.1).val).symm p.2).val)
   have hemb_inj : Function.Injective embFun := fun p₁ p₂ heq ↦ by
     rcases Prod.mk.inj (f.injective heq) with ⟨h1, h2⟩
     have hp1 : p₁.1 = p₂.1 := eS.symm.injective (Subtype.ext h1)
@@ -1022,17 +1033,17 @@ private lemma isInducedSubgraphFree_compl_disjCliques_of_bicoloured_free
   · rintro ⟨hp1, hp2⟩
     rcases p₁ with ⟨x₁, y₁⟩; rcases p₂ with ⟨x₂, y₂⟩
     dsimp only at hp1 hp2; subst hp1
-    have hyne : ((eY (eS.symm x₁).1).symm y₁).1 ≠ ((eY (eS.symm x₁).1).symm y₂).1 :=
+    have hyne : ((eY (eS.symm x₁).val).symm y₁).val ≠ ((eY (eS.symm x₁).val).symm y₂).val :=
       fun h ↦ hp2 ((eY _).symm.injective (Subtype.ext h))
-    have hget := hYcol (eS.symm x₁).1 _ ((eY _).symm y₁).2 _ ((eY _).symm y₂).2 hyne
-    exact hget.trans (Finset.mem_filter.mp (hSsub (eS.symm x₁).2)).2
+    have hget := hYcol (eS.symm x₁).val _ ((eY _).symm y₁).property _ ((eY _).symm y₂).property hyne
+    exact hget.trans (Finset.mem_filter.mp (hSsub (eS.symm x₁).property)).2
   · intro hnadj
     have hp1 : p₁.1 ≠ p₂.1 := fun h ↦ hnadj ⟨h, fun h2 ↦ hpne (Prod.ext h h2)⟩
-    have hi : (eS.symm p₁.1).1 ≠ (eS.symm p₂.1).1 :=
+    have hi : (eS.symm p₁.1).val ≠ (eS.symm p₂.1).val :=
       fun h ↦ hp1 (eS.symm.injective (Subtype.ext h))
     have hcompl : (disjCliques N M)ᶜ.Adj
-        ((eS.symm p₁.1).1, ((eY (eS.symm p₁.1).1).symm p₁.2).1)
-        ((eS.symm p₂.1).1, ((eY (eS.symm p₂.1).1).symm p₂.2).1) :=
+        ((eS.symm p₁.1).val, ((eY (eS.symm p₁.1).val).symm p₁.2).val)
+        ((eS.symm p₂.1).val, ((eY (eS.symm p₂.1).val).symm p₂.2).val) :=
       ⟨fun h ↦ hi (Prod.mk.inj h).1, fun h ↦ hi h.1⟩
     exact ((TopEdgeLabeling.labelGraph_adj _ _).mp (f.map_adj_iff.mpr hcompl)).2
 
@@ -1122,7 +1133,7 @@ theorem exists_multicolour_split_of_bicoloured_disjCliques_free
     exact (hp₀ (c.labelGraph r) h₁ h₂).mono (le_max_left p₀ 1)
   choose A B hAB _ hA hB using hsplit
   let V₀ : Set V := ⋂ r : κ, A r
-  refine ⟨V₀, B, ?_, ?_, fun r ↦ by rw [← compl_induce]; exact hB r⟩
+  refine ⟨V₀, B, ?_, ?_, fun r ↦ by rw [induce_compl]; exact hB r⟩
   · ext v; simp only [Set.mem_union, Set.mem_iInter, Set.mem_iUnion, Set.mem_univ, iff_true, V₀]
     by_cases h : ∀ r : κ, v ∈ A r
     · exact Or.inl h
@@ -1135,7 +1146,7 @@ theorem exists_multicolour_split_of_bicoloured_disjCliques_free
     rw [EdgeLabeling.labelGraph_induceTop] at hS
     have hV₀A : V₀ ⊆ A r := Set.iInter_subset A r
     let f : (c.labelGraph r).induce V₀ ↪g (c.labelGraph r).induce (A r) :=
-      ⟨⟨fun x ↦ ⟨x.1, hV₀A x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩, Iff.rfl⟩
+      ⟨⟨fun x ↦ ⟨x.val, hV₀A x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩, Iff.rfl⟩
     exact (hA r).comap f.toCopy.isContained S hS
 
 /-- Bridge from a multicolour $p$-split decomposition and uniform colorability on each
@@ -1152,7 +1163,7 @@ theorem hasMonochromaticCliqueCoverLE_of_multicolour_split {V κ : Type*} [Finit
     EdgeLabeling.hasMonochromaticCliqueCoverLE_of_natCard_le hV₀
   have hcov_r : ∀ r : κ, (c.induceTop (P r)).HasMonochromaticCliqueCoverLE k := fun r ↦ by
     refine EdgeLabeling.HasMonochromaticCliqueCoverLE.of_colorable_compl_labelGraph (a := r) ?_
-    rw [EdgeLabeling.labelGraph_induceTop, compl_induce]
+    rw [EdgeLabeling.labelGraph_induceTop, ← induce_compl]
     exact hcol r
   have hcov_U :
       (c.induceTop (⋃ r : κ, P r)).HasMonochromaticCliqueCoverLE (Fintype.card κ * k) := by
@@ -1195,7 +1206,7 @@ theorem not_isBicolouredIndFree_cycleGraph_four_disjCliques_two_two_swap :
     ¬ (cycleGraph 4).toTopEdgeLabeling.IsBicolouredIndFree (disjCliques 2 2) 0 1 := by
   intro hfree
   let g : Fin 2 × Fin 2 ↪ Fin 4 :=
-    ⟨fun p ↦ ⟨p.1.1 + 2 * p.2.1, by omega⟩, fun p₁ p₂ h ↦ by
+    ⟨fun p ↦ ⟨p.1.val + 2 * p.2.val, by omega⟩, fun p₁ p₂ h ↦ by
       fin_cases p₁ <;> fin_cases p₂ <;> simp_all⟩
   refine hfree ⟨g, fun u v huv ↦ ?_⟩
   rw [toTopEdgeLabeling_get]
@@ -1250,17 +1261,17 @@ theorem maxMonochromaticCliqueNum_toTopEdgeLabeling_pathGraph_three :
     · by_contra hgt; push Not at hgt
       obtain ⟨S, hS⟩ := (pathGraph 3).exists_isNIndepSet_indepNum
       have hcard : S.card = 3 := le_antisymm
-        ((Finset.card_le_univ S).trans (by simp)) (by rw [hS.2]; omega)
+        ((Finset.card_le_univ S).trans (by simp)) (by rw [hS.card_eq]; omega)
       have hU : S = Finset.univ := Finset.eq_univ_of_card S (by simpa using hcard)
-      exact hS.1 (hU ▸ Finset.mem_univ (0 : Fin 3)) (hU ▸ Finset.mem_univ (1 : Fin 3))
+      exact hS.isIndepSet (hU ▸ Finset.mem_univ (0 : Fin 3)) (hU ▸ Finset.mem_univ (1 : Fin 3))
         (by decide) (by decide)
     · by_contra hgt; push Not at hgt
       obtain ⟨S, hS⟩ := (pathGraph 3).exists_isNClique_cliqueNum
       have hcard : S.card = 3 := le_antisymm
-        ((Finset.card_le_univ S).trans (by simp)) (by rw [hS.2]; omega)
+        ((Finset.card_le_univ S).trans (by simp)) (by rw [hS.card_eq]; omega)
       have hU : S = Finset.univ := Finset.eq_univ_of_card S (by simpa using hcard)
       have hadj : (pathGraph 3).Adj (0 : Fin 3) 2 :=
-        hS.1 (hU ▸ Finset.mem_univ 0) (hU ▸ Finset.mem_univ 2) (by decide)
+        hS.isClique (hU ▸ Finset.mem_univ 0) (hU ▸ Finset.mem_univ 2) (by decide)
       exact absurd hadj (by decide)
   · exact two_le_homogNum_of_nontrivial (pathGraph 3)
 

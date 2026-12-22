@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.FieldTheory.Finite.TraceAdjointEquiv
 public import PaperLib.InformationTheory.Coding.Gabidulin
 public import TauCeti.Algebra.OreExtension.Degree
 public import TauCeti.InformationTheory.Coding.Basic
@@ -34,6 +35,8 @@ for vector rank-metric and Gabidulin codes over finite field extensions $L / K$,
    - `RankMetric.vectorRankDist K L x y` and `RankMetric.rankMinDist K L C`: the induced vector
      rank distance and minimum nonzero rank weight of a linear code $C \le \iota \to L$.
 2. **Skew linearized ($q$-)polynomials (`RankMetric.QPoly`)**:
+   - `RankMetric.evalSkewPoly`: general evaluation ring homomorphism $L[X; \sigma] \to+*
+     \mathrm{End}_K(L)$ for any $\sigma : L \to_K L$.
    - `RankMetric.QPoly K L`: the skew polynomial ring $L[X; \sigma]$ twisted by the
      $K$-Frobenius endomorphism $\sigma = \mathrm{FiniteField.frobeniusAlgHom}\ K\ L$, with
      subspaces `RankMetric.qPolyLT K L k` ($\deg_q < k$) and `RankMetric.qPolyLE K L k`
@@ -41,10 +44,11 @@ for vector rank-metric and Gabidulin codes over finite field extensions $L / K$,
    - `RankMetric.evalQPoly K L`: the evaluation ring homomorphism
      $P \mapsto (x \mapsto \sum_i p_i x^{q^i}) \in \mathrm{End}_K(L)$, kernel dimension bound
      $\dim_K \ker(P) \le \deg_q(P)$ for $P \neq 0$, rank `RankMetric.qPolyRank K L P`,
-     surjectivity onto $\mathrm{End}_K(L)$, and right Euclidean division
-     `RankMetric.exists_rightDivMod`.
+     surjectivity onto $\mathrm{End}_K(L)$, `RankMetric.evalQPolyEquiv`, and right Euclidean
+     division `RankMetric.exists_rightDivMod`.
    - `RankMetric.qPolyAdjoint K L P`: the trace-form adjoint $q$-polynomial modulo $X^m - 1$,
-     satisfying $\mathrm{Tr}_{L/K}(P(x) y) = \mathrm{Tr}_{L/K}(x P^\vee(y))$ and
+     satisfying $\mathrm{Tr}_{L/K}(P(x) y) = \mathrm{Tr}_{L/K}(x P^\vee(y))$,
+     `evalQPoly K L (qPolyAdjoint K L P) = (evalQPoly K L P).traceAdjoint`, and
      $\mathrm{Im}(P^\vee) = (\ker P)^\perp$.
 3. **Bridge to `RankMetric.gabidulinCode`**:
    - `RankMetric.mem_gabidulinCode_iff_qPolyLT`: characterization of membership in
@@ -57,15 +61,22 @@ for vector rank-metric and Gabidulin codes over finite field extensions $L / K$,
 * `RankMetric.colSupport`, `RankMetric.extMatrix`, `RankMetric.rowSupport`,
   `RankMetric.rankWeight`, `RankMetric.vectorRankDist`, `RankMetric.rankMinDist`: vector rank
   metric definitions, basis-independence theorems, and equivalence with `vectorRankWeight`.
-* `RankMetric.QPoly`, `RankMetric.qPolyLT`, `RankMetric.qPolyLE`, `RankMetric.evalQPoly`,
-  `RankMetric.qPolyRank`, `RankMetric.qPolyAdjoint`, `RankMetric.exists_rightDivMod`: linearized
-  polynomial evaluation, rank, trace-adjoint, and right Euclidean division.
+* `RankMetric.evalSkewPoly`, `RankMetric.QPoly`, `RankMetric.qPolyLT`, `RankMetric.qPolyLE`,
+  `RankMetric.evalQPoly`, `RankMetric.finEquivQPolyLT`, `RankMetric.evalQPolyEquiv`,
+  `RankMetric.qPolyRank`, `RankMetric.qPolyAdjoint`, `RankMetric.evalQPoly_qPolyAdjoint`,
+  `RankMetric.exists_rightDivMod`: linearized polynomial evaluation, rank, trace-adjoint, and
+  right Euclidean division.
 * `RankMetric.mem_gabidulinCode_iff_qPolyLT`, `RankMetric.rankWeight_evalQPoly_eq_qPolyRank`,
   `RankMetric.rankMinDist_gabidulinCode`: bridge to `RankMetric.gabidulinCode` and MRD Singleton
   bound equality.
+
+## References
+
+* Maxime Bombar, Alain Couvreur, *Right-hand side decoding of Gabidulin codes and applications*,
+  arXiv:2112.07322 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -81,7 +92,7 @@ variable (K L : Type*) {ι : Type*} [Field K] [Field L] [Algebra K L]
 
 /-- The column support $\mathrm{Supp}_K(x) \le L$ of a vector $x : \iota \to L$, defined as the
 $K$-linear span of its entries. -/
-def colSupport (x : ι → L) : Submodule K L :=
+@[expose] def colSupport (x : ι → L) : Submodule K L :=
   Submodule.span K (Set.range x)
 
 /-- Definition equation for `RankMetric.colSupport`. -/
@@ -91,7 +102,7 @@ theorem colSupport_def (x : ι → L) :
 /-- The coordinate extension matrix $\mathrm{Ext}_B(x) \in M_{\kappa \times \iota}(K)$ of
 $x : \iota \to L$ with respect to a $K$-basis $B : \mathrm{Module.Basis}\ \kappa\ K\ L$, whose
 $(j, i)$-entry is the $j$-th $B$-coordinate of $x_i$. -/
-def extMatrix {κ : Type*} (B : Module.Basis κ K L) (x : ι → L) : Matrix κ ι K :=
+@[expose] def extMatrix {κ : Type*} (B : Module.Basis κ K L) (x : ι → L) : Matrix κ ι K :=
   Matrix.of fun j i ↦ B.repr (x i) j
 
 /-- Entry evaluation of `RankMetric.extMatrix`. -/
@@ -101,7 +112,7 @@ theorem extMatrix_apply {κ : Type*} (B : Module.Basis κ K L) (x : ι → L) (j
 
 /-- The $K$-linear functional evaluation map `(L →ₗ[K] K) →ₗ[K] (ι → K)` sending $\varphi$ to
 `fun i ↦ φ (x i)`. -/
-def dualEvalMap (x : ι → L) : (L →ₗ[K] K) →ₗ[K] (ι → K) where
+@[expose] def dualEvalMap (x : ι → L) : (L →ₗ[K] K) →ₗ[K] (ι → K) where
   toFun φ i := φ (x i)
   map_add' φ ψ := by ext i; simp
   map_smul' c φ := by ext i; simp
@@ -113,7 +124,7 @@ theorem dualEvalMap_apply (x : ι → L) (φ : L →ₗ[K] K) (i : ι) :
 
 /-- The row support $\mathrm{RowSupp}_K(x) \le (\iota \to K)$ of a vector $x : \iota \to L$,
 defined basis-independently as the image of $K$-linear functionals on $L$ evaluated on $x$. -/
-def rowSupport (x : ι → L) : Submodule K (ι → K) :=
+@[expose] def rowSupport (x : ι → L) : Submodule K (ι → K) :=
   LinearMap.range (dualEvalMap K L x)
 
 /-- Definition equation for `RankMetric.rowSupport`. -/
@@ -148,7 +159,7 @@ theorem rowSupport_eq_range_vecMulLinear {κ : Type*} [Fintype κ]
 
 /-- The rank weight $\mathrm{rk}_K(x)$ of $x : \iota \to L$, defined as the $K$-dimension of its
 column support $\mathrm{Supp}_K(x)$. -/
-def rankWeight (x : ι → L) : ℕ :=
+@[expose] def rankWeight (x : ι → L) : ℕ :=
   Module.finrank K (colSupport K L x)
 
 /-- Definition equation for `RankMetric.rankWeight`. -/
@@ -200,19 +211,12 @@ theorem rankWeight_eq_finrank_rowSupport [Finite ι] (x : ι → L) :
     FiniteDimensional.span_of_finite K (Set.finite_range x)
   exact LinearEquiv.finrank_eq (Module.Basis.ofVectorSpace K S).toDualEquiv
 
-/-- For any finite $K$-basis $B$ of $L$ and finite index type $\iota$, the rank weight of $x$
-equals the matrix rank of $\mathrm{Ext}_B(x)$. -/
-theorem rankWeight_eq_rank_extMatrix [Fintype ι] {κ : Type*} [Finite κ]
+/-- For any finite $K$-basis $B$ of $L$, the rank weight of $x$ equals the matrix rank of
+$\mathrm{Ext}_B(x)$. -/
+theorem rankWeight_eq_rank_extMatrix {κ : Type*} [Finite κ]
     (B : Module.Basis κ K L) (x : ι → L) :
-    rankWeight K L x = (extMatrix K L B x).rank := by
-  classical
-  have : Fintype κ := Fintype.ofFinite κ
-  have hlin : (extMatrix K L B x).vecMulLinear = (extMatrix K L B x)ᵀ.mulVecLin := by
-    ext v i
-    simp [Matrix.vecMul, dotProduct, mul_comm]
-  rw [rankWeight_eq_finrank_rowSupport K L x, rowSupport_eq_range_vecMulLinear K L B x, hlin,
-    ← Matrix.rank_transpose]
-  rfl
+    rankWeight K L x = (extMatrix K L B x).rank :=
+  (rank_basisCoordMatrix B x).symm
 
 /-- The zero vector has rank weight $0$. -/
 @[simp]
@@ -312,7 +316,7 @@ theorem rankWeight_le_finrank [FiniteDimensional K L] (x : ι → L) :
 
 /-- The vector rank distance $d_K(x, y) = \mathrm{rk}_K(x - y)$ between two vectors
 $x, y : \iota \to L$. -/
-def vectorRankDist (x y : ι → L) : ℕ :=
+@[expose] def vectorRankDist (x y : ι → L) : ℕ :=
   rankWeight K L (x - y)
 
 /-- Definition equation for `RankMetric.vectorRankDist`. -/
@@ -339,7 +343,7 @@ theorem vectorRankDist_eq_zero_iff [Finite ι] (x y : ι → L) :
   rw [vectorRankDist_def, rankWeight_eq_zero_iff, sub_eq_zero]
 
 /-- The minimum nonzero rank weight $d_{\min}(C)$ of a linear code $C \le (\iota \to L)$. -/
-def rankMinDist (C : TauCeti.LinearCode L ι) : ℕ :=
+@[expose] def rankMinDist (C : TauCeti.LinearCode L ι) : ℕ :=
   sInf {d : ℕ | ∃ c ∈ C, c ≠ 0 ∧ rankWeight K L c = d}
 
 /-- Every nonzero codeword $c \in C$ satisfies $d_{\min}(C) \le \mathrm{rk}_K(c)$. -/
@@ -359,13 +363,79 @@ theorem le_rankMinDist {C : TauCeti.LinearCode L ι} {d : ℕ}
 
 end VectorRank
 
-/-! ### Linearized ($q$-)Polynomials over Finite Field Extensions -/
+/-! ### General Skew-Polynomial Evaluation -/
 
-section LinearizedPolynomials
+section SkewEval
 
 open TauCeti.OreExtension
 
-variable (K L : Type*) [Field K] [Fintype K] [Field L] [Algebra K L]
+/-- Evaluation ring homomorphism `L[X; σ] →+* (L →ₗ[K] L)` sending `P = ∑ i, p_i X^i` to the
+`K`-linear endomorphism `x ↦ ∑ i, p_i * σ^[i](x)` for any `K`-algebra endomorphism
+`σ : L →ₐ[K] L`. -/
+@[expose] def evalSkewPoly {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) : TauCeti.OreExtension σ 0 →+* (L →ₗ[K] L) :=
+  lift (Algebra.lsmul K K L).toRingHom σ.toLinearMap fun a ↦
+    LinearMap.ext fun x ↦ by
+      simp only [LinearMap.add_apply, mul_apply_eq_comp]
+      change σ (a * x) = σ a * σ x + 0 * x
+      rw [map_mul, zero_mul, add_zero]
+
+/-- Evaluation of a skew monomial `a X^i` at `x ∈ L`. -/
+@[simp]
+theorem evalSkewPoly_monomial {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) (i : ℕ) (a x : L) :
+    evalSkewPoly σ (monomial i a) x = a * (σ : L → L)^[i] x := by
+  simp only [evalSkewPoly, lift_apply, eval₂_monomial]
+  change ((Algebra.lsmul K K L a) * σ.toLinearMap ^ i) x = _
+  rw [mul_apply_eq_comp]
+  change a * (σ.toLinearMap ^ i) x = _
+  congr 1
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [pow_succ', mul_apply_eq_comp, Function.iterate_succ_apply', ih]
+    rfl
+
+/-- Evaluation of a constant skew polynomial `C a` at `x ∈ L`. -/
+@[simp]
+theorem evalSkewPoly_C {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) (a x : L) :
+    evalSkewPoly σ (C a) x = a * x := by
+  rw [← monomial_zero_left, evalSkewPoly_monomial, Function.iterate_zero, id_eq]
+
+/-- Evaluation of the skew indeterminate `X` at `x ∈ L`. -/
+@[simp]
+theorem evalSkewPoly_X {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) (x : L) :
+    evalSkewPoly σ X x = σ x := by
+  rw [show (X : TauCeti.OreExtension σ 0) = monomial 1 1 by simp [X_eq_monomial],
+    evalSkewPoly_monomial, Function.iterate_one, one_mul]
+
+/-- Evaluation of `X ^ i` at `x ∈ L`. -/
+theorem evalSkewPoly_X_pow {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) (i : ℕ) (x : L) :
+    evalSkewPoly σ (X ^ i) x = (σ : L → L)^[i] x := by
+  rw [X_pow_eq_monomial, evalSkewPoly_monomial, one_mul]
+
+/-- Evaluation of an `L`-scalar multiple `c • P` at `x ∈ L`. -/
+@[simp]
+theorem evalSkewPoly_smul {K L : Type*} [Field K] [CommRing L] [Algebra K L]
+    (σ : L →ₐ[K] L) (c : L) (P : TauCeti.OreExtension σ 0) (x : L) :
+    evalSkewPoly σ (c • P) x = c * evalSkewPoly σ P x := by
+  have h : c • P = C c * P := by
+    ext i
+    simp [coeff_C_mul]
+  rw [h, map_mul, mul_apply_eq_comp, evalSkewPoly_C]
+
+end SkewEval
+
+/-! ### Linearized ($q$-)Polynomials over Finite Field Extensions -/
+
+section LinearizedPolynomialsCommRing
+
+open TauCeti.OreExtension
+
+variable (K L : Type*) [Field K] [Fintype K] [CommRing L] [Algebra K L]
 
 /-- The ring $\mathcal{L} = L[X; \sigma]$ of linearized ($q$-)polynomials over a finite field
 extension $L / K$, realized as the Ore extension with zero derivation twisted by the $K$-Frobenius
@@ -374,7 +444,7 @@ abbrev QPoly := TauCeti.OreExtension (FiniteField.frobeniusAlgHom K L) 0
 
 /-- The $L$-subspace $\mathcal{L}_{< k}$ of linearized polynomials of $q$-degree strictly less
 than $k$ (equal to $\bot$ when $k = 0$). -/
-def qPolyLT (k : ℕ) : Submodule L (QPoly K L) where
+@[expose] def qPolyLT (k : ℕ) : Submodule L (QPoly K L) where
   carrier := {P | ∀ i, k ≤ i → coeff P i = 0}
   zero_mem' := fun _ _ ↦ by simp
   add_mem' {P Q} hP hQ i hi := by simp [hP i hi, hQ i hi]
@@ -405,7 +475,7 @@ theorem qPolyLT_zero : qPolyLT K L 0 = ⊥ := by
     fun h i ↦ by simp [h]⟩
 
 /-- The $L$-subspace $\mathcal{L}_{\le k}$ of linearized polynomials of $q$-degree at most $k$. -/
-def qPolyLE (k : ℕ) : Submodule L (QPoly K L) where
+@[expose] def qPolyLE (k : ℕ) : Submodule L (QPoly K L) where
   carrier := {P | P.natDegree ≤ k}
   zero_mem' := by simp
   add_mem' {P Q} hP hQ := (natDegree_add_le P Q).trans (max_le hP hQ)
@@ -423,59 +493,115 @@ theorem mem_qPolyLE_iff {k : ℕ} {P : QPoly K L} :
 
 /-- Evaluation ring homomorphism $\mathcal{L} \to+* \mathrm{End}_K(L)$ sending
 $P = \sum_i p_i X^i$ to the $K$-linear endomorphism $x \mapsto \sum_i p_i \sigma^i(x)$. -/
-def evalQPoly : QPoly K L →+* (L →ₗ[K] L) :=
-  lift (Algebra.lsmul K K L).toRingHom (FiniteField.frobeniusAlgHom K L).toLinearMap fun a ↦
-    LinearMap.ext fun x ↦ by
-      simp only [LinearMap.add_apply, mul_apply_eq_comp]
-      change (FiniteField.frobeniusAlgHom K L) (a * x) =
-        (FiniteField.frobeniusAlgHom K L) a * (FiniteField.frobeniusAlgHom K L) x + 0 * x
-      rw [map_mul, zero_mul, add_zero]
+@[expose] def evalQPoly : QPoly K L →+* (L →ₗ[K] L) :=
+  evalSkewPoly (FiniteField.frobeniusAlgHom K L)
+
+/-- Definitional unfolding of `RankMetric.evalQPoly` in terms of `RankMetric.evalSkewPoly`. -/
+theorem evalQPoly_def :
+    evalQPoly K L = evalSkewPoly (FiniteField.frobeniusAlgHom K L) := rfl
 
 /-- Evaluation of a monomial $a X^i$ at $x \in L$. -/
 @[simp]
 theorem evalQPoly_monomial (i : ℕ) (a x : L) :
-    evalQPoly K L (monomial i a) x = a * (FiniteField.frobeniusAlgHom K L : L → L)^[i] x := by
-  simp only [evalQPoly, lift_apply, eval₂_monomial]
-  change ((Algebra.lsmul K K L a) * (FiniteField.frobeniusAlgHom K L).toLinearMap ^ i) x = _
-  rw [mul_apply_eq_comp]
-  change a * ((FiniteField.frobeniusAlgHom K L).toLinearMap ^ i) x = _
-  congr 1
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    rw [pow_succ', mul_apply_eq_comp, Function.iterate_succ_apply', ih]
-    rfl
+    evalQPoly K L (monomial i a) x = a * (FiniteField.frobeniusAlgHom K L : L → L)^[i] x :=
+  evalSkewPoly_monomial (FiniteField.frobeniusAlgHom K L) i a x
 
 /-- Evaluation of a constant $C(a)$ at $x \in L$. -/
 @[simp]
 theorem evalQPoly_C (a x : L) :
-    evalQPoly K L (C a) x = a * x := by
-  rw [← monomial_zero_left, evalQPoly_monomial, Function.iterate_zero, id_eq]
+    evalQPoly K L (C a) x = a * x :=
+  evalSkewPoly_C (FiniteField.frobeniusAlgHom K L) a x
 
 /-- Evaluation of $X$ at $x \in L$. -/
 @[simp]
 theorem evalQPoly_X (x : L) :
-    evalQPoly K L X x = FiniteField.frobeniusAlgHom K L x := by
-  rw [show (X : QPoly K L) = monomial 1 1 by simp [X_eq_monomial],
-    evalQPoly_monomial, Function.iterate_one, one_mul]
+    evalQPoly K L X x = FiniteField.frobeniusAlgHom K L x :=
+  evalSkewPoly_X (FiniteField.frobeniusAlgHom K L) x
 
 /-- Evaluation of $X^i$ at $x \in L$. -/
 theorem evalQPoly_X_pow (i : ℕ) (x : L) :
-    evalQPoly K L (X ^ i) x = (FiniteField.frobeniusAlgHom K L : L → L)^[i] x := by
-  rw [X_pow_eq_monomial, evalQPoly_monomial, one_mul]
+    evalQPoly K L (X ^ i) x = (FiniteField.frobeniusAlgHom K L : L → L)^[i] x :=
+  evalSkewPoly_X_pow (FiniteField.frobeniusAlgHom K L) i x
 
 /-- Evaluation of an $L$-scalar multiple $c \cdot P$ at $x \in L$. -/
 @[simp]
 theorem evalQPoly_smul (c : L) (P : QPoly K L) (x : L) :
-    evalQPoly K L (c • P) x = c * evalQPoly K L P x := by
-  have h : c • P = C c * P := by
+    evalQPoly K L (c • P) x = c * evalQPoly K L P x :=
+  evalSkewPoly_smul (FiniteField.frobeniusAlgHom K L) c P x
+
+/-- Linear equivalence `(Fin k → L) ≃ₗ[L] qPolyLT K L k`. -/
+@[expose] def finEquivQPolyLT (k : ℕ) : (Fin k → L) ≃ₗ[L] qPolyLT K L k where
+  toFun c := ⟨∑ i : Fin k, monomial i.val (c i), by
+    rw [mem_qPolyLT_iff]
+    intro j hj
+    rw [finsetSum_coeff]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [coeff_monomial, ite_eq_right (by omega)]⟩
+  map_add' c₁ c₂ := by
+    ext j
+    simp [finsetSum_coeff, Finset.sum_add_distrib]
+  map_smul' a c := by
+    ext j
+    simp [finsetSum_coeff, Finset.mul_sum]
+  invFun P i := coeff P.val i.val
+  left_inv c := by
     ext i
-    simp [coeff_C_mul]
-  rw [h, map_mul, mul_apply_eq_comp, evalQPoly_C]
+    simp only [finsetSum_coeff, coeff_monomial]
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji
+      have : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+      simp [this]
+    · intro hmem
+      exact (hmem (Finset.mem_univ _)).elim
+  right_inv P := by
+    ext j
+    simp only [finsetSum_coeff, coeff_monomial]
+    by_cases hjm : j < k
+    · rw [Finset.sum_eq_single ⟨j, hjm⟩]
+      · simp
+      · intro i _ hij
+        have : i.val ≠ j := fun h ↦ hij (Fin.ext h)
+        simp [this]
+      · intro hmem
+        exact (hmem (Finset.mem_univ _)).elim
+    · push Not at hjm
+      rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by omega)]
+      exact ((mem_qPolyLT_iff K L).mp P.property j hjm).symm
+
+/-- Inverse evaluation of `RankMetric.finEquivQPolyLT`. -/
+@[simp]
+theorem finEquivQPolyLT_symm_apply (k : ℕ) (P : qPolyLT K L k) (i : Fin k) :
+    (finEquivQPolyLT K L k).symm P i = coeff P.val i.val := rfl
+
+/-- Evaluation of `evalQPoly K L (finEquivQPolyLT K L k c).1 x` as a Frobenius power sum. -/
+theorem evalQPoly_finEquivQPolyLT_apply (k : ℕ) (c : Fin k → L) (x : L) :
+    evalQPoly K L (finEquivQPolyLT K L k c).val x =
+      ∑ i : Fin k, c i * x ^ (Fintype.card K ^ i.val) := by
+  simp only [finEquivQPolyLT, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+    map_sum, LinearMap.sum_apply, evalQPoly_monomial]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  congr 1
+  induction (j : ℕ) with
+  | zero => simp
+  | succ d ih =>
+    rw [Function.iterate_succ_apply', ih, FiniteField.coe_frobeniusAlgHom, pow_succ, pow_mul]
+
+/-- The $L$-dimension of $\mathcal{L}_{< k}$ equals $k$. -/
+theorem finrank_qPolyLT [Nontrivial L] (k : ℕ) : Module.finrank L (qPolyLT K L k) = k := by
+  rw [← LinearEquiv.finrank_eq (finEquivQPolyLT K L k), Module.finrank_pi, Fintype.card_fin]
+
+end LinearizedPolynomialsCommRing
+
+section LinearizedPolynomials
+
+open TauCeti.OreExtension
+
+variable (K L : Type*) [Field K] [Fintype K] [Field L] [Algebra K L]
 
 /-- The rank $\mathrm{rk}_K(P)$ of a linearized polynomial $P \in \mathcal{L}$, defined as the
 $K$-dimension of the image of `evalQPoly K L P`. -/
-def qPolyRank (P : QPoly K L) : ℕ :=
+@[expose] def qPolyRank (P : QPoly K L) : ℕ :=
   Module.finrank K (LinearMap.range (evalQPoly K L P))
 
 /-- Definition equation for `RankMetric.qPolyRank`. -/
@@ -769,7 +895,7 @@ theorem finrank_ker_evalQPoly_le [FiniteDimensional K L] {P : QPoly K L} (hP : P
           map_smul' := fun _ _ ↦ rfl }
       have hemb_inj : Function.Injective emb := by
         intro a b hab
-        have hval : (emb a).1 = (emb b).1 := congrArg Subtype.val hab
+        have hval : (emb a).val = (emb b).val := congrArg Subtype.val hab
         exact Subtype.ext (Subtype.ext hval)
       exact (LinearMap.finrank_le_finrank_of_injective hemb_inj).trans
         (finrank_span_singleton hu_ne).le
@@ -778,7 +904,7 @@ theorem finrank_ker_evalQPoly_le [FiniteDimensional K L] {P : QPoly K L} (hP : P
 /-- The trace-form adjoint $P^\vee \in \mathcal{L}$ of a linearized polynomial $P \in \mathcal{L}$
 with respect to the extension $L/K$ of degree $m = [L:K]$, defined by sending each monomial
 $p_i X^i$ to $\sigma^{r(i)}(p_i) X^{r(i)}$ where $r(i) = (m - (i \bmod m)) \bmod m$. -/
-def qPolyAdjoint (P : QPoly K L) : QPoly K L :=
+@[expose] def qPolyAdjoint (P : QPoly K L) : QPoly K L :=
   ∑ i ∈ P.toFinsupp.support,
     let m := Module.finrank K L
     let r := (m - i % m) % m
@@ -1001,83 +1127,61 @@ theorem range_evalQPoly_qPolyAdjoint [Finite L] (P : QPoly K L) :
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   omega
 
-/-- Linear equivalence `(Fin k → L) ≃ₗ[L] qPolyLT K L k`. -/
-private def finPiEquivQPolyLT (k : ℕ) : (Fin k → L) ≃ₗ[L] qPolyLT K L k where
-  toFun c := ⟨∑ i : Fin k, monomial i.1 (c i), by
-    rw [mem_qPolyLT_iff]
-    intro j hj
-    rw [finsetSum_coeff]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [coeff_monomial, ite_eq_right (by omega)]⟩
-  map_add' c₁ c₂ := by
-    ext j
-    simp [finsetSum_coeff, Finset.sum_add_distrib]
-  map_smul' a c := by
-    ext j
-    simp [finsetSum_coeff, Finset.mul_sum]
-  invFun P i := coeff P.1 i.1
-  left_inv c := by
-    ext i
-    simp only [finsetSum_coeff, coeff_monomial]
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro j _ hji
-      have : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
-      simp [this]
-    · intro hmem
-      exact (hmem (Finset.mem_univ _)).elim
-  right_inv P := by
-    ext j
-    simp only [finsetSum_coeff, coeff_monomial]
-    by_cases hjm : j < k
-    · rw [Finset.sum_eq_single ⟨j, hjm⟩]
-      · simp
-      · intro i _ hij
-        have : i.1 ≠ j := fun h ↦ hij (Fin.ext h)
-        simp [this]
-      · intro hmem
-        exact (hmem (Finset.mem_univ _)).elim
-    · push Not at hjm
-      rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by omega)]
-      exact ((mem_qPolyLT_iff K L).mp P.2 j hjm).symm
+/-- Under `evalQPoly`, the skew-polynomial adjoint `qPolyAdjoint K L P` coincides with the
+canonical trace adjoint `(evalQPoly K L P).traceAdjoint`. -/
+theorem evalQPoly_qPolyAdjoint [Finite L] (P : QPoly K L) :
+    evalQPoly K L (qPolyAdjoint K L P) = (evalQPoly K L P).traceAdjoint :=
+  LinearMap.eq_traceAdjoint_iff.mpr fun x y ↦
+    (traceForm_evalQPoly_left K L P x y).symm
 
-/-- The $L$-dimension of $\mathcal{L}_{< k}$ equals $k$. -/
-theorem finrank_qPolyLT (k : ℕ) : Module.finrank L (qPolyLT K L k) = k := by
-  rw [← LinearEquiv.finrank_eq (finPiEquivQPolyLT K L k), Module.finrank_pi, Fintype.card_fin]
-
-/-- Surjectivity of linearized polynomial evaluation $\mathcal{L} \to \mathrm{End}_K(L)$
-for a finite extension $L/K$. -/
-theorem evalQPoly_surjective [Finite L] :
-    Function.Surjective (evalQPoly K L) := by
-  let m := Module.finrank K L
-  have hm_pos : 0 < m := Module.finrank_pos
-  let res : qPolyLT K L m →ₗ[K] (L →ₗ[K] L) :=
-    { toFun := fun P ↦ evalQPoly K L P.1
-      map_add' := fun P Q ↦ by simp
-      map_smul' := fun c P ↦ by
-        ext x
-        simp [Algebra.smul_def] }
-  have hinj : Function.Injective res := by
-    rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro ⟨P, hP⟩ h0
-    rw [LinearMap.mem_ker] at h0
-    change evalQPoly K L P = 0 at h0
+/-- Injectivity of `evalQPoly K L` restricted to `qPolyLT K L k` whenever `k ≤ [L : K]`. -/
+theorem evalQPoly_qPolyLT_injective {k : ℕ} (hk : k ≤ Module.finrank K L) :
+    Function.Injective (fun P : qPolyLT K L k ↦ evalQPoly K L P.val) := by
+  intro ⟨P₁, hP₁⟩ ⟨P₂, hP₂⟩ h
+  by_cases hk0 : k = 0
+  · subst hk0
+    have h1 : P₁ = 0 := by
+      have : P₁ ∈ (⊥ : Submodule L (QPoly K L)) := qPolyLT_zero K L ▸ hP₁
+      exact (Submodule.mem_bot L).mp this
+    have h2 : P₂ = 0 := by
+      have : P₂ ∈ (⊥ : Submodule L (QPoly K L)) := qPolyLT_zero K L ▸ hP₂
+      exact (Submodule.mem_bot L).mp this
+    exact Subtype.ext (h1.trans h2.symm)
+  · have hk_pos : 0 < k := Nat.pos_of_ne_zero hk0
+    have : FiniteDimensional K L := Module.finite_of_finrank_pos (lt_of_lt_of_le hk_pos hk)
     by_contra hne
-    have hP_ne : P ≠ 0 := fun hPz ↦ hne (Subtype.ext hPz)
-    have hdeg_lt : P.natDegree < m := (mem_qPolyLT_iff_natDegree_lt K L hm_pos).mp hP
-    have hker_top : LinearMap.ker (evalQPoly K L P) = ⊤ := LinearMap.ker_eq_top.mpr h0
-    have hker_le := finrank_ker_evalQPoly_le K L hP_ne
+    have hsub_mem : P₁ - P₂ ∈ qPolyLT K L k := (qPolyLT K L k).sub_mem hP₁ hP₂
+    have hsub_ne : P₁ - P₂ ≠ 0 := sub_ne_zero.mpr fun heq ↦ hne (Subtype.ext heq)
+    have hdeg_lt : (P₁ - P₂).natDegree < k :=
+      (mem_qPolyLT_iff_natDegree_lt K L hk_pos).mp hsub_mem
+    have h0 : evalQPoly K L (P₁ - P₂) = 0 := by
+      rw [map_sub]
+      exact sub_eq_zero.mpr h
+    have hker_top : LinearMap.ker (evalQPoly K L (P₁ - P₂)) = ⊤ := LinearMap.ker_eq_top.mpr h0
+    have hker_le := finrank_ker_evalQPoly_le K L hsub_ne
     rw [hker_top, finrank_top] at hker_le
     omega
+
+/-- For a finite extension $L / K$, evaluation gives an $L$-linear isomorphism
+$\mathcal{L}_{< [L : K]} \simeq_L \mathrm{End}_K(L)$. -/
+@[expose] def evalQPolyEquiv [FiniteDimensional K L] :
+    qPolyLT K L (Module.finrank K L) ≃ₗ[L] (L →ₗ[K] L) := by
+  let m := Module.finrank K L
+  let resL : qPolyLT K L m →ₗ[L] (L →ₗ[K] L) :=
+    { toFun := fun P ↦ evalQPoly K L P.val
+      map_add' := fun P Q ↦ by simp
+      map_smul' := fun c P ↦ by ext x; simp }
+  have hinj : Function.Injective resL := evalQPoly_qPolyLT_injective K L le_rfl
+  let resK : qPolyLT K L m →ₗ[K] (L →ₗ[K] L) := resL.restrictScalars K
   let eK : (Fin m → L) ≃ₗ[K] qPolyLT K L m :=
-    { toFun := (finPiEquivQPolyLT K L m).toFun
-      map_add' := (finPiEquivQPolyLT K L m).map_add'
+    { toFun := (finEquivQPolyLT K L m).toFun
+      map_add' := (finEquivQPolyLT K L m).map_add'
       map_smul' := fun c x ↦ by
-        have := (finPiEquivQPolyLT K L m).map_smul' (algebraMap K L c) x
+        have := (finEquivQPolyLT K L m).map_smul' (algebraMap K L c) x
         simp [algebraMap_smul] at this ⊢
-      invFun := (finPiEquivQPolyLT K L m).invFun
-      left_inv := (finPiEquivQPolyLT K L m).left_inv
-      right_inv := (finPiEquivQPolyLT K L m).right_inv }
+      invFun := (finEquivQPolyLT K L m).invFun
+      left_inv := (finEquivQPolyLT K L m).left_inv
+      right_inv := (finEquivQPolyLT K L m).right_inv }
   have hfin_dom : Module.finrank K (qPolyLT K L m) = m * m := by
     rw [← LinearEquiv.finrank_eq eK, Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul]
@@ -1085,31 +1189,36 @@ theorem evalQPoly_surjective [Finite L] :
   have hfin_cod : Module.finrank K (L →ₗ[K] L) = m * m := by
     rw [LinearEquiv.finrank_eq (LinearMap.toMatrix b b), Module.finrank_matrix, Fintype.card_fin,
       Module.finrank_self, mul_one]
-  have htop : LinearMap.range res = ⊤ := by
+  have htop : LinearMap.range resK = ⊤ := by
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [LinearEquiv.finrank_eq (LinearEquiv.ofInjective res hinj).symm, hfin_dom, hfin_cod]
+    rw [LinearEquiv.finrank_eq (LinearEquiv.ofInjective resK hinj).symm, hfin_dom, hfin_cod]
+  refine LinearEquiv.ofBijective resL ⟨hinj, fun f ↦ ?_⟩
+  rcases LinearMap.range_eq_top.mp htop f with ⟨P, rfl⟩
+  exact ⟨P, rfl⟩
+
+/-- Applying `RankMetric.evalQPolyEquiv` returns `evalQPoly K L P.1`. -/
+@[simp]
+theorem evalQPolyEquiv_apply [FiniteDimensional K L]
+    (P : qPolyLT K L (Module.finrank K L)) :
+    evalQPolyEquiv K L P = evalQPoly K L P.val := rfl
+
+/-- Surjectivity of linearized polynomial evaluation $\mathcal{L} \to \mathrm{End}_K(L)$
+for a finite extension $L/K$. -/
+theorem evalQPoly_surjective [Finite L] :
+    Function.Surjective (evalQPoly K L) := by
+  have : FiniteDimensional K L := Module.Finite.of_finite
   intro f
-  have hf : f ∈ LinearMap.range res := by
-    rw [htop]
-    exact Submodule.mem_top
-  rcases hf with ⟨P, rfl⟩
-  exact ⟨P.1, rfl⟩
+  obtain ⟨P, hP⟩ := (evalQPolyEquiv K L).surjective f
+  exact ⟨P.val, by simpa using hP⟩
 
 /-! ### Bridge to `RankMetric.gabidulinCode` -/
 
 variable {ι : Type*}
 
-/-- Evaluation of `finPiEquivQPolyLT K L k f` agrees with `RankMetric.qPolyEval K f`. -/
-private lemma evalQPoly_finPiEquivQPolyLT (k : ℕ) (f : Fin k → L) (x : L) :
-    evalQPoly K L (finPiEquivQPolyLT K L k f).1 x = qPolyEval K f x := by
-  simp only [finPiEquivQPolyLT, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-    map_sum, LinearMap.sum_apply, evalQPoly_monomial, qPolyEval_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  congr 1
-  induction (j : ℕ) with
-  | zero => simp
-  | succ d ih =>
-    rw [Function.iterate_succ_apply', ih, FiniteField.coe_frobeniusAlgHom, pow_succ, pow_mul]
+/-- Evaluation of `finEquivQPolyLT K L k f` agrees with `RankMetric.qPolyEval K f`. -/
+private lemma evalQPoly_finEquivQPolyLT (k : ℕ) (f : Fin k → L) (x : L) :
+    evalQPoly K L (finEquivQPolyLT K L k f).val x = qPolyEval K f x := by
+  rw [evalQPoly_finEquivQPolyLT_apply, qPolyEval_apply]
 
 /-- Characterization of membership in `RankMetric.gabidulinCode K g k` via skew linearized
 polynomials `RankMetric.qPolyLT K L k`. -/
@@ -1118,13 +1227,13 @@ theorem mem_gabidulinCode_iff_qPolyLT {g : ι → L} {k : ℕ} {c : ι → L} :
   rw [mem_gabidulinCode_iff]
   constructor
   · rintro ⟨f, hf⟩
-    refine ⟨(finPiEquivQPolyLT K L k f).1, (finPiEquivQPolyLT K L k f).2, fun i ↦ ?_⟩
-    rw [evalQPoly_finPiEquivQPolyLT, hf i]
+    refine ⟨(finEquivQPolyLT K L k f).val, (finEquivQPolyLT K L k f).property, fun i ↦ ?_⟩
+    rw [evalQPoly_finEquivQPolyLT, hf i]
   · rintro ⟨P, hP, hPc⟩
     let Q : qPolyLT K L k := ⟨P, hP⟩
-    refine ⟨(finPiEquivQPolyLT K L k).symm Q, fun i ↦ ?_⟩
-    have h1 := evalQPoly_finPiEquivQPolyLT K L k ((finPiEquivQPolyLT K L k).symm Q) (g i)
-    rw [(finPiEquivQPolyLT K L k).apply_symm_apply Q] at h1
+    refine ⟨(finEquivQPolyLT K L k).symm Q, fun i ↦ ?_⟩
+    have h1 := evalQPoly_finEquivQPolyLT K L k ((finEquivQPolyLT K L k).symm Q) (g i)
+    rw [(finEquivQPolyLT K L k).apply_symm_apply Q] at h1
     exact h1.symm.trans (hPc i)
 
 /-- For full-length evaluation ($|\iota| = [L:K]$), evaluation at $g$ is rank-preserving. -/
@@ -1165,7 +1274,7 @@ theorem rankMinDist_gabidulinCode [FiniteDimensional K L] [Fintype ι]
   · let embIdx : Fin (k - 1) ↪ ι :=
       (Fin.castLEEmb (by omega)).trans (Fintype.equivFin ι).symm.toEmbedding
     let evPrefix : qPolyLT K L k →ₗ[L] (Fin (k - 1) → L) :=
-      { toFun := fun P j ↦ evalQPoly K L P.1 (g (embIdx j))
+      { toFun := fun P j ↦ evalQPoly K L P.val (g (embIdx j))
         map_add' := fun P Q ↦ by ext j; simp
         map_smul' := fun c P ↦ by ext j; simp }
     have hlt_dim : Module.finrank L (Fin (k - 1) → L) < Module.finrank L (qPolyLT K L k) := by
@@ -1183,28 +1292,28 @@ theorem rankMinDist_gabidulinCode [FiniteDimensional K L] [Fintype ι]
       omega
     obtain ⟨P₀, hP₀_ker, hP₀_ne⟩ := (Submodule.ne_bot_iff _).mp hker_ne_bot
     rw [LinearMap.mem_ker, funext_iff] at hP₀_ker
-    let c₀ : ι → L := fun i ↦ evalQPoly K L P₀.1 (g i)
+    let c₀ : ι → L := fun i ↦ evalQPoly K L P₀.val (g i)
     have hc₀_mem : c₀ ∈ RankMetric.gabidulinCode K g k :=
-      (mem_gabidulinCode_iff_qPolyLT K L).mpr ⟨P₀.1, P₀.2, fun _ ↦ rfl⟩
+      (mem_gabidulinCode_iff_qPolyLT K L).mpr ⟨P₀.val, P₀.property, fun _ ↦ rfl⟩
     have hc₀_ne : c₀ ≠ 0 := by
       intro h0
-      have hP₀1_ne : P₀.1 ≠ 0 := fun hz ↦ hP₀_ne (Subtype.ext hz)
-      have hf₀ : (finPiEquivQPolyLT K L k).symm P₀ ≠ 0 :=
-        fun hz ↦ hP₀_ne ((finPiEquivQPolyLT K L k).symm.injective (hz.trans (map_zero _).symm))
+      have hP₀1_ne : P₀.val ≠ 0 := fun hz ↦ hP₀_ne (Subtype.ext hz)
+      have hf₀ : (finEquivQPolyLT K L k).symm P₀ ≠ 0 :=
+        fun hz ↦ hP₀_ne ((finEquivQPolyLT K L k).symm.injective (hz.trans (map_zero _).symm))
       apply hf₀
       apply hinj
       ext i
-      have h1 := evalQPoly_finPiEquivQPolyLT K L k ((finPiEquivQPolyLT K L k).symm P₀) (g i)
-      rw [(finPiEquivQPolyLT K L k).apply_symm_apply P₀] at h1
+      have h1 := evalQPoly_finEquivQPolyLT K L k ((finEquivQPolyLT K L k).symm P₀) (g i)
+      rw [(finEquivQPolyLT K L k).apply_symm_apply P₀] at h1
       simpa [c₀] using h1.symm.trans (congrFun h0 i)
     have hw_le : rankWeight K L c₀ ≤ Fintype.card ι - k + 1 := by
-      have hcol : colSupport K L c₀ = (colSupport K L g).map (evalQPoly K L P₀.1) := by
+      have hcol : colSupport K L c₀ = (colSupport K L g).map (evalQPoly K L P₀.val) := by
         rw [colSupport_def, colSupport_def, Submodule.map_span]
         congr 1
         ext z
         simp [c₀, Set.mem_range]
-      let f := (evalQPoly K L P₀.1).domRestrict (colSupport K L g)
-      have hrange_f : LinearMap.range f = (colSupport K L g).map (evalQPoly K L P₀.1) := by
+      let f := (evalQPoly K L P₀.val).domRestrict (colSupport K L g)
+      have hrange_f : LinearMap.range f = (colSupport K L g).map (evalQPoly K L P₀.val) := by
         ext z
         simp [f]
       have hrn := LinearMap.finrank_range_add_finrank_ker f

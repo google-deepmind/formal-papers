@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 /-!
 # First-Order Hilbert Sobolev Theory on the Whole Real Line `ℝ`
 
-This module develops the one-dimensional `H¹(ℝ)` toolkit directly on the canonical Layer 2
+This module develops the one-dimensional `H¹(ℝ)` toolkit directly on the canonical
 Hilbert Sobolev carrier `TauCeti.W1p volume (⊤ : Opens ℝ) 2`:
 
 1. The canonical continuous representative `TauCeti.W1p.realLineEval` on `ℝ` via Morrey's
@@ -59,6 +59,12 @@ Hilbert Sobolev carrier `TauCeti.W1p volume (⊤ : Opens ℝ) 2`:
   `TauCeti.W1p.abs_realLineEval_realLineExp_zero_one_eq`,
   `TauCeti.W1p.realLineSupNorm_realLineExp_zero_one_eq`,
   `TauCeti.W1p.not_memLp_const_one_realLine`
+
+## References
+
+* Vina Apriliani, Masato Kimura, Hiroshi Ohtsuka, *Two-step minimization approach to
+  Sobolev-type inequality with bounded potential in 1D*, arXiv:2311.00708 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ open scoped Distributions ENNReal InnerProductSpace Interval NNReal Topology
 
 namespace TauCeti.W1p
 
-local instance : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
+local instance instFactOneLeTwoRealLine : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
 
 private lemma restrict_top_volume_eq :
     (volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ) = (volume : Measure ℝ) := by
@@ -143,7 +149,7 @@ theorem realLineEval_injective : Function.Injective realLineEval := fun u v h �
 
 @[simp, grind =] theorem realLineEval_zero (x : ℝ) : realLineEval 0 x = 0 := by
   refine realLineEval_eq_of_continuous_ae_eq 0 continuous_zero ?_ x
-  have h0 : value (0 : W1p volume (⊤ : Opens ℝ) 2) = 0 := by rw [← valueL_apply, map_zero]
+  have h0 : value (0 : W1p volume (⊤ : Opens ℝ) 2) = 0 := map_zero value
   rw [h0]
   exact (Lp.coeFn_zero ℝ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))).filter_mono
     (ae_mono restrict_top_volume_eq.ge)
@@ -703,7 +709,7 @@ theorem realLineSupNorm_eq_norm_h1ToLInftyL (u : W1p volume (⊤ : Opens ℝ) 2)
   have hae_eq : (h1ToLInftyL u : ℝ → ℝ) =ᵐ[volume] realLineEval u :=
     (h1ToLInftyL_ae_eq u).trans (h1ValueL_ae_eq_realLineEval u)
   have hle1 : ‖h1ToLInftyL u‖ ≤ realLineSupNorm u := by
-    refine Lp.norm_top_le_of_ae_bound (realLineSupNorm_nonneg u) ?_
+    refine Lp.norm_le_of_ae_bound_top (realLineSupNorm_nonneg u) ?_
     filter_upwards [hae_eq] with x hx
     rw [hx, Real.norm_eq_abs]
     exact abs_realLineEval_le_realLineSupNorm u x

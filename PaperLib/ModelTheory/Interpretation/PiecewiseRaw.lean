@@ -24,6 +24,11 @@ bijections (`toInterp` / `toRaw`), and primitive-recursive atomic formula code r
 - `FirstOrder.Language.RawPiecewiseInterp.domAtCode`, `eqAtCode`, `funAtCode`, `relAtCode`,
   `forallParamCode`: primitive-recursive code combinators matching `domAt`, `eqAt`, `funAt`,
   `relAt`, and `forallParam`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -12,6 +12,7 @@ import PaperLib.Geometry.Lorentzian.WickMetric
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Flat-Cone Coordinate Charts and Openness of Chronological Cones
@@ -35,8 +36,7 @@ chronological past and future sequences converging to every point
 * `Lorentzian.FlatConeChart`, `Lorentzian.exists_minkowskiLinearEquiv`,
   `Lorentzian.exists_flatConeChart_of_timelike`, `Lorentzian.exists_flatConeChart`
 * `Lorentzian.isOpen_chronoFuture`, `Lorentzian.isOpen_chronoPast`,
-  `Lorentzian.exists_chronoLt_past_seq`, `Lorentzian.exists_chronoLt_future_seq`,
-  `Lorentzian.exists_flatConeChart_minkowski2_witness`
+  `Lorentzian.exists_chronoLt_past_seq`, `Lorentzian.exists_chronoLt_future_seq`
 -/
 
 public section
@@ -511,14 +511,14 @@ theorem exists_minkowskiLinearEquiv {n : ℕ}
     omega
   let B_W : W →ₗ[ℝ] W →ₗ[ℝ] ℝ :=
     { toFun := fun x ↦
-        { toFun := fun y ↦ g p x.1 y.1
+        { toFun := fun y ↦ g p x.val y.val
           map_add' := fun y₁ y₂ ↦ by simp [map_add]
           map_smul' := fun c y ↦ by simp [map_smul] }
       map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ by simp [map_add, add_apply]
       map_smul' := fun c x ↦ LinearMap.ext fun y ↦ by simp [map_smul, smul_apply] }
   obtain ⟨L_W, hL_W⟩ := exists_orthonormal_linearEquiv B_W
-    (fun x y ↦ g.apply_comm p x.1 y.1)
-    (fun x hx ↦ hg.pos_of_ortho_timelike hu₀_tl x.2 (Subtype.coe_ne_coe.mpr hx))
+    (fun x y ↦ g.apply_comm p x.val y.val)
+    (fun x hx ↦ hg.pos_of_ortho_timelike hu₀_tl x.property (Subtype.coe_ne_coe.mpr hx))
     hrank_W
   have hproj_mem : ∀ v : TangentSpace I p, v + (f₀ v) • u₀ ∈ W := fun v ↦ by
     change f₀ (v + (f₀ v) • u₀) = 0
@@ -541,22 +541,22 @@ theorem exists_minkowskiLinearEquiv {n : ℕ}
           change c • v + (f₀ (c • v)) • u₀ = c • (v + (f₀ v) • u₀)
           rw [map_smul, smul_eq_mul, smul_add, mul_smul])
         (by dsimp only [Prod.smul_snd, RingHom.id_apply]; rw [map_smul, smul_eq_mul]; ring)
-      invFun := fun z ↦ (L_W.symm z.1).1 + z.2 • u₀
+      invFun := fun z ↦ (L_W.symm z.1).val + z.2 • u₀
       left_inv := fun v ↦ by
         simp only [LinearEquiv.symm_apply_apply]
         rw [neg_smul, add_neg_cancel_right]
       right_inv := fun ⟨x, t⟩ ↦ by
-        have hw0 : f₀ (L_W.symm x).1 = 0 := (L_W.symm x).2
-        have h1 : f₀ ((L_W.symm x).1 + t • u₀) = -t := by
+        have hw0 : f₀ (L_W.symm x).val = 0 := (L_W.symm x).property
+        have h1 : f₀ ((L_W.symm x).val + t • u₀) = -t := by
           rw [map_add, map_smul, smul_eq_mul, hw0, hf₀_u₀]; ring
         refine Prod.ext ?_ (by dsimp only; linarith)
         dsimp only
-        have hsub : (⟨((L_W.symm x).1 + t • u₀) +
-            (f₀ ((L_W.symm x).1 + t • u₀)) • u₀,
-            hproj_mem ((L_W.symm x).1 + t • u₀)⟩ : W) = L_W.symm x := by
+        have hsub : (⟨((L_W.symm x).val + t • u₀) +
+            (f₀ ((L_W.symm x).val + t • u₀)) • u₀,
+            hproj_mem ((L_W.symm x).val + t • u₀)⟩ : W) = L_W.symm x := by
           apply Subtype.ext
-          change ((L_W.symm x).1 + t • u₀) + (f₀ ((L_W.symm x).1 + t • u₀)) • u₀ =
-            (L_W.symm x).1
+          change ((L_W.symm x).val + t • u₀) + (f₀ ((L_W.symm x).val + t • u₀)) • u₀ =
+            (L_W.symm x).val
           rw [h1, neg_smul, add_neg_cancel_right]
         rw [hsub, LinearEquiv.apply_symm_apply] }
   let e_id : E ≃ₗ[ℝ] TangentSpace I p :=
@@ -1435,9 +1435,9 @@ end FlatConeCharts
 
 /-! ### 3. Non-Vacuity Witness on Minkowski Space -/
 
-/-- **Non-vacuity witness**: `2`-dimensional Minkowski space `(ℝ × ℝ, dx² - dt², ∂_t)` admits a
-`FlatConeChart` at `(0, 0)` with open chronological future and past cones. -/
-theorem exists_flatConeChart_minkowski2_witness :
+-- **Non-vacuity witness**: `2`-dimensional Minkowski space `(ℝ × ℝ, dx² - dt², ∂_t)` admits a
+-- `FlatConeChart` at `(0, 0)` with open chronological future and past cones.
+example :
     ∃ C : FlatConeChart 𝓘(ℝ, ℝ × ℝ) 1 minkowskiMetric2 minkowskiTimeOrientation2
         (0, 0) (1 / 2) 2,
       0 < C.r₀ ∧ IsOpen {y : ℝ × ℝ | ChronoLt minkowskiTimeOrientation2 (0, 0) y} ∧

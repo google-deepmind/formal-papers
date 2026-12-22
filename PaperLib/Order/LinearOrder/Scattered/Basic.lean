@@ -79,11 +79,13 @@ private noncomputable def ratIsoIoo {a b : ℚ} (hab : a < b) : ℚ ≃o ↥(Set
   have : Nonempty ↥(Set.Ioo a b) := let ⟨m, hm⟩ := exists_between hab; ⟨⟨m, hm⟩⟩
   have : DenselyOrdered ↥(Set.Ioo a b) :=
     ⟨fun x y hxy ↦ let ⟨z, hxz, hzy⟩ := exists_between (Subtype.coe_lt_coe.mpr hxy)
-      ⟨⟨z, x.2.1.trans hxz, hzy.trans y.2.2⟩, hxz, hzy⟩⟩
+      ⟨⟨z, x.property.1.trans hxz, hzy.trans y.property.2⟩, hxz, hzy⟩⟩
   have : NoMinOrder ↥(Set.Ioo a b) :=
-    ⟨fun x ↦ let ⟨z, haz, hzx⟩ := exists_between x.2.1; ⟨⟨z, haz, hzx.trans x.2.2⟩, hzx⟩⟩
+    ⟨fun x ↦ let ⟨z, haz, hzx⟩ :=
+        exists_between x.property.1; ⟨⟨z, haz, hzx.trans x.property.2⟩, hzx⟩⟩
   have : NoMaxOrder ↥(Set.Ioo a b) :=
-    ⟨fun x ↦ let ⟨z, hxz, hzb⟩ := exists_between x.2.2; ⟨⟨z, x.2.1.trans hxz, hzb⟩, hxz⟩⟩
+    ⟨fun x ↦ let ⟨z, hxz, hzb⟩ :=
+        exists_between x.property.2; ⟨⟨z, x.property.1.trans hxz, hzb⟩, hxz⟩⟩
   Classical.choice (Order.iso_of_countable_dense (α := ℚ) (β := ↥(Set.Ioo a b)))
 
 private def intOrderIsoNatDualSumLexNat : ℤ ≃o ℕᵒᵈ ⊕ₗ ℕ where
@@ -123,7 +125,7 @@ private def intOrderIsoNatDualSumLexNat : ℤ ≃o ℕᵒᵈ ⊕ₗ ℕ where
     · simp only [h₁, h₂, ↓reduceIte, Sum.Lex.inl_le_inl_iff, OrderDual.toDual_le_toDual]; omega
 
 private def finTwoOrderIsoBool : Fin 2 ≃o Bool where
-  toFun i := decide (i.1 = 1)
+  toFun i := decide (i.val = 1)
   invFun b := bif b then 1 else 0
   left_inv := fun ⟨v, hv⟩ ↦ by ext; rcases v with _ | _ | v <;> first | rfl | omega
   right_inv b := by cases b <;> rfl
@@ -304,10 +306,11 @@ instance instIsScatteredSigmaLex {ι : Type*} {α : ι → Type*} [LinearOrder �
   by_cases hconst : ∃ a b : ℚ, a < b ∧ π (φ a) = π (φ b)
   · obtain ⟨a, b, hab, heq⟩ := hconst
     let i₀ : ι := π (φ a)
-    have hmem : ∀ q : ↥(Set.Ioo a b), (ofLex (φ q.1)).1 = i₀ := fun q ↦
-      le_antisymm ((hπ (φ.monotone q.2.2.le)).trans_eq heq.symm) (hπ (φ.monotone q.2.1.le))
+    have hmem : ∀ q : ↥(Set.Ioo a b), (ofLex (φ q.val)).1 = i₀ := fun q ↦
+      le_antisymm ((hπ (φ.monotone q.property.2.le)).trans_eq heq.symm) (hπ
+          (φ.monotone q.property.1.le))
     let ψ : ↥(Set.Ioo a b) ↪o α i₀ :=
-      OrderEmbedding.ofStrictMono (fun q ↦ hmem q ▸ (ofLex (φ q.1)).2) fun q₁ q₂ hlt ↦
+      OrderEmbedding.ofStrictMono (fun q ↦ hmem q ▸ (ofLex (φ q.val)).2) fun q₁ q₂ hlt ↦
         sigmaLex_snd_cast_lt (hmem q₁) (hmem q₂) (φ.strictMono (Subtype.coe_lt_coe.mpr hlt))
     exact (hα i₀).isEmpty_rat_orderEmbedding.false ((ratIsoIoo hab).toOrderEmbedding.trans ψ)
   · push Not at hconst
@@ -321,15 +324,15 @@ instance instIsScatteredSumLex {α β : Type*} [LinearOrder α] [LinearOrder β]
   refine ⟨⟨fun φ ↦ ?_⟩⟩
   by_cases hinr : ∃ q₀ : ℚ, ∃ b₀ : β, φ q₀ = toLex (Sum.inr b₀)
   · obtain ⟨q₀, b₀, hq₀⟩ := hinr
-    have hall : ∀ q : ↥(Set.Ioo q₀ (q₀ + 1)), ∃ b : β, φ q.1 = toLex (Sum.inr b) := fun q ↦ by
-      have hlt : toLex (Sum.inr b₀) < φ q.1 := hq₀ ▸ φ.strictMono q.2.1
-      induction hφ : φ q.1 using Lex.rec with | h s =>
+    have hall : ∀ q : ↥(Set.Ioo q₀ (q₀ + 1)), ∃ b : β, φ q.val = toLex (Sum.inr b) := fun q ↦ by
+      have hlt : toLex (Sum.inr b₀) < φ q.val := hq₀ ▸ φ.strictMono q.property.1
+      induction hφ : φ q.val using Lex.rec with | h s =>
       rcases s with a | b
       · rw [hφ] at hlt; exact (Sum.Lex.not_inr_le_inl hlt.le).elim
       · exact ⟨b, rfl⟩
     let ψ : ↥(Set.Ioo q₀ (q₀ + 1)) ↪o β :=
       OrderEmbedding.ofStrictMono (fun q ↦ Classical.choose (hall q)) fun q₁ q₂ hlt ↦ by
-        have hφlt : φ q₁.1 < φ q₂.1 := φ.strictMono (Subtype.coe_lt_coe.mpr hlt)
+        have hφlt : φ q₁.val < φ q₂.val := φ.strictMono (Subtype.coe_lt_coe.mpr hlt)
         rwa [Classical.choose_spec (hall q₁), Classical.choose_spec (hall q₂),
           Sum.Lex.inr_lt_inr_iff] at hφlt
     exact hβ.isEmpty_rat_orderEmbedding.false
@@ -350,12 +353,13 @@ instance instIsScatteredSumLex {α β : Type*} [LinearOrder α] [LinearOrder β]
 theorem isScattered_union {α : Type*} [LinearOrder α] {s t : Set α}
     (hs : IsScattered ↥s) (ht : IsScattered ↥t) : IsScattered ↥(s ∪ t) := by
   refine ⟨⟨fun φ ↦ ?_⟩⟩
-  let A : Set ℚ := {q : ℚ | (φ q).1 ∈ s}
+  let A : Set ℚ := {q : ℚ | (φ q).val ∈ s}
   by_cases hdisj : ∃ a b : ℚ, a < b ∧ Disjoint (Set.Ioo a b) A
   · obtain ⟨a, b, hab, hdisj⟩ := hdisj
     let ψ : ↥(Set.Ioo a b) ↪o ↥t :=
       OrderEmbedding.ofStrictMono
-        (fun q ↦ ⟨(φ q.1).1, (φ q.1).2.resolve_left (Set.disjoint_left.mp hdisj q.2)⟩)
+        (fun q ↦ ⟨(φ q.val).val, (φ q.val).property.resolve_left
+            (Set.disjoint_left.mp hdisj q.property)⟩)
         fun q₁ q₂ hlt ↦ Subtype.coe_lt_coe.mp (φ.strictMono (Subtype.coe_lt_coe.mpr hlt))
     exact ht.isEmpty_rat_orderEmbedding.false ((ratIsoIoo hab).toOrderEmbedding.trans ψ)
   · have hmeet : ∀ a b : ℚ, a < b → ∃ c ∈ Set.Ioo a b, c ∈ A := fun a b hab ↦
@@ -363,15 +367,15 @@ theorem isScattered_union {α : Type*} [LinearOrder α] {s t : Set α}
     obtain ⟨c₀, -, hc₀⟩ := hmeet 0 1 zero_lt_one
     have : Nonempty ↥A := ⟨⟨c₀, hc₀⟩⟩
     have : DenselyOrdered ↥A :=
-      ⟨fun x y hxy ↦ let ⟨c, hc, hcA⟩ := hmeet x.1 y.1 (Subtype.coe_lt_coe.mpr hxy)
+      ⟨fun x y hxy ↦ let ⟨c, hc, hcA⟩ := hmeet x.val y.val (Subtype.coe_lt_coe.mpr hxy)
         ⟨⟨c, hcA⟩, hc.1, hc.2⟩⟩
     have : NoMinOrder ↥A :=
-      ⟨fun x ↦ let ⟨c, hc, hcA⟩ := hmeet (x.1 - 1) x.1 (sub_one_lt x.1); ⟨⟨c, hcA⟩, hc.2⟩⟩
+      ⟨fun x ↦ let ⟨c, hc, hcA⟩ := hmeet (x.val - 1) x.val (sub_one_lt x.val); ⟨⟨c, hcA⟩, hc.2⟩⟩
     have : NoMaxOrder ↥A :=
-      ⟨fun x ↦ let ⟨c, hc, hcA⟩ := hmeet x.1 (x.1 + 1) (lt_add_one x.1); ⟨⟨c, hcA⟩, hc.1⟩⟩
+      ⟨fun x ↦ let ⟨c, hc, hcA⟩ := hmeet x.val (x.val + 1) (lt_add_one x.val); ⟨⟨c, hcA⟩, hc.1⟩⟩
     obtain ⟨e⟩ := _root_.Order.iso_of_countable_dense (α := ℚ) (β := ↥A)
     let ψ : ↥A ↪o ↥s :=
-      OrderEmbedding.ofStrictMono (fun q ↦ ⟨(φ q.1).1, q.2⟩) fun q₁ q₂ hlt ↦
+      OrderEmbedding.ofStrictMono (fun q ↦ ⟨(φ q.val).val, q.property⟩) fun q₁ q₂ hlt ↦
         Subtype.coe_lt_coe.mp (φ.strictMono (Subtype.coe_lt_coe.mpr hlt))
     exact hs.isEmpty_rat_orderEmbedding.false (e.toOrderEmbedding.trans ψ)
 
@@ -579,14 +583,15 @@ instance instNonemptyFiber (c : ScatteredCondensation L) : Nonempty c.Fiber :=
 /-- Every condensation fiber `c.Fiber` is a scattered linear order. -/
 instance instIsScatteredFiber (c : ScatteredCondensation L) : IsScattered c.Fiber := by
   refine ⟨⟨fun φ ↦ ?_⟩⟩
-  let a : L := (φ 0).1; let b : L := (φ 1).1
-  have hab_rel : ScatteredIntervalRel L a b := mk_eq_mk_iff.mp ((φ 0).2.trans (φ 1).2.symm)
+  let a : L := (φ 0).val; let b : L := (φ 1).val
+  have hab_rel : ScatteredIntervalRel L a b :=
+      mk_eq_mk_iff.mp ((φ 0).property.trans (φ 1).property.symm)
   have hab_lt : a < b := Subtype.coe_lt_coe.mpr (φ.strictMono zero_lt_one)
   have hIcc : IsScattered ↥(Set.Icc a b) := (scatteredIntervalRel_iff_Icc hab_lt.le).mp hab_rel
   let ψ : ↥(Set.Ioo (0 : ℚ) 1) ↪o ↥(Set.Icc a b) :=
     OrderEmbedding.ofStrictMono
-      (fun q ↦ ⟨(φ q.1).1, (Subtype.coe_lt_coe.mpr (φ.strictMono q.2.1)).le,
-        (Subtype.coe_lt_coe.mpr (φ.strictMono q.2.2)).le⟩)
+      (fun q ↦ ⟨(φ q.val).val, (Subtype.coe_lt_coe.mpr (φ.strictMono q.property.1)).le,
+        (Subtype.coe_lt_coe.mpr (φ.strictMono q.property.2)).le⟩)
       fun q₁ q₂ hlt ↦ Subtype.coe_lt_coe.mp (φ.strictMono (Subtype.coe_lt_coe.mpr hlt))
   exact hIcc.isEmpty_rat_orderEmbedding.false
     ((ratIsoIoo zero_lt_one).toOrderEmbedding.trans ψ)
@@ -615,7 +620,7 @@ instance instDenselyOrderedScatteredCondensation (L : Type u) [LinearOrder L] :
 
 private lemma condensation_fiber_rec_le {L : Type u} [LinearOrder L]
     {c₁ c₂ : ScatteredCondensation L} (h : c₁ = c₂) (u : c₁.Fiber) (v : c₂.Fiber) :
-    (h.rec u : c₂.Fiber) ≤ v ↔ u.1 ≤ v.1 := by subst h; exact Subtype.mk_le_mk
+    (h.rec u : c₂.Fiber) ≤ v ↔ u.val ≤ v.val := by subst h; exact Subtype.mk_le_mk
 
 /-- **Hausdorff's Dense-Sum Representation**: every linear order `L` is canonically
 order-isomorphic to the lexicographic sum `Σₗ c : ScatteredCondensation L, c.Fiber` of nonempty
@@ -624,7 +629,7 @@ scattered fibers indexed by the densely ordered quotient `ScatteredCondensation 
 def hausdorffDenseSumIso (L : Type u) [LinearOrder L] :
     L ≃o Σₗ c : ScatteredCondensation L, c.Fiber where
   toFun x := toLex ⟨ScatteredCondensation.mk x, ⟨x, rfl⟩⟩
-  invFun p := (ofLex p).2.1
+  invFun p := (ofLex p).2.val
   left_inv _ := rfl
   right_inv p := by induction p using Lex.rec with | h p => obtain ⟨c, ⟨x, rfl⟩⟩ := p; rfl
   map_rel_iff' {x y} := by
@@ -664,7 +669,7 @@ wrapper. -/
 @[simp, grind =]
 theorem hausdorffDenseSumIso_symm_apply {L : Type u} [LinearOrder L]
     (c : ScatteredCondensation L) (x : c.Fiber) :
-    (hausdorffDenseSumIso L).symm (toLex ⟨c, x⟩) = x.1 := rfl
+    (hausdorffDenseSumIso L).symm (toLex ⟨c, x⟩) = x.val := rfl
 
 end PaperLib.Order
 

@@ -74,6 +74,12 @@ develop:
 - **Concrete witnesses**:
   `Matrix.exists_indefinite_saddleKKT_inverseNorm_witness_fin2_fin1`,
   `Matrix.exists_singular_saddleKKT_without_coercivity_fin2_fin1`.
+
+## References
+
+* Luke Bhan, Michael W. Mahoney, Sen Na, *An Adaptive, Parallel, and Inexact Newton Method for
+  Large-scale Nonlinear Optimal Control*, arXiv:2609.33206 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -531,7 +537,7 @@ theorem isUnit_saddleKKT {H : Matrix n n ℝ} {G : Matrix m n ℝ} {γ : ℝ}
     exact congrArg WithLp.ofLp hw0
   have hbij : Function.Bijective K.mulVecLin :=
     ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
-  rw [Matrix.isUnit_iff_isUnit_det, ← LinearMap.det_toLin' K]
+  rw [Matrix.isUnit_iff_isUnit_det, ← Matrix.det_mulVecLin K]
   exact (LinearEquiv.ofBijective K.mulVecLin hbij).isUnit_det'
 
 omit [DecidableEq n] in

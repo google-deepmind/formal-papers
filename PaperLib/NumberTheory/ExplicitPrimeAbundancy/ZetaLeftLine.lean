@@ -28,6 +28,11 @@ uniformly to `σ ∈ [-1, 3]`, and proves the conditional Riemann Hypothesis bou
 - `Chebyshev.exists_abs_psi_sub_self_le_mul_sqrt_log_sq_of_riemannHypothesis`: conditional bound
   `|Chebyshev.psi x - x| ≤ C * Real.sqrt x * (Real.log x) ^ 2` for all `x ≥ 2` assuming
   `RiemannHypothesis`.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

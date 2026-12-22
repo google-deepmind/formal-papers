@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.Complex.ClassK
 public import PaperLib.Dynamics.Complex.GreenFunction
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Data.Nat.Nth
 import PaperLib.Dynamics.Complex.ClassK.Classification
@@ -51,6 +52,11 @@ Fatou orbit-closure lemma for commuting entire maps.
   `Dynamics.filledJuliaSet_inter_subset_comp_of_closure_subset_fatouSet`: uniform local orbit
   boundedness on $\mathcal{F}(f) \cap K(f)$ and compact orbit-closure preservation for commuting
   maps.
+
+## References
+
+* Dinesh Kumar, Soumyajeet Das, *Results on Dynamics of Bungee set of Composite Entire Functions
+  in the Eremenko-Lyubich Class*, arXiv:2405.11217 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -680,15 +686,15 @@ private lemma hurwitz_sphereLimit_dichotomy {f : ℂ → ℂ} (hf : Differentiab
       ((isCompact_closedBall (0 : ℂ) 1).image
         (riemannSphereEquiv.continuous.comp OnePoint.continuous_coe)).isClosed
     have hpt : ∀ w : closedBall z₀ r, ∃ δ : ℝ, 0 < δ ∧
-        ball (riemannSphereEquiv (H w.1)) (2 * δ) ⊆ K₀ᶜ := fun w ↦ by
-      have hnot : riemannSphereEquiv (H w.1) ∉ K₀ := by
+        ball (riemannSphereEquiv (H w.val)) (2 * δ) ⊆ K₀ᶜ := fun w ↦ by
+      have hnot : riemannSphereEquiv (H w.val) ∉ K₀ := by
         rintro ⟨u, hu, hu_eq⟩
-        exact (hball_r w.2).2 ((riemannSphereEquiv.injective hu_eq.symm) ▸ ⟨u, hu, rfl⟩)
+        exact (hball_r w.property).2 ((riemannSphereEquiv.injective hu_eq.symm) ▸ ⟨u, hu, rfl⟩)
       obtain ⟨η, hη, hη_sub⟩ := Metric.isOpen_iff.mp hK₀_cl.isOpen_compl _ hnot
       exact ⟨η / 2, half_pos hη, by simpa [two_mul, add_halves] using hη_sub⟩
     choose δ hδ_pos hδ_sub using hpt
     let W (w : closedBall z₀ r) : Set ℂ :=
-      U ∩ (riemannSphereEquiv ∘ H) ⁻¹' ball (riemannSphereEquiv (H w.1)) (δ w)
+      U ∩ (riemannSphereEquiv ∘ H) ⁻¹' ball (riemannSphereEquiv (H w.val)) (δ w)
     obtain ⟨t, ht⟩ := (isCompact_closedBall z₀ r).elim_finite_subcover W
       (fun _ ↦ (riemannSphereEquiv.continuous.comp_continuousOn hH_cont).isOpen_inter_preimage
         hU_open isOpen_ball)
@@ -707,7 +713,7 @@ private lemma hurwitz_sphereLimit_dichotomy {f : ℂ → ℂ} (hf : Differentiab
           (riemannSphereEquiv (H z)) < δ w := by
         rw [dist_comm]; exact (hk z (ball_subset_closedBall hz)).trans_le (Finset.inf'_le δ hw_t)
       have hball_mem : riemannSphereEquiv (f^[ψ k] z : OnePoint ℂ) ∈
-          ball (riemannSphereEquiv (H w.1)) (2 * δ w) := by
+          ball (riemannSphereEquiv (H w.val)) (2 * δ w) := by
         rw [Metric.mem_ball, two_mul]
         exact (dist_triangle _ _ _).trans_lt (add_lt_add hdist₁ hz_Ww.2)
       exact hδ_sub w hball_mem
@@ -1069,7 +1075,8 @@ private lemma not_periodic_fatouComponent_subset_bungeeSet {f : ℂ → ℂ}
     hdom ▸ hk.isInvariantFatouComponent_iterate hV'_per
   have hk_p : IsClassK E (F^[p]) := hdom ▸ hk.iterate p
   have hnm_p : ¬ IsMobiusSphere (F^[p]) := fun hmob ↦
-    Set.singleton_ne_empty (∞ : OnePoint ℂ) (hk_p.isMobiusSphere_iff_empty_and_injective.mp hmob).1
+    (Set.singleton_nonempty (∞ : OnePoint ℂ)).ne_empty
+      (hk_p.isMobiusSphere_iff_empty_and_injective.mp hmob).1
   have hFp_iter : ∀ (z : ℂ) (k : ℕ),
       (F^[p])^[k] (z : OnePoint ℂ) = ((f^[p])^[k] z : OnePoint ℂ) := fun z k ↦ by
     rw [← Function.iterate_mul, ← Function.iterate_mul, onePointExtend_iterate_coe]
@@ -1463,7 +1470,7 @@ theorem filledJuliaSet_inter_subset_comp_of_closure_subset_fatouSet
       exists_nhds_uniform_norm_iterate_le_of_mem_fatouSet_inter_filledJuliaSet hf (hcls hw)
     obtain ⟨U, hUU₀, hUo, hwU⟩ := _root_.mem_nhds_iff.mp hU₀
     exact ⟨U, hUo, hwU, C, fun n x hx ↦ hC n x (hUU₀ hx)⟩
-  choose U hUo hwU C hC using fun w : K ↦ hcov_pt w.1 w.2
+  choose U hUo hwU C hC using fun w : K ↦ hcov_pt w.val w.property
   obtain ⟨s, hs⟩ := hK_cpt.elim_finite_subcover U (fun w ↦ hUo w)
     fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hwU ⟨z, hz⟩⟩
   have hs_ne : s.Nonempty := by

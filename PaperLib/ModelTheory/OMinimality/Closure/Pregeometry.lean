@@ -171,7 +171,7 @@ private lemma definable_union_singleton_iff_binary {L : Language} {M : Type*} [L
     obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.mp hD
     classical
     let g : ↥(A ∪ {a}) ⊕ Fin 1 → ↥A ⊕ Fin 2 := fun p ↦ match p with
-      | .inl z => if hz : z.1 ∈ A then .inl ⟨z.1, hz⟩ else .inr 0
+      | .inl z => if hz : z.val ∈ A then .inl ⟨z.val, hz⟩ else .inr 0
       | .inr _ => .inr 1
     let R : Set (Fin 2 → M) := {w | (φ.relabel g).Realize (Sum.elim (Subtype.val : A → M) w)}
     refine ⟨R, Set.definable_iff_exists_formula_sum.mpr ⟨φ.relabel g, rfl⟩, Set.ext fun y ↦ ?_⟩
@@ -183,7 +183,7 @@ private lemma definable_union_singleton_iff_binary {L : Language} {M : Type*} [L
     rcases p with z | i
     · simp only [Function.comp_apply, g]
       split_ifs with hz; · rfl
-      exact mem_singleton_iff.mp (z.2.resolve_left hz)
+      exact mem_singleton_iff.mp (z.property.resolve_left hz)
     · rw [Subsingleton.elim i 0]; rfl
   · rintro ⟨R, hR, rfl⟩
     rw [Set.Definable₁]

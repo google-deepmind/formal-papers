@@ -35,9 +35,9 @@ reflection of Bourn protomodularity and Beck monadicity transfer principles:
 - `CategoryTheory.Under.hasBinaryCoproducts_iff_hasPushout`,
   `CategoryTheory.Under.hasFiniteCoproducts_of_hasPushouts`: binary and finite coproducts in
   `Under X₀` via pushouts under `X₀`.
-- `CategoryTheory.Under.instHasFiniteLimits`, `CategoryTheory.Under.isRegularEpi_iff`,
-  `CategoryTheory.Under.instRegular`, `CategoryTheory.Under.isBournProtomodular`: finite limits,
-  regular epimorphisms, regularity, and Bourn protomodularity of `Under X₀`.
+- `CategoryTheory.Under.isRegularEpi_iff`,
+  `CategoryTheory.Under.instRegular`, `CategoryTheory.Under.isBournProtomodular`: regular
+  epimorphisms, regularity, and Bourn protomodularity of `Under X₀`.
 - `CategoryTheory.Under.overInitialToPtCat`, `CategoryTheory.Under.ptCatToOverInitial`,
   `CategoryTheory.Under.overInitialEquivPtCat`: explicit equivalence
   `Over (Under.mk (𝟙 X₀)) ≌ PtCat X₀`.
@@ -51,6 +51,11 @@ reflection of Bourn protomodularity and Beck monadicity transfer principles:
 - `CategoryTheory.Under.exists_nontrivial_regular_isBournProtomodular_monadicOverPullback`,
   `CategoryTheory.Under.not_isBournProtomodular_under_bool`: positive and negative `[Nontrivial]`
   coslice witnesses.
+
+## References
+
+* Axel Osmond, *On Diers theory of Spectrum I : Stable functors and right multi-adjoints*,
+  arXiv:2012.00853 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,12 +219,6 @@ end CosliceCoproducts
 section CosliceLimitsAndRegularity
 universe v u
 variable {X : Type u} [Category.{v} X]
-
-/-- Every coslice category `Under X₀` of a category `X` with finite limits has finite limits. -/
-instance instHasFiniteLimits [HasFiniteLimits X] (X₀ : X) :
-    HasFiniteLimits (Under X₀) := by
-  let : CreatesFiniteLimits (Under.forget X₀) := ⟨fun _ _ _ ↦ inferInstance⟩
-  exact hasFiniteLimits_of_hasLimitsLimits_of_createsFiniteLimits (Under.forget X₀)
 
 /-- Every coslice category `Under X₀` of a Bourn-protomodular category `X` with pullbacks is
 Bourn-protomodular. -/
@@ -391,7 +390,7 @@ noncomputable def monadicRightAdjointOfEquivCompReflectsIsomorphisms
       inferInstanceAs (HasSplitCoequalizer (K.map (G.map f)) (K.map (G.map g)))
     have : M.IsSplitPair (E.map f) (E.map g) := by
       let sc := HasSplitCoequalizer.isSplitCoequalizer ((G ⋙ K).map f) ((G ⋙ K).map g)
-      refine ⟨⟨_, e.inv.app B ≫ HasSplitCoequalizer.coequalizerπ ((G ⋙ K).map f) ((G ⋙ K).map g),
+      refine ⟨⟨_, e.inv.app B ≫ HasSplitCoequalizer.equalizerι ((G ⋙ K).map f) ((G ⋙ K).map g),
         ⟨{ rightSection := sc.rightSection ≫ e.hom.app B
            leftSection := e.inv.app B ≫ sc.leftSection ≫ e.hom.app A
            condition := by

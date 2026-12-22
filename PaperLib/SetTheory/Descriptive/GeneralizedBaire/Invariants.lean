@@ -73,6 +73,9 @@ $\kappa^+ \le \mathfrak{p}_\kappa \le \mathfrak{t}_\kappa \le \mathfrak{b}_\kapp
   Wellesley, MA, 1995, ISBN 1-56881-044-X, `doi:10.1201/9781439863466`.
 * T. Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin, 2003,
   ISBN 978-3-540-44085-7, `doi:10.1007/3-540-44761-x`.
+* Ayelet Amsalem, Adi Jarden, Michał Pawlikowski, Piotr Szewczak, Boaz Tsaban, et al.,
+  *Combinatorial covering properties in an uncountable setting: canonical examples*,
+  arXiv:2606.16937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +291,7 @@ private lemma exists_strictMono_mem_of_isCofinal (hκ : κ.IsRegular)
   have : NoMaxOrder κ.ord.ToType := noMaxOrder_ord_toType hκ
   have hstep : ∀ (α : κ.ord.ToType) (ih : ∀ β < α, κ.ord.ToType),
       ∃ z ∈ C α, ∀ β (hβ : β < α), ih β hβ < z := fun α ih ↦ by
-    have hS : #(Set.range (fun β : Set.Iio α ↦ ih β.1 β.2)) < κ :=
+    have hS : #(Set.range (fun β : Set.Iio α ↦ ih β.val β.property)) < κ :=
       mk_range_le.trans_lt (mk_Iio_lt_ord_toType α)
     obtain ⟨u, hu⟩ := (bddAbove_iff_mk_lt_of_isRegular hκ).mpr hS
     obtain ⟨u', hu'⟩ := exists_gt u
@@ -418,13 +421,14 @@ theorem exists_isKappaTower_of_isRegular (hκ : κ.IsRegular) (hκ0 : ℵ₀ < �
   by_contra! hno
   let Θ : Cardinal.{u} := Order.succ ((2 : Cardinal.{u}) ^ κ)
   let Good := fun (α : Θ.ord.ToType) (ih : ∀ β, β < α → Set κ.ord.ToType) ↦
-    (∀ β : Set.Iio α, IsClub (ih β.1 β.2)) ∧ (∀ β γ : Set.Iio α, β < γ →
-      SubsetModSmall κ (ih γ.1 γ.2) (ih β.1 β.2) ∧ ¬ SubsetModSmall κ (ih β.1 β.2) (ih γ.1 γ.2))
+    (∀ β : Set.Iio α, IsClub (ih β.val β.property)) ∧ (∀ β γ : Set.Iio α, β < γ →
+      SubsetModSmall κ (ih γ.val γ.property) (ih β.val β.property) ∧
+          ¬ SubsetModSmall κ (ih β.val β.property) (ih γ.val γ.property))
   let step : ∀ (α : Θ.ord.ToType) (ih : ∀ β, β < α → Set κ.ord.ToType), Set κ.ord.ToType :=
     fun α ih ↦ if h : Good α ih then
       let hpi := hasKappaPseudoIntersection_of_club_prefix hκ hκ0
         (fun X hX ↦ (Order.lt_succ_iff.mp (mk_Iio_lt_ord_toType α)).trans_lt (hno X hX))
-        (fun β : Set.Iio α ↦ ih β.1 β.2) h.1 (fun _ _ hlt ↦ (h.2 _ _ hlt).1)
+        (fun β : Set.Iio α ↦ ih β.val β.property) h.1 (fun _ _ hlt ↦ (h.2 _ _ hlt).1)
       let hcl := isKappaPseudoIntersection_dirSupClosure hκ
         (by rintro _ ⟨β, rfl⟩; exact h.1 β) hpi.choose_spec
       (exists_shrinkClub hκ hκ0 hcl.1).choose
@@ -435,12 +439,12 @@ theorem exists_isKappaTower_of_isRegular (hκ : κ.IsRegular) (hκ0 : ℵ₀ < �
       SubsetModSmall κ (x α) (x β) ∧ ¬ SubsetModSmall κ (x β) (x α) := fun α ↦ by
     induction α using WellFoundedLT.induction with | ind α IH =>
     have hgood : Good α (fun β _ ↦ x β) :=
-      ⟨fun β ↦ (IH β.1 β.2).1, fun β γ hβγ ↦ (IH γ.1 γ.2).2 β.1 hβγ⟩
+      ⟨fun β ↦ (IH β.val β.property).1, fun β γ hβγ ↦ (IH γ.val γ.property).2 β.val hβγ⟩
     rw [show x α = step α (fun β _ ↦ x β) from WellFoundedLT.fix_eq step α]
     simp only [step, hgood, ↓reduceDIte]
     set hpi := hasKappaPseudoIntersection_of_club_prefix hκ hκ0
       (fun X hX ↦ (Order.lt_succ_iff.mp (mk_Iio_lt_ord_toType α)).trans_lt (hno X hX))
-      (fun β : Set.Iio α ↦ x β.1) hgood.1 (fun _ _ hlt ↦ (hgood.2 _ _ hlt).1)
+      (fun β : Set.Iio α ↦ x β.val) hgood.1 (fun _ _ hlt ↦ (hgood.2 _ _ hlt).1)
     set hcl := isKappaPseudoIntersection_dirSupClosure hκ
       (by rintro _ ⟨β, rfl⟩; exact hgood.1 β) hpi.choose_spec
     set c_spec := (exists_shrinkClub hκ hκ0 hcl.1).choose_spec
@@ -459,11 +463,12 @@ theorem exists_isKappaTower_of_isRegular (hκ : κ.IsRegular) (hκ0 : ℵ₀ < �
 
 private lemma mk_strictMonoFuns_inter_eq (hκ : κ.IsRegular) {X : Set (Set κ.ord.ToType)}
     (hX : X ⊆ largeSubsets κ) : #{f ∈ strictMonoFuns κ | Set.range f ∈ X} = #X := by
-  let φ : {f ∈ strictMonoFuns κ | Set.range f ∈ X} → X := fun f ↦ ⟨Set.range f.1, f.2.2⟩
+  let φ : {f ∈ strictMonoFuns κ | Set.range f ∈ X} → X := fun f ↦ ⟨Set.range f.val, f.property.2⟩
   have hbij : Bijective φ := ⟨fun f g hfg ↦ Subtype.ext
-    ((StrictMono.range_inj_of_wellFoundedLT f.2.1 g.2.1).mp (congrArg Subtype.val hfg)),
-    fun x ↦ ⟨⟨enumLarge hκ (hX x.2), strictMono_enumLarge hκ (hX x.2),
-      by rw [range_enumLarge]; exact x.2⟩, Subtype.ext (range_enumLarge hκ (hX x.2))⟩⟩
+    ((StrictMono.range_inj_of_wellFoundedLT f.property.1 g.property.1).mp
+        (congrArg Subtype.val hfg)),
+    fun x ↦ ⟨⟨enumLarge hκ (hX x.property), strictMono_enumLarge hκ (hX x.property),
+      by rw [range_enumLarge]; exact x.property⟩, Subtype.ext (range_enumLarge hκ (hX x.property))⟩⟩
   exact mk_congr (Equiv.ofBijective φ hbij)
 
 private lemma mk_range_image_eq {A : Set (κ.ord.ToType → κ.ord.ToType)}
@@ -481,7 +486,7 @@ private lemma isDominatingLargeSubsets_largeSubsets (hκ : κ.IsRegular) :
 private lemma exists_strictMono_lift_family (hκ : κ.IsRegular)
     (A : Set (κ.ord.ToType → κ.ord.ToType)) :
     ∃ A' ⊆ strictMonoFuns κ, #A' ≤ #A ∧ ∀ f ∈ A, ∃ f' ∈ A', ∀ α, f α ≤ f' α := by
-  choose g hgmono hgle using fun f : A ↦ exists_strictMono_ge hκ f.1
+  choose g hgmono hgle using fun f : A ↦ exists_strictMono_ge hκ f.val
   exact ⟨Set.range g, by rintro _ ⟨f, rfl⟩; exact hgmono f, mk_range_le,
     fun f hf ↦ ⟨g ⟨f, hf⟩, Set.mem_range_self _, hgle ⟨f, hf⟩⟩⟩
 
@@ -616,8 +621,8 @@ theorem kappa_lt_kappaBoundingNumber (hκ : κ.IsRegular) : κ < kappaBoundingNu
     rcases A.eq_empty_or_nonempty with rfl | hAne
     · exact ⟨id, fun _ hf ↦ False.elim hf⟩
     · obtain ⟨f, hf⟩ := exists_surjective_ord_toType hAne hle
-      have hpt : ∀ α : κ.ord.ToType, ∃ y : κ.ord.ToType, ∀ β ≤ α, (f β).1 α < y := fun α ↦ by
-        have hS : #((fun β : Set.Iic α ↦ (f β.1).1 α) '' Set.univ) < κ :=
+      have hpt : ∀ α : κ.ord.ToType, ∃ y : κ.ord.ToType, ∀ β ≤ α, (f β).val α < y := fun α ↦ by
+        have hS : #((fun β : Set.Iic α ↦ (f β.val).val α) '' Set.univ) < κ :=
           mk_image_le.trans_lt (mk_univ.symm ▸ mk_Iic_lt_of_isRegular hκ α)
         obtain ⟨u, hu⟩ := (bddAbove_iff_mk_lt_of_isRegular hκ).mpr hS
         have : NoMaxOrder κ.ord.ToType := noMaxOrder_ord_toType hκ
@@ -628,7 +633,7 @@ theorem kappa_lt_kappaBoundingNumber (hκ : κ.IsRegular) : κ < kappaBoundingNu
       obtain ⟨β, hβ⟩ := hf ⟨a, ha⟩
       have hsub : {α : κ.ord.ToType | b α < a α} ⊆ Set.Iio β := fun α hlt ↦ by
         by_contra hmem
-        have h1 : (f β).1 α < b α := hb α β (not_lt.mp (mt Set.mem_Iio.mpr hmem))
+        have h1 : (f β).val α < b α := hb α β (not_lt.mp (mt Set.mem_Iio.mpr hmem))
         rw [Subtype.ext_iff.mp hβ] at h1
         exact hlt.not_gt h1
       exact (mk_le_mk_of_subset hsub).trans_lt (mk_Iio_lt_ord_toType β)
@@ -654,10 +659,10 @@ theorem isRegular_kappaBoundingNumber (hκ : κ.IsRegular) :
   -- Step 2: Bound each initial segment `< c` (`c ∈ C`), then bound the `|C| < b_κ` resulting
   -- bounds to contradict unboundedness of `A`.
   have hpiece : ∀ c : C,
-      ∃ b : κ.ord.ToType → κ.ord.ToType, ∀ α < c.1, LeModSmall κ (e α).1 b := by
+      ∃ b : κ.ord.ToType → κ.ord.ToType, ∀ α < c.val, LeModSmall κ (e α).val b := by
     intro c
-    have hAc : #((fun α : Set.Iio c.1 ↦ (e α.1).1) '' Set.univ) < lam :=
-      mk_image_le.trans_lt (mk_univ.symm ▸ mk_Iio_lt_ord_toType c.1)
+    have hAc : #((fun α : Set.Iio c.val ↦ (e α.val).val) '' Set.univ) < lam :=
+      mk_image_le.trans_lt (mk_univ.symm ▸ mk_Iio_lt_ord_toType c.val)
     obtain ⟨b, hb⟩ := isBoundedModSmall_of_card_lt_kappaBoundingNumber hAc
     exact ⟨b, fun α hα ↦ hb _ ⟨⟨α, hα⟩, Set.mem_univ _, rfl⟩⟩
   choose bc hbc using hpiece
@@ -685,15 +690,15 @@ theorem exists_isBoundingScale (hκ : κ.IsRegular) :
   let e : (kappaBoundingNumber κ).ord.ToType ≃ A := equivOrdToTypeOfCardEq hAcard
   have hstep : ∀ (α : (kappaBoundingNumber κ).ord.ToType)
       (ih : ∀ β < α, κ.ord.ToType → κ.ord.ToType),
-      ∃ g : κ.ord.ToType → κ.ord.ToType, StrictMono g ∧ LeModSmall κ (e α).1 g ∧
+      ∃ g : κ.ord.ToType → κ.ord.ToType, StrictMono g ∧ LeModSmall κ (e α).val g ∧
         ∀ β (hβ : β < α), LeModSmall κ (ih β hβ) g := fun α ih ↦ by
-    have h1 : #({(e α).1} : Set (κ.ord.ToType → κ.ord.ToType)) < kappaBoundingNumber κ := by
+    have h1 : #({(e α).val} : Set (κ.ord.ToType → κ.ord.ToType)) < kappaBoundingNumber κ := by
       rw [mk_singleton]
       exact one_lt_aleph0.trans_le hreg.aleph0_le
-    have h2 : #(Set.range (fun β : Set.Iio α ↦ ih β.1 β.2)) < kappaBoundingNumber κ :=
+    have h2 : #(Set.range (fun β : Set.Iio α ↦ ih β.val β.property)) < kappaBoundingNumber κ :=
       mk_range_le.trans_lt (mk_Iio_lt_ord_toType α)
-    have hS : #(({(e α).1} : Set (κ.ord.ToType → κ.ord.ToType)) ∪
-        Set.range (fun β : Set.Iio α ↦ ih β.1 β.2) : Set (κ.ord.ToType → κ.ord.ToType)) <
+    have hS : #(({(e α).val} : Set (κ.ord.ToType → κ.ord.ToType)) ∪
+        Set.range (fun β : Set.Iio α ↦ ih β.val β.property) : Set (κ.ord.ToType → κ.ord.ToType)) <
         kappaBoundingNumber κ :=
       (mk_union_le _ _).trans_lt (Cardinal.add_lt_of_lt hreg.aleph0_le h1 h2)
     obtain ⟨g, hgmono, hg⟩ := (isBoundedModSmall_iff_exists_strictMono hκ).mp
@@ -703,7 +708,7 @@ theorem exists_isBoundingScale (hκ : κ.IsRegular) :
   let x : (kappaBoundingNumber κ).ord.ToType → κ.ord.ToType → κ.ord.ToType :=
     WellFoundedLT.fix fun α ih ↦ (hstep α ih).choose
   -- Step 2: Unpack the recursion specification and verify `x` is unbounded.
-  have hx_spec : ∀ α, StrictMono (x α) ∧ LeModSmall κ (e α).1 (x α) ∧
+  have hx_spec : ∀ α, StrictMono (x α) ∧ LeModSmall κ (e α).val (x α) ∧
       ∀ β < α, LeModSmall κ (x β) (x α) := fun α ↦ by
     rw [show x α = (hstep α (fun β _ ↦ x β)).choose from WellFoundedLT.fix_eq _ α]
     exact (hstep α (fun β _ ↦ x β)).choose_spec
@@ -758,13 +763,13 @@ theorem isLambdaUnbounded_of_isBoundingScale (hκ : κ.IsRegular)
   obtain ⟨x, hx, rfl⟩ := hX
   obtain ⟨⟨_, hunb⟩, hcard⟩ := isLambdaUnbounded_of_isBoundingScaleSeq hκ hx
   let φ : Set.range x → Set.range (fun α ↦ Set.range (x α)) :=
-    fun f ↦ ⟨Set.range f.1, by obtain ⟨α, hα⟩ := f.2; exact ⟨α, hα ▸ rfl⟩⟩
+    fun f ↦ ⟨Set.range f.val, by obtain ⟨α, hα⟩ := f.property; exact ⟨α, hα ▸ rfl⟩⟩
   have hbij : Bijective φ := ⟨fun f g hfg ↦ Subtype.ext (by
-    obtain ⟨α, hα⟩ := f.2
-    obtain ⟨β, hβ⟩ := g.2
+    obtain ⟨α, hα⟩ := f.property
+    obtain ⟨β, hβ⟩ := g.property
     exact (StrictMono.range_inj_of_wellFoundedLT (hα ▸ hx.1 α) (hβ ▸ hx.1 β)).mp
       (congrArg Subtype.val hfg)), fun s ↦ by
-    obtain ⟨α, hα⟩ := s.2
+    obtain ⟨α, hα⟩ := s.property
     exact ⟨⟨x α, Set.mem_range_self α⟩, Subtype.ext hα⟩⟩
   have hcardX : #(Set.range (fun α ↦ Set.range (x α))) = kappaBoundingNumber κ := by
     rw [← mk_congr (Equiv.ofBijective φ hbij), hcard]
@@ -774,11 +779,11 @@ theorem isLambdaUnbounded_of_isBoundingScale (hκ : κ.IsRegular)
   refine ⟨⟨hlarge, hcardX.ge, fun g ↦ ?_⟩, hcardX⟩
   let ψ : {s ∈ Set.range (fun α ↦ Set.range (x α)) | ∀ f, StrictMono f → Set.range f = s →
       LeModSmall κ f g} → {y ∈ Set.range x | LeModSmall κ y g} := fun s ↦
-    ⟨enumLarge hκ (hlarge s.1 s.2.1), by
-      obtain ⟨α, hα⟩ := s.2.1
-      have heq : enumLarge hκ (hlarge s.1 s.2.1) = x α :=
-        (enumLarge_eq_iff hκ (hlarge s.1 s.2.1)).mpr ⟨hx.1 α, hα⟩
-      exact ⟨⟨α, heq.symm⟩, s.2.2 _ (strictMono_enumLarge hκ _) (range_enumLarge hκ _)⟩⟩
+    ⟨enumLarge hκ (hlarge s.val s.property.1), by
+      obtain ⟨α, hα⟩ := s.property.1
+      have heq : enumLarge hκ (hlarge s.val s.property.1) = x α :=
+        (enumLarge_eq_iff hκ (hlarge s.val s.property.1)).mpr ⟨hx.1 α, hα⟩
+      exact ⟨⟨α, heq.symm⟩, s.property.2 _ (strictMono_enumLarge hκ _) (range_enumLarge hκ _)⟩⟩
   have hinj : Injective ψ := fun _ _ hst ↦ Subtype.ext <| by
     have hrg := congrArg Set.range (congrArg Subtype.val hst)
     simpa only [ψ, range_enumLarge] using hrg
@@ -800,11 +805,11 @@ theorem succ_le_kappaPseudoIntersectionNumber (hκ : κ.IsRegular) (hκ0 : ℵ�
   · exact ⟨Set.univ, by rw [mem_largeSubsets_iff, mk_univ, mk_ord_toType], fun _ h ↦ False.elim h⟩
   · obtain ⟨f, hf⟩ := exists_surjective_ord_toType hAne hle
     have hB_cof : ∀ α : κ.ord.ToType,
-        IsCofinal (⋂₀ ((fun β ↦ (f β).1) '' Set.Iic α)) := fun α ↦ by
-      let B : Set (Set κ.ord.ToType) := (fun β ↦ (f β).1) '' Set.Iic α
-      have hBne : B.Nonempty := ⟨(f α).1, α, Set.mem_Iic.mpr le_rfl, rfl⟩
+        IsCofinal (⋂₀ ((fun β ↦ (f β).val) '' Set.Iic α)) := fun α ↦ by
+      let B : Set (Set κ.ord.ToType) := (fun β ↦ (f β).val) '' Set.Iic α
+      have hBne : B.Nonempty := ⟨(f α).val, α, Set.mem_Iic.mpr le_rfl, rfl⟩
       exact (isCofinal_iff_mk_eq_of_isRegular hκ).mpr
-        (hc.2 B (by rintro _ ⟨β, _, rfl⟩; exact (f β).2) hBne
+        (hc.2 B (by rintro _ ⟨β, _, rfl⟩; exact (f β).property) hBne
           (mk_image_le.trans_lt (mk_Iic_lt_of_isRegular hκ α)))
     obtain ⟨g, hg_strict, hg_mem⟩ := exists_strictMono_mem_of_isCofinal hκ _ hB_cof
     refine ⟨Set.range g, range_mem_largeSubsets_of_strictMono hg_strict, fun a ha ↦ ?_⟩
@@ -828,16 +833,16 @@ theorem kappaPseudoIntersectionNumber_le_kappaTowerNumber (hκ : κ.IsRegular) (
   exact hXcard ▸ csInf_le' ⟨X, rfl, hX.isKappaCentered, hX.not_hasKappaPseudoIntersection⟩
 
 private noncomputable def ordAddToType (hκ : ℵ₀ ≤ κ) (α β : κ.ord.ToType) : κ.ord.ToType :=
-  have ho : (Ordinal.ToType.mk.symm α).1 + (Ordinal.ToType.mk.symm β).1 < κ.ord := by
+  have ho : (Ordinal.ToType.mk.symm α).val + (Ordinal.ToType.mk.symm β).val < κ.ord := by
     rw [Cardinal.lt_ord, Ordinal.card_add]
-    exact Cardinal.add_lt_of_lt hκ (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm α).2)
-      (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm β).2)
-  Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).1 + (Ordinal.ToType.mk.symm β).1, ho⟩
+    exact Cardinal.add_lt_of_lt hκ (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm α).property)
+      (Cardinal.lt_ord.mp (Ordinal.ToType.mk.symm β).property)
+  Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm α).val + (Ordinal.ToType.mk.symm β).val, ho⟩
 
 private lemma ordAddToType_le_left (hκ : ℵ₀ ≤ κ) {α₁ α₂ β : κ.ord.ToType} (h : α₁ ≤ α₂) :
     ordAddToType hκ α₁ β ≤ ordAddToType hκ α₂ β := by
   simp only [ordAddToType, OrderIso.le_iff_le]
-  have h' : (Ordinal.ToType.mk.symm α₁).1 ≤ (Ordinal.ToType.mk.symm α₂).1 :=
+  have h' : (Ordinal.ToType.mk.symm α₁).val ≤ (Ordinal.ToType.mk.symm α₂).val :=
     Subtype.coe_le_coe.mpr (Ordinal.ToType.mk.symm.monotone h)
   exact Subtype.mk_le_mk.mpr (by gcongr)
 
@@ -886,13 +891,13 @@ private lemma not_hasKappaPseudoIntersection_of_succ_unbounded (hκ : κ.IsRegul
   have hαγ : α ≤ γ := by
     by_contra! hγα
     let η : Set.Iio α → Set.Iio α := fun δ ↦
-      ⟨(hpre δ.1).choose,
-        (he_lt (by rw [(hpre δ.1).choose_spec, hγ]; exact hadd_lt δ.2)).trans hγα⟩
+      ⟨(hpre δ.val).choose,
+        (he_lt (by rw [(hpre δ.val).choose_spec, hγ]; exact hadd_lt δ.property)).trans hγα⟩
     have hη_strict : StrictMono η := fun δ₁ δ₂ hδ ↦ he_lt (by
-      change ea (hpre δ₁.1).choose < ea (hpre δ₂.1).choose
-      rw [(hpre δ₁.1).choose_spec, (hpre δ₂.1).choose_spec]
+      change ea (hpre δ₁.val).choose < ea (hpre δ₂.val).choose
+      rw [(hpre δ₁.val).choose_spec, (hpre δ₂.val).choose_spec]
       exact hadd_lt hδ)
-    have hlt' : (η ⟨γ, hγα⟩).1 < γ := he_lt (by
+    have hlt' : (η ⟨γ, hγα⟩).val < γ := he_lt (by
       change ea (hpre γ).choose < ea γ
       rw [(hpre γ).choose_spec, hγ]
       exact hadd_lt hγα)
@@ -913,14 +918,14 @@ theorem kappaTowerNumber_le_kappaBoundingNumber (hκ : κ.IsRegular) (hκ0 : ℵ
     csInf_mem (kappaBoundingNumber_strictMono_nonempty hκ)
   let lam := kappaBoundingNumber κ
   let e : lam.ord.ToType ≃ A := equivOrdToTypeOfCardEq hAcard
-  let y : lam.ord.ToType → κ.ord.ToType → κ.ord.ToType := fun α ↦ (e α).1
+  let y : lam.ord.ToType → κ.ord.ToType → κ.ord.ToType := fun α ↦ (e α).val
   let Good := fun (α : lam.ord.ToType) (ih : ∀ β, β < α → Set κ.ord.ToType) ↦
-    (∀ β : Set.Iio α, IsClub (ih β.1 β.2)) ∧
-    (∀ β γ : Set.Iio α, β < γ → SubsetModSmall κ (ih γ.1 γ.2) (ih β.1 β.2))
+    (∀ β : Set.Iio α, IsClub (ih β.val β.property)) ∧
+    (∀ β γ : Set.Iio α, β < γ → SubsetModSmall κ (ih γ.val γ.property) (ih β.val β.property))
   let clubPi := fun (α : lam.ord.ToType) (ih : ∀ β, β < α → Set κ.ord.ToType) (h : Good α ih) ↦
     hasKappaPseudoIntersection_of_club_prefix hκ hκ0
       (fun X hX ↦ ((mk_Iio_lt_ord_toType α).trans hlt).trans_le (csInf_le' ⟨X, rfl, hX⟩))
-      (fun β : Set.Iio α ↦ ih β.1 β.2) h.1 h.2
+      (fun β : Set.Iio α ↦ ih β.val β.property) h.1 h.2
   let step : ∀ (α : lam.ord.ToType) (ih : ∀ β, β < α → Set κ.ord.ToType), Set κ.ord.ToType :=
     fun α ih ↦ if h : Good α ih then
       Set.range (exists_isNormal_le_on_succ hκ (y α)).choose ∩
@@ -934,7 +939,7 @@ theorem kappaTowerNumber_le_kappaBoundingNumber (hκ : κ.IsRegular) (hκ0 : ℵ
         ∀ ξ ∈ succOrdSet κ, y α ξ ≤ enumLarge hκ hx_large ξ := fun α ↦ by
     induction α using WellFoundedLT.induction with | ind α IH =>
     have hgood : Good α (fun β _ ↦ x β) :=
-      ⟨fun β ↦ (IH β.1 β.2).1, fun β γ hβγ ↦ (IH γ.1 γ.2).2.1 β.1 hβγ⟩
+      ⟨fun β ↦ (IH β.val β.property).1, fun β γ hβγ ↦ (IH γ.val γ.property).2.1 β.val hβγ⟩
     rw [show x α = step α (fun β _ ↦ x β) from WellFoundedLT.fix_eq step α]
     simp only [step, hgood, ↓reduceDIte]
     set g_pair := exists_isNormal_le_on_succ hκ (y α)
@@ -965,7 +970,7 @@ theorem kappaTowerNumber_le_kappaBoundingNumber (hκ : κ.IsRegular) (hκ0 : ℵ
     obtain ⟨α, hα⟩ := e.surjective ⟨a, ha⟩
     have hle_pt : ∀ β, y α β ≤ (enumLarge hκ (hx_large α) ∘ Order.succ) β := fun β ↦ by
       have : NoMaxOrder κ.ord.ToType := noMaxOrder_ord_toType hκ
-      exact ((hAsub (e α).2).monotone (Order.le_succ β)).trans
+      exact ((hAsub (e α).property).monotone (Order.le_succ β)).trans
         ((hx_prop α).2.2.choose_spec _ (Order.not_isSuccPrelimit_succ β))
     have h1 := leModSmall_trans hκ.aleph0_le (leModSmall_of_le hκ.pos hle_pt)
       (hb _ (Set.mem_range_self α))

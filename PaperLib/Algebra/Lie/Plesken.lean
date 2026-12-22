@@ -82,6 +82,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   *Amer. Math. Monthly* **114** (2007), no. 7, 633–639, doi:10.1080/00029890.2007.11920454.
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, Graduate Texts in
   Mathematics, Vol. 9, Springer-Verlag, New York–Berlin, 1972, MR323842.
+* P G Romeo, Arjun S N, *On category of Lie algebras*, arXiv:2107.11753 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -133,7 +135,7 @@ theorem pleskenGen_eq_zero_of_mul_self_eq_one {g : G} (hg : g * g = 1) :
 @[simp, grind =] theorem coeff_pleskenGen [DecidableEq G] (g x : G) :
     (pleskenGen R G g).coeff x =
       (if g = x then (1 : R) else 0) - (if g⁻¹ = x then (1 : R) else 0) := by
-  simp [pleskenGen_def, Finsupp.single_apply]
+  simp [pleskenGen_def, Finsupp.single_apply, eq_comm]
 
 /-- Over a nontrivial ring `R`, `pleskenGen R G g = 0` if and only if `g⁻¹ = g`. -/
 @[simp, grind =] theorem pleskenGen_eq_zero_iff [Nontrivial R] {g : G} :
@@ -352,14 +354,14 @@ theorem map_pleskenLieAlgebra_le {G : Type v} {H : Type w} [Group G] [Group H] (
 noncomputable def pleskenLieHom {G : Type v} {H : Type w} [Group G] [Group H]
     (f : G →* H) : pleskenLieAlgebra R G →ₗ⁅R⁆ pleskenLieAlgebra R H where
   toFun x := ⟨groupAlgebraLieHom R f x, by
-    have hx : x.1 ∈ pleskenLieAlgebra R G := x.2
-    have hm : groupAlgebraLieHom R f x.1 ∈
+    have hx : x.val ∈ pleskenLieAlgebra R G := x.property
+    have hm : groupAlgebraLieHom R f x.val ∈
         (pleskenLieAlgebra R G).map (groupAlgebraLieHom R f) :=
-      ⟨x.1, hx, rfl⟩
+      ⟨x.val, hx, rfl⟩
     exact map_pleskenLieAlgebra_le R f hm⟩
-  map_add' x y := Subtype.ext (map_add (groupAlgebraLieHom R f) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (groupAlgebraLieHom R f) r x.1)
-  map_lie' {x y} := Subtype.ext (LieHom.map_lie (groupAlgebraLieHom R f) x.1 y.1)
+  map_add' x y := Subtype.ext (map_add (groupAlgebraLieHom R f) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (groupAlgebraLieHom R f) r x.val)
+  map_lie' {x y} := Subtype.ext (LieHom.map_lie (groupAlgebraLieHom R f) x.val y.val)
 
 /-- Definitional formula for `pleskenLieHom`. -/
 theorem pleskenLieHom_def {G : Type v} {H : Type w} [Group G] [Group H]
@@ -432,10 +434,10 @@ theorem pleskenProj_surjective (G : Type v) [Group G] :
   intro y
   have hy : (y : MonoidAlgebra R G) ∈ Submodule.span R (Set.range (pleskenGen R G)) := by
     rw [← mem_pleskenLieAlgebra_iff]
-    exact y.2
+    exact y.property
   suffices h : ∀ z ∈ Submodule.span R (Set.range (pleskenGen R G)),
       ∃ w : MonoidAlgebra R G, (pleskenProj R G w : MonoidAlgebra R G) = z by
-    obtain ⟨w, hw⟩ := h y.1 hy
+    obtain ⟨w, hw⟩ := h y.val hy
     exact ⟨w, Subtype.ext hw⟩
   intro z hz
   induction hz using Submodule.span_induction with
@@ -544,9 +546,9 @@ theorem not_faithful_pleskenLieFunctor :
   have hsub : Subsingleton (pleskenLieAlgebra R K4) := by
     refine ⟨fun x y ↦ Subtype.ext ?_⟩
     have hx : (x : MonoidAlgebra R K4) ∈ (⊥ : LieSubalgebra R (MonoidAlgebra R K4)) :=
-      hbot ▸ x.2
+      hbot ▸ x.property
     have hy : (y : MonoidAlgebra R K4) ∈ (⊥ : LieSubalgebra R (MonoidAlgebra R K4)) :=
-      hbot ▸ y.2
+      hbot ▸ y.property
     rw [LieSubalgebra.mem_bot] at hx hy
     exact hx.trans hy.symm
   have hmap : (pleskenLieFunctor.{u, v} R).map (𝟙 K4) =

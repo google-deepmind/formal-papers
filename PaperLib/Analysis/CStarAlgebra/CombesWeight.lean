@@ -15,7 +15,8 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
 
 /-!
 # Combes' Theorem and Spectral Characterization of Lower Semicontinuous Weights
@@ -49,6 +50,11 @@ norm lower semicontinuous weights on complex $C^*$-algebras:
 * `CStarAlgebra.IsNormLowerSemicontinuous.eq_iSup_posPart_sub`
 * `CStarAlgebra.isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub`
 * `CStarAlgebra.isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial`
+
+## References
+
+* David P. Blecher, Ikhan Choi, *A solution to Haagerup's problem: Normality of weights is
+  commutatively determined*, arXiv:2610.35774 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,11 +282,11 @@ theorem exists_positiveLinearMap_le_weight_lt
     rw [mem_closure_iff_seq_limit] at hmem
     obtain ⟨pSeq, hp_mem, hp_tend⟩ := hmem
     have hz_tend : Tendsto (fun n ↦ ((pSeq n).1 : A)) atTop (𝓝 a) :=
-      (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hp_tend
+      (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hp_tend
     have hs_tend : Tendsto (fun n ↦ (pSeq n).2) atTop (𝓝 t) :=
       continuous_snd.continuousAt.tendsto.comp hp_tend
     choose xSeq ySeq hx_nn hy_nn hs_nn hφx_le hdiff_eq using hp_mem
-    let δ : ℕ → ℝ := fun n ↦ ‖(pSeq n).1.1 - a‖ + ((n : ℝ) + 1)⁻¹
+    let δ : ℕ → ℝ := fun n ↦ ‖(pSeq n).1.val - a‖ + ((n : ℝ) + 1)⁻¹
     have hδ_pos (n : ℕ) : 0 < δ n :=
       add_pos_of_nonneg_of_pos (norm_nonneg _) (by positivity)
     have hδ_tend : Tendsto δ atTop (𝓝 0) := by
@@ -314,27 +320,27 @@ theorem exists_positiveLinearMap_le_weight_lt
       exact Real.sqrt_le_one.mpr hratio.2
     have ha_le_b (n : ℕ) :
         (a : A⁺¹) ≤ (xSeq n : A⁺¹) + algebraMap ℝ A⁺¹ (δ n) := by
-      have hdiff_sa : IsSelfAdjoint ((a : A⁺¹) - ((pSeq n).1.1 : A⁺¹)) :=
+      have hdiff_sa : IsSelfAdjoint ((a : A⁺¹) - ((pSeq n).1.val : A⁺¹)) :=
         (Unitization.isSelfAdjoint_inr.mpr ha.isSelfAdjoint).sub
-          (Unitization.isSelfAdjoint_inr.mpr (pSeq n).1.2)
-      have hle_norm : (a : A⁺¹) - ((pSeq n).1.1 : A⁺¹) ≤
-          algebraMap ℝ A⁺¹ ‖(a : A⁺¹) - ((pSeq n).1.1 : A⁺¹)‖ :=
+          (Unitization.isSelfAdjoint_inr.mpr (pSeq n).1.property)
+      have hle_norm : (a : A⁺¹) - ((pSeq n).1.val : A⁺¹) ≤
+          algebraMap ℝ A⁺¹ ‖(a : A⁺¹) - ((pSeq n).1.val : A⁺¹)‖ :=
         hdiff_sa.le_algebraMap_norm_self
-      have hnorm_eq : ‖(a : A⁺¹) - ((pSeq n).1.1 : A⁺¹)‖ = ‖(pSeq n).1.1 - a‖ := by
+      have hnorm_eq : ‖(a : A⁺¹) - ((pSeq n).1.val : A⁺¹)‖ = ‖(pSeq n).1.val - a‖ := by
         rw [← Unitization.inr_sub, Unitization.norm_inr, norm_sub_rev]
-      have hnorm_le_δ : ‖(a : A⁺¹) - ((pSeq n).1.1 : A⁺¹)‖ ≤ δ n := by
+      have hnorm_le_δ : ‖(a : A⁺¹) - ((pSeq n).1.val : A⁺¹)‖ ≤ δ n := by
         rw [hnorm_eq]
         exact le_add_of_nonneg_right (by positivity)
-      have hle_δ : (a : A⁺¹) - ((pSeq n).1.1 : A⁺¹) ≤ algebraMap ℝ A⁺¹ (δ n) :=
+      have hle_δ : (a : A⁺¹) - ((pSeq n).1.val : A⁺¹) ≤ algebraMap ℝ A⁺¹ (δ n) :=
         hle_norm.trans (algebraMap_mono A⁺¹ hnorm_le_δ)
-      have hz_le_x : ((pSeq n).1.1 : A⁺¹) ≤ (xSeq n : A⁺¹) := by
-        rw [Unitization.inr_le_inr_iff, hdiff_eq n, sub_le_self_iff]
+      have hz_le_x : ((pSeq n).1.val : A⁺¹) ≤ (xSeq n : A⁺¹) := by
+        rw [Unitization.inr_le_inr_iff ℂ, hdiff_eq n, sub_le_self_iff]
         exact hy_nn n
       calc
-        (a : A⁺¹) = ((pSeq n).1.1 : A⁺¹) + ((a : A⁺¹) - ((pSeq n).1.1 : A⁺¹)) := by abel
+        (a : A⁺¹) = ((pSeq n).1.val : A⁺¹) + ((a : A⁺¹) - ((pSeq n).1.val : A⁺¹)) := by abel
         _ ≤ (xSeq n : A⁺¹) + algebraMap ℝ A⁺¹ (δ n) := add_le_add hz_le_x hle_δ
     have hu_le_x (n : ℕ) : uSeq n ≤ xSeq n := by
-      rw [← Unitization.inr_le_inr_iff]
+      rw [← Unitization.inr_le_inr_iff ℂ]
       have hur_eq : (uSeq n : A⁺¹) = (rSeq n : A⁺¹) * (a : A⁺¹) * (rSeq n : A⁺¹) := by
         simp [uSeq, Unitization.inr_mul]
       have hr_sa_inr : IsSelfAdjoint (rSeq n : A⁺¹) := Unitization.isSelfAdjoint_inr.mpr (hr_sa n)
@@ -361,7 +367,7 @@ theorem exists_positiveLinearMap_le_weight_lt
           cfc (id : ℝ → ℝ) (xSeq n : A⁺¹) := by
         refine cfc_congr fun u hu ↦ ?_
         have hu_nn' : 0 ≤ u :=
-          spectrum_nonneg_of_nonneg (Unitization.inr_nonneg (xSeq n) (hx_nn n)) hu
+          spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ (xSeq n) (hx_nn n)) hu
         have hden : 0 < u + δ n := add_pos_of_nonneg_of_pos hu_nn' (hδ_pos n)
         dsimp [rFn]
         rw [max_eq_left hu_nn']
@@ -426,7 +432,7 @@ theorem exists_positiveLinearMap_le_weight_lt
               cfc (1 : ℝ → ℝ) (xSeq n : A⁺¹) := by
             refine cfc_congr fun u hu ↦ ?_
             have hu_nn' : 0 ≤ u :=
-              spectrum_nonneg_of_nonneg (Unitization.inr_nonneg (xSeq n) (hx_nn n)) hu
+              spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ (xSeq n) (hx_nn n)) hu
             have hden : 0 < u + δ n := add_pos_of_nonneg_of_pos hu_nn' (hδ_pos n)
             dsimp [invHalfFn]
             rw [max_eq_left hu_nn']
@@ -494,7 +500,7 @@ theorem exists_positiveLinearMap_le_weight_lt
           refine cfc_mono (fun u hu ↦ ?_) (hd_cont.mul hd_cont).continuousOn
             (continuous_const.mul hinvB_cont).continuousOn
           have hu_nn' : 0 ≤ u :=
-            spectrum_nonneg_of_nonneg (Unitization.inr_nonneg (xSeq n) (hx_nn n)) hu
+            spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ (xSeq n) (hx_nn n)) hu
           have hden : 0 < u + δ n := add_pos_of_nonneg_of_pos hu_nn' (hδ_pos n)
           let p : ℝ := Real.sqrt (u / (u + δ n))
           have hp_nn : 0 ≤ p := Real.sqrt_nonneg _
@@ -729,33 +735,33 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_positiveLinearMap
       ∀ a : A, 0 ≤ a →
         φ a =
           ⨆ (ω : {ω : A →ₚ[ℂ] ℂ // ∀ x : A, 0 ≤ x → ENNReal.ofReal (ω x).re ≤ φ x}),
-            ENNReal.ofReal (ω.1 a).re := by
+            ENNReal.ofReal (ω.val a).re := by
   constructor
   · intro hlsc a ha
-    refine le_antisymm ?_ (iSup_le fun ω ↦ ω.2 a ha)
+    refine le_antisymm ?_ (iSup_le fun ω ↦ ω.property a ha)
     by_contra! hlt
     obtain ⟨t, _, ht₁, ht₂⟩ := ENNReal.lt_iff_exists_real_btwn.mp hlt
     obtain ⟨ω, hω_le, hω_gt⟩ := exists_positiveLinearMap_le_weight_lt hφ hlsc ha ht₂
     have hω_le' : ENNReal.ofReal (ω a).re ≤
         ⨆ (ω : {ω : A →ₚ[ℂ] ℂ // ∀ x : A, 0 ≤ x → ENNReal.ofReal (ω x).re ≤ φ x}),
-          ENNReal.ofReal (ω.1 a).re :=
+          ENNReal.ofReal (ω.val a).re :=
       le_iSup (fun (ω : {ω : A →ₚ[ℂ] ℂ //
-          ∀ x : A, 0 ≤ x → ENNReal.ofReal (ω x).re ≤ φ x}) ↦ ENNReal.ofReal (ω.1 a).re)
+          ∀ x : A, 0 ≤ x → ENNReal.ofReal (ω x).re ≤ φ x}) ↦ ENNReal.ofReal (ω.val a).re)
         ⟨ω, hω_le⟩
     exact ht₁.not_ge (hω_le'.trans' (ENNReal.ofReal_le_ofReal hω_gt.le))
   · intro heq
     rw [isNormLowerSemicontinuous_iff]
-    have hfun : (fun x : {a : A // 0 ≤ a} ↦ φ x.1) =
+    have hfun : (fun x : {a : A // 0 ≤ a} ↦ φ x.val) =
         fun x : {a : A // 0 ≤ a} ↦
           ⨆ (ω : {ω : A →ₚ[ℂ] ℂ // ∀ y : A, 0 ≤ y → ENNReal.ofReal (ω y).re ≤ φ y}),
-            ENNReal.ofReal (ω.1 x.1).re := by
+            ENNReal.ofReal (ω.val x.val).re := by
       ext1 x
-      exact heq x.1 x.2
+      exact heq x.val x.property
     rw [hfun]
     refine lowerSemicontinuous_iSup fun ω ↦ Continuous.lowerSemicontinuous ?_
-    let ωC : A →L[ℂ] ℂ := (PositiveContinuousLinearMap.ofClass ω.1 : A →L[ℂ] ℂ)
+    let ωC : A →L[ℂ] ℂ := (PositiveContinuousLinearMap.ofClass ω.val : A →L[ℂ] ℂ)
     exact ENNReal.continuous_ofReal.comp
-      (Complex.continuous_re.comp (ωC.continuous.comp continuous_subtype_val))
+      (Complex.continuous_re.comp (ωC.continuous.comp continuous_subtypeVal))
 
 end CombesTheorem
 
@@ -771,7 +777,7 @@ theorem posPart_sub_le_of_norm_sub_le_of_commute
     cfcₙ (fun t : ℝ ↦ (t - ε)⁺) a ≤ b := by
   have hε_nn : 0 ≤ ε := (norm_nonneg (b - a)).trans hε
   have hf0 : ((0 : ℝ) - ε)⁺ = 0 := by simp [hε_nn]
-  rw [← Unitization.inr_le_inr_iff, Unitization.real_cfcₙ_eq_cfc_inr a (fun t : ℝ ↦ (t - ε)⁺) hf0]
+  rw [← Unitization.inr_le_inr_iff ℂ, Unitization.real_cfcₙ_eq_cfc_inr a (fun t : ℝ ↦ (t - ε)⁺) hf0]
   have hab_diff : (a : A⁺¹) - algebraMap ℝ A⁺¹ ε ≤ (b : A⁺¹) := by
     have hdiff_sa : IsSelfAdjoint ((a : A⁺¹) - (b : A⁺¹)) :=
       (Unitization.isSelfAdjoint_inr.mpr ha.isSelfAdjoint).sub
@@ -793,7 +799,7 @@ theorem posPart_sub_le_of_norm_sub_le_of_commute
   have hsa2 : IsSelfAdjoint (b : A⁺¹) := Unitization.isSelfAdjoint_inr.mpr hb.isSelfAdjoint
   have hpos_mono := CStarAlgebra.Commute.posPart_mono hcomm_inr hab_diff hsa1 hsa2
   have hb_pos : (b : A⁺¹)⁺ = (b : A⁺¹) :=
-    (CFC.posPart_eq_self (b : A⁺¹)).mpr (Unitization.inr_nonneg b hb)
+    (CFC.posPart_eq_self (b : A⁺¹)).mpr (Unitization.inr_nonneg ℂ b hb)
   have ha_sub_pos : ((a : A⁺¹) - algebraMap ℝ A⁺¹ ε)⁺ =
       cfc (fun t : ℝ ↦ (t - ε)⁺) (a : A⁺¹) := by
     rw [CFC.posPart_def, cfcₙ_eq_cfc]
@@ -841,7 +847,7 @@ theorem IsNormLowerSemicontinuous.eq_iSup_posPart_sub
     {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) (hlsc : IsNormLowerSemicontinuous A φ)
     {a : A} (ha : 0 ≤ a) :
-    φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) := by
+    φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) := by
   refine le_antisymm ?_ (iSup_le fun ε ↦ ?_)
   · have hlim := tendsto_posPart_sub ha
     have hnn : ∀ ε : ℝ, 0 ≤ cfcₙ (fun t : ℝ ↦ (t - ε)⁺) a := fun ε ↦
@@ -849,19 +855,19 @@ theorem IsNormLowerSemicontinuous.eq_iSup_posPart_sub
     have hle := hlsc.le_liminf (fun ε ↦ cfcₙ (fun t : ℝ ↦ (t - ε)⁺) a) a hnn ha hlim
     have hbd : ∀ᶠ ε : ℝ in 𝓝[>] 0,
         φ (cfcₙ (fun t : ℝ ↦ (t - ε)⁺) a) ≤
-          ⨆ (e : {e : ℝ // 0 < e}), φ (cfcₙ (fun t : ℝ ↦ (t - e.1)⁺) a) := by
+          ⨆ (e : {e : ℝ // 0 < e}), φ (cfcₙ (fun t : ℝ ↦ (t - e.val)⁺) a) := by
       filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-      exact le_iSup (fun (e : {e : ℝ // 0 < e}) ↦ φ (cfcₙ (fun t : ℝ ↦ (t - e.1)⁺) a)) ⟨ε, hε⟩
+      exact le_iSup (fun (e : {e : ℝ // 0 < e}) ↦ φ (cfcₙ (fun t : ℝ ↦ (t - e.val)⁺) a)) ⟨ε, hε⟩
     exact hle.trans ((Filter.liminf_le_liminf hbd).trans_eq (Filter.liminf_const _))
-  · have hcfc_nn : 0 ≤ cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a :=
+  · have hcfc_nn : 0 ≤ cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a :=
       cfcₙ_nonneg fun t _ ↦ posPart_nonneg _
-    have hf0 : ((0 : ℝ) - ε.1)⁺ = 0 := by simp [ε.2.le]
-    have hcfc_le : cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a ≤ a := by
+    have hf0 : ((0 : ℝ) - ε.val)⁺ = 0 := by simp [ε.property.le]
+    have hcfc_le : cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a ≤ a := by
       nth_rw 2 [← cfcₙ_id (R := ℝ) a]
       refine cfcₙ_mono fun t ht ↦ ?_
       have ht_nn : 0 ≤ t := quasispectrum_nonneg_of_nonneg (𝕜 := ℝ) a ha t ht
       rw [posPart_def]
-      exact max_le (sub_le_self t ε.2.le) ht_nn
+      exact max_le (sub_le_self t ε.property.le) ht_nn
     exact hφ.mono hcfc_nn hcfc_le
 
 /-- On a commutative non-unital $C^*$-algebra `A`, a weight `φ` is norm lower semicontinuous on
@@ -870,15 +876,15 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub
     {A : Type*} [NonUnitalCommCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) :
     IsNormLowerSemicontinuous A φ ↔
-      ∀ a : A, 0 ≤ a → φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) := by
+      ∀ a : A, 0 ≤ a → φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) := by
   refine ⟨fun hlsc a ha ↦ hlsc.eq_iSup_posPart_sub hφ ha, fun hrec ↦ ?_⟩
   rw [isNormLowerSemicontinuous_iff_forall_tendsto]
   intro x a hx ha hlim
   rw [hrec a ha]
   refine iSup_le fun ε ↦ ?_
   rw [Metric.tendsto_atTop] at hlim
-  obtain ⟨N, hN⟩ := hlim ε.1 ε.2
-  have hle_ev : ∀ᶠ n : ℕ in atTop, φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) ≤ φ (x n) := by
+  obtain ⟨N, hN⟩ := hlim ε.val ε.property
+  have hle_ev : ∀ᶠ n : ℕ in atTop, φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) ≤ φ (x n) := by
     rw [eventually_atTop]
     refine ⟨N, fun n hn ↦ hφ.mono (cfcₙ_nonneg fun _ _ ↦ posPart_nonneg _) ?_⟩
     exact posPart_sub_le_of_norm_sub_le_of_commute ha (hx n) (Commute.all a (x n))
@@ -892,25 +898,25 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
     {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) (htr : ∀ x : A, φ (star x * x) = φ (x * star x)) :
     IsNormLowerSemicontinuous A φ ↔
-      ∀ a : A, 0 ≤ a → φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) := by
+      ∀ a : A, 0 ≤ a → φ a = ⨆ (ε : {ε : ℝ // 0 < ε}), φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) := by
   refine ⟨fun hlsc a ha ↦ hlsc.eq_iSup_posPart_sub hφ ha, fun hrec ↦ ?_⟩
   rw [isNormLowerSemicontinuous_iff_forall_tendsto]
   intro x a hx ha hlim
   rw [hrec a ha]
   refine iSup_le fun ε ↦ ?_
-  have hbound_eps : ∀ δ : ℝ, 0 < δ → δ < ε.1 →
-      ENNReal.ofReal (1 - δ / ε.1) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) ≤
+  have hbound_eps : ∀ δ : ℝ, 0 < δ → δ < ε.val →
+      ENNReal.ofReal (1 - δ / ε.val) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) ≤
         liminf (fun n ↦ φ (x n)) atTop := by
     intro δ hδ hδε
     rw [Metric.tendsto_atTop] at hlim
     obtain ⟨N, hN⟩ := hlim δ hδ
-    let kFn : ℝ → ℝ := fun t ↦ Real.sqrt (max (t - ε.1) 0 / max t ε.1)
+    let kFn : ℝ → ℝ := fun t ↦ Real.sqrt (max (t - ε.val) 0 / max t ε.val)
     have hk_cont : Continuous kFn := by
       refine Continuous.sqrt ?_
       refine ((continuous_id.sub continuous_const).max continuous_const).div
         (continuous_id.max continuous_const) fun t ↦ ?_
-      exact ((le_max_right t ε.1).trans_lt' ε.2).ne'
-    have hk0 : kFn 0 = 0 := by simp [kFn, ε.2.le]
+      exact ((le_max_right t ε.val).trans_lt' ε.property).ne'
+    have hk0 : kFn 0 = 0 := by simp [kFn, ε.property.le]
     let c : A := cfcₙ kFn a
     have hc_nn : 0 ≤ c := cfcₙ_nonneg fun _ _ ↦ Real.sqrt_nonneg _
     have hc_sa : IsSelfAdjoint c := hc_nn.isSelfAdjoint
@@ -919,16 +925,16 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
       have ht_nn : 0 ≤ t := quasispectrum_nonneg_of_nonneg (𝕜 := ℝ) a ha t ht
       rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
       refine Real.sqrt_le_one.mpr ?_
-      have hden : 0 < max t ε.1 := ε.2.trans_le (le_max_right _ _)
+      have hden : 0 < max t ε.val := ε.property.trans_le (le_max_right _ _)
       rw [div_le_one hden]
-      rcases le_total t ε.1 with hle | hle
+      rcases le_total t ε.val with hle | hle
       · rw [max_eq_right (sub_nonpos.mpr hle), max_eq_right hle]
-        exact ε.2.le
+        exact ε.property.le
       · rw [max_eq_left (sub_nonneg.mpr hle), max_eq_left hle]
-        linarith [ε.2]
+        linarith [ε.property]
     have hconj_le (n : ℕ) (hn : N ≤ n) :
-        (1 - δ / ε.1) • cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a ≤ c * x n * c := by
-      rw [← Unitization.inr_le_inr_iff, Unitization.inr_smul, Unitization.inr_mul,
+        (1 - δ / ε.val) • cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a ≤ c * x n * c := by
+      rw [← Unitization.inr_le_inr_iff ℂ, Unitization.inr_smul, Unitization.inr_mul,
         Unitization.inr_mul]
       have hdist : ‖a - x n‖ ≤ δ := by
         simpa [dist_eq_norm, norm_sub_rev] using (hN n hn).le
@@ -946,21 +952,21 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
       refine le_trans ?_ hconj
       have hc_cfc : (c : A⁺¹) = cfc kFn (a : A⁺¹) :=
         Unitization.real_cfcₙ_eq_cfc_inr a kFn hk0
-      have hpos_cfc : (↑(cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) : A⁺¹) =
-          cfc (fun t : ℝ ↦ (t - ε.1)⁺) (a : A⁺¹) :=
-        Unitization.real_cfcₙ_eq_cfc_inr a (fun t : ℝ ↦ (t - ε.1)⁺) (by simp [ε.2.le])
+      have hpos_cfc : (↑(cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) : A⁺¹) =
+          cfc (fun t : ℝ ↦ (t - ε.val)⁺) (a : A⁺¹) :=
+        Unitization.real_cfcₙ_eq_cfc_inr a (fun t : ℝ ↦ (t - ε.val)⁺) (by simp [ε.property.le])
       have ha_sa : IsSelfAdjoint (a : A⁺¹) := Unitization.isSelfAdjoint_inr.mpr ha.isSelfAdjoint
       have ha_sub_cfc : cfc (fun t : ℝ ↦ t - δ) (a : A⁺¹) =
           (a : A⁺¹) - algebraMap ℝ A⁺¹ δ := by
         have hid : cfc (fun t : ℝ ↦ t) (a : A⁺¹) = (a : A⁺¹) := cfc_id ℝ (a : A⁺¹) ha_sa
         rw [cfc_sub (fun t : ℝ ↦ t) (fun _ ↦ δ) (a : A⁺¹) continuousOn_id continuousOn_const,
           hid, cfc_const δ (a : A⁺¹) ha_sa]
-      have hpos_cont : Continuous (fun t : ℝ ↦ (t - ε.1)⁺) :=
-        continuous_posPart.comp (continuous_sub_right ε.1)
-      have hlhs_cfc : cfc (fun t : ℝ ↦ (1 - δ / ε.1) * (t - ε.1)⁺) (a : A⁺¹) =
-          (1 - δ / ε.1) • (↑(cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) : A⁺¹) := by
+      have hpos_cont : Continuous (fun t : ℝ ↦ (t - ε.val)⁺) :=
+        continuous_posPart.comp (continuous_sub_right ε.val)
+      have hlhs_cfc : cfc (fun t : ℝ ↦ (1 - δ / ε.val) * (t - ε.val)⁺) (a : A⁺¹) =
+          (1 - δ / ε.val) • (↑(cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) : A⁺¹) := by
         simpa only [smul_eq_mul, hpos_cfc] using
-          (cfc_smul (1 - δ / ε.1) (fun t : ℝ ↦ (t - ε.1)⁺) (a : A⁺¹) hpos_cont.continuousOn)
+          (cfc_smul (1 - δ / ε.val) (fun t : ℝ ↦ (t - ε.val)⁺) (a : A⁺¹) hpos_cont.continuousOn)
       have hmul_cont : Continuous (fun t ↦ kFn t * (t - δ)) :=
         hk_cont.mul (continuous_sub_right δ)
       have hrhs_cfc : cfc (fun t : ℝ ↦ kFn t * (t - δ) * kFn t) (a : A⁺¹) =
@@ -973,39 +979,39 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
       rw [← hlhs_cfc, ← hrhs_cfc]
       refine cfc_mono (fun t ht ↦ ?_) (continuous_const.mul hpos_cont).continuousOn
         (hmul_cont.mul hk_cont).continuousOn
-      have ht_nn : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg a ha) ht
+      have ht_nn : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ a ha) ht
       dsimp [kFn]
-      rcases le_total t ε.1 with hle | hle
+      rcases le_total t ε.val with hle | hle
       · simp [posPart_eq_zero.mpr (sub_nonpos.mpr hle), max_eq_right (sub_nonpos.mpr hle)]
-      · have ht_pos : 0 < t := ε.2.trans_le hle
+      · have ht_pos : 0 < t := ε.property.trans_le hle
         rw [posPart_eq_self.mpr (sub_nonneg.mpr hle), max_eq_left (sub_nonneg.mpr hle),
           max_eq_left hle]
-        have hsq : Real.sqrt ((t - ε.1) / t) * (t - δ) * Real.sqrt ((t - ε.1) / t) =
-            ((t - ε.1) / t) * (t - δ) := by
+        have hsq : Real.sqrt ((t - ε.val) / t) * (t - δ) * Real.sqrt ((t - ε.val) / t) =
+            ((t - ε.val) / t) * (t - δ) := by
           calc
-            Real.sqrt ((t - ε.1) / t) * (t - δ) * Real.sqrt ((t - ε.1) / t) =
-                (Real.sqrt ((t - ε.1) / t) * Real.sqrt ((t - ε.1) / t)) * (t - δ) := by ring
-            _ = ((t - ε.1) / t) * (t - δ) := by
+            Real.sqrt ((t - ε.val) / t) * (t - δ) * Real.sqrt ((t - ε.val) / t) =
+                (Real.sqrt ((t - ε.val) / t) * Real.sqrt ((t - ε.val) / t)) * (t - δ) := by ring
+            _ = ((t - ε.val) / t) * (t - δ) := by
               rw [Real.mul_self_sqrt (div_nonneg (sub_nonneg.mpr hle) ht_pos.le)]
         rw [hsq]
-        have h_ineq : 1 - δ / ε.1 ≤ (t - δ) / t := by
+        have h_ineq : 1 - δ / ε.val ≤ (t - δ) / t := by
           rw [sub_div, div_self ht_pos.ne', sub_le_sub_iff_left]
-          exact div_le_div_of_nonneg_left hδ.le ε.2 hle
+          exact div_le_div_of_nonneg_left hδ.le ε.property hle
         calc
-          (1 - δ / ε.1) * (t - ε.1) ≤ ((t - δ) / t) * (t - ε.1) :=
+          (1 - δ / ε.val) * (t - ε.val) ≤ ((t - δ) / t) * (t - ε.val) :=
             mul_le_mul_of_nonneg_right h_ineq (sub_nonneg.mpr hle)
-          _ = (t - ε.1) / t * (t - δ) := by ring
+          _ = (t - ε.val) / t * (t - δ) := by ring
     have hφ_le_ev : ∀ᶠ n : ℕ in atTop,
-        ENNReal.ofReal (1 - δ / ε.1) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a) ≤ φ (x n) := by
+        ENNReal.ofReal (1 - δ / ε.val) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a) ≤ φ (x n) := by
       rw [eventually_atTop]
       refine ⟨N, fun n hn ↦ ?_⟩
-      have hpos_nn : 0 ≤ cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a :=
+      have hpos_nn : 0 ≤ cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a :=
         cfcₙ_nonneg fun _ _ ↦ posPart_nonneg _
-      have h1δ_nn : 0 ≤ 1 - δ / ε.1 := by
-        rw [sub_nonneg, div_le_one ε.2]
+      have h1δ_nn : 0 ≤ 1 - δ / ε.val := by
+        rw [sub_nonneg, div_le_one ε.property]
         exact hδε.le
       rw [← hφ.smul_real h1δ_nn hpos_nn]
-      have hlhs_nn : 0 ≤ (1 - δ / ε.1) • cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a :=
+      have hlhs_nn : 0 ≤ (1 - δ / ε.val) • cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a :=
         smul_nonneg h1δ_nn hpos_nn
       have htr_le : φ (c * x n * c) ≤ φ (x n) := by
         let y : A := CFC.sqrt (x n) * c
@@ -1038,7 +1044,7 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
             rw [mul_assoc, (Algebra.commute_algebraMap_left (‖c‖ ^ 2) sx).eq, ← mul_assoc,
               hsx_sq, Algebra.smul_def,
               (Algebra.commute_algebraMap_left (‖c‖ ^ 2) (x n : A⁺¹)).eq]
-          rw [hlhs_eq, hrhs_eq, ← Unitization.inr_smul, Unitization.inr_le_inr_iff] at hconj
+          rw [hlhs_eq, hrhs_eq, ← Unitization.inr_smul, Unitization.inr_le_inr_iff ℂ] at hconj
           exact hconj
         have hnorm_sq_le : ‖c‖ ^ 2 ≤ 1 := by nlinarith [hc_norm, norm_nonneg c]
         have hconj_nn : 0 ≤ CFC.sqrt (x n) * (c * c) * CFC.sqrt (x n) := by
@@ -1050,16 +1056,16 @@ theorem isNormLowerSemicontinuous_iff_eq_iSup_posPart_sub_of_tracial
       exact (hφ.mono hlhs_nn (hconj_le n hn)).trans htr_le
     exact le_liminf_of_le ⟨⊤, fun _ _ ↦ le_top⟩ hφ_le_ev
   have h_tend_mul :
-      Tendsto (fun δ : ℝ ↦ ENNReal.ofReal (1 - δ / ε.1) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a))
-        (𝓝[>] 0) (𝓝 (φ (cfcₙ (fun t : ℝ ↦ (t - ε.1)⁺) a))) := by
-    have hlin : Tendsto (fun δ : ℝ ↦ 1 - δ / ε.1) (𝓝[>] 0) (𝓝 1) := by
+      Tendsto (fun δ : ℝ ↦ ENNReal.ofReal (1 - δ / ε.val) * φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a))
+        (𝓝[>] 0) (𝓝 (φ (cfcₙ (fun t : ℝ ↦ (t - ε.val)⁺) a))) := by
+    have hlin : Tendsto (fun δ : ℝ ↦ 1 - δ / ε.val) (𝓝[>] 0) (𝓝 1) := by
       have hid : Tendsto id (𝓝[>] (0 : ℝ)) (𝓝 0) := continuousWithinAt_id.tendsto
-      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (hid.div_const ε.1)
-    have h1 : Tendsto (fun δ : ℝ ↦ ENNReal.ofReal (1 - δ / ε.1)) (𝓝[>] 0) (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (hid.div_const ε.val)
+    have h1 : Tendsto (fun δ : ℝ ↦ ENNReal.ofReal (1 - δ / ε.val)) (𝓝[>] 0) (𝓝 1) := by
       simpa [Function.comp_def] using ENNReal.continuous_ofReal.continuousAt.tendsto.comp hlin
     simpa using ENNReal.Tendsto.mul_const h1 (Or.inl one_ne_zero)
   refine le_of_tendsto h_tend_mul ?_
-  filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT ε.2] with δ hδ_pos hδ_lt
+  filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT ε.property] with δ hδ_pos hδ_lt
   exact hbound_eps δ hδ_pos hδ_lt.2
 
 end SpectralRecovery

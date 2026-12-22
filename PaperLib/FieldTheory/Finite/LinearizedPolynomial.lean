@@ -34,9 +34,14 @@ and the subspace polynomial theorem over finite fields.
 * `Polynomial.IsQLinearized.rootSubmodule`, `Submodule.subspacePolynomial`,
   `Submodule.isQLinearized_subspacePolynomial`: root subspaces and the nodal subspace polynomial
   $P_W(X) = \prod_{w \in W} (X - w)$ of a finite-dimensional $F$-subspace $W \subseteq K$.
+
+## References
+
+* Habibul Islam, Anna-Lena Horlemann, *Galois Hull Dimensions of Gabidulin Codes*,
+  arXiv:2211.05068 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Polynomial
 
@@ -50,7 +55,8 @@ variable {R : Type*} [Semiring R]
 variable (R) in
 /-- Ore's $R$-linear $q$-linearized lift $\mathcal{L}_q : R[X] \to_R R[X]$ sending a polynomial
 $f = \sum_i a_i X^i$ to $\sum_i a_i X^{q^i}$. -/
-noncomputable def qLinearizedMap (q : ℕ) : R[X] →ₗ[R] R[X] := lsum fun i ↦ monomial (q ^ i)
+@[expose] noncomputable def qLinearizedMap (q : ℕ) : R[X] →ₗ[R] R[X] :=
+  lsum fun i ↦ monomial (q ^ i)
 
 variable (R) in
 /-- Explicit unfolding of `Polynomial.qLinearizedMap` via `Polynomial.lsum`. -/
@@ -99,7 +105,8 @@ theorem map_qLinearizedMap {S : Type*} [Semiring S] (φ : R →+* S) (q : ℕ) (
 
 /-- A polynomial $P \in R[X]$ is $q$-linearized if every nonzero coefficient of $P$ occurs in a
 degree of the form $q^i$ ($i \ge 0$). -/
-def IsQLinearized (q : ℕ) (P : R[X]) : Prop := ∀ m : ℕ, P.coeff m ≠ 0 → ∃ i : ℕ, m = q ^ i
+@[expose] def IsQLinearized (q : ℕ) (P : R[X]) : Prop :=
+  ∀ m : ℕ, P.coeff m ≠ 0 → ∃ i : ℕ, m = q ^ i
 
 /-- Explicit definitional unfolding of `Polynomial.IsQLinearized`. -/
 theorem isQLinearized_def (q : ℕ) (P : R[X]) :
@@ -138,7 +145,7 @@ theorem IsQLinearized.monomial (q i : ℕ) (a : R) :
   intro m hm
   rw [coeff_monomial_apply] at hm
   split_ifs at hm with h
-  · exact ⟨i, h.symm⟩
+  · exact ⟨i, h⟩
   · exact False.elim (hm rfl)
 
 /-- Every term `C a * X ^ q ^ i` is $q$-linearized. -/
@@ -166,7 +173,7 @@ theorem IsQLinearized.map {S : Type*} [Semiring S] (φ : R →+* S) {q : ℕ} {P
 
 variable (R) in
 /-- The $R$-submodule of $q$-linearized polynomials in $R[X]$. -/
-def qLinearizedSubmodule (q : ℕ) : Submodule R R[X] where
+@[expose] def qLinearizedSubmodule (q : ℕ) : Submodule R R[X] where
   carrier := {P : R[X] | P.IsQLinearized q}
   zero_mem' := IsQLinearized.zero q
   add_mem' hP hQ := hP.add hQ
@@ -202,7 +209,7 @@ theorem coeff_qLinearizedMap_of_forall_ne {q : ℕ} (f : R[X]) {m : ℕ}
   induction f using Polynomial.induction_on' with
   | add p r hp hr => simp [map_add, hp, hr]
   | monomial j a =>
-    rw [qLinearizedMap_monomial, coeff_monomial_apply, ite_eq_right (hm j).symm]
+    rw [qLinearizedMap_monomial, coeff_monomial_apply, ite_eq_right (hm j)]
 
 /-- For $1 < q$, the constant term of $\mathcal{L}_q(f)$ vanishes. -/
 @[simp] theorem coeff_qLinearizedMap_zero {q : ℕ} (hq : 1 < q) (f : R[X]) :
@@ -261,17 +268,17 @@ theorem isQLinearized_iff_mem_range_qLinearizedMap {q : ℕ} (hq : 1 < q) {P : R
       · rw [Finset.sum_eq_single (q ^ i)]
         · have hex : ∃ k : ℕ, q ^ i = q ^ k := ⟨i, rfl⟩
           rw [dite_eq_left hex, coeff_monomial_apply,
-            ite_eq_left (Nat.pow_right_injective hq hex.choose_spec.symm)]
+            ite_eq_left (Nat.pow_right_injective hq hex.choose_spec)]
         · intro n hn hne
           have hn' := hP n (mem_support_iff.mp hn)
           rw [dite_eq_left hn', coeff_monomial_apply, ite_eq_right]
-          exact fun hki ↦ hne (hn'.choose_spec.trans (congrArg (q ^ ·) hki))
+          exact fun hki ↦ hne (hn'.choose_spec.trans (congrArg (q ^ ·) hki.symm))
         · exact fun hnot ↦ False.elim (hnot hmem)
       · rw [Finset.sum_eq_zero, notMem_support_iff.mp hmem]
         intro n hn
         have hn' := hP n (mem_support_iff.mp hn)
         rw [dite_eq_left hn', coeff_monomial_apply, ite_eq_right]
-        exact fun hki ↦ hmem (hn'.choose_spec.trans (congrArg (q ^ ·) hki) ▸ hn)
+        exact fun hki ↦ hmem (hn'.choose_spec.trans (congrArg (q ^ ·) hki.symm) ▸ hn)
     · push Not at h
       rw [coeff_qLinearizedMap_of_forall_ne _ h]
       exact Classical.not_not.mp fun hPm ↦ let ⟨i, hi⟩ := hP m (Ne.symm hPm); h i hi
@@ -431,8 +438,8 @@ theorem IsQLinearized.eval_smul {P : A[X]} (hP : P.IsQLinearized (Nat.card F)) (
 
 /-- Bundled $F$-linear evaluation endomorphism $x \mapsto P(x)$ on $A$ associated to a
 $|F|$-linearized polynomial $P \in A[X]$. -/
-noncomputable def IsQLinearized.evalLinearMap {P : A[X]} (hP : P.IsQLinearized (Nat.card F)) :
-    A →ₗ[F] A where
+@[expose] noncomputable def IsQLinearized.evalLinearMap {P : A[X]}
+    (hP : P.IsQLinearized (Nat.card F)) : A →ₗ[F] A where
   toFun x := P.eval x
   map_add' := hP.eval_add
   map_smul' := hP.eval_smul
@@ -471,8 +478,9 @@ theorem IsQLinearized.pow_natCard {P : A[X]} (hP : P.IsQLinearized (Nat.card F))
 
 /-- The $F$-linear root subspace $\ker_A(P) = \{x \in A : P(x) = 0\}$ of a $|F|$-linearized
 polynomial $P \in A[X]$. -/
-noncomputable def IsQLinearized.rootSubmodule {P : A[X]} (hP : P.IsQLinearized (Nat.card F)) :
-    Submodule F A := LinearMap.ker hP.evalLinearMap
+@[expose] noncomputable def IsQLinearized.rootSubmodule {P : A[X]}
+    (hP : P.IsQLinearized (Nat.card F)) : Submodule F A :=
+  LinearMap.ker hP.evalLinearMap
 
 /-- Explicit unfolding of `Polynomial.IsQLinearized.rootSubmodule`. -/
 theorem IsQLinearized.rootSubmodule_def {P : A[X]} (hP : P.IsQLinearized (Nat.card F)) :
@@ -651,7 +659,7 @@ variable {F K : Type*} [Field F] [Finite F] [Field K] [Algebra F K]
 /-- The nodal subspace polynomial $P_W(X) = \prod_{w \in W} (X - w) \in K[X]$ of a
 finite-dimensional $F$-subspace $W \subseteq K$ over a finite field $F$, defined via
 `AddSubgroup.additivePolynomial` on `W.toAddSubgroup`. -/
-noncomputable def subspacePolynomial (W : Submodule F K) [Module.Finite F W] : K[X] :=
+@[expose] noncomputable def subspacePolynomial (W : Submodule F K) [Module.Finite F W] : K[X] :=
   have := Module.finite_of_finite F (M := W)
   let _ : Fintype W.toAddSubgroup := Fintype.ofFinite W
   W.toAddSubgroup.additivePolynomial
@@ -734,7 +742,7 @@ private lemma isQLinearized_subspacePolynomial_step {W₀ U : Submodule F K}
   have := Module.finite_of_finite F (M := U)
   let _ := Fintype.ofFinite U
   let e : W₀ × F ≃ U := Equiv.ofBijective
-    (fun p ↦ ⟨(p.1 : K) + p.2 • v, U.add_mem (hW₀_le p.1.2) (U.smul_mem p.2 hvU)⟩)
+    (fun p ↦ ⟨(p.1 : K) + p.2 • v, U.add_mem (hW₀_le p.1.property) (U.smul_mem p.2 hvU)⟩)
     (by
       refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
       · rintro ⟨w₁, c₁⟩ ⟨w₂, c₂⟩ h
@@ -744,7 +752,8 @@ private lemma isQLinearized_subspacePolynomial_step {W₀ U : Submodule F K}
         · exfalso
           have hsub : (c₁ - c₂) • v = (w₂ : K) - (w₁ : K) := by
             rw [sub_smul]; linear_combination heq
-          exact hv ((W₀.smul_mem_iff (sub_ne_zero.mpr hc)).mp (hsub ▸ W₀.sub_mem w₂.2 w₁.2))
+          exact hv ((W₀.smul_mem_iff (sub_ne_zero.mpr hc)).mp
+            (hsub ▸ W₀.sub_mem w₂.property w₁.property))
       · rw [Fintype.card_prod, Module.card_eq_pow_finrank (K := F) (V := W₀),
           Module.card_eq_pow_finrank (K := F) (V := U), hdim, pow_succ])
   have hprod_U : U.subspacePolynomial = ∏ p : W₀ × F, (X - C ((p.1 : K) + p.2 • v)) := by
@@ -788,7 +797,7 @@ theorem isQLinearized_subspacePolynomial (W : Submodule F K) [Module.Finite F W]
     have := Module.finite_of_finite F (M := (⊥ : Submodule F K))
     let _ := Fintype.ofFinite (⊥ : Submodule F K)
     rw [subspacePolynomial_eq_prod, Fintype.prod_unique,
-      (Submodule.mem_bot F).mp (default : (⊥ : Submodule F K)).2, C_0, sub_zero]
+      (Submodule.mem_bot F).mp (default : (⊥ : Submodule F K)).property, C_0, sub_zero]
     exact Polynomial.IsQLinearized.X (Nat.card F)
   | succ m ih =>
     intro U _ hU
@@ -812,7 +821,7 @@ theorem isQLinearized_subspacePolynomial (W : Submodule F K) [Module.Finite F W]
       obtain ⟨u, hu, hu_eq⟩ := Submodule.mem_map.mp hv
       exact hu_notMem (Subtype.ext hu_eq ▸ hu)
     exact isQLinearized_subspacePolynomial_step (Submodule.map_subtype_le U W₀_U)
-      (b (Fin.last m)).2 hv_notMem (hU.trans (hW₀_dim ▸ rfl)) (ih W₀ hW₀_dim)
+      (b (Fin.last m)).property hv_notMem (hU.trans (hW₀_dim ▸ rfl)) (ih W₀ hW₀_dim)
 
 /-- Evaluation of the subspace polynomial $P_W$ on $K$ is additive. -/
 theorem eval_subspacePolynomial_add (W : Submodule F K) [Module.Finite F W] (x y : K) :

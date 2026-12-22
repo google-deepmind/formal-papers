@@ -40,6 +40,12 @@ $\mathbb{R}$ and Schwartz space $\mathcal{S}(\mathbb{R}, \mathbb{C})$ in `namesp
    `MeasureTheory.integral_sub_pow_mul_norm_fourier_sq`,
    `MeasureTheory.schwartz_integral_sub_pow_mul_norm_fourier_sq`,
    `MeasureTheory.hpwFunctional`, `MeasureTheory.hpwFunctional_eq_two_mul_re_integral`).
+
+## References
+
+* Jia-Yin Peng, Bing-Zhao Li, *The 2p order Heisenberg-Pauli-Weyl uncertainty principles related
+  to the offset linear canonical transform*, arXiv:2507.00010 (2025) (source licensed under CC
+  BY 4.0).
 -/
 namespace MeasureTheory
 public section
@@ -128,7 +134,7 @@ private lemma evalDerivPair_add (f : ℝ → ℂ) (t : ℝ) (P Q : MvPolynomial 
     evalDerivPair_eq_sum f t P Finset.subset_union_left,
     evalDerivPair_eq_sum f t Q Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun m _ ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_mul]
+    rw [AddMonoidAlgebra.coeff_add, add_apply, add_mul]
 
 private lemma evalDerivPair_sum {ι : Type*} (f : ℝ → ℂ) (t : ℝ) (s : Finset ι)
     (P : ι → MvPolynomial (Fin 2) ℂ) :
@@ -201,7 +207,7 @@ theorem iteratedDeriv_mul_conj_add (f : ℝ → ℂ) {k : ℕ} (hk : 1 ≤ k) (h
     iteratedDeriv_norm_sq_eq f (hf.of_le (by exact_mod_cast hkl)) t, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [evalDerivPair_monomial]
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
   norm_num; ring_nf
 
 /-! ### Part 2: Lagrange's Modulated Modulus-Squared Expansion -/
@@ -284,7 +290,7 @@ private lemma neg_one_cpow_half_nat (m : ℕ) :
   rw [Complex.cpow_def_of_ne_zero (by norm_num), Complex.log_neg_one,
     show (Real.pi : ℂ) * Complex.I * ((m : ℂ) / 2) =
       (m : ℂ) * ((Real.pi / 2 : ℝ) * Complex.I) from by push_cast; ring,
-    Complex.exp_nat_mul, Complex.ofReal_div, Complex.ofReal_ofNat, Complex.exp_pi_div_two_mul_I]
+    Complex.exp_natCast_mul, Complex.ofReal_div, Complex.ofReal_ofNat, Complex.exp_pi_div_two_mul_I]
 
 /-- **Lagrange's modulated modulus-squared expansion**: for $f \in C^q(\mathbb{R}, \mathbb{C})$
 and $\gamma \in \mathbb{R}$,
@@ -806,7 +812,7 @@ private lemma schwartz_integrable_iteratedDeriv (f : 𝓢(ℝ, ℂ)) (k : ℕ) :
 
 private lemma schwartz_memLp_iteratedDeriv (f : 𝓢(ℝ, ℂ)) (k : ℕ) :
     MemLp (iteratedDeriv k f) 2 volume :=
-  ((SchwartzMap.derivCLM ℝ ℂ)^[k] f).memLp 2 |>.ae_eq
+  ((SchwartzMap.derivCLM ℝ ℂ)^[k] f).memLp 2 two_ne_zero |>.ae_eq
     (Eventually.of_forall fun t ↦ coe_iterate_derivCLM f k t)
 
 private lemma schwartz_integrable_sub_pow_mul_norm_sq (f : 𝓢(ℝ, ℂ)) (tₘ : ℝ) (m k : ℕ) :
@@ -815,7 +821,7 @@ private lemma schwartz_integrable_sub_pow_mul_norm_sq (f : 𝓢(ℝ, ℂ)) (tₘ
     (Function.HasTemperateGrowth.id'.sub (Function.HasTemperateGrowth.const tₘ)).pow m
   let ψ : 𝓢(ℝ, ℂ) := SchwartzMap.smulLeftCLM ℂ (fun t : ℝ ↦ ((t - tₘ) ^ m : ℝ))
     ((SchwartzMap.derivCLM ℝ ℂ)^[k] f)
-  refine ((ψ.memLp 2 volume).integrable_norm_pow two_ne_zero).congr
+  refine ((ψ.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero).congr
     (Eventually.of_forall fun t ↦ ?_)
   dsimp only [ψ]
   rw [SchwartzMap.smulLeftCLM_apply_apply hpol, coe_iterate_derivCLM, norm_smul,

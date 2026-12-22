@@ -89,6 +89,11 @@ constraints over `NontriviallyNormedField 𝕜`, and block-decoupled mass invari
   `Dynamics.udwadia_inconsistent_constraint_witness`,
   `Dynamics.udwadia_rank_deficient_fin_three_witness`,
   `Dynamics.udwadia_inconsistent_constraint_fin_three_witness`.
+
+## References
+
+* Mohamed A. Shabara, Ossama Abdelkhalik, *On The Dynamics Of Variable-Shape Wave Energy
+  Converters*, arXiv:2201.08942 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

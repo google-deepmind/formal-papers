@@ -32,6 +32,11 @@ where `F(x, z) = (√(x * (1 + √z)² + 1) - √(x * (1 - √z)² + 1))²`.
   `∫ x, x / (1 + η * x) ∂(marchenkoPasturMeasure γ)` for `0 < γ` and `0 < η`.
 - `ProbabilityTheory.marchenkoPasturShannonTransform_inv_eq`: closed-form Tulino–Verdú Shannon
   transform for `γ = β⁻¹` (`0 < β`, `0 < η`).
+
+## References
+
+* Anand Jerry George, Rodrigo Veiga, Nicolas Macris, *Analysis of Diffusion Models for Manifold
+  Data*, arXiv:2502.04339 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

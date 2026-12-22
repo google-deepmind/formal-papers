@@ -47,6 +47,11 @@ canonical instantiation on `EuclideanSpace ℝ (Fin m)` induced by any row-index
   matrix norm positivity.
 - `Optimization.exists_nontrivial_partitionBlock_witness`,
   `Optimization.exists_nonorthogonal_not_isOrthogonalBlockFamily`: positive and negative witnesses.
+
+## References
+
+* Lionel Tondji, Ion Necoara, Dirk A. Lorenz, *Acceleration and restart for the randomized
+  Bregman-Kaczmarz method*, arXiv:2310.17338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -506,24 +511,24 @@ theorem partitionBlockU_apply {m M : ℕ} (blockOf : Fin m → Fin M) (i : Fin M
 /-- Explicit coordinate formula for the adjoint of `partitionBlockU`. -/
 theorem adjoint_partitionBlockU_apply {m M : ℕ} (blockOf : Fin m → Fin M) (i : Fin M)
     (y : EuclideanSpace ℝ (Fin m)) (r : partitionBlockIndex blockOf i) :
-    (partitionBlockU blockOf i).adjoint y r = y r.1 := by
+    (partitionBlockU blockOf i).adjoint y r = y r.val := by
   classical
   have h := ContinuousLinearMap.adjoint_inner_right (partitionBlockU blockOf i)
     (EuclideanSpace.single r (1 : ℝ)) y
   have h1 : ⟪EuclideanSpace.single r (1 : ℝ), (partitionBlockU blockOf i).adjoint y⟫_ℝ =
       (partitionBlockU blockOf i).adjoint y r := by
     simp [EuclideanSpace.inner_single_left]
-  have h2 : ⟪partitionBlockU blockOf i (EuclideanSpace.single r (1 : ℝ)), y⟫_ℝ = y r.1 := by
+  have h2 : ⟪partitionBlockU blockOf i (EuclideanSpace.single r (1 : ℝ)), y⟫_ℝ = y r.val := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, partitionBlockU_apply]
-    rw [Finset.sum_eq_single r.1]
-    · simp [r.2]
+    rw [Finset.sum_eq_single r.val]
+    · simp [r.property]
     · intro s _ hsr
       split_ifs with hs
       · have hne : (⟨s, hs⟩ : partitionBlockIndex blockOf i) ≠ r := by
           intro heq; exact hsr (congrArg Subtype.val heq)
         simp [hne]
       · simp
-    · intro hr; exact absurd (Finset.mem_univ r.1) hr
+    · intro hr; exact absurd (Finset.mem_univ r.val) hr
   linarith
 
 /-- Any partition `blockOf : Fin m → Fin M` induces an orthogonal block family on
@@ -536,7 +541,7 @@ theorem isOrthogonalBlockFamily_partition {m M : ℕ} (blockOf : Fin m → Fin M
     ext1 r
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
       adjoint_partitionBlockU_apply, partitionBlockU_apply]
-    simp [r.2]
+    simp [r.property]
   · ext1 y
     ext1 r
     simp only [sum_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
@@ -622,7 +627,7 @@ theorem exists_nontrivial_partitionBlock_witness :
       IsOrthogonalBlockFamily (partitionBlockU blockOf) ∧
       HasBlockLipschitzGrad (partitionBlockU blockOf) (fun _ ↦ (1 : ℝ))
         (fun x : EuclideanSpace ℝ (Fin 3) ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2) id := by
-  let blockOf : Fin 3 → Fin 2 := fun r ↦ if r.1 < 2 then 0 else 1
+  let blockOf : Fin 3 → Fin 2 := fun r ↦ if r.val < 2 then 0 else 1
   have hsurj : Function.Surjective blockOf := fun i ↦ by
     fin_cases i
     · exact ⟨0, by decide⟩

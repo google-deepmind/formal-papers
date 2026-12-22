@@ -64,6 +64,11 @@ hypergraph orientations (`Hypergraph.exists_orientation_div_le_indegree`), we pr
   `Hypergraph.exists_orderOne_sparseHypertree_degree_zero_fin_one`,
   `Hypergraph.not_isSparseHypertree_triangle_fin_three`: positive non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Karolína Hylasová, Tomáš Kaiser, *Hypertree shrinking avoiding low degree vertices*,
+  arXiv:2405.02049 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,20 +88,22 @@ is a bijection `φ : E(H) ≃ T.edgeSet` such that every edge `(φ e).1` of `T` 
 vertices belonging to `e`. -/
 def ShrinksTo (H : Hypergraph V) (T : Graph V β) : Prop :=
   T.vertexSet = V(H) ∧ ∃ φ : E(H) ≃ T.edgeSet,
-    ∀ (e : E(H)) (u v : V), T.IsLink (φ e).1 u v → u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V)
+    ∀ (e : E(H)) (u v : V), T.IsLink (φ e).val u v → u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V)
 
 /-- Definitional unfolding of `Hypergraph.ShrinksTo`. -/
 lemma shrinksTo_def (H : Hypergraph V) (T : Graph V β) :
     H.ShrinksTo T ↔
       T.vertexSet = V(H) ∧ ∃ φ : E(H) ≃ T.edgeSet,
-        ∀ (e : E(H)) (u v : V), T.IsLink (φ e).1 u v → u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V) :=
+        ∀ (e : E(H)) (u v : V), T.IsLink (φ e).val u v →
+            u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V) :=
   Iff.rfl
 
 /-- Characterization of `Hypergraph.ShrinksTo`. -/
 theorem shrinksTo_iff {H : Hypergraph V} {T : Graph V β} :
     H.ShrinksTo T ↔
       T.vertexSet = V(H) ∧ ∃ φ : E(H) ≃ T.edgeSet,
-        ∀ (e : E(H)) (u v : V), T.IsLink (φ e).1 u v → u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V) :=
+        ∀ (e : E(H)) (u v : V), T.IsLink (φ e).val u v →
+            u ≠ v ∧ u ∈ (e : Set V) ∧ v ∈ (e : Set V) :=
   Iff.rfl
 
 /-- A shrinking multigraph `T` has the same vertex set as `H`. -/
@@ -117,7 +124,7 @@ theorem ShrinksTo.loopless {H : Hypergraph V} {T : Graph V β} (hs : H.ShrinksTo
   obtain ⟨-, φ, hφ⟩ := hs
   refine ⟨fun f x hf ↦ ?_⟩
   have hfE : f ∈ T.edgeSet := hf.edge_mem
-  have hlink : T.IsLink (φ (φ.symm ⟨f, hfE⟩)).1 x x := by simpa using hf
+  have hlink : T.IsLink (φ (φ.symm ⟨f, hfE⟩)).val x x := by simpa using hf
   exact (hφ (φ.symm ⟨f, hfE⟩) x x hlink).1 rfl
 
 /-- If `H` shrinks to `T`, every hyperedge `e ∈ E(H)` contains two distinct vertices linked in
@@ -125,9 +132,9 @@ theorem ShrinksTo.loopless {H : Hypergraph V} {T : Graph V β} (hs : H.ShrinksTo
 theorem ShrinksTo.exists_pair_mem {H : Hypergraph V} {T : Graph V β} (hs : H.ShrinksTo T)
     {e : Set V} (he : e ∈ E(H)) : ∃ u ∈ e, ∃ v ∈ e, u ≠ v ∧ T.Adj u v := by
   obtain ⟨-, φ, hφ⟩ := hs
-  obtain ⟨u, v, huv⟩ := Graph.exists_isLink_of_mem_edgeSet (φ ⟨e, he⟩).2
+  obtain ⟨u, v, huv⟩ := Graph.exists_isLink_of_mem_edgeSet (φ ⟨e, he⟩).property
   obtain ⟨hne, hu, hv⟩ := hφ ⟨e, he⟩ u v huv
-  exact ⟨u, hu, v, hv, hne, (φ ⟨e, he⟩).1, huv⟩
+  exact ⟨u, hu, v, hv, hne, (φ ⟨e, he⟩).val, huv⟩
 
 /-- If `H` shrinks to `T`, then `H` has nonempty hyperedges (`∅ ∉ E(H)`). -/
 theorem ShrinksTo.hasNonemptyEdges {H : Hypergraph V} {T : Graph V β} (hs : H.ShrinksTo T) :
@@ -272,7 +279,7 @@ private def sym2ShrinkGraph (T₀ : Graph V β) : Graph V (Sym2 V) where
 private theorem sym2ShrinkGraph_isLink_edgeEnds {T₀ : Graph V β}
     (e : T₀.edgeSet) (x y : V) :
     (sym2ShrinkGraph T₀).IsLink (Sym2.map Subtype.val (T₀.edgeEnds e)) x y ↔
-      T₀.IsLink e.1 x y := by
+      T₀.IsLink e.val x y := by
   constructor
   · rintro ⟨f, hfx, hq⟩
     have hq' : Sym2.map Subtype.val (T₀.edgeEnds e) =
@@ -284,33 +291,33 @@ private theorem sym2ShrinkGraph_isLink_edgeEnds {T₀ : Graph V β}
   · intro hxy
     have hends : T₀.edgeEnds e = s(⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩) :=
       (T₀.edgeEnds_eq_iff_isLink e ⟨x, hxy.left_mem⟩ ⟨y, hxy.right_mem⟩).mpr hxy
-    refine ⟨e.1, hxy, ?_⟩
+    refine ⟨e.val, hxy, ?_⟩
     simp [hends]
 
 private noncomputable def sym2ShrinkEdgeMap (T₀ : Graph V β) :
     T₀.edgeSet → (sym2ShrinkGraph T₀).edgeSet := fun e ↦
   ⟨Sym2.map Subtype.val (T₀.edgeEnds e), by
-    obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e.2
+    obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e.property
     exact ((sym2ShrinkGraph_isLink_edgeEnds e x y).mpr hxy).edge_mem⟩
 
 private lemma sym2ShrinkEdgeMap_bijective (T₀ : Graph V β) [T₀.Simple] :
     Function.Bijective (sym2ShrinkEdgeMap T₀) := by
   refine ⟨fun e₁ e₂ hEq ↦ ?_, fun q ↦ ?_⟩
-  · obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e₁.2
-    have hq : (sym2ShrinkGraph T₀).IsLink (sym2ShrinkEdgeMap T₀ e₁).1 x y :=
+  · obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e₁.property
+    have hq : (sym2ShrinkGraph T₀).IsLink (sym2ShrinkEdgeMap T₀ e₁).val x y :=
       (sym2ShrinkGraph_isLink_edgeEnds e₁ x y).mpr hxy
-    have hq' : (sym2ShrinkGraph T₀).IsLink (sym2ShrinkEdgeMap T₀ e₂).1 x y := by
+    have hq' : (sym2ShrinkGraph T₀).IsLink (sym2ShrinkEdgeMap T₀ e₂).val x y := by
       rw [← hEq]
       exact hq
-    have hxy₂ : T₀.IsLink e₂.1 x y :=
+    have hxy₂ : T₀.IsLink e₂.val x y :=
       (sym2ShrinkGraph_isLink_edgeEnds e₂ x y).mp hq'
     exact Subtype.ext (Graph.IsLink.eq hxy hxy₂)
-  · obtain ⟨x, y, e₀, he₀, hq⟩ := Graph.exists_isLink_of_mem_edgeSet q.2
+  · obtain ⟨x, y, e₀, he₀, hq⟩ := Graph.exists_isLink_of_mem_edgeSet q.property
     have hmem : e₀ ∈ T₀.edgeSet := he₀.edge_mem
     refine ⟨⟨e₀, hmem⟩, Subtype.ext ?_⟩
     have hends : T₀.edgeEnds ⟨e₀, hmem⟩ = s(⟨x, he₀.left_mem⟩, ⟨y, he₀.right_mem⟩) :=
       (T₀.edgeEnds_eq_iff_isLink ⟨e₀, hmem⟩ ⟨x, he₀.left_mem⟩ ⟨y, he₀.right_mem⟩).mpr he₀
-    change Sym2.map Subtype.val (T₀.edgeEnds ⟨e₀, hmem⟩) = q.1
+    change Sym2.map Subtype.val (T₀.edgeEnds ⟨e₀, hmem⟩) = q.val
     rw [hends]
     simp [hq.symm]
 
@@ -319,9 +326,9 @@ private noncomputable def sym2ShrinkGraphIso (T₀ : Graph V β) [T₀.Simple] :
   vertexEquiv := Equiv.refl T₀.vertexSet
   edgeEquiv := Equiv.ofBijective (sym2ShrinkEdgeMap T₀) (sym2ShrinkEdgeMap_bijective T₀)
   map_isLink_iff e x y := by
-    change (sym2ShrinkGraph T₀).IsLink (Sym2.map Subtype.val (T₀.edgeEnds e)) x.1 y.1 ↔
-      T₀.IsLink e.1 x.1 y.1
-    exact sym2ShrinkGraph_isLink_edgeEnds e x.1 y.1
+    change (sym2ShrinkGraph T₀).IsLink (Sym2.map Subtype.val (T₀.edgeEnds e)) x.val y.val ↔
+      T₀.IsLink e.val x.val y.val
+    exact sym2ShrinkGraph_isLink_edgeEnds e x.val y.val
 
 /-- Any tree `T₀ : Graph V β` to which `H` shrinks can be replaced by a canonical `Sym2 V`-edged
 tree `T : Graph V (Sym2 V)` to which `H` shrinks, with `T.degree v = T₀.degree v` for all
@@ -373,19 +380,20 @@ theorem IsSparseHypertree.of_shrinksTo {H : Hypergraph V} {T : Graph V β}
         Graph.componentCount_eq_zero_iff.not.mpr (by simpa using hXne.ne_empty)
       omega
     let mapE : E(H.induce X) → (T.induce X).edgeSet := fun e ↦
-      have heH : e.1 ∈ E(H) := e.2.1
-      let eT := φ ⟨e.1, heH⟩
-      have he_link := Graph.exists_isLink_of_mem_edgeSet eT.2
-      ⟨eT.1, by
+      have heH : e.val ∈ E(H) := e.property.1
+      let eT := φ ⟨e.val, heH⟩
+      have he_link := Graph.exists_isLink_of_mem_edgeSet eT.property
+      ⟨eT.val, by
         obtain ⟨u, v, huv⟩ := he_link
-        obtain ⟨-, hu, hv⟩ := hφ ⟨e.1, heH⟩ u v huv
-        exact ⟨u, v, huv, e.2.2 hu, e.2.2 hv⟩⟩
+        obtain ⟨-, hu, hv⟩ := hφ ⟨e.val, heH⟩ u v huv
+        exact ⟨u, v, huv, e.property.2 hu, e.property.2 hv⟩⟩
     have hmap_inj : Function.Injective mapE := by
       intro e₁ e₂ hEq
-      have hval : (φ ⟨e₁.1, e₁.2.1⟩).1 = (φ ⟨e₂.1, e₂.2.1⟩).1 :=
-        congrArg (fun p : (T.induce X).edgeSet ↦ p.1) hEq
-      have hsub : (⟨e₁.1, e₁.2.1⟩ : E(H)) = ⟨e₂.1, e₂.2.1⟩ := φ.injective (Subtype.ext hval)
-      exact Subtype.ext (congrArg (fun p : E(H) ↦ p.1) hsub)
+      have hval : (φ ⟨e₁.val, e₁.property.1⟩).val = (φ ⟨e₂.val, e₂.property.1⟩).val :=
+        congrArg (fun p : (T.induce X).edgeSet ↦ p.val) hEq
+      have hsub : (⟨e₁.val, e₁.property.1⟩ : E(H)) = ⟨e₂.val, e₂.property.1⟩ :=
+          φ.injective (Subtype.ext hval)
+      exact Subtype.ext (congrArg (fun p : E(H) ↦ p.val) hsub)
     have hle_edges : (H.induce X).size ≤ (T.induce X).edgeSet.ncard := by
       rw [size_def, Set.ncard_def, Set.ncard_def]
       exact Nat.card_le_card_of_injective mapE hmap_inj
@@ -413,7 +421,7 @@ def edgeCliqueGraph (H : Hypergraph V) : Graph V (E(H) × Sym2 V) where
     exact (Sym2.eq_iff.mp hq).elim (fun ⟨h, _⟩ ↦ Or.inl h) (fun ⟨h, _⟩ ↦ Or.inr h)
   left_mem_of_isLink p _ _ := by
     rintro ⟨-, hu, -⟩
-    exact H.mem_vertexSet_of_mem_edgeSet p.1.2 hu
+    exact H.mem_vertexSet_of_mem_edgeSet p.1.property hu
 
 /-- The vertex set of `H.edgeCliqueGraph` equals `V(H)`. -/
 @[simp]
@@ -441,8 +449,8 @@ private lemma finite_edgeSet_edgeCliqueGraph {H : Hypergraph V} (hV : V(H).Finit
   have hsym_fin : symPairs.Finite := (hV.prod hV).image _
   have hsub : H.edgeCliqueGraph.edgeSet ⊆ (Set.univ : Set E(H)) ×ˢ symPairs := by
     rintro ⟨e, q⟩ ⟨u, v, -, hu, hv, rfl⟩
-    exact ⟨trivial, ⟨(u, v), ⟨H.mem_vertexSet_of_mem_edgeSet e.2 hu,
-      H.mem_vertexSet_of_mem_edgeSet e.2 hv⟩, rfl⟩⟩
+    exact ⟨trivial, ⟨(u, v), ⟨H.mem_vertexSet_of_mem_edgeSet e.property hu,
+      H.mem_vertexSet_of_mem_edgeSet e.property hv⟩, rfl⟩⟩
   exact ((Set.finite_univ).prod hsym_fin).subset hsub
 
 /-- **Existence of a rainbow spanning tree in `H.edgeCliqueGraph`**: every sparse hypertree `H`
@@ -577,9 +585,9 @@ private theorem shrinksTo_of_isRainbowSpanningTree {H : Hypergraph V} {β : Type
   have hET₀_fin : T₀.edgeSet.Finite := hT₀.isTree.finite_edgeSet
   have _ : Fintype T₀.edgeSet := hET₀_fin.fintype
   have _ : Fintype E(H) := hE.fintype
-  let f : T₀.edgeSet → E(H) := fun p ↦ c p.1
+  let f : T₀.edgeSet → E(H) := fun p ↦ c p.val
   have hf_inj : Function.Injective f :=
-    fun p₁ p₂ hEq ↦ Subtype.ext (hT₀.isRainbow.injOn p₁.2 p₂.2 hEq)
+    fun p₁ p₂ hEq ↦ Subtype.ext (hT₀.isRainbow.injOn p₁.property p₂.property hEq)
   have hVT₀_card : T₀.vertexSet.ncard = T₀.edgeSet.ncard + 1 :=
     hT₀.isTree.ncard_vertexSet_eq_ncard_edgeSet_add_one
   have hcard_eq : Fintype.card T₀.edgeSet = Fintype.card E(H) := by
@@ -593,8 +601,8 @@ private theorem shrinksTo_of_isRainbowSpanningTree {H : Hypergraph V} {β : Type
     ⟨hf_inj, hcard_eq⟩
   let φ : E(H) ≃ T₀.edgeSet := (Equiv.ofBijective f hf_bij).symm
   refine ⟨hT₀.vertexSet_eq.trans hV_eq, φ, fun e u v huv ↦ ?_⟩
-  have hc_eq : c (φ e).1 = e := (Equiv.ofBijective f hf_bij).apply_symm_apply e
-  simpa [hc_eq] using hlink (φ e).1 u v (huv.mono hT₀.le)
+  have hc_eq : c (φ e).val = e := (Equiv.ofBijective f hf_bij).apply_symm_apply e
+  simpa [hc_eq] using hlink (φ e).val u v (huv.mono hT₀.le)
 
 /-- **Lovász's Shrinking Theorem (forward direction)**: every sparse hypertree `H` shrinks to a
 canonical tree `T : Graph V (Sym2 V)`. -/
@@ -667,33 +675,33 @@ theorem _root_.SimpleGraph.toHypergraph_isSparseHypertree_iff_isTree {U : Type*}
           intro x y
           constructor
           · intro hadj
-            have hmem : ({x.1, y.1} : Set U) ∈ E(G.toHypergraph) :=
+            have hmem : ({x.val, y.val} : Set U) ∈ E(G.toHypergraph) :=
               SimpleGraph.pair_mem_toHypergraph_edgeSet_iff.mpr hadj
-            let eT := φ ⟨{x.1, y.1}, hmem⟩
-            obtain ⟨a, b, hab⟩ := Graph.exists_isLink_of_mem_edgeSet eT.2
-            obtain ⟨hne, ha, hb⟩ := hφ ⟨{x.1, y.1}, hmem⟩ a b hab
-            have hab_link : T.IsLink eT.1 x.1 y.1 := by
+            let eT := φ ⟨{x.val, y.val}, hmem⟩
+            obtain ⟨a, b, hab⟩ := Graph.exists_isLink_of_mem_edgeSet eT.property
+            obtain ⟨hne, ha, hb⟩ := hφ ⟨{x.val, y.val}, hmem⟩ a b hab
+            have hab_link : T.IsLink eT.val x.val y.val := by
               rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
               · exact (hne rfl).elim
               · exact hab
               · exact hab.symm
               · exact (hne rfl).elim
             exact (T.toSimpleGraph_adj x y).mpr
-              ⟨fun h ↦ hadj.ne (congrArg Subtype.val h), eT.1, hab_link⟩
+              ⟨fun h ↦ hadj.ne (congrArg Subtype.val h), eT.val, hab_link⟩
           · intro hadj
             obtain ⟨_, e, he⟩ := (T.toSimpleGraph_adj x y).mp hadj
             let eH := φ.symm ⟨e, he.edge_mem⟩
-            have hlink : T.IsLink (φ eH).1 x.1 y.1 := by simpa [eH] using he
-            obtain ⟨-, hx, hy⟩ := hφ eH x.1 y.1 hlink
-            obtain ⟨u, v, huv, he_eq⟩ := eH.2
+            have hlink : T.IsLink (φ eH).val x.val y.val := by simpa [eH] using he
+            obtain ⟨-, hx, hy⟩ := hφ eH x.val y.val hlink
+            obtain ⟨u, v, huv, he_eq⟩ := eH.property
             rw [he_eq] at hx hy
             simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
             rcases hx with hx | hx <;> rcases hy with hy | hy
             · exact (hadj.ne (Subtype.ext (hx.trans hy.symm))).elim
-            · change G.Adj x.1 y.1
+            · change G.Adj x.val y.val
               rw [hx, hy]
               exact huv
-            · change G.Adj x.1 y.1
+            · change G.Adj x.val y.val
               rw [hx, hy]
               exact huv.symm
             · exact (hadj.ne (Subtype.ext (hx.trans hy.symm))).elim }
@@ -701,17 +709,17 @@ theorem _root_.SimpleGraph.toHypergraph_isSparseHypertree_iff_isTree {U : Type*}
   · intro hG
     refine ⟨Graph.ofSimpleGraph G, ofSimpleGraph_isTree_iff.mpr hG, by simp, ?_⟩
     let mapEdge : E(G.toHypergraph) → (Graph.ofSimpleGraph G).edgeSet := fun e ↦
-      ⟨s(e.2.choose, e.2.choose_spec.choose), by
+      ⟨s(e.property.choose, e.property.choose_spec.choose), by
         simpa [Graph.edgeSet_ofSimpleGraph, SimpleGraph.mem_edgeSet] using
-          e.2.choose_spec.choose_spec.1⟩
+          e.property.choose_spec.choose_spec.1⟩
     have hbij : Function.Bijective mapEdge := by
       refine ⟨fun e₁ e₂ hEq ↦ Subtype.ext ?_, fun q ↦ ?_⟩
-      · have he₁ : (e₁ : Set U) = {e₁.2.choose, e₁.2.choose_spec.choose} :=
-          e₁.2.choose_spec.choose_spec.2
-        have he₂ : (e₂ : Set U) = {e₂.2.choose, e₂.2.choose_spec.choose} :=
-          e₂.2.choose_spec.choose_spec.2
-        have hq : s(e₁.2.choose, e₁.2.choose_spec.choose) =
-            s(e₂.2.choose, e₂.2.choose_spec.choose) := congrArg Subtype.val hEq
+      · have he₁ : (e₁ : Set U) = {e₁.property.choose, e₁.property.choose_spec.choose} :=
+          e₁.property.choose_spec.choose_spec.2
+        have he₂ : (e₂ : Set U) = {e₂.property.choose, e₂.property.choose_spec.choose} :=
+          e₂.property.choose_spec.choose_spec.2
+        have hq : s(e₁.property.choose, e₁.property.choose_spec.choose) =
+            s(e₂.property.choose, e₂.property.choose_spec.choose) := congrArg Subtype.val hEq
         rw [he₁, he₂]
         ext w
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
@@ -727,14 +735,15 @@ theorem _root_.SimpleGraph.toHypergraph_isSparseHypertree_iff_isTree {U : Type*}
         have huv : G.Adj u v := by simpa [Graph.edgeSet_ofSimpleGraph] using hq
         refine ⟨⟨{u, v}, SimpleGraph.pair_mem_toHypergraph_edgeSet_iff.mpr huv⟩, Subtype.ext ?_⟩
         set e : E(G.toHypergraph) := ⟨{u, v}, SimpleGraph.pair_mem_toHypergraph_edgeSet_iff.mpr huv⟩
-        have he_spec : ({u, v} : Set U) = {e.2.choose, e.2.choose_spec.choose} :=
-          e.2.choose_spec.choose_spec.2
-        have ha : e.2.choose ∈ ({u, v} : Set U) := he_spec.symm ▸ Set.mem_insert _ _
-        have hb : e.2.choose_spec.choose ∈ ({u, v} : Set U) :=
+        have he_spec : ({u, v} : Set U) = {e.property.choose, e.property.choose_spec.choose} :=
+          e.property.choose_spec.choose_spec.2
+        have ha : e.property.choose ∈ ({u, v} : Set U) := he_spec.symm ▸ Set.mem_insert _ _
+        have hb : e.property.choose_spec.choose ∈ ({u, v} : Set U) :=
           he_spec.symm ▸ Set.mem_insert_of_mem _ (Set.mem_singleton _)
-        have hab_ne : e.2.choose ≠ e.2.choose_spec.choose := e.2.choose_spec.choose_spec.1.ne
+        have hab_ne : e.property.choose ≠ e.property.choose_spec.choose :=
+            e.property.choose_spec.choose_spec.1.ne
         rw [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
-        change s(e.2.choose, e.2.choose_spec.choose) = s(u, v)
+        change s(e.property.choose, e.property.choose_spec.choose) = s(u, v)
         rcases ha with h1 | h1 <;> rcases hb with h2 | h2
         · exact absurd (h1.trans h2.symm) hab_ne
         · exact Sym2.eq_iff.mpr (Or.inl ⟨h1, h2⟩)
@@ -743,8 +752,8 @@ theorem _root_.SimpleGraph.toHypergraph_isSparseHypertree_iff_isTree {U : Type*}
     refine ⟨Equiv.ofBijective mapEdge hbij, fun e x y hlink ↦ ?_⟩
     rw [Equiv.ofBijective_apply] at hlink
     simp only [Graph.ofSimpleGraph_isLink] at hlink
-    have hspec := e.2.choose_spec.choose_spec
-    have hxy : s(x, y) = s(e.2.choose, e.2.choose_spec.choose) := hlink.1.symm
+    have hspec := e.property.choose_spec.choose_spec
+    have hxy : s(x, y) = s(e.property.choose, e.property.choose_spec.choose) := hlink.1.symm
     have hne : x ≠ y := fun h ↦ by
       subst h
       simp only [Sym2.eq_iff] at hxy
@@ -811,7 +820,7 @@ def Orientation.starGraph {H : Hypergraph V} (o : H.Orientation) : Graph V (E(H)
   left_mem_of_isLink p _ _ := by
     rintro ⟨hw, -, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩
     · exact o.head_mem_vertexSet p.1
-    · exact H.mem_vertexSet_of_mem_edgeSet p.1.2 hw
+    · exact H.mem_vertexSet_of_mem_edgeSet p.1.property hw
 
 /-- The vertex set of `o.starGraph` equals `V(H)`. -/
 @[simp]
@@ -840,7 +849,7 @@ private lemma finite_edgeSet_starGraph {H : Hypergraph V} (hV : V(H).Finite)
   have _ : Finite E(H) := hE_fin.to_subtype
   have hsub : o.starGraph.edgeSet ⊆ (Set.univ : Set E(H)) ×ˢ V(H) := by
     rintro ⟨e, w⟩ ⟨_, _, hw, -⟩
-    exact ⟨trivial, H.mem_vertexSet_of_mem_edgeSet e.2 hw⟩
+    exact ⟨trivial, H.mem_vertexSet_of_mem_edgeSet e.property hw⟩
   exact ((Set.finite_univ).prod hV).subset hsub
 
 private lemma reachable_restrict_edgeCliqueGraph_iff {H : Hypergraph V} (e : E(H)) (x y : V) :
@@ -864,7 +873,7 @@ private lemma reachable_restrict_edgeCliqueGraph_iff {H : Hypergraph V} (e : E(H
         · exact absurd hux hne_uv
         · exact Or.inr ⟨hux, hu, hv⟩
       · by_cases huz : u = z
-        · exact Or.inl ⟨huz, H.mem_vertexSet_of_mem_edgeSet q.1.2 hu⟩
+        · exact Or.inl ⟨huz, H.mem_vertexSet_of_mem_edgeSet q.1.property hu⟩
         · exact Or.inr ⟨huz, hu, hz⟩
   · rintro (⟨rfl, hx⟩ | ⟨hne, hx, hy⟩)
     · exact Graph.Reachable.refl (by simpa [edgeCliqueGraph_vertexSet] using hx)
@@ -893,10 +902,10 @@ private lemma reachable_restrict_starGraph_iff {H : Hypergraph V} (o : H.Orienta
         huv.elim (fun h ↦ h.2 ▸ hw) (fun h ↦ h.2 ▸ o.head_mem q.1)
       rcases ih hq.right_mem with ⟨rfl, -⟩ | ⟨_, -, hz⟩
       · by_cases huv_ne : u = v
-        · exact Or.inl ⟨huv_ne, H.mem_vertexSet_of_mem_edgeSet q.1.2 hu⟩
+        · exact Or.inl ⟨huv_ne, H.mem_vertexSet_of_mem_edgeSet q.1.property hu⟩
         · exact Or.inr ⟨huv_ne, hu, hv⟩
       · by_cases huz : u = z
-        · exact Or.inl ⟨huz, H.mem_vertexSet_of_mem_edgeSet q.1.2 hu⟩
+        · exact Or.inl ⟨huz, H.mem_vertexSet_of_mem_edgeSet q.1.property hu⟩
         · exact Or.inr ⟨huz, hu, hz⟩
   · rintro (⟨rfl, hx⟩ | ⟨hne, hx, hy⟩)
     · exact Graph.Reachable.refl (by simpa [Orientation.starGraph_vertexSet] using hx)
@@ -950,9 +959,9 @@ theorem Orientation.exists_shrinking_tree_indegree_le {H : Hypergraph V}
     intro v _
     have _ : Fintype T₀.edgeSet := Fintype.ofFinite T₀.edgeSet
     have _ : Fintype E(H) := hE.fintype
-    let f : T₀.edgeSet → E(H) := fun p ↦ o.starColor p.1
+    let f : T₀.edgeSet → E(H) := fun p ↦ o.starColor p.val
     have hf_inj : Function.Injective f :=
-      fun p₁ p₂ hEq ↦ Subtype.ext (hT₀.isRainbow.injOn p₁.2 p₂.2 hEq)
+      fun p₁ p₂ hEq ↦ Subtype.ext (hT₀.isRainbow.injOn p₁.property p₂.property hEq)
     have hVT₀_card : T₀.vertexSet.ncard = T₀.edgeSet.ncard + 1 := by
       have _ : Finite T₀.vertexSet :=
         ((hT₀.vertexSet_eq.trans o.starGraph_vertexSet) ▸ hV).to_subtype
@@ -969,20 +978,20 @@ theorem Orientation.exists_shrinking_tree_indegree_le {H : Hypergraph V}
       ⟨hf_inj, hcard_eq⟩
     let φ : E(H) ≃ T₀.edgeSet := (Equiv.ofBijective f hf_bij).symm
     let incMap : {e : E(H) | o.head e = v} → T₀.incidenceSet v := fun e ↦
-      have hc_eq : (φ e.1).1.1 = e.1 := (Equiv.ofBijective f hf_bij).apply_symm_apply e.1
-      have hlink₀ := Graph.exists_isLink_of_mem_edgeSet (φ e.1).2
-      ⟨(φ e.1).1, by
+      have hc_eq : (φ e.val).val.1 = e.val := (Equiv.ofBijective f hf_bij).apply_symm_apply e.val
+      have hlink₀ := Graph.exists_isLink_of_mem_edgeSet (φ e.val).property
+      ⟨(φ e.val).val, by
         obtain ⟨x, y, hxy⟩ := hlink₀
-        have hstar : o.starGraph.IsLink (φ e.1).1 x y := hxy.mono hT₀.le
+        have hstar : o.starGraph.IsLink (φ e.val).val x y := hxy.mono hT₀.le
         rw [Orientation.starGraph_isLink, hc_eq] at hstar
         rcases hstar.2.2 with ⟨rfl, _⟩ | ⟨_, rfl⟩
-        · rw [e.2] at hxy
+        · rw [e.property] at hxy
           exact hxy.inc_left
-        · rw [e.2] at hxy
+        · rw [e.property] at hxy
           exact hxy.inc_right⟩
     have hinc_inj : Function.Injective incMap := fun e₁ e₂ hEq ↦ by
-      have hφ_eq : φ e₁.1 = φ e₂.1 :=
-        Subtype.ext (congrArg (fun p : T₀.incidenceSet v ↦ p.1) hEq)
+      have hφ_eq : φ e₁.val = φ e₂.val :=
+        Subtype.ext (congrArg (fun p : T₀.incidenceSet v ↦ p.val) hEq)
       exact Subtype.ext (φ.injective hφ_eq)
     have hle_inc : {e : E(H) | o.head e = v}.ncard ≤ (T₀.incidenceSet v).ncard := by
       have _ : Finite (T₀.incidenceSet v) := (T₀.finite_incidenceSet v).to_subtype
@@ -1204,7 +1213,7 @@ private lemma finFiveWitness_shrinksTo :
       ⟨s(2, 4), hET_eq ▸ Or.inr (Or.inr (Or.inr rfl))⟩
   have hedge_bij : Function.Bijective edgeFun := by
     refine ⟨fun ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hEq ↦ Subtype.ext ?_, fun ⟨q, hq⟩ ↦ ?_⟩
-    · have hval : (edgeFun ⟨e₁, he₁⟩).1 = (edgeFun ⟨e₂, he₂⟩).1 := congrArg Subtype.val hEq
+    · have hval : (edgeFun ⟨e₁, he₁⟩).val = (edgeFun ⟨e₂, he₂⟩).val := congrArg Subtype.val hEq
       rcases he₁ with rfl | rfl | rfl | rfl <;> rcases he₂ with rfl | rfl | rfl | rfl <;>
         simp [edgeFun, finFiveE1, finFiveE2, finFiveE3, finFiveE4] at hval ⊢
     · rw [hET_eq] at hq

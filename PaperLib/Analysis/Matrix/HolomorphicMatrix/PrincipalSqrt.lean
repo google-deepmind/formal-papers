@@ -84,6 +84,9 @@ When `spectrum ℂ A ⊆ Complex.slitPlane`, we establish:
   DOI: `10.1137/1.9780898717778`.
 * R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991.
   DOI: `10.1017/cbo9780511840371`.
+* Li Zhu, Keqi Ye, Yuelin Zhao, Feng Wu, Jiqiang Hu, et al., *A new stable and avoiding
+  inversion iteration for computing matrix square root*, arXiv:2206.10346 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

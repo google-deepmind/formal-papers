@@ -19,6 +19,11 @@ projections from two-sided Markov shifts, and one-sided / two-sided symbolic $\r
   `not_isOneSidedMarkovAdmissible_const_zero_swapRel`.
 - Symbolic Hölder: `OneSidedAgreesUpTo`, `oneSidedHolderNorm`, `IsOneSidedHolder`,
   `TwoSidedAgreesUpTo`, `twoSidedHolderNorm`, `IsTwoSidedHolder`.
+
+## References
+
+* Alejandro Rodriguez Sponheimer, *A Recurrence-type Strong Borel--Cantelli Lemma for Axiom A
+  Diffeomorphisms*, arXiv:2307.12928 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -370,54 +375,55 @@ abbrev OneSidedMarkovSpace (T : A → A → Prop) : Type _ := ↥(oneSidedMarkov
 
 /-- The one-sided left shift $\sigma_T^+(x)_n = x_{n+1}$ on `Dynamics.OneSidedMarkovSpace T`. -/
 def oneSidedMarkovShift (T : A → A → Prop) (x : OneSidedMarkovSpace T) : OneSidedMarkovSpace T :=
-  ⟨fun n ↦ x.1 (n + 1), fun n ↦ x.2 (n + 1)⟩
+  ⟨fun n ↦ x.val (n + 1), fun n ↦ x.property (n + 1)⟩
 
 lemma oneSidedMarkovShift_def (T : A → A → Prop) (x : OneSidedMarkovSpace T) :
-    oneSidedMarkovShift T x = ⟨fun n ↦ x.1 (n + 1), fun n ↦ x.2 (n + 1)⟩ := rfl
+    oneSidedMarkovShift T x = ⟨fun n ↦ x.val (n + 1), fun n ↦ x.property (n + 1)⟩ := rfl
 
 @[simp, grind =] lemma oneSidedMarkovShift_val_apply (T : A → A → Prop)
-    (x : OneSidedMarkovSpace T) (n : ℕ) : (oneSidedMarkovShift T x).1 n = x.1 (n + 1) := rfl
+    (x : OneSidedMarkovSpace T) (n : ℕ) : (oneSidedMarkovShift T x).val n = x.val (n + 1) := rfl
 
 @[simp, grind =] lemma oneSidedMarkovShift_iterate_val_apply (T : A → A → Prop) (m : ℕ)
-    (x : OneSidedMarkovSpace T) (n : ℕ) : ((oneSidedMarkovShift T)^[m] x).1 n = x.1 (n + m) := by
+    (x : OneSidedMarkovSpace T) (n : ℕ) : ((oneSidedMarkovShift T)^[m] x).val n =
+        x.val (n + m) := by
   induction m generalizing x n with
-  | zero => rfl | succ m ih => rw [Function.iterate_succ_apply, ih]; exact congrArg x.1 (by omega)
+  | zero => rfl | succ m ih => rw [Function.iterate_succ_apply, ih]; exact congrArg x.val (by omega)
 section Cons
 variable {T : A → A → Prop}
 /-- Prepend a symbol $a \in A$ to $x \in \Sigma_T^+$ given $T(a, x_0)$. -/
-def oneSidedMarkovCons (a : A) (x : OneSidedMarkovSpace T) (h : T a (x.1 0)) :
+def oneSidedMarkovCons (a : A) (x : OneSidedMarkovSpace T) (h : T a (x.val 0)) :
     OneSidedMarkovSpace T :=
-  ⟨fun n ↦ Nat.casesOn n a fun k ↦ x.1 k,
-    fun n ↦ by cases n with | zero => exact h | succ k => exact x.2 k⟩
+  ⟨fun n ↦ Nat.casesOn n a fun k ↦ x.val k,
+    fun n ↦ by cases n with | zero => exact h | succ k => exact x.property k⟩
 
-lemma oneSidedMarkovCons_def (a : A) (x : OneSidedMarkovSpace T) (h : T a (x.1 0)) :
-    oneSidedMarkovCons a x h = ⟨fun n ↦ Nat.casesOn n a fun k ↦ x.1 k,
-      fun n ↦ by cases n with | zero => exact h | succ k => exact x.2 k⟩ := rfl
+lemma oneSidedMarkovCons_def (a : A) (x : OneSidedMarkovSpace T) (h : T a (x.val 0)) :
+    oneSidedMarkovCons a x h = ⟨fun n ↦ Nat.casesOn n a fun k ↦ x.val k,
+      fun n ↦ by cases n with | zero => exact h | succ k => exact x.property k⟩ := rfl
 
 @[simp, grind =] lemma oneSidedMarkovCons_val_zero (a : A) (x : OneSidedMarkovSpace T)
-    (h : T a (x.1 0)) : (oneSidedMarkovCons a x h).1 0 = a := rfl
+    (h : T a (x.val 0)) : (oneSidedMarkovCons a x h).val 0 = a := rfl
 
 @[simp, grind =] lemma oneSidedMarkovCons_val_succ (a : A) (x : OneSidedMarkovSpace T)
-    (h : T a (x.1 0)) (n : ℕ) : (oneSidedMarkovCons a x h).1 (n + 1) = x.1 n := rfl
+    (h : T a (x.val 0)) (n : ℕ) : (oneSidedMarkovCons a x h).val (n + 1) = x.val n := rfl
 
 @[simp, grind =] lemma oneSidedMarkovShift_oneSidedMarkovCons (a : A) (x : OneSidedMarkovSpace T)
-    (h : T a (x.1 0)) : oneSidedMarkovShift T (oneSidedMarkovCons a x h) = x :=
+    (h : T a (x.val 0)) : oneSidedMarkovShift T (oneSidedMarkovCons a x h) = x :=
   Subtype.ext (funext fun _ ↦ rfl)
 
 @[simp] lemma oneSidedMarkovCons_oneSidedMarkovShift (x : OneSidedMarkovSpace T) :
-    oneSidedMarkovCons (x.1 0) (oneSidedMarkovShift T x) (x.2 0) = x :=
+    oneSidedMarkovCons (x.val 0) (oneSidedMarkovShift T x) (x.property 0) = x :=
   Subtype.ext (funext fun n ↦ by cases n <;> rfl)
 end Cons
 /-- Canonical future projection $\pi_+ : \Sigma_T \to \Sigma_T^+$. -/
 def twoSidedToOneSided (T : A → A → Prop) (ω : TwoSidedMarkovSpace T) : OneSidedMarkovSpace T :=
-  ⟨fun n ↦ ω.1 (n : ℤ), fun n ↦ by simpa [Int.natCast_succ] using ω.2 (n : ℤ)⟩
+  ⟨fun n ↦ ω.val (n : ℤ), fun n ↦ by simpa [Int.natCast_succ] using ω.property (n : ℤ)⟩
 
 lemma twoSidedToOneSided_def (T : A → A → Prop) (ω : TwoSidedMarkovSpace T) :
     twoSidedToOneSided T ω =
-      ⟨fun n ↦ ω.1 (n : ℤ), fun n ↦ by simpa [Int.natCast_succ] using ω.2 (n : ℤ)⟩ := rfl
+      ⟨fun n ↦ ω.val (n : ℤ), fun n ↦ by simpa [Int.natCast_succ] using ω.property (n : ℤ)⟩ := rfl
 
 @[simp, grind =] lemma twoSidedToOneSided_val_apply (T : A → A → Prop)
-    (ω : TwoSidedMarkovSpace T) (n : ℕ) : (twoSidedToOneSided T ω).1 n = ω.1 (n : ℤ) := rfl
+    (ω : TwoSidedMarkovSpace T) (n : ℕ) : (twoSidedToOneSided T ω).val n = ω.val (n : ℤ) := rfl
 
 /-- Shift semiconjugacy $\pi_+(\sigma_T(\omega)) = \sigma_T^+(\pi_+(\omega))$. -/
 @[simp] theorem twoSidedToOneSided_twoSidedMarkovShift [TopologicalSpace A] (T : A → A → Prop)
@@ -441,18 +447,18 @@ instance instCompactSpaceOneSidedMarkovSpace [Finite A] [TopologicalSpace A] [Di
 theorem continuous_oneSidedMarkovShift [TopologicalSpace A] (T : A → A → Prop) :
     Continuous (oneSidedMarkovShift T) :=
   continuous_induced_rng.mpr (continuous_pi fun n ↦
-    (continuous_apply (n + 1)).comp continuous_subtype_val)
+    (continuous_apply (n + 1)).comp continuous_subtypeVal)
 
 /-- Continuity of the future projection `Dynamics.twoSidedToOneSided T`. -/
 theorem continuous_twoSidedToOneSided [TopologicalSpace A] (T : A → A → Prop) :
     Continuous (twoSidedToOneSided T) :=
   continuous_induced_rng.mpr (continuous_pi fun n : ℕ ↦
-    (continuous_apply (n : ℤ)).comp continuous_subtype_val)
+    (continuous_apply (n : ℤ)).comp continuous_subtypeVal)
 
 /-- Measurability of the $n$-th coordinate map on `Dynamics.OneSidedMarkovSpace T`. -/
 theorem measurable_val_apply_oneSided [MeasurableSpace A] (T : A → A → Prop) (n : ℕ) :
-    Measurable fun x : OneSidedMarkovSpace T ↦ x.1 n :=
-  (measurable_pi_apply n).comp measurable_subtype_coe
+    Measurable fun x : OneSidedMarkovSpace T ↦ x.val n :=
+  (measurable_pi_apply n).comp measurable_subtypeVal
 
 /-- Measurability of `Dynamics.oneSidedMarkovShift T`. -/
 theorem measurable_oneSidedMarkovShift [MeasurableSpace A] (T : A → A → Prop) :
@@ -461,8 +467,8 @@ theorem measurable_oneSidedMarkovShift [MeasurableSpace A] (T : A → A → Prop
 
 /-- Measurability of the $k$-th coordinate map on `Dynamics.TwoSidedMarkovSpace T`. -/
 theorem measurable_val_apply_twoSided [MeasurableSpace A] (T : A → A → Prop) (k : ℤ) :
-    Measurable fun ω : TwoSidedMarkovSpace T ↦ ω.1 k :=
-  (measurable_pi_apply k).comp measurable_subtype_coe
+    Measurable fun ω : TwoSidedMarkovSpace T ↦ ω.val k :=
+  (measurable_pi_apply k).comp measurable_subtypeVal
 
 /-- Measurability of `Dynamics.twoSidedMarkovShift T`. -/
 theorem measurable_twoSidedMarkovShift [TopologicalSpace A] [MeasurableSpace A]
@@ -533,7 +539,7 @@ def constOneSidedFull (a : A) : OneSidedMarkovSpace (FullRel A) := ⟨fun _ ↦ 
 lemma constOneSidedFull_def (a : A) : constOneSidedFull a = ⟨fun _ ↦ a, fun _ ↦ trivial⟩ := rfl
 
 @[simp, grind =] lemma constOneSidedFull_val_apply (a : A) (n : ℕ) :
-    (constOneSidedFull a).1 n = a := rfl
+    (constOneSidedFull a).val n = a := rfl
 
 /-- Constant two-sided sequence $k \mapsto a$ in `Dynamics.TwoSidedMarkovSpace (FullRel A)`. -/
 def constTwoSidedFull (a : A) : TwoSidedMarkovSpace (FullRel A) := ⟨fun _ ↦ a, fun _ ↦ trivial⟩
@@ -541,17 +547,17 @@ def constTwoSidedFull (a : A) : TwoSidedMarkovSpace (FullRel A) := ⟨fun _ ↦ 
 lemma constTwoSidedFull_def (a : A) : constTwoSidedFull a = ⟨fun _ ↦ a, fun _ ↦ trivial⟩ := rfl
 
 @[simp, grind =] lemma constTwoSidedFull_val_apply (a : A) (k : ℤ) :
-    (constTwoSidedFull a).1 k = a := rfl
+    (constTwoSidedFull a).val k = a := rfl
 
 /-- Over a nontrivial alphabet, the full one-sided shift is nontrivial. -/
 instance instNontrivialOneSidedMarkovSpaceFull [Nontrivial A] :
     Nontrivial (OneSidedMarkovSpace (FullRel A)) := let ⟨a, b, hab⟩ := exists_pair_ne A
-  ⟨constOneSidedFull a, constOneSidedFull b, fun h ↦ hab (congrArg (fun x ↦ x.1 0) h)⟩
+  ⟨constOneSidedFull a, constOneSidedFull b, fun h ↦ hab (congrArg (fun x ↦ x.val 0) h)⟩
 
 /-- Over a nontrivial alphabet, the full two-sided shift is nontrivial. -/
 instance instNontrivialTwoSidedMarkovSpaceFull [Nontrivial A] :
     Nontrivial (TwoSidedMarkovSpace (FullRel A)) := let ⟨a, b, hab⟩ := exists_pair_ne A
-  ⟨constTwoSidedFull a, constTwoSidedFull b, fun h ↦ hab (congrArg (fun ω ↦ ω.1 0) h)⟩
+  ⟨constTwoSidedFull a, constTwoSidedFull b, fun h ↦ hab (congrArg (fun ω ↦ ω.val 0) h)⟩
 end OneSidedMarkovShifts
 
 section GenericSymbolicHelpers
@@ -750,13 +756,13 @@ variable {A : Type*} {T : A → A → Prop} {ρ ρ₁ ρ₂ : ℝ} {f g : OneSid
 
 /-- One-sided cylinder agreement $x_k = y_k$ for all $k < n$. -/
 def OneSidedAgreesUpTo (n : ℕ) (x y : OneSidedMarkovSpace T) : Prop :=
-  ∀ k : ℕ, k < n → x.1 k = y.1 k
+  ∀ k : ℕ, k < n → x.val k = y.val k
 
 lemma oneSidedAgreesUpTo_def (n : ℕ) (x y : OneSidedMarkovSpace T) :
-    OneSidedAgreesUpTo n x y = ∀ k : ℕ, k < n → x.1 k = y.1 k := rfl
+    OneSidedAgreesUpTo n x y = ∀ k : ℕ, k < n → x.val k = y.val k := rfl
 
 @[simp, grind =] lemma oneSidedAgreesUpTo_iff {n : ℕ} {x y : OneSidedMarkovSpace T} :
-    OneSidedAgreesUpTo n x y ↔ ∀ k : ℕ, k < n → x.1 k = y.1 k := Iff.rfl
+    OneSidedAgreesUpTo n x y ↔ ∀ k : ℕ, k < n → x.val k = y.val k := Iff.rfl
 
 /-- Uniform supremum norm $\|f\|_\infty = \sup_x |f(x)|$ on `OneSidedMarkovSpace T`. -/
 noncomputable def oneSidedSupNorm (f : OneSidedMarkovSpace T → ℝ) : ℝ := sSup (range fun x ↦ |f x|)
@@ -887,16 +893,16 @@ lemma oneSidedHolderNorm_anti (hρ : ρ₁ ≤ ρ₂) (hf : IsOneSidedHolder ρ�
 theorem IsOneSidedHolder.continuous [TopologicalSpace A] [DiscreteTopology A]
     (hf : IsOneSidedHolder ρ f) (hρ1 : ρ < 1) : Continuous f :=
   sym_continuous hf hρ1 fun x₀ N ↦ Filter.mem_of_superset
-    ((isOpen_iInter_of_finite fun k : Fin N ↦ ((continuous_apply k.1).comp continuous_subtype_val :
-      Continuous fun x : OneSidedMarkovSpace T ↦ x.1 k.1).isOpen_preimage {x₀.1 k.1}
+    ((isOpen_iInter_of_finite fun k : Fin N ↦ ((continuous_apply k.val).comp continuous_subtypeVal :
+      Continuous fun x : OneSidedMarkovSpace T ↦ x.val k.val).isOpen_preimage {x₀.val k.val}
         (isOpen_discrete _)).mem_nhds (mem_iInter.mpr fun _ ↦ rfl))
     fun _ hx k hk ↦ mem_iInter.mp hx ⟨k, hk⟩
 
 /-- Measurability of one-sided $\rho$-Hölder functions ($\rho < 1$) over finite $A$. -/
 theorem IsOneSidedHolder.measurable [Finite A] [MeasurableSpace A] [MeasurableSingletonClass A]
     (hf : IsOneSidedHolder ρ f) (hρ1 : ρ < 1) : Measurable f :=
-  sym_measurable hf hρ1 Fin (fun _ x k ↦ x.1 k.1)
-    (fun _ ↦ Measurable.of_eval fun k ↦ measurable_val_apply_oneSided T k.1)
+  sym_measurable hf hρ1 Fin (fun _ x k ↦ x.val k.val)
+    (fun _ ↦ Measurable.of_eval fun k ↦ measurable_val_apply_oneSided T k.val)
     (fun _ _ _ h k hk ↦ congrFun h ⟨k, hk⟩)
 
 /-- Integrability of one-sided $\rho$-Hölder functions ($\rho < 1$) for finite measures. -/
@@ -919,15 +925,17 @@ theorem exists_pos_le_of_isOneSidedHolder [Finite A] {h : OneSidedMarkovSpace T 
 
 /-- Every finite cylinder indicator on `OneSidedMarkovSpace T` is $\rho$-Hölder for $\rho > 0$. -/
 theorem isOneSidedHolder_indicator_cylinder (hρ : 0 < ρ) {N : ℕ} (w : Fin N → A) :
-    IsOneSidedHolder (T := T) ρ (Set.indicator {x | ∀ k : Fin N, x.1 k.1 = w k} (fun _ ↦ 1)) := by
-  set s : Set (OneSidedMarkovSpace T) := {x | ∀ k : Fin N, x.1 k.1 = w k}
+    IsOneSidedHolder (T :=
+        T) ρ (Set.indicator {x | ∀ k : Fin N, x.val k.val = w k} (fun _ ↦ 1)) := by
+  set s : Set (OneSidedMarkovSpace T) := {x | ∀ k : Fin N, x.val k.val = w k}
   set f : OneSidedMarkovSpace T → ℝ := s.indicator (fun _ ↦ 1)
   have hsup : BddAbove (range fun x ↦ |f x|) :=
     ⟨1, by rintro _ ⟨x, rfl⟩; by_cases hx : x ∈ s <;> simp [f, hx]⟩
   refine ⟨hρ, hsup, ⟨2 * oneSidedSupNorm f / min 1 (ρ ^ N), ?_⟩⟩
   rintro _ ⟨n, rfl⟩; dsimp only; by_cases hn : N ≤ n
   · have hvar0 : oneSidedVar n f = 0 := le_antisymm (symVar_le le_rfl fun x y hxy ↦ by
-      have hiff : x ∈ s ↔ y ∈ s := forall_congr' fun k ↦ by rw [hxy k.1 (lt_of_lt_of_le k.2 hn)]
+      have hiff : x ∈ s ↔ y ∈ s :=
+          forall_congr' fun k ↦ by rw [hxy k.val (lt_of_lt_of_le k.isLt hn)]
       by_cases hx : x ∈ s <;> simp [f, hx, hiff.mp, mt hiff.mpr]) (oneSidedVar_nonneg n f)
     rw [hvar0, zero_div]
     exact div_nonneg (mul_nonneg zero_le_two (oneSidedSupNorm_nonneg f))
@@ -944,13 +952,13 @@ variable {A : Type*} {T : A → A → Prop} {ρ ρ₁ ρ₂ : ℝ} {f g : TwoSid
 
 /-- Symmetric cylinder agreement $\omega_1(k) = \omega_2(k)$ for all $|k| \le n$. -/
 def TwoSidedAgreesUpTo (n : ℕ) (ω₁ ω₂ : TwoSidedMarkovSpace T) : Prop :=
-  ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.1 k = ω₂.1 k
+  ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.val k = ω₂.val k
 
 lemma twoSidedAgreesUpTo_def (n : ℕ) (ω₁ ω₂ : TwoSidedMarkovSpace T) :
-    TwoSidedAgreesUpTo n ω₁ ω₂ = ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.1 k = ω₂.1 k := rfl
+    TwoSidedAgreesUpTo n ω₁ ω₂ = ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.val k = ω₂.val k := rfl
 
 @[simp, grind =] lemma twoSidedAgreesUpTo_iff {n : ℕ} {ω₁ ω₂ : TwoSidedMarkovSpace T} :
-    TwoSidedAgreesUpTo n ω₁ ω₂ ↔ ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.1 k = ω₂.1 k := Iff.rfl
+    TwoSidedAgreesUpTo n ω₁ ω₂ ↔ ∀ k : ℤ, |k| ≤ (n : ℤ) → ω₁.val k = ω₂.val k := Iff.rfl
 
 /-- Symmetric agreement up to $n$ implies one-sided agreement up to $n$ under $\pi_+$. -/
 theorem agreesUpTo_twoSidedToOneSided {n : ℕ} {ω₁ ω₂ : TwoSidedMarkovSpace T}
@@ -1112,19 +1120,19 @@ theorem IsTwoSidedHolder.continuous [TopologicalSpace A] [DiscreteTopology A]
     (hf : IsTwoSidedHolder ρ f) (hρ1 : ρ < 1) : Continuous f :=
   sym_continuous hf hρ1 fun ω₀ N ↦ Filter.mem_of_superset
     ((isOpen_biInter_finset fun k (_ : k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ)) ↦
-      ((continuous_apply k).comp continuous_subtype_val :
-        Continuous fun ω : TwoSidedMarkovSpace T ↦ ω.1 k).isOpen_preimage {ω₀.1 k}
+      ((continuous_apply k).comp continuous_subtypeVal :
+        Continuous fun ω : TwoSidedMarkovSpace T ↦ ω.val k).isOpen_preimage {ω₀.val k}
           (isOpen_discrete _)).mem_nhds (mem_iInter₂.mpr fun _ _ ↦ rfl))
     fun _ hω k hk ↦ mem_iInter₂.mp hω k (Finset.mem_Icc.mpr (abs_le.mp hk))
 
 /-- Measurability of two-sided $\rho$-Hölder functions ($\rho < 1$) over finite $A$. -/
 theorem IsTwoSidedHolder.measurable [Finite A] [MeasurableSpace A] [MeasurableSingletonClass A]
     (hf : IsTwoSidedHolder ρ f) (hρ1 : ρ < 1) : Measurable f :=
-  sym_measurable hf hρ1 (fun N ↦ Fin (2 * N + 1)) (fun N ω j ↦ ω.1 (-(N : ℤ) + (j.1 : ℤ)))
-    (fun N ↦ Measurable.of_eval fun j ↦ measurable_val_apply_twoSided T (-(N : ℤ) + (j.1 : ℤ)))
+  sym_measurable hf hρ1 (fun N ↦ Fin (2 * N + 1)) (fun N ω j ↦ ω.val (-(N : ℤ) + (j.val : ℤ)))
+    (fun N ↦ Measurable.of_eval fun j ↦ measurable_val_apply_twoSided T (-(N : ℤ) + (j.val : ℤ)))
     (fun N _ _ h k hk ↦ by
       have := abs_le.mp hk; let j : Fin (2 * N + 1) := ⟨(k + (N : ℤ)).toNat, by omega⟩
-      simpa only [show -(N : ℤ) + (j.1 : ℤ) = k by dsimp [j]; omega] using congrFun h j)
+      simpa only [show -(N : ℤ) + (j.val : ℤ) = k by dsimp [j]; omega] using congrFun h j)
 
 /-- Integrability of two-sided $\rho$-Hölder functions ($\rho < 1$) for finite measures. -/
 theorem IsTwoSidedHolder.integrable [Finite A] [MeasurableSpace A] [MeasurableSingletonClass A]
@@ -1139,7 +1147,7 @@ section SymbolicHolderWitnesses
 theorem exists_nontrivial_isOneSidedHolder :
     ∃ f : OneSidedMarkovSpace (FullRel (Fin 2)) → ℝ,
       (∃ x y, f x ≠ f y) ∧ IsOneSidedHolder (1 / 2) f :=
-  ⟨Set.indicator {x | ∀ k : Fin 1, x.1 k.1 = 0} (fun _ ↦ 1),
+  ⟨Set.indicator {x | ∀ k : Fin 1, x.val k.val = 0} (fun _ ↦ 1),
     ⟨constOneSidedFull 0, constOneSidedFull 1, by
       rw [indicator_of_mem (fun _ ↦ rfl), indicator_of_notMem (by simp)]; exact one_ne_zero⟩,
     isOneSidedHolder_indicator_cylinder (by norm_num) (fun _ : Fin 1 ↦ (0 : Fin 2))⟩
@@ -1157,7 +1165,7 @@ theorem exists_nontrivial_not_isOneSidedHolder :
 theorem exists_nontrivial_isTwoSidedHolder :
     ∃ f : TwoSidedMarkovSpace (FullRel (Fin 2)) → ℝ,
       (∃ ω₁ ω₂, f ω₁ ≠ f ω₂) ∧ IsTwoSidedHolder (1 / 2) f :=
-  ⟨fun ω ↦ Set.indicator {x : OneSidedMarkovSpace (FullRel (Fin 2)) | ∀ k : Fin 1, x.1 k.1 = 0}
+  ⟨fun ω ↦ Set.indicator {x : OneSidedMarkovSpace (FullRel (Fin 2)) | ∀ k : Fin 1, x.val k.val = 0}
       (fun _ ↦ 1) (twoSidedToOneSided (FullRel (Fin 2)) ω),
     ⟨constTwoSidedFull 0, constTwoSidedFull 1, by
       dsimp only; rw [indicator_of_mem (fun _ ↦ rfl), indicator_of_notMem (by simp)]; norm_num⟩,

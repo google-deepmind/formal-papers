@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Stirling Bounds and Log-Gamma Remainder Kernel
@@ -413,6 +414,15 @@ theorem integral_sq_mul_exp_neg_Ioi_tail {c R : ℝ} (hc : 0 < c) (hR : 0 ≤ R)
 
 /-! ### 2. Explicit Stirling bounds on `Γ(1/4 + i y)` and the log-Gamma remainder -/
 
+private theorem abs_log_norm_Gamma_sub_stirling_le_of_re_pos {z : ℂ} (hz : 0 < z.re) :
+    |Real.log ‖Complex.Gamma z‖ -
+      ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * π) / 2)| ≤
+      1 / (6 * ‖z‖) := by
+  have hz0 : z ≠ 0 := Complex.slitPlane_ne_zero (Or.inl hz)
+  rw [← TauCeti.stirlingRemainder_re (Or.inl hz)]
+  exact (Complex.abs_re_le_norm _).trans
+    (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz.le hz0).le
+
 /-- Stirling lower bound `t ^ (-1/4) * exp (-(π / 4) * t) ≤ ‖Γ(1/4 + i t / 2)‖` for `180 ≤ t`. -/
 theorem norm_Gamma_quarter_add_im_ge {t : ℝ} (ht : 180 ≤ t) :
     t ^ (-(1 / 4 : ℝ)) * Real.exp (-(π / 4) * t) ≤
@@ -420,13 +430,11 @@ theorem norm_Gamma_quarter_add_im_ge {t : ℝ} (ht : 180 ≤ t) :
   set z : ℂ := (1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I
   have hz_re : z.re = 1 / 4 := by simp [z]
   have hz_im : z.im = t / 2 := by simp [z]
-  have hz_ne : z ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [hz_re] at this
   have harg : |z.arg| ≤ π - π / 2 := by
     have h1 := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith [hz_re])
     linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hz_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, hz_re, hz_im] at hst
+  have hst := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z) (by linarith [hz_re])
+  rw [hz_re, hz_im] at hst
   have hnz_lo : t / 2 ≤ ‖z‖ := by
     have h := Complex.abs_im_le_norm z
     rw [hz_im, abs_of_pos (by linarith)] at h; exact h
@@ -438,7 +446,7 @@ theorem norm_Gamma_quarter_add_im_ge {t : ℝ} (ht : 180 ≤ t) :
   have hlog_nz : Real.log ‖z‖ ≤ Real.log t :=
     Real.log_le_log (by linarith) hnz_hi
   have harg_le : z.arg ≤ π / 2 := (le_abs_self _).trans (by linarith)
-  have herr : 2 / ‖z‖ ≤ 1 / 45 := by
+  have herr : 1 / (6 * ‖z‖) ≤ 1 / 45 := by
     rw [div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 45)]; linarith
   have hlog2pi : 1 ≤ Real.log (2 * π) := by
     have he : Real.exp 1 ≤ 2 * π := by linarith [Real.exp_one_lt_d9, Real.two_le_pi]
@@ -472,16 +480,11 @@ theorem norm_Gamma_quarter_add_im_le (y : ℝ) :
   · set z : ℂ := (1 / 4 : ℂ) + (y : ℂ) * I
     have hz_re : z.re = 1 / 4 := by simp [z]
     have hz_im : z.im = y := by simp [z]
-    have hz_ne : z ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [hz_re] at this
-    have harg : |z.arg| ≤ π - π / 2 := by
-      have h1 := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith [hz_re]); linarith
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z) (δ := π / 2)
-      (by positivity) (by linarith [Real.pi_pos]) harg hz_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+    have hst := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z) (by linarith [hz_re])
     have hnz : 2 ≤ ‖z‖ := by
       have h := Complex.abs_im_le_norm z; rw [hz_im] at h; linarith
     have hlog_nn : 0 ≤ Real.log ‖z‖ := Real.log_nonneg (by linarith)
-    have herr : 2 / ‖z‖ ≤ 1 := (div_le_one (by linarith)).mpr hnz
+    have herr : 1 / (6 * ‖z‖) ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
     have him := neg_im_mul_arg_sub_re_le (z := z) (by linarith [hz_re])
     rw [hz_re, hz_im] at hst him
     have hlog_le : Real.log ‖Complex.Gamma z‖ ≤ 2 + (-(π / 2) * |y|) := by
@@ -503,7 +506,6 @@ theorem norm_Gamma_quarter_add_im_le (y : ℝ) :
     have hw_re : w.re = 5 / 4 := by simp [w, z]; norm_num
     have hw_im : w.im = y := by simp [w, z]
     have hz_ne : z ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [hz_re] at this
-    have hw_ne : w ≠ 0 := fun h ↦ by have := congrArg Complex.re h; simp [hw_re] at this
     have hnz_lo : 1 / 4 ≤ ‖z‖ := by
       have h := Complex.abs_re_le_norm z; rw [hz_re, abs_of_pos (by norm_num)] at h; exact h
     have hnw_lo : 5 / 4 ≤ ‖w‖ := by
@@ -516,12 +518,8 @@ theorem norm_Gamma_quarter_add_im_le (y : ℝ) :
       nlinarith [norm_nonneg w, hsq, hy2, he1]
     have hlog_w : Real.log ‖w‖ ≤ 1 :=
       (Real.log_le_iff_le_exp (by linarith)).mpr hnw_hi
-    have harg : |w.arg| ≤ π - π / 2 := by
-      have h1 := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith [hw_re]); linarith
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := w) (δ := π / 2)
-      (by positivity) (by linarith [Real.pi_pos]) harg hw_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    have herr : 2 / ‖w‖ ≤ 8 / 5 := by
+    have hst := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := w) (by linarith [hw_re])
+    have herr : 1 / (6 * ‖w‖) ≤ 8 / 5 := by
       rw [div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 5)]; linarith
     have him := neg_im_mul_arg_sub_re_le (z := w) (by linarith [hw_re])
     rw [hw_re, hw_im] at hst him
@@ -535,7 +533,7 @@ theorem norm_Gamma_quarter_add_im_le (y : ℝ) :
       simp only [w]; exact (eq_div_iff hz_ne).mpr (by rw [mul_comm]; exact h.symm)
     have h4e : 4 * Real.exp (7 / 2 : ℝ) ≤ 150 := by
       have hpow : Real.exp (7 / 2 : ℝ) = Real.exp (1 / 2 : ℝ) ^ 7 := by
-        rw [← Real.exp_nat_mul]; congr 1; norm_num
+        rw [← Real.exp_natCast_mul]; congr 1; norm_num
       have h7 : Real.exp (1 / 2 : ℝ) ^ 7 ≤ (165 / 100 : ℝ) ^ 7 :=
         pow_le_pow_left₀ (Real.exp_pos _).le he_half 7
       rw [hpow]; norm_num at h7; linarith
@@ -736,7 +734,7 @@ theorem norm_gammaLogRem_sub_linPhase_le {t v : ℝ} (ht : 180 ≤ t) (hv : |v| 
       have ha0 : I * ((t / 2 : ℝ) : ℂ) ≠ 0 :=
         mul_ne_zero I_ne_zero (Complex.ofReal_ne_zero.mpr (by linarith))
       have harg_a : (I * ((t / 2 : ℝ) : ℂ)).arg = π / 2 := by
-        rw [mul_comm, Complex.arg_real_mul I (by linarith : (0 : ℝ) < t / 2), Complex.arg_I]
+        rw [mul_comm, Complex.arg_ofReal_mul (by linarith : (0 : ℝ) < t / 2) I, Complex.arg_I]
       have harg_b : |(1 + u).arg| < π / 2 :=
         Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl h1u_re)
       have hsum_mem : (I * ((t / 2 : ℝ) : ℂ)).arg + (1 + u).arg ∈ Ioc (-π) π := by
@@ -834,13 +832,20 @@ theorem norm_gammaLogRem_sub_linPhase_le {t v : ℝ} (ht : 180 ≤ t) (hv : |v| 
       have h1 := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith [hz_re]); linarith
     have hdig : ‖Complex.digamma z - Complex.log z + (2 * z)⁻¹‖ ≤ 25 / (2 * t ^ 2) := by
       have h1 := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le (s := z)
-        (δ := π / 2) (by positivity) (by linarith [Real.pi_pos]) harg
-      rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h1
+        (δ := π / 2) (by positivity) harg
+      have hsin : (2 : ℝ) ≤ 8 * Real.sin (π / 2 / 2) ^ 3 := by
+        rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four, div_pow]
+        have hsqrt1 : (1 : ℝ) ≤ Real.sqrt 2 := by
+          rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
+        have hcube : Real.sqrt 2 ^ 3 = 2 * Real.sqrt 2 := by
+          rw [pow_succ, Real.sq_sqrt (by norm_num)]
+        rw [hcube]
+        linarith
       refine h1.trans ?_
       have hnz_pos : 0 < ‖z‖ := by linarith
       have hsq : (2 * t / 5) ^ 2 ≤ ‖z‖ ^ 2 := pow_le_pow_left₀ (by positivity) hnz 2
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [hsq]
+      rw [div_le_div_iff₀ (mul_pos (by linarith) (sq_pos_of_pos hnz_pos)) (by positivity)]
+      nlinarith [hsq, hsin]
     have hu_sq : ‖u‖ ^ 2 = (y ^ 2 + 1 / 4) / t ^ 2 := by
       simp only [u, norm_div, div_pow, Complex.sq_norm, Complex.normSq_apply,
         Complex.norm_real, Real.norm_of_nonneg (by linarith : (0 : ℝ) ≤ t)]
@@ -1000,15 +1005,8 @@ theorem re_gammaLogRem_le {t v : ℝ} (ht : 180 ≤ t) (hv : |v| ≤ t / 5) :
   have hz_im : z.im = (t + v) / 2 := by simp [z]
   have hz0_re : z₀.re = 1 / 4 := by simp [z₀]
   have hz0_im : z₀.im = t / 2 := by simp [z₀]
-  have hz_ne : z ≠ 0 := Complex.slitPlane_ne_zero hz_mem
-  have hz0_ne : z₀ ≠ 0 := Complex.slitPlane_ne_zero hz0_mem
-  have hst_z := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by linarith [(Complex.abs_arg_le_pi_div_two_iff (z := z)).mpr (by linarith [hz_re])]) hz_ne
-  have hst_z0 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z₀) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by linarith [(Complex.abs_arg_le_pi_div_two_iff (z := z₀)).mpr (by linarith [hz0_re])]) hz0_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst_z hst_z0
+  have hst_z := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z) (by linarith [hz_re])
+  have hst_z0 := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z₀) (by linarith [hz0_re])
   have him_z := neg_im_mul_arg_sub_re_le (z := z) (by linarith [hz_re])
   have htv_pos : 0 < (t + v) / 2 := by linarith [(abs_le.mp hv).1]
   rw [hz_re, hz_im, abs_of_pos htv_pos] at him_z
@@ -1027,12 +1025,12 @@ theorem re_gammaLogRem_le {t v : ℝ} (ht : 180 ≤ t) (hv : |v| ≤ t / 5) :
     linarith
   have hlog_rat : Real.log ‖z₀‖ - Real.log ‖z‖ ≤ 1 / 2 := by
     rw [← Real.log_div (by linarith) (by linarith)]
-    refine (Real.log_le_sub_one_of_pos (by positivity)).trans ?_
+    refine (Real.log_le_sub_one_of_pos (div_pos (by linarith) (by linarith))).trans ?_
     rw [sub_le_iff_le_add, div_le_iff₀ (by linarith)]
     linarith
-  have herr_z : 2 / ‖z‖ ≤ 1 / 36 := by
+  have herr_z : 1 / (6 * ‖z‖) ≤ 1 / 36 := by
     rw [div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 36)]; linarith
-  have herr_z0 : 2 / ‖z₀‖ ≤ 1 / 45 := by
+  have herr_z0 : 1 / (6 * ‖z₀‖) ≤ 1 / 45 := by
     rw [div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 45)]; linarith
   rw [hz_re, hz_im] at hst_z
   rw [hz0_re, hz0_im] at hst_z0
@@ -1194,20 +1192,9 @@ theorem norm_exp_gammaLogRem_shift_le {t A : ℝ}
     rw [sub_re, sub_re, sub_re, TauCeti.logGamma_re hz_mem, TauCeti.logGamma_re hz0_mem]
     simp
   rw [Complex.norm_exp, hre]
-  have hst_z := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by
-      have harg := (Complex.abs_arg_le_pi_div_two_iff (z := z)).mpr
-        (by rw [hz_re]; simp only [σ]; linarith)
-      linarith)
-    (Complex.slitPlane_ne_zero hz_mem)
-  have hst_z0 := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := z₀) (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by
-      have harg := (Complex.abs_arg_le_pi_div_two_iff (z := z₀)).mpr (by linarith [hz0_re])
-      linarith)
-    (Complex.slitPlane_ne_zero hz0_mem)
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst_z hst_z0
+  have hst_z := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z)
+    (by rw [hz_re]; simp only [σ]; linarith)
+  have hst_z0 := abs_log_norm_Gamma_sub_stirling_le_of_re_pos (z := z₀) (by linarith [hz0_re])
   have him_z := neg_im_mul_arg_sub_re_le (z := z) (by rw [hz_re]; simp only [σ]; linarith)
   rw [hz_re, hz_im] at hst_z him_z
   rw [hz0_re, hz0_im] at hst_z0
@@ -1252,10 +1239,10 @@ theorem norm_exp_gammaLogRem_shift_le {t A : ℝ}
   have h_abs : -(π / 2) * |(t + v) / 2| + (π / 4) * t + (π / 4) * v ≤ 0 := by
     rw [abs_div, show |(2 : ℝ)| = 2 by norm_num]
     nlinarith only [le_abs_self (t + v), Real.pi_pos]
-  have herr_z : 2 / ‖z‖ ≤ 8 / 11 := by
+  have herr_z : 1 / (6 * ‖z‖) ≤ 8 / 11 := by
     rw [div_le_div_iff₀ (by linarith only [hnz_lo]) (by norm_num : (0 : ℝ) < 11)]
     linarith only [hnz_lo]
-  have herr_z0 : 2 / ‖z₀‖ ≤ 1 / 45 := by
+  have herr_z0 : 1 / (6 * ‖z₀‖) ≤ 1 / 45 := by
     rw [div_le_div_iff₀ (by linarith only [hnz0_lo, ht]) (by norm_num : (0 : ℝ) < 45)]
     linarith only [hnz0_lo, ht]
   have hcoef : (1 / 4 + σ / 2 - 1 / 2) ≤ A / 2 := by simp only [σ]; linarith only []
@@ -1291,10 +1278,10 @@ theorem norm_exp_gammaLogRem_shift_le {t A : ℝ}
   have hlog4 : (13 / 10 : ℝ) ≤ Real.log 4 := by
     refine (Real.le_log_iff_exp_le (by norm_num)).mpr ?_
     have h1 : Real.exp (13 / 10 : ℝ) ^ 10 = Real.exp 13 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     have h2 : Real.exp 1 ≤ 272 / 100 := by linarith only [Real.exp_one_lt_d9]
     have h3 : Real.exp 13 = (Real.exp 1 ^ 4) ^ 3 * Real.exp 1 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; norm_num
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]; norm_num
     have he4 : Real.exp 1 ^ 4 ≤ 55 := by
       have hsq : Real.exp 1 ^ 2 ≤ 74 / 10 := by nlinarith only [Real.exp_pos 1, h2]
       have h4' : Real.exp 1 ^ 4 = (Real.exp 1 ^ 2) ^ 2 := by ring

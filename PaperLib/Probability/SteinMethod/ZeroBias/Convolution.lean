@@ -279,7 +279,7 @@ theorem zeroBiasMeasure_piConv {ι : Type*} [Fintype ι] (μ : ι → Measure �
       have h1 : MemLp (fun p : ℝ × ℝ ↦ p.1) 2 ((μ i).prod ρ_i) :=
         (h2 i).comp_measurePreserving (measurePreserving_fst (μ := μ i) (ν := ρ_i))
       have h2p : MemLp (fun p : ℝ × ℝ ↦ p.2) 2 ((μ i).prod ρ_i) :=
-        (memLp_two_piConv (fun j : {j : ι // j ≠ i} ↦ h2 j.1)).comp_measurePreserving
+        (memLp_two_piConv (fun j : {j : ι // j ≠ i} ↦ h2 j.val)).comp_measurePreserving
           (measurePreserving_snd (μ := μ i) (ν := ρ_i))
       have hfg : MemLp (fun p : ℝ × ℝ ↦ f (p.1 + p.2)) 2 ((μ i).prod ρ_i) := by
         refine ((memLp_const |f 0|).add ((h1.add h2p).norm.const_mul (max 0 B))).mono'

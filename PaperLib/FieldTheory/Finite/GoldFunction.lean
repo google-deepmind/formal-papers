@@ -44,6 +44,11 @@ $[F : \mathbb{F}_2]$ is odd and coprime to $t$:
   `FiniteField.isQuadraticCrooked_goldFunction_galoisField_five`,
   `FiniteField.not_isCrooked_goldFunction_zero_galoisField_three`: positive witnesses on
   $\mathbb{F}_8$ and $\mathbb{F}_{32}$ and sharpness counterexample for $\gcd(t, n) = 1$.
+
+## References
+
+* Philipp Heering, Vladislav Taranchuk, *Line-parallelisms of PG$(n, 2)$ from Preparata-like
+  codes*, arXiv:2508.19901 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

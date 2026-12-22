@@ -52,6 +52,11 @@ This module develops single-hypergraph saturation for finite `k`-uniform hypergr
   `saturationNumber_looseCycle_three_three_le_choose`,
   `saturationNumber_looseCycle_three_three_nine_le_six`,
   `exists_nontrivial_saturation_witnesses`
+
+## References
+
+* Sean English, Alexandr Kostochka, Dara Zirlin, *Saturation for the $3$-uniform loose
+  $3$-cycle*, arXiv:2202.07149 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,14 +364,14 @@ theorem saturationNumber_complete_self (k n : ℕ) :
   have hsat : (empty k (Fin n)).IsSaturated (complete k (Fin k)) := by
     refine ⟨not_embeds_empty_of_edges_nonempty hne, fun e he _ ↦ ?_⟩
     let φ : Fin k ≃ ↥e := (e.equivFinOfCardEq he).symm
-    refine embeds_iff.mpr ⟨fun i ↦ (φ i).1, isEmbed_iff.mpr
+    refine embeds_iff.mpr ⟨fun i ↦ (φ i).val, isEmbed_iff.mpr
       ⟨Subtype.val_injective.comp φ.injective, isHom_iff.mpr fun a ha ↦ ?_⟩⟩
     have hauniv : a = univ := eq_univ_of_card a (by simpa using mem_edges_complete.mp ha)
-    have himg : a.image (fun i ↦ (φ i).1) = e := by
+    have himg : a.image (fun i ↦ (φ i).val) = e := by
       rw [hauniv]
       ext x
       simp only [mem_image, mem_univ, true_and]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ i).2, fun hx ↦ ⟨φ.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ i).property, fun hx ↦ ⟨φ.symm ⟨x, hx⟩, by simp⟩⟩
     rw [himg, mem_insertEdge_edges_iff]
     exact Or.inl rfl
   simpa [edges_empty] using saturationNumber_le_of_isSaturated hsat
@@ -456,7 +461,7 @@ lemma overlappingCycleEdge_def (k r l i : ℕ) :
 
 /-- Membership characterization for `overlappingCycleEdge k r l i`. -/
 lemma mem_overlappingCycleEdge_iff {k r l i : ℕ} {x : Fin (l * (k - r))} :
-    x ∈ overlappingCycleEdge k r l i ↔ ∃ j < k, ((k - r) * i + j) % (l * (k - r)) = x.1 := by
+    x ∈ overlappingCycleEdge k r l i ↔ ∃ j < k, ((k - r) * i + j) % (l * (k - r)) = x.val := by
   have hpos : 0 < l * (k - r) := Fin.pos x
   rw [overlappingCycleEdge_def]
   split_ifs
@@ -574,7 +579,7 @@ def overlappingCycleIsoTightCycle {k l : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ l) :
         mem_cyclicArcFinset_iff]
       constructor
       · rintro ⟨x, ⟨j, hj, hx⟩, hxy⟩
-        have hval : x.1 = y.1 := by simpa using congrArg Fin.val hxy
+        have hval : x.val = y.val := by simpa using congrArg Fin.val hxy
         refine ⟨j, hj, ?_⟩
         rw [← hval]; simpa [hm, show k - (k - 1) = 1 by omega] using hx
       · rintro ⟨j, hj, hy⟩
@@ -582,7 +587,7 @@ def overlappingCycleIsoTightCycle {k l : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ l) :
         · simp [show k - (k - 1) = 1 by omega]
         · exact Fin.ext (by simpa [hm] using hy)
     · rintro ⟨i, himg⟩
-      refine ⟨hkl, i.1, i.2, ?_⟩
+      refine ⟨hkl, i.val, i.isLt, ?_⟩
       ext x
       have hx_iff : x.cast hm ∈ e.map (finCongr hm).toEmbedding ↔
           x.cast hm ∈ cyclicArcFinset l k i := by rw [himg]
@@ -646,8 +651,8 @@ private lemma eq_of_add_mod_eq_local {m a b c : ℕ} (hb : b < m) (hc : c < m)
 private lemma looseCycle_inter_val_eq {k l i₁ i₂ : ℕ} (hk : 2 ≤ k) (hl : 3 ≤ l)
     (hi₁ : i₁ < i₂) (hi₂ : i₂ < l) {x : Fin (l * (k - 1))}
     (hx₁ : x ∈ overlappingCycleEdge k 1 l i₁) (hx₂ : x ∈ overlappingCycleEdge k 1 l i₂) :
-    (i₂ - i₁ = 1 ∧ x.1 = ((k - 1) * i₁ + (k - 1)) % (l * (k - 1))) ∨
-      (i₂ - i₁ = l - 1 ∧ x.1 = ((k - 1) * i₁) % (l * (k - 1))) := by
+    (i₂ - i₁ = 1 ∧ x.val = ((k - 1) * i₁ + (k - 1)) % (l * (k - 1))) ∨
+      (i₂ - i₁ = l - 1 ∧ x.val = ((k - 1) * i₁) % (l * (k - 1))) := by
   rcases mem_overlappingCycleEdge_iff.mp hx₁ with ⟨j₁, hj₁, h₁⟩
   rcases mem_overlappingCycleEdge_iff.mp hx₂ with ⟨j₂, hj₂, h₂⟩
   let d := k - 1
@@ -659,7 +664,7 @@ private lemma looseCycle_inter_val_eq {k l i₁ i₂ : ℕ} (hk : 2 ≤ k) (hl :
   have hjm : j₁ < m := by omega
   have hi₂eq : i₂ = i₁ + Δ := by omega
   have hmod_eq : (d * i₁ + j₁) % m = (d * i₁ + (d * Δ + j₂)) % m := by
-    calc (d * i₁ + j₁) % m = x.1 := h₁
+    calc (d * i₁ + j₁) % m = x.val := h₁
       _ = (d * i₂ + j₂) % m := h₂.symm
       _ = (d * i₁ + (d * Δ + j₂)) % m := by rw [hi₂eq, Nat.mul_add, Nat.add_assoc]
   rcases Nat.eq_or_lt_of_le (by omega : 1 ≤ Δ) with hΔ1 | hΔgt1
@@ -1459,7 +1464,7 @@ theorem exists_nontrivial_saturation_witnesses :
         have hsub : e.map (Function.Embedding.subtype _) ⊆ {0, 1, 2} := by
           intro x hx
           rcases mem_map.mp hx with ⟨y, _, rfl⟩
-          exact hact ▸ y.2
+          exact hact ▸ y.property
         exact eq_of_subset_of_card_le hsub (by rw [card_map, he]; decide)
       ext ⟨x, hx⟩
       have hx' : x ∈ ({0, 1, 2} : Finset (Fin 4)) := hact ▸ hx

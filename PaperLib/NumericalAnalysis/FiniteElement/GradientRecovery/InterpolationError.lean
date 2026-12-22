@@ -38,6 +38,11 @@ together with non-vacuity and sharpness witnesses.
 * Non-vacuity & sharpness witnesses:
   `FiniteElement.exists_interpolationError_unitSquare_witness`,
   `FiniteElement.exists_interpolation_vanishes_on_linear_witness`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -670,9 +675,9 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
   let Q₀ := openBox (0 : Fin d → ℝ) 1
   obtain ⟨q, hq⟩ := hbh u
   let q_m_coord : coordPolySubmodule (fun _ : Fin d ↦ m - 1) :=
-    ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ le_rfl) q.2⟩
+    ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ le_rfl) q.property⟩
   let q_r_coord : coordPolySubmodule (fun _ : Fin d ↦ r) :=
-    ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ by omega) q.2⟩
+    ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ by omega) q.property⟩
   let q_m := polyToWkp Q₀ (isBounded_openBox 0 1) m q_m_coord
   let q_1 := polyToWkp Q₀ (isBounded_openBox 0 1) 1 q_r_coord
   have hqm_low : lowerOrderN Q₀ hm1 q_m = q_1 := by
@@ -682,7 +687,7 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
   have hI₀_q :
       tensorLagrangeToWkp (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r
           (fun _ ↦ zero_lt_one) (fun _ ↦ le_rfl) hr
-          (fun ν ↦ q.1 (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) =
+          (fun ν ↦ q.val (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) =
         q_1 :=
     tensorLagrangeToWkp_interp_eq_polyToWkp (fun _ ↦ zero_lt_one) (fun _ ↦ le_rfl) hr q_r_coord
   let I₀ : (EuclideanSpace ℝ (Fin d) → ℝ) → TauCeti.Wkp volume Q₀ 2 1 := fun g ↦
@@ -690,24 +695,24 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
       (fun _ ↦ zero_lt_one) (fun _ ↦ le_rfl) hr
       (fun ν ↦ g (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν))
   have herr_split : lowerOrderN Q₀ hm1 u - I₀ f =
-      lowerOrderN Q₀ hm1 (u - q_m) - I₀ (fun x ↦ f x - q.1 x) := by
+      lowerOrderN Q₀ hm1 (u - q_m) - I₀ (fun x ↦ f x - q.val x) := by
     have h1 : lowerOrderN Q₀ hm1 (u - q_m) = lowerOrderN Q₀ hm1 u - q_1 := by
       rw [lowerOrderN_sub, hqm_low]
-    have h2 : I₀ (fun x ↦ f x - q.1 x) = I₀ f - q_1 := by
+    have h2 : I₀ (fun x ↦ f x - q.val x) = I₀ f - q_1 := by
       have hs : (fun ν ↦ f (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν) -
-            q.1 (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) =
+            q.val (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) =
           (fun ν ↦ f (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) -
-            (fun ν ↦ q.1 (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) := rfl
+            (fun ν ↦ q.val (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) := rfl
       dsimp only [I₀]; rw [hs, map_sub, hI₀_q]
     rw [h1, h2]; abel
   have hnorm_diff : ‖u - q_m‖ ≤ C_norm * sobolevSeminorm Q₀ m m le_rfl u := by
     have hsq : ‖u - q_m‖ ^ 2 ≤ (C_norm * sobolevSeminorm Q₀ m m le_rfl u) ^ 2 := by
       rw [norm_sq_eq_sum_sobolevSeminorm_sq Q₀ m (u - q_m)]
       calc ∑ j : Fin (m + 1),
-            (sobolevSeminorm Q₀ j.1 m (Nat.le_of_lt_succ j.2) (u - q_m)) ^ 2
+            (sobolevSeminorm Q₀ j.val m (Nat.le_of_lt_succ j.isLt) (u - q_m)) ^ 2
           ≤ ∑ _j : Fin (m + 1), (C_bh * sobolevSeminorm Q₀ m m le_rfl u) ^ 2 :=
             Finset.sum_le_sum fun j _ ↦ pow_le_pow_left₀ (sobolevSeminorm_nonneg _ _ _ _ _)
-              (hq j.1 (Nat.le_of_lt_succ j.2)) 2
+              (hq j.val (Nat.le_of_lt_succ j.isLt)) 2
         _ = ((m + 1 : ℕ) : ℝ) * (C_bh * sobolevSeminorm Q₀ m m le_rfl u) ^ 2 := by
             simp
         _ = (C_norm * sobolevSeminorm Q₀ m m le_rfl u) ^ 2 := by
@@ -721,13 +726,13 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
     refine le_of_pow_le_pow_left₀ two_ne_zero ?_ hsq
     exact mul_nonneg (by positivity) (sobolevSeminorm_nonneg _ _ _ _ _)
   have hsup_diff : ∀ ν : CartesianNodeIdx (fun _ : Fin d ↦ 1) r,
-      |(fun x ↦ f x - q.1 x) (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)| ≤
+      |(fun x ↦ f x - q.val x) (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)| ≤
         C_emb * (C_norm * sobolevSeminorm Q₀ m m le_rfl u) := by
     intro ν
-    have hf_cont : ContinuousOn (fun x ↦ f x - q.1 x) (closure (Q₀ : Set _)) :=
-      hf.sub (contDiff_of_mem_totalDegreePolySubmodule q.2).continuous.continuousOn
+    have hf_cont : ContinuousOn (fun x ↦ f x - q.val x) (closure (Q₀ : Set _)) :=
+      hf.sub (contDiff_of_mem_totalDegreePolySubmodule q.property).continuous.continuousOn
     have hu_ae : (TauCeti.Wkp.value m (u - q_m) : EuclideanSpace ℝ (Fin d) → ℝ)
-      =ᵐ[volume.restrict (Q₀ : Set _)] (fun x ↦ f x - q.1 x) := by
+      =ᵐ[volume.restrict (Q₀ : Set _)] (fun x ↦ f x - q.val x) := by
       have hs : TauCeti.Wkp.value m (u - q_m) =
           TauCeti.Wkp.value m u - TauCeti.Wkp.value m q_m := by
         simpa only [← TauCeti.Wkp.valueL_apply] using map_sub (TauCeti.Wkp.valueL m) u q_m
@@ -738,24 +743,24 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
     have hbd := hemb (u - q_m) hf_cont hu_ae (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)
       (cartesianNode_mem_closure_openBox (fun _ ↦ zero_lt_one) (fun _ ↦ 1) r ν)
     exact hbd.trans (mul_le_mul_of_nonneg_left hnorm_diff hC_emb.le)
-  have hI_L2 : sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.1 x)) ≤
+  have hI_L2 : sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.val x)) ≤
       refLebesgueConst r ^ d * (C_emb * C_norm * sobolevSeminorm Q₀ m m le_rfl u) := by
     have h0 := sobolevSeminorm_zero_tensorLagrangeToWkp_le (a := (0 : Fin d → ℝ)) (b := 1)
       (M := fun _ ↦ 1) (r := r) (fun _ ↦ zero_lt_one) (fun _ ↦ le_rfl) hr
       (fun ν ↦ f (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν) -
-        q.1 (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) hsup_diff
+        q.val (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν)) hsup_diff
     have hvol1 :
         (∏ _k : Fin d, ((1 : Fin d → ℝ) _k - (0 : Fin d → ℝ) _k)) ^ ((1 : ℝ) / 2) = 1 := by
       simp
     rw [hvol1, mul_one, ← mul_assoc] at h0
     simpa only [I₀, Q₀, mul_assoc] using h0
-  have hI_k : sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.1 x)) ≤
+  have hI_k : sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.val x)) ≤
       max 1 C_inv * (refLebesgueConst r ^ d * (C_emb * C_norm)) *
         sobolevSeminorm Q₀ m m le_rfl u := by
-    have hsem_nn : 0 ≤ sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.1 x)) :=
+    have hsem_nn : 0 ≤ sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.val x)) :=
       sobolevSeminorm_nonneg _ _ _ _ _
-    have hk_le : sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.1 x)) ≤
-        max 1 C_inv * sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.1 x)) := by
+    have hk_le : sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.val x)) ≤
+        max 1 C_inv * sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.val x)) := by
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk1 with rfl | rfl
       · exact le_mul_of_one_le_left hsem_nn (le_max_left 1 C_inv)
       · have hγ : HasBoundedAspectRatio (fun _ : Fin d ↦ (0 : ℝ))
@@ -766,7 +771,7 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
           rw [heq]; exact h01
         have h1 := hinv (0 : Fin d → ℝ) 1 (fun _ ↦ 1) (fun _ ↦ zero_lt_one) (fun _ ↦ le_rfl) hγ
           (fun ν ↦ f (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν) -
-            q.1 (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν))
+            q.val (cartesianNode (0 : Fin d → ℝ) 1 (fun _ ↦ 1) r ν))
         have hmesh1 : cartesianMeshSize (0 : Fin d → ℝ) (1 : Fin d → ℝ) (fun _ ↦ 1) = 1 := by
           rw [cartesianMeshSize_def]
           have heq : (fun k : Fin d ↦ ((1 : Fin d → ℝ) k - (0 : Fin d → ℝ) k) / ((1 : ℕ) : ℝ)) =
@@ -774,8 +779,8 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
           rw [heq]; exact boxMeshSize_zero_one hd
         rw [hmesh1, inv_one, mul_one] at h1
         exact h1.trans (mul_le_mul_of_nonneg_right (le_max_right 1 C_inv) hsem_nn)
-    calc sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.1 x))
-        ≤ max 1 C_inv * sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.1 x)) :=
+    calc sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.val x))
+        ≤ max 1 C_inv * sobolevSeminorm Q₀ 0 1 (Nat.zero_le 1) (I₀ (fun x ↦ f x - q.val x)) :=
           hk_le
       _ ≤ max 1 C_inv *
             (refLebesgueConst r ^ d * (C_emb * C_norm * sobolevSeminorm Q₀ m m le_rfl u)) :=
@@ -787,9 +792,9 @@ theorem exists_unitCube_tensorLagrangeInterp_error_const {d r m : ℕ} (hd : 0 <
     rw [sobolevSeminorm_lowerOrderN_eq Q₀ hk1 hm1]
     exact hq k (hk1.trans hm1)
   rw [herr_split]
-  calc sobolevSeminorm Q₀ k 1 hk1 (lowerOrderN Q₀ hm1 (u - q_m) - I₀ (fun x ↦ f x - q.1 x))
+  calc sobolevSeminorm Q₀ k 1 hk1 (lowerOrderN Q₀ hm1 (u - q_m) - I₀ (fun x ↦ f x - q.val x))
       ≤ sobolevSeminorm Q₀ k 1 hk1 (lowerOrderN Q₀ hm1 (u - q_m)) +
-          sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.1 x)) :=
+          sobolevSeminorm Q₀ k 1 hk1 (I₀ (fun x ↦ f x - q.val x)) :=
         sobolevSeminorm_sub_le Q₀ k 1 hk1 _ _
     _ ≤ C_bh * sobolevSeminorm Q₀ m m le_rfl u +
           max 1 C_inv * (refLebesgueConst r ^ d * (C_emb * C_norm)) *
@@ -1189,7 +1194,7 @@ theorem exists_interpolationError_unitSquare_witness :
     let u : TauCeti.Wkp volume Q 2 2 := polyToWkp Q (isBounded_openBox a b) 2 q
     let err : TauCeti.Wkp volume Q 2 1 :=
       lowerOrderN Q (Nat.le_add_left 1 1) u -
-        tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.1 (cartesianNode a b M 1 ν))
+        tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.val (cartesianNode a b M 1 ν))
     ∃ C > 0,
       sobolevSeminorm Q 1 1 le_rfl err ≤
         C * (cartesianMeshSize a b M) ^ 1 * sobolevSeminorm Q 2 2 le_rfl u ∧
@@ -1209,66 +1214,68 @@ theorem exists_interpolationError_unitSquare_witness :
     rw [hasBoundedAspectRatio_iff, ← cartesianMeshSize_def, hmesh]
     exact ⟨zero_lt_one, fun k ↦ by fin_cases k <;> norm_num [a, b, M],
       fun k ↦ by fin_cases k <;> norm_num [a, b, M]⟩
-  have hbound := herr a b M hab hM hγ u q.1
-    (contDiff_of_mem_coordPolySubmodule q.2).continuous.continuousOn
+  have hbound := herr a b M hab hM hγ u q.val
+    (contDiff_of_mem_coordPolySubmodule q.property).continuous.continuousOn
     (value_polyToWkp_ae Q (isBounded_openBox a b) 2 q)
-  have hq_eq : q.1 = fun x : EuclideanSpace ℝ (Fin 2) ↦ (x 0) ^ 2 := by
+  have hq_eq : q.val = fun x : EuclideanSpace ℝ (Fin 2) ↦ (x 0) ^ 2 := by
     ext x; simp [q, monomialFun_def, Fin.prod_univ_two]
   have hpos2 : 0 < sobolevSeminorm Q 2 2 le_rfl u := by
     refine lt_of_le_of_ne (sobolevSeminorm_nonneg _ _ _ _ _) (Ne.symm fun h0 ↦ ?_)
-    have hcd : ContDiffOn ℝ 2 q.1 Q :=
-      ((contDiff_of_mem_coordPolySubmodule q.2).of_le (by simp)).contDiffOn
+    have hcd : ContDiffOn ℝ 2 q.val Q :=
+      ((contDiff_of_mem_coordPolySubmodule q.property).of_le (by simp)).contDiffOn
     rw [sobolevSeminorm_of_contDiffOn Q 2 2 le_rfl u hcd
       (value_polyToWkp_ae Q (isBounded_openBox a b) 2 q)] at h0
-    have hcont : Continuous (iteratedFDeriv ℝ 2 q.1) :=
-      (contDiff_of_mem_coordPolySubmodule q.2).continuous_iteratedFDeriv (m := 2) (by simp)
+    have hcont : Continuous (iteratedFDeriv ℝ 2 q.val) :=
+      (contDiff_of_mem_coordPolySubmodule q.property).continuous_iteratedFDeriv (m := 2) (by simp)
     let x₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (fun _ ↦ (1 / 2 : ℝ))
     have hx₀ : x₀ ∈ Q := mem_openBox_iff.mpr fun _ ↦ by norm_num [x₀, a, b]
     have hfinQ : IsFiniteMeasure (volume.restrict (Q : Set (EuclideanSpace ℝ (Fin 2)))) :=
       ⟨by rw [Measure.restrict_apply_univ]; exact (volume_openBox_ne_top a b).lt_top⟩
-    have hmem2 : MemLp (iteratedFDeriv ℝ 2 q.1) 2 (volume.restrict (Q : Set _)) := by
+    have hmem2 : MemLp (iteratedFDeriv ℝ 2 q.val) 2 (volume.restrict (Q : Set _)) := by
       obtain ⟨y₀, _, hy₀⟩ := (isBounded_openBox a b).isCompact_closure.exists_isMaxOn
         ⟨x₀, subset_closure hx₀⟩ hcont.norm.continuousOn
-      exact MemLp.of_bound hcont.aestronglyMeasurable ‖iteratedFDeriv ℝ 2 q.1 y₀‖
+      exact MemLp.of_bound hcont.aestronglyMeasurable ‖iteratedFDeriv ℝ 2 q.val y₀‖
         ((ae_restrict_mem Q.isOpen.measurableSet).mono fun x hx ↦ hy₀ (subset_closure hx))
-    have hae0 : iteratedFDeriv ℝ 2 q.1 =ᵐ[volume.restrict (Q : Set _)] 0 :=
+    have hae0 : iteratedFDeriv ℝ 2 q.val =ᵐ[volume.restrict (Q : Set _)] 0 :=
       (eLpNorm_eq_zero_iff (p := 2) (by norm_num)).mp
         ((ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right hmem2.eLpNorm_ne_top)
-    have hne : iteratedFDeriv ℝ 2 q.1 x₀ ≠ 0 := fun hzero ↦ by
+    have hne : iteratedFDeriv ℝ 2 q.val x₀ ≠ 0 := fun hzero ↦ by
       let p0 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) 0
       let e0 : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1, 0]
-      have h1 : iteratedFDeriv ℝ 2 q.1 x₀ (fun _ ↦ e0) = 0 := by rw [hzero]; simp
-      have hfd1 : fderiv ℝ q.1 = fun x ↦ (2 * x 0) • p0 := by
+      have h1 : iteratedFDeriv ℝ 2 q.val x₀ (fun _ ↦ e0) = 0 := by rw [hzero]; simp
+      have hfd1 : fderiv ℝ q.val = fun x ↦ (2 * x 0) • p0 := by
         ext x w
-        have hhas : HasFDerivAt q.1 ((2 * x 0) • p0) x := by
+        have hhas : HasFDerivAt q.val ((2 * x 0) • p0) x := by
           have hc := (hasDerivAt_pow 2 (p0 x)).comp_hasFDerivAt x p0.hasFDerivAt
-          have hfn : ((fun t : ℝ ↦ t ^ 2) ∘ p0) = q.1 := by ext y; simp [hq_eq, p0]
+          have hfn : ((fun t : ℝ ↦ t ^ 2) ∘ p0) = q.val := by ext y; simp [hq_eq, p0]
           rw [hfn] at hc
           simpa [p0] using hc
         rw [hhas.fderiv]
-      have hfd2 : HasFDerivAt (fderiv ℝ q.1) (((2 : ℝ) • p0).smulRight p0) x₀ := by
-        have hlin : fderiv ℝ q.1 = fun x : EuclideanSpace ℝ (Fin 2) ↦ (((2 : ℝ) • p0) x) • p0 := by
+      have hfd2 : HasFDerivAt (fderiv ℝ q.val) (((2 : ℝ) • p0).smulRight p0) x₀ := by
+        have hlin : fderiv ℝ q.val =
+            fun x : EuclideanSpace ℝ (Fin 2) ↦ (((2 : ℝ) • p0) x) • p0 := by
           rw [hfd1]; ext x w; simp [p0]
         rw [hlin]
         exact ((2 : ℝ) • p0).hasFDerivAt.smul_const p0
-      have h2 : iteratedFDeriv ℝ 2 q.1 x₀ (fun _ ↦ e0) = 2 := by
+      have h2 : iteratedFDeriv ℝ 2 q.val x₀ (fun _ ↦ e0) = 2 := by
         rw [iteratedFDeriv_two_apply, hfd2.fderiv]
         simp [p0, e0]
       linarith
-    exact norm_ae_ne_zero_openBox_ie (iteratedFDeriv ℝ 2 q.1) hcont hx₀ hne hae0
+    exact norm_ae_ne_zero_openBox_ie (iteratedFDeriv ℝ 2 q.val) hcont hx₀ hne hae0
   have hpos1 : 0 < sobolevSeminorm Q 1 1 le_rfl err := by
     refine lt_of_le_of_ne (sobolevSeminorm_nonneg _ _ _ _ _) (Ne.symm fun h0 ↦ ?_)
     let α : CartesianCellIdx M := fun k ↦ ⟨0, by dsimp [M]; fin_cases k <;> decide⟩
     let Q₀₀ := meshCell a b M α
-    let c := fun ν ↦ q.1 (cartesianNode a b M 1 ν)
+    let c := fun ν ↦ q.val (cartesianNode a b M 1 ν)
     let p_cell := cellCoordPoly a b M 1 c α
-    let g : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ q.1 x - p_cell.1 x
+    let g : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ q.val x - p_cell.val x
     have hcell0 : sobolevSeminorm Q₀₀ 1 1 le_rfl
         (TauCeti.Wkp.restrictL (meshCell_le hab α) 1 err) = 0 :=
       le_antisymm ((sobolevSeminorm_restrictL_le (meshCell_le hab α) 1 1 le_rfl err).trans_eq h0)
         (sobolevSeminorm_nonneg _ _ _ _ _)
     have hg_cd_all : ContDiff ℝ (⊤ : ℕ∞) g :=
-      (contDiff_of_mem_coordPolySubmodule q.2).sub (contDiff_of_mem_coordPolySubmodule p_cell.2)
+      (contDiff_of_mem_coordPolySubmodule q.property).sub
+          (contDiff_of_mem_coordPolySubmodule p_cell.property)
     have hg_cd : ContDiffOn ℝ 1 g Q₀₀ := (hg_cd_all.of_le (by simp)).contDiffOn
     have hae_g : (TauCeti.Wkp.value 1 (TauCeti.Wkp.restrictL (meshCell_le hab α) 1 err) :
         EuclideanSpace ℝ (Fin 2) → ℝ) =ᵐ[volume.restrict (Q₀₀ : Set _)] g := by
@@ -1279,7 +1286,7 @@ theorem exists_interpolationError_unitSquare_witness :
         rw [← TauCeti.Wkp.valueL_apply (mu := volume) (Omega := Q) (p := 2) 1,
           map_sub, TauCeti.Wkp.valueL_apply, TauCeti.Wkp.valueL_apply, value_lowerOrderN]
       have hae_Q : (TauCeti.Wkp.value 1 err : EuclideanSpace ℝ (Fin 2) → ℝ)
-        =ᵐ[volume.restrict (Q : Set _)] (fun x ↦ q.1 x - tensorLagrangeFun a b M 1 c x) := by
+        =ᵐ[volume.restrict (Q : Set _)] (fun x ↦ q.val x - tensorLagrangeFun a b M 1 c x) := by
         rw [hs]
         filter_upwards [Lp.coeFn_sub (TauCeti.Wkp.value 2 u)
             (TauCeti.Wkp.value 1 (tensorLagrangeToWkp a b M 1 hab hM le_rfl c)),
@@ -1357,10 +1364,10 @@ theorem exists_interpolationError_unitSquare_witness :
           exact hderiv_zero t ht)
         (intervalIntegrable_const)
       simpa using hi.symm
-    have hp_diff := second_diff_coordPoly_unit_eq_zero p_cell.2
-    have hq_diff : q.1 (WithLp.toLp 2 ![1 / 8, 1 / 4]) -
-        2 * q.1 (WithLp.toLp 2 ![1 / 4, 1 / 4]) +
-        q.1 (WithLp.toLp 2 ![3 / 8, 1 / 4]) = 1 / 32 := by
+    have hp_diff := second_diff_coordPoly_unit_eq_zero p_cell.property
+    have hq_diff : q.val (WithLp.toLp 2 ![1 / 8, 1 / 4]) -
+        2 * q.val (WithLp.toLp 2 ![1 / 4, 1 / 4]) +
+        q.val (WithLp.toLp 2 ![3 / 8, 1 / 4]) = 1 / 32 := by
       simp only [hq_eq, Matrix.cons_val_zero]; norm_num
     have hφ_diff : φ (1 / 8) - 2 * φ (1 / 4) + φ (3 / 8) = 0 := by linarith
     dsimp [φ, g] at hφ_diff
@@ -1379,30 +1386,30 @@ theorem exists_interpolation_vanishes_on_linear_witness :
     let q : coordPolySubmodule (fun _ : Fin 2 ↦ 1) :=
       ⟨monomialFun ![1, 0], monomialFun_mem_coordPolySubmodule fun i ↦ by fin_cases i <;> decide⟩
     let q₂ : coordPolySubmodule (fun _ : Fin 2 ↦ 2) :=
-      ⟨q.1, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ by decide)
+      ⟨q.val, totalDegreePolySubmodule_le_coordPolySubmodule (fun _ ↦ by decide)
         (monomialFun_mem_totalDegreePolySubmodule (d := 1) (α := ![1, 0]) (by decide))⟩
     let u : TauCeti.Wkp volume Q 2 2 := polyToWkp Q (isBounded_openBox a b) 2 q₂
     let err : TauCeti.Wkp volume Q 2 1 :=
       lowerOrderN Q (Nat.le_add_left 1 1) u -
-        tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.1 (cartesianNode a b M 1 ν))
+        tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.val (cartesianNode a b M 1 ν))
     sobolevSeminorm Q 2 2 le_rfl u = 0 ∧
       err = 0 ∧
       sobolevSeminorm Q 0 1 (Nat.zero_le 1) err = 0 ∧
       sobolevSeminorm Q 1 1 le_rfl err = 0 := by
   intro a b M hab hM Q q q₂ u err
-  have hq_eq : q.1 = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 := by
+  have hq_eq : q.val = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 := by
     ext x; simp [q, monomialFun_def, Fin.prod_univ_two]
   have hu2 : sobolevSeminorm Q 2 2 le_rfl u = 0 := by
-    have hcd : ContDiffOn ℝ 2 q.1 Q :=
-      ((contDiff_of_mem_coordPolySubmodule q.2).of_le (by simp)).contDiffOn
+    have hcd : ContDiffOn ℝ 2 q.val Q :=
+      ((contDiff_of_mem_coordPolySubmodule q.property).of_le (by simp)).contDiffOn
     rw [sobolevSeminorm_of_contDiffOn Q 2 2 le_rfl u hcd
       (value_polyToWkp_ae Q (isBounded_openBox a b) 2 q₂)]
-    have hD2 : iteratedFDeriv ℝ 2 q.1 = 0 := by
+    have hD2 : iteratedFDeriv ℝ 2 q.val = 0 := by
       ext x v
       let p0 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) 0
-      have hfd1 : fderiv ℝ q.1 = fun _ ↦ p0 := by
+      have hfd1 : fderiv ℝ q.val = fun _ ↦ p0 := by
         ext y w
-        have hq_p0 : q.1 = p0 := by ext z; simp [hq_eq, p0]
+        have hq_p0 : q.val = p0 := by ext z; simp [hq_eq, p0]
         rw [hq_p0, p0.fderiv]
       rw [iteratedFDeriv_two_apply, hfd1, fderiv_const_apply]; simp
     simp [lpNorm, hD2]
@@ -1412,7 +1419,7 @@ theorem exists_interpolation_vanishes_on_linear_witness :
       apply TauCeti.Wkp.ext 1; apply Lp.ext; rw [value_lowerOrderN]
       exact (value_polyToWkp_ae Q (isBounded_openBox a b) 2 q₂).trans
         (value_polyToWkp_ae Q (isBounded_openBox a b) 1 q).symm
-    have hI1 : tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.1 (cartesianNode a b M 1 ν)) =
+    have hI1 : tensorLagrangeToWkp a b M 1 hab hM le_rfl (fun ν ↦ q.val (cartesianNode a b M 1 ν)) =
         polyToWkp Q (isBounded_openBox a b) 1 q :=
       tensorLagrangeToWkp_interp_eq_polyToWkp hab hM le_rfl q
     dsimp [err]

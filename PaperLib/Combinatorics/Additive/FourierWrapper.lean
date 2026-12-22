@@ -50,6 +50,11 @@ analysis on finite additive abelian groups:
 * `AddChar.exists_mem_and_notMem_angleBohrFinset_zmod_four`,
   `AddChar.isArcWrapper_zmod_four_witness`, `AddChar.exists_arcWrapper_approx_zmod_five_witness`:
   concrete non-vacuity and sharpness witnesses on `ZMod 4` and `ZMod 5`.
+
+## References
+
+* Sam Chow, Zi Li Lim, Akshat Mudgal, *Generalised Fermat equations in dense variables over
+  finite fields and rings*, arXiv:2601.00135 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ structure ArcPartition (τ : ℝ) where
   /-- Total normalized length around the circle is `1`. -/
   span_eq_one : endpoints (Fin.last r) = endpoints 0 + 1
   /-- All arcs except possibly the last have exact normalized length `τ`. -/
-  step_eq_of_lt : ∀ j : Fin r, j.1 + 1 < r → endpoints j.succ - endpoints j.castSucc = τ
+  step_eq_of_lt : ∀ j : Fin r, j.val + 1 < r → endpoints j.succ - endpoints j.castSucc = τ
 
 namespace ArcPartition
 
@@ -212,7 +217,7 @@ theorem r_eq_ceil {τ : ℝ} (P : ArcPartition τ) : P.r = ⌈τ⁻¹⌉₊ := b
           ∑ _j ∈ Finset.univ.erase lastIdx, τ :=
         Finset.sum_congr rfl fun j hj ↦ P.step_eq_of_lt j (by
           have hne : j ≠ lastIdx := (Finset.mem_erase.mp hj).1
-          have hval : j.1 ≠ P.r - 1 := fun h ↦ hne (Fin.ext h)
+          have hval : j.val ≠ P.r - 1 := fun h ↦ hne (Fin.ext h)
           omega)
       rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
         Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -246,9 +251,11 @@ private lemma pairwiseDisjoint_Ico {τ : ℝ} (P : ArcPartition τ) :
         (Set.Ico (P.endpoints j.castSucc) (P.endpoints j.succ)) := fun i j hij ↦ by
   dsimp only; rw [Set.disjoint_iff]; rintro t ⟨hti, htj⟩
   rcases lt_or_gt_of_ne hij with hlt | hlt
-  · have hsucc : i.succ ≤ j.castSucc := Fin.le_iff_val_le_val.mpr (by change i.1 + 1 ≤ j.1; omega)
+  · have hsucc : i.succ ≤ j.castSucc :=
+      Fin.le_iff_val_le_val.mpr (by change i.val + 1 ≤ j.val; omega)
     linarith [P.strictMono_endpoints.monotone hsucc, hti.2, htj.1]
-  · have hsucc : j.succ ≤ i.castSucc := Fin.le_iff_val_le_val.mpr (by change j.1 + 1 ≤ i.1; omega)
+  · have hsucc : j.succ ≤ i.castSucc :=
+      Fin.le_iff_val_le_val.mpr (by change j.val + 1 ≤ i.val; omega)
     linarith [P.strictMono_endpoints.monotone hsucc, htj.2, hti.1]
 
 /-- The arcs of a `Circle.ArcPartition` are pairwise disjoint. -/
@@ -289,12 +296,12 @@ theorem iUnion_arc_eq_univ {τ : ℝ} (P : ArcPartition τ) :
   let k := S.max' ⟨0, hS0⟩
   have hk_le : P.endpoints k ≤ t := (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, hS0⟩)).2
   have hk_ne_last : k ≠ Fin.last P.r := fun hlast ↦ by rw [hlast] at hk_le; linarith [ht_mem.2]
-  have hk_lt : k.1 < P.r := Nat.lt_of_le_of_ne (Fin.is_le k) (fun h ↦ hk_ne_last (Fin.ext h))
-  let j : Fin P.r := ⟨k.1, hk_lt⟩
+  have hk_lt : k.val < P.r := Nat.lt_of_le_of_ne (Fin.is_le k) (fun h ↦ hk_ne_last (Fin.ext h))
+  let j : Fin P.r := ⟨k.val, hk_lt⟩
   have hj_cast : j.castSucc = k := Fin.ext rfl
   have hsucc_notMem : j.succ ∉ S := fun hmem ↦ by
     have hle : j.succ ≤ k := Finset.le_max' S j.succ hmem
-    change k.1 + 1 ≤ k.1 at hle; omega
+    change k.val + 1 ≤ k.val at hle; omega
   have ht_lt : t < P.endpoints j.succ := by
     by_contra hge; push Not at hge
     exact hsucc_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)
@@ -369,31 +376,31 @@ theorem mem_rotate_arc_iff {τ : ℝ} (P : ArcPartition τ) (α : ℝ) (j : Fin 
 noncomputable def ofMesh {τ : ℝ} (hτ : 0 < τ) : ArcPartition τ where
   r := ⌈τ⁻¹⌉₊
   hr := Nat.ceil_pos.mpr (inv_pos.mpr hτ)
-  endpoints k := if k.1 < ⌈τ⁻¹⌉₊ then (k.1 : ℝ) * τ else 1
+  endpoints k := if k.val < ⌈τ⁻¹⌉₊ then (k.val : ℝ) * τ else 1
   step_pos j := by
-    have hj : j.1 < ⌈τ⁻¹⌉₊ := j.2
+    have hj : j.val < ⌈τ⁻¹⌉₊ := j.isLt
     simp only [Fin.val_castSucc, hj, ↓reduceIte, Fin.val_succ]
     split_ifs with hs
     · push_cast; linarith
-    · have hlt : (j.1 : ℝ) < τ⁻¹ := by
-        have hj_eq : j.1 = ⌈τ⁻¹⌉₊ - 1 := by omega
+    · have hlt : (j.val : ℝ) < τ⁻¹ := by
+        have hj_eq : j.val = ⌈τ⁻¹⌉₊ - 1 := by omega
         rw [hj_eq]
         exact Nat.lt_ceil.mp (Nat.sub_lt (Nat.ceil_pos.mpr (inv_pos.mpr hτ)) Nat.zero_lt_one)
       have hmul := mul_lt_mul_of_pos_right hlt hτ
       rw [inv_mul_cancel₀ hτ.ne'] at hmul; linarith
   step_le j := by
-    have hj : j.1 < ⌈τ⁻¹⌉₊ := j.2
+    have hj : j.val < ⌈τ⁻¹⌉₊ := j.isLt
     simp only [Fin.val_castSucc, hj, ↓reduceIte, Fin.val_succ]
     split_ifs with hs
     · push_cast; linarith
-    · have hge : τ⁻¹ ≤ (j.1 : ℝ) + 1 := by
-        have hj_eq : j.1 + 1 = ⌈τ⁻¹⌉₊ := by omega
+    · have hge : τ⁻¹ ≤ (j.val : ℝ) + 1 := by
+        have hj_eq : j.val + 1 = ⌈τ⁻¹⌉₊ := by omega
         exact (Nat.le_ceil _).trans_eq (by exact_mod_cast hj_eq.symm)
       have hmul := mul_le_mul_of_nonneg_right hge hτ.le
       rw [inv_mul_cancel₀ hτ.ne'] at hmul; linarith
   span_eq_one := by have hr_pos : 0 < ⌈τ⁻¹⌉₊ := Nat.ceil_pos.mpr (inv_pos.mpr hτ); simp [hr_pos]
   step_eq_of_lt j hj_lt := by
-    have hj : j.1 < ⌈τ⁻¹⌉₊ := j.2
+    have hj : j.val < ⌈τ⁻¹⌉₊ := j.isLt
     simp only [Fin.val_castSucc, hj, ↓reduceIte, Fin.val_succ, hj_lt]; push_cast; ring
 
 /-- The starting endpoint of `Circle.ArcPartition.ofMesh` is `0`. -/
@@ -659,7 +666,7 @@ theorem norm_sum_angleBohrFinset_sub_card_le {Γ : Finset (AddChar G ℂ)} {σ :
 private lemma card_grid_good_ge {M : ℕ} (hM : 0 < M) {σ : ℝ} (hσ1 : σ ≤ 1)
     (hMσ : 1 < (M : ℝ) * σ) (θ : ℝ) :
     (M : ℝ) * σ - 1 ≤
-      (#(Finset.univ.filter fun j : Fin M ↦ Real.distInt (θ - (j.1 : ℝ) / M) ≤ σ / 2) : ℝ) := by
+      (#(Finset.univ.filter fun j : Fin M ↦ Real.distInt (θ - (j.val : ℝ) / M) ≤ σ / 2) : ℝ) := by
   have hMpos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
   have hMint : (0 : ℤ) < M := by exact_mod_cast hM
   have hMne : (M : ℤ) ≠ 0 := hMint.ne'
@@ -668,7 +675,7 @@ private lemma card_grid_good_ge {M : ℕ} (hM : 0 < M) {σ : ℝ} (hσ1 : σ ≤
   have hba : b - a = (M : ℝ) * σ := by dsimp [a, b]; ring
   let I : Finset ℤ := Finset.Ioc ⌊a⌋ ⌊b⌋
   let S : Finset (Fin M) :=
-    Finset.univ.filter fun j : Fin M ↦ Real.distInt (θ - (j.1 : ℝ) / M) ≤ σ / 2
+    Finset.univ.filter fun j : Fin M ↦ Real.distInt (θ - (j.val : ℝ) / M) ≤ σ / 2
   let modMap : ℤ → Fin M := fun k ↦ ⟨(k % (M : ℤ)).toNat,
     (Int.toNat_lt (Int.emod_nonneg k hMne)).mpr (Int.emod_lt_of_pos k hMint)⟩
   have hbounds : ∀ k ∈ I, a < (k : ℝ) ∧ (k : ℝ) ≤ b := fun k hk ↦ by
@@ -682,8 +689,8 @@ private lemma card_grid_good_ge {M : ℕ} (hM : 0 < M) {σ : ℝ} (hσ1 : σ ≤
          linarith,
       by have : θ - σ / 2 < (k : ℝ) / M := by rw [lt_div_iff₀ hMpos]; nlinarith
          linarith⟩
-    have heq : ((modMap k).1 : ℝ) / M = (k : ℝ) / M - ((k / (M : ℤ) : ℤ) : ℝ) := by
-      have hreal : (M : ℝ) * ((k / (M : ℤ) : ℤ) : ℝ) + ((modMap k).1 : ℝ) = (k : ℝ) := by
+    have heq : ((modMap k).val : ℝ) / M = (k : ℝ) / M - ((k / (M : ℤ) : ℤ) : ℝ) := by
+      have hreal : (M : ℝ) * ((k / (M : ℤ) : ℤ) : ℝ) + ((modMap k).val : ℝ) = (k : ℝ) := by
         dsimp [modMap]
         exact_mod_cast (by linarith [Int.mul_ediv_add_emod k (M : ℤ),
           Int.toNat_of_nonneg (Int.emod_nonneg k hMne)] :
@@ -700,7 +707,7 @@ private lemma card_grid_good_ge {M : ℕ} (hM : 0 < M) {σ : ℝ} (hσ1 : σ ≤
     have hdiff_lt : |(k₁ : ℝ) - (k₂ : ℝ)| < M :=
       (abs_lt.mpr ⟨by linarith, by linarith⟩).trans_le (hba ▸ mul_le_of_le_one_right hMpos.le hσ1)
     have hmod_eq : k₁ % (M : ℤ) = k₂ % (M : ℤ) := by
-      have h := congrArg (fun j : Fin M ↦ (j.1 : ℤ)) heq
+      have h := congrArg (fun j : Fin M ↦ (j.val : ℤ)) heq
       dsimp [modMap] at h
       rwa [Int.toNat_of_nonneg (Int.emod_nonneg k₁ hMne),
         Int.toNat_of_nonneg (Int.emod_nonneg k₂ hMne)] at h
@@ -737,9 +744,9 @@ theorem card_angleBohrFinset_ge (Γ : Finset (AddChar G ℂ)) {σ : ℝ} (hσ0 :
       have hlt : σ⁻¹ < (M : ℝ) := lt_of_le_of_lt (Nat.le_ceil _) (Nat.cast_lt.mpr hM_gt)
       rw [← one_div, div_lt_iff₀ hσ0] at hlt; linarith
     let B : (Γ → Fin M) → Finset G := fun α ↦ Finset.univ.filter fun x ↦
-      ∀ γ : Γ, Real.distInt (Circle.unitAngle (γ.1.toCircle x) - ((α γ).1 : ℝ) / M) ≤ σ / 2
+      ∀ γ : Γ, Real.distInt (Circle.unitAngle (γ.val.toCircle x) - ((α γ).val : ℝ) / M) ≤ σ / 2
     let S : G → Γ → Finset (Fin M) := fun x γ ↦ Finset.univ.filter fun j : Fin M ↦
-      Real.distInt (Circle.unitAngle (γ.1.toCircle x) - (j.1 : ℝ) / M) ≤ σ / 2
+      Real.distInt (Circle.unitAngle (γ.val.toCircle x) - (j.val : ℝ) / M) ≤ σ / 2
     have hsum_eq : ∑ α : Γ → Fin M, (#(B α) : ℝ) = ∑ x : G, ∏ γ : Γ, (#(S x γ) : ℝ) := by
       have hnat : ∑ α : Γ → Fin M, #(B α) = ∑ x : G, ∏ γ : Γ, #(S x γ) := by
         calc ∑ α : Γ → Fin M, #(B α)
@@ -771,7 +778,7 @@ theorem card_angleBohrFinset_ge (Γ : Finset (AddChar G ℂ)) {σ : ℝ} (hσ0 :
             calc ((M : ℝ) * σ - 1) ^ #Γ
               _ = ∏ _γ : Γ, ((M : ℝ) * σ - 1) := by simp
               _ ≤ ∏ γ : Γ, (#(S x γ) : ℝ) := Finset.prod_le_prod₀ (fun _ _ ↦ by linarith)
-                  fun γ _ ↦ card_grid_good_ge hM_pos hσ1 hMσ (Circle.unitAngle (γ.1.toCircle x))
+                  fun γ _ ↦ card_grid_good_ge hM_pos hσ1 hMσ (Circle.unitAngle (γ.val.toCircle x))
     have hmax : ∃ α₀ : Γ → Fin M,
         (Fintype.card G : ℝ) * (σ - 1 / (M : ℝ)) ^ #Γ ≤ (#(B α₀) : ℝ) := by
       have hcard_dom : (Fintype.card (Γ → Fin M) : ℝ) = (M : ℝ) ^ #Γ := by simp
@@ -804,8 +811,8 @@ theorem card_angleBohrFinset_ge (Γ : Finset (AddChar G ℂ)) {σ : ℝ} (hσ0 :
           Circle.distInt_unitAngle_div]
       rw [hdiv]
       have htri := Real.distInt_sub_le (Circle.unitAngle (γ.toCircle x))
-        (((α₀ ⟨γ, hγ⟩).1 : ℝ) / M) (Circle.unitAngle (γ.toCircle x₀))
-      rw [Real.distInt_sub_comm (((α₀ ⟨γ, hγ⟩).1 : ℝ) / M)] at htri
+        (((α₀ ⟨γ, hγ⟩).val : ℝ) / M) (Circle.unitAngle (γ.toCircle x₀))
+      rw [Real.distInt_sub_comm (((α₀ ⟨γ, hγ⟩).val : ℝ) / M)] at htri
       linarith [hx.2 ⟨γ, hγ⟩, hx₀.2 ⟨γ, hγ⟩]
     linarith [(Nat.cast_le.mpr hcard_inj : (#(B α₀) : ℝ) ≤ #(angleBohrFinset Γ σ))]
   have htend : Filter.Tendsto (fun M : ℕ ↦ (σ - 1 / (M : ℝ)) ^ #Γ * (Fintype.card G : ℝ))
@@ -885,7 +892,7 @@ private lemma weighted_prod_exp_le {ι : Type*} [Fintype ι]
   calc ∏ _k : Fin d₀, ∑ i : ι, w i * Real.exp (lam * g i)
     _ = (∑ i : ι, w i * Real.exp (lam * g i)) ^ d₀ := by simp
     _ ≤ (Real.exp (lam ^ 2 * C ^ 2 / 2)) ^ d₀ := pow_le_pow_left₀ hnn hfactor d₀
-    _ = Real.exp ((d₀ : ℝ) * lam ^ 2 * C ^ 2 / 2) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp ((d₀ : ℝ) * lam ^ 2 * C ^ 2 / 2) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- **Weighted finite Hoeffding tail concentration**: given probability weights `w : ι → ℝ` and a
 bounded zero-mean family `h : G → ι → ℝ` (`|h x i| ≤ C`), for any `d₀ ≥ 1` and `t > 0` there
@@ -1024,7 +1031,7 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
   let δ : ℝ := 20 * spectralNorm F * τ
   let P : Circle.ArcPartition τ := Circle.ArcPartition.ofMesh hτ0
   let ι := {χ : AddChar G ℂ // χ ≠ 0}
-  let S : ℝ := ∑ χ : ι, ‖fourierTransform F χ.1‖
+  let S : ℝ := ∑ χ : ι, ‖fourierTransform F χ.val‖
   have hS_nonneg : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hS_le : S ≤ spectralNorm F := by
     rw [spectralNorm_def]
@@ -1052,7 +1059,7 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
           fourierTransform F χ * χ x = 0 := Finset.sum_eq_zero fun χ hχ ↦ by
         have hle_S : ‖fourierTransform F χ‖ ≤ S := by
           dsimp [S]
-          exact Finset.single_le_sum (f := fun ψ : ι ↦ ‖fourierTransform F ψ.1‖)
+          exact Finset.single_le_sum (f := fun ψ : ι ↦ ‖fourierTransform F ψ.val‖)
             (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ (⟨χ, (Finset.mem_erase.mp hχ).1⟩ : ι))
         have hnorm0 : ‖fourierTransform F χ‖ = 0 :=
           le_antisymm (hle_S.trans hS0.symm.le) (norm_nonneg _)
@@ -1078,39 +1085,39 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
       have h2 : 1 ≤ q / (2 * τ ^ 2) := (le_div_iff₀ (by positivity)).mpr (by nlinarith)
       have hsplit : 3 * q / (2 * τ ^ 2) = 2 * q / τ ^ 2 - q / (2 * τ ^ 2) := by ring
       linarith
-    let w : ι → ℝ := fun χ ↦ ‖fourierTransform F χ.1‖ / S
+    let w : ι → ℝ := fun χ ↦ ‖fourierTransform F χ.val‖ / S
     have hw_nonneg : ∀ χ : ι, 0 ≤ w χ := fun χ ↦ div_nonneg (norm_nonneg _) hS_pos.le
     have hw_sum : ∑ χ : ι, w χ = 1 := by simp only [w, ← Finset.sum_div]; exact div_self hS_pos.ne'
-    let aCoeff : ι → ℂ := fun χ ↦ fourierTransform F χ.1 / (‖fourierTransform F χ.1‖ : ℂ)
+    let aCoeff : ι → ℂ := fun χ ↦ fourierTransform F χ.val / (‖fourierTransform F χ.val‖ : ℂ)
     have ha_norm : ∀ χ : ι, ‖aCoeff χ‖ ≤ 1 := fun χ ↦ by
-      dsimp [aCoeff]; by_cases hz : ‖fourierTransform F χ.1‖ = 0
+      dsimp [aCoeff]; by_cases hz : ‖fourierTransform F χ.val‖ = 0
       · rw [hz]; simp
       · rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _),
           div_self hz]
     let c₀ : ℝ := (fourierTransform F 0).re
-    let u : G → ι → ℝ := fun x χ ↦ S * (aCoeff χ * χ.1 x).re
+    let u : G → ι → ℝ := fun x χ ↦ S * (aCoeff χ * χ.val x).re
     have hu_bound : ∀ x : G, ∀ χ : ι, |u x χ| ≤ S := fun x χ ↦ by
       dsimp [u]; rw [abs_mul, abs_of_nonneg hS_pos.le]
-      have hre : |(aCoeff χ * χ.1 x).re| ≤ 1 := (Complex.abs_re_le_norm _).trans (by
-        rw [norm_mul, χ.1.norm_apply, mul_one]; exact ha_norm χ)
+      have hre : |(aCoeff χ * χ.val x).re| ≤ 1 := (Complex.abs_re_le_norm _).trans (by
+        rw [norm_mul, χ.val.norm_apply, mul_one]; exact ha_norm χ)
       nlinarith
     have hwu_sum : ∀ x : G, ∑ χ : ι, w χ * u x χ = f x - c₀ := fun x ↦ by
-      have hterm : ∀ χ : ι, w χ * u x χ = (fourierTransform F χ.1 * χ.1 x).re := fun χ ↦ by
+      have hterm : ∀ χ : ι, w χ * u x χ = (fourierTransform F χ.val * χ.val x).re := fun χ ↦ by
         dsimp [w, u, aCoeff]
-        have h1 : (‖fourierTransform F χ.1‖ / S) *
-            (S * (fourierTransform F χ.1 / (‖fourierTransform F χ.1‖ : ℂ) * χ.1 x).re) =
-            ‖fourierTransform F χ.1‖ *
-              (fourierTransform F χ.1 / (‖fourierTransform F χ.1‖ : ℂ) * χ.1 x).re := by
+        have h1 : (‖fourierTransform F χ.val‖ / S) *
+            (S * (fourierTransform F χ.val / (‖fourierTransform F χ.val‖ : ℂ) * χ.val x).re) =
+            ‖fourierTransform F χ.val‖ *
+              (fourierTransform F χ.val / (‖fourierTransform F χ.val‖ : ℂ) * χ.val x).re := by
           field_simp [hS_pos.ne']
-        rw [h1]; by_cases hz : ‖fourierTransform F χ.1‖ = 0
+        rw [h1]; by_cases hz : ‖fourierTransform F χ.val‖ = 0
         · rw [hz, zero_mul, norm_eq_zero.mp hz, zero_mul, Complex.zero_re]
-        · have hre_mul : ‖fourierTransform F χ.1‖ *
-              (fourierTransform F χ.1 / (‖fourierTransform F χ.1‖ : ℂ) * χ.1 x).re =
-              ((‖fourierTransform F χ.1‖ : ℂ) *
-                (fourierTransform F χ.1 / (‖fourierTransform F χ.1‖ : ℂ) * χ.1 x)).re := by
+        · have hre_mul : ‖fourierTransform F χ.val‖ *
+              (fourierTransform F χ.val / (‖fourierTransform F χ.val‖ : ℂ) * χ.val x).re =
+              ((‖fourierTransform F χ.val‖ : ℂ) *
+                (fourierTransform F χ.val / (‖fourierTransform F χ.val‖ : ℂ) * χ.val x)).re := by
             simp [Complex.mul_re]
           rw [hre_mul]; congr 1
-          have hnz : (‖fourierTransform F χ.1‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hz
+          have hnz : (‖fourierTransform F χ.val‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hz
           field_simp [hnz]
       simp_rw [hterm]
       have hinv := congrFun (invFourierTransform_fourierTransform F) x
@@ -1120,11 +1127,11 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
       have hre_inv : f x = c₀ + (∑ χ ∈ Finset.univ.erase (0 : AddChar G ℂ),
           fourierTransform F χ * χ x).re := by
         simpa [F, c₀] using (congrArg Complex.re hinv).symm
-      have hsum_equiv : ∑ χ : ι, (fourierTransform F χ.1 * χ.1 x).re =
+      have hsum_equiv : ∑ χ : ι, (fourierTransform F χ.val * χ.val x).re =
           (∑ χ ∈ Finset.univ.erase (0 : AddChar G ℂ), fourierTransform F χ * χ x).re := by
         rw [Complex.re_sum]
-        exact Finset.sum_bij (fun χ _ ↦ χ.1)
-          (fun χ _ ↦ Finset.mem_erase.mpr ⟨χ.2, Finset.mem_univ _⟩)
+        exact Finset.sum_bij (fun χ _ ↦ χ.val)
+          (fun χ _ ↦ Finset.mem_erase.mpr ⟨χ.property, Finset.mem_univ _⟩)
           (fun _ _ _ _ hab ↦ Subtype.ext hab)
           (fun χ hχ ↦ ⟨⟨χ, (Finset.mem_erase.mp hχ).1⟩, Finset.mem_univ _, rfl⟩)
           fun _ _ ↦ rfl
@@ -1168,15 +1175,15 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
       Finset.card_pos.mpr ⟨ω ⟨0, by omega⟩, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
     let d : ℕ := #Γ_set
     let e : Γ_set ≃ Fin d := (Fintype.equivFin Γ_set).trans (finCongr (Fintype.card_coe Γ_set))
-    let γ : Fin d → AddChar G ℂ := fun j ↦ (e.symm j).1.1
-    let mult : Fin d → ℕ := fun j ↦ #(Finset.univ.filter fun k : Fin d₀ ↦ ω k = (e.symm j).1)
+    let γ : Fin d → AddChar G ℂ := fun j ↦ (e.symm j).val.val
+    let mult : Fin d → ℕ := fun j ↦ #(Finset.univ.filter fun k : Fin d₀ ↦ ω k = (e.symm j).val)
     have hmult_sum : ∑ j : Fin d, (mult j : ℝ) = d₀ := by
       have hnat : ∑ j : Fin d, mult j = d₀ := by
         rw [← Fintype.card_fin d₀, ← Finset.card_univ,
           Finset.card_eq_sum_card_fiberwise (f := ω) (s := Finset.univ) (t := Γ_set)
             fun k _ ↦ Finset.mem_image_of_mem _ (Finset.mem_univ k)]
         refine (Fintype.sum_equiv e.symm _
-          (fun x ↦ #(Finset.univ.filter fun k : Fin d₀ ↦ ω k = x.1)) (fun _ ↦ rfl)).trans ?_
+          (fun x ↦ #(Finset.univ.filter fun k : Fin d₀ ↦ ω k = x.val)) (fun _ ↦ rfl)).trans ?_
         rw [Finset.univ_eq_attach]
         exact Finset.sum_attach Γ_set (fun x ↦ #(Finset.univ.filter fun k : Fin d₀ ↦ ω k = x))
       exact_mod_cast hnat
@@ -1186,9 +1193,9 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, sub_div, mul_div_cancel_left₀ _ hd₀_pos.ne']; ring
     have happrox_group : ∀ x : G,
-        approx x = c₀ + ∑ j : Fin d, ((mult j : ℝ) / d₀) * u x (e.symm j).1 := fun x ↦ by
+        approx x = c₀ + ∑ j : Fin d, ((mult j : ℝ) / d₀) * u x (e.symm j).val := fun x ↦ by
       dsimp [approx]; congr 1
-      have hfib : ∑ k : Fin d₀, u x (ω k) = ∑ j : Fin d, (mult j : ℝ) * u x (e.symm j).1 := by
+      have hfib : ∑ k : Fin d₀, u x (ω k) = ∑ j : Fin d, (mult j : ℝ) * u x (e.symm j).val := by
         calc ∑ k : Fin d₀, u x (ω k)
           _ = ∑ y ∈ Γ_set, ∑ k ∈ Finset.univ.filter (fun k : Fin d₀ ↦ ω k = y), u x (ω k) :=
               (Finset.sum_fiberwise_of_maps_to
@@ -1197,15 +1204,15 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
               Finset.sum_congr rfl fun y _ ↦ by
                 rw [Finset.sum_congr rfl fun k hk ↦ by rw [(Finset.mem_filter.mp hk).2],
                   Finset.sum_const, nsmul_eq_mul]
-          _ = ∑ j : Fin d, (mult j : ℝ) * u x (e.symm j).1 := by
+          _ = ∑ j : Fin d, (mult j : ℝ) * u x (e.symm j).val := by
               symm; refine (Fintype.sum_equiv e.symm _ (fun y : Γ_set ↦
-                (#(Finset.univ.filter fun k : Fin d₀ ↦ ω k = y.1) : ℝ) * u x y.1)
+                (#(Finset.univ.filter fun k : Fin d₀ ↦ ω k = y.val) : ℝ) * u x y.val)
                 (fun _ ↦ rfl)).trans ?_
               rw [Finset.univ_eq_attach]; exact Finset.sum_attach Γ_set
                 (fun y ↦ (#(Finset.univ.filter fun k : Fin d₀ ↦ ω k = y) : ℝ) * u x y)
       rw [hfib, Finset.sum_div]; exact Finset.sum_congr rfl fun j _ ↦ by ring
     let centerVal : (Fin d → Fin P.r) → ℝ := fun v ↦ c₀ +
-      ∑ j : Fin d, ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).1 * (P.midpoint (v j) : ℂ)).re)
+      ∑ j : Fin d, ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).val * (P.midpoint (v j) : ℂ)).re)
     have hcell_err : ∀ (v : Fin d → Fin P.r) (x : G),
         x ∈ arcBohrCell γ (fun _ ↦ P) v → x ∉ Z → |f x - centerVal v| ≤ δ := fun v x hxv hxZ ↦ by
       have happrox_err : |f x - approx x| ≤ t := by
@@ -1215,23 +1222,24 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
       have hcenter_err : |approx x - centerVal v| ≤ S * Real.pi * τ := by
         rw [happrox_group x]; dsimp [centerVal]
         rw [add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
-        calc |∑ j : Fin d, (((mult j : ℝ) / d₀) * u x (e.symm j).1 -
-              ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).1 * (P.midpoint (v j) : ℂ)).re))|
-          _ ≤ ∑ j : Fin d, |((mult j : ℝ) / d₀) * u x (e.symm j).1 -
-              ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).1 * (P.midpoint (v j) : ℂ)).re)| :=
+        calc |∑ j : Fin d, (((mult j : ℝ) / d₀) * u x (e.symm j).val -
+              ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).val * (P.midpoint (v j) : ℂ)).re))|
+          _ ≤ ∑ j : Fin d, |((mult j : ℝ) / d₀) * u x (e.symm j).val -
+              ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).val * (P.midpoint (v j) : ℂ)).re)| :=
               Finset.abs_sum_le_sum_abs _ _
           _ ≤ ∑ j : Fin d, ((mult j : ℝ) / d₀) * (S * (Real.pi * τ)) :=
               Finset.sum_le_sum fun j _ ↦ by
                 have hmid := P.norm_sub_midpoint_le ((mem_arcBohrCell_iff.mp hxv) j)
                 rw [coe_toCircle] at hmid
-                have hterm_eq : ((mult j : ℝ) / d₀) * u x (e.symm j).1 -
-                    ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).1 * (P.midpoint (v j) : ℂ)).re) =
+                have hterm_eq : ((mult j : ℝ) / d₀) * u x (e.symm j).val -
+                    ((mult j : ℝ) / d₀) * (S * (aCoeff (e.symm j).val * (P.midpoint
+                        (v j) : ℂ)).re) =
                     ((mult j : ℝ) / d₀) * S *
-                      (aCoeff (e.symm j).1 * (γ j x - (P.midpoint (v j) : ℂ))).re := by
+                      (aCoeff (e.symm j).val * (γ j x - (P.midpoint (v j) : ℂ))).re := by
                   dsimp [u, γ]; rw [mul_sub, Complex.sub_re]; ring
                 have hnonneg : 0 ≤ ((mult j : ℝ) / d₀) * S :=
                   mul_nonneg (div_nonneg (Nat.cast_nonneg _) hd₀_pos.le) hS_pos.le
-                have hre_le : |(aCoeff (e.symm j).1 * (γ j x - (P.midpoint (v j) : ℂ))).re| ≤
+                have hre_le : |(aCoeff (e.symm j).val * (γ j x - (P.midpoint (v j) : ℂ))).re| ≤
                     Real.pi * τ := (Complex.abs_re_le_norm _).trans (by
                   rw [norm_mul]
                   exact (mul_le_mul (ha_norm _) hmid (norm_nonneg _) zero_le_one).trans_eq
@@ -1251,7 +1259,7 @@ theorem exists_arcWrapper_approx (f : G → ℝ) {τ q : ℝ} (hτ0 : 0 < τ) (h
     refine ⟨d, γ, P, Z, hΓ_pos,
       (Nat.cast_le.mpr ((Finset.card_image_le).trans (by simp))).trans hd₀_le,
       fun _ _ hij ↦ e.symm.injective (Subtype.ext (Subtype.ext hij)),
-      fun j ↦ (e.symm j).1.2, hZ_card, ?_⟩
+      fun j ↦ (e.symm j).val.property, hZ_card, ?_⟩
     intro ℓ₁ ℓ₂ _ _
     let X : Finset (Fin d → Fin P.r) :=
       Finset.univ.filter fun v ↦ ℓ₁ ≤ centerVal v ∧ centerVal v ≤ ℓ₂
@@ -1339,7 +1347,7 @@ theorem isArcWrapper_zmod_four_witness :
   let v0 : ∀ _j : Fin 1, Fin P.r := fun _ ↦ j0
   have hend0 : P.endpoints j0.castSucc = 0 := Circle.ArcPartition.ofMesh_endpoints_zero hτ0
   have hend1 : P.endpoints j0.succ = 1 / 3 := by
-    have hstep := P.step_eq_of_lt j0 (by have : j0.1 = 0 := rfl; omega)
+    have hstep := P.step_eq_of_lt j0 (by have : j0.val = 0 := rfl; omega)
     dsimp [τ] at hstep; linarith [hend0, hstep]
   have hcell : arcBohrCell γ (fun _ ↦ P) v0 = ({0, 1} : Finset (ZMod 4)) := by
     ext x; rw [mem_arcBohrCell_iff]
@@ -1407,7 +1415,7 @@ theorem exists_arcWrapper_approx_zmod_five_witness :
   have hexp3 : (8 : ℝ) < Real.exp 3 := by
     calc (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
       _ < (Real.exp 1) ^ 3 := pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
-      _ = Real.exp ((3 : ℕ) * 1) := (Real.exp_nat_mul 1 3).symm
+      _ = Real.exp ((3 : ℕ) * 1) := (Real.exp_natCast_mul 3 1).symm
       _ = Real.exp 3 := by ring_nf
   have hZ_lt : (#Z : ℝ) < 1 := by
     have hcard : (Fintype.card (ZMod 5) : ℝ) = 5 := by simp

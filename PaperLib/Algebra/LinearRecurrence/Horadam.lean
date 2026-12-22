@@ -58,6 +58,11 @@ We establish:
   `LinearRecurrence.exists_pos_horadam_trig_zero_one_eq_zero_iff_exists_rat`,
   `LinearRecurrence.exists_pos_horadam_zero_one_eq_zero_iff_exists_rat`: elliptic parameter
   extraction and rational-angle singularity characterization.
+
+## References
+
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

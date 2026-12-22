@@ -67,6 +67,12 @@ restrictions), together with open Voronoi cell geometry and sharpness counterexa
 - `ProbabilityTheory.exists_twoPoint_cvt_positive_witness`,
   `ProbabilityTheory.exists_cvt_support_card_sharpness_witness`,
   `ProbabilityTheory.exists_cvt_nonoptimal_sharpness_witness`.
+
+## References
+
+* Juan Gomez, Haily Martinez, Mrinal K. Roychowdhury, Alexis Salazar, Daniel J. Vallez,
+  *Quantization for a set of discrete distributions on the set of natural numbers*,
+  arXiv:2305.02372 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

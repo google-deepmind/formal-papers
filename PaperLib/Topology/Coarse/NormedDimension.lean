@@ -63,6 +63,11 @@ This module develops three foundational components of coarse and Assouad--Nagata
   `Metric.asymptoticAssouadNagataDim_boundedContinuousFunction_nat_real`,
   `Metric.assouadNagataDim_boundedContinuousFunction_nat_real`,
   `Metric.asymptoticDim_boundedContinuousFunction_nat_real_ne_finrank`.
+
+## References
+
+* Ivan N. Mikhailov, *Calculating Gromov-Hausdorff distance by means of asymptotic dimension*,
+  arXiv:2505.18158 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,9 +284,9 @@ theorem hasAsymptoticDimLE_ofPseudoMetricSpace_iff_indexed_disjoint {n : ℕ} {X
     obtain ⟨D, hD, 𝒰, hBdd, hDisj, hCov⟩ :=
       hasAsymptoticDimLE_ofPseudoMetricSpace_iff_coloring.mp h r₁ hr₁_pos
     refine ⟨fun i ↦ 𝒰 i, fun _ ↦ Subtype.val, D, hD,
-      fun i α x hx y hy ↦ hBdd i α.1 α.2 x hx y hy,
+      fun i α x hx y hy ↦ hBdd i α.val α.property x hx y hy,
       fun i α β hne ↦ ⟨r₁, hr_lt, fun x hx y hy ↦
-        (hDisj i α.2 β.2 (fun heq ↦ hne (Subtype.ext heq)) x hx y hy).le⟩,
+        (hDisj i α.property β.property (fun heq ↦ hne (Subtype.ext heq)) x hx y hy).le⟩,
       fun x ↦ ?_⟩
     obtain ⟨W, hW, hxW⟩ := hCov x
     rcases mem_iUnion.mp hW with ⟨i, hi⟩
@@ -519,9 +524,9 @@ noncomputable def piRealLinearIsometryBCF (d : ℕ) : (Fin d → ℝ) →ₗᵢ[
       · exact norm_le_pi_norm x ⟨k, hk⟩
       · rw [norm_zero]; exact norm_nonneg x
     · refine (pi_norm_le_iff_of_nonneg (norm_nonneg fx)).mpr fun i ↦ ?_
-      have hfx : fx i.1 = x i := by
+      have hfx : fx i.val = x i := by
         simp [fx, i.isLt]
-      exact hfx ▸ BoundedContinuousFunction.norm_coe_le_norm fx i.1
+      exact hfx ▸ BoundedContinuousFunction.norm_coe_le_norm fx i.val
 
 /-- Definitional unfolding of the underlying function of `Metric.piRealLinearIsometryBCF`. -/
 theorem piRealLinearIsometryBCF_def (d : ℕ) (x : Fin d → ℝ) :

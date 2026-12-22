@@ -14,7 +14,7 @@ import TauCeti.Analysis.Convex.PermutationOrbit
 /-!
 # Symmetric Gauge Operations, Hölder/Quasi-Triangle Inequalities, and Bhatia–Davis Quotients
 
-For finite real tuples and symmetric gauge functions `Φ : Seminorm ℝ (Fin n → ℝ)`
+For finite real tuples and symmetric gauge functions `Φ: Seminorm ℝ (Fin n → ℝ)`
 (`Seminorm.IsSymmetricGauge`), this module establishes under standard Lean axioms:
 
 1. **Rearrangement weak submajorization, positivity, and definiteness**: Hardy–Littlewood–Pólya
@@ -60,12 +60,18 @@ For finite real tuples and symmetric gauge functions `Φ : Seminorm ℝ (Fin n �
   `Seminorm.IsSymmetricGauge.quotientGauge_apply_eq_sSup_decSort`,
   `Seminorm.IsSymmetricGauge.quotientGauge_self_le`: Bhatia–Davis quotient symmetric gauges.
 
-`\label{sec:symmetric-gauge}`, `\label{thm:symmetric-gauge-hlp}`,
-`\label{prop:symmetric-gauge-monotone}`, `\label{def:symmetric-gauge-pnorm}`,
-`\label{thm:symmetric-gauge-holder}`, `\label{def:symmetric-gauge-quotient}`,
-`\label{thm:symmetric-gauge-quotient}`; see also R. Bhatia, *Matrix Analysis*, Springer, 1997,
+
+
+
+; see also R. Bhatia, *Matrix Analysis*, Springer, 1997,
 Chapter IV, and R. Bhatia and C. Davis, *A Cauchy–Schwarz inequality for operators with
 applications*, Linear Algebra Appl. 223/224 (1995), 119–129.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,12 +118,12 @@ theorem weaklySubmajorizedBy_mul_decSort {n : ℕ} {a b : Fin n → ℝ}
   let e : Fin m ≃ S := τ.trans e₀
   have hb_anti : Antitone (fun r : Fin m ↦ b (e r)) := by
     simpa [e, τ, Function.comp_def] using Tuple.antitone_sortDesc (fun r : Fin m ↦ b (e₀ r))
-  have hb_le_dec : ∀ r : Fin m, b (e r) ≤ decSort b ⟨r.1, lt_of_lt_of_le r.2 hm⟩ := fun r ↦ by
+  have hb_le_dec : ∀ r : Fin m, b (e r) ≤ decSort b ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ := fun r ↦ by
     set x := b (e r)
-    have hcard1 : r.1 < #{j : Fin n | x ≤ b j} := by
-      have hinj : Function.Injective (fun s : Fin (r.1 + 1) ↦ (e ⟨s.1, by omega⟩ : Fin n)) :=
+    have hcard1 : r.val < #{j : Fin n | x ≤ b j} := by
+      have hinj : Function.Injective (fun s : Fin (r.val + 1) ↦ (e ⟨s.val, by omega⟩ : Fin n)) :=
         fun s₁ s₂ hs ↦ Fin.ext (Fin.mk.inj (e.injective (Subtype.ext hs)))
-      have hsub : univ.image (fun s : Fin (r.1 + 1) ↦ (e ⟨s.1, by omega⟩ : Fin n)) ⊆
+      have hsub : univ.image (fun s : Fin (r.val + 1) ↦ (e ⟨s.val, by omega⟩ : Fin n)) ⊆
           univ.filter (fun j : Fin n ↦ x ≤ b j) := by
         rintro j hj; obtain ⟨s, -, rfl⟩ := mem_image.mp hj
         simp only [mem_filter, mem_univ, true_and, x]
@@ -135,24 +141,24 @@ theorem weaklySubmajorizedBy_mul_decSort {n : ℕ} {a b : Fin n → ℝ}
         exact ⟨Tuple.sortDesc b j, by simp [hj], (Tuple.sortDesc b).symm_apply_apply j⟩
     exact (Tuple.lt_card_ge_iff_apply_ge_of_antitone (decSort_antitone b)).mp (hcard2 ▸ hcard1)
   have hstep1 :
-      ∑ i ∈ S, ab i ≤ ∑ r : Fin m, a (e r) * decSort b ⟨r.1, lt_of_lt_of_le r.2 hm⟩ := by
-    rw [← Finset.sum_attach S ab, ← Finset.univ_eq_attach, ← e.sum_comp (fun s : S ↦ ab s.1)]
+      ∑ i ∈ S, ab i ≤ ∑ r : Fin m, a (e r) * decSort b ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ := by
+    rw [← Finset.sum_attach S ab, ← Finset.univ_eq_attach, ← e.sum_comp (fun s : S ↦ ab s.val)]
     exact sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left (hb_le_dec r) (ha _)
-  let c : Fin m → ℝ := fun r ↦ decSort b ⟨r.1, lt_of_lt_of_le r.2 hm⟩
-  let w : Fin m → ℝ := fun s ↦ if h : s.1 + 1 < m then c s - c ⟨s.1 + 1, h⟩ else c s
+  let c : Fin m → ℝ := fun r ↦ decSort b ⟨r.val, lt_of_lt_of_le r.isLt hm⟩
+  let w : Fin m → ℝ := fun s ↦ if h : s.val + 1 < m then c s - c ⟨s.val + 1, h⟩ else c s
   have hw_nn : ∀ s : Fin m, 0 ≤ w s := fun s ↦ by
     dsimp only [w]; split_ifs with h
-    · exact sub_nonneg.mpr (decSort_antitone b (Fin.mk_le_mk.mpr (Nat.le_succ s.1)))
+    · exact sub_nonneg.mpr (decSort_antitone b (Fin.mk_le_mk.mpr (Nat.le_succ s.val)))
     · simp only [c, decSort_eq_comp_sortDesc]; exact hb _
   have hc_eq_sum : ∀ r : Fin m, c r = ∑ s : Fin m, if r ≤ s then w s else 0 := fun r ↦ by
-    have hind : ∀ d : ℕ, ∀ r : Fin m, r.1 + d = m →
+    have hind : ∀ d : ℕ, ∀ r : Fin m, r.val + d = m →
         c r = ∑ s : Fin m, if r ≤ s then w s else 0 := by
       intro d; induction d with
       | zero => intro r hr; omega
       | succ d ih =>
         intro r hr; rw [← Finset.sum_filter]
-        by_cases hlt : r.1 + 1 < m
-        · let r' : Fin m := ⟨r.1 + 1, hlt⟩
+        by_cases hlt : r.val + 1 < m
+        · let r' : Fin m := ⟨r.val + 1, hlt⟩
           have hfilt : univ.filter (fun s : Fin m ↦ r ≤ s) =
               insert r (univ.filter (fun s : Fin m ↦ r' ≤ s)) := by
             ext s; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.le_def, Fin.ext_iff,
@@ -164,30 +170,30 @@ theorem weaklySubmajorizedBy_mul_decSort {n : ℕ} {a b : Fin n → ℝ}
             ext s; simp only [mem_filter, mem_univ, true_and, mem_singleton, Fin.le_def,
               Fin.ext_iff]; omega
           rw [hfilt, Finset.sum_singleton]; simp [w, hlt]
-    exact hind (m - r.1) r (Nat.add_sub_of_le r.2.le)
+    exact hind (m - r.val) r (Nat.add_sub_of_le r.isLt.le)
   have ha_le : ∀ s : Fin m,
       (∑ r : Fin m, if r ≤ s then a (e r) else 0) ≤
-        ∑ r : Fin m, if r ≤ s then decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ else 0 := fun s ↦ by
+        ∑ r : Fin m, if r ≤ s then decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ else 0 := fun s ↦ by
     let U : Finset (Fin n) := (Iic s).map ⟨fun r ↦ (e r : Fin n), fun r₁ r₂ h ↦
       e.injective (Subtype.ext h)⟩
     have hfilt : univ.filter (fun r : Fin m ↦ r ≤ s) = Iic s := by ext r; simp [mem_Iic]
     have hsum1 : (∑ r : Fin m, if r ≤ s then a (e r) else 0) = ∑ i ∈ U, a i := by
       rw [← sum_filter, hfilt, sum_map]; rfl
-    have hsum2 : (∑ r : Fin m, if r ≤ s then decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ else 0) =
-        prefixSum (s.1 + 1) (decSort a) := by
+    have hsum2 : (∑ r : Fin m, if r ≤ s then decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ else 0) =
+        prefixSum (s.val + 1) (decSort a) := by
       rw [← sum_filter, prefixSum_def]
-      refine sum_bij (fun r _ ↦ ⟨r.1, lt_of_lt_of_le r.2 hm⟩)
+      refine sum_bij (fun r _ ↦ ⟨r.val, lt_of_lt_of_le r.isLt hm⟩)
         (fun r hr ↦ mem_filter.mpr
           ⟨mem_univ _, Nat.lt_succ_of_le (Fin.le_def.mp (mem_filter.mp hr).2)⟩)
         (fun r₁ _ r₂ _ h ↦ Fin.ext (by simpa using h)) (fun i hi ↦ ?_) (fun _ _ ↦ rfl)
-      have hi_le : i.1 ≤ s.1 := Nat.lt_add_one_iff.mp (mem_filter.mp hi).2
-      exact ⟨⟨i.1, Nat.lt_of_le_of_lt hi_le s.2⟩,
+      have hi_le : i.val ≤ s.val := Nat.lt_add_one_iff.mp (mem_filter.mp hi).2
+      exact ⟨⟨i.val, Nat.lt_of_le_of_lt hi_le s.isLt⟩,
         mem_filter.mpr ⟨mem_univ _, Fin.le_def.mpr hi_le⟩, rfl⟩
-    rw [hsum1, hsum2, ← show U.card = s.1 + 1 from by rw [card_map, Fin.card_Iic]]
+    rw [hsum1, hsum2, ← show U.card = s.val + 1 from by rw [card_map, Fin.card_Iic]]
     exact sum_le_prefixSum_decSort a U
   have hstep2 :
       (∑ r : Fin m, a (e r) * c r) ≤
-        ∑ r : Fin m, decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ * c r := by
+        ∑ r : Fin m, decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ * c r := by
     calc ∑ r : Fin m, a (e r) * c r
         = ∑ r : Fin m, ∑ s : Fin m, a (e r) * (if r ≤ s then w s else 0) :=
             sum_congr rfl fun r _ ↦ by rw [hc_eq_sum r, mul_sum]
@@ -195,19 +201,19 @@ theorem weaklySubmajorizedBy_mul_decSort {n : ℕ} {a b : Fin n → ℝ}
             rw [sum_comm]; refine sum_congr rfl fun s _ ↦ ?_
             rw [mul_sum]; refine sum_congr rfl fun r _ ↦ ?_; split_ifs <;> ring
       _ ≤ ∑ s : Fin m, w s *
-            (∑ r : Fin m, if r ≤ s then decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ else 0) :=
+            (∑ r : Fin m, if r ≤ s then decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ else 0) :=
             sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_left (ha_le s) (hw_nn s)
-      _ = ∑ r : Fin m, decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ * c r := by
+      _ = ∑ r : Fin m, decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ * c r := by
             simp_rw [mul_sum]; rw [sum_comm]; refine sum_congr rfl fun r _ ↦ ?_
             rw [hc_eq_sum r, mul_sum]; refine sum_congr rfl fun s _ ↦ ?_; split_ifs <;> ring
   have hps_rhs :
       prefixSum m (fun i : Fin n ↦ decSort a i * decSort b i) =
-        ∑ r : Fin m, decSort a ⟨r.1, lt_of_lt_of_le r.2 hm⟩ * c r := by
+        ∑ r : Fin m, decSort a ⟨r.val, lt_of_lt_of_le r.isLt hm⟩ * c r := by
     rw [prefixSum_def]
-    refine (sum_bij (fun r _ ↦ ⟨r.1, lt_of_lt_of_le r.2 hm⟩)
-      (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, r.2⟩)
+    refine (sum_bij (fun r _ ↦ ⟨r.val, lt_of_lt_of_le r.isLt hm⟩)
+      (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, r.isLt⟩)
       (fun r₁ _ r₂ _ h ↦ Fin.ext (by simpa using h))
-      (fun i hi ↦ ⟨⟨i.1, (mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).symm
+      (fun i hi ↦ ⟨⟨i.val, (mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).symm
   exact hstep1.trans (hstep2.trans_eq hps_rhs.symm)
 
 /-- **Absolute-value rearrangement weak submajorization**: for any tuples `x, y : Fin n → ℝ`, the

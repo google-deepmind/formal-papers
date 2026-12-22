@@ -86,6 +86,8 @@ All results are proved unconditionally under standard Lean axioms.
   559–584 (`doi:10.1090/s0002-9947-1933-1501703-0`).
 - Baofeng Wu and Zhuojun Liu, *Linearized polynomials over finite fields revisited*, Finite Fields
   Appl. 22 (2013), 79–100 (`doi:10.1016/j.ffa.2013.03.003`).
+* Lukas Kölsch, Lucas Krompholz, Gohar M. Kyureghyan, *Factorization and irreducibility of
+  composed products*, arXiv:2402.14613 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +225,7 @@ private lemma mem_iff_pow_natCard_pow_finrank_of_finiteDimensional
       rw [hSeq, Multiset.mem_toFinset, Polynomial.mem_roots hp0, Polynomial.IsRoot.def]
       simp [p, hx]
     rcases Finset.mem_image.mp hx_mem with ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
 
 private lemma pow_natCard_pow_mul_eq_self
     {F L : Type*} [Field F] [Finite F] [Field L] [Algebra F L]
@@ -274,7 +276,8 @@ theorem IsNormalElement.of_coprime
     (M : IntermediateField F L) [FiniteDimensional F M] [Fintype M] [FiniteDimensional F E]
     [Algebra M ↥(M ⊔ E)]
     (hcop : Nat.Coprime (Module.finrank F M) (Module.finrank F E)) :
-    IsNormalElement M (⟨(β : L), (IntermediateField.inclusion le_sup_right β).2⟩ : ↥(M ⊔ E)) := by
+    IsNormalElement M (⟨(β : L),
+        (IntermediateField.inclusion le_sup_right β).property⟩ : ↥(M ⊔ E)) := by
   have : Finite F := Finite.of_fintype F
   have : Finite M := Finite.of_fintype M
   have : Finite E := Module.finite_of_finite F
@@ -305,8 +308,8 @@ theorem IsNormalElement.of_coprime
     have hmodeq : Nat.ModEq n (m * (k₁ : ℕ)) (m * (k₂ : ℕ)) := congrArg Fin.val hk
     have hmodeq' : Nat.ModEq n (k₁ : ℕ) (k₂ : ℕ) :=
       hmodeq.cancel_left_of_coprime hcop.symm
-    have hk₁ : (k₁ : ℕ) < n := hfinMK ▸ k₁.2
-    have hk₂ : (k₂ : ℕ) < n := hfinMK ▸ k₂.2
+    have hk₁ : (k₁ : ℕ) < n := hfinMK ▸ k₁.isLt
+    have hk₂ : (k₂ : ℕ) < n := hfinMK ▸ k₂.isLt
     exact Fin.ext (by simpa [Nat.ModEq, Nat.mod_eq_of_lt hk₁, Nat.mod_eq_of_lt hk₂] using hmodeq')
   -- Step 3: Transport any `M`-linear relation in `M ⊔ E` back to `L` and apply base-changed linear
   -- independence of the `F`-Frobenius orbit of `β`.
@@ -327,7 +330,7 @@ theorem IsNormalElement.of_coprime
     rw [hcardM, ← pow_mul]
     have hdiv : m * (i : ℕ) = n * ((m * (i : ℕ)) / n) + (σ i : ℕ) :=
       (Nat.div_add_mod (m * (i : ℕ)) n).symm
-    rw [hdiv, pow_add, pow_mul, pow_natCard_pow_mul_eq_self E β.2]
+    rw [hdiv, pow_add, pow_mul, pow_natCard_pow_mul_eq_self E β.property]
   have hmemM : ∀ i, ((algebraMap M ↥(M ⊔ E) (c i) : ↥(M ⊔ E)) : L) ∈ M := by
     intro i
     rw [mem_iff_pow_natCard_pow_finrank_of_finiteDimensional M]
@@ -369,8 +372,8 @@ theorem IsNormalElement.mul_of_coprime
     (hcop : Nat.Coprime (Module.finrank F M) (Module.finrank F E)) :
     IsNormalElement F
       (⟨(α : L) * (β : L),
-        (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).2
-          (IntermediateField.inclusion le_sup_right β).2⟩ : ↥(M ⊔ E)) := by
+        (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).property
+          (IntermediateField.inclusion le_sup_right β).property⟩ : ↥(M ⊔ E)) := by
   have : Finite F := Finite.of_fintype F
   set m := Module.finrank F M
   set n := Module.finrank F E
@@ -387,13 +390,13 @@ theorem IsNormalElement.mul_of_coprime
       congrArg (fun p : Fin m × Fin n ↦ (p.2 : ℕ)) hk
     have hmn_eq : Nat.ModEq (m * n) (k₁ : ℕ) (k₂ : ℕ) :=
       (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hm_eq, hn_eq⟩
-    have hk₁ : (k₁ : ℕ) < m * n := hsup ▸ k₁.2
-    have hk₂ : (k₂ : ℕ) < m * n := hsup ▸ k₂.2
+    have hk₁ : (k₁ : ℕ) < m * n := hsup ▸ k₁.isLt
+    have hk₂ : (k₂ : ℕ) < m * n := hsup ▸ k₂.isLt
     exact Fin.ext (by simpa [Nat.ModEq, Nat.mod_eq_of_lt hk₁, Nat.mod_eq_of_lt hk₂] using hmn_eq)
   let γ : ↥(M ⊔ E) :=
     ⟨(α : L) * (β : L),
-      (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).2
-        (IntermediateField.inclusion le_sup_right β).2⟩
+      (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).property
+        (IntermediateField.inclusion le_sup_right β).property⟩
   have hld : M.LinearDisjoint E := IntermediateField.LinearDisjoint.of_finrank_coprime hcop
   rw [isNormalElement_def] at hα hβ
   have hli_mul := hld.linearIndependent_mul hα hβ
@@ -407,11 +410,11 @@ theorem IsNormalElement.mul_of_coprime
     simp only [Function.comp_apply, AlgHom.toLinearMap_apply, IntermediateField.coe_val,
       frobeniusOrbitTuple_apply, IntermediateField.coe_pow, ← Nat.card_eq_fintype_card]
     rw [hγ_coe, mul_pow]
-    have hdiv_m : (k : ℕ) = m * ((k : ℕ) / m) + (τ k).1.1 := (Nat.div_add_mod (k : ℕ) m).symm
-    have hdiv_n : (k : ℕ) = n * ((k : ℕ) / n) + (τ k).2.1 := (Nat.div_add_mod (k : ℕ) n).symm
+    have hdiv_m : (k : ℕ) = m * ((k : ℕ) / m) + (τ k).1.val := (Nat.div_add_mod (k : ℕ) m).symm
+    have hdiv_n : (k : ℕ) = n * ((k : ℕ) / n) + (τ k).2.val := (Nat.div_add_mod (k : ℕ) n).symm
     congr 1
-    · conv_rhs => rw [hdiv_m, pow_add, pow_mul, pow_natCard_pow_mul_eq_self M α.2]
-    · conv_rhs => rw [hdiv_n, pow_add, pow_mul, pow_natCard_pow_mul_eq_self E β.2]
+    · conv_rhs => rw [hdiv_m, pow_add, pow_mul, pow_natCard_pow_mul_eq_self M α.property]
+    · conv_rhs => rw [hdiv_n, pow_add, pow_mul, pow_natCard_pow_mul_eq_self E β.property]
   rw [isNormalElement_def]
   exact LinearIndependent.of_comp (M ⊔ E).val.toLinearMap (hcomp_eq ▸ hli_comp)
 
@@ -596,7 +599,7 @@ theorem IsQLinearized.natCard_pow_finrank_ker_evalLinearMap_le
   let K := LinearMap.ker hψ.evalLinearMap
   let f : K → ψ.roots.toFinset := fun x ↦ ⟨(x : E), by
     rw [Multiset.mem_toFinset, mem_roots hψ0, IsRoot.def]
-    exact hψ.mem_rootSubmodule.mp x.2⟩
+    exact hψ.mem_rootSubmodule.mp x.property⟩
   have hf_inj : Function.Injective f :=
     fun x y h ↦ Subtype.ext (congrArg (fun z : ψ.roots.toFinset ↦ (z : E)) h)
   have hfin : Finite K := Finite.of_injective f hf_inj
@@ -690,12 +693,12 @@ theorem exists_coprime_normal_base_change_and_mul_witness_zmod_two :
         IsNormalElement (ZMod 2) β ∧
         IsNormalElement (ZMod 2)
           (⟨(α : GaloisField 2 6) * (β : GaloisField 2 6),
-            (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).2
-              (IntermediateField.inclusion le_sup_right β).2⟩ : ↥(M ⊔ E)) ∧
+            (M ⊔ E).mul_mem (IntermediateField.inclusion le_sup_left α).property
+              (IntermediateField.inclusion le_sup_right β).property⟩ : ↥(M ⊔ E)) ∧
         ∀ [Fintype M] [Algebra M ↥(M ⊔ E)],
           IsNormalElement M
             (⟨(β : GaloisField 2 6),
-              (IntermediateField.inclusion le_sup_right β).2⟩ : ↥(M ⊔ E)) := by
+              (IntermediateField.inclusion le_sup_right β).property⟩ : ↥(M ⊔ E)) := by
   let L := GaloisField 2 6
   let M : IntermediateField (ZMod 2) L := IntermediateField.frobeniusPow (ZMod 2) L 2
   let E : IntermediateField (ZMod 2) L := IntermediateField.frobeniusPow (ZMod 2) L 3

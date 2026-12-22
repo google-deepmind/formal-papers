@@ -511,31 +511,8 @@ end BaseChange
 
 section BimoduleBaseChange
 
-/-- Right `(S ⊗[R] A)ᵐᵒᵖ`-module structure on `S ⊗[R] M` for a right `A`-module `M` over `R`. -/
-noncomputable abbrev _root_.TauCeti.CentralBaseChange.rightModule
-    (R S A M : Type*) [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
-    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M] :
-    Module (S ⊗[R] A)ᵐᵒᵖ (S ⊗[R] M) :=
-  Module.compHom _ ((TauCeti.CentralBaseChange.lsmul R S Aᵐᵒᵖ M).toRingHom.comp
-    (((Algebra.TensorProduct.congr (AlgEquiv.toOpposite R S).symm
-      (AlgEquiv.refl : Aᵐᵒᵖ ≃ₐ[R] Aᵐᵒᵖ)).toRingHom).comp
-      (Algebra.TensorProduct.opAlgEquiv R R S A).symm.toRingHom))
-
 attribute [local instance low]
   TauCeti.CentralBaseChange.module TauCeti.CentralBaseChange.rightModule
-
-/-- Formula for the right `(S ⊗[R] A)ᵐᵒᵖ`-action of a pure tensor `op (s ⊗ b)` on `s' ⊗ m`. -/
-@[simp, grind =] theorem _root_.TauCeti.CentralBaseChange.op_tmul_smul_tmul
-    {R S A M : Type*} [CommRing R] [CommRing S] [Algebra R S] [Ring A] [Algebra R A]
-    [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
-    (s s' : S) (b : A) (m : M) :
-    op (s ⊗ₜ[R] b) • (s' ⊗ₜ[R] m) = (s * s') ⊗ₜ[R] (op b • m) := by
-  change TauCeti.CentralBaseChange.lsmul R S Aᵐᵒᵖ M
-    (Algebra.TensorProduct.congr (AlgEquiv.toOpposite R S).symm (AlgEquiv.refl : Aᵐᵒᵖ ≃ₐ[R] Aᵐᵒᵖ)
-      ((Algebra.TensorProduct.opAlgEquiv R R S A).symm (op (s ⊗ₜ[R] b)))) (s' ⊗ₜ[R] m) = _
-  rw [Algebra.TensorProduct.opAlgEquiv_symm_tmul, Algebra.TensorProduct.congr_apply,
-    TensorProduct.map_tmul]
-  exact TauCeti.CentralBaseChange.tmul_smul_tmul s s' (op b) m
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [Module.Finite R A]
   [Module.Projective R A]

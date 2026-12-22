@@ -34,6 +34,11 @@ the canonical unit homomorphism `Algebra.CoendAlg.unit` ($\eta_B : B \to A \otim
   $\eta_B : B \to A \otimes a(A, B)$ with evaluation and basis expansion formulas
   (`Algebra.CoendAlg.dualEvalEquiv_unit`, `Algebra.CoendAlg.unit_apply_eq_sum`,
   `Algebra.CoendAlg.unit_basis_apply`).
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

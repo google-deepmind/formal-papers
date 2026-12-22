@@ -500,8 +500,8 @@ noncomputable def jac {ι : Type*} [Fintype ι] [DecidableEq ι]
 lemma jac_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (u : (ι → ℂ) → (ι → ℂ)) (z v : ι → ℂ) :
     jac u z *ᵥ v = fderiv ℂ u z v := by
-  change Matrix.toLin' (LinearMap.toMatrix' (fderiv ℂ u z).toLinearMap) v = _
-  rw [Matrix.toLin'_toMatrix']
+  change Matrix.mulVecLin (LinearMap.toMatrix' (fderiv ℂ u z).toLinearMap) v = _
+  rw [LinearMap.mulVecLin_toMatrix']
   rfl
 
 lemma jac_apply {ι : Type*} [Fintype ι] [DecidableEq ι]

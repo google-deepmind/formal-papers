@@ -36,45 +36,50 @@ of compact convex sets, and Dirac/sharpness witnesses under standard Lean axioms
   `eventually_measure_lt_infDist_le_exp`, `tendsto_inv_mul_log_dirac_compl_thickening_atBot`.
 
 -,
-  `\label{sec:gartner-ellis-upper-bound}` (A. Dembo and O. Zeitouni, *Large Deviations Techniques
+ (A. Dembo and O. Zeitouni, *Large Deviations Techniques
   and Applications*, 2nd ed., Springer, 1998, Section 2.3):
-  - `\label{def:ge-support-function}`: `supportFunction`, `supportFunction_def`,
+  - `supportFunction`, `supportFunction_def`,
     `supportFunction_apply`, `supportFunction_empty`, `supportFunction_singleton`,
     `supportFunction_zero`, `esupportFunction`, `esupportFunction_def`, `esupportFunction_apply`,
     `esupportFunction_empty`, `esupportFunction_singleton`, `esupportFunction_zero`,
     `esupportFunction_eq_coe_supportFunction`.
-  - `\label{prop:ge-support-properties}`: `le_supportFunction_of_bddAbove`, `le_supportFunction`,
+  - `le_supportFunction_of_bddAbove`, `le_supportFunction`,
     `supportFunction_le`, `supportFunction_le_iff`, `supportFunction_mono`,
     `supportFunction_closure`, `supportFunction_convexHull`, `exists_mem_supportFunction_eq`,
     `supportFunction_smul_nonneg`, `supportFunction_add_le`, `convexOn_supportFunction`,
     `continuous_supportFunction`, `continuous_supportFunction_of_isCompact`,
     `le_esupportFunction`, `esupportFunction_le`, `esupportFunction_le_iff`,
     `esupportFunction_mono`, `esupportFunction_closure`, `esupportFunction_convexHull`.
-  - `\label{thm:ge-fenchel-support}`: `fenchelConjugate_supportFunction_eq_zero`,
+  - `fenchelConjugate_supportFunction_eq_zero`,
     `fenchelConjugate_supportFunction_eq_zero_of_mem`, `fenchelConjugate_supportFunction_eq_top`,
     `fenchelConjugate_supportFunction_eq_ite`, `fenchelConjugate_esupportFunction_eq_zero`,
     `fenchelConjugate_esupportFunction_eq_zero_of_mem`,
     `fenchelConjugate_esupportFunction_eq_top`, `fenchelConjugate_esupportFunction_eq_ite`.
-  - `\label{def:ge-rate-function}`: `gartnerEllisUpperRate`, `gartnerEllisUpperRate_def`,
+  - `gartnerEllisUpperRate`, `gartnerEllisUpperRate_def`,
     `gartnerEllisUpperRate_apply`, `lowerSemicontinuous_gartnerEllisUpperRate`,
     `coe_gartnerEllisUpperRate_of_nonpos`, `gartnerEllisUpperRate_supportFunction_eq_ite`,
     `gartnerEllisUpperRate_esupportFunction_eq_ite`,
     `tendsto_ereal_inv_mul_log_lintegral_of_tendsto_log_integral`.
-  - `\label{thm:ge-compact-upper}`: `gartnerEllis_limsup_isCompact_le_of_limsup_le`,
+  - `gartnerEllis_limsup_isCompact_le_of_limsup_le`,
     `gartnerEllis_limsup_isCompact_le_of_forall_le`, `gartnerEllis_limsup_isCompact_le`,
     `gartnerEllis_limsup_isCompact_le_gartnerEllisUpperRate`.
-  - `\label{thm:ge-exp-tight-closed-upper}`:
+  -
     `isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top`,
     `isExponentiallyTight_of_limsup_log_lintegral_le`,
     `isExponentiallyTight_of_tendsto_log_mgf_axes`,
     `isExponentiallyTight_of_tendsto_log_mgf`, `gartnerEllis_limsup_isClosed_le`,
     `gartnerEllis_limsup_isClosed_le_gartnerEllisUpperRate`.
-  - `\label{cor:ge-support-tail}`: `tendsto_inv_mul_log_measure_compl_thickening_atBot`,
+  - `tendsto_inv_mul_log_measure_compl_thickening_atBot`,
     `tendsto_inv_mul_log_measure_lt_infDist_atBot`, `eventually_measure_le_infDist_le_exp`,
     `eventually_measure_lt_infDist_le_exp`.
-  - `\label{prop:ge-witnesses-sharpness}`: `tendsto_inv_mul_log_dirac_compl_thickening_atBot`,
+  - `tendsto_inv_mul_log_dirac_compl_thickening_atBot`,
     `fenchelConjugate_supportFunction_pair_zero`, `fenchelConjugate_supportFunction_Ioo_one`,
     `esupportFunction_Ici_zero`, `fenchelConjugate_esupportFunction_Ici_zero`.
+
+## References
+
+* David Poland, Gordon Rogelberg, *Maximally heavy dynamics in the causal diamond*,
+  arXiv:2603.28853 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,7 +668,7 @@ theorem gartnerEllis_limsup_isCompact_le_of_limsup_le [MeasurableSpace E] [Opens
     rw [limsup_inv_mul_log_eq_invSpeed hs μ K]
     have hmono_K := (limsup_le_limsup (Filter.Eventually.of_forall fun n ↦
       mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hF_cover))
-        (EReal.coe_nonneg.mpr (invSpeed s n).2))).trans_eq
+        (EReal.coe_nonneg.mpr (invSpeed s n).val_nonneg))).trans_eq
           (limsup_mul_log_measure_biUnion_finset (tendsto_invSpeed_zero hs)
             (eventually_invSpeed_pos hs) μ F U)
     exact hmono_K.trans (Finset.sup_le fun i _ ↦
@@ -778,7 +783,7 @@ theorem isExponentiallyTight_of_limsup_log_lintegral_axes_lt_top (hs : Tendsto s
       rw [abs_of_nonpos hyi] at hi; exact hi.le
   have hmono := (limsup_le_limsup (Filter.Eventually.of_forall fun n ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hsub))
-      (EReal.coe_nonneg.mpr (invSpeed s n).2))).trans_eq
+      (EReal.coe_nonneg.mpr (invSpeed s n).val_nonneg))).trans_eq
         (limsup_mul_log_measure_biUnion_finset (tendsto_invSpeed_zero hs)
           (eventually_invSpeed_pos hs) μ Finset.univ A)
   refine lt_of_le_of_lt (hmono.trans ?_) (by
@@ -863,7 +868,7 @@ theorem gartnerEllis_limsup_isClosed_le [∀ n, IsProbabilityMeasure (μ n)]
     rw [limsup_inv_mul_log_eq_invSpeed hs μ F]
     have hunion := ((limsup_le_limsup (Filter.Eventually.of_forall fun n ↦
       mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hsub))
-        (EReal.coe_nonneg.mpr (invSpeed s n).2))).trans_eq
+        (EReal.coe_nonneg.mpr (invSpeed s n).val_nonneg))).trans_eq
           (limsup_mul_log_measure_union (tendsto_invSpeed_zero hs) μ _ _))
     rw [← limsup_inv_mul_log_eq_invSpeed hs μ (F ∩ C)] at hunion
     have hub_inter := gartnerEllis_limsup_isCompact_le hs hint hΛ (hCcpt.inter_left hF)

@@ -61,6 +61,8 @@ This module specializes the ordered-module cone and $R$-metric framework from
   2012, `doi:10.1017/cbo9781139020411`.
 * Abraham Berman and Robert J. Plemmons, *Nonnegative Matrices in the Mathematical Sciences*,
   Classics in Applied Mathematics **9**, SIAM, 1994, `doi:10.1137/1.9781611971262`.
+* Ion Olaru, *Some common fixed points results on metric spaces over topological modules*,
+  arXiv:1111.4537 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -462,7 +464,7 @@ private lemma spectralRadius_half_one_fin_two_lt_one :
       spectralRadius ℂ
           (((1 / 2 : ℝ) • (1 : _root_.Matrix (Fin 2) (Fin 2) ℝ)).map Complex.ofRealHom) ≤
         ‖(((1 / 2 : ℝ) • (1 : _root_.Matrix (Fin 2) (Fin 2) ℝ)).map Complex.ofRealHom)‖₊ :=
-    spectralRadius_le_nnNorm _
+    spectralRadius_le_eNorm ℂ _
   have hmap : (((1 / 2 : ℝ) • (1 : _root_.Matrix (Fin 2) (Fin 2) ℝ)).map Complex.ofRealHom) =
       _root_.Matrix.diagonal (fun _ : Fin 2 ↦ (1 / 2 : ℂ)) := by
     ext i j

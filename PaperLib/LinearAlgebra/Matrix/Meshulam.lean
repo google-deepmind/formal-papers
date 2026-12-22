@@ -57,6 +57,11 @@ Combined with Hall's deficiency / König's line-cover theorem from
   `Matrix.exists_zmod_two_alt_fin_three_lineCover`,
   `Matrix.exists_zmod_two_rank_le_one_finrank_eq_three`: concrete `3 × 3` alternating-matrix and
   `ZMod 2` intended-domain and sharpness witnesses.
+
+## References
+
+* Jordan S. Ellenberg, *Sumsets as unions of sumsets of subsets*, arXiv:1612.01929 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +407,7 @@ private lemma mem_span_pivotBasis_aux {k : Type*} [DivisionRing k]
     (W : Submodule k (Matrix ι κ k))
     (g : lexPivotFinset W → W)
     (hg0 : ∀ p, (g p : Matrix ι κ k) ≠ 0)
-    (hgpiv : ∀ p : lexPivotFinset W, (g p : Matrix ι κ k).lexPivot (hg0 p) = p.1) :
+    (hgpiv : ∀ p : lexPivotFinset W, (g p : Matrix ι κ k).lexPivot (hg0 p) = p.val) :
     ∀ n : ℕ, ∀ B : W,
       (∀ hB : (B : Matrix ι κ k) ≠ 0,
         (Finset.univ.filter fun q : ι ×ₗ κ ↦
@@ -427,18 +432,19 @@ private lemma mem_span_pivotBasis_aux {k : Type*} [DivisionRing k]
         rw [hB0]
         exact Submodule.zero_mem _
       · let p₀ : lexPivotFinset W :=
-          ⟨(B : Matrix ι κ k).lexPivot hB, lexPivot_mem_lexPivotFinset B.2 hB⟩
-        let c : k := (B : Matrix ι κ k) p₀.1.1 p₀.1.2 * ((g p₀ : Matrix ι κ k) p₀.1.1 p₀.1.2)⁻¹
+          ⟨(B : Matrix ι κ k).lexPivot hB, lexPivot_mem_lexPivotFinset B.property hB⟩
+        let c : k :=
+          (B : Matrix ι κ k) p₀.val.1 p₀.val.2 * ((g p₀ : Matrix ι κ k) p₀.val.1 p₀.val.2)⁻¹
         let B' : W := B - c • g p₀
-        have hg_ne : (g p₀ : Matrix ι κ k) p₀.1.1 p₀.1.2 ≠ 0 := by
+        have hg_ne : (g p₀ : Matrix ι κ k) p₀.val.1 p₀.val.2 ≠ 0 := by
           have hne := (g p₀ : Matrix ι κ k).apply_lexPivot_ne_zero (hg0 p₀)
           rwa [hgpiv p₀] at hne
-        have hB'_p₀ : (B' : Matrix ι κ k) p₀.1.1 p₀.1.2 = 0 := by
-          change (B : Matrix ι κ k) p₀.1.1 p₀.1.2 -
-            c * (g p₀ : Matrix ι κ k) p₀.1.1 p₀.1.2 = 0
+        have hB'_p₀ : (B' : Matrix ι κ k) p₀.val.1 p₀.val.2 = 0 := by
+          change (B : Matrix ι κ k) p₀.val.1 p₀.val.2 -
+            c * (g p₀ : Matrix ι κ k) p₀.val.1 p₀.val.2 = 0
           dsimp only [c]
           rw [mul_assoc, inv_mul_cancel₀ hg_ne, mul_one, sub_self]
-        have hB'_lt : ∀ q : ι × κ, toLex q < toLex p₀.1 →
+        have hB'_lt : ∀ q : ι × κ, toLex q < toLex p₀.val →
             (B' : Matrix ι κ k) q.1 q.2 = 0 := by
           intro q hq
           have hBq : (B : Matrix ι κ k) q.1 q.2 = 0 :=
@@ -450,12 +456,12 @@ private lemma mem_span_pivotBasis_aux {k : Type*} [DivisionRing k]
           rw [hBq, hgq, mul_zero, sub_zero]
         have hB'_mem : B' ∈ Submodule.span k (Set.range g) := by
           refine mem_span_pivotBasis_aux W g hg0 hgpiv n B' fun hB' ↦ ?_
-          have hp₀_lt : toLex p₀.1 < toLex ((B' : Matrix ι κ k).lexPivot hB') := by
-            rcases lt_trichotomy (toLex p₀.1) (toLex ((B' : Matrix ι κ k).lexPivot hB')) with
+          have hp₀_lt : toLex p₀.val < toLex ((B' : Matrix ι κ k).lexPivot hB') := by
+            rcases lt_trichotomy (toLex p₀.val) (toLex ((B' : Matrix ι κ k).lexPivot hB')) with
               hlt | heq | hgt
             · exact hlt
             · exfalso
-              have hpiv_eq : (B' : Matrix ι κ k).lexPivot hB' = p₀.1 := toLex.injective heq.symm
+              have hpiv_eq : (B' : Matrix ι κ k).lexPivot hB' = p₀.val := toLex.injective heq.symm
               exact (B' : Matrix ι κ k).apply_lexPivot_ne_zero hB' (hpiv_eq ▸ hB'_p₀)
             · exfalso
               exact (B' : Matrix ι κ k).apply_lexPivot_ne_zero hB'
@@ -463,11 +469,11 @@ private lemma mem_span_pivotBasis_aux {k : Type*} [DivisionRing k]
           have hssub :
               (Finset.univ.filter fun q : ι ×ₗ κ ↦
                 toLex ((B' : Matrix ι κ k).lexPivot hB') ≤ q) ⊂
-                (Finset.univ.filter fun q : ι ×ₗ κ ↦ toLex p₀.1 ≤ q) := by
+                (Finset.univ.filter fun q : ι ×ₗ κ ↦ toLex p₀.val ≤ q) := by
             rw [Finset.ssubset_iff_subset_ne]
             refine ⟨fun q hq ↦ Finset.mem_filter.mpr
               ⟨Finset.mem_univ q, hp₀_lt.le.trans (Finset.mem_filter.mp hq).2⟩, fun heq ↦ ?_⟩
-            have hmem : toLex p₀.1 ∈ Finset.univ.filter (fun q : ι ×ₗ κ ↦ toLex p₀.1 ≤ q) :=
+            have hmem : toLex p₀.val ∈ Finset.univ.filter (fun q : ι ×ₗ κ ↦ toLex p₀.val ≤ q) :=
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl⟩
             rw [← heq] at hmem
             exact not_le_of_gt hp₀_lt (Finset.mem_filter.mp hmem).2
@@ -490,7 +496,7 @@ theorem card_lexPivotFinset_eq_finrank {k : Type*} [DivisionRing k]
   have : Finite (ι ×ₗ κ) := (Equiv.finite_iff toLex.symm).mpr inferInstance
   let _ : Fintype (ι ×ₗ κ) := Fintype.ofFinite (ι ×ₗ κ)
   have hex : ∀ p : lexPivotFinset W, ∃ A : W, ∃ hA : (A : Matrix ι κ k) ≠ 0,
-      (A : Matrix ι κ k).lexPivot hA = p.1 := by
+      (A : Matrix ι κ k).lexPivot hA = p.val := by
     rintro ⟨p, hp⟩
     obtain ⟨A, hAW, hA, hpiv⟩ := mem_lexPivotFinset_iff.mp hp
     exact ⟨⟨A, hAW⟩, hA, hpiv⟩
@@ -780,10 +786,10 @@ theorem exists_finset_det_submatrix_sum_ne_zero_of_lexPivot
 /-- Any partial injective pivot matching `(i, f i) ∈ lexPivotFinset W` on `D : Finset ι` forces the
 existence of a matrix `B ∈ W` of rank at least `D.card`. -/
 theorem exists_mem_le_rank_of_injective_lexPivot
-    {ι κ k : Type*} [CommRing k] [IsDomain k] [Finite ι] [Fintype κ]
+    {ι κ k : Type*} [CommRing k] [IsDomain k] [Finite ι] [Finite κ]
     [LinearOrder ι] [LinearOrder κ] {W : Submodule k (Matrix ι κ k)}
     (D : Finset ι) {f : D → κ} (hf : Function.Injective f)
-    (hpiv : ∀ i : D, (i.1, f i) ∈ lexPivotFinset W) :
+    (hpiv : ∀ i : D, (i.val, f i) ∈ lexPivotFinset W) :
     ∃ B ∈ W, D.card ≤ B.rank := by
   let eD : Fin D.card ↪o ι := D.orderEmbOfFin rfl
   let dIdx : Fin D.card → D := fun a ↦ ⟨eD a, D.orderEmbOfFin_mem rfl a⟩
@@ -813,16 +819,17 @@ section MeshulamTheorem
 infinite, of any characteristic), if every matrix in a subspace `W ≤ Matrix ι κ k` has rank at most
 `r`, then `Matrix.lexPivotFinset W` is covered by `R` rows and `C` columns satisfying
 `R.card + C.card ≤ r`. -/
-theorem exists_lexPivotFinset_lineCover {ι κ k : Type*} [Field k] [Finite ι] [Fintype κ]
+theorem exists_lexPivotFinset_lineCover {ι κ k : Type*} [Field k] [Finite ι] [Finite κ]
     [LinearOrder ι] [LinearOrder κ] {W : Submodule k (Matrix ι κ k)} {r : ℕ}
     (hr : ∀ A ∈ W, A.rank ≤ r) :
     ∃ (R : Finset ι) (C : Finset κ),
       R.card + C.card ≤ r ∧ ∀ p ∈ lexPivotFinset W, p.1 ∈ R ∨ p.2 ∈ C := by
   let _ : Fintype ι := Fintype.ofFinite ι
+  let _ : Fintype κ := Fintype.ofFinite κ
   let t : ι → Finset κ := fun i ↦ Finset.univ.filter fun j ↦ (i, j) ∈ lexPivotFinset W
   obtain ⟨D, S, f, hf, hft, hcard, -⟩ :=
     Finset.exists_partialInjective_card_add_card_eq_card_add_card_biUnion t
-  have hpiv : ∀ i : D, (i.1, f i) ∈ lexPivotFinset W := fun i ↦
+  have hpiv : ∀ i : D, (i.val, f i) ∈ lexPivotFinset W := fun i ↦
     (Finset.mem_filter.mp (hft i)).2
   obtain ⟨B, hBW, hD_le⟩ := exists_mem_le_rank_of_injective_lexPivot D hf hpiv
   have hD_le_r : D.card ≤ r := hD_le.trans (hr B hBW)
@@ -841,7 +848,7 @@ theorem exists_lexPivotFinset_lineCover {ι κ k : Type*} [Field k] [Finite ι] 
 in a subspace `W ≤ Matrix ι κ k` has rank at most `r`, then there exist `R : Finset ι` and
 `C : Finset κ` with `R.card + C.card ≤ r` such that every nonzero `A ∈ W` has its lexicographic
 pivot in row set `R` or column set `C`. -/
-theorem exists_lexPivot_mem_lineCover {ι κ k : Type*} [Field k] [Finite ι] [Fintype κ]
+theorem exists_lexPivot_mem_lineCover {ι κ k : Type*} [Field k] [Finite ι] [Finite κ]
     [LinearOrder ι] [LinearOrder κ] {W : Submodule k (Matrix ι κ k)} {r : ℕ}
     (hr : ∀ A ∈ W, A.rank ≤ r) :
     ∃ (R : Finset ι) (C : Finset κ),
@@ -1051,7 +1058,7 @@ theorem exists_alt_fin_three_lexPivotFinset_sharp (k : Type*) [Field k] :
     have hle : A.rank ≤ 3 := by simpa using A.rank_le_card_height
     have hne : A.rank ≠ 3 := fun hr3 ↦ by
       have hrn : A.rank + finrank k (LinearMap.ker A.mulVecLin) = 3 := by
-        simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
+        simpa [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] using
           A.mulVecLin.finrank_range_add_finrank_ker
       have hker0 : finrank k (LinearMap.ker A.mulVecLin) = 0 := by omega
       have hinj : Function.Injective A.mulVec := by
@@ -1122,7 +1129,9 @@ theorem exists_zmod_two_rank_le_one_finrank_eq_three :
       ext i
       fin_cases i <;> simp [lineMap, emb, mulVec, dotProduct]
     calc (emb v).rank
-        ≤ finrank (ZMod 2) (LinearMap.range lineMap) := Submodule.finrank_mono hsub
+        = finrank (ZMod 2) (LinearMap.range (emb v).mulVecLin) :=
+          (Matrix.finrank_range_mulVecLin _).symm
+      _ ≤ finrank (ZMod 2) (LinearMap.range lineMap) := Submodule.finrank_mono hsub
       _ ≤ finrank (ZMod 2) (ZMod 2) := LinearMap.finrank_range_le lineMap
       _ = 1 := Module.finrank_self (ZMod 2)
   · rw [LinearMap.finrank_range_of_inj hemb_inj, Module.finrank_fintype_fun_eq_card,

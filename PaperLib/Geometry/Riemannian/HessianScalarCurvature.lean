@@ -9,7 +9,12 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Riemannian.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -80,7 +85,7 @@ private theorem eventually_tangentSpaceCastModel_symmL_trivializationAt
   rw [TauCeti.Manifold.tangentSpaceOpenEquiv_apply] at h1
   change ((trivializationAt E (TangentSpace 𝓘(ℝ, E) : U → Type _) x).symmL ℝ y z : E) = z
   rw [h1, TangentBundle.symmL_trivializationAt_eq_core (by simp)]
-  exact tangentCoordChange_self (I := 𝓘(ℝ, E)) (x := y.1) (by simp)
+  exact tangentCoordChange_self (I := 𝓘(ℝ, E)) (x := y.val) (by simp)
 
 private def openBilinearSection
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -89,11 +94,12 @@ private def openBilinearSection
       (fun x : U ↦ TangentSpace 𝓘(ℝ, E) x) ℝ ∞ where
   toFun x :=
     let e := tangentSpaceCastModel 𝓘(ℝ, E) x
-    e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)) (B x.1)
+    e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)) (B x.val)
   contMDiff_toFun x := by
     rw [contMDiffAt_section_iff]
     have hBx : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (B ∘ Subtype.val) x :=
-      (hB.contDiffAt (U.isOpen.mem_nhds x.2)).contMDiffAt.comp x contMDiff_subtype_val.contMDiffAt
+      (hB.contDiffAt
+        (U.isOpen.mem_nhds x.property)).contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
     refine hBx.congr_of_eventuallyEq ?_
     filter_upwards [
       (trivializationAt E (TangentSpace 𝓘(ℝ, E) : U → Type _) x).open_baseSet.mem_nhds
@@ -116,8 +122,9 @@ private def openRiemannianMetric
   Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection (openBilinearSection B hB)
     ((TauCeti.Manifold.mem_positiveDefiniteBilinearSections _).2
       ⟨(TauCeti.Manifold.mem_symmetricBilinearSections _).2 fun x v w ↦
-          hsymm x.1 x.2 (tangentSpaceCastModel 𝓘(ℝ, E) x v) (tangentSpaceCastModel 𝓘(ℝ, E) x w),
-        fun x v hv ↦ hpos x.1 x.2 (tangentSpaceCastModel 𝓘(ℝ, E) x v)
+          hsymm x.val x.property (tangentSpaceCastModel 𝓘(ℝ, E) x v) (tangentSpaceCastModel 𝓘(ℝ,
+            E) x w),
+        fun x v hv ↦ hpos x.val x.property (tangentSpaceCastModel 𝓘(ℝ, E) x v)
           (fun h0 ↦ hv ((tangentSpaceCastModel 𝓘(ℝ, E) x).injective
             (h0.trans (map_zero _).symm)))⟩)
 
@@ -128,7 +135,7 @@ private theorem openRiemannianMetric_inner
     (hpos : ∀ x ∈ U, ∀ u : E, u ≠ 0 → 0 < B x u u)
     (x : U) (u v : TangentSpace 𝓘(ℝ, E) x) :
     (openRiemannianMetric B hB hsymm hpos).inner x u v =
-      B x.1 (tangentSpaceCastModel 𝓘(ℝ, E) x u) (tangentSpaceCastModel 𝓘(ℝ, E) x v) := by
+      B x.val (tangentSpaceCastModel 𝓘(ℝ, E) x u) (tangentSpaceCastModel 𝓘(ℝ, E) x v) := by
   rw [openRiemannianMetric, Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
     openBilinearSection]
   rfl
@@ -587,7 +594,7 @@ theorem hessianRiemannianMetric2D_scalarCurvature_eq
     dsimp only [dg]
     rw [hfd, hx0]
     exact fderiv_hessianMetricForm_apply
-      ((hψ.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by norm_num)) (b i) (b j) (b k)
+      ((hψ.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by norm_num)) (b i) (b j) (b k)
   have hddg_eq : ∀ m k i j, ddg m k i j =
       fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ hessianMetricForm ψ z' (b i) (b j))
         z (b k)) x (b m) := by
@@ -600,20 +607,21 @@ theorem hessianRiemannianMetric2D_scalarCurvature_eq
       rw [hz.fderiv_eq]
     dsimp only [ddg]
     rw [hx0, hev.fderiv_eq]
-  have hψ2 : ContDiffAt ℝ 2 ψ x := (hψ.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by simp)
-  have hψ3 : ContDiffAt ℝ 3 ψ x := (hψ.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by norm_num)
+  have hψ2 : ContDiffAt ℝ 2 ψ x := (hψ.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by simp)
+  have hψ3 : ContDiffAt ℝ 3 ψ x :=
+    (hψ.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by norm_num)
   have hg_symm : gMat 0 1 = gMat 1 0 := by
     rw [hg_entry, hg_entry]
     exact hessianMetricForm_comm hψ2 (b 0) (b 1)
   have hg_det : gMat.det ≠ 0 := by
     rw [Matrix.det_fin_two, hg_entry, hg_entry, hg_entry, hg_entry,
       hessianMetricForm_comm hψ2 (b 1) (b 0), hb 0, hb 1]
-    linarith [(hpos x.1 x.2).2]
+    linarith [(hpos x.val x.property).2]
   have hddg₂ : ∀ m k i j, ddg m k i j = ddg m i k j := by
     intro m k i j
     rw [hddg_eq, hddg_eq]
     refine DFunLike.congr_fun (Filter.EventuallyEq.fderiv_eq ?_) (b m)
-    filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+    filter_upwards [U.isOpen.mem_nhds x.property] with z hz
     have hz3 : ContDiffAt ℝ 3 ψ z := (hψ.contDiffAt (U.isOpen.mem_nhds hz)).of_le (by norm_num)
     rw [fderiv_hessianMetricForm_apply hz3, fderiv_hessianMetricForm_apply hz3,
       hessianCubicForm_comm₁₂ hz3]
@@ -621,7 +629,7 @@ theorem hessianRiemannianMetric2D_scalarCurvature_eq
     intro m k i j
     rw [hddg_eq, hddg_eq]
     refine DFunLike.congr_fun (Filter.EventuallyEq.fderiv_eq ?_) (b m)
-    filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+    filter_upwards [U.isOpen.mem_nhds x.property] with z hz
     have hz3 : ContDiffAt ℝ 3 ψ z := (hψ.contDiffAt (U.isOpen.mem_nhds hz)).of_le (by norm_num)
     rw [fderiv_hessianMetricForm_apply hz3, fderiv_hessianMetricForm_apply hz3,
       hessianCubicForm_comm₂₃ hz3]
@@ -630,7 +638,8 @@ theorem hessianRiemannianMetric2D_scalarCurvature_eq
     (fun k i j ↦ by rw [hdg_entry, hdg_entry]; exact hessianCubicForm_comm₁₂ hψ3 (b k) (b i) (b j))
     (fun k i j ↦ by rw [hdg_entry, hdg_entry]; exact hessianCubicForm_comm₂₃ hψ3 (b k) (b i) (b j))
     (fun m k i j ↦ by
-      rw [hddg_eq, hddg_eq]; exact fderiv₂_hessianMetricForm_symm₁₂ hψ x.2 (b m) (b k) (b i) (b j))
+      rw [hddg_eq, hddg_eq]; exact fderiv₂_hessianMetricForm_symm₁₂ hψ x.property (b m) (b k) (b i)
+        (b j))
     hddg₂ hddg₃]
   simp only [hg_entry, hdg_entry, hb]
 

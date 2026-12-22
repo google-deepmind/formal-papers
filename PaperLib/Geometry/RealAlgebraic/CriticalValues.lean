@@ -37,6 +37,11 @@ one-dimensional o-minimality, and the smooth Sard theorem.
 - `MvPolynomial.criticalValues_C_real`, `MvPolynomial.criticalValues_X_real`,
   `MvPolynomial.criticalValues_sum_sq_real`, `MvPolynomial.infinite_criticalValues_add_sin`:
   constant, linear, quadratic sum-of-squares benchmarks and smooth non-polynomial sharpness.
+
+## References
+
+* Zhenyue Zhang, Bingjie Li, *Exterior Point Method for Completely Positive Factorization*,
+  arXiv:2102.08048 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

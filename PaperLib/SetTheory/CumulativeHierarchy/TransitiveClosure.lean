@@ -256,7 +256,7 @@ theorem transitiveClosure_idem (x : ZFSet.{u}) :
 /-- The `(n + 1)`-fold iterated union of `x` equals the union of the `n`-fold iterated unions of
 the elements of `x`. -/
 theorem iteratedSUnion_succ_eq_iUnion (n : ℕ) (x : ZFSet.{u}) :
-    iteratedSUnion (n + 1) x = ⋃ y : x, iteratedSUnion n y.1 := by
+    iteratedSUnion (n + 1) x = ⋃ y : x, iteratedSUnion n y.val := by
   induction n with
   | zero =>
     ext z
@@ -271,7 +271,7 @@ theorem iteratedSUnion_succ_eq_iUnion (n : ℕ) (x : ZFSet.{u}) :
 /-- Recursive unfolding of the transitive closure as `x` together with the transitive closures of
 all elements of `x`. -/
 theorem transitiveClosure_eq_self_union_iUnion (x : ZFSet.{u}) :
-    x.transitiveClosure = x ∪ ⋃ y : x, y.1.transitiveClosure := by
+    x.transitiveClosure = x ∪ ⋃ y : x, y.val.transitiveClosure := by
   ext z
   refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
   · obtain ⟨n, hn⟩ := mem_transitiveClosure_iff.1 hz
@@ -284,7 +284,7 @@ theorem transitiveClosure_eq_self_union_iUnion (x : ZFSet.{u}) :
   · rcases mem_union.1 hz with hzx | hz
     · exact mem_transitiveClosure_of_mem hzx
     · obtain ⟨y, hy⟩ := mem_iUnion.1 hz
-      exact mem_transitiveClosure_of_mem_of_mem hy y.2
+      exact mem_transitiveClosure_of_mem_of_mem hy y.property
 
 /-- A set `z` belongs to `x.transitiveClosure` if and only if either `z ∈ x` or `z` belongs to
 `w.transitiveClosure` for some `w ∈ x`. -/
@@ -305,7 +305,7 @@ theorem mem_transitiveClosure_iff_transGen {x z : ZFSet.{u}} :
     | succ n ih =>
       rw [iteratedSUnion_succ_eq_iUnion, mem_iUnion] at hn
       obtain ⟨y, hy⟩ := hn
-      exact Relation.TransGen.tail (ih hy) y.2
+      exact Relation.TransGen.tail (ih hy) y.property
   · induction h with
     | single hzx => exact mem_transitiveClosure_of_mem hzx
     | tail hzw hwx ih => exact mem_transitiveClosure_of_mem_of_mem ih hwx
@@ -514,7 +514,8 @@ theorem IsTransitive.exists_mem_rank_eq {t : ZFSet.{u}} (ht : t.IsTransitive) {�
 theorem card_rank_le_card_transitiveClosure (x : ZFSet.{u}) :
     x.rank.card ≤ x.transitiveClosure.card := by
   classical
-  choose g hg_mem hg_rank using fun a : Set.Iio x.rank ↦ exists_mem_transitiveClosure_rank_eq a.2
+  choose g hg_mem hg_rank using fun a : Set.Iio x.rank ↦
+    exists_mem_transitiveClosure_rank_eq a.property
   have hinj : Function.Injective (fun a : Set.Iio x.rank ↦
       (⟨g a, hg_mem a⟩ : x.transitiveClosure)) := by
     intro a b hab

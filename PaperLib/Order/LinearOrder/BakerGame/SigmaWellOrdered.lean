@@ -216,7 +216,7 @@ section PrivateHelpers
 
 private def univOrderIso (X : Type*) [LE X] : X ≃o ↥(Set.univ : Set X) where
   toFun x := ⟨x, trivial⟩
-  invFun x := x.1
+  invFun x := x.val
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -226,7 +226,7 @@ private lemma wellFoundedLT_of_orderEmbedding {α β : Type*} [Preorder α] [Pre
   f.ltEmbedding.wellFounded wellFounded_lt
 
 private lemma wellFoundedLT_empty_set {X : Type*} [LT X] : WellFoundedLT ↥(∅ : Set X) :=
-  ⟨fun x ↦ False.elim (Set.notMem_empty x.1 x.2)⟩
+  ⟨fun x ↦ False.elim (Set.notMem_empty x.val x.property)⟩
 
 private lemma isSigmaWellOrderedSet_iff_exists_subset {X : Type*} [LinearOrder X] {S : Set X} :
     IsSigmaWellOrderedSet S ↔
@@ -240,17 +240,18 @@ private lemma isSigmaWellOrderedSet_iff_exists_subset {X : Type*} [LinearOrder X
   · have hwf_n := hwf n
     exact wellFoundedLT_of_orderEmbedding
       (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val '' A n) ↦
-        (⟨x.2.choose, x.2.choose_spec.1⟩ : ↥(A n)))
+        (⟨x.property.choose, x.property.choose_spec.1⟩ : ↥(A n)))
         fun x y hlt ↦ by
-          change x.2.choose.1 < y.2.choose.1
-          rw [x.2.choose_spec.2, y.2.choose_spec.2]
+          change x.property.choose.val < y.property.choose.val
+          rw [x.property.choose_spec.2, y.property.choose_spec.2]
           exact hlt)
   · ext ⟨x, hx⟩
     simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
     exact Set.mem_iUnion.mp (hsub hx)
   · have hwf_n := hwf n
     exact wellFoundedLT_of_orderEmbedding
-      (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val ⁻¹' B n) ↦ (⟨x.1.1, x.2⟩ : ↥(B n)))
+      (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val ⁻¹' B n) ↦
+          (⟨x.val.val, x.property⟩ : ↥(B n)))
         fun _ _ hlt ↦ hlt)
 
 private lemma isSigmaScatteredSet_iff_exists_subset {X : Type*} [LinearOrder X] {S : Set X} :
@@ -265,33 +266,34 @@ private lemma isSigmaScatteredSet_iff_exists_subset {X : Type*} [LinearOrder X] 
   · have hsc_n := hsc n
     exact IsScattered.of_orderEmbedding
       (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val '' A n) ↦
-        (⟨x.2.choose, x.2.choose_spec.1⟩ : ↥(A n)))
+        (⟨x.property.choose, x.property.choose_spec.1⟩ : ↥(A n)))
         fun x y hlt ↦ by
-          change x.2.choose.1 < y.2.choose.1
-          rw [x.2.choose_spec.2, y.2.choose_spec.2]
+          change x.property.choose.val < y.property.choose.val
+          rw [x.property.choose_spec.2, y.property.choose_spec.2]
           exact hlt)
   · ext ⟨x, hx⟩
     simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
     exact Set.mem_iUnion.mp (hsub hx)
   · have hsc_n := hsc n
     exact IsScattered.of_orderEmbedding
-      (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val ⁻¹' B n) ↦ (⟨x.1.1, x.2⟩ : ↥(B n)))
+      (OrderEmbedding.ofStrictMono (fun x : ↥(Subtype.val ⁻¹' B n) ↦
+          (⟨x.val.val, x.property⟩ : ↥(B n)))
         fun _ _ hlt ↦ hlt)
 
 private lemma exists_strictMono_of_wellFoundedLT_infinite {W : Type*} [LinearOrder W]
     [WellFoundedLT W] [Infinite W] : ∃ g : ℕ → W, StrictMono g := by
   classical
   let recFun : (k : ℕ) → (∀ j < k, W) → W := fun k ih ↦
-    have hne : {w : W | ∀ j : Fin k, w ≠ ih j.1 j.2}.Nonempty := by
+    have hne : {w : W | ∀ j : Fin k, w ≠ ih j.val j.isLt}.Nonempty := by
       by_contra hemp
       rw [Set.not_nonempty_iff_eq_empty] at hemp
-      have hsub : (Set.univ : Set W) ⊆ Set.range (fun j : Fin k ↦ ih j.1 j.2) := fun w _ ↦ by
+      have hsub : (Set.univ : Set W) ⊆ Set.range (fun j : Fin k ↦ ih j.val j.isLt) := fun w _ ↦ by
         by_contra hmem
-        have hw : w ∈ {w : W | ∀ j : Fin k, w ≠ ih j.1 j.2} := fun j heq ↦
+        have hw : w ∈ {w : W | ∀ j : Fin k, w ≠ ih j.val j.isLt} := fun j heq ↦
           hmem ⟨j, heq.symm⟩
         exact (Set.eq_empty_iff_forall_notMem.mp hemp w) hw
       exact Set.infinite_univ ((Set.finite_range _).subset hsub)
-    WellFounded.min wellFounded_lt {w : W | ∀ j : Fin k, w ≠ ih j.1 j.2} hne
+    WellFounded.min wellFounded_lt {w : W | ∀ j : Fin k, w ≠ ih j.val j.isLt} hne
   let g : ℕ → W := WellFounded.fix Nat.lt_wfRel.wf recFun
   have hg_spec : ∀ k : ℕ, ∃ hne : {w : W | ∀ j : Fin k, w ≠ g j}.Nonempty,
       g k = WellFounded.min wellFounded_lt {w : W | ∀ j : Fin k, w ≠ g j} hne := fun k ↦ by
@@ -299,9 +301,9 @@ private lemma exists_strictMono_of_wellFoundedLT_infinite {W : Type*} [LinearOrd
     refine ⟨?_, hfix⟩
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp
-    have hsub : (Set.univ : Set W) ⊆ Set.range (fun j : Fin k ↦ g j.1) := fun w _ ↦ by
+    have hsub : (Set.univ : Set W) ⊆ Set.range (fun j : Fin k ↦ g j.val) := fun w _ ↦ by
       by_contra hmem
-      have hw : w ∈ {w : W | ∀ j : Fin k, w ≠ g j.1} := fun j heq ↦ hmem ⟨j, heq.symm⟩
+      have hw : w ∈ {w : W | ∀ j : Fin k, w ≠ g j.val} := fun j heq ↦ hmem ⟨j, heq.symm⟩
       exact (Set.eq_empty_iff_forall_notMem.mp hemp w) hw
     exact Set.infinite_univ ((Set.finite_range _).subset hsub)
   refine ⟨g, fun a b hab ↦ ?_⟩
@@ -310,7 +312,7 @@ private lemma exists_strictMono_of_wellFoundedLT_infinite {W : Type*} [LinearOrd
   have hmem_b : g b ∈ {w : W | ∀ j : Fin b, w ≠ g j} :=
     hb ▸ WellFounded.min_mem wellFounded_lt _ hne_b
   have hne : g b ≠ g a := hmem_b ⟨a, hab⟩
-  have hmem_a : g b ∈ {w : W | ∀ j : Fin a, w ≠ g j} := fun j ↦ hmem_b ⟨j.1, j.2.trans hab⟩
+  have hmem_a : g b ∈ {w : W | ∀ j : Fin a, w ≠ g j} := fun j ↦ hmem_b ⟨j.val, j.isLt.trans hab⟩
   have hnot_lt : ¬ (g b < g a) := by
     rw [ha]
     exact WellFounded.not_lt_min wellFounded_lt _ hmem_a
@@ -332,11 +334,11 @@ private lemma exists_strictAnti_of_not_wellFoundedLT {W : Type*} [LT W]
     by_contra hnacc
     exact (Set.eq_empty_iff_forall_notMem.mp hemp x) hnacc
   have hstep : ∀ x : {x : W | ¬ Acc (· < ·) x},
-      ∃ y : {x : W | ¬ Acc (· < ·) x}, y.1 < x.1 := fun ⟨x, hx⟩ ↦ by
+      ∃ y : {x : W | ¬ Acc (· < ·) x}, y.val < x.val := fun ⟨x, hx⟩ ↦ by
     by_contra! hacc
     exact hx (Acc.intro x fun y hyx ↦ by_contra fun hy ↦ hacc ⟨y, hy⟩ hyx)
   choose step hstep using hstep
-  refine ⟨fun k ↦ (Nat.iterate step k ⟨hne.some, hne.some_mem⟩).1, fun k ↦ ?_⟩
+  refine ⟨fun k ↦ (Nat.iterate step k ⟨hne.some, hne.some_mem⟩).val, fun k ↦ ?_⟩
   dsimp only
   rw [Function.iterate_succ_apply']
   exact hstep _
@@ -344,7 +346,7 @@ private lemma exists_strictAnti_of_not_wellFoundedLT {W : Type*} [LT W]
 private noncomputable def toTypeOrderEmbeddingOfLe {o₁ o₂ : Ordinal.{u}} (h : o₁ ≤ o₂) :
     o₁.ToType ↪o o₂.ToType :=
   OrderEmbedding.ofStrictMono
-    (fun a ↦ ToType.mk ⟨a.toOrd.1, a.toOrd.2.trans_le h⟩)
+    (fun a ↦ ToType.mk ⟨a.toOrd.val, a.toOrd.property.trans_le h⟩)
     fun _ _ hab ↦ ToType.mk.strictMono (ToType.mk.symm.strictMono hab)
 
 end PrivateHelpers
@@ -363,7 +365,7 @@ theorem IsSigmaWellOrdered.of_orderEmbedding {X Y : Type*} [LinearOrder X] [Line
     exact Set.mem_iUnion.mp (hcov ▸ Set.mem_univ (f x))
   · have hwf_n := hwf n
     exact wellFoundedLT_of_orderEmbedding
-      (OrderEmbedding.ofStrictMono (fun x : ↥(f ⁻¹' A n) ↦ (⟨f x.1, x.2⟩ : ↥(A n)))
+      (OrderEmbedding.ofStrictMono (fun x : ↥(f ⁻¹' A n) ↦ (⟨f x.val, x.property⟩ : ↥(A n)))
         fun _ _ hlt ↦ f.strictMono hlt)
 
 /-- Order-isomorphic linear orders are simultaneously $\sigma$-well-ordered or not. -/
@@ -442,7 +444,7 @@ theorem IsSigmaWellOrdered.of_countable (X : Type*) [LinearOrder X] [Countable X
       obtain ⟨n, rfl⟩ := hf x
       exact ⟨n, rfl⟩
     · exact ⟨fun x ↦ Acc.intro x fun y hy ↦
-        False.elim (ne_of_lt hy (Subtype.ext (y.2.trans x.2.symm)))⟩
+        False.elim (ne_of_lt hy (Subtype.ext (y.property.trans x.property.symm)))⟩
 
 /-- Every countable subset of a linear order is $\sigma$-well-ordered. -/
 theorem IsSigmaWellOrderedSet.of_countable {X : Type*} [LinearOrder X] {S : Set X}
@@ -460,7 +462,7 @@ theorem IsSigmaScattered.of_orderEmbedding {X Y : Type*} [LinearOrder X] [Linear
     exact Set.mem_iUnion.mp (hcov ▸ Set.mem_univ (f x))
   · have hsc_n := hsc n
     exact IsScattered.of_orderEmbedding
-      (OrderEmbedding.ofStrictMono (fun x : ↥(f ⁻¹' S n) ↦ (⟨f x.1, x.2⟩ : ↥(S n)))
+      (OrderEmbedding.ofStrictMono (fun x : ↥(f ⁻¹' S n) ↦ (⟨f x.val, x.property⟩ : ↥(S n)))
         fun _ _ hlt ↦ f.strictMono hlt)
 
 /-- Order-isomorphic linear orders are simultaneously $\sigma$-scattered or not. -/
@@ -523,8 +525,8 @@ private lemma isSigmaScattered_orderDual_of {Y : Type*} [LinearOrder Y]
     exact Set.mem_iUnion.mp (hcov ▸ Set.mem_univ (OrderDual.ofDual x))
   · have hsc_n := hsc n
     let e : ↥(OrderDual.ofDual ⁻¹' S n) ≃o (↥(S n))ᵒᵈ :=
-      { toFun := fun x ↦ OrderDual.toDual ⟨OrderDual.ofDual x.1, x.2⟩
-        invFun := fun x ↦ ⟨OrderDual.toDual (OrderDual.ofDual x).1, (OrderDual.ofDual x).2⟩
+      { toFun := fun x ↦ OrderDual.toDual ⟨OrderDual.ofDual x.val, x.property⟩
+        invFun := fun x ↦ ⟨OrderDual.toDual (OrderDual.ofDual x).val, (OrderDual.ofDual x).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -579,8 +581,8 @@ theorem IsSigmaWellOrdered.isOrderTypeFree_omega1Dual {X : Type*} [LinearOrder X
   obtain ⟨g, hg⟩ := exists_strictMono_of_wellFoundedLT_infinite (W := ↥S)
   have hwf_n := hwf n
   refine not_wellFoundedLT_of_strictAnti (W := ↥(A n))
-    (f := fun k ↦ ⟨f (OrderDual.toDual (g k).1), (g k).2⟩) (fun k ↦ ?_) hwf_n
-  change f (OrderDual.toDual (g (k + 1)).1) < f (OrderDual.toDual (g k).1)
+    (f := fun k ↦ ⟨f (OrderDual.toDual (g k).val), (g k).property⟩) (fun k ↦ ?_) hwf_n
+  change f (OrderDual.toDual (g (k + 1)).val) < f (OrderDual.toDual (g k).val)
   exact f.strictMono
     (OrderDual.toDual_lt_toDual.mpr (Subtype.coe_lt_coe.mpr (hg (Nat.lt_succ_self k))))
 
@@ -591,11 +593,11 @@ private lemma isSigmaWellOrderedSet_upper_class_ray {Y : Type u} [LinearOrder Y]
   let U : Set Y := {y ∈ C | x ≤ y}
   obtain ⟨f, hf⟩ := PaperLib.Order.exists_strictMono_isCofinal_range ↥U
   let I : (_root_.Order.cof ↥U).ord.ToType → Set Y := fun α ↦
-    {y : Y | y ∈ U ∧ y ≤ (f α).1 ∧ ∀ β < α, (f β).1 < y}
+    {y : Y | y ∈ U ∧ y ≤ (f α).val ∧ ∀ β < α, (f β).val < y}
   have hI_swo : ∀ α, IsSigmaWellOrderedSet (I α) := fun α ↦ by
-    have hsub : I α ⊆ Set.uIcc x (f α).1 := fun y hy ↦
+    have hsub : I α ⊆ Set.uIcc x (f α).val := fun y hy ↦
       Set.Icc_subset_uIcc ⟨hy.1.2, hy.2.1⟩
-    have hfC : (f α).1 ∈ C := (f α).2.1
+    have hfC : (f α).val ∈ C := (f α).property.1
     rw [hC] at hfC
     exact hfC.mono hsub
   choose A hAcov hAwf using fun α ↦ isSigmaWellOrderedSet_iff_exists_subset.mp (hI_swo α)
@@ -606,29 +608,29 @@ private lemma isSigmaWellOrderedSet_upper_class_ray {Y : Type u} [LinearOrder Y]
   have hA'_wf : ∀ α n, WellFoundedLT ↥(A' α n) := fun α n ↦ by
     have hwf_n := hAwf α n
     exact wellFoundedLT_of_orderEmbedding
-      (OrderEmbedding.ofStrictMono (fun z : ↥(A' α n) ↦ (⟨z.1, z.2.2⟩ : ↥(A α n)))
+      (OrderEmbedding.ofStrictMono (fun z : ↥(A' α n) ↦ (⟨z.val, z.property.2⟩ : ↥(A α n)))
         fun _ _ hlt ↦ hlt)
   have hsep : ∀ {α β n} {u v : Y}, α < β → u ∈ A' α n → v ∈ A' β n → u < v :=
     fun {α β n u v} hab hu hv ↦ hu.1.2.1.trans_lt (hv.1.2.2 α hab)
   refine isSigmaWellOrderedSet_iff_exists_subset.mpr ⟨fun n ↦ ⋃ α, A' α n, ?_, fun n ↦ ?_⟩
   · intro y hy
-    have hne : {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).1}.Nonempty := by
+    have hne : {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).val}.Nonempty := by
       obtain ⟨⟨z, hz⟩, ⟨α, hα⟩, hyz⟩ := hf ⟨y, hy⟩
       exact ⟨α, by simpa [hα] using hyz⟩
     let α₀ := WellFounded.min wellFounded_lt
-      {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).1} hne
-    have hα₀ : y ≤ (f α₀).1 := WellFounded.min_mem wellFounded_lt _ hne
-    have hmin : ∀ β < α₀, (f β).1 < y := fun β hβα ↦ lt_of_not_ge fun hyβ ↦
+      {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).val} hne
+    have hα₀ : y ≤ (f α₀).val := WellFounded.min_mem wellFounded_lt _ hne
+    have hmin : ∀ β < α₀, (f β).val < y := fun β hβα ↦ lt_of_not_ge fun hyβ ↦
       WellFounded.not_lt_min wellFounded_lt
-        {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).1} hyβ hβα
+        {α : (_root_.Order.cof ↥U).ord.ToType | y ≤ (f α).val} hyβ hβα
     obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (hA'_sub α₀ ⟨hy, hα₀, hmin⟩)
     exact Set.mem_iUnion.mpr ⟨m, Set.mem_iUnion.mpr ⟨α₀, hm⟩⟩
   · by_contra hnot
     obtain ⟨s, hs⟩ := exists_strictAnti_of_not_wellFoundedLT hnot
-    choose α hα using fun k : ℕ ↦ Set.mem_iUnion.mp (s k).2
+    choose α hα using fun k : ℕ ↦ Set.mem_iUnion.mp (s k).property
     have hanti : ∀ k : ℕ, α (k + 1) ≤ α k := fun k ↦ by
       by_contra! hlt
-      have huv : (s k).1 < (s (k + 1)).1 := hsep hlt (hα k) (hα (k + 1))
+      have huv : (s k).val < (s (k + 1)).val := hsep hlt (hα k) (hα (k + 1))
       exact huv.not_gt (hs k)
     obtain ⟨_, ⟨k₀, rfl⟩, hk₀⟩ :=
       wellFounded_lt.has_min (Set.range α) ⟨α 0, 0, rfl⟩
@@ -639,8 +641,8 @@ private lemma isSigmaWellOrderedSet_upper_class_ray {Y : Type u} [LinearOrder Y]
         have hle : α (k₀ + (m + 1)) ≤ α k₀ := ih ▸ hanti (k₀ + m)
         exact le_antisymm hle (le_of_not_gt fun hlt ↦ hk₀ (α (k₀ + (m + 1))) ⟨_, rfl⟩ hlt)
     refine not_wellFoundedLT_of_strictAnti (W := ↥(A' (α k₀) n))
-      (f := fun m ↦ ⟨(s (k₀ + m)).1, hstab m ▸ hα (k₀ + m)⟩) (fun m ↦ ?_) (hA'_wf (α k₀) n)
-    change (s (k₀ + (m + 1))).1 < (s (k₀ + m)).1
+      (f := fun m ↦ ⟨(s (k₀ + m)).val, hstab m ▸ hα (k₀ + m)⟩) (fun m ↦ ?_) (hA'_wf (α k₀) n)
+    change (s (k₀ + (m + 1))).val < (s (k₀ + m)).val
     exact hs (k₀ + m)
 
 private lemma isSigmaWellOrderedSet_lower_class_ray {Y : Type u} [LinearOrder Y]
@@ -659,13 +661,13 @@ private lemma isSigmaWellOrderedSet_lower_class_ray {Y : Type u} [LinearOrder Y]
   have hcnt : Countable ((_root_.Order.cof (↥L)ᵒᵈ).ord.ToType)ᵒᵈ := by
     rw [← Cardinal.mk_le_aleph0_iff, Cardinal.mk_congr OrderDual.ofDual, Cardinal.mk_ord_toType]
     exact _root_.Order.le_of_lt_succ (Cardinal.succ_aleph0.{u}.symm ▸ hcof_lt)
-  have hsub : L ⊆ ⋃ α : ((_root_.Order.cof (↥L)ᵒᵈ).ord.ToType)ᵒᵈ, Set.uIcc (g α).1 x :=
+  have hsub : L ⊆ ⋃ α : ((_root_.Order.cof (↥L)ᵒᵈ).ord.ToType)ᵒᵈ, Set.uIcc (g α).val x :=
     fun y hy ↦ by
       obtain ⟨⟨z, hz⟩, ⟨α, hα⟩, hzy⟩ := hg ⟨y, hy⟩
-      have hle : (g α).1 ≤ y := by simpa [hα] using hzy
+      have hle : (g α).val ≤ y := by simpa [hα] using hzy
       exact Set.mem_iUnion.mpr ⟨α, Set.Icc_subset_uIcc ⟨hle, hy.2⟩⟩
   refine (isSigmaWellOrderedSet_iUnion_countable fun α ↦ ?_).mono hsub
-  have hgC : (g α).1 ∈ C := (g α).2.1
+  have hgC : (g α).val ∈ C := (g α).property.1
   rw [hC] at hgC
   simpa [Set.uIcc_comm] using hgC
 

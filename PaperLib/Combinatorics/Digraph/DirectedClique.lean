@@ -13,25 +13,25 @@ and canonical row-major binary adjacency-matrix encodings `Digraph.encodeFinDigr
 `Digraph.FinDigraph`, building on `PaperLib.Combinatorics.Digraph.TournamentColoring`:
 
 1. **Directed clique number (`Digraph.directedCliqueNum`)**:
-   the minimum clique number over all linear orderings `l : LinearOrder V` of the backedge graph
+   the minimum clique number over all linear orderings `l: LinearOrder V` of the backedge graph
    `D.backedgeGraph l`, defined as
-   `sInf {k : ℕ | ∃ l : LinearOrder V, (D.backedgeGraph l).CliqueFree (k + 1)}`. We develop its
+   `sInf {k: ℕ | ∃ l: LinearOrder V, (D.backedgeGraph l).CliqueFree (k + 1)}`. We develop its
    finite `iInf` / `cliqueNum` characterizations, attainment of an optimal linear ordering, boundary
    characterizations at `0` and `1` (with explicit loopless guards), induced-subdigraph, spanning,
    embedding, isomorphism, converse, and loopless-truncation invariances, the acyclic-coloring and
    dichromatic upper bounds `D.directedCliqueNum ≤ D.chromaticNumber`, and exact evaluations on
    linear-order tournaments, complete bidirected graphs `⊤`, and `Digraph.cycTournamentFinThree`.
 2. **Canonical finite-digraph encodings (`Digraph.FinDigraph`, `Digraph.encodeFinDigraph`)**:
-   the sigma carrier `Σ n : ℕ, Digraph (Fin n)` and row-major `n × n` adjacency bit-string
+   the sigma carrier `Σ n: ℕ, Digraph (Fin n)` and row-major `n × n` adjacency bit-string
    encoding `encodeFinDigraph`, with exact length `n * n`, `getElem` and `getD` lookup formulas,
    global injectivity, and Boolean characterizations of `⊥`, looplessness, and tournaments.
 
-### Boundary regimes (`\label{rem:digraph_directed_clique_boundaries}`)
+### Boundary regimes
 Because `sInf ∅ = 0` in `ℕ`, threshold and lower-bound characterizations of `directedCliqueNum`
-carry `[Finite V]` so that `{k : ℕ | ∃ l : LinearOrder V, (D.backedgeGraph l).CliqueFree (k + 1)}`
+carry `[Finite V]` so that `{k: ℕ | ∃ l: LinearOrder V, (D.backedgeGraph l).CliqueFree (k + 1)}`
 is nonempty (containing `Nat.card V`). Moreover, self-loops never contribute edges to
 `D.backedgeGraph l`, so `D.loopless.directedCliqueNum = D.directedCliqueNum` unconditionally; in
-particular, `(⊤ : Digraph Unit)` satisfies `directedCliqueNum = 1` despite failing `IsAcyclic`,
+particular, `(⊤: Digraph Unit)` satisfies `directedCliqueNum = 1` despite failing `IsAcyclic`,
 making the `D.IsLoopless` guard sharp in `directedCliqueNum_le_one_iff` and
 `directedCliqueNum_eq_one_iff`.
 
@@ -59,6 +59,11 @@ making the `D.IsLoopless` guard sharp in `directedCliqueNum_le_one_iff` and
   `Digraph.all_false_encodeFinDigraph_iff`, `Digraph.encodeFinDigraph_isLoopless_iff`,
   `Digraph.encodeFinDigraph_isOriented_iff`, `Digraph.encodeFinDigraph_isSymmetric_iff`,
   `Digraph.encodeFinDigraph_isTournament_iff`
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,7 +422,7 @@ theorem AcyclicColorable.directedCliqueNum_le {D : Digraph V} {k : ℕ}
   let f : V → Σₗ a : Fin k, (c ⁻¹' {a}) := fun v ↦ toLex ⟨c v, ⟨v, rfl⟩⟩
   have hfinj : Injective f := fun u v huv ↦ by
     have h2 : (⟨c u, ⟨u, rfl⟩⟩ : Σ a : Fin k, (c ⁻¹' {a})) = ⟨c v, ⟨v, rfl⟩⟩ := huv
-    exact congrArg (fun p : Σ a : Fin k, (c ⁻¹' {a}) ↦ p.2.1) h2
+    exact congrArg (fun p : Σ a : Fin k, (c ⁻¹' {a}) ↦ p.2.val) h2
   let l : LinearOrder V := @LinearOrder.lift' V (Σₗ a : Fin k, (c ⁻¹' {a})) lsigma f hfinj
   have hstep : ∀ {x y : V} {a b : Fin k} (hab : a = b) (hx : c x = a) (hy : c y = b),
       @LT.lt _ (lfib a).toLT ⟨x, hx⟩ ⟨y, hab ▸ hy⟩ →
@@ -564,14 +569,14 @@ lemma encodeFinDigraph_def (I : FinDigraph) :
 
 /-- Index bound `i.1 * I.1 + j.1 < (encodeFinDigraph I).length` for row-major lookups. -/
 lemma encodeFinDigraph_index_lt (I : FinDigraph) (i j : Fin I.1) :
-    i.1 * I.1 + j.1 < (encodeFinDigraph I).length := by
+    i.val * I.1 + j.val < (encodeFinDigraph I).length := by
   rw [length_encodeFinDigraph]
-  exact (Nat.add_lt_add_left j.2 (i.1 * I.1)).trans_le
-    ((Nat.succ_mul i.1 I.1).symm ▸ Nat.mul_le_mul_right I.1 i.2)
+  exact (Nat.add_lt_add_left j.isLt (i.val * I.1)).trans_le
+    ((Nat.succ_mul i.val I.1).symm ▸ Nat.mul_le_mul_right I.1 i.isLt)
 
 /-- Exact bit lookup `getElem` at row `i`, column `j` in `encodeFinDigraph I`. -/
 theorem encodeFinDigraph_getElem (I : FinDigraph) (i j : Fin I.1) :
-    (encodeFinDigraph I)[i.1 * I.1 + j.1]'(encodeFinDigraph_index_lt I i j) =
+    (encodeFinDigraph I)[i.val * I.1 + j.val]'(encodeFinDigraph_index_lt I i j) =
       let _ := Classical.decRel I.2.Adj
       decide (I.2.Adj i j) := by
   let d := Classical.decRel I.2.Adj
@@ -579,12 +584,12 @@ theorem encodeFinDigraph_getElem (I : FinDigraph) (i j : Fin I.1) :
     (List.finRange I.1).map fun b ↦ @decide (I.2.Adj a b) (d a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
   have haux : ∀ (L : List (Fin I.1)) (k : ℕ) (hk : k < L.length),
-      (L.flatMap f)[k * I.1 + j.1]'(by
+      (L.flatMap f)[k * I.1 + j.val]'(by
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
             List.sum_replicate, smul_eq_mul]
-          exact (Nat.add_lt_add_left j.2 (k * I.1)).trans_le
+          exact (Nat.add_lt_add_left j.isLt (k * I.1)).trans_le
             ((Nat.succ_mul k I.1).symm ▸ Nat.mul_le_mul_right I.1 hk)) =
-        (f (L[k]'hk))[j.1]'(by rw [hlen]; exact j.2) := by
+        (f (L[k]'hk))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L
     induction L with
     | nil => intro _ hk; cases hk
@@ -593,30 +598,30 @@ theorem encodeFinDigraph_getElem (I : FinDigraph) (i j : Fin I.1) :
       cases k with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen, Nat.add_one_mul]; omega)]
-        have hsub : (k + 1) * I.1 + j.1 - (f a).length = k * I.1 + j.1 := by
+        have hsub : (k + 1) * I.1 + j.val - (f a).length = k * I.1 + j.val := by
           rw [hlen, Nat.add_one_mul]
           omega
         simp only [hsub]
         exact ih k (Nat.lt_of_succ_lt_succ hk)
-  have h := haux (List.finRange I.1) i.1 (by simp)
+  have h := haux (List.finRange I.1) i.val (by simp)
   simpa [encodeFinDigraph, f, List.getElem_map, List.getElem_finRange] using h
 
 /-- Exact bit lookup `getD` at row `i`, column `j` in `encodeFinDigraph I`. -/
 theorem encodeFinDigraph_getD (I : FinDigraph) (i j : Fin I.1) :
-    (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false =
+    (encodeFinDigraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj
       decide (I.2.Adj i j) := by
-  have hlt : i.1 * I.1 + j.1 < (encodeFinDigraph I).length := encodeFinDigraph_index_lt I i j
+  have hlt : i.val * I.1 + j.val < (encodeFinDigraph I).length := encodeFinDigraph_index_lt I i j
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some,
     encodeFinDigraph_getElem]
 
 /-- `getElem` at `(i, j)` in `encodeFinDigraph I` is `true` if and only if `I.2.Adj i j`. -/
 theorem encodeFinDigraph_getElem_eq_true_iff (I : FinDigraph) (i j : Fin I.1) :
-    (encodeFinDigraph I)[i.1 * I.1 + j.1]'(encodeFinDigraph_index_lt I i j) = true ↔
+    (encodeFinDigraph I)[i.val * I.1 + j.val]'(encodeFinDigraph_index_lt I i j) = true ↔
       I.2.Adj i j := by
   rw [encodeFinDigraph_getElem]
   let _ := Classical.decRel I.2.Adj
@@ -624,7 +629,7 @@ theorem encodeFinDigraph_getElem_eq_true_iff (I : FinDigraph) (i j : Fin I.1) :
 
 /-- `getD` at `(i, j)` in `encodeFinDigraph I` is `true` if and only if `I.2.Adj i j`. -/
 theorem encodeFinDigraph_getD_eq_true_iff (I : FinDigraph) (i j : Fin I.1) :
-    (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false = true ↔ I.2.Adj i j := by
+    (encodeFinDigraph I).getD (i.val * I.1 + j.val) false = true ↔ I.2.Adj i j := by
   rw [encodeFinDigraph_getD]
   let _ := Classical.decRel I.2.Adj
   exact decide_eq_true_iff
@@ -662,7 +667,7 @@ lemma all_false_encodeFinDigraph_iff (I : FinDigraph) :
 /-- Bit-level `getD` characterization of looplessness (`I.2.IsLoopless`) on `encodeFinDigraph I`. -/
 lemma encodeFinDigraph_isLoopless_iff (I : FinDigraph) :
     I.2.IsLoopless ↔
-      ∀ i : Fin I.1, (encodeFinDigraph I).getD (i.1 * I.1 + i.1) false = false := by
+      ∀ i : Fin I.1, (encodeFinDigraph I).getD (i.val * I.1 + i.val) false = false := by
   rw [isLoopless_iff]
   refine forall_congr' fun i ↦ ?_
   rw [← Bool.not_eq_true, encodeFinDigraph_getD_eq_true_iff]
@@ -672,7 +677,7 @@ lemma encodeFinDigraph_isLoopless_iff (I : FinDigraph) :
 lemma encodeFinDigraph_isLoopless_iff_getElem (I : FinDigraph) :
     I.2.IsLoopless ↔
       ∀ i : Fin I.1,
-        (encodeFinDigraph I)[i.1 * I.1 + i.1]'(encodeFinDigraph_index_lt I i i) = false := by
+        (encodeFinDigraph I)[i.val * I.1 + i.val]'(encodeFinDigraph_index_lt I i i) = false := by
   rw [isLoopless_iff]
   refine forall_congr' fun i ↦ ?_
   rw [← Bool.not_eq_true, encodeFinDigraph_getElem_eq_true_iff]
@@ -682,21 +687,21 @@ lemma encodeFinDigraph_isLoopless_iff_getElem (I : FinDigraph) :
 lemma encodeFinDigraph_isOriented_iff (I : FinDigraph) :
     I.2.IsOriented ↔
       ∀ ⦃i j : Fin I.1⦄,
-        !((encodeFinDigraph I).getD (i.1 * I.1 + j.1) false &&
-            (encodeFinDigraph I).getD (j.1 * I.1 + i.1) false) = true := by
+        !((encodeFinDigraph I).getD (i.val * I.1 + j.val) false &&
+            (encodeFinDigraph I).getD (j.val * I.1 + i.val) false) = true := by
   rw [isOriented_iff]
   refine forall₂_congr fun i j ↦ ?_
   rw [← encodeFinDigraph_getD_eq_true_iff I i j, ← encodeFinDigraph_getD_eq_true_iff I j i]
-  cases (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false <;>
-    cases (encodeFinDigraph I).getD (j.1 * I.1 + i.1) false <;> simp
+  cases (encodeFinDigraph I).getD (i.val * I.1 + j.val) false <;>
+    cases (encodeFinDigraph I).getD (j.val * I.1 + i.val) false <;> simp
 
 /-- Bit-level `getD` characterization of symmetry (`I.2.IsSymmetric`) on `encodeFinDigraph I`.
 -/
 lemma encodeFinDigraph_isSymmetric_iff (I : FinDigraph) :
     I.2.IsSymmetric ↔
       ∀ ⦃i j : Fin I.1⦄,
-        (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false =
-          (encodeFinDigraph I).getD (j.1 * I.1 + i.1) false := by
+        (encodeFinDigraph I).getD (i.val * I.1 + j.val) false =
+          (encodeFinDigraph I).getD (j.val * I.1 + i.val) false := by
   constructor
   · intro h i j
     rw [Bool.eq_iff_iff, encodeFinDigraph_getD_eq_true_iff, encodeFinDigraph_getD_eq_true_iff]
@@ -708,31 +713,31 @@ lemma encodeFinDigraph_isSymmetric_iff (I : FinDigraph) :
 `encodeFinDigraph I`. -/
 lemma encodeFinDigraph_isTournament_iff (I : FinDigraph) :
     I.2.IsTournament ↔
-      (∀ i : Fin I.1, (encodeFinDigraph I).getD (i.1 * I.1 + i.1) false = false) ∧
+      (∀ i : Fin I.1, (encodeFinDigraph I).getD (i.val * I.1 + i.val) false = false) ∧
         ∀ ⦃i j : Fin I.1⦄, i ≠ j →
-          (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false =
-            !(encodeFinDigraph I).getD (j.1 * I.1 + i.1) false := by
+          (encodeFinDigraph I).getD (i.val * I.1 + j.val) false =
+            !(encodeFinDigraph I).getD (j.val * I.1 + i.val) false := by
   rw [isTournament_iff_isLoopless_and_forall_ne, encodeFinDigraph_isLoopless_iff]
   refine and_congr_right' (forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_)
   rw [← encodeFinDigraph_getD_eq_true_iff I i j, ← encodeFinDigraph_getD_eq_true_iff I j i]
-  cases (encodeFinDigraph I).getD (i.1 * I.1 + j.1) false <;>
-    cases (encodeFinDigraph I).getD (j.1 * I.1 + i.1) false <;> simp
+  cases (encodeFinDigraph I).getD (i.val * I.1 + j.val) false <;>
+    cases (encodeFinDigraph I).getD (j.val * I.1 + i.val) false <;> simp
 
 /-- Bit-level `getElem` characterization of tournaments (`I.2.IsTournament`) on
 `encodeFinDigraph I`. -/
 lemma encodeFinDigraph_isTournament_iff_getElem (I : FinDigraph) :
     I.2.IsTournament ↔
       (∀ i : Fin I.1,
-        (encodeFinDigraph I)[i.1 * I.1 + i.1]'(encodeFinDigraph_index_lt I i i) = false) ∧
+        (encodeFinDigraph I)[i.val * I.1 + i.val]'(encodeFinDigraph_index_lt I i i) = false) ∧
         ∀ ⦃i j : Fin I.1⦄, i ≠ j →
-          (encodeFinDigraph I)[i.1 * I.1 + j.1]'(encodeFinDigraph_index_lt I i j) =
-            !(encodeFinDigraph I)[j.1 * I.1 + i.1]'(encodeFinDigraph_index_lt I j i) := by
+          (encodeFinDigraph I)[i.val * I.1 + j.val]'(encodeFinDigraph_index_lt I i j) =
+            !(encodeFinDigraph I)[j.val * I.1 + i.val]'(encodeFinDigraph_index_lt I j i) := by
   rw [isTournament_iff_isLoopless_and_forall_ne, encodeFinDigraph_isLoopless_iff_getElem]
   refine and_congr_right' (forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_)
   rw [← encodeFinDigraph_getElem_eq_true_iff I i j,
     ← encodeFinDigraph_getElem_eq_true_iff I j i]
-  cases (encodeFinDigraph I)[i.1 * I.1 + j.1]'(encodeFinDigraph_index_lt I i j) <;>
-    cases (encodeFinDigraph I)[j.1 * I.1 + i.1]'(encodeFinDigraph_index_lt I j i) <;> simp
+  cases (encodeFinDigraph I)[i.val * I.1 + j.val]'(encodeFinDigraph_index_lt I i j) <;>
+    cases (encodeFinDigraph I)[j.val * I.1 + i.val]'(encodeFinDigraph_index_lt I j i) <;> simp
 
 /-- Concrete encoding witness on `⟨3, cycTournamentFinThree⟩`. -/
 theorem cycTournamentFinThree_encode_witness :

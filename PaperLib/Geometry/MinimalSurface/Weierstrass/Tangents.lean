@@ -35,6 +35,11 @@ holomorphic generator $F : \mathbb{C} \to \mathbb{C}$:
   `WeierstrassMinimalSurface.norm_weierstrassTangentU`,
   `WeierstrassMinimalSurface.norm_weierstrassTangentV`,
   `WeierstrassMinimalSurface.inner_weierstrassTangentU_weierstrassTangentV`.
+
+## References
+
+* Ande M. Sonnet, Epifanio G. Virga, *Neutral Deformation Modes of Minimal Surfaces*,
+  arXiv:2510.12987 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

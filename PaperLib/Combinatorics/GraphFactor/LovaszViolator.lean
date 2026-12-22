@@ -25,6 +25,11 @@ deleted vertex touches at most two components, and applies it to extract a clean
   any Tutte violator, then it admits a Tutte violator `U` such that at every vertex `v : V(G)`,
   either `lovaszGadgetFiber g f v ⊆ U` (disjoint from darts), `lovaszGadgetDarts o g f v ⊆ U`
   (disjoint from fiber), or `U` is disjoint from both fiber and darts.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *$\ell$-covering $k$-hypergraphs are quasi-eulerian*,
+  arXiv:2101.11165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
     {V : Type*} [Finite V] {H : SimpleGraph V} {U : Set V} {u : V}
     (hU : H.IsTutteViolator U) (hu : u ∈ U)
     (hneig : {K : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent |
-      ∃ w ∈ K.supp, H.Adj u w.1}.ncard ≤ 2) :
+      ∃ w ∈ K.supp, H.Adj u w.val}.ncard ≤ 2) :
     H.IsTutteViolator (U \ {u}) := by
   classical
   let U' : Set V := U \ {u}
@@ -71,27 +76,27 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
   let HU' := ((⊤ : H.Subgraph).deleteVerts U').coe
   let u' : ((⊤ : H.Subgraph).deleteVerts U').verts := ⟨u, Set.mem_univ _, fun h ↦ h.2 rfl⟩
   let Ku : HU'.ConnectedComponent := HU'.connectedComponentMk u'
-  let 𝒩 : Set HU.ConnectedComponent := {K | ∃ w ∈ K.supp, H.Adj u w.1}
+  let 𝒩 : Set HU.ConnectedComponent := {K | ∃ w ∈ K.supp, H.Adj u w.val}
   let ι : ((⊤ : H.Subgraph).deleteVerts U).verts →
       ((⊤ : H.Subgraph).deleteVerts U').verts :=
-    fun w ↦ ⟨w.1, Set.mem_univ _, fun h ↦ w.2.2 h.1⟩
+    fun w ↦ ⟨w.val, Set.mem_univ _, fun h ↦ w.property.2 h.1⟩
   have hι_inj : Function.Injective ι :=
-    fun _ _ h ↦ Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts U').verts ↦ z.1) h)
-  have hι_ne : ∀ w, ι w ≠ u' := fun w h ↦ w.2.2 (congrArg Subtype.val h ▸ hu)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts U').verts ↦ z.val) h)
+  have hι_ne : ∀ w, ι w ≠ u' := fun w h ↦ w.property.2 (congrArg Subtype.val h ▸ hu)
   let ι_hom : HU →g HU' :=
     { toFun := ι
       map_rel' {a b} hab := by
-        change ((⊤ : H.Subgraph).deleteVerts U).Adj a.1 b.1 at hab
+        change ((⊤ : H.Subgraph).deleteVerts U).Adj a.val b.val at hab
         rw [Subgraph.deleteVerts_adj] at hab
-        change ((⊤ : H.Subgraph).deleteVerts U').Adj a.1 b.1
+        change ((⊤ : H.Subgraph).deleteVerts U').Adj a.val b.val
         rw [Subgraph.deleteVerts_adj]
-        exact ⟨trivial, fun h ↦ a.2.2 h.1, trivial, fun h ↦ b.2.2 h.1, hab.2.2.2.2⟩ }
+        exact ⟨trivial, fun h ↦ a.property.2 h.1, trivial, fun h ↦ b.property.2 h.1, hab.2.2.2.2⟩ }
   let f : HU.ConnectedComponent → HU'.ConnectedComponent := ConnectedComponent.map ι_hom
   have hf_mk : ∀ w : ((⊤ : H.Subgraph).deleteVerts U).verts,
       f (HU.connectedComponentMk w) = HU'.connectedComponentMk (ι w) := fun _ ↦ rfl
   have hhit_u : ∀ {a z : ((⊤ : H.Subgraph).deleteVerts U').verts} (q : HU'.Walk a z),
-      z = u' → ∀ (ha : a.1 ∉ U), ∃ w : ((⊤ : H.Subgraph).deleteVerts U).verts,
-        HU.Reachable ⟨a.1, Set.mem_univ _, ha⟩ w ∧ H.Adj u w.1 := by
+      z = u' → ∀ (ha : a.val ∉ U), ∃ w : ((⊤ : H.Subgraph).deleteVerts U).verts,
+        HU.Reachable ⟨a.val, Set.mem_univ _, ha⟩ w ∧ H.Adj u w.val := by
     intro a z q hz ha
     induction q with
     | nil =>
@@ -99,17 +104,17 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
       exact absurd hu ha
     | @cons a b c hadj tail ih =>
       subst hz
-      have hadj' : ((⊤ : H.Subgraph).deleteVerts U').Adj a.1 b.1 := hadj
+      have hadj' : ((⊤ : H.Subgraph).deleteVerts U').Adj a.val b.val := hadj
       rw [Subgraph.deleteVerts_adj] at hadj'
       by_cases hb : b = u'
-      · refine ⟨⟨a.1, Set.mem_univ _, ha⟩, Reachable.refl _, ?_⟩
-        have hba : b.1 = u := congrArg Subtype.val hb
+      · refine ⟨⟨a.val, Set.mem_univ _, ha⟩, Reachable.refl _, ?_⟩
+        have hba : b.val = u := congrArg Subtype.val hb
         rw [← hba]
         exact hadj'.2.2.2.2.symm
-      · have hbU : b.1 ∉ U := fun hb_mem ↦ b.2.2 ⟨hb_mem, fun h ↦ hb (Subtype.ext h)⟩
+      · have hbU : b.val ∉ U := fun hb_mem ↦ b.property.2 ⟨hb_mem, fun h ↦ hb (Subtype.ext h)⟩
         obtain ⟨w, hreach, hadj_uw⟩ := ih rfl hbU
-        have hadjU : HU.Adj ⟨a.1, Set.mem_univ _, ha⟩ ⟨b.1, Set.mem_univ _, hbU⟩ := by
-          change ((⊤ : H.Subgraph).deleteVerts U).Adj a.1 b.1
+        have hadjU : HU.Adj ⟨a.val, Set.mem_univ _, ha⟩ ⟨b.val, Set.mem_univ _, hbU⟩ := by
+          change ((⊤ : H.Subgraph).deleteVerts U).Adj a.val b.val
           rw [Subgraph.deleteVerts_adj]
           exact ⟨trivial, ha, trivial, hbU, hadj'.2.2.2.2⟩
         exact ⟨w, hadjU.reachable.trans hreach, hadj_uw⟩
@@ -121,36 +126,36 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
       have hreach' : HU'.Reachable (ι x) u' :=
         ConnectedComponent.exact (by simpa only [hf_mk] using hfx)
       obtain ⟨q⟩ := hreach'
-      obtain ⟨w, hreach, hadj_uw⟩ := hhit_u q rfl x.2.2
+      obtain ⟨w, hreach, hadj_uw⟩ := hhit_u q rfl x.property.2
       exact ⟨w, (ConnectedComponent.mem_supp_iff _ _).mpr
         (ConnectedComponent.sound hreach.symm), hadj_uw⟩
     · rintro ⟨w, hw, hadj_uw⟩
       have hxw : HU.Reachable x w :=
         (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp hw)).symm
       have hadj_wu : HU'.Adj (ι w) u' := by
-        change ((⊤ : H.Subgraph).deleteVerts U').Adj w.1 u
+        change ((⊤ : H.Subgraph).deleteVerts U').Adj w.val u
         rw [Subgraph.deleteVerts_adj]
-        exact ⟨trivial, fun h ↦ w.2.2 h.1, trivial, fun h ↦ h.2 rfl, hadj_uw.symm⟩
+        exact ⟨trivial, fun h ↦ w.property.2 h.1, trivial, fun h ↦ h.2 rfl, hadj_uw.symm⟩
       exact ConnectedComponent.sound ((hxw.map ι_hom).trans hadj_wu.reachable)
   have hwalk_lift : ∀ {a b : ((⊤ : H.Subgraph).deleteVerts U').verts} (q : HU'.Walk a b),
-      u' ∉ q.support → ∃ ha : a.1 ∉ U, ∃ hb : b.1 ∉ U,
-        HU.Reachable ⟨a.1, Set.mem_univ _, ha⟩ ⟨b.1, Set.mem_univ _, hb⟩ := by
+      u' ∉ q.support → ∃ ha : a.val ∉ U, ∃ hb : b.val ∉ U,
+        HU.Reachable ⟨a.val, Set.mem_univ _, ha⟩ ⟨b.val, Set.mem_univ _, hb⟩ := by
     intro a b q hq
     induction q with
     | nil =>
       rename_i x
-      have hxU : x.1 ∉ U := fun hx ↦ x.2.2 ⟨hx, fun h ↦ hq (by
+      have hxU : x.val ∉ U := fun hx ↦ x.property.2 ⟨hx, fun h ↦ hq (by
         have heq : x = u' := Subtype.ext h
         rw [heq]; exact Walk.start_mem_support _)⟩
       exact ⟨hxU, hxU, Reachable.refl _⟩
     | @cons a b c hadj tail ih =>
       have hau' : a ≠ u' := fun h ↦ hq (h ▸ Walk.start_mem_support _)
       obtain ⟨hbU, hcU, hreach⟩ := ih (fun h ↦ hq (List.mem_cons_of_mem _ h))
-      have haU : a.1 ∉ U := fun ha ↦ a.2.2 ⟨ha, fun h ↦ hau' (Subtype.ext h)⟩
-      have hadjU : HU.Adj ⟨a.1, Set.mem_univ _, haU⟩ ⟨b.1, Set.mem_univ _, hbU⟩ := by
-        change ((⊤ : H.Subgraph).deleteVerts U').Adj a.1 b.1 at hadj
+      have haU : a.val ∉ U := fun ha ↦ a.property.2 ⟨ha, fun h ↦ hau' (Subtype.ext h)⟩
+      have hadjU : HU.Adj ⟨a.val, Set.mem_univ _, haU⟩ ⟨b.val, Set.mem_univ _, hbU⟩ := by
+        change ((⊤ : H.Subgraph).deleteVerts U').Adj a.val b.val at hadj
         rw [Subgraph.deleteVerts_adj] at hadj
-        change ((⊤ : H.Subgraph).deleteVerts U).Adj a.1 b.1
+        change ((⊤ : H.Subgraph).deleteVerts U).Adj a.val b.val
         rw [Subgraph.deleteVerts_adj]
         exact ⟨trivial, haU, trivial, hbU, hadj.2.2.2.2⟩
       exact ⟨haU, hcU, hadjU.reachable.trans hreach⟩
@@ -174,7 +179,7 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
         exact ConnectedComponent.sound (Walk.reachable_of_mem_support
           (Walk.start_mem_support q) hmem)))
       obtain ⟨hx₀U, hyU, hreach⟩ := hwalk_lift q hno_u'
-      refine ⟨⟨y.1, Set.mem_univ _, hyU⟩, ?_, Subtype.ext rfl⟩
+      refine ⟨⟨y.val, Set.mem_univ _, hyU⟩, ?_, Subtype.ext rfl⟩
       rw [ConnectedComponent.mem_supp_iff, ← hKx₀]
       exact ConnectedComponent.sound hreach.symm
     · rintro ⟨x, hx, rfl⟩
@@ -204,8 +209,8 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
         have := (ConnectedComponent.mem_supp_iff K' y).mp hy
         rw [← this, hyu]
         exact Set.mem_singleton _)
-      have hyU : y.1 ∉ U := fun hy_mem ↦ y.2.2 ⟨hy_mem, fun h ↦ hyu' (Subtype.ext h)⟩
-      let x : ((⊤ : H.Subgraph).deleteVerts U).verts := ⟨y.1, Set.mem_univ _, hyU⟩
+      have hyU : y.val ∉ U := fun hy_mem ↦ y.property.2 ⟨hy_mem, fun h ↦ hyu' (Subtype.ext h)⟩
+      let x : ((⊤ : H.Subgraph).deleteVerts U).verts := ⟨y.val, Set.mem_univ _, hyU⟩
       let K : HU.ConnectedComponent := HU.connectedComponentMk x
       have hfK : f K = K' := by
         rw [hf_mk]
@@ -226,8 +231,8 @@ theorem isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two
       by_cases hyu' : y = u'
       · exact .inl hyu'
       · refine .inr ?_
-        have hyU : y.1 ∉ U := fun hy_mem ↦ y.2.2 ⟨hy_mem, fun h ↦ hyu' (Subtype.ext h)⟩
-        let x : ((⊤ : H.Subgraph).deleteVerts U).verts := ⟨y.1, Set.mem_univ _, hyU⟩
+        have hyU : y.val ∉ U := fun hy_mem ↦ y.property.2 ⟨hy_mem, fun h ↦ hyu' (Subtype.ext h)⟩
+        let x : ((⊤ : H.Subgraph).deleteVerts U).verts := ⟨y.val, Set.mem_univ _, hyU⟩
         let K : HU.ConnectedComponent := HU.connectedComponentMk x
         have hfK : f K = Ku := by
           rw [hf_mk]
@@ -307,12 +312,12 @@ theorem isTutteViolator_sdiff_singleton_of_neighborComponents_subset
     (hU : H.IsTutteViolator U) (hu : u ∈ U)
     {s : Finset ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent}
     (hs : s.card ≤ 2)
-    (hmem : ∀ w : ((⊤ : H.Subgraph).deleteVerts U).verts, H.Adj u w.1 →
+    (hmem : ∀ w : ((⊤ : H.Subgraph).deleteVerts U).verts, H.Adj u w.val →
       ((⊤ : H.Subgraph).deleteVerts U).coe.connectedComponentMk w ∈ s) :
     H.IsTutteViolator (U \ {u}) := by
   refine isTutteViolator_sdiff_singleton_of_ncard_neighborComponents_le_two hU hu ?_
   have hsub : {K : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent |
-      ∃ w ∈ K.supp, H.Adj u w.1} ⊆ (s : Set _) := by
+      ∃ w ∈ K.supp, H.Adj u w.val} ⊆ (s : Set _) := by
     rintro K ⟨w, hw, hadj⟩
     have hK : ((⊤ : H.Subgraph).deleteVerts U).coe.connectedComponentMk w = K :=
       (ConnectedComponent.mem_supp_iff K w).mp hw
@@ -326,7 +331,7 @@ theorem isTutteViolator_sdiff_singleton_of_neighborComponents_subset
 theorem isTutteViolator_sdiff_singleton_of_no_adj
     {V : Type*} [Finite V] {H : SimpleGraph V} {U : Set V} {u : V}
     (hU : H.IsTutteViolator U) (hu : u ∈ U)
-    (hno : ∀ w : ((⊤ : H.Subgraph).deleteVerts U).verts, ¬ H.Adj u w.1) :
+    (hno : ∀ w : ((⊤ : H.Subgraph).deleteVerts U).verts, ¬ H.Adj u w.val) :
     H.IsTutteViolator (U \ {u}) :=
   isTutteViolator_sdiff_singleton_of_neighborComponents_subset hU hu
     (s := ∅) (by simp) (fun w hw ↦ (hno w hw).elim)
@@ -347,37 +352,37 @@ private theorem fiber_darts_connected_of_nonempty {G : Graph α β} {o : G.Orien
     {g f : V(G) → ℕ} {U : Set (LovaszGadgetVert G g f)} {v : V(G)}
     {a : ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).verts}
     {d' : ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).verts}
-    (ha : a.1 ∈ G.lovaszGadgetFiber g f v) (hd' : d'.1 ∈ G.lovaszGadgetDarts o g f v) :
+    (ha : a.val ∈ G.lovaszGadgetFiber g f v) (hd' : d'.val ∈ G.lovaszGadgetDarts o g f v) :
     ∀ w : ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).verts,
-      (w.1 ∈ G.lovaszGadgetFiber g f v ∨ w.1 ∈ G.lovaszGadgetDarts o g f v) →
+      (w.val ∈ G.lovaszGadgetFiber g f v ∨ w.val ∈ G.lovaszGadgetDarts o g f v) →
       ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).coe.connectedComponentMk w =
         ((⊤ : (lovaszGadgetGraph G o g f).Subgraph).deleteVerts U).coe.connectedComponentMk a := by
   classical
   let Gstar := lovaszGadgetGraph G o g f
   let HU := ((⊤ : Gstar.Subgraph).deleteVerts U).coe
-  obtain ⟨pa, hpa⟩ := (mem_lovaszGadgetFiber_iff G g f v a.1).mp ha
-  obtain ⟨ed', hed'1, hed'2⟩ := (mem_lovaszGadgetDarts_iff G o g f v d'.1).mp hd'
+  obtain ⟨pa, hpa⟩ := (mem_lovaszGadgetFiber_iff G g f v a.val).mp ha
+  obtain ⟨ed', hed'1, hed'2⟩ := (mem_lovaszGadgetDarts_iff G o g f v d'.val).mp hd'
   have had' : HU.Adj a d' := by
-    change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj a.1 d'.1
+    change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj a.val d'.val
     rw [SimpleGraph.Subgraph.deleteVerts_adj, SimpleGraph.Subgraph.top_adj]
-    refine ⟨trivial, a.2.2, trivial, d'.2.2, ?_⟩
+    refine ⟨trivial, a.property.2, trivial, d'.property.2, ?_⟩
     rw [hpa, hed'1, lovaszGadgetGraph_adj_inl_inr]
     exact hed'2
   intro w hw
   rcases hw with hwF | hwD
-  · obtain ⟨pw, hpw⟩ := (mem_lovaszGadgetFiber_iff G g f v w.1).mp hwF
+  · obtain ⟨pw, hpw⟩ := (mem_lovaszGadgetFiber_iff G g f v w.val).mp hwF
     have hwd' : HU.Adj w d' := by
-      change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj w.1 d'.1
+      change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj w.val d'.val
       rw [SimpleGraph.Subgraph.deleteVerts_adj, SimpleGraph.Subgraph.top_adj]
-      refine ⟨trivial, w.2.2, trivial, d'.2.2, ?_⟩
+      refine ⟨trivial, w.property.2, trivial, d'.property.2, ?_⟩
       rw [hpw, hed'1, lovaszGadgetGraph_adj_inl_inr]
       exact hed'2
     exact SimpleGraph.ConnectedComponent.sound (hwd'.reachable.trans had'.symm.reachable)
-  · obtain ⟨ew, hew, hed⟩ := (mem_lovaszGadgetDarts_iff G o g f v w.1).mp hwD
+  · obtain ⟨ew, hew, hed⟩ := (mem_lovaszGadgetDarts_iff G o g f v w.val).mp hwD
     have haw : HU.Adj a w := by
-      change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj a.1 w.1
+      change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj a.val w.val
       rw [SimpleGraph.Subgraph.deleteVerts_adj, SimpleGraph.Subgraph.top_adj]
-      refine ⟨trivial, a.2.2, trivial, w.2.2, ?_⟩
+      refine ⟨trivial, a.property.2, trivial, w.property.2, ?_⟩
       rw [hpa, hew, lovaszGadgetGraph_adj_inl_inr]
       exact hed
     exact SimpleGraph.ConnectedComponent.sound haw.symm.reachable
@@ -403,24 +408,24 @@ private theorem disjoint_darts_of_fiber_subset_minimal {G : Graph α β} [Finite
     dsimp only [s]
     split_ifs <;> simp
   have hmem : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-      Gstar.Adj (.inr d) w.1 → HU.connectedComponentMk w ∈ s := by
+      Gstar.Adj (.inr d) w.val → HU.connectedComponentMk w ∈ s := by
     intro w hadj
-    cases hw : w.1 with
+    cases hw : w.val with
     | inl p =>
       rcases p with ⟨vp, ap⟩
       have hp : vp = v := by
         have := (lovaszGadgetGraph_adj_inr_inl G o g f d ⟨vp, ap⟩).mp (hw ▸ hadj)
         exact hd ▸ this.symm
       subst hp
-      have hp_mem : w.1 ∈ G.lovaszGadgetFiber g f vp := by
+      have hp_mem : w.val ∈ G.lovaszGadgetFiber g f vp := by
         rw [hw, mem_lovaszGadgetFiber_iff]
         exact ⟨ap, rfl⟩
-      exact (w.2.2 (hsub hp_mem)).elim
+      exact (w.property.2 (hsub hp_mem)).elim
     | inr d₂ =>
       have hd₂ : d₂ = lovaszGadgetDartSymm d :=
         (lovaszGadgetGraph_adj_inr_inr G o g f d d₂).mp (hw ▸ hadj)
-      have hw_opp : w.1 = opp := hw.trans (by rw [hd₂])
-      have hopp : opp ∈ ((⊤ : Gstar.Subgraph).deleteVerts U).verts := hw_opp ▸ w.2
+      have hw_opp : w.val = opp := hw.trans (by rw [hd₂])
+      have hopp : opp ∈ ((⊤ : Gstar.Subgraph).deleteVerts U).verts := hw_opp ▸ w.property
       have hweq : w = ⟨opp, hopp⟩ := Subtype.ext hw_opp
       simp only [s, hopp, ↓reduceDIte, Finset.mem_singleton, hweq]
   have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_neighborComponents_subset
@@ -443,27 +448,28 @@ private theorem disjoint_fiber_of_darts_subset_minimal {G : Graph α β} [Finite
   let HU := ((⊤ : Gstar.Subgraph).deleteVerts U).coe
   rcases a with i | j
   · have hno : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-        ¬ Gstar.Adj (.inl ⟨v, .inl i⟩) w.1 := by
+        ¬ Gstar.Adj (.inl ⟨v, .inl i⟩) w.val := by
       intro w hadj
-      cases hw : w.1 with
+      cases hw : w.val with
       | inl q =>
         have h' := (lovaszGadgetGraph_adj_inl_inl G o g f ⟨v, .inl i⟩ q).mp (hw ▸ hadj)
         simp at h'
       | inr d =>
         have hd : lovaszGadgetDartVert o d = v :=
           (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, .inl i⟩ d).mp (hw ▸ hadj)
-        exact w.2.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v (.inr d)).mpr ⟨d, rfl, hd⟩))
+        exact w.property.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v
+            (.inr d)).mpr ⟨d, rfl, hd⟩))
     have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_no_adj hU huU hno
     have hle := hmin (U \ {.inl ⟨v, .inl i⟩}) hU'
     have hdec := Set.ncard_sdiff_singleton_add_one huU (Set.toFinite U)
     omega
   · let P_rem : Set ((⊤ : Gstar.Subgraph).deleteVerts U).verts :=
-      {w | ∃ k : Fin (f v - g v), w.1 = .inl ⟨v, .inr k⟩}
+      {w | ∃ k : Fin (f v - g v), w.val = .inl ⟨v, .inr k⟩}
     rcases P_rem.eq_empty_or_nonempty with hrem_empty | ⟨p₀, hp₀⟩
     · have hno : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-          ¬ Gstar.Adj (.inl ⟨v, .inr j⟩) w.1 := by
+          ¬ Gstar.Adj (.inl ⟨v, .inr j⟩) w.val := by
         intro w hadj
-        cases hw : w.1 with
+        cases hw : w.val with
         | inl q =>
           have h' := (lovaszGadgetGraph_adj_inl_inl G o g f ⟨v, .inr j⟩ q).mp (hw ▸ hadj)
           rcases q with ⟨vq, aq⟩
@@ -478,7 +484,8 @@ private theorem disjoint_fiber_of_darts_subset_minimal {G : Graph α β} [Finite
         | inr d =>
           have hd : lovaszGadgetDartVert o d = v :=
             (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, .inr j⟩ d).mp (hw ▸ hadj)
-          exact w.2.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v (.inr d)).mpr ⟨d, rfl, hd⟩))
+          exact w.property.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v
+              (.inr d)).mpr ⟨d, rfl, hd⟩))
       have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_no_adj hU huU hno
       have hle := hmin (U \ {.inl ⟨v, .inr j⟩}) hU'
       have hdec := Set.ncard_sdiff_singleton_add_one huU (Set.toFinite U)
@@ -487,9 +494,9 @@ private theorem disjoint_fiber_of_darts_subset_minimal {G : Graph α β} [Finite
       let s : Finset HU.ConnectedComponent := {K₀}
       have hs : s.card ≤ 2 := by simp [s]
       have hmem : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-          Gstar.Adj (.inl ⟨v, .inr j⟩) w.1 → HU.connectedComponentMk w ∈ s := by
+          Gstar.Adj (.inl ⟨v, .inr j⟩) w.val → HU.connectedComponentMk w ∈ s := by
         intro w hadj
-        cases hw : w.1 with
+        cases hw : w.val with
         | inl q =>
           have h' := (lovaszGadgetGraph_adj_inl_inl G o g f ⟨v, .inr j⟩ q).mp (hw ▸ hadj)
           rcases q with ⟨vq, aq⟩
@@ -504,9 +511,9 @@ private theorem disjoint_fiber_of_darts_subset_minimal {G : Graph α β} [Finite
             by_cases hwp₀ : w = p₀
             · rw [hwp₀]
             · have hadj_wp : HU.Adj w p₀ := by
-                change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj w.1 p₀.1
+                change ((⊤ : Gstar.Subgraph).deleteVerts U).Adj w.val p₀.val
                 rw [SimpleGraph.Subgraph.deleteVerts_adj, SimpleGraph.Subgraph.top_adj]
-                refine ⟨trivial, w.2.2, trivial, p₀.2.2, ?_⟩
+                refine ⟨trivial, w.property.2, trivial, p₀.property.2, ?_⟩
                 rw [hw, hkp₀, lovaszGadgetGraph_adj_inl_inl]
                 exact ⟨rfl, fun h ↦ hwp₀ (Subtype.ext
                   (hw.trans ((congrArg Sum.inl h).trans hkp₀.symm))), rfl, rfl⟩
@@ -514,7 +521,7 @@ private theorem disjoint_fiber_of_darts_subset_minimal {G : Graph α β} [Finite
         | inr d =>
           have hd : lovaszGadgetDartVert o d = v :=
             (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, .inr j⟩ d).mp (hw ▸ hadj)
-          exact (w.2.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v (.inr d)).mpr
+          exact (w.property.2 (hsub (hw ▸ (mem_lovaszGadgetDarts_iff G o g f v (.inr d)).mpr
             ⟨d, rfl, hd⟩))).elim
       have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_neighborComponents_subset
         hU huU hs hmem
@@ -546,24 +553,24 @@ private theorem disjoint_fiber_and_darts_of_nonempty_sdiff_minimal
     let s : Finset HU.ConnectedComponent := {K₀}
     have hs : s.card ≤ 2 := by simp [s]
     have hmem : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-        Gstar.Adj (.inl ⟨v, pa⟩) w.1 → HU.connectedComponentMk w ∈ s := by
+        Gstar.Adj (.inl ⟨v, pa⟩) w.val → HU.connectedComponentMk w ∈ s := by
       intro w hadj
       dsimp only [s]
       rw [Finset.mem_singleton]
-      cases hw : w.1 with
+      cases hw : w.val with
       | inl q =>
         rcases q with ⟨vq, aq⟩
         have h' := (lovaszGadgetGraph_adj_inl_inl G o g f ⟨v, pa⟩ ⟨vq, aq⟩).mp (hw ▸ hadj)
         have hvq : vq = v := h'.1.symm
         subst hvq
-        have hqw : w.1 ∈ G.lovaszGadgetFiber g f vq := by
+        have hqw : w.val ∈ G.lovaszGadgetFiber g f vq := by
           rw [hw, mem_lovaszGadgetFiber_iff]
           exact ⟨aq, rfl⟩
         exact hcomp_all w (.inl hqw)
       | inr d =>
         have hd : lovaszGadgetDartVert o d = v :=
           (lovaszGadgetGraph_adj_inl_inr G o g f ⟨v, pa⟩ d).mp (hw ▸ hadj)
-        have hdw : w.1 ∈ G.lovaszGadgetDarts o g f v :=
+        have hdw : w.val ∈ G.lovaszGadgetDarts o g f v :=
           hw ▸ (mem_lovaszGadgetDarts_iff G o g f v (.inr d)).mpr ⟨d, rfl, hd⟩
         exact hcomp_all w (.inr hdw)
     have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_neighborComponents_subset
@@ -585,16 +592,16 @@ private theorem disjoint_fiber_and_darts_of_nonempty_sdiff_minimal
       · exact Finset.card_le_two
       · simp
     have hmem : ∀ w : ((⊤ : Gstar.Subgraph).deleteVerts U).verts,
-        Gstar.Adj (.inr d) w.1 → HU.connectedComponentMk w ∈ s := by
+        Gstar.Adj (.inr d) w.val → HU.connectedComponentMk w ∈ s := by
       intro w hadj
-      cases hw : w.1 with
+      cases hw : w.val with
       | inl q =>
         rcases q with ⟨vq, aq⟩
         have hq : vq = v := by
           have := (lovaszGadgetGraph_adj_inr_inl G o g f d ⟨vq, aq⟩).mp (hw ▸ hadj)
           exact hd ▸ this.symm
         subst hq
-        have hqw : w.1 ∈ G.lovaszGadgetFiber g f vq := by
+        have hqw : w.val ∈ G.lovaszGadgetFiber g f vq := by
           rw [hw, mem_lovaszGadgetFiber_iff]
           exact ⟨aq, rfl⟩
         have hK : HU.connectedComponentMk w = K₀ := hcomp_all w (.inl hqw)
@@ -603,8 +610,8 @@ private theorem disjoint_fiber_and_darts_of_nonempty_sdiff_minimal
       | inr d₂ =>
         have hd₂ : d₂ = lovaszGadgetDartSymm d :=
           (lovaszGadgetGraph_adj_inr_inr G o g f d d₂).mp (hw ▸ hadj)
-        have hw_opp : w.1 = opp := hw.trans (by rw [hd₂])
-        have hopp : opp ∈ ((⊤ : Gstar.Subgraph).deleteVerts U).verts := hw_opp ▸ w.2
+        have hw_opp : w.val = opp := hw.trans (by rw [hd₂])
+        have hopp : opp ∈ ((⊤ : Gstar.Subgraph).deleteVerts U).verts := hw_opp ▸ w.property
         have hweq : w = ⟨opp, hopp⟩ := Subtype.ext hw_opp
         simp only [s, hopp, ↓reduceDIte, Finset.mem_insert, Finset.mem_singleton, hweq, or_true]
     have hU' := SimpleGraph.isTutteViolator_sdiff_singleton_of_neighborComponents_subset

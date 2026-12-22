@@ -53,6 +53,12 @@ Kronecker factor `MeasureTheory.AbelianKroneckerGroup α`:
   `MeasureTheory.integral_kroneckerRelProd_mul`, `MeasureTheory.kroneckerRelProd_real_prod`,
   `MeasureTheory.tendsto_integral_abs_translate_sub_zero`,
   `MeasureTheory.continuous_kroneckerRelProd_real_prod`
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section

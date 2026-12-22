@@ -53,6 +53,11 @@ with anti-diagonal pseudo-Euclidean (Darboux) frames under standard Lean axioms:
   `PseudoEuclidean.nullCross3_darboux_t_n`, `PseudoEuclidean.nullCross3_darboux_t_b`,
   `PseudoEuclidean.nullCross3_darboux_n_b`, `PseudoEuclidean.nullCross3_darboux_n_t`,
   `PseudoEuclidean.nullCross3_darboux_b_t`, `PseudoEuclidean.nullCross3_darboux_b_n`
+
+## References
+
+* Metin Gürses, Asli Pekcan, *Moving null curves and integrability*, arXiv:2401.12841 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

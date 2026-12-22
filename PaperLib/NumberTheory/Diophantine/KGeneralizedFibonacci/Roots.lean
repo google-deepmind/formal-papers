@@ -13,7 +13,8 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Analytic.ZeroCount
 import TauCeti.Analysis.Complex.Conformal.Rouche
-import TauCeti.Analysis.Polynomial.Irreducible
+import TauCeti.Analysis.Polynomial.Irreducible.Basic
+import TauCeti.Analysis.Polynomial.Irreducible.Complex
 import TauCeti.Analysis.Polynomial.Order
 
 /-!
@@ -68,6 +69,12 @@ nonvanishing of the coefficient denominator $2 + (k + 1)(z - 2)$ at all complex 
   `PaperLib.Complex.two_add_succ_mul_sub_two_ne_zero_of_isRoot_kGenFibCharPoly`: nonvanishing and
   positivity of the generalized Binet denominator $2 + (k + 1)(z - 2)$ at all complex roots of
   $g_k$.
+
+## References
+
+* Herbert Batte, Florian Luca, *The Discriminant of the Characteristic Polynomial of the $k$th
+  Fibonacci sequence is not a member of the $k$th Lucas sequence*, arXiv:2504.02514 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -804,8 +811,8 @@ theorem irreducible_kGenFibCharPoly {k : ℕ} (hk : 2 ≤ k) :
   have h0 : (kGenFibCharPoly k).coeff 0 ≠ 0 := by
     rw [coeff_kGenFibCharPoly, ite_eq_right (by omega), ite_eq_left (by omega)]
     norm_num
-  exact (monic_kGenFibCharPoly k).irreducible_of_card_outer_roots_eq_one h0
-    (card_outer_roots_kGenFibCharPoly hk)
+  exact (monic_kGenFibCharPoly k).irreducible_of_card_filter_complex_roots_one_le_norm_eq_one
+    h0 (card_outer_roots_kGenFibCharPoly hk)
 
 /-- Irreducibility of `PaperLib.Polynomial.kGenFibCharPoly k` over `ℚ` for all `2 ≤ k`. -/
 theorem irreducible_map_rat_kGenFibCharPoly {k : ℕ} (hk : 2 ≤ k) :

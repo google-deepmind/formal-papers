@@ -8,7 +8,10 @@ import Mathlib.Data.Nat.Nth
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Schur
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # $M$-Grothendieck Spaces, $\ell^\infty$-Grothendieck Subspaces, and Phillips's Lemma
@@ -35,6 +38,12 @@ $\ell^\infty$-Grothendieck space (`SequenceSpace.isLInftyGrothendieck_lp_infty`)
 * `SequenceSpace.isLInftyGrothendieck_lp_infty`: `ℓ^∞(ℕ, 𝕜)` is $\ell^\infty$-Grothendieck.
 * `SequenceSpace.IsLInftyGrothendieck.tendsto_tsum_norm_single_zero`: weak* convergence to `0` in
   `S*` implies `ℓ¹`-norm convergence of the `c₀`-restriction `(φ n (e_k))_k` to `0`.
+
+## References
+
+* Fernando León-Saavedra, M. del Carmen Listán-García, María Pilar Romero de la Rosa, *Classical
+  theorems through convergence methods*, arXiv:2307.02237 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -256,12 +265,12 @@ noncomputable def lInftyBidualMap {S : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜)
         change (∑' k, (b₁ + b₂) k * ψ ⟨lp.single ∞ k 1, lp_single_mem_of_c0_subset hc0 k⟩) =
           (∑' k, b₁ k * ψ ⟨lp.single ∞ k 1, lp_single_mem_of_c0_subset hc0 k⟩) +
             ∑' k, b₂ k * ψ ⟨lp.single ∞ k 1, lp_single_mem_of_c0_subset hc0 k⟩
-        simp only [lp.coeFn_add, Pi.add_apply, add_mul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_mul]
         exact hm₁.tsum_add hm₂
       map_smul' := fun c b ↦ ContinuousLinearMap.ext fun ψ ↦ by
         change (∑' k, (c • b) k * ψ ⟨lp.single ∞ k 1, lp_single_mem_of_c0_subset hc0 k⟩) =
           c * ∑' k, b k * ψ ⟨lp.single ∞ k 1, lp_single_mem_of_c0_subset hc0 k⟩
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, tsum_mul_left] }
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, tsum_mul_left] }
     1 fun b ↦ by
       rw [one_mul]
       dsimp only [toDual]
@@ -322,12 +331,12 @@ theorem norm_lInftyBidualMap {S : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)
   · refine lp.norm_le_of_forall_le (norm_nonneg _) fun j ↦ ?_
     let coordS : StrongDual 𝕜 S :=
       LinearMap.mkContinuous
-        { toFun := fun s ↦ s.1 j
+        { toFun := fun s ↦ s.val j
           map_add' := fun s₁ s₂ ↦ rfl
           map_smul' := fun c s ↦ rfl }
         1 fun s ↦ by
           rw [one_mul]
-          exact lp.norm_apply_le_norm ENNReal.top_ne_zero s.1 j
+          exact lp.norm_apply_le_norm ENNReal.top_ne_zero s.val j
     have hcoord_norm : ‖coordS‖ ≤ 1 :=
       LinearMap.mkContinuous_norm_le _ zero_le_one _
     have heval : lInftyBidualMap hc0 b coordS = b j := by
@@ -450,7 +459,7 @@ private lemma lpInftySupportFun_finset_sum {m : ℕ} (P : Fin m → Set ℕ)
     ‖∑ t : Fin m, lpInftySupportFun (B t) (g t) (hg t)‖ ≤ 1 := by
   refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
   classical
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   change ‖∑ t : Fin m, lpInftySupportFun (B t) (g t) (hg t) k‖ ≤ 1
   simp_rw [lpInftySupportFun_apply]
   by_cases hex : ∃ t₀ : Fin m, k ∈ B t₀
@@ -517,7 +526,7 @@ private lemma exists_tail_small_piece {M δ : ℝ} (hδ : 0 < δ)
           s (ψ (lpInftySupportFun (C t) (g t) (hg t))) •
             lpInftySupportFun (C t) (g t) (hg t) := by
       ext k
-      rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lpInftySupportFun_apply,
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lpInftySupportFun_apply,
         lpInftySupportFun_apply]
       dsimp [g']
       split_ifs <;> ring
@@ -547,7 +556,7 @@ private lemma sum_single_idx_apply {idx : ℕ → ℕ} (hinj : Function.Injectiv
     (∑ t ∈ Finset.range r, lp.single (E := fun _ : ℕ ↦ 𝕜) ∞ (idx t) 1) k =
       if ∃ t < r, idx t = k then (1 : 𝕜) else 0 := by
   classical
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   split_ifs with hex
   · obtain ⟨t, ht, htk⟩ := hex
     rw [Finset.sum_eq_single t]
@@ -614,7 +623,7 @@ private lemma phillips_diagonal_contradiction
       fJ = (∑ s ∈ Finset.range r, lp.single ∞ (idx s) 1) + lp.single ∞ (idx r) 1 +
         lpInftySupportFun (idx '' Set.Ioi r) ones hones := by
     ext k
-    rw [lp.coeFn_add, lp.coeFn_add, Pi.add_apply, Pi.add_apply,
+    rw [FunLike.coe_add, FunLike.coe_add, Pi.add_apply, Pi.add_apply,
       sum_single_idx_apply hidx_strict.injective r k]
     simp only [fJ, lpInftySupportFun_apply, ones, lp.single_apply, Pi.single_apply]
     by_cases hk : k ∈ Set.range idx
@@ -722,7 +731,7 @@ private lemma blockWeightMap_single (F : ℕ → Finset ℕ)
     blockWeightMap F x hx (lp.single ∞ i 1) = ∑ m ∈ F i, x i m • lp.single ∞ m 1 := by
   classical
   ext m
-  rw [blockWeightMap_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [blockWeightMap_apply, FunLike.coe_sum, Finset.sum_apply]
   by_cases hm : m ∈ F i
   · have hex : ∃ j, m ∈ F j := ⟨i, hm⟩
     have huniq : Nat.find hex = i := by
@@ -760,7 +769,7 @@ theorem phillips_lemma {φ : ℕ → StrongDual 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 
   have hsum_single (n : ℕ) : Summable (fun k : ℕ ↦ ‖φ n (lp.single ∞ k 1)‖) := by
     let e : (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) ∞ :=
       { Submodule.topEquiv with
-        continuous_toFun := continuous_subtype_val
+        continuous_toFun := continuous_subtypeVal
         continuous_invFun := continuous_id.subtype_mk _ }
     have h := (lp_dual_summable_single (S := (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)))
       (fun _ _ ↦ trivial) ((φ n).comp e.toContinuousLinearMap)).1
@@ -868,7 +877,7 @@ theorem isLInftyGrothendieck_lp_infty (𝕜 : Type*) [RCLike 𝕜] :
   refine isLInftyGrothendieck_of_forall_weakStar_tendsto_zero _ fun φ hφ ↦ ?_
   let e : (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) ∞ :=
     { Submodule.topEquiv with
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   let φ' : ℕ → StrongDual 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞) :=
     fun n ↦ (φ n).comp e.symm.toContinuousLinearMap

@@ -65,6 +65,11 @@ Simpson–midpoint–trapezoidal combination:
   `Quadrature.compositeSimpsonSum_eq_two_thirds_midpoint_add_one_third_trapezoidal`,
   `Quadrature.simpson_eulerMaclaurin_first_coeff_zero`,
   `Quadrature.trigMidpointSum_two_mul_eq_neg_one`.
+
+## References
+
+* Fabien Le Floc'h, *Notes on the SWIFT method based on Shannon Wavelets for Option Pricing --
+  Revisited*, arXiv:2401.01758 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -530,6 +535,7 @@ theorem belovTrapCoeff_ratio_lt {k : ℕ} (hk : 2 ≤ k) :
 
 private lemma bernoulli_four_eq : _root_.bernoulli 4 = -1 / 30 := by
   rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+  norm_num
 
 /-- Belov's ratio inequality for midpoint Euler–Maclaurin coefficients:
 for all $k \ge 2$, $b_k < 0.08\, b_{k-1}$. -/

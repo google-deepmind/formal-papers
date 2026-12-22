@@ -8,7 +8,7 @@ module
 public import PaperLib.Optimization.VariationalAnalysis.LegendreCoercivity
 public import TauCeti.Analysis.Convex.Conjugate
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Origin-Minimized Fenchel Conjugates, Radial Monotonicity, and Coercive Attainment
@@ -47,6 +47,9 @@ coercive functionals on finite-dimensional normed spaces, all proved under stand
   `doi:10.1142/5021`.
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, `doi:10.1007/978-3-319-48311-5`.
+* Clément Elvira, Théo Guyard, Cédric Herzet, *A Generic Branch-and-Bound Algorithm for
+  $\ell_0$-Penalized Problems with Supplementary Material*, arXiv:2506.03974 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

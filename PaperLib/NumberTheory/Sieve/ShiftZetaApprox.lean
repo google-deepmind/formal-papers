@@ -21,6 +21,11 @@ $\mathrm{Re}(z_i), \mathrm{Re}(z'_i) > 0$, isolating the prime-collision contrib
 ## Main declarations
 
 * `Dynamics.norm_sieveDirichletSum_shift_sub_zetaProd_le`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -62,6 +62,12 @@ bounded parallel-batch scheduling ($1 \mid p\text{-batch},\, b \le N,\, r_j,\, p
   `Scheduling.SatisfiesBatchMILP.toBatchSchedule`.
 - `Scheduling.binarySearchMin`, `Scheduling.binarySearchMinSteps`,
   `Scheduling.binarySearchMin_isMin`, `Scheduling.binarySearchMinSteps_le_clog`.
+
+## References
+
+* Antonin Novak, Andrzej Gnatowski, Premysl Sucha, *Urgent Samples in Clinical Laboratories:
+  Stochastic Batching to Minimize Patient Turnaround Time*, arXiv:2512.06820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -286,7 +292,7 @@ theorem exists_ordered_nonempty_of_disjoint
   have hsep : ∀ i j : Fin sched'.numBatches, i < j → sched'.start i + δ ≤ sched'.start j := by
     intro i j hij
     have hle : sched.start L[i] ≤ sched.start L[j] :=
-      (List.pairwise_iff_getElem.mp hsorted) i.1 j.1 i.isLt j.isLt hij
+      (List.pairwise_iff_getElem.mp hsorted) i.val j.val i.isLt j.isLt hij
     have hne : L[i] ≠ L[j] :=
       fun heq ↦ (ne_of_lt hij) (Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp heq))
     have hLi : 0 < sched.batchLoad L[i] := (hmem _).mp (List.getElem_mem i.isLt)
@@ -424,18 +430,18 @@ theorem exists_isDeadlineFeasible_mem_canonicalGrid
         simp
   let sched' : BatchSchedule J :=
     { numBatches := m
-      start := fun b ↦ shiftStart b.1
+      start := fun b ↦ shiftStart b.val
       assign := sched₀.assign }
   have hload_eq' : ∀ b, sched'.batchLoad b = sched₀.batchLoad b := fun _ ↦ rfl
   have hjob_le : ∀ j : J, sched'.jobStart j ≤ sched.jobStart j := fun j ↦ by
-    have h1 := hshift_le (sched₀.assign j).1 (sched₀.assign j).isLt
+    have h1 := hshift_le (sched₀.assign j).val (sched₀.assign j).isLt
     simp only [Fin.eta] at h1
     have h2 : sched₀.jobStart j = sched.jobStart j := hjob₀ j
     dsimp [BatchSchedule.jobStart, sched'] at h2 ⊢
     linarith
   have hfeas' : IsDeadlineFeasible r d δ cap sched' := by
-    refine ⟨⟨fun i j hij ↦ hshift_sep i.1 j.1 hij, fun j ↦ ?_, fun b ↦ ?_⟩, fun j ↦ ?_⟩
-    · exact (hrMax_spec (sched₀.assign j).1 (sched₀.assign j).isLt).2.1 j rfl |>.trans
+    refine ⟨⟨fun i j hij ↦ hshift_sep i.val j.val hij, fun j ↦ ?_, fun b ↦ ?_⟩, fun j ↦ ?_⟩
+    · exact (hrMax_spec (sched₀.assign j).val (sched₀.assign j).isLt).2.1 j rfl |>.trans
         (hrMax_le_shift _ (sched₀.assign j).isLt)
     · rw [hload_eq']; exact hfeas₀.2.2 b
     · have hj_le := hjob_le j
@@ -444,7 +450,7 @@ theorem exists_isDeadlineFeasible_mem_canonicalGrid
       exact (add_le_add hj_le le_rfl).trans hd_orig
   refine ⟨sched', hfeas', fun b ↦ ?_, hjob_le, fun b ↦ ?_⟩
   · rw [hload_eq']; exact hpos₀ b
-  · obtain ⟨j, k, hkb, hEq⟩ := hshift_grid b.1 b.isLt
+  · obtain ⟨j, k, hkb, hEq⟩ := hshift_grid b.val b.isLt
     rw [mem_canonicalGrid_iff]
     exact ⟨j, k, lt_of_le_of_lt hkb (lt_of_lt_of_le b.isLt hcard₀), hEq.symm⟩
 
@@ -650,7 +656,7 @@ release times `r`, and start-deadlines `dbar`. -/
 def IsListBatchAssigned (r dbar : J → ℝ) (cap : ℕ) (starts : List ℝ) (xs : List J)
     (bOf : J → ℕ) : Prop :=
   (∀ j ∈ xs, ∃ hb : bOf j < starts.length, r j ≤ starts[bOf j] ∧ starts[bOf j] ≤ dbar j) ∧
-    (∀ b : Fin starts.length, (xs.filter fun j ↦ decide (bOf j = b.1)).length ≤ cap)
+    (∀ b : Fin starts.length, (xs.filter fun j ↦ decide (bOf j = b.val)).length ≤ cap)
 
 /-- Exchange argument: if `starts` is monotone and `xs` is duplicate-free and sorted by `dbar`, a
 valid assignment to `starts` exists if and only if `edfAssignBatches` schedules all of `xs` within
@@ -804,8 +810,8 @@ theorem exists_listAssign_iff_edfAssignBatches
               refine ⟨hby2_lt, ?_, ?_⟩ <;> rw [hget] <;> assumption
           · let b' : Fin (s :: ss).length := b.succ
             let g : J → J := fun y ↦ if bOf y = 0 then mapBtoA y else y
-            have hinj : ∀ y₁ ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.1)),
-                ∀ y₂ ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.1)), g y₁ = g y₂ → y₁ = y₂ := by
+            have hinj : ∀ y₁ ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.val)),
+                ∀ y₂ ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.val)), g y₁ = g y₂ → y₁ = y₂ := by
               intro y₁ hy₁ y₂ hy₂ heq
               have hy₁p := (List.mem_filter.mp hy₁).1
               have hy₂p := (List.mem_filter.mp hy₂).1
@@ -831,15 +837,15 @@ theorem exists_listAssign_iff_edfAssignBatches
                 exact (List.nodup_append.mp hp_nodup).2.2 _ hm2 _ hy₁p rfl
               · simp only [g, h1, h2, ↓reduceIte] at heq
                 exact heq
-            have hsub : ∀ y ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.1)),
-                g y ∈ xs.filter (fun j ↦ decide (bOf j = b'.1)) := by
+            have hsub : ∀ y ∈ p.2.filter (fun y ↦ decide (bOf2 y = b.val)),
+                g y ∈ xs.filter (fun j ↦ decide (bOf j = b'.val)) := by
               intro y hy
               have hyp := (List.mem_filter.mp hy).1
-              have hyb : bOf2 y = b.1 := of_decide_eq_true (List.mem_filter.mp hy).2
-              have hgb : (if bOf y = 0 then bOf (mapBtoA y) else bOf y) = b'.1 := by
-                change _ = b.1 + 1
+              have hyb : bOf2 y = b.val := of_decide_eq_true (List.mem_filter.mp hy).2
+              have hgb : (if bOf y = 0 then bOf (mapBtoA y) else bOf y) = b'.val := by
+                change _ = b.val + 1
                 rw [← hbOf2_eq y hyp, hyb]
-              have hgb' : bOf (g y) = b'.1 := by
+              have hgb' : bOf (g y) = b'.val := by
                 dsimp [g]
                 split_ifs with hy0 <;> simpa [hy0] using hgb
               have hgxs : g y ∈ xs := by
@@ -852,13 +858,13 @@ theorem exists_listAssign_iff_edfAssignBatches
                 · exact (takeReady_sublist_snd r s cap xs).subset hyp
               exact List.mem_filter.mpr ⟨hgxs, decide_eq_true hgb'⟩
             calc
-              (p.2.filter fun y ↦ decide (bOf2 y = b.1)).length
-                  = ((p.2.filter fun y ↦ decide (bOf2 y = b.1)).map g).length := by simp
-              _ ≤ (xs.filter fun j ↦ decide (bOf j = b'.1)).length := by
-                  have hnd_map : ((p.2.filter fun y ↦ decide (bOf2 y = b.1)).map g).Nodup :=
+              (p.2.filter fun y ↦ decide (bOf2 y = b.val)).length
+                  = ((p.2.filter fun y ↦ decide (bOf2 y = b.val)).map g).length := by simp
+              _ ≤ (xs.filter fun j ↦ decide (bOf j = b'.val)).length := by
+                  have hnd_map : ((p.2.filter fun y ↦ decide (bOf2 y = b.val)).map g).Nodup :=
                     (hp2_nodup.filter _).map_on hinj
-                  have hsub' : ((p.2.filter fun y ↦ decide (bOf2 y = b.1)).map g) ⊆
-                      xs.filter fun j ↦ decide (bOf j = b'.1) := by
+                  have hsub' : ((p.2.filter fun y ↦ decide (bOf2 y = b.val)).map g) ⊆
+                      xs.filter fun j ↦ decide (bOf j = b'.val) := by
                     intro z hz
                     rcases List.mem_map.mp hz with ⟨y, hy, rfl⟩
                     exact hsub y hy
@@ -878,14 +884,14 @@ theorem exists_listAssign_iff_edfAssignBatches
     have hlen : (edfAssignBatches r cap starts xs).1.length = starts.length :=
       edfAssignBatches_length r cap starts xs
     have hfind : ∀ j ∈ xs, ∃ i : Fin starts.length,
-        j ∈ (edfAssignBatches r cap starts xs).1[i.1]'(by rw [hlen]; exact i.isLt) := by
+        j ∈ (edfAssignBatches r cap starts xs).1[i.val]'(by rw [hlen]; exact i.isLt) := by
       intro j hj
       rw [← hperm.mem_iff, List.mem_flatten] at hj
       rcases hj with ⟨l, hl, hjl⟩
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hl
       exact ⟨⟨i, hlen ▸ hi⟩, hjl⟩
     choose bOf hbOf using hfind
-    let bFun : J → ℕ := fun j ↦ if hj : j ∈ xs then (bOf j hj).1 else 0
+    let bFun : J → ℕ := fun j ↦ if hj : j ∈ xs then (bOf j hj).val else 0
     have hbFun_lt : ∀ j (hj : j ∈ xs), bFun j < starts.length := fun j hj ↦ by
       dsimp [bFun]; simp only [hj, ↓reduceDIte]; exact (bOf j hj).isLt
     have hbFun_mem : ∀ j (hj : j ∈ xs),
@@ -896,11 +902,11 @@ theorem exists_listAssign_iff_edfAssignBatches
     · exact ⟨hbFun_lt j hj,
         edfAssignBatches_mem_rel (hbFun_lt j hj) (hbFun_mem j hj),
         hdead (bFun j) (hbFun_lt j hj) j (hbFun_mem j hj)⟩
-    · have hsub : (xs.filter fun j ↦ decide (bFun j = b.1)).Subperm
-          ((edfAssignBatches r cap starts xs).1[b.1]'(by rw [hlen]; exact b.isLt)) := by
+    · have hsub : (xs.filter fun j ↦ decide (bFun j = b.val)).Subperm
+          ((edfAssignBatches r cap starts xs).1[b.val]'(by rw [hlen]; exact b.isLt)) := by
         refine (hnodup.filter _).subperm fun j hj ↦ ?_
         have hjxs := (List.mem_filter.mp hj).1
-        have hjb : bFun j = b.1 := of_decide_eq_true (List.mem_filter.mp hj).2
+        have hjb : bFun j = b.val := of_decide_eq_true (List.mem_filter.mp hj).2
         have hm := hbFun_mem j hjxs
         simp_rw [hjb] at hm
         exact hm
@@ -921,7 +927,7 @@ def SatisfiesBatchMILP {J : Type*} [Fintype J]
     (y : J → Fin B → ℝ) (C : J → ℝ) (S : Fin B → ℝ) : Prop :=
   (∀ j b, IsBinary (y j b)) ∧
     (∀ j, r j + δ + p j ≤ C j) ∧
-    (∀ i j : Fin B, i.1 + 1 = j.1 → S i + δ ≤ S j) ∧
+    (∀ i j : Fin B, i.val + 1 = j.val → S i + δ ≤ S j) ∧
     (∀ j, ∑ b : Fin B, y j b = 1) ∧
     (∀ b : Fin B, ∑ j : J, y j b ≤ (cap : ℝ)) ∧
     (∀ j b, C j ≤ S b + δ + p j + M * (1 - y j b)) ∧
@@ -933,7 +939,7 @@ lemma satisfiesBatchMILP_def {J : Type*} [Fintype J]
     SatisfiesBatchMILP r p δ M cap B y C S =
       ((∀ j b, IsBinary (y j b)) ∧
         (∀ j, r j + δ + p j ≤ C j) ∧
-        (∀ i j : Fin B, i.1 + 1 = j.1 → S i + δ ≤ S j) ∧
+        (∀ i j : Fin B, i.val + 1 = j.val → S i + δ ≤ S j) ∧
         (∀ j, ∑ b : Fin B, y j b = 1) ∧
         (∀ b : Fin B, ∑ j : J, y j b ≤ (cap : ℝ)) ∧
         (∀ j b, C j ≤ S b + δ + p j + M * (1 - y j b)) ∧
@@ -946,29 +952,29 @@ lemma satisfiesBatchMILP_iff {J : Type*} [Fintype J]
     SatisfiesBatchMILP r p δ M cap B y C S ↔
       ((∀ j b, IsBinary (y j b)) ∧
         (∀ j, r j + δ + p j ≤ C j) ∧
-        (∀ i j : Fin B, i.1 + 1 = j.1 → S i + δ ≤ S j) ∧
+        (∀ i j : Fin B, i.val + 1 = j.val → S i + δ ≤ S j) ∧
         (∀ j, ∑ b : Fin B, y j b = 1) ∧
         (∀ b : Fin B, ∑ j : J, y j b ≤ (cap : ℝ)) ∧
         (∀ j b, C j ≤ S b + δ + p j + M * (1 - y j b)) ∧
         (∀ j b, S b + δ + p j - M * (1 - y j b) ≤ C j)) := Iff.rfl
 
 private lemma step_sep_of_succ_sep_diff {B : ℕ} {S : Fin B → ℝ} {δ : ℝ} (hδ : 0 ≤ δ)
-    (hstep : ∀ i j : Fin B, i.1 + 1 = j.1 → S i + δ ≤ S j) :
-    ∀ (d : ℕ) (i j : Fin B), i < j → j.1 - i.1 = d + 1 → S i + δ ≤ S j
+    (hstep : ∀ i j : Fin B, i.val + 1 = j.val → S i + δ ≤ S j) :
+    ∀ (d : ℕ) (i j : Fin B), i < j → j.val - i.val = d + 1 → S i + δ ≤ S j
   | 0, i, j, hij, hd => hstep i j (by omega)
   | d + 1, i, j, hij, hd => by
-    let k : Fin B := ⟨j.1 - 1, by omega⟩
+    let k : Fin B := ⟨j.val - 1, by omega⟩
     have hik : i < k := Fin.mk_lt_mk.mpr (by omega)
-    have hkj : k.1 + 1 = j.1 := by dsimp [k]; omega
-    have hkd : k.1 - i.1 = d + 1 := by dsimp [k]; omega
+    have hkj : k.val + 1 = j.val := by dsimp [k]; omega
+    have hkd : k.val - i.val = d + 1 := by dsimp [k]; omega
     have h1 := step_sep_of_succ_sep_diff hδ hstep d i k hik hkd
     have h2 := hstep k j hkj
     linarith
 
 private lemma step_sep_of_succ_sep {B : ℕ} {S : Fin B → ℝ} {δ : ℝ} (hδ : 0 ≤ δ)
-    (hstep : ∀ i j : Fin B, i.1 + 1 = j.1 → S i + δ ≤ S j)
+    (hstep : ∀ i j : Fin B, i.val + 1 = j.val → S i + δ ≤ S j)
     {i j : Fin B} (hij : i < j) : S i + δ ≤ S j :=
-  step_sep_of_succ_sep_diff hδ hstep (j.1 - i.1 - 1) i j hij (by omega)
+  step_sep_of_succ_sep_diff hδ hstep (j.val - i.val - 1) i j hij (by omega)
 
 private lemma binary_sum_one_unique {B : ℕ} {f : Fin B → ℝ}
     (hbin : ∀ b, IsBinary (f b)) (hsum : ∑ b : Fin B, f b = 1) :
@@ -1033,7 +1039,7 @@ theorem SatisfiesBatchMILP.toBatchSchedule {J : Type*} [Fintype J]
     (hmilp : SatisfiesBatchMILP r p δ M cap B y C S) :
     ∃ sched : BatchSchedule J,
       sched.numBatches = B ∧
-        (∀ (b : Fin B) (hb : b.1 < sched.numBatches), sched.start ⟨b.1, hb⟩ = S b) ∧
+        (∀ (b : Fin B) (hb : b.val < sched.numBatches), sched.start ⟨b.val, hb⟩ = S b) ∧
         IsBatchFeasible r δ cap sched ∧
         (∀ j : J, sched.jobEnd δ j + p j = C j) ∧
         sched.totalJobEnd δ + ∑ j : J, p j = ∑ j : J, C j := by

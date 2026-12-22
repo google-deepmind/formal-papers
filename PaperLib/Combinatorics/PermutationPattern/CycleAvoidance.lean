@@ -50,6 +50,11 @@ classes for one-line and standard / all cycle forms (`Equiv.Perm.IsCycleAvoiding
   `Equiv.Perm.mem_cyclicAvoidsFinset`, `Equiv.Perm.cyclicAvoidsFinset_zero`,
   `Equiv.Perm.cyclicAvoidsFinset_one`, `Equiv.Perm.card_cyclicAvoidsFinset_le_factorial`, and
   concrete separation witnesses on `Fin 3`, `Fin 4`, and `Fin 5`.
+
+## References
+
+* Junyao Pan, *On a conjecture about pattern avoidance of cycle permutations*, arXiv:2409.17482
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +237,7 @@ theorem two_le_card_and_isFullCycle_iff_isCycle_and_forall_ne {π : Perm α} :
   · rintro ⟨hcyc, hne⟩
     have hcard : 2 ≤ Fintype.card α := by
       classical
-      exact hcyc.two_le_card_support.trans (Finset.card_le_univ _)
+      exact hcyc.two_le_card_supportFinset.trans (Finset.card_le_univ _)
     refine ⟨hcard, isFullCycle_iff_forall_sameCycle.mpr fun x y ↦ ?_⟩
     exact (hcyc.sameCycle (hne x) (hne y))
 
@@ -242,9 +247,9 @@ theorem two_le_card_and_isFullCycle_iff_cycleType_eq_singleton [DecidableEq α] 
     (2 ≤ Fintype.card α ∧ π.IsFullCycle) ↔ π.cycleType = {Fintype.card α} := by
   rw [two_le_card_and_isFullCycle_iff_isCycle_and_forall_ne, cycleType_eq_singleton_iff]
   refine ⟨fun ⟨hcyc, hne⟩ ↦ ⟨hcyc, ?_⟩, fun ⟨hcyc, hcard⟩ ↦ ⟨hcyc, fun x hx ↦ ?_⟩⟩
-  · rw [Finset.eq_univ_iff_forall.mpr fun x ↦ mem_support.mpr (hne x), Finset.card_univ]
-  · have huniv : π.support = Finset.univ := Finset.eq_univ_of_card π.support hcard
-    exact (mem_support.mp (huniv ▸ Finset.mem_univ x)) hx
+  · rw [Finset.eq_univ_iff_forall.mpr fun x ↦ mem_supportFinset_iff.mpr (hne x), Finset.card_univ]
+  · have huniv : π.supportFinset = Finset.univ := Finset.eq_univ_of_card π.supportFinset hcard
+    exact (mem_supportFinset_iff.mp (huniv ▸ Finset.mem_univ x)) hx
 
 /-- Computable decidability of `Equiv.Perm.IsFullCycle` on finite types. -/
 instance instDecidablePredIsFullCycle [DecidableEq α] :
@@ -413,36 +418,36 @@ theorem standardCycleForm_conj_finRotate_self {n : ℕ} (hn : 2 ≤ n) (w : Perm
 via `π ↦ π.standardCycleForm` and `w ↦ w * finRotate n * w⁻¹`. -/
 def fullCyclesEquivPermZero {n : ℕ} (hn : 2 ≤ n) :
     fullCycles n ≃ {w : Perm (Fin n) // w ⟨0, by omega⟩ = ⟨0, by omega⟩} where
-  toFun π := ⟨π.1.standardCycleForm (mem_fullCycles.mp π.2).2 (by omega),
-    standardCycleForm_mk_zero π.1 (mem_fullCycles.mp π.2).2 (by omega)⟩
-  invFun w := ⟨w.1 * finRotate n * w.1⁻¹, mem_fullCycles.mpr
-    ⟨hn, (isFullCycle_conj_iff w.1 (finRotate n)).mpr (isFullCycle_finRotate n)⟩⟩
+  toFun π := ⟨π.val.standardCycleForm (mem_fullCycles.mp π.property).2 (by omega),
+    standardCycleForm_mk_zero π.val (mem_fullCycles.mp π.property).2 (by omega)⟩
+  invFun w := ⟨w.val * finRotate n * w.val⁻¹, mem_fullCycles.mpr
+    ⟨hn, (isFullCycle_conj_iff w.val (finRotate n)).mpr (isFullCycle_finRotate n)⟩⟩
   left_inv π := Subtype.ext
-    (standardCycleForm_conj_finRotate π.1 (mem_fullCycles.mp π.2).2 (by omega))
-  right_inv w := Subtype.ext (standardCycleForm_conj_finRotate_self hn w.1 w.2)
+    (standardCycleForm_conj_finRotate π.val (mem_fullCycles.mp π.property).2 (by omega))
+  right_inv w := Subtype.ext (standardCycleForm_conj_finRotate_self hn w.val w.property)
 
 @[simp] theorem fullCyclesEquivPermZero_apply {n : ℕ} (hn : 2 ≤ n) (π : fullCycles n) :
     (fullCyclesEquivPermZero hn π : Perm (Fin n)) =
-      π.1.standardCycleForm (mem_fullCycles.mp π.2).2 (by omega) := rfl
+      π.val.standardCycleForm (mem_fullCycles.mp π.property).2 (by omega) := rfl
 
 @[simp] theorem fullCyclesEquivPermZero_symm_apply {n : ℕ} (hn : 2 ≤ n)
     (w : {w : Perm (Fin n) // w ⟨0, by omega⟩ = ⟨0, by omega⟩}) :
-    ((fullCyclesEquivPermZero hn).symm w : Perm (Fin n)) = w.1 * finRotate n * w.1⁻¹ := rfl
+    ((fullCyclesEquivPermZero hn).symm w : Perm (Fin n)) = w.val * finRotate n * w.val⁻¹ := rfl
 
 /-- Canonical bijection `fullCycles (m + 2) ≃ Perm (Fin (m + 1))`. -/
 def fullCyclesEquivPerm (m : ℕ) : fullCycles (m + 2) ≃ Perm (Fin (m + 1)) :=
   (fullCyclesEquivPermZero (by omega)).trans
-    { toFun := fun w ↦ (decomposeFin w.1).2
+    { toFun := fun w ↦ (decomposeFin w.val).2
       invFun := fun e ↦ ⟨decomposeFin.symm (0, e), decomposeFin_symm_apply_zero 0 e⟩
       left_inv := fun w ↦ Subtype.ext <| by
-        have hfst : (decomposeFin w.1).1 = 0 := by
-          have h := congrArg (· 0) (decomposeFin.symm_apply_apply w.1)
+        have hfst : (decomposeFin w.val).1 = 0 := by
+          have h := congrArg (· 0) (decomposeFin.symm_apply_apply w.val)
           rw [decomposeFin_symm_apply_zero] at h
-          exact h.trans w.2
+          exact h.trans w.property
         calc
-          decomposeFin.symm (0, (decomposeFin w.1).2) =
-              decomposeFin.symm ((decomposeFin w.1).1, (decomposeFin w.1).2) := by rw [hfst]
-          _ = w.1 := decomposeFin.symm_apply_apply w.1
+          decomposeFin.symm (0, (decomposeFin w.val).2) =
+              decomposeFin.symm ((decomposeFin w.val).1, (decomposeFin w.val).2) := by rw [hfst]
+          _ = w.val := decomposeFin.symm_apply_apply w.val
       right_inv := fun e ↦ by simp }
 
 @[simp] theorem fullCyclesEquivPerm_symm_apply (m : ℕ) (e : Perm (Fin (m + 1))) :

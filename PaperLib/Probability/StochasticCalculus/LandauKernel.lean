@@ -26,6 +26,11 @@ differentiation under the integral sign for partial derivatives, and uniform box
   `ProbabilityTheory.eval_multidimLandauPoly`,
   `ProbabilityTheory.eval_pderiv_eq_multidimLandauConv`,
   `ProbabilityTheory.tendsto_iSup_multidimLandauConv`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Qunxi Zhu, Wei Lin, *FESSNC: Fast Exponentially Stable and Safe
+  Neural Controller*, arXiv:2405.11406 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,9 +139,9 @@ private lemma integral_prod_landauKernel (d n : ℕ) :
 private noncomputable def landauCoeffFn (n : ℕ) (R : ℝ) (j : Fin (2 * n + 1)) (y : ℝ) : ℝ :=
   (∫ u in Icc (-1 : ℝ) 1, (1 - u ^ 2) ^ n)⁻¹ * R⁻¹ *
     ∑ m ∈ Finset.range (n + 1),
-      if j.1 ≤ 2 * m then
+      if j.val ≤ 2 * m then
         ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
-          (Nat.choose (2 * m) j.1 : ℝ)) * (-y) ^ (2 * m - j.1)
+          (Nat.choose (2 * m) j.val : ℝ)) * (-y) ^ (2 * m - j.val)
       else 0
 
 private lemma continuous_landauCoeffFn (n : ℕ) (R : ℝ) (j : Fin (2 * n + 1)) :
@@ -145,26 +150,27 @@ private lemma continuous_landauCoeffFn (n : ℕ) (R : ℝ) (j : Fin (2 * n + 1))
     split_ifs <;> [exact continuous_const.mul (continuous_neg.pow _); exact continuous_const]
 
 private lemma sum_landauCoeffFn_eq (n : ℕ) (R u y : ℝ) :
-    (∑ j : Fin (2 * n + 1), landauCoeffFn n R j y * u ^ j.1) =
+    (∑ j : Fin (2 * n + 1), landauCoeffFn n R j y * u ^ j.val) =
       (∫ v in Icc (-1 : ℝ) 1, (1 - v ^ 2) ^ n)⁻¹ * R⁻¹ * (1 - ((u - y) / R) ^ 2) ^ n := by
   let c : ℝ := (∫ v in Icc (-1 : ℝ) 1, (1 - v ^ 2) ^ n)⁻¹ * R⁻¹
-  have hfac : (∑ j : Fin (2 * n + 1), landauCoeffFn n R j y * u ^ j.1) =
+  have hfac : (∑ j : Fin (2 * n + 1), landauCoeffFn n R j y * u ^ j.val) =
       c * ∑ j : Fin (2 * n + 1), (∑ m ∈ Finset.range (n + 1),
-        if j.1 ≤ 2 * m then
+        if j.val ≤ 2 * m then
           ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
-            (Nat.choose (2 * m) j.1 : ℝ)) * (-y) ^ (2 * m - j.1)
-        else 0) * u ^ j.1 := by
+            (Nat.choose (2 * m) j.val : ℝ)) * (-y) ^ (2 * m - j.val)
+        else 0) * u ^ j.val := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by dsimp [landauCoeffFn, c]; ring
   rw [hfac]; change c * _ = c * _; congr 1
   have hswap : (∑ j : Fin (2 * n + 1), (∑ m ∈ Finset.range (n + 1),
-        if j.1 ≤ 2 * m then
+        if j.val ≤ 2 * m then
           ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
-            (Nat.choose (2 * m) j.1 : ℝ)) * (-y) ^ (2 * m - j.1)
-        else 0) * u ^ j.1) =
+            (Nat.choose (2 * m) j.val : ℝ)) * (-y) ^ (2 * m - j.val)
+        else 0) * u ^ j.val) =
       ∑ m ∈ Finset.range (n + 1),
         (Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
           ∑ j : Fin (2 * n + 1),
-            if j.1 ≤ 2 * m then (Nat.choose (2 * m) j.1 : ℝ) * u ^ j.1 * (-y) ^ (2 * m - j.1)
+            if j.val ≤ 2 * m then (Nat.choose (2 * m) j.val : ℝ) * u ^ j.val * (-y) ^ (2 * m -
+              j.val)
             else 0 := by
     simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -173,7 +179,7 @@ private lemma sum_landauCoeffFn_eq (n : ℕ) (R u y : ℝ) :
   rw [hswap]
   have hbin (m : ℕ) (hm : m ∈ Finset.range (n + 1)) :
       (∑ j : Fin (2 * n + 1),
-        if j.1 ≤ 2 * m then (Nat.choose (2 * m) j.1 : ℝ) * u ^ j.1 * (-y) ^ (2 * m - j.1)
+        if j.val ≤ 2 * m then (Nat.choose (2 * m) j.val : ℝ) * u ^ j.val * (-y) ^ (2 * m - j.val)
         else 0) = (u - y) ^ (2 * m) := by
     rw [sub_eq_add_neg, add_pow, Finset.sum_fin_eq_sum_range]
     have hfilt : (Finset.range (2 * n + 1)).filter (· ≤ 2 * m) = Finset.range (2 * m + 1) := by
@@ -222,9 +228,9 @@ def multidimLandauPoly {d : ℕ} (n : ℕ) (R : ℝ) (G : (Fin d → ℝ) → �
   if 0 < R then ∑ α : Fin d → Fin (2 * n + 1),
     MvPolynomial.C (∫ y : Fin d → ℝ, G y * ∏ k : Fin d,
       ((∫ u in Icc (-1 : ℝ) 1, (1 - u ^ 2) ^ n)⁻¹ * R⁻¹ * ∑ m ∈ Finset.range (n + 1),
-        if (α k).1 ≤ 2 * m then ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
-          (Nat.choose (2 * m) (α k).1 : ℝ)) * (-y k) ^ (2 * m - (α k).1) else 0)) *
-      ∏ k : Fin d, MvPolynomial.X k ^ (α k).1
+        if (α k).val ≤ 2 * m then ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
+          (Nat.choose (2 * m) (α k).val : ℝ)) * (-y k) ^ (2 * m - (α k).val) else 0)) *
+      ∏ k : Fin d, MvPolynomial.X k ^ (α k).val
   else 0
 
 /-- Definitional unfolding of `multidimLandauPoly`. -/
@@ -232,9 +238,9 @@ theorem multidimLandauPoly_def {d : ℕ} (n : ℕ) (R : ℝ) (G : (Fin d → ℝ
     multidimLandauPoly n R G = if 0 < R then ∑ α : Fin d → Fin (2 * n + 1),
       MvPolynomial.C (∫ y : Fin d → ℝ, G y * ∏ k : Fin d,
         ((∫ u in Icc (-1 : ℝ) 1, (1 - u ^ 2) ^ n)⁻¹ * R⁻¹ * ∑ m ∈ Finset.range (n + 1),
-          if (α k).1 ≤ 2 * m then ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
-            (Nat.choose (2 * m) (α k).1 : ℝ)) * (-y k) ^ (2 * m - (α k).1) else 0)) *
-        ∏ k : Fin d, MvPolynomial.X k ^ (α k).1
+          if (α k).val ≤ 2 * m then ((Nat.choose n m : ℝ) * (-1 : ℝ) ^ m * R⁻¹ ^ (2 * m) *
+            (Nat.choose (2 * m) (α k).val : ℝ)) * (-y k) ^ (2 * m - (α k).val) else 0)) *
+        ∏ k : Fin d, MvPolynomial.X k ^ (α k).val
     else 0 := by rw [multidimLandauPoly]
 
 private lemma continuous_box_bound {d : ℕ} {M : ℝ} (_hM : 0 ≤ M)
@@ -281,25 +287,25 @@ theorem eval_multidimLandauPoly {d : ℕ} {M R : ℝ} (hM : 0 ≤ M) (hR : 0 < R
     ite_eq_left_iff.mpr fun h ↦ absurd hR h]
   have hint (α : Fin d → Fin (2 * n + 1)) :
       Integrable (fun y : Fin d → ℝ ↦
-        (G y * ∏ k : Fin d, landauCoeffFn n R (α k) (y k)) * ∏ k : Fin d, x k ^ (α k).1) volume :=
+        (G y * ∏ k : Fin d, landauCoeffFn n R (α k) (y k)) * ∏ k : Fin d, x k ^ (α k).val) volume :=
     (integrable_mul_of_box_supp hM hG_cont hG_supp
       (continuous_finsetProd (E := Fin d → ℝ) Finset.univ _ fun k _ ↦
         (continuous_landauCoeffFn n R (α k)).comp (continuous_apply k))).mul_const _
   change MvPolynomial.eval x (∑ α : Fin d → Fin (2 * n + 1),
       MvPolynomial.C (∫ y : Fin d → ℝ, G y * ∏ k : Fin d, landauCoeffFn n R (α k) (y k)) *
-        ∏ k : Fin d, MvPolynomial.X k ^ (α k).1) = _
+        ∏ k : Fin d, MvPolynomial.X k ^ (α k).val) = _
   simp only [map_sum, map_mul, map_prod, MvPolynomial.eval_C, MvPolynomial.eval_X, map_pow]
   simp_rw [← integral_mul_const]; rw [← integral_finsetSum Finset.univ fun α _ ↦ hint α]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   dsimp only
   have h1 : (∑ α : Fin d → Fin (2 * n + 1),
-      (G y * ∏ k : Fin d, landauCoeffFn n R (α k) (y k)) * ∏ k : Fin d, x k ^ (α k).1) =
+      (G y * ∏ k : Fin d, landauCoeffFn n R (α k) (y k)) * ∏ k : Fin d, x k ^ (α k).val) =
       G y * ∑ α : Fin d → Fin (2 * n + 1),
-        ∏ k : Fin d, (landauCoeffFn n R (α k) (y k) * x k ^ (α k).1) := by
+        ∏ k : Fin d, (landauCoeffFn n R (α k) (y k) * x k ^ (α k).val) := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [mul_assoc, Finset.prod_mul_distrib]
   rw [h1, ← Fintype.prod_sum fun (k : Fin d) (j : Fin (2 * n + 1)) ↦
-    landauCoeffFn n R j (y k) * x k ^ j.1]
+    landauCoeffFn n R j (y k) * x k ^ j.val]
   congr 1; exact Finset.prod_congr rfl fun k _ ↦ sum_landauCoeffFn_eq n R (x k) (y k)
 
 /-! ### 3. Translation invariance, partial differentiation, and uniform box convergence -/
@@ -546,7 +552,7 @@ theorem tendsto_iSup_multidimLandauConv {d : ℕ} {M : ℝ} (hM : 0 < M)
     {G : (Fin d → ℝ) → ℝ} (hG_cont : Continuous G)
     (hG_supp : ∀ y : Fin d → ℝ, (∃ k, M + 1 < |y k|) → G y = 0) :
     Tendsto (fun n : ℕ ↦ ⨆ x : {x : Fin d → ℝ // ∀ k, |x k| ≤ M},
-      |G x.1 - multidimLandauConv n (2 * (M + 1) + 1) G x.1|) atTop (𝓝 0) := by
+      |G x.val - multidimLandauConv n (2 * (M + 1) + 1) G x.val|) atTop (𝓝 0) := by
   let R : ℝ := 2 * (M + 1) + 1
   have hR : 0 < R := by positivity
   have : Nonempty {x : Fin d → ℝ // ∀ k, |x k| ≤ M} := ⟨⟨0, fun _ ↦ by simpa using hM.le⟩⟩
@@ -607,7 +613,7 @@ theorem tendsto_iSup_multidimLandauConv {d : ℕ} {M : ℝ} (hM : 0 < M)
         if k = k₀ then (if |u| ≤ 1 then (1 : ℝ) else 0) else landauKernel n u)
       fun k ↦ by split_ifs <;> [exact hi1D; exact integrable_landauKernel n]
   have hpt_x : ∀ x : {x : Fin d → ℝ // ∀ k, |x k| ≤ M},
-      |G x.1 - multidimLandauConv n R G x.1| ≤
+      |G x.val - multidimLandauConv n R G x.val| ≤
         ε / 2 + (4 : ℝ) * (d : ℝ) * K * (((n : ℝ) + 1) * r ^ n) := by
     intro ⟨x, hx⟩
     have hshift_cont : Continuous (fun (t : Fin d → ℝ) (k : Fin d) ↦ x k + R * t k) :=

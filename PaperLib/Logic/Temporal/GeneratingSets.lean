@@ -40,7 +40,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 section TightenedMi
 
@@ -174,10 +174,10 @@ theorem exists_tightened_miClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ)
             obtain ⟨j, rfl⟩ := List.mem_iff_get.mp hd
             by_cases hj : j = idx
             · rw [hj]
-              have hget : cs'[idx.1]'(by simp [cs']) = c' := List.getElem_set_self ..
+              have hget : cs'[idx.val]'(by simp [cs']) = c' := List.getElem_set_self ..
               exact hc'_imp a (ha c' (hget ▸ List.getElem_mem _))
-            · have hne : idx.1 ≠ j.1 := fun h => hj (Fin.ext h.symm)
-              have hget : cs'[j.1]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
+            · have hne : idx.val ≠ j.val := fun h => hj (Fin.ext h.symm)
+              have hget : cs'[j.val]'(by simp [cs']) = cs.get j := List.getElem_set_ne (h := hne) ..
               exact ha _ (hget ▸ List.getElem_mem _)
         have hnd' : ∀ d ∈ cs', d.neVars.Nodup ∧ d.gtVars.Nodup := by
           intro d hd
@@ -185,7 +185,7 @@ theorem exists_tightened_miClauses {n : ℕ} [NeZero n] {R : Set (Fin n → ℚ)
           · exact hnd d hd_old
           · exact hnd_c'
         have hW' : weight cs' ≤ W := by
-          have hsum := sum_map_set_lt wClause cs idx.1 idx.2 c' hlt_c
+          have hsum := sum_map_set_lt wClause cs idx.val idx.isLt c' hlt_c
           dsimp [weight, cs'] at hW ⊢
           omega
         exact ih cs' hW' hR' hnd'

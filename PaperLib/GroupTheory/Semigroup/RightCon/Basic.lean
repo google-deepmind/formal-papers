@@ -82,6 +82,8 @@ Reusable semigroup and monoid-act foundations built directly on top of Mathlib's
   in Mathematics, vol. 29, Walter de Gruyter, Berlin, 2000, Lemma 1.4.37.
 * V. Gould, "Coherent monoids", *J. Aust. Math. Soc. Ser. A* **53** (1992), 166–182,
   Corollary 3.4.
+* Matthew Brookes, Victoria Gould, Nik Ruskuc, *Coherency properties for monoids of
+  transformations and partitions*, arXiv:2312.13665 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -49,6 +49,11 @@ subproducts of multisets with arbitrary multiplicities.
 - `Multiset.exists_subsumSet_tight_nontrivial_stabilizer`,
   `Multiset.exists_subsumSet_tight_full_stabilizer`: concrete non-vacuity and sharpness witnesses
   in `ZMod 6` for both nontrivial proper stabilizer and full-group stabilizer.
+
+## References
+
+* Melvyn B. Nathanson, *Problems in additive number theory, VI: Sizes of sumsets*,
+  arXiv:2411.02365 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

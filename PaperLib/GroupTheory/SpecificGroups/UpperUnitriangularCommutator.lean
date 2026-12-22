@@ -46,6 +46,11 @@ first `n + 1` generators and the last generator to a central subgroup isomorphic
   `FreeGroup.toUpperUnitriangularProdHom`, `FreeGroup.centralIntSqHom`,
   `FreeGroup.centralIntSqMulEquiv`: integral upper-unitriangular representations, infinite order of
   iterated commutators of distinct free generators, and the central `ℤ²` subgroup isomorphism.
+
+## References
+
+* Dmitry Fuchs, Alexandre Kirillov, *Representations of the group of two-diagonal triangular
+  matrices*, arXiv:2507.03769 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

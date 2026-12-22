@@ -27,6 +27,11 @@ polynormable locally convex spaces, continuous right bilinear parameter maps on
   a seminorm-bounded bilinear map.
 - `LocallyConvex.CompletedProjectiveTensor.liftContinuous`: universal continuous linear extension
   of a jointly continuous bilinear map between polynormable spaces.
+
+## References
+
+* Anar Dosi, *Taylor spectrum of a Banach module over the quantum plane*, arXiv:2412.04824
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +184,7 @@ theorem continuous_map_right_bilinear
   rw [continuous_iff_continuousAt]
   intro ⟨z₀, y₀⟩
   have hws : WithSeminorms (fun pq : {p : Seminorm 𝕜 E // Continuous p} ×
-      {q : Seminorm 𝕜 G // Continuous q} ↦ seminorm pq.1.2 pq.2.2) :=
+      {q : Seminorm 𝕜 G // Continuous q} ↦ seminorm pq.1.property pq.2.property) :=
     ProjectiveTensor.withSeminorms.completion
   rw [ContinuousAt, hws.tendsto_nhds]
   intro ⟨⟨p, hp⟩, ⟨r, hr⟩⟩ ε hε

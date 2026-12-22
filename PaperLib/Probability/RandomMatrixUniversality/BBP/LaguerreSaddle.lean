@@ -300,7 +300,7 @@ theorem stirling_saddle_const_eq {k : ℕ} (hk : 1 ≤ k) (d : ℕ) :
     rw [zpow_neg, zpow_natCast, inv_pow, ← pow_mul, mul_comm, pow_mul, hz_sq, ← inv_pow, inv_div]
   have hexp2 : (Real.exp ((saddlePt k d - 1 / 2) * edgeCenter k d)) ^ 2 =
       ((Real.exp 1) ^ d)⁻¹ := by
-    rw [saddle_sub_half hk d, ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_neg]
+    rw [saddle_sub_half hk d, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_neg]
     congr 1; field_simp [hmu.ne']; ring
   have hsig_cube : (edgeScale k d) ^ 3 = (edgeCenter k d) ^ 2 / laguerreRecCoeff d k := by
     have h := edgeScale_cube_mul_recCoeff (d := d) hk
@@ -730,7 +730,7 @@ theorem exp_phase_eq_integrand_ratio {k d : ℕ} (hk : 1 ≤ k) {x : ℝ} {z : �
     have hc : (z₀ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hz0.ne'
     dsimp only [Δ]; rw [one_add_div hc]; ring
   dsimp only [Ψ]
-  rw [Complex.exp_add, Complex.exp_sub, Complex.exp_nat_mul, Complex.exp_nat_mul,
+  rw [Complex.exp_add, Complex.exp_sub, exp_natCast_mul, exp_natCast_mul,
     Complex.exp_log hw1, Complex.exp_log hw2, heq1, heq2, div_pow, div_pow,
     zpow_neg, zpow_neg, zpow_natCast, zpow_natCast]
   push_cast

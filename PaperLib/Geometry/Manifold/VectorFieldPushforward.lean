@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+public import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
@@ -91,6 +92,9 @@ integral curves, proved unconditionally under standard Lean axioms:
   Springer, 1993, `doi:10.1007/978-3-662-02950-3`.
 * Jean Gallier and Jocelyn Quaintance, *Differential Geometry and Lie Groups: A Computational
   Perspective*, Springer, 2020, Ch. 7.
+* Nikolaos Bousias, Stefanos Pertigkiozoglou, Kostas Daniilidis, George Pappas,
+  *Symmetries-enhanced Multi-Agent Reinforcement Learning*, arXiv:2501.01136 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -458,36 +462,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `φ.pushforwardVectorField V` on `s` if and only if `γ` is an integral curve of `V` on `s`. -/
 theorem isMIntegralCurveOn_comp_iff' (φ : M ≃ₘ^n⟮I, I'⟯ N) (hn : n ≠ 0)
     {γ : ℝ → M} {V : (x : M) → TangentSpace I x} {s : Set ℝ} :
-    IsMIntegralCurveOn (φ ∘ γ) (φ.pushforwardVectorField V) s ↔ IsMIntegralCurveOn γ V s := by
-  constructor
-  · intro hφγ
-    have hback : IsMIntegralCurveOn (φ.symm ∘ (φ ∘ γ)) V s :=
-      hφγ.map_of_mfderiv_eq (fun t _ ↦ φ.symm.mdifferentiable hn (φ (γ t))) fun t _ ↦ by
-        simpa [Function.comp_apply] using φ.mfderiv_symm_pushforwardVectorField' hn V (φ (γ t))
-    have hcomp : φ.symm ∘ (φ ∘ γ) = γ := funext fun t ↦ φ.symm_apply_apply (γ t)
-    rwa [hcomp] at hback
-  · intro hγ
-    exact hγ.map_of_mfderiv_eq (fun t _ ↦ φ.mdifferentiable hn (γ t)) fun t _ ↦
-      (φ.pushforwardVectorField_apply_apply' hn V (γ t)).symm
-
-@[simp]
-theorem isMIntegralCurveOn_comp_iff (φ : M ≃ₘ⟮I, I'⟯ N)
-    {γ : ℝ → M} {V : (x : M) → TangentSpace I x} {s : Set ℝ} :
     IsMIntegralCurveOn (φ ∘ γ) (φ.pushforwardVectorField V) s ↔ IsMIntegralCurveOn γ V s :=
-  φ.isMIntegralCurveOn_comp_iff' (by simp)
+  φ.isMIntegralCurveOn_comp_iff hn fun x ↦ (φ.pushforwardVectorField_apply_apply' hn V x).symm
 
 @[simp]
 theorem isMIntegralCurveAt_comp_iff (φ : M ≃ₘ⟮I, I'⟯ N)
     {γ : ℝ → M} {V : (x : M) → TangentSpace I x} {t₀ : ℝ} :
     IsMIntegralCurveAt (φ ∘ γ) (φ.pushforwardVectorField V) t₀ ↔ IsMIntegralCurveAt γ V t₀ := by
-  simp only [isMIntegralCurveAt_iff, φ.isMIntegralCurveOn_comp_iff]
+  simp only [isMIntegralCurveAt_iff, φ.isMIntegralCurveOn_comp_iff' (by simp)]
 
 @[simp]
 theorem isMIntegralCurve_comp_iff (φ : M ≃ₘ⟮I, I'⟯ N)
     {γ : ℝ → M} {V : (x : M) → TangentSpace I x} :
     IsMIntegralCurve (φ ∘ γ) (φ.pushforwardVectorField V) ↔ IsMIntegralCurve γ V := by
   rw [isMIntegralCurve_iff_isMIntegralCurveOn, isMIntegralCurve_iff_isMIntegralCurveOn,
-    φ.isMIntegralCurveOn_comp_iff]
+    φ.isMIntegralCurveOn_comp_iff' (by simp)]
 
 end IntegralCurveEquivariance
 
@@ -591,7 +580,7 @@ theorem isMIntegralCurveOn_smul_comp_iff
       ((Diffeomorph.constSmul I ∞ g).pushforwardVectorField V) s ↔
       IsMIntegralCurveOn γ V s := by
   rw [← Diffeomorph.coe_constSmul (I := I) (n := ∞) g]
-  exact (Diffeomorph.constSmul I ∞ g).isMIntegralCurveOn_comp_iff
+  exact (Diffeomorph.constSmul I ∞ g).isMIntegralCurveOn_comp_iff' (by simp)
 
 @[simp]
 theorem isMIntegralCurve_smul_comp_iff

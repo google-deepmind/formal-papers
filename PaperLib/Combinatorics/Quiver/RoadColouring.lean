@@ -34,6 +34,11 @@ conjecture) for arbitrary universe-polymorphic finite quivers under standard Lea
    `Quiver.isSynchronizingFactor_singleObj_of_isAperiodic`): every finite strongly connected
    aperiodic quiver of constant out-degree `k` admits a synchronizing road colouring into
    `SingleObj (Fin k)`, illustrated on `Quiver.TwoResetVertex`.
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,14 +123,14 @@ noncomputable def starOfRoadColouring {V : Type u} [Quiver.{v} V] {k : ℕ}
 star labellings `(u : V) → Quiver.Star u ≃ Fin k` on a nonempty quiver `V`. -/
 noncomputable def roadColouringEquiv (V : Type u) [Quiver.{v} V] [Nonempty V] (k : ℕ) :
     {φ : V ⥤q SingleObj (Fin k) // φ.IsRightResolver} ≃ ((u : V) → Quiver.Star u ≃ Fin k) where
-  toFun φ := starOfRoadColouring φ.2
+  toFun φ := starOfRoadColouring φ.property
   invFun c := ⟨roadColouringOfStar c, roadColouringOfStar_isRightResolver c⟩
-  left_inv φ := Subtype.ext (roadColouringOfStar_starOfRoadColouring φ.2)
+  left_inv φ := Subtype.ext (roadColouringOfStar_starOfRoadColouring φ.property)
   right_inv c := starOfRoadColouring_roadColouringOfStar c
 
 @[simp] theorem roadColouringEquiv_apply {V : Type u} [Quiver.{v} V] [Nonempty V] {k : ℕ}
     (φ : {φ : V ⥤q SingleObj (Fin k) // φ.IsRightResolver}) :
-    roadColouringEquiv V k φ = starOfRoadColouring φ.2 := by rfl
+    roadColouringEquiv V k φ = starOfRoadColouring φ.property := by rfl
 
 @[simp] theorem roadColouringEquiv_symm_apply {V : Type u} [Quiver.{v} V] [Nonempty V] {k : ℕ}
     (c : (u : V) → Quiver.Star u ≃ Fin k) :
@@ -298,8 +303,8 @@ private lemma cycLen_inj {V : Type u} {g : V → V} {r : V} (hr : isPeriodic g r
 private lemma cycLen_le_card {V : Type u} [Finite V] {g : V → V} {r : V} (hr : isPeriodic g r) :
     cycLen g r hr ≤ Nat.card V := by
   let _ := Fintype.ofFinite V; rw [Nat.card_eq_fintype_card]
-  simpa using Fintype.card_le_of_injective (fun i : Fin (cycLen g r hr) ↦ g^[i.1] r)
-    (fun i j hij ↦ Fin.ext (cycLen_inj hr i.2 j.2 hij))
+  simpa using Fintype.card_le_of_injective (fun i : Fin (cycLen g r hr) ↦ g^[i.val] r)
+    (fun i j hij ↦ Fin.ext (cycLen_inj hr i.isLt j.isLt hij))
 
 private lemma iterate_card_factorial_of_isPeriodic {V : Type u} [Finite V] {g : V → V} {r : V}
     (hr : isPeriodic g r) : g^[Nat.factorial (Nat.card V)] r = r := by

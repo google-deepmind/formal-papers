@@ -53,6 +53,11 @@ for incremental aggregated gradient and asynchronous delayed first-order methods
   `Optimization.delayedMaxRecurrence_exact_witness`,
   `Optimization.not_tendsto_zero_delayedMaxRecurrence_of_sum_eq_one`,
   `Optimization.not_delayedMaxRecurrence_without_history_bound`.
+
+## References
+
+* Arman Adibi, Aritra Mitra, Hamed Hassani, *Min-Max Optimization under Delays*,
+  arXiv:2307.06886 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

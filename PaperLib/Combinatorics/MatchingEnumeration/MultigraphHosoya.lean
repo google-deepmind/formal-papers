@@ -4,11 +4,14 @@ public import PaperLib.Combinatorics.Domination.Basic
 public import PaperLib.Combinatorics.Graph.Biadjacency
 public import PaperLib.Combinatorics.MatchingEnumeration.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 public import TauCeti.Combinatorics.Graph.Matching.Basic
 public import TauCeti.Combinatorics.Graph.Union
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Finprod
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Combinatorics.Graph.Delete
 import TauCeti.Combinatorics.Graph.Simple
 
@@ -42,6 +45,11 @@ edge identities (`Graph.IsMatching`).
   `Graph.satHosoyaIndex_eq_sum_incidenceSet`,
   `Graph.hosoyaIndex_eq_deleteVerts_add_sum_neighbors`: vertex-saturation splitting and
   multiplicity-weighted neighbor summation.
+
+## References
+
+* Takao Komatsu, *Asymmetric Circular Graph with Hosoya Index and Negative Continued Fractions*,
+  arXiv:2105.08277 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -52,24 +60,6 @@ open scoped Graph Finset
 universe u v
 
 namespace Graph
-
-private theorem ncard_biUnion_finset {ι γ : Type*} (s : Finset ι) (f : ι → Set γ)
-    (hdisj : (s : Set ι).PairwiseDisjoint f) (hfin : ∀ i ∈ s, (f i).Finite) :
-    (⋃ i ∈ s, f i).ncard = ∑ i ∈ s, (f i).ncard := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    have hfa : (f a).Finite := hfin a (Finset.mem_insert_self a s)
-    have hfs : (⋃ i ∈ s, f i).Finite :=
-      s.finite_toSet.biUnion fun i hi ↦ hfin i (Finset.mem_insert_of_mem hi)
-    have hd : Disjoint (f a) (⋃ i ∈ s, f i) := by
-      rw [Set.disjoint_iUnion₂_right]
-      intro i hi
-      exact hdisj (Finset.mem_coe.mpr (Finset.mem_insert_self a s))
-        (Finset.mem_coe.mpr (Finset.mem_insert_of_mem hi)) (fun h ↦ ha (h ▸ hi))
-    rw [Finset.set_biUnion_insert, Finset.sum_insert ha, Set.ncard_union_eq hd hfa hfs,
-      ih (hdisj.subset (by simp)) (fun i hi ↦ hfin i (Finset.mem_insert_of_mem hi))]
 
 /-! ### 1. Multigraph Matching Sets and Hosoya Counts -/
 
@@ -122,16 +112,17 @@ theorem finite_edgeMatchingSet (G : Graph α β) [Finite E(G)] (k : ℕ) :
 
 /-- The set of all matchings of `G` saturating the vertex `v`. -/
 def satMatchingSet (G : Graph α β) (v : α) : Set (Set E(G)) :=
-  {M | G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.1 v}
+  {M | G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.val v}
 
 /-- Unfolding characterization of `Graph.satMatchingSet`. -/
 theorem satMatchingSet_def (G : Graph α β) (v : α) :
-    G.satMatchingSet v = {M | G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.1 v} := (rfl)
+    G.satMatchingSet v = {M | G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.val v} := (rfl)
 
-/-- Membership in `G.satMatchingSet v` is equivalent to `G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.1 v`. -/
+/-- Membership in `G.satMatchingSet v` is equivalent to
+`G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.val v`. -/
 @[simp, grind =]
 theorem mem_satMatchingSet_iff (G : Graph α β) (v : α) (M : Set E(G)) :
-    M ∈ G.satMatchingSet v ↔ G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.1 v := Iff.rfl
+    M ∈ G.satMatchingSet v ↔ G.IsMatching M ∧ ∃ e ∈ M, G.Inc e.val v := Iff.rfl
 
 /-- Every `v`-saturating matching belongs to `G.matchingSet`. -/
 theorem satMatchingSet_subset_matchingSet (G : Graph α β) (v : α) :
@@ -244,7 +235,7 @@ theorem hosoyaIndex_noEdge (X : Set α) (β : Type v) : (Graph.noEdge X β).hoso
     ext M
     simp only [mem_matchingSet_iff, mem_singleton_iff]
     refine ⟨fun _ ↦ Set.eq_empty_of_forall_notMem fun e _ ↦ ?_, fun h ↦ h ▸ isMatching_empty _⟩
-    have he := e.2
+    have he := e.property
     simp at he
   rw [hosoyaIndex_def, heq, Set.ncard_singleton]
 
@@ -259,8 +250,8 @@ theorem hosoyaIndex_bouquet (v : α) (F : Set β) : (Graph.bouquet v F).hosoyaIn
     ext M
     simp only [mem_matchingSet_iff, mem_singleton_iff]
     refine ⟨fun hM ↦ Set.eq_empty_of_forall_notMem fun e heM ↦ ?_, fun h ↦ h ▸ isMatching_empty _⟩
-    have hloop : (Graph.bouquet v F).IsLoopAt e.1 v := by
-      have heF : e.1 ∈ F := e.2
+    have hloop : (Graph.bouquet v F).IsLoopAt e.val v := by
+      have heF : e.val ∈ F := e.property
       simp [heF]
     exact hM.not_isLoopAt heM v hloop
   rw [hosoyaIndex_def, heq, Set.ncard_singleton]
@@ -273,8 +264,8 @@ theorem satHosoyaIndex_bouquet (v : α) (F : Set β) (w : α) :
     ext M
     simp only [mem_satMatchingSet_iff, mem_empty_iff_false, iff_false, not_and, not_exists]
     intro hM e heM _
-    have hloop : (Graph.bouquet v F).IsLoopAt e.1 v := by
-      have heF : e.1 ∈ F := e.2
+    have hloop : (Graph.bouquet v F).IsLoopAt e.val v := by
+      have heF : e.val ∈ F := e.property
       simp [heF]
     exact hM.not_isLoopAt heM v hloop
   rw [satHosoyaIndex_def, hempty, Set.ncard_empty]
@@ -292,11 +283,11 @@ private lemma banana_matchingSet_eq {u v : α} (huv : u ≠ v) (F : Set β) :
         intro f hfM
         rw [mem_singleton_iff]
         by_contra hfe
-        have heu : (Graph.banana u v F).Inc e.1 u := by
-          have heF : e.1 ∈ F := e.2
+        have heu : (Graph.banana u v F).Inc e.val u := by
+          have heF : e.val ∈ F := e.property
           simp [heF]
-        have hfu : (Graph.banana u v F).Inc f.1 u := by
-          have hfF : f.1 ∈ F := f.2
+        have hfu : (Graph.banana u v F).Inc f.val u := by
+          have hfF : f.val ∈ F := f.property
           simp [hfF]
         exact (isMatching_def.mp hM).2 e heM f hfM (Ne.symm hfe) u ⟨heu, hfu⟩
       exact Or.inr ⟨e, Set.Subset.antisymm (Set.singleton_subset_iff.mpr heM) hsub⟩
@@ -319,7 +310,7 @@ private lemma banana_satMatchingSet_eq {u v : α} (huv : u ≠ v) (F : Set β) :
     · exact ⟨e, rfl⟩
   · rintro ⟨e, rfl⟩
     refine ⟨Or.inr ⟨e, rfl⟩, ⟨e, Set.mem_singleton e, ?_⟩⟩
-    have heF : e.1 ∈ F := e.2
+    have heF : e.val ∈ F := e.property
     simp [heF]
 
 /-- A finite banana graph between distinct vertices `u ≠ v` with edge set `F` has Hosoya index
@@ -333,7 +324,7 @@ theorem hosoyaIndex_banana {u v : α} (huv : u ≠ v) (F : Set β) [Finite F] :
   have hnot : (∅ : Set E(Graph.banana u v F)) ∉
       (fun e : E(Graph.banana u v F) ↦ ({e} : Set E(Graph.banana u v F))) '' Set.univ := by
     rintro ⟨e, -, he⟩
-    exact Set.singleton_ne_empty e he
+    exact (Set.singleton_nonempty e).ne_empty he
   have hfinE : Finite E(Graph.banana u v F) := by
     rw [edgeSet_banana]
     infer_instance
@@ -415,7 +406,7 @@ private theorem isMatching_image_edgeEquiv_iff (φ : G.Iso H) (M : Set E(G)) :
   constructor
   · intro hM
     refine ⟨fun e heM x hloop ↦ ?_, fun e heM f hfM hef x ⟨hex, hfx⟩ ↦ ?_⟩
-    · exact hM.1 (φ.edgeEquiv e) ⟨e, heM, rfl⟩ (φ.vertexEquiv ⟨x, hloop.vertex_mem⟩).1
+    · exact hM.1 (φ.edgeEquiv e) ⟨e, heM, rfl⟩ (φ.vertexEquiv ⟨x, hloop.vertex_mem⟩).val
         (φ.map_isLink hloop)
     · have hx : x ∈ V(G) := hex.vertex_mem
       have hex' : H.Inc (φ.edgeEquiv e) (φ.vertexEquiv ⟨x, hx⟩) :=
@@ -423,12 +414,12 @@ private theorem isMatching_image_edgeEquiv_iff (φ : G.Iso H) (M : Set E(G)) :
       have hfx' : H.Inc (φ.edgeEquiv f) (φ.vertexEquiv ⟨x, hx⟩) :=
         (φ.map_inc_iff f ⟨x, hx⟩).2 hfx
       exact hM.2 (φ.edgeEquiv e) ⟨e, heM, rfl⟩ (φ.edgeEquiv f) ⟨f, hfM, rfl⟩
-        (fun h ↦ hef (φ.edgeEquiv.injective h)) (φ.vertexEquiv ⟨x, hx⟩).1 ⟨hex', hfx'⟩
+        (fun h ↦ hef (φ.edgeEquiv.injective h)) (φ.vertexEquiv ⟨x, hx⟩).val ⟨hex', hfx'⟩
   · intro hM
     refine ⟨fun e' he' y hloop ↦ ?_, fun e' he' f' hf' hef' y ⟨hey, hfy⟩ ↦ ?_⟩
     · obtain ⟨e, heM, rfl⟩ := he'
       have hy : y ∈ V(H) := hloop.vertex_mem
-      have hloop' : G.IsLoopAt e.1 (φ.symm.vertexEquiv ⟨y, hy⟩).1 := by
+      have hloop' : G.IsLoopAt e.val (φ.symm.vertexEquiv ⟨y, hy⟩).val := by
         simpa using φ.symm.map_isLink hloop
       exact hM.1 e heM _ hloop'
     · obtain ⟨e, heM, rfl⟩ := he'
@@ -483,11 +474,11 @@ theorem edgeMatchingCount_eq (φ : G.Iso H) (k : ℕ) :
 
 /-- Multigraph isomorphism invariance of `Graph.satHosoyaIndex`. -/
 theorem satHosoyaIndex_eq (φ : G.Iso H) (v : V(G)) :
-    G.satHosoyaIndex v.1 = H.satHosoyaIndex (φ.vertexEquiv v).1 := by
+    G.satHosoyaIndex v.val = H.satHosoyaIndex (φ.vertexEquiv v).val := by
   let push : Set E(G) → Set E(H) := fun M ↦ φ.edgeEquiv '' M
   have hinj : Function.Injective push := φ.edgeEquiv.injective.image_injective
   have hmem_iff (M : Set E(G)) :
-      (push M ∈ H.satMatchingSet (φ.vertexEquiv v).1) ↔ (M ∈ G.satMatchingSet v.1) := by
+      (push M ∈ H.satMatchingSet (φ.vertexEquiv v).val) ↔ (M ∈ G.satMatchingSet v.val) := by
     simp only [mem_satMatchingSet_iff, push, φ.isMatching_image_edgeEquiv_iff]
     refine and_congr_right fun _ ↦ ?_
     constructor
@@ -495,7 +486,7 @@ theorem satHosoyaIndex_eq (φ : G.Iso H) (v : V(G)) :
       exact ⟨e, heM, (φ.map_inc_iff e v).1 hinc⟩
     · rintro ⟨e, heM, hinc⟩
       exact ⟨φ.edgeEquiv e, ⟨e, heM, rfl⟩, (φ.map_inc_iff e v).2 hinc⟩
-  have heq : push '' G.satMatchingSet v.1 = H.satMatchingSet (φ.vertexEquiv v).1 := by
+  have heq : push '' G.satMatchingSet v.val = H.satMatchingSet (φ.vertexEquiv v).val := by
     ext N
     rw [mem_image]
     constructor
@@ -523,17 +514,17 @@ private theorem isMatching_ofSimpleGraph_iff (H : SimpleGraph α)
   rw [isMatching_def, SimpleGraph.isMatchingSet_iff]
   refine ⟨fun ⟨_, hdisj⟩ ↦ ⟨?_, ?_⟩, fun ⟨_, hdisj⟩ ↦ ⟨?_, ?_⟩⟩
   · rintro _ ⟨e, _, rfl⟩
-    exact e.2
+    exact e.property
   · rintro _ ⟨e, heM, rfl⟩ _ ⟨f, hfM, rfl⟩ hef
     rw [Set.disjoint_left]
     intro x hxe hxf
     exact hdisj e heM f hfM (fun h ↦ hef (congrArg Subtype.val h)) x
-      ⟨(inc_ofSimpleGraph H).mpr ⟨e.2, hxe⟩, (inc_ofSimpleGraph H).mpr ⟨f.2, hxf⟩⟩
+      ⟨(inc_ofSimpleGraph H).mpr ⟨e.property, hxe⟩, (inc_ofSimpleGraph H).mpr ⟨f.property, hxf⟩⟩
   · intro e _ x hloop
-    exact (Graph.ofSimpleGraph H).not_isLoopAt e.1 x hloop
+    exact (Graph.ofSimpleGraph H).not_isLoopAt e.val x hloop
   · intro e heM f hfM hef x ⟨hex, hfx⟩
-    have hxe : x ∈ e.1 := ((inc_ofSimpleGraph H).mp hex).2
-    have hxf : x ∈ f.1 := ((inc_ofSimpleGraph H).mp hfx).2
+    have hxe : x ∈ e.val := ((inc_ofSimpleGraph H).mp hex).2
+    have hxf : x ∈ f.val := ((inc_ofSimpleGraph H).mp hfx).2
     exact Set.disjoint_left.mp (hdisj ⟨e, heM, rfl⟩ ⟨f, hfM, rfl⟩ (Subtype.coe_ne_coe.mpr hef))
       hxe hxf
 
@@ -565,7 +556,7 @@ theorem ofSimpleGraph_edgeMatchingCount [Fintype α] (H : SimpleGraph α) (k : �
     exact Subtype.val_injective.image_injective hcoe
   · rw [Finset.mem_coe, SimpleGraph.mem_edgeMatchings_iff,
       SimpleGraph.isEdgeMatching_iff_isMatchingSet] at hS
-    let M : Set E(Graph.ofSimpleGraph H) := {e | e.1 ∈ S}
+    let M : Set E(Graph.ofSimpleGraph H) := {e | e.val ∈ S}
     have himg : Subtype.val '' M = (S : Set (Sym2 α)) := by
       ext e
       simp only [M, mem_image, mem_ofPred_eq, Finset.mem_coe]
@@ -599,7 +590,7 @@ theorem ofSimpleGraph_hosoyaIndex [Fintype α] (H : SimpleGraph α) :
         ← (Set.toFinite (Subtype.val '' M₂)).coe_toFinset, h]
     exact Subtype.val_injective.image_injective hcoe
   · rw [Finset.mem_coe, SimpleGraph.mem_matchingFinsets] at hS
-    let M : Set E(Graph.ofSimpleGraph H) := {e | e.1 ∈ S}
+    let M : Set E(Graph.ofSimpleGraph H) := {e | e.val ∈ S}
     have himg : Subtype.val '' M = (S : Set (Sym2 α)) := by
       ext e
       simp only [M, mem_image, mem_ofPred_eq, Finset.mem_coe]
@@ -630,7 +621,7 @@ private theorem isMatching_insert_of_isLink {G : Graph α β} {e : β} {u v : α
     have hsub : M ⊆ range incl := by
       intro f hfM
       have hfe : f ≠ ⟨e, he.edge_mem⟩ := fun h ↦ heM (h ▸ hfM)
-      obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.2
+      obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.property
       have hxu : x ≠ u := fun h ↦ (isMatching_def.mp hM).2 ⟨e, he.edge_mem⟩ (mem_insert _ _) f
         (mem_insert_of_mem _ hfM) hfe.symm u ⟨he.inc_left, h ▸ hxy.inc_left⟩
       have hxv : x ≠ v := fun h ↦ (isMatching_def.mp hM).2 ⟨e, he.edge_mem⟩ (mem_insert _ _) f
@@ -639,16 +630,16 @@ private theorem isMatching_insert_of_isLink {G : Graph α β} {e : β} {u v : α
         (mem_insert_of_mem _ hfM) hfe.symm u ⟨he.inc_left, h ▸ hxy.inc_right⟩
       have hyv : y ≠ v := fun h ↦ (isMatching_def.mp hM).2 ⟨e, he.edge_mem⟩ (mem_insert _ _) f
         (mem_insert_of_mem _ hfM) hfe.symm v ⟨he.inc_right, h ▸ hxy.inc_right⟩
-      have hfdel : f.1 ∈ E(G.deleteVerts {u, v}) := by
+      have hfdel : f.val ∈ E(G.deleteVerts {u, v}) := by
         rw [edgeSet_deleteVerts]
         exact ⟨x, y, hxy, by simp [hxu, hxv], by simp [hyu, hyv]⟩
-      exact ⟨⟨f.1, hfdel⟩, rfl⟩
+      exact ⟨⟨f.val, hfdel⟩, rfl⟩
     refine ⟨N, ?_, (Set.image_preimage_eq_of_subset hsub).symm⟩
     rw [isMatching_def]
     refine ⟨fun f hfN x hloop ↦ ?_, fun f hfN g hgN hfg x ⟨hfx, hgx⟩ ↦ ?_⟩
     · exact hM.not_isLoopAt (mem_insert_of_mem _ hfN) x (hloop.mono deleteVerts_le)
-    · exact (isMatching_def.mp hM).2 ⟨f.1, deleteVerts_le.edgeSet_mono f.2⟩
-        (mem_insert_of_mem _ hfN) ⟨g.1, deleteVerts_le.edgeSet_mono g.2⟩
+    · exact (isMatching_def.mp hM).2 ⟨f.val, deleteVerts_le.edgeSet_mono f.property⟩
+        (mem_insert_of_mem _ hfN) ⟨g.val, deleteVerts_le.edgeSet_mono g.property⟩
         (mem_insert_of_mem _ hgN)
         (fun h ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(G) → β) h))) x
         ⟨hfx.mono deleteVerts_le, hgx.mono deleteVerts_le⟩
@@ -663,7 +654,7 @@ private theorem isMatching_insert_of_isLink {G : Graph α β} {e : β} {u v : α
     · rcases mem_insert_iff.mp hf with rfl | hfN
       · rcases mem_insert_iff.mp hg with rfl | ⟨g', _, rfl⟩
         · exact hfg rfl
-        · have hg'E : g'.1 ∈ E(G.deleteVerts {u, v}) := g'.2
+        · have hg'E : g'.val ∈ E(G.deleteVerts {u, v}) := g'.property
           simp only [edgeSet_deleteVerts, mem_ofPred_eq] at hg'E
           obtain ⟨y, z, hyz, hy, hz⟩ := hg'E
           rcases hgx.eq_or_eq_of_isLink hyz with rfl | rfl
@@ -671,7 +662,7 @@ private theorem isMatching_insert_of_isLink {G : Graph α β} {e : β} {u v : α
           · rcases hfx.eq_or_eq_of_isLink he with rfl | rfl <;> simp at hz
       · rcases mem_insert_iff.mp hg with rfl | hgN
         · obtain ⟨f', _, rfl⟩ := hfN
-          have hf'E : f'.1 ∈ E(G.deleteVerts {u, v}) := f'.2
+          have hf'E : f'.val ∈ E(G.deleteVerts {u, v}) := f'.property
           simp only [edgeSet_deleteVerts, mem_ofPred_eq] at hf'E
           obtain ⟨y, z, hyz, hy, hz⟩ := hf'E
           rcases hfx.eq_or_eq_of_isLink hyz with rfl | rfl
@@ -687,8 +678,8 @@ private theorem image_inclusion_deleteEdges_isMatching_iff {G : Graph α β} (F 
   rw [isMatching_def]
   refine ⟨fun f hf x hloop ↦ ?_, fun f hf g hg hfg x ⟨hfx, hgx⟩ ↦ ?_⟩
   · exact hM.not_isLoopAt ⟨f, hf, rfl⟩ x (hloop.mono deleteEdges_le)
-  · exact (isMatching_def.mp hM).2 ⟨f.1, deleteEdges_le.edgeSet_mono f.2⟩ ⟨f, hf, rfl⟩
-      ⟨g.1, deleteEdges_le.edgeSet_mono g.2⟩ ⟨g, hg, rfl⟩
+  · exact (isMatching_def.mp hM).2 ⟨f.val, deleteEdges_le.edgeSet_mono f.property⟩ ⟨f, hf, rfl⟩
+      ⟨g.val, deleteEdges_le.edgeSet_mono g.property⟩ ⟨g, hg, rfl⟩
       (fun h ↦ hfg (Subtype.ext (congrArg (Subtype.val : E(G) → β) h))) x
       ⟨hfx.mono deleteEdges_le, hgx.mono deleteEdges_le⟩
 
@@ -720,7 +711,7 @@ theorem hosoyaIndex_deleteEdges_singleton {G : Graph α β} [Finite E(G)] {e : �
       · rintro ⟨N, hN, rfl⟩
         refine ⟨hN.image_inclusion deleteEdges_le, ?_⟩
         rintro ⟨f, _, hfe⟩
-        have hf : f.1 ∈ E(G.deleteEdges {e}) := f.2
+        have hf : f.val ∈ E(G.deleteEdges {e}) := f.property
         simp only [edgeSet_deleteEdges, mem_sdiff, mem_singleton_iff] at hf
         exact hf.2 (congrArg (Subtype.val : E(G) → β) hfe)
       · rintro ⟨hM, he₀M⟩
@@ -728,8 +719,8 @@ theorem hosoyaIndex_deleteEdges_singleton {G : Graph α β} [Finite E(G)] {e : �
         have hsub : M ⊆
             range (Set.inclusion (deleteEdges_le (G := G) (F := {e})).edgeSet_mono) := by
           intro f hfM
-          have hfne : f.1 ≠ e := fun h ↦ he₀M (Subtype.ext (show f.1 = e₀.1 from h) ▸ hfM)
-          exact ⟨⟨f.1, ⟨f.2, hfne⟩⟩, rfl⟩
+          have hfne : f.val ≠ e := fun h ↦ he₀M (Subtype.ext (show f.val = e₀.val from h) ▸ hfM)
+          exact ⟨⟨f.val, ⟨f.property, hfne⟩⟩, rfl⟩
         have hN : incl N = M := Set.image_preimage_eq_of_subset hsub
         refine ⟨N, ?_, hN⟩
         rw [mem_matchingSet_iff, ← image_inclusion_deleteEdges_isMatching_iff {e} N]
@@ -741,10 +732,10 @@ theorem hosoyaIndex_deleteEdges_singleton {G : Graph α β} [Finite E(G)] {e : �
     have hnot (N : Set E(G.deleteVerts {u, v})) :
         e₀ ∉ Set.inclusion deleteVerts_le.edgeSet_mono '' N := by
       rintro ⟨f, _, hfe⟩
-      have hf : f.1 ∈ E(G.deleteVerts {u, v}) := f.2
+      have hf : f.val ∈ E(G.deleteVerts {u, v}) := f.property
       simp only [edgeSet_deleteVerts, mem_ofPred_eq] at hf
       obtain ⟨x, y, hxy, hx, _⟩ := hf
-      have hfe' : f.1 = e := congrArg (Subtype.val : E(G) → β) hfe
+      have hfe' : f.val = e := congrArg (Subtype.val : E(G) → β) hfe
       rw [hfe'] at hxy
       rcases hxy.eq_and_eq_or_eq_and_eq he with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> simp at hx
     have hinj : Function.Injective lift := by
@@ -800,8 +791,8 @@ theorem hosoyaIndex_deleteEdges_singleton_of_isLoopAt {G : Graph α β} {e : β}
       let N : Set E(G.deleteEdges {e}) := Set.inclusion deleteEdges_le.edgeSet_mono ⁻¹' M
       have hsub : M ⊆ range (Set.inclusion (deleteEdges_le (G := G) (F := {e})).edgeSet_mono) := by
         intro f hfM
-        have hfne : f.1 ≠ e := fun h ↦ hM.not_isLoopAt hfM v (h ▸ he)
-        exact ⟨⟨f.1, ⟨f.2, hfne⟩⟩, rfl⟩
+        have hfne : f.val ≠ e := fun h ↦ hM.not_isLoopAt hfM v (h ▸ he)
+        exact ⟨⟨f.val, ⟨f.property, hfne⟩⟩, rfl⟩
       have hN : incl N = M := Set.image_preimage_eq_of_subset hsub
       refine ⟨N, ?_, hN⟩
       rw [mem_matchingSet_iff, ← image_inclusion_deleteEdges_isMatching_iff {e} N]
@@ -874,13 +865,13 @@ variable {α : Type u} {β : Type v}
 `Z(G) = Z(G - {v}) + Z_{\mathrm{sat}}(G, v)`. -/
 theorem hosoyaIndex_eq_deleteVerts_add_satHosoyaIndex (G : Graph α β) [Finite E(G)] (v : α) :
     G.hosoyaIndex = (G.deleteVerts {v}).hosoyaIndex + G.satHosoyaIndex v := by
-  let S_unsat : Set (Set E(G)) := {M ∈ G.matchingSet | ∀ e ∈ M, ¬ G.Inc e.1 v}
+  let S_unsat : Set (Set E(G)) := {M ∈ G.matchingSet | ∀ e ∈ M, ¬ G.Inc e.val v}
   have hunion : S_unsat ∪ G.satMatchingSet v = G.matchingSet := by
     ext M
     simp only [S_unsat, mem_union, mem_ofPred_eq, mem_satMatchingSet_iff, mem_matchingSet_iff]
     by_cases hM : G.IsMatching M
     · simp only [hM, true_and]
-      by_cases hex : ∃ e ∈ M, G.Inc e.1 v
+      by_cases hex : ∃ e ∈ M, G.Inc e.val v
       · simp [hex]
       · simp only [hex, or_false, iff_true]
         intro e heM hinc
@@ -902,7 +893,7 @@ theorem hosoyaIndex_eq_deleteVerts_add_satHosoyaIndex (G : Graph α β) [Finite 
       · rintro ⟨N, hN, rfl⟩
         refine ⟨hN.image_inclusion deleteVerts_le, ?_⟩
         rintro _ ⟨f, _, rfl⟩ hvinc
-        have hfE : f.1 ∈ E(G.deleteVerts {v}) := f.2
+        have hfE : f.val ∈ E(G.deleteVerts {v}) := f.property
         simp only [edgeSet_deleteVerts, mem_ofPred_eq] at hfE
         obtain ⟨x, y, hxy, hx, hy⟩ := hfE
         rcases hvinc.eq_or_eq_of_isLink hxy with rfl | rfl
@@ -913,13 +904,13 @@ theorem hosoyaIndex_eq_deleteVerts_add_satHosoyaIndex (G : Graph α β) [Finite 
         have hsub : M ⊆
             range (Set.inclusion (deleteVerts_le (G := G) (X := {v})).edgeSet_mono) := by
           intro f hfM
-          obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.2
+          obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet f.property
           have hxv : x ≠ v := fun h ↦ hno f hfM (h ▸ hxy.inc_left)
           have hyv : y ≠ v := fun h ↦ hno f hfM (h ▸ hxy.inc_right)
-          have hfdel : f.1 ∈ E(G.deleteVerts {v}) := by
+          have hfdel : f.val ∈ E(G.deleteVerts {v}) := by
             rw [edgeSet_deleteVerts]
             exact ⟨x, y, hxy, by simp [hxv], by simp [hyv]⟩
-          exact ⟨⟨f.1, hfdel⟩, rfl⟩
+          exact ⟨⟨f.val, hfdel⟩, rfl⟩
         have hN : incl N = M := Set.image_preimage_eq_of_subset hsub
         refine ⟨N, ?_, hN⟩
         rw [mem_matchingSet_iff, isMatching_def]
@@ -953,15 +944,15 @@ theorem satHosoyaIndex_eq_sum_incidenceSet (G : Graph α β) [G.Loopless] [Finit
   let fiber : β → Set (Set E(G)) :=
     fun e ↦ {M ∈ G.matchingSet | ∃ he : e ∈ E(G), (⟨e, he⟩ : E(G)) ∈ M}
   have hbiUnion :
-      (⋃ e ∈ (G.finite_incidenceSet v).toFinset, fiber e) = G.satMatchingSet v := by
+      (⋃ e ∈ ((G.finite_incidenceSet v).toFinset : Set β), fiber e) = G.satMatchingSet v := by
     ext M
-    simp only [mem_iUnion, Set.Finite.mem_toFinset, mem_incidenceSet, fiber, mem_ofPred_eq,
-      mem_satMatchingSet_iff, exists_prop]
+    simp only [mem_iUnion, Finset.mem_coe, Set.Finite.mem_toFinset, mem_incidenceSet, fiber,
+      mem_ofPred_eq, mem_satMatchingSet_iff, exists_prop]
     constructor
     · rintro ⟨e, hev, hM, heG, heM⟩
       exact ⟨hM, ⟨e, heG⟩, heM, hev⟩
     · rintro ⟨hM, e, heM, hev⟩
-      exact ⟨e.1, hev, hM, e.2, heM⟩
+      exact ⟨e.val, hev, hM, e.property, heM⟩
   have hdisj :
       ((G.finite_incidenceSet v).toFinset : Set β).PairwiseDisjoint fiber := by
     intro e hev f hfv hef
@@ -970,9 +961,11 @@ theorem satHosoyaIndex_eq_sum_incidenceSet (G : Graph α β) [G.Loopless] [Finit
     rintro M ⟨hM, _, heM⟩ ⟨_, _, hfM⟩
     simp only [Finset.mem_coe, Set.Finite.mem_toFinset, mem_incidenceSet] at hev hfv
     exact hef (congrArg Subtype.val (hM.eq_of_inc heM hfM hev hfv))
-  have hfin : ∀ e ∈ (G.finite_incidenceSet v).toFinset, (fiber e).Finite :=
+  have hfin : ∀ e ∈ ((G.finite_incidenceSet v).toFinset : Set β), (fiber e).Finite :=
     fun _ _ ↦ G.finite_matchingSet.subset (fun _ h ↦ h.1)
-  rw [satHosoyaIndex_def, ← hbiUnion, ncard_biUnion_finset _ _ hdisj hfin]
+  rw [satHosoyaIndex_def, ← hbiUnion,
+    (G.finite_incidenceSet v).toFinset.finite_toSet.ncard_biUnion hfin hdisj,
+    finsum_mem_coe_finset]
   refine Finset.sum_congr rfl fun e hev ↦ ?_
   have heinc : G.Inc e v := (Set.Finite.mem_toFinset _).mp hev
   obtain ⟨u, heuv⟩ := heinc
@@ -983,10 +976,10 @@ theorem satHosoyaIndex_eq_sum_incidenceSet (G : Graph α β) [G.Loopless] [Finit
   have hnot (N : Set E(G.deleteVerts {v, u})) :
       (⟨e, heuv.edge_mem⟩ : E(G)) ∉ Set.inclusion deleteVerts_le.edgeSet_mono '' N := by
     rintro ⟨f, _, hfe⟩
-    have hf : f.1 ∈ E(G.deleteVerts {v, u}) := f.2
+    have hf : f.val ∈ E(G.deleteVerts {v, u}) := f.property
     simp only [edgeSet_deleteVerts, mem_ofPred_eq] at hf
     obtain ⟨x, y, hxy, hx, _⟩ := hf
-    have hfe' : f.1 = e := congrArg (Subtype.val : E(G) → β) hfe
+    have hfe' : f.val = e := congrArg (Subtype.val : E(G) → β) hfe
     rw [hfe'] at hxy
     rcases hxy.eq_and_eq_or_eq_and_eq heuv with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> simp at hx
   have hinj : Function.Injective lift := by

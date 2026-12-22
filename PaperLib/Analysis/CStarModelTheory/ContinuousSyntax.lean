@@ -997,7 +997,7 @@ theorem not_isAxiomatizableClass_of_elementarilyEquivalent
 
 private noncomputable def finsetErrorSentence (B : Type*) [CStarAlgebra B]
     (F : Finset CStarSentence) : CStarSentence :=
-  let e : Fin F.card → CStarSentence := fun j ↦ (F.equivFin.symm j).1
+  let e : Fin F.card → CStarSentence := fun j ↦ (F.equivFin.symm j).val
   CStarFormula.connective (fun x : Fin F.card → ℝ ↦ ∑ j : Fin F.card, |x j - (e j).eval B|)
     (by fun_prop) e
 
@@ -1009,9 +1009,10 @@ private lemma abs_sub_le_eval_finsetErrorSentence (A B : Type*) [CStarAlgebra A]
     (F : Finset CStarSentence) {σ : CStarSentence} (hσ : σ ∈ F) :
     |σ.eval A - σ.eval B| ≤ (finsetErrorSentence B F).eval A := by
   let j : Fin F.card := F.equivFin ⟨σ, hσ⟩
-  have hj : (F.equivFin.symm j).1 = σ := by simp [j]
+  have hj : (F.equivFin.symm j).val = σ := by simp [j]
   have hle := Finset.single_le_sum (s := Finset.univ)
-    (f := fun k : Fin F.card ↦ |((F.equivFin.symm k).1).eval A - ((F.equivFin.symm k).1).eval B|)
+    (f := fun k : Fin F.card ↦ |((F.equivFin.symm k).val).eval A -
+        ((F.equivFin.symm k).val).eval B|)
     (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ j)
   simpa [finsetErrorSentence, CStarSentence.eval, hj] using hle
 

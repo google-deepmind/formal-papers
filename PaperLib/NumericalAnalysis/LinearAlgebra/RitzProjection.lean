@@ -52,6 +52,12 @@ arbitrary (possibly rank-deficient or empty) column matrices $W \in M_{I \times 
   `Matrix.exists_ritzProjection_rankDeficient_fin_two`,
   `Matrix.exists_ridge_not_attaining_ritz_min_fin_two`,
   `Matrix.exists_energyAcceptedStep_witness_fin_two`.
+
+## References
+
+* Robin Klein, Benjamin Sanderse, Pedro Costa, Rene Pecnik, Ruud Henkes, *Entropy-Stable Model
+  Reduction of One-Dimensional Hyperbolic Systems using Rational Quadratic Manifolds*,
+  arXiv:2407.12627 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,8 +107,8 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 
 private lemma inner_toEuclideanLin_eq_dotProduct (A : Matrix I I ℝ) (u v : I → ℝ) :
     ⟪WithLp.toLp 2 u, A.toEuclideanLin (WithLp.toLp 2 v)⟫_ℝ = u ⬝ᵥ (A *ᵥ v) := by
-  simp only [PiLp.inner_apply, toEuclideanLin, toLpLin_toLp, toLin'_apply,
-    RCLike.inner_apply', RCLike.conj_to_real, dotProduct]
+  simp only [PiLp.inner_apply, toEuclideanLin, toLpLin_toLp, RCLike.inner_apply',
+    RCLike.conj_to_real, dotProduct]
 
 /-- Bridge between `Matrix.energyNorm` (`ConjugateGradient`) and `Matrix.energyQuad` (`Multigrid`)
 over `ℝ`: `A.energyNorm (WithLp.toLp 2 v) = Real.sqrt (energyQuad A v)`. -/

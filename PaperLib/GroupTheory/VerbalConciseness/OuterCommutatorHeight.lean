@@ -26,6 +26,12 @@ height `FreeGroup.ocwHeight` of an outer commutator word.
   `FreeGroup.ocwHeight_nilpotentWord`, `FreeGroup.ocwHeight_solvableWord`.
 * **Height separation witness**:
   `FreeGroup.ocwHeight_witness`.
+
+## References
+
+* Gustavo A. Fernández-Alcober, Matteo Pintonello, *Conciseness on normal subgroups and new
+  concise words from outer commutator words*, arXiv:2404.00023 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -349,8 +355,8 @@ theorem ocwHeight_toFreeGroup (t : OuterCommutatorTree) :
 theorem ocwHeight_of {α : Type*} (a : α) : ocwHeight (FreeGroup.of a) = 0 := by
   let ι : Fin OuterCommutatorTree.leaf.arity ↪ α :=
     ⟨fun _ ↦ a, fun i j _ ↦ Fin.ext (by
-      have hi : i.1 < 1 := i.2
-      have hj : j.1 < 1 := j.2
+      have hi : i.val < 1 := i.isLt
+      have hj : j.val < 1 := j.isLt
       omega)⟩
   have hword : OuterCommutatorTree.leaf.toFreeGroupIn ι = FreeGroup.of a := by
     rw [OuterCommutatorTree.toFreeGroupIn_leaf]

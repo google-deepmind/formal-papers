@@ -6,6 +6,8 @@ import PaperLib.Analysis.Prestarlike.HalfStarlikeConvolution
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Ruscheweyh's Two-Pole Merging Lemma
@@ -31,13 +33,6 @@ namespace Complex
 /-! ### 1. Darboux boundary contradiction, Jack's derivative positivity, and interior step -/
 
 section TwoPoleMerging
-
-private lemma norm_mul_lt_one {a b : ℂ} (ha : ‖a‖ < 1) (hb : ‖b‖ ≤ 1) : ‖a * b‖ < 1 := by
-  rw [norm_mul]; exact (mul_le_of_le_one_right (norm_nonneg a) hb).trans_lt ha
-
-private lemma one_sub_mul_mem_slitPlane {x w : ℂ} (hxw : ‖x * w‖ < 1) :
-    1 - x * w ∈ slitPlane :=
-  one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne (mem_ball_zero_iff.mpr hxw))
 
 private lemma darboux_endgame_false {u z₂ η₂ : ℂ} {t : ℝ}
     (ht : 0 < t) (hu : ‖u‖ ≤ 1) (hu1 : u ≠ 1) (hz₂ : ‖z₂‖ < 1) (hη₂ : ‖η₂‖ ≤ 1)
@@ -192,8 +187,8 @@ private lemma two_pole_M1_eq {φ A : ℂ → ℂ}
         (1 - v * w) ^ (-(b : ℂ)))
       (fun w ↦ f1 w + ((u - w') / (a : ℂ)) * f2 w) (Metric.ball 0 1) := fun w hw ↦ by
     dsimp only [f1, f2]
-    have hne := slitPlane_ne_zero
-      (one_sub_mul_mem_slitPlane (norm_mul_lt_one hu (mem_ball_zero_iff.mp hw).le))
+    have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one
+      (TauCeti.norm_mul_lt_one _ _ hu (mem_ball_zero_iff.mp hw).le))
     have hpow : (1 - u * w) ^ (-(a : ℂ)) = (1 - u * w) * (1 - u * w) ^ (-((a + 1 : ℝ) : ℂ)) := by
       rw [show -(a : ℂ) = 1 + (-((a + 1 : ℝ) : ℂ)) by push_cast; ring, cpow_add _ _ hne, cpow_one]
     rw [hpow]; field_simp [ofReal_ne_zero.mpr ha.ne']; ring
@@ -278,9 +273,10 @@ private lemma two_pole_strict_ball_ne_zero {φ A : ℂ → ℂ}
       have h1 : s * R < 1 := by
         have := mul_lt_mul_of_pos_right hs hR0; rwa [inv_mul_cancel₀ hR0.ne'] at this
       exact (mul_le_mul hp1 hxR (norm_nonneg x) ((norm_nonneg p.1).trans hp1)).trans_lt h1
-    have hprod : ‖(p.1 * x) * p.2‖ < 1 := norm_mul_lt_one hpx (hp2.le.trans hr_sph1.le)
+    have hprod : ‖(p.1 * x) * p.2‖ < 1 :=
+      TauCeti.norm_mul_lt_one _ _ hpx (hp2.le.trans hr_sph1.le)
     have hdiff_base := (hasDerivAt_id' (1 - (p.1 * x) * p.2)).cpow_const (c := -(c' : ℂ))
-      (one_sub_mul_mem_slitPlane hprod)
+      (one_sub_mem_slitPlane_of_norm_lt_one hprod)
     have hinner : Continuous (fun q : ℂ × ℂ ↦ (1 : ℂ) - (q.1 * x) * q.2) :=
       continuous_const.sub ((continuous_fst.mul continuous_const).mul continuous_snd)
     exact (ContinuousAt.comp (g := fun u : ℂ ↦ u ^ (-(c' : ℂ)))
@@ -349,15 +345,15 @@ private lemma two_pole_strict_ball_ne_zero {φ A : ℂ → ℂ}
           ((a' : ℂ) * x₁ * w * (1 - (t * x₁) * w) ^ (-((a' + 1 : ℝ) : ℂ))) t := by
         have hsub : HasDerivAt (fun u ↦ 1 - (u * x₁) * w) (-(x₁ * w)) t := by
           simpa using (((hasDerivAt_id' t).mul_const x₁).mul_const w).const_sub (1 : ℂ)
-        exact (hsub.cpow_const
-          (one_sub_mul_mem_slitPlane (norm_mul_lt_one (htx_lt t ht').1 hw1))).congr_deriv
+        exact (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+          (TauCeti.norm_mul_lt_one _ _ (htx_lt t ht').1 hw1))).congr_deriv
           (by rw [show -(a' : ℂ) - 1 = -((a' + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
       have hd2 : HasDerivAt (fun u ↦ (1 - (u * x₂) * w) ^ (-(b' : ℂ)))
           ((b' : ℂ) * x₂ * w * (1 - (t * x₂) * w) ^ (-((b' + 1 : ℝ) : ℂ))) t := by
         have hsub : HasDerivAt (fun u ↦ 1 - (u * x₂) * w) (-(x₂ * w)) t := by
           simpa using (((hasDerivAt_id' t).mul_const x₂).mul_const w).const_sub (1 : ℂ)
-        exact (hsub.cpow_const
-          (one_sub_mul_mem_slitPlane (norm_mul_lt_one (htx_lt t ht').2 hw1))).congr_deriv
+        exact (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+          (TauCeti.norm_mul_lt_one _ _ (htx_lt t ht').2 hw1))).congr_deriv
           (by rw [show -(b' : ℂ) - 1 = -((b' + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
       exact (((hd1.fun_mul hd2).const_mul ((c₀ : ℂ) * w * A w)).congr_of_eventuallyEq
         (Eventually.of_forall fun u ↦ by dsimp [H]; ring)).congr_deriv (by dsimp [H'])
@@ -420,15 +416,15 @@ private lemma two_pole_strict_ball_ne_zero {φ A : ℂ → ℂ}
             ((a : ℂ) * x₁ * w * (1 - (t * x₁) * w) ^ (-((a + 1 : ℝ) : ℂ))) t := by
           have hsub : HasDerivAt (fun u ↦ 1 - (u * x₁) * w) (-(x₁ * w)) t := by
             simpa using (((hasDerivAt_id' t).mul_const x₁).mul_const w).const_sub (1 : ℂ)
-          exact (hsub.cpow_const
-            (one_sub_mul_mem_slitPlane (norm_mul_lt_one (htx_lt t ht').1 hw1))).congr_deriv
+          exact (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+            (TauCeti.norm_mul_lt_one _ _ (htx_lt t ht').1 hw1))).congr_deriv
             (by rw [show -(a : ℂ) - 1 = -((a + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
         have hd2 : HasDerivAt (fun u ↦ (1 - (u * x₂) * w) ^ (-(b : ℂ)))
             ((b : ℂ) * x₂ * w * (1 - (t * x₂) * w) ^ (-((b + 1 : ℝ) : ℂ))) t := by
           have hsub : HasDerivAt (fun u ↦ 1 - (u * x₂) * w) (-(x₂ * w)) t := by
             simpa using (((hasDerivAt_id' t).mul_const x₂).mul_const w).const_sub (1 : ℂ)
-          exact (hsub.cpow_const
-            (one_sub_mul_mem_slitPlane (norm_mul_lt_one (htx_lt t ht').2 hw1))).congr_deriv
+          exact (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+            (TauCeti.norm_mul_lt_one _ _ (htx_lt t ht').2 hw1))).congr_deriv
             (by rw [show -(b : ℂ) - 1 = -((b + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
         exact ((hd1.const_mul (A w)).fun_mul hd2).congr_deriv (by dsimp only [H', f1, f2]; ring)
       have hres := hasDerivAt_hadamardEval_param hφ hφ0 hz hδ hH_diff hH'_diff hH'_cont hd_pt
@@ -673,8 +669,8 @@ private lemma hasDerivAt_two_pole_right {φ A : ℂ → ℂ}
     have hinner : ContinuousOn (fun q : ℂ × ℂ ↦ (1 : ℂ) - q.1 * q.2)
         (Metric.closedBall v₀ δ ×ˢ Metric.sphere (0 : ℂ) r_sph) :=
       continuousOn_const.sub (continuousOn_fst.mul continuousOn_snd)
-    refine ContinuousOn.cpow_const hinner fun p hp ↦ one_sub_mul_mem_slitPlane ?_
-    exact norm_mul_lt_one ((mem_closedBall_zero_iff.mp (hsub_s hp.1)).trans_lt hs_lt)
+    refine ContinuousOn.cpow_const hinner fun p hp ↦ one_sub_mem_slitPlane_of_norm_lt_one ?_
+    exact TauCeti.norm_mul_lt_one _ _ ((mem_closedBall_zero_iff.mp (hsub_s hp.1)).trans_lt hs_lt)
       ((mem_sphere_zero_iff_norm.mp hp.2).le.trans hr_sph1.le)
   have hbase_ball : DifferentiableOn ℂ
       (fun w : ℂ ↦ (c₀ : ℂ) * (b' : ℂ) * w ^ (2 : ℕ) * A w * (1 - x₁ * w) ^ (-(a' : ℂ)))
@@ -701,7 +697,8 @@ private lemma hasDerivAt_two_pole_right {φ A : ℂ → ℂ}
       simpa using ((hasDerivAt_id' v).mul_const w).const_sub (1 : ℂ)
     have hd : HasDerivAt (fun u ↦ (1 - u * w) ^ (-(b' : ℂ)))
         ((b' : ℂ) * w * (1 - v * w) ^ (-((b' + 1 : ℝ) : ℂ))) v :=
-      (hsub.cpow_const (one_sub_mul_mem_slitPlane (norm_mul_lt_one hv1 hw1))).congr_deriv
+      (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+        (TauCeti.norm_mul_lt_one _ _ hv1 hw1))).congr_deriv
         (by rw [show -(b' : ℂ) - 1 = -((b' + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
     exact (hd.const_mul ((c₀ : ℂ) * w ^ (1 : ℕ) * A w *
       (1 - x₁ * w) ^ (-(a' : ℂ)))).congr_deriv (by dsimp only [H']; ring)
@@ -743,8 +740,8 @@ private lemma hasDerivAt_two_pole_psi_right {φ A : ℂ → ℂ}
     have hinner : ContinuousOn (fun q : ℂ × ℂ ↦ (1 : ℂ) - q.1 * q.2)
         (Metric.closedBall v₀ δ ×ˢ Metric.sphere (0 : ℂ) r_sph) :=
       continuousOn_const.sub (continuousOn_fst.mul continuousOn_snd)
-    refine ContinuousOn.cpow_const hinner fun p hp ↦ one_sub_mul_mem_slitPlane ?_
-    exact norm_mul_lt_one ((mem_closedBall_zero_iff.mp (hsub_s hp.1)).trans_lt hs_lt)
+    refine ContinuousOn.cpow_const hinner fun p hp ↦ one_sub_mem_slitPlane_of_norm_lt_one ?_
+    exact TauCeti.norm_mul_lt_one _ _ ((mem_closedBall_zero_iff.mp (hsub_s hp.1)).trans_lt hs_lt)
       ((mem_sphere_zero_iff_norm.mp hp.2).le.trans hr_sph1.le)
   have hbase_ball : DifferentiableOn ℂ
       (fun w : ℂ ↦ (b' : ℂ) * w * A w * (1 - x₁ * w) ^ (-(a' : ℂ))) (Metric.ball 0 1) :=
@@ -768,7 +765,8 @@ private lemma hasDerivAt_two_pole_psi_right {φ A : ℂ → ℂ}
       simpa using ((hasDerivAt_id' v).mul_const w).const_sub (1 : ℂ)
     have hd : HasDerivAt (fun u ↦ (1 - u * w) ^ (-(b' : ℂ)))
         ((b' : ℂ) * w * (1 - v * w) ^ (-((b' + 1 : ℝ) : ℂ))) v :=
-      (hsub.cpow_const (one_sub_mul_mem_slitPlane (norm_mul_lt_one hv1 hw1))).congr_deriv
+      (hsub.cpow_const (one_sub_mem_slitPlane_of_norm_lt_one
+        (TauCeti.norm_mul_lt_one _ _ hv1 hw1))).congr_deriv
         (by rw [show -(b' : ℂ) - 1 = -((b' + 1 : ℝ) : ℂ) by push_cast; ring]; ring)
     exact (hd.const_mul (A w * (1 - x₁ * w) ^ (-(a' : ℂ)))).congr_deriv (by dsimp only [H']; ring)
   exact hasDerivAt_hadamardEval_param hφ hφ0 hz hδ (H := H) (H' := H') hH_diff hH'_diff hH'_cont
@@ -809,10 +807,10 @@ private lemma darboux_pde_identity {φ A : ℂ → ℂ}
   have hsplit : Set.EqOn (fun w ↦ (x₁ - x₂) * fab w)
       (fun w ↦ (b : ℂ) * f1 w + (-(a : ℂ)) * f2 w) (Metric.ball 0 1) := fun w hw ↦ by
     dsimp only [fab, f1, f2]
-    have hne1 := slitPlane_ne_zero
-      (one_sub_mul_mem_slitPlane (norm_mul_lt_one hx₁ (mem_ball_zero_iff.mp hw).le))
-    have hne2 := slitPlane_ne_zero
-      (one_sub_mul_mem_slitPlane (norm_mul_lt_one hx₂ (mem_ball_zero_iff.mp hw).le))
+    have hne1 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one
+      (TauCeti.norm_mul_lt_one _ _ hx₁ (mem_ball_zero_iff.mp hw).le))
+    have hne2 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one
+      (TauCeti.norm_mul_lt_one _ _ hx₂ (mem_ball_zero_iff.mp hw).le))
     have hp1 : (1 - x₁ * w) ^ (-(a : ℂ)) = (1 - x₁ * w) * (1 - x₁ * w) ^ (-((a + 1 : ℝ) : ℂ)) := by
       rw [show -(a : ℂ) = 1 + (-((a + 1 : ℝ) : ℂ)) by push_cast; ring, cpow_add _ _ hne1, cpow_one]
     have hp2 : (1 - x₂ * w) ^ (-(b : ℂ)) = (1 - x₂ * w) * (1 - x₂ * w) ^ (-((b + 1 : ℝ) : ℂ)) := by
@@ -877,9 +875,8 @@ private lemma two_pole_boundary_ne_zero {φ A : ℂ → ℂ}
     intro u hu w' hw' h0
     apply hdiag u hu w' hw'
     refine (hadamardEval_congr fun w hw ↦ ?_).trans h0
-    have hne := slitPlane_ne_zero
-      (one_sub_mul_mem_slitPlane (norm_mul_lt_one (mem_ball_zero_iff.mp hu)
-        (mem_ball_zero_iff.mp hw).le))
+    have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one
+      (TauCeti.norm_mul_lt_one _ _ (mem_ball_zero_iff.mp hu) (mem_ball_zero_iff.mp hw).le))
     rw [mul_assoc (A w * (1 - w' * w)), ← cpow_add _ _ hne]
     congr 2; push_cast; ring
   have hx₁_ne_x₂ : x₁ ≠ x₂ := by
@@ -1147,8 +1144,8 @@ theorem hadamardEval_two_pole_ne_zero {φ A : ℂ → ℂ}
         have hbase : ContinuousOn (fun q : ((ℂ × ℂ) × ℂ) × ℂ ↦ 1 - sel q.1 * q.2)
             (K ×ˢ Metric.sphere (0 : ℂ) r) :=
           continuousOn_const.sub ((hsel.comp continuous_fst).continuousOn.mul continuousOn_snd)
-        refine ContinuousOn.cpow_const hbase fun q hq ↦ one_sub_mul_mem_slitPlane ?_
-        exact norm_mul_lt_one (hsel_le q.1 hq.1)
+        refine ContinuousOn.cpow_const hbase fun q hq ↦ one_sub_mem_slitPlane_of_norm_lt_one ?_
+        exact TauCeti.norm_mul_lt_one _ _ (hsel_le q.1 hq.1)
           ((mem_sphere_zero_iff_norm.mp hq.2).trans_le hr1.le)
       exact ((hA_sp.mul hlin_sp).mul
         (hcpow_sp (fun p ↦ p.1.1) (continuous_fst.comp continuous_fst)

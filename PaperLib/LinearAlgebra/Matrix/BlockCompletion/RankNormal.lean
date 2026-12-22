@@ -1,12 +1,15 @@
 module
 
-public import PaperLib.LinearAlgebra.Basis.SubspaceComplement
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Basis
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.FiniteDimensional.RankNormalForm
 
 /-!
 # Common Subspace Complements, Rank Normal Form, Zelinsky's Theorem, and Affine Rank Probability
@@ -53,8 +56,8 @@ private lemma exists_not_mem_two_proper {W₁ W₂ : Submodule k V} (h₁ : W₁
   · obtain ⟨v, hv⟩ := ex W₂ h₂; exact ⟨v, fun h ↦ hv (h12 h), hv⟩
   · by_cases h21 : W₂ ≤ W₁
     · obtain ⟨v, hv⟩ := ex W₁ h₁; exact ⟨v, hv, fun h ↦ hv (h21 h)⟩
-    · obtain ⟨x, hx1, hx2⟩ := IsConcreteLE.not_le_iff_exists.mp h12
-      obtain ⟨y, hy2, hy1⟩ := IsConcreteLE.not_le_iff_exists.mp h21
+    · obtain ⟨x, hx1, hx2⟩ := not_le_iff_exists_mem_notMem.mp h12
+      obtain ⟨y, hy2, hy1⟩ := not_le_iff_exists_mem_notMem.mp h21
       exact ⟨x + y,
         fun hxy ↦ hy1 (by simpa only [add_sub_cancel_left] using W₁.sub_mem hxy hx1),
         fun hxy ↦ hx2 (by simpa only [add_sub_cancel_right] using W₂.sub_mem hxy hy2)⟩
@@ -146,21 +149,21 @@ namespace Matrix
 /-- The canonical $m \times n$ rank-$r$ normal-form matrix having `1` on its first $r$ diagonal
 positions and `0` elsewhere. -/
 def rankNormalForm (F : Type*) [Zero F] [One F] (m n r : ℕ) : Matrix (Fin m) (Fin n) F :=
-  Matrix.of fun i j ↦ if i.1 = j.1 ∧ i.1 < r then 1 else 0
+  Matrix.of fun i j ↦ if i.val = j.val ∧ i.val < r then 1 else 0
 
 /-- Definitional unfolding of `Matrix.rankNormalForm`. -/
 theorem rankNormalForm_def (F : Type*) [Zero F] [One F] (m n r : ℕ) :
-    rankNormalForm F m n r = Matrix.of fun i j ↦ if i.1 = j.1 ∧ i.1 < r then 1 else 0 := rfl
+    rankNormalForm F m n r = Matrix.of fun i j ↦ if i.val = j.val ∧ i.val < r then 1 else 0 := rfl
 
 @[simp, grind =]
 theorem rankNormalForm_apply (F : Type*) [Zero F] [One F] (m n r : ℕ) (i : Fin m) (j : Fin n) :
-    rankNormalForm F m n r i j = if i.1 = j.1 ∧ i.1 < r then 1 else 0 := rfl
+    rankNormalForm F m n r i j = if i.val = j.val ∧ i.val < r then 1 else 0 := rfl
 
 /-- Transposing `Matrix.rankNormalForm` swaps row and column dimensions while preserving $r$. -/
 theorem rankNormalForm_transpose (F : Type*) [Zero F] [One F] (m n r : ℕ) :
     (rankNormalForm F m n r)ᵀ = rankNormalForm F n m r := by
   ext i j; simp only [transpose_apply, rankNormalForm_apply]
-  by_cases h : j.1 = i.1 <;> simp [h, Ne.symm]
+  by_cases h : j.val = i.val <;> simp [h, Ne.symm]
 
 /-- Reindexing `Matrix.rankNormalForm` via `finSumFinEquiv` yields `Matrix.fromBlocks 1 0 0 0`
 when $r \le m$ and $r \le n$. -/
@@ -172,9 +175,9 @@ theorem rankNormalForm_submatrix_finSumFinEquiv (F : Type*) [Zero F] [One F]
       Matrix.fromBlocks (1 : Matrix (Fin r) (Fin r) F) 0 0 0 := by
   ext i j; cases i with
   | inl i => cases j with
-    | inl j => simp [Matrix.one_apply, Fin.ext_iff, i.2]
-    | inr j => simp [show i.1 ≠ r + j.1 by omega]
-  | inr i => cases j <;> simp [show ¬ (r + i.1 < r) by omega]
+    | inl j => simp [Matrix.one_apply, Fin.ext_iff, i.isLt]
+    | inr j => simp [show i.val ≠ r + j.val by omega]
+  | inr i => cases j <;> simp [show ¬ (r + i.val < r) by omega]
 
 /-- Over a commutative semiring with the strong rank condition, `Matrix.rankNormalForm` has rank
 $r$ whenever $r \le \min(m, n)$. -/
@@ -201,7 +204,7 @@ theorem rankNormalForm_rank {F : Type*} [CommSemiring F] [StrongRankCondition F]
 /-- Left multiplication by an invertible square matrix preserves matrix rank over any commutative
 ring. -/
 theorem rank_mul_left_of_isUnit {m n F : Type*} [CommRing F] [Fintype m] [DecidableEq m]
-    [Fintype n] {X : Matrix m m F} (hX : IsUnit X) (A : Matrix m n F) : (X * A).rank = A.rank :=
+    [Finite n] {X : Matrix m m F} (hX : IsUnit X) (A : Matrix m n F) : (X * A).rank = A.rank :=
   rank_mul_eq_right_of_isUnit_det X A ((isUnit_iff_isUnit_det X).mp hX)
 
 /-- Right multiplication by an invertible square matrix preserves matrix rank over any commutative
@@ -212,7 +215,7 @@ theorem rank_mul_right_of_isUnit {m n F : Type*} [CommRing F] [Fintype n] [Decid
 
 /-- Swapping the two column blocks of `Matrix.fromCols` preserves matrix rank over any
 commutative semiring. -/
-theorem rank_fromCols_comm {m n₁ n₂ F : Type*} [CommSemiring F] [Fintype n₁] [Fintype n₂]
+theorem rank_fromCols_comm {m n₁ n₂ F : Type*} [CommSemiring F]
     (A : Matrix m n₁ F) (B : Matrix m n₂ F) :
     (Matrix.fromCols A B).rank = (Matrix.fromCols B A).rank := by
   rw [← show (Matrix.fromCols B A).submatrix (Equiv.refl m) (Equiv.sumComm n₁ n₂) =
@@ -224,56 +227,56 @@ theorem exists_isUnit_mul_mul_eq_rankNormalForm {F : Type*} [Field F] {m n : ℕ
     (A : Matrix (Fin m) (Fin n) F) :
     ∃ X : Matrix (Fin m) (Fin m) F, ∃ Y : Matrix (Fin n) (Fin n) F,
       IsUnit X ∧ IsUnit Y ∧ X * A * Y = rankNormalForm F m n A.rank := by
-  let f := A.mulVecLin; let r := finrank F (LinearMap.range f)
-  have hm_eq : finrank F (Fin m → F) = m := Module.finrank_fin_fun F
-  have hr_le_m : r ≤ m := A.rank_le_height
-  let bR := finBasis F (LinearMap.range f); let bK := finBasis F (LinearMap.ker f)
-  let u : Basis (Fin m) F (Fin m → F) :=
-    ((LinearMap.range f).extendBasis bR).reindex (finCongr hm_eq)
-  have hu_lt : ∀ i : Fin r, u (Fin.castLE hr_le_m i) = (bR i : Fin m → F) := fun i ↦ by
-    rw [Basis.reindex_apply, show (finCongr hm_eq).symm (Fin.castLE hr_le_m i) =
-      Fin.castLE (by omega : r ≤ finrank F (Fin m → F)) i by ext; simp,
-      Submodule.extendBasis_castLE]
-  let bS : Basis (Fin r) F ↥(Submodule.span F (Set.range f.liftRangeBasis)) :=
-    bR.linearIndependent.liftRangeBasis
-  have hrk : r + finrank F (LinearMap.ker f) = n := by
-    simpa [r, Module.finrank_fin_fun] using f.finrank_range_add_finrank_ker
-  let eDom := finSumFinEquiv.trans (finCongr hrk)
-  let v : Basis (Fin n) F (Fin n → F) :=
-    (Module.Basis.extendBasis f.isCompl_ker_span_range_liftRangeBasis.symm bS bK).reindex eDom
-  have hv_lt : ∀ j : Fin r, f (v (Fin.castLE (by omega : r ≤ n) j)) =
-      u (Fin.castLE hr_le_m j) := fun j ↦ by
-    rw [hu_lt j, Basis.reindex_apply, show eDom.symm (Fin.castLE (by omega : r ≤ n) j) = Sum.inl j
-        by apply eDom.injective; rw [Equiv.apply_symm_apply]; ext; simp [eDom],
-      Module.Basis.extendBasis_apply_inl]
-    change f ((Submodule.span F (Set.range (f.liftRange bR))).subtype
-      (bR.linearIndependent.liftRangeBasis j)) = (bR j : Fin m → F)
-    rw [LinearIndependent.subtype_apply_liftRangeBasis]; exact f.apply_liftRange bR j
-  have hv_ge : ∀ j : Fin (finrank F (LinearMap.ker f)), f (v (eDom (Sum.inr j))) = 0 := fun j ↦ by
-    rw [Basis.reindex_apply, Equiv.symm_apply_apply, Module.Basis.extendBasis_apply_inr]
-    exact LinearMap.mem_ker.mp (bK j).2
-  have hmat : LinearMap.toMatrix v u f = rankNormalForm F m n r := by
-    ext i j; rw [LinearMap.toMatrix_apply, rankNormalForm_apply]
-    by_cases hj : j.1 < r
-    · let j' : Fin r := ⟨j.1, hj⟩
-      rw [show j = Fin.castLE (by omega : r ≤ n) j' by ext; rfl, hv_lt j',
-        Basis.repr_self, Finsupp.single_apply]
-      by_cases hij : i.1 = j'.1
-      · simp [show Fin.castLE hr_le_m j' = i from Fin.ext hij.symm, hij, hj, j']
-      · simp [Fin.ext_iff, hij, Ne.symm hij, j']
-    · let k' : Fin (finrank F (LinearMap.ker f)) := ⟨j.1 - r, by omega⟩
-      rw [show j = eDom (Sum.inr k') by
-          ext; simp [eDom, k', Nat.add_sub_cancel' (Nat.le_of_not_lt hj)],
-        hv_ge k', map_zero, Finsupp.zero_apply]
-      simp [show ¬ (i.1 = (eDom (Sum.inr k')).1 ∧ i.1 < r) by simp [eDom]; omega]
-  let em := Pi.basisFun F (Fin m); let en := Pi.basisFun F (Fin n)
-  refine ⟨u.toMatrix em, en.toMatrix v, @isUnit_of_invertible _ _ _ (u.invertibleToMatrix em),
-    @isUnit_of_invertible _ _ _ (en.invertibleToMatrix v), ?_⟩
-  rw [show u.toMatrix em * A * en.toMatrix v =
-      u.toMatrix em * LinearMap.toMatrix en em f * en.toMatrix v by
-      rw [show LinearMap.toMatrix en em f = A by
-        ext i j; simp [f, en, em]],
-    basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix, hmat]; rfl
+  obtain ⟨P, Q, hPQ⟩ := LinearMap.exists_rank_normal_form A.mulVecLin
+  let eP : (Fin n → F) ≃ₗ[F] (Fin n → F) :=
+    P.trans (LinearEquiv.funCongrLeft F F (finCongr (Module.finrank_fin_fun F)).symm)
+  let eQ : (Fin m → F) ≃ₗ[F] (Fin m → F) :=
+    Q.trans (LinearEquiv.funCongrLeft F F (finCongr (Module.finrank_fin_fun F)).symm)
+  let X : Matrix (Fin m) (Fin m) F := LinearMap.toMatrix' eQ.toLinearMap
+  let Y : Matrix (Fin n) (Fin n) F := LinearMap.toMatrix' eP.symm.toLinearMap
+  have hX : IsUnit X := ⟨⟨X, LinearMap.toMatrix' eQ.symm.toLinearMap, by
+      rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+        LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id], by
+      rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
+        LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id]⟩, rfl⟩
+  have hY : IsUnit Y := ⟨⟨Y, LinearMap.toMatrix' eP.toLinearMap, by
+      rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
+        LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id], by
+      rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+        LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id]⟩, rfl⟩
+  refine ⟨X, Y, hX, hY, ?_⟩
+  ext i j
+  rw [rankNormalForm_apply, ← A.finrank_range_mulVecLin]
+  have hmul : (X * A * Y).mulVecLin = eQ.toLinearMap ∘ₗ A.mulVecLin ∘ₗ eP.symm.toLinearMap := by
+    simp only [X, Y, Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.comp_assoc]
+  have hentry : (X * A * Y) i j = eQ (A.mulVecLin (eP.symm (Pi.single j (1 : F)))) i := by
+    have h1 : (X * A * Y) i j = (X * A * Y).mulVecLin (Pi.single j (1 : F)) i := by
+      generalize X * A * Y = M; simp [Matrix.mulVec_single]
+    rw [h1, hmul]; rfl
+  rw [hentry]
+  change Q (A.mulVecLin (eP.symm (Pi.single j (1 : F))))
+    ((finCongr (Module.finrank_fin_fun F)).symm i) = _
+  rw [hPQ]
+  have hval : ((finCongr (Module.finrank_fin_fun F)).symm i).val = i.val := rfl
+  by_cases hi : i.val < finrank F (LinearMap.range A.mulVecLin)
+  · have hi' : ((finCongr (Module.finrank_fin_fun F)).symm i).val <
+        finrank F (LinearMap.range A.mulVecLin) := hval.symm ▸ hi
+    simp only [hi', ↓reduceDIte]
+    have hi_lt_n : i.val < n := by
+      have := A.finrank_range_mulVecLin; have := A.rank_le_width; omega
+    have hEq : P (eP.symm (Pi.single j (1 : F)))
+        ⟨((finCongr (Module.finrank_fin_fun F)).symm i).val,
+          lt_of_lt_of_le hi' (LinearMap.finrank_range_le A.mulVecLin)⟩ =
+        (Pi.single j (1 : F) : Fin n → F) ⟨i.val, hi_lt_n⟩ := by
+      simp [eP]
+    rw [hEq, Pi.single_apply]
+    by_cases hij : i.val = j.val
+    · have hj : j.val < finrank F (LinearMap.range A.mulVecLin) := hij ▸ hi
+      simp [hij, hj]
+    · simp [Fin.ext_iff, hij]
+  · have hi' : ¬ ((finCongr (Module.finrank_fin_fun F)).symm i).val <
+        finrank F (LinearMap.range A.mulVecLin) := hval.symm ▸ hi
+    simp only [hi', hi, and_false, ↓reduceDIte, ↓reduceIte]
 
 end Matrix
 
@@ -343,8 +346,8 @@ private lemma exists_isUnit_add_isUnit_pad_zero {F : Type*} [Field F] {k n r : �
   cases i with
   | inl i => cases j with
     | inl j => simp [φ, e]
-    | inr j => simp [φ, e, show i.1 ≠ k + j.1 by omega]
-  | inr i => cases j <;> simp [φ, e, show ¬ (k + i.1 < r) by omega]
+    | inr j => simp [φ, e, show i.val ≠ k + j.val by omega]
+  | inr i => cases j <;> simp [φ, e, show ¬ (k + i.val < r) by omega]
 
 private lemma exists_isUnit_add_isUnit_rankNormalForm {F : Type*} [Field F] {n r : ℕ}
     (hr : r ≤ n) (h : 2 < ENat.card F ∨ n ≠ 1) :
@@ -354,13 +357,13 @@ private lemma exists_isUnit_add_isUnit_rankNormalForm {F : Type*} [Field F] {n r
     have hdiag : ∀ w : Fin n → F, (∀ i, w i ≠ 0) → IsUnit (Matrix.diagonal w) := fun w hw ↦ by
       rw [isUnit_iff_isUnit_det, det_diagonal, isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
       exact fun i _ ↦ hw i
-    refine ⟨Matrix.diagonal fun i ↦ if i.1 < r then c else 1,
-      Matrix.diagonal fun i ↦ if i.1 < r then 1 - c else -1,
+    refine ⟨Matrix.diagonal fun i ↦ if i.val < r then c else 1,
+      Matrix.diagonal fun i ↦ if i.val < r then 1 - c else -1,
       hdiag _ fun i ↦ by split_ifs <;> simp [hc0],
       hdiag _ fun i ↦ by split_ifs <;> simp [sub_ne_zero.mpr (Ne.symm hc1)], ?_⟩
     ext i j; simp only [rankNormalForm_apply]
     by_cases hij : i = j
-    · subst hij; by_cases hir : i.1 < r <;> simp [hir]
+    · subst hij; by_cases hir : i.val < r <;> simp [hir]
     · simp [hij, Fin.val_ne_of_ne hij]
   · by_cases hr0 : r = 0
     · subst hr0; exact ⟨1, -1, isUnit_one, isUnit_neg_one, by ext i j; simp⟩
@@ -374,7 +377,7 @@ private lemma exists_isUnit_add_isUnit_rankNormalForm {F : Type*} [Field F] {n r
       · refine exists_isUnit_add_isUnit_pad_zero hr (le_refl r) ?_
         obtain ⟨Ur, Vr, hUr, hVr, hUVr⟩ := exists_isUnit_add_isUnit_one_of_two_le F r (by omega)
         exact ⟨Ur, Vr, hUr, hVr, hUVr.trans (by
-          ext i j; simp [Matrix.one_apply, Fin.ext_iff, i.2])⟩
+          ext i j; simp [Matrix.one_apply, Fin.ext_iff, i.isLt])⟩
 
 variable {ι F : Type*} [Field F] [Fintype ι] [DecidableEq ι]
 
@@ -559,7 +562,7 @@ private lemma card_linearIndependent_mkQ_comp {F V : Type*} [Field F] [Fintype F
     ∀ (k : ℕ) (W : Submodule F V)
       [DecidablePred fun v : Fin k → V ↦ LinearIndependent F (W.mkQ ∘ v)],
       (Finset.univ.filter fun v : Fin k → V ↦ LinearIndependent F (W.mkQ ∘ v)).card =
-        ∏ i : Fin k, (Fintype.card V - Fintype.card F ^ (finrank F W + i.1)) := by
+        ∏ i : Fin k, (Fintype.card V - Fintype.card F ^ (finrank F W + i.val)) := by
   intro k; induction k with
   | zero =>
     intro W _
@@ -597,7 +600,7 @@ private lemma card_linearIndependent_mkQ_comp {F V : Type*} [Field F] [Fintype F
           Fintype.card_congr (finBasis F W).equivFun.toEquiv, Fintype.card_fun,
           Fintype.card_fin] at hcompl; omega, Fin.prod_univ_succ]
     congr 1; exact Finset.prod_congr rfl fun i _ ↦ by
-      rw [Fin.val_succ, show finrank F W + 1 + i.1 = finrank F W + (i.1 + 1) by omega]
+      rw [Fin.val_succ, show finrank F W + 1 + i.val = finrank F W + (i.val + 1) by omega]
 
 /-- Exact product formula for `Matrix.affineRankProb` when $S$ is in rank normal form
 `Matrix.rankNormalForm F r r m`: if $m \le r \le n$ and $[R \mid S]$ has full row rank $r$, then
@@ -606,7 +609,7 @@ theorem affineRankProb_rankNormalForm {F : Type*} [Field F] [Fintype F]
     {m r n : ℕ} (hmr : m ≤ r) (hrn : r ≤ n) (R : Matrix (Fin r) (Fin n) F)
     (hfull : (Matrix.fromCols R (rankNormalForm F r r m)).rank = r) :
     affineRankProb R (rankNormalForm F r r m) =
-      ∏ i : Fin m, (1 - (Fintype.card F : ℚ) ^ (r - m + i.1) / (Fintype.card F : ℚ) ^ n) := by
+      ∏ i : Fin m, (1 - (Fintype.card F : ℚ) ^ (r - m + i.val) / (Fintype.card F : ℚ) ^ n) := by
   classical
   let eRow := finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' hmr))
   let botRows : Fin (r - m) → (Fin n → F) := fun j ↦ R (eRow (Sum.inr j))
@@ -614,7 +617,7 @@ theorem affineRankProb_rankNormalForm {F : Type*} [Field F] [Fintype F]
     have hsub := (linearIndependent_iff_card_eq_finrank_span (R := F)
       (b := (Matrix.fromCols R (rankNormalForm F r r m)).row).mpr (by
         rw [Fintype.card_fin, Set.finrank,
-          ← (Matrix.fromCols R (rankNormalForm F r r m)).rank_eq_finrank_span_row, hfull])).comp
+          (Matrix.fromCols R (rankNormalForm F r r m)).finrank_span_range_row, hfull])).comp
       (fun j : Fin (r - m) ↦ eRow (Sum.inr j)) (eRow.injective.comp Sum.inr_injective)
     rw [Fintype.linearIndependent_iff] at hsub ⊢
     intro g hg; refine hsub g ?_; ext c; cases c with
@@ -623,13 +626,13 @@ theorem affineRankProb_rankNormalForm {F : Type*} [Field F] [Fintype F]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Function.comp_apply, row_apply,
         fromCols_apply_inr, Pi.zero_apply]
       exact Finset.sum_eq_zero fun j _ ↦ by
-        simp [rankNormalForm_apply, show ¬ (eRow (Sum.inr j)).1 < m by simp [eRow]]
+        simp [rankNormalForm_apply, show ¬ (eRow (Sum.inr j)).val < m by simp [eRow]]
   let W : Submodule F (Fin n → F) := Submodule.span F (Set.range botRows)
   have hrow_mul : ∀ (Z : Matrix (Fin r) (Fin n) F) (i : Fin r),
-      (R + rankNormalForm F r r m * Z).row i = if i.1 < m then R i + Z i else R i := fun Z i ↦ by
-    ext j; change (R + rankNormalForm F r r m * Z) i j = (if i.1 < m then R i + Z i else R i) j
+      (R + rankNormalForm F r r m * Z).row i = if i.val < m then R i + Z i else R i := fun Z i ↦ by
+    ext j; change (R + rankNormalForm F r r m * Z) i j = (if i.val < m then R i + Z i else R i) j
     rw [Matrix.add_apply, Matrix.mul_apply]
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · simp only [hi, ↓reduceIte, Pi.add_apply]
       rw [Finset.sum_eq_single i (fun k _ hki ↦ by simp [Fin.val_ne_of_ne hki.symm])
         (fun hi' ↦ absurd (Finset.mem_univ i) hi')]; simp [hi]
@@ -650,15 +653,15 @@ theorem affineRankProb_rankNormalForm {F : Type*} [Field F] [Fintype F]
         LinearIndependent F (W.mkQ ∘ (equivZ Z).1) := fun Z ↦ by
     rw [show (R + rankNormalForm F r r m * Z).rank = Fintype.card (Fin r) ↔
         LinearIndependent F (R + rankNormalForm F r r m * Z).row by
-        rw [rank_eq_finrank_span_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+        rw [← finrank_span_range_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
           eq_comm], Fintype.linearIndependent_iff, Fintype.linearIndependent_iff]
     have hrow_inl : ∀ i : Fin m, (R + rankNormalForm F r r m * Z).row (eRow (Sum.inl i)) =
         (equivZ Z).1 i := fun i ↦ by
-      simpa [equivZ, show (eRow (Sum.inl i)).1 < m by simp [eRow]] using
+      simpa [equivZ, show (eRow (Sum.inl i)).val < m by simp [eRow]] using
         hrow_mul Z (eRow (Sum.inl i))
     have hrow_inr : ∀ j : Fin (r - m), (R + rankNormalForm F r r m * Z).row (eRow (Sum.inr j)) =
         botRows j := fun j ↦ by
-      simpa [botRows, show ¬ (eRow (Sum.inr j)).1 < m by simp [eRow]] using
+      simpa [botRows, show ¬ (eRow (Sum.inr j)).val < m by simp [eRow]] using
         hrow_mul Z (eRow (Sum.inr j))
     constructor
     · intro h c hc
@@ -753,21 +756,22 @@ theorem one_sub_pow_div_lt_affineRankProb (R : Matrix m n F) (S : Matrix m m F)
   set q : ℚ := (Fintype.card F : ℚ)
   have hq2 : (2 : ℚ) ≤ q := Nat.ofNat_le_cast.mpr Fintype.one_lt_card
   have hqc_pos : (0 : ℚ) < q ^ c := pow_pos (by linarith) c
-  have hweier := one_sub_sum_le_prod_one_sub Finset.univ (fun i : Fin k ↦ q ^ (r - k + i.1) / q ^ c)
+  have hweier := one_sub_sum_le_prod_one_sub Finset.univ (fun i : Fin k ↦ q ^ (r - k +
+      i.val) / q ^ c)
     (fun i _ ↦ div_nonneg (pow_nonneg (by linarith) _) hqc_pos.le)
     (fun i _ ↦ (div_le_one hqc_pos).mpr (pow_le_pow_right₀ (by linarith) (by omega)))
-  have hgeom : (q - 1) * ∑ i : Fin k, q ^ (r - k + i.1) = q ^ r - q ^ (r - k) := by
-    rw [show ∑ i : Fin k, q ^ (r - k + i.1) = q ^ (r - k) * ∑ i ∈ Finset.range k, q ^ i by
+  have hgeom : (q - 1) * ∑ i : Fin k, q ^ (r - k + i.val) = q ^ r - q ^ (r - k) := by
+    rw [show ∑ i : Fin k, q ^ (r - k + i.val) = q ^ (r - k) * ∑ i ∈ Finset.range k, q ^ i by
       rw [Fin.sum_univ_eq_sum_range (fun i ↦ q ^ (r - k + i)) k, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ pow_add q (r - k) i,
       show (q - 1) * (q ^ (r - k) * ∑ i ∈ Finset.range k, q ^ i) =
         q ^ (r - k) * ((∑ i ∈ Finset.range k, q ^ i) * (q - 1)) by ring,
       geom_sum_mul, mul_sub, mul_one, ← pow_add, Nat.sub_add_cancel hkr]
-  have hsum_lt : ∑ i : Fin k, q ^ (r - k + i.1) / q ^ c < q ^ r / (q ^ c * (q - 1)) := by
-    rw [show ∑ i : Fin k, q ^ (r - k + i.1) / q ^ c = (∑ i : Fin k, q ^ (r - k + i.1)) / q ^ c
+  have hsum_lt : ∑ i : Fin k, q ^ (r - k + i.val) / q ^ c < q ^ r / (q ^ c * (q - 1)) := by
+    rw [show ∑ i : Fin k, q ^ (r - k + i.val) / q ^ c = (∑ i : Fin k, q ^ (r - k + i.val)) / q ^ c
         by simp only [div_eq_mul_inv, Finset.sum_mul],
       div_lt_div_iff₀ hqc_pos (mul_pos hqc_pos (by linarith)),
-      show (∑ i : Fin k, q ^ (r - k + i.1)) * (q ^ c * (q - 1)) =
+      show (∑ i : Fin k, q ^ (r - k + i.val)) * (q ^ c * (q - 1)) =
         q ^ c * (q ^ r - q ^ (r - k)) by rw [← hgeom]; ring]
     nlinarith [pow_pos (by linarith : (0 : ℚ) < q) (r - k)]
   linarith

@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Statistics.Dependence.Quadrant.Basic
 
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Hoeffding's Covariance Identity and Lehmann's Uncorrelatedness–Independence Theorem
@@ -263,9 +264,9 @@ private def approxQuadSeq {D : ℝ × ℝ → ℝ} (hD : ∀ᵐ p ∂volume, D p
     ⟨hex.choose, hex.choose_spec.1.1.1, hex.choose_spec.1.2.1, hex.choose_spec.2⟩
   | n + 1 =>
     let prev := approxQuadSeq hD x₀ y₀ n
-    let δ := min (1 / ((n : ℝ) + 1)) (min (prev.1.1 - x₀) (prev.1.2 - y₀))
+    let δ := min (1 / ((n : ℝ) + 1)) (min (prev.val.1 - x₀) (prev.val.2 - y₀))
     have hδ : 0 < δ := lt_min (by positivity)
-      (lt_min (sub_pos.mpr prev.2.1) (sub_pos.mpr prev.2.2.1))
+      (lt_min (sub_pos.mpr prev.property.1) (sub_pos.mpr prev.property.2.1))
     let hex := exists_mem_Ioo_prod_of_ae hD (lt_add_of_pos_right x₀ hδ) (lt_add_of_pos_right y₀ hδ)
     ⟨hex.choose, hex.choose_spec.1.1.1, hex.choose_spec.1.2.1, hex.choose_spec.2⟩
 
@@ -277,14 +278,14 @@ private lemma eq_prod_of_jointCdf_sub_ae_eq_zero {π : Measure (ℝ × ℝ)} [Is
   let D : ℝ × ℝ → ℝ := fun p ↦ jointCdf π p.1 p.2 - cdf π.fst p.1 * cdf π.snd p.2
   have hD : ∀ᵐ p ∂volume, D p = 0 := h_ae
   let s := approxQuadSeq hD x₀ y₀
-  let u : ℕ → ℝ := fun n ↦ (s n).1.1
-  let v : ℕ → ℝ := fun n ↦ (s n).1.2
+  let u : ℕ → ℝ := fun n ↦ (s n).val.1
+  let v : ℕ → ℝ := fun n ↦ (s n).val.2
   have hstep (n : ℕ) :
       u (n + 1) < x₀ + min (1 / ((n : ℝ) + 1)) (min (u n - x₀) (v n - y₀)) ∧
       v (n + 1) < y₀ + min (1 / ((n : ℝ) + 1)) (min (u n - x₀) (v n - y₀)) := by
     let δ := min (1 / ((n : ℝ) + 1)) (min (u n - x₀) (v n - y₀))
     have hδ : 0 < δ := lt_min (by positivity)
-      (lt_min (sub_pos.mpr (s n).2.1) (sub_pos.mpr (s n).2.2.1))
+      (lt_min (sub_pos.mpr (s n).property.1) (sub_pos.mpr (s n).property.2.1))
     let hex := exists_mem_Ioo_prod_of_ae hD (lt_add_of_pos_right x₀ hδ) (lt_add_of_pos_right y₀ hδ)
     exact ⟨hex.choose_spec.1.1.2, hex.choose_spec.1.2.2⟩
   have hu_anti : Antitone u := antitone_nat_of_succ_le fun n ↦ by
@@ -303,25 +304,25 @@ private lemma eq_prod_of_jointCdf_sub_ae_eq_zero {π : Measure (ℝ × ℝ)} [Is
   have hu_lim : Tendsto u atTop (𝓝 x₀) := by
     rw [← tendsto_add_atTop_iff_nat 1]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le (tendsto_const_nhds (x := x₀)) (hlim_aux x₀)
-      (fun n ↦ (s (n + 1)).2.1.le) fun n ↦ ?_
+      (fun n ↦ (s (n + 1)).property.1.le) fun n ↦ ?_
     linarith [(hstep n).1, min_le_left (1 / ((n : ℝ) + 1)) (min (u n - x₀) (v n - y₀))]
   have hv_lim : Tendsto v atTop (𝓝 y₀) := by
     rw [← tendsto_add_atTop_iff_nat 1]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le (tendsto_const_nhds (x := y₀)) (hlim_aux y₀)
-      (fun n ↦ (s (n + 1)).2.2.1.le) fun n ↦ ?_
+      (fun n ↦ (s (n + 1)).property.2.1.le) fun n ↦ ?_
     linarith [(hstep n).2, min_le_left (1 / ((n : ℝ) + 1)) (min (u n - x₀) (v n - y₀))]
   have hlhs : Tendsto (fun n ↦ jointCdf π (u n) (v n)) atTop (𝓝 (jointCdf π x₀ y₀)) :=
     tendsto_jointCdf_of_antitone π hu_anti hv_anti hu_lim hv_lim
   have hu_within : Tendsto u atTop (𝓝[≥] x₀) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hu_lim, .of_forall fun n ↦ (s n).2.1.le⟩
+    tendsto_nhdsWithin_iff.mpr ⟨hu_lim, .of_forall fun n ↦ (s n).property.1.le⟩
   have hv_within : Tendsto v atTop (𝓝[≥] y₀) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hv_lim, .of_forall fun n ↦ (s n).2.2.1.le⟩
+    tendsto_nhdsWithin_iff.mpr ⟨hv_lim, .of_forall fun n ↦ (s n).property.2.1.le⟩
   have hrhs : Tendsto (fun n ↦ cdf π.fst (u n) * cdf π.snd (v n)) atTop
       (𝓝 (cdf π.fst x₀ * cdf π.snd y₀)) :=
     (((cdf π.fst).right_continuous x₀).tendsto.comp hu_within).mul
       (((cdf π.snd).right_continuous y₀).tendsto.comp hv_within)
   have heq_seq : (fun n ↦ jointCdf π (u n) (v n)) = fun n ↦ cdf π.fst (u n) * cdf π.snd (v n) :=
-    funext fun n ↦ sub_eq_zero.mp (s n).2.2.2
+    funext fun n ↦ sub_eq_zero.mp (s n).property.2.2
   rw [heq_seq] at hlhs
   exact tendsto_nhds_unique hlhs hrhs
 

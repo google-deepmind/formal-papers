@@ -7,6 +7,7 @@ module
 public import PaperLib.Optimization.SecondOrder.SecondOrderStationarity
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.Gradient
 
@@ -27,8 +28,7 @@ domains:
 3. **Convex-domain second-order Taylor calculus**: fundamental-theorem integral identities and
    sharp `L / 2` gradient and `L / 6` scalar Taylor remainder bounds on convex `UniqueDiffOn` sets.
 4. **Euclidean coordinate Hessian matrices & $C^3$ Frobenius bound**
-   (`TauCeti.hessianMatrixWithin`): `Matrix.toEuclideanCLM` identification,
-   `TauCeti.l2_opNorm_le_frobenius_norm`, and
+   (`TauCeti.hessianMatrixWithin`): `Matrix.toEuclideanCLM` identification and
    `TauCeti.HasLipschitzHessianOn.of_contDiffOn_three_bound`.
 5. **Non-vacuity, sharpness, and separation witnesses** on `Set.Icc (-1) 1`.
 
@@ -52,10 +52,15 @@ domains:
 * `TauCeti.hessianMatrixWithin`, `TauCeti.hessianMatrixWithin_{def,apply,transpose}`,
   `TauCeti.hessianMatrixWithin_transpose_of_convex`,
   `TauCeti.toEuclideanCLM_hessianMatrixWithin_eq`,
-  `TauCeti.norm_hessianOperatorWithin_sub_eq_l2OpNorm`, `TauCeti.l2_opNorm_le_frobenius_norm`,
+  `TauCeti.norm_hessianOperatorWithin_sub_eq_l2OpNorm`,
   `TauCeti.HasLipschitzHessianOn.of_contDiffOn_three_bound`.
 * `TauCeti.hasLipschitzHessianOn_cube_div_six_Icc`, `TauCeti.hasLipschitzHessianOn_quartic_Icc`,
   `TauCeti.not_hasLipschitzHessianOn_quartic_Icc_of_lt`, `TauCeti.not_hasLipschitzHessian_quartic`.
+
+## References
+
+* Krishan Kumar, Ishan Bajaj, *A Cubic Underestimator for Deterministic Global Optimization*,
+  arXiv:2610.33836 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -749,32 +754,6 @@ theorem norm_hessianOperatorWithin_sub_eq_l2OpNorm {n : ℕ} (f : EuclideanSpace
   rw [← toEuclideanCLM_hessianMatrixWithin_eq f s x,
     ← toEuclideanCLM_hessianMatrixWithin_eq f s y, ← map_sub, Matrix.l2_opNorm_toEuclideanCLM]
 
-/-- The `ℓ²` operator norm of any real matrix is bounded by its Frobenius norm. -/
-theorem l2_opNorm_le_frobenius_norm {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (A : Matrix m n ℝ) :
-    ‖A‖ ≤ Real.sqrt (∑ i : m, ∑ j : n, (A i j) ^ 2) := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
-  have hsq : ‖((Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A) x‖ ^ 2 ≤
-      (∑ i : m, ∑ j : n, (A i j) ^ 2) * ‖x‖ ^ 2 := by
-    have hnorm_y : ‖((Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A) x‖ ^ 2 =
-        ∑ i : m, (∑ j : n, A i j * x j) ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
-    have hnorm_x : ‖x‖ ^ 2 = ∑ j : n, (x j) ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [Real.norm_eq_abs, sq_abs]
-    rw [hnorm_y, hnorm_x, Finset.sum_mul]
-    exact Finset.sum_le_sum fun i _ ↦
-      Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ A i j) (fun j ↦ x j)
-  have hnonneg : 0 ≤ ∑ i : m, ∑ j : n, (A i j) ^ 2 := by positivity
-  calc ‖((Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A) x‖
-      = Real.sqrt (‖((Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A) x‖ ^ 2) :=
-        (Real.sqrt_sq (norm_nonneg _)).symm
-    _ ≤ Real.sqrt ((∑ i : m, ∑ j : n, (A i j) ^ 2) * ‖x‖ ^ 2) := Real.sqrt_le_sqrt hsq
-    _ = Real.sqrt (∑ i : m, ∑ j : n, (A i j) ^ 2) * ‖x‖ := by
-        rw [Real.sqrt_mul hnonneg, Real.sqrt_sq (norm_nonneg _)]
-
 end L2OperatorNorm
 
 /-- **$C^3$ Frobenius bound for domain-restricted Lipschitz Hessians:** on a convex
@@ -872,8 +851,10 @@ theorem HasLipschitzHessianOn.of_contDiffOn_three_bound {n : ℕ}
       = ‖hessianMatrixWithin f s x - hessianMatrixWithin f s y‖ :=
         norm_hessianOperatorWithin_sub_eq_l2OpNorm f s x y
     _ ≤ Real.sqrt (∑ i : Fin n, ∑ j : Fin n,
-          (hessianMatrixWithin f s x i j - hessianMatrixWithin f s y i j) ^ 2) :=
-        l2_opNorm_le_frobenius_norm _
+          (hessianMatrixWithin f s x i j - hessianMatrixWithin f s y i j) ^ 2) := by
+        refine (Matrix.l2_opNorm_le_frobenius_norm _).trans_eq ?_
+        rw [Matrix.frobenius_norm_def, Real.sqrt_eq_rpow]
+        simp [Real.norm_eq_abs]
     _ ≤ Real.sqrt ((∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, (U i j k) ^ 2) * ‖x - y‖ ^ 2) :=
         Real.sqrt_le_sqrt hsum_sq
     _ = Real.sqrt (∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n, (U i j k) ^ 2) * ‖x - y‖ := by

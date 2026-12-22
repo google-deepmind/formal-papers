@@ -366,7 +366,7 @@ private def pairSwapAux {m : ℕ} (q : ℕ) (hq : 2 * q + 1 < m + m) :
 
 private def pairSwapPerm {m : ℕ} (i : Fin (m + m)) (σ : Equiv.Perm (Fin (m + m))) :
     Equiv.Perm (Fin (m + m)) :=
-  pairSwapAux ((σ.symm i).1 / 2) (by have := (σ.symm i).2; omega)
+  pairSwapAux ((σ.symm i).val / 2) (by have := (σ.symm i).isLt; omega)
 
 /-- In any associative ring `A`, an even-degree standard identity vanishes whenever one entry `x i`
 commutes with every entry `x j` of the tuple. -/
@@ -377,12 +377,12 @@ theorem standardIdentity_even_of_commute {d : ℕ} (hd : Even d) {x : Fin d → 
   rw [standardIdentity]
   refine Finset.sum_involution (fun σ _ ↦ σ * pairSwapPerm i σ)
     (fun σ _ ↦ ?_) (fun σ _ _ ↦ ?_) (fun σ _ ↦ Finset.mem_univ _) (fun σ _ ↦ ?_)
-  · let k := 2 * ((σ.symm i).1 / 2)
-    have hk : k + 1 < m + m := by have := (σ.symm i).2; omega
+  · let k := 2 * ((σ.symm i).val / 2)
+    have hk : k + 1 < m + m := by have := (σ.symm i).isLt; omega
     let a : Fin (m + m) := ⟨k, by omega⟩
     let b : Fin (m + m) := ⟨k + 1, hk⟩
     have hc : Commute (x (σ a)) (x (σ b)) := by
-      rcases (show (σ.symm i).1 = k ∨ (σ.symm i).1 = k + 1 by omega) with hik | hik
+      rcases (show (σ.symm i).val = k ∨ (σ.symm i).val = k + 1 by omega) with hik | hik
       · have hsa : a = σ.symm i := Fin.ext hik.symm
         rw [hsa, Equiv.apply_symm_apply]; exact hcomm _
       · have hsb : b = σ.symm i := Fin.ext hik.symm
@@ -395,8 +395,8 @@ theorem standardIdentity_even_of_commute {d : ℕ} (hd : Even d) {x : Fin d → 
         Equiv.Perm.sign_swap (Fin.ne_of_val_ne (by simp [a, b]))]
       simp
     rw [hprod, hsign, Units.neg_smul, add_neg_cancel]
-  · let k := 2 * ((σ.symm i).1 / 2)
-    have hk : k + 1 < m + m := by have := (σ.symm i).2; omega
+  · let k := 2 * ((σ.symm i).val / 2)
+    have hk : k + 1 < m + m := by have := (σ.symm i).isLt; omega
     let a : Fin (m + m) := ⟨k, by omega⟩
     let b : Fin (m + m) := ⟨k + 1, hk⟩
     intro hEq
@@ -405,16 +405,16 @@ theorem standardIdentity_even_of_commute {d : ℕ} (hd : Even d) {x : Fin d → 
     rw [show pairSwapPerm i σ = Equiv.swap a b from rfl, Equiv.swap_apply_left,
       Equiv.Perm.one_apply] at ha
     exact Fin.ne_of_val_ne (by simp [a, b]) ha.symm
-  · let q := (σ.symm i).1 / 2
+  · let q := (σ.symm i).val / 2
     let k := 2 * q
-    have hk : k + 1 < m + m := by have := (σ.symm i).2; omega
+    have hk : k + 1 < m + m := by have := (σ.symm i).isLt; omega
     let a : Fin (m + m) := ⟨k, by omega⟩
     let b : Fin (m + m) := ⟨k + 1, hk⟩
-    have hsymm : ((σ * pairSwapPerm i σ).symm i).1 / 2 = q := by
+    have hsymm : ((σ * pairSwapPerm i σ).symm i).val / 2 = q := by
       have happly : (σ * pairSwapPerm i σ).symm i = Equiv.swap a b (σ.symm i) := by
         simp [Equiv.Perm.mul_def, pairSwapPerm, pairSwapAux, a, b, k, q]
       rw [happly]
-      rcases (show (σ.symm i).1 = k ∨ (σ.symm i).1 = k + 1 by omega) with hik | hik
+      rcases (show (σ.symm i).val = k ∨ (σ.symm i).val = k + 1 by omega) with hik | hik
       · have hs : σ.symm i = a := Fin.ext hik
         rw [hs, Equiv.swap_apply_left]; simp [b, k, q]; omega
       · have hs : σ.symm i = b := Fin.ext hik
@@ -672,16 +672,16 @@ to satisfy `S_d = 0` for every degree `d : ℕ`. -/
 theorem exists_standardIdentity_ne_zero [CharZero R] (d : ℕ) :
     ∃ x : Fin d → ExteriorAlgebra R (ℕ →₀ R), Algebra.standardIdentity d x ≠ 0 := by
   let ret : (ℕ →₀ R) →ₗ[R] (Fin d → R) :=
-    { toFun := fun f j ↦ f j.1
+    { toFun := fun f j ↦ f j.val
       map_add' := fun f g ↦ by ext j; simp
       map_smul' := fun r f ↦ by ext j; simp }
-  have hret : ∀ i : Fin d, ret (Finsupp.single i.1 (1 : R)) = Pi.single i 1 := fun i ↦ by
+  have hret : ∀ i : Fin d, ret (Finsupp.single i.val (1 : R)) = Pi.single i 1 := fun i ↦ by
     ext j
     simp [ret, Finsupp.single_apply, Pi.single_apply, Fin.ext_iff, eq_comm]
-  refine ⟨fun i ↦ ι R (Finsupp.single i.1 1), fun hzero ↦ ?_⟩
+  refine ⟨fun i ↦ ι R (Finsupp.single i.val 1), fun hzero ↦ ?_⟩
   have hpush := congrArg (ExteriorAlgebra.map ret) hzero
   rw [map_zero, AlgHom.map_standardIdentity] at hpush
-  have hcomp : (ExteriorAlgebra.map ret ∘ fun i : Fin d ↦ ι R (Finsupp.single i.1 (1 : R))) =
+  have hcomp : (ExteriorAlgebra.map ret ∘ fun i : Fin d ↦ ι R (Finsupp.single i.val (1 : R))) =
       fun i : Fin d ↦ ι R (Pi.single i (1 : R)) := by
     ext i; simp [hret i]
   rw [hcomp] at hpush
@@ -701,11 +701,11 @@ section Staircase
 `k : Fin d` to $E_{\lfloor k/2 \rfloor, \lfloor (k+1)/2 \rfloor}$. -/
 def staircaseSeq (R : Type*) [Semiring R] {n d : ℕ} (hd : d < 2 * n) (k : Fin d) :
     Matrix (Fin n) (Fin n) R :=
-  Matrix.single ⟨k.1 / 2, by omega⟩ ⟨(k.1 + 1) / 2, by omega⟩ 1
+  Matrix.single ⟨k.val / 2, by omega⟩ ⟨(k.val + 1) / 2, by omega⟩ 1
 
 /-- Definitional formula for `Matrix.staircaseSeq`. -/
 theorem staircaseSeq_def (R : Type*) [Semiring R] {n d : ℕ} (hd : d < 2 * n) (k : Fin d) :
-    staircaseSeq R hd k = Matrix.single ⟨k.1 / 2, by omega⟩ ⟨(k.1 + 1) / 2, by omega⟩ 1 :=
+    staircaseSeq R hd k = Matrix.single ⟨k.val / 2, by omega⟩ ⟨(k.val + 1) / 2, by omega⟩ 1 :=
   rfl
 
 /-- Along any permutation `σ : Equiv.Perm (Fin d)` (`1 ≤ d < 2 * n`), the ordered product of
@@ -749,26 +749,26 @@ theorem prod_ofFn_staircaseSeq (R : Type*) [Semiring R] {n d : ℕ} (hd₁ : 1 �
       · have hσ1 : σ ≠ 1 := fun h ↦ hlast (by simp [h])
         simp only [hσ1, ↓reduceIte]
         let p : Fin (d + 1) := σ.symm (Fin.last d)
-        have hp_lt : p.1 < d := by
+        have hp_lt : p.val < d := by
           have hp_ne : p ≠ Fin.last d := fun hp ↦ hlast (by simpa [p] using (congrArg σ hp).symm)
-          have : p.1 ≠ d := fun h ↦ hp_ne (Fin.ext h)
+          have : p.val ≠ d := fun h ↦ hp_ne (Fin.ext h)
           omega
-        let q : Fin (d + 1) := ⟨p.1 + 1, by omega⟩
-        have hσq_lt : (σ q).1 < d := by
+        let q : Fin (d + 1) := ⟨p.val + 1, by omega⟩
+        have hσq_lt : (σ q).val < d := by
           have hqp : σ q ≠ Fin.last d := fun hq ↦ by
             have hqp_eq : q = p := σ.injective (hq.trans (Equiv.apply_symm_apply _ _).symm)
-            have : p.1 + 1 = p.1 := congrArg Fin.val hqp_eq
+            have : p.val + 1 = p.val := congrArg Fin.val hqp_eq
             omega
-          have : (σ q).1 ≠ d := fun h ↦ hqp (Fin.ext h)
+          have : (σ q).val ≠ d := fun h ↦ hqp (Fin.ext h)
           omega
         have hmul_zero : staircaseSeq R hd (σ p) * staircaseSeq R hd (σ q) = 0 := by
           rw [show σ p = Fin.last d from Equiv.apply_symm_apply _ _, staircaseSeq, staircaseSeq,
             Matrix.single_mul_single_of_ne]
           intro hEq
-          have hval : (d + 1) / 2 = (σ q).1 / 2 := congrArg Fin.val hEq
+          have hval : (d + 1) / 2 = (σ q).val / 2 := congrArg Fin.val hEq
           omega
         rw [List.ofFn_split_pair (fun m : Fin (d + 1) ↦ staircaseSeq R hd (σ m))
-          (show p.1 + 1 < d + 1 by omega), List.prod_append, List.prod_cons, List.prod_cons]
+          (show p.val + 1 < d + 1 by omega), List.prod_append, List.prod_cons, List.prod_cons]
         change _ * (staircaseSeq R hd (σ p) * (staircaseSeq R hd (σ q) * _)) = 0
         rw [← mul_assoc (staircaseSeq R hd (σ p)), hmul_zero, zero_mul, mul_zero]
 

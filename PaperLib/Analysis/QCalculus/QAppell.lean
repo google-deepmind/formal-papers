@@ -55,6 +55,11 @@ over arbitrary commutative rings and fields, built on `QAnalogue.qInt`, `QAnalog
   `Matrix.pow_mul_iteratedQAppellSeq_eq_det`, `Matrix.iteratedQAppellSeq_eq_div_det`,
   `Matrix.qAppellSeq_eq_div_det`.
 * `Polynomial.exists_isQAppell_ne_qAppellSeq_of_not_regular`, `Polynomial.qAppellSeq_half_witness`.
+
+## References
+
+* Subuhi Khan, Mumtaz Riyasat, *Determinant approach to the 2-Iterated q-Appell and mixed type
+  q-Appell polynomials*, arXiv:1606.04265 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -981,7 +986,7 @@ noncomputable def normalizedQAppellMulEquiv (q : R)
       x.coeff_zero]
     simp⟩
   invFun f := ⟨fun n ↦ QAnalogue.qFactorial q n * coeff n (f : R⟦X⟧), by
-    have hf0 := f.2
+    have hf0 := f.property
     rw [mem_unitConstantSubmonoid, ← coeff_zero_eq_constantCoeff_apply] at hf0
     simp [hf0]⟩
   left_inv x := by
@@ -1098,7 +1103,7 @@ theorem pow_mul_eq_det_qAppellDetMatrix (q : R) (A2 beta u : ℕ → R) (n : ℕ
           exact Nat.lt_succ_of_le hk'⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun k₁ _ k₂ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun r _ ↦ ⟨⟨r.1, lt_of_lt_of_le r.isLt m.isLt⟩,
+        (fun r _ ↦ ⟨⟨r.val, lt_of_lt_of_le r.isLt m.isLt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp r.isLt⟩, rfl⟩)
         (fun k hk ↦ by
           have hk' : (k : ℕ) ≤ m := (Finset.mem_filter.mp hk).2

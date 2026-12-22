@@ -762,7 +762,7 @@ private lemma exists_add_mem_closure_of_coset [IsCancelAdd P] {ι : Type*} [Fini
       exact (map_add ψ a₀ c₀).trans (hc₀ ▸ add_neg_cancel (ψ a₀))
     have hac₀ : ∀ a : A, ∃ z : ι → ℤ,
         ∑ i, z i • Algebra.GrothendieckAddGroup.of (q i) =
-          Algebra.GrothendieckAddGroup.of (a.1 + c₀) := by
+          Algebra.GrothendieckAddGroup.of (a.val + c₀) := by
       rintro ⟨a, ha⟩
       rw [← mem_closure_range_iff_exists_sum_zsmul]
       have h1 : Algebra.GrothendieckAddGroup.of (a + c₀) =

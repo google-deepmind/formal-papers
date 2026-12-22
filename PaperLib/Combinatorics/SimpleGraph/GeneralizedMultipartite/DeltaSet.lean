@@ -166,16 +166,16 @@ theorem mem_commonNeighborsFinset [Fintype V] (G : SimpleGraph V) [DecidableRel 
 /-- The common neighborhood of the `k`-element prefix of a vertex tuple `v : Fin r → V`. -/
 @[expose]
 def prefixCommonNeighbors (G : SimpleGraph V) {r : ℕ} (v : Fin r → V) (k : ℕ) : Set V :=
-  {u : V | ∀ j : Fin r, j.1 < k → G.Adj (v j) u}
+  {u : V | ∀ j : Fin r, j.val < k → G.Adj (v j) u}
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.prefixCommonNeighbors`. -/
 lemma prefixCommonNeighbors_def (G : SimpleGraph V) {r : ℕ} (v : Fin r → V) (k : ℕ) :
-    prefixCommonNeighbors G v k = {u : V | ∀ j : Fin r, j.1 < k → G.Adj (v j) u} := rfl
+    prefixCommonNeighbors G v k = {u : V | ∀ j : Fin r, j.val < k → G.Adj (v j) u} := rfl
 
 /-- Membership characterization for `PaperLib.SimpleGraph.prefixCommonNeighbors`. -/
 @[simp, grind =]
 theorem mem_prefixCommonNeighbors {G : SimpleGraph V} {r : ℕ} {v : Fin r → V} {k : ℕ} {u : V} :
-    u ∈ prefixCommonNeighbors G v k ↔ ∀ j : Fin r, j.1 < k → G.Adj (v j) u :=
+    u ∈ prefixCommonNeighbors G v k ↔ ∀ j : Fin r, j.val < k → G.Adj (v j) u :=
   Iff.rfl
 
 /-- The `0`-prefix common neighborhood is `Set.univ`. -/
@@ -202,7 +202,7 @@ theorem prefixCommonNeighbors_succ (G : SimpleGraph V) {r : ℕ} (v : Fin r → 
 /-- Expresses `prefixCommonNeighbors` as an indexed intersection of neighbor sets. -/
 theorem prefixCommonNeighbors_eq_inter_neighborSet (G : SimpleGraph V) {r : ℕ}
     (v : Fin r → V) (k : ℕ) :
-    prefixCommonNeighbors G v k = ⋂ (j : Fin r) (_ : j.1 < k), G.neighborSet (v j) := by
+    prefixCommonNeighbors G v k = ⋂ (j : Fin r) (_ : j.val < k), G.neighborSet (v j) := by
   ext u
   simp
 
@@ -216,7 +216,7 @@ theorem prefixCommonNeighbors_anti {G : SimpleGraph V} {r : ℕ} (v : Fin r → 
 /-- Expresses `prefixCommonNeighbors` via `commonNeighborsOf` of the prefix image. -/
 theorem prefixCommonNeighbors_eq_commonNeighborsOf_image (G : SimpleGraph V) {r : ℕ}
     (v : Fin r → V) (k : ℕ) :
-    prefixCommonNeighbors G v k = commonNeighborsOf G (v '' {j : Fin r | j.1 < k}) := by
+    prefixCommonNeighbors G v k = commonNeighborsOf G (v '' {j : Fin r | j.val < k}) := by
   ext u
   simp
 
@@ -242,19 +242,19 @@ theorem Iso.prefixCommonNeighbors_comp {G : SimpleGraph V} {H : SimpleGraph W}
 instance decidableMemPrefixCommonNeighbors (G : SimpleGraph V) [DecidableRel G.Adj]
     {r : ℕ} (v : Fin r → V) (k : ℕ) :
     DecidablePred (· ∈ prefixCommonNeighbors G v k) :=
-  fun u ↦ inferInstanceAs (Decidable (∀ j : Fin r, j.1 < k → G.Adj (v j) u))
+  fun u ↦ inferInstanceAs (Decidable (∀ j : Fin r, j.val < k → G.Adj (v j) u))
 
 /-- The `Finset` of common neighbors of the `k`-element prefix of `v : Fin r → V`. -/
 @[expose]
 def prefixCommonNeighborsFinset [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {r : ℕ} (v : Fin r → V) (k : ℕ) : Finset V :=
-  Finset.univ.filter (fun u ↦ ∀ j : Fin r, j.1 < k → G.Adj (v j) u)
+  Finset.univ.filter (fun u ↦ ∀ j : Fin r, j.val < k → G.Adj (v j) u)
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.prefixCommonNeighborsFinset`. -/
 lemma prefixCommonNeighborsFinset_def [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {r : ℕ} (v : Fin r → V) (k : ℕ) :
     prefixCommonNeighborsFinset G v k =
-      Finset.univ.filter (fun u ↦ ∀ j : Fin r, j.1 < k → G.Adj (v j) u) := rfl
+      Finset.univ.filter (fun u ↦ ∀ j : Fin r, j.val < k → G.Adj (v j) u) := rfl
 
 /-- Coercing `prefixCommonNeighborsFinset G v k` to `Set V` recovers
 `prefixCommonNeighbors G v k`. -/
@@ -269,7 +269,7 @@ theorem coe_prefixCommonNeighborsFinset [Fintype V] (G : SimpleGraph V) [Decidab
 @[simp]
 theorem mem_prefixCommonNeighborsFinset [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     {r : ℕ} {v : Fin r → V} {k : ℕ} {u : V} :
-    u ∈ prefixCommonNeighborsFinset G v k ↔ ∀ j : Fin r, j.1 < k → G.Adj (v j) u := by
+    u ∈ prefixCommonNeighborsFinset G v k ↔ ∀ j : Fin r, j.val < k → G.Adj (v j) u := by
   simp [prefixCommonNeighborsFinset]
 
 /-- The neighborhood of `v` restricted to a vertex subset `S ⊆ V`. -/
@@ -533,8 +533,8 @@ theorem isDeltaSet_top_iff {S : Set V} :
 /-- Neighbor-set sum over a $\delta$-set `S` is at most `S.ncard * (Nat.card V - S.ncard)`. -/
 theorem IsDeltaSet.sum_ncard_neighborSet_le {G : SimpleGraph V} {S : Set V} [Fintype S]
     (hS : IsDeltaSet G S) :
-    (∑ v : S, (G.neighborSet v.1).ncard) ≤ S.ncard * (Nat.card V - S.ncard) :=
-  (Finset.sum_le_sum fun v _ ↦ hS.ncard_neighborSet_le v.2).trans_eq <| by
+    (∑ v : S, (G.neighborSet v.val).ncard) ≤ S.ncard * (Nat.card V - S.ncard) :=
+  (Finset.sum_le_sum fun v _ ↦ hS.ncard_neighborSet_le v.property).trans_eq <| by
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
       Nat.card_coe_set_eq]
 
@@ -735,11 +735,11 @@ theorem isGeneralizedRPartite_iff {G : SimpleGraph V} {r : ℕ} :
 theorem IsGeneralizedRPartite.mono {G : SimpleGraph V} {r s : ℕ} (hrs : r ≤ s)
     (h : IsGeneralizedRPartite G r) : IsGeneralizedRPartite G s := by
   obtain ⟨P, hP⟩ := h
-  let Q : Fin s → Set V := fun i ↦ if hi : i.1 < r then P ⟨i.1, hi⟩ else ∅
+  let Q : Fin s → Set V := fun i ↦ if hi : i.val < r then P ⟨i.val, hi⟩ else ∅
   refine ⟨Q, fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
   · dsimp [Q]
     split_ifs with hi
-    · exact hP.isDeltaSet ⟨i.1, hi⟩
+    · exact hP.isDeltaSet ⟨i.val, hi⟩
     · exact isDeltaSet_empty G
   · dsimp [Function.onFun, Q]
     split_ifs with hi hj
@@ -750,7 +750,7 @@ theorem IsGeneralizedRPartite.mono {G : SimpleGraph V} {r s : ℕ} (hrs : r ≤ 
   · refine Set.eq_univ_iff_forall.mpr fun v ↦ ?_
     have hv : v ∈ ⋃ i : Fin r, P i := hP.iUnion_eq ▸ Set.mem_univ v
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hv
-    refine Set.mem_iUnion.mpr ⟨⟨i.1, lt_of_lt_of_le i.isLt hrs⟩, ?_⟩
+    refine Set.mem_iUnion.mpr ⟨⟨i.val, lt_of_lt_of_le i.isLt hrs⟩, ?_⟩
     simpa [Q, i.isLt] using hi
 
 /-- `G` is generalized `0`-partite if and only if the vertex type `V` is empty. -/

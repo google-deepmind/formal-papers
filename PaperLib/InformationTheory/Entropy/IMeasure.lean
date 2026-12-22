@@ -34,6 +34,11 @@ Yeung's $I$-measure `iMeasureAtom`, uniqueness and existence theorems, and posit
   `InformationTheory.IsPositivePolymatroid.isPolymatroidRank`,
   `InformationTheory.isPositivePolymatroid_polymatroidOfAtoms`,
   `InformationTheory.exists_fin_three_positive_and_nonpositive_polymatroid`.
+
+## References
+
+* Batya Kenig, *Approximate Implication for Probabilistic Graphical Models*, arXiv:2310.13942
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,9 +244,9 @@ private lemma shannonEntropyRVReal_comp_injective {Ω X Y : Type*} [MeasurableSp
     shannonEntropyReal_map_of_injective (P.map U) hf_meas hf_inj]
 
 private def pairRestrict [DecidableEq I] {X : I → Type*} (S T : Finset I)
-    (f : ∀ i : ↥(S ∪ T), X i.1) : (∀ i : ↥S, X i.1) × (∀ i : ↥T, X i.1) :=
-  (fun i : ↥S ↦ f ⟨i.1, Finset.mem_union_left T i.2⟩,
-    fun i : ↥T ↦ f ⟨i.1, Finset.mem_union_right S i.2⟩)
+    (f : ∀ i : ↥(S ∪ T), X i.val) : (∀ i : ↥S, X i.val) × (∀ i : ↥T, X i.val) :=
+  (fun i : ↥S ↦ f ⟨i.val, Finset.mem_union_left T i.property⟩,
+    fun i : ↥T ↦ f ⟨i.val, Finset.mem_union_right S i.property⟩)
 
 private lemma pairRestrict_injective [DecidableEq I] {X : I → Type*} (S T : Finset I) :
     Function.Injective (pairRestrict (X := X) S T) := by
@@ -256,10 +261,10 @@ private lemma subsetEntropyRVReal_union_eq {Ω : Type*} [MeasurableSpace Ω] [De
     [∀ i, MeasurableSingletonClass (X i)] {U : ∀ i : I, Ω → X i} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : ∀ i, AEMeasurable (U i) P) (S T : Finset I) :
     subsetEntropyRVReal U P (S ∪ T) =
-      shannonEntropyRVReal (fun ω ↦ (fun i : ↥S ↦ U i.1 ω, fun i : ↥T ↦ U i.1 ω)) P := by
+      shannonEntropyRVReal (fun ω ↦ (fun i : ↥S ↦ U i.val ω, fun i : ↥T ↦ U i.val ω)) P := by
   rw [subsetEntropyRVReal_eq_shannonEntropyRVReal]
   exact (shannonEntropyRVReal_comp_injective
-    (AEMeasurable.of_eval fun i : ↥(S ∪ T) ↦ hU i.1)
+    (AEMeasurable.of_eval fun i : ↥(S ∪ T) ↦ hU i.val)
     Measurable.of_discrete (pairRestrict_injective S T)).symm
 
 /-- **Random-variable bridge for polymatroid conditional mutual information**: for any family
@@ -272,21 +277,21 @@ theorem condMutualInfo_subsetEntropyRVReal {Ω : Type*} [MeasurableSpace Ω] [De
     [∀ i, MeasurableSingletonClass (X i)] {U : ∀ i : I, Ω → X i} {P : Measure Ω}
     [IsProbabilityMeasure P] (hU : ∀ i, AEMeasurable (U i) P) (A B C : Finset I) :
     condMutualInfo (subsetEntropyRVReal U P) A B C =
-      condMutualInfoRVReal (fun ω (i : A) ↦ U i.1 ω) (fun ω (i : B) ↦ U i.1 ω)
-        (fun ω (i : C) ↦ U i.1 ω) P := by
-  have hUA : AEMeasurable (fun ω (i : A) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : A ↦ hU i.1
-  have hUB : AEMeasurable (fun ω (i : B) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : B ↦ hU i.1
-  have hUC : AEMeasurable (fun ω (i : C) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : C ↦ hU i.1
+      condMutualInfoRVReal (fun ω (i : A) ↦ U i.val ω) (fun ω (i : B) ↦ U i.val ω)
+        (fun ω (i : C) ↦ U i.val ω) P := by
+  have hUA : AEMeasurable (fun ω (i : A) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : A ↦ hU i.val
+  have hUB : AEMeasurable (fun ω (i : B) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : B ↦ hU i.val
+  have hUC : AEMeasurable (fun ω (i : C) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : C ↦ hU i.val
   have hABC : subsetEntropyRVReal U P (A ∪ B ∪ C) =
       shannonEntropyRVReal
-        (fun ω ↦ ((fun i : A ↦ U i.1 ω, fun i : B ↦ U i.1 ω), fun i : C ↦ U i.1 ω)) P := by
+        (fun ω ↦ ((fun i : A ↦ U i.val ω, fun i : B ↦ U i.val ω), fun i : C ↦ U i.val ω)) P := by
     rw [subsetEntropyRVReal_union_eq hU (A ∪ B) C]
     have hAB_aem : AEMeasurable
-        (fun ω ↦ (fun i : ↥(A ∪ B) ↦ U i.1 ω, fun i : C ↦ U i.1 ω)) P :=
-      (AEMeasurable.of_eval fun i : ↥(A ∪ B) ↦ hU i.1).prodMk hUC
+        (fun ω ↦ (fun i : ↥(A ∪ B) ↦ U i.val ω, fun i : C ↦ U i.val ω)) P :=
+      (AEMeasurable.of_eval fun i : ↥(A ∪ B) ↦ hU i.val).prodMk hUC
     exact (shannonEntropyRVReal_comp_injective hAB_aem Measurable.of_discrete
       ((pairRestrict_injective A B).prodMap Function.injective_id)).symm
   rw [condMutualInfo_def, condMutualInfoRVReal_eq_joint hUA hUB hUC,
@@ -331,7 +336,7 @@ theorem iMeasureAtom_singleton [Fintype I] [DecidableEq I] (h : Finset I → ℝ
     iMeasureAtom h {a} = h Finset.univ - h (Finset.univ \ {a}) := by
   have hpow : ({a} : Finset I).powerset = {∅, {a}} := by
     ext T; simp [Finset.subset_singleton_iff]
-  rw [iMeasureAtom_def, hpow, Finset.sum_pair (Finset.singleton_ne_empty a).symm]
+  rw [iMeasureAtom_def, hpow, Finset.sum_pair (Finset.singleton_nonempty a).ne_empty.symm]
   simp
 
 /-- On a distinct two-element subset `{a, b}` (`a ≠ b`), `iMeasureAtom h {a, b}` equals the
@@ -361,7 +366,7 @@ theorem iMeasureAtom_pair [Fintype I] [DecidableEq I] (h : Finset I → ℝ) {a 
     ext x; by_cases hxb : x = b <;> simp [hxb, hab.symm]
   have hu3 : ({a} : Finset I) ∪ {b} ∪ (Finset.univ \ {a, b}) = Finset.univ := by
     ext x; by_cases hxa : x = a <;> by_cases hxb : x = b <;> simp [hxa, hxb]
-  have hne : (∅ : Finset I) ≠ {b} := (Finset.singleton_ne_empty b).symm
+  have hne : (∅ : Finset I) ≠ {b} := (Finset.singleton_nonempty b).ne_empty.symm
   have hins_empty : insert a (∅ : Finset I) = {a} := rfl
   have hins_pair : insert a ({b} : Finset I) = {a, b} := rfl
   rw [iMeasureAtom_def, hpow, Finset.sum_union hdisj, Finset.sum_image hinj, hb_pow,

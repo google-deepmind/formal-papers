@@ -6,7 +6,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Outer
 
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
@@ -58,6 +59,9 @@ parameter and sign uniqueness, and orientation-reversing coordinate-reflection i
   doi:10.1007/978-1-4612-1146-4.
 * Serge Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer New York, 2002,
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Matthias Blau, Donald Ray Youmans, *$\mathrm{SL}(2,\mathbb{R})$ Gauge Theory, Hyperbolic
+  Geometry and Virasoro Coadjoint Orbits*, arXiv:2410.01302 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -532,14 +536,15 @@ private lemma mapGL_real_val (g : SL(2, ℝ)) :
 /-- Bridge from `IsEllipticSL2` to `Matrix.GeneralLinearGroup.IsElliptic` via `mapGL ℝ`. -/
 theorem isEllipticSL2_iff_mapGL_isElliptic (g : SL(2, ℝ)) :
     IsEllipticSL2 g ↔ (mapGL ℝ g).IsElliptic := by
-  rw [GeneralLinearGroup.IsElliptic, mapGL_real_val, Matrix.isElliptic_iff_abs_trace_lt_two g.2,
+  rw [GeneralLinearGroup.IsElliptic, mapGL_real_val,
+    Matrix.isElliptic_iff_abs_trace_lt_two g.property,
     isEllipticSL2_iff]
 
 /-- Bridge from `IsHyperbolicSL2` to `Matrix.GeneralLinearGroup.IsHyperbolic` via `mapGL ℝ`. -/
 theorem isHyperbolicSL2_iff_mapGL_isHyperbolic (g : SL(2, ℝ)) :
     IsHyperbolicSL2 g ↔ (mapGL ℝ g).IsHyperbolic := by
   rw [GeneralLinearGroup.IsHyperbolic, mapGL_real_val,
-    Matrix.isHyperbolic_iff_two_lt_abs_trace g.2, isHyperbolicSL2_iff]
+    Matrix.isHyperbolic_iff_two_lt_abs_trace g.property, isHyperbolicSL2_iff]
 
 /-- Bridge from `IsParabolicSL2` to `Matrix.GeneralLinearGroup.IsParabolic` via `mapGL ℝ`. -/
 theorem isParabolicSL2_iff_mapGL_isParabolic (g : SL(2, ℝ)) :

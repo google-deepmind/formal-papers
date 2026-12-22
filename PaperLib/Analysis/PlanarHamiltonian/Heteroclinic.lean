@@ -36,6 +36,12 @@ Newton equations `w'' = Q (w)` with even potential `U` satisfying `HasDerivAt U 
   `ODE.heteroclinicSol_quadratureTime`, `ODE.heteroclinicSol_hasDerivAt`,
   `ODE.heteroclinicSol_unique_shift_of_pos`, `ODE.heteroclinicSol_unique_shift`.
 * Witness: `ODE.doubleWellKink_heteroclinic_witness`.
+
+## References
+
+* Daria Bolbot, Dimitrios Mitsotakis, Athanasios E. Tzavaras, *Dispersive shocks in
+  diffusive-dispersive approximations of elasticity and quantum-hydrodynamics*, arXiv:2301.00197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -38,6 +38,11 @@ Math.* 15 (1972), 91--143), and Warnaar's positive- and negative-sign multisum t
   `QSeries.tsum_warnaarA2MinusOfGeTwo_prod`: absolute convergence and evaluation of the negative
   $\mathrm{A}_2$ Andrews--Gordon multisum at modulus $3 k + 2$ ($k \ge 2$) for all
   $\lVert q \rVert < 1$.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 namespace QSeries

@@ -53,6 +53,11 @@ concentration and expectation bounds for Rademacher sums `∑ i ∈ s, ε i • 
 
 All declarations are proved from standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Avinash Bhardwaj, Animesh Bhandari, *Study of weaving frames in Krein spaces*,
+  arXiv:2502.20716 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,9 @@ All results are proved under standard Lean axioms.
   J. Algebra **238**(1), 345–371, doi:10.1006/jabr.2000.8622.
 * [M. Gehrke and B. Jónsson, *Bounded distributive lattice expansions*][gehrke_jonsson_2004] (2004),
   Math. Scand. **94**, 13–45, doi:10.7146/math.scand.a-14428.
+* Andrea De Domenico, Ali Farjami, Krishna Manoorkar, Alessandra Palmigiano, Mattia Panettiere,
+  et al., *Obligations and permissions, algebraically*, arXiv:2403.03148 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

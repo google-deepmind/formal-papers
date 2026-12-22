@@ -57,6 +57,11 @@ holomorphic automorphisms `Complex.ballAutomorphism` of the complex unit ball:
   `Complex.map_unitSphereMeasure_sphereBallAutomorphism`,
   `Complex.lintegral_unitSphereMeasure_comp_ballAutomorphism`,
   `Complex.integral_unitSphereMeasure_comp_ballAutomorphism`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -477,10 +482,10 @@ private lemma det_fderiv_real_ballAutomorphism_zero_axis {n : ℕ} [NeZero n] {r
   have hmat : LinearMap.toMatrix b b T.toLinearMap = Matrix.diagonal d := by
     ext i j
     rw [LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe, hTb j, map_smul,
-      Finsupp.smul_apply, b.repr_self, Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
+      smul_apply, b.repr_self, Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · simp [hij, Ne.symm hij]
+    · simp [hij]
   have hdet_C : T.toLinearMap.det = (-((1 - r ^ 2 : ℝ) : ℂ)) * (-(s : ℂ)) ^ (n - 1) := by
     rw [← LinearMap.det_toMatrix b, hmat, Matrix.det_diagonal]
     rw [← Finset.mul_prod_erase Finset.univ d (Finset.mem_univ (0 : Fin n))]
@@ -948,13 +953,13 @@ private noncomputable def sphereBallAutomorphismHomeomorph {n : ℕ}
     have hcont : ContinuousOn (ballAutomorphism a) (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :=
       (continuousOn_ballAutomorphism_closedBall (mem_ball_zero_iff.mp ha)).mono
         sphere_subset_closedBall
-    exact hcont.comp_continuous continuous_subtype_val fun ξ ↦ ξ.property
+    exact hcont.comp_continuous continuous_subtypeVal fun ξ ↦ ξ.property
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     have hcont : ContinuousOn (ballAutomorphism a) (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :=
       (continuousOn_ballAutomorphism_closedBall (mem_ball_zero_iff.mp ha)).mono
         sphere_subset_closedBall
-    exact hcont.comp_continuous continuous_subtype_val fun ξ ↦ ξ.property
+    exact hcont.comp_continuous continuous_subtypeVal fun ξ ↦ ξ.property
 
 private lemma measurableEmbedding_sphereBallAutomorphism {n : ℕ}
     {a : EuclideanSpace ℂ (Fin n)} (ha : a ∈ ball (0 : EuclideanSpace ℂ (Fin n)) 1) :
@@ -1014,20 +1019,21 @@ private lemma continuous_radialSphereExtension {n : ℕ}
       rw [continuousOn_iff_continuous_domRestrict]
       let g : ({(0 : EuclideanSpace ℂ (Fin n))}ᶜ : Set _) →
           sphere (0 : EuclideanSpace ℂ (Fin n)) 1 :=
-        fun x ↦ ⟨‖x.1‖⁻¹ • x.1, by
+        fun x ↦ ⟨‖x.val‖⁻¹ • x.val, by
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv,
-            Real.norm_of_nonneg (norm_nonneg x.1), inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2)]⟩
+            Real.norm_of_nonneg (norm_nonneg x.val), inv_mul_cancel₀
+                (norm_ne_zero_iff.mpr x.property)]⟩
       have hg : Continuous g := by
         refine Continuous.subtype_mk ?_ _
-        exact (continuous_subtype_val.norm.inv₀ fun x ↦ norm_ne_zero_iff.mpr x.2).smul
-          continuous_subtype_val
+        exact (continuous_subtypeVal.norm.inv₀ fun x ↦ norm_ne_zero_iff.mpr x.property).smul
+          continuous_subtypeVal
       have hfun : ({(0 : EuclideanSpace ℂ (Fin n))}ᶜ : Set _).domRestrict
-          (radialSphereExtension f) = fun x ↦ ‖x.1‖ * f (g x) := by
+          (radialSphereExtension f) = fun x ↦ ‖x.val‖ * f (g x) := by
         ext x
-        have hx : x.1 ≠ 0 := x.2
+        have hx : x.val ≠ 0 := x.property
         simp [Set.domRestrict_apply, radialSphereExtension, hx, g]
       rw [hfun]
-      exact continuous_subtype_val.norm.mul (hf.comp hg)
+      exact continuous_subtypeVal.norm.mul (hf.comp hg)
     exact hcont_on.continuousAt (hopen.mem_nhds hu)
 
 private lemma poissonBase_bounds {n : ℕ} {a u : EuclideanSpace ℂ (Fin n)}
@@ -1083,7 +1089,7 @@ private lemma measurable_spherePoissonDensity {n : ℕ} {a : EuclideanSpace ℂ 
       (fun u : EuclideanSpace ℂ (Fin n) ↦ ((1 - ‖a‖ ^ 2) / ‖1 - ⟪a, u⟫_ℂ‖ ^ 2) ^ n)
       (sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :=
     ((continuousOn_poissonBase (mem_ball_zero_iff.mp ha)).pow n).mono sphere_subset_closedBall
-  exact hcont_on.comp_continuous continuous_subtype_val fun η ↦ η.property
+  exact hcont_on.comp_continuous continuous_subtypeVal fun η ↦ η.property
 
 private lemma tendstoUniformlyOn_poisson_rpow_mul {n : ℕ} {a : EuclideanSpace ℂ (Fin n)}
     (ha : ‖a‖ < 1) {F : EuclideanSpace ℂ (Fin n) → ℝ}
@@ -1318,7 +1324,7 @@ theorem lintegral_unitSphereMeasure_comp_ballAutomorphism {n : ℕ} [NeZero n]
       (hemb.lintegral_map (μ := unitSphereMeasure n) (f := f ∘ Subtype.val)).symm
   rw [h1, map_unitSphereMeasure_sphereBallAutomorphism ha,
     lintegral_withDensity_eq_lintegral_mul _ (measurable_spherePoissonDensity ha)
-      (hf.comp measurable_subtype_coe)]
+      (hf.comp measurable_subtypeVal)]
   exact lintegral_congr fun η ↦ mul_comm _ _
 
 /-- **Change of variables for Bochner integrals on `S_n`** under `Complex.ballAutomorphism`

@@ -695,18 +695,20 @@ private lemma exists_unique_triAt (H : CornerHalfStar K a b c)
 
 private noncomputable def sideOf (H : CornerHalfStar K a b c)
     (t : {t : Finset ι // t ∈ K ∧ t.card = 3}) : Bool :=
-  if h : a ∈ t.1 then decide ((H.exists_unique_triAt t.2.1 t.2.2 h).choose.val ≥ H.k.val)
+  if h : a ∈ t.val then decide ((H.exists_unique_triAt t.property.1 t.property.2 h).choose.val ≥
+      H.k.val)
   else false
 
 private lemma sideOf_triCell (H : CornerHalfStar K a b c) (i : Fin H.m) :
     H.sideOf (H.triCell i) = decide (i.val ≥ H.k.val) := by
-  have ha : a ∈ (H.triCell i).1 := by simp [triCell, triAt]
+  have ha : a ∈ (H.triCell i).val := by simp [triCell, triAt]
   simp only [sideOf, dite_eq_left ha]
-  rw [((H.exists_unique_triAt (H.triCell i).2.1 (H.triCell i).2.2 ha).choose_spec.2 i rfl).symm]
+  rw [((H.exists_unique_triAt (H.triCell i).property.1
+      (H.triCell i).property.2 ha).choose_spec.2 i rfl).symm]
 
 private def stepRel (K : AbstractSimplicialComplex ι) (a b c : ι)
     (s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}) : Prop :=
-  ∃ u, u ≠ a ∧ u ≠ b ∧ u ≠ c ∧ ({a, u} : Finset ι) ⊆ s₁.1 ∧ ({a, u} : Finset ι) ⊆ s₂.1
+  ∃ u, u ≠ a ∧ u ≠ b ∧ u ≠ c ∧ ({a, u} : Finset ι) ⊆ s₁.val ∧ ({a, u} : Finset ι) ⊆ s₂.val
 
 private lemma stepRel_symm {s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}}
     (h : stepRel K a b c s₁ s₂) : stepRel K a b c s₂ s₁ :=
@@ -760,10 +762,10 @@ private lemma side_true_chain (H : CornerHalfStar K a b c) :
       simp [triAt, Finset.insert_subset_iff]
 
 private lemma chain_of_same_side (H : CornerHalfStar K a b c)
-    {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} (h1 : a ∈ t₁.1) (h2 : a ∈ t₂.1)
+    {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} (h1 : a ∈ t₁.val) (h2 : a ∈ t₂.val)
     (hs : H.sideOf t₁ = H.sideOf t₂) : Relation.ReflTransGen (stepRel K a b c) t₁ t₂ := by
-  obtain ⟨i₁, hi₁, _⟩ := H.exists_unique_triAt t₁.2.1 t₁.2.2 h1
-  obtain ⟨i₂, hi₂, _⟩ := H.exists_unique_triAt t₂.2.1 t₂.2.2 h2
+  obtain ⟨i₁, hi₁, _⟩ := H.exists_unique_triAt t₁.property.1 t₁.property.2 h1
+  obtain ⟨i₂, hi₂, _⟩ := H.exists_unique_triAt t₂.property.1 t₂.property.2 h2
   have ht₁ : t₁ = H.triCell i₁ := Subtype.ext hi₁; have ht₂ : t₂ = H.triCell i₂ := Subtype.ext hi₂
   subst ht₁ ht₂; rw [H.sideOf_triCell, H.sideOf_triCell] at hs
   by_cases hlt₁ : i₁.val < H.k.val
@@ -785,10 +787,10 @@ private lemma chain_of_same_side (H : CornerHalfStar K a b c)
 
 private lemma sideOf_eq_of_shared_noncut_edge (H : CornerHalfStar K a b c)
     {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} {u : ι}
-    (h1 : a ∈ t₁.1) (h2 : a ∈ t₂.1) (hu1 : u ∈ t₁.1) (hu2 : u ∈ t₂.1)
+    (h1 : a ∈ t₁.val) (h2 : a ∈ t₂.val) (hu1 : u ∈ t₁.val) (hu2 : u ∈ t₂.val)
     (hua : u ≠ a) (hub : u ≠ b) (huc : u ≠ c) : H.sideOf t₁ = H.sideOf t₂ := by
-  obtain ⟨i₁, hi₁, _⟩ := H.exists_unique_triAt t₁.2.1 t₁.2.2 h1
-  obtain ⟨i₂, hi₂, _⟩ := H.exists_unique_triAt t₂.2.1 t₂.2.2 h2
+  obtain ⟨i₁, hi₁, _⟩ := H.exists_unique_triAt t₁.property.1 t₁.property.2 h1
+  obtain ⟨i₂, hi₂, _⟩ := H.exists_unique_triAt t₂.property.1 t₂.property.2 h2
   have ht₁ : t₁ = H.triCell i₁ := Subtype.ext hi₁; have ht₂ : t₂ = H.triCell i₂ := Subtype.ext hi₂
   subst ht₁ ht₂; rw [H.sideOf_triCell, H.sideOf_triCell]
   simp only [triCell, triAt, Finset.mem_insert, Finset.mem_singleton] at hu1 hu2
@@ -824,9 +826,10 @@ private lemma sideOf_eq_of_shared_noncut_edge (H : CornerHalfStar K a b c)
 private lemma ab_triangles (H : CornerHalfStar K a b c) :
     let t₀ := H.triCell ⟨0, H.hm0⟩
     let t₁ := H.triCell ⟨H.m - 1, by have := H.hm; omega⟩
-    ({a, b} : Finset ι) ⊆ t₀.1 ∧ ({a, b} : Finset ι) ⊆ t₁.1 ∧ t₀ ≠ t₁ ∧
+    ({a, b} : Finset ι) ⊆ t₀.val ∧ ({a, b} : Finset ι) ⊆ t₁.val ∧ t₀ ≠ t₁ ∧
       H.sideOf t₀ = false ∧ H.sideOf t₁ = true ∧
-      ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ t.1 → t = t₀ ∨ t = t₁ := by
+      ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ t.val →
+          t = t₀ ∨ t = t₁ := by
   have hm := H.hm; have hklo := H.hk_lo; have hkhi := H.hk_hi
   have hnext : PreAbstractSimplicialComplex.cycNext H.hm0 ⟨H.m - 1, by omega⟩ = ⟨0, H.hm0⟩ :=
     Fin.ext (by simp [Nat.sub_add_cancel (by omega : 1 ≤ H.m)])
@@ -836,7 +839,7 @@ private lemma ab_triangles (H : CornerHalfStar K a b c) :
       have hv := congrArg Fin.val (H.triAt_inj (congrArg Subtype.val heq)); dsimp only at hv; omega,
     by rw [H.sideOf_triCell]; exact decide_eq_false (by dsimp only; omega),
     by rw [H.sideOf_triCell]; exact decide_eq_true (by dsimp only; omega), fun t hsub ↦ ?_⟩
-  obtain ⟨i, hi, _⟩ := H.exists_unique_triAt t.2.1 t.2.2 (hsub (by simp))
+  obtain ⟨i, hi, _⟩ := H.exists_unique_triAt t.property.1 t.property.2 (hsub (by simp))
   have hbm : b ∈ H.triAt i := hi ▸ hsub (by simp)
   simp only [triAt, Finset.mem_insert, Finset.mem_singleton] at hbm
   rcases hbm.resolve_left (H.enum_zero ▸ H.enum_ne_a ⟨0, H.hm0⟩) with h | h
@@ -854,9 +857,10 @@ private lemma ab_triangles (H : CornerHalfStar K a b c) :
 private lemma ac_triangles (H : CornerHalfStar K a b c) :
     let t₀ := H.triCell ⟨H.k.val - 1, by have := H.hm; have := H.hk_hi; omega⟩
     let t₁ := H.triCell H.k
-    ({a, c} : Finset ι) ⊆ t₀.1 ∧ ({a, c} : Finset ι) ⊆ t₁.1 ∧ t₀ ≠ t₁ ∧
+    ({a, c} : Finset ι) ⊆ t₀.val ∧ ({a, c} : Finset ι) ⊆ t₁.val ∧ t₀ ≠ t₁ ∧
       H.sideOf t₀ = false ∧ H.sideOf t₁ = true ∧
-      ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, c} : Finset ι) ⊆ t.1 → t = t₀ ∨ t = t₁ := by
+      ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, c} : Finset ι) ⊆ t.val →
+          t = t₀ ∨ t = t₁ := by
   have hm := H.hm; have hklo := H.hk_lo; have hkhi := H.hk_hi
   have hnext : PreAbstractSimplicialComplex.cycNext H.hm0 ⟨H.k.val - 1, by omega⟩ = H.k :=
     Fin.ext (by simp [Nat.sub_add_cancel (by omega : 1 ≤ H.k.val), Nat.mod_eq_of_lt H.k.isLt])
@@ -866,7 +870,7 @@ private lemma ac_triangles (H : CornerHalfStar K a b c) :
       have hv := congrArg Fin.val (H.triAt_inj (congrArg Subtype.val heq)); dsimp only at hv; omega,
     by rw [H.sideOf_triCell]; exact decide_eq_false (by dsimp only; omega),
     by rw [H.sideOf_triCell]; exact decide_eq_true (by omega), fun t hsub ↦ ?_⟩
-  obtain ⟨i, hi, _⟩ := H.exists_unique_triAt t.2.1 t.2.2 (hsub (by simp))
+  obtain ⟨i, hi, _⟩ := H.exists_unique_triAt t.property.1 t.property.2 (hsub (by simp))
   have hcm : c ∈ H.triAt i := hi ▸ hsub (by simp)
   simp only [triAt, Finset.mem_insert, Finset.mem_singleton] at hcm
   rcases hcm.resolve_left (H.enum_k ▸ H.enum_ne_a H.k) with h | h
@@ -885,7 +889,7 @@ private lemma halfStar_wheel (H : CornerHalfStar K a b c) (s : Bool) :
     ∃ (r : ℕ) (hr : 3 ≤ r) (φ : Fin r → ι), Function.Injective φ ∧ (∀ i, φ i ≠ a) ∧
       ({φ ⟨0, by omega⟩, φ ⟨r - 1, by omega⟩} : Finset ι) = {b, c} ∧
       (∀ t : Finset ι,
-        ((∃ tc : {t : Finset ι // t ∈ K ∧ t.card = 3}, t = tc.1 ∧ a ∈ tc.1 ∧ H.sideOf tc = s) ∨
+        ((∃ tc : {t : Finset ι // t ∈ K ∧ t.card = 3}, t = tc.val ∧ a ∈ tc.val ∧ H.sideOf tc = s) ∨
           t = {a, b, c}) ↔
         ∃ i : Fin r, t = {a, φ i, φ (PreAbstractSimplicialComplex.cycNext (by omega) i)}) := by
   have hm := H.hm; have hklo := H.hk_lo; have hkhi := H.hk_hi
@@ -899,7 +903,7 @@ private lemma halfStar_wheel (H : CornerHalfStar K a b c) (s : Bool) :
     refine ⟨r, hr, φ, hφ_inj, fun i ↦ H.enum_ne_a _,
       by simp [φ, r, H.enum_zero, H.enum_k], fun t ↦ ⟨?_, ?_⟩⟩
     · rintro (⟨tc, rfl, ha, hside⟩ | rfl)
-      · obtain ⟨i, hi, _⟩ := H.exists_unique_triAt tc.2.1 tc.2.2 ha
+      · obtain ⟨i, hi, _⟩ := H.exists_unique_triAt tc.property.1 tc.property.2 ha
         have htc : tc = H.triCell i := Subtype.ext hi
         rw [htc, H.sideOf_triCell] at hside
         have hik : i.val < H.k.val := by have := of_decide_eq_false hside; omega
@@ -958,7 +962,7 @@ private lemma halfStar_wheel (H : CornerHalfStar K a b c) (s : Bool) :
         Fin.ext (by dsimp only [r]; omega), hφlast, Finset.pair_comm]
     refine ⟨r, hr, φ, H.enum_inj.comp hidx_inj, fun i ↦ H.enum_ne_a _, hends, fun t ↦ ⟨?_, ?_⟩⟩
     · rintro (⟨tc, rfl, ha, hside⟩ | rfl)
-      · obtain ⟨i, hi, _⟩ := H.exists_unique_triAt tc.2.1 tc.2.2 ha
+      · obtain ⟨i, hi, _⟩ := H.exists_unique_triAt tc.property.1 tc.property.2 ha
         have htc : tc = H.triCell i := Subtype.ext hi
         rw [htc, H.sideOf_triCell] at hside
         have hik : H.k.val ≤ i.val := of_decide_eq_true hside
@@ -1007,31 +1011,31 @@ theorem IsClosedSurfaceTriangulation.exists_nonfacialTriangle_halfStar [Decidabl
     {K : AbstractSimplicialComplex ι} (hK : K.IsClosedSurfaceTriangulation) {a b c : ι}
     (hnf : K.IsNonfacialTriangle a b c) :
     ∃ (side : {t : Finset ι // t ∈ K ∧ t.card = 3} → Bool),
-      (∀ t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}, a ∈ t₁.1 → a ∈ t₂.1 →
+      (∀ t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}, a ∈ t₁.val → a ∈ t₂.val →
         side t₁ = side t₂ →
         Relation.ReflTransGen
           (fun s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3} ↦
             ∃ u, u ≠ a ∧ u ≠ b ∧ u ≠ c ∧
-              ({a, u} : Finset ι) ⊆ s₁.1 ∧ ({a, u} : Finset ι) ⊆ s₂.1)
+              ({a, u} : Finset ι) ⊆ s₁.val ∧ ({a, u} : Finset ι) ⊆ s₂.val)
           t₁ t₂) ∧
       (∀ (t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}) (u : ι),
-        a ∈ t₁.1 → a ∈ t₂.1 → u ∈ t₁.1 → u ∈ t₂.1 → u ≠ a → u ≠ b → u ≠ c →
+        a ∈ t₁.val → a ∈ t₂.val → u ∈ t₁.val → u ∈ t₂.val → u ≠ a → u ≠ b → u ≠ c →
         side t₁ = side t₂) ∧
       (∃ t₀ t₁ : {t : Finset ι // t ∈ K ∧ t.card = 3},
-        ({a, b} : Finset ι) ⊆ t₀.1 ∧ ({a, b} : Finset ι) ⊆ t₁.1 ∧ t₀ ≠ t₁ ∧
+        ({a, b} : Finset ι) ⊆ t₀.val ∧ ({a, b} : Finset ι) ⊆ t₁.val ∧ t₀ ≠ t₁ ∧
         side t₀ = false ∧ side t₁ = true ∧
-        ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ t.1 →
+        ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ t.val →
           t = t₀ ∨ t = t₁) ∧
       (∃ t₀ t₁ : {t : Finset ι // t ∈ K ∧ t.card = 3},
-        ({a, c} : Finset ι) ⊆ t₀.1 ∧ ({a, c} : Finset ι) ⊆ t₁.1 ∧ t₀ ≠ t₁ ∧
+        ({a, c} : Finset ι) ⊆ t₀.val ∧ ({a, c} : Finset ι) ⊆ t₁.val ∧ t₀ ≠ t₁ ∧
         side t₀ = false ∧ side t₁ = true ∧
-        ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, c} : Finset ι) ⊆ t.1 →
+        ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, c} : Finset ι) ⊆ t.val →
           t = t₀ ∨ t = t₁) ∧
       (∀ s : Bool, ∃ (r : ℕ) (hr : 3 ≤ r) (φ : Fin r → ι),
         Function.Injective φ ∧ (∀ i, φ i ≠ a) ∧
         ({φ ⟨0, by omega⟩, φ ⟨r - 1, by omega⟩} : Finset ι) = {b, c} ∧
         ∀ t : Finset ι,
-          ((∃ tc : {t : Finset ι // t ∈ K ∧ t.card = 3}, t = tc.1 ∧ a ∈ tc.1 ∧ side tc = s) ∨
+          ((∃ tc : {t : Finset ι // t ∈ K ∧ t.card = 3}, t = tc.val ∧ a ∈ tc.val ∧ side tc = s) ∨
             t = {a, b, c}) ↔
           ∃ i : Fin r, t = {a, φ i, φ (PreAbstractSimplicialComplex.cycNext (by omega) i)}) := by
   obtain ⟨H⟩ := exists_cornerHalfStar hK hnf

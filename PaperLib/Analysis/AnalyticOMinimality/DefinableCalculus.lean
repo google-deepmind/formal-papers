@@ -1200,7 +1200,7 @@ theorem hasFDerivAt_of_continuousAt_partialDeriv {n : ℕ} {W : Set (Fin n → �
     (Finset.inf'_le gδ (Finset.mem_univ i.castSucc)).trans_eq (Fin.lastCases_castSucc i)
   filter_upwards [Metric.ball_mem_nhds (0 : Fin n → ℝ) hδ_pos] with h hh
   rw [Metric.mem_ball, dist_zero_right] at hh
-  let p : Fin (n + 1) → (Fin n → ℝ) := fun k j ↦ if j.1 < k.1 then x j + h j else x j
+  let p : Fin (n + 1) → (Fin n → ℝ) := fun k j ↦ if j.val < k.val then x j + h j else x j
   have hp0 : p 0 = x := by ext j; simp [p]
   have hpn : p (Fin.last n) = x + h := by
     ext j; simp [p, j.isLt]
@@ -1211,8 +1211,8 @@ theorem hasFDerivAt_of_continuousAt_partialDeriv {n : ℕ} {W : Set (Fin n → �
     by_cases hjk : j = k
     · subst hjk; simp [p]
     · simp only [p, Fin.val_succ, Fin.val_castSucc, Function.update_of_ne hjk]
-      have hiff : j.1 < k.1 + 1 ↔ j.1 < k.1 := by
-        have hne : j.1 ≠ k.1 := fun heq ↦ hjk (Fin.ext heq)
+      have hiff : j.val < k.val + 1 ↔ j.val < k.val := by
+        have hne : j.val ≠ k.val := fun heq ↦ hjk (Fin.ext heq)
         omega
       simp [hiff]
   have hstep_mvt : ∀ k : Fin n, ∃ q : Fin n → ℝ,

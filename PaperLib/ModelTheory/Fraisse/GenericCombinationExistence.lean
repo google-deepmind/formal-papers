@@ -38,6 +38,8 @@ relational signatures `L₁` and `L₂`:
 
 * M. Bodirsky and J. Greiner, "Complexity of combinations of qualitative constraint satisfaction
   problems", *Logical Methods in Computer Science* 16(1), 2020, Proposition 1.1.
+* Manuel Bodirsky, Johannes Greiner, Jakub Rydval, *Tractable Combinations of Temporal CSPs*,
+  arXiv:2012.05682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,12 +58,12 @@ private theorem factor_tuple_injective {X : Type*} {n : ℕ} (x : Fin n → X) :
   classical
   let s : Finset X := Finset.univ.image x
   let e : Fin s.card ≃ s := s.equivFin.symm
-  let a : Fin s.card → X := fun j => (e j).1
+  let a : Fin s.card → X := fun j => (e j).val
   let p : Fin n → Fin s.card :=
     fun i => e.symm ⟨x i, Finset.mem_image_of_mem x (Finset.mem_univ i)⟩
   refine ⟨s.card, p, a, ?_, ?_, ?_⟩
   · intro j
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).2
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).property
     refine ⟨i, ?_⟩
     dsimp [p]
     apply e.injective
@@ -83,11 +85,11 @@ private noncomputable def fgEquivRelationalOfInj {L : Language.{u₁, v₁}} [L.
   let codSub : L.Substructure N := Substructure.closure L (Set.range b)
   have hdom : (domSub : Set M) = Set.range a := Substructure.closure_eq_of_isRelational L _
   have hcod : (codSub : Set N) = Set.range b := Substructure.closure_eq_of_isRelational L _
-  have hidxA : ∀ x : domSub, ∃ i : Fin k, a i = x.1 := fun x => by
-    have hx : x.1 ∈ (domSub : Set M) := x.2
+  have hidxA : ∀ x : domSub, ∃ i : Fin k, a i = x.val := fun x => by
+    have hx : x.val ∈ (domSub : Set M) := x.property
     rwa [hdom] at hx
-  have hidxB : ∀ y : codSub, ∃ i : Fin k, b i = y.1 := fun y => by
-    have hy : y.1 ∈ (codSub : Set N) := y.2
+  have hidxB : ∀ y : codSub, ∃ i : Fin k, b i = y.val := fun y => by
+    have hy : y.val ∈ (codSub : Set N) := y.property
     rwa [hcod] at hy
   let toFun : domSub → codSub := fun x =>
     ⟨b (hidxA x).choose, by change _ ∈ (codSub : Set N); rw [hcod]; exact ⟨_, rfl⟩⟩
@@ -99,19 +101,19 @@ private noncomputable def fgEquivRelationalOfInj {L : Language.{u₁, v₁}} [L.
     left_inv := fun x => Subtype.ext <| by
       have h1 : (hidxB (toFun x)).choose = (hidxA x).choose :=
         hb (hidxB (toFun x)).choose_spec
-      change a (hidxB (toFun x)).choose = x.1
+      change a (hidxB (toFun x)).choose = x.val
       rw [h1]
       exact (hidxA x).choose_spec
     right_inv := fun y => Subtype.ext <| by
       have h1 : (hidxA (invFun y)).choose = (hidxB y).choose :=
         ha (hidxA (invFun y)).choose_spec
-      change b (hidxA (invFun y)).choose = y.1
+      change b (hidxA (invFun y)).choose = y.val
       rw [h1]
       exact (hidxB y).choose_spec
     map_fun' := fun f => isEmptyElim f
     map_rel' := fun {r} R xs => by
       change Structure.RelMap R (b ∘ fun c => (hidxA (xs c)).choose) ↔
-        Structure.RelMap R fun c => (xs c).1
+        Structure.RelMap R fun c => (xs c).val
       rw [hrel R fun c => (hidxA (xs c)).choose]
       refine iff_of_eq (congrArg (Structure.RelMap R) (funext fun c => ?_))
       exact (hidxA (xs c)).choose_spec
@@ -124,7 +126,7 @@ private theorem mem_fgEquivRelationalOfInj_dom {L : Language.{u₁, v₁}} [L.Is
     (hrel : ∀ {r : ℕ} (R : L.Relations r) (xs : Fin r → Fin k),
       Structure.RelMap R (b ∘ xs) ↔ Structure.RelMap R (a ∘ xs))
     {m : M} :
-    m ∈ (fgEquivRelationalOfInj a b ha hb hrel).1.dom ↔ m ∈ Set.range a := by
+    m ∈ (fgEquivRelationalOfInj a b ha hb hrel).val.dom ↔ m ∈ Set.range a := by
   rw [← SetLike.mem_coe]
   change m ∈ (Substructure.closure L (Set.range a) : Set M) ↔ m ∈ Set.range a
   rw [Substructure.closure_eq_of_isRelational L (Set.range a)]
@@ -136,8 +138,8 @@ private theorem fgEquivRelationalOfInj_apply {L : Language.{u₁, v₁}} [L.IsRe
     (hrel : ∀ {r : ℕ} (R : L.Relations r) (xs : Fin r → Fin k),
       Structure.RelMap R (b ∘ xs) ↔ Structure.RelMap R (a ∘ xs))
     (i : Fin k) :
-    ((fgEquivRelationalOfInj a b ha hb hrel).1.toEquiv
-      ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩).1 = b i := by
+    ((fgEquivRelationalOfInj a b ha hb hrel).val.toEquiv
+      ⟨a i, Substructure.subset_closure ⟨i, rfl⟩⟩).val = b i := by
   classical
   change b _ = b i
   congr 1
@@ -174,30 +176,31 @@ private noncomputable def finBijInsertPair {M₁ : Type w₁} {M₂ : Type w₂}
   cod := insert m₂ g.cod
   toEquiv := {
     toFun := fun x =>
-      if h : x.1 = m₁ then ⟨m₂, Finset.mem_insert_self m₂ g.cod⟩
-      else ⟨(g.toEquiv ⟨x.1, Finset.mem_of_mem_insert_of_ne x.2 h⟩).1,
-        Finset.mem_insert_of_mem (g.toEquiv _).2⟩
+      if h : x.val = m₁ then ⟨m₂, Finset.mem_insert_self m₂ g.cod⟩
+      else ⟨(g.toEquiv ⟨x.val, Finset.mem_of_mem_insert_of_ne x.property h⟩).val,
+        Finset.mem_insert_of_mem (g.toEquiv _).property⟩
     invFun := fun y =>
-      if h : y.1 = m₂ then ⟨m₁, Finset.mem_insert_self m₁ g.dom⟩
-      else ⟨(g.toEquiv.symm ⟨y.1, Finset.mem_of_mem_insert_of_ne y.2 h⟩).1,
-        Finset.mem_insert_of_mem (g.toEquiv.symm _).2⟩
+      if h : y.val = m₂ then ⟨m₁, Finset.mem_insert_self m₁ g.dom⟩
+      else ⟨(g.toEquiv.symm ⟨y.val, Finset.mem_of_mem_insert_of_ne y.property h⟩).val,
+        Finset.mem_insert_of_mem (g.toEquiv.symm _).property⟩
     left_inv := fun x => Subtype.ext <| by
-      by_cases hx : x.1 = m₁
+      by_cases hx : x.val = m₁
       · simp [hx]
-      · have hne : (g.toEquiv ⟨x.1, Finset.mem_of_mem_insert_of_ne x.2 hx⟩).1 ≠ m₂ :=
-          fun heq => hm₂ (heq ▸ (g.toEquiv _).2)
+      · have hne : (g.toEquiv ⟨x.val, Finset.mem_of_mem_insert_of_ne x.property hx⟩).val ≠ m₂ :=
+          fun heq => hm₂ (heq ▸ (g.toEquiv _).property)
         simp [hx, hne]
     right_inv := fun y => Subtype.ext <| by
-      by_cases hy : y.1 = m₂
+      by_cases hy : y.val = m₂
       · simp [hy]
-      · have hne : (g.toEquiv.symm ⟨y.1, Finset.mem_of_mem_insert_of_ne y.2 hy⟩).1 ≠ m₁ :=
-          fun heq => hm₁ (heq ▸ (g.toEquiv.symm _).2)
+      · have hne :
+            (g.toEquiv.symm ⟨y.val, Finset.mem_of_mem_insert_of_ne y.property hy⟩).val ≠ m₁ :=
+          fun heq => hm₁ (heq ▸ (g.toEquiv.symm _).property)
         simp [hy, hne]
   }
 
 private def FinBij.Le {M₁ : Type w₁} {M₂ : Type w₂} (g₁ g₂ : FinBij M₁ M₂) : Prop :=
   ∃ (hd : g₁.dom ⊆ g₂.dom) (_ : g₁.cod ⊆ g₂.cod),
-    ∀ (x : M₁) (hx : x ∈ g₁.dom), (g₂.toEquiv ⟨x, hd hx⟩).1 = (g₁.toEquiv ⟨x, hx⟩).1
+    ∀ (x : M₁) (hx : x ∈ g₁.dom), (g₂.toEquiv ⟨x, hd hx⟩).val = (g₁.toEquiv ⟨x, hx⟩).val
 
 private theorem FinBij.le_refl {M₁ : Type w₁} {M₂ : Type w₂} (g : FinBij M₁ M₂) : g.Le g :=
   ⟨Set.Subset.rfl, Set.Subset.rfl, fun _ _ => rfl⟩
@@ -213,7 +216,7 @@ private theorem finBijInsertPair_spec {M₁ : Type w₁} {M₂ : Type w₂} [Dec
     (hm₁ : m₁ ∉ g.dom) (hm₂ : m₂ ∉ g.cod) :
     g.Le (finBijInsertPair g hm₁ hm₂) ∧
       ((finBijInsertPair g hm₁ hm₂).toEquiv
-        ⟨m₁, Finset.mem_insert_self m₁ g.dom⟩).1 = m₂ := by
+        ⟨m₁, Finset.mem_insert_self m₁ g.dom⟩).val = m₂ := by
   refine ⟨⟨Finset.subset_insert _ _, Finset.subset_insert _ _, fun x hx => ?_⟩, ?_⟩
   · have hne : x ≠ m₁ := fun h => hm₁ (h ▸ hx)
     exact congrArg Subtype.val (dite_eq_right hne)
@@ -321,10 +324,10 @@ theorem exists_isGenericCombination_of_isPreservedByAllPermutations_left
     let sB : Finset M₂ := Finset.univ.image b
     let A : Set M₂ := (sA : Set M₂)
     let B : Set M₂ := (sB : Set M₂)
-    have hmemA : ∀ x : A, ∃ i : Fin k, a i = x.1 :=
-      fun x => Finset.mem_image.mp x.2 |>.imp fun _ h => h.2
-    have hmemB : ∀ y : B, ∃ i : Fin k, b i = y.1 :=
-      fun y => Finset.mem_image.mp y.2 |>.imp fun _ h => h.2
+    have hmemA : ∀ x : A, ∃ i : Fin k, a i = x.val :=
+      fun x => Finset.mem_image.mp x.property |>.imp fun _ h => h.2
+    have hmemB : ∀ y : B, ∃ i : Fin k, b i = y.val :=
+      fun y => Finset.mem_image.mp y.property |>.imp fun _ h => h.2
     let eFinFun : A → B :=
       fun x => ⟨b (hmemA x).choose, Finset.mem_image_of_mem b (Finset.mem_univ _)⟩
     let eFinInv : B → A :=
@@ -335,13 +338,13 @@ theorem exists_isGenericCombination_of_isPreservedByAllPermutations_left
         left_inv := fun x => Subtype.ext <| by
           have h1 : (hmemB (eFinFun x)).choose = (hmemA x).choose :=
             hb (hmemB (eFinFun x)).choose_spec
-          change a (hmemB (eFinFun x)).choose = x.1
+          change a (hmemB (eFinFun x)).choose = x.val
           rw [h1]
           exact (hmemA x).choose_spec
         right_inv := fun y => Subtype.ext <| by
           have h1 : (hmemA (eFinInv y)).choose = (hmemB y).choose :=
             ha (hmemA (eFinInv y)).choose_spec
-          change b (hmemA (eFinInv y)).choose = y.1
+          change b (hmemA (eFinInv y)).choose = y.val
           rw [h1]
           exact (hmemB y).choose_spec }
     have hinfA : Aᶜ.Infinite := sA.finite_toSet.infinite_compl
@@ -361,7 +364,7 @@ theorem exists_isGenericCombination_of_isPreservedByAllPermutations_left
     have hai : a i ∈ A := Finset.mem_image_of_mem a (Finset.mem_univ i)
     dsimp [σ]
     rw [_root_.Equiv.Set.sumCompl_symm_apply_of_mem hai]
-    change (eFin ⟨a i, hai⟩).1 = b i
+    change (eFin ⟨a i, hai⟩).val = b i
     exact congrArg b (ha (hmemA ⟨a i, hai⟩).choose_spec)
   · intro k a _
     ext x
@@ -446,7 +449,7 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
       let g' := finBijInsertList g (List.ofFn c)
       let hc_dom : ∀ i : Fin k, c i ∈ g'.dom := fun i =>
         (finBijInsertList_spec g (List.ofFn c)).2 (c i) (List.mem_ofFn.mpr ⟨i, rfl⟩)
-      let c₂ : Fin k → M₂ := fun i => (g'.toEquiv ⟨c i, hc_dom i⟩).1
+      let c₂ : Fin k → M₂ := fun i => (g'.toEquiv ⟨c i, hc_dom i⟩).val
       if hc : Function.Injective c ∧ u₁ ∉ Set.range c ∧ u₂ ∉ Set.range c₂ then
         let O₁ := {y : M₁ | ∃ h₁ : M₁ ≃[L₁] M₁, h₁ ∘ c = c ∧ h₁ u₁ = y}
         let O₂ := {z : M₂ | ∃ h₂ : M₂ ≃[L₂] M₂, h₂ ∘ c₂ = c₂ ∧ h₂ u₂ = z}
@@ -495,9 +498,9 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
     simp only [stepBij, s, Encodable.encodek]
     exact (finBijInsertCod_mem_and_le (chain s) m₂).1
   let πFun : M₁ → M₂ := fun x =>
-    ((chain (hdom_all x).choose).toEquiv ⟨x, (hdom_all x).choose_spec⟩).1
+    ((chain (hdom_all x).choose).toEquiv ⟨x, (hdom_all x).choose_spec⟩).val
   have hπ_agree : ∀ (s : ℕ) (x : M₁) (hx : x ∈ (chain s).dom),
-      πFun x = ((chain s).toEquiv ⟨x, hx⟩).1 := by
+      πFun x = ((chain s).toEquiv ⟨x, hx⟩).val := by
     intro s x hx
     dsimp [πFun]
     let s₀ := (hdom_all x).choose
@@ -505,29 +508,29 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
     · exact (hchain_le hle).2.2 x hx
     · exact ((hchain_le hle).2.2 x (hdom_all x).choose_spec).symm
   let πInv : M₂ → M₁ := fun y =>
-    ((chain (hcod_all y).choose).toEquiv.symm ⟨y, (hcod_all y).choose_spec⟩).1
+    ((chain (hcod_all y).choose).toEquiv.symm ⟨y, (hcod_all y).choose_spec⟩).val
   let π : M₁ ≃ M₂ := {
     toFun := πFun
     invFun := πInv
     left_inv := fun x => by
       let s := max (hdom_all x).choose (hcod_all (πFun x)).choose
       have hx : x ∈ (chain s).dom := (hchain_le (le_max_left _ _)).1 (hdom_all x).choose_spec
-      have hπx : πFun x = ((chain s).toEquiv ⟨x, hx⟩).1 := hπ_agree s x hx
+      have hπx : πFun x = ((chain s).toEquiv ⟨x, hx⟩).val := hπ_agree s x hx
       dsimp [πInv]
       let s₁ := (hcod_all (πFun x)).choose
       have hs₁ : s₁ ≤ s := le_max_right _ _
       set z := (chain s₁).toEquiv.symm ⟨πFun x, (hcod_all (πFun x)).choose_spec⟩
-      have hz_dom : z.1 ∈ (chain s).dom := (hchain_le hs₁).1 z.2
-      have hz_val : ((chain s).toEquiv ⟨z.1, hz_dom⟩).1 = πFun x := by
-        rw [(hchain_le hs₁).2.2 z.1 z.2]
+      have hz_dom : z.val ∈ (chain s).dom := (hchain_le hs₁).1 z.property
+      have hz_val : ((chain s).toEquiv ⟨z.val, hz_dom⟩).val = πFun x := by
+        rw [(hchain_le hs₁).2.2 z.val z.property]
         exact congrArg Subtype.val ((chain s₁).toEquiv.apply_symm_apply _)
       have hinj := (chain s).toEquiv.injective (Subtype.ext (hz_val.trans hπx))
       exact congrArg Subtype.val hinj
     right_inv := fun y => by
       let s₁ := (hcod_all y).choose
       set z := (chain s₁).toEquiv.symm ⟨y, (hcod_all y).choose_spec⟩
-      change πFun z.1 = y
-      rw [hπ_agree s₁ z.1 z.2]
+      change πFun z.val = y
+      rw [hπ_agree s₁ z.val z.property]
       exact congrArg Subtype.val ((chain s₁).toEquiv.apply_symm_apply _)
   }
   have hπ_ext : ∀ (k : ℕ) (c : Fin k → M₁) (u₁ : M₁) (u₂ : M₂),
@@ -539,7 +542,7 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
     let g' := finBijInsertList (chain s) (List.ofFn c)
     have hg'_dom : ∀ i : Fin k, c i ∈ g'.dom := fun i =>
       (finBijInsertList_spec (chain s) (List.ofFn c)).2 (c i) (List.mem_ofFn.mpr ⟨i, rfl⟩)
-    let c₂ : Fin k → M₂ := fun i => (g'.toEquiv ⟨c i, hg'_dom i⟩).1
+    let c₂ : Fin k → M₂ := fun i => (g'.toEquiv ⟨c i, hg'_dom i⟩).val
     have hstep_eq : chain (s + 1) = stepBij s (chain s) := rfl
     have hg'_le : g'.Le (chain (s + 1)) := by
       rw [hstep_eq]
@@ -710,7 +713,7 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
       let BF : Set ((L₁.sum L₂).FGEquiv M₁ M₁) :=
         {f | ∃ (k : ℕ) (u v : Fin k → M₁) (hb : RelBoth u v),
           f = fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)}
-      have hforth : ∀ f ∈ BF, ∀ m : M₁, ∃ g ∈ BF, m ∈ g.1.dom ∧ f ≤ g := by
+      have hforth : ∀ f ∈ BF, ∀ m : M₁, ∃ g ∈ BF, m ∈ g.val.dom ∧ f ≤ g := by
         rintro _ ⟨k, u, v, hb, rfl⟩ m
         by_cases hmem : m ∈ Set.range u
         · rcases hmem with ⟨i, rfl⟩
@@ -783,7 +786,7 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
             Substructure.subset_closure ⟨Fin.last k, hlast_u⟩, ?_⟩
           let fBase := fgEquivRelationalOfInj u v hu_inj hv_inj
             (hrelB ⟨hu_inj, hv_inj, ⟨g₁, hg₁⟩, ⟨g₂, hg₂⟩⟩)
-          have hdom_le : fBase.1.dom ≤ gFG.1.dom := by
+          have hdom_le : fBase.val.dom ≤ gFG.val.dom := by
             dsimp only [fBase, gFG, fgEquivRelationalOfInj]
             apply Substructure.closure_mono
             rintro _ ⟨i, rfl⟩
@@ -791,18 +794,18 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
             exact ⟨i.castSucc, hcs⟩
           refine ⟨hdom_le, ?_⟩
           ext x
-          have hx : x.1 ∈ Set.range u := (mem_fgEquivRelationalOfInj_dom ..).mp x.2
+          have hx : x.val ∈ Set.range u := (mem_fgEquivRelationalOfInj_dom ..).mp x.property
           rcases hx with ⟨i, hxi⟩
           have hcs_u : Fin.snoc (α := fun _ => M₁) u m i.castSucc = u i := by simp
-          have hs1 : (⟨x.1, hdom_le x.2⟩ : gFG.1.dom) =
+          have hs1 : (⟨x.val, hdom_le x.property⟩ : gFG.val.dom) =
               ⟨Fin.snoc (α := fun _ => M₁) u m i.castSucc,
                 Substructure.subset_closure ⟨i.castSucc, rfl⟩⟩ :=
             Subtype.ext (hxi.symm.trans hcs_u.symm)
           have hs2 : x = ⟨u i, Substructure.subset_closure ⟨i, rfl⟩⟩ := Subtype.ext hxi.symm
-          change (gFG.1.toEquiv ⟨x.1, hdom_le x.2⟩).1 = (fBase.1.toEquiv x).1
+          change (gFG.val.toEquiv ⟨x.val, hdom_le x.property⟩).val = (fBase.val.toEquiv x).val
           rw [hs1, hs2, fgEquivRelationalOfInj_apply, fgEquivRelationalOfInj_apply]
           simp
-      have hback : ∀ f ∈ BF, ∀ m' : M₁, ∃ g ∈ BF, m' ∈ g.1.cod ∧ f ≤ g := by
+      have hback : ∀ f ∈ BF, ∀ m' : M₁, ∃ g ∈ BF, m' ∈ g.val.cod ∧ f ≤ g := by
         rintro _ ⟨k, u, v, hb, rfl⟩ m'
         have hb_symm : RelBoth v u := by
           rcases hb with ⟨hu_inj, hv_inj, ⟨g₁, rfl⟩, ⟨g₂, hg₂⟩⟩
@@ -826,42 +829,42 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
           rw [← hi]
           exact g₂.symm_apply_apply (v' i)
         let gFwd := fgEquivRelationalOfInj u' v' hb'_symm.1 hb'_symm.2.1 (hrelB hb'_symm)
-        have hsymm_eq : gFwd.1 = gRev.1.symm := by
+        have hsymm_eq : gFwd.val = gRev.val.symm := by
           apply PartialEquiv.ext
           · intro x hx
             have hx' : x ∈ Set.range u' := (mem_fgEquivRelationalOfInj_dom ..).mp hx
             rcases hx' with ⟨i, rfl⟩
-            have hs1 : (⟨u' i, hx⟩ : gFwd.1.dom) =
+            have hs1 : (⟨u' i, hx⟩ : gFwd.val.dom) =
                 ⟨u' i, Substructure.subset_closure ⟨i, rfl⟩⟩ := rfl
-            change (gFwd.1.toEquiv ⟨u' i, hx⟩).1 = (gRev.1.toEquiv.symm ⟨u' i, hx⟩).1
+            change (gFwd.val.toEquiv ⟨u' i, hx⟩).val = (gRev.val.toEquiv.symm ⟨u' i, hx⟩).val
             rw [hs1, fgEquivRelationalOfInj_apply]
             have hrev := fgEquivRelationalOfInj_apply v' u' hb'.1 hb'.2.1 (hrelB hb') i
-            have hrev_sub : gRev.1.toEquiv ⟨v' i, Substructure.subset_closure ⟨i, rfl⟩⟩ =
+            have hrev_sub : gRev.val.toEquiv ⟨v' i, Substructure.subset_closure ⟨i, rfl⟩⟩ =
                 ⟨u' i, hx⟩ := Subtype.ext hrev
             rw [← hrev_sub, Language.Equiv.symm_apply_apply]
           · dsimp only [gFwd, gRev, fgEquivRelationalOfInj]; rfl
-        have hsymm_base : (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).1 =
-            (fgEquivRelationalOfInj v u hb_symm.1 hb_symm.2.1 (hrelB hb_symm)).1.symm := by
+        have hsymm_base : (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).val =
+            (fgEquivRelationalOfInj v u hb_symm.1 hb_symm.2.1 (hrelB hb_symm)).val.symm := by
           apply PartialEquiv.ext
           · intro x hx
             have hx' : x ∈ Set.range u := (mem_fgEquivRelationalOfInj_dom ..).mp hx
             rcases hx' with ⟨i, rfl⟩
-            have hs1 : (⟨u i, hx⟩ : (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).1.dom) =
+            have hs1 : (⟨u i, hx⟩ : (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).val.dom) =
                 ⟨u i, Substructure.subset_closure ⟨i, rfl⟩⟩ := rfl
-            change ((fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).1.toEquiv ⟨u i, hx⟩).1 =
+            change ((fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).val.toEquiv ⟨u i, hx⟩).val =
               ((fgEquivRelationalOfInj v u hb_symm.1 hb_symm.2.1
-                (hrelB hb_symm)).1.toEquiv.symm ⟨u i, hx⟩).1
+                (hrelB hb_symm)).val.toEquiv.symm ⟨u i, hx⟩).val
             rw [hs1, fgEquivRelationalOfInj_apply]
             have hrev := fgEquivRelationalOfInj_apply v u hb_symm.1 hb_symm.2.1 (hrelB hb_symm) i
             have hrev_sub : (fgEquivRelationalOfInj v u hb_symm.1 hb_symm.2.1
-                (hrelB hb_symm)).1.toEquiv ⟨v i, Substructure.subset_closure ⟨i, rfl⟩⟩ =
+                (hrelB hb_symm)).val.toEquiv ⟨v i, Substructure.subset_closure ⟨i, rfl⟩⟩ =
                 ⟨u i, hx⟩ := Subtype.ext hrev
             rw [← hrev_sub, Language.Equiv.symm_apply_apply]
           · dsimp only [fgEquivRelationalOfInj]; rfl
         refine ⟨gFwd, ⟨k', u', v', hb'_symm, rfl⟩, ?_, ?_⟩
         · rw [hsymm_eq]
           exact hm'_dom
-        · change (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).1 ≤ gFwd.1
+        · change (fgEquivRelationalOfInj u v hb.1 hb.2.1 (hrelB hb)).val ≤ gFwd.val
           rw [hsymm_base, hsymm_eq]
           exact PartialEquiv.symm_le_symm hle
       have hb₀ : RelBoth a₀ x₀ := ⟨ha₀, hx₀_inj, hx₁, hx₂⟩
@@ -876,7 +879,7 @@ theorem exists_isGenericCombination_of_hasNoAlgebraicity
             (Substructure.inclusion hdom_le)))
           ⟨a₀ i, Substructure.subset_closure ⟨i, rfl⟩⟩ = e (a₀ i) := rfl
       have hrhs : ((Substructure.subtype _).comp
-          (fgEquivRelationalOfInj a₀ x₀ hb₀.1 hb₀.2.1 (hrelB hb₀)).1.toEquiv.toEmbedding)
+          (fgEquivRelationalOfInj a₀ x₀ hb₀.1 hb₀.2.1 (hrelB hb₀)).val.toEquiv.toEmbedding)
           ⟨a₀ i, Substructure.subset_closure ⟨i, rfl⟩⟩ = x₀ i :=
         fgEquivRelationalOfInj_apply a₀ x₀ hb₀.1 hb₀.2.1 (hrelB hb₀) i
       exact hlhs.symm.trans (happ.trans hrhs)
@@ -954,7 +957,7 @@ private theorem not_isPreservedByAllPermutations_exists_two_stabilizer_orbits
     exact hnot_orb ⟨Language.Equiv.refl L M, Subsingleton.elim _ _⟩
   | succ k =>
     let seq : Fin (k + 2) → (Fin (k + 1) → M) :=
-      fun s i => if i.1 < s.1 then w' i else u' i
+      fun s i => if i.val < s.val then w' i else u' i
     have hseq_inj : ∀ s : Fin (k + 2), Function.Injective (seq s) := by
       intro s i j hij
       dsimp [seq] at hij
@@ -985,7 +988,7 @@ private theorem not_isPreservedByAllPermutations_exists_two_stabilizer_orbits
       have hlast := hall_s (k + 1) le_rfl
       have h0_eq : seq 0 = u' := funext fun i => by simp [seq]
       have hlast_eq : seq ⟨k + 1, Nat.lt_succ_self _⟩ = w' :=
-        funext fun i => by simp [seq, i.2]
+        funext fun i => by simp [seq, i.isLt]
       rw [h0_eq, hlast_eq] at hlast
       exact hnot_orb hlast
     obtain ⟨j, hj⟩ := hex_idx
@@ -999,11 +1002,11 @@ private theorem not_isPreservedByAllPermutations_exists_two_stabilizer_orbits
     have hrest_eq : ∀ i : Fin k, seq j.succ (j.succAbove i) = b i := by
       intro i
       dsimp [seq, b]
-      by_cases hlt : (j.succAbove i).1 < j.1
-      · have hlt' : (j.succAbove i).1 < j.1 + 1 := Nat.lt_succ_of_lt hlt
+      by_cases hlt : (j.succAbove i).val < j.val
+      · have hlt' : (j.succAbove i).val < j.val + 1 := Nat.lt_succ_of_lt hlt
         simp only [hlt', hlt, ↓reduceIte]
-      · have hne_j : (j.succAbove i).1 ≠ j.1 := fun h => Fin.succAbove_ne j i (Fin.ext h)
-        have hnlt1 : ¬((j.succAbove i).1 < j.1 + 1) := by omega
+      · have hne_j : (j.succAbove i).val ≠ j.val := fun h => Fin.succAbove_ne j i (Fin.ext h)
+        have hnlt1 : ¬((j.succAbove i).val < j.val + 1) := by omega
         simp only [hnlt1, hlt, ↓reduceIte]
     refine ⟨k, b, y₁, y₂, hb_inj, ?_, ?_, ?_⟩
     · rintro ⟨i, hi⟩
@@ -1127,17 +1130,17 @@ private theorem no_genericCombination_of_algebraic_and_not_perm
   obtain ⟨kB, b₀, y₁, y₂, hb₀_inj, hy₁b, hy₂b, hny₁₂⟩ :=
     @not_isPreservedByAllPermutations_exists_two_stabilizer_orbits L_B _ M sB _ hnot_permB
   let eB : Fin B.card ≃ B := B.equivFin.symm
-  let c₀ : Fin B.card → M := fun i => (eB i).1
+  let c₀ : Fin B.card → M := fun i => (eB i).val
   have hc₀_inj : Function.Injective c₀ := fun i j hij => eB.injective (Subtype.ext hij)
   have hext_tuple : ∀ {m : ℕ} (N : ℕ) (hle : m ≤ N) (u : Fin m → M)
       (hu : Function.Injective u) (forbid : Finset M),
       ∃ u' : Fin N → M, Function.Injective u' ∧ u' ∘ Fin.castLE hle = u ∧
-        ∀ j : Fin N, m ≤ j.1 → u' j ∉ forbid := by
+        ∀ j : Fin N, m ≤ j.val → u' j ∉ forbid := by
     intro m N hle
     induction N, hle using Nat.le_induction with
     | base =>
       intro u hu _
-      exact ⟨u, hu, rfl, fun j hj => absurd j.2 (not_lt_of_ge hj)⟩
+      exact ⟨u, hu, rfl, fun j hj => absurd j.isLt (not_lt_of_ge hj)⟩
     | succ N hle ih =>
       intro u hu forbid
       obtain ⟨u₁, hu₁_inj, hu₁_eq, hu₁_disj⟩ := ih u hu forbid
@@ -1171,28 +1174,28 @@ private theorem no_genericCombination_of_algebraic_and_not_perm
     rintro ⟨j, hj⟩
     have hgj : gA₀ (cPad j) = p j := congrFun hgA₀ j
     have heq : cPad j = a₀ := gA₀.injective (hgj.trans hj)
-    by_cases hlt : j.1 < B.card
-    · have hj' : cPad j = c₀ ⟨j.1, hlt⟩ := congrFun hcPad_eq ⟨j.1, hlt⟩
+    by_cases hlt : j.val < B.card
+    · have hj' : cPad j = c₀ ⟨j.val, hlt⟩ := congrFun hcPad_eq ⟨j.val, hlt⟩
       rw [hj'] at heq
-      exact ha₀B (heq ▸ (eB ⟨j.1, hlt⟩).2)
+      exact ha₀B (heq ▸ (eB ⟨j.val, hlt⟩).property)
     · exact hcPad_avoid j (not_lt.mp hlt) (heq ▸ Finset.mem_insert_self a₀ B)
   have hz₁_not_p : z₁ ∉ Set.range p := by
     rintro ⟨j, hj⟩
     have hgj : gB₀ (bPad j) = p j := congrFun hgB₀ j
     have heq : bPad j = y₁ := gB₀.injective (hgj.trans hj)
-    by_cases hlt : j.1 < kB
-    · have hj' : bPad j = b₀ ⟨j.1, hlt⟩ := congrFun hbPad_eq ⟨j.1, hlt⟩
+    by_cases hlt : j.val < kB
+    · have hj' : bPad j = b₀ ⟨j.val, hlt⟩ := congrFun hbPad_eq ⟨j.val, hlt⟩
       rw [hj'] at heq
-      exact hy₁b ⟨⟨j.1, hlt⟩, heq⟩
+      exact hy₁b ⟨⟨j.val, hlt⟩, heq⟩
     · exact hbPad_avoid j (not_lt.mp hlt) (heq ▸ Finset.mem_union_left _ (by simp))
   have hz₂_not_p : z₂ ∉ Set.range p := by
     rintro ⟨j, hj⟩
     have hgj : gB₀ (bPad j) = p j := congrFun hgB₀ j
     have heq : bPad j = y₂ := gB₀.injective (hgj.trans hj)
-    by_cases hlt : j.1 < kB
-    · have hj' : bPad j = b₀ ⟨j.1, hlt⟩ := congrFun hbPad_eq ⟨j.1, hlt⟩
+    by_cases hlt : j.val < kB
+    · have hj' : bPad j = b₀ ⟨j.val, hlt⟩ := congrFun hbPad_eq ⟨j.val, hlt⟩
       rw [hj'] at heq
-      exact hy₂b ⟨⟨j.1, hlt⟩, heq⟩
+      exact hy₂b ⟨⟨j.val, hlt⟩, heq⟩
     · exact hbPad_avoid j (not_lt.mp hlt) (heq ▸ Finset.mem_union_left _ (by simp))
   let O₁ : Set M :=
     {x : M | ∃ g : @Language.Equiv L_A M M sA sA, g ∘ p = p ∧ g a = x}
@@ -1249,20 +1252,20 @@ private theorem no_genericCombination_of_algebraic_and_not_perm
   let O₁Fin : Finset M := hO₁_fin.toFinset
   let r : ℕ := O₁Fin.card
   let eO₁ : Fin r ≃ O₁Fin := O₁Fin.equivFin.symm
-  let u₁ : Fin r → M := fun i => (eO₁ i).1
+  let u₁ : Fin r → M := fun i => (eO₁ i).val
   have hu₁_inj : Function.Injective u₁ := fun i j hij => eO₁.injective (Subtype.ext hij)
   have hu₁_disj : ∀ i, u₁ i ∉ Set.range p := by
     intro i ⟨j, hj⟩
-    have hmem : u₁ i ∈ O₁ := hO₁_fin.mem_toFinset.mp (eO₁ i).2
+    have hmem : u₁ i ∈ O₁ := hO₁_fin.mem_toFinset.mp (eO₁ i).property
     rcases hmem with ⟨g, hgp, hga⟩
     have h1 : g (p j) = p j := congrFun hgp j
     exact ha_not_p ⟨j, g.injective (h1.trans (hj.trans hga.symm))⟩
   have : Infinite ((Set.range p)ᶜ \ orbB z : Set M) := hcompl_inf.to_subtype
   let natEmb := Infinite.natEmbedding ((Set.range p)ᶜ \ orbB z : Set M)
-  let u₂ : Fin r → M := fun i => (natEmb i.1).1
+  let u₂ : Fin r → M := fun i => (natEmb i.val).val
   have hu₂_inj : Function.Injective u₂ :=
     fun i j hij => Fin.ext (natEmb.injective (Subtype.ext hij))
-  have hu₂_disj : ∀ i, u₂ i ∉ Set.range p := fun i => (natEmb i.1).2.1
+  have hu₂_disj : ∀ i, u₂ i ∉ Set.range p := fun i => (natEmb i.val).property.1
   obtain ⟨g₁, g₂, hg₁p, hg₂p, hg12⟩ :=
     hgenAB.exists_orbit_inter_over_params p u₁ u₂ hu₁_disj hu₂_disj
       (fun i j => ⟨fun h => hu₂_inj.eq_iff.mpr (hu₁_inj h),
@@ -1312,7 +1315,7 @@ private theorem no_genericCombination_of_algebraic_and_not_perm
       rw [g₂B.apply_symm_apply, hhp_j, hgp_j]
     · change g₂B.symm (h₂ z) = u₂ i₀
       rw [hx_eq, ← hx_u₂, g₂B.symm_apply_apply]
-  exact (natEmb i₀.1).2.2 hu₂_in_orbB
+  exact (natEmb i₀.val).property.2 hu₂_in_orbB
 
 private theorem isPreservedByAllPermutations_of_equiv {L : Language.{u₁, v₁}}
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N] (e : N ≃[L] M)
@@ -1332,7 +1335,7 @@ private theorem hasNoAlgebraicity_of_equiv {L : Language.{u₁, v₁}}
     rw [Set.Definable₁, Set.definable_iff_exists_formula_sum] at hdef ⊢
     obtain ⟨φ, hφ⟩ := hdef
     let mapB : (B : Set M) ⊕ Fin 1 → (B' : Set N) ⊕ Fin 1 :=
-      Sum.map (fun b => ⟨e.symm b.1, Finset.mem_map.mpr ⟨b.1, b.2, rfl⟩⟩) id
+      Sum.map (fun b => ⟨e.symm b.val, Finset.mem_map.mpr ⟨b.val, b.property, rfl⟩⟩) id
     refine ⟨φ.relabel mapB, ?_⟩
     ext x
     have hx : (![e (x 0)] : Fin 1 → M) ∈ {y : Fin 1 → M | y 0 ∈ S'} ↔ e (x 0) ∈ S' := Iff.rfl

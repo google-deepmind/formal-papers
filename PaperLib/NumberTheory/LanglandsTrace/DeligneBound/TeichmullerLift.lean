@@ -69,7 +69,7 @@ def teichMaxIdeal : Ideal (padicValSubring p) where
     change ‖(c : ℂ_[p]) * (x : ℂ_[p])‖ < 1
     rw [norm_mul]
     calc ‖(c : ℂ_[p])‖ * ‖(x : ℂ_[p])‖ ≤ 1 * ‖(x : ℂ_[p])‖ :=
-          mul_le_mul_of_nonneg_right c.2 (norm_nonneg _)
+          mul_le_mul_of_nonneg_right c.property (norm_nonneg _)
       _ = ‖(x : ℂ_[p])‖ := one_mul _
       _ < 1 := hx
 
@@ -80,7 +80,7 @@ instance instIsMaximalTeichMaxIdeal : (teichMaxIdeal p).IsMaximal := by
   rw [Ideal.isMaximal_iff]
   refine ⟨fun h1 => by simp [mem_teichMaxIdeal] at h1, fun I x hI hx hxI => ?_⟩
   have hnorm_ge : 1 ≤ ‖(x : ℂ_[p])‖ := not_lt.mp hx
-  have hnorm_eq : ‖(x : ℂ_[p])‖ = 1 := le_antisymm x.2 hnorm_ge
+  have hnorm_eq : ‖(x : ℂ_[p])‖ = 1 := le_antisymm x.property hnorm_ge
   have hx_ne : (x : ℂ_[p]) ≠ 0 := by rw [← norm_ne_zero_iff, hnorm_eq]; exact one_ne_zero
   let y : padicValSubring p :=
     ⟨(x : ℂ_[p])⁻¹, by rw [mem_padicValSubring, norm_inv, hnorm_eq, inv_one]⟩
@@ -171,7 +171,8 @@ private lemma norm_le_one_of_monic_root {Q : Polynomial (padicValSubring p)} (hQ
       · have hilt : i < n := Finset.mem_range.mp hi
         rw [norm_mul, norm_pow]
         calc ‖((Q.coeff i : padicValSubring p) : ℂ_[p])‖ * ‖α‖ ^ i
-            ≤ 1 * ‖α‖ ^ i := mul_le_mul_of_nonneg_right (Q.coeff i).2 (pow_nonneg (norm_nonneg _) _)
+            ≤ 1 * ‖α‖ ^ i :=
+                mul_le_mul_of_nonneg_right (Q.coeff i).property (pow_nonneg (norm_nonneg _) _)
           _ = ‖α‖ ^ i := one_mul _
           _ ≤ ‖α‖ ^ (n - 1) := pow_le_pow_right₀ hgt.le (by omega)
       · exact pow_lt_pow_right₀ hgt (by omega)
@@ -398,14 +399,14 @@ theorem exists_unique_teichmuller_lift {D : ℕ} (hD : 1 ≤ D) (y : PadicResidu
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_padicComplex (p := p) hN_pos
   let liftVal : Option (Fin N) → ℂ_[p]
     | none => 0
-    | some t => ζ ^ t.1
+    | some t => ζ ^ t.val
   have hlift_pow : ∀ o : Option (Fin N), (liftVal o) ^ (p ^ D) = liftVal o := fun o => by
     cases o with
     | none => exact zero_pow (Nat.pow_pos hp.pos).ne'
     | some t =>
       simp only [liftVal]
       have hN1 : p ^ D = N + 1 := by omega
-      rw [hN1, pow_succ, ← pow_mul, mul_comm t.1 N, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
+      rw [hN1, pow_succ, ← pow_mul, mul_comm t.val N, pow_mul, hζ.pow_eq_one, one_pow, one_mul]
   have hlift_norm : ∀ o : Option (Fin N), ‖liftVal o‖ ≤ 1 := fun o =>
     norm_le_one_of_pow_eq_self hD (hlift_pow o)
   let redVal : Option (Fin N) → PadicResidueField p := fun o =>
@@ -421,13 +422,13 @@ theorem exists_unique_teichmuller_lift {D : ℕ} (hD : 1 ≤ D) (y : PadicResidu
       | none => rfl
       | some t₂ =>
         exfalso
-        have hζ0 : ζ ^ t₂.1 ≠ 0 := pow_ne_zero _ (hζ.ne_zero (by omega))
+        have hζ0 : ζ ^ t₂.val ≠ 0 := pow_ne_zero _ (hζ.ne_zero (by omega))
         exact hζ0 heq.symm
     | some t₁ =>
       cases o₂ with
       | none =>
         exfalso
-        have hζ0 : ζ ^ t₁.1 ≠ 0 := pow_ne_zero _ (hζ.ne_zero (by omega))
+        have hζ0 : ζ ^ t₁.val ≠ 0 := pow_ne_zero _ (hζ.ne_zero (by omega))
         exact hζ0 heq
       | some t₂ =>
         congr 1
@@ -465,8 +466,8 @@ theorem exists_unique_teichmuller_lift {D : ℕ} (hD : 1 ≤ D) (y : PadicResidu
   obtain ⟨o, _, ho⟩ := Finset.mem_image.mp hy_mem
   refine ⟨liftVal o, ⟨hlift_pow o, fun _ => ho⟩, fun x' ⟨hx'_pow, hx'_red⟩ => ?_⟩
   have hsub : ‖x' - liftVal o‖ < 1 := by
-    change ‖(⟨x', norm_le_one_of_pow_eq_self hD hx'_pow⟩ : padicValSubring p).1 -
-      (⟨liftVal o, hlift_norm o⟩ : padicValSubring p).1‖ < 1
+    change ‖(⟨x', norm_le_one_of_pow_eq_self hD hx'_pow⟩ : padicValSubring p).val -
+      (⟨liftVal o, hlift_norm o⟩ : padicValSubring p).val‖ < 1
     rw [← padicRed_eq_iff p, hx'_red (norm_le_one_of_pow_eq_self hD hx'_pow)]
     exact ho.symm
   exact eq_of_pow_eq_self_of_norm_sub_lt_one hD hx'_pow (hlift_pow o) hsub
@@ -481,7 +482,7 @@ theorem exists_pow_eq_self_algClosure (a : AlgebraicClosure (ZMod p)) :
   let _ : Fintype S := Fintype.ofFinite S
   let _ : CharP S p := (RingHom.charP_iff_charP S.val.toRingHom p).mpr inferInstance
   obtain ⟨D, hcard⟩ := FiniteField.card S p
-  refine ⟨D.1, D.2, ?_⟩
+  refine ⟨D.val, D.property, ?_⟩
   let aS : S := ⟨a, IntermediateField.subset_adjoin (ZMod p) _ (Set.mem_singleton a)⟩
   have haS : aS ^ (Fintype.card S) = aS := FiniteField.pow_card aS
   rw [hcard.2] at haS
@@ -539,8 +540,8 @@ lemma teichLift_pow_eq_self {a : AlgebraicClosure (ZMod p)} {D : ℕ} (hD : 1 �
   have hx1_mul : x₁ ^ (p ^ (D0 * D)) = x₁ := by
     rw [mul_comm, pow_mul]; exact pow_eq_self_of_dvd hx₁_pow D0 hD0_1
   have hsub : ‖teichLift p a - x₁‖ < 1 := by
-    change ‖(⟨teichLift p a, norm_le_one_of_pow_eq_self hD0_1 hspec0.1.1⟩ : padicValSubring p).1 -
-      (⟨x₁, norm_le_one_of_pow_eq_self hD hx₁_pow⟩ : padicValSubring p).1‖ < 1
+    change ‖(⟨teichLift p a, norm_le_one_of_pow_eq_self hD0_1 hspec0.1.1⟩ : padicValSubring p).val -
+      (⟨x₁, norm_le_one_of_pow_eq_self hD hx₁_pow⟩ : padicValSubring p).val‖ < 1
     rw [← padicRed_eq_iff p, hspec0.1.2 _, hx₁_red _]
   have heq : teichLift p a = x₁ :=
     eq_of_pow_eq_self_of_norm_sub_lt_one hDD hx0_mul hx1_mul hsub
@@ -570,8 +571,8 @@ lemma padicRed_teichLift (a : AlgebraicClosure (ZMod p)) :
   have h0 : (0 : AlgebraicClosure (ZMod p)) ^ (p ^ 1) = 0 := zero_pow (Nat.pow_pos hp.pos).ne'
   have hpow : (teichLift p 0) ^ (p ^ 1) = teichLift p 0 := teichLift_pow_eq_self le_rfl h0
   have hsub : ‖teichLift p 0 - 0‖ < 1 := by
-    change ‖(⟨teichLift p 0, norm_teichLift_le_one 0⟩ : padicValSubring p).1 -
-      (0 : padicValSubring p).1‖ < 1
+    change ‖(⟨teichLift p 0, norm_teichLift_le_one 0⟩ : padicValSubring p).val -
+      (0 : padicValSubring p).val‖ < 1
     rw [← padicRed_eq_iff p, padicRed_teichLift, map_zero, map_zero]
   exact eq_of_pow_eq_self_of_norm_sub_lt_one le_rfl hpow (zero_pow (Nat.pow_pos hp.pos).ne') hsub
 
@@ -579,8 +580,8 @@ lemma padicRed_teichLift (a : AlgebraicClosure (ZMod p)) :
   have h1 : (1 : AlgebraicClosure (ZMod p)) ^ (p ^ 1) = 1 := one_pow _
   have hpow : (teichLift p 1) ^ (p ^ 1) = teichLift p 1 := teichLift_pow_eq_self le_rfl h1
   have hsub : ‖teichLift p 1 - 1‖ < 1 := by
-    change ‖(⟨teichLift p 1, norm_teichLift_le_one 1⟩ : padicValSubring p).1 -
-      (1 : padicValSubring p).1‖ < 1
+    change ‖(⟨teichLift p 1, norm_teichLift_le_one 1⟩ : padicValSubring p).val -
+      (1 : padicValSubring p).val‖ < 1
     rw [← padicRed_eq_iff p, padicRed_teichLift, map_one, map_one]
   exact eq_of_pow_eq_self_of_norm_sub_lt_one le_rfl hpow (one_pow _) hsub
 
@@ -599,9 +600,9 @@ lemma teichLift_mul (a b : AlgebraicClosure (ZMod p)) :
       teichLift p a * teichLift p b := by
     rw [mul_pow, teichLift_pow_eq_self hD ha', teichLift_pow_eq_self hD hb']
   have hsub : ‖teichLift p (a * b) - teichLift p a * teichLift p b‖ < 1 := by
-    change ‖(⟨teichLift p (a * b), norm_teichLift_le_one (a * b)⟩ : padicValSubring p).1 -
+    change ‖(⟨teichLift p (a * b), norm_teichLift_le_one (a * b)⟩ : padicValSubring p).val -
       (⟨teichLift p a, norm_teichLift_le_one a⟩ *
-        ⟨teichLift p b, norm_teichLift_le_one b⟩ : padicValSubring p).1‖ < 1
+        ⟨teichLift p b, norm_teichLift_le_one b⟩ : padicValSubring p).val‖ < 1
     rw [← padicRed_eq_iff p, map_mul, padicRed_teichLift, padicRed_teichLift,
       padicRed_teichLift, map_mul]
   exact eq_of_pow_eq_self_of_norm_sub_lt_one hD hpow_lhs hpow_rhs hsub
@@ -709,15 +710,15 @@ Teichmüller trace `∑_{j < d * m} (teichLift p x)^{p^j}` agrees with `(fqTrace
 within `(p : ℝ)⁻¹`. -/
 theorem norm_sum_pow_teichLift_sub_fqTrace_le {d m : ℕ} (hd : 1 ≤ d) (hm : 1 ≤ m)
     (x : FqSubfield p d m) :
-    ‖(∑ j ∈ Finset.range (d * m), (teichLift p x.1) ^ (p ^ j)) -
+    ‖(∑ j ∈ Finset.range (d * m), (teichLift p x.val) ^ (p ^ j)) -
         (((fqTrace p d m x).val : ℕ) : ℂ_[p])‖ ≤ (p : ℝ)⁻¹ := by
   have hp : p.Prime := Fact.out
   set D := d * m
   have hD : 1 ≤ D := Nat.mul_pos hd hm
-  set t := teichLift p x.1
-  have hx_pow : x.1 ^ (p ^ D) = x.1 := (mem_fqSubfield_of_pos hd hm).mp x.2
+  set t := teichLift p x.val
+  have hx_pow : x.val ^ (p ^ D) = x.val := (mem_fqSubfield_of_pos hd hm).mp x.property
   have ht_pow : t ^ (p ^ D) = t := teichLift_pow_eq_self hD hx_pow
-  have ht_le : ‖t‖ ≤ 1 := norm_teichLift_le_one x.1
+  have ht_le : ‖t‖ ≤ 1 := norm_teichLift_le_one x.val
   set S : ℂ_[p] := ∑ j ∈ Finset.range D, t ^ (p ^ j)
   set r₀ : ℕ := (fqTrace p d m x).val
   have hS_le : ‖S‖ ≤ 1 :=
@@ -727,7 +728,7 @@ theorem norm_sum_pow_teichLift_sub_fqTrace_le {d m : ℕ} (hd : 1 ≤ d) (hm : 1
   have hδ_lt : ‖S - (r₀ : ℂ_[p])‖ < 1 := by
     rw [← padicRed_eq_iff p ⟨S, hS_le⟩ ⟨(r₀ : ℂ_[p]), norm_natCast_padicComplex_le_one p r₀⟩]
     have hred_S : padicRed p ⟨S, hS_le⟩ =
-        ∑ j ∈ Finset.range D, (padicResidueLift p x.1) ^ (p ^ j) := by
+        ∑ j ∈ Finset.range D, (padicResidueLift p x.val) ^ (p ^ j) := by
       have hS_sub : (⟨S, hS_le⟩ : padicValSubring p) =
           ∑ j ∈ Finset.range D, ⟨t, ht_le⟩ ^ (p ^ j) := by
         apply Subtype.ext; simp [S]
@@ -810,21 +811,21 @@ lemma dworkThetaInv_one_pow_p : (dworkThetaInv p 1) ^ p = 1 := by
 /-- Dwork splitting formula for `θ^+` evaluated on Teichmüller lifts of `FqSubfield p d m`. -/
 theorem prod_dworkTheta_teichLift_eq_canonicalAddChar {d m : ℕ} (hd : 1 ≤ d) (hm : 1 ≤ m)
     (x : FqSubfield p d m) :
-    ∏ j ∈ Finset.range (d * m), dworkTheta p ((teichLift p x.1) ^ (p ^ j)) =
+    ∏ j ∈ Finset.range (d * m), dworkTheta p ((teichLift p x.val) ^ (p ^ j)) =
       canonicalAddChar p d m (dworkTheta p 1) (dworkTheta_one_pow_p (p := p)) x := by
   rw [canonicalAddChar_apply]
   exact prod_dworkTheta_teichmuller (Nat.mul_pos hd hm)
-    (teichLift_pow_eq_self (Nat.mul_pos hd hm) ((mem_fqSubfield_of_pos hd hm).mp x.2))
+    (teichLift_pow_eq_self (Nat.mul_pos hd hm) ((mem_fqSubfield_of_pos hd hm).mp x.property))
     (norm_sum_pow_teichLift_sub_fqTrace_le hd hm x)
 
 /-- Dwork splitting formula for `θ^-` evaluated on Teichmüller lifts of `FqSubfield p d m`. -/
 theorem prod_dworkThetaInv_teichLift_eq_canonicalAddChar {d m : ℕ} (hd : 1 ≤ d) (hm : 1 ≤ m)
     (x : FqSubfield p d m) :
-    ∏ j ∈ Finset.range (d * m), dworkThetaInv p ((teichLift p x.1) ^ (p ^ j)) =
+    ∏ j ∈ Finset.range (d * m), dworkThetaInv p ((teichLift p x.val) ^ (p ^ j)) =
       canonicalAddChar p d m (dworkThetaInv p 1) (dworkThetaInv_one_pow_p (p := p)) x := by
   rw [canonicalAddChar_apply]
   exact prod_dworkThetaInv_teichmuller (Nat.mul_pos hd hm)
-    (teichLift_pow_eq_self (Nat.mul_pos hd hm) ((mem_fqSubfield_of_pos hd hm).mp x.2))
+    (teichLift_pow_eq_self (Nat.mul_pos hd hm) ((mem_fqSubfield_of_pos hd hm).mp x.property))
     (norm_sum_pow_teichLift_sub_fqTrace_le hd hm x)
 
 end TraceAndSplitting
@@ -840,21 +841,21 @@ powers of any primitive `(p ^ (d * m) - 1)`-th root of unity `ζ : ℂ_[p]`. -/
 theorem exists_teichLift_units_equiv {d m : ℕ} (hd : 1 ≤ d) (hm : 1 ≤ m)
     {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ (p ^ (d * m) - 1)) :
     ∃ e : (FqSubfield p d m)ˣ ≃ Fin (p ^ (d * m) - 1),
-      ∀ a : (FqSubfield p d m)ˣ, teichLift p (a : FqSubfield p d m).1 = ζ ^ (e a).1 := by
+      ∀ a : (FqSubfield p d m)ˣ, teichLift p (a : FqSubfield p d m).val = ζ ^ (e a).val := by
   classical
   have hp : p.Prime := Fact.out
   set D := d * m
   have hD : 1 ≤ D := Nat.mul_pos hd hm
   set N := p ^ D - 1
   have hN_pos : 1 ≤ N := by have := one_lt_pow₀ hp.one_lt (by omega : D ≠ 0); omega
-  let S : Finset ℂ_[p] := Finset.univ.image (fun t : Fin N => ζ ^ t.1)
-  have hpow_inj : Function.Injective (fun t : Fin N => ζ ^ t.1) := fun t₁ t₂ h =>
+  let S : Finset ℂ_[p] := Finset.univ.image (fun t : Fin N => ζ ^ t.val)
+  have hpow_inj : Function.Injective (fun t : Fin N => ζ ^ t.val) := fun t₁ t₂ h =>
     Fin.ext (hζ.injOn_pow (Finset.mem_coe.mpr (Finset.mem_range.mpr t₁.isLt))
       (Finset.mem_coe.mpr (Finset.mem_range.mpr t₂.isLt)) h)
   have hS_card : S.card = N := by
     rw [Finset.card_image_of_injective _ hpow_inj, Finset.card_univ, Fintype.card_fin]
   have hf_inj : Function.Injective (fun a : (FqSubfield p d m)ˣ =>
-      teichLift p (a : FqSubfield p d m).1) := fun a₁ a₂ h =>
+      teichLift p (a : FqSubfield p d m).val) := fun a₁ a₂ h =>
     Units.ext (Subtype.ext (teichLift_injective h))
   let P : Polynomial ℂ_[p] := Polynomial.X ^ N - Polynomial.C 1
   have hP0 : P ≠ 0 := Polynomial.X_pow_sub_C_ne_zero (by omega : 0 < N) 1
@@ -867,26 +868,27 @@ theorem exists_teichLift_units_equiv {d m : ℕ} (hd : 1 ≤ d) (hm : 1 ≤ m)
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def]
     simp only [P, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
       sub_eq_zero]
-    rw [← pow_mul, mul_comm t.1 N, pow_mul, hζ.pow_eq_one, one_pow]
+    rw [← pow_mul, mul_comm t.val N, pow_mul, hζ.pow_eq_one, one_pow]
   have hS_eq : S = P.roots.toFinset := Finset.eq_of_subset_of_card_le hS_sub (by omega)
-  have hmem : ∀ a : (FqSubfield p d m)ˣ, teichLift p (a : FqSubfield p d m).1 ∈ S := fun a => by
+  have hmem : ∀ a : (FqSubfield p d m)ˣ, teichLift p (a : FqSubfield p d m).val ∈ S := fun a => by
     rw [hS_eq, Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def]
     simp only [P, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
       sub_eq_zero]
-    have ha_ne : (a : FqSubfield p d m).1 ≠ 0 := fun h0 => a.ne_zero (Subtype.ext h0)
-    have ht_ne : teichLift p (a : FqSubfield p d m).1 ≠ 0 :=
+    have ha_ne : (a : FqSubfield p d m).val ≠ 0 := fun h0 => a.ne_zero (Subtype.ext h0)
+    have ht_ne : teichLift p (a : FqSubfield p d m).val ≠ 0 :=
       fun h0 => ha_ne (teichLift_eq_zero_iff.mp h0)
     have hpow :=
-      teichLift_pow_eq_self hD ((mem_fqSubfield_of_pos hd hm).mp (a : FqSubfield p d m).2)
+      teichLift_pow_eq_self hD ((mem_fqSubfield_of_pos hd hm).mp (a : FqSubfield p d m).property)
     exact mul_right_cancel₀ ht_ne (by
       rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ hp.pos), hpow, one_mul])
   let toFun : (FqSubfield p d m)ˣ → Fin N := fun a =>
     (Finset.mem_image.mp (hmem a)).choose
   have htoFun_spec : ∀ a : (FqSubfield p d m)ˣ,
-      ζ ^ (toFun a).1 = teichLift p (a : FqSubfield p d m).1 := fun a =>
+      ζ ^ (toFun a).val = teichLift p (a : FqSubfield p d m).val := fun a =>
     (Finset.mem_image.mp (hmem a)).choose_spec.2
   have htoFun_inj : Function.Injective toFun := fun a₁ a₂ h =>
-    hf_inj (show teichLift p (a₁ : FqSubfield p d m).1 = teichLift p (a₂ : FqSubfield p d m).1 by
+    hf_inj (show teichLift p (a₁ : FqSubfield p d m).val =
+        teichLift p (a₂ : FqSubfield p d m).val by
       rw [← htoFun_spec a₁, ← htoFun_spec a₂, h])
   have hcard_units : Fintype.card (FqSubfield p d m)ˣ = Fintype.card (Fin N) := by
     rw [Fintype.card_congr (unitsEquivNeZero (G₀ := FqSubfield p d m)),

@@ -62,6 +62,11 @@ explicit planar four-body positive and negative witnesses:
   `exists_dziobekCentralConfig_not_isStrictlyConvex_not_isCocircular`,
   `PaperLib.Dynamics.NBodyGeometry.exists_isStrictlyConvex_not_isRegularPolygonConfig`:
   planar four-body positive and negative witnesses.
+
+## References
+
+* Manuele Santoprete, *On the Uniqueness of Co-circular Four Body Central Configurations*,
+  arXiv:2302.10089 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,15 +259,15 @@ theorem sum_regularPolygonVertex_eq_zero {N : ℕ} (hN : 2 ≤ N) :
   let σ : Equiv.Perm (Fin N) := Equiv.addRight (⟨1, by omega⟩ : Fin N)
   have harg : ∀ k : Fin N, Real.cos ((σ k : ℝ) * θ) = Real.cos ((k : ℝ) * θ + θ) ∧
       Real.sin ((σ k : ℝ) * θ) = Real.sin ((k : ℝ) * θ + θ) := fun k ↦ by
-    have hval : (σ k).1 = (k.1 + 1) % N := rfl
-    by_cases hlt : k.1 + 1 < N
-    · simp [show (σ k : Fin N).1 = k.1 + 1 by rw [hval, Nat.mod_eq_of_lt hlt], add_mul]
-    · have hk1 : k.1 + 1 = N := by have := k.isLt; omega
+    have hval : (σ k).val = (k.val + 1) % N := rfl
+    by_cases hlt : k.val + 1 < N
+    · simp [show (σ k : Fin N).val = k.val + 1 by rw [hval, Nat.mod_eq_of_lt hlt], add_mul]
+    · have hk1 : k.val + 1 = N := by have := k.isLt; omega
       have hNne : (N : ℝ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
       have h2pi : (k : ℝ) * θ + θ = 2 * Real.pi := by
         have hk' : (k : ℝ) + 1 = N := by exact_mod_cast hk1
         dsimp [θ]; rw [← add_one_mul, hk']; field_simp [hNne]
-      simp [show (σ k : Fin N).1 = 0 by rw [hval, hk1, Nat.mod_self], h2pi]
+      simp [show (σ k : Fin N).val = 0 by rw [hval, hk1, Nat.mod_self], h2pi]
   have hC : C = C * Real.cos θ - S * Real.sin θ := by
     calc C = ∑ k : Fin N, Real.cos ((σ k : ℝ) * θ) := (Equiv.sum_comp σ _).symm
       _ = ∑ k : Fin N, (Real.cos ((k : ℝ) * θ) * Real.cos θ -
@@ -515,10 +520,10 @@ theorem isRegularPolygonConfig_and_eq_mass_of_cocircular_three {m : Fin 3 → �
   have hpw := (isCentralConfigWith_iff_pairwise hM).mp hlamx
   have haff : AffineIndependent ℝ x := three_sphere_affineIndependent hcfx hxR
   have hcoeff : ∀ k j : Fin 3, j ≠ k → ‖x k - x j‖⁻¹ ^ 3 = lam / totalMass m := fun k j hjk ↦ by
-    have hli : LinearIndependent ℝ (fun p : {i : Fin 3 // i ≠ k} ↦ x p.1 - x k) := by
+    have hli : LinearIndependent ℝ (fun p : {i : Fin 3 // i ≠ k} ↦ x p.val - x k) := by
       simpa [vsub_eq_sub] using (affineIndependent_iff_linearIndependent_vsub ℝ x k).mp haff
     have hzero : ∀ p : {i : Fin 3 // i ≠ k},
-        m p.1 * (‖x k - x p.1‖⁻¹ ^ 3 - lam / totalMass m) = 0 := by
+        m p.val * (‖x k - x p.val‖⁻¹ ^ 3 - lam / totalMass m) = 0 := by
       refine Fintype.linearIndependent_iff.mp hli _ ?_
       have hs := hpw.2 k; simp_rw [one_div, ← inv_pow] at hs; rw [← hs]
       exact (Finset.sum_subtype (Finset.univ.erase k) (fun i ↦ by simp [Finset.mem_erase])
@@ -652,7 +657,7 @@ private lemma regularPolygonVertex_four_isCentralConfig :
   have hs2 : Real.sqrt 2 ^ 3 = 2 * Real.sqrt 2 := by rw [pow_succ, Real.sq_sqrt (by norm_num)]
   have hs2n : Real.sqrt 2 ≠ 0 := by positivity
   have hnorm : ∀ i j : Fin 4, i ≠ j →
-      ‖v i - v j‖ = if (i.1 + j.1) % 2 = 0 then 2 else Real.sqrt 2 := fun i j hij ↦ by
+      ‖v i - v j‖ = if (i.val + j.val) % 2 = 0 then 2 else Real.sqrt 2 := fun i j hij ↦ by
     rw [← sq_eq_sq₀ (norm_nonneg _) (by split_ifs <;> positivity), EuclideanSpace.norm_sq_eq,
       Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij |
@@ -664,7 +669,7 @@ private lemma regularPolygonVertex_four_isCentralConfig :
       rw [hab, show v a - -v a = (2 : ℝ) • v a by module, norm_smul,
         Real.norm_of_nonneg zero_le_two, regularPolygonVertex_norm 4 a, mul_one]
     rw [h2, hab, show -v a - v a = (-2 : ℝ) • v a by module, smul_smul]; norm_num
-  have hadj : ∀ a b c : Fin 4, a ≠ b → a ≠ c → (a.1 + b.1) % 2 ≠ 0 → (a.1 + c.1) % 2 ≠ 0 →
+  have hadj : ∀ a b c : Fin 4, a ≠ b → a ≠ c → (a.val + b.val) % 2 ≠ 0 → (a.val + c.val) % 2 ≠ 0 →
       v b + v c = 0 → (1 / ‖v a - v b‖ ^ 3) • (v b - v a) +
         (1 / ‖v a - v c‖ ^ 3) • (v c - v a) = (-(Real.sqrt 2)⁻¹) • v a :=
     fun a b c hab hac hnb hnc hbc ↦ by
@@ -673,7 +678,8 @@ private lemma regularPolygonVertex_four_isCentralConfig :
         show (v b - v a) + (v c - v a) = (v b + v c) - (2 : ℝ) • v a by module,
         hbc, zero_sub, smul_neg, smul_smul, hs2,
         show (1 / (2 * Real.sqrt 2) * 2 : ℝ) = (Real.sqrt 2)⁻¹ by field_simp [hs2n], neg_smul]
-  have hsolve : ∀ {a o b c : Fin 4}, a ≠ b → a ≠ c → (a.1 + b.1) % 2 ≠ 0 → (a.1 + c.1) % 2 ≠ 0 →
+  have hsolve : ∀ {a o b c : Fin 4}, a ≠ b → a ≠ c → (a.val + b.val) % 2 ≠ 0 →
+      (a.val + c.val) % 2 ≠ 0 →
       v b + v c = 0 → v o = -v a →
       ((1 / ‖v a - v b‖ ^ 3) • (v b - v a) + (1 / ‖v a - v c‖ ^ 3) • (v c - v a)) +
         (1 / ‖v a - v o‖ ^ 3) • (v o - v a) + (1 / 4 + (Real.sqrt 2)⁻¹) • v a = 0 :=

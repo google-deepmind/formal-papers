@@ -37,6 +37,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998, Ch. 13.
 - A. Mohammadi and M. E. Sarabi, *Twice epi-differentiability of extended-real-valued functions
   with applications in composite optimization*, SIAM J. Optim. 30 (2020), 2379–2409.
+
+## References
+
+* Nguyen Huy Chieu, Nguyen Thi Quynh Trang, Ha Anh Tuan, *Quadratic Growth and Strong Metric
+  Subregularity of the Subdifferential for a Class of Non-prox-regular Functions*,
+  arXiv:2109.03399 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

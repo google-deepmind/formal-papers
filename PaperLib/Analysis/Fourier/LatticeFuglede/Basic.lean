@@ -5,8 +5,6 @@ public import PaperLib.Analysis.Fourier.SpectralMeasure.Fuglede
 public import PaperLib.Analysis.TranslationalTiling.UniformDensity
 public import TauCeti.Analysis.Fourier.LpSpace
 
-import TauCeti.Analysis.InnerProductSpace.Parseval
-
 /-!
 # Exponential Orthogonal Bases, Spectrum-as-Tiling, and Bounded Fuglede Conjecture
 
@@ -89,6 +87,11 @@ formulation of Fuglede's conjecture on $\mathbb{R}^d$ (`EuclideanSpace ℝ (Fin 
   `MeasureTheory.not_isExponentialOrthogonal_centeredCube_half_single_finTwo`,
   `MeasureTheory.not_isExponentialOrthogonalBasis_centeredCube_singleton_zero_finTwo`,
   `MeasureTheory.exists_not_isTranslationalTile_and_not_isExponentialOrthogonalBasis_finTwo`
+
+## References
+
+* Mihail N. Kolountzakis, *Fuglede's conjecture on orthogonal bases of exponentials*,
+  arXiv:2509.05782 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,17 +113,17 @@ variable {d : ℕ}
 if $\mathrm{vol}(\Omega) < \infty$ and $\{e_\lambda^+ : \lambda \in \Lambda\}$ is pairwise
 orthogonal in $L^2(\Omega)$. -/
 def IsExponentialOrthogonal (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
-  ∃ hΩ : volume Ω ≠ ⊤, Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0
+  ∃ hΩ : volume Ω ≠ ⊤, Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0
 
 lemma isExponentialOrthogonal_def (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) :
     IsExponentialOrthogonal Ω Λ =
       (∃ hΩ : volume Ω ≠ ⊤,
-        Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0) := rfl
+        Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0) := rfl
 
 @[grind =] lemma isExponentialOrthogonal_iff {Ω Λ : Set (EuclideanSpace ℝ (Fin d))} :
     IsExponentialOrthogonal Ω Λ ↔
       ∃ hΩ : volume Ω ≠ ⊤,
-        Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0 := Iff.rfl
+        Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0 := Iff.rfl
 
 section ExpOrthogonalAPI
 
@@ -133,18 +136,18 @@ lemma IsExponentialOrthogonal.volume_lt_top (h : IsExponentialOrthogonal Ω Λ) 
     volume Ω < ⊤ := lt_top_iff_ne_top.mpr h.1
 
 lemma IsExponentialOrthogonal.pairwise (h : IsExponentialOrthogonal Ω Λ) (hΩ : volume Ω ≠ ⊤) :
-    Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0 := h.2
+    Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0 := h.2
 
 lemma isExponentialOrthogonal_iff_of_ne_top (hΩ : volume Ω ≠ ⊤) :
     IsExponentialOrthogonal Ω Λ ↔
-      Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0 :=
+      Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0 :=
   ⟨fun h ↦ h.2, fun h ↦ ⟨hΩ, h⟩⟩
 
 /-- Every subset of an exponentially orthogonal frequency set is exponentially orthogonal. -/
 theorem IsExponentialOrthogonal.mono {Λ₁ Λ₂ : Set (EuclideanSpace ℝ (Fin d))} (hsub : Λ₁ ⊆ Λ₂)
     (h : IsExponentialOrthogonal Ω Λ₂) : IsExponentialOrthogonal Ω Λ₁ :=
-  ⟨h.1, fun a b hab ↦ h.2 (i := ⟨a.1, hsub a.2⟩) (j := ⟨b.1, hsub b.2⟩)
-    fun heq ↦ hab (Subtype.ext (congrArg (fun x : Λ₂ ↦ x.1) heq))⟩
+  ⟨h.1, fun a b hab ↦ h.2 (i := ⟨a.val, hsub a.property⟩) (j := ⟨b.val, hsub b.property⟩)
+    fun heq ↦ hab (Subtype.ext (congrArg (fun x : Λ₂ ↦ x.val) heq))⟩
 
 /-- The empty frequency set is exponentially orthogonal on any finite-measure domain. -/
 @[simp] theorem isExponentialOrthogonal_empty {Ω : Set (EuclideanSpace ℝ (Fin d))}
@@ -163,8 +166,8 @@ theorem IsExponentialOrthogonal.congr_ae {Ω₁ Ω₂ Λ : Set (EuclideanSpace �
   have hvol : volume Ω₂ = volume Ω₁ := (measure_congr hae).symm
   have hΩ₂ : volume Ω₂ ≠ ⊤ := hvol ▸ h.1
   refine ⟨hΩ₂, fun a b hab ↦ ?_⟩
-  change ⟪expBasisLp Ω₂ hΩ₂ a.1, expBasisLp Ω₂ hΩ₂ b.1⟫_ℂ = 0
-  have h0 : ⟪expBasisLp Ω₁ h.1 a.1, expBasisLp Ω₁ h.1 b.1⟫_ℂ = 0 := h.2 hab
+  change ⟪expBasisLp Ω₂ hΩ₂ a.val, expBasisLp Ω₂ hΩ₂ b.val⟫_ℂ = 0
+  have h0 : ⟪expBasisLp Ω₁ h.1 a.val, expBasisLp Ω₁ h.1 b.val⟫_ℂ = 0 := h.2 hab
   rw [inner_expBasisLp_eq_integral, ← setIntegral_congr_set hae, ← inner_expBasisLp_eq_integral]
   exact h0
 
@@ -181,23 +184,23 @@ a measurable set $\Omega$ of positive finite volume if $\{e_\lambda^+ : \lambda 
 pairwise orthogonal and spans a dense subspace of $L^2(\Omega)$. -/
 def IsExponentialOrthogonalBasis (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) : Prop :=
   MeasurableSet Ω ∧ 0 < volume Ω ∧ ∃ hΩ : volume Ω < ⊤,
-    Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.1, expBasisLp Ω hΩ.ne b.1⟫_ℂ = 0) ∧
-      (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.1)).topologicalClosure = ⊤
+    Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.val, expBasisLp Ω hΩ.ne b.val⟫_ℂ = 0) ∧
+      (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.val)).topologicalClosure = ⊤
 
 lemma isExponentialOrthogonalBasis_def (Ω Λ : Set (EuclideanSpace ℝ (Fin d))) :
     IsExponentialOrthogonalBasis Ω Λ =
       (MeasurableSet Ω ∧ 0 < volume Ω ∧ ∃ hΩ : volume Ω < ⊤,
-        Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.1, expBasisLp Ω hΩ.ne b.1⟫_ℂ = 0) ∧
+        Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.val, expBasisLp Ω hΩ.ne b.val⟫_ℂ = 0) ∧
           (Submodule.span ℂ
-            (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.1)).topologicalClosure = ⊤) := rfl
+            (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.val)).topologicalClosure = ⊤) := rfl
 
 @[grind =] lemma isExponentialOrthogonalBasis_iff
     {Ω Λ : Set (EuclideanSpace ℝ (Fin d))} :
     IsExponentialOrthogonalBasis Ω Λ ↔
       MeasurableSet Ω ∧ 0 < volume Ω ∧ ∃ hΩ : volume Ω < ⊤,
-        Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.1, expBasisLp Ω hΩ.ne b.1⟫_ℂ = 0) ∧
+        Pairwise (fun a b : Λ ↦ ⟪expBasisLp Ω hΩ.ne a.val, expBasisLp Ω hΩ.ne b.val⟫_ℂ = 0) ∧
           (Submodule.span ℂ
-            (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.1)).topologicalClosure = ⊤ := Iff.rfl
+            (Set.range fun l : Λ ↦ expBasisLp Ω hΩ.ne l.val)).topologicalClosure = ⊤ := Iff.rfl
 
 section ExpOrthogonalBasisAPI
 
@@ -221,11 +224,11 @@ lemma IsExponentialOrthogonalBasis.isExponentialOrthogonal
 
 lemma IsExponentialOrthogonalBasis.pairwise (h : IsExponentialOrthogonalBasis Ω Λ)
     (hΩ : volume Ω ≠ ⊤) :
-    Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0 := h.2.2.2.1
+    Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0 := h.2.2.2.1
 
 lemma IsExponentialOrthogonalBasis.dense_span (h : IsExponentialOrthogonalBasis Ω Λ)
     (hΩ : volume Ω ≠ ⊤) :
-    (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.1)).topologicalClosure = ⊤ :=
+    (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.val)).topologicalClosure = ⊤ :=
   h.2.2.2.2
 
 /-- The empty set does not admit any exponential orthogonal basis. -/
@@ -273,23 +276,23 @@ variable {d : ℕ}
 
 private lemma summable_indicator_one_eq_one_iff_existsUnique
     (Ω T : Set (EuclideanSpace ℝ (Fin d))) (ξ : EuclideanSpace ℝ (Fin d)) :
-    (Summable (fun t : T ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1)) ∧
-      (∑' t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1)) = 1) ↔
+    (Summable (fun t : T ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val)) ∧
+      (∑' t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val)) = 1) ↔
       ∃! t, t ∈ T ∧ ξ ∈ t +ᵥ Ω := by
   classical
-  let f : T → ℝ := fun t ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1)
-  have hf_mem : ∀ t : T, f t = if ξ ∈ t.1 +ᵥ Ω then 1 else 0 := fun t ↦ by
+  let f : T → ℝ := fun t ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val)
+  have hf_mem : ∀ t : T, f t = if ξ ∈ t.val +ᵥ Ω then 1 else 0 := fun t ↦ by
     simp only [f, Set.indicator, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub]
   constructor
   · rintro ⟨hsumm, hsum⟩
-    have hex : ∃ t₀ : T, ξ ∈ t₀.1 +ᵥ Ω := by
+    have hex : ∃ t₀ : T, ξ ∈ t₀.val +ᵥ Ω := by
       by_contra hno
       push Not at hno
-      have hf0 : ∀ t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1) = 0 := fun t ↦ by
+      have hf0 : ∀ t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val) = 0 := fun t ↦ by
         change f t = 0; simp [hf_mem t, hno t]
       simp [hf0] at hsum
     obtain ⟨t₀, ht₀⟩ := hex
-    refine ⟨t₀.1, ⟨t₀.2, ht₀⟩, fun t₁ ⟨ht₁T, ht₁⟩ ↦ ?_⟩
+    refine ⟨t₀.val, ⟨t₀.property, ht₀⟩, fun t₁ ⟨ht₁T, ht₁⟩ ↦ ?_⟩
     by_contra hne
     let a : T := ⟨t₁, ht₁T⟩
     have hat₀ : a ≠ t₀ := fun h ↦ hne (congrArg Subtype.val h)
@@ -298,17 +301,17 @@ private lemma summable_indicator_one_eq_one_iff_existsUnique
     have ha1 : f a = 1 := by simp [a, hf_mem a, ht₁]
     have ht01 : f t₀ = 1 := by simp [hf_mem t₀, ht₀]
     rw [Finset.sum_pair hat₀, ha1, ht01] at hle
-    change (1 : ℝ) + 1 ≤ ∑' t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1) at hle
+    change (1 : ℝ) + 1 ≤ ∑' t : T, Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val) at hle
     linarith
   · rintro ⟨t₀, ⟨ht₀T, ht₀⟩, huniq⟩
     let s₀ : T := ⟨t₀, ht₀T⟩
-    have hf_ite : (fun t : T ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.1)) =
+    have hf_ite : (fun t : T ↦ Ω.indicator (fun _ ↦ (1 : ℝ)) (ξ - t.val)) =
         fun t : T ↦ if t = s₀ then (1 : ℝ) else 0 := funext fun t ↦ by
       change f t = _
       rw [hf_mem t]
       by_cases heq : t = s₀
       · subst heq; simp [s₀, ht₀]
-      · have hnot : ξ ∉ t.1 +ᵥ Ω := fun hmem ↦ heq (Subtype.ext (huniq t.1 ⟨t.2, hmem⟩))
+      · have hnot : ξ ∉ t.val +ᵥ Ω := fun hmem ↦ heq (Subtype.ext (huniq t.val ⟨t.property, hmem⟩))
         simp [heq, hnot]
     rw [hf_ite]
     have hhas : HasSum (fun t : T ↦ if t = s₀ then (1 : ℝ) else 0) 1 := hasSum_ite_eq s₀ (1 : ℝ)
@@ -410,9 +413,9 @@ theorem isExponentialOrthogonal_iff_fourier_sub_eq_zero {Ω Λ : Set (EuclideanS
   refine ⟨fun h l₁ h₁ l₂ h₂ hne ↦ ?_, fun h a b hab ↦ ?_⟩
   · have hsub : (⟨l₁, h₁⟩ : Λ) ≠ ⟨l₂, h₂⟩ := fun heq ↦ hne (congrArg Subtype.val heq)
     simpa [inner_expBasisLp_eq_fourier_indicator hmeas hΩ] using h hsub
-  · change ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0
+  · change ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0
     rw [inner_expBasisLp_eq_fourier_indicator hmeas hΩ]
-    exact h a.1 a.2 b.1 b.2 fun heq ↦ hab (Subtype.ext heq)
+    exact h a.val a.property b.val b.property fun heq ↦ hab (Subtype.ext heq)
 
 /-- Difference-set characterization of exponential orthogonality: `Λ - Λ` is contained in the zero
 set of `𝓕 (Ω.indicator 1)` union `{0}`. -/
@@ -468,7 +471,7 @@ private lemma countable_of_isUniformlyDiscrete {s : Set (EuclideanSpace ℝ (Fin
       ext x
       refine ⟨by rintro rfl; simpa using hδ, fun hx ↦ ?_⟩
       by_contra hne
-      exact not_lt_of_ge (hsep x.1 x.2 l.1 l.2 (fun hv ↦ hne (Subtype.ext hv))) hx
+      exact not_lt_of_ge (hsep x.val x.property l.val l.property (fun hv ↦ hne (Subtype.ext hv))) hx
     rw [heq]
     exact Metric.isOpen_ball
   exact (TopologicalSpace.separableSpace_iff_countable (α := s)).mp inferInstance
@@ -495,14 +498,14 @@ theorem IsExponentialOrthogonal.vadd_right {Ω Λ : Set (EuclideanSpace ℝ (Fin
     (h : IsExponentialOrthogonal Ω Λ) (a : EuclideanSpace ℝ (Fin d)) :
     IsExponentialOrthogonal Ω (a +ᵥ Λ) := by
   refine ⟨h.volume_ne_top, fun x y hxy ↦ ?_⟩
-  change ⟪expBasisLp Ω h.volume_ne_top x.1, expBasisLp Ω h.volume_ne_top y.1⟫_ℂ = 0
-  obtain ⟨l₁, h₁, hx⟩ := x.2
-  obtain ⟨l₂, h₂, hy⟩ := y.2
-  have hx' : a + l₁ = x.1 := hx
-  have hy' : a + l₂ = y.1 := hy
+  change ⟪expBasisLp Ω h.volume_ne_top x.val, expBasisLp Ω h.volume_ne_top y.val⟫_ℂ = 0
+  obtain ⟨l₁, h₁, hx⟩ := x.property
+  obtain ⟨l₂, h₂, hy⟩ := y.property
+  have hx' : a + l₁ = x.val := hx
+  have hy' : a + l₂ = y.val := hy
   have hne : (⟨l₁, h₁⟩ : Λ) ≠ ⟨l₂, h₂⟩ := fun heq ↦
     hxy (Subtype.ext (by
-      have hl : l₁ = l₂ := congrArg (fun z : Λ ↦ z.1) heq
+      have hl : l₁ = l₂ := congrArg (fun z : Λ ↦ z.val) heq
       rw [← hx', ← hy', hl]))
   rw [inner_expBasisLp_eq_fourierMeasure h.volume_ne_top, ← hx', ← hy',
     show (a + l₁) - (a + l₂) = l₁ - l₂ by abel,
@@ -522,7 +525,7 @@ theorem IsExponentialOrthogonal.vadd_domain {Ω Λ : Set (EuclideanSpace ℝ (Fi
   have hΩ := h.volume_ne_top
   have hΩ' : volume (a +ᵥ Ω) ≠ ⊤ := by rwa [measure_vadd]
   refine ⟨hΩ', fun x y hxy ↦ ?_⟩
-  change ⟪expBasisLp (a +ᵥ Ω) hΩ' x.1, expBasisLp (a +ᵥ Ω) hΩ' y.1⟫_ℂ = 0
+  change ⟪expBasisLp (a +ᵥ Ω) hΩ' x.val, expBasisLp (a +ᵥ Ω) hΩ' y.val⟫_ℂ = 0
   have hrest : (volume.restrict Ω).map (· + a) = volume.restrict (a +ᵥ Ω) := by
     rw [show a +ᵥ Ω = (· + a) '' Ω by ext z; simp [Set.mem_vadd_set_iff_neg_vadd_mem, add_comm]]
     exact ((measurePreserving_add_right volume a).restrict_image_emb
@@ -546,9 +549,9 @@ variable {d : ℕ}
 
 private lemma orthonormal_inv_sqrt_expBasisLp {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΩ : volume Ω ≠ ⊤) (hpos : 0 < volume Ω)
-    (hpair : Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.1, expBasisLp Ω hΩ b.1⟫_ℂ = 0) :
+    (hpair : Pairwise fun a b : Λ ↦ ⟪expBasisLp Ω hΩ a.val, expBasisLp Ω hΩ b.val⟫_ℂ = 0) :
     Orthonormal ℂ
-      (fun l : Λ ↦ ((Real.sqrt (volume Ω).toReal : ℂ)⁻¹) • expBasisLp Ω hΩ l.1) := by
+      (fun l : Λ ↦ ((Real.sqrt (volume Ω).toReal : ℂ)⁻¹) • expBasisLp Ω hΩ l.val) := by
   have hvr : 0 < (volume Ω).toReal := ENNReal.toReal_pos hpos.ne' hΩ
   have hc : 0 < Real.sqrt (volume Ω).toReal := Real.sqrt_pos.mpr hvr
   refine ⟨fun l ↦ ?_, fun a b hab ↦ ?_⟩
@@ -578,31 +581,31 @@ private lemma mul_norm_inner_inv_sqrt_sq {Ω : Set (EuclideanSpace ℝ (Fin d))}
 theorem summable_norm_inner_expBasisLp_sq {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΩ : volume Ω ≠ ⊤) (h : IsExponentialOrthogonal Ω Λ)
     (f : Lp ℂ 2 (volume.restrict Ω)) :
-    Summable fun l : Λ ↦ ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2 := by
+    Summable fun l : Λ ↦ ‖⟪f, expBasisLp Ω hΩ l.val⟫_ℂ‖ ^ 2 := by
   rcases eq_or_lt_of_le (zero_le : 0 ≤ volume Ω) with h0 | hpos
-  · have hzero : (fun l : Λ ↦ ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2) = 0 := funext fun l ↦ by
-      simp [expBasisLp_eq_zero_of_measure_zero hΩ h0.symm l.1]
+  · have hzero : (fun l : Λ ↦ ‖⟪f, expBasisLp Ω hΩ l.val⟫_ℂ‖ ^ 2) = 0 := funext fun l ↦ by
+      simp [expBasisLp_eq_zero_of_measure_zero hΩ h0.symm l.val]
     rw [hzero]
     exact summable_zero
   · have horth := orthonormal_inv_sqrt_expBasisLp hΩ hpos (h.pairwise hΩ)
     exact ((horth.inner_products_summable f).mul_left (volume Ω).toReal).congr fun l ↦
-      mul_norm_inner_inv_sqrt_sq hΩ hpos f l.1
+      mul_norm_inner_inv_sqrt_sq hΩ hpos f l.val
 
 /-- **Bessel's inequality** for an exponentially orthogonal family in $L^2(\Omega)$:
 `∑' l : Λ, ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2 ≤ (volume Ω).toReal * ‖f‖ ^ 2`. -/
 theorem tsum_norm_inner_expBasisLp_sq_le {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΩ : volume Ω ≠ ⊤) (h : IsExponentialOrthogonal Ω Λ)
     (f : Lp ℂ 2 (volume.restrict Ω)) :
-    ∑' l : Λ, ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2 ≤ (volume Ω).toReal * ‖f‖ ^ 2 := by
+    ∑' l : Λ, ‖⟪f, expBasisLp Ω hΩ l.val⟫_ℂ‖ ^ 2 ≤ (volume Ω).toReal * ‖f‖ ^ 2 := by
   rcases eq_or_lt_of_le (zero_le : 0 ≤ volume Ω) with h0 | hpos
-  · have hzero : ∀ l : Λ, ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2 = 0 := fun l ↦ by
-      simp [expBasisLp_eq_zero_of_measure_zero hΩ h0.symm l.1]
+  · have hzero : ∀ l : Λ, ‖⟪f, expBasisLp Ω hΩ l.val⟫_ℂ‖ ^ 2 = 0 := fun l ↦ by
+      simp [expBasisLp_eq_zero_of_measure_zero hΩ h0.symm l.val]
     simp [hzero, h0.symm]
   · have hvr : 0 < (volume Ω).toReal := ENNReal.toReal_pos hpos.ne' hΩ
     have horth := orthonormal_inv_sqrt_expBasisLp hΩ hpos (h.pairwise hΩ)
     have hle := mul_le_mul_of_nonneg_left (horth.tsum_inner_products_le f) hvr.le
     rw [← tsum_mul_left] at hle
-    exact le_trans (le_of_eq (tsum_congr fun l ↦ (mul_norm_inner_inv_sqrt_sq hΩ hpos f l.1).symm))
+    exact le_trans (le_of_eq (tsum_congr fun l ↦ (mul_norm_inner_inv_sqrt_sq hΩ hpos f l.val).symm))
       hle
 
 /-- **Parseval characterization of completeness**: an exponentially orthogonal family spans a dense
@@ -610,9 +613,9 @@ subspace of $L^2(\Omega)$ if and only if Bessel's inequality is an equality for 
 $f \in L^2(\Omega)$. -/
 theorem parseval_expBasisLp_iff_dense_span {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hΩ : volume Ω ≠ ⊤) (h : IsExponentialOrthogonal Ω Λ) :
-    (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.1)).topologicalClosure = ⊤ ↔
+    (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.val)).topologicalClosure = ⊤ ↔
       ∀ f : Lp ℂ 2 (volume.restrict Ω),
-        ∑' l : Λ, ‖⟪f, expBasisLp Ω hΩ l.1⟫_ℂ‖ ^ 2 = (volume Ω).toReal * ‖f‖ ^ 2 := by
+        ∑' l : Λ, ‖⟪f, expBasisLp Ω hΩ l.val⟫_ℂ‖ ^ 2 = (volume Ω).toReal * ‖f‖ ^ 2 := by
   rcases eq_or_lt_of_le (zero_le : 0 ≤ volume Ω) with h0 | hpos
   · have hsub : Subsingleton (Lp ℂ 2 (volume.restrict Ω)) := ⟨fun f g ↦ by
       refine Lp.ext ?_
@@ -628,16 +631,16 @@ theorem parseval_expBasisLp_iff_dense_span {Ω Λ : Set (EuclideanSpace ℝ (Fin
   · have hvr : 0 < (volume Ω).toReal := ENNReal.toReal_pos hpos.ne' hΩ
     have hc : 0 < Real.sqrt (volume Ω).toReal := Real.sqrt_pos.mpr hvr
     let v : Λ → Lp ℂ 2 (volume.restrict Ω) :=
-      fun l ↦ ((Real.sqrt (volume Ω).toReal : ℂ)⁻¹) • expBasisLp Ω hΩ l.1
+      fun l ↦ ((Real.sqrt (volume Ω).toReal : ℂ)⁻¹) • expBasisLp Ω hΩ l.val
     have horth := orthonormal_inv_sqrt_expBasisLp hΩ hpos (h.pairwise hΩ)
     have hspan_eq : Submodule.span ℂ (Set.range v) =
-        Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.1) := by
+        Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hΩ l.val) := by
       refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
       · rintro _ ⟨l, rfl⟩
         exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
       · rintro _ ⟨l, rfl⟩
         dsimp only
-        rw [show expBasisLp Ω hΩ l.1 =
+        rw [show expBasisLp Ω hΩ l.val =
           (Real.sqrt (volume Ω).toReal : ℂ) • v l by
             simp only [v, smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hc.ne'),
               one_smul]]
@@ -647,15 +650,15 @@ theorem parseval_expBasisLp_iff_dense_span {Ω Λ : Set (EuclideanSpace ℝ (Fin
       let b : HilbertBasis Λ ℂ (Lp ℂ 2 (volume.restrict Ω)) :=
         HilbertBasis.mk horth (by rw [hspan_eq, hdense])
       have hb : ∀ l : Λ, b l = v l := fun l ↦ congrFun (HilbertBasis.coe_mk horth _) l
-      have hmul := congrArg ((volume Ω).toReal * ·) (b.tsum_norm_sq_inner f)
+      have hmul := congrArg ((volume Ω).toReal * ·) (b.tsum_norm_inner_sq f)
       rw [← tsum_mul_left] at hmul
       refine (tsum_congr fun l ↦ ?_).symm.trans hmul
       rw [hb l]
-      exact mul_norm_inner_inv_sqrt_sq hΩ hpos f l.1
+      exact mul_norm_inner_inv_sqrt_sq hΩ hpos f l.val
     · intro hpar
       rw [Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
       intro f hf
-      have hf0 : ∀ l : Λ, ⟪f, expBasisLp Ω hΩ l.1⟫_ℂ = 0 := fun l ↦ by
+      have hf0 : ∀ l : Λ, ⟪f, expBasisLp Ω hΩ l.val⟫_ℂ = 0 := fun l ↦ by
         rw [← inner_conj_symm, (Submodule.mem_orthogonal _ _).mp hf _
           (Submodule.subset_span ⟨l, rfl⟩), map_zero]
       have hsum0 := hpar f
@@ -742,28 +745,28 @@ private lemma eq_zero_of_forall_inner_expBasisLp_eq_zero {Ω : Set (EuclideanSpa
 private lemma expBasisLp_mem_closure_of_tsum_eq {Ω Λ : Set (EuclideanSpace ℝ (Fin d))}
     (hmeas : MeasurableSet Ω) (hpos : 0 < volume Ω) (hfin : volume Ω < ⊤)
     (horth : IsExponentialOrthogonal Ω Λ) {ξ : EuclideanSpace ℝ (Fin d)}
-    (hsum : (∑' l : Λ, ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2) =
+    (hsum : (∑' l : Λ, ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2) =
       (volume Ω).toReal ^ 2) :
     expBasisLp Ω hfin.ne ξ ∈
-      (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.1)).topologicalClosure := by
-  let S := Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.1)
+      (Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.val)).topologicalClosure := by
+  let S := Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.val)
   let V := S.topologicalClosure
   have : CompleteSpace V := S.isClosed_topologicalClosure.completeSpace_coe
   have hvr : 0 < (volume Ω).toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
   let u := expBasisLp Ω hfin.ne ξ
   have hproj_add := V.starProjection_add_starProjection_orthogonal u
   have hnorm_sq := V.norm_sq_eq_add_norm_sq_starProjection u
-  have hsum_u : ∑' l : Λ, ‖⟪V.starProjection u, expBasisLp Ω hfin.ne l.1⟫_ℂ‖ ^ 2 =
+  have hsum_u : ∑' l : Λ, ‖⟪V.starProjection u, expBasisLp Ω hfin.ne l.val⟫_ℂ‖ ^ 2 =
       (volume Ω).toReal ^ 2 := by
     refine (tsum_congr fun l ↦ ?_).trans hsum
-    have horth_l : ⟪Vᗮ.starProjection u, expBasisLp Ω hfin.ne l.1⟫_ℂ = 0 := by
+    have horth_l : ⟪Vᗮ.starProjection u, expBasisLp Ω hfin.ne l.val⟫_ℂ = 0 := by
       rw [← inner_conj_symm]
-      have hmem_l : expBasisLp Ω hfin.ne l.1 ∈ V :=
+      have hmem_l : expBasisLp Ω hfin.ne l.val ∈ V :=
         Submodule.le_topologicalClosure S (Submodule.subset_span ⟨l, rfl⟩)
       have hmem_orth : Vᗮ.starProjection u ∈ Vᗮ := Submodule.coe_mem _
       rw [(Submodule.mem_orthogonal V _).mp hmem_orth _ hmem_l, map_zero]
-    have heq_in : ⟪u, expBasisLp Ω hfin.ne l.1⟫_ℂ =
-        ⟪V.starProjection u, expBasisLp Ω hfin.ne l.1⟫_ℂ := by
+    have heq_in : ⟪u, expBasisLp Ω hfin.ne l.val⟫_ℂ =
+        ⟪V.starProjection u, expBasisLp Ω hfin.ne l.val⟫_ℂ := by
       nth_rw 1 [← hproj_add]
       rw [inner_add_left, horth_l, add_zero]
     rw [← heq_in, inner_expBasisLp_eq_fourier_indicator hmeas hfin.ne]
@@ -788,16 +791,16 @@ private lemma isExponentialOrthogonalBasis_of_tilesAtLevelAE_fourier
   let w : ℝ := (volume Ω).toReal ^ 2
   let H : EuclideanSpace ℝ (Fin d) → ℝ := fun ξ ↦ ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) ξ‖ ^ 2
   have hfin_le : ∀ (F : Finset Λ) (ξ : EuclideanSpace ℝ (Fin d)),
-      ∑ l ∈ F, H (ξ - l.1) ≤ w := fun F ξ ↦ by
+      ∑ l ∈ F, H (ξ - l.val) ≤ w := fun F ξ ↦ by
     by_contra hgt
     push Not at hgt
-    let U : Set (EuclideanSpace ℝ (Fin d)) := {η | w < ∑ l ∈ F, H (η - l.1)}
+    let U : Set (EuclideanSpace ℝ (Fin d)) := {η | w < ∑ l ∈ F, H (η - l.val)}
     have hU_open : IsOpen U := isOpen_lt continuous_const <|
       continuous_finsetSum F fun l _ ↦ hcont.comp (continuous_id.sub continuous_const)
     have hU_pos : 0 < volume U := hU_open.measure_pos volume ⟨ξ, hgt⟩
     have hU_null : volume U = 0 := by
-      refine measure_mono_null (t := {η | ¬ (Summable (fun l : Λ ↦ H (η - l.1)) ∧
-        (∑' l : Λ, H (η - l.1)) = w)}) (fun η hη ⟨hsumm, hsum⟩ ↦ ?_)
+      refine measure_mono_null (t := {η | ¬ (Summable (fun l : Λ ↦ H (η - l.val)) ∧
+        (∑' l : Λ, H (η - l.val)) = w)}) (fun η hη ⟨hsumm, hsum⟩ ↦ ?_)
         (mem_ae_iff.mp (tilesAtLevelAE_iff.mp htile_ae))
       have hle := hsumm.sum_le_tsum F fun _ _ ↦ sq_nonneg _
       rw [hsum] at hle
@@ -813,11 +816,11 @@ private lemma isExponentialOrthogonalBasis_of_tilesAtLevelAE_fourier
     let a : Λ := ⟨l₁, h₁⟩
     let b : Λ := ⟨l₂, h₂⟩
     have hab : a ≠ b := fun heq ↦ hne (congrArg Subtype.val heq)
-    have hle : ∑ l ∈ ({a, b} : Finset Λ), H (l₁ - l.1) ≤ w := hfin_le {a, b} l₁
-    rw [Finset.sum_pair hab, show l₁ - a.1 = 0 by simp [a], hzero0] at hle
-    have hb0 : H (l₁ - b.1) = 0 := le_antisymm (by linarith) (sq_nonneg _)
+    have hle : ∑ l ∈ ({a, b} : Finset Λ), H (l₁ - l.val) ≤ w := hfin_le {a, b} l₁
+    rw [Finset.sum_pair hab, show l₁ - a.val = 0 by simp [a], hzero0] at hle
+    have hb0 : H (l₁ - b.val) = 0 := le_antisymm (by linarith) (sq_nonneg _)
     exact norm_eq_zero.mp (sq_eq_zero_iff.mp hb0)
-  let S := Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.1)
+  let S := Submodule.span ℂ (Set.range fun l : Λ ↦ expBasisLp Ω hfin.ne l.val)
   let V := S.topologicalClosure
   have hmem_ae : ∀ᵐ ξ ∂volume, expBasisLp Ω hfin.ne ξ ∈ V := by
     filter_upwards [tilesAtLevelAE_iff.mp htile_ae] with ξ ⟨_, hsum⟩
@@ -885,17 +888,17 @@ private lemma spectralSum_neg_eq_fourier_indicator {Ω Λ : Set (EuclideanSpace 
     (ξ : EuclideanSpace ℝ (Fin d)) :
     spectralSum ((volume Ω)⁻¹ • volume.restrict Ω) (-Λ) ξ =
       ((volume Ω).toReal ^ 2)⁻¹ *
-        ∑' l : Λ, ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2 := by
+        ∑' l : Λ, ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2 := by
   let μ := (volume Ω)⁻¹ • volume.restrict Ω
   have hvr : 0 < (volume Ω).toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
   let e : Λ ≃ (-Λ : Set (EuclideanSpace ℝ (Fin d))) :=
-    { toFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
-      invFun := fun l ↦ ⟨-l.1, Set.mem_neg.mp l.2⟩
+    { toFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
+      invFun := fun l ↦ ⟨-l.val, Set.mem_neg.mp l.property⟩
       left_inv := fun _ ↦ Subtype.ext (neg_neg _)
       right_inv := fun _ ↦ Subtype.ext (neg_neg _) }
   rw [spectralSum_def, ← e.tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun l ↦ ?_
-  change ‖fourierMeasure μ (ξ + -l.1)‖ ^ 2 = _
+  change ‖fourierMeasure μ (ξ + -l.val)‖ ^ 2 = _
   rw [← sub_eq_add_neg, show μ = (volume Ω)⁻¹ • volume.restrict Ω from rfl, fourierMeasure_smul,
     ← fourier_indicator_eq_fourierMeasure hmeas, ENNReal.toReal_inv, norm_mul, Complex.norm_real,
     Real.norm_of_nonneg (inv_nonneg.mpr hvr.le), mul_pow, inv_pow]
@@ -907,13 +910,13 @@ private lemma isSpectralPair_neg_iff {μ : Measure (EuclideanSpace ℝ (Fin d))}
       spectralSum μ (-Γ) ξ = spectralSum μ Γ (-ξ) := fun Γ ξ ↦ by
     rw [spectralSum_def, spectralSum_def]
     let e : Γ ≃ (-Γ : Set (EuclideanSpace ℝ (Fin d))) :=
-      { toFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
-        invFun := fun l ↦ ⟨-l.1, Set.mem_neg.mp l.2⟩
+      { toFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
+        invFun := fun l ↦ ⟨-l.val, Set.mem_neg.mp l.property⟩
         left_inv := fun _ ↦ Subtype.ext (neg_neg _)
         right_inv := fun _ ↦ Subtype.ext (neg_neg _) }
     rw [← e.tsum_eq]
     refine tsum_congr fun l ↦ ?_
-    rw [show ξ + (e l).1 = -(-ξ + l.1) by change ξ + -l.1 = -(-ξ + l.1); abel,
+    rw [show ξ + (e l).val = -(-ξ + l.val) by change ξ + -l.val = -(-ξ + l.val); abel,
       fourierMeasure_neg, norm_star]
   rw [isSpectralPair_iff_isProbabilityMeasure_and_spectralSum_eq_one,
     isSpectralPair_iff_isProbabilityMeasure_and_spectralSum_eq_one]
@@ -935,8 +938,8 @@ theorem isExponentialOrthogonalBasis_iff_isSpectralPair_neg
   have hvr2 : 0 < (volume Ω).toReal ^ 2 := sq_pos_of_pos hvr
   rw [tilesAtLevel_iff, isSpectralPair_iff_spectralSum_eq_one]
   let e : Λ ≃ (-Λ : Set (EuclideanSpace ℝ (Fin d))) :=
-    { toFun := fun l ↦ ⟨-l.1, Set.neg_mem_neg.mpr l.2⟩
-      invFun := fun l ↦ ⟨-l.1, Set.mem_neg.mp l.2⟩
+    { toFun := fun l ↦ ⟨-l.val, Set.neg_mem_neg.mpr l.property⟩
+      invFun := fun l ↦ ⟨-l.val, Set.mem_neg.mp l.property⟩
       left_inv := fun _ ↦ Subtype.ext (neg_neg _)
       right_inv := fun _ ↦ Subtype.ext (neg_neg _) }
   constructor
@@ -944,10 +947,10 @@ theorem isExponentialOrthogonalBasis_iff_isSpectralPair_neg
     rw [spectralSum_neg_eq_fourier_indicator hmeas hpos hfin, (h ξ).2, inv_mul_cancel₀ hvr2.ne']
   · intro h ξ
     have hsumm_neg := summable_of_spectralSum_eq_one (h ξ)
-    have hsumm : Summable fun l : Λ ↦ ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.1)‖ ^ 2 := by
+    have hsumm : Summable fun l : Λ ↦ ‖𝓕 (Ω.indicator (fun _ ↦ (1 : ℂ))) (ξ - l.val)‖ ^ 2 := by
       have h1 := ((e.summable_iff.mpr hsumm_neg).mul_left ((volume Ω).toReal ^ 2))
       refine h1.congr fun l ↦ ?_
-      change (volume Ω).toReal ^ 2 * ‖fourierMeasure μ (ξ + -l.1)‖ ^ 2 = _
+      change (volume Ω).toReal ^ 2 * ‖fourierMeasure μ (ξ + -l.val)‖ ^ 2 = _
       rw [← sub_eq_add_neg, show μ = (volume Ω)⁻¹ • volume.restrict Ω from rfl,
         fourierMeasure_smul, ← fourier_indicator_eq_fourierMeasure hmeas, ENNReal.toReal_inv,
         norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hvr.le), mul_pow, inv_pow,
@@ -1204,7 +1207,7 @@ theorem not_isExponentialOrthogonalBasis_empty_spectrum {d : ℕ}
   rw [Submodule.topologicalClosure_eq_top_iff] at hdense
   have hbot : Submodule.span ℂ
       (Set.range fun l : (∅ : Set (EuclideanSpace ℝ (Fin d))) ↦
-        expBasisLp Ω h.volume_ne_top l.1) = ⊥ := by
+        expBasisLp Ω h.volume_ne_top l.val) = ⊥ := by
     rw [Set.range_eq_empty, Submodule.span_empty]
   rw [hbot, Submodule.bot_orthogonal_eq_top] at hdense
   have h0 : expBasisLp Ω h.volume_ne_top 0 = 0 := by

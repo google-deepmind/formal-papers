@@ -48,6 +48,12 @@ For polynomials with nonzero constant term (`f ≠ 0` and `f.coeff 0 ≠ 0`), th
   `PaperLib.Polynomial.polyOrder_X_sq_add_X_add_one_zmod_two`,
   `PaperLib.Polynomial.polyOrder_X_zmod_two`: concrete positive and negative witnesses over
   `ZMod 2`.
+
+## References
+
+* Maithri K., Vadiraja Bhatta G. R., Indira K. P., Prasanna Poojary, *On \(\mathbb{F}_q\)-Order
+  of Polynomials and Properties of \(r\)-Primitive and \(k\)-Normal Elements over Finite
+  Fields*, arXiv:2601.09201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,9 +111,9 @@ theorem eulerTotient_C {c : F} (hc : c ≠ 0) : eulerTotient (C c) = 1 := by
 theorem eulerTotient_of_associated {f g : F[X]} (h : Associated f g) :
     eulerTotient f = eulerTotient g := by
   rcases eq_or_ne f 0 with rfl | hf
-  · obtain rfl := (associated_zero_iff_eq_zero g).mp h.symm
+  · obtain rfl := associated_zero_iff.mp h.symm
     rfl
-  · have hg : g ≠ 0 := fun h0 ↦ hf ((associated_zero_iff_eq_zero f).mp (h0 ▸ h))
+  · have hg : g ≠ 0 := fun h0 ↦ hf (associated_zero_iff.mp (h0 ▸ h))
     rw [eulerTotient_of_ne_zero hf, eulerTotient_of_ne_zero hg]
     have hspan : Ideal.span {f} = Ideal.span {g} :=
       Ideal.span_singleton_eq_span_singleton.mpr h
@@ -264,32 +270,32 @@ theorem sum_monicDivisors_eulerTotient {f : F[X]} (hf : f ≠ 0) :
     ∑ g ∈ f.monicDivisors, eulerTotient g = Nat.card F ^ f.natDegree := by
   classical
   let D := {g : F[X] // g ∈ f.monicDivisors}
-  let toQuotMap (g : D) : F[X] ⧸ Ideal.span {g.1} →+ F[X] ⧸ Ideal.span {f} :=
-    QuotientAddGroup.lift (Ideal.span {g.1}).toAddSubgroup
+  let toQuotMap (g : D) : F[X] ⧸ Ideal.span {g.val} →+ F[X] ⧸ Ideal.span {f} :=
+    QuotientAddGroup.lift (Ideal.span {g.val}).toAddSubgroup
       ((Ideal.Quotient.mk (Ideal.span {f})).toAddMonoidHom.comp
-        (AddMonoidHom.mulLeft (f / g.1)))
+        (AddMonoidHom.mulLeft (f / g.val)))
       fun q hq ↦ by
-        change Ideal.Quotient.mk (Ideal.span {f}) ((f / g.1) * q) = 0
+        change Ideal.Quotient.mk (Ideal.span {f}) ((f / g.val) * q) = 0
         rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-        have hq' : g.1 ∣ q := Ideal.mem_span_singleton.mp hq
-        have hgm := (mem_monicDivisors hf).mp g.2
-        have hmul : g.1 * (f / g.1) ∣ (f / g.1) * q := by
-          rw [mul_comm g.1 (f / g.1)]
-          exact mul_dvd_mul_left (f / g.1) hq'
+        have hq' : g.val ∣ q := Ideal.mem_span_singleton.mp hq
+        have hgm := (mem_monicDivisors hf).mp g.property
+        have hmul : g.val * (f / g.val) ∣ (f / g.val) * q := by
+          rw [mul_comm g.val (f / g.val)]
+          exact mul_dvd_mul_left (f / g.val) hq'
         rwa [EuclideanDomain.mul_div_cancel' hgm.1.ne_zero hgm.2] at hmul
   have toQuot_mk (g : D) (q : F[X]) :
-      toQuotMap g (Ideal.Quotient.mk (Ideal.span {g.1}) q) =
-        Ideal.Quotient.mk (Ideal.span {f}) ((f / g.1) * q) := rfl
-  let Φ : (Σ g : D, (F[X] ⧸ Ideal.span {g.1})ˣ) → F[X] ⧸ Ideal.span {f} :=
-    fun p ↦ toQuotMap p.1 p.2.1
+      toQuotMap g (Ideal.Quotient.mk (Ideal.span {g.val}) q) =
+        Ideal.Quotient.mk (Ideal.span {f}) ((f / g.val) * q) := rfl
+  let Φ : (Σ g : D, (F[X] ⧸ Ideal.span {g.val})ˣ) → F[X] ⧸ Ideal.span {f} :=
+    fun p ↦ toQuotMap p.1 p.2.val
   have hdiv_ne_zero {d : F[X]} (hd : d ∣ f) : f / d ≠ 0 := by
     have hd0 : d ≠ 0 := fun h0 ↦ hf (zero_dvd_iff.mp (h0 ▸ hd))
     exact right_ne_zero_of_mul (by rwa [EuclideanDomain.mul_div_cancel' hd0 hd])
   have hΦ_bij : Function.Bijective Φ := by
     constructor
     · rintro ⟨⟨g₁, hg₁⟩, u₁⟩ ⟨⟨g₂, hg₂⟩, u₂⟩ heq
-      obtain ⟨q₁, hq₁⟩ := Ideal.Quotient.mk_surjective u₁.1
-      obtain ⟨q₂, hq₂⟩ := Ideal.Quotient.mk_surjective u₂.1
+      obtain ⟨q₁, hq₁⟩ := Ideal.Quotient.mk_surjective u₁.val
+      obtain ⟨q₂, hq₂⟩ := Ideal.Quotient.mk_surjective u₂.val
       have hcop₁ : IsCoprime q₁ g₁ :=
         isUnit_mk_iff_isCoprime.mp (hq₁ ▸ u₁.isUnit)
       have hcop₂ : IsCoprime q₂ g₂ :=
@@ -403,17 +409,17 @@ theorem sum_monicDivisors_eulerTotient {f : F[X]} (hf : f ≠ 0) :
                 rw [← hg_eq_mul, EuclideanDomain.mul_div_cancel' hd0 hd_dvd_a]
       change toQuotMap ⟨g, hg_mem⟩ (Ideal.Quotient.mk (Ideal.span {g}) q) = _
       rw [toQuot_mk, hfg_mul]
-  have hcard_eq : Nat.card (Σ g : D, (F[X] ⧸ Ideal.span {g.1})ˣ) =
+  have hcard_eq : Nat.card (Σ g : D, (F[X] ⧸ Ideal.span {g.val})ˣ) =
       Nat.card (F[X] ⧸ Ideal.span {f}) :=
     Nat.card_congr (Equiv.ofBijective Φ hΦ_bij)
-  have hfin_fib : ∀ g : D, Finite (F[X] ⧸ Ideal.span {g.1})ˣ := fun g ↦
-    have : Finite (F[X] ⧸ Ideal.span {g.1}) :=
-      finite_quotient_span ((mem_monicDivisors hf).mp g.2).1.ne_zero
+  have hfin_fib : ∀ g : D, Finite (F[X] ⧸ Ideal.span {g.val})ˣ := fun g ↦
+    have : Finite (F[X] ⧸ Ideal.span {g.val}) :=
+      finite_quotient_span ((mem_monicDivisors hf).mp g.property).1.ne_zero
     inferInstance
   rw [Nat.card_sigma, natCard_quotient_span hf] at hcard_eq
   rw [← hcard_eq, ← Finset.sum_coe_sort f.monicDivisors]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
-  exact eulerTotient_of_ne_zero ((mem_monicDivisors hf).mp g.2).1.ne_zero
+  exact eulerTotient_of_ne_zero ((mem_monicDivisors hf).mp g.property).1.ne_zero
 
 end MonicDivisors
 
@@ -498,9 +504,9 @@ theorem dvd_X_pow_polyOrder_sub_one (f : F[X]) : f ∣ X ^ polyOrder f - 1 := by
 theorem polyOrder_of_associated {f g : F[X]} (h : Associated f g) :
     polyOrder f = polyOrder g := by
   rcases eq_or_ne f 0 with rfl | hf
-  · obtain rfl := (associated_zero_iff_eq_zero g).mp h.symm
+  · obtain rfl := associated_zero_iff.mp h.symm
     rfl
-  · have hg : g ≠ 0 := fun h0 ↦ hf ((associated_zero_iff_eq_zero f).mp (h0 ▸ h))
+  · have hg : g ≠ 0 := fun h0 ↦ hf (associated_zero_iff.mp (h0 ▸ h))
     have hc_iff : f.coeff 0 = 0 ↔ g.coeff 0 = 0 := by
       obtain ⟨u, hu⟩ := h
       obtain ⟨c, hc0, hcu⟩ := isUnit_iff.mp u.isUnit

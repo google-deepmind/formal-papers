@@ -65,6 +65,11 @@ For `n ≤ 2` it coincides with the Birkhoff polytope `doublyStochastic ℝ (Fin
   `Matrix.asmMatrixPolytope_eq_doublyStochastic_iff`, `Matrix.uniformThree_mem_asmMatrixPolytope`,
   `Matrix.nonStochasticInteriorThree`: strict containment for `n ≥ 3` and explicit `3 × 3` interior
   fractional witnesses.
+
+## References
+
+* Cian O'Brien, *Weighted Projections of Alternating Sign Matrices: Latin-Like Squares and the
+  ASM Polytope*, arXiv:2212.11676 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ private theorem sum_le_add_sum_gt {m : ℕ} {G : Type*} [AddCommMonoid G]
   · congr 1; ext k
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def,
       Fin.lt_def, iff_true]
-    exact le_or_gt k.1 j.1
+    exact le_or_gt k.val j.val
   · rw [Finset.disjoint_filter]
     exact fun _ _ h1 h2 ↦ not_lt_of_ge h1 h2
 
@@ -282,12 +287,12 @@ private theorem prefix_suffix_nonneg_iff_prefix_in_Icc (v : Fin n → R)
   constructor
   · rintro ⟨hpref, hsuff⟩ j
     refine ⟨hpref j, ?_⟩
-    by_cases hj : j.1 + 1 = n
+    by_cases hj : j.val + 1 = n
     · have hset : Finset.univ.filter (fun k : Fin n ↦ k ≤ j) = Finset.univ := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, iff_true]
         omega
       rw [hset, htot]
-    · let j' : Fin n := ⟨j.1 + 1, by omega⟩
+    · let j' : Fin n := ⟨j.val + 1, by omega⟩
       have hset : Finset.univ.filter (fun k : Fin n ↦ j < k) =
           Finset.univ.filter (fun k : Fin n ↦ j' ≤ k) := by
         ext k
@@ -298,13 +303,13 @@ private theorem prefix_suffix_nonneg_iff_prefix_in_Icc (v : Fin n → R)
       exact le_of_add_le_of_nonneg_left hadd.le (hsuff j')
   · intro hbnd
     refine ⟨fun j ↦ (hbnd j).1, fun j ↦ ?_⟩
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · have hset : Finset.univ.filter (fun k : Fin n ↦ j ≤ k) = Finset.univ := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, iff_true]
         omega
       rw [hset, htot]
       exact (hbnd j).1.trans (hbnd j).2
-    · let j' : Fin n := ⟨j.1 - 1, by omega⟩
+    · let j' : Fin n := ⟨j.val - 1, by omega⟩
       have hset : Finset.univ.filter (fun k : Fin n ↦ j ≤ k) =
           Finset.univ.filter (fun k : Fin n ↦ j' < k) := by
         ext k
@@ -369,10 +374,10 @@ theorem suffixColSum_le_one {M : Matrix (Fin n) (Fin n) R} (h : M.IsASMPolytope)
   h.transpose.suffixRowSum_le_one j i
 
 private theorem entry_eq_prefixSum_sub {m : ℕ} {G : Type*} [AddCommGroup G] (v : Fin m → G)
-    (j : Fin m) (hj : j.1 ≠ 0) :
+    (j : Fin m) (hj : j.val ≠ 0) :
     v j = (∑ j' : Fin m with j' ≤ j, v j') -
-      (∑ j' : Fin m with j' ≤ ⟨j.1 - 1, by omega⟩, v j') := by
-  let j₀ : Fin m := ⟨j.1 - 1, by omega⟩
+      (∑ j' : Fin m with j' ≤ ⟨j.val - 1, by omega⟩, v j') := by
+  let j₀ : Fin m := ⟨j.val - 1, by omega⟩
   have hset : Finset.univ.filter (fun j' : Fin m ↦ j' ≤ j) =
       insert j (Finset.univ.filter (fun j' : Fin m ↦ j' ≤ j₀)) := by
     ext k
@@ -386,7 +391,7 @@ private theorem entry_eq_prefixSum_sub {m : ℕ} {G : Type*} [AddCommGroup G] (v
 /-- Every entry of a matrix in the ASM polytope is at least `-1`. -/
 theorem neg_one_le_entry {M : Matrix (Fin n) (Fin n) R} (h : M.IsASMPolytope) (i j : Fin n) :
     -1 ≤ M i j := by
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   · have hset : Finset.univ.filter (fun j' : Fin n ↦ j' ≤ j) = {j} := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
         Fin.ext_iff, Fin.le_def]; omega
@@ -396,27 +401,27 @@ theorem neg_one_le_entry {M : Matrix (Fin n) (Fin n) R} (h : M.IsASMPolytope) (i
     have h01 : (0 : R) ≤ 1 := hp0.trans hp1
     exact (neg_nonpos.mpr h01).trans hp0
   · have heq : M i j = (∑ j' : Fin n with j' ≤ j, M i j') -
-        (∑ j' : Fin n with j' ≤ ⟨j.1 - 1, by omega⟩, M i j') :=
+        (∑ j' : Fin n with j' ≤ ⟨j.val - 1, by omega⟩, M i j') :=
       entry_eq_prefixSum_sub (fun j' ↦ M i j') j hj
     rw [heq]
     simpa only [zero_sub] using
-      sub_le_sub (h.prefixRowSum_nonneg i j) (h.prefixRowSum_le_one i ⟨j.1 - 1, by omega⟩)
+      sub_le_sub (h.prefixRowSum_nonneg i j) (h.prefixRowSum_le_one i ⟨j.val - 1, by omega⟩)
 
 /-- Every entry of a matrix in the ASM polytope is at most `1`. -/
 theorem entry_le_one {M : Matrix (Fin n) (Fin n) R} (h : M.IsASMPolytope) (i j : Fin n) :
     M i j ≤ 1 := by
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   · have hset : Finset.univ.filter (fun j' : Fin n ↦ j' ≤ j) = {j} := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
         Fin.ext_iff, Fin.le_def]; omega
     have hp1 := h.prefixRowSum_le_one i j
     rwa [hset, Finset.sum_singleton] at hp1
   · have heq : M i j = (∑ j' : Fin n with j' ≤ j, M i j') -
-        (∑ j' : Fin n with j' ≤ ⟨j.1 - 1, by omega⟩, M i j') :=
+        (∑ j' : Fin n with j' ≤ ⟨j.val - 1, by omega⟩, M i j') :=
       entry_eq_prefixSum_sub (fun j' ↦ M i j') j hj
     rw [heq]
     simpa only [sub_zero] using
-      sub_le_sub (h.prefixRowSum_le_one i j) (h.prefixRowSum_nonneg i ⟨j.1 - 1, by omega⟩)
+      sub_le_sub (h.prefixRowSum_le_one i j) (h.prefixRowSum_nonneg i ⟨j.val - 1, by omega⟩)
 
 /-- Every entry of a matrix in the ASM polytope lies in `Set.Icc (-1) 1`. -/
 theorem entry_mem_Icc {M : Matrix (Fin n) (Fin n) R} (h : M.IsASMPolytope) (i j : Fin n) :
@@ -462,7 +467,7 @@ theorem asmMatrixPolytope_eq_doublyStochastic_of_le_two {n : ℕ} (hn : n ≤ 2)
   refine ⟨fun i j ↦ ?_, hM.rowSum_eq_one, hM.colSum_eq_one⟩
   rcases n with _ | m
   · exact Fin.elim0 i
-  · by_cases hi0 : i.1 = 0
+  · by_cases hi0 : i.val = 0
     · obtain rfl : i = 0 := Fin.ext hi0
       exact hM.first_row_nonneg j
     · obtain rfl : i = Fin.last m := Fin.ext (by simp [Fin.last]; omega)
@@ -642,7 +647,7 @@ namespace Matrix
 section CornerSumPotential
 
 private def finDiff {n : ℕ} {G : Type*} [AddCommGroup G] (f : Fin n → G) (k : Fin n) : G :=
-  if hk : k.1 = 0 then f k else f k - f ⟨k.1 - 1, by omega⟩
+  if hk : k.val = 0 then f k else f k - f ⟨k.val - 1, by omega⟩
 
 private theorem sum_le_finDiff {n : ℕ} {G : Type*} [AddCommGroup G] (f : Fin n → G) (j : Fin n) :
     (∑ k : Fin n with k ≤ j, finDiff f k) = f j := by
@@ -671,14 +676,14 @@ private theorem sum_le_finDiff {n : ℕ} {G : Type*} [AddCommGroup G] (f : Fin n
 
 private theorem finDiff_sum_le {n : ℕ} {G : Type*} [AddCommGroup G] (v : Fin n → G) (j : Fin n) :
     finDiff (fun k : Fin n ↦ ∑ k' : Fin n with k' ≤ k, v k') j = v j := by
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   · have hset : Finset.univ.filter (fun k' : Fin n ↦ k' ≤ j) = {j} := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff,
         Fin.le_def]
       omega
     simp [finDiff, hj, hset]
-  · let j₀ : Fin n := ⟨j.1 - 1, by omega⟩
+  · let j₀ : Fin n := ⟨j.val - 1, by omega⟩
     have hset : Finset.univ.filter (fun k' : Fin n ↦ k' ≤ j) =
         insert j (Finset.univ.filter (fun k' : Fin n ↦ k' ≤ j₀)) := by
       ext k
@@ -774,8 +779,8 @@ private theorem abs_finDiff_nonIntInd_le_one {n : ℕ} (g : Fin n → ℝ) (k : 
   split_ifs with hk
   · rw [abs_of_nonneg (hbnd k).1]; exact (hbnd k).2
   · rw [abs_le]
-    exact ⟨by linarith [(hbnd k).1, (hbnd ⟨k.1 - 1, by omega⟩).2],
-      by linarith [(hbnd k).2, (hbnd ⟨k.1 - 1, by omega⟩).1]⟩
+    exact ⟨by linarith [(hbnd k).1, (hbnd ⟨k.val - 1, by omega⟩).2],
+      by linarith [(hbnd k).2, (hbnd ⟨k.val - 1, by omega⟩).1]⟩
 
 private theorem finDiff_not_intCast_of_finDiff_nonIntInd_ne_zero {n : ℕ} (g : Fin n → ℝ)
     {k : Fin n} (hne : finDiff (nonIntInd g) k ≠ 0) (z : ℤ) :
@@ -787,7 +792,7 @@ private theorem finDiff_not_intCast_of_finDiff_nonIntInd_ne_zero {n : ℕ} (g : 
     have hex : ∃ z' : ℤ, g k = (z' : ℝ) := ⟨z, hgk⟩
     exact hne (by simp [nonIntInd, hex])
   · intro hdiff
-    let k₀ : Fin n := ⟨k.1 - 1, by omega⟩
+    let k₀ : Fin n := ⟨k.val - 1, by omega⟩
     by_cases h1 : ∃ z₁ : ℤ, g k = (z₁ : ℝ)
     · have h2 : ∃ z₂ : ℤ, g k₀ = (z₂ : ℝ) := by
         rcases h1 with ⟨z₁, hz₁⟩
@@ -876,7 +881,7 @@ private theorem exists_perturbation_of_cornerSum_not_int {n : ℕ} {M : Matrix (
     ∃ Δ : Matrix (Fin n) (Fin n) ℝ, Δ ≠ 0 ∧
       M + Δ ∈ asmMatrixPolytope ℝ n ∧ M - Δ ∈ asmMatrixPolytope ℝ n := by
   classical
-  have hn_pos : 0 < n := Nat.zero_lt_of_lt i₀.2
+  have hn_pos : 0 < n := Nat.zero_lt_of_lt i₀.isLt
   let U : Fin n → Fin n → ℝ := fun i j ↦ nonIntInd (fun i' ↦ cornerSum M i' j) i
   have hU_col : ∀ i j : Fin n, U i j = nonIntInd (fun j' ↦ cornerSum M i j') j :=
     fun _ _ ↦ rfl
@@ -886,7 +891,7 @@ private theorem exists_perturbation_of_cornerSum_not_int {n : ℕ} {M : Matrix (
     have hc : cornerSum Δ₀ i₀ j₀ = 0 := by simp [hzero, cornerSum]
     rw [cornerSum_mixedDiff] at hc
     simp [U, nonIntInd, hnot] at hc
-  have hU_last_row : ∀ i j : Fin n, i.1 + 1 = n → U i j = 0 := by
+  have hU_last_row : ∀ i j : Fin n, i.val + 1 = n → U i j = 0 := by
     intro i j hi
     have hset : Finset.univ.filter (fun i' : Fin n ↦ i' ≤ i) = Finset.univ := by
       ext i'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, iff_true]
@@ -898,7 +903,7 @@ private theorem exists_perturbation_of_cornerSum_not_int {n : ℕ} {M : Matrix (
       simp only [cornerSum, hset, hcomm, hM.colSum_eq_one]
       simp
     simp [U, nonIntInd, hcs]
-  have hU_last_col : ∀ i j : Fin n, j.1 + 1 = n → U i j = 0 := by
+  have hU_last_col : ∀ i j : Fin n, j.val + 1 = n → U i j = 0 := by
     intro i j hj
     have hset : Finset.univ.filter (fun j' : Fin n ↦ j' ≤ j) = Finset.univ := by
       ext j'; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, iff_true]
@@ -908,7 +913,7 @@ private theorem exists_perturbation_of_cornerSum_not_int {n : ℕ} {M : Matrix (
       simp [cornerSum, hset, hM.rowSum_eq_one]
     simp [U, nonIntInd, hcs]
   let last : Fin n := ⟨n - 1, by omega⟩
-  have hlast_eq : last.1 + 1 = n := by simp [last]; omega
+  have hlast_eq : last.val + 1 = n := by simp [last]; omega
   have hfilter_last : Finset.univ.filter (fun k : Fin n ↦ k ≤ last) = Finset.univ := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, last, iff_true]
     omega
@@ -1088,8 +1093,8 @@ theorem exists_weights_of_mem_asmMatrixPolytope {n : ℕ} {M : Matrix (Fin n) (F
 
 private def paddedCenterASM (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j ↦
-    if hi : i.1 < 3 then
-      if hj : j.1 < 3 then AlternatingSignMatrix.centerASM3 ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0
+    if hi : i.val < 3 then
+      if hj : j.val < 3 then AlternatingSignMatrix.centerASM3 ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
     else
       if i = j then 1 else 0
 
@@ -1100,10 +1105,10 @@ private theorem isAlternatingSign_paddedCenterASM {n : ℕ} (hn : 3 ≤ n) :
       decide
     intro i j
     simp only [paddedCenterASM, of_apply]
-    by_cases hi : i.1 < 3 <;> by_cases hj : j.1 < 3
+    by_cases hi : i.val < 3 <;> by_cases hj : j.val < 3
     · simp only [hi, hj, ↓reduceDIte]
       have hij3 := congr_fun (congr_fun (congr_arg AlternatingSignMatrix.toMatrix h3)
-        ⟨i.1, hi⟩) ⟨j.1, hj⟩
+        ⟨i.val, hi⟩) ⟨j.val, hj⟩
       exact hij3.symm
     · have hij : j ≠ i := fun h ↦ hj (h ▸ hi)
       simp [hi, hj, hij]
@@ -1114,37 +1119,37 @@ private theorem isAlternatingSign_paddedCenterASM {n : ℕ} (hn : 3 ≤ n) :
       (∑ j' : Fin n with j' ≤ j, paddedCenterASM n i j') = 0 ∨
         (∑ j' : Fin n with j' ≤ j, paddedCenterASM n i j') = 1 := by
     intro i j
-    by_cases hi : i.1 < 3
-    · by_cases hj : j.1 < 3
+    by_cases hi : i.val < 3
+    · by_cases hj : j.val < 3
       · have heq : (∑ j' : Fin n with j' ≤ j, paddedCenterASM n i j') =
-            ∑ k : Fin 3 with k ≤ ⟨j.1, hj⟩, AlternatingSignMatrix.centerASM3 ⟨i.1, hi⟩ k := by
-          refine Finset.sum_bij (fun j' hj' ↦ ⟨j'.1, ?_⟩)
+            ∑ k : Fin 3 with k ≤ ⟨j.val, hj⟩, AlternatingSignMatrix.centerASM3 ⟨i.val, hi⟩ k := by
+          refine Finset.sum_bij (fun j' hj' ↦ ⟨j'.val, ?_⟩)
             (fun j' hj' ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-            (fun k hk ↦ ⟨⟨k.1, by omega⟩, ?_, Fin.ext rfl⟩)
+            (fun k hk ↦ ⟨⟨k.val, by omega⟩, ?_, Fin.ext rfl⟩)
             (fun j' hj' ↦ ?_)
           · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hj'; omega
           · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hj' ⊢
             exact hj'
           · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hk ⊢
             exact hk
-          · have hj'3 : j'.1 < 3 := by
+          · have hj'3 : j'.val < 3 := by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hj'; omega
             simp [paddedCenterASM, hi, hj'3]
         rw [heq]
-        exact AlternatingSignMatrix.centerASM3.partialRowSum_eq_zero_or_one ⟨i.1, hi⟩ ⟨j.1, hj⟩
+        exact AlternatingSignMatrix.centerASM3.partialRowSum_eq_zero_or_one ⟨i.val, hi⟩ ⟨j.val, hj⟩
       · have heq : (∑ j' : Fin n with j' ≤ j, paddedCenterASM n i j') =
-            ∑ k : Fin 3, AlternatingSignMatrix.centerASM3 ⟨i.1, hi⟩ k := by
-          rw [← Finset.sum_subset (s₁ := Finset.univ.filter (fun j' : Fin n ↦ j'.1 < 3))
+            ∑ k : Fin 3, AlternatingSignMatrix.centerASM3 ⟨i.val, hi⟩ k := by
+          rw [← Finset.sum_subset (s₁ := Finset.univ.filter (fun j' : Fin n ↦ j'.val < 3))
             (fun j' hj' ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hj' ⊢
               omega)
             (fun j' _ hj' ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj'
               simp [paddedCenterASM, hi, hj'])]
-          refine Finset.sum_bij (fun j' hj' ↦ ⟨j'.1, (Finset.mem_filter.mp hj').2⟩)
+          refine Finset.sum_bij (fun j' hj' ↦ ⟨j'.val, (Finset.mem_filter.mp hj').2⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-            (fun k _ ↦ ⟨⟨k.1, by omega⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, Fin.ext rfl⟩)
+            (fun k _ ↦ ⟨⟨k.val, by omega⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩, Fin.ext rfl⟩)
             (fun j' hj' ↦ by simp [paddedCenterASM, hi, (Finset.mem_filter.mp hj').2])
         rw [heq, AlternatingSignMatrix.centerASM3.rowSum_eq_one]
         exact Or.inr rfl
@@ -1154,26 +1159,26 @@ private theorem isAlternatingSign_paddedCenterASM {n : ℕ} (hn : 3 ≤ n) :
       by_cases hmem : i ∈ Finset.univ.filter (fun j' : Fin n ↦ j' ≤ j) <;> simp [hmem]
   have hrow_tot : ∀ i : Fin n, ∑ j' : Fin n, paddedCenterASM n i j' = 1 := by
     intro i
-    by_cases hi : i.1 < 3
-    · rw [← Finset.sum_subset (s₁ := Finset.univ.filter (fun j' : Fin n ↦ j'.1 < 3))
+    by_cases hi : i.val < 3
+    · rw [← Finset.sum_subset (s₁ := Finset.univ.filter (fun j' : Fin n ↦ j'.val < 3))
         (Finset.filter_subset _ _)
         (fun j' _ hj' ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj'
           simp [paddedCenterASM, hi, hj'])]
-      have heq : (∑ j' : Fin n with j'.1 < 3, paddedCenterASM n i j') =
-          ∑ k : Fin 3, AlternatingSignMatrix.centerASM3 ⟨i.1, hi⟩ k :=
-        Finset.sum_bij (fun j' hj' ↦ ⟨j'.1, (Finset.mem_filter.mp hj').2⟩)
+      have heq : (∑ j' : Fin n with j'.val < 3, paddedCenterASM n i j') =
+          ∑ k : Fin 3, AlternatingSignMatrix.centerASM3 ⟨i.val, hi⟩ k :=
+        Finset.sum_bij (fun j' hj' ↦ ⟨j'.val, (Finset.mem_filter.mp hj').2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-          (fun k _ ↦ ⟨⟨k.1, by omega⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, Fin.ext rfl⟩)
+          (fun k _ ↦ ⟨⟨k.val, by omega⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩, Fin.ext rfl⟩)
           (fun j' hj' ↦ by simp [paddedCenterASM, hi, (Finset.mem_filter.mp hj').2])
       rw [heq]
-      exact AlternatingSignMatrix.centerASM3.rowSum_eq_one ⟨i.1, hi⟩
+      exact AlternatingSignMatrix.centerASM3.rowSum_eq_one ⟨i.val, hi⟩
     · simp [paddedCenterASM, hi]
   refine ⟨fun i j ↦ ?_, hrow_partial, fun i j ↦ ?_, hrow_tot, fun j ↦ ?_⟩
   · simp only [paddedCenterASM, of_apply]
     split_ifs with hi hj
-    · exact AlternatingSignMatrix.centerASM3.entry_mem ⟨i.1, hi⟩ ⟨j.1, hj⟩
+    · exact AlternatingSignMatrix.centerASM3.entry_mem ⟨i.val, hi⟩ ⟨j.val, hj⟩
     · exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr rfl)
     · exact Or.inr (Or.inl rfl)

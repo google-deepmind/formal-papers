@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 import Mathlib.Analysis.Complex.Schwarz
@@ -615,8 +616,8 @@ private lemma sum_toeplitz_eq_integral_of_moments {a : ℕ → ℂ}
     have hcont : Continuous fun ζ : Circle ↦ (2 : ℂ) * (starRingEnd ℂ (v j) * v k *
         ((starRingEnd ℂ (ζ : ℂ)) ^ (j : ℕ) * (ζ : ℂ) ^ (k : ℕ))) :=
       continuous_const.mul (continuous_const.mul
-        (((continuous_conj.comp continuous_subtype_val).pow (j : ℕ)).mul
-          ((continuous_subtype_val : Continuous fun ζ : Circle ↦ (ζ : ℂ)).pow (k : ℕ))))
+        (((continuous_conj.comp continuous_subtypeVal).pow (j : ℕ)).mul
+          ((continuous_subtypeVal : Continuous fun ζ : Circle ↦ (ζ : ℂ)).pow (k : ℕ))))
     exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hterm : ∀ j k : Fin (N + 1),
       starRingEnd ℂ (v j) * caratheodoryToeplitzMatrix a N j k * v k =

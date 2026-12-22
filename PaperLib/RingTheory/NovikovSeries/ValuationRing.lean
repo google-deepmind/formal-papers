@@ -6,8 +6,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.NovikovSeries.Valuation
 
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import TauCeti.RingTheory.Localization.PrincipalIdealRing
-import TauCeti.RingTheory.NovikovSeries.Field
+import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Valuation Subrings, Fraction Fields, and Bézout Criteria for Novikov Rings
@@ -68,6 +67,11 @@ idempotent maximal ideals, see `PaperLib.RingTheory.NovikovSeries.DiscreteValuat
   `TauCeti.NovikovSeries.isPrincipalIdealRing_nonnegSubring_zero_int`,
   `TauCeti.NovikovSeries.not_isLocalRing_nonnegSubring_zero_int`,
   `TauCeti.NovikovSeries.exists_coprime_nonunits_not_dvd_nonnegSubring_rat_zero_int`
+
+## References
+
+* Mohammed Abouzaid, Yohsuke Imagi, *Nearby Special Lagrangians*, arXiv:2112.10385 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,6 +172,40 @@ theorem isDomain_nonnegSubring_of_injective {R : Type*} [CommRing R] [IsDomain R
     (hN : Function.Injective N) : IsDomain (nonnegSubring R N) := by
   have := noZeroDivisors_addMonoidAlgebra_of_injective hN (R := R)
   infer_instance
+
+private lemma exists_single_mul_one_sub_of_injective (hN : Function.Injective N)
+    {a : NovikovSeries F H N} (ha : a ≠ 0) :
+    ∃ (h : H) (r : Fˣ) (b : nonnegSubring F N), b ∈ posIdeal F N ∧
+      a = single h (r : F) * (1 - (b : NovikovSeries F H N)) := by
+  obtain ⟨h, hcoeff, hord⟩ := exists_coeff_ne_zero_and_period_eq_order ha
+  let r : Fˣ := Units.mk0 (a.coeff h) hcoeff
+  let c : NovikovSeries F H N := 1 - single (-h) (r⁻¹ : F) * a
+  have hc_pos : ∀ g : H, N g ≤ 0 → c.coeff g = 0 := by
+    intro g hg
+    have hmul : (single (-h) (r⁻¹ : F) * a).coeff g = (r⁻¹ : F) * a.coeff (h + g) := by
+      conv_lhs => rw [← neg_add_cancel_left h g]
+      exact coeff_single_mul_add (-h) (r⁻¹ : F) a (h + g)
+    rw [show c.coeff g = (1 : NovikovSeries F H N).coeff g -
+      (single (-h) (r⁻¹ : F) * a).coeff g from coeff_sub _ _ g, hmul]
+    by_cases hg0 : g = 0
+    · subst hg0
+      rw [one_def, coeff_single_same, add_zero]
+      exact sub_eq_zero.2 (inv_mul_cancel₀ r.ne_zero).symm
+    · have hNg : N g < 0 := lt_of_le_of_ne hg fun h0 ↦ hg0 (hN (h0.trans (map_zero N).symm))
+      have hlt : N (h + g) < a.order := by rw [map_add, hord]; linarith
+      rw [one_def, coeff_single_of_ne hg0, coeff_eq_zero_of_lt_order hlt, mul_zero, sub_zero]
+  let b : nonnegSubring F N := ⟨c, mem_nonnegSubring.2 fun g hg ↦ hc_pos g hg.le⟩
+  refine ⟨h, r, b, mem_posIdeal.2 hc_pos, ?_⟩
+  change a = single h (r : F) * (1 - (1 - single (-h) (r⁻¹ : F) * a))
+  rw [sub_sub_cancel, ← mul_assoc, single_mul_single, add_neg_cancel, mul_inv_cancel₀ r.ne_zero,
+    ← one_def, one_mul]
+
+private lemma isUnit_of_injective (hN : Function.Injective N)
+    {a : NovikovSeries F H N} (ha : a ≠ 0) : IsUnit a := by
+  obtain ⟨h, r, b, hb, hab⟩ := exists_single_mul_one_sub_of_injective hN ha
+  rw [hab]
+  exact (isUnit_single h r.isUnit).mul
+    (by simpa using (unitsOneSub hb).isUnit.map (nonnegSubring F N).subtype)
 
 /-- Over a field `F` with injective period homomorphism `N : H →+ ℝ`, the canonical inclusion
 exhibits `NovikovSeries F H N` as a localization of `nonnegSubring F N` at its nonzerodivisors
@@ -297,12 +335,12 @@ theorem exists_associated_single_of_injective (hN : Function.Injective N)
     have hord1b : (1 - (b : NovikovSeries F H N)).order = 0 := by
       have hc0 : (1 - (b : NovikovSeries F H N)).coeff 0 = 1 := by
         rw [coeff_sub, one_def, coeff_single_same, mem_posIdeal.1 hb 0 (map_zero N).le, sub_zero]
-      refine le_antisymm ?_ (order_nonneg_of_mem_nonnegSubring (1 - b).2 h1b)
+      refine le_antisymm ?_ (order_nonneg_of_mem_nonnegSubring (1 - b).property h1b)
       have hle0 := order_le_of_coeff_ne_zero (hc0.symm ▸ (one_ne_zero : (1 : F) ≠ 0))
       rwa [map_zero] at hle0
     rw [hab, order_mul (single_eq_zero_iff.not.2 r.ne_zero) h1b, order_single r.ne_zero,
       hord1b, add_zero]
-  have hh : 0 ≤ N h := hord ▸ order_nonneg_of_mem_nonnegSubring a.2 ha0
+  have hh : 0 ≤ N h := hord ▸ order_nonneg_of_mem_nonnegSubring a.property ha0
   let u : (nonnegSubring F N)ˣ :=
     Units.map (constNonnegSubring (R := F) (N := N)).toMonoidHom r * unitsOneSub hb
   refine ⟨h, hh, hord, u⁻¹, Subtype.ext ?_⟩
@@ -329,7 +367,7 @@ theorem dvd_iff_order_le_of_injective (hN : Function.Injective N)
       rw [hq, Subring.coe_mul, h0, mul_zero]
     have hord := congrArg order (congrArg Subtype.val hq)
     rw [Subring.coe_mul, order_mul ha0 hq0] at hord
-    linarith [order_nonneg_of_mem_nonnegSubring q.2 hq0]
+    linarith [order_nonneg_of_mem_nonnegSubring q.property hq0]
   · obtain ⟨h, hh, hord_a, h_assoc_a⟩ := exists_associated_single_of_injective hN ha
     obtain ⟨g, hg, hord_b, h_assoc_b⟩ := exists_associated_single_of_injective hN hb
     have hgh : 0 ≤ N (g - h) := by rw [map_sub]; linarith
@@ -457,15 +495,15 @@ private lemma not_isOfFinAddOrder_of_isDomain_addMonoidAlgebra
   have hg1_ne : AddMonoidAlgebra.single g (1 : F) - 1 ≠ 0 := fun h0 ↦ by
     have hc := congrArg (fun x : AddMonoidAlgebra F G ↦ x.coeff 0) h0
     rw [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
-      AddMonoidAlgebra.coeff_single, Finsupp.sub_apply, Finsupp.single_eq_same,
+      AddMonoidAlgebra.coeff_single, sub_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne hg.symm, zero_sub, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply, neg_eq_zero] at hc
+      FunLike.coe_zero, Pi.zero_apply, neg_eq_zero] at hc
     exact one_ne_zero hc
   have hs_ne : s ≠ 0 := fun h0 ↦ by
     have hc := congrArg (fun x : AddMonoidAlgebra F G ↦ x.coeff 0) h0
     simp only [s, AddMonoidAlgebra.single_pow, one_pow, AddMonoidAlgebra.coeff_sum,
-      Finset.sum_apply', AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply] at hc
+      sum_apply, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_zero,
+      FunLike.coe_zero, Pi.zero_apply] at hc
     rw [Finset.sum_eq_single 0] at hc
     · simp at hc
     · intro i hi hi0
@@ -509,8 +547,8 @@ private lemma subsingleton_of_isDomain_of_preValuationRing_addMonoidAlgebra
       Finsupp.single_apply, Finsupp.single_apply]
     by_cases hm : m = 0
     · subst hm; simp
-    · have hmg : (0 : G) ≠ m • g := fun h0 ↦ hm (hinj (by simpa using h0.symm))
-      rw [ite_eq_right hmg, ite_eq_right (Ne.symm hm)]
+    · have hmg : m • g ≠ 0 := fun h0 ↦ hm (hinj (by simpa using h0))
+      rw [ite_eq_right hmg, ite_eq_right hm]
   have hproj_mul_single (n : ℤ) (q : AddMonoidAlgebra F G) :
       proj (AddMonoidAlgebra.single (n • g) (1 : F) * q) = LaurentPolynomial.T n * proj q := by
     ext m
@@ -553,8 +591,8 @@ theorem isDomain_and_preValuationRing_nonnegSubring_iff
   refine ⟨fun ⟨hdom, hpre⟩ ↦ ?_, fun hN ↦
     ⟨isDomain_nonnegSubring_of_injective hN, preValuationRing_nonnegSubring_of_injective hN⟩⟩
   let eKer : N.ker ≃+ AddMonoidHom.mker N :=
-    { toFun := fun k ↦ ⟨k.1, AddMonoidHom.mem_mker.2 k.2⟩
-      invFun := fun k ↦ ⟨k.1, AddMonoidHom.mem_mker.1 k.2⟩
+    { toFun := fun k ↦ ⟨k.val, AddMonoidHom.mem_mker.2 k.property⟩
+      invFun := fun k ↦ ⟨k.val, AddMonoidHom.mem_mker.1 k.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
@@ -614,7 +652,7 @@ theorem valuationRing_nonnegSubring_iff_isField
       have hprod : ((eγ * q : nonnegSubring R N) : NovikovSeries R H N) ∈
           periodFiltration R N (N γ + 0) :=
         mul_mem_periodFiltration (single_mem_periodFiltration γ 1)
-          (mem_periodFiltration.2 (mem_nonnegSubring.1 q.2))
+          (mem_periodFiltration.2 (mem_nonnegSubring.1 q.property))
       rw [add_zero] at hprod
       have h0 : ((eγ * q : nonnegSubring R N) : NovikovSeries R H N).coeff 0 = 0 :=
         mem_periodFiltration.1 hprod 0 (by simpa using hγ)
@@ -631,7 +669,7 @@ section ZeroPeriodLaurentPolynomial
 
 /-- Canonical additive equivalence `AddMonoidHom.mker (0 : ℤ →+ ℝ) ≃+ ℤ`. -/
 def mkerZeroIntEquiv : AddMonoidHom.mker (0 : ℤ →+ ℝ) ≃+ ℤ where
-  toFun x := x.1
+  toFun x := x.val
   invFun m := ⟨m, rfl⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -640,7 +678,7 @@ def mkerZeroIntEquiv : AddMonoidHom.mker (0 : ℤ →+ ℝ) ≃+ ℤ where
 /-- Unfolding evaluation of `mkerZeroIntEquiv` via coercion to `ℤ`. -/
 @[simp]
 theorem mkerZeroIntEquiv_apply (x : AddMonoidHom.mker (0 : ℤ →+ ℝ)) :
-    mkerZeroIntEquiv x = x.1 := by rfl
+    mkerZeroIntEquiv x = x.val := by rfl
 
 /-- The inverse of `mkerZeroIntEquiv` coerces back to the same integer `m : ℤ`. -/
 @[simp]
@@ -656,7 +694,7 @@ def nonnegSubringZeroIntEquivLaurentPolynomial (R : Type*) [CommRing R] :
   invFun p := ofPeriodKernel (AddMonoidAlgebra.domCongr R R mkerZeroIntEquiv.symm p)
   left_inv a := Subtype.ext <| ext fun m ↦ by
     have hm0 : (0 : ℤ →+ ℝ) m = 0 := rfl
-    have hk : (⟨m, hm0⟩ : AddMonoidHom.mker (0 : ℤ →+ ℝ)).1 = m := rfl
+    have hk : (⟨m, hm0⟩ : AddMonoidHom.mker (0 : ℤ →+ ℝ)).val = m := rfl
     rw [← hk, coeff_ofPeriodKernel_coe, AddMonoidAlgebra.coeff_domCongr,
       AddMonoidAlgebra.coeff_domCongr, coeff_periodZeroSlice]
     rfl
@@ -691,7 +729,7 @@ theorem coeff_nonnegSubringZeroIntEquivLaurentPolynomial_symm {R : Type*} [CommR
     (((nonnegSubringZeroIntEquivLaurentPolynomial R).symm p :
       nonnegSubring R (0 : ℤ →+ ℝ)) : NovikovSeries R ℤ 0).coeff m = p.coeff m := by
   have hm0 : (0 : ℤ →+ ℝ) m = 0 := rfl
-  have hk : (⟨m, hm0⟩ : AddMonoidHom.mker (0 : ℤ →+ ℝ)).1 = m := rfl
+  have hk : (⟨m, hm0⟩ : AddMonoidHom.mker (0 : ℤ →+ ℝ)).val = m := rfl
   change (ofPeriodKernel (AddMonoidAlgebra.domCongr R R mkerZeroIntEquiv.symm p) :
     NovikovSeries R ℤ 0).coeff m = p.coeff m
   rw [← hk, coeff_ofPeriodKernel_coe, AddMonoidAlgebra.coeff_domCongr]
@@ -710,13 +748,18 @@ theorem nonnegSubringZeroIntEquivLaurentPolynomial_single {R : Type*} [CommRing 
     Finsupp.single_apply]
   by_cases hnm : n = m
   · subst hnm; simp
-  · simp [hnm, Ne.symm hnm]
+  · simp [hnm]
 
 /-- Over a field `F`, `nonnegSubring F (0 : ℤ →+ ℝ)` is a principal ideal domain
 (`IsPrincipalIdealRing`). -/
 theorem isPrincipalIdealRing_nonnegSubring_zero_int (F : Type*) [Field F] :
     IsPrincipalIdealRing (nonnegSubring F (0 : ℤ →+ ℝ)) :=
-  have := IsLocalization.isPrincipalIdealRing (Submonoid.powers (Polynomial.X : F[X])) F[T;T⁻¹]
+  have : IsPrincipalIdealRing F[T;T⁻¹] :=
+    ⟨fun J ↦ ⟨⟨algebraMap F[X] F[T;T⁻¹]
+      (Submodule.IsPrincipal.generator (Ideal.under F[X] J)), by
+        change J = Ideal.span _
+        rw [← Set.image_singleton, ← Ideal.map_span, Ideal.span_singleton_generator,
+          IsLocalization.map_under (Submonoid.powers (Polynomial.X : F[X])) F[T;T⁻¹] J]⟩⟩⟩
   IsPrincipalIdealRing.of_surjective
     (nonnegSubringZeroIntEquivLaurentPolynomial F).symm.toRingHom
     (nonnegSubringZeroIntEquivLaurentPolynomial F).symm.surjective

@@ -124,9 +124,9 @@ private lemma exists_disjoint_paths_menger_aux [Fintype V] [DecidableEq V] :
       rwa [Set.ncard_eq_toFinset_card _ hfin] at hk
     obtain ⟨s, hsSub, hsCard⟩ := Finset.exists_subset_card_eq hcard_fin
     let e : Fin k ≃ s := (Fintype.equivFinOfCardEq (by simp [hsCard])).symm
-    refine ⟨fun i ↦ (e i).1, fun i ↦ (e i).1, fun _ ↦ .nil,
-      fun i ↦ (hfin.mem_toFinset.mp (hsSub (e i).2)).1,
-      fun i ↦ (hfin.mem_toFinset.mp (hsSub (e i).2)).2,
+    refine ⟨fun i ↦ (e i).val, fun i ↦ (e i).val, fun _ ↦ .nil,
+      fun i ↦ (hfin.mem_toFinset.mp (hsSub (e i).property)).1,
+      fun i ↦ (hfin.mem_toFinset.mp (hsSub (e i).property)).2,
       fun _ ↦ Walk.IsPath.nil, fun i j hij ↦ ?_⟩
     simp only [Walk.support_nil, List.toFinset_cons, List.toFinset_nil, insert_empty_eq,
       Finset.disjoint_singleton]
@@ -135,7 +135,7 @@ private lemma exists_disjoint_paths_menger_aux [Fintype V] [DecidableEq V] :
     intro G _ A B k hcard hsep
     by_cases hempty : G.edgeFinset = ∅
     · exact ih G A B k (by simp [hempty]) hsep
-    · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       induction e using Sym2.ind with
       | _ u v =>
         have huv : G.Adj u v := mem_edgeFinset.mp he
@@ -465,8 +465,8 @@ private lemma exists_disjoint_paths_menger_aux [Fintype V] [DecidableEq V] :
             · rcases mem_support_append_or hz with hL | hR
               · left; simpa [ι, Walk.support_map] using hL
               · right; simpa [ι, Walk.support_map, Walk.support_copy] using hR
-          refine ⟨aL, fun i ↦ bR (matchIdx i), fun i ↦ (q i).toPath.1, haL,
-            fun i ↦ hbR (matchIdx i), fun i ↦ (q i).toPath.2, fun i j hij ↦ ?_⟩
+          refine ⟨aL, fun i ↦ bR (matchIdx i), fun i ↦ (q i).toPath.val, haL,
+            fun i ↦ hbR (matchIdx i), fun i ↦ (q i).toPath.property, fun i j hij ↦ ?_⟩
           rw [Finset.disjoint_left]
           intro z hzi hzj
           have hzi' : z ∈ (q i).support :=

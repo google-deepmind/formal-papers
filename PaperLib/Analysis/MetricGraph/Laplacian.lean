@@ -109,18 +109,18 @@ noncomputable def paLaplacianCoeff (G : MetricGraph V BEdge Ray) (F : G.Point �
     (x : G.Point) : ℝ :=
   match x with
   | .vertex v => ∑' h : G.IncidHalfEdge v, G.paOutgoingSlope F h
-  | .edge e t => rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 -
-      leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1
-  | .ray r t => rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 -
-      leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1
+  | .edge e t => rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val -
+      leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val
+  | .ray r t => rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val -
+      leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val
 
 lemma paLaplacianCoeff_def (G : MetricGraph V BEdge Ray) (F : G.Point → ℝ) (x : G.Point) :
     G.paLaplacianCoeff F x = match x with
       | .vertex v => ∑' h : G.IncidHalfEdge v, G.paOutgoingSlope F h
-      | .edge e t => rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 -
-          leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1
-      | .ray r t => rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 -
-          leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 := by cases x <;> rfl
+      | .edge e t => rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val -
+          leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val
+      | .ray r t => rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val -
+          leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val := by cases x <;> rfl
 
 @[simp, grind =] lemma paLaplacianCoeff_vertex (G : MetricGraph V BEdge Ray) (F : G.Point → ℝ)
     (v : V) : G.paLaplacianCoeff F (.vertex v) =
@@ -134,14 +134,14 @@ lemma paLaplacianCoeff_vertex_fintype (G : MetricGraph V BEdge Ray) (F : G.Point
 @[simp, grind =] lemma paLaplacianCoeff_edge (G : MetricGraph V BEdge Ray) (F : G.Point → ℝ)
     (e : BEdge) (t : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
     G.paLaplacianCoeff F (.edge e t) =
-      rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 -
-        leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 := rfl
+      rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val -
+        leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val := rfl
 
 @[simp, grind =] lemma paLaplacianCoeff_ray (G : MetricGraph V BEdge Ray) (F : G.Point → ℝ)
     (r : Ray) (t : Set.Ioi (0 : ℝ)) :
     G.paLaplacianCoeff F (.ray r t) =
-      rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 -
-        leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.1 := rfl
+      rightSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val -
+        leftSlopeOnIci (fun s ↦ F (G.rayMap r s)) t.val := rfl
 
 /-- A function `F : G.Point → ℝ` is *piecewise-affine harmonic on `Ω`* if it is piecewise affine
 and `G.paLaplacianCoeff F x = 0` for all `x ∈ Ω`. -/
@@ -189,8 +189,10 @@ theorem paOutgoingSlope_smul (c : ℝ) {F : G.Point → ℝ} (hF : G.IsPiecewise
     G.paLaplacianCoeff (fun _ ↦ c) x = 0 := by
   cases x with
   | vertex _ => simp
-  | edge _ t => simp [rightSlopeOnIcc_const c t.2.1.le t.2.2, leftSlopeOnIcc_const c t.2.1 t.2.2.le]
-  | ray _ t => simp [rightSlopeOnIci_const c t.2.le, leftSlopeOnIci_const c t.2]
+  | edge _ t =>
+    simp [rightSlopeOnIcc_const c t.property.1.le t.property.2,
+      leftSlopeOnIcc_const c t.property.1 t.property.2.le]
+  | ray _ t => simp [rightSlopeOnIci_const c t.property.le, leftSlopeOnIci_const c t.property]
 
 theorem paLaplacianCoeff_add [Finite BEdge] [Finite Ray] {F H : G.Point → ℝ}
     (hF : G.IsPiecewiseAffine F) (hH : G.IsPiecewiseAffine H) (x : G.Point) :
@@ -202,11 +204,12 @@ theorem paLaplacianCoeff_add [Finite BEdge] [Finite Ray] {F H : G.Point → ℝ}
     simp only [paLaplacianCoeff_vertex, tsum_fintype, ← Finset.sum_add_distrib,
       paOutgoingSlope_add hF hH]
   | edge e t =>
-    simp only [paLaplacianCoeff_edge, rightSlopeOnIcc_add (hF.1 e) (hH.1 e) t.2.1.le t.2.2,
-      leftSlopeOnIcc_add (hF.1 e) (hH.1 e) t.2.1 t.2.2.le]; ring
+    simp only [paLaplacianCoeff_edge,
+      rightSlopeOnIcc_add (hF.1 e) (hH.1 e) t.property.1.le t.property.2,
+      leftSlopeOnIcc_add (hF.1 e) (hH.1 e) t.property.1 t.property.2.le]; ring
   | ray r t =>
-    simp only [paLaplacianCoeff_ray, rightSlopeOnIci_add (hF.2 r) (hH.2 r) t.2.le,
-      leftSlopeOnIci_add (hF.2 r) (hH.2 r) t.2]; ring
+    simp only [paLaplacianCoeff_ray, rightSlopeOnIci_add (hF.2 r) (hH.2 r) t.property.le,
+      leftSlopeOnIci_add (hF.2 r) (hH.2 r) t.property]; ring
 
 theorem paLaplacianCoeff_smul (c : ℝ) {F : G.Point → ℝ} (hF : G.IsPiecewiseAffine F)
     (x : G.Point) :
@@ -214,11 +217,11 @@ theorem paLaplacianCoeff_smul (c : ℝ) {F : G.Point → ℝ} (hF : G.IsPiecewis
   cases x with
   | vertex _ => simp only [paLaplacianCoeff_vertex, paOutgoingSlope_smul c hF, tsum_mul_left]
   | edge e t =>
-    simp only [paLaplacianCoeff_edge, rightSlopeOnIcc_smul c (hF.1 e) t.2.1.le t.2.2,
-      leftSlopeOnIcc_smul c (hF.1 e) t.2.1 t.2.2.le]; ring
+    simp only [paLaplacianCoeff_edge, rightSlopeOnIcc_smul c (hF.1 e) t.property.1.le t.property.2,
+      leftSlopeOnIcc_smul c (hF.1 e) t.property.1 t.property.2.le]; ring
   | ray r t =>
-    simp only [paLaplacianCoeff_ray, rightSlopeOnIci_smul c (hF.2 r) t.2.le,
-      leftSlopeOnIci_smul c (hF.2 r) t.2]; ring
+    simp only [paLaplacianCoeff_ray, rightSlopeOnIci_smul c (hF.2 r) t.property.le,
+      leftSlopeOnIci_smul c (hF.2 r) t.property]; ring
 
 theorem paLaplacianCoeff_neg {F : G.Point → ℝ} (hF : G.IsPiecewiseAffine F) (x : G.Point) :
     G.paLaplacianCoeff (fun y ↦ -F y) x = -G.paLaplacianCoeff F x := by
@@ -245,12 +248,12 @@ theorem IsPiecewiseAffine.finite_support_paLaplacianCoeff [Finite V] [Finite BEd
     refine (S.finite_toSet.preimage Subtype.val_injective.injOn).subset fun t ht ↦ ?_
     by_contra htS
     exact ht (sub_eq_zero.mpr
-      (IsPiecewiseAffineOnIcc.rightSlope_eq_leftSlope_of_notMem hS t.2 htS))
+      (IsPiecewiseAffineOnIcc.rightSlope_eq_leftSlope_of_notMem hS t.property htS))
   have hR : (⋃ r : Ray, (Point.ray r : _ → G.Point) '' {t : Set.Ioi (0 : ℝ) |
       G.paLaplacianCoeff F (.ray r t) ≠ 0}).Finite :=
     Set.finite_iUnion fun r ↦ Set.Finite.image _
       (((hF.2 r).finite_slopeBreaks.preimage Subtype.val_injective.injOn).subset
-        fun t ht ↦ ⟨t.2, sub_ne_zero.mp ht⟩)
+        fun t ht ↦ ⟨t.property, sub_ne_zero.mp ht⟩)
   refine ((hV.union hE).union hR).subset fun x hx ↦ ?_
   cases x with
   | vertex v => exact Or.inl (Or.inl ⟨v, rfl⟩)
@@ -315,9 +318,9 @@ theorem isPAHarmonicOn_univ_iff_paLaplacian_eq_zero [Finite V] [Finite BEdge] [F
     {G : MetricGraph V BEdge Ray} {F : G.Point → ℝ} :
     G.IsPAHarmonicOn Set.univ F ↔ G.IsPiecewiseAffine F ∧ G.paLaplacian F = 0 := by
   refine ⟨fun ⟨hF, h0⟩ ↦ ⟨hF, Finsupp.ext fun x ↦ by
-      rw [paLaplacian_apply hF, h0 x (Set.mem_univ x), Finsupp.zero_apply]⟩,
+      rw [paLaplacian_apply hF, h0 x (Set.mem_univ x), zero_apply]⟩,
     fun ⟨hF, h0⟩ ↦ ⟨hF, fun x _ ↦ by
-      have hx := DFunLike.congr_fun h0 x; rwa [paLaplacian_apply hF, Finsupp.zero_apply] at hx⟩⟩
+      have hx := DFunLike.congr_fun h0 x; rwa [paLaplacian_apply hF, zero_apply] at hx⟩⟩
 
 section SubdivisionInvariance
 variable (G : MetricGraph V BEdge Ray) (e₀ : BEdge) (t₀ : ℝ) (ht₀ : t₀ ∈ Set.Ioo 0 (G.edgeLen e₀))
@@ -325,10 +328,10 @@ variable (G : MetricGraph V BEdge Ray) (e₀ : BEdge) (t₀ : ℝ) (ht₀ : t₀
 private noncomputable def incidHalfEdgeSubdivideSomeEquiv (v : V) :
     (G.subdivideEdge e₀ t₀ ht₀).IncidHalfEdge (some v) ≃ G.IncidHalfEdge v where
   toFun
-    | .outEdge (.inl e) h => .outEdge e.1 (Option.some.inj h)
+    | .outEdge (.inl e) h => .outEdge e.val (Option.some.inj h)
     | .outEdge (.inr false) h => .outEdge e₀ (Option.some.inj h)
     | .outEdge (.inr true) h => absurd h (by simp)
-    | .inEdge (.inl e) h => .inEdge e.1 (Option.some.inj h)
+    | .inEdge (.inl e) h => .inEdge e.val (Option.some.inj h)
     | .inEdge (.inr false) h => absurd h (by simp)
     | .inEdge (.inr true) h => .inEdge e₀ (Option.some.inj h)
     | .ray r h => .ray r (Option.some.inj h)
@@ -350,7 +353,7 @@ private noncomputable def incidHalfEdgeSubdivideSomeEquiv (v : V) :
     | .ray r h =>
       .ray r ((subdivideEdge_rayOrigin G e₀ t₀ ht₀ r).trans (congrArg some h))
   left_inv
-    | .outEdge (.inl e) _ | .inEdge (.inl e) _ => by simp [e.2]
+    | .outEdge (.inl e) _ | .inEdge (.inl e) _ => by simp [e.property]
     | .outEdge (.inr false) _ | .inEdge (.inr true) _ | .ray _ _ => by simp
     | .outEdge (.inr true) h | .inEdge (.inr false) h => absurd h (by simp)
   right_inv y := by
@@ -389,7 +392,7 @@ theorem paLaplacianCoeff_comp_subdivideEdgeFun {F : G.Point → ℝ} (hF : G.IsP
     dsimp only [Function.comp_apply]; rw [G.subdivideEdgeFun_edgeMap_right e₀ t₀ ht₀ hs, add_comm]
   have hInl_eq : ∀ (e : {e : BEdge // e ≠ e₀}) (s : ℝ),
       (F ∘ G.subdivideEdgeFun e₀ t₀ ht₀) ((G.subdivideEdge e₀ t₀ ht₀).edgeMap (.inl e) s) =
-        F (G.edgeMap e.1 s) := fun e s ↦ by
+        F (G.edgeMap e.val s) := fun e s ↦ by
     dsimp only [Function.comp_apply]; rw [G.subdivideEdgeFun_edgeMap_inl e₀ t₀ ht₀ e s]
   have hRay_eq : ∀ (r : Ray) (s : ℝ),
       (F ∘ G.subdivideEdgeFun e₀ t₀ ht₀) ((G.subdivideEdge e₀ t₀ ht₀).rayMap r s) =
@@ -463,37 +466,39 @@ theorem paLaplacianCoeff_comp_subdivideEdgeFun {F : G.Point → ℝ} (hF : G.IsP
           (zero_lt_one.trans_le (le_max_left 1 _))
   | edge e s =>
     rcases e with ⟨e', he'⟩ | (false | true)
-    · change _ = G.paLaplacianCoeff F (.edge e' ⟨s.1, s.2⟩)
+    · change _ = G.paLaplacianCoeff F (.edge e' ⟨s.val, s.property⟩)
       simp only [paLaplacianCoeff_edge, subdivideEdge_edgeLen_inl]
-      rw [rightSlopeOnIcc_congr (hF.1 e') (fun u _ ↦ hInl_eq ⟨e', he'⟩ u) s.2.1.le s.2.2,
-        leftSlopeOnIcc_congr (hF.1 e') (fun u _ ↦ hInl_eq ⟨e', he'⟩ u) s.2.1 s.2.2.le]
-    · have hs₂ : s.1 < t₀ := s.2.2
-      change _ = G.paLaplacianCoeff F (.edge e₀ ⟨s.1, s.2.1, hs₂.trans ht₀.2⟩)
+      rw [rightSlopeOnIcc_congr (hF.1 e') (fun u _ ↦ hInl_eq ⟨e', he'⟩ u)
+          s.property.1.le s.property.2,
+        leftSlopeOnIcc_congr (hF.1 e') (fun u _ ↦ hInl_eq ⟨e', he'⟩ u) s.property.1 s.property.2.le]
+    · have hs₂ : s.val < t₀ := s.property.2
+      change _ = G.paLaplacianCoeff F (.edge e₀ ⟨s.val, s.property.1, hs₂.trans ht₀.2⟩)
       simp only [paLaplacianCoeff_edge, subdivideEdge_edgeLen_inr_false]
-      rw [rightSlopeOnIcc_congr ((hF.1 e₀).mono le_rfl ht₀.2.le) hL_eq s.2.1.le hs₂,
-        rightSlopeOnIcc_mono (hF.1 e₀) le_rfl ht₀.2.le s.2.1.le hs₂,
-        leftSlopeOnIcc_congr ((hF.1 e₀).mono le_rfl ht₀.2.le) hL_eq s.2.1 hs₂.le,
-        leftSlopeOnIcc_mono (hF.1 e₀) le_rfl ht₀.2.le s.2.1 hs₂.le]
-    · have hs₂ : s.1 < G.edgeLen e₀ - t₀ := s.2.2
-      change _ = G.paLaplacianCoeff F (.edge e₀ ⟨t₀ + s.1, add_pos ht₀.1 s.2.1, by linarith⟩)
+      rw [rightSlopeOnIcc_congr ((hF.1 e₀).mono le_rfl ht₀.2.le) hL_eq s.property.1.le hs₂,
+        rightSlopeOnIcc_mono (hF.1 e₀) le_rfl ht₀.2.le s.property.1.le hs₂,
+        leftSlopeOnIcc_congr ((hF.1 e₀).mono le_rfl ht₀.2.le) hL_eq s.property.1 hs₂.le,
+        leftSlopeOnIcc_mono (hF.1 e₀) le_rfl ht₀.2.le s.property.1 hs₂.le]
+    · have hs₂ : s.val < G.edgeLen e₀ - t₀ := s.property.2
+      change _ = G.paLaplacianCoeff F
+        (.edge e₀ ⟨t₀ + s.val, add_pos ht₀.1 s.property.1, by linarith⟩)
       simp only [paLaplacianCoeff_edge, subdivideEdge_edgeLen_inr_true]
-      rw [rightSlopeOnIcc_congr hR_shift hR_eq s.2.1.le hs₂,
-        leftSlopeOnIcc_congr hR_shift hR_eq s.2.1 hs₂.le]
-      have h1 := rightSlopeOnIcc_comp_add (d := t₀) (t := s.1)
-        ((hF.1 e₀).mono ht₀.1.le le_rfl) (by linarith [s.2.1]) (by linarith)
-      have h2 := leftSlopeOnIcc_comp_add (d := t₀) (t := s.1)
-        ((hF.1 e₀).mono ht₀.1.le le_rfl) (by linarith [s.2.1]) (by linarith)
+      rw [rightSlopeOnIcc_congr hR_shift hR_eq s.property.1.le hs₂,
+        leftSlopeOnIcc_congr hR_shift hR_eq s.property.1 hs₂.le]
+      have h1 := rightSlopeOnIcc_comp_add (d := t₀) (t := s.val)
+        ((hF.1 e₀).mono ht₀.1.le le_rfl) (by linarith [s.property.1]) (by linarith)
+      have h2 := leftSlopeOnIcc_comp_add (d := t₀) (t := s.val)
+        ((hF.1 e₀).mono ht₀.1.le le_rfl) (by linarith [s.property.1]) (by linarith)
       rw [sub_self] at h1 h2
-      rw [h1, h2, add_comm s.1 t₀,
-        rightSlopeOnIcc_mono (hF.1 e₀) ht₀.1.le le_rfl (by linarith [s.2.1]) (by linarith),
-        leftSlopeOnIcc_mono (hF.1 e₀) ht₀.1.le le_rfl (by linarith [s.2.1]) (by linarith)]
+      rw [h1, h2, add_comm s.val t₀,
+        rightSlopeOnIcc_mono (hF.1 e₀) ht₀.1.le le_rfl (by linarith [s.property.1]) (by linarith),
+        leftSlopeOnIcc_mono (hF.1 e₀) ht₀.1.le le_rfl (by linarith [s.property.1]) (by linarith)]
   | ray r s =>
     change _ = G.paLaplacianCoeff F (.ray r s)
     simp only [paLaplacianCoeff_ray, rightSlopeOnIci_def, leftSlopeOnIci_def]
-    rw [rightSlopeOnIcc_congr ((hF.2 r).toIcc _) (fun u _ ↦ hRay_eq r u) s.2.le
-        ((by linarith : s.1 < s.1 + 1).trans_le (le_max_right 1 _)),
-      leftSlopeOnIcc_congr ((hF.2 r).toIcc _) (fun u _ ↦ hRay_eq r u) s.2
-        ((by linarith : s.1 ≤ s.1 + 1).trans (le_max_right 1 _))]
+    rw [rightSlopeOnIcc_congr ((hF.2 r).toIcc _) (fun u _ ↦ hRay_eq r u) s.property.le
+        ((by linarith : s.val < s.val + 1).trans_le (le_max_right 1 _)),
+      leftSlopeOnIcc_congr ((hF.2 r).toIcc _) (fun u _ ↦ hRay_eq r u) s.property
+        ((by linarith : s.val ≤ s.val + 1).trans (le_max_right 1 _))]
 
 /-- Subdivision invariance of the finitely supported measure `paLaplacian`: pushing forward along
 `subdivideEdgeFun` recovers `G.paLaplacian F`. -/
@@ -507,7 +512,7 @@ theorem paLaplacian_comp_subdivideEdgeFun [Finite V] [Finite BEdge] [Finite Ray]
   · have hFS : ¬ (G.subdivideEdge e₀ t₀ ht₀).IsPiecewiseAffine
         (F ∘ G.subdivideEdgeFun e₀ t₀ ht₀) := by rwa [isPiecewiseAffine_comp_subdivideEdgeFun]
     rw [paLaplacian_of_not_isPiecewiseAffine hFS, paLaplacian_of_not_isPiecewiseAffine hF,
-      Finsupp.zero_apply, Finsupp.zero_apply]
+      zero_apply, zero_apply]
 
 /-- Pushforward identity `Finsupp.mapDomain subdivideEdgeFun (Δ_{Subdiv} (F ∘ φ)) = Δ_G F`. -/
 theorem mapDomain_paLaplacian_comp_subdivideEdgeFun [Finite V] [Finite BEdge] [Finite Ray]
@@ -593,7 +598,7 @@ theorem pa_integration_by_parts [Finite V] [Finite BEdge] [IsEmpty Ray]
   have hSibp := fun e ↦ (Classical.choose_spec (hibp e)).2.2
   let TV : Finset G.Point := Finset.univ.image Point.vertex
   let TE : BEdge → Finset G.Point := fun e ↦
-    (S e).attach.image fun t ↦ Point.edge e ⟨t.1, hSsub e (Finset.mem_coe.mpr t.2)⟩
+    (S e).attach.image fun t ↦ Point.edge e ⟨t.val, hSsub e (Finset.mem_coe.mpr t.property)⟩
   let T : Finset G.Point := TV ∪ Finset.univ.biUnion TE
   have hsupp_sub : (G.paLaplacian F).support ⊆ T := fun x hx ↦ by
     have hne : G.paLaplacianCoeff F x ≠ 0 := by
@@ -601,9 +606,10 @@ theorem pa_integration_by_parts [Finite V] [Finite BEdge] [IsEmpty Ray]
     cases x with
     | vertex v => exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨v, Finset.mem_univ v, rfl⟩)
     | edge e t =>
-      have htS : t.1 ∈ S e := by by_contra ht; exact hne (sub_eq_zero.mpr (hSfree e t.1 t.2 ht))
+      have htS : t.val ∈ S e := by
+        by_contra ht; exact hne (sub_eq_zero.mpr (hSfree e t.val t.property ht))
       exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨e, Finset.mem_univ e,
-        Finset.mem_image.mpr ⟨⟨t.1, htS⟩, Finset.mem_attach _ _, rfl⟩⟩)
+        Finset.mem_image.mpr ⟨⟨t.val, htS⟩, Finset.mem_attach _ _, rfl⟩⟩)
     | ray r _ => exact (IsEmpty.false r).elim
   have hsum_T : ∑ x ∈ (G.paLaplacian F).support, G.paLaplacian F x * H x =
       ∑ x ∈ T, G.paLaplacian F x * H x :=
@@ -634,13 +640,13 @@ theorem pa_integration_by_parts [Finite V] [Finite BEdge] [IsEmpty Ray]
     · refine Finset.sum_congr rfl fun e _ ↦ ?_
       rw [Finset.sum_image]
       · have hrew : ∀ t : {x // x ∈ S e},
-            G.paLaplacian F (.edge e ⟨t.1, hSsub e (Finset.mem_coe.mpr t.2)⟩) *
-                H (.edge e ⟨t.1, hSsub e (Finset.mem_coe.mpr t.2)⟩) =
-              (rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 -
-                leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1) *
-                H (G.edgeMap e t.1) := fun t ↦ by
+            G.paLaplacian F (.edge e ⟨t.val, hSsub e (Finset.mem_coe.mpr t.property)⟩) *
+                H (.edge e ⟨t.val, hSsub e (Finset.mem_coe.mpr t.property)⟩) =
+              (rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val -
+                leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val) *
+                H (G.edgeMap e t.val) := fun t ↦ by
           rw [paLaplacian_apply hF, paLaplacianCoeff_edge,
-            G.edgeMap_of_mem_Ioo e (hSsub e (Finset.mem_coe.mpr t.2))]
+            G.edgeMap_of_mem_Ioo e (hSsub e (Finset.mem_coe.mpr t.property))]
         simp_rw [hrew]
         exact Finset.sum_attach (S e) fun u ↦
           (rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) u -
@@ -723,7 +729,8 @@ theorem paDirichletBilinear_self_eq_zero_iff [Finite BEdge] [IsEmpty Ray]
       cases x with
       | vertex v => obtain ⟨p⟩ := (Fact.out : G.IsPreconnected) v v₀; exact hwalk p
       | edge e t =>
-        have ht := hedge e t.1 ⟨t.2.1.le, t.2.2.le⟩; rw [G.edgeMap_coe_Ioo e t] at ht
+        have ht := hedge e t.val ⟨t.property.1.le, t.property.2.le⟩
+        rw [G.edgeMap_coe_Ioo e t] at ht
         obtain ⟨p⟩ := (Fact.out : G.IsPreconnected) (G.src e) v₀; exact ht.trans (hwalk p)
       | ray r _ => exact IsEmpty.elim ‹IsEmpty Ray› r
     · refine ⟨0, fun x ↦ ?_⟩
@@ -771,7 +778,7 @@ theorem pa_eq_const_of_paLaplacian_ge_zero [Finite V] [Finite BEdge] [IsEmpty Ra
     [Fact G.IsPreconnected] {F : G.Point → ℝ} (hF : G.IsPiecewiseAffine F)
     (hΔ : ∀ x : G.Point, 0 ≤ G.paLaplacian F x) : ∃ c : ℝ, ∀ x : G.Point, F x = c := by
   obtain ⟨c, hc⟩ := pa_eq_const_of_paLaplacian_le_zero hF.neg fun x ↦ by
-    rw [paLaplacian_neg hF, Finsupp.neg_apply]; linarith [hΔ x]
+    rw [paLaplacian_neg hF, neg_apply]; linarith [hΔ x]
   exact ⟨-c, fun x ↦ by linarith [hc x]⟩
 
 /-- Boundary minimum principle: if `F` is piecewise affine on a compact connected metric graph
@@ -835,22 +842,23 @@ theorem exists_mem_boundary_isMinOn_of_paLaplacianCoeff_nonpos [Finite BEdge]
       (le_antisymm hsum_le (Finset.sum_nonneg fun h' _ ↦ hnonneg h')) h (Finset.mem_univ h)
   have hedge_prop : ∀ (e : BEdge), (∃ t ∈ Set.Icc 0 (G.edgeLen e), F (G.edgeMap e t) = m) →
       ∀ t ∈ Set.Icc 0 (G.edgeLen e), F (G.edgeMap e t) = m := fun e ⟨t₁, ht₁, hft₁⟩ ↦ by
-    let A : Set (Set.Icc (0 : ℝ) (G.edgeLen e)) := {t | F (G.edgeMap e t.1) = m}
+    let A : Set (Set.Icc (0 : ℝ) (G.edgeLen e)) := {t | F (G.edgeMap e t.val) = m}
     have hA_closed : IsClosed A :=
       isClosed_singleton.preimage (continuousOn_iff_continuous_domRestrict.mp (hF.1 e).1)
     have hA_open : IsOpen A := Metric.isOpen_iff.mpr fun t htA ↦ by
-      have htm : F (G.edgeMap e t.1) = m := htA
-      rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+      have htm : F (G.edgeMap e t.val) = m := htA
+      rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
       · have hv : F (.vertex (G.src e)) = m := by rw [← G.edgeMap_zero e, ht0, htm]
         have hsr : rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) 0 = 0 :=
           hout_zero hv (.outEdge e rfl)
         obtain ⟨ε, hε, haff⟩ := (hF.1 e).exists_right_affine le_rfl (G.edgeLen_pos e)
         refine ⟨min (G.edgeLen e) ε, lt_min (G.edgeLen_pos e) hε, fun s hs ↦ ?_⟩
         rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, ← ht0, sub_zero,
-          abs_of_nonneg s.2.1] at hs
+          abs_of_nonneg s.property.1] at hs
         simpa [A, hsr, G.edgeMap_zero e, hv] using
-          haff s.1 ⟨s.2.1, le_min s.2.2 (by linarith [min_le_right (G.edgeLen e) ε])⟩
-      · rcases eq_or_lt_of_le t.2.2 with htl | htl
+          haff s.val ⟨s.property.1,
+            le_min s.property.2 (by linarith [min_le_right (G.edgeLen e) ε])⟩
+      · rcases eq_or_lt_of_le t.property.2 with htl | htl
         · have hv : F (.vertex (G.tgt e)) = m := by rw [← G.edgeMap_edgeLen e, ← htl, htm]
           have hsl :
               leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) (G.edgeLen e) = 0 := by
@@ -858,31 +866,32 @@ theorem exists_mem_boundary_isMinOn_of_paLaplacianCoeff_nonpos [Finite BEdge]
           obtain ⟨ε, hε, haff⟩ := (hF.1 e).exists_left_affine (G.edgeLen_pos e) le_rfl
           refine ⟨min (G.edgeLen e) ε, lt_min (G.edgeLen_pos e) hε, fun s hs ↦ ?_⟩
           rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, htl,
-            abs_of_nonpos (sub_nonpos.mpr s.2.2)] at hs
+            abs_of_nonpos (sub_nonpos.mpr s.property.2)] at hs
           simpa [A, hsl, G.edgeMap_edgeLen e, hv] using
-            haff s.1 ⟨max_le s.2.1 (by linarith [min_le_right (G.edgeLen e) ε]), s.2.2⟩
-        · have hlap_t : rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 -
-              leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 ≤ 0 :=
-            hlap_min (.edge e ⟨t.1, ht0, htl⟩) (by rwa [← G.edgeMap_of_mem_Ioo e ⟨ht0, htl⟩])
-          have hr0 := hright_nonneg e t.1 ht0.le htl htm
-          have hl0 := hleft_nonpos e t.1 ht0 htl.le htm
-          have hsr : rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 = 0 := by
+            haff s.val ⟨max_le s.property.1 (by linarith [min_le_right (G.edgeLen e) ε]),
+              s.property.2⟩
+        · have hlap_t : rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val -
+              leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val ≤ 0 :=
+            hlap_min (.edge e ⟨t.val, ht0, htl⟩) (by rwa [← G.edgeMap_of_mem_Ioo e ⟨ht0, htl⟩])
+          have hr0 := hright_nonneg e t.val ht0.le htl htm
+          have hl0 := hleft_nonpos e t.val ht0 htl.le htm
+          have hsr : rightSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val = 0 := by
             linarith
-          have hsl : leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.1 = 0 := by
+          have hsl : leftSlopeOnIcc 0 (G.edgeLen e) (fun s ↦ F (G.edgeMap e s)) t.val = 0 := by
             linarith
           obtain ⟨εr, hεr, haffR⟩ := (hF.1 e).exists_right_affine ht0.le htl
           obtain ⟨εl, hεl, haffL⟩ := (hF.1 e).exists_left_affine ht0 htl.le
           refine ⟨min εr εl, lt_min hεr hεl, fun s hs ↦ ?_⟩
           rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt] at hs
-          rcases le_total t.1 s.1 with hts | hst
+          rcases le_total t.val s.val with hts | hst
           · simpa [A, hsr, htm] using
-              haffR s.1 ⟨hts, le_min s.2.2 (by linarith [min_le_left εr εl])⟩
+              haffR s.val ⟨hts, le_min s.property.2 (by linarith [min_le_left εr εl])⟩
           · simpa [A, hsl, htm] using
-              haffL s.1 ⟨max_le s.2.1 (by linarith [min_le_right εr εl]), hst⟩
+              haffL s.val ⟨max_le s.property.1 (by linarith [min_le_right εr εl]), hst⟩
     have : PreconnectedSpace (Set.Icc (0 : ℝ) (G.edgeLen e)) :=
       Subtype.preconnectedSpace isPreconnected_Icc
     have hA_univ : A = Set.univ := (isClopen_iff.mp ⟨hA_closed, hA_open⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨⟨t₁, ht₁⟩, hft₁⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨⟨t₁, ht₁⟩, hft₁⟩)
     exact fun t ht ↦ by
       have hm : (⟨t, ht⟩ : Set.Icc (0 : ℝ) (G.edgeLen e)) ∈ A := hA_univ ▸ Set.mem_univ _
       exact hm
@@ -890,7 +899,8 @@ theorem exists_mem_boundary_isMinOn_of_paLaplacianCoeff_nonpos [Finite BEdge]
     cases hx : x₀ with
     | vertex v => exact ⟨v, hx ▸ rfl⟩
     | edge e t =>
-      have h0 := hedge_prop e ⟨t.1, ⟨t.2.1.le, t.2.2.le⟩, by rw [G.edgeMap_coe_Ioo e t, ← hx]⟩
+      have h0 := hedge_prop e
+        ⟨t.val, ⟨t.property.1.le, t.property.2.le⟩, by rw [G.edgeMap_coe_Ioo e t, ← hx]⟩
         0 ⟨le_rfl, (G.edgeLen_pos e).le⟩
       rw [G.edgeMap_zero e] at h0; exact ⟨G.src e, h0⟩
     | ray r _ => exact IsEmpty.elim ‹IsEmpty Ray› r
@@ -913,7 +923,7 @@ theorem exists_mem_boundary_isMinOn_of_paLaplacianCoeff_nonpos [Finite BEdge]
     | edge e t =>
       obtain ⟨p⟩ := (Fact.out : G.IsPreconnected) v₀ (G.src e)
       have h1 := hedge_prop e ⟨0, ⟨le_rfl, (G.edgeLen_pos e).le⟩,
-        by rw [G.edgeMap_zero e, hwalk_min p hv₀m]⟩ t.1 ⟨t.2.1.le, t.2.2.le⟩
+        by rw [G.edgeMap_zero e, hwalk_min p hv₀m]⟩ t.val ⟨t.property.1.le, t.property.2.le⟩
       rwa [G.edgeMap_coe_Ioo e t] at h1
     | ray r _ => exact IsEmpty.elim ‹IsEmpty Ray› r
   obtain ⟨y, hy⟩ := hno b₀ hb₀B; linarith [hall_min b₀, hmin y]
@@ -986,8 +996,8 @@ private lemma paLaplacian_affineExt_edge {V BEdge Ray : Type*} [Finite V] [Finit
         ((f (G.tgt e) - f (G.src e)) / G.edgeLen e) * s + f (G.src e) := fun s hs ↦ by
     rw [affineExt_edgeMap G f e hs]; ring
   rw [paLaplacian_apply (isPiecewiseAffine_affineExt G f), paLaplacianCoeff_edge,
-    rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1.le t.2.2 haff,
-    leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1 t.2.2.le haff, sub_self]
+    rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1.le t.property.2 haff,
+    leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1 t.property.2.le haff, sub_self]
 
 private lemma affineExt_add {V BEdge Ray : Type*} [IsEmpty Ray]
     (G : MetricGraph V BEdge Ray) (f g : V → ℝ) :
@@ -1017,10 +1027,10 @@ private lemma exists_paLaplacian_eq_of_vertex_support {V BEdge Ray : Type*}
     { toFun := fun f v ↦ G.paLaplacian (affineExt G f) (.vertex v)
       map_add' := fun f g ↦ funext fun v ↦ by
         rw [affineExt_add, paLaplacian_add (isPiecewiseAffine_affineExt G f)
-          (isPiecewiseAffine_affineExt G g), Finsupp.add_apply, Pi.add_apply]
+          (isPiecewiseAffine_affineExt G g), add_apply, Pi.add_apply]
       map_smul' := fun c f ↦ funext fun v ↦ by
         rw [affineExt_smul, paLaplacian_smul c (isPiecewiseAffine_affineExt G f),
-          Finsupp.smul_apply, RingHom.id_apply, Pi.smul_apply] }
+          smul_apply, RingHom.id_apply, Pi.smul_apply] }
   let φ : (V → ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun g ↦ ∑ v : V, g v
       map_add' := fun _ _ ↦ Finset.sum_add_distrib
@@ -1058,7 +1068,7 @@ private lemma exists_paLaplacian_eq_of_vertex_support {V BEdge Ray : Type*}
         | vertex _ | edge _ _ => simp [affineExt]
         | ray r _ => exact (IsEmpty.false r).elim
       change G.paLaplacian (affineExt G (c • fun _ : V ↦ (1 : ℝ))) (.vertex v) = 0
-      rw [hconst, paLaplacian_const, Finsupp.zero_apply]
+      rw [hconst, paLaplacian_const, zero_apply]
   obtain ⟨v₀⟩ := ‹Nonempty V›
   have hker_dim : Module.finrank ℝ (LinearMap.ker L) = 1 := by
     rw [hker_eq, LinearMap.finrank_range_of_inj (fun _ _ h ↦ by
@@ -1110,10 +1120,11 @@ private lemma exists_paLaplacian_eq_aux.{u, v, w} {Ray : Type w} [IsEmpty Ray] :
     | vertex v => exact (hx₀_nv ⟨v, rfl⟩).elim
     | ray r _ => exact (IsEmpty.false r).elim
     | edge e₀ t₀ =>
-      let H' := H.subdivideEdge e₀ t₀.1 t₀.2
-      let ψ := H.subdivideEdgeInv e₀ t₀.1 t₀.2
-      let φ := H.subdivideEdgeFun e₀ t₀.1 t₀.2
-      have hψ_inj := Function.LeftInverse.injective (H.subdivideEdgeInv_right_inv e₀ t₀.1 t₀.2)
+      let H' := H.subdivideEdge e₀ t₀.val t₀.property
+      let ψ := H.subdivideEdgeInv e₀ t₀.val t₀.property
+      let φ := H.subdivideEdgeFun e₀ t₀.val t₀.property
+      have hψ_inj :=
+        Function.LeftInverse.injective (H.subdivideEdgeInv_right_inv e₀ t₀.val t₀.property)
       let ν' : H'.Point →₀ ℝ := Finsupp.mapDomain ψ ν
       have hν'_sum : ν'.sum (fun _ c ↦ c) = 0 := by
         rw [Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]; exact hsum
@@ -1129,12 +1140,13 @@ private lemma exists_paLaplacian_eq_aux.{u, v, w} {Ray : Type w} [IsEmpty Ray] :
         · rintro ⟨⟨x, hx_supp, rfl⟩, hy_nv⟩
           refine ⟨x, ⟨⟨hx_supp, fun ⟨v, hv⟩ ↦ hy_nv ⟨some v, hv ▸ rfl⟩⟩, ?_⟩, rfl⟩
           rintro rfl; refine hy_nv ⟨none, ?_⟩
-          simpa [φ, ψ] using H.subdivideEdgeInv_left_inv e₀ t₀.1 t₀.2 (.vertex none)
+          simpa [φ, ψ] using H.subdivideEdgeInv_left_inv e₀ t₀.val t₀.property (.vertex none)
         · rintro ⟨x, ⟨⟨hx_supp, hx_nv⟩, hx_ne⟩, rfl⟩
           refine ⟨⟨x, hx_supp, rfl⟩, fun ⟨o, ho⟩ ↦ ?_⟩
-          have hφ : H.subdivideEdgeFun e₀ t₀.1 t₀.2 (H.subdivideEdgeInv e₀ t₀.1 t₀.2 x) =
-              H.subdivideEdgeFun e₀ t₀.1 t₀.2 (.vertex o) := congrArg φ ho
-          rw [H.subdivideEdgeInv_right_inv e₀ t₀.1 t₀.2 x] at hφ
+          have hφ : H.subdivideEdgeFun e₀ t₀.val t₀.property
+              (H.subdivideEdgeInv e₀ t₀.val t₀.property x) =
+              H.subdivideEdgeFun e₀ t₀.val t₀.property (.vertex o) := congrArg φ ho
+          rw [H.subdivideEdgeInv_right_inv e₀ t₀.val t₀.property x] at hφ
           cases o with
           | none => exact hx_ne hφ
           | some v => exact hx_nv ⟨v, hφ⟩
@@ -1145,13 +1157,14 @@ private lemma exists_paLaplacian_eq_aux.{u, v, w} {Ray : Type w} [IsEmpty Ray] :
       obtain ⟨F', hF'PA, hF'lap⟩ := exists_paLaplacian_eq_aux n H' ν' hS'_card hν'_sum
       let F : H.Point → ℝ := F' ∘ ψ
       have hF_comp : F ∘ φ = F' :=
-        funext fun y ↦ congrArg F' (H.subdivideEdgeInv_left_inv e₀ t₀.1 t₀.2 y)
+        funext fun y ↦ congrArg F' (H.subdivideEdgeInv_left_inv e₀ t₀.val t₀.property y)
       have hFPA : H.IsPiecewiseAffine F := by
-        rwa [← isPiecewiseAffine_comp_subdivideEdgeFun H e₀ t₀.1 t₀.2 F, hF_comp]
+        rwa [← isPiecewiseAffine_comp_subdivideEdgeFun H e₀ t₀.val t₀.property F, hF_comp]
       have hFlap : H.paLaplacian F = ν := by
-        rw [← mapDomain_paLaplacian_comp_subdivideEdgeFun H e₀ t₀.1 t₀.2 F, hF_comp, hF'lap,
+        rw [← mapDomain_paLaplacian_comp_subdivideEdgeFun H e₀ t₀.val t₀.property F,
+          hF_comp, hF'lap,
           ← Finsupp.mapDomain_comp,
-          show φ ∘ ψ = id from funext (H.subdivideEdgeInv_right_inv e₀ t₀.1 t₀.2),
+          show φ ∘ ψ = id from funext (H.subdivideEdgeInv_right_inv e₀ t₀.val t₀.property),
           Finsupp.mapDomain_id]
       exact ⟨F, hFPA, hFlap⟩
 
@@ -1271,10 +1284,10 @@ theorem twoPointGreen_nonneg (a b x : G.Point) : 0 ≤ G.twoPointGreen a b x := 
     (B := {b}) ⟨b, rfl⟩
     (fun y hy ↦ by rw [Set.mem_singleton_iff.mp hy, twoPointGreen_self_right])
     (fun y hy ↦ ?_) x
-  have hby : b ≠ y := fun h ↦ hy (Set.mem_singleton_iff.mpr h.symm)
+  have hyb : y ≠ b := fun h ↦ hy (Set.mem_singleton_iff.mpr h)
   rw [← paLaplacian_apply (isPiecewiseAffine_twoPointGreen a b), paLaplacian_twoPointGreen,
-    Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
-  simp only [hby, ↓reduceIte, zero_sub, neg_nonpos]; split_ifs <;> norm_num
+    sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [hyb, ↓reduceIte, zero_sub, neg_nonpos]; split_ifs <;> norm_num
 
 /-- Upper bound `g_{a, b}(x) ≤ g_{a, b}(a)`: `g_{a, b}` attains its global maximum at `a`. -/
 theorem twoPointGreen_le_diag (a b x : G.Point) :
@@ -1283,10 +1296,10 @@ theorem twoPointGreen_le_diag (a b x : G.Point) :
   refine pa_le_of_paLaplacianCoeff_nonneg (isPiecewiseAffine_twoPointGreen a b)
     (B := {a}) ⟨a, rfl⟩ (fun y hy ↦ by rw [Set.mem_singleton_iff.mp hy])
     (fun y hy ↦ ?_) x
-  have hay : a ≠ y := fun h ↦ hy (Set.mem_singleton_iff.mpr h.symm)
+  have hya : y ≠ a := fun h ↦ hy (Set.mem_singleton_iff.mpr h)
   rw [← paLaplacian_apply (isPiecewiseAffine_twoPointGreen a b), paLaplacian_twoPointGreen,
-    Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
-  simp only [hay, ↓reduceIte, sub_zero]; split_ifs <;> norm_num
+    sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [hya, ↓reduceIte, sub_zero]; split_ifs <;> norm_num
 
 /-- Pairing identity `ℰ_G(g_{a, b}, H) = H(a) - H(b)` for any piecewise-affine `H`. -/
 theorem paDirichletBilinear_twoPointGreen_left (a b : G.Point) {H : G.Point → ℝ}
@@ -1322,9 +1335,8 @@ theorem twoPointGreen_diag_pos {a b : G.Point} (hab : a ≠ b) :
     rw [funext hc, paLaplacian_const]
   rw [paLaplacian_twoPointGreen] at hlap0
   have ha := DFunLike.congr_fun hlap0 a
-  have hba : b ≠ a := hab.symm
-  rw [Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_eq_same, Finsupp.zero_apply] at ha
-  simp [hba] at ha
+  rw [sub_apply, Finsupp.single_apply, Finsupp.single_eq_same, zero_apply] at ha
+  simp [hab] at ha
 
 /-- Symmetry of diagonal effective resistance: `g_{a, b}(a) = g_{b, a}(b)`. -/
 theorem twoPointGreen_symm (a b : G.Point) :
@@ -1356,9 +1368,9 @@ theorem paLaplacian_segmentCoord (L : ℝ) (hL : 0 < L) :
   | edge e t =>
     cases e
     rw [paLaplacianCoeff_edge,
-      rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1.le t.2.2 haff,
-      leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.2.1 t.2.2.le haff, sub_self,
-      Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]; simp
+      rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1.le t.property.2 haff,
+      leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl t.property.1 t.property.2.le haff, sub_self,
+      sub_apply, Finsupp.single_apply, Finsupp.single_apply]; simp
   | vertex b =>
     let : Fintype ((segmentGraph L hL).IncidHalfEdge b) := Fintype.ofFinite _
     cases b with
@@ -1371,7 +1383,7 @@ theorem paLaplacian_segmentCoord (L : ℝ) (hL : 0 < L) :
       rw [paLaplacianCoeff_vertex_fintype, huniq, Finset.sum_singleton, paOutgoingSlope_outEdge,
         rightSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl le_rfl ((segmentGraph L hL).edgeLen_pos ())
           haff,
-        Finsupp.sub_apply, Finsupp.single_eq_same, Finsupp.single_apply]; simp
+        sub_apply, Finsupp.single_eq_same, Finsupp.single_apply]; simp
     | true =>
       have huniq : (Finset.univ : Finset ((segmentGraph L hL).IncidHalfEdge true)) =
           {.inEdge () (segmentGraph_tgt L hL ())} := by
@@ -1381,7 +1393,7 @@ theorem paLaplacian_segmentCoord (L : ℝ) (hL : 0 < L) :
       rw [paLaplacianCoeff_vertex_fintype, huniq, Finset.sum_singleton, paOutgoingSlope_inEdge,
         leftSlopeOnIcc_eq_of_eq_mul_add le_rfl le_rfl ((segmentGraph L hL).edgeLen_pos ()) le_rfl
           haff,
-        Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_eq_same]; simp
+        sub_apply, Finsupp.single_apply, Finsupp.single_eq_same]; simp
 
 /-- Concrete evaluation of `twoPointGreen` between the endpoints of `segmentGraph L hL`:
 `g_{false, true}(x) = L - segmentCoord x`. -/
@@ -1404,7 +1416,7 @@ Laplacian. -/
     trivialTree.paLaplacian F = 0 := by
   ext x
   rw [trivialTree_point_eq_vertex x, paLaplacian_apply ⟨fun e ↦ e.elim, fun r ↦ r.elim⟩,
-    paLaplacianCoeff_vertex, Finsupp.zero_apply]
+    paLaplacianCoeff_vertex, zero_apply]
   have : IsEmpty (trivialTree.IncidHalfEdge ()) := ⟨fun h ↦ by
     cases h with | outEdge e _ | inEdge e _ => exact e.elim | ray r _ => exact r.elim⟩
   exact tsum_empty
@@ -1416,7 +1428,7 @@ theorem exists_paLaplacian_trivialTree (μ : trivialTree.Point →₀ ℝ) :
   have : Fact trivialTree.IsPreconnected := ⟨isPreconnected_trivialTree⟩
   rw [exists_paLaplacian_eq_iff]
   refine ⟨fun hsum ↦ Finsupp.ext fun x ↦ ?_, fun h0 ↦ by simp [h0]⟩
-  rw [trivialTree_point_eq_vertex x, Finsupp.zero_apply]
+  rw [trivialTree_point_eq_vertex x, zero_apply]
   by_cases hx : (.vertex () : trivialTree.Point) ∈ μ.support
   · have hsupp : μ.support = {.vertex ()} := by ext y; simp [trivialTree_point_eq_vertex y, hx]
     simpa [Finsupp.sum, hsupp] using hsum

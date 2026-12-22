@@ -42,6 +42,11 @@ Smith normal form.
 * `Matrix.detDivisor_nonmultiplicative_witness`, `Matrix.detDivisor_rect_witness_two_by_three`:
   concrete non-multiplicativity (`1 * 1 ∣ 2` with strict divisibility) and rectangular `2 × 3`
   non-vacuity witnesses.
+
+## References
+
+* Juliana Coelho, *Type of homomorphisms of complex tori*, arXiv:2608.28655 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

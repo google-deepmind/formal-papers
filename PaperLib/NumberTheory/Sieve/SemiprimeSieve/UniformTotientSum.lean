@@ -30,6 +30,8 @@ making explicit the $O(\tau(W)(1 + \log W) + 1)$ error dependence on the $W$-tri
   DOI: 10.4007/annals.2015.181.1.7.
 - K. Sono, *Small gaps between the set of products of at most two primes*, J. Math. Soc. Japan
   **72** (2020), no. 1, 81--118. DOI: 10.2969/jmsj/74937493.
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.SemiprimeSieve
@@ -214,7 +216,7 @@ private def cubeFreeExps (W P : ℕ) : Finset (coprimePrimesLE W P → ℕ) :=
   Fintype.piFinset (fun _ : coprimePrimesLE W P ↦ ({0, 1, 2} : Finset ℕ))
 
 private def evalPrimeExps {W P : ℕ} (e : coprimePrimesLE W P → ℕ) : ℕ :=
-  ∏ p : coprimePrimesLE W P, p.1 ^ e p
+  ∏ p : coprimePrimesLE W P, p.val ^ e p
 
 private lemma prime_of_mem_coprimePrimesLE {W P p : ℕ} (hp : p ∈ coprimePrimesLE W P) :
     p.Prime := ((Finset.mem_filter.mp hp).2).1
@@ -224,31 +226,31 @@ private lemma not_dvd_of_mem_coprimePrimesLE {W P p : ℕ} (hp : p ∈ coprimePr
 
 private lemma evalPrimeExps_pos {W P : ℕ} (e : coprimePrimesLE W P → ℕ) :
     0 < evalPrimeExps e :=
-  Finset.prod_pos fun p _ ↦ pow_pos (prime_of_mem_coprimePrimesLE p.2).pos (e p)
+  Finset.prod_pos fun p _ ↦ pow_pos (prime_of_mem_coprimePrimesLE p.property).pos (e p)
 
 private lemma evalPrimeExps_injective (W P : ℕ) :
     Function.Injective (evalPrimeExps (W := W) (P := P)) := by
   intro e₁ e₂ h
   funext q
-  have hfact : ∀ e : coprimePrimesLE W P → ℕ, (evalPrimeExps e).factorization q.1 = e q := by
+  have hfact : ∀ e : coprimePrimesLE W P → ℕ, (evalPrimeExps e).factorization q.val = e q := by
     intro e
     unfold evalPrimeExps
     rw [Nat.factorization_prod_apply
-      (fun p _ ↦ (pow_pos (prime_of_mem_coprimePrimesLE p.2).pos _).ne')]
+      (fun p _ ↦ (pow_pos (prime_of_mem_coprimePrimesLE p.property).pos _).ne')]
     rw [Finset.sum_eq_single q (fun p _ hpq ↦ ?_) (fun hq ↦ absurd (Finset.mem_univ q) hq)]
-    · rw [(prime_of_mem_coprimePrimesLE q.2).factorization_pow, Finsupp.single_eq_same]
-    · rw [(prime_of_mem_coprimePrimesLE p.2).factorization_pow,
+    · rw [(prime_of_mem_coprimePrimesLE q.property).factorization_pow, Finsupp.single_eq_same]
+    · rw [(prime_of_mem_coprimePrimesLE p.property).factorization_pow,
         Finsupp.single_eq_of_ne (fun hv ↦ hpq (Subtype.ext hv.symm))]
   rw [← hfact e₁, h, hfact e₂]
 
 private lemma convW_evalPrimeExps {W P : ℕ} (e : coprimePrimesLE W P → ℕ) :
-    convW W (evalPrimeExps e) = ∏ p : coprimePrimesLE W P, convW W (p.1 ^ e p) := by
+    convW W (evalPrimeExps e) = ∏ p : coprimePrimesLE W P, convW W (p.val ^ e p) := by
   unfold evalPrimeExps
-  refine (isMultiplicative_convW W).map_prod (fun p : coprimePrimesLE W P ↦ p.1 ^ e p)
+  refine (isMultiplicative_convW W).map_prod (fun p : coprimePrimesLE W P ↦ p.val ^ e p)
     Finset.univ fun p _ q _ hpq ↦ ?_
-  have hne : p.1 ≠ q.1 := fun hv ↦ hpq (Subtype.ext hv)
-  exact ((Nat.coprime_primes (prime_of_mem_coprimePrimesLE p.2)
-    (prime_of_mem_coprimePrimesLE q.2)).mpr hne).pow (e p) (e q)
+  have hne : p.val ≠ q.val := fun hv ↦ hpq (Subtype.ext hv)
+  exact ((Nat.coprime_primes (prime_of_mem_coprimePrimesLE p.property)
+    (prime_of_mem_coprimePrimesLE q.property)).mpr hne).pow (e p) (e q)
 
 private lemma finset_prod_rpow_nonneg {ι : Type*} (s : Finset ι) (f : ι → ℝ)
     (hf : ∀ i ∈ s, 0 ≤ f i) (r : ℝ) :
@@ -266,10 +268,10 @@ private lemma sum_cubeFreeExps_convW (W P : ℕ) :
     ∑ e ∈ cubeFreeExps W P, convW W (evalPrimeExps e) = 1 := by
   simp_rw [convW_evalPrimeExps, cubeFreeExps]
   rw [Finset.sum_prod_piFinset ({0, 1, 2} : Finset ℕ)
-    (fun (p : coprimePrimesLE W P) (k : ℕ) ↦ convW W (p.1 ^ k))]
+    (fun (p : coprimePrimesLE W P) (k : ℕ) ↦ convW W (p.val ^ k))]
   refine Finset.prod_eq_one fun p _ ↦ ?_
-  have hp : p.1.Prime := prime_of_mem_coprimePrimesLE p.2
-  have hnd : ¬ p.1 ∣ W := not_dvd_of_mem_coprimePrimesLE p.2
+  have hp : p.val.Prime := prime_of_mem_coprimePrimesLE p.property
+  have hnd : ¬ p.val ∣ W := not_dvd_of_mem_coprimePrimesLE p.property
   have h012 : ({0, 1, 2} : Finset ℕ) = insert 0 (insert 1 {2}) := rfl
   rw [h012, Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton,
     pow_zero, pow_one, (isMultiplicative_convW W).map_one,
@@ -303,7 +305,7 @@ private lemma sum_cubeFreeExps_abs_convW_mul_rpow_le (W P : ℕ) :
   have hterm : ∀ e ∈ cubeFreeExps W P,
       |convW W (evalPrimeExps e)| * (evalPrimeExps e : ℝ) ^ (1 / 3 : ℝ) =
         ∏ p : coprimePrimesLE W P,
-          |convW W (p.1 ^ e p)| * ((p.1 ^ e p : ℕ) : ℝ) ^ (1 / 3 : ℝ) := by
+          |convW W (p.val ^ e p)| * ((p.val ^ e p : ℕ) : ℝ) ^ (1 / 3 : ℝ) := by
     intro e _
     rw [convW_evalPrimeExps, Finset.abs_prod]
     unfold evalPrimeExps
@@ -312,33 +314,34 @@ private lemma sum_cubeFreeExps_abs_convW_mul_rpow_le (W P : ℕ) :
   rw [Finset.sum_congr rfl hterm, cubeFreeExps,
     Finset.sum_prod_piFinset ({0, 1, 2} : Finset ℕ)
       (fun (p : coprimePrimesLE W P) (k : ℕ) ↦
-        |convW W (p.1 ^ k)| * ((p.1 ^ k : ℕ) : ℝ) ^ (1 / 3 : ℝ))]
+        |convW W (p.val ^ k)| * ((p.val ^ k : ℕ) : ℝ) ^ (1 / 3 : ℝ))]
   have hprod_le : (∏ p : coprimePrimesLE W P, ∑ k ∈ ({0, 1, 2} : Finset ℕ),
-        |convW W (p.1 ^ k)| * ((p.1 ^ k : ℕ) : ℝ) ^ (1 / 3 : ℝ)) ≤
-      ∏ p : coprimePrimesLE W P, Real.exp (4 * ((p.1 : ℝ) ^ (4 / 3 : ℝ))⁻¹) := by
+        |convW W (p.val ^ k)| * ((p.val ^ k : ℕ) : ℝ) ^ (1 / 3 : ℝ)) ≤
+      ∏ p : coprimePrimesLE W P, Real.exp (4 * ((p.val : ℝ) ^ (4 / 3 : ℝ))⁻¹) := by
     refine Finset.prod_le_prod₀ (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
       fun p _ ↦ ?_
-    have hp : p.1.Prime := prime_of_mem_coprimePrimesLE p.2
-    have hnd : ¬ p.1 ∣ W := not_dvd_of_mem_coprimePrimesLE p.2
-    have hp2 : (2 : ℝ) ≤ p.1 := by exact_mod_cast hp.two_le
-    have hden : 0 < (p.1 : ℝ) * ((p.1 : ℝ) - 1) := mul_pos (by linarith) (by linarith)
-    have hpos_div : 0 < 1 / ((p.1 : ℝ) * ((p.1 : ℝ) - 1)) := _root_.div_pos one_pos hden
+    have hp : p.val.Prime := prime_of_mem_coprimePrimesLE p.property
+    have hnd : ¬ p.val ∣ W := not_dvd_of_mem_coprimePrimesLE p.property
+    have hp2 : (2 : ℝ) ≤ p.val := by exact_mod_cast hp.two_le
+    have hden : 0 < (p.val : ℝ) * ((p.val : ℝ) - 1) := mul_pos (by linarith) (by linarith)
+    have hpos_div : 0 < 1 / ((p.val : ℝ) * ((p.val : ℝ) - 1)) := _root_.div_pos one_pos hden
     have h012 : ({0, 1, 2} : Finset ℕ) = insert 0 (insert 1 {2}) := rfl
     rw [h012, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
       Finset.sum_singleton, pow_zero, pow_one, (isMultiplicative_convW W).map_one, abs_one,
       Nat.cast_one, Real.one_rpow, mul_one, convW_prime_of_not_dvd hp hnd,
       convW_prime_sq_of_not_dvd hp hnd, abs_of_pos hpos_div,
-      show (-1 : ℝ) / ((p.1 : ℝ) * ((p.1 : ℝ) - 1)) = -(1 / ((p.1 : ℝ) * ((p.1 : ℝ) - 1))) by
+      show (-1 : ℝ) / ((p.val : ℝ) * ((p.val : ℝ) - 1)) =
+          -(1 / ((p.val : ℝ) * ((p.val : ℝ) - 1))) by
         ring,
       abs_neg, abs_of_pos hpos_div]
-    have hrpow2 : (((p.1 ^ 2 : ℕ) : ℝ) ^ (1 / 3 : ℝ)) = (p.1 : ℝ) ^ (2 / 3 : ℝ) := by
+    have hrpow2 : (((p.val ^ 2 : ℕ) : ℝ) ^ (1 / 3 : ℝ)) = (p.val : ℝ) ^ (2 / 3 : ℝ) := by
       rw [Nat.cast_pow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
-    rw [hrpow2, show 1 + (1 / ((p.1 : ℝ) * ((p.1 : ℝ) - 1)) * (p.1 : ℝ) ^ (1 / 3 : ℝ) +
-        1 / ((p.1 : ℝ) * ((p.1 : ℝ) - 1)) * (p.1 : ℝ) ^ (2 / 3 : ℝ)) =
-        1 + ((p.1 : ℝ) ^ (1 / 3 : ℝ) + (p.1 : ℝ) ^ (2 / 3 : ℝ)) /
-          ((p.1 : ℝ) * ((p.1 : ℝ) - 1)) by ring]
+    rw [hrpow2, show 1 + (1 / ((p.val : ℝ) * ((p.val : ℝ) - 1)) * (p.val : ℝ) ^ (1 / 3 : ℝ) +
+        1 / ((p.val : ℝ) * ((p.val : ℝ) - 1)) * (p.val : ℝ) ^ (2 / 3 : ℝ)) =
+        1 + ((p.val : ℝ) ^ (1 / 3 : ℝ) + (p.val : ℝ) ^ (2 / 3 : ℝ)) /
+          ((p.val : ℝ) * ((p.val : ℝ) - 1)) by ring]
     exact (add_le_add_right (prime_rpow_term_le hp) 1).trans
-      (by linarith [Real.add_one_le_exp (4 * ((p.1 : ℝ) ^ (4 / 3 : ℝ))⁻¹)])
+      (by linarith [Real.add_one_le_exp (4 * ((p.val : ℝ) ^ (4 / 3 : ℝ))⁻¹)])
   refine hprod_le.trans ?_
   rw [← Real.exp_sum, Finset.sum_coe_sort (coprimePrimesLE W P)
     (fun p ↦ 4 * ((p : ℝ) ^ (4 / 3 : ℝ))⁻¹)]
@@ -369,17 +372,17 @@ private lemma mem_image_cubeFreeExps_of_convW_ne_zero {W P m : ℕ} (hm1 : 1 ≤
       by_contra hgt; exact hp_ne (convW_prime_pow_of_three_le hpp (by omega))
     exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
       ⟨hpp.two_le, (Nat.le_of_dvd hm1 hdvd).trans hmP⟩, hpp, hnd⟩, hle2⟩
-  let e : coprimePrimesLE W P → ℕ := fun p ↦ m.factorization p.1
+  let e : coprimePrimesLE W P → ℕ := fun p ↦ m.factorization p.val
   have hz_not_mem : ∀ p : ℕ, p.Prime → p ∉ m.primeFactors → m.factorization p = 0 :=
     fun p hp hnot ↦ Nat.factorization_eq_zero_of_not_dvd fun hdvd ↦
       hnot (Nat.mem_primeFactors.mpr ⟨hp, hdvd, hm0⟩)
   refine Finset.mem_image.mpr ⟨e, ?_, ?_⟩
   · rw [cubeFreeExps, Fintype.mem_piFinset]
     intro p
-    by_cases hp : p.1 ∈ m.primeFactors
-    · have h2 := (hp_mem p.1 hp).2
+    by_cases hp : p.val ∈ m.primeFactors
+    · have h2 := (hp_mem p.val hp).2
       simp only [e, Finset.mem_insert, Finset.mem_singleton]; omega
-    · simp [e, hz_not_mem p.1 (prime_of_mem_coprimePrimesLE p.2) hp]
+    · simp [e, hz_not_mem p.val (prime_of_mem_coprimePrimesLE p.property) hp]
   · unfold evalPrimeExps
     rw [Finset.prod_coe_sort (coprimePrimesLE W P) (fun p ↦ p ^ m.factorization p)]
     exact (Finset.prod_subset (fun p hp ↦ (hp_mem p hp).1) fun p hpP hp ↦ by

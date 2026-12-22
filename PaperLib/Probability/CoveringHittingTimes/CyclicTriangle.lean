@@ -28,6 +28,11 @@ where `H(u, v)` denotes the expected first hitting time from `u` to `v`.
   Markov kernels.
 * `SimpleGraph.meanHittingTime_randomWalkKernel_cyclic_add`: specialization of the cyclic
   hitting-time identity to the simple random walk on a connected finite nontrivial graph.
+
+## References
+
+* Ryota Eguchi, Fukuhito Ooshita, Michiko Inoue, Sébastien Tixeuil, *Meeting Times of Non-atomic
+  Random Walks*, arXiv:2305.11590 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

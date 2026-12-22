@@ -46,7 +46,7 @@ theorem intLatticeTranslateEdge_def (d : ℕ) (x : Fin d → ℤ) :
 /-- Evaluating `intLatticeTranslateEdge` on an edge `{u, v}` yields `{u + x, v + x}`. -/
 @[simp, grind =]
 theorem intLatticeTranslateEdge_val (d : ℕ) (x : Fin d → ℤ) (e : (intLatticeGraph d).edgeSet) :
-    (intLatticeTranslateEdge d x e : Sym2 (Fin d → ℤ)) = Sym2.map (· + x) e.1 := rfl
+    (intLatticeTranslateEdge d x e : Sym2 (Fin d → ℤ)) = Sym2.map (· + x) e.val := rfl
 
 /-- Translating edges by $0$ is the identity bijection. -/
 @[simp, grind =]
@@ -60,13 +60,13 @@ theorem intLatticeTranslateEdge_add (d : ℕ) (x y : Fin d → ℤ) (e : (intLat
       intLatticeTranslateEdge d y (intLatticeTranslateEdge d x e) :=
   Subtype.ext <| by
     simp only [intLatticeTranslateEdge_val, Sym2.map_map]
-    exact Sym2.map_congr fun v _ ↦ by simp [add_assoc]
+    exact Sym2.map_congr rfl fun v _ ↦ by simp [add_assoc]
 
 /-- Inverse of `intLatticeTranslateEdge d x` is translation by $-x$. -/
 @[simp, grind =]
 theorem intLatticeTranslateEdge_symm (d : ℕ) (x : Fin d → ℤ) (e : (intLatticeGraph d).edgeSet) :
     (intLatticeTranslateEdge d x).symm e = intLatticeTranslateEdge d (-x) e :=
-  Subtype.ext <| Sym2.map_congr fun v _ ↦ sub_eq_add_neg v x
+  Subtype.ext <| Sym2.map_congr rfl fun v _ ↦ sub_eq_add_neg v x
 
 /-- Lattice translation shift action on bond configurations of `intLatticeGraph d`, sending
 $\omega$ to $e \mapsto \omega(e + x)$. -/
@@ -120,10 +120,12 @@ private def finiteCylinderRing (ι : Type*) : Set (Set (ι → Bool)) :=
 private lemma isSetRing_finiteCylinderRing (ι : Type*) : IsSetRing (finiteCylinderRing ι) := by
   classical
   refine ⟨⟨∅, ∅, by ext; simp⟩, ?_, ?_⟩ <;> rintro _ _ ⟨F₁, B₁, rfl⟩ ⟨F₂, B₂, rfl⟩
-  · exact ⟨F₁ ∪ F₂, {η | (fun e : ↥(F₁ : Set ι) ↦ η ⟨e.1, Finset.mem_union_left F₂ e.2⟩) ∈ B₁ ∨
-      (fun e : ↥(F₂ : Set ι) ↦ η ⟨e.1, Finset.mem_union_right F₁ e.2⟩) ∈ B₂}, rfl⟩
-  · exact ⟨F₁ ∪ F₂, {η | (fun e : ↥(F₁ : Set ι) ↦ η ⟨e.1, Finset.mem_union_left F₂ e.2⟩) ∈ B₁ ∧
-      (fun e : ↥(F₂ : Set ι) ↦ η ⟨e.1, Finset.mem_union_right F₁ e.2⟩) ∉ B₂}, rfl⟩
+  · exact ⟨F₁ ∪ F₂, {η |
+      (fun e : ↥(F₁ : Set ι) ↦ η ⟨e.val, Finset.mem_union_left F₂ e.property⟩) ∈ B₁ ∨
+      (fun e : ↥(F₂ : Set ι) ↦ η ⟨e.val, Finset.mem_union_right F₁ e.property⟩) ∈ B₂}, rfl⟩
+  · exact ⟨F₁ ∪ F₂, {η |
+      (fun e : ↥(F₁ : Set ι) ↦ η ⟨e.val, Finset.mem_union_left F₂ e.property⟩) ∈ B₁ ∧
+      (fun e : ↥(F₂ : Set ι) ↦ η ⟨e.val, Finset.mem_union_right F₁ e.property⟩) ∉ B₂}, rfl⟩
 
 private lemma measurableSpace_pi_eq_generateFrom_finiteCylinderRing (ι : Type*) :
     (MeasurableSpace.pi : MeasurableSpace (ι → Bool)) =
@@ -131,7 +133,7 @@ private lemma measurableSpace_pi_eq_generateFrom_finiteCylinderRing (ι : Type*)
   le_antisymm (iSup_le fun i _ ⟨B, _, hB⟩ ↦ hB ▸
       MeasurableSpace.measurableSet_generateFrom ⟨{i}, {η | η ⟨i, by simp⟩ ∈ B}, rfl⟩)
     (MeasurableSpace.generateFrom_le fun _ ⟨F, B, h⟩ ↦ h ▸
-      (Measurable.of_eval fun e : ↥(F : Set ι) ↦ measurable_pi_apply e.1)
+      (Measurable.of_eval fun e : ↥(F : Set ι) ↦ measurable_pi_apply e.val)
         (Set.to_countable B).measurableSet)
 
 private lemma exists_disjoint_translateEdge_finset {d : ℕ} {x : Fin d → ℤ} (hx : x ≠ 0)
@@ -139,15 +141,15 @@ private lemma exists_disjoint_translateEdge_finset {d : ℕ} {x : Fin d → ℤ}
     ∃ n : ℕ, Disjoint (F : Set (intLatticeGraph d).edgeSet)
       ((intLatticeTranslateEdge d (n • x)) '' (F : Set (intLatticeGraph d).edgeSet)) := by
   obtain ⟨i, hi⟩ : ∃ i : Fin d, x i ≠ 0 := by by_contra! h; exact hx (funext h)
-  let M : ℕ := F.sup fun e ↦ e.1.toFinset.sup fun u ↦ (u i).natAbs
-  have hle : ∀ f ∈ F, ∀ u ∈ f.1, |u i| ≤ (M : ℤ) := fun f hf u hu ↦ by
+  let M : ℕ := F.sup fun e ↦ e.val.toFinset.sup fun u ↦ (u i).natAbs
+  have hle : ∀ f ∈ F, ∀ u ∈ f.val, |u i| ≤ (M : ℤ) := fun f hf u hu ↦ by
     have h1 : (u i).natAbs ≤ M :=
       (Finset.le_sup (f := fun v : Fin d → ℤ ↦ (v i).natAbs) (Sym2.mem_toFinset.mpr hu)).trans
         (Finset.le_sup (f := fun g : (intLatticeGraph d).edgeSet ↦
-          g.1.toFinset.sup fun v ↦ (v i).natAbs) hf)
+          g.val.toFinset.sup fun v ↦ (v i).natAbs) hf)
     simpa [Int.natCast_natAbs] using (Int.ofNat_le.mpr h1)
   refine ⟨2 * M + 1, Set.disjoint_left.mpr fun e heF ⟨e', he'F, hEq⟩ ↦ ?_⟩
-  obtain ⟨u, hu⟩ : ∃ u, u ∈ e'.1 := Sym2.ind (fun a _ ↦ ⟨a, Sym2.mem_mk_left a _⟩) e'.1
+  obtain ⟨u, hu⟩ : ∃ u, u ∈ e'.val := Sym2.ind (fun a _ ↦ ⟨a, Sym2.mem_mk_left a _⟩) e'.val
   have huM := abs_le.mp (hle e' he'F u hu)
   have hshM := abs_le.mp <| by
     simpa [Pi.add_apply, nsmul_eq_mul] using
@@ -163,7 +165,7 @@ private lemma bondMeasure_inter_shift_eq_mul_of_mem_finiteCylinderRing {d : ℕ}
   let S : Set (intLatticeGraph d).edgeSet := F
   let T : Set (intLatticeGraph d).edgeSet := intLatticeTranslateEdge d (n • x) '' S
   let g : (T → Bool) → (S → Bool) :=
-    fun η e ↦ η ⟨intLatticeTranslateEdge d (n • x) e.1, ⟨e.1, e.2, rfl⟩⟩
+    fun η e ↦ η ⟨intLatticeTranslateEdge d (n • x) e.val, ⟨e.val, e.property, rfl⟩⟩
   have hpre : ((intLatticeBondShift d x)^[n]) ⁻¹' (S.domRestrict ⁻¹' B) =
       T.domRestrict ⁻¹' (g ⁻¹' B) := by ext ω; simp [intLatticeBondShift_iterate]; rfl
   have _ : Finite T := ((Finset.finite_toSet F).image _).to_subtype
@@ -173,7 +175,7 @@ private lemma bondMeasure_inter_shift_eq_mul_of_mem_finiteCylinderRing {d : ℕ}
       B (g ⁻¹' B) (Set.to_countable B).measurableSet (Set.to_countable _).measurableSet]
   congr 1; rw [← bernoulliHomMeasure_def, ← bondMeasure_def, ← hpre]
   exact ((measurePreserving_intLatticeBondShift d x p).iterate n).measure_preimage
-    ((Measurable.of_eval fun e : S ↦ measurable_pi_apply e.1)
+    ((Measurable.of_eval fun e : S ↦ measurable_pi_apply e.val)
       (Set.to_countable B).measurableSet).nullMeasurableSet
 
 /-- **Ergodicity of nonzero lattice shifts** on `(intLatticeGraph d).BondConfig`. -/
@@ -379,7 +381,7 @@ private noncomputable def incidentEdgeFinset {d : ℕ} (B : Finset (Fin d → �
   exact (B.biUnion fun x ↦ (intLatticeNeighbors x).image (s(x, ·))).subtype (· ∈ (LatG d).edgeSet)
 
 private lemma mem_incidentEdgeFinset {d : ℕ} {B : Finset (Fin d → ℤ)} {e : LatE d} :
-    e ∈ incidentEdgeFinset B ↔ ∃ x ∈ B, x ∈ e.1 := by
+    e ∈ incidentEdgeFinset B ↔ ∃ x ∈ B, x ∈ e.val := by
   classical
   simp only [incidentEdgeFinset, Finset.mem_subtype, Finset.mem_biUnion, Finset.mem_image,
     mem_intLatticeNeighbors]
@@ -437,10 +439,10 @@ private lemma numInfBondClusters_ge_iff {d : ℕ} (ω : LatΩ d) (k : ℕ) :
       have h := Set.encard_coe_eq_coe_finsetCard htfin.toFinset
       rw [Set.Finite.coe_toFinset, hcard] at h; exact_mod_cast h.symm
     let e : Fin k ≃ htfin.toFinset := (Fintype.equivFinOfCardEq (by simp [hcard'])).symm
-    have hex : ∀ i : Fin k, ∃ v : Fin d → ℤ, (openG ω).connectedComponentMk v = (e i).1 :=
-      fun i ↦ Quot.exists_rep (e i).1
+    have hex : ∀ i : Fin k, ∃ v : Fin d → ℤ, (openG ω).connectedComponentMk v = (e i).val :=
+      fun i ↦ Quot.exists_rep (e i).val
     choose f hf using hex
-    exact ⟨f, fun i ↦ by rw [← hsupp, hf i]; exact htS (htfin.mem_toFinset.mp (e i).2),
+    exact ⟨f, fun i ↦ by rw [← hsupp, hf i]; exact htS (htfin.mem_toFinset.mp (e i).property),
       fun i j hij hr ↦ hij <| e.injective <| Subtype.ext <| by
         rw [← hf i, ← hf j, ConnectedComponent.eq]; exact hr⟩
   · let g : Fin k → (openG ω).ConnectedComponent := fun i ↦ (openG ω).connectedComponentMk (f i)
@@ -551,7 +553,7 @@ private lemma exists_inf_cluster_of_agree_compl {d : ℕ} {ω₁ ω₂ : LatΩ d
     (hagree : ∀ e ∉ (F : Set (LatE d)), ω₁ e = ω₂ e) {v : Fin d → ℤ} (hv : (clG ω₂ v).Infinite) :
     ∃ u : Fin d → ℤ, (clG ω₁ u).Infinite ∧ (openG ω₂).Reachable v u := by
   let S : Set (LatE d) := F
-  let E := {x : Fin d → ℤ | ∃ e ∈ S, x ∈ e.1 ∧ (openG ω₂).Reachable v x}
+  let E := {x : Fin d → ℤ | ∃ e ∈ S, x ∈ e.val ∧ (openG ω₂).Reachable v x}
   have hwalk : ∀ {z}, (openG ω₂).Walk z v → z ∈ clG ω₁ v ∪ ⋃ x ∈ E, clG ω₁ x := by
     intro z w; clear hv; induction w with
     | nil => exact Or.inl (Reachable.refl _)
@@ -568,7 +570,7 @@ private lemma exists_inf_cluster_of_agree_compl {d : ℕ} {ω₁ ω₂ : LatΩ d
           exact Or.inr (Set.mem_biUnion hx (hbx.trans hs.reachable))
   by_contra! hall
   have hEfin : E.Finite := ((Finset.finite_toSet F).biUnion fun e _ ↦
-    Finset.finite_toSet e.1.toFinset).subset fun _ ⟨_, he, hxe, _⟩ ↦
+    Finset.finite_toSet e.val.toFinset).subset fun _ ⟨_, he, hxe, _⟩ ↦
       Set.mem_biUnion he (Sym2.mem_toFinset.mpr hxe)
   exact hv (((Set.not_infinite.mp fun h ↦ hall v h (Reachable.refl v)).union
     (hEfin.biUnion fun x hx ↦ Set.not_infinite.mp fun h ↦ hall x h hx.choose_spec.2.2)).subset
@@ -644,7 +646,7 @@ private lemma not_numInfBondClusters_eq_finite_ge_two {d : ℕ} {p : unitInterva
     (show B ⊆ {ω | ¬(numInfBondClusters d ω = (k : ℕ∞))} from fun _ hω ↦ ne_of_lt hω) hcompl0)
 
 private def closeVertex {d : ℕ} (ω : LatΩ d) (x : Fin d → ℤ) : LatΩ d :=
-  fun e ↦ if x ∈ e.1 then false else ω e
+  fun e ↦ if x ∈ e.val then false else ω e
 
 private lemma closeVertex_adj {d : ℕ} (ω : LatΩ d) (x u v : Fin d → ℤ) :
     (openG (closeVertex ω x)).Adj u v ↔ (openG ω).Adj u v ∧ u ≠ x ∧ v ≠ x := by
@@ -668,10 +670,10 @@ private lemma isTrifurcation_shift {d : ℕ} (x y : Fin d → ℤ) (ω : LatΩ d
   have hcl : ∀ z, closeVertex (intLatticeBondShift d y ω) z =
       intLatticeBondShift d y (closeVertex ω (z + y)) := fun z ↦ funext fun e ↦ by
     simp only [closeVertex, intLatticeBondShift_apply, intLatticeTranslateEdge_val]
-    have hmem : z ∈ e.1 ↔ z + y ∈ Sym2.map (· + y) e.1 :=
+    have hmem : z ∈ e.val ↔ z + y ∈ Sym2.map (· + y) e.val :=
       ⟨fun h ↦ Sym2.mem_map.mpr ⟨z, h, rfl⟩, fun h ↦ by
         obtain ⟨u, hu, heq⟩ := Sym2.mem_map.mp h; exact add_right_cancel heq ▸ hu⟩
-    by_cases hz : z ∈ e.1 <;> simp [hz, hmem.mp, mt hmem.mpr]
+    by_cases hz : z ∈ e.val <;> simp [hz, hmem.mp, mt hmem.mpr]
   refine ⟨fun ⟨w, ha, hi, hp⟩ ↦ ⟨fun i ↦ w i + y,
       fun i ↦ (bondOpenGraph_shift_adj y ω x (w i)).mp (ha i),
       fun i ↦ (bondCluster_shift_infinite y _ _).mp (hcl x ▸ hi i),
@@ -685,7 +687,7 @@ private lemma isTrifurcation_shift {d : ℕ} (x y : Fin d → ℤ) (ω : LatΩ d
 private lemma measurableSet_isTrifurcation (d : ℕ) (x : Fin d → ℤ) :
     MeasurableSet {ω : LatΩ d | IsTrifurcation ω x} := by
   have hcm : Measurable (fun ω : LatΩ d ↦ closeVertex ω x) := Measurable.of_eval fun e ↦ by
-    by_cases hx : x ∈ e.1
+    by_cases hx : x ∈ e.val
     · simp [closeVertex, hx]
     · simpa [closeVertex, hx] using measurable_pi_apply e
   rw [show {ω : LatΩ d | IsTrifurcation ω x} = ⋃ w : Fin 3 → Fin d → ℤ,
@@ -861,19 +863,19 @@ private lemma card_trifurcations_le_boundary {d : ℕ} (ω : LatΩ d) (L : ℕ) 
   let H := openG ω; let B := sphL d (L + 1)
   have hcl_le : ∀ t, openG (closeVertex ω t) ≤ H := fun t _ _ h ↦ ((closeVertex_adj ω t _ _).mp h).1
   choose P hPne hPsub hPreach hPsep hPcov using fun t : {x // x ∈ T} ↦
-    exists_trifurcation_boundary_partition ω L (hTB t.1 t.2) (hT t.1 t.2)
+    exists_trifurcation_boundary_partition ω L (hTB t.val t.property) (hT t.val t.property)
   rw [show T.card = (Finset.univ : Finset {x // x ∈ T}).card by simp]
   refine laminar_three_partition_card_le (P := P) (fun t _ ↦ hPne t) (fun t _ ↦ hPsub t)
     (fun t _ _ _ hij ↦ Finset.disjoint_left.mpr fun b hi hj ↦
       hPsep t _ _ hij b hi b hj (Reachable.refl b)) (fun t₁ _ t₂ _ hne ↦ ?_)
-  by_cases hr12 : H.Reachable t₁.1 t₂.1
+  by_cases hr12 : H.Reachable t₁.val t₂.val
   · right
     refine ⟨fun i b hb ↦ hPcov t₂ b (hPsub t₁ i hb) (hr12.symm.trans (hPreach t₁ i b hb)), ?_⟩
-    let H₂ := openG (closeVertex ω t₂.1); let H₁ := openG (closeVertex ω t₁.1)
-    have hreach2 : ∀ b, H₂.Reachable t₁.1 b → H.Reachable t₂.1 b :=
-      fun b hr ↦ hr12.symm.trans (Reachable.mono (hcl_le t₂.1) hr)
-    obtain ⟨d₂, hd₂⟩ : ∃ d₂ : Fin 3, ∀ b ∈ B, H₂.Reachable t₁.1 b → b ∈ P t₂ d₂ := by
-      by_cases hex : ∃ d₂ : Fin 3, ∃ a ∈ P t₂ d₂, H₂.Reachable t₁.1 a
+    let H₂ := openG (closeVertex ω t₂.val); let H₁ := openG (closeVertex ω t₁.val)
+    have hreach2 : ∀ b, H₂.Reachable t₁.val b → H.Reachable t₂.val b :=
+      fun b hr ↦ hr12.symm.trans (Reachable.mono (hcl_le t₂.val) hr)
+    obtain ⟨d₂, hd₂⟩ : ∃ d₂ : Fin 3, ∀ b ∈ B, H₂.Reachable t₁.val b → b ∈ P t₂ d₂ := by
+      by_cases hex : ∃ d₂ : Fin 3, ∃ a ∈ P t₂ d₂, H₂.Reachable t₁.val a
       · obtain ⟨d₂, a, ha, hra⟩ := hex; refine ⟨d₂, fun b hbB hrb ↦ ?_⟩
         obtain ⟨j, hbj⟩ := hPcov t₂ b hbB (hreach2 b hrb)
         by_cases hjd : j = d₂
@@ -882,16 +884,17 @@ private lemma card_trifurcations_le_boundary {d : ℕ} (ω : LatΩ d) (L : ℕ) 
       · push Not at hex
         exact ⟨0, fun b hbB hrb ↦
           let ⟨j, hbj⟩ := hPcov t₂ b hbB (hreach2 b hrb); (hex j b hbj hrb).elim⟩
-    have hpiece : ∀ j, (∃ b ∈ P t₁ j, ¬H₂.Reachable t₁.1 b) → ∃ a ∈ P t₁ j, H₁.Reachable t₂.1 a :=
+    have hpiece : ∀ j, (∃ b ∈ P t₁ j, ¬H₂.Reachable t₁.val b) →
+        ∃ a ∈ P t₁ j, H₁.Reachable t₂.val a :=
       fun j ⟨b, hbj, hnr⟩ ↦ by
         obtain ⟨p⟩ := hPreach t₁ j b hbj
-        have ht₂ : t₂.1 ∈ p.bypass.support := by_contra fun ht ↦
+        have ht₂ : t₂.val ∈ p.bypass.support := by_contra fun ht ↦
           hnr (walk_reachable_closeVertex_of_notMem p.bypass ht)
-        exact ⟨b, hbj, walk_reachable_closeVertex_of_notMem (p.bypass.dropUntil t₂.1 ht₂)
+        exact ⟨b, hbj, walk_reachable_closeVertex_of_notMem (p.bypass.dropUntil t₂.val ht₂)
           fun h ↦ hne (Subtype.ext <| path_takeUntil_dropUntil_inter p.bypass_isPath ht₂
             (Walk.start_mem_support _) h)⟩
-    obtain ⟨d₁, hd₁⟩ : ∃ d₁ : Fin 3, ∀ j, j ≠ d₁ → ∀ b ∈ P t₁ j, H₂.Reachable t₁.1 b := by
-      by_cases hex : ∃ d₁, ∃ b ∈ P t₁ d₁, ¬H₂.Reachable t₁.1 b
+    obtain ⟨d₁, hd₁⟩ : ∃ d₁ : Fin 3, ∀ j, j ≠ d₁ → ∀ b ∈ P t₁ j, H₂.Reachable t₁.val b := by
+      by_cases hex : ∃ d₁, ∃ b ∈ P t₁ d₁, ¬H₂.Reachable t₁.val b
       · obtain ⟨d₁, hbad⟩ := hex; obtain ⟨a₀, ha₀, hr₀⟩ := hpiece d₁ hbad
         refine ⟨d₁, fun j hj b hbj ↦ by_contra fun hnr ↦ ?_⟩
         obtain ⟨aj, haj, hrj⟩ := hpiece j ⟨b, hbj, hnr⟩
@@ -1093,7 +1096,7 @@ private lemma exists_trifurcation_override_of_three_clusters {d L : ℕ} {ω : L
       exact Bool.false_ne_true
         ((splitSetMeasurableEquiv_symm_apply_of_mem S _ heS).symm.trans hadj.2)
   obtain ⟨z, br, hzB, hbr_path, hdl, hbr_supp, hbr_inter⟩ := exists_three_branch_tree hvB huB hvu
-  let η : ↥S → Bool := fun e ↦ decide (∃ i : Fin 3, e.1.1 ∈ (br i).edges)
+  let η : ↥S → Bool := fun e ↦ decide (∃ i : Fin 3, e.val.val ∈ (br i).edges)
   let ω' := (splitSetMeasurableEquiv S).symm (η, (Sᶜ : Set _).domRestrict ω)
   refine ⟨η, z, hzB, ?_⟩
   have hdecomp : ∀ i : Fin 3, ∃ (wi : Fin d → ℤ) (hadj : (LatG d).Adj z wi)
@@ -1119,7 +1122,7 @@ private lemma exists_trifurcation_override_of_three_clusters {d L : ℕ} {ω : L
   have hle_cl : ω₀ ≤ closeVertex ω' z := fun e ↦ by
     by_cases he : e ∈ S
     · simp [ω₀, splitSetMeasurableEquiv_symm_apply_of_mem _ _ he]
-    · have hzn : z ∉ e.1 := fun hz ↦
+    · have hzn : z ∉ e.val := fun hz ↦
         he (Finset.mem_coe.mpr (mem_incidentEdgeFinset.mpr ⟨z, hzB, hz⟩))
       simp [closeVertex, hzn, ω₀, ω', splitSetMeasurableEquiv_symm_apply_of_notMem _ _ he]
   have htail_open : ∀ i, (openG (closeVertex ω' z)).Reachable (w i) (u i) := fun i ↦ by
@@ -1261,7 +1264,7 @@ theorem bondMeasure_uniqueInfBondClusterEvent_eq_one {d : ℕ} (hd : 2 ≤ d) {p
   let e₀ : Fin d → ℤ := intAxisPoint d ⟨0, by omega⟩ 1
   have he₀ : e₀ ≠ 0 := fun h ↦ by simpa [e₀] using congrFun h ⟨0, by omega⟩
   have hp0 : 0 < (p : ℝ) := by
-    by_contra hp; have : p = 0 := Subtype.ext (le_antisymm (not_lt.mp hp) p.2.1); subst this
+    by_contra hp; have : p = 0 := Subtype.ext (le_antisymm (not_lt.mp hp) p.property.1); subst this
     simp at hθ
   by_cases hp1 : (p : ℝ) = 1
   · exact (Subtype.ext hp1 : p = 1) ▸ bondMeasure_one_uniqueInfBondClusterEvent (by omega)
@@ -1269,7 +1272,7 @@ theorem bondMeasure_uniqueInfBondClusterEvent_eq_one {d : ℕ} (hd : 2 ≤ d) {p
     (measurable_numInfBondClusters d) (numInfBondClusters_shift d e₀)
   have hc1 : c = 1 := by
     cases c with
-    | top => exact (not_numInfBondClusters_eq_top hp0 (lt_of_le_of_ne p.2.2 hp1) hc).elim
+    | top => exact (not_numInfBondClusters_eq_top hp0 (lt_of_le_of_ne p.property.2 hp1) hc).elim
     | coe k => match k with
       | 0 =>
         have hglob0 : (LatG d).bondMeasure p (LatG d).bondGlobalInfEvent = 0 :=
@@ -1284,7 +1287,7 @@ theorem bondMeasure_uniqueInfBondClusterEvent_eq_one {d : ℕ} (hd : 2 ≤ d) {p
         rw [measureReal_def, hglob0, ENNReal.toReal_zero] at hθ_le; linarith
       | 1 => rfl
       | m + 2 => exact (not_numInfBondClusters_eq_finite_ge_two hp0
-          (lt_of_le_of_ne p.2.2 hp1) (by omega) hc).elim
+          (lt_of_le_of_ne p.property.2 hp1) (by omega) hc).elim
   subst hc1
   rw [← prob_compl_eq_zero_iff (intLatticeGraph d).measurableSet_uniqueInfBondClusterEvent]
   refine measure_mono_null (show (intLatticeGraph d).uniqueInfBondClusterEventᶜ ⊆

@@ -54,6 +54,11 @@ element $y \in X$ of order $q$ normalizes a subgroup $P \le X$ of prime order $p
   `Group.nPrimeGraph_multiplicative_zmod_six_adj_three_two`: separation witnesses on
   $\mathrm{Sym}(3)$ (single arc $2 \to 3$ without $3 \to 2$, strictly finer than
   `Monoid.primeGraph`) and $\mathbb{Z}/6\mathbb{Z}$ (bidirected $2 \leftrightarrow 3$).
+
+## References
+
+* Brecht F. Verbeken, *The N-Prime Graph Question is equivalent to the Prime Graph Question*,
+  arXiv:2607.29105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ private lemma exists_zpowers_eq_of_prime_card {P : Subgroup X} {p : ℕ}
   ext x
   constructor
   · intro hx
-    exact Subgroup.zpowers_le.mpr u₀.2 hx
+    exact Subgroup.zpowers_le.mpr u₀.property hx
   · intro hx
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
       (htop.symm ▸ Subgroup.mem_top (⟨x, hx⟩ : P))
@@ -148,7 +153,7 @@ theorem exists_zpowers_of_nPrimeGraph_adj {q p : Monoid.primeSpectrum X}
     ∃ u v : X, orderOf u = (p : ℕ) ∧ orderOf v = (q : ℕ) ∧
       v ∈ Subgroup.normalizer (Subgroup.zpowers u : Set X) := by
   rcases nPrimeGraph_adj_iff.mp hadj with ⟨_, P, hP, v, hv_norm, hv_ord⟩
-  obtain ⟨u, hu_ord, hu_eq⟩ := exists_zpowers_eq_of_prime_card p.2.2 hP
+  obtain ⟨u, hu_ord, hu_eq⟩ := exists_zpowers_eq_of_prime_card p.property.2 hP
   exact ⟨u, v, hu_ord, hv_ord, hu_eq ▸ hv_norm⟩
 
 /-- Injective group homomorphisms preserve adjacency in `Group.nPrimeGraph`. -/
@@ -156,8 +161,8 @@ theorem nPrimeGraph_adj_of_injective {G H : Type*} [Group G] [Group H]
     (f : G →* H) (hf : Function.Injective f) {q p : Monoid.primeSpectrum G}
     (hadj : (nPrimeGraph G).Adj q p) :
     (nPrimeGraph H).Adj
-      ⟨q.1, Monoid.primeSpectrum_subset_of_injective f hf q.2⟩
-      ⟨p.1, Monoid.primeSpectrum_subset_of_injective f hf p.2⟩ := by
+      ⟨q.val, Monoid.primeSpectrum_subset_of_injective f hf q.property⟩
+      ⟨p.val, Monoid.primeSpectrum_subset_of_injective f hf p.property⟩ := by
   rcases nPrimeGraph_adj_iff.mp hadj with ⟨hne, P, hP, y, hy_norm, hy_ord⟩
   refine nPrimeGraph_adj_iff.mpr ⟨hne, P.map f, ?_, f y, ?_, ?_⟩
   · exact (Nat.card_congr (P.equivMapOfInjective f hf).toEquiv).symm.trans hP
@@ -208,13 +213,13 @@ directed arc in `Group.nPrimeGraph X`. -/
 theorem nPrimeGraph_adj_of_primeGraph_adj {q p : Monoid.primeSpectrum X}
     (hadj : (Monoid.primeGraph X).Adj q p) : (nPrimeGraph X).Adj q p := by
   rcases Monoid.primeGraph_adj_iff.mp hadj with ⟨hne, g, _, hg_ord⟩
-  have hq_pos : 0 < (q : ℕ) := q.2.2.pos
-  have hp_pos : 0 < (p : ℕ) := p.2.2.pos
+  have hq_pos : 0 < (q : ℕ) := q.property.2.pos
+  have hp_pos : 0 < (p : ℕ) := p.property.2.pos
   have hu : orderOf (g ^ (q : ℕ)) = (p : ℕ) := by
-    rw [orderOf_pow' g q.2.2.ne_zero, hg_ord, Nat.gcd_eq_right (dvd_mul_right _ _),
+    rw [orderOf_pow' g q.property.2.ne_zero, hg_ord, Nat.gcd_eq_right (dvd_mul_right _ _),
       Nat.mul_div_cancel_left _ hq_pos]
   have hv : orderOf (g ^ (p : ℕ)) = (q : ℕ) := by
-    rw [orderOf_pow' g p.2.2.ne_zero, hg_ord, Nat.gcd_eq_right (dvd_mul_left _ _),
+    rw [orderOf_pow' g p.property.2.ne_zero, hg_ord, Nat.gcd_eq_right (dvd_mul_left _ _),
       Nat.mul_div_cancel _ hp_pos]
   exact nPrimeGraph_adj_of_commute hne hu hv (Commute.pow_pow_self g (q : ℕ) (p : ℕ))
 
@@ -233,16 +238,16 @@ theorem primeGraph_adj_of_nPrimeGraph_adj_of_not_dvd {q p : Monoid.primeSpectrum
     (hadj : (nPrimeGraph X).Adj q p) (hndvd : ¬ ((q : ℕ) ∣ (p : ℕ) - 1)) :
     (Monoid.primeGraph X).Adj q p := by
   rcases nPrimeGraph_adj_iff.mp hadj with ⟨hne, P, hP, y, hy_norm, hy_ord⟩
-  have : Fact (p : ℕ).Prime := ⟨p.2.2⟩
-  have : NeZero (p : ℕ) := ⟨p.2.2.ne_zero⟩
-  have : Finite P := Nat.finite_of_card_ne_zero (hP ▸ p.2.2.ne_zero)
+  have : Fact (p : ℕ).Prime := ⟨p.property.2⟩
+  have : NeZero (p : ℕ) := ⟨p.property.2.ne_zero⟩
+  have : Finite P := Nat.finite_of_card_ne_zero (hP ▸ p.property.2.ne_zero)
   have : IsCyclic P := isCyclic_of_prime_card hP
   let φ : MulAut P ≃* (ZMod (Nat.card P))ˣ := IsCyclic.mulAutMulEquiv P
   have : Finite (MulAut P) := Finite.of_equiv (ZMod (Nat.card P))ˣ φ.symm.toEquiv
   have : Fintype (MulAut P) := Fintype.ofFinite (MulAut P)
   have hcard_aut : Nat.card (MulAut P) = (p : ℕ) - 1 := by
     rw [Nat.card_congr φ.toEquiv, hP, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-      Nat.totient_prime p.2.2]
+      Nat.totient_prime p.property.2]
   let σ : MulAut P := P.normalizerMonoidHom ⟨y, hy_norm⟩
   have hσ_q : σ ^ (q : ℕ) = 1 := by
     rw [← map_pow]
@@ -253,7 +258,7 @@ theorem primeGraph_adj_of_nPrimeGraph_adj_of_not_dvd {q p : Monoid.primeSpectrum
   have hσ_p : σ ^ ((p : ℕ) - 1) = 1 := by
     rw [← hcard_aut, Nat.card_eq_fintype_card]
     exact pow_card_eq_one
-  have hcop : Nat.Coprime (q : ℕ) ((p : ℕ) - 1) := q.2.2.coprime_iff_not_dvd.mpr hndvd
+  have hcop : Nat.Coprime (q : ℕ) ((p : ℕ) - 1) := q.property.2.coprime_iff_not_dvd.mpr hndvd
   have hord_σ : orderOf σ = 1 := by
     have hdvd : orderOf σ ∣ Nat.gcd (q : ℕ) ((p : ℕ) - 1) :=
       Nat.dvd_gcd (orderOf_dvd_of_pow_eq_one hσ_q) (orderOf_dvd_of_pow_eq_one hσ_p)
@@ -262,15 +267,15 @@ theorem primeGraph_adj_of_nPrimeGraph_adj_of_not_dvd {q p : Monoid.primeSpectrum
   have hy_ker : (⟨y, hy_norm⟩ : Subgroup.normalizer (P : Set X)) ∈ P.normalizerMonoidHom.ker :=
     hσ_one
   rw [Subgroup.normalizerMonoidHom_ker] at hy_ker
-  obtain ⟨u, hu_ord, hu_eq⟩ := exists_zpowers_eq_of_prime_card p.2.2 hP
+  obtain ⟨u, hu_ord, hu_eq⟩ := exists_zpowers_eq_of_prime_card p.property.2 hP
   have hu_mem : u ∈ P := hu_eq ▸ Subgroup.mem_zpowers u
   have hcomm : Commute y u := (Subgroup.mem_centralizer_iff.mp hy_ker u hu_mem).symm
   have hcop_yu : (orderOf y).Coprime (orderOf u) := by
     rw [hy_ord, hu_ord]
-    exact (Nat.coprime_primes q.2.2 p.2.2).mpr hne
+    exact (Nat.coprime_primes q.property.2 p.property.2).mpr hne
   have hord_mul : orderOf (y * u) = (q : ℕ) * (p : ℕ) := by
     rw [hcomm.orderOf_mul_eq_mul_orderOf_of_coprime hcop_yu, hy_ord, hu_ord]
-  have hpos_mul : 0 < (q : ℕ) * (p : ℕ) := mul_pos q.2.2.pos p.2.2.pos
+  have hpos_mul : 0 < (q : ℕ) * (p : ℕ) := mul_pos q.property.2.pos p.property.2.pos
   exact Monoid.primeGraph_adj_iff.mpr
     ⟨hne, y * u, orderOf_pos_iff.mp (hord_mul.symm ▸ hpos_mul), hord_mul⟩
 
@@ -281,7 +286,7 @@ theorem primeGraph_adj_of_nPrimeGraph_adj_two {q p : Monoid.primeSpectrum X}
     (Monoid.primeGraph X).Adj q p := by
   refine primeGraph_adj_of_nPrimeGraph_adj_of_not_dvd hadj ?_
   rw [hp]
-  exact q.2.2.not_dvd_one
+  exact q.property.2.not_dvd_one
 
 variable (X) in
 /-- For any nilpotent group $X$ (not assumed finite), the $N$-prime graph $\Gamma_{\mathrm{N}}(X)$
@@ -312,8 +317,8 @@ variable {G G₁ G₂ G₃ : Type*} [Group G] [Group G₁] [Group G₂] [Group G
 $N$-prime graphs. -/
 def nPrimeGraphIso (e : G₁ ≃* G₂) :
     (Group.nPrimeGraph G₁).Iso (Group.nPrimeGraph G₂) where
-  toFun u := ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-  invFun v := ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+  toFun u := ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+  invFun v := ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by
@@ -327,8 +332,8 @@ def nPrimeGraphIso (e : G₁ ≃* G₂) :
 /-- Definitional expansion of `MulEquiv.nPrimeGraphIso`. -/
 theorem nPrimeGraphIso_def (e : G₁ ≃* G₂) :
     e.nPrimeGraphIso =
-      { toFun := fun u ↦ ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-        invFun := fun v ↦ ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+      { toFun := fun u ↦ ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+        invFun := fun v ↦ ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := @fun _ _ ↦

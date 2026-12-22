@@ -12,8 +12,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metr
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Surface
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CurveInTotalSpace
+import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.PrescribedValue
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 
 /-!
@@ -976,7 +977,7 @@ private theorem mk_curveVelocity_exponentialVariation_eq_of_eq_zero
         (curveVelocity I (exponentialVariation I γ W s) c) =
       TotalSpace.mk' E (exponentialVariation I γ W 0 c)
         (curveVelocity I (exponentialVariation I γ W 0) c) := by
-  let Φ : TangentBundle I M → M := fun z ↦ riemannianExp I M z.proj z.2
+  let Φ : TangentBundle I M → M := fun z ↦ riemannianExp I M z.proj z.snd
   let σ : ℝ → ℝ → TangentBundle I M := fun q t ↦ TotalSpace.mk' E (γ t) (q • W t)
   let z₀ : TangentBundle I M := TotalSpace.mk' E (γ c) (0 : TangentSpace I (γ c))
   have hΦ : MDifferentiableAt I.tangent I Φ z₀ :=

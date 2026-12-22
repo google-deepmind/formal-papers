@@ -323,9 +323,9 @@ private lemma exists_finset_sep_of_finset_set {α : Type*} (S : Finset (Set α))
       X ∩ (F₀ : Set α) = Y ∩ (F₀ : Set α) → X = Y := by
   classical
   refine Finset.induction_on S ⟨∅, by simp⟩ fun X T hXT ⟨F₀, hF₀⟩ ↦ ?_
-  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.1) := fun Y ↦ by
+  have hdiff : ∀ Y : T, ∃ a : α, ¬ (a ∈ X ↔ a ∈ Y.val) := fun Y ↦ by
     by_contra! hall
-    exact hXT ((Set.ext hall) ▸ Y.2)
+    exact hXT ((Set.ext hall) ▸ Y.property)
   choose witness hwitness using hdiff
   let F₁ : Finset α := F₀ ∪ Finset.univ.image witness
   refine ⟨F₁, fun A hA B hB hAB ↦ ?_⟩
@@ -596,12 +596,13 @@ theorem mem_isbellFilter_iff {α I : Type*} {E : I → Set α} {s : Set α} :
   · let tF : Finset (Set α) := htfin.toFinset
     let t₁ : Finset (Set α) := tF.filter (· ∈ Set.range E)
     let t₂ : Finset (Set α) := tF.filter (· ∉ Set.range E)
-    have h1 : ∀ u : t₁, ∃ i : I, E i = u.1 := fun u ↦ (Finset.mem_filter.mp u.2).2
+    have h1 : ∀ u : t₁, ∃ i : I, E i = u.val := fun u ↦ (Finset.mem_filter.mp u.property).2
     choose idx hidx using h1
     let K : Finset I := Finset.univ.image idx
-    have h2 : ∀ u : t₂, ∃ J : Set I, J.Infinite ∧ u.1 = (⋂ j ∈ J, E j)ᶜ := fun u ↦ by
-      have hut : u.1 ∈ t := htfin.mem_toFinset.mp (Finset.mem_filter.mp u.2).1
-      exact (mem_isbellGenerator_iff.mp (htsub hut)).resolve_left (Finset.mem_filter.mp u.2).2
+    have h2 : ∀ u : t₂, ∃ J : Set I, J.Infinite ∧ u.val = (⋂ j ∈ J, E j)ᶜ := fun u ↦ by
+      have hut : u.val ∈ t := htfin.mem_toFinset.mp (Finset.mem_filter.mp u.property).1
+      exact (mem_isbellGenerator_iff.mp (htsub hut)).resolve_left
+        (Finset.mem_filter.mp u.property).2
     choose Jfam hJfam using h2
     let e : Fin (Fintype.card t₂) ≃ t₂ := (Fintype.equivFin t₂).symm
     refine ⟨K, Fintype.card t₂, fun m ↦ Jfam (e m), fun m ↦ (hJfam (e m)).1,

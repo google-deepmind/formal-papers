@@ -790,7 +790,7 @@ theorem exists_cyclic_polygon_around_zero {m : Type*} [Fintype m]
   let T : Finset ℝ := S.image Complex.arg
   have hT_card : T.card = k := Finset.card_image_of_injOn harg_inj
   let θiso : Fin k ≃o T := T.orderIsoOfFin hT_card
-  choose w hw_mem hw_arg using fun r : Fin k ↦ Finset.mem_image.mp (θiso r).2
+  choose w hw_mem hw_arg using fun r : Fin k ↦ Finset.mem_image.mp (θiso r).property
   have hw_inj : Function.Injective w := fun r₁ r₂ hw12 ↦
     θiso.injective (Subtype.ext ((hw_arg r₁).symm.trans (congrArg Complex.arg hw12 |>.trans
       (hw_arg r₂))))

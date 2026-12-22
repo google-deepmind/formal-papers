@@ -36,6 +36,11 @@ limits of upper and lower $\Phi$-dimensions of sets and measures:
 - **Concrete witnesses on $[0, 1]$**: `Metric.upperPhiDimSet_Icc_zero_one`,
   `Metric.lowerPhiDimSet_Icc_zero_one`, `Metric.upperPhiDimMeasure_volume_restrict_Icc`, and
   `Metric.lowerPhiDimMeasure_volume_restrict_Icc`.
+
+## References
+
+* Kathryn E. Hare, Franklin Mendivil, *The attainable almost sure large dimensions*,
+  arXiv:2604.09899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,8 +93,8 @@ private lemma totallyBounded_exists_finset_ball_centers {X : Type*} [PseudoMetri
   classical
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp hE (ρ / 2) (half_pos hρ)
   let t' : Finset X := ht_fin.toFinset.filter fun y ↦ (E ∩ ball y (ρ / 2)).Nonempty
-  have hchoose : ∀ y : t', ∃ z : X, z ∈ E ∩ ball y.1 (ρ / 2) := fun y ↦
-    (Finset.mem_filter.mp y.2).2
+  have hchoose : ∀ y : t', ∃ z : X, z ∈ E ∩ ball y.val (ρ / 2) := fun y ↦
+    (Finset.mem_filter.mp y.property).2
   choose g hg using hchoose
   refine ⟨t'.attach.image g, ?_, ?_⟩
   · intro x hx
@@ -610,8 +615,8 @@ theorem lowerPhiDimMeasure_le_lowerPhiDimSet_support {Φ : ℝ → ℝ} (hΦ : I
   classical
   let F : Finset X :=
     hS_fin.toFinset.filter fun y ↦ (μ.support ∩ ball z (R : ℝ) ∩ ball y r).Nonempty
-  have hchoose : ∀ y : F, ∃ w : X, w ∈ μ.support ∩ ball z (R : ℝ) ∩ ball y.1 r := fun y ↦
-    (Finset.mem_filter.mp y.2).2
+  have hchoose : ∀ y : F, ∃ w : X, w ∈ μ.support ∩ ball z (R : ℝ) ∩ ball y.val r := fun y ↦
+    (Finset.mem_filter.mp y.property).2
   choose g hg using hchoose
   have hR_lt_C₁' : (R : ℝ) < C₁' := hRC.trans_le (min_le_left C₁' 1)
   have hR1 : (R : ℝ) < 1 := hRC.trans_le (min_le_right C₁' 1)

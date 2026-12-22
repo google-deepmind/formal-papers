@@ -69,6 +69,9 @@ and exact face-vector, matching-polynomial, complete-graph, and Euler–Poincar�
   Springer-Verlag, Berlin, 2007, `doi:10.1007/978-3-540-75859-4`.
 * Dmitry N. Kozlov, *Combinatorial Algebraic Topology*, Algorithms and Computation in
   Mathematics, vol. 21, Springer-Verlag, Berlin, 2007, `doi:10.1007/978-3-540-71962-5`.
+* Anupam Mondal, Sajal Mukherjee, Kuldeep Saha, *Corrigendum to "Topology of matching complexes
+  of complete graphs via discrete Morse theory'' [arXiv:2305.02973, Discrete Math. Theor.
+  Comput. Sci. 26:3#13 (2024)]*, arXiv:2505.01477 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,7 +97,7 @@ private lemma disjoint_sym2_set_iff_toFinset [DecidableEq V] {e₁ e₂ : Sym2 V
 
 /-- Two edges in `G.edgeSet` are adjacent in `G.lineGraphᶜ` iff they are distinct and disjoint. -/
 theorem compl_lineGraph_adj_iff {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
-    G.lineGraphᶜ.Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ Disjoint (e₁.1 : Set V) (e₂.1 : Set V) := by
+    G.lineGraphᶜ.Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ Disjoint (e₁.val : Set V) (e₂.val : Set V) := by
   rw [compl_adj, lineGraph_adj_iff_exists]
   refine and_congr_right fun hne ↦ ?_
   rw [not_and, Set.disjoint_left]
@@ -103,7 +106,7 @@ theorem compl_lineGraph_adj_iff {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
 /-- Over `[DecidableEq V]`, adjacency in `G.lineGraphᶜ` is endpoint-finset disjointness. -/
 theorem compl_lineGraph_adj_iff_disjoint_toFinset [DecidableEq V] {G : SimpleGraph V}
     {e₁ e₂ : G.edgeSet} :
-    G.lineGraphᶜ.Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ Disjoint e₁.1.toFinset e₂.1.toFinset := by
+    G.lineGraphᶜ.Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ Disjoint e₁.val.toFinset e₂.val.toFinset := by
   rw [compl_lineGraph_adj_iff, disjoint_sym2_set_iff_toFinset]
 
 /-- The **matching simplicial complex** `G.matchingComplex` on `G.edgeSet`, defined as the Whitney
@@ -129,7 +132,8 @@ theorem oneSkeleton_matchingComplex (G : SimpleGraph V) :
 theorem mem_matchingComplex_iff_pairwiseDisjoint {G : SimpleGraph V} {σ : Finset G.edgeSet} :
     σ ∈ G.matchingComplex ↔
       σ.Nonempty ∧
-        ∀ ⦃e₁⦄, e₁ ∈ σ → ∀ ⦃e₂⦄, e₂ ∈ σ → e₁ ≠ e₂ → Disjoint (e₁.1 : Set V) (e₂.1 : Set V) := by
+        ∀ ⦃e₁⦄, e₁ ∈ σ → ∀ ⦃e₂⦄, e₂ ∈ σ → e₁ ≠ e₂ →
+          Disjoint (e₁.val : Set V) (e₂.val : Set V) := by
   rw [matchingComplex_def, mem_cliqueComplex_iff, isClique_iff]
   exact and_congr_right fun _ ↦ ⟨fun h e₁ h₁ e₂ h₂ hne ↦ (compl_lineGraph_adj_iff.mp
     (h h₁ h₂ hne)).2, fun h e₁ h₁ e₂ h₂ hne ↦ compl_lineGraph_adj_iff.mpr ⟨hne, h h₁ h₂ hne⟩⟩
@@ -152,14 +156,15 @@ theorem mem_matchingComplex_iff_isMatchingSet {G : SimpleGraph V} {σ : Finset G
     σ ∈ G.matchingComplex ↔
       σ.Nonempty ∧ G.IsMatchingSet (Subtype.val '' (σ : Set G.edgeSet)) := by
   rw [mem_matchingComplex_iff, isMatchingSet_iff]
-  exact and_congr_right fun _ ↦ ⟨fun hp ↦ ⟨by rintro _ ⟨e, _, rfl⟩; exact e.2, hp⟩, And.right⟩
+  exact and_congr_right fun _ ↦
+    ⟨fun hp ↦ ⟨by rintro _ ⟨e, _, rfl⟩; exact e.property, hp⟩, And.right⟩
 
 /-- Over `[DecidableEq V]`, `σ ∈ G.matchingComplex` iff distinct edges have disjoint `toFinset`. -/
 theorem mem_matchingComplex_iff_disjoint_toFinset [DecidableEq V] {G : SimpleGraph V}
     {σ : Finset G.edgeSet} :
     σ ∈ G.matchingComplex ↔
       σ.Nonempty ∧
-        ∀ ⦃e₁⦄, e₁ ∈ σ → ∀ ⦃e₂⦄, e₂ ∈ σ → e₁ ≠ e₂ → Disjoint e₁.1.toFinset e₂.1.toFinset := by
+        ∀ ⦃e₁⦄, e₁ ∈ σ → ∀ ⦃e₂⦄, e₂ ∈ σ → e₁ ≠ e₂ → Disjoint e₁.val.toFinset e₂.val.toFinset := by
   simp_rw [mem_matchingComplex_iff_pairwiseDisjoint, disjoint_sym2_set_iff_toFinset]
 
 /-- Every single edge of `G` forms a `0`-simplex of `G.matchingComplex`. -/
@@ -209,7 +214,9 @@ theorem map_subtype_mem_matchingPrecomplex_iff {G : SimpleGraph V} {σ : Finset 
 
 private def liftMatchingFinset {G : SimpleGraph V} (M : Finset (Sym2 V))
     (hsub : (M : Set (Sym2 V)) ⊆ G.edgeSet) : Finset G.edgeSet :=
-  M.attach.map { toFun := fun x ↦ ⟨x.1, hsub x.2⟩, inj' := by rintro ⟨_, _⟩ ⟨_, _⟩ h; cases h; rfl }
+  M.attach.map
+    { toFun := fun x ↦ ⟨x.val, hsub x.property⟩
+      inj' := by rintro ⟨_, _⟩ ⟨_, _⟩ h; cases h; rfl }
 
 private lemma map_val_liftMatchingFinset {G : SimpleGraph V} {M : Finset (Sym2 V)}
     (hsub : (M : Set (Sym2 V)) ⊆ G.edgeSet) :
@@ -217,7 +224,8 @@ private lemma map_val_liftMatchingFinset {G : SimpleGraph V} {M : Finset (Sym2 V
   ext e
   simp only [liftMatchingFinset, Finset.mem_map, Finset.mem_attach, true_and,
     Function.Embedding.coeFn_mk]
-  exact ⟨by rintro ⟨_, ⟨a₁, rfl⟩, rfl⟩; exact a₁.2, fun he ↦ ⟨⟨e, hsub he⟩, ⟨⟨e, he⟩, rfl⟩, rfl⟩⟩
+  exact ⟨by rintro ⟨_, ⟨a₁, rfl⟩, rfl⟩; exact a₁.property,
+    fun he ↦ ⟨⟨e, hsub he⟩, ⟨⟨e, he⟩, rfl⟩, rfl⟩⟩
 
 private lemma liftMatchingFinset_map_val {G : SimpleGraph V} (σ : Finset G.edgeSet)
     (hsub : ((σ.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
@@ -244,13 +252,14 @@ theorem map_val_matchingComplex [DecidableEq V] (G : SimpleGraph V) :
 `G.matchingPrecomplex`. -/
 def matchingComplexFaceOrderIso (G : SimpleGraph V) :
     TauCeti.SetLike.Face G.matchingComplex ≃o TauCeti.SetLike.Face G.matchingPrecomplex where
-  toFun σ := ⟨σ.1.map ⟨Subtype.val, Subtype.val_injective⟩,
-    map_subtype_mem_matchingPrecomplex_iff.mpr σ.2⟩
-  invFun M := ⟨liftMatchingFinset M.1 (mem_matchingPrecomplex_iff.mp M.2).2.1, by
-    rw [← map_subtype_mem_matchingPrecomplex_iff, map_val_liftMatchingFinset]; exact M.2⟩
-  left_inv σ := Subtype.ext (liftMatchingFinset_map_val σ.1
-    (mem_matchingPrecomplex_iff.mp (map_subtype_mem_matchingPrecomplex_iff.mpr σ.2)).2.1)
-  right_inv M := Subtype.ext (map_val_liftMatchingFinset (mem_matchingPrecomplex_iff.mp M.2).2.1)
+  toFun σ := ⟨σ.val.map ⟨Subtype.val, Subtype.val_injective⟩,
+    map_subtype_mem_matchingPrecomplex_iff.mpr σ.property⟩
+  invFun M := ⟨liftMatchingFinset M.val (mem_matchingPrecomplex_iff.mp M.property).2.1, by
+    rw [← map_subtype_mem_matchingPrecomplex_iff, map_val_liftMatchingFinset]; exact M.property⟩
+  left_inv σ := Subtype.ext (liftMatchingFinset_map_val σ.val
+    (mem_matchingPrecomplex_iff.mp (map_subtype_mem_matchingPrecomplex_iff.mpr σ.property)).2.1)
+  right_inv M := Subtype.ext
+    (map_val_liftMatchingFinset (mem_matchingPrecomplex_iff.mp M.property).2.1)
   map_rel_iff' {σ τ} := Finset.map_subset_map
 
 /-- Underlying finset of `matchingComplexFaceOrderIso G σ`. -/
@@ -258,15 +267,15 @@ def matchingComplexFaceOrderIso (G : SimpleGraph V) :
 theorem coe_matchingComplexFaceOrderIso_apply (G : SimpleGraph V)
     (σ : TauCeti.SetLike.Face G.matchingComplex) :
     (G.matchingComplexFaceOrderIso σ : Finset (Sym2 V)) =
-      σ.1.map ⟨Subtype.val, Subtype.val_injective⟩ := by rfl
+      σ.val.map ⟨Subtype.val, Subtype.val_injective⟩ := by rfl
 
 /-- Pushing `(matchingComplexFaceOrderIso G).symm M` along `Subtype.val` recovers `M`. -/
 @[simp]
 theorem map_coe_matchingComplexFaceOrderIso_symm_apply (G : SimpleGraph V)
     (M : TauCeti.SetLike.Face G.matchingPrecomplex) :
     ((G.matchingComplexFaceOrderIso.symm M : Finset G.edgeSet).map
-      ⟨Subtype.val, Subtype.val_injective⟩) = M.1 :=
-  map_val_liftMatchingFinset (mem_matchingPrecomplex_iff.mp M.2).2.1
+      ⟨Subtype.val, Subtype.val_injective⟩) = M.val :=
+  map_val_liftMatchingFinset (mem_matchingPrecomplex_iff.mp M.property).2.1
 
 end MatchingComplexDefs
 
@@ -310,6 +319,10 @@ def Iso.matchingComplexEquiv {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g
     rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
       AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
       matchingComplex_def, matchingComplex_def]
+    have hEq : e.lineGraph.toEquiv.toEmbedding =
+        e.lineGraph.compl.toCliqueComplexEquiv.toEquiv.toEmbedding :=
+      Function.Embedding.ext fun x ↦ (Iso.compl_apply e.lineGraph x).symm
+    rw [hEq]
     exact e.lineGraph.compl.toCliqueComplexEquiv.map_mem_iff σ
 
 /-- Underlying vertex equivalence of `Iso.matchingComplexEquiv`. -/
@@ -319,7 +332,7 @@ theorem Iso.matchingComplexEquiv_def {G : SimpleGraph V} {H : SimpleGraph W} (e 
 /-- Action of `Iso.matchingComplexEquiv` on an edge `x : G.edgeSet`. -/
 @[simp, grind =]
 theorem Iso.matchingComplexEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
-    (x : G.edgeSet) : (e.matchingComplexEquiv x : Sym2 W) = Sym2.map e x.1 := by rfl
+    (x : G.edgeSet) : (e.matchingComplexEquiv x : Sym2 W) = Sym2.map e x.val := by rfl
 
 /-- `Iso.matchingComplexEquiv` preserves `Iso.refl`. -/
 @[simp]
@@ -334,9 +347,9 @@ theorem Iso.matchingComplexEquiv_refl (G : SimpleGraph V) :
 theorem Iso.matchingComplexEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     e.symm.matchingComplexEquiv = e.matchingComplexEquiv.symm := by
   refine PreAbstractSimplicialComplex.SimplicialEquiv.ext (Equiv.ext fun y ↦ Subtype.ext ?_)
-  have hval : Sym2.map e ((e.matchingComplexEquiv.symm y : G.edgeSet) : Sym2 V) = y.1 :=
+  have hval : Sym2.map e ((e.matchingComplexEquiv.symm y : G.edgeSet) : Sym2 V) = y.val :=
     congrArg Subtype.val (e.matchingComplexEquiv.apply_symm_apply y)
-  calc Sym2.map e.symm y.1
+  calc Sym2.map e.symm y.val
       = Sym2.map e.symm (Sym2.map e ((e.matchingComplexEquiv.symm y : G.edgeSet) : Sym2 V)) := by
           rw [hval]
     _ = ((e.matchingComplexEquiv.symm y : G.edgeSet) : Sym2 V) := by
@@ -366,7 +379,7 @@ theorem Aut.toMatchingComplexAut_def (G : SimpleGraph V) (e : G.Aut) :
 /-- Action of `Aut.toMatchingComplexAut` on an edge `x : G.edgeSet`. -/
 @[simp, grind =]
 theorem Aut.toMatchingComplexAut_apply (G : SimpleGraph V) (e : G.Aut) (x : G.edgeSet) :
-    (Aut.toMatchingComplexAut G e x : Sym2 V) = Sym2.map e x.1 := by rfl
+    (Aut.toMatchingComplexAut G e x : Sym2 V) = Sym2.map e x.val := by rfl
 
 /-- Every face `M` of `G.matchingPrecomplex` on a finite vertex set satisfies
 `2 * M.card ≤ Fintype.card V`. -/
@@ -517,7 +530,7 @@ theorem fPolynomial_matchingComplex [Fintype V] (G : SimpleGraph V) {d : ℕ}
   refine G.matchingPrecomplex.fPolynomial_eq_sum_augFaces (A := G.matchingFinsets)
     (fun M ↦ ?_) (fun _ hM ↦ (card_le_div_two_of_mem_matchingPrecomplex hM).trans hd)
   rw [mem_matchingFinsets, mem_matchingPrecomplex_iff]
-  by_cases hMe : M = ∅ <;> simp [hMe, Finset.nonempty_iff_ne_empty]
+  by_cases hMe : M = ∅ <;> simp [hMe, ← Finset.ne_empty_iff_nonempty]
 
 /-- Euler characteristic of `G.matchingComplex` in terms of `G.edgeMatchingCount`. -/
 theorem eulerChar_matchingComplex [Fintype V] (G : SimpleGraph V) :
@@ -555,10 +568,10 @@ private lemma isEdgeMatching_top_map_sym2Map_iff {U W : Type*} (f : U ↪ W) {�
     isMatchingSet_iff, Finset.card_map, Finset.coe_map]
   refine and_congr_left' (and_congr ⟨fun h e he ↦ ?_, ?_⟩ ⟨fun hp e₁ h₁ e₂ h₂ hne ↦ ?_, ?_⟩)
   · have hm := h (Set.mem_image_of_mem f.sym2Map he)
-    induction e with | h a b =>
+    induction e with | mk a b =>
       simpa [Function.Embedding.sym2Map_apply, f.injective.eq_iff] using hm
   · rintro h _ ⟨e, he, rfl⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     simpa [Function.Embedding.sym2Map_apply, f.injective.eq_iff] using h he
   · have hd := hp (Set.mem_image_of_mem f.sym2Map h₁) (Set.mem_image_of_mem f.sym2Map h₂)
       (f.sym2Map.injective.ne hne)
@@ -590,12 +603,12 @@ private lemma card_filter_edgeMatchings_top_range {U W : Type*} [Fintype U]
   · intro M hM
     obtain ⟨hMS, hpM⟩ := Finset.mem_filter.mp hM
     have hlift : ∀ e ∈ M, ∃ e₀ : Sym2 U, f.sym2Map e₀ = e := fun e he ↦ by
-      induction e with | h a b =>
+      induction e with | mk a b =>
       obtain ⟨a₀, ha₀⟩ := (hp M).mp hpM s(a, b) he a (Sym2.mem_mk_left a b)
       obtain ⟨b₀, hb₀⟩ := (hp M).mp hpM s(a, b) he b (Sym2.mem_mk_right a b)
       exact ⟨s(a₀, b₀), by simp [Function.Embedding.sym2Map_apply, ha₀, hb₀]⟩
     choose g hg using hlift
-    let M₀ : Finset (Sym2 U) := M.attach.image fun x ↦ g x.1 x.2
+    let M₀ : Finset (Sym2 U) := M.attach.image fun x ↦ g x.val x.property
     have hmap : M₀.map f.sym2Map = M := by
       ext e
       simp only [M₀, Finset.mem_map, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -672,7 +685,7 @@ private lemma card_filter_edgeMatchings_top_covered_last (m k : ℕ) :
       ⟨hMS, s(i.castSucc, lastV), hiM, Sym2.mem_mk_right _ _⟩⟩
     have hsM := ((isEdgeMatching_iff_isMatchingSet _ _ _).mp
       (mem_edgeMatchings_iff.mp hMS)).1.1
-    induction e with | h a b =>
+    induction e with | mk a b =>
     have hab : a ≠ b := by simpa using hsM he
     rcases Sym2.mem_iff.mp hl with rfl | rfl
     · obtain ⟨i, rfl⟩ := Fin.eq_castSucc_of_ne_last hab.symm

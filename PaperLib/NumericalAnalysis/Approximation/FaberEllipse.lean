@@ -55,6 +55,12 @@ diagonalizable and normal matrices.
 * **Non-vacuity and sharpness witnesses**: `Complex.faberC1_one_two`,
   `Complex.exists_vertical_ellipse_witness`, `Matrix.exists_isStarNormal_faber_witness`,
   `Matrix.exists_not_isStarNormal_fin_two`.
+
+## References
+
+* Fernando V. Ravelo, Pedro S. Peixoto, Martin Schreiber, *An explicit exponential time
+  integrator based on Faber polynomials and its application to seismic wave modelling*,
+  arXiv:2211.00084 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -888,7 +894,7 @@ theorem faberCoeff_ellipseExteriorMap_eq_integral (d : ℝ) {a b : ℝ} (hab : a
             Complex.exp ((2 * Real.pi * θ : ℝ) * I) * I := by rw [deriv_circleMap, hcm]
         have hexp_neg : Complex.exp (-I * (j : ℂ) * ((2 * Real.pi * θ : ℝ) : ℂ)) =
             (Complex.exp (((2 * Real.pi * θ : ℝ) : ℂ) * I) ^ j)⁻¹ := by
-          rw [← Complex.exp_nat_mul, ← Complex.exp_neg]; congr 1; ring
+          rw [← exp_natCast_mul, ← Complex.exp_neg]; congr 1; ring
         rw [hcm, ellipseExteriorMap_exp_ofReal_mul_I d hab, hdcm, smul_eq_mul, hexp_neg, pow_succ]
         field_simp [h2piI, Complex.exp_ne_zero _]
 

@@ -68,6 +68,11 @@ normalization, and real-pole separation theory for barycentric rational represen
   `PaperLib.NumericalAnalysis.exists_barycentric_lInf_normalized`
 * `PaperLib.NumericalAnalysis.exists_real_pole_of_odd_natDegree`,
   `PaperLib.NumericalAnalysis.exists_barycentricDen_eq_zero_between`
+
+## References
+
+* William Mitchell, *Two intriguing variants of the AAA algorithm for rational approximation*,
+  arXiv:2508.11169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

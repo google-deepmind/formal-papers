@@ -36,6 +36,11 @@ This module formalizes **opposite skew left braces** (Koch--Truman) and **bi-ske
   the operation-swap functor.
 - `SkewLeftBrace.Opposite.exists_nontrivial_opposite_ne_self`,
   `BiSkewBrace.exists_nontrivial_nonabelian_biSkewBrace`: concrete nontrivial witnesses.
+
+## References
+
+* Alan Koch, Paul J. Truman, *Constructing skew bracoids via abelian maps, and solutions to the
+  {Y}ang-{B}axter equation*, arXiv:2501.17624 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

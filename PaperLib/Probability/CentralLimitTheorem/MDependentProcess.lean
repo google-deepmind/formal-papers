@@ -55,6 +55,11 @@ for weakly stationary $m$-dependent sequences, and two-sided strict stationarity
 * `ProbabilityTheory.isIntStationaryProcess_maOneCoordProcess`,
   `ProbabilityTheory.isMDependentProcess_maOneCoordProcess`,
   `ProbabilityTheory.not_isMDependentProcess_zero_maOneCoordProcess`.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,9 +160,9 @@ theorem IsMDependentProcess.cov_eq_zero_of_lt {X : ℤ → Ω → ℝ} {μ : Mea
 
 private lemma iIndepFun_fin_succ_of_prefix {Ω' β : Type*} [MeasurableSpace Ω'] [MeasurableSpace β]
     {μ : Measure Ω'} {k : ℕ} {Y : ℕ → Ω' → β}
-    (hpref : iIndepFun (fun j : Fin k ↦ Y j.1) μ)
-    (hlast : IndepFun (fun ω (j : Fin k) ↦ Y j.1 ω) (Y k) μ) :
-    iIndepFun (fun j : Fin (k + 1) ↦ Y j.1) μ := by
+    (hpref : iIndepFun (fun j : Fin k ↦ Y j.val) μ)
+    (hlast : IndepFun (fun ω (j : Fin k) ↦ Y j.val ω) (Y k) μ) :
+    iIndepFun (fun j : Fin (k + 1) ↦ Y j.val) μ := by
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro S sets hsets
   let S' : Finset (Fin k) := S.preimage Fin.castSucc (Fin.castSucc_injective k).injOn
@@ -171,8 +176,8 @@ private lemma iIndepFun_fin_succ_of_prefix {Ω' β : Type*} [MeasurableSpace Ω'
       · simp [S']
     have hnotmem : Fin.last k ∉ S'.image Fin.castSucc := by simp
     let U : Set (Fin k → β) := {y : Fin k → β | ∀ j ∈ S', y j ∈ sets j.castSucc}
-    have hinter : (⋂ i ∈ S, Y i.1 ⁻¹' sets i) =
-        ((fun ω (j : Fin k) ↦ Y j.1 ω) ⁻¹' U) ∩ (Y k ⁻¹' sets (Fin.last k)) := by
+    have hinter : (⋂ i ∈ S, Y i.val ⁻¹' sets i) =
+        ((fun ω (j : Fin k) ↦ Y j.val ω) ⁻¹' U) ∩ (Y k ⁻¹' sets (Fin.last k)) := by
       ext ω
       rw [hSunion]
       simp only [U, Finset.mem_insert, iInter_iInter_eq_or_left, Finset.mem_image,
@@ -192,7 +197,7 @@ private lemma iIndepFun_fin_succ_of_prefix {Ω' β : Type*} [MeasurableSpace Ω'
       hmeas_pref hmeas_last
     have hpref_eq := (iIndepFun_iff_measure_inter_preimage_eq_mul.mp hpref) S' hS'_mem
     have hpre_eq :
-        ((fun ω (j : Fin k) ↦ Y j.1 ω) ⁻¹' U) = ⋂ j ∈ S', Y j.1 ⁻¹' sets j.castSucc := by
+        ((fun ω (j : Fin k) ↦ Y j.val ω) ⁻¹' U) = ⋂ j ∈ S', Y j.val ⁻¹' sets j.castSucc := by
       ext ω; simp [U]
     rw [hinter, hind_pair, hpre_eq, hpref_eq, hSunion, Finset.prod_insert hnotmem,
       Finset.prod_image (Fin.castSucc_injective k).injOn, mul_comm]
@@ -202,7 +207,7 @@ private lemma iIndepFun_fin_succ_of_prefix {Ω' β : Type*} [MeasurableSpace Ω'
       refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simp [hlast_mem]
       · simp [S']
-    have hinter : (⋂ i ∈ S, Y i.1 ⁻¹' sets i) = ⋂ j ∈ S', Y j.1 ⁻¹' sets j.castSucc := by
+    have hinter : (⋂ i ∈ S, Y i.val ⁻¹' sets i) = ⋂ j ∈ S', Y j.val ⁻¹' sets j.castSucc := by
       ext ω
       rw [hSunion]
       simp only [Finset.mem_image, iInter_exists, Set.mem_iInter, Set.mem_preimage]
@@ -221,7 +226,7 @@ theorem IsMDependentProcess.indepFun_block_of_gap {X : ℤ → Ω → E} {μ : M
     (hgap : ∀ j, j + 1 < k → b j + (m : ℤ) < a (j + 1))
     {β : Type*} [MeasurableSpace β] {Y : ℕ → Ω → β}
     (hY_block : ∀ j < k, Measurable[TauCeti.Probability.blockSigma X (Set.Icc (a j) (b j))] (Y j)) :
-    iIndepFun (fun j : Fin k ↦ Y j.1) μ := by
+    iIndepFun (fun j : Fin k ↦ Y j.val) μ := by
   induction k with
   | zero =>
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
@@ -229,7 +234,7 @@ theorem IsMDependentProcess.indepFun_block_of_gap {X : ℤ → Ω → E} {μ : M
     rw [Finset.eq_empty_of_isEmpty S]
     simp
   | succ k ih =>
-    have hpref : iIndepFun (fun j : Fin k ↦ Y j.1) μ :=
+    have hpref : iIndepFun (fun j : Fin k ↦ Y j.val) μ :=
       ih (fun j hj ↦ hab j (Nat.lt_succ_of_lt hj))
         (fun j hj ↦ hgap j (Nat.lt_succ_of_lt hj))
         (fun j hj ↦ hY_block j (Nat.lt_succ_of_lt hj))
@@ -238,7 +243,7 @@ theorem IsMDependentProcess.indepFun_block_of_gap {X : ℤ → Ω → E} {μ : M
     | zero =>
       rw [indepFun_iff_measure_inter_preimage_eq_mul]
       intro s t _ _
-      let f0 : Ω → (Fin 0 → β) := fun ω j ↦ Y j.1 ω
+      let f0 : Ω → (Fin 0 → β) := fun ω j ↦ Y j.val ω
       change μ (f0 ⁻¹' s ∩ Y 0 ⁻¹' t) = μ (f0 ⁻¹' s) * μ (Y 0 ⁻¹' t)
       by_cases hex : ∃ ω : Ω, f0 ω ∈ s
       · obtain ⟨ω₀, hω₀⟩ := hex
@@ -274,15 +279,15 @@ theorem IsMDependentProcess.indepFun_block_of_gap {X : ℤ → Ω → E} {μ : M
           have h4 : b (d + 1) = b d.succ := rfl
           omega
       have hsub : ∀ j : Fin (k' + 1),
-          Set.Icc (a j.1) (b j.1) ⊆ Set.Icc (a 0) (b k') := fun j ↦
-        Set.Icc_subset_Icc (ha_mono 0 j.1 (Nat.zero_le _) (Nat.lt_succ_of_lt j.2))
-          (hb_mono j.1 k' (Nat.lt_succ_iff.mp j.2) (by omega))
+          Set.Icc (a j.val) (b j.val) ⊆ Set.Icc (a 0) (b k') := fun j ↦
+        Set.Icc_subset_Icc (ha_mono 0 j.val (Nat.zero_le _) (Nat.lt_succ_of_lt j.isLt))
+          (hb_mono j.val k' (Nat.lt_succ_iff.mp j.isLt) (by omega))
       have hmeas_vec :
           Measurable[TauCeti.Probability.blockSigma X (Set.Icc (a 0) (b k'))]
-            (fun ω (j : Fin (k' + 1)) ↦ Y j.1 ω) :=
+            (fun ω (j : Fin (k' + 1)) ↦ Y j.val ω) :=
         (@measurable_pi_iff _ _ _
             (TauCeti.Probability.blockSigma X (Set.Icc (a 0) (b k'))) _ _).mpr
-          fun j ↦ (hY_block j.1 (Nat.lt_succ_of_lt j.2)).mono
+          fun j ↦ (hY_block j.val (Nat.lt_succ_of_lt j.isLt)).mono
             (TauCeti.Probability.blockSigma_mono (hsub j)) le_rfl
       have hab0k : a 0 ≤ b k' :=
         (hab 0 (by omega)).trans (hb_mono 0 k' (Nat.zero_le _) (by omega))

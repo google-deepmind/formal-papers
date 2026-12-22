@@ -74,6 +74,8 @@ corollaries for $Fi_{22}$, $Fi_{23}$, and $Fi_{24}$.
   Groups*, Oxford Univ. Press, 1985.
 - J. I. Hall and L. H. Soicher, "Presentations of some 3-transposition groups", *Comm. Algebra*
   23 (1995), 2517--2559, doi:10.1080/00927879508825358.
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,12 +214,12 @@ theorem fi22BaseTransposition_mul_self :
   let P := TauCeti.Sporadic.fi22Presentation
   have hlen : P.generatorCount = 2 := TauCeti.Sporadic.fi22Presentation_generatorCount
   let i0 : Fin P.generatorCount := ⟨0, by omega⟩
-  have h := (P.homEquiv (MonoidHom.id Fi22Group)).2
+  have h := (P.homEquiv (MonoidHom.id Fi22Group)).property
     ((TauCeti.Relator.gen i0).pow 2)
     (by rw [TauCeti.Sporadic.fi22Presentation_transcribed]; simp [i0])
   simp only [TauCeti.Relator.toFreeGroup_pow, TauCeti.Relator.toFreeGroup_gen,
     map_pow, FreeGroup.lift_apply_of] at h
-  have h0 : (P.homEquiv (MonoidHom.id Fi22Group)).1 i0 = fi22BaseTransposition := by
+  have h0 : (P.homEquiv (MonoidHom.id Fi22Group)).val i0 = fi22BaseTransposition := by
     rw [congrFun (P.homEquiv_apply (MonoidHom.id Fi22Group)) i0, MonoidHom.id_apply]
     exact congrArg PresentedGroup.of (Fin.ext rfl)
   rw [h0, sq] at h
@@ -251,12 +253,12 @@ theorem fi23BaseTransposition_mul_self :
   let P := TauCeti.Sporadic.fi23Presentation
   have hlen : P.generatorCount = 10 := TauCeti.Sporadic.fi23Presentation_generatorCount
   let i0 : Fin P.generatorCount := ⟨0, hlen.symm ▸ by decide⟩
-  have h := (P.homEquiv (MonoidHom.id Fi23Group)).2
+  have h := (P.homEquiv (MonoidHom.id Fi23Group)).property
     ((TauCeti.Relator.gen i0).pow 2)
     (by rw [TauCeti.Sporadic.fi23Presentation_transcribed]; simp [i0])
   simp only [TauCeti.Relator.toFreeGroup_pow, TauCeti.Relator.toFreeGroup_gen,
     map_pow, FreeGroup.lift_apply_of] at h
-  have h0 : (P.homEquiv (MonoidHom.id Fi23Group)).1 i0 = fi23BaseTransposition :=
+  have h0 : (P.homEquiv (MonoidHom.id Fi23Group)).val i0 = fi23BaseTransposition :=
     congrFun (P.homEquiv_apply (MonoidHom.id Fi23Group)) i0
   rw [h0, sq] at h
   exact h
@@ -277,8 +279,8 @@ theorem closure_fi23TranspositionSet_eq_top :
         exact H.inv_mem hx) hn⟩
   let q : Fi23Group →* Fi23Group ⧸ H := QuotientGroup.mk' H
   let P := TauCeti.Sporadic.fi23Presentation
-  let f := (P.homEquiv q).1
-  have hf := (P.homEquiv q).2
+  let f := (P.homEquiv q).val
+  have hf := (P.homEquiv q).property
   have hlen : P.generatorCount = 10 := TauCeti.Sporadic.fi23Presentation_generatorCount
   let idx (k : ℕ) (hk : k < 10) : Fin P.generatorCount := ⟨k, hlen.symm ▸ hk⟩
   have htr := TauCeti.Sporadic.fi23Presentation_transcribed
@@ -336,17 +338,17 @@ theorem closure_fi23TranspositionSet_eq_top :
     rw [P.homEquiv_apply 1]
     change f i = (1 : Fi23Group →* Fi23Group ⧸ H) (PresentedGroup.of i)
     rw [MonoidHom.one_apply]
-    have hi : i = idx (Fin.cast hlen i).1 (Fin.cast hlen i).2 := by ext; rfl
+    have hi : i = idx (Fin.cast hlen i).val (Fin.cast hlen i).isLt := by ext; rfl
     rw [hi]
-    have finish : ∀ (k : ℕ) (hk : k < 10), (Fin.cast hlen i).1 = k →
-        f (idx k hk) = 1 → f (idx (Fin.cast hlen i).1 (Fin.cast hlen i).2) = 1 :=
+    have finish : ∀ (k : ℕ) (hk : k < 10), (Fin.cast hlen i).val = k →
+        f (idx k hk) = 1 → f (idx (Fin.cast hlen i).val (Fin.cast hlen i).isLt) = 1 :=
       fun k hk hki hfk ↦ by
-        rwa [show idx (Fin.cast hlen i).1 (Fin.cast hlen i).2 = idx k hk from
+        rwa [show idx (Fin.cast hlen i).val (Fin.cast hlen i).isLt = idx k hk from
           Fin.ext (by simpa only [Fin.val_cast] using hki)]
-    rcases (by omega : (Fin.cast hlen i).1 = 0 ∨ (Fin.cast hlen i).1 = 1 ∨
-        (Fin.cast hlen i).1 = 2 ∨ (Fin.cast hlen i).1 = 3 ∨ (Fin.cast hlen i).1 = 4 ∨
-        (Fin.cast hlen i).1 = 5 ∨ (Fin.cast hlen i).1 = 6 ∨ (Fin.cast hlen i).1 = 7 ∨
-        (Fin.cast hlen i).1 = 8 ∨ (Fin.cast hlen i).1 = 9) with
+    rcases (by omega : (Fin.cast hlen i).val = 0 ∨ (Fin.cast hlen i).val = 1 ∨
+        (Fin.cast hlen i).val = 2 ∨ (Fin.cast hlen i).val = 3 ∨ (Fin.cast hlen i).val = 4 ∨
+        (Fin.cast hlen i).val = 5 ∨ (Fin.cast hlen i).val = 6 ∨ (Fin.cast hlen i).val = 7 ∨
+        (Fin.cast hlen i).val = 8 ∨ (Fin.cast hlen i).val = 9) with
         h | h | h | h | h | h | h | h | h | h
     · exact finish 0 (by omega) h hf0
     · exact finish 1 (by omega) h hf1
@@ -441,8 +443,8 @@ theorem closure_fi22TranspositionSet_eq_top :
         exact H.inv_mem hx) hn⟩
   let q : Fi22Group →* Fi22Group ⧸ H := QuotientGroup.mk' H
   let P := TauCeti.Sporadic.fi22Presentation
-  let f := (P.homEquiv q).1
-  have hf := (P.homEquiv q).2
+  let f := (P.homEquiv q).val
+  have hf := (P.homEquiv q).property
   have hlen : P.generatorCount = 2 := TauCeti.Sporadic.fi22Presentation_generatorCount
   let i0 : Fin P.generatorCount := ⟨0, by omega⟩
   let i1 : Fin P.generatorCount := ⟨1, by omega⟩
@@ -469,8 +471,8 @@ theorem closure_fi22TranspositionSet_eq_top :
     rw [P.homEquiv_apply 1]
     change f i = (1 : Fi22Group →* Fi22Group ⧸ H) (PresentedGroup.of i)
     rw [MonoidHom.one_apply]
-    have hlt : i.1 < 2 := hlen ▸ i.2
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1) with h0 | h1
+    have hlt : i.val < 2 := hlen ▸ i.isLt
+    rcases (by omega : i.val = 0 ∨ i.val = 1) with h0 | h1
     · rw [show i = i0 from Fin.ext h0]; exact hfa
     · rw [show i = i1 from Fin.ext h1]; exact hfb))
   rw [eq_top_iff]
@@ -606,8 +608,8 @@ theorem doubleCentralizer_centralizerQuot_equiv
     let d₀K : generatedDoubleCentralizer G D (x₁ : G) (x₂ : G) :=
       ⟨d₀, Subgroup.subset_closure ⟨hd₀, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rcases hy with rfl | rfl
-        · exact (Subgroup.mem_centralizer_iff.mp x₁.2 d₀ rfl).symm
-        · exact (Subgroup.mem_centralizer_iff.mp x₂.2 d₀ rfl).symm⟩⟩
+        · exact (Subgroup.mem_centralizer_iff.mp x₁.property d₀ rfl).symm
+        · exact (Subgroup.mem_centralizer_iff.mp x₂.property d₀ rfl).symm⟩⟩
     Nonempty (TranspositionMulEquiv
       (Subgroup.closure
         (transpositionCentralizerQuotSet
@@ -663,7 +665,7 @@ theorem doubleCentralizer_centralizerQuot_equiv
   let incl : CK →* C :=
     { toFun := fun k ↦ ⟨((k : K) : G), Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rw [Set.mem_singleton_iff] at hy; subst hy
-        exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp k.2 d₀K rfl)⟩
+        exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp k.property d₀K rfl)⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hincl_inj : Function.Injective incl := fun a b hab ↦
@@ -695,7 +697,7 @@ theorem doubleCentralizer_centralizerQuot_equiv
       have hz_ne : QuotientGroup.mk' Z (incl k) ≠ 1 := fun h1 ↦
         hne (hι_inj (by rw [hι_mk, map_one]; exact h1))
       refine ⟨⟨⟨incl k, hkD, rfl⟩, hz_ne⟩, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ ?_⟩
-      have hkC := generatedDoubleCentralizer_le_centralizer D (x₁ : G) (x₂ : G) (k : K).2
+      have hkC := generatedDoubleCentralizer_le_centralizer D (x₁ : G) (x₂ : G) (k : K).property
       rcases hy with rfl | rfl
       · change QuotientGroup.mk' Z x₁ * QuotientGroup.mk' Z (incl k) =
             QuotientGroup.mk' Z (incl k) * QuotientGroup.mk' Z x₁
@@ -721,7 +723,7 @@ theorem doubleCentralizer_centralizerQuot_equiv
           · exact hc2.symm.eq⟩
       let k : CK := ⟨⟨(t : G), htK⟩, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rw [Set.mem_singleton_iff] at hy; subst hy
-        exact Subtype.ext (Subgroup.mem_centralizer_iff.mp t.2 d₀ rfl)⟩
+        exact Subtype.ext (Subgroup.mem_centralizer_iff.mp t.property d₀ rfl)⟩
       refine ⟨QuotientGroup.mk' ZK k, ⟨⟨k, htD, rfl⟩, fun h1 ↦ hne ?_⟩, rfl⟩
       have := congrArg ι h1
       rw [hι_mk, map_one] at this
@@ -773,7 +775,7 @@ theorem swapHom_centralizerQuot_comap_equiv
   let incl : CL →* C :=
     { toFun := fun k ↦ ⟨((k : L) : G), Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rw [Set.mem_singleton_iff] at hy; subst hy
-        exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp k.2 d₀L rfl)⟩
+        exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp k.property d₀L rfl)⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hincl_inj : Function.Injective incl := fun a b hab ↦
@@ -804,7 +806,7 @@ theorem swapHom_centralizerQuot_comap_equiv
       refine ⟨⟨incl k, hkD, (hj_mk k).symm⟩, fun h1 ↦ hne ?_⟩
       exact hj_inj (by rw [map_one]; exact h1)
     · rintro ⟨⟨t, htD, rfl⟩, hne⟩
-      have hcomm : Commute (t : G) d₀ := (Subgroup.mem_centralizer_iff.mp t.2 d₀ rfl).symm
+      have hcomm : Commute (t : G) d₀ := (Subgroup.mem_centralizer_iff.mp t.property d₀ rfl).symm
       have hπeq : π (t : G) = π d₀ :=
         swap_eq_of_commute (hπ _ htD) (hπ _ hd₀) (hcomm.map π)
       have htL : (t : G) ∈ L := by
@@ -812,7 +814,7 @@ theorem swapHom_centralizerQuot_comap_equiv
         rw [hπeq]; exact Subgroup.mem_zpowers _
       let k : CL := ⟨⟨(t : G), htL⟩, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rw [Set.mem_singleton_iff] at hy; subst hy
-        exact Subtype.ext (Subgroup.mem_centralizer_iff.mp t.2 d₀ rfl)⟩
+        exact Subtype.ext (Subgroup.mem_centralizer_iff.mp t.property d₀ rfl)⟩
       refine ⟨QuotientGroup.mk' ZL k, ⟨⟨k, htD, rfl⟩, fun h1 ↦ hne ?_⟩, rfl⟩
       have := congrArg j h1
       rw [hj_mk, map_one] at this
@@ -885,8 +887,8 @@ theorem fi23_doubleCentralizer_equiv {d1 d2 : Fi23Group}
       (x₂ : Fi24Group) :=
     ⟨d₀, Subgroup.subset_closure ⟨hd₀, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
       rcases hy with rfl | rfl
-      · exact (Subgroup.mem_centralizer_iff.mp x₁.2 d₀ rfl).symm
-      · exact (Subgroup.mem_centralizer_iff.mp x₂.2 d₀ rfl).symm⟩⟩
+      · exact (Subgroup.mem_centralizer_iff.mp x₁.property d₀ rfl).symm
+      · exact (Subgroup.mem_centralizer_iff.mp x₂.property d₀ rfl).symm⟩⟩
   have hd₀K : d₀K ∈ generatedDoubleCentralizerSet fi24TranspositionSet
       (x₁ : Fi24Group) (x₂ : Fi24Group) := hd₀
   obtain ⟨eSwap⟩ := swapHom_centralizerQuot_comap_equiv π hπ_swap hd₀K
@@ -950,8 +952,8 @@ theorem fi22_doubleCentralizer_equiv {d1 d2 : Fi22Group}
       (x₂ : Fi23Group) :=
     ⟨d₀, Subgroup.subset_closure ⟨hd₀, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
       rcases hy with rfl | rfl
-      · exact (Subgroup.mem_centralizer_iff.mp x₁.2 d₀ rfl).symm
-      · exact (Subgroup.mem_centralizer_iff.mp x₂.2 d₀ rfl).symm⟩⟩
+      · exact (Subgroup.mem_centralizer_iff.mp x₁.property d₀ rfl).symm
+      · exact (Subgroup.mem_centralizer_iff.mp x₂.property d₀ rfl).symm⟩⟩
   have hd₀K : d₀K ∈ generatedDoubleCentralizerSet fi23TranspositionSet
       (x₁ : Fi23Group) (x₂ : Fi23Group) := hd₀
   have eC := transpositionMulEquivClosureCentralizerQuot eDouble d₀K
@@ -974,16 +976,16 @@ theorem swapHom_chain_const {G : Type*} [Group G] {D : Set G}
         Equiv.swap a b * Equiv.swap c d = Equiv.swap c d * Equiv.swap a b →
         Equiv.swap a b = Equiv.swap c d := by decide
     exact h a b c d hab hcd hcomm.eq
-  have hnonadj : ∀ a b : Fin m, a ≠ b → a.1 + 1 ≠ b.1 → b.1 + 1 ≠ a.1 → π (c a) = π (c b) :=
+  have hnonadj : ∀ a b : Fin m, a ≠ b → a.val + 1 ≠ b.val → b.val + 1 ≠ a.val → π (c a) = π (c b) :=
     fun a b hab h1 h2 ↦
       hcomm_eq _ _ (hπ _ (hc.1 a)) (hπ _ (hc.1 b))
         (((hc.2.2 a b hab).mpr ⟨h1, h2⟩).map π)
   let i0 : Fin m := ⟨0, by omega⟩
   let i1 : Fin m := ⟨1, by omega⟩
   let i3 : Fin m := ⟨3, by omega⟩
-  by_cases h0 : i.1 = 0
+  by_cases h0 : i.val = 0
   · rw [show i = i0 from Fin.ext h0]
-  · by_cases h1 : i.1 = 1
+  · by_cases h1 : i.val = 1
     · rw [show i = i1 from Fin.ext h1]
       exact (hnonadj i1 i3 (by simp [i1, i3, Fin.ext_iff]) (by simp [i1, i3])
         (by simp [i1, i3])).trans
@@ -1030,22 +1032,22 @@ example :
     | 2 => Equiv.swap 2 3 * Equiv.swap 0 1
   have hk_inj : Function.Injective k := by decide
   let act (σ : Equiv.Perm (Fin 4)) (i : Fin 3) : Fin 3 :=
-    let a := (σ 3).1
-    let b := (σ ⟨i.1, by omega⟩).1
+    let a := (σ 3).val
+    let b := (σ ⟨i.val, by omega⟩).val
     if ha : a = 3 then ⟨b, by
-      have hne : σ ⟨i.1, by omega⟩ ≠ σ 3 := σ.injective.ne (by simp [Fin.ext_iff]; omega)
+      have hne : σ ⟨i.val, by omega⟩ ≠ σ 3 := σ.injective.ne (by simp [Fin.ext_iff]; omega)
       have hb3 : b ≠ 3 := fun hb ↦ hne (Fin.ext (by omega))
-      have hb4 : b < 4 := (σ ⟨i.1, by omega⟩).2
+      have hb4 : b < 4 := (σ ⟨i.val, by omega⟩).isLt
       omega⟩
     else if b = 3 then ⟨a, by
-      have ha4 : a < 4 := (σ 3).2
+      have ha4 : a < 4 := (σ 3).isLt
       omega⟩
     else ⟨3 - a - b, by
       have hne : a ≠ b := fun h ↦ by
         have := σ.injective (Fin.ext h)
         simp [Fin.ext_iff] at this; omega
-      have ha4 : a < 4 := (σ 3).2
-      have hb4 : b < 4 := (σ ⟨i.1, by omega⟩).2
+      have ha4 : a < 4 := (σ 3).isLt
+      have hb4 : b < 4 := (σ ⟨i.val, by omega⟩).isLt
       omega⟩
   have hact_conj : ∀ (σ : Equiv.Perm (Fin 4)) (i : Fin 3), σ * k i * σ⁻¹ = k (act σ i) := by
     decide
@@ -1118,16 +1120,16 @@ example :
       have hd2 := (hiff d₂).mpr (Or.inr rfl)
       let e : {g : Subgroup.comap π (Subgroup.zpowers τ) |
           (g : Equiv.Perm (Fin 4)).IsSwap} ≃ Bool :=
-        { toFun := fun g ↦ decide ((g.1 : Equiv.Perm (Fin 4)) = d₁)
+        { toFun := fun g ↦ decide ((g.val : Equiv.Perm (Fin 4)) = d₁)
           invFun := fun b ↦ if b then ⟨⟨d₁, (hmem _).mpr hd1.2⟩, hd1.1⟩
             else ⟨⟨d₂, (hmem _).mpr hd2.2⟩, hd2.1⟩
           left_inv := fun g ↦ by
-            have hg : (g.1 : Equiv.Perm (Fin 4)) = d₁ ∨ (g.1 : Equiv.Perm (Fin 4)) = d₂ :=
-              (hiff _).mp ⟨g.2, (hmem _).mp g.1.2⟩
+            have hg : (g.val : Equiv.Perm (Fin 4)) = d₁ ∨ (g.val : Equiv.Perm (Fin 4)) = d₂ :=
+              (hiff _).mp ⟨g.property, (hmem _).mp g.val.property⟩
             rcases hg with h1 | h2
             · simp only [h1, decide_true, ↓reduceIte]
               exact Subtype.ext (Subtype.ext h1.symm)
-            · have hne2 : (g.1 : Equiv.Perm (Fin 4)) ≠ d₁ := h2 ▸ hne.symm
+            · have hne2 : (g.val : Equiv.Perm (Fin 4)) ≠ d₁ := h2 ▸ hne.symm
               simp only [hne2, decide_false, Bool.false_eq_true, ↓reduceIte]
               exact Subtype.ext (Subtype.ext h2.symm)
           right_inv := fun b ↦ by cases b <;> simp [hne.symm] }

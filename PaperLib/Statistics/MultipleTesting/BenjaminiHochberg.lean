@@ -36,6 +36,11 @@ Error proportions (`fdp`, `fnp`, `fdr`, `fnr`, `combinedTestingRisk`), general s
   `Statistics.integral_card_bhRejectionSet_inter_le_of_iIndepFun`.
 - `Statistics.uniformUnitIntervalMeasure`, `Statistics.bhUniformWitnessMeasure`,
   `Statistics.bhUniformWitness_fdr_eq`.
+
+## References
+
+* Kweku Abraham, Ismael Castillo, Etienne Roquain, *Sharp multiple testing boundary for sparse
+  sequences*, arXiv:2109.13601 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,18 +97,19 @@ private noncomputable def leaveOneOutFun {ι : Type*} [Fintype ι] [DecidableEq 
 
 private theorem stepUpLeaveOneOutCount_eq_leaveOneOutFun {ι : Type*} [Fintype ι] [DecidableEq ι]
     (τ : ℕ → ℝ) (p : ι → ℝ) (i : ι) :
-    stepUpLeaveOneOutCount τ p i = leaveOneOutFun τ i (fun j ↦ p j.1) := by
+    stepUpLeaveOneOutCount τ p i = leaveOneOutFun τ i (fun j ↦ p j.val) := by
   classical
   rw [stepUpLeaveOneOutCount_def, leaveOneOutFun]
   refine Finset.sup_congr rfl fun k _ ↦ ?_
   have hcard : #(@Finset.filter ι (fun j ↦ p j ≤ τ k)
         (Classical.decPred _) (Finset.univ.erase i)) =
-      ∑ j : {j : ι // j ≠ i}, (if p j.1 ≤ τ k then (1 : ℕ) else 0) := by
+      ∑ j : {j : ι // j ≠ i}, (if p j.val ≤ τ k then (1 : ℕ) else 0) := by
     rw [← Finset.card_filter]
     refine Finset.card_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp (Finset.mem_filter.mp hj).1).1⟩)
       (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun j hj ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩,
+      (fun j hj ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ
+          _⟩,
         (Finset.mem_filter.mp hj).2⟩, rfl⟩)
   simp only [hcard]
 
@@ -123,20 +129,20 @@ private theorem measurable_leaveOneOutFun {ι : Type*} [Fintype ι] [DecidableEq
 private theorem indepFun_coord_rest_of_iIndepFun {ι 𝒳 : Type*} [MeasurableSpace 𝒳]
     {μ : Measure 𝒳} {P : ι → 𝒳 → ℝ}
     (hP_indep : iIndepFun P μ) (hP_meas : ∀ i, Measurable (P i)) (i : ι) :
-    IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ := by
+    IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ := by
   have hdisj : Disjoint ({i} : Set ι) {j | j ≠ i} :=
     Set.disjoint_singleton_left.mpr fun h ↦ h rfl
   have hind := hP_indep.indepFun_set {i} {j | j ≠ i} hdisj hP_meas
   exact hind.comp (measurable_pi_apply (⟨i, Set.mem_singleton i⟩ : ↥({i} : Set ι)))
     (Measurable.of_eval fun (j : {j : ι // j ≠ i}) ↦
-      measurable_pi_apply (⟨j.1, j.2⟩ : ↥({j : ι | j ≠ i})))
+      measurable_pi_apply (⟨j.val, j.property⟩ : ↥({j : ι | j ≠ i})))
 
 private theorem indepFun_leaveOneOut {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι]
     [MeasurableSpace 𝒳] {μ : Measure 𝒳} (τ : ℕ → ℝ) {P : ι → 𝒳 → ℝ} {i : ι}
-    (h_ind : IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ) :
+    (h_ind : IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ) :
     IndepFun (P i) (fun x ↦ stepUpLeaveOneOutCount τ (fun j ↦ P j x) i) μ := by
   have h_eq : (fun x ↦ stepUpLeaveOneOutCount τ (fun j ↦ P j x) i) =
-      leaveOneOutFun τ i ∘ (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) :=
+      leaveOneOutFun τ i ∘ (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) :=
     funext fun x ↦ stepUpLeaveOneOutCount_eq_leaveOneOutFun τ (fun j ↦ P j x) i
   rw [h_eq]
   exact h_ind.comp measurable_id (measurable_leaveOneOutFun τ i)
@@ -217,7 +223,7 @@ private theorem bh_integral_fdp_eq_sum_mul {ι 𝒳 : Type*} [Fintype ι] [Decid
     [MeasurableSpace 𝒳] {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     (I₀ : Finset ι) {α : ℝ} (hα : 0 ≤ α)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ) :
+    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ) :
     ∫ x, (#(bhRejectionSet α (fun i ↦ P i x) ∩ I₀) : ℝ) /
         max (#(bhRejectionSet α (fun i ↦ P i x)) : ℝ) 1 ∂μ =
       ∑ i ∈ I₀, ∑ k ∈ Finset.Icc 1 (Fintype.card ι),
@@ -253,7 +259,7 @@ theorem integral_bh_fdp_le {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι] [Meas
     {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     (I₀ : Finset ι) {α : ℝ} (hα : 0 ≤ α)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ)
+    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ)
     (hP_unif : ∀ i ∈ I₀, ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} ≤ u) :
     ∫ x, (#(bhRejectionSet α (fun i ↦ P i x) ∩ I₀) : ℝ) /
         max (#(bhRejectionSet α (fun i ↦ P i x)) : ℝ) 1 ∂μ ≤
@@ -297,7 +303,7 @@ theorem fdr_bhRejectionSet_le {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι] [M
     {α : ℝ} (hα : 0 ≤ α)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
     (hP_indep : ∀ i ∈ trueNulls H μ,
-      IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ)
+      IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ)
     (hP_unif : ∀ i ∈ trueNulls H μ,
       ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} ≤ u) :
     fdr H μ (fun x ↦ bhRejectionSet α (fun i ↦ P i x)) ≤
@@ -341,7 +347,7 @@ theorem integral_bh_fdp_eq {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι] [Meas
     [Nonempty ι] {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     (I₀ : Finset ι) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ)
+    (hP_indep : ∀ i ∈ I₀, IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ)
     (hP_unif : ∀ i ∈ I₀, ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} = u) :
     ∫ x, (#(bhRejectionSet α (fun i ↦ P i x) ∩ I₀) : ℝ) /
         max (#(bhRejectionSet α (fun i ↦ P i x)) : ℝ) 1 ∂μ =
@@ -373,7 +379,7 @@ theorem fdr_bhRejectionSet_eq {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι] [M
     {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
     (hP_indep : ∀ i ∈ trueNulls H μ,
-      IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.1 x) μ)
+      IndepFun (P i) (fun x (j : {j : ι // j ≠ i}) ↦ P j.val x) μ)
     (hP_unif : ∀ i ∈ trueNulls H μ,
       ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} = u) :
     fdr H μ (fun x ↦ bhRejectionSet α (fun i ↦ P i x)) =
@@ -417,7 +423,7 @@ section ExpectedFalseDiscoveries
 
 private noncomputable def shiftedNullCount {ι : Type*} [Fintype ι]
     (α : ℝ) (J : Finset ι) (s : ℕ) (p : ι → ℝ) : ℕ :=
-  stepUpCount (fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ)) (fun j : ↥J ↦ p j.1)
+  stepUpCount (fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ)) (fun j : ↥J ↦ p j.val)
 
 private theorem card_bhRejectionSet_inter_le_shiftedNullCount {ι : Type*} [Fintype ι]
     [DecidableEq ι] (I₀ : Finset ι) {α : ℝ} (hα : 0 ≤ α) (p : ι → ℝ) :
@@ -443,7 +449,7 @@ private theorem card_bhRejectionSet_inter_le_shiftedNullCount {ι : Type*} [Fint
   refine le_stepUpCount_of_le_card_filter _ _ hm₁ hm₂ ?_
   have hsub : (bhRejectionSet α p).subtype (· ∈ I₀) ⊆
       Finset.univ.filter fun j : ↥I₀ ↦
-        p j.1 ≤ α * ((#I₀ᶜ : ℝ) + m) / (Fintype.card ι : ℝ) := by
+        p j.val ≤ α * ((#I₀ᶜ : ℝ) + m) / (Fintype.card ι : ℝ) := by
     intro j hj
     rw [Finset.mem_subtype, bhRejectionSet_def, mem_stepUpSet_iff, ← bhCount_def] at hj
     have hthresh : bhThreshold ι α (bhCount α p) ≤
@@ -459,62 +465,64 @@ private theorem card_bhRejectionSet_inter_le_shiftedNullCount {ι : Type*} [Fint
 private theorem leaveOneOut_shifted_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (α : ℝ) (J : Finset ι) (s : ℕ) (p : ι → ℝ) {i : ι} (hi : i ∈ J) :
     stepUpLeaveOneOutCount (fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ))
-        (fun j : ↥J ↦ p j.1) ⟨i, hi⟩ =
+        (fun j : ↥J ↦ p j.val) ⟨i, hi⟩ =
       1 + shiftedNullCount α (J.erase i) (s + 1) p := by
   classical
   let τ : ℕ → ℝ := fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ)
   let τ' : ℕ → ℝ := fun m ↦ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)
   have hτ_shift (m : ℕ) : τ (1 + m) = τ' m := by simp [τ, τ', add_assoc]
   have hcard_shift (m : ℕ) :
-      #((Finset.univ.erase (⟨i, hi⟩ : ↥J)).filter fun j : ↥J ↦ p j.1 ≤ τ (1 + m)) =
-        #(Finset.univ.filter fun j : ↥(J.erase i) ↦ p j.1 ≤ τ' m) := by
+      #((Finset.univ.erase (⟨i, hi⟩ : ↥J)).filter fun j : ↥J ↦ p j.val ≤ τ (1 + m)) =
+        #(Finset.univ.filter fun j : ↥(J.erase i) ↦ p j.val ≤ τ' m) := by
     rw [hτ_shift m]
-    refine Finset.card_bij (fun j hj ↦ ⟨j.1, Finset.mem_erase.mpr
-        ⟨fun hji ↦ (Finset.mem_erase.mp (Finset.mem_filter.mp hj).1).1 (Subtype.ext hji), j.2⟩⟩)
+    refine Finset.card_bij (fun j hj ↦ ⟨j.val, Finset.mem_erase.mpr
+        ⟨fun hji ↦ (Finset.mem_erase.mp (Finset.mem_filter.mp hj).1).1
+            (Subtype.ext hji), j.property⟩⟩)
       (fun _ hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥(J.erase i) → ι) h))
-      (fun j hj ↦ ⟨⟨j.1, Finset.mem_of_mem_erase j.2⟩, Finset.mem_filter.mpr
-        ⟨Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp j.2).1 (congrArg Subtype.val heq),
+      (fun j hj ↦ ⟨⟨j.val, Finset.mem_of_mem_erase j.property⟩, Finset.mem_filter.mpr
+        ⟨Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp j.property).1
+            (congrArg Subtype.val heq),
           Finset.mem_univ _⟩, (Finset.mem_filter.mp hj).2⟩, rfl⟩)
   have hcard_J : Fintype.card ↥J = 1 + Fintype.card ↥(J.erase i) := by
     rw [Fintype.card_coe, Fintype.card_coe, Finset.card_erase_of_mem hi]
     have hpos : 1 ≤ #J := Finset.card_pos.mpr ⟨i, hi⟩
     omega
   refine le_antisymm ?_ ?_
-  · set L := stepUpLeaveOneOutCount τ (fun j : ↥J ↦ p j.1) ⟨i, hi⟩
+  · set L := stepUpLeaveOneOutCount τ (fun j : ↥J ↦ p j.val) ⟨i, hi⟩
     have hL₁ : 1 ≤ L := one_le_stepUpLeaveOneOutCount τ _ _
     have hL₂ : L ≤ Fintype.card ↥J := stepUpLeaveOneOutCount_le_card τ _ _
     by_cases hL_eq : L = 1
     · omega
     have hL_f' : L ≤ 1 + #((Finset.univ.erase (⟨i, hi⟩ : ↥J)).filter
-        fun j : ↥J ↦ p j.1 ≤ τ (1 + (L - 1))) := by
+        fun j : ↥J ↦ p j.val ≤ τ (1 + (L - 1))) := by
       have hL_split : L = 1 + (L - 1) := by omega
       simpa only [← hL_split] using
-        stepUpLeaveOneOutCount_le_one_add_card_filter τ (fun j : ↥J ↦ p j.1) ⟨i, hi⟩
+        stepUpLeaveOneOutCount_le_one_add_card_filter τ (fun j : ↥J ↦ p j.val) ⟨i, hi⟩
     rw [hcard_shift (L - 1)] at hL_f'
     have hm_le : L - 1 ≤ shiftedNullCount α (J.erase i) (s + 1) p :=
       le_stepUpCount_of_le_card_filter τ' _ (by omega) (by omega) (by omega)
     omega
   · rw [shiftedNullCount]
-    set R := stepUpCount τ' (fun j : ↥(J.erase i) ↦ p j.1)
+    set R := stepUpCount τ' (fun j : ↥(J.erase i) ↦ p j.val)
     by_cases hR0 : R = 0
     · rw [hR0, add_zero]; exact one_le_stepUpLeaveOneOutCount τ _ _
     have hR_pos : 0 < R := Nat.pos_of_ne_zero hR0
     have hR_le : R ≤ Fintype.card ↥(J.erase i) := stepUpCount_le_card τ' _
-    have hR_f' : R ≤ #(Finset.univ.filter fun j : ↥(J.erase i) ↦ p j.1 ≤ τ' R) := by
-      convert stepUpCount_le_card_filter_of_pos τ' (fun j : ↥(J.erase i) ↦ p j.1) hR_pos
+    have hR_f' : R ≤ #(Finset.univ.filter fun j : ↥(J.erase i) ↦ p j.val ≤ τ' R) := by
+      convert stepUpCount_le_card_filter_of_pos τ' (fun j : ↥(J.erase i) ↦ p j.val) hR_pos
     refine le_stepUpLeaveOneOutCount_of_le τ _ _ (by omega) (by rw [hcard_J]; omega) ?_
     rw [hcard_shift R]; omega
 
 private theorem measurable_shiftedNullCount {ι 𝒳 : Type*} [Fintype ι] [MeasurableSpace 𝒳]
     (α : ℝ) (J : Finset ι) (s : ℕ) {P : ι → 𝒳 → ℝ} (hP : ∀ i, Measurable (P i)) :
     Measurable fun x ↦ shiftedNullCount α J s (fun i ↦ P i x) :=
-  measurable_stepUpCount _ fun j ↦ hP j.1
+  measurable_stepUpCount _ fun j ↦ hP j.val
 
 private theorem indepFun_coord_shiftedNullCount {ι 𝒳 : Type*} [Fintype ι] [DecidableEq ι]
     [MeasurableSpace 𝒳] {μ : Measure 𝒳} (I₀ : Finset ι) (α : ℝ)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.1 x) μ)
+    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.val x) μ)
     {J : Finset ι} (hJI₀ : J ⊆ I₀) {i : ι} (hi : i ∈ J) (s : ℕ) :
     IndepFun (P i) (fun x ↦ shiftedNullCount α (J.erase i) (s + 1) (fun j ↦ P j x)) μ := by
   have hiI₀ : i ∈ I₀ := hJI₀ hi
@@ -523,21 +531,21 @@ private theorem indepFun_coord_shiftedNullCount {ι 𝒳 : Type*} [Fintype ι] [
   have hdisj : Disjoint S T := by
     rw [Finset.disjoint_singleton_left, Finset.mem_subtype]
     exact Finset.notMem_erase i J
-  have hind := hP_indep.indepFun_finset S T hdisj (fun j ↦ hP_meas j.1)
+  have hind := hP_indep.indepFun_finset S T hdisj (fun j ↦ hP_meas j.val)
   let φ₂ : (↥T → ℝ) → ℕ := fun f ↦
     stepUpCount (fun m ↦ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ))
-      (fun j : ↥(J.erase i) ↦ f ⟨⟨j.1, hJI₀ (Finset.mem_of_mem_erase j.2)⟩,
-        Finset.mem_subtype.mpr j.2⟩)
+      (fun j : ↥(J.erase i) ↦ f ⟨⟨j.val, hJI₀ (Finset.mem_of_mem_erase j.property)⟩,
+        Finset.mem_subtype.mpr j.property⟩)
   have hφ₂ : Measurable φ₂ := measurable_stepUpCount _ fun j ↦
-    measurable_pi_apply (⟨⟨j.1, hJI₀ (Finset.mem_of_mem_erase j.2)⟩,
-      Finset.mem_subtype.mpr j.2⟩ : ↥T)
+    measurable_pi_apply (⟨⟨j.val, hJI₀ (Finset.mem_of_mem_erase j.property)⟩,
+      Finset.mem_subtype.mpr j.property⟩ : ↥T)
   exact hind.comp (measurable_pi_apply (⟨⟨i, hiI₀⟩, Finset.mem_singleton_self _⟩ : ↥S)) hφ₂
 
 private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
     [MeasurableSpace 𝒳] [Nonempty ι] {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     (I₀ : Finset ι) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α < 1)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.1 x) μ)
+    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.val x) μ)
     (hP_unif : ∀ i ∈ I₀, ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} ≤ u)
     (n : ℕ) :
     ∀ (J : Finset ι), J ⊆ I₀ → #J = n → ∀ (s : ℕ),
@@ -551,7 +559,7 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
     rw [Finset.card_eq_zero] at hJ; subst hJ
     have hzero (p : ι → ℝ) : shiftedNullCount α ∅ s p = 0 := by
       have hle := stepUpCount_le_card (fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ))
-        (fun j : ↥(∅ : Finset ι) ↦ p j.1)
+        (fun j : ↥(∅ : Finset ι) ↦ p j.val)
       simp only [Fintype.card_coe, Finset.card_empty, Nat.le_zero] at hle
       exact hle
     simp only [hzero, Nat.cast_zero, integral_zero]; positivity
@@ -560,27 +568,27 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
     let τ : ℕ → ℝ := fun m ↦ α * (s + m : ℝ) / (Fintype.card ι : ℝ)
     have hτ_mono : MonotoneOn τ (Set.Icc 1 (Fintype.card ↥J)) := fun a _ b _ hab ↦
       div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (by gcongr) hα₀) (Nat.cast_nonneg _)
-    let Q (j : ↥J) (x : 𝒳) : Prop := P j.1 x ≤ α * ((s + 1 : ℕ) +
-      shiftedNullCount α (J.erase j.1) (s + 1) (fun k ↦ P k x) : ℝ) / (Fintype.card ι : ℝ)
-    have hQ_meas (j : ↥J) : MeasurableSet {x | Q j x} := measurableSet_le (hP_meas j.1)
+    let Q (j : ↥J) (x : 𝒳) : Prop := P j.val x ≤ α * ((s + 1 : ℕ) +
+      shiftedNullCount α (J.erase j.val) (s + 1) (fun k ↦ P k x) : ℝ) / (Fintype.card ι : ℝ)
+    have hQ_meas (j : ↥J) : MeasurableSet {x | Q j x} := measurableSet_le (hP_meas j.val)
       ((measurable_const.mul (measurable_const.add
         ((Measurable.of_discrete (f := fun m : ℕ ↦ (m : ℝ))).comp
-          (measurable_shiftedNullCount α (J.erase j.1) (s + 1) hP_meas)))).div_const _)
+          (measurable_shiftedNullCount α (J.erase j.val) (s + 1) hP_meas)))).div_const _)
     have h_eq_sum (x : 𝒳) :
         (shiftedNullCount α J s (fun i ↦ P i x) : ℝ) =
           ∑ j : ↥J, if Q j x then (1 : ℝ) else 0 := by
-      have hcard_eq : #(stepUpSet τ fun k : ↥J ↦ P k.1 x) =
-          ∑ j : ↥J, if j ∈ stepUpSet τ fun k : ↥J ↦ P k.1 x then 1 else 0 := by
+      have hcard_eq : #(stepUpSet τ fun k : ↥J ↦ P k.val x) =
+          ∑ j : ↥J, if j ∈ stepUpSet τ fun k : ↥J ↦ P k.val x then 1 else 0 := by
         rw [← Finset.card_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
       rw [shiftedNullCount, ← card_stepUpSet hτ_mono, hcard_eq, Nat.cast_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hmem := mem_stepUpSet_iff_le_stepUpLeaveOneOutCount hτ_mono (fun k : ↥J ↦ P k.1 x) j
-      have hloo : stepUpLeaveOneOutCount τ (fun k : ↥J ↦ P k.1 x) j =
-          1 + shiftedNullCount α (J.erase j.1) (s + 1) (fun k ↦ P k x) := by
-        convert leaveOneOut_shifted_eq α J s (fun k ↦ P k x) j.2
+      have hmem := mem_stepUpSet_iff_le_stepUpLeaveOneOutCount hτ_mono (fun k : ↥J ↦ P k.val x) j
+      have hloo : stepUpLeaveOneOutCount τ (fun k : ↥J ↦ P k.val x) j =
+          1 + shiftedNullCount α (J.erase j.val) (s + 1) (fun k ↦ P k x) := by
+        convert leaveOneOut_shifted_eq α J s (fun k ↦ P k x) j.property
       rw [hloo] at hmem
-      have hτ_eq : τ (1 + shiftedNullCount α (J.erase j.1) (s + 1) (fun k ↦ P k x)) =
-          α * ((s + 1 : ℕ) + shiftedNullCount α (J.erase j.1) (s + 1)
+      have hτ_eq : τ (1 + shiftedNullCount α (J.erase j.val) (s + 1) (fun k ↦ P k x)) =
+          α * ((s + 1 : ℕ) + shiftedNullCount α (J.erase j.val) (s + 1)
             (fun k ↦ P k x) : ℝ) / (Fintype.card ι : ℝ) := by simp [τ, add_assoc]
       rw [hτ_eq] at hmem
       simp [Q, hmem]
@@ -589,41 +597,42 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
     have h_each_j (j : ↥J) :
         ∫ x, (if Q j x then (1 : ℝ) else 0) ∂μ ≤
           (1 / (Fintype.card ι : ℝ)) * (α / (1 - α) * (s : ℝ) + α / (1 - α) ^ 2) := by
-      let K : 𝒳 → ℕ := fun x ↦ shiftedNullCount α (J.erase j.1) (s + 1) (fun k ↦ P k x)
-      have hK_meas := measurable_shiftedNullCount α (J.erase j.1) (s + 1) hP_meas
+      let K : 𝒳 → ℕ := fun x ↦ shiftedNullCount α (J.erase j.val) (s + 1) (fun k ↦ P k x)
+      have hK_meas := measurable_shiftedNullCount α (J.erase j.val) (s + 1) hP_meas
       have hK_le (x : 𝒳) : K x ≤ n := by
-        have hcard_er : #(J.erase j.1) = n := by rw [Finset.card_erase_of_mem j.2, hJ]; simp
+        have hcard_er : #(J.erase j.val) = n := by
+            rw [Finset.card_erase_of_mem j.property, hJ]; simp
         exact (stepUpCount_le_card _ _).trans_eq (by rw [Fintype.card_coe, hcard_er])
       rw [integral_ite_const (hQ_meas j), mul_one]
       have hA_decomp : {x | Q j x} = ⋃ m ∈ Finset.range (n + 1),
-          ({x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
+          ({x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
             {x | K x = m}) := by
         ext x
         simp only [Q, K, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_inter_iff, Finset.mem_range]
         exact ⟨fun hx ↦ ⟨K x, Nat.lt_succ_of_le (hK_le x), hx, rfl⟩,
           fun ⟨m, _, hx, hm⟩ ↦ hm ▸ hx⟩
       have h_disj : (Finset.range (n + 1) : Set ℕ).PairwiseDisjoint fun m ↦
-          ({x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
+          ({x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
             {x | K x = m}) :=
         fun _ _ _ _ hne ↦ Set.disjoint_left.mpr fun _ ⟨_, hx₁⟩ ⟨_, hx₂⟩ ↦ hne (hx₁.symm.trans hx₂)
       have h_meas_term (m : ℕ) (_ : m ∈ Finset.range (n + 1)) :
-          MeasurableSet ({x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
+          MeasurableSet ({x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
             {x | K x = m}) :=
-        (measurableSet_le (hP_meas j.1) measurable_const).inter
+        (measurableSet_le (hP_meas j.val) measurable_const).inter
           (measurableSet_eq_fun hK_meas measurable_const)
       rw [hA_decomp, measureReal_biUnion_finset h_disj h_meas_term]
-      have hind := indepFun_coord_shiftedNullCount I₀ α hP_meas hP_indep hJI₀ j.2 s
+      have hind := indepFun_coord_shiftedNullCount I₀ α hP_meas hP_indep hJI₀ j.property s
       have h_mul_term (m : ℕ) :
-          μ.real ({x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
+          μ.real ({x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
               {x | K x = m}) =
-            μ.real {x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
+            μ.real {x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
               μ.real {x | K x = m} := by
         have hAB := hind.measure_inter_preimage_eq_mul
           (Set.Iic (α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ))) {m}
           measurableSet_Iic (measurableSet_singleton m)
-        change μ ({x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
+        change μ ({x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} ∩
               {x | K x = m}) =
-            μ {x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
+            μ {x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
               μ {x | K x = m} at hAB
         simp only [Measure.real, hAB, ENNReal.toReal_mul]
       simp_rw [h_mul_term]
@@ -656,12 +665,12 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
           _ = ∫ x, (K x : ℝ) ∂μ := integral_congr_ae (ae_of_all μ h_eqK)
       have hbound_sum :
           ∑ m ∈ Finset.range (n + 1),
-              μ.real {x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
+              μ.real {x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
                 μ.real {x | K x = m} ≤
             ∑ m ∈ Finset.range (n + 1),
               (α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)) * μ.real {x | K x = m} :=
         Finset.sum_le_sum fun m _ ↦ mul_le_mul_of_nonneg_right
-          (measureReal_le_of_superUniform (hP_unif j.1 (hJI₀ j.2)) (by positivity))
+          (measureReal_le_of_superUniform (hP_unif j.val (hJI₀ j.property)) (by positivity))
           MeasureTheory.measureReal_nonneg
       have halg_sum :
           ∑ m ∈ Finset.range (n + 1),
@@ -674,8 +683,8 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
           ring
         simp_rw [h_rew, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_K_one,
           hsum_K_exp, mul_one]
-      have h_ih := ih (J.erase j.1) ((Finset.erase_subset _ _).trans hJI₀)
-        (by rw [Finset.card_erase_of_mem j.2, hJ]; simp) (s + 1)
+      have h_ih := ih (J.erase j.val) ((Finset.erase_subset _ _).trans hJI₀)
+        (by rw [Finset.card_erase_of_mem j.property, hJ]; simp) (s + 1)
       have h_step_alg :
           (α / (Fintype.card ι : ℝ)) *
               (((s + 1 : ℕ) : ℝ) + (α / (1 - α) * ((s + 1 : ℕ) : ℝ) + α / (1 - α) ^ 2)) =
@@ -683,7 +692,7 @@ private theorem integral_shiftedNullCount_le {ι 𝒳 : Type*} [Fintype ι]
         push_cast; field_simp [h1α_pos.ne']; ring
       calc
         ∑ m ∈ Finset.range (n + 1),
-            μ.real {x | P j.1 x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
+            μ.real {x | P j.val x ≤ α * ((s + 1 : ℕ) + m : ℝ) / (Fintype.card ι : ℝ)} *
               μ.real {x | K x = m}
           ≤ (α / (Fintype.card ι : ℝ)) * (((s + 1 : ℕ) : ℝ) + ∫ x, (K x : ℝ) ∂μ) :=
             hbound_sum.trans_eq halg_sum
@@ -712,7 +721,7 @@ theorem integral_card_bhRejectionSet_inter_le
     {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     (I₀ : Finset ι) {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α < 1)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.1 x) μ)
+    (hP_indep : iIndepFun (fun (i : ↥I₀) x ↦ P i.val x) μ)
     (hP_unif : ∀ i ∈ I₀, ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} ≤ u) :
     ∫ x, (#(bhRejectionSet α (fun i ↦ P i x) ∩ I₀) : ℝ) ∂μ ≤
       α / (1 - α) * (#I₀ᶜ : ℝ) + α / (1 - α) ^ 2 := by
@@ -754,7 +763,7 @@ theorem integral_falseDiscoveries_bhRejectionSet_le
     (H : ι → Set (Measure 𝒳)) {μ : Measure 𝒳} [IsProbabilityMeasure μ]
     {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α < 1)
     {P : ι → 𝒳 → ℝ} (hP_meas : ∀ i, Measurable (P i))
-    (hP_indep : iIndepFun (fun (i : ↥(trueNulls H μ)) x ↦ P i.1 x) μ)
+    (hP_indep : iIndepFun (fun (i : ↥(trueNulls H μ)) x ↦ P i.val x) μ)
     (hP_unif : ∀ i ∈ trueNulls H μ,
       ∀ u ∈ Set.Icc (0 : ℝ) 1, μ.real {x | P i x ≤ u} ≤ u) :
     ∫ x, (falseDiscoveries H μ (bhRejectionSet α (fun i ↦ P i x)) : ℝ) ∂μ ≤

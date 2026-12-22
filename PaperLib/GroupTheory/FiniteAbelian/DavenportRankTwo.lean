@@ -2,7 +2,9 @@ module
 
 public import PaperLib.GroupTheory.FiniteAbelian.Olson
 
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.GroupTheory.Rank
 
 /-!
 # Davenport's Constant of Finite Abelian Groups of Rank at Most Two
@@ -31,6 +33,11 @@ counterpart for `CommGroup`.
   multiplicative counterpart for every finite commutative group $G$ with $\mathrm{rk}(G) \le 2$.
 * `AddCommGroup.davenportConstant_zmod_two_prod_zmod_six`: composite rank-$2$ witness
   $D(\mathbb{Z}/2\mathbb{Z} \times \mathbb{Z}/6\mathbb{Z}) = 7$.
+
+## References
+
+* Guoqing Wang, *Disproving Conjectures on the Davenport and Narkiewicz Constants*,
+  arXiv:2609.29878 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,7 +51,7 @@ private lemma fin_embedding_of_card_le {α : Type*} {s : Finset α} {m : ℕ} (h
   let σ : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
   refine ⟨(Fin.castLEEmb hm).trans (σ.toEmbedding.trans ⟨Subtype.val, Subtype.val_injective⟩), ?_⟩
   intro i
-  exact (σ (Fin.castLE hm i)).2
+  exact (σ (Fin.castLE hm i)).property
 
 private lemma davenportConstant_zmod_prime_prod_le {p : ℕ} (hp : p.Prime) :
     davenportConstant (ZMod p × ZMod p) ≤ 2 * p - 1 := by
@@ -358,7 +365,8 @@ theorem davenportConstant_zmod_prod_zmod {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   have hl : 0 < Nat.lcm a b := Nat.lcm_pos ha hb
   have : NeZero (Nat.gcd a b) := ⟨hg.ne'⟩
   have : NeZero (Nat.lcm a b) := ⟨hl.ne'⟩
-  rw [davenportConstant_congr (ZMod.prodGcdLcmAddEquiv a b)]
+  obtain ⟨e⟩ := ZMod.nonempty_ringEquiv_gcd_lcm a b
+  rw [davenportConstant_congr e.toAddEquiv]
   exact davenportConstant_zmod_prod_zmod_of_dvd hg hl
     (dvd_trans (Nat.gcd_dvd_left a b) (Nat.dvd_lcm_left a b))
 
@@ -378,6 +386,25 @@ private def piTwoAddEquivProd (a b : ℕ) :
   right_inv := fun ⟨_, _⟩ ↦ rfl
   map_add' f g := Prod.ext (Pi.add_apply f g ⟨0, by simp⟩) (Pi.add_apply f g ⟨1, by simp⟩)
 
+private lemma rank_eq_length_invariantFactors (G : Type*) [AddCommGroup G] [Finite G] :
+    AddGroup.rank G = (TauCeti.AddCommGroup.invariantFactors G).length := by
+  rcases hEq : TauCeti.AddCommGroup.invariantFactors G with _ | ⟨d₁, rest⟩
+  · have : Subsingleton G := TauCeti.AddCommGroup.invariantFactors_eq_nil_iff.mp hEq
+    simp [AddGroup.rank_eq_zero]
+  · obtain ⟨hpw, hgt, ⟨eG⟩⟩ := TauCeti.AddCommGroup.invariantFactors_eq_iff.mp hEq
+    have : ∀ i : Fin (d₁ :: rest).length, NeZero (d₁ :: rest)[i] :=
+      fun i ↦ ⟨(Nat.zero_lt_one.trans (hgt _ (List.getElem_mem i.isLt))).ne'⟩
+    have hd₁ : 1 < d₁ := hgt d₁ (by simp)
+    set p := d₁.minFac
+    have hp : p.Prime := Nat.minFac_prime (by omega)
+    have hpd : ∀ i : Fin (d₁ :: rest).length, p ∣ (d₁ :: rest)[i] := by
+      intro i
+      rcases i with ⟨_ | k, hk⟩
+      · exact Nat.minFac_dvd d₁
+      · exact dvd_trans (Nat.minFac_dvd d₁)
+          ((List.pairwise_cons.mp hpw).1 _ (List.getElem_mem (Nat.lt_of_succ_lt_succ hk)))
+    rw [AddGroup.rank_congr eG, AddGroup.rank_pi_zmod _ hp hpd, Fintype.card_fin]
+
 /-- **Olson–van Emde Boas–Kruyswijk rank-at-most-two theorem**: for every finite additive abelian
 group $G$ of minimal generator rank $\mathrm{rk}(G) \le 2$, Davenport's constant equals the
 invariant-factor zero-sum bound: $D(G) = D^*(G)$. -/
@@ -385,16 +412,20 @@ theorem davenportConstant_eq_invariantFactorDavenportBound_of_rank_le_two
     {G : Type*} [AddCommGroup G] [Finite G] (hr : AddGroup.rank G ≤ 2) :
     davenportConstant G = invariantFactorDavenportBound G := by
   rw [rank_eq_length_invariantFactors G] at hr
-  rcases hEq : invariantFactors G with _ | ⟨d₁, _ | ⟨d₂, _ | ⟨d₃, rest⟩⟩⟩
-  · have hsub : Subsingleton G := invariantFactors_eq_nil_iff.mp hEq
+  rcases hEq : TauCeti.AddCommGroup.invariantFactors G with _ | ⟨d₁, _ | ⟨d₂, _ | ⟨d₃, rest⟩⟩⟩
+  · have hsub : Subsingleton G := TauCeti.AddCommGroup.invariantFactors_eq_nil_iff.mp hEq
     rw [davenportConstant_eq_one_iff.mpr hsub, invariantFactorDavenportBound_eq_one_iff.mpr hsub]
-  · have hcyc : IsAddCyclic G :=
-      isAddCyclic_iff_length_invariantFactors_le_one.mpr (by simp [hEq])
+  · have hcyc : IsAddCyclic G := IsAddCyclic.of_exponent_eq_card <| by
+      have h1 := TauCeti.AddCommGroup.prod_invariantFactors (A := G)
+      have h2 := TauCeti.AddCommGroup.getLast_invariantFactors (A := G) (by simp [hEq])
+      simp only [hEq, List.prod_cons, List.prod_nil, mul_one, List.getLast_singleton] at h1 h2
+      exact h2.symm.trans h1
     rw [IsAddCyclic.davenportConstant_eq_card G,
       IsAddCyclic.invariantFactorDavenportBound_eq_card G]
-  · obtain ⟨hd, ⟨eG⟩⟩ := invariantFactors_eq_iff.mp hEq
-    rcases (isInvariantFactorChain_cons_cons_iff.mp hd) with ⟨hd₁, hdvd, hd₂_chain⟩
-    have hd₂ : 1 < d₂ := isInvariantFactorChain_singleton_iff.mp hd₂_chain
+  · obtain ⟨hpw, hgt, ⟨eG⟩⟩ := TauCeti.AddCommGroup.invariantFactors_eq_iff.mp hEq
+    have hd₁ : 1 < d₁ := hgt d₁ (by simp)
+    have hd₂ : 1 < d₂ := hgt d₂ (by simp)
+    have hdvd : d₁ ∣ d₂ := (List.pairwise_cons.mp hpw).1 d₂ (by simp)
     have : NeZero d₁ := ⟨(Nat.zero_lt_of_lt hd₁).ne'⟩
     have : NeZero d₂ := ⟨(Nat.zero_lt_of_lt hd₂).ne'⟩
     rw [davenportConstant_congr (eG.trans (piTwoAddEquivProd d₁ d₂)),
@@ -416,15 +447,23 @@ end AddCommGroup
 
 namespace CommGroup
 
+private lemma rank_additive_le (G : Type*) [Group G] [Group.FG G] :
+    AddGroup.rank (Additive G) ≤ Group.rank G := by
+  classical
+  obtain ⟨S, hScard, hScl⟩ := Group.rank_spec G
+  let S' : Finset (Additive G) := S.map Additive.ofMul.toEmbedding
+  have hpre : Additive.toMul ⁻¹' (S : Set G) = (S' : Set (Additive G)) := by ext x; simp [S']
+  have hcl : AddSubgroup.closure (S' : Set (Additive G)) = ⊤ := by
+    rw [← hpre, ← Subgroup.toAddSubgroup_closure, hScl, OrderIso.map_top]
+  exact (AddGroup.rank_le hcl).trans (by simp [S', hScard])
+
 /-- Multiplicative counterpart of the Olson–van Emde Boas–Kruyswijk theorem: for every finite
 commutative group $G$ with $\mathrm{rk}(G) \le 2$, Davenport's constant equals the
 invariant-factor bound: $D(G) = D^*(G)$. -/
 theorem davenportConstant_eq_invariantFactorDavenportBound_of_rank_le_two
     {G : Type*} [CommGroup G] [Finite G] (hr : Group.rank G ≤ 2) :
     davenportConstant G = invariantFactorDavenportBound G := by
-  have hr' : AddGroup.rank (Additive G) ≤ 2 := by
-    rwa [AddCommGroup.rank_eq_length_invariantFactors, ← invariantFactors_def,
-      ← rank_eq_length_invariantFactors]
+  have hr' : AddGroup.rank (Additive G) ≤ 2 := (rank_additive_le G).trans hr
   rw [davenportConstant_def, invariantFactorDavenportBound_def]
   exact AddCommGroup.davenportConstant_eq_invariantFactorDavenportBound_of_rank_le_two hr'
 

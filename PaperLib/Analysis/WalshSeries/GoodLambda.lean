@@ -14,6 +14,11 @@ $G = (\mathbb{Z}/2\mathbb{Z})^{\mathbb{N}}$.
 * `MeasureTheory.DyadicMartingale.cantorMeasure_real_maximalFunN_goodLambda`
 * `MeasureTheory.DyadicMartingale.cantorMeasure_real_quadVarN_goodLambda`
 * `MeasureTheory.DyadicMartingale.cantorMeasure_real_quadVarN_two_mul_goodLambda`
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -36,7 +41,7 @@ private lemma pairwiseDisjoint_dyadicCylinder_dyadicRep (n : ℕ) :
     Set.PairwiseDisjoint (Set.univ : Set (Fin n → ZMod 2))
       (fun p ↦ dyadicCylinder n (dyadicRep n p)) := fun p₁ _ p₂ _ hp ↦
   (dyadicCylinder_eq_or_disjoint n (dyadicRep n p₁) (dyadicRep n p₂)).resolve_left fun heq ↦ hp <|
-    funext fun i ↦ by simpa [dyadicRep, i.2] using dyadicCylinder_eq_iff.mp heq i i.2
+    funext fun i ↦ by simpa [dyadicRep, i.isLt] using dyadicCylinder_eq_iff.mp heq i i.isLt
 
 private lemma eq_biUnion_dyadicRep_of_measurableSet {n : ℕ} {s : Set CantorGroup}
     (hs : MeasurableSet[dyadicMeasurableSpace n] s) :

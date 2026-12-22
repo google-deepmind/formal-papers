@@ -37,6 +37,11 @@ This module develops the analytic theory of the principal complex trilogarithm
   `TauCeti.Polylog.hasDerivAt_polylog_two_exp`,
   `TauCeti.Polylog.polylog_three_sub_polylog_three_inv`
 * `TauCeti.Polylog.polylog_three_one_ne_zero`
+
+## References
+
+* Misha Feigin, Leo Kaminski, Ian A.B. Strachan, *Legendre transforms for type $A_{n}$ and
+  $B_{n}$ $\vee$-systems*, arXiv:2407.20349 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -586,7 +591,7 @@ private lemma one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ}
 private lemma isPreconnected_of_starConvex {x : ℂ} {s : Set ℂ} (hx : x ∈ s)
     (hs : StarConvex ℝ x s) : IsPreconnected s :=
   (IsPathConnected.isConnected ⟨x, hx, fun y hy ↦ ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • x + (t : ℝ) • y,
-    by fun_prop⟩, by simp, by simp⟩, fun t ↦ hs hy (sub_nonneg.mpr t.2.2) t.2.1
+    by fun_prop⟩, by simp, by simp⟩, fun t ↦ hs hy (sub_nonneg.mpr t.property.2) t.property.1
     (sub_add_cancel 1 _)⟩⟩).isPreconnected
 
 /-- Trilogarithm inversion formula on $-z \in \mathbb{C} \setminus (-\infty, 0]$:

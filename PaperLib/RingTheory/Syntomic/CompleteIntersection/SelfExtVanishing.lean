@@ -8,7 +8,6 @@ public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.Algebra.Homology.Ext.DualNumbers
 
-import PaperLib.RingTheory.BigCohenMacaulay.MixedConductor
 import PaperLib.RingTheory.Regular.Transformation
 import PaperLib.RingTheory.RegularLocalRing.PowerSeries
 import PaperLib.RingTheory.RegularLocalRing.Syzygy
@@ -25,6 +24,7 @@ import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.RingTheory.MvPowerSeries.Trunc
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -87,6 +87,11 @@ witnesses, all proved unconditionally under standard Lean axioms:
 * `IsLocalRing.isCompleteIntersection_dualNumber`
 * `IsLocalRing.dualNumber_residue_not_finite_projectiveDimension`
 * `IsLocalRing.mvPowerSeries_prod_isCompleteIntersection_odd_selfExt_vanishing_not_finite_pd`
+
+## References
+
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,6 +211,56 @@ end IsLocalRing
 
 namespace MvPowerSeries
 
+open scoped Pointwise in
+private theorem isWeaklyRegular_mvPowerSeries_X (k : Type*) [CommRing k] :
+    ∀ c : ℕ, RingTheory.Sequence.IsWeaklyRegular (MvPowerSeries (Fin c) k)
+      (List.ofFn (MvPowerSeries.X : Fin c → MvPowerSeries (Fin c) k))
+  | 0 => by
+    simp only [List.ofFn_zero]
+    exact RingTheory.Sequence.IsWeaklyRegular.nil _ _
+  | c + 1 => by
+    let R := MvPowerSeries (Fin c) k
+    let P := PowerSeries R
+    let e : MvPowerSeries (Fin (c + 1)) k ≃+* P := (MvPowerSeries.finSuccEquiv k c).toRingEquiv
+    rw [List.ofFn_succ]
+    refine (e.toAddEquiv.isWeaklyRegular_congr
+      (bs := (PowerSeries.X : P) :: List.ofFn
+        (fun i : Fin c ↦ (PowerSeries.C (MvPowerSeries.X i : R) : P))) ?_).mpr ?_
+    · refine List.forall₂_cons.mpr ⟨fun x ↦ by
+        simp [e, smul_eq_mul, MvPowerSeries.finSuccEquiv_X_zero], ?_⟩
+      rw [List.forall₂_iff_get]
+      refine ⟨by simp, fun i hi₁ hi₂ ↦ fun x ↦ ?_⟩
+      simp only [List.get_eq_getElem, List.getElem_ofFn, smul_eq_mul]
+      change e (MvPowerSeries.X (Fin.succ ⟨i, by simpa using hi₂⟩) * x) =
+        PowerSeries.C (MvPowerSeries.X ⟨i, by simpa using hi₂⟩) * e x
+      rw [map_mul]
+      exact congrArg (· * e x) (MvPowerSeries.finSuccEquiv_X_succ ⟨i, by simpa using hi₂⟩)
+    · rw [RingTheory.Sequence.isWeaklyRegular_cons_iff]
+      refine ⟨?_, ?_⟩
+      · intro f g hfg
+        apply PowerSeries.ext
+        intro n
+        have h := congrArg (PowerSeries.coeff (n + 1)) hfg
+        simpa [smul_eq_mul, PowerSeries.coeff_succ_X_mul] using h
+      · have hEq :
+            (PowerSeries.X : P) • (⊤ : Submodule P P) = Ideal.span {(PowerSeries.X : P)} := by
+          ext f
+          rw [Submodule.mem_smul_pointwise_iff_exists, Ideal.mem_span_singleton]
+          exact ⟨fun ⟨b, _, hb⟩ ↦ ⟨b, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨b, trivial, hb.symm⟩⟩
+        let eQuot : QuotSMulTop (PowerSeries.X : P) P ≃+ R :=
+          (Submodule.quotEquivOfEq _ _ hEq).toAddEquiv.trans
+            (PowerSeries.quotientSpanXRingEquiv R).toAddEquiv
+        refine (eQuot.isWeaklyRegular_congr
+          (bs := List.ofFn (MvPowerSeries.X : Fin c → R)) ?_).mpr
+          (isWeaklyRegular_mvPowerSeries_X k c)
+        rw [List.forall₂_iff_get]
+        refine ⟨by simp, fun i hi₁ hi₂ ↦ fun x ↦ ?_⟩
+        simp only [List.get_eq_getElem, List.getElem_ofFn]
+        obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+        change PowerSeries.constantCoeff (PowerSeries.C (MvPowerSeries.X ⟨i, _⟩) * f) =
+          MvPowerSeries.X ⟨i, _⟩ * PowerSeries.constantCoeff f
+        simp
+
 /-- Over any nontrivial commutative ring `k`, positive powers `(X_0^{a_0}, …, X_{c-1}^{a_{c-1}})`
 of the coordinate variables form a regular sequence in `MvPowerSeries (Fin c) k`. -/
 theorem isRegular_X_powList (k : Type u) [CommRing k] [Nontrivial k] (c : ℕ)
@@ -213,7 +268,7 @@ theorem isRegular_X_powList (k : Type u) [CommRing k] [Nontrivial k] (c : ℕ)
     RingTheory.Sequence.IsRegular (MvPowerSeries (Fin c) k)
       (List.ofFn fun i : Fin c ↦ (MvPowerSeries.X i : MvPowerSeries (Fin c) k) ^ a i) := by
   let xs : List (MvPowerSeries (Fin c) k) := List.ofFn MvPowerSeries.X
-  let e : Fin xs.length → ℕ := fun i ↦ a ⟨i.1, by simpa [xs] using i.2⟩
+  let e : Fin xs.length → ℕ := fun i ↦ a ⟨i.val, by simpa [xs] using i.isLt⟩
   have he : ∀ i, e i ≠ 0 := fun i ↦ (ha _).ne'
   have hpow : RingTheory.Sequence.powList xs e =
       List.ofFn fun i : Fin c ↦ (MvPowerSeries.X i : MvPowerSeries (Fin c) k) ^ a i := by
@@ -223,7 +278,7 @@ theorem isRegular_X_powList (k : Type u) [CommRing k] [Nontrivial k] (c : ℕ)
       simp [RingTheory.Sequence.getElem_powList, xs, e]
   rw [← hpow, RingTheory.Sequence.isRegular_powList_iff _ xs he,
     RingTheory.Sequence.isRegular_iff]
-  refine ⟨BigCohenMacaulay.MixedConductor.isWeaklyRegular_mvPowerSeries_X k c, ?_⟩
+  refine ⟨isWeaklyRegular_mvPowerSeries_X k c, ?_⟩
   intro htop
   rw [Ideal.smul_eq_mul, Ideal.mul_top] at htop
   have hle :
@@ -274,7 +329,7 @@ private lemma mem_ofList_X_pow_of_forall_lt_coeff_eq_zero {k : Type*} [CommRing 
             ∀ j : Fin c, j < i → α j < a j := by
           refine forall₂_congr fun j hj ↦ ?_
           rw [Finsupp.tsub_apply, Finsupp.single_apply,
-            ite_eq_right_iff.mpr fun h ↦ absurd h (ne_of_lt hj).symm, tsub_zero]
+            ite_eq_right_iff.mpr fun h ↦ absurd h (ne_of_lt hj), tsub_zero]
         by_cases hj : ∀ j : Fin c, j < i → α j < a j
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨hle, hj⟩ h]
           change q i (α - Finsupp.single i (a i)) = _
@@ -319,7 +374,7 @@ private lemma mem_ofList_X_pow_of_forall_lt_coeff_eq_zero {k : Type*} [CommRing 
   rw [hdecomp]
   refine Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_right _ _ ?_
   rw [Ideal.ofList_eq_span_range_getElem]
-  exact Ideal.subset_span ⟨⟨i.1, by simp⟩, by simp⟩
+  exact Ideal.subset_span ⟨⟨i.val, by simp⟩, by simp⟩
 
 private lemma mem_span_X_pow_of_forall_lt_coeff_eq_zero {k : Type*} [CommRing k] {c : ℕ}
     (a : Fin c → ℕ) (p : MvPolynomial (Fin c) k)
@@ -375,7 +430,7 @@ private lemma coeff_eq_zero_of_mem_ofList_X_pow {k : Type*} [CommRing k] {c : �
     intro d hd
     rw [Fin.getElem_fin, List.getElem_ofFn, MvPowerSeries.coeff_X_pow]
     refine ite_eq_right_iff.mpr fun heq ↦ ?_
-    have hi := hd ⟨i.1, by simpa using i.2⟩
+    have hi := hd ⟨i.val, by simpa using i.isLt⟩
     rw [heq] at hi
     simp only [Finsupp.single_eq_same] at hi
     exact (lt_irrefl _ hi).elim
@@ -411,7 +466,7 @@ private noncomputable def mvPowerSeriesQuotPowEquivMvPolynomialQuotPow
           MvPolynomial.coe_pow, MvPolynomial.coe_X]
         dsimp only [Ipow]
         rw [Ideal.ofList_eq_span_range_getElem]
-        exact Ideal.subset_span ⟨⟨i.1, by simp⟩, by simp⟩
+        exact Ideal.subset_span ⟨⟨i.val, by simp⟩, by simp⟩
       exact hsub hp
   let truncHom : MvPowerSeries (Fin c) k →+* (MvPolynomial (Fin c) k ⧸ Ipoly) :=
     { toFun := fun f ↦ Ideal.Quotient.mk Ipoly (MvPowerSeries.trunc' k n f)
@@ -420,7 +475,7 @@ private noncomputable def mvPowerSeriesQuotPowEquivMvPolynomialQuotPow
         rw [← map_mul, Ideal.Quotient.eq]
         refine mem_span_X_pow_of_forall_lt_coeff_eq_zero a _ fun m hm ↦ ?_
         have hmn : m ≤ n := (hle_iff m).mpr hm
-        rw [MvPolynomial.coeff_sub, MvPowerSeries.coeff_trunc',
+        rw [AddMonoidAlgebra.coeff_sub, sub_apply, MvPowerSeries.coeff_trunc',
           ite_eq_left_iff.mpr fun h ↦ absurd hmn h,
           MvPowerSeries.coeff_trunc'_mul_trunc'_eq_coeff_mul n f g hmn, sub_self]
       map_zero' := by rw [map_zero, map_zero]
@@ -455,12 +510,12 @@ private noncomputable def mvPowerSeriesQuotPowEquivMvPolynomialQuotPow
       dsimp only [truncHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
       rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_X, Ideal.Quotient.eq]
       refine mem_span_X_pow_of_forall_lt_coeff_eq_zero a _ fun m hm ↦ ?_
-      rw [MvPolynomial.coeff_sub, MvPowerSeries.coeff_trunc',
+      rw [AddMonoidAlgebra.coeff_sub, sub_apply, MvPowerSeries.coeff_trunc',
         ite_eq_left_iff.mpr fun h ↦ absurd ((hle_iff m).mpr hm) h,
         MvPowerSeries.coeff_X, MvPolynomial.coeff_X]
       by_cases hm_eq : m = Finsupp.single i 1
       · simp [hm_eq]
-      · simp [hm_eq, Ne.symm hm_eq]
+      · simp [hm_eq]
   · apply RingHom.ext
     intro x
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -499,7 +554,7 @@ private theorem isCompleteIntersection_of_ringEquiv_quotient_span_X_pow_same_uni
   let instLocS : IsLocalRing (S ⧸ Ideal.ofList rs) :=
     IsLocalRing.of_surjective' (Ideal.Quotient.mk (Ideal.ofList rs)) Ideal.Quotient.mk_surjective
   let xs : List S := List.ofFn (MvPowerSeries.X : Fin c → S)
-  let exp : Fin xs.length → ℕ := fun i ↦ a ⟨i.1, by simpa [xs] using i.2⟩
+  let exp : Fin xs.length → ℕ := fun i ↦ a ⟨i.val, by simpa [xs] using i.isLt⟩
   have hexp : ∀ i, exp i ≠ 0 := fun i ↦ (ha _).ne'
   have hpow_list : RingTheory.Sequence.powList xs exp = rs := by
     apply List.ext_getElem
@@ -511,8 +566,8 @@ private theorem isCompleteIntersection_of_ringEquiv_quotient_span_X_pow_same_uni
     congr 1
     ext x
     simp only [Set.mem_range, xs]
-    exact ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y.1, by simp⟩, by simpa using hy⟩,
-      fun ⟨y, hy⟩ ↦ ⟨⟨y.1, by simpa using y.2⟩, by simpa using hy⟩⟩
+    exact ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y.val, by simp⟩, by simpa using hy⟩,
+      fun ⟨y, hy⟩ ↦ ⟨⟨y.val, by simpa using y.isLt⟩, by simpa using hy⟩⟩
   let N : ℕ := 1 + ∑ i : Fin xs.length, (exp i - 1)
   have hpow_le : (maximalIdeal S) ^ N ≤ Ideal.ofList rs := by
     rw [hmax_S, ← hpow_list]
@@ -525,7 +580,7 @@ private theorem isCompleteIntersection_of_ringEquiv_quotient_span_X_pow_same_uni
     rw [Ideal.mem_comap, Submodule.mem_bot, Ideal.Quotient.eq_zero_iff_mem]
     exact hpow_le hx
   have hmax_R_pow : (maximalIdeal R) ^ N = ⊥ := by
-    have hmap := congrArg (Ideal.map eR.symm) hmax_quot_pow
+    have hmap := congrArg (Ideal.map (eR.symm : _ →+* R)) hmax_quot_pow
     rw [Ideal.map_pow, IsLocalRing.map_ringEquiv_maximalIdeal, Ideal.map_bot] at hmap
     exact hmap
   have hsmul_bot : (maximalIdeal R) ^ N • (⊤ : Submodule R R) = ⊥ := by
@@ -566,7 +621,7 @@ theorem isCompleteIntersection_quotient_span_X_pow {k : Type w} [Field k] (c : �
     dsimp only [Ipoly, Ipoly']
     rw [Ideal.map_span, ← Set.range_comp]
     have hfun : (fun i : Fin c ↦ (MvPolynomial.X i : MvPolynomial (Fin c) k) ^ a i) =
-        ⇑ePoly ∘ fun i : Fin c ↦
+        ⇑(ePoly : _ →+* _) ∘ fun i : Fin c ↦
           (MvPolynomial.X i : MvPolynomial (Fin c) (ShrunkField.{u, w} k)) ^ a i := by
       funext i
       simp [ePoly]

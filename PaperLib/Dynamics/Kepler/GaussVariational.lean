@@ -37,6 +37,12 @@ perturbation obstruction, and isolated apsides under radial-free forcing.
   `Dynamics.not_forall_sin_eq_zero_of_trueAnomaly`:
   vanishing-perturbation obstruction on circular arcs and isolated apsides / nonvanishing of
   `sin θ` under radial-free forcing.
+
+## References
+
+* Andrea Carlo Morelli, Carmine Giordano, Riccardo Bonalli, Francesco Topputo, *Characterization
+  of Singular Arcs in Spacecraft Trajectory Optimization*, arXiv:2311.04123 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

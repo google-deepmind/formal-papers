@@ -26,6 +26,11 @@ Lebesgue uniformity (`QMC.map_owenScramble_eq_volume_restrict`,
   characterization.
 - `QMC.map_owenScramble_eq_volume_restrict`, `QMC.measurePreserving_owenScramble`: single-point
   Lebesgue uniformity on `[0, 1]^s`.
+
+## References
+
+* Yang Liu, *Integrability of weak mixed first-order derivatives and convergence rates of
+  scrambled digital nets*, arXiv:2502.02266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,11 +196,11 @@ theorem uniformPermMeasure_pair_eq {b : ℕ} {d₀ d₀' d₁ d₁' : Fin b}
 coordinate `j` of `x`. -/
 noncomputable def owenNodeOf {b s : ℕ} (hb : 0 < b) (x : Fin s → ℝ) (j : Fin s) (a : ℕ) :
     OwenNode b s :=
-  (j, ⟨a, fun i : Fin a ↦ ⟨realDigit b (x j) i.1, realDigit_lt hb (x j) i.1⟩⟩)
+  (j, ⟨a, fun i : Fin a ↦ ⟨realDigit b (x j) i.val, realDigit_lt hb (x j) i.val⟩⟩)
 
 lemma owenNodeOf_def {b s : ℕ} (hb : 0 < b) (x : Fin s → ℝ) (j : Fin s) (a : ℕ) :
     owenNodeOf hb x j a =
-      (j, ⟨a, fun i : Fin a ↦ ⟨realDigit b (x j) i.1, realDigit_lt hb (x j) i.1⟩⟩) := rfl
+      (j, ⟨a, fun i : Fin a ↦ ⟨realDigit b (x j) i.val, realDigit_lt hb (x j) i.val⟩⟩) := rfl
 
 @[simp, grind =]
 lemma owenNodeOf_fst {b s : ℕ} (hb : 0 < b) (x : Fin s → ℝ) (j : Fin s) (a : ℕ) :
@@ -216,7 +221,7 @@ lemma owenNodeOf_eq_of_digit_eq {b s : ℕ} (hb : 0 < b) {x y : Fin s → ℝ} {
     (h : ∀ i < a, realDigit b (x j) i = realDigit b (y j) i) :
     owenNodeOf hb x j a = owenNodeOf hb y j a := by
   simp only [owenNodeOf_def]
-  exact Prod.ext rfl (Sigma.ext rfl (heq_of_eq (funext fun i ↦ Fin.ext (h i.1 i.2))))
+  exact Prod.ext rfl (Sigma.ext rfl (heq_of_eq (funext fun i ↦ Fin.ext (h i.val i.isLt))))
 
 /-- Equality of Owen nodes at `(j, a)` holds iff the first `a` fractional digits of coordinate `j`
 agree. -/
@@ -235,21 +240,21 @@ Defaults to `0` when `b = 0`. -/
 noncomputable def scrambledDigit (b : ℕ) {s : ℕ} (ω : OwenSpace b s) (x : Fin s → ℝ)
     (j : Fin s) (a : ℕ) : ℕ :=
   if hb : 0 < b then
-    (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).1
+    (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).val
   else 0
 
 lemma scrambledDigit_def (b : ℕ) {s : ℕ} (ω : OwenSpace b s) (x : Fin s → ℝ)
     (j : Fin s) (a : ℕ) :
     scrambledDigit b ω x j a =
       if hb : 0 < b then
-        (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).1
+        (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).val
       else 0 := rfl
 
 /-- Evaluation of `scrambledDigit` when `0 < b` in terms of `owenNodeOf`. -/
 lemma scrambledDigit_eq_perm_apply {b s : ℕ} (hb : 0 < b) (ω : OwenSpace b s) (x : Fin s → ℝ)
     (j : Fin s) (a : ℕ) :
     scrambledDigit b ω x j a =
-      (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).1 := by
+      (ω (owenNodeOf hb x j a) ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).val := by
   simp [scrambledDigit_def, hb]
 
 /-- Every scrambled digit is strictly less than `b` when `0 < b`. -/
@@ -263,7 +268,7 @@ lemma measurable_scrambledDigit (b s : ℕ) (x : Fin s → ℝ) (j : Fin s) (a :
   by_cases hb : 0 < b
   · have hfun : (fun ω : OwenSpace b s ↦ scrambledDigit b ω x j a) =
         (fun π : Equiv.Perm (Fin b) ↦
-          (π ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).1) ∘
+          (π ⟨realDigit b (x j) a, realDigit_lt hb (x j) a⟩).val) ∘
           (fun ω ↦ ω (owenNodeOf hb x j a)) := by
       ext ω; simp [scrambledDigit, hb]
     rw [hfun]
@@ -496,7 +501,7 @@ private lemma owenMeasure_preimage_elemInterval {b s : ℕ} (hb : 1 < b) (x : Fi
   classical
   have hbpos : 0 < b := by omega
   let idx : Finset ((j : Fin s) × Fin (ℓ j)) := Finset.univ
-  let toNode : ((j : Fin s) × Fin (ℓ j)) → OwenNode b s := fun p ↦ owenNodeOf hbpos x p.1 p.2.1
+  let toNode : ((j : Fin s) × Fin (ℓ j)) → OwenNode b s := fun p ↦ owenNodeOf hbpos x p.1 p.2.val
   have hinj : Function.Injective toNode := by
     rintro ⟨j₁, ⟨a₁, ha₁⟩⟩ ⟨j₂, ⟨a₂, ha₂⟩⟩ h
     have h1 : j₁ = j₂ := congrArg Prod.fst h

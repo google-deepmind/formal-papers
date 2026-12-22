@@ -849,7 +849,8 @@ private lemma continuousOn_zonalHessModel {m : ℕ} (hm : 1 ≤ m) {f : ℝ → 
   have hP_cont : ContinuousOn
       (fun x : E ↦ ContinuousLinearMap.id ℝ E -
         (innerSL ℝ (‖x‖⁻¹ • x)).smulRight (‖x‖⁻¹ • x)) ({0}ᶜ) :=
-    continuousOn_const.sub ((ContinuousLinearMap.smulRightL ℝ E E).continuous₂.continuousOn.comp
+    continuousOn_const.sub
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂.continuousOn.comp
       (((innerSL ℝ).continuous.continuousOn.comp continuousOn_unitVec (mapsTo_univ _ _)).prodMk
         continuousOn_unitVec) (mapsTo_univ _ _))
   set T₂ : E → E →L[ℝ] E := fun x ↦
@@ -910,7 +911,7 @@ private lemma continuousOn_zonalHessModel {m : ℕ} (hm : 1 ≤ m) {f : ℝ → 
           (Or.inl (one_sub_sq_pos_of_mem_Ioo (abs_lt.mp
             (abs_zonalCoord_lt_one_of_not_mem_span hu hx hspan))).ne')).mul
         (hC_cont.continuousAt.comp hs_at)).smul
-        ((ContinuousLinearMap.smulRightL ℝ E E).continuous₂.continuousAt.comp
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂.continuousAt.comp
           (((innerSL ℝ).continuous.continuousAt.comp hw_at).prodMk hw_at))
   exact (continuous_norm.continuousOn.inv₀ fun _ hx ↦ norm_ne_zero_iff.mpr hx).smul
     (((hA_cont.comp (continuousOn_zonalCoord u) hs_maps).smul hP_cont).add hT₂_cont)

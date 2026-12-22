@@ -17,10 +17,10 @@ limitations under the License.
 import Init.System.IO
 
 /-!
-# `cache`: unified FormalPapers cache fetcher (`lake exe cache get`)
+# `cache`: unified PaperLib cache fetcher (`lake exe cache get`)
 
-Fetches prebuilt Lake caches for `Mathlib`, `TauCeti` (R2), and `PaperLib` (GCS)
-via `scripts/lake_cache.py`.
+Fetches prebuilt Lake caches for `Mathlib`, `TauCeti` (R2), public `Cslib`,
+public `CslibFrontier`, and `PaperLib` (GCS) via `scripts/lake_cache.py`.
 -/
 
 private partial def findRootAndScript? (dir : System.FilePath) :
@@ -39,7 +39,7 @@ private partial def findRootAndScript? (dir : System.FilePath) :
 
 private def usage : String :=
   "Usage: lake exe cache <get|get!> [--lazy | --strict] [options...]\n\n" ++
-  "Fetches prebuilt Lake caches for Mathlib, TauCeti, and PaperLib.\n" ++
+  "Fetches prebuilt Lake caches for Mathlib, TauCeti, Cslib, CslibFrontier, and PaperLib.\n" ++
   "  --lazy    (default) Download & register cache; unpack required .oleans on demand at build time.\n" ++
   "  --strict  Eagerly bulk-unpack all cache layers upfront via leantar.\n" ++
   "Use `lake exe mathlib/cache <cmd>` for Mathlib-specific cache subcommands."

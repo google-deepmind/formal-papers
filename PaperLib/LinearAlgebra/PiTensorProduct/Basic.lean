@@ -78,6 +78,11 @@ over commutative semirings and fields:
   `PiTensorProduct.finrank_piTensorProduct_dual_of_finrank_eq_two`,
   `PiTensorProduct.exists_nontrivial_tprodPow_ne_zero_and_finrank_eq_four`: pure-tensor
   nonvanishing, finite free rank product formulas, and nontriviality witness.
+
+## References
+
+* Yuan Miao, Vladimir Gritsev, Denis V. Kurlov, *The Floquet Baxterisation*, arXiv:2206.15142
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -362,14 +367,14 @@ variable {ι : Type*} [DecidableEq ι] {M : ι → Type*}
 inserted slot `j` returns `x`. -/
 theorem subtypeNeLift_compl_self (j : ι) (m : ∀ i : ({j}ᶜ : Set ι), M i) (x : M j) :
     subtypeNeLift j m x j = x :=
-  subtypeNeLift_self j (fun k : { i // i ≠ j } ↦ m ⟨k.1, k.2⟩) x
+  subtypeNeLift_self j (fun k : { i // i ≠ j } ↦ m ⟨k.val, k.property⟩) x
 
 /-- Evaluating `Function.subtypeNeLift` of `m : ∀ i : ({j}ᶜ : Set ι), M i` and `x : M j` at any
 slot `i ≠ j` returns `m ⟨i, h⟩`. -/
 theorem subtypeNeLift_compl_of_ne (j : ι) (m : ∀ i : ({j}ᶜ : Set ι), M i) (x : M j)
     (i : ι) (h : i ≠ j) :
     subtypeNeLift j m x i = m ⟨i, h⟩ :=
-  subtypeNeLift_of_neq j (fun k : { i // i ≠ j } ↦ m ⟨k.1, k.2⟩) x i h
+  subtypeNeLift_of_neq j (fun k : { i // i ≠ j } ↦ m ⟨k.val, k.property⟩) x i h
 
 /-- Extending the restriction of `f : ∀ i, M i` to `{j}ᶜ` with value `x : M j` at `j` via
 `Function.subtypeNeLift` coincides with `Function.update f j x`. -/
@@ -398,7 +403,7 @@ theorem update_subtypeNeLift_self (j : ι) (m : ∀ i : ({j}ᶜ : Set ι), M i) 
 theorem subtypeNeLift_coe (j : ι) (m : ∀ i : ({j}ᶜ : Set ι), M i) (x : M j)
     (i : ({j}ᶜ : Set ι)) :
     subtypeNeLift j m x i = m i :=
-  subtypeNeLift_compl_of_ne j m x i.1 i.2
+  subtypeNeLift_compl_of_ne j m x i.val i.property
 
 end Function
 
@@ -472,7 +477,7 @@ theorem singleSlotInsertEquiv_map_apply {N : ι → Type*}
     refine TensorProduct.ext (LinearMap.ext fun x ↦ PiTensorProduct.ext <|
       MultilinearMap.ext fun m ↦ ?_)
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       singleSlotInsertEquiv_tmul_tprod, map_tprod, TensorProduct.map_tmul]
     congr 1
     ext i
@@ -550,7 +555,7 @@ theorem finConsEquiv_one_eq_finTwoEquiv_symm :
   refine TensorProduct.ext (LinearMap.ext fun x₀ ↦ PiTensorProduct.ext <|
     MultilinearMap.ext fun m ↦ ?_)
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-    TensorProduct.mk_apply, LinearEquiv.coe_coe, finConsEquiv_tmul,
+    TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, finConsEquiv_tmul,
     LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul, subsingletonEquiv_apply_tprod,
     finTwoEquiv_symm_tmul]
   congr 1

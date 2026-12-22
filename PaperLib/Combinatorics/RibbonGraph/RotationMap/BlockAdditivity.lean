@@ -30,6 +30,11 @@ one-point union additivity (`SimpleGraph.graphGenus_onePointUnionPair`):
 * `SimpleGraph.graphGenus_onePointUnionPower`
 * `SimpleGraph.graphGenus_eq_add_of_inter_subset_singleton`
 * `SimpleGraph.graphGenus_eq_sum_blocks`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +221,7 @@ theorem graphGenus_eq_add_of_inter_subset_singleton {V : Type*} [Finite V] (G : 
   rw [← hiso.graphGenus_eq, graphGenus_onePointUnionPair]
 
 private def induceUnivIso' {V : Type*} (G : SimpleGraph V) : G.induce Set.univ ≃g G where
-  toFun v := v.1
+  toFun v := v.val
   invFun v := ⟨v, Set.mem_univ v⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -224,17 +229,17 @@ private def induceUnivIso' {V : Type*} (G : SimpleGraph V) : G.induce Set.univ �
 
 private def induceSubsetIso {V : Type*} (G : SimpleGraph V) {U : Set V} (B : Set V)
     (hBU : B ⊆ U) : (G.induce U).induce (Subtype.val ⁻¹' B) ≃g G.induce B where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun x := ⟨⟨x.1, hBU x.2⟩, x.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun x := ⟨⟨x.val, hBU x.property⟩, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 private def induceImageIso {V : Type*} (G : SimpleGraph V) (U : Set V) (B₁ : Set U) :
     (G.induce U).induce B₁ ≃g G.induce (Subtype.val '' B₁) where
-  toFun x := ⟨x.1.1, x.1, x.2, rfl⟩
-  invFun x := let hxU : x.1 ∈ U := let ⟨y, _, hy⟩ := x.2; hy ▸ y.2
-    ⟨⟨x.1, hxU⟩, (Subtype.val_injective.mem_set_image (a := ⟨x.1, hxU⟩)).mp x.2⟩
+  toFun x := ⟨x.val.val, x.val, x.property, rfl⟩
+  invFun x := let hxU : x.val ∈ U := let ⟨y, _, hy⟩ := x.property; hy ▸ y.property
+    ⟨⟨x.val, hxU⟩, (Subtype.val_injective.mem_set_image (a := ⟨x.val, hxU⟩)).mp x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -258,11 +263,11 @@ private lemma subset_of_connected_of_no_cross {V : Type*} {G : SimpleGraph V} {U
   obtain ⟨u₀, hu₀C, hu₀U⟩ := hne
   intro w hwC
   obtain ⟨p⟩ := hC.preconnected ⟨u₀, hu₀C⟩ ⟨w, hwC⟩
-  have hwalk : ∀ {a b : ↥C}, (G.induce C).Walk a b → a.1 ∈ U → b.1 ∈ U := fun q haU ↦ by
+  have hwalk : ∀ {a b : ↥C}, (G.induce C).Walk a b → a.val ∈ U → b.val ∈ U := fun q haU ↦ by
     induction q with
     | nil => exact haU
     | @cons a c _ hac _ ih =>
-      exact ih (by_contra fun hcU ↦ hno a.1 haU c.1 hcU hac)
+      exact ih (by_contra fun hcU ↦ hno a.val haU c.val hcU hac)
   exact hwalk p hu₀U
 
 private lemma walk_mem_sdiff_of_ne {V : Type*} {G : SimpleGraph V} {U₁ U₂ : Set V} {v : V}
@@ -390,11 +395,11 @@ private lemma sum_blocks_eq_add_of_partition {V : Type*} [Finite V] {G : SimpleG
     (himg₁ : ∀ {B₁ : Set U₁}, (G.induce U₁).IsBlock B₁ → G.IsBlock (Subtype.val '' B₁))
     (himg₂ : ∀ {B₂ : Set U₂}, (G.induce U₂).IsBlock B₂ →
       G.IsBlock (Subtype.val '' B₂) ∧ ¬ Subtype.val '' B₂ ⊆ U₁) :
-    (∑ B : {B : Set V // G.IsBlock B}, (G.induce B.1).graphGenus) =
+    (∑ B : {B : Set V // G.IsBlock B}, (G.induce B.val).graphGenus) =
       (∑ B₁ : {B₁ : Set U₁ // (G.induce U₁).IsBlock B₁},
-        ((G.induce U₁).induce B₁.1).graphGenus) +
+        ((G.induce U₁).induce B₁.val).graphGenus) +
       (∑ B₂ : {B₂ : Set U₂ // (G.induce U₂).IsBlock B₂},
-        ((G.induce U₂).induce B₂.1).graphGenus) := by
+        ((G.induce U₂).induce B₂.val).graphGenus) := by
   classical
   let e : {B : Set V // G.IsBlock B} ≃
       {B₁ : Set U₁ // (G.induce U₁).IsBlock B₁} ⊕
@@ -413,12 +418,12 @@ private lemma sum_blocks_eq_add_of_partition {V : Type*} [Finite V] {G : SimpleG
             simpa using (hsub_or hB).resolve_left hB₁))
       right_inv := by
         rintro (⟨B₁, hB₁⟩ | ⟨B₂, hB₂⟩)
-        · have himg : Subtype.val '' B₁ ⊆ U₁ := fun x ⟨y, _, hy⟩ ↦ hy ▸ y.2
+        · have himg : Subtype.val '' B₁ ⊆ U₁ := fun x ⟨y, _, hy⟩ ↦ hy ▸ y.property
           simp [himg, Subtype.val_injective.preimage_image]
         · simp [(himg₂ hB₂).2, Subtype.val_injective.preimage_image] }
   rw [Fintype.sum_equiv e _ (Sum.elim
-    (fun B₁ ↦ ((G.induce U₁).induce B₁.1).graphGenus)
-    (fun B₂ ↦ ((G.induce U₂).induce B₂.1).graphGenus)) (by
+    (fun B₁ ↦ ((G.induce U₁).induce B₁.val).graphGenus)
+    (fun B₂ ↦ ((G.induce U₂).induce B₂.val).graphGenus)) (by
       rintro ⟨B, hB⟩
       dsimp only [e, Equiv.coe_fn_mk]
       split_ifs with hBU₁
@@ -431,11 +436,11 @@ private lemma sum_blocks_eq_add_of_partition {V : Type*} [Finite V] {G : SimpleG
 any finite simple graph equals the sum of the genera of its blocks. -/
 theorem graphGenus_eq_sum_blocks.{u} {V : Type u} [Finite V] (G : SimpleGraph V)
     [Fintype {B : Set V // G.IsBlock B}] :
-    G.graphGenus = ∑ B : {B : Set V // G.IsBlock B}, (G.induce B.1).graphGenus := by
+    G.graphGenus = ∑ B : {B : Set V // G.IsBlock B}, (G.induce B.val).graphGenus := by
   classical
   suffices h : ∀ (n : ℕ) {W : Type u} [Finite W] (H : SimpleGraph W)
       [Fintype {B : Set W // H.IsBlock B}], Nat.card W = n →
-      H.graphGenus = ∑ B : {B : Set W // H.IsBlock B}, (H.induce B.1).graphGenus from
+      H.graphGenus = ∑ B : {B : Set W // H.IsBlock B}, (H.induce B.val).graphGenus from
     h (Nat.card V) G rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -503,7 +508,7 @@ theorem graphGenus_eq_sum_blocks.{u} {V : Type u} [Finite V] (G : SimpleGraph V)
                     (h ▸ hB₂))
                 obtain ⟨⟨x, hx₂⟩, hxB⟩ := hB₂.nonempty
                 by_cases hxv : x = v
-                · have hne : ∃ y : U₂, y ∈ B₂ ∧ y.1 ≠ v := by
+                · have hne : ∃ y : U₂, y ∈ B₂ ∧ y.val ≠ v := by
                     by_contra hall; push Not at hall; apply hne_sing; ext y
                     exact ⟨fun hy ↦ Subtype.ext (hall y hy), fun hy ↦ by
                       rw [Set.mem_singleton_iff.mp hy]; subst hxv; exact hxB⟩

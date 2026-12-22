@@ -32,6 +32,11 @@ and in a compact finite-dimensional real Lie group it is an embedded Lie subgrou
 * `Submonoid.not_inv_mem_closure_submonoid_multiplicative_real`,
   `Submonoid.circle_closureTopologicalClosure_neg_one`,
   `Submonoid.circle_submonoid_closure_not_closed`.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,17 +73,17 @@ theorem inv_mem_closure_of_submonoid (M : Submonoid G) {x : G}
     obtain ⟨g, hgs, hw⟩ := hmem; exact ⟨⟨g, hgs⟩, hw⟩
   choose f hf using hpow_cov
   obtain ⟨a, b, hne, hfab⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
-  obtain ⟨p, q, hpq, hfpq⟩ : ∃ p q : Fin (s.card + 1), p.1 < q.1 ∧ f p = f q := by
+  obtain ⟨p, q, hpq, hfpq⟩ : ∃ p q : Fin (s.card + 1), p.val < q.val ∧ f p = f q := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · exact ⟨a, b, hlt, hfab⟩
     · exact ⟨b, a, hgt, hfab.symm⟩
   obtain ⟨w₁, hw₁, hgw₁⟩ := hf p; obtain ⟨w₂, hw₂, hgw₂⟩ := hfpq ▸ hf q
-  have hmul : w₁⁻¹ * w₂ = (x ^ p.1)⁻¹ * x ^ q.1 := by
+  have hmul : w₁⁻¹ * w₂ = (x ^ p.val)⁻¹ * x ^ q.val := by
     rw [← hgw₁, ← hgw₂, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
-  have hmem_V : (x ^ p.1)⁻¹ * x ^ q.1 ∈ (x⁻¹ * ·) ⁻¹' U :=
+  have hmem_V : (x ^ p.val)⁻¹ * x ^ q.val ∈ (x⁻¹ * ·) ⁻¹' U :=
     hmul ▸ hVV (Set.mul_mem_mul hw₁.2 hw₂.1)
-  let d : ℕ := q.1 - p.1 - 1; have hq_eq : q.1 = p.1 + (d + 1) := by omega
-  have hpow_eq : x⁻¹ * ((x ^ p.1)⁻¹ * x ^ q.1) = x ^ d := by
+  let d : ℕ := q.val - p.val - 1; have hq_eq : q.val = p.val + (d + 1) := by omega
+  have hpow_eq : x⁻¹ * ((x ^ p.val)⁻¹ * x ^ q.val) = x ^ d := by
     rw [hq_eq, pow_add, pow_succ', inv_mul_cancel_left, ← mul_assoc, inv_mul_cancel, one_mul]
   have hxd_cl : x ^ d ∈ _root_.closure (M : Set G) := by
     rw [← Submonoid.coe_topologicalClosure] at hx ⊢; exact M.topologicalClosure.pow_mem hx d

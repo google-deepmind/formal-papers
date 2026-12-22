@@ -2,10 +2,12 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.HardyBoundary
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Hyperbolic.Triangle
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Fourier.Hardy.DiskFunction
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
@@ -60,6 +62,11 @@ $B(0, 1) \subset \mathbb{C}$ and inner elements of $H^\infty_b(B(0, 1))$
   `PaperLib.Complex.tendsto_integral_norm_sub_of_tendstoLocallyUniformlyOn_isInnerElement`:
   Radon–Riesz strong $L^2$ and $L^1$ boundary convergence for locally uniformly convergent inner
   functions.
+
+## References
+
+* Gustavo Rodrigues Ferreira, *A note on forward iteration of inner functions*, arXiv:2206.00374
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +86,7 @@ private lemma volume_unitAddCircle_eq_haar :
 
 private lemma continuous_toCircle_coe :
     Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-  continuous_subtype_val.comp AddCircle.continuous_toCircle
+  continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma mul_toCircle_mem_ball_aux {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (t : UnitAddCircle) :
     (r : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 := by
@@ -125,7 +132,7 @@ private lemma integrable_norm_sq_radialBoundaryValue (f : HInftyBanachAlg (ball 
 
 private lemma exists_hardySpace_of_hInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ∃ x : TauCeti.HardySpace,
-      (∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.1 w) ∧
+      (∀ w ∈ ball (0 : ℂ) 1, x.diskFunction w = bcfZeroExtend f.val w) ∧
       ((x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) : UnitAddCircle → ℂ)
         =ᵐ[AddCircle.haarAddCircle] radialBoundaryValue f := by
   have hmeas : AEStronglyMeasurable (radialBoundaryValue f) (AddCircle.haarAddCircle (T := 1)) :=
@@ -135,14 +142,14 @@ private lemma exists_hardySpace_of_hInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1
   let gL2 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) := hmem.toLp (radialBoundaryValue f)
   have hcoe : (gL2 : UnitAddCircle → ℂ) =ᵐ[AddCircle.haarAddCircle] radialBoundaryValue f :=
     hmem.coeFn_toLp
-  let F : ℂ → ℂ := bcfZeroExtend f.1
+  let F : ℂ → ℂ := bcfZeroExtend f.val
   let p : FormalMultilinearSeries ℂ ℂ ℂ := cauchyPowerSeries F 0 (1 / 2 : ℝ≥0)
   have hfp_half : HasFPowerSeriesOnBall F p 0 (1 / 2 : ℝ≥0) :=
-    (f.2.mono (closedBall_subset_ball
+    (f.property.mono (closedBall_subset_ball
       (by norm_num : ((1 / 2 : ℝ≥0) : ℝ) < 1))).hasFPowerSeriesOnBall (by norm_num)
   have hfp_all : ∀ R : ℝ≥0, 0 < R → (R : ℝ) < 1 → HasFPowerSeriesOnBall F p 0 R :=
     fun R hR0 hR1 ↦ by
-      have hR := (f.2.mono (closedBall_subset_ball hR1)).hasFPowerSeriesOnBall hR0
+      have hR := (f.property.mono (closedBall_subset_ball hR1)).hasFPowerSeriesOnBall hR0
       rwa [hR.hasFPowerSeriesAt.eq_formalMultilinearSeries hfp_half.hasFPowerSeriesAt] at hR
   let c : ℕ → ℂ := fun n ↦ p n (fun _ ↦ 1)
   have hp_apply : ∀ (n : ℕ) (w : ℂ), p n (fun _ ↦ w) = c n * w ^ n := fun n w ↦ by
@@ -166,78 +173,86 @@ private lemma exists_hardySpace_of_hInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1
     refine (p.summable_norm_mul_pow hrad).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦
       mul_le_mul_of_nonneg_right (((p n).le_opNorm _).trans_eq (by simp)) (by positivity)
   have hfc_r : ∀ {r : ℝ}, 0 < r → r < 1 → ∀ m : ℤ,
-      fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m =
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m =
         if 0 ≤ m then c m.toNat * (r : ℂ) ^ m.toNat else 0 := by
     intro r hr0 hr1 m
     let g_r : C(UnitAddCircle, ℂ) := ⟨fun t ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ)),
-      f.2.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
+      f.property.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
         fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t⟩
     let g_rL2 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ g_r
-    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ)) :=
+    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ)) :=
       Summable.of_norm_bounded (hsum_abs hr0 hr1) fun n ↦ by
-        rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le]
-    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ) := by
-      ext t; rw [← ContinuousMap.tsum_apply hsumm t]
+        rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+            hr0.le]
+    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ) := by
+      ext t; rw [tsum_apply hsumm t]
       refine ((hsum_F _ (mul_toCircle_mem_ball_aux hr0.le hr1 t)).tsum_eq.symm).trans ?_
       congr 1; funext n
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+      simp only [smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
         AddCircle.toCircle_nsmul, Circle.coe_pow]; ring
-    have htoLp : g_rL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ) := by
+    have htoLp : g_rL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T :=
+        1) (k : ℤ) := by
       dsimp [g_rL2]; rw [hg_series, ContinuousLinearMap.map_tsum _ hsumm]
-      congr 1; funext k; simp [coe_fourierBasis]
-    have hsumm_L2 : Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ)) :=
+      congr 1; funext k; simp [AddCircle.coe_fourierBasis]
+    have hsumm_L2 : Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T :=
+        1) (k : ℤ)) :=
       Summable.of_norm_bounded (hsum_abs hr0 hr1) fun k ↦ by
-        rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
+        rw [norm_smul, (AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
           Complex.norm_of_nonneg hr0.le]
-    have hcoeff_L2 : fourierCoeff (g_r : UnitAddCircle → ℂ) m = fourierCoeff g_rL2 m :=
-      (fourierCoeff_toLp (T := 1) (f := g_r) m).symm
-    change fourierCoeff (g_r : UnitAddCircle → ℂ) m = _
-    rw [hcoeff_L2, ← fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp,
+    have hcoeff_L2 : AddCircle.fourierCoeff (g_r : UnitAddCircle →
+        ℂ) m = AddCircle.fourierCoeff g_rL2 m :=
+      (AddCircle.fourierCoeff_toLp (T := 1) (f := g_r) m).symm
+    change AddCircle.fourierCoeff (g_r : UnitAddCircle → ℂ) m = _
+    rw [hcoeff_L2, ← AddCircle.fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp,
       ← innerSL_apply_apply ℂ, ContinuousLinearMap.map_tsum _ hsumm_L2]
     split_ifs with hm
     · lift m to ℕ using hm
       rw [tsum_eq_single m fun k hk ↦ by
         rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-          (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (m : ℤ) (k : ℤ)).trans
+          (orthonormal_iff_ite.mp
+            (AddCircle.fourierBasis (T := 1)).orthonormal (m : ℤ) (k : ℤ)).trans
             (ite_eq_right (by omega)), mul_zero],
         innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-        inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (m : ℤ)), mul_one,
-        Int.toNat_natCast]
+        inner_self_eq_one_of_norm_eq_one
+          ((AddCircle.fourierBasis (T := 1)).orthonormal.1 (m : ℤ)),
+        mul_one, Int.toNat_natCast]
     · simp_rw [show ∀ k : ℕ,
-        innerSL ℂ (fourierBasis (T := 1) m)
-          ((c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ)) = 0 from fun k ↦ by
+        innerSL ℂ (AddCircle.fourierBasis (T := 1) m)
+          ((c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ)) = 0 from fun k ↦ by
         rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-          (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal m (k : ℤ)).trans
+          (orthonormal_iff_ite.mp (AddCircle.fourierBasis (T := 1)).orthonormal m (k : ℤ)).trans
             (ite_eq_right (by omega)), mul_zero], tsum_zero]
-  have hfc_gL2 : ∀ m : ℤ, fourierCoeff gL2 m = if 0 ≤ m then c m.toNat else 0 := fun m ↦ by
+  have hfc_gL2 : ∀ m : ℤ, AddCircle.fourierCoeff gL2 m = if 0 ≤ m then c m.toNat else 0 :=
+      fun m ↦ by
     have hlim_L : Tendsto (fun r : ℝ ↦
-        fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m)
-        (𝓝[<] (1 : ℝ)) (𝓝 (fourierCoeff gL2 m)) := by
-      simp_rw [fourierCoeff]
+        AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m)
+        (𝓝[<] (1 : ℝ)) (𝓝 (AddCircle.fourierCoeff gL2 m)) := by
+      simp_rw [AddCircle.fourierCoeff]
       have hcongr_int :
-          ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • radialBoundaryValue f t
+          ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-m) t • radialBoundaryValue f t
             ∂AddCircle.haarAddCircle =
-          ∫ t : UnitAddCircle, fourier (T := 1) (-m) t • gL2 t ∂AddCircle.haarAddCircle :=
+          ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-m) t • gL2 t ∂AddCircle.haarAddCircle :=
         integral_congr_ae (hcoe.symm.mono fun t ht ↦ by
-          change fourier (T := 1) (-m) t • radialBoundaryValue f t = _
+          change AddCircle.fourier (T := 1) (-m) t • radialBoundaryValue f t = _
           rw [ht])
       rw [← hcongr_int]
       refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ ‖f‖) ?_ ?_
         (integrable_const _) ?_
       · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
-        exact ((fourier (-m)).continuous.smul (f.2.continuousOn.comp_continuous
+        exact ((AddCircle.fourier (-m)).continuous.smul (f.property.continuousOn.comp_continuous
           (continuous_const.mul continuous_toCircle_coe)
           fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t)).aestronglyMeasurable
       · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r _
         exact Eventually.of_forall fun t ↦ by
-          rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+          rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
           exact norm_bcfZeroExtend_le_norm f _
       · filter_upwards [volume_unitAddCircle_eq_haar ▸ fatouRadialLimitProperty f] with t ⟨L, hL⟩
         rw [hL.radialBoundaryValue_eq]
         exact tendsto_const_nhds.smul (hasRadialBoundaryLimitAt_iff.mp hL)
     have hlim_R : Tendsto (fun r : ℝ ↦
-        fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m)
+        AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) m)
         (𝓝[<] (1 : ℝ)) (𝓝 (if 0 ≤ m then c m.toNat else 0)) := by
       have hcont : Tendsto (fun r : ℝ ↦ if 0 ≤ m then c m.toNat * (r : ℂ) ^ m.toNat else 0)
           (𝓝[<] (1 : ℝ)) (𝓝 (if 0 ≤ m then c m.toNat else 0)) := by
@@ -254,13 +269,13 @@ private lemma exists_hardySpace_of_hInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1
       rw [hfc_gL2 m, ite_eq_right (not_le.mpr hm)]
   refine ⟨⟨gL2, hgL2_mem⟩, fun w hw ↦ ?_, hcoe⟩
   rw [TauCeti.HardySpace.diskFunction_def]
-  simp_rw [show ∀ n : ℕ, fourierCoeff gL2 (n : ℤ) = c n from fun n ↦ by
+  simp_rw [show ∀ n : ℕ, AddCircle.fourierCoeff gL2 (n : ℤ) = c n from fun n ↦ by
     rw [hfc_gL2 (n : ℤ), ite_eq_left (Nat.cast_nonneg n), Int.toNat_natCast]]
   exact (hsum_F w hw).tsum_eq
 
 private lemma bcfZeroExtend_eq_poissonIntegral_radial (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    bcfZeroExtend f.1 w =
+    bcfZeroExtend f.val w =
       ∫ s : UnitAddCircle,
         poissonKernel 0 w (AddCircle.toCircle s : ℂ) • radialBoundaryValue f s := by
   obtain ⟨x, hx, _⟩ := exists_hardySpace_of_hInfty f
@@ -312,7 +327,7 @@ private lemma bcfZeroExtend_eq_poissonIntegral_radial (f : HInftyBanachAlg (ball
 
 private lemma norm_sq_le_integral_poissonKernel_norm_sq (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
-    ‖bcfZeroExtend f.1 w‖ ^ 2 ≤
+    ‖bcfZeroExtend f.val w‖ ^ 2 ≤
       ∫ s : UnitAddCircle,
         poissonKernel 0 w (AddCircle.toCircle s : ℂ) * ‖radialBoundaryValue f s‖ ^ 2 := by
   let K : UnitAddCircle → ℝ := fun s ↦ poissonKernel 0 w (AddCircle.toCircle s : ℂ)
@@ -329,7 +344,7 @@ private lemma norm_sq_le_integral_poissonKernel_norm_sq (f : HInftyBanachAlg (ba
   have h12 : Integrable (fun s : UnitAddCircle ↦
       K s * ‖radialBoundaryValue f s‖ ^ 2 - (2 * c) * (K s * ‖radialBoundaryValue f s‖)) volume :=
     h1.sub h2
-  have hfw_le : ‖bcfZeroExtend f.1 w‖ ≤ c := by
+  have hfw_le : ‖bcfZeroExtend f.val w‖ ≤ c := by
     rw [bcfZeroExtend_eq_poissonIntegral_radial f hw]
     exact (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (Eventually.of_forall
       fun s ↦ by dsimp only; rw [norm_smul, Real.norm_of_nonneg (hK_nn s)]))
@@ -524,9 +539,9 @@ theorem aemeasurable_radialBoundaryValue (f : HInftyBanachAlg (ball (0 : ℂ) 1)
 $\int_{\mathbb{T}} f^*(t)\,dt = f(0)$. -/
 theorem integral_radialBoundaryValue_eq_apply_zero (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ∫ t : UnitAddCircle, radialBoundaryValue f t =
-      f.1 ⟨0, mem_ball_self zero_lt_one⟩ := by
+      f.val ⟨0, mem_ball_self zero_lt_one⟩ := by
   have h0 := bcfZeroExtend_eq_poissonIntegral_radial f (mem_ball_self zero_lt_one)
-  rw [bcfZeroExtend_of_mem f.1 (mem_ball_self zero_lt_one)] at h0
+  rw [bcfZeroExtend_of_mem f.val (mem_ball_self zero_lt_one)] at h0
   rw [h0]
   exact integral_congr_ae (Eventually.of_forall fun s ↦ by
     simp [poissonKernel_def, Circle.norm_coe])
@@ -539,15 +554,15 @@ private lemma hasRadialBoundaryLimitAt_pow {f : HInftyBanachAlg (ball (0 : ℂ) 
   | succ n ih => rw [pow_succ, pow_succ]; exact ih.mul h
 
 private lemma coe_pow_apply_hInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (z : ball (0 : ℂ) 1) (k : ℕ) : (f ^ k).1 z = (f.1 z) ^ k := by
+    (z : ball (0 : ℂ) 1) (k : ℕ) : (f ^ k).val z = (f.val z) ^ k := by
   induction k with
   | zero => rfl
-  | succ n ih => rw [pow_succ, pow_succ]; change (f ^ n).1 z * f.1 z = _; rw [ih]
+  | succ n ih => rw [pow_succ, pow_succ]; change (f ^ n).val z * f.val z = _; rw [ih]
 
 /-- Positive power moments of an origin-fixing $f \in H^\infty_b(B(0, 1))$ vanish: if $f(0) = 0$
 and $1 \le k$, then $\int_{\mathbb{T}} f^*(t)^k\,dt = 0$. -/
 theorem integral_pow_radialBoundaryValue_eq_zero_of_apply_zero
-    {f : HInftyBanachAlg (ball (0 : ℂ) 1)} (hf0 : f.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0)
+    {f : HInftyBanachAlg (ball (0 : ℂ) 1)} (hf0 : f.val ⟨0, mem_ball_self zero_lt_one⟩ = 0)
     {k : ℕ} (hk : 1 ≤ k) :
     ∫ t : UnitAddCircle, (radialBoundaryValue f t) ^ k = 0 := by
   have hae : (fun t : UnitAddCircle ↦ (radialBoundaryValue f t) ^ k) =ᵐ[volume]
@@ -562,7 +577,7 @@ element fixing the origin ($f(0) = 0$), then the pushforward of normalized Haar 
 measure on $\mathbb{T}$ by $f^*$ equals the canonical arc-length probability measure on the unit
 circle $S^1 \subset \mathbb{C}$. -/
 theorem map_radialBoundaryValue_eq_map_toCircle {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hf : IsInnerElement f) (hf0 : f.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
+    (hf : IsInnerElement f) (hf0 : f.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
     Measure.map (radialBoundaryValue f) (volume : Measure UnitAddCircle) =
       Measure.map (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ))
         (volume : Measure UnitAddCircle) := by
@@ -573,9 +588,9 @@ theorem map_radialBoundaryValue_eq_map_toCircle {f : HInftyBanachAlg (ball (0 : 
   have hproj_meas : Measurable proj := by
     have hS : MeasurableSet (sphere (0 : ℂ) 1) :=
       (isClosed_sphere (x := (0 : ℂ)) (ε := 1)).measurableSet
-    exact Measurable.dite (f := fun z : sphere (0 : ℂ) 1 ↦ (⟨z.1, z.2⟩ : Circle))
+    exact Measurable.dite (f := fun z : sphere (0 : ℂ) 1 ↦ (⟨z.val, z.property⟩ : Circle))
       (g := fun _ : ↑((sphere (0 : ℂ) 1)ᶜ) ↦ (1 : Circle))
-      (measurable_subtype_coe.subtype_mk) measurable_const hS
+      (measurable_subtypeVal.subtype_mk) measurable_const hS
   let ψ : UnitAddCircle → UnitAddCircle := fun t ↦ e.symm (proj (radialBoundaryValue f t))
   have hψ_aemeas : AEMeasurable ψ volume :=
     e.symm.continuous.measurable.comp_aemeasurable
@@ -599,15 +614,15 @@ theorem map_radialBoundaryValue_eq_map_toCircle {f : HInftyBanachAlg (ball (0 : 
     (Measure.map ψ (volume : Measure UnitAddCircle)).toProbabilityMeasure
   let μ0 : ProbabilityMeasure UnitAddCircle := AddCircle.haarAddCircle.toProbabilityMeasure
   have hmoments : ∀ n : ℤ,
-      ∫ x, fourier (T := 1) n x ∂(μψ : Measure UnitAddCircle) =
-        ∫ x, fourier (T := 1) n x ∂(μ0 : Measure UnitAddCircle) := by
+      ∫ x, AddCircle.fourier (T := 1) n x ∂(μψ : Measure UnitAddCircle) =
+        ∫ x, AddCircle.fourier (T := 1) n x ∂(μ0 : Measure UnitAddCircle) := by
     intro n
     simp only [μψ, μ0, Measure.coe_toProbabilityMeasure]
-    rw [integral_map hψ_aemeas (fourier (T := 1) n).continuous.aestronglyMeasurable]
-    have hhaar : ∫ x, fourier (T := 1) n x ∂(AddCircle.haarAddCircle (T := 1)) =
+    rw [integral_map hψ_aemeas (AddCircle.fourier (T := 1) n).continuous.aestronglyMeasurable]
+    have hhaar : ∫ x, AddCircle.fourier (T := 1) n x ∂(AddCircle.haarAddCircle (T := 1)) =
         if n = 0 then 1 else 0 := by
-      simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
-        congrFun (fourierCoeff_fourier (T := 1) n) 0
+      simpa [AddCircle.fourierCoeff, AddCircle.fourier_zero, Pi.single_apply, eq_comm] using
+        congrFun (AddCircle.fourierCoeff_fourier (T := 1) n) 0
     rw [hhaar]
     cases n with
     | ofNat m =>
@@ -617,21 +632,23 @@ theorem map_radialBoundaryValue_eq_map_toCircle {f : HInftyBanachAlg (ball (0 : 
         have hpos : Int.ofNat (k + 1) ≠ 0 := by intro h; cases h
         rw [ite_eq_right hpos]
         have hcongr : (fun t : UnitAddCircle ↦
-            fourier (T := 1) (Int.ofNat (k + 1)) (ψ t)) =ᵐ[volume]
+            AddCircle.fourier (T := 1) (Int.ofNat (k + 1)) (ψ t)) =ᵐ[volume]
             fun t ↦ (radialBoundaryValue f t) ^ (k + 1) := by
           filter_upwards [hψ_ae_eq] with t ht
-          rw [Int.ofNat_eq_natCast, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul,
+          rw [Int.ofNat_eq_natCast, AddCircle.fourier_apply, natCast_zsmul,
+              AddCircle.toCircle_nsmul,
             Circle.coe_pow, ht]
         rw [integral_congr_ae hcongr]
         exact integral_pow_radialBoundaryValue_eq_zero_of_apply_zero hf0 (Nat.succ_pos k)
     | negSucc k =>
       rw [ite_eq_right (Int.negSucc_ne_zero k)]
-      have hcongr : (fun t : UnitAddCircle ↦ fourier (T := 1) (Int.negSucc k) (ψ t)) =ᵐ[volume]
+      have hcongr : (fun t : UnitAddCircle ↦ AddCircle.fourier (T :=
+          1) (Int.negSucc k) (ψ t)) =ᵐ[volume]
           fun t ↦ starRingEnd ℂ ((radialBoundaryValue f t) ^ (k + 1)) := by
         filter_upwards [hψ_ae_eq] with t ht
         have h1 : Int.negSucc k = -((k + 1 : ℕ) : ℤ) := rfl
-        rw [h1, fourier_neg, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul,
-          Circle.coe_pow, ht]
+        rw [h1, AddCircle.fourier_neg, AddCircle.fourier_apply, natCast_zsmul,
+          AddCircle.toCircle_nsmul, Circle.coe_pow, ht]
       rw [integral_congr_ae hcongr, integral_conj,
         integral_pow_radialBoundaryValue_eq_zero_of_apply_zero hf0 (Nat.succ_pos k), map_zero]
   have hμ_eq : μψ = μ0 :=
@@ -656,7 +673,7 @@ origin-fixing inner function $f \in H^\infty_b(B(0, 1))$ and every observable $\
 $\int_{\mathbb{T}} \varphi(f^*(t))\,dt = \int_{\mathbb{T}} \varphi(e^{2\pi i t})\,dt$. -/
 theorem integral_comp_radialBoundaryValue_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : HInftyBanachAlg (ball (0 : ℂ) 1)} (hf : IsInnerElement f)
-    (hf0 : f.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) {φ : ℂ → E}
+    (hf0 : f.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) {φ : ℂ → E}
     (hφ : AEStronglyMeasurable φ
       (Measure.map (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ))
         (volume : Measure UnitAddCircle))) :
@@ -675,59 +692,60 @@ section CompositionLittlewoodAndRyff
 /-- Composition $f \circ g \in H^\infty_b(B(0, 1))$ of $f, g \in H^\infty_b(B(0, 1))$ when $g$ maps
 the open unit disc into itself. -/
 noncomputable def compHInfty (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1) :
+    (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1) :
     HInftyBanachAlg (ball (0 : ℂ) 1) :=
   toHInftyBanachAlg
-    ⟨f.2.comp g.2 fun z hz ↦ by
-        rw [bcfZeroExtend_of_mem g.1 hz]; exact hg ⟨z, hz⟩,
+    ⟨f.property.comp g.property fun z hz ↦ by
+        rw [bcfZeroExtend_of_mem g.val hz]; exact hg ⟨z, hz⟩,
       ‖f‖, norm_nonneg f, fun z _ ↦ norm_bcfZeroExtend_le_norm f _⟩
 
 /-- Explicit definition of `PaperLib.Complex.compHInfty`. -/
 theorem compHInfty_def (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1) :
+    (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1) :
     compHInfty f g hg =
       toHInftyBanachAlg
-        ⟨f.2.comp g.2 fun z hz ↦ by
-            rw [bcfZeroExtend_of_mem g.1 hz]; exact hg ⟨z, hz⟩,
+        ⟨f.property.comp g.property fun z hz ↦ by
+            rw [bcfZeroExtend_of_mem g.val hz]; exact hg ⟨z, hz⟩,
           ‖f‖, norm_nonneg f, fun z _ ↦ norm_bcfZeroExtend_le_norm f _⟩ := by rfl
 
 /-- Pointwise evaluation of `PaperLib.Complex.compHInfty` on $B(0, 1)$. -/
 @[simp, grind =]
 theorem coe_compHInfty_apply (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1) (z : ball (0 : ℂ) 1) :
-    (compHInfty f g hg).1 z = f.1 ⟨g.1 z, hg z⟩ := by
-  change bcfZeroExtend f.1 (bcfZeroExtend g.1 z.1) = f.1 ⟨g.1 z, hg z⟩
-  rw [bcfZeroExtend_of_mem g.1 z.2, bcfZeroExtend_of_mem f.1 (hg z)]
+    (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1) (z : ball (0 : ℂ) 1) :
+    (compHInfty f g hg).val z = f.val ⟨g.val z, hg z⟩ := by
+  change bcfZeroExtend f.val (bcfZeroExtend g.val z.val) = f.val ⟨g.val z, hg z⟩
+  rw [bcfZeroExtend_of_mem g.val z.property, bcfZeroExtend_of_mem f.val (hg z)]
 
 /-- Composition in $H^\infty_b(B(0, 1))$ is norm-contractive: $\|f \circ g\| \le \|f\|$. -/
 theorem norm_compHInfty_le (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1) :
+    (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1) :
     ‖compHInfty f g hg‖ ≤ ‖f‖ := by
   refine (BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦ ?_
-  change ‖(compHInfty f g hg).1 z‖ ≤ ‖f‖
+  change ‖(compHInfty f g hg).val z‖ ≤ ‖f‖
   rw [coe_compHInfty_apply]
-  exact BoundedContinuousFunction.norm_coe_le_norm f.1 ⟨g.1 z, hg z⟩
+  exact BoundedContinuousFunction.norm_coe_le_norm f.val ⟨g.val z, hg z⟩
 
 /-- Schwarz-lemma self-map criterion: any $g \in H^\infty_b(B(0, 1))$ with $\|g\| \le 1$ and
 $g(0) = 0$ maps $B(0, 1)$ into $B(0, 1)$. -/
 theorem mapsTo_ball_of_norm_le_one_apply_zero {g : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hg_norm : ‖g‖ ≤ 1) (hg0 : g.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
-    ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1 := fun z ↦ by
-  have hmaps : MapsTo (bcfZeroExtend g.1) (ball (0 : ℂ) 1) (closedBall (0 : ℂ) 1) := fun w _ ↦
+    (hg_norm : ‖g‖ ≤ 1) (hg0 : g.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
+    ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1 := fun z ↦ by
+  have hmaps : MapsTo (bcfZeroExtend g.val) (ball (0 : ℂ) 1) (closedBall (0 : ℂ) 1) := fun w _ ↦
     mem_closedBall_zero_iff.mpr ((norm_bcfZeroExtend_le_norm g w).trans hg_norm)
-  have h0 : bcfZeroExtend g.1 0 = 0 := by
-    rw [bcfZeroExtend_of_mem g.1 (mem_ball_self zero_lt_one), hg0]
-  have hle := Complex.norm_le_norm_of_mapsTo_ball g.2 hmaps h0 (mem_ball_zero_iff.mp z.2)
-  rw [bcfZeroExtend_of_mem g.1 z.2] at hle
-  exact mem_ball_zero_iff.mpr (hle.trans_lt (mem_ball_zero_iff.mp z.2))
+  have h0 : bcfZeroExtend g.val 0 = 0 := by
+    rw [bcfZeroExtend_of_mem g.val (mem_ball_self zero_lt_one), hg0]
+  have hle := Complex.norm_le_norm_of_mapsTo_ball g.property hmaps h0
+      (mem_ball_zero_iff.mp z.property)
+  rw [bcfZeroExtend_of_mem g.val z.property] at hle
+  exact mem_ball_zero_iff.mpr (hle.trans_lt (mem_ball_zero_iff.mp z.property))
 
 /-- **Littlewood Subordination Principle ($H^2$ form)**: if $f, g \in H^\infty_b(B(0, 1))$ with
 $g(B(0, 1)) \subseteq B(0, 1)$ and $g(0) = 0$, then
 $\int_{\mathbb{T}} \|(f \circ g)^*(t)\|^2\,dt \le \int_{\mathbb{T}} \|f^*(t)\|^2\,dt$. -/
 theorem integral_norm_sq_radialBoundaryValue_comp_le
     (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-    (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1)
-    (hg0 : g.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
+    (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1)
+    (hg0 : g.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
     ∫ t : UnitAddCircle, ‖radialBoundaryValue (compHInfty f g hg) t‖ ^ 2 ≤
       ∫ t : UnitAddCircle, ‖radialBoundaryValue f t‖ ^ 2 := by
   have hdens_int := integrable_norm_sq_radialBoundaryValue f
@@ -747,8 +765,8 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
         poissonKernel 0 w (AddCircle.toCircle s : ℂ) * ‖radialBoundaryValue f s‖ ^ 2 := by
     intro w hw
     have hcontK : Continuous fun ζ : Circle ↦ ((ζ : ℂ) + w) / ((ζ : ℂ) - w) :=
-      (continuous_subtype_val.add continuous_const).div
-        (continuous_subtype_val.sub continuous_const) fun ζ h0 ↦ by
+      (continuous_subtypeVal.add continuous_const).div
+        (continuous_subtypeVal.sub continuous_const) fun ζ h0 ↦ by
           rw [sub_eq_zero] at h0
           have h1 : ‖(ζ : ℂ)‖ = 1 := Circle.norm_coe ζ
           have h2 : ‖w‖ < 1 := mem_ball_zero_iff.mp hw
@@ -763,7 +781,7 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
     have hcontP : Continuous fun ζ : Circle ↦ poissonKernel 0 w (ζ : ℂ) :=
       (TauCeti.continuousOn_poissonKernel (c := 0) (w := w) (s := sphere 0 1) fun h ↦
         (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-        continuous_subtype_val fun ζ ↦ by rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
+        continuous_subtypeVal fun ζ ↦ by rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
     rw [integral_map AddCircle.continuous_toCircle.aemeasurable hcontP.aestronglyMeasurable,
       integral_withDensity_eq_integral_toReal_smul₀ hdens_meas
         (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -777,13 +795,13 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
       simp [poissonKernel_def, Circle.norm_coe])
   have hrad_le : ∀ r ∈ Ioo (0 : ℝ) 1,
       ∫ t : UnitAddCircle,
-        ‖bcfZeroExtend (compHInfty f g hg).1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 ≤
+        ‖bcfZeroExtend (compHInfty f g hg).val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 ≤
           ∫ s : UnitAddCircle, ‖radialBoundaryValue f s‖ ^ 2 := by
     intro r ⟨hr0, hr1⟩
-    let F : ℂ → ℂ := fun z ↦ H (bcfZeroExtend g.1 z)
+    let F : ℂ → ℂ := fun z ↦ H (bcfZeroExtend g.val z)
     have hF_diff : DifferentiableOn ℂ F (ball (0 : ℂ) 1) :=
-      hH_diff.comp g.2 fun z hz ↦ by
-        rw [bcfZeroExtend_of_mem g.1 hz]; exact hg ⟨z, hz⟩
+      hH_diff.comp g.property fun z hz ↦ by
+        rw [bcfZeroExtend_of_mem g.val hz]; exact hg ⟨z, hz⟩
     have hF_cl : DiffContOnCl ℂ F (ball (0 : ℂ) |r|) := by
       rw [abs_of_pos hr0]
       exact (hF_diff.mono (closedBall_subset_ball hr1)).diffContOnCl_ball Subset.rfl
@@ -792,7 +810,7 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
       have htr := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) F 0 r
       simp only [add_zero] at htr
       rw [htr, hF_cl.circleAverage]; dsimp [F]
-      rw [bcfZeroExtend_of_mem g.1 (mem_ball_self zero_lt_one), hg0]
+      rw [bcfZeroExtend_of_mem g.val (mem_ball_self zero_lt_one), hg0]
     have hcont_F : Continuous (fun t : UnitAddCircle ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ))) :=
       hF_diff.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
         fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t
@@ -802,8 +820,8 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
         ← Complex.reCLM.integral_comp_comm (hcont_F.integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _))]; rfl
     have hcont_fg : Continuous (fun t : UnitAddCircle ↦
-        ‖bcfZeroExtend (compHInfty f g hg).1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) :=
-      (((compHInfty f g hg).2.continuousOn.comp_continuous
+        ‖bcfZeroExtend (compHInfty f g hg).val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) :=
+      (((compHInfty f g hg).property.continuousOn.comp_continuous
         (continuous_const.mul continuous_toCircle_coe)
         fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t).norm.pow 2)
     rw [← hre_mean]
@@ -813,20 +831,20 @@ theorem integral_norm_sq_radialBoundaryValue_comp_le
         (HasCompactSupport.of_compactSpace _)) fun t ↦ ?_
     have hrt : (r : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
       mul_toCircle_mem_ball_aux hr0.le hr1 t
-    have hgt : g.1 ⟨(r : ℂ) * (AddCircle.toCircle t : ℂ), hrt⟩ ∈ ball (0 : ℂ) 1 := hg _
+    have hgt : g.val ⟨(r : ℂ) * (AddCircle.toCircle t : ℂ), hrt⟩ ∈ ball (0 : ℂ) 1 := hg _
     dsimp only [F]
-    rw [bcfZeroExtend_of_mem (compHInfty f g hg).1 hrt, coe_compHInfty_apply,
-      bcfZeroExtend_of_mem g.1 hrt, hH_re _ hgt, ← bcfZeroExtend_of_mem f.1 hgt]
+    rw [bcfZeroExtend_of_mem (compHInfty f g hg).val hrt, coe_compHInfty_apply,
+      bcfZeroExtend_of_mem g.val hrt, hH_re _ hgt, ← bcfZeroExtend_of_mem f.val hgt]
     exact norm_sq_le_integral_poissonKernel_norm_sq f hgt
   have hlim : Tendsto (fun r : ℝ ↦
       ∫ t : UnitAddCircle,
-        ‖bcfZeroExtend (compHInfty f g hg).1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
+        ‖bcfZeroExtend (compHInfty f g hg).val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
       (𝓝[<] (1 : ℝ))
       (𝓝 (∫ t : UnitAddCircle, ‖radialBoundaryValue (compHInfty f g hg) t‖ ^ 2)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ ‖compHInfty f g hg‖ ^ 2) ?_ ?_
       (integrable_const _) ?_
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
-      exact (((compHInfty f g hg).2.continuousOn.comp_continuous
+      exact (((compHInfty f g hg).property.continuousOn.comp_continuous
         (continuous_const.mul continuous_toCircle_coe)
         fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t).norm.pow 2).aestronglyMeasurable
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r _
@@ -873,7 +891,7 @@ theorem isInnerElement_iff_norm_le_one_and_integral_norm_sq_eq_one
 private noncomputable def dilateHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) : HInftyBanachAlg (ball (0 : ℂ) 1) :=
   toHInftyBanachAlg
-    ⟨f.2.comp ((differentiableOn_const (r : ℂ)).mul differentiableOn_id) fun z hz ↦ by
+    ⟨f.property.comp ((differentiableOn_const (r : ℂ)).mul differentiableOn_id) fun z hz ↦ by
         change (r : ℂ) * z ∈ ball (0 : ℂ) 1
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hr0.le]
         nlinarith [mem_ball_zero_iff.mp hz, norm_nonneg z],
@@ -882,10 +900,10 @@ private noncomputable def dilateHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1))
 private lemma radialBoundaryValue_dilateHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (t : UnitAddCircle) :
     radialBoundaryValue (dilateHInfty f hr0 hr1) t =
-      bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
-  have hcont : ContinuousAt (fun z : ℂ ↦ bcfZeroExtend f.1 ((r : ℂ) * z))
+      bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
+  have hcont : ContinuousAt (fun z : ℂ ↦ bcfZeroExtend f.val ((r : ℂ) * z))
       (AddCircle.toCircle t : ℂ) :=
-    (f.2.differentiableAt (isOpen_ball.mem_nhds
+    (f.property.differentiableAt (isOpen_ball.mem_nhds
       (mul_toCircle_mem_ball_aux hr0.le hr1 t))).continuousAt.comp
       (continuous_const.mul continuous_id).continuousAt
   exact (hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt
@@ -893,53 +911,53 @@ private lemma radialBoundaryValue_dilateHInfty (f : HInftyBanachAlg (ball (0 : �
 
 private lemma sqrt_radial_norm_sq_le_comp_add_err
     {f g : HInftyBanachAlg (ball (0 : ℂ) 1)} (hg_in : IsInnerElement g)
-    (hg0 : g.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    (hg0 : g.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     let hg := mapsTo_ball_of_norm_le_one_apply_zero hg_in.1 hg0
     Real.sqrt (∫ t : UnitAddCircle,
-        ‖bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) ≤
+        ‖bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) ≤
       Real.sqrt (∫ t : UnitAddCircle, ‖radialBoundaryValue (compHInfty f g hg) t‖ ^ 2) +
         Real.sqrt (∫ t : UnitAddCircle,
           ‖radialBoundaryValue f t -
-            bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) := by
+            bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2) := by
   classical
   intro hg
   let fg := compHInfty f g hg
   let dr := dilateHInfty f hr0 hr1
   let dgr := compHInfty dr g hg
   have hdil_comp_radial : ∀ᵐ t : UnitAddCircle ∂volume,
-      radialBoundaryValue dgr t = bcfZeroExtend f.1 ((r : ℂ) * radialBoundaryValue g t) := by
+      radialBoundaryValue dgr t = bcfZeroExtend f.val ((r : ℂ) * radialBoundaryValue g t) := by
     filter_upwards [hg_in.2] with t ⟨L, hL, hL1⟩
     have hrL_mem : (r : ℂ) * L ∈ ball (0 : ℂ) 1 := by
       rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hr0.le, hL1, mul_one]; exact hr1
-    have hcont : ContinuousAt (fun z : ℂ ↦ bcfZeroExtend f.1 ((r : ℂ) * z)) L :=
-      (f.2.differentiableAt (isOpen_ball.mem_nhds hrL_mem)).continuousAt.comp
+    have hcont : ContinuousAt (fun z : ℂ ↦ bcfZeroExtend f.val ((r : ℂ) * z)) L :=
+      (f.property.differentiableAt (isOpen_ball.mem_nhds hrL_mem)).continuousAt.comp
         (continuous_const.mul continuous_id).continuousAt
-    have hlim : HasRadialBoundaryLimitAt dgr t (bcfZeroExtend f.1 ((r : ℂ) * L)) := by
+    have hlim : HasRadialBoundaryLimitAt dgr t (bcfZeroExtend f.val ((r : ℂ) * L)) := by
       rw [hasRadialBoundaryLimitAt_iff]
       refine (hcont.tendsto.comp (hasRadialBoundaryLimitAt_iff.mp hL)).congr' ?_
       filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with ρ ⟨hρ0, hρ1⟩
       have hmem := mul_toCircle_mem_ball_aux hρ0.le hρ1 t
-      change bcfZeroExtend f.1
-          ((r : ℂ) * bcfZeroExtend g.1 ((ρ : ℂ) * (AddCircle.toCircle t : ℂ))) =
-        bcfZeroExtend dgr.1 ((ρ : ℂ) * (AddCircle.toCircle t : ℂ))
-      rw [bcfZeroExtend_of_mem g.1 hmem, bcfZeroExtend_of_mem dgr.1 hmem, coe_compHInfty_apply]
+      change bcfZeroExtend f.val
+          ((r : ℂ) * bcfZeroExtend g.val ((ρ : ℂ) * (AddCircle.toCircle t : ℂ))) =
+        bcfZeroExtend dgr.val ((ρ : ℂ) * (AddCircle.toCircle t : ℂ))
+      rw [bcfZeroExtend_of_mem g.val hmem, bcfZeroExtend_of_mem dgr.val hmem, coe_compHInfty_apply]
       rfl
     rw [hlim.radialBoundaryValue_eq, hL.radialBoundaryValue_eq]
   have hdm : ∫ t : UnitAddCircle, ‖radialBoundaryValue dgr t‖ ^ 2 =
-      ∫ t : UnitAddCircle, ‖bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 := by
+      ∫ t : UnitAddCircle, ‖bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 := by
     have hcongr : ∫ t : UnitAddCircle, ‖radialBoundaryValue dgr t‖ ^ 2 =
-        ∫ t : UnitAddCircle, ‖bcfZeroExtend f.1 ((r : ℂ) * radialBoundaryValue g t)‖ ^ 2 :=
+        ∫ t : UnitAddCircle, ‖bcfZeroExtend f.val ((r : ℂ) * radialBoundaryValue g t)‖ ^ 2 :=
       integral_congr_ae (hdil_comp_radial.mono fun t ht ↦ by
         change ‖radialBoundaryValue dgr t‖ ^ 2 = _; rw [ht])
     rw [hcongr]
     let U : Set ℂ := ball (0 : ℂ) (1 / r)
-    have hcont_φ : ContinuousOn (fun z : ℂ ↦ ‖bcfZeroExtend f.1 ((r : ℂ) * z)‖ ^ 2) U :=
-      ((f.2.continuousOn.comp (continuous_const.mul continuous_id).continuousOn fun z hz ↦ by
+    have hcont_φ : ContinuousOn (fun z : ℂ ↦ ‖bcfZeroExtend f.val ((r : ℂ) * z)‖ ^ 2) U :=
+      ((f.property.continuousOn.comp (continuous_const.mul continuous_id).continuousOn fun z hz ↦ by
         change (r : ℂ) * z ∈ ball (0 : ℂ) 1
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hr0.le]
         have hlt : ‖z‖ < 1 / r := mem_ball_zero_iff.mp hz
         exact (mul_lt_mul_of_pos_left hlt hr0).trans_eq (mul_one_div_cancel hr0.ne')).norm.pow 2)
-    have hmeas_φ : AEStronglyMeasurable (fun z : ℂ ↦ ‖bcfZeroExtend f.1 ((r : ℂ) * z)‖ ^ 2)
+    have hmeas_φ : AEStronglyMeasurable (fun z : ℂ ↦ ‖bcfZeroExtend f.val ((r : ℂ) * z)‖ ^ 2)
         (Measure.map (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ))
           (volume : Measure UnitAddCircle)) := by
       have hsupp : ∀ᵐ z ∂Measure.map (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ))
@@ -949,18 +967,18 @@ private lemma sqrt_radial_norm_sq_le_comp_add_err
           change (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) (1 / r)
           rw [mem_ball_zero_iff, Circle.norm_coe, lt_div_iff₀ hr0, one_mul]; exact hr1
       have hpiece : Measurable
-          (U.piecewise (fun z : ℂ ↦ ‖bcfZeroExtend f.1 ((r : ℂ) * z)‖ ^ 2) (fun _ ↦ 0)) :=
+          (U.piecewise (fun z : ℂ ↦ ‖bcfZeroExtend f.val ((r : ℂ) * z)‖ ^ 2) (fun _ ↦ 0)) :=
         hcont_φ.measurable_piecewise continuousOn_const isOpen_ball.measurableSet
       exact hpiece.stronglyMeasurable.aestronglyMeasurable.congr
         (hsupp.mono fun z hz ↦ Set.piecewise_eq_of_mem _ _ _ hz)
     exact integral_comp_radialBoundaryValue_eq hg_in hg0 hmeas_φ
   have hsub_comp : compHInfty (f - dr) g hg = fg - dgr := by
     apply Subtype.ext; ext z
-    change (compHInfty (f - dr) g hg).1 z = fg.1 z - dgr.1 z
+    change (compHInfty (f - dr) g hg).val z = fg.val z - dgr.val z
     simp [fg, dgr]
   have hdiff_rad : (fun t : UnitAddCircle ↦ radialBoundaryValue (f - dr) t) =ᵐ[volume]
       fun t ↦ radialBoundaryValue f t -
-        bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
+        bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := by
     filter_upwards [fatouRadialLimitProperty f, fatouRadialLimitProperty dr]
       with t ⟨Lf, hLf⟩ ⟨Ld, hLd⟩
     have hsub_L : HasRadialBoundaryLimitAt (f - dr) t (Lf - Ld) := by
@@ -1008,7 +1026,7 @@ private lemma sqrt_radial_norm_sq_le_comp_add_err
   have hdiff_int : ∫ t : UnitAddCircle, ‖radialBoundaryValue (f - dr) t‖ ^ 2 =
       ∫ t : UnitAddCircle,
         ‖radialBoundaryValue f t -
-          bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 :=
+          bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2 :=
     integral_congr_ae (hdiff_rad.mono fun t ht ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) ht)
   rw [hdiff_int] at hsub_le
   exact htri.trans (add_le_add_right (Real.sqrt_le_sqrt hsub_le) _)
@@ -1017,7 +1035,7 @@ private lemma sqrt_radial_norm_sq_le_comp_add_err
 $g(0) = 0$, then the composition $f \circ g$ is also an inner element. -/
 theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hf : IsInnerElement f) (hg_in : IsInnerElement g)
-    (hg0 : g.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
+    (hg0 : g.val ⟨0, mem_ball_self zero_lt_one⟩ = 0) :
     IsInnerElement (compHInfty f g (mapsTo_ball_of_norm_le_one_apply_zero hg_in.1 hg0)) := by
   let hg := mapsTo_ball_of_norm_le_one_apply_zero hg_in.1 hg0
   let fg := compHInfty f g hg
@@ -1029,15 +1047,16 @@ theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
       integral_nonneg fun _ ↦ sq_nonneg _
     have hlim_L : Tendsto (fun r : ℝ ↦
         Real.sqrt (∫ t : UnitAddCircle,
-          ‖bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
+          ‖bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
         (𝓝[<] (1 : ℝ)) (𝓝 1) := by
       have hint : Tendsto (fun r : ℝ ↦
-          ∫ t : UnitAddCircle, ‖bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
+          ∫ t : UnitAddCircle, ‖bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
           (𝓝[<] (1 : ℝ)) (𝓝 (∫ t : UnitAddCircle, ‖radialBoundaryValue f t‖ ^ 2)) := by
         refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ ‖f‖ ^ 2) ?_ ?_
           (integrable_const _) ?_
         · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
-          exact ((f.2.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
+          exact ((f.property.continuousOn.comp_continuous
+              (continuous_const.mul continuous_toCircle_coe)
             fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t).norm.pow 2).aestronglyMeasurable
         · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r _
           exact Eventually.of_forall fun t ↦ by
@@ -1051,19 +1070,19 @@ theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
     have hlim_err : Tendsto (fun r : ℝ ↦
         Real.sqrt (∫ t : UnitAddCircle,
           ‖radialBoundaryValue f t -
-            bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
+            bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
         (𝓝[<] (1 : ℝ)) (𝓝 0) := by
       have hint : Tendsto (fun r : ℝ ↦
           ∫ t : UnitAddCircle,
             ‖radialBoundaryValue f t -
-              bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
+              bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2)
           (𝓝[<] (1 : ℝ)) (𝓝 (∫ _ : UnitAddCircle, (0 : ℝ))) := by
         refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (2 * ‖f‖) ^ 2) ?_ ?_
           (integrable_const _) ?_
         · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
           have hc : Continuous (fun t : UnitAddCircle ↦
-              bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))) :=
-            f.2.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
+              bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))) :=
+            f.property.continuousOn.comp_continuous (continuous_const.mul continuous_toCircle_coe)
               fun t ↦ mul_toCircle_mem_ball_aux hr0.le hr1 t
           exact (((integrable_radialBoundaryValue f).aestronglyMeasurable.sub
             hc.aestronglyMeasurable).norm.pow 2)
@@ -1071,7 +1090,7 @@ theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
           exact Eventually.of_forall fun t ↦ by
             rw [Real.norm_of_nonneg (sq_nonneg _)]
             have hle : ‖radialBoundaryValue f t -
-                bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ≤ 2 * ‖f‖ :=
+                bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ≤ 2 * ‖f‖ :=
               (norm_sub_le _ _).trans (by
                 linarith [norm_radialBoundaryValue_le_norm f t, norm_bcfZeroExtend_le_norm f
                   ((r : ℂ) * (AddCircle.toCircle t : ℂ))])
@@ -1079,7 +1098,7 @@ theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
         · filter_upwards [fatouRadialLimitProperty f] with t ⟨L, hL⟩
           rw [hL.radialBoundaryValue_eq]
           have hsub : Tendsto (fun r : ℝ ↦
-              L - bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
+              L - bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))
               (𝓝[<] (1 : ℝ)) (𝓝 (L - L)) :=
             tendsto_const_nhds.sub (hasRadialBoundaryLimitAt_iff.mp hL)
           simpa using (hsub.norm).pow 2
@@ -1090,7 +1109,7 @@ theorem IsInnerElement.comp {f g : HInftyBanachAlg (ball (0 : ℂ) 1)}
           Real.sqrt (∫ t : UnitAddCircle, ‖radialBoundaryValue fg t‖ ^ 2) +
             Real.sqrt (∫ t : UnitAddCircle,
               ‖radialBoundaryValue f t -
-                bcfZeroExtend f.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
+                bcfZeroExtend f.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ^ 2))
           (𝓝[<] (1 : ℝ)) (𝓝 (Real.sqrt (∫ t : UnitAddCircle, ‖radialBoundaryValue fg t‖ ^ 2))) := by
         simpa using tendsto_const_nhds.add hlim_err
       exact le_of_tendsto_of_tendsto hlim_L hlim_R (by
@@ -1109,7 +1128,7 @@ private lemma fourierCoeff_eq_circleIntegral_half (x : TauCeti.HardySpace) (k : 
     TauCeti.hardyBasis.repr x k =
       ((2 : ℝ) ^ k : ℂ) *
         ∫ t : UnitAddCircle,
-          fourier (T := 1) (-(k : ℤ)) t •
+          AddCircle.fourier (T := 1) (-(k : ℤ)) t •
             x.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ))
           ∂AddCircle.haarAddCircle := by
   have h12_pos : (0 : ℝ) < 1 / 2 := by norm_num
@@ -1125,43 +1144,49 @@ private lemma fourierCoeff_eq_circleIntegral_half (x : TauCeti.HardySpace) (k : 
         (continuous_const.mul continuous_toCircle_coe)
         fun t ↦ mul_toCircle_mem_ball_aux h12_pos.le h12_lt t⟩
   have hsumm : Summable (fun n : ℕ ↦ (TauCeti.hardyBasis.repr x n * ((1 / 2 : ℝ) : ℂ) ^ n) •
-      fourier (T := 1) (n : ℤ)) :=
+      AddCircle.fourier (T := 1) (n : ℤ)) :=
     Summable.of_norm_bounded hsum_abs fun n ↦ by
-      rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg h12_pos.le]
+      rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+          h12_pos.le]
   have hg_eq : g = ∑' n : ℕ, (TauCeti.hardyBasis.repr x n * ((1 / 2 : ℝ) : ℂ) ^ n) •
-      fourier (T := 1) (n : ℤ) := by
-    ext t; rw [← ContinuousMap.tsum_apply hsumm t]
+      AddCircle.fourier (T := 1) (n : ℤ) := by
+    ext t; rw [tsum_apply hsumm t]
     have hdisk := (x.hasSum_diskFunction (mem_ball_zero_iff.mp
       (mul_toCircle_mem_ball_aux h12_pos.le h12_lt t))).tsum_eq
     change x.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ)) = _
     rw [← hdisk]
     refine tsum_congr fun n ↦ ?_
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+    simp only [smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
       AddCircle.toCircle_nsmul, Circle.coe_pow, TauCeti.hardyBasis_repr]; ring
   have htoLp : ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := 1)) ℂ g =
       ∑' n : ℕ, (TauCeti.hardyBasis.repr x n * ((1 / 2 : ℝ) : ℂ) ^ n) •
-        fourierBasis (T := 1) (n : ℤ) := by
+        AddCircle.fourierBasis (T := 1) (n : ℤ) := by
     rw [hg_eq, ContinuousLinearMap.map_tsum _ hsumm]
-    congr 1; funext n; simp [coe_fourierBasis]
+    congr 1; funext n; simp [AddCircle.coe_fourierBasis]
   have hsumm_L2 : Summable (fun n : ℕ ↦ (TauCeti.hardyBasis.repr x n * ((1 / 2 : ℝ) : ℂ) ^ n) •
-      fourierBasis (T := 1) (n : ℤ)) :=
+      AddCircle.fourierBasis (T := 1) (n : ℤ)) :=
     Summable.of_norm_bounded hsum_abs fun n ↦ by
-      rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (n : ℤ), mul_one, norm_mul, norm_pow,
+      rw [norm_smul, (AddCircle.fourierBasis (T :=
+          1)).orthonormal.1 (n : ℤ), mul_one, norm_mul, norm_pow,
         Complex.norm_of_nonneg h12_pos.le]
-  have hfc : ∫ t : UnitAddCircle, fourier (T := 1) (-(k : ℤ)) t • g t ∂AddCircle.haarAddCircle =
+  have hfc : ∫ t : UnitAddCircle, AddCircle.fourier (T :=
+      1) (-(k : ℤ)) t • g t ∂AddCircle.haarAddCircle =
       TauCeti.hardyBasis.repr x k * ((1 / 2 : ℝ) : ℂ) ^ k := by
-    change fourierCoeff (g : UnitAddCircle → ℂ) (k : ℤ) = _
-    rw [← fourierCoeff_toLp (T := 1) (f := g) (k : ℤ), ← fourierBasis_repr,
+    change AddCircle.fourierCoeff (g : UnitAddCircle → ℂ) (k : ℤ) = _
+    rw [← AddCircle.fourierCoeff_toLp (T := 1) (f := g) (k : ℤ), ← AddCircle.fourierBasis_repr,
       HilbertBasis.repr_apply_apply, htoLp, ← innerSL_apply_apply ℂ,
       ContinuousLinearMap.map_tsum _ hsumm_L2,
       tsum_eq_single k fun m hm ↦ by
         rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-          (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (k : ℤ) (m : ℤ)).trans
+          (orthonormal_iff_ite.mp
+            (AddCircle.fourierBasis (T := 1)).orthonormal (k : ℤ) (m : ℤ)).trans
             (ite_eq_right (by omega)), mul_zero],
       innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-      inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (k : ℤ)), mul_one]
+      inner_self_eq_one_of_norm_eq_one
+        ((AddCircle.fourierBasis (T := 1)).orthonormal.1 (k : ℤ)),
+      mul_one]
   change _ = ((2 : ℝ) ^ k : ℂ) *
-    ∫ t : UnitAddCircle, fourier (T := 1) (-(k : ℤ)) t • g t ∂AddCircle.haarAddCircle
+    ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) (-(k : ℤ)) t • g t ∂AddCircle.haarAddCircle
   rw [hfc, ← mul_assoc, mul_comm (((2 : ℝ) ^ k : ℂ)), mul_assoc]
   have hcancel : (((1 / 2 : ℝ) : ℂ) ^ k) * ((2 : ℝ) ^ k : ℂ) = 1 := by
     rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← mul_pow]; norm_num
@@ -1238,8 +1263,8 @@ $G$, then the radial boundary values $F_n^*$ converge strongly to $G^*$ in $L^2(
 theorem tendsto_integral_norm_sq_sub_of_tendstoLocallyUniformlyOn_isInnerElement
     {F : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1)} {G : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hF : ∀ n, IsInnerElement (F n)) (hG : IsInnerElement G)
-    (hlim : TendstoLocallyUniformlyOn (fun n z ↦ bcfZeroExtend (F n).1 z)
-      (bcfZeroExtend G.1) atTop (ball (0 : ℂ) 1)) :
+    (hlim : TendstoLocallyUniformlyOn (fun n z ↦ bcfZeroExtend (F n).val z)
+      (bcfZeroExtend G.val) atTop (ball (0 : ℂ) 1)) :
     Tendsto (fun n : ℕ ↦
         ∫ t : UnitAddCircle, ‖radialBoundaryValue (F n) t - radialBoundaryValue G t‖ ^ 2)
       atTop (𝓝 0) := by
@@ -1248,8 +1273,8 @@ theorem tendsto_integral_norm_sq_sub_of_tendstoLocallyUniformlyOn_isInnerElement
   have hnorm_xF : ∀ n, ‖xF n‖ = 1 :=
     fun n ↦ norm_hardySpace_eq_one_of_isInnerElement (hF n) (hxF_ae n)
   have hnorm_xG : ‖xG‖ = 1 := norm_hardySpace_eq_one_of_isInnerElement hG hxG_ae
-  have hunif_half : TendstoUniformlyOn (fun n z ↦ bcfZeroExtend (F n).1 z)
-      (bcfZeroExtend G.1) atTop (sphere (0 : ℂ) (1 / 2)) :=
+  have hunif_half : TendstoUniformlyOn (fun n z ↦ bcfZeroExtend (F n).val z)
+      (bcfZeroExtend G.val) atTop (sphere (0 : ℂ) (1 / 2)) :=
     (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).mp hlim _
       (sphere_subset_ball (by norm_num : (1 / 2 : ℝ) < 1)) (isCompact_sphere 0 (1 / 2))
   have hcoeff_lim : ∀ k : ℕ,
@@ -1263,16 +1288,16 @@ theorem tendsto_integral_norm_sq_sub_of_tendstoLocallyUniformlyOn_isInnerElement
     filter_upwards [Metric.tendstoUniformlyOn_iff.mp hunif_half ε hε] with n hn
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
     have hcont_F : Continuous (fun t : UnitAddCircle ↦
-        fourier (T := 1) (-(k : ℤ)) t •
+        AddCircle.fourier (T := 1) (-(k : ℤ)) t •
           (xF n).diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ))) :=
-      (fourier (-(k : ℤ))).continuous.smul
+      (AddCircle.fourier (-(k : ℤ))).continuous.smul
         ((xF n).analyticOnNhd_diskFunction.continuousOn.comp_continuous
           (continuous_const.mul continuous_toCircle_coe)
           fun t ↦ mul_toCircle_mem_ball_aux (by norm_num) (by norm_num) t)
     have hcont_G : Continuous (fun t : UnitAddCircle ↦
-        fourier (T := 1) (-(k : ℤ)) t •
+        AddCircle.fourier (T := 1) (-(k : ℤ)) t •
           xG.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ))) :=
-      (fourier (-(k : ℤ))).continuous.smul
+      (AddCircle.fourier (-(k : ℤ))).continuous.smul
         (xG.analyticOnNhd_diskFunction.continuousOn.comp_continuous
           (continuous_const.mul continuous_toCircle_coe)
           fun t ↦ mul_toCircle_mem_ball_aux (by norm_num) (by norm_num) t)
@@ -1280,9 +1305,9 @@ theorem tendsto_integral_norm_sq_sub_of_tendstoLocallyUniformlyOn_isInnerElement
       (hcont_F.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
       (hcont_G.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))]
     have hpt : ∀ t : UnitAddCircle,
-        ‖fourier (T := 1) (-(k : ℤ)) t •
+        ‖AddCircle.fourier (T := 1) (-(k : ℤ)) t •
             (xF n).diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ)) -
-          fourier (T := 1) (-(k : ℤ)) t •
+          AddCircle.fourier (T := 1) (-(k : ℤ)) t •
             xG.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ))‖ < ε := by
       intro t
       have hmem : ((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
@@ -1290,20 +1315,20 @@ theorem tendsto_integral_norm_sq_sub_of_tendstoLocallyUniformlyOn_isInnerElement
       have hsph : ((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ) ∈ sphere (0 : ℂ) (1 / 2) := by
         rw [mem_sphere_zero_iff_norm, norm_mul, Circle.norm_coe, mul_one,
           Complex.norm_of_nonneg (by norm_num)]
-      rw [← smul_sub, norm_smul, fourier_apply, Circle.norm_coe, one_mul,
+      rw [← smul_sub, norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul,
         hxF_disk n _ hmem, hxG_disk _ hmem, ← dist_eq_norm, dist_comm]
       exact hn _ hsph
     obtain ⟨t0, _, ht0_max⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
       (hcont_F.sub hcont_G).norm.continuousOn
     have hle_max : ‖∫ t : UnitAddCircle,
-        (fourier (T := 1) (-(k : ℤ)) t •
+        (AddCircle.fourier (T := 1) (-(k : ℤ)) t •
             (xF n).diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ)) -
-          fourier (T := 1) (-(k : ℤ)) t •
+          AddCircle.fourier (T := 1) (-(k : ℤ)) t •
             xG.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t : ℂ)))
         ∂AddCircle.haarAddCircle‖ ≤
-        ‖fourier (T := 1) (-(k : ℤ)) t0 •
+        ‖AddCircle.fourier (T := 1) (-(k : ℤ)) t0 •
             (xF n).diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t0 : ℂ)) -
-          fourier (T := 1) (-(k : ℤ)) t0 •
+          AddCircle.fourier (T := 1) (-(k : ℤ)) t0 •
             xG.diskFunction (((1 / 2 : ℝ) : ℂ) * (AddCircle.toCircle t0 : ℂ))‖ := by
       simpa using norm_integral_le_of_norm_le_const (μ := AddCircle.haarAddCircle (T := 1))
         (Eventually.of_forall fun t ↦ ht0_max (mem_univ t))
@@ -1336,8 +1361,8 @@ $G$, then the radial boundary values $F_n^*$ converge strongly to $G^*$ in $L^1(
 theorem tendsto_integral_norm_sub_of_tendstoLocallyUniformlyOn_isInnerElement
     {F : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1)} {G : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hF : ∀ n, IsInnerElement (F n)) (hG : IsInnerElement G)
-    (hlim : TendstoLocallyUniformlyOn (fun n z ↦ bcfZeroExtend (F n).1 z)
-      (bcfZeroExtend G.1) atTop (ball (0 : ℂ) 1)) :
+    (hlim : TendstoLocallyUniformlyOn (fun n z ↦ bcfZeroExtend (F n).val z)
+      (bcfZeroExtend G.val) atTop (ball (0 : ℂ) 1)) :
     Tendsto (fun n : ℕ ↦
         ∫ t : UnitAddCircle, ‖radialBoundaryValue (F n) t - radialBoundaryValue G t‖)
       atTop (𝓝 0) := by
@@ -1402,22 +1427,22 @@ theorem isInnerElement_compHInfty_hInftyCoord_self :
 `hInftyCoord ^ 2` with `hInftyCoord` yields an inner element. -/
 theorem exists_isInnerElement_comp_apply_zero :
     ∃ (f g : HInftyBanachAlg (ball (0 : ℂ) 1))
-      (hg : ∀ z : ball (0 : ℂ) 1, g.1 z ∈ ball (0 : ℂ) 1),
-      f ≠ 1 ∧ g ≠ 1 ∧ g.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0 ∧
+      (hg : ∀ z : ball (0 : ℂ) 1, g.val z ∈ ball (0 : ℂ) 1),
+      f ≠ 1 ∧ g ≠ 1 ∧ g.val ⟨0, mem_ball_self zero_lt_one⟩ = 0 ∧
         IsInnerElement (compHInfty f g hg) := by
   have hsq : IsInnerElement (hInftyCoord ^ 2) := by
     rw [sq]; exact isInnerElement_hInftyCoord.mul isInnerElement_hInftyCoord
-  have hg0 : hInftyCoord.1 ⟨0, mem_ball_self zero_lt_one⟩ = 0 := by simp
+  have hg0 : hInftyCoord.val ⟨0, mem_ball_self zero_lt_one⟩ = 0 := by simp
   refine ⟨hInftyCoord ^ 2, hInftyCoord,
     mapsTo_ball_of_norm_le_one_apply_zero isInnerElement_hInftyCoord.1 hg0,
     fun h ↦ ?_, fun h ↦ ?_, hg0, IsInnerElement.comp hsq isInnerElement_hInftyCoord hg0⟩
   · have hval := congrArg (fun u : HInftyBanachAlg (ball (0 : ℂ) 1) ↦
-      u.1 ⟨0, mem_ball_self zero_lt_one⟩) h
-    have h0 : (hInftyCoord ^ 2).1 ⟨0, mem_ball_self zero_lt_one⟩ = 0 := by
-      rw [sq]; change hInftyCoord.1 _ * hInftyCoord.1 _ = 0; simp
+      u.val ⟨0, mem_ball_self zero_lt_one⟩) h
+    have h0 : (hInftyCoord ^ 2).val ⟨0, mem_ball_self zero_lt_one⟩ = 0 := by
+      rw [sq]; change hInftyCoord.val _ * hInftyCoord.val _ = 0; simp
     rw [h0] at hval; exact zero_ne_one hval
   · have hval := congrArg (fun u : HInftyBanachAlg (ball (0 : ℂ) 1) ↦
-      u.1 ⟨0, mem_ball_self zero_lt_one⟩) h
+      u.val ⟨0, mem_ball_self zero_lt_one⟩) h
     rw [hg0] at hval; exact zero_ne_one hval
 
 /-- Negative witness: `compHInfty ((1 / 2 : ℂ) • hInftyCoord) hInftyCoord _` is not inner,

@@ -65,6 +65,11 @@ This module establishes, under standard Lean axioms alone:
   `NumberTheory.Discrepancy.not_chen_travaglini_halfSpace_l1_discrepancy_of_three_le`,
   `NumberTheory.Discrepancy.not_chen_travaglini_halfSpace_l1_discrepancy_three`,
   `NumberTheory.Discrepancy.not_chen_travaglini_halfSpace_l1_discrepancy`
+
+## References
+
+* Jonathan Niles-Weed, Jacob Shkrob, *Nearly sharp comparison results for sliced and max-sliced
+  Wasserstein distances*, arXiv:2608.13374 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,10 +377,10 @@ theorem sum_centeredGrid_inner_sq {d : ℕ} (hd : 2 ≤ d) (M : ℕ)
         (∑ j ∈ Fintype.piFinset (fun _ : Fin d ↦ IM), g (j i)) =
           ∑ p ∈ IM ×ˢ S_rest, g p.1 := by
       intro g
-      refine Finset.sum_bij (fun j _ ↦ (j i, fun k ↦ j k.1)) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun j _ ↦ (j i, fun k ↦ j k.val)) ?_ ?_ ?_ ?_
       · intro j hj
         rw [Fintype.mem_piFinset] at hj
-        exact Finset.mem_product.mpr ⟨hj i, Fintype.mem_piFinset.mpr fun k ↦ hj k.1⟩
+        exact Finset.mem_product.mpr ⟨hj i, Fintype.mem_piFinset.mpr fun k ↦ hj k.val⟩
       · intro j₁ _ j₂ _ heq
         obtain ⟨hi_eq, hrest_eq⟩ := Prod.mk.inj heq
         funext r
@@ -392,7 +397,7 @@ theorem sum_centeredGrid_inner_sq {d : ℕ} (hd : 2 ≤ d) (M : ℕ)
           · simp [hr, hq ⟨r, hr⟩]
         · ext1
           · simp
-          · funext k; simp [k.2]
+          · funext k; simp [k.property]
       · intro _ _; rfl
     have hcard_rest : (S_rest.card : ℝ) = L ^ (d - 2) * L := by
       have h1 := hbij_gen (fun _ ↦ (1 : ℝ))

@@ -5,13 +5,15 @@ public import Mathlib.NumberTheory.Chebyshev
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Truncated Explicit Formula for Chebyshev's `ψ`
@@ -675,7 +677,7 @@ private lemma norm_horizontal_explicitIntegrand_le {x T y C_hor : ℝ}
   have hlog2_gt_half : (1 / 2 : ℝ) < Real.log 2 := by
     rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
@@ -957,8 +959,7 @@ theorem exists_psi_truncated_explicit_formula :
       · linarith
   -- Apply `classicalResidueTheorem_nullHomologous`.
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hF_diff
-    (fun s _ _ ↦ meromorphicAt_explicitIntegrand hx_pos s)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
@@ -1037,7 +1038,9 @@ theorem exists_psi_truncated_explicit_formula :
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩
   have hrect_int := Complex.integral_rectBoundary hF_cont_front
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   have hright_eq : (∫ y in (-T')..T', F ((c : ℂ) + (y : ℂ) * I)) =
       ∫ t in (-T')..T', (-logDeriv riemannZeta ((c : ℂ) + (t : ℂ) * I)) *
         TauCeti.perronIntegrand x c t := by
@@ -1060,7 +1063,7 @@ theorem exists_psi_truncated_explicit_formula :
       have hres' : I_bot - I_top + I * I_right - I * I_left =
           2 * (π : ℂ) * I * (-logDeriv riemannZeta 0 + (x : ℂ) -
             ∑ ρ ∈ zetaZerosInBox 0 T', (zetaZeroOrder ρ : ℂ) * (x : ℂ) ^ ρ / ρ) := by
-        simpa only [I_bot, I_top, I_left, I_right, smul_eq_mul, ofReal_neg, ofReal_div,
+        simpa only [I_bot, I_top, I_left, I_right, ofReal_neg, ofReal_div,
           ofReal_one, ofReal_ofNat] using hres
       linear_combination hres'
     have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hI_right

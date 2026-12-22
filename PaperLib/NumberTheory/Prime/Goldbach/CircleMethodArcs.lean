@@ -48,6 +48,11 @@ on the unit interval, proved under standard Lean axioms (`propext`, `Classical.c
     major-arc approximation
     $\bigl|S(N, a/q + \beta) - \frac{\mu(q)}{\varphi(q)} \sum_{1 \le n \le N} e(n\beta)\bigr| \le
     C N (1 + N |\beta|) / (\log N)^B$ for $1 \le q \le (\log N)^A$ and $\gcd(a, q) = 1$.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -907,7 +912,7 @@ private lemma norm_majorArcPrefixError_le_of_gt_sqrt {q a n N : ℕ} {A B C_SW :
       have h9e : (9 : ℝ) ≤ Real.exp 4 := by
         calc (9 : ℝ) ≤ (2 : ℝ) ^ 4 := by norm_num
           _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ zero_le_two h1e.le 4
-          _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
       exact (Real.log_le_log (by norm_num) h9e).trans (by simpa using hlog4)
     have h9 : (9 : ℝ) ≤ (N : ℝ) := (Real.log_le_log_iff (by norm_num) hN_pos).mp hlog9
     have hsqrt3 : (3 : ℝ) = Real.sqrt 9 := by

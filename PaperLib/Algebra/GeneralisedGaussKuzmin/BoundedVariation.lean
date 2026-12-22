@@ -81,7 +81,7 @@ private noncomputable def extendIcoLocal (f : Set.Ico (0 : ℝ) 1 → ℝ) (x : 
 private lemma measurable_extendIcoLocal {f : Set.Ico (0 : ℝ) 1 → ℝ} (hf : Measurable f) :
     Measurable (extendIcoLocal f) := fun s hs ↦ by
   have himg : MeasurableSet (Subtype.val '' (f ⁻¹' s)) :=
-    (MeasurableEmbedding.subtype_coe (measurableSet_Ico (a := (0 : ℝ)) (b := 1))
+    (MeasurableEmbedding.subtypeVal (measurableSet_Ico (a := (0 : ℝ)) (b := 1))
       ).measurableSet_image.mpr (hs.preimage hf)
   by_cases h0 : (0 : ℝ) ∈ s
   · rw [show extendIcoLocal f ⁻¹' s = (Subtype.val '' (f ⁻¹' s)) ∪ (Set.Ico (0 : ℝ) 1)ᶜ by
@@ -136,8 +136,8 @@ theorem extIccGauss_of_notMem_Icc (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1)
 private lemma eVariationOn_extendIco_Ico (w : BV01) :
     eVariationOn (extendIcoLocal w) (Ico (0 : ℝ) 1) = eVariationOn w univ := by
   rw [← eVariationOn_subtype_eq (extendIcoLocal w) (Ico (0 : ℝ) 1)]
-  exact eVariationOn.congr (f := fun x : Ico01 ↦ extendIcoLocal w x.1) (g := ⇑w)
-    fun x _ ↦ by simp [extendIcoLocal, x.2]
+  exact eVariationOn.congr (f := fun x : Ico01 ↦ extendIcoLocal w x.val) (g := ⇑w)
+    fun x _ ↦ by simp [extendIcoLocal, x.property]
 
 private lemma nhdsWithin_Ico_one_eq : 𝓝[Ico (0 : ℝ) 1] (1 : ℝ) = 𝓝[<] 1 :=
   le_antisymm (nhdsWithin_mono 1 Ico_subset_Iio_self) (nhdsWithin_le_iff.mpr
@@ -452,7 +452,7 @@ private lemma gaussMeasure_Ico_branch_pos (j : ℕ) :
     0 < (Dynamics.restrictIcoMeasure gaussMeasure
       (Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)))).toReal := by
   have hm : MeasurableSet (Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)) :
-      Set Ico01) := measurableSet_Ico.preimage measurable_subtype_coe
+      Set Ico01) := measurableSet_Ico.preimage measurable_subtypeVal
   rw [Dynamics.restrictIcoMeasure_apply _ hm]
   have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
   have himg : (Subtype.val : Ico01 → ℝ) ''
@@ -535,7 +535,7 @@ private lemma sup_branch_extIccGauss_le (w : BV01) (j : ℕ) {y : ℝ}
   let ν := Dynamics.restrictIcoMeasure gaussMeasure
   have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
   let J : Set Ico01 := Subtype.val ⁻¹' Set.Ico (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))
-  have hJ_meas : MeasurableSet J := measurableSet_Ico.preimage measurable_subtype_coe
+  have hJ_meas : MeasurableSet J := measurableSet_Ico.preimage measurable_subtypeVal
   have hJ_pos : 0 < (ν J).toReal := gaussMeasure_Ico_branch_pos j
   have hbvJ : BoundedVariationOn (extIccGauss w) (Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1))) :=
     (boundedVariationOn_extIccGauss_Icc w).mono
@@ -544,7 +544,7 @@ private lemma sup_branch_extIccGauss_le (w : BV01) (j : ℕ) {y : ℝ}
       (eVariationOn (extIccGauss w) (Icc (1 / ((j : ℝ) + 2)) (1 / ((j : ℝ) + 1)))).toReal := by
     intro z hz
     have hd := hbvJ.dist_le hy (Ico_subset_Icc_self hz)
-    rw [Real.dist_eq, extIccGauss_of_mem_Ico w z.2] at hd
+    rw [Real.dist_eq, extIccGauss_of_mem_Ico w z.property] at hd
     have htri : |extIccGauss w y| ≤ |w z| + |extIccGauss w y - w z| := by
       simpa using abs_add_le (w z) (extIccGauss w y - w z)
     linarith
@@ -765,9 +765,9 @@ private lemma eVariationOn_gaussMarkovOp_extIccGauss_Icc_le (w : BV01) :
   simpa only [liminf_const] using hlim
 
 private lemma boundedVariationOn_gaussMarkovOp_Ico (w : BV01) :
-    BoundedVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.1) univ := by
+    BoundedVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.val) univ := by
   have h1 := eVariationOn_gaussMarkovOp_extIccGauss_Icc_le w
-  have hsub : eVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.1) univ ≤
+  have hsub : eVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.val) univ ≤
       eVariationOn (gaussMarkovOp (extIccGauss w)) (Icc 0 1) := by
     rw [eVariationOn_subtype_eq]; exact eVariationOn.mono _ Ico_subset_Icc_self
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hsub.trans h1)
@@ -778,37 +778,37 @@ noncomputable def gaussMarkovCLM :
     BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ →L[ℝ]
       BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ :=
   LinearMap.mkContinuous
-    { toFun := fun w ↦ ⟨fun x ↦ gaussMarkovOp (extIccGauss w) x.1,
+    { toFun := fun w ↦ ⟨fun x ↦ gaussMarkovOp (extIccGauss w) x.val,
         boundedVariationOn_gaussMarkovOp_Ico w⟩
       map_add' := fun w₁ w₂ ↦ BoundedVariationFun.ext fun x ↦ by
         simp only [BoundedVariationFun.mk_apply, BoundedVariationFun.add_apply, gaussMarkovOp_def]
         have heq : EqOn (extIccGauss (w₁ + w₂)) (extIccGauss w₁ + extIccGauss w₂) (Icc 0 1) :=
           fun y _ ↦ extIccGauss_add w₁ w₂ y
-        rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.2)]
+        rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.property)]
         exact genGaussMarkovOp_add (N := 1) le_rfl
           (fun y _ ↦ abs_extIccGauss_le_supNorm w₁ y)
-          (fun y _ ↦ abs_extIccGauss_le_supNorm w₂ y) (Ico_subset_Icc_self x.2)
+          (fun y _ ↦ abs_extIccGauss_le_supNorm w₂ y) (Ico_subset_Icc_self x.property)
       map_smul' := fun c w ↦ BoundedVariationFun.ext fun x ↦ by
         simp only [BoundedVariationFun.mk_apply, BoundedVariationFun.smul_apply, smul_eq_mul,
           RingHom.id_apply, gaussMarkovOp_def]
         have heq : EqOn (extIccGauss (c • w)) (c • extIccGauss w) (Icc 0 1) :=
           fun y _ ↦ extIccGauss_smul c w y
-        rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.2)]
-        exact genGaussMarkovOp_smul 1 c (extIccGauss w) x.1 }
+        rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.property)]
+        exact genGaussMarkovOp_smul 1 c (extIccGauss w) x.val }
     (1 + 19 / 24 + gaussMarkovLasotaYorkeConst) fun w ↦ by
       let ν := Dynamics.restrictIcoMeasure gaussMeasure
       have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
-      let g : BV01 := ⟨fun x ↦ gaussMarkovOp (extIccGauss w) x.1,
+      let g : BV01 := ⟨fun x ↦ gaussMarkovOp (extIccGauss w) x.val,
         boundedVariationOn_gaussMarkovOp_Ico w⟩
       change ‖g‖ ≤ (1 + 19 / 24 + gaussMarkovLasotaYorkeConst) * ‖w‖
       have hsup : g.supNorm ≤ w.supNorm :=
         (BoundedVariationFun.supNorm_le_iff w.supNorm_nonneg).mpr fun x ↦ by
           simpa only [Real.norm_eq_abs, g, BoundedVariationFun.mk_apply, gaussMarkovOp_def] using
             abs_genGaussMarkovOp_le (N := 1) le_rfl
-              (fun y _ ↦ abs_extIccGauss_le_supNorm w y) (Ico_subset_Icc_self x.2)
+              (fun y _ ↦ abs_extIccGauss_le_supNorm w y) (Ico_subset_Icc_self x.property)
       have hvar_sub :
           eVariationOn g univ ≤ eVariationOn (gaussMarkovOp (extIccGauss w)) (Icc 0 1) := by
-        change eVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.1) univ ≤ _
+        change eVariationOn (fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.val) univ ≤ _
         rw [eVariationOn_subtype_eq]; exact eVariationOn.mono _ Ico_subset_Icc_self
       have hIabs_nn : 0 ≤ ∫ x, |w x| ∂ν := integral_nonneg fun _ ↦ abs_nonneg _
       have hvar : g.variation ≤ (19 / 24 : ℝ) * w.variation +
@@ -829,12 +829,12 @@ noncomputable def gaussMarkovCLM :
 /-- Definitional formula for `GenContFract.gaussMarkovCLM`. -/
 theorem gaussMarkovCLM_def (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     (x : Set.Ico (0 : ℝ) 1) :
-    gaussMarkovCLM w x = gaussMarkovOp (extIccGauss w) x.1 := by rfl
+    gaussMarkovCLM w x = gaussMarkovOp (extIccGauss w) x.val := by rfl
 
 @[simp, grind =]
 theorem gaussMarkovCLM_apply (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     (x : Set.Ico (0 : ℝ) 1) :
-    gaussMarkovCLM w x = gaussMarkovOp (extIccGauss w) x.1 := by rfl
+    gaussMarkovCLM w x = gaussMarkovOp (extIccGauss w) x.val := by rfl
 
 /-- `gaussMarkovCLM` fixes the constant function `1`. -/
 theorem gaussMarkovCLM_const_one :
@@ -843,8 +843,8 @@ theorem gaussMarkovCLM_const_one :
   rw [gaussMarkovCLM_apply, BoundedVariationFun.const_apply, gaussMarkovOp_def]
   have heq : EqOn (extIccGauss (BoundedVariationFun.const 1)) (fun _ ↦ (1 : ℝ)) (Icc 0 1) :=
     fun y hy ↦ extIccGauss_const 1 hy
-  rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.2)]
-  exact genGaussMarkovOp_fun_one (N := 1) le_rfl (Ico_subset_Icc_self x.2)
+  rw [eqOn_genGaussMarkovOp (N := 1) le_rfl heq (Ico_subset_Icc_self x.property)]
+  exact genGaussMarkovOp_fun_one (N := 1) le_rfl (Ico_subset_Icc_self x.property)
 
 /-- `gaussMarkovCLM` preserves pointwise nonnegativity on `[0, 1)`. -/
 theorem gaussMarkovCLM_nonneg {w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ}
@@ -852,7 +852,7 @@ theorem gaussMarkovCLM_nonneg {w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ
   rw [gaussMarkovCLM_apply, gaussMarkovOp_def]
   have hmem := genGaussMarkovOp_mem_Icc (N := 1) le_rfl (m := 0) (M := w.supNorm)
     (fun y _ ↦ ⟨extIccGauss_nonneg hw y, (le_abs_self _).trans (abs_extIccGauss_le_supNorm w y)⟩)
-    (Ico_subset_Icc_self x.2)
+    (Ico_subset_Icc_self x.property)
   exact hmem.1
 
 /-- `gaussMarkovCLM` preserves expectation with respect to
@@ -865,13 +865,13 @@ theorem integral_gaussMarkovCLM_restrictIcoMeasure
   have hlift : Measure.map Subtype.val ν = gaussMeasure :=
     Dynamics.liftIcoMeasure_restrictIcoMeasure gaussMeasure_compl_Ico
   have hL : ∫ x, gaussMarkovCLM w x ∂ν = ∫ y, extIccGauss (gaussMarkovCLM w) y ∂gaussMeasure := by
-    rw [← hlift, integral_map measurable_subtype_coe.aemeasurable
+    rw [← hlift, integral_map measurable_subtypeVal.aemeasurable
       (by rw [hlift]; exact (measurable_extIccGauss _).aestronglyMeasurable)]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.2).symm)
+    exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.property).symm)
   have hR : ∫ x, w x ∂ν = ∫ y, extIccGauss w y ∂gaussMeasure := by
-    rw [← hlift, integral_map measurable_subtype_coe.aemeasurable
+    rw [← hlift, integral_map measurable_subtypeVal.aemeasurable
       (by rw [hlift]; exact (measurable_extIccGauss _).aestronglyMeasurable)]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.2).symm)
+    exact integral_congr_ae (ae_of_all _ fun x ↦ (extIccGauss_of_mem_Ico _ x.property).symm)
   rw [hL, hR, integral_gaussMeasure_real, integral_gaussMeasure_real,
     ← setIntegral_congr_set Ico_ae_eq_Icc]
   have heq : ∫ y in Ico (0 : ℝ) 1, extIccGauss (gaussMarkovCLM w) y * gaussDensity y =
@@ -901,7 +901,7 @@ theorem variation_gaussMarkovCLM_le (w : BoundedVariationFun (Set.Ico (0 : ℝ) 
   have hsub : eVariationOn (gaussMarkovCLM w) univ ≤
       eVariationOn (gaussMarkovOp (extIccGauss w)) (Icc 0 1) := by
     rw [eVariationOn.congr (f := ⇑(gaussMarkovCLM w))
-      (g := fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.1)
+      (g := fun x : Ico01 ↦ gaussMarkovOp (extIccGauss w) x.val)
       (fun x _ ↦ gaussMarkovCLM_apply w x), eVariationOn_subtype_eq]
     exact eVariationOn.mono _ Ico_subset_Icc_self
   rw [BoundedVariationFun.variation_def]
@@ -916,46 +916,47 @@ end LasotaYorkeAndCLM
 section Covering
 
 private lemma gaussMarkovCLM_ge_branch (d : ℕ) (hd : 1 ≤ d) {w : BV01} (hw : ∀ y, 0 ≤ w y)
-    {x : Ico01} (hx : 0 < x.1 ∨ 2 ≤ d) :
+    {x : Ico01} (hx : 0 < x.val ∨ 2 ≤ d) :
     ∃ (y : ℝ) (hy : y ∈ Set.Ico (0 : ℝ) 1),
-      y = gaussBranch (d : ℝ) x.1 ∧ 0 < y ∧
+      y = gaussBranch (d : ℝ) x.val ∧ 0 < y ∧
       (1 / (((d : ℝ) + 1) * ((d : ℝ) + 2))) * w ⟨y, hy⟩ ≤ gaussMarkovCLM w x := by
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have hdx_pos : 0 < (d : ℝ) + x.1 := by linarith [x.2.1]
-  have hy_pos : 0 < gaussBranch (d : ℝ) x.1 := by
+  have hdx_pos : 0 < (d : ℝ) + x.val := by linarith [x.property.1]
+  have hy_pos : 0 < gaussBranch (d : ℝ) x.val := by
     rw [gaussBranch_eq_inv]; exact inv_pos.mpr hdx_pos
-  have hy_lt1 : gaussBranch (d : ℝ) x.1 < 1 := by
+  have hy_lt1 : gaussBranch (d : ℝ) x.val < 1 := by
     rw [gaussBranch_eq_inv]
     refine inv_lt_one_of_one_lt₀ ?_
     rcases hx with hx0 | hd2
     · linarith
     · have hd2r : (2 : ℝ) ≤ d := by exact_mod_cast hd2
-      linarith [x.2.1]
-  have hy_mem : gaussBranch (d : ℝ) x.1 ∈ Set.Ico (0 : ℝ) 1 := ⟨hy_pos.le, hy_lt1⟩
-  refine ⟨gaussBranch (d : ℝ) x.1, hy_mem, rfl, hy_pos, ?_⟩
+      linarith [x.property.1]
+  have hy_mem : gaussBranch (d : ℝ) x.val ∈ Set.Ico (0 : ℝ) 1 := ⟨hy_pos.le, hy_lt1⟩
+  refine ⟨gaussBranch (d : ℝ) x.val, hy_mem, rfl, hy_pos, ?_⟩
   rw [gaussMarkovCLM_apply, gaussMarkovOp_apply]
   have hsum : Summable fun j : ℕ ↦
-      ((1 + x.1) / ((1 + (j : ℝ) + x.1) * (1 + (j : ℝ) + 1 + x.1))) *
-        extIccGauss w (1 / (1 + (j : ℝ) + x.1)) := by
+      ((1 + x.val) / ((1 + (j : ℝ) + x.val) * (1 + (j : ℝ) + 1 + x.val))) *
+        extIccGauss w (1 / (1 + (j : ℝ) + x.val)) := by
     simpa only [Nat.cast_one] using summable_genGaussMarkovOp_term (N := 1) le_rfl
-      (fun z _ ↦ abs_extIccGauss_le_supNorm w z) (Ico_subset_Icc_self x.2)
+      (fun z _ ↦ abs_extIccGauss_le_supNorm w z) (Ico_subset_Icc_self x.property)
   have hterm_ge := hsum.le_tsum (d - 1) fun j _ ↦
-    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.2)) (extIccGauss_nonneg hw _)
-  have hsub : 1 + ((d - 1 : ℕ) : ℝ) + x.1 = (d : ℝ) + x.1 := by
+    mul_nonneg (gaussWeight_nonneg j (Ico_subset_Icc_self x.property)) (extIccGauss_nonneg hw _)
+  have hsub : 1 + ((d - 1 : ℕ) : ℝ) + x.val = (d : ℝ) + x.val := by
     rw [Nat.cast_sub hd, Nat.cast_one]; linarith
-  have hbr : (1 : ℝ) / (1 + ((d - 1 : ℕ) : ℝ) + x.1) = gaussBranch (d : ℝ) x.1 := by
+  have hbr : (1 : ℝ) / (1 + ((d - 1 : ℕ) : ℝ) + x.val) = gaussBranch (d : ℝ) x.val := by
     rw [hsub, gaussBranch_def, genGaussBranch_def, one_div]
   have hw_ge : 1 / (((d : ℝ) + 1) * ((d : ℝ) + 2)) ≤
-      (1 + x.1) / ((1 + ((d - 1 : ℕ) : ℝ) + x.1) * (1 + ((d - 1 : ℕ) : ℝ) + 1 + x.1)) := by
+      (1 + x.val) / ((1 + ((d - 1 : ℕ) : ℝ) + x.val) * (1 + ((d - 1 : ℕ) : ℝ) + 1 + x.val)) := by
     rw [hsub]
-    have h1 : 1 + ((d - 1 : ℕ) : ℝ) + 1 + x.1 = (d : ℝ) + 1 + x.1 := by linarith
-    rw [h1, div_le_div_iff₀ (by positivity) (by nlinarith [x.2.1])]
-    have hden_le : ((d : ℝ) + x.1) * ((d : ℝ) + 1 + x.1) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) :=
-      mul_le_mul (by linarith [x.2.2]) (by linarith [x.2.2]) (by linarith [x.2.1]) (by linarith)
+    have h1 : 1 + ((d - 1 : ℕ) : ℝ) + 1 + x.val = (d : ℝ) + 1 + x.val := by linarith
+    rw [h1, div_le_div_iff₀ (by positivity) (by nlinarith [x.property.1])]
+    have hden_le : ((d : ℝ) + x.val) * ((d : ℝ) + 1 + x.val) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) :=
+      mul_le_mul (by linarith [x.property.2]) (by linarith [x.property.2])
+          (by linarith [x.property.1]) (by linarith)
     have hpos_prod : (0 : ℝ) ≤ ((d : ℝ) + 1) * ((d : ℝ) + 2) := by positivity
-    nlinarith [x.2.1, hden_le, hpos_prod]
-  have hext : extIccGauss w (1 / (1 + ((d - 1 : ℕ) : ℝ) + x.1)) =
-      w ⟨gaussBranch (d : ℝ) x.1, hy_mem⟩ := by
+    nlinarith [x.property.1, hden_le, hpos_prod]
+  have hext : extIccGauss w (1 / (1 + ((d - 1 : ℕ) : ℝ) + x.val)) =
+      w ⟨gaussBranch (d : ℝ) x.val, hy_mem⟩ := by
     rw [hbr, extIccGauss_of_mem_Ico w hy_mem]
   rw [hext] at hterm_ge
   exact (mul_le_mul_of_nonneg_right hw_ge (hw _)).trans hterm_ge
@@ -969,19 +970,19 @@ private lemma pow_gaussMarkovCLM_nonneg {w : BV01} (hw : ∀ y, 0 ≤ w y) :
 
 private lemma pow_gaussMarkovCLM_ge_cylinderParamEval :
     ∀ (n : ℕ) (a : ℕ → ℕ), (∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) →
-      ∀ (w : BV01), (∀ y, 0 ≤ w y) → ∀ (x : Ico01), (n = 0 ∨ 0 < x.1 ∨ 2 ≤ a n) →
-      ∃ hy : cylinderParamEval a n x.1 ∈ Set.Ico (0 : ℝ) 1,
+      ∀ (w : BV01), (∀ y, 0 ≤ w y) → ∀ (x : Ico01), (n = 0 ∨ 0 < x.val ∨ 2 ≤ a n) →
+      ∃ hy : cylinderParamEval a n x.val ∈ Set.Ico (0 : ℝ) 1,
         (∏ j ∈ Finset.range n, 1 / (((a (j + 1) : ℝ) + 1) * ((a (j + 1) : ℝ) + 2))) *
-          w ⟨cylinderParamEval a n x.1, hy⟩ ≤ ((gaussMarkovCLM ^ n) w) x
+          w ⟨cylinderParamEval a n x.val, hy⟩ ≤ ((gaussMarkovCLM ^ n) w) x
   | 0, a, _, w, _, x, _ => by
-    refine ⟨by simpa only [cylinderParamEval_zero] using x.2, ?_⟩
+    refine ⟨by simpa only [cylinderParamEval_zero] using x.property, ?_⟩
     simp only [Finset.prod_range_zero, one_mul, pow_zero, one_apply_eq_self,
       cylinderParamEval_zero]
     exact le_rfl
   | n + 1, a, ha, w, hw, x, hx_cond => by
     have ha_n : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j := fun j h1 h2 ↦ ha j h1 (by omega)
     have ha_last : 1 ≤ a (n + 1) := ha (n + 1) (by omega) le_rfl
-    have hx' : 0 < x.1 ∨ 2 ≤ a (n + 1) := by
+    have hx' : 0 < x.val ∨ 2 ≤ a (n + 1) := by
       rcases hx_cond with h | h | h
       · omega
       · exact Or.inl h
@@ -991,15 +992,15 @@ private lemma pow_gaussMarkovCLM_ge_cylinderParamEval :
     have ih_cond : n = 0 ∨ 0 < y1 ∨ 2 ≤ a n := Or.inr (Or.inl hy1_pos)
     obtain ⟨hy_mem, hstep_n⟩ :=
       pow_gaussMarkovCLM_ge_cylinderParamEval n a ha_n w hw ⟨y1, hy1_mem⟩ ih_cond
-    have hpos_den : 0 < (a (n + 1) : ℝ) + x.1 := by
+    have hpos_den : 0 < (a (n + 1) : ℝ) + x.val := by
       have : (1 : ℝ) ≤ a (n + 1) := by exact_mod_cast ha_last
-      linarith [x.2.1]
-    have hparam_eq : cylinderParamEval a (n + 1) x.1 = cylinderParamEval a n y1 := by
+      linarith [x.property.1]
+    have hparam_eq : cylinderParamEval a (n + 1) x.val = cylinderParamEval a n y1 := by
       rw [cylinderParamEval_succ a n hpos_den, hy1_eq]
     refine ⟨hparam_eq ▸ hy_mem, ?_⟩
     rw [pow_succ', mul_apply_eq_comp, Finset.prod_range_succ, mul_comm _ (1 / _), mul_assoc]
     have hcoeff_nn : 0 ≤ 1 / (((a (n + 1) : ℝ) + 1) * ((a (n + 1) : ℝ) + 2)) := by positivity
-    have hsub_eq : w ⟨cylinderParamEval a (n + 1) x.1, hparam_eq ▸ hy_mem⟩ =
+    have hsub_eq : w ⟨cylinderParamEval a (n + 1) x.val, hparam_eq ▸ hy_mem⟩ =
         w ⟨cylinderParamEval a n y1, hy_mem⟩ := by
       congr 1; exact Subtype.ext hparam_eq
     rw [hsub_eq]
@@ -1046,7 +1047,7 @@ theorem gaussMarkovCLM_covering_lower_bound (K : ℕ) (hK : 1 ≤ K) (a b : Fin 
     ∃ N ≥ 1, m ∣ N ∧ ∃ c₀ > 0, ∀ (j : Fin K)
       (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ),
       (∀ x, 0 ≤ w x) →
-      (∀ y : Set.Ico (0 : ℝ) 1, y.1 ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
+      (∀ y : Set.Ico (0 : ℝ) 1, y.val ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
       ∀ x, c₀ ≤ ((gaussMarkovCLM ^ N) w) x := by
   have hex : ∀ j : Fin K, ∃ (d : ℕ → ℕ) (n₀ : ℕ), 1 ≤ n₀ ∧ (∀ k, 1 ≤ k → 1 ≤ d k) ∧
       closedCylinder d n₀ ⊆ Set.Ioo (a j) (b j) := fun j ↦
@@ -1078,21 +1079,21 @@ theorem gaussMarkovCLM_covering_lower_bound (K : ℕ) (hK : 1 ≤ K) (a b : Fin 
   have hcj : ∀ k, 1 ≤ k → k ≤ N → 1 ≤ c j k := fun k hk _ ↦ hc_pos j k hk
   obtain ⟨hy_mem, hpow_ge⟩ := pow_gaussMarkovCLM_ge_cylinderParamEval N (c j) hcj w hw x
     (Or.inr (Or.inr (by rw [hc_last j])))
-  have hy_closed : cylinderParamEval (c j) N x.1 ∈ closedCylinder (c j) N := by
+  have hy_closed : cylinderParamEval (c j) N x.val ∈ closedCylinder (c j) N := by
     rw [closedCylinder_eq_image hcj]
-    exact ⟨x.1, Ico_subset_Icc_self x.2, rfl⟩
+    exact ⟨x.val, Ico_subset_Icc_self x.property, rfl⟩
   have hclosed_sub : closedCylinder (c j) N ⊆ Set.Ioo (a j) (b j) := by
     refine (closedCylinder_mono_subset (hn₀_lt_N j).le hcj).trans ?_
     have hcongr : closedCylinder (c j) (n₀ j) = closedCylinder (d j) (n₀ j) :=
       closedCylinder_congr fun k _ hk2 ↦ by simp [c, hk2]
     rw [hcongr]
     exact hsub j
-  have hy_Ioo : cylinderParamEval (c j) N x.1 ∈ Set.Ioo (a j) (b j) := hclosed_sub hy_closed
-  have hquarter : (1 : ℝ) / 4 ≤ w ⟨cylinderParamEval (c j) N x.1, hy_mem⟩ := hge _ hy_Ioo
+  have hy_Ioo : cylinderParamEval (c j) N x.val ∈ Set.Ioo (a j) (b j) := hclosed_sub hy_closed
+  have hquarter : (1 : ℝ) / 4 ≤ w ⟨cylinderParamEval (c j) N x.val, hy_mem⟩ := hge _ hy_Ioo
   calc (1 / 4) * pmin ≤ (1 / 4) * p j :=
         mul_le_mul_of_nonneg_left (Finset.inf'_le _ (Finset.mem_univ j)) (by norm_num)
     _ = p j * (1 / 4) := by ring
-    _ ≤ p j * w ⟨cylinderParamEval (c j) N x.1, hy_mem⟩ :=
+    _ ≤ p j * w ⟨cylinderParamEval (c j) N x.val, hy_mem⟩ :=
         mul_le_mul_of_nonneg_left hquarter (hp_pos j).le
     _ ≤ ((gaussMarkovCLM ^ N) w) x := hpow_ge
 
@@ -1117,7 +1118,7 @@ theorem gaussMarkovCLM_spectral_gap :
   have : IsProbabilityMeasure ν := isProbabilityMeasure_restrictIco_gauss
   have hν_atom : ∀ y : Ico01, ν {y} = 0 := fun y ↦ by
     rw [Dynamics.restrictIcoMeasure_apply _ (measurableSet_singleton y), Set.image_singleton]
-    exact gaussMeasure_singleton y.1
+    exact gaussMeasure_singleton y.val
   have hLY : ∃ m ≥ 1, ∃ ρ ∈ Set.Ico (0 : ℝ) 1, ∃ B ≥ 0,
       ∀ w, ((gaussMarkovCLM ^ m) w).variation ≤ ρ * w.variation + B * ∫ x, |w x| ∂ν :=
     ⟨1, le_rfl, 19 / 24, ⟨by norm_num, by norm_num⟩, gaussMarkovLasotaYorkeConst,
@@ -1240,9 +1241,9 @@ private lemma integral_extIccGauss_eq_restrictIco (w : BV01) :
   have hlift : Measure.map Subtype.val (Dynamics.restrictIcoMeasure gaussMeasure) = gaussMeasure :=
     Dynamics.liftIcoMeasure_restrictIcoMeasure gaussMeasure_compl_Ico
   conv_lhs => rw [← hlift]
-  rw [integral_map measurable_subtype_coe.aemeasurable
+  rw [integral_map measurable_subtypeVal.aemeasurable
     (by rw [hlift]; exact (measurable_extIccGauss w).aestronglyMeasurable)]
-  exact integral_congr_ae (ae_of_all _ fun y ↦ extIccGauss_of_mem_Ico w y.2)
+  exact integral_congr_ae (ae_of_all _ fun y ↦ extIccGauss_of_mem_Ico w y.property)
 
 private lemma measurePreserving_gaussMap_self :
     MeasurePreserving (gaussMap : ℝ → ℝ) gaussMeasure gaussMeasure := by
@@ -1395,28 +1396,29 @@ theorem exists_abs_integral_comp_iterate_gaussMap_mul_sub_le_of_boundedVariation
             ∫ x, |g x| ∂gaussMeasure := by
   obtain ⟨C, hC, θ, hθ, hbv⟩ := exists_abs_integral_comp_iterate_gaussMap_mul_sub_le_bv
   refine ⟨C, hC, θ, hθ, fun {f g} hf hg n ↦ ?_⟩
-  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ f x.1) univ := by
+  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ f x.val) univ := by
     rw [BoundedVariationOn, eVariationOn_subtype_eq]
     exact ne_top_of_le_ne_top hf (eVariationOn.mono f Ico_subset_Icc_self)
-  let w : BV01 := ⟨fun x : Ico01 ↦ f x.1, hbv_Ico⟩
+  let w : BV01 := ⟨fun x : Ico01 ↦ f x.val, hbv_Ico⟩
   have hae_f : f =ᵐ[gaussMeasure] extIccGauss w := by
     filter_upwards [ae_iff.mpr gaussMeasure_compl_Ico] with x hx
     rw [extIccGauss_of_mem_Ico w hx]; rfl
-  have hbdd_abs : BddAbove (Set.range fun x : Set.Icc (0 : ℝ) 1 ↦ |f x.1|) := by
+  have hbdd_abs : BddAbove (Set.range fun x : Set.Icc (0 : ℝ) 1 ↦ |f x.val|) := by
     refine ⟨|f 0| + (eVariationOn f (Icc 0 1)).toReal, ?_⟩
     rintro _ ⟨x, rfl⟩
-    have hd := hf.dist_le x.2 ⟨le_rfl, zero_le_one⟩
+    have hd := hf.dist_le x.property ⟨le_rfl, zero_le_one⟩
     rw [Real.dist_eq] at hd
-    have htri : |f x.1| ≤ |f 0| + |f x.1 - f 0| := by simpa using abs_add_le (f 0) (f x.1 - f 0)
+    have htri : |f x.val| ≤ |f 0| + |f x.val - f 0| := by
+        simpa using abs_add_le (f 0) (f x.val - f 0)
     linarith
   have hsup_le : w.supNorm ≤ ⨆ x : Set.Icc (0 : ℝ) 1, |f x| :=
     (w.supNorm_le_iff (le_ciSup_of_le hbdd_abs ⟨0, ⟨le_rfl, zero_le_one⟩⟩ (abs_nonneg _))).mpr
       fun x ↦ by
         rw [Real.norm_eq_abs]
-        exact le_ciSup hbdd_abs ⟨x.1, Ico_subset_Icc_self x.2⟩
+        exact le_ciSup hbdd_abs ⟨x.val, Ico_subset_Icc_self x.property⟩
   have hvar_le : w.variation ≤ (eVariationOn f (Icc 0 1)).toReal := by
     rw [BoundedVariationFun.variation_def]
-    change (eVariationOn (fun x : Ico01 ↦ f x.1) univ).toReal ≤ _
+    change (eVariationOn (fun x : Ico01 ↦ f x.val) univ).toReal ≤ _
     rw [eVariationOn_subtype_eq]
     exact ENNReal.toReal_mono hf (eVariationOn.mono f Ico_subset_Icc_self)
   have hnorm_le : ‖w‖ ≤ (⨆ x : Set.Icc (0 : ℝ) 1, |f x|) + (eVariationOn f (Icc 0 1)).toReal := by

@@ -61,6 +61,11 @@ voor Wiskunde* (3) **20** (1972), 54–67:
 - `Order.exists_isBoundedSymmetricChain_and_not_fin_two_three`,
   `Order.exists_isBoundedSymmetricChainDecomp_and_not_fin_two_three`,
   `Order.exists_odd_not_even_boundedSymmetricChainDecomp`.
+
+## References
+
+* Yaël Dillies, Matthew Johnson, Aleksandra Kowalska, *A Generalisation of Sperner's Theorem
+  Using Weighted Chains*, arXiv:2509.26493 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

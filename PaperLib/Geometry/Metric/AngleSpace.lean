@@ -62,6 +62,11 @@ angle-space inscribed square problem:
   `Metric.AngleSpace.ofInnerProductSpace`, `Metric.isEuclidean_ofInnerProductSpace`,
   `Metric.isEuclideanCompatibleMetric_ofInnerProductSpace`, `Metric.unitCircleAngleSpace`,
   `Metric.inscribedSquare_unitCircleAngleSpace`, `Metric.InscribedSquareAngleConjecture`.
+
+## References
+
+* Luis Felipe Prieto-Martínez, *A solution to two old problems by Menger concerning angle
+  spaces*, arXiv:2011.12152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -903,12 +908,12 @@ def AngleSpace.subtype {W : Type*} (S : AngleSpace W) (s : Set W) : AngleSpace s
 /-- Betweenness equivalence for `Metric.AngleSpace.subtype`. -/
 @[simp, grind =]
 theorem AngleSpace.subtype_between {W : Type*} (S : AngleSpace W) (s : Set W) (a b c : s) :
-    (S.subtype s).between a b c ↔ S.between a.1 b.1 c.1 := Iff.rfl
+    (S.subtype s).between a b c ↔ S.between a.val b.val c.val := Iff.rfl
 
 /-- Angle evaluation formula for `Metric.AngleSpace.subtype`. -/
 @[simp, grind =]
 theorem AngleSpace.subtype_angle {W : Type*} (S : AngleSpace W) (s : Set W) (a b c : s) :
-    (S.subtype s).angle a b c = S.angle a.1 b.1 c.1 := by
+    (S.subtype s).angle a b c = S.angle a.val b.val c.val := by
   unfold AngleSpace.subtype; simp
 
 end AngleSpaces
@@ -1027,38 +1032,38 @@ private lemma not_strictBetween_unitSphere
     (b c d : Metric.sphere (0 : E) 1) :
     ¬ StrictBetween b c d := by
   rintro ⟨hbc, hcd, hbd, hd⟩
-  have hb1 : ‖b.1‖ = 1 := mem_sphere_zero_iff_norm.mp b.2
-  have hc1 : ‖c.1‖ = 1 := mem_sphere_zero_iff_norm.mp c.2
-  have hd1 : ‖d.1‖ = 1 := mem_sphere_zero_iff_norm.mp d.2
-  have hbc' : b.1 ≠ c.1 := Subtype.coe_ne_coe.mpr hbc
-  have hcd' : c.1 ≠ d.1 := Subtype.coe_ne_coe.mpr hcd
-  have hbd' : b.1 ≠ d.1 := Subtype.coe_ne_coe.mpr hbd
-  have hd' : dist b.1 c.1 + dist c.1 d.1 = dist b.1 d.1 := hd
-  have hpi : comparisonAngle c.1 b.1 d.1 = Real.pi :=
+  have hb1 : ‖b.val‖ = 1 := mem_sphere_zero_iff_norm.mp b.property
+  have hc1 : ‖c.val‖ = 1 := mem_sphere_zero_iff_norm.mp c.property
+  have hd1 : ‖d.val‖ = 1 := mem_sphere_zero_iff_norm.mp d.property
+  have hbc' : b.val ≠ c.val := Subtype.coe_ne_coe.mpr hbc
+  have hcd' : c.val ≠ d.val := Subtype.coe_ne_coe.mpr hcd
+  have hbd' : b.val ≠ d.val := Subtype.coe_ne_coe.mpr hbd
+  have hd' : dist b.val c.val + dist c.val d.val = dist b.val d.val := hd
+  have hpi : comparisonAngle c.val b.val d.val = Real.pi :=
     (comparisonAngle_eq_pi_iff hbc' hcd'.symm).mpr hd'.symm
   rw [comparisonAngle_eq_innerProduct_angle, InnerProductGeometry.angle_eq_pi_iff] at hpi
   obtain ⟨_, r, hr, hrel⟩ := hpi
-  have hlin : (1 - r) • c.1 = d.1 - r • b.1 := by
-    calc (1 - r) • c.1 = 1 • c.1 - r • c.1 := sub_smul 1 r c.1
-      _ = d.1 - (d.1 - c.1) - r • c.1 := by rw [one_smul, sub_sub_cancel]
-      _ = d.1 - r • (b.1 - c.1) - r • c.1 := by rw [hrel]
-      _ = d.1 - r • b.1 := by rw [smul_sub]; abel
-  have hsq1 : ‖(1 - r) • c.1‖ ^ 2 = (1 - r) ^ 2 := by
+  have hlin : (1 - r) • c.val = d.val - r • b.val := by
+    calc (1 - r) • c.val = 1 • c.val - r • c.val := sub_smul 1 r c.val
+      _ = d.val - (d.val - c.val) - r • c.val := by rw [one_smul, sub_sub_cancel]
+      _ = d.val - r • (b.val - c.val) - r • c.val := by rw [hrel]
+      _ = d.val - r • b.val := by rw [smul_sub]; abel
+  have hsq1 : ‖(1 - r) • c.val‖ ^ 2 = (1 - r) ^ 2 := by
     rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, hc1, one_pow, mul_one]
-  have hsq2 : ‖d.1 - r • b.1‖ ^ 2 = 1 - 2 * r * ⟪d.1, b.1⟫ + r ^ 2 := by
+  have hsq2 : ‖d.val - r • b.val‖ ^ 2 = 1 - 2 * r * ⟪d.val, b.val⟫ + r ^ 2 := by
     rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
       hd1, hb1]
     ring
   rw [hlin, hsq2] at hsq1
-  have hinner : ⟪d.1, b.1⟫ = 1 := by
-    have : 2 * r * (⟪d.1, b.1⟫ - 1) = 0 := by linarith
+  have hinner : ⟪d.val, b.val⟫ = 1 := by
+    have : 2 * r * (⟪d.val, b.val⟫ - 1) = 0 := by linarith
     rcases mul_eq_zero.mp this with h2r | h1
     · linarith
     · linarith
-  have hdiff_sq : ‖d.1 - b.1‖ ^ 2 = 0 := by
+  have hdiff_sq : ‖d.val - b.val‖ ^ 2 = 0 := by
     rw [norm_sub_sq_real, hd1, hb1, hinner]
     ring
-  have hdiff0 : d.1 - b.1 = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hdiff_sq)
+  have hdiff0 : d.val - b.val = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hdiff_sq)
   exact hbd' (sub_eq_zero.mp hdiff0).symm
 
 /-- Canonical angle space on the Euclidean unit circle

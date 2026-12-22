@@ -2,6 +2,9 @@ module
 
 public import PaperLib.Analysis.Fourier.FejerRiesz.LaurentToeplitz
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+
 /-!
 # Classical Outer Complex Fejér–Riesz Factorization and Hardy Range Density
 
@@ -27,9 +30,13 @@ the unilateral-shift counterexample demonstrating sharpness of the disc nonvanis
   $d = \mathrm{laurentNatDegree}(p)$ satisfying $\overline{q}\,q = p$.
 - `PaperLib.LaurentPolynomial.exists_outer_fejerRiesz_of_coeff_eq_zero`,
   `PaperLib.LaurentPolynomial.exists_toLaurent_star_mul_self`,
+  `PaperLib.LaurentPolynomial.laurentNatDegree_star_toLaurent_mul_self_le`,
+  `PaperLib.LaurentPolynomial.exists_outer_unitCircle_zero_factorization`,
   `PaperLib.LaurentPolynomial.scalar_fejerRiesz_tfae`: bounded-degree spectral factorization on
-  $[-n, n]$ and the four-way equivalence (`List.TFAE`) between unit-circle nonnegativity, bilateral
-  Laurent positivity, Toeplitz positivity, and Hermitian-square factorization $\overline{q}\,q = p$.
+  $[-n, n]$, unit-circle zero factorization into sine powers times a closed-disc-nonvanishing
+  outer factor, and the four-way equivalence (`List.TFAE`) between unit-circle nonnegativity,
+  bilateral Laurent positivity, Toeplitz positivity, and Hermitian-square factorization
+  $\overline{q}\,q = p$.
 - `PaperLib.LaurentPolynomial.scalarToeplitzSeqOp_toLaurent_mul`,
   `PaperLib.LaurentPolynomial.coe_toeplitz_toLaurent_apply`,
   `PaperLib.LaurentPolynomial.range_toeplitz_toLaurent_eq`,
@@ -41,6 +48,11 @@ the unilateral-shift counterexample demonstrating sharpness of the disc nonvanis
   `PaperLib.LaurentPolynomial.not_denseRange_scalarToeplitzSeqOp_X`,
   `PaperLib.LaurentPolynomial.not_denseRange_toeplitz_X`: sharpness of disc nonvanishing via
   $q(X) = X$.
+
+## References
+
+* Yurii Savchuk, Konrad Schmüdgen, *A noncommutative version of the Fejér-Riesz theorem*,
+  arXiv:0908.3805 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -180,42 +192,6 @@ open _root_.LaurentPolynomial
 
 section FejerRieszProofHelpers
 
-private lemma coeff_T_mul (n : ℤ) (p : ℂ[T;T⁻¹]) (m : ℤ) :
-    (T n * p).coeff m = p.coeff (m - n) := by
-  induction p using _root_.LaurentPolynomial.induction_on' with
-  | add p₁ p₂ h₁ h₂ =>
-    rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
-      Finsupp.coe_add, Pi.add_apply, Pi.add_apply, h₁, h₂]
-  | C_mul_T k c =>
-    have hmul : T n * (C c * T k) = C c * T (n + k) := by
-      rw [mul_left_comm, ← T_add, add_comm]
-    rw [hmul, ← single_eq_C_mul_T, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    by_cases h : n + k = m
-    · rw [ite_eq_left h, ite_eq_left (by omega)]
-    · rw [ite_eq_right h, ite_eq_right (by omega)]
-
-private lemma coeff_toLaurent_of_neg {q : ℂ[X]} {k : ℤ} (hk : k < 0) :
-    q.toLaurent.coeff k = 0 := by
-  rw [← Finsupp.notMem_support_iff, support_coeff_toLaurent]
-  intro hmem
-  rcases Finset.mem_map.mp hmem with ⟨n, _, hnk⟩
-  change (n : ℤ) = k at hnk
-  omega
-
-private lemma coeff_toLaurent_natCast (q : ℂ[X]) (n : ℕ) :
-    q.toLaurent.coeff (n : ℤ) = q.coeff n := by
-  induction q using _root_.Polynomial.induction_on' with
-  | add q₁ q₂ h₁ h₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-      _root_.Polynomial.coeff_add, h₁, h₂]
-  | monomial k c =>
-    rw [_root_.Polynomial.toLaurent_C_mul_T, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, _root_.Polynomial.coeff_monomial]
-    by_cases h : k = n
-    · subst h; simp
-    · simp [h]
-
 private def conjRev (d : ℕ) (q : ℂ[X]) : ℂ[X] :=
   ∑ k ∈ Finset.range (d + 1),
     _root_.Polynomial.C (star (q.coeff (d - k))) * _root_.Polynomial.X ^ k
@@ -239,7 +215,7 @@ private lemma coeff_conjRev_gt {d k : ℕ} (hk : d < k) (q : ℂ[X]) :
 private lemma toLaurent_conjRev {d : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ d) :
     (conjRev d q).toLaurent = T (d : ℤ) * star q.toLaurent := by
   ext m
-  rw [coeff_T_mul, coeff_star]
+  rw [T_mul, coeff_mul_T, coeff_star]
   by_cases hm0 : 0 ≤ m
   · lift m to ℕ using hm0
     rw [coeff_toLaurent_natCast]
@@ -247,9 +223,9 @@ private lemma toLaurent_conjRev {d : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ d) 
     · have hsub : -((m : ℤ) - (d : ℤ)) = ((d - m : ℕ) : ℤ) := by omega
       rw [coeff_conjRev_le hmd, hsub, coeff_toLaurent_natCast]
     · have hlt : -((m : ℤ) - (d : ℤ)) < 0 := by omega
-      rw [coeff_conjRev_gt (not_le.mp hmd), coeff_toLaurent_of_neg hlt, star_zero]
+      rw [coeff_conjRev_gt (not_le.mp hmd), coeff_toLaurent_eq_zero_of_neg _ hlt, star_zero]
   · have hm_neg : m < 0 := lt_of_not_ge hm0
-    rw [coeff_toLaurent_of_neg hm_neg]
+    rw [coeff_toLaurent_eq_zero_of_neg _ hm_neg]
     have hpos : 0 ≤ -((m : ℤ) - (d : ℤ)) := by omega
     set r : ℕ := (-((m : ℤ) - (d : ℤ))).toNat
     have hr_eq : -((m : ℤ) - (d : ℤ)) = (r : ℤ) := (Int.toNat_of_nonneg hpos).symm
@@ -312,7 +288,7 @@ private lemma toLaurent_shiftLaurentToPoly {d : ℕ} {p : ℂ[T;T⁻¹]}
     (hp : laurentNatDegree p ≤ d) :
     (shiftLaurentToPoly d p).toLaurent = T (d : ℤ) * p := by
   ext m
-  rw [coeff_T_mul]
+  rw [T_mul, coeff_mul_T]
   by_cases hm0 : 0 ≤ m
   · lift m to ℕ using hm0
     rw [coeff_toLaurent_natCast]
@@ -320,7 +296,7 @@ private lemma toLaurent_shiftLaurentToPoly {d : ℕ} {p : ℂ[T;T⁻¹]}
     · exact coeff_shiftLaurentToPoly_le hmd p
     · rw [coeff_shiftLaurentToPoly_gt (not_le.mp hmd)]
       exact (laurentNatDegree_le_iff.mp hp _ (by omega)).symm
-  · rw [coeff_toLaurent_of_neg (lt_of_not_ge hm0)]
+  · rw [coeff_toLaurent_eq_zero_of_neg _ (lt_of_not_ge hm0)]
     exact (laurentNatDegree_le_iff.mp hp _ (by omega)).symm
 
 private lemma eval_shiftLaurentToPoly_ne_zero {d : ℕ} {p : ℂ[T;T⁻¹]}
@@ -368,7 +344,7 @@ private lemma deriv_shiftLaurentToPoly_eq_zero_of_norm_eq_one {d : ℕ} {p : ℂ
   have hg_eq : ∀ θ : ℝ, g θ = unitCircleEval p (Complex.exp (θ * Complex.I)) := fun θ ↦ by
     dsimp only [g]
     rw [eval_shiftLaurentToPoly_ne_zero hp (Complex.exp_ne_zero _),
-      ← Complex.exp_nat_mul (θ * Complex.I) d, ← mul_assoc, ← Complex.exp_add]
+      ← Complex.exp_natCast_mul d (θ * Complex.I), ← mul_assoc, ← Complex.exp_add]
     have hsum : -(d : ℂ) * θ * Complex.I + (d : ℂ) * (θ * Complex.I) = 0 := by ring
     rw [hsum, Complex.exp_zero, one_mul]
   have hg_real : ∀ θ : ℝ, g θ = (f θ : ℂ) := fun θ ↦ by
@@ -398,7 +374,8 @@ private lemma deriv_shiftLaurentToPoly_eq_zero_of_norm_eq_one {d : ℕ} {p : ℂ
       convert (hofR.mul_const Complex.I).cexp using 1
       ring
     have hd2 : HasDerivAt (fun θ : ℝ ↦ R.eval (Complex.exp ((θ : ℂ) * Complex.I))) h2' θ₀ := by
-      have hscomp := (R.hasDerivAt (Complex.exp ((θ₀ : ℂ) * Complex.I))).scomp θ₀ hexp
+      have hscomp :=
+        (_root_.Polynomial.hasDerivAt R (Complex.exp ((θ₀ : ℂ) * Complex.I))).scomp θ₀ hexp
       have hval :
           (Complex.I * Complex.exp ((θ₀ : ℂ) * Complex.I)) •
               R.derivative.eval (Complex.exp ((θ₀ : ℂ) * Complex.I)) = h2' := by
@@ -586,14 +563,14 @@ private lemma exists_laurent_step_of_root_pair (m : ℕ) {p : ℂ[T;T⁻¹]}
   have hp₁_ne : p₁ ≠ 0 := fun h ↦ hp0 (by rw [hp_fac, h, mul_zero])
   have hp₁_deg : laurentNatDegree p₁ = m := by
     refine le_antisymm (laurentNatDegree_le_iff.mpr fun k hk ↦ ?_) ?_
-    · dsimp [p₁]; rw [coeff_T_mul, sub_neg_eq_add]
+    · dsimp [p₁]; rw [T_mul, coeff_mul_T, sub_neg_eq_add]
       by_cases hneg : k + (m : ℤ) < 0
-      · exact coeff_toLaurent_of_neg hneg
+      · exact coeff_toLaurent_eq_zero_of_neg _ hneg
       · have hgt : 2 * m < (k + (m : ℤ)).toNat := by omega
         rw [(Int.toNat_of_nonneg (not_lt.mp hneg)).symm, coeff_toLaurent_natCast]
         exact _root_.Polynomial.coeff_eq_zero_of_natDegree_lt (hS₁_deg ▸ hgt)
     · have hcoeff_m : p₁.coeff (m : ℤ) ≠ 0 := by
-        dsimp [p₁]; rw [coeff_T_mul, sub_neg_eq_add,
+        dsimp [p₁]; rw [T_mul, coeff_mul_T, sub_neg_eq_add,
           show (m : ℤ) + (m : ℤ) = ((2 * m : ℕ) : ℤ) by omega,
           coeff_toLaurent_natCast, ← hS₁_deg]
         exact _root_.Polynomial.leadingCoeff_ne_zero.mpr hS₁_ne
@@ -628,7 +605,7 @@ private lemma unitCircleEval_nonneg_of_star_linear_mul {α : ℂ} (hα_ne : α �
         fun θ : ℝ ↦ ∑ k ∈ p₁.coeff.support,
           Complex.exp ((k : ℂ) * ((θ : ℂ) * Complex.I)) * p₁.coeff k := by
       ext θ; rw [unitCircleEval_def, Finsupp.sum]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_eq_mul, ← Complex.exp_int_mul]
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_eq_mul, ← Complex.exp_intCast_mul]
     rw [hfn]; fun_prop
   intro z hz
   by_cases hfz : f.eval z ≠ 0
@@ -908,6 +885,299 @@ theorem exists_toLaurent_star_mul_self {p : ℂ[T;T⁻¹]} {n : ℕ}
       exists_outer_fejerRiesz_of_coeff_eq_zero hsupp hp0 hpos
     exact ⟨q, hq_deg, hq_fac, hq_im, hq_re.le, fun _ ↦ ⟨hq_nz, hq_re⟩⟩
 
+/-- Every analytic polynomial `q : ℂ[X]` produces a Hermitian square
+`star q.toLaurent * q.toLaurent` of symmetric Laurent degree at most `q.natDegree`. -/
+theorem laurentNatDegree_star_toLaurent_mul_self_le (q : ℂ[X]) :
+    laurentNatDegree (star q.toLaurent * q.toLaurent) ≤ q.natDegree := by
+  rw [laurentNatDegree_le_iff]
+  intro k hk
+  set d : ℕ := q.natDegree
+  have hrev_deg : (conjRev d q).natDegree ≤ d :=
+    _root_.Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun _ hj ↦ coeff_conjRev_gt hj q
+  have hprod_deg : (conjRev d q * q).natDegree ≤ 2 * d :=
+    _root_.Polynomial.natDegree_mul_le.trans (by omega)
+  have hfac : star q.toLaurent * q.toLaurent = T (-(d : ℤ)) * (conjRev d q * q).toLaurent := by
+    rw [map_mul, toLaurent_conjRev (le_refl d), mul_assoc, ← mul_assoc (T (-(d : ℤ))),
+      ← T_add, neg_add_cancel, T_zero, one_mul]
+  rw [hfac, T_mul, coeff_mul_T, sub_neg_eq_add]
+  by_cases hneg : k + (d : ℤ) < 0
+  · exact coeff_toLaurent_eq_zero_of_neg _ hneg
+  · have hpos : 0 ≤ k + (d : ℤ) := not_lt.mp hneg
+    have hgt : 2 * d < (k + (d : ℤ)).toNat := by omega
+    rw [← Int.toNat_of_nonneg hpos, coeff_toLaurent_natCast]
+    exact _root_.Polynomial.coeff_eq_zero_of_natDegree_lt (hprod_deg.trans_lt hgt)
+
+private noncomputable def unitAngle (α : ℂ) : ℝ :=
+  if 0 ≤ Complex.arg α then Complex.arg α else Complex.arg α + 2 * Real.pi
+
+private lemma unitAngle_mem_Ico (α : ℂ) : unitAngle α ∈ Set.Ico (0 : ℝ) (2 * Real.pi) := by
+  simp only [unitAngle, Set.mem_Ico]
+  split_ifs with h
+  · exact ⟨h, lt_of_le_of_lt (Complex.arg_le_pi α) (by linarith [Real.pi_pos])⟩
+  · push Not at h
+    exact ⟨by linarith [Complex.neg_pi_lt_arg α], by linarith⟩
+
+private lemma exp_I_mul_unitAngle {α : ℂ} (hα : ‖α‖ = 1) :
+    Complex.exp (Complex.I * (unitAngle α : ℂ)) = α := by
+  have hbase : Complex.exp (Complex.I * (Complex.arg α : ℂ)) = α := by
+    have hnorm_arg := Complex.norm_mul_exp_arg_mul_I α
+    rw [hα, Complex.ofReal_one, one_mul, mul_comm] at hnorm_arg
+    exact hnorm_arg
+  simp only [unitAngle]
+  split_ifs with h
+  · exact hbase
+  · conv_rhs => rw [← hbase]
+    have harg : Complex.I * ((Complex.arg α + 2 * Real.pi : ℝ) : ℂ) =
+        Complex.I * (Complex.arg α : ℂ) + (1 : ℤ) * (2 * Real.pi * Complex.I) := by
+      push_cast; ring
+    rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+private lemma exp_I_mul_eq_iff_of_mem_Ico {t₁ t₂ : ℝ}
+    (ht₁ : t₁ ∈ Set.Ico (0 : ℝ) (2 * Real.pi))
+    (ht₂ : t₂ ∈ Set.Ico (0 : ℝ) (2 * Real.pi)) :
+    Complex.exp (Complex.I * (t₁ : ℂ)) = Complex.exp (Complex.I * (t₂ : ℂ)) ↔ t₁ = t₂ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  have hexp : Complex.exp (((t₁ : ℝ) : ℂ) * Complex.I) =
+      Complex.exp (((t₂ : ℝ) : ℂ) * Complex.I) := by
+    simpa [mul_comm Complex.I] using h
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp
+  have hk_real : t₁ = t₂ + (k : ℝ) * (2 * Real.pi) := by
+    have h1 := congr_arg Complex.im hk
+    have him_left : (((t₁ : ℝ) : ℂ) * Complex.I).im = t₁ := by simp [Complex.mul_im]
+    have him_right : (((t₂ : ℝ) : ℂ) * Complex.I +
+        (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)).im = t₂ + (k : ℝ) * (2 * Real.pi) := by
+      simp [Complex.mul_im]
+    rwa [him_left, him_right] at h1
+  have hk0 : k = 0 := by
+    by_contra hkne
+    rcases lt_or_gt_of_ne hkne with hkneg | hkpos
+    · have hk_le : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hkneg
+      nlinarith [ht₁.1, ht₂.2, Real.pi_pos]
+    · have hk_ge : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hkpos
+      nlinarith [ht₁.2, ht₂.1, Real.pi_pos]
+  subst hk0
+  simpa using hk_real
+
+private lemma norm_exp_I_mul_sub_exp_I_mul_sq (t θ : ℝ) :
+    ‖Complex.exp (Complex.I * (t : ℂ)) - Complex.exp (Complex.I * (θ : ℂ))‖ ^ 2 =
+      (2 * Real.sin ((t - θ) / 2)) ^ 2 := by
+  have h1 : Complex.I * (t : ℂ) = (t : ℂ) * Complex.I := mul_comm _ _
+  have h2 : Complex.I * (θ : ℂ) = (θ : ℂ) * Complex.I := mul_comm _ _
+  rw [h1, h2, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp only [Complex.sub_re, Complex.sub_im, Complex.exp_ofReal_mul_I_re,
+    Complex.exp_ofReal_mul_I_im]
+  have hcos : Real.cos (t - θ) = Real.cos t * Real.cos θ + Real.sin t * Real.sin θ :=
+    Real.cos_sub t θ
+  have hsin_sq : 2 * Real.sin ((t - θ) / 2) ^ 2 = 1 - Real.cos (t - θ) := by
+    have h := Real.cos_two_mul ((t - θ) / 2)
+    rw [show 2 * ((t - θ) / 2) = t - θ by ring, Real.cos_sq'] at h
+    linarith
+  nlinarith [Real.sin_sq_add_cos_sq t, Real.sin_sq_add_cos_sq θ]
+
+private lemma sum_toFinset_replicate_count (s : Multiset ℂ) :
+    ∑ a ∈ s.toFinset, Multiset.replicate (s.count a) a = s := by
+  ext x
+  rw [Multiset.count_sum']
+  simp only [Multiset.count_replicate, Finset.sum_ite_eq', Multiset.mem_toFinset]
+  split_ifs with hx
+  · rfl
+  · exact (Multiset.count_eq_zero.mpr hx).symm
+
+private lemma split_unitCircle_roots :
+    ∀ (d : ℕ) (q : ℂ[X]), q ≠ 0 → q.natDegree = d →
+      ∃ (U : Multiset ℂ) (q₁ : ℂ[X]),
+        (∀ α ∈ U, ‖α‖ = 1) ∧
+        q₁ ≠ 0 ∧
+        (∀ z : ℂ, ‖z‖ = 1 → q₁.eval z ≠ 0) ∧
+        q₁.natDegree + U.card = q.natDegree ∧
+        q = (U.map (fun α ↦ _root_.Polynomial.X - _root_.Polynomial.C α)).prod * q₁
+  | 0, q, hq0, hdeg => by
+      refine ⟨0, q, fun _ h ↦ absurd h (Multiset.notMem_zero _), hq0, fun z _ ↦ ?_, by simp, ?_⟩
+      · have hqC : q = _root_.Polynomial.C (q.coeff 0) :=
+          _root_.Polynomial.eq_C_of_natDegree_eq_zero hdeg
+        have hc0 : q.coeff 0 ≠ 0 := fun h ↦ hq0 (by rw [hqC, h, map_zero])
+        rw [hqC, _root_.Polynomial.eval_C]
+        exact hc0
+      · simp
+  | m + 1, q, hq0, hdeg => by
+      by_cases hnz : ∀ z : ℂ, ‖z‖ = 1 → q.eval z ≠ 0
+      · exact ⟨0, q, fun _ h ↦ absurd h (Multiset.notMem_zero _), hq0, hnz, by simp, by simp⟩
+      · push Not at hnz
+        obtain ⟨α, hα_norm, hα_root⟩ := hnz
+        obtain ⟨q', hq'⟩ := _root_.Polynomial.dvd_iff_isRoot.mpr hα_root
+        have hq'_ne : q' ≠ 0 := right_ne_zero_of_mul (hq' ▸ hq0)
+        have hq'_deg : q'.natDegree = m := by
+          have hnd : q.natDegree = 1 + q'.natDegree := by
+            rw [hq', _root_.Polynomial.natDegree_mul
+              (_root_.Polynomial.X_sub_C_ne_zero α) hq'_ne,
+              _root_.Polynomial.natDegree_X_sub_C]
+          omega
+        obtain ⟨U', q₁, hU'_norm, hq₁_ne, hq₁_nz, hdeg_sum, hfac⟩ :=
+          split_unitCircle_roots m q' hq'_ne hq'_deg
+        refine ⟨α ::ₘ U', q₁, fun w hw ↦ ?_, hq₁_ne, hq₁_nz, ?_, ?_⟩
+        · rcases Multiset.mem_cons.mp hw with rfl | hw'
+          · exact hα_norm
+          · exact hU'_norm w hw'
+        · rw [Multiset.card_cons]
+          omega
+        · rw [Multiset.map_cons, Multiset.prod_cons, mul_assoc, ← hfac, ← hq']
+
+/-- **Outer Unit-Circle Zero Factorization**: every complex Laurent polynomial `p : ℂ[T;T⁻¹]`
+supported in `[-N, N]`, nonnegative on the unit circle, and strictly positive at some unit-circle
+point factors at `z = exp (i t)` into even sine powers at its ordered unit-circle zeros
+`0 ≤ θ 0 < ... < θ (r - 1) < 2 * π` (with multiplicities `ν j ≥ 1`, `∑ j, ν j ≤ N`) times
+`|q₀(exp (i t))| ^ 2` for an outer polynomial `q₀ : ℂ[X]` of degree at most `N - ∑ j, ν j` that
+is nonvanishing on `{z : ℂ | ‖z‖ ≤ 1}` and strictly positive at `0`. -/
+theorem exists_outer_unitCircle_zero_factorization {p : ℂ[T;T⁻¹]} {N : ℕ}
+    (hsupp : ∀ k : ℤ, (N : ℤ) < |k| → p.coeff k = 0)
+    (hnonneg : ∀ z : ℂ, ‖z‖ = 1 → (unitCircleEval p z).im = 0 ∧ 0 ≤ (unitCircleEval p z).re)
+    (hpos : ∃ z : ℂ, ‖z‖ = 1 ∧ 0 < (unitCircleEval p z).re) :
+    ∃ (r : ℕ) (θ : Fin r → ℝ) (ν : Fin r → ℕ) (q₀ : ℂ[X]),
+      StrictMono θ ∧
+      (∀ j, θ j ∈ Set.Ico (0 : ℝ) (2 * Real.pi)) ∧
+      (∀ j, 1 ≤ ν j) ∧
+      ∃ (_hM : ∑ j, ν j ≤ N),
+        q₀.natDegree ≤ N - ∑ j, ν j ∧
+        (∀ z : ℂ, ‖z‖ ≤ 1 → q₀.eval z ≠ 0) ∧
+        (q₀.eval 0).im = 0 ∧ 0 < (q₀.eval 0).re ∧
+        ∀ t : ℝ,
+          (unitCircleEval p (Complex.exp (Complex.I * (t : ℂ)))).re =
+            (∏ j : Fin r, (2 * Real.sin ((t - θ j) / 2)) ^ (2 * ν j)) *
+              ‖q₀.eval (Complex.exp (Complex.I * (t : ℂ)))‖ ^ 2 := by
+  classical
+  have hp0 : p ≠ 0 := by
+    obtain ⟨z₁, _, hz₁⟩ := hpos
+    intro h0
+    rw [h0, unitCircleEval_zero, Complex.zero_re] at hz₁
+    exact lt_irrefl _ hz₁
+  obtain ⟨q, hq_deg, hq_fac, hq_nz, _, hq0_re⟩ :=
+    exists_outer_fejerRiesz_of_coeff_eq_zero hsupp hp0 hnonneg
+  have hq_ne : q ≠ 0 := fun h0 ↦ by simp [h0] at hq0_re
+  obtain ⟨U, q₁, hU_norm, _, hq₁_nz_circle, hdeg_sum, hq_split⟩ :=
+    split_unitCircle_roots q.natDegree q hq_ne rfl
+  have hq₁_nz_closed : ∀ z : ℂ, ‖z‖ ≤ 1 → q₁.eval z ≠ 0 := by
+    intro z hz
+    rcases lt_or_eq_of_le hz with hlt | heq
+    · intro hz0
+      apply hq_nz z hlt
+      rw [hq_split, _root_.Polynomial.eval_mul, hz0, mul_zero]
+    · exact hq₁_nz_circle z heq
+  have hc₀_ne : q₁.eval 0 ≠ 0 := hq₁_nz_closed 0 (by simp)
+  have hnorm_c₀_pos : 0 < ‖q₁.eval 0‖ := norm_pos_iff.mpr hc₀_ne
+  let u : ℂ := star (q₁.eval 0) / (‖q₁.eval 0‖ : ℂ)
+  have hu_norm : ‖u‖ = 1 := by
+    dsimp only [u]
+    rw [norm_div, norm_star, Complex.norm_real, Real.norm_of_nonneg hnorm_c₀_pos.le,
+      div_self hnorm_c₀_pos.ne']
+  have hu_ne : u ≠ 0 := norm_ne_zero_iff.mp (by rw [hu_norm]; exact one_ne_zero)
+  let q₀ : ℂ[X] := _root_.Polynomial.C u * q₁
+  have hq₀_deg_eq : q₀.natDegree = q₁.natDegree := _root_.Polynomial.natDegree_C_mul hu_ne
+  have hq₀_nz : ∀ z : ℂ, ‖z‖ ≤ 1 → q₀.eval z ≠ 0 := by
+    intro z hz
+    dsimp only [q₀]
+    rw [_root_.Polynomial.eval_mul, _root_.Polynomial.eval_C]
+    exact mul_ne_zero hu_ne (hq₁_nz_closed z hz)
+  have hq₀_zero : q₀.eval 0 = (‖q₁.eval 0‖ : ℂ) := by
+    dsimp only [q₀, u]
+    rw [_root_.Polynomial.eval_mul, _root_.Polynomial.eval_C, div_mul_eq_mul_div,
+      RCLike.star_def, Complex.conj_mul', ← Complex.ofReal_pow, sq, Complex.ofReal_mul,
+      mul_div_cancel_right₀ _ (Complex.ofReal_ne_zero.mpr hnorm_c₀_pos.ne')]
+  let A : Finset ℝ := U.toFinset.image unitAngle
+  let r : ℕ := A.card
+  let θIso : Fin r ≃o A := A.orderIsoOfFin rfl
+  let θ : Fin r → ℝ := fun j ↦ (θIso j : ℝ)
+  let ν : Fin r → ℕ := fun j ↦ U.count (Complex.exp (Complex.I * (θ j : ℂ)))
+  have hθ_mono : StrictMono θ := fun a b hab ↦ θIso.strictMono hab
+  have hθ_mem_A : ∀ j : Fin r, θ j ∈ A := fun j ↦ (θIso j).property
+  have hθ_Ico : ∀ j : Fin r, θ j ∈ Set.Ico (0 : ℝ) (2 * Real.pi) := by
+    intro j
+    obtain ⟨α, _, hα_eq⟩ := Finset.mem_image.mp (hθ_mem_A j)
+    rw [← hα_eq]
+    exact unitAngle_mem_Ico α
+  have hθ_inj : Function.Injective (fun j : Fin r ↦ Complex.exp (Complex.I * (θ j : ℂ))) := by
+    intro j₁ j₂ h
+    apply θIso.injective
+    apply Subtype.ext
+    exact (exp_I_mul_eq_iff_of_mem_Ico (hθ_Ico j₁) (hθ_Ico j₂)).mp h
+  have hθ_mem_U : ∀ j : Fin r, Complex.exp (Complex.I * (θ j : ℂ)) ∈ U.toFinset := by
+    intro j
+    obtain ⟨α, hα, hα_eq⟩ := Finset.mem_image.mp (hθ_mem_A j)
+    have hα_norm : ‖α‖ = 1 := hU_norm α (Multiset.mem_toFinset.mp hα)
+    rw [show θ j = unitAngle α from hα_eq.symm, exp_I_mul_unitAngle hα_norm]
+    exact hα
+  have hunit_bij : ∀ α ∈ U.toFinset,
+      ∃! j : Fin r, Complex.exp (Complex.I * (θ j : ℂ)) = α := by
+    intro α hα
+    have hα_norm : ‖α‖ = 1 := hU_norm α (Multiset.mem_toFinset.mp hα)
+    have hα_A : unitAngle α ∈ A := Finset.mem_image_of_mem unitAngle hα
+    let j : Fin r := θIso.symm ⟨unitAngle α, hα_A⟩
+    have hj_val : θ j = unitAngle α :=
+      congr_arg Subtype.val (θIso.apply_symm_apply ⟨unitAngle α, hα_A⟩)
+    have hj_exp : Complex.exp (Complex.I * (θ j : ℂ)) = α := by
+      rw [hj_val]
+      exact exp_I_mul_unitAngle hα_norm
+    refine ⟨j, hj_exp, fun j' hj' ↦ hθ_inj (hj'.trans hj_exp.symm)⟩
+  have hsum_ν : ∑ j : Fin r, ν j = U.card := by
+    have h1 : ∑ j : Fin r, ν j = ∑ α ∈ U.toFinset, U.count α := by
+      refine Finset.sum_bij (s := Finset.univ) (t := U.toFinset)
+        (fun j _ ↦ Complex.exp (Complex.I * (θ j : ℂ)))
+        (fun j _ ↦ hθ_mem_U j) (fun _ _ _ _ h ↦ hθ_inj h) ?_ (fun _ _ ↦ rfl)
+      intro α hα
+      obtain ⟨j, hj, _⟩ := hunit_bij α hα
+      exact ⟨j, Finset.mem_univ j, hj⟩
+    have hcard_eq : ∑ α ∈ U.toFinset, U.count α = U.card := by
+      simpa only [Multiset.card_sum, Multiset.card_replicate] using
+        congr_arg Multiset.card (sum_toFinset_replicate_count U)
+    rw [h1, hcard_eq]
+  have hν_pos : ∀ j : Fin r, 1 ≤ ν j := fun j ↦
+    Multiset.one_le_count_iff_mem.mpr (Multiset.mem_toFinset.mp (hθ_mem_U j))
+  have hM_le : ∑ j : Fin r, ν j ≤ N := by omega
+  have hq₀_deg : q₀.natDegree ≤ N - ∑ j : Fin r, ν j := by omega
+  have hU_eq : U =
+      ∑ j : Fin r, Multiset.replicate (ν j) (Complex.exp (Complex.I * (θ j : ℂ))) := by
+    rw [← sum_toFinset_replicate_count U]
+    symm
+    refine Finset.sum_bij (s := Finset.univ) (t := U.toFinset)
+      (fun j _ ↦ Complex.exp (Complex.I * (θ j : ℂ)))
+      (fun j _ ↦ hθ_mem_U j) (fun _ _ _ _ h ↦ hθ_inj h) ?_ (fun _ _ ↦ rfl)
+    intro α hα
+    obtain ⟨j, hj, _⟩ := hunit_bij α hα
+    exact ⟨j, Finset.mem_univ j, hj⟩
+  refine ⟨r, θ, ν, q₀, hθ_mono, hθ_Ico, hν_pos, hM_le, hq₀_deg, hq₀_nz, ?_, ?_, ?_⟩
+  · rw [hq₀_zero, Complex.ofReal_im]
+  · rw [hq₀_zero, Complex.ofReal_re]
+    exact hnorm_c₀_pos
+  · intro t
+    set w : ℂ := Complex.exp (Complex.I * (t : ℂ))
+    have hw_norm : ‖w‖ = 1 := by
+      rw [show w = Complex.exp ((t : ℂ) * Complex.I) by simp [w, mul_comm]]
+      exact Complex.norm_exp_ofReal_mul_I t
+    have hp_re : (unitCircleEval p w).re = ‖q.eval w‖ ^ 2 := by
+      have hev := congrArg (fun x : ℂ[T;T⁻¹] ↦ (unitCircleEval x w).re) hq_fac
+      rw [unitCircleEval_star_mul_self hw_norm, unitCircleEval_toLaurent, RCLike.star_def,
+        Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re] at hev
+      exact hev.symm
+    have hq₁_norm : ‖q₁.eval w‖ = ‖q₀.eval w‖ := by
+      dsimp only [q₀]
+      rw [_root_.Polynomial.eval_mul, _root_.Polynomial.eval_C, norm_mul, hu_norm, one_mul]
+    have hU_norm_sq :
+        ‖(U.map (fun α ↦ _root_.Polynomial.X - _root_.Polynomial.C α)).prod.eval w‖ ^ 2 =
+          ∏ j : Fin r, (2 * Real.sin ((t - θ j) / 2)) ^ (2 * ν j) := by
+      have hmap_sum : ∀ (s : Finset (Fin r)) (f : Fin r → Multiset ℂ) (g : ℂ → ℂ[X]),
+          (∑ j ∈ s, f j).map g = ∑ j ∈ s, (f j).map g := by
+        intro s f g
+        induction s using Finset.induction_on with
+        | empty => simp
+        | insert a s ha ih => simp [Finset.sum_insert ha, ih]
+      rw [hU_eq, hmap_sum, Multiset.prod_sum, _root_.Polynomial.eval_prod, norm_prod,
+        ← Finset.prod_pow]
+      refine Finset.prod_congr rfl fun j _ ↦ ?_
+      simp only [Multiset.map_replicate, Multiset.prod_replicate, _root_.Polynomial.eval_pow,
+        _root_.Polynomial.eval_sub, _root_.Polynomial.eval_X, _root_.Polynomial.eval_C,
+        norm_pow, ← pow_mul, w]
+      rw [mul_comm (ν j) 2, pow_mul, norm_exp_I_mul_sub_exp_I_mul_sq, ← pow_mul]
+    rw [hp_re, hq_split, _root_.Polynomial.eval_mul, norm_mul, mul_pow, hU_norm_sq, hq₁_norm]
+
 /-- **Four-way scalar Fejér–Riesz positivity and factorization equivalence (`List.TFAE`)**:
 1. `(unitCircleEval p z).im = 0 ∧ 0 ≤ (unitCircleEval p z).re` for all `‖z‖ = 1`;
 2. `0 ≤ scalarLaurentSeqRep p` on `ℓ²(ℤ, ℂ)`;
@@ -946,7 +1216,7 @@ theorem scalarToeplitzSeqOp_toLaurent_mul (q₁ q₂ : ℂ[X]) :
       scalarToeplitzSeqOp q₁.toLaurent ∘L scalarToeplitzSeqOp q₂.toLaurent := by
   rw [map_mul]
   exact (scalarToeplitzSeqOp_comp_of_coeff_neg_eq_zero q₁.toLaurent fun _ hk ↦
-    coeff_toLaurent_of_neg hk).symm
+    coeff_toLaurent_eq_zero_of_neg q₂ hk).symm
 
 /-- `TauCeti.toeplitz (laurentToCircleLinf p)` has dense range in `TauCeti.HardySpace` if and
 only if `scalarToeplitzSeqOp p` has dense range in `lp (fun _ : ℕ ↦ ℂ) 2`. -/
@@ -1013,17 +1283,17 @@ theorem range_toeplitz_toLaurent_eq (q : ℂ[X]) :
     exact ⟨f, Subtype.ext ((coe_toeplitz_toLaurent_apply q f).trans hf.symm)⟩
 
 private lemma denseRange_unilateralShift_sub_smul {r : ℂ} (hr : 1 ≤ ‖r‖) :
-    DenseRange ⇑(lp.unilateralShift -
+    DenseRange ⇑(CStarAlgebra.shiftOp ℂ -
       r • (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2)) := by
-  set A : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := lp.unilateralShift - r • 1
+  set A : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := CStarAlgebra.shiftOp ℂ - r • 1
   have hrange : Set.range ⇑A = (A.range : Set (lp (fun _ : ℕ ↦ ℂ) 2)) := rfl
   rw [DenseRange, hrange, Submodule.dense_iff_topologicalClosure_eq_top,
     Submodule.topologicalClosure_eq_top_iff, A.orthogonal_range, Submodule.eq_bot_iff]
   intro ξ hξ
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hξ
-  have hadj : A† = lp.unilateralLeftShift - star r • 1 := by
-    rw [← ContinuousLinearMap.star_eq_adjoint, show A = lp.unilateralShift - r • 1 from rfl,
-      star_sub, lp.star_unilateralShift, star_smul, star_one]
+  have hadj : A† = CStarAlgebra.shiftAdjOp ℂ - star r • 1 := by
+    rw [← ContinuousLinearMap.star_eq_adjoint, show A = CStarAlgebra.shiftOp ℂ - r • 1 from rfl,
+      star_sub, CStarAlgebra.star_shiftOp, star_smul, star_one]
   rw [hadj, sub_apply, smul_apply, one_apply_eq_self, sub_eq_zero] at hξ
   have hrec : ∀ n : ℕ, ξ n = (star r) ^ n * ξ 0 := by
     intro n
@@ -1031,7 +1301,7 @@ private lemma denseRange_unilateralShift_sub_smul {r : ℂ} (hr : 1 ≤ ‖r‖)
     | zero => simp
     | succ n ih =>
       have hn : ξ (n + 1) = star r * ξ n := by
-        simpa [lp.coeFn_smul, smul_eq_mul] using
+        simpa [CStarAlgebra.shiftAdjOp_apply, FunLike.coe_smul, smul_eq_mul] using
           congrArg (fun g : lp (fun _ : ℕ ↦ ℂ) 2 ↦ g n) hξ
       rw [hn, ih, pow_succ', mul_assoc]
   have hle : ∀ n : ℕ, ‖ξ 0‖ * ‖ξ 0‖ ≤ ‖⟪ξ n, ξ n⟫_ℂ‖ := fun n ↦ by
@@ -1088,14 +1358,14 @@ private lemma denseRange_scalarToeplitzSeqOp_of_natDegree :
       have hd₁ := denseRange_scalarToeplitzSeqOp_of_natDegree m hq₁_deg hq₁_nz
       have hlin_op :
           scalarToeplitzSeqOp (_root_.Polynomial.X - _root_.Polynomial.C r).toLaurent =
-            lp.unilateralShift - r • 1 := by
+            CStarAlgebra.shiftOp ℂ - r • 1 := by
         have hX : (_root_.Polynomial.X : ℂ[X]).toLaurent = T (1 : ℤ) := by simp
         rw [map_sub, hX, _root_.Polynomial.toLaurent_C, map_sub,
           show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, scalarToeplitzSeqOp_T_natCast 1, pow_one,
           scalarToeplitzSeqOp_C]
       rw [hq_fac, scalarToeplitzSeqOp_toLaurent_mul, hlin_op]
       exact (denseRange_unilateralShift_sub_smul hr_ge).comp hd₁
-        (lp.unilateralShift - r • 1).continuous
+        (CStarAlgebra.shiftOp ℂ - r • 1).continuous
 
 /-- **Dense range of zero-free disc polynomial Toeplitz operators on `ℓ²(ℕ, ℂ)`**: if `q : ℂ[X]`
 satisfies `q.eval z ≠ 0` for every `z : ℂ` with `‖z‖ < 1`, then `scalarToeplitzSeqOp q.toLaurent`
@@ -1127,21 +1397,23 @@ theorem star_toLaurent_X_mul_self :
 `scalarToeplitzSeqOp X.toLaurent` is the unilateral right shift and does not have dense range. -/
 theorem not_denseRange_scalarToeplitzSeqOp_X :
     ¬ DenseRange (scalarToeplitzSeqOp (_root_.Polynomial.X : ℂ[X]).toLaurent) := by
-  have hX : scalarToeplitzSeqOp (_root_.Polynomial.X : ℂ[X]).toLaurent = lp.unilateralShift := by
+  have hX :
+      scalarToeplitzSeqOp (_root_.Polynomial.X : ℂ[X]).toLaurent = CStarAlgebra.shiftOp ℂ := by
     have hT : (_root_.Polynomial.X : ℂ[X]).toLaurent = T ((1 : ℕ) : ℤ) := by simp
     rw [hT, scalarToeplitzSeqOp_T_natCast 1, pow_one]
   have hrange :
-      Set.range ⇑lp.unilateralShift =
-        (lp.unilateralShift.range : Set (lp (fun _ : ℕ ↦ ℂ) 2)) :=
+      Set.range ⇑(CStarAlgebra.shiftOp ℂ) =
+        ((CStarAlgebra.shiftOp ℂ).range : Set (lp (fun _ : ℕ ↦ ℂ) 2)) :=
     rfl
   rw [hX, DenseRange, hrange,
     Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    lp.unilateralShift.orthogonal_range, lp.adjoint_unilateralShift]
+    (CStarAlgebra.shiftOp ℂ).orthogonal_range, ← ContinuousLinearMap.star_eq_adjoint,
+    CStarAlgebra.star_shiftOp]
   intro hbot
-  have he0_ker : lp.single 2 (0 : ℕ) (1 : ℂ) ∈ lp.unilateralLeftShift.ker := by
+  have he0_ker : lp.single 2 (0 : ℕ) (1 : ℂ) ∈ (CStarAlgebra.shiftAdjOp ℂ).ker := by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     ext n
-    rw [lp.unilateralLeftShift_apply, lp.coeFn_single, Pi.single_eq_of_ne (Nat.succ_ne_zero n)]
+    rw [CStarAlgebra.shiftAdjOp_apply, lp.coeFn_single, Pi.single_eq_of_ne (Nat.succ_ne_zero n)]
     rfl
   rw [hbot, Submodule.mem_bot] at he0_ker
   exact one_ne_zero (α := ℂ)

@@ -3,7 +3,7 @@ module
 public import PaperLib.Dynamics.Flow.IsochronousAveraging.ParametricFlow
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Isochronous Averaging: Hadamard Desingularization and Malkin's Bifurcation Theorem
@@ -43,6 +43,11 @@ first-order isochronous averaging bifurcation theorem on Banach spaces:
   first-order isochronous averaging bifurcation theorem on Banach spaces.
 - `PaperLib.Dynamics.exists_isOpen_fullDimensionalAveraging`: full-dimensional specialization of
   Malkin's isochronous averaging bifurcation theorem on unsplit Banach spaces.
+
+## References
+
+* Clara Cufí-Cabré, Jaume Llibre, *Limit cycles of linear vector fields on $(\mathbb{S}^2)^m
+  \times \mathbb{R}^n$*, arXiv:2207.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

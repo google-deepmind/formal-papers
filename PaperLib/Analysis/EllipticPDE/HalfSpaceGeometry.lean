@@ -5,12 +5,15 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Half-space geometry, singular-derivative Hölder bound, and coercive maximum principle
@@ -456,8 +459,8 @@ theorem le_div_of_neg_le_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_halfSpace
       ext z; simp [ψ]
     rw [hψ_eq, sum_mul_fderiv_fderiv_add_fderiv_add_smul contDiffAt_const
       (contDiff_norm_sq ℝ).contDiffAt, sum_mul_fderiv_fderiv_add_fderiv_norm_sq]
-    simp only [fderiv_fun_const, fderiv_zero, Pi.zero_apply, _root_.zero_apply, mul_zero,
-      Finset.sum_const_zero, zero_add, one_mul]
+    simp only [fderiv_fun_const, _root_.zero_apply, mul_zero, Finset.sum_const_zero, zero_add,
+      one_mul]
     have htr : (a y).trace ≤ |T| := (ha_tr y hy).trans (le_abs_self T)
     have hin : ⟪y, b y⟫ ≤ β * ‖y‖ := by
       calc ⟪y, b y⟫ ≤ ‖y‖ * ‖b y‖ := real_inner_le_norm y (b y)

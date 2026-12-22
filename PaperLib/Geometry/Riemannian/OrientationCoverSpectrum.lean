@@ -54,6 +54,12 @@ and removes the orientability hypothesis from the Lichnerowicz first-eigenvalue 
   `TauCeti.Manifold.laplaceEigenvalue_one_ge_of_ricciTensor_ge`,
   `TauCeti.Manifold.lichnerowicz_firstLaplaceEigenvalue_unoriented`.
 * `TauCeti.Manifold.unitSphereTwo_orientationCover_witness`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -450,7 +456,7 @@ theorem measure_map_orientationCoverProj_riemannianVolume :
       rw [riemannianVolume_apply_of_subset hS₁_chart, riemannianVolume_apply_of_subset hB_chart,
         ← hprojS₁, chartRiemannianVolume_image_of_inner_mfderiv hS₁_meas
           (hproj_inj.mono inter_subset_left) hS₁_chart (fun w hw ↦ hw.1.2)
-          (fun w _ ↦ hloc.inner_mfderiv w)]
+          (fun w _ ↦ hloc.inner_mfderiv w) rfl]
     have hvol_S₂ : riemannianVolume I W S₂ = riemannianVolume I M B := by
       rw [hS₂_eq_pre, hdeck_mp.measure_preimage hS₁_meas.nullMeasurableSet, hvol_S₁]
     rw [hpre_eq, measure_union hS_disj hS₂_meas, hvol_S₁, hvol_S₂,
@@ -566,7 +572,7 @@ private lemma exists_disjoint_smooth_bumps [Nonempty M] (hdim : 0 < Module.finra
   have hv_norm : ‖v‖ = 1 := norm_smul_inv_norm hv₀
   let h : ℝ := r / ((k : ℝ) + 2)
   have hh_pos : 0 < h := div_pos hr_pos (by positivity)
-  let c : Fin (k + 1) → E := fun i ↦ e x₀ + (((i.1 : ℝ) + 1 / 2) * h) • v
+  let c : Fin (k + 1) → E := fun i ↦ e x₀ + (((i.val : ℝ) + 1 / 2) * h) • v
   let b : ∀ i : Fin (k + 1), ContDiffBump (c i) := fun i ↦
     { rIn := h / 4
       rOut := h / 3
@@ -574,13 +580,13 @@ private lemma exists_disjoint_smooth_bumps [Nonempty M] (hdim : 0 < Module.finra
       rIn_lt_rOut := by linarith }
   have hsupp_sub : ∀ i, tsupport (b i) ⊆ e.target := fun i z hz ↦ by
     rw [(b i).tsupport_eq, Metric.mem_closedBall] at hz
-    have hci_dist : dist (c i) (e x₀) = ((i.1 : ℝ) + 1 / 2) * h := by
+    have hci_dist : dist (c i) (e x₀) = ((i.val : ℝ) + 1 / 2) * h := by
       rw [dist_eq_norm, add_sub_cancel_left, norm_smul, hv_norm, mul_one, Real.norm_of_nonneg]
       positivity
-    have hi_le : (i.1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp i.2
+    have hi_le : (i.val : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.lt_succ_iff.mp i.isLt
     have hbd : dist z (e x₀) < r := by
       calc dist z (e x₀) ≤ dist z (c i) + dist (c i) (e x₀) := dist_triangle z (c i) (e x₀)
-        _ ≤ h / 3 + ((i.1 : ℝ) + 1 / 2) * h := add_le_add hz hci_dist.le
+        _ ≤ h / 3 + ((i.val : ℝ) + 1 / 2) * h := add_le_add hz hci_dist.le
         _ ≤ ((k : ℝ) + 5 / 6) * h := by nlinarith
         _ < ((k : ℝ) + 2) * h := by nlinarith
         _ = r := by dsimp [h]; field_simp
@@ -617,25 +623,25 @@ private lemma exists_disjoint_smooth_bumps [Nonempty M] (hdim : 0 < Module.finra
     have hci_src : e.symm (c j) ∈ e.source := e.map_target (hci_tgt j)
     have hnot : c j ∉ tsupport (b i) := by
       rw [(b i).tsupport_eq, Metric.mem_closedBall]
-      have hdiff : c j - c i = (((j.1 : ℝ) - (i.1 : ℝ)) * h) • v := by
+      have hdiff : c j - c i = (((j.val : ℝ) - (i.val : ℝ)) * h) • v := by
         dsimp only [c]
         rw [add_sub_add_left_eq_sub, ← sub_smul]
         congr 1
         ring
-      have hdist : dist (c j) (c i) = |(j.1 : ℝ) - (i.1 : ℝ)| * h := by
+      have hdist : dist (c j) (c i) = |(j.val : ℝ) - (i.val : ℝ)| * h := by
         rw [dist_eq_norm, hdiff, norm_smul, hv_norm, mul_one, Real.norm_eq_abs,
           abs_mul, abs_of_pos hh_pos]
-      have hne_val : (j.1 : ℝ) ≠ (i.1 : ℝ) := by
+      have hne_val : (j.val : ℝ) ≠ (i.val : ℝ) := by
         intro hEq
-        have hnat : j.1 = i.1 := Nat.cast_injective hEq
+        have hnat : j.val = i.val := Nat.cast_injective hEq
         exact hij (Fin.ext hnat).symm
-      have habs_ge : 1 ≤ |(j.1 : ℝ) - (i.1 : ℝ)| := by
+      have habs_ge : 1 ≤ |(j.val : ℝ) - (i.val : ℝ)| := by
         rcases lt_or_gt_of_ne hne_val with hlt | hgt
-        · have : (j.1 : ℕ) + 1 ≤ i.1 := by exact_mod_cast hlt
-          have : (j.1 : ℝ) + 1 ≤ (i.1 : ℝ) := by exact_mod_cast this
+        · have : (j.val : ℕ) + 1 ≤ i.val := by exact_mod_cast hlt
+          have : (j.val : ℝ) + 1 ≤ (i.val : ℝ) := by exact_mod_cast this
           rw [abs_of_neg (by linarith)]; linarith
-        · have : (i.1 : ℕ) + 1 ≤ j.1 := by exact_mod_cast hgt
-          have : (i.1 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast this
+        · have : (i.val : ℕ) + 1 ≤ j.val := by exact_mod_cast hgt
+          have : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast this
           rw [abs_of_pos (by linarith)]; linarith
       rw [hdist]
       dsimp only [b]

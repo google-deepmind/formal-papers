@@ -44,6 +44,11 @@ foundations for truncated Chebyshev polynomial approximations on compact interva
   `Polynomial.Chebyshev.intervalChebyshevCoeff_rightContSign_two_mul`,
   `Polynomial.Chebyshev.intervalGaussChebyshevCoeff_rightContSign_one_zero`,
   `Polynomial.Chebyshev.integral_abs_chebyshevPartialSum_sub_approx_rightContSign`
+
+## References
+
+* S Akansha, *Exploring Chebyshev Polynomial Approximations: Error Estimates for Functions of
+  Bounded Variation*, arXiv:2404.18723 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,8 @@ private lemma toReal_eLpNorm_sub_Icc_eq_intervalIntegral {a b : ℝ} (hab : a �
   simp_rw [Real.norm_eq_abs]
 
 private lemma fourier_add_fourier_neg_coe (m : ℤ) (θ : ℝ) :
-    (fourier m (θ : AddCircle (2 * Real.pi)) : ℂ) + fourier (-m) (θ : AddCircle (2 * Real.pi)) =
+    (AddCircle.fourier m (θ : AddCircle (2 * Real.pi)) : ℂ) +
+        AddCircle.fourier (-m) (θ : AddCircle (2 * Real.pi)) =
       ((2 * Real.cos ((m.natAbs : ℝ) * θ) : ℝ) : ℂ) := by
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
   set ψ : ℂ := (((m : ℝ) * θ : ℝ) : ℂ)
@@ -161,7 +167,7 @@ private lemma fourier_add_fourier_neg_coe (m : ℤ) (θ : ℝ) :
     · rw [← Int.cast_natCast, Int.natAbs_of_nonneg hm0]
     · rw [← Int.cast_natCast, Int.ofNat_natAbs_of_nonpos hm0.le, Int.cast_neg, neg_mul,
         Real.cos_neg]
-  rw [fourier_coe_apply, fourier_coe_apply,
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply,
     show 2 * ↑Real.pi * Complex.I * ↑m * ↑θ / ↑(2 * Real.pi) = ψ * Complex.I by
       dsimp only [ψ]; push_cast; field_simp [hpi],
     show 2 * ↑Real.pi * Complex.I * ↑(-m) * ↑θ / ↑(2 * Real.pi) = -ψ * Complex.I by
@@ -197,16 +203,16 @@ private lemma fourierCoeff_liftPeriodic_even {F : ℝ → ℝ}
     (hper : Function.Periodic (fun θ ↦ (F θ : ℂ)) (2 * Real.pi))
     (hcont : Continuous (fun θ ↦ (F θ : ℂ))) (heven : ∀ θ : ℝ, F (-θ) = F θ) (m : ℤ) :
     let _ : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
-    fourierCoeff (liftPeriodicTwoPi (fun θ ↦ (F θ : ℂ)) hper hcont) m =
+    AddCircle.fourierCoeff (liftPeriodicTwoPi (fun θ ↦ (F θ : ℂ)) hper hcont) m =
       (((1 / Real.pi) * ∫ θ in (0 : ℝ)..Real.pi, F θ * Real.cos ((m.natAbs : ℝ) * θ) : ℝ) : ℂ) := by
   intro hT; set g := liftPeriodicTwoPi (fun θ ↦ (F θ : ℂ)) hper hcont
-  rw [fourierCoeff_eq_intervalIntegral g m (-Real.pi),
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral g m (-Real.pi),
     show -Real.pi + 2 * Real.pi = Real.pi by ring]
-  set h_int : ℝ → ℂ := fun x ↦ fourier (-m) (x : AddCircle (2 * Real.pi)) • (F x : ℂ)
+  set h_int : ℝ → ℂ := fun x ↦ AddCircle.fourier (-m) (x : AddCircle (2 * Real.pi)) • (F x : ℂ)
   have hint_cont : Continuous h_int :=
-    ((fourier (-m)).continuous.comp (AddCircle.continuous_mk' _)).smul hcont
+    ((AddCircle.fourier (-m)).continuous.comp (AddCircle.continuous_mk' _)).smul hcont
   have hg_int : (∫ x in (-Real.pi)..Real.pi,
-      fourier (-m) (x : AddCircle (2 * Real.pi)) • g (x : AddCircle (2 * Real.pi))) =
+      AddCircle.fourier (-m) (x : AddCircle (2 * Real.pi)) • g (x : AddCircle (2 * Real.pi))) =
       ∫ x in (-Real.pi)..Real.pi, h_int x := intervalIntegral.integral_congr fun _ _ ↦ rfl
   have hneg_int : ∫ x in (-Real.pi)..(0 : ℝ), h_int x = ∫ θ in (0 : ℝ)..Real.pi, h_int (-θ) := by
     simpa only [neg_zero] using
@@ -218,9 +224,10 @@ private lemma fourierCoeff_liftPeriodic_even {F : ℝ → ℝ}
       (hint_cont.intervalIntegrable 0 Real.pi)]
   have hpair : ∀ θ : ℝ, h_int (-θ) + h_int θ =
       ((2 * (F θ * Real.cos ((m.natAbs : ℝ) * θ)) : ℝ) : ℂ) := fun θ ↦ by
-    have hfm : (fourier (-m) ((-θ : ℝ) : AddCircle (2 * Real.pi)) : ℂ) =
-        fourier m (θ : AddCircle (2 * Real.pi)) := by
-      rw [QuotientAddGroup.mk_neg, fourier_apply, neg_smul_neg, ← fourier_apply]
+    have hfm : (AddCircle.fourier (-m) ((-θ : ℝ) : AddCircle (2 * Real.pi)) : ℂ) =
+        AddCircle.fourier m (θ : AddCircle (2 * Real.pi)) := by
+      rw [QuotientAddGroup.mk_neg, AddCircle.fourier_apply, neg_smul_neg,
+        ← AddCircle.fourier_apply]
     simp only [h_int, heven θ, smul_eq_mul, ← add_mul, hfm, fourier_add_fourier_neg_coe]
     push_cast; ring
   simp_rw [hpair, intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul,
@@ -248,10 +255,11 @@ theorem hasSum_intervalChebyshevSeries {a b : ℝ} (hab : a < b) {f : ℝ → �
       fun θ ↦ affineMap_mem_Icc hab.le ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩)
   set g := liftPeriodicTwoPi (fun θ ↦ (F θ : ℂ)) hF_per hF_cont
   have hfc : ∀ m : ℤ,
-      fourierCoeff g m = ((intervalChebyshevCoeff a b f m.natAbs / 2 : ℝ) : ℂ) := fun m ↦ by
+      AddCircle.fourierCoeff g m = ((intervalChebyshevCoeff a b f m.natAbs / 2 : ℝ) : ℂ) :=
+          fun m ↦ by
     rw [fourierCoeff_liftPeriodic_even hF_per hF_cont (fun θ ↦ by simp [F, Real.cos_neg]) m,
       intervalChebyshevCoeff_eq_integral_cos]; congr 1; ring
-  have hsum_fc : Summable (fourierCoeff g) := by
+  have hsum_fc : Summable (AddCircle.fourierCoeff g) := by
     refine Summable.of_norm (Summable.of_nat_of_neg_add_one ?_ ?_)
     · refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun j ↦ ?_) (hsum.div_const 2)
       rw [hfc (j : ℤ), Int.natAbs_natCast, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_two]
@@ -262,13 +270,14 @@ theorem hasSum_intervalChebyshevSeries {a b : ℝ} (hab : a < b) {f : ℝ → �
   have ht_mem : affineInv a b x ∈ Set.Icc (-1 : ℝ) 1 := affineInv_mem_Icc hab hx
   set θ : ℝ := Real.arccos (affineInv a b x)
   have hcosθ : Real.cos θ = affineInv a b x := Real.cos_arccos ht_mem.1 ht_mem.2
-  let u : ℤ → ℂ := fun m ↦ fourierCoeff g m • fourier m (θ : AddCircle (2 * Real.pi))
+  let u : ℤ → ℂ :=
+      fun m ↦ AddCircle.fourierCoeff g m • AddCircle.fourier m (θ : AddCircle (2 * Real.pi))
   have hu_sum : Summable u := Summable.of_norm_bounded hsum_fc.norm fun m ↦ by
     rw [norm_smul]
     exact mul_le_of_le_one_right (norm_nonneg _)
-      ((ContinuousMap.norm_coe_le_norm (fourier m) _).trans_eq (fourier_norm m))
+      ((ContinuousMap.norm_coe_le_norm (AddCircle.fourier m) _).trans_eq (AddCircle.fourier_norm m))
   have htail := hasSum_re_pos_add_neg_of_hasSum_int hu_sum
-    (has_pointwise_sum_fourier_series_of_summable hsum_fc (θ : AddCircle (2 * Real.pi)))
+    (AddCircle.hasSum_fourier_series_apply_of_summable hsum_fc (θ : AddCircle (2 * Real.pi)))
   have hgθ : (g (θ : AddCircle (2 * Real.pi))).re = f x := by
     rw [liftPeriodicTwoPi_coe]; dsimp only [F]
     rw [hcosθ, affineMap_affineInv hab.ne x, Complex.ofReal_re]
@@ -344,35 +353,42 @@ theorem toReal_eLpNorm_sub_chebyshevPartialSum_le_tsum {a b : ℝ} (hab : a < b)
 
 private lemma fourierCoeff_translate {T : ℝ} [Fact (0 < T)] (g₀ : C(AddCircle T, ℂ))
     (c : AddCircle T) (M : ℤ) :
-    fourierCoeff (fun x : AddCircle T ↦ g₀ (x + c)) M = fourier M c * fourierCoeff g₀ M := by
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ g₀ (x + c)) M =
+        AddCircle.fourier M c * AddCircle.fourierCoeff g₀ M := by
   have hshift : ∀ u : AddCircle T,
-      fourier (-M) (u - c) • g₀ u = fourier M c * (fourier (-M) u • g₀ u) := fun u ↦ by
-    have hmul : (fourier (-M) (u - c) : ℂ) = fourier M c * fourier (-M) u := by
-      rw [sub_eq_add_neg, fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul,
-        neg_smul_neg, ← fourier_apply, ← fourier_apply, mul_comm]
+      AddCircle.fourier (-M) (u - c) • g₀ u =
+          AddCircle.fourier M c * (AddCircle.fourier (-M) u • g₀ u) := fun u ↦ by
+    have hmul : (AddCircle.fourier (-M) (u - c) : ℂ) =
+        AddCircle.fourier M c * AddCircle.fourier (-M) u := by
+      rw [sub_eq_add_neg, AddCircle.fourier_apply, zsmul_add, AddCircle.toCircle_add,
+        Circle.coe_mul, neg_smul_neg, ← AddCircle.fourier_apply, ← AddCircle.fourier_apply,
+        mul_comm]
     simp only [smul_eq_mul, hmul, mul_assoc]
-  calc fourierCoeff (fun x : AddCircle T ↦ g₀ (x + c)) M
-      = ∫ x : AddCircle T, fourier (-M) ((x + c) - c) • g₀ (x + c) ∂AddCircle.haarAddCircle := by
-          simp only [fourierCoeff, add_sub_cancel_right]
-    _ = ∫ u : AddCircle T, fourier (-M) (u - c) • g₀ u ∂AddCircle.haarAddCircle :=
+  calc AddCircle.fourierCoeff (fun x : AddCircle T ↦ g₀ (x + c)) M
+      = ∫ x : AddCircle T, AddCircle.fourier (-M) ((x + c) - c) • g₀ (x +
+          c) ∂AddCircle.haarAddCircle := by
+          simp only [AddCircle.fourierCoeff, add_sub_cancel_right]
+    _ = ∫ u : AddCircle T, AddCircle.fourier (-M) (u - c) • g₀ u ∂AddCircle.haarAddCircle :=
           MeasureTheory.integral_add_right_eq_self
-            (fun u : AddCircle T ↦ fourier (-M) (u - c) • g₀ u) c
-    _ = fourier M c * fourierCoeff g₀ M := by
+            (fun u : AddCircle T ↦ AddCircle.fourier (-M) (u - c) • g₀ u) c
+    _ = AddCircle.fourier M c * AddCircle.fourierCoeff g₀ M := by
           simp_rw [hshift]; exact MeasureTheory.integral_const_mul _ _
 
 private lemma sum_fourier_roots_of_unity {n : ℕ} (hn : 1 ≤ n) (M : ℤ) :
     let _ : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
     ∑ m ∈ Finset.range (2 * n),
-        (fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) : ℂ) =
+        (AddCircle.fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) : ℂ) =
       if (2 * (n : ℤ)) ∣ M then (2 * (n : ℂ)) else 0 := by
   let hT : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   have hn_ne : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
   let ζ : ℂ := Complex.exp (Complex.I * Real.pi * (M : ℂ) / (n : ℂ))
   have hterm : ∀ m : ℕ,
-      (fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) : ℂ) = ζ ^ m :=
+      (AddCircle.fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) : ℂ) =
+          ζ ^ m :=
     fun m ↦ by
-      rw [fourier_coe_apply, ← Complex.exp_nat_mul]; congr 1; push_cast; field_simp [hpi, hn_ne]
+      rw [AddCircle.fourier_coe_apply, ← Complex.exp_natCast_mul]
+      congr 1; push_cast; field_simp [hpi, hn_ne]
   simp_rw [hterm]
   by_cases hdvd : (2 * (n : ℤ)) ∣ M
   · simp only [hdvd, ↓reduceIte]; obtain ⟨z, rfl⟩ := hdvd
@@ -393,7 +409,8 @@ private lemma sum_fourier_roots_of_unity {n : ℕ} (hn : 1 ≤ n) (M : ℤ) :
         (mul_left_cancel₀ (mul_ne_zero Complex.I_ne_zero hpi_ne) hmul)⟩
     rw [geom_sum_eq hζ_ne, show ζ ^ (2 * n) = 1 by
       dsimp only [ζ]
-      rw [← Complex.exp_nat_mul, show ((2 * n : ℕ) : ℂ) * (Complex.I * ↑Real.pi * (M : ℂ) / (n : ℂ))
+      rw [← Complex.exp_natCast_mul, show ((2 * n : ℕ) : ℂ) * (Complex.I * ↑Real.pi * (M : ℂ) /
+          (n : ℂ))
         = (M : ℂ) * (2 * ↑Real.pi * Complex.I) by push_cast; field_simp [hn_ne],
         Complex.exp_int_mul_two_pi_mul_I]]; simp
 
@@ -478,28 +495,28 @@ theorem hasSum_intervalGaussChebyshevCoeff_sub {a b : ℝ} (hab : a ≤ b) {n k 
       continuous_id.add continuous_const⟩
   let h : C(AddCircle (2 * Real.pi), ℂ) :=
     ((1 / (n : ℝ) : ℝ) : ℂ) • ∑ m ∈ Finset.range (2 * n), shiftMap m
-  have hh_fc : ∀ M : ℤ, fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ) M =
-      if (2 * (n : ℤ)) ∣ M then 2 * fourierCoeff g₀ M else 0 := fun M ↦ by
+  have hh_fc : ∀ M : ℤ, AddCircle.fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ) M =
+      if (2 * (n : ℤ)) ∣ M then 2 * AddCircle.fourierCoeff g₀ M else 0 := fun M ↦ by
     have h_coe : (h : AddCircle (2 * Real.pi) → ℂ) = ((1 / (n : ℝ) : ℝ) : ℂ) •
         ∑ m ∈ Finset.range (2 * n), (shiftMap m : AddCircle (2 * Real.pi) → ℂ) := by ext x; simp [h]
     have hint_m : ∀ m ∈ Finset.range (2 * n),
         Integrable (shiftMap m : AddCircle (2 * Real.pi) → ℂ) AddCircle.haarAddCircle :=
       fun m _ ↦ (shiftMap m).continuous.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    rw [h_coe, fourierCoeff.const_smul, smul_eq_mul,
-      fourierCoeff.sum (Finset.range (2 * n)) _ hint_m, Finset.sum_apply]
-    have htr : ∀ m : ℕ, fourierCoeff (shiftMap m : AddCircle (2 * Real.pi) → ℂ) M =
-        fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) *
-          fourierCoeff g₀ M := fun m ↦ fourierCoeff_translate g₀ _ M
+    rw [h_coe, AddCircle.fourierCoeff_const_smul, smul_eq_mul,
+      AddCircle.fourierCoeff_sum (Finset.range (2 * n)) _ hint_m, Finset.sum_apply]
+    have htr : ∀ m : ℕ, AddCircle.fourierCoeff (shiftMap m : AddCircle (2 * Real.pi) → ℂ) M =
+        AddCircle.fourier M (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi)) *
+          AddCircle.fourierCoeff g₀ M := fun m ↦ fourierCoeff_translate g₀ _ M
     simp_rw [htr, ← Finset.sum_mul, sum_fourier_roots_of_unity hn M]
     split_ifs
     · push_cast; field_simp [hn_ne_C]
     · simp
-  have hg₀_zero : 2 * fourierCoeff g₀ 0 = ((intervalChebyshevCoeff a b f k : ℝ) : ℂ) := by
+  have hg₀_zero : 2 * AddCircle.fourierCoeff g₀ 0 = ((intervalChebyshevCoeff a b f k : ℝ) : ℂ) := by
     rw [fourierCoeff_liftPeriodic_even hG_per hG_cont hG_even 0,
       intervalChebyshevCoeff_eq_integral_cos]
     simp only [Int.natAbs_zero, Nat.cast_zero, zero_mul, Real.cos_zero, mul_one]; push_cast; ring
-  have hg₀_nz : ∀ z : ℤ, z ≠ 0 → 2 * fourierCoeff g₀ (2 * (n : ℤ) * z) =
+  have hg₀_nz : ∀ z : ℤ, z ≠ 0 → 2 * AddCircle.fourierCoeff g₀ (2 * (n : ℤ) * z) =
       (((intervalChebyshevCoeff a b f (2 * z.natAbs * n - k) +
           intervalChebyshevCoeff a b f (2 * z.natAbs * n + k)) / 2 : ℝ) : ℂ) := fun z hz ↦ by
     rw [fourierCoeff_liftPeriodic_even hG_per hG_cont hG_even (2 * (n : ℤ) * z)]
@@ -514,9 +531,9 @@ theorem hasSum_intervalGaussChebyshevCoeff_sub {a b : ℝ} (hab : a ≤ b) {n k 
   have hemb_inj : Function.Injective emb := fun _ _ hz ↦
     mul_left_cancel₀ (by omega : (2 * (n : ℤ)) ≠ 0) hz
   have hh_supp : ∀ M : ℤ, M ∉ Set.range emb →
-      fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ) M = 0 := fun M hM ↦ by
+      AddCircle.fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ) M = 0 := fun M hM ↦ by
     simp [hh_fc M, show ¬ (2 * (n : ℤ)) ∣ M from fun ⟨z, hz⟩ ↦ hM ⟨z, hz.symm⟩]
-  have hsum_fc : Summable (fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ)) := by
+  have hsum_fc : Summable (AddCircle.fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ)) := by
     rw [← hemb_inj.summable_iff hh_supp]
     refine Summable.of_norm (Summable.of_nat_of_neg_add_one ?_ ?_)
     · rw [← summable_nat_add_iff 1]
@@ -538,7 +555,7 @@ theorem hasSum_intervalGaussChebyshevCoeff_sub {a b : ℝ} (hab : a ≤ b) {n k 
         (((m : ℝ) * Real.pi / (n : ℝ) : ℝ) : AddCircle (2 * Real.pi))) = _
       rw [← AddCircle.coe_add, liftPeriodicTwoPi_coe]; congr 2; dsimp only [φ₀]
       field_simp [hn_ne_R]; ring
-    simp only [h, ContinuousMap.smul_apply, ContinuousMap.sum_apply, smul_eq_mul, hterm_coe,
+    simp only [h, smul_apply, sum_apply, smul_eq_mul, hterm_coe,
       ← Complex.ofReal_sum, ← Complex.ofReal_mul, Complex.ofReal_re]
     have hfin : (∑ l : Fin n, f (affineMap a b (gaussChebyshevNode n l)) *
         (T ℝ k).eval (gaussChebyshevNode n l)) =
@@ -550,15 +567,17 @@ theorem hasSum_intervalGaussChebyshevCoeff_sub {a b : ℝ} (hab : a ≤ b) {n k 
     rw [sum_two_mul_even_periodic hG_per_R hG_even hn, intervalGaussChebyshevCoeff_def,
       gaussChebyshevApproxCoeff_def, hfin]; ring
   let termM : ℤ → ℂ := fun M ↦
-    fourierCoeff (h : AddCircle (2 * Real.pi) → ℂ) M • fourier M (φ₀ : AddCircle (2 * Real.pi))
+    AddCircle.fourierCoeff (h : AddCircle (2 * Real.pi) →
+        ℂ) M • AddCircle.fourier M (φ₀ : AddCircle (2 * Real.pi))
   have htermM_sum : Summable (termM ∘ emb) :=
     Summable.of_norm_bounded (hsum_fc.norm.comp_injective hemb_inj) fun z ↦ by
       simp only [Function.comp_apply, termM, norm_smul]
       exact mul_le_of_le_one_right (norm_nonneg _)
-        ((ContinuousMap.norm_coe_le_norm (fourier (emb z)) _).trans_eq (fourier_norm (emb z)))
+        ((ContinuousMap.norm_coe_le_norm (AddCircle.fourier (emb z)) _).trans_eq
+            (AddCircle.fourier_norm (emb z)))
   have hre := hasSum_re_pos_add_neg_of_hasSum_int htermM_sum
     ((hemb_inj.hasSum_iff fun M hM ↦ by simp [termM, hh_supp M hM]).mpr
-      (has_pointwise_sum_fourier_series_of_summable hsum_fc (φ₀ : AddCircle (2 * Real.pi))))
+      (AddCircle.hasSum_fourier_series_apply_of_summable hsum_fc (φ₀ : AddCircle (2 * Real.pi))))
   have h0_re : (termM (emb 0)).re = intervalChebyshevCoeff a b f k := by
     simp [termM, emb, hh_fc 0, hg₀_zero]
   rw [hh_eval, Function.comp_apply, h0_re] at hre

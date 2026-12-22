@@ -61,6 +61,8 @@ This module formalizes the Ceballos--Padrol--Sarmiento $\nu$-tree model and its 
 - M. Bousquet-Mélou, É. Fusy, and L.-F. Préville-Ratelle, *The number of intervals in the
   $m$-Tamari lattices*, Electron. J. Combin. **18** (2011), no. 2, Paper 31,
   doi:10.37236/2027.
+* Cesar Ceballos, Clément Chenevière, *On linear intervals in the alt $ν$-Tamari lattices*,
+  arXiv:2305.02250 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,8 +182,8 @@ theorem isFerrersPoint_iff_exists_vertex_ge {n : ℕ} (ν : Fin (n + 1) → ℕ)
       ∃ x : ℤ, (x, (p.2 : ℤ)) ∈ (NuPath.bottom ν).toLatticePath.vertices ∧ (p.1 : ℤ) ≤ x := by
   set P := (NuPath.bottom ν).toLatticePath
   have hcard_eq : ∀ j : Fin (n + 1),
-      (Finset.univ.filter fun t : Fin (NuPath.eastCount ν) ↦ P.eastHeight t ≤ (j.1 : ℤ)).card =
-        TauCeti.prefixSum (j.1 + 1) ν := by
+      (Finset.univ.filter fun t : Fin (NuPath.eastCount ν) ↦ P.eastHeight t ≤ (j.val : ℤ)).card =
+        TauCeti.prefixSum (j.val + 1) ν := by
     intro j
     rw [← card_filter_eastHeight_le P j]
     refine TauCeti.prefixSum_congr fun i _ ↦ ?_
@@ -190,7 +192,7 @@ theorem isFerrersPoint_iff_exists_vertex_ge {n : ℕ} (ν : Fin (n + 1) → ℕ)
   constructor
   · rintro ⟨hy, hx⟩
     let j : Fin (n + 1) := ⟨p.2, Nat.lt_succ_of_le hy⟩
-    refine ⟨((TauCeti.prefixSum (j.1 + 1) ν : ℕ) : ℤ), ?_, Int.ofNat_le.mpr hx⟩
+    refine ⟨((TauCeti.prefixSum (j.val + 1) ν : ℕ) : ℤ), ?_, Int.ofNat_le.mpr hx⟩
     simpa [hcard_eq j] using rightmost_vertex_in_row P j
   · rintro ⟨x, hmem, hle⟩
     have hbd := P.mem_vertices_bounds hmem
@@ -199,7 +201,7 @@ theorem isFerrersPoint_iff_exists_vertex_ge {n : ℕ} (ν : Fin (n + 1) → ℕ)
     dsimp only at hbd hymax
     have hy : p.2 ≤ n := by omega
     let j : Fin (n + 1) := ⟨p.2, Nat.lt_succ_of_le hy⟩
-    have hle_sum : x ≤ ((TauCeti.prefixSum (j.1 + 1) ν : ℕ) : ℤ) := by
+    have hle_sum : x ≤ ((TauCeti.prefixSum (j.val + 1) ν : ℕ) : ℤ) := by
       simpa [hcard_eq j] using vertex_fst_le_card_filter P (j := j) hmem
     exact ⟨hy, Int.ofNat_le.mp (hle.trans hle_sum)⟩
 
@@ -592,7 +594,7 @@ points `(x, y)` with `y ≤ n` and `a y ≤ x ≤ prefixSum (y + 1) ν`. -/
 @[expose] def IsLeftBoundedShape {n : ℕ} (ν : Fin (n + 1) → ℕ) (a : Fin (n + 1) → ℕ)
     (D : Finset (ℕ × ℕ)) : Prop :=
   Antitone a ∧ a (Fin.last n) = 0 ∧
-    (∀ y : Fin (n + 1), a y ≤ TauCeti.prefixSum (y.1 + 1) ν) ∧
+    (∀ y : Fin (n + 1), a y ≤ TauCeti.prefixSum (y.val + 1) ν) ∧
     ∀ p : ℕ × ℕ, p ∈ D ↔
       ∃ h : p.2 ≤ n, a ⟨p.2, Nat.lt_succ_of_le h⟩ ≤ p.1 ∧ p.1 ≤ TauCeti.prefixSum (p.2 + 1) ν
 
@@ -601,7 +603,7 @@ theorem isLeftBoundedShape_def {n : ℕ} (ν : Fin (n + 1) → ℕ) (a : Fin (n 
     (D : Finset (ℕ × ℕ)) :
     IsLeftBoundedShape ν a D ↔
       Antitone a ∧ a (Fin.last n) = 0 ∧
-        (∀ y : Fin (n + 1), a y ≤ TauCeti.prefixSum (y.1 + 1) ν) ∧
+        (∀ y : Fin (n + 1), a y ≤ TauCeti.prefixSum (y.val + 1) ν) ∧
         ∀ p : ℕ × ℕ, p ∈ D ↔
           ∃ h : p.2 ≤ n, a ⟨p.2, Nat.lt_succ_of_le h⟩ ≤ p.1 ∧
             p.1 ≤ TauCeti.prefixSum (p.2 + 1) ν := Iff.rfl
@@ -810,8 +812,8 @@ namespace NuTree
 /-- Computable `Fintype` instance on `NuTree ν` via subsets of `ferrersFinset ν`. -/
 instance instFintype {n : ℕ} (ν : Fin (n + 1) → ℕ) : Fintype (NuTree ν) :=
   Fintype.ofEquiv
-    { S : (ferrersFinset ν).powerset // IsMaximalCompatible ν (ferrersFinset ν) S.1 }
-    { toFun S := ⟨S.1.1, S.2⟩
+    { S : (ferrersFinset ν).powerset // IsMaximalCompatible ν (ferrersFinset ν) S.val }
+    { toFun S := ⟨S.val.val, S.property⟩
       invFun T := ⟨⟨T.nodes, mem_powerset.mpr T.isMaximal.subset⟩, T.isMaximal⟩
       left_inv _ := Subtype.ext (Subtype.ext rfl)
       right_inv _ := NuTree.ext rfl }
@@ -927,11 +929,11 @@ instance instInhabited {n : ℕ} (ν : Fin (n + 1) → ℕ) : Inhabited (NuTree 
 /-- Set of nodes of `T` in horizontal row `i : Fin (n + 1)`. -/
 @[expose] def rowFinset {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (i : Fin (n + 1)) :
     Finset (ℕ × ℕ) :=
-  T.nodes.filter fun p ↦ p.2 = i.1
+  T.nodes.filter fun p ↦ p.2 = i.val
 
 /-- Definitional expansion of `NuTree.rowFinset`. -/
 theorem rowFinset_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (i : Fin (n + 1)) :
-    T.rowFinset i = T.nodes.filter fun p ↦ p.2 = i.1 := rfl
+    T.rowFinset i = T.nodes.filter fun p ↦ p.2 = i.val := rfl
 
 /-- Every row of a `NuTree ν` is nonempty. -/
 theorem rowFinset_nonempty {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) (i : Fin (n + 1)) :
@@ -972,20 +974,20 @@ theorem sum_rowCount {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) :
 /-- Set of nodes of `T` in column `NuPath.eastCount ν - i.1` (ordered from right to left). -/
 @[expose] def colFinset {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (i : Fin (NuPath.eastCount ν + 1)) : Finset (ℕ × ℕ) :=
-  T.nodes.filter fun p ↦ p.1 = NuPath.eastCount ν - i.1
+  T.nodes.filter fun p ↦ p.1 = NuPath.eastCount ν - i.val
 
 /-- Definitional expansion of `NuTree.colFinset`. -/
 theorem colFinset_def {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (i : Fin (NuPath.eastCount ν + 1)) :
-    T.colFinset i = T.nodes.filter fun p ↦ p.1 = NuPath.eastCount ν - i.1 := rfl
+    T.colFinset i = T.nodes.filter fun p ↦ p.1 = NuPath.eastCount ν - i.val := rfl
 
 /-- Every column of a `NuTree ν` is nonempty. -/
 theorem colFinset_nonempty {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν)
     (i : Fin (NuPath.eastCount ν + 1)) : (T.colFinset i).Nonempty := by
-  by_cases hx0 : NuPath.eastCount ν - i.1 = 0
+  by_cases hx0 : NuPath.eastCount ν - i.val = 0
   · exact ⟨(0, n), mem_filter.mpr ⟨T.topLeft_mem, hx0.symm⟩⟩
-  · have hx1 : 1 ≤ NuPath.eastCount ν - i.1 := Nat.pos_of_ne_zero hx0
-    have hx2 : NuPath.eastCount ν - i.1 ≤ NuPath.eastCount ν := Nat.sub_le _ _
+  · have hx1 : 1 ≤ NuPath.eastCount ν - i.val := Nat.pos_of_ne_zero hx0
+    have hx2 : NuPath.eastCount ν - i.val ≤ NuPath.eastCount ν := Nat.sub_le _ _
     obtain ⟨p, hp, -⟩ :=
       (ferrersFinset_isLeftBoundedShape ν).existsUnique_nonLeftmost_col_of_isMaximalCompatible
         T.isMaximal hx1 hx2
@@ -1020,8 +1022,8 @@ theorem sum_colCount {n : ℕ} {ν : Fin (n + 1) → ℕ} (T : NuTree ν) :
   · intro a _ b _ hab
     exact Finset.disjoint_left.mpr fun p ha hb ↦ by
       simp only [colFinset_def, mem_filter] at ha hb
-      have ha_le : a.1 ≤ NuPath.eastCount ν := Nat.lt_succ_iff.mp a.isLt
-      have hb_le : b.1 ≤ NuPath.eastCount ν := Nat.lt_succ_iff.mp b.isLt
+      have ha_le : a.val ≤ NuPath.eastCount ν := Nat.lt_succ_iff.mp a.isLt
+      have hb_le : b.val ≤ NuPath.eastCount ν := Nat.lt_succ_iff.mp b.isLt
       exact hab (Fin.ext (by omega))
 
 /-- Single $\nu$-rotation `T ⋖ T'` replacing the lower-left corner `q = p ⌞ r` of an otherwise

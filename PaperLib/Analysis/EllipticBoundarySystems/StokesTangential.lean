@@ -30,12 +30,6 @@ section TangentialDiff
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private lemma wkp_lowerOrder_add {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {Ω : Opens F} (m : ℕ)
-    (u v : Wkp (volume : Measure F) Ω 2 (m + 1)) :
-    Wkp.lowerOrder m (u + v) = Wkp.lowerOrder m u + Wkp.lowerOrder m v := by
-  rw [← Wkp.lowerOrderL_apply, map_add, Wkp.lowerOrderL_apply, Wkp.lowerOrderL_apply]
-
 private lemma wkp_lowerOrder_sub {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {Ω : Opens F} (m : ℕ)
     (u v : Wkp (volume : Measure F) Ω 2 (m + 1)) :
@@ -406,12 +400,12 @@ private lemma continuous_shearGrad_pairing
   let SadjLp : Lp (WithLp 2 (ℝ × E)) 2 μH := hSadj_mem.toLp Sadj
   have heq : (fun v : W1p volume H 2 => ∫ x in H,
         ⟪shearGrad (a x.snd) (W1p.gradient u x), shearGrad (a x.snd) (W1p.gradient v x)⟫_ℝ) =
-      fun v => ⟪SadjLp, W1p.gradientL v⟫_ℝ := by
+      fun v => ⟪SadjLp, W1p.gradient v⟫_ℝ := by
     ext v
     rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hSadj_mem.coeFn_toLp] with x hx
-    rw [hx, W1p.gradientL_apply]
+    rw [hx]
     change ⟪shearGrad (a x.snd) (W1p.gradient u x),
         shearGrad (a x.snd) (W1p.gradient v x)⟫_ℝ = ⟪Sadj x, W1p.gradient v x⟫_ℝ
     rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]
@@ -430,7 +424,7 @@ private lemma continuous_shearGrad_pairing
     rw [real_inner_comm (a x.snd) (W1p.gradient u x).snd]
     ring
   rw [heq]
-  exact continuous_const.inner W1p.gradientL.continuous
+  exact continuous_const.inner W1p.gradient.continuous
 
 /-- Density reduction on `H = normalHalfSpace 0`: a continuous functional vanishing on smooth
 compactly supported test functions (`𝓓(H, ℝ)` in Dirichlet, `𝓓(⊤, ℝ)` restricted to `H`
@@ -727,6 +721,36 @@ private lemma setIntegral_halfSpace_normal_ibp_w1p (m : ℕ)
     integral_congr_ae (hv_tr.symm.mono fun y hy => by dsimp only at hy ⊢; rw [hy])
   exact h0.trans (congrArg₂ (fun a b => -a - b) h1 h2)
 
+private lemma integral_shearGrad_eq_value_AB {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (k : ℕ) (a : E → E)
+    (u w : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2)
+    (A : Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2 k)
+    (B : ι → Wkp (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2 k)
+    {g₀ : WithLp 2 (ℝ × E) → ℝ} {g' : ι → WithLp 2 (ℝ × E) → ℝ}
+    (hg₀ : MemLp g₀ 2 (volume.restrict (normalHalfSpace (E := E) 0 : Set _)))
+    (hg' : ∀ β : ι, MemLp (g' β) 2 (volume.restrict (normalHalfSpace (E := E) 0 : Set _)))
+    (hA_ae : ∀ᵐ x ∂(volume.restrict (normalHalfSpace (E := E) 0 : Set _)),
+      Wkp.value k A x = (1 + ‖a x.snd‖ ^ 2) * (W1p.gradient u x).fst -
+        ∑ β : ι, ⟪a x.snd, b β⟫_ℝ * ⟪(W1p.gradient u x).snd, b β⟫_ℝ)
+    (hB_ae : ∀ᵐ x ∂(volume.restrict (normalHalfSpace (E := E) 0 : Set _)),
+      ∀ β ∈ (Finset.univ : Finset ι), Wkp.value k (B β) x =
+        ⟪(W1p.gradient u x).snd, b β⟫_ℝ -
+        ⟪a x.snd, b β⟫_ℝ * (W1p.gradient u x).fst)
+    (hw_fst : ∀ᵐ x ∂(volume.restrict (normalHalfSpace (E := E) 0 : Set _)),
+      (W1p.gradient w x).fst = g₀ x)
+    (hw_snd : ∀ᵐ x ∂(volume.restrict (normalHalfSpace (E := E) 0 : Set _)),
+      ∀ β : ι, ⟪(W1p.gradient w x).snd, b β⟫_ℝ = g' β x) :
+    (∫ x in normalHalfSpace (E := E) 0, ⟪shearGrad (a x.snd) (W1p.gradient u x),
+        shearGrad (a x.snd) (W1p.gradient w x)⟫_ℝ) =
+      (∫ x in normalHalfSpace (E := E) 0, Wkp.value k A x * g₀ x) +
+      ∑ β : ι, ∫ x in normalHalfSpace (E := E) 0, Wkp.value k (B β) x * g' β x := by
+  rw [integral_add_finsetSum_mul (Wkp.value k A) (fun β => Wkp.value k (B β)) hg₀ hg']
+  refine integral_congr_ae ?_
+  filter_upwards [hA_ae, hB_ae, hw_fst, hw_snd] with x hAx hBx hfst hsnd
+  rw [inner_shearGrad_eq b (a x.snd), ← hAx, hfst]
+  congr 1
+  exact Finset.sum_congr rfl fun β hβ => by rw [hBx β hβ, hsnd β]
+
 private lemma viscous_tangential_diff_abstract {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (m : ℕ) (a : E → E) (γ : ι)
     (u₁ u₂ : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2)
@@ -792,9 +816,8 @@ private lemma viscous_tangential_diff_abstract {ι : Type*} [Fintype ι]
     (hχc.fderiv ℝ).comp_left
       (ContinuousLinearMap.apply ℝ ℝ (WithLp.toLp 2 ((0 : ℝ), b β))).map_zero
   have hgrad_neg_dv : (W1p.gradient (-dv) : _ → WithLp 2 (ℝ × E)) =ᵐ[μH]
-      fun x => -(_root_.gradient (fun y => fderiv ℝ χ y eγ) x) := by
-    rw [← W1p.gradientL_apply, ContinuousLinearMap.map_neg, W1p.gradientL_apply]
-    exact ((Lp.coeFn_neg (W1p.gradient dv)).and hdv_grad).mono fun x ⟨h1, h2⟩ => by
+      fun x => -(_root_.gradient (fun y => fderiv ℝ χ y eγ) x) :=
+    ((W1p.gradient_neg_ae dv).and hdv_grad).mono fun x ⟨h1, h2⟩ => by
       dsimp only at h1 h2 ⊢; rw [h1, Pi.neg_apply, h2]
   have hχt_mem : MemLp χ_t 2 μH :=
     (hχt_cd.continuous.memLp_of_hasCompactSupport hχt_supp).restrict _
@@ -814,27 +837,17 @@ private lemma viscous_tangential_diff_abstract {ι : Type*} [Fintype ι]
         shearGrad (a x.snd) (W1p.gradient (-dv) x)⟫_ℝ) =
       (∫ x in H, Wkp.value (m + 1) A_U x * (-(fderiv ℝ χ_t x eγ))) +
       ∑ β : ι, ∫ x in H, Wkp.value (m + 1) (B_U β) x * (-(fderiv ℝ (χ_b β) x eγ)) := by
-    rw [integral_add_finsetSum_mul (Wkp.value (m + 1) A_U)
-      (fun β => Wkp.value (m + 1) (B_U β)) hdχt_mem hdχb_mem]
-    refine integral_congr_ae ((hgrad_neg_dv.and (hAU_ae.and hBU_ae)).mono
-      fun x ⟨hgdv, hAx, hBx⟩ => ?_)
-    dsimp only at hgdv hAx hBx ⊢
-    rw [inner_shearGrad_eq b (a x.snd), hgdv, ← hAx]
-    have hfst : (-(_root_.gradient (fun y => fderiv ℝ χ y eγ) x)).fst =
-        -(fderiv ℝ χ_t x eγ) := by
-      have h1 : (_root_.gradient (fun y => fderiv ℝ χ y eγ) x).fst = fderiv ℝ χ_t x eγ := by
-        rw [← fderiv_comm_of_contDiff hχ eγ e₀ x, ← inner_gradient_left, inner_prod_e0]
-      rw [hneg_fst, h1]
-    have hsnd : ∀ β : ι,
-        ⟪(-(_root_.gradient (fun y => fderiv ℝ χ y eγ) x)).snd, b β⟫_ℝ =
-        -(fderiv ℝ (χ_b β) x eγ) := fun β => by
-      have h1 : ⟪(_root_.gradient (fun y => fderiv ℝ χ y eγ) x).snd, b β⟫_ℝ =
-          fderiv ℝ (χ_b β) x eγ := by
-        rw [← fderiv_comm_of_contDiff hχ eγ (WithLp.toLp 2 ((0 : ℝ), b β)) x,
-          ← inner_gradient_left, inner_prod_eb]
-      rw [hneg_snd, inner_neg_left, h1]
-    rw [hfst]; congr 1
-    exact Finset.sum_congr rfl fun β hβ => by rw [hBx β hβ, hsnd β]
+    refine integral_shearGrad_eq_value_AB b (m + 1) a u₁ (-dv) A_U B_U hdχt_mem hdχb_mem
+      hAU_ae hBU_ae ?_ ?_
+    · filter_upwards [hgrad_neg_dv] with x hx
+      rw [hx, hneg_fst]
+      congr 1
+      rw [← fderiv_comm_of_contDiff hχ eγ e₀ x, ← inner_gradient_left, inner_prod_e0]
+    · filter_upwards [hgrad_neg_dv] with x hx β
+      rw [hx, hneg_snd, inner_neg_left]
+      congr 1
+      rw [← fderiv_comm_of_contDiff hχ eγ (WithLp.toLp 2 ((0 : ℝ), b β)) x,
+        ← inner_gradient_left, inner_prod_eb]
   have hIBP_A : ∫ x in H, Wkp.value (m + 1) A_U x * (-(fderiv ℝ χ_t x eγ)) =
       (∫ x in H, Wkp.value m A_dU x * χ_t x) +
       (∫ x in H, Wkp.value (m + 1) R_A x * χ_t x) := by
@@ -857,18 +870,12 @@ private lemma viscous_tangential_diff_abstract {ι : Type*} [Fintype ι]
         ∑ β : ι, ∫ x in H, Wkp.value m (B_dU β) x * χ_b β x =
       ∫ x in H, ⟪shearGrad (a x.snd) (W1p.gradient u₂ x),
         shearGrad (a x.snd) (W1p.gradient v x)⟫_ℝ := by
-    rw [integral_add_finsetSum_mul (Wkp.value m A_dU)
-      (fun β => Wkp.value m (B_dU β)) hχt_mem hχb_mem]
-    refine integral_congr_ae ((hv_grad.and (hAdU_ae.and hBdU_ae)).mono
-      fun x ⟨hgv, hAx, hBx⟩ => ?_)
-    dsimp only at hgv hAx hBx ⊢
-    rw [inner_shearGrad_eq b (a x.snd), hgv, ← hAx]
-    have hfst : (_root_.gradient χ x).fst = χ_t x := by
-      dsimp only [χ_t]; rw [← inner_gradient_left, inner_prod_e0]
-    have hsnd : ∀ β : ι, ⟪(_root_.gradient χ x).snd, b β⟫_ℝ = χ_b β x := fun β => by
-      dsimp only [χ_b]; rw [← inner_gradient_left, inner_prod_eb]
-    rw [hfst]; congr 1
-    exact Finset.sum_congr rfl fun β hβ => by rw [hBx β hβ, hsnd β]
+    refine (integral_shearGrad_eq_value_AB b m a u₂ v A_dU B_dU hχt_mem hχb_mem
+      hAdU_ae hBdU_ae ?_ ?_).symm
+    · filter_upwards [hv_grad] with x hx
+      rw [hx]; dsimp only [χ_t]; rw [← inner_gradient_left, inner_prod_e0]
+    · filter_upwards [hv_grad] with x hx β
+      rw [hx]; dsimp only [χ_b]; rw [← inner_gradient_left, inner_prod_eb]
   have hRA_ibp : ∫ x in H, Wkp.value (m + 1) R_A x * χ_t x =
       -(∫ x in H, Wkp.value m (wkpLineDerivL (Ω := H) m e₀ R_A) x * W1p.value v x) -
       ∫ y : E, W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 (Wkp.firstOrder m R_A) y *
@@ -1075,8 +1082,7 @@ private lemma pressure_tangential_diff_tang {ι : Type*} [Fintype ι]
         (ContinuousLinearMap.apply ℝ ℝ eγ).map_zero)).restrict _).neg
   have hgrad_neg_dw : (W1p.gradient (-dw) : _ → WithLp 2 (ℝ × E)) =ᵐ[μH]
       fun x => -(_root_.gradient (fun y => fderiv ℝ χ y eγ) x) := by
-    rw [← W1p.gradientL_apply, ContinuousLinearMap.map_neg, W1p.gradientL_apply]
-    filter_upwards [Lp.coeFn_neg (W1p.gradient dw), hdw_grad] with x h1 h2
+    filter_upwards [W1p.gradient_neg_ae dw, hdw_grad] with x h1 h2
     rw [h1, Pi.neg_apply, h2]
   have hneg_fst : ∀ u : WithLp 2 (ℝ × E), (-u).fst = -u.fst := fun _ => rfl
   have hneg_snd : ∀ u : WithLp 2 (ℝ × E), (-u).snd = -u.snd := fun _ => rfl
@@ -1231,23 +1237,23 @@ lemma tangential_diff_comp_zero {ι : Type*} [Fintype ι]
       have heq : (fun w : W1p volume H 2 =>
             ∫ x in H, Wkp.value m dP x * (W1p.gradient w x).fst) =
           fun w => ⟪Wkp.value m dP,
-            (WithLp.fstL 2 ℝ ℝ E).compLpL 2 μH (W1p.gradientL w)⟫_ℝ := by
+            (WithLp.fstL 2 ℝ ℝ E).compLpL 2 μH (W1p.gradient w)⟫_ℝ := by
         ext w; rw [L2.inner_def]
         refine integral_congr_ae ?_
-        filter_upwards [(WithLp.fstL 2 ℝ ℝ E).coeFn_compLpL (W1p.gradientL w)] with x hx
-        rw [hx, W1p.gradientL_apply, WithLp.fstL_apply, RCLike.inner_apply, conj_trivial]
+        filter_upwards [(WithLp.fstL 2 ℝ ℝ E).coeFn_compLpL (W1p.gradient w)] with x hx
+        rw [hx, WithLp.fstL_apply, RCLike.inner_apply, conj_trivial]
         exact mul_comm _ _
       rw [heq]
       exact continuous_const.inner
-        (((WithLp.fstL 2 ℝ ℝ E).compLpL 2 μH).comp W1p.gradientL).continuous
+        (((WithLp.fstL 2 ℝ ℝ E).compLpL 2 μH).comp W1p.gradient).continuous
     have hc3 : Continuous fun w : W1p volume H 2 =>
         ∫ x in H, Wkp.value m F₀ x * W1p.value w x := by
       have heq : (fun w : W1p volume H 2 => ∫ x in H, Wkp.value m F₀ x * W1p.value w x) =
-          fun w => ⟪Wkp.value m F₀, W1p.valueL w⟫_ℝ := by
+          fun w => ⟪Wkp.value m F₀, W1p.value w⟫_ℝ := by
         ext w; rw [L2.inner_def]
         exact integral_congr_ae (Eventually.of_forall fun x => by
-          dsimp only; rw [W1p.valueL_apply, RCLike.inner_apply, conj_trivial]; ring)
-      rw [heq]; exact continuous_const.inner W1p.valueL.continuous
+          dsimp only; rw [RCLike.inner_apply, conj_trivial]; ring)
+      rw [heq]; exact continuous_const.inner W1p.value.continuous
     have hc4 : Continuous fun w : W1p volume H 2 =>
         ∫ y : E, W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 (Wkp.firstOrder m Gt₀) y *
           W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 w y :=
@@ -1268,8 +1274,7 @@ lemma tangential_diff_comp_zero {ι : Type*} [Fintype ι]
           (hχc.fderiv ℝ).comp_left (ContinuousLinearMap.apply ℝ ℝ e₀).map_zero
         have hgrad_neg_dw : (W1p.gradient (-dw) : _ → WithLp 2 (ℝ × E)) =ᵐ[μH]
             fun x => -(_root_.gradient (fun y => fderiv ℝ χ y eγ) x) := by
-          rw [← W1p.gradientL_apply, ContinuousLinearMap.map_neg, W1p.gradientL_apply]
-          filter_upwards [Lp.coeFn_neg (W1p.gradient dw), hdw_grad] with x h1 h2
+          filter_upwards [W1p.gradient_neg_ae dw, hdw_grad] with x h1 h2
           rw [h1, Pi.neg_apply, h2]
         have hneg_fst : ∀ u : WithLp 2 (ℝ × E), (-u).fst = -u.fst := fun _ => rfl
         have h1 : ∫ x in H, Wkp.value (m + 1) P x * (W1p.gradient (-dw) x).fst =
@@ -1292,8 +1297,7 @@ lemma tangential_diff_comp_zero {ι : Type*} [Fintype ι]
           ∫ x in H, Wkp.value m (wkpLineDerivL (Ω := H) m eγ f₀) x * W1p.value w x := by
         have hval_neg : (W1p.value (-dw) : _ → ℝ) =ᵐ[μH]
             fun x => -(fderiv ℝ χ x eγ) := by
-          rw [← W1p.valueL_apply, ContinuousLinearMap.map_neg, W1p.valueL_apply]
-          filter_upwards [Lp.coeFn_neg (W1p.value dw), hdw_val] with x h1 h2
+          filter_upwards [W1p.value_neg_ae dw, hdw_val] with x h1 h2
           rw [h1, Pi.neg_apply, h2]
         have h1 : ∫ x in H, Wkp.value (m + 1) f₀ x * W1p.value (-dw) x =
             ∫ x in H, Wkp.value (m + 1) f₀ x * (-(fderiv ℝ χ x eγ)) :=
@@ -1426,11 +1430,11 @@ lemma tangential_diff_comp_tang {ι : Type*} [Fintype ι]
       have heq : (fun w : W1p volume H 2 => ∫ x in H, Wkp.value m dP x *
             (⟪(W1p.gradient w x).snd, b i⟫_ℝ -
               (W1p.gradient w x).fst * ⟪a x.snd, b i⟫_ℝ)) =
-          fun w => ⟪PvLp, W1p.gradientL w⟫_ℝ := by
+          fun w => ⟪PvLp, W1p.gradient w⟫_ℝ := by
         ext w; rw [L2.inner_def]
         refine integral_congr_ae ?_
         filter_upwards [hPv_mem.coeFn_toLp] with x hx
-        rw [hx, W1p.gradientL_apply]
+        rw [hx]
         change _ = ⟪Pv x, W1p.gradient w x⟫_ℝ
         rw [WithLp.prod_inner_apply]
         change _ = ⟪(Pv x).fst, (W1p.gradient w x).fst⟫_ℝ +
@@ -1439,15 +1443,15 @@ lemma tangential_diff_comp_tang {ι : Type*} [Fintype ι]
         have hps : (Pv x).snd = Wkp.value m dP x • b i := rfl
         rw [hpf, hps, inner_smul_left, real_inner_comm (b i)]
         simp only [RCLike.inner_apply, conj_trivial]; ring
-      rw [heq]; exact continuous_const.inner W1p.gradientL.continuous
+      rw [heq]; exact continuous_const.inner W1p.gradient.continuous
     have hc3 : Continuous fun w : W1p volume H 2 =>
         ∫ x in H, Wkp.value m F'i x * W1p.value w x := by
       have heq : (fun w : W1p volume H 2 => ∫ x in H, Wkp.value m F'i x * W1p.value w x) =
-          fun w => ⟪Wkp.value m F'i, W1p.valueL w⟫_ℝ := by
+          fun w => ⟪Wkp.value m F'i, W1p.value w⟫_ℝ := by
         ext w; rw [L2.inner_def]
         exact integral_congr_ae (Eventually.of_forall fun x => by
-          dsimp only; rw [W1p.valueL_apply, RCLike.inner_apply, conj_trivial]; ring)
-      rw [heq]; exact continuous_const.inner W1p.valueL.continuous
+          dsimp only; rw [RCLike.inner_apply, conj_trivial]; ring)
+      rw [heq]; exact continuous_const.inner W1p.value.continuous
     have hc4 : Continuous fun w : W1p volume H 2 =>
         ∫ y : E, W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 (Wkp.firstOrder m Gt'i) y *
           W1p.halfSpaceTrace ENNReal.ofNat_ne_top 0 w y :=
@@ -1465,8 +1469,7 @@ lemma tangential_diff_comp_tang {ι : Type*} [Fintype ι]
           ∫ x in H, Wkp.value m (wkpLineDerivL (Ω := H) m eγ (f' i)) x * W1p.value w x := by
         have hval_neg : (W1p.value (-dw) : _ → ℝ) =ᵐ[μH]
             fun x => -(fderiv ℝ χ x eγ) := by
-          rw [← W1p.valueL_apply, ContinuousLinearMap.map_neg, W1p.valueL_apply]
-          filter_upwards [Lp.coeFn_neg (W1p.value dw), hdw_val] with x h1 h2
+          filter_upwards [W1p.value_neg_ae dw, hdw_val] with x h1 h2
           rw [h1, Pi.neg_apply, h2]
         have h1 : ∫ x in H, Wkp.value (m + 1) (f' i) x * W1p.value (-dw) x =
             ∫ x in H, Wkp.value (m + 1) (f' i) x * (-(fderiv ℝ χ x eγ)) :=

@@ -6,7 +6,13 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Normed.Module.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
 /-!
@@ -54,6 +60,11 @@ Every theorem in this module is proved under standard Lean axioms.
   `PaperLib.MvPolynomial.polyMapDeg_triangular_fin3_inv_eq_four`,
   `PaperLib.MvPolynomial.lojasiewiczInfExponent_triangular_fin3`: base cases, zero-dimensional
   sharpness, quadratic shear witness, and degree-asymmetric triangular witness.
+
+## References
+
+* Jorge A. C. Huarcaya, Joe Palacios, *On polynomial automorphisms of Nagata type*,
+  arXiv:2401.12523 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,29 +195,7 @@ variable {K ι σ : Type*} [NormedField K] [Fintype σ]
 `‖eval w P‖ ≤ (∑ m ∈ P.support, ‖P.coeff m‖) * (max 1 ‖w‖) ^ P.totalDegree`. -/
 theorem norm_eval_le (P : MvPolynomial σ K) (w : σ → K) :
     ‖eval w P‖ ≤ (∑ m ∈ P.support, ‖P.coeff m‖) * (max 1 ‖w‖) ^ P.totalDegree := by
-  classical
-  have h1 : (1 : ℝ) ≤ max 1 ‖w‖ := le_max_left 1 ‖w‖
-  rw [eval_eq']
-  calc
-    ‖∑ d ∈ P.support, P.coeff d * ∏ i : σ, w i ^ d i‖
-        ≤ ∑ d ∈ P.support, ‖P.coeff d * ∏ i : σ, w i ^ d i‖ := norm_sum_le _ _
-    _ = ∑ d ∈ P.support, ‖P.coeff d‖ * ∏ i : σ, ‖w i‖ ^ d i := by
-        refine Finset.sum_congr rfl fun d _ ↦ ?_
-        rw [norm_mul, norm_prod]
-        simp_rw [norm_pow]
-    _ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * (max 1 ‖w‖) ^ P.totalDegree := by
-        refine Finset.sum_le_sum fun d hd ↦ ?_
-        refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-        have hprod : ∏ i : σ, ‖w i‖ ^ d i ≤ ∏ i : σ, (max 1 ‖w‖) ^ d i := by
-          refine Finset.prod_le_prod₀ (fun i _ ↦ pow_nonneg (norm_nonneg _) _) fun i _ ↦ ?_
-          exact pow_le_pow_left₀ (norm_nonneg _)
-            ((norm_le_pi_norm w i).trans (le_max_right 1 ‖w‖)) _
-        rw [Finset.prod_pow_eq_pow_sum] at hprod
-        have hdeg : ∑ i : σ, d i ≤ P.totalDegree := by
-          simpa [Finsupp.sum_fintype] using le_totalDegree hd
-        exact hprod.trans (pow_le_pow_right₀ h1 hdeg)
-    _ = (∑ m ∈ P.support, ‖P.coeff m‖) * (max 1 ‖w‖) ^ P.totalDegree := by
-        rw [← Finset.sum_mul]
+  simpa [l1Norm_def] using norm_eval_le_l1Norm_mul_max_one_pow P w
 
 /-- Uniform growth upper bound for a finite polynomial family `G : ι → MvPolynomial σ K` in terms
 of the supremum of its coordinate coefficient `ℓ¹` norms and `polyMapDeg G`. -/
@@ -219,16 +208,16 @@ theorem norm_eval_polyMap_le [Fintype ι] (G : ι → MvPolynomial σ K) (w : σ
   have hpow_nonneg : 0 ≤ (max 1 ‖w‖) ^ polyMapDeg G :=
     pow_nonneg (le_trans zero_le_one (le_max_left 1 ‖w‖)) _
   refine (pi_norm_le_iff_of_nonneg (mul_nonneg hM_nonneg hpow_nonneg)).mpr fun i ↦ ?_
-  have hcoeff : ∑ m ∈ (G i).support, ‖(G i).coeff m‖ ≤ (Mnn : ℝ) := by
+  have hcoeff : (G i).l1Norm ≤ (Mnn : ℝ) := by
     have hle : (∑ m ∈ (G i).support, ‖(G i).coeff m‖₊) ≤ Mnn :=
       Finset.le_sup (f := fun i ↦ ∑ m ∈ (G i).support, ‖(G i).coeff m‖₊) (Finset.mem_univ i)
-    simpa [NNReal.coe_sum] using NNReal.coe_le_coe.mpr hle
+    simpa [l1Norm_def, NNReal.coe_sum] using NNReal.coe_le_coe.mpr hle
   have hdeg : (max 1 ‖w‖) ^ (G i).totalDegree ≤ (max 1 ‖w‖) ^ polyMapDeg G :=
     pow_le_pow_right₀ (le_max_left 1 ‖w‖) (le_polyMapDeg G i)
   calc
     ‖eval w (G i)‖
-        ≤ (∑ m ∈ (G i).support, ‖(G i).coeff m‖) * (max 1 ‖w‖) ^ (G i).totalDegree :=
-          norm_eval_le (G i) w
+        ≤ (G i).l1Norm * (max 1 ‖w‖) ^ (G i).totalDegree :=
+          norm_eval_le_l1Norm_mul_max_one_pow (G i) w
     _ ≤ (Mnn : ℝ) * (max 1 ‖w‖) ^ polyMapDeg G :=
           mul_le_mul hcoeff hdeg (pow_nonneg (le_trans zero_le_one (le_max_left 1 ‖w‖)) _)
             hM_nonneg
@@ -554,7 +543,7 @@ private lemma polyMapDeg_shear_inv_fin2 {K : Type*} [CommRing K] [Nontrivial K] 
     have hG1 : G 1 = X 1 - X 0 ^ 2 := by simp [G, hne]
     let s : Fin 2 →₀ ℕ := Finsupp.single 0 2
     have hcoeff : (G 1).coeff s = -1 := by
-      rw [hG1, coeff_sub, coeff_X, ite_eq_right]
+      rw [hG1, AddMonoidAlgebra.coeff_sub_apply, coeff_X, ite_eq_right]
       · have hsq : (X (0 : Fin 2) : MvPolynomial (Fin 2) K) ^ 2 = monomial s 1 := by
           rw [sq, X, monomial_mul_monomial, one_mul, ← Finsupp.single_add]
         rw [hsq, coeff_monomial, ite_eq_left rfl, zero_sub]

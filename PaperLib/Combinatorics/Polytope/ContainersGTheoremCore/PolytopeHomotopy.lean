@@ -47,18 +47,18 @@ open _root_.Convex.SimplePolytopeType
 /-- A family of `N` outer normal vectors in `ℝⁿ` is in **general position** if every `n`-element
 subfamily is linearly independent. -/
 @[expose] def GenPosNormals {n N : ℕ} (u : Fin N → EuclideanSpace ℝ (Fin n)) : Prop :=
-  ∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1)
+  ∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val)
 
 /-- Definitional unfolding lemma for `GenPosNormals`. -/
 theorem genPosNormals_def {n N : ℕ} (u : Fin N → EuclideanSpace ℝ (Fin n)) :
     GenPosNormals u =
-      (∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1)) :=
+      (∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val)) :=
   rfl
 
 /-- Characterization of `GenPosNormals`. -/
 theorem genPosNormals_iff {n N : ℕ} (u : Fin N → EuclideanSpace ℝ (Fin n)) :
     GenPosNormals u ↔
-      ∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1) :=
+      ∀ I : Finset (Fin N), I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val) :=
   Iff.rfl
 
 private lemma det_ne_zero_of_linIndep_rows {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
@@ -77,11 +77,11 @@ private lemma det_ne_zero_of_linIndep_rows {n : ℕ} {A : Matrix (Fin n) (Fin n)
     LinearEquiv.ofBijective A.transpose.mulVecLin ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
   let B : Matrix (Fin n) (Fin n) ℝ := LinearMap.toMatrix' e.symm.toLinearMap
   have hmul : A.transpose * B = 1 := by
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     apply LinearMap.ext; intro x; ext c
     have h1 : (A.transpose.mulVecLin (e.symm x)) c = x c := congr_fun (e.apply_symm_apply x) c
-    simpa [B, Matrix.toLin'_mul, Matrix.toLin'_one, Matrix.toLin'_apply, Matrix.mulVec_transpose]
-      using h1
+    simpa [B, Matrix.mulVecLin_mul, Matrix.mulVecLin_one, Matrix.mulVecLin_apply,
+      Matrix.mulVec_transpose] using h1
   have hdet1 : A.det * B.det = 1 := by
     rw [← Matrix.det_transpose, ← Matrix.det_mul, hmul, Matrix.det_one]
   exact left_ne_zero_of_mul_eq_one hdet1
@@ -123,16 +123,16 @@ private lemma finiteDimensional_homogeneousSubmodule (N k : ℕ) :
 private lemma exists_genPosNormals (n N : ℕ) :
     ∃ v : Fin N → EuclideanSpace ℝ (Fin n), GenPosNormals v := by
   let v : Fin N → EuclideanSpace ℝ (Fin n) :=
-    fun i ↦ (WithLp.equiv 2 (Fin n → ℝ)).symm (fun j ↦ ((i.1 : ℝ) + 1) ^ j.1)
+    fun i ↦ (WithLp.equiv 2 (Fin n → ℝ)).symm (fun j ↦ ((i.val : ℝ) + 1) ^ j.val)
   refine ⟨v, fun I hI ↦ ?_⟩
   let e : Fin n ≃ I := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hI)).symm
   rw [← linearIndependent_equiv e]
-  let M : Matrix (Fin n) (Fin n) ℝ := Matrix.vandermonde (fun r : Fin n ↦ (((e r).1.1 : ℝ) + 1))
+  let M : Matrix (Fin n) (Fin n) ℝ := Matrix.vandermonde (fun r : Fin n ↦ (((e r).val.val : ℝ) + 1))
   have hdet : M.det ≠ 0 := by
     rw [Matrix.det_vandermonde_ne_zero_iff]
     intro r₁ r₂ h
     exact e.injective (Subtype.ext (Fin.ext (Nat.cast_injective (add_right_cancel h))))
-  have hcomp : ((fun i : I ↦ v i.1) ∘ e) =
+  have hcomp : ((fun i : I ↦ v i.val) ∘ e) =
       (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm ∘ (fun r : Fin n ↦ M r) := by
     ext r j; rfl
   rw [hcomp]
@@ -270,26 +270,26 @@ theorem satisfiesHodgeRiemann_of_equiv {n M₁ M₂ : ℕ}
     exact Finset.sum_congr rfl fun i _ ↦ by simp [φ, hh i]
   let fwdHom : ∀ k, MvPolynomial.homogeneousSubmodule (Fin M₁) ℝ k →ₗ[ℝ]
       MvPolynomial.homogeneousSubmodule (Fin M₂) ℝ k := fun k ↦
-    { toFun := fun P ↦ ⟨φ P.1, isHomogeneous_rename σ P.2⟩
-      map_add' := fun P Q ↦ Subtype.ext (map_add φ P.1 Q.1)
-      map_smul' := fun a P ↦ Subtype.ext (map_smul φ a P.1) }
+    { toFun := fun P ↦ ⟨φ P.val, isHomogeneous_rename σ P.property⟩
+      map_add' := fun P Q ↦ Subtype.ext (map_add φ P.val Q.val)
+      map_smul' := fun a P ↦ Subtype.ext (map_smul φ a P.val) }
   let bwdHom : ∀ k, MvPolynomial.homogeneousSubmodule (Fin M₂) ℝ k →ₗ[ℝ]
       MvPolynomial.homogeneousSubmodule (Fin M₁) ℝ k := fun k ↦
-    { toFun := fun Q ↦ ⟨φ.symm Q.1, isHomogeneous_rename σ.symm Q.2⟩
-      map_add' := fun P Q ↦ Subtype.ext (map_add φ.symm P.1 Q.1)
-      map_smul' := fun a P ↦ Subtype.ext (map_smul φ.symm a P.1) }
+    { toFun := fun Q ↦ ⟨φ.symm Q.val, isHomogeneous_rename σ.symm Q.property⟩
+      map_add' := fun P Q ↦ Subtype.ext (map_add φ.symm P.val Q.val)
+      map_smul' := fun a P ↦ Subtype.ext (map_smul φ.symm a P.val) }
   let e_k : ∀ k, gradedQuotient M₁ (polytopeAnnIdeal T₁) k ≃ₗ[ℝ]
       gradedQuotient M₂ (polytopeAnnIdeal T₂) k := fun k ↦
     LinearEquiv.ofLinearMap
       (Submodule.liftQ _ ((Submodule.mkQ _).comp (fwdHom k)) fun P hP ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-          Submodule.Quotient.mk_eq_zero]; exact (hmem P.1).mp hP)
+          Submodule.Quotient.mk_eq_zero]; exact (hmem P.val).mp hP)
       (Submodule.liftQ _ ((Submodule.mkQ _).comp (bwdHom k)) fun Q hQ ↦ by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
           Submodule.Quotient.mk_eq_zero]
-        have hQ2 : φ (bwdHom k Q).1 ∈ (polytopeAnnIdeal T₂) := by
-          change φ (φ.symm Q.1) ∈ (polytopeAnnIdeal T₂); simpa using hQ
-        exact (hmem (bwdHom k Q).1).mpr hQ2)
+        have hQ2 : φ (bwdHom k Q).val ∈ (polytopeAnnIdeal T₂) := by
+          change φ (φ.symm Q.val) ∈ (polytopeAnnIdeal T₂); simpa using hQ
+        exact (hmem (bwdHom k Q).val).mpr hQ2)
       (by ext Q; simp [fwdHom, bwdHom])
       (by ext P; simp [fwdHom, bwdHom])
   have hpow : ∀ k r x, e_k (k + r) ((lefschetzPowMap T₁) h₁ k r x) =
@@ -332,17 +332,17 @@ theorem satisfiesHodgeRiemann_of_equiv {n M₁ M₂ : ℕ}
 private lemma continuousAt_vertexSolve {n N : ℕ}
     {u : ℝ → Fin N → EuclideanSpace ℝ (Fin n)} {I : Finset (Fin N)} (hI : I.card = n)
     {s₀ : ℝ} (hcont : ContinuousAt u s₀)
-    (hli : LinearIndependent ℝ (fun i : I ↦ u s₀ i.1)) (b : I → ℝ) :
+    (hli : LinearIndependent ℝ (fun i : I ↦ u s₀ i.val)) (b : I → ℝ) :
     ∃ f : ℝ → EuclideanSpace ℝ (Fin n), ContinuousAt f s₀ ∧
-      ∀ᶠ s in nhds s₀, LinearIndependent ℝ (fun i : I ↦ u s i.1) ∧
-        ∀ i : I, ⟪f s, u s i.1⟫ = b i := by
+      ∀ᶠ s in nhds s₀, LinearIndependent ℝ (fun i : I ↦ u s i.val) ∧
+        ∀ i : I, ⟪f s, u s i.val⟫ = b i := by
   let e : Fin n ≃ I := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hI)).symm
-  let A : ℝ → Matrix (Fin n) (Fin n) ℝ := fun s r c ↦ u s (e r).1 c
+  let A : ℝ → Matrix (Fin n) (Fin n) ℝ := fun s r c ↦ u s (e r).val c
   have hAentry : ∀ r c, ContinuousAt (fun s ↦ A s r c) s₀ := fun r c ↦
-    ((EuclideanSpace.proj c).continuous.continuousAt).comp ((continuousAt_pi.mp hcont) (e r).1)
+    ((EuclideanSpace.proj c).continuous.continuousAt).comp ((continuousAt_pi.mp hcont) (e r).val)
   have hdet0 : (A s₀).det ≠ 0 := det_ne_zero_of_linIndep_rows <| by
     have hcomp : (fun r : Fin n ↦ A s₀ r) =
-        (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)) ∘ (fun r : Fin n ↦ u s₀ (e r).1) := by ext r c; rfl
+        (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)) ∘ (fun r : Fin n ↦ u s₀ (e r).val) := by ext r c; rfl
     rw [hcomp]; exact ((linearIndependent_equiv e).mpr hli).map' _ (LinearEquiv.ker _)
   have hdet_cont : ContinuousAt (fun s ↦ (A s).det) s₀ := continuousAt_matrix_det hAentry
   have hadj_entry : ∀ r c, ContinuousAt (fun s ↦ (A s).adjugate r c) s₀ := fun r c ↦ by
@@ -367,14 +367,15 @@ private lemma continuousAt_vertexSolve {n N : ℕ}
   filter_upwards [hdet_cont.eventually_ne hdet0] with s hs
   refine ⟨?_, fun i ↦ ?_⟩
   · rw [← linearIndependent_equiv e]
-    have hcomp : ((fun i : I ↦ u s i.1) ∘ e) =
+    have hcomp : ((fun i : I ↦ u s i.val) ∘ e) =
         (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm ∘ (fun r : Fin n ↦ A s r) := by ext r c; rfl
     rw [hcomp]; exact (Matrix.linearIndependent_rows_of_det_ne_zero hs).map' _ (LinearEquiv.ker _)
   · have hmul : (A s).mulVec (WithLp.equiv 2 (Fin n → ℝ) (f s)) = fun r ↦ b (e r) := by
       change (A s).mulVec ((A s).det⁻¹ • ((A s).adjugate.mulVec (fun r ↦ b (e r)))) = _
       rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_adjugate, Matrix.smul_mulVec,
         Matrix.one_mulVec, smul_smul, inv_mul_cancel₀ hs, one_smul]
-    have hinner : ⟪f s, u s i.1⟫ = (A s).mulVec (WithLp.equiv 2 (Fin n → ℝ) (f s)) (e.symm i) := by
+    have hinner : ⟪f s, u s i.val⟫ = (A s).mulVec (WithLp.equiv 2 (Fin n →
+        ℝ) (f s)) (e.symm i) := by
       rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.mulVec, dotProduct,
         dotProduct]
       exact Finset.sum_congr rfl fun c _ ↦ by simp [A]
@@ -440,9 +441,9 @@ theorem eventually_in_cone_of_normal_cont {n N : ℕ} (T : SimplePolytopeType n 
     {u : ℝ → Fin N → EuclideanSpace ℝ (Fin n)} {s₀ : ℝ}
     (hu0 : u s₀ = T.normals) (hnorm : ∀ s i, ‖u s i‖ = 1) (hcont : ContinuousAt u s₀) :
     ∃ R : ℝ, 0 < R ∧ ∀ᶠ s in nhds s₀,
-      (∀ I ∈ T.vertices, LinearIndependent ℝ (fun i : I ↦ u s i.1)) ∧
+      (∀ I ∈ T.vertices, LinearIndependent ℝ (fun i : I ↦ u s i.val)) ∧
       halfspacePolytope (u s) h ⊆ Metric.closedBall 0 R ∧
-      ∀ (hli : ∀ I ∈ T.vertices, LinearIndependent ℝ (fun i : I ↦ u s i.1)),
+      ∀ (hli : ∀ I ∈ T.vertices, LinearIndependent ℝ (fun i : I ↦ u s i.val)),
         h ∈ ({ normals := u s, norm_normals := hnorm s, vertices := T.vertices,
                vertices_nonempty := T.vertices_nonempty, card_vertex := T.card_vertex,
                linIndep_vertex := hli, incident_facet := T.incident_facet } :
@@ -507,13 +508,13 @@ theorem eventually_in_cone_of_normal_cont {n N : ℕ} (T : SimplePolytopeType n 
       have : ‖x‖ ≤ 2 * hmax / μ := (le_div_iff₀ hμ_pos).mpr (by linarith)
       linarith
   have hv_all : ∀ᶠ s in nhds s₀, ∀ I ∈ T.vertices,
-      LinearIndependent ℝ (fun i : I ↦ u s i.1) ∧
+      LinearIndependent ℝ (fun i : I ↦ u s i.val) ∧
       ∃ x : EuclideanSpace ℝ (Fin n), (∀ i ∈ I, ⟪x, u s i⟫ = h i) ∧
         (∀ j : Fin N, j ∉ I → ⟪x, u s j⟫ < h j) := by
     rw [Filter.eventually_all]; intro I
     by_cases hI : I ∈ T.vertices
     · obtain ⟨f, hf_cont, hf_eq⟩ := continuousAt_vertexSolve (T.card_vertex I hI) hcont
-        (by simpa [hu0] using T.linIndep_vertex I hI) (fun i : I ↦ h i.1)
+        (by simpa [hu0] using T.linIndep_vertex I hI) (fun i : I ↦ h i.val)
       have hf0 : f s₀ = T.vertexPoint I h :=
         T.eq_vertexPoint_of_inner_eq hI fun i hi ↦ by
           have := (hf_eq.self_of_nhds).2 ⟨i, hi⟩; rwa [hu0] at this
@@ -672,34 +673,34 @@ theorem exists_normal_homotopy_to_genPos {n N : ℕ} (T : SimplePolytopeType n N
   have hfin_bad : ({t : ℝ | ¬ GenPosNormals (w t)} : Set ℝ).Finite := by
     have hsub : {t : ℝ | ¬ GenPosNormals (w t)} ⊆
         ⋃ I ∈ (Finset.univ.filter fun I : Finset (Fin N) ↦ I.card = n),
-          {t : ℝ | ¬ LinearIndependent ℝ (fun i : I ↦ w t i.1)} := fun t ht ↦ by
+          {t : ℝ | ¬ LinearIndependent ℝ (fun i : I ↦ w t i.val)} := fun t ht ↦ by
       simp only [GenPosNormals, not_forall] at ht; obtain ⟨I, hI, hnot⟩ := ht
       exact Set.mem_biUnion (Finset.mem_filter.mpr ⟨Finset.mem_univ I, hI⟩) hnot
     refine (Set.Finite.biUnion (Finset.finite_toSet _) fun I hI ↦ ?_).subset hsub
     have hIcard : I.card = n := (Finset.mem_filter.mp hI).2
     let e : Fin n ≃ I := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hIcard)).symm
     let Mpoly : Matrix (Fin n) (Fin n) (Polynomial ℝ) := fun r c ↦
-      (1 - Polynomial.X) * Polynomial.C (T.normals (e r).1 c) +
-        Polynomial.X * Polynomial.C (v (e r).1 c)
-    have hPeval : ∀ t : ℝ, Mpoly.det.eval t = (Matrix.of fun r c : Fin n ↦ w t (e r).1 c).det :=
+      (1 - Polynomial.X) * Polynomial.C (T.normals (e r).val c) +
+        Polynomial.X * Polynomial.C (v (e r).val c)
+    have hPeval : ∀ t : ℝ, Mpoly.det.eval t = (Matrix.of fun r c : Fin n ↦ w t (e r).val c).det :=
       fun t ↦ by
         change (Polynomial.evalRingHom t) Mpoly.det = _
         rw [RingHom.map_det]; congr 1; ext r c
-        change (Polynomial.evalRingHom t) (Mpoly r c) = (w t (e r).1).ofLp c
+        change (Polynomial.evalRingHom t) (Mpoly r c) = (w t (e r).val).ofLp c
         simp [Mpoly, w]; ring
     have hPne : Mpoly.det ≠ 0 := fun hP0 ↦ by
-      have he1 : (Matrix.of fun r c : Fin n ↦ w 1 (e r).1 c).det = 0 := by
+      have he1 : (Matrix.of fun r c : Fin n ↦ w 1 (e r).val c).det = 0 := by
         rw [← hPeval 1, hP0, Polynomial.eval_zero]
-      have hcomp : (fun r : Fin n ↦ (Matrix.of fun r c : Fin n ↦ w 1 (e r).1 c) r) =
-          (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)) ∘ (fun r : Fin n ↦ v (e r).1) := by
+      have hcomp : (fun r : Fin n ↦ (Matrix.of fun r c : Fin n ↦ w 1 (e r).val c) r) =
+          (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)) ∘ (fun r : Fin n ↦ v (e r).val) := by
         ext r c; simp [w]
       exact det_ne_zero_of_linIndep_rows (hcomp ▸ ((linearIndependent_equiv e).mpr
         (hv_gp I hIcard)).map' _ (LinearEquiv.ker _)) he1
     exact (Polynomial.finite_setOfPred_isRoot hPne).subset fun t ht ↦ by
       rw [Set.mem_ofPred_eq, Polynomial.IsRoot, hPeval t]; by_contra hdet; apply ht
       rw [← linearIndependent_equiv e]
-      have hcomp : ((fun i : I ↦ w t i.1) ∘ e) = (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm ∘
-          (fun r : Fin n ↦ (Matrix.of fun r c : Fin n ↦ w t (e r).1 c) r) := by ext r c; rfl
+      have hcomp : ((fun i : I ↦ w t i.val) ∘ e) = (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm ∘
+          (fun r : Fin n ↦ (Matrix.of fun r c : Fin n ↦ w t (e r).val c) r) := by ext r c; rfl
       rw [hcomp]
       exact (Matrix.linearIndependent_rows_of_det_ne_zero hdet).map' _ (LinearEquiv.ker _)
   obtain ⟨t₁, ht₁_Ioo, ht₁_gp⟩ :=
@@ -717,15 +718,16 @@ theorem exists_normal_homotopy_to_genPos {n N : ℕ} (T : SimplePolytopeType n N
   refine ⟨Ts, by change u_raw (τ 0) = T.normals; simp [τ, hu0], fun _ ↦ rfl,
     hu_cont.comp ((continuous_const.max (continuous_const.min continuous_id)).mul continuous_const),
     fun s ↦ (hδ₁_ev (hτ_mem s)).2.2 (hδ₁_ev (hτ_mem s)).1, fun I hI ↦ ?_⟩
-  change LinearIndependent ℝ (fun i : I ↦ u_raw (τ 1) i.1)
+  change LinearIndependent ℝ (fun i : I ↦ u_raw (τ 1) i.val)
   have hc1 : clamp0 t₁ = t₁ := by
     dsimp only [clamp0]; rw [min_eq_right (ht₁_Ioo.2.le.trans (min_le_left _ _)),
       max_eq_right ht₁_Ioo.1.le]
-  have hscale : (fun i : I ↦ u_raw (τ 1) i.1) = fun i : I ↦ (‖w t₁ i.1‖⁻¹ : ℝ) • w t₁ i.1 := by
+  have hscale : (fun i : I ↦ u_raw (τ 1) i.val) =
+      fun i : I ↦ (‖w t₁ i.val‖⁻¹ : ℝ) • w t₁ i.val := by
     ext i j; simp [τ, u_raw, hc1]
   rw [hscale]
   exact (ht₁_gp' I hI).units_smul fun i ↦ Units.mk0 _ (inv_ne_zero (norm_ne_zero_iff.mpr
-    (by simpa [hc1] using hclamp0_ne t₁ i.1)))
+    (by simpa [hc1] using hclamp0_ne t₁ i.val)))
 
 private lemma continuousAt_volume_real_halfspacePolytope_normals {n N : ℕ}
     {u : ℝ → Fin N → EuclideanSpace ℝ (Fin n)} {h : Fin N → ℝ} (hh_pos : ∀ i : Fin N, 0 < h i)
@@ -842,7 +844,7 @@ private lemma exists_finset_eval_injective {N k : ℕ} {U : Set (Fin N → ℝ)}
   have := finiteDimensional_homogeneousSubmodule N k
   let V := MvPolynomial.homogeneousSubmodule (Fin N) ℝ k
   let K : Finset (Fin N → ℝ) → Submodule ℝ V := fun F ↦
-    { carrier := {P : V | ∀ h ∈ F, MvPolynomial.eval h P.1 = 0}
+    { carrier := {P : V | ∀ h ∈ F, MvPolynomial.eval h P.val = 0}
       zero_mem' := fun h _ ↦ by simp
       add_mem' := fun hP hQ h hh ↦ by simp [hP h hh, hQ h hh]
       smul_mem' := fun a P hP h hh ↦ by simp [hP h hh] }
@@ -858,7 +860,7 @@ private lemma exists_finset_eval_injective {N k : ℕ} {U : Set (Fin N → ℝ)}
       by_cases hbot : K F = ⊥
       · exact ⟨F, hFU, hbot⟩
       · obtain ⟨P, hPK, hP0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
-        obtain ⟨h, hhU, hhP⟩ : ∃ h ∈ U, MvPolynomial.eval h P.1 ≠ 0 := by
+        obtain ⟨h, hhU, hhP⟩ : ∃ h ∈ U, MvPolynomial.eval h P.val ≠ 0 := by
           by_contra hall; push Not at hall
           exact hP0 (Subtype.ext (mvPolynomial_eq_zero_of_eval_eq_zero_on_open hU hne hall))
         have hlt : K (insert h F) < K F := lt_of_le_of_ne
@@ -902,17 +904,18 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
       rw [heq]; exact isOpen_iInter_of_finite fun i ↦ isOpen_Ioi.preimage (continuous_apply i))
     obtain ⟨F, hFU, hFinj⟩ := exists_finset_eval_injective (k := n) hUopen ⟨h₀, hcone s₀, hh₀_pos⟩
     let E : (Fin (Module.finrank ℝ Vn) → ℝ) →ₗ[ℝ] (F → ℝ) :=
-      { toFun := fun c h ↦ MvPolynomial.eval h.1 (bV.equivFun.symm c).1
+      { toFun := fun c h ↦ MvPolynomial.eval h.val (bV.equivFun.symm c).val
         map_add' := fun c₁ c₂ ↦ by ext h; rw [map_add, Submodule.coe_add, map_add]; rfl
         map_smul' := fun a c ↦ by
           ext h; rw [map_smul, SetLike.val_smul, MvPolynomial.smul_eq_C_mul, map_mul,
             MvPolynomial.eval_C]; rfl }
     have hE_ker : LinearMap.ker E = ⊥ := LinearMap.ker_eq_bot.mpr fun c₁ c₂ hEq ↦ by
       apply bV.equivFun.symm.injective; apply Subtype.ext; apply sub_eq_zero.mp
-      exact hFinj _ (Submodule.sub_mem _ (bV.equivFun.symm c₁).2 (bV.equivFun.symm c₂).2)
+      exact hFinj _ (Submodule.sub_mem _ (bV.equivFun.symm c₁).property
+          (bV.equivFun.symm c₂).property)
         fun h hh ↦ by
-          have h1 : MvPolynomial.eval h (bV.equivFun.symm c₁).1 =
-              MvPolynomial.eval h (bV.equivFun.symm c₂).1 := congr_fun hEq ⟨h, hh⟩
+          have h1 : MvPolynomial.eval h (bV.equivFun.symm c₁).val =
+              MvPolynomial.eval h (bV.equivFun.symm c₂).val := congr_fun hEq ⟨h, hh⟩
           rw [map_sub, h1, sub_self]
     obtain ⟨L, hLE⟩ := E.exists_leftInverse_of_injective hE_ker
     have hEv_cont : ContinuousAt (fun s ↦ E (vcoord s)) s₀ := by
@@ -942,7 +945,7 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
             subst hverts_eq; rfl
         rw [hTeq]; exact hcone_s hli_s
       change volume.real (halfspacePolytope (Ts s).normals h) =
-        MvPolynomial.eval h (bV.equivFun.symm (vcoord s)).1
+        MvPolynomial.eval h (bV.equivFun.symm (vcoord s)).val
       have hbv : bV.equivFun.symm (vcoord s) =
         ⟨(volumePoly (Ts s)), (isHomogeneous_volumePoly (Ts s))⟩ :=
         bV.equivFun.symm_apply_apply _
@@ -959,7 +962,7 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
     have hvpt_cont : ∀ I ∈ (Ts s₀).vertices,
         ContinuousAt (fun s ↦ (Ts s).vertexPoint I h₀) s₀ := fun I hI ↦ by
       obtain ⟨f, hf_cont, hf_eq⟩ := continuousAt_vertexSolve ((Ts s₀).card_vertex I hI)
-        hcont.continuousAt ((Ts s₀).linIndep_vertex I hI) (fun i : I ↦ h₀ i.1)
+        hcont.continuousAt ((Ts s₀).linIndep_vertex I hI) (fun i : I ↦ h₀ i.val)
       exact hf_cont.congr (hf_eq.mono fun s hs ↦ (Ts s).eq_vertexPoint_of_inner_eq
         ((hveq s).symm ▸ hI) fun i hi ↦ hs.2 ⟨i, hi⟩)
     have hdual_cont : ∀ (I : Finset (Fin (m + 1))) (hI : I ∈ (Ts s₀).vertices) (i : I),
@@ -997,7 +1000,7 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
           have hc_i : ContinuousAt (fun s ↦
               ⟪((Ts s).vertexInnerEquiv ((hveq s).symm ▸ hI)).symm (Pi.single i (-1 : ℝ)), c⟫) s₀ :=
             ContinuousAt.inner (𝕜 := ℝ) (hdual_cont I hI i) continuousAt_const
-          have hne0 := ((isGenericFunctional_iff _ _ _).mp hc).2 I hI i.1 i.2
+          have hne0 := ((isGenericFunctional_iff _ _ _).mp hc).2 I hI i.val i.property
           rcases lt_or_gt_of_ne hne0 with hlt | hgt
           · exact (hc_i.eventually (gt_mem_nhds hlt)).mono fun _ hs ↦
               ⟨hs.ne, ⟨fun _ ↦ hlt, fun _ ↦ hs⟩⟩
@@ -1017,17 +1020,18 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
         ext i; rw [mem_downFacets_iff, mem_downFacets_iff]
         exact ⟨fun ⟨hi, hlt⟩ ↦ ⟨hi, (hsign I hI0 ⟨i, hi⟩).2.mp hlt⟩,
                fun ⟨hi, hlt⟩ ↦ ⟨hi, (hsign I hI0 ⟨i, hi⟩).2.mpr hlt⟩⟩
-    refine Finset.card_bij (fun I _ ↦ (⟨I.1, (hveq s) ▸ I.2⟩ : ↥(Ts s₀).vertices)) ?_
+    refine Finset.card_bij (fun I _ ↦ (⟨I.val, (hveq s) ▸ I.property⟩ : ↥(Ts s₀).vertices)) ?_
       (fun I₁ _ I₂ _ h ↦ Subtype.ext (congr_arg (Subtype.val : ↥(Ts s₀).vertices → _) h)) ?_
     · intro I hI
       rw [Finset.mem_filter] at hI ⊢
-      have hI0 : I.1 ∈ (Ts s₀).vertices := (hveq s) ▸ I.2
-      exact ⟨Finset.mem_attach _ _, by rw [← hdown_eq I.1 hI0 I.2]; exact hI.2⟩
+      have hI0 : I.val ∈ (Ts s₀).vertices := (hveq s) ▸ I.property
+      exact ⟨Finset.mem_attach _ _, by rw [← hdown_eq I.val hI0 I.property]; exact hI.2⟩
     · intro I hI
       rw [Finset.mem_filter] at hI
-      have hIs : I.1 ∈ (Ts s).vertices := (hveq s).symm ▸ I.2
-      exact ⟨⟨I.1, hIs⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, by rw [hdown_eq I.1 I.2 hIs]; exact hI.2⟩,
+      have hIs : I.val ∈ (Ts s).vertices := (hveq s).symm ▸ I.property
+      exact ⟨⟨I.val, hIs⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, by rw [hdown_eq I.val I.property hIs]; exact
+            hI.2⟩,
         rfl⟩
   -- Step 3: Pull back `lefschetzBilinForm` to `Fin d → ℝ` and apply `eventually_sigPos_le_of_cont`.
   have hsig_const : ∀ (k : ℕ) (hk : 2 * k ≤ n),
@@ -1045,17 +1049,17 @@ theorem satisfiesHodgeRiemann_iff_of_normal_homotopy {n N : ℕ}
     have hQ_cont : Continuous (fun p : ℝ × (Fin d → ℝ) ↦ Q p.1 p.2) := by
       let C : Fin d → Fin d → Fin (Module.finrank ℝ Vn) → ℝ := fun i j l ↦
         (-1 : ℝ) ^ k * MvPolynomial.constantCoeff
-          (polyDiffOp ((supportLinearFormN h₀) ^ (n - 2 * k) * (bW i).1 * (bW j).1) (bV l).1)
+          (polyDiffOp ((supportLinearFormN h₀) ^ (n - 2 * k) * (bW i).val * (bW j).val) (bV l).val)
       have hform : (fun p : ℝ × (Fin d → ℝ) ↦ Q p.1 p.2) = fun p ↦
           ∑ l, ∑ j, ∑ i, p.2 i * p.2 j * vcoord p.1 l * C i j l := by
         ext ⟨s, v⟩
         change (lefschetzBilinForm (Ts s)) h₀ k hk (Submodule.Quotient.mk (bW.equivFun.symm v))
           (Submodule.Quotient.mk (bW.equivFun.symm v)) = _
         rw [(lefschetzBilinForm_apply (Ts s))]
-        have hP : (bW.equivFun.symm v).1 = ∑ i, v i • (bW i).1 := by
+        have hP : (bW.equivFun.symm v).val = ∑ i, v i • (bW i).val := by
           rw [bW.equivFun_symm_apply, Submodule.coe_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ rfl
-        have hV : (volumePoly (Ts s)) = ∑ l, vcoord s l • (bV l).1 := by
+        have hV : (volumePoly (Ts s)) = ∑ l, vcoord s l • (bV l).val := by
           have h1 := congr_arg Subtype.val
             (bV.sum_repr ⟨(volumePoly (Ts s)), (isHomogeneous_volumePoly (Ts s))⟩)
           rw [Submodule.coe_sum] at h1
@@ -1146,8 +1150,8 @@ theorem genPosNormals_witness_two :
   have hli := hgp ({0, 1} : Finset (Fin 3)) (by decide)
   have h01 : ({0, 1} : Finset (Fin 3)).attach = {⟨0, by simp⟩, ⟨1, by simp⟩} := by decide
   have hsum : ∑ i : ({0, 1} : Finset (Fin 3)),
-      (1 : ℝ) • (if i.1 = 0 then EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
-        else if i.1 = 1 then -EuclideanSpace.single 0 1
+      (1 : ℝ) • (if i.val = 0 then EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
+        else if i.val = 1 then -EuclideanSpace.single 0 1
         else EuclideanSpace.single 1 1) = 0 := by
     rw [Finset.univ_eq_attach, h01, Finset.sum_pair (by decide)]
     simp

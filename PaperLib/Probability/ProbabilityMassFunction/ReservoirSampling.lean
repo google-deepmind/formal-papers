@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Data.Fin.Embedding
 public import Mathlib.GroupTheory.Perm.Fin
-public import Cslib.Probability.PMF
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
 import Mathlib.Data.Finset.Powerset
@@ -22,7 +21,7 @@ equality with the `k`-element prefix of a uniformly random permutation in `Equiv
 - `PaperLib.ProbabilityTheory.reservoirUpdate`: deterministic single-step replacement rule of
   Algorithm R on `r : Fin k ↪ Fin t` given draw `j : Fin (t + 1)`.
 - `PaperLib.ProbabilityTheory.reservoirStep`: single-step Markov transition kernel pushing
-  `Cslib.Probability.PMF.uniformOfFintype (Fin (t + 1))` forward along `reservoirUpdate r`.
+  the uniform `PMF` on `Fin (t + 1)` forward along `reservoirUpdate r`.
 - `PaperLib.ProbabilityTheory.reservoirEmbPMF`, `PaperLib.ProbabilityTheory.reservoirSetPMF`:
   iterated ordered-reservoir distribution on `Fin k ↪ Fin m` and induced subset distribution on
   `Finset (Fin m)` for `k ≤ m`.
@@ -35,8 +34,7 @@ equality with the `k`-element prefix of a uniformly random permutation in `Equiv
   `PaperLib.ProbabilityTheory.reservoir_mem_prob`: every index `i : Fin m` belongs to the sampled
   reservoir with exact probability `k / m`.
 - `PaperLib.ProbabilityTheory.reservoir_eq_uniform_perm_prefix`: the `k`-prefix image of
-  `Cslib.Probability.PMF.uniformOfFintype (Equiv.Perm (Fin m))` has distribution `reservoirSetPMF
-    k m hkm`.
+  the uniform `PMF` on `Equiv.Perm (Fin m)` has distribution `reservoirSetPMF k m hkm`.
 
 ## References
 
@@ -123,12 +121,19 @@ lemma image_reservoirUpdate_of_ge {k t : ℕ} (r : Fin k ↪ Fin t) {j : Fin (t 
 /-- One randomized step of Waterman's Algorithm R from `Fin k ↪ Fin t` to
 `Fin k ↪ Fin (t + 1)`. -/
 noncomputable def reservoirStep {k t : ℕ} (r : Fin k ↪ Fin t) : PMF (Fin k ↪ Fin (t + 1)) :=
-  (Cslib.Probability.PMF.uniformOfFintype (Fin (t + 1))).map (reservoirUpdate r)
+  (PMF.ofFintype (fun _ : Fin (t + 1) ↦ ((t + 1 : ℕ) : ℝ≥0∞)⁻¹) (by
+    simp only [Nat.cast_add, Nat.cast_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
+    exact ENNReal.mul_inv_cancel (by positivity) (by finiteness))).map (reservoirUpdate r)
 
 /-- Uniform-choice pushforward formula for `PaperLib.ProbabilityTheory.reservoirStep r`. -/
 lemma reservoirStep_eq_map {k t : ℕ} (r : Fin k ↪ Fin t) :
     reservoirStep r =
-      (Cslib.Probability.PMF.uniformOfFintype (Fin (t + 1))).map (reservoirUpdate r) := by
+      (PMF.ofFintype (fun _ : Fin (t + 1) ↦ ((t + 1 : ℕ) : ℝ≥0∞)⁻¹) (by
+        simp only [Nat.cast_add, Nat.cast_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+          nsmul_eq_mul]
+        exact ENNReal.mul_inv_cancel (by positivity) (by finiteness))).map
+          (reservoirUpdate r) := by
   rfl
 
 /-- Distribution of the ordered reservoir `Fin k ↪ Fin m` after `m` stream steps (`k ≤ m`),
@@ -226,9 +231,9 @@ private lemma card_filter_ge_fin {k n : ℕ} (hkn : k ≤ n) :
       Fintype.card (Fin (n - k)) := by
     rw [← Fintype.card_subtype]
     refine Fintype.card_congr
-      { toFun := fun j ↦ ⟨j.1.val - k, by have := j.1.isLt; have := j.2; omega⟩
+      { toFun := fun j ↦ ⟨j.val.val - k, by have := j.val.isLt; have := j.property; omega⟩
         invFun := fun i ↦ ⟨⟨i.val + k, by have := i.isLt; omega⟩, Nat.le_add_left k i.val⟩
-        left_inv := fun j ↦ Subtype.ext (Fin.ext (by have := j.2; dsimp only; omega))
+        left_inv := fun j ↦ Subtype.ext (Fin.ext (by have := j.property; dsimp only; omega))
         right_inv := fun i ↦ Fin.ext (by simp) }
   rw [heq, Fintype.card_fin]
 
@@ -266,7 +271,7 @@ private lemma reservoirSetPMF_succ_of_mem_last {k m : ℕ} (hkm : k ≤ m)
       ((reservoirStep r).map fun r' ↦ Finset.univ.map r') T =
         if T' ⊆ Finset.univ.map r then ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ else 0 := fun r ↦ by
     rw [reservoirStep_eq_map, PMF.map_comp, PMF.map_apply, tsum_fintype]
-    simp only [Function.comp_def, Cslib.Probability.PMF.uniformOfFintype_apply, Fintype.card_fin]
+    simp only [Function.comp_def, PMF.ofFintype_apply]
     let S := Finset.univ.map r
     have hS_card : S.card = k := by simp [S]
     have hiff : ∀ j : Fin (m + 1),
@@ -399,7 +404,7 @@ private lemma reservoirSetPMF_succ_of_notMem_last {k m : ℕ} (hkm : k ≤ m)
         if Finset.univ.map r = T₀ then
           ((m + 1 - k : ℕ) : ℝ≥0∞) * ((m + 1 : ℕ) : ℝ≥0∞)⁻¹ else 0 := fun r ↦ by
     rw [reservoirStep_eq_map, PMF.map_comp, PMF.map_apply, tsum_fintype]
-    simp only [Function.comp_def, Cslib.Probability.PMF.uniformOfFintype_apply, Fintype.card_fin]
+    simp only [Function.comp_def, PMF.ofFintype_apply]
     have hiff : ∀ j : Fin (m + 1),
         T = Finset.univ.map (reservoirUpdate r j) ↔
           k ≤ j.val ∧ Finset.univ.map r = T₀ := fun j ↦ by
@@ -598,21 +603,22 @@ private lemma card_perm_image_castLE_eq {k m : ℕ} (hkm : k ≤ m) {T : Finset 
           Finset.univ.image (fun j : Fin k ↦ π (Fin.castLE hkm j)) = T} :=
     { toFun := fun ⟨e₁, e₂⟩ ↦
         ⟨{ toFun := fun j ↦
-             if hj : j.val < k then (e₁ ⟨j.val, hj⟩).1 else (e₂ ⟨j, not_lt.mp hj⟩).1
+             if hj : j.val < k then (e₁ ⟨j.val, hj⟩).val else (e₂ ⟨j, not_lt.mp hj⟩).val
            invFun := fun x ↦
-             if hx : x ∈ T then Fin.castLE hkm (e₁.symm ⟨x, hx⟩) else (e₂.symm ⟨x, hx⟩).1
+             if hx : x ∈ T then Fin.castLE hkm (e₁.symm ⟨x, hx⟩) else (e₂.symm ⟨x, hx⟩).val
            left_inv := fun j ↦ by
              by_cases hj : j.val < k
-             · simp only [hj, ↓reduceDIte, (e₁ ⟨j.val, hj⟩).2, Subtype.coe_eta,
+             · simp only [hj, ↓reduceDIte, (e₁ ⟨j.val, hj⟩).property, Subtype.coe_eta,
                  Equiv.symm_apply_apply]
                rfl
-             · simp only [hj, ↓reduceDIte, (e₂ ⟨j, not_lt.mp hj⟩).2, Subtype.coe_eta,
+             · simp only [hj, ↓reduceDIte, (e₂ ⟨j, not_lt.mp hj⟩).property, Subtype.coe_eta,
                  Equiv.symm_apply_apply]
            right_inv := fun x ↦ by
              by_cases hx : x ∈ T
              · simp only [hx, ↓reduceDIte, Fin.val_castLE, Fin.isLt, Fin.eta,
                  Equiv.apply_symm_apply]
-             · have hnot : ¬ (e₂.symm ⟨x, hx⟩).1.val < k := not_lt.mpr (e₂.symm ⟨x, hx⟩).2
+             · have hnot : ¬ (e₂.symm ⟨x, hx⟩).val.val < k :=
+                 not_lt.mpr (e₂.symm ⟨x, hx⟩).property
                simp only [hx, ↓reduceDIte, hnot, Subtype.coe_eta, Equiv.apply_symm_apply] },
           by
             ext x
@@ -625,12 +631,12 @@ private lemma card_perm_image_castLE_eq {k m : ℕ} (hkm : k ≤ m) {T : Finset 
             (⟨π (Fin.castLE hkm j), hπ ▸ Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩⟩ :
               {x : Fin m // x ∈ T})) := fun _ _ hEq ↦
           Fin.castLE_injective hkm (π.injective (congrArg Subtype.val hEq))
-        have hmem₂ : ∀ j : {j : Fin m // k ≤ j.val}, π j.1 ∉ T := fun j hjT ↦ by
+        have hmem₂ : ∀ j : {j : Fin m // k ≤ j.val}, π j.val ∉ T := fun j hjT ↦ by
           rw [← hπ] at hjT
           obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hjT
-          exact absurd (π.injective hi ▸ i.isLt) (not_lt.mpr j.2)
+          exact absurd (π.injective hi ▸ i.isLt) (not_lt.mpr j.property)
         have hinj₂ : Function.Injective (fun j : {j : Fin m // k ≤ j.val} ↦
-            (⟨π j.1, hmem₂ j⟩ : {x : Fin m // x ∉ T})) := fun _ _ hEq ↦
+            (⟨π j.val, hmem₂ j⟩ : {x : Fin m // x ∉ T})) := fun _ _ hEq ↦
           Subtype.ext (π.injective (congrArg Subtype.val hEq))
         ⟨Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj₁, hcard_T⟩),
           Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
@@ -638,7 +644,7 @@ private lemma card_perm_image_castLE_eq {k m : ℕ} (hkm : k ≤ m) {T : Finset 
       left_inv := fun ⟨e₁, e₂⟩ ↦ by
         ext j
         · simp
-        · simp [not_lt.mpr j.2]
+        · simp [not_lt.mpr j.property]
       right_inv := fun ⟨π, hπ⟩ ↦ by
         ext j
         dsimp only [Equiv.coe_fn_mk, Equiv.ofBijective_apply]
@@ -663,7 +669,10 @@ private lemma card_perm_image_castLE_eq {k m : ℕ} (hkm : k ≤ m) {T : Finset 
 produces the exact same `k`-subset distribution `reservoirSetPMF k m hkm` as Waterman's
 Algorithm R. -/
 theorem reservoir_eq_uniform_perm_prefix {k m : ℕ} (hkm : k ≤ m) :
-    (Cslib.Probability.PMF.uniformOfFintype (Equiv.Perm (Fin m))).map
+    (PMF.ofFintype (fun _ : Equiv.Perm (Fin m) ↦ ((Nat.factorial m : ℕ) : ℝ≥0∞)⁻¹) (by
+        simp [Fintype.card_perm, Fintype.card_fin,
+          ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m))
+            (ENNReal.natCast_ne_top _)])).map
         (fun π : Equiv.Perm (Fin m) ↦
           Finset.univ.image (fun j : Fin k ↦ π (Fin.castLE hkm j))) =
       reservoirSetPMF k m hkm := by
@@ -671,9 +680,14 @@ theorem reservoir_eq_uniform_perm_prefix {k m : ℕ} (hkm : k ≤ m) :
   ext T
   rw [PMF.map_apply, tsum_fintype]
   by_cases hT : T.card = k
-  · simp only [Cslib.Probability.PMF.uniformOfFintype_apply, Fintype.card_perm, Fintype.card_fin]
-    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_perm_image_castLE_eq hkm hT,
-      reservoirSetPMF_apply_of_card_eq hkm hT]
+  · simp only [PMF.ofFintype_apply]
+    trans (((Finset.univ.filter fun π : Equiv.Perm (Fin m) ↦
+        T = Finset.univ.image (fun j : Fin k ↦ π (Fin.castLE hkm j))).card : ℝ≥0∞) *
+        ((Nat.factorial m : ℕ) : ℝ≥0∞)⁻¹)
+    · rw [← nsmul_eq_mul, ← Finset.sum_const, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun π _ ↦ ?_
+      by_cases h : T = Finset.univ.image (fun j : Fin k ↦ π (Fin.castLE hkm j)) <;> simp [h]
+    rw [card_perm_image_castLE_eq hkm hT, reservoirSetPMF_apply_of_card_eq hkm hT]
     have hfac_ne : (Nat.factorial m : ℝ≥0∞) ≠ 0 :=
       Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
     have hfac_top : (Nat.factorial m : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _

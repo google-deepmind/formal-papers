@@ -44,6 +44,8 @@ Heffernan's degree-`k` central moment kernel `PaperLib.ProbabilityTheory.heffern
   J. R. Statist. Soc. B **59** (1997), no. 4, 861–863, DOI: `10.1111/1467-9868.00102`.
 - A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   ISBN `978-0-521-78450-4`, DOI: `10.1017/cbo9780511802256`.
+* Li Tuobang, *Robust estimations from distribution structures: II. Central Moments*,
+  arXiv:2403.14570 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1030,7 +1032,7 @@ theorem heffernanKernel_strictMono_mem_Ioo {k : ℕ} (hk : 3 ≤ k) {Δ : ℝ} (
     intro j hj0 hj1
     have hj_gt : i₀ < j := Fin.pos_iff_ne_zero.mpr (fun h ↦ hj0 (Fin.ext (by simp [h, i₀])))
     have hj_lt : j < i₁ :=
-      Fin.mk_lt_mk.mpr (lt_of_le_of_ne (Nat.le_of_lt_succ j.2) fun heq ↦ hj1 (Fin.ext heq))
+      Fin.mk_lt_mk.mpr (lt_of_le_of_ne (Nat.le_of_lt_succ j.isLt) fun heq ↦ hj1 (Fin.ext heq))
     exact ⟨hy0 ▸ hy_mono hj_gt, hy1 ▸ hy_mono hj_lt⟩
   have hy_Icc : ∀ j, y j ∈ Set.Icc (0 : ℝ) 1 := by
     intro j
@@ -1157,7 +1159,7 @@ theorem image_heffernanKernel_strictMono_endpoints_eq_Ioo {k : ℕ} (hk : 3 ≤ 
         (by simpa [mul_inv, mul_comm] using hε_ub)
       refine ⟨fun m₁ m₂ hm ↦ ?_, by simp [curve], by simp [curve, hk1_ne0]⟩
       have hm_lt : (m₁ : ℕ) < (m₂ : ℕ) := hm
-      have hm2_le : (m₂ : ℕ) ≤ k - 1 := Nat.le_sub_one_of_lt m₂.2
+      have hm2_le : (m₂ : ℕ) ≤ k - 1 := Nat.le_sub_one_of_lt m₂.isLt
       have hm1_lt_k : (m₁ : ℕ) < k - 1 := by omega
       have hm2_ne0 : (m₂ : ℕ) ≠ 0 := by omega
       have h_mid_bound : ∀ m : Fin k, (m : ℕ) ≠ 0 → (m : ℕ) ≠ k - 1 →
@@ -1166,7 +1168,7 @@ theorem image_heffernanKernel_strictMono_endpoints_eq_Ioo {k : ℕ} (hk : 3 ≤ 
             1 - ε * ((k - 1 - (m : ℕ) : ℕ) : ℝ) < 1) := by
         intro m hne0 hnek
         have hm_pos : (0 : ℝ) < ((m : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hne0)
-        have hm_lt_k : ((m : ℕ) : ℝ) < (k : ℝ) := Nat.cast_lt.mpr m.2
+        have hm_lt_k : ((m : ℕ) : ℝ) < (k : ℝ) := Nat.cast_lt.mpr m.isLt
         have hsub_pos : (0 : ℝ) < ((k - 1 - (m : ℕ) : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
         have hsub_lt_k : ((k - 1 - (m : ℕ) : ℕ) : ℝ) < (k : ℝ) := Nat.cast_lt.mpr (by omega)
         refine ⟨fun _ ↦

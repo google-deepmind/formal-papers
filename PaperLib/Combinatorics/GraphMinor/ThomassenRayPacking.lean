@@ -53,7 +53,7 @@ theorem exists_walk_avoiding_of_mem_componentCompl {K : Set V} {C : G.ComponentC
   refine ⟨q.map ι, fun z hz ↦ ?_⟩
   rw [Walk.support_map] at hz
   obtain ⟨x, -, rfl⟩ := List.mem_map.mp hz
-  exact x.2
+  exact x.property
 
 /-- If a walk avoids `K` and one endpoint lies in `C : ComponentCompl K`, the other does too. -/
 theorem mem_componentCompl_of_walk_avoiding {K : Set V} {C : G.ComponentCompl K}
@@ -107,22 +107,22 @@ theorem GraphEnd.endComponent_subset_of_subset (ω : G.GraphEnd) {K₁ K₂ : Se
     obtain ⟨N₁, hN₁⟩ := r.eventually_mem_endComponent hK₁
     obtain ⟨N₂, hN₂⟩ := r.eventually_mem_endComponent hK₂
     let N := max N₁ N₂
-    have hr1 : r.1 N ∈ r.endComponent hK₁ := hN₁ N (le_max_left _ _)
-    have hr2 : r.1 N ∈ r.endComponent hK₂ := hN₂ N (le_max_right _ _)
+    have hr1 : r.val N ∈ r.endComponent hK₁ := hN₁ N (le_max_left _ _)
+    have hr2 : r.val N ∈ r.endComponent hK₂ := hN₂ N (le_max_right _ _)
     obtain ⟨p, hp⟩ := exists_walk_avoiding_of_mem_componentCompl hr2 hv
     exact mem_componentCompl_of_walk_avoiding hr1 p (fun z hz hK ↦ hp z hz (hsub hK))
 
 /-- Ray walk of `d` consecutive steps starting at index `a`. -/
-def Ray.walkAdd (r : G.Ray) (a : ℕ) : ∀ d : ℕ, G.Walk (r.1 a) (r.1 (a + d))
+def Ray.walkAdd (r : G.Ray) (a : ℕ) : ∀ d : ℕ, G.Walk (r.val a) (r.val (a + d))
   | 0 => Walk.nil
   | d + 1 => (r.walkAdd a d).concat (r.adj (a + d))
 
 /-- A ray walk segment from index `a` to index `b` (`a ≤ b`). -/
-def Ray.walkOfLe (r : G.Ray) {a b : ℕ} (h : a ≤ b) : G.Walk (r.1 a) (r.1 b) :=
-  (r.walkAdd a (b - a)).copy rfl (congrArg r.1 (Nat.add_sub_of_le h))
+def Ray.walkOfLe (r : G.Ray) {a b : ℕ} (h : a ≤ b) : G.Walk (r.val a) (r.val b) :=
+  (r.walkAdd a (b - a)).copy rfl (congrArg r.val (Nat.add_sub_of_le h))
 
 lemma Ray.support_walkAdd_subset (r : G.Ray) (a d : ℕ) :
-    ∀ z ∈ (r.walkAdd a d).support, ∃ t, a ≤ t ∧ t ≤ a + d ∧ r.1 t = z := by
+    ∀ z ∈ (r.walkAdd a d).support, ∃ t, a ≤ t ∧ t ≤ a + d ∧ r.val t = z := by
   induction d with
   | zero =>
     intro z hz
@@ -137,28 +137,28 @@ lemma Ray.support_walkAdd_subset (r : G.Ray) (a d : ℕ) :
     · exact ⟨a + (d + 1), by omega, le_rfl, rfl⟩
 
 theorem Ray.support_walkOfLe_subset (r : G.Ray) {a b : ℕ} (h : a ≤ b) :
-    ∀ z ∈ (r.walkOfLe h).support, ∃ t, a ≤ t ∧ t ≤ b ∧ r.1 t = z := by
+    ∀ z ∈ (r.walkOfLe h).support, ∃ t, a ≤ t ∧ t ≤ b ∧ r.val t = z := by
   intro z hz
   rw [Ray.walkOfLe, Walk.support_copy] at hz
   obtain ⟨t, ht1, ht2, rfl⟩ := r.support_walkAdd_subset a (b - a) z hz
   exact ⟨t, ht1, by omega, rfl⟩
 
 theorem Ray.connected_induce_Icc (r : G.Ray) {a b : ℕ} (hab : a ≤ b) :
-    (G.induce (r.1 '' Set.Icc a b)).Connected := by
-  refine (connected_iff _).mpr ⟨?_, ⟨⟨r.1 a, a, ⟨le_rfl, hab⟩, rfl⟩⟩⟩
+    (G.induce (r.val '' Set.Icc a b)).Connected := by
+  refine (connected_iff _).mpr ⟨?_, ⟨⟨r.val a, a, ⟨le_rfl, hab⟩, rfl⟩⟩⟩
   have hreach : ∀ d (hd : a + d ≤ b),
-      (G.induce (r.1 '' Set.Icc a b)).Reachable
-        ⟨r.1 a, a, ⟨le_rfl, hab⟩, rfl⟩
-        ⟨r.1 (a + d), a + d, ⟨Nat.le_add_right a d, hd⟩, rfl⟩ := by
+      (G.induce (r.val '' Set.Icc a b)).Reachable
+        ⟨r.val a, a, ⟨le_rfl, hab⟩, rfl⟩
+        ⟨r.val (a + d), a + d, ⟨Nat.le_add_right a d, hd⟩, rfl⟩ := by
     intro d
     induction d with
     | zero => intro _; exact .refl _
     | succ d ih =>
       intro hd
       have h1 : a + d ≤ b := by omega
-      have hstep : (G.induce (r.1 '' Set.Icc a b)).Adj
-          ⟨r.1 (a + d), a + d, ⟨Nat.le_add_right a d, h1⟩, rfl⟩
-          ⟨r.1 (a + (d + 1)), a + (d + 1),
+      have hstep : (G.induce (r.val '' Set.Icc a b)).Adj
+          ⟨r.val (a + d), a + d, ⟨Nat.le_add_right a d, h1⟩, rfl⟩
+          ⟨r.val (a + (d + 1)), a + (d + 1),
             ⟨Nat.le_add_right a (d + 1), hd⟩, rfl⟩ := r.adj (a + d)
       exact (ih h1).trans hstep.reachable
   rintro ⟨_, t₁, ⟨ht₁a, ht₁b⟩, rfl⟩ ⟨_, t₂, ⟨ht₂a, ht₂b⟩, rfl⟩
@@ -167,7 +167,7 @@ theorem Ray.connected_induce_Icc (r : G.Ray) {a b : ℕ} (hab : a ≤ b) :
   exact (hreach d₁ ht₁b).symm.trans (hreach d₂ ht₂b)
 
 theorem Ray.mem_range_of_mem_support_walkOfLe (r : G.Ray) {a b : ℕ} (h : a ≤ b)
-    {z : V} (hz : z ∈ (r.walkOfLe h).support) : z ∈ Set.range r.1 := by
+    {z : V} (hz : z ∈ (r.walkOfLe h).support) : z ∈ Set.range r.val := by
   obtain ⟨t, -, -, rfl⟩ := r.support_walkOfLe_subset h z hz
   exact ⟨t, rfl⟩
 
@@ -295,15 +295,15 @@ private lemma walkBall_exhaust (hconn : G.Connected) (v₀ : V) (F : Finset V) :
     obtain ⟨p⟩ := hconn v₀ v
     exact ⟨p.length, p, le_rfl⟩
   choose rad hrad using hreach
-  refine ⟨F.attach.sup (fun x ↦ rad x.1 x.2), fun v hv ↦ ?_⟩
-  exact walkBall_mono G (Finset.le_sup (f := fun x : {x // x ∈ F} ↦ rad x.1 x.2)
+  refine ⟨F.attach.sup (fun x ↦ rad x.val x.property), fun v hv ↦ ?_⟩
+  exact walkBall_mono G (Finset.le_sup (f := fun x : {x // x ∈ F} ↦ rad x.val x.property)
     (Finset.mem_attach F ⟨v, hv⟩)) (hrad v hv)
 
 /-- Extract `k` pairwise disjoint rays in a thick end `ω`. -/
 private lemma exists_fin_disjoint_rays_of_isThick {ω : G.GraphEnd}
     (hthick : ω.IsThick) (k : ℕ) :
     ∃ f : Fin k → G.Ray, (∀ i, (f i).toEnd = ω) ∧
-      Pairwise (fun i j ↦ Disjoint (Set.range (f i).1) (Set.range (f j).1)) := by
+      Pairwise (fun i j ↦ Disjoint (Set.range (f i).val) (Set.range (f j).val)) := by
   classical
   have hnot : ¬ ω.endSize ≤ (k : ℕ∞) := by
     rw [hthick]; simp
@@ -322,9 +322,9 @@ private lemma exists_fin_disjoint_rays_of_isThick {ω : G.GraphEnd}
       exact ⟨F, fun x hx ↦ hfin.mem_toFinset.mp (hFsub hx), hFcard⟩
     · exact hinf.exists_subset_card_eq k
   let e : Fin k ≃ {x // x ∈ F} := (Fintype.equivFinOfCardEq (by simp [hFcard])).symm
-  refine ⟨fun i ↦ (e i).1, fun i ↦ hRmem _ (hFR (e i).2), fun i j hij ↦ ?_⟩
-  have hne : (e i).1 ≠ (e j).1 := fun h ↦ hij (e.injective (Subtype.ext h))
-  exact hRdisj (hFR (e i).2) (hFR (e j).2) hne
+  refine ⟨fun i ↦ (e i).val, fun i ↦ hRmem _ (hFR (e i).property), fun i j hij ↦ ?_⟩
+  have hne : (e i).val ≠ (e j).val := fun h ↦ hij (e.injective (Subtype.ext h))
+  exact hRdisj (hFR (e i).property) (hFR (e j).property) hne
 
 /-- A minimal separator layer for a locally finite graph with thick end `ω`. -/
 private structure HalinLayer [G.LocallyFinite] (v₀ : V) (ω : G.GraphEnd) where
@@ -351,20 +351,20 @@ private lemma exists_halinLayer_step [G.LocallyFinite] (hconn : G.Connected) (v�
   have hC_anti : ∀ {r₁ r₂}, r₁ ≤ r₂ → C r₂ ⊆ C r₁ :=
     fun h ↦ ω.endComponent_subset_of_subset (hB_fin _) (hB_fin _) (walkBall_mono G h)
   obtain ⟨f, hfω, hfdisj⟩ := exists_fin_disjoint_rays_of_isThick G hthick k
-  let starts : Finset V := Finset.univ.image (fun i : Fin k ↦ (f i).1 0)
+  let starts : Finset V := Finset.univ.image (fun i : Fin k ↦ (f i).val 0)
   obtain ⟨m₁, hm₁⟩ := walkBall_exhaust G hconn v₀ starts
   let m := max (max m₀ 1) m₁
   have hm_ge : m₀ ≤ m := (le_max_left _ _).trans (le_max_left _ _)
   have hm_pos : 1 ≤ m := (le_max_right _ _).trans (le_max_left _ _)
   have hlb : ∀ r (S : Finset V), Separates G (B m) (C r) S → k ≤ S.card := by
     intro r S hsep
-    have hhit : ∀ i : Fin k, ∃ z ∈ S, z ∈ Set.range (f i).1 := by
+    have hhit : ∀ i : Fin k, ∃ z ∈ S, z ∈ Set.range (f i).val := by
       intro i
-      have hstart : (f i).1 0 ∈ B m := walkBall_mono G (le_max_right _ _)
+      have hstart : (f i).val 0 ∈ B m := walkBall_mono G (le_max_right _ _)
         (hm₁ (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))))
       obtain ⟨N, hN⟩ := (f i).eventually_mem_endComponent (hB_fin r)
-      have hend : (f i).1 N ∈ C r := by
-        change (f i).1 N ∈ ω.endComponent (hB_fin r)
+      have hend : (f i).val N ∈ C r := by
+        change (f i).val N ∈ ω.endComponent (hB_fin r)
         have hcomp : (f i).endComponent (hB_fin r) = ω.endComponent (hB_fin r) := by
           rw [← hfω i]; rfl
         rw [← hcomp]; exact hN N le_rfl
@@ -486,11 +486,11 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
     let U₁ : Set V := (ω.endComponent (L₁.S : Set V).toFinite : Set V)
     let U₂ : Set V := (ω.endComponent (L₂.S : Set V).toFinite : Set V)
     ∃ (nxt : {x // x ∈ L₁.S} → {y // y ∈ L₂.S})
-      (P : ∀ x : {x // x ∈ L₁.S}, G.Walk x.1 (nxt x).1),
+      (P : ∀ x : {x // x ∈ L₁.S}, G.Walk x.val (nxt x).val),
       Function.Injective nxt ∧
       (∀ x, (P x).IsPath) ∧
       (∀ x, 1 ≤ (P x).length) ∧
-      (∀ x z, z ∈ (P x).support → z ≠ x.1 → z ≠ (nxt x).1 →
+      (∀ x z, z ∈ (P x).support → z ≠ x.val → z ≠ (nxt x).val →
         z ∈ U₁ \ ((L₂.S : Set V) ∪ U₂)) ∧
       Pairwise (fun x₁ x₂ ↦ (P x₁).support.Disjoint (P x₂).support) := by
   classical
@@ -524,13 +524,13 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
       by_contra hne
       have hmem : a i ∈ (Q j).support := by rw [hij]; exact (Q j).start_mem_support
       exact List.disjoint_left.mp (hQdisj hne) (Q i).start_mem_support hmem
-    have ha_surj : ∀ x : {x // x ∈ L₁.S}, ∃ i : Fin L₁.S.card, a i = x.1 := by
+    have ha_surj : ∀ x : {x // x ∈ L₁.S}, ∃ i : Fin L₁.S.card, a i = x.val := by
       have himg : Finset.univ.image a = L₁.S := Finset.eq_of_subset_of_card_le
         (fun v hv ↦ by
           obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hv; exact Finset.mem_coe.mp (ha i))
         (by rw [Finset.card_image_of_injective _ hainj, Finset.card_fin])
       intro x
-      have hximg : x.1 ∈ Finset.univ.image a := by rw [himg]; exact x.2
+      have hximg : x.val ∈ Finset.univ.image a := by rw [himg]; exact x.property
       obtain ⟨i, -, hi⟩ := Finset.mem_image.mp hximg
       exact ⟨i, hi⟩
     choose idx hidx using ha_surj
@@ -538,7 +538,7 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
       rw [← hidx x₁, ← hidx x₂, h])
     let nxt : {x // x ∈ L₁.S} → {y // y ∈ L₂.S} :=
       fun x ↦ ⟨b (idx x), Finset.mem_coe.mp (hb (idx x))⟩
-    let P : ∀ x : {x // x ∈ L₁.S}, G.Walk x.1 (nxt x).1 :=
+    let P : ∀ x : {x // x ∈ L₁.S}, G.Walk x.val (nxt x).val :=
       fun x ↦ (Q (idx x)).copy (hidx x) rfl
     have hP_isPath : ∀ x, (P x).IsPath :=
       fun x ↦ (Walk.isPath_copy (Q (idx x)) (hidx x) rfl).mpr (hQpath (idx x))
@@ -551,8 +551,8 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
         rw [hbeq]; exact (Q (idx x₂)).end_mem_support
       exact List.disjoint_left.mp (hQdisj hidx_ne) (Q (idx x₁)).end_mem_support hmem
     · intro x
-      have hne : x.1 ≠ (nxt x).1 := fun heq ↦
-        Set.disjoint_left.mp hSU₁ x.2 (hstep.1 (heq ▸ (nxt x).2))
+      have hne : x.val ≠ (nxt x).val := fun heq ↦
+        Set.disjoint_left.mp hSU₁ x.property (hstep.1 (heq ▸ (nxt x).property))
       have hlen_of_ne : ∀ {u v : V} (p : G.Walk u v), u ≠ v → 1 ≤ p.length := by
         rintro u v (_ | _) huv
         · exact (huv rfl).elim
@@ -567,7 +567,7 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
         have hsuf_avoid : ∀ w ∈ suf.support, w ∉ (L₁.S : Set V) := by
           intro w hw hwS1
           have hwP : w ∈ (P x).support := Walk.support_dropUntil_subset_support (P x) hz hw
-          have hwx : w ≠ x.1 := by
+          have hwx : w ≠ x.val := by
             intro hweq
             have hnodup : (P x).support.Nodup := (hP_isPath x).support_nodup
             have hspec := Walk.take_spec (P x) hz
@@ -575,10 +575,10 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
                 ((P x).takeUntil z hz).support ++ suf.support.tail := by
               rw [← Walk.support_append, hspec]
             rw [hsupp, List.nodup_append] at hnodup
-            have hx_left : x.1 ∈ ((P x).takeUntil z hz).support :=
+            have hx_left : x.val ∈ ((P x).takeUntil z hz).support :=
               Walk.start_mem_support _
-            have hx_tail : x.1 ∈ suf.support.tail := by
-              have hx_suf : x.1 ∈ suf.support := by rw [← hweq]; exact hw
+            have hx_tail : x.val ∈ suf.support.tail := by
+              have hx_suf : x.val ∈ suf.support := by rw [← hweq]; exact hw
               cases hsuf : suf.support with
               | nil => exact absurd hsuf suf.support_ne_nil
               | cons a l =>
@@ -590,22 +590,22 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
                 rcases hx_suf with hxz | hmem
                 · exact (hzx (hxz.trans ha_eq).symm).elim
                 · exact hmem
-            exact hnodup.2.2 x.1 hx_left x.1 hx_tail rfl
-          have hwnxt : w ≠ (nxt x).1 := fun hweq ↦
-            Set.disjoint_left.mp hSU₁ hwS1 (hstep.1 (hweq ▸ (nxt x).2))
+            exact hnodup.2.2 x.val hx_left x.val hx_tail rfl
+          have hwnxt : w ≠ (nxt x).val := fun hweq ↦
+            Set.disjoint_left.mp hSU₁ hwS1 (hstep.1 (hweq ▸ (nxt x).property))
           exact (hQint (idx x) w (by simpa [P] using hwP)
             (by rw [hidx x]; exact hwx) hwnxt).1 hwS1
-        exact mem_componentCompl_of_walk_avoiding (hstep.1 (nxt x).2) suf.reverse (fun w hw ↦
+        exact mem_componentCompl_of_walk_avoiding (hstep.1 (nxt x).property) suf.reverse (fun w hw ↦
           hsuf_avoid w (by rw [Walk.support_reverse, List.mem_reverse] at hw; exact hw))
       have hz_not_U2 : z ∉ U₂ := by
         intro hzU2
         have hpre_avoid : ∀ w ∈ ((P x).takeUntil z hz).support, w ∉ (L₂.S : Set V) := by
           intro w hw hwS2
           have hwP : w ∈ (P x).support := Walk.support_takeUntil_subset_support (P x) hz hw
-          have hwnxt : w ≠ (nxt x).1 := fun hweq ↦
+          have hwnxt : w ≠ (nxt x).val := fun hweq ↦
             Walk.endpoint_notMem_support_takeUntil (hP_isPath x) hz hznxt.symm (hweq ▸ hw)
-          have hwx : w ≠ x.1 := fun hweq ↦
-            Set.disjoint_left.mp hSU₁ (hweq ▸ x.2) (hstep.1 hwS2)
+          have hwx : w ≠ x.val := fun hweq ↦
+            Set.disjoint_left.mp hSU₁ (hweq ▸ x.property) (hstep.1 hwS2)
           exact (hQint (idx x) w (by simpa [P] using hwP)
             (by rw [hidx x]; exact hwx) hwnxt).2 hwS2
         obtain ⟨r₀, hr₀⟩ := walkBall_exhaust G hconn v₀ L₂.S
@@ -615,7 +615,7 @@ private lemma exists_halinLayer_paths [G.LocallyFinite] (hconn : G.Connected) (v
             (hr₀.trans (walkBall_mono G (le_max_right _ _)))
         obtain ⟨c, hc⟩ := (ω.endComponent (walkBall_finite G v₀ rstar)).nonempty
         obtain ⟨q, hq⟩ := exists_walk_avoiding_of_mem_componentCompl hzU2 (hCrstar_U2 hc)
-        have hxBm : x.1 ∈ walkBall G v₀ L₂.m := walkBall_mono G (by omega) (hS1_ball x.2)
+        have hxBm : x.val ∈ walkBall G v₀ L₂.m := walkBall_mono G (by omega) (hS1_ball x.property)
         have hcCR : c ∈ (ω.endComponent (walkBall_finite G v₀ L₂.R) : Set V) :=
           ω.endComponent_subset_of_subset (walkBall_finite G v₀ L₂.R)
             (walkBall_finite G v₀ rstar) (walkBall_mono G (le_max_left _ _)) hc
@@ -634,7 +634,7 @@ end $\omega$ contains countably many pairwise vertex-disjoint rays. -/
 theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Connected)
     {ω : G.GraphEnd} (hthick : ω.IsThick) :
     ∃ R : ℕ → G.Ray, (∀ i, (R i).toEnd = ω) ∧
-      Pairwise (fun i j ↦ Disjoint (Set.range (R i).1) (Set.range (R j).1)) := by
+      Pairwise (fun i j ↦ Disjoint (Set.range (R i).val) (Set.range (R j).val)) := by
   classical
   obtain ⟨v₀⟩ := hconn.nonempty
   let lay : ℕ → HalinLayer G v₀ ω := halinLayerSeq G hconn v₀ hthick
@@ -689,22 +689,22 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
     · exact hlt h
     · exact (hlt h).symm
   have hMenger : ∀ n, ∃ (nxt : {x // x ∈ S n} → {y // y ∈ S (n + 1)})
-      (P : ∀ x : {x // x ∈ S n}, G.Walk x.1 (nxt x).1),
+      (P : ∀ x : {x // x ∈ S n}, G.Walk x.val (nxt x).val),
       Function.Injective nxt ∧ (∀ x, (P x).IsPath) ∧ (∀ x, 1 ≤ (P x).length) ∧
-      (∀ x z, z ∈ (P x).support → z ≠ x.1 → z ≠ (nxt x).1 → z ∈ W n) ∧
+      (∀ x z, z ∈ (P x).support → z ≠ x.val → z ≠ (nxt x).val → z ∈ W n) ∧
       Pairwise (fun x₁ x₂ ↦ (P x₁).support.Disjoint (P x₂).support) :=
     fun n ↦ exists_halinLayer_paths G hconn v₀ (lay n) (lay (n + 1))
       (hnext_spec n).1 (hnext_spec n).2.1
   choose nxt P hnxt_inj hP_path hP_len hP_int hP_disj using hMenger
   have hstart : ∀ n, ∃ y : {y // y ∈ S n},
-      ∀ k, n = k + 1 → ∀ x : {x // x ∈ S k}, (nxt k x).1 ≠ y.1 := by
+      ∀ k, n = k + 1 → ∀ x : {x // x ∈ S k}, (nxt k x).val ≠ y.val := by
     intro n
     cases n with
     | zero =>
       have hne : (S 0).Nonempty := Finset.card_pos.mp (by omega)
       exact ⟨⟨hne.choose, hne.choose_spec⟩, fun _ h ↦ by omega⟩
     | succ k =>
-      let img : Finset V := (S k).attach.image (fun x ↦ (nxt k x).1)
+      let img : Finset V := (S k).attach.image (fun x ↦ (nxt k x).val)
       have hcard_lt : img.card < (S (k + 1)).card := by
         have h1 : img.card ≤ (S k).attach.card := Finset.card_image_le
         rw [Finset.card_attach] at h1
@@ -720,7 +720,7 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
   let vert : ∀ n j : ℕ, {x // x ∈ S (n + j)} := fun n j ↦
     Nat.rec (motive := fun j ↦ {x // x ∈ S (n + j)}) (start n) (fun j x ↦ nxt (n + j) x) j
   have hvert_ne : ∀ {n₁ n₂ j₁ j₂}, n₁ ≠ n₂ → n₁ + j₁ = n₂ + j₂ →
-      (vert n₁ j₁).1 ≠ (vert n₂ j₂).1 := by
+      (vert n₁ j₁).val ≠ (vert n₂ j₂).val := by
     intro n₁ n₂ j₁ j₂ hne hsum
     wlog hlt : n₁ < n₂ generalizing n₁ n₂ j₁ j₂
     · exact (this hne.symm hsum.symm (by omega)).symm
@@ -735,32 +735,32 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
       have hsum' : n₁ + j₁' = n₂ + j₂ := by omega
       intro hval
       have hcast : ∀ (k₁ k₂ : ℕ) (hk : k₁ = k₂) (x : {x // x ∈ S k₁}),
-          (nxt k₁ x).1 = (nxt k₂ ⟨x.1, hk ▸ x.2⟩).1 := by rintro k _ rfl _; rfl
-      have hnxt_eq : nxt (n₂ + j₂) ⟨(vert n₁ j₁').1, hsum' ▸ (vert n₁ j₁').2⟩ =
+          (nxt k₁ x).val = (nxt k₂ ⟨x.val, hk ▸ x.property⟩).val := by rintro k _ rfl _; rfl
+      have hnxt_eq : nxt (n₂ + j₂) ⟨(vert n₁ j₁').val, hsum' ▸ (vert n₁ j₁').property⟩ =
           nxt (n₂ + j₂) (vert n₂ j₂) :=
         Subtype.ext ((hcast (n₁ + j₁') (n₂ + j₂) hsum' (vert n₁ j₁')).symm.trans hval)
       exact ih hsum' (congrArg Subtype.val (hnxt_inj (n₂ + j₂) hnxt_eq))
   let rayFun : ℕ → ℕ → V := fun n ↦
-    concatWalkSeq (v := fun j ↦ (vert n j).1) (fun j ↦ P (n + j) (vert n j))
+    concatWalkSeq (v := fun j ↦ (vert n j).val) (fun j ↦ P (n + j) (vert n j))
       (fun j ↦ hP_len (n + j) (vert n j))
   have hmem_layer : ∀ n t, ∃ j r, r < (P (n + j) (vert n j)).length ∧
       rayFun n t = (P (n + j) (vert n j)).getVert r ∧
       rayFun n t ∈ (S (n + j) : Set V) ∪ W (n + j) ∧
       rayFun n t ∈ (P (n + j) (vert n j)).support := by
     intro n t
-    obtain ⟨_, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).1)
+    obtain ⟨_, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).val)
       (fun j ↦ P (n + j) (vert n j)) (fun j ↦ hP_len (n + j) (vert n j))
     obtain ⟨j, r, hr, -, heq⟩ := hdecomp t
     have heq' : rayFun n t = (P (n + j) (vert n j)).getVert r := heq
     refine ⟨j, r, hr, heq', ?_, by rw [heq']; exact Walk.getVert_mem_support _ r⟩
     rw [heq']
     by_cases hr0 : r = 0
-    · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j).2
+    · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j).property
     · have hne := (hP_path (n + j) (vert n j)).getVert_ne_endpoints (by omega) hr
       exact .inr (hP_int (n + j) (vert n j) _
         (Walk.getVert_mem_support _ r) hne.1 hne.2)
   let R : ℕ → G.Ray := fun n ↦ ⟨rayFun n, fun t₁ t₂ hteq ↦ by
-    obtain ⟨_, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).1)
+    obtain ⟨_, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).val)
       (fun j ↦ P (n + j) (vert n j)) (fun j ↦ hP_len (n + j) (vert n j))
     obtain ⟨j₁, r₁, hr₁, ht₁, heq₁⟩ := hdecomp t₁
     obtain ⟨j₂, r₂, hr₂, ht₂, heq₂⟩ := hdecomp t₂
@@ -769,14 +769,14 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
     have h1 : rayFun n t₁ ∈ (S (n + j₁) : Set V) ∪ W (n + j₁) := by
       rw [heq₁']
       by_cases hr0 : r₁ = 0
-      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j₁).2
+      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j₁).property
       · have hne := (hP_path (n + j₁) (vert n j₁)).getVert_ne_endpoints (by omega) hr₁
         exact .inr (hP_int (n + j₁) (vert n j₁) _
           (Walk.getVert_mem_support _ r₁) hne.1 hne.2)
     have h2 : rayFun n t₂ ∈ (S (n + j₂) : Set V) ∪ W (n + j₂) := by
       rw [heq₂']
       by_cases hr0 : r₂ = 0
-      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j₂).2
+      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j₂).property
       · have hne := (hP_path (n + j₂) (vert n j₂)).getVert_ne_endpoints (by omega) hr₂
         exact .inr (hP_int (n + j₂) (vert n j₂) _
           (Walk.getVert_mem_support _ r₂) hne.1 hne.2)
@@ -787,7 +787,7 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
     have hr_eq : r₁ = r₂ := (hP_path (n + j₁) (vert n j₁)).getVert_injOn
       (le_of_lt hr₁) (le_of_lt hr₂) (heq₁'.symm.trans (hteq.trans heq₂'))
     omega,
-    (concatWalkSeq_spec (v := fun j ↦ (vert n j).1)
+    (concatWalkSeq_spec (v := fun j ↦ (vert n j).val)
       (fun j ↦ P (n + j) (vert n j)) (fun j ↦ hP_len (n + j) (vert n j))).2.2⟩
   refine ⟨R, fun n ↦ ?_, fun n₁ n₂ hne ↦ ?_⟩
   · rw [GraphEnd.eq_iff_endComponent_eq]
@@ -798,7 +798,7 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
       fun v hv ↦ hrK (Finset.mem_coe.mpr (hK.mem_toFinset.mpr hv))
     let cum : ℕ → ℕ := Nat.rec 0 (fun j c ↦ c + (P (n + j) (vert n j)).length)
     refine ⟨cum (rK + 1), fun t ht ↦ ?_⟩
-    obtain ⟨hcum_lt, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).1)
+    obtain ⟨hcum_lt, hdecomp, _⟩ := concatWalkSeq_spec (v := fun j ↦ (vert n j).val)
       (fun j ↦ P (n + j) (vert n j)) (fun j ↦ hP_len (n + j) (vert n j))
     obtain ⟨j, r, hr, hteq, heq⟩ := hdecomp t
     have heq' : rayFun n t = (P (n + j) (vert n j)).getVert r := heq
@@ -814,7 +814,7 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
     have hmem : rayFun n t ∈ (S (n + j) : Set V) ∪ W (n + j) := by
       rw [heq']
       by_cases hr0 : r = 0
-      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j).2
+      · rw [hr0, Walk.getVert_zero]; exact .inl (vert n j).property
       · have hne := (hP_path (n + j) (vert n j)).getVert_ne_endpoints (by omega) hr
         exact .inr (hP_int (n + j) (vert n j) _
           (Walk.getVert_mem_support _ r) hne.1 hne.2)
@@ -836,9 +836,9 @@ theorem exists_pairwise_disjoint_rays_of_isThick [G.LocallyFinite] (hconn : G.Co
       exact Set.disjoint_left.mp (hReg_disj hne') hmem₁ (heq' ▸ hmem₂)
     have hvert_diff := hvert_ne hne hsum
     have hcast : ∀ (k₁ k₂ : ℕ) (hk : k₁ = k₂) (x : {x // x ∈ S k₁}),
-        (P k₁ x).support = (P k₂ ⟨x.1, hk ▸ x.2⟩).support := by rintro k _ rfl _; rfl
+        (P k₁ x).support = (P k₂ ⟨x.val, hk ▸ x.property⟩).support := by rintro k _ rfl _; rfl
     let v₁' : {x // x ∈ S (n₂ + j₂)} :=
-      ⟨(vert n₁ j₁).1, hsum ▸ (vert n₁ j₁).2⟩
+      ⟨(vert n₁ j₁).val, hsum ▸ (vert n₁ j₁).property⟩
     have hsup₁' : rayFun n₁ t₁ ∈ (P (n₂ + j₂) v₁').support := by
       rw [← hcast (n₁ + j₁) (n₂ + j₂) hsum (vert n₁ j₁)]; exact hsup₁
     have hne_sub : v₁' ≠ vert n₂ j₂ := fun h ↦ hvert_diff (congrArg Subtype.val h)
@@ -960,51 +960,51 @@ theorem ramsey_three {α : Type*} [Finite α] (c : ℕ → ℕ → ℕ → α) :
       x := x'
       S := S'
       hx_mono := fun i j hij ↦ by
-        by_cases hj : j.1 = n + 1
+        by_cases hj : j.val = n + 1
         · have hj_eq : j = Fin.last (n + 1) := Fin.ext hj
-          have hi_lt : i.1 < n + 1 := by have : i.1 < j.1 := hij; omega
-          have hi_eq : i = (⟨i.1, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          have hi_lt : i.val < n + 1 := by have : i.val < j.val := hij; omega
+          have hi_eq : i = (⟨i.val, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
           rw [hi_eq, hj_eq]; simp only [x', Fin.snoc_castSucc, Fin.snoc_last]
-          exact st.hS_gt ⟨i.1, hi_lt⟩ xnew hxnew
-        · have hj_lt : j.1 < n + 1 := by omega
-          have hi_lt : i.1 < n + 1 := by have : i.1 < j.1 := hij; omega
-          have hi_eq : i = (⟨i.1, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
-          have hj_eq : j = (⟨j.1, hj_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          exact st.hS_gt ⟨i.val, hi_lt⟩ xnew hxnew
+        · have hj_lt : j.val < n + 1 := by omega
+          have hi_lt : i.val < n + 1 := by have : i.val < j.val := hij; omega
+          have hi_eq : i = (⟨i.val, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          have hj_eq : j = (⟨j.val, hj_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
           rw [hi_eq, hj_eq]; simp only [x', Fin.snoc_castSucc]
-          exact st.hx_mono (show (⟨i.1, hi_lt⟩ : Fin (n + 1)) < ⟨j.1, hj_lt⟩ from hij)
+          exact st.hx_mono (show (⟨i.val, hi_lt⟩ : Fin (n + 1)) < ⟨j.val, hj_lt⟩ from hij)
       hS_inf := hvec_inf
       hS_gt := fun i z hz ↦ by
-        by_cases hi : i.1 = n + 1
+        by_cases hi : i.val = n + 1
         · have hi_eq : i = Fin.last (n + 1) := Fin.ext hi
           rw [hi_eq]; simp only [x', Fin.snoc_last]; exact hz.1.2
-        · have hi_lt : i.1 < n + 1 := by omega
-          have hi_eq : i = (⟨i.1, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
-          rw [hi_eq]; simp only [x', Fin.snoc_castSucc]; exact st.hS_gt ⟨i.1, hi_lt⟩ z hz.1.1
+        · have hi_lt : i.val < n + 1 := by omega
+          have hi_eq : i = (⟨i.val, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          rw [hi_eq]; simp only [x', Fin.snoc_castSucc]; exact st.hS_gt ⟨i.val, hi_lt⟩ z hz.1.1
       hS_const := fun i j hij z₁ hz₁ z₂ hz₂ ↦ by
-        by_cases hj : j.1 = n + 1
+        by_cases hj : j.val = n + 1
         · have hj_eq : j = Fin.last (n + 1) := Fin.ext hj
-          have hi_lt : i.1 < n + 1 := by have : i.1 < j.1 := hij; omega
-          have hi_eq : i = (⟨i.1, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          have hi_lt : i.val < n + 1 := by have : i.val < j.val := hij; omega
+          have hi_eq : i = (⟨i.val, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
           rw [hi_eq, hj_eq]; simp only [x', Fin.snoc_castSucc, Fin.snoc_last]
-          exact (congrFun hz₁.2 ⟨i.1, hi_lt⟩).trans (congrFun hz₂.2 ⟨i.1, hi_lt⟩).symm
-        · have hj_lt : j.1 < n + 1 := by omega
-          have hi_lt : i.1 < n + 1 := by have : i.1 < j.1 := hij; omega
-          have hi_eq : i = (⟨i.1, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
-          have hj_eq : j = (⟨j.1, hj_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          exact (congrFun hz₁.2 ⟨i.val, hi_lt⟩).trans (congrFun hz₂.2 ⟨i.val, hi_lt⟩).symm
+        · have hj_lt : j.val < n + 1 := by omega
+          have hi_lt : i.val < n + 1 := by have : i.val < j.val := hij; omega
+          have hi_eq : i = (⟨i.val, hi_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
+          have hj_eq : j = (⟨j.val, hj_lt⟩ : Fin (n + 1)).castSucc := Fin.ext rfl
           rw [hi_eq, hj_eq]; simp only [x', Fin.snoc_castSucc]
-          exact st.hS_const ⟨i.1, hi_lt⟩ ⟨j.1, hj_lt⟩
-            (show (⟨i.1, hi_lt⟩ : Fin (n + 1)) < ⟨j.1, hj_lt⟩ from hij)
+          exact st.hS_const ⟨i.val, hi_lt⟩ ⟨j.val, hj_lt⟩
+            (show (⟨i.val, hi_lt⟩ : Fin (n + 1)) < ⟨j.val, hj_lt⟩ from hij)
             z₁ hz₁.1.1 z₂ hz₂.1.1
     }, fun i ↦ by simp [x'], by simp [x', hxnew], fun _ hz ↦ hz.1.1⟩
   let st : ∀ n, RamseyThreeState α c n := Nat.rec hinit (fun n prev ↦ (hnext n prev).choose)
   have hst_agree : ∀ {n m} (h : n ≤ m) (i : Fin (n + 1)),
-      (st m).x ⟨i.1, by omega⟩ = (st n).x i := by
+      (st m).x ⟨i.val, by omega⟩ = (st n).x i := by
     intro n m h i
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
     induction d with
     | zero => rfl
     | succ d ih =>
-      have h1 := (hnext (n + d) (st (n + d))).choose_spec.1 ⟨i.1, by omega⟩
+      have h1 := (hnext (n + d) (st (n + d))).choose_spec.1 ⟨i.val, by omega⟩
       exact h1.trans (ih (Nat.le_add_right n d))
   have hst_sub : ∀ {n m}, n ≤ m → (st m).S ⊆ (st n).S := by
     intro n m h
@@ -1036,7 +1036,7 @@ private structure DiagStep (P : ℕ → ℕ → ℕ → ℕ → Prop) (N : ℕ) 
   A : Set ℕ
   B : Fin N × Fin N × Fin N → Bool
   hA_inf : A.Infinite
-  hspec : ∀ k ∈ A, ∀ t : Fin N × Fin N × Fin N, (P k t.1.1 t.2.1.1 t.2.2.1 ↔ B t = true)
+  hspec : ∀ k ∈ A, ∀ t : Fin N × Fin N × Fin N, (P k t.1.val t.2.1.val t.2.2.val ↔ B t = true)
 
 /-- Diagonalize a sequence of predicates on `ℕ × ℕ × ℕ` to stabilize on finite prefixes. -/
 theorem diagonalize_triples (P : ℕ → ℕ → ℕ → ℕ → Prop) :
@@ -1049,7 +1049,7 @@ theorem diagonalize_triples (P : ℕ → ℕ → ℕ → ℕ → Prop) :
   have hnext : ∀ N (st : DiagStep P N), ∃ st' : DiagStep P (N + 1), st'.A ⊆ st.A := by
     intro N st
     let enc : ℕ → (Fin (N + 1) × Fin (N + 1) × Fin (N + 1) → Bool) :=
-      fun k t ↦ decide (P k t.1.1 t.2.1.1 t.2.2.1)
+      fun k t ↦ decide (P k t.1.val t.2.1.val t.2.2.val)
     obtain ⟨B', hB'_inf⟩ := exists_infinite_fiber st.hA_inf enc
     refine ⟨⟨{k ∈ st.A | enc k = B'}, B', hB'_inf, fun k hk t ↦ ?_⟩, fun _ hk ↦ hk.1⟩
     have := congrFun hk.2 t

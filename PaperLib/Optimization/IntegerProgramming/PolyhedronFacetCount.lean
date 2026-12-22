@@ -39,6 +39,11 @@ presentations of convex polyhedra in finite-dimensional real normed spaces:
 - `Optimization.IntegerProgramming.exists_intrinsic_irredundant_of_isConvexPolyhedron`,
   `Optimization.IntegerProgramming.polyhedronFacetCount_preimage_le`,
   `Optimization.IntegerProgramming.polyhedronFacetCount_preimage_continuousLinearEquiv`.
+
+## References
+
+* Gennadiy Averkov, Simon Keil, Stefan Weltge, *The relaxation complexity of the standard
+  simplex is logarithmic*, arXiv:2606.11852 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,6 +162,10 @@ private lemma exists_active_row_eq_of_isFacet {κ : Type*} [Finite κ] (g : κ �
   have hQsub : Q ⊆ P := (Convex.isFace_iff.mp hFace).subset
   have hdisj : ∀ q ∈ Q, q ∉ intrinsicInterior ℝ P := fun q hqQ hqint ↦
     hQneP ((Convex.isFace_iff.mp hFace).eq_of_mem_intrinsicInterior hqQ hqint)
+  have hP_aff : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0} := by
+    ext x
+    exact ⟨fun hx ↦ ⟨subset_affineSpan ℝ P hx, by rwa [hP] at hx⟩,
+      fun hx ↦ by rw [hP]; exact hx.2⟩
   let J : Finset κ := Finset.univ.filter fun j ↦ ∃ p ∈ P, g j p < 0
   have hex : ∃ j ∈ J, Q ⊆ {x ∈ P | g j x = 0} := by
     by_contra hnone
@@ -168,7 +177,8 @@ private lemma exists_active_row_eq_of_isFacet {κ : Type*} [Finite κ] (g : κ �
       exact ⟨p, hpQ, lt_of_le_of_ne hle fun heq ↦ hpnot ⟨hpP, heq⟩⟩
     rcases J.eq_empty_or_nonempty with hJ0 | hJne
     · obtain ⟨q, hqQ⟩ := hQne
-      refine hdisj q hqQ ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hP).mpr ⟨hQsub hqQ, ?_⟩)
+      refine hdisj q hqQ
+        ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hP_aff).mpr ⟨hQsub hqQ, ?_⟩)
       intro j hj
       have hjJ : j ∈ J := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
       rw [hJ0] at hjJ; exact False.elim (Finset.notMem_empty j hjJ)
@@ -180,7 +190,8 @@ private lemma exists_active_row_eq_of_isFacet {κ : Type*} [Finite κ] (g : κ �
       let q : E := ∑ i ∈ J, (J.card : ℝ)⁻¹ • p i
       have hqQ : q ∈ Q := hQconv.sum_mem (fun _ _ ↦ inv_nonneg.mpr hcard.le) hsum_w
         fun i hi ↦ by simpa [p, hi] using hptsQ i hi
-      refine hdisj q hqQ ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hP).mpr ⟨hQsub hqQ, ?_⟩)
+      refine hdisj q hqQ
+        ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hP_aff).mpr ⟨hQsub hqQ, ?_⟩)
       intro j hj
       have hjJ : j ∈ J := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
       have hgj : g j q = (J.card : ℝ)⁻¹ * ∑ i ∈ J, g j (p i) := by
@@ -323,33 +334,38 @@ theorem exists_intrinsic_irredundant_of_isConvexPolyhedron {P : Set E}
   have hPJ₀ : P = {x ∈ (A : Set E) | ∀ j ∈ J₀, g₀ j x ≤ 0} := (Finset.mem_filter.mp hJ₀valid).2
   obtain ⟨x₀, hx₀int⟩ := hne.intrinsicInterior hP.convex
   have hx₀P : x₀ ∈ P := intrinsicInterior_subset hx₀int
+  have hPeq_aff : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g₀ j x ≤ 0} := by
+    ext x
+    exact ⟨fun hx ↦ ⟨subset_affineSpan ℝ P hx, by rwa [hPeq] at hx⟩,
+      fun hx ↦ by rw [hPeq]; exact hx.2⟩
   have hx₀_lt_all : ∀ j ∈ Jall, g₀ j x₀ < 0 := fun j hj ↦
-    ((TauCeti.mem_intrinsicInterior_iff_forall_lt g₀ hPeq).mp hx₀int).2 j
+    ((TauCeti.mem_intrinsicInterior_iff_forall_lt g₀ hPeq_aff).mp hx₀int).2 j
       (Finset.mem_filter.mp hj).2
   let e : Fin J₀.card ≃ J₀ := J₀.equivFin.symm
-  let g₁ : Fin J₀.card → (E →ᴬ[ℝ] ℝ) := fun i ↦ g₀ (e i).1
-  have hx₀_lt : ∀ i : Fin J₀.card, g₁ i x₀ < 0 := fun i ↦ hx₀_lt_all (e i).1 (hJ₀sub (e i).2)
+  let g₁ : Fin J₀.card → (E →ᴬ[ℝ] ℝ) := fun i ↦ g₀ (e i).val
+  have hx₀_lt : ∀ i : Fin J₀.card, g₁ i x₀ < 0 := fun i ↦
+    hx₀_lt_all (e i).val (hJ₀sub (e i).property)
   have hP_g₁ : P = {x ∈ (A : Set E) | ∀ i : Fin J₀.card, g₁ i x ≤ 0} := by
     rw [hPJ₀]; ext x
     exact and_congr_right fun _ ↦
-      ⟨fun h i ↦ h (e i).1 (e i).2, fun h j hj ↦ by simpa [g₁] using h (e.symm ⟨j, hj⟩)⟩
+      ⟨fun h i ↦ h (e i).val (e i).property, fun h j hj ↦ by simpa [g₁] using h (e.symm ⟨j, hj⟩)⟩
   have hex_wit : ∀ i : Fin J₀.card, ∃ p ∈ P, g₁ i p = 0 ∧ ∀ j ≠ i, g₁ j p < 0 := by
     intro i
     have hex_viol : ∃ z ∈ (A : Set E), (∀ j ≠ i, g₁ j z ≤ 0) ∧ 0 < g₁ i z := by
       by_contra hno; push Not at hno
-      have hJe_valid : J₀.erase (e i).1 ∈ valid := by
+      have hJe_valid : J₀.erase (e i).val ∈ valid := by
         refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr
           ((Finset.erase_subset _ _).trans hJ₀sub), Subset.antisymm
             (fun x hx ↦ ⟨(hPJ₀ ▸ hx).1, fun j hj ↦ (hPJ₀ ▸ hx).2 j (Finset.mem_of_mem_erase hj)⟩)
             fun x ⟨hxA, hxE⟩ ↦ ?_⟩
         rw [hPJ₀]; refine ⟨hxA, fun j hj ↦ ?_⟩
-        by_cases hje : j = (e i).1
+        by_cases hje : j = (e i).val
         · subst hje
-          exact hno x hxA fun k hki ↦ hxE (e k).1
-            (Finset.mem_erase.mpr ⟨fun h ↦ hki (e.injective (Subtype.ext h)), (e k).2⟩)
+          exact hno x hxA fun k hki ↦ hxE (e k).val
+            (Finset.mem_erase.mpr ⟨fun h ↦ hki (e.injective (Subtype.ext h)), (e k).property⟩)
         · exact hxE j (Finset.mem_erase.mpr ⟨hje, hj⟩)
-      have hle := hJ₀min (J₀.erase (e i).1) hJe_valid
-      have hlt := Finset.card_erase_lt_of_mem (e i).2
+      have hle := hJ₀min (J₀.erase (e i).val) hJe_valid
+      have hlt := Finset.card_erase_lt_of_mem (e i).property
       omega
     obtain ⟨z, hzA, hzle, hzgt⟩ := hex_viol
     have hden : 0 < g₁ i z - g₁ i x₀ := by linarith [hx₀_lt i]

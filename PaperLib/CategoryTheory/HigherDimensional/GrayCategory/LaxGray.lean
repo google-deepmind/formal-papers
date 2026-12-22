@@ -23,6 +23,11 @@ $3$-categories under standard Lean axioms.
   `CategoryTheory.OplaxGrayCategory.NonStrictGray.not_isIso_interchange_nonStrictGray`,
   `CategoryTheory.OplaxGrayCategory.NonStrictGray.not_pseudoGrayCategory_nonStrictGray`,
   `CategoryTheory.OplaxGrayCategory.NonStrictGray.not_strictThreeCategory_nonStrictGray`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

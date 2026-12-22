@@ -84,9 +84,10 @@ private theorem hasFiniteGradedDim_quotientPiece_oneVar {K : Type*} [Field K] {w
   have hfinQ : ∀ n : ℕ, Module.Finite K (GradedAlgebra.quotientPiece 𝒲 I n) := fun n ↦ by
     let φ : 𝒲 n →ₗ[K] GradedAlgebra.quotientPiece 𝒲 I n :=
       ((Ideal.Quotient.mkₐ K I).toLinearMap.comp (𝒲 n).subtype).codRestrict
-        (GradedAlgebra.quotientPiece 𝒲 I n) (fun x ↦ GradedAlgebra.mk_mem_quotientPiece 𝒲 I x.2)
+        (GradedAlgebra.quotientPiece 𝒲 I n)
+        (fun x ↦ GradedAlgebra.mk_mem_quotientPiece 𝒲 I x.property)
     exact Module.Finite.of_surjective φ fun y ↦ by
-      obtain ⟨x, hx, hxy⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒲 I).1 y.2
+      obtain ⟨x, hx, hxy⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒲 I).1 y.property
       exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   refine HasFiniteGradedDim.of_gt_subsingleton (N := d * w) fun n hn ↦ ?_
   have hbot : GradedAlgebra.quotientPiece 𝒲 I n = ⊥ := by
@@ -137,7 +138,7 @@ private theorem isHomogeneous_unitToFinOne {K : Type*} [Field K] {d₁ d₂ : �
   have hv0 : v () ≠ 0 := by
     intro h; apply hi
     change (unitToFinOne K v) 0 = 0
-    rw [unitToFinOne_apply, h, Finsupp.single_zero, Finsupp.zero_apply]
+    rw [unitToFinOne_apply, h, Finsupp.single_zero, zero_apply]
   rw [← hd]
   exact (InternalGrading.mem_finsupp_piece_iff.1 hv) () hv0
 
@@ -152,7 +153,7 @@ private theorem isHomogeneous_unitToFinOne_symm {K : Type*} [Field K] {d₁ d₂
   have hv0 : v 0 ≠ 0 := by
     intro h; apply hu
     change ((unitToFinOne K).symm v) () = 0
-    rw [unitToFinOne_symm_apply, h, Finsupp.single_zero, Finsupp.zero_apply]
+    rw [unitToFinOne_symm_apply, h, Finsupp.single_zero, zero_apply]
   rw [hd]
   exact (InternalGrading.mem_finsupp_piece_iff.1 hv) 0 hv0
 
@@ -175,16 +176,16 @@ private noncomputable def singleEquivPiece {K : Type*} [Field K] {d₁ e₁ : �
     (InternalGrading.finsupp K (fun _ : Unit ↦ d₁)).piece q ≃ₗ[K]
       (InternalGrading.finsupp K (fun _ : Fin 1 ↦ e₁)).piece q :=
   let e := unitToFinOne K
-  { toFun := fun z ↦ ⟨e z.1, by
-      have h := (isHomogeneous_unitToFinOne (K := K) h₁).map_mem z.2
+  { toFun := fun z ↦ ⟨e z.val, by
+      have h := (isHomogeneous_unitToFinOne (K := K) h₁).map_mem z.property
       rwa [add_zero] at h⟩
-    invFun := fun z ↦ ⟨e.symm z.1, by
-      have h := (isHomogeneous_unitToFinOne_symm (K := K) h₁).map_mem z.2
+    invFun := fun z ↦ ⟨e.symm z.val, by
+      have h := (isHomogeneous_unitToFinOne_symm (K := K) h₁).map_mem z.property
       rwa [add_zero] at h⟩
-    map_add' := fun x y ↦ Subtype.ext (e.map_add x.1 y.1)
-    map_smul' := fun r x ↦ Subtype.ext (e.map_smul r x.1)
-    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-    right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1) }
+    map_add' := fun x y ↦ Subtype.ext (e.map_add x.val y.val)
+    map_smul' := fun r x ↦ Subtype.ext (e.map_smul r x.val)
+    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+    right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val) }
 
 private noncomputable def pairEquivPiece {K : Type*} [Field K] {d₁ d₂ e₁ e₂ : ℤ}
     (h₁ : d₁ = e₁) (h₂ : d₂ = e₂) (q : ℤ) :
@@ -193,20 +194,20 @@ private noncomputable def pairEquivPiece {K : Type*} [Field K] {d₁ d₂ e₁ e
     ((InternalGrading.finsupp K (fun _ : Fin 1 ↦ e₁)).prod
       (InternalGrading.finsupp K (fun _ : Fin 1 ↦ e₂))).piece q :=
   let e := (unitToFinOne K).prodCongr (unitToFinOne K)
-  { toFun := fun z ↦ ⟨e z.1, by
+  { toFun := fun z ↦ ⟨e z.val, by
       have h := (isHomogeneous_prodCongr
         (isHomogeneous_unitToFinOne (K := K) h₁)
-        (isHomogeneous_unitToFinOne (K := K) h₂)).map_mem z.2
+        (isHomogeneous_unitToFinOne (K := K) h₂)).map_mem z.property
       rwa [add_zero] at h⟩
-    invFun := fun z ↦ ⟨e.symm z.1, by
+    invFun := fun z ↦ ⟨e.symm z.val, by
       have h := (isHomogeneous_prodCongr
         (isHomogeneous_unitToFinOne_symm (K := K) h₁)
-        (isHomogeneous_unitToFinOne_symm (K := K) h₂)).map_mem z.2
+        (isHomogeneous_unitToFinOne_symm (K := K) h₂)).map_mem z.property
       rwa [add_zero] at h⟩
-    map_add' := fun x y ↦ Subtype.ext (e.map_add x.1 y.1)
-    map_smul' := fun r x ↦ Subtype.ext (e.map_smul r x.1)
-    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-    right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1) }
+    map_add' := fun x y ↦ Subtype.ext (e.map_add x.val y.val)
+    map_smul' := fun r x ↦ Subtype.ext (e.map_smul r x.val)
+    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+    right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val) }
 
 private noncomputable def baseToFullOfKZero_cohomology {K : Type*} [Field K] [Invertible (2 : K)]
     (M : PureSullivanData K) (hk : M.k = 0) (q : ℤ) :
@@ -284,12 +285,12 @@ private noncomputable def baseToFullOfKZero_cohomology {K : Type*} [Field K] [In
 private noncomputable def baseToFullOfKZero_genGrading {K : Type*} [Field K] [Invertible (2 : K)]
     (M : PureSullivanData K) (hk : M.k = 0) (q : ℤ) :
     M.baseGrading.piece q ≃ₗ[K] M.genGrading.piece q where
-  toFun z := ⟨(z.1, 0), by
-    change (z.1, (0 : Fin M.k →₀ K)) ∈ (M.baseGrading.prod M.extGrading).piece q
+  toFun z := ⟨(z.val, 0), by
+    change (z.val, (0 : Fin M.k →₀ K)) ∈ (M.baseGrading.prod M.extGrading).piece q
     rw [InternalGrading.prod_piece, Submodule.mem_prod]
-    exact ⟨z.2, zero_mem _⟩⟩
-  invFun z := ⟨z.1.1, by
-    have hz : z.1 ∈ (M.baseGrading.prod M.extGrading).piece q := z.2
+    exact ⟨z.property, zero_mem _⟩⟩
+  invFun z := ⟨z.val.1, by
+    have hz : z.val ∈ (M.baseGrading.prod M.extGrading).piece q := z.property
     rw [InternalGrading.prod_piece, Submodule.mem_prod] at hz
     exact hz.1⟩
   map_add' _ _ := Subtype.ext (Prod.ext rfl (add_zero _).symm)
@@ -297,18 +298,18 @@ private noncomputable def baseToFullOfKZero_genGrading {K : Type*} [Field K] [In
   left_inv _ := rfl
   right_inv z := by
     apply Subtype.ext
-    change (z.1.1, (0 : Fin M.k →₀ K)) = z.1
+    change (z.val.1, (0 : Fin M.k →₀ K)) = z.val
     exact Prod.ext rfl (Finsupp.ext fun i ↦ (hk ▸ i).elim0).symm
 
 private noncomputable def extToFullOfPRZero_genGrading {K : Type*} [Field K] [Invertible (2 : K)]
     (M : PureSullivanData K) (hp : M.p = 0) (hr : M.r = 0) (q : ℤ) :
     M.extGrading.piece q ≃ₗ[K] M.genGrading.piece q where
-  toFun z := ⟨((0, 0), z.1), by
-    change ((0, 0), z.1) ∈ (M.baseGrading.prod M.extGrading).piece q
+  toFun z := ⟨((0, 0), z.val), by
+    change ((0, 0), z.val) ∈ (M.baseGrading.prod M.extGrading).piece q
     rw [InternalGrading.prod_piece, Submodule.mem_prod]
-    exact ⟨zero_mem _, z.2⟩⟩
-  invFun z := ⟨z.1.2, by
-    have hz : z.1 ∈ (M.baseGrading.prod M.extGrading).piece q := z.2
+    exact ⟨zero_mem _, z.property⟩⟩
+  invFun z := ⟨z.val.2, by
+    have hz : z.val ∈ (M.baseGrading.prod M.extGrading).piece q := z.property
     rw [InternalGrading.prod_piece, Submodule.mem_prod] at hz
     exact hz.2⟩
   map_add' _ _ := Subtype.ext (Prod.ext (Prod.ext (add_zero _).symm (add_zero _).symm) rfl)
@@ -316,7 +317,7 @@ private noncomputable def extToFullOfPRZero_genGrading {K : Type*} [Field K] [In
   left_inv _ := rfl
   right_inv z := by
     apply Subtype.ext
-    change (((0 : Fin M.p →₀ K), (0 : Fin M.r →₀ K)), z.1.2) = z.1
+    change (((0 : Fin M.p →₀ K), (0 : Fin M.r →₀ K)), z.val.2) = z.val
     exact Prod.ext
       (Prod.ext (Finsupp.ext fun i ↦ (hp ▸ i).elim0).symm
         (Finsupp.ext fun i ↦ (hr ▸ i).elim0).symm) rfl

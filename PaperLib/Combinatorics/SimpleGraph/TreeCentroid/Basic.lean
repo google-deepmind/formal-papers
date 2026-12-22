@@ -108,6 +108,8 @@ trees `hT : T.IsTree`, extending `PaperLib.Combinatorics.SimpleGraph.TreeCentroi
 * J.-P. Serre, *Trees*, Springer (1980), doi:10.1007/978-3-642-61856-7.
 * R. Diestel, *Graph Theory*, Graduate Texts in Mathematics, Springer (2017),
   doi:10.1007/978-3-662-53622-3.
+* Devsi Bantva, Samir Vaidya, *Hamiltonian chromatic number of trees*, arXiv:2012.07375 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 open SimpleGraph

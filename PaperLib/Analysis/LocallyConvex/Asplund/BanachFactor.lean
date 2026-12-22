@@ -14,6 +14,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Data.Finsupp.Encodable
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
@@ -39,6 +40,11 @@ and the $\ell^1(\mathbb{N})$ separation of weak Asplund from Asplund spaces are 
   `isFrechetDiffTVS_iff_isAsplundSpace`, `isAsplundTVS_iff_forall_continuous_seminorm`.
 - `ContinuousLinearEquiv.isAsplundSpace`, `ContinuousLinearEquiv.isAsplundSpace_iff`,
   `VariationalAnalysis.IsAsplundSpace.pi`.
+
+## References
+
+* Jerzy Kakol, Arkady Leiderman, *On the product of Weak Asplund locally convex spaces*,
+  arXiv:2412.10221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,9 +130,9 @@ private lemma exists_subgradient_of_continuousOn_convexOn
 
 private def frechetRegOpen {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (D : Set E) (f : E → ℝ) (n : ℕ) : Set D :=
-  {x : D | ∃ δ > 0, Metric.ball x.1 (2 * δ) ⊆ D ∧ ∃ c < 1 / ((n : ℝ) + 1),
+  {x : D | ∃ δ > 0, Metric.ball x.val (2 * δ) ⊆ D ∧ ∃ c < 1 / ((n : ℝ) + 1),
     ∀ v ∈ Metric.closedBall (0 : E) 1,
-      (f (x.1 + δ • v) + f (x.1 - δ • v) - 2 * f x.1) / δ ≤ c}
+      (f (x.val + δ • v) + f (x.val - δ • v) - 2 * f x.val) / δ ≤ c}
 
 private lemma isOpen_frechetRegOpen {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {D : Set E} {f : E → ℝ} (hD : IsOpen D) (hf_cont : ContinuousOn f D)
@@ -134,60 +140,60 @@ private lemma isOpen_frechetRegOpen {E : Type*} [NormedAddCommGroup E] [NormedSp
   rw [Metric.isOpen_iff]
   rintro x ⟨δ, hδ, hball, c, hc_lt, hquot⟩
   obtain ⟨r, L, hr, hrD, hLip⟩ :=
-    exists_lipschitzOnWith_ball_of_continuousOn_convexOn hD x.2 hf_cont hf_conv
+    exists_lipschitzOnWith_ball_of_continuousOn_convexOn hD x.property hf_cont hf_conv
   let δ' : ℝ := min δ (r / 4)
   have hδ'_pos : 0 < δ' := lt_min hδ (by positivity)
   have hδ'_le_r4 : δ' ≤ r / 4 := min_le_right _ _
   have hquot' : ∀ v ∈ Metric.closedBall (0 : E) 1,
-      (f (x.1 + δ' • v) + f (x.1 - δ' • v) - 2 * f x.1) / δ' ≤ c := fun v hv ↦ by
+      (f (x.val + δ' • v) + f (x.val - δ' • v) - 2 * f x.val) / δ' ≤ c := fun v hv ↦ by
     have hv_norm : ‖v‖ ≤ 1 := mem_closedBall_zero_iff.mp hv
-    have hxp : x.1 + δ • v ∈ D := hball <| by
+    have hxp : x.val + δ • v ∈ D := hball <| by
       rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hδ.le]
       nlinarith
-    have hxm : x.1 - δ • v ∈ D := hball <| by
+    have hxm : x.val - δ • v ∈ D := hball <| by
       rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
         Real.norm_of_nonneg hδ.le]; nlinarith
-    exact (convex_symm_quotient_mono hf_conv x.2 hxp hxm hδ'_pos (min_le_left _ _)).trans
+    exact (convex_symm_quotient_mono hf_conv x.property hxp hxm hδ'_pos (min_le_left _ _)).trans
       (hquot v hv)
   let c' : ℝ := (c + 1 / ((n : ℝ) + 1)) / 2
   have hc'_lt : c' < 1 / ((n : ℝ) + 1) := by dsimp [c']; linarith
   have hgap : 0 < c' - c := by dsimp [c']; linarith
   let η : ℝ := min (r / 4) (δ' * (c' - c) / (4 * (L : ℝ) + 1))
   refine ⟨η, lt_min (by positivity) (div_pos (mul_pos hδ'_pos hgap) (by positivity)), fun y hy ↦ ?_⟩
-  have hyx : ‖y.1 - x.1‖ < η := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
-  have hyx_r4 : ‖y.1 - x.1‖ < r / 4 := lt_of_lt_of_le hyx (min_le_left _ _)
-  have hy_ball_r : Metric.ball y.1 (2 * δ') ⊆ Metric.ball x.1 r := fun z hz ↦ by
+  have hyx : ‖y.val - x.val‖ < η := by simpa [Subtype.dist_eq, dist_eq_norm] using hy
+  have hyx_r4 : ‖y.val - x.val‖ < r / 4 := lt_of_lt_of_le hyx (min_le_left _ _)
+  have hy_ball_r : Metric.ball y.val (2 * δ') ⊆ Metric.ball x.val r := fun z hz ↦ by
     rw [mem_ball, dist_eq_norm] at hz ⊢
-    have htri : ‖z - x.1‖ ≤ ‖z - y.1‖ + ‖y.1 - x.1‖ := by
-      simpa [sub_add_sub_cancel] using norm_add_le (z - y.1) (y.1 - x.1)
+    have htri : ‖z - x.val‖ ≤ ‖z - y.val‖ + ‖y.val - x.val‖ := by
+      simpa [sub_add_sub_cancel] using norm_add_le (z - y.val) (y.val - x.val)
     linarith
   refine ⟨δ', hδ'_pos, hy_ball_r.trans hrD, c', hc'_lt, fun v hv ↦ ?_⟩
   have hv_norm : ‖v‖ ≤ 1 := mem_closedBall_zero_iff.mp hv
   have hδ'v : ‖δ' • v‖ ≤ r / 4 := by
     rw [norm_smul, Real.norm_of_nonneg hδ'_pos.le]; nlinarith [norm_nonneg v]
-  have hx_in : x.1 ∈ Metric.ball x.1 r := Metric.mem_ball_self hr
-  have hy_in : y.1 ∈ Metric.ball x.1 r := by rw [mem_ball, dist_eq_norm]; linarith
-  have hxp_in : x.1 + δ' • v ∈ Metric.ball x.1 r := by
+  have hx_in : x.val ∈ Metric.ball x.val r := Metric.mem_ball_self hr
+  have hy_in : y.val ∈ Metric.ball x.val r := by rw [mem_ball, dist_eq_norm]; linarith
+  have hxp_in : x.val + δ' • v ∈ Metric.ball x.val r := by
     rw [mem_ball, dist_eq_norm, add_sub_cancel_left]; linarith
-  have hxm_in : x.1 - δ' • v ∈ Metric.ball x.1 r := by
+  have hxm_in : x.val - δ' • v ∈ Metric.ball x.val r := by
     rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg]; linarith
-  have hyp_in : y.1 + δ' • v ∈ Metric.ball x.1 r := by
+  have hyp_in : y.val + δ' • v ∈ Metric.ball x.val r := by
     rw [mem_ball, dist_eq_norm]
-    have := norm_add_le (y.1 - x.1) (δ' • v); rw [add_sub_right_comm] at ⊢; linarith
-  have hym_in : y.1 - δ' • v ∈ Metric.ball x.1 r := by
+    have := norm_add_le (y.val - x.val) (δ' • v); rw [add_sub_right_comm] at ⊢; linarith
+  have hym_in : y.val - δ' • v ∈ Metric.ball x.val r := by
     rw [mem_ball, dist_eq_norm]
-    have : y.1 - δ' • v - x.1 = (y.1 - x.1) - δ' • v := by abel
-    rw [this]; linarith [norm_sub_le (y.1 - x.1) (δ' • v)]
-  have hlip_p : |f (y.1 + δ' • v) - f (x.1 + δ' • v)| ≤ (L : ℝ) * ‖y.1 - x.1‖ := by
+    have : y.val - δ' • v - x.val = (y.val - x.val) - δ' • v := by abel
+    rw [this]; linarith [norm_sub_le (y.val - x.val) (δ' • v)]
+  have hlip_p : |f (y.val + δ' • v) - f (x.val + δ' • v)| ≤ (L : ℝ) * ‖y.val - x.val‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hyp_in _ hxp_in
-  have hlip_m : |f (y.1 - δ' • v) - f (x.1 - δ' • v)| ≤ (L : ℝ) * ‖y.1 - x.1‖ := by
+  have hlip_m : |f (y.val - δ' • v) - f (x.val - δ' • v)| ≤ (L : ℝ) * ‖y.val - x.val‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hym_in _ hxm_in
-  have hlip_0 : |f y.1 - f x.1| ≤ (L : ℝ) * ‖y.1 - x.1‖ := by
+  have hlip_0 : |f y.val - f x.val| ≤ (L : ℝ) * ‖y.val - x.val‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hy_in _ hx_in
-  have h4L : 4 * (L : ℝ) * ‖y.1 - x.1‖ ≤ δ' * (c' - c) := by
+  have h4L : 4 * (L : ℝ) * ‖y.val - x.val‖ ≤ δ' * (c' - c) := by
     have h1 := (lt_div_iff₀ (by positivity : (0 : ℝ) < 4 * (L : ℝ) + 1)).mp
       (lt_of_lt_of_le hyx (min_le_right _ _))
-    nlinarith [norm_nonneg (y.1 - x.1), L.coe_nonneg]
+    nlinarith [norm_nonneg (y.val - x.val), L.coe_nonneg]
   rw [div_le_iff₀ hδ'_pos]
   linarith [(div_le_iff₀ hδ'_pos).mp (hquot' v hv),
     (abs_le.mp hlip_p).2, (abs_le.mp hlip_m).2, (abs_le.mp hlip_0).1]
@@ -195,17 +201,17 @@ private lemma isOpen_frechetRegOpen {E : Type*} [NormedAddCommGroup E] [NormedSp
 private lemma differentiableAt_iff_mem_iInter_frechetRegOpen
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set E} {f : E → ℝ}
     (hD : IsOpen D) (hf_cont : ContinuousOn f D) (hf_conv : ConvexOn ℝ D f) (x : D) :
-    DifferentiableAt ℝ f x.1 ↔ x ∈ ⋂ n : ℕ, frechetRegOpen D f n := by
+    DifferentiableAt ℝ f x.val ↔ x ∈ ⋂ n : ℕ, frechetRegOpen D f n := by
   refine ⟨fun hdiff ↦ mem_iInter.mpr fun n ↦ ?_, fun hx ↦ ?_⟩
-  · have hborn : HasBornFDerivAt f (fderiv ℝ f x.1) x.1 :=
+  · have hborn : HasBornFDerivAt f (fderiv ℝ f x.val) x.val :=
       hasBornFDerivAt_iff_hasFDerivAt.mpr hdiff.hasFDerivAt
     obtain ⟨δ₀, hδ₀, hδ₀_spec⟩ := hasBornFDerivAt_real_iff.mp hborn
       (Metric.closedBall (0 : E) 1) (NormedSpace.isVonNBounded_closedBall ℝ E 1)
       (1 / (4 * ((n : ℝ) + 1))) (by positivity)
-    obtain ⟨r₀, hr₀, hr₀D⟩ := Metric.isOpen_iff.mp hD x.1 x.2
+    obtain ⟨r₀, hr₀, hr₀D⟩ := Metric.isOpen_iff.mp hD x.val x.property
     let δ : ℝ := min (δ₀ / 2) (r₀ / 3)
     have hδ_pos : 0 < δ := lt_min (half_pos hδ₀) (by positivity)
-    have hball : Metric.ball x.1 (2 * δ) ⊆ D :=
+    have hball : Metric.ball x.val (2 * δ) ⊆ D :=
       (Metric.ball_subset_ball (by have : δ ≤ r₀ / 3 := min_le_right _ _; linarith)).trans hr₀D
     refine ⟨δ, hδ_pos, hball, 1 / (2 * ((n : ℝ) + 1)), ?_, fun v hv ↦ ?_⟩
     · rw [div_lt_div_iff₀ (by positivity) (by positivity : (0 : ℝ) < (n : ℝ) + 1)]; linarith
@@ -216,13 +222,13 @@ private lemma differentiableAt_iff_mem_iInter_frechetRegOpen
       have h1 := (abs_lt.mp (hδ₀_spec δ (abs_pos.mpr hδ_pos.ne') hδ_lt v hv)).2
       have h2 := (abs_lt.mp (hδ₀_spec δ (abs_pos.mpr hδ_pos.ne') hδ_lt (-v) hnv)).2
       simp only [smul_neg, ← sub_eq_add_neg, map_neg] at h2
-      have hsum : (f (x.1 + δ • v) + f (x.1 - δ • v) - 2 * f x.1) / δ =
-          ((f (x.1 + δ • v) - f x.1) / δ - (fderiv ℝ f x.1) v) +
-            ((f (x.1 - δ • v) - f x.1) / δ - -(fderiv ℝ f x.1) v) := by ring
+      have hsum : (f (x.val + δ • v) + f (x.val - δ • v) - 2 * f x.val) / δ =
+          ((f (x.val + δ • v) - f x.val) / δ - (fderiv ℝ f x.val) v) +
+            ((f (x.val - δ • v) - f x.val) / δ - -(fderiv ℝ f x.val) v) := by ring
       have htwo : 1 / (4 * ((n : ℝ) + 1)) + 1 / (4 * ((n : ℝ) + 1)) =
           1 / (2 * ((n : ℝ) + 1)) := by field_simp; ring
       linarith
-  · obtain ⟨L, hL⟩ := exists_subgradient_of_continuousOn_convexOn hD x.2 hf_cont hf_conv
+  · obtain ⟨L, hL⟩ := exists_subgradient_of_continuousOn_convexOn hD x.property hf_cont hf_conv
     refine ⟨L, hasFDerivAt_iff_isLittleO_nhds_zero.mpr
       (Asymptotics.isLittleO_iff.mpr fun ε hε ↦ ?_)⟩
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
@@ -237,23 +243,24 @@ private lemma differentiableAt_iff_mem_iInter_frechetRegOpen
         rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hh_pos.le),
           inv_mul_cancel₀ hh_pos.ne']
       have htv : ‖h‖ • v = h := smul_inv_smul₀ hh_pos.ne' h
-      have hxp : x.1 + h ∈ D :=
+      have hxp : x.val + h ∈ D :=
         hball (by rw [mem_ball, dist_eq_norm, add_sub_cancel_left]; linarith)
-      have hxm : x.1 - h ∈ D :=
+      have hxm : x.val - h ∈ D :=
         hball (by rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg]; linarith)
       have hv1 : ‖v‖ ≤ 1 := mem_closedBall_zero_iff.mp hv_mem
-      have hδp : x.1 + δ • v ∈ D := hball <| by
+      have hδp : x.val + δ • v ∈ D := hball <| by
         rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hδ.le]
         nlinarith
-      have hδm : x.1 - δ • v ∈ D := hball <| by
+      have hδm : x.val - δ • v ∈ D := hball <| by
         rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
           Real.norm_of_nonneg hδ.le]; nlinarith
-      have hsub_p : 0 ≤ f (x.1 + h) - f x.1 - L h := by
-        have := hL (x.1 + h) hxp; rw [add_sub_cancel_left] at this; linarith
-      have hsub_m : f (x.1 + h) - f x.1 - L h ≤ f (x.1 + h) + f (x.1 - h) - 2 * f x.1 := by
-        have := hL (x.1 - h) hxm
-        rw [show x.1 - h - x.1 = -h by abel, map_neg] at this; linarith
-      have hsec := (convex_symm_quotient_mono hf_conv x.2 hδp hδm hh_pos hh_lt.le).trans
+      have hsub_p : 0 ≤ f (x.val + h) - f x.val - L h := by
+        have := hL (x.val + h) hxp; rw [add_sub_cancel_left] at this; linarith
+      have hsub_m : f (x.val + h) - f x.val - L h ≤
+          f (x.val + h) + f (x.val - h) - 2 * f x.val := by
+        have := hL (x.val - h) hxm
+        rw [show x.val - h - x.val = -h by abel, map_neg] at this; linarith
+      have hsec := (convex_symm_quotient_mono hf_conv x.property hδp hδm hh_pos hh_lt.le).trans
         ((hquot v hv_mem).trans (hc_lt.le.trans hn.le))
       rw [htv, div_le_iff₀ hh_pos] at hsec
       rw [Real.norm_of_nonneg hsub_p]; exact hsub_m.trans hsec
@@ -263,8 +270,8 @@ function `f : E → ℝ` on an open convex set `D ⊆ E` is automatically a $G_\
 theorem isGδ_setOf_differentiableAt_convexOn
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set E} {f : E → ℝ}
     (hD : IsOpen D) (hf_cont : ContinuousOn f D) (hf_conv : ConvexOn ℝ D f) :
-    IsGδ {x : D | DifferentiableAt ℝ f x.1} := by
-  have heq : {x : D | DifferentiableAt ℝ f x.1} = ⋂ n : ℕ, frechetRegOpen D f n :=
+    IsGδ {x : D | DifferentiableAt ℝ f x.val} := by
+  have heq : {x : D | DifferentiableAt ℝ f x.val} = ⋂ n : ℕ, frechetRegOpen D f n :=
     Set.ext fun x ↦ differentiableAt_iff_mem_iInter_frechetRegOpen hD hf_cont hf_conv x
   exact heq ▸ IsGδ.iInter_of_isOpen fun n ↦ isOpen_frechetRegOpen hD hf_cont hf_conv n
 
@@ -273,8 +280,8 @@ convex function `f : E → ℝ` on an open convex set `D ⊆ E` is a $G_\delta$ 
 theorem isGδ_setOf_bornDifferentiableAt_convexOn
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set E} {f : E → ℝ}
     (hD : IsOpen D) (hf_cont : ContinuousOn f D) (hf_conv : ConvexOn ℝ D f) :
-    IsGδ {x : D | BornDifferentiableAt ℝ f x.1} := by
-  have heq : {x : D | BornDifferentiableAt ℝ f x.1} = {x : D | DifferentiableAt ℝ f x.1} :=
+    IsGδ {x : D | BornDifferentiableAt ℝ f x.val} := by
+  have heq : {x : D | BornDifferentiableAt ℝ f x.val} = {x : D | DifferentiableAt ℝ f x.val} :=
     Set.ext fun _ ↦ bornDifferentiableAt_iff_differentiableAt
   exact heq ▸ isGδ_setOf_differentiableAt_convexOn hD hf_cont hf_conv
 
@@ -283,7 +290,7 @@ theorem isGδ_setOf_bornDifferentiableAt_convexOn
 theorem IsAsplundTVS.of_isFrechetDiffTVS (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [IsFrechetDiffTVS E] : IsAsplundTVS E where
   exists_dense_isGδ_bornDifferentiableAt D hDo hDne hDc f hf_cont hf_conv :=
-    ⟨{x : D | BornDifferentiableAt ℝ f x.1},
+    ⟨{x : D | BornDifferentiableAt ℝ f x.val},
       isGδ_setOf_bornDifferentiableAt_convexOn hDo hf_cont hf_conv,
       IsFrechetDiffTVS.dense_bornDifferentiableAt hDo hDne hDc hf_cont hf_conv, fun _ hx ↦ hx⟩
 
@@ -373,14 +380,14 @@ private lemma exists_condensation_subset_strongDual
     {φ ∈ A₀ | ∀ T : Finset Idx, (∀ idx ∈ T, φ ∈ W idx) → ¬ (A₀ ∩ ⋂ idx ∈ T, W idx).Countable}
   have hdiff_cnt : (A₀ \ K).Countable := by
     let CIdx := {T : Finset Idx // (A₀ ∩ ⋂ idx ∈ T, W idx).Countable}
-    refine (countable_iUnion fun c : CIdx ↦ c.2).mono fun φ ⟨hφA₀, hφnK⟩ ↦ ?_
+    refine (countable_iUnion fun c : CIdx ↦ c.property).mono fun φ ⟨hφA₀, hφnK⟩ ↦ ?_
     have hnot : ¬ ∀ T : Finset Idx, (∀ idx ∈ T, φ ∈ W idx) →
         ¬ (A₀ ∩ ⋂ idx ∈ T, W idx).Countable := fun h ↦ hφnK ⟨hφA₀, h⟩
     push Not at hnot; obtain ⟨T, hφT, hcnt⟩ := hnot
     exact mem_iUnion.mpr ⟨⟨T, hcnt⟩, hφA₀, mem_iInter₂.mpr hφT⟩
   have hK_uncnt : ¬ K.Countable := fun hK_cnt ↦ hA₀_uncnt <| (hdiff_cnt.union hK_cnt).mono
     fun φ hφ ↦ by by_cases h : φ ∈ K; exacts [Or.inr h, Or.inl ⟨hφ, h⟩]
-  have hK_ne : K.Nonempty := nonempty_iff_ne_empty.mpr fun hEq ↦ hK_uncnt (hEq ▸ countable_empty)
+  have hK_ne : K.Nonempty := ne_empty_iff_nonempty.mp fun hEq ↦ hK_uncnt (hEq ▸ countable_empty)
   have hK_norm : ∀ φ ∈ K, ‖φ‖ ≤ 1 := fun φ hφ ↦ mem_closedBall_zero_iff.mp (hA₀_sub hφ.1)
   refine ⟨K, hK_ne, hK_norm, fun φ₁ hφ₁ S δ hδ ↦ ?_⟩
   have hcoord : ∀ z : Y, ∃ idx : Idx, ‖z - u idx.1‖ < δ / 4 ∧ 0 < (idx.2.2 : ℝ) ∧
@@ -639,20 +646,19 @@ private lemma exists_minimal_weakStar_lift_condensation
     mem_closedBall_zero_iff.mpr (hKY₀_norm w.toStrongDual hw)
   let res : WeakDual ℝ E → WeakDual ℝ Y := fun w ↦
     StrongDual.toWeakDual (w.toStrongDual.comp Y.subtypeL)
-  have hres_apply : ∀ (w : WeakDual ℝ E) (y : Y), res w y = w y.1 := fun _ _ ↦ rfl
+  have hres_apply : ∀ (w : WeakDual ℝ E) (y : Y), res w y = w y.val := fun _ _ ↦ rfl
   have hres_cont : Continuous res := by
     rw [continuous_iff_continuousAt]
     intro w
-    rw [ContinuousAt, tendsto_iff_forall_eval_tendsto_topDualPairing]
+    rw [ContinuousAt, WeakDual.tendsto_iff_forall_eval_tendsto]
     intro y
-    change Tendsto (fun i ↦ res i y) (𝓝 w) (𝓝 (res w y))
-    simpa only [hres_apply] using (WeakDual.eval_continuous y.1).tendsto w
+    exact (WeakDual.continuous_eval continuous_id y.val).tendsto w
   have hres_surj : KY ⊆ res '' BE := fun yStar hyStar ↦ by
     have hy_norm : ‖yStar.toStrongDual‖ ≤ 1 := mem_closedBall_zero_iff.mp (hKY_sub_BY hyStar)
     obtain ⟨ψ, hψ_apply, hψ_norm⟩ := exists_extension_norm_eq Y yStar.toStrongDual
     refine ⟨StrongDual.toWeakDual ψ, mem_closedBall_zero_iff.mpr (hψ_norm.trans_le hy_norm), ?_⟩
     refine DFunLike.ext _ _ fun y ↦ ?_
-    change (StrongDual.toWeakDual ψ).toStrongDual y.1 = yStar y
+    change (StrongDual.toWeakDual ψ).toStrongDual y.val = yStar y
     rw [StrongDual.toStrongDual_toWeakDual, hψ_apply]
     rfl
   let Fam : Set (Set (WeakDual ℝ E)) := {F | F ⊆ BE ∧ IsClosed F ∧ KY ⊆ res '' F}
@@ -663,20 +669,20 @@ private lemma exists_minimal_weakStar_lift_condensation
       isClosed_sInter fun F hFC ↦ (hC_sub hFC).2.1, fun yStar hyStar ↦ ?_⟩,
       fun F hFC ↦ sInter_subset_of_mem hFC⟩
     have : Nonempty C := ⟨⟨F₁, hF₁C⟩⟩
-    have hdir : Directed (· ⊇ ·) (fun F : C ↦ F.1 ∩ res ⁻¹' {yStar}) := fun A B ↦ by
-      rcases hC_chain.total A.2 B.2 with hAB | hBA
+    have hdir : Directed (· ⊇ ·) (fun F : C ↦ F.val ∩ res ⁻¹' {yStar}) := fun A B ↦ by
+      rcases hC_chain.total A.property B.property with hAB | hBA
       · exact ⟨A, inter_subset_inter_left _ Subset.rfl, inter_subset_inter_left _ hAB⟩
       · exact ⟨B, inter_subset_inter_left _ hBA, inter_subset_inter_left _ Subset.rfl⟩
-    have hne_i : ∀ F : C, (F.1 ∩ res ⁻¹' {yStar}).Nonempty := fun F ↦ by
-      obtain ⟨w, hwF, hwy⟩ := (hC_sub F.2).2.2 hyStar
+    have hne_i : ∀ F : C, (F.val ∩ res ⁻¹' {yStar}).Nonempty := fun F ↦ by
+      obtain ⟨w, hwF, hwy⟩ := (hC_sub F.property).2.2 hyStar
       exact ⟨w, hwF, hwy⟩
-    have hcomp_i : ∀ F : C, IsCompact (F.1 ∩ res ⁻¹' {yStar}) := fun F ↦
+    have hcomp_i : ∀ F : C, IsCompact (F.val ∩ res ⁻¹' {yStar}) := fun F ↦
       hBE_comp.of_isClosed_subset
-        ((hC_sub F.2).2.1.inter (isClosed_singleton.preimage hres_cont))
-        (inter_subset_left.trans (hC_sub F.2).1)
+        ((hC_sub F.property).2.1.inter (isClosed_singleton.preimage hres_cont))
+        (inter_subset_left.trans (hC_sub F.property).1)
     obtain ⟨w, hw⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun F : C ↦ F.1 ∩ res ⁻¹' {yStar}) hdir hne_i hcomp_i
-      fun F : C ↦ (hC_sub F.2).2.1.inter (isClosed_singleton.preimage hres_cont)
+      (fun F : C ↦ F.val ∩ res ⁻¹' {yStar}) hdir hne_i hcomp_i
+      fun F : C ↦ (hC_sub F.property).2.1.inter (isClosed_singleton.preimage hres_cont)
     rw [mem_iInter] at hw
     exact ⟨w, mem_sInter.mpr fun F hFC ↦ (hw ⟨F, hFC⟩).1, (hw ⟨F₁, hF₁C⟩).2⟩)
     BE hBE_mem
@@ -696,7 +702,7 @@ private lemma exists_minimal_weakStar_lift_condensation
   refine ⟨K, hK_ne, hK_norm, fun φ₁ hφ₁K s y α hs hα ↦ ?_⟩
   let V : Set (WeakDual ℝ E) := {w | α < s * w y}
   have hV_open : IsOpen V :=
-    isOpen_lt continuous_const (continuous_const.mul (WeakDual.eval_continuous y))
+    isOpen_lt continuous_const (continuous_const.mul (WeakDual.continuous_eval continuous_id y))
   have hφ₁V : StrongDual.toWeakDual φ₁ ∈ V := by
     change α < s * (StrongDual.toWeakDual φ₁) y
     simpa [StrongDual.coe_toWeakDual] using hα
@@ -720,7 +726,7 @@ private lemma exists_minimal_weakStar_lift_condensation
   have hgap : 0 < gap := sub_pos.mpr hw₁V
   let V₀ : Set (WeakDual ℝ E) := {w | |w y - w₁ y| < gap / 2}
   have hV₀_open : IsOpen V₀ := isOpen_lt
-    ((WeakDual.eval_continuous y).sub continuous_const).abs continuous_const
+    ((WeakDual.continuous_eval continuous_id y).sub continuous_const).abs continuous_const
   have hw₁V₀ : w₁ ∈ V₀ := by simp [V₀, hgap]
   have hnot_sub₀ : ¬ (KY ⊆ res '' (Fmin \ V₀)) := fun hsub ↦ by
     have hmem : Fmin \ V₀ ∈ Fam :=
@@ -751,7 +757,7 @@ private lemma exists_minimal_weakStar_lift_condensation
   obtain ⟨φY₁, hφY₁, φY₂, hφY₂, hsepY, hnear₁, hnear₂⟩ :=
     hKY₀_slice w₂.toStrongDual hw₂KY₀ S δ hδ
   have lift_near : ∀ φY ∈ KY₀, (∀ z ∈ S, |φY z - w₂.toStrongDual z| < δ) →
-      ∃ ψ ∈ K, (∀ z : Y, ψ z.1 = φY z) ∧ α < s * ψ y := fun φY hφY hnear ↦ by
+      ∃ ψ ∈ K, (∀ z : Y, ψ z.val = φY z) ∧ α < s * ψ y := fun φY hφY hnear ↦ by
     have hmemU₀ : StrongDual.toWeakDual φY ∈ (res '' (Fmin \ V₀))ᶜ := by
       refine (Set.ext_iff.mp hO_pre (StrongDual.toWeakDual φY)).mp ?_
       refine hSu fun z hzS ↦ hr_sub z (Finset.mem_coe.mp hzS) ?_
@@ -787,10 +793,10 @@ private lemma exists_minimal_weakStar_lift_condensation
   have hsepE : 2 * ε ≤ ‖ψ₁ - ψ₂‖ := by
     have hsub : ‖φY₁ - φY₂‖ ≤ ‖ψ₁ - ψ₂‖ := by
       refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-      have heq : (φY₁ - φY₂) z = (ψ₁ - ψ₂) z.1 := by
+      have heq : (φY₁ - φY₂) z = (ψ₁ - ψ₂) z.val := by
         simp [hψ₁_res, hψ₂_res]
       rw [heq]
-      exact ((ψ₁ - ψ₂).le_opNorm z.1).trans_eq (by simp)
+      exact ((ψ₁ - ψ₂).le_opNorm z.val).trans_eq (by simp)
     exact hsepY.trans hsub
   exact ⟨ψ₁, hψ₁K, ψ₂, hψ₂K, hsepE, hψ₁_gt, hψ₂_gt⟩
 
@@ -820,7 +826,7 @@ theorem VariationalAnalysis.IsAsplundSpace.of_isFrechetDiffTVS
       have hd := IsFrechetDiffTVS.dense_bornDifferentiableAt isOpen_univ ⟨(0 : E), mem_univ 0⟩
         convex_univ hp.continuousOn p.convexOn
       obtain ⟨x, -, hx⟩ := hd.inter_open_nonempty univ isOpen_univ ⟨⟨0, mem_univ 0⟩, mem_univ _⟩
-      exact ⟨x.1, bornDifferentiableAt_iff_differentiableAt.mp hx⟩
+      exact ⟨x.val, bornDifferentiableAt_iff_differentiableAt.mp hx⟩
 
 /-- Every normed Asplund TVS satisfies `VariationalAnalysis.IsAsplundSpace`. -/
 theorem VariationalAnalysis.IsAsplundSpace.of_isAsplundTVS
@@ -847,51 +853,53 @@ private lemma exists_ball_rough_quotient_of_not_isFrechetDiffTVS
   obtain ⟨D, hDo, hDne, hDc, f, hf_cont, hf_conv, hnot_dense⟩ := hnot
   rw [dense_iff_inter_open] at hnot_dense; push Not at hnot_dense
   obtain ⟨W, hWo, ⟨x₀, hx₀W⟩, hW_empty⟩ := hnot_dense
-  obtain ⟨rW, hrW, hrW_sub⟩ := Metric.isOpen_iff.mp (hDo.isOpenMap_subtype_val W hWo)
-    x₀.1 (mem_image_of_mem _ hx₀W)
+  obtain ⟨rW, hrW, hrW_sub⟩ := Metric.isOpen_iff.mp (hDo.isOpenMap_subtypeVal W hWo)
+    x₀.val (mem_image_of_mem _ hx₀W)
   obtain ⟨rL, Klip, hrL, hrLD, hLip⟩ :=
-    exists_lipschitzOnWith_ball_of_continuousOn_convexOn hDo x₀.2 hf_cont hf_conv
+    exists_lipschitzOnWith_ball_of_continuousOn_convexOn hDo x₀.property hf_cont hf_conv
   let r : ℝ := min (rL / 4) (rW / 2)
   have hr : 0 < r := lt_min (by positivity) (half_pos hrW)
-  have h3r_sub : Metric.ball x₀.1 (3 * r) ⊆ Metric.ball x₀.1 rL :=
+  have h3r_sub : Metric.ball x₀.val (3 * r) ⊆ Metric.ball x₀.val rL :=
     Metric.ball_subset_ball (by have : r ≤ rL / 4 := min_le_left _ _; linarith)
-  let B₀ : Set E := Metric.ball x₀.1 r
+  let B₀ : Set E := Metric.ball x₀.val r
   have hB₀_D : B₀ ⊆ D := (Metric.ball_subset_ball (by linarith)).trans (h3r_sub.trans hrLD)
   have hB₀_nodiff : ∀ x ∈ B₀, ¬ DifferentiableAt ℝ f x := fun x hxB hdiff ↦ by
     obtain ⟨y, hyW, rfl⟩ := hrW_sub
       (Metric.ball_subset_ball ((min_le_right _ _).trans (half_le_self hrW.le)) hxB)
     exact eq_empty_iff_forall_notMem.mp hW_empty y
       ⟨hyW, bornDifferentiableAt_iff_differentiableAt.mpr hdiff⟩
-  let incl : B₀ → D := fun z ↦ ⟨z.1, hB₀_D z.2⟩
+  let incl : B₀ → D := fun z ↦ ⟨z.val, hB₀_D z.property⟩
   let U : ℕ → Set B₀ := fun n ↦ incl ⁻¹' frechetRegOpen D f n
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦
-    (isOpen_frechetRegOpen hDo hf_cont hf_conv n).preimage (continuous_subtype_val.subtype_mk _)
+    (isOpen_frechetRegOpen hDo hf_cont hf_conv n).preimage (continuous_subtypeVal.subtype_mk _)
   have : BaireSpace B₀ := Metric.isOpen_ball.baireSpace
   have hnot_all_dense : ¬ ∀ n, Dense (U n) := fun hall ↦ by
     obtain ⟨z, -, hz⟩ := (dense_iInter_of_isOpen_nat hU_open hall).inter_open_nonempty univ
-      isOpen_univ ⟨⟨x₀.1, Metric.mem_ball_self hr⟩, mem_univ _⟩
-    exact hB₀_nodiff z.1 z.2 ((differentiableAt_iff_mem_iInter_frechetRegOpen hDo hf_cont hf_conv
+      isOpen_univ ⟨⟨x₀.val, Metric.mem_ball_self hr⟩, mem_univ _⟩
+    exact hB₀_nodiff z.val z.property
+        ((differentiableAt_iff_mem_iInter_frechetRegOpen hDo hf_cont hf_conv
       (incl z)).mpr (mem_iInter.mpr fun n ↦ mem_iInter.mp hz n))
   push Not at hnot_all_dense; obtain ⟨n₀, hn₀⟩ := hnot_all_dense
   rw [dense_iff_inter_open] at hn₀; push Not at hn₀
   obtain ⟨O, hOo, ⟨z₀Sub, hz₀O⟩, hO_disj⟩ := hn₀
-  obtain ⟨ρ₁, hρ₁, hρ₁_sub⟩ := Metric.isOpen_iff.mp (Metric.isOpen_ball.isOpenMap_subtype_val O hOo)
-    z₀Sub.1 (mem_image_of_mem _ hz₀O)
+  obtain ⟨ρ₁, hρ₁, hρ₁_sub⟩ := Metric.isOpen_iff.mp (Metric.isOpen_ball.isOpenMap_subtypeVal O hOo)
+    z₀Sub.val (mem_image_of_mem _ hz₀O)
   let ρ₀ : ℝ := min (ρ₁ / 2) (r / 2)
   have hρ₀ : 0 < ρ₀ := lt_min (half_pos hρ₁) (half_pos hr)
-  have hball_z₀_O : Metric.ball z₀Sub.1 ρ₀ ⊆ Subtype.val '' O :=
+  have hball_z₀_O : Metric.ball z₀Sub.val ρ₀ ⊆ Subtype.val '' O :=
     (Metric.ball_subset_ball ((min_le_left _ _).trans (half_le_self hρ₁.le))).trans hρ₁_sub
   let ε₀ : ℝ := 1 / ((n₀ : ℝ) + 1)
-  refine ⟨D, f, x₀.1, z₀Sub.1, r, ρ₀, ε₀, Klip, hDo, hDc, hf_cont, hf_conv,
+  refine ⟨D, f, x₀.val, z₀Sub.val, r, ρ₀, ε₀, Klip, hDo, hDc, hf_cont, hf_conv,
     hr, hρ₀, min_le_right _ _, by positivity, h3r_sub.trans hrLD, hLip.mono h3r_sub,
     hball_z₀_O.trans (Subtype.coe_image_subset B₀ O), fun x hx δ hδ_pos hδ_le ↦ ?_⟩
   obtain ⟨xSub, hxO, rfl⟩ := hball_z₀_O hx
   have hx_notU : xSub ∉ U n₀ := fun hU ↦ eq_empty_iff_forall_notMem.mp hO_disj xSub ⟨hxO, hU⟩
-  have h2δ_D : Metric.ball xSub.1 (2 * δ) ⊆ D := (Subset.trans (fun w hw ↦ by
+  have h2δ_D : Metric.ball xSub.val (2 * δ) ⊆ D := (Subset.trans (fun w hw ↦ by
     rw [mem_ball, dist_eq_norm] at hw ⊢
-    have hxB : ‖xSub.1 - x₀.1‖ < r := by simpa only [B₀, mem_ball, dist_eq_norm] using xSub.2
-    have htri : ‖w - x₀.1‖ ≤ ‖w - xSub.1‖ + ‖xSub.1 - x₀.1‖ := by
-      simpa [sub_add_sub_cancel] using norm_add_le (w - xSub.1) (xSub.1 - x₀.1)
+    have hxB : ‖xSub.val - x₀.val‖ < r := by
+        simpa only [B₀, mem_ball, dist_eq_norm] using xSub.property
+    have htri : ‖w - x₀.val‖ ≤ ‖w - xSub.val‖ + ‖xSub.val - x₀.val‖ := by
+      simpa [sub_add_sub_cancel] using norm_add_le (w - xSub.val) (xSub.val - x₀.val)
     linarith) (h3r_sub.trans hrLD))
   by_contra hno; push Not at hno
   exact hx_notU ⟨δ, hδ_pos, h2δ_D, ε₀ / 2, half_lt_self (by dsimp [ε₀]; positivity), hno⟩
@@ -971,9 +979,9 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
     (hrough : ∀ x ∈ Metric.ball z₀ ρ₀, ∀ δ : ℝ, 0 < δ → δ ≤ r / 2 →
       ∃ v ∈ Metric.closedBall (0 : E) 1,
         ε₀ / 2 < (f (x + δ • v) + f (x - δ • v) - 2 * f x) / δ) :
-    ∃ (Y : Submodule ℝ E) (zY : Y), zY.1 = z₀ ∧ CompleteSpace Y ∧
+    ∃ (Y : Submodule ℝ E) (zY : Y), zY.val = z₀ ∧ CompleteSpace Y ∧
       TopologicalSpace.SeparableSpace Y ∧
-      ∀ y ∈ Metric.ball zY ρ₀, ¬ DifferentiableAt ℝ (fun w : Y ↦ f w.1) y := by
+      ∀ y ∈ Metric.ball zY ρ₀, ¬ DifferentiableAt ℝ (fun w : Y ↦ f w.val) y := by
   classical
   let δSeq : ℕ → ℝ := fun m ↦ (r / 2) / ((m : ℝ) + 1)
   have hδSeq_pos : ∀ m, 0 < δSeq m := fun _ ↦ div_pos (half_pos hr) (by positivity)
@@ -1008,9 +1016,9 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
     have hmod : (2 * Nat.pair j m + 1) % 2 = 1 := by omega
     have hdiv : (2 * Nat.pair j m + 1) / 2 = Nat.pair j m := by omega
     simp [allSeq, seq, roughIterSeq, qComb, hmod, hdiv]
-  have hqComb_dense : ∀ (y : Y) (η : ℝ), 0 < η → ∃ k j : ℕ, ‖y.1 - qComb (seq k) j‖ < η := by
+  have hqComb_dense : ∀ (y : Y) (η : ℝ), 0 < η → ∃ k j : ℕ, ‖y.val - qComb (seq k) j‖ < η := by
     intro y η hη
-    obtain ⟨w, hw_span, hw_dist⟩ := Metric.mem_closure_iff.mp y.2 (η / 2) (half_pos hη)
+    obtain ⟨w, hw_span, hw_dist⟩ := Metric.mem_closure_iff.mp y.property (η / 2) (half_pos hη)
     rw [dist_eq_norm] at hw_dist
     obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hw_span
     let K : ℕ := c.support.sup Prod.fst
@@ -1045,16 +1053,16 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
         simpa using Finset.sum_le_sum fun p (_ : p ∈ c.support) ↦ (hq p).le
       have hlt : (c.support.card : ℝ) * τ < ((c.support.card : ℝ) + 1) * τ := by nlinarith
       exact (hnorm.trans hsum).trans_lt (hlt.trans_eq (by dsimp [τ]; field_simp))
-    have htri : ‖y.1 - ∑ p ∈ c.support, (q p : ℝ) • allSeq p‖ ≤
-        ‖y.1 - (c.sum fun p r ↦ r • allSeq p)‖ +
+    have htri : ‖y.val - ∑ p ∈ c.support, (q p : ℝ) • allSeq p‖ ≤
+        ‖y.val - (c.sum fun p r ↦ r • allSeq p)‖ +
           ‖(c.sum fun p r ↦ r • allSeq p) - ∑ p ∈ c.support, (q p : ℝ) • allSeq p‖ := by
-      simpa [sub_add_sub_cancel] using norm_add_le (y.1 - (c.sum fun p r ↦ r • allSeq p))
+      simpa [sub_add_sub_cancel] using norm_add_le (y.val - (c.sum fun p r ↦ r • allSeq p))
         ((c.sum fun p r ↦ r • allSeq p) - ∑ p ∈ c.support, (q p : ℝ) • allSeq p)
     linarith
   refine ⟨Y, ⟨z₀, hz₀Y⟩, rfl, (Submodule.isClosed_topologicalClosure _).completeSpace_coe,
     separableSpace_closure_span allSeq, fun y hy hdiff ↦ ?_⟩
-  have hy_ball : y.1 ∈ Metric.ball z₀ ρ₀ := by simpa [Subtype.dist_eq] using hy
-  let L : StrongDual ℝ Y := fderiv ℝ (fun w : Y ↦ f w.1) y
+  have hy_ball : y.val ∈ Metric.ball z₀ ρ₀ := by simpa [Subtype.dist_eq] using hy
+  let L : StrongDual ℝ Y := fderiv ℝ (fun w : Y ↦ f w.val) y
   obtain ⟨δ₀, hδ₀, hδ₀_spec⟩ := hasBornFDerivAt_real_iff.mp
     (hasBornFDerivAt_iff_hasFDerivAt.mpr hdiff.hasFDerivAt)
     (Metric.closedBall (0 : Y) 1) (NormedSpace.isVonNBounded_closedBall ℝ Y 1)
@@ -1063,7 +1071,7 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
   have hδm_lt : δSeq m < δ₀ := by
     dsimp [δSeq]; rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (m : ℝ) + 1)]
     linarith [(div_lt_iff₀ hδ₀).mp hm]
-  obtain ⟨r_y, hr_y, hr_y_sub⟩ := Metric.isOpen_iff.mp Metric.isOpen_ball y.1 hy_ball
+  obtain ⟨r_y, hr_y, hr_y_sub⟩ := Metric.isOpen_iff.mp Metric.isOpen_ball y.val hy_ball
   let η : ℝ := min (r_y / 2) (δSeq m * (ε₀ / 4) / (4 * (Klip : ℝ) + 1))
   obtain ⟨k, j, hkj⟩ := hqComb_dense y η
     (lt_min (half_pos hr_y) (div_pos (mul_pos (hδSeq_pos m) (by positivity)) (by positivity)))
@@ -1081,31 +1089,32 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
     have hsv : ‖s • v‖ ≤ r / 2 := by rw [norm_smul, Real.norm_eq_abs]; nlinarith [norm_nonneg v]
     rw [mem_ball, dist_eq_norm]
     have := norm_add_le (w - xStar) (s • v); rw [add_sub_right_comm] at ⊢; linarith
-  have hy_in : y.1 ∈ Metric.ball xStar (3 * r) := by
-    simpa only [zero_smul, add_zero] using hin3r y.1 hy_ball 0 (by rw [abs_zero]; positivity)
+  have hy_in : y.val ∈ Metric.ball xStar (3 * r) := by
+    simpa only [zero_smul, add_zero] using hin3r y.val hy_ball 0 (by rw [abs_zero]; positivity)
   have hxq_in : xq ∈ Metric.ball xStar (3 * r) := by
     simpa only [zero_smul, add_zero] using hin3r xq hxq_ball 0 (by rw [abs_zero]; positivity)
-  have hyp_in : y.1 + δSeq m • v ∈ Metric.ball xStar (3 * r) :=
-    hin3r y.1 hy_ball (δSeq m) (by rw [abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
-  have hym_in : y.1 - δSeq m • v ∈ Metric.ball xStar (3 * r) := by
+  have hyp_in : y.val + δSeq m • v ∈ Metric.ball xStar (3 * r) :=
+    hin3r y.val hy_ball (δSeq m) (by rw [abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
+  have hym_in : y.val - δSeq m • v ∈ Metric.ball xStar (3 * r) := by
     simpa [sub_eq_add_neg, neg_smul] using
-      hin3r y.1 hy_ball (-δSeq m) (by rw [abs_neg, abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
+      hin3r y.val hy_ball (-δSeq m) (by rw [abs_neg, abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
   have hxqp_in : xq + δSeq m • v ∈ Metric.ball xStar (3 * r) :=
     hin3r xq hxq_ball (δSeq m) (by rw [abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
   have hxqm_in : xq - δSeq m • v ∈ Metric.ball xStar (3 * r) := by
     simpa [sub_eq_add_neg, neg_smul] using
       hin3r xq hxq_ball (-δSeq m) (by rw [abs_neg, abs_of_pos (hδSeq_pos m)]; exact hδSeq_le m)
-  have hlip_p : |f (y.1 + δSeq m • v) - f (xq + δSeq m • v)| ≤ (Klip : ℝ) * ‖y.1 - xq‖ := by
+  have hlip_p : |f (y.val + δSeq m • v) - f (xq + δSeq m • v)| ≤ (Klip : ℝ) * ‖y.val - xq‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hyp_in _ hxqp_in
-  have hlip_m : |f (y.1 - δSeq m • v) - f (xq - δSeq m • v)| ≤ (Klip : ℝ) * ‖y.1 - xq‖ := by
+  have hlip_m : |f (y.val - δSeq m • v) - f (xq - δSeq m • v)| ≤ (Klip : ℝ) * ‖y.val - xq‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hym_in _ hxqm_in
-  have hlip_0 : |f y.1 - f xq| ≤ (Klip : ℝ) * ‖y.1 - xq‖ := by
+  have hlip_0 : |f y.val - f xq| ≤ (Klip : ℝ) * ‖y.val - xq‖ := by
     simpa [Real.dist_eq, dist_eq_norm] using hLip.dist_le_mul _ hy_in _ hxq_in
-  have h4K : 4 * (Klip : ℝ) * ‖y.1 - xq‖ < δSeq m * (ε₀ / 4) := by
+  have h4K : 4 * (Klip : ℝ) * ‖y.val - xq‖ < δSeq m * (ε₀ / 4) := by
     have h1 := (lt_div_iff₀ (by positivity : (0 : ℝ) < 4 * (Klip : ℝ) + 1)).mp
       (lt_of_lt_of_le hkj (min_le_right _ _))
-    nlinarith [norm_nonneg (y.1 - xq), Klip.coe_nonneg]
-  have hy_gt : ε₀ / 4 < (f (y.1 + δSeq m • v) + f (y.1 - δSeq m • v) - 2 * f y.1) / δSeq m := by
+    nlinarith [norm_nonneg (y.val - xq), Klip.coe_nonneg]
+  have hy_gt : ε₀ / 4 < (f (y.val + δSeq m • v) +
+      f (y.val - δSeq m • v) - 2 * f y.val) / δSeq m := by
     have hxq_mul := (lt_div_iff₀ (hδSeq_pos m)).mp (hrough_gt xq m hxq_ball)
     rw [lt_div_iff₀ (hδSeq_pos m)]
     linarith [(abs_le.mp hlip_p).1, (abs_le.mp hlip_m).1, (abs_le.mp hlip_0).2]
@@ -1115,33 +1124,35 @@ private lemma exists_separable_submodule_nowhere_differentiableAt
     (by rw [abs_of_pos (hδSeq_pos m)]; exact hδm_lt) (-vY) (by simpa using hvY_mem))).2
   simp only [Submodule.coe_add, Submodule.coe_smul_of_tower, smul_neg, ← sub_eq_add_neg,
     Submodule.coe_sub, map_neg] at hd1 hd2
-  have hsum : (f (y.1 + δSeq m • v) + f (y.1 - δSeq m • v) - 2 * f y.1) / δSeq m =
-      ((f (y.1 + δSeq m • v) - f y.1) / δSeq m - L vY) +
-        ((f (y.1 - δSeq m • v) - f y.1) / δSeq m - -L vY) := by ring
+  have hsum : (f (y.val + δSeq m • v) + f (y.val - δSeq m • v) - 2 * f y.val) / δSeq m =
+      ((f (y.val + δSeq m • v) - f y.val) / δSeq m - L vY) +
+        ((f (y.val - δSeq m • v) - f y.val) / δSeq m - -L vY) := by ring
   linarith
 
 private lemma exists_differentiableAt_ball_of_separableSpace_strongDual
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (Y : Submodule ℝ E)
     [CompleteSpace Y] [TopologicalSpace.SeparableSpace (StrongDual ℝ Y)]
     {f : E → ℝ} {zY : Y} {ρ₀ : ℝ} {Klip : ℝ≥0} (hρ₀ : 0 < ρ₀)
-    (hf_conv : ConvexOn ℝ (Metric.ball zY.1 ρ₀) f)
-    (hLip : LipschitzOnWith Klip f (Metric.ball zY.1 ρ₀)) :
-    ∃ yBar ∈ Metric.ball zY ρ₀, DifferentiableAt ℝ (fun w : Y ↦ f w.1) yBar := by
+    (hf_conv : ConvexOn ℝ (Metric.ball zY.val ρ₀) f)
+    (hLip : LipschitzOnWith Klip f (Metric.ball zY.val ρ₀)) :
+    ∃ yBar ∈ Metric.ball zY ρ₀, DifferentiableAt ℝ (fun w : Y ↦ f w.val) yBar := by
   classical
   obtain ⟨N, c₁, c₂, hc₁, hc₂, hN_equiv, hN_zero, hN_smul, hN_add, -, hN_diff⟩ :=
     VariationalAnalysis.exists_frechetSmooth_equiv_norm_of_separableSpace_strongDual (Y := Y)
   have hN_neg : ∀ y : Y, N (-y) = N y := fun y ↦ by simpa using hN_smul (-1) y
   let C : Set Y := Metric.closedBall zY (ρ₀ / 2)
-  have hC_sub_ball : ∀ y ∈ C, y.1 ∈ Metric.ball zY.1 ρ₀ := fun y hy ↦ by
-    have hd : dist y.1 zY.1 ≤ ρ₀ / 2 := by simpa [Subtype.dist_eq] using Metric.mem_closedBall.mp hy
+  have hC_sub_ball : ∀ y ∈ C, y.val ∈ Metric.ball zY.val ρ₀ := fun y hy ↦ by
+    have hd : dist y.val zY.val ≤ ρ₀ / 2 := by
+        simpa [Subtype.dist_eq] using Metric.mem_closedBall.mp hy
     exact mem_ball.mpr (hd.trans_lt (half_lt_self hρ₀))
-  have hzY_ball : zY.1 ∈ Metric.ball zY.1 ρ₀ := Metric.mem_ball_self hρ₀
-  have hf_bound : ∀ y ∈ C, |f y.1 - f zY.1| ≤ (Klip : ℝ) * (ρ₀ / 2) := fun y hy ↦ by
-    have hd : dist y.1 zY.1 ≤ ρ₀ / 2 := by simpa [Subtype.dist_eq] using Metric.mem_closedBall.mp hy
-    have h1 : |f y.1 - f zY.1| ≤ (Klip : ℝ) * dist y.1 zY.1 := by
+  have hzY_ball : zY.val ∈ Metric.ball zY.val ρ₀ := Metric.mem_ball_self hρ₀
+  have hf_bound : ∀ y ∈ C, |f y.val - f zY.val| ≤ (Klip : ℝ) * (ρ₀ / 2) := fun y hy ↦ by
+    have hd : dist y.val zY.val ≤ ρ₀ / 2 := by
+        simpa [Subtype.dist_eq] using Metric.mem_closedBall.mp hy
+    have h1 : |f y.val - f zY.val| ≤ (Klip : ℝ) * dist y.val zY.val := by
       simpa [Real.dist_eq] using hLip.dist_le_mul _ (hC_sub_ball y hy) _ hzY_ball
     exact h1.trans (mul_le_mul_of_nonneg_left hd Klip.coe_nonneg)
-  let Φ : Y → EReal := fun y ↦ if y ∈ C then ((-f y.1 : ℝ) : EReal) else ⊤
+  let Φ : Y → EReal := fun y ↦ if y ∈ C then ((-f y.val : ℝ) : EReal) else ⊤
   have hΦ_lsc : LowerSemicontinuous Φ := by
     rw [lowerSemicontinuous_iff_isClosed_preimage]; intro a
     cases a with
@@ -1154,10 +1165,10 @@ private lemma exists_differentiableAt_ball_of_separableSpace_strongDual
         · exact (not_le_of_gt (EReal.coe_lt_top 0 |>.trans_le' (EReal.bot_lt_coe 0).le)) hy
       exact heq ▸ isClosed_empty
     | coe s =>
-      let gC : C → ℝ := fun y ↦ -f y.1.1
+      let gC : C → ℝ := fun y ↦ -f y.val.val
       have hgC_cont : Continuous gC :=
-        (hLip.continuousOn.comp_continuous (continuous_subtype_val.comp continuous_subtype_val)
-          fun y ↦ hC_sub_ball y.1 y.2).neg
+        (hLip.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_subtypeVal)
+          fun y ↦ hC_sub_ball y.val y.property).neg
       have heq : Φ ⁻¹' Iic (s : EReal) = Subtype.val '' (gC ⁻¹' Iic s) := by
         ext y; constructor
         · intro h; rw [mem_preimage, mem_Iic] at h; dsimp only [Φ] at h
@@ -1171,7 +1182,7 @@ private lemma exists_differentiableAt_ball_of_separableSpace_strongDual
       exact Metric.isClosed_closedBall.isClosedEmbedding_subtypeVal.isClosedMap _
         (isClosed_Iic.preimage hgC_cont)
   have hΦ_bdd : ∃ m₀ : ℝ, ∀ y : Y, (m₀ : EReal) ≤ Φ y := by
-    refine ⟨-f zY.1 - (Klip : ℝ) * ρ₀, fun y ↦ ?_⟩
+    refine ⟨-f zY.val - (Klip : ℝ) * ρ₀, fun y ↦ ?_⟩
     dsimp only [Φ]; split_ifs with hyC
     · exact EReal.coe_le_coe_iff.mpr
         (by linarith [(abs_le.mp (hf_bound y hyC)).2, mul_nonneg Klip.coe_nonneg hρ₀.le])
@@ -1185,7 +1196,7 @@ private lemma exists_differentiableAt_ball_of_separableSpace_strongDual
     dsimp only [Φ]; rw [ite_eq_left hzY_C]; split_ifs with hyC
     · rw [← EReal.coe_add, EReal.coe_le_coe_iff]
       have hK_nonneg : 0 ≤ (Klip : ℝ) * ρ₀ := mul_nonneg Klip.coe_nonneg hρ₀.le
-      have hbd : f y.1 - f zY.1 ≤ (Klip : ℝ) * (ρ₀ / 2) := (abs_le.mp (hf_bound y hyC)).2
+      have hbd : f y.val - f zY.val ≤ (Klip : ℝ) * (ρ₀ / 2) := (abs_le.mp (hf_bound y hyC)).2
       have hhalf : (Klip : ℝ) * (ρ₀ / 2) ≤ (Klip : ℝ) * ρ₀ := by linarith
       dsimp only [ε]; linarith [hbd, hhalf]
     · simp
@@ -1210,22 +1221,22 @@ private lemma exists_differentiableAt_ball_of_separableSpace_strongDual
   have hm_C : yBar - h ∈ C := by
     rw [mem_closedBall, dist_eq_norm]
     rw [show yBar - h - zY = (yBar - zY) - h by abel]; linarith [norm_sub_le (yBar - zY) h]
-  have hmin_p : f (yBar + h).1 - f yBar.1 ≤ ψ (yBar + h) - ψ yBar := by
+  have hmin_p : f (yBar + h).val - f yBar.val ≤ ψ (yBar + h) - ψ yBar := by
     have hm1 := hbar_min (yBar + h)
     simp only [Φ, hyBar_C, hp_C, ↓reduceIte, ← EReal.coe_add, EReal.coe_le_coe_iff] at hm1; linarith
-  have hmin_m : f (yBar - h).1 - f yBar.1 ≤ ψ (yBar - h) - ψ yBar := by
+  have hmin_m : f (yBar - h).val - f yBar.val ≤ ψ (yBar - h) - ψ yBar := by
     have hm1 := hbar_min (yBar - h)
     simp only [Φ, hyBar_C, hm_C, ↓reduceIte, ← EReal.coe_add, EReal.coe_le_coe_iff] at hm1; linarith
-  have hmid : 0 ≤ f (yBar + h).1 + f (yBar - h).1 - 2 * f yBar.1 := by
+  have hmid : 0 ≤ f (yBar + h).val + f (yBar - h).val - 2 * f yBar.val := by
     have hc := hf_conv.2 (hC_sub_ball _ hp_C) (hC_sub_ball _ hm_C)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have hcomb : (1 / 2 : ℝ) • (yBar + h).1 + (1 / 2 : ℝ) • (yBar - h).1 = yBar.1 := by
+    have hcomb : (1 / 2 : ℝ) • (yBar + h).val + (1 / 2 : ℝ) • (yBar - h).val = yBar.val := by
       rw [Submodule.coe_add, Submodule.coe_sub, sub_eq_add_neg, smul_add, smul_add, smul_neg]
-      have hx1 : (1 / 2 : ℝ) • yBar.1 + (1 / 2 : ℝ) • yBar.1 = yBar.1 := by
+      have hx1 : (1 / 2 : ℝ) • yBar.val + (1 / 2 : ℝ) • yBar.val = yBar.val := by
         rw [← add_smul]; norm_num
-      exact (by abel : (1 / 2 : ℝ) • yBar.1 + (1 / 2 : ℝ) • h.1 +
-        ((1 / 2 : ℝ) • yBar.1 + -((1 / 2 : ℝ) • h.1)) =
-        (1 / 2 : ℝ) • yBar.1 + (1 / 2 : ℝ) • yBar.1).trans hx1
+      exact (by abel : (1 / 2 : ℝ) • yBar.val + (1 / 2 : ℝ) • h.val +
+        ((1 / 2 : ℝ) • yBar.val + -((1 / 2 : ℝ) • h.val)) =
+        (1 / 2 : ℝ) • yBar.val + (1 / 2 : ℝ) • yBar.val).trans hx1
     rw [hcomb] at hc; simp only [smul_eq_mul] at hc; linarith
   have hb_p : |ψ (yBar + h) - ψ yBar - g h| ≤ η * ‖h‖ := by
     simpa [Real.norm_eq_abs] using hδψ_spec (by simpa [dist_zero_right] using hh_δ)
@@ -1246,7 +1257,7 @@ theorem IsAsplundTVS.of_isAsplundSpace {E : Type*} [NormedAddCommGroup E] [Norme
   obtain ⟨Y, zY, hzY_eq, hY_comp, hY_sep, hY_nodiff⟩ :=
     exists_separable_submodule_nowhere_differentiableAt hr hρ₀ hε₀ hLip hz₀_sub hrough
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y) := hAsp Y hY_sep
-  have hsub_zY : Metric.ball zY.1 ρ₀ ⊆ Metric.ball xStar (3 * r) := fun w hw ↦ by
+  have hsub_zY : Metric.ball zY.val ρ₀ ⊆ Metric.ball xStar (3 * r) := fun w hw ↦ by
     rw [hzY_eq] at hw
     have hw_r : ‖w - xStar‖ < r := by simpa [mem_ball, dist_eq_norm] using hz₀_sub hw
     rw [mem_ball, dist_eq_norm]; linarith
@@ -1312,18 +1323,19 @@ theorem ContinuousLinearEquiv.isAsplundSpace {E F : Type*}
     (e : E ≃L[ℝ] F) (hE : VariationalAnalysis.IsAsplundSpace E) :
     VariationalAnalysis.IsAsplundSpace F := fun Z _ ↦ by
   let Y : Submodule ℝ E := Z.map e.symm.toLinearMap
-  have hYZ : ∀ y : Y, e y.1 ∈ Z := fun y ↦ by rcases y.2 with ⟨z, hz, hEq⟩; simpa [← hEq] using hz
+  have hYZ : ∀ y : Y, e y.val ∈ Z :=
+      fun y ↦ by rcases y.property with ⟨z, hz, hEq⟩; simpa [← hEq] using hz
   let eZY : Z ≃L[ℝ] Y :=
     { toLinearEquiv :=
-        { toFun := fun z ↦ ⟨e.symm z.1, z.1, z.2, rfl⟩
-          invFun := fun y ↦ ⟨e y.1, hYZ y⟩
-          left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
-          right_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.1)
+        { toFun := fun z ↦ ⟨e.symm z.val, z.val, z.property, rfl⟩
+          invFun := fun y ↦ ⟨e y.val, hYZ y⟩
+          left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
+          right_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.val)
           map_add' := fun _ _ ↦ Subtype.ext (map_add e.symm _ _)
           map_smul' := fun _ _ ↦ Subtype.ext (map_smul e.symm _ _) }
-      continuous_toFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk
-        fun z ↦ ⟨z.1, z.2, rfl⟩
-      continuous_invFun := (e.continuous.comp continuous_subtype_val).subtype_mk hYZ }
+      continuous_toFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk
+        fun z ↦ ⟨z.val, z.property, rfl⟩
+      continuous_invFun := (e.continuous.comp continuous_subtypeVal).subtype_mk hYZ }
   have hY_sep : TopologicalSpace.SeparableSpace Y :=
     eZY.surjective.denseRange.separableSpace eZY.continuous
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y) := hE Y hY_sep
@@ -1344,10 +1356,10 @@ theorem VariationalAnalysis.IsAsplundSpace.pi {ι : Type*} [Fintype ι] {E : ι 
   classical
   let Y : ∀ i, Submodule ℝ (E i) := fun i ↦ Z.map (LinearMap.proj i)
   have hY_sep : ∀ i, TopologicalSpace.SeparableSpace (Y i) := fun i ↦ by
-    let p : Z → Y i := fun z ↦ ⟨z.1 i, z.1, z.2, rfl⟩
+    let p : Z → Y i := fun z ↦ ⟨z.val i, z.val, z.property, rfl⟩
     have hp_surj : Function.Surjective p := fun ⟨_, z, hz, hEq⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hEq⟩
     exact hp_surj.denseRange.separableSpace
-      (((continuous_apply i).comp continuous_subtype_val).subtype_mk _)
+      (((continuous_apply i).comp continuous_subtypeVal).subtype_mk _)
   have : ∀ i, TopologicalSpace.SeparableSpace (StrongDual ℝ (Y i)) := fun i ↦ hE i (Y i) (hY_sep i)
   let sumL : (∀ i, StrongDual ℝ (Y i)) →L[ℝ] StrongDual ℝ (∀ i, Y i) :=
     LinearMap.mkContinuous
@@ -1399,7 +1411,7 @@ theorem VariationalAnalysis.IsAsplundSpace.pi {ι : Type*} [Fintype ι] {E : ι 
     hsum_surj.denseRange.separableSpace sumL.continuous
   let emb : Z →ₗᵢ[ℝ] ∀ i, Y i :=
     { toLinearMap :=
-        { toFun := fun z i ↦ ⟨z.1 i, z.1, z.2, rfl⟩
+        { toFun := fun z i ↦ ⟨z.val i, z.val, z.property, rfl⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       norm_map' := fun _ ↦ rfl }
@@ -1408,7 +1420,7 @@ theorem VariationalAnalysis.IsAsplundSpace.pi {ι : Type*} [Fintype ι] {E : ι 
   let eqv := LinearEquiv.ofInjective emb.toLinearMap emb.injective
   let gM : StrongDual ℝ M := LinearMap.mkContinuous (g.toLinearMap.comp eqv.symm.toLinearMap) ‖g‖
     fun m ↦ by
-      have hm : emb (eqv.symm m) = m.1 := congrArg Subtype.val (eqv.apply_symm_apply m)
+      have hm : emb (eqv.symm m) = m.val := congrArg Subtype.val (eqv.apply_symm_apply m)
       have hnorm : ‖eqv.symm m‖ = ‖m‖ := (emb.norm_map _).symm.trans (congrArg norm hm)
       exact (g.le_opNorm (eqv.symm m)).trans_eq (by rw [hnorm])
   obtain ⟨G, hG, -⟩ := exists_extension_norm_eq M gM

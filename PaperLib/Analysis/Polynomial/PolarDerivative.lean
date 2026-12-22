@@ -29,6 +29,11 @@ polynomials, and the Turán–Malik inverse derivative inequalities on the compl
   `Polynomial.natDegree_mul_sSup_norm_eval_sphere_le_of_norm_rootSet_le`,
   `Polynomial.natDegree_div_two_mul_sSup_norm_eval_sphere_le`: the Turán–Malik and Turán inverse
   unit-circle derivative inequalities, with sharpness and non-vacuity witnesses.
+
+## References
+
+* Aurelien Gribinski, *A notion of entropy on the roots of polynomials*, arXiv:1907.12826 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

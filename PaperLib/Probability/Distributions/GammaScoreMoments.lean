@@ -48,6 +48,8 @@ shifting `a ↦ a + k`, and the exact first-order Fisher-score cross covariance
 - Norman L. Johnson, Samuel Kotz, and N. Balakrishnan, *Continuous Univariate Distributions*,
   Vol. 1, 2nd ed., Wiley, 1994, Ch. 17.
 - Erich L. Lehmann and George Casella, *Theory of Point Estimation*, 2nd ed., Springer, 1998.
+* Jean-Pierre Delmas, Habti Abeida, *The Gaussian data assumption does not always lead to the
+  largest Cramér-Rao bound*, arXiv:2604.06974 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,7 +312,8 @@ theorem memLp_log_nat_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) (n : �
   have hmeas : AEStronglyMeasurable Real.log (gammaMeasure a r) :=
     Real.measurable_log.aestronglyMeasurable
   rcases eq_or_ne n 0 with rfl | hn
-  · simpa using memLp_zero_iff_aestronglyMeasurable.mpr hmeas
+  · have : IsProbabilityMeasure (gammaMeasure a r) := isProbabilityMeasure_gammaMeasure ha hr
+    simpa using memLp_zero_iff.mpr ⟨hmeas, measure_lt_top _ _⟩
   · refine (integrable_norm_rpow_iff hmeas (Nat.cast_ne_zero.mpr hn)
       (ENNReal.natCast_ne_top n)).mp ?_
     refine (integrable_log_pow_gammaMeasure ha hr n).norm.congr (Eventually.of_forall fun x ↦ ?_)

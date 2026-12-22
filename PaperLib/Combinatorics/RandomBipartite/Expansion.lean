@@ -46,6 +46,11 @@ is a `(1 + η)`-bipartite expander asymptotically almost surely.
   `SimpleGraph.KLeftRegularConfig.tendsto_small_set_expansion_prob`.
 - **Subcritical `(1 + η)`-expansion corollary**:
   `SimpleGraph.KLeftRegularConfig.exists_expansion_prob_tendsto`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,7 +344,7 @@ private lemma nat_choose_le_three_mul_div_pow (n r : ℕ) (hr : 1 ≤ r) :
         (fun i _ ↦ by positivity) (Finset.mem_range.mpr (Nat.lt_succ_self r))
     exact hsum.trans (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg r) (r + 1))
   have hexp : Real.exp (r : ℝ) = (Real.exp 1) ^ r := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
   have h3 : (Real.exp 1) ^ r ≤ (3 : ℝ) ^ r :=
     pow_le_pow_left₀ (Real.exp_nonneg 1) Real.exp_one_lt_three.le r
   have hfac_pos : (0 : ℝ) < (r ! : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos r)

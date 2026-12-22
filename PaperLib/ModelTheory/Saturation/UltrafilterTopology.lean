@@ -77,6 +77,11 @@ $\star\star S = (\star S)^I / \mathcal{U}$ under standard Lean axioms:
   `Ultrafilter.isMulUIdempotent_const_pnat_iff`,
   `Ultrafilter.exists_nontrivial_isAddUIdempotent_pnat`,
   `Ultrafilter.exists_nontrivial_uEquiv_ne_and_not_uEquiv`.
+
+## References
+
+* Sayan Goswami, *Nonstandard proof of combined sum and product structure in IP$^{*}$ sets*,
+  arXiv:2110.09285 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,7 @@ theorem IsSaturatedUltrapower.generatedUltrafilter_surjective
     Function.Surjective (U.generatedUltrafilter (S := S)) := by
   intro p
   have hFIP : ∀ s : Finset p.sets, (⋂ B ∈ s, (B : Set S)).Nonempty := fun s ↦
-    Ultrafilter.nonempty_of_mem ((Filter.biInter_finset_mem s).mpr fun B _ ↦ B.2)
+    Ultrafilter.nonempty_of_mem ((Filter.biInter_finset_mem s).mpr fun B _ ↦ B.property)
   obtain ⟨α, hα⟩ := hU.iInter_starSet_nonempty (A := fun B : p.sets ↦ (B : Set S)) hFIP
   refine ⟨α, Ultrafilter.coe_inj.mp (p.unique fun A hA ↦ ?_)⟩
   exact (mem_generatedUltrafilter_iff U).mpr (Set.mem_iInter.mp hα ⟨A, hA⟩)

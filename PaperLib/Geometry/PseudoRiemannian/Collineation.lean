@@ -6,13 +6,19 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.DifferentialGeometry.ConformalKilling
+public import PaperLib.Geometry.PseudoRiemannian.ConformalCalculus
 public import PaperLib.Geometry.PseudoRiemannian.ContractedBianchi
 public import PaperLib.Geometry.PseudoRiemannian.Soliton
 
 import PaperLib.Geometry.PseudoRiemannian.VolumeDensity
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Connection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Second
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
@@ -249,8 +255,8 @@ private theorem mdifferentiableAt_lieDerivMetric_apply {V Y Z : Π y : M, Tangen
         fun y ↦ g y (Y y) (g.leviCivitaConnection V y (Z y)) :=
     funext fun y ↦ g.lieDerivMetric_apply g.leviCivitaConnection V y (Y y) (Z y)
   rw [hfun]
-  exact (g.mdifferentiableAt_apply (hhd.clm_bundle_apply hY) hZ).add
-    (g.mdifferentiableAt_apply hY (hhd.clm_bundle_apply hZ))
+  exact (g.mdifferentiableAt_apply (by simp) (hhd.clm_bundle_apply hY) hZ).add
+    (g.mdifferentiableAt_apply (by simp) hY (hhd.clm_bundle_apply hZ))
 
 private theorem mdifferentiableAt_shearForm_apply {V Y Z : Π y : M, TangentSpace I y} {x : M}
     (hV : CMDiff ∞ (T% V)) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
@@ -262,7 +268,7 @@ private theorem mdifferentiableAt_shearForm_apply {V Y Z : Π y : M, TangentSpac
   rw [hfun]
   exact ((mdifferentiableAt_lieDerivMetric_apply g hV hY hZ).const_smul (1 / 2 : ℝ)).sub
     ((((contMDiff_conformalFactor g hV) x).mdifferentiableAt (by simp)).mul
-      (g.mdifferentiableAt_apply hY hZ))
+      (g.mdifferentiableAt_apply (by simp) hY hZ))
 
 private theorem derivBilinearTensor_lieDerivMetric_eq_add_shearForm
     {V : Π y : M, TangentSpace I y} (hV : CMDiff ∞ (T% V)) (x : M) (u v w : TangentSpace I x) :
@@ -276,7 +282,7 @@ private theorem derivBilinearTensor_lieDerivMetric_eq_add_shearForm
   have hUd := mdifferentiableAt_extend I E u; have hWd := mdifferentiableAt_extend I E v
   have hψd : MDiffAt (conformalFactor g V) x :=
     ((contMDiff_conformalFactor g hV) x).mdifferentiableAt (by simp)
-  have hgUW := g.mdifferentiableAt_apply hUd hWd
+  have hgUW := g.mdifferentiableAt_apply (by simp) hUd hWd
   have hHUW := mdifferentiableAt_shearForm_apply g hV hUd hWd
   have hfun : (fun y ↦ (g.lieDerivMetric g.leviCivitaConnection V y).toContinuousBilinearMap
         (U y) (W y)) =
@@ -319,23 +325,25 @@ variable (g : ContMDiffNondegenerateMetric (I := I) (M := M))
 
 /-- A vector field `X` is a **conformal Killing vector field** with factor `ψ` if `X` is `C^∞`
 and `𝓛_X g = 2 ψ g` everywhere. -/
-def IsConformalKillingFieldWith (ψ : M → ℝ) (X : Π x : M, TangentSpace I x) : Prop :=
-  CMDiff ∞ (T% X) ∧ ∀ (x : M) (u v : TangentSpace I x),
-    g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v
+@[expose] def IsConformalKillingFieldWith (ψ : M → ℝ) (X : Π x : M, TangentSpace I x) :
+    Prop :=
+  IsConformalKillingWith g g.leviCivitaConnection ψ X
 /-- Definitional unfolding of `IsConformalKillingFieldWith`. -/
 theorem isConformalKillingFieldWith_def (ψ : M → ℝ) (X : Π x : M, TangentSpace I x) :
     IsConformalKillingFieldWith g ψ X ↔ CMDiff ∞ (T% X) ∧
       ∀ (x : M) (u v : TangentSpace I x),
-        g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v := by rfl
+        g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v :=
+  isConformalKillingWith_iff g g.leviCivitaConnection ψ X
 /-- Characterization of `IsConformalKillingFieldWith`. -/
 @[grind =] theorem isConformalKillingFieldWith_iff (ψ : M → ℝ)
     (X : Π x : M, TangentSpace I x) :
     IsConformalKillingFieldWith g ψ X ↔ CMDiff ∞ (T% X) ∧
       ∀ (x : M) (u v : TangentSpace I x),
-        g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v := by rfl
+        g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v :=
+  isConformalKillingWith_iff g g.leviCivitaConnection ψ X
 
 /-- A vector field `X` is a **conformal Killing vector field** for some factor `ψ`. -/
-def IsConformalKillingField (X : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsConformalKillingField (X : Π x : M, TangentSpace I x) : Prop :=
   ∃ ψ : M → ℝ, IsConformalKillingFieldWith g ψ X
 /-- Definitional unfolding of `IsConformalKillingField`. -/
 theorem isConformalKillingField_def (X : Π x : M, TangentSpace I x) :
@@ -345,7 +353,7 @@ theorem isConformalKillingField_def (X : Π x : M, TangentSpace I x) :
     IsConformalKillingField g X ↔ ∃ ψ : M → ℝ, IsConformalKillingFieldWith g ψ X := by rfl
 
 /-- A vector field `X` is a **homothetic vector field** with constant `c` if `𝓛_X g = 2 c g`. -/
-def IsHomotheticFieldWith (c : ℝ) (X : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsHomotheticFieldWith (c : ℝ) (X : Π x : M, TangentSpace I x) : Prop :=
   IsConformalKillingFieldWith g (fun _ ↦ c) X
 /-- Definitional unfolding of `IsHomotheticFieldWith`. -/
 theorem isHomotheticFieldWith_def (c : ℝ) (X : Π x : M, TangentSpace I x) :
@@ -355,7 +363,7 @@ theorem isHomotheticFieldWith_def (c : ℝ) (X : Π x : M, TangentSpace I x) :
     IsHomotheticFieldWith g c X ↔ IsConformalKillingFieldWith g (fun _ ↦ c) X := by rfl
 
 /-- A vector field `X` is a **homothetic vector field** for some constant `c : ℝ`. -/
-def IsHomotheticField (X : Π x : M, TangentSpace I x) : Prop :=
+@[expose] def IsHomotheticField (X : Π x : M, TangentSpace I x) : Prop :=
   ∃ c : ℝ, IsHomotheticFieldWith g c X
 /-- Definitional unfolding of `IsHomotheticField`. -/
 theorem isHomotheticField_def (X : Π x : M, TangentSpace I x) :
@@ -410,11 +418,12 @@ variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 
 /-- Smoothness of a conformal Killing vector field. -/
 theorem IsConformalKillingFieldWith.contMDiff (h : IsConformalKillingFieldWith g ψ X) :
-    CMDiff ∞ (T% X) := h.1
+    CMDiff ∞ (T% X) := IsConformalKillingWith.contMDiff h
 /-- Pointwise conformal Killing equation `𝓛_X g(u, v) = 2 ψ(x) g_x(u, v)`. -/
 theorem IsConformalKillingFieldWith.lieDerivMetric_apply (h : IsConformalKillingFieldWith g ψ X)
     (x : M) (u v : TangentSpace I x) :
-    g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v := h.2 x u v
+    g.lieDerivMetric g.leviCivitaConnection X x u v = 2 * ψ x * g x u v :=
+  IsConformalKillingWith.lieDerivMetric_eq h x u v
 /-- Bilinear-form conformal Killing equation `𝓛_X g(x) = (2 ψ(x)) • g_x`. -/
 theorem IsConformalKillingFieldWith.lieDerivMetric_eq (h : IsConformalKillingFieldWith g ψ X)
     (x : M) : g.lieDerivMetric g.leviCivitaConnection X x = (2 * ψ x) • (g x).toBilinForm := by
@@ -423,26 +432,33 @@ theorem IsConformalKillingFieldWith.lieDerivMetric_eq (h : IsConformalKillingFie
 /-- Pointwise equality of conformal factors preserves `IsConformalKillingFieldWith`. -/
 theorem IsConformalKillingFieldWith.congr (h : IsConformalKillingFieldWith g ψ X)
     (hψ : ∀ x, ψ x = ψ' x) : IsConformalKillingFieldWith g ψ' X :=
-  ⟨h.contMDiff, fun x u v ↦ by rw [h.lieDerivMetric_apply x u v, hψ x]⟩
+  IsConformalKillingWith.congr h hψ
+
+/-- Bridge between general-connection `IsConformalKillingWith` (at any Levi-Civita connection)
+and `IsConformalKillingFieldWith`. -/
+theorem isConformalKillingWith_iff_isConformalKillingFieldWith
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    (hcov : g.IsLeviCivitaConnection cov) :
+    IsConformalKillingWith g cov ψ X ↔ IsConformalKillingFieldWith g ψ X := by
+  rw [isConformalKillingWith_iff, isConformalKillingFieldWith_iff]
+  refine and_congr_right fun hX ↦ ?_
+  have huniq (x : M) : cov X x = g.leviCivitaConnection X x := by
+    ext w
+    exact hcov.uniqueness g.isLeviCivitaConnection_leviCivitaConnection
+      ((hX x).mdifferentiableAt (by simp)) w
+  simp only [ContMDiffNondegenerateMetric.lieDerivMetric_apply, huniq]
 
 /-- A smooth vector field has conformal factor `0` iff it is a Killing vector field. -/
 @[grind =] theorem isConformalKillingFieldWith_zero_iff :
     IsConformalKillingFieldWith g 0 X ↔
-      CMDiff ∞ (T% X) ∧ g.IsKillingField g.leviCivitaConnection X := by
-  rw [isConformalKillingFieldWith_iff, g.isKillingField_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x u v ↦ ?_⟩
-  · ext u v; simpa using h x u v
-  · simp [h x]
+      CMDiff ∞ (T% X) ∧ g.IsKillingField g.leviCivitaConnection X :=
+  isConformalKillingWith_zero_iff g g.leviCivitaConnection X
 
 /-- Uniqueness of the conformal factor in positive dimension: `ψ(x) = conformalFactor g X x`. -/
 theorem IsConformalKillingFieldWith.conformalFactor_eq
     (h : IsConformalKillingFieldWith g ψ X) (hdim : 0 < Module.finrank ℝ E) (x : M) :
-    ψ x = conformalFactor g X x := by
-  have htr := congrArg ((g x).toBilinForm.metricTrace (g.nondegenerate x)) (h.lieDerivMetric_eq x)
-  rw [g.metricTrace_lieDerivMetric, LinearMap.BilinForm.metricTrace_smul,
-    LinearMap.BilinForm.metricTrace_self, TauCeti.finrank_tangentSpace] at htr
-  have hn : (Module.finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hdim.ne'
-  rw [conformalFactor_def]; field_simp [hn]; linarith
+    ψ x = conformalFactor g X x :=
+  (IsConformalKillingWith.conformalFactor_eq_div h hdim x).trans (conformalFactor_def g X x).symm
 
 /-- In positive dimension, `X` is conformal Killing with factor `ψ` iff `X` is smooth,
 `ψ = conformalFactor g X`, and `shearForm g X = 0`. -/
@@ -468,7 +484,7 @@ theorem isConformalKillingField_iff_shearForm_eq_zero (hdim : 0 < Module.finrank
 theorem IsConformalKillingFieldWith.contMDiff_conformalFactor
     (h : IsConformalKillingFieldWith g ψ X) (hdim : 0 < Module.finrank ℝ E) :
     ContMDiff I 𝓘(ℝ) ∞ ψ :=
-  (PseudoRiemannian.contMDiff_conformalFactor g h.contMDiff).congr (h.conformalFactor_eq hdim)
+  IsConformalKillingWith.contMDiff_conformalFactor h hdim
 
 /-- Riemannian bridge for conformal Killing fields via `ofRiemannianBundle`. -/
 theorem isConformalKillingFieldWith_ofRiemannianBundle_iff
@@ -494,8 +510,8 @@ theorem isConformalKillingFieldWith_ofRiemannianBundle_iff
 
 /-- A smooth vector field is homothetic with constant `0` iff it is Killing. -/
 @[grind =] theorem isHomotheticFieldWith_zero_iff :
-    IsHomotheticFieldWith g 0 X ↔ CMDiff ∞ (T% X) ∧ g.IsKillingField g.leviCivitaConnection X := by
-  rw [isHomotheticFieldWith_iff]; exact isConformalKillingFieldWith_zero_iff
+    IsHomotheticFieldWith g 0 X ↔ CMDiff ∞ (T% X) ∧ g.IsKillingField g.leviCivitaConnection X :=
+  isHomotheticWith_zero_iff g g.leviCivitaConnection X
 
 /-- Riemannian bridge for homothetic vector fields via `ofRiemannianBundle`. -/
 theorem isHomotheticFieldWith_ofRiemannianBundle_iff
@@ -653,7 +669,8 @@ theorem IsGradientKillingField.isParallelBilin_smulRight (h : IsGradientKillingF
       (fun y ↦ mvfderiv I φ y (ρ y)) = fun y ↦ g y (lorentzGrad g φ y) (ρ y) :=
     funext fun y ↦ (TauCeti.Manifold.apply_lorentzGrad_apply g φ y (ρ y)).symm
   have hdφ (ρ : Π y : M, TangentSpace I y) (hρ : MDiffAt (T% ρ) x) :
-      MDiffAt (fun y ↦ mvfderiv I φ y (ρ y)) x := hfun ρ ▸ g.mdifferentiableAt_apply hgrad hρ
+      MDiffAt (fun y ↦ mvfderiv I φ y (ρ y)) x :=
+    hfun ρ ▸ g.mdifferentiableAt_apply (by simp) hgrad hρ
   have hpair (α β : Π y : M, TangentSpace I y) :
       (fun y ↦ (mvfderiv I φ y).smulRight (mvfderiv I φ y) (α y) (β y)) =
         fun y ↦ mvfderiv I φ y (α y) * mvfderiv I φ y (β y) :=
@@ -831,7 +848,8 @@ theorem derivBilinearTensor_lieDerivMetric {V : Π x : M, TangentSpace I x} (hV 
     funext fun y ↦ g.lieDerivMetric_apply g.leviCivitaConnection V y (U y) (W y)
   rw [g.leviCivitaConnection.derivBilinearTensor_apply
       (fun _ _ hσ hτ ↦ mdifferentiableAt_lieDerivMetric_apply g hV hσ hτ) hUd hWd w,
-    hsum, mvfderiv_add (g.mdifferentiableAt_apply hVUd hWd) (g.mdifferentiableAt_apply hUd hVWd),
+    hsum, mvfderiv_add (g.mdifferentiableAt_apply (by simp) hVUd hWd)
+      (g.mdifferentiableAt_apply (by simp) hUd hVWd),
     add_apply, hcov.mvfderiv_eq hVUd hWd w, hcov.mvfderiv_eq hUd hVWd w]
   simp only [LinearMap.toContinuousBilinearMap_apply, g.lieDerivMetric_apply]
   rw [lieDerivConnTensor_def, lieDerivConnTensor_def,
@@ -1065,7 +1083,7 @@ theorem IsHomotheticFieldWith.isAffineCollineation (h : IsHomotheticFieldWith g 
     funext fun y ↦ h.lieDerivMetric_apply y (σ y) (τ y)
   ext u v w
   rw [g.leviCivitaConnection.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ hpair σ τ ▸
-        (g.mdifferentiableAt_apply hσ hτ).const_smul (2 * c)),
+        (g.mdifferentiableAt_apply (by simp) hσ hτ).const_smul (2 * c)),
     hpair, mvfderiv_const_mul, smul_apply, smul_eq_mul,
     hcov.mvfderiv_eq (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E v) w]
   simp only [extend_apply_self, LinearMap.toContinuousBilinearMap_apply, h.lieDerivMetric_apply,

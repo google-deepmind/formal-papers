@@ -45,6 +45,11 @@ Algebra and log-likelihood calculus of Arıkan's $2^t \times 2^t$ polarizing mat
 * `InformationTheory.arikanPathScore`, `arikanPathScore_def`, `arikanPathScore_zero`,
   `arikanPathScore_succ`, `ellipsoidalWeight`, `ellipsoidalWeight_def`, `ellipsoidalWeight_zero`,
   `ellipsoidalWeight_vecMul_polarTransformMatrix`, `ellipsoidalWeight_eq_half_sub`.
+
+## References
+
+* Grigorii Trofimiuk, Peter Trifonov, *Window Processing of Binary Polarization Kernels*,
+  arXiv:2010.07884 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,37 +66,37 @@ section ArikanMatrix
 
 /-- Extract the even-indexed entries `k ↦ v (2 * k)` of a vector of length `2 ^ (t + 1)`. -/
 def evenHalf {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) : Fin (2 ^ t) → α :=
-  fun k ↦ v ⟨2 * k.1, by have hk := k.isLt; omega⟩
+  fun k ↦ v ⟨2 * k.val, by have hk := k.isLt; omega⟩
 
 /-- Definitional unfolding of `InformationTheory.evenHalf`. -/
 theorem evenHalf_def {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) :
-    evenHalf v = fun k ↦ v ⟨2 * k.1, by have hk := k.isLt; omega⟩ := (rfl)
+    evenHalf v = fun k ↦ v ⟨2 * k.val, by have hk := k.isLt; omega⟩ := (rfl)
 
 /-- Pointwise evaluation of `InformationTheory.evenHalf`. -/
 @[simp, grind =]
 theorem evenHalf_apply {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) (k : Fin (2 ^ t)) :
-    evenHalf v k = v ⟨2 * k.1, by have hk := k.isLt; omega⟩ := (rfl)
+    evenHalf v k = v ⟨2 * k.val, by have hk := k.isLt; omega⟩ := (rfl)
 
 /-- Extract the odd-indexed entries `k ↦ v (2 * k + 1)` of a vector of length `2 ^ (t + 1)`. -/
 def oddHalf {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) : Fin (2 ^ t) → α :=
-  fun k ↦ v ⟨2 * k.1 + 1, by have hk := k.isLt; omega⟩
+  fun k ↦ v ⟨2 * k.val + 1, by have hk := k.isLt; omega⟩
 
 /-- Definitional unfolding of `InformationTheory.oddHalf`. -/
 theorem oddHalf_def {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) :
-    oddHalf v = fun k ↦ v ⟨2 * k.1 + 1, by have hk := k.isLt; omega⟩ := (rfl)
+    oddHalf v = fun k ↦ v ⟨2 * k.val + 1, by have hk := k.isLt; omega⟩ := (rfl)
 
 /-- Pointwise evaluation of `InformationTheory.oddHalf`. -/
 @[simp, grind =]
 theorem oddHalf_apply {α : Type*} {t : ℕ} (v : Fin (2 ^ (t + 1)) → α) (k : Fin (2 ^ t)) :
-    oddHalf v k = v ⟨2 * k.1 + 1, by have hk := k.isLt; omega⟩ := (rfl)
+    oddHalf v k = v ⟨2 * k.val + 1, by have hk := k.isLt; omega⟩ := (rfl)
 
 /-- For `t = 1`, `polarTransformMatrix 1` coincides with `arikanKernel`. -/
 theorem polarTransformMatrix_one_eq_arikanKernel : polarTransformMatrix 1 = arikanKernel := by
   ext i j
   have hi : finProdTwoEquiv 0 (⟨0, Nat.one_pos⟩, i) = i :=
-    Fin.ext (by rw [finProdTwoEquiv_apply]; change 2 * 0 + i.1 = i.1; omega)
+    Fin.ext (by rw [finProdTwoEquiv_apply]; change 2 * 0 + i.val = i.val; omega)
   have hj : finProdTwoEquiv 0 (⟨0, Nat.one_pos⟩, j) = j :=
-    Fin.ext (by rw [finProdTwoEquiv_apply]; change 2 * 0 + j.1 = j.1; omega)
+    Fin.ext (by rw [finProdTwoEquiv_apply]; change 2 * 0 + j.val = j.val; omega)
   have h := congrFun (congrFun (polarTransformMatrix_succ_submatrix_finProdTwoEquiv 0)
     (⟨0, Nat.one_pos⟩, i)) (⟨0, Nat.one_pos⟩, j)
   rw [Matrix.submatrix_apply, hi, hj, Matrix.kroneckerMap_apply,
@@ -102,13 +107,13 @@ theorem polarTransformMatrix_one_eq_arikanKernel : polarTransformMatrix 1 = arik
 `polarTransformMatrix t` and `arikanKernel` along even/odd index pairs `(2 * i + a, 2 * j + b)`. -/
 theorem polarTransformMatrix_succ_two_mul (t : ℕ) (i j : Fin (2 ^ t)) (a b : Fin 2) :
     polarTransformMatrix (t + 1)
-        ⟨2 * i.1 + a.1, by have hi := i.isLt; have ha := a.isLt; rw [pow_succ']; omega⟩
-        ⟨2 * j.1 + b.1, by have hj := j.isLt; have hb := b.isLt; rw [pow_succ']; omega⟩ =
+        ⟨2 * i.val + a.val, by have hi := i.isLt; have ha := a.isLt; rw [pow_succ']; omega⟩
+        ⟨2 * j.val + b.val, by have hj := j.isLt; have hb := b.isLt; rw [pow_succ']; omega⟩ =
       polarTransformMatrix t i j * arikanKernel a b := by
-  have h1 : (⟨2 * i.1 + a.1, by
+  have h1 : (⟨2 * i.val + a.val, by
       have hi := i.isLt; have ha := a.isLt; rw [pow_succ']; omega⟩ : Fin (2 ^ (t + 1))) =
       finProdTwoEquiv t (i, a) := Fin.ext (by simp)
-  have h2 : (⟨2 * j.1 + b.1, by
+  have h2 : (⟨2 * j.val + b.val, by
       have hj := j.isLt; have hb := b.isLt; rw [pow_succ']; omega⟩ : Fin (2 ^ (t + 1))) =
       finProdTwoEquiv t (j, b) := Fin.ext (by simp)
   rw [h1, h2]
@@ -117,40 +122,40 @@ theorem polarTransformMatrix_succ_two_mul (t : ℕ) (i j : Fin (2 ^ t)) (a b : F
 
 private lemma polarTransformMatrix_succ_ee (t : ℕ) (i j : Fin (2 ^ t)) :
     polarTransformMatrix (t + 1)
-        ⟨2 * i.1, by have := i.isLt; omega⟩ ⟨2 * j.1, by have := j.isLt; omega⟩ =
+        ⟨2 * i.val, by have := i.isLt; omega⟩ ⟨2 * j.val, by have := j.isLt; omega⟩ =
       polarTransformMatrix t i j := by
   simpa [arikanKernel_apply] using polarTransformMatrix_succ_two_mul t i j 0 0
 
 private lemma polarTransformMatrix_succ_oe (t : ℕ) (i j : Fin (2 ^ t)) :
     polarTransformMatrix (t + 1)
-        ⟨2 * i.1 + 1, by have := i.isLt; omega⟩ ⟨2 * j.1, by have := j.isLt; omega⟩ =
+        ⟨2 * i.val + 1, by have := i.isLt; omega⟩ ⟨2 * j.val, by have := j.isLt; omega⟩ =
       polarTransformMatrix t i j := by
   simpa [arikanKernel_apply] using polarTransformMatrix_succ_two_mul t i j 1 0
 
 private lemma polarTransformMatrix_succ_eo (t : ℕ) (i j : Fin (2 ^ t)) :
     polarTransformMatrix (t + 1)
-        ⟨2 * i.1, by have := i.isLt; omega⟩ ⟨2 * j.1 + 1, by have := j.isLt; omega⟩ = 0 := by
+        ⟨2 * i.val, by have := i.isLt; omega⟩ ⟨2 * j.val + 1, by have := j.isLt; omega⟩ = 0 := by
   simpa [arikanKernel_apply] using polarTransformMatrix_succ_two_mul t i j 0 1
 
 private lemma polarTransformMatrix_succ_oo (t : ℕ) (i j : Fin (2 ^ t)) :
     polarTransformMatrix (t + 1)
-        ⟨2 * i.1 + 1, by have := i.isLt; omega⟩ ⟨2 * j.1 + 1, by have := j.isLt; omega⟩ =
+        ⟨2 * i.val + 1, by have := i.isLt; omega⟩ ⟨2 * j.val + 1, by have := j.isLt; omega⟩ =
       polarTransformMatrix t i j := by
   simpa [arikanKernel_apply] using polarTransformMatrix_succ_two_mul t i j 1 1
 
 private lemma finProdTwoEquiv_zero (t : ℕ) (i : Fin (2 ^ t)) :
-    finProdTwoEquiv t (i, 0) = ⟨2 * i.1, by have := i.isLt; omega⟩ :=
+    finProdTwoEquiv t (i, 0) = ⟨2 * i.val, by have := i.isLt; omega⟩ :=
   Fin.ext (by simp)
 
 private lemma finProdTwoEquiv_one (t : ℕ) (i : Fin (2 ^ t)) :
-    finProdTwoEquiv t (i, 1) = ⟨2 * i.1 + 1, by have := i.isLt; omega⟩ :=
+    finProdTwoEquiv t (i, 1) = ⟨2 * i.val + 1, by have := i.isLt; omega⟩ :=
   Fin.ext (by simp)
 
 /-- Even-column decomposition `(v ᵥ* G_{2^{t+1}})_{2k} = ((evenHalf v + oddHalf v) ᵥ* G_{2^t})_k`.
 -/
 theorem vecMul_polarTransformMatrix_succ_even (t : ℕ) (v : Fin (2 ^ (t + 1)) → ZMod 2)
     (k : Fin (2 ^ t)) :
-    (v ᵥ* polarTransformMatrix (t + 1)) ⟨2 * k.1, by have hk := k.isLt; omega⟩ =
+    (v ᵥ* polarTransformMatrix (t + 1)) ⟨2 * k.val, by have hk := k.isLt; omega⟩ =
       ((evenHalf v + oddHalf v) ᵥ* polarTransformMatrix t) k := by
   simp only [Matrix.vecMul, dotProduct]
   rw [← Equiv.sum_comp (finProdTwoEquiv t)]
@@ -162,7 +167,7 @@ theorem vecMul_polarTransformMatrix_succ_even (t : ℕ) (v : Fin (2 ^ (t + 1)) �
 /-- Odd-column decomposition `(v ᵥ* G_{2^{t+1}})_{2k+1} = (oddHalf v ᵥ* G_{2^t})_k`. -/
 theorem vecMul_polarTransformMatrix_succ_odd (t : ℕ) (v : Fin (2 ^ (t + 1)) → ZMod 2)
     (k : Fin (2 ^ t)) :
-    (v ᵥ* polarTransformMatrix (t + 1)) ⟨2 * k.1 + 1, by have hk := k.isLt; omega⟩ =
+    (v ᵥ* polarTransformMatrix (t + 1)) ⟨2 * k.val + 1, by have hk := k.isLt; omega⟩ =
       (oddHalf v ᵥ* polarTransformMatrix t) k := by
   simp only [Matrix.vecMul, dotProduct]
   rw [← Equiv.sum_comp (finProdTwoEquiv t)]
@@ -364,18 +369,18 @@ end MinSumAndPenalty
 section RecursiveLLR
 
 private abbrev prefixXor {i : ℕ} (v : Fin i → ZMod 2) (k : Fin (i / 2)) : ZMod 2 :=
-  v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩
+  v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val + 1, by omega⟩
 
 private abbrev prefixOdd {i : ℕ} (v : Fin i → ZMod 2) (k : Fin (i / 2)) : ZMod 2 :=
-  v ⟨2 * k.1 + 1, by omega⟩
+  v ⟨2 * k.val + 1, by omega⟩
 
 /-- Recursive min-sum / check-node LLR `arikanLLR t i v y` at stage `t` and phase `i`. -/
 def arikanLLR : (t : ℕ) → (i : ℕ) → (Fin i → ZMod 2) → (Fin (2 ^ t) → ℝ) → ℝ
   | 0, _, _, y => y ⟨0, Nat.one_pos⟩
   | t + 1, i, v, y =>
     let a := arikanLLR t (i / 2)
-      (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y)
-    let b := arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)
+      (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val + 1, by omega⟩) (evenHalf y)
+    let b := arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)
     if _ : i % 2 = 0 then arikanMinSumQ a b else arikanCheckNodeP a b (v ⟨i - 1, by omega⟩)
 
 /-- Definitional unfolding of `InformationTheory.arikanLLR`. -/
@@ -384,8 +389,8 @@ theorem arikanLLR_def (t i : ℕ) (v : Fin i → ZMod 2) (y : Fin (2 ^ t) → �
       | 0 => y ⟨0, Nat.one_pos⟩
       | s + 1 =>
         let a := arikanLLR s (i / 2)
-          (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y)
-        let b := arikanLLR s (i / 2) (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)
+          (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val + 1, by omega⟩) (evenHalf y)
+        let b := arikanLLR s (i / 2) (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)
         if _ : i % 2 = 0 then arikanMinSumQ a b
         else arikanCheckNodeP a b (v ⟨i - 1, by omega⟩) := by cases t <;> rfl
 
@@ -394,49 +399,53 @@ theorem arikanLLR_def (t i : ℕ) (v : Fin i → ZMod 2) (y : Fin (2 ^ t) → �
     arikanLLR 0 i v y = y ⟨0, Nat.one_pos⟩ := (rfl)
 
 private lemma arikanLLR_cast {t i j : ℕ} (hij : i = j) (v : Fin j → ZMod 2) (y : Fin (2 ^ t) → ℝ) :
-    arikanLLR t i (fun k ↦ v ⟨k.1, hij ▸ k.isLt⟩) y = arikanLLR t j v y := by subst hij; rfl
+    arikanLLR t i (fun k ↦ v ⟨k.val, hij ▸ k.isLt⟩) y = arikanLLR t j v y := by subst hij; rfl
 
 private lemma arikanLLR_succ_of_even (t i : ℕ) (hi2 : i % 2 = 0)
     (v : Fin i → ZMod 2) (y : Fin (2 ^ (t + 1)) → ℝ) :
     arikanLLR (t + 1) i v y = arikanMinSumQ
-      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y))
-      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)) := by
+      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val +
+          1, by omega⟩) (evenHalf y))
+      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)) := by
   rw [arikanLLR]; split_ifs; rfl
 
 private lemma arikanLLR_succ_of_odd (t i : ℕ) (hi2 : ¬ i % 2 = 0)
     (v : Fin i → ZMod 2) (y : Fin (2 ^ (t + 1)) → ℝ) :
     arikanLLR (t + 1) i v y = arikanCheckNodeP
-      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y))
-      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y))
+      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val +
+          1, by omega⟩) (evenHalf y))
+      (arikanLLR t (i / 2) (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y))
       (v ⟨i - 1, by omega⟩) := by rw [arikanLLR]; split_ifs; rfl
 
 /-- Even-phase recurrence for `arikanLLR (t + 1) (2 * m)`. -/
 theorem arikanLLR_succ_even (t m : ℕ) (v : Fin (2 * m) → ZMod 2) (y : Fin (2 ^ (t + 1)) → ℝ) :
     arikanLLR (t + 1) (2 * m) v y = arikanMinSumQ
-      (arikanLLR t m (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y))
-      (arikanLLR t m (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)) := by
+      (arikanLLR t m (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val + 1, by omega⟩) (evenHalf y))
+      (arikanLLR t m (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)) := by
   rw [arikanLLR_succ_of_even t (2 * m) (by omega)]
   have hdiv : (2 * m) / 2 = m := by omega
-  rw [arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y),
-    arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)]
+  rw [arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val +
+      1, by omega⟩) (evenHalf y),
+    arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)]
 
 /-- Odd-phase recurrence for `arikanLLR (t + 1) (2 * m + 1)`. -/
 theorem arikanLLR_succ_odd (t m : ℕ) (v : Fin (2 * m + 1) → ZMod 2) (y : Fin (2 ^ (t + 1)) → ℝ) :
     arikanLLR (t + 1) (2 * m + 1) v y = arikanCheckNodeP
-      (arikanLLR t m (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y))
-      (arikanLLR t m (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)) (v ⟨2 * m, by omega⟩) := by
+      (arikanLLR t m (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val + 1, by omega⟩) (evenHalf y))
+      (arikanLLR t m (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)) (v ⟨2 * m, by omega⟩) := by
   rw [arikanLLR_succ_of_odd t (2 * m + 1) (by omega)]
   have hdiv : (2 * m + 1) / 2 = m := by omega
-  rw [arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.1, by omega⟩ + v ⟨2 * k.1 + 1, by omega⟩) (evenHalf y),
-    arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.1 + 1, by omega⟩) (oddHalf y)]
+  rw [arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.val, by omega⟩ + v ⟨2 * k.val +
+      1, by omega⟩) (evenHalf y),
+    arikanLLR_cast hdiv (fun k ↦ v ⟨2 * k.val + 1, by omega⟩) (oddHalf y)]
   exact congrArg (arikanCheckNodeP _ _)
     (congrArg v (Fin.ext (show (2 * m + 1) - 1 = 2 * m by omega)))
 
 private abbrev ExtPrefix (n k : ℕ) (u : Fin k → ZMod 2) : Type :=
-  {w : Fin n → ZMod 2 // ∀ j : Fin k, (hj : j.1 < n) → w ⟨j.1, hj⟩ = u j}
+  {w : Fin n → ZMod 2 // ∀ j : Fin k, (hj : j.val < n) → w ⟨j.val, hj⟩ = u j}
 
 private def defaultExtPrefix (n k : ℕ) (u : Fin k → ZMod 2) : ExtPrefix n k u :=
-  ⟨fun m ↦ if hm : m.1 < k then u ⟨m.1, hm⟩ else 0, fun j _ ↦ by simp⟩
+  ⟨fun m ↦ if hm : m.val < k then u ⟨m.val, hm⟩ else 0, fun j _ ↦ by simp⟩
 
 private local instance instNonemptyExtPrefix (n k : ℕ) (u : Fin k → ZMod 2) :
     Nonempty (ExtPrefix n k u) := ⟨defaultExtPrefix n k u⟩
@@ -448,7 +457,7 @@ private local instance instNonemptySigma {α : Type*} {P : α → Type*} [Nonemp
 private lemma polarApproxPrefixWeight_eq_ciSup {Y : Type*} {n i : ℕ} (W : ZMod 2 → Y → ℝ)
     (G : Matrix (Fin n) (Fin n) (ZMod 2)) (u : Fin (i + 1) → ZMod 2) (yOut : Fin n → Y) :
     polarApproxPrefixWeight W G i u yOut =
-      ⨆ w : ExtPrefix n (i + 1) u, ∏ j : Fin n, W ((w.1 ᵥ* G) j) (yOut j) := by
+      ⨆ w : ExtPrefix n (i + 1) u, ∏ j : Fin n, W ((w.val ᵥ* G) j) (yOut j) := by
   rw [polarApproxPrefixWeight_eq_sSup, ← sSup_range]
   congr 1
   ext x
@@ -461,34 +470,34 @@ private lemma zmod_two_add_self (x : ZMod 2) : x + x = 0 := by fin_cases x <;> d
 private def splitHalfEquiv (t : ℕ) :
     (Fin (2 ^ (t + 1)) → ZMod 2) ≃ (Fin (2 ^ t) → ZMod 2) × (Fin (2 ^ t) → ZMod 2) where
   toFun w := (evenHalf w + oddHalf w, oddHalf w)
-  invFun pq m := if _ : m.1 % 2 = 0 then
-    pq.1 ⟨m.1 / 2, by have h := m.isLt; omega⟩ + pq.2 ⟨m.1 / 2, by have h := m.isLt; omega⟩
-    else pq.2 ⟨m.1 / 2, by have h := m.isLt; omega⟩
+  invFun pq m := if _ : m.val % 2 = 0 then
+    pq.1 ⟨m.val / 2, by have h := m.isLt; omega⟩ + pq.2 ⟨m.val / 2, by have h := m.isLt; omega⟩
+    else pq.2 ⟨m.val / 2, by have h := m.isLt; omega⟩
   left_inv w := by
-    ext m; have hm_lt := m.isLt; by_cases hm : m.1 % 2 = 0
+    ext m; have hm_lt := m.isLt; by_cases hm : m.val % 2 = 0
     · simp only [hm, ↓reduceDIte, Pi.add_apply, evenHalf_apply, oddHalf_apply]
       rw [add_assoc, zmod_two_add_self, add_zero]
-      exact congrArg w (Fin.ext (show 2 * (m.1 / 2) = m.1 by omega))
+      exact congrArg w (Fin.ext (show 2 * (m.val / 2) = m.val by omega))
     · simp only [hm, ↓reduceDIte, oddHalf_apply]
-      exact congrArg w (Fin.ext (show 2 * (m.1 / 2) + 1 = m.1 by omega))
+      exact congrArg w (Fin.ext (show 2 * (m.val / 2) + 1 = m.val by omega))
   right_inv pq := by
     rcases pq with ⟨p, q⟩; ext k
-    · have h0 : (2 * k.1) % 2 = 0 := by omega
-      have h1 : ¬ ((2 * k.1 + 1) % 2 = 0) := by omega
+    · have h0 : (2 * k.val) % 2 = 0 := by omega
+      have h1 : ¬ ((2 * k.val + 1) % 2 = 0) := by omega
       simp only [Pi.add_apply, evenHalf_apply, oddHalf_apply, h0, ↓reduceDIte, h1,
-        Nat.mul_div_right _ (by decide : 0 < 2), show (2 * k.1 + 1) / 2 = k.1 by omega,
+        Nat.mul_div_right _ (by decide : 0 < 2), show (2 * k.val + 1) / 2 = k.val by omega,
         add_assoc, zmod_two_add_self, add_zero]
-    · have h1 : ¬ ((2 * k.1 + 1) % 2 = 0) := by omega
-      simp only [oddHalf_apply, h1, ↓reduceDIte, show (2 * k.1 + 1) / 2 = k.1 by omega]
+    · have h1 : ¬ ((2 * k.val + 1) % 2 = 0) := by omega
+      simp only [oddHalf_apply, h1, ↓reduceDIte, show (2 * k.val + 1) / 2 = k.val by omega]
 
 private lemma splitHalfEquiv_symm_of_even (t : ℕ) (p q : Fin (2 ^ t) → ZMod 2)
-    (m : Fin (2 ^ (t + 1))) (hm : m.1 % 2 = 0) :
-    (splitHalfEquiv t).symm (p, q) m = p ⟨m.1 / 2, by omega⟩ + q ⟨m.1 / 2, by omega⟩ := by
+    (m : Fin (2 ^ (t + 1))) (hm : m.val % 2 = 0) :
+    (splitHalfEquiv t).symm (p, q) m = p ⟨m.val / 2, by omega⟩ + q ⟨m.val / 2, by omega⟩ := by
   simp [splitHalfEquiv, hm]
 
 private lemma splitHalfEquiv_symm_of_odd (t : ℕ) (p q : Fin (2 ^ t) → ZMod 2)
-    (m : Fin (2 ^ (t + 1))) (hm : ¬ m.1 % 2 = 0) :
-    (splitHalfEquiv t).symm (p, q) m = q ⟨m.1 / 2, by omega⟩ := by simp [splitHalfEquiv, hm]
+    (m : Fin (2 ^ (t + 1))) (hm : ¬ m.val % 2 = 0) :
+    (splitHalfEquiv t).symm (p, q) m = q ⟨m.val / 2, by omega⟩ := by simp [splitHalfEquiv, hm]
 
 private lemma prod_channel_succ_symm {Y : Type*} (W : ZMod 2 → Y → ℝ) (t : ℕ)
     (p q : Fin (2 ^ t) → ZMod 2) (yOut : Fin (2 ^ (t + 1)) → Y) :
@@ -503,10 +512,10 @@ private lemma prod_channel_succ_symm {Y : Type*} (W : ZMod 2 → Y → ℝ) (t :
   rw [← Equiv.prod_comp (finProdTwoEquiv t), Fintype.prod_prod_type]
   simp only [Fin.prod_univ_two, Finset.prod_mul_distrib]
   congr 1 <;> refine Finset.prod_congr rfl fun k _ ↦ ?_
-  · have h0 : finProdTwoEquiv t (k, 0) = ⟨2 * k.1, by have := k.isLt; omega⟩ :=
+  · have h0 : finProdTwoEquiv t (k, 0) = ⟨2 * k.val, by have := k.isLt; omega⟩ :=
       Fin.ext (by simp)
     rw [h0, vecMul_polarTransformMatrix_succ_even, hp_eq, evenHalf_apply]
-  · have h1 : finProdTwoEquiv t (k, 1) = ⟨2 * k.1 + 1, by have := k.isLt; omega⟩ :=
+  · have h1 : finProdTwoEquiv t (k, 1) = ⟨2 * k.val + 1, by have := k.isLt; omega⟩ :=
       Fin.ext (by simp)
     rw [h1, vecMul_polarTransformMatrix_succ_odd, hq_eq, oddHalf_apply]
 
@@ -540,18 +549,18 @@ private lemma ciSup_extPrefix_prod_mul {Y : Type*} (W : ZMod 2 → Y → ℝ) (t
     (u₁ u₂ : Fin (k + 1) → ZMod 2) (yOut : Fin (2 ^ (t + 1)) → Y)
     (hy : ∀ j, 0 ≤ W 0 (yOut j) ∧ 0 ≤ W 1 (yOut j)) :
     (⨆ pq : ExtPrefix (2 ^ t) (k + 1) u₁ × ExtPrefix (2 ^ t) (k + 1) u₂,
-      (∏ j : Fin (2 ^ t), W ((pq.1.1 ᵥ* polarTransformMatrix t) j) (evenHalf yOut j)) *
-      (∏ j : Fin (2 ^ t), W ((pq.2.1 ᵥ* polarTransformMatrix t) j) (oddHalf yOut j))) =
+      (∏ j : Fin (2 ^ t), W ((pq.1.val ᵥ* polarTransformMatrix t) j) (evenHalf yOut j)) *
+      (∏ j : Fin (2 ^ t), W ((pq.2.val ᵥ* polarTransformMatrix t) j) (oddHalf yOut j))) =
       polarApproxPrefixWeight W (polarTransformMatrix t) k u₁ (evenHalf yOut) *
       polarApproxPrefixWeight W (polarTransformMatrix t) k u₂ (oddHalf yOut) := by
   rw [polarApproxPrefixWeight_eq_ciSup, polarApproxPrefixWeight_eq_ciSup]
   exact ciSup_prod_mul
     (fun p : ExtPrefix (2 ^ t) (k + 1) u₁ ↦
-      ∏ j, W ((p.1 ᵥ* polarTransformMatrix t) j) (evenHalf yOut j))
+      ∏ j, W ((p.val ᵥ* polarTransformMatrix t) j) (evenHalf yOut j))
     (fun q : ExtPrefix (2 ^ t) (k + 1) u₂ ↦
-      ∏ j, W ((q.1 ᵥ* polarTransformMatrix t) j) (oddHalf yOut j))
-    (fun p ↦ prod_channel_nonneg W t (evenHalf yOut) (fun _ ↦ hy _) p.1)
-    (fun q ↦ prod_channel_nonneg W t (oddHalf yOut) (fun _ ↦ hy _) q.1)
+      ∏ j, W ((q.val ᵥ* polarTransformMatrix t) j) (oddHalf yOut j))
+    (fun p ↦ prod_channel_nonneg W t (evenHalf yOut) (fun _ ↦ hy _) p.val)
+    (fun q ↦ prod_channel_nonneg W t (oddHalf yOut) (fun _ ↦ hy _) q.val)
 
 private lemma ciSup_sigma_zmod_two {P : ZMod 2 → Type*} [∀ x, Finite (P x)]
     [∀ x, Nonempty (P x)] (h : (x : ZMod 2) → P x → ℝ) :
@@ -566,63 +575,65 @@ private lemma ciSup_sigma_zmod_two {P : ZMod 2 → Type*} [∀ x, Finite (P x)]
   · exact le_max_of_le_right (le_ciSup (Set.Finite.bddAbove (Set.finite_range _)) y)
 
 private lemma fin_snoc_of_lt {α : Type*} {n : ℕ} (f : Fin n → α) (x : α)
-    {k : Fin (n + 1)} (hk : k.1 < n) : @Fin.snoc n (fun _ ↦ α) f x k = f ⟨k.1, hk⟩ := by
+    {k : Fin (n + 1)} (hk : k.val < n) : @Fin.snoc n (fun _ ↦ α) f x k = f ⟨k.val, hk⟩ := by
   rcases Fin.eq_castSucc_or_eq_last k with ⟨j, rfl⟩ | rfl
   · simp
   · rw [Fin.val_last] at hk; omega
 
 private lemma fin_snoc_of_eq {α : Type*} {n : ℕ} (f : Fin n → α) (x : α)
-    {k : Fin (n + 1)} (hk : k.1 = n) : @Fin.snoc n (fun _ ↦ α) f x k = x := by
+    {k : Fin (n + 1)} (hk : k.val = n) : @Fin.snoc n (fun _ ↦ α) f x k = x := by
   rcases Fin.eq_castSucc_or_eq_last k with ⟨j, rfl⟩ | rfl
   · have hj := j.isLt; rw [Fin.val_castSucc] at hk; omega
   · simp [@Fin.snoc_last n (fun _ ↦ α)]
 
 private lemma extPrefix_xor_lt {t i : ℕ} (hi : i < 2 ^ (t + 1)) (v : Fin i → ZMod 2) (b : ZMod 2)
-    (w : ExtPrefix (2 ^ (t + 1)) (i + 1) (Fin.snoc v b)) (k : Fin (i / 2)) (hk : k.1 < 2 ^ t) :
-    (evenHalf w.1 + oddHalf w.1) ⟨k.1, hk⟩ = prefixXor v k := by
-  have h2k : 2 * k.1 < i := by omega
-  have h2k1 : 2 * k.1 + 1 < i := by omega
-  have hw0 := w.2 ⟨2 * k.1, Nat.lt_succ_of_lt h2k⟩ (by omega)
-  have hw1 := w.2 ⟨2 * k.1 + 1, Nat.lt_succ_of_lt h2k1⟩ (by omega)
+    (w : ExtPrefix (2 ^ (t + 1)) (i + 1) (Fin.snoc v b)) (k : Fin (i / 2)) (hk : k.val < 2 ^ t) :
+    (evenHalf w.val + oddHalf w.val) ⟨k.val, hk⟩ = prefixXor v k := by
+  have h2k : 2 * k.val < i := by omega
+  have h2k1 : 2 * k.val + 1 < i := by omega
+  have hw0 := w.property ⟨2 * k.val, Nat.lt_succ_of_lt h2k⟩ (by omega)
+  have hw1 := w.property ⟨2 * k.val + 1, Nat.lt_succ_of_lt h2k1⟩ (by omega)
   rw [fin_snoc_of_lt v b h2k] at hw0; rw [fin_snoc_of_lt v b h2k1] at hw1
   simp only [Pi.add_apply, evenHalf_apply, oddHalf_apply, hw0, hw1]
 
 private lemma extPrefix_odd_lt {t i : ℕ} (hi : i < 2 ^ (t + 1)) (v : Fin i → ZMod 2) (b : ZMod 2)
-    (w : ExtPrefix (2 ^ (t + 1)) (i + 1) (Fin.snoc v b)) (k : Fin (i / 2)) (hk : k.1 < 2 ^ t) :
-    oddHalf w.1 ⟨k.1, hk⟩ = prefixOdd v k := by
-  have h2k1 : 2 * k.1 + 1 < i := by omega
-  have hw1 := w.2 ⟨2 * k.1 + 1, Nat.lt_succ_of_lt h2k1⟩ (by omega)
+    (w : ExtPrefix (2 ^ (t + 1)) (i + 1) (Fin.snoc v b)) (k : Fin (i / 2)) (hk : k.val < 2 ^ t) :
+    oddHalf w.val ⟨k.val, hk⟩ = prefixOdd v k := by
+  have h2k1 : 2 * k.val + 1 < i := by omega
+  have hw1 := w.property ⟨2 * k.val + 1, Nat.lt_succ_of_lt h2k1⟩ (by omega)
   rw [fin_snoc_of_lt v b h2k1] at hw1; exact hw1
 
 private lemma splitHalfEquiv_symm_prefix (t i : ℕ) (hi : i < 2 ^ (t + 1)) (v : Fin i → ZMod 2)
-    (p q : Fin (2 ^ t) → ZMod 2) (hp : ∀ k : Fin (i / 2), p ⟨k.1, by omega⟩ = prefixXor v k)
-    (hq : ∀ k : Fin (i / 2), q ⟨k.1, by omega⟩ = prefixOdd v k) (m : ℕ) (hm : m < 2 * (i / 2)) :
+    (p q : Fin (2 ^ t) → ZMod 2) (hp : ∀ k : Fin (i / 2), p ⟨k.val, by omega⟩ = prefixXor v k)
+    (hq : ∀ k : Fin (i / 2), q ⟨k.val, by omega⟩ = prefixOdd v k) (m : ℕ) (hm : m < 2 * (i / 2)) :
     (splitHalfEquiv t).symm (p, q) ⟨m, by omega⟩ = v ⟨m, by omega⟩ := by
   let k : Fin (i / 2) := ⟨m / 2, by omega⟩
-  have hk_val : k.1 = m / 2 := rfl
+  have hk_val : k.val = m / 2 := rfl
   by_cases hm2 : m % 2 = 0
   · rw [splitHalfEquiv_symm_of_even t p q ⟨m, by omega⟩ hm2]; dsimp only
     rw [hp k, hq k, add_assoc, zmod_two_add_self, add_zero]
-    exact congrArg v (Fin.ext (show 2 * k.1 = m by omega))
+    exact congrArg v (Fin.ext (show 2 * k.val = m by omega))
   · rw [splitHalfEquiv_symm_of_odd t p q ⟨m, by omega⟩ hm2]; dsimp only
-    rw [hq k]; exact congrArg v (Fin.ext (show 2 * k.1 + 1 = m by omega))
+    rw [hq k]; exact congrArg v (Fin.ext (show 2 * k.val + 1 = m by omega))
 
 private lemma extPrefix_last {t k : ℕ} {u : Fin k → ZMod 2} (x : ZMod 2) (p : Fin (2 ^ t) → ZMod 2)
-    (hp : ∀ m : Fin (k + 1), (hm : m.1 < 2 ^ t) → p ⟨m.1, hm⟩ = @Fin.snoc k (fun _ ↦ ZMod 2) u x m)
+    (hp : ∀ m : Fin (k + 1), (hm : m.val < 2 ^ t) →
+        p ⟨m.val, hm⟩ = @Fin.snoc k (fun _ ↦ ZMod 2) u x m)
     (hk : k < 2 ^ t) : p ⟨k, hk⟩ = x := by
   have h := hp (Fin.last k) hk; rwa [fin_snoc_of_eq u x (Fin.val_last k)] at h
 
 private lemma extPrefix_last_of_div {t k : ℕ} {u : Fin k → ZMod 2} (x : ZMod 2)
     (p : Fin (2 ^ t) → ZMod 2)
-    (hp : ∀ m : Fin (k + 1), (hm : m.1 < 2 ^ t) → p ⟨m.1, hm⟩ = @Fin.snoc k (fun _ ↦ ZMod 2) u x m)
+    (hp : ∀ m : Fin (k + 1), (hm : m.val < 2 ^ t) →
+        p ⟨m.val, hm⟩ = @Fin.snoc k (fun _ ↦ ZMod 2) u x m)
     (j : ℕ) (hj : j / 2 < 2 ^ t) (hjk : j / 2 = k) : p ⟨j / 2, hj⟩ = x := by
   have hk : k < 2 ^ t := hjk ▸ hj
   rw [show (⟨j / 2, hj⟩ : Fin (2 ^ t)) = ⟨k, hk⟩ from Fin.ext hjk, extPrefix_last x p hp hk]
 
 private lemma extPrefix_val_last {t i : ℕ} (hi : i < 2 ^ (t + 1)) (v : Fin i → ZMod 2) (b : ZMod 2)
     (w : ExtPrefix (2 ^ (t + 1)) (i + 1) (Fin.snoc v b))
-    {m : ℕ} (hm : m < 2 ^ (t + 1)) (hmi : m = i) : w.1 ⟨m, hm⟩ = b := by
-  have h := w.2 ⟨i, Nat.lt_succ_self i⟩ hi; rw [fin_snoc_of_eq v b rfl] at h
+    {m : ℕ} (hm : m < 2 ^ (t + 1)) (hmi : m = i) : w.val ⟨m, hm⟩ = b := by
+  have h := w.property ⟨i, Nat.lt_succ_self i⟩ hi; rw [fin_snoc_of_eq v b rfl] at h
   rwa [show (⟨m, hm⟩ : Fin (2 ^ (t + 1))) = ⟨i, hi⟩ from Fin.ext hmi]
 
 private def extPrefixEvenEquiv (t i : ℕ) (hi : i < 2 ^ (t + 1)) (hi2 : i % 2 = 0)
@@ -631,35 +642,35 @@ private def extPrefixEvenEquiv (t i : ℕ) (hi : i < 2 ^ (t + 1)) (hi2 : i % 2 =
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixXor v) x) ×
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixOdd v) (x + b)) where
   toFun w :=
-    let p := evenHalf w.1 + oddHalf w.1
-    let q := oddHalf w.1
+    let p := evenHalf w.val + oddHalf w.val
+    let q := oddHalf w.val
     let hi_half : i / 2 < 2 ^ t := by omega
     let x := p ⟨i / 2, hi_half⟩
     ⟨x, ⟨⟨p, fun k hk ↦ by
         rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp k.isLt) with hlt | heq
-        · rw [fin_snoc_of_lt _ x hlt]; exact extPrefix_xor_lt hi v b w ⟨k.1, hlt⟩ hk
+        · rw [fin_snoc_of_lt _ x hlt]; exact extPrefix_xor_lt hi v b w ⟨k.val, hlt⟩ hk
         · rw [fin_snoc_of_eq _ x heq]; exact congrArg p (Fin.ext heq)⟩,
       ⟨q, fun k hk ↦ by
         rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp k.isLt) with hlt | heq
-        · rw [fin_snoc_of_lt _ (x + b) hlt]; exact extPrefix_odd_lt hi v b w ⟨k.1, hlt⟩ hk
+        · rw [fin_snoc_of_lt _ (x + b) hlt]; exact extPrefix_odd_lt hi v b w ⟨k.val, hlt⟩ hk
         · rw [fin_snoc_of_eq _ (x + b) heq]
-          have hq_eq : q ⟨i / 2, hi_half⟩ = q ⟨k.1, hk⟩ := congrArg q (Fin.ext heq.symm)
+          have hq_eq : q ⟨i / 2, hi_half⟩ = q ⟨k.val, hk⟩ := congrArg q (Fin.ext heq.symm)
           simp only [x, p, Pi.add_apply, evenHalf_apply]
           rw [extPrefix_val_last hi v b w (by omega) (by omega), ← hq_eq, add_comm b (q _),
             add_assoc, zmod_two_add_self, add_zero]⟩⟩⟩
   invFun | ⟨x, ⟨p, hp⟩, ⟨q, hq⟩⟩ => ⟨(splitHalfEquiv t).symm (p, q), fun j hj ↦ by
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp j.isLt) with hlt | heq
     · rw [fin_snoc_of_lt v b hlt]
-      refine splitHalfEquiv_symm_prefix t i hi v p q ?_ ?_ j.1 (by omega)
+      refine splitHalfEquiv_symm_prefix t i hi v p q ?_ ?_ j.val (by omega)
       · intro k; have h := hp k.castSucc (by omega); rwa [fin_snoc_of_lt _ x k.isLt] at h
       · intro k; have h := hq k.castSucc (by omega); rwa [fin_snoc_of_lt _ (x + b) k.isLt] at h
     · rw [fin_snoc_of_eq v b heq]
-      have hjm : (⟨j.1, hj⟩ : Fin (2 ^ (t + 1))).1 % 2 = 0 := show j.1 % 2 = 0 by omega
-      rw [splitHalfEquiv_symm_of_even t p q ⟨j.1, hj⟩ hjm]; dsimp only
-      rw [extPrefix_last_of_div x p hp j.1 (by omega) (by omega),
-        extPrefix_last_of_div (x + b) q hq j.1 (by omega) (by omega),
+      have hjm : (⟨j.val, hj⟩ : Fin (2 ^ (t + 1))).val % 2 = 0 := show j.val % 2 = 0 by omega
+      rw [splitHalfEquiv_symm_of_even t p q ⟨j.val, hj⟩ hjm]; dsimp only
+      rw [extPrefix_last_of_div x p hp j.val (by omega) (by omega),
+        extPrefix_last_of_div (x + b) q hq j.val (by omega) (by omega),
         ← add_assoc, zmod_two_add_self x, zero_add]⟩
-  left_inv w := Subtype.ext ((splitHalfEquiv t).left_inv w.1)
+  left_inv w := Subtype.ext ((splitHalfEquiv t).left_inv w.val)
   right_inv
     | ⟨x, ⟨p, hp⟩, ⟨q, hq⟩⟩ => by
       have hpq := (splitHalfEquiv t).right_inv (p, q)
@@ -678,43 +689,45 @@ private def extPrefixOddEquiv (t i : ℕ) (hi : i < 2 ^ (t + 1)) (hi2 : ¬ (i % 
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixXor v) (v ⟨i - 1, by omega⟩ + b)) ×
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixOdd v) b) where
   toFun w :=
-    let p := evenHalf w.1 + oddHalf w.1
-    let q := oddHalf w.1
+    let p := evenHalf w.val + oddHalf w.val
+    let q := oddHalf w.val
     ⟨⟨p, fun k hk ↦ by
       rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp k.isLt) with hlt | heq
       · rw [fin_snoc_of_lt _ (v ⟨i - 1, by omega⟩ + b) hlt]
-        exact extPrefix_xor_lt hi v b w ⟨k.1, hlt⟩ hk
+        exact extPrefix_xor_lt hi v b w ⟨k.val, hlt⟩ hk
       · rw [fin_snoc_of_eq _ (v ⟨i - 1, by omega⟩ + b) heq]
         simp only [p, Pi.add_apply, evenHalf_apply, oddHalf_apply]
         have hi1 : i - 1 < i := by omega
-        have hw1 : w.1 ⟨2 * k.1, by omega⟩ = v ⟨i - 1, hi1⟩ := by
-          have h := w.2 ⟨i - 1, Nat.lt_succ_of_lt hi1⟩ (by omega); rw [fin_snoc_of_lt v b hi1] at h
-          rwa [show (⟨2 * k.1, by omega⟩ : Fin (2 ^ (t + 1))) = ⟨i - 1, by omega⟩ from
-            Fin.ext (show 2 * k.1 = i - 1 by omega)]
+        have hw1 : w.val ⟨2 * k.val, by omega⟩ = v ⟨i - 1, hi1⟩ := by
+          have h := w.property ⟨i -
+              1, Nat.lt_succ_of_lt hi1⟩ (by omega); rw [fin_snoc_of_lt v b hi1] at h
+          rwa [show (⟨2 * k.val, by omega⟩ : Fin (2 ^ (t + 1))) = ⟨i - 1, by omega⟩ from
+            Fin.ext (show 2 * k.val = i - 1 by omega)]
         rw [hw1, extPrefix_val_last hi v b w (by omega) (by omega)]⟩,
     ⟨q, fun k hk ↦ by
       rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp k.isLt) with hlt | heq
-      · rw [fin_snoc_of_lt _ b hlt]; exact extPrefix_odd_lt hi v b w ⟨k.1, hlt⟩ hk
+      · rw [fin_snoc_of_lt _ b hlt]; exact extPrefix_odd_lt hi v b w ⟨k.val, hlt⟩ hk
       · rw [fin_snoc_of_eq _ b heq]; simp only [q, oddHalf_apply]
         exact extPrefix_val_last hi v b w (by omega) (by omega)⟩⟩
   invFun | ⟨⟨p, hp⟩, ⟨q, hq⟩⟩ => ⟨(splitHalfEquiv t).symm (p, q), fun j hj ↦ by
-    rcases lt_trichotomy j.1 (i - 1) with hjlt | hjeq1 | hjgt
+    rcases lt_trichotomy j.val (i - 1) with hjlt | hjeq1 | hjgt
     · rw [fin_snoc_of_lt v b (by omega)]
-      refine splitHalfEquiv_symm_prefix t i hi v p q ?_ ?_ j.1 (by omega)
+      refine splitHalfEquiv_symm_prefix t i hi v p q ?_ ?_ j.val (by omega)
       · intro k; have h := hp k.castSucc (by omega); rwa [fin_snoc_of_lt _ _ k.isLt] at h
       · intro k; have h := hq k.castSucc (by omega); rwa [fin_snoc_of_lt _ _ k.isLt] at h
     · rw [fin_snoc_of_lt v b (by omega)]
-      have hjm : (⟨j.1, hj⟩ : Fin (2 ^ (t + 1))).1 % 2 = 0 := show j.1 % 2 = 0 by omega
-      rw [splitHalfEquiv_symm_of_even t p q ⟨j.1, hj⟩ hjm]; dsimp only
-      rw [extPrefix_last_of_div (v ⟨i - 1, by omega⟩ + b) p hp j.1 (by omega) (by omega),
-        extPrefix_last_of_div b q hq j.1 (by omega) (by omega),
+      have hjm : (⟨j.val, hj⟩ : Fin (2 ^ (t + 1))).val % 2 = 0 := show j.val % 2 = 0 by omega
+      rw [splitHalfEquiv_symm_of_even t p q ⟨j.val, hj⟩ hjm]; dsimp only
+      rw [extPrefix_last_of_div (v ⟨i - 1, by omega⟩ + b) p hp j.val (by omega) (by omega),
+        extPrefix_last_of_div b q hq j.val (by omega) (by omega),
         add_assoc, zmod_two_add_self, add_zero]
-      exact congrArg v (Fin.ext (show i - 1 = j.1 by omega))
+      exact congrArg v (Fin.ext (show i - 1 = j.val by omega))
     · rw [fin_snoc_of_eq v b (by omega)]
-      have hjm : ¬ ((⟨j.1, hj⟩ : Fin (2 ^ (t + 1))).1 % 2 = 0) := show ¬ (j.1 % 2 = 0) by omega
-      rw [splitHalfEquiv_symm_of_odd t p q ⟨j.1, hj⟩ hjm]; dsimp only
-      exact extPrefix_last_of_div b q hq j.1 (by omega) (by omega)⟩
-  left_inv w := Subtype.ext ((splitHalfEquiv t).left_inv w.1)
+      have hjm : ¬ ((⟨j.val, hj⟩ : Fin (2 ^ (t + 1))).val % 2 = 0) :=
+          show ¬ (j.val % 2 = 0) by omega
+      rw [splitHalfEquiv_symm_of_odd t p q ⟨j.val, hj⟩ hjm]; dsimp only
+      exact extPrefix_last_of_div b q hq j.val (by omega) (by omega)⟩
+  left_inv w := Subtype.ext ((splitHalfEquiv t).left_inv w.val)
   right_inv
     | ⟨⟨p, hp⟩, ⟨q, hq⟩⟩ => by
       have hpq := (splitHalfEquiv t).right_inv (p, q)
@@ -734,7 +747,7 @@ private lemma polarApproxPrefixWeight_polarTransformMatrix_zero {Y : Type*} (W :
   rw [polarApproxPrefixWeight_eq_ciSup, ciSup_eq_of_forall_eq _ w₀ (fun w ↦ by
     have hw : w = w₀ := by
       ext m; have hm0 : m = ⟨0, Nat.one_pos⟩ := Fin.ext (by omega); subst hm0
-      exact extPrefix_last b w.1 w.2 Nat.one_pos
+      exact extPrefix_last b w.val w.property Nat.one_pos
     rw [hw])]
   have hfin : (Finset.univ : Finset (Fin (2 ^ 0))) = {⟨0, Nat.one_pos⟩} := by
     ext j; simp [Fin.ext_iff]
@@ -761,16 +774,16 @@ private lemma polarApproxPrefixWeight_polarTransformMatrix_succ_even {Y : Type*}
   have hterm : ∀ s : Σ x : ZMod 2, ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixXor v) x) ×
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixOdd v) (x + b)),
       (∏ j : Fin (2 ^ (t + 1)),
-        W ((((extPrefixEvenEquiv t i hi hi2 v b).symm s).1 ᵥ*
+        W ((((extPrefixEvenEquiv t i hi hi2 v b).symm s).val ᵥ*
           polarTransformMatrix (t + 1)) j) (yOut j)) =
-      (∏ k : Fin (2 ^ t), W ((s.2.1.1 ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
-      (∏ k : Fin (2 ^ t), W ((s.2.2.1 ᵥ* polarTransformMatrix t) k) (oddHalf yOut k)) :=
+      (∏ k : Fin (2 ^ t), W ((s.2.1.val ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
+      (∏ k : Fin (2 ^ t), W ((s.2.2.val ᵥ* polarTransformMatrix t) k) (oddHalf yOut k)) :=
     fun ⟨_, ⟨p, _⟩, ⟨q, _⟩⟩ ↦ prod_channel_succ_symm W t p q yOut
   simp_rw [hterm, ciSup_sigma_zmod_two (h := fun (x : ZMod 2)
     (pq : ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixXor v) x) ×
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixOdd v) (x + b))) ↦
-    (∏ k : Fin (2 ^ t), W ((pq.1.1 ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
-    (∏ k : Fin (2 ^ t), W ((pq.2.1 ᵥ* polarTransformMatrix t) k) (oddHalf yOut k))),
+    (∏ k : Fin (2 ^ t), W ((pq.1.val ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
+    (∏ k : Fin (2 ^ t), W ((pq.2.val ᵥ* polarTransformMatrix t) k) (oddHalf yOut k))),
     ciSup_extPrefix_prod_mul W t (i / 2) _ _ yOut hy]
 
 private lemma polarApproxPrefixWeight_polarTransformMatrix_succ_odd {Y : Type*}
@@ -787,10 +800,10 @@ private lemma polarApproxPrefixWeight_polarTransformMatrix_succ_odd {Y : Type*}
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixXor v) (v ⟨i - 1, by omega⟩ + b)) ×
       ExtPrefix (2 ^ t) (i / 2 + 1) (Fin.snoc (prefixOdd v) b),
       (∏ j : Fin (2 ^ (t + 1)),
-        W ((((extPrefixOddEquiv t i hi hi2 v b).symm pq).1 ᵥ*
+        W ((((extPrefixOddEquiv t i hi hi2 v b).symm pq).val ᵥ*
           polarTransformMatrix (t + 1)) j) (yOut j)) =
-      (∏ k : Fin (2 ^ t), W ((pq.1.1 ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
-      (∏ k : Fin (2 ^ t), W ((pq.2.1 ᵥ* polarTransformMatrix t) k) (oddHalf yOut k)) :=
+      (∏ k : Fin (2 ^ t), W ((pq.1.val ᵥ* polarTransformMatrix t) k) (evenHalf yOut k)) *
+      (∏ k : Fin (2 ^ t), W ((pq.2.val ᵥ* polarTransformMatrix t) k) (oddHalf yOut k)) :=
     fun ⟨⟨p, _⟩, ⟨q, _⟩⟩ ↦ prod_channel_succ_symm W t p q yOut
   simp_rw [hterm]; exact ciSup_extPrefix_prod_mul W t (i / 2) _ _ yOut hy
 
@@ -884,12 +897,12 @@ section PathScoreAndEllipsoidalWeight
 /-- Successive-cancellation path score $\sum_{k=0}^{i} \tau(S_t^{(k)}(v_0^{k-1}, y), v_k)$. -/
 def arikanPathScore (t i : ℕ) (v : Fin (i + 1) → ZMod 2) (y : Fin (2 ^ t) → ℝ) : ℝ :=
   ∑ k : Fin (i + 1),
-    scPathPenalty (arikanLLR t k.1 (fun j ↦ v ⟨j.1, Nat.lt_trans j.isLt k.isLt⟩) y) (v k)
+    scPathPenalty (arikanLLR t k.val (fun j ↦ v ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩) y) (v k)
 
 /-- Definitional unfolding of `InformationTheory.arikanPathScore`. -/
 theorem arikanPathScore_def (t i : ℕ) (v : Fin (i + 1) → ZMod 2) (y : Fin (2 ^ t) → ℝ) :
     arikanPathScore t i v y = ∑ k : Fin (i + 1),
-      scPathPenalty (arikanLLR t k.1 (fun j ↦ v ⟨j.1, Nat.lt_trans j.isLt k.isLt⟩) y) (v k) :=
+      scPathPenalty (arikanLLR t k.val (fun j ↦ v ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩) y) (v k) :=
   (rfl)
 
 /-- Base-case evaluation of `arikanPathScore` at phase `i = 0`. -/
@@ -918,7 +931,7 @@ theorem ellipsoidalWeight_def {n : ℕ} (c : Fin n → ZMod 2) (s : Fin n → �
     ellipsoidalWeight c s = 0 := by simp [ellipsoidalWeight]
 
 private def arikanPathTerm (t m : ℕ) (v : Fin m → ZMod 2) (y : Fin (2 ^ t) → ℝ) (k : Fin m) : ℝ :=
-  scPathPenalty (arikanLLR t k.1 (fun j ↦ v ⟨j.1, Nat.lt_trans j.isLt k.isLt⟩) y) (v k)
+  scPathPenalty (arikanLLR t k.val (fun j ↦ v ⟨j.val, Nat.lt_trans j.isLt k.isLt⟩) y) (v k)
 
 private lemma arikanPathTerm_cast {t m₁ m₂ : ℕ} (hm : m₁ = m₂) (k : Fin m₂)
     (v : Fin m₂ → ZMod 2) (y : Fin (2 ^ t) → ℝ) :
@@ -942,19 +955,19 @@ private lemma arikanPathScore_succ_pow (t : ℕ) (v : Fin (2 ^ (t + 1)) → ZMod
     ← Equiv.sum_comp (finProdTwoEquiv t)]
   simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have h2m_lt : 2 * m.1 < 2 ^ (t + 1) := by have := m.isLt; omega
-  have h2m1_lt : 2 * m.1 + 1 < 2 ^ (t + 1) := by have := m.isLt; omega
-  have h0 : finProdTwoEquiv t (m, 0) = ⟨2 * m.1, h2m_lt⟩ := Fin.ext (by simp)
-  have h1 : finProdTwoEquiv t (m, 1) = ⟨2 * m.1 + 1, h2m1_lt⟩ := Fin.ext (by simp)
-  rw [h0, h1, arikanPathTerm_cast hpow ⟨2 * m.1, h2m_lt⟩ v s,
-    arikanPathTerm_cast hpow ⟨2 * m.1 + 1, h2m1_lt⟩ v s,
+  have h2m_lt : 2 * m.val < 2 ^ (t + 1) := by have := m.isLt; omega
+  have h2m1_lt : 2 * m.val + 1 < 2 ^ (t + 1) := by have := m.isLt; omega
+  have h0 : finProdTwoEquiv t (m, 0) = ⟨2 * m.val, h2m_lt⟩ := Fin.ext (by simp)
+  have h1 : finProdTwoEquiv t (m, 1) = ⟨2 * m.val + 1, h2m1_lt⟩ := Fin.ext (by simp)
+  rw [h0, h1, arikanPathTerm_cast hpow ⟨2 * m.val, h2m_lt⟩ v s,
+    arikanPathTerm_cast hpow ⟨2 * m.val + 1, h2m1_lt⟩ v s,
     arikanPathTerm_cast hpowt m (evenHalf v + oddHalf v) (evenHalf s),
     arikanPathTerm_cast hpowt m (oddHalf v) (oddHalf s)]
   simp only [arikanPathTerm]
-  change scPathPenalty (arikanLLR (t + 1) (2 * m.1) _ s) (evenHalf v m) +
-      scPathPenalty (arikanLLR (t + 1) (2 * m.1 + 1) _ s) (oddHalf v m) =
-    scPathPenalty (arikanLLR t m.1 _ (evenHalf s)) ((evenHalf v + oddHalf v) m) +
-      scPathPenalty (arikanLLR t m.1 _ (oddHalf s)) (oddHalf v m)
+  change scPathPenalty (arikanLLR (t + 1) (2 * m.val) _ s) (evenHalf v m) +
+      scPathPenalty (arikanLLR (t + 1) (2 * m.val + 1) _ s) (oddHalf v m) =
+    scPathPenalty (arikanLLR t m.val _ (evenHalf s)) ((evenHalf v + oddHalf v) m) +
+      scPathPenalty (arikanLLR t m.val _ (oddHalf s)) (oddHalf v m)
   rw [arikanLLR_succ_even, arikanLLR_succ_odd]
   exact scPathPenalty_arikanMinSumQ_add_arikanCheckNodeP _ _ (evenHalf v m) (oddHalf v m)
 
@@ -979,9 +992,9 @@ theorem ellipsoidalWeight_vecMul_polarTransformMatrix (t : ℕ) (v : Fin (2 ^ t)
       ← Equiv.sum_comp (finProdTwoEquiv t), ← Finset.sum_add_distrib]
     simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have h0 : finProdTwoEquiv t (k, 0) = ⟨2 * k.1, by have := k.isLt; omega⟩ :=
+    have h0 : finProdTwoEquiv t (k, 0) = ⟨2 * k.val, by have := k.isLt; omega⟩ :=
       Fin.ext (by simp)
-    have h1 : finProdTwoEquiv t (k, 1) = ⟨2 * k.1 + 1, by have := k.isLt; omega⟩ :=
+    have h1 : finProdTwoEquiv t (k, 1) = ⟨2 * k.val + 1, by have := k.isLt; omega⟩ :=
       Fin.ext (by simp)
     rw [h0, h1, vecMul_polarTransformMatrix_succ_even, vecMul_polarTransformMatrix_succ_odd,
       evenHalf_apply, oddHalf_apply]
@@ -1001,8 +1014,8 @@ section Witnesses
 
 /-- Concrete $t = 2$ non-vacuity witness for `ellipsoidalWeight_vecMul_polarTransformMatrix`. -/
 theorem ellipsoidalWeight_vecMul_polarTransformMatrix_two_witness :
-    let v : Fin (2 ^ 2) → ZMod 2 := fun k ↦ if k.1 = 1 then 0 else 1
-    let s : Fin (2 ^ 2) → ℝ := fun k ↦ (k.1 : ℝ) - 1.5
+    let v : Fin (2 ^ 2) → ZMod 2 := fun k ↦ if k.val = 1 then 0 else 1
+    let s : Fin (2 ^ 2) → ℝ := fun k ↦ (k.val : ℝ) - 1.5
     ellipsoidalWeight (v ᵥ* polarTransformMatrix 2) s =
       arikanPathScore 2 (2 ^ 2 - 1)
         (v ∘ Fin.cast (Nat.sub_add_cancel Nat.one_le_two_pow)) s :=
@@ -1011,7 +1024,7 @@ theorem ellipsoidalWeight_vecMul_polarTransformMatrix_two_witness :
 /-- Concrete binary symmetric channel witness for `arikanLLR_eq_log_ratio` at $t = 1$, $i = 0$. -/
 theorem arikanLLR_eq_log_ratio_bsc_witness :
     let W : ZMod 2 → ZMod 2 → ℝ := fun x y ↦ if x = y then 4 / 5 else 1 / 5
-    let yOut : Fin (2 ^ 1) → ZMod 2 := fun k ↦ if k.1 = 0 then 0 else 1
+    let yOut : Fin (2 ^ 1) → ZMod 2 := fun k ↦ if k.val = 0 then 0 else 1
     arikanLLR 1 0 Fin.elim0 (fun k ↦ Real.log (W 0 (yOut k) / W 1 (yOut k))) =
       Real.log (polarApproxPrefixWeight W (polarTransformMatrix 1) 0 (Fin.snoc Fin.elim0 0) yOut /
         polarApproxPrefixWeight W (polarTransformMatrix 1) 0 (Fin.snoc Fin.elim0 1) yOut) := by

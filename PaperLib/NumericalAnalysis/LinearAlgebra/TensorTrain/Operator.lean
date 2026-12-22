@@ -21,6 +21,12 @@ core forms, and mixed-canonical Frobenius and Schmidt singular-value invariance.
 * `TensorTrain.TTDecomposition.IsLeftCanonicalAt`, `TensorTrain.TTDecomposition.IsRightCanonicalAt`,
   `TensorTrain.TTDecomposition.leftBlockMat`, `TensorTrain.TTDecomposition.rightBlockMat`,
   `TensorTrain.sum_sq_mul_center_mul_eq`, `TensorTrain.posSingularValueSet_mul_center_mul`.
+
+## References
+
+* Nahid Binandeh Dehaghani, Rafal Wisniewski, A. Pedro Aguiar, *Tensor Network Methods for
+  Advection-Diffusion-Reaction Systems Using Quantum-Inspired Representations*, arXiv:2607.14150
+  (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open scoped Kronecker Matrix TensorProduct
@@ -38,52 +44,56 @@ private lemma finProdFinEquiv_symm_zero {m n : ℕ} [NeZero m] [NeZero n] :
 
 private lemma tt_cores_congr {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*}
     (T : TTDecomposition d n r R) {q₁ q₂ : Fin d} (hq : q₁ = q₂)
-    {a₁ : Fin (r q₁.castSucc)} {a₂ : Fin (r q₂.castSucc)} (ha : a₁.1 = a₂.1)
-    {s₁ : Fin (n q₁)} {s₂ : Fin (n q₂)} (hs : s₁.1 = s₂.1)
-    {b₁ : Fin (r q₁.succ)} {b₂ : Fin (r q₂.succ)} (hb : b₁.1 = b₂.1) :
+    {a₁ : Fin (r q₁.castSucc)} {a₂ : Fin (r q₂.castSucc)} (ha : a₁.val = a₂.val)
+    {s₁ : Fin (n q₁)} {s₂ : Fin (n q₂)} (hs : s₁.val = s₂.val)
+    {b₁ : Fin (r q₁.succ)} {b₂ : Fin (r q₂.succ)} (hb : b₁.val = b₂.val) :
     T.cores q₁ a₁ s₁ b₁ = T.cores q₂ a₂ s₂ b₂ := by
   subst hq; rw [Fin.ext ha, Fin.ext hs, Fin.ext hb]
 
 private def prefixStepIdxEquiv {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k + 1 ≤ d) :
-    ((q : {q : Fin d // q.1 < k}) → Fin (n q.1)) × Fin (n ⟨k, hk⟩) ≃
-      ((q : {q : Fin d // q.1 < k + 1}) → Fin (n q.1)) where
-  toFun us q := if hlt : q.1.1 < k then us.1 ⟨q.1, hlt⟩
-    else Fin.cast (congr_arg n (Fin.ext (by dsimp; have hq2 : q.1.1 < k + 1 := q.2; omega))) us.2
-  invFun u := (fun q ↦ u ⟨q.1, Nat.lt_succ_of_lt q.2⟩, u ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩)
+    ((q : {q : Fin d // q.val < k}) → Fin (n q.val)) × Fin (n ⟨k, hk⟩) ≃
+      ((q : {q : Fin d // q.val < k + 1}) → Fin (n q.val)) where
+  toFun us q := if hlt : q.val.val < k then us.1 ⟨q.val, hlt⟩
+    else Fin.cast (congr_arg n (Fin.ext
+      (by dsimp; have hq2 : q.val.val < k + 1 := q.property; omega))) us.2
+  invFun u := (fun q ↦ u ⟨q.val, Nat.lt_succ_of_lt q.property⟩, u ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩)
   left_inv := fun ⟨_, _⟩ ↦ Prod.ext (funext fun ⟨_, hq⟩ ↦ dite_eq_left hq) (by simp)
   right_inv u := funext fun ⟨q, hq⟩ ↦ by
-    dsimp only; by_cases hlt : q.1 < k; · exact dite_eq_left hlt
+    dsimp only; by_cases hlt : q.val < k; · exact dite_eq_left hlt
     · rw [dite_eq_right hlt]; obtain rfl : (⟨k, hk⟩ : Fin d) = q := Fin.ext (by dsimp; omega); rfl
 
 private lemma prefixStepIdxEquiv_fst {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k + 1 ≤ d)
-    (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1)) (s : Fin (n ⟨k, hk⟩)) :
-    (fun q : {q : Fin d // q.1 < k} ↦ prefixStepIdxEquiv hk (u, s) ⟨q.1, Nat.lt_succ_of_lt q.2⟩) =
+    (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val)) (s : Fin (n ⟨k, hk⟩)) :
+    (fun q : {q : Fin d // q.val < k} ↦
+      prefixStepIdxEquiv hk (u, s) ⟨q.val, Nat.lt_succ_of_lt q.property⟩) =
       u := congr_arg Prod.fst ((prefixStepIdxEquiv hk).left_inv (u, s))
 
 private lemma prefixStepIdxEquiv_snd {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k + 1 ≤ d)
-    (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1)) (s : Fin (n ⟨k, hk⟩)) :
+    (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val)) (s : Fin (n ⟨k, hk⟩)) :
     prefixStepIdxEquiv hk (u, s) ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩ = s :=
   congr_arg Prod.snd ((prefixStepIdxEquiv hk).left_inv (u, s))
 
 private def suffixStepIdxEquiv {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d) :
-    Fin (n ⟨k, hk⟩) × ((q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1)) ≃
-      ((q : {q : Fin d // k ≤ q.1}) → Fin (n q.1)) where
-  toFun sv q := if hgt : k + 1 ≤ q.1.1 then sv.2 ⟨q.1, hgt⟩
-    else Fin.cast (congr_arg n (Fin.ext (by dsimp; have hq2 : k ≤ q.1.1 := q.2; omega))) sv.1
-  invFun v := (v ⟨⟨k, hk⟩, le_rfl⟩, fun q ↦ v ⟨q.1, Nat.le_of_succ_le q.2⟩)
+    Fin (n ⟨k, hk⟩) × ((q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val)) ≃
+      ((q : {q : Fin d // k ≤ q.val}) → Fin (n q.val)) where
+  toFun sv q := if hgt : k + 1 ≤ q.val.val then sv.2 ⟨q.val, hgt⟩
+    else Fin.cast (congr_arg n (Fin.ext
+      (by dsimp; have hq2 : k ≤ q.val.val := q.property; omega))) sv.1
+  invFun v := (v ⟨⟨k, hk⟩, le_rfl⟩, fun q ↦ v ⟨q.val, Nat.le_of_succ_le q.property⟩)
   left_inv := fun ⟨_, _⟩ ↦ Prod.ext (by simp) (funext fun ⟨_, hq⟩ ↦ dite_eq_left hq)
   right_inv v := funext fun ⟨q, hq⟩ ↦ by
-    dsimp only; by_cases hgt : k + 1 ≤ q.1; · exact dite_eq_left hgt
+    dsimp only; by_cases hgt : k + 1 ≤ q.val; · exact dite_eq_left hgt
     · rw [dite_eq_right hgt]; obtain rfl : (⟨k, hk⟩ : Fin d) = q := Fin.ext (by dsimp; omega); rfl
 
 private lemma suffixStepIdxEquiv_fst {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d)
-    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1)) :
+    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val)) :
     suffixStepIdxEquiv hk (s, v) ⟨⟨k, hk⟩, le_rfl⟩ = s :=
   congr_arg Prod.fst ((suffixStepIdxEquiv hk).left_inv (s, v))
 
 private lemma suffixStepIdxEquiv_snd {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d)
-    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1)) :
-    (fun q : {q : Fin d // k + 1 ≤ q.1} ↦ suffixStepIdxEquiv hk (s, v) ⟨q.1, Nat.le_of_succ_le q.2⟩)
+    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val)) :
+    (fun q : {q : Fin d // k + 1 ≤ q.val} ↦
+      suffixStepIdxEquiv hk (s, v) ⟨q.val, Nat.le_of_succ_le q.property⟩)
       = v := congr_arg Prod.snd ((suffixStepIdxEquiv hk).left_inv (s, v))
 /-! ### 1. Composite `PiTensorProduct` state-space bridge -/
 section PiTensorBridge
@@ -133,31 +143,32 @@ section SubChains
 variable {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*} [Semiring R]
 /-- Restricted `k`-prefix matrix chain depending solely on prefix coordinates `q < k`. -/
 def prefixSubMat (T : TTDecomposition d n r R) :
-    (k : ℕ) → (hk : k ≤ d) → ((q : {q : Fin d // q.1 < k}) → Fin (n q.1)) →
+    (k : ℕ) → (hk : k ≤ d) → ((q : {q : Fin d // q.val < k}) → Fin (n q.val)) →
       Matrix (Fin (r ⟨0, Nat.zero_lt_succ d⟩)) (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) R
   | 0, _, _ => 1
   | k + 1, hk, u => T.prefixSubMat k (Nat.le_of_succ_le hk)
-      (fun q ↦ u ⟨q.1, Nat.lt_succ_of_lt q.2⟩) * T.slice ⟨k, hk⟩ (u ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩)
+      (fun q ↦ u ⟨q.val, Nat.lt_succ_of_lt q.property⟩) *
+        T.slice ⟨k, hk⟩ (u ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩)
 
 private lemma prefixSubMat_eq_prefixMat (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    (i : (p : Fin d) → Fin (n p)) : T.prefixSubMat k hk (fun q ↦ i q.1) = T.prefixMat k hk i := by
+    (i : (p : Fin d) → Fin (n p)) : T.prefixSubMat k hk (fun q ↦ i q.val) = T.prefixMat k hk i := by
   induction k with
   | zero => rw [prefixSubMat, prefixMat_zero]
   | succ k ih => rw [prefixSubMat, ih (Nat.le_of_succ_le hk), prefixMat_succ]
 
 /-- Restricted `k`-suffix matrix chain depending solely on suffix coordinates `k ≤ q`. -/
 def suffixSubMat (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    (v : (q : {q : Fin d // k ≤ q.1}) → Fin (n q.1)) :
+    (v : (q : {q : Fin d // k ≤ q.val}) → Fin (n q.val)) :
     Matrix (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) (Fin (r ⟨d, Nat.lt_succ_self d⟩)) R :=
   if hlt : k < d then T.slice ⟨k, hlt⟩ (v ⟨⟨k, hlt⟩, le_rfl⟩) *
-    T.suffixSubMat (k + 1) hlt (fun q ↦ v ⟨q.1, Nat.le_of_succ_le q.2⟩)
-  else Matrix.of fun α β ↦ if α.1 = β.1 then 1 else 0
+    T.suffixSubMat (k + 1) hlt (fun q ↦ v ⟨q.val, Nat.le_of_succ_le q.property⟩)
+  else Matrix.of fun α β ↦ if α.val = β.val then 1 else 0
 termination_by d - k
 decreasing_by omega
 
 private lemma suffixSubMat_eq_suffixMat (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d)
-    (i : (p : Fin d) → Fin (n p)) : T.suffixSubMat k hk (fun q ↦ i q.1) = T.suffixMat k hk i :=
-  suffix_induction (fun k hk ↦ T.suffixSubMat k hk (fun q ↦ i q.1) = T.suffixMat k hk i)
+    (i : (p : Fin d) → Fin (n p)) : T.suffixSubMat k hk (fun q ↦ i q.val) = T.suffixMat k hk i :=
+  suffix_induction (fun k hk ↦ T.suffixSubMat k hk (fun q ↦ i q.val) = T.suffixMat k hk i)
     (by rw [suffixSubMat, dite_eq_right (Nat.lt_irrefl d), suffixMat_last]; ext α β
         simp [Matrix.one_apply, Fin.ext_iff])
     (fun k hlt ih ↦ by rw [suffixSubMat, dite_eq_left hlt, T.suffixMat_eq_slice_mul k hlt, ih]) k hk
@@ -175,8 +186,8 @@ section Contractions
 variable {d : ℕ} {m n : Fin d → ℕ} {b : Fin (d + 1) → ℕ} {R : Type*}
 /-- The `b_p × b_{p + 1}` slice matrix `W_p[:, s, s', :]` of core `p` at indices `(s, s')`. -/
 def slice (W : TTOperator d m n b R) (p : Fin d) (s : Fin (m p)) (s' : Fin (n p)) :
-    Matrix (Fin (b ⟨p.1, Nat.lt_succ_of_le p.2.le⟩))
-      (Fin (b ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) R := Matrix.of fun α β ↦ W.cores p α s s' β
+    Matrix (Fin (b ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩))
+      (Fin (b ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩)) R := Matrix.of fun α β ↦ W.cores p α s s' β
 
 /-- Definitional expansion of `TensorTrain.TTOperator.slice`. -/
 theorem slice_def (W : TTOperator d m n b R) (p : Fin d) (s : Fin (m p)) (s' : Fin (n p)) :
@@ -184,8 +195,9 @@ theorem slice_def (W : TTOperator d m n b R) (p : Fin d) (s : Fin (m p)) (s' : F
 
 /-- Entrywise evaluation of an MPO core slice `W.slice p s s'`. -/
 @[simp, grind =] theorem slice_apply (W : TTOperator d m n b R) (p : Fin d) (s : Fin (m p))
-    (s' : Fin (n p)) (α : Fin (b ⟨p.1, Nat.lt_succ_of_le p.2.le⟩))
-    (β : Fin (b ⟨p.1 + 1, Nat.succ_lt_succ p.2⟩)) : W.slice p s s' α β = W.cores p α s s' β := rfl
+    (s' : Fin (n p)) (α : Fin (b ⟨p.val, Nat.lt_succ_of_le p.isLt.le⟩))
+    (β : Fin (b ⟨p.val + 1, Nat.succ_lt_succ p.isLt⟩)) :
+    W.slice p s s' α β = W.cores p α s s' β := rfl
 section Semiring
 variable [Semiring R]
 /-- Left-prefix MPO matrix chain up to cut `k ≤ d`. -/
@@ -210,7 +222,7 @@ def suffixMat (W : TTOperator d m n b R) (k : ℕ) (hk : k ≤ d)
     (s : (p : Fin d) → Fin (m p)) (s' : (p : Fin d) → Fin (n p)) :
     Matrix (Fin (b ⟨k, Nat.lt_succ_of_le hk⟩)) (Fin (b ⟨d, Nat.lt_succ_self d⟩)) R :=
   if hlt : k < d then W.slice ⟨k, hlt⟩ (s ⟨k, hlt⟩) (s' ⟨k, hlt⟩) * W.suffixMat (k + 1) hlt s s'
-  else Matrix.of fun α β ↦ if α.1 = β.1 then 1 else 0
+  else Matrix.of fun α β ↦ if α.val = β.val then 1 else 0
 termination_by d - k
 decreasing_by omega
 variable (W : TTOperator d m n b R)
@@ -306,16 +318,16 @@ theorem slice_applyTT [Semiring R] (W : TTOperator d m n b R) (T : TTDecompositi
 
 private def prefixSubChainW [Semiring R] (W : TTOperator d m n b R) :
     (k : ℕ) → (hk : k ≤ d) → ((p : Fin d) → Fin (m p)) →
-      ((q : {q : Fin d // q.1 < k}) → Fin (n q.1)) →
+      ((q : {q : Fin d // q.val < k}) → Fin (n q.val)) →
       Matrix (Fin (b ⟨0, Nat.zero_lt_succ d⟩)) (Fin (b ⟨k, Nat.lt_succ_of_le hk⟩)) R
   | 0, _, _, _ => 1
   | k + 1, hk, s, u => prefixSubChainW W k (Nat.le_of_succ_le hk) s
-      (fun q ↦ u ⟨q.1, Nat.lt_succ_of_lt q.2⟩) *
+      (fun q ↦ u ⟨q.val, Nat.lt_succ_of_lt q.property⟩) *
       W.slice ⟨k, hk⟩ (s ⟨k, hk⟩) (u ⟨⟨k, hk⟩, Nat.lt_succ_self k⟩)
 
 private lemma prefixSubChainW_eq_prefixMat [Semiring R] (W : TTOperator d m n b R) (k : ℕ)
     (hk : k ≤ d) (s : (p : Fin d) → Fin (m p)) (s' : (p : Fin d) → Fin (n p)) :
-    prefixSubChainW W k hk s (fun q ↦ s' q.1) = W.prefixMat k hk s s' := by
+    prefixSubChainW W k hk s (fun q ↦ s' q.val) = W.prefixMat k hk s s' := by
   induction k with
   | zero => rfl
   | succ k ih => rw [prefixSubChainW, ih (Nat.le_of_succ_le hk), prefixMat_succ]
@@ -330,12 +342,12 @@ theorem eval_applyTT [CommSemiring R] [NeZero (b 0)] [NeZero (b (Fin.last d))] [
   have : NeZero (b ⟨d, Nat.lt_succ_self d⟩) := ‹NeZero (b (Fin.last d))›
   have : NeZero (r ⟨d, Nat.lt_succ_self d⟩) := ‹NeZero (r (Fin.last d))›
   have hpref : ∀ (k : ℕ) (hk : k ≤ d), (W.applyTT T).prefixMat k hk s =
-      Matrix.submatrix (∑ u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1),
+      Matrix.submatrix (∑ u : (q : {q : Fin d // q.val < k}) → Fin (n q.val),
         prefixSubChainW W k hk s u ⊗ₖ T.prefixSubMat k hk u)
         finProdFinEquiv.symm finProdFinEquiv.symm := by
     intro k hk; induction k with
     | zero =>
-      have : IsEmpty {q : Fin d // q.1 < 0} := ⟨fun q ↦ Nat.not_lt_zero _ q.2⟩
+      have : IsEmpty {q : Fin d // q.val < 0} := ⟨fun q ↦ Nat.not_lt_zero _ q.property⟩
       rw [TTDecomposition.prefixMat_zero, Fintype.sum_unique, prefixSubChainW,
         TTDecomposition.prefixSubMat, Matrix.one_kronecker_one, Matrix.submatrix_one_equiv]
     | succ k ih =>
@@ -346,8 +358,8 @@ theorem eval_applyTT [CommSemiring R] [NeZero (b 0)] [NeZero (b (Fin.last d))] [
         rw [Matrix.mul_sum]; refine Finset.sum_congr rfl fun t _ ↦ ?_
         rw [← Matrix.mul_kronecker_mul, prefixSubChainW, TTDecomposition.prefixSubMat,
           prefixStepIdxEquiv_fst, prefixStepIdxEquiv_snd]
-  let fullEquiv : ((p : Fin d) → Fin (n p)) ≃ ((q : {q : Fin d // q.1 < d}) → Fin (n q.1)) :=
-    ⟨fun s' q ↦ s' q.1, fun u p ↦ u ⟨p, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let fullEquiv : ((p : Fin d) → Fin (n p)) ≃ ((q : {q : Fin d // q.val < d}) → Fin (n q.val)) :=
+    ⟨fun s' q ↦ s' q.val, fun u p ↦ u ⟨p, p.isLt⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [TTDecomposition.eval_def, hpref d le_rfl, Matrix.submatrix_apply, ← fullEquiv.sum_comp,
     Matrix.sum_apply, finProdFinEquiv_symm_zero, finProdFinEquiv_symm_zero]
   refine Finset.sum_congr rfl fun s' _ ↦ ?_
@@ -370,22 +382,22 @@ def idOp (d : ℕ) (n : Fin d → ℕ) (R : Type*) [Semiring R] :
 @[simp, grind =] theorem eval_idOp (s s' : (p : Fin d) → Fin (n p)) [Semiring R] :
     (idOp d n R).eval s s' = if s = s' then 1 else 0 := by
   have hpref : ∀ (k : ℕ) (hk : k ≤ d), (idOp d n R).prefixMat k hk s s' 0 0 =
-      if ∀ p : Fin d, p.1 < k → s p = s' p then 1 else 0 := by
+      if ∀ p : Fin d, p.val < k → s p = s' p then 1 else 0 := by
     intro k hk; induction k with
     | zero => simp
     | succ k ih =>
       rw [prefixMat_succ, Matrix.mul_apply, Fin.sum_univ_one, ih (Nat.le_of_succ_le hk),
         slice_apply]; dsimp only [idOp]
-      have hiff : (∀ p : Fin d, p.1 < k + 1 → s p = s' p) ↔
-          (∀ p : Fin d, p.1 < k → s p = s' p) ∧ s ⟨k, hk⟩ = s' ⟨k, hk⟩ :=
+      have hiff : (∀ p : Fin d, p.val < k + 1 → s p = s' p) ↔
+          (∀ p : Fin d, p.val < k → s p = s' p) ∧ s ⟨k, hk⟩ = s' ⟨k, hk⟩ :=
         ⟨fun h ↦ ⟨fun p hp ↦ h p (Nat.lt_succ_of_lt hp), h ⟨k, hk⟩ (Nat.lt_succ_self k)⟩,
-         fun ⟨h1, h2⟩ p hp ↦ if hlt : p.1 < k then h1 p hlt
+         fun ⟨h1, h2⟩ p hp ↦ if hlt : p.val < k then h1 p hlt
            else by rwa [show p = ⟨k, hk⟩ from Fin.ext (by dsimp; omega)]⟩
       rw [if_congr hiff rfl rfl]
-      by_cases h1 : ∀ p : Fin d, p.1 < k → s p = s' p <;>
+      by_cases h1 : ∀ p : Fin d, p.val < k → s p = s' p <;>
         by_cases h2 : s ⟨k, hk⟩ = s' ⟨k, hk⟩ <;> simp [h1, h2]
   rw [eval_def, show (⟨0, NeZero.pos 1⟩ : Fin 1) = 0 from rfl, hpref d le_rfl]
-  exact if_congr ⟨fun h ↦ funext fun p ↦ h p p.2, fun h p _ ↦ congr_fun h p⟩ rfl rfl
+  exact if_congr ⟨fun h ↦ funext fun p ↦ h p p.isLt, fun h p _ ↦ congr_fun h p⟩ rfl rfl
 
 /-- The linear map on coordinate arrays induced by `TTOperator.idOp` is the identity. -/
 @[simp, grind =] theorem toLinearMap_idOp [CommSemiring R] :
@@ -486,15 +498,15 @@ section Modes
 variable (n₁ : Fin d₁ → ℕ) (n₂ : Fin d₂ → ℕ)
 /-- Concatenation of mode-dimension profiles `n₁ : Fin d₁ → ℕ` and `n₂ : Fin d₂ → ℕ`. -/
 def appendMode (p : Fin (d₁ + d₂)) : ℕ :=
-  if h : p.1 < d₁ then n₁ ⟨p.1, h⟩ else n₂ ⟨p.1 - d₁, by omega⟩
+  if h : p.val < d₁ then n₁ ⟨p.val, h⟩ else n₂ ⟨p.val - d₁, by omega⟩
 
 /-- Definitional expansion of `TensorTrain.appendMode`. -/
 theorem appendMode_def (p : Fin (d₁ + d₂)) :
-    appendMode n₁ n₂ p = if h : p.1 < d₁ then n₁ ⟨p.1, h⟩ else n₂ ⟨p.1 - d₁, by omega⟩ := rfl
+    appendMode n₁ n₂ p = if h : p.val < d₁ then n₁ ⟨p.val, h⟩ else n₂ ⟨p.val - d₁, by omega⟩ := rfl
 
 /-- Left-block evaluation of `TensorTrain.appendMode` at `Fin.castAdd d₂ p`. -/
 @[simp, grind =] theorem appendMode_castAdd (p : Fin d₁) :
-    appendMode n₁ n₂ (Fin.castAdd d₂ p) = n₁ p := dite_eq_left p.2
+    appendMode n₁ n₂ (Fin.castAdd d₂ p) = n₁ p := dite_eq_left p.isLt
 
 /-- Right-block evaluation of `TensorTrain.appendMode` at `Fin.natAdd d₁ q`. -/
 @[simp, grind =] theorem appendMode_natAdd (q : Fin d₂) :
@@ -506,17 +518,20 @@ def splitModeEquiv : ((p : Fin (d₁ + d₂)) → Fin (appendMode n₁ n₂ p)) 
     ((p : Fin d₁) → Fin (n₁ p)) × ((q : Fin d₂) → Fin (n₂ q)) where
   toFun s := (fun p ↦ Fin.cast (appendMode_castAdd n₁ n₂ p) (s (Fin.castAdd d₂ p)),
     fun q ↦ Fin.cast (appendMode_natAdd n₁ n₂ q) (s (Fin.natAdd d₁ q)))
-  invFun uv p := if h : p.1 < d₁ then Fin.cast (by simp [appendMode, h]) (uv.1 ⟨p.1, h⟩)
-    else Fin.cast (by simp [appendMode, h]) (uv.2 ⟨p.1 - d₁, by omega⟩)
+  invFun uv p := if h : p.val < d₁ then Fin.cast (by simp [appendMode, h]) (uv.1 ⟨p.val, h⟩)
+    else Fin.cast (by simp [appendMode, h]) (uv.2 ⟨p.val - d₁, by omega⟩)
   left_inv s := funext fun p ↦ by
-    have hs : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s a).1 = (s b).1 := fun h ↦ by cases h; rfl
-    by_cases h : p.1 < d₁ <;> simp only [h, ↓reduceDIte]
+    have hs : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s a).val = (s b).val :=
+      fun h ↦ by cases h; rfl
+    by_cases h : p.val < d₁ <;> simp only [h, ↓reduceDIte]
     · exact Fin.ext (by simp only [Fin.val_cast]; exact hs (Fin.ext rfl))
     · exact Fin.ext (by simp only [Fin.val_cast]; exact hs (Fin.ext (by simp; omega)))
-  right_inv := fun ⟨_, v⟩ ↦ Prod.ext (funext fun p ↦ Fin.ext (by simp [p.2])) <| funext fun q ↦ by
-    have hv : ∀ {a b : Fin d₂} (_ : a = b), (v a).1 = (v b).1 := fun h ↦ by cases h; rfl
-    have hnot : ¬ ((Fin.natAdd d₁ q).1 < d₁) := by simp
-    exact Fin.ext (by simp only [Fin.val_cast, hnot, ↓reduceDIte]; exact hv (Fin.ext (by simp)))
+  right_inv := fun ⟨_, v⟩ ↦
+    Prod.ext (funext fun p ↦ Fin.ext (by simp [p.isLt])) <| funext fun q ↦ by
+      have hv : ∀ {a b : Fin d₂} (_ : a = b), (v a).val = (v b).val :=
+        fun h ↦ by cases h; rfl
+      have hnot : ¬ ((Fin.natAdd d₁ q).val < d₁) := by simp
+      exact Fin.ext (by simp only [Fin.val_cast, hnot, ↓reduceDIte]; exact hv (Fin.ext (by simp)))
 
 /-- Left component of `TensorTrain.splitModeEquiv`. -/
 @[simp, grind =] theorem splitModeEquiv_apply_fst
@@ -531,16 +546,16 @@ def splitModeEquiv : ((p : Fin (d₁ + d₂)) → Fin (appendMode n₁ n₂ p)) 
 end Modes
 /-- Bond-rank profile concatenating `r₁` and `r₂` across interface bond `k = d₁`. -/
 def appendRank (r₁ : Fin (d₁ + 1) → ℕ) (r₂ : Fin (d₂ + 1) → ℕ) (k : Fin (d₁ + d₂ + 1)) : ℕ :=
-  if h : k.1 ≤ d₁ then r₁ ⟨k.1, Nat.lt_succ_of_le h⟩ else r₂ ⟨k.1 - d₁, by omega⟩
+  if h : k.val ≤ d₁ then r₁ ⟨k.val, Nat.lt_succ_of_le h⟩ else r₂ ⟨k.val - d₁, by omega⟩
 
 /-- Definitional expansion of `TensorTrain.appendRank`. -/
 theorem appendRank_def (r₁ : Fin (d₁ + 1) → ℕ) (r₂ : Fin (d₂ + 1) → ℕ) (k : Fin (d₁ + d₂ + 1)) :
     appendRank r₁ r₂ k =
-      if h : k.1 ≤ d₁ then r₁ ⟨k.1, Nat.lt_succ_of_le h⟩ else r₂ ⟨k.1 - d₁, by omega⟩ := rfl
+      if h : k.val ≤ d₁ then r₁ ⟨k.val, Nat.lt_succ_of_le h⟩ else r₂ ⟨k.val - d₁, by omega⟩ := rfl
 
 private lemma appendRank_of_le {r₁ : Fin (d₁ + 1) → ℕ} {r₂ : Fin (d₂ + 1) → ℕ}
-    {k : Fin (d₁ + d₂ + 1)} (hk : k.1 ≤ d₁) :
-    appendRank r₁ r₂ k = r₁ ⟨k.1, Nat.lt_succ_of_le hk⟩ := dite_eq_left hk
+    {k : Fin (d₁ + d₂ + 1)} (hk : k.val ≤ d₁) :
+    appendRank r₁ r₂ k = r₁ ⟨k.val, Nat.lt_succ_of_le hk⟩ := dite_eq_left hk
 
 private lemma appendRank_add {r₁ : Fin (d₁ + 1) → ℕ} {r₂ : Fin (d₂ + 1) → ℕ}
     (hr1 : r₁ (Fin.last d₁) = 1) (hr2 : r₂ 0 = 1) (j : ℕ) (hj : j ≤ d₂) :
@@ -550,18 +565,18 @@ private lemma appendRank_add {r₁ : Fin (d₁ + 1) → ℕ} {r₂ : Fin (d₂ +
   · have hnot : ¬ (d₁ + j ≤ d₁) := by omega
     rw [appendRank_def, dite_eq_right hnot]; exact congr_arg r₂ (Fin.ext (by dsimp; omega))
 
-/-- Left bond of `appendRank` on the right block `¬ p.1 < d₁` across unit interface ranks. -/
+/-- Left bond of `appendRank` on the right block `¬ p.val < d₁` across unit interface ranks. -/
 theorem appendRank_castSucc {r₁ : Fin (d₁ + 1) → ℕ} {r₂ : Fin (d₂ + 1) → ℕ}
-    (hr1 : r₁ (Fin.last d₁) = 1) (hr2 : r₂ 0 = 1) {p : Fin (d₁ + d₂)} (hp : ¬ p.1 < d₁) :
-    appendRank r₁ r₂ p.castSucc = r₂ (⟨p.1 - d₁, by omega⟩ : Fin d₂).castSucc := by
-  rw [show p.castSucc = ⟨d₁ + (p.1 - d₁), by omega⟩ from Fin.ext (by simp; omega)]
-  exact appendRank_add hr1 hr2 (p.1 - d₁) (by omega)
+    (hr1 : r₁ (Fin.last d₁) = 1) (hr2 : r₂ 0 = 1) {p : Fin (d₁ + d₂)} (hp : ¬ p.val < d₁) :
+    appendRank r₁ r₂ p.castSucc = r₂ (⟨p.val - d₁, by omega⟩ : Fin d₂).castSucc := by
+  rw [show p.castSucc = ⟨d₁ + (p.val - d₁), by omega⟩ from Fin.ext (by simp; omega)]
+  exact appendRank_add hr1 hr2 (p.val - d₁) (by omega)
 
-/-- Right bond of `appendRank` on the right block `¬ p.1 < d₁`. -/
+/-- Right bond of `appendRank` on the right block `¬ p.val < d₁`. -/
 theorem appendRank_succ {r₁ : Fin (d₁ + 1) → ℕ} {r₂ : Fin (d₂ + 1) → ℕ}
-    {p : Fin (d₁ + d₂)} (hp : ¬ p.1 < d₁) :
-    appendRank r₁ r₂ p.succ = r₂ (⟨p.1 - d₁, by omega⟩ : Fin d₂).succ := by
-  have hnot : ¬ (p.succ.1 ≤ d₁) := by simp; omega
+    {p : Fin (d₁ + d₂)} (hp : ¬ p.val < d₁) :
+    appendRank r₁ r₂ p.succ = r₂ (⟨p.val - d₁, by omega⟩ : Fin d₂).succ := by
+  have hnot : ¬ (p.succ.val ≤ d₁) := by simp; omega
   rw [appendRank_def, dite_eq_right hnot]; exact congr_arg r₂ (Fin.ext (by simp; omega))
 
 /-- Left boundary `NeZero` instance for `TensorTrain.appendRank`. -/
@@ -576,7 +591,7 @@ instance instNeZeroAppendRankLast (r₁ : Fin (d₁ + 1) → ℕ) (r₂ : Fin (d
   refine ⟨?_⟩; rw [appendRank_def]; split_ifs with h
   · obtain rfl : d₂ = 0 := by dsimp [Fin.last] at h; omega
     exact NeZero.ne (r₁ (Fin.last d₁))
-  · rw [show (⟨(Fin.last (d₁ + d₂)).1 - d₁, by omega⟩ : Fin (d₂ + 1)) = Fin.last d₂ from
+  · rw [show (⟨(Fin.last (d₁ + d₂)).val - d₁, by omega⟩ : Fin (d₂ + 1)) = Fin.last d₂ from
       Fin.ext (by simp)]; exact NeZero.ne (r₂ (Fin.last d₂))
 
 /-- Upper bound `appendRank r₁ r₂ k ≤ max R₁ R₂` from componentwise rank bounds. -/
@@ -593,10 +608,10 @@ def TTDecomposition.append {n₁ : Fin d₁ → ℕ} {n₂ : Fin d₂ → ℕ}
     (T₁ : TTDecomposition d₁ n₁ r₁ R) (T₂ : TTDecomposition d₂ n₂ r₂ R)
     (hr1 : r₁ (Fin.last d₁) = 1) (hr2 : r₂ 0 = 1) :
     TTDecomposition (d₁ + d₂) (appendMode n₁ n₂) (appendRank r₁ r₂) R where
-  cores p α s β := if hp : p.1 < d₁ then
-      T₁.cores ⟨p.1, hp⟩ (Fin.cast (by simp [appendRank, hp.le]) α)
+  cores p α s β := if hp : p.val < d₁ then
+      T₁.cores ⟨p.val, hp⟩ (Fin.cast (by simp [appendRank, hp.le]) α)
         (Fin.cast (by simp [appendMode, hp]) s) (Fin.cast (by simp [appendRank, hp]) β)
-    else T₂.cores ⟨p.1 - d₁, by omega⟩ (Fin.cast (appendRank_castSucc hr1 hr2 hp) α)
+    else T₂.cores ⟨p.val - d₁, by omega⟩ (Fin.cast (appendRank_castSucc hr1 hr2 hp) α)
       (Fin.cast (by simp [appendMode, hp]) s) (Fin.cast (appendRank_succ hp) β)
 
 /-- Multiplicative evaluation of spatially concatenated TT decompositions. -/
@@ -637,7 +652,7 @@ theorem TTDecomposition.eval_append {n₁ : Fin d₁ → ℕ} {n₂ : Fin d₂ �
       intro β; have hr1' : r₁ ⟨d₁, Nat.lt_succ_of_le le_rfl⟩ = 1 := hr1
       have hd1_eq := (appendRank_of_le (r₁ := r₁) (r₂ := r₂)
         (k := ⟨d₁, Nat.lt_succ_of_le (Nat.le_add_right d₁ d₂)⟩) le_rfl).trans hr1'
-      have hβ0 : β.1 = 0 := by have := β.2; dsimp at this ⊢; omega
+      have hβ0 : β.val = 0 := by have := β.isLt; dsimp at this ⊢; omega
       have h0eq : (⟨0, NeZero.pos (r₂ 0)⟩ : Fin (r₂ ⟨0, Nat.lt_succ_of_le hj⟩)) =
           Fin.cast (appendRank_add hr1 hr2 0 hj) β := Fin.ext hβ0.symm
       rw [TTDecomposition.prefixMat_zero, Matrix.one_apply, ite_eq_left h0eq, mul_one]
@@ -658,7 +673,7 @@ theorem TTDecomposition.eval_append {n₁ : Fin d₁ → ℕ} {n₂ : Fin d₂ �
       rw [TTDecomposition.slice_apply, TTDecomposition.slice_apply]
       have hnot : ¬ (d₁ + j < d₁) := by omega
       dsimp only [T, TTDecomposition.append]; rw [dite_eq_right hnot, splitModeEquiv_apply_snd]
-      have hs_val : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s a).1 = (s b).1 :=
+      have hs_val : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s a).val = (s b).val :=
         fun h ↦ by cases h; rfl
       refine tt_cores_congr T₂ (show (⟨(d₁ + j) - d₁, _⟩ : Fin d₂) = ⟨j, hj⟩ from
         Fin.ext (by dsimp; omega)) rfl ?_ rfl
@@ -673,11 +688,11 @@ def TTOperator.append {m₁ n₁ : Fin d₁ → ℕ} {m₂ n₂ : Fin d₂ → �
     (W₁ : TTOperator d₁ m₁ n₁ b₁ R) (W₂ : TTOperator d₂ m₂ n₂ b₂ R)
     (hb1 : b₁ (Fin.last d₁) = 1) (hb2 : b₂ 0 = 1) :
     TTOperator (d₁ + d₂) (appendMode m₁ m₂) (appendMode n₁ n₂) (appendRank b₁ b₂) R where
-  cores p α s s' β := if hp : p.1 < d₁ then
-      W₁.cores ⟨p.1, hp⟩ (Fin.cast (by simp [appendRank, hp.le]) α)
+  cores p α s s' β := if hp : p.val < d₁ then
+      W₁.cores ⟨p.val, hp⟩ (Fin.cast (by simp [appendRank, hp.le]) α)
         (Fin.cast (by simp [appendMode, hp]) s) (Fin.cast (by simp [appendMode, hp]) s')
         (Fin.cast (by simp [appendRank, hp]) β)
-    else W₂.cores ⟨p.1 - d₁, by omega⟩ (Fin.cast (appendRank_castSucc hb1 hb2 hp) α)
+    else W₂.cores ⟨p.val - d₁, by omega⟩ (Fin.cast (appendRank_castSucc hb1 hb2 hp) α)
       (Fin.cast (by simp [appendMode, hp]) s) (Fin.cast (by simp [appendMode, hp]) s')
       (Fin.cast (appendRank_succ hp) β)
 
@@ -691,7 +706,8 @@ theorem TTOperator.eval_append {m₁ n₁ : Fin d₁ → ℕ} {m₂ n₂ : Fin d
     (s' : (p : Fin (d₁ + d₂)) → Fin (appendMode n₁ n₂ p)) : (W₁.append W₂ hb1 hb2).eval s s' =
       W₁.eval (splitModeEquiv m₁ m₂ s).1 (splitModeEquiv n₁ n₂ s').1 *
         W₂.eval (splitModeEquiv m₁ m₂ s).2 (splitModeEquiv n₁ n₂ s').2 := by
-  have hs' : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s' a).1 = (s' b).1 := fun h ↦ by cases h; rfl
+  have hs' : ∀ {a b : Fin (d₁ + d₂)} (_ : a = b), (s' a).val = (s' b).val :=
+    fun h ↦ by cases h; rfl
   have hcol : TTOperator.colTT (W₁.append W₂ hb1 hb2) s' =
       (TTOperator.colTT W₁ (splitModeEquiv n₁ n₂ s').1).append
         (TTOperator.colTT W₂ (splitModeEquiv n₁ n₂ s').2) hb1 hb2 := by
@@ -699,10 +715,10 @@ theorem TTOperator.eval_append {m₁ n₁ : Fin d₁ → ℕ} {m₂ n₂ : Fin d
     split_ifs with hp
     · simp only [splitModeEquiv_apply_fst]; congr 2
     · simp only [splitModeEquiv_apply_snd]
-      have hp_eq : p = Fin.natAdd d₁ ⟨p.1 - d₁, by omega⟩ := Fin.ext (by simp; omega)
+      have hp_eq : p = Fin.natAdd d₁ ⟨p.val - d₁, by omega⟩ := Fin.ext (by simp; omega)
       have harg : Fin.cast (dite_eq_right hp) (s' p) =
-          Fin.cast (appendMode_natAdd n₁ n₂ ⟨p.1 - d₁, by omega⟩)
-            (s' (Fin.natAdd d₁ ⟨p.1 - d₁, by omega⟩)) :=
+          Fin.cast (appendMode_natAdd n₁ n₂ ⟨p.val - d₁, by omega⟩)
+            (s' (Fin.natAdd d₁ ⟨p.val - d₁, by omega⟩)) :=
         Fin.ext (by simp only [Fin.val_cast]; exact hs' hp_eq)
       rw [← harg]; congr 1
   rw [← TTOperator.eval_colTT, hcol, TTDecomposition.eval_append,
@@ -756,7 +772,7 @@ theorem isRightCanonicalAt_iff_coreRightMat (T : TTDecomposition d n r R) (p : F
 
 /-- Left block matrix `L_{\le k}` collecting row `0` of `T.prefixSubMat k hk`. -/
 def leftBlockMat [NeZero (r 0)] (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) :
-    Matrix ((q : {q : Fin d // q.1 < k}) → Fin (n q.1)) (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) R :=
+    Matrix ((q : {q : Fin d // q.val < k}) → Fin (n q.val)) (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) R :=
   Matrix.of fun u α ↦ T.prefixSubMat k hk u ⟨0, NeZero.pos (r 0)⟩ α
 
 /-- Definitional expansion of `TensorTrain.TTDecomposition.leftBlockMat`. -/
@@ -765,13 +781,13 @@ theorem leftBlockMat_def [NeZero (r 0)] (T : TTDecomposition d n r R) (k : ℕ) 
 
 /-- Entrywise evaluation of `TensorTrain.TTDecomposition.leftBlockMat`. -/
 @[simp, grind =] theorem leftBlockMat_apply [NeZero (r 0)] (T : TTDecomposition d n r R) (k : ℕ)
-    (hk : k ≤ d) (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1))
+    (hk : k ≤ d) (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val))
     (α : Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) :
     T.leftBlockMat k hk u α = T.prefixSubMat k hk u ⟨0, NeZero.pos (r 0)⟩ α := rfl
 
 /-- Right block matrix `R_{\ge k}` collecting column `0` of `T.suffixSubMat k hk`. -/
 def rightBlockMat [NeZero (r (Fin.last d))] (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) :
-    Matrix (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) ((q : {q : Fin d // k ≤ q.1}) → Fin (n q.1)) R :=
+    Matrix (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) ((q : {q : Fin d // k ≤ q.val}) → Fin (n q.val)) R :=
   Matrix.of fun α v ↦ T.suffixSubMat k hk v α ⟨0, NeZero.pos (r (Fin.last d))⟩
 
 /-- Definitional expansion of `TensorTrain.TTDecomposition.rightBlockMat`. -/
@@ -782,7 +798,7 @@ theorem rightBlockMat_def [NeZero (r (Fin.last d))] (T : TTDecomposition d n r R
 /-- Entrywise evaluation of `TensorTrain.TTDecomposition.rightBlockMat`. -/
 @[simp, grind =] theorem rightBlockMat_apply [NeZero (r (Fin.last d))] (T : TTDecomposition d n r R)
     (k : ℕ) (hk : k ≤ d) (α : Fin (r ⟨k, Nat.lt_succ_of_le hk⟩))
-    (v : (q : {q : Fin d // k ≤ q.1}) → Fin (n q.1)) :
+    (v : (q : {q : Fin d // k ≤ q.val}) → Fin (n q.val)) :
     T.rightBlockMat k hk α v = T.suffixSubMat k hk v α ⟨0, NeZero.pos (r (Fin.last d))⟩ := rfl
 
 /-- Unfolding factorization `prefixUnfolding T.eval k = T.leftBlockMat k hk * T.rightBlockMat k hk`.
@@ -793,23 +809,23 @@ theorem prefixUnfolding_eval_eq_leftBlockMat_mul_rightBlockMat [NeZero (r 0)]
   ext u v; rw [prefixUnfolding_apply, T.eval_eq_prefixMat_mul_suffixMat k hk,
     ← T.prefixSubMat_eq_prefixMat k hk, ← T.suffixSubMat_eq_suffixMat k hk,
     Matrix.mul_apply, Matrix.mul_apply]
-  have hu : (fun q : {q : Fin d // q.1 < k} ↦ spliceIdx k u v q.1) = u :=
-    funext fun q ↦ spliceIdx_of_lt u v q.2
-  have hv : (fun q : {q : Fin d // k ≤ q.1} ↦ spliceIdx k u v q.1) = v :=
-    funext fun q ↦ spliceIdx_of_ge u v q.2
+  have hu : (fun q : {q : Fin d // q.val < k} ↦ spliceIdx k u v q.val) = u :=
+    funext fun q ↦ spliceIdx_of_lt u v q.property
+  have hv : (fun q : {q : Fin d // k ≤ q.val} ↦ spliceIdx k u v q.val) = v :=
+    funext fun q ↦ spliceIdx_of_ge u v q.property
   rw [hu, hv]; rfl
 end Semiring
 /-- Column orthonormality `(T.leftBlockMat k hk)ᵀ * T.leftBlockMat k hk = 1` when `r 0 = 1` and
 every prefix core `p < k` is left-canonical. -/
 theorem transpose_leftBlockMat_mul_self [CommSemiring R] [NeZero (r 0)]
     (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) (hr0 : r 0 = 1)
-    (hcanon : ∀ p : Fin d, p.1 < k → T.IsLeftCanonicalAt p) :
+    (hcanon : ∀ p : Fin d, p.val < k → T.IsLeftCanonicalAt p) :
     (T.leftBlockMat k hk)ᵀ * T.leftBlockMat k hk = 1 := by
-  have hgram : ∀ (j : ℕ) (hj : j ≤ d), j ≤ k → ∑ u : (q : {q : Fin d // q.1 < j}) → Fin (n q.1),
+  have hgram : ∀ (j : ℕ) (hj : j ≤ d), j ≤ k → ∑ u : (q : {q : Fin d // q.val < j}) → Fin (n q.val),
       (T.prefixSubMat j hj u)ᵀ * T.prefixSubMat j hj u = 1 := by
     intro j hj hjk; induction j with
     | zero =>
-      have : IsEmpty {q : Fin d // q.1 < 0} := ⟨fun q ↦ Nat.not_lt_zero _ q.2⟩
+      have : IsEmpty {q : Fin d // q.val < 0} := ⟨fun q ↦ Nat.not_lt_zero _ q.property⟩
       rw [Fintype.sum_unique, prefixSubMat, Matrix.transpose_one, Matrix.mul_one]
     | succ j ih =>
       rw [← (prefixStepIdxEquiv hj).sum_comp]; simp only [Fintype.sum_prod_type]
@@ -831,13 +847,15 @@ theorem transpose_leftBlockMat_mul_self [CommSemiring R] [NeZero (r 0)]
 `r (Fin.last d) = 1` and every suffix core `p ≥ k` is right-canonical. -/
 theorem rightBlockMat_mul_transpose_self [CommSemiring R] [NeZero (r (Fin.last d))]
     (T : TTDecomposition d n r R) (k : ℕ) (hk : k ≤ d) (hrd : r (Fin.last d) = 1)
-    (hcanon : ∀ p : Fin d, k ≤ p.1 → T.IsRightCanonicalAt p) :
+    (hcanon : ∀ p : Fin d, k ≤ p.val → T.IsRightCanonicalAt p) :
     T.rightBlockMat k hk * (T.rightBlockMat k hk)ᵀ = 1 := by
-  have hgram : ∀ (j : ℕ) (hj : j ≤ d), k ≤ j → ∑ v : (q : {q : Fin d // j ≤ q.1}) → Fin (n q.1),
+  have hgram : ∀ (j : ℕ) (hj : j ≤ d), k ≤ j → ∑ v : (q : {q : Fin d // j ≤ q.val}) → Fin (n q.val),
       T.suffixSubMat j hj v * (T.suffixSubMat j hj v)ᵀ = 1 := by
-    refine suffix_induction (fun j hj ↦ k ≤ j → ∑ v : (q : {q : Fin d // j ≤ q.1}) → Fin (n q.1),
-        T.suffixSubMat j hj v * (T.suffixSubMat j hj v)ᵀ = 1) (fun _ ↦ ?_) (fun j hlt ih hkj ↦ ?_)
-    · have : IsEmpty {q : Fin d // d ≤ q.1} := ⟨fun q ↦ Nat.not_lt_of_ge q.2 q.1.2⟩
+    refine suffix_induction (fun j hj ↦ k ≤ j →
+        ∑ v : (q : {q : Fin d // j ≤ q.val}) → Fin (n q.val),
+          T.suffixSubMat j hj v * (T.suffixSubMat j hj v)ᵀ = 1)
+      (fun _ ↦ ?_) (fun j hlt ih hkj ↦ ?_)
+    · have : IsEmpty {q : Fin d // d ≤ q.val} := ⟨fun q ↦ Nat.not_lt_of_ge q.property q.val.isLt⟩
       have hlast : T.suffixSubMat d le_rfl default = 1 := by
         rw [suffixSubMat, dite_eq_right (Nat.lt_irrefl d)]; ext α β
         simp [Matrix.one_apply, Fin.ext_iff]

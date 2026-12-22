@@ -30,6 +30,12 @@ $L^2$ Itô processes on `TauCeti` and
   spatial $C^2$ Itô formula over any $\mathcal{F}_s$-measurable event $A$ (and over $\Omega$).
 * `ProbabilityTheory.setIntegral_ito_spaceTime` and `ProbabilityTheory.integral_ito_spaceTime`:
   space-time Itô formula on $[s, t] \times \mathbb{R}$ over $A \in \mathcal{F}_s$ (and $\Omega$).
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,8 +98,8 @@ private lemma timeMeasure_restrict_Ico_eq_Ioc {T u v : ℝ≥0} :
 
 private lemma bi_memLp_tm {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
     (hH : BrownianIntegrable ℱ P H) (T : ℝ≥0) :
-    MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) := by
-  simpa only [NNReal.comap_volume_restrict_Ioc, timeMeasure_def] using hH.memLp T
+    MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
+  hH.memLp_timeMeasure T
 
 private lemma ae_ii_of_tm {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
     (hN : ∀ N : ℕ, ∀ᵐ ω ∂P, Integrable (fun r : ℝ≥0 ↦ H r ω) (timeMeasure N)) :
@@ -231,7 +237,7 @@ private lemma prod_restrict_biUnion_eq {P : Measure Ω} [IsFiniteMeasure P] {t :
     (hU : S = ⋃ j ∈ Finset.range n, T j) (hTm : ∀ j, MeasurableSet (T j))
     (hdisj : Set.PairwiseDisjoint (Finset.range n : Set ℕ) T) :
     ((timeMeasure t).restrict S).prod (P.restrict A) = Measure.sum fun j : {j // j ∈ Finset.range n}
-      ↦ ((timeMeasure t).restrict (T j.1)).prod (P.restrict A) := by
+      ↦ ((timeMeasure t).restrict (T j.val)).prod (P.restrict A) := by
   rw [hU, Measure.restrict_biUnion_finset hdisj hTm]; exact Measure.prod_sum_left _ _
 
 private lemma integrable_Ft_Fx_Fxx {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsFiniteMeasure P]
@@ -475,7 +481,7 @@ private lemma setIntegral_ito_const_step {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ
     dsimp only [dom]
     rw [hadd1, hadd2, hadd3, integral_const, probReal_univ, one_smul, integral_const_mul,
       integral_const_mul, integral_const_mul, hW.toIsPreBrownianReal.integral_sq_sub_of_le hab,
-      hW.toIsPreBrownianReal.integral_pow_four_sub_of_le hab]; ring
+      hW.toIsPreBrownianReal.integral_pow_four_sub a b]; ring
   exact abs_integral_le_integral_abs.trans
     ((setIntegral_le_integral hrem_i.abs (.of_forall fun _ ↦ abs_nonneg _)).trans
       ((integral_mono_ae hrem_i.abs (((hi0.add hi2).add hi4).add hiD) hdom_ae).trans_eq hdom_eval))
@@ -556,7 +562,7 @@ private lemma setIntegral_ito_const_coeff {ℱ : Filtration ℝ≥0 mΩ} {W : �
       ∫ ω in A, Fx (g N (j + 1) : ℝ) (Y (g N j) ω + ξ ω * (W (g N (j + 1)) ω - W (g N j) ω)) *
         (∫ z in (g N j : ℝ)..(g N (j + 1) : ℝ), μ z.toNNReal ω) ∂P
     have hμ_sum : μ_uv = Measure.sum fun j : {j // j ∈ Finset.range (N + 1)} ↦
-        ((timeMeasure t).restrict (Ico (g N j.1) (g N (j.1 + 1)))).prod (P.restrict A) :=
+        ((timeMeasure t).restrict (Ico (g N j.val) (g N (j.val + 1)))).prod (P.restrict A) :=
       prod_restrict_biUnion_eq (T := fun j ↦ Ico (g N j) (g N (j + 1))) (by
         ext r; simp only [Set.mem_Ico, mem_iUnion, Finset.mem_range]; constructor
         · intro ⟨hru, hrv⟩
@@ -641,12 +647,12 @@ private lemma setIntegral_ito_const_coeff {ℱ : Filtration ℝ≥0 mΩ} {W : �
         integral_timeMeasure_restrict_Ioc (hg_mono N (Nat.le_succ j))
           ((hg_le_v N (Nat.succ_le_of_lt hjN)).trans hvt)]
     have hSi : Integrable (S N) μ_uv := by
-      rw [hμ_sum]; exact integrable_sum_measure (fun j ↦ (hpiece j.1 j.2).1)
+      rw [hμ_sum]; exact integrable_sum_measure (fun j ↦ (hpiece j.val j.property).1)
         (hasSum_fintype _).summable
     refine ⟨hSi, ?_⟩
     conv_lhs => rw [hμ_sum]
     rw [integral_sum_measure (by rwa [← hμ_sum]), tsum_fintype, Finset.univ_eq_attach,
-      Finset.sum_congr rfl fun j _ ↦ (hpiece j.1 j.2).2]
+      Finset.sum_congr rfl fun j _ ↦ (hpiece j.val j.property).2]
     exact Finset.sum_attach (Finset.range (N + 1)) term
   have hS_tendsto : Tendsto (fun N ↦ ∫ p, S N p ∂μ_uv) atTop (𝓝 (∫ p, T_int p ∂μ_uv)) := by
     refine tendsto_integral_of_dominated_convergence M_dom
@@ -1048,7 +1054,7 @@ private lemma setIntegral_ito_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 �
         exact (ih (by simp [hd.trans (Nat.le_succ _)])).trans
           (simpleGains_piecewise_const W (hτ m) (ha m) (hb m) hst d hd).2.1
     have hμ_sum : μ_st = Measure.sum fun k : {k // k ∈ Finset.range (n m + 1)} ↦
-        ((timeMeasure t).restrict (Ioc (v k.1) (v (k.1 + 1)))).prod (P.restrict A) :=
+        ((timeMeasure t).restrict (Ioc (v k.val) (v (k.val + 1)))).prod (P.restrict A) :=
       prod_restrict_biUnion_eq (T := fun k ↦ Ioc (v k) (v (k + 1))) (by
         ext r; simp only [Set.mem_Ioc, mem_iUnion, Finset.mem_range]; constructor
         · intro ⟨hsr, hrt⟩; classical
@@ -1091,8 +1097,7 @@ private lemma setIntegral_ito_core {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 �
           ((timeMeasure u).prod P)).toReal ^ 2 := fun m ↦
         ((properties_of_isItoIntegral_brownianIntegrable hX.isFilteredPreBrownian hX.ae_continuous_W
           (bi_sub (hK_bi m) hX.brownianIntegrable_diff)
-          (isItoIntegral_sub_of_brownianIntegrable hX.isFilteredPreBrownian hX.ae_continuous_W
-            (hK_bi m) hX.brownianIntegrable_diff (hG_ito m) hI)).2.2.1 u).trans
+          ((hG_ito m).sub hI)).2.2.1 u).trans
           (integral_sq_eq_eLpNorm_toReal_sq ((bi_memLp_tm (hK_bi m) u).sub
             (bi_memLp_tm hX.brownianIntegrable_diff u)))
       simp_rw [h1]

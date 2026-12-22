@@ -11,6 +11,11 @@ two-layer block matrix calculus (`Digraph.twoLayerBlock`), and Duval's doubling 
 (`Digraph.doublingDigraph`), which produces proper directed strongly regular graphs (DSRGs) with
 parameters `(8 * q + 6, 4 * q + 2, 2 * q + 1, 2 * q, 2 * q + 1)` from doubly regular tournaments
 of parameter `q`.
+
+## References
+
+* Štefan Gyürki, *An infinite family of intransitive directed strongly regular graphs with rank
+  6 Weisfeiler--Leman closure*, arXiv:2609.25282 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

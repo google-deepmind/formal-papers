@@ -62,6 +62,11 @@ directly over `PMF`:
   `mdpPrefixPMF` and total-cost equivalence for Markov reduction.
 - `PaperLib.ProbabilityTheory.exists_isFiniteHorizonGreedy_fin_two`,
   `PaperLib.ProbabilityTheory.exists_suboptimal_historyPolicy_fin_two`: `Fin 2` witnesses.
+
+## References
+
+* Jalal Arabneydi, Aditya Mahajan, *Team Optimal Control of Coupled Major-Minor Subsystems with
+  Mean-Field Sharing*, arXiv:2012.02401 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ section Policies
 /-- History-dependent deterministic policy over horizon $T$: at stage $t$, maps the state
 history $h \in S^{t + 1}$ to an action in $A$. -/
 abbrev HistoryPolicy (S A : Type*) (T : ℕ) : Type _ :=
-  (t : Fin T) → (Fin (t.1 + 1) → S) → A
+  (t : Fin T) → (Fin (t.val + 1) → S) → A
 
 /-- Markov deterministic policy over horizon $T$: at stage $t$, maps the current state $s \in S$
 to an action in $A$. -/
@@ -89,17 +94,17 @@ abbrev MarkovPolicy (S A : Type*) (T : ℕ) : Type _ :=
 state $h(\mathrm{last}(t))$. -/
 def MarkovPolicy.toHistoryPolicy {S A : Type*} {T : ℕ} (π : MarkovPolicy S A T) :
     HistoryPolicy S A T :=
-  fun t h ↦ π t (h (Fin.last t.1))
+  fun t h ↦ π t (h (Fin.last t.val))
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.MarkovPolicy.toHistoryPolicy`. -/
 lemma MarkovPolicy.toHistoryPolicy_def {S A : Type*} {T : ℕ} (π : MarkovPolicy S A T) :
-    π.toHistoryPolicy = fun t h ↦ π t (h (Fin.last t.1)) := by rfl
+    π.toHistoryPolicy = fun t h ↦ π t (h (Fin.last t.val)) := by rfl
 
 /-- Evaluation formula for `PaperLib.ProbabilityTheory.MarkovPolicy.toHistoryPolicy`. -/
 @[simp, grind =]
 lemma MarkovPolicy.toHistoryPolicy_apply {S A : Type*} {T : ℕ} (π : MarkovPolicy S A T)
-    (t : Fin T) (h : Fin (t.1 + 1) → S) :
-    π.toHistoryPolicy t h = π t (h (Fin.last t.1)) := by rfl
+    (t : Fin T) (h : Fin (t.val + 1) → S) :
+    π.toHistoryPolicy t h = π t (h (Fin.last t.val)) := by rfl
 
 end Policies
 
@@ -114,7 +119,7 @@ variable {S A : Type*} {T : ℕ} (μ₀ : PMF S) (P : Fin T → S → A → PMF 
 
 /-- Probability mass function on state prefixes $S^{t + 1}$ at stage $t < T$ induced by initial
 distribution $\mu_0$, controlled kernel $P$, and history-dependent policy $\psi$. -/
-def mdpPrefixPMF (t : Fin T) : PMF (Fin (t.1 + 1) → S) :=
+def mdpPrefixPMF (t : Fin T) : PMF (Fin (t.val + 1) → S) :=
   Nat.rec
     (motive := fun n ↦ n < T → PMF (Fin (n + 1) → S))
     (fun _ ↦ μ₀.map (fun s₀ _ ↦ s₀))
@@ -122,7 +127,7 @@ def mdpPrefixPMF (t : Fin T) : PMF (Fin (t.1 + 1) → S) :=
       let hk0 : k < T := Nat.lt_of_succ_lt hk
       (ih hk0).bind fun h ↦
         (P ⟨k, hk0⟩ (h (Fin.last k)) (ψ ⟨k, hk0⟩ h)).map (Fin.snoc h))
-    t.1 t.isLt
+    t.val t.isLt
 
 /-- Base formula for `mdpPrefixPMF` at stage $0$. -/
 lemma mdpPrefixPMF_zero [NeZero T] :
@@ -221,11 +226,11 @@ private lemma map_castLE_mdpPrefixPMF :
 /-- Projecting `mdpPathPMF` onto the first $t + 1$ coordinates via `Fin.castLE` recovers
 `mdpPrefixPMF` at stage $t$. -/
 lemma map_castLE_mdpPathPMF [NeZero T] (t : Fin T) :
-    (mdpPathPMF μ₀ P ψ).map (fun x (i : Fin (t.1 + 1)) ↦ x (Fin.castLE t.isLt i)) =
+    (mdpPathPMF μ₀ P ψ).map (fun x (i : Fin (t.val + 1)) ↦ x (Fin.castLE t.isLt i)) =
       mdpPrefixPMF μ₀ P ψ t := by
-  have hle : t.1 ≤ T - 1 := Nat.le_pred_of_lt t.isLt
+  have hle : t.val ≤ T - 1 := Nat.le_pred_of_lt t.isLt
   have hcomp :
-      (fun (x : Fin T → S) (i : Fin (t.1 + 1)) ↦ x (Fin.castLE t.isLt i)) ∘
+      (fun (x : Fin T → S) (i : Fin (t.val + 1)) ↦ x (Fin.castLE t.isLt i)) ∘
         (fun (h : Fin (T - 1 + 1) → S) (j : Fin T) ↦
           h (j.cast (Nat.sub_add_cancel (NeZero.pos T)).symm)) =
         fun h i ↦ h (Fin.castLE (Nat.succ_le_succ hle) i) := by
@@ -245,13 +250,13 @@ variable {S A : Type*} [Fintype S] {T : ℕ} (μ₀ : PMF S) (P : Fin T → S �
 /-- Expected stage-$t$ cost under initial distribution $\mu_0$, kernel $P$, and history policy
 $\psi$. -/
 def fhStageCost (t : Fin T) : ℝ :=
-  ∑ h : Fin (t.1 + 1) → S, (mdpPrefixPMF μ₀ P ψ t h).toReal * c t (h (Fin.last t.1)) (ψ t h)
+  ∑ h : Fin (t.val + 1) → S, (mdpPrefixPMF μ₀ P ψ t h).toReal * c t (h (Fin.last t.val)) (ψ t h)
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.fhStageCost`. -/
 lemma fhStageCost_def (t : Fin T) :
     fhStageCost μ₀ P c ψ t =
-      ∑ h : Fin (t.1 + 1) → S,
-        (mdpPrefixPMF μ₀ P ψ t h).toReal * c t (h (Fin.last t.1)) (ψ t h) := by
+      ∑ h : Fin (t.val + 1) → S,
+        (mdpPrefixPMF μ₀ P ψ t h).toReal * c t (h (Fin.last t.val)) (ψ t h) := by
   rfl
 
 /-- Total expected finite-horizon cost $\sum_{t=0}^{T-1} \mathbb{E}[c_t(X_t, \psi_t(H_t))]$. -/
@@ -277,10 +282,10 @@ theorem fhTotalCost_eq_path_sum [NeZero T] :
       fhStageCost μ₀ P c ψ t =
         ∑ x : Fin T → S, (mdpPathPMF μ₀ P ψ x).toReal *
           c t (x t) (ψ t fun i ↦ x (Fin.castLE t.isLt i)) := fun t ↦ by
-    let proj : (Fin T → S) → (Fin (t.1 + 1) → S) := fun x i ↦ x (Fin.castLE t.isLt i)
-    have hproj_last : ∀ x : Fin T → S, proj x (Fin.last t.1) = x t :=
+    let proj : (Fin T → S) → (Fin (t.val + 1) → S) := fun x i ↦ x (Fin.castLE t.isLt i)
+    have hproj_last : ∀ x : Fin T → S, proj x (Fin.last t.val) = x t :=
       fun x ↦ congr_arg x (Fin.ext rfl)
-    have hm : ∀ h : Fin (t.1 + 1) → S,
+    have hm : ∀ h : Fin (t.val + 1) → S,
         (mdpPrefixPMF μ₀ P ψ t h).toReal =
           ∑ x : Fin T → S, if h = proj x then (mdpPathPMF μ₀ P ψ x).toReal else 0 := fun h ↦ by
       rw [← map_castLE_mdpPathPMF μ₀ P ψ t, PMF.map_apply, tsum_fintype,
@@ -291,15 +296,15 @@ theorem fhTotalCost_eq_path_sum [NeZero T] :
       refine Finset.sum_congr rfl fun x _ ↦ ?_; split_ifs <;> simp
     rw [fhStageCost_def]; simp_rw [hm, Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    have hite : ∀ h : Fin (t.1 + 1) → S,
+    have hite : ∀ h : Fin (t.val + 1) → S,
         (if h = proj x then (mdpPathPMF μ₀ P ψ x).toReal else 0) *
-          c t (h (Fin.last t.1)) (ψ t h) =
+          c t (h (Fin.last t.val)) (ψ t h) =
           if h = proj x then
-            (mdpPathPMF μ₀ P ψ x).toReal * c t (h (Fin.last t.1)) (ψ t h)
+            (mdpPathPMF μ₀ P ψ x).toReal * c t (h (Fin.last t.val)) (ψ t h)
           else 0 := fun h ↦ by split_ifs <;> ring
     simp_rw [hite]
     rw [Finset.sum_ite_eq' Finset.univ (proj x)
-      (fun h ↦ (mdpPathPMF μ₀ P ψ x).toReal * c t (h (Fin.last t.1)) (ψ t h))]
+      (fun h ↦ (mdpPathPMF μ₀ P ψ x).toReal * c t (h (Fin.last t.val)) (ψ t h))]
     simp [proj, hproj_last x]
   rw [fhTotalCost_def]; simp_rw [hstage]; rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun x _ ↦ (Finset.mul_sum _ _ _).symm
@@ -562,7 +567,7 @@ marginal $\mu_0$, satisfying `Fin.init` consistency, and obeying the one-step co
 transition formula on nonzero-probability prefixes equals `mdpPrefixPMF μ₀ P ψ`. -/
 theorem mdpPrefixPMF_eq_of_cond {S A : Type*} {T : ℕ} (μ₀ : PMF S)
     (P : Fin T → S → A → PMF S) (ψ : HistoryPolicy S A T)
-    (ν : ∀ t : Fin T, PMF (Fin (t.1 + 1) → S))
+    (ν : ∀ t : Fin T, PMF (Fin (t.val + 1) → S))
     (hinit0 : ∀ h0 : 0 < T, (ν ⟨0, h0⟩).map (fun h ↦ h (Fin.last 0)) = μ₀)
     (hinit : ∀ {k : ℕ} (hk : k + 1 < T),
       (ν ⟨k + 1, hk⟩).map Fin.init = ν ⟨k, Nat.lt_of_succ_lt hk⟩)
@@ -596,15 +601,15 @@ theorem mdpPrefixPMF_eq_of_cond {S A : Type*} {T : ℕ} (μ₀ : PMF S)
             (Fin.snoc (α := fun _ ↦ S) h s')
           simp [Fin.init_snoc]
         rw [hinit hk, hzero] at hle
-        rw [le_zero_iff.mp hle, mdpPrefixPMF_snoc μ₀ P ψ hk h s', hmdp_zero, zero_mul]
+        rw [nonpos_iff_eq_zero.mp hle, mdpPrefixPMF_snoc μ₀ P ψ hk h s', hmdp_zero, zero_mul]
       · rw [hcond hk h hzero s', mdpPrefixPMF_snoc μ₀ P ψ hk h s', hprev]
-  exact funext fun t ↦ hstep t.1 t.isLt
+  exact funext fun t ↦ hstep t.val t.isLt
 
 /-- Exact equivalence characterization of `mdpPrefixPMF` via initial marginal, `Fin.init`
 consistency, and the one-step conditional transition formula on nonzero-probability prefixes. -/
 theorem mdpPrefixPMF_eq_iff_cond {S A : Type*} {T : ℕ} (μ₀ : PMF S)
     (P : Fin T → S → A → PMF S) (ψ : HistoryPolicy S A T)
-    (ν : ∀ t : Fin T, PMF (Fin (t.1 + 1) → S)) :
+    (ν : ∀ t : Fin T, PMF (Fin (t.val + 1) → S)) :
     ν = mdpPrefixPMF μ₀ P ψ ↔
       (∀ h0 : 0 < T, (ν ⟨0, h0⟩).map (fun h ↦ h (Fin.last 0)) = μ₀) ∧
         (∀ {k : ℕ} (hk : k + 1 < T),
@@ -628,7 +633,7 @@ marginal, `Fin.init` consistency, and conditional transition conditions of
 then `∑ t : Fin T, stageCost t = fhTotalCost μ₀ P c ψ`. -/
 theorem fhTotalCost_eq_of_cond_cost {S A : Type*} [Fintype S] {T : ℕ} (μ₀ : PMF S)
     (P : Fin T → S → A → PMF S) (c : Fin T → S → A → ℝ) (ψ : HistoryPolicy S A T)
-    (ν : ∀ t : Fin T, PMF (Fin (t.1 + 1) → S)) (stageCost : Fin T → ℝ)
+    (ν : ∀ t : Fin T, PMF (Fin (t.val + 1) → S)) (stageCost : Fin T → ℝ)
     (hinit0 : ∀ h0 : 0 < T, (ν ⟨0, h0⟩).map (fun h ↦ h (Fin.last 0)) = μ₀)
     (hinit : ∀ {k : ℕ} (hk : k + 1 < T),
       (ν ⟨k + 1, hk⟩).map Fin.init = ν ⟨k, Nat.lt_of_succ_lt hk⟩)
@@ -639,7 +644,7 @@ theorem fhTotalCost_eq_of_cond_cost {S A : Type*} [Fintype S] {T : ℕ} (μ₀ :
             P ⟨k, Nat.lt_of_succ_lt hk⟩ (h (Fin.last k)) (ψ ⟨k, Nat.lt_of_succ_lt hk⟩ h) s')
     (hcost : ∀ t : Fin T,
       stageCost t =
-        ∑ h : Fin (t.1 + 1) → S, (ν t h).toReal * c t (h (Fin.last t.1)) (ψ t h)) :
+        ∑ h : Fin (t.val + 1) → S, (ν t h).toReal * c t (h (Fin.last t.val)) (ψ t h)) :
     ∑ t : Fin T, stageCost t = fhTotalCost μ₀ P c ψ := by
   have hν : ν = mdpPrefixPMF μ₀ P ψ := mdpPrefixPMF_eq_of_cond μ₀ P ψ ν hinit0 hinit hcond
   rw [fhTotalCost_def]

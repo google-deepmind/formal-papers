@@ -8,6 +8,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Convex.Birkhoff
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 
 /-!
@@ -79,6 +80,11 @@ and convexity of all empirical lifts:
 - `MeasureTheory.exists_finTwo_empiricalMeasureP2_perm_witness`,
   `MeasureTheory.not_exists_bijOn_comp_eq_of_map_eq`,
   `MeasureTheory.not_exists_equiv_comp_eq_of_map_eq`.
+
+## References
+
+* P. Jameson Graber, *Remarks on potential mean field games*, arXiv:2405.15921 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,19 +416,19 @@ theorem wassersteinDist_sq_eq_iInf_norm_sq [PolishSpace E]
     dist μ ν ^ 2 =
       ⨅ p : {q : Lp E 2 P × Lp E 2 P //
         wassersteinLawOfLp P q.1 = μ ∧ wassersteinLawOfLp P q.2 = ν},
-        ‖p.1.1 - p.1.2‖ ^ 2 := by
+        ‖p.val.1 - p.val.2‖ ^ 2 := by
   obtain ⟨X, Y, hX, hY, hXY⟩ := exists_lp_eq_law_dist_sq P hU μ ν
   have hne : Nonempty {q : Lp E 2 P × Lp E 2 P //
       wassersteinLawOfLp P q.1 = μ ∧ wassersteinLawOfLp P q.2 = ν} := ⟨⟨(X, Y), hX, hY⟩⟩
   have hbdd : BddBelow (Set.range fun p : {q : Lp E 2 P × Lp E 2 P //
-      wassersteinLawOfLp P q.1 = μ ∧ wassersteinLawOfLp P q.2 = ν} ↦ ‖p.1.1 - p.1.2‖ ^ 2) :=
+      wassersteinLawOfLp P q.1 = μ ∧ wassersteinLawOfLp P q.2 = ν} ↦ ‖p.val.1 - p.val.2‖ ^ 2) :=
     ⟨0, Set.forall_mem_range.2 fun _ ↦ sq_nonneg _⟩
   refine le_antisymm ?_ ((ciInf_le hbdd ⟨(X, Y), hX, hY⟩).trans_eq hXY.symm)
   refine le_ciInf fun p ↦ ?_
-  have hd : dist μ ν = dist (wassersteinLawOfLp P p.1.1) (wassersteinLawOfLp P p.1.2) := by
-    rw [p.2.1, p.2.2]
+  have hd : dist μ ν = dist (wassersteinLawOfLp P p.val.1) (wassersteinLawOfLp P p.val.2) := by
+    rw [p.property.1, p.property.2]
   rw [hd]
-  exact pow_le_pow_left₀ dist_nonneg (dist_wassersteinLawOfLp_le P p.1.1 p.1.2) 2
+  exact pow_le_pow_left₀ dist_nonneg (dist_wassersteinLawOfLp_le P p.val.1 p.val.2) 2
 
 end SurjectivityAndAttainment
 
@@ -493,9 +499,9 @@ private lemma measurable_sum_indicator_disjoint {Ω' α' ι : Type*} [Measurable
 private lemma finiteProbMeasure_of_compl_null {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {ν : Measure α} [IsProbabilityMeasure ν] {s : Finset α}
     (hnull : ν (s : Set α)ᶜ = 0) :
-    IsWeightVec (fun b : {y : α // y ∈ s} ↦ ν.real {b.1}) ∧
+    IsWeightVec (fun b : {y : α // y ∈ s} ↦ ν.real {b.val}) ∧
       ν = finiteProbMeasure (Subtype.val : {y : α // y ∈ s} → α)
-        (fun b : {y : α // y ∈ s} ↦ ν.real {b.1}) := by
+        (fun b : {y : α // y ∈ s} ↦ ν.real {b.val}) := by
   classical
   have hdirac : ν = ∑ y ∈ s, ν {y} • Measure.dirac y :=
     Measure.ae_mem_finset_iff.1 (mem_ae_iff.2 hnull)
@@ -631,13 +637,13 @@ theorem iInf_lifted_moreau_eq_of_split [SecondCountableTopology E] [StandardBore
       exact ENNReal.toReal_le_of_le_ofReal hδ4.le hν_le
     let ι := {x : E // x ∈ gs.range}
     let xPt : ι → E := Subtype.val
-    let w : ι → ℝ := fun a ↦ P.real (gs ⁻¹' {a.1})
+    let w : ι → ℝ := fun a ↦ P.real (gs ⁻¹' {a.val})
     have hw : IsWeightVec w := by
       refine ⟨fun _ ↦ measureReal_nonneg, ?_⟩
       have hdisj : (gs.range : Set E).PairwiseDisjoint (fun x ↦ gs ⁻¹' {x}) :=
         fun x _ y _ hxy ↦ Disjoint.preimage gs (disjoint_singleton.2 hxy)
       have huniv : ⋃ x ∈ gs.range, gs ⁻¹' {x} = Set.univ := by ext ω; simp [SimpleFunc.mem_range]
-      have hsum_P : ∑ a : ι, P (gs ⁻¹' {a.1}) = 1 := by
+      have hsum_P : ∑ a : ι, P (gs ⁻¹' {a.val}) = 1 := by
         rw [Finset.univ_eq_attach, Finset.sum_attach gs.range (fun x ↦ P (gs ⁻¹' {x})),
           ← measure_biUnion_finset hdisj (fun x _ ↦ gs.measurableSet_fiber x), huniv, measure_univ]
       have hreal := congrArg ENNReal.toReal hsum_P
@@ -660,13 +666,13 @@ theorem iInf_lifted_moreau_eq_of_split [SecondCountableTopology E] [StandardBore
     let κ := {y : E // y ∈ s}
     let yPt : κ → E := Subtype.val
     obtain ⟨hv, hν_eq⟩ := finiteProbMeasure_of_compl_null hν_null
-    have hs_ne : s.Nonempty := ⟨hv.nonempty.some.1, hv.nonempty.some.2⟩
+    have hs_ne : s.Nonempty := ⟨hv.nonempty.some.val, hv.nonempty.some.property⟩
     obtain ⟨W, hW, hW_opt⟩ := exists_isDiscreteCoupling_wassersteinDist_two_sq_eq xPt yPt hw hv
     have hcell : ∀ a : ι,
         ∃ t : κ → Set Ω,
-          (∀ b, t b ⊆ gs ⁻¹' {a.1}) ∧ (∀ b, MeasurableSet (t b)) ∧
+          (∀ b, t b ⊆ gs ⁻¹' {a.val}) ∧ (∀ b, MeasurableSet (t b)) ∧
           Pairwise (Disjoint on t) ∧ (∀ b, P (t b) = ENNReal.ofReal (W a b)) := fun a ↦ by
-      refine exists_disjoint_subsets_measure_eq hsplit (gs.measurableSet_fiber a.1)
+      refine exists_disjoint_subsets_measure_eq hsplit (gs.measurableSet_fiber a.val)
         (measure_ne_top P _) (fun b ↦ ENNReal.ofReal (W a b)) ?_
       rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ ↦ hW.nonneg a b), hW.sum_snd a]
       simp [w, Measure.real_def, ENNReal.ofReal_toReal (measure_ne_top P _)]
@@ -1461,19 +1467,21 @@ theorem not_exists_equiv_comp_eq_of_map_eq :
       (volume.restrict (Icc (-1 / 2 : ℝ) (1 / 2))).map X' =
         volume.restrict (Icc (-1 / 2 : ℝ) (1 / 2)) ∧
       ¬ ∃ S : Icc (-1 / 2 : ℝ) (1 / 2) ≃ Icc (-1 / 2 : ℝ) (1 / 2),
-          ∀ t : Icc (-1 / 2 : ℝ) (1 / 2), X' t.1 = X (S t).1 := by
+          ∀ t : Icc (-1 / 2 : ℝ) (1 / 2), X' t.val = X (S t).val := by
   obtain ⟨X, X', hXm, hX'm, hXl, hX'l, hno⟩ := not_exists_bijOn_comp_eq_of_map_eq
   refine ⟨X, X', hXm, hX'm, hXl, hX'l, fun ⟨S, hS⟩ ↦ hno ?_⟩
   classical
   let J : Set ℝ := Icc (-1 / 2 : ℝ) (1 / 2)
-  let Sfn : ℝ → ℝ := fun t ↦ if ht : t ∈ J then (S ⟨t, ht⟩).1 else t
-  have hSfn : ∀ (t : ℝ) (ht : t ∈ J), Sfn t = (S ⟨t, ht⟩).1 := fun _ ht ↦ by simp [Sfn, ht]
-  refine ⟨Sfn, ⟨fun t ht ↦ hSfn t ht ▸ (S ⟨t, ht⟩).2, fun t₁ ht₁ t₂ ht₂ heq ↦ ?_, fun u hu ↦ ?_⟩,
+  let Sfn : ℝ → ℝ := fun t ↦ if ht : t ∈ J then (S ⟨t, ht⟩).val else t
+  have hSfn : ∀ (t : ℝ) (ht : t ∈ J), Sfn t = (S ⟨t, ht⟩).val := fun _ ht ↦ by simp [Sfn, ht]
+  refine ⟨Sfn, ⟨fun t ht ↦ hSfn t ht ▸ (S ⟨t, ht⟩).property,
+      fun t₁ ht₁ t₂ ht₂ heq ↦ ?_, fun u hu ↦ ?_⟩,
     fun t ht ↦ by rw [hSfn t ht]; exact hS ⟨t, ht⟩⟩
   · rw [hSfn t₁ ht₁, hSfn t₂ ht₂] at heq
     exact congrArg Subtype.val (S.injective (Subtype.ext heq))
-  · exact ⟨(S.symm ⟨u, hu⟩).1, (S.symm ⟨u, hu⟩).2,
-      (hSfn _ (S.symm ⟨u, hu⟩).2).trans (congrArg Subtype.val (S.apply_symm_apply ⟨u, hu⟩))⟩
+  · exact ⟨(S.symm ⟨u, hu⟩).val, (S.symm ⟨u, hu⟩).property,
+      (hSfn _ (S.symm ⟨u, hu⟩).property).trans
+        (congrArg Subtype.val (S.apply_symm_apply ⟨u, hu⟩))⟩
 
 end Witnesses
 

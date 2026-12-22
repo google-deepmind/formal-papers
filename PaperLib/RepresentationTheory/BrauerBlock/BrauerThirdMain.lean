@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.RepresentationTheory.BrauerBlock.BrauerHomomorphism
+public import PaperLib.RepresentationTheory.BrauerBlock.DefectGroup
 public import PaperLib.RepresentationTheory.BrauerBlock.PrincipalBlockNilpotent
+
+import TauCeti.GroupTheory.PGroup.FixedPointSum
 
 /-!
 # Brauer's Third Main Theorem and Principal Block Defect Groups
@@ -26,6 +29,11 @@ nonvanishing of this image, characterizes the defect groups of the principal blo
   `IsPGroup p D ∧ ¬ p ∣ D.index`.
 - `MonoidAlgebra.brauerRestrict_principalBlockIdempotent_perm_fin_three_witness`: `[Nontrivial]`
   witness on `Equiv.Perm (Fin 3)` over `ZMod 3` at `Q = alternatingGroup (Fin 3)`.
+
+## References
+
+* Radha Kessar, Markus Linckelmann, *A block theoretic proof of Thompson's $A\times B$-Lemma*,
+  arXiv:2105.07954 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,12 +118,12 @@ private lemma conj_in_centralizer_eq_normalizer_conj {p : ℕ} [Fact p.Prime] {G
     rw [← hc_eq, ← hS₁_card]
     set c' : Cx := ⟨c, hcCx⟩
     have hbij : ((c' • S₁ : Sylow p Cx) : Subgroup Cx) ≃ (S₁ : Subgroup Cx) :=
-      { toFun := fun w ↦ ⟨c'⁻¹ * w.1 * c', by
-          obtain ⟨y, hy, hyw⟩ := w.2
-          have : c'⁻¹ * w.1 * c' = y := by
+      { toFun := fun w ↦ ⟨c'⁻¹ * w.val * c', by
+          obtain ⟨y, hy, hyw⟩ := w.property
+          have : c'⁻¹ * w.val * c' = y := by
             rw [← hyw]; change c'⁻¹ * (c' * y * c'⁻¹) * c' = y; group
           rwa [this]⟩
-        invFun := fun y ↦ ⟨c' * y.1 * c'⁻¹, ⟨y.1, y.2, rfl⟩⟩
+        invFun := fun y ↦ ⟨c' * y.val * c'⁻¹, ⟨y.val, y.property, rfl⟩⟩
         left_inv := fun _ ↦ Subtype.ext (by group)
         right_inv := fun _ ↦ Subtype.ext (by group) }
     exact Nat.card_congr hbij
@@ -166,10 +174,10 @@ build a central element `a ∈ Z(F[G])` supported on `C_G(Q)^G` with `brauerRest
 private lemma exists_central_lift_of_conj_inv {F G : Type*} [CommRing F] [Group G] [Finite G]
     (Q : Subgroup G) (z : F[Subgroup.centralizer (Q : Set G)])
     (hconj : ∀ (c : Subgroup.centralizer (Q : Set G)) (y : G)
-      (hy : y * c.1 * y⁻¹ ∈ Subgroup.centralizer (Q : Set G)),
-      z.coeff ⟨y * c.1 * y⁻¹, hy⟩ = z.coeff c) :
-    ∃ a : Subalgebra.center F F[G], brauerRestrict F Q a.1 = z ∧
-      ∀ g : G, a.1.coeff g ≠ 0 →
+      (hy : y * c.val * y⁻¹ ∈ Subgroup.centralizer (Q : Set G)),
+      z.coeff ⟨y * c.val * y⁻¹, hy⟩ = z.coeff c) :
+    ∃ a : Subalgebra.center F F[G], brauerRestrict F Q a.val = z ∧
+      ∀ g : G, a.val.coeff g ≠ 0 →
         ∃ (y : G) (hy : y * g * y⁻¹ ∈ Subgroup.centralizer (Q : Set G)),
           z.coeff ⟨y * g * y⁻¹, hy⟩ ≠ 0 := by
   classical
@@ -177,8 +185,9 @@ private lemma exists_central_lift_of_conj_inv {F G : Type*} [CommRing F] [Group 
     if h : ∃ y : G, y * g * y⁻¹ ∈ Subgroup.centralizer (Q : Set G) then
       z.coeff ⟨_, h.choose_spec⟩
     else 0
-  have ha_eq_C : ∀ c : Subgroup.centralizer (Q : Set G), aFun c.1 = z.coeff c := fun c ↦ by
-    have hex : ∃ y : G, y * c.1 * y⁻¹ ∈ Subgroup.centralizer (Q : Set G) := ⟨1, by simp [c.2]⟩
+  have ha_eq_C : ∀ c : Subgroup.centralizer (Q : Set G), aFun c.val = z.coeff c := fun c ↦ by
+    have hex : ∃ y : G, y * c.val * y⁻¹ ∈ Subgroup.centralizer (Q : Set G) :=
+        ⟨1, by simp [c.property]⟩
     simp only [aFun, hex, ↓reduceDIte]
     exact hconj c hex.choose hex.choose_spec
   have ha_conj : ∀ (g x : G), aFun (g * x * g⁻¹) = aFun x := fun g x ↦ by
@@ -188,11 +197,11 @@ private lemma exists_central_lift_of_conj_inv {F G : Type*} [CommRing F] [Group 
         ⟨y * g⁻¹, by simpa [mul_assoc] using hy⟩
       simp only [aFun, hx, hgx, ↓reduceDIte]
       let c₁ : Subgroup.centralizer (Q : Set G) := ⟨hx.choose * x * hx.choose⁻¹, hx.choose_spec⟩
-      have hrel : (hgx.choose * g * hx.choose⁻¹) * c₁.1 * (hgx.choose * g * hx.choose⁻¹)⁻¹ =
+      have hrel : (hgx.choose * g * hx.choose⁻¹) * c₁.val * (hgx.choose * g * hx.choose⁻¹)⁻¹ =
           hgx.choose * (g * x * g⁻¹) * hgx.choose⁻¹ := by simp only [c₁]; group
       have hc_eq : (⟨hgx.choose * (g * x * g⁻¹) * hgx.choose⁻¹, hgx.choose_spec⟩ :
             Subgroup.centralizer (Q : Set G)) =
-          ⟨(hgx.choose * g * hx.choose⁻¹) * c₁.1 * (hgx.choose * g * hx.choose⁻¹)⁻¹,
+          ⟨(hgx.choose * g * hx.choose⁻¹) * c₁.val * (hgx.choose * g * hx.choose⁻¹)⁻¹,
             hrel.symm ▸ hgx.choose_spec⟩ := Subtype.ext hrel.symm
       rw [hc_eq]
       exact hconj c₁ (hgx.choose * g * hx.choose⁻¹) (hrel.symm ▸ hgx.choose_spec)
@@ -216,7 +225,7 @@ private lemma card_lt_card_of_lt {G : Type*} [Group G] [Finite G] {H K : Subgrou
   have : Fintype K := Fintype.ofFinite K
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   refine Fintype.card_lt_of_injective_not_surjective
-    (fun x : H ↦ (⟨x.1, h.le x.2⟩ : K))
+    (fun x : H ↦ (⟨x.val, h.le x.property⟩ : K))
     (fun _ _ hxy ↦ Subtype.ext (Subtype.mk.inj hxy)) ?_
   intro hsurj
   apply h.ne
@@ -274,11 +283,11 @@ private lemma brauerRestrict_principalBlockIdempotent_of_sylow {p : ℕ} [Fact p
         exact h1
       · intro h; rw [← hK_map]; exact ⟨c, h, rfl⟩
     refine Finset.sum_equiv
-      { toFun := fun m ↦ ⟨Subgroup.normalizerConjAut Q n m.1, (hmem_iff m.1).mpr m.2⟩
-        invFun := fun m ↦ ⟨(Subgroup.normalizerConjAut Q n).symm m.1, by
-          have h := (hmem_iff ((Subgroup.normalizerConjAut Q n).symm m.1)).mp
+      { toFun := fun m ↦ ⟨Subgroup.normalizerConjAut Q n m.val, (hmem_iff m.val).mpr m.property⟩
+        invFun := fun m ↦ ⟨(Subgroup.normalizerConjAut Q n).symm m.val, by
+          have h := (hmem_iff ((Subgroup.normalizerConjAut Q n).symm m.val)).mp
           rw [MulEquiv.apply_symm_apply] at h
-          exact h m.2⟩
+          exact h m.property⟩
         left_inv := fun m ↦ Subtype.ext (MulEquiv.symm_apply_apply _ _)
         right_inv := fun m ↦ Subtype.ext (MulEquiv.apply_symm_apply _ _) }
       (fun _ ↦ by simp) fun m _ ↦ by simp [MonoidAlgebra.domCongr_single]
@@ -286,11 +295,11 @@ private lemma brauerRestrict_principalBlockIdempotent_of_sylow {p : ℕ} [Fact p
       b₀C.coeff (Subgroup.normalizerConjAut Q n c) = b₀C.coeff c := fun n c ↦ by
     have h := congrArg (fun z : F[C] ↦ z.coeff (Subgroup.normalizerConjAut Q n c)) (hb₀C_domCongr n)
     simpa only [MonoidAlgebra.coeff_domCongr, MulEquiv.symm_apply_apply] using h.symm
-  have ha_conj_C : ∀ (c : C) (y : G) (hy : y * c.1 * y⁻¹ ∈ C),
-      b₀C.coeff ⟨y * c.1 * y⁻¹, hy⟩ = b₀C.coeff c := fun c y hy ↦ by
-    obtain ⟨n, hn, hny⟩ := conj_in_centralizer_eq_normalizer_conj c.2
+  have ha_conj_C : ∀ (c : C) (y : G) (hy : y * c.val * y⁻¹ ∈ C),
+      b₀C.coeff ⟨y * c.val * y⁻¹, hy⟩ = b₀C.coeff c := fun c y hy ↦ by
+    obtain ⟨n, hn, hny⟩ := conj_in_centralizer_eq_normalizer_conj c.property
       (fun S hS hQS _ ↦ hQ_syl S hS hQS) hQ hy
-    have hsub : (⟨y * c.1 * y⁻¹, hy⟩ : C) = Subgroup.normalizerConjAut Q ⟨n, hn⟩ c :=
+    have hsub : (⟨y * c.val * y⁻¹, hy⟩ : C) = Subgroup.normalizerConjAut Q ⟨n, hn⟩ c :=
       Subtype.ext hny.symm
     rw [hsub]
     exact hb₀C_inv ⟨n, hn⟩ c
@@ -305,14 +314,14 @@ private lemma brauerRestrict_principalBlockIdempotent_of_sylow {p : ℕ} [Fact p
   · obtain ⟨v, hv⟩ := hu
     have h1_corner : u * (v⁻¹ : Units _).val = 1 := by
       rw [← hv]; exact Units.mul_inv v
-    have h1 : (u * (v⁻¹ : Units _).val).1.1 = b₀G :=
-      congrArg (fun x : hb₀G.isIdempotentElem_centerElem.Corner ↦ x.1.1) h1_corner
+    have h1 : (u * (v⁻¹ : Units _).val).val.val = b₀G :=
+      congrArg (fun x : hb₀G.isIdempotentElem_centerElem.Corner ↦ x.val.val) h1_corner
     have hBr1 := congrArg (brauerRestrict F Q) h1
-    have huv : (u * (v⁻¹ : Units _).val).1.1 = b₀G * a.1 * (v⁻¹ : Units _).val.1.1 := rfl
-    rw [huv, brauerRestrict_mul hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.2)
-      (v⁻¹ : Units _).val.1.2,
-      brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.2, hBr_a] at hBr1
-    set w := brauerRestrict F Q (v⁻¹ : Units _).val.1.1
+    have huv : (u * (v⁻¹ : Units _).val).val.val = b₀G * a.val * (v⁻¹ : Units _).val.val.val := rfl
+    rw [huv, brauerRestrict_mul hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.property)
+      (v⁻¹ : Units _).val.val.property,
+      brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.property, hBr_a] at hBr1
+    set w := brauerRestrict F Q (v⁻¹ : Units _).val.val.val
     have hmul_eq : e₀ * b₀C = e₀ := by
       calc e₀ * b₀C = (e₀ * b₀C * w) * b₀C := by rw [hBr1]
         _ = e₀ * (b₀C * b₀C) * w := by
@@ -324,8 +333,22 @@ private lemma brauerRestrict_principalBlockIdempotent_of_sylow {p : ℕ} [Fact p
         _ = e₀ := hBr1
     exact heq_of_mul hmul_eq
   · exfalso
-    obtain ⟨n, hun0⟩ := hb₀G.isNilpotent_centerCorner_of_not_isUnit hu
-    have hpow_val : ∀ k : ℕ, 1 ≤ k → (u ^ k).1.1 = (b₀G * a.1) ^ k := by
+    have hb₀G_prim : TauCeti.IsPrimitiveIdempotent hb₀G.centerElem :=
+      { isIdempotentElem := hb₀G.isIdempotentElem_centerElem
+        ne_zero := fun h0 ↦ hb₀G.ne_zero (congrArg Subtype.val h0)
+        eq_zero_or_eq_zero_of_add := fun {e₁ e₂} he₁ he₂ hmul _ hadd ↦ by
+          have hmem : ∀ e : Subalgebra.center F F[G], IsIdempotentElem e →
+              e.val ∈ TauCeti.centralIdempotents F[G] := fun e he ↦
+            TauCeti.mem_centralIdempotents.mpr
+              ⟨congrArg Subtype.val he, Subring.mem_center_iff.mpr
+                (Subalgebra.mem_center_iff.mp e.property)⟩
+          rcases hb₀G.2.2 e₁.val e₂.val (hmem e₁ he₁) (hmem e₂ he₂)
+              (congrArg Subtype.val hmul) (congrArg Subtype.val hadd) with h1 | h2
+          · exact Or.inl (Subtype.ext h1)
+          · exact Or.inr (Subtype.ext h2) }
+    have : IsArtinianRing (Subalgebra.center F F[G]) := TauCeti.isArtinianRing_center_monoidAlgebra
+    obtain ⟨n, hun0⟩ := hb₀G_prim.isNilpotent_corner_of_not_isUnit hu
+    have hpow_val : ∀ k : ℕ, 1 ≤ k → (u ^ k).val.val = (b₀G * a.val) ^ k := by
       intro k hk
       induction k with
       | zero => omega
@@ -333,11 +356,12 @@ private lemma brauerRestrict_principalBlockIdempotent_of_sylow {p : ℕ} [Fact p
         by_cases hm : m = 0
         · subst hm; rw [pow_one, pow_one]; rfl
         · rw [pow_succ, pow_succ, ← ihm (by omega)]; rfl
-    have hba0 : (b₀G * a.1) ^ (n + 1) = 0 := by
+    have hba0 : (b₀G * a.val) ^ (n + 1) = 0 := by
       rw [← hpow_val (n + 1) (Nat.succ_pos n), pow_succ, hun0, zero_mul]; rfl
     have heb0 : (e₀ * b₀C) ^ (n + 1) = 0 := by
-      rw [← hBr_a, ← brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.2,
-        ← brauerRestrict_pow hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.2) (n + 1),
+      rw [← hBr_a, ← brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.property,
+        ← brauerRestrict_pow hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.property)
+            (n + 1),
         hba0, brauerRestrict_zero]
     have haug0 := congrArg (MonoidAlgebra.augmentation F C) heb0
     rw [map_pow, map_mul, he₀_aug, augmentation_principalBlockIdempotent,
@@ -538,43 +562,43 @@ private lemma blockOrbitSum_coeff_eq_zero_of_pGroup_gt {p : ℕ} [Fact p.Prime] 
     (b : F[Subgroup.centralizer (Q : Set G)])
     (hnone : ∀ (R : Subgroup G), IsPGroup p R → Q < R →
       R ≤ (blockStabSubgroup Q b).map (Subgroup.normalizer (Q : Set G)).subtype →
-      ∀ c : Subgroup.centralizer (Q : Set G), (∀ r ∈ R, r * c.1 * r⁻¹ = c.1) → b.coeff c = 0)
+      ∀ c : Subgroup.centralizer (Q : Set G), (∀ r ∈ R, r * c.val * r⁻¹ = c.val) → b.coeff c = 0)
     {R : Subgroup G} (hRp : IsPGroup p R) (hQR : Q < R)
     (hRN : R ≤ Subgroup.normalizer (Q : Set G)) (c : Subgroup.centralizer (Q : Set G))
-    (hcR : ∀ r ∈ R, r * c.1 * r⁻¹ = c.1) :
+    (hcR : ∀ r ∈ R, r * c.val * r⁻¹ = c.val) :
     (blockOrbitSum Q b).coeff c = 0 := by
   classical
   let NQ := Subgroup.normalizer (Q : Set G)
   let T := blockStabSubgroup Q b
   have : Fintype (NQ ⧸ T) := Fintype.ofFinite _
   let : MulAction R (NQ ⧸ T) :=
-    { smul := fun r q ↦ (⟨r.1, hRN r.2⟩ : NQ) • q
+    { smul := fun r q ↦ (⟨r.val, hRN r.property⟩ : NQ) • q
       one_smul := fun q ↦ one_smul NQ q
       mul_smul := fun r₁ r₂ q ↦
-        mul_smul (⟨r₁.1, hRN r₁.2⟩ : NQ) (⟨r₂.1, hRN r₂.2⟩ : NQ) q }
+        mul_smul (⟨r₁.val, hRN r₁.property⟩ : NQ) (⟨r₂.val, hRN r₂.property⟩ : NQ) q }
   have hf_inv : ∀ (r : R) (q : NQ ⧸ T),
       (blockOrbitElem Q b (r • q)).coeff c = (blockOrbitElem Q b q).coeff c := fun r q ↦ by
     obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective q
-    change (blockOrbitElem Q b (QuotientGroup.mk (⟨r.1, hRN r.2⟩ * m))).coeff c =
+    change (blockOrbitElem Q b (QuotientGroup.mk (⟨r.val, hRN r.property⟩ * m))).coeff c =
       (blockOrbitElem Q b (QuotientGroup.mk m)).coeff c
     rw [blockOrbitElem_mk, blockOrbitElem_mk, normalizerAlgAct_mul, normalizerAlgAct_coeff]
     congr 1
     apply Subtype.ext
-    change r.1⁻¹ * c.1 * r.1 = c.1
-    have := hcR r.1 r.2
-    calc r.1⁻¹ * c.1 * r.1 = r.1⁻¹ * (r.1 * c.1 * r.1⁻¹) * r.1 := by rw [this]
-      _ = c.1 := by group
-  rw [blockOrbitSum_def, coeff_finset_sum, hRp.sum_eq_sum_fixed_of_charP hf_inv]
+    change r.val⁻¹ * c.val * r.val = c.val
+    have := hcR r.val r.property
+    calc r.val⁻¹ * c.val * r.val = r.val⁻¹ * (r.val * c.val * r.val⁻¹) * r.val := by rw [this]
+      _ = c.val := by group
+  rw [blockOrbitSum_def, coeff_finset_sum, hRp.sum_eq_sum_fixedPoints _ hf_inv]
   refine Finset.sum_eq_zero fun q hq ↦ ?_
-  have hfix := (Finset.mem_filter.mp hq).2
+  have hfix : ∀ r : R, r • q = q := MulAction.mem_fixedPoints.mp (Finset.mem_filter.mp hq).2
   obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective q
   rw [blockOrbitElem_mk, normalizerAlgAct_coeff]
-  let R' : Subgroup G := R.map (MulAut.conj m.1⁻¹).toMonoidHom
-  have hR'p : IsPGroup p R' := hRp.map (MulAut.conj m.1⁻¹).toMonoidHom
+  let R' : Subgroup G := R.map (MulAut.conj m.val⁻¹).toMonoidHom
+  have hR'p : IsPGroup p R' := hRp.map (MulAut.conj m.val⁻¹).toMonoidHom
   have hQR' : Q < R' := by
     have hQ_le : Q ≤ R' := fun x hx ↦ by
-      have hmx : m.1 * x * m.1⁻¹ ∈ Q := (Subgroup.mem_normalizer_iff.mp m.2 x).mp hx
-      refine ⟨m.1 * x * m.1⁻¹, hQR.le hmx, ?_⟩
+      have hmx : m.val * x * m.val⁻¹ ∈ Q := (Subgroup.mem_normalizer_iff.mp m.property x).mp hx
+      refine ⟨m.val * x * m.val⁻¹, hQR.le hmx, ?_⟩
       simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
       group
     refine lt_of_le_of_ne hQ_le fun hEq ↦ hQR.ne ?_
@@ -582,12 +606,12 @@ private lemma blockOrbitSum_coeff_eq_zero_of_pGroup_gt {p : ℕ} [Fact p.Prime] 
     constructor
     · exact fun hx ↦ hQR.le hx
     · intro hxR
-      have hmxR' : m.1⁻¹ * x * m.1 ∈ R' := by
+      have hmxR' : m.val⁻¹ * x * m.val ∈ R' := by
         refine ⟨x, hxR, ?_⟩
         simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
-      have hmx : m.1⁻¹ * x * m.1 ∈ Q := (SetLike.ext_iff.mp hEq _).mpr hmxR'
-      have hconj := (Subgroup.mem_normalizer_iff.mp m.2 (m.1⁻¹ * x * m.1)).mp hmx
-      have heqx : m.1 * (m.1⁻¹ * x * m.1) * m.1⁻¹ = x := by group
+      have hmx : m.val⁻¹ * x * m.val ∈ Q := (SetLike.ext_iff.mp hEq _).mpr hmxR'
+      have hconj := (Subgroup.mem_normalizer_iff.mp m.property (m.val⁻¹ * x * m.val)).mp hmx
+      have heqx : m.val * (m.val⁻¹ * x * m.val) * m.val⁻¹ = x := by group
       rwa [heqx] at hconj
   have hR'T : R' ≤ T.map NQ.subtype := by
     rintro _ ⟨r, hr, rfl⟩
@@ -602,14 +626,14 @@ private lemma blockOrbitSum_coeff_eq_zero_of_pGroup_gt {p : ℕ} [Fact p.Prime] 
     simp only [Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv,
       MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
   let c' : Subgroup.centralizer (Q : Set G) := (Subgroup.normalizerConjAut Q m).symm c
-  have hc'R' : ∀ r' ∈ R', r' * c'.1 * r'⁻¹ = c'.1 := by
+  have hc'R' : ∀ r' ∈ R', r' * c'.val * r'⁻¹ = c'.val := by
     rintro _ ⟨r, hr, rfl⟩
     simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
-    change (m.1⁻¹ * r * m.1) * (m.1⁻¹ * c.1 * m.1) * (m.1⁻¹ * r * m.1)⁻¹ =
-      m.1⁻¹ * c.1 * m.1
-    calc (m.1⁻¹ * r * m.1) * (m.1⁻¹ * c.1 * m.1) * (m.1⁻¹ * r * m.1)⁻¹
-        = m.1⁻¹ * (r * c.1 * r⁻¹) * m.1 := by group
-      _ = m.1⁻¹ * c.1 * m.1 := by rw [hcR r hr]
+    change (m.val⁻¹ * r * m.val) * (m.val⁻¹ * c.val * m.val) * (m.val⁻¹ * r * m.val)⁻¹ =
+      m.val⁻¹ * c.val * m.val
+    calc (m.val⁻¹ * r * m.val) * (m.val⁻¹ * c.val * m.val) * (m.val⁻¹ * r * m.val)⁻¹
+        = m.val⁻¹ * (r * c.val * r⁻¹) * m.val := by group
+      _ = m.val⁻¹ * c.val * m.val := by rw [hcR r hr]
   exact hnone R' hR'p hQR' hR'T c' hc'R'
 
 private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G : Type*}
@@ -618,10 +642,10 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
     (b : F[Subgroup.centralizer (Q : Set G)]) (hb : Ring.IsBlockIdempotent b)
     (he₀b : brauerRestrict F Q (principalBlockIdempotent F G) * b = b) :
     ∃ (R : Subgroup G) (_ : IsPGroup p R) (_ : Q < R) (_ : R ≤ Subgroup.normalizer (Q : Set G)),
-      (∀ r : Subgroup.normalizer (Q : Set G), r.1 ∈ R →
+      (∀ r : Subgroup.normalizer (Q : Set G), r.val ∈ R →
         MonoidAlgebra.domCongr F F (Subgroup.normalizerConjAut Q r) b = b) ∧
       ∃ c : Subgroup.centralizer (Q : Set G),
-        (∀ r ∈ R, r * c.1 * r⁻¹ = c.1) ∧ b.coeff c ≠ 0 := by
+        (∀ r ∈ R, r * c.val * r⁻¹ = c.val) ∧ b.coeff c ≠ 0 := by
   classical
   have : Fintype G := Fintype.ofFinite G
   let C := Subgroup.centralizer (Q : Set G)
@@ -635,7 +659,7 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
   have hactN_e₀ : ∀ n : NQ, normalizerAlgAct F Q n e₀ = e₀ := fun n ↦ by
     ext c
     rw [normalizerAlgAct_coeff, brauerRestrict_coeff, brauerRestrict_coeff]
-    have h := coeff_conj_eq_of_mem_center hb₀G.mem_center_subalgebra n.1⁻¹ c.1
+    have h := coeff_conj_eq_of_mem_center hb₀G.mem_center_subalgebra n.val⁻¹ c.val
     simpa using h
   have he₀e : e₀ * e = e := by
     have : Fintype (NQ ⧸ T) := Fintype.ofFinite _
@@ -645,9 +669,9 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
     obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
     rw [blockOrbitElem_mk, ← hactN_e₀ n, ← map_mul, he₀b]
   suffices hclaim : ∃ (R : Subgroup G) (_ : IsPGroup p R) (_ : Q < R) (_ : R ≤ T.map NQ.subtype),
-      ∃ c : C, (∀ r ∈ R, r * c.1 * r⁻¹ = c.1) ∧ b.coeff c ≠ 0 by
+      ∃ c : C, (∀ r ∈ R, r * c.val * r⁻¹ = c.val) ∧ b.coeff c ≠ 0 by
     obtain ⟨R, hRp, hQR, hRT, c₀, hc₀R, hb_c₀⟩ := hclaim
-    refine ⟨R, hRp, hQR, hRT.trans (by rintro _ ⟨n, -, rfl⟩; exact n.2), ?_, c₀, hc₀R, hb_c₀⟩
+    refine ⟨R, hRp, hQR, hRT.trans (by rintro _ ⟨n, -, rfl⟩; exact n.property), ?_, c₀, hc₀R, hb_c₀⟩
     intro r hrR
     obtain ⟨n, hnT, hnr⟩ := hRT hrR
     have heq_r : r = n := Subtype.ext hnr.symm
@@ -657,7 +681,7 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
   push Not at hnone
   have hQ_syl_supp : ∀ c : C, e.coeff c ≠ 0 →
       ∀ S : Subgroup G, IsPGroup p S → Q ≤ S →
-        S ≤ Subgroup.centralizer ({c.1} : Set G) → S = Q := by
+        S ≤ Subgroup.centralizer ({c.val} : Set G) → S = Q := by
     intro c hcS S hSp hQS hSC
     by_contra hne
     have hQltS : Q < S := lt_of_le_of_ne hQS (Ne.symm hne)
@@ -693,29 +717,29 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
           have : q = s⁻¹ * (s * q * s⁻¹) * s := by group
           rw [this]; exact S.mul_mem (S.mul_mem (S.inv_mem hs) h1) hs
         exact (Subgroup.mem_normalizer_iff.mp hsN ⟨q, hqs⟩).mpr hsq
-    have hcR : ∀ r ∈ R, r * c.1 * r⁻¹ = c.1 := by
+    have hcR : ∀ r ∈ R, r * c.val * r⁻¹ = c.val := by
       rintro _ ⟨⟨s, hs⟩, -, rfl⟩
-      have hsc := hSC hs c.1 rfl
-      calc s * c.1 * s⁻¹ = (c.1 * s) * s⁻¹ := by rw [← hsc]
-        _ = c.1 := by group
+      have hsc := hSC hs c.val rfl
+      calc s * c.val * s⁻¹ = (c.val * s) * s⁻¹ := by rw [← hsc]
+        _ = c.val := by group
     exact hcS (blockOrbitSum_coeff_eq_zero_of_pGroup_gt Q b hnone hRp hQR hRN c hcR)
-  have he_conj_C : ∀ (c : C), e.coeff c ≠ 0 → ∀ (y : G) (hy : y * c.1 * y⁻¹ ∈ C),
-      e.coeff ⟨y * c.1 * y⁻¹, hy⟩ = e.coeff c := fun c hcne y hy ↦ by
+  have he_conj_C : ∀ (c : C), e.coeff c ≠ 0 → ∀ (y : G) (hy : y * c.val * y⁻¹ ∈ C),
+      e.coeff ⟨y * c.val * y⁻¹, hy⟩ = e.coeff c := fun c hcne y hy ↦ by
     obtain ⟨n, hn, hny⟩ :=
-      conj_in_centralizer_eq_normalizer_conj c.2 (hQ_syl_supp c hcne) hQ hy
-    have hsub : (⟨y * c.1 * y⁻¹, hy⟩ : C) = Subgroup.normalizerConjAut Q ⟨n, hn⟩ c :=
+      conj_in_centralizer_eq_normalizer_conj c.property (hQ_syl_supp c hcne) hQ hy
+    have hsub : (⟨y * c.val * y⁻¹, hy⟩ : C) = Subgroup.normalizerConjAut Q ⟨n, hn⟩ c :=
       Subtype.ext hny.symm
-    calc e.coeff ⟨y * c.1 * y⁻¹, hy⟩
+    calc e.coeff ⟨y * c.val * y⁻¹, hy⟩
         = (normalizerAlgAct F Q ⟨n, hn⟩ e).coeff (Subgroup.normalizerConjAut Q ⟨n, hn⟩ c) := by
           rw [blockOrbitSum_inv, hsub]
       _ = e.coeff c := by rw [normalizerAlgAct_coeff, MulEquiv.symm_apply_apply]
-  have he_conj_all : ∀ (c : C) (y : G) (hy : y * c.1 * y⁻¹ ∈ C),
-      e.coeff ⟨y * c.1 * y⁻¹, hy⟩ = e.coeff c := fun c y hy ↦ by
+  have he_conj_all : ∀ (c : C) (y : G) (hy : y * c.val * y⁻¹ ∈ C),
+      e.coeff ⟨y * c.val * y⁻¹, hy⟩ = e.coeff c := fun c y hy ↦ by
     by_cases hc0 : e.coeff c = 0
     · by_contra hne
-      have hne' : e.coeff ⟨y * c.1 * y⁻¹, hy⟩ ≠ 0 := by rwa [hc0] at hne
-      have hback := he_conj_C ⟨y * c.1 * y⁻¹, hy⟩ hne' y⁻¹ (by simp [mul_assoc])
-      have heq_c : (⟨y⁻¹ * (y * c.1 * y⁻¹) * y⁻¹⁻¹, by simp [mul_assoc]⟩ : C) = c :=
+      have hne' : e.coeff ⟨y * c.val * y⁻¹, hy⟩ ≠ 0 := by rwa [hc0] at hne
+      have hback := he_conj_C ⟨y * c.val * y⁻¹, hy⟩ hne' y⁻¹ (by simp [mul_assoc])
+      have heq_c : (⟨y⁻¹ * (y * c.val * y⁻¹) * y⁻¹⁻¹, by simp [mul_assoc]⟩ : C) = c :=
         Subtype.ext (by group)
       rw [heq_c] at hback
       exact hne' (hback.symm.trans hc0)
@@ -735,10 +759,10 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
     have hk_lt : kQ < kP := by
       rw [hkQ, hkP] at hQ_lt_card
       exact (Nat.pow_lt_pow_iff_right (Fact.out : p.Prime).one_lt).mp hQ_lt_card
-    let Cc := Subgroup.centralizer ({c.1} : Set G)
+    let Cc := Subgroup.centralizer ({c.val} : Set G)
     have hQ_le_Cc : Q ≤ Cc := fun q hq ↦ by
       rw [Subgroup.mem_centralizer_iff]
-      intro z hz; rw [Set.mem_singleton_iff.mp hz]; exact (c.2 q hq).symm
+      intro z hz; rw [Set.mem_singleton_iff.mp hz]; exact (c.property q hq).symm
     have hQ_sub_p : IsPGroup p (Q.subgroupOf Cc) := fun ⟨⟨q, _⟩, hq⟩ ↦ by
       obtain ⟨k, hk⟩ := hQ ⟨q, hq⟩
       have hval : q ^ p ^ k = 1 := by
@@ -773,16 +797,16 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
               rw [Subgroup.mem_centralizer_iff]
               intro z hz; rw [Set.mem_singleton_iff.mp hz]
               have hxg := hx g rfl
-              change c.1 * (y * x * y⁻¹) = (y * x * y⁻¹) * c.1
+              change c.val * (y * x * y⁻¹) = (y * x * y⁻¹) * c.val
               calc (y * g * y⁻¹) * (y * x * y⁻¹) = y * (g * x) * y⁻¹ := by group
                 _ = y * (x * g) * y⁻¹ := by rw [hxg]
                 _ = (y * x * y⁻¹) * (y * g * y⁻¹) := by group⟩
             invFun := fun ⟨w, hw⟩ ↦ ⟨y⁻¹ * w * y, by
               rw [Subgroup.mem_centralizer_iff]
               intro z hz; rw [Set.mem_singleton_iff.mp hz]
-              have hwc := hw c.1 rfl
-              calc g * (y⁻¹ * w * y) = y⁻¹ * (c.1 * w) * y := by simp only [c]; group
-                _ = y⁻¹ * (w * c.1) * y := by rw [hwc]
+              have hwc := hw c.val rfl
+              calc g * (y⁻¹ * w * y) = y⁻¹ * (c.val * w) * y := by simp only [c]; group
+                _ = y⁻¹ * (w * c.val) * y := by rw [hwc]
                 _ = (y⁻¹ * w * y) * g := by simp only [c]; group⟩
             left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by group)
             right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by group) }
@@ -804,14 +828,56 @@ private lemma exists_pGroup_gt_stabilizing_block {p : ℕ} [Fact p.Prime] {F G :
   have he0 : e = 0 := by
     calc e = e ^ (n + 1) := (he_pow (n + 1) (Nat.succ_pos n)).symm
       _ = (e₀ * e) ^ (n + 1) := by rw [he₀e]
-      _ = (brauerRestrict F Q (b₀G * a.1)) ^ (n + 1) := by
-            rw [brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.2, hBr_a]
-      _ = brauerRestrict F Q ((b₀G * a.1) ^ (n + 1)) :=
-            (brauerRestrict_pow hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.2)
+      _ = (brauerRestrict F Q (b₀G * a.val)) ^ (n + 1) := by
+            rw [brauerRestrict_mul hQ hb₀G.mem_center_subalgebra a.property, hBr_a]
+      _ = brauerRestrict F Q ((b₀G * a.val) ^ (n + 1)) :=
+            (brauerRestrict_pow hQ (Subalgebra.mul_mem _ hb₀G.mem_center_subalgebra a.property)
               (n + 1)).symm
       _ = brauerRestrict F Q 0 := by rw [pow_succ, hn, zero_mul]
       _ = 0 := brauerRestrict_zero Q
   exact blockOrbitSum_ne_zero Q hb he0
+
+open scoped MonoidAlgebra.Conj in
+private lemma brauerRestrict_eq_zero_of_mem_centralRelTrace_aux {p : ℕ} [Fact p.Prime]
+    {F G : Type*} [Field F] [CharP F p] [Group G] [Finite G] {P Q : Subgroup G}
+    (hP : IsPGroup p P) (hnot : ∀ g : G, ¬ P ≤ MulAut.conj g • Q)
+    {b : F[G]} (hbQ : b ∈ centralRelTrace F G Q) :
+    brauerRestrict F P b = 0 := by
+  classical
+  have : Fintype (G ⧸ Q) := Fintype.ofFinite _
+  have : (Q.subgroupOf (⊤ : Subgroup G)).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨a, ha⟩ := mem_centralRelTrace_iff_sum_quotient.mp hbQ
+  have hconj : ∀ (g : G) (z : F[G]), (TauCeti.conjRepresentation F G g) z = g • z := fun g z ↦ by
+    rw [TauCeti.conjRepresentation_apply_eq_mul, MonoidAlgebra.conj_smul_eq_mul_single_inv,
+      MonoidAlgebra.of_apply, MonoidAlgebra.of_apply]
+  have ha_inv : (a : F[G]) ∈ TauCeti.conjInvariants F Q := by
+    rw [TauCeti.mem_conjInvariants_iff]
+    intro q hq
+    rw [hconj q]
+    exact (MulAction.mem_fixedPointsSubmodule_iff.mp a.property) ⟨q, hq⟩
+  let a' : TauCeti.conjInvariants F Q := ⟨a.val, ha_inv⟩
+  let s : (G ⧸ Q) → (⊤ : Subgroup G) := fun x ↦ ⟨Quotient.out x, Subgroup.mem_top _⟩
+  have hbij : Function.Bijective (fun x : G ⧸ Q ↦
+      (QuotientGroup.mk (s x) : (⊤ : Subgroup G) ⧸ Q.subgroupOf (⊤ : Subgroup G))) := by
+    constructor
+    · intro x₁ x₂ h
+      have hq : (s x₁)⁻¹ * s x₂ ∈ Q.subgroupOf (⊤ : Subgroup G) := QuotientGroup.eq.mp h
+      have hmk : (QuotientGroup.mk (Quotient.out x₁) : G ⧸ Q) =
+          QuotientGroup.mk (Quotient.out x₂) := QuotientGroup.eq.mpr hq
+      simpa only [Quotient.out_eq] using hmk
+    · intro q
+      obtain ⟨⟨g, _⟩, rfl⟩ := QuotientGroup.mk_surjective q
+      refine ⟨QuotientGroup.mk g, QuotientGroup.eq.mpr ?_⟩
+      change (Quotient.out (QuotientGroup.mk g : G ⧸ Q))⁻¹ * g ∈ Q
+      exact QuotientGroup.eq.mp (Quotient.out_eq _)
+  have hrel : ((TauCeti.relTrace F Q (⊤ : Subgroup G) a' :
+      TauCeti.conjInvariants F (⊤ : Subgroup G)) : F[G]) = b := by
+    rw [TauCeti.relTrace_apply_eq_sum_of_bijective s hbij a']
+    simp_rw [s, hconj]
+    exact ha
+  have hbr := brauerRestrict_eq_zero_of_mem_relTraceIdeal hP (le_top : P ≤ ⊤) (le_top : Q ≤ ⊤)
+    (fun g _ ↦ hnot g) (TauCeti.relTrace_mem_relTraceIdeal (le_top : Q ≤ ⊤) a')
+  rwa [hrel] at hbr
 
 end BrauerThirdMainHelpers
 
@@ -893,21 +959,22 @@ theorem brauerRestrict_principalBlockIdempotent {p : ℕ} [Fact p.Prime] {F G : 
         exists_pGroup_gt_stabilizing_block Q hQ hQ_syl b hb he₀b
       let φR : R →* MulAut C := (Subgroup.normalizerConjAut Q).comp (Subgroup.inclusion hRN)
       have hR_fix_b : ∀ (r : R) (c : C), b.coeff (φR r c) = b.coeff c := fun r c ↦ by
-        have hinv_b : MonoidAlgebra.domCongr F F (Subgroup.normalizerConjAut Q ⟨r.1⁻¹,
-            (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.2)⟩) b = b :=
-          hR_stab ⟨r.1⁻¹, (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.2)⟩ (R.inv_mem r.2)
+        have hinv_b : MonoidAlgebra.domCongr F F (Subgroup.normalizerConjAut Q ⟨r.val⁻¹,
+            (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.property)⟩) b = b :=
+          hR_stab ⟨r.val⁻¹, (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.property)⟩
+              (R.inv_mem r.property)
         have h4 := congrArg (fun w : F[C] ↦ w.coeff c) hinv_b
         rw [MonoidAlgebra.coeff_domCongr] at h4
-        have heq_arg : (Subgroup.normalizerConjAut Q ⟨r.1⁻¹,
-            (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.2)⟩).symm c = φR r c := by
+        have heq_arg : (Subgroup.normalizerConjAut Q ⟨r.val⁻¹,
+            (Subgroup.normalizer (Q : Set G)).inv_mem (hRN r.property)⟩).symm c = φR r c := by
           apply Subtype.ext
-          change (r.1⁻¹)⁻¹ * c.1 * r.1⁻¹ = r.1 * c.1 * r.1⁻¹
+          change (r.val⁻¹)⁻¹ * c.val * r.val⁻¹ = r.val * c.val * r.val⁻¹
           rw [inv_inv]
         rw [← heq_arg]
         exact h4
       have hR_fix_e₀ : ∀ (r : R) (c : C), e₀.coeff (φR r c) = e₀.coeff c := fun r c ↦ by
         rw [brauerRestrict_coeff, brauerRestrict_coeff]
-        exact coeff_conj_eq_of_mem_center hb₀G.mem_center_subalgebra r.1 c.1
+        exact coeff_conj_eq_of_mem_center hb₀G.mem_center_subalgebra r.val c.val
       let eFix := Subgroup.centralizerFixedEquivOfLe hQR.le hRN
       let algFix : F[MulAut.fixedSubgroup φR] ≃ₐ[F] F[Subgroup.centralizer (R : Set G)] :=
         MonoidAlgebra.domCongr F F eFix
@@ -918,14 +985,14 @@ theorem brauerRestrict_principalBlockIdempotent {p : ℕ} [Fact p.Prime] {F G : 
       set bR : F[Subgroup.centralizer (R : Set G)] := algFix (brauerRestrictAut F φR b)
       have hbR_ne : bR ≠ 0 := by
         intro h0
-        have hc₀_in_CR : c₀.1 ∈ Subgroup.centralizer (R : Set G) := by
+        have hc₀_in_CR : c₀.val ∈ Subgroup.centralizer (R : Set G) := by
           rw [Subgroup.mem_centralizer_iff]
           intro r hr
           have := hc₀R r hr
-          calc r * c₀.1 = (r * c₀.1 * r⁻¹) * r := by group
-            _ = c₀.1 * r := by rw [this]
+          calc r * c₀.val = (r * c₀.val * r⁻¹) * r := by group
+            _ = c₀.val * r := by rw [this]
         have h := congrArg (fun w : F[Subgroup.centralizer (R : Set G)] ↦
-          w.coeff ⟨c₀.1, hc₀_in_CR⟩) h0
+          w.coeff ⟨c₀.val, hc₀_in_CR⟩) h0
         rw [halgFix_coeff, brauerRestrictAut_coeff, MonoidAlgebra.coeff_zero] at h
         exact hb_c₀ h
       have hbR_cent : bR ∈ TauCeti.centralIdempotents F[Subgroup.centralizer (R : Set G)] := by
@@ -1007,7 +1074,7 @@ theorem isDefectGroup_principalBlockIdempotent_sylow {p : ℕ} [Fact p.Prime] {F
       Nat.card_le_card_of_injective (Subgroup.inclusion hle) (Subgroup.inclusion_injective hle)
     omega
   have hbr0 : brauerRestrict F (P : Subgroup G) b₀ = 0 :=
-    brauerRestrict_eq_zero_of_mem_centralRelTrace P.isPGroup hnot hbQ
+    brauerRestrict_eq_zero_of_mem_centralRelTrace_aux P.isPGroup hnot hbQ
   exact brauerRestrict_principalBlockIdempotent_ne_zero (P : Subgroup G) P.isPGroup hbr0
 
 /-- A subgroup `D ≤ G` is a defect group of `principalBlockIdempotent F G` if and only if `D` is

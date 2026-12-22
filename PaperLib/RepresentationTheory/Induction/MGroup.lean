@@ -72,28 +72,29 @@ private noncomputable def actionResMulEquivIndFDRepIso {G' : Type w} [Group G'] 
   let coindEquiv : Representation.coindV H'.subtype B'.ρ ≃ₗ[k]
       Representation.coindV H.subtype (B'.ρ.comp ψ) :=
     LinearEquiv.ofLinearMap
-      { toFun f := ⟨fun g ↦ f.1 (e g), fun h x ↦ by
-          have hf := f.2 (ψ h) (e x)
-          change f.1 (H'.subtype (ψ h) * e x) = B'.ρ (ψ h) (f.1 (e x)) at hf
+      { toFun f := ⟨fun g ↦ f.val (e g), fun h x ↦ by
+          have hf := f.property (ψ h) (e x)
+          change f.val (H'.subtype (ψ h) * e x) = B'.ρ (ψ h) (f.val (e x)) at hf
           have hmul : H'.subtype (ψ h) * e x = e (H.subtype h * x) := by
-            change e h.1 * e x = e (h.1 * x)
-            exact (map_mul e h.1 x).symm
+            change e h.val * e x = e (h.val * x)
+            exact (map_mul e h.val x).symm
           rwa [hmul] at hf⟩
         map_add' f₁ f₂ := rfl
         map_smul' c f := rfl }
-      { toFun F := ⟨fun y ↦ F.1 (e.symm y), fun h' y ↦ by
-          have hF := F.2 (ψinv h') (e.symm y)
-          change F.1 (H.subtype (ψinv h') * e.symm y) = B'.ρ (ψ (ψinv h')) (F.1 (e.symm y)) at hF
+      { toFun F := ⟨fun y ↦ F.val (e.symm y), fun h' y ↦ by
+          have hF := F.property (ψinv h') (e.symm y)
+          change F.val (H.subtype (ψinv h') * e.symm y) =
+              B'.ρ (ψ (ψinv h')) (F.val (e.symm y)) at hF
           have hmul : H.subtype (ψinv h') * e.symm y = e.symm (H'.subtype h' * y) := by
-            have hsub : H.subtype (ψinv h') = e.symm h'.1 := rfl
+            have hsub : H.subtype (ψinv h') = e.symm h'.val := rfl
             rw [hsub, ← map_mul e.symm]
             rfl
           have hψ : ψ (ψinv h') = h' := eqvH.apply_symm_apply h'
           rwa [hmul, hψ] at hF⟩
         map_add' F₁ F₂ := rfl
         map_smul' c F := rfl }
-      (by ext F x; change F.1 (e.symm (e x)) = F.1 x; rw [e.symm_apply_apply])
-      (by ext f y; change f.1 (e (e.symm y)) = f.1 y; rw [e.apply_symm_apply])
+      (by ext F x; change F.val (e.symm (e x)) = F.val x; rw [e.symm_apply_apply])
+      (by ext f y; change f.val (e (e.symm y)) = f.val y; rw [e.apply_symm_apply])
   have e1 := indFDRepEquivCoind B
   have e2 := indFDRepEquivCoind (show FDRep k H from (Action.res (FGModuleCat k) ψ).obj B)
   refine LinearEquiv.toFDRepIso
@@ -118,7 +119,7 @@ private noncomputable def actionResMulEquivIndFDRepIso {G' : Type w} [Group G'] 
   congr 1
   rw [h1]
   ext y
-  change (e1.toLinearEquiv x).1 (e y * e g) = (e1.toLinearEquiv x).1 (e (y * g))
+  change (e1.toLinearEquiv x).val (e y * e g) = (e1.toLinearEquiv x).val (e (y * g))
   rw [map_mul]
 
 private noncomputable def descActionResIso {G₁ : Type v} {G₂ : Type w} [Group G₁] [Group G₂]
@@ -142,7 +143,7 @@ theorem IsMGroup.of_mulEquiv {G' : Type w} [Group G'] (hG : IsMGroup k G) (e : G
     exact FDRep.isIrreducible_of_simple W'
   rcases hG W hSimpleW with ⟨H, hH, χ, ⟨isoW⟩⟩
   let H' : Subgroup G' := H.map (e : G →* G')
-  have hH' : H'.FiniteIndex := Subgroup.finiteIndex_of_map_eq H (e : G →* G') e.surjective rfl
+  have hH' : H'.FiniteIndex := Subgroup.FiniteIndex.map_of_surjective H e.surjective
   let χ' : H' →* kˣ := χ.comp (e.subgroupMap H).symm.toMonoidHom
   have hχ : (Action.res (FGModuleCat k)
       ((MulEquiv.subgroupCongr (rfl : H' = H.map (e : G →* G'))).symm.toMonoidHom.comp
@@ -170,26 +171,26 @@ theorem isMGroup_congr {G' : Type w} [Group G'] (e : G ≃* G') :
 @[expose]
 def quotientMkSubgroupHom {N : Subgroup G} [N.Normal] {Q : Subgroup (G ⧸ N)} {H : Subgroup G}
     (hHQ : H ≤ Q.comap (QuotientGroup.mk' N)) : H →* Q where
-  toFun h := ⟨QuotientGroup.mk' N h.1, hHQ h.2⟩
+  toFun h := ⟨QuotientGroup.mk' N h.val, hHQ h.property⟩
   map_one' := Subtype.ext (map_one (QuotientGroup.mk' N))
-  map_mul' a b := Subtype.ext (map_mul (QuotientGroup.mk' N) a.1 b.1)
+  map_mul' a b := Subtype.ext (map_mul (QuotientGroup.mk' N) a.val b.val)
 
 /-- Definitional characterization of `FDRep.quotientMkSubgroupHom` on elements. -/
 theorem quotientMkSubgroupHom_def {N : Subgroup G} [N.Normal] {Q : Subgroup (G ⧸ N)}
     {H : Subgroup G} (hHQ : H ≤ Q.comap (QuotientGroup.mk' N)) (h : H) :
-    quotientMkSubgroupHom hHQ h = ⟨QuotientGroup.mk' N h.1, hHQ h.2⟩ := rfl
+    quotientMkSubgroupHom hHQ h = ⟨QuotientGroup.mk' N h.val, hHQ h.property⟩ := rfl
 
 /-- Coercion of `FDRep.quotientMkSubgroupHom hHQ h` to `G ⧸ N` equals `QuotientGroup.mk' N h.1`. -/
 @[simp, grind =] theorem coe_quotientMkSubgroupHom_apply {N : Subgroup G} [N.Normal]
     {Q : Subgroup (G ⧸ N)} {H : Subgroup G} (hHQ : H ≤ Q.comap (QuotientGroup.mk' N)) (h : H) :
-    (quotientMkSubgroupHom hHQ h : G ⧸ N) = QuotientGroup.mk' N h.1 := rfl
+    (quotientMkSubgroupHom hHQ h : G ⧸ N) = QuotientGroup.mk' N h.val := rfl
 
 private lemma coindQuotientPullback_const {V : Type w} [AddCommGroup V] [Module k V]
     {N : Subgroup G} [hN : N.Normal] {Q : Subgroup (G ⧸ N)} {H : Subgroup G}
     (hHQ : H = Q.comap (QuotientGroup.mk' N)) (ρ : Representation k Q V)
     (F : Representation.coindV H.subtype (ρ.comp (quotientMkSubgroupHom hHQ.le)))
     (x y : G) (hrel : QuotientGroup.leftRel N x y) :
-    F.1 x = F.1 y := by
+    F.val x = F.val y := by
   have hN_le : N ≤ H := by
     rw [hHQ]
     intro n hn
@@ -207,9 +208,9 @@ private lemma coindQuotientPullback_const {V : Type w} [AddCommGroup V] [Module 
     change QuotientGroup.mk' N (y * x⁻¹) = 1
     rw [QuotientGroup.mk'_apply]
     exact (QuotientGroup.eq_one_iff _).mpr hxy
-  have hF := F.2 nH x
+  have hF := F.property nH x
   have hmul : H.subtype nH * x = y := inv_mul_cancel_right y x
-  change F.1 (H.subtype nH * x) = ρ (quotientMkSubgroupHom hHQ.le nH) (F.1 x) at hF
+  change F.val (H.subtype nH * x) = ρ (quotientMkSubgroupHom hHQ.le nH) (F.val x) at hF
   rw [hmul, hφn, map_one, _root_.one_apply_eq_self] at hF
   exact hF.symm
 
@@ -218,13 +219,13 @@ private noncomputable def coindQuotientPullbackTo {V : Type w} [AddCommGroup V] 
     (hHQ : H = Q.comap (QuotientGroup.mk' N)) (ρ : Representation k Q V) :
     Representation.coindV Q.subtype ρ →ₗ[k]
       Representation.coindV H.subtype (ρ.comp (quotientMkSubgroupHom hHQ.le)) where
-  toFun f := ⟨fun g ↦ f.1 (QuotientGroup.mk' N g), fun h x ↦ by
-    have h1 := f.2 (quotientMkSubgroupHom hHQ.le h) (QuotientGroup.mk' N x)
-    change f.1 (Q.subtype (quotientMkSubgroupHom hHQ.le h) * QuotientGroup.mk' N x) =
-      ρ (quotientMkSubgroupHom hHQ.le h) (f.1 (QuotientGroup.mk' N x)) at h1
+  toFun f := ⟨fun g ↦ f.val (QuotientGroup.mk' N g), fun h x ↦ by
+    have h1 := f.property (quotientMkSubgroupHom hHQ.le h) (QuotientGroup.mk' N x)
+    change f.val (Q.subtype (quotientMkSubgroupHom hHQ.le h) * QuotientGroup.mk' N x) =
+      ρ (quotientMkSubgroupHom hHQ.le h) (f.val (QuotientGroup.mk' N x)) at h1
     have hmul : Q.subtype (quotientMkSubgroupHom hHQ.le h) * QuotientGroup.mk' N x =
         QuotientGroup.mk' N (H.subtype h * x) :=
-      (map_mul (QuotientGroup.mk' N) h.1 x).symm
+      (map_mul (QuotientGroup.mk' N) h.val x).symm
     rwa [hmul] at h1⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -234,21 +235,21 @@ private noncomputable def coindQuotientPullbackInv {V : Type w} [AddCommGroup V]
     (hHQ : H = Q.comap (QuotientGroup.mk' N)) (ρ : Representation k Q V) :
     Representation.coindV H.subtype (ρ.comp (quotientMkSubgroupHom hHQ.le)) →ₗ[k]
       Representation.coindV Q.subtype ρ where
-  toFun F := ⟨Quotient.lift F.1 (coindQuotientPullback_const hHQ ρ F), fun q y ↦ by
+  toFun F := ⟨Quotient.lift F.val (coindQuotientPullback_const hHQ ρ F), fun q y ↦ by
     obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N y
-    obtain ⟨h₀, hh₀⟩ := QuotientGroup.mk'_surjective N q.1
+    obtain ⟨h₀, hh₀⟩ := QuotientGroup.mk'_surjective N q.val
     have hh₀H : h₀ ∈ H := by
       rw [hHQ]
       change QuotientGroup.mk' N h₀ ∈ Q
       rw [hh₀]
-      exact q.2
+      exact q.property
     have hφ₀ : quotientMkSubgroupHom hHQ.le ⟨h₀, hh₀H⟩ = q := Subtype.ext hh₀
     have hq : Q.subtype q * QuotientGroup.mk' N x = QuotientGroup.mk' N (h₀ * x) := by
-      change q.1 * QuotientGroup.mk' N x = _
+      change q.val * QuotientGroup.mk' N x = _
       rw [← hh₀, ← map_mul]
     rw [hq]
-    change F.1 (h₀ * x) = ρ q (F.1 x)
-    exact (F.2 ⟨h₀, hh₀H⟩ x).trans
+    change F.val (h₀ * x) = ρ q (F.val x)
+    exact (F.property ⟨h₀, hh₀H⟩ x).trans
       (by change ρ (quotientMkSubgroupHom hHQ.le ⟨h₀, hh₀H⟩) _ = _; rw [hφ₀])⟩
   map_add' _ _ := by ext y; obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N y; rfl
   map_smul' _ _ := by ext y; obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N y; rfl
@@ -306,12 +307,13 @@ noncomputable def actionResQuotientMkIndFDRepIso {N : Subgroup G} [N.Normal]
   rw [h1]
   ext y
   change ((eCast (coindQuotientPullbackLinearEquiv hHQ B_rep.ρ
-      (Representation.coind Q.subtype B_rep.ρ (QuotientGroup.mk' N g) (e1.toLinearEquiv x)))).1 y) =
-    (eCast (coindQuotientPullbackLinearEquiv hHQ B_rep.ρ (e1.toLinearEquiv x))).1 (y * g)
-  have heCast (u : Representation.coindV H.subtype (B_rep.ρ.comp ψ)) : (eCast u).1 = u.1 := rfl
+      (Representation.coind Q.subtype B_rep.ρ (QuotientGroup.mk' N g)
+          (e1.toLinearEquiv x)))).val y) =
+    (eCast (coindQuotientPullbackLinearEquiv hHQ B_rep.ρ (e1.toLinearEquiv x))).val (y * g)
+  have heCast (u : Representation.coindV H.subtype (B_rep.ρ.comp ψ)) : (eCast u).val = u.val := rfl
   rw [heCast, heCast]
-  change (e1.toLinearEquiv x).1 (QuotientGroup.mk' N y * QuotientGroup.mk' N g) =
-    (e1.toLinearEquiv x).1 (QuotientGroup.mk' N (y * g))
+  change (e1.toLinearEquiv x).val (QuotientGroup.mk' N y * QuotientGroup.mk' N g) =
+    (e1.toLinearEquiv x).val (QuotientGroup.mk' N (y * g))
   rw [map_mul]
 
 /-- Inflating a representation `W : FDRep k (G ⧸ N)` induced from `Q ≤ G ⧸ N` along
@@ -385,10 +387,10 @@ theorem IsMGroup.quotient (N : Subgroup G) [N.Normal] (hG : IsMGroup k G) :
     exact ⟨⟨h, hh⟩, rfl⟩
   have hφ_ker : φ.ker ≤ χ.ker := by
     intro h hh
-    have hhN : h.1 ∈ N := by
-      have hπ : QuotientGroup.mk' N h.1 = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hh)
+    have hhN : h.val ∈ N := by
+      have hπ : QuotientGroup.mk' N h.val = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hh)
       rw [QuotientGroup.mk'_apply] at hπ
-      exact (QuotientGroup.eq_one_iff h.1).mp hπ
+      exact (QuotientGroup.eq_one_iff h.val).mp hπ
     obtain ⟨h', hh'ker, hh'eq⟩ := Subgroup.mem_map.mp (hN_le_map hhN)
     obtain rfl : h' = h := H.subtype_injective hh'eq
     exact hh'ker

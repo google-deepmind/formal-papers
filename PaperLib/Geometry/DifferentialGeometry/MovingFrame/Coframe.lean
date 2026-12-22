@@ -42,7 +42,7 @@ pseudospherical triads, and coframe fundamental forms bridged directly to
 - `MovingFrame.planeOneForm`, `MovingFrame.coeffDx`, `MovingFrame.coeffDy`,
   `MovingFrame.planeOneForm_coeffDx_coeffDy`, `MovingFrame.contDiffOn_planeOneForm_iff`.
 - `MovingFrame.wedge_eq_smul_realPlaneDx_wedge_realPlaneDy`, `MovingFrame.wedge_comm_one_one`,
-  `MovingFrame.wedge_self_one`, `MovingFrame.wedge_ne_zero_iff_det_ne_zero`,
+  `MovingFrame.wedge_ne_zero_iff_det_ne_zero`,
   `MovingFrame.wedge_ne_zero_iff_linearIndependent`.
 - `MovingFrame.extDeriv_planeOneForm_of_differentiableAt`,
   `MovingFrame.extDeriv_planeOneForm_of_contDiffOn`,
@@ -62,6 +62,12 @@ pseudospherical triads, and coframe fundamental forms bridged directly to
   `MovingFrame.coframeFirstFundFormMat_eq_firstFundForm`,
   `MovingFrame.coframeSecondFundFormMat_eq_secondFundFormMat_of_pos`,
   `MovingFrame.gaussCurvature_eq_of_adaptedFrame`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -205,17 +211,7 @@ theorem wedge_comm_one_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
     (φ ψ : E [⋀^Fin 1]→L[ℝ] ℝ) : φ.wedge ψ = -(ψ.wedge φ) := by
   ext v
   have hv : v = ![v 0, v 1] := by funext i; fin_cases i <;> rfl
-  rw [hv, ContinuousAlternatingMap.neg_apply, wedge_apply_one_one, wedge_apply_one_one]
-  ring
-
-/-- Self-wedge vanishing of any real one-form: `φ ∧ φ = 0`. -/
-@[simp, grind =]
-theorem wedge_self_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (φ : E [⋀^Fin 1]→L[ℝ] ℝ) : φ.wedge φ = 0 := by
-  ext v
-  have hv : v = ![v 0, v 1] := by funext i; fin_cases i <;> rfl
-  rw [hv, wedge_apply_one_one]
-  change _ = (0 : ℝ)
+  rw [hv, _root_.neg_apply, wedge_apply_one_one, wedge_apply_one_one]
   ring
 
 @[simp] theorem wedge_neg_left {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -225,16 +221,6 @@ theorem wedge_self_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E
 @[simp] theorem wedge_neg_right {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {k l : ℕ} (φ : E [⋀^Fin k]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ] ℝ) :
     φ.wedge (-ψ) = -(φ.wedge ψ) := by simpa using wedge_smul_right (-1 : ℝ) φ ψ
-
-theorem wedge_zero_left {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {k l : ℕ} (ψ : E [⋀^Fin l]→L[ℝ] ℝ) :
-    (0 : E [⋀^Fin k]→L[ℝ] ℝ).wedge ψ = 0 :=
-  ContinuousAlternatingMap.wedge_zero_left ψ
-
-theorem wedge_zero_right {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {k l : ℕ} (φ : E [⋀^Fin k]→L[ℝ] ℝ) :
-    φ.wedge (0 : E [⋀^Fin l]→L[ℝ] ℝ) = 0 :=
-  ContinuousAlternatingMap.wedge_zero_right φ
 
 theorem wedge_sub_left {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {k l : ℕ} (φ₁ φ₂ : E [⋀^Fin k]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ] ℝ) :
@@ -267,7 +253,7 @@ theorem planeTwoForm_eq_smul_wedge_dx_dy (η : Λ²) (p : ℝ × ℝ) :
     η = (η ![(1, 0), (0, 1)]) • ((Prod.realPlaneDx p).wedge (Prod.realPlaneDy p)) := by
   ext v
   have hv : v = ![v 0, v 1] := by funext i; fin_cases i <;> rfl
-  rw [hv, ContinuousAlternatingMap.smul_apply, wedge_realPlaneDx_realPlaneDy_apply]
+  rw [hv, _root_.smul_apply, wedge_realPlaneDx_realPlaneDy_apply]
   have h0 : v 0 = (v 0).1 • ((1, 0) : ℝ × ℝ) + (v 0).2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
   have h1 : v 1 = (v 1).1 • ((1, 0) : ℝ × ℝ) + (v 1).2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
   have h_alt (u : ℝ × ℝ) : η ![u, u] = 0 :=
@@ -318,7 +304,7 @@ theorem wedge_eq_smul_realPlaneDx_wedge_realPlaneDy (ω₁ ω₂ : Ω¹) (p : �
     (ω₁ p).wedge (ω₂ p) =
       (coeffDx ω₁ p * coeffDy ω₂ p - coeffDy ω₁ p * coeffDx ω₂ p) •
         ((Prod.realPlaneDx p).wedge (Prod.realPlaneDy p)) := by
-  rw [planeTwoForm_ext_iff, ContinuousAlternatingMap.smul_apply,
+  rw [planeTwoForm_ext_iff, _root_.smul_apply,
     wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one, wedge_apply_one_one]
   have h10 : (![(1, 0)] : Fin 1 → ℝ × ℝ) = fun _ ↦ (1, 0) := by funext i; fin_cases i; rfl
   have h01 : (![(0, 1)] : Fin 1 → ℝ × ℝ) = fun _ ↦ (0, 1) := by funext i; fin_cases i; rfl
@@ -329,7 +315,7 @@ determinant. -/
 theorem wedge_apply_std_basis (ω₁ ω₂ : Ω¹) (p : ℝ × ℝ) :
     ((ω₁ p).wedge (ω₂ p)) ![(1, 0), (0, 1)] =
       coeffDx ω₁ p * coeffDy ω₂ p - coeffDy ω₁ p * coeffDx ω₂ p := by
-  rw [wedge_eq_smul_realPlaneDx_wedge_realPlaneDy, ContinuousAlternatingMap.smul_apply,
+  rw [wedge_eq_smul_realPlaneDx_wedge_realPlaneDy, _root_.smul_apply,
     wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one]
 
 /-- Nonvanishing of `(ω₁ p).wedge (ω₂ p)` is equivalent to nonvanishing of the `2 × 2` coefficient
@@ -406,8 +392,8 @@ theorem covector_eq_cramer_of_wedge_ne_zero {ω₁ ω₂ : Ω¹} {p : ℝ × ℝ
   have h10 : (![(1, 0)] : Fin 1 → ℝ × ℝ) = fun _ ↦ (1, 0) := by funext i; fin_cases i; rfl
   have h01 : (![(0, 1)] : Fin 1 → ℝ × ℝ) = fun _ ↦ (0, 1) := by funext i; fin_cases i; rfl
   ext v
-  rw [covector_apply_eq α v, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [covector_apply_eq α v, _root_.add_apply,
+    _root_.smul_apply, _root_.smul_apply, smul_eq_mul,
     smul_eq_mul, apply_eq_coeffDx_mul_add_coeffDy_mul, apply_eq_coeffDx_mul_add_coeffDy_mul,
     wedge_apply_std_basis, ← hΔ_eq, wedge_apply_one_one, wedge_apply_one_one, h10, h01,
     ← coeffDx_def, ← coeffDy_def, ← coeffDx_def, ← coeffDy_def]
@@ -473,7 +459,7 @@ theorem extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy {ω : Ω¹} {p : ℝ × �
       (deriv (fun x ↦ coeffDy ω (x, p.2)) p.1 - deriv (fun y ↦ coeffDx ω (p.1, y)) p.2) •
         ((Prod.realPlaneDx p).wedge (Prod.realPlaneDy p)) := by
   obtain ⟨hP, hQ⟩ := differentiableAt_planeOneForm_iff.mp hω
-  rw [planeTwoForm_ext_iff, ContinuousAlternatingMap.smul_apply,
+  rw [planeTwoForm_ext_iff, _root_.smul_apply,
     wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one,
     TauCeti.extDeriv_apply_pair_of_differentiableAt hω (1, 0) (0, 1)]
   change fderiv ℝ (coeffDy ω) p (1, 0) - fderiv ℝ (coeffDx ω) p (0, 1) = _
@@ -572,12 +558,12 @@ theorem leviCivitaForm_unique_at {ω₁ ω₂ : Ω¹} {p : ℝ × ℝ} (hω : (�
     rw [wedge_apply_std_basis]
     exact (wedge_ne_zero_iff_det_ne_zero ω₁ ω₂ p).mp hω
   refine ⟨⟨?_, ?_⟩, fun α ⟨h1, h2⟩ ↦ ?_⟩
-  · rw [leviCivitaForm_def, wedge_add_left, wedge_smul_left, wedge_smul_left, wedge_self_one,
-      smul_zero, add_zero, planeTwoForm_ext_iff, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-      div_mul_cancel₀ _ hJ]
-  · rw [leviCivitaForm_def, wedge_add_right, wedge_smul_right, wedge_smul_right, wedge_self_one,
-      smul_zero, zero_add, planeTwoForm_ext_iff, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-      div_mul_cancel₀ _ hJ]
+  · rw [leviCivitaForm_def, wedge_add_left, wedge_smul_left, wedge_smul_left,
+      wedge_self_of_odd (by decide), smul_zero, add_zero, planeTwoForm_ext_iff, _root_.smul_apply,
+      smul_eq_mul, div_mul_cancel₀ _ hJ]
+  · rw [leviCivitaForm_def, wedge_add_right, wedge_smul_right, wedge_smul_right,
+      wedge_self_of_odd (by decide), smul_zero, zero_add, planeTwoForm_ext_iff, _root_.smul_apply,
+      smul_eq_mul, div_mul_cancel₀ _ hJ]
   · rw [covector_eq_cramer_of_wedge_ne_zero hω α, ← h1, ← h2, leviCivitaForm_def]
 
 /-- Any intrinsic surface triad on `U` with `(ω₁ p).wedge (ω₂ p) ≠ 0` has `ω₃ p =
@@ -749,18 +735,18 @@ theorem extDeriv_pseudosphericalConnMatrix_eq_wedge_iff {ω₁ ω₂ ω₃ : Ω�
     · ext v
       have hv01 := congrArg (fun η : Λ² ↦ η v) h01
       have hv10 := congrArg (fun η : Λ² ↦ η v) h10
-      simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
-        ContinuousAlternatingMap.add_apply, smul_eq_mul] at hv01 hv10
+      simp only [_root_.smul_apply, _root_.sub_apply,
+        _root_.add_apply, smul_eq_mul] at hv01 hv10
       linarith
     · ext v
       have hv00 := congrArg (fun η : Λ² ↦ η v) h00
-      simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hv00
+      simp only [_root_.smul_apply, smul_eq_mul] at hv00
       linarith
     · ext v
       have hv01 := congrArg (fun η : Λ² ↦ η v) h01
       have hv10 := congrArg (fun η : Λ² ↦ η v) h10
-      simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
-        ContinuousAlternatingMap.add_apply, smul_eq_mul] at hv01 hv10
+      simp only [_root_.smul_apply, _root_.sub_apply,
+        _root_.add_apply, smul_eq_mul] at hv01 hv10
       linarith
   · rintro ⟨heq1, heq2, heq3⟩ i j
     fin_cases i <;> fin_cases j <;> dsimp
@@ -1072,7 +1058,7 @@ theorem coframeSecondFundFormBilin_sub_swap (ω₁ ω₂ ω₁₃ ω₂₃ : Ω�
       -(((ω₁ p).wedge (ω₁₃ p) + (ω₂ p).wedge (ω₂₃ p)) ![v, w]) := by
   have hv : (![v] : Fin 1 → ℝ × ℝ) = fun _ ↦ v := by funext i; fin_cases i; rfl
   have hw : (![w] : Fin 1 → ℝ × ℝ) = fun _ ↦ w := by funext i; fin_cases i; rfl
-  rw [ContinuousAlternatingMap.add_apply, wedge_apply_one_one, wedge_apply_one_one, hv, hw,
+  rw [_root_.add_apply, wedge_apply_one_one, wedge_apply_one_one, hv, hw,
     coframeSecondFundFormBilin_apply, coframeSecondFundFormBilin_apply]
   ring
 
@@ -1354,7 +1340,7 @@ theorem gaussCurvature_eq_of_adaptedFrame
     have heq : -((ω₁₃ p).wedge (ω₂₃ p)) = -(K p) • ((ω₁ p).wedge (ω₂ p)) :=
       hgauss_ext.symm.trans hgauss_int
     have heval := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) heq
-    simp only [ContinuousAlternatingMap.neg_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [_root_.neg_apply, _root_.smul_apply,
       smul_eq_mul, neg_smul] at heval
     linarith
   have hsign_sq : (|J|⁻¹ * J) ^ 2 = 1 := by

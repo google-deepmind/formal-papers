@@ -58,6 +58,11 @@ probability `ProbabilityTheory.brussValue p s` and maximizes the probability of 
 * `ProbabilityTheory.brussBernoulliMeasure`, `ProbabilityTheory.brussBernoulliInd`: canonical
   Bernoulli product realization on `Fin n → Bool`, non-vacuity witnesses on `Fin 3 → Bool`, and
   boundary sharpness witness when `p j = 1`.
+
+## References
+
+* A. M. Kabaeva, A. V. Logachov, A. A. Yambartsev, *Bounds for the Success Probability in the
+  Odds Theorem*, arXiv:2511.21370 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,11 +114,11 @@ theorem brussOdds_div_one_add_eq {n : ℕ} {p : Fin n → ℝ} {j : Fin n} (hp :
 
 /-- Tail sum `∑_{j : l ≤ j + 1} r j` from 1-based index `l`. -/
 noncomputable def oddsTailSum {n : ℕ} (r : Fin n → ℝ) (l : ℕ) : ℝ :=
-  ∑ j : Fin n, if l ≤ j.1 + 1 then r j else 0
+  ∑ j : Fin n, if l ≤ j.val + 1 then r j else 0
 
 /-- Definitional unfolding of `ProbabilityTheory.oddsTailSum`. -/
 theorem oddsTailSum_def {n : ℕ} (r : Fin n → ℝ) (l : ℕ) :
-    oddsTailSum r l = ∑ j : Fin n, if l ≤ j.1 + 1 then r j else 0 := rfl
+    oddsTailSum r l = ∑ j : Fin n, if l ≤ j.val + 1 then r j else 0 := rfl
 
 theorem oddsTailSum_one {n : ℕ} (r : Fin n → ℝ) :
     oddsTailSum r 1 = ∑ j : Fin n, r j := by
@@ -122,7 +127,7 @@ theorem oddsTailSum_one {n : ℕ} (r : Fin n → ℝ) :
 theorem oddsTailSum_eq_zero_of_lt {n : ℕ} (r : Fin n → ℝ) {l : ℕ} (hl : n < l) :
     oddsTailSum r l = 0 := by
   rw [oddsTailSum_def]
-  exact Finset.sum_eq_zero fun j _ ↦ by simp [show ¬ l ≤ j.1 + 1 by omega]
+  exact Finset.sum_eq_zero fun j _ ↦ by simp [show ¬ l ≤ j.val + 1 by omega]
 
 theorem oddsTailSum_nonneg {n : ℕ} {r : Fin n → ℝ} (hr : ∀ j, 0 ≤ r j) (l : ℕ) :
     0 ≤ oddsTailSum r l :=
@@ -132,32 +137,32 @@ theorem oddsTailSum_anti {n : ℕ} {r : Fin n → ℝ} (hr : ∀ j, 0 ≤ r j) :
     Antitone (oddsTailSum r) := by
   intro a b hab
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  by_cases hb : b ≤ j.1 + 1
+  by_cases hb : b ≤ j.val + 1
   · simp [hab.trans hb, hb]
-  · by_cases ha : a ≤ j.1 + 1 <;> simp [ha, hb, hr j]
+  · by_cases ha : a ≤ j.val + 1 <;> simp [ha, hb, hr j]
 
 theorem oddsTailSum_eq_add_succ {n : ℕ} (r : Fin n → ℝ) {l : ℕ} (hl1 : 1 ≤ l) (hln : l ≤ n) :
     oddsTailSum r l = r ⟨l - 1, by omega⟩ + oddsTailSum r (l + 1) := by
   let i : Fin n := ⟨l - 1, by omega⟩
   rw [oddsTailSum_def, oddsTailSum_def, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
-    ← Finset.add_sum_erase Finset.univ (fun j ↦ if l + 1 ≤ j.1 + 1 then r j else 0)
+    ← Finset.add_sum_erase Finset.univ (fun j ↦ if l + 1 ≤ j.val + 1 then r j else 0)
       (Finset.mem_univ i)]
-  simp only [show l ≤ i.1 + 1 by simp [i]; omega, show ¬ l + 1 ≤ i.1 + 1 by simp [i]; omega,
+  simp only [show l ≤ i.val + 1 by simp [i]; omega, show ¬ l + 1 ≤ i.val + 1 by simp [i]; omega,
     ↓reduceIte, zero_add]
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hval : j.1 ≠ l - 1 := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext (by simp [i, h]))
-  by_cases h1 : l + 1 ≤ j.1 + 1
-  · simp [h1, show l ≤ j.1 + 1 by omega]
-  · simp [h1, show ¬ l ≤ j.1 + 1 by omega]
+  have hval : j.val ≠ l - 1 := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext (by simp [i, h]))
+  by_cases h1 : l + 1 ≤ j.val + 1
+  · simp [h1, show l ≤ j.val + 1 by omega]
+  · simp [h1, show ¬ l ≤ j.val + 1 by omega]
 
 /-- Tail product `∏_{j : l ≤ j + 1} q j` from 1-based index `l`. -/
 noncomputable def tailComplProd {n : ℕ} (q : Fin n → ℝ) (l : ℕ) : ℝ :=
-  ∏ j : Fin n, if l ≤ j.1 + 1 then q j else 1
+  ∏ j : Fin n, if l ≤ j.val + 1 then q j else 1
 
 /-- Definitional unfolding of `ProbabilityTheory.tailComplProd`. -/
 theorem tailComplProd_def {n : ℕ} (q : Fin n → ℝ) (l : ℕ) :
-    tailComplProd q l = ∏ j : Fin n, if l ≤ j.1 + 1 then q j else 1 := rfl
+    tailComplProd q l = ∏ j : Fin n, if l ≤ j.val + 1 then q j else 1 := rfl
 
 theorem tailComplProd_one {n : ℕ} (q : Fin n → ℝ) :
     tailComplProd q 1 = ∏ j : Fin n, q j := by
@@ -166,7 +171,7 @@ theorem tailComplProd_one {n : ℕ} (q : Fin n → ℝ) :
 theorem tailComplProd_eq_one_of_lt {n : ℕ} (q : Fin n → ℝ) {l : ℕ} (hl : n < l) :
     tailComplProd q l = 1 := by
   rw [tailComplProd_def]
-  exact Finset.prod_eq_one fun j _ ↦ by simp [show ¬ l ≤ j.1 + 1 by omega]
+  exact Finset.prod_eq_one fun j _ ↦ by simp [show ¬ l ≤ j.val + 1 by omega]
 
 theorem tailComplProd_nonneg {n : ℕ} {q : Fin n → ℝ} (hq : ∀ j, 0 ≤ q j) (l : ℕ) :
     0 ≤ tailComplProd q l :=
@@ -181,30 +186,30 @@ theorem tailComplProd_mono {n : ℕ} {q : Fin n → ℝ} (hq0 : ∀ j, 0 ≤ q j
   intro a b hab
   refine Finset.prod_le_prod₀ (fun j _ ↦ by split_ifs <;> [exact hq0 j; exact zero_le_one])
     fun j _ ↦ ?_
-  by_cases hb : b ≤ j.1 + 1
+  by_cases hb : b ≤ j.val + 1
   · simp [hab.trans hb, hb]
-  · by_cases ha : a ≤ j.1 + 1 <;> simp [ha, hb, hq1 j]
+  · by_cases ha : a ≤ j.val + 1 <;> simp [ha, hb, hq1 j]
 
 theorem tailComplProd_eq_mul_succ {n : ℕ} (q : Fin n → ℝ) {l : ℕ} (hl1 : 1 ≤ l) (hln : l ≤ n) :
     tailComplProd q l = q ⟨l - 1, by omega⟩ * tailComplProd q (l + 1) := by
   let i : Fin n := ⟨l - 1, by omega⟩
   rw [tailComplProd_def, tailComplProd_def,
     ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase Finset.univ (fun j ↦ if l + 1 ≤ j.1 + 1 then q j else 1)
+    ← Finset.mul_prod_erase Finset.univ (fun j ↦ if l + 1 ≤ j.val + 1 then q j else 1)
       (Finset.mem_univ i)]
-  simp only [show l ≤ i.1 + 1 by simp [i]; omega, show ¬ l + 1 ≤ i.1 + 1 by simp [i]; omega,
+  simp only [show l ≤ i.val + 1 by simp [i]; omega, show ¬ l + 1 ≤ i.val + 1 by simp [i]; omega,
     ↓reduceIte, one_mul]
   congr 1
   refine Finset.prod_congr rfl fun j hj ↦ ?_
-  have hval : j.1 ≠ l - 1 := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext (by simp [i, h]))
-  by_cases h1 : l + 1 ≤ j.1 + 1
-  · simp [h1, show l ≤ j.1 + 1 by omega]
-  · simp [h1, show ¬ l ≤ j.1 + 1 by omega]
+  have hval : j.val ≠ l - 1 := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext (by simp [i, h]))
+  by_cases h1 : l + 1 ≤ j.val + 1
+  · simp [h1, show l ≤ j.val + 1 by omega]
+  · simp [h1, show ¬ l ≤ j.val + 1 by omega]
 
 theorem tailComplProd_one_sub_mul_prod_one_add {n : ℕ} {p : Fin n → ℝ} (hp : ∀ j, p j ≠ 1)
     (l : ℕ) :
     tailComplProd (fun j ↦ 1 - p j) l *
-      (∏ j : Fin n, if l ≤ j.1 + 1 then 1 + brussOdds p j else 1) = 1 := by
+      (∏ j : Fin n, if l ≤ j.val + 1 then 1 + brussOdds p j else 1) = 1 := by
   rw [tailComplProd_def, ← Finset.prod_mul_distrib]
   refine Finset.prod_eq_one fun j _ ↦ ?_
   split_ifs
@@ -321,9 +326,9 @@ theorem brussValue_def {n : ℕ} (p : Fin n → ℝ) (l : ℕ) :
 theorem brussValue_eq_div_prod_one_add {n : ℕ} {p : Fin n → ℝ} (hp : ∀ j, p j ≠ 1) (l : ℕ) :
     brussValue p l =
       oddsTailSum (brussOdds p) l /
-        (∏ j : Fin n, if l ≤ j.1 + 1 then 1 + brussOdds p j else 1) := by
+        (∏ j : Fin n, if l ≤ j.val + 1 then 1 + brussOdds p j else 1) := by
   have hmul := tailComplProd_one_sub_mul_prod_one_add hp l
-  have hprod_ne : (∏ j : Fin n, if l ≤ j.1 + 1 then 1 + brussOdds p j else 1) ≠ 0 := by
+  have hprod_ne : (∏ j : Fin n, if l ≤ j.val + 1 then 1 + brussOdds p j else 1) ≠ 0 := by
     intro h0
     rw [h0, mul_zero] at hmul
     exact zero_ne_one hmul
@@ -331,7 +336,7 @@ theorem brussValue_eq_div_prod_one_add {n : ℕ} {p : Fin n → ℝ} (hp : ∀ j
 
 theorem brussValue_eq_exp_neg_sum_log {n : ℕ} {p : Fin n → ℝ} (hp : ∀ j, p j < 1) (l : ℕ) :
     brussValue p l =
-      Real.exp (- ∑ j : Fin n, if l ≤ j.1 + 1 then Real.log (1 + brussOdds p j) else 0) *
+      Real.exp (- ∑ j : Fin n, if l ≤ j.val + 1 then Real.log (1 + brussOdds p j) else 0) *
         oddsTailSum (brussOdds p) l := by
   rw [brussValue_def]
   congr 1
@@ -437,14 +442,14 @@ section OddsTheorem
 MeasurableSpace.comap (I j) inferInstance`. -/
 def brussFiltration {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     (I : Fin n → Ω → ℝ) (hI : ∀ j, Measurable (I j)) : Filtration ℕ m0 where
-  seq k := ⨆ (j : Fin n) (_ : j.1 + 1 ≤ k), MeasurableSpace.comap (I j) inferInstance
+  seq k := ⨆ (j : Fin n) (_ : j.val + 1 ≤ k), MeasurableSpace.comap (I j) inferInstance
   mono' _ _ hmn := biSup_mono fun _ hj ↦ hj.trans hmn
   le' _ := iSup₂_le fun j _ ↦ (hI j).comap_le
 
 theorem brussFiltration_apply {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     (I : Fin n → Ω → ℝ) (hI : ∀ j, Measurable (I j)) (k : ℕ) :
     brussFiltration I hI k =
-      ⨆ (j : Fin n) (_ : j.1 + 1 ≤ k), MeasurableSpace.comap (I j) inferInstance := rfl
+      ⨆ (j : Fin n) (_ : j.val + 1 ≤ k), MeasurableSpace.comap (I j) inferInstance := rfl
 
 @[simp]
 theorem brussFiltration_zero {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
@@ -456,16 +461,16 @@ theorem brussFiltration_zero {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
 `brussFiltration I hI k.1`. -/
 theorem indep_comap_brussFiltration {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     {I : Fin n → Ω → ℝ} (hI : ∀ j, Measurable (I j)) (hindep : iIndepFun I P) (k : Fin n) :
-    Indep (MeasurableSpace.comap (I k) inferInstance) (brussFiltration I hI k.1) P := by
-  have hdisj : Disjoint ({k} : Set (Fin n)) {j : Fin n | j.1 + 1 ≤ k.1} := by
+    Indep (MeasurableSpace.comap (I k) inferInstance) (brussFiltration I hI k.val) P := by
+  have hdisj : Disjoint ({k} : Set (Fin n)) {j : Fin n | j.val + 1 ≤ k.val} := by
     rw [Set.disjoint_singleton_left, Set.mem_ofPred_eq]; omega
   simpa [brussFiltration_apply] using indep_iSup_of_disjoint (fun j ↦ (hI j).comap_le) hindep hdisj
 
 private theorem indep_brussFiltration_iSup_gt {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {n : ℕ} {I : Fin n → Ω → ℝ} (hI : ∀ j, Measurable (I j)) (hindep : iIndepFun I P) (m : ℕ) :
     Indep (brussFiltration I hI m)
-      (⨆ (j : Fin n) (_ : m < j.1 + 1), MeasurableSpace.comap (I j) inferInstance) P := by
-  have hdisj : Disjoint {j : Fin n | j.1 + 1 ≤ m} {j : Fin n | m < j.1 + 1} := by
+      (⨆ (j : Fin n) (_ : m < j.val + 1), MeasurableSpace.comap (I j) inferInstance) P := by
+  have hdisj : Disjoint {j : Fin n | j.val + 1 ≤ m} {j : Fin n | m < j.val + 1} := by
     rw [Set.disjoint_left]
     intro j hj1 hj2
     rw [Set.mem_ofPred_eq] at hj1 hj2; omega
@@ -489,22 +494,22 @@ theorem isBrussIndicator_setIndicator {Ω : Type*} {n : ℕ} (A : Fin n → Set 
 /-- First 1-based time `j.1 + 1 ≥ s` at which `I j ω = 1`, or `⊤` if none exists. -/
 noncomputable def brussThresholdStoppingTime {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ)
     (s : ℕ) (ω : Ω) : WithTop ℕ :=
-  ⨅ (j : Fin n) (_ : s ≤ j.1 + 1 ∧ I j ω = 1), ((j.1 + 1 : ℕ) : WithTop ℕ)
+  ⨅ (j : Fin n) (_ : s ≤ j.val + 1 ∧ I j ω = 1), ((j.val + 1 : ℕ) : WithTop ℕ)
 
 /-- Definitional unfolding of `ProbabilityTheory.brussThresholdStoppingTime`. -/
 theorem brussThresholdStoppingTime_def {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ)
     (s : ℕ) (ω : Ω) :
     brussThresholdStoppingTime I s ω =
-      ⨅ (j : Fin n) (_ : s ≤ j.1 + 1 ∧ I j ω = 1), ((j.1 + 1 : ℕ) : WithTop ℕ) := rfl
+      ⨅ (j : Fin n) (_ : s ≤ j.val + 1 ∧ I j ω = 1), ((j.val + 1 : ℕ) : WithTop ℕ) := rfl
 
 theorem one_le_brussThresholdStoppingTime {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ)
     (s : ℕ) (ω : Ω) : 1 ≤ brussThresholdStoppingTime I s ω :=
-  le_iInf₂ fun j _ ↦ by exact_mod_cast Nat.succ_pos j.1
+  le_iInf₂ fun j _ ↦ by exact_mod_cast Nat.succ_pos j.val
 
 private theorem brussThresholdStoppingTime_le_iff {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ)
     (s m : ℕ) (ω : Ω) :
     brussThresholdStoppingTime I s ω ≤ (m : WithTop ℕ) ↔
-      ∃ j : Fin n, s ≤ j.1 + 1 ∧ I j ω = 1 ∧ j.1 + 1 ≤ m := by
+      ∃ j : Fin n, s ≤ j.val + 1 ∧ I j ω = 1 ∧ j.val + 1 ≤ m := by
   constructor
   · intro hle
     by_contra! hno
@@ -520,7 +525,7 @@ theorem isStoppingTime_brussThresholdStoppingTime {Ω : Type*} [MeasurableSpace 
     {I : Fin n → Ω → ℝ} (hI : ∀ j, Measurable (I j)) (s : ℕ) :
     IsStoppingTime (brussFiltration I hI) (brussThresholdStoppingTime I s) := fun m ↦ by
   have heq : {ω | brussThresholdStoppingTime I s ω ≤ (m : WithTop ℕ)} =
-      ⋃ (j : Fin n) (_ : s ≤ j.1 + 1 ∧ j.1 + 1 ≤ m), {ω | I j ω = 1} := by
+      ⋃ (j : Fin n) (_ : s ≤ j.val + 1 ∧ j.val + 1 ≤ m), {ω | I j ω = 1} := by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop, brussThresholdStoppingTime_le_iff]
     exact ⟨fun ⟨j, hs, h1, hjm⟩ ↦ ⟨j, ⟨hs, hjm⟩, h1⟩, fun ⟨j, ⟨hs, hjm⟩, h1⟩ ↦ ⟨j, hs, h1, hjm⟩⟩
@@ -529,7 +534,7 @@ theorem isStoppingTime_brussThresholdStoppingTime {Ω : Type*} [MeasurableSpace 
   rw [heq]
   refine MeasurableSet.iUnion fun j ↦ MeasurableSet.iUnion fun ⟨_, hjm⟩ ↦ ?_
   have hle : MeasurableSpace.comap (I j) inferInstance ≤ brussFiltration I hI m :=
-    le_iSup₂ (f := fun j (_ : j.1 + 1 ≤ m) ↦ MeasurableSpace.comap (I j) inferInstance) j hjm
+    le_iSup₂ (f := fun j (_ : j.val + 1 ≤ m) ↦ MeasurableSpace.comap (I j) inferInstance) j hjm
   exact hle _ ⟨{1}, measurableSet_singleton 1, rfl⟩
 
 /-- Finite-horizon threshold stopping rule for Bruss's odds algorithm: returns the least
@@ -560,45 +565,47 @@ theorem isStoppingTime_brussStoppingTime {Ω : Type*} [MeasurableSpace Ω] {n : 
 event `{t = k.1 + 1}` is measurable at time `k.1 + 1` in `brussFiltration I hI`. -/
 def IsBrussAdmissible {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     (I : Fin n → Ω → ℝ) (hI : ∀ j, Measurable (I j)) (t : Ω → WithTop ℕ) : Prop :=
-  ∀ k : Fin n, MeasurableSet[brussFiltration I hI (k.1 + 1)] {ω | t ω = ((k.1 + 1 : ℕ) : WithTop ℕ)}
+  ∀ k : Fin n, MeasurableSet[brussFiltration I hI (k.val + 1)] {ω | t ω =
+    ((k.val + 1 : ℕ) : WithTop ℕ)}
 
 /-- Definitional unfolding of `ProbabilityTheory.IsBrussAdmissible`. -/
 theorem isBrussAdmissible_def {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     (I : Fin n → Ω → ℝ) (hI : ∀ j, Measurable (I j)) (t : Ω → WithTop ℕ) :
     IsBrussAdmissible I hI t =
       ∀ k : Fin n,
-        MeasurableSet[brussFiltration I hI (k.1 + 1)] {ω | t ω = ((k.1 + 1 : ℕ) : WithTop ℕ)} :=
+        MeasurableSet[brussFiltration I hI (k.val + 1)] {ω | t ω = ((k.val + 1 : ℕ) : WithTop ℕ)} :=
   rfl
 
 theorem isBrussAdmissible_iff {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     {I : Fin n → Ω → ℝ} {hI : ∀ j, Measurable (I j)} {t : Ω → WithTop ℕ} :
     IsBrussAdmissible I hI t ↔
       ∀ k : Fin n,
-        MeasurableSet[brussFiltration I hI (k.1 + 1)] {ω | t ω = ((k.1 + 1 : ℕ) : WithTop ℕ)} :=
+        MeasurableSet[brussFiltration I hI (k.val + 1)] {ω | t ω = ((k.val + 1 : ℕ) : WithTop ℕ)} :=
   Iff.rfl
 
 theorem IsBrussAdmissible.of_isStoppingTime {Ω : Type*} {m0 : MeasurableSpace Ω} {n : ℕ}
     {I : Fin n → Ω → ℝ} {hI : ∀ j, Measurable (I j)} {t : Ω → WithTop ℕ}
     (ht : IsStoppingTime (brussFiltration I hI) t) : IsBrussAdmissible I hI t :=
-  fun k ↦ ht.measurableSet_eq (k.1 + 1)
+  fun k ↦ ht.measurableSet_eq (k.val + 1)
 
 /-- Event on which stopping rule `t` wins by stopping on the last `1` in the sequence `I`. -/
 def brussWinEvent {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ) (t : Ω → WithTop ℕ) : Set Ω :=
-  {ω | ∃ k : Fin n, t ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ I k ω = 1 ∧ ∀ j : Fin n, k < j → I j ω = 0}
+  {ω | ∃ k : Fin n, t ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ I k ω = 1 ∧ ∀ j : Fin n, k < j →
+    I j ω = 0}
 
 /-- Definitional unfolding of `ProbabilityTheory.brussWinEvent`. -/
 theorem brussWinEvent_def {Ω : Type*} {n : ℕ} (I : Fin n → Ω → ℝ) (t : Ω → WithTop ℕ) :
     brussWinEvent I t =
       {ω | ∃ k : Fin n,
-        t ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ I k ω = 1 ∧ ∀ j : Fin n, k < j → I j ω = 0} :=
+        t ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ I k ω = 1 ∧ ∀ j : Fin n, k < j → I j ω = 0} :=
   rfl
 
 theorem measurableSet_brussWinEvent {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     {I : Fin n → Ω → ℝ} (hI : ∀ j, Measurable (I j)) {t : Ω → WithTop ℕ}
-    (ht : ∀ k : Fin n, MeasurableSet {ω | t ω = ((k.1 + 1 : ℕ) : WithTop ℕ)}) :
+    (ht : ∀ k : Fin n, MeasurableSet {ω | t ω = ((k.val + 1 : ℕ) : WithTop ℕ)}) :
     MeasurableSet (brussWinEvent I t) := by
   have heq : brussWinEvent I t =
-      ⋃ k : Fin n, {ω | t ω = ((k.1 + 1 : ℕ) : WithTop ℕ)} ∩ {ω | I k ω = 1} ∩
+      ⋃ k : Fin n, {ω | t ω = ((k.val + 1 : ℕ) : WithTop ℕ)} ∩ {ω | I k ω = 1} ∩
         ⋂ (j : Fin n) (_ : k < j), {ω | I j ω = 0} := by
     ext ω
     simp [brussWinEvent_def, and_assoc]
@@ -610,12 +617,12 @@ theorem IsBrussAdmissible.measurableSet_brussWinEvent {Ω : Type*} [MeasurableSp
     {I : Fin n → Ω → ℝ} {hI : ∀ j, Measurable (I j)} {t : Ω → WithTop ℕ}
     (ht : IsBrussAdmissible I hI t) : MeasurableSet (brussWinEvent I t) :=
   ProbabilityTheory.measurableSet_brussWinEvent hI
-    (fun k ↦ (brussFiltration I hI).le (k.1 + 1) _ (ht k))
+    (fun k ↦ (brussFiltration I hI).le (k.val + 1) _ (ht k))
 
 private theorem brussThresholdStoppingTime_eq_succ_of_unique {Ω : Type*} {n : ℕ}
-    {I : Fin n → Ω → ℝ} {s : ℕ} {k : Fin n} {ω : Ω} (hsk : s ≤ k.1 + 1) (hk1 : I k ω = 1)
-    (hother : ∀ j : Fin n, s ≤ j.1 + 1 → j ≠ k → I j ω ≠ 1) :
-    brussThresholdStoppingTime I s ω = ((k.1 + 1 : ℕ) : WithTop ℕ) := by
+    {I : Fin n → Ω → ℝ} {s : ℕ} {k : Fin n} {ω : Ω} (hsk : s ≤ k.val + 1) (hk1 : I k ω = 1)
+    (hother : ∀ j : Fin n, s ≤ j.val + 1 → j ≠ k → I j ω ≠ 1) :
+    brussThresholdStoppingTime I s ω = ((k.val + 1 : ℕ) : WithTop ℕ) := by
   refine le_antisymm (iInf₂_le k ⟨hsk, hk1⟩) (le_iInf₂ fun j ⟨hsj, hj1⟩ ↦ ?_)
   by_cases hjk : j = k
   · subst hjk; exact le_rfl
@@ -625,30 +632,30 @@ theorem brussWinEvent_brussThresholdStoppingTime_eq {Ω : Type*} {n : ℕ} {I : 
     (hI : IsBrussIndicator I) (s : ℕ) :
     brussWinEvent I (brussThresholdStoppingTime I s) =
       {ω | ∃ k : Fin n,
-        s ≤ k.1 + 1 ∧ I k ω = 1 ∧ ∀ j : Fin n, s ≤ j.1 + 1 → j ≠ k → I j ω = 0} := by
+        s ≤ k.val + 1 ∧ I k ω = 1 ∧ ∀ j : Fin n, s ≤ j.val + 1 → j ≠ k → I j ω = 0} := by
   ext ω
   simp only [brussWinEvent_def, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨k, htk, hk1, htail⟩
-    have hsk : s ≤ k.1 + 1 := by
+    have hsk : s ≤ k.val + 1 := by
       by_contra! hlt
       have hge : (s : WithTop ℕ) ≤ brussThresholdStoppingTime I s ω :=
         le_iInf₂ fun j ⟨hsj, _⟩ ↦ by exact_mod_cast hsj
       rw [htk] at hge
-      have hle : s ≤ k.1 + 1 := by exact_mod_cast hge
+      have hle : s ≤ k.val + 1 := by exact_mod_cast hge
       omega
     refine ⟨k, hsk, hk1, fun j hsj hne ↦ ?_⟩
     rcases lt_trichotomy j k with hjk | rfl | hkj
     · refine (hI j ω).resolve_right fun hj1 ↦ ?_
-      have hle : brussThresholdStoppingTime I s ω ≤ ((j.1 + 1 : ℕ) : WithTop ℕ) :=
+      have hle : brussThresholdStoppingTime I s ω ≤ ((j.val + 1 : ℕ) : WithTop ℕ) :=
         iInf₂_le j ⟨hsj, hj1⟩
       rw [htk] at hle
-      have hval : k.1 + 1 ≤ j.1 + 1 := by exact_mod_cast hle
+      have hval : k.val + 1 ≤ j.val + 1 := by exact_mod_cast hle
       omega
     · exact absurd rfl hne
     · exact htail j hkj
   · rintro ⟨k, hsk, hk1, hother⟩
-    have hne1 : ∀ j : Fin n, s ≤ j.1 + 1 → j ≠ k → I j ω ≠ 1 := fun j hsj hne hj1 ↦
+    have hne1 : ∀ j : Fin n, s ≤ j.val + 1 → j ≠ k → I j ω ≠ 1 := fun j hsj hne hj1 ↦
       zero_ne_one ((hother j hsj hne).symm.trans hj1)
     exact ⟨k, brussThresholdStoppingTime_eq_succ_of_unique hsk hk1 hne1, hk1,
       fun j hkj ↦ hother j (by omega) (ne_of_gt hkj)⟩
@@ -657,16 +664,16 @@ theorem brussWinEvent_brussStoppingTime_eq {Ω : Type*} {n : ℕ} {I : Fin n →
     (hI : IsBrussIndicator I) {s : ℕ} (hsn : s ≤ n) :
     brussWinEvent I (brussStoppingTime I s) =
       {ω | ∃ k : Fin n,
-        s ≤ k.1 + 1 ∧ I k ω = 1 ∧ ∀ j : Fin n, s ≤ j.1 + 1 → j ≠ k → I j ω = 0} := by
+        s ≤ k.val + 1 ∧ I k ω = 1 ∧ ∀ j : Fin n, s ≤ j.val + 1 → j ≠ k → I j ω = 0} := by
   ext ω
   simp only [brussWinEvent_def, brussStoppingTime_def, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨k, htk, hk1, htail⟩
-    have hsk : s ≤ k.1 + 1 := by
+    have hsk : s ≤ k.val + 1 := by
       by_contra! hlt
-      have hkn : ((k.1 + 1 : ℕ) : WithTop ℕ) < (n : WithTop ℕ) := by
-        exact_mod_cast (by omega : k.1 + 1 < n)
-      have hthr : brussThresholdStoppingTime I s ω = ((k.1 + 1 : ℕ) : WithTop ℕ) := by
+      have hkn : ((k.val + 1 : ℕ) : WithTop ℕ) < (n : WithTop ℕ) := by
+        exact_mod_cast (by omega : k.val + 1 < n)
+      have hthr : brussThresholdStoppingTime I s ω = ((k.val + 1 : ℕ) : WithTop ℕ) := by
         rcases min_cases (brussThresholdStoppingTime I s ω) (n : WithTop ℕ) with
           ⟨hmin, _⟩ | ⟨hmin, _⟩
         · exact hmin.symm.trans htk
@@ -674,23 +681,23 @@ theorem brussWinEvent_brussStoppingTime_eq {Ω : Type*} {n : ℕ} {I : Fin n →
       have hge : (s : WithTop ℕ) ≤ brussThresholdStoppingTime I s ω :=
         le_iInf₂ fun j ⟨hsj, _⟩ ↦ by exact_mod_cast hsj
       rw [hthr] at hge
-      have hle : s ≤ k.1 + 1 := by exact_mod_cast hge
+      have hle : s ≤ k.val + 1 := by exact_mod_cast hge
       omega
     refine ⟨k, hsk, hk1, fun j hsj hne ↦ ?_⟩
     rcases lt_trichotomy j k with hjk | rfl | hkj
     · refine (hI j ω).resolve_right fun hj1 ↦ ?_
       have hle : min (brussThresholdStoppingTime I s ω) (n : WithTop ℕ) ≤
-          ((j.1 + 1 : ℕ) : WithTop ℕ) := min_le_of_left_le (iInf₂_le j ⟨hsj, hj1⟩)
+          ((j.val + 1 : ℕ) : WithTop ℕ) := min_le_of_left_le (iInf₂_le j ⟨hsj, hj1⟩)
       rw [htk] at hle
-      have hval : k.1 + 1 ≤ j.1 + 1 := by exact_mod_cast hle
+      have hval : k.val + 1 ≤ j.val + 1 := by exact_mod_cast hle
       omega
     · exact absurd rfl hne
     · exact htail j hkj
   · rintro ⟨k, hsk, hk1, hother⟩
-    have hne1 : ∀ j : Fin n, s ≤ j.1 + 1 → j ≠ k → I j ω ≠ 1 := fun j hsj hne hj1 ↦
+    have hne1 : ∀ j : Fin n, s ≤ j.val + 1 → j ≠ k → I j ω ≠ 1 := fun j hsj hne hj1 ↦
       zero_ne_one ((hother j hsj hne).symm.trans hj1)
     have hthr := brussThresholdStoppingTime_eq_succ_of_unique hsk hk1 hne1
-    have hle : ((k.1 + 1 : ℕ) : WithTop ℕ) ≤ (n : WithTop ℕ) := by exact_mod_cast k.2
+    have hle : ((k.val + 1 : ℕ) : WithTop ℕ) ≤ (n : WithTop ℕ) := by exact_mod_cast k.isLt
     exact ⟨k, by rw [hthr, min_eq_left hle], hk1, fun j hkj ↦ hother j (by omega) (ne_of_gt hkj)⟩
 
 section Prob
@@ -737,7 +744,7 @@ theorem measureReal_brussWinEvent_brussThresholdStoppingTime {n : ℕ} {I : Fin 
     P.real (brussWinEvent I (brussThresholdStoppingTime I s)) =
       brussValue (fun j ↦ ∫ ω, I j ω ∂P) s := by
   let p : Fin n → ℝ := fun j ↦ ∫ ω, I j ω ∂P
-  let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ s ≤ j.1 + 1)
+  let S : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ s ≤ j.val + 1)
   let E : Fin n → Set Ω := fun k ↦
     ⋂ j ∈ S, if j = k then {ω | I j ω = 1} else {ω | I j ω = 0}
   have hev : brussWinEvent I (brussThresholdStoppingTime I s) = ⋃ k ∈ S, E k := by
@@ -796,10 +803,10 @@ theorem measureReal_brussWinEvent_brussThresholdStoppingTime {n : ℕ} {I : Fin 
     rw [hreal_E, hfac, Finset.prod_mul_distrib, Finset.prod_ite_eq' S k]
     simp only [hk, ↓reduceIte]
     congr 1
-    rw [tailComplProd_def, ← Finset.prod_filter (p := fun j : Fin n ↦ s ≤ j.1 + 1)]
+    rw [tailComplProd_def, ← Finset.prod_filter (p := fun j : Fin n ↦ s ≤ j.val + 1)]
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, brussValue_def]
   congr 1
-  rw [oddsTailSum_def, ← Finset.sum_filter (p := fun j : Fin n ↦ s ≤ j.1 + 1)]
+  rw [oddsTailSum_def, ← Finset.sum_filter (p := fun j : Fin n ↦ s ≤ j.val + 1)]
 
 /-- Winning probability of `brussStoppingTime I l` for any `l ≤ n`. -/
 theorem measureReal_brussWinEvent_brussStoppingTime {n : ℕ} {I : Fin n → Ω → ℝ}
@@ -907,22 +914,22 @@ private lemma brussOptValue_eq_brussValue {n : ℕ} {p : Fin n → ℝ} (hn : 0 
       ring
 
 private lemma bruss_avoid_succ_of_notMem {Ω : Type*} {n m : ℕ} {t : Ω → WithTop ℕ}
-    {B : Set Ω} (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.1 + 1 ≤ m → t ω ≠ ((k.1 + 1 : ℕ) : WithTop ℕ))
+    {B : Set Ω} (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.val + 1 ≤ m → t ω ≠ ((k.val + 1 : ℕ) : WithTop ℕ))
     {C : Set Ω} (hCB : C ⊆ B) (hCS : ∀ ω ∈ C, t ω ≠ ((m + 1 : ℕ) : WithTop ℕ)) :
-    ∀ ω ∈ C, ∀ k : Fin n, k.1 + 1 ≤ m + 1 → t ω ≠ ((k.1 + 1 : ℕ) : WithTop ℕ) := by
+    ∀ ω ∈ C, ∀ k : Fin n, k.val + 1 ≤ m + 1 → t ω ≠ ((k.val + 1 : ℕ) : WithTop ℕ) := by
   intro ω hω k hk
   rcases lt_or_eq_of_le hk with hk_lt | hk_eq
   · exact hB_sub ω (hCB hω) k (by omega)
-  · exact (show ((k.1 + 1 : ℕ) : WithTop ℕ) = ((m + 1 : ℕ) : WithTop ℕ) by
+  · exact (show ((k.val + 1 : ℕ) : WithTop ℕ) = ((m + 1 : ℕ) : WithTop ℕ) by
       exact_mod_cast hk_eq) ▸ hCS ω hω
 
 private lemma measureReal_inter_ind_one_win_le {n m : ℕ} (hm_lt : m < n) {I : Fin n → Ω → ℝ}
     (hI_meas : ∀ j, Measurable (I j)) (hI_ind : IsBrussIndicator I)
     (hI_indep : iIndepFun I P) {t : Ω → WithTop ℕ} (ht : IsBrussAdmissible I hI_meas t)
     {B : Set Ω} (hB_meas : MeasurableSet[brussFiltration I hI_meas m] B)
-    (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.1 + 1 ≤ m → t ω ≠ ((k.1 + 1 : ℕ) : WithTop ℕ))
+    (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.val + 1 ≤ m → t ω ≠ ((k.val + 1 : ℕ) : WithTop ℕ))
     (ih : ∀ C : Set Ω, MeasurableSet[brussFiltration I hI_meas (m + 1)] C →
-      (∀ ω ∈ C, ∀ j : Fin n, j.1 + 1 ≤ m + 1 → t ω ≠ ((j.1 + 1 : ℕ) : WithTop ℕ)) →
+      (∀ ω ∈ C, ∀ j : Fin n, j.val + 1 ≤ m + 1 → t ω ≠ ((j.val + 1 : ℕ) : WithTop ℕ)) →
       P.real (C ∩ brussWinEvent I t) ≤
         P.real C * brussOptValue (fun j ↦ ∫ ω, I j ω ∂P) (m + 1)) :
     let p : Fin n → ℝ := fun j ↦ ∫ ω, I j ω ∂P
@@ -939,7 +946,7 @@ private lemma measureReal_inter_ind_one_win_le {n m : ℕ} (hm_lt : m < n) {I : 
   have hA₁_comap : MeasurableSet[MeasurableSpace.comap (I i) inferInstance] A₁ :=
     ⟨{1}, measurableSet_singleton 1, rfl⟩
   have hcomap_le : MeasurableSpace.comap (I i) inferInstance ≤ ℱ (m + 1) :=
-    le_iSup₂ (f := fun j (_ : j.1 + 1 ≤ m + 1) ↦ MeasurableSpace.comap (I j) inferInstance)
+    le_iSup₂ (f := fun j (_ : j.val + 1 ≤ m + 1) ↦ MeasurableSpace.comap (I j) inferInstance)
       i (le_refl (m + 1))
   have hA₁_Fm1 : MeasurableSet[ℱ (m + 1)] A₁ := hcomap_le _ hA₁_comap
   have hB_Fm1 : MeasurableSet[ℱ (m + 1)] B := ℱ.mono (Nat.le_succ m) _ hB_meas
@@ -960,25 +967,25 @@ private lemma measureReal_inter_ind_one_win_le {n m : ℕ} (hm_lt : m < n) {I : 
     have hki : k = i := Fin.ext (by
       have heq := htk.symm.trans hBAS.2; norm_cast at heq; dsimp [i]; omega)
     exact htail j (hki ▸ hjk)
-  have hTail_fut : MeasurableSet[⨆ (j : Fin n) (_ : m + 1 < j.1 + 1),
+  have hTail_fut : MeasurableSet[⨆ (j : Fin n) (_ : m + 1 < j.val + 1),
       MeasurableSpace.comap (I j) inferInstance]
       (⋂ (j : Fin n) (_ : i < j), {ω | I j ω = 0}) := by
     refine MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun hjk ↦ ?_
-    have hle := le_iSup₂ (f := fun j (_ : m + 1 < j.1 + 1) ↦
+    have hle := le_iSup₂ (f := fun j (_ : m + 1 < j.val + 1) ↦
       MeasurableSpace.comap (I j) inferInstance) j (Nat.succ_lt_succ hjk)
     exact hle _ ⟨{0}, measurableSet_singleton 0, rfl⟩
   have hTail_real : P.real (⋂ (j : Fin n) (_ : i < j), {ω | I j ω = 0}) =
       tailComplProd (fun j ↦ 1 - p j) (m + 2) := by
-    let T : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ m + 2 ≤ j.1 + 1)
+    let T : Finset (Fin n) := Finset.univ.filter (fun j : Fin n ↦ m + 2 ≤ j.val + 1)
     have hT_eq : (⋂ (j : Fin n) (_ : i < j), {ω | I j ω = 0}) = ⋂ j ∈ T, {ω | I j ω = 0} := by
       ext ω; simp only [Set.mem_iInter, Set.mem_ofPred_eq, Finset.mem_filter, Finset.mem_univ,
         true_and, T]
-      exact ⟨fun h j hj ↦ h j (show i.1 < j.1 by dsimp [i]; omega),
-        fun h j hj ↦ h j (show m + 2 ≤ j.1 + 1 from Nat.succ_le_of_lt (Nat.succ_lt_succ hj))⟩
+      exact ⟨fun h j hj ↦ h j (show i.val < j.val by dsimp [i]; omega),
+        fun h j hj ↦ h j (show m + 2 ≤ j.val + 1 from Nat.succ_le_of_lt (Nat.succ_lt_succ hj))⟩
     have hmeas_T : P (⋂ j ∈ T, {ω | I j ω = 0}) = ∏ j ∈ T, P {ω | I j ω = 0} :=
       hI_indep.meas_biInter (S := T) fun j _ ↦ ⟨{0}, measurableSet_singleton 0, rfl⟩
     rw [hT_eq, Measure.real, hmeas_T, ENNReal.toReal_prod, tailComplProd_def,
-      ← Finset.prod_filter (p := fun j : Fin n ↦ m + 2 ≤ j.1 + 1)]
+      ← Finset.prod_filter (p := fun j : Fin n ↦ m + 2 ≤ j.val + 1)]
     simp only [← measureReal_def]
     exact Finset.prod_congr rfl fun j _ ↦ measureReal_brussIndicator_zero hI_meas hI_ind j
   have hpieceS : P.real ((B ∩ A₁ ∩ S) ∩ W) =
@@ -1008,9 +1015,9 @@ private lemma measureReal_inter_ind_zero_win_le {n m : ℕ} (hm_lt : m < n) {I :
     (hI_indep : iIndepFun I P) {t : Ω → WithTop ℕ} (ht : IsBrussAdmissible I hI_meas t)
     (hp0 : ∀ j, 0 ≤ ∫ ω, I j ω ∂P) (hp1 : ∀ j, ∫ ω, I j ω ∂P ≤ 1)
     {B : Set Ω} (hB_meas : MeasurableSet[brussFiltration I hI_meas m] B)
-    (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.1 + 1 ≤ m → t ω ≠ ((k.1 + 1 : ℕ) : WithTop ℕ))
+    (hB_sub : ∀ ω ∈ B, ∀ k : Fin n, k.val + 1 ≤ m → t ω ≠ ((k.val + 1 : ℕ) : WithTop ℕ))
     (ih : ∀ C : Set Ω, MeasurableSet[brussFiltration I hI_meas (m + 1)] C →
-      (∀ ω ∈ C, ∀ j : Fin n, j.1 + 1 ≤ m + 1 → t ω ≠ ((j.1 + 1 : ℕ) : WithTop ℕ)) →
+      (∀ ω ∈ C, ∀ j : Fin n, j.val + 1 ≤ m + 1 → t ω ≠ ((j.val + 1 : ℕ) : WithTop ℕ)) →
       P.real (C ∩ brussWinEvent I t) ≤
         P.real C * brussOptValue (fun j ↦ ∫ ω, I j ω ∂P) (m + 1)) :
     let p : Fin n → ℝ := fun j ↦ ∫ ω, I j ω ∂P
@@ -1026,7 +1033,7 @@ private lemma measureReal_inter_ind_zero_win_le {n m : ℕ} (hm_lt : m < n) {I :
   have hA₀_comap : MeasurableSet[MeasurableSpace.comap (I i) inferInstance] A₀ :=
     ⟨{0}, measurableSet_singleton 0, rfl⟩
   have hcomap_le : MeasurableSpace.comap (I i) inferInstance ≤ ℱ (m + 1) :=
-    le_iSup₂ (f := fun j (_ : j.1 + 1 ≤ m + 1) ↦ MeasurableSpace.comap (I j) inferInstance)
+    le_iSup₂ (f := fun j (_ : j.val + 1 ≤ m + 1) ↦ MeasurableSpace.comap (I j) inferInstance)
       i (le_refl (m + 1))
   have hBA₀_real : P.real (B ∩ A₀) = P.real B * (1 - p i) := by
     have hInd := (indep_comap_brussFiltration hI_meas hI_indep i).symm
@@ -1055,7 +1062,7 @@ private theorem measureReal_inter_brussWinEvent_le_brussOptValue {n : ℕ} {I : 
     (hI_indep : iIndepFun I P) {t : Ω → WithTop ℕ} (ht : IsBrussAdmissible I hI_meas t)
     {m : ℕ} (hm : m ≤ n) :
     ∀ B : Set Ω, MeasurableSet[brussFiltration I hI_meas m] B →
-      (∀ ω ∈ B, ∀ k : Fin n, k.1 + 1 ≤ m → t ω ≠ ((k.1 + 1 : ℕ) : WithTop ℕ)) →
+      (∀ ω ∈ B, ∀ k : Fin n, k.val + 1 ≤ m → t ω ≠ ((k.val + 1 : ℕ) : WithTop ℕ)) →
       P.real (B ∩ brussWinEvent I t) ≤
         P.real B * brussOptValue (fun j ↦ ∫ ω, I j ω ∂P) m := by
   let p : Fin n → ℝ := fun j ↦ ∫ ω, I j ω ∂P
@@ -1070,11 +1077,11 @@ private theorem measureReal_inter_brussWinEvent_le_brussOptValue {n : ℕ} {I : 
   have hW_meas : MeasurableSet W := ht.measurableSet_brussWinEvent
   refine backward_induction
     (Q := fun k ↦ ∀ B : Set Ω, MeasurableSet[ℱ k] B →
-      (∀ ω ∈ B, ∀ j : Fin n, j.1 + 1 ≤ k → t ω ≠ ((j.1 + 1 : ℕ) : WithTop ℕ)) →
+      (∀ ω ∈ B, ∀ j : Fin n, j.val + 1 ≤ k → t ω ≠ ((j.val + 1 : ℕ) : WithTop ℕ)) →
       P.real (B ∩ W) ≤ P.real B * brussOptValue p k) ?_ ?_ hm
   · intro B _ hB_sub
     have hemp : B ∩ W = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun ω ⟨hωB, j, htj, _⟩ ↦
-      hB_sub ω hωB j j.2 htj
+      hB_sub ω hωB j j.isLt htj
     rw [hemp, measureReal_empty, brussOptValue_self, mul_zero]
   · intro m hm_lt ih B hB_meas hB_sub
     let i : Fin n := ⟨m, hm_lt⟩
@@ -1210,19 +1217,19 @@ theorem iIndepSet.bruss_odds_theorem {n : ℕ} {A : Fin n → Set Ω}
     IsStoppingTime (brussFiltration I hI_meas) τ ∧
       (∀ ω, 1 ≤ τ ω) ∧
       (∀ ω, τ ω ≤ n) ∧
-      P.real {ω | ∃ k : Fin n, τ ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
+      P.real {ω | ∃ k : Fin n, τ ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
         ∀ j : Fin n, k < j → ω ∉ A j} = brussValue p s ∧
       ∀ t : Ω → WithTop ℕ, IsBrussAdmissible I hI_meas t →
-        P.real {ω | ∃ k : Fin n, t ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
+        P.real {ω | ∃ k : Fin n, t ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
           ∀ j : Fin n, k < j → ω ∉ A j} ≤
-          P.real {ω | ∃ k : Fin n, τ ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
+          P.real {ω | ∃ k : Fin n, τ ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
             ∀ j : Fin n, k < j → ω ∉ A j} := by
   intro I hI_meas p s τ
   have hint_eq : (fun j ↦ ∫ ω, I j ω ∂P) = p := funext fun j ↦ by
     simp [I, p, integral_indicator_one (hA_meas j)]
   have hp_lt' : ∀ j, ∫ ω, I j ω ∂P < 1 := fun j ↦ (congrFun hint_eq j).symm ▸ hp_lt j
   have hwin_eq : ∀ t : Ω → WithTop ℕ,
-      {ω | ∃ k : Fin n, t ω = ((k.1 + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
+      {ω | ∃ k : Fin n, t ω = ((k.val + 1 : ℕ) : WithTop ℕ) ∧ ω ∈ A k ∧
         ∀ j : Fin n, k < j → ω ∉ A j} = brussWinEvent I t := fun t ↦ by
     ext ω
     simp only [Set.mem_ofPred_eq, brussWinEvent_def]
@@ -1327,8 +1334,8 @@ private lemma brussBernoulli_win_fin_three (p : Fin 3 → ℝ) (hp : ∀ j, 0 �
     (hp_lt : ∀ j, p j < 1) {l : ℕ} (hl : l ≤ 3) :
     (brussBernoulliMeasure p hp).real
         (brussWinEvent brussBernoulliInd (brussStoppingTime brussBernoulliInd l)) =
-      (∏ j : Fin 3, if l ≤ j.1 + 1 then 1 - p j else 1) *
-        (∑ j : Fin 3, if l ≤ j.1 + 1 then p j / (1 - p j) else 0) := by
+      (∏ j : Fin 3, if l ≤ j.val + 1 then 1 - p j else 1) *
+        (∑ j : Fin 3, if l ≤ j.val + 1 then p j / (1 - p j) else 0) := by
   rw [brussBernoulli_win_eq_value p hp hp_lt hl, brussValue_def, tailComplProd_def, oddsTailSum_def]
   simp only [brussOdds_apply]
 

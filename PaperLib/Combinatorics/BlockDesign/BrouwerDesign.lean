@@ -70,6 +70,11 @@ symmetric `(1 + 2(q + q^2 + ⋯ + q^h), q^h, (q^h - q^(h - 1)) / 2)`-BIBDs for o
   `Finset.exists_isSymmetricBIBD_whiteman`,
   `Finset.exists_whiteman_gram_matrix_of_odd_prime_pow`: Brouwer's symmetric design theorem and
   Whiteman specializations.
+
+## References
+
+* Dragomir Ž. Djoković, *A few new orders for D-optimal matrices*, arXiv:2210.03931 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,18 +277,18 @@ equivalences `eV : Fin v ≃ V` (columns = points) and `eB : Fin v ≃ B` (rows 
 `+1` when `eV j ∈ (eB i).1` and `-1` otherwise. -/
 def sbibdPmOneMatrix {V : Type*} [DecidableEq V] {v : ℕ} (eV : Fin v ≃ V)
     {B : Finset (Finset V)} (eB : Fin v ≃ B) : Matrix (Fin v) (Fin v) ℤ :=
-  Matrix.of fun i j ↦ if eV j ∈ (eB i).1 then 1 else -1
+  Matrix.of fun i j ↦ if eV j ∈ (eB i).val then 1 else -1
 
 /-- Definitional unfolding of `Finset.sbibdPmOneMatrix`. -/
 theorem sbibdPmOneMatrix_def {V : Type*} [DecidableEq V] {v : ℕ} (eV : Fin v ≃ V)
     {B : Finset (Finset V)} (eB : Fin v ≃ B) :
-    sbibdPmOneMatrix eV eB = Matrix.of fun i j ↦ if eV j ∈ (eB i).1 then 1 else -1 := by rfl
+    sbibdPmOneMatrix eV eB = Matrix.of fun i j ↦ if eV j ∈ (eB i).val then 1 else -1 := by rfl
 
 /-- Entrywise evaluation of `Finset.sbibdPmOneMatrix`. -/
 @[simp, grind =]
 theorem sbibdPmOneMatrix_apply {V : Type*} [DecidableEq V] {v : ℕ} (eV : Fin v ≃ V)
     {B : Finset (Finset V)} (eB : Fin v ≃ B) (i j : Fin v) :
-    sbibdPmOneMatrix eV eB i j = if eV j ∈ (eB i).1 then 1 else -1 := by rfl
+    sbibdPmOneMatrix eV eB i j = if eV j ∈ (eB i).val then 1 else -1 := by rfl
 
 /-- Every entry of `Finset.sbibdPmOneMatrix eV eB` is either `1` or `-1`. -/
 theorem sbibdPmOneMatrix_entry_eq_one_or_neg_one {V : Type*} [DecidableEq V] {v : ℕ}
@@ -317,17 +322,18 @@ theorem IsSymmetricBIBD.sbibdPmOneMatrix_mul_transpose_self {V : Type*} [Fintype
         ((v : ℤ) - 4 * (k : ℤ) + 4 * (l : ℤ)) • Matrix.of fun _ _ ↦ (1 : ℤ) := by
   ext i₁ i₂
   have hsum : (sbibdPmOneMatrix eV eB * (sbibdPmOneMatrix eV eB)ᵀ) i₁ i₂ =
-      ∑ p : V, (if p ∈ (eB i₁).1 then (1 : ℤ) else -1) *
-        (if p ∈ (eB i₂).1 then (1 : ℤ) else -1) := by
+      ∑ p : V, (if p ∈ (eB i₁).val then (1 : ℤ) else -1) *
+        (if p ∈ (eB i₂).val then (1 : ℤ) else -1) := by
     rw [Matrix.mul_apply]
     simp only [Matrix.transpose_apply, sbibdPmOneMatrix_apply]
     exact Equiv.sum_comp eV fun p ↦
-      (if p ∈ (eB i₁).1 then (1 : ℤ) else -1) * (if p ∈ (eB i₂).1 then (1 : ℤ) else -1)
+      (if p ∈ (eB i₁).val then (1 : ℤ) else -1) * (if p ∈ (eB i₂).val then (1 : ℤ) else -1)
   rw [hsum, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply]
   by_cases hi : i₁ = i₂
   · subst hi
     have hsq : ∀ p : V,
-        (if p ∈ (eB i₁).1 then (1 : ℤ) else -1) * (if p ∈ (eB i₁).1 then (1 : ℤ) else -1) = 1 := by
+        (if p ∈ (eB i₁).val then (1 : ℤ) else -1) * (if p ∈ (eB i₁).val then (1 : ℤ) else -1) =
+            1 := by
       intro p
       split_ifs <;> rfl
     simp only [hsq, sum_const, card_univ, hB.isBIBD.card_ground, nsmul_eq_mul, Matrix.one_apply_eq,
@@ -339,17 +345,18 @@ theorem IsSymmetricBIBD.sbibdPmOneMatrix_mul_transpose_self {V : Type*} [Fintype
       have h₂ := i₂.isLt
       omega
     have hkv : k < v := hB.lt_ground_of_two_le hv2
-    have hβne : (eB i₁).1 ≠ (eB i₂).1 := Subtype.coe_ne_coe.mpr (eB.injective.ne hi)
+    have hβne : (eB i₁).val ≠ (eB i₂).val := Subtype.coe_ne_coe.mpr (eB.injective.ne hi)
     have hpt : ∀ p : V,
-        (if p ∈ (eB i₁).1 then (1 : ℤ) else -1) * (if p ∈ (eB i₂).1 then (1 : ℤ) else -1) =
-          4 * (if p ∈ (eB i₁).1 ∩ (eB i₂).1 then (1 : ℤ) else 0) -
-            2 * (if p ∈ (eB i₁).1 then (1 : ℤ) else 0) -
-              2 * (if p ∈ (eB i₂).1 then (1 : ℤ) else 0) + 1 := by
+        (if p ∈ (eB i₁).val then (1 : ℤ) else -1) * (if p ∈ (eB i₂).val then (1 : ℤ) else -1) =
+          4 * (if p ∈ (eB i₁).val ∩ (eB i₂).val then (1 : ℤ) else 0) -
+            2 * (if p ∈ (eB i₁).val then (1 : ℤ) else 0) -
+              2 * (if p ∈ (eB i₂).val then (1 : ℤ) else 0) + 1 := by
       intro p
-      simpa only [mem_inter] using pmOne_mul_pmOne (p ∈ (eB i₁).1) (p ∈ (eB i₂).1)
+      simpa only [mem_inter] using pmOne_mul_pmOne (p ∈ (eB i₁).val) (p ∈ (eB i₂).val)
     simp only [hpt, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_univ_boole_mem, sum_const,
-      card_univ, nsmul_eq_mul, hB.card_inter_eq hkv (eB i₁).2 (eB i₂).2 hβne,
-      hB.isBIBD.card_block (eB i₁).2, hB.isBIBD.card_block (eB i₂).2, hB.isBIBD.card_ground,
+      card_univ, nsmul_eq_mul, hB.card_inter_eq hkv (eB i₁).property (eB i₂).property hβne,
+      hB.isBIBD.card_block (eB i₁).property, hB.isBIBD.card_block
+          (eB i₂).property, hB.isBIBD.card_ground,
       Matrix.one_apply_ne hi, Matrix.of_apply, smul_eq_mul, mul_one, mul_zero, zero_add]
     ring
 
@@ -369,7 +376,7 @@ theorem IsSymmetricBIBD.transpose_sbibdPmOneMatrix_mul_self {V : Type*} [Fintype
     rw [Matrix.mul_apply]
     simp only [Matrix.transpose_apply, sbibdPmOneMatrix_apply]
     rw [Equiv.sum_comp eB fun β : B ↦
-      (if eV j₁ ∈ β.1 then (1 : ℤ) else -1) * (if eV j₂ ∈ β.1 then (1 : ℤ) else -1)]
+      (if eV j₁ ∈ β.val then (1 : ℤ) else -1) * (if eV j₂ ∈ β.val then (1 : ℤ) else -1)]
     rw [univ_eq_attach]
     exact sum_attach B fun β ↦
       (if eV j₁ ∈ β then (1 : ℤ) else -1) * (if eV j₂ ∈ β then (1 : ℤ) else -1)

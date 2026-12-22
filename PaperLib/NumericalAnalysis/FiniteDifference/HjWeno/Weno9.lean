@@ -89,6 +89,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * Guang-Shan Jiang and Danping Peng, *Weighted ENO Schemes for Hamilton–Jacobi Equations*,
   SIAM Journal on Scientific Computing **21** (2000), 2126–2143, doi:10.1137/s106482759732455x.
 * J. A. Sethian, *Level Set Methods and Fast Marching Methods*, Cambridge University Press, 1999.
+* Yuan Liu, Jianliang Qian, *High-order WENO-based semi-implicit Newton-type fast sweeping
+  methods for static Hamilton-Jacobi equations*, arXiv:2608.01304 (2026) (source licensed under
+  CC0 1.0).
 
 ## Tags
 
@@ -132,7 +135,7 @@ section Weno9Weights
 
 /-- Ideal ninth-order linear right-biased WENO9 derivative combination by mirror symmetry. -/
 @[expose] noncomputable def hjWeno9LinearRight (D : Fin 9 → ℝ) : ℝ :=
-  hjWeno9Linear (fun j ↦ D ⟨8 - j.1, by omega⟩)
+  hjWeno9Linear (fun j ↦ D ⟨8 - j.val, by omega⟩)
 
 /-- Balsara–Shu (2000) integer-scaled (factor `5040`) WENO9 smoothness indicators on `Fin 5`. -/
 @[expose] def hjWeno9Beta (D : Fin 9 → ℝ) : Fin 5 → ℝ := fun k ↦ match k with
@@ -162,7 +165,7 @@ section Weno9Weights
 
 /-- Right-biased (`∂⁺`) ninth-order HJ-WENO9 derivative reconstruction by mirror symmetry. -/
 @[expose] noncomputable def hjWeno9Right (ε : ℝ) (D : Fin 9 → ℝ) : ℝ :=
-  hjWeno9Left ε (fun j ↦ D ⟨8 - j.1, by omega⟩)
+  hjWeno9Left ε (fun j ↦ D ⟨8 - j.val, by omega⟩)
 
 /-- Definitional expansion of `hjWeno9LinearWeights`. -/
 theorem hjWeno9LinearWeights_def : hjWeno9LinearWeights = fun k : Fin 5 ↦ match k with
@@ -184,7 +187,7 @@ theorem hjWeno9Linear_def (D : Fin 9 → ℝ) :
 
 /-- Definitional expansion of `hjWeno9LinearRight`. -/
 theorem hjWeno9LinearRight_def (D : Fin 9 → ℝ) :
-    hjWeno9LinearRight D = hjWeno9Linear (fun j ↦ D ⟨8 - j.1, by omega⟩) := rfl
+    hjWeno9LinearRight D = hjWeno9Linear (fun j ↦ D ⟨8 - j.val, by omega⟩) := rfl
 
 /-- Definitional expansion of `hjWeno9Beta`. -/
 theorem hjWeno9Beta_def (D : Fin 9 → ℝ) (k : Fin 5) :
@@ -217,7 +220,7 @@ theorem hjWeno9Left_def (ε : ℝ) (D : Fin 9 → ℝ) :
 
 /-- Definitional expansion of `hjWeno9Right`. -/
 theorem hjWeno9Right_def (ε : ℝ) (D : Fin 9 → ℝ) :
-    hjWeno9Right ε D = hjWeno9Left ε (fun j ↦ D ⟨8 - j.1, by omega⟩) := rfl
+    hjWeno9Right ε D = hjWeno9Left ε (fun j ↦ D ⟨8 - j.val, by omega⟩) := rfl
 
 /-- Strict positivity of every optimal WENO9 linear weight. -/
 theorem hjWeno9LinearWeights_pos (k : Fin 5) : 0 < hjWeno9LinearWeights k := by
@@ -260,7 +263,7 @@ theorem hjWeno9Linear_eq (D : Fin 9 → ℝ) :
 /-- Shift equivariance of the ideal ninth-order linear right-biased WENO9 stencil. -/
 @[simp] theorem hjWeno9LinearRight_add_const (D : Fin 9 → ℝ) (c : ℝ) :
     hjWeno9LinearRight (fun j ↦ D j + c) = hjWeno9LinearRight D + c :=
-  hjWeno9Linear_add_const (fun j ↦ D ⟨8 - j.1, by omega⟩) c
+  hjWeno9Linear_add_const (fun j ↦ D ⟨8 - j.val, by omega⟩) c
 
 end Weno9Weights
 
@@ -273,7 +276,7 @@ open Polynomial (C X)
 /-- Five quartic basis polynomial families `hjWeno9BasisPoly k u : Polynomial ℝ` (`k, u : Fin 5`)
 generating the Balsara–Shu $L^2(-1, 0)$ smoothness indicators `hjWeno9Beta D k`. -/
 @[expose] noncomputable def hjWeno9BasisPoly (k u : Fin 5) : Polynomial ℝ :=
-  let c : ℝ × ℝ × ℝ × ℝ × ℝ := match k.1, u.1 with
+  let c : ℝ × ℝ × ℝ × ℝ × ℝ := match k.val, u.val with
     | 0, 0 => (1 / 5, 5 / 6, 7 / 8, 1 / 3, 1 / 24)
     | 0, 1 => (-21 / 20, -17 / 4, -17 / 4, -3 / 2, -1 / 6)
     | 0, 2 => (137 / 60, 35 / 4, 8, 5 / 2, 1 / 4)
@@ -311,17 +314,17 @@ private lemma integral_sq_cubic (a₀ a₁ a₂ a₃ : ℝ) :
     | 3 => 2 * a₀ * a₃ + 2 * a₁ * a₂ | 4 => 2 * a₁ * a₃ + a₂ ^ 2
     | 5 => 2 * a₂ * a₃ | 6 => a₃ ^ 2
   have hsum : ∀ x : ℝ, (a₀ + a₁ * x + a₂ * x ^ 2 + a₃ * x ^ 3) ^ 2 =
-      ∑ m : Fin 7, c m * x ^ m.1 := fun x ↦ by rw [Fin.sum_univ_seven]; dsimp [c]; ring
+      ∑ m : Fin 7, c m * x ^ m.val := fun x ↦ by rw [Fin.sum_univ_seven]; dsimp [c]; ring
   simp_rw [hsum]
   rw [intervalIntegral.integral_finsetSum fun m _ ↦
-    (continuous_const.mul (continuous_pow m.1)).intervalIntegrable (-1) 0]
+    (continuous_const.mul (continuous_pow m.val)).intervalIntegrable (-1) 0]
   simp only [intervalIntegral.integral_const_mul, integral_pow, zero_pow (Nat.succ_ne_zero _)]
   rw [Fin.sum_univ_seven]; dsimp [c]; norm_num; ring
 
 private lemma balsaraShuBeta_fin5_cubic (q : Fin 5 → Polynomial ℝ) (d : Fin 5 → ℝ)
     (a₀ a₁ a₂ a₃ : Fin 4 → ℝ)
     (hl : ∀ (l : Fin 4) (x : ℝ),
-      Polynomial.eval x (∑ u : Fin 5, d u • Polynomial.derivative^[l.1 + 1] (q u)) =
+      Polynomial.eval x (∑ u : Fin 5, d u • Polynomial.derivative^[l.val + 1] (q u)) =
         a₀ l + a₁ l * x + a₂ l * x ^ 2 + a₃ l * x ^ 3) :
     balsaraShuBeta q d =
       ∑ l : Fin 4, (a₀ l ^ 2 - a₀ l * a₁ l + (2 * a₀ l * a₂ l + a₁ l ^ 2) / 3 -
@@ -330,7 +333,7 @@ private lemma balsaraShuBeta_fin5_cubic (q : Fin 5 → Polynomial ℝ) (d : Fin 
   have hico : ∀ f : ℕ → ℝ, ∑ l ∈ Finset.Ico 1 5, f l = f 1 + f 2 + f 3 + f 4 := fun f ↦ by
     rw [Finset.sum_Ico_eq_sum_range]; simp [Finset.sum_range_succ]
   have hint (l : Fin 4) : ∫ x in (-1 : ℝ)..0,
-      (Polynomial.eval x (∑ u : Fin 5, d u • Polynomial.derivative^[l.1 + 1] (q u))) ^ 2 =
+      (Polynomial.eval x (∑ u : Fin 5, d u • Polynomial.derivative^[l.val + 1] (q u))) ^ 2 =
       a₀ l ^ 2 - a₀ l * a₁ l + (2 * a₀ l * a₂ l + a₁ l ^ 2) / 3 -
         (a₀ l * a₃ l + a₁ l * a₂ l) / 2 + (2 * a₁ l * a₃ l + a₂ l ^ 2) / 5 -
         a₂ l * a₃ l / 3 + a₃ l ^ 2 / 7 := by
@@ -395,14 +398,15 @@ private lemma derivative_iterate_smul_sum (l : ℕ) (f : Fin 5 → Polynomial �
         rw [Polynomial.derivative_smul, Function.iterate_succ_apply']
 
 private lemma balsaraShuBeta_mirror (q q' : Fin 5 → Polynomial ℝ)
-    (hq : ∀ u : Fin 5, q' u = (q ⟨4 - u.1, by omega⟩).comp (-C 1 - X)) (d : Fin 5 → ℝ) :
-    balsaraShuBeta q' d = balsaraShuBeta q (fun u ↦ d ⟨4 - u.1, by omega⟩) := by
-  let d' : Fin 5 → ℝ := fun u ↦ d ⟨4 - u.1, by omega⟩
+    (hq : ∀ u : Fin 5, q' u = (q ⟨4 - u.val, by omega⟩).comp (-C 1 - X)) (d : Fin 5 → ℝ) :
+    balsaraShuBeta q' d = balsaraShuBeta q (fun u ↦ d ⟨4 - u.val, by omega⟩) := by
+  let d' : Fin 5 → ℝ := fun u ↦ d ⟨4 - u.val, by omega⟩
   have hsum : (∑ u : Fin 5, d u • q' u) = (∑ u : Fin 5, d' u • q u).comp (-C 1 - X) := by
-    have hi : (⟨4 - (0 : Fin 5).1, by omega⟩ : Fin 5) = 4 ∧
-        (⟨4 - (1 : Fin 5).1, by omega⟩ : Fin 5) = 3 ∧ (⟨4 - (2 : Fin 5).1, by omega⟩ : Fin 5) = 2 ∧
-        (⟨4 - (3 : Fin 5).1, by omega⟩ : Fin 5) = 1 ∧
-        (⟨4 - (4 : Fin 5).1, by omega⟩ : Fin 5) = 0 := ⟨rfl, rfl, rfl, rfl, rfl⟩
+    have hi : (⟨4 - (0 : Fin 5).val, by omega⟩ : Fin 5) = 4 ∧
+        (⟨4 - (1 : Fin 5).val, by omega⟩ : Fin 5) = 3 ∧
+            (⟨4 - (2 : Fin 5).val, by omega⟩ : Fin 5) = 2 ∧
+        (⟨4 - (3 : Fin 5).val, by omega⟩ : Fin 5) = 1 ∧
+        (⟨4 - (4 : Fin 5).val, by omega⟩ : Fin 5) = 0 := ⟨rfl, rfl, rfl, rfl, rfl⟩
     rw [Fin.sum_univ_five, Fin.sum_univ_five]
     simp only [Fin.isValue, hq, d', hi.1, hi.2.1, hi.2.2.1, hi.2.2.2.1, hi.2.2.2.2,
       Polynomial.add_comp, Polynomial.smul_comp]; abel
@@ -431,9 +435,9 @@ namespace PaperLib.NumericalAnalysis
 /-- Mirror symmetry relating quartic basis polynomial families `3, 4` to `1, 0` on `[-1, 0]`. -/
 theorem hjWeno9BasisPoly_mirror :
     (∀ u : Fin 5, hjWeno9BasisPoly 4 u =
-      (hjWeno9BasisPoly 0 ⟨4 - u.1, by omega⟩).comp (-C 1 - X)) ∧
+      (hjWeno9BasisPoly 0 ⟨4 - u.val, by omega⟩).comp (-C 1 - X)) ∧
     (∀ u : Fin 5, hjWeno9BasisPoly 3 u =
-      (hjWeno9BasisPoly 1 ⟨4 - u.1, by omega⟩).comp (-C 1 - X)) := by
+      (hjWeno9BasisPoly 1 ⟨4 - u.val, by omega⟩).comp (-C 1 - X)) := by
   constructor <;> intro u <;>
     rcases (by fin_cases u <;> simp : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 ∨ u = 4) with
       rfl | rfl | rfl | rfl | rfl <;>
@@ -451,7 +455,7 @@ section BalsaraShuWeno9
 open Polynomial (C X)
 
 private noncomputable def weno9DerivConst (k : Fin 3) (d : Fin 5 → ℝ) (l : ℕ) : ℝ :=
-  match k.1, l with
+  match k.val, l with
   | 0, 0 => 5 / 6 * d 0 - 17 / 4 * d 1 + 35 / 4 * d 2 - 109 / 12 * d 3 + 15 / 4 * d 4
   | 0, 1 => 7 / 4 * d 0 - 17 / 2 * d 1 + 16 * d 2 - 27 / 2 * d 3 + 17 / 4 * d 4
   | 0, 2 => 2 * d 0 - 9 * d 1 + 15 * d 2 - 11 * d 3 + 3 * d 4
@@ -467,11 +471,11 @@ private noncomputable def weno9DerivConst (k : Fin 3) (d : Fin 5 → ℝ) (l : �
   | _, _ => 0
 
 private lemma balsaraShuBeta_k012 (k : Fin 3) (d : Fin 5 → ℝ) :
-    balsaraShuBeta (hjWeno9BasisPoly ⟨k.1, by omega⟩) d =
+    balsaraShuBeta (hjWeno9BasisPoly ⟨k.val, by omega⟩) d =
       ∑ l : Fin 4,
-        let a₀ := weno9DerivConst k d l.1; let a₁ := weno9DerivConst k d (l.1 + 1)
-        let a₂ := (1 / 2) * weno9DerivConst k d (l.1 + 2)
-        let a₃ := (1 / 6) * weno9DerivConst k d (l.1 + 3)
+        let a₀ := weno9DerivConst k d l.val; let a₁ := weno9DerivConst k d (l.val + 1)
+        let a₂ := (1 / 2) * weno9DerivConst k d (l.val + 2)
+        let a₃ := (1 / 6) * weno9DerivConst k d (l.val + 3)
         (a₀ ^ 2 - a₀ * a₁ + (2 * a₀ * a₂ + a₁ ^ 2) / 3 - (a₀ * a₃ + a₁ * a₂) / 2 +
           (2 * a₁ * a₃ + a₂ ^ 2) / 5 - a₂ * a₃ / 3 + a₃ ^ 2 / 7) := by
   refine balsaraShuBeta_fin5_cubic _ d _ _ _ _ fun l x ↦ ?_
@@ -482,20 +486,20 @@ private lemma balsaraShuBeta_k012 (k : Fin 3) (d : Fin 5 → ℝ) :
 /-- Exact Balsara–Shu $L^2(-1, 0)$ integral representation of `hjWeno9Beta`. -/
 theorem hjWeno9Beta_eq_5040_mul_balsaraShuBeta (D : Fin 9 → ℝ) (k : Fin 5) :
     hjWeno9Beta D k =
-      5040 * balsaraShuBeta (hjWeno9BasisPoly k) (fun u ↦ D ⟨k.1 + u.1, by omega⟩) := by
+      5040 * balsaraShuBeta (hjWeno9BasisPoly k) (fun u ↦ D ⟨k.val + u.val, by omega⟩) := by
   rcases (by fin_cases k <;> simp : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with
     rfl | rfl | rfl | rfl | rfl
-  · rw [show (0 : Fin 5) = ⟨(0 : Fin 3).1, by omega⟩ from rfl, balsaraShuBeta_k012 0]
+  · rw [show (0 : Fin 5) = ⟨(0 : Fin 3).val, by omega⟩ from rfl, balsaraShuBeta_k012 0]
     rw [Fin.sum_univ_four, hjWeno9Beta_def]; simp [weno9DerivConst]; ring
-  · rw [show (1 : Fin 5) = ⟨(1 : Fin 3).1, by omega⟩ from rfl, balsaraShuBeta_k012 1]
+  · rw [show (1 : Fin 5) = ⟨(1 : Fin 3).val, by omega⟩ from rfl, balsaraShuBeta_k012 1]
     rw [Fin.sum_univ_four, hjWeno9Beta_def]; simp [weno9DerivConst]; ring
-  · rw [show (2 : Fin 5) = ⟨(2 : Fin 3).1, by omega⟩ from rfl, balsaraShuBeta_k012 2]
+  · rw [show (2 : Fin 5) = ⟨(2 : Fin 3).val, by omega⟩ from rfl, balsaraShuBeta_k012 2]
     rw [Fin.sum_univ_four, hjWeno9Beta_def]; simp [weno9DerivConst]; ring
   · rw [balsaraShuBeta_mirror _ _ PaperLib.NumericalAnalysis.hjWeno9BasisPoly_mirror.2,
-      show (1 : Fin 5) = ⟨(1 : Fin 3).1, by omega⟩ from rfl, balsaraShuBeta_k012 1,
+      show (1 : Fin 5) = ⟨(1 : Fin 3).val, by omega⟩ from rfl, balsaraShuBeta_k012 1,
       Fin.sum_univ_four, hjWeno9Beta_def]; simp [weno9DerivConst]; ring
   · rw [balsaraShuBeta_mirror _ _ PaperLib.NumericalAnalysis.hjWeno9BasisPoly_mirror.1,
-      show (0 : Fin 5) = ⟨(0 : Fin 3).1, by omega⟩ from rfl, balsaraShuBeta_k012 0,
+      show (0 : Fin 5) = ⟨(0 : Fin 3).val, by omega⟩ from rfl, balsaraShuBeta_k012 0,
       Fin.sum_univ_four, hjWeno9Beta_def]; simp [weno9DerivConst]; ring
 
 /-- Partition of unity for each quartic basis polynomial family `hjWeno9BasisPoly k`. -/
@@ -513,18 +517,18 @@ theorem hjWeno9Beta_nonneg (D : Fin 9 → ℝ) (k : Fin 5) : 0 ≤ hjWeno9Beta D
 
 /-- Exact vanishing characterization: `hjWeno9Beta D k = 0` iff `D` is constant on `k .. k + 4`. -/
 theorem hjWeno9Beta_eq_zero_iff (D : Fin 9 → ℝ) (k : Fin 5) :
-    hjWeno9Beta D k = 0 ↔ ∀ u : Fin 5, D ⟨k.1 + u.1, by omega⟩ = D ⟨k.1, by omega⟩ := by
-  let d : Fin 5 → ℝ := fun u ↦ D ⟨k.1 + u.1, by omega⟩
+    hjWeno9Beta D k = 0 ↔ ∀ u : Fin 5, D ⟨k.val + u.val, by omega⟩ = D ⟨k.val, by omega⟩ := by
+  let d : Fin 5 → ℝ := fun u ↦ D ⟨k.val + u.val, by omega⟩
   change hjWeno9Beta D k = 0 ↔ ∀ u : Fin 5, d u = d 0
   rw [hjWeno9Beta_eq_5040_mul_balsaraShuBeta, mul_eq_zero,
     or_iff_right (by norm_num : (5040 : ℝ) ≠ 0), balsaraShuBeta_eq_zero_iff (by omega : 2 ≤ 5)]
   constructor
   · intro hderiv
-    have hc (m : Fin 4) : ∑ u : Fin 5, d u * (hjWeno9BasisPoly k u).coeff (m.1 + 1) = 0 := by
-      have hm := congrArg (fun p : Polynomial ℝ ↦ p.coeff m.1) hderiv
+    have hc (m : Fin 4) : ∑ u : Fin 5, d u * (hjWeno9BasisPoly k u).coeff (m.val + 1) = 0 := by
+      have hm := congrArg (fun p : Polynomial ℝ ↦ p.coeff m.val) hderiv
       rw [Polynomial.coeff_derivative, Polynomial.coeff_zero] at hm
       have hcz := (mul_eq_zero.mp hm).resolve_right (by positivity)
-      change (∑ u : Fin 5, d u • hjWeno9BasisPoly k u).coeff (m.1 + 1) = 0 at hcz
+      change (∑ u : Fin 5, d u • hjWeno9BasisPoly k u).coeff (m.val + 1) = 0 at hcz
       simpa only [Fin.sum_univ_five, Polynomial.coeff_add, AddMonoidAlgebra.coeff_smul_apply,
         smul_eq_mul] using hcz
     have h1 : ∑ u : Fin 5, d u * (hjWeno9BasisPoly k u).coeff 1 = 0 := hc 0
@@ -532,8 +536,8 @@ theorem hjWeno9Beta_eq_zero_iff (D : Fin 9 → ℝ) (k : Fin 5) :
     have h3 : ∑ u : Fin 5, d u * (hjWeno9BasisPoly k u).coeff 3 = 0 := hc 2
     have h4 : ∑ u : Fin 5, d u * (hjWeno9BasisPoly k u).coeff 4 = 0 := hc 3
     rw [Fin.sum_univ_five] at h1 h2 h3 h4
-    have hfin : (0 : Fin 5).1 = 0 ∧ (1 : Fin 5).1 = 1 ∧ (2 : Fin 5).1 = 2 ∧
-        (3 : Fin 5).1 = 3 ∧ (4 : Fin 5).1 = 4 := ⟨rfl, rfl, rfl, rfl, rfl⟩
+    have hfin : (0 : Fin 5).val = 0 ∧ (1 : Fin 5).val = 1 ∧ (2 : Fin 5).val = 2 ∧
+        (3 : Fin 5).val = 3 ∧ (4 : Fin 5).val = 4 := ⟨rfl, rfl, rfl, rfl, rfl⟩
     have hconst : d 1 = d 0 ∧ d 2 = d 0 ∧ d 3 = d 0 ∧ d 4 = d 0 := by
       rcases (by fin_cases k <;> simp : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with
         rfl | rfl | rfl | rfl | rfl <;>
@@ -630,7 +634,7 @@ theorem hjWeno9Weights_mem_Ioo {ε : ℝ} (hε : 0 < ε) (D : Fin 9 → ℝ) (k 
 /-- Shift equivariance of the nonlinear right-biased WENO9 reconstruction (`0 < ε`). -/
 @[simp] theorem hjWeno9Right_add_const {ε : ℝ} (hε : 0 < ε) (D : Fin 9 → ℝ) (c : ℝ) :
     hjWeno9Right ε (fun j ↦ D j + c) = hjWeno9Right ε D + c :=
-  hjWeno9Left_add_const hε (fun j ↦ D ⟨8 - j.1, by omega⟩) c
+  hjWeno9Left_add_const hε (fun j ↦ D ⟨8 - j.val, by omega⟩) c
 
 end BalsaraShuWeno9
 
@@ -645,26 +649,27 @@ section StencilsAndAccuracy
 @[expose] noncomputable def hjWeno9RightOffs : Fin 10 → ℝ := fun j ↦ (j : ℝ) - 4
 
 /-- Ten-point nodal derivative weights for each fifth-order left-biased WENO9 substencil. -/
-@[expose] noncomputable def hjWeno9SubstencilLeftWeights (k : Fin 5) : Fin 10 → ℝ := match k.1 with
-  | 0 => fun j ↦ match j.1 with
+@[expose] noncomputable def hjWeno9SubstencilLeftWeights (k : Fin 5) : Fin 10 → ℝ :=
+    match k.val with
+  | 0 => fun j ↦ match j.val with
     | 0 => -1 / 5 | 1 => 5 / 4 | 2 => -10 / 3 | 3 => 5 | 4 => -5 | 5 => 137 / 60 | _ => 0
-  | 1 => fun j ↦ match j.1 with
+  | 1 => fun j ↦ match j.val with
     | 1 => 1 / 20 | 2 => -1 / 3 | 3 => 1 | 4 => -2 | 5 => 13 / 12 | 6 => 1 / 5 | _ => 0
-  | 2 => fun j ↦ match j.1 with
+  | 2 => fun j ↦ match j.val with
     | 2 => -1 / 30 | 3 => 1 / 4 | 4 => -1 | 5 => 1 / 3 | 6 => 1 / 2 | 7 => -1 / 20 | _ => 0
-  | 3 => fun j ↦ match j.1 with
+  | 3 => fun j ↦ match j.val with
     | 3 => 1 / 20 | 4 => -1 / 2 | 5 => -1 / 3 | 6 => 1 | 7 => -1 / 4 | 8 => 1 / 30 | _ => 0
-  | _ => fun j ↦ match j.1 with
+  | _ => fun j ↦ match j.val with
     | 4 => -1 / 5 | 5 => -13 / 12 | 6 => 2 | 7 => -1 | 8 => 1 / 3 | 9 => -1 / 20 | _ => 0
 
 /-- Optimal ninth-order nodal weights for `hjWeno9LinearDerivLeft` at `hjWeno9LeftOffs`. -/
-@[expose] noncomputable def hjWeno9LinearLeftWeights : Fin 10 → ℝ := fun j ↦ match j.1 with
+@[expose] noncomputable def hjWeno9LinearLeftWeights : Fin 10 → ℝ := fun j ↦ match j.val with
   | 0 => -1 / 630 | 1 => 1 / 56 | 2 => -2 / 21 | 3 => 1 / 3 | 4 => -1
   | 5 => 1 / 5 | 6 => 2 / 3 | 7 => -1 / 7 | 8 => 1 / 42 | _ => -1 / 504
 
 /-- Optimal ninth-order nodal weights for `hjWeno9LinearDerivRight` at `hjWeno9RightOffs`. -/
 @[expose] noncomputable def hjWeno9LinearRightWeights : Fin 10 → ℝ :=
-  fun j ↦ -hjWeno9LinearLeftWeights ⟨9 - j.1, by omega⟩
+  fun j ↦ -hjWeno9LinearLeftWeights ⟨9 - j.val, by omega⟩
 
 /-- 1D left-biased (`∂⁻`) HJ-WENO9 derivative operator at spacing `h`. -/
 @[expose] noncomputable def hjWeno9DerivLeft (ε h : ℝ) (u : ℝ → ℝ) (x : ℝ) : ℝ :=
@@ -729,10 +734,10 @@ theorem hjWeno9LinearDerivRight_eq_fdStencilOp (h : ℝ) (u : ℝ → ℝ) (x : 
 theorem hjWeno9DerivRight_eq_left_reflect (ε h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
     hjWeno9DerivRight ε h u x = hjWeno9DerivLeft ε h (fun t ↦ -u (x - t)) 0 := by
   rw [hjWeno9DerivRight_def, hjWeno9Right_def, hjWeno9DerivLeft_def]; congr 1; ext j
-  have hj1 : ((8 - j.1 : ℕ) : ℝ) - 3 = -(((j : ℝ) - 5)) := by
-    have := j.2; rw [Nat.cast_sub (by omega)]; norm_num; ring
-  have hj2 : ((8 - j.1 : ℕ) : ℝ) - 4 = -(((j : ℝ) - 4)) := by
-    have := j.2; rw [Nat.cast_sub (by omega)]; norm_num; ring
+  have hj1 : ((8 - j.val : ℕ) : ℝ) - 3 = -(((j : ℝ) - 5)) := by
+    have := j.isLt; rw [Nat.cast_sub (by omega)]; norm_num; ring
+  have hj2 : ((8 - j.val : ℕ) : ℝ) - 4 = -(((j : ℝ) - 4)) := by
+    have := j.isLt; rw [Nat.cast_sub (by omega)]; norm_num; ring
   simp only [zero_add, hj1, hj2]; ring_nf
 
 /-- Fifth-order derivative accuracy (`HasDerivOrder 5`) for each WENO9 substencil `k : Fin 5`. -/
@@ -928,11 +933,11 @@ private lemma coord_poly_slice (k : Fin d) (a : Fin 6 → EuclideanSpace ℝ (Fi
     (x : EuclideanSpace ℝ (Fin d))
     (ha : ∀ m : Fin 6, ∀ t : ℝ, a m (x + EuclideanSpace.single k t) = a m x) :
     let P : Polynomial ℝ := ∑ m : Fin 6,
-      Polynomial.C (a m x) * (Polynomial.C (x k) + Polynomial.X) ^ m.1
+      Polynomial.C (a m x) * (Polynomial.C (x k) + Polynomial.X) ^ m.val
     (∀ t : ℝ, (∑ m : Fin 6, a m (x + EuclideanSpace.single k t) *
-        (x + EuclideanSpace.single k t) k ^ m.1) = P.eval t) ∧ P.natDegree ≤ 5 ∧
+        (x + EuclideanSpace.single k t) k ^ m.val) = P.eval t) ∧ P.natDegree ≤ 5 ∧
       (Polynomial.derivative P).eval 0 =
-        ∑ m : Fin 5, ((m.1 + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.1 := by
+        ∑ m : Fin 5, ((m.val + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.val := by
   intro P; refine ⟨fun t ↦ ?_, ?_, ?_⟩
   · simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_pow,
       Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
@@ -940,7 +945,7 @@ private lemma coord_poly_slice (k : Fin d) (a : Fin 6 → EuclideanSpace ℝ (Fi
   · refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun m _ ↦ ?_)
     have h1 : (Polynomial.C (x k) + Polynomial.X).natDegree ≤ 1 :=
       (Polynomial.natDegree_add_le _ _).trans (by simp)
-    have hm : m.1 ≤ 5 := Nat.le_of_lt_succ m.2
+    have hm : m.val ≤ 5 := Nat.le_of_lt_succ m.isLt
     exact (Polynomial.natDegree_C_mul_le _ _).trans
       (Polynomial.natDegree_pow_le.trans (by nlinarith))
   · rw [map_sum, Polynomial.eval_finsetSum, Fin.sum_univ_succ]
@@ -955,8 +960,8 @@ private lemma coord_poly_slice (k : Fin d) (a : Fin 6 → EuclideanSpace ℝ (Fi
 theorem hjWeno9PartialLeft_polynomial_coord {ε h : ℝ} (hε : 0 < ε) (hh : h ≠ 0) (k : Fin d)
     (a : Fin 6 → EuclideanSpace ℝ (Fin d) → ℝ) (x : EuclideanSpace ℝ (Fin d))
     (ha : ∀ m : Fin 6, ∀ t : ℝ, a m (x + EuclideanSpace.single k t) = a m x) :
-    hjWeno9PartialLeft ε h k (fun y ↦ ∑ m : Fin 6, a m y * y k ^ m.1) x =
-      ∑ m : Fin 5, ((m.1 + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.1 := by
+    hjWeno9PartialLeft ε h k (fun y ↦ ∑ m : Fin 6, a m y * y k ^ m.val) x =
+      ∑ m : Fin 5, ((m.val + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.val := by
   obtain ⟨heq, hdeg, hderiv⟩ := coord_poly_slice k a x ha
   rw [hjWeno9PartialLeft_def, funext heq, hjWeno9DerivLeft_polynomial_exact hε hh _ hdeg 0, hderiv]
 
@@ -964,8 +969,8 @@ theorem hjWeno9PartialLeft_polynomial_coord {ε h : ℝ} (hε : 0 < ε) (hh : h 
 theorem hjWeno9PartialRight_polynomial_coord {ε h : ℝ} (hε : 0 < ε) (hh : h ≠ 0) (k : Fin d)
     (a : Fin 6 → EuclideanSpace ℝ (Fin d) → ℝ) (x : EuclideanSpace ℝ (Fin d))
     (ha : ∀ m : Fin 6, ∀ t : ℝ, a m (x + EuclideanSpace.single k t) = a m x) :
-    hjWeno9PartialRight ε h k (fun y ↦ ∑ m : Fin 6, a m y * y k ^ m.1) x =
-      ∑ m : Fin 5, ((m.1 + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.1 := by
+    hjWeno9PartialRight ε h k (fun y ↦ ∑ m : Fin 6, a m y * y k ^ m.val) x =
+      ∑ m : Fin 5, ((m.val + 1 : ℕ) : ℝ) * a m.succ x * x k ^ m.val := by
   obtain ⟨heq, hdeg, hderiv⟩ := coord_poly_slice k a x ha
   rw [hjWeno9PartialRight_def, funext heq,
     hjWeno9DerivRight_polynomial_exact hε hh _ hdeg 0, hderiv]
@@ -1132,16 +1137,16 @@ end StencilsAndAccuracy
 section Witnesses
 
 private lemma hjWeno9Beta_step :
-    hjWeno9Beta (fun j : Fin 9 ↦ if j.1 < 5 then 0 else 1) 0 = 0 ∧
-      hjWeno9Beta (fun j : Fin 9 ↦ if j.1 < 5 then 0 else 1) 1 = 22658 ∧
-      hjWeno9Beta (fun j : Fin 9 ↦ if j.1 < 5 then 0 else 1) 2 = 60870 ∧
-      hjWeno9Beta (fun j : Fin 9 ↦ if j.1 < 5 then 0 else 1) 3 = 125130 ∧
-      hjWeno9Beta (fun j : Fin 9 ↦ if j.1 < 5 then 0 else 1) 4 = 107918 := by
+    hjWeno9Beta (fun j : Fin 9 ↦ if j.val < 5 then 0 else 1) 0 = 0 ∧
+      hjWeno9Beta (fun j : Fin 9 ↦ if j.val < 5 then 0 else 1) 1 = 22658 ∧
+      hjWeno9Beta (fun j : Fin 9 ↦ if j.val < 5 then 0 else 1) 2 = 60870 ∧
+      hjWeno9Beta (fun j : Fin 9 ↦ if j.val < 5 then 0 else 1) 3 = 125130 ∧
+      hjWeno9Beta (fun j : Fin 9 ↦ if j.val < 5 then 0 else 1) 4 = 107918 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [hjWeno9Beta_def] <;> norm_num
 
 /-- Non-oscillatory weight concentration near `(0, 0, 0, 0, 0, 1, 1, 1, 1)` (`ε = 1 / 100`). -/
 theorem hjWeno9Weights_step_gt :
-    let D : Fin 9 → ℝ := fun j ↦ if j.1 < 5 then 0 else 1
+    let D : Fin 9 → ℝ := fun j ↦ if j.val < 5 then 0 else 1
     (99 / 100 : ℝ) < hjWeno9Weights (1 / 100) D 0 := by
   intro D; obtain ⟨h0, h1, h2, h3, h4⟩ := hjWeno9Beta_step
   rw [hjWeno9Weights_def, wenoWeights_apply, Fin.sum_univ_five]; dsimp only [D]
@@ -1150,7 +1155,7 @@ theorem hjWeno9Weights_step_gt :
 
 /-- Strict separation witness near `(0, 0, 0, 0, 0, 1, 1, 1, 1)` (`ε = 1 / 100`). -/
 theorem hjWeno9Left_step_ne_linear :
-    let D : Fin 9 → ℝ := fun j ↦ if j.1 < 5 then 0 else 1
+    let D : Fin 9 → ℝ := fun j ↦ if j.val < 5 then 0 else 1
     hjWeno9Left (1 / 100) D ≠ hjWeno9Linear D := by
   intro D; obtain ⟨h0, h1, h2, h3, h4⟩ := hjWeno9Beta_step
   have hs : hjWeno9Substencil D 0 = 0 ∧ hjWeno9Substencil D 1 = 1 / 5 ∧

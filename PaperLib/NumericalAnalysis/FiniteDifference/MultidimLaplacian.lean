@@ -47,6 +47,12 @@ shifted one-dimensional Dirichlet Laplacian under standard Lean axioms.
   `Matrix.posDef_multidimDirichletLaplacian_two_witness`,
   `Matrix.not_posDef_multidimDirichletLaplacian_two_zero`: sharpness and concrete `d = 2`
   witnesses.
+
+## References
+
+* Michael Griebel, Marc Alexander Schweitzer, Lukas Troska, *A Dimension-Oblivious Domain
+  Decomposition Method Based on Space-Filling Curves*, arXiv:2110.11211 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

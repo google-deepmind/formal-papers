@@ -1,16 +1,18 @@
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 public import TauCeti.NumberTheory.NumberField.Global.Orders.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.QuadraticOrder.Field
 
 import PaperLib.NumberTheory.QuadraticOrder.PellUnits.OrderUnits
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.Global.Orders.NarrowPic.Kernel
 import TauCeti.NumberTheory.NumberField.Global.Orders.NarrowPic.RayClass
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.NarrowPic
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.NarrowClassGroup
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.RingTheory.Localization.FiniteFree
@@ -38,8 +40,7 @@ and establishes finiteness and conductor-totient divisibility of the quadratic u
   `TauCeti.GlobalNumberFields.NumberFieldOrder.two_dvd_relIndex_units_of_hasNegOneNormUnit`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.hasNegOneNormUnit_iff_of_odd_relIndex_units`:
   negative-norm units in general number-field orders and overorder unit-index parity.
-* `TauCeti.GlobalNumberFields.NumberFieldOrder.discr_lt_zero_iff_isTotallyComplex`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.narrowToPicMulEquivOfDiscrNeg`,
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.narrowToPicMulEquivOfDiscrNeg`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.card_narrowPic_eq_card_pic_of_discr_lt_zero`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.card_ker_narrowToPic_le_two`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.ker_narrowToPic_eq_bot_iff_hasNegOneNormUnit`,
@@ -53,21 +54,24 @@ and establishes finiteness and conductor-totient divisibility of the quadratic u
   `TauCeti.QuadraticOrder.not_hasNegOneNormUnit_numberFieldOrder_fortyFive`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_hasNegOneNormUnit_and_not_same_field`:
   positive and negative witnesses separating `ℤ[(1 + √5) / 2]` and `ℤ + 3 ℤ[(1 + √5) / 2]`.
-* `TauCeti.GlobalNumberFields.NumberFieldOrder.unitIndex_pos`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.finiteIndex_units`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.unitIndex_intAddMulOrder_pos`,
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.finiteIndex_units`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.finiteIndex_units_intAddMulOrder`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.card_classGroup_dvd_card_pic_intAddMulOrder`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.unitIndex_intAddMulOrder_dvd_quotient_div_totient`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.unitIndex_intAddMulOrder_dvd_prod`:
   finiteness and conductor-totient divisibility of the quadratic unit index.
+
+## References
+
+* Malik Amir, Yang-Hui He, Kyu-Hwan Lee, Thomas Oliver, Eldar Sultanow, *Machine Learning Class
+  Numbers of Real Quadratic Fields*, arXiv:2209.09283 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open NumberField
 open scoped nonZeroDivisors
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr)
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar)
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
@@ -257,38 +261,23 @@ section QuadraticDichotomy
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- For a quadratic number field `K` (`[K : ℚ] = 2`), `discr K < 0 ↔ IsTotallyComplex K`. -/
-theorem discr_lt_zero_iff_isTotallyComplex (hK : Module.finrank ℚ K = 2) :
-    NumberField.discr K < 0 ↔ IsTotallyComplex K := by
-  constructor
-  · intro hneg
-    have h1 := InfinitePlace.nrComplexPlaces_eq_one_of_discr_lt_zero hneg (by omega)
-    have hrank := InfinitePlace.card_add_two_mul_card_eq_rank K
-    exact nrRealPlaces_eq_zero_iff.mp (by omega)
-  · intro _
-    have h1 := InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hK
-    have hnot : ¬ 0 < NumberField.discr K := by
-      rw [← InfinitePlace.even_nrComplexPlaces_iff_zero_lt_discr, h1]; decide
-    exact (lt_trichotomy (NumberField.discr K) 0).resolve_right fun h ↦
-      h.elim (NumberField.discr_ne_zero K) hnot
-
 /-- An imaginary quadratic field (`discr K < 0`) has no real infinite places. -/
 theorem nrRealPlaces_eq_zero_of_discr_lt_zero (hK : Module.finrank ℚ K = 2)
     (hneg : NumberField.discr K < 0) : InfinitePlace.nrRealPlaces K = 0 := by
-  have : IsTotallyComplex K := (discr_lt_zero_iff_isTotallyComplex hK).mp hneg
+  have : IsTotallyComplex K := IsTotallyComplex.of_discr_lt_zero hneg hK
   exact IsTotallyComplex.nrRealPlaces_eq_zero K
 
 /-- No order in an imaginary quadratic field (`discr K < 0`) has a unit of norm `-1`. -/
 theorem not_hasNegOneNormUnit_of_discr_lt_zero (hK : Module.finrank ℚ K = 2)
     (hneg : NumberField.discr K < 0) (O : NumberFieldOrder K) : ¬ O.HasNegOneNormUnit := by
-  have : IsTotallyComplex K := (discr_lt_zero_iff_isTotallyComplex hK).mp hneg
+  have : IsTotallyComplex K := IsTotallyComplex.of_discr_lt_zero hneg hK
   exact O.not_hasNegOneNormUnit_of_isTotallyComplex
 
 /-- In an imaginary quadratic field (`discr K < 0`), `O.narrowToPic` is bijective. -/
 theorem narrowToPic_bijective_of_discr_lt_zero (hK : Module.finrank ℚ K = 2)
     (hneg : NumberField.discr K < 0) (O : NumberFieldOrder K) :
     Function.Bijective O.narrowToPic := by
-  have : IsTotallyComplex K := (discr_lt_zero_iff_isTotallyComplex hK).mp hneg
+  have : IsTotallyComplex K := IsTotallyComplex.of_discr_lt_zero hneg hK
   exact O.narrowToPic_bijective_of_isTotallyComplex
 
 /-- Bundled isomorphism `NarrowPic O ≃* Pic O` for any order in an imaginary quadratic field. -/
@@ -522,7 +511,8 @@ theorem hasNegOneNormUnit_numberFieldOrder_five :
   rw [GlobalNumberFields.NumberFieldOrder.hasNegOneNormUnit_iff_norm_int]
   let ε := negPellFourEquivNegOneNormUnits 5 (Or.inr rfl) ⟨(1, 1), by decide⟩
   let e := Subalgebra.equivOfEq _ _ (numberFieldOrder_toSubalgebra 5 (Or.inr rfl)).symm
-  exact ⟨Units.map e.toMonoidHom ε.1, (_root_.Algebra.norm_eq_of_algEquiv e ε.1).trans ε.2⟩
+  exact ⟨Units.map e.toMonoidHom ε.val,
+      (_root_.Algebra.norm_eq_of_algEquiv e ε.val).trans ε.property⟩
 
 /-- Negative witness: `ℤ + 3 ℤ[(1 + √5) / 2]` (`D = 45`) contains no unit of norm `-1`. -/
 theorem not_hasNegOneNormUnit_numberFieldOrder_fortyFive :
@@ -534,8 +524,9 @@ theorem not_hasNegOneNormUnit_numberFieldOrder_fortyFive :
       -1 := (_root_.Algebra.norm_eq_of_algEquiv e ε).trans hε
   let p := (negPellFourEquivNegOneNormUnits 45 (Or.inr rfl)).symm ⟨Units.map e.toMonoidHom ε, hε'⟩
   have hz3 : ∀ a b : ZMod 3, a ^ 2 - 45 * b ^ 2 ≠ -4 := by decide
-  exact hz3 (p.1.1 : ZMod 3) (p.1.2 : ZMod 3)
-    (by exact_mod_cast congrArg (Int.cast : ℤ → ZMod 3) (Pell.isNegSignedPellFourSol_iff.mp p.2))
+  exact hz3 (p.val.1 : ZMod 3) (p.val.2 : ZMod 3)
+    (by exact_mod_cast congrArg (Int.cast : ℤ →
+        ZMod 3) (Pell.isNegSignedPellFourSol_iff.mp p.property))
 
 end TauCeti.QuadraticOrder
 
@@ -580,26 +571,10 @@ section UnitIndexFiniteness
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- For every order `O` in any number field `K`, `[(𝓞 K)ˣ : Oˣ] > 0`. -/
-theorem unitIndex_pos (O : NumberFieldOrder K) :
-    0 < (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range.index := by
-  have : Finite (𝓞 K ⧸ O.conductor) :=
-    Ideal.finiteQuotientOfFreeOfNeBot _ O.conductor_ne_bot
-  have h := O.card_pic_mul_index_mul_card_units
-  refine Nat.pos_of_ne_zero fun h0 ↦ ?_
-  rw [h0, mul_zero, zero_mul] at h
-  exact (Nat.mul_pos Nat.card_pos Nat.card_pos).ne' h.symm
-
 /-- Unconditional `FiniteIndex` on `Oˣ ≤ (𝓞 K)ˣ` for every order `O` in any number field `K`. -/
 instance finiteIndex_units (O : NumberFieldOrder K) :
     (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range.FiniteIndex :=
-  ⟨O.unitIndex_pos.ne'⟩
-
-/-- Positivity of `[(𝓞 K)ˣ : O_fˣ]` for `O_f = ℤ + f 𝓞 K` (`f ≥ 1`). -/
-theorem unitIndex_intAddMulOrder_pos (f : ℕ) [NeZero f] :
-    0 < (Units.map ((intAddMulOrder K f).toRingOfIntegers.val :
-      (intAddMulOrder K f).toRingOfIntegers →* 𝓞 K)).range.index :=
-  (intAddMulOrder K f).unitIndex_pos
+  ⟨O.index_range_unitsMap_ne_zero⟩
 
 /-- `FiniteIndex` on `O_fˣ ≤ (𝓞 K)ˣ` for `O_f = ℤ + f 𝓞 K` (`f ≥ 1`). -/
 theorem finiteIndex_units_intAddMulOrder (f : ℕ) [NeZero f] :
@@ -660,8 +635,8 @@ theorem unitIndex_intAddMulOrder_dvd_prod (hK : Module.finrank ℚ K = 2) (f : �
     ((Units.map ((intAddMulOrder K f).toRingOfIntegers.val :
         (intAddMulOrder K f).toRingOfIntegers →* 𝓞 K)).range.index : ℤ) ∣
       ∏ p ∈ f.primeFactors, (p : ℤ) ^ (f.factorization p - 1) *
-        ((p : ℤ) - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)
-          p) := by
+        ((p : ℤ) - fundamentalDiscriminantChar (NumberField.discr K)
+          (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p) := by
   have hform := card_pic_intAddMulOrder_mul_index_eq hK f
   have hpic := card_pic_eq_card_classGroup_mul_ker (intAddMulOrder K f)
   rw [hpic, Nat.cast_mul, mul_assoc] at hform

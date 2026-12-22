@@ -38,6 +38,11 @@ blocks each of cardinality at least $r$ (with $r = 0$ matching `Nat.stirlingSeco
   `Finset.card_filter_card_fiber_ge_or_eq_zero`,
   `Finset.card_filter_card_fiber_ge_or_eq_zero_eq_sum_Icc`: fiber-restricted map enumerations.
 - `Nat.exists_restrictedStirling_witness`: concrete evaluations and separation witnesses.
+
+## References
+
+* Chijul B. Tripathy, *The Strong Birthday Problem Revisited*, arXiv:2510.26056 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,7 +301,8 @@ private def adjoinElem {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartition
     _ = insert a s := by rw [Finset.insert_erase hC, Q.sup_parts]
   bot_notMem := by
     rw [Finset.mem_insert]; rintro (h | h)
-    exacts [Finset.insert_ne_empty a C h.symm, Q.bot_notMem (Finset.mem_of_mem_erase h)]
+    exacts [(Finset.insert_nonempty a C).ne_empty h.symm,
+      Q.bot_notMem (Finset.mem_of_mem_erase h)]
 
 private lemma card_parts_adjoinElem {s : Finset α} {a : α} (ha : a ∉ s) (Q : Finpartition s)
     (C : Finset α) (hC : C ∈ Q.parts) : #(adjoinElem ha Q C hC).parts = #Q.parts := by
@@ -366,10 +372,10 @@ private lemma card_filter_part_eq_insert_all_ge {s t : Finset α} {a : α} (ha :
     rw [Finset.union_insert, Finset.sdiff_union_of_subset ht]
   have hsub : s \ t ≤ insert a s := Finset.sdiff_subset.trans (Finset.subset_insert a s)
   let extT : Finpartition (s \ t) → Finpartition (insert a s) := fun Q ↦
-    Q.extend (Finset.insert_ne_empty a t) hdisj hsup
+    Q.extend (Finset.insert_nonempty a t).ne_empty hdisj hsup
   refine Finset.card_bij (fun Q _ ↦ extT Q) (fun Q hQ ↦ ?_)
-    (fun Q₁ _ Q₂ _ hEq ↦ (restrict_extend Q₁ _ hdisj hsup hsub).symm.trans
-      ((congrArg (fun P ↦ P.restrict hsub) hEq).trans (restrict_extend Q₂ _ hdisj hsup hsub)))
+    (fun Q₁ _ Q₂ _ hEq ↦ (restrict_extend Q₁ _ hdisj hsup).symm.trans
+      ((congrArg (fun P ↦ P.restrict hsub) hEq).trans (restrict_extend Q₂ _ hdisj hsup)))
     fun P hP ↦ ?_
   · obtain ⟨hQcard, hQge⟩ := (Finset.mem_filter.1 hQ).2
     have hge : ∀ B ∈ (extT Q).parts, r ≤ #B := fun B hB ↦ by
@@ -528,7 +534,7 @@ theorem card_filter_card_parts_eq_all_ge (s : Finset α) {r : ℕ} (hr : 1 ≤ r
     cases k with
     | zero =>
       rw [Nat.stirlingSecondAssoc_succ_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      exact fun P _ hP ↦ (P.parts_nonempty (Finset.insert_ne_empty a s')).ne_empty
+      exact fun P _ hP ↦ (P.parts_nonempty (Finset.insert_nonempty a s').ne_empty).ne_empty
         (Finset.card_eq_zero.1 hP.1)
     | succ k =>
       by_cases hlt : m + 1 < (k + 1) * r
@@ -646,32 +652,32 @@ private noncomputable def surjectiveFiberGeEquivSigmaFinpartition {α β : Type*
     [Fintype β] [DecidableEq α] [DecidableEq β] (r : ℕ) :
     (Σ P : {P : Finpartition (Finset.univ : Finset α) //
         #P.parts = Fintype.card β ∧ ∀ B ∈ P.parts, r ≤ #B},
-      (P.1.parts ≃ β)) ≃
+      (P.val.parts ≃ β)) ≃
       {f : α → β // Function.Surjective f ∧ ∀ b : β, r ≤ #{a : α | f a = b}} := by
   refine Equiv.ofBijective (fun p ↦
-    ⟨fun x ↦ p.2 ⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩, ?_, ?_⟩) ⟨?_, ?_⟩
-  · intro b; obtain ⟨x, hx⟩ := p.1.1.nonempty_of_mem_parts (p.2.symm b).2
+    ⟨fun x ↦ p.2 ⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩, ?_, ?_⟩) ⟨?_, ?_⟩
+  · intro b; obtain ⟨x, hx⟩ := p.1.val.nonempty_of_mem_parts (p.2.symm b).property
     refine ⟨x, ?_⟩; dsimp only
-    rw [show (⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩ : p.1.1.parts) = p.2.symm b
-      from Subtype.ext (p.1.1.part_eq_of_mem (p.2.symm b).2 hx), Equiv.apply_symm_apply]
+    rw [show (⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩ : p.1.val.parts) = p.2.symm b
+      from Subtype.ext (p.1.val.part_eq_of_mem (p.2.symm b).property hx), Equiv.apply_symm_apply]
   · intro b
     rw [show Finset.univ.filter (fun x : α ↦
-        p.2 ⟨p.1.1.part x, p.1.1.part_mem.2 (Finset.mem_univ x)⟩ = b) = (p.2.symm b).1 from by
+        p.2 ⟨p.1.val.part x, p.1.val.part_mem.2 (Finset.mem_univ x)⟩ = b) = (p.2.symm b).val from by
       ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← p.2.eq_symm_apply, Subtype.ext_iff, p.1.1.part_eq_iff_mem (p.2.symm b).2]]
-    exact p.1.2.2 _ (p.2.symm b).2
+      rw [← p.2.eq_symm_apply, Subtype.ext_iff, p.1.val.part_eq_iff_mem (p.2.symm b).property]]
+    exact p.1.property.2 _ (p.2.symm b).property
   · rintro ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hEq; have hfeq := congrFun (congrArg Subtype.val hEq)
     have hP : p₁ = p₂ := Subtype.ext <| Finpartition.ext_of_part fun a _ ↦ Finset.ext fun y ↦ by
-      rw [p₁.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
-        p₂.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
+      rw [p₁.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a),
+        p₂.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ a)]
       exact ⟨fun hp ↦ congrArg Subtype.val <| e₂.injective <|
           (hfeq y).symm.trans ((congrArg e₁ (Subtype.ext hp)).trans (hfeq a)),
         fun hp ↦ congrArg Subtype.val <| e₁.injective <|
           (hfeq y).trans ((congrArg e₂ (Subtype.ext hp)).trans (hfeq a).symm)⟩
     subst hP; refine Sigma.ext rfl (heq_of_eq (Equiv.ext fun C ↦ ?_))
-    obtain ⟨x, hx⟩ := p₁.1.nonempty_of_mem_parts C.2
-    simpa [show (⟨p₁.1.part x, p₁.1.part_mem.2 (Finset.mem_univ x)⟩ : p₁.1.parts) = C
-      from Subtype.ext (p₁.1.part_eq_of_mem C.2 hx)] using hfeq x
+    obtain ⟨x, hx⟩ := p₁.val.nonempty_of_mem_parts C.property
+    simpa [show (⟨p₁.val.part x, p₁.val.part_mem.2 (Finset.mem_univ x)⟩ : p₁.val.parts) = C
+      from Subtype.ext (p₁.val.part_eq_of_mem C.property hx)] using hfeq x
   · rintro ⟨f, hf, hge⟩; let P := fiberFinpartition f hf
     let fib : β → Finset α := fun b ↦ Finset.univ.filter (fun x ↦ f x = b)
     have hinj : Function.Injective fib := fun b₁ b₂ h ↦ by
@@ -691,7 +697,8 @@ private noncomputable def surjectiveFiberGeEquivSigmaFinpartition {α β : Type*
     refine ⟨⟨⟨P, hPcard, hPge⟩, (Equiv.ofBijective g hg_bij).symm⟩, Subtype.ext (funext fun x ↦ ?_)⟩
     dsimp only
     rw [show (⟨P.part x, P.part_mem.2 (Finset.mem_univ x)⟩ : P.parts) = g (f x) from
-      Subtype.ext (P.part_eq_of_mem (g (f x)).2 (Finset.mem_filter.2 ⟨Finset.mem_univ x, rfl⟩))]
+      Subtype.ext (P.part_eq_of_mem (g (f x)).property
+          (Finset.mem_filter.2 ⟨Finset.mem_univ x, rfl⟩))]
     exact (Equiv.ofBijective g hg_bij).symm_apply_apply (f x)
 
 /-- For $r \ge 1$, the number of surjective maps `f : α → β` between finite types whose fibers
@@ -706,8 +713,9 @@ theorem Finset.card_filter_surjective_card_fiber_ge {α β : Type*} [Fintype α]
     Fintype.card_sigma]
   have hfib : ∀ P : {P : Finpartition (Finset.univ : Finset α) //
         #P.parts = Fintype.card β ∧ ∀ B ∈ P.parts, r ≤ #B},
-      Fintype.card (P.1.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
-    have hc : Fintype.card P.1.parts = Fintype.card β := (Fintype.card_coe P.1.parts).trans P.2.1
+      Fintype.card (P.val.parts ≃ β) = (Fintype.card β).factorial := fun P ↦ by
+    have hc : Fintype.card P.val.parts = Fintype.card β :=
+        (Fintype.card_coe P.val.parts).trans P.property.1
     rw [Fintype.card_equiv (Fintype.equivOfCardEq hc), hc]
   rw [Finset.sum_congr rfl fun _ _ ↦ hfib _, Finset.sum_const, Finset.card_univ, smul_eq_mul,
     mul_comm]
@@ -802,18 +810,18 @@ theorem Finset.card_filter_card_fiber_ge_or_eq_zero {α β : Type*} [Fintype α]
             Finset.univ.filter (fun a : α ↦ f a = b) from by ext x; simp [Subtype.ext_iff]]
         exact ((Finset.mem_filter.1 hfS).2 b).resolve_left hbne
     · have hg_prop := (Finset.mem_filter.1 hg).2
-      have himg : Finset.univ.image (fun a ↦ (g a).1) = J := by
+      have himg : Finset.univ.image (fun a ↦ (g a).val) = J := by
         ext b; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-        exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (g a).2, fun hb ↦ by
+        exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (g a).property, fun hb ↦ by
           obtain ⟨a, ha⟩ := hg_prop.1 ⟨b, hb⟩; exact ⟨a, congrArg Subtype.val ha⟩⟩
-      refine ⟨fun a ↦ (g a).1, Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      refine ⟨fun a ↦ (g a).val, Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _,
         fun b ↦ ?_⟩, himg⟩, rfl⟩
       by_cases hb : b ∈ J
-      · right; rw [show Finset.univ.filter (fun a : α ↦ (g a).1 = b) =
+      · right; rw [show Finset.univ.filter (fun a : α ↦ (g a).val = b) =
             Finset.univ.filter (fun a : α ↦ g a = ⟨b, hb⟩) from by ext x; simp [Subtype.ext_iff]]
         exact hg_prop.2 ⟨b, hb⟩
       · left; rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        exact fun a _ hga ↦ hb (hga ▸ (g a).2)
+        exact fun a _ hga ↦ hb (hga ▸ (g a).property)
   rw [Finset.sum_congr rfl fun J _ ↦ hfib J, ← Finset.sum_fiberwise_of_maps_to
     (t := Finset.range (Fintype.card β + 1))
     (fun J _ ↦ Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.card_le_univ J)))]

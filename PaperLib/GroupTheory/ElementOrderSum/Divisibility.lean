@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.ZGroup
 
 /-!
@@ -45,6 +46,11 @@ and structural characterizations of $\psi$-divisible finite groups:
   `MulEquiv.isPsiDivisible_iff`, `Group.IsPsiDivisible.of_isCyclic_squarefree`,
   `Group.isPsiDivisible_iff_isCyclic_and_squarefree`,
   `Group.forall_subgroup_isPsiDivisible_iff`.
+
+## References
+
+* Mihai-Silviu Lazorec, *A graph related to the sum of element orders of a finite group*,
+  arXiv:2203.00071 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -614,13 +620,13 @@ private lemma not_isPsiDivisible_zmod_pow_prod {p a₀ : ℕ} (hp : p.Prime) (ha
     symm
     refine Finset.sum_bij (fun u hu ↦ ⟨u, (Finset.mem_filter.mp hu).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun u _ ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩, rfl⟩)
+      (fun u _ ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   have hcard_in : ((Finset.univ : Finset A).filter (· ∈ A')).card = p ^ (a₀ - 1) := by
     have hbij : ((Finset.univ : Finset A).filter (· ∈ A')).card = Fintype.card A' := by
       refine Finset.card_bij (fun u hu ↦ (⟨u, (Finset.mem_filter.mp hu).2⟩ : A'))
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun u _ ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩, rfl⟩)
+        (fun u _ ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property⟩, rfl⟩)
     rw [hbij, ← Nat.card_eq_fintype_card, hA'_card]
   have hcard_out : ((Finset.univ : Finset A).filter (· ∉ A')).card =
       (p - 1) * p ^ (a₀ - 1) := by
@@ -654,7 +660,7 @@ private lemma not_isPsiDivisible_zmod_pow_prod {p a₀ : ℕ} (hp : p.Prime) (ha
         Finset.card_univ, ← Nat.card_eq_fintype_card, hA_card]
     have hS₂ : S₂ c = p ^ (a₀ - 1) * orderOf c := by
       dsimp [S₂]
-      rw [Finset.sum_congr rfl fun u _ ↦ hord_eq u.1, Finset.sum_const, smul_eq_mul,
+      rw [Finset.sum_congr rfl fun u _ ↦ hord_eq u.val, Finset.sum_const, smul_eq_mul,
         Finset.card_univ, ← Nat.card_eq_fintype_card, hA'_card]
     refine ⟨?_, ?_⟩
     · rw [hS₁, hS₂, ← mul_assoc, ← pow_succ', show a₀ - 1 + 1 = a₀ by omega]
@@ -688,9 +694,9 @@ private lemma not_isPsiDivisible_zmod_pow_prod {p a₀ : ℕ} (hp : p.Prime) (ha
     have hS₂_ub : S₂ c ≤ p ^ (2 * a₀ - 2) := by
       have hterm_le : ∀ u : A', orderOf ((u : A), c) ≤ p ^ (a₀ - 1) := fun u ↦ by
         rw [Prod.orderOf_mk]
-        obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow hp).mp (hA_card ▸ orderOf_dvd_natCard u.1)
+        obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow hp).mp (hA_card ▸ orderOf_dvd_natCard u.val)
         have hj_le : j ≤ a₀ - 1 :=
-          (Nat.pow_le_pow_iff_right hp.one_lt).mp (hj ▸ (hmem_A' u.1).mp u.2)
+          (Nat.pow_le_pow_iff_right hp.one_lt).mp (hj ▸ (hmem_A' u.val).mp u.property)
         rw [hj, hk]
         exact Nat.le_of_dvd (pow_pos hp.pos _)
           (Nat.lcm_dvd (Nat.pow_dvd_pow p hj_le) (Nat.pow_dvd_pow p (by omega)))
@@ -750,7 +756,7 @@ private lemma not_isPsiDivisible_zmod_pow_prod {p a₀ : ℕ} (hp : p.Prime) (ha
     have hbij : (Finset.univ.filter (· ∈ K)).card = Fintype.card K := by
       refine Finset.card_bij (fun c hc ↦ (⟨c, (Finset.mem_filter.mp hc).2⟩ : K))
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun c _ ↦ ⟨c.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2⟩, rfl⟩)
+        (fun c _ ↦ ⟨c.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.property⟩, rfl⟩)
     rw [hbij, Nat.card_eq_fintype_card]
   have hcard_C_mul : Nat.card K * K.index = Fintype.card C := by
     rw [K.card_mul_index, Nat.card_eq_fintype_card]
@@ -920,10 +926,10 @@ private lemma not_isPsiDivisible_abelian_pGroup_of_not_prime_card {P : Type*} [C
       have hle_m := hi₀_min i₁ (Finset.mem_univ i₁)
       rw [hm_i₀, hm_i₁] at hle_m
       exact (Nat.pow_le_pow_iff_right hp.one_lt).mp hle_m
-    let C := (j : {k : ι // k ≠ i₀}) → Multiplicative (ZMod (m j.1))
+    let C := (j : {k : ι // k ≠ i₀}) → Multiplicative (ZMod (m j.val))
     let e_split : ((i : ι) → Multiplicative (ZMod (m i))) ≃*
         Multiplicative (ZMod (m i₀)) × C :=
-      { toFun := fun f ↦ (f i₀, fun j ↦ f j.1)
+      { toFun := fun f ↦ (f i₀, fun j ↦ f j.val)
         invFun := fun x i ↦ if h : i = i₀ then h ▸ x.1 else x.2 ⟨i, h⟩
         left_inv := fun f ↦ by
           ext i
@@ -934,7 +940,7 @@ private lemma not_isPsiDivisible_abelian_pGroup_of_not_prime_card {P : Type*} [C
           ext
           · simp
           · rename_i j
-            simp [j.2]
+            simp [j.property]
         map_mul' := fun _ _ ↦ rfl }
     let e_m₀ : Multiplicative (ZMod (m i₀)) ≃* Multiplicative (ZMod (p ^ a₀)) :=
       hm_i₀ ▸ MulEquiv.refl _
@@ -958,7 +964,7 @@ private lemma not_isPsiDivisible_abelian_pGroup_of_not_prime_card {P : Type*} [C
     let j₁ : {k : ι // k ≠ i₀} := ⟨i₁, hi₁_ne⟩
     let π : C →* Multiplicative (ZMod (p ^ a₁)) :=
       e_m₁.toMonoidHom.comp (Pi.evalMonoidHom (fun j : {k : ι // k ≠ i₀} ↦
-        Multiplicative (ZMod (m j.1))) j₁)
+        Multiplicative (ZMod (m j.val))) j₁)
     have hπ : Function.Surjective π := fun y ↦ by
       classical
       refine ⟨Function.update 1 j₁ (e_m₁.symm y), ?_⟩
@@ -1017,7 +1023,7 @@ theorem Group.isPsiDivisible_iff_isCyclic_and_squarefree (G : Type*) [CommGroup 
         let _ := Fintype.ofFinite K
         obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card (G := K) p
           (by rwa [← Nat.card_eq_fintype_card])
-        have hcop_x : p.Coprime (orderOf (x : G)) := x.2
+        have hcop_x : p.Coprime (orderOf (x : G)) := x.property
         rw [Subgroup.orderOf_coe, hx, Nat.coprime_self] at hcop_x
         exact hp.ne_one hcop_x
     have hPK_compl : Psub.IsComplement' K := by

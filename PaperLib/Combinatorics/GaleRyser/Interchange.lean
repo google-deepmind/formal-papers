@@ -72,6 +72,11 @@ This module develops the interchange-walk and joint-decomposition theory for int
   `Matrix.exists_joint_realization_witness_fin3`,
   `Matrix.exists_not_joint_realization_without_row_gap_fin2`,
   `Matrix.exists_not_joint_realization_without_col_nonneg_fin2`
+
+## References
+
+* Richard A. Brualdi, Geir Dahl, *Sign-restricted matrices of $0$'s, $1$'s, and $-1$'s*,
+  arXiv:2101.04150 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -681,15 +686,15 @@ end BoxConnectivity
 section JointRealization
 
 private def shiftPerm (t : ℕ) : Equiv.Perm (Fin (t + 1)) where
-  toFun i := if h : i.1 + 1 < t + 1 then ⟨i.1 + 1, h⟩ else 0
-  invFun i := if h : i.1 = 0 then Fin.last t else ⟨i.1 - 1, by omega⟩
+  toFun i := if h : i.val + 1 < t + 1 then ⟨i.val + 1, h⟩ else 0
+  invFun i := if h : i.val = 0 then Fin.last t else ⟨i.val - 1, by omega⟩
   left_inv i := by
-    ext; by_cases h : i.1 + 1 < t + 1 <;> simp [h]; omega
+    ext; by_cases h : i.val + 1 < t + 1 <;> simp [h]; omega
   right_inv i := by
     ext
-    by_cases h : i.1 = 0
+    by_cases h : i.val = 0
     · simp [h]
-    · have h' : i.1 - 1 + 1 < t + 1 := by omega
+    · have h' : i.val - 1 + 1 < t + 1 := by omega
       simp [h, h']; omega
 
 private lemma shiftPerm_castSucc {t : ℕ} (r : Fin t) :
@@ -1307,7 +1312,7 @@ theorem exists_zeroOne_interchange_two_steps_fin3 :
         A.rowSum = B.rowSum ∧ A.colSum = B.colSum ∧
         ¬ IsInterchangeStep A B ∧ ReflTransGen (IsBoxInterchangeStep 0 1) A B := by
   let A : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if i = j then 1 else 0
-  let B : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if j.1 = (i.1 + 1) % 3 then 1 else 0
+  let B : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of fun i j ↦ if j.val = (i.val + 1) % 3 then 1 else 0
   have hA : A.IsZeroOneValued := by
     rw [isZeroOneValued_iff]; intro i j; simp only [A, of_apply]; split_ifs <;> simp
   have hB : B.IsZeroOneValued := by
@@ -1373,7 +1378,7 @@ theorem exists_not_joint_realization_without_row_gap_fin2 :
   refine ⟨![2, 1], ![2, 0], ![2, 1], ![2, 0],
     fun i ↦ by fin_cases i <;> simp, fun i ↦ by fin_cases i <;> simp,
     fun j ↦ by fin_cases j <;> simp, fun j ↦ by fin_cases j <;> simp, ?_, ?_, ?_⟩
-  · refine ⟨Matrix.of fun i j ↦ if i.1 + j.1 ≤ 1 then 1 else 0, ?_, ?_, ?_⟩
+  · refine ⟨Matrix.of fun i j ↦ if i.val + j.val ≤ 1 then 1 else 0, ?_, ?_, ?_⟩
     · rw [isZeroOneValued_iff]; intro i j; simp only [of_apply]; split_ifs <;> simp
     · ext i; rw [rowSum_apply, Fin.sum_univ_two]; fin_cases i <;> simp
     · ext j; rw [colSum_apply, Fin.sum_univ_two]; fin_cases j <;> simp

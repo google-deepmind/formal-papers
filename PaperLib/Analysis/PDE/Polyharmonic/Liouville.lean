@@ -21,7 +21,12 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
@@ -72,6 +77,11 @@ polynomial of total degree at most $d$.
   closure.
 * `InnerProductSpace.biharmonic_norm_sq_distributional_witness`: non-vacuity and degree-sharpness
   witness $u(x) = \|x\|^2$ for $m = 2, d = 2$.
+
+## References
+
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,7 +709,7 @@ private lemma abs_sphericalMean_le_of_abs_le {n : ℕ}
       (ae_of_all _ fun θ ↦ by
         rw [Real.norm_eq_abs]
         refine hM _ ?_
-        have hθ : ‖(θ : EuclideanSpace ℝ (Fin n))‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+        have hθ : ‖(θ : EuclideanSpace ℝ (Fin n))‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
         simp [norm_smul, hθ])
   by_cases h0 : μS.real univ = 0
   · simp [h0, hM0]
@@ -1243,7 +1253,7 @@ theorem exists_mvPolynomial_of_distributional_polyharmonic_growth
       _ = C' * (1 + ‖x‖ ^ d) := by rw [(φs k).integral_normed, one_mul]
   let evalMap : MvPolynomial.restrictTotalDegree (Fin n) ℝ d →ₗ[ℝ]
       (EuclideanSpace ℝ (Fin n) → ℝ) :=
-    { toFun := fun p x ↦ MvPolynomial.eval (fun i ↦ x i) p.1
+    { toFun := fun p x ↦ MvPolynomial.eval (fun i ↦ x i) p.val
       map_add' := fun p q ↦ by ext x; simp
       map_smul' := fun c p ↦ by ext x; simp }
   have : FiniteDimensional ℝ (MvPolynomial.restrictTotalDegree (Fin n) ℝ d) :=

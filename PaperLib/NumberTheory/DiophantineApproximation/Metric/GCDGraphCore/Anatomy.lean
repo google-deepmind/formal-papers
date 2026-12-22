@@ -50,7 +50,7 @@ private lemma padicValNat_prod_prime_pow {P : Finset ℕ} (hP : ∀ p ∈ P, p.P
   have hfac : padicValNat q (∏ p ∈ P, p ^ e p) = (∏ p ∈ P, p ^ e p).factorization q := by
     rw [Nat.padicValNat_def, Nat.factorization_def _ hq]
   have hfac' : (∏ p ∈ P, p ^ e p).factorization q = ∑ p ∈ P, (p ^ e p).factorization q := by
-    rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (hP p hp).ne_zero, Finset.sum_apply']
+    rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (hP p hp).ne_zero, sum_apply]
   rw [hfac, hfac']
   have hsum : (∑ p ∈ P, (p ^ e p).factorization q) = ∑ p ∈ P, (if p = q then e p else 0) := by
     refine Finset.sum_congr rfl fun p hp ↦ ?_
@@ -432,7 +432,7 @@ theorem leaf_kept_edgeMass_le {V_L W_L : Finset ℕ} {E_L : Finset (ℕ × ℕ)}
       (Real.rpow_nonneg (Finset.sum_nonneg hμV) _))
       (Real.rpow_nonneg (Finset.sum_nonneg hμW) _))
       (Real.rpow_nonneg (by positivity) _)
-  · have hE_ne : E_L.Nonempty := Finset.nonempty_iff_ne_empty.mpr hE_empty
+  · have hE_ne : E_L.Nonempty := Finset.ne_empty_iff_nonempty.mp hE_empty
     let D_max : ℝ := E_L.sup' hE_ne (fun e ↦ overlapCutoff ψ e.1 e.2)
     let K_max : ℕ := Nat.ceil (max 1 (2 * D_max))
     let D_of : ℕ → ℝ := fun k ↦ if k = 0 then 1 / 2 else (2 : ℝ) ^ (k - 1)
@@ -1450,7 +1450,7 @@ example : ∃ (V_L W_L : Finset ℕ) (E_L : Finset (ℕ × ℕ)) (ψ : ℕ → �
       (summable_of_sum_le (fun _ ↦ by positivity) fun u ↦ (h u).le)
   let P_fixed := s.image (fun p : Nat.Primes ↦ (p : ℕ))
   have hPf : ∀ p ∈ P_fixed, p.Prime := fun _ hp ↦
-    let ⟨q, _, hq⟩ := Finset.mem_image.mp hp; hq ▸ q.2
+    let ⟨q, _, hq⟩ := Finset.mem_image.mp hp; hq ▸ q.property
   let v₀ := ∏ p ∈ P_fixed, p
   have hv₀_pos : 1 ≤ v₀ := Finset.prod_pos fun p hp ↦ (hPf p hp).pos
   let ψ : ℕ → ℝ := fun _ ↦ (v₀ : ℝ)⁻¹

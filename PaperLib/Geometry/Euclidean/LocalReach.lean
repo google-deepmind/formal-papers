@@ -59,6 +59,12 @@ witnesses in the `Metric` namespace:
 - `Metric.unpSet_sphere`, `Metric.isLocallyProxRegularOn_unitCircle`,
   `Metric.not_isLocallyProxRegularAt_planarCornerSet_zero`: exact punctured-space
   unique-nearest-point locus of spheres and planar witnesses.
+
+## References
+
+* Nguyen Hieu Thao, Oleg Soloviev, Russell Luke, Michel Verhaegen, *Projection methods for high
+  numerical aperture phase retrieval*, arXiv:2107.10062 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

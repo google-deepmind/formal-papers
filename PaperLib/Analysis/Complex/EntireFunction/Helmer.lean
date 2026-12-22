@@ -56,6 +56,11 @@ This module establishes the ideal-theoretic structure of `Complex.EntireFunction
 * `Complex.EntireFunction.irreducible_coord_sub`,
   `Complex.EntireFunction.isCoprime_coord_sub`,
   `Complex.EntireFunction.not_isUnit_sinePi`
+
+## References
+
+* Béchir Amri, *On the structure of the ring of integer-valued entire functions*,
+  arXiv:2110.12872 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ theorem exists_mul_add_mul_eq_one_of_disjoint_zeroSet {f g : EntireFunction}
     exact ⟨u, 0, by rw [zero_mul, add_zero, mul_comm, hu]⟩
   let S : Set ℂ := f.zeroSet
   have hclosed : IsClosed (((↑) : ↥(univ : Set ℂ) → ℂ) ⁻¹' S) :=
-    f.isClosed_zeroSet.preimage continuous_subtype_val
+    f.isClosed_zeroSet.preimage continuous_subtypeVal
   have hdisc : IsDiscrete S := f.isDiscrete_zeroSet hf0
   let invFG : ℂ → ℂ := fun z ↦ (f z * g z)⁻¹
   have hinvFG_mer : ∀ z : ℂ, MeromorphicAt invFG z := fun z ↦

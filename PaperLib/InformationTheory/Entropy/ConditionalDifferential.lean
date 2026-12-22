@@ -67,6 +67,11 @@ forward–backward disintegration identities:
   `InformationTheory.sub_condDiffEntropyReal_gaussianMeanKernel_eq_of_compProd_eq_map_swap`,
   `InformationTheory.sub_condDiffEntropyReal_multivariateGaussian_eq`,
   `InformationTheory.log_det_div_eq_of_multivariateGaussian_compProd_eq_map_swap`.
+
+## References
+
+* Ting Wang, Petr Plechac, Jaroslaw Knap, *Generative diffusion learning for parametric partial
+  differential equations*, arXiv:2305.14703 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

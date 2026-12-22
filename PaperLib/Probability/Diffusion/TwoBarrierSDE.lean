@@ -27,6 +27,11 @@ $[\alpha, \beta]$ ($\alpha < \beta$), proved under standard Lean axioms.
   `ProbabilityTheory.ae_setIntegral_indicator_singleton_isTwoBarrierReflectedSDESolution_pos`,
   `ProbabilityTheory.ae_setIntegral_indicator_singleton_isTwoBarrierReflectedSDESolution_neg`:
   almost-sure boundary-support Stieltjes integration identities on $(0, T]$.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

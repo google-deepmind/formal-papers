@@ -80,7 +80,7 @@ theorem integral_waveletPoly_mul_star (N : ℕ) (I J : DyadicInterval) :
   have hexp_pow : ∀ (n : ℕ) (θ : ℝ),
       Complex.exp (2 * π * Complex.I * (θ : ℂ)) ^ n =
         Complex.exp (2 * π * Complex.I * (n : ℂ) * (θ : ℂ)) := by
-    intro n θ; rw [← Complex.exp_nat_mul]; congr 1; ring
+    intro n θ; rw [← Complex.exp_natCast_mul]; congr 1; ring
   have hrew : ∀ θ : ℝ,
       waveletPoly N I (Complex.exp (2 * π * Complex.I * (θ : ℂ))) *
         star (waveletPoly N J (Complex.exp (2 * π * Complex.I * (θ : ℂ)))) =
@@ -122,7 +122,7 @@ theorem integral_exp_pow_mul_star_waveletPoly (N : ℕ) (I : DyadicInterval) (n 
   have hexp_pow : ∀ (m : ℕ) (θ : ℝ),
       Complex.exp (2 * π * Complex.I * (θ : ℂ)) ^ m =
         Complex.exp (2 * π * Complex.I * (m : ℂ) * (θ : ℂ)) := by
-    intro m θ; rw [← Complex.exp_nat_mul]; congr 1; ring
+    intro m θ; rw [← Complex.exp_natCast_mul]; congr 1; ring
   have hrew : ∀ θ : ℝ,
       Complex.exp (2 * π * Complex.I * (θ : ℂ)) ^ n *
         star (waveletPoly N I (Complex.exp (2 * π * Complex.I * (θ : ℂ)))) =
@@ -240,7 +240,7 @@ theorem dualBell_eq_bell_div {N j : ℕ} (hj : 2 ≤ j) {r : ℝ} (hr : 0 < r) (
     unfold dualBell
     simp only [hmem, ↓reduceIte]
     have hexp : Real.exp (-(Real.log r) * (n : ℝ)) = (r ^ n)⁻¹ := by
-      rw [neg_mul, Real.exp_neg, mul_comm, Real.exp_nat_mul, Real.exp_log hr]
+      rw [neg_mul, Real.exp_neg, mul_comm, Real.exp_natCast_mul, Real.exp_log hr]
     rw [hexp]
     have hn0 : (n : ℝ) ≠ 0 := by linarith
     field_simp [hs.ne', hn0]
@@ -331,13 +331,13 @@ theorem exists_hasDerivChain_dualBell (N : ℕ) :
 
 /-- Half-interval center `((k + 1/2) / 2^{j+1}) ∈ (0, 1/2)` of `I : DyadicInterval`. -/
 noncomputable def halfCenter (I : DyadicInterval) : ℝ :=
-  ((I.pos.1 : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ)
+  ((I.pos.val : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ)
 
 theorem halfCenter_mem_Ioo (I : DyadicInterval) :
     0 < halfCenter I ∧ halfCenter I < 1 / 2 := by
   unfold halfCenter
   have hpos : (0 : ℝ) < (2 ^ (I.level + 1) : ℝ) := by positivity
-  have hlt : (I.pos.1 : ℝ) + 1 ≤ (2 ^ I.level : ℝ) := by exact_mod_cast I.pos.2
+  have hlt : (I.pos.val : ℝ) + 1 ≤ (2 ^ I.level : ℝ) := by exact_mod_cast I.pos.isLt
   constructor
   · exact div_pos (by positivity) hpos
   · rw [div_lt_iff₀ hpos, pow_succ]; linarith
@@ -400,7 +400,7 @@ theorem waveletPoly_eq_pos_add_neg (N : ℕ) (I : DyadicInterval) (θ : ℝ) :
     rw [mul_sum, mul_sum, ← sum_add_distrib]
     refine sum_congr rfl fun n _ ↦ ?_
     rw [waveletCoeff_eq_bell_mul_dct4Z hI n, dct4Z_def]
-    set φ : ℝ := π / (2 ^ I.level : ℝ) * ((I.pos.1 : ℝ) + 1 / 2) *
+    set φ : ℝ := π / (2 ^ I.level : ℝ) * ((I.pos.val : ℝ) + 1 / 2) *
         ((n : ℝ) - (blockStart I.level : ℝ) + 1 / 2)
     have hφ_eq :
         φ = 2 * π * halfCenter I * ((n : ℝ) - (blockStart I.level : ℝ) + 1 / 2) := by
@@ -410,7 +410,7 @@ theorem waveletPoly_eq_pos_add_neg (N : ℕ) (I : DyadicInterval) (θ : ℝ) :
       rw [Complex.ofReal_cos, Complex.cos, neg_mul]
     have hexp_pow : Complex.exp (2 * π * Complex.I * (θ : ℂ)) ^ n =
         Complex.exp (2 * π * Complex.I * (n : ℂ) * (θ : ℂ)) := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hcast_idx : ((((n : ℤ) - (blockStart I.level : ℤ) : ℤ) : ℝ) + 1 / 2) =
         (n : ℝ) - (blockStart I.level : ℝ) + 1 / 2 := by push_cast; ring
     simp only [Nat.cast_pow, Nat.cast_ofNat]
@@ -861,7 +861,7 @@ theorem integral_poly_mul_star_packet_eq_deriv (N : ℕ) {I : DyadicInterval} (h
       rw [mul_sum, mul_sum]
       refine sum_congr rfl fun n _ ↦ ?_
       rw [hexp_split n θ, star_mul', star_mul', Complex.star_def, Complex.conj_ofReal,
-        ← Complex.exp_nat_mul]
+        ← Complex.exp_natCast_mul]
       have hpow : (m : ℂ) * (2 * π * Complex.I * (θ : ℂ)) =
           2 * π * Complex.I * (m : ℂ) * (θ : ℂ) := by ring
       rw [hpow]; ring

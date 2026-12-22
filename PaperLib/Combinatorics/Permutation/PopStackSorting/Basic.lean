@@ -70,6 +70,8 @@ non-monotonicity.
   DOI `10.1017/cbo9781139058520`.
 - A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Graduate Texts in Mathematics 231,
   Springer (2005), DOI `10.1007/3-540-27596-7`.
+* Lyuben Lichev, *Lower bound on the running time of Pop-Stack Sorting on a random permutation*,
+  arXiv:2212.09316 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

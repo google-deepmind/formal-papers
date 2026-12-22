@@ -57,6 +57,8 @@ Cruttwell–Lemay, 2024). All results are proved under standard Lean axioms.
 * G. S. H. Cruttwell and J.-S. P. Lemay, *Reverse Tangent Categories*, 32nd EACSL Annual
   Conference on Computer Science Logic (CSL 2024), LIPIcs, Vol. 288, pp. 21:1–21:21, 2024,
   doi:10.4230/LIPIcs.CSL.2024.21.
+* Davide Barbarossa, *An excursion into Dialectica and Differentiation*, arXiv:2410.22494 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

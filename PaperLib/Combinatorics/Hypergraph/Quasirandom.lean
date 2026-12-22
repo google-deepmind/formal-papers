@@ -34,6 +34,11 @@ establishes Towsner's Quantitative Equivalence Theorem for order-`d` hypergraph 
 - `Hypergraph.towsnerGraph_three_two_witness`, `Hypergraph.exists_nontrivial_towsner_witness`:
   concrete `k = 3, d = 2` invariants and joint non-vacuity witnesses for
   `SymUniform.towsner_equivalence`.
+
+## References
+
+* Davi Castro-Silva, *Quasirandom additive sets and Cayley hypergraphs*, arXiv:2305.03012 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,16 +55,16 @@ variable {k d : ℕ}
 /-- The `σ`-indexed `k`-tuple `j ↦ x ⟨j, σ|_{...}⟩` associated to `x : towsnerVertex k d → V`. -/
 def towsnerTuple {V : Type*} (x : TauCeti.UniformHypergraph.towsnerVertex k d → V)
     (σ : {B : Finset (Fin k) // B.card = d} → Bool) : Fin k → V :=
-  fun j ↦ x ⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩
+  fun j ↦ x ⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩
 
 lemma towsnerTuple_def {V : Type*} (x : TauCeti.UniformHypergraph.towsnerVertex k d → V)
     (σ : {B : Finset (Fin k) // B.card = d} → Bool) :
-    towsnerTuple x σ = fun j ↦ x ⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩ := by rfl
+    towsnerTuple x σ = fun j ↦ x ⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩ := by rfl
 
 @[simp, grind =] theorem towsnerTuple_apply {V : Type*}
     (x : TauCeti.UniformHypergraph.towsnerVertex k d → V)
     (σ : {B : Finset (Fin k) // B.card = d} → Bool) (j : Fin k) :
-    towsnerTuple x σ j = x ⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩ := by rfl
+    towsnerTuple x σ j = x ⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩ := by rfl
 
 variable {V : Type*} [Fintype V]
 
@@ -98,9 +103,9 @@ theorem towsnerDiag_eq_weightedHomDensity (hdk : d < k)
   rw [Finset.prod_image fun _ _ _ _ h ↦ TauCeti.UniformHypergraph.towsnerEdge_injective hdk h]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
   let αFun : Fin k → ↥(TauCeti.UniformHypergraph.towsnerEdge k d σ) := fun j ↦
-    ⟨⟨j, fun B ↦ σ ⟨B.1, B.2.1⟩⟩, TauCeti.UniformHypergraph.mem_towsnerEdge_iff.mpr rfl⟩
+    ⟨⟨j, fun B ↦ σ ⟨B.val, B.property.1⟩⟩, TauCeti.UniformHypergraph.mem_towsnerEdge_iff.mpr rfl⟩
   have hα_inj : Function.Injective αFun := fun _ _ h ↦
-    congrArg (fun v : ↥(TauCeti.UniformHypergraph.towsnerEdge k d σ) ↦ v.1.1) h
+    congrArg (fun v : ↥(TauCeti.UniformHypergraph.towsnerEdge k d σ) ↦ v.val.1) h
   let α : Fin k ≃ ↥(TauCeti.UniformHypergraph.towsnerEdge k d σ) :=
     Equiv.ofBijective αFun ((Fintype.bijective_iff_injective_and_card αFun).mpr ⟨hα_inj, by
       rw [Fintype.card_fin, Fintype.card_coe, TauCeti.UniformHypergraph.card_towsnerEdge]⟩)
@@ -116,17 +121,19 @@ theorem towsnerDiag_indicator_eq_homDensity (hdk : d < k) (H : SymUniform k V) :
 private def splitSigma {k d : ℕ} (I : {B : Finset (Fin k) // B.card = d}) :
     ({B : Finset (Fin k) // B.card = d} → Bool) ≃
       Bool × ({B : {B : Finset (Fin k) // B.card = d} // B ≠ I} → Bool) where
-  toFun σ := (σ I, fun B ↦ σ B.1)
+  toFun σ := (σ I, fun B ↦ σ B.val)
   invFun p B := if h : B = I then p.1 else p.2 ⟨B, h⟩
   left_inv σ := by funext B; by_cases h : B = I <;> simp [h]
-  right_inv p := by rcases p with ⟨b, τ⟩; refine Prod.ext (by simp) (funext fun B ↦ by simp [B.2])
+  right_inv p := by
+    rcases p with ⟨b, τ⟩
+    refine Prod.ext (by simp) (funext fun B ↦ by simp [B.property])
 
 private abbrev towsnerCommon (k d : ℕ) (I : {B : Finset (Fin k) // B.card = d}) : Type :=
-  Σ j : {j : Fin k // j ∈ I.1}, ({B : Finset (Fin k) // B.card = d ∧ j.1 ∉ B.1} → Bool)
+  Σ j : {j : Fin k // j ∈ I.val}, ({B : Finset (Fin k) // B.card = d ∧ j.val ∉ B.val} → Bool)
 
 private abbrev towsnerActive (k d : ℕ) (I : {B : Finset (Fin k) // B.card = d}) : Type :=
-  Σ j : {j : Fin k // j ∉ I.1},
-    ({B : Finset (Fin k) // B.card = d ∧ j.1 ∉ B.1 ∧ B ≠ I.1} → Bool)
+  Σ j : {j : Fin k // j ∉ I.val},
+    ({B : Finset (Fin k) // B.card = d ∧ j.val ∉ B.val ∧ B ≠ I.val} → Bool)
 
 private noncomputable instance instDecidableEqCommon (k d : ℕ)
     (I : {B : Finset (Fin k) // B.card = d}) : DecidableEq (towsnerCommon k d I) :=
@@ -148,19 +155,20 @@ private def towsnerVertexSplit (k d : ℕ) (I : {B : Finset (Fin k) // B.card = 
     TauCeti.UniformHypergraph.towsnerVertex k d ≃
       towsnerCommon k d I ⊕ (Bool × towsnerActive k d I) where
   toFun v :=
-    if hj : v.1 ∈ I.1 then Sum.inl ⟨⟨v.1, hj⟩, v.2⟩
-    else Sum.inr (v.2 ⟨I.1, I.2, hj⟩,
-      ⟨⟨v.1, hj⟩, fun B ↦ v.2 ⟨B.1, B.2.1, B.2.2.1⟩⟩)
+    if hj : v.1 ∈ I.val then Sum.inl ⟨⟨v.1, hj⟩, v.2⟩
+    else Sum.inr (v.2 ⟨I.val, I.property, hj⟩,
+      ⟨⟨v.1, hj⟩, fun B ↦ v.2 ⟨B.val, B.property.1, B.property.2.1⟩⟩)
   invFun s := match s with
-    | Sum.inl ⟨j, τ⟩ => ⟨j.1, τ⟩
+    | Sum.inl ⟨j, τ⟩ => ⟨j.val, τ⟩
     | Sum.inr (b, ⟨j, τ⟩) =>
-        ⟨j.1, fun B ↦ if hB : B.1 = I.1 then b else τ ⟨B.1, B.2.1, B.2.2, hB⟩⟩
+        ⟨j.val, fun B ↦ if hB : B.val = I.val then b
+          else τ ⟨B.val, B.property.1, B.property.2, hB⟩⟩
   left_inv v := by
-    rcases v with ⟨j, τ⟩; dsimp only; by_cases hj : j ∈ I.1
+    rcases v with ⟨j, τ⟩; dsimp only; by_cases hj : j ∈ I.val
     · simp only [hj, ↓reduceDIte]
     · simp only [hj, ↓reduceDIte]
       refine Sigma.ext rfl (heq_of_eq (funext fun B ↦ ?_))
-      by_cases hB : B.1 = I.1
+      by_cases hB : B.val = I.val
       · simp only [hB, ↓reduceDIte]; congr 1; exact Subtype.ext hB.symm
       · simp only [hB, ↓reduceDIte]
   right_inv s := by
@@ -168,17 +176,18 @@ private def towsnerVertexSplit (k d : ℕ) (I : {B : Finset (Fin k) // B.card = 
     · simp only [hj, ↓reduceDIte]
     · simp only [hj, ↓reduceDIte]
       refine congrArg Sum.inr (Prod.ext rfl (Sigma.ext rfl (heq_of_eq (funext fun B ↦ ?_))))
-      simp only [B.2.2.2, ↓reduceDIte]
+      simp only [B.property.2.2, ↓reduceDIte]
 
 private lemma towsnerVertexSplit_inl {k d : ℕ} (I : {B : Finset (Fin k) // B.card = d})
-    {v : TauCeti.UniformHypergraph.towsnerVertex k d} (hj : v.1 ∈ I.1) :
+    {v : TauCeti.UniformHypergraph.towsnerVertex k d} (hj : v.1 ∈ I.val) :
     towsnerVertexSplit k d I v = Sum.inl ⟨⟨v.1, hj⟩, v.2⟩ := by
   simp only [towsnerVertexSplit, Equiv.coe_fn_mk, hj, ↓reduceDIte]
 
 private lemma towsnerVertexSplit_inr {k d : ℕ} (I : {B : Finset (Fin k) // B.card = d})
-    {v : TauCeti.UniformHypergraph.towsnerVertex k d} (hj : v.1 ∉ I.1) :
+    {v : TauCeti.UniformHypergraph.towsnerVertex k d} (hj : v.1 ∉ I.val) :
     towsnerVertexSplit k d I v =
-      Sum.inr (v.2 ⟨I.1, I.2, hj⟩, ⟨⟨v.1, hj⟩, fun B ↦ v.2 ⟨B.1, B.2.1, B.2.2.1⟩⟩) := by
+      Sum.inr (v.2 ⟨I.val, I.property, hj⟩,
+        ⟨⟨v.1, hj⟩, fun B ↦ v.2 ⟨B.val, B.property.1, B.property.2.1⟩⟩) := by
   simp only [towsnerVertexSplit, Equiv.coe_fn_mk, hj, ↓reduceDIte]
 
 private noncomputable def towsnerFiber (I : {B : Finset (Fin k) // B.card = d}) (b : Bool)
@@ -227,24 +236,24 @@ private lemma towsnerInner_eq_expect_fiber_mul (I : {B : Finset (Fin k) // B.car
     congr 1 <;> refine Finset.prod_congr rfl fun τ _ ↦ congrArg (f _) (funext fun j ↦ ?_)
     · simp only [towsnerTuple_apply]
       change eval3 y zz.1 zz.2 (vs _) = eval2 y zz.1 (vs _)
-      by_cases hj : j ∈ I.1
-      · have hvs : vs ⟨j, fun B ↦ sp.symm (false, τ) ⟨B.1, B.2.1⟩⟩ = _ :=
+      by_cases hj : j ∈ I.val
+      · have hvs : vs ⟨j, fun B ↦ sp.symm (false, τ) ⟨B.val, B.property.1⟩⟩ = _ :=
           towsnerVertexSplit_inl I hj
         rw [hvs]
-      · have hval : sp.symm (false, τ) ⟨I.1, I.2⟩ = false := by
+      · have hval : sp.symm (false, τ) ⟨I.val, I.property⟩ = false := by
           change sp.symm (false, τ) I = false; simp [sp, splitSigma]
-        have hvs : vs ⟨j, fun B ↦ sp.symm (false, τ) ⟨B.1, B.2.1⟩⟩ = _ :=
+        have hvs : vs ⟨j, fun B ↦ sp.symm (false, τ) ⟨B.val, B.property.1⟩⟩ = _ :=
           towsnerVertexSplit_inr I hj
         rw [hvs]; dsimp only; rw [hval]
     · simp only [towsnerTuple_apply]
       change eval3 y zz.1 zz.2 (vs _) = eval2 y zz.2 (vs _)
-      by_cases hj : j ∈ I.1
-      · have hvs : vs ⟨j, fun B ↦ sp.symm (true, τ) ⟨B.1, B.2.1⟩⟩ = _ :=
+      by_cases hj : j ∈ I.val
+      · have hvs : vs ⟨j, fun B ↦ sp.symm (true, τ) ⟨B.val, B.property.1⟩⟩ = _ :=
           towsnerVertexSplit_inl I hj
         rw [hvs]
-      · have hval : sp.symm (true, τ) ⟨I.1, I.2⟩ = true := by
+      · have hval : sp.symm (true, τ) ⟨I.val, I.property⟩ = true := by
           change sp.symm (true, τ) I = true; simp [sp, splitSigma]
-        have hvs : vs ⟨j, fun B ↦ sp.symm (true, τ) ⟨B.1, B.2.1⟩⟩ = _ :=
+        have hvs : vs ⟨j, fun B ↦ sp.symm (true, τ) ⟨B.val, B.property.1⟩⟩ = _ :=
           towsnerVertexSplit_inr I hj
         rw [hvs]; dsimp only; rw [hval]
   rw [towsnerInner_def, ← Fintype.expect_equiv eX _ _ fun _ ↦ rfl]
@@ -272,16 +281,16 @@ private lemma towsnerFiber_update (I : {B : Finset (Fin k) // B.card = d}) (b b'
   let eval2 : (towsnerCommon k d I ⊕ Bool × towsnerActive k d I) → V :=
     fun s ↦ match s with | Sum.inl u => y u | Sum.inr (_, w) => z w
   change eval2 (towsnerVertexSplit k d I _) = eval2 (towsnerVertexSplit k d I _)
-  by_cases hj : j ∈ I.1
+  by_cases hj : j ∈ I.val
   · rw [towsnerVertexSplit_inl I hj, towsnerVertexSplit_inl I hj]
     dsimp only [eval2]; congr 1; refine Sigma.ext rfl (heq_of_eq (funext fun B ↦ ?_))
-    have hne : (⟨B.1, B.2.1⟩ : {B : Finset (Fin k) // B.card = d}) ≠ I := fun heq ↦
-      B.2.2 (by change j ∈ B.1; rwa [congrArg Subtype.val heq])
+    have hne : (⟨B.val, B.property.1⟩ : {B : Finset (Fin k) // B.card = d}) ≠ I := fun heq ↦
+      B.property.2 (by change j ∈ B.val; rwa [congrArg Subtype.val heq])
     simp [splitSigma, hne]
   · rw [towsnerVertexSplit_inr I hj, towsnerVertexSplit_inr I hj]
     dsimp only [eval2]; congr 1; refine Sigma.ext rfl (heq_of_eq (funext fun B ↦ ?_))
-    have hne : (⟨B.1, B.2.1⟩ : {B : Finset (Fin k) // B.card = d}) ≠ I := fun heq ↦
-      B.2.2.2 (congrArg Subtype.val heq)
+    have hne : (⟨B.val, B.property.1⟩ : {B : Finset (Fin k) // B.card = d}) ≠ I := fun heq ↦
+      B.property.2.2 (congrArg Subtype.val heq)
     simp [splitSigma, hne]
 
 private lemma towsnerInner_update_nonneg (I : {B : Finset (Fin k) // B.card = d}) (b : Bool)
@@ -320,8 +329,8 @@ private lemma card_powersetCard_eq (k d : ℕ) :
     Fintype.card {B : Finset (Fin k) // B.card = d} = k.choose d := by
   let heqv : {B : Finset (Fin k) // B.card = d} ≃
       ↥((Finset.univ : Finset (Fin k)).powersetCard d) :=
-    ⟨fun B ↦ ⟨B.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.1, B.2⟩⟩,
-     fun B ↦ ⟨B.1, (Finset.mem_powersetCard.mp B.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun B ↦ ⟨B.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.val, B.property⟩⟩,
+     fun B ↦ ⟨B.val, (Finset.mem_powersetCard.mp B.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr heqv, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
     Fintype.card_fin]
 
@@ -488,12 +497,13 @@ theorem cutNorm_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
     let g : (α → Bool) → (Fin k → V) → ℝ := fun σ y ↦
       if σ = σ₀ then f y
       else if hD : ∃ D : α, σ = σOf D then
-        if (fun j : ↥hD.choose.1 ↦ y j.1) ∈ S hD.choose then 1 else 0
+        if (fun j : ↥hD.choose.val ↦ y j.val) ∈ S hD.choose then 1 else 0
       else 1
     have hprod (x : TauCeti.UniformHypergraph.towsnerVertex k d → V) :
         (∏ σ : α → Bool, g σ (towsnerTuple x σ)) =
           f (towsnerTuple x σ₀) *
-            ∏ D : α, if (fun j : ↥D.1 ↦ towsnerTuple x σ₀ j.1) ∈ S D then (1 : ℝ) else 0 := by
+            ∏ D : α,
+              if (fun j : ↥D.val ↦ towsnerTuple x σ₀ j.val) ∈ S D then (1 : ℝ) else 0 := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ σ₀)]
       have hhead : g σ₀ (towsnerTuple x σ₀) = f (towsnerTuple x σ₀) := by simp [g]
       rw [hhead]; congr 1
@@ -512,33 +522,35 @@ theorem cutNorm_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
       refine Finset.prod_congr rfl fun D _ ↦ ?_
       have hex : ∃ D' : α, σOf D = σOf D' := ⟨D, rfl⟩
       have hD_eq : hex.choose = D := hσOf_inj hex.choose_spec.symm
-      have hrestr : (fun j : ↥D.1 ↦ towsnerTuple x (σOf D) j.1) =
-          fun j : ↥D.1 ↦ towsnerTuple x σ₀ j.1 := by
+      have hrestr : (fun j : ↥D.val ↦ towsnerTuple x (σOf D) j.val) =
+          fun j : ↥D.val ↦ towsnerTuple x σ₀ j.val := by
         funext j; simp only [towsnerTuple_apply]
         congr 1; refine Sigma.ext rfl (heq_of_eq (funext fun B ↦ ?_))
-        have hneB : B.1 ≠ D.1 := fun heq ↦ B.2.2 (by rw [heq]; exact j.2)
-        have hneB' : (⟨B.1, B.2.1⟩ : α) ≠ D := fun heq ↦ hneB (congrArg Subtype.val heq)
+        have hneB : B.val ≠ D.val := fun heq ↦ B.property.2 (by rw [heq]; exact j.property)
+        have hneB' : (⟨B.val, B.property.1⟩ : α) ≠ D := fun heq ↦ hneB (congrArg Subtype.val heq)
         simp [σOf, σ₀, hneB']
-      have hchoose : (if (fun j : ↥hex.choose.1 ↦ towsnerTuple x (σOf D) j.1) ∈ S hex.choose
-          then (1 : ℝ) else 0) =
-          if (fun j : ↥D.1 ↦ towsnerTuple x σ₀ j.1) ∈ S D then 1 else 0 := by
-        have h1 : (if (fun j : ↥hex.choose.1 ↦ towsnerTuple x (σOf D) j.1) ∈ S hex.choose
+      have hchoose :
+          (if (fun j : ↥hex.choose.val ↦ towsnerTuple x (σOf D) j.val) ∈ S hex.choose
             then (1 : ℝ) else 0) =
-            if (fun j : ↥D.1 ↦ towsnerTuple x (σOf D) j.1) ∈ S D then 1 else 0 := by
+          if (fun j : ↥D.val ↦ towsnerTuple x σ₀ j.val) ∈ S D then 1 else 0 := by
+        have h1 : (if (fun j : ↥hex.choose.val ↦ towsnerTuple x (σOf D) j.val) ∈ S hex.choose
+            then (1 : ℝ) else 0) =
+            if (fun j : ↥D.val ↦ towsnerTuple x (σOf D) j.val) ∈ S D then 1 else 0 := by
           rw [hD_eq]
         rw [h1, hrestr]
       have hite1 : ¬ σOf D = σ₀ := hσOf_ne D
       dsimp only [g]
       simp only [hite1, ↓reduceIte, hex, ↓reduceDIte, hchoose]
     have hinner : towsnerInner d g =
-        𝔼 y : Fin k → V, f y * ∏ D : α, if (fun j : ↥D.1 ↦ y j.1) ∈ S D then (1 : ℝ) else 0 := by
+        𝔼 y : Fin k → V,
+          f y * ∏ D : α, if (fun j : ↥D.val ↦ y j.val) ∈ S D then (1 : ℝ) else 0 := by
       rw [towsnerInner_def, Finset.expect_congr rfl fun x _ ↦ hprod x]
       let W := {v : TauCeti.UniformHypergraph.towsnerVertex k d // v.2 ≠ fun _ ↦ false}
       let _ : Fintype W := Fintype.ofFinite W
       let vsEquiv : TauCeti.UniformHypergraph.towsnerVertex k d ≃ Fin k ⊕ W :=
         { toFun := fun v ↦ if h : v.2 = fun _ ↦ false then Sum.inl v.1 else Sum.inr ⟨v, h⟩
           invFun := fun s ↦ match s with
-            | Sum.inl j => ⟨j, fun _ ↦ false⟩ | Sum.inr v => v.1
+            | Sum.inl j => ⟨j, fun _ ↦ false⟩ | Sum.inr v => v.val
           left_inv := fun v ↦ by
             by_cases h : v.2 = fun _ ↦ false
             · simp only [h, ↓reduceDIte]; exact Sigma.ext rfl (heq_of_eq h.symm)
@@ -552,16 +564,16 @@ theorem cutNorm_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
       let eX : ((Fin k → V) × (W → V)) ≃
           (TauCeti.UniformHypergraph.towsnerVertex k d → V) :=
         { toFun := fun ⟨y, z⟩ v ↦ evalS y z (vsEquiv v)
-          invFun := fun x ↦ (towsnerTuple x σ₀, fun w ↦ x w.1)
+          invFun := fun x ↦ (towsnerTuple x σ₀, fun w ↦ x w.val)
           left_inv := fun ⟨y, z⟩ ↦ Prod.ext
             (funext fun j ↦ by
               have hvs : vsEquiv ⟨j, fun _ ↦ false⟩ = Sum.inl j := by
                 simp only [vsEquiv, Equiv.coe_fn_mk, ↓reduceDIte]
               change evalS y z (vsEquiv ⟨j, fun _ ↦ false⟩) = y j; rw [hvs])
             (funext fun w ↦ by
-              have hvs : vsEquiv w.1 = Sum.inr w := by
-                simp only [vsEquiv, Equiv.coe_fn_mk, w.2, ↓reduceDIte]; rfl
-              change evalS y z (vsEquiv w.1) = z w; rw [hvs])
+              have hvs : vsEquiv w.val = Sum.inr w := by
+                simp only [vsEquiv, Equiv.coe_fn_mk, w.property, ↓reduceDIte]; rfl
+              change evalS y z (vsEquiv w.val) = z w; rw [hvs])
           right_inv := fun x ↦ funext fun v ↦ by
             by_cases h : v.2 = fun _ ↦ false
             · have hvs : vsEquiv v = Sum.inl v.1 := by
@@ -573,9 +585,9 @@ theorem cutNorm_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
                 simp only [vsEquiv, Equiv.coe_fn_mk, h, ↓reduceDIte]
               change evalS _ _ (vsEquiv v) = x v; rw [hvs] }
       have hcongr (p : (Fin k → V) × (W → V)) :
-          (f p.1 * ∏ D : α, if (fun j : ↥D.1 ↦ p.1 j.1) ∈ S D then (1 : ℝ) else 0) =
+          (f p.1 * ∏ D : α, if (fun j : ↥D.val ↦ p.1 j.val) ∈ S D then (1 : ℝ) else 0) =
             (f (towsnerTuple (eX p) σ₀) * ∏ D : α,
-              if (fun j : ↥D.1 ↦ towsnerTuple (eX p) σ₀ j.1) ∈ S D then (1 : ℝ) else 0) := by
+              if (fun j : ↥D.val ↦ towsnerTuple (eX p) σ₀ j.val) ∈ S D then (1 : ℝ) else 0) := by
         have hy : towsnerTuple (eX p) σ₀ = p.1 := by
           funext j
           have hvs : vsEquiv ⟨j, fun _ ↦ false⟩ = Sum.inl j := by
@@ -584,7 +596,8 @@ theorem cutNorm_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
         rw [hy]
       rw [← Fintype.expect_equiv eX _ _ hcongr, ← Finset.univ_product_univ, Finset.expect_product]
       exact Finset.expect_congr rfl fun y _ ↦
-        Fintype.expect_const (f y * ∏ D : α, if (fun j : ↥D.1 ↦ y j.1) ∈ S D then (1 : ℝ) else 0)
+        Fintype.expect_const
+          (f y * ∏ D : α, if (fun j : ↥D.val ↦ y j.val) ∈ S D then (1 : ℝ) else 0)
     have hprod_norm : (∏ σ : α → Bool, towsnerNorm d (g σ)) ≤ towsnerNorm d f := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ σ₀)]
       have hhead : towsnerNorm d (g σ₀) = towsnerNorm d f := by simp [g]
@@ -614,10 +627,10 @@ theorem abs_expect_le_towsnerNorm (hdk : d < k) (f : (Fin k → V) → ℝ) :
     |𝔼 x : Fin k → V, f x| ≤ towsnerNorm d f := by
   classical
   refine le_trans ?_ (cutNorm_le_towsnerNorm hdk f)
-  let S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V) := fun _ ↦ Set.univ
+  let S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V) := fun _ ↦ Set.univ
   have heq : (𝔼 x : Fin k → V, f x) = 𝔼 x : Fin k → V, f x *
       ∏ B : {B : Finset (Fin k) // B.card = d},
-        if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0 := by
+        if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0 := by
     refine Finset.expect_congr rfl fun x _ ↦ ?_; simp [S]
   rw [heq]; convert le_cutNorm d f S
 
@@ -1202,7 +1215,7 @@ theorem exists_nontrivial_towsner_witness {k d : ℕ} (hdk : d < k) {K ε : ℝ}
     refine (Finset.abs_expect_le _ _).trans ?_
     calc (𝔼 x : Fin k → Fin N, |((H.indicator x - H.edgeDensity) *
             ∏ B : {B : Finset (Fin k) // B.card = d},
-              if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0)|)
+              if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0)|)
         ≤ 𝔼 x : Fin k → Fin N, |H.indicator x - H.edgeDensity| := by
           refine Finset.expect_le_expect fun x _ ↦ ?_; rw [abs_mul]
           refine mul_le_of_le_one_right (abs_nonneg _) ?_; rw [Finset.abs_prod]
@@ -1256,7 +1269,7 @@ theorem exists_nontrivial_towsner_witness {k d : ℕ} (hdk : d < k) {K ε : ℝ}
       let _ : Fintype W := Fintype.ofFinite W
       let vsEquiv : TauCeti.UniformHypergraph.towsnerVertex k d ≃ Fin k ⊕ W :=
         { toFun := fun v ↦ if h : v.2 = fun _ ↦ false then Sum.inl v.1 else Sum.inr ⟨v, h⟩
-          invFun := fun s ↦ match s with | Sum.inl j => ⟨j, fun _ ↦ false⟩ | Sum.inr v => v.1
+          invFun := fun s ↦ match s with | Sum.inl j => ⟨j, fun _ ↦ false⟩ | Sum.inr v => v.val
           left_inv := fun v ↦ by
             by_cases h : v.2 = fun _ ↦ false
             · simp only [h, ↓reduceDIte]; exact Sigma.ext rfl (heq_of_eq h.symm)
@@ -1270,16 +1283,16 @@ theorem exists_nontrivial_towsner_witness {k d : ℕ} (hdk : d < k) {K ε : ℝ}
       let eX : ((Fin k → Fin N) × (W → Fin N)) ≃
           (TauCeti.UniformHypergraph.towsnerVertex k d → Fin N) :=
         { toFun := fun ⟨y, z⟩ v ↦ evalS y z (vsEquiv v)
-          invFun := fun x ↦ (towsnerTuple x σ₀, fun w ↦ x w.1)
+          invFun := fun x ↦ (towsnerTuple x σ₀, fun w ↦ x w.val)
           left_inv := fun ⟨y, z⟩ ↦ Prod.ext
             (funext fun j ↦ by
               have hvs : vsEquiv ⟨j, fun _ ↦ false⟩ = Sum.inl j := by
                 simp only [vsEquiv, Equiv.coe_fn_mk, ↓reduceDIte]
               change evalS y z (vsEquiv ⟨j, fun _ ↦ false⟩) = y j; rw [hvs])
             (funext fun w ↦ by
-              have hvs : vsEquiv w.1 = Sum.inr w := by
-                simp only [vsEquiv, Equiv.coe_fn_mk, w.2, ↓reduceDIte]; rfl
-              change evalS y z (vsEquiv w.1) = z w; rw [hvs])
+              have hvs : vsEquiv w.val = Sum.inr w := by
+                simp only [vsEquiv, Equiv.coe_fn_mk, w.property, ↓reduceDIte]; rfl
+              change evalS y z (vsEquiv w.val) = z w; rw [hvs])
           right_inv := fun x ↦ funext fun v ↦ by
             by_cases h : v.2 = fun _ ↦ false
             · have hvs : vsEquiv v = Sum.inl v.1 := by

@@ -7,7 +7,6 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
@@ -57,37 +56,8 @@ theorem hasSubgaussianMGF_sub_integral_stdGaussian_of_lipschitz
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f) :
     HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂stdGaussian E)
-      (NNReal.pi ^ 2 / 4 * K ^ 2) (stdGaussian E) := by
-  set μ := stdGaussian E
-  set m := ∫ y, f y ∂μ
-  set v := NNReal.pi ^ 2 / 4 * K ^ 2
-  have hfi := hf.integrable_stdGaussian
-  have happrox : ∀ {η : ℝ}, 0 < η → ∃ g : E → ℝ,
-      HasSubgaussianMGF (fun x ↦ g x - ∫ y, g y ∂μ) v μ ∧
-      ∀ t x, exp (t * (f x - m)) ≤ exp (2 * |t| * η) * exp (t * (g x - ∫ y, g y ∂μ)) := by
-    intro η hη
-    obtain ⟨g, hgs, hgl, hgd⟩ := hf.exists_contDiff_lipschitzWith_dist_lt hη
-    refine ⟨g, TauCeti.Probability.hasSubgaussianMGF_stdGaussian_sub_integral (hgs.of_le (by simp))
-      (fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hgl), fun t x ↦ ?_⟩
-    have hm : |∫ y, g y ∂μ - m| ≤ η := by
-      rw [← integral_sub hgl.integrable_stdGaussian hfi, ← Real.norm_eq_abs]
-      exact (norm_integral_le_of_norm_le_const (C := η) <| Eventually.of_forall fun y ↦ by
-        simpa [Real.dist_eq] using (hgd y).le).trans_eq (by simp)
-    have h1 : |f x - g x| ≤ η := by simpa [Real.dist_eq, abs_sub_comm] using (hgd x).le
-    rw [← exp_add]
-    exact exp_le_exp.2 (by nlinarith [abs_le.1 h1, abs_le.1 hm, le_abs_self t, neg_le_abs t])
-  have hint : ∀ t, Integrable (fun x ↦ exp (t * (f x - m))) μ := fun t ↦ by
-    obtain ⟨g, hmgf, hpt⟩ := happrox zero_lt_one
-    exact ((hmgf.integrable_exp_mul t).const_mul _).mono' (by fun_prop)
-      (Eventually.of_forall fun x ↦ by rw [Real.norm_of_nonneg (exp_pos _).le]; exact hpt t x)
-  refine ⟨hint, fun t ↦ ?_⟩
-  have hc : ContinuousAt (fun η : ℝ ↦ exp (2 * |t| * η) * exp ((v : ℝ) * t ^ 2 / 2)) 0 := by
-    fun_prop
-  refine ge_of_tendsto (by simpa using hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0)))
-    (eventually_nhdsWithin_iff.2 <| Eventually.of_forall fun η hη ↦ ?_)
-  obtain ⟨g, hmgf, hpt⟩ := happrox hη
-  exact (integral_mono (hint t) ((hmgf.integrable_exp_mul t).const_mul _) (hpt t)).trans <| by
-    rw [integral_const_mul]; gcongr; exact hmgf.mgf_le t
+      (NNReal.pi ^ 2 / 4 * K ^ 2) (stdGaussian E) :=
+  hf.hasSubgaussianMGF_stdGaussian_sub_integral
 
 /-- `L^q` maximum bound (`q ≥ 1`) for a finite nonempty family of sub-Gaussian random variables. -/
 theorem integral_max_pos_rpow_le_of_hasSubgaussianMGF
@@ -204,7 +174,7 @@ theorem integral_max_pos_rpow_le_of_lipschitz
         (q + 1) * π * (K : ℝ) * √(log ((s.card : ℝ) + 1)) := by
   have h := integral_max_pos_rpow_le_of_hasSubgaussianMGF (μ := stdGaussian E) hs hq
     (fun j hj ↦ ((hf j hj).continuous.sub continuous_const).aemeasurable)
-    (fun j hj ↦ hasSubgaussianMGF_sub_integral_stdGaussian_of_lipschitz (hf j hj))
+    (fun j hj ↦ (hf j hj).hasSubgaussianMGF_stdGaussian_sub_integral)
   refine ⟨h.1, h.2.trans ?_⟩
   rw [show √(((NNReal.pi ^ 2 / 4 * K ^ 2 : ℝ≥0) : ℝ)) = π * (K : ℝ) / 2 by
     push_cast [NNReal.coe_real_pi]
@@ -247,7 +217,7 @@ theorem integrable_norm_comp_rpow_stdGaussian {E X : Type*}
     Integrable (fun x ↦ ‖u x‖ ^ q) (stdGaussian E) := by
   have hlip : LipschitzWith ‖u‖₊ (fun x ↦ ‖u x‖) := by
     simpa [Function.comp_def] using lipschitzWith_one_norm.comp u.lipschitzWith
-  have hm := ((hasSubgaussianMGF_sub_integral_stdGaussian_of_lipschitz hlip).memLp
+  have hm := (hlip.hasSubgaussianMGF_stdGaussian_sub_integral.memLp
     q.toNNReal).add (memLp_const (∫ y, ‖u y‖ ∂stdGaussian E))
   simpa [Pi.add_apply, Real.coe_toNNReal q (by linarith)] using
     hm.integrable_norm_rpow (by simp; linarith) (by simp)
@@ -340,7 +310,8 @@ theorem lp_integral_add_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   have htri := eLpNorm'_add_le hf_meas hg_meas hq
   rw [hnorm hf_nn hf_int, hnorm hg_nn hg_int, ← ENNReal.ofReal_add (hnn hf_nn) (hnn hg_nn)] at htri
   have hm : MemLp (f + g) (ENNReal.ofReal q) μ := by
-    rw [MemLp, eLpNorm_eq_eLpNorm' (by simp; linarith) (by simp) (hf_meas.add hg_meas),
+    rw [MemLp, inhmgELpNorm_eq_eLpNorm (ENNReal.one_le_ofReal.mpr hq),
+      eLpNorm_eq_eLpNorm' (by simp; linarith) (by simp) (hf_meas.add hg_meas),
       ENNReal.toReal_ofReal (by linarith)]
     exact htri.trans_lt ENNReal.ofReal_lt_top
   have hfg_int : Integrable (fun ω ↦ (f ω + g ω) ^ q) μ :=

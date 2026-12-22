@@ -32,6 +32,11 @@ lemma (`NormedSpace.rank_le_one_of_forall_isParallelPair_of_smooth`) and charact
 * `NormedSpace.rank_le_one_of_forall_isParallelPair_of_smooth`,
   `NormedSpace.rank_le_one_of_forall_isParallelPair`: rank-at-most-one criteria when all pairs
   are parallel.
+
+## References
+
+* Arpita Mal, *Linear maps in $\mathcal{L}(\ell_{\MakeLowercase{p}},\mathcal{Y}) $ preserving
+  parallel and TEA pairs*, arXiv:2606.03281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -515,7 +520,7 @@ theorem rank_le_one_of_forall_isParallelPair {𝕜 E : Type*} [RCLike 𝕜]
         _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({u} : Set E)) := Submodule.rank_mono hle
         _ ≤ 1 := by simpa using rank_span_le (R := 𝕜) ({u} : Set E)
     exact hlt hrank
-  obtain ⟨v, _, hv_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+  obtain ⟨v, _, hv_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
   let S : Submodule 𝕜 E := Submodule.span 𝕜 {u, v}
   have hfin_set : ({u, v} : Set E).Finite := (Set.finite_singleton v).insert u
   let : Finite ({u, v} : Set E) := hfin_set.to_subtype
@@ -526,7 +531,7 @@ theorem rank_le_one_of_forall_isParallelPair {𝕜 E : Type*} [RCLike 𝕜]
   obtain ⟨s, hs1, hs_sub⟩ := exists_dualitySet_subsingleton_of_finiteDimensional (𝕜 := 𝕜) (E := S)
   have hs0 : s ≠ 0 := norm_pos_iff.mp (by rw [hs1]; exact one_pos)
   have hS_par : ∀ a b : S, IsParallelPair 𝕜 a b := fun a b ↦ by
-    obtain ⟨μ, hμ, heq⟩ := hpar a.1 b.1
+    obtain ⟨μ, hμ, heq⟩ := hpar a.val b.val
     exact ⟨μ, hμ, heq⟩
   have hrank : Module.rank 𝕜 S ≤ 1 :=
     rank_le_one_of_forall_isParallelPair_of_smooth ⟨s, hs0, hs_sub⟩ hS_par
@@ -802,9 +807,9 @@ theorem lp.isParallelPair_one_rclike_iff [RCLike 𝕜] {x y : lp (fun _ : ι ↦
   refine ⟨fun ⟨μ, hμ, heq⟩ ↦ ⟨μ, hμ, fun i ↦ ?_⟩, fun ⟨μ, hμ, h⟩ ↦ ⟨μ, hμ, ?_⟩⟩
   · have htea : IsTEAPair x (μ • y) := by simpa [isTEAPair_def, norm_smul, hμ] using heq
     have hi := (lp.isTEAPair_one_rclike_iff.mp htea) i
-    simpa [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, hμ, mul_left_comm] using hi
+    simpa [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, hμ, mul_left_comm] using hi
   · have htea : IsTEAPair x (μ • y) := lp.isTEAPair_one_rclike_iff.mpr fun i ↦ by
-      simpa [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, hμ, mul_left_comm] using h i
+      simpa [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, hμ, mul_left_comm] using h i
     simpa [isTEAPair_def, norm_smul, hμ] using htea
 
 /-- Every extreme point of the closed unit ball of `ℓ_∞(ι, 𝕜)` (every coordinate of norm `1`)

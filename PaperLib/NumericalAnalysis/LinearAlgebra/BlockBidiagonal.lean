@@ -22,6 +22,11 @@ expressed via descending matrix products `Matrix.descProd`.
   `Matrix.twoLevelPhi`, `Matrix.twoLevelBlockBidiag`, `Matrix.twoLevelBlockBidiagInv`: two-level
   block lower-bidiagonal operator and its factored inverse, satisfying
   `Matrix.twoLevelBlockBidiag_mul_inv` and `Matrix.twoLevelBlockBidiagInv_mul_self`.
+
+## References
+
+* Gobinda Garai, Bankim C. Mandal, *Linear and Nonlinear Parareal Methods for the Cahn-Hilliard
+  Equation*, arXiv:2304.14074 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

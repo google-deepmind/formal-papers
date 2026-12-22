@@ -39,6 +39,11 @@ their exact rank formula, and the left adjoint free-module functor $M^{\mathrm{F
   `FIOrderedModule.freeModOfFBSingleRegIso`: representable free modules, rank formula
   $m! \binom{m - n + d - 1}{d - 1}$, and the left adjoint free-module functor
   $M^{\mathrm{FI}_{d,o}}(W)$ via right-$\mathfrak{S}_n$ orbit representatives.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ lemma truncateIncl_surjective_of_le (W : FBModule.{u, v} R) (N : ℕ) {n : ℕ} 
 /-- Free $\mathrm{FB}$-module on a finite indexed family `S : Finset (Σ n, α n)`. -/
 noncomputable def freeOnFinset {α : ℕ → Type v} (S : Finset (Σ n, α n)) :
     FBModule.{u, max u v} R where
-  obj k := { p : S // p.1.1 = k } → (Equiv.Perm (Fin k) →₀ R)
+  obj k := { p : S // p.val.1 = k } → (Equiv.Perm (Fin k) →₀ R)
   instDistribMulAction k := piRegAction R k _
   instSMulCommClass k := piRegSMulComm R k _
 
@@ -180,60 +185,60 @@ lemma freeOnFinset_isGeneratedInDegreeLE {α : ℕ → Type v} (S : Finset (Σ n
 lemma freeOnFinset_isFinitelyGenerated {α : ℕ → Type v} (S : Finset (Σ n, α n)) :
     (freeOnFinset (R := R) S).IsFinitelyGenerated :=
   ⟨⟨S.sup Sigma.fst, freeOnFinset_isGeneratedInDegreeLE S⟩, fun k ↦
-    (inferInstance : Module.Finite R ({ p : S // p.1.1 = k } → (Equiv.Perm (Fin k) →₀ R)))⟩
+    (inferInstance : Module.Finite R ({ p : S // p.val.1 = k } → (Equiv.Perm (Fin k) →₀ R)))⟩
 
 /-- Universal morphism `freeOnFinset S → W` determined on generators `p ∈ S`. -/
 noncomputable def freeOnFinset.lift {α : ℕ → Type v} (S : Finset (Σ n, α n))
-    (W : FBModule.{u, w} R) (g : ∀ p : S, W.obj p.1.1) : Hom (freeOnFinset (R := R) S) W where
+    (W : FBModule.{u, w} R) (g : ∀ p : S, W.obj p.val.1) : Hom (freeOnFinset (R := R) S) W where
   app k :=
-    { toFun := fun (f : { p : S // p.1.1 = k } → (Equiv.Perm (Fin k) →₀ R)) ↦
-        ∑ q : { p : S // p.1.1 = k }, (f q).sum fun τ r ↦ r • (τ • (q.2 ▸ g q.1))
+    { toFun := fun (f : { p : S // p.val.1 = k } → (Equiv.Perm (Fin k) →₀ R)) ↦
+        ∑ q : { p : S // p.val.1 = k }, (f q).sum fun τ r ↦ r • (τ • (q.property ▸ g q.val))
       map_add' := fun f₁ f₂ ↦ by
-        change ∑ q : { p : S // p.1.1 = k }, (f₁ q + f₂ q).sum _ = _
+        change ∑ q : { p : S // p.val.1 = k }, (f₁ q + f₂ q).sum _ = _
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦
           Finsupp.sum_add_index' (fun _ ↦ zero_smul R _) (fun _ _ _ ↦ add_smul _ _ _)
       map_smul' := fun c f ↦ by
-        change ∑ q : { p : S // p.1.1 = k }, (c • f q).sum _ = c • ∑ q, _
+        change ∑ q : { p : S // p.val.1 = k }, (c • f q).sum _ = c • ∑ q, _
         rw [Finset.smul_sum]
         refine Finset.sum_congr rfl fun q _ ↦ ?_
-        have h1 : (c • f q).sum (fun τ r ↦ r • (τ • (q.2 ▸ g q.1))) =
-            (f q).sum (fun τ r ↦ (c • r) • (τ • (q.2 ▸ g q.1))) :=
+        have h1 : (c • f q).sum (fun τ r ↦ r • (τ • (q.property ▸ g q.val))) =
+            (f q).sum (fun τ r ↦ (c • r) • (τ • (q.property ▸ g q.val))) :=
           Finsupp.sum_smul_index' (fun _ ↦ zero_smul R _)
         rw [h1, Finsupp.smul_sum]
         exact Finsupp.sum_congr fun _ _ ↦ mul_smul _ _ _ }
-  map_smul' k σ (f : { p : S // p.1.1 = k } → (Equiv.Perm (Fin k) →₀ R)) := by
-    change ∑ q : { p : S // p.1.1 = k }, ((f q).mapDomain (fun τ ↦ σ * τ)).sum _ = σ • ∑ q, _
+  map_smul' k σ (f : { p : S // p.val.1 = k } → (Equiv.Perm (Fin k) →₀ R)) := by
+    change ∑ q : { p : S // p.val.1 = k }, ((f q).mapDomain (fun τ ↦ σ * τ)).sum _ = σ • ∑ q, _
     rw [Finset.smul_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    have h1 : ((f q).mapDomain (fun τ ↦ σ * τ)).sum (fun τ r ↦ r • (τ • (q.2 ▸ g q.1))) =
-        (f q).sum (fun τ r ↦ r • ((σ * τ) • (q.2 ▸ g q.1))) :=
+    have h1 : ((f q).mapDomain (fun τ ↦ σ * τ)).sum (fun τ r ↦ r • (τ • (q.property ▸ g q.val))) =
+        (f q).sum (fun τ r ↦ r • ((σ * τ) • (q.property ▸ g q.val))) :=
       Finsupp.sum_mapDomain_index (fun _ ↦ zero_smul R _) (fun _ _ _ ↦ add_smul _ _ _)
     rw [h1, Finsupp.smul_sum]
     exact Finsupp.sum_congr fun τ _ ↦ by
       rw [mul_smul]
-      exact (smul_comm σ ((f q) τ) (τ • (q.2 ▸ g q.1))).symm
+      exact (smul_comm σ ((f q) τ) (τ • (q.property ▸ g q.val))).symm
 
 /-- Basis element of `(freeOnFinset S).obj p.1.1` at coordinate `p`. -/
 noncomputable def freeOnFinset.basisElem {α : ℕ → Type v} (S : Finset (Σ n, α n)) (p : S) :
-    (freeOnFinset (R := R) S).obj p.1.1 := by
-  classical exact fun q ↦ if q.1 = p then Finsupp.single 1 1 else 0
+    (freeOnFinset (R := R) S).obj p.val.1 := by
+  classical exact fun q ↦ if q.val = p then Finsupp.single 1 1 else 0
 
 @[simp, grind =] lemma freeOnFinset_basisElem_self {α : ℕ → Type v} (S : Finset (Σ n, α n))
     (p : S) : freeOnFinset.basisElem (R := R) S p ⟨p, rfl⟩ = Finsupp.single 1 1 := by
   classical simp [freeOnFinset.basisElem]
 
 lemma freeOnFinset_basisElem_ne {α : ℕ → Type v} (S : Finset (Σ n, α n)) (p : S)
-    (q : { r : S // r.1.1 = p.1.1 }) (hne : q.1 ≠ p) :
+    (q : { r : S // r.val.1 = p.val.1 }) (hne : q.val ≠ p) :
     freeOnFinset.basisElem (R := R) S p q = 0 := by
   classical simp [freeOnFinset.basisElem, hne]
 
 lemma freeOnFinset_lift_basisElem {α : ℕ → Type v} (S : Finset (Σ n, α n))
-    (W : FBModule.{u, w} R) (g : ∀ p : S, W.obj p.1.1) (p : S) :
-    (freeOnFinset.lift S W g).app p.1.1 (freeOnFinset.basisElem S p) = g p := by
+    (W : FBModule.{u, w} R) (g : ∀ p : S, W.obj p.val.1) (p : S) :
+    (freeOnFinset.lift S W g).app p.val.1 (freeOnFinset.basisElem S p) = g p := by
   classical
-  change ∑ q : { q : S // q.1.1 = p.1.1 },
-    ((freeOnFinset.basisElem (R := R) S p) q).sum (fun τ r ↦ r • (τ • (q.2 ▸ g q.1))) = g p
+  change ∑ q : { q : S // q.val.1 = p.val.1 },
+    ((freeOnFinset.basisElem (R := R) S p) q).sum (fun τ r ↦ r • (τ • (q.property ▸ g q.val))) = g p
   rw [Finset.sum_eq_single ⟨p, rfl⟩]
   · simp [freeOnFinset_basisElem_self]
   · intro q _ hne
@@ -368,15 +373,15 @@ variable {R : Type u} [CommRing R] {d : ℕ} {U : FIOrderedModule.{u, v} R d}
 def toFIOrderedModule (S : FIOrderedSubmodule U) : FIOrderedModule.{u, v} R d where
   obj n := S.carrier n
   map f := (U.map f).restrict fun _ hx ↦ S.map_mem f hx
-  map_id n x := Subtype.ext (U.map_id n x.1)
-  map_comp g f x := Subtype.ext (U.map_comp g f x.1)
+  map_id n x := Subtype.ext (U.map_id n x.val)
+  map_comp g f x := Subtype.ext (U.map_comp g f x.val)
 
 lemma toFIOrderedModule_obj (S : FIOrderedSubmodule U) (n : ℕ) :
     S.toFIOrderedModule.obj n = S.carrier n := rfl
 
 @[simp, grind =] lemma toFIOrderedModule_map_val (S : FIOrderedSubmodule U) {m n : ℕ}
     (f : FIOrderedHom d m n) (x : S.toFIOrderedModule.obj m) :
-    (S.toFIOrderedModule.map f x).1 = U.map f x.1 := rfl
+    (S.toFIOrderedModule.map f x).val = U.map f x.val := rfl
 
 /-- Canonical inclusion morphism $S \hookrightarrow U$. -/
 def inclusionHom (S : FIOrderedSubmodule U) : FIOrderedModule.Hom S.toFIOrderedModule U where

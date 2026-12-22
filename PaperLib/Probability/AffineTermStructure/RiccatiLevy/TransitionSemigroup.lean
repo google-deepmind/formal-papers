@@ -193,10 +193,10 @@ theorem tendsto_integral_sq_exp_neg_sub_cbiKernel (P : CBIParams) (hcons : P.IsC
           2 * Real.exp (-(x : ℝ)) * Real.exp (-1 * (y : ℝ))) +
           Real.exp (-2 * (x : ℝ)) := funext fun y ↦ by
       have hsq_y : Real.exp (-(y : ℝ)) ^ 2 = Real.exp (-2 * (y : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         exact congrArg Real.exp (by ring)
       have hsq_x : Real.exp (-(x : ℝ)) ^ 2 = Real.exp (-2 * (x : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         exact congrArg Real.exp (by ring)
       have h1_y : Real.exp (-(y : ℝ)) = Real.exp (-1 * (y : ℝ)) :=
         congrArg Real.exp (by ring)
@@ -533,7 +533,7 @@ theorem continuous_integral_bounded_cbiKernel (P : CBIParams) (hcons : P.IsConse
       congr 1
       have hpow : (fun y : ℝ≥0 ↦ Real.exp (-(y : ℝ)) ^ k) =
           fun y : ℝ≥0 ↦ Real.exp (-(k : ℝ) * (y : ℝ)) := funext fun y ↦ by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         exact congrArg Real.exp (by ring)
       rw [hpow, integral_exp_neg_mul_cbiKernel P hcons t x (Nat.cast_nonneg k)]
       rfl

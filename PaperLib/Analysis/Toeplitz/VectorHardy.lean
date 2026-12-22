@@ -90,6 +90,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1007/3-540-32436-4.
 * B. Sz.-Nagy, C. Foias, H. Bercovici, and L. Kérchy, *Harmonic Analysis of Operators on Hilbert
   Space*, Springer, 2010, doi:10.1007/978-1-4419-6094-8.
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -115,36 +117,36 @@ private def vecHardyFourierCoeffCLM (E : Type*)
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] (n : ℤ) :
     Lp E 2 (AddCircle.haarAddCircle (T := 1)) →L[ℂ] E :=
   LinearMap.mkContinuous
-    { toFun f := fourierCoeff (f : UnitAddCircle → E) n
+    { toFun f := AddCircle.fourierCoeff (f : UnitAddCircle → E) n
       map_add' f g := by
-        rw [fourierCoeff_congr_ae (Lp.coeFn_add f g)]
-        exact congrFun (fourierCoeff.add ((Lp.memLp f).integrable one_le_two)
+        rw [AddCircle.fourierCoeff_congr_ae (Lp.coeFn_add f g)]
+        exact congrFun (AddCircle.fourierCoeff_add ((Lp.memLp f).integrable one_le_two)
           ((Lp.memLp g).integrable one_le_two)) n
       map_smul' c f := by
-        rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), RingHom.id_apply]
-        exact fourierCoeff.const_smul (f : UnitAddCircle → E) c n }
+        rw [AddCircle.fourierCoeff_congr_ae (Lp.coeFn_smul c f), RingHom.id_apply]
+        exact AddCircle.fourierCoeff_const_smul (f : UnitAddCircle → E) c n }
     1 fun f ↦ by
-      rw [one_mul]; dsimp only [fourierCoeff]
-      calc ‖∫ t : UnitAddCircle, fourier (-n) t • f t ∂AddCircle.haarAddCircle‖
-          ≤ ∫ t : UnitAddCircle, ‖fourier (-n) t • f t‖ ∂AddCircle.haarAddCircle :=
+      rw [one_mul]; dsimp only [AddCircle.fourierCoeff]
+      calc ‖∫ t : UnitAddCircle, AddCircle.fourier (-n) t • f t ∂AddCircle.haarAddCircle‖
+          ≤ ∫ t : UnitAddCircle, ‖AddCircle.fourier (-n) t • f t‖ ∂AddCircle.haarAddCircle :=
             norm_integral_le_integral_norm _
         _ = ∫ t : UnitAddCircle, ‖f t‖ ∂AddCircle.haarAddCircle :=
             integral_congr_ae (.of_forall fun t ↦ by
-              dsimp only; rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul])
+              dsimp only; rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul])
         _ ≤ _ := Lp.integral_norm_le_mul_norm f
         _ = ‖f‖ := by simp
 
 private theorem vecHardyFourierCoeffCLM_apply (E : Type*)
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] (n : ℤ)
     (f : Lp E 2 (AddCircle.haarAddCircle (T := 1))) :
-    vecHardyFourierCoeffCLM E n f = fourierCoeff (f : UnitAddCircle → E) n := rfl
+    vecHardyFourierCoeffCLM E n f = AddCircle.fourierCoeff (f : UnitAddCircle → E) n := rfl
 
 /-- The vector-valued Hardy subspace `H²(E)` of `L²(UnitAddCircle, E)`, consisting of functions
 whose negative Fourier coefficients vanish. -/
 @[expose] def vecHardySubmodule (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E] :
     Submodule ℂ (Lp E 2 (AddCircle.haarAddCircle (T := 1))) where
   carrier := {f : Lp E 2 (AddCircle.haarAddCircle (T := 1)) |
-    ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0}
+    ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0}
   zero_mem' n _ := by rw [← vecHardyFourierCoeffCLM_apply, map_zero]
   add_mem' {f g} hf hg n hn := by
     rw [← vecHardyFourierCoeffCLM_apply, map_add, vecHardyFourierCoeffCLM_apply,
@@ -161,13 +163,14 @@ abbrev VecHardySpace (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E
 theorem vecHardySubmodule_def (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E] :
     (vecHardySubmodule E : Set (Lp E 2 (AddCircle.haarAddCircle (T := 1)))) =
       {f : Lp E 2 (AddCircle.haarAddCircle (T := 1)) |
-        ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0} := rfl
+        ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0} := rfl
 
 /-- Membership characterization for `PaperLib.BlockToeplitz.vecHardySubmodule`. -/
 @[grind =]
 theorem mem_vecHardySubmodule_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (f : Lp E 2 (AddCircle.haarAddCircle (T := 1))) :
-    f ∈ vecHardySubmodule E ↔ ∀ n : ℤ, n < 0 → fourierCoeff (f : UnitAddCircle → E) n = 0 :=
+    f ∈ vecHardySubmodule E ↔
+        ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (f : UnitAddCircle → E) n = 0 :=
   Iff.rfl
 
 /-- The vector-valued Hardy subspace `H²(E)` is closed in `L²(UnitAddCircle, E)`. -/
@@ -192,8 +195,8 @@ theorem vecHardySubmodule_complex_eq : vecHardySubmodule ℂ = hardySubmodule :=
 
 /-- Canonical unitary equivalence identifying `VecHardySpace ℂ` with `TauCeti.HardySpace`. -/
 @[expose] def vecHardyComplexEquiv : VecHardySpace ℂ ≃ₗᵢ[ℂ] HardySpace where
-  toFun f := ⟨f.1, vecHardySubmodule_complex_eq ▸ f.2⟩
-  invFun f := ⟨f.1, vecHardySubmodule_complex_eq.symm ▸ f.2⟩
+  toFun f := ⟨f.val, vecHardySubmodule_complex_eq ▸ f.property⟩
+  invFun f := ⟨f.val, vecHardySubmodule_complex_eq.symm ▸ f.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -221,7 +224,7 @@ theorem compLpL_mem_vecHardySubmodule {E F : Type*}
     L.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f ∈ vecHardySubmodule F := by
   rw [mem_vecHardySubmodule_iff] at hf ⊢
   intro n hn
-  rw [fourierCoeff_congr_ae (L.coeFn_compLpL f),
+  rw [AddCircle.fourierCoeff_congr_ae (L.coeFn_compLpL f),
     L.fourierCoeff_comp ((Lp.memLp f).integrable one_le_two), hf n hn, map_zero]
 
 private lemma adjoint_compLpL {E F : Type*}
@@ -277,7 +280,8 @@ theorem vecToeplitz_apply (Φ : UnitAddCircle → E →L[ℂ] E)
     (hΦ : ContinuousLinearMap.IsStronglyMeasurableOpField (AddCircle.haarAddCircle (T := 1)) Φ)
     (f : VecHardySpace E) :
     vecToeplitz Φ hΦ f = (vecHardySubmodule E).orthogonalProjectionOnto
-      (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) Φ hΦ f.1) := rfl
+      (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T :=
+          1)) Φ hΦ f.val) := rfl
 
 /-- Coercion of `vecToeplitz Φ hΦ f` to `L²(UnitAddCircle, E)` via `starProjection`. -/
 theorem coe_vecToeplitz_apply (Φ : UnitAddCircle → E →L[ℂ] E)
@@ -285,7 +289,7 @@ theorem coe_vecToeplitz_apply (Φ : UnitAddCircle → E →L[ℂ] E)
     (f : VecHardySpace E) :
     (vecToeplitz Φ hΦ f : Lp E 2 (AddCircle.haarAddCircle (T := 1))) =
       (vecHardySubmodule E).starProjection
-        (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) Φ hΦ f.1) :=
+        (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) Φ hΦ f.val) :=
   rfl
 
 /-- Inner product formula for `PaperLib.BlockToeplitz.vecToeplitz`. -/
@@ -293,7 +297,8 @@ theorem inner_vecToeplitz_apply (Φ : UnitAddCircle → E →L[ℂ] E)
     (hΦ : ContinuousLinearMap.IsStronglyMeasurableOpField (AddCircle.haarAddCircle (T := 1)) Φ)
     (f g : VecHardySpace E) :
     ⟪f, vecToeplitz Φ hΦ g⟫_ℂ = ⟪(f : Lp E 2 (AddCircle.haarAddCircle (T := 1))),
-      ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) Φ hΦ g.1⟫_ℂ := by
+      ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T :=
+          1)) Φ hΦ g.val⟫_ℂ := by
   rw [vecToeplitz_apply, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
 
 /-- Almost-everywhere equal operator fields define the same `vecToeplitz` operator. -/
@@ -317,7 +322,7 @@ theorem vecToeplitz_one :
       ContinuousLinearMap.isStronglyMeasurableOpField_one = 1 := by
   ext f : 1; apply Subtype.ext
   rw [coe_vecToeplitz_apply, ContinuousLinearMap.strongDecomposableOp_one,
-    one_apply_eq_self, one_apply_eq_self, Submodule.starProjection_eq_self_iff.mpr f.2]
+    one_apply_eq_self, one_apply_eq_self, Submodule.starProjection_eq_self_iff.mpr f.property]
 
 /-- Additivity of `PaperLib.BlockToeplitz.vecToeplitz` in the operator-field symbol. -/
 theorem vecToeplitz_add {Φ Ψ : UnitAddCircle → E →L[ℂ] E}
@@ -382,14 +387,14 @@ theorem coe_vecToeplitz_const_apply (T : E →L[ℂ] E)
       (AddCircle.haarAddCircle (T := 1)) (fun _ ↦ T))
     (f : VecHardySpace E) :
     (vecToeplitz (fun _ ↦ T) hT f : Lp E 2 (AddCircle.haarAddCircle (T := 1))) =
-      T.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1 := by
+      T.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val := by
   have hde : ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1))
-      (fun _ ↦ T) hT f.1 = T.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1 := by
+      (fun _ ↦ T) hT f.val = T.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val := by
     apply Lp.ext
-    filter_upwards [ContinuousLinearMap.strongDecomposableOp_apply_ae (fun _ ↦ T) hT f.1,
-      T.coeFn_compLpL f.1] with t h1 h2; rw [h1, h2]
+    filter_upwards [ContinuousLinearMap.strongDecomposableOp_apply_ae (fun _ ↦ T) hT f.val,
+      T.coeFn_compLpL f.val] with t h1 h2; rw [h1, h2]
   rw [coe_vecToeplitz_apply, hde]
-  exact Submodule.starProjection_eq_self_iff.mpr (compLpL_mem_vecHardySubmodule T f.2)
+  exact Submodule.starProjection_eq_self_iff.mpr (compLpL_mem_vecHardySubmodule T f.property)
 
 end VecToeplitz
 
@@ -481,7 +486,7 @@ theorem blockToeplitz_apply {n : ℕ}
     (f : VecHardySpace (EuclideanSpace ℂ (Fin n))) :
     blockToeplitz Φ f = (vecHardySubmodule (EuclideanSpace ℂ (Fin n))).orthogonalProjectionOnto
       (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1))
-        (matrixOpField Φ) (isStronglyMeasurableOpField_matrixOpField Φ) f.1) := rfl
+        (matrixOpField Φ) (isStronglyMeasurableOpField_matrixOpField Φ) f.val) := rfl
 
 private lemma matrixOpField_ae_of {n : ℕ}
     {Φ : Matrix (Fin n) (Fin n) (Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))}
@@ -658,35 +663,35 @@ private lemma sum_norm_sq_vecHardyProjCLM (n : ℕ)
 @[expose] def vecHardyFinEquiv (n : ℕ) :
     VecHardySpace (EuclideanSpace ℂ (Fin n)) ≃ₗᵢ[ℂ] lp (fun _ : Fin n ↦ HardySpace) 2 where
   toFun f := ⟨fun i ↦ ⟨(EuclideanSpace.proj i : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2
-      (AddCircle.haarAddCircle (T := 1)) f.1,
-    by rw [← vecHardySubmodule_complex_eq]; exact compLpL_mem_vecHardySubmodule _ f.2⟩,
+      (AddCircle.haarAddCircle (T := 1)) f.val,
+    by rw [← vecHardySubmodule_complex_eq]; exact compLpL_mem_vecHardySubmodule _ f.property⟩,
     Memℓp.all _⟩
   invFun g := ⟨∑ i : Fin n, (ContinuousLinearMap.toSpanSingleton ℂ
       (EuclideanSpace.single i (1 : ℂ))).compLpL 2 (AddCircle.haarAddCircle (T := 1))
       (g i : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
     Submodule.sum_mem _ fun i _ ↦ compLpL_mem_vecHardySubmodule _
-      (vecHardySubmodule_complex_eq.symm ▸ (g i).2)⟩
+      (vecHardySubmodule_complex_eq.symm ▸ (g i).property)⟩
   map_add' _ _ := lp.ext <| funext fun i ↦ Subtype.ext
     (map_add ((EuclideanSpace.proj i : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2
       (AddCircle.haarAddCircle (T := 1))) _ _)
   map_smul' c _ := lp.ext <| funext fun i ↦ Subtype.ext
     (map_smul ((EuclideanSpace.proj i : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2
       (AddCircle.haarAddCircle (T := 1))) c _)
-  left_inv f := by exact Subtype.ext (sum_vecHardyInclCLM_vecHardyProjCLM n f.1)
+  left_inv f := by exact Subtype.ext (sum_vecHardyInclCLM_vecHardyProjCLM n f.val)
   right_inv g := by
     exact lp.ext <| funext fun j ↦ Subtype.ext
-      (vecHardyProjCLM_sum_vecHardyInclCLM n (fun i ↦ (g i).1) j)
+      (vecHardyProjCLM_sum_vecHardyInclCLM n (fun i ↦ (g i).val) j)
   norm_map' f := by
     let v : lp (fun _ : Fin n ↦ HardySpace) 2 :=
       ⟨fun i ↦ ⟨(EuclideanSpace.proj i : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1,
-        by rw [← vecHardySubmodule_complex_eq]; exact compLpL_mem_vecHardySubmodule _ f.2⟩,
+        (AddCircle.haarAddCircle (T := 1)) f.val,
+        by rw [← vecHardySubmodule_complex_eq]; exact compLpL_mem_vecHardySubmodule _ f.property⟩,
         Memℓp.all _⟩
     have hv : ‖v‖ ^ 2 = ∑ i : Fin n, ‖v i‖ ^ 2 := by
       have hp : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
       simpa [tsum_fintype] using lp.norm_rpow_eq_tsum hp v
     have hnorm : ‖v‖ ^ 2 = ‖f‖ ^ 2 := by
-      rw [hv]; exact sum_norm_sq_vecHardyProjCLM n f.1
+      rw [hv]; exact sum_norm_sq_vecHardyProjCLM n f.val
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hnorm
 
 /-- Coordinate formula for `PaperLib.BlockToeplitz.vecHardyFinEquiv`. -/
@@ -695,7 +700,7 @@ theorem coe_vecHardyFinEquiv_apply (n : ℕ)
     (f : VecHardySpace (EuclideanSpace ℂ (Fin n))) (i : Fin n) :
     (vecHardyFinEquiv n f i : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
       (EuclideanSpace.proj i : EuclideanSpace ℂ (Fin n) →L[ℂ] ℂ).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1 := rfl
+        (AddCircle.haarAddCircle (T := 1)) f.val := rfl
 
 /-- Reconstruction formula for `(PaperLib.BlockToeplitz.vecHardyFinEquiv n).symm`. -/
 @[grind =]
@@ -711,8 +716,8 @@ theorem coe_vecHardyFinEquiv_symm_apply (n : ℕ) (g : lp (fun _ : Fin n ↦ Har
 theorem vecHardyFinEquiv_apply_ae (n : ℕ)
     (f : VecHardySpace (EuclideanSpace ℂ (Fin n))) (i : Fin n) :
     ∀ᵐ t ∂AddCircle.haarAddCircle (T := 1),
-      ((vecHardyFinEquiv n f i : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t) = f.1 t i :=
-  vecHardyProjCLM_ae n i f.1
+      ((vecHardyFinEquiv n f i : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t) = f.val t i :=
+  vecHardyProjCLM_ae n i f.val
 
 /-- Canonical unitary equivalence identifying `VecHardySpace (EuclideanSpace ℂ (Fin 2))` with
 `WithLp 2 (HardySpace × HardySpace)`. -/
@@ -800,13 +805,13 @@ theorem vecHardyFinEquiv_blockToeplitz_apply {n : ℕ}
   have hcoord (j : Fin n) :
       (Φ i j • (vecHardyFinEquiv n f j : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) :
           Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =ᵐ[AddCircle.haarAddCircle (T := 1)]
-        fun t ↦ Φ i j t * f.1 t j := by
+        fun t ↦ Φ i j t * f.val t j := by
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (Φ i j)
         (vecHardyFinEquiv n f j : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))),
       vecHardyFinEquiv_apply_ae n f j] with t h1 h2; rw [h1, Pi.smul_apply', h2, smul_eq_mul]
   filter_upwards [vecHardyProjCLM_ae n i _,
     ContinuousLinearMap.strongDecomposableOp_apply_ae (matrixOpField Φ)
-      (isStronglyMeasurableOpField_matrixOpField Φ) f.1,
+      (isStronglyMeasurableOpField_matrixOpField Φ) f.val,
     Lp.coeFn_fun_finsetSum Finset.univ (fun j : Fin n ↦
       (Φ i j • (vecHardyFinEquiv n f j : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))))),
     ae_all_iff.mpr hcoord] with t hp hdt hsum hcj
@@ -843,7 +848,7 @@ theorem unitaryConj_blockToeplitz_finTwo
   have hf (i : Fin 2) (p : WithLp 2 (HardySpace × HardySpace)) :
       vecHardyFinEquiv 2 ((vecHardyFinEquiv 2).symm ⟨![p.fst, p.snd], Memℓp.all _⟩) i =
         ![p.fst, p.snd] i := by
-    rw [(vecHardyFinEquiv 2).apply_symm_apply]
+    rw [(vecHardyFinEquiv 2).apply_symm_apply, lp.coe_mk]
   refine ContinuousLinearMap.ext fun p ↦ WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
   · change vecHardyFinEquiv 2 (blockToeplitz Φ (vecHardyFinTwoEquiv.symm p)) 0 =
       toeplitz (Φ 0 0) p.fst + toeplitz (Φ 0 1) p.snd
@@ -877,11 +882,11 @@ multiplication by a constant unitary matrix `U : unitaryGroup (Fin n) ℂ`. -/
 @[expose] def vecHardyUnitaryOfMatrix {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
     VecHardySpace (EuclideanSpace ℂ (Fin n)) ≃ₗᵢ[ℂ] VecHardySpace (EuclideanSpace ℂ (Fin n)) where
   toFun f := ⟨(Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).compLpL 2
-      (AddCircle.haarAddCircle (T := 1)) f.1,
-    compLpL_mem_vecHardySubmodule _ f.2⟩
+      (AddCircle.haarAddCircle (T := 1)) f.val,
+    compLpL_mem_vecHardySubmodule _ f.property⟩
   invFun f := ⟨(Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).compLpL 2
-      (AddCircle.haarAddCircle (T := 1)) f.1,
-    compLpL_mem_vecHardySubmodule _ f.2⟩
+      (AddCircle.haarAddCircle (T := 1)) f.val,
+    compLpL_mem_vecHardySubmodule _ f.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
   left_inv f := by
@@ -891,8 +896,8 @@ multiplication by a constant unitary matrix `U : unitaryGroup (Fin n) ℂ`. -/
     filter_upwards [
       (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).coeFn_compLpL
         ((Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).compLpL 2
-          (AddCircle.haarAddCircle (T := 1)) f.1),
-      (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).coeFn_compLpL f.1]
+          (AddCircle.haarAddCircle (T := 1)) f.val),
+      (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).coeFn_compLpL f.val]
       with t h1 h2
     rw [h1, h2, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul, hU,
       map_one, one_apply_eq_self]
@@ -903,8 +908,8 @@ multiplication by a constant unitary matrix `U : unitaryGroup (Fin n) ℂ`. -/
     filter_upwards [
       (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).coeFn_compLpL
         ((Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).compLpL 2
-          (AddCircle.haarAddCircle (T := 1)) f.1),
-      (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).coeFn_compLpL f.1]
+          (AddCircle.haarAddCircle (T := 1)) f.val),
+      (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).coeFn_compLpL f.val]
       with t h1 h2
     rw [h1, h2, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul, hU,
       map_one, one_apply_eq_self]
@@ -914,8 +919,8 @@ multiplication by a constant unitary matrix `U : unitaryGroup (Fin n) ℂ`. -/
         Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ) := by
       ext x i; simp [u, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
     change ‖(Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1‖ = ‖f‖
-    rw [← hu]; exact compLpL_norm_of_linearIsometry u f.1
+        (AddCircle.haarAddCircle (T := 1)) f.val‖ = ‖f‖
+    rw [← hu]; exact compLpL_norm_of_linearIsometry u f.val
 
 /-- Definitional coercion of `PaperLib.BlockToeplitz.vecHardyUnitaryOfMatrix`. -/
 theorem vecHardyUnitaryOfMatrix_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
@@ -923,7 +928,7 @@ theorem vecHardyUnitaryOfMatrix_def {n : ℕ} (U : Matrix.unitaryGroup (Fin n) �
     (vecHardyUnitaryOfMatrix U f :
         Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
       (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1 := rfl
+        (AddCircle.haarAddCircle (T := 1)) f.val := rfl
 
 /-- Coercion of `PaperLib.BlockToeplitz.vecHardyUnitaryOfMatrix U f` to `L²`. -/
 @[grind =]
@@ -932,7 +937,7 @@ theorem coe_vecHardyUnitaryOfMatrix_apply {n : ℕ} (U : Matrix.unitaryGroup (Fi
     (vecHardyUnitaryOfMatrix U f :
         Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
       (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1 := rfl
+        (AddCircle.haarAddCircle (T := 1)) f.val := rfl
 
 /-- Coercion of `(PaperLib.BlockToeplitz.vecHardyUnitaryOfMatrix U).symm f` to `L²`. -/
 @[grind =]
@@ -941,7 +946,7 @@ theorem coe_vecHardyUnitaryOfMatrix_symm_apply {n : ℕ} (U : Matrix.unitaryGrou
     ((vecHardyUnitaryOfMatrix U).symm f :
         Lp (EuclideanSpace ℂ (Fin n)) 2 (AddCircle.haarAddCircle (T := 1))) =
       (Matrix.toEuclideanCLM (𝕜 := ℂ) (U : Matrix (Fin n) (Fin n) ℂ)ᴴ).compLpL 2
-        (AddCircle.haarAddCircle (T := 1)) f.1 := rfl
+        (AddCircle.haarAddCircle (T := 1)) f.val := rfl
 
 private lemma unitaryConj_vecHardyUnitaryOfMatrix_symm_vecToeplitz {n : ℕ}
     (U : Matrix.unitaryGroup (Fin n) ℂ)
@@ -963,10 +968,10 @@ private lemma unitaryConj_vecHardyUnitaryOfMatrix_symm_vecToeplitz {n : ℕ}
   change (AU.adjoint.compLpL 2 (AddCircle.haarAddCircle (T := 1)))
       ((vecHardySubmodule (EuclideanSpace ℂ (Fin n))).starProjection
         (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) T hT
-          (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1))) = _
+          (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val))) = _
   have hcomm := DFunLike.congr_fun (commute_starProjection_compLpL AU.adjoint).eq
     (ContinuousLinearMap.strongDecomposableOp (AddCircle.haarAddCircle (T := 1)) T hT
-      (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1))
+      (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val))
   change (vecHardySubmodule (EuclideanSpace ℂ (Fin n))).starProjection
       (AU.adjoint.compLpL 2 (AddCircle.haarAddCircle (T := 1)) _) =
     AU.adjoint.compLpL 2 (AddCircle.haarAddCircle (T := 1))
@@ -974,10 +979,10 @@ private lemma unitaryConj_vecHardyUnitaryOfMatrix_symm_vecToeplitz {n : ℕ}
   rw [← hcomm]; congr 1; apply Lp.ext
   filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2) AU.adjoint _,
     ContinuousLinearMap.strongDecomposableOp_apply_ae T hT
-      (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.1),
-    ContinuousLinearMap.coeFn_compLpL AU f.1,
+      (AU.compLpL 2 (AddCircle.haarAddCircle (T := 1)) f.val),
+    ContinuousLinearMap.coeFn_compLpL AU f.val,
     ContinuousLinearMap.strongDecomposableOp_apply_ae
-      (fun t ↦ AU.adjoint ∘L T t ∘L AU) hUT f.1]
+      (fun t ↦ AU.adjoint ∘L T t ∘L AU) hUT f.val]
     with t h1 h2 h3 h4
   rw [h1, h2, h3, h4]; rfl
 

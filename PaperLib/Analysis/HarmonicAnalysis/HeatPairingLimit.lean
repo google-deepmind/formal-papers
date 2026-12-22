@@ -59,6 +59,8 @@ pairings (`heatPairing`, `continuousOn_heatPairing_integrand`, `tendsto_heatPair
   norm*, St. Petersburg Math. J. 15 (2004), 563–573.
 
 All results are proved under standard Lean axioms.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +131,7 @@ private lemma fourier_heatExt_coe {d : ℕ}
     refine Continuous.smul (Complex.continuous_exp.comp (Continuous.neg ?_)) (𝓕 hℂ).continuous
     exact Complex.continuous_ofReal.comp (continuous_const.mul (continuous_norm.pow 2))
   rw [hcoe]
-  simpa [φ, smul_eq_mul] using hφ_int.fourier_fourierInv_eq hFφ_int hφ_cont
+  simpa [φ, hℂ, smul_eq_mul] using hφ_int.fourier_fourierInv_eq hFφ_int hφ_cont
 
 private lemma memLp_heatExt_coe {d : ℕ}
     (h : 𝓢(EuclideanSpace ℝ (Fin d), ℝ)) {t : ℝ} (ht : 0 ≤ t) :
@@ -335,7 +337,8 @@ theorem continuousOn_scalarHeatPairing_integrand {d : ℕ}
         ((continuous_const.inner continuous_id).mul
           (continuous_const.inner continuous_id))).mul ?_
       exact Complex.continuous_re.comp ((𝓕 fℂ).continuous.inner (𝓕 gℂ).continuous)
-    · simpa [Φ, bound] using scalarHeatPairing_fourier_term_bound u v f g (le_max_right t 0) ξ
+    · simpa [Φ, bound, fℂ, gℂ] using
+        scalarHeatPairing_fourier_term_bound u v f g (le_max_right t 0) ξ
     · dsimp only [Φ]; fun_prop
   have hcont_fn : ContinuousOn (fun t : ℝ ↦ ∫ ξ : EuclideanSpace ℝ (Fin d), Φ t ξ) (Set.Ici 0) :=
     hcont.continuousOn.congr fun t ht ↦ by simp [max_eq_left (Set.mem_Ici.mp ht)]
@@ -417,19 +420,20 @@ theorem integral_rieszTransformRealLp_comp_mul_plancherel {d : ℕ} [NeZero d]
     have h2 := MeasureTheory.coeFn_fourier_rieszTransformLp_two v (by norm_num) ENNReal.ofNat_ne_top
       fℂ_lp
     have hFF_ae : (FF : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] 𝓕 (fℂ : _ → ℂ) := by
-      have hf_eq : fℂ_lp = (fℂ.memLp 2).toLp ⇑fℂ := by
+      have hf_eq : fℂ_lp = (fℂ.memLp 2 two_ne_zero).toLp ⇑fℂ := by
         refine MeasureTheory.Lp.ext ?_
-        filter_upwards [Complex.ofRealCLM.coeFn_compLpL f_lp, f.coeFn_toLp 2 volume,
-          (fℂ.memLp 2).coeFn_toLp] with z hz1 hz2 hz3
+        filter_upwards [Complex.ofRealCLM.coeFn_compLpL f_lp,
+          f.coeFn_toLp (p := 2) two_ne_zero volume,
+          (fℂ.memLp 2 two_ne_zero).coeFn_toLp] with z hz1 hz2 hz3
         rw [hz1, hz2, hz3]; rfl
       have h1' : (FF : EuclideanSpace ℝ (Fin d) → ℂ) =
-          ↑↑(𝓕 ((fℂ.memLp 2).toLp ⇑fℂ) :
+          ↑↑(𝓕 ((fℂ.memLp 2 two_ne_zero).toLp ⇑fℂ) :
             MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :=
         congrArg (fun x : MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) ↦
           (↑↑(𝓕 x : MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
             EuclideanSpace ℝ (Fin d) → ℂ)) hf_eq
       rw [h1']
-      exact fℂ.integrable.coeFn_fourier_toLp (fℂ.memLp 2)
+      exact fℂ.integrable.coeFn_fourier_toLp (fℂ.memLp 2 two_ne_zero)
     have hFR_eq : FR = 𝓕 (MeasureTheory.rieszTransformLp ℂ u 2 (by norm_num) ENNReal.ofNat_ne_top
         (MeasureTheory.rieszTransformLp ℂ v 2 (by norm_num) ENNReal.ofNat_ne_top fℂ_lp)) := by
       dsimp only [FR]; rw [hRf_eq]
@@ -448,19 +452,20 @@ theorem integral_rieszTransformRealLp_comp_mul_plancherel {d : ℕ} [NeZero d]
           𝓕 (fℂ : _ → ℂ) ξ := by ring
       _ = _ := by rw [hI2, real_inner_comm ξ u, real_inner_comm ξ v]; push_cast; ring
   have hFG_ae : (FG : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] 𝓕 (gℂ : _ → ℂ) := by
-    have hg_eq : gℂ_lp = (gℂ.memLp 2).toLp ⇑gℂ := by
+    have hg_eq : gℂ_lp = (gℂ.memLp 2 two_ne_zero).toLp ⇑gℂ := by
       refine MeasureTheory.Lp.ext ?_
-      filter_upwards [Complex.ofRealCLM.coeFn_compLpL g_lp, g.coeFn_toLp 2 volume,
-        (gℂ.memLp 2).coeFn_toLp] with z hz1 hz2 hz3
+      filter_upwards [Complex.ofRealCLM.coeFn_compLpL g_lp,
+        g.coeFn_toLp (p := 2) two_ne_zero volume,
+        (gℂ.memLp 2 two_ne_zero).coeFn_toLp] with z hz1 hz2 hz3
       rw [hz1, hz2, hz3]; rfl
     have h1 : (FG : EuclideanSpace ℝ (Fin d) → ℂ) =
-        ↑↑(𝓕 ((gℂ.memLp 2).toLp ⇑gℂ) :
+        ↑↑(𝓕 ((gℂ.memLp 2 two_ne_zero).toLp ⇑gℂ) :
           MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :=
       congrArg (fun x : MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) ↦
         (↑↑(𝓕 x : MeasureTheory.Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
           EuclideanSpace ℝ (Fin d) → ℂ)) hg_eq
     rw [h1]
-    exact gℂ.integrable.coeFn_fourier_toLp (gℂ.memLp 2)
+    exact gℂ.integrable.coeFn_fourier_toLp (gℂ.memLp 2 two_ne_zero)
   rw [hre, ← hiso]
   change RCLike.re (inner ℂ FR FG) = _
   rw [MeasureTheory.L2.inner_def, ← integral_re (L2.integrable_inner FR FG)]
@@ -941,7 +946,7 @@ theorem tendsto_heatPairing_top {d : ℕ} (hd : 2 ≤ d)
         ENNReal.ofNat_ne_top F₂ i l
       have hG_ae : (fun x : EuclideanSpace ℝ (Fin d) ↦ (G₂ x).ofLp (i, l)) =ᵐ[volume]
           fun x ↦ compProj G (i, l) x := by
-        filter_upwards [G.coeFn_toLp 2 volume] with x hx
+        filter_upwards [G.coeFn_toLp (p := 2) two_ne_zero volume] with x hx
         rw [hx]; rfl
       have hFm : ∀ m : Fin d,
           ((EuclideanSpace.proj (m, l) : _ →L[ℝ] ℝ).compLpL 2 volume F₂) =
@@ -949,8 +954,8 @@ theorem tendsto_heatPairing_top {d : ℕ} (hd : 2 ≤ d)
         intro m
         refine MeasureTheory.Lp.ext ?_
         have h4 := (EuclideanSpace.proj (m, l) : _ →L[ℝ] ℝ).coeFn_compLpL F₂
-        filter_upwards [h4, F.coeFn_toLp 2 volume,
-          (compProj F (m, l)).coeFn_toLp 2 volume] with z hz1 hz2 hz3
+        filter_upwards [h4, F.coeFn_toLp (p := 2) two_ne_zero volume,
+          (compProj F (m, l)).coeFn_toLp (p := 2) two_ne_zero volume] with z hz1 hz2 hz3
         rw [hz1, hz2, hz3]; rfl
       have hmul_ae : (fun x : EuclideanSpace ℝ (Fin d) ↦
             (Rop F₂ x).ofLp (i, l) * (G₂ x).ofLp (i, l)) =ᵐ[volume]
@@ -961,7 +966,8 @@ theorem tendsto_heatPairing_top {d : ℕ} (hd : 2 ≤ d)
                 (by norm_num) ENNReal.ofNat_ne_top)
                 ((compProj F (m, l)).toLp 2 volume)) x) *
               ((compProj G (i, l)).toLp 2 volume x) := by
-        filter_upwards [hcoord_ae, hG_ae, (compProj G (i, l)).coeFn_toLp 2 volume] with x h1 h2 h3
+        filter_upwards [hcoord_ae, hG_ae,
+          (compProj G (i, l)).coeFn_toLp (p := 2) two_ne_zero volume] with x h1 h2 h3
         change (Rop F₂ x).ofLp (i, l) * (G₂ x).ofLp (i, l) = _
         rw [h1, h2, ← h3, Finset.sum_mul]
         refine Finset.sum_congr rfl fun m _ ↦ ?_

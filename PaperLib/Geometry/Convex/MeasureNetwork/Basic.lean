@@ -37,6 +37,11 @@ Monge $p$-distance ($p \in [1, \infty]$) over `Mathlib` and `TauCeti`.
   couplings, measure-preserving transport maps, deterministic graph-plan couplings, the Dirac
   mass-splitting obstruction, and classical Monge $p$-distance together with Wasserstein comparison,
   $L^p$ transport-cost identity, and $L^\infty$ support-supremum formulas.
+
+## References
+
+* Facundo Mémoli, Tom Needham, *Comparison Results for Gromov-Wasserstein and Gromov-Monge
+  Distances*, arXiv:2212.14123 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -434,12 +434,12 @@ private lemma lintegral_clusterSizeENN_pow_eq (φ : ℝ → ℝ) (k : ℕ) :
     (⨆ d : ℕ, ∫⁻ ω, clusterSizeLe d ω ^ k ∂hawkesClusterLaw φ) =
       ∫⁻ ω, clusterSizeENN ω ^ k ∂hawkesClusterLaw φ := by
   have hmono : Monotone fun d ω ↦ clusterSizeLe d ω ^ k := fun d₁ d₂ hd ω ↦
-    pow_le_pow_left' (monotone_clusterSizeLe ω hd) k
+    pow_le_pow_left (monotone_clusterSizeLe ω hd) k
   rw [← lintegral_iSup (fun d ↦ (measurable_clusterSizeLe d).pow_const k) hmono]
   refine lintegral_congr fun ω ↦ ?_
   have hsup : (⨆ d : ℕ, clusterSizeLe d ω ^ k) = (⨆ d : ℕ, clusterSizeLe d ω) ^ k := by
     refine le_antisymm (iSup_le fun d ↦
-      pow_le_pow_left' (le_iSup (fun n ↦ clusterSizeLe n ω) d) k) ?_
+      pow_le_pow_left (le_iSup (fun n ↦ clusterSizeLe n ω) d) k) ?_
     exact le_of_tendsto (((ENNReal.continuous_pow k).tendsto _).comp
       (tendsto_atTop_iSup (monotone_clusterSizeLe ω)))
       (Eventually.of_forall fun d ↦ le_iSup (fun n ↦ clusterSizeLe n ω ^ k) d)
@@ -466,7 +466,7 @@ private lemma lintegral_clusterSizeENN_moments {φ : ℝ → ℝ} (hφ : Measura
   have hsup3 : (⨆ d : ℕ, ∫⁻ ω, clusterSizeLe d ω ^ 3 ∂P) = I3 :=
     lintegral_clusterSizeENN_pow_eq φ 3
   have hmono (k : ℕ) : Monotone fun d ↦ ∫⁻ ω, clusterSizeLe d ω ^ k ∂P := fun d₁ d₂ hd ↦
-    lintegral_mono fun ω ↦ pow_le_pow_left' (monotone_clusterSizeLe ω hd) k
+    lintegral_mono fun ω ↦ pow_le_pow_left (monotone_clusterSizeLe ω hd) k
   have ht1 : Tendsto (fun d ↦ ∫⁻ ω, clusterSizeLe d ω ∂P) atTop (𝓝 I1) := by
     have h := tendsto_atTop_iSup (show Monotone fun d ↦ ∫⁻ ω, clusterSizeLe d ω ∂P from by
       simpa only [pow_one] using hmono 1)
@@ -590,7 +590,7 @@ theorem memLp_clusterSize_three {φ : ℝ → ℝ} (hφ : Measurable φ) (hφ₀
     filter_upwards [ae_clusterSizeENN_lt_top hφ hφ₀ hφi hm] with ω hfin
     rw [clusterSize_def, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hfin.ne,
       show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast]
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
     measurable_clusterSize.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat]
   rw [lintegral_congr_ae hae, h3]

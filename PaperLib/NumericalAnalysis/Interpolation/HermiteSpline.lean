@@ -36,6 +36,12 @@ uniqueness; and cubic reproduction and quartic non-reproduction examples on `ℝ
   `HermiteSpline.eq_hermiteCubicPiece_of_isCubicVecPoly`,
   `HermiteSpline.eqOn_hermiteCubicPiece_of_isCubicVecPoly`,
   `HermiteSpline.not_isCubicVecPoly_pow_four`.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Robert M. Corless, *Optimal Solution of Linear Ordinary
+  Differential Equations by Conjugate Gradient Method*, arXiv:1805.01085 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

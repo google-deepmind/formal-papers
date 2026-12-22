@@ -8,6 +8,8 @@ import PaperLib.Algebra.Bialgebra.Subbialgebra.Basic
 import PaperLib.Algebra.Bialgebra.Subbialgebra.Hopf
 import PaperLib.FieldTheory.IsRealClosed.ArtinSchreier
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.LinearAlgebra.Dual.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
@@ -83,6 +85,8 @@ finite Galois field extensions:
   doi:10.1090/surv/260
 - L. Stefanello and S. Trappeniers, *On the connection between Hopf–Galois structures and skew
   braces*, Bull. Lond. Math. Soc. 55 (2023), 1726–1748. doi:10.1112/blms.12815
+* Marco Damele, *Classification of finite left-simple skew braces*, arXiv:2609.35542 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -102,7 +106,7 @@ section GroupHopfSubalgebras
 variable (K Γ : Type*) [Field K] [Group Γ]
 
 private noncomputable def evalDual (g : Γ) : Module.Dual K (MonoidAlgebra K Γ) :=
-  (Finsupp.lapply g).comp (MonoidAlgebra.coeffLinearEquiv K).toLinearMap
+  (FunLike.evalLinearMap K (Γ →₀ K) g).comp (MonoidAlgebra.coeffLinearEquiv K).toLinearMap
 
 omit [Group Γ] in
 private theorem evalDual_single_self (g : Γ) (c : K) :
@@ -131,7 +135,7 @@ private theorem tensorComponent_evalDual_comul (g : Γ) (x : MonoidAlgebra K Γ)
   induction x using induction_linear with
   | zero => simp
   | add u v hu hv =>
-    simp only [map_add, hu, hv, coeff_add, Finsupp.add_apply, single_add]
+    simp only [map_add, hu, hv, coeff_add, add_apply, single_add]
   | single h c =>
     rw [comul_single_eq, LinearMap.tensorComponent_tmul]
     by_cases hhg : h = g
@@ -162,18 +166,18 @@ private theorem mem_hopfSubalgebra_iff_forall_support {A : Subalgebra K (MonoidA
 
 private def subgroupOfHopfSubalgebra
     (A : {A : Subalgebra K (MonoidAlgebra K Γ) // A.IsHopfSubalgebra}) : Subgroup Γ where
-  carrier := {g : Γ | single g (1 : K) ∈ A.1}
-  one_mem' := by change single (1 : Γ) (1 : K) ∈ A.1; rw [← one_def]; exact A.1.one_mem
+  carrier := {g : Γ | single g (1 : K) ∈ A.val}
+  one_mem' := by change single (1 : Γ) (1 : K) ∈ A.val; rw [← one_def]; exact A.val.one_mem
   mul_mem' {g₁ g₂} hg₁ hg₂ := by
-    change single (g₁ * g₂) (1 : K) ∈ A.1
+    change single (g₁ * g₂) (1 : K) ∈ A.val
     rw [← mul_one (1 : K), ← single_mul_single]
-    exact A.1.mul_mem hg₁ hg₂
+    exact A.val.mul_mem hg₁ hg₂
   inv_mem' {g} hg := by
-    change single g⁻¹ (1 : K) ∈ A.1
+    change single g⁻¹ (1 : K) ∈ A.val
     have hinv : single g⁻¹ (1 : K) = HopfAlgebra.antipode K (single g (1 : K)) := by
       rw [antipode_single, HopfAlgebra.antipode_one]
     rw [hinv]
-    exact A.2.antipode_mem hg
+    exact A.property.antipode_mem hg
 
 private noncomputable def hopfSubalgebraOfSubgroup (H : Subgroup Γ) :
     {A : Subalgebra K (MonoidAlgebra K Γ) // A.IsHopfSubalgebra} :=
@@ -182,7 +186,7 @@ private noncomputable def hopfSubalgebraOfSubgroup (H : Subgroup Γ) :
       (mapDomainBialgHom K H.subtype).isHopfSubbialgebra_rangeBialg⟩
 
 private theorem mem_hopfSubalgebraOfSubgroup_iff (H : Subgroup Γ) (x : MonoidAlgebra K Γ) :
-    x ∈ (hopfSubalgebraOfSubgroup K Γ H).1 ↔ ∀ g ∈ x.coeff.support, g ∈ H := by
+    x ∈ (hopfSubalgebraOfSubgroup K Γ H).val ↔ ∀ g ∈ x.coeff.support, g ∈ H := by
   classical
   change x ∈ (mapDomainBialgHom K H.subtype).rangeBialg ↔ _
   rw [BialgHom.mem_rangeBialg]
@@ -197,10 +201,10 @@ private theorem mem_hopfSubalgebraOfSubgroup_iff (H : Subgroup Γ) (x : MonoidAl
       exact mapDomainBialgHom_single H.subtype u (y.coeff u)
     by_contra hgH
     have hzero : (mapDomainBialgHom K H.subtype y).coeff g = 0 := by
-      rw [hmap, coeff_sum, Finset.sum_apply']
+      rw [hmap, coeff_sum, sum_apply]
       refine Finset.sum_eq_zero fun u _ ↦ ?_
       rw [coeff_single]
-      exact Finsupp.single_eq_of_ne (fun hu ↦ hgH (hu ▸ u.2))
+      exact Finsupp.single_eq_of_ne (fun hu ↦ hgH (hu ▸ u.property))
     exact Finsupp.mem_support_iff.mp hg hzero
   · intro hsupp
     refine ⟨∑ g ∈ x.coeff.support,
@@ -219,10 +223,10 @@ noncomputable def hopfSubalgebraOrderIsoSubgroup :
   toFun := subgroupOfHopfSubalgebra K Γ
   invFun := hopfSubalgebraOfSubgroup K Γ
   left_inv A := Subtype.ext <| Subalgebra.ext fun x ↦ by
-    rw [mem_hopfSubalgebraOfSubgroup_iff, mem_hopfSubalgebra_iff_forall_support K Γ A.2]
+    rw [mem_hopfSubalgebraOfSubgroup_iff, mem_hopfSubalgebra_iff_forall_support K Γ A.property]
     rfl
   right_inv H := Subgroup.ext fun g ↦ by
-    change single g (1 : K) ∈ (hopfSubalgebraOfSubgroup K Γ H).1 ↔ g ∈ H
+    change single g (1 : K) ∈ (hopfSubalgebraOfSubgroup K Γ H).val ↔ g ∈ H
     rw [mem_hopfSubalgebraOfSubgroup_iff]
     constructor
     · intro hg
@@ -239,9 +243,9 @@ noncomputable def hopfSubalgebraOrderIsoSubgroup :
       exact heq ▸ hg
   map_rel_iff' {A₁ A₂} := by
     refine ⟨fun h x hx ↦ ?_, fun h g hg ↦ h hg⟩
-    rw [mem_hopfSubalgebra_iff_forall_support K Γ A₂.2]
+    rw [mem_hopfSubalgebra_iff_forall_support K Γ A₂.property]
     intro g hg
-    exact h ((mem_hopfSubalgebra_iff_forall_support K Γ A₁.2 x).mp hx g hg)
+    exact h ((mem_hopfSubalgebra_iff_forall_support K Γ A₁.property x).mp hx g hg)
 
 variable {K Γ}
 
@@ -249,13 +253,13 @@ variable {K Γ}
 @[simp, grind =]
 theorem mem_hopfSubalgebraOrderIsoSubgroup
     (A : {A : Subalgebra K (MonoidAlgebra K Γ) // A.IsHopfSubalgebra}) (g : Γ) :
-    g ∈ hopfSubalgebraOrderIsoSubgroup K Γ A ↔ single g (1 : K) ∈ A.1 :=
+    g ∈ hopfSubalgebraOrderIsoSubgroup K Γ A ↔ single g (1 : K) ∈ A.val :=
   Iff.rfl
 
 /-- Membership characterization for
 `(PaperLib.MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup K Γ).symm`. -/
 theorem mem_hopfSubalgebraOrderIsoSubgroup_symm (H : Subgroup Γ) (x : MonoidAlgebra K Γ) :
-    x ∈ ((hopfSubalgebraOrderIsoSubgroup K Γ).symm H).1 ↔ ∀ g ∈ x.coeff.support, g ∈ H :=
+    x ∈ ((hopfSubalgebraOrderIsoSubgroup K Γ).symm H).val ↔ ∀ g ∈ x.coeff.support, g ∈ H :=
   mem_hopfSubalgebraOfSubgroup_iff K Γ H x
 
 end GroupHopfSubalgebras
@@ -316,7 +320,7 @@ $\nu^{-1}(1_G) = x.\mathrm{toG}$). -/
 noncomputable def toNEquiv : GreitherPareigisSkewBrace G N ≃ N where
   toFun x := Classical.choose
     (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) x.toG (1 : G))
-  invFun ν := ofG (ν.1.symm 1)
+  invFun ν := ofG (ν.val.symm 1)
   left_inv x := by
     apply ext
     have h := (Classical.choose_spec
@@ -324,20 +328,20 @@ noncomputable def toNEquiv : GreitherPareigisSkewBrace G N ≃ N where
     exact (Equiv.symm_apply_eq _).mpr h.symm
   right_inv ν := by
     have huniq := (Classical.choose_spec
-      (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) (ν.1.symm 1) (1 : G))).2
-    exact (huniq ν (Equiv.apply_symm_apply ν.1 1)).symm
+      (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) (ν.val.symm 1) (1 : G))).2
+    exact (huniq ν (Equiv.apply_symm_apply ν.val 1)).symm
 
 @[simp, grind =]
 theorem toNEquiv_apply_toG (x : GreitherPareigisSkewBrace G N) :
-    (toNEquiv x).1 x.toG = 1 :=
+    (toNEquiv x).val x.toG = 1 :=
   (Classical.choose_spec
     (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) x.toG (1 : G))).1
 
 @[simp, grind =]
-theorem toNEquiv_symm_toG (ν : N) : (toNEquiv.symm ν).toG = ν.1.symm 1 := rfl
+theorem toNEquiv_symm_toG (ν : N) : (toNEquiv.symm ν).toG = ν.val.symm 1 := rfl
 
 theorem toNEquiv_eq_iff (x : GreitherPareigisSkewBrace G N) (ν : N) :
-    toNEquiv x = ν ↔ ν.1 x.toG = 1 :=
+    toNEquiv x = ν ↔ ν.val x.toG = 1 :=
   ⟨fun h ↦ h ▸ toNEquiv_apply_toG x, fun h ↦ by
     have huniq := (Classical.choose_spec
       (Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) x.toG (1 : G))).2
@@ -445,7 +449,7 @@ private theorem toNEquiv_mul (x y : GreitherPareigisSkewBrace G N) :
   have h1 : (Equiv.mulLeft x.toG)⁻¹ (x.toG * y.toG) = y.toG := by
     rw [Equiv.inv_mulLeft]; exact inv_mul_cancel_left x.toG y.toG
   rw [h1, toNEquiv_apply_toG]
-  change (toNEquiv x).1 (x.toG * 1) = 1
+  change (toNEquiv x).val (x.toG * 1) = 1
   rw [mul_one, toNEquiv_apply_toG]
 
 /-- Skew left brace instance on `GreitherPareigisSkewBrace G N` for every Greither–Pareigis subgroup
@@ -535,20 +539,20 @@ theorem isTrivial_iff_eq_rightRegularSubgroup :
       Equiv.Perm.IsGreitherPareigisSubgroup.existsUnique_apply (N := N) (1 : G) (π 1)
     rcases hπ with ⟨γ, rfl⟩
     have hpi_eq : (ν : Equiv.Perm G) = Equiv.Perm.rightRegularHom G γ := Equiv.ext fun σ ↦ by
-      have hσ := congrArg (fun μ : N ↦ μ.1 σ) (hconj σ ν)
+      have hσ := congrArg (fun μ : N ↦ μ.val σ) (hconj σ ν)
       simp only [Equiv.Perm.coe_mulLeftConjAut_apply, Equiv.Perm.mul_apply,
         Equiv.inv_mulLeft, Equiv.coe_mulLeft, inv_mul_cancel] at hσ
       have h1 : (ν : Equiv.Perm G) 1 = Equiv.Perm.rightRegularHom G γ 1 := hν1
       rw [Equiv.Perm.rightRegularHom_apply, one_mul] at h1
       rw [Equiv.Perm.rightRegularHom_apply, ← h1, ← hσ]
-    exact hpi_eq ▸ ν.2
+    exact hpi_eq ▸ ν.property
   · rintro rfl a
     apply Multiplicative.toAdd.injective
     refine AddEquiv.ext fun x ↦ ?_
     apply toNEquiv.injective
     have hcom : Equiv.Perm.mulLeftConjAut (Equiv.Perm.rightRegularSubgroup G) a.toG
         (toNEquiv x) = toNEquiv x := by
-      rcases (toNEquiv x).2 with ⟨γ, hγ⟩
+      rcases (toNEquiv x).property with ⟨γ, hγ⟩
       apply Subtype.ext
       rw [Equiv.Perm.coe_mulLeftConjAut_apply, ← hγ]
       ext σ
@@ -568,30 +572,30 @@ theorem mul_eq_add_rev_iff_eq_leftRegularSubgroup :
   · intro hrev
     symm
     refine Equiv.Perm.IsGreitherPareigisSubgroup.eq_of_le fun π hπ ↦ ?_
-    have hrev_inv : ∀ (μ : N) (g : G), μ.1⁻¹ g = μ.1⁻¹ 1 * g := fun μ g ↦ by
+    have hrev_inv : ∀ (μ : N) (g : G), μ.val⁻¹ g = μ.val⁻¹ 1 * g := fun μ g ↦ by
       let x : GreitherPareigisSkewBrace G N := toNEquiv.symm μ
       let b : GreitherPareigisSkewBrace G N := ofG g
       have hxb := congrArg toG (hrev x b)
-      have hx1 : x.toG = μ.1⁻¹ 1 := toNEquiv_symm_toG μ
-      have hbx : (b + x).toG = μ.1⁻¹ g := by
-        have hb1 : (toNEquiv b).1⁻¹ 1 = g :=
+      have hx1 : x.toG = μ.val⁻¹ 1 := toNEquiv_symm_toG μ
+      have hbx : (b + x).toG = μ.val⁻¹ g := by
+        have hb1 : (toNEquiv b).val⁻¹ 1 = g :=
           (Equiv.symm_apply_eq _).mpr (toNEquiv_apply_toG b).symm
-        change (toNEquiv.symm (toNEquiv b * toNEquiv (toNEquiv.symm μ))).toG = μ.1⁻¹ g
+        change (toNEquiv.symm (toNEquiv b * toNEquiv (toNEquiv.symm μ))).toG = μ.val⁻¹ g
         rw [toNEquiv.apply_symm_apply, toNEquiv_symm_toG]
-        have hcoe : ((toNEquiv b * μ : N) : Equiv.Perm G)⁻¹ = μ.1⁻¹ * (toNEquiv b).1⁻¹ := by
-          change ((toNEquiv b).1 * μ.1)⁻¹ = _
+        have hcoe : ((toNEquiv b * μ : N) : Equiv.Perm G)⁻¹ = μ.val⁻¹ * (toNEquiv b).val⁻¹ := by
+          change ((toNEquiv b).val * μ.val)⁻¹ = _
           rw [mul_inv_rev]
-        change (toNEquiv b * μ : N).1⁻¹ 1 = μ.1⁻¹ g
+        change (toNEquiv b * μ : N).val⁻¹ 1 = μ.val⁻¹ g
         rw [hcoe, Equiv.Perm.mul_apply, hb1]
       rw [toG_mul, hx1, hbx] at hxb
       exact hxb.symm
-    have hrev_formula : ∀ (μ : N) (c : G), μ.1 c = μ.1 1 * c := fun μ c ↦ by
-      have h1 := hrev_inv μ (μ.1 c)
-      change μ.1.symm (μ.1 c) = _ at h1
+    have hrev_formula : ∀ (μ : N) (c : G), μ.val c = μ.val 1 * c := fun μ c ↦ by
+      have h1 := hrev_inv μ (μ.val c)
+      change μ.val.symm (μ.val c) = _ at h1
       rw [Equiv.symm_apply_apply] at h1
-      have h2 : μ.1 1 = (μ.1⁻¹ 1)⁻¹ := by
-        have h1' := hrev_inv μ (μ.1 1)
-        change μ.1.symm (μ.1 1) = _ at h1'
+      have h2 : μ.val 1 = (μ.val⁻¹ 1)⁻¹ := by
+        have h1' := hrev_inv μ (μ.val 1)
+        change μ.val.symm (μ.val 1) = _ at h1'
         rw [Equiv.symm_apply_apply] at h1'
         exact eq_inv_of_mul_eq_one_right h1'.symm
       rw [h2]
@@ -603,18 +607,18 @@ theorem mul_eq_add_rev_iff_eq_leftRegularSubgroup :
       have h1 : (ν : Equiv.Perm G) 1 = Equiv.Perm.leftRegularHom G γ 1 := hν1
       rw [Equiv.Perm.leftRegularHom_apply, mul_one] at h1
       rw [hrev_formula ν c, h1, Equiv.Perm.leftRegularHom_apply]
-    exact hpi_eq ▸ ν.2
+    exact hpi_eq ▸ ν.property
   · rintro rfl a b
     apply toNEquiv.injective
     rw [toNEquiv_add]
     have hl : ∀ z : GreitherPareigisSkewBrace G (Equiv.Perm.leftRegularSubgroup G),
-        (toNEquiv z).1 = Equiv.Perm.leftRegularHom G z.toG⁻¹ := fun z ↦ by
-      rcases (toNEquiv z).2 with ⟨τ, hτ⟩
-      have h1 : (toNEquiv z).1 z.toG = 1 := toNEquiv_apply_toG z
+        (toNEquiv z).val = Equiv.Perm.leftRegularHom G z.toG⁻¹ := fun z ↦ by
+      rcases (toNEquiv z).property with ⟨τ, hτ⟩
+      have h1 : (toNEquiv z).val z.toG = 1 := toNEquiv_apply_toG z
       rw [← hτ, Equiv.Perm.leftRegularHom_apply] at h1
       rw [← hτ, eq_inv_of_mul_eq_one_left h1]
     apply Subtype.ext
-    change (toNEquiv (a * b)).1 = (toNEquiv b).1 * (toNEquiv a).1
+    change (toNEquiv (a * b)).val = (toNEquiv b).val * (toNEquiv a).val
     rw [hl (a * b), hl b, hl a, ← map_mul, toG_mul, mul_inv_rev]
 
 /-- Order isomorphism between left ideals of `PaperLib.HopfAlgebra.GreitherPareigisSkewBrace G N`
@@ -623,25 +627,25 @@ noncomputable def leftIdealOrderIsoInvariantSubgroup :
     {I : SkewLeftBrace.Subbrace (GreitherPareigisSkewBrace G N) // I.IsLeftIdeal} ≃o
       {M : Subgroup N // ∀ (τ : G) (ν : N), ν ∈ M → Equiv.Perm.mulLeftConjAut N τ ν ∈ M} where
   toFun I :=
-    ⟨I.1.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom, fun τ ν hν ↦ by
+    ⟨I.val.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom, fun τ ν hν ↦ by
       rcases Subgroup.mem_map.mp hν with ⟨x, hx, rfl⟩
       refine Subgroup.mem_map.mpr
         ⟨Multiplicative.ofAdd (SkewLeftBrace.lambdaFun (ofG τ) x.toAdd),
-          I.2 (ofG τ) x.toAdd hx, ?_⟩
+          I.property (ofG τ) x.toAdd hx, ?_⟩
       change toAddGroupMulEquiv G N (Multiplicative.ofAdd (SkewLeftBrace.lambdaFun (ofG τ) x.toAdd))
         = Equiv.Perm.mulLeftConjAut N τ (toAddGroupMulEquiv G N x)
       rw [toAddGroupMulEquiv_lambdaFun]; rfl⟩
   invFun M :=
     ⟨SkewLeftBrace.Subbrace.ofLambdaInvariant
-        (AddSubgroup.toSubgroup.symm (M.1.comap (toAddGroupMulEquiv G N).toMonoidHom))
+        (AddSubgroup.toSubgroup.symm (M.val.comap (toAddGroupMulEquiv G N).toMonoidHom))
         fun a x hx ↦ by
-          change toAddGroupMulEquiv G N (Multiplicative.ofAdd (SkewLeftBrace.lambdaFun a x)) ∈ M.1
+          change toAddGroupMulEquiv G N (Multiplicative.ofAdd (SkewLeftBrace.lambdaFun a x)) ∈ M.val
           rw [toAddGroupMulEquiv_lambdaFun]
-          exact M.2 a.toG _ hx,
+          exact M.property a.toG _ hx,
       SkewLeftBrace.Subbrace.isLeftIdeal_ofLambdaInvariant _ _⟩
   left_inv I := Subtype.ext <| SkewLeftBrace.Subbrace.ext fun x ↦ by
     change (toAddGroupMulEquiv G N (Multiplicative.ofAdd x)) ∈
-        I.1.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ↔ x ∈ I.1
+        I.val.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ↔ x ∈ I.val
     rw [Subgroup.mem_map]
     exact ⟨by
       rintro ⟨y, hy, hyx⟩
@@ -651,14 +655,14 @@ noncomputable def leftIdealOrderIsoInvariantSubgroup :
       fun hx ↦ ⟨Multiplicative.ofAdd x, hx, rfl⟩⟩
   right_inv M := Subtype.ext <| Subgroup.ext fun ν ↦ by
     change ν ∈ (AddSubgroup.toSubgroup (AddSubgroup.toSubgroup.symm
-        (M.1.comap (toAddGroupMulEquiv G N).toMonoidHom))).map
-        (toAddGroupMulEquiv G N).toMonoidHom ↔ ν ∈ M.1
+        (M.val.comap (toAddGroupMulEquiv G N).toMonoidHom))).map
+        (toAddGroupMulEquiv G N).toMonoidHom ↔ ν ∈ M.val
     rw [AddSubgroup.toSubgroup.apply_symm_apply, Subgroup.mem_map]
     exact ⟨by rintro ⟨y, hy, rfl⟩; exact hy,
       fun hν ↦ ⟨(toAddGroupMulEquiv G N).symm ν, by simpa using hν, by simp⟩⟩
   map_rel_iff' {I₁ I₂} := by
-    change I₁.1.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ≤
-        I₂.1.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ↔ I₁.1 ≤ I₂.1
+    change I₁.val.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ≤
+        I₂.val.toAddSubgroup.toSubgroup.map (toAddGroupMulEquiv G N).toMonoidHom ↔ I₁.val ≤ I₂.val
     refine ⟨fun h x hx ↦ ?_, fun h _ hx_map ↦ by
       rcases Subgroup.mem_map.mp hx_map with ⟨x, hx, rfl⟩
       exact Subgroup.mem_map.mpr ⟨x, h hx, rfl⟩⟩
@@ -684,79 +688,74 @@ variable (K L H : Type*) [Field K] [Field L] [Algebra K L] [Ring H] [HopfAlgebra
 private noncomputable def baseChangeHopfSubalgebra
     (A : {A : Subalgebra K H // A.IsHopfSubalgebra}) :
     {W : Subalgebra L (L ⊗[K] H) // W.IsHopfSubalgebra} :=
-  let _ : HopfAlgebra K A.1 := A.2.hopfAlgebra
-  let f : L ⊗[K] A.1 →ₐc[L] L ⊗[K] H :=
-    Bialgebra.TensorProduct.map (BialgHom.id L L) A.2.valBialgHom
+  let _ : HopfAlgebra K A.val := A.property.hopfAlgebra
+  let f : L ⊗[K] A.val →ₐc[L] L ⊗[K] H :=
+    Bialgebra.TensorProduct.map (BialgHom.id L L) A.property.valBialgHom
   ⟨f.rangeBialg.toSubalgebra,
     (TauCeti.Subbialgebra.isHopfSubbialgebra_iff_isHopfSubalgebra f.rangeBialg).mp
       f.isHopfSubbialgebra_rangeBialg⟩
 
 private theorem baseChangeHopfSubalgebra_toSubmodule
     (A : {A : Subalgebra K H // A.IsHopfSubalgebra}) :
-    (baseChangeHopfSubalgebra K L H A).1.toSubmodule = A.1.toSubmodule.baseChange L := by
-  let _ : HopfAlgebra K A.1 := A.2.hopfAlgebra
-  let f : L ⊗[K] A.1 →ₐc[L] L ⊗[K] H :=
-    Bialgebra.TensorProduct.map (BialgHom.id L L) A.2.valBialgHom
-  have hlin : f.toLinearMap = A.1.toSubmodule.subtype.baseChange L := by
+    (baseChangeHopfSubalgebra K L H A).val.toSubmodule = A.val.toSubmodule.baseChange L := by
+  let _ : HopfAlgebra K A.val := A.property.hopfAlgebra
+  let f : L ⊗[K] A.val →ₐc[L] L ⊗[K] H :=
+    Bialgebra.TensorProduct.map (BialgHom.id L L) A.property.valBialgHom
+  have hlin : f.toLinearMap = A.val.toSubmodule.subtype.baseChange L := by
     refine LinearMap.restrictScalars_injective K ?_
     refine TensorProduct.ext' fun c a ↦ ?_
-    change f (c ⊗ₜ[K] a) = (A.1.toSubmodule.subtype.baseChange L) (c ⊗ₜ[K] a)
+    change f (c ⊗ₜ[K] a) = (A.val.toSubmodule.subtype.baseChange L) (c ⊗ₜ[K] a)
     rw [Bialgebra.TensorProduct.map_tmul, LinearMap.baseChange_tmul]
     rfl
   change Subalgebra.toSubmodule f.rangeBialg.toSubalgebra = _
   rw [BialgHom.toSubalgebra_rangeBialg]
   change LinearMap.range f.toLinearMap = _
-  rw [hlin, ← LinearMap.baseChange_range, Submodule.range_subtype]
+  rw [hlin, LinearMap.range_baseChange, Submodule.range_subtype]
 
 private theorem baseChangeHopfSubalgebra_galois_stable
     (A : {A : Subalgebra K H // A.IsHopfSubalgebra}) (τ : L ≃ₐ[K] L) {z : L ⊗[K] H}
-    (hz : z ∈ (baseChangeHopfSubalgebra K L H A).1) :
-    TensorProduct.map τ.toLinearMap LinearMap.id z ∈ (baseChangeHopfSubalgebra K L H A).1 := by
-  change z ∈ (baseChangeHopfSubalgebra K L H A).1.toSubmodule at hz
+    (hz : z ∈ (baseChangeHopfSubalgebra K L H A).val) :
+    TensorProduct.map τ.toLinearMap LinearMap.id z ∈ (baseChangeHopfSubalgebra K L H A).val := by
+  change z ∈ (baseChangeHopfSubalgebra K L H A).val.toSubmodule at hz
   change TensorProduct.map τ.toLinearMap LinearMap.id z ∈
-    (baseChangeHopfSubalgebra K L H A).1.toSubmodule
+    (baseChangeHopfSubalgebra K L H A).val.toSubmodule
   rw [baseChangeHopfSubalgebra_toSubmodule] at hz ⊢
-  exact A.1.toSubmodule.map_mem_baseChange τ.toLinearMap hz
+  simpa only [Submodule.map_id] using
+    A.val.toSubmodule.map_mem_baseChange τ.toLinearMap LinearMap.id hz
 
 private theorem tensorComponent_baseChangeDual (f : Module.Dual K H) (x : H) :
-    LinearMap.tensorComponent
-        ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (f.baseChange L))
+    LinearMap.tensorComponent (f.baseChange L)
         (Coalgebra.comul (R := L) ((1 : L) ⊗ₜ[K] x)) =
       (1 : L) ⊗ₜ[K] LinearMap.tensorComponent f (Coalgebra.comul (R := K) x) := by
   have h1 : ∀ (t : H ⊗[K] H),
-      LinearMap.tensorComponent
-          ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (f.baseChange L))
+      LinearMap.tensorComponent (f.baseChange L)
           (TensorProduct.AlgebraTensorModule.distribBaseChange K L H H (1 ⊗ₜ[K] t)) =
         (1 : L) ⊗ₜ[K] LinearMap.tensorComponent f t := fun t ↦ by
     induction t using TensorProduct.inductionOn with
     | tmul h₁ h₂ =>
       rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        LinearMap.tensorComponent_tmul, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-        LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.rid_tmul,
+        LinearMap.tensorComponent_tmul, Module.Dual.baseChange_apply_tmul,
         TensorProduct.smul_tmul', smul_assoc, one_smul, TensorProduct.smul_tmul,
         LinearMap.tensorComponent_tmul]
     | add t₁ t₂ ht₁ ht₂ => simp only [TensorProduct.tmul_add, map_add, ht₁, ht₂]
   rw [TauCeti.Coalgebra.baseChange_comul_tmul, h1]
 
 private theorem tensorComponent_comm_baseChangeDual (g : Module.Dual K H) (x : H) :
-    LinearMap.tensorComponent
-        ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (g.baseChange L))
+    LinearMap.tensorComponent (g.baseChange L)
         (TensorProduct.comm L (L ⊗[K] H) (L ⊗[K] H)
           (Coalgebra.comul (R := L) ((1 : L) ⊗ₜ[K] x))) =
       (1 : L) ⊗ₜ[K] LinearMap.tensorComponent g (TensorProduct.comm K H H
         (Coalgebra.comul (R := K) x)) := by
   have h1 : ∀ (t : H ⊗[K] H),
-      LinearMap.tensorComponent
-          ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (g.baseChange L))
+      LinearMap.tensorComponent (g.baseChange L)
           (TensorProduct.comm L (L ⊗[K] H) (L ⊗[K] H)
             (TensorProduct.AlgebraTensorModule.distribBaseChange K L H H (1 ⊗ₜ[K] t))) =
         (1 : L) ⊗ₜ[K] LinearMap.tensorComponent g (TensorProduct.comm K H H t) := fun t ↦ by
     induction t using TensorProduct.inductionOn with
     | tmul h₁ h₂ =>
       rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul, LinearMap.comp_apply,
-        LinearMap.baseChange_tmul, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply,
-        Algebra.TensorProduct.rid_tmul, TensorProduct.smul_tmul', smul_assoc, one_smul,
+        TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul,
+        Module.Dual.baseChange_apply_tmul, TensorProduct.smul_tmul', smul_assoc, one_smul,
         TensorProduct.smul_tmul, TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul]
     | add t₁ t₂ ht₁ ht₂ => simp only [TensorProduct.tmul_add, map_add, ht₁, ht₂]
   rw [TauCeti.Coalgebra.baseChange_comul_tmul, h1]
@@ -764,29 +763,27 @@ private theorem tensorComponent_comm_baseChangeDual (g : Module.Dual K H) (x : H
 private def descendHopfSubalgebra (W : {W : Subalgebra L (L ⊗[K] H) // W.IsHopfSubalgebra}) :
     {A : Subalgebra K H // A.IsHopfSubalgebra} :=
   let incl : H →ₐ[K] L ⊗[K] H := Algebra.TensorProduct.includeRight
-  let A : Subalgebra K H := (W.1.restrictScalars K).comap incl
+  let A : Subalgebra K H := (W.val.restrictScalars K).comap incl
   ⟨A, {
     comul_mem := fun {x} hx ↦ by
-      have hxW : (1 : L) ⊗ₜ[K] x ∈ W.1 := by
+      have hxW : (1 : L) ⊗ₜ[K] x ∈ W.val := by
         simpa [A, incl] using hx
       have hcom := (Submodule.mem_range_mapIncl_iff_forall_dual
-        W.1.toSubmodule W.1.toSubmodule _).mp (W.2.comul_mem hxW)
+        W.val.toSubmodule W.val.toSubmodule _).mp (W.property.comul_mem hxW)
       refine (Submodule.mem_range_mapIncl_iff_forall_dual
         A.toSubmodule A.toSubmodule _).mpr ⟨fun f ↦ ?_, fun g ↦ ?_⟩
-      · have hmem := hcom.1
-          ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (f.baseChange L))
+      · have hmem := hcom.1 (f.baseChange L)
         rw [tensorComponent_baseChangeDual] at hmem
         exact hmem
-      · have hmem := hcom.2
-          ((Algebra.TensorProduct.rid K L L).toLinearEquiv.toLinearMap.comp (g.baseChange L))
+      · have hmem := hcom.2 (g.baseChange L)
         rw [tensorComponent_comm_baseChangeDual] at hmem
         exact hmem
     antipode_mem := fun {x} hx ↦ by
-      have hxW : (1 : L) ⊗ₜ[K] x ∈ W.1 := by
+      have hxW : (1 : L) ⊗ₜ[K] x ∈ W.val := by
         simpa [A, incl] using hx
-      have hant := W.2.antipode_mem hxW
+      have hant := W.property.antipode_mem hxW
       rw [Subalgebra.mem_comap, Subalgebra.mem_restrictScalars]
-      change (1 : L) ⊗ₜ[K] HopfAlgebra.antipode K x ∈ W.1
+      change (1 : L) ⊗ₜ[K] HopfAlgebra.antipode K x ∈ W.val
       have heq : HopfAlgebra.antipode L ((1 : L) ⊗ₜ[K] x) =
           (1 : L) ⊗ₜ[K] HopfAlgebra.antipode K x := by
         rw [TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,
@@ -795,8 +792,8 @@ private def descendHopfSubalgebra (W : {W : Subalgebra L (L ⊗[K] H) // W.IsHop
 
 private lemma descendHopfSubalgebra_toSubmodule
     (W : {W : Subalgebra L (L ⊗[K] H) // W.IsHopfSubalgebra}) :
-    (descendHopfSubalgebra K L H W).1.toSubmodule =
-      (W.1.toSubmodule.restrictScalars K).comap (TensorProduct.mk K L H 1) :=
+    (descendHopfSubalgebra K L H W).val.toSubmodule =
+      (W.val.toSubmodule.restrictScalars K).comap (TensorProduct.mk K L H 1) :=
   Submodule.ext fun _ ↦ Iff.rfl
 
 private lemma descendHopfSubalgebra_mono
@@ -815,14 +812,14 @@ private lemma descendHopfSubalgebra_baseChangeHopfSubalgebra
     (A : {A : Subalgebra K H // A.IsHopfSubalgebra}) :
     descendHopfSubalgebra K L H (baseChangeHopfSubalgebra K L H A) = A := by
   let A' := descendHopfSubalgebra K L H (baseChangeHopfSubalgebra K L H A)
-  let W := (baseChangeHopfSubalgebra K L H A).1.toSubmodule
+  let W := (baseChangeHopfSubalgebra K L H A).val.toSubmodule
   have huniq := (Submodule.existsUnique_baseChange_eq_iff_forall_map_mem W).mpr
     fun τ _ hz ↦ baseChangeHopfSubalgebra_galois_stable K L H A τ hz
-  have hA' : A'.1.toSubmodule.baseChange L = W := by
+  have hA' : A'.val.toSubmodule.baseChange L = W := by
     rw [descendHopfSubalgebra_toSubmodule]
     exact Submodule.baseChange_comap_eq_of_forall_map_mem W fun τ _ hz ↦
       baseChangeHopfSubalgebra_galois_stable K L H A τ hz
-  have hA : A.1.toSubmodule.baseChange L = W :=
+  have hA : A.val.toSubmodule.baseChange L = W :=
     (baseChangeHopfSubalgebra_toSubmodule K L H A).symm
   exact Subtype.ext <| Subalgebra.ext fun x ↦
     SetLike.ext_iff.mp (huniq.unique hA' hA) x
@@ -845,7 +842,7 @@ private theorem baseChangeGreitherPareigisBialgEquiv_map_smul (τ : L ≃ₐ[K] 
   induction hz_span using Submodule.span_induction with
   | mem _ h =>
     rcases h with ⟨g, rfl⟩
-    have hsm : TensorProduct.map τ.toLinearMap LinearMap.id g.1 = (τ • g).1 := by
+    have hsm : TensorProduct.map τ.toLinearMap LinearMap.id g.val = (τ • g).val := by
       rw [TauCeti.ScalarAut.val_smul, TauCeti.ScalarAut.smul_def]; rfl
     rw [hsm, baseChangeGreitherPareigisBialgEquiv_groupLike,
       baseChangeGreitherPareigisBialgEquiv_groupLike,
@@ -879,7 +876,7 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
     ⟨M, fun τ ν hν ↦ by
       rw [MonoidAlgebra.mem_hopfSubalgebraOrderIsoSubgroup] at hν ⊢
       change MonoidAlgebra.single ν (1 : L) ∈
-          (baseChangeHopfSubalgebra K L H A).1.map e.toAlgEquiv.toAlgHom at hν
+          (baseChangeHopfSubalgebra K L H A).val.map e.toAlgEquiv.toAlgHom at hν
       rcases hν with ⟨z, hz, hze⟩
       have hact : e (TensorProduct.map τ.toLinearMap LinearMap.id z) =
           MonoidAlgebra.single (Equiv.Perm.mulLeftConjAut N τ ν) (1 : L) := by
@@ -889,17 +886,17 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
       exact ⟨TensorProduct.map τ.toLinearMap LinearMap.id z,
         baseChangeHopfSubalgebra_galois_stable K L H A τ hz, hact⟩⟩
   let invFun : invSub → {A : Subalgebra K H // A.IsHopfSubalgebra} := fun M ↦
-    let V := (MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1
+    let V := (MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val
     descendHopfSubalgebra K L H ((BialgEquiv.hopfSubalgebraOrderIso e).symm V)
   have hV_stable : ∀ (M : invSub) (τ : L ≃ₐ[K] L) (z : L ⊗[K] H),
       z ∈ ((BialgEquiv.hopfSubalgebraOrderIso e).symm
-        ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1)).1 →
+        ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val)).val →
       TensorProduct.map τ.toLinearMap LinearMap.id z ∈
         ((BialgEquiv.hopfSubalgebraOrderIso e).symm
-          ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1)).1 := by
+          ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val)).val := by
     intro M τ z hz
     rcases hz with ⟨w, hw, rfl⟩
-    change w ∈ ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1).1 at hw
+    change w ∈ ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val).val at hw
     rw [MonoidAlgebra.mem_hopfSubalgebraOrderIsoSubgroup_symm] at hw
     have heq : TensorProduct.map τ.toLinearMap LinearMap.id (e.symm.toAlgEquiv w) =
         e.symm.toAlgEquiv (greitherPareigisGroupAlgAction K L N τ w) := by
@@ -916,7 +913,7 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
     refine Subalgebra.sum_mem _ fun μ hμ ↦ ?_
     rw [greitherPareigisGroupAlgAction_single]
     change MonoidAlgebra.single (Equiv.Perm.mulLeftConjAut N τ μ) (τ (w.coeff μ)) ∈
-      ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1).1
+      ((MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val).val
     rw [MonoidAlgebra.mem_hopfSubalgebraOrderIsoSubgroup_symm]
     intro g hg
     rw [MonoidAlgebra.coeff_single] at hg
@@ -924,7 +921,7 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
       have hmem := Finsupp.mem_support_iff.mp hg
       by_contra hne
       exact hmem (Finsupp.single_eq_of_ne hne)
-    exact hg_eq ▸ M.2 τ μ (hw μ hμ)
+    exact hg_eq ▸ M.property τ μ (hw μ hμ)
   refine
     { toFun := toFun
       invFun := invFun
@@ -934,19 +931,19 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
         exact descendHopfSubalgebra_baseChangeHopfSubalgebra K L H A
       right_inv := fun M ↦ by
         dsimp only [toFun, invFun]
-        let V := (MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.1
+        let V := (MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N).symm M.val
         let W := (BialgEquiv.hopfSubalgebraOrderIso e).symm V
         let A := descendHopfSubalgebra K L H W
         have hW : baseChangeHopfSubalgebra K L H A = W := by
           apply Subtype.ext
           apply Subalgebra.ext
           intro z
-          change z ∈ (baseChangeHopfSubalgebra K L H A).1.toSubmodule ↔ z ∈ W.1.toSubmodule
+          change z ∈ (baseChangeHopfSubalgebra K L H A).val.toSubmodule ↔ z ∈ W.val.toSubmodule
           rw [baseChangeHopfSubalgebra_toSubmodule, descendHopfSubalgebra_toSubmodule]
-          rw [Submodule.baseChange_comap_eq_of_forall_map_mem W.1.toSubmodule (hV_stable M)]
+          rw [Submodule.baseChange_comap_eq_of_forall_map_mem W.val.toSubmodule (hV_stable M)]
         apply Subtype.ext
         change MonoidAlgebra.hopfSubalgebraOrderIsoSubgroup L N
-            (BialgEquiv.hopfSubalgebraOrderIso e (baseChangeHopfSubalgebra K L H A)) = M.1
+            (BialgEquiv.hopfSubalgebraOrderIso e (baseChangeHopfSubalgebra K L H A)) = M.val
         rw [hW, OrderIso.apply_symm_apply, OrderIso.apply_symm_apply]
       map_rel_iff' := fun {A₁ A₂} ↦ by
         dsimp only [toFun]
@@ -961,8 +958,8 @@ noncomputable def hopfSubalgebraOrderIsoInvariantSubgroup :
           rwa [descendHopfSubalgebra_baseChangeHopfSubalgebra,
             descendHopfSubalgebra_baseChangeHopfSubalgebra] at hd
         · intro h z hz
-          change z ∈ (baseChangeHopfSubalgebra K L H A₁).1.toSubmodule at hz
-          change z ∈ (baseChangeHopfSubalgebra K L H A₂).1.toSubmodule
+          change z ∈ (baseChangeHopfSubalgebra K L H A₁).val.toSubmodule at hz
+          change z ∈ (baseChangeHopfSubalgebra K L H A₂).val.toSubmodule
           rw [baseChangeHopfSubalgebra_toSubmodule] at hz ⊢
           exact Submodule.baseChange_mono L h hz }
 
@@ -1007,29 +1004,29 @@ theorem isMinimalFieldHopfGalois_iff_leftSimple :
   have htop_ideal : (⊤ : SkewLeftBrace.Subbrace B).IsLeftIdeal := fun _ _ _ ↦ trivial
   let e := hopfSubalgebraOrderIsoLeftIdeal K L H
   have hA_bot_iff : ∀ A : {A : Subalgebra K H // A.IsHopfSubalgebra},
-      A.1 = ⊥ ↔ ∀ C : {C : Subalgebra K H // C.IsHopfSubalgebra}, A ≤ C := fun A ↦
+      A.val = ⊥ ↔ ∀ C : {C : Subalgebra K H // C.IsHopfSubalgebra}, A ≤ C := fun A ↦
     ⟨fun h C _ hx ↦ by
         rw [h] at hx
         obtain ⟨c, rfl⟩ := Algebra.mem_bot.mp hx
-        exact C.1.algebraMap_mem c,
+        exact C.val.algebraMap_mem c,
       fun h ↦ le_antisymm (h ⟨⊥, Subalgebra.isHopfSubalgebra_bot⟩) bot_le⟩
   have hI_bot_iff : ∀ I : {I : SkewLeftBrace.Subbrace B // I.IsLeftIdeal},
-      I.1 = ⊥ ↔ ∀ J : {J : SkewLeftBrace.Subbrace B // J.IsLeftIdeal}, I ≤ J := fun I ↦
-    ⟨fun h J ↦ show I.1 ≤ J.1 from h ▸ bot_le,
+      I.val = ⊥ ↔ ∀ J : {J : SkewLeftBrace.Subbrace B // J.IsLeftIdeal}, I ≤ J := fun I ↦
+    ⟨fun h J ↦ show I.val ≤ J.val from h ▸ bot_le,
       fun h ↦ le_antisymm (h ⟨⊥, hbot_ideal⟩) bot_le⟩
   have hA_top_iff : ∀ A : {A : Subalgebra K H // A.IsHopfSubalgebra},
-      A.1 = ⊤ ↔ ∀ C : {C : Subalgebra K H // C.IsHopfSubalgebra}, C ≤ A := fun A ↦
-    ⟨fun h C ↦ show C.1 ≤ A.1 from h ▸ le_top,
+      A.val = ⊤ ↔ ∀ C : {C : Subalgebra K H // C.IsHopfSubalgebra}, C ≤ A := fun A ↦
+    ⟨fun h C ↦ show C.val ≤ A.val from h ▸ le_top,
       fun h ↦ le_antisymm le_top (h ⟨⊤, Subalgebra.isHopfSubalgebra_top⟩)⟩
   have hI_top_iff : ∀ I : {I : SkewLeftBrace.Subbrace B // I.IsLeftIdeal},
-      I.1 = ⊤ ↔ ∀ J : {J : SkewLeftBrace.Subbrace B // J.IsLeftIdeal}, J ≤ I := fun I ↦
-    ⟨fun h J ↦ show J.1 ≤ I.1 from h ▸ le_top,
+      I.val = ⊤ ↔ ∀ J : {J : SkewLeftBrace.Subbrace B // J.IsLeftIdeal}, J ≤ I := fun I ↦
+    ⟨fun h J ↦ show J.val ≤ I.val from h ▸ le_top,
       fun h ↦ le_antisymm le_top (h ⟨⊤, htop_ideal⟩)⟩
   rw [isMinimalFieldHopfGalois_iff, hnt_iff]
   refine ⟨fun ⟨_, hnt, hmin⟩ ↦ ⟨hnt, fun I hI ↦ ?_⟩,
     fun ⟨hnt, hmin⟩ ↦ ⟨inferInstance, hnt, fun A hA ↦ ?_⟩⟩
   · let A := e.symm ⟨I, hI⟩
-    rcases hmin A.1 A.2 with hbot | htop
+    rcases hmin A.val A.property with hbot | htop
     · left
       rw [hI_bot_iff ⟨I, hI⟩]
       intro J
@@ -1039,7 +1036,7 @@ theorem isMinimalFieldHopfGalois_iff_leftSimple :
       intro J
       exact e.symm.le_iff_le.mp ((hA_top_iff A).mp htop (e.symm J))
   · let I := e ⟨A, hA⟩
-    rcases hmin I.1 I.2 with hbot | htop
+    rcases hmin I.val I.property with hbot | htop
     · left
       rw [hA_bot_iff ⟨A, hA⟩]
       intro C

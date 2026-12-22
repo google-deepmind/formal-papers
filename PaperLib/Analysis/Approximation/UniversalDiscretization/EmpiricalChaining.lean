@@ -305,7 +305,7 @@ private lemma discrete_iid_tail_le {α : Type*} [Fintype α] (p : α → ℝ) (y
         ≤ (Real.exp (t ^ 2 * B ^ 2 / 2)) ^ r :=
           pow_le_pow_left₀ (Finset.sum_nonneg fun a _ ↦ mul_nonneg (hp0 a) (Real.exp_pos _).le)
             (discrete_mgf_le p y hB hp0 hp1 hmean hbdd t) r
-      _ = Real.exp ((r : ℝ) * (t ^ 2 * B ^ 2 / 2)) := (Real.exp_nat_mul _ r).symm
+      _ = Real.exp ((r : ℝ) * (t ^ 2 * B ^ 2 / 2)) := (Real.exp_natCast_mul r _).symm
   have hdiv : ∑ ω ∈ Finset.univ.filter (fun ω : Fin r → α ↦ s < ∑ k : Fin r, y (ω k)),
       (∏ k : Fin r, p (ω k)) ≤ Real.exp ((r : ℝ) * (t ^ 2 * B ^ 2 / 2) - t * s) := by
     rw [Real.exp_sub, le_div_iff₀' (Real.exp_pos _)]
@@ -1014,7 +1014,7 @@ theorem rademacher_max_lq_le {α : Type*} {m : ℕ} (hm : 1 ≤ m) {q σ : ℝ}
       rw [inv_mul_cancel₀ (Real.exp_pos (1 / 2 : ℝ)).ne'] at hmul; linarith
     calc
       Real.exp (3 / 2 : ℝ) = (Real.exp (1 / 2 : ℝ)) ^ 3 := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
       _ ≤ 2 ^ 3 := pow_le_pow_left₀ (Real.exp_pos _).le hexp_half 3
       _ = 8 := by norm_num
   have hsqrt_r : Real.sqrt r ≤ Real.sqrt (Real.log (2 * (S.card : ℝ))) + Real.sqrt q := by

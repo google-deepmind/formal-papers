@@ -75,6 +75,8 @@ with locally compact (locally) strongly sober spaces.
   DOI: `10.1016/j.entcs.2004.10.001`.
 - Jimmie Lawson, *Stably compact spaces*, Mathematical Structures in Computer Science **21**
   (2011), no. 1, 125–169, DOI: `10.1017/s0960129510000319`.
+* Jean Goubault-Larrecq, *A Few Projective Classes of (Non-Hausdorff) Topological Spaces*,
+  arXiv:2404.18614 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,10 +200,10 @@ theorem weaklyHausdorffSpace_tfae :
       have hxy : ∀ y : Q₂,
           ∃ Uxy Vxy : Set X, IsOpen Uxy ∧ IsOpen Vxy ∧ (x : X) ∈ Uxy ∧ (y : X) ∈ Vxy ∧
             Uxy ∩ Vxy ⊆ W := fun y ↦
-        hpt x.1 y.1 hW
+        hpt x.val y.val hW
           ((inter_subset_inter
-            (nhdsKer_singleton_subset_of_isCompactSaturated hQ₁ x.2)
-            (nhdsKer_singleton_subset_of_isCompactSaturated hQ₂ y.2)).trans hsub)
+            (nhdsKer_singleton_subset_of_isCompactSaturated hQ₁ x.property)
+            (nhdsKer_singleton_subset_of_isCompactSaturated hQ₂ y.property)).trans hsub)
       choose Uxy Vxy hUxy_o hVxy_o hxUxy hyVxy hUVxy using hxy
       obtain ⟨F, hFcov⟩ := hQ₂.isCompact.elim_finite_subcover Vxy hVxy_o
         (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, hyVxy ⟨z, hz⟩⟩)
@@ -534,7 +536,7 @@ theorem locallyStronglySoberSpace_iff_sober_coherent_weaklyHausdorff :
     have hmiss : ∀ z : Q, ∃ Wz : Set X, IsOpen Wz ∧ (z : X) ∈ Wz ∧ Wz ∉ 𝒰 := by
       intro z
       have hnotlim : ¬ ((𝒰 : Filter X) ≤ 𝓝 (z : X)) :=
-        fun hzlim ↦ hdisj ⟨z.1, hzlim, hQU z.2⟩
+        fun hzlim ↦ hdisj ⟨z.val, hzlim, hQU z.property⟩
       rw [(nhds_basis_opens (z : X)).ge_iff] at hnotlim
       push Not at hnotlim
       obtain ⟨Wz, ⟨hzWz, hWzo⟩, hWz_not⟩ := hnotlim

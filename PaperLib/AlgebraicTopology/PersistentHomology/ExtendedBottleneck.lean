@@ -78,6 +78,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   & Computational Geometry **37** (2007), 103–120 (online 2006), doi:10.1007/s00454-006-1276-5.
 - H. Edelsbrunner and J. Harer, *Computational Topology: An Introduction*, American Mathematical
   Society, Providence, RI, 2010, ISBN 978-0-8218-4925-5.
+* Donald Woukeng, *Persistent homology of Morse decomposition in Markov chains based on
+  combinatorial multivector fields*, arXiv:2503.22308 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -15,13 +15,13 @@ import Mathlib.Topology.MetricSpace.Equicontinuity
 
 For a finite-dimensional real inner product space `E` of dimension `n = Module.finrank ℝ E` and
 fractional order `s ∈ (0, 1)`, this module establishes global spatial `C^s` regularity and uniform
-spatial equicontinuity for bounded functions `u : E × ℝ → ℝ` belonging to
+spatial equicontinuity for bounded functions `u: E × ℝ → ℝ` belonging to
 `ParabolicHolder.IsLocalParabolicHolder α Set.univ` (`s < α`) whose fractional heat master
 operator `FractionalHeat.masterOperator s u` is globally bounded on `E × ℝ`, under standard Lean
 axioms:
 
 1. **Smooth compactly supported master-operator bounds**:
-   every smooth compactly supported space-time function `η : E × ℝ → ℝ` has globally bounded
+   every smooth compactly supported space-time function `η: E × ℝ → ℝ` has globally bounded
    `masterOperator s η` via parabolic rescaling into the unit cylinder and the quantitative
    `C^{2, 1}` cutoff bound.
 2. **Global spatial `C^s` regularity via reflection–synchronous coupling**:
@@ -31,7 +31,7 @@ axioms:
    its complement yields a uniform constant `L ≥ 0` (depending only on `E`, `s`, `Mu`, `MF`) such
    that `|u (x, t) - u (y, t)| ≤ L * ‖x - y‖ ^ s` for all `x, y ∈ E` and `t ∈ ℝ`.
 3. **Uniform spatial equicontinuity**:
-   deduction of `UniformEquicontinuous (fun (p : E × ℝ) (z : E) ↦ u (z + p.1, p.2))` across all
+   deduction of `UniformEquicontinuous (fun (p: E × ℝ) (z: E) ↦ u (z + p.1, p.2))` across all
    space-time translates.
 4. **Base-case non-vacuity and hypothesis sharpness**:
    unconditional spatial `C^s` bounds on constants and non-constant `C_c^∞(E × ℝ)` cutoffs, paired
@@ -58,21 +58,26 @@ axioms:
   L. Caffarelli & L. Silvestre, in *Advances in Analysis: The Legacy of Elias M. Stein*,
   Princeton Mathematical Series, vol. 50, Princeton University Press, Princeton, NJ, 2014,
   63--83; P. R. Stinga & J. L. Torrea, *SIAM J. Math. Anal.* 49 (2017), 3893--3924.
-* `\label{prop:frac-heat-reg-ccinfty-bdd}`:
+*
   `FractionalHeat.exists_bdd_masterOperator_of_contDiff_hasCompactSupport`.
-* `\label{thm:frac-heat-reg-spatial-holder}`:
+*
   `FractionalHeat.exists_uniform_spatial_holder_of_bdd_masterOperator`,
   `FractionalHeat.exists_spatial_holder_of_bdd_masterOperator`.
-* `\label{cor:frac-heat-reg-equicontinuous}`:
+*
   `FractionalHeat.uniformEquicontinuous_of_bdd_masterOperator`.
-* `\label{prop:frac-heat-reg-base-witnesses}`:
+*
   `FractionalHeat.spatial_holder_const`,
   `FractionalHeat.exists_spatial_holder_of_contDiff_hasCompactSupport`,
   `FractionalHeat.exists_nonconst_bdd_masterOperator_spatial_holder`.
-* `\label{prop:frac-heat-reg-sharpness}`:
+*
   `FractionalHeat.isLocalParabolicHolder_sin_one_add_sq_mul`,
   `FractionalHeat.not_exists_spatial_holder_of_unbdd_time`,
   `FractionalHeat.not_bdd_masterOperator_sin_one_add_sq_mul`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

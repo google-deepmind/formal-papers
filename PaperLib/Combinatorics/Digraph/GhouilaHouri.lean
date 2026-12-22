@@ -417,33 +417,34 @@ private lemma not_no_cycleBypass {V : Type*} [Fintype V] {D : Digraph V}
       by_contra hne; obtain ⟨B, hB⟩ := exists_bypass_of_paths_ne huC hvC hne hP hPt hQ hQd
       exact hnobypass u v B hB
     exact ⟨u, huC, ⟨P, hP, hPt⟩, ⟨Q, hQ, hQd⟩⟩
-  let att : {y : V // y ∉ C} → V := fun y ↦ (hattach y.1 y.2).choose
-  have hatt_mem : ∀ y : {y : V // y ∉ C}, att y ∈ C := fun y ↦ (hattach y.1 y.2).choose_spec.1
-  have hatt_in : ∀ (y : {y : V // y ∉ C}) {u : V}, u ∈ C → D.Adj u y.1 → u = att y :=
+  let att : {y : V // y ∉ C} → V := fun y ↦ (hattach y.val y.property).choose
+  have hatt_mem : ∀ y : {y : V // y ∉ C}, att y ∈ C :=
+      fun y ↦ (hattach y.val y.property).choose_spec.1
+  have hatt_in : ∀ (y : {y : V // y ∉ C}) {u : V}, u ∈ C → D.Adj u y.val → u = att y :=
     fun y u hu hadj ↦ by
-      obtain ⟨_, _, ⟨Q, hQ, hQd⟩⟩ := (hattach y.1 y.2).choose_spec
+      obtain ⟨_, _, ⟨Q, hQ, hQd⟩⟩ := (hattach y.val y.property).choose_spec
       by_contra hne; obtain ⟨B, hB⟩ := exists_bypass_of_paths_ne hu (hatt_mem y) hne
-        (pair_pathFromTo (hloop.ne_of_adj hadj) hadj) (by simp [y.2]) hQ hQd
+        (pair_pathFromTo (hloop.ne_of_adj hadj) hadj) (by simp [y.property]) hQ hQd
       exact hnobypass u (att y) B hB
-  have hatt_out : ∀ (y : {y : V // y ∉ C}) {v : V}, v ∈ C → D.Adj y.1 v → v = att y :=
+  have hatt_out : ∀ (y : {y : V // y ∉ C}) {v : V}, v ∈ C → D.Adj y.val v → v = att y :=
     fun y v hv hadj ↦ by
-      obtain ⟨_, ⟨P, hP, hPt⟩, _⟩ := (hattach y.1 y.2).choose_spec
+      obtain ⟨_, ⟨P, hP, hPt⟩, _⟩ := (hattach y.val y.property).choose_spec
       by_contra hne; obtain ⟨B, hB⟩ := exists_bypass_of_paths_ne (hatt_mem y) hv (Ne.symm hne)
-        hP hPt (pair_pathFromTo (hloop.ne_of_adj hadj) hadj) (by simp [y.2])
+        hP hPt (pair_pathFromTo (hloop.ne_of_adj hadj) hadj) (by simp [y.property])
       exact hnobypass (att y) v B hB
-  have hatt_adj : ∀ y z : {w : V // w ∉ C}, D.Adj y.1 z.1 → att y = att z := fun y z hadj ↦ by
+  have hatt_adj : ∀ y z : {w : V // w ∉ C}, D.Adj y.val z.val → att y = att z := fun y z hadj ↦ by
     have hy_spec : att y ∈ C ∧
-        (∃ P, D.IsDirectedPathFromTo P (att y) y.1 ∧ ∀ w ∈ P.tail, w ∉ C) ∧
-        (∃ Q, D.IsDirectedPathFromTo Q y.1 (att y) ∧ ∀ w ∈ Q.dropLast, w ∉ C) :=
-      (hattach y.1 y.2).choose_spec
+        (∃ P, D.IsDirectedPathFromTo P (att y) y.val ∧ ∀ w ∈ P.tail, w ∉ C) ∧
+        (∃ Q, D.IsDirectedPathFromTo Q y.val (att y) ∧ ∀ w ∈ Q.dropLast, w ∉ C) :=
+      (hattach y.val y.property).choose_spec
     obtain ⟨_, ⟨P, hP, hPt⟩, _⟩ := hy_spec
-    obtain ⟨_, _, ⟨Q, hQ, hQd⟩⟩ := (hattach z.1 z.2).choose_spec
+    obtain ⟨_, _, ⟨Q, hQ, hQd⟩⟩ := (hattach z.val z.property).choose_spec
     by_contra hne
-    if hzP : z.1 ∈ P then
+    if hzP : z.val ∈ P then
       obtain ⟨A, B, hEq, _⟩ := list_take_drop_split hzP
       have hAnil : A ≠ [] := fun hA ↦
-        z.2 ((Option.some.inj (by simpa [hEq, hA] using hP.2.1)) ▸ hatt_mem y)
-      have hPzt : ∀ w ∈ (A ++ [z.1]).tail, w ∉ C := fun w hw ↦ by
+        z.property ((Option.some.inj (by simpa [hEq, hA] using hP.2.1)) ▸ hatt_mem y)
+      have hPzt : ∀ w ∈ (A ++ [z.val]).tail, w ∉ C := fun w hw ↦ by
         cases A with
         | nil => exact (hAnil rfl).elim
         | cons a as =>
@@ -454,12 +455,12 @@ private lemma not_no_cycleBypass {V : Type*} [Fintype V] {D : Digraph V}
         (prefix_pathFromTo hP hEq) hPzt hQ hQd
       exact hnobypass (att y) (att z) By hBy
     else
-      have hPzt : ∀ w ∈ (P ++ [z.1]).tail, w ∉ C := by
+      have hPzt : ∀ w ∈ (P ++ [z.val]).tail, w ∉ C := by
         cases P with
         | nil => exact absurd rfl hP.1.ne_nil
         | cons p₀ pt =>
           exact fun w hw ↦
-            (List.mem_append.mp hw).elim (hPt w) fun h ↦ (List.mem_singleton.mp h) ▸ z.2
+            (List.mem_append.mp hw).elim (hPt w) fun h ↦ (List.mem_singleton.mp h) ▸ z.property
       obtain ⟨By, hBy⟩ := exists_bypass_of_paths_ne (hatt_mem y) (hatt_mem z) hne
         (hP.append_tail (pair_pathFromTo (hloop.ne_of_adj hadj) hadj) (by simp [hzP])) hPzt hQ hQd
       exact hnobypass (att y) (att z) By hBy

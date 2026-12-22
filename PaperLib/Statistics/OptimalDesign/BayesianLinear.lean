@@ -10,7 +10,8 @@ import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Bayesian Linear-Gaussian Optimal Experimental Design
@@ -52,6 +53,12 @@ Gloor, and Ghattas 2016), reusing `PaperLib.Probability.Filtering.KalmanRecursio
   `ProbabilityTheory.exists_fin_two_snr_scaling_zero_counterexample`,
   `ProbabilityTheory.exists_fin_two_not_posSemidef_sub_of_not_posSemidef`,
   `ProbabilityTheory.exists_fin_two_inv_blockDiagNoiseCov_singular_ne`.
+
+## References
+
+* Tapio Helin, Nuutti Hyvönen, Jarno Maaninen, Juha-Pekka Puska, *Bayesian design of
+  measurements for magnetorelaxometry imaging*, arXiv:2305.19940 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -55,6 +55,12 @@ perturbations and the optimal Hall--Meyer fourth-order convergence theorem:
   `CubicSpline.splineDerivs_eq_of_natDegree_le_three`,
   `CubicSpline.clampedSpline_eq_eval_of_natDegree_le_three`,
   `CubicSpline.clampedSpline_eq_eval_of_eqOn_natDegree_le_three`
+
+## References
+
+* Antonio Baeza, Dionisio F. Yáñez, *A note on some bounds between cubic spline interpolants
+  depending on the boundary conditions: Application to a monotonicity property*,
+  arXiv:2402.01324 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -732,7 +738,9 @@ private lemma abs_peano_cubic_sub_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u 
     dsimp only at hle; linarith
   rw [abs_le]; exact ⟨by linarith [hstep (-1) (by norm_num)], by linarith [hstep 1 (by norm_num)]⟩
 
-private lemma abs_panel_peano_left_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u < v) (hvb : v ≤ b)
+/-- Left-panel Peano cubic remainder bound for a `C^4` function on `[a, b]` and subinterval
+`[u, v] ⊆ [a, b]` with fourth derivative bounded by `L`. -/
+theorem abs_panel_peano_left_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u < v) (hvb : v ≤ b)
     {f : ℝ → ℝ} (hf : ContDiffOn ℝ 4 f (Set.Icc a b))
     (hL : ∀ t ∈ Set.Icc a b, |iteratedDerivWithin 4 f (Set.Icc a b) t| ≤ L) :
     let I := Set.Icc a b; let h := v - u
@@ -752,7 +760,9 @@ private lemma abs_panel_peano_left_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u
   linarith [(le_div_iff₀' (by linarith : 0 < 2 * h)).mpr hpeano,
     show L * (h ^ 4 / 12) / (2 * h) = L / 24 * h ^ 3 by field_simp [hh.ne']; ring]
 
-private lemma abs_panel_peano_right_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u < v) (hvb : v ≤ b)
+/-- Right-panel Peano cubic remainder bound for a `C^4` function on `[a, b]` and subinterval
+`[u, v] ⊆ [a, b]` with fourth derivative bounded by `L`. -/
+theorem abs_panel_peano_right_le {a b u v L : ℝ} (hua : a ≤ u) (huv : u < v) (hvb : v ≤ b)
     {f : ℝ → ℝ} (hf : ContDiffOn ℝ 4 f (Set.Icc a b))
     (hL : ∀ t ∈ Set.Icc a b, |iteratedDerivWithin 4 f (Set.Icc a b) t| ≤ L) :
     let I := Set.Icc a b; let h := v - u

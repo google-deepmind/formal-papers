@@ -80,15 +80,15 @@ theorem three_pow_le_mul_pow_self (k : ℕ) (hk : 1 ≤ k) :
 
 theorem normCoeff_one_eq_natCast (K : Type) [Field K] [NumberField K] (m : ℕ) :
     TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m =
-      ((TauCeti.normFiber K m).card : ℂ) := by
-  rw [TauCeti.normCoeff_eq_sum_normFiber]
-  have h1 : ∀ I ∈ TauCeti.normFiber K m, (1 : TauCeti.IdealArithmeticFunction K) I = 1 :=
+      ((Ideal.absNormFiber (𝓞 K) m).card : ℂ) := by
+  rw [TauCeti.normCoeff_eq_sum_absNormFiber]
+  have h1 : ∀ I ∈ Ideal.absNormFiber (𝓞 K) m, (1 : TauCeti.IdealArithmeticFunction K) I = 1 :=
     fun _ _ ↦ rfl
   rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one]
 
 private lemma normCoeff_one_re (K : Type) [Field K] [NumberField K] (m : ℕ) :
     (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re =
-      ((TauCeti.normFiber K m).card : ℝ) := by
+      ((Ideal.absNormFiber (𝓞 K) m).card : ℝ) := by
   rw [normCoeff_one_eq_natCast]; simp
 
 private lemma normCoeff_one_im (K : Type) [Field K] [NumberField K] (m : ℕ) :
@@ -118,14 +118,14 @@ private lemma sum_idealNormLeFinset_eq_sum_Icc (K : Type) [Field K] [NumberField
   refine Finset.sum_congr rfl fun m hm ↦ ?_
   rw [normCoeff_one_re]
   have hcard : ((idealNormLeFinset K z).filter (fun 𝔞 ↦ Ideal.absNorm 𝔞 = m)).card =
-      (TauCeti.normFiber K m).card := by
+      (Ideal.absNormFiber (𝓞 K) m).card := by
     refine Finset.card_bij (fun 𝔞 h𝔞 ↦ ⟨𝔞, mem_nonZeroDivisors_of_ne_zero
         (mem_idealNormLeFinset.mp (Finset.mem_filter.mp h𝔞).1).1⟩) ?_ ?_ ?_
     · intro 𝔞 h𝔞
-      exact (TauCeti.mem_normFiber K).mpr (Finset.mem_filter.mp h𝔞).2
+      exact Ideal.mem_absNormFiber.mpr (Finset.mem_filter.mp h𝔞).2
     · intro a₁ _ a₂ _ h; exact congrArg Subtype.val h
     · intro I hI
-      have hIm : Ideal.absNorm (I : Ideal (𝓞 K)) = m := by simpa [TauCeti.mem_normFiber] using hI
+      have hIm : Ideal.absNorm (I : Ideal (𝓞 K)) = m := Ideal.mem_absNormFiber.mp hI
       have hI0 : (I : Ideal (𝓞 K)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.property
       have hmz : (m : ℝ) ≤ z := by
         have hfl := (Finset.mem_Icc.mp hm).2
@@ -134,7 +134,7 @@ private lemma sum_idealNormLeFinset_eq_sum_Icc (K : Type) [Field K] [NumberField
           rw [Nat.floor_of_nonpos hz.le] at hfl
           linarith [(Finset.mem_Icc.mp hm).1]
         exact (Nat.cast_le.mpr hfl).trans (Nat.floor_le h0z)
-      exact ⟨I.1, Finset.mem_filter.mpr ⟨mem_idealNormLeFinset.mpr ⟨hI0, hIm.symm ▸ hmz⟩, hIm⟩,
+      exact ⟨I.val, Finset.mem_filter.mpr ⟨mem_idealNormLeFinset.mpr ⟨hI0, hIm.symm ▸ hmz⟩, hIm⟩,
         Subtype.ext rfl⟩
   rw [Finset.sum_congr rfl (fun 𝔞 h𝔞 ↦ by rw [(Finset.mem_filter.mp h𝔞).2]),
     Finset.sum_const, nsmul_eq_mul, hcard]
@@ -152,7 +152,7 @@ theorem mellin_one_real_bound {C_mel : ℝ} (hMellin : MellinPart1Hyp C_mel)
   have hcoeff : (1 : GlobalNumberFields.RayClassCharacter
       (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.toIdealArithmeticFunction =
       (1 : TauCeti.IdealArithmeticFunction K) := by
-    rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    rw [GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   have hterm (m : ℕ) :
       TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m *
@@ -431,7 +431,7 @@ theorem dedekindZeta_residue_div_selbergG_le {C_mel : ℝ} (hC : 0 < C_mel)
       have hexp : Real.log (81 * C_mel + 1) ≤ ((k₀ - 6 : ℕ) : ℝ) * Real.log 2 :=
         (div_le_iff₀ hlog2).mp hk6
       have h3 := Real.exp_le_exp.mpr hexp
-      rw [Real.exp_log (by positivity), Real.exp_nat_mul, Real.exp_log zero_lt_two] at h3
+      rw [Real.exp_log (by positivity), Real.exp_natCast_mul, Real.exp_log zero_lt_two] at h3
       exact h3
     have hMpow : 81 * C_mel * M ^ 6 ≤ M ^ k₀ := by
       have hMk : (2 : ℝ) ^ (k₀ - 6) ≤ M ^ (k₀ - 6) := pow_le_pow_left₀ zero_le_two hM _

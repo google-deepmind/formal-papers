@@ -28,6 +28,11 @@ establish the complete `6`-subset pair count `Nat.choose 14 4 = 1001` on `16`-el
 - `Finset.exists_biplaneSixteen_subsets`, `Finset.card_powersetCard_six_filter_pair`: transport of
   the `2-(16, 6, 2)` biplane to any `16`-element subset `S : Finset α` and complete `6`-subset pair
   count `1001`.
+
+## References
+
+* Joshua Brakensiek, Venkatesan Guruswami, *Redundancy Is All You Need (for CSP
+  Sparsification)*, arXiv:2411.03451 (2026) (source licensed under CC0 1.0).
 -/
 
 namespace Finset
@@ -152,7 +157,7 @@ public theorem exists_biplaneSixteen_subsets {α : Type*} [DecidableEq α] (S : 
     rcases mem_biplaneSixteenBlocks_iff.mp hb with ⟨p, rfl⟩
     refine ⟨fun z hz ↦ ?_, ?_⟩
     · rcases mem_map.mp hz with ⟨q, _, rfl⟩
-      exact (e q).2
+      exact (e q).property
     · rw [RelEmbedding.coe_toEmbedding, mapEmbedding_apply, card_map, card_biplaneSixteenBlock]
   · intro x hx y hy hxy
     let p₁ : Fin 4 × Fin 4 := e.symm ⟨x, hx⟩

@@ -50,6 +50,11 @@ $I(n) = \sigma_1(n) / n$ on top of `OddAbundancy` and `TauCeti.Data.Nat.ExactDiv
   `Nat.tendsto_abundancyIndex_pow`,
   `Nat.PrimitiveNonDeficient.exists_prime_pow_factorization_succ_lt`,
   `Nat.greatestPrimeFactor`, `Nat.secondGreatestPrimeFactor`.
+
+## References
+
+* Joshua Zelinsky, *The sum of the reciprocals of the prime divisors of an odd perfect or odd
+  primitive non-deficient number*, arXiv:2402.14234 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -691,7 +696,7 @@ theorem tendsto_abundancyIndex_pow {n : ℕ} (hn : 1 ≤ n) :
     rw [cast_abundancyIndex_eq_abundancyEulerProd_mul (pow_ne_zero k hn0),
       abundancyEulerProd_pow hk0, primeFactors_pow n hk0]
     congr 1; refine Finset.prod_congr rfl fun p _ ↦ ?_
-    rw [factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [factorization_pow, smul_apply, smul_eq_mul]
   rw [tendsto_congr' hev]
   have hfactor : ∀ p ∈ n.primeFactors,
       Tendsto (fun k : ℕ ↦ 1 - 1 / (p : ℝ) ^ (k * n.factorization p + 1)) atTop (𝓝 1) := by
@@ -1058,32 +1063,32 @@ theorem orderEmbOfFin_primeFactors_zero {n k : ℕ} (hk : n.primeFactors.card = 
     minFac_le_of_dvd (prime_of_mem_primeFactors hmem0).two_le (dvd_of_mem_primeFactors hmem0)
   obtain ⟨j, hj⟩ := exists_orderEmbOfFin_eq hk
     (mem_primeFactors.mpr ⟨minFac_prime (by omega), minFac_dvd n, by omega⟩)
-  exact le_antisymm (hj ▸ (n.primeFactors.orderEmbOfFin hk).monotone (Nat.zero_le j.1)) hle1
+  exact le_antisymm (hj ▸ (n.primeFactors.orderEmbOfFin hk).monotone (Nat.zero_le j.val)) hle1
 
 /-- The last element (`i.1 + 1 = k`) of `n.primeFactors.orderEmbOfFin` equals
 `n.greatestPrimeFactor`. -/
 theorem orderEmbOfFin_primeFactors_of_add_one_eq {n k : ℕ} (hk : n.primeFactors.card = k)
-    (i : Fin k) (hi : i.1 + 1 = k) :
+    (i : Fin k) (hi : i.val + 1 = k) :
     n.primeFactors.orderEmbOfFin hk i = n.greatestPrimeFactor := by
   have hn2 : 2 ≤ n := by by_contra! hlt; interval_cases n <;> simp at hk <;> omega
   have hle1 := le_greatestPrimeFactor_of_mem_primeFactors
     (Finset.orderEmbOfFin_mem n.primeFactors hk i)
   obtain ⟨j, hj⟩ := exists_orderEmbOfFin_eq hk (greatestPrimeFactor_mem_primeFactors hn2)
   exact le_antisymm hle1
-    (hj ▸ (n.primeFactors.orderEmbOfFin hk).monotone (show j.1 ≤ i.1 by omega))
+    (hj ▸ (n.primeFactors.orderEmbOfFin hk).monotone (show j.val ≤ i.val by omega))
 
 /-- The second-to-last element (`i.1 + 2 = k`) of `n.primeFactors.orderEmbOfFin` equals
 `n.secondGreatestPrimeFactor`. -/
 theorem orderEmbOfFin_primeFactors_of_add_two_eq {n k : ℕ} (hk : n.primeFactors.card = k)
-    (i : Fin k) (hi : i.1 + 2 = k) :
+    (i : Fin k) (hi : i.val + 2 = k) :
     n.primeFactors.orderEmbOfFin hk i = n.secondGreatestPrimeFactor := by
   have hcard2 : 2 ≤ n.primeFactors.card := by omega
-  let i_last : Fin k := ⟨i.1 + 1, by omega⟩
+  let i_last : Fin k := ⟨i.val + 1, by omega⟩
   have hlast_eq : n.primeFactors.orderEmbOfFin hk i_last = n.greatestPrimeFactor :=
     orderEmbOfFin_primeFactors_of_add_one_eq hk i_last (by simp [i_last]; omega)
   have hlt_last : n.primeFactors.orderEmbOfFin hk i < n.greatestPrimeFactor :=
     hlast_eq ▸ (n.primeFactors.orderEmbOfFin hk).strictMono
-      (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+      (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
   have hle1 := le_secondGreatestPrimeFactor_of_mem_primeFactors_of_lt
     (Finset.orderEmbOfFin_mem n.primeFactors hk i) hlt_last
   obtain ⟨j, hj⟩ :=
@@ -1093,7 +1098,7 @@ theorem orderEmbOfFin_primeFactors_of_add_two_eq {n k : ℕ} (hk : n.primeFactor
     have h1 := (n.primeFactors.orderEmbOfFin hk).monotone hge
     rw [hlast_eq, hj] at h1
     exact (secondGreatestPrimeFactor_lt_greatestPrimeFactor hcard2).not_ge h1
-  have hji : j ≤ i := Fin.le_def.mpr (by have : j.1 < i.1 + 1 := hj_lt; omega)
+  have hji : j ≤ i := Fin.le_def.mpr (by have : j.val < i.val + 1 := hj_lt; omega)
   exact le_antisymm hle1 (hj ▸ (n.primeFactors.orderEmbOfFin hk).monotone hji)
 
 end GreatestPrimeFactors

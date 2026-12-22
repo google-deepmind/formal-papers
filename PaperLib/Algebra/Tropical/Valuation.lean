@@ -3,7 +3,7 @@ module
 public import Mathlib.Algebra.Order.Monoid.Prod
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 
 /-!
 # Non-Archimedean Multiplicative Seminorms, Additive Valuations, and Convex Subgroups
@@ -281,7 +281,7 @@ def openUnitIdeal (v : MulRingSeminorm R) (hv : v.IsBerkovich) :
     rcases (apply_nonneg v (x : R)).eq_or_lt with hx0 | hxpos
     · rw [← hx0, mul_zero]
       exact zero_lt_one
-    · exact (mul_le_of_le_one_left hxpos.le r.2).trans_lt hx
+    · exact (mul_le_of_le_one_left hxpos.le r.property).trans_lt hx
 
 /-- Carrier set of `MulRingSeminorm.openUnitIdeal`. -/
 theorem openUnitIdeal_def (v : MulRingSeminorm R) (hv : v.IsBerkovich) :
@@ -314,9 +314,9 @@ theorem eq_one_of_isUnit_closedUnitSubring {v : MulRingSeminorm R} (hv : v.IsBer
   have hmul : v ((u : v.closedUnitSubring hv) : R) *
       v (((u⁻¹ : (v.closedUnitSubring hv)ˣ) : v.closedUnitSubring hv) : R) = 1 := by
     rw [← map_mul, ← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one, hv.map_one]
-  have hle₁ : v ((u : v.closedUnitSubring hv) : R) ≤ 1 := (u : v.closedUnitSubring hv).2
+  have hle₁ : v ((u : v.closedUnitSubring hv) : R) ≤ 1 := (u : v.closedUnitSubring hv).property
   have hle₂ : v (((u⁻¹ : (v.closedUnitSubring hv)ˣ) : v.closedUnitSubring hv) : R) ≤ 1 :=
-    ((u⁻¹ : (v.closedUnitSubring hv)ˣ) : v.closedUnitSubring hv).2
+    ((u⁻¹ : (v.closedUnitSubring hv)ˣ) : v.closedUnitSubring hv).property
   by_contra hne
   have hlt₁ : v ((u : v.closedUnitSubring hv) : R) < 1 := lt_of_le_of_ne hle₁ hne
   rcases (apply_nonneg v
@@ -683,8 +683,8 @@ theorem isUnit_valuationSubring_iff [Nontrivial Γ₀] (w : AddValuation K Γ₀
         w (((u⁻¹ : w.valuationSubringˣ) : w.valuationSubring) : K) = 0 := by
       rw [← w.map_mul, ← MulMemClass.coe_mul, Units.mul_inv, OneMemClass.coe_one, w.map_one]
     exact le_antisymm
-      (hsum ▸ le_add_of_nonneg_right ((u⁻¹ : w.valuationSubringˣ) : w.valuationSubring).2)
-      (u : w.valuationSubring).2
+      (hsum ▸ le_add_of_nonneg_right ((u⁻¹ : w.valuationSubringˣ) : w.valuationSubring).property)
+      (u : w.valuationSubring).property
   · intro hx0
     have hx_ne : (x : K) ≠ 0 := by
       intro h0
@@ -705,7 +705,7 @@ theorem mem_maximalIdeal_valuationSubring_iff [Nontrivial Γ₀] (w : AddValuati
     {x : w.valuationSubring} :
     x ∈ IsLocalRing.maximalIdeal w.valuationSubring ↔ 0 < w (x : K) := by
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, w.isUnit_valuationSubring_iff]
-  exact ⟨fun hne ↦ lt_of_le_of_ne x.2 (Ne.symm hne), fun hlt ↦ hlt.ne'⟩
+  exact ⟨fun hne ↦ lt_of_le_of_ne x.property (Ne.symm hne), fun hlt ↦ hlt.ne'⟩
 
 /-- Nonunits of `w.valuationSubring` inside `K` are precisely the elements of strictly positive
 additive valuation. -/
@@ -766,7 +766,7 @@ theorem toConvexSubgroup_le_iff {H₁ H₂ : AddSubgroup Γ}
 def ordConnectedEquivConvexSubgroup :
     {H : AddSubgroup Γ // (H : Set Γ).OrdConnected} ≃o
       TauCeti.ConvexSubgroup (Multiplicative Γ) where
-  toFun H := H.1.toConvexSubgroup H.2
+  toFun H := H.val.toConvexSubgroup H.property
   invFun K :=
     ⟨AddSubgroup.toSubgroup.symm K.toSubgroup,
       ⟨fun _ ha _ hb _ hx ↦ K.ordConnected.out ha hb hx⟩⟩
@@ -782,14 +782,14 @@ def ordConnectedEquivConvexSubgroup :
 @[simp, grind =]
 theorem ordConnectedEquivConvexSubgroup_apply
     (H : {H : AddSubgroup Γ // (H : Set Γ).OrdConnected}) :
-    ordConnectedEquivConvexSubgroup H = H.1.toConvexSubgroup H.2 :=
+    ordConnectedEquivConvexSubgroup H = H.val.toConvexSubgroup H.property :=
   rfl
 
 /-- Underlying additive subgroup returned by `AddSubgroup.ordConnectedEquivConvexSubgroup.symm`. -/
 @[simp, grind =]
 theorem coe_ordConnectedEquivConvexSubgroup_symm_apply
     (K : TauCeti.ConvexSubgroup (Multiplicative Γ)) :
-    (ordConnectedEquivConvexSubgroup.symm K).1 = AddSubgroup.toSubgroup.symm K.toSubgroup :=
+    (ordConnectedEquivConvexSubgroup.symm K).val = AddSubgroup.toSubgroup.symm K.toSubgroup :=
   rfl
 
 end PartialOrder

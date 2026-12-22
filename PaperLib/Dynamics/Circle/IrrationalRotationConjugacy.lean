@@ -54,6 +54,11 @@ Rigidity and $C^0$-continuity results for orientation-preserving circle homeomor
   Cambridge University Press, 1995, Chapter 11 (Propositions 11.1.4, 11.1.6, 11.2.1).
 - M.-R. Herman, *Sur la conjugaison différentiable des difféomorphismes du cercle à des
   rotations*, *Publications Mathématiques de l'IHÉS* 49 (1979), 5–233, Chapter III.3.
+
+## References
+
+* Philipp Kunde, *There is no complete numerical invariant for smooth conjugacy of circle
+  diffeomorphisms*, arXiv:2209.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

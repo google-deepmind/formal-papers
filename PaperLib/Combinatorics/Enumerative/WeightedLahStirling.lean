@@ -29,6 +29,11 @@ first kind `Nat.stirlingFirst`.
 - `Nat.weightedLah_eq_sum_stirlingFirst`: Ferroni's closed formula expressing $W(\ell, n, m)$
   ($m \ge 1$) as an alternating binomial sum of products of unsigned Stirling numbers of the first
   kind.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma card_filter_singleton_mem_weightedLahSetOn (α : Type*) [Fintype �
       obtain ⟨L', _, hEq⟩ := Finset.mem_image.mp hm
       have hx_mem : x ∈ L'.map Subtype.val := hEq ▸ List.mem_singleton_self x
       obtain ⟨y, _, hy⟩ := List.mem_map.mp hx_mem
-      exact y.2 hy
+      exact y.property hy
     refine Finset.mem_filter.mpr ⟨mem_weightedLahSetOn_iff.mpr ⟨?_, ?_, ?_, ?_, ?_⟩,
       Finset.mem_insert_self [x] _⟩
     · rw [Finset.card_insert_of_notMem hnot, Finset.card_image_of_injective _ hinj, hc]
@@ -119,11 +124,11 @@ private lemma card_filter_singleton_mem_weightedLahSetOn (α : Type*) [Fintype �
       · obtain ⟨L₂', _, rfl⟩ := Finset.mem_image.mp h₂
         simp only [List.mem_singleton] at ha₁
         obtain ⟨y, _, hy⟩ := List.mem_map.mp ha₂
-        exact y.2 (hy.trans ha₁)
+        exact y.property (hy.trans ha₁)
       · obtain ⟨L₁', _, rfl⟩ := Finset.mem_image.mp h₁
         simp only [List.mem_singleton] at ha₂
         obtain ⟨y, _, hy⟩ := List.mem_map.mp ha₁
-        exact y.2 (hy.trans ha₂)
+        exact y.property (hy.trans ha₂)
       · obtain ⟨L₁', hL₁', rfl⟩ := Finset.mem_image.mp h₁
         obtain ⟨L₂', hL₂', rfl⟩ := Finset.mem_image.mp h₂
         obtain ⟨y₁, hy₁, rfl⟩ := List.mem_map.mp ha₁
@@ -148,11 +153,11 @@ private lemma card_filter_singleton_mem_weightedLahSetOn (α : Type*) [Fintype �
     have hnot₁ : [x] ∉ Q₁.image (List.map (Subtype.val : β → α)) := by
       intro hm; obtain ⟨L', _, hL'⟩ := Finset.mem_image.mp hm
       obtain ⟨y, _, hy⟩ := List.mem_map.mp (hL' ▸ List.mem_singleton_self x)
-      exact y.2 hy
+      exact y.property hy
     have hnot₂ : [x] ∉ Q₂.image (List.map (Subtype.val : β → α)) := by
       intro hm; obtain ⟨L', _, hL'⟩ := Finset.mem_image.mp hm
       obtain ⟨y, _, hy⟩ := List.mem_map.mp (hL' ▸ List.mem_singleton_self x)
-      exact y.2 hy
+      exact y.property hy
     have hEr := congrArg (fun S : Finset (List α) ↦ S.erase [x]) hEq
     simp only [Finset.erase_insert hnot₁, Finset.erase_insert hnot₂] at hEr
     ext L'
@@ -199,25 +204,25 @@ private lemma card_filter_singleton_mem_weightedLahSetOn (α : Type*) [Fintype �
       have hd := hdisj (Finset.mem_erase.mp h₁).2 (Finset.mem_erase.mp h₂).2 h12
       rw [Function.onFun, Finset.disjoint_left] at hd ⊢
       intro y hy₁ hy₂
-      have hy₁' : y.1 ∈ L₁ := by
+      have hy₁' : y.val ∈ L₁ := by
         rw [← hf_map L₁ h₁]
         exact List.mem_map.mpr ⟨y, mem_toFinset_lo.mp hy₁, rfl⟩
-      have hy₂' : y.1 ∈ L₂ := by
+      have hy₂' : y.val ∈ L₂ := by
         rw [← hf_map L₂ h₂]
         exact List.mem_map.mpr ⟨y, mem_toFinset_lo.mp hy₂, rfl⟩
       exact hd (mem_toFinset_lo.mpr hy₁') (mem_toFinset_lo.mpr hy₂')
     · ext y
       simp only [Q, Finset.mem_biUnion, Finset.mem_image, mem_toFinset_lo, Finset.mem_univ,
         iff_true]
-      have hy_mem : y.1 ∈ Finset.univ := Finset.mem_univ _
+      have hy_mem : y.val ∈ Finset.univ := Finset.mem_univ _
       rw [← huniv] at hy_mem
       obtain ⟨L, hLP, hyL⟩ := Finset.mem_biUnion.mp hy_mem
       have hneL : L ≠ [x] := fun h ↦ by
         rw [h, mem_toFinset_lo, List.mem_singleton] at hyL
-        exact y.2 hyL
+        exact y.property hyL
       have hLer : L ∈ P.erase [x] := Finset.mem_erase.mpr ⟨hneL, hLP⟩
       refine ⟨f L, ⟨L, hLer, rfl⟩, ?_⟩
-      have hy_map : y.1 ∈ (f L).map Subtype.val := by
+      have hy_map : y.val ∈ (f L).map Subtype.val := by
         rw [hf_map L hLer]; exact mem_toFinset_lo.mp hyL
       obtain ⟨z, hz, hzy⟩ := List.mem_map.mp hy_map
       rwa [show y = z from Subtype.val_injective hzy.symm]
@@ -951,17 +956,17 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
           obtain ⟨L₁, hL₁, rfl⟩ := Finset.mem_image.mp hLS
           obtain ⟨L₂, hL₂, hEq⟩ := Finset.mem_image.mp hLT
           obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil L₁ (hndS L₁ hL₁).1
-          have hxm : x.1 ∈ L₂.map (Subtype.val : α₂ → Fin n) :=
+          have hxm : x.val ∈ L₂.map (Subtype.val : α₂ → Fin n) :=
             hEq ▸ List.mem_map.mpr ⟨x, hx, rfl⟩
           obtain ⟨y, _, hy⟩ := List.mem_map.mp hxm
-          exact y.2 (hy ▸ x.2)
+          exact y.property (hy ▸ x.property)
         have hbiU₁ : (S.image (List.map (Subtype.val : α₁ → Fin n))).biUnion List.toFinset = A := by
           ext z
           simp only [Finset.mem_biUnion, Finset.mem_image, List.mem_toFinset]
           constructor
           · rintro ⟨_, ⟨L, _, rfl⟩, hz⟩
             obtain ⟨x, _, rfl⟩ := List.mem_map.mp hz
-            exact x.2
+            exact x.property
           · intro hz
             have hzx : (⟨z, hz⟩ : α₁) ∈ Finset.univ := Finset.mem_univ _
             rw [← hunivS] at hzx
@@ -975,7 +980,7 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
           constructor
           · rintro ⟨_, ⟨L, _, rfl⟩, hz⟩
             obtain ⟨y, _, rfl⟩ := List.mem_map.mp hz
-            exact y.2
+            exact y.property
           · intro hz
             have hzx : (⟨z, hz⟩ : α₂) ∈ Finset.univ := Finset.mem_univ _
             rw [← hunivT] at hzx
@@ -1014,12 +1019,12 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
             obtain ⟨L₂', _, rfl⟩ := Finset.mem_image.mp h2
             obtain ⟨x₁, _, rfl⟩ := List.mem_map.mp hz₁
             obtain ⟨x₂, _, hxEq⟩ := List.mem_map.mp hz₂
-            exact x₂.2 (hxEq ▸ x₁.2)
+            exact x₂.property (hxEq ▸ x₁.property)
           · obtain ⟨L₁', _, rfl⟩ := Finset.mem_image.mp h1
             obtain ⟨L₂', _, rfl⟩ := Finset.mem_image.mp h2
             obtain ⟨x₁, _, rfl⟩ := List.mem_map.mp hz₁
             obtain ⟨x₂, _, hxEq⟩ := List.mem_map.mp hz₂
-            exact x₁.2 (hxEq.symm ▸ x₂.2)
+            exact x₁.property (hxEq.symm ▸ x₂.property)
           · obtain ⟨L₁', hL₁', rfl⟩ := Finset.mem_image.mp h1
             obtain ⟨L₂', hL₂', rfl⟩ := Finset.mem_image.mp h2
             obtain ⟨x₁, hx₁, rfl⟩ := List.mem_map.mp hz₁
@@ -1072,7 +1077,7 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
           obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil L₁
             ((mem_weightedLahSetOn_iff.mp hS₁).2.1 L₁ hL₁).1
           obtain ⟨y, _, hy⟩ := List.mem_map.mp (hEq' ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
-          exact y.2 (hy ▸ x.2)
+          exact y.property (hy ▸ x.property)
         have hdisj₂ : Disjoint (S₂.image (List.map (Subtype.val : α₁ → Fin n)))
             (T₂.image (List.map (Subtype.val : α₂ → Fin n))) := by
           rw [Finset.disjoint_left]
@@ -1082,7 +1087,7 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
           obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil L₁
             ((mem_weightedLahSetOn_iff.mp hS₂).2.1 L₁ hL₁).1
           obtain ⟨y, _, hy⟩ := List.mem_map.mp (hEq' ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
-          exact y.2 (hy ▸ x.2)
+          exact y.property (hy ▸ x.property)
         have hT_img : T₁.image (List.map (Subtype.val : α₂ → Fin n)) =
             T₂.image (List.map (Subtype.val : α₂ → Fin n)) := by
           have h1 := congrArg (· \ S₁.image (List.map (Subtype.val : α₁ → Fin n))) hEq1
@@ -1156,10 +1161,10 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
         · ext y
           simp only [S, Finset.mem_biUnion, Finset.mem_image, mem_toFinset_lo, Finset.mem_univ,
             iff_true]
-          have hyA : y.1 ∈ S₀.biUnion List.toFinset := by rw [hbiU]; exact y.2
+          have hyA : y.val ∈ S₀.biUnion List.toFinset := by rw [hbiU]; exact y.property
           obtain ⟨L, hLS, hyL⟩ := Finset.mem_biUnion.mp hyA
           refine ⟨f₁ L, ⟨L, hLS, rfl⟩, ?_⟩
-          have hym : y.1 ∈ (f₁ L).map Subtype.val := by
+          have hym : y.val ∈ (f₁ L).map Subtype.val := by
             rw [hf₁_map L hLS]; exact List.mem_toFinset.mp hyL
           obtain ⟨z, hz, hzy⟩ := List.mem_map.mp hym
           rwa [show y = z from Subtype.val_injective hzy.symm]
@@ -1196,16 +1201,16 @@ private lemma card_fiber_partition_powerset (n m j k : ℕ) (hk : k ≤ m) :
         · ext y
           simp only [T, Finset.mem_biUnion, Finset.mem_image, mem_toFinset_lo, Finset.mem_univ,
             iff_true]
-          have hyP : y.1 ∈ P.biUnion List.toFinset := by rw [hunivP]; exact Finset.mem_univ _
+          have hyP : y.val ∈ P.biUnion List.toFinset := by rw [hunivP]; exact Finset.mem_univ _
           obtain ⟨L, hLP, hyL⟩ := Finset.mem_biUnion.mp hyP
           have hnotS : L ∉ S₀ := fun hLS ↦ by
-            have hyS : y.1 ∈ S₀.biUnion List.toFinset := Finset.mem_biUnion.mpr ⟨L, hLS, hyL⟩
+            have hyS : y.val ∈ S₀.biUnion List.toFinset := Finset.mem_biUnion.mpr ⟨L, hLS, hyL⟩
             have hbiU' : S₀.biUnion List.toFinset = A := hbiU
             rw [hbiU'] at hyS
-            exact y.2 hyS
+            exact y.property hyS
           have hLT : L ∈ P \ S₀ := Finset.mem_sdiff.mpr ⟨hLP, hnotS⟩
           refine ⟨f₂ L, ⟨L, hLT, rfl⟩, ?_⟩
-          have hym : y.1 ∈ (f₂ L).map Subtype.val := by
+          have hym : y.val ∈ (f₂ L).map Subtype.val := by
             rw [hf₂_map L hLT]; exact List.mem_toFinset.mp hyL
           obtain ⟨z, hz, hzy⟩ := List.mem_map.mp hym
           rwa [show y = z from Subtype.val_injective hzy.symm]

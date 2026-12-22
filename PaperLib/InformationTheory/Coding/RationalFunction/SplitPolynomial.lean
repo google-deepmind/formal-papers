@@ -46,6 +46,12 @@ monic divisors, and Bernoulli root-product upper bounds under standard Lean axio
   `Polynomial.sum_monicDivisors_prod_roots_any`.
 * `Real.one_sub_mul_le_one_sub_pow`, `Real.prod_one_sub_div_one_sub_le`,
   `Real.prod_one_sub_div_one_sub_rpow_le`.
+
+## References
+
+* Matteo Abbondati, Eleonora Guerrini, Romain Lebreton, *Simultaneous Rational Function Codes:
+  Improved Analysis Beyond Half the Minimum Distance with Multiplicities and Poles*,
+  arXiv:2508.05284 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +258,7 @@ theorem sum_monicDivisors_prod_roots {F : Type*} [Field F] [DecidableEq F] {Λ :
         ∏ a ∈ η.roots.toFinset, f (η.rootMultiplicity a) =
       ∏ a ∈ Λ.roots.toFinset, (1 + ∑ k ∈ Finset.Icc 1 (Λ.rootMultiplicity a), f k) := by
   let α : Λ.roots.toFinset → F := Subtype.val
-  let e : Λ.roots.toFinset → ℕ := fun a ↦ Λ.rootMultiplicity a.1
+  let e : Λ.roots.toFinset → ℕ := fun a ↦ Λ.rootMultiplicity a.val
   have hsplit : Λ = splitPoly α e := splits_eq_splitPoly_roots hΛm hΛs
   let φ : (Λ.roots.toFinset → ℕ) → F[X] := fun d ↦ splitPoly α d
   have hdom : (finite_monicDvd hΛm.ne_zero).toFinset =

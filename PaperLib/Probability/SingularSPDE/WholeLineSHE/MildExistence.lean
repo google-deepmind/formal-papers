@@ -81,14 +81,14 @@ private lemma adapted_walsh_lineSheMildIntegrand {μ : Measure Ω} {ℱ : Filtra
     (hJ : IsLineWalshIntegralFor μ ℱ T W J)
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))} {t : Icc (0 : ℝ) T} {x : ℝ}
     (hpred : IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x)) :
-    ∃ Y : Ω → ℝ, Measurable[ℱ t.1] Y ∧ J (lineSheMildIntegrand α lam Z t x) =ᵐ[μ] Y := by
-  have heq : (fun z om ↦ if z.1 ≤ t.1 then lineSheMildIntegrand α lam Z t x z om else 0) =
+    ∃ Y : Ω → ℝ, Measurable[ℱ t.val] Y ∧ J (lineSheMildIntegrand α lam Z t x) =ᵐ[μ] Y := by
+  have heq : (fun z om ↦ if z.1 ≤ t.val then lineSheMildIntegrand α lam Z t x z om else 0) =
       lineSheMildIntegrand α lam Z t x := by
     ext z om
-    by_cases h : z.1 ≤ t.1
+    by_cases h : z.1 ≤ t.val
     · exact ite_eq_left h
     · rw [ite_eq_right h, lineSheMildIntegrand_def, dite_eq_right fun h' ↦ h h'.2]
-  simpa only [heq] using hJ.adapted_restrict t.2.1 hpred
+  simpa only [heq] using hJ.adapted_restrict t.property.1 hpred
 
 private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
     {T α lam : ℝ} (hα : 0 < α) (hT : 0 < T)
@@ -126,7 +126,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
       calc |P₀ t x| ^ 14
           ≤ (C₁ * Real.exp (κ * |x|)) ^ 14 := pow_le_pow_left₀ (abs_nonneg _) (hP₀_le t x) 14
         _ = C₁ ^ 14 * Real.exp (a * |x|) := by
-            rw [mul_pow, ← Real.exp_nat_mul]; congr 2; dsimp only [a]; ring
+            rw [mul_pow, ← exp_natCast_mul]; congr 2; dsimp only [a]; ring
   let K₇ : ℝ := walshBdgConst 7 * (lam ^ 2 * √T / √(Real.pi * α)) ^ 6 *
     (lam ^ 2 * Real.exp (a ^ 2 * α * T / 4) / √(Real.pi * α))
   let K₂ : ℝ := lam ^ 2 * Real.exp (a ^ 2 * α * T / 4) / √(Real.pi * α)
@@ -163,11 +163,11 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
   -- Define the Picard state bundle carrying measurable, adapted, L¹⁴-bounded continuous paths
   let Good (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) : Prop :=
     Measurable Z ∧
-    (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
+    (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
     (∀ (h0 : (0 : ℝ) ∈ Icc 0 T) (om : Ω) (x : ℝ), Z om ⟨0, h0⟩ x = z₀ x) ∧
     (∀ (t : Icc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
-        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * Real.exp (γ * t.1) * Real.exp (a * |x|))
+        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * Real.exp (γ * t.val) * Real.exp (a * |x|))
   have hstep : ∀ Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)), Good Z →
       ∃ Z' : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)), Good Z' ∧
         ∀ (t : Icc (0 : ℝ) T) (x : ℝ),
@@ -179,15 +179,15 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         MemLp (fun om ↦ Z om s y) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
           ∫ om, (Z om s y) ^ (2 * 7) ∂μ ≤ B₁ * Real.exp (a * |y|) := fun s y ↦ by
       refine ⟨(hZ14 s y).1, (hZ14 s y).2.trans ?_⟩
-      have hex : Real.exp (γ * s.1) ≤ Real.exp (γ * T) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left s.2.2 hγ)
+      have hex : Real.exp (γ * s.val) ≤ Real.exp (γ * T) :=
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left s.property.2 hγ)
       dsimp only [B₁]; gcongr
     have hmom : ∀ (t : Icc (0 : ℝ) T) (x : ℝ),
         IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) ∧
         MemLp (J (lineSheMildIntegrand α lam Z t x)) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
         ∫ om, (J (lineSheMildIntegrand α lam Z t x) om) ^ (2 * 7) ∂μ ≤
-          K₇ * B * Real.exp (γ * t.1) * Real.exp (a * |x|) *
-            ∫ s in Ioo (0 : ℝ) t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹ := fun t x ↦
+          K₇ * B * Real.exp (γ * t.val) * Real.exp (a * |x|) *
+            ∫ s in Ioo (0 : ℝ) t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹ := fun t x ↦
       walsh_lineSheMild_moment_le hα hT hJ (m := 7) (by norm_num) hZm hZad hB hγ ha hZ14 t x
     let X : Icc (0 : ℝ) T → ℝ → Ω → ℝ := fun t x ↦
       (hmom t x).2.1.aestronglyMeasurable.mk (J (lineSheMildIntegrand α lam Z t x))
@@ -200,7 +200,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
     have hX_inc : ∀ (k : ℤ) (t₁ t₂ : Icc (0 : ℝ) T) (x₁ x₂ : ℝ),
         x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
         ∫ om, (X t₁ x₁ om - X t₂ x₂ om) ^ (2 * 7) ∂μ ≤
-          wholeLineIncBoxConst α lam T B₁ a k * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ (3 : ℝ) :=
+          wholeLineIncBoxConst α lam T B₁ a k * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ (3 : ℝ) :=
       fun k t₁ t₂ x₁ x₂ hx₁ hx₂ ↦ by
         have hcongr : ∫ om, (X t₁ x₁ om - X t₂ x₂ om) ^ (2 * 7) ∂μ =
             ∫ om, (J (lineSheMildIntegrand α lam Z t₁ x₁) om -
@@ -257,8 +257,8 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
       rw [MeasureTheory.integral_const_mul, integral_add (integrable_const _) hi2, integral_const,
         probReal_univ, smul_eq_mul, one_mul] at htri
       have hterm1 : (2 : ℝ) ^ 14 * (P₀ t x) ^ 14 ≤
-          M₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
-        have hex1 : 1 ≤ Real.exp (γ * t.1) := Real.one_le_exp (mul_nonneg hγ t.2.1)
+          M₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
+        have hex1 : 1 ≤ Real.exp (γ * t.val) := Real.one_le_exp (mul_nonneg hγ t.property.1)
         have h1 : (2 : ℝ) ^ 14 * (P₀ t x) ^ 14 ≤ M₀ * Real.exp (a * |x|) := by
           calc (2 : ℝ) ^ 14 * (P₀ t x) ^ 14
               ≤ (2 : ℝ) ^ 14 * (C₁ ^ 14 * Real.exp (a * |x|)) :=
@@ -267,54 +267,55 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
             _ ≤ M₀ * Real.exp (a * |x|) := by dsimp only [M₀]; gcongr; linarith
         calc (2 : ℝ) ^ 14 * (P₀ t x) ^ 14
             ≤ M₀ * Real.exp (a * |x|) := h1
-          _ ≤ M₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+          _ ≤ M₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
               have hnn : 0 ≤ M₀ * Real.exp (a * |x|) := by positivity
               nlinarith
       have hterm2 : (2 : ℝ) ^ 14 * ∫ om, (J (lineSheMildIntegrand α lam Z t x) om) ^ 14 ∂μ ≤
-          (1 / 2 : ℝ) * B * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+          (1 / 2 : ℝ) * B * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
         calc (2 : ℝ) ^ 14 * ∫ om, (J (lineSheMildIntegrand α lam Z t x) om) ^ 14 ∂μ
-            ≤ (2 : ℝ) ^ 14 * (K₇ * B * Real.exp (γ * t.1) * Real.exp (a * |x|) *
-                ∫ s in Ioo (0 : ℝ) t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) :=
+            ≤ (2 : ℝ) ^ 14 * (K₇ * B * Real.exp (γ * t.val) * Real.exp (a * |x|) *
+                ∫ s in Ioo (0 : ℝ) t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) :=
               mul_le_mul_of_nonneg_left (hmom t x).2.2 (by positivity)
           _ = ((2 : ℝ) ^ 14 * K₇ *
-                ∫ s in Ioo (0 : ℝ) t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) *
-                (B * Real.exp (γ * t.1) * Real.exp (a * |x|)) := by ring
-          _ ≤ (1 / 2 : ℝ) * (B * Real.exp (γ * t.1) * Real.exp (a * |x|)) :=
-              mul_le_mul_of_nonneg_right (hγ_14 t.1 t.2) (by positivity)
-          _ = (1 / 2 : ℝ) * B * Real.exp (γ * t.1) * Real.exp (a * |x|) := by ring
+                ∫ s in Ioo (0 : ℝ) t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) *
+                (B * Real.exp (γ * t.val) * Real.exp (a * |x|)) := by ring
+          _ ≤ (1 / 2 : ℝ) * (B * Real.exp (γ * t.val) * Real.exp (a * |x|)) :=
+              mul_le_mul_of_nonneg_right (hγ_14 t.val t.property) (by positivity)
+          _ = (1 / 2 : ℝ) * B * Real.exp (γ * t.val) * Real.exp (a * |x|) := by ring
       calc ∫ om, (P₀ t x + J (lineSheMildIntegrand α lam Z t x) om) ^ (2 * 7) ∂μ
           ≤ (2 : ℝ) ^ 14 * (P₀ t x) ^ 14 +
               (2 : ℝ) ^ 14 * ∫ om, (J (lineSheMildIntegrand α lam Z t x) om) ^ 14 ∂μ := by
             simpa only [mul_add] using htri
-        _ ≤ M₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) +
-              (1 / 2 : ℝ) * B * Real.exp (γ * t.1) * Real.exp (a * |x|) :=
+        _ ≤ M₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) +
+              (1 / 2 : ℝ) * B * Real.exp (γ * t.val) * Real.exp (a * |x|) :=
             add_le_add hterm1 hterm2
-        _ = B * Real.exp (γ * t.1) * Real.exp (a * |x|) := by dsimp only [B]; ring
+        _ = B * Real.exp (γ * t.val) * Real.exp (a * |x|) := by dsimp only [B]; ring
   -- Construct Picard iterate sequence by recursion using Classical.choose
   have hZ0_good : Good (fun _ : Ω ↦ P₀) := by
     refine ⟨measurable_const, fun t x ↦ ⟨fun _ ↦ P₀ t x, measurable_const, EventuallyEq.rfl⟩,
       fun h0 _ x ↦ lineHeatPropagatorPath_zero hα hz₀_sub h0 x, fun t x ↦ ⟨memLp_const _, ?_⟩⟩
     rw [integral_const, probReal_univ, smul_eq_mul, one_mul]
-    have hex1 : 1 ≤ Real.exp (γ * t.1) := Real.one_le_exp (mul_nonneg hγ t.2.1)
+    have hex1 : 1 ≤ Real.exp (γ * t.val) := Real.one_le_exp (mul_nonneg hγ t.property.1)
     have hC_le : C₁ ^ 14 ≤ B := by
       dsimp only [B, M₀]
       have h2 : (1 : ℝ) ≤ (2 : ℝ) ^ 14 := by norm_num
       nlinarith [pow_nonneg hC₁ 14]
     calc (P₀ t x) ^ 14 ≤ C₁ ^ 14 * Real.exp (a * |x|) := hP₀_14 t x
       _ ≤ B * Real.exp (a * |x|) := by gcongr
-      _ ≤ B * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+      _ ≤ B * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
           have hnn : 0 ≤ B * Real.exp (a * |x|) := by positivity
           nlinarith
   let picardPair : ℕ → {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)) // Good Z} :=
     Nat.rec ⟨fun _ ↦ P₀, hZ0_good⟩ fun _ prev ↦
-      ⟨Classical.choose (hstep prev.1 prev.2), (Classical.choose_spec (hstep prev.1 prev.2)).1⟩
-  let Zn : ℕ → Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)) := fun n ↦ (picardPair n).1
-  have hZn_good : ∀ n, Good (Zn n) := fun n ↦ (picardPair n).2
+      ⟨Classical.choose (hstep prev.val prev.property), (Classical.choose_spec
+          (hstep prev.val prev.property)).1⟩
+  let Zn : ℕ → Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)) := fun n ↦ (picardPair n).val
+  have hZn_good : ∀ n, Good (Zn n) := fun n ↦ (picardPair n).property
   have hZn_step : ∀ (n : ℕ) (t : Icc (0 : ℝ) T) (x : ℝ),
       IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam (Zn n) t x) ∧
       (fun om ↦ Zn (n + 1) om t x) =ᵐ[μ]
         fun om ↦ P₀ t x + J (lineSheMildIntegrand α lam (Zn n) t x) om := fun n t x ↦
-    (Classical.choose_spec (hstep (picardPair n).1 (picardPair n).2)).2 t x
+    (Classical.choose_spec (hstep (picardPair n).val (picardPair n).property)).2 t x
   -- Geometric L² contraction between consecutive Picard iterates
   let D₀ : ℝ := 8 * (B₁ ^ ((1 : ℝ) / 7) + 1)
   have hD₀ : 0 ≤ D₀ := by positivity
@@ -323,7 +324,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
     memLp_two_of_memLp_even (m := 7) (by norm_num) ((hZn_good n).2.2.2 t x).1
   have hdiff_ge : ∀ (n : ℕ) (t : Icc (0 : ℝ) T) (x : ℝ),
       ∫ om, (Zn (n + 1) om t x - Zn n om t x) ^ 2 ∂μ ≤
-        (1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+        (1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
     intro n
     induction n with
     | zero =>
@@ -342,8 +343,8 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
           2 * (B₁ ^ ((1 : ℝ) / 7) + 1) * Real.exp (a * |x|) := fun k ↦ by
         have h14 := (hZn_good k).2.2.2 t x
         have h2 := integral_sq_le_two_mul_rpow_pow_even (m := 7) (by norm_num) h14.1
-        have hex : Real.exp (γ * t.1) ≤ Real.exp (γ * T) :=
-          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.2.2 hγ)
+        have hex : Real.exp (γ * t.val) ≤ Real.exp (γ * T) :=
+          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.property.2 hγ)
         have hprod : ∫ om, (Zn k om t x) ^ 14 ∂μ ≤ B₁ * Real.exp (a * |x|) :=
           h14.2.trans (by dsimp only [B₁]; gcongr)
         have hr : (Real.exp (a * |x|)) ^ ((1 : ℝ) / 7) ≤ Real.exp (a * |x|) := by
@@ -365,7 +366,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
               h2.trans (mul_le_mul_of_nonneg_left hpow zero_le_two)
           _ ≤ 2 * (B₁ ^ ((1 : ℝ) / 7) + 1) * Real.exp (a * |x|) := by
               nlinarith [Real.exp_pos (a * |x|)]
-      have hex1 : 1 ≤ Real.exp (γ * t.1) := Real.one_le_exp (mul_nonneg hγ t.2.1)
+      have hex1 : 1 ≤ Real.exp (γ * t.val) := Real.one_le_exp (mul_nonneg hγ t.property.1)
       have h1 := hsq_k 1
       have h0 := hsq_k 0
       rw [pow_zero, one_mul]
@@ -373,7 +374,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
           ≤ 2 * (2 * (B₁ ^ ((1 : ℝ) / 7) + 1) * Real.exp (a * |x|)) +
               2 * (2 * (B₁ ^ ((1 : ℝ) / 7) + 1) * Real.exp (a * |x|)) := by linarith
         _ = D₀ * Real.exp (a * |x|) := by dsimp only [D₀]; ring
-        _ ≤ D₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+        _ ≤ D₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
             have hnn : 0 ≤ D₀ * Real.exp (a * |x|) := by positivity
             nlinarith
     | succ n ih =>
@@ -391,12 +392,12 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         (fun s y ↦ ⟨(hZn_2 (n + 1) s y).sub (hZn_2 n s y), ih s y⟩) t x
       calc ∫ om, (J (lineSheMildIntegrand α lam (Zn (n + 1)) t x) om -
             J (lineSheMildIntegrand α lam (Zn n) t x) om) ^ 2 ∂μ
-          ≤ (K₂ * ∫ s in Ioo (0 : ℝ) t.1, Real.exp (-(γ * (t.1 - s))) * (√(t.1 - s))⁻¹) *
-              ((1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.1) * Real.exp (a * |x|)) := by
+          ≤ (K₂ * ∫ s in Ioo (0 : ℝ) t.val, Real.exp (-(γ * (t.val - s))) * (√(t.val - s))⁻¹) *
+              ((1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.val) * Real.exp (a * |x|)) := by
             refine hbd.trans (le_of_eq ?_); dsimp only [K₂]; ring
-        _ ≤ (1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.1) * Real.exp (a * |x|)) :=
-            mul_le_mul_of_nonneg_right (hγ_2 t.1 t.2) (by positivity)
-        _ = (1 / 2 : ℝ) ^ (n + 1) * D₀ * Real.exp (γ * t.1) * Real.exp (a * |x|) := by
+        _ ≤ (1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * t.val) * Real.exp (a * |x|)) :=
+            mul_le_mul_of_nonneg_right (hγ_2 t.val t.property) (by positivity)
+        _ = (1 / 2 : ℝ) ^ (n + 1) * D₀ * Real.exp (γ * t.val) * Real.exp (a * |x|) := by
             rw [pow_succ]; ring
   -- Pointwise L² Cauchy limit uLim t x : Lp ℝ 2 μ
   let uSeq : Icc (0 : ℝ) T → ℝ → ℕ → Lp ℝ 2 μ := fun t x n ↦
@@ -416,8 +417,8 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         (1 / 2 : ℝ) ^ n * D₀ * Real.exp (γ * T) * Real.exp (a * |x|) := by
       rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_mul, mul_comm n 2, pow_mul, div_pow,
         one_pow, Real.sq_sqrt (by norm_num)]; ring
-    have hex : Real.exp (γ * t.1) ≤ Real.exp (γ * T) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.2.2 hγ)
+    have hex : Real.exp (γ * t.val) ≤ Real.exp (γ * T) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.property.2 hγ)
     have hle : ‖uSeq t x (n + 1) - uSeq t x n‖ ^ 2 ≤
         (√(D₀ * Real.exp (γ * T) * Real.exp (a * |x|)) * (1 / √2) ^ n) ^ 2 := by
       rw [hnsq, hrhs_sq]
@@ -442,7 +443,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         (√(D₀ * Real.exp (γ * T) * Real.exp (a * |x|))) h1sqrt2 (hu_step t x) (huLim_tend t x) n
       refine hge.trans (le_of_eq ?_)
       have hex_sq : √(Real.exp (a * |x|)) = Real.exp ((a / 2) * |x|) := by
-        rw [show a * |x| = ((2 : ℕ) : ℝ) * ((a / 2) * |x|) by push_cast; ring, Real.exp_nat_mul,
+        rw [show a * |x| = ((2 : ℕ) : ℝ) * ((a / 2) * |x|) by push_cast; ring, exp_natCast_mul,
           Real.sqrt_sq (Real.exp_pos _).le]
       rw [Real.sqrt_mul (by positivity), hex_sq]
       dsimp only [C_tail]; ring
@@ -468,15 +469,15 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
       (fun n ↦ hZn_2 n t x) (hX_raw_lp2 t x) (hto ▸ huLim_tend t x) (fun n ↦ ?_)
     have h14 := (hZn_good n).2.2.2 t x
     refine ⟨h14.1, h14.2.trans ?_⟩
-    have hex : Real.exp (γ * t.1) ≤ Real.exp (γ * T) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.2.2 hγ)
+    have hex : Real.exp (γ * t.val) ≤ Real.exp (γ * T) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.property.2 hγ)
     dsimp only [B₁]; gcongr
   have hI_raw_14 : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), MemLp (I_raw t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ :=
     fun t x ↦ (hX_raw_14 t x).1.sub (memLp_const _)
   have hI_raw_inc : ∀ (k : ℤ) (t₁ t₂ : Icc (0 : ℝ) T) (x₁ x₂ : ℝ),
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (I_raw t₁ x₁ om - I_raw t₂ x₂ om) ^ (2 * 7) ∂μ ≤
-        wholeLineIncBoxConst α lam T B₁ a k * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ (3 : ℝ) :=
+        wholeLineIncBoxConst α lam T B₁ a k * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ (3 : ℝ) :=
     fun k t₁ t₂ x₁ x₂ hx₁ hx₂ ↦ by
       let fSeq : ℕ → Ω → ℝ := fun n om ↦
         (Zn (n + 1) om t₁ x₁ - P₀ t₁ x₁) - (Zn (n + 1) om t₂ x₂ - P₀ t₂ x₂)
@@ -538,8 +539,8 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
           MemLp (fun om ↦ Zn n om s y) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
             ∫ om, (Zn n om s y) ^ (2 * 7) ∂μ ≤ B₁ * Real.exp (a * |y|) := fun s y ↦ by
         refine ⟨((hZn_good n).2.2.2 s y).1, ((hZn_good n).2.2.2 s y).2.trans ?_⟩
-        have hex : Real.exp (γ * s.1) ≤ Real.exp (γ * T) :=
-          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left s.2.2 hγ)
+        have hex : Real.exp (γ * s.val) ≤ Real.exp (γ * T) :=
+          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left s.property.2 hγ)
         dsimp only [B₁]; gcongr
       exact walsh_lineSheMild_increment_le hα hT hJ (hZn_good n).1 (hZn_good n).2.1 hB₁ ha
         hZn_unif k t₁ t₂ x₁ x₂ hx₁ hx₂
@@ -582,11 +583,11 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
   have hZ_2 : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), MemLp (fun om ↦ Z om t x) 2 μ := fun t x ↦
     memLp_two_of_memLp_even (m := 7) (by norm_num) (hZ_14 t x).1
   have hZ_ad : ∀ (t : Icc (0 : ℝ) T) (x : ℝ),
-      ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y := fun t x ↦ by
-    have hcl : IsClosed {v : Lp ℝ 2 μ | ∃ Y, Measurable[ℱ t.1] Y ∧ (v : Ω → ℝ) =ᵐ[μ] Y} :=
-      isClosed_aeMeasurable_Lp (m := ℱ t.1) (p := 2)
+      ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y := fun t x ↦ by
+    have hcl : IsClosed {v : Lp ℝ 2 μ | ∃ Y, Measurable[ℱ t.val] Y ∧ (v : Ω → ℝ) =ᵐ[μ] Y} :=
+      isClosed_aeMeasurable_Lp (m := ℱ t.val) (p := 2)
     have hmem_n : ∀ n, uSeq t x n ∈
-        {v : Lp ℝ 2 μ | ∃ Y, Measurable[ℱ t.1] Y ∧ (v : Ω → ℝ) =ᵐ[μ] Y} := fun n ↦ by
+        {v : Lp ℝ 2 μ | ∃ Y, Measurable[ℱ t.val] Y ∧ (v : Ω → ℝ) =ᵐ[μ] Y} := fun n ↦ by
       obtain ⟨Y, hYm, hYae⟩ := (hZn_good n).2.1 t x
       exact ⟨Y, hYm, (hZn_2 n t x).coeFn_toLp.trans hYae⟩
     obtain ⟨Y, hYm, hYae⟩ := hcl.mem_of_tendsto (huLim_tend t x) (Eventually.of_forall hmem_n)
@@ -619,10 +620,10 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
       rw [hI_zero h0 om x, add_zero]
       exact lineHeatPropagatorPath_zero hα hz₀_sub h0 x
   -- Mild equation via L² limit of Walsh integrals J(H_n) → J(H)
-  have hZ_mild : ∀ (t : Icc (0 : ℝ) T), 0 < t.1 → ∀ x : ℝ,
+  have hZ_mild : ∀ (t : Icc (0 : ℝ) T), 0 < t.val → ∀ x : ℝ,
       IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) ∧
         (fun om ↦ Z om t x) =ᵐ[μ]
-          fun om ↦ lineHeatPropagator α t.1 z₀ x + J (lineSheMildIntegrand α lam Z t x) om := by
+          fun om ↦ lineHeatPropagator α t.val z₀ x + J (lineSheMildIntegrand α lam Z t x) om := by
     intro t ht x
     rcases hZ_growth with ⟨Cg, hCg, ag, hag, hbg⟩
     have hH_lp := (memLp_lineSheMildIntegrand (lam := lam) hα hZ_meas hCg hag hbg t x).1
@@ -630,7 +631,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
     refine ⟨hH_pred, ?_⟩
     have hZn_tail_sq : ∀ (n : ℕ) (s : Icc (0 : ℝ) T) (y : ℝ),
         ∫ om, (Zn n om s y - Z om s y) ^ 2 ∂μ ≤
-          (C_tail ^ 2 * (1 / 2 : ℝ) ^ n) * Real.exp (0 * s.1) * Real.exp (a * |y|) :=
+          (C_tail ^ 2 * (1 / 2 : ℝ) ^ n) * Real.exp (0 * s.val) * Real.exp (a * |y|) :=
       fun n s y ↦ by
         have hnsq : ∫ om, (Zn n om s y - Z om s y) ^ 2 ∂μ =
             ‖uSeq s y n - uLim s y‖ ^ 2 := by
@@ -646,12 +647,12 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         refine hsq.trans (le_of_eq ?_)
         have hpow_half : ((1 / √2 : ℝ) ^ n) ^ 2 = (1 / 2 : ℝ) ^ n := by
           rw [← pow_mul, mul_comm n 2, pow_mul, div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-        rw [mul_pow, mul_pow, ← Real.exp_nat_mul, hpow_half]
+        rw [mul_pow, mul_pow, ← exp_natCast_mul, hpow_half]
         have ha2 : (2 : ℕ) * (a / 2 * |y|) = a * |y| := by push_cast; ring
         rw [ha2]; ring
     have hJ_err : ∀ n : ℕ, ∫ om, (J (lineSheMildIntegrand α lam (Zn n) t x) om -
           J (lineSheMildIntegrand α lam Z t x) om) ^ 2 ∂μ ≤
-        (K₂ * C_tail ^ 2 * Real.exp (a * |x|) * (2 * √t.1)) * (1 / 2 : ℝ) ^ n := fun n ↦ by
+        (K₂ * C_tail ^ 2 * Real.exp (a * |x|) * (2 * √t.val)) * (1 / 2 : ℝ) ^ n := fun n ↦ by
       have hpred_Z_all : ∀ (s : Icc (0 : ℝ) T) (y : ℝ),
           IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z s y) := fun s y ↦
         isLinePredictableWalshIntegrand_lineSheMildIntegrand hZ_ad
@@ -662,7 +663,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         (fun s y ↦ ⟨(hZn_2 n s y).sub (hZ_2 s y), hZn_tail_sq n s y⟩) t x
       refine hbd.trans (le_of_eq ?_)
       simp only [zero_mul, neg_zero, Real.exp_zero, one_mul, mul_one]
-      rw [integral_Ioo_inv_sqrt_sub t.2.1]
+      rw [integral_Ioo_inv_sqrt_sub t.property.1]
       dsimp only [K₂]; ring
     have hJ_lp_n : ∀ n, MemLp (J (lineSheMildIntegrand α lam (Zn n) t x)) 2 μ := fun n ↦
       (hJ.isometry _ (hZn_step n t x).1).1
@@ -672,7 +673,7 @@ private theorem exists_wholeLineMildShe_on_param {μ : Measure Ω} {ℱ : Filtra
         atTop (𝓝 (hJ_lp.toLp (J (lineSheMildIntegrand α lam Z t x)))) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
-      let M : ℝ := K₂ * C_tail ^ 2 * Real.exp (a * |x|) * (2 * √t.1)
+      let M : ℝ := K₂ * C_tail ^ 2 * Real.exp (a * |x|) * (2 * √t.val)
       have hM : 0 ≤ M := by positivity
       have hpow0 : Tendsto (fun n : ℕ ↦ M * (1 / 2 : ℝ) ^ n) atTop (𝓝 0) := by
         simpa only [mul_zero] using tendsto_const_nhds.mul

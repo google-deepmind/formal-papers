@@ -75,6 +75,8 @@ exponent interval $2 \le p \le 4$, resolving the Kusner property affirmatively o
   2002, DOI `10.1007/978-1-4613-0039-7`.
 - K. J. Swanepoel, *A problem of Kusner on equilateral sets*, Arch. Math. (Basel) **83** (2004),
   164–170, DOI `10.1007/s00013-003-4840-8`.
+* Nathan Xiong, *Kusner's conjecture is false for $p>4$*, arXiv:2609.14794 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

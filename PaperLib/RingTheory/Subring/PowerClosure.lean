@@ -180,60 +180,60 @@ private lemma sum_swap_three {α β δ B : Type*} [Fintype α] [Fintype β] [Fin
 private def PMonomialRepr {B ι : Type*} [CommRing B] [DecidableEq ι]
     (p : ℕ) (f : ι → B) (b : B) : Prop :=
   ∃ (I : Finset ι) (c : (I → Fin p) → B),
-    b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.1 ^ (α i).1
+    b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.val ^ (α i).val
 
 private lemma pMonomialRepr_extend {B ι : Type*} [CommRing B] [DecidableEq ι] (p : ℕ)
     [hp : Fact p.Prime] (f : ι → B) {I J : Finset ι} (hIJ : I ⊆ J)
     (c : (I → Fin p) → B) :
     ∃ c' : (J → Fin p) → B,
-      (∑ β : J → Fin p, (c' β) ^ p * ∏ j : J, f j.1 ^ (β j).1) =
-        ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.1 ^ (α i).1 := by
+      (∑ β : J → Fin p, (c' β) ^ p * ∏ j : J, f j.val ^ (β j).val) =
+        ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.val ^ (α i).val := by
   classical
   let zeroFin : Fin p := ⟨0, hp.out.pos⟩
-  let P : (J → Fin p) → Prop := fun β ↦ ∀ j : J, j.1 ∉ I → β j = zeroFin
+  let P : (J → Fin p) → Prop := fun β ↦ ∀ j : J, j.val ∉ I → β j = zeroFin
   let c' : (J → Fin p) → B :=
-    fun β ↦ if P β then c (fun i : I ↦ β ⟨i.1, hIJ i.2⟩) else 0
+    fun β ↦ if P β then c (fun i : I ↦ β ⟨i.val, hIJ i.property⟩) else 0
   refine ⟨c', ?_⟩
   have hterm : ∀ β : J → Fin p,
-      (c' β) ^ p * ∏ j : J, f j.1 ^ (β j).1 =
-        if P β then (c (fun i : I ↦ β ⟨i.1, hIJ i.2⟩)) ^ p * ∏ j : J, f j.1 ^ (β j).1
+      (c' β) ^ p * ∏ j : J, f j.val ^ (β j).val =
+        if P β then (c (fun i : I ↦ β ⟨i.val, hIJ i.property⟩)) ^ p * ∏ j : J, f j.val ^ (β j).val
         else 0 := fun β ↦ by
     by_cases hP : P β
     · simp [c', hP]
     · simp [c', hP, zero_pow hp.out.ne_zero]
   simp_rw [hterm, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun β _ ↦ fun i : I ↦ β ⟨i.1, hIJ i.2⟩)
+  refine Finset.sum_bij (fun β _ ↦ fun i : I ↦ β ⟨i.val, hIJ i.property⟩)
     (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
   · intro β₁ h₁ β₂ h₂ heq
     have h₁P : P β₁ := (Finset.mem_filter.mp h₁).2
     have h₂P : P β₂ := (Finset.mem_filter.mp h₂).2
     funext j
-    by_cases hj : j.1 ∈ I
-    · exact congr_fun heq ⟨j.1, hj⟩
+    by_cases hj : j.val ∈ I
+    · exact congr_fun heq ⟨j.val, hj⟩
     · rw [h₁P j hj, h₂P j hj]
   · intro α _
-    let β : J → Fin p := fun j ↦ if hj : j.1 ∈ I then α ⟨j.1, hj⟩ else zeroFin
+    let β : J → Fin p := fun j ↦ if hj : j.val ∈ I then α ⟨j.val, hj⟩ else zeroFin
     refine ⟨β, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j hj ↦ ?_⟩, ?_⟩
     · simp [β, hj]
     · funext i
-      simp [β, i.2]
+      simp [β, i.property]
   · intro β hβ
     have hP : P β := (Finset.mem_filter.mp hβ).2
     congr 1
-    rw [← Finset.prod_filter_mul_prod_filter_not (Finset.univ : Finset J) (fun j : J ↦ j.1 ∈ I)]
-    have hones : (∏ j ∈ (Finset.univ : Finset J).filter (fun j : J ↦ ¬ j.1 ∈ I),
-        f j.1 ^ (β j).1) = 1 := by
+    rw [← Finset.prod_filter_mul_prod_filter_not (Finset.univ : Finset J) (fun j : J ↦ j.val ∈ I)]
+    have hones : (∏ j ∈ (Finset.univ : Finset J).filter (fun j : J ↦ ¬ j.val ∈ I),
+        f j.val ^ (β j).val) = 1 := by
       refine Finset.prod_eq_one fun j hj ↦ ?_
-      have hjI : j.1 ∉ I := (Finset.mem_filter.mp hj).2
+      have hjI : j.val ∉ I := (Finset.mem_filter.mp hj).2
       rw [hP j hjI]
       simp [zeroFin]
     rw [hones, mul_one]
-    refine Finset.prod_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+    refine Finset.prod_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
     · intro j₁ _ j₂ _ heq
-      exact Subtype.ext (congrArg (fun i : I ↦ i.1) heq)
+      exact Subtype.ext (congrArg (fun i : I ↦ i.val) heq)
     · intro i _
-      exact ⟨⟨i.1, hIJ i.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩
+      exact ⟨⟨i.val, hIJ i.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩, rfl⟩
     · intro j hj
       rfl
 
@@ -245,7 +245,7 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_union {B ι : Type*}
     (f : ι → B) {b : B}
     (hb : b ∈ Subring.closure (Set.range (fun z : B ↦ z ^ p) ∪ Set.range f)) :
     ∃ (I : Finset ι) (c : (I → Fin p) → B),
-      b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.1 ^ (α i).1 := by
+      b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.val ^ (α i).val := by
   change PMonomialRepr p f b
   have hp_pos : 0 < p := hp.out.pos
   have hp_ne : p ≠ 0 := hp.out.ne_zero
@@ -270,7 +270,7 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_union {B ι : Type*}
           apply hne
           funext i
           have hi : i = ⟨i₀, Finset.mem_singleton_self i₀⟩ :=
-            Subtype.ext (Finset.mem_singleton.mp i.2)
+            Subtype.ext (Finset.mem_singleton.mp i.property)
           rw [hi, heq]
         simp [hdiff, zero_pow hp_ne]
       · intro hnot
@@ -300,11 +300,11 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_union {B ι : Type*}
     let I : Finset ι := I₁ ∪ I₂
     obtain ⟨c₁', hc₁'⟩ := pMonomialRepr_extend p f Finset.subset_union_left c₁
     obtain ⟨c₂', hc₂'⟩ := pMonomialRepr_extend p f Finset.subset_union_right c₂
-    let P : (I → Fin p) → B := fun α ↦ ∏ i : I, f i.1 ^ (α i).1
+    let P : (I → Fin p) → B := fun α ↦ ∏ i : I, f i.val ^ (α i).val
     let quot : (I → Fin p) → (I → Fin p) → B :=
-      fun α β ↦ ∏ i : I, f i.1 ^ (((α i).1 + (β i).1) / p)
+      fun α β ↦ ∏ i : I, f i.val ^ (((α i).val + (β i).val) / p)
     let rem : (I → Fin p) → (I → Fin p) → (I → Fin p) :=
-      fun α β i ↦ ⟨((α i).1 + (β i).1) % p, Nat.mod_lt _ hp_pos⟩
+      fun α β i ↦ ⟨((α i).val + (β i).val) % p, Nat.mod_lt _ hp_pos⟩
     let c : (I → Fin p) → B :=
       fun δ ↦ ∑ α : I → Fin p, ∑ β : I → Fin p,
         if rem α β = δ then c₁' α * c₂' β * quot α β else 0
@@ -361,15 +361,15 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_image_union {A B : Type
     ∃ (U : Finset A), (U : Set A) ⊆ Λ₀ ∧
       ∃ c : (U → Fin p) → (W → Fin p) → B,
         x = ∑ α : U → Fin p, ∑ β : W → Fin p,
-          (c α β) ^ p * (∏ u : U, f u.1 ^ (α u).1) * (∏ w : W, (w : B) ^ (β w).1) := by
+          (c α β) ^ p * (∏ u : U, f u.val ^ (α u).val) * (∏ w : W, (w : B) ^ (β w).val) := by
   classical
-  let g : (↥Λ₀ ⊕ ↥W) → B := Sum.elim (fun a ↦ f a.1) (fun w ↦ w.1)
+  let g : (↥Λ₀ ⊕ ↥W) → B := Sum.elim (fun a ↦ f a.val) (fun w ↦ w.val)
   have hrange : Set.range g = f '' Λ₀ ∪ (W : Set B) := by
     ext y
     constructor
     · rintro ⟨a | w, rfl⟩
-      · exact Or.inl ⟨a.1, a.2, rfl⟩
-      · exact Or.inr w.2
+      · exact Or.inl ⟨a.val, a.property, rfl⟩
+      · exact Or.inr w.property
     · rintro (⟨a, ha, rfl⟩ | hw)
       · exact ⟨Sum.inl ⟨a, ha⟩, rfl⟩
       · exact ⟨Sum.inr ⟨y, hw⟩, rfl⟩
@@ -382,18 +382,18 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_image_union {A B : Type
   have hU_sub : (U : Set A) ⊆ Λ₀ := by
     intro a ha
     rcases Finset.mem_map.mp (Finset.mem_coe.mp ha) with ⟨u, _, rfl⟩
-    exact u.2
-  have hU_mem : ∀ a : ↥Λ₀, a.1 ∈ U ↔ a ∈ U₀ := fun a ↦ by
+    exact u.property
+  have hU_mem : ∀ a : ↥Λ₀, a.val ∈ U ↔ a ∈ U₀ := fun a ↦ by
     simp [U]
   let e : (↥U ⊕ ↥W₀) ≃ ↥I :=
     { toFun := fun s ↦ match s with
         | Sum.inl u =>
-          let a : ↥Λ₀ := ⟨u.1, hU_sub (Finset.mem_coe.mpr u.2)⟩
-          ⟨Sum.inl a, Finset.mem_preimage.mp ((hU_mem a).mp u.2)⟩
-        | Sum.inr w => ⟨Sum.inr w.1, Finset.mem_preimage.mp w.2⟩
+          let a : ↥Λ₀ := ⟨u.val, hU_sub (Finset.mem_coe.mpr u.property)⟩
+          ⟨Sum.inl a, Finset.mem_preimage.mp ((hU_mem a).mp u.property)⟩
+        | Sum.inr w => ⟨Sum.inr w.val, Finset.mem_preimage.mp w.property⟩
       invFun := fun z ↦ match z with
         | ⟨Sum.inl a, ha⟩ =>
-          Sum.inl ⟨a.1, (hU_mem a).mpr (Finset.mem_preimage.mpr ha)⟩
+          Sum.inl ⟨a.val, (hU_mem a).mpr (Finset.mem_preimage.mpr ha)⟩
         | ⟨Sum.inr w, hw⟩ => Sum.inr ⟨w, Finset.mem_preimage.mpr hw⟩
       left_inv := fun s ↦ by
         rcases s with u | w
@@ -406,17 +406,17 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_image_union {A B : Type
   let zeroFin : Fin p := ⟨0, hp.out.pos⟩
   let P_W : (W → Fin p) → Prop := fun β ↦ ∀ w : W, w ∉ W₀ → β w = zeroFin
   let combine : (U → Fin p) → (W → Fin p) → (I → Fin p) := fun α β z ↦
-    (Sum.elim α (fun w₀ : W₀ ↦ β w₀.1)) (e.symm z)
+    (Sum.elim α (fun w₀ : W₀ ↦ β w₀.val)) (e.symm z)
   let c : (U → Fin p) → (W → Fin p) → B := fun α β ↦
     if P_W β then c₀ (combine α β) else 0
   refine ⟨U, hU_sub, c, ?_⟩
   rw [hx₀]
   symm
   have hterm : ∀ (α : U → Fin p) (β : W → Fin p),
-      (c α β) ^ p * (∏ u : U, f u.1 ^ (α u).1) * (∏ w : W, (w : B) ^ (β w).1) =
+      (c α β) ^ p * (∏ u : U, f u.val ^ (α u).val) * (∏ w : W, (w : B) ^ (β w).val) =
         if P_W β then
           (c₀ (combine α β)) ^ p *
-            ((∏ u : U, f u.1 ^ (α u).1) * (∏ w : W, (w : B) ^ (β w).1))
+            ((∏ u : U, f u.val ^ (α u).val) * (∏ w : W, (w : B) ^ (β w).val))
         else 0 := fun α β ↦ by
     by_cases hP : P_W β
     · simp [c, hP, mul_assoc]
@@ -453,10 +453,10 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_image_union {A B : Type
   · rintro ⟨α, β⟩ h_ab
     have hP : P_W β := (Finset.mem_filter.mp (Finset.mem_product.mp h_ab).2).2
     congr 1
-    have hW_split : (∏ w : W, (w : B) ^ (β w).1) = ∏ w : W₀, (w.1.1 : B) ^ (β w.1).1 := by
+    have hW_split : (∏ w : W, (w : B) ^ (β w).val) = ∏ w : W₀, (w.val.val : B) ^ (β w.val).val := by
       rw [← Finset.prod_filter_mul_prod_filter_not (Finset.univ : Finset W) (fun w : W ↦ w ∈ W₀)]
       have hones : (∏ w ∈ (Finset.univ : Finset W).filter (fun w : W ↦ ¬ w ∈ W₀),
-          (w : B) ^ (β w).1) = 1 := by
+          (w : B) ^ (β w).val) = 1 := by
         refine Finset.prod_eq_one fun w hw ↦ ?_
         have hw0 : w ∉ W₀ := (Finset.mem_filter.mp hw).2
         rw [hP w hw0]
@@ -465,14 +465,14 @@ theorem exists_pMonomial_repr_of_mem_subring_closure_pow_image_union {A B : Type
       refine Finset.prod_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ (fun _ _ ↦ rfl)
       · intro w₁ _ w₂ _ heq
-        exact congrArg (fun x : W₀ ↦ x.1) heq
+        exact congrArg (fun x : W₀ ↦ x.val) heq
       · intro w₀ _
-        exact ⟨w₀.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w₀.2⟩, rfl⟩
+        exact ⟨w₀.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w₀.property⟩, rfl⟩
     rw [hW_split]
-    have hI_prod : (∏ z : I, g z.1 ^ (combine α β z).1) =
-        (∏ u : U, f u.1 ^ (α u).1) * (∏ w₀ : W₀, (w₀.1.1 : B) ^ (β w₀.1).1) := by
-      rw [← Fintype.prod_equiv e (fun x ↦ g (e x).1 ^ (combine α β (e x)).1)
-        (fun z ↦ g z.1 ^ (combine α β z).1) (fun _ ↦ rfl)]
+    have hI_prod : (∏ z : I, g z.val ^ (combine α β z).val) =
+        (∏ u : U, f u.val ^ (α u).val) * (∏ w₀ : W₀, (w₀.val.val : B) ^ (β w₀.val).val) := by
+      rw [← Fintype.prod_equiv e (fun x ↦ g (e x).val ^ (combine α β (e x)).val)
+        (fun z ↦ g z.val ^ (combine α β z).val) (fun _ ↦ rfl)]
       rw [Fintype.prod_sum_type]
       congr 1
     exact hI_prod.symm
@@ -487,7 +487,7 @@ theorem exists_pMonomial_repr_of_mem_subfield_closure_pow_image_union {A K : Typ
     ∃ (U : Finset A), (U : Set A) ⊆ Λ₀ ∧
       ∃ c : (U → Fin p) → (W → Fin p) → K,
         x = ∑ α : U → Fin p, ∑ β : W → Fin p,
-          (c α β) ^ p * (∏ u : U, f u.1 ^ (α u).1) * (∏ w : W, (w : K) ^ (β w).1) := by
+          (c α β) ^ p * (∏ u : U, f u.val ^ (α u).val) * (∏ w : W, (w : K) ^ (β w).val) := by
   have hx_sub :
       x ∈ Subring.closure (Set.range (fun z : K ↦ z ^ p) ∪ (f '' Λ₀ ∪ (W : Set K))) := by
     have hset :=
@@ -619,7 +619,7 @@ example :
     (∃ (I : Finset Unit) (c : (I → Fin 2) → Polynomial (ZMod 2)),
       (Polynomial.X : Polynomial (ZMod 2)) ^ 3 =
         ∑ α : I → Fin 2, (c α) ^ 2 *
-          ∏ i : I, (fun _ : Unit ↦ (Polynomial.X : Polynomial (ZMod 2))) i.1 ^ (α i).1) ∧
+          ∏ i : I, (fun _ : Unit ↦ (Polynomial.X : Polynomial (ZMod 2))) i.val ^ (α i).val) ∧
     (∃ (U : Finset Unit), (U : Set Unit) ⊆ Set.univ ∧
       ∃ c : (U → Fin 2) → ((∅ : Finset (Polynomial (ZMod 2))) → Fin 2) →
           Polynomial (ZMod 2),
@@ -628,9 +628,9 @@ example :
             ∑ β : (∅ : Finset (Polynomial (ZMod 2))) → Fin 2,
               (c α β) ^ 2 *
                 (∏ u : U,
-                  (fun _ : Unit ↦ (Polynomial.X : Polynomial (ZMod 2))) u.1 ^ (α u).1) *
+                  (fun _ : Unit ↦ (Polynomial.X : Polynomial (ZMod 2))) u.val ^ (α u).val) *
                 (∏ w : (∅ : Finset (Polynomial (ZMod 2))),
-                  (w : Polynomial (ZMod 2)) ^ (β w).1)) := by
+                  (w : Polynomial (ZMod 2)) ^ (β w).val)) := by
   have hx₁ : (Polynomial.X : Polynomial (ZMod 2)) ^ 3 ∈
       Subring.closure (Set.range (fun z : Polynomial (ZMod 2) ↦ z ^ 2) ∪
         Set.range (fun _ : Unit ↦ (Polynomial.X : Polynomial (ZMod 2)))) :=
@@ -654,8 +654,8 @@ example :
         (RatFunc.X : RatFunc (ZMod 2))⁻¹ =
           ∑ α : U → Fin 2, ∑ β : (∅ : Finset (RatFunc (ZMod 2))) → Fin 2,
             (c α β) ^ 2 *
-              (∏ u : U, (fun _ : Unit ↦ (RatFunc.X : RatFunc (ZMod 2))) u.1 ^ (α u).1) *
-              (∏ w : (∅ : Finset (RatFunc (ZMod 2))), (w : RatFunc (ZMod 2)) ^ (β w).1) := by
+              (∏ u : U, (fun _ : Unit ↦ (RatFunc.X : RatFunc (ZMod 2))) u.val ^ (α u).val) *
+              (∏ w : (∅ : Finset (RatFunc (ZMod 2))), (w : RatFunc (ZMod 2)) ^ (β w).val) := by
   classical
   have hx : (RatFunc.X : RatFunc (ZMod 2))⁻¹ ∈
       Subfield.closure (Set.range (fun z : RatFunc (ZMod 2) ↦ z ^ 2) ∪

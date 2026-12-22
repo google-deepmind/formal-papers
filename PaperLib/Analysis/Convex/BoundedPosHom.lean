@@ -55,6 +55,11 @@ are bounded in absolute value on the closed unit ball `Metric.closedBall 0 1`:
   `Convex.unboundedPlanarPosHom`, `Convex.unboundedPlanarPosHom_apply`,
   `Convex.isPositivelyHomogeneous_unboundedPlanarPosHom`,
   `Convex.not_bddAbove_abs_unboundedPlanarPosHom_closedBall`.
+
+## References
+
+* Youcef Askoura, *The Dunford-Choquet integral*, arXiv:2606.15170 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

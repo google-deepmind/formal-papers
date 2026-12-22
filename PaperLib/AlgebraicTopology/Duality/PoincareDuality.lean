@@ -79,6 +79,11 @@ and non-compact or wrong-dimension counterexamples.
   `TopologicalSpace.not_isPoincareDualitySpace_two_sphere_one`: positive witnesses over arbitrary
   commutative rings and linearly ordered fields on `PUnit` and `TopCat.sphere (m + 1)` and negative
   witnesses on $\mathbb{R}$ and on the compact nontrivial circle `TopCat.sphere 1`.
+
+## References
+
+* András I. Stipsicz, Zoltán Szabó, *Definite four-manifolds with exotic smooth structures*,
+  arXiv:2310.16156 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

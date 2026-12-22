@@ -101,6 +101,11 @@ operators and proper-space Fejér convergence:
   `MonotoneEquation.zeroSet_bilinearSaddle_eq_singleton`,
   `MonotoneEquation.not_isMonotoneOperator_negDiagSaddle`: nontrivial separation witnesses on `ℝ`
   and `WithLp 2 (ℝ × ℝ)`.
+
+## References
+
+* Quoc Tran-Dinh, *Variance-Reduced Fast Krasnoselkii-Mann Methods for Finite-Sum Root-Finding
+  Problems*, arXiv:2406.02413 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

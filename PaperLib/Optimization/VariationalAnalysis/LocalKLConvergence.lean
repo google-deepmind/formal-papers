@@ -24,6 +24,12 @@ convergence theorem for nonsmooth descent sequences on real Banach spaces:
 ## Main declarations
 
 * `VariationalAnalysis.summable_norm_sub_and_tendsto_of_hasLocalSubdiffKLAt`.
+
+## References
+
+* Liqun Qi, Rui Yan, Ziyan Luo, Hong Yan, Gaohang Yu, *Variable T-Product and Zero-Padding
+  Tensor Completion with Applications*, arXiv:2305.07837 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

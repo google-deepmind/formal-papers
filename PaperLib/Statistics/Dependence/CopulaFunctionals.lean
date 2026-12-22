@@ -43,6 +43,12 @@ This module develops copula-level rank concordance and regression dependence fun
   `ProbabilityTheory.Copula.detteRegDep_survival`: Dette--Siburg--Stoimenov regression dependence.
 * `ProbabilityTheory.Copula.asymCubic`, `ProbabilityTheory.copulaFunctionals_witnesses`:
   asymmetric cubic copula and interior/boundary witnesses.
+
+## References
+
+* Ashok Kumar Pathak, Mohd. Arshad, Qazi J. Azhad, Mukti Khetan, Arvind Pandey, *A Novel
+  Bivariate Generalized Weibull Distribution with Properties and Applications*, arXiv:2107.11998
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,8 +69,8 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
 
 private lemma integral_unitInterval_eq_setIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in Set.Icc (0 : ℝ) 1, f x := by
-  rw [← unitInterval.measurePreserving_coe.map_eq,
-    unitInterval.measurableEmbedding_coe.integral_map]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map]
 
 private lemma integral_unitInterval_eq_intervalIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in (0 : ℝ)..1, f x := by
@@ -79,9 +85,9 @@ private lemma integral_prod_unitInterval_eq_setIntegral (F : ℝ × ℝ → ℝ)
       ((volume : Measure (ℝ × ℝ)).restrict (Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1)) := by
     rw [Measure.volume_eq_prod unitInterval unitInterval, Measure.volume_eq_prod ℝ ℝ,
       ← Measure.prod_restrict]
-    exact unitInterval.measurePreserving_coe.prod unitInterval.measurePreserving_coe
-  rw [← hmp.map_eq, (unitInterval.measurableEmbedding_coe.prodMap
-    unitInterval.measurableEmbedding_coe).integral_map]; rfl
+    exact unitInterval.measurePreserving_subtypeVal.prod unitInterval.measurePreserving_subtypeVal
+  rw [← hmp.map_eq, (unitInterval.measurableEmbedding_subtypeVal.prodMap
+    unitInterval.measurableEmbedding_subtypeVal).integral_map]; rfl
 
 private lemma integral_unitInterval_symm (f : unitInterval → ℝ) :
     (∫ u : unitInterval, f (unitInterval.symm u)) = ∫ u, f u :=
@@ -136,9 +142,9 @@ private lemma ae_mem_Ioo_unitInterval :
   rw [ae_iff]
   refine measure_mono_null (fun u (hu : u ∈ {u : unitInterval | (u : ℝ) ∉ Set.Ioo 0 1}) ↦ by
     simp only [mem_Ioo, not_and, not_lt] at hu
-    rcases eq_or_lt_of_le u.2.1 with h0 | h0
+    rcases eq_or_lt_of_le u.property.1 with h0 | h0
     · exact Or.inl (Subtype.ext h0.symm)
-    · exact Or.inr (Subtype.ext (le_antisymm u.2.2 (hu h0))) :
+    · exact Or.inr (Subtype.ext (le_antisymm u.property.2 (hu h0))) :
     {u : unitInterval | (u : ℝ) ∉ Set.Ioo 0 1} ⊆ ({0, 1} : Set unitInterval))
     (measure_union_null (measure_singleton (0 : unitInterval))
       (measure_singleton (1 : unitInterval)))
@@ -288,10 +294,10 @@ private lemma integrable_blest_kernel (C : Copula) :
     Integrable (fun p : unitInterval × unitInterval ↦
       (1 - (p.1 : ℝ)) * (C p.1 p.2 - (p.1 : ℝ) * p.2)) volume :=
   integrable_of_continuous_compact (μ := volume)
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
       (C.continuous_uncurry.sub
-        ((continuous_subtype_val.comp continuous_fst).mul
-          (continuous_subtype_val.comp continuous_snd))))
+        ((continuous_subtypeVal.comp continuous_fst).mul
+          (continuous_subtypeVal.comp continuous_snd))))
 
 /-- Uncentered integral identity `C.blestMeasure = 24 * ∫ p, (1 - p.1) * C p.1 p.2 - 2`. -/
 theorem blestMeasure_eq_integral (C : Copula) :
@@ -308,7 +314,7 @@ theorem blestMeasure_eq_integral (C : Copula) :
     integral_sub (f := fun p : unitInterval × unitInterval ↦ (1 - (p.1 : ℝ)) * C p.1 p.2)
       (g := fun p : unitInterval × unitInterval ↦ (1 - (p.1 : ℝ)) * ((p.1 : ℝ) * p.2))
       (integrable_of_continuous_compact (μ := volume) ((continuous_const.sub
-        (continuous_subtype_val.comp continuous_fst)).mul C.continuous_uncurry))
+        (continuous_subtypeVal.comp continuous_fst)).mul C.continuous_uncurry))
       (integrable_of_continuous_compact (by fun_prop)), heval]; ring
 
 /-- Blest's measure is monotone with respect to the concordance partial order on copulas. -/
@@ -335,9 +341,9 @@ theorem blestMeasure_add_survival (C : Copula) :
       (f := fun p : unitInterval × unitInterval ↦ (1 - (p.1 : ℝ)) * (C p.1 p.2 - (p.1 : ℝ) * p.2))
       (g := fun p : unitInterval × unitInterval ↦ (p.1 : ℝ) * (C p.1 p.2 - (p.1 : ℝ) * p.2))
       C.integrable_blest_kernel (integrable_of_continuous_compact (μ := volume)
-        ((continuous_subtype_val.comp continuous_fst).mul (C.continuous_uncurry.sub
-          ((continuous_subtype_val.comp continuous_fst).mul
-            (continuous_subtype_val.comp continuous_snd))))),
+        ((continuous_subtypeVal.comp continuous_fst).mul (C.continuous_uncurry.sub
+          ((continuous_subtypeVal.comp continuous_fst).mul
+            (continuous_subtypeVal.comp continuous_snd))))),
     show (fun p : unitInterval × unitInterval ↦ (1 - (p.1 : ℝ)) * (C p.1 p.2 - (p.1 : ℝ) * p.2) +
         (p.1 : ℝ) * (C p.1 p.2 - (p.1 : ℝ) * p.2)) = fun p ↦ C p.1 p.2 - (p.1 : ℝ) * p.2 from
       funext fun _ ↦ by ring, spearmanRho_eq_integral_sub]; ring
@@ -352,9 +358,9 @@ theorem blestMeasure_add_survival (C : Copula) :
     rw [integral_const_mul]; congr 1
     have hm : Continuous fun y : ℝ ↦ min (u : ℝ) y := by fun_prop
     have hle1 : EqOn (fun y : ℝ ↦ min (u : ℝ) y) (fun y : ℝ ↦ y) (uIcc 0 (u : ℝ)) := by
-      intro y hy; rw [uIcc_of_le u.2.1] at hy; exact min_eq_right hy.2
+      intro y hy; rw [uIcc_of_le u.property.1] at hy; exact min_eq_right hy.2
     have hle2 : EqOn (fun y : ℝ ↦ min (u : ℝ) y) (fun _ ↦ (u : ℝ)) (uIcc (u : ℝ) 1) := by
-      intro y hy; rw [uIcc_of_le u.2.2] at hy; exact min_eq_left hy.1
+      intro y hy; rw [uIcc_of_le u.property.2] at hy; exact min_eq_left hy.1
     have hderiv_id : ∀ y ∈ uIcc (0 : ℝ) (u : ℝ),
         HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2) y y := fun y _ ↦ by
       refine (((hasDerivAt_id' y).fun_pow 2).div_const 2).congr_deriv ?_
@@ -371,7 +377,7 @@ theorem blestMeasure_add_survival (C : Copula) :
     (fun p : unitInterval × unitInterval ↦ (1 - (p.1 : ℝ)) * frechetUpper p.1 p.2)
     (by rw [← Measure.volume_eq_prod unitInterval unitInterval]
         exact integrable_of_continuous_compact (μ := volume) ((continuous_const.sub
-          (continuous_subtype_val.comp continuous_fst)).mul frechetUpper.continuous_uncurry))]
+          (continuous_subtypeVal.comp continuous_fst)).mul frechetUpper.continuous_uncurry))]
   simp_rw [hslice]
   rw [integral_unitInterval_poly4 0 1 (-3 / 2) (1 / 2) 0 (fun _ ↦ by ring)]; norm_num
 
@@ -428,7 +434,7 @@ theorem detteRegDep_eq_setIntegral (C : Copula) : C.detteRegDep =
 
 private lemma cdf_left_sub_bounds (C : Copula) {x₁ x₂ : ℝ} (hx : x₁ ≤ x₂) (v : unitInterval) :
     0 ≤ C.cdf x₂ v - C.cdf x₁ v ∧ C.cdf x₂ v - C.cdf x₁ v ≤ x₂ - x₁ := by
-  have hv : Set.projIcc 0 1 zero_le_one (v : ℝ) = v := Set.projIcc_of_mem zero_le_one v.2
+  have hv : Set.projIcc 0 1 zero_le_one (v : ℝ) = v := Set.projIcc_of_mem zero_le_one v.property
   rw [cdf_def, cdf_def, hv]
   have hu := Set.monotone_projIcc (a := 0) (b := 1) zero_le_one hx
   have hrect := C.rectVol_nonneg hu (unitInterval.le_one' (t := v))
@@ -470,8 +476,8 @@ private lemma measurable_deriv_cdf (C : Copula) :
     C.continuous_uncurry_cdf.comp (continuous_snd.prodMk continuous_fst)
   simpa only [Function.comp_def] using
     (measurable_deriv_with_param (𝕜 := ℝ) hcont).comp
-      ((continuous_subtype_val.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_fst)).measurable
+      ((continuous_subtypeVal.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_fst)).measurable
 
 private lemma integrable_unitInterval_of_bound {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ} (hm : Measurable f)
@@ -543,7 +549,7 @@ private lemma integral_deriv_cdf_sq_mem_Icc (C : Copula) :
         (fun _ ↦ by ring)] at h; linarith,
     by
       have h := integral_mono hint_sq.integral_prod_right
-        (integrable_of_continuous_compact continuous_subtype_val) (fun v ↦ (hslice v).2)
+        (integrable_of_continuous_compact continuous_subtypeVal) (fun v ↦ (hslice v).2)
       rw [integral_unitInterval_poly4 (f := fun v : unitInterval ↦ (v : ℝ)) 0 1 0 0 0
         (fun _ ↦ by ring)] at h; linarith⟩
 
@@ -570,8 +576,8 @@ private lemma ae_differentiableAt_cdf (C : Copula) :
     (fun p : unitInterval × unitInterval ↦ ((p.2 : ℝ), (p.1 : ℝ))) ⁻¹'
       {q : ℝ × ℝ | DifferentiableAt ℝ (fun s : ℝ ↦ C.cdf s q.1) q.2}
   have hm : Measurable (fun p : unitInterval × unitInterval ↦ ((p.2 : ℝ), (p.1 : ℝ))) :=
-    (measurable_subtype_coe.comp measurable_snd).prodMk
-      (measurable_subtype_coe.comp measurable_fst)
+    (measurable_subtypeVal.comp measurable_snd).prodMk
+      (measurable_subtypeVal.comp measurable_fst)
   have hE : MeasurableSet E :=
     (measurableSet_of_differentiableAt_with_param (𝕜 := ℝ) hcont).preimage hm
   rw [ae_iff, Measure.volume_eq_prod unitInterval unitInterval]
@@ -589,7 +595,7 @@ private lemma ae_differentiableAt_cdf (C : Copula) :
   have hsub : {x : unitInterval | (x, v) ∈ Eᶜ} ⊆ ((↑) : unitInterval → ℝ) ⁻¹' N :=
     fun _ hx ↦ hx
   refine measure_mono_null hsub ?_
-  rw [unitInterval.measurePreserving_coe.measure_preimage hN.nullMeasurableSet,
+  rw [unitInterval.measurePreserving_subtypeVal.measure_preimage hN.nullMeasurableSet,
     Measure.restrict_apply' measurableSet_Icc,
     show N ∩ Set.Icc (0 : ℝ) 1 = {t : ℝ | ¬ (t ∈ Set.Icc (0 : ℝ) 1 →
         DifferentiableAt ℝ (fun s : ℝ ↦ C.cdf s v) t)} from by
@@ -614,8 +620,9 @@ private lemma ae_differentiableAt_cdf (C : Copula) :
     have hev : (fun s : ℝ ↦ C.survival.cdf s (v : ℝ)) =ᶠ[𝓝 (u : ℝ)]
         fun s : ℝ ↦ s + (v : ℝ) - 1 + C.cdf (1 - s) (unitInterval.symm v : ℝ) := by
       filter_upwards [isOpen_Ioo.mem_nhds hu] with s hs
-      rw [C.survival.cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.2, survival_apply,
-        C.cdf_of_mem_Icc ⟨by linarith [hs.2], by linarith [hs.1]⟩ (unitInterval.symm v).2]; rfl
+      rw [C.survival.cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.property, survival_apply,
+        C.cdf_of_mem_Icc ⟨by linarith [hs.2], by linarith [hs.1]⟩
+            (unitInterval.symm v).property]; rfl
     have hdiff' : DifferentiableAt ℝ (fun t : ℝ ↦ C.cdf t (unitInterval.symm v : ℝ))
         (1 - (u : ℝ)) := by rw [← unitInterval.coe_symm_eq u]; exact hdiff
     rw [(((((hasDerivAt_id (u : ℝ)).add_const (v : ℝ)).sub_const 1).add (hdiff'.hasDerivAt.comp
@@ -644,7 +651,7 @@ private lemma ae_differentiableAt_cdf (C : Copula) :
     have hev : (fun s : ℝ ↦ (fgm θ hθ).cdf s (v : ℝ)) =ᶠ[𝓝 (u : ℝ)]
         fun s : ℝ ↦ (v : ℝ) * s + θ * (v : ℝ) * (1 - v) * (s - s ^ 2) := by
       filter_upwards [isOpen_Ioo.mem_nhds hu] with s hs
-      rw [(fgm θ hθ).cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.2, fgm_apply]; ring
+      rw [(fgm θ hθ).cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.property, fgm_apply]; ring
     have hsub : HasDerivAt (fun s : ℝ ↦ s - s ^ 2) (1 - 2 * (u : ℝ)) (u : ℝ) := by
       simpa using (hasDerivAt_id' (u : ℝ)).fun_sub ((hasDerivAt_id' (u : ℝ)).fun_pow 2)
     have hlin : HasDerivAt (fun s : ℝ ↦ (v : ℝ) * s + θ * (v : ℝ) * (1 - v) * (s - s ^ 2))
@@ -680,7 +687,7 @@ private lemma ae_prod_ne_unitInterval :
   rw [ae_iff]
   let S : Set (unitInterval × unitInterval) := {p | (p.1 : ℝ) = (p.2 : ℝ)}
   have hS : IsClosed S := isClosed_eq
-    (continuous_subtype_val.comp continuous_fst) (continuous_subtype_val.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst) (continuous_subtypeVal.comp continuous_snd)
   rw [show {p : unitInterval × unitInterval | ¬ (p.1 : ℝ) ≠ (p.2 : ℝ)} = S from by ext p; simp [S],
     Measure.volume_eq_prod unitInterval unitInterval, Measure.prod_apply hS.measurableSet]
   refine lintegral_eq_zero_of_ae_eq_zero (.of_forall fun u ↦ ?_)
@@ -696,12 +703,12 @@ private lemma hasDerivAt_frechetUpper_cdf {u v : unitInterval} (hu : (u : ℝ) �
   · rw [ite_eq_left_iff.mpr (fun hn ↦ False.elim (hn huv))]
     refine (hasDerivAt_id (u : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_Ioo (a := (0 : ℝ)) (b := (v : ℝ))).mem_nhds ⟨hu.1, huv⟩] with s hs
-    rw [frechetUpper.cdf_of_mem_Icc ⟨hs.1.le, hs.2.le.trans v.2.2⟩ v.2,
+    rw [frechetUpper.cdf_of_mem_Icc ⟨hs.1.le, hs.2.le.trans v.property.2⟩ v.property,
       frechetUpper_apply, min_eq_left hs.2.le]; rfl
   · rw [ite_eq_right_iff.mpr (fun hn ↦ False.elim (hvu.not_gt hn))]
     refine (hasDerivAt_const (u : ℝ) (v : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_Ioo (a := (v : ℝ)) (b := (1 : ℝ))).mem_nhds ⟨hvu, hu.2⟩] with s hs
-    rw [frechetUpper.cdf_of_mem_Icc ⟨v.2.1.trans hs.1.le, hs.2.le⟩ v.2,
+    rw [frechetUpper.cdf_of_mem_Icc ⟨v.property.1.trans hs.1.le, hs.2.le⟩ v.property,
       frechetUpper_apply, min_eq_right hs.1.le]
 
 /-- Dette--Siburg--Stoimenov's regression dependence of the upper Fréchet--Hoeffding copula
@@ -716,19 +723,19 @@ private lemma hasDerivAt_frechetUpper_cdf {u v : unitInterval} (hu : (u : ℝ) �
       (∫ v : unitInterval, if (u : ℝ) < (v : ℝ) then (1 : ℝ) else 0) = 1 - (u : ℝ) := by
     have hset : Set.Icc (0 : ℝ) 1 ∩ Set.Ioi (u : ℝ) = Set.Ioc (u : ℝ) 1 := by
       ext y; simp only [mem_inter_iff, mem_Ioi, mem_Ioc]
-      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, h1.2⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨u.2.1.trans h1.le, h2⟩, h1⟩⟩
+      exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, h1.2⟩, fun ⟨h1, h2⟩ ↦ ⟨⟨u.property.1.trans h1.le, h2⟩, h1⟩⟩
     rw [integral_unitInterval_eq_setIntegral (fun y ↦ if (u : ℝ) < y then (1 : ℝ) else 0),
       show (fun y : ℝ ↦ if (u : ℝ) < y then (1 : ℝ) else 0) = (Set.Ioi (u : ℝ)).indicator
         (fun _ ↦ (1 : ℝ)) from funext fun y ↦ by by_cases hy : (u : ℝ) < y <;> simp [hy],
       setIntegral_indicator measurableSet_Ioi, hset,
-      setIntegral_const, smul_eq_mul, mul_one, Real.volume_real_Ioc_of_le u.2.2]
+      setIntegral_const, smul_eq_mul, mul_one, Real.volume_real_Ioc_of_le u.property.2]
   rw [detteRegDep_def, integral_congr_ae hae_eq, Measure.volume_eq_prod unitInterval unitInterval,
     integral_prod (fun p : unitInterval × unitInterval ↦
         if (p.1 : ℝ) < (p.2 : ℝ) then (1 : ℝ) else 0)
       (by rw [← Measure.volume_eq_prod unitInterval unitInterval]
           exact integrable_unitInterval_of_bound (Measurable.ite (measurableSet_lt
-            (continuous_subtype_val.comp continuous_fst).measurable
-            (continuous_subtype_val.comp continuous_snd).measurable) measurable_const
+            (continuous_subtypeVal.comp continuous_fst).measurable
+            (continuous_subtypeVal.comp continuous_snd).measurable) measurable_const
             measurable_const) fun p ↦ by
               split_ifs <;> [exact ⟨zero_le_one, le_rfl⟩; exact ⟨le_rfl, zero_le_one⟩])]
   simp_rw [hslice]; rw [integral_unitInterval_poly4 1 (-1) 0 0 0 (fun _ ↦ by ring)]; norm_num
@@ -749,8 +756,8 @@ private lemma hasDerivAt_frechetUpper_cdf {u v : unitInterval} (hu : (u : ℝ) �
     have hev : (fun s : ℝ ↦ frechetLower.cdf s (v : ℝ)) =ᶠ[𝓝 (u : ℝ)]
         fun s : ℝ ↦ (v : ℝ) - frechetUpper.cdf (1 - s) (v : ℝ) := by
       filter_upwards [isOpen_Ioo.mem_nhds hu] with s hs
-      rw [frechetLower.cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.2,
-        frechetUpper.cdf_of_mem_Icc ⟨by linarith [hs.2], by linarith [hs.1]⟩ v.2,
+      rw [frechetLower.cdf_of_mem_Icc (Set.Ioo_subset_Icc_self hs) v.property,
+        frechetUpper.cdf_of_mem_Icc ⟨by linarith [hs.2], by linarith [hs.1]⟩ v.property,
         frechetLower_apply, frechetUpper_apply]
       rcases le_total (1 - s) (v : ℝ) with hsv | hsv
       · rw [min_eq_left hsv, max_eq_left (by linarith)]; ring
@@ -815,13 +822,14 @@ def asymCubic : Copula where
       have : 0 ≤ ((u₁ : ℝ) - u₂) ^ 2 + 3 * ((u₁ : ℝ) + u₂ - 1) ^ 2 := by positivity
       dsimp only [P]; linarith
     have hP_high : P ≤ 1 := by
-      have := mul_nonneg u₁.2.1 (unitInterval.one_sub_nonneg u₁)
-      have := mul_nonneg u₂.2.1 (unitInterval.one_sub_nonneg u₂)
-      have := mul_nonneg u₁.2.1 (unitInterval.one_sub_nonneg u₂)
-      have := mul_nonneg u₂.2.1 (unitInterval.one_sub_nonneg u₁); dsimp only [P]; linarith
+      have := mul_nonneg u₁.property.1 (unitInterval.one_sub_nonneg u₁)
+      have := mul_nonneg u₂.property.1 (unitInterval.one_sub_nonneg u₂)
+      have := mul_nonneg u₁.property.1 (unitInterval.one_sub_nonneg u₂)
+      have := mul_nonneg u₂.property.1 (unitInterval.one_sub_nonneg u₁); dsimp only [P]; linarith
     have habs : |(1 - (v₁ : ℝ) - v₂) * P| ≤ 1 := by
       rw [abs_mul, ← one_mul (1 : ℝ)]
-      exact mul_le_mul (abs_le.mpr ⟨by linarith [v₁.2.2, v₂.2.2], by linarith [v₁.2.1, v₂.2.1]⟩)
+      exact mul_le_mul (abs_le.mpr ⟨by linarith [v₁.property.2, v₂.property.2], by linarith
+          [v₁.property.1, v₂.property.1]⟩)
         (abs_le.mpr ⟨by linarith, hP_high⟩) (abs_nonneg P) zero_le_one
     exact mul_nonneg (mul_nonneg (sub_nonneg.mpr hu) (sub_nonneg.mpr hv))
       (by linarith [(abs_le.mp habs).1])

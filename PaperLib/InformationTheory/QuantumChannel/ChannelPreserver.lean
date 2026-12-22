@@ -26,6 +26,12 @@ rank-one projections and sharp projective measurements.
   `Matrix.isQuantumInstrument_sum_eq_depolarizingMap_iff`: a quantum instrument implementing a
   uniformly noisy version of `Q` yields an approximate joint POVM for every sharp target POVM `P`
   iff its total channel is a depolarizing channel.
+
+## References
+
+* C. Carmeli, T. Heinosaari, A. Toigo, *Postponing the choice: advantage of deferred
+  measurements in quantum information processing*, arXiv:2502.19871 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -477,12 +483,12 @@ theorem eq_depolarizingMap_of_forall_adjointMap_ketBraProj {n : Type*} [Fintype 
         obtain ⟨c, hc⟩ := hV_eig x hxV
         rw [hc]; exact Submodule.smul_mem V c hxV
       let T : V →ₗ[ℂ] V :=
-        { toFun := fun x ↦ ⟨(Ψ P).toEuclideanLin x.1, hV_inv x.1 x.2⟩
-          map_add' := fun x y ↦ Subtype.ext ((Ψ P).toEuclideanLin.map_add x.1 y.1)
-          map_smul' := fun c x ↦ Subtype.ext ((Ψ P).toEuclideanLin.map_smul c x.1) }
+        { toFun := fun x ↦ ⟨(Ψ P).toEuclideanLin x.val, hV_inv x.val x.property⟩
+          map_add' := fun x y ↦ Subtype.ext ((Ψ P).toEuclideanLin.map_add x.val y.val)
+          map_smul' := fun c x ↦ Subtype.ext ((Ψ P).toEuclideanLin.map_smul c x.val) }
       have hT_pt : ∀ x : V, x ≠ 0 → ∃ c : ℂ, T x = c • x := by
         intro x hx0
-        obtain ⟨c, hc⟩ := hV_eig x.1 x.2
+        obtain ⟨c, hc⟩ := hV_eig x.val x.property
         exact ⟨c, Subtype.ext hc⟩
       obtain ⟨c₀, hc₀⟩ := LinearMap.eq_const_smul_of_forall_apply_eq_smul T hT_pt
       have hlin_c₀ : ∀ x ∈ V, (Ψ P).toEuclideanLin x = c₀ • x := fun x hx ↦
@@ -638,14 +644,14 @@ theorem eq_depolarizingMap_of_forall_adjointMap_ketBraProj {n : Type*} [Fintype 
         obtain ⟨c, hc⟩ := hH₀_eig A hA
         rw [hc]; exact H₀.smul_mem c hA
       let T₀ : H₀ →ₗ[ℝ] H₀ :=
-        { toFun := fun A ↦ ⟨Ψ A.1, hH₀_inv A.1 A.2⟩
-          map_add' := fun A B ↦ Subtype.ext (Ψ.map_add A.1 B.1)
+        { toFun := fun A ↦ ⟨Ψ A.val, hH₀_inv A.val A.property⟩
+          map_add' := fun A B ↦ Subtype.ext (Ψ.map_add A.val B.val)
           map_smul' := fun c A ↦ Subtype.ext (by
-            change Ψ (c • A.1) = c • Ψ A.1
-            rw [← hreal_smul c A.1, ← hreal_smul c (Ψ A.1), Ψ.map_smul]) }
+            change Ψ (c • A.val) = c • Ψ A.val
+            rw [← hreal_smul c A.val, ← hreal_smul c (Ψ A.val), Ψ.map_smul]) }
       have hT₀_pt : ∀ A : H₀, A ≠ 0 → ∃ c : ℝ, T₀ A = c • A := by
         intro A _
-        obtain ⟨c, hc⟩ := hH₀_eig A.1 A.2
+        obtain ⟨c, hc⟩ := hH₀_eig A.val A.property
         exact ⟨c, Subtype.ext hc⟩
       obtain ⟨s₀, hs₀⟩ := LinearMap.eq_const_smul_of_forall_apply_eq_smul T₀ hT₀_pt
       refine ⟨s₀, fun v hv ↦ ?_⟩
@@ -735,7 +741,8 @@ private lemma exists_orthonormalBasis_extending_unit {n : Type*} [Fintype n] [No
   let s : Set n := {i₀}
   let f : n → EuclideanSpace ℂ n := fun _ ↦ v
   have hsub : Subsingleton s := ⟨fun a b ↦ Subtype.ext (by
-    have ha := a.2; have hb := b.2; simp only [s, Set.mem_singleton_iff] at ha hb; rw [ha, hb])⟩
+    have ha := a.property; have hb :=
+        b.property; simp only [s, Set.mem_singleton_iff] at ha hb; rw [ha, hb])⟩
   have horth : Orthonormal ℂ (s.domRestrict f) :=
     orthonormal_subsingleton_iff.mpr fun _ ↦ hv
   obtain ⟨b, hb⟩ := horth.exists_orthonormalBasis_extension_of_card_eq finrank_euclideanSpace

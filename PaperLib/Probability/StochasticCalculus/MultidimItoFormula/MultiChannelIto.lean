@@ -47,6 +47,12 @@ integrals driven by a finite family of mutually independent filtered Brownian mo
   `martingale_doleansDadeExp_indepMultiIto_min_of_bdd_on_Ioc`.
 * `ProbabilityTheory`: `piGluedWienerProcess_fin2_sq_ito_witness`,
   `not_piGluedWienerProcess_fin2_sq_zero_drift`.
+
+## References
+
+* Minh-Thang Do, Hoang-Long Ngo, Dai Taguchi, *Strong solution and approximation of
+  time-dependent radial Dunkl processes with multiplicative noise*, arXiv:2410.10457 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,15 +140,13 @@ private lemma brownianIntegrable_of_lintegral_sq_le [IsFiniteMeasure P] {F : ℝ
     (hF : IsStronglyPredictable ℱ F) (hbd : ∀ T : ℝ≥0, ∃ C : ℝ, ∀ s ∈ Set.Ioc 0 T,
       ∫⁻ ω, ‖F s ω‖ₑ ^ (2 : ℝ) ∂P ≤ ENNReal.ofReal C) : BrownianIntegrable ℱ P F := by
   refine ⟨hF, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
-  change eLpNorm (Function.uncurry F) 2 ((timeMeasure T).prod P) < ∞
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hsm := (hF.mono ℱ.predictable_le_prod).aestronglyMeasurable (μ := (timeMeasure T).prod P)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2) ENNReal.ofNat_ne_top hsm,
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (OfNat.ofNat_ne_zero 2) ENNReal.ofNat_ne_top hsm,
     ENNReal.toReal_ofNat]
   obtain ⟨C, hC⟩ := hbd T
-  refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ((?_ :
-    ∫⁻ p : ℝ≥0 × Ω, ‖Function.uncurry F p‖ₑ ^ (2 : ℝ) ∂((timeMeasure T).prod P) ≤
-      ∫⁻ _s, ENNReal.ofReal C ∂(timeMeasure T)).trans_lt ?_))
+  refine (?_ : ∫⁻ p : ℝ≥0 × Ω, ‖Function.uncurry F p‖ₑ ^ (2 : ℝ) ∂((timeMeasure T).prod P) ≤
+    ∫⁻ _s, ENNReal.ofReal C ∂(timeMeasure T)).trans_lt ?_
   · rw [lintegral_prod _ (hsm.eNorm.pow_const 2), timeMeasure_def]
     exact lintegral_mono_ae ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ hC s hs)
   · rw [lintegral_const]
@@ -338,7 +342,8 @@ private lemma ito_formula_contDiff_multi_fixed_time
   classical
   have := hB.isProbabilityMeasure
   let hB' := hB.ambientNullAugmentation
-  have hσ' (j : ι) := locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hσ j)
+  have hσ' (j : ι) :=
+    locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) (hσ j)
   have hdf_cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   have hddf_cont : Continuous (deriv (deriv f)) :=
     (show ContDiff ℝ 1 (deriv f) from (hf : ContDiff ℝ ((1 : ℕ) + 1) f).deriv').continuous_deriv
@@ -842,7 +847,8 @@ private lemma exists_everywhere_indepMultiIto_quadVar_aug
   classical
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P; let hB' := hB.ambientNullAugmentation
-  have hH' (j : ι) := brownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hH j)
+  have hH' (j : ι) :=
+    brownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) (hH j)
   let M' := indepMultiIto hB' H; let A := multiItoQuadVar H
   have hM'_ind : M' ≡ᵐ[P] indepMultiIto hB H :=
     (ae_all_iff.mpr fun j ↦ (hB.coord_isFilteredPreBrownianReal j)
@@ -986,9 +992,10 @@ private lemma sSup_abs_rpow_indepMultiIto_bdg_aux
       continuous_abs.measurable.comp (hM.stronglyAdapted t).measurable
     refine (measurable_of_Ici fun c ↦ ?_).mono ((ℱ.ambientNullAugmentation P).le T) le_rfl
     have heq : (fun ω ↦ sSup ((fun t ↦ |Mc t ω|) '' Set.Icc 0 T)) ⁻¹' Set.Ici c =
-        {ω | hittingAfter (fun u ω' ↦ |Mc u ω'|) (Set.Ici c) 0 ω ≤ (T : WithTop ℝ≥0)} := by
+        {ω | Function.hittingAfter (fun u ↦ |Mc u ω|) (Set.Ici c) 0 ≤ (T : WithTop ℝ≥0)} := by
       ext ω; rw [Set.mem_preimage, Set.mem_Ici, Set.mem_ofPred_eq,
-        isClosed_Ici.hittingAfter_le_iff (hMc_cont ω).abs]
+        isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (X := fun u ω' ↦ |Mc u ω'|)
+          (hMc_cont ω).abs.isRightContinuous]
       obtain ⟨t₀, ht₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_isMaxOn
         (Set.nonempty_Icc.mpr (zero_le : (0 : ℝ≥0) ≤ T)) (hMc_cont ω).abs.continuousOn
       rw [le_antisymm (csSup_le ((Set.nonempty_Icc.mpr (zero_le : (0 : ℝ≥0) ≤ T)).image _)
@@ -1203,7 +1210,7 @@ theorem martingale_doleansDadeExp_indepMultiIto_of_bdd
           ← ENNReal.ofReal_pow (doleansDadeExp_nonneg _ _ t ω) 2,
           ← ENNReal.ofReal_mul (Real.exp_pos _).le]
         refine ENNReal.ofReal_le_ofReal ?_
-        rw [doleansDadeExp_apply, ← hω, ← Real.exp_nat_mul, ← Real.exp_add]
+        rw [doleansDadeExp_apply, ← hω, ← Real.exp_natCast_mul, ← Real.exp_add]
         exact Real.exp_le_exp.mpr (by
           have hQ := multiItoQuadVar_le_of_bdd hH_pred hHb t ω; push_cast; linarith)
     exact (lintegral_mono_ae hae).trans <| by

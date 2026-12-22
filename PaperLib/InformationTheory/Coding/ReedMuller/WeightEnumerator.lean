@@ -81,6 +81,11 @@ field $F$, bridging them to `TauCeti.Set.weightDistribution`, `TauCeti.Set.weigh
   `ReedMuller.reedMullerRelativeCoveringRadius_succ_eq_max_quotient`,
   `ReedMuller.reedMullerRelativeCoveringRadius_zmod_two_zero_one_one`.
 * `ReedMuller.instReedMullerWeightEnumeratorFintypeQuotient` (scoped instance).
+
+## References
+
+* Kirill Khoruzhii, Patrick Gelß, Sebastian Pokutta, *The Weight Distribution of the Third-Order
+  Reed-Muller Code of Length 2048*, arXiv:2607.02365 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ theorem reedMullerWeightEnumerator_def (r : ℤ) (n : ℕ) :
 theorem coeff_reedMullerWeightEnumerator (r : ℤ) (n w : ℕ) :
     (reedMullerWeightEnumerator F r n).coeff w = (reedMullerWeightMultiplicity F r n w : ℤ) := by
   rw [reedMullerWeightEnumerator_def, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_monomial_apply]
+  simp_rw [Polynomial.coeff_monomial_apply, eq_comm (a := w)]
   rw [Finset.sum_boole, reedMullerWeightMultiplicity_def]
 
 /-- `reedMullerWeightEnumerator F r n` agrees with the one-variable weight polynomial
@@ -368,7 +373,7 @@ theorem coeff_reedMullerCosetWeightEnumerator (r : ℤ) {n : ℕ} (f : (Fin n �
     (reedMullerCosetWeightEnumerator F r f).coeff w =
       (reedMullerCosetWeightMultiplicity F r f w : ℤ) := by
   rw [reedMullerCosetWeightEnumerator_def, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_monomial_apply]
+  simp_rw [Polynomial.coeff_monomial_apply, eq_comm (a := w)]
   rw [Finset.sum_boole, reedMullerCosetWeightMultiplicity_def]
 
 /-- At the zero function `f = 0`, the coset weight enumerator equals the code weight enumerator
@@ -408,19 +413,19 @@ theorem reedMullerCosetWeightEnumerator_glFuncRep (r : ℤ) {n : ℕ}
 homogeneous quotient `reedMullerQuotient F r n`. -/
 def reedMullerQuotientCosetWeightMultiplicity {r n : ℕ}
     (u : reedMullerQuotient F r n) (w : ℕ) : ℕ :=
-  Quotient.liftOn' u (fun f ↦ reedMullerCosetWeightMultiplicity F ((r : ℤ) - 1) f.1 w)
+  Quotient.liftOn' u (fun f ↦ reedMullerCosetWeightMultiplicity F ((r : ℤ) - 1) f.val w)
     fun a b hab ↦ by
-      have hmem : a.1 - b.1 ∈ reedMullerCode F ((r : ℤ) - 1) n :=
+      have hmem : a.val - b.val ∈ reedMullerCode F ((r : ℤ) - 1) n :=
         Submodule.mem_comap.mp ((Submodule.Quotient.eq _).mp (Quotient.sound hab))
-      have heq : a.1 = b.1 + (a.1 - b.1) := by abel
-      rw [heq, reedMullerCosetWeightMultiplicity_add_mem F ((r : ℤ) - 1) b.1 hmem w]
+      have heq : a.val = b.val + (a.val - b.val) := by abel
+      rw [heq, reedMullerCosetWeightMultiplicity_add_mem F ((r : ℤ) - 1) b.val hmem w]
 
 @[simp, grind =]
 theorem reedMullerQuotientCosetWeightMultiplicity_mk {r n : ℕ}
     (f : reedMullerCode F (r : ℤ) n) (w : ℕ) :
     reedMullerQuotientCosetWeightMultiplicity F
         (Submodule.Quotient.mk f : reedMullerQuotient F r n) w =
-      reedMullerCosetWeightMultiplicity F ((r : ℤ) - 1) f.1 w :=
+      reedMullerCosetWeightMultiplicity F ((r : ℤ) - 1) f.val w :=
   (rfl)
 
 /-- At `0 : reedMullerQuotient F r n`, the quotient coset weight multiplicity equals the lower-order
@@ -445,19 +450,19 @@ theorem reedMullerQuotientCosetWeightMultiplicity_glReedMullerQuotientRep {r n :
 homogeneous quotient `reedMullerQuotient F r n`. -/
 def reedMullerQuotientCosetWeightEnumerator {r n : ℕ}
     (u : reedMullerQuotient F r n) : Polynomial ℤ :=
-  Quotient.liftOn' u (fun f ↦ reedMullerCosetWeightEnumerator F ((r : ℤ) - 1) f.1)
+  Quotient.liftOn' u (fun f ↦ reedMullerCosetWeightEnumerator F ((r : ℤ) - 1) f.val)
     fun a b hab ↦ by
-      have hmem : a.1 - b.1 ∈ reedMullerCode F ((r : ℤ) - 1) n :=
+      have hmem : a.val - b.val ∈ reedMullerCode F ((r : ℤ) - 1) n :=
         Submodule.mem_comap.mp ((Submodule.Quotient.eq _).mp (Quotient.sound hab))
-      have heq : a.1 = b.1 + (a.1 - b.1) := by abel
-      rw [heq, reedMullerCosetWeightEnumerator_add_mem F ((r : ℤ) - 1) b.1 hmem]
+      have heq : a.val = b.val + (a.val - b.val) := by abel
+      rw [heq, reedMullerCosetWeightEnumerator_add_mem F ((r : ℤ) - 1) b.val hmem]
 
 @[simp, grind =]
 theorem reedMullerQuotientCosetWeightEnumerator_mk {r n : ℕ}
     (f : reedMullerCode F (r : ℤ) n) :
     reedMullerQuotientCosetWeightEnumerator F
         (Submodule.Quotient.mk f : reedMullerQuotient F r n) =
-      reedMullerCosetWeightEnumerator F ((r : ℤ) - 1) f.1 :=
+      reedMullerCosetWeightEnumerator F ((r : ℤ) - 1) f.val :=
   (rfl)
 
 /-- The $w$-th coefficient of `reedMullerQuotientCosetWeightEnumerator F u` is
@@ -665,17 +670,17 @@ theorem reedMullerNonlinearity_anti {r₁ r₂ : ℤ} (hr : r₁ ≤ r₂) {n : 
 /-- The $(r - 1)$-st order nonlinearity $d_{r - 1}$ descended to the homogeneous quotient
 `reedMullerQuotient F r n`. -/
 def reedMullerQuotientNonlinearity {r n : ℕ} (u : reedMullerQuotient F r n) : ℕ :=
-  Quotient.liftOn' u (fun f ↦ reedMullerNonlinearity F ((r : ℤ) - 1) f.1)
+  Quotient.liftOn' u (fun f ↦ reedMullerNonlinearity F ((r : ℤ) - 1) f.val)
     fun a b hab ↦ by
-      have hmem : a.1 - b.1 ∈ reedMullerCode F ((r : ℤ) - 1) n :=
+      have hmem : a.val - b.val ∈ reedMullerCode F ((r : ℤ) - 1) n :=
         Submodule.mem_comap.mp ((Submodule.Quotient.eq _).mp (Quotient.sound hab))
-      have heq : a.1 = b.1 + (a.1 - b.1) := by abel
-      rw [heq, reedMullerNonlinearity_add_mem F ((r : ℤ) - 1) b.1 hmem]
+      have heq : a.val = b.val + (a.val - b.val) := by abel
+      rw [heq, reedMullerNonlinearity_add_mem F ((r : ℤ) - 1) b.val hmem]
 
 @[simp, grind =]
 theorem reedMullerQuotientNonlinearity_mk {r n : ℕ} (f : reedMullerCode F (r : ℤ) n) :
     reedMullerQuotientNonlinearity F (Submodule.Quotient.mk f : reedMullerQuotient F r n) =
-      reedMullerNonlinearity F ((r : ℤ) - 1) f.1 :=
+      reedMullerNonlinearity F ((r : ℤ) - 1) f.val :=
   (rfl)
 
 /-- The quotient nonlinearity of `0 : reedMullerQuotient F r n` is $0$. -/

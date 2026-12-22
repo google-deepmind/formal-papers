@@ -79,6 +79,11 @@ than `1`, and concrete positive witnesses and hypothesis-sharpness counterexampl
   `Matrix.not_exists_tendsto_pow_mulVec_finTwoShearMatrix`,
   `Matrix.not_exists_tendsto_pow_finTwoShearMatrix`, `Matrix.finTwoShearMatrix_sharpness`:
   repeated-eigenvalue `μ₁ = μ₂ = 1` Jordan shear counterexample.
+
+## References
+
+* A. M. Diyorov, U. A. Rozikov, *Evolutionary behavior in a two-locus system*, arXiv:2210.00247
+  (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

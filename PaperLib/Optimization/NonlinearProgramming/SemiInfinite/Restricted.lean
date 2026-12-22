@@ -61,6 +61,12 @@ together with their $\varepsilon$-restricted inner approximations:
   `PaperLib.Optimization.isApproxMinOn_neg_iff_forall_le_of_isCompact`,
   `PaperLib.Optimization.isApproxMinOn_of_isMinOn`,
   `PaperLib.Optimization.exists_isApproxMinOn_of_isCompact`.
+
+## References
+
+* Jochen Schmid, Miltiadis Poursanidis, *Approximate solutions of convex semi-infinite
+  optimization problems in finitely many iterations*, arXiv:2105.08417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -199,14 +205,14 @@ theorem isClosed_sipFeasibleSet [TopologicalSpace E] {X : Set E} {g : ι → E �
     (hg : ∀ i, ∀ y ∈ Ystar, ContinuousOn (fun x ↦ g i x y) X) :
     IsClosed (sipFeasibleSet X g ε Ystar) := by
   have heq : sipFeasibleSet X g ε Ystar =
-      Subtype.val '' {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.1 y ≤ -ε} := by
+      Subtype.val '' {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.val y ≤ -ε} := by
     ext x
     simp only [mem_sipFeasibleSet_iff, mem_image, mem_ofPred_eq, Subtype.exists]
     exact ⟨fun ⟨hx, h⟩ ↦ ⟨x, hx, h, rfl⟩, fun ⟨_, hx, h, rfl⟩ ↦ ⟨hx, h⟩⟩
   rw [heq]
   refine hX.isClosedEmbedding_subtypeVal.isClosedMap _ ?_
-  have hsub : {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.1 y ≤ -ε} =
-      ⋂ (y ∈ Ystar) (i : ι), {x : ↥X | g i x.1 y ≤ -ε} := by
+  have hsub : {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.val y ≤ -ε} =
+      ⋂ (y ∈ Ystar) (i : ι), {x : ↥X | g i x.val y ≤ -ε} := by
     ext x; simp
   rw [hsub]
   exact isClosed_biInter fun y hy ↦ isClosed_iInter fun i ↦
@@ -220,19 +226,19 @@ theorem isCompact_sipFeasibleSet [TopologicalSpace E] {X : Set E} {g : ι → E 
     IsCompact (sipFeasibleSet X g ε Ystar) := by
   have : CompactSpace ↥X := isCompact_iff_compactSpace.mp hX
   have heq : sipFeasibleSet X g ε Ystar =
-      Subtype.val '' {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.1 y ≤ -ε} := by
+      Subtype.val '' {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.val y ≤ -ε} := by
     ext x
     simp only [mem_sipFeasibleSet_iff, mem_image, mem_ofPred_eq, Subtype.exists]
     exact ⟨fun ⟨hx, h⟩ ↦ ⟨x, hx, h, rfl⟩, fun ⟨_, hx, h, rfl⟩ ↦ ⟨hx, h⟩⟩
   rw [heq]
-  have hsub : {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.1 y ≤ -ε} =
-      ⋂ (y ∈ Ystar) (i : ι), {x : ↥X | g i x.1 y ≤ -ε} := by
+  have hsub : {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.val y ≤ -ε} =
+      ⋂ (y ∈ Ystar) (i : ι), {x : ↥X | g i x.val y ≤ -ε} := by
     ext x; simp
-  have hclosed_sub : IsClosed {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.1 y ≤ -ε} := by
+  have hclosed_sub : IsClosed {x : ↥X | ∀ y ∈ Ystar, ∀ i, g i x.val y ≤ -ε} := by
     rw [hsub]
     exact isClosed_biInter fun y hy ↦ isClosed_iInter fun i ↦
       isClosed_le (continuousOn_iff_continuous_domRestrict.mp (hg i y hy)) continuous_const
-  exact hclosed_sub.isCompact.image continuous_subtype_val
+  exact hclosed_sub.isCompact.image continuous_subtypeVal
 
 /-- If `X` is convex and each `x ↦ g i x y` (`y ∈ Ystar`) is convex on `X`, then
 `PaperLib.Optimization.sipFeasibleSet X g ε Ystar` is convex. -/

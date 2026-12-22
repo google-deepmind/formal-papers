@@ -50,6 +50,12 @@ attainment witnesses on `Bool`, all proved under standard Lean axioms.
 * `PaperLib.InformationTheory.exists_bool_reversePinsker_attained_two`,
   `PaperLib.InformationTheory.exists_bool_reversePinsker_sasonVerdu_attained`: exact attainment
   witnesses on `Bool` with strictly positive total variation.
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias J. Oechtering, Mikael Skoglund, *Bounds on the privacy
+  amplification of arbitrary channels via the contraction of $f_α$-divergence*, arXiv:2501.11473
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

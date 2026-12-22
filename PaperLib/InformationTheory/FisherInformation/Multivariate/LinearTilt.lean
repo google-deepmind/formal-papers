@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.InformationTheory.KullbackLeibler.DivergenceBounds
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -47,6 +47,11 @@ balls:
 - `InformationTheory.ballClip`, `InformationTheory.continuous_ballClip`,
   `InformationTheory.norm_ballClip_le`, `InformationTheory.norm_ballClip_le_norm`,
   `InformationTheory.tendsto_ballClip_atTop`, `InformationTheory.norm_ballClip_sub_le`.
+
+## References
+
+* Koulik Khamaru, *Stochastic Optimization with Constraints: A Non-asymptotic Instance-Dependent
+  Analysis*, arXiv:2404.00042 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -667,10 +672,18 @@ theorem klDiv_linearTiltMeasure_le [CompleteSpace E]
   have hrn : (linearTiltMeasure P₀ Δ u).rnDeriv P₀ =ᵐ[P₀]
       fun z ↦ ENNReal.ofReal (linearTiltWeight Δ u z) :=
     Measure.rnDeriv_withDensity₀ P₀ hw_aemeas
+  have hklFun_le_sq : ∀ t : ℝ, 0 ≤ t → klFun t ≤ (t - 1) ^ 2 := fun t ht ↦ by
+    rcases eq_or_lt_of_le ht with rfl | hpos
+    · simp [klFun]
+    · have hlog := Real.log_le_sub_one_of_pos hpos
+      have hmul : t * Real.log t ≤ t * (t - 1) := mul_le_mul_of_nonneg_left hlog ht
+      rw [klFun]
+      nlinarith
   calc klDiv (linearTiltMeasure P₀ Δ u) P₀
-      ≤ chiSqDiv (linearTiltMeasure P₀ Δ u) P₀ := klDiv_le_chiSqDiv _ _
-    _ = ∫⁻ z, ENNReal.ofReal ((((linearTiltMeasure P₀ Δ u).rnDeriv P₀ z).toReal - 1) ^ 2) ∂P₀ :=
-        chiSqDiv_of_ac hac
+      = ∫⁻ z, ENNReal.ofReal (klFun ((linearTiltMeasure P₀ Δ u).rnDeriv P₀ z).toReal) ∂P₀ :=
+        klDiv_eq_lintegral_klFun_of_ac hac
+    _ ≤ ∫⁻ z, ENNReal.ofReal ((((linearTiltMeasure P₀ Δ u).rnDeriv P₀ z).toReal - 1) ^ 2) ∂P₀ :=
+        lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (hklFun_le_sq _ ENNReal.toReal_nonneg)
     _ ≤ ∫⁻ _ : Ω, ENNReal.ofReal (B ^ 2 * ‖u‖ ^ 2) ∂P₀ := by
         refine lintegral_mono_ae ?_
         filter_upwards [hrn] with z hz
@@ -841,7 +854,7 @@ theorem integral_pi_linearTilt_score_sum_sq_le [CompleteSpace E]
   have hmean0 : ∫ ω, σ ω ∂P_u = 0 := integral_linearTilt_score_eq_zero hΔ_meas hB hΔ_zero hu v
   have hoff : ∀ i k : Fin N, i ≠ k → ∫ z, σ (z i) * σ (z k) ∂Q_u = 0 := by
     intro i k hik
-    rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin N ↦ P_u) hik (hprod_int i k)]
+    rw [TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin N ↦ P_u) i k (hprod_int i k)]
     simp_rw [Function.update_of_ne hik, Function.update_self, integral_prod_mul, hmean0, mul_zero,
       integral_zero]
   have hdiag : ∀ i : Fin N, ∫ z, σ (z i) * σ (z i) ∂Q_u = ∫ ω, σ ω ^ 2 ∂P_u := by

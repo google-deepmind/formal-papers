@@ -1,12 +1,13 @@
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Forms
+public import TauCeti.Analysis.Complex.Wirtinger.Polydisc
 
-import PaperLib.Analysis.SeveralComplexVariablesDbar.CompactSupport
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.PowerSeries.Polydisc
-import TauCeti.Analysis.Complex.Wirtinger.Polydisc
+import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
@@ -30,7 +31,6 @@ and solves Cousin's first problem via smooth $(0, 1)$ $\bar{\partial}$-exactness
 * `Complex.exists_differentiable_norm_sub_lt_on_closedPolydisc`: multivariate Taylor--Runge entire
   approximation on concentric polydiscs.
 * `Complex.exists_contDiffOn_conjWirtingerDeriv_eq_of_eball_pi`,
-  `Complex.exists_contDiffOn_conjWirtingerDeriv_eq_of_ball_pi`,
   `Complex.exists_contDiff_conjWirtingerDeriv_apply_single_eq`,
   `Complex.exists_contDiffOn_delBarCoeff_eq_of_eball_pi`,
   `Complex.exists_contDiff_delBarCoeff_eq`, `Complex.exists_contDiff_delBarBiCoeff_eq`: global
@@ -40,6 +40,12 @@ and solves Cousin's first problem via smooth $(0, 1)$ $\bar{\partial}$-exactness
   `Complex.IsAdditiveCousinCocycle.exists_differentiableOn_sub_eq_univ`,
   `Complex.exists_differentiableOn_sub_principalPart_of_eball_pi`: holomorphic splitting of
   additive Cousin $1$-cocycles and global principal-part gluing.
+
+## References
+
+* Duong Thi Thuy Van, Kieu Phuong Chi, *Oka-Weil approximation theorem for polynomials with
+  exponents in compact convex sets in $\mathbb R^n$*, arXiv:2610.21181 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -450,6 +456,19 @@ private lemma exists_differentiableOn_eqOn_add_tsum_pi {ι : Type*} [Finite ι]
       simp only [e, Pi.sub_apply, Finset.sum_sub_distrib, Finset.sum_range_sub fun k ↦ h k z]
     simp only [Pi.add_apply]; rw [← hs.sum_add_tsum_nat_add m, htel]; abel
 
+private lemma differentiableAt_of_conjWirtingerDeriv_single_eq_zero
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {g : (ι → ℂ) → F} {z : ι → ℂ} (hg : DifferentiableAt ℝ g z)
+    (h0 : ∀ j, TauCeti.conjWirtingerDeriv g z (Pi.single j 1) = 0) :
+    DifferentiableAt ℂ g z := by
+  refine (TauCeti.differentiableAt_iff_conjWirtingerDeriv_eq_zero hg).2 ?_
+  ext v
+  have hv : v = ∑ j : ι, v j • Pi.single j (1 : ℂ) := by
+    ext i; simp [Pi.single_apply]
+  rw [hv, map_sum]
+  simp [map_smulₛₗ, h0]
+
 section OneForms
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -478,10 +497,13 @@ theorem exists_contDiffOn_conjWirtingerDeriv_eq_of_eball_pi {c : ι → ℂ} {R 
   have hst (k : ℕ) (i : ι) : s k i < t k i := (hsr k i).trans (hrt k i)
   have ht_mono (i : ι) : StrictMono fun k ↦ t k i :=
     strictMono_nat_of_lt_succ fun k ↦ (htr k i).trans (hrt (k + 1) i)
+  have ht_sub (k : ℕ) :
+      (univ.pi fun i ↦ ball (c i) (t k i)) ⊆ univ.pi fun i ↦ eball (c i) (R i) :=
+    (pi_mono fun i _ ↦ ball_subset_ball (htr k i).le).trans (hr_sub (k + 2))
   choose h hh hh_eq using fun k ↦
-    TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_single_eq_of_polydisc (htr k)
-      (fun j ↦ (hf j).mono (hr_sub (k + 2)))
-      (fun z hz i j ↦ hclosed z (hr_sub (k + 2) hz) i j)
+    TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_single_eq_of_polydisc
+      (fun j ↦ (hf j).mono (ht_sub k))
+      (fun z hz i j ↦ hclosed z (ht_sub k hz) i j)
   have hdiff (k : ℕ) :
       DifferentiableOn ℂ (h (k + 1) - h k) (univ.pi fun i ↦ ball (c i) (s k i)) := fun z hz ↦ by
     have hzt₀ := pi_mono (fun i _ ↦ ball_subset_ball (hst k i).le) hz
@@ -517,23 +539,6 @@ theorem exists_contDiffOn_conjWirtingerDeriv_eq_of_eball_pi {c : ι → ℂ} {R 
         (((hh m).contDiffAt ((isOpen_ball_pi c (t m)).mem_nhds hzt)).differentiableAt (by simp))
         (hKz.restrictScalars ℝ),
       hKz.conjWirtingerDeriv_eq_zero, add_apply, zero_apply, add_zero, hh_eq m z hzt j]
-
-/-- **Global Dolbeault--Grothendieck theorem for `(0, 1)`-forms on real-radius open polydiscs.**
-Every smooth `\bar{\partial}`-closed `(0, 1)`-family on `∏_i B(c_i, r_i)` admits a smooth
-primitive on all of `∏_i B(c_i, r_i)`. -/
-theorem exists_contDiffOn_conjWirtingerDeriv_eq_of_ball_pi {c : ι → ℂ} {r : ι → ℝ}
-    {f : ι → (ι → ℂ) → F}
-    (hf : ∀ j, ContDiffOn ℝ ∞ (f j) (univ.pi fun i ↦ ball (c i) (r i)))
-    (hclosed : ∀ z ∈ univ.pi (fun i ↦ ball (c i) (r i)), ∀ i j,
-      TauCeti.conjWirtingerDeriv (f j) z (Pi.single i 1) =
-        TauCeti.conjWirtingerDeriv (f i) z (Pi.single j 1)) :
-    ∃ u : (ι → ℂ) → F, ContDiffOn ℝ ∞ u (univ.pi fun i ↦ ball (c i) (r i)) ∧
-      ∀ z ∈ univ.pi (fun i ↦ ball (c i) (r i)), ∀ j,
-        TauCeti.conjWirtingerDeriv u z (Pi.single j 1) = f j z := by
-  have heq : (univ.pi fun i ↦ ball (c i) (r i)) =
-      univ.pi fun i ↦ eball (c i) (ENNReal.ofReal (r i)) := by ext z; simp [eball_ofReal]
-  rw [heq] at hf hclosed ⊢
-  exact exists_contDiffOn_conjWirtingerDeriv_eq_of_eball_pi hf hclosed
 
 /-- **Global Dolbeault--Grothendieck theorem for `(0, 1)`-forms on `ι → ℂ`.** Every globally
 smooth `\bar{\partial}`-closed `(0, 1)`-family `f : ι → (ι → ℂ) → F` on `ι → ℂ` admits a globally
@@ -593,8 +598,10 @@ private lemma exists_cutoff_corrected_step {m : ℕ} {c : ι → ℂ} {r s t t' 
       (fun _ _ ↦ (((hw'_sm _).mono hsub_tt').contDiffAt hnhds).differentiableAt (by simp))
       (fun _ _ ↦ ((hv_sm _).contDiffAt hnhds).differentiableAt (by simp)),
       hw'_eq z (hsub_tt' hz) I hI, hv_eq z hz I hI, sub_self]
+  have hsub_st : (univ.pi fun i ↦ ball (c i) (s i)) ⊆ univ.pi fun i ↦ ball (c i) (t i) :=
+    pi_mono fun i _ ↦ ball_subset_ball (hst i).le
   obtain ⟨η, hη_sm, hη_eq⟩ :=
-    TauCeti.exists_contDiffOn_delBarCoeff_eq_of_polydisc (q := m) hst
+    TauCeti.exists_contDiffOn_delBarCoeff_eq_of_polydisc (q := m)
       (fun J _ ↦ ((hw'_sm J).mono hsub_tt').sub (hv_sm J)) hdiff_closed
   have hKBs : (univ.pi fun i ↦ closedBall (c i) (r i)) ⊆ univ.pi fun i ↦ ball (c i) (s i) :=
     pi_mono fun i _ ↦ closedBall_subset_ball (hrs i)
@@ -603,7 +610,8 @@ private lemma exists_cutoff_corrected_step {m : ℕ} {c : ι → ℂ} {r s t t' 
     hKcpt.exists_contDiff_cutoff_eventuallyEq_one (isOpen_ball_pi c s) hKBs
   let ηtilde : Finset ι → (ι → ℂ) → F := fun L z ↦ χ z • η L z
   have hηtilde_sm (L : Finset ι) : ContDiff ℝ ∞ (ηtilde L) :=
-    (hη_sm L).contDiff_smul_of_tsupport_subset (isOpen_ball_pi c s) hχ_sm.contDiffOn hχ_ts
+    ((hη_sm L).mono hsub_st).contDiff_smul_of_tsupport_subset (isOpen_ball_pi c s)
+      hχ_sm.contDiffOn hχ_ts
   have hd_ηtilde (J : Finset ι) : ContDiff ℝ ∞ (TauCeti.delBarCoeff ηtilde J) :=
     contDiff_iff_contDiffAt.2 fun z ↦
       TauCeti.contDiffAt_delBarCoeff (fun _ _ ↦ (hηtilde_sm _).contDiffAt) (by simp)
@@ -623,7 +631,7 @@ private lemma exists_cutoff_corrected_step {m : ℕ} {c : ι → ℂ} {r s t t' 
       have hzK := pi_mono (fun i _ ↦ ball_subset_closedBall) hz
       have hcongr : TauCeti.delBarCoeff ηtilde J z = TauCeti.delBarCoeff η J z :=
         TauCeti.delBarCoeff_congr fun _ _ ↦ (hχ_one z hzK).mono fun _ hy ↦ by simp [ηtilde, hy]
-      rw [hcongr, hη_eq z (hKBs hzK) J hJ]; simp [sub_sub_cancel]
+      rw [hcongr, hη_eq z (hsub_st (hKBs hzK)) J hJ]; simp [sub_sub_cancel]
     · simp [hJ, hv_supp J hJ]
 
 /-- **Global Dolbeault--Grothendieck theorem for `(0, q + 1)`-forms on extended open polydiscs.**
@@ -672,10 +680,12 @@ theorem exists_contDiffOn_delBarCoeff_eq_of_eball_pi {q : ℕ} {c : ι → ℂ} 
         (∀ J, #J ≠ m + 1 → w J = 0) ∧
         ∀ z ∈ univ.pi (fun i ↦ ball (c i) (t k i)), ∀ I, #I = m + 2 →
           TauCeti.delBarCoeff w I z = f I z := by
+      have ht_sub : (univ.pi fun i ↦ ball (c i) (t k i)) ⊆ Ω :=
+        (pi_mono fun i _ ↦ ball_subset_ball (htr k i).le).trans (hr_sub (k + 2))
       obtain ⟨w₀, hw₀_sm, hw₀_eq⟩ :=
-        TauCeti.exists_contDiffOn_delBarCoeff_eq_of_polydisc (q := m + 1) (htr k)
-          (fun I hI ↦ (hf I hI).mono (hr_sub (k + 2)))
-          (fun z hz I hI ↦ hclosed z (hr_sub (k + 2) hz) I hI)
+        TauCeti.exists_contDiffOn_delBarCoeff_eq_of_polydisc (q := m + 1)
+          (fun I hI ↦ (hf I hI).mono ht_sub)
+          (fun z hz I hI ↦ hclosed z (ht_sub hz) I hI)
       refine ⟨fun J ↦ if #J = m + 1 then w₀ J else 0,
         fun J ↦ ?_, fun J hJ ↦ by simp [hJ],
         fun z hz I hI ↦ (delBarCoeff_ite_card_eq w₀ hI z).trans (hw₀_eq z hz I hI)⟩
@@ -807,9 +817,9 @@ theorem IsAdditiveCousinCocycle.exists_differentiableOn_sub_eq_of_dbar_exact
   let Ωo : Opens (ι → ℂ) := ⟨Ω, hΩ⟩
   have : LocallyCompactSpace Ωo := hΩ.locallyCompactSpace
   let V : A → Set Ωo := fun γ ↦ Subtype.val ⁻¹' U γ
-  have hVo (γ : A) : IsOpen (V γ) := (hU_open γ).preimage continuous_subtype_val
+  have hVo (γ : A) : IsOpen (V γ) := (hU_open γ).preimage continuous_subtypeVal
   have hVcov : (univ : Set Ωo) ⊆ ⋃ γ, V γ := fun x _ ↦
-    let ⟨γ, hxγ⟩ := mem_iUnion.1 (hcover x.2); mem_iUnion.2 ⟨γ, hxγ⟩
+    let ⟨γ, hxγ⟩ := mem_iUnion.1 (hcover x.property); mem_iUnion.2 ⟨γ, hxγ⟩
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, ι → ℂ)
     (M := Ωo) isClosed_univ V hVo hVcov
   let ρe : A → (ι → ℂ) → ℝ := fun γ ↦ Subtype.val.extend (fun x : Ωo ↦ ρ γ x) 0
@@ -828,12 +838,12 @@ theorem IsAdditiveCousinCocycle.exists_differentiableOn_sub_eq_of_dbar_exact
   have hs_smooth (α : A) {z₀ : ι → ℂ} (hz₀ : z₀ ∈ U α) : ContDiffAt ℝ ∞ (s α) z₀ := by
     let x₀ : Ωo := ⟨z₀, hU_sub α hz₀⟩
     have heq : s α =ᶠ[𝓝 z₀] fun z ↦ ∑ γ ∈ ρ.fintsupport x₀, ρe γ z • g γ α z := by
-      filter_upwards [hΩ.isOpenMap_subtype_val.image_mem_nhds
+      filter_upwards [hΩ.isOpenMap_subtypeVal.image_mem_nhds
         (ρ.eventually_finsupport_subset x₀)] with z hz
       rcases hz with ⟨x, hx, rfl⟩
       refine finsum_eq_sum_of_support_subset _ fun γ hγ ↦ hx ?_
       rw [ρ.mem_finsupport x, Function.mem_support]
-      exact (hρe_apply γ x.2) ▸ left_ne_zero_of_smul hγ
+      exact (hρe_apply γ x.property) ▸ left_ne_zero_of_smul hγ
     refine (ContDiffAt.sum fun γ hγ ↦ (hρe_smooth γ (hU_sub α hz₀)).smul ?_).congr_of_eventuallyEq
       heq
     have hopen : IsOpen (U γ ∩ U α) := (hU_open γ).inter (hU_open α)

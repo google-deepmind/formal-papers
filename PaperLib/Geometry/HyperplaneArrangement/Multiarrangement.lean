@@ -48,6 +48,12 @@ Develops central and indexed affine multiarrangements over an arbitrary field `K
   `isFreeMultiCentral_of_finrank_eq_two_of_card_le_two`, `isFreeMultiCentral_coordPlanesCentral`,
   `exists_isFreeMultiCentral_nontrivial`, `not_isFreeMultiCentral_genericFourPlanesCentral_one`,
   `not_pairwiseNonAssocAffine_const`.
+
+## References
+
+* Takuro Abe, Naoya Enomoto, Misha Feigin, Masahiko Yoshinaga, *Free reflection
+  multiarrangements and quasi-invariants*, arXiv:2112.06738 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -899,18 +905,18 @@ end AffineLogDer
 section ZieglerSaito
 variable {K σ : Type*} [Field K]
 private noncomputable def centralAsAffine (A : Finset (ℙ K (Dual K (σ → K)))) :
-    ↥A → Dual K (σ → K) × K := fun H ↦ (H.1.rep, 0)
+    ↥A → Dual K (σ → K) × K := fun H ↦ (H.val.rep, 0)
 
 private lemma isNonzeroAffine_centralAsAffine (A : Finset (ℙ K (Dual K (σ → K)))) :
-    IsNonzeroAffine (centralAsAffine A) := (isNonzeroAffine_def _).mpr fun H ↦ H.1.rep_ne_zero
+    IsNonzeroAffine (centralAsAffine A) := (isNonzeroAffine_def _).mpr fun H ↦ H.val.rep_ne_zero
 
 private lemma pairwiseNonAssocAffine_centralAsAffine [Fintype σ]
     (A : Finset (ℙ K (Dual K (σ → K)))) : PairwiseNonAssocAffine (centralAsAffine A) :=
   fun H₁ H₂ hne hassoc ↦ hne <| Subtype.ext <| by
-    have h1 : Associated (linearPoly H₁.1.rep) (linearPoly H₂.1.rep) := by
+    have h1 : Associated (linearPoly H₁.val.rep) (linearPoly H₂.val.rep) := by
       simpa [centralAsAffine, affinePoly_def] using hassoc
-    rwa [associated_linearPoly_iff H₁.1.rep_ne_zero H₂.1.rep_ne_zero,
-      H₁.1.mk_rep, H₂.1.mk_rep] at h1
+    rwa [associated_linearPoly_iff H₁.val.rep_ne_zero H₂.val.rep_ne_zero,
+      H₁.val.mk_rep, H₂.val.mk_rep] at h1
 
 private lemma affineMultiDefiningPoly_centralAsAffine [Fintype σ]
     (A : Finset (ℙ K (Dual K (σ → K)))) (k : ℙ K (Dual K (σ → K)) → ℕ) :

@@ -69,6 +69,11 @@ terms of the pairwise Hamming distance sum, and metric density:
   `TauCeti.LinearCode.isMetricallyDense_of_one_lt_card`,
   `TauCeti.exists_field_card_eq_of_isPrimePow`:
   metric density, uniform column distribution, and metric density of nontrivial linear subspaces.
+
+## References
+
+* Jamolidin K. Abdurakhmanov, *The Combinatorial Rank of Subsets: Metric Density in Finite
+  Hamming Spaces*, arXiv:2506.13081 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,9 +179,9 @@ theorem carrier_injective [Nontrivial α] :
 `k`-element subset `S ⊆ Finset.univ` and an assignment on `{i : ι // i ∉ S}`. -/
 def dimEquiv (ι α : Type*) (k : ℕ) :
     {F : CoordinateFace ι α // F.dim = k} ≃
-      Σ S : {S : Finset ι // S.card = k}, ({i : ι // i ∉ S.1} → α) where
-  toFun F := ⟨⟨F.1.freeCoords, F.2⟩, fun i ↦ F.1.fixedVal i.1 i.2⟩
-  invFun p := ⟨⟨p.1.1, fun i hi ↦ p.2 ⟨i, hi⟩⟩, p.1.2⟩
+      Σ S : {S : Finset ι // S.card = k}, ({i : ι // i ∉ S.val} → α) where
+  toFun F := ⟨⟨F.val.freeCoords, F.property⟩, fun i ↦ F.val.fixedVal i.val i.property⟩
+  invFun p := ⟨⟨p.1.val, fun i hi ↦ p.2 ⟨i, hi⟩⟩, p.1.property⟩
   left_inv F := by
     rcases F with ⟨⟨S, f⟩, hS⟩
     rfl
@@ -195,21 +200,21 @@ theorem card_coordinateFace_dim [Fintype ι] [DecidableEq ι] [Fintype α] (k : 
       (Fintype.card ι).choose k * Fintype.card α ^ (Fintype.card ι - k) := by
   rw [Fintype.card_congr (dimEquiv ι α k), Fintype.card_sigma]
   have hterm : ∀ S : {S : Finset ι // S.card = k},
-      Fintype.card ({i : ι // i ∉ S.1} → α) = Fintype.card α ^ (Fintype.card ι - k) := by
+      Fintype.card ({i : ι // i ∉ S.val} → α) = Fintype.card α ^ (Fintype.card ι - k) := by
     intro S
     rw [Fintype.card_fun]
-    have hcard : Fintype.card {i : ι // i ∉ S.1} = Fintype.card ι - k := by
-      have hsub : Fintype.card {i : ι // i ∉ S.1} = Fintype.card ↥(S.1 : Set ι)ᶜ := rfl
+    have hcard : Fintype.card {i : ι // i ∉ S.val} = Fintype.card ι - k := by
+      have hsub : Fintype.card {i : ι // i ∉ S.val} = Fintype.card ↥(S.val : Set ι)ᶜ := rfl
       rw [hsub, Fintype.card_compl_set]
-      simp [S.2]
+      simp [S.property]
     rw [hcard]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   congr 1
   have heq : Fintype.card {S : Finset ι // S.card = k} =
       Fintype.card (Finset.univ.powersetCard k : Finset (Finset ι)) :=
     Fintype.card_congr
-      { toFun := fun S ↦ ⟨S.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.2⟩⟩
-        invFun := fun S ↦ ⟨S.1, (Finset.mem_powersetCard.mp S.2).2⟩
+      { toFun := fun S ↦ ⟨S.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.property⟩⟩
+        invFun := fun S ↦ ⟨S.val, (Finset.mem_powersetCard.mp S.property).2⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
   rw [heq, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ]
@@ -234,7 +239,7 @@ theorem ncard_setOf_isCoordinateFaceOfDim {ι α : Type*} [Fintype ι] [Fintype 
       (Fintype.card ι).choose k * Fintype.card α ^ (Fintype.card ι - k) := by
   classical
   have : Nontrivial α := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  let φ : {F : CoordinateFace ι α // F.dim = k} → Set (ι → α) := fun F ↦ (F.1 : Set (ι → α))
+  let φ : {F : CoordinateFace ι α // F.dim = k} → Set (ι → α) := fun F ↦ (F.val : Set (ι → α))
   have hinj : Function.Injective φ := fun F G hFG ↦
     Subtype.ext (CoordinateFace.carrier_injective hFG)
   have hrange : Set.range φ = {S : Set (ι → α) | IsCoordinateFaceOfDim k S} := by
@@ -407,12 +412,12 @@ theorem combinatorialRank_eq_sInf_faceDim [Fintype ι] [DecidableEq α] [Nonempt
 /-- The row matrix `M_A` of `A : Finset (ι → α)` associated to an enumeration
 `e : Fin A.card ≃ A`. -/
 def rowMatrix (A : Finset (ι → α)) (e : Fin A.card ≃ A) : Matrix (Fin A.card) ι α :=
-  Matrix.of fun r i ↦ (e r).1 i
+  Matrix.of fun r i ↦ (e r).val i
 
 /-- Entrywise evaluation of `TauCeti.rowMatrix`. -/
 @[simp, grind =]
 theorem rowMatrix_apply (A : Finset (ι → α)) (e : Fin A.card ≃ A) (r : Fin A.card) (i : ι) :
-    rowMatrix A e r i = (e r).1 i := by
+    rowMatrix A e r i = (e r).val i := by
   rw [rowMatrix, Matrix.of_apply]
 
 /-- `combinatorialRank A` equals the number of non-constant columns in the row matrix
@@ -430,7 +435,7 @@ theorem combinatorialRank_eq_card_nonConstantCols_rowMatrix [Fintype ι] [Decida
   · rintro ⟨x, hx, y, hy, hxy⟩
     exact ⟨e.symm ⟨x, hx⟩, e.symm ⟨y, hy⟩, by simpa using hxy⟩
   · rintro ⟨r₁, r₂, hr⟩
-    exact ⟨(e r₁).1, (e r₁).2, (e r₂).1, (e r₂).2, hr⟩
+    exact ⟨(e r₁).val, (e r₁).property, (e r₂).val, (e r₂).property, hr⟩
 
 section LinearSubspaceRank
 
@@ -455,7 +460,7 @@ theorem LinearCode.finrank_le_combinatorialRank [Fintype ι] [DecidableEq F] (L 
     Module.finrank F L ≤ combinatorialRank (L : Set (ι → F)).toFinite.toFinset := by
   let S := nonConstantCols (L : Set (ι → F)).toFinite.toFinset
   let φ : L →ₗ[F] (S → F) :=
-    { toFun := fun x i ↦ x.1 i.1
+    { toFun := fun x i ↦ x.val i.val
       map_add' := fun x y ↦ rfl
       map_smul' := fun c x ↦ rfl }
   have hinj : Function.Injective φ := by
@@ -466,7 +471,7 @@ theorem LinearCode.finrank_le_combinatorialRank [Fintype ι] [DecidableEq F] (L 
     · exact congrFun hx ⟨i, hi⟩
     · rw [mem_nonConstantCols, LinearCode.nonConstantCol_iff_exists_ne_zero] at hi
       push Not at hi
-      exact hi x.1 x.2
+      exact hi x.val x.property
   have hle : Module.finrank F L ≤ Module.finrank F (S → F) :=
     LinearMap.finrank_le_finrank_of_injective hinj
   simpa [S, combinatorialRank_def] using hle
@@ -1077,33 +1082,38 @@ theorem isHammingIsometric_iff_nonempty_isometryEquiv (A B : Finset (ι → α))
     refine ⟨{ toEquiv := ?_, isometry_toFun := Isometry.of_dist_eq fun x y ↦ ?_ }⟩
     · refine
         { toFun := fun x ↦
-            ⟨Hamming.toHamming (φ ⟨Hamming.ofHamming x.1, by simpa using x.2⟩).1,
-              Set.mem_image_of_mem _ (φ ⟨Hamming.ofHamming x.1, by simpa using x.2⟩).2⟩
+            ⟨Hamming.toHamming (φ ⟨Hamming.ofHamming x.val, by simpa using x.property⟩).val,
+              Set.mem_image_of_mem _
+                  (φ ⟨Hamming.ofHamming x.val, by simpa using x.property⟩).property⟩
           invFun := fun y ↦
-            ⟨Hamming.toHamming (φ.symm ⟨Hamming.ofHamming y.1, by simpa using y.2⟩).1,
-              Set.mem_image_of_mem _ (φ.symm ⟨Hamming.ofHamming y.1, by simpa using y.2⟩).2⟩
+            ⟨Hamming.toHamming (φ.symm ⟨Hamming.ofHamming y.val, by simpa using y.property⟩).val,
+              Set.mem_image_of_mem _
+                  (φ.symm ⟨Hamming.ofHamming y.val, by simpa using y.property⟩).property⟩
           left_inv := fun x ↦ Subtype.ext (Hamming.ofHamming.injective (funext fun _ ↦ by simp))
           right_inv := fun y ↦ Subtype.ext (Hamming.ofHamming.injective (funext fun _ ↦ by simp)) }
     · simp only [Subtype.dist_eq, Hamming.dist_eq_hammingDist, Nat.cast_inj]
-      exact hφ ⟨Hamming.ofHamming x.1, by simpa using x.2⟩
-        ⟨Hamming.ofHamming y.1, by simpa using y.2⟩
+      exact hφ ⟨Hamming.ofHamming x.val, by simpa using x.property⟩
+        ⟨Hamming.ofHamming y.val, by simpa using y.property⟩
   · rintro ⟨e⟩
     refine ⟨?_, ?_⟩
     · refine
         { toFun := fun x ↦
-            ⟨Hamming.ofHamming (e ⟨Hamming.toHamming x.1, Set.mem_image_of_mem _ x.2⟩).1, by
-              have hy := (e ⟨Hamming.toHamming x.1, Set.mem_image_of_mem _ x.2⟩).2
+            ⟨Hamming.ofHamming (e ⟨Hamming.toHamming x.val, Set.mem_image_of_mem _
+                x.property⟩).val, by
+              have hy := (e ⟨Hamming.toHamming x.val, Set.mem_image_of_mem _ x.property⟩).property
               simpa using hy⟩
           invFun := fun y ↦
-            ⟨Hamming.ofHamming (e.symm ⟨Hamming.toHamming y.1, Set.mem_image_of_mem _ y.2⟩).1, by
-              have hx := (e.symm ⟨Hamming.toHamming y.1, Set.mem_image_of_mem _ y.2⟩).2
+            ⟨Hamming.ofHamming (e.symm ⟨Hamming.toHamming y.val, Set.mem_image_of_mem _
+                y.property⟩).val, by
+              have hx := (e.symm ⟨Hamming.toHamming y.val, Set.mem_image_of_mem _
+                  y.property⟩).property
               simpa using hx⟩
           left_inv := fun x ↦ Subtype.ext (funext fun _ ↦ by simp)
           right_inv := fun y ↦ Subtype.ext (funext fun _ ↦ by simp) }
     · intro x y
       have hdist := e.isometry.dist_eq
-        ⟨Hamming.toHamming x.1, Set.mem_image_of_mem _ x.2⟩
-        ⟨Hamming.toHamming y.1, Set.mem_image_of_mem _ y.2⟩
+        ⟨Hamming.toHamming x.val, Set.mem_image_of_mem _ x.property⟩
+        ⟨Hamming.toHamming y.val, Set.mem_image_of_mem _ y.property⟩
       simpa [Subtype.dist_eq, Hamming.dist_eq_hammingDist, Nat.cast_inj] using hdist
 
 /-- Hamming-isometric subsets have equal cardinalities. -/
@@ -1222,12 +1232,12 @@ theorem isMetricallyDense_of_hasUniformColDist [Fintype α] {A : Finset (ι → 
 
 private noncomputable def finsetMapEquiv {γ δ : Type*} (S : Finset γ) (f : γ ↪ δ) :
     S ≃ S.map f where
-  toFun x := ⟨f x.1, Finset.mem_map_of_mem f x.2⟩
-  invFun y := ⟨Classical.choose (Finset.mem_map.mp y.2),
-    (Classical.choose_spec (Finset.mem_map.mp y.2)).1⟩
+  toFun x := ⟨f x.val, Finset.mem_map_of_mem f x.property⟩
+  invFun y := ⟨Classical.choose (Finset.mem_map.mp y.property),
+    (Classical.choose_spec (Finset.mem_map.mp y.property)).1⟩
   left_inv x := Subtype.ext (f.injective
-    (Classical.choose_spec (Finset.mem_map.mp (Finset.mem_map_of_mem f x.2))).2)
-  right_inv y := Subtype.ext (Classical.choose_spec (Finset.mem_map.mp y.2)).2
+    (Classical.choose_spec (Finset.mem_map.mp (Finset.mem_map_of_mem f x.property))).2)
+  right_inv y := Subtype.ext (Classical.choose_spec (Finset.mem_map.mp y.property)).2
 
 /-- Coordinate and alphabet equivalences preserve combinatorial rank, uniform column distribution,
 and metric density. -/
@@ -1287,22 +1297,22 @@ theorem isMetricallyDense_map_equiv {κ β : Type*} [Fintype κ] [DecidableEq β
   · intro h B ⟨φ, hφ⟩
     have hiso' : IsHammingIsometric (A.map emb) (B.map emb) := by
       refine ⟨(finsetMapEquiv A emb).symm.trans (φ.trans (finsetMapEquiv B emb)), fun x y ↦ ?_⟩
-      have hx : emb ((finsetMapEquiv A emb).symm x).1 = x.1 :=
-        (Classical.choose_spec (Finset.mem_map.mp x.2)).2
-      have hy : emb ((finsetMapEquiv A emb).symm y).1 = y.1 :=
-        (Classical.choose_spec (Finset.mem_map.mp y.2)).2
-      change hammingDist (emb (φ ((finsetMapEquiv A emb).symm x)).1)
-          (emb (φ ((finsetMapEquiv A emb).symm y)).1) = hammingDist x.1 y.1
+      have hx : emb ((finsetMapEquiv A emb).symm x).val = x.val :=
+        (Classical.choose_spec (Finset.mem_map.mp x.property)).2
+      have hy : emb ((finsetMapEquiv A emb).symm y).val = y.val :=
+        (Classical.choose_spec (Finset.mem_map.mp y.property)).2
+      change hammingDist (emb (φ ((finsetMapEquiv A emb).symm x)).val)
+          (emb (φ ((finsetMapEquiv A emb).symm y)).val) = hammingDist x.val y.val
       rw [hdist_emb, hφ, ← hdist_emb, hx, hy]
     have hr := h (B.map emb) hiso'
     rwa [hrank_emb A, hrank_emb B] at hr
   · intro h B' ⟨φ', hφ'⟩
     have hiso' : IsHammingIsometric A (B'.map embInv) := by
       refine ⟨(finsetMapEquiv A emb).trans (φ'.trans (finsetMapEquiv B' embInv)), fun x y ↦ ?_⟩
-      change hammingDist (embInv (φ' (finsetMapEquiv A emb x)).1)
-          (embInv (φ' (finsetMapEquiv A emb y)).1) = hammingDist x.1 y.1
+      change hammingDist (embInv (φ' (finsetMapEquiv A emb x)).val)
+          (embInv (φ' (finsetMapEquiv A emb y)).val) = hammingDist x.val y.val
       rw [hdist_inv, hφ']
-      exact hdist_emb x.1 y.1
+      exact hdist_emb x.val y.val
     have hr := h (B'.map embInv) hiso'
     rwa [hrank_inv B', ← hrank_emb A] at hr
 
@@ -1440,18 +1450,18 @@ theorem exampleIsoSubsetA_and_B_witness :
     have hdist : ∀ j k : Fin 4, hammingDist (vB j) (vB k) = hammingDist (vA j) (vA k) := by decide
     let eA : Fin 4 ≃ exampleIsoSubsetA :=
       { toFun := fun k ↦ ⟨vA k, hvA_mem k⟩
-        invFun := fun x ↦ Classical.choose (hvA_surj x.1 x.2)
+        invFun := fun x ↦ Classical.choose (hvA_surj x.val x.property)
         left_inv := fun k ↦ hvA_inj (Classical.choose_spec (hvA_surj (vA k) (hvA_mem k)))
-        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (hvA_surj x.1 x.2)) }
+        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (hvA_surj x.val x.property)) }
     let eB : Fin 4 ≃ exampleIsoSubsetB :=
       { toFun := fun k ↦ ⟨vB k, hvB_mem k⟩
-        invFun := fun y ↦ Classical.choose (hvB_surj y.1 y.2)
+        invFun := fun y ↦ Classical.choose (hvB_surj y.val y.property)
         left_inv := fun k ↦ hvB_inj (Classical.choose_spec (hvB_surj (vB k) (hvB_mem k)))
-        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (hvB_surj y.1 y.2)) }
+        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (hvB_surj y.val y.property)) }
     refine ⟨eA.symm.trans eB, fun x y ↦ ?_⟩
-    have hx : vA (eA.symm x) = x.1 := Classical.choose_spec (hvA_surj x.1 x.2)
-    have hy : vA (eA.symm y) = y.1 := Classical.choose_spec (hvA_surj y.1 y.2)
-    change hammingDist (vB (eA.symm x)) (vB (eA.symm y)) = hammingDist x.1 y.1
+    have hx : vA (eA.symm x) = x.val := Classical.choose_spec (hvA_surj x.val x.property)
+    have hy : vA (eA.symm y) = y.val := Classical.choose_spec (hvA_surj y.val y.property)
+    change hammingDist (vB (eA.symm x)) (vB (eA.symm y)) = hammingDist x.val y.val
     rw [hdist (eA.symm x) (eA.symm y), hx, hy]
   have hnotB : ¬ IsMetricallyDense exampleIsoSubsetB := by
     intro hB

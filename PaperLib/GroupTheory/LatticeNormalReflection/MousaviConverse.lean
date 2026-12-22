@@ -205,7 +205,7 @@ theorem nonNormalConjClassCount_alternatingGroup_four :
     have hx_sq : x ^ 2 = 1 := hx_ord ▸ pow_orderOf_eq_one x
     obtain ⟨g, hg⟩ := hconj2 x hx_ne hx_sq
     have hK_eq : K = Subgroup.zpowers x :=
-      (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x_sub.2)
+      (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x_sub.property)
         (by rw [Nat.card_zpowers, hx_ord, hKc])).symm
     refine ⟨ConjAct.toConjAct g, ?_⟩
     rw [hK_eq]
@@ -228,7 +228,7 @@ theorem nonNormalConjClassCount_alternatingGroup_four :
   · right
     have hfact3 : (Nat.card (alternatingGroup (Fin 4))).factorization 3 = 1 := by
       rw [hcardA4, show (12 : ℕ) = 2 ^ 2 * 3 ^ 1 by norm_num,
-        Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+        Nat.factorization_mul (by norm_num) (by norm_num), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_three]
       simp
     let P₃ : Sylow 3 (alternatingGroup (Fin 4)) :=
@@ -239,7 +239,7 @@ theorem nonNormalConjClassCount_alternatingGroup_four :
   · exfalso
     have hfact2 : (Nat.card (alternatingGroup (Fin 4))).factorization 2 = 2 := by
       rw [hcardA4, show (12 : ℕ) = 2 ^ 2 * 3 ^ 1 by norm_num,
-        Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+        Nat.factorization_mul (by norm_num) (by norm_num), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_three]
       simp
     let PK : Sylow 2 (alternatingGroup (Fin 4)) :=
@@ -384,7 +384,7 @@ private lemma typeTwo_classify_nonNormal {p q n : ℕ} (hp : p.Prime) (hq : q.Pr
     have hcard : Nat.card K = Nat.card (K.map (SemidirectProduct.rightHom
         (φ := SplitMetacyclicGroup.action q (p ^ n) u hu))) :=
       Nat.card_congr (Equiv.ofBijective
-        (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+        (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
           K.map (SemidirectProduct.rightHom
             (φ := SplitMetacyclicGroup.action q (p ^ n) u hu))))
         ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h),
@@ -593,7 +593,7 @@ theorem nonNormalConjClassCount_splitMetacyclic_prime_pow_sq {p q n : ℕ}
     omega
   have hfact_p : (Nat.card (SplitMetacyclicGroup q (p ^ n) u hu)).factorization p = n := by
     rw [SplitMetacyclicGroup.nat_card, Nat.factorization_mul hq.ne_zero hpn_pos.ne',
-      Finsupp.add_apply, hq.factorization, Finsupp.single_eq_of_ne hpq_ne.symm,
+      add_apply, hq.factorization, Finsupp.single_eq_of_ne hpq_ne.symm,
       Nat.Prime.factorization_pow hp, Finsupp.single_eq_same, zero_add]
   let PS : Sylow p (SplitMetacyclicGroup q (p ^ n) u hu) :=
     Sylow.ofCard S (by rw [hS_card, hfact_p])
@@ -717,7 +717,7 @@ private lemma typeFour_case_bot {p q n : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq
     have hcard : Nat.card K = Nat.card (K.map (SemidirectProduct.rightHom
         (φ := SplitMetacyclicGroup.action (q ^ 2) (p ^ n) u hu))) :=
       Nat.card_congr (Equiv.ofBijective
-        (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+        (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
           K.map (SemidirectProduct.rightHom
             (φ := SplitMetacyclicGroup.action (q ^ 2) (p ^ n) u hu))))
         ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h),
@@ -811,7 +811,7 @@ private lemma typeFour_case_B₁ {p q n : ℕ} (hp : p.Prime) (hq : q.Prime) (hp
   · rw [hmn] at hm_eq
     have hK_card : Nat.card K = q * p ^ n := by rw [hcard_K, hm_eq]
     have hK_fact : (Nat.card K).factorization p = n := by
-      rw [hK_card, Nat.factorization_mul hq.ne_zero hpn_pos.ne', Finsupp.add_apply,
+      rw [hK_card, Nat.factorization_mul hq.ne_zero hpn_pos.ne', add_apply,
         hq.factorization, Finsupp.single_eq_of_ne hpq, Nat.Prime.factorization_pow hp,
         Finsupp.single_eq_same, zero_add]
     obtain PK_sub : Sylow p K := Classical.arbitrary ..
@@ -1136,7 +1136,7 @@ theorem nonNormalConjClassCount_splitMetacyclic_prime_sq {p q n : ℕ}
     nlinarith
   have hfact_p : (Nat.card (SplitMetacyclicGroup (q ^ 2) (p ^ n) u hu)).factorization p = n := by
     rw [SplitMetacyclicGroup.nat_card, Nat.factorization_mul hq2_pos.ne' hpn_pos.ne',
-      Finsupp.add_apply, Nat.Prime.factorization_pow hq, Finsupp.single_eq_of_ne hpq,
+      add_apply, Nat.Prime.factorization_pow hq, Finsupp.single_eq_of_ne hpq,
       Nat.Prime.factorization_pow hp, Finsupp.single_eq_same, zero_add]
   let PS : Sylow p (SplitMetacyclicGroup (q ^ 2) (p ^ n) u hu) :=
     Sylow.ofCard S (by rw [hS_card, hfact_p])

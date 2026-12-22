@@ -429,28 +429,28 @@ theorem configProb_largestComp_ge_le_of_not_supercritical (p : PMF ℕ)
       have hsome := firstCompEndFrom_isSome v₀ ord (by omega : 0 < 2 * m) hact0
       obtain ⟨r₁, hr₁⟩ := Option.isSome_iff_exists.mp hsome
       have ⟨_, hce, hfirst⟩ := (firstCompEndFrom_eq_some_iff v₀ ord 0 r₁).mp hr₁
-      have hfirst' : ∀ u < r₁.1, ¬ isCompEnd v₀ ord u := fun u hu ↦ hfirst u (Nat.zero_le u) hu
+      have hfirst' : ∀ u < r₁.val, ¬ isCompEnd v₀ ord u := fun u hu ↦ hfirst u (Nat.zero_le u) hu
       have ⟨hreach_iff, hcard_awake⟩ :=
-        first_comp_subset_of_compEnd hm v₀ ord hv₀ r₁.2 hce hfirst'
+        first_comp_subset_of_compEnd hm v₀ ord hv₀ r₁.isLt hce hfirst'
       have hfilter_eq :
           @Finset.filter _ ((configOfOrd hm v₀ ord).toSimpleGraph.Reachable v₀)
-            (Classical.decPred _) univ = awakeMid v₀ ord r₁.1 := by
+            (Classical.decPred _) univ = awakeMid v₀ ord r₁.val := by
         ext w
         simp only [mem_filter, mem_univ, true_and]
         exact hreach_iff w
       have hcard_le_2r₁ :
           #(@Finset.filter _ ((configOfOrd hm v₀ ord).toSimpleGraph.Reachable v₀)
-            (Classical.decPred _) univ) ≤ 2 * (r₁.1 + 1) := by
+            (Classical.decPred _) univ) ≤ 2 * (r₁.val + 1) := by
         rw [hfilter_eq]
-        exact hcard_awake.trans (two_mul_sub_nRem_le hm v₀ ord (r₁.1 + 1))
-      have hr₀_lt_r₁ : r₀ < r₁.1 := by
-        have h1 : ε * n ≤ 2 * ((r₁.1 : ℝ) + 1) := by
+        exact hcard_awake.trans (two_mul_sub_nRem_le hm v₀ ord (r₁.val + 1))
+      have hr₀_lt_r₁ : r₀ < r₁.val := by
+        have h1 : ε * n ≤ 2 * ((r₁.val : ℝ) + 1) := by
           have h2 :
               (#(@Finset.filter _ ((configOfOrd hm v₀ ord).toSimpleGraph.Reachable v₀)
-                (Classical.decPred _) univ) : ℝ) ≤ 2 * ((r₁.1 : ℝ) + 1) := by
+                (Classical.decPred _) univ) : ℝ) ≤ 2 * ((r₁.val : ℝ) + 1) := by
             exact_mod_cast hcard_le_2r₁
           linarith
-        have h2 : (r₀ : ℝ) < (r₁.1 : ℝ) := by linarith
+        have h2 : (r₀ : ℝ) < (r₁.val : ℝ) := by linarith
         exact_mod_cast h2
       have hno : ∀ u < r₀, ¬ isCompEnd v₀ ord u :=
         fun u hu ↦ hfirst' u (lt_trans hu hr₀_lt_r₁)

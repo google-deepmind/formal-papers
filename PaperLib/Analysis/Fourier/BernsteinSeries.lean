@@ -49,6 +49,12 @@ membership of their even `2`-periodic extensions in `AddCircle.wienerSubalgebra 
   `AddCircle.evenLift_inv_mem_wienerSubalgebra`, `AddCircle.evenLift_rpow_mem_wienerSubalgebra`:
   Lipschitz closure on `I` and Wiener algebra membership under products, positive reciprocals,
   and fractional powers `0 ≤ δ ≤ 1`.
+
+## References
+
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,10 +338,10 @@ private lemma fourierCoeff_diffCircleMap {T : ℝ} [Fact (0 < T)] (g : C(AddCirc
   have hfn : (diffCircleMap g h : AddCircle T → ℂ) =
       (fun x : AddCircle T ↦ g (x + h)) + -fun x : AddCircle T ↦ g (x - h) := by
     ext x; exact sub_eq_add_neg _ _
-  rw [hfn, congrFun (fourierCoeff.add hint1 hint2.neg) k, Pi.add_apply]
+  rw [hfn, congrFun (fourierCoeff_add hint1 hint2.neg) k, Pi.add_apply]
   have hneg : fourierCoeff (-fun x : AddCircle T ↦ g (x - h)) k =
       -fourierCoeff (fun x : AddCircle T ↦ g (x - h)) k := by
-    simpa using fourierCoeff.const_smul (fun x : AddCircle T ↦ g (x - h)) (-1 : ℂ) k
+    simpa using fourierCoeff_const_smul (fun x : AddCircle T ↦ g (x - h)) (-1 : ℂ) k
   have hsub_eq : (fun x : AddCircle T ↦ g (x - h)) = fun x : AddCircle T ↦ g (x + (-h)) := by
     ext x; rw [sub_eq_add_neg]
   have hchar : fourier k (-h) = fourier (-k) h := by
@@ -662,20 +668,20 @@ theorem hasSum_cosineFourierCoeff {f : C(I, ℝ)} {K : ℝ≥0} (hf : LipschitzW
   have havg := (hsyn.add hsyn_neg).const_smul (1 / 2 : ℂ)
   have hcos_id (k : ℤ) :
       (1 / 2 : ℂ) • ((cosineFourierCoeff f k : ℂ) *
-          fourier (T := (2 : ℝ)) k (t : AddCircle (2 : ℝ)) +
+          AddCircle.fourier (T := (2 : ℝ)) k (t : AddCircle (2 : ℝ)) +
         ((fun n : ℤ ↦ (cosineFourierCoeff f n : ℂ) *
-          fourier (T := (2 : ℝ)) n (t : AddCircle (2 : ℝ))) ∘ Equiv.neg ℤ) k) =
+          AddCircle.fourier (T := (2 : ℝ)) n (t : AddCircle (2 : ℝ))) ∘ Equiv.neg ℤ) k) =
         ((cosineFourierCoeff f k * Real.cos (k * Real.pi * t) : ℝ) : ℂ) := by
     simp only [Function.comp_apply, Equiv.neg_apply, cosineFourierCoeff_neg]
-    have h1 : fourier (T := (2 : ℝ)) k (t : AddCircle (2 : ℝ)) =
+    have h1 : AddCircle.fourier (T := (2 : ℝ)) k (t : AddCircle (2 : ℝ)) =
         Complex.exp (((k * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       congr 1
       push_cast
       ring
-    have h2 : fourier (T := (2 : ℝ)) (-k) (t : AddCircle (2 : ℝ)) =
+    have h2 : AddCircle.fourier (T := (2 : ℝ)) (-k) (t : AddCircle (2 : ℝ)) =
         Complex.exp (-(((k * Real.pi * t : ℝ) : ℂ) * Complex.I)) := by
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       congr 1
       push_cast
       ring
@@ -905,11 +911,11 @@ namespace AddCircle
 section Witnesses
 
 /-- The canonical inclusion `I → ℝ` as a continuous map `C(I, ℝ)`. -/
-def idUnitInterval : C(I, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+def idUnitInterval : C(I, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- `AddCircle.idUnitInterval` is `1`-Lipschitz on `I`. -/
 theorem lipschitzWith_idUnitInterval : LipschitzWith 1 idUnitInterval :=
-  LipschitzWith.subtype_val _
+  LipschitzWith.subtypeVal _
 
 /-- The even `2`-periodic extension of `t ↦ t` on `[0, 1]` (the periodic triangle wave `|t|` on
 `[-1, 1]`) lies in `AddCircle.wienerSubalgebra 2`. -/
@@ -935,7 +941,7 @@ theorem lipschitzWith_oneAddIdUnitInterval : LipschitzWith 1 oneAddIdUnitInterva
 
 /-- `AddCircle.oneAddIdUnitInterval` is strictly positive on `I`. -/
 theorem oneAddIdUnitInterval_pos (x : I) : 0 < oneAddIdUnitInterval x := by
-  have hx : 0 ≤ (x : ℝ) := x.2.1
+  have hx : 0 ≤ (x : ℝ) := x.property.1
   dsimp only [oneAddIdUnitInterval, ContinuousMap.coe_mk]
   linarith
 

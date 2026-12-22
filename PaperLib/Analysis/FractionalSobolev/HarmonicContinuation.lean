@@ -31,6 +31,12 @@ purely under standard Lean axioms (`[propext, Classical.choice, Quot.sound]`):
   `PaperLib.RealFracSobolev.tendsto_of_unique_groundState_branch`,
   `PaperLib.RealFracSobolev.hasStrictFDerivAt_of_unique_nondegenerate_branch`,
   `PaperLib.RealFracSobolev.differentiableAt_harmonicMass_of_differentiableAt`.
+
+## References
+
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -65,24 +71,25 @@ theorem subsingleton_of_compact_continuation {X : Type*} [MetricSpace X] {a b : 
     ∀ t ∈ Icc a b, (F t).Subsingleton := by
   let I := Icc a b
   have hI_conn : ConnectedSpace I := Subtype.connectedSpace ⟨⟨a, le_rfl, hab⟩, isPreconnected_Icc⟩
-  set V : Set I := {τ : I | (F τ.1).Subsingleton}
+  set V : Set I := {τ : I | (F τ.val).Subsingleton}
   have hclosed : IsClosed V := by
     refine IsSeqClosed.isClosed fun τ τ₀ hτV hτ_lim y₁ hy₁ y₂ hy₂ ↦ ?_
-    obtain ⟨δ₁, hδ₁, γ₁, hγ₁_c, hγ₁_0, hγ₁_mem⟩ := hloc_exist τ₀.1 τ₀.2 y₁ hy₁
-    obtain ⟨δ₂, hδ₂, γ₂, hγ₂_c, hγ₂_0, hγ₂_mem⟩ := hloc_exist τ₀.1 τ₀.2 y₂ hy₂
-    have hval_lim : Tendsto (fun n ↦ (τ n).1) atTop (𝓝 τ₀.1) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hτ_lim
-    have hnhdsW : Tendsto (fun n ↦ (τ n).1) atTop (𝓝[I] τ₀.1) :=
-      tendsto_nhdsWithin_iff.mpr ⟨hval_lim, .of_forall fun n ↦ (τ n).2⟩
-    have hlim1 : Tendsto (fun n ↦ γ₁ (τ n).1) atTop (𝓝 y₁) := hγ₁_0 ▸ hγ₁_c.tendsto.comp hnhdsW
-    have hlim2 : Tendsto (fun n ↦ γ₂ (τ n).1) atTop (𝓝 y₂) := hγ₂_0 ▸ hγ₂_c.tendsto.comp hnhdsW
-    have hev_eq : (fun n ↦ γ₂ (τ n).1) =ᶠ[atTop] fun n ↦ γ₁ (τ n).1 := by
-      have hd1 : ∀ᶠ n in atTop, |(τ n).1 - τ₀.1| < δ₁ := by
+    obtain ⟨δ₁, hδ₁, γ₁, hγ₁_c, hγ₁_0, hγ₁_mem⟩ := hloc_exist τ₀.val τ₀.property y₁ hy₁
+    obtain ⟨δ₂, hδ₂, γ₂, hγ₂_c, hγ₂_0, hγ₂_mem⟩ := hloc_exist τ₀.val τ₀.property y₂ hy₂
+    have hval_lim : Tendsto (fun n ↦ (τ n).val) atTop (𝓝 τ₀.val) :=
+      continuous_subtypeVal.continuousAt.tendsto.comp hτ_lim
+    have hnhdsW : Tendsto (fun n ↦ (τ n).val) atTop (𝓝[I] τ₀.val) :=
+      tendsto_nhdsWithin_iff.mpr ⟨hval_lim, .of_forall fun n ↦ (τ n).property⟩
+    have hlim1 : Tendsto (fun n ↦ γ₁ (τ n).val) atTop (𝓝 y₁) := hγ₁_0 ▸ hγ₁_c.tendsto.comp hnhdsW
+    have hlim2 : Tendsto (fun n ↦ γ₂ (τ n).val) atTop (𝓝 y₂) := hγ₂_0 ▸ hγ₂_c.tendsto.comp hnhdsW
+    have hev_eq : (fun n ↦ γ₂ (τ n).val) =ᶠ[atTop] fun n ↦ γ₁ (τ n).val := by
+      have hd1 : ∀ᶠ n in atTop, |(τ n).val - τ₀.val| < δ₁ := by
         simpa [Real.dist_eq] using Metric.tendsto_nhds.mp hval_lim δ₁ hδ₁
-      have hd2 : ∀ᶠ n in atTop, |(τ n).1 - τ₀.1| < δ₂ := by
+      have hd2 : ∀ᶠ n in atTop, |(τ n).val - τ₀.val| < δ₂ := by
         simpa [Real.dist_eq] using Metric.tendsto_nhds.mp hval_lim δ₂ hδ₂
       filter_upwards [hd1, hd2] with n hn1 hn2
-      exact (hτV n (hγ₁_mem (τ n).1 (τ n).2 hn1) (hγ₂_mem (τ n).1 (τ n).2 hn2)).symm
+      exact (hτV n (hγ₁_mem (τ n).val (τ n).property hn1) (hγ₂_mem (τ n).val
+          (τ n).property hn2)).symm
     exact tendsto_nhds_unique hlim1 (hlim2.congr' hev_eq)
   have hopen : IsOpen V := by
     rw [Metric.isOpen_iff]
@@ -90,12 +97,12 @@ theorem subsingleton_of_compact_continuation {X : Type*} [MetricSpace X] {a b : 
     by_contra hnot
     push Not at hnot
     have hseq : ∀ n : ℕ, ∃ τ : I, dist τ τ₀ < 1 / ((n : ℝ) + 1) ∧
-        ∃ x ∈ F τ.1, ∃ y ∈ F τ.1, x ≠ y := fun n ↦ by
+        ∃ x ∈ F τ.val, ∃ y ∈ F τ.val, x ≠ y := fun n ↦ by
       obtain ⟨τ, hτ_ball, hτ_not⟩ := Set.not_subset.mp (hnot (1 / ((n : ℝ) + 1)) (by positivity))
       obtain ⟨x, hx, y, hy, hne⟩ := Set.not_subsingleton_iff.mp hτ_not
       exact ⟨τ, mem_ball.mp hτ_ball, x, hx, y, hy, hne⟩
     choose τ hτ_dist x hx y hy hxy_ne using hseq
-    have hτ_lim : Tendsto (fun n ↦ (τ n).1) atTop (𝓝 τ₀.1) := by
+    have hτ_lim : Tendsto (fun n ↦ (τ n).val) atTop (𝓝 τ₀.val) := by
       rw [Metric.tendsto_atTop]
       intro ε hε
       obtain ⟨N, hN⟩ := exists_nat_one_div_lt (K := ℝ) hε
@@ -104,18 +111,18 @@ theorem subsingleton_of_compact_continuation {X : Type*} [MetricSpace X] {a b : 
         linarith [show (N : ℝ) ≤ n from Nat.cast_le.mpr hn]
       exact (one_div_le_one_div_of_le (by positivity) hcast).trans hN.le
     obtain ⟨x₀, hx₀, ψ₁, hψ₁, hx_lim⟩ :=
-      hcomp (fun n ↦ (τ n).1) x τ₀.1 (fun n ↦ ⟨(τ n).2, hx n⟩) hτ_lim
+      hcomp (fun n ↦ (τ n).val) x τ₀.val (fun n ↦ ⟨(τ n).property, hx n⟩) hτ_lim
     obtain ⟨y₀, hy₀, ψ₂, hψ₂, hy_lim⟩ :=
-      hcomp (fun k ↦ (τ (ψ₁ k)).1) (fun k ↦ y (ψ₁ k)) τ₀.1
-        (fun k ↦ ⟨(τ (ψ₁ k)).2, hy (ψ₁ k)⟩) (hτ_lim.comp hψ₁.tendsto_atTop)
+      hcomp (fun k ↦ (τ (ψ₁ k)).val) (fun k ↦ y (ψ₁ k)) τ₀.val
+        (fun k ↦ ⟨(τ (ψ₁ k)).property, hy (ψ₁ k)⟩) (hτ_lim.comp hψ₁.tendsto_atTop)
     have hxy₀ : x₀ = y₀ := hτ₀V hx₀ hy₀
     subst hxy₀
-    obtain ⟨δ, hδ_pos, r, hr_pos, huniq⟩ := hloc_uniq τ₀.1 τ₀.2 x₀ hx₀
-    have hsub_t : Tendsto (fun m ↦ (τ (ψ₁ (ψ₂ m))).1) atTop (𝓝 τ₀.1) :=
+    obtain ⟨δ, hδ_pos, r, hr_pos, huniq⟩ := hloc_uniq τ₀.val τ₀.property x₀ hx₀
+    have hsub_t : Tendsto (fun m ↦ (τ (ψ₁ (ψ₂ m))).val) atTop (𝓝 τ₀.val) :=
       (hτ_lim.comp hψ₁.tendsto_atTop).comp hψ₂.tendsto_atTop
     have hsub_x : Tendsto (fun m ↦ x (ψ₁ (ψ₂ m))) atTop (𝓝 x₀) :=
       hx_lim.comp hψ₂.tendsto_atTop
-    have hd_t : ∀ᶠ m in atTop, |(τ (ψ₁ (ψ₂ m))).1 - τ₀.1| < δ := by
+    have hd_t : ∀ᶠ m in atTop, |(τ (ψ₁ (ψ₂ m))).val - τ₀.val| < δ := by
       simpa [Real.dist_eq] using Metric.tendsto_nhds.mp hsub_t δ hδ_pos
     have hd_x : ∀ᶠ m in atTop, x (ψ₁ (ψ₂ m)) ∈ Metric.closedBall x₀ r :=
       (Metric.tendsto_nhds.mp hsub_x r hr_pos).mono fun _ hm ↦ le_of_lt hm
@@ -123,7 +130,7 @@ theorem subsingleton_of_compact_continuation {X : Type*} [MetricSpace X] {a b : 
       (Metric.tendsto_nhds.mp hy_lim r hr_pos).mono fun _ hm ↦ le_of_lt hm
     obtain ⟨m, hmt, hmx, hmy⟩ := (hd_t.and (hd_x.and hd_y)).exists
     exact hxy_ne (ψ₁ (ψ₂ m))
-      (huniq (τ (ψ₁ (ψ₂ m))).1 (τ (ψ₁ (ψ₂ m))).2 hmt
+      (huniq (τ (ψ₁ (ψ₂ m))).val (τ (ψ₁ (ψ₂ m))).property hmt
         ⟨hx (ψ₁ (ψ₂ m)), hmx⟩ ⟨hy (ψ₁ (ψ₂ m)), hmy⟩)
   have huniv : V = univ := IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨⟨a, le_rfl, hab⟩, ha⟩
   intro t ht
@@ -309,11 +316,11 @@ theorem exists_local_fixedPoint_of_continuousWithinAt
     let fB : B → B := (hΦ_maps t htS htd).restrict (Φ t) B B
     have hcontr : ContractingWith (1 / 2 : ℝ≥0) fB := by
       refine ⟨by norm_num, lipschitzWith_iff_dist_le_mul.mpr fun u v ↦ ?_⟩
-      change dist (Φ t u.1) (Φ t v.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist u.1 v.1
-      simpa [dist_eq_norm] using hΦ_lip t htS htd u.1 u.2 v.1 v.2
+      change dist (Φ t u.val) (Φ t v.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist u.val v.val
+      simpa [dist_eq_norm] using hΦ_lip t htS htd u.val u.property v.val v.property
     let w_star := hcontr.fixedPoint fB
-    have hfp : Φ t w_star.1 = w_star.1 := congrArg Subtype.val hcontr.fixedPoint_isFixedPt
-    refine ⟨w_star.1, ⟨w_star.2, (hΦ_fp_iff t w_star.1).mp hfp⟩, fun y ⟨hyB, hyfp⟩ ↦ ?_⟩
+    have hfp : Φ t w_star.val = w_star.val := congrArg Subtype.val hcontr.fixedPoint_isFixedPt
+    refine ⟨w_star.val, ⟨w_star.property, (hΦ_fp_iff t w_star.val).mp hfp⟩, fun y ⟨hyB, hyfp⟩ ↦ ?_⟩
     have hy_fB : IsFixedPt fB (⟨y, hyB⟩ : B) := Subtype.ext ((hΦ_fp_iff t y).mpr hyfp)
     exact congrArg Subtype.val (hcontr.fixedPoint_unique hy_fB)
   classical

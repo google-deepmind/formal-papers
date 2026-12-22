@@ -47,6 +47,11 @@ the $(X^m - 1)$-adic cofinality isomorphism of the Habiro ring.
   `QAnalogue.cyclotomic_pow_dvd_polyQPochhammer`,
   `QAnalogue.eval_cyclotomic_pow_dvd_qPochhammer`: cyclotomic product formulas and cyclotomic power
   divisibility for $(X; X)_n$ and $(q; q)_n$.
+
+## References
+
+* He-Xia Ni, *Some $q$-congruences involving central $q$-binomial coefficients*,
+  arXiv:2110.10361 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -26,6 +26,11 @@ arbitrary field `F`:
   exact degree propagation `[d / d] ↦ [d / (d + 1)]` and `[(d - 1) / d] ↦ [d / d]`.
 
 All results are proved over arbitrary fields under standard Lean axioms.
+
+## References
+
+* Alexey Kuznetsov, Armin Mohammadioroojeh, *Approximating functions on ${\mathbb R}^+$ by
+  exponential sums*, arXiv:2508.19095 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -552,7 +557,7 @@ def thieleCase1Coeff (z₁ a₁ : F) (b : ℕ → F) : ℕ → F
   | 0 => a₁ / b 1
   | m + 1 => -(b 1)⁻¹ * (b (m + 1) +
       ∑ i : Fin (m + 1),
-        thieleCase1Coeff z₁ a₁ b i.1 * (b (m + 2 - i.1) - z₁ * b (m + 1 - i.1)))
+        thieleCase1Coeff z₁ a₁ b i.val * (b (m + 2 - i.val) - z₁ * b (m + 1 - i.val)))
 
 @[simp, grind =]
 theorem thieleCase1Coeff_zero (z₁ a₁ : F) (b : ℕ → F) :
@@ -691,8 +696,8 @@ def thieleCase2Coeff (z₁ a₁ : F) (b : ℕ → F) : ℕ → F
   | 1 => a₁ / b 0 - 1
   | m + 2 => -(b 0)⁻¹ * (b (m + 1) +
       ∑ j : Fin (m + 1),
-        thieleCase2Coeff z₁ a₁ b (j.1 + 1) *
-          (b (m + 2 - (j.1 + 1)) - z₁ * b (m + 1 - (j.1 + 1))))
+        thieleCase2Coeff z₁ a₁ b (j.val + 1) *
+          (b (m + 2 - (j.val + 1)) - z₁ * b (m + 1 - (j.val + 1))))
 
 @[simp, grind =]
 theorem thieleCase2Coeff_zero (z₁ a₁ : F) (b : ℕ → F) :
@@ -705,7 +710,7 @@ theorem thieleCase2Coeff_one (z₁ a₁ : F) (b : ℕ → F) :
   rw [thieleCase2Coeff]
 
 private lemma sum_Icc_one_eq_sum_fin_succ (g : ℕ → F) (m : ℕ) :
-    (∑ i ∈ Finset.Icc 1 (m + 1), g i) = ∑ j : Fin (m + 1), g (j.1 + 1) := by
+    (∑ i ∈ Finset.Icc 1 (m + 1), g i) = ∑ j : Fin (m + 1), g (j.val + 1) := by
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ g (j + 1)) (m + 1)]
   induction m with
   | zero => simp

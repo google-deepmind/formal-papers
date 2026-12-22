@@ -1187,12 +1187,12 @@ theorem contDiffAt_movingBoundaryKilledDensity_space
       ⟨Ioo (x - δ) (x + δ), h_nhds, fun y hy ↦ (hg₂_eq y hy).hasFDerivAt⟩, ?_⟩
     rw [Nat.cast_zero, contDiffAt_zero]
     exact ⟨Ioo (x - δ) (x + δ), h_nhds,
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn
         hg₂_cont⟩
   refine (contDiffAt_succ_iff_hasFDerivAt (n := 1)).mpr ?_
   refine ⟨fun y ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g₁ y),
     ⟨Ioo (x - δ) (x + δ), h_nhds, fun y hy ↦ (hg₁_eq y hy).hasFDerivAt⟩, ?_⟩
-  exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).contDiff.contDiffAt).comp x h1
+  exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).contDiff.contDiffAt).comp x h1
 
 /-- **1D Heat PDE for the killed transition density**: on `{0 < t ∧ x < F t}`,
 `∂_t p_kill(t, x) = (1 / 2) ∂_{xx} p_kill(t, x)`. -/

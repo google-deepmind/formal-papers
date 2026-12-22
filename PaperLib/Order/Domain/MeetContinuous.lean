@@ -76,6 +76,8 @@ theorems are proved unconditionally under standard Lean axioms (`propext`, `Clas
 * X. Jia, A. Jung, and Q. Li, *A note on coherence of dcpos*, Topology Appl. (2019).
 * H. Miao, X. Xi, Q. Li, and D. Zhao, *Not every countable dcpo is Scott-product compatible* /
   countable Scott test families for product Scott topologies (2023).
+* Xiaoquan Xu, *Scott topologies on meet-continuous domains*, arXiv:2609.21274 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -91,17 +93,17 @@ namespace Order
 /-! ### Scott Preimage Helper -/
 
 private lemma continuous_scott_of_scottContinuous {α β : Type*} [Preorder α] [Preorder β]
-    {f : α → β} (hf : ScottContinuous f) :
+    {f : α → β} (hf : UpperScottContinuous f) :
     @Continuous α β (scott α univ) (scott β univ) f := by
   let _ : TopologicalSpace α := scott α univ
   let _ : TopologicalSpace β := scott β univ
   have _ : IsScott α univ := ⟨rfl⟩
   have _ : IsScott β univ := ⟨rfl⟩
-  exact (IsScott.scottContinuousOn_iff_continuous (D := univ)
-    (fun _ _ _ ↦ trivial)).mp (scottContinuousOn_univ.mpr hf)
+  exact (IsScott.upperScottContinuousOn_iff_continuous (D := univ)
+    (fun _ _ _ ↦ trivial)).mp (upperScottContinuousOn_univ.mpr hf)
 
 private lemma isOpen_scott_preimage_of_scottContinuous {α β : Type*} [Preorder α] [Preorder β]
-    {f : α → β} (hf : ScottContinuous f) {W : Set β} (hW : IsOpen[scott β univ] W) :
+    {f : α → β} (hf : UpperScottContinuous f) {W : Set β} (hW : IsOpen[scott β univ] W) :
     IsOpen[scott α univ] (f ⁻¹' W) :=
   @IsOpen.preimage α β (scott α univ) (scott β univ) f (continuous_scott_of_scottContinuous hf)
     W hW
@@ -177,7 +179,7 @@ theorem IsMeetContinuousDcpo.of_orderIso {P Q : Type*} [Preorder P] [Preorder Q]
     IsMeetContinuousDcpo Q where
   mem_closure_scott y D v hDne hDdir hDlub hyv := by
     refine IsMeetContinuousDcpo.mem_closure_withScott_iff.mpr fun W hW hyW ↦ ?_
-    have hesc : ScottContinuous e := fun d _ _ u hu ↦ by
+    have hesc : UpperScottContinuous e := fun d _ _ u hu ↦ by
       rw [e.isLUB_image]
       simpa using hu
     have hU : IsOpen[scott P univ] (e ⁻¹' W) :=
@@ -212,7 +214,7 @@ theorem IsMeetContinuousDcpo.prod {P Q : Type*} [Preorder P] [Preorder Q]
     refine IsMeetContinuousDcpo.mem_closure_withScott_iff.mpr fun W hW hxW ↦ ?_
     have hU : IsOpen[scott P univ] ((fun p : P ↦ (p, x.2)) ⁻¹' W) :=
       isOpen_scott_preimage_of_scottContinuous
-        (ScottContinuous.id.prodMk (ScottContinuous.const x.2)) hW
+        (UpperScottContinuous.id.prodMk (UpperScottContinuous.const x.2)) hW
     have hD₁ne : (Prod.fst '' D).Nonempty := hDne.image Prod.fst
     have hD₁dir : DirectedOn (· ≤ ·) (Prod.fst '' D) :=
       directedOn_image.mpr (hDdir.mono fun _ _ h ↦ h.1)
@@ -222,7 +224,7 @@ theorem IsMeetContinuousDcpo.prod {P Q : Type*} [Preorder P] [Preorder Q]
       (IsMeetContinuousDcpo.mem_closure_withScott_iff.mp hmemP) _ hU hxW
     have hV : IsOpen[scott Q univ] ((fun q : Q ↦ (a, q)) ⁻¹' W) :=
       isOpen_scott_preimage_of_scottContinuous
-        ((ScottContinuous.const a).prodMk ScottContinuous.id) hW
+        ((UpperScottContinuous.const a).prodMk UpperScottContinuous.id) hW
     have hD₂ne : (Prod.snd '' D).Nonempty := hDne.image Prod.snd
     have hD₂dir : DirectedOn (· ≤ ·) (Prod.snd '' D) :=
       directedOn_image.mpr (hDdir.mono fun _ _ h ↦ h.2)
@@ -312,7 +314,7 @@ theorem isLDcpo_iff_nonempty_completeLattice {P : Type*} [PartialOrder P] :
 /-- Every complete lattice is an L-dcpo. -/
 instance IsLDcpo.instOfCompleteLattice {L : Type*} [CompleteLattice L] : IsLDcpo L where
   exists_isLUB_Iic r S := by
-    have hle : sSup (Subtype.val '' S) ≤ r := sSup_le fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+    have hle : sSup (Subtype.val '' S) ≤ r := sSup_le fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
     refine ⟨⟨sSup (Subtype.val '' S), hle⟩, fun x hx ↦ ?_, fun b hb ↦ ?_⟩
     · exact Subtype.coe_le_coe.mp (le_sSup (Set.mem_image_of_mem Subtype.val hx))
     · exact Subtype.coe_le_coe.mp (sSup_le (by rintro _ ⟨y, hy, rfl⟩; exact hb hy))
@@ -325,16 +327,16 @@ instance IsLDcpo.instPUnit : IsLDcpo PUnit where
 instance IsLDcpo.instProd {P Q : Type*} [PartialOrder P] [PartialOrder Q] [IsLDcpo P]
     [IsLDcpo Q] : IsLDcpo (P × Q) where
   exists_isLUB_Iic r S := by
-    let S₁ : Set (Iic r.1) := (fun x : Iic r ↦ ⟨x.1.1, x.2.1⟩) '' S
-    let S₂ : Set (Iic r.2) := (fun x : Iic r ↦ ⟨x.1.2, x.2.2⟩) '' S
+    let S₁ : Set (Iic r.1) := (fun x : Iic r ↦ ⟨x.val.1, x.property.1⟩) '' S
+    let S₂ : Set (Iic r.2) := (fun x : Iic r ↦ ⟨x.val.2, x.property.2⟩) '' S
     obtain ⟨u₁, hu₁⟩ := IsLDcpo.exists_isLUB_Iic r.1 S₁
     obtain ⟨u₂, hu₂⟩ := IsLDcpo.exists_isLUB_Iic r.2 S₂
-    refine ⟨⟨(u₁.1, u₂.1), ⟨u₁.2, u₂.2⟩⟩, fun x hx ↦ ?_, fun b hb ↦ ?_⟩
+    refine ⟨⟨(u₁.val, u₂.val), ⟨u₁.property, u₂.property⟩⟩, fun x hx ↦ ?_, fun b hb ↦ ?_⟩
     · exact ⟨hu₁.1 ⟨x, hx, rfl⟩, hu₂.1 ⟨x, hx, rfl⟩⟩
-    · have hb₁ : (⟨b.1.1, b.2.1⟩ : Iic r.1) ∈ upperBounds S₁ := by
+    · have hb₁ : (⟨b.val.1, b.property.1⟩ : Iic r.1) ∈ upperBounds S₁ := by
         rintro _ ⟨x, hx, rfl⟩
         exact (hb hx).1
-      have hb₂ : (⟨b.1.2, b.2.2⟩ : Iic r.2) ∈ upperBounds S₂ := by
+      have hb₂ : (⟨b.val.2, b.property.2⟩ : Iic r.2) ∈ upperBounds S₂ := by
         rintro _ ⟨x, hx, rfl⟩
         exact (hb hx).2
       exact ⟨hu₁.2 hb₁, hu₂.2 hb₂⟩
@@ -344,11 +346,11 @@ instance IsLDcpo.instPi {ι : Type*} {P : ι → Type*} [∀ i, PartialOrder (P 
     [∀ i, IsLDcpo (P i)] : IsLDcpo (∀ i, P i) where
   exists_isLUB_Iic r S := by
     choose u hu using fun i ↦ IsLDcpo.exists_isLUB_Iic (r i)
-      ((fun f : Iic r ↦ (⟨f.1 i, f.2 i⟩ : Iic (r i))) '' S)
-    refine ⟨⟨fun i ↦ (u i).1, fun i ↦ (u i).2⟩, fun f hf i ↦ ?_, fun b hb i ↦ ?_⟩
+      ((fun f : Iic r ↦ (⟨f.val i, f.property i⟩ : Iic (r i))) '' S)
+    refine ⟨⟨fun i ↦ (u i).val, fun i ↦ (u i).property⟩, fun f hf i ↦ ?_, fun b hb i ↦ ?_⟩
     · exact (hu i).1 ⟨f, hf, rfl⟩
-    · have hbi : (⟨b.1 i, b.2 i⟩ : Iic (r i)) ∈
-          upperBounds ((fun f : Iic r ↦ (⟨f.1 i, f.2 i⟩ : Iic (r i))) '' S) := by
+    · have hbi : (⟨b.val i, b.property i⟩ : Iic (r i)) ∈
+          upperBounds ((fun f : Iic r ↦ (⟨f.val i, f.property i⟩ : Iic (r i))) '' S) := by
         rintro _ ⟨f, hf, rfl⟩
         exact hb hf i
       exact (hu i).2 hbi
@@ -359,16 +361,16 @@ theorem IsLDcpo.of_orderIso {P Q : Type*} [PartialOrder P] [PartialOrder Q] [IsL
   have hDC : IsDirectedComplete Q := IsDirectedComplete.of_orderIso e
   refine @IsLDcpo.mk Q _ hDC fun r S ↦ ?_
   let S' : Set (Iic (e.symm r)) :=
-    (fun y : Iic r ↦ (⟨e.symm y.1, e.symm.monotone y.2⟩ : Iic (e.symm r))) '' S
+    (fun y : Iic r ↦ (⟨e.symm y.val, e.symm.monotone y.property⟩ : Iic (e.symm r))) '' S
   obtain ⟨u, hu⟩ := IsLDcpo.exists_isLUB_Iic (e.symm r) S'
-  refine ⟨⟨e u.1, e.le_symm_apply.mp (mem_Iic.mp u.2)⟩, fun y hy ↦ ?_, fun b hb ↦ ?_⟩
-  · have hmem : (⟨e.symm y.1, e.symm.monotone y.2⟩ : Iic (e.symm r)) ∈ S' := ⟨y, hy, rfl⟩
-    have hle : e.symm y.1 ≤ u.1 := hu.1 hmem
+  refine ⟨⟨e u.val, e.le_symm_apply.mp (mem_Iic.mp u.property)⟩, fun y hy ↦ ?_, fun b hb ↦ ?_⟩
+  · have hmem : (⟨e.symm y.val, e.symm.monotone y.property⟩ : Iic (e.symm r)) ∈ S' := ⟨y, hy, rfl⟩
+    have hle : e.symm y.val ≤ u.val := hu.1 hmem
     exact Subtype.coe_le_coe.mp (by simpa using e.monotone hle)
   · apply Subtype.coe_le_coe.mp
-    change e u.1 ≤ b.1
+    change e u.val ≤ b.val
     rw [← e.le_symm_apply]
-    have hb' : (⟨e.symm b.1, e.symm.monotone (mem_Iic.mp b.2)⟩ : Iic (e.symm r)) ∈
+    have hb' : (⟨e.symm b.val, e.symm.monotone (mem_Iic.mp b.property)⟩ : Iic (e.symm r)) ∈
         upperBounds S' := by
       rintro _ ⟨y, hy, rfl⟩
       exact e.symm.monotone (hb hy)
@@ -392,10 +394,10 @@ theorem not_isLDcpo_nat : ¬ IsLDcpo ℕ :=
 theorem isDirectedComplete_nonpos_int : IsDirectedComplete (Iic (0 : ℤ)) where
   exists_isLUB D hne _ := by
     obtain ⟨m, hmS, hmmax⟩ := Int.exists_greatest_of_bdd
-      ⟨0, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.2⟩
+      ⟨0, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.property⟩
       (hne.image Subtype.val)
     obtain ⟨u, huD, rfl⟩ := hmS
-    refine ⟨u, fun y hy ↦ hmmax y.1 ⟨y, hy, rfl⟩, fun b hb ↦ hb huD⟩
+    refine ⟨u, fun y hy ↦ hmmax y.val ⟨y, hy, rfl⟩, fun b hb ↦ hb huD⟩
 
 /-- The nonpositive integers `Set.Iic (0 : ℤ)` form a meet-continuous directed-complete poset. -/
 theorem isMeetContinuousDcpo_nonpos_int :
@@ -403,10 +405,10 @@ theorem isMeetContinuousDcpo_nonpos_int :
   refine @IsMeetContinuousDcpo.mk (Iic (0 : ℤ)) _ isDirectedComplete_nonpos_int
     fun x D u hDne _ hDlub hxu ↦ ?_
   obtain ⟨m, hmS, hmmax⟩ := Int.exists_greatest_of_bdd
-    ⟨0, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.2⟩
+    ⟨0, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.property⟩
     (hDne.image Subtype.val)
   obtain ⟨d, hdD, rfl⟩ := hmS
-  have hd_lub : IsLUB D d := ⟨fun y hy ↦ hmmax y.1 ⟨y, hy, rfl⟩, fun b hb ↦ hb hdD⟩
+  have hd_lub : IsLUB D d := ⟨fun y hy ↦ hmmax y.val ⟨y, hy, rfl⟩, fun b hb ↦ hb hdD⟩
   have hdu : d = u := hd_lub.unique hDlub
   have hxd : x ≤ d := hdu ▸ hxu
   refine IsMeetContinuousDcpo.mem_closure_withScott_iff.mpr fun U _ hxU ↦ ?_
@@ -416,10 +418,10 @@ theorem isMeetContinuousDcpo_nonpos_int :
 theorem isLUB_nonempty_Iic_nonpos_int (r : Iic (0 : ℤ)) (S : Set (Iic r)) (hne : S.Nonempty) :
     ∃ u : Iic r, IsLUB S u := by
   obtain ⟨m, hmT, hmmax⟩ := Int.exists_greatest_of_bdd
-    ⟨r.1, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.2⟩
-    (hne.image fun x : Iic r ↦ x.1.1)
+    ⟨r.val, fun z ⟨y, _, hy⟩ ↦ hy ▸ y.property⟩
+    (hne.image fun x : Iic r ↦ x.val.val)
   obtain ⟨u, huS, rfl⟩ := hmT
-  exact ⟨u, fun y hy ↦ hmmax y.1.1 ⟨y, hy, rfl⟩, fun b hb ↦ hb huS⟩
+  exact ⟨u, fun y hy ↦ hmmax y.val.val ⟨y, hy, rfl⟩, fun b hb ↦ hb huS⟩
 
 /-- Negative `[Nontrivial]` witness: the nonpositive integers `Set.Iic (0 : ℤ)` are a
 meet-continuous directed-complete poset in which every nonempty subset of a principal ideal has a
@@ -428,11 +430,11 @@ theorem not_isLDcpo_nonpos_int : ¬ IsLDcpo (Iic (0 : ℤ)) := by
   intro h
   let r : Iic (0 : ℤ) := ⟨0, mem_Iic.mpr le_rfl⟩
   obtain ⟨u, hu⟩ := @IsLDcpo.exists_isLUB_Iic (Iic (0 : ℤ)) _ h r ∅
-  have hu0 : u.1.1 ≤ 0 := mem_Iic.mp u.1.2
-  let v : Iic r := ⟨⟨u.1.1 - 1, mem_Iic.mpr (by omega)⟩,
-    mem_Iic.mpr (by change u.1.1 - 1 ≤ 0; omega)⟩
+  have hu0 : u.val.val ≤ 0 := mem_Iic.mp u.val.property
+  let v : Iic r := ⟨⟨u.val.val - 1, mem_Iic.mpr (by omega)⟩,
+    mem_Iic.mpr (by change u.val.val - 1 ≤ 0; omega)⟩
   have huv : u ≤ v := hu.2 (by simp)
-  have hvlt : u.1.1 ≤ u.1.1 - 1 := huv
+  have hvlt : u.val.val ≤ u.val.val - 1 := huv
   omega
 
 end LDcpo
@@ -563,9 +565,9 @@ private lemma exists_mem_directed_forall_slice {α β : Type*} [Preorder α] [Pr
 private lemma scott_le_prod_scott (P Q : Type*) [Preorder P] [Preorder Q] :
     scott (P × Q) univ ≤ @instTopologicalSpaceProd P Q (scott P univ) (scott Q univ) := by
   have hfst : @Continuous (P × Q) P (scott (P × Q) univ) (scott P univ) Prod.fst :=
-    Order.continuous_scott_of_scottContinuous ScottContinuous.fst
+    Order.continuous_scott_of_scottContinuous UpperScottContinuous.fst
   have hsnd : @Continuous (P × Q) Q (scott (P × Q) univ) (scott Q univ) Prod.snd :=
-    Order.continuous_scott_of_scottContinuous ScottContinuous.snd
+    Order.continuous_scott_of_scottContinuous UpperScottContinuous.snd
   exact le_inf (continuous_iff_le_induced.mp hfst) (continuous_iff_le_induced.mp hsnd)
 
 private def ScottTestGood {P Q : Type*} [PartialOrder P] [PartialOrder Q]
@@ -585,7 +587,7 @@ private noncomputable def scottTestStep {P Q : Type*} [PartialOrder P] [PartialO
     (hP' : Order.IsCompleteScottTestFamily 𝒟P') (hQ' : Order.IsCompleteScottTestFamily 𝒟Q')
     {D : ℕ → Set P} {E : ℕ → Set Q} (hDmem : ∀ m, D m ∈ 𝒟P') (hEmem : ∀ m, E m ∈ 𝒟Q')
     (n : ℕ) (x : {f : ℕ → P × Q // ScottTestGood a b W D E n f}) :
-    {g : ℕ → P × Q // ScottTestGood a b W D E (n + 1) g ∧ ∀ k ≤ n, g k = x.1 k} := by
+    {g : ℕ → P × Q // ScottTestGood a b W D E (n + 1) g ∧ ∀ k ≤ n, g k = x.val k} := by
   classical
   rcases x with ⟨f, hf0, hfW, hfk⟩
   let i := (Nat.unpair n).1
@@ -707,10 +709,10 @@ theorem scott_prod_eq_of_isCompleteScottTestFamily {P Q : Type*}
   have : Countable 𝒟Q' := (h𝒟Q.insert _).to_subtype
   obtain ⟨eP, heP⟩ := exists_surjective_nat 𝒟P'
   obtain ⟨eQ, heQ⟩ := exists_surjective_nat 𝒟Q'
-  let D : ℕ → Set P := fun m ↦ (eP m).1
-  let E : ℕ → Set Q := fun m ↦ (eQ m).1
-  have hDmem : ∀ m, D m ∈ 𝒟P' := fun m ↦ (eP m).2
-  have hEmem : ∀ m, E m ∈ 𝒟Q' := fun m ↦ (eQ m).2
+  let D : ℕ → Set P := fun m ↦ (eP m).val
+  let E : ℕ → Set Q := fun m ↦ (eQ m).val
+  have hDmem : ∀ m, D m ∈ 𝒟P' := fun m ↦ (eP m).property
+  have hEmem : ∀ m, E m ∈ 𝒟Q' := fun m ↦ (eQ m).property
   -- Step 2: Recursively construct sequences `(pₙ)` and `(qₙ)` with all cross-pairs in `W`.
   let build : (n : ℕ) → {f : ℕ → P × Q // ScottTestGood a b W D E n f} := fun n ↦
     Nat.rec ⟨fun _ ↦ (a, b), ⟨rfl, fun i hi j hj ↦ by
@@ -719,14 +721,14 @@ theorem scott_prod_eq_of_isCompleteScottTestFamily {P Q : Type*}
       exact habW, fun k hk ↦ absurd hk (Nat.not_lt_zero k)⟩⟩
       (fun m prev ↦
         let next := scottTestStep hW hWup hP' hQ' hDmem hEmem m prev
-        ⟨next.1, next.2.1⟩) n
-  have hbuild_agree : ∀ {k n : ℕ}, k ≤ n → (build n).1 k = (build k).1 k := by
+        ⟨next.val, next.property.1⟩) n
+  have hbuild_agree : ∀ {k n : ℕ}, k ≤ n → (build n).val k = (build k).val k := by
     intro k n hkn
     induction hkn with
     | refl => rfl
     | @step m hm ih =>
-      exact ((scottTestStep hW hWup hP' hQ' hDmem hEmem m (build m)).2.2 k hm).trans ih
-  let seq : ℕ → P × Q := fun n ↦ (build n).1 n
+      exact ((scottTestStep hW hWup hP' hQ' hDmem hEmem m (build m)).property.2 k hm).trans ih
+  let seq : ℕ → P × Q := fun n ↦ (build n).val n
   let p : ℕ → P := fun n ↦ (seq n).1
   let q : ℕ → Q := fun n ↦ (seq n).2
   have hp0 : p 0 = a := by simp [p, seq, build]
@@ -736,14 +738,14 @@ theorem scott_prod_eq_of_isCompleteScottTestFamily {P Q : Type*}
     let n := max i j
     have hin : i ≤ n := le_max_left i j
     have hjn : j ≤ n := le_max_right i j
-    simpa [p, q, hbuild_agree hin, hbuild_agree hjn] using (build n).2.2.1 i hin j hjn
+    simpa [p, q, hbuild_agree hin, hbuild_agree hjn] using (build n).property.2.1 i hin j hjn
   have hstep_test : ∀ k : ℕ,
       ((∃ u : P, IsLUB (D (Nat.unpair k).2) u ∧ p (Nat.unpair k).1 ≤ u) →
         p (k + 1) ∈ D (Nat.unpair k).2) ∧
       ((∃ v : Q, IsLUB (E (Nat.unpair k).2) v ∧ q (Nat.unpair k).1 ≤ v) →
         q (k + 1) ∈ E (Nat.unpair k).2) := fun k ↦ by
     have hik : (Nat.unpair k).1 ≤ k + 1 := (Nat.unpair_left_le k).trans (Nat.le_succ k)
-    simpa [p, q, seq, hbuild_agree hik] using (build (k + 1)).2.2.2 k (Nat.lt_succ_self k)
+    simpa [p, q, seq, hbuild_agree hik] using (build (k + 1)).property.2.2 k (Nat.lt_succ_self k)
   -- Step 3: Form the upper sets `U = ⋃ i, ↑(p i)` and `V = ⋃ j, ↑(q j)` and verify Scott openness.
   let U : Set P := ⋃ i : ℕ, Ici (p i)
   let V : Set Q := ⋃ j : ℕ, Ici (q j)

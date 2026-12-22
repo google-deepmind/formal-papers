@@ -38,6 +38,11 @@ fields.
   `IsDedekindDomain.forall_isPrincipal_bhargavaFactorial_ringOfIntegers_univ_iff`,
   `NumberField.polyaSubgroup`, `NumberField.polyaGroup`: specializations to number-field rings of
   integers $\mathcal{O}_K$.
+
+## References
+
+* Brian Diaz, *Bhargava Gamma functions for determinant-admissible sets*, arXiv:2607.26321
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +163,9 @@ private lemma ideal_eq_of_forall_count_eq {R : Type*} [CommRing R] [IsDedekindDo
   have hJ0 : J ≠ 0 := by simpa [Ideal.zero_eq_bot] using hJ
   rw [← Ideal.finprod_heightOneSpectrum_factorization hI0,
     ← Ideal.finprod_heightOneSpectrum_factorization hJ0]
-  exact finprod_congr fun p ↦ by simp only [HeightOneSpectrum.maxPowDividing, h p]
+  exact finprod_congr fun p ↦ by
+    simp only [HeightOneSpectrum.maxPowDividing, ← Ideal.count_associates_factors_eq_multiplicity,
+      h p]
 
 /-- **Pólya--Ostrowski finite-norm factorization**:
 `[n]!_{R,R} = ∏ q ∈ Finset.Icc 2 n, ostrowskiProduct R q ^ Nat.legendreWeight q n`. -/
@@ -281,15 +288,15 @@ noncomputable def polyaSubgroup (R : Type*) [CommRing R] [IsDedekindDomain R] :
     Subgroup (ClassGroup R) :=
   Subgroup.closure
     (Set.range fun q : {q : ℕ // 2 ≤ q} ↦
-      ClassGroup.mk0 ⟨ostrowskiProduct R q.1,
-        mem_nonZeroDivisors_of_ne_zero (ostrowskiProduct_ne_bot R q.1)⟩)
+      ClassGroup.mk0 ⟨ostrowskiProduct R q.val,
+        mem_nonZeroDivisors_of_ne_zero (ostrowskiProduct_ne_bot R q.val)⟩)
 
 /-- Definitional unfolding of `IsDedekindDomain.polyaSubgroup`. -/
 theorem polyaSubgroup_def (R : Type*) [CommRing R] [IsDedekindDomain R] :
     polyaSubgroup R = Subgroup.closure
       (Set.range fun q : {q : ℕ // 2 ≤ q} ↦
-        ClassGroup.mk0 ⟨ostrowskiProduct R q.1,
-          mem_nonZeroDivisors_of_ne_zero (ostrowskiProduct_ne_bot R q.1)⟩) := by
+        ClassGroup.mk0 ⟨ostrowskiProduct R q.val,
+          mem_nonZeroDivisors_of_ne_zero (ostrowskiProduct_ne_bot R q.val)⟩) := by
   rfl
 
 /-- Every Ostrowski ideal class `[Π_q(R)]` lies in `IsDedekindDomain.polyaSubgroup R`. -/

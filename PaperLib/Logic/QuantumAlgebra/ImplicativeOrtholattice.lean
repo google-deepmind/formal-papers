@@ -30,6 +30,14 @@ subalgebras, isomorphisms, and separating witnesses. All proofs use only standar
 - `QuantumAlgebra.Bool.instImplicativeBooleanAlgebra`,
   `QuantumAlgebra.benzeneO6ImplicativeOrtholattice`,
   `QuantumAlgebra.not_cap_imp_self_benzeneO6`: concrete models and sharpness witnesses.
+
+## References
+
+* Lavinia Corina Ciungu (2026), Implicative-ortholattices as orthogonality spaces,
+  arXiv:2503.01848 (direct source paper whose Section 2 framework, notation, term-equivalences,
+  and separating witnesses were extracted)
+* Afrodita Iorgulescu (cited as [Ior30], [Ior35] in arXiv:2503.01848), foundational m-BE /
+  implicative-ortholattice framework and term-equivalence theorems (Thm. 17.1.1, Cor. 17.1.3)
 -/
 
 public section
@@ -884,13 +892,14 @@ instance instImplicativeOrtholattice (S : ImplicativeSubalgebra X) :
   toLE := inferInstance
   one := ⟨1, S.one_mem⟩
   zero := ⟨0, S.zero_mem⟩
-  imp x y := ⟨imp (x : X) (y : X), S.imp_mem x.2 y.2⟩
+  imp x y := ⟨imp (x : X) (y : X), S.imp_mem x.property y.property⟩
   imp_self x := Subtype.ext (BEAlgebra.imp_self (x : X))
   imp_one x := Subtype.ext (BEAlgebra.imp_one (x : X))
   one_imp x := Subtype.ext (BEAlgebra.one_imp (x : X))
   imp_left_comm x y z := Subtype.ext (BEAlgebra.imp_left_comm (x : X) (y : X) (z : X))
   le_iff_imp_eq_one x y := by
-    change (x : X) ≤ (y : X) ↔ (⟨imp (x : X) (y : X), S.imp_mem x.2 y.2⟩ : S) = ⟨1, S.one_mem⟩
+    change (x : X) ≤ (y : X) ↔
+      (⟨imp (x : X) (y : X), S.imp_mem x.property y.property⟩ : S) = ⟨1, S.one_mem⟩
     rw [Subtype.mk.injEq, BEAlgebra.le_iff_imp_eq_one]
   zero_le x := BoundedBEAlgebra.zero_le (x : X)
   bCompl_bCompl x := by
@@ -968,7 +977,7 @@ def toImplicativeBooleanAlgebra (S : ImplicativeSubalgebra X) (hS : S.IsImplicat
   imp_bCompl_imp_eq x y := by
     apply Subtype.ext
     rw [coe_imp, coe_imp, coe_bCompl, coe_imp]
-    exact hS x.1 x.2 y.1 y.2
+    exact hS x.val x.property y.val y.property
 
 end Basic
 

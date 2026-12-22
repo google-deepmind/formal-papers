@@ -71,6 +71,11 @@ rooted graphs, and Benjamini–Schramm local weak convergence of finite graphs:
   `SimpleGraph.tendstoLocallyWeakly_iff_forall_ballCylinder`,
   `SimpleGraph.zLineGraph`, `SimpleGraph.zLineRootedClass`,
   `SimpleGraph.tendstoLocallyWeakly_cycleGraph_dirac_zLine`.
+
+## References
+
+* Michael Ren, Nike Sun, *Locality of critical percolation on expanding graph sequences*,
+  arXiv:2212.05943 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,8 +239,8 @@ theorem invLocalDist_triangle (c₁ c₂ c₃ : RootedCountableClass) :
 
 /-- Two locally finite rooted classes at zero `invLocalDist` distance are equal. -/
 theorem eq_of_invLocalDist_eq_zero {x y : LocallyFiniteRootedClass}
-    (h : invLocalDist x.1 y.1 = 0) : x = y := by
-  refine Subtype.ext (eq_of_localDist_eq_zero_of_isLocallyFinite x.2 y.2 ?_)
+    (h : invLocalDist x.val y.val = 0) : x = y := by
+  refine Subtype.ext (eq_of_localDist_eq_zero_of_isLocallyFinite x.property y.property ?_)
   rw [dist_eq_localDist, localDist_eq_zero_iff]
   exact invLocalDist_eq_zero_iff.mp h
 
@@ -243,48 +248,48 @@ theorem eq_of_invLocalDist_eq_zero {x y : LocallyFiniteRootedClass}
 `LocallyFiniteRootedClass × LocallyFiniteRootedClass`, establishing uniform equivalence with
 `localDist`. -/
 theorem uniformContinuous_invLocalDist :
-    UniformContinuous
-      (fun p : LocallyFiniteRootedClass × LocallyFiniteRootedClass ↦ invLocalDist p.1.1 p.2.1) := by
+    UniformContinuous (fun p : LocallyFiniteRootedClass × LocallyFiniteRootedClass ↦
+      invLocalDist p.1.val p.2.val) := by
   rw [Metric.uniformContinuous_iff]
   intro ε hε
   obtain ⟨R, hR⟩ := exists_inv_add_one_lt hε
   refine ⟨Real.exp (-(R : ℝ)), Real.exp_pos _, fun {p q} hpq ↦ ?_⟩
   rw [Prod.dist_eq, max_lt_iff] at hpq
-  have hb1 : p.1.1.ballClass R = q.1.1.ballClass R := localDist_le_exp_neg_iff.mp hpq.1.le
-  have hb2 : p.2.1.ballClass R = q.2.1.ballClass R := localDist_le_exp_neg_iff.mp hpq.2.le
-  have hd1 : invLocalDist p.1.1 q.1.1 ≤ 1 / (1 + (R : ℝ)) :=
+  have hb1 : p.1.val.ballClass R = q.1.val.ballClass R := localDist_le_exp_neg_iff.mp hpq.1.le
+  have hb2 : p.2.val.ballClass R = q.2.val.ballClass R := localDist_le_exp_neg_iff.mp hpq.2.le
+  have hd1 : invLocalDist p.1.val q.1.val ≤ 1 / (1 + (R : ℝ)) :=
     invLocalDist_le_inv_add_one_of_ballClass_eq hb1
-  have hd2 : invLocalDist p.2.1 q.2.1 ≤ 1 / (1 + (R : ℝ)) :=
+  have hd2 : invLocalDist p.2.val q.2.val ≤ 1 / (1 + (R : ℝ)) :=
     invLocalDist_le_inv_add_one_of_ballClass_eq hb2
-  have hup : invLocalDist p.1.1 p.2.1 - invLocalDist q.1.1 q.2.1 ≤ 1 / (1 + (R : ℝ)) := by
-    have hultra : invLocalDist p.1.1 p.2.1 ≤
-        max (invLocalDist p.1.1 q.1.1)
-          (max (invLocalDist q.1.1 q.2.1) (invLocalDist q.2.1 p.2.1)) :=
-      (invLocalDist_ultrametric p.1.1 q.1.1 p.2.1).trans
-        (max_le_max_left _ (invLocalDist_ultrametric q.1.1 q.2.1 p.2.1))
-    rw [invLocalDist_comm q.2.1 p.2.1] at hultra
+  have hup : invLocalDist p.1.val p.2.val - invLocalDist q.1.val q.2.val ≤ 1 / (1 + (R : ℝ)) := by
+    have hultra : invLocalDist p.1.val p.2.val ≤
+        max (invLocalDist p.1.val q.1.val)
+          (max (invLocalDist q.1.val q.2.val) (invLocalDist q.2.val p.2.val)) :=
+      (invLocalDist_ultrametric p.1.val q.1.val p.2.val).trans
+        (max_le_max_left _ (invLocalDist_ultrametric q.1.val q.2.val p.2.val))
+    rw [invLocalDist_comm q.2.val p.2.val] at hultra
     have hnonneg : (0 : ℝ) ≤ 1 / (1 + (R : ℝ)) := by positivity
     rcases le_max_iff.mp hultra with h1 | h2
-    · linarith [invLocalDist_nonneg q.1.1 q.2.1]
-    · rcases le_max_iff.mp h2 with h2a | h2b <;> linarith [invLocalDist_nonneg q.1.1 q.2.1]
-  have hdn : invLocalDist q.1.1 q.2.1 - invLocalDist p.1.1 p.2.1 ≤ 1 / (1 + (R : ℝ)) := by
-    have hultra : invLocalDist q.1.1 q.2.1 ≤
-        max (invLocalDist q.1.1 p.1.1)
-          (max (invLocalDist p.1.1 p.2.1) (invLocalDist p.2.1 q.2.1)) :=
-      (invLocalDist_ultrametric q.1.1 p.1.1 q.2.1).trans
-        (max_le_max_left _ (invLocalDist_ultrametric p.1.1 p.2.1 q.2.1))
-    rw [invLocalDist_comm q.1.1 p.1.1] at hultra
+    · linarith [invLocalDist_nonneg q.1.val q.2.val]
+    · rcases le_max_iff.mp h2 with h2a | h2b <;> linarith [invLocalDist_nonneg q.1.val q.2.val]
+  have hdn : invLocalDist q.1.val q.2.val - invLocalDist p.1.val p.2.val ≤ 1 / (1 + (R : ℝ)) := by
+    have hultra : invLocalDist q.1.val q.2.val ≤
+        max (invLocalDist q.1.val p.1.val)
+          (max (invLocalDist p.1.val p.2.val) (invLocalDist p.2.val q.2.val)) :=
+      (invLocalDist_ultrametric q.1.val p.1.val q.2.val).trans
+        (max_le_max_left _ (invLocalDist_ultrametric p.1.val p.2.val q.2.val))
+    rw [invLocalDist_comm q.1.val p.1.val] at hultra
     have hnonneg : (0 : ℝ) ≤ 1 / (1 + (R : ℝ)) := by positivity
     rcases le_max_iff.mp hultra with h1 | h2
-    · linarith [invLocalDist_nonneg p.1.1 p.2.1]
-    · rcases le_max_iff.mp h2 with h2a | h2b <;> linarith [invLocalDist_nonneg p.1.1 p.2.1]
+    · linarith [invLocalDist_nonneg p.1.val p.2.val]
+    · rcases le_max_iff.mp h2 with h2a | h2b <;> linarith [invLocalDist_nonneg p.1.val p.2.val]
   rw [Real.dist_eq]
   exact (abs_le.mpr ⟨by linarith, by linarith⟩).trans_lt hR
 
 /-- Continuity of `invLocalDist` on `LocallyFiniteRootedClass × LocallyFiniteRootedClass`. -/
 theorem continuous_invLocalDist :
-    Continuous
-      (fun p : LocallyFiniteRootedClass × LocallyFiniteRootedClass ↦ invLocalDist p.1.1 p.2.1) :=
+    Continuous (fun p : LocallyFiniteRootedClass × LocallyFiniteRootedClass ↦
+      invLocalDist p.1.val p.2.val) :=
   uniformContinuous_invLocalDist.continuous
 
 /-- Sequential convergence in `LocallyFiniteRootedClass` is equivalent to
@@ -292,7 +297,7 @@ theorem continuous_invLocalDist :
 theorem tendsto_locallyFiniteRootedClass_iff_invLocalDist {x : ℕ → LocallyFiniteRootedClass}
     {y : LocallyFiniteRootedClass} :
     Filter.Tendsto x Filter.atTop (nhds y) ↔
-      Filter.Tendsto (fun n ↦ invLocalDist (x n).1 y.1) Filter.atTop (nhds 0) := by
+      Filter.Tendsto (fun n ↦ invLocalDist (x n).val y.val) Filter.atTop (nhds 0) := by
   rw [LocallyFiniteRootedClass.tendsto_atTop_iff, Metric.tendsto_atTop]
   refine ⟨fun h ε hε ↦ ?_, fun h R ↦ ?_⟩
   · obtain ⟨R, hR⟩ := exists_inv_add_one_lt hε
@@ -310,8 +315,8 @@ theorem tendsto_locallyFiniteRootedClass_iff_invLocalDist {x : ℕ → LocallyFi
 `LocallyFiniteRootedClass`. -/
 theorem invLocalDist_tendsto_iff_localDist_tendsto {x : ℕ → LocallyFiniteRootedClass}
     {y : LocallyFiniteRootedClass} :
-    Filter.Tendsto (fun n ↦ invLocalDist (x n).1 y.1) Filter.atTop (nhds 0) ↔
-      Filter.Tendsto (fun n ↦ localDist (x n).1 y.1) Filter.atTop (nhds 0) := by
+    Filter.Tendsto (fun n ↦ invLocalDist (x n).val y.val) Filter.atTop (nhds 0) ↔
+      Filter.Tendsto (fun n ↦ localDist (x n).val y.val) Filter.atTop (nhds 0) := by
   rw [← tendsto_locallyFiniteRootedClass_iff_invLocalDist, tendsto_iff_dist_tendsto_zero]
   rfl
 
@@ -334,16 +339,16 @@ theorem neighborSet_ncard_eq_of_isIso {x y : RootedCountableGraph} (h : x.IsIso 
     (x.graph.neighborSet x.root).ncard = (y.graph.neighborSet y.root).ncard := by
   obtain ⟨e⟩ := h
   let φ : x.graph.neighborSet x.root ≃ y.graph.neighborSet y.root :=
-    { toFun := fun u ↦ ⟨e u.1, by
-        have h1 := e.map_adj_iff.mpr u.2
+    { toFun := fun u ↦ ⟨e u.val, by
+        have h1 := e.map_adj_iff.mpr u.property
         rw [e.map_root] at h1
         exact h1⟩
-      invFun := fun w ↦ ⟨e.symm w.1, by
-        have h1 := e.symm.map_adj_iff.mpr w.2
+      invFun := fun w ↦ ⟨e.symm w.val, by
+        have h1 := e.symm.map_adj_iff.mpr w.property
         rw [e.symm.map_root] at h1
         exact h1⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   rw [Set.ncard_def, Set.ncard_def, ← ENat.card_coe_set_eq, ← ENat.card_coe_set_eq,
     ENat.card_congr φ]
 
@@ -357,13 +362,13 @@ theorem closedBallSet_ncard_eq_of_isIso (R : ℕ) {x y : RootedCountableGraph} (
 /-- The degree of the root vertex in a locally finite rooted isomorphism class. -/
 noncomputable def LocallyFiniteRootedClass.rootDegree (x : LocallyFiniteRootedClass) : ℕ :=
   RootedCountableClass.lift (fun g ↦ (g.graph.neighborSet g.root).ncard)
-    (fun _ _ h ↦ neighborSet_ncard_eq_of_isIso h) x.1
+    (fun _ _ h ↦ neighborSet_ncard_eq_of_isIso h) x.val
 
 /-- The cardinality of the closed `R`-ball around the root in a locally finite rooted isomorphism
 class. -/
 noncomputable def LocallyFiniteRootedClass.ballCard (R : ℕ) (x : LocallyFiniteRootedClass) : ℕ :=
   RootedCountableClass.lift (fun g ↦ (g.graph.closedBallSet g.root R).ncard)
-    (fun _ _ h ↦ closedBallSet_ncard_eq_of_isIso R h) x.1
+    (fun _ _ h ↦ closedBallSet_ncard_eq_of_isIso R h) x.val
 
 /-- Evaluation of `LocallyFiniteRootedClass.rootDegree` on a `RootedCountableGraph`
 representative. -/
@@ -418,7 +423,7 @@ theorem LocallyFiniteRootedClass.ballCard_pos (x : LocallyFiniteRootedClass) (R 
 /-- Equal closed `R`-ball classes have equal closed `R`-ball cardinalities. -/
 theorem LocallyFiniteRootedClass.ballCard_eq_of_ballClass_eq
     {x y : LocallyFiniteRootedClass} {R : ℕ}
-    (h : x.1.ballClass R = y.1.ballClass R) : x.ballCard R = y.ballCard R := by
+    (h : x.val.ballClass R = y.val.ballClass R) : x.ballCard R = y.ballCard R := by
   rcases x with ⟨cx, hcx⟩
   rcases y with ⟨cy, hcy⟩
   obtain ⟨gx, rfl⟩ := RootedCountableClass.exists_rep cx
@@ -433,7 +438,7 @@ theorem LocallyFiniteRootedClass.ballCard_eq_of_ballClass_eq
 
 /-- Equal closed `1`-ball classes have equal root degrees. -/
 theorem LocallyFiniteRootedClass.rootDegree_eq_of_ballClass_one_eq {x y : LocallyFiniteRootedClass}
-    (h : x.1.ballClass 1 = y.1.ballClass 1) : x.rootDegree = y.rootDegree := by
+    (h : x.val.ballClass 1 = y.val.ballClass 1) : x.rootDegree = y.rootDegree := by
   have h1 := LocallyFiniteRootedClass.ballCard_eq_of_ballClass_eq h
   rw [x.ballCard_one, y.ballCard_one] at h1
   omega
@@ -442,27 +447,27 @@ theorem LocallyFiniteRootedClass.rootDegree_eq_of_ballClass_one_eq {x y : Locall
 by a target closed `R`-ball class `b`. -/
 def LocallyFiniteRootedClass.ballCylinder (R : ℕ) (b : RootedCountableClass) :
     Set LocallyFiniteRootedClass :=
-  {x : LocallyFiniteRootedClass | x.1.ballClass R = b}
+  {x : LocallyFiniteRootedClass | x.val.ballClass R = b}
 
 /-- Unfolding lemma for `LocallyFiniteRootedClass.ballCylinder`. -/
 theorem LocallyFiniteRootedClass.ballCylinder_def (R : ℕ) (b : RootedCountableClass) :
     LocallyFiniteRootedClass.ballCylinder R b =
-      {x : LocallyFiniteRootedClass | x.1.ballClass R = b} := rfl
+      {x : LocallyFiniteRootedClass | x.val.ballClass R = b} := rfl
 
 /-- Membership characterization for `LocallyFiniteRootedClass.ballCylinder`. -/
 @[simp, grind =] theorem LocallyFiniteRootedClass.mem_ballCylinder {R : ℕ}
     {b : RootedCountableClass} {x : LocallyFiniteRootedClass} :
-    x ∈ LocallyFiniteRootedClass.ballCylinder R b ↔ x.1.ballClass R = b := Iff.rfl
+    x ∈ LocallyFiniteRootedClass.ballCylinder R b ↔ x.val.ballClass R = b := Iff.rfl
 
 /-- Every radius-`R` cylinder set in `LocallyFiniteRootedClass` is open. -/
 theorem isOpen_ballCylinder (R : ℕ) (b : RootedCountableClass) :
     IsOpen (LocallyFiniteRootedClass.ballCylinder R b) :=
-  (isOpen_eq_ballClass b R).preimage continuous_subtype_val
+  (isOpen_eq_ballClass b R).preimage continuous_subtypeVal
 
 /-- Every radius-`R` cylinder set in `LocallyFiniteRootedClass` is closed. -/
 theorem isClosed_ballCylinder (R : ℕ) (b : RootedCountableClass) :
     IsClosed (LocallyFiniteRootedClass.ballCylinder R b) :=
-  (isClosed_eq_ballClass b R).preimage continuous_subtype_val
+  (isClosed_eq_ballClass b R).preimage continuous_subtypeVal
 
 /-- Every radius-`R` cylinder set in `LocallyFiniteRootedClass` is clopen. -/
 theorem isClopen_ballCylinder (R : ℕ) (b : RootedCountableClass) :
@@ -477,7 +482,7 @@ theorem measurableSet_ballCylinder (R : ℕ) (b : RootedCountableClass) :
 /-- The closed `R`-ball map `x ↦ x.1.ballClass R` on `LocallyFiniteRootedClass` is locally
 constant. -/
 theorem isLocallyConstant_ballClass (R : ℕ) :
-    IsLocallyConstant (fun x : LocallyFiniteRootedClass ↦ x.1.ballClass R) :=
+    IsLocallyConstant (fun x : LocallyFiniteRootedClass ↦ x.val.ballClass R) :=
   IsLocallyConstant.iff_isOpen_fiber.mpr fun b ↦ isOpen_ballCylinder R b
 
 /-- The root degree `LocallyFiniteRootedClass.rootDegree` is locally constant on
@@ -486,8 +491,8 @@ theorem isLocallyConstant_rootDegree :
     IsLocallyConstant LocallyFiniteRootedClass.rootDegree :=
   IsLocallyConstant.iff_isOpen_fiber.mpr fun d ↦
     isOpen_iff_mem_nhds.mpr fun x (hx : x.rootDegree = d) ↦
-      Filter.mem_of_superset ((isOpen_ballCylinder 1 (x.1.ballClass 1)).mem_nhds rfl)
-        fun y (hy : y.1.ballClass 1 = x.1.ballClass 1) ↦
+      Filter.mem_of_superset ((isOpen_ballCylinder 1 (x.val.ballClass 1)).mem_nhds rfl)
+        fun y (hy : y.val.ballClass 1 = x.val.ballClass 1) ↦
           (LocallyFiniteRootedClass.rootDegree_eq_of_ballClass_one_eq hy).trans hx
 
 /-- The closed `R`-ball cardinality `LocallyFiniteRootedClass.ballCard R` is locally constant on
@@ -496,8 +501,8 @@ theorem isLocallyConstant_ballCard (R : ℕ) :
     IsLocallyConstant (LocallyFiniteRootedClass.ballCard R) :=
   IsLocallyConstant.iff_isOpen_fiber.mpr fun d ↦
     isOpen_iff_mem_nhds.mpr fun x (hx : x.ballCard R = d) ↦
-      Filter.mem_of_superset ((isOpen_ballCylinder R (x.1.ballClass R)).mem_nhds rfl)
-        fun y (hy : y.1.ballClass R = x.1.ballClass R) ↦
+      Filter.mem_of_superset ((isOpen_ballCylinder R (x.val.ballClass R)).mem_nhds rfl)
+        fun y (hy : y.val.ballClass R = x.val.ballClass R) ↦
           (LocallyFiniteRootedClass.ballCard_eq_of_ballClass_eq hy).trans hx
 
 /-- The root degree is continuous on `LocallyFiniteRootedClass`. -/
@@ -534,7 +539,7 @@ theorem infiniteLocallyFiniteRootedClass_def :
 only if its representatives have infinitely many vertices. -/
 theorem mem_infiniteLocallyFiniteRootedClass_iff_infinite (x : LocallyFiniteRootedClass) :
     x ∈ InfiniteLocallyFiniteRootedClass ↔
-      ∀ g : RootedCountableGraph, RootedCountableClass.mk g = x.1 → g.verts.Infinite := by
+      ∀ g : RootedCountableGraph, RootedCountableClass.mk g = x.val → g.verts.Infinite := by
   rcases x with ⟨c, hc⟩
   obtain ⟨g₀, rfl⟩ := RootedCountableClass.exists_rep c
   have hg₀ : g₀.graph.IsLocallyFinite := hc
@@ -620,10 +625,10 @@ private lemma exists_connectedComponent_walk_of_walk {V : Type*} {G : SimpleGrap
     obtain ⟨q', hq'⟩ := ih
     let e : (G.connectedComponentMk b).toSimpleGraph ≃g (G.connectedComponentMk a).toSimpleGraph :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨x.1, (ConnectedComponent.mem_supp_iff _ _).mpr
-              (((ConnectedComponent.mem_supp_iff _ _).mp x.2).trans hcomp.symm)⟩
-            invFun := fun x ↦ ⟨x.1, (ConnectedComponent.mem_supp_iff _ _).mpr
-              (((ConnectedComponent.mem_supp_iff _ _).mp x.2).trans hcomp)⟩
+          { toFun := fun x ↦ ⟨x.val, (ConnectedComponent.mem_supp_iff _ _).mpr
+              (((ConnectedComponent.mem_supp_iff _ _).mp x.property).trans hcomp.symm)⟩
+            invFun := fun x ↦ ⟨x.val, (ConnectedComponent.mem_supp_iff _ _).mpr
+              (((ConnectedComponent.mem_supp_iff _ _).mp x.property).trans hcomp)⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext rfl }
         map_rel_iff' := fun {_ _} ↦ Iff.rfl }
@@ -644,22 +649,22 @@ private def componentClosedBallPointedIso {V : Type*} (G : SimpleGraph V) (v : V
   let v₀ : C := ⟨v, ConnectedComponent.connectedComponentMk_mem⟩
   { toIso :=
       { toEquiv :=
-          { toFun := fun u ↦ ⟨u.1.1,
-              (C.toSimpleGraph_hom.edist_le v₀ u.1).trans u.2⟩
+          { toFun := fun u ↦ ⟨u.val.val,
+              (C.toSimpleGraph_hom.edist_le v₀ u.val).trans u.property⟩
             invFun := fun u ↦
-              have hreach : G.Reachable v u.1 :=
-                reachable_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top R) u.2)
-              have huC : u.1 ∈ C.supp := ConnectedComponent.mem_supp_iff C u.1 |>.mpr
+              have hreach : G.Reachable v u.val :=
+                reachable_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top R) u.property)
+              have huC : u.val ∈ C.supp := ConnectedComponent.mem_supp_iff C u.val |>.mpr
                 (ConnectedComponent.sound hreach).symm
-              ⟨⟨u.1, huC⟩, by
+              ⟨⟨u.val, huC⟩, by
                 rw [mem_closedBallSet]
                 obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top
-                  (ne_top_of_le_ne_top (ENat.natCast_ne_top R) u.2)
+                  (ne_top_of_le_ne_top (ENat.natCast_ne_top R) u.property)
                 obtain ⟨p', hlen⟩ := exists_connectedComponent_walk_of_walk p
-                calc C.toSimpleGraph.edist v₀ ⟨u.1, huC⟩
+                calc C.toSimpleGraph.edist v₀ ⟨u.val, huC⟩
                     ≤ p'.length := p'.edist_le
-                  _ = G.edist v u.1 := by rw [hlen, hp]
-                  _ ≤ R := u.2⟩
+                  _ = G.edist v u.val := by rw [hlen, hp]
+                  _ ≤ R := u.property⟩
             left_inv := fun u ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun u ↦ Subtype.ext rfl }
         map_rel_iff' := fun {_ _} ↦ Iff.rfl }
@@ -683,7 +688,7 @@ noncomputable def componentRootedClass {V : Type*} (G : SimpleGraph V) (hG : G.I
 of `(G, v)`. -/
 theorem componentRootedClass_eq_of_connected {V : Type*} [Countable V] (G : SimpleGraph V)
     (hconn : G.Connected) (hG : G.IsLocallyFinite) (v : V) :
-    (componentRootedClass G hG v).1 =
+    (componentRootedClass G hG v).val =
       RootedCountableClass.mk (RootedCountableGraph.ofCountable G hconn v) := by
   let C := G.connectedComponentMk v
   let v₀ : C := ⟨v, ConnectedComponent.connectedComponentMk_mem⟩
@@ -706,8 +711,8 @@ theorem componentRootedClass_eq_of_connected {V : Type*} [Countable V] (G : Simp
 theorem componentRootedClass_ballClass_eq_iff {V W : Type*} (G₁ : SimpleGraph V)
     (hG₁ : G₁.IsLocallyFinite) (v₁ : V) (G₂ : SimpleGraph W) (hG₂ : G₂.IsLocallyFinite) (v₂ : W)
     (R : ℕ) :
-    (componentRootedClass G₁ hG₁ v₁).1.ballClass R =
-        (componentRootedClass G₂ hG₂ v₂).1.ballClass R ↔
+    (componentRootedClass G₁ hG₁ v₁).val.ballClass R =
+        (componentRootedClass G₂ hG₂ v₂).val.ballClass R ↔
       IsPointedIso (G₁.closedBallGraph v₁ R) (G₁.closedBallRoot v₁ R)
         (G₂.closedBallGraph v₂ R) (G₂.closedBallRoot v₂ R) := by
   let C₁ := G₁.connectedComponentMk v₁
@@ -742,8 +747,8 @@ theorem ballClass_componentRootedClass {V W : Type*} (G₁ : SimpleGraph V)
     (R : ℕ)
     (h : IsPointedIso (G₁.closedBallGraph v₁ R) (G₁.closedBallRoot v₁ R)
       (G₂.closedBallGraph v₂ R) (G₂.closedBallRoot v₂ R)) :
-    (componentRootedClass G₁ hG₁ v₁).1.ballClass R =
-      (componentRootedClass G₂ hG₂ v₂).1.ballClass R :=
+    (componentRootedClass G₁ hG₁ v₁).val.ballClass R =
+      (componentRootedClass G₂ hG₂ v₂).val.ballClass R :=
   (componentRootedClass_ballClass_eq_iff G₁ hG₁ v₁ G₂ hG₂ v₂ R).mpr h
 
 /-- The empirical root measure `|V|⁻¹ ∑_{v ∈ V} δ_{ρ_G(v)}` of a finite simple graph `G`
@@ -839,18 +844,18 @@ theorem integral_empiricalRootMeasure {V : Type*} [Fintype V] (G : SimpleGraph V
 /-- A function `f : LocallyFiniteRootedClass → Y` is an `R`-local observable if `f x` depends only
 on the closed `R`-ball isomorphism class `x.1.ballClass R`. -/
 def IsLocalObservable {Y : Type*} (R : ℕ) (f : LocallyFiniteRootedClass → Y) : Prop :=
-  ∀ x y : LocallyFiniteRootedClass, x.1.ballClass R = y.1.ballClass R → f x = f y
+  ∀ x y : LocallyFiniteRootedClass, x.val.ballClass R = y.val.ballClass R → f x = f y
 
 /-- Unfolding lemma for `SimpleGraph.IsLocalObservable`. -/
 theorem isLocalObservable_def {Y : Type*} (R : ℕ) (f : LocallyFiniteRootedClass → Y) :
     IsLocalObservable R f =
-      ∀ x y : LocallyFiniteRootedClass, x.1.ballClass R = y.1.ballClass R → f x = f y := rfl
+      ∀ x y : LocallyFiniteRootedClass, x.val.ballClass R = y.val.ballClass R → f x = f y := rfl
 
 /-- Characterization of `SimpleGraph.IsLocalObservable`. -/
 @[simp, grind =] theorem isLocalObservable_iff {Y : Type*} {R : ℕ}
     {f : LocallyFiniteRootedClass → Y} :
     IsLocalObservable R f ↔
-      ∀ x y : LocallyFiniteRootedClass, x.1.ballClass R = y.1.ballClass R → f x = f y := Iff.rfl
+      ∀ x y : LocallyFiniteRootedClass, x.val.ballClass R = y.val.ballClass R → f x = f y := Iff.rfl
 
 /-- Every `R`-local observable is locally constant on `LocallyFiniteRootedClass`. -/
 theorem IsLocalObservable.isLocallyConstant {Y : Type*} {R : ℕ}
@@ -858,8 +863,8 @@ theorem IsLocalObservable.isLocallyConstant {Y : Type*} {R : ℕ}
     IsLocallyConstant f :=
   IsLocallyConstant.iff_isOpen_fiber.mpr fun d ↦
     isOpen_iff_mem_nhds.mpr fun x (hx : f x = d) ↦
-      Filter.mem_of_superset ((isOpen_ballCylinder R (x.1.ballClass R)).mem_nhds rfl)
-        fun y (hy : y.1.ballClass R = x.1.ballClass R) ↦ (hf y x hy).trans hx
+      Filter.mem_of_superset ((isOpen_ballCylinder R (x.val.ballClass R)).mem_nhds rfl)
+        fun y (hy : y.val.ballClass R = x.val.ballClass R) ↦ (hf y x hy).trans hx
 
 /-- Every `R`-local observable into a topological space is continuous. -/
 theorem IsLocalObservable.continuous {Y : Type*} [TopologicalSpace Y] {R : ℕ}
@@ -873,16 +878,16 @@ theorem IsLocalObservable.measurable {Y : Type*} [MeasurableSpace Y] {R : ℕ}
     Measurable f := by
   intro s _
   let B : Set RootedCountableClass :=
-    (fun x : LocallyFiniteRootedClass ↦ x.1.ballClass R) '' (f ⁻¹' s)
+    (fun x : LocallyFiniteRootedClass ↦ x.val.ballClass R) '' (f ⁻¹' s)
   have hB : B.Countable := by
     refine countable_finite_rootedCountableClass.mono ?_
     rintro b ⟨x, -, rfl⟩
-    exact RootedCountableClass.ballClass_finite_rep x.2 R
+    exact RootedCountableClass.ballClass_finite_rep x.property R
   have hpre : f ⁻¹' s = ⋃ b ∈ B, LocallyFiniteRootedClass.ballCylinder R b := by
     ext x
     simp only [Set.mem_preimage, Set.mem_iUnion, LocallyFiniteRootedClass.mem_ballCylinder,
       exists_prop, B, Set.mem_image]
-    refine ⟨fun hx ↦ ⟨x.1.ballClass R, ⟨x, hx, rfl⟩, rfl⟩, ?_⟩
+    refine ⟨fun hx ↦ ⟨x.val.ballClass R, ⟨x, hx, rfl⟩, rfl⟩, ?_⟩
     rintro ⟨_, ⟨y, hy, rfl⟩, hxy⟩
     rwa [hf x y hxy]
   rw [hpre]
@@ -951,26 +956,26 @@ private def ballCylinderSystem : Set (Set LocallyFiniteRootedClass) :=
 
 private lemma isPiSystem_ballCylinderSystem : IsPiSystem ballCylinderSystem := by
   rintro A₁ ⟨R₁, b₁, rfl⟩ A₂ ⟨R₂, b₂, rfl⟩ ⟨x, hx₁, hx₂⟩
-  refine ⟨max R₁ R₂, x.1.ballClass (max R₁ R₂), ?_⟩
+  refine ⟨max R₁ R₂, x.val.ballClass (max R₁ R₂), ?_⟩
   ext y
   simp only [Set.mem_inter_iff, LocallyFiniteRootedClass.mem_ballCylinder] at hx₁ hx₂ ⊢
   refine ⟨fun ⟨hy₁, hy₂⟩ ↦ ?_, fun hy ↦ ⟨?_, ?_⟩⟩
-  · have hx_eq : x.1.ballClass (max R₁ R₂) = y.1.ballClass (max R₁ R₂) := by
+  · have hx_eq : x.val.ballClass (max R₁ R₂) = y.val.ballClass (max R₁ R₂) := by
       rcases le_total R₁ R₂ with h12 | h21
       · rw [max_eq_right h12, hx₂, hy₂]
       · rw [max_eq_left h21, hx₁, hy₁]
     exact hx_eq.symm
-  · calc y.1.ballClass R₁
-        = (y.1.ballClass (max R₁ R₂)).ballClass R₁ :=
-            (RootedCountableClass.ballClass_ballClass y.1 (le_max_left R₁ R₂)).symm
-      _ = (x.1.ballClass (max R₁ R₂)).ballClass R₁ := by rw [hy]
-      _ = x.1.ballClass R₁ := RootedCountableClass.ballClass_ballClass x.1 (le_max_left R₁ R₂)
+  · calc y.val.ballClass R₁
+        = (y.val.ballClass (max R₁ R₂)).ballClass R₁ :=
+            (RootedCountableClass.ballClass_ballClass y.val (le_max_left R₁ R₂)).symm
+      _ = (x.val.ballClass (max R₁ R₂)).ballClass R₁ := by rw [hy]
+      _ = x.val.ballClass R₁ := RootedCountableClass.ballClass_ballClass x.val (le_max_left R₁ R₂)
       _ = b₁ := hx₁
-  · calc y.1.ballClass R₂
-        = (y.1.ballClass (max R₁ R₂)).ballClass R₂ :=
-            (RootedCountableClass.ballClass_ballClass y.1 (le_max_right R₁ R₂)).symm
-      _ = (x.1.ballClass (max R₁ R₂)).ballClass R₂ := by rw [hy]
-      _ = x.1.ballClass R₂ := RootedCountableClass.ballClass_ballClass x.1 (le_max_right R₁ R₂)
+  · calc y.val.ballClass R₂
+        = (y.val.ballClass (max R₁ R₂)).ballClass R₂ :=
+            (RootedCountableClass.ballClass_ballClass y.val (le_max_right R₁ R₂)).symm
+      _ = (x.val.ballClass (max R₁ R₂)).ballClass R₂ := by rw [hy]
+      _ = x.val.ballClass R₂ := RootedCountableClass.ballClass_ballClass x.val (le_max_right R₁ R₂)
       _ = b₂ := hx₂
 
 /-- Clopen-cylinder Portmanteau characterization of weak convergence on
@@ -996,8 +1001,9 @@ theorem tendsto_probabilityMeasure_iff_forall_ballCylinder
       rw [Real.exp_neg]
       have h1 : ε⁻¹ < Real.exp (r : ℝ) := hr.trans (by linarith [Real.add_one_le_exp (r : ℝ)])
       simpa [inv_inv] using (inv_lt_inv₀ (Real.exp_pos (r : ℝ)) (inv_pos.mpr hε)).mpr h1
-    refine ⟨LocallyFiniteRootedClass.ballCylinder r (x.1.ballClass r), ⟨r, x.1.ballClass r, rfl⟩,
-      (isOpen_ballCylinder r (x.1.ballClass r)).mem_nhds rfl, fun y hy ↦ hball ?_⟩
+    refine ⟨LocallyFiniteRootedClass.ballCylinder r
+        (x.val.ballClass r), ⟨r, x.val.ballClass r, rfl⟩,
+      (isOpen_ballCylinder r (x.val.ballClass r)).mem_nhds rfl, fun y hy ↦ hball ?_⟩
     rw [Metric.mem_ball]
     exact (localDist_le_exp_neg_iff.mpr hy).trans_lt hexp
   · rintro _ ⟨R, b, rfl⟩
@@ -1273,63 +1279,64 @@ private lemma cycleGraph_closedBall_iso_zLine (R n : ℕ) (hn : 2 * R ≤ n) :
   refine ⟨{
     toIso :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨toZ x.1, by
-              have hx := (hmem_cyc x.1).mp x.2; rw [hmem_z]; dsimp only [toZ]; split_ifs <;> omega⟩
-            invFun := fun k ↦ ⟨fromZ k.1, by
-              have hk := (hmem_z k.1).mp k.2; rw [hmem_cyc]; dsimp only [fromZ]
+          { toFun := fun x ↦ ⟨toZ x.val, by
+              have hx := (hmem_cyc x.val).mp x.property; rw [hmem_z]; dsimp only [toZ]; split_ifs
+                  <;> omega⟩
+            invFun := fun k ↦ ⟨fromZ k.val, by
+              have hk := (hmem_z k.val).mp k.property; rw [hmem_cyc]; dsimp only [fromZ]
               split_ifs with h1
-              · have hv := hmod_val k.1.toNat (by omega); omega
-              · have hv := hmod_val (n + 3 - (-k.1).toNat) (by omega); omega⟩
+              · have hv := hmod_val k.val.toNat (by omega); omega
+              · have hv := hmod_val (n + 3 - (-k.val).toNat) (by omega); omega⟩
             left_inv := fun x ↦ Subtype.ext (Fin.ext (by
-              have hx := (hmem_cyc x.1).mp x.2; have hxlt := x.1.isLt
+              have hx := (hmem_cyc x.val).mp x.property; have hxlt := x.val.isLt
               dsimp only [toZ, fromZ]
               split_ifs with h1 h2 h3
-              · exact hmod_val x.1.val hxlt
+              · exact hmod_val x.val.val hxlt
               · omega
               · omega
               · have hsub_eq :
-                    n + 3 - (-(-((n + 3 - x.1.val : ℕ) : ℤ))).toNat = x.1.val := by omega
+                    n + 3 - (-(-((n + 3 - x.val.val : ℕ) : ℤ))).toNat = x.val.val := by omega
                 exact (congrArg (· % (n + 3)) hsub_eq).trans (Nat.mod_eq_of_lt hxlt)))
             right_inv := fun k ↦ Subtype.ext (by
-              have hk := (hmem_z k.1).mp k.2; dsimp only [toZ, fromZ]
+              have hk := (hmem_z k.val).mp k.property; dsimp only [toZ, fromZ]
               split_ifs with h1 h2 h3
-              · have hv := hmod_val k.1.toNat (by omega); omega
-              · have hv := hmod_val k.1.toNat (by omega); omega
-              · have hv := hmod_val (n + 3 - (-k.1).toNat) (by omega); omega
-              · have hv := hmod_val (n + 3 - (-k.1).toNat) (by omega); omega) }
+              · have hv := hmod_val k.val.toNat (by omega); omega
+              · have hv := hmod_val k.val.toNat (by omega); omega
+              · have hv := hmod_val (n + 3 - (-k.val).toNat) (by omega); omega
+              · have hv := hmod_val (n + 3 - (-k.val).toNat) (by omega); omega) }
         map_rel_iff' := fun {x y} ↦ by
-          have hx := (hmem_cyc x.1).mp x.2; have hy := (hmem_cyc y.1).mp y.2
-          have hxlt := x.1.isLt; have hylt := y.1.isLt
-          change Int.natAbs (toZ x.1 - toZ y.1) = 1 ↔
-            ((x.1.val + 1) % (n + 3) = y.1.val ∨ (y.1.val + 1) % (n + 3) = x.1.val)
+          have hx := (hmem_cyc x.val).mp x.property; have hy := (hmem_cyc y.val).mp y.property
+          have hxlt := x.val.isLt; have hylt := y.val.isLt
+          change Int.natAbs (toZ x.val - toZ y.val) = 1 ↔
+            ((x.val.val + 1) % (n + 3) = y.val.val ∨ (y.val.val + 1) % (n + 3) = x.val.val)
           dsimp only [toZ]
           have hmod0 : (n + 2 + 1) % (n + 3) = 0 := by
             rw [show n + 2 + 1 = n + 3 by omega, Nat.mod_self]
           split_ifs with h1 h2 h3
-          · have hlt1 : x.1.val + 1 < n + 3 := by omega
-            have hlt2 : y.1.val + 1 < n + 3 := by omega
+          · have hlt1 : x.val.val + 1 < n + 3 := by omega
+            have hlt2 : y.val.val + 1 < n + 3 := by omega
             rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2]; omega
-          · have hlt1 : x.1.val + 1 < n + 3 := by omega
+          · have hlt1 : x.val.val + 1 < n + 3 := by omega
             rw [Nat.mod_eq_of_lt hlt1]
-            by_cases hyl : y.1.val + 1 < n + 3
+            by_cases hyl : y.val.val + 1 < n + 3
             · rw [Nat.mod_eq_of_lt hyl]; omega
-            · have hy_eq : y.1.val = n + 2 := by omega
+            · have hy_eq : y.val.val = n + 2 := by omega
               rw [hy_eq, hmod0]; omega
-          · have hlt2 : y.1.val + 1 < n + 3 := by omega
+          · have hlt2 : y.val.val + 1 < n + 3 := by omega
             rw [Nat.mod_eq_of_lt hlt2]
-            by_cases hxl : x.1.val + 1 < n + 3
+            by_cases hxl : x.val.val + 1 < n + 3
             · rw [Nat.mod_eq_of_lt hxl]; omega
-            · have hx_eq : x.1.val = n + 2 := by omega
+            · have hx_eq : x.val.val = n + 2 := by omega
               rw [hx_eq, hmod0]; omega
-          · by_cases hxl : x.1.val + 1 < n + 3
-            · by_cases hyl : y.1.val + 1 < n + 3
+          · by_cases hxl : x.val.val + 1 < n + 3
+            · by_cases hyl : y.val.val + 1 < n + 3
               · rw [Nat.mod_eq_of_lt hxl, Nat.mod_eq_of_lt hyl]; omega
-              · have hy_eq : y.1.val = n + 2 := by omega
+              · have hy_eq : y.val.val = n + 2 := by omega
                 rw [Nat.mod_eq_of_lt hxl, hy_eq, hmod0]; omega
-            · have hx_eq : x.1.val = n + 2 := by omega
-              by_cases hyl : y.1.val + 1 < n + 3
+            · have hx_eq : x.val.val = n + 2 := by omega
+              by_cases hyl : y.val.val + 1 < n + 3
               · rw [hx_eq, hmod0, Nat.mod_eq_of_lt hyl]; omega
-              · have hy_eq : y.1.val = n + 2 := by omega
+              · have hy_eq : y.val.val = n + 2 := by omega
                 rw [hx_eq, hy_eq]; omega }
     map_root' := Subtype.ext (by simp [toZ]) }⟩
 
@@ -1348,13 +1355,13 @@ theorem tendstoLocallyWeakly_cycleGraph_dirac_zLine :
         componentRootedClass (finCycleGraph n) (IsLocallyFinite.of_finite _) 0 := by
     intro v
     apply Subtype.ext
-    refine eq_of_localDist_eq_zero_of_isLocallyFinite (componentRootedClass _ _ v).2
-      (componentRootedClass _ _ 0).2 (localDist_eq_zero_iff.mpr fun r ↦ ?_)
+    refine eq_of_localDist_eq_zero_of_isLocallyFinite (componentRootedClass _ _ v).property
+      (componentRootedClass _ _ 0).property (localDist_eq_zero_iff.mpr fun r ↦ ?_)
     exact ballClass_componentRootedClass _ _ v _ _ 0 r
       ⟨(cycleShiftPointedIso n v).symm.restrictClosedBall r⟩
   have hball0 :
-      (componentRootedClass (finCycleGraph n) (IsLocallyFinite.of_finite _) 0).1.ballClass R =
-        zLineRootedClass.1.ballClass R := by
+      (componentRootedClass (finCycleGraph n) (IsLocallyFinite.of_finite _) 0).val.ballClass R =
+        zLineRootedClass.val.ballClass R := by
     have hz : zLineRootedClass =
         componentRootedClass zLineGraph zLineGraph_isLocallyFinite 0 := by
       apply Subtype.ext
@@ -1375,9 +1382,9 @@ theorem tendstoLocallyWeakly_cycleGraph_dirac_zLine :
   rw [Measure.dirac_apply' _ (measurableSet_ballCylinder R b),
     empiricalRootMeasure_apply (finCycleGraph n) (measurableSet_ballCylinder R b)]
   simp only [LocallyFiniteRootedClass.mem_ballCylinder, hcomp, hball0]
-  by_cases hb : zLineRootedClass.1.ballClass R = b
+  by_cases hb : zLineRootedClass.val.ballClass R = b
   · have h1 : ((Finset.univ.filter fun _ : Fin (n + 3) ↦
-        zLineRootedClass.1.ballClass R = b).card : ℝ≥0∞) /
+        zLineRootedClass.val.ballClass R = b).card : ℝ≥0∞) /
         (Fintype.card (Fin (n + 3)) : ℝ≥0∞) = ((n : ℝ≥0∞) + 3) / ((n : ℝ≥0∞) + 3) := by
       simp only [hb, Finset.filter_true, Finset.card_univ, Fintype.card_fin, Nat.cast_add,
         Nat.cast_ofNat]
@@ -1385,7 +1392,7 @@ theorem tendstoLocallyWeakly_cycleGraph_dirac_zLine :
       Pi.one_apply]
     exact ENNReal.div_self (by simp) (by simp)
   · have h1 : ((Finset.univ.filter fun _ : Fin (n + 3) ↦
-        zLineRootedClass.1.ballClass R = b).card : ℝ≥0∞) /
+        zLineRootedClass.val.ballClass R = b).card : ℝ≥0∞) /
         (Fintype.card (Fin (n + 3)) : ℝ≥0∞) = 0 := by
       simp only [hb, Finset.filter_false, Finset.card_empty, CharP.cast_eq_zero, ENNReal.zero_div]
     rw [h1, Set.indicator_of_notMem (by rw [LocallyFiniteRootedClass.mem_ballCylinder]; exact hb)]
@@ -1442,12 +1449,12 @@ theorem not_tendstoLocallyWeakly_cycleGraph_dirac_rootBall :
   have hdeg_0 : pt0.rootDegree = 0 := by
     have hconn0 : (⊥ : SimpleGraph Unit).Connected :=
       ⟨fun x y ↦ Subsingleton.elim x y ▸ Reachable.refl x⟩
-    have hpt0 : pt0.1 = RootedCountableClass.mk
+    have hpt0 : pt0.val = RootedCountableClass.mk
         (RootedCountableGraph.ofCountable (⊥ : SimpleGraph Unit) hconn0 ()) :=
       componentRootedClass_eq_of_connected (⊥ : SimpleGraph Unit) hconn0
         (IsLocallyFinite.of_finite _) ()
     have hsub : pt0 = ⟨RootedCountableClass.mk
-        (RootedCountableGraph.ofCountable (⊥ : SimpleGraph Unit) hconn0 ()), hpt0 ▸ pt0.2⟩ :=
+        (RootedCountableGraph.ofCountable (⊥ : SimpleGraph Unit) hconn0 ()), hpt0 ▸ pt0.property⟩ :=
       Subtype.ext hpt0
     rw [hsub]; dsimp [LocallyFiniteRootedClass.rootDegree]
     let iso0 := RootedCountableGraph.ofCountablePointedIso (⊥ : SimpleGraph Unit) hconn0 ()

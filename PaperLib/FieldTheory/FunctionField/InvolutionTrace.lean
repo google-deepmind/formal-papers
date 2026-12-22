@@ -202,7 +202,7 @@ theorem two_mul_degree_posDivisor [IsAlgClosed k] (hF : IsFunctionField k F)
     rw [WeilDivisor.coeff_sub, Divisor.coeff_conorm, coeff_posDivisor σ hσ2 hF hD rfl]
     change _ = (∑ Q ∈ ramifiedPlaces σ hσ2 hF,
       (if Even (D.coeff Q) then (0 : ℤ) else 1) • WeilDivisor.ofPoint Q) P
-    rw [Finset.sum_apply', coeff_sum_ramifiedPlaces_ite]
+    rw [sum_apply, coeff_sum_ramifiedPlaces_ite]
     rcases ramificationIdx_involution_eq_one_or_two σ hσ2 hσne P with h1 | h2
     · have hnot : P ∉ ramifiedPlaces σ hσ2 hF := by
         rw [mem_ramifiedPlaces_iff]; omega
@@ -258,7 +258,7 @@ theorem two_mul_degree_negDivisor [IsAlgClosed k] [NeZero (2 : k)] (hF : IsFunct
       Divisor.coeff_conorm, coeff_negDivisor σ hσ2 hF hu hD rfl]
     change _ = (∑ Q ∈ ramifiedPlaces σ hσ2 hF,
       (if Even (D.coeff Q) then (1 : ℤ) else 0) • WeilDivisor.ofPoint Q) P
-    rw [Finset.sum_apply', coeff_sum_ramifiedPlaces_ite]
+    rw [sum_apply, coeff_sum_ramifiedPlaces_ite]
     rcases ramificationIdx_involution_eq_one_or_two σ hσ2 hσne P with h1 | h2
     · have hnot : P ∉ ramifiedPlaces σ hσ2 hF := by
         rw [mem_ramifiedPlaces_iff]; omega
@@ -402,13 +402,13 @@ theorem domCongr_weilDifferentialDivisor_weilDifferentialCotrace [IsAlgClosed k]
     Finsupp.domCongr (Place.mapEquiv σ)
         (weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
           (weilDifferentialCotrace k F
-            (fixedField_of_involution hF σ hσ2) hF ω₀).2
+            (fixedField_of_involution hF σ hσ2) hF ω₀).property
           (Subtype.coe_ne_coe.mpr
             ((weilDifferentialCotrace_eq_zero_iff
               (fixedField_of_involution hF σ hσ2) hF).not.mpr hω₀))) =
       weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
         (weilDifferentialCotrace k F
-          (fixedField_of_involution hF σ hσ2) hF ω₀).2
+          (fixedField_of_involution hF σ hσ2) hF ω₀).property
         (Subtype.coe_ne_coe.mpr
           ((weilDifferentialCotrace_eq_zero_iff
             (fixedField_of_involution hF σ hσ2) hF).not.mpr hω₀)) := by
@@ -421,7 +421,7 @@ theorem domCongr_weilDifferentialDivisor_weilDifferentialCotrace [IsAlgClosed k]
     ((Divisor.tameDifferent_eq_different_iff k F hE).mpr
       (fun P ↦ isTame_fixedField_of_involution hF σ hσ2 hσne P)).symm
   rw [weilDifferentialDivisor_congr hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed rfl _ _
-    (weilDifferentialCotrace k F hE hF ω₀).2
+    (weilDifferentialCotrace k F hE hF ω₀).property
     (Subtype.coe_ne_coe.mpr ((weilDifferentialCotrace_eq_zero_iff hE hF).not.mpr hω₀))]
   rw [hK, hdiff_eq]
   exact domCongr_conorm_add_tameDifferent hF σ hσ2 _
@@ -563,7 +563,7 @@ private theorem trace_riemannRochInvolution_canonical_core [IsAlgClosed k] [NeZe
       obtain ⟨c, hc⟩ :=
         Divisor.exists_units_algebraMap_mul_of_principal_eq_of_isAlgClosed hF hprin_eq
       have haσ : σ (algebraMap E F a) = algebraMap E F a :=
-        (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.2
+        (IntermediateField.mem_fixedField_zpowers_iff σ _).mp a.property
       have hneg_a : σ (algebraMap E F a) = -algebraMap E F a := by
         change σ ((Units.map (algebraMap E F : E →* F) z : Fˣ) : F) = _
         rw [hc, map_mul, AlgEquiv.commutes, hu, mul_neg, ← hc]
@@ -596,7 +596,7 @@ theorem trace_riemannRochInvolution_weilDifferentialCotrace [IsAlgClosed k] [NeZ
     (hω₀ : ω₀ ≠ 0) :
     let K_F := weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed
       (weilDifferentialCotrace k F
-        (fixedField_of_involution hF σ hσ2) hF ω₀).2
+        (fixedField_of_involution hF σ hσ2) hF ω₀).property
       (Subtype.coe_ne_coe.mpr
         ((weilDifferentialCotrace_eq_zero_iff
           (fixedField_of_involution hF σ hσ2) hF).not.mpr hω₀))
@@ -616,19 +616,19 @@ theorem trace_riemannRochInvolution_weilDifferentialCotrace [IsAlgClosed k] [NeZ
   have hdiff_eq : Divisor.different k F hE = Divisor.tameDifferent k F hE :=
     ((Divisor.tameDifferent_eq_different_iff k F hE).mpr
       (fun P ↦ isTame_fixedField_of_involution hF σ hσ2 hσne P)).symm
-  have hK : K_F = Divisor.conorm k F (weilDifferentialDivisor hE hexE ω₀.2 hω₀') +
+  have hK : K_F = Divisor.conorm k F (weilDifferentialDivisor hE hexE ω₀.property hω₀') +
       Divisor.tameDifferent k F hE := by
-    rw [show K_F = weilDifferentialDivisor hF hexF (weilDifferentialCotrace k F hE hF ω₀).2
+    rw [show K_F = weilDifferentialDivisor hF hexF (weilDifferentialCotrace k F hE hF ω₀).property
       (Subtype.coe_ne_coe.mpr ((weilDifferentialCotrace_eq_zero_iff hE hF).not.mpr hω₀)) from
         weilDifferentialDivisor_congr hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed rfl _ _ _ _,
       hK_raw, hdiff_eq]
   exact trace_riemannRochInvolution_canonical_core hF σ hσ2 hσne
-    (weilDifferentialDivisor hE hexE ω₀.2 hω₀') K_F
+    (weilDifferentialDivisor hE hexE ω₀.property hω₀') K_F
     (domCongr_weilDifferentialDivisor_weilDifferentialCotrace hF σ hσ2 hσne ω₀ hω₀)
     hK (degree_weilDifferentialDivisor hF TauCeti.isIntegrallyClosedIn_of_isAlgClosed _ _)
-    (dim_weilDifferentialDivisor hE hexE ω₀.2 hω₀')
-    (degree_weilDifferentialDivisor hE hexE ω₀.2 hω₀')
-    (isRiemannRochDivisor_weilDifferentialDivisor hE hexE ω₀.2 hω₀')
+    (dim_weilDifferentialDivisor hE hexE ω₀.property hω₀')
+    (degree_weilDifferentialDivisor hE hexE ω₀.property hω₀')
+    (isRiemannRochDivisor_weilDifferentialDivisor hE hexE ω₀.property hω₀')
 
 end HighDegreeAndCanonicalTrace
 

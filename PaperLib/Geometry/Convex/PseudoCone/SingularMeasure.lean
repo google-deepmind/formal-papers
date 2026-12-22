@@ -8,7 +8,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Measure.Hausdorff
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
@@ -44,6 +44,11 @@ $C$-pseudo-cones:
 - `Convex.toSphere_eq_zero_of_dimH_eq_sub_two`,
   `Convex.dimH_not_differentiableAt_absCoordZero_eq_one`,
   `Convex.singularDualDirections_truncatedQuadrantFinTwo_witness`.
+
+## References
+
+* Rolf Schneider, *The Gauss image problem for pseudo-cones*, arXiv:2412.06005 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,41 +119,42 @@ private lemma finrank_orthogonal_span_sub_one {E : Type*} [NormedAddCommGroup E]
 private lemma neg_inner_pos_of_mem_polarCone {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : ProperCone ℝ E}
     {p₀ : Metric.sphere (0 : E) 1} (hp₀ : p₀ ∈ omegaCone C)
-    {x : E} (hx : x ∈ polarCone C) (hx0 : x ≠ 0) : 0 < -⟪x, p₀.1⟫ := by
-  have hp₀' : p₀.1 ∈ interior (polarCone (polarCone C) : Set E) := by
+    {x : E} (hx : x ∈ polarCone C) (hx0 : x ≠ 0) : 0 < -⟪x, p₀.val⟫ := by
+  have hp₀' : p₀.val ∈ interior (polarCone (polarCone C) : Set E) := by
     rw [polarCone_polarCone]; exact hp₀
-  have hlt := (interior_polarCone_iff (polarCone C) p₀.1).mp hp₀' x hx hx0
+  have hlt := (interior_polarCone_iff (polarCone C) p₀.val).mp hp₀' x hx hx0
   rw [real_inner_comm] at hlt
   exact neg_pos.mpr hlt
 
 private noncomputable def gnomonicAffine {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) : (ℝ ∙ p₀.1)ᗮ →ᵃ[ℝ] E where
-  toFun := fun y ↦ -p₀.1 + (y : E)
-  linear := (ℝ ∙ p₀.1)ᗮ.subtype
+    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) : (ℝ ∙ p₀.val)ᗮ →ᵃ[ℝ] E where
+  toFun := fun y ↦ -p₀.val + (y : E)
+  linear := (ℝ ∙ p₀.val)ᗮ.subtype
   map_vadd' := fun _ _ ↦ by
     simp only [vadd_eq_add, Submodule.coe_add, Submodule.coe_subtype]; abel
 
 private noncomputable def gnomonicPt {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) (x : E)
-    (ht : 0 < -⟪x, p₀.1⟫) : (ℝ ∙ p₀.1)ᗮ :=
-  ⟨(-⟪x, p₀.1⟫)⁻¹ • x + p₀.1, by
-    have hne : ⟪x, p₀.1⟫ ≠ 0 := fun h0 ↦ by rw [h0, neg_zero] at ht; exact lt_irrefl 0 ht
+    (ht : 0 < -⟪x, p₀.val⟫) : (ℝ ∙ p₀.val)ᗮ :=
+  ⟨(-⟪x, p₀.val⟫)⁻¹ • x + p₀.val, by
+    have hne : ⟪x, p₀.val⟫ ≠ 0 := fun h0 ↦ by rw [h0, neg_zero] at ht; exact lt_irrefl 0 ht
     rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_add_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere p₀, one_pow,
       inv_neg, neg_mul, inv_mul_cancel₀ hne, neg_add_cancel]⟩
 
 private lemma gnomonicAffine_gnomonicPt {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) (x : E) (ht : 0 < -⟪x, p₀.1⟫) :
-    gnomonicAffine p₀ (gnomonicPt p₀ x ht) = (-⟪x, p₀.1⟫)⁻¹ • x := by
-  change -p₀.1 + ((-⟪x, p₀.1⟫)⁻¹ • x + p₀.1) = (-⟪x, p₀.1⟫)⁻¹ • x; abel
+    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) (x : E) (ht : 0 < -⟪x, p₀.val⟫) :
+    gnomonicAffine p₀ (gnomonicPt p₀ x ht) = (-⟪x, p₀.val⟫)⁻¹ • x := by
+  change -p₀.val + ((-⟪x, p₀.val⟫)⁻¹ • x + p₀.val) = (-⟪x, p₀.val⟫)⁻¹ • x; abel
 
 private noncomputable def gnomonicInv {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) (y : (ℝ ∙ p₀.1)ᗮ) :
+    [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) (y : (ℝ ∙ p₀.val)ᗮ) :
     Metric.sphere (0 : E) 1 :=
-  ⟨‖-p₀.1 + (y : E)‖⁻¹ • (-p₀.1 + (y : E)), by
-    have hy0 : ⟪(y : E), p₀.1⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
-    have hne : -p₀.1 + (y : E) ≠ 0 := fun h0 ↦ by
-      have h1 := congrArg (⟪·, p₀.1⟫) h0
+  ⟨‖-p₀.val + (y : E)‖⁻¹ • (-p₀.val + (y : E)), by
+    have hy0 : ⟪(y : E), p₀.val⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
+    have hne : -p₀.val + (y : E) ≠ 0 := fun h0 ↦ by
+      have h1 := congrArg (⟪·, p₀.val⟫) h0
       rw [inner_add_left, inner_neg_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere p₀,
         hy0, inner_zero_left] at h1
       norm_num at h1
@@ -159,27 +165,29 @@ private lemma lipschitzWith_gnomonicInv {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (p₀ : Metric.sphere (0 : E) 1) :
     LipschitzWith 2 (gnomonicInv p₀) := by
   refine LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ ?_
-  have hge : ∀ y : (ℝ ∙ p₀.1)ᗮ, 1 ≤ ‖-p₀.1 + (y : E)‖ := fun y ↦ by
-    have hy0 : ⟪p₀.1, (y : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
-    have hsq : ‖-p₀.1 + (y : E)‖ ^ 2 = 1 + ‖(y : E)‖ ^ 2 := by
+  have hge : ∀ y : (ℝ ∙ p₀.val)ᗮ, 1 ≤ ‖-p₀.val + (y : E)‖ := fun y ↦ by
+    have hy0 : ⟪p₀.val, (y : E)⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
+    have hsq : ‖-p₀.val + (y : E)‖ ^ 2 = 1 + ‖(y : E)‖ ^ 2 := by
       rw [@norm_add_sq_real, norm_neg, norm_eq_of_mem_sphere p₀, one_pow, inner_neg_left, hy0,
         neg_zero, mul_zero, add_zero]
     exact le_of_sq_le_sq (by linarith [sq_nonneg ‖(y : E)‖]) (norm_nonneg _)
   rw [Subtype.dist_eq, dist_eq_norm, NNReal.coe_ofNat]
   refine (unit_inv_smul_sub_le (hge y₁) (hge y₂)).trans_eq ?_
-  rw [show (-p₀.1 + (y₁ : E)) - (-p₀.1 + (y₂ : E)) = ((y₁ - y₂ : (ℝ ∙ p₀.1)ᗮ) : E) by
+  rw [show (-p₀.val + (y₁ : E)) - (-p₀.val + (y₂ : E)) = ((y₁ - y₂ : (ℝ ∙ p₀.val)ᗮ) : E) by
     rw [Submodule.coe_sub]; abel]
   change 2 * ‖y₁ - y₂‖ = 2 * dist y₁ y₂
   rw [dist_eq_norm]
 
 private lemma gnomonicInv_gnomonicPt {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {p₀ u : Metric.sphere (0 : E) 1} (ht : 0 < -⟪u.1, p₀.1⟫) :
-    gnomonicInv p₀ (gnomonicPt p₀ u.1 ht) = u := by
+    [InnerProductSpace ℝ E] {p₀ u : Metric.sphere (0 : E) 1} (ht : 0 < -⟪u.val, p₀.val⟫) :
+    gnomonicInv p₀ (gnomonicPt p₀ u.val ht) = u := by
   refine Subtype.ext ?_
-  change ‖-p₀.1 + ((-⟪u.1, p₀.1⟫)⁻¹ • u.1 + p₀.1)‖⁻¹ •
-    (-p₀.1 + ((-⟪u.1, p₀.1⟫)⁻¹ • u.1 + p₀.1)) = u.1
-  have hsum : -p₀.1 + ((-⟪u.1, p₀.1⟫)⁻¹ • u.1 + p₀.1) = (-⟪u.1, p₀.1⟫)⁻¹ • u.1 := by abel
-  have hnorm : ‖(-⟪u.1, p₀.1⟫)⁻¹ • u.1‖ = (-⟪u.1, p₀.1⟫)⁻¹ := by
+  change ‖-p₀.val + ((-⟪u.val, p₀.val⟫)⁻¹ • u.val + p₀.val)‖⁻¹ •
+    (-p₀.val + ((-⟪u.val, p₀.val⟫)⁻¹ • u.val + p₀.val)) = u.val
+  have hsum : -p₀.val + ((-⟪u.val, p₀.val⟫)⁻¹ • u.val + p₀.val) =
+      (-⟪u.val, p₀.val⟫)⁻¹ • u.val := by abel
+  have hnorm : ‖(-⟪u.val, p₀.val⟫)⁻¹ • u.val‖ = (-⟪u.val, p₀.val⟫)⁻¹ := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ht.le), norm_eq_of_mem_sphere u, mul_one]
   rw [hsum, hnorm, inv_inv, smul_smul, mul_inv_cancel₀ ht.ne', one_smul]
 
@@ -319,7 +327,8 @@ private lemma dimH_subgradient_slice_le {E : Type*} [NormedAddCommGroup E]
       congr 1; dsimp [w₀, proj]; rw [inner_sub_left, sub_smul]; abel
     have hdecomp : x' - x = t • v + (w₀ : E) := by dsimp [t, w₀, proj]; abel
     have hnorm_sq : ‖x' - x‖ ^ 2 = t ^ 2 + ‖w₀‖ ^ 2 := by
-      have horth : ⟪v, (w₀ : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp w₀.2
+      have horth : ⟪v, (w₀ : E)⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp w₀.property
       rw [hdecomp, @norm_add_sq_real, norm_smul, hv, mul_one, Real.norm_eq_abs, sq_abs,
         inner_smul_left, horth, mul_zero, mul_zero, add_zero]; rfl
     have hmono : ∀ {ga gb : E}, (∀ y ∈ U, f x + ⟪ga, y - x⟫ ≤ f y) →
@@ -352,7 +361,7 @@ private lemma dimH_subgradient_slice_le {E : Type*} [NormedAddCommGroup E]
       rw [hw₀_norm] at ht_sq
       have hK_sq : (K : ℝ) ^ 2 = C ^ 2 + 1 := Real.sq_sqrt (by positivity)
       rw [hnorm_sq, hw₀_norm, hK_sq]; linarith
-    rw [dist_eq_norm]; refine le_of_sq_le_sq ?_ (mul_nonneg K.2 dist_nonneg)
+    rw [dist_eq_norm]; refine le_of_sq_le_sq ?_ (mul_nonneg K.val_nonneg dist_nonneg)
     rw [mul_pow]; exact hsq_le
   classical
   let φ : W → E := Function.invFunOn proj S
@@ -389,10 +398,10 @@ theorem dimH_not_differentiableAt_le_of_convexOn {E : Type*}
   have : Countable D := hD_cnt.to_subtype
   let Idx := D × {r : ℚ // 0 < r} × Fin (Module.finrank ℝ E) × {pq : ℚ × ℚ // pq.1 < pq.2}
   let S : Idx → Set E := fun idx ↦
-    if closedBall idx.1.1 (2 * (idx.2.1.1 : ℝ)) ⊆ U then
-      {x ∈ closedBall idx.1.1 (idx.2.1.1 : ℝ) | ∃ g₁ g₂ : E,
+    if closedBall idx.1.val (2 * (idx.2.1.val : ℝ)) ⊆ U then
+      {x ∈ closedBall idx.1.val (idx.2.1.val : ℝ) | ∃ g₁ g₂ : E,
         (∀ y ∈ U, f x + ⟪g₁, y - x⟫ ≤ f y) ∧ (∀ y ∈ U, f x + ⟪g₂, y - x⟫ ≤ f y) ∧
-        ⟪g₁, b idx.2.2.1⟫ ≤ (idx.2.2.2.1.1 : ℝ) ∧ (idx.2.2.2.1.2 : ℝ) ≤ ⟪g₂, b idx.2.2.1⟫}
+        ⟪g₁, b idx.2.2.1⟫ ≤ (idx.2.2.2.val.1 : ℝ) ∧ (idx.2.2.2.val.2 : ℝ) ≤ ⟪g₂, b idx.2.2.1⟫}
     else ∅
   have hcover : {x ∈ U | ¬ DifferentiableAt ℝ f x} ⊆ ⋃ idx : Idx, S idx := by
     rintro x ⟨hxU, hndiff⟩
@@ -429,12 +438,12 @@ theorem dimH_not_differentiableAt_le_of_convexOn {E : Type*}
   have hdim_S : ∀ idx : Idx, dimH (S idx) ≤ ((Module.finrank ℝ E - 1 : ℕ) : ℝ≥0∞) := by
     intro idx; dsimp [S]
     split_ifs with hball2
-    · obtain ⟨M, hM⟩ := (isCompact_closedBall idx.1.1
-          (2 * (idx.2.1.1 : ℝ))).exists_bound_of_continuousOn
+    · obtain ⟨M, hM⟩ := (isCompact_closedBall idx.1.val
+          (2 * (idx.2.1.val : ℝ))).exists_bound_of_continuousOn
         ((hf'.continuousOn hU_open).mono hball2)
-      exact dimH_subgradient_slice_le idx.1.1 idx.2.1.1 idx.2.1.2 hball2
+      exact dimH_subgradient_slice_le idx.1.val idx.2.1.val idx.2.1.property hball2
         (fun z hz ↦ Real.norm_eq_abs (f z) ▸ hM z hz) (b idx.2.2.1)
-        (b.orthonormal.1 idx.2.2.1) idx.2.2.2.2
+        (b.orthonormal.1 idx.2.2.1) idx.2.2.2.property
     · simp
   exact (dimH_mono hcover).trans ((dimH_iUnion S).symm ▸ iSup_le hdim_S)
 
@@ -448,7 +457,7 @@ private lemma mem_omegaDualCone_iff_exists_ball_bound {E : Type*} [NormedAddComm
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (C : ProperCone ℝ E)
     (u : Metric.sphere (0 : E) 1) :
     u ∈ omegaDualCone C ↔ ∃ k : ℕ, ∀ w ∈ (C : Set E) ∩ Metric.sphere (0 : E) 1,
-      ⟪u.1, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1)) := by
+      ⟪u.val, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1)) := by
   constructor
   · intro hu
     obtain ⟨a, ha, hbound⟩ := exists_pos_mul_norm_le_neg_inner_of_isCompact_subset_omegaDualCone
@@ -469,7 +478,7 @@ private lemma mem_omegaDualCone_iff_exists_ball_bound {E : Type*} [NormedAddComm
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnw.le),
           inv_mul_cancel₀ hnw.ne']⟩
     have hw_le := hk w hw_mem
-    have hy_eq : ⟪u.1, y⟫ = ‖y‖ * ⟪u.1, w⟫ := by
+    have hy_eq : ⟪u.val, y⟫ = ‖y‖ * ⟪u.val, w⟫ := by
       dsimp [w]; rw [real_inner_smul_right]; field_simp [hnw.ne']
     rw [hy_eq]
     exact mul_neg_of_pos_of_neg hnw (lt_of_le_of_lt hw_le (neg_lt_zero.mpr (by positivity)))
@@ -483,14 +492,14 @@ theorem measurableSet_singularDualDirections {E : Type*}
     (hK : IsCPseudoCone C K) :
     MeasurableSet (singularDualDirections C K) := by
   let A : ℕ → Set (Metric.sphere (0 : E) 1) := fun k ↦
-    {u | ∀ w ∈ (C : Set E) ∩ Metric.sphere (0 : E) 1, ⟪u.1, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1))}
+    {u | ∀ w ∈ (C : Set E) ∩ Metric.sphere (0 : E) 1, ⟪u.val, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1))}
   have hA_closed : ∀ k : ℕ, IsClosed (A k) := fun k ↦ by
     have hset : A k = ⋂ w ∈ (C : Set E) ∩ Metric.sphere (0 : E) 1,
-        {u : Metric.sphere (0 : E) 1 | ⟪u.1, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1))} := by
+        {u : Metric.sphere (0 : E) 1 | ⟪u.val, w⟫ ≤ -((1 : ℝ) / ((k : ℝ) + 1))} := by
       ext u; simp [A]
     rw [hset]
     exact isClosed_biInter fun w _ ↦
-      isClosed_le (continuous_subtype_val.inner continuous_const) continuous_const
+      isClosed_le (continuous_subtypeVal.inner continuous_const) continuous_const
   have hA_sub : ∀ k : ℕ, A k ⊆ omegaDualCone C := fun k u hu ↦
     (mem_omegaDualCone_iff_exists_ball_bound C u).mpr ⟨k, hu⟩
   let F : ℕ → ℕ → Set (Metric.sphere (0 : E) 1) := fun k m ↦
@@ -532,8 +541,8 @@ theorem measurableSet_singularDualDirections {E : Type*}
       have h1 := hbound (y j) (hK.subset hyK) (u_seq j) (hu_seq j).1
       obtain ⟨w, hw, hinner⟩ := hj.2; rw [mem_singleton_iff] at hw; rw [hw] at hinner
       have h3 := inner_le_pseudoSupportFun hK.subset (interior_subset (hA_sub k (hu_seq j).1)) hy₀
-      have h4 : -⟪(u_seq j).1, y₀⟫ ≤ ‖y₀‖ := by
-        have hcs := abs_real_inner_le_norm (u_seq j).1 y₀
+      have h4 : -⟪(u_seq j).val, y₀⟫ ≤ ‖y₀‖ := by
+        have hcs := abs_real_inner_le_norm (u_seq j).val y₀
         rw [norm_eq_of_mem_sphere (u_seq j), one_mul] at hcs
         linarith [(neg_le_abs _).trans hcs]
       rw [mem_closedBall, dist_zero_right]; exact (le_div_iff₀' ha).mpr (by linarith)
@@ -543,10 +552,10 @@ theorem measurableSet_singularDualDirections {E : Type*}
           (x := fun j ↦ (y₁ j, y₂ j)) fun j ↦ ⟨hy_bdd y₁ hy₁_mem j, hy_bdd y₂ hy₂_mem j⟩
     have hz₁_tend := continuous_fst.continuousAt.tendsto.comp hφ_tend
     have hz₂_tend := continuous_snd.continuousAt.tendsto.comp hφ_tend
-    have hu_φ_tend := continuous_subtype_val.continuousAt.tendsto.comp
+    have hu_φ_tend := continuous_subtypeVal.continuousAt.tendsto.comp
       (hu_tend.comp hφ_mono.tendsto_atTop)
-    have hsupp_tend : Tendsto (fun l ↦ pseudoSupportFun K (u_seq (φ l)).1) atTop
-        (𝓝 (pseudoSupportFun K u.1)) :=
+    have hsupp_tend : Tendsto (fun l ↦ pseudoSupportFun K (u_seq (φ l)).val) atTop
+        (𝓝 (pseudoSupportFun K u.val)) :=
       ((continuousOn_pseudoSupportFun hK.nonempty hK.subset).continuousWithinAt
         (mem_omegaDualCone.mp (hA_sub k hu_A))).tendsto.comp
         (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hu_φ_tend
@@ -571,14 +580,14 @@ theorem dimH_singularDualDirections_le {E : Type*}
     dimH (singularDualDirections C K) ≤ ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞) := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨p₀, hp₀⟩ := exists_mem_omegaCone_local hint
-  let W := (ℝ ∙ p₀.1)ᗮ
+  let W := (ℝ ∙ p₀.val)ᗮ
   have hW_rank : Module.finrank ℝ W = Module.finrank ℝ E - 1 :=
     finrank_orthogonal_span_sub_one (norm_eq_of_mem_sphere p₀)
   have hW_dim : 1 ≤ Module.finrank ℝ W := by omega
   let A := gnomonicAffine p₀
   let U₀ : Set W := A ⁻¹' interior (polarCone C : Set E)
   have hU₀_open : IsOpen U₀ :=
-    isOpen_interior.preimage (continuous_const.add continuous_subtype_val)
+    isOpen_interior.preimage (continuous_const.add continuous_subtypeVal)
   have hU₀_conv : Convex ℝ U₀ := (polarCone C).convex.interior.affine_preimage A
   let g : W → ℝ := fun y ↦ pseudoSupportFun K (A y)
   have hg_conv : ConvexOn ℝ U₀ g :=
@@ -587,11 +596,11 @@ theorem dimH_singularDualDirections_le {E : Type*}
   have hsub : singularDualDirections C K ⊆
       gnomonicInv p₀ '' {y ∈ U₀ | ¬ DifferentiableAt ℝ g y} := by
     intro u hu
-    have ht : 0 < -⟪u.1, p₀.1⟫ := neg_inner_pos_of_mem_polarCone hp₀
+    have ht : 0 < -⟪u.val, p₀.val⟫ := neg_inner_pos_of_mem_polarCone hp₀
       (interior_subset (mem_omegaDualCone.mp hu.1))
       (fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1)
-    let y : W := gnomonicPt p₀ u.1 ht
-    have hAy : A y = (-⟪u.1, p₀.1⟫)⁻¹ • u.1 := gnomonicAffine_gnomonicPt p₀ u.1 ht
+    let y : W := gnomonicPt p₀ u.val ht
+    have hAy : A y = (-⟪u.val, p₀.val⟫)⁻¹ • u.val := gnomonicAffine_gnomonicPt p₀ u.val ht
     have hyU : y ∈ U₀ := by
       change A y ∈ interior (polarCone C : Set E)
       rw [hAy]; exact smul_mem_interior_cone_local (inv_pos.mpr ht) (mem_omegaDualCone.mp hu.1)
@@ -601,7 +610,7 @@ theorem dimH_singularDualDirections_le {E : Type*}
     rw [mem_singleton_iff] at hw₁ hw₂; rw [hw₁] at heq₁; rw [hw₂] at heq₂
     have hz₁_K : z₁ ∈ K := hK.isClosed.closure_eq ▸ frontier_subset_closure hz₁.1
     have hz₂_K : z₂ ∈ K := hK.isClosed.closure_eq ▸ frontier_subset_closure hz₂.1
-    have hgz : ∀ z ∈ K, ⟪z, u.1⟫ = pseudoSupportFun K u.1 → ⟪z, A y⟫ = g y := fun z _ hzeq ↦ by
+    have hgz : ∀ z ∈ K, ⟪z, u.val⟫ = pseudoSupportFun K u.val → ⟪z, A y⟫ = g y := fun z _ hzeq ↦ by
       dsimp [g]; rw [hAy, real_inner_smul_right, pseudoSupportFun_smul_right K (inv_pos.mpr ht),
         hzeq]
     have hAz₁ := hgz z₁ hz₁_K heq₁
@@ -624,7 +633,7 @@ theorem dimH_singularDualDirections_le {E : Type*}
         have hrU : y + r • s ∈ U₀ := hball ⟨by linarith [hr.1, hδ], hr.2⟩
         have hle := inner_le_pseudoSupportFun hK.subset (interior_subset hrU) hzK
         have hA_add : A (y + r • s) = A y + r • (s : E) := by
-          change -p₀.1 + ((y : E) + r • (s : E)) = (-p₀.1 + (y : E)) + r • (s : E); abel
+          change -p₀.val + ((y : E) + r • (s : E)) = (-p₀.val + (y : E)) + r • (s : E); abel
         rw [hA_add, inner_add_left, real_inner_smul_left] at hle
         nth_rw 1 [real_inner_comm] at hle
         rw [hzA, ← hA_add] at hle
@@ -636,9 +645,9 @@ theorem dimH_singularDualDirections_le {E : Type*}
     have horth_diff : ∀ w : W, ⟪(w : E), z₁ - z₂⟫ = 0 := fun w ↦ by
       rw [inner_sub_right, hfderiv_eq z₁ hz₁_K hAz₁ w, hfderiv_eq z₂ hz₂_K hAz₂ w, sub_self]
     have hdiff_A : ⟪z₁ - z₂, A y⟫ = 0 := by rw [inner_sub_left, hAz₁, hAz₂, sub_self]
-    have hp₀_diff : ⟪z₁ - z₂, p₀.1⟫ = 0 := by
+    have hp₀_diff : ⟪z₁ - z₂, p₀.val⟫ = 0 := by
       have hy_diff : ⟪z₁ - z₂, (y : E)⟫ = 0 := by rw [real_inner_comm]; exact horth_diff y
-      change ⟪z₁ - z₂, -p₀.1 + (y : E)⟫ = 0 at hdiff_A
+      change ⟪z₁ - z₂, -p₀.val + (y : E)⟫ = 0 at hdiff_A
       rw [inner_add_right, inner_neg_right, hy_diff] at hdiff_A; linarith
     exact sub_eq_zero.mp (inner_self_eq_zero.mp
       (horth_diff ⟨z₁ - z₂, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hp₀_diff⟩))
@@ -686,35 +695,37 @@ theorem dimH_frontier_polarCone_sphere_le {E : Type*}
     (hdim : 2 ≤ Module.finrank ℝ E) {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient)
     (hint : (interior (C : Set E)).Nonempty) :
-    dimH {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} ≤
+    dimH {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} ≤
       ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞) := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨v₀, hv₀_norm, hv₀_int, hv₀_pol⟩ :=
     exists_unit_axis_mem_interior_inter_neg_interior_polarCone hsal hint
   let p₀ : Metric.sphere (0 : E) 1 := ⟨v₀, mem_sphere_zero_iff_norm.mpr hv₀_norm⟩
   have hp₀ : p₀ ∈ omegaCone C := hv₀_int
-  let W := (ℝ ∙ p₀.1)ᗮ
+  let W := (ℝ ∙ p₀.val)ᗮ
   have hW_rank : Module.finrank ℝ W = Module.finrank ℝ E - 1 :=
     finrank_orthogonal_span_sub_one (norm_eq_of_mem_sphere p₀)
   let A := gnomonicAffine p₀
   let D : Set W := A ⁻¹' (polarCone C : Set E)
   have hD_closed : IsClosed D :=
-    (polarCone C).isClosed.preimage (continuous_const.add continuous_subtype_val)
+    (polarCone C).isClosed.preimage (continuous_const.add continuous_subtypeVal)
   have hD_conv : Convex ℝ D := (polarCone C).convex.affine_preimage A
-  have hp₀_polar : -(-p₀.1) ∈ interior (polarCone (polarCone C) : Set E) := by
+  have hp₀_polar : -(-p₀.val) ∈ interior (polarCone (polarCone C) : Set E) := by
     rw [neg_neg, polarCone_polarCone]; exact hp₀
   obtain ⟨c₁, hc₁, hbound⟩ := exists_pos_mul_norm_le_inner_of_neg_mem_interior_polarCone hp₀_polar
   have hD_sub_ball : D ⊆ closedBall (0 : W) c₁⁻¹ := fun y hy ↦ by
-    have hinner : ⟪A y, -p₀.1⟫ = 1 := by
-      have hy0 : ⟪(y : E), p₀.1⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
-      change ⟪-p₀.1 + (y : E), -p₀.1⟫ = 1
+    have hinner : ⟪A y, -p₀.val⟫ = 1 := by
+      have hy0 : ⟪(y : E), p₀.val⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
+      change ⟪-p₀.val + (y : E), -p₀.val⟫ = 1
       rw [inner_add_left, inner_neg_left, inner_neg_right, neg_neg, real_inner_self_eq_norm_sq,
         norm_eq_of_mem_sphere p₀, one_pow, inner_neg_right, hy0, neg_zero, add_zero]
     have hc₁_le : c₁ * ‖A y‖ ≤ 1 := (hbound (A y) hy).trans_eq hinner
     have hy_le_Ay : ‖y‖ ≤ ‖A y‖ := by
-      have hy0 : ⟪p₀.1, (y : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+      have hy0 : ⟪p₀.val, (y : E)⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
       have hsq : ‖A y‖ ^ 2 = 1 + ‖(y : E)‖ ^ 2 := by
-        change ‖-p₀.1 + (y : E)‖ ^ 2 = 1 + ‖(y : E)‖ ^ 2
+        change ‖-p₀.val + (y : E)‖ ^ 2 = 1 + ‖(y : E)‖ ^ 2
         rw [@norm_add_sq_real, norm_neg, norm_eq_of_mem_sphere p₀, one_pow, inner_neg_left, hy0,
           neg_zero, mul_zero, add_zero]
       exact le_of_sq_le_sq (by change ‖(y : E)‖ ^ 2 ≤ ‖A y‖ ^ 2; rw [hsq]; linarith)
@@ -725,57 +736,57 @@ theorem dimH_frontier_polarCone_sphere_le {E : Type*}
     hD_sub_ball
   have hy₀_int : (0 : W) ∈ interior D :=
     interior_maximal (preimage_mono interior_subset)
-      (isOpen_interior.preimage (continuous_const.add continuous_subtype_val))
-      (by change -p₀.1 + (0 : E) ∈ interior (polarCone C : Set E); simpa using hv₀_pol)
-  have hsub_fr : {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} ⊆
+      (isOpen_interior.preimage (continuous_const.add continuous_subtypeVal))
+      (by change -p₀.val + (0 : E) ∈ interior (polarCone C : Set E); simpa using hv₀_pol)
+  have hsub_fr : {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} ⊆
       gnomonicInv p₀ '' frontier D := by
     intro u hu
-    have hu_pol : u.1 ∈ (polarCone C : Set E) :=
+    have hu_pol : u.val ∈ (polarCone C : Set E) :=
       (polarCone C).isClosed.closure_eq ▸ frontier_subset_closure hu
-    have ht : 0 < -⟪u.1, p₀.1⟫ := neg_inner_pos_of_mem_polarCone hp₀ hu_pol
+    have ht : 0 < -⟪u.val, p₀.val⟫ := neg_inner_pos_of_mem_polarCone hp₀ hu_pol
       (fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1)
-    set t : ℝ := -⟪u.1, p₀.1⟫
-    let y : W := gnomonicPt p₀ u.1 ht
+    set t : ℝ := -⟪u.val, p₀.val⟫
+    let y : W := gnomonicPt p₀ u.val ht
     have hy_mem : y ∈ D := by
       change A y ∈ (polarCone C : Set E)
       rw [gnomonicAffine_gnomonicPt]; exact (polarCone C).smul_mem hu_pol (inv_nonneg.mpr ht.le)
     have hy_not_int : y ∉ interior D := fun hy_int ↦ by
       obtain ⟨δ, hδ, hδ_ball⟩ := Metric.mem_nhds_iff.mp (isOpen_interior.mem_nhds hy_int)
-      let proj : E → W := fun z ↦ ⟨z - ⟪z, p₀.1⟫ • p₀.1, by
+      let proj : E → W := fun z ↦ ⟨z - ⟪z, p₀.val⟫ • p₀.val, by
         rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
           real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere p₀, one_pow,
           mul_one, sub_self]⟩
-      let mapW : E → W := fun z ↦ proj ((-⟪z, p₀.1⟫)⁻¹ • z)
-      have hup : ⟪u.1, p₀.1⟫ = -t := by simp [t]
-      have hut_one : -⟪t⁻¹ • u.1, p₀.1⟫ = 1 := by
+      let mapW : E → W := fun z ↦ proj ((-⟪z, p₀.val⟫)⁻¹ • z)
+      have hup : ⟪u.val, p₀.val⟫ = -t := by simp [t]
+      have hut_one : -⟪t⁻¹ • u.val, p₀.val⟫ = 1 := by
         rw [real_inner_smul_left, hup, mul_neg, neg_neg, inv_mul_cancel₀ ht.ne']
       have hcont_proj : Continuous proj := Continuous.subtype_mk
         ((continuous_id (X := E)).sub
           (((continuous_id (X := E)).inner continuous_const).smul continuous_const)) _
-      have hcont_at : ContinuousAt mapW (t⁻¹ • u.1) := hcont_proj.continuousAt.comp
+      have hcont_at : ContinuousAt mapW (t⁻¹ • u.val) := hcont_proj.continuousAt.comp
         ((((continuous_id (X := E)).inner continuous_const).neg.continuousAt.inv₀
-          (by change -⟪t⁻¹ • u.1, p₀.1⟫ ≠ 0; rw [hut_one]; exact one_ne_zero)).smul
+          (by change -⟪t⁻¹ • u.val, p₀.val⟫ ≠ 0; rw [hut_one]; exact one_ne_zero)).smul
             continuousAt_id)
-      have hmap_at : mapW (t⁻¹ • u.1) = y := by
+      have hmap_at : mapW (t⁻¹ • u.val) = y := by
         refine Subtype.ext ?_
-        change ((-⟪t⁻¹ • u.1, p₀.1⟫)⁻¹ • (t⁻¹ • u.1)) -
-          ⟪(-⟪t⁻¹ • u.1, p₀.1⟫)⁻¹ • (t⁻¹ • u.1), p₀.1⟫ • p₀.1 = t⁻¹ • u.1 + p₀.1
+        change ((-⟪t⁻¹ • u.val, p₀.val⟫)⁻¹ • (t⁻¹ • u.val)) -
+          ⟪(-⟪t⁻¹ • u.val, p₀.val⟫)⁻¹ • (t⁻¹ • u.val), p₀.val⟫ • p₀.val = t⁻¹ • u.val + p₀.val
         rw [hut_one, inv_one, one_smul, real_inner_smul_left, hup, mul_neg,
           inv_mul_cancel₀ ht.ne', neg_one_smul, sub_neg_eq_add]
       have hpre := hcont_at.preimage_mem_nhds (by rw [hmap_at]; exact Metric.ball_mem_nhds y hδ)
-      have hneg_lt : (fun z : E ↦ ⟪z, p₀.1⟫) ⁻¹' Iio 0 ∈ 𝓝 (t⁻¹ • u.1) :=
+      have hneg_lt : (fun z : E ↦ ⟪z, p₀.val⟫) ⁻¹' Iio 0 ∈ 𝓝 (t⁻¹ • u.val) :=
         (isOpen_Iio.preimage (continuous_id.inner continuous_const)).mem_nhds (by
-          change ⟪t⁻¹ • u.1, p₀.1⟫ < 0
+          change ⟪t⁻¹ • u.val, p₀.val⟫ < 0
           rw [real_inner_smul_left, hup, mul_neg, inv_mul_cancel₀ ht.ne']; norm_num)
       obtain ⟨ε, hε, hε_ball⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hpre hneg_lt)
-      have hsub_pol : ball (t⁻¹ • u.1) ε ⊆ (polarCone C : Set E) := fun z hz ↦ by
+      have hsub_pol : ball (t⁻¹ • u.val) ε ⊆ (polarCone C : Set E) := fun z hz ↦ by
         obtain ⟨hz1, hz2⟩ := hε_ball hz
-        have hz_pos : 0 < -⟪z, p₀.1⟫ := neg_pos.mpr hz2
-        have hAz : A (mapW z) = (-⟪z, p₀.1⟫)⁻¹ • z := by
-          have hinner_eq : ⟪(-⟪z, p₀.1⟫)⁻¹ • z, p₀.1⟫ = -1 := by
+        have hz_pos : 0 < -⟪z, p₀.val⟫ := neg_pos.mpr hz2
+        have hAz : A (mapW z) = (-⟪z, p₀.val⟫)⁻¹ • z := by
+          have hinner_eq : ⟪(-⟪z, p₀.val⟫)⁻¹ • z, p₀.val⟫ = -1 := by
             rw [real_inner_smul_left, inv_neg, neg_mul,
               inv_mul_cancel₀ (neg_ne_zero.mp hz_pos.ne')]
-          change -p₀.1 + (((-⟪z, p₀.1⟫)⁻¹ • z) - ⟪(-⟪z, p₀.1⟫)⁻¹ • z, p₀.1⟫ • p₀.1) = _
+          change -p₀.val + (((-⟪z, p₀.val⟫)⁻¹ • z) - ⟪(-⟪z, p₀.val⟫)⁻¹ • z, p₀.val⟫ • p₀.val) = _
           rw [hinner_eq, neg_one_smul, sub_neg_eq_add]; abel
         have hmap_D : A (mapW z) ∈ (polarCone C : Set E) :=
           interior_subset (s := D) (hδ_ball hz1)
@@ -783,12 +794,12 @@ theorem dimH_frontier_polarCone_sphere_le {E : Type*}
         have hz_mem := (polarCone C).smul_mem hmap_D hz_pos.le
         rwa [smul_smul, mul_inv_cancel₀ hz_pos.ne', one_smul] at hz_mem
       have hu_int := smul_mem_interior_cone_local ht
-        (mem_interior.mpr ⟨ball (t⁻¹ • u.1) ε, hsub_pol, isOpen_ball, mem_ball_self hε⟩)
+        (mem_interior.mpr ⟨ball (t⁻¹ • u.val) ε, hsub_pol, isOpen_ball, mem_ball_self hε⟩)
       rw [smul_smul, mul_inv_cancel₀ ht.ne', one_smul] at hu_int; exact hu.2 hu_int
     exact ⟨y, ⟨hD_closed.closure_eq.symm ▸ hy_mem, hy_not_int⟩, gnomonicInv_gnomonicPt ht⟩
   let R : ℝ := max 1 c₁⁻¹
   have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left 1 c₁⁻¹)
-  calc dimH {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)}
+  calc dimH {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)}
       ≤ dimH (gnomonicInv p₀ '' frontier D) := dimH_mono hsub_fr
     _ ≤ dimH (frontier D) := (lipschitzWith_gnomonicInv p₀).dimH_image_le _
     _ ≤ ((Module.finrank ℝ W - 1 : ℕ) : ℝ≥0∞) :=
@@ -827,7 +838,7 @@ theorem measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone {E : Type*}
   let u₀ : Metric.sphere (0 : E) 1 :=
     ⟨-v₀, mem_sphere_zero_iff_norm.mpr (by simpa using hv₀_norm)⟩
   have hu₀_om : u₀ ∈ omegaDualCone C := hv₀_pol
-  let U := (ℝ ∙ u₀.1)ᗮ
+  let U := (ℝ ∙ u₀.val)ᗮ
   have hU_rank : Module.finrank ℝ U = Module.finrank ℝ E - 1 :=
     finrank_orthogonal_span_sub_one (norm_eq_of_mem_sphere u₀)
   have hU_nontriv : Nontrivial U := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
@@ -847,17 +858,17 @@ theorem measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone {E : Type*}
     rw [Real.dimH_of_nonempty_interior
       ⟨0, by rw [interior_closedBall 0 hr_pos.ne']; exact mem_ball_self hr_pos⟩, hW_rank]
   let toE : W → E := fun w ↦ ((w : U) : E)
-  have htoE_orth : ∀ w : W, ⟪toE w, u₀.1⟫ = 0 := fun w ↦
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (w : U).2
-  have htoE_orth' : ∀ w : W, ⟪u₀.1, toE w⟫ = 0 := fun w ↦
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (w : U).2
-  have htoE_ge : ∀ w : W, 1 ≤ ‖u₀.1 + toE w‖ := fun w ↦ by
-    have hsq : ‖u₀.1 + toE w‖ ^ 2 = 1 + ‖toE w‖ ^ 2 := by
+  have htoE_orth : ∀ w : W, ⟪toE w, u₀.val⟫ = 0 := fun w ↦
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (w : U).property
+  have htoE_orth' : ∀ w : W, ⟪u₀.val, toE w⟫ = 0 := fun w ↦
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (w : U).property
+  have htoE_ge : ∀ w : W, 1 ≤ ‖u₀.val + toE w‖ := fun w ↦ by
+    have hsq : ‖u₀.val + toE w‖ ^ 2 = 1 + ‖toE w‖ ^ 2 := by
       rw [@norm_add_sq_real, norm_eq_of_mem_sphere u₀, one_pow, htoE_orth' w, mul_zero, add_zero]
     exact le_of_sq_le_sq (by linarith [sq_nonneg ‖toE w‖]) (norm_nonneg _)
   let φ : W → Metric.sphere (0 : E) 1 := fun w ↦
-    ⟨‖u₀.1 + toE w‖⁻¹ • (u₀.1 + toE w), by
-      have hne : u₀.1 + toE w ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one (htoE_ge w))
+    ⟨‖u₀.val + toE w‖⁻¹ • (u₀.val + toE w), by
+      have hne : u₀.val + toE w ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one (htoE_ge w))
       rw [mem_sphere_zero_iff_norm, norm_smul,
         Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne)]⟩
@@ -865,7 +876,7 @@ theorem measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone {E : Type*}
     refine LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_
     rw [Subtype.dist_eq, dist_eq_norm, NNReal.coe_ofNat]
     refine (unit_inv_smul_sub_le (htoE_ge w₁) (htoE_ge w₂)).trans_eq ?_
-    rw [show (u₀.1 + toE w₁) - (u₀.1 + toE w₂) = toE (w₁ - w₂) by
+    rw [show (u₀.val + toE w₁) - (u₀.val + toE w₂) = toE (w₁ - w₂) by
       simp only [toE, Submodule.coe_sub]; abel]
     change 2 * ‖w₁ - w₂‖ = 2 * dist w₁ w₂; rw [dist_eq_norm]
   let S₀ : Set (Metric.sphere (0 : E) 1) := φ '' B₀
@@ -875,7 +886,7 @@ theorem measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone {E : Type*}
     rintro _ ⟨w, hw, rfl⟩
     rw [mem_omegaDualCone]; refine hδ_ball ?_; rw [mem_ball, dist_eq_norm]
     have h0 : φ 0 = u₀ := Subtype.ext <| by
-      change ‖u₀.1 + toE 0‖⁻¹ • (u₀.1 + toE 0) = u₀.1
+      change ‖u₀.val + toE 0‖⁻¹ • (u₀.val + toE 0) = u₀.val
       rw [show toE 0 = 0 from rfl, add_zero, norm_eq_of_mem_sphere u₀, inv_one, one_smul]
     have hdist := hφ_lip.dist_le_mul w 0
     rw [h0, Subtype.dist_eq, dist_eq_norm, dist_zero_right, NNReal.coe_ofNat] at hdist
@@ -884,56 +895,57 @@ theorem measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone {E : Type*}
   have hS₀_dim : dimH S₀ = ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞) := by
     refine le_antisymm ((hφ_lip.dimH_image_le B₀).trans_eq hB₀_dim) ?_
     let invφ : Metric.sphere (0 : E) 1 → W := fun u ↦
-      if h : (⟪u.1, u₀.1⟫)⁻¹ • u.1 - u₀.1 ∈ (toE '' B₀) then Classical.choose h else 0
-    have hinner : ∀ w : W, ⟪(φ w).1, u₀.1⟫ = ‖u₀.1 + toE w‖⁻¹ := fun w ↦ by
-      change ⟪‖u₀.1 + toE w‖⁻¹ • (u₀.1 + toE w), u₀.1⟫ = _
+      if h : (⟪u.val, u₀.val⟫)⁻¹ • u.val - u₀.val ∈ (toE '' B₀) then Classical.choose h else 0
+    have hinner : ∀ w : W, ⟪(φ w).val, u₀.val⟫ = ‖u₀.val + toE w‖⁻¹ := fun w ↦ by
+      change ⟪‖u₀.val + toE w‖⁻¹ • (u₀.val + toE w), u₀.val⟫ = _
       rw [real_inner_smul_left, inner_add_left, real_inner_self_eq_norm_sq,
         norm_eq_of_mem_sphere u₀, one_pow, htoE_orth w, add_zero, mul_one]
-    have hrec : ∀ w : W, (⟪(φ w).1, u₀.1⟫)⁻¹ • (φ w).1 - u₀.1 = toE w := fun w ↦ by
+    have hrec : ∀ w : W, (⟪(φ w).val, u₀.val⟫)⁻¹ • (φ w).val - u₀.val = toE w := fun w ↦ by
       rw [hinner w, inv_inv]
-      change ‖u₀.1 + toE w‖ • (‖u₀.1 + toE w‖⁻¹ • (u₀.1 + toE w)) - u₀.1 = toE w
+      change ‖u₀.val + toE w‖ • (‖u₀.val + toE w‖⁻¹ • (u₀.val + toE w)) - u₀.val = toE w
       rw [smul_smul, mul_inv_cancel₀ (lt_of_lt_of_le zero_lt_one (htoE_ge w)).ne',
         one_smul, add_sub_cancel_left]
     have hinvφ_left : ∀ w ∈ B₀, invφ (φ w) = w := fun w hw ↦ by
-      have hex : (⟪(φ w).1, u₀.1⟫)⁻¹ • (φ w).1 - u₀.1 ∈ toE '' B₀ := ⟨w, hw, (hrec w).symm⟩
+      have hex : (⟪(φ w).val, u₀.val⟫)⁻¹ • (φ w).val - u₀.val ∈ toE '' B₀ := ⟨w, hw, (hrec w).symm⟩
       have heq : invφ (φ w) = Classical.choose hex := by dsimp [invφ]; split_ifs; rfl
       exact Subtype.ext (Subtype.ext (heq ▸ (Classical.choose_spec hex).2.trans (hrec w)))
     have hinvφ_lip : LipschitzOnWith 6 invφ S₀ := by
       refine LipschitzOnWith.of_dist_le_mul ?_
       rintro _ ⟨w₁, hw₁, rfl⟩ _ ⟨w₂, hw₂, rfl⟩
       rw [hinvφ_left w₁ hw₁, hinvφ_left w₂ hw₂]
-      have ht_ge : ∀ w ∈ B₀, 1 / 2 ≤ ⟪(φ w).1, u₀.1⟫ := fun w hw ↦ by
+      have ht_ge : ∀ w ∈ B₀, 1 / 2 ≤ ⟪(φ w).val, u₀.val⟫ := fun w hw ↦ by
         have hw_le : ‖w‖ ≤ 1 / 2 := (mem_closedBall_zero_iff.mp hw).trans (min_le_left _ _)
-        have htri := norm_add_le u₀.1 (toE w)
-        rw [norm_eq_of_mem_sphere u₀] at htri; change ‖u₀.1 + toE w‖ ≤ 1 + ‖w‖ at htri
+        have htri := norm_add_le u₀.val (toE w)
+        rw [norm_eq_of_mem_sphere u₀] at htri; change ‖u₀.val + toE w‖ ≤ 1 + ‖w‖ at htri
         rw [hinner w]
         exact (one_div_le_one_div_of_le (by linarith [htoE_ge w]) (by linarith)).trans_eq
           (by norm_num)
-      let t₁ := ⟪(φ w₁).1, u₀.1⟫
-      let t₂ := ⟪(φ w₂).1, u₀.1⟫
+      let t₁ := ⟪(φ w₁).val, u₀.val⟫
+      let t₂ := ⟪(φ w₂).val, u₀.val⟫
       have ht₁_ge : 1 / 2 ≤ t₁ := ht_ge w₁ hw₁
       have ht₂_ge : 1 / 2 ≤ t₂ := ht_ge w₂ hw₂
       have ht₁_pos : 0 < t₁ := by linarith
       have ht₂_pos : 0 < t₂ := by linarith
       have hsplit : toE w₁ - toE w₂ =
-          t₁⁻¹ • ((φ w₁).1 - (φ w₂).1) + (t₁⁻¹ - t₂⁻¹) • (φ w₂).1 := by
+          t₁⁻¹ • ((φ w₁).val - (φ w₂).val) + (t₁⁻¹ - t₂⁻¹) • (φ w₂).val := by
         rw [← hrec w₁, ← hrec w₂, smul_sub, sub_smul]; abel
-      have h1 : ‖t₁⁻¹ • ((φ w₁).1 - (φ w₂).1)‖ ≤ 2 * ‖(φ w₁).1 - (φ w₂).1‖ := by
+      have h1 : ‖t₁⁻¹ • ((φ w₁).val - (φ w₂).val)‖ ≤ 2 * ‖(φ w₁).val - (φ w₂).val‖ := by
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ht₁_pos.le)]
         exact mul_le_mul_of_nonneg_right
           ((inv_anti₀ (by norm_num) ht₁_ge).trans_eq (by norm_num)) (norm_nonneg _)
-      have h2 : ‖(t₁⁻¹ - t₂⁻¹) • (φ w₂).1‖ ≤ 4 * ‖(φ w₁).1 - (φ w₂).1‖ := by
+      have h2 : ‖(t₁⁻¹ - t₂⁻¹) • (φ w₂).val‖ ≤ 4 * ‖(φ w₁).val - (φ w₂).val‖ := by
         rw [norm_smul, norm_eq_of_mem_sphere (φ w₂), mul_one, Real.norm_eq_abs,
           inv_sub_inv ht₁_pos.ne' ht₂_pos.ne', abs_div, abs_of_pos (mul_pos ht₁_pos ht₂_pos)]
-        have hnum : |t₂ - t₁| ≤ ‖(φ w₁).1 - (φ w₂).1‖ := by
+        have hnum : |t₂ - t₁| ≤ ‖(φ w₁).val - (φ w₂).val‖ := by
           dsimp [t₁, t₂]; rw [abs_sub_comm, ← inner_sub_left]
-          simpa [norm_eq_of_mem_sphere u₀] using abs_real_inner_le_norm ((φ w₁).1 - (φ w₂).1) u₀.1
+          simpa [norm_eq_of_mem_sphere u₀] using
+            abs_real_inner_le_norm ((φ w₁).val - (φ w₂).val) u₀.val
         calc |t₂ - t₁| / (t₁ * t₂) ≤ |t₂ - t₁| / (1 / 4) :=
               div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) (by nlinarith)
           _ = 4 * |t₂ - t₁| := by ring
-          _ ≤ 4 * ‖(φ w₁).1 - (φ w₂).1‖ := by linarith
+          _ ≤ 4 * ‖(φ w₁).val - (φ w₂).val‖ := by linarith
       rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm, NNReal.coe_ofNat]
-      change ‖toE w₁ - toE w₂‖ ≤ 6 * ‖(φ w₁).1 - (φ w₂).1‖
+      change ‖toE w₁ - toE w₂‖ ≤ 6 * ‖(φ w₁).val - (φ w₂).val‖
       exact (hsplit ▸ norm_add_le _ _).trans (by linarith)
     calc ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞) = dimH B₀ := hB₀_dim.symm
       _ ≤ dimH (invφ '' S₀) := dimH_mono fun w hw ↦ ⟨φ w, ⟨w, hw, rfl⟩, hinvφ_left w hw⟩
@@ -975,14 +987,14 @@ theorem measure_frontier_polarCone_sphere_eq_zero {E : Type*}
     (hnull : ∀ s : Set (Metric.sphere (0 : E) 1), MeasurableSet s →
       s ⊆ closure (omegaDualCone C) → dimH s = ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞) →
       μ s = 0) :
-    μ {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} = 0 := by
+    μ {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} = 0 := by
   have hmeas :
-      MeasurableSet {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} :=
-    (isClosed_frontier.preimage continuous_subtype_val).measurableSet
-  have hsub : {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} ⊆
+      MeasurableSet {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} :=
+    (isClosed_frontier.preimage continuous_subtypeVal).measurableSet
+  have hsub : {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} ⊆
       closure (omegaDualCone C) := fun u hu ↦ by
     rw [closure_omegaDualCone_eq hsal]
-    have hcl : u.1 ∈ closure (polarCone C : Set E) := frontier_subset_closure hu
+    have hcl : u.val ∈ closure (polarCone C : Set E) := frontier_subset_closure hu
     rwa [(polarCone C).isClosed.closure_eq] at hcl
   exact measure_eq_zero_of_dimH_le_of_subset_closure_omegaDualCone hdim hsal hint hnull
     hmeas hsub (dimH_frontier_polarCone_sphere_le hdim hsal hint)
@@ -1001,7 +1013,7 @@ theorem measure_omegaDualCone_eq_measure_closure {E : Type*}
       μ s = 0) :
     μ (omegaDualCone C) = μ (closure (omegaDualCone C)) := by
   have hdiff_sub : closure (omegaDualCone C) \ omegaDualCone C ⊆
-      {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (polarCone C : Set E)} := fun u ⟨h1, h2⟩ ↦ by
+      {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (polarCone C : Set E)} := fun u ⟨h1, h2⟩ ↦ by
     rw [closure_omegaDualCone_eq hsal] at h1; rw [mem_omegaDualCone] at h2
     exact (polarCone C).isClosed.frontier_eq.symm ▸ ⟨h1, h2⟩
   have hdiff_zero : μ (closure (omegaDualCone C) \ omegaDualCone C) = 0 :=
@@ -1050,10 +1062,10 @@ theorem toSphere_eq_zero_of_dimH_eq_sub_two {E : Type*}
     (hs_dim : dimH s = ((Module.finrank ℝ E - 2 : ℕ) : ℝ≥0∞)) :
     (volume : Measure E).toSphere s = 0 := by
   have hemb : MeasurableEmbedding ((↑) : Metric.sphere (0 : E) 1 → E) :=
-    MeasurableEmbedding.subtype_coe (isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet
+    MeasurableEmbedding.subtypeVal (isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet
   have hlt : dimH (((↑) : Metric.sphere (0 : E) 1 → E) '' s) <
       (((Module.finrank ℝ E - 1 : ℕ) : ℝ≥0) : ℝ≥0∞) := by
-    rw [isometry_subtype_coe.dimH_image, hs_dim, ENNReal.coe_natCast]
+    rw [isometry_subtypeVal.dimH_image, hs_dim, ENNReal.coe_natCast]
     exact_mod_cast (by omega : Module.finrank ℝ E - 2 < Module.finrank ℝ E - 1)
   let vol₀ : Measure E := @volume E measureSpaceOfInnerProductSpace
   have hvol₀_s : vol₀.toSphere s = 0 := by

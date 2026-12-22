@@ -116,7 +116,7 @@ theorem polynomialEvalSpanSingleton_def (a : R) :
       coe_monomialDegreeOne, monomial_pow, one_mul, C_mul_monomial, coeff_monomial, coeff_monomial,
       Finsupp.single_apply, Finsupp.single_apply]
     split_ifs with hkn
-    · subst hkn; exact mul_comm c (a ^ k)
+    · subst hkn; exact mul_comm c (a ^ n)
     · rw [mul_zero]
 
 /-- `reesAlgebra.polynomialEvalSpanSingleton a` is surjective for every `a : R`. -/
@@ -147,7 +147,7 @@ theorem polynomialEvalSpanSingleton_injective {a : R}
 
 /-- For a nonzerodivisor `a : R`, `RingHom.ker (reesAlgebra.polynomialEvalSpanSingleton a) = ⊥`. -/
 theorem ker_polynomialEvalSpanSingleton {a : R} (ha : Function.Injective (a * · : R → R)) :
-    RingHom.ker (polynomialEvalSpanSingleton a) = ⊥ :=
+    RingHom.ker (polynomialEvalSpanSingleton a : R[X] →+* reesAlgebra (Ideal.span {a})) = ⊥ :=
   (RingHom.injective_iff_ker_eq_bot _).mp (polynomialEvalSpanSingleton_injective ha)
 
 /-- Explicit `R`-algebra isomorphism `R[X] ≃ₐ[R] reesAlgebra (Ideal.span {a})` sending `X` to
@@ -296,7 +296,9 @@ theorem koszulLinearForm_mem_linearSyzygyIdeal (a b : R) :
 
 /-- `Ideal.span {koszulLinearForm a b}` is contained in `RingHom.ker (pairEval a b)`. -/
 theorem span_koszulLinearForm_le_ker_pairEval (a b : R) :
-    Ideal.span {koszulLinearForm a b} ≤ RingHom.ker (pairEval a b) :=
+    Ideal.span {koszulLinearForm a b} ≤
+      RingHom.ker
+        (pairEval a b : MvPolynomial (Fin 2) R →+* reesAlgebra (Ideal.span ({a, b} : Set R))) :=
   Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (pairEval_koszulLinearForm a b))
 
 private noncomputable def binomMonomial (i j : ℕ) : Fin 2 →₀ ℕ :=
@@ -437,7 +439,9 @@ theorem ker_pairEval_eq_span_koszulLinearForm {a b : R}
     (hb : Function.Injective
       ((Ideal.Quotient.mk (Ideal.span {a}) b * ·) :
         R ⧸ Ideal.span {a} → R ⧸ Ideal.span {a})) :
-    RingHom.ker (pairEval a b) = Ideal.span {koszulLinearForm a b} := by
+    RingHom.ker
+        (pairEval a b : MvPolynomial (Fin 2) R →+* reesAlgebra (Ideal.span ({a, b} : Set R))) =
+      Ideal.span {koszulLinearForm a b} := by
   refine le_antisymm (fun P hP ↦ ?_) (span_koszulLinearForm_le_ker_pairEval a b)
   rw [← MvPolynomial.sum_homogeneousComponent P]
   refine Ideal.sum_mem _ fun d _ ↦ ?_
@@ -477,10 +481,10 @@ noncomputable def quotientKoszulEquiv {a b : R}
     (Ideal.Quotient.liftₐ (Ideal.span {koszulLinearForm a b}) (pairEval a b)
       (fun _ h ↦ span_koszulLinearForm_le_ker_pairEval a b h))
     ⟨by
-      rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+      rw [injective_iff_map_eq_zero]
       refine fun q hq ↦ Submodule.Quotient.induction_on _ q (fun P hP ↦ ?_) hq
-      rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero,
-        ← ker_pairEval_eq_span_koszulLinearForm ha hb]; exact hP,
+      rw [Submodule.Quotient.mk_eq_zero, ← ker_pairEval_eq_span_koszulLinearForm ha hb]
+      exact hP,
      fun f ↦ by obtain ⟨P, rfl⟩ := pairEval_surjective a b f; exact ⟨Ideal.Quotient.mk _ P, rfl⟩⟩
 
 theorem quotientKoszulEquiv_def {a b : R}
@@ -564,7 +568,8 @@ private lemma killZeroAlgHom_monomial (d : Fin 2 →₀ ℕ) (c : ℤ) :
   · rw [zero_pow hd0, mul_zero, zero_mul]
 
 private lemma killZeroAlgHom_ker_eq_span_X_zero :
-    RingHom.ker killZeroAlgHom = Ideal.span {MvPolynomial.X (0 : Fin 2)} := by
+    RingHom.ker (killZeroAlgHom : MvPolynomial (Fin 2) ℤ →+* MvPolynomial (Fin 2) ℤ) =
+      Ideal.span {MvPolynomial.X (0 : Fin 2)} := by
   refine le_antisymm (fun p hp ↦ ?_) ?_
   · rw [← p.support_sum_monomial_coeff]
     refine Ideal.sum_mem _ fun m _ ↦ ?_
@@ -576,11 +581,12 @@ private lemma killZeroAlgHom_ker_eq_span_X_zero :
         rw [killZeroAlgHom_monomial]
         split_ifs with hd0
         · rfl
-        · rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, MvPolynomial.coeff_monomial,
+        · rw [AddMonoidAlgebra.coeff_zero, zero_apply, MvPolynomial.coeff_monomial,
             eq_comm, ite_eq_right_iff]
           exact fun hdm ↦ False.elim (hd0 (hdm ▸ hm0))
       have hzero : p.coeff m = 0 := by
-        rw [← hp_kill, RingHom.mem_ker.mp hp, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        have hp0 : killZeroAlgHom p = 0 := hp
+        rw [← hp_kill, hp0, AddMonoidAlgebra.coeff_zero, zero_apply]
       rw [hzero, map_zero]; exact zero_mem _
     · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hm0
       have hm_eq : m = Finsupp.single 0 1 + (Finsupp.single 0 k + Finsupp.single 1 (m 1)) := by
@@ -604,13 +610,14 @@ theorem isLinearType_span_X_pair_mvPolynomial :
   refine Submodule.Quotient.induction_on _ q₁ (fun p₁ ↦ ?_) hq
   refine Submodule.Quotient.induction_on _ q₂ (fun p₂ hp ↦ ?_)
   change Ideal.Quotient.mk _ _ = Ideal.Quotient.mk _ _ at hp
-  rw [Ideal.Quotient.eq, ← killZeroAlgHom_ker_eq_span_X_zero, RingHom.mem_ker, map_sub, map_mul,
-    map_mul] at hp
+  rw [Ideal.Quotient.eq, ← killZeroAlgHom_ker_eq_span_X_zero, RingHom.mem_ker, RingHom.coe_coe,
+    map_sub, map_mul, map_mul] at hp
   have hX1 : killZeroAlgHom (MvPolynomial.X 1) = MvPolynomial.X 1 := by simp [killZeroAlgHom]
   rw [hX1, sub_eq_zero] at hp
   have hp_eq := (MvPolynomial.isRegular_X (n := (1 : Fin 2))).left hp
   exact Ideal.Quotient.eq.mpr
-    (killZeroAlgHom_ker_eq_span_X_zero ▸ RingHom.mem_ker.mpr (by rw [map_sub, hp_eq, sub_self]))
+    (killZeroAlgHom_ker_eq_span_X_zero ▸
+      RingHom.mem_ker.mpr (by rw [RingHom.coe_coe, map_sub, hp_eq, sub_self]))
 
 end Ideal
 
@@ -637,7 +644,8 @@ theorem span_range_zmodFourTwoGen :
 /-- In `MvPolynomial Unit (ZMod 4)`, `X () ^ 2` lies in `RingHom.ker (mvPolynomialEval ...)`. -/
 theorem X_sq_mem_ker_zmodFourTwo :
     (MvPolynomial.X () ^ 2 : MvPolynomial Unit (ZMod 4)) ∈
-      RingHom.ker (mvPolynomialEval zmodFourTwoGen zmodFourTwoGen_mem) := by
+      RingHom.ker (mvPolynomialEval zmodFourTwoGen zmodFourTwoGen_mem :
+        MvPolynomial Unit (ZMod 4) →+* reesAlgebra (Ideal.span {(2 : ZMod 4)})) := by
   change mvPolynomialEval zmodFourTwoGen zmodFourTwoGen_mem (MvPolynomial.X () ^ 2) = 0
   rw [mvPolynomialEval_eq_zero_iff_aeval_eq_zero _ _ (MvPolynomial.isHomogeneous_X_pow () 2),
     map_pow, MvPolynomial.aeval_X, zmodFourTwoGen_def]
@@ -788,7 +796,9 @@ theorem veroneseQuadric_def :
 
 /-- `reesAlgebra.veroneseQuadric` lies in `RingHom.ker (mvPolynomialEval veroneseGenerators _)`. -/
 theorem veroneseQuadric_mem_ker :
-    veroneseQuadric ∈ RingHom.ker (mvPolynomialEval veroneseGenerators veroneseGenerators_mem) := by
+    veroneseQuadric ∈
+      RingHom.ker (mvPolynomialEval veroneseGenerators veroneseGenerators_mem :
+        MvPolynomial (Fin 3) (MvPolynomial (Fin 2) ℤ) →+* reesAlgebra veroneseIdeal) := by
   have hhom : veroneseQuadric.IsHomogeneous 2 :=
     ((MvPolynomial.isHomogeneous_X _ (0 : Fin 3)).mul
       (MvPolynomial.isHomogeneous_X _ (2 : Fin 3))).sub
@@ -823,7 +833,7 @@ private lemma linear_degree_one_decomp {S : Type*} [CommRing S] {L : MvPolynomia
       intro heq
       have h1 := congr_arg (fun d : Fin 3 →₀ ℕ ↦ d j) heq
       rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hji] at h1
-      exact False.elim (one_ne_zero h1)
+      exact False.elim (zero_ne_one h1)
     · intro hi₀; exact False.elim (hi₀ (Finset.mem_univ i₀))
   · rw [hL.coeff_eq_zero hm]; symm; refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [MvPolynomial.C_mul_X_eq_monomial, MvPolynomial.coeff_monomial, ite_eq_right_iff]
@@ -857,13 +867,13 @@ private lemma veronese_syzygy_const_zero {f : Fin 3 → MvPolynomial (Fin 2) ℤ
   have hn4 : ¬ d02 ≤ d11 := fun h ↦ by have := h 1; simp [d02, d11] at this
   have hn5 : ¬ d20 ≤ d02 := fun h ↦ by have := h 0; simp [d20, d02] at this
   have hn6 : ¬ d11 ≤ d02 := fun h ↦ by have := h 0; simp [d11, d02] at this
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add, add_apply,
     coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq,
     ite_eq_left le_rfl, ite_eq_right hn1, ite_eq_right hn2, tsub_self] at hc20
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add, add_apply,
     coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq,
     ite_eq_right hn3, ite_eq_left le_rfl, ite_eq_right hn4, tsub_self] at hc11
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add, add_apply,
     coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq, coeff_mul_monomial_one_eq,
     ite_eq_right hn5, ite_eq_right hn6, ite_eq_left le_rfl, tsub_self] at hc02
   change (f 0).coeff 0 + 0 + 0 = 0 at hc20
@@ -903,7 +913,7 @@ theorem veroneseQuadric_notMem_linearSyzygyIdeal :
     rw [veroneseQuadric_def]; simp only [ε, map_sub, map_mul, map_pow, MvPolynomial.map_X]
   rw [heps] at hzero
   have hcoeff := congr_arg (fun p : MvPolynomial (Fin 3) ℤ ↦ p.coeff d02) hzero
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply] at hcoeff
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply] at hcoeff
   have h1 : (MvPolynomial.X 0 * MvPolynomial.X 2 : MvPolynomial (Fin 3) ℤ).coeff d02 = 1 := by
     rw [MvPolynomial.X, MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul,
       MvPolynomial.coeff_monomial, ite_eq_left rfl]

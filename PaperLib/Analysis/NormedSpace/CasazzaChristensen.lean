@@ -70,6 +70,11 @@ perturbation theorem of Hilding (1947) and Casazza–Christensen (1997) over `RC
   `ContinuousLinearEquiv.le_norm_comp_ofNormSubLe_symm_opNorm`
 - `ContinuousLinearMap.exists_euclideanFinTwo_casazzaChristensen_sharp`,
   `ContinuousLinearMap.not_isUnit_zero_euclideanFinTwo_at_alpha_one`
+
+## References
+
+* Abdelilah Karara, Mohamed Rossafi, *K-bi-g-frames in Hilbert spaces*, arXiv:2403.05560 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open scoped NNReal
@@ -596,16 +601,16 @@ noncomputable def ofNormSubLe (S : E ≃L[𝕜] F) (M : E →L[𝕜] F) {α β :
     rwa [norm_sub_rev]
   let eA : F ≃L[𝕜] F :=
     (M.comp (S.symm : F →L[𝕜] E)).toLinearMap.continuousLinearEquivOfNearId hα hβ₀ hβ₁ hA
-  equivOfInverse M ((S.symm : F →L[𝕜] E).comp (eA.symm : F →L[𝕜] F))
-    (fun x ↦ by
+  ofContinuousLinearMap M ((S.symm : F →L[𝕜] E).comp (eA.symm : F →L[𝕜] F))
+    (ContinuousLinearMap.ext fun y ↦ by
+      change (M.comp (S.symm : F →L[𝕜] E)) (eA.symm y) = y
+      exact eA.apply_symm_apply y)
+    (ContinuousLinearMap.ext fun x ↦ by
       have hx : eA (S x) = M x := by
         change M (S.symm (S x)) = M x
         rw [S.symm_apply_apply]
       simp only [ContinuousLinearMap.comp_apply, coe_coe, ← hx, eA.symm_apply_apply,
-        S.symm_apply_apply])
-    (fun y ↦ by
-      change (M.comp (S.symm : F →L[𝕜] E)) (eA.symm y) = y
-      exact eA.apply_symm_apply y)
+        S.symm_apply_apply, ContinuousLinearMap.id_apply])
 
 /-- Definitional unfolding of `ContinuousLinearEquiv.ofNormSubLe`. -/
 theorem ofNormSubLe_def (S : E ≃L[𝕜] F) (M : E →L[𝕜] F) {α β : ℝ}
@@ -620,14 +625,14 @@ theorem ofNormSubLe_def (S : E ≃L[𝕜] F) (M : E →L[𝕜] F) {α β : ℝ}
             simp only [sub_apply, coe_coe, apply_symm_apply] at h
             change ‖M (S.symm y) - y‖ ≤ α * ‖y‖ + β * ‖M (S.symm y)‖
             rwa [norm_sub_rev])
-      equivOfInverse M ((S.symm : F →L[𝕜] E).comp (eA.symm : F →L[𝕜] F))
-        (fun x ↦ by
+      ofContinuousLinearMap M ((S.symm : F →L[𝕜] E).comp (eA.symm : F →L[𝕜] F))
+        (ContinuousLinearMap.ext fun y ↦ by
+          change (M.comp (S.symm : F →L[𝕜] E)) (eA.symm y) = y
+          exact eA.apply_symm_apply y)
+        (ContinuousLinearMap.ext fun x ↦ by
           have hx : eA (S x) = M x := by change M (S.symm (S x)) = M x; rw [S.symm_apply_apply]
           simp only [ContinuousLinearMap.comp_apply, coe_coe, ← hx, eA.symm_apply_apply,
-            S.symm_apply_apply])
-        (fun y ↦ by
-          change (M.comp (S.symm : F →L[𝕜] E)) (eA.symm y) = y
-          exact eA.apply_symm_apply y) :=
+            S.symm_apply_apply, ContinuousLinearMap.id_apply]) :=
   rfl
 
 @[simp, grind =]
@@ -752,23 +757,27 @@ private lemma diagCLMFinTwo_apply_one (d₀ d₁ : ℝ) (z : EuclideanSpace 𝕜
 
 private noncomputable def diagEquivFinTwo {d₀ d₁ : ℝ} (hd₀ : d₀ ≠ 0) (hd₁ : d₁ ≠ 0) :
     EuclideanSpace 𝕜 (Fin 2) ≃L[𝕜] EuclideanSpace 𝕜 (Fin 2) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (diagCLMFinTwo (𝕜 := 𝕜) d₀ d₁)
     (diagCLMFinTwo (𝕜 := 𝕜) d₀⁻¹ d₁⁻¹)
-    (fun z ↦ by
+    (ContinuousLinearMap.ext fun z ↦ by
       ext i
       fin_cases i
-      · simp only [Fin.zero_eta, diagCLMFinTwo_apply_zero, ← mul_assoc, ← RCLike.ofReal_mul,
-          inv_mul_cancel₀ hd₀, RCLike.ofReal_one, one_mul]
-      · simp only [Fin.mk_one, diagCLMFinTwo_apply_one, ← mul_assoc, ← RCLike.ofReal_mul,
-          inv_mul_cancel₀ hd₁, RCLike.ofReal_one, one_mul])
-    (fun z ↦ by
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, Fin.zero_eta,
+          diagCLMFinTwo_apply_zero, ← mul_assoc, ← RCLike.ofReal_mul, mul_inv_cancel₀ hd₀,
+          RCLike.ofReal_one, one_mul]
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, Fin.mk_one,
+          diagCLMFinTwo_apply_one, ← mul_assoc, ← RCLike.ofReal_mul, mul_inv_cancel₀ hd₁,
+          RCLike.ofReal_one, one_mul])
+    (ContinuousLinearMap.ext fun z ↦ by
       ext i
       fin_cases i
-      · simp only [Fin.zero_eta, diagCLMFinTwo_apply_zero, ← mul_assoc, ← RCLike.ofReal_mul,
-          mul_inv_cancel₀ hd₀, RCLike.ofReal_one, one_mul]
-      · simp only [Fin.mk_one, diagCLMFinTwo_apply_one, ← mul_assoc, ← RCLike.ofReal_mul,
-          mul_inv_cancel₀ hd₁, RCLike.ofReal_one, one_mul])
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, Fin.zero_eta,
+          diagCLMFinTwo_apply_zero, ← mul_assoc, ← RCLike.ofReal_mul, inv_mul_cancel₀ hd₀,
+          RCLike.ofReal_one, one_mul]
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, Fin.mk_one,
+          diagCLMFinTwo_apply_one, ← mul_assoc, ← RCLike.ofReal_mul, inv_mul_cancel₀ hd₁,
+          RCLike.ofReal_one, one_mul])
 
 private lemma toCLM_diagEquivFinTwo {d₀ d₁ : ℝ} (hd₀ : d₀ ≠ 0) (hd₁ : d₁ ≠ 0) :
     (diagEquivFinTwo (𝕜 := 𝕜) hd₀ hd₁ : EuclideanSpace 𝕜 (Fin 2) →L[𝕜] _) =

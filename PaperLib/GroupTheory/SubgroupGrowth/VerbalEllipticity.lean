@@ -50,6 +50,11 @@ abelian groups and `FreeGroup ℕ`.
 * `Group.segalVerballyElliptic`, `Group.hasFiniteVerbalWidth_of_isVirtuallyPolycyclic`,
   `Group.exists_finiteIndex_pow_width_le_subgroup`: consequences of Segal–Stroud verbal
   ellipticity.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,8 +132,8 @@ theorem hasVerbalWidth_iff_exists_fin {G : Type*} [Group G] {n : ℕ} {w : FreeG
     let pad : List ((Fin n → G) × Bool) := List.replicate (N - L.length) (fun _ ↦ 1, true)
     let L' : List ((Fin n → G) × Bool) := L ++ pad
     have hlen' : L'.length = N := by simp [L', pad]; omega
-    let g : Fin N → Fin n → G := fun i ↦ (L'[i.1]'(by omega)).1
-    let ε : Fin N → Bool := fun i ↦ (L'[i.1]'(by omega)).2
+    let g : Fin N → Fin n → G := fun i ↦ (L'[i.val]'(by omega)).1
+    let ε : Fin N → Bool := fun i ↦ (L'[i.val]'(by omega)).2
     have hpad_prod : (pad.map fun p ↦
         if p.2 then FreeGroup.evalWord w p.1 else (FreeGroup.evalWord w p.1)⁻¹).prod = 1 := by
       simp [pad, evalWord_one_assign]
@@ -258,7 +263,7 @@ private lemma finite_of_isCyclic_of_periodic {Q : Type*} [Group Q] [IsCyclic Q]
     (htor : ∀ q : Q, IsOfFinOrder q) : Finite Q := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Q)
   have hpos : 0 < orderOf g := (htor g).orderOf_pos
-  let f : Fin (orderOf g) → Q := fun k ↦ g ^ k.1
+  let f : Fin (orderOf g) → Q := fun k ↦ g ^ k.val
   have hf : Function.Surjective f := fun q ↦ by
     obtain ⟨m, rfl⟩ := hg q
     have hrem_nonneg : 0 ≤ m % (orderOf g : ℤ) :=
@@ -288,7 +293,7 @@ theorem finite_of_isPolycyclic_of_periodic (G : Type*) [Group G] [IsPolycyclic G
       have hfinK : Finite ↥K := Finite.of_equiv ↥(S i.castSucc) eK.symm.toEquiv
       have htorQ : ∀ q : ↥(S i.succ) ⧸ K, IsOfFinOrder q := fun q ↦ by
         obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-        have hx : IsOfFinOrder x := Submonoid.isOfFinOrder_coe.mp (htor x.1)
+        have hx : IsOfFinOrder x := Submonoid.isOfFinOrder_coe.mp (htor x.val)
         exact (QuotientGroup.mk' K).isOfFinOrder hx
       have hfinQ : Finite (↥(S i.succ) ⧸ K) := finite_of_isCyclic_of_periodic htorQ
       exact Finite.of_equiv ((↥(S i.succ) ⧸ K) × ↥K)
@@ -304,7 +309,7 @@ theorem finite_of_isVirtuallyPolycyclic_of_periodic (G : Type*) [Group G]
   have : H.FiniteIndex := hH_fi
   have : IsPolycyclic H := hH_poly
   have hfinH : Finite H := finite_of_isPolycyclic_of_periodic H fun h ↦
-    Submonoid.isOfFinOrder_coe.mp (htor h.1)
+    Submonoid.isOfFinOrder_coe.mp (htor h.val)
   have : Finite (G ⧸ H) := Subgroup.finite_quotient_of_finiteIndex
   exact Finite.of_equiv ((G ⧸ H) × H) Subgroup.groupEquivQuotientProdSubgroup.symm
 
@@ -400,7 +405,7 @@ private lemma not_hasVerbalWidth_commutatorWord_freeGroup_nat (N : ℕ) :
     ¬ HasVerbalWidth (FreeGroup ℕ) FreeGroup.commutatorWord N := by
   intro hN
   let g := N + 1
-  let encode : Fin g × Bool → ℕ := fun p ↦ 2 * p.1.1 + cond p.2 1 0
+  let encode : Fin g × Bool → ℕ := fun p ↦ 2 * p.1.val + cond p.2 1 0
   let ι : FreeGroup (Fin g × Bool) →* FreeGroup ℕ := FreeGroup.lift (FreeGroup.of ∘ encode)
   let π : FreeGroup ℕ →* FreeGroup (Fin g × Bool) := FreeGroup.lift fun k ↦
     if hk : k < 2 * g then FreeGroup.of (⟨k / 2, by omega⟩, decide (k % 2 = 1)) else 1

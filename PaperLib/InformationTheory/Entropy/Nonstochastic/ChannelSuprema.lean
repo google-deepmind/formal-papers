@@ -75,6 +75,11 @@ maximal leakage:
   `PaperLib.InformationTheory.sup_uncertainChannel_maximalGuessingLeakage_eq`,
   `PaperLib.InformationTheory.channel_suprema_comparisonBase`,
   `PaperLib.InformationTheory.channel_suprema_comparison`.
+
+## References
+
+* Ni Ding, Farhad Farokhi, *Measuring Information Leakage in Non-stochastic Brute-Force
+  Guessing*, arXiv:2107.01113 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,8 +448,8 @@ theorem stochasticMaximalLeakageBase_quantizePMF_mul_le {α β : Type*}
     stochasticMaximalLeakageBase b (quantizePMF ((m : ℝ) * δ) P val) ≤
       stochasticMaximalLeakageBase b (quantizePMF δ P val) := by
   let ψ : quantizedSupport δ val → quantizedSupport ((m : ℝ) * δ) val := fun z ↦
-    ⟨uniformQuantizer ((m : ℝ) * δ) z.1, by
-      rcases (mem_quantizedSupport δ val z.1).mp z.2 with ⟨y, hy⟩
+    ⟨uniformQuantizer ((m : ℝ) * δ) z.val, by
+      rcases (mem_quantizedSupport δ val z.val).mp z.property with ⟨y, hy⟩
       have heq : uniformQuantizer ((m : ℝ) * δ) (uniformQuantizer δ (val y)) =
           uniformQuantizer ((m : ℝ) * δ) (val y) :=
         congrFun (uniformQuantizer_mul_nat_eq_comp m δ) (val y)

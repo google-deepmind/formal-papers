@@ -1,8 +1,9 @@
 module
 
 public import PaperLib.Analysis.StokesOseenExterior.Stokeslet.Operators
+public import PaperLib.Geometry.Sphere.CapVolume
 
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import PaperLib.Geometry.Sphere.BallVolumeRatio
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.NormPow
 
@@ -19,8 +20,9 @@ dilation shift and far-field blow-up for $d = 2$.
 ## Main declarations
 
 * `TauCeti.PDE.unitSphereArea`, `TauCeti.PDE.stokesletVel`, `TauCeti.PDE.planarStokesletVel`,
-  `TauCeti.PDE.stokesletPress`: unit-sphere surface area $\sigma_d = d \omega_d$, fundamental
-  Stokeslet velocity fields in dimensions $d \ge 3$ and $d = 2$, and the dipole pressure field.
+  `TauCeti.PDE.stokesletPress`: unit-sphere surface area $\sigma_d = d \omega_d$ (factored onto
+  `Metric.unitSphereArea`), fundamental Stokeslet velocity fields in dimensions $d \ge 3$ and
+  $d = 2$, and the dipole pressure field.
 * `TauCeti.PDE.isHomogeneousStokesOn_stokeslet`, `TauCeti.PDE.norm_stokesletVel_bounds`,
   `TauCeti.PDE.tendsto_stokesletVel_cocompact`, `TauCeti.PDE.tendsto_stokesletPress_cocompact`,
   `TauCeti.PDE.isHomogeneousStokesOn_planarStokesletVel`,
@@ -28,23 +30,22 @@ dilation shift and far-field blow-up for $d = 2$.
   `TauCeti.PDE.tendsto_norm_planarStokesletVel_cocompact_atTop`: classical PDE satisfaction,
   scaling, sharp norm bounds, decay for $d \ge 3$, and logarithmic shift and blow-up for $d = 2$.
 
-## Source correspondence
+## References
 
-* `\label{sec:soe-stokeslet}` — module overview and conventions.
-* `\label{def:soe-stokeslet}` — `TauCeti.PDE.unitSphereArea`, `TauCeti.PDE.stokesletVel`,
-  `TauCeti.PDE.planarStokesletVel`, `TauCeti.PDE.stokesletPress`.
-* `\label{thm:soe-stokeslet-properties}` — `TauCeti.PDE.unitSphereArea_pos`,
-  `TauCeti.PDE.unitSphereArea_two`, `TauCeti.PDE.unitSphereArea_three`,
-  `TauCeti.PDE.contDiffOn_stokesletVel`, `TauCeti.PDE.contDiffOn_stokesletPress`,
-  `TauCeti.PDE.isHomogeneousStokesOn_stokeslet`, `TauCeti.PDE.stokesletVel_three`,
-  `TauCeti.PDE.stokesletPress_three`, `TauCeti.PDE.stokesletVel_smul_right`,
-  `TauCeti.PDE.stokesletPress_smul_right`, `TauCeti.PDE.inner_stokesletVel_pos`,
-  `TauCeti.PDE.norm_stokesletVel_le`, `TauCeti.PDE.le_norm_stokesletVel`,
-  `TauCeti.PDE.norm_stokesletVel_bounds`, `TauCeti.PDE.tendsto_stokesletVel_cocompact`,
-  `TauCeti.PDE.tendsto_stokesletPress_cocompact`, `TauCeti.PDE.contDiffOn_planarStokesletVel`,
-  `TauCeti.PDE.isHomogeneousStokesOn_planarStokesletVel`,
-  `TauCeti.PDE.planarStokesletVel_smul_right`,
-  `TauCeti.PDE.tendsto_norm_planarStokesletVel_cocompact_atTop`.
+* J. Leray, *Sur le mouvement d'un liquide visqueux emplissant l'espace*, Acta Math. **63** (1934),
+  193–248, DOI `10.1007/bf02547354`.
+* I.-D. Chang and R. Finn, *On the solutions of a class of equations occurring in continuum
+  mechanics, with application to the Stokes paradox*, Arch. Ration. Mech. Anal. **7** (1961),
+  388–401, DOI `10.1007/bf00250771`.
+* G. P. Galdi and C. G. Simader, *Existence, uniqueness and $L^q$-estimates for the Stokes problem
+  in an exterior domain*, Arch. Ration. Mech. Anal. **112** (1990), 291–318,
+  DOI `10.1007/bf02384076`.
+* G. K. Batchelor, *An Introduction to Fluid Dynamics*, Cambridge University Press, 2000,
+  DOI `10.1017/cbo9780511800955`.
+* G. P. Galdi, *An Introduction to the Mathematical Theory of the Navier-Stokes Equations*,
+  Springer, 2011, DOI `10.1007/978-0-387-09620-9`.
+* J. Thomas Beale, Svetlana Tlupova, *High order regularization of nearly singular surface
+  integrals*, arXiv:2510.13639 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,38 +62,35 @@ open scoped ContDiff Gradient RealInnerProductSpace
 section Stokeslet
 
 /-- Surface area $\sigma_d = d \omega_d$ of the Euclidean unit sphere $S^{d - 1} \subset
-\mathbb{R}^d$, where $\omega_d = \mathrm{vol}(B_1(0) \subset \mathbb{R}^d)$. -/
-def unitSphereArea (d : ℕ) : ℝ :=
-  (d : ℝ) * volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1)
+\mathbb{R}^d$, where $\omega_d = \mathrm{vol}(B_1(0) \subset \mathbb{R}^d)$, factored onto
+`Metric.unitSphereArea`. -/
+@[expose] def unitSphereArea (d : ℕ) : ℝ :=
+  Metric.unitSphereArea d
 
 /-- Definitional unfolding of the Euclidean unit-sphere surface area `unitSphereArea`. -/
 theorem unitSphereArea_def (d : ℕ) :
     unitSphereArea d = (d : ℝ) * volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
-  rw [unitSphereArea]
+  rw [unitSphereArea, Metric.unitSphereArea_def, Metric.volume_real_unitBall_euclideanSpace]
 
 /-- In dimension zero, `unitSphereArea 0 = 0`. -/
-@[simp, grind =] theorem unitSphereArea_zero : unitSphereArea 0 = 0 := by simp [unitSphereArea_def]
+@[simp, grind =] theorem unitSphereArea_zero : unitSphereArea 0 = 0 :=
+  Metric.unitSphereArea_zero
 
 /-- For every integer $d \ge 1$, the unit-sphere surface area $\sigma_d$ is strictly positive. -/
 theorem unitSphereArea_pos {d : ℕ} (hd : 1 ≤ d) : 0 < unitSphereArea d :=
-  mul_pos (by exact_mod_cast hd)
-    (ENNReal.toReal_pos (measure_ball_pos volume _ zero_lt_one).ne' measure_ball_ne_top)
+  Metric.unitSphereArea_pos hd
 
 /-- For every natural number $d$, the unit-sphere surface area $\sigma_d$ is nonnegative. -/
 theorem unitSphereArea_nonneg (d : ℕ) : 0 ≤ unitSphereArea d :=
-  d.eq_zero_or_pos.elim (fun h ↦ by simp [h]) fun hd ↦ (unitSphereArea_pos hd).le
+  Metric.unitSphereArea_nonneg d
 
 /-- In two dimensions, $\sigma_2 = 2 \pi$. -/
-@[simp, grind =] theorem unitSphereArea_two : unitSphereArea 2 = 2 * Real.pi := by
-  rw [unitSphereArea_def, Measure.real_def, EuclideanSpace.volume_ball_fin_two]
-  simp only [one_pow, ENNReal.ofReal_one, one_mul]
-  rw [ENNReal.toReal_ofReal Real.pi_nonneg]; ring
+@[simp, grind =] theorem unitSphereArea_two : unitSphereArea 2 = 2 * Real.pi :=
+  Metric.unitSphereArea_two
 
 /-- In three dimensions, $\sigma_3 = 4 \pi$. -/
-@[simp, grind =] theorem unitSphereArea_three : unitSphereArea 3 = 4 * Real.pi := by
-  rw [unitSphereArea_def, Measure.real_def, EuclideanSpace.volume_ball_fin_three]
-  simp only [one_pow, ENNReal.ofReal_one, one_mul]
-  rw [ENNReal.toReal_ofReal (by positivity)]; ring
+@[simp, grind =] theorem unitSphereArea_three : unitSphereArea 3 = 4 * Real.pi :=
+  Metric.unitSphereArea_three
 
 /-- Fundamental $d$-dimensional Stokeslet velocity field
 $\mathcal{U}^{\mathrm{St}}_{d, \nu}(F)(x) = \frac{1}{2(d - 2)\sigma_d \nu}
@@ -220,9 +218,8 @@ private lemma laplacian_dipole_smul_id {E : Type*} [NormedAddCommGroup E] [Inner
         funext fun y ↦ by simp [g, mul_comm, real_inner_comm],
       TauCeti.laplacian_inner_mul_norm_rpow_of_ne F p hx]
     simp [p]
-  have hΔid : Δ (fun y : E ↦ y) x = 0 := by
-    rw [TauCeti.laplacian_eq_traceL, show fderiv ℝ (fun y : E ↦ y) = fun _ ↦ .id ℝ E from
-      funext fun _ ↦ fderiv_fun_id, fderiv_fun_const, Pi.zero_apply, map_zero]
+  have hΔid : Δ (fun y : E ↦ y) x = 0 :=
+    congrFun (ContinuousLinearMap.id ℝ E).laplacian x
   simpa [g, hΔg, hΔid, fderiv_fun_id] using
     hg_cd.laplacian_fun_smul (g := fun y : E ↦ y) contDiffAt_id
 

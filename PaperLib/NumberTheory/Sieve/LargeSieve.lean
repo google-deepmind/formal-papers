@@ -29,7 +29,7 @@ The proof is completely self-contained:
 3. Taking product weights on `ℤ^n`, applying Bernoulli's inequality, finite matrix duality, and
    translation invariance yields the multidimensional analytic large sieve on boxes `(a, a + L]^n`
    whenever `L ≥ 16 * n ^ 2 * Q ^ 2`.
-4. Specializing to the `Q⁻²`-separated prime frequency set `⋃_{p ∈ P} ({0, ..., p - 1}^n \ {0})/p`
+4. Specializing to the `Q⁻²`-separated prime frequency set `⋃_{p ∈ P} ({0,..., p - 1}^n \ {0})/p`
    and applying finite Plancherel plus Cauchy–Schwarz on `(ZMod p)^n` gives the arithmetic prime
    large sieve bound `PaperLib.prime_large_sieve_box`.
 
@@ -39,8 +39,8 @@ The proof is completely self-contained:
   boxes `(a, a + L]^n`.
 
 *
-  (`\label{sec:nt-large-sieve}`):
-  * `\label{thm:nt-prime-large-sieve-box}`: `PaperLib.prime_large_sieve_box`.
+:
+  * `PaperLib.prime_large_sieve_box`.
 
 ## References
 
@@ -150,21 +150,21 @@ private lemma summable_fejerCoeff {δ : ℝ} (hδ : 0 < δ) : Summable (fejerCoe
 
 private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1 / 2) (m : ℤ) :
-    fourierCoeff (triangleCircleCont hδ0 hδ1) m = (fejerCoeff δ m : ℂ) := by
-  change fourierCoeff (triangleCircle δ) m = _
-  rw [triangleCircle, fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
+    AddCircle.fourierCoeff (triangleCircleCont hδ0 hδ1) m = (fejerCoeff δ m : ℂ) := by
+  change AddCircle.fourierCoeff (triangleCircle δ) m = _
+  rw [triangleCircle, AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
   have h1 : (-1 / 2 : ℝ) + 1 = 1 / 2 := by norm_num
   rw [h1]
   have hsub : (1 / 2 : ℝ) - (-1 / 2 : ℝ) = 1 := by norm_num
   rw [hsub, one_div_one, one_smul]
   have hcont : Continuous (fun x : ℝ ↦
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ)) := by
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ)) := by
     have h1' : Continuous (fun x : ℝ ↦ (triangleFun δ x : ℂ)) := by
       unfold triangleFun; fun_prop
-    exact ((fourier (T := (1 : ℝ)) (-m)).continuous.comp
+    exact ((AddCircle.fourier (T := (1 : ℝ)) (-m)).continuous.comp
       (QuotientAddGroup.continuous_mk)).smul h1'
   have hint : ∀ a b : ℝ, IntervalIntegrable (fun x : ℝ ↦
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ))
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ))
       MeasureTheory.volume a b := fun a b ↦ hcont.intervalIntegrable a b
   have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
     (hint (-1 / 2) (-δ)) (hint (-δ) (1 / 2))
@@ -172,7 +172,8 @@ private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
   have hsplit3 := intervalIntegral.integral_add_adjacent_intervals (hint 0 δ) (hint δ (1 / 2))
   rw [← hsplit1, ← hsplit2, ← hsplit3]
   have hzero1 : ∫ x in (-1 / 2 : ℝ)..(-δ),
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) = 0 := by
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) •
+        (triangleFun δ x : ℂ) = 0 := by
     rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℂ)) (fun x hx ↦ ?_),
       intervalIntegral.integral_zero]
     rw [Set.uIcc_of_le (by linarith)] at hx
@@ -180,7 +181,8 @@ private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
       rw [abs_of_nonpos (by linarith [hx.2])]; linarith [hx.2]
     simp [triangleFun_eq_zero_of_le hδ0 this]
   have hzero2 : ∫ x in δ..(1 / 2 : ℝ),
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) = 0 := by
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) •
+        (triangleFun δ x : ℂ) = 0 := by
     rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℂ)) (fun x hx ↦ ?_),
       intervalIntegral.integral_zero]
     rw [Set.uIcc_of_le (by linarith)] at hx
@@ -189,12 +191,12 @@ private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
     simp [triangleFun_eq_zero_of_le hδ0 this]
   rw [hzero1, hzero2, zero_add, add_zero]
   have hneg_int : ∫ x in (-δ)..(0 : ℝ),
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) =
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) =
       ∫ x in (0 : ℝ)..δ,
         Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ)) * ((1 - x / δ : ℝ) : ℂ) := by
     have hcomp := intervalIntegral.integral_comp_neg (a := (0 : ℝ)) (b := δ)
       (f := fun x : ℝ ↦
-        (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ))
+        (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ))
     simp only [neg_zero] at hcomp
     rw [← hcomp]
     apply intervalIntegral.integral_congr
@@ -204,13 +206,13 @@ private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
       rw [triangleFun_of_le hδ0 (by rw [abs_neg, abs_of_nonneg hx.1]; exact hx.2),
         abs_neg, abs_of_nonneg hx.1]
     dsimp only
-    rw [htri, smul_eq_mul, fourier_coe_apply]
+    rw [htri, smul_eq_mul, AddCircle.fourier_coe_apply]
     have harg : 2 * (Real.pi : ℂ) * Complex.I * ((-m : ℤ) : ℂ) * ((-x : ℝ) : ℂ) / ((1 : ℝ) : ℂ) =
         2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ) := by
       push_cast; ring
     rw [harg]
   have hpos_int : ∫ x in (0 : ℝ)..δ,
-      (fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) =
+      (AddCircle.fourier (T := (1 : ℝ)) (-m) (x : AddCircle (1 : ℝ))) • (triangleFun δ x : ℂ) =
       ∫ x in (0 : ℝ)..δ,
         Complex.exp (-(2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ))) * ((1 - x / δ : ℝ) : ℂ) := by
     apply intervalIntegral.integral_congr
@@ -219,7 +221,7 @@ private lemma fourierCoeff_triangleCircle {δ : ℝ} (hδ0 : 0 < δ)
     have htri : triangleFun δ x = 1 - x / δ := by
       rw [triangleFun_of_le hδ0 (by rw [abs_of_nonneg hx.1]; exact hx.2), abs_of_nonneg hx.1]
     dsimp only
-    rw [htri, smul_eq_mul, fourier_coe_apply]
+    rw [htri, smul_eq_mul, AddCircle.fourier_coe_apply]
     have harg : 2 * (Real.pi : ℂ) * Complex.I * ((-m : ℤ) : ℂ) * (x : ℂ) / ((1 : ℝ) : ℂ) =
         -(2 * Real.pi * Complex.I * (m : ℂ) * (x : ℂ)) := by
       push_cast; ring
@@ -346,13 +348,13 @@ private lemma eUnit_int (k : ℤ) : eUnit (k : ℝ) = 1 := by
 private lemma hasSum_fejerCoeff_eUnit {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1 / 2) (t : ℝ) :
     HasSum (fun m : ℤ ↦ (fejerCoeff δ m : ℂ) * eUnit ((m : ℝ) * t))
       (triangleCircle δ (t : AddCircle (1 : ℝ))) := by
-  have hsum_fc : Summable (fourierCoeff (triangleCircleCont hδ0 hδ1)) := by
+  have hsum_fc : Summable (AddCircle.fourierCoeff (triangleCircleCont hδ0 hδ1)) := by
     have h1 : Summable (fun m : ℤ ↦ (fejerCoeff δ m : ℂ)) :=
       (Complex.ofRealCLM.summable (summable_fejerCoeff hδ0))
     refine h1.congr fun m ↦ (fourierCoeff_triangleCircle hδ0 hδ1 m).symm
-  have hpt := has_pointwise_sum_fourier_series_of_summable hsum_fc (t : AddCircle (1 : ℝ))
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_fc (t : AddCircle (1 : ℝ))
   refine hpt.congr_fun fun m ↦ ?_
-  rw [fourierCoeff_triangleCircle hδ0 hδ1 m, smul_eq_mul, fourier_coe_apply]
+  rw [fourierCoeff_triangleCircle hδ0 hδ1 m, smul_eq_mul, AddCircle.fourier_coe_apply]
   unfold eUnit
   have harg : 2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (t : ℂ) / ((1 : ℝ) : ℂ) =
       2 * (Real.pi : ℂ) * Complex.I * (((m : ℝ) * t : ℝ) : ℂ) := by
@@ -372,7 +374,7 @@ private lemma triangleCircle_eq_zero_of_dist {δ t : ℝ} (hδ0 : 0 < δ)
   unfold triangleCircle
   let u : ℝ := AddCircle.equivIoc (1 : ℝ) (-1 / 2) (t : AddCircle (1 : ℝ))
   have hu_mem : u ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) :=
-    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) (t : AddCircle (1 : ℝ))).2
+    (AddCircle.equivIoc (1 : ℝ) (-1 / 2) (t : AddCircle (1 : ℝ))).property
   have hu_coe : (u : AddCircle (1 : ℝ)) = (t : AddCircle (1 : ℝ)) :=
     AddCircle.coe_equivIoc (p := (1 : ℝ)) (a := -1 / 2)
   have hsub : (t - u : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := by
@@ -913,7 +915,7 @@ private lemma large_sieve_box {n L Q : ℕ} (hn : 1 ≤ n) (hQ : 2 ≤ Q)
       calc (1 + 1 / (n : ℝ)) ^ n ≤ (Real.exp (1 / (n : ℝ))) ^ n := by
             refine pow_le_pow_left₀ (by positivity) ?_ n
             linarith [Real.add_one_le_exp (1 / (n : ℝ))]
-        _ = Real.exp ((n : ℝ) * (1 / (n : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((n : ℝ) * (1 / (n : ℝ))) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by
             have hnR : (n : ℝ) ≠ 0 := by positivity
             rw [mul_one_div_cancel hnR]
@@ -1025,7 +1027,7 @@ private lemma geom_sum_eUnit_zmod {p : ℕ} (hp : p.Prime) (d : ℤ) :
       exact hd ((ZMod.intCast_zmod_eq_zero_iff_dvd d p).mpr ⟨k, hd_eq⟩)
     have hzp : z ^ p = 1 := by
       unfold z eUnit
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have harg : (p : ℂ) * (2 * ↑Real.pi * Complex.I * (((d : ℝ) / (p : ℝ) : ℝ) : ℂ)) =
           (d : ℂ) * (2 * Real.pi * Complex.I) := by
         have hpC : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne_zero
@@ -1036,7 +1038,7 @@ private lemma geom_sum_eUnit_zmod {p : ℕ} (hp : p.Prime) (d : ℤ) :
       rw [Fin.sum_univ_eq_sum_range (fun t : ℕ ↦ eUnit ((d : ℝ) * (t : ℝ) / (p : ℝ)))]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
       unfold z eUnit
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       push_cast; ring
     rw [hsum, geom_sum_eq hz_ne, hzp, sub_self, zero_div]
@@ -1277,7 +1279,7 @@ theorem prime_large_sieve_box {n L Q : ℕ} (hn : 1 ≤ n) (hQ : 2 ≤ Q)
       exact_mod_cast this
     have hdvd : p₁ ∣ (h₁ j : ℕ) * p₂ := ⟨(h₂ j : ℕ), by linarith⟩
     rcases (hP_prime p₁ hp₁).dvd_mul.mp hdvd with h1 | h2
-    · have hlt : (h₁ j : ℕ) < p₁ := (h₁ j).2
+    · have hlt : (h₁ j : ℕ) < p₁ := (h₁ j).isLt
       have hle : p₁ ≤ (h₁ j : ℕ) := Nat.le_of_dvd (Nat.pos_of_ne_zero hj) h1
       omega
     · exact hne ((Nat.prime_dvd_prime_iff_eq (hP_prime p₁ hp₁) (hP_prime p₂ hp₂)).mp h2)
@@ -1306,8 +1308,8 @@ theorem prime_large_sieve_box {n L Q : ℕ} (hn : 1 ≤ n) (hQ : 2 ≤ Q)
       have hdiv : ((h₂ j : ℕ) : ℤ) * (p₁ : ℤ) - ((h₁ j : ℕ) : ℤ) * (p₂ : ℤ) =
           k * ((p₁ : ℤ) * (p₂ : ℤ)) := by
         unfold num at h0; linarith
-      have hlt1 : ((h₁ j : ℕ) : ℤ) < (p₁ : ℤ) := by exact_mod_cast (h₁ j).2
-      have hlt2 : ((h₂ j : ℕ) : ℤ) < (p₂ : ℤ) := by exact_mod_cast (h₂ j).2
+      have hlt1 : ((h₁ j : ℕ) : ℤ) < (p₁ : ℤ) := by exact_mod_cast (h₁ j).isLt
+      have hlt2 : ((h₂ j : ℕ) : ℤ) < (p₂ : ℤ) := by exact_mod_cast (h₂ j).isLt
       have hnn1 : (0 : ℤ) ≤ ((h₁ j : ℕ) : ℤ) := Nat.cast_nonneg _
       have hnn2 : (0 : ℤ) ≤ ((h₂ j : ℕ) : ℤ) := Nat.cast_nonneg _
       have hp1Z : (0 : ℤ) < (p₁ : ℤ) := by exact_mod_cast (hP_prime p₁ hp₁).pos

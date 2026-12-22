@@ -49,6 +49,11 @@ proved under standard Lean axioms.
   `FreeFermion.dualCurrentOp_comm_dualCurrentOp`,
   `FreeFermion.dualCurrentOp_comm_of_add_ne_zero`: boson-fermion and Heisenberg commutation
   relations.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,7 +457,7 @@ private theorem mem_support_map_exists {f : Module.End R (FockSpace R)} {v : Foc
       ∑ S ∈ v.support, (f (v S • fockBasis S)) T := by simp
   rw [hval]
   refine Finset.sum_eq_zero fun S hS ↦ ?_
-  rw [LinearMap.map_smul, Finsupp.smul_apply,
+  rw [LinearMap.map_smul, smul_apply,
     Finsupp.notMem_support_iff.mp (hnot S hS), smul_zero]
 
 private theorem mem_support_sum_exists {K : Finset ℤ} {g : ℤ → FockSpace R} {T : Finset ℤ}
@@ -990,7 +995,7 @@ private theorem eq_smul_vacuum_of_annihilOp_eq_zero {w : FockSpace R}
   have hvanish : ∀ S : Finset ℤ, S ≠ ∅ → w S = 0 := by
     intro S hS
     by_cases hmem : S ∈ w.support
-    · obtain ⟨k, hk⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨k, hk⟩ := Finset.ne_empty_iff_nonempty.mp hS
       have hzero : annihilOp k w (S.erase k) = 0 := by
         rw [hann k]; rfl
       rw [← sum_support_smul_fockBasis w, map_sum] at hzero
@@ -1003,9 +1008,9 @@ private theorem eq_smul_vacuum_of_annihilOp_eq_zero {w : FockSpace R}
           (annihilOp (R := R) k (w T • fockBasis (R := R) T)) (S.erase k) =
             if T = S then w S * (S.koszulSign k : R) else 0 := by
         intro T _
-        rw [(annihilOp k).map_smul, annihilOp_fockBasis, Finsupp.smul_apply, smul_eq_mul]
+        rw [(annihilOp k).map_smul, annihilOp_fockBasis, smul_apply, smul_eq_mul]
         by_cases hkT : k ∈ T
-        · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hkT h), Finsupp.smul_apply, fockBasis_apply,
+        · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hkT h), smul_apply, fockBasis_apply,
             smul_eq_mul]
           by_cases hTS : T = S
           · subst hTS; simp
@@ -1028,7 +1033,7 @@ private theorem eq_smul_vacuum_of_annihilOp_eq_zero {w : FockSpace R}
   by_cases hS : S = ∅
   · subst hS
     simp [vacuum_def]
-  · rw [hvanish S hS, Finsupp.smul_apply, vacuum_eq_fockBasis, fockBasis_apply,
+  · rw [hvanish S hS, smul_apply, vacuum_eq_fockBasis, fockBasis_apply,
       ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hS), smul_zero]
 
 private theorem end_eq_smul_one_of_comm_fockRep (C : Module.End R (FockSpace R))
@@ -1119,7 +1124,7 @@ theorem currentOp_comm_currentOp (m n : ℤ) :
         have hmul := currentOp_mul_currentOp_neg_vacuum_of_pos (R := R) hpos
         rw [neg_neg] at hmul
         rw [hmul, Int.cast_neg, neg_smul, neg_neg]
-      rw [hval, Finsupp.smul_apply, vacuum_def, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+      rw [hval, smul_apply, vacuum_def, Finsupp.single_eq_same, smul_eq_mul, mul_one]
     · dsimp only [C]
       rw [neg_zero, Int.cast_zero, zero_smul]
       abel
@@ -1129,7 +1134,7 @@ theorem currentOp_comm_currentOp (m n : ℤ) :
         simp only [C, LinearMap.sub_apply, mul_apply_eq_comp,
           currentOp_vacuum_of_pos hm_pos, map_zero, sub_zero]
         exact currentOp_mul_currentOp_neg_vacuum_of_pos hm_pos
-      rw [hval, Finsupp.smul_apply, vacuum_def, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+      rw [hval, smul_apply, vacuum_def, Finsupp.single_eq_same, smul_eq_mul, mul_one]
   · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hmn), hC]
     congr 1
     by_contra hne

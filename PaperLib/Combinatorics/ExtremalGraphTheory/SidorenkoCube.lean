@@ -192,7 +192,7 @@ private theorem measurePreserving_cubeCoordEquiv {Ω : Type*} [MeasurableSpace �
   have h4 : MeasurePreserving (finFourArrowPairPair (β := Ω × Ω))
       (Measure.pi fun _ : Fin 4 ↦ μ.prod μ)
       (((μ.prod μ).prod (μ.prod μ)).prod ((μ.prod μ).prod (μ.prod μ))) :=
-    measurePreserving_finFourArrowPairPair (μ.prod μ)
+    measurePreserving_finFourArrowPairPair fun _ ↦ μ.prod μ
   exact h4.comp (h3.comp (h2.comp h1))
 
 private theorem cubeCoordEquiv_symm_apply {Ω : Type*} [MeasurableSpace Ω]

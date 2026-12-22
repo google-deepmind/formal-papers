@@ -46,6 +46,11 @@ Theorem 5.2.1).
   `S.growthBound = complexPseudoSpectralBound (S.complexGenerator hS)`.
 * Non-vacuity and sharpness witness: `TauCeti.Semigroups.complexPseudoSpectralBound_neg_one_id`,
   showing `s₀ = ω₀ = -1` for the damped semigroup `t ↦ e^{-t} id` on `ℂ`.
+
+## References
+
+* Filippo Dell'Oro, *A remark on the growth rate of operator semigroups under resolvent bounds*,
+  arXiv:2505.12807 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,8 +133,8 @@ theorem complexPseudoSpectralBound_subScalar (A : Z →ₗ.[ℂ] Z) (w : ℂ) :
         ‖LinearPMap.resolvent (LinearPMap.subScalar B u) z‖ ≤ C := by
       intro z hz
       have hz_add : r < (z + u).re := by simp only [Complex.add_re]; linarith
-      have hmem : z + u ∈ B.resolventSet :=
-        mem_resolventSet_of_complexSpectralBound_lt
+      have hmem : z + u ∈ B.continuousResolventSet :=
+        mem_continuousResolventSet_of_complexSpectralBound_lt
           (hrs.trans (EReal.coe_lt_coe_iff.mpr hz_add))
       rw [TauCeti.LinearPMap.resolvent_subScalar hmem]
       exact hbound (z + u) hz_add
@@ -151,7 +156,7 @@ theorem complexPseudoSpectralBound_subsingleton [Subsingleton Z] (A : Z →ₗ.[
   have hspec : complexSpectralBound A = ⊥ := by
     rw [complexSpectralBound_eq_bot_iff, Set.eq_empty_iff_forall_notMem]
     intro z hz
-    rw [LinearPMap.mem_spectrum_iff, LinearPMap.mem_resolventSet_iff] at hz
+    rw [LinearPMap.mem_spectrum_iff, LinearPMap.mem_continuousResolventSet_iff] at hz
     apply hz
     refine ⟨(0 : Z →L[ℂ] Z), ⟨fun _ ↦ by convert A.domain.zero_mem,
       fun y ↦ Subsingleton.elim _ y, fun x ↦ Subsingleton.elim _ (x : Z)⟩⟩
@@ -259,7 +264,7 @@ private lemma dampedOrbit_memLp_two_of_lt {S : StronglyContinuousSemigroup H} {�
         ≤ (Real.exp (-(α * t)) * (M * Real.exp (ω * t) * ‖x‖)) ^ 2 := by gcongr
       _ = (M * ‖x‖) ^ 2 * (Real.exp (-(α * t)) * Real.exp (ω * t)) ^ 2 := by ring
       _ = (M * ‖x‖) ^ 2 * Real.exp ((-2 * (α - ω)) * t) := by
-          rw [← Real.exp_add, ← Real.exp_nat_mul]
+          rw [← Real.exp_add, ← Real.exp_natCast_mul]
           congr 2
           ring
   · simp [Set.indicator_of_notMem ht]
@@ -321,7 +326,7 @@ theorem integral_norm_sq_resolvent_complexGenerator_eq (S : StronglyContinuousSe
     · simp only [f, Set.indicator_of_mem hτ, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
         mul_pow]
       congr 1
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     · simp [f, Set.indicator_of_notMem hτ]
@@ -379,10 +384,10 @@ theorem norm_sq_resolvent_complexGenerator_vertical_le (S : StronglyContinuousSe
     intro s
     set lam : ℂ := (r : ℂ) + (s : ℂ) * Complex.I
     set mu : ℂ := (σ : ℂ) + (s : ℂ) * Complex.I
-    have hlam : lam ∈ A.resolventSet :=
-      mem_resolventSet_of_complexSpectralBound_lt (by simpa [lam] using hr)
-    have hmu : mu ∈ A.resolventSet :=
-      mem_resolventSet_of_complexSpectralBound_lt (by simpa [mu] using hσ_spec)
+    have hlam : lam ∈ A.continuousResolventSet :=
+      mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa [lam] using hr)
+    have hmu : mu ∈ A.continuousResolventSet :=
+      mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa [mu] using hσ_spec)
     have hsub : mu - lam = ((σ - r : ℝ) : ℂ) := by
       dsimp only [lam, mu]
       push_cast
@@ -410,11 +415,11 @@ theorem norm_sq_resolvent_complexGenerator_vertical_le (S : StronglyContinuousSe
       _ = (1 + |σ - r| * C) ^ 2 * ‖A.resolvent mu x‖ ^ 2 := by ring
   have hmeas : AEStronglyMeasurable (fun s : ℝ ↦
       ‖A.resolvent ((r : ℂ) + (s : ℂ) * Complex.I) x‖ ^ 2) volume := by
-    have hcontOn : ContinuousOn A.resolvent A.resolventSet :=
+    have hcontOn : ContinuousOn A.resolvent A.continuousResolventSet :=
       (LinearPMap.analyticOnNhd_resolvent A).continuousOn
     have hcont : Continuous fun s : ℝ ↦ A.resolvent ((r : ℂ) + (s : ℂ) * Complex.I) :=
       hcontOn.comp_continuous (by fun_prop) fun s ↦
-        mem_resolventSet_of_complexSpectralBound_lt (by simpa using hr)
+        mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa using hr)
     exact ((hcont.clm_apply continuous_const).norm.pow 2).aestronglyMeasurable
   have hr_int : Integrable (fun s : ℝ ↦
       ‖A.resolvent ((r : ℂ) + (s : ℂ) * Complex.I) x‖ ^ 2) volume := by
@@ -464,8 +469,9 @@ private lemma differentiableOn_inner_resolvent_sq (S : StronglyContinuousSemigro
         ⟪y, (LinearPMap.resolvent (S.complexGenerator hS) z ^ 2) x⟫_ℂ)
       {z : ℂ | s₀ < z.re} := by
   let A := S.complexGenerator hS
-  have hsub : {z : ℂ | s₀ < z.re} ⊆ A.resolventSet := fun z hz ↦
-    mem_resolventSet_of_complexSpectralBound_lt (hs₀.trans (EReal.coe_lt_coe_iff.mpr hz))
+  have hsub : {z : ℂ | s₀ < z.re} ⊆ A.continuousResolventSet := fun z hz ↦
+    mem_continuousResolventSet_of_complexSpectralBound_lt
+      (hs₀.trans (EReal.coe_lt_coe_iff.mpr hz))
   have hdiff : DifferentiableOn ℂ A.resolvent {z : ℂ | s₀ < z.re} :=
     ((LinearPMap.analyticOnNhd_resolvent A).differentiableOn).mono hsub
   have hsq : DifferentiableOn ℂ (fun z : ℂ ↦ (A.resolvent z ^ 2) x) {z : ℂ | s₀ < z.re} := by
@@ -479,7 +485,7 @@ private lemma differentiableOn_inner_resolvent_sq (S : StronglyContinuousSemigro
 
 omit [CompleteSpace H] in
 private lemma norm_smul_resolvent_le_of_mem_domain {A : H →ₗ.[ℂ] H} {C : ℝ} {z : ℂ}
-    (hz : z ∈ A.resolventSet) (hR : ‖A.resolvent z‖ ≤ C) (x : A.domain) :
+    (hz : z ∈ A.continuousResolventSet) (hR : ‖A.resolvent z‖ ≤ C) (x : A.domain) :
     ‖z‖ * ‖A.resolvent z (x : H)‖ ≤ ‖(x : H)‖ + C * ‖A x‖ := by
   have hzR : z • A.resolvent z (x : H) = (x : H) + A.resolvent z (A x) := by
     have h := LinearPMap.resolvent_smul_sub_apply hz x
@@ -508,9 +514,10 @@ private lemma hasHalfPlaneDecay_inner_resolvent_sq (S : StronglyContinuousSemigr
   let C₀ : ℝ := max (4 * (C ^ 2 * ‖(x : H)‖ * ‖(y : H)‖)) (4 * (Bx * By))
   refine ⟨C₀, le_trans (by positivity) (le_max_left _ _), fun z hz ↦ ?_⟩
   have hz_gt : σ₀ < z.re := hσ₁.trans_le hz
-  have hz_mem : z ∈ A.resolventSet :=
-    mem_resolventSet_of_complexSpectralBound_lt (hspec.trans (EReal.coe_lt_coe_iff.mpr hz_gt))
-  have hz_adj_mem : star z ∈ (A†).resolventSet :=
+  have hz_mem : z ∈ A.continuousResolventSet :=
+    mem_continuousResolventSet_of_complexSpectralBound_lt
+      (hspec.trans (EReal.coe_lt_coe_iff.mpr hz_gt))
+  have hz_adj_mem : star z ∈ (A†).continuousResolventSet :=
     (S.mem_resolventSet_adjoint_complexGenerator_iff hS (star z)).mpr (by simpa using hz_mem)
   have hRz : ‖A.resolvent z‖ ≤ C := hbound z hz_gt
   have hRz_adj : ‖(A†).resolvent (star z)‖ ≤ C := by
@@ -791,7 +798,7 @@ private lemma complexSpectralBound_adjoint_eq
   · rw [complexSpectralBound_def, sSup_le_iff]
     rintro _ ⟨z, hz, rfl⟩
     rw [LinearPMap.mem_spectrum_iff] at hz
-    have hstar : star z ∉ (A†).resolventSet := by
+    have hstar : star z ∉ (A†).continuousResolventSet := by
       rw [S.mem_resolventSet_adjoint_complexGenerator_iff hS, star_star]
       exact hz
     have hstar_spec : star z ∈ (A†).spectrum := ((A†).mem_spectrum_iff (star z)).mpr hstar
@@ -816,7 +823,7 @@ private lemma integral_Ioi_exp_neg_mul_norm_realOperator_sq_le
       · simp only [Set.indicator_of_mem hτ, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
           mul_pow]
         congr 1
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         ring
       · simp [Set.indicator_of_notMem hτ]] at h2
@@ -838,7 +845,7 @@ private lemma integral_Ioi_exp_neg_mul_norm_realOperator_sq_le
           gcongr
       _ = (Real.exp ((-2 * σ) * τ) * (Real.exp (ω' * τ)) ^ 2) * (M' * ‖x‖) ^ 2 := by ring
       _ = Real.exp ((-2 * (σ - ω')) * τ) * (M' * ‖x‖) ^ 2 := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add]
+          rw [← Real.exp_natCast_mul, ← Real.exp_add]
           congr 2
           ring
   calc ∫ τ in Set.Ioi (0 : ℝ), Real.exp ((-2 * σ) * τ) * ‖S.realOperator τ x‖ ^ 2
@@ -893,8 +900,8 @@ private lemma norm_bromwich_inner_resolvent_sq_le
   have hbound_S : ∀ s : ℝ, ‖A.resolvent ((r₀ : ℂ) + (s : ℂ) * Complex.I)‖ ≤ C := fun s ↦
     hbound _ (by simpa using hr₁_r₀)
   have hbound_Sadj : ∀ s : ℝ, ‖Aadj.resolvent ((r₀ : ℂ) + (s : ℂ) * Complex.I)‖ ≤ C := fun s ↦ by
-    have hmem : star ((r₀ : ℂ) + (s : ℂ) * Complex.I) ∈ A.resolventSet :=
-      mem_resolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec)
+    have hmem : star ((r₀ : ℂ) + (s : ℂ) * Complex.I) ∈ A.continuousResolventSet :=
+      mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec)
     rw [hAadj_eq, S.norm_resolvent_adjoint_complexGenerator hS hmem]
     exact hbound _ (by simpa using hr₁_r₀)
   obtain ⟨hf_int, hf_L2⟩ := S.norm_sq_resolvent_complexGenerator_vertical_le hS
@@ -907,18 +914,18 @@ private lemma norm_bromwich_inner_resolvent_sq_le
   have hf_nn : 0 ≤ᵐ[volume] f := .of_forall fun _ ↦ norm_nonneg _
   have hg_nn : 0 ≤ᵐ[volume] g := .of_forall fun _ ↦ norm_nonneg _
   have hf_meas : AEStronglyMeasurable f volume := by
-    have hcontOn : ContinuousOn A.resolvent A.resolventSet :=
+    have hcontOn : ContinuousOn A.resolvent A.continuousResolventSet :=
       (LinearPMap.analyticOnNhd_resolvent A).continuousOn
     have hcont : Continuous fun s : ℝ ↦ A.resolvent ((r₀ : ℂ) + (s : ℂ) * Complex.I) :=
       hcontOn.comp_continuous (by fun_prop) fun s ↦
-        mem_resolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec)
+        mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec)
     exact (hcont.clm_apply continuous_const).norm.aestronglyMeasurable
   have hg₀_meas : AEStronglyMeasurable g₀ volume := by
-    have hcontOn : ContinuousOn Aadj.resolvent Aadj.resolventSet :=
+    have hcontOn : ContinuousOn Aadj.resolvent Aadj.continuousResolventSet :=
       (LinearPMap.analyticOnNhd_resolvent Aadj).continuousOn
     have hcont : Continuous fun s : ℝ ↦ Aadj.resolvent ((r₀ : ℂ) + (s : ℂ) * Complex.I) :=
       hcontOn.comp_continuous (by fun_prop) fun s ↦
-        mem_resolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec_adj)
+        mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa using hr₀_spec_adj)
     exact (hcont.clm_apply continuous_const).norm.aestronglyMeasurable
   have hg_meas : AEStronglyMeasurable g volume :=
     hg₀_meas.comp_measurePreserving (Measure.measurePreserving_neg volume)
@@ -1028,11 +1035,11 @@ private lemma norm_bromwich_inner_resolvent_sq_le
         Real.exp (r₀ * t) * (f s * g s) := by
     intro s
     set z : ℂ := (r₀ : ℂ) + (s : ℂ) * Complex.I
-    have hmem : star z ∈ A.resolventSet :=
-      mem_resolventSet_of_complexSpectralBound_lt (by simpa [z] using hr₀_spec)
-    have hmem' : star (star z) ∈ A.resolventSet := by
+    have hmem : star z ∈ A.continuousResolventSet :=
+      mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa [z] using hr₀_spec)
+    have hmem' : star (star z) ∈ A.continuousResolventSet := by
       rw [star_star]
-      exact mem_resolventSet_of_complexSpectralBound_lt (by simpa [z] using hr₀_spec)
+      exact mem_continuousResolventSet_of_complexSpectralBound_lt (by simpa [z] using hr₀_spec)
     have hstar : star z = (r₀ : ℂ) + (-s : ℂ) * Complex.I := by
       dsimp only [z]
       apply Complex.ext <;> simp

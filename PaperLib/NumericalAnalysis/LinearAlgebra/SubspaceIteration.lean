@@ -60,6 +60,11 @@ over `RCLike` fields (`ℝ` and `ℂ`) and `ℝ`:
   `Matrix.exists_subspaceIter_strict_ascent_and_mgsQR_fin_two`,
   `Matrix.exists_subspaceIter_indefinite_descent_fin_two`,
   `Matrix.exists_subspaceIter_trailing_stagnation_fin_two`.
+
+## References
+
+* Doulaye Dembélé, *A Power Method for Computing Singular Value Decomposition*, arXiv:2410.23999
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ noncomputable def mgsColVec (W : Matrix (Fin m) (Fin n) 𝕜) :
       (fun i : Fin c ↦ mgsColVec W i) (mgsPaddedCol W c)
     (‖res‖ : 𝕜)⁻¹ • res
 termination_by c => c
-decreasing_by exact i.2
+decreasing_by exact i.isLt
 
 /-- Unnormalized Modified Gram–Schmidt column residual `r_c` at column index `c : ℕ` for
 `W : Matrix (Fin m) (Fin n) 𝕜`. -/
@@ -214,7 +219,7 @@ theorem mgsQR_eq_mul (W : Matrix (Fin m) (Fin n) 𝕜) :
     exact InnerProductSpace.eq_sum_mgsCoeff_smul_add_mgsFinalRes 𝕜
       (fun s : Fin (j : ℕ) ↦ mgsColVec W s) (mgsPaddedCol W j)
   have hcol : (WithLp.linearEquiv 2 𝕜 (Fin m → 𝕜) (mgsPaddedCol W j)) r = W r j := by
-    simp [mgsPaddedCol_of_lt W j.2]
+    simp [mgsPaddedCol_of_lt W j.isLt]
   rw [← hcol, hexp, ← norm_mgsColRes_smul_mgsColVec W j]
   simp only [map_add, map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, Matrix.mul_apply, mgsQRQ_apply]
@@ -229,21 +234,21 @@ theorem mgsQR_eq_mul (W : Matrix (Fin m) (Fin n) 𝕜) :
           (mgsPaddedCol W j) k * (mgsColVec W k).ofLp r) +
         (‖mgsColRes W j‖ : 𝕜) * (mgsColVec W j).ofLp r =
       ∑ i : Fin ((j : ℕ) + 1),
-        (mgsColVec W (Fin.castLE j.2 i)).ofLp r *
-          mgsQRR W (Fin.castLE j.2 i) j := by
+        (mgsColVec W (Fin.castLE j.isLt i)).ofLp r *
+          mgsQRR W (Fin.castLE j.isLt i) j := by
     rw [Fin.sum_univ_castSucc]
     congr 1
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk : (Fin.castLE j.2 k.castSucc : Fin n) < j := by simp [Fin.lt_def]
-      have hidx : (⟨((Fin.castLE j.2 k.castSucc : Fin n) : ℕ), hk⟩ : Fin (j : ℕ)) = k :=
+      have hk : (Fin.castLE j.isLt k.castSucc : Fin n) < j := by simp [Fin.lt_def]
+      have hidx : (⟨((Fin.castLE j.isLt k.castSucc : Fin n) : ℕ), hk⟩ : Fin (j : ℕ)) = k :=
         Fin.ext rfl
-      have hval : ((Fin.castLE j.2 k.castSucc : Fin n) : ℕ) = (k : ℕ) := rfl
+      have hval : ((Fin.castLE j.isLt k.castSucc : Fin n) : ℕ) = (k : ℕ) := rfl
       rw [mgsQRR_apply_of_lt W hk, hidx, hval, mul_comm]
-    · have hlast : Fin.castLE j.2 (Fin.last (j : ℕ)) = j := Fin.ext rfl
+    · have hlast : Fin.castLE j.isLt (Fin.last (j : ℕ)) = j := Fin.ext rfl
       rw [hlast, mgsQRR_apply_diag, mul_comm]
   rw [hsum_cast]
   symm
-  rw [← Finset.sum_subset (s₁ := Finset.univ.map ⟨Fin.castLE j.2, Fin.castLE_injective j.2⟩)
+  rw [← Finset.sum_subset (s₁ := Finset.univ.map ⟨Fin.castLE j.isLt, Fin.castLE_injective j.isLt⟩)
     (Finset.subset_univ _)]
   · simp [Finset.sum_map]
   · intro i _ hi
@@ -251,7 +256,7 @@ theorem mgsQR_eq_mul (W : Matrix (Fin m) (Fin n) 𝕜) :
       rw [Finset.mem_map] at hi
       push Not at hi
       by_contra hle
-      exact hi ⟨i.1, Nat.lt_succ_of_le (not_lt.mp hle)⟩ (Finset.mem_univ _) (Fin.ext rfl)
+      exact hi ⟨i.val, Nat.lt_succ_of_le (not_lt.mp hle)⟩ (Finset.mem_univ _) (Fin.ext rfl)
     rw [isUpperTriangular_mgsQRR W hji, mul_zero]
 
 private lemma eq_zero_of_mem_span_of_inner_eq_zero' {E : Type*} [NormedAddCommGroup E]
@@ -289,17 +294,17 @@ private lemma linearIndependent_mgsPaddedCol_of_injective {W : Matrix (Fin m) (F
     · refine Finset.sum_bij (fun j hj ↦ ⟨(j : ℕ), (Finset.mem_filter.mp hj).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun a _ b _ hab ↦ Fin.ext (congrArg Subtype.val hab))
-        (fun s _ ↦ ⟨⟨s.1, Nat.lt_of_le_of_lt s.2 hc⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2⟩, Subtype.ext rfl⟩)
+        (fun s _ ↦ ⟨⟨s.val, Nat.lt_of_le_of_lt s.property hc⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.property⟩, Subtype.ext rfl⟩)
         fun j hj ↦ ?_
       have hjc : (j : ℕ) ≤ c := (Finset.mem_filter.mp hj).2
-      have hjn : (j : ℕ) < n := j.2
+      have hjn : (j : ℕ) < n := j.isLt
       simp [y, hjc, mgsPaddedCol_of_lt W hjn, mul_comm]
     · intro j _ hj
       have hnot : ¬ (j : ℕ) ≤ c := by simpa using hj
       simp [y, hnot]
   have hy0 : y = 0 := hW (hWy.trans (mulVec_zero W).symm)
-  have hi_le : (i : ℕ) ≤ c := i.2
+  have hi_le : (i : ℕ) ≤ c := i.property
   have hiy : y ⟨(i : ℕ), Nat.lt_of_le_of_lt hi_le hc⟩ = 0 :=
     congrFun hy0 ⟨(i : ℕ), Nat.lt_of_le_of_lt hi_le hc⟩
   dsimp only [y] at hiy
@@ -323,11 +328,11 @@ private lemma mgsColRes_and_mgsColVec_eq_gramSchmidt {W : Matrix (Fin m) (Fin n)
     have horth : Orthonormal 𝕜 (fun i : Fin c ↦ mgsColVec W i) := by
       refine ⟨fun i ↦ ?_, fun {i j} hij ↦ ?_⟩
       · dsimp only
-        rw [heq i i.2]
+        rw [heq i i.isLt]
         exact InnerProductSpace.gramSchmidtNormed_unit_length_coe (𝕜 := 𝕜) (f := u) (i : ℕ)
-          (linearIndependent_mgsPaddedCol_of_injective hW (i.2.trans hc))
+          (linearIndependent_mgsPaddedCol_of_injective hW (i.isLt.trans hc))
       · dsimp only
-        rw [heq i i.2, heq j j.2, InnerProductSpace.gramSchmidtNormed,
+        rw [heq i i.isLt, heq j j.isLt, InnerProductSpace.gramSchmidtNormed,
           InnerProductSpace.gramSchmidtNormed, inner_smul_left, inner_smul_right,
           InnerProductSpace.gramSchmidt_orthogonal 𝕜 u (Fin.val_ne_of_ne hij),
           mul_zero, mul_zero]
@@ -338,7 +343,7 @@ private lemma mgsColRes_and_mgsColVec_eq_gramSchmidt {W : Matrix (Fin m) (Fin n)
           InnerProductSpace.gramSchmidtNormed 𝕜 u '' Set.Iio c := by
         ext x
         simp only [Set.mem_range, Set.mem_image, Set.mem_Iio]
-        refine ⟨fun ⟨i, hi⟩ ↦ ⟨i, i.2, (heq i i.2).symm.trans hi⟩,
+        refine ⟨fun ⟨i, hi⟩ ↦ ⟨i, i.isLt, (heq i i.isLt).symm.trans hi⟩,
           fun ⟨i, hi, hx⟩ ↦ ⟨⟨i, hi⟩, (heq i hi).trans hx⟩⟩
       rw [hrange, InnerProductSpace.span_gramSchmidtNormed]
     have hmem_res : u c - mgsColRes W c ∈
@@ -361,8 +366,8 @@ private lemma mgsColRes_and_mgsColVec_eq_gramSchmidt {W : Matrix (Fin m) (Fin n)
         inner 𝕜 (mgsColVec W i) (mgsColRes W c - InnerProductSpace.gramSchmidt 𝕜 u c) = 0 := by
       intro i
       rw [inner_sub_right, mgsColRes_def, InnerProductSpace.inner_mgsFinalRes_eq_zero horth _ i,
-        heq i i.2, InnerProductSpace.gramSchmidtNormed, inner_smul_left,
-        InnerProductSpace.gramSchmidt_orthogonal 𝕜 u i.2.ne, mul_zero, sub_zero]
+        heq i i.isLt, InnerProductSpace.gramSchmidtNormed, inner_smul_left,
+        InnerProductSpace.gramSchmidt_orthogonal 𝕜 u i.isLt.ne, mul_zero, sub_zero]
     have hres_eq : mgsColRes W c = InnerProductSpace.gramSchmidt 𝕜 u c :=
       sub_eq_zero.mp (eq_zero_of_mem_span_of_inner_eq_zero' hd_mem hd_orth)
     have hgs_ne : InnerProductSpace.gramSchmidt 𝕜 u c ≠ 0 :=
@@ -390,7 +395,7 @@ theorem mgsQRR_diag_pos {W : Matrix (Fin m) (Fin n) 𝕜}
     (hW : Function.Injective W.mulVec) (j : Fin n) :
     0 < (mgsQRR W j j : 𝕜) := by
   rw [mgsQRR_apply_diag]
-  exact RCLike.ofReal_pos.mpr (mgsColRes_and_mgsColVec_eq_gramSchmidt hW j j.2).2.1
+  exact RCLike.ofReal_pos.mpr (mgsColRes_and_mgsColVec_eq_gramSchmidt hW j j.isLt).2.1
 
 /-- When `W` has full column rank, `mgsQRR W` is invertible (`IsUnit (mgsQRR W)`). -/
 theorem isUnit_mgsQRR {W : Matrix (Fin m) (Fin n) 𝕜}
@@ -411,12 +416,12 @@ theorem orthonormal_mgsColVec {W : Matrix (Fin m) (Fin n) 𝕜}
     Orthonormal 𝕜 (fun c : Fin n ↦ mgsColVec W c) := by
   refine ⟨fun c ↦ ?_, fun {a b} hab ↦ ?_⟩
   · dsimp only
-    rw [(mgsColRes_and_mgsColVec_eq_gramSchmidt hW c c.2).2.2]
+    rw [(mgsColRes_and_mgsColVec_eq_gramSchmidt hW c c.isLt).2.2]
     exact InnerProductSpace.gramSchmidtNormed_unit_length_coe (𝕜 := 𝕜) (f := mgsPaddedCol W)
-      (c : ℕ) (linearIndependent_mgsPaddedCol_of_injective hW c.2)
+      (c : ℕ) (linearIndependent_mgsPaddedCol_of_injective hW c.isLt)
   · dsimp only
-    rw [(mgsColRes_and_mgsColVec_eq_gramSchmidt hW a a.2).2.2,
-      (mgsColRes_and_mgsColVec_eq_gramSchmidt hW b b.2).2.2,
+    rw [(mgsColRes_and_mgsColVec_eq_gramSchmidt hW a a.isLt).2.2,
+      (mgsColRes_and_mgsColVec_eq_gramSchmidt hW b b.isLt).2.2,
       InnerProductSpace.gramSchmidtNormed, InnerProductSpace.gramSchmidtNormed,
       inner_smul_left, inner_smul_right,
       InnerProductSpace.gramSchmidt_orthogonal 𝕜 (mgsPaddedCol W) (Fin.val_ne_of_ne hab),
@@ -467,14 +472,14 @@ theorem span_mgsColVec_eq {W : Matrix (Fin m) (Fin n) 𝕜}
       InnerProductSpace.gramSchmidtNormed 𝕜 (mgsPaddedCol W) '' Set.Iio n := by
     ext x
     simp only [Set.mem_range, Set.mem_image, Set.mem_Iio]
-    refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, c.2,
-        ((mgsColRes_and_mgsColVec_eq_gramSchmidt hW c c.2).2.2).symm.trans hc⟩,
+    refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, c.isLt,
+        ((mgsColRes_and_mgsColVec_eq_gramSchmidt hW c c.isLt).2.2).symm.trans hc⟩,
       fun ⟨c, hc, hx⟩ ↦ ⟨⟨c, hc⟩,
         ((mgsColRes_and_mgsColVec_eq_gramSchmidt hW c hc).2.2).trans hx⟩⟩
   have hWrange : (Set.range fun c : Fin n ↦ mgsPaddedCol W c) = mgsPaddedCol W '' Set.Iio n := by
     ext x
     simp only [Set.mem_range, Set.mem_image, Set.mem_Iio]
-    exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, c.2, hc⟩, fun ⟨c, hc, hx⟩ ↦ ⟨⟨c, hc⟩, hx⟩⟩
+    exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, c.isLt, hc⟩, fun ⟨c, hc, hx⟩ ↦ ⟨⟨c, hc⟩, hx⟩⟩
   rw [hQrange, hWrange, InnerProductSpace.span_gramSchmidtNormed,
     InnerProductSpace.span_gramSchmidt_Iio]
 
@@ -1057,22 +1062,23 @@ theorem subspaceIter_one_eq_self_of_diagonal {n r : ℕ}
         intro hc
         have hprev : ∀ s : Fin c,
             mgsColVec (G * W₀) s =
-              WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.2.trans hc⟩) :=
-          fun s ↦ (ih s s.2 (s.2.trans hc)).2
+              WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.isLt.trans hc⟩) :=
+          fun s ↦ (ih s s.isLt (s.isLt.trans hc)).2
         have horth_prev : Orthonormal ℝ (fun s : Fin c ↦ mgsColVec (G * W₀) s) := by
           refine ⟨fun s ↦ ?_, fun {a b} hab ↦ ?_⟩
           · dsimp only
             rw [hprev s]
-            have hnorm_sq : ‖WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.2.trans hc⟩)‖ ^ 2 = 1 := by
-              have hent := congrFun (congrFun hW₀_gram ⟨s, s.2.trans hc⟩) ⟨s, s.2.trans hc⟩
+            have hnorm_sq : ‖WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.isLt.trans hc⟩)‖ ^ 2 =
+                1 := by
+              have hent := congrFun (congrFun hW₀_gram ⟨s, s.isLt.trans hc⟩) ⟨s, s.isLt.trans hc⟩
               simpa only [EuclideanSpace.norm_sq_eq, Matrix.mul_apply, Matrix.transpose_apply,
                 Matrix.one_apply_eq, Real.norm_eq_abs, sq_abs, ← sq] using hent
-            nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.2.trans hc⟩))]
+            nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.isLt.trans hc⟩))]
           · dsimp only
             rw [hprev a, hprev b]
-            have hne : (⟨a, a.2.trans hc⟩ : Fin r) ≠ ⟨b, b.2.trans hc⟩ :=
+            have hne : (⟨a, a.isLt.trans hc⟩ : Fin r) ≠ ⟨b, b.isLt.trans hc⟩ :=
               fun heq ↦ hab (Fin.ext (congrArg (Fin.val : Fin r → ℕ) heq))
-            have hent := congrFun (congrFun hW₀_gram ⟨a, a.2.trans hc⟩) ⟨b, b.2.trans hc⟩
+            have hent := congrFun (congrFun hW₀_gram ⟨a, a.isLt.trans hc⟩) ⟨b, b.isLt.trans hc⟩
             simpa only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm,
               Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_ne hne] using hent
         have hpad : mgsPaddedCol (G * W₀) c =
@@ -1085,11 +1091,11 @@ theorem subspaceIter_one_eq_self_of_diagonal {n r : ℕ}
             inner ℝ (mgsColVec (G * W₀) s) (mgsPaddedCol (G * W₀) c) = 0 := by
           intro s
           rw [hprev s, hpad, inner_smul_right]
-          have hne : (⟨s, s.2.trans hc⟩ : Fin r) ≠ ⟨c, hc⟩ :=
-            fun heq ↦ s.2.ne (congrArg (Fin.val : Fin r → ℕ) heq)
-          have hent := congrFun (congrFun hW₀_gram ⟨s, s.2.trans hc⟩) ⟨c, hc⟩
+          have hne : (⟨s, s.isLt.trans hc⟩ : Fin r) ≠ ⟨c, hc⟩ :=
+            fun heq ↦ s.isLt.ne (congrArg (Fin.val : Fin r → ℕ) heq)
+          have hent := congrFun (congrFun hW₀_gram ⟨s, s.isLt.trans hc⟩) ⟨c, hc⟩
           have hinner :
-              inner ℝ (WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.2.trans hc⟩))
+              inner ℝ (WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨s, s.isLt.trans hc⟩))
                 (WithLp.toLp 2 (fun i : Fin n ↦ W₀ i ⟨c, hc⟩)) = 0 := by
             simpa only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, mul_comm,
               Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_ne hne] using hent
@@ -1121,7 +1127,7 @@ theorem subspaceIter_one_eq_self_of_diagonal {n r : ℕ}
         exact ⟨hres_formula, hvec_eq⟩
     ext i j
     change mgsQRQ (G * W₀) i j = W₀ i j
-    rw [mgsQRQ_apply, (hcol j j.2).2]
+    rw [mgsQRQ_apply, (hcol j j.isLt).2]
   intro t
   induction t with
   | zero => exact subspaceIter_zero G W₀

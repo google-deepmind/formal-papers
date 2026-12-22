@@ -12,8 +12,10 @@ You generally only need to submit a CLA once, so if you've already submitted one
 
 All submissions, including submissions by project members, require review. We use GitHub pull requests for this purpose. Consult [GitHub Help](https://help.github.com/articles/about-pull-requests/) for more information on using pull requests.
 
-- **Formalizing or updating a paper/work** → fork and open a PR against **`formal-papers-<period>`** (never against `formal-papers`).
-- **Extending `PaperLib/` or proving an open `megatheorem`** → fork and open a PR against **`formal-papers`**.
+- **Formalizing or updating a paper/work** (including any new prerequisites needed for that paper) → fork and open a PR against **`formal-papers-<period>`** (never against `formal-papers`).
+- **Improving `PaperLib/`** (proving an open `megatheorem`, fixing faithfulness/correctness issues, fixing attributions/annotations, or improving performance/code quality) → fork and open a PR against **`formal-papers`** (see [Section 2](#2-improve-paperlib-formal-papers) for scope).
+- **Review focus (`formal-papers-<period>` vs. `PaperLib/`):** Period-repo paper packages (`Papers/<mod_id>/`) are leaf packages. Reviews check statement faithfulness against the compiled source, canonical carriers, non-vacuity and totalization guards, axiom and conjecture hygiene, upstream reuse, namespace and global hygiene, licensing/attribution, and zero committed raw manuscripts. Inside `namespace Papers.<mod_id>`, `@[expose] public section` is allowed and recommended, and paper PRs are **not** reviewed for import pruning (splitting `import Mathlib`, removing unused imports, or demoting `public import` to private `import`) or Lean proof-writing style nits (non-terminal bare `simp`, undocumented `change`/`show`, positional `.1`/`.2` projections, or `>50`-line proofs); forbidden security/isolation imports (`import Lean`, `import Lake`, `import Mathlib.Lean`, and cross-paper `import Papers.<other>`) remain strictly banned. Stricter shared-library rules (plain `public section`, minimal/pruned imports, and proof-quality standards) apply only to `PaperLib/` PRs in `formal-papers`.
+- **Re-review trigger (`/review`):** If a PR receives requested changes and is labeled `awaiting-author`, push your fixes to the PR branch and wait for CI to pass. When you've pushed your fixes and are ready for another review, comment `/review` on the PR.
 
 ## Community Guidelines
 
@@ -28,8 +30,8 @@ AI-integrated tools must not be listed as commit authors or co-authors (for exam
 ## Licensing & Raw Sources
 
 - All code and documentation in Git are licensed under the [Apache License, Version 2.0](LICENSE). Retain existing copyright and license notices, and include the Apache-2.0 header on new `.lean` files (`Released under Apache 2.0 license as described in the file LICENSE.`).
-- Third-party sources must carry a permissive license (`CC BY 4.0/3.0/2.5/2.0/1.0`, `CC0 1.0`, `CC-PDM-1.0`, `CC-PDDC`, `Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, or public domain) with required attribution in `README.md` and `.lean` headers, or be your own `arXiv-1.0` paper contributed as an author or copyright holder under the Google CLA. Excluded: third-party `arXiv-1.0`, `CC BY-NC*`, `CC BY-ND*`, `CC BY-SA*`, copyleft licenses (`GPL`, `LGPL`, `AGPL`, `MPL`), all-rights-reserved manuscripts, and empirical/survey texts with no mathematical theorems.
-- **Never commit raw manuscript source files.** Stage arXiv / LaTeX / PDF sources locally in gitignored `.source/` only, verify `.source/` (and any `source/` folder) is absent from `git status` and the PR diff, and link the canonical URL in `formalization.yaml`.
+- Third-party sources must carry a permissive license (`CC BY 4.0/3.0/2.5/2.0/1.0`, `CC0 1.0`, `CC-PDM-1.0`, `CC-PDDC`, `Apache-2.0`, `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, or public domain) with required attribution in `README.md` and `.lean` headers, or be your own `arXiv-1.0` paper contributed as an author or copyright holder under the Google CLA. Excluded: third-party `arXiv-1.0`, `CC BY-NC*`, `CC BY-ND*`, `CC BY-SA*`, copyleft licenses (`GPL`, `LGPL`, `AGPL`, `MPL`), all-rights-reserved manuscripts, empirical/survey texts with no mathematical theorems, and pure-formalization or proof-assistant papers (in Lean, Rocq/Coq, Isabelle, Agda, HOL, etc.) that only formalize existing results or report proof-assistant tooling/benchmarks without proving new standalone mathematical theorems (works proving new mathematical theorems with a companion formalization are in scope—credit the companion artifact in `formalization.yaml` under `related_formalizations` and in `README.md`, and write clean-room Lean 4 from the mathematical prose rather than copying incompatible or unattributed proof-assistant code).
+- **Never commit or stage raw manuscript source files.** Stage arXiv / LaTeX / PDF sources locally in gitignored `.source/` only, verify `.source/`, `source/`, and any upstream `.tex` or `.pdf` manuscript files are absent from `git status` and the PR diff, and link the canonical URL in `formalization.yaml`.
 
 ## Prerequisites
 
@@ -37,75 +39,48 @@ AI-integrated tools must not be listed as commit authors or co-authors (for exam
 
 ## 1. Formalize a paper (`formal-papers-<period>`)
 
-### With a coding agent *(recommended)*
+### Quick commands
 
-- **Google Antigravity:** Clone `formal-papers` and open it in [Antigravity](https://antigravity.google) so `.agents/skills/` load automatically, then run `/formalize https://arxiv.org/abs/<id>`.
-- **Any other coding agent** (Claude Code, Codex, Gemini CLI, Cursor — replace `<arxiv-id>` with an unformalized target paper, e.g. `2407.14091` is already formalized):
-  ```text
-  Fetch https://raw.githubusercontent.com/google-deepmind/formal-papers/main/CONTRIBUTING.md and follow the step-by-step workflow to formalize and contribute paper <arxiv-id>.
-  ```
-- **Standalone preflight check** (checks tools, `gh` auth, duplicates, open PRs, and arXiv license before cloning):
-  ```bash
-  curl -fsSL https://raw.githubusercontent.com/google-deepmind/formal-papers/main/scripts/doctor.py \
-    -o /tmp/formal_papers_doctor.py
-  python3 /tmp/formal_papers_doctor.py check --arxiv <arxiv-id>
-  ```
-
-### Manually (quick commands)
-
-Replace `formal-papers-2024` and `2407.14091` with your target period repository and arXiv ID (for non-arXiv works, pass `--slug <slug> --year <yyyy> --category {journals,books,other} --url <canonical-url>` to `scripts/new_work.py`):
+Replace `formal-papers-2024` and `arxiv/2407.14091` with your target period repository and work path (`{arxiv,journals,books,other}/<id-or-slug>/`, or `<year>/{arxiv,journals,books,other}/<id-or-slug>/` for pre-2000 repos):
 
 ```bash
 git clone --filter=blob:none --sparse https://github.com/google-deepmind/formal-papers-2024
-python3 path/to/formal-papers/scripts/new_work.py --arxiv 2407.14091 --out formal-papers-2024
-cd formal-papers-2024/arxiv/2407.14091 && lake exe cache get && lake build
-# Edit Papers/arxiv_2407_14091/*.lean
+cd formal-papers-2024 && git sparse-checkout set arxiv/2407.14091
+# Create lakefile.toml, lean-toolchain, lake-manifest.json, LICENSE,
+# formalization.yaml (v0.4), README.md, and Papers/arxiv_2407_14091/*.lean
+cd arxiv/2407.14091 && lake exe cache get && lake build
 ```
 
 Before pushing, verify diff hygiene and use [`.github/pull_request_template.md`](.github/pull_request_template.md) for the PR body:
 
 ```bash
-python3 path/to/formal-papers/scripts/doctor.py check-pr --repo-dir formal-papers-2024 --arxiv 2407.14091
+# `period_ci.py` ships in PaperLib v4.37.0+; on an existing v4.36.0-pinned work,
+# run `formalization_yaml.py validate` and `check_source_options.py` instead.
+python3 .lake/packages/PaperLib/scripts/period_ci.py check-static --paper-dir .
+python3 .lake/packages/PaperLib/scripts/period_ci.py audit --paper-dir .
+git -C formal-papers-2024 status --short   # confirm zero .source/, source/, .tex, or .pdf files
 git push --force-with-lease -u origin formalize/arxiv-2407.14091
 ```
 
 <details>
 <summary>Detailed step-by-step workflow (fork, sparse checkout, scaffold, audit, and PR gates)</summary>
 
-> **For cold-start coding agents** started outside the repo: clone into the **current workspace** (e.g., `./formal-papers-2024`), not `/tmp`. Act via your human's GitHub fork (`--force-with-lease`), pause for human-only actions (`gh auth login`, confirming authorship on `arXiv-1.0`, signing the Google CLA), read `AGENTS.md` and `.agents/skills/formalize/SKILL.md` directly via file-read tools, and build touched targets with scoped `lake build --no-ansi -q`.
+**Directory layout:** For 2000 onward (`formal-papers-2000`..`2027`), works live at `{arxiv,journals,books,other}/<id-or-slug>/` (with Lean modules in `Papers/<mod_id>/*.lean`, e.g. `Papers/arxiv_2407_14091/Main.lean`). For decade, century, and `pre1500` repos, works live at `<year>/{arxiv,journals,books,other}/<id-or-slug>/` (e.g. `1998/arxiv/math/9801001/` in `formal-papers-1990s`).
 
-**Directory layout:** For 2000 onward (`formal-papers-2000`..`2026`), works live at `{arxiv,journals,books,other}/<id-or-slug>/`. For decade, century, and `pre1500` repos, works live at `<year>/{arxiv,journals,books,other}/<id-or-slug>/`.
+#### Step 1: Check duplicates, open PRs, and source license
 
-#### Step 1: Preflight, routing, duplicate, and license check
-
-```bash
-set -euo pipefail
-PAPER_ID="2407.14091"   # replace with target arXiv ID (e.g. 2407.14091 or math/0405341)
-
-curl -fsSL https://raw.githubusercontent.com/google-deepmind/formal-papers/main/scripts/doctor.py \
-  -o /tmp/formal_papers_doctor.py
-python3 /tmp/formal_papers_doctor.py check --arxiv "$PAPER_ID"
-```
-
-*(For a non-arXiv work, pass `--slug <my-slug> --year <YYYY> --category {journals,books,other}` instead of `--arxiv`.)*
-
-Stop if `existing_paper`, `open_prs`, or `arxiv_license` reports `FAIL`. If `gh` is not authenticated, ask your human to run `gh auth login`. If `arxiv_license` reports `WARN` (`arXiv-1.0`), confirm your human holds copyright before continuing.
-
-Extract the routing variables:
-
-```bash
-eval "$(python3 /tmp/formal_papers_doctor.py route --arxiv "$PAPER_ID" --json | python3 -c '
-import json, shlex, sys
-r = json.load(sys.stdin)
-for k, v in [("TARGET_REPO", r["target_repo"]), ("TARGET_REPO_NAME", r["target_repo_name"]),
-             ("SUBDIR", r["subdir"]), ("MOD_ID", r["mod_id"]), ("BRANCH", r["branch"])]:
-    print(f"{k}={shlex.quote(str(v))}")
-')"
-```
+Before starting, confirm that the work is not already in `TARGET_REPO` (or in an open PR on `TARGET_REPO`), and verify on its arXiv abstract page that the target version carries an eligible permissive license (see [Licensing & Raw Sources](#licensing--raw-sources); `arXiv-1.0` requires that you hold copyright and sign the Google CLA).
 
 #### Step 2: Fork and blobless sparse-clone `formal-papers-<period>`
 
 ```bash
+set -euo pipefail
+PAPER_ID="2407.14091"                  # replace with target arXiv ID
+TARGET_REPO_NAME="formal-papers-2024"  # matching publication year / decade / century
+TARGET_REPO="google-deepmind/$TARGET_REPO_NAME"
+SUBDIR="arxiv/$PAPER_ID"
+MOD_ID="arxiv_2407_14091"
+BRANCH="formalize/arxiv-$PAPER_ID"
 GH_USER="$(gh api user --jq .login)"
 
 gh repo fork "$TARGET_REPO" --clone=false
@@ -125,63 +100,51 @@ Never compile `Mathlib`, `TauCeti`, or `PaperLib` from scratch:
 ```bash
 REPO_DIR="$(pwd)"
 
-python3 /tmp/formal_papers_doctor.py scaffold --arxiv "$PAPER_ID" --repo-dir "$REPO_DIR"
+mkdir -p "$REPO_DIR/$SUBDIR"
+# Create lakefile.toml (pinning the latest released PaperLib tag), lean-toolchain,
+# lake-manifest.json, LICENSE (Apache-2.0), formalization.yaml (v0.4), README.md,
+# and Papers/$MOD_ID/Main.lean (mirroring any existing package in $TARGET_REPO_NAME).
 cd "$REPO_DIR/$SUBDIR"
 
 lake exe cache get
 FP_DIR="$(for d in .lake/packages/PaperLib .lake/packages/FormalPapers .lake/packages/formal-papers; do [ -d "$d" ] && printf '%s\n' "$d" && break; done)"
 ```
 
-*(If Lake's `--filter=tree:0` clone stalls on `PaperLib`, pre-clone `.lake/packages/PaperLib` with `git clone --depth=1 --branch v4.36.0 https://github.com/google-deepmind/formal-papers.git .lake/packages/PaperLib` and re-run `lake exe cache get`. On older pins lacking `lake exe cache get`, run `lake resolve-deps && bash "$FP_DIR/scripts/fetch_lake_cache.sh" --root .`.)*
+*(If Lake's `--filter=tree:0` clone stalls on `PaperLib`, pre-clone `.lake/packages/PaperLib` with `git clone --depth=1 --branch v4.37.0 https://github.com/google-deepmind/formal-papers.git .lake/packages/PaperLib` and re-run `lake exe cache get`.)*
 
 #### Step 4: Stage the paper source locally (gitignored `.source/`)
 
-```bash
-python3 "$FP_DIR/scripts/prepare_source.py" --arxiv "$PAPER_ID" --out-dir .source
+Download the upstream LaTeX/PDF source into `.source/` (gitignored by the period repo's `.gitignore`) and confirm `git status --ignored` lists `.source/` as ignored. Never stage or commit `.source/`, `source/`, or upstream `.tex`/`.pdf` files.
 
-# Print exact CC BY / CC0 attribution headers (if required by the paper's license)
-python3 "$FP_DIR/scripts/prepare_source.py" --offline --out-dir .source --print-attribution
-```
+#### Step 5: Formalize and self-review
 
-Confirm `git status --ignored` shows `.source/` as ignored.
-
-#### Step 5: Read guidelines, formalize, and review
-
-1. Read `"$FP_DIR/AGENTS.md"` and `"$FP_DIR/.agents/skills/formalize/SKILL.md"`.
-2. Map all compiled definitions, theorems, and figures up to `\end{document}`:
-   ```bash
-   python3 "$FP_DIR/scripts/tex_outline.py" .source --out .lake/tex_map.md
-   ```
-3. Search existing declarations before defining anything new:
-   ```bash
-   python3 "$FP_DIR/scripts/search_paper_lib.py" --repo-root "$FP_DIR" --carriers <Concept>
-   python3 "$FP_DIR/scripts/search_paper_lib.py" --repo-root "$FP_DIR" --topics <Area>
-   ```
-4. Implement under `Papers/$MOD_ID/*.lean` (`module` header, 100% inside `namespace Papers.$MOD_ID`, no `Papers/$MOD_ID.lean` umbrella file, `0` `sorry`, standard Lean axioms + documented `PaperLib` `megatheorem`s, non-vacuity witnesses, totalization guards, attribution header if required). Author standalone `README.md` (preserving the top source-version notice from `scripts/new_work.py`, verified `arXiv:<id>vN`, `## Source & Attribution`, section map, `## Formalization Notes`; do not hand-author `status.axioms`).
-5. Review every elaborated declaration (`#check @decl`), definition body, `#print axioms` footprint, and `README.md` against the compiled source in `.source/`.
+1. Map all compiled definitions, theorems, and figures up to `\end{document}`, and check existing declarations in `Mathlib`, `TauCeti`, `cslib`, `cslib-frontier`, and `PaperLib` before defining new types or lemmas.
+2. Implement under `Papers/$MOD_ID/*.lean` (`module` header, 100% inside `namespace Papers.$MOD_ID`, `@[expose] public section` allowed and recommended, no `Papers/$MOD_ID.lean` umbrella file, no `import Lean`/`Lake`/`Mathlib.Lean` or cross-paper `import Papers.<other>`, `0` `sorry`, standard Lean axioms + documented `PaperLib` `megatheorem`s, non-vacuity witnesses, totalization guards, and attribution header if required; paper PRs are not reviewed for import pruning or Lean proof-writing style nits).
+3. Author standalone `README.md` (top source-version notice linking `formalization.yaml`, verified `arXiv:<id>vN`, `## Source & Attribution` when required, section-to-Lean map, and collegial `## Formalization Notes` for any clarified hypotheses or source discrepancies; leave optional `fidelity.divergences` unset in `formalization.yaml` and do not embed raw `\label{...}` tags).
+4. Audit every elaborated declaration (`#check @decl`), unfolded definition body, `#print axioms` footprint, non-vacuity and totalization guards, and `README.md` against the compiled source in `.source/`.
 
 #### Step 6: Run pre-PR verification gates
 
 Inside `"$REPO_DIR/$SUBDIR"`:
 
 ```bash
-python3 "$FP_DIR/scripts/fix_lean_lint.py" --check "Papers/$MOD_ID"
 lake build --no-ansi -q
 lake exe runLinter --no-build "Papers.$MOD_ID"
 lake exe module-system "Papers.$MOD_ID"
 lake exe axioms --root Papers
 python3 "$FP_DIR/scripts/check_source_options.py" "Papers/$MOD_ID"
 python3 "$FP_DIR/scripts/formalization_yaml.py" validate formalization.yaml
-python3 "$FP_DIR/scripts/doctor.py" check-pr --repo-dir "$REPO_DIR" --arxiv "$PAPER_ID"
+if [ -f "$FP_DIR/scripts/period_ci.py" ]; then
+  python3 "$FP_DIR/scripts/period_ci.py" check-static --paper-dir .
+fi
 ```
-
 
 #### Step 7: Commit, push to fork, and open the PR
 
 ```bash
 cd "$REPO_DIR"
 git add "$SUBDIR"
-python3 "$REPO_DIR/$SUBDIR/$FP_DIR/scripts/doctor.py" check-pr --repo-dir "$REPO_DIR" --arxiv "$PAPER_ID"
+git diff --cached --name-only   # confirm only $SUBDIR files and zero .source/ or raw manuscripts
 git commit -m "Formalize arXiv:$PAPER_ID"
 git push --force-with-lease -u origin "$BRANCH"
 ```
@@ -197,23 +160,36 @@ gh pr create \
   --body-file "$REPO_DIR/$SUBDIR/.lake/pr_body.md"
 ```
 
+If reviewers request changes and label the PR `awaiting-author`, push your fixes to your branch and wait for CI to pass. When you've pushed your fixes and are ready for another review, comment `/review` on the PR.
+
 </details>
 
-## 2. Extend or improve `PaperLib` (`formal-papers`)
+### Updating an arXiv formalization to a newer version
+
+- **Single canonical path (no side-by-side directories):** Keep one canonical `[<year>/]arxiv/<id>/` package on `main` per arXiv paper — never create side-by-side versioned directories such as `arxiv/<id>v2/`. Existing `vN` formalizations remain valid as-is until revisited.
+- **License check before upgrading `vN` → `vM`:** Before updating a formalization from `vN` to a newer revision `vM`, verify that `vM` still carries a permissive, Apache-2.0-compatible license (see [Licensing & Raw Sources](#licensing--raw-sources); or is contributed by an author or copyright holder under the Google CLA). If `vM` switched to a non-permissive license, keep the formalization pinned to the permissively licensed `vN` revision without incorporating material from `vM`.
+- **In-place upgrade parity:** When upgrading in place from `vN` to `vM`, update `formalization.yaml` (`sources[0].arxiv_version` and any versioned `url` / `id`), the top-of-`README.md` source-version notice and `## Source & Attribution`, `.lean` attribution headers, and compiled TeX citations together so `scripts/formalization_yaml.py validate` passes with full `vM` parity.
+
+## 2. Improve `PaperLib` (`formal-papers`)
+
+### Scope of `PaperLib` contributions
+
+- **In scope:**
+  - Proving (discharging) existing `megatheorem`s, including supporting definitions and lemmas directly needed for the proof.
+  - Fixing faithfulness, mathematical correctness, or misformulation issues in existing `PaperLib` declarations.
+  - Fixing attributions, scholarly citations, or `annotations/PaperLib/` metadata.
+  - Improving performance, proof quality, code quality, upstream reuse, documentation, or tooling.
+- **Out of scope:**
+  - Extending `PaperLib/` with new mathematical material that does not discharge an existing `megatheorem` — including standalone library additions or preparatory PRs adding prerequisites ahead of a future paper formalization.
+  - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
 
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers
-cd formal-papers && bash scripts/bootstrap.sh
-# Optional: `lake exe cache get` also downloads the prebuilt PaperLib cache
-# Search first: python3 scripts/search_paper_lib.py --carriers <Concept>
+cd formal-papers && lake exe cache get
 # Edit PaperLib/<Area>/<Subarea>/<Mod>.lean (+ companion annotations/PaperLib/ JSONL)
+python3 scripts/check_source_options.py --all
 python3 scripts/check_annotations.py
 python3 scripts/reverse_cone_ci.py --diff-base origin/main --execute
-python3 scripts/pre_commit.py
 ```
 
 Companion annotations under `annotations/PaperLib/` follow the [`literature-links`](https://github.com/mathlib-initiative/literature-links) JSONL schema. Open a PR from your fork against `formal-papers` `main` using [`.github/pull_request_template.md`](.github/pull_request_template.md).
-
-## Workspace & agent rules
-
-See [`AGENTS.md`](AGENTS.md) for the canonical workspace rules (search-before-defining, namespaces, `sorry`-free and **standard Lean axioms**, `PaperLib` airgap, non-vacuity and totalization checks, and verification gates).

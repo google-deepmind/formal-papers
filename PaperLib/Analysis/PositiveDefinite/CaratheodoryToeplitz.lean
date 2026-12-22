@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 
+import Mathlib.Analysis.Analytic.Uniqueness
+
 /-!
 # Hermitian Toeplitz Matrices, Circle Moment Uniqueness, and the Carathéodory–Toeplitz Theorem
 
@@ -9,7 +11,7 @@ On the discrete group `ℤ` with Pontryagin dual `Circle`, difference-positive-d
 sequence `φ : ℤ → ℂ` connects finite Hermitian Toeplitz matrices, trigonometric moment measures on
 `Circle`, and holomorphic Carathéodory functions with nonnegative real part on the open unit disc
 `Metric.ball (0 : ℂ) 1`. Building on circle-moment uniqueness
-(`MeasureTheory.Measure.ext_of_forall_integral_zpow_eq`), the sharp `∃!` Herglotz theorem
+(`MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq`), the sharp `∃!` Herglotz theorem
 (`TauCeti.herglotz_existsUnique`), and the Schwarz–Herglotz series
 (`MeasureTheory.Measure.hasSum_herglotzTransform`,
 `MeasureTheory.Measure.eq_zero_and_eq_of_herglotzTransform_eq`) from
@@ -27,8 +29,8 @@ Carathéodory's derivative inequality, and geometric and finite-truncation sharp
   finite-section positive-semidefinite characterizations of Toeplitz matrices on `ℤ`.
 - `TauCeti.forall_integral_circle_zpow_neg_nat_eq_iff`,
   `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_neg_nat_eq` (building on
-  `MeasureTheory.Measure.ext_of_forall_integral_zpow_eq` and `TauCeti.herglotz_existsUnique` from
-  `PaperLib.Analysis.Bochner.CaratheodoryToeplitz`): nonpositive-moment uniqueness of finite
+  `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq` and `TauCeti.herglotz_existsUnique`
+  from `PaperLib.Analysis.Bochner.CaratheodoryToeplitz`): nonpositive-moment uniqueness of finite
   positive Borel circle moment measures.
 - `MeasureTheory.Measure.summable_norm_herglotz_taylor`,
   `MeasureTheory.Measure.hasSum_herglotzTransform_sub`,
@@ -46,6 +48,12 @@ Carathéodory's derivative inequality, and geometric and finite-truncation sharp
   `TauCeti.not_posSemidef_toeplitzMatrix_three_caratheodoryTruncWitness`,
   `TauCeti.re_caratheodorySeries_caratheodoryTruncWitness_neg_three_fourths_lt_zero`: geometric
   Carathéodory witnesses and finite-truncation sharpness counterexamples.
+
+## References
+
+* Hongbin Chen, Changtao Sheng, Li-Lian Wang, *FEM on nonuniform meshes for nonlocal Laplacian:
+  Semi-analytic Implementation in One Dimension*, arXiv:2407.08988 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -271,7 +279,7 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_neg_nat_
     (h : ∀ n : ℕ,
       ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂μ = ∫ z : Circle, (z : ℂ) ^ (-(n : ℤ)) ∂ν) :
     μ = ν :=
-  Measure.ext_of_forall_integral_zpow_eq
+  Measure.ext_of_forall_integral_circle_zpow_eq
     ((forall_integral_circle_zpow_neg_nat_eq_iff μ ν).mp h)
 
 /-- For a finite positive Borel measure `μ` on `Circle`, the Taylor series of `μ.herglotzTransform`

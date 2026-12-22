@@ -9,6 +9,7 @@ import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
@@ -388,10 +389,10 @@ theorem one_add_inv_two_mul_div_four_le_koebeRadius {f : ℂ → ℂ} {M : ℝ}
 /-! ### Littlewood's coefficient theorem -/
 
 private lemma fourierCoeffOn_circleMap_eq_div_two_pi {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n =
       (2 * Real.pi : ℂ)⁻¹ * (r : ℂ) ^ n *
         ∫ θ in 0..2 * Real.pi, circleMap 0 r θ ^ (-n) * g (circleMap 0 r θ) := by
-  rw [fourierCoeffOn_eq_integral]
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, real_smul, smul_eq_mul, one_div, ofReal_inv, ofReal_mul, ofReal_ofNat]
   rw [mul_assoc]
   congr 1
@@ -399,9 +400,9 @@ private lemma fourierCoeffOn_circleMap_eq_div_two_pi {g : ℂ → ℂ} {r : ℝ}
   have hr0 : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   simp only [sub_zero, circleMap, zero_add]
-  rw [mul_zpow, ← Complex.exp_int_mul]
+  rw [mul_zpow, ← Complex.exp_intCast_mul]
   have hexp : Complex.exp (2 * ↑Real.pi * I * ↑(-n) * ↑θ / ↑(2 * Real.pi)) =
       Complex.exp (↑(-n) * (↑θ * I)) := by congr 1; push_cast; field_simp [hpi]
   have hrpow : (r : ℂ) ^ n * ((r : ℂ) ^ (-n) * Complex.exp (↑(-n) * (↑θ * I))) =
@@ -411,7 +412,7 @@ private lemma fourierCoeffOn_circleMap_eq_div_two_pi {g : ℂ → ℂ} {r : ℝ}
 
 private lemma fourierCoeffOn_circleMap_of_diffContOnCl_nat {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : DiffContOnCl ℂ g (Metric.ball 0 r)) (m : ℕ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) (m : ℤ) =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) (m : ℤ) =
       (r : ℂ) ^ m * (iteratedDeriv m g 0 / (m.factorial : ℂ)) := by
   rw [fourierCoeffOn_circleMap_eq_div_two_pi hr (m : ℤ)]
   have h1 := TauCeti.circleIntegral_sub_zpow_sub_one_smul g 0 hr.ne' (-(m : ℤ))
@@ -435,9 +436,9 @@ private lemma fourierCoeffOn_circleMap_of_diffContOnCl_nat {g : ℂ → ℂ} {r 
 
 private lemma fourierCoeffOn_circleMap_of_diffContOnCl_neg {g : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : DiffContOnCl ℂ g (Metric.ball 0 r)) {n : ℤ} (hn : n < 0) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n = 0 := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g (circleMap 0 r θ)) n = 0 := by
   rw [fourierCoeffOn_circleMap_eq_div_two_pi hr n]
-  have h0 := hg.intervalIntegral_circleMap_zpow_smul_eq_zero hr (neg_pos.mpr hn)
+  have h0 := hg.intervalIntegral_circleMap_zpow_smul_eq_zero hr.le (neg_pos.mpr hn)
   simp only [smul_eq_mul] at h0; rw [h0, mul_zero]
 
 private lemma area_series_bound_of_odd_lift {f h : ℂ → ℂ} (hf : IsSchlicht f) (hh : IsSchlicht h)
@@ -472,13 +473,15 @@ private lemma area_series_bound_of_odd_lift {f h : ℂ → ℂ} (hf : IsSchlicht
   have hdc := diffContOnCl_ball_of_differentiableOn hh.differentiableOn hρ0 hρ1
   have hneg_zero : ∀ n : ℕ,
       Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 = 0 := fun n ↦ by
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 = 0 := fun n ↦ by
     rw [fourierCoeffOn_circleMap_of_diffContOnCl_neg hρ0 hdc (by omega)]; simp
   have hpos_sum : HasSum (fun m : ℕ ↦ Real.pi * ((m : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) (TauCeti.signedArea γ 0 (2 * Real.pi)) := by
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) (TauCeti.signedArea γ 0
+          (2 * Real.pi)) := by
     have hnat : HasSum (fun m : ℕ ↦ Real.pi * ((m : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
-        (∑' m : ℕ, Real.pi * ((m : ℤ) : ℝ) * ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) :=
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
+        (∑' m : ℕ, Real.pi * ((m : ℤ) : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ
+            (m : ℤ)‖ ^ 2) :=
       (harea.summable.comp_injective fun _ _ hmn ↦ by omega).hasSum
     have heq := harea.unique (HasSum.of_nat_of_neg_add_one hnat
       (hasSum_zero.congr_fun fun n ↦ hneg_zero n))
@@ -608,14 +611,15 @@ private lemma mean_norm_circleMap_le_of_isSchlicht {f : ℂ → ℂ} (hf : IsSch
   have hγ_L2 : MemLp γ 2 (volume.restrict (Ioc 0 (2 * Real.pi))) :=
     (hγ_cont.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
       Ioc_subset_Icc_self).mono_exponent le_top
-  have hparseval := hasSum_sq_fourierCoeffOn Real.two_pi_pos hγ_L2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hγ_L2
   have hdc := diffContOnCl_ball_of_differentiableOn hh.differentiableOn hr0 hr1
   have hparseval_nat : HasSum (fun m : ℕ ↦ c m * r ^ (2 * m))
       ((2 * Real.pi)⁻¹ * ∫ θ in 0..2 * Real.pi, ‖γ θ‖ ^ 2) := by
-    have hneg_zero : ∀ n : ℕ, ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 = 0 :=
+    have hneg_zero : ∀ n : ℕ, ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) +
+        1))‖ ^ 2 = 0 :=
       fun n ↦ by rw [fourierCoeffOn_circleMap_of_diffContOnCl_neg hr0 hdc (by omega)]; simp
-    have hnat : HasSum (fun m : ℕ ↦ ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
-        (∑' m : ℕ, ‖fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) :=
+    have hnat : HasSum (fun m : ℕ ↦ ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2)
+        (∑' m : ℕ, ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (m : ℤ)‖ ^ 2) :=
       (hparseval.summable.comp_injective fun _ _ hmn ↦ by omega).hasSum
     have heq := hparseval.unique (HasSum.of_nat_of_neg_add_one hnat
       (hasSum_zero.congr_fun fun n ↦ hneg_zero n))
@@ -648,7 +652,7 @@ private lemma mean_norm_circleMap_le_of_isSchlicht {f : ℂ → ℂ} (hf : IsSch
     rw [← hdouble]
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
     have hsq_map : circleMap 0 r θ ^ 2 = circleMap 0 R (2 * θ) := by
-      simp only [circleMap, zero_add, mul_pow, ← Complex.exp_nat_mul, ← ofReal_pow, hr2]
+      simp only [circleMap, zero_add, mul_pow, ← exp_natCast_mul, ← ofReal_pow, hr2]
       congr 2; push_cast; ring
     dsimp [γ]; rw [← norm_pow, hsq (circleMap 0 r θ) (hmem θ), hsq_map]
   rw [hint_eq]; exact hL2_le
@@ -672,19 +676,19 @@ theorem norm_iteratedDeriv_zero_div_factorial_le_exp_one_mul {f : ℂ → ℂ} (
   have hfc := fourierCoeffOn_circleMap_of_diffContOnCl_nat hR0 hdc k
   have hnorm_fc : R ^ k * ‖iteratedDeriv k f 0 / (k.factorial : ℂ)‖ ≤
       (2 * Real.pi)⁻¹ * ∫ θ in 0..2 * Real.pi, ‖f (circleMap 0 R θ)‖ := by
-    have h1 : ‖fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap 0 R θ)) (k : ℤ)‖ =
+    have h1 : ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ f (circleMap 0 R θ)) (k : ℤ)‖ =
         R ^ k * ‖iteratedDeriv k f 0 / (k.factorial : ℂ)‖ := by
       rw [hfc, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hR0.le]
-    rw [← h1, fourierCoeffOn_eq_integral, sub_zero, one_div, norm_smul,
+    rw [← h1, AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div, norm_smul,
       Real.norm_of_nonneg (inv_nonneg.mpr Real.two_pi_pos.le)]
     gcongr
     calc ‖∫ θ in 0..2 * Real.pi,
-            fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)) • f (circleMap 0 R θ)‖
+            AddCircle.fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)) • f (circleMap 0 R θ)‖
         ≤ ∫ θ in 0..2 * Real.pi,
-            ‖fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)) • f (circleMap 0 R θ)‖ :=
+            ‖AddCircle.fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)) • f (circleMap 0 R θ)‖ :=
           intervalIntegral.norm_integral_le_integral_norm Real.two_pi_pos.le
       _ = ∫ θ in 0..2 * Real.pi, ‖f (circleMap 0 R θ)‖ := by
-          refine intervalIntegral.integral_congr fun θ _ ↦ ?_; simp [fourier_apply]
+          refine intervalIntegral.integral_congr fun θ _ ↦ ?_; simp [AddCircle.fourier_apply]
   have hbound : R ^ k * ‖iteratedDeriv k f 0 / (k.factorial : ℂ)‖ ≤ R / (1 - R) :=
     hnorm_fc.trans (mean_norm_circleMap_le_of_isSchlicht hf hR0 hR1)
   rw [show R ^ k = R * R ^ (k - 1) by rw [← pow_succ', Nat.sub_add_cancel hk], mul_assoc] at hbound
@@ -702,7 +706,7 @@ theorem norm_iteratedDeriv_zero_div_factorial_le_exp_one_mul {f : ℂ → ℂ} (
         = (1 + ((k - 1 : ℕ) : ℝ)⁻¹) ^ (k - 1) := by rw [hR_inv]
       _ ≤ (Real.exp (((k - 1 : ℕ) : ℝ)⁻¹)) ^ (k - 1) := by
           gcongr; linarith [Real.add_one_le_exp (((k - 1 : ℕ) : ℝ)⁻¹)]
-      _ = Real.exp (((k - 1 : ℕ) : ℝ) * ((k - 1 : ℕ) : ℝ)⁻¹) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp (((k - 1 : ℕ) : ℝ) * ((k - 1 : ℕ) : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp 1 := by rw [mul_inv_cancel₀ hkm1_pos.ne']
   have hstep : ‖iteratedDeriv k f 0 / (k.factorial : ℂ)‖ ≤ (R⁻¹) ^ (k - 1) * k := by
     have hmul := mul_le_mul_of_nonneg_left hbound' (pow_nonneg (inv_nonneg.mpr hR0.le) (k - 1))
@@ -711,27 +715,13 @@ theorem norm_iteratedDeriv_zero_div_factorial_le_exp_one_mul {f : ℂ → ℂ} (
 
 /-! ### Polynomial Koebe radius lower bounds -/
 
-private lemma iteratedDeriv_polynomial_eval (p : Polynomial ℂ) (k : ℕ) (z : ℂ) :
-    iteratedDeriv k (fun w ↦ p.eval w) z = (Polynomial.derivative^[k] p).eval z := by
-  induction k generalizing p with
-  | zero => simp
-  | succ k ih =>
-    rw [iteratedDeriv_succ', Function.iterate_succ_apply]
-    have hd : deriv (fun w ↦ p.eval w) = fun w ↦ p.derivative.eval w := funext fun w ↦ p.deriv
-    rw [hd, ih]
-
-private lemma iteratedDeriv_polynomial_eval_zero_div_factorial (p : Polynomial ℂ) (k : ℕ) :
-    iteratedDeriv k (fun w ↦ p.eval w) 0 / (k.factorial : ℂ) = p.coeff k := by
-  rw [iteratedDeriv_polynomial_eval, ← Polynomial.coeff_zero_eq_eval_zero,
-    Polynomial.coeff_iterate_derivative, zero_add, Nat.descFactorial_self, nsmul_eq_mul]
-  have hfac : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-  field_simp [hfac]
-
 private lemma one_le_natDegree_of_isSchlicht {p : Polynomial ℂ}
     (hp : IsSchlicht (fun z ↦ p.eval z)) : 1 ≤ p.natDegree := by
   have hc1 : p.coeff 1 = 1 := by
-    have h := iteratedDeriv_polynomial_eval_zero_div_factorial p 1
-    simpa [iteratedDeriv_one, hp.deriv_zero] using h.symm
+    have h := Polynomial.iteratedDeriv_div_factorial_eq_coeff_of_eventuallyEq (p := p)
+      EventuallyEq.rfl 1
+    rw [iteratedDeriv_one, hp.deriv_zero] at h
+    simpa using h.symm
   exact Polynomial.le_natDegree_of_ne_zero (by rw [hc1]; exact one_ne_zero)
 
 private lemma sum_Icc_cast_eq (n : ℕ) :
@@ -766,7 +756,8 @@ theorem norm_polynomial_eval_le_exp_one_mul_tri {p : Polynomial ℂ}
     ‖p.eval z‖ ≤ Real.exp 1 * ((p.natDegree : ℝ) * ((p.natDegree : ℝ) + 1) / 2) := by
   have hp0 : p.coeff 0 = 0 := p.coeff_zero_eq_eval_zero.trans hp.map_zero
   have hB : ∀ k ∈ Finset.Icc 1 p.natDegree, ‖p.coeff k‖ ≤ Real.exp 1 * (k : ℝ) := fun k hk ↦ by
-    rw [← iteratedDeriv_polynomial_eval_zero_div_factorial p k]
+    rw [← Polynomial.iteratedDeriv_div_factorial_eq_coeff_of_eventuallyEq (p := p)
+      EventuallyEq.rfl k]
     exact norm_iteratedDeriv_zero_div_factorial_le_exp_one_mul hp (Finset.mem_Icc.mp hk).1
   calc ‖p.eval z‖
       ≤ ∑ k ∈ Finset.Icc 1 p.natDegree, Real.exp 1 * (k : ℝ) :=

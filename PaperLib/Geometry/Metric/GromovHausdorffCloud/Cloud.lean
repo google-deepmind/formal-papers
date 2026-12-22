@@ -34,16 +34,16 @@ $\ell^1$-versus-$\ell^2$ strip sharpness bounds.
 
 ## Source correspondence
 
-- `\label{def:gh-cloud-space}`: `Metric.NonemptyMetricSpace`, `Metric.ghZeroSetoid`,
+- `Metric.NonemptyMetricSpace`, `Metric.ghZeroSetoid`,
   `Metric.GHZeroClass`, `Metric.ghCloudRel`, `Metric.ghCloudRel_mk`, `Metric.ghCloudSetoid`,
   `Metric.GHCloud`, `Metric.GHCloud.mkOfFinite`, `Metric.GHCloud.basepoint`,
   `Metric.GHCloud.basepoint_def`, `Metric.BoundedGHCloud`
-- `\label{prop:gh-cloud-space-props}`: `Metric.equivalence_ghCloudRel`,
+- `Metric.equivalence_ghCloudRel`,
   `Metric.GHCloud.correspondenceEGHDist_ne_top_of_lt_top`, `Metric.GHCloud.instMetricSpace`,
   `Metric.GHCloud.edist_mkOfFinite`, `Metric.GHCloud.dist_mkOfFinite`,
   `Metric.GHCloud.mkOfFinite_eq_iff`, `Metric.correspondenceEGHDist_punit_eq_ediam_div_two`,
   `Metric.correspondenceEGHDist_punit_lt_top_iff`, `Metric.correspondenceEGHDist_punit_eq`
-- `\label{thm:gh-cloud-bounded}`: `Metric.ofReal_abs_diam_sub_div_two_le_correspondenceEGHDist`,
+- `Metric.ofReal_abs_diam_sub_div_two_le_correspondenceEGHDist`,
   `Metric.correspondenceEGHDist_le_max_punit`, `Metric.max_correspondenceEGHDist_punit_eq`,
   `Metric.correspondenceEGHDist_scaledMetric_self`, `Metric.correspondenceEGHDist_scaledMetric`,
   `Metric.BoundedGHCloud.correspondenceEGHDist_scaled_lt_top`, `Metric.BoundedGHCloud.homothety`,
@@ -55,12 +55,12 @@ $\ell^1$-versus-$\ell^2$ strip sharpness bounds.
   `Metric.BoundedGHCloud.isGeodesicSegment_homothety`,
   `Metric.BoundedGHCloud.not_isGeodesicSegment_basepoint_interior`,
   `Metric.BoundedGHCloud.not_exists_isGeodesicSegment_basepoint_interior`
-- `\label{thm:gh-cloud-real-l1-ray}`: `Metric.RealL1Scaled`,
+- `Metric.RealL1Scaled`,
   `Metric.correspondenceEGHDist_realL1Scaled_prodL1`, `Metric.realL1ScaledZeroIsometryEquiv`,
   `Metric.nonempty_realL1Scaled_zero_isometryEquiv`, `Metric.realL1ScaledIsometryEquiv`,
   `Metric.correspondenceEGHDist_prodL1_real_scaledMetric`,
   `Metric.correspondenceEGHDist_realL1Scaled`
-- `\label{prop:gh-cloud-strip-sharpness}`:
+-
   `Metric.correspondenceEGHDist_realL1Scaled_Icc_zero_two`,
   `Metric.correspondenceEGHDist_realL1Scaled_Icc_zero_two_ne_half`,
   `Metric.prodL2RealIccIsometryEquivWithLp`,
@@ -68,6 +68,11 @@ $\ell^1$-versus-$\ell^2$ strip sharpness bounds.
   `Metric.ofReal_three_sqrt_two_sub_four_div_two_le_correspondenceEGHDist_prodL1_Icc_withLp_two`,
   `Metric.correspondenceEGHDist_prodL1_Icc_withLp_two_pos`,
   `Metric.correspondenceEGHDist_prodL1_prodL2_Icc_bounds`
+
+## References
+
+* Ivan N. Mikhailov, *Geodesic in the Gromov-Hausdorff class for which the real line is an
+  interior point*, arXiv:2510.22707 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,10 +134,10 @@ theorem equivalence_ghCloudRel : Equivalence ghCloudRel.{u} :=
 /-- Setoid on finite-distance representatives over `X₀`, identifying zero-distance spaces. -/
 def ghCloudSetoid (X₀ : Type u) [MetricSpace X₀] :
     Setoid {M : NonemptyMetricSpace.{u} // correspondenceEGHDist M.Carrier X₀ < ⊤} where
-  r M₁ M₂ := correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier = 0
-  iseqv := ⟨fun M ↦ correspondenceEGHDist_self M.1.Carrier,
+  r M₁ M₂ := correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier = 0
+  iseqv := ⟨fun M ↦ correspondenceEGHDist_self M.val.Carrier,
     fun h ↦ by rwa [correspondenceEGHDist_comm], @fun M₁ M₂ M₃ h₁ h₂ ↦ le_antisymm
-      ((correspondenceEGHDist_triangle M₁.1.Carrier M₂.1.Carrier M₃.1.Carrier).trans
+      ((correspondenceEGHDist_triangle M₁.val.Carrier M₂.val.Carrier M₃.val.Carrier).trans
         (by simp [h₁, h₂])) bot_le⟩
 
 /-- Gromov–Hausdorff cloud $[X_0]$ in universe `u`: nonempty metric spaces in `Type u` at finite
@@ -155,31 +160,32 @@ variable {X₀ : Type u} [MetricSpace X₀]
 /-- Metric space structure on `GHCloud X₀` induced by `correspondenceEGHDist`. -/
 instance instMetricSpace : MetricSpace (GHCloud X₀) where
   edist := Quotient.lift₂ (s₁ := ghCloudSetoid X₀) (s₂ := ghCloudSetoid X₀)
-    (fun M₁ M₂ ↦ correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier) fun _ _ _ _ h₁ h₂ ↦ by
+    (fun M₁ M₂ ↦ correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier) fun _ _ _ _ h₁ h₂ ↦ by
       rw [correspondenceEGHDist_eq_of_zero_left h₁, correspondenceEGHDist_eq_of_zero_right h₂]
   dist := Quotient.lift₂ (s₁ := ghCloudSetoid X₀) (s₂ := ghCloudSetoid X₀)
-    (fun M₁ M₂ ↦ (correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier).toReal) fun _ _ _ _ h₁ h₂ ↦ by
+    (fun M₁ M₂ ↦ (correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier).toReal) fun _ _ _ _ h₁ h₂ ↦
+        by
       rw [correspondenceEGHDist_eq_of_zero_left h₁, correspondenceEGHDist_eq_of_zero_right h₂]
   dist_self := Quotient.ind fun M ↦ by
-    change (correspondenceEGHDist M.1.Carrier M.1.Carrier).toReal = 0; simp
+    change (correspondenceEGHDist M.val.Carrier M.val.Carrier).toReal = 0; simp
   dist_comm := Quotient.ind₂ fun M₁ M₂ ↦ by
-    change (correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier).toReal =
-      (correspondenceEGHDist M₂.1.Carrier M₁.1.Carrier).toReal
+    change (correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier).toReal =
+      (correspondenceEGHDist M₂.val.Carrier M₁.val.Carrier).toReal
     rw [correspondenceEGHDist_comm]
   dist_triangle A B C := Quotient.inductionOn₃ A B C fun M₁ M₂ M₃ ↦ by
-    change (correspondenceEGHDist M₁.1.Carrier M₃.1.Carrier).toReal ≤
-      (correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier).toReal +
-        (correspondenceEGHDist M₂.1.Carrier M₃.1.Carrier).toReal
-    have h12 := correspondenceEGHDist_ne_top_of_lt_top M₁.2 M₂.2
-    have h23 := correspondenceEGHDist_ne_top_of_lt_top M₂.2 M₃.2
+    change (correspondenceEGHDist M₁.val.Carrier M₃.val.Carrier).toReal ≤
+      (correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier).toReal +
+        (correspondenceEGHDist M₂.val.Carrier M₃.val.Carrier).toReal
+    have h12 := correspondenceEGHDist_ne_top_of_lt_top M₁.property M₂.property
+    have h23 := correspondenceEGHDist_ne_top_of_lt_top M₂.property M₃.property
     rw [← ENNReal.toReal_add h12 h23]
     exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨h12, h23⟩)
       (correspondenceEGHDist_triangle _ _ _)
   edist_dist := Quotient.ind₂ fun M₁ M₂ ↦
-    (ENNReal.ofReal_toReal (correspondenceEGHDist_ne_top_of_lt_top M₁.2 M₂.2)).symm
+    (ENNReal.ofReal_toReal (correspondenceEGHDist_ne_top_of_lt_top M₁.property M₂.property)).symm
   eq_of_dist_eq_zero := @fun A B ↦ Quotient.inductionOn₂ A B fun M₁ M₂ h ↦
     Quotient.sound (s := ghCloudSetoid X₀) (((ENNReal.toReal_eq_zero_iff _).mp h).resolve_right
-      (correspondenceEGHDist_ne_top_of_lt_top M₁.2 M₂.2))
+      (correspondenceEGHDist_ne_top_of_lt_top M₁.property M₂.property))
 
 /-- Construct an element of `GHCloud X₀` from `M` at finite Gromov–Hausdorff distance from `X₀`. -/
 def mkOfFinite (M : Type u) [MetricSpace M] [Nonempty M]
@@ -251,7 +257,7 @@ theorem correspondenceEGHDist_punit_eq_ediam_div_two (X : Type*) [PseudoMetricSp
 /-- A nonempty pseudometric space has finite Gromov–Hausdorff distance to `PUnit` iff bounded. -/
 theorem correspondenceEGHDist_punit_lt_top_iff {X : Type*} [PseudoMetricSpace X] [Nonempty X] :
     correspondenceEGHDist X PUnit < ⊤ ↔ BoundedSpace X := by
-  rw [correspondenceEGHDist_punit_eq_ediam_div_two, lt_top_iff_ne_top, Ne, ENNReal.div_eq_top,
+  rw [correspondenceEGHDist_punit_eq_ediam_div_two, lt_top_iff_ne_top, Ne, ENNReal.div_eq_top_iff,
     ← Bornology.isBounded_univ, isBounded_iff_ediam_ne_top]
   exact ⟨fun h hc ↦ h (Or.inr ⟨hc, ENNReal.ofNat_ne_top⟩),
     fun h hc ↦ hc.elim (fun h1 ↦ two_ne_zero h1.2) (fun h2 ↦ h h2.1)⟩
@@ -358,14 +364,14 @@ private lemma correspondenceEGHDist_scaledMetric_le {X Y : Type*} [PseudoMetricS
       ⟨⟨Set.univ, ⟨fun _ ↦ ⟨Classical.arbitrary Y, trivial⟩,
         fun _ ↦ ⟨Classical.arbitrary X, trivial⟩⟩⟩⟩
     have hrw : (⨅ (R : Set (X × Y)) (_ : IsCorrespondence R), edistortion R) =
-        ⨅ R : {R : Set (X × Y) // IsCorrespondence R}, edistortion R.1 :=
-      le_antisymm (le_iInf fun R ↦ iInf₂_le R.1 R.2)
-        (le_iInf₂ fun R hR ↦ iInf_le (fun S : {R // IsCorrespondence R} ↦ edistortion S.1)
+        ⨅ R : {R : Set (X × Y) // IsCorrespondence R}, edistortion R.val :=
+      le_antisymm (le_iInf fun R ↦ iInf₂_le R.val R.property)
+        (le_iInf₂ fun R hR ↦ iInf_le (fun S : {R // IsCorrespondence R} ↦ edistortion S.val)
           ⟨R, hR⟩)
     rw [hrw, ENNReal.mul_iInf (by simp)]
-    refine le_iInf fun R ↦ iInf₂_le_of_le {p | (p.1.val, p.2.val) ∈ R.1}
-      ⟨fun x ↦ let ⟨y, hy⟩ := R.2.1 x.val; ⟨⟨y⟩, hy⟩,
-       fun y ↦ let ⟨x, hx⟩ := R.2.2 y.val; ⟨⟨x⟩, hx⟩⟩ (edistortion_le_iff.mpr ?_)
+    refine le_iInf fun R ↦ iInf₂_le_of_le {p | (p.1.val, p.2.val) ∈ R.val}
+      ⟨fun x ↦ let ⟨y, hy⟩ := R.property.1 x.val; ⟨⟨y⟩, hy⟩,
+       fun y ↦ let ⟨x, hx⟩ := R.property.2 y.val; ⟨⟨x⟩, hx⟩⟩ (edistortion_le_iff.mpr ?_)
     rintro ⟨⟨x⟩, ⟨y⟩⟩ hp ⟨⟨x'⟩, ⟨y'⟩⟩ hq
     rw [edist_dist, Real.dist_eq, ScaledMetric.dist_mk, ScaledMetric.dist_mk, ← mul_sub, abs_mul,
       abs_of_nonneg a.coe_nonneg, ENNReal.ofReal_mul a.coe_nonneg, ENNReal.ofReal_coe_nnreal,
@@ -406,8 +412,8 @@ namespace BoundedGHCloud
 
 private lemma boundedSpace_of_rep
     (M : {M : NonemptyMetricSpace.{u} // correspondenceEGHDist M.Carrier (ULift.{u} PUnit) < ⊤}) :
-    BoundedSpace M.1.Carrier := by
-  have h := M.2
+    BoundedSpace M.val.Carrier := by
+  have h := M.property
   rwa [correspondenceEGHDist_ulift_right, correspondenceEGHDist_punit_lt_top_iff] at h
 
 /-- Rescaling a metric space at finite Gromov–Hausdorff distance from `PUnit` preserves finiteness
@@ -422,9 +428,9 @@ theorem correspondenceEGHDist_scaled_lt_top (M : Type u) [MetricSpace M] [Nonemp
 /-- Homothety action $\Phi([M], a) = [a M]$ on `BoundedGHCloud.{u}` via `SeparationQuotient`. -/
 def homothety (p : BoundedGHCloud.{u} × ℝ≥0) : BoundedGHCloud.{u} :=
   Quotient.liftOn p.1
-    (fun M ↦ GHCloud.mkOfFinite (SeparationQuotient (ScaledMetric p.2 M.1.Carrier))
-      (correspondenceEGHDist_scaled_lt_top M.1.Carrier M.2 p.2))
-    fun M₁ M₂ (hM : correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier = 0) ↦ by
+    (fun M ↦ GHCloud.mkOfFinite (SeparationQuotient (ScaledMetric p.2 M.val.Carrier))
+      (correspondenceEGHDist_scaled_lt_top M.val.Carrier M.property p.2))
+    fun M₁ M₂ (hM : correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier = 0) ↦ by
       rw [GHCloud.mkOfFinite_eq_iff,
         correspondenceEGHDist_eq_of_zero_left (correspondenceEGHDist_separationQuotient _),
         correspondenceEGHDist_eq_of_zero_right (correspondenceEGHDist_separationQuotient _),
@@ -448,8 +454,8 @@ private lemma edist_homothety_mk {M₁ M₂ : Type u} [MetricSpace M₁] [Nonemp
 /-- At scale $0$, `BoundedGHCloud.homothety` sends every bounded space class to `basepoint`. -/
 @[simp] theorem homothety_zero (A : BoundedGHCloud.{u}) : homothety (A, 0) = GHCloud.basepoint := by
   refine Quotient.inductionOn A fun M ↦ ?_
-  let _ : BoundedSpace M.1.Carrier := boundedSpace_of_rep M
-  rw [GHCloud.basepoint_def]; change homothety (GHCloud.mkOfFinite M.1.Carrier M.2, 0) = _
+  let _ : BoundedSpace M.val.Carrier := boundedSpace_of_rep M
+  rw [GHCloud.basepoint_def]; change homothety (GHCloud.mkOfFinite M.val.Carrier M.property, 0) = _
   rw [homothety_mkOfFinite, GHCloud.mkOfFinite_eq_iff, correspondenceEGHDist_ulift_right,
     correspondenceEGHDist_eq_of_zero_left (correspondenceEGHDist_separationQuotient _),
     correspondenceEGHDist_punit_eq, ScaledMetric.diam_univ]; simp
@@ -457,7 +463,8 @@ private lemma edist_homothety_mk {M₁ M₂ : Type u} [MetricSpace M₁] [Nonemp
 /-- At scale $1$, `BoundedGHCloud.homothety` is the identity on `BoundedGHCloud.{u}`. -/
 @[simp] theorem homothety_one (A : BoundedGHCloud.{u}) : homothety (A, 1) = A :=
   Quotient.inductionOn A fun M ↦ by
-    change homothety (GHCloud.mkOfFinite M.1.Carrier M.2, 1) = GHCloud.mkOfFinite M.1.Carrier M.2
+    change homothety (GHCloud.mkOfFinite M.val.Carrier M.property, 1) =
+        GHCloud.mkOfFinite M.val.Carrier M.property
     rw [homothety_mkOfFinite, GHCloud.mkOfFinite_eq_iff,
       correspondenceEGHDist_eq_of_zero_left (correspondenceEGHDist_separationQuotient _)]
     exact correspondenceEGHDist_eq_zero_of_isometryEquiv
@@ -469,9 +476,9 @@ private lemma edist_homothety_mk {M₁ M₂ : Type u} [MetricSpace M₁] [Nonemp
 theorem dist_homothety_same_scale (A B : BoundedGHCloud.{u}) (a : ℝ≥0) :
     dist (homothety (A, a)) (homothety (B, a)) = (a : ℝ) * dist A B :=
   Quotient.inductionOn₂ A B fun M₁ M₂ ↦ by
-    change (edist (homothety (GHCloud.mkOfFinite M₁.1.Carrier M₁.2, a))
-        (homothety (GHCloud.mkOfFinite M₂.1.Carrier M₂.2, a))).toReal =
-      (a : ℝ) * (correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier).toReal
+    change (edist (homothety (GHCloud.mkOfFinite M₁.val.Carrier M₁.property, a))
+        (homothety (GHCloud.mkOfFinite M₂.val.Carrier M₂.property, a))).toReal =
+      (a : ℝ) * (correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier).toReal
     rw [edist_homothety_mk, correspondenceEGHDist_scaledMetric, ENNReal.toReal_mul,
       ENNReal.coe_toReal]
 
@@ -481,12 +488,12 @@ theorem dist_homothety_eq (A : BoundedGHCloud.{u}) (a b : ℝ≥0) :
     dist (homothety (A, a)) (homothety (A, b)) =
       |(a : ℝ) - (b : ℝ)| * dist A GHCloud.basepoint := by
   refine Quotient.inductionOn A fun M ↦ ?_
-  let _ : BoundedSpace M.1.Carrier := boundedSpace_of_rep M
-  have hDM : 0 ≤ diam (Set.univ : Set M.1.Carrier) := diam_nonneg
+  let _ : BoundedSpace M.val.Carrier := boundedSpace_of_rep M
+  have hDM : 0 ≤ diam (Set.univ : Set M.val.Carrier) := diam_nonneg
   rw [dist_edist, GHCloud.basepoint_def]
-  change (edist (homothety (GHCloud.mkOfFinite M.1.Carrier M.2, a))
-      (homothety (GHCloud.mkOfFinite M.1.Carrier M.2, b))).toReal =
-    |(a : ℝ) - (b : ℝ)| * (correspondenceEGHDist M.1.Carrier (ULift.{u} PUnit)).toReal
+  change (edist (homothety (GHCloud.mkOfFinite M.val.Carrier M.property, a))
+      (homothety (GHCloud.mkOfFinite M.val.Carrier M.property, b))).toReal =
+    |(a : ℝ) - (b : ℝ)| * (correspondenceEGHDist M.val.Carrier (ULift.{u} PUnit)).toReal
   rw [edist_homothety_mk, correspondenceEGHDist_scaledMetric_self,
     correspondenceEGHDist_ulift_right, correspondenceEGHDist_punit_eq,
     ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
@@ -496,21 +503,21 @@ theorem dist_homothety_eq (A : BoundedGHCloud.{u}) (a b : ℝ≥0) :
 theorem dist_le_max_dist_basepoint (A B : BoundedGHCloud.{u}) :
     dist A B ≤ max (dist A GHCloud.basepoint) (dist B GHCloud.basepoint) := by
   refine Quotient.inductionOn₂ A B fun M₁ M₂ ↦ ?_
-  let _ : BoundedSpace M₁.1.Carrier := boundedSpace_of_rep M₁
-  let _ : BoundedSpace M₂.1.Carrier := boundedSpace_of_rep M₂
+  let _ : BoundedSpace M₁.val.Carrier := boundedSpace_of_rep M₁
+  let _ : BoundedSpace M₂.val.Carrier := boundedSpace_of_rep M₂
   rw [GHCloud.basepoint_def]
-  change (correspondenceEGHDist M₁.1.Carrier M₂.1.Carrier).toReal ≤
-    max (correspondenceEGHDist M₁.1.Carrier (ULift.{u} PUnit)).toReal
-      (correspondenceEGHDist M₂.1.Carrier (ULift.{u} PUnit)).toReal
+  change (correspondenceEGHDist M₁.val.Carrier M₂.val.Carrier).toReal ≤
+    max (correspondenceEGHDist M₁.val.Carrier (ULift.{u} PUnit)).toReal
+      (correspondenceEGHDist M₂.val.Carrier (ULift.{u} PUnit)).toReal
   rw [correspondenceEGHDist_ulift_right, correspondenceEGHDist_ulift_right]
-  have h1 : correspondenceEGHDist M₁.1.Carrier PUnit.{u + 1} ≠ ⊤ :=
-    correspondenceEGHDist_punit_eq (X := M₁.1.Carrier) ▸ ENNReal.ofReal_ne_top
-  have h2 : correspondenceEGHDist M₂.1.Carrier PUnit.{u + 1} ≠ ⊤ :=
-    correspondenceEGHDist_punit_eq (X := M₂.1.Carrier) ▸ ENNReal.ofReal_ne_top
+  have h1 : correspondenceEGHDist M₁.val.Carrier PUnit.{u + 1} ≠ ⊤ :=
+    correspondenceEGHDist_punit_eq (X := M₁.val.Carrier) ▸ ENNReal.ofReal_ne_top
+  have h2 : correspondenceEGHDist M₂.val.Carrier PUnit.{u + 1} ≠ ⊤ :=
+    correspondenceEGHDist_punit_eq (X := M₂.val.Carrier) ▸ ENNReal.ofReal_ne_top
   refine (ENNReal.toReal_mono (max_lt_iff.mpr ⟨h1.lt_top, h2.lt_top⟩).ne
     correspondenceEGHDist_le_max_punit).trans_eq ?_
-  rcases le_total (correspondenceEGHDist M₁.1.Carrier PUnit.{u + 1})
-    (correspondenceEGHDist M₂.1.Carrier PUnit.{u + 1}) with h | h
+  rcases le_total (correspondenceEGHDist M₁.val.Carrier PUnit.{u + 1})
+    (correspondenceEGHDist M₂.val.Carrier PUnit.{u + 1}) with h | h
   · rw [max_eq_right h, max_eq_right (ENNReal.toReal_mono h2 h)]
   · rw [max_eq_left h, max_eq_left (ENNReal.toReal_mono h1 h)]
 
@@ -547,15 +554,17 @@ theorem tendsto_homothety_zero (A : BoundedGHCloud.{u}) :
 instance instContractibleSpace : ContractibleSpace BoundedGHCloud.{u} := by
   rw [contractible_iff_id_nullhomotopic]
   exact ⟨GHCloud.basepoint, ⟨{
-    toFun := fun p ↦ homothety (p.2, (⟨1 - (p.1 : ℝ), sub_nonneg.mpr p.1.2.2⟩ : ℝ≥0))
+    toFun := fun p ↦ homothety (p.2, (⟨1 - (p.1 : ℝ), sub_nonneg.mpr p.1.property.2⟩ : ℝ≥0))
     continuous_toFun := continuous_homothety.comp <| continuous_snd.prodMk
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).subtype_mk _)
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).nonnegMk _)
     map_zero_left := fun A ↦ by
-      have h1 : (⟨1 - ((0 : unitInterval) : ℝ), sub_nonneg.mpr (0 : unitInterval).2.2⟩ : ℝ≥0) =
+      have h1 : (⟨1 -
+          ((0 : unitInterval) : ℝ), sub_nonneg.mpr (0 : unitInterval).property.2⟩ : ℝ≥0) =
           1 := by ext; simp
       exact (congrArg (fun r ↦ homothety (A, r)) h1).trans (homothety_one A)
     map_one_left := fun A ↦ by
-      have h0 : (⟨1 - ((1 : unitInterval) : ℝ), sub_nonneg.mpr (1 : unitInterval).2.2⟩ : ℝ≥0) =
+      have h0 : (⟨1 -
+          ((1 : unitInterval) : ℝ), sub_nonneg.mpr (1 : unitInterval).property.2⟩ : ℝ≥0) =
           0 := by ext; simp
       exact (congrArg (fun r ↦ homothety (A, r)) h0).trans (homothety_zero A) }⟩⟩
 
@@ -789,7 +798,7 @@ private lemma diam_univ_Icc {a b : ℝ} (hab : a ≤ b) :
   let _ : BoundedSpace (Set.Icc a b) := Bornology.isBounded_univ.mp isBounded_of_compactSpace
   refine le_antisymm (diam_le_of_forall_dist_le (sub_nonneg.mpr hab) fun x _ y _ ↦ by
       rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-      exact ⟨by linarith [x.2.1, y.2.2], by linarith [x.2.2, y.2.1]⟩) ?_
+      exact ⟨by linarith [x.property.1, y.property.2], by linarith [x.property.2, y.property.1]⟩) ?_
   let p₀ : Set.Icc a b := ⟨a, Set.left_mem_Icc.mpr hab⟩
   let p₁ : Set.Icc a b := ⟨b, Set.right_mem_Icc.mpr hab⟩
   have hdist : dist p₀ p₁ = b - a := by
@@ -816,7 +825,7 @@ theorem correspondenceEGHDist_realL1Scaled_Icc_zero_two_ne_half :
   rw [ENNReal.toReal_one, ENNReal.toReal_ofReal (by norm_num)] at hreal; norm_num at hreal
 
 private lemma withLp_two_strip_dist_sq (u v : {p : WithLp 2 (ℝ × ℝ) | p.snd ∈ Set.Icc (0 : ℝ) 1}) :
-    dist u v ^ 2 = (u.1.fst - v.1.fst) ^ 2 + (u.1.snd - v.1.snd) ^ 2 := by
+    dist u v ^ 2 = (u.val.fst - v.val.fst) ^ 2 + (u.val.snd - v.val.snd) ^ 2 := by
   rw [Subtype.dist_eq, dist_eq_norm, WithLp.prod_norm_sq_eq_of_L2]
   simp [Real.norm_eq_abs, sq_abs]
 
@@ -824,12 +833,12 @@ private lemma withLp_two_strip_dist_sq (u v : {p : WithLp 2 (ℝ × ℝ) | p.snd
 `ProdL2 ℝ (Set.Icc 0 1)` and `{p : WithLp 2 (ℝ × ℝ) | p.snd ∈ Set.Icc 0 1}`. -/
 def prodL2RealIccIsometryEquivWithLp :
     ProdL2 ℝ (Set.Icc (0 : ℝ) 1) ≃ᵢ {p : WithLp 2 (ℝ × ℝ) | p.snd ∈ Set.Icc (0 : ℝ) 1} where
-  toFun q := ⟨WithLp.toLp 2 (q.fst, (q.snd : ℝ)), q.snd.2⟩
-  invFun u := ⟨u.1.fst, ⟨u.1.snd, u.2⟩⟩
+  toFun q := ⟨WithLp.toLp 2 (q.fst, (q.snd : ℝ)), q.snd.property⟩
+  invFun u := ⟨u.val.fst, ⟨u.val.snd, u.property⟩⟩
   left_inv _ := by ext <;> rfl
   right_inv _ := rfl
   isometry_toFun := Isometry.of_dist_eq fun q₁ q₂ ↦ by
-    rw [← Real.sqrt_sq (dist_nonneg (x := (⟨WithLp.toLp 2 (q₁.fst, (q₁.snd : ℝ)), q₁.snd.2⟩ :
+    rw [← Real.sqrt_sq (dist_nonneg (x := (⟨WithLp.toLp 2 (q₁.fst, (q₁.snd : ℝ)), q₁.snd.property⟩ :
         {p : WithLp 2 (ℝ × ℝ) | p.snd ∈ Set.Icc (0 : ℝ) 1}))),
       withLp_two_strip_dist_sq, ProdL2.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq,
       sq_abs, sq_abs]
@@ -842,15 +851,15 @@ theorem correspondenceEGHDist_prodL1_Icc_withLp_two_le_half :
       {p : WithLp 2 (ℝ × ℝ) | p.snd ∈ Set.Icc (0 : ℝ) 1} ≤ ENNReal.ofReal (1 / 2) := by
   rw [correspondenceEGHDist_def, ENNReal.ofReal_div_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
   gcongr
-  refine iInf₂_le_of_le {q | q.1.fst = q.2.1.fst ∧ (q.1.snd : ℝ) = q.2.1.snd}
-    ⟨fun p ↦ ⟨⟨WithLp.toLp 2 (p.fst, (p.snd : ℝ)), p.snd.2⟩, rfl, rfl⟩,
-     fun u ↦ ⟨⟨u.1.fst, ⟨u.1.snd, u.2⟩⟩, rfl, rfl⟩⟩ (edistortion_le_iff.mpr ?_)
-  rintro ⟨p, u⟩ ⟨hfp : p.fst = u.1.fst, hsp : (p.snd : ℝ) = u.1.snd⟩
-    ⟨p', u'⟩ ⟨hfp' : p'.fst = u'.1.fst, hsp' : (p'.snd : ℝ) = u'.1.snd⟩
+  refine iInf₂_le_of_le {q | q.1.fst = q.2.val.fst ∧ (q.1.snd : ℝ) = q.2.val.snd}
+    ⟨fun p ↦ ⟨⟨WithLp.toLp 2 (p.fst, (p.snd : ℝ)), p.snd.property⟩, rfl, rfl⟩,
+     fun u ↦ ⟨⟨u.val.fst, ⟨u.val.snd, u.property⟩⟩, rfl, rfl⟩⟩ (edistortion_le_iff.mpr ?_)
+  rintro ⟨p, u⟩ ⟨hfp : p.fst = u.val.fst, hsp : (p.snd : ℝ) = u.val.snd⟩
+    ⟨p', u'⟩ ⟨hfp' : p'.fst = u'.val.fst, hsp' : (p'.snd : ℝ) = u'.val.snd⟩
   set a := |p.fst - p'.fst|; set b := |(p.snd : ℝ) - (p'.snd : ℝ)|
   have ha : 0 ≤ a := abs_nonneg _; have hb : 0 ≤ b := abs_nonneg _
-  have hb1 : b ≤ 1 := abs_le.mpr ⟨by linarith [p.snd.2.1, p'.snd.2.2],
-    by linarith [p.snd.2.2, p'.snd.2.1]⟩
+  have hb1 : b ≤ 1 := abs_le.mpr ⟨by linarith [p.snd.property.1, p'.snd.property.2],
+    by linarith [p.snd.property.2, p'.snd.property.1]⟩
   have hdp : dist p p' = a + b := by
     rw [ProdL1.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
   have hdu : dist u u' = Real.sqrt (a ^ 2 + b ^ 2) := by
@@ -896,8 +905,8 @@ theorem ofReal_three_sqrt_two_sub_four_div_two_le_correspondenceEGHDist_prodL1_I
   have hpara : dist q₀₀ q₁₁ ^ 2 + dist q₁₀ q₀₁ ^ 2 ≤
       dist q₀₀ q₁₀ ^ 2 + dist q₁₀ q₁₁ ^ 2 + dist q₁₁ q₀₁ ^ 2 + dist q₀₁ q₀₀ ^ 2 := by
     simp only [withLp_two_strip_dist_sq]
-    linarith [euler1d q₀₀.1.fst q₁₀.1.fst q₁₁.1.fst q₀₁.1.fst,
-      euler1d q₀₀.1.snd q₁₀.1.snd q₁₁.1.snd q₀₁.1.snd]
+    linarith [euler1d q₀₀.val.fst q₁₀.val.fst q₁₁.val.fst q₀₁.val.fst,
+      euler1d q₀₀.val.snd q₁₀.val.snd q₁₁.val.snd q₀₁.val.snd]
   have hqd1 : 2 - σ ≤ dist q₀₀ q₁₁ := by linarith [(abs_le.mp (hbnd h₀₀ h₁₁)).2, hd.1]
   have hqd2 : 2 - σ ≤ dist q₁₀ q₀₁ := by linarith [(abs_le.mp (hbnd h₁₀ h₀₁)).2, hd.2.1]
   have hqs1 : dist q₀₀ q₁₀ ≤ 1 + σ := by linarith [(abs_le.mp (hbnd h₀₀ h₁₀)).1, hd.2.2.1]

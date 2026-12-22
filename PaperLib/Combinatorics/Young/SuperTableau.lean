@@ -372,7 +372,7 @@ theorem zeros (T : SuperYoungTableau m n μ) {i j : ℕ} (not_cell : (i, j) ∉ 
 /-- Two $(m \mid n)$-super-semistandard Young tableaux of shape $\mu$ are equal if and only if
 their entries agree on every cell $(i, j) \in \mu$. -/
 theorem ext_iff_cells {T T' : SuperYoungTableau m n μ} :
-    T = T' ↔ ∀ c : μ.cells, T c.1.1 c.1.2 = T' c.1.1 c.1.2 := by
+    T = T' ↔ ∀ c : μ.cells, T c.val.1 c.val.2 = T' c.val.1 c.val.2 := by
   constructor
   · rintro rfl _
     rfl
@@ -385,24 +385,25 @@ theorem ext_iff_cells {T T' : SuperYoungTableau m n μ} :
 /-- Decidable equality on `SuperYoungTableau m n μ` via cellwise comparison on `μ.cells`. -/
 @[instance_reducible]
 def instDecidableEq (m n : ℕ) (μ : YoungDiagram) : DecidableEq (SuperYoungTableau m n μ) :=
-  fun T T' ↦ decidable_of_iff (∀ c : μ.cells, T c.1.1 c.1.2 = T' c.1.1 c.1.2) ext_iff_cells.symm
+  fun T T' ↦ decidable_of_iff (∀ c : μ.cells, T c.val.1 c.val.2 =
+      T' c.val.1 c.val.2) ext_iff_cells.symm
 
 attribute [instance] instDecidableEq
 
 /-- The restricted cell filling $\mu.\mathrm{cells} \to \mathrm{Fin}\,(m + n)$ associated to an
 $(m \mid n)$-super-semistandard Young tableau $T$. -/
 def cellFilling (T : SuperYoungTableau m n μ) (c : μ.cells) : Fin (m + n) :=
-  ⟨T c.1.1 c.1.2, T.entry_lt c.2⟩
+  ⟨T c.val.1 c.val.2, T.entry_lt c.property⟩
 
 /-- Definitional unfolding of `SuperYoungTableau.cellFilling`. -/
 theorem cellFilling_def (T : SuperYoungTableau m n μ) (c : μ.cells) :
-    T.cellFilling c = ⟨T c.1.1 c.1.2, T.entry_lt c.2⟩ :=
+    T.cellFilling c = ⟨T c.val.1 c.val.2, T.entry_lt c.property⟩ :=
   rfl
 
 /-- Evaluating `SuperYoungTableau.cellFilling` as a natural number returns `T c.1.1 c.1.2`. -/
 @[simp, grind =]
 theorem cellFilling_apply (T : SuperYoungTableau m n μ) (c : μ.cells) :
-    (T.cellFilling c : ℕ) = T c.1.1 c.1.2 :=
+    (T.cellFilling c : ℕ) = T c.val.1 c.val.2 :=
   rfl
 
 /-- A cell filling $f : \mu.\mathrm{cells} \to \mathrm{Fin}\,(m + n)$ is an
@@ -410,29 +411,33 @@ $(m \mid n)$-super-semistandard cell filling if it is weakly increasing along ro
 strictly increasing along rows on odd entries ($\ge m$), and strictly increasing down columns on
 even entries ($< m$). -/
 def IsSuperCellFilling (m n : ℕ) (μ : YoungDiagram) (f : μ.cells → Fin (m + n)) : Prop :=
-  (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → f c₁ ≤ f c₂) ∧
-    (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → f c₁ ≤ f c₂) ∧
-    (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → m ≤ (f c₁ : ℕ) → f c₁ < f c₂) ∧
-    (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → (f c₂ : ℕ) < m → f c₁ < f c₂)
+  (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → f c₁ ≤ f c₂) ∧
+    (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → f c₁ ≤ f c₂) ∧
+    (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → m ≤ (f c₁ : ℕ) → f c₁ < f c₂) ∧
+    (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → (f c₂ : ℕ) < m → f c₁ < f c₂)
 
 /-- Defining equivalence for `SuperYoungTableau.IsSuperCellFilling`. -/
 @[simp, grind =]
 theorem isSuperCellFilling_iff {f : μ.cells → Fin (m + n)} :
     IsSuperCellFilling m n μ f ↔
-      (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → f c₁ ≤ f c₂) ∧
-        (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → f c₁ ≤ f c₂) ∧
-        (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → m ≤ (f c₁ : ℕ) → f c₁ < f c₂) ∧
-        (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → (f c₂ : ℕ) < m → f c₁ < f c₂) :=
+      (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → f c₁ ≤ f c₂) ∧
+        (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → f c₁ ≤ f c₂) ∧
+        (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → m ≤ (f c₁ : ℕ) →
+            f c₁ < f c₂) ∧
+        (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → (f c₂ : ℕ) < m →
+            f c₁ < f c₂) :=
   Iff.rfl
 
 /-- Decidability of `SuperYoungTableau.IsSuperCellFilling`. -/
 instance instDecidablePredIsSuperCellFilling (m n : ℕ) (μ : YoungDiagram) :
     DecidablePred (IsSuperCellFilling m n μ) := fun f ↦
   inferInstanceAs (Decidable
-    ((∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → f c₁ ≤ f c₂) ∧
-      (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → f c₁ ≤ f c₂) ∧
-      (∀ c₁ c₂ : μ.cells, c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → m ≤ (f c₁ : ℕ) → f c₁ < f c₂) ∧
-      (∀ c₁ c₂ : μ.cells, c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → (f c₂ : ℕ) < m → f c₁ < f c₂)))
+    ((∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → f c₁ ≤ f c₂) ∧
+      (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → f c₁ ≤ f c₂) ∧
+      (∀ c₁ c₂ : μ.cells, c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → m ≤ (f c₁ : ℕ) →
+          f c₁ < f c₂) ∧
+      (∀ c₁ c₂ : μ.cells, c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → (f c₂ : ℕ) < m →
+          f c₁ < f c₂)))
 
 /-- For every $T \in \mathrm{SSYT}_{(m \mid n)}(\mu)$, its restricted cell filling
 `T.cellFilling` satisfies `SuperYoungTableau.IsSuperCellFilling`. -/
@@ -454,28 +459,28 @@ def cellFillingEquiv (m n : ℕ) (μ : YoungDiagram) :
     SuperYoungTableau m n μ ≃ {f : μ.cells → Fin (m + n) // IsSuperCellFilling m n μ f} where
   toFun T := ⟨T.cellFilling, T.isSuperCellFilling_cellFilling⟩
   invFun f :=
-    { entry := fun i j ↦ if h : (i, j) ∈ μ then (f.1 ⟨(i, j), h⟩ : ℕ) else 0
+    { entry := fun i j ↦ if h : (i, j) ∈ μ then (f.val ⟨(i, j), h⟩ : ℕ) else 0
       entry_lt' := fun {i j} hcell ↦ by
         rw [dite_eq_left hcell]
-        exact (f.1 ⟨(i, j), hcell⟩).2
+        exact (f.val ⟨(i, j), hcell⟩).isLt
       row_weak' := fun {i j₁ j₂} hj hcell ↦ by
         have hcell₁ : (i, j₁) ∈ μ := μ.up_left_mem le_rfl hj.le hcell
         rw [dite_eq_left hcell₁, dite_eq_left hcell]
-        exact Fin.le_iff_val_le_val.mp (f.2.1 ⟨(i, j₁), hcell₁⟩ ⟨(i, j₂), hcell⟩ rfl hj)
+        exact Fin.le_iff_val_le_val.mp (f.property.1 ⟨(i, j₁), hcell₁⟩ ⟨(i, j₂), hcell⟩ rfl hj)
       col_weak' := fun {i₁ i₂ j} hi hcell ↦ by
         have hcell₁ : (i₁, j) ∈ μ := μ.up_left_mem hi.le le_rfl hcell
         rw [dite_eq_left hcell₁, dite_eq_left hcell]
-        exact Fin.le_iff_val_le_val.mp (f.2.2.1 ⟨(i₁, j), hcell₁⟩ ⟨(i₂, j), hcell⟩ rfl hi)
+        exact Fin.le_iff_val_le_val.mp (f.property.2.1 ⟨(i₁, j), hcell₁⟩ ⟨(i₂, j), hcell⟩ rfl hi)
       row_strict_odd' := fun {i j₁ j₂} hj hcell hodd ↦ by
         have hcell₁ : (i, j₁) ∈ μ := μ.up_left_mem le_rfl hj.le hcell
         rw [dite_eq_left hcell₁] at hodd ⊢
         rw [dite_eq_left hcell]
-        exact Fin.lt_def.mp (f.2.2.2.1 ⟨(i, j₁), hcell₁⟩ ⟨(i, j₂), hcell⟩ rfl hj hodd)
+        exact Fin.lt_def.mp (f.property.2.2.1 ⟨(i, j₁), hcell₁⟩ ⟨(i, j₂), hcell⟩ rfl hj hodd)
       col_strict_even' := fun {i₁ i₂ j} hi hcell heven ↦ by
         have hcell₁ : (i₁, j) ∈ μ := μ.up_left_mem hi.le le_rfl hcell
         rw [dite_eq_left hcell] at heven ⊢
         rw [dite_eq_left hcell₁]
-        exact Fin.lt_def.mp (f.2.2.2.2 ⟨(i₁, j), hcell₁⟩ ⟨(i₂, j), hcell⟩ rfl hi heven)
+        exact Fin.lt_def.mp (f.property.2.2.2 ⟨(i₁, j), hcell₁⟩ ⟨(i₂, j), hcell⟩ rfl hi heven)
       zeros' := fun not_cell ↦ dite_eq_right not_cell }
   left_inv T := by
     ext i j
@@ -487,7 +492,7 @@ def cellFillingEquiv (m n : ℕ) (μ : YoungDiagram) :
     apply Subtype.ext
     funext ⟨⟨i, j⟩, hij⟩
     apply Fin.ext
-    change (if h : (i, j) ∈ μ then (f.1 ⟨(i, j), h⟩ : ℕ) else 0) = (f.1 ⟨(i, j), hij⟩ : ℕ)
+    change (if h : (i, j) ∈ μ then (f.val ⟨(i, j), h⟩ : ℕ) else 0) = (f.val ⟨(i, j), hij⟩ : ℕ)
     exact dite_eq_left hij
 
 /-- Forward evaluation of `SuperYoungTableau.cellFillingEquiv`. -/
@@ -500,7 +505,7 @@ theorem cellFillingEquiv_apply (T : SuperYoungTableau m n μ) :
 @[simp, grind =]
 theorem cellFillingEquiv_symm_apply_of_mem
     (f : {f : μ.cells → Fin (m + n) // IsSuperCellFilling m n μ f}) {i j : ℕ} (h : (i, j) ∈ μ) :
-    (cellFillingEquiv m n μ).symm f i j = (f.1 ⟨(i, j), h⟩ : ℕ) :=
+    (cellFillingEquiv m n μ).symm f i j = (f.val ⟨(i, j), h⟩ : ℕ) :=
   dite_eq_left h
 
 /-- Inverse evaluation of `SuperYoungTableau.cellFillingEquiv` outside $\mu$. -/

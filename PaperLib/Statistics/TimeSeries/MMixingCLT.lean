@@ -49,6 +49,9 @@ counterpart, an $\eta$-parameterized corollary, and a concrete causal AR(1) exam
   Oxford University Press, Oxford, doi:10.1093/0198774036.001.0001.
 * E. Rio (2017), *Asymptotic Theory of Weakly Dependent Random Processes*, Springer, Berlin,
   doi:10.1007/978-3-662-54323-8.
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -320,20 +323,22 @@ private lemma bhsBigBlockArr_indep_and_moments {Ω : Type*} [MeasurableSpace Ω]
   by_cases hq2 : 2 ≤ bhsGapLen θ n
   · have hmn_eq : m_n n = bhsGapLen θ n - 1 := max_eq_right (by omega)
     let I_set (j : Fin (bhsBlockCount θ n)) :=
-      Set.Icc ((j.1 : ℤ) * ((bhsBigLen n + bhsGapLen θ n : ℕ) : ℤ) + 1)
-        ((j.1 : ℤ) * ((bhsBigLen n + bhsGapLen θ n : ℕ) : ℤ) + (bhsBigLen n : ℤ))
+      Set.Icc ((j.val : ℤ) * ((bhsBigLen n + bhsGapLen θ n : ℕ) : ℤ) + 1)
+        ((j.val : ℤ) * ((bhsBigLen n + bhsGapLen θ n : ℕ) : ℤ) + (bhsBigLen n : ℤ))
     have hsep : Pairwise (fun i j : Fin (bhsBlockCount θ n) ↦
         ((max (m_n n) (m_n n) : ℕ) : ℕ∞) < intSetDist (I_set i) (I_set j)) := by
       intro i j hij; rw [coe_lt_intSetDist_iff, max_self, hmn_eq]
       intro a ha b hb; simp only [I_set, Set.mem_Icc] at ha hb
       have hqn_pos : 1 ≤ bhsGapLen θ n := by omega
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-      · have h1 := mul_le_mul_of_nonneg_right (by exact_mod_cast hlt : ((i.1 : ℤ) + 1) ≤ (j.1 : ℤ))
+      · have h1 := mul_le_mul_of_nonneg_right (by exact_mod_cast hlt : ((i.val : ℤ) + 1) ≤
+          (j.val : ℤ))
           (Nat.cast_nonneg (bhsBigLen n + bhsGapLen θ n))
         have hdiff : ((bhsGapLen θ n - 1 : ℕ) : ℤ) < b - a := by
           push_cast [Nat.cast_sub hqn_pos] at h1 ha hb ⊢; linarith
         rw [← Int.natAbs_neg, neg_sub]; omega
-      · have h1 := mul_le_mul_of_nonneg_right (by exact_mod_cast hgt : ((j.1 : ℤ) + 1) ≤ (i.1 : ℤ))
+      · have h1 := mul_le_mul_of_nonneg_right (by exact_mod_cast hgt : ((j.val : ℤ) + 1) ≤
+          (i.val : ℤ))
           (Nat.cast_nonneg (bhsBigLen n + bhsGapLen θ n))
         have hdiff : ((bhsGapLen θ n - 1 : ℕ) : ℤ) < a - b := by
           push_cast [Nat.cast_sub hqn_pos] at h1 ha hb ⊢; linarith
@@ -342,11 +347,11 @@ private lemma bhsBigBlockArr_indep_and_moments {Ω : Type*} [MeasurableSpace Ω]
       (fun _ ↦ ⟨Set.finite_Icc _ _, Set.ordConnected_Icc⟩) (fun _ ↦ hmn_ge1 n) hsep).comp
       (fun _ x ↦ (√(n : ℝ))⁻¹ * x) fun _ ↦ measurable_const.mul measurable_id).precomp
       (g := fun x : Finset.range (bhsBlockCount θ n) ↦
-        (⟨x.1, Finset.mem_range.mp x.2⟩ : Fin (bhsBlockCount θ n)))
+        (⟨x.val, Finset.mem_range.mp x.property⟩ : Fin (bhsBlockCount θ n)))
       fun _ _ hab ↦ Subtype.ext (congrArg Fin.val hab)
     refine hind_fin.congr fun x ↦ .of_forall fun ω ↦ ?_
     dsimp only [Finset.restrict, Function.comp_apply, bhsBigBlockArr]
-    rw [ite_eq_left_iff.mpr fun hc ↦ (hc ⟨hq2, Finset.mem_range.mp x.2⟩).elim]
+    rw [ite_eq_left_iff.mpr fun hc ↦ (hc ⟨hq2, Finset.mem_range.mp x.property⟩).elim]
     congr 1; congr 1; ext t; simp [I_set, bhsBlockInterval]
   · rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro s sets _
     have hconst : ∀ x : Finset.range (bhsBlockCount θ n),

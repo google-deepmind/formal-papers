@@ -43,6 +43,11 @@ sharpness counterexamples.
   `Matrix.isPartitionRegular_coupledSchurArithProgMatrix_row1`,
   `Matrix.not_isPartitionRegular_coupledSchurArithProgMatrix`,
   `Matrix.not_satisfiesColumnsCondition_coupledSchurArithProgMatrix`: sharpness counterexamples.
+
+## References
+
+* Matt Bowen, *Composite Ramsey theorems via trees*, arXiv:2210.14311 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -54,33 +59,33 @@ namespace Matrix
 section RadoMain
 
 private def baseEncode (P : ℕ) {M : ℕ} (u : Fin M → Fin (P + 1)) : ℕ+ :=
-  let s : ℕ := ∑ k : Fin M, (u k : ℕ) * (P + 1) ^ k.1
+  let s : ℕ := ∑ k : Fin M, (u k : ℕ) * (P + 1) ^ k.val
   ⟨max 1 s, lt_of_lt_of_le Nat.zero_lt_one (le_max_left 1 s)⟩
 
 private lemma baseEncode_coe_of_ne_zero (P : ℕ) {M : ℕ} {v : Fin M → ℤ} (hv0 : v ≠ 0)
     (hv : ∀ k : Fin M, 0 ≤ v k ∧ v k ≤ (P : ℤ)) :
     ((baseEncode P (fun k ↦
       ⟨(v k).toNat, by have := (hv k).1; have := (hv k).2; omega⟩) : ℕ+) : ℤ) =
-      ∑ k : Fin M, v k * ((P + 1 : ℤ) ^ k.1) := by
+      ∑ k : Fin M, v k * ((P + 1 : ℤ) ^ k.val) := by
   have hk0 : ∃ k₀ : Fin M, v k₀ ≠ 0 := by
     by_contra h
     push Not at h
     exact hv0 (funext h)
   obtain ⟨k₀, hk₀⟩ := hk0
-  have hs_pos : 1 ≤ ∑ k : Fin M, (v k).toNat * (P + 1) ^ k.1 := by
+  have hs_pos : 1 ≤ ∑ k : Fin M, (v k).toNat * (P + 1) ^ k.val := by
     have h1 : 1 ≤ (v k₀).toNat := by have := (hv k₀).1; omega
-    have h2 : 1 ≤ (P + 1) ^ k₀.1 := Nat.one_le_pow k₀.1 (P + 1) (Nat.succ_pos P)
-    have h3 : 1 ≤ (v k₀).toNat * (P + 1) ^ k₀.1 := Nat.le_trans h2 (Nat.le_mul_of_pos_left _ h1)
+    have h2 : 1 ≤ (P + 1) ^ k₀.val := Nat.one_le_pow k₀.val (P + 1) (Nat.succ_pos P)
+    have h3 : 1 ≤ (v k₀).toNat * (P + 1) ^ k₀.val := Nat.le_trans h2 (Nat.le_mul_of_pos_left _ h1)
     exact le_trans h3
-      (Finset.single_le_sum (f := fun k : Fin M ↦ (v k).toNat * (P + 1) ^ k.1)
+      (Finset.single_le_sum (f := fun k : Fin M ↦ (v k).toNat * (P + 1) ^ k.val)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k₀))
   have hval : ((baseEncode P (fun k ↦
       ⟨(v k).toNat, by have := (hv k).1; have := (hv k).2; omega⟩) : ℕ+) : ℕ) =
-      ∑ k : Fin M, (v k).toNat * (P + 1) ^ k.1 :=
+      ∑ k : Fin M, (v k).toNat * (P + 1) ^ k.val :=
     max_eq_right hs_pos
   have hcast : ((baseEncode P (fun k ↦
       ⟨(v k).toNat, by have := (hv k).1; have := (hv k).2; omega⟩) : ℕ+) : ℤ) =
-      ((∑ k : Fin M, (v k).toNat * (P + 1) ^ k.1 : ℕ) : ℤ) := by
+      ((∑ k : Fin M, (v k).toNat * (P + 1) ^ k.val : ℕ) : ℤ) := by
     exact_mod_cast hval
   rw [hcast, Nat.cast_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -154,7 +159,7 @@ theorem IsPartitionRegular.of_satisfiesColumnsCondition {m n : Type*} [Fintype n
     let x : Fin N → ℕ+ := fun j ↦
       baseEncode P (fun k ↦ ⟨(v j k).toNat, by have := (hy_bd j k).1; have := (hy_bd j k).2; omega⟩)
     have hx_mono : IsMonoVec c x := isMonoVec_iff.mpr ⟨col, hy_col⟩
-    have hx_cast (j : Fin N) : (x j : ℤ) = ∑ k : Fin M, v j k * ((P + 1 : ℤ) ^ k.1) :=
+    have hx_cast (j : Fin N) : (x j : ℤ) = ∑ k : Fin M, v j k * ((P + 1 : ℤ) ^ k.val) :=
       baseEncode_coe_of_ne_zero P (hv_ne j) (hy_bd j)
     refine ⟨x, hx_mono, ?_⟩
     ext i
@@ -166,8 +171,8 @@ theorem IsPartitionRegular.of_satisfiesColumnsCondition {m n : Type*} [Fintype n
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     rw [Finset.sum_comm]
     refine Finset.sum_eq_zero fun t _ ↦ ?_
-    have hfact : ∑ j : Fin N, A' i j * (coeff j t * z t k * (P + 1 : ℤ) ^ k.1) =
-        (∑ j : Fin N, A' i j * coeff j t) * (z t k * (P + 1 : ℤ) ^ k.1) := by
+    have hfact : ∑ j : Fin N, A' i j * (coeff j t * z t k * (P + 1 : ℤ) ^ k.val) =
+        (∑ j : Fin N, A' i j * coeff j t) * (z t k * (P + 1 : ℤ) ^ k.val) := by
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hfact, hcoeff_sol i t, zero_mul]

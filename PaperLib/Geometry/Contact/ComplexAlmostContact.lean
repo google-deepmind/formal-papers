@@ -1308,7 +1308,7 @@ private theorem covDerivU_standardFlatR6 (x : E6) (w : TangentSpace 𝓘(ℝ, E6
   change tangentSpaceCastModel 𝓘(ℝ, E6) x
     (leviCivitaConnection 𝓘(ℝ, E6) E6 (fun _ : E6 ↦ EuclideanSpace.single (4 : Fin 6) (1 : ℝ)) x
       ((tangentSpaceCastModel 𝓘(ℝ, E6) x).symm u)) = 0
-  simp [h]
+  simp
 
 private theorem covDerivG_standardFlatR6 (x : E6) (w y : TangentSpace 𝓘(ℝ, E6) x) :
     standardFlatComplexAlmostContactR6.covDerivG x w y = 0 := by

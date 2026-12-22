@@ -58,6 +58,11 @@ $\chi : S(X_1) \times S(X_2) \to S(X_1 \times X_2)$.
 - `VectorLattice.DenseOpenFun.instNontrivial`, `VectorLattice.DenseOpenFun.invReal`,
   `VectorLattice.DenseOpenFun.invReal_notMem_range_ofContinuousMap`,
   `VectorLattice.DenseOpenFun.prodBilin_real_ne_zero`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

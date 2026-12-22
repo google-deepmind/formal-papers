@@ -44,11 +44,11 @@ discontinuous jump controls.
 
 ## Source correspondence
 
-- `\label{sec:simplex_controls_and_uniqueness}`:
+-
   `RoughPath.IsControlOn`, `RoughPath.IsControl`, `RoughPath.timeControl`,
   `RoughPath.variationControl`, `RoughPath.eq_zero_of_additive_of_control_rpow_le`,
   `RoughPath.exists_discontinuous_control_nonzero_additive`.
-- `\label{def:superadditive_control_and_variation}`:
+-
   `RoughPath.IsControlOn`, `RoughPath.isControlOn_def`, `RoughPath.isControlOn_iff`,
   `RoughPath.IsControl`, `RoughPath.isControl_def`, `RoughPath.isControl_iff`,
   `RoughPath.IsControl.isControlOn`, `RoughPath.IsControlOn.diag_eq_zero`,
@@ -57,14 +57,14 @@ discontinuous jump controls.
   `RoughPath.timeControl_apply`, `RoughPath.timeControl_of_le`, `RoughPath.timeControl_of_ge`,
   `RoughPath.variationControl`, `RoughPath.variationControl_def`,
   `RoughPath.variationControl_apply`.
-- `\label{prop:control_closure_power_and_variation}`:
+-
   `RoughPath.isControlOn_zero`, `RoughPath.isControl_zero`, `RoughPath.IsControlOn.add`,
   `RoughPath.IsControlOn.smul`, `RoughPath.IsControlOn.comp_monotoneOn`,
   `RoughPath.IsControlOn.rpow`, `RoughPath.IsControl.rpow`, `RoughPath.IsControlOn.sum_range_le`,
   `RoughPath.isControl_timeControl`, `RoughPath.isControlOn_timeControl`,
   `LocallyBoundedVariationOn.isControlOn_variationControl`,
   `LocallyBoundedVariationOn.edist_le_variationControl`.
-- `\label{thm:additive_control_uniqueness_and_sharpness}`:
+-
   `RoughPath.eq_zero_of_additive_of_control_rpow_le`,
   `RoughPath.eq_zero_of_additive_of_continuousOn_control_rpow_le`,
   `RoughPath.eq_zero_of_additive_of_rpow_sub_le`, `RoughPath.stepControl`,

@@ -32,6 +32,11 @@ sharpness benchmark, proved under standard Lean axioms.
   dimension $d = 3$ showing $w(y) = \|y\|^{-5/2}$ on $B(0, 1)$ lies in $L^1(B(0, 1))$ yet fails
   Green-tightness and Kato membership, whereas replacing $\|x - y\|^{2 - d}$ by $\|x - y\|^{d - 2}$
   collapses the small-ball limit to zero.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ lemma greenTightNorm_le_of_forall_le {d : ℕ} {D : Set (EuclideanSpace ℝ (Fin
     greenTightNorm D w ≤ M := by
   by_cases hne : D.Nonempty
   · have : Nonempty D := hne.to_subtype
-    exact ciSup_le fun x ↦ hle x.1 x.2
+    exact ciSup_le fun x ↦ hle x.val x.property
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, greenTightNorm_empty]
     exact hM
 
@@ -336,7 +341,7 @@ theorem integral_div_rpow_le_greenTightNorm {d : ℕ} {D : Set (EuclideanSpace �
   obtain ⟨M, _, hM⟩ := hw.2.1
   have hbdd : BddAbove (Set.range fun z : D ↦
       ∫ y in D, |w y| / ‖(z : EuclideanSpace ℝ (Fin d)) - y‖ ^ ((d : ℝ) - 2)) :=
-    ⟨M, by rintro _ ⟨z, rfl⟩; exact (hM z.1 z.2).2⟩
+    ⟨M, by rintro _ ⟨z, rfl⟩; exact (hM z.val z.property).2⟩
   exact le_ciSup hbdd ⟨x, hx⟩
 
 /-- Domination stability of `IsGreenTight` and `greenTightNorm`: on a measurable set $D$, if

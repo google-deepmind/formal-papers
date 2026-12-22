@@ -432,7 +432,7 @@ theorem mem_simplexPiece_simplexActiveSupport [Fintype d] [Nonempty d] (x : Eucl
   exact ⟨fun i hi ↦ hlam ▸ (hpos i hi).2.le, fun j hj ↦ hlam ▸ hzero j hj⟩
 
 theorem iUnion_simplexPiece_eq_univ [Finite d] [Nonempty d] :
-    (⋃ S : {S : Finset d // S.Nonempty}, simplexPiece S.1) = Set.univ := by
+    (⋃ S : {S : Finset d // S.Nonempty}, simplexPiece S.val) = Set.univ := by
   have : Fintype d := Fintype.ofFinite d
   ext x; simp only [mem_iUnion, mem_univ, iff_true]
   exact ⟨⟨simplexActiveSupport x, simplexActiveSupport_nonempty x⟩,
@@ -488,13 +488,13 @@ theorem isStronglySemismoothWrtAt_projSimplex [Fintype d] [Nonempty d] (x : Eucl
     IsStronglySemismoothWrtAt projSimplex hsJacobianSimplex x := by
   classical
   let ι := {S : Finset d // S.Nonempty}
-  let P (S : ι) : Set (EuclideanSpace ℝ d) := simplexPiece S.1
-  let A (S : ι) : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d := simplexPieceJacobian S.1
+  let P (S : ι) : Set (EuclideanSpace ℝ d) := simplexPiece S.val
+  let A (S : ι) : EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d := simplexPieceJacobian S.val
   let b (S : ι) : EuclideanSpace ℝ d :=
-    WithLp.toLp 2 fun i ↦ if i ∈ S.1 then (1 : ℝ) / (S.1.card : ℝ) else 0
+    WithLp.toLp 2 fun i ↦ if i ∈ S.val then (1 : ℝ) / (S.val.card : ℝ) else 0
   have hres := isStronglySemismoothWrtAt_piecewiseAffine_convex continuous_projSimplex
-    (fun S : ι ↦ isClosed_simplexPiece S.1) (fun S : ι ↦ convex_simplexPiece S.1)
-    iUnion_simplexPiece_eq_univ A b (fun S y hy ↦ projSimplex_eq_on_simplexPiece S.2 hy) x
+    (fun S : ι ↦ isClosed_simplexPiece S.val) (fun S : ι ↦ convex_simplexPiece S.val)
+    iUnion_simplexPiece_eq_univ A b (fun S y hy ↦ projSimplex_eq_on_simplexPiece S.property hy) x
   have hM : (fun y ↦ {T | ∃ S : ι, y ∈ P S ∧ A S = T}) = hsJacobianSimplex := by
     ext y T
     simp only [P, A, mem_hsJacobianSimplex_iff, Set.mem_ofPred_eq]
@@ -508,11 +508,11 @@ theorem isStronglySemismoothWrtAt_clarkeJacobian_projSimplex [Fintype d] [Nonemp
   classical
   let ι := {S : Finset d // S.Nonempty}
   let b (S : ι) : EuclideanSpace ℝ d :=
-    WithLp.toLp 2 fun i ↦ if i ∈ S.1 then (1 : ℝ) / (S.1.card : ℝ) else 0
+    WithLp.toLp 2 fun i ↦ if i ∈ S.val then (1 : ℝ) / (S.val.card : ℝ) else 0
   exact isStronglySemismoothWrtAt_clarkeJacobian_of_piecewiseAffine_convex continuous_projSimplex
-    (fun S : ι ↦ isClosed_simplexPiece S.1) (fun S : ι ↦ convex_simplexPiece S.1)
-    iUnion_simplexPiece_eq_univ (fun S : ι ↦ simplexPieceJacobian S.1) b
-    (fun S y hy ↦ projSimplex_eq_on_simplexPiece S.2 hy) x
+    (fun S : ι ↦ isClosed_simplexPiece S.val) (fun S : ι ↦ convex_simplexPiece S.val)
+    iUnion_simplexPiece_eq_univ (fun S : ι ↦ simplexPieceJacobian S.val) b
+    (fun S y hy ↦ projSimplex_eq_on_simplexPiece S.property hy) x
 
 end SimplexJacobian
 
@@ -1120,7 +1120,7 @@ theorem projL1BallActiveMatrix_mem_hsJacobianL1Ball [Fintype d] [Nonempty d] {L 
 
 private lemma iUnion_l1BallPieces_eq_univ [Fintype d] [Nonempty d] {L : ℝ} (hL : 0 ≤ L) :
     (⋃ idx : Unit ⊕ (d → Bool) × {S : Finset d // S.Nonempty},
-      Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.1) idx) = Set.univ := by
+      Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.val) idx) = Set.univ := by
   classical
   ext x; simp only [mem_iUnion, mem_univ, iff_true]
   by_cases hx : ∑ i, |x i| ≤ L
@@ -1153,25 +1153,25 @@ theorem isStronglySemismoothWrtAt_projL1Ball [Fintype d] [Nonempty d] {L : ℝ} 
   classical
   let ι := Unit ⊕ (d → Bool) × {S : Finset d // S.Nonempty}
   let P : ι → Set (EuclideanSpace ℝ d) :=
-    Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.1)
+    Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.val)
   let A : ι → EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d :=
     Sum.elim (fun _ ↦ ContinuousLinearMap.id ℝ (EuclideanSpace ℝ d))
-      (fun p ↦ l1BallExtJacobian p.1 p.2.1)
+      (fun p ↦ l1BallExtJacobian p.1 p.2.val)
   let b : ι → EuclideanSpace ℝ d :=
     Sum.elim (fun _ ↦ 0) (fun p ↦ WithLp.toLp 2 fun i ↦
-      if i ∈ p.2.1 then boolSign p.1 i * (L / (p.2.1.card : ℝ)) else 0)
+      if i ∈ p.2.val then boolSign p.1 i * (L / (p.2.val.card : ℝ)) else 0)
   have hPc : ∀ idx : ι, IsClosed (P idx) := fun idx ↦ by
     cases idx with
     | inl _ => exact isClosed_l1Ball L
-    | inr p => exact isClosed_l1BallExtPiece L p.1 p.2.1
+    | inr p => exact isClosed_l1BallExtPiece L p.1 p.2.val
   have hPv : ∀ idx : ι, Convex ℝ (P idx) := fun idx ↦ by
     cases idx with
     | inl _ => exact convex_l1Ball L
-    | inr p => exact convex_l1BallExtPiece L p.1 p.2.1
+    | inr p => exact convex_l1BallExtPiece L p.1 p.2.val
   have hG : ∀ idx : ι, ∀ y ∈ P idx, projL1Ball L y = A idx y + b idx := fun idx y hy ↦ by
     cases idx with
     | inl _ => simp [A, b, projL1Ball_of_mem hy]
-    | inr p => exact projL1Ball_eq_on_extPiece hL p.2.2 hy
+    | inr p => exact projL1Ball_eq_on_extPiece hL p.2.property hy
   have hres := isStronglySemismoothWrtAt_piecewiseAffine_convex (continuous_projL1Ball hL)
     hPc hPv (iUnion_l1BallPieces_eq_univ hL) A b hG x
   have hM : (fun y ↦ {T | ∃ idx : ι, y ∈ P idx ∧ A idx = T}) = hsJacobianL1Ball L := by
@@ -1181,7 +1181,7 @@ theorem isStronglySemismoothWrtAt_projL1Ball [Fintype d] [Nonempty d] {L : ℝ} 
     · rintro ⟨idx, hy, hT⟩
       cases idx with
       | inl _ => exact Or.inl ⟨hy, hT.symm⟩
-      | inr p => exact Or.inr ⟨p.1, p.2.1, p.2.2, hy, hT⟩
+      | inr p => exact Or.inr ⟨p.1, p.2.val, p.2.property, hy, hT⟩
     · rintro (⟨hy, hT⟩ | ⟨σ, S, hS, hy, hT⟩)
       · exact ⟨Sum.inl (), hy, hT.symm⟩
       · exact ⟨Sum.inr (σ, ⟨S, hS⟩), hy, hT⟩
@@ -1196,25 +1196,25 @@ theorem isStronglySemismoothWrtAt_clarkeJacobian_projL1Ball [Fintype d] [Nonempt
   classical
   let ι := Unit ⊕ (d → Bool) × {S : Finset d // S.Nonempty}
   let P : ι → Set (EuclideanSpace ℝ d) :=
-    Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.1)
+    Sum.elim (fun _ ↦ l1Ball L) (fun p ↦ l1BallExtPiece L p.1 p.2.val)
   let A : ι → EuclideanSpace ℝ d →L[ℝ] EuclideanSpace ℝ d :=
     Sum.elim (fun _ ↦ ContinuousLinearMap.id ℝ (EuclideanSpace ℝ d))
-      (fun p ↦ l1BallExtJacobian p.1 p.2.1)
+      (fun p ↦ l1BallExtJacobian p.1 p.2.val)
   let b : ι → EuclideanSpace ℝ d :=
     Sum.elim (fun _ ↦ 0) (fun p ↦ WithLp.toLp 2 fun i ↦
-      if i ∈ p.2.1 then boolSign p.1 i * (L / (p.2.1.card : ℝ)) else 0)
+      if i ∈ p.2.val then boolSign p.1 i * (L / (p.2.val.card : ℝ)) else 0)
   exact isStronglySemismoothWrtAt_clarkeJacobian_of_piecewiseAffine_convex
     (continuous_projL1Ball hL)
     (fun idx ↦ by cases idx with
       | inl _ => exact isClosed_l1Ball L
-      | inr p => exact isClosed_l1BallExtPiece L p.1 p.2.1)
+      | inr p => exact isClosed_l1BallExtPiece L p.1 p.2.val)
     (fun idx ↦ by cases idx with
       | inl _ => exact convex_l1Ball L
-      | inr p => exact convex_l1BallExtPiece L p.1 p.2.1)
+      | inr p => exact convex_l1BallExtPiece L p.1 p.2.val)
     (iUnion_l1BallPieces_eq_univ hL) A b
     (fun idx y hy ↦ by cases idx with
       | inl _ => simp [A, b, projL1Ball_of_mem hy]
-      | inr p => exact projL1Ball_eq_on_extPiece hL p.2.2 hy) x
+      | inr p => exact projL1Ball_eq_on_extPiece hL p.2.property hy) x
 
 end L1BallProjection
 

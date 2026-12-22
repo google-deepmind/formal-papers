@@ -206,7 +206,7 @@ private lemma sum_cos_half_eq_zero {L : ℕ} (hL : 0 < L) {q : ℤ}
     rw [Complex.re_sum]
     refine sum_congr rfl fun m _ ↦ ?_
     have hexp : w * z ^ m = Complex.exp (((ω * ((m : ℝ) + 1 / 2) : ℝ) : ℂ) * I) := by
-      simp only [w, z, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      simp only [w, z, ← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1; push_cast; ring
     rw [hexp, Complex.exp_ofReal_mul_I_re]
   rw [hsum_re, ← mul_sum, geom_sum_eq hz_ne]
@@ -220,7 +220,7 @@ private lemma sum_cos_half_eq_zero {L : ℕ} (hL : 0 < L) {q : ℤ}
   rw [hfrac]
   have hzL_im : (z ^ L - 1).im = 0 := by
     have hzL : z ^ L = Complex.exp ((((q : ℝ) * π : ℝ) : ℂ) * I) := by
-      simp only [z, ← Complex.exp_nat_mul]
+      simp only [z, ← Complex.exp_natCast_mul]
       congr 1
       have : (L : ℝ) * ω = (q : ℝ) * π := by
         simp only [ω]; field_simp [hL0]
@@ -318,7 +318,7 @@ theorem dct4Z_complete {L m m' : ℕ} (hL : 0 < L) (hm : m < L) (hm' : m' < L) :
 /-- Unfolded block-localized DCT-IV basis vector indexed by `I : DyadicInterval`. -/
 noncomputable def dctBlock (I : DyadicInterval) (n : ℕ) : ℝ :=
   if blockStart I.level ≤ n ∧ n < blockStart (I.level + 1) then
-    dct4Z (2 ^ I.level) I.pos.1 ((n : ℤ) - (blockStart I.level : ℤ))
+    dct4Z (2 ^ I.level) I.pos.val ((n : ℤ) - (blockStart I.level : ℤ))
   else 0
 
 theorem dctBlock_eq_zero_of_ne_block {I : DyadicInterval} {n : ℕ} (h : blockOf n ≠ I.level) :
@@ -342,7 +342,7 @@ theorem dctBlock_orthonormal {I J : DyadicInterval} {M : ℕ}
         ∑ n ∈ Finset.Ico (blockStart I.level) (blockStart (I.level + 1)),
           dctBlock I n * dctBlock J n =
         ∑ m ∈ range (2 ^ I.level),
-          dct4Z (2 ^ I.level) I.pos.1 (m : ℤ) * dct4Z (2 ^ I.level) J.pos.1 (m : ℤ) := by
+          dct4Z (2 ^ I.level) I.pos.val (m : ℤ) * dct4Z (2 ^ I.level) J.pos.val (m : ℤ) := by
       refine sum_bij (fun n _ ↦ n - blockStart I.level) (fun n hn ↦ ?_)
         (fun a ha b hb hab ↦ by rw [Finset.mem_Ico] at ha hb; omega)
         (fun m hm ↦ ⟨blockStart I.level + m, ?_, by omega⟩) (fun n hn ↦ ?_)
@@ -358,8 +358,8 @@ theorem dctBlock_orthonormal {I J : DyadicInterval} {M : ℕ}
             ((n - blockStart J.level : ℕ) : ℤ) = (n : ℤ) - (blockStart J.level : ℤ) := by
           omega
         rw [hcast]
-    have hJlt : J.pos.1 < 2 ^ I.level := by rw [hlv]; exact J.pos.2
-    rw [hbij, dct4Z_orthonormal (by positivity) I.pos.2 hJlt]
+    have hJlt : J.pos.val < 2 ^ I.level := by rw [hlv]; exact J.pos.isLt
+    rw [hbij, dct4Z_orthonormal (by positivity) I.pos.isLt hJlt]
     split_ifs with h1 h2 h2
     · rfl
     · exfalso; apply h2
@@ -1116,7 +1116,7 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
     (hI : 2 ≤ I.level) (n : ℕ) :
     waveletCoeff N I n =
       bell N I.level (n : ℝ) *
-        dct4Z (2 ^ I.level) I.pos.1 ((n : ℤ) - (blockStart I.level : ℤ)) := by
+        dct4Z (2 ^ I.level) I.pos.val ((n : ℤ) - (blockStart I.level : ℤ)) := by
   set j := I.level with hj_def
   have hrj : 0 < foldRadius j := foldRadius_pos_of_ge_two hI
   have hrj1 : 0 < foldRadius (j + 1) := foldRadius_pos_of_ge_two (by omega)
@@ -1167,7 +1167,7 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
           have hne : blockOf n ≠ I.level := by rw [hpart.1]; omega
           rw [dctBlock_eq_zero_of_ne_block hne, mul_zero, zero_add]
         have hdct : dctBlock I (blockStart j + ℓ) =
-            dct4Z (2 ^ j) I.pos.1 ((n : ℤ) - (blockStart j : ℤ)) := by
+            dct4Z (2 ^ j) I.pos.val ((n : ℤ) - (blockStart j : ℤ)) := by
           have hmem : blockStart j ≤ blockStart j + ℓ ∧
               blockStart j + ℓ < blockStart (j + 1) := by omega
           simp only [dctBlock, ← hj_def, hmem, and_self, ↓reduceIte]
@@ -1210,7 +1210,7 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
             have hne : blockOf (blockStart j - 1 - ℓ) ≠ I.level := by rw [hpart.1]; omega
             rw [dctBlock_eq_zero_of_ne_block hne, mul_zero, zero_add]
           have hdct : dctBlock I n =
-              dct4Z (2 ^ j) I.pos.1 ((n : ℤ) - (blockStart j : ℤ)) := by
+              dct4Z (2 ^ j) I.pos.val ((n : ℤ) - (blockStart j : ℤ)) := by
             have hmem : blockStart j ≤ n ∧ n < blockStart (j + 1) := by omega
             simp only [dctBlock, ← hj_def, hmem, and_self, ↓reduceIte]
           have hright1 : 1 ≤ 1 - ((n : ℝ) - (blockStart (j + 1) : ℝ) +
@@ -1241,7 +1241,7 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
               unfold waveletCoeff unfoldOp; dsimp only
               simp only [hbl, h2, not_le.mpr h3, ↓reduceIte]
             have hdct : dctBlock I n =
-                dct4Z (2 ^ j) I.pos.1 ((n : ℤ) - (blockStart j : ℤ)) := by
+                dct4Z (2 ^ j) I.pos.val ((n : ℤ) - (blockStart j : ℤ)) := by
               have hmem : blockStart j ≤ n ∧ n < blockStart (j + 1) := by omega
               simp only [dctBlock, ← hj_def, hmem, and_self, ↓reduceIte]
             have hleft1 : 1 ≤ ((n : ℝ) - (blockStart j : ℝ) + (foldRadius j : ℝ) + 1 / 2) /
@@ -1277,7 +1277,7 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
                   rw [hpart.2.1]; omega
                 rw [dctBlock_eq_zero_of_ne_block hne, mul_zero, add_zero]
               have hdct : dctBlock I n =
-                  dct4Z (2 ^ j) I.pos.1 ((n : ℤ) - (blockStart j : ℤ)) := by
+                  dct4Z (2 ^ j) I.pos.val ((n : ℤ) - (blockStart j : ℤ)) := by
                 have hmem : blockStart j ≤ n ∧ n < blockStart (j + 1) := by omega
                 simp only [dctBlock, ← hj_def, hmem, and_self, ↓reduceIte]
               have hleft1 : 1 ≤ ((n : ℝ) - (blockStart j : ℝ) +
@@ -1312,11 +1312,11 @@ theorem waveletCoeff_eq_bell_mul_dct4Z {N : ℕ} {I : DyadicInterval}
                 have hne : blockOf n ≠ I.level := by rw [hpart.2.1]; omega
                 rw [dctBlock_eq_zero_of_ne_block hne, mul_zero, add_zero]
               have hdct : -dctBlock I (blockStart (j + 1) - 1 - ℓ) =
-                  dct4Z (2 ^ j) I.pos.1 ((n : ℤ) - (blockStart j : ℤ)) := by
+                  dct4Z (2 ^ j) I.pos.val ((n : ℤ) - (blockStart j : ℤ)) := by
                 have hmem : blockStart j ≤ blockStart (j + 1) - 1 - ℓ ∧
                     blockStart (j + 1) - 1 - ℓ < blockStart (j + 1) := by omega
                 simp only [dctBlock, ← hj_def, hmem, and_self, ↓reduceIte]
-                have hodd := dct4Z_odd (L := 2 ^ j) (by positivity) I.pos.1
+                have hodd := dct4Z_odd (L := 2 ^ j) (by positivity) I.pos.val
                   ((n : ℤ) - (blockStart j : ℤ))
                 have hidx : 2 * ((2 ^ j : ℕ) : ℤ) - 1 - ((n : ℤ) - (blockStart j : ℤ)) =
                     ((blockStart (j + 1) - 1 - ℓ : ℕ) : ℤ) - (blockStart j : ℤ) := by

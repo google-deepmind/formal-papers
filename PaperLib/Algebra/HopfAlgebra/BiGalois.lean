@@ -5,8 +5,8 @@ public import PaperLib.Algebra.Coalgebra.LeftCoideal
 public import PaperLib.RingTheory.Noncommutative.QuantumPrincipalBundles.Canonical
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 
 /-!
@@ -31,8 +31,8 @@ right comodule algebras:
    `Coalgebra.cotensorProductSubalgebra`, and the canonical unitor `Coalgebra.cotensorSelfEquiv`.
 5. **Character evaluation and comodule-algebra quotients**: `charEval`, `charEvalEquiv`,
    `kerSubcomodule`, `ker_charEval_le_ker`, `le_ker_charEval_of_subcomodule`,
-   `isRightCoideal_range_charEval`, `instComoduleAlgebraQuotient`, `Hom.instComoduleAlgebraRange`,
-   and the First Isomorphism Theorem `Hom.quotientKerEquivRange`.
+   `isRightCoideal_range_charEval`, `quotientMkHom` (over `TauCeti.ComoduleAlgebra.quotient`),
+   `Hom.instComoduleAlgebraRange`, and the First Isomorphism Theorem `Hom.quotientKerEquivRange`.
 6. **Non-vacuity witnesses**: positive and negative `[Nontrivial]` witnesses on
    `MonoidAlgebra ℚ (Multiplicative (ZMod 2))` versus trivial `ℚ`.
 
@@ -48,7 +48,7 @@ right comodule algebras:
 - `TauCeti.ComoduleAlgebra.galoisInv`, `miyashitaUlbrich`, `miyashitaUlbrich_self_eq_rightAdjoint`.
 - `Coalgebra.cotensorProduct`, `Coalgebra.cotensorProductSubalgebra`, `Coalgebra.cotensorSelfEquiv`.
 - `TauCeti.ComoduleAlgebra.charEval`, `charEvalEquiv`, `kerSubcomodule`, `ker_charEval_le_ker`,
-  `le_ker_charEval_of_subcomodule`, `isRightCoideal_range_charEval`, `instComoduleAlgebraQuotient`,
+  `le_ker_charEval_of_subcomodule`, `isRightCoideal_range_charEval`, `quotientMkHom`,
   `Hom.instComoduleAlgebraRange`, `Hom.quotientKerEquivRange`.
 - Witnesses: `zmod2Rat_biGalois_and_cleft_witness`, `trivial_rat_not_rightHopfGalois_witness`.
 -/
@@ -166,7 +166,7 @@ variable {R L} in
   rw [mem_leftCoinvariants, LeftComodule.lcoact_self] at hx
   have hc := congrArg ((_root_.TensorProduct.rid R L).toLinearMap ∘ₗ
     (Coalgebra.counit (R := R)).lTensor L) hx
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.lTensor_counit_comul,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.lTensor_counit_comul,
     LinearMap.lTensor_tmul, _root_.TensorProduct.rid_tmul, one_smul,
     Algebra.algebraMap_eq_smul_one] using hc
 
@@ -561,7 +561,7 @@ theorem mem_cotensorProduct_iff {z : V ⊗[R] W} :
         (_root_.TensorProduct.assoc R V K W).symm
           ((LeftComodule.lcoact (R := R) (C := K) (M := W)).lTensor V z) := by
   rw [cotensorProduct_def, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 end CotensorModule
 
@@ -599,7 +599,7 @@ noncomputable def cotensorSelfEquiv : V ≃ₗ[R] cotensorProduct R K V K :=
               (Coalgebra.counit (R := R) (A := K)).lTensor (V ⊗[R] K) ∘ₗ
                 (TauCeti.Comodule.coact (R := R) (C := K) (M := V)).rTensor K :=
         _root_.TensorProduct.ext' fun v k ↦ by
-          simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
             _root_.TensorProduct.rid_tmul, LinearMap.rTensor_tmul, map_smul]
       have hrid :
           (_root_.TensorProduct.rid R (V ⊗[R] K)).toLinearMap ∘ₗ
@@ -634,14 +634,15 @@ noncomputable def cotensorSelfEquiv : V ≃ₗ[R] cotensorProduct R K V K :=
                 exact _root_.TensorProduct.ext' fun v k ↦ by simp
       have h1 := LinearMap.congr_fun hcomm z
       have h2 := LinearMap.congr_fun hrid z
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply] at h1 h2
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply] at h1 h2
       change TauCeti.Comodule.coact (R := R) (C := K)
         (_root_.TensorProduct.rid R V ((Coalgebra.counit (R := R) (A := K)).lTensor V z)) = z
       rw [h1, hmem]
       exact h2)
     (LinearMap.ext fun v ↦ by
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype,
-        TauCeti.Comodule.lTensor_counit_coact, LinearEquiv.coe_coe, _root_.TensorProduct.rid_tmul,
+        TauCeti.Comodule.lTensor_counit_coact, LinearEquiv.coe_toLinearMap,
+            _root_.TensorProduct.rid_tmul,
         one_smul, LinearMap.id_apply])
 
 /-- Definitional forward map of `Coalgebra.cotensorSelfEquiv`. -/
@@ -655,7 +656,7 @@ theorem coe_cotensorSelfEquiv_apply (v : V) :
 @[simp, grind =]
 theorem cotensorSelfEquiv_symm_apply (z : cotensorProduct R K V K) :
     (cotensorSelfEquiv R K V).symm z =
-      _root_.TensorProduct.rid R V ((Coalgebra.counit (R := R) (A := K)).lTensor V z.1) := (rfl)
+      _root_.TensorProduct.rid R V ((Coalgebra.counit (R := R) (A := K)).lTensor V z.val) := (rfl)
 
 /-- `cotensorSelfEquiv` intertwines the right `K`-coaction on `V` with the right-factor coaction
 `comul.lTensor V` on `V ⊗[R] K`. -/
@@ -666,7 +667,8 @@ theorem cotensorSelfEquiv_coact (v : V) :
       (Coalgebra.comul (R := R) (A := K)).lTensor V (cotensorSelfEquiv R K V v : V ⊗[R] K) := by
   have hsub : (cotensorProduct R K V K).subtype ∘ₗ (cotensorSelfEquiv R K V).toLinearMap =
       TauCeti.Comodule.coact (R := R) (C := K) (M := V) := LinearMap.ext fun _ ↦ rfl
-  rw [hsub, coe_cotensorSelfEquiv_apply, LinearEquiv.coe_coe, TauCeti.Comodule.coassoc_apply]
+  rw [hsub, coe_cotensorSelfEquiv_apply, LinearEquiv.coe_toLinearMap,
+      TauCeti.Comodule.coassoc_apply]
 
 end CotensorSelf
 
@@ -713,7 +715,7 @@ theorem toSubmodule_cotensorProductSubalgebra :
     _root_.TensorProduct.ext' fun v w ↦ by
       simp only [AlgHom.comp_toLinearMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
         Algebra.TensorProduct.map_tmul, AlgHom.id_apply, LeftComoduleAlgebra.lcoactAlgHom_apply,
-        AlgEquiv.coe_toAlgHom, LinearMap.lTensor_tmul, LinearEquiv.coe_coe]
+        AlgEquiv.coe_toAlgHom, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap]
       induction LeftComodule.lcoact (R := R) (C := K) w using
           _root_.TensorProduct.inductionOn with
       | tmul k w' => rfl
@@ -723,7 +725,7 @@ theorem toSubmodule_cotensorProductSubalgebra :
     mem_cotensorProduct_iff]
   have hzL := LinearMap.congr_fun hL z
   have hzR := LinearMap.congr_fun hR z
-  simp only [AlgHom.toLinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe] at hzL hzR
+  simp only [AlgHom.toLinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hzL hzR
   rw [hzL, hzR]
 
 variable {R K V W} in
@@ -794,7 +796,7 @@ noncomputable def charEval (t : C →ₐ[R] R) : Hom R L C L where
             (TensorProduct.assoc R C L L).symm.toLinearMap ∘ₗ
               (Coalgebra.comul (R := R) (A := L)).lTensor C :=
       TensorProduct.ext' fun c l ↦ by
-        simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
           TensorProduct.lid_tmul, LinearMap.lTensor_tmul, map_smul, AlgHom.toLinearMap_apply]
         induction Coalgebra.comul (R := R) l using TensorProduct.inductionOn with
         | tmul l₁ l₂ => simp [TensorProduct.smul_tmul']
@@ -848,7 +850,7 @@ theorem counit_charEval (t : C →ₐ[R] R) (c : C) :
           (Coalgebra.counit (R := R) (A := L)).lTensor C :=
     TensorProduct.ext' fun x l ↦ by simp [mul_comm]
   have h := LinearMap.congr_fun hcomm (Comodule.coact (R := R) (C := L) c)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Comodule.lTensor_counit_coact,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Comodule.lTensor_counit_coact,
     TensorProduct.rid_tmul, one_smul, AlgHom.toLinearMap_apply] using h
 
 /-- Every equivariant morphism `j : Hom R L C L` is recovered from its character `ε ∘ j` via
@@ -908,7 +910,7 @@ theorem le_ker_charEval_of_subcomodule (t : C →ₐ[R] R) (U : Subcomodule R L 
   obtain ⟨z, hz⟩ := U.coact_mem (Subcomodule.mem_toSubmodule.mp hc)
   rw [← hz, ← LinearMap.rTensor_def, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
   have hzero : t.toLinearMap ∘ₗ U.carrier.subtype = 0 :=
-    LinearMap.ext fun u ↦ LinearMap.mem_ker.mp (hU u.2)
+    LinearMap.ext fun u ↦ LinearMap.mem_ker.mp (hU u.property)
   rw [hzero, LinearMap.rTensor_zero, LinearMap.zero_apply, map_zero]
 
 /-- The image of `charEval t` is a right coideal of `L`. -/
@@ -989,181 +991,22 @@ section QuotientComoduleAlgebra
 variable {R : Type u} {L : Type v} {C : Type w} [CommRing R] [Semiring L] [Bialgebra R L]
   [Ring C] [Algebra R C] [ComoduleAlgebra R L C]
 
-private def twoSidedMkAlgHom (I : TwoSidedIdeal C) : C →ₐ[R] C ⧸ I :=
-  { toFun := TwoSidedIdeal.Quotient.mk I
-    map_one' := TwoSidedIdeal.Quotient.mk_one I
-    map_mul' := map_mul (TwoSidedIdeal.Quotient.mk I)
-    map_zero' := map_zero (TwoSidedIdeal.Quotient.mk I)
-    map_add' := map_add (TwoSidedIdeal.Quotient.mk I)
-    commutes' := fun r ↦ by
-      rw [← TwoSidedIdeal.Quotient.idealQuotientMk_asIdeal_eq_mk]
-      exact (Ideal.Quotient.mkₐ R I.asIdeal).commutes r }
-
-private lemma twoSidedMkAlgHom_apply (I : TwoSidedIdeal C) (c : C) :
-    twoSidedMkAlgHom (R := R) I c = TwoSidedIdeal.Quotient.mk I c := rfl
-
-private lemma quotientCoact_ker_vanish (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) :
-    ∀ c : C, c ∈ I.asIdeal →
-      ((Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)).comp
-        (coactAlgHom R L C)) c = 0 := by
-  intro c hc
-  obtain ⟨t, ht⟩ := hI hc
-  have hcomp :
-      (Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)).toLinearMap ∘ₗ
-          (I.asIdeal.restrictScalars R).subtype.rTensor L = 0 :=
-    TensorProduct.ext' fun x l ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, Submodule.subtype_apply,
-        AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        LinearMap.zero_apply, twoSidedMkAlgHom_apply]
-      have hx0 : TwoSidedIdeal.Quotient.mk I x.1 = 0 :=
-        TwoSidedIdeal.Quotient.eq_zero_iff_mem.mpr x.2
-      rw [hx0, TensorProduct.zero_tmul]
-  have hval := LinearMap.congr_fun hcomp t
-  simp only [LinearMap.comp_apply, ht, AlgHom.toLinearMap_apply, LinearMap.zero_apply] at hval
-  simpa only [AlgHom.comp_apply, coactAlgHom_apply] using hval
-
-private noncomputable def quotientCoactAlgHom (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) :
-    (C ⧸ I) →ₐ[R] (C ⧸ I) ⊗[R] L :=
-  Ideal.Quotient.liftₐ I.asIdeal
-    ((Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)).comp
-      (coactAlgHom R L C))
-    (quotientCoact_ker_vanish I hI)
-
-private lemma quotientCoactAlgHom_mk (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) (c : C) :
-    quotientCoactAlgHom (R := R) (L := L) I hI (TwoSidedIdeal.Quotient.mk I c) =
-      Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)
-        (Comodule.coact (R := R) (C := L) c) := by
-  have h := DFunLike.congr_fun
-    (Ideal.Quotient.liftₐ_comp I.asIdeal
-      ((Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)).comp
-        (coactAlgHom R L C))
-      (quotientCoact_ker_vanish I hI)) c
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, coactAlgHom_apply, Ideal.Quotient.mkₐ_eq_mk,
-    TwoSidedIdeal.Quotient.idealQuotientMk_asIdeal_eq_mk] at h
-  exact h
-
-private lemma quotientCoact_comp_mk (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) :
-    (quotientCoactAlgHom (R := R) (L := L) I hI).toLinearMap ∘ₗ
-        (twoSidedMkAlgHom (R := R) I).toLinearMap =
-      (twoSidedMkAlgHom (R := R) I).toLinearMap.rTensor L ∘ₗ
-        Comodule.coact (R := R) (C := L) (M := C) := by
-  have hmap :
-      (Algebra.TensorProduct.map (twoSidedMkAlgHom (R := R) I) (AlgHom.id R L)).toLinearMap =
-        (twoSidedMkAlgHom (R := R) I).toLinearMap.rTensor L :=
-    TensorProduct.ext' fun _ _ ↦ by simp
-  refine LinearMap.ext fun c ↦ ?_
-  have h1 := quotientCoactAlgHom_mk (R := R) (L := L) I hI c
-  have h2 := LinearMap.congr_fun hmap (Comodule.coact (R := R) (C := L) c)
-  exact h1.trans h2
-
-/-- Induced right `L`-comodule algebra structure on the quotient `C ⧸ I` by a two-sided ideal
-`I : TwoSidedIdeal C` whose underlying `R`-submodule is a right `L`-subcomodule. -/
-@[instance_reducible]
-noncomputable def instComoduleAlgebraQuotient (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) :
-    ComoduleAlgebra R L (C ⧸ I) where
-  coact := (quotientCoactAlgHom (R := R) (L := L) I hI).toLinearMap
-  coassoc := by
-    let ρ := (quotientCoactAlgHom (R := R) (L := L) I hI).toLinearMap
-    let mkL : C →ₗ[R] C ⧸ I := (twoSidedMkAlgHom (R := R) I).toLinearMap
-    have hρmk : ρ ∘ₗ mkL = mkL.rTensor L ∘ₗ Comodule.coact (R := R) (C := L) (M := C) :=
-      quotientCoact_comp_mk I hI
-    have hassoc :
-        (TensorProduct.assoc R (C ⧸ I) L L).toLinearMap ∘ₗ (mkL.rTensor L).rTensor L =
-          mkL.rTensor (L ⊗[R] L) ∘ₗ (TensorProduct.assoc R C L L).toLinearMap :=
-      TensorProduct.ext' fun z l₂ ↦ by
-        induction z using TensorProduct.inductionOn with
-        | tmul c l₁ => rfl
-        | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
-    have hlten :
-        (Coalgebra.comul (R := R) (A := L)).lTensor (C ⧸ I) ∘ₗ mkL.rTensor L =
-          mkL.rTensor (L ⊗[R] L) ∘ₗ (Coalgebra.comul (R := R) (A := L)).lTensor C :=
-      TensorProduct.ext' fun _ _ ↦ by simp
-    refine LinearMap.ext fun q ↦ ?_
-    obtain ⟨c, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q
-    have hc : ρ (mkL c) = mkL.rTensor L (Comodule.coact (R := R) (C := L) c) :=
-      LinearMap.congr_fun hρmk c
-    have hstep1 : ρ.rTensor L (ρ (mkL c)) =
-        (mkL.rTensor L).rTensor L
-          ((Comodule.coact (R := R) (C := L) (M := C)).rTensor L
-            (Comodule.coact (R := R) (C := L) c)) := by
-      rw [hc, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hρmk, LinearMap.rTensor_comp,
-        LinearMap.comp_apply]
-    have hA := LinearMap.congr_fun hassoc
-      ((Comodule.coact (R := R) (C := L) (M := C)).rTensor L (Comodule.coact (R := R) (C := L) c))
-    have hL := LinearMap.congr_fun hlten (Comodule.coact (R := R) (C := L) c)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hA hL ⊢
-    change (TensorProduct.assoc R (C ⧸ I) L L) (ρ.rTensor L (ρ (mkL c))) =
-      (Coalgebra.comul (R := R) (A := L)).lTensor (C ⧸ I) (ρ (mkL c))
-    rw [hstep1, hA, Comodule.coassoc_apply, ← hL, ← hc]
-  lTensor_counit_comp_coact := by
-    let ρ := (quotientCoactAlgHom (R := R) (L := L) I hI).toLinearMap
-    let mkL : C →ₗ[R] C ⧸ I := (twoSidedMkAlgHom (R := R) I).toLinearMap
-    have hρmk : ρ ∘ₗ mkL = mkL.rTensor L ∘ₗ Comodule.coact (R := R) (C := L) (M := C) :=
-      quotientCoact_comp_mk I hI
-    have hcomm :
-        (Coalgebra.counit (R := R) (A := L)).lTensor (C ⧸ I) ∘ₗ mkL.rTensor L =
-          mkL.rTensor R ∘ₗ (Coalgebra.counit (R := R) (A := L)).lTensor C :=
-      TensorProduct.ext' fun _ _ ↦ by simp
-    refine LinearMap.ext fun q ↦ ?_
-    obtain ⟨c, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q
-    have hc : ρ (mkL c) = mkL.rTensor L (Comodule.coact (R := R) (C := L) c) :=
-      LinearMap.congr_fun hρmk c
-    have hC := LinearMap.congr_fun hcomm (Comodule.coact (R := R) (C := L) c)
-    simp only [LinearMap.comp_apply] at hC
-    change (Coalgebra.counit (R := R) (A := L)).lTensor (C ⧸ I) (ρ (mkL c)) =
-      mkL c ⊗ₜ[R] (1 : R)
-    rw [hc, hC, Comodule.lTensor_counit_coact, LinearMap.rTensor_tmul]
-  coact_one := map_one (quotientCoactAlgHom (R := R) (L := L) I hI)
-  coact_mul := map_mul (quotientCoactAlgHom (R := R) (L := L) I hI)
-
-/-- Canonical quotient projection `C → C ⧸ I` as an equivariant comodule algebra morphism. -/
-noncomputable def quotientMkHom (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) :
-    let _ := instComoduleAlgebraQuotient (R := R) (L := L) I hI
+/-- Canonical quotient projection `C → C ⧸ I` as an equivariant comodule algebra morphism,
+equipping `C ⧸ I` with upstream `TauCeti.ComoduleAlgebra.quotient`. -/
+noncomputable def quotientMkHom (I : Ideal C) [I.IsTwoSided]
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := L) a ∈
+      I.map (S := C ⊗[R] L) (Algebra.TensorProduct.includeLeft : C →ₐ[R] C ⊗[R] L)) :
+    let _ := quotient (R := R) (H := L) I hI
     Hom R L C (C ⧸ I) :=
-  let _ := instComoduleAlgebraQuotient (R := R) (L := L) I hI
-  { toAlgHom := twoSidedMkAlgHom (R := R) I
-    map_coact' := AlgHom.ext fun c ↦ by
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, coactAlgHom_apply, coactAlgHom_apply,
-        twoSidedMkAlgHom_apply]
-      exact quotientCoactAlgHom_mk (R := R) (L := L) I hI c }
+  let _ := quotient (R := R) (H := L) I hI
+  { toAlgHom := Ideal.Quotient.mkₐ R I
+    map_coact' := quotient_coactAlgHom_comp_mk I hI }
 
 @[simp]
-theorem quotientMkHom_apply (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) (c : C) :
-    quotientMkHom (R := R) (L := L) I hI c = TwoSidedIdeal.Quotient.mk I c := by rfl
-
-/-- Evaluating the quotient coaction on `TwoSidedIdeal.Quotient.mk I c`. -/
-@[simp]
-theorem quotient_coact_mk (I : TwoSidedIdeal C)
-    (hI : ∀ ⦃c : C⦄, c ∈ I →
-      Comodule.coact (R := R) (C := L) c ∈
-        LinearMap.range ((I.asIdeal.restrictScalars R).subtype.rTensor L)) (c : C) :
-    let _ := instComoduleAlgebraQuotient (R := R) (L := L) I hI
-    Comodule.coact (R := R) (C := L) (TwoSidedIdeal.Quotient.mk I c) =
-      (quotientMkHom (R := R) (L := L) I hI).toAlgHom.toLinearMap.rTensor L
-        (Comodule.coact (R := R) (C := L) c) := by
-  let _ := instComoduleAlgebraQuotient (R := R) (L := L) I hI
-  exact LinearMap.congr_fun (quotientCoact_comp_mk (R := R) (L := L) I hI) c
+theorem quotientMkHom_apply (I : Ideal C) [I.IsTwoSided]
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := L) a ∈
+      I.map (S := C ⊗[R] L) (Algebra.TensorProduct.includeLeft : C →ₐ[R] C ⊗[R] L)) (c : C) :
+    quotientMkHom (R := R) (L := L) I hI c = Ideal.Quotient.mk I c := (rfl)
 
 end QuotientComoduleAlgebra
 
@@ -1174,48 +1017,50 @@ variable {K : Type u} {L : Type v} {C : Type w} {D : Type w'}
   [Ring C] [Algebra K C] [ComoduleAlgebra K L C]
   [Ring D] [Algebra K D] [ComoduleAlgebra K L D]
 
-/-- For any equivariant comodule algebra morphism `f : Hom K L C D` over a field `K`, the two-sided
-kernel ideal `TwoSidedIdeal.ker f.toAlgHom.toRingHom` is a right `L`-subcomodule of `C`. -/
+/-- For any equivariant comodule algebra morphism `f : Hom K L C D` over a field `K`, the kernel
+ideal `RingHom.ker f.toAlgHom.toRingHom` is coaction-stable. -/
 theorem ker_ringHom_coact_mem (f : Hom K L C D) :
-    ∀ ⦃c : C⦄, c ∈ TwoSidedIdeal.ker f.toAlgHom.toRingHom →
+    ∀ c ∈ RingHom.ker f.toAlgHom.toRingHom,
       Comodule.coact (R := K) (C := L) c ∈
-        LinearMap.range
-          (((TwoSidedIdeal.ker f.toAlgHom.toRingHom).asIdeal.restrictScalars K).subtype.rTensor
-            L) := by
+        (RingHom.ker f.toAlgHom.toRingHom).map (S := C ⊗[K] L)
+          (Algebra.TensorProduct.includeLeft : C →ₐ[K] C ⊗[K] L) := by
   have : Module.Free K L := Module.Free.of_divisionRing K L
   have : Module.Flat K L := Module.Flat.of_free
   intro c hc
-  have hsub : ((TwoSidedIdeal.ker f.toAlgHom.toRingHom).asIdeal.restrictScalars K) =
+  change Comodule.coact (R := K) (C := L) c ∈
+    ((RingHom.ker f.toAlgHom.toRingHom).map
+      Algebra.TensorProduct.includeLeftRingHom).restrictScalars K
+  rw [Ideal.map_includeLeft_eq]
+  have hsub : (RingHom.ker f.toAlgHom.toRingHom).restrictScalars K =
       (kerSubcomodule f).carrier := by
     ext x
-    change x ∈ TwoSidedIdeal.ker f.toAlgHom.toRingHom ↔ x ∈ kerSubcomodule f
-    rw [TwoSidedIdeal.mem_ker, mem_kerSubcomodule]
+    change x ∈ RingHom.ker f.toAlgHom.toRingHom ↔ x ∈ kerSubcomodule f
+    rw [RingHom.mem_ker, mem_kerSubcomodule]
     rfl
-  have hmem : c ∈ kerSubcomodule f := (mem_kerSubcomodule f).mpr ((TwoSidedIdeal.mem_ker _).mp hc)
+  have hmem : c ∈ kerSubcomodule f := (mem_kerSubcomodule f).mpr (RingHom.mem_ker.mp hc)
   obtain ⟨t, ht⟩ := (kerSubcomodule f).coact_mem hmem
   rw [← LinearMap.rTensor_def] at ht
   refine ⟨(Submodule.inclusion hsub.ge).rTensor L t, ?_⟩
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
-  have hinc : ((TwoSidedIdeal.ker f.toAlgHom.toRingHom).asIdeal.restrictScalars K).subtype ∘ₗ
+  have hinc : ((RingHom.ker f.toAlgHom.toRingHom).restrictScalars K).subtype ∘ₗ
       Submodule.inclusion hsub.ge = (kerSubcomodule f).carrier.subtype := rfl
   rw [hinc, ht]
 
-/-- Induced right `L`-comodule algebra structure on the quotient `C ⧸ TwoSidedIdeal.ker f` for
-`f : Hom K L C D` over a field `K`. -/
+/-- Induced right `L`-comodule algebra structure on the quotient
+`C ⧸ RingHom.ker f.toAlgHom.toRingHom` for `f : Hom K L C D` over a field `K`. -/
 noncomputable instance Hom.instComoduleAlgebraQuotientKer (f : Hom K L C D) :
-    ComoduleAlgebra K L (C ⧸ TwoSidedIdeal.ker f.toAlgHom.toRingHom) :=
-  instComoduleAlgebraQuotient (R := K) (L := L) (TwoSidedIdeal.ker f.toAlgHom.toRingHom)
-    (ker_ringHom_coact_mem f)
+    ComoduleAlgebra K L (C ⧸ RingHom.ker f.toAlgHom.toRingHom) :=
+  quotient (R := K) (H := L) (RingHom.ker f.toAlgHom.toRingHom) (ker_ringHom_coact_mem f)
 
 /-- Canonical `K`-linear equivalence identifying `f.toAlgHom.range` with `f.toComoduleHom.range`.
 -/
 def Hom.rangeEquivSubcomodule (f : Hom K L C D) :
     f.toAlgHom.range ≃ₗ[K] f.toComoduleHom.range where
-  toFun x := ⟨x.1, Comodule.Hom.mem_range.mpr (by
-    obtain ⟨c, hc⟩ := (AlgHom.mem_range f.toAlgHom).mp x.2
+  toFun x := ⟨x.val, Comodule.Hom.mem_range.mpr (by
+    obtain ⟨c, hc⟩ := (AlgHom.mem_range f.toAlgHom).mp x.property
     exact ⟨c, by rw [Hom.toComoduleHom_apply]; exact hc⟩)⟩
-  invFun x := ⟨x.1, (AlgHom.mem_range f.toAlgHom).mpr (by
-    obtain ⟨c, hc⟩ := Comodule.Hom.mem_range.mp x.2
+  invFun x := ⟨x.val, (AlgHom.mem_range f.toAlgHom).mpr (by
+    obtain ⟨c, hc⟩ := Comodule.Hom.mem_range.mp x.property
     exact ⟨c, by rw [Hom.toAlgHom_apply, ← Hom.toComoduleHom_apply]; exact hc⟩)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -1302,43 +1147,41 @@ noncomputable instance Hom.instComoduleAlgebraRange (f : Hom K L C D) :
     simp
 
 private noncomputable def quotientKerLiftAlgHom (f : Hom K L C D) :
-    (C ⧸ TwoSidedIdeal.ker f.toAlgHom.toRingHom) →ₐ[K] f.toAlgHom.range :=
-  Ideal.Quotient.liftₐ (TwoSidedIdeal.ker f.toAlgHom.toRingHom).asIdeal f.toAlgHom.rangeRestrict
-    fun _ hc ↦ Subtype.ext ((TwoSidedIdeal.mem_ker _).mp hc)
+    (C ⧸ RingHom.ker f.toAlgHom.toRingHom) →ₐ[K] f.toAlgHom.range :=
+  Ideal.Quotient.liftₐ (RingHom.ker f.toAlgHom.toRingHom) f.toAlgHom.rangeRestrict
+    fun _ hc ↦ Subtype.ext (RingHom.mem_ker.mp hc)
 
 private lemma quotientKerLiftAlgHom_mk (f : Hom K L C D) (c : C) :
-    quotientKerLiftAlgHom f
-        (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker f.toAlgHom.toRingHom) c) =
+    quotientKerLiftAlgHom f (Ideal.Quotient.mk (RingHom.ker f.toAlgHom.toRingHom) c) =
       f.toAlgHom.rangeRestrict c := by
-  rw [← TwoSidedIdeal.Quotient.idealQuotientMk_asIdeal_eq_mk, ← Ideal.Quotient.mkₐ_eq_mk K]
   have h := DFunLike.congr_fun
-    (Ideal.Quotient.liftₐ_comp (TwoSidedIdeal.ker f.toAlgHom.toRingHom).asIdeal
-      f.toAlgHom.rangeRestrict (fun _ hx ↦ Subtype.ext ((TwoSidedIdeal.mem_ker _).mp hx))) c
-  rw [AlgHom.comp_apply] at h
+    (Ideal.Quotient.liftₐ_comp (RingHom.ker f.toAlgHom.toRingHom) f.toAlgHom.rangeRestrict
+      fun _ hx ↦ Subtype.ext (RingHom.mem_ker.mp hx)) c
+  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at h
   exact h
 
 private lemma quotientKerLiftAlgHom_bijective (f : Hom K L C D) :
     Function.Bijective (quotientKerLiftAlgHom f) := by
-  let I := TwoSidedIdeal.ker f.toAlgHom.toRingHom
+  let I := RingHom.ker f.toAlgHom.toRingHom
   refine ⟨?_, fun ⟨_, c, hc⟩ ↦
-    ⟨TwoSidedIdeal.Quotient.mk I c, Subtype.ext (by rw [quotientKerLiftAlgHom_mk]; exact hc)⟩⟩
+    ⟨Ideal.Quotient.mk I c, Subtype.ext (by rw [quotientKerLiftAlgHom_mk]; exact hc)⟩⟩
   rw [injective_iff_map_eq_zero]
   intro q hq
-  obtain ⟨c, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q
-  rw [TwoSidedIdeal.Quotient.eq_zero_iff_mem]
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [Ideal.Quotient.eq_zero_iff_mem]
   have hval := congrArg Subtype.val hq
   rw [quotientKerLiftAlgHom_mk] at hval
-  exact (TwoSidedIdeal.mem_ker _).mpr hval
+  exact RingHom.mem_ker.mpr hval
 
 private lemma quotientKerLiftAlgHom_map_coact (f : Hom K L C D) :
     (coactAlgHom K L f.toAlgHom.range).comp (quotientKerLiftAlgHom f) =
       (Algebra.TensorProduct.map (quotientKerLiftAlgHom f) (AlgHom.id K L)).comp
-        (coactAlgHom K L (C ⧸ TwoSidedIdeal.ker f.toAlgHom.toRingHom)) := by
+        (coactAlgHom K L (C ⧸ RingHom.ker f.toAlgHom.toRingHom)) := by
   have : Module.Free K L := Module.Free.of_divisionRing K L
   have : Module.Flat K L := Module.Flat.of_free
-  let I := TwoSidedIdeal.ker f.toAlgHom.toRingHom
+  let I := RingHom.ker f.toAlgHom.toRingHom
   refine AlgHom.ext fun q ↦ ?_
-  obtain ⟨c, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective q
   apply Module.Flat.rTensor_preserves_injective_linearMap f.toAlgHom.range.val.toLinearMap
     Subtype.val_injective
   rw [AlgHom.comp_apply, AlgHom.comp_apply, coactAlgHom_apply, coactAlgHom_apply,
@@ -1346,15 +1189,14 @@ private lemma quotientKerLiftAlgHom_map_coact (f : Hom K L C D) :
   have hmap :
       f.toAlgHom.range.val.toLinearMap.rTensor L ∘ₗ
           (Algebra.TensorProduct.map (quotientKerLiftAlgHom f) (AlgHom.id K L)).toLinearMap ∘ₗ
-            (quotientMkHom (R := K) (L := L) I
-              (ker_ringHom_coact_mem f)).toAlgHom.toLinearMap.rTensor L =
+            (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ K I) (AlgHom.id K L)).toLinearMap =
         f.toAlgHom.toLinearMap.rTensor L :=
     TensorProduct.ext' fun x l ↦ by
       simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-        Hom.toAlgHom_apply, quotientMkHom_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+        Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk, AlgHom.id_apply,
         Subalgebra.coe_val]
-      rw [show TwoSidedIdeal.Quotient.mk I x =
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker f.toAlgHom.toRingHom) x from rfl,
+      rw [show Ideal.Quotient.mk I x =
+          Ideal.Quotient.mk (RingHom.ker f.toAlgHom.toRingHom) x from rfl,
         quotientKerLiftAlgHom_mk]
       rfl
   have h := LinearMap.congr_fun hmap (Comodule.coact (R := K) (C := L) c)
@@ -1364,9 +1206,9 @@ private lemma quotientKerLiftAlgHom_map_coact (f : Hom K L C D) :
 
 /-- **First Isomorphism Theorem for right comodule algebras over a field `K`**: any equivariant
 comodule algebra morphism `f : Hom K L C D` induces a canonical equivariant equivalence
-`(C ⧸ TwoSidedIdeal.ker f.toAlgHom.toRingHom) ≃ f.toAlgHom.range`. -/
+`(C ⧸ RingHom.ker f.toAlgHom.toRingHom) ≃ f.toAlgHom.range`. -/
 noncomputable def Hom.quotientKerEquivRange (f : Hom K L C D) :
-    Equiv K L (C ⧸ TwoSidedIdeal.ker f.toAlgHom.toRingHom) f.toAlgHom.range where
+    Equiv K L (C ⧸ RingHom.ker f.toAlgHom.toRingHom) f.toAlgHom.range where
   toAlgEquiv := AlgEquiv.ofBijective (quotientKerLiftAlgHom f) (quotientKerLiftAlgHom_bijective f)
   map_coact' := quotientKerLiftAlgHom_map_coact f
 
@@ -1374,7 +1216,7 @@ noncomputable def Hom.quotientKerEquivRange (f : Hom K L C D) :
 @[grind =]
 theorem Hom.quotientKerEquivRange_mk (f : Hom K L C D) (c : C) :
     (Hom.quotientKerEquivRange f
-      (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (f.toAlgHom : C →+* D)) c) : D) = f c :=
+      (Ideal.Quotient.mk (RingHom.ker (f.toAlgHom : C →+* D)) c) : D) = f c :=
   congrArg Subtype.val (quotientKerLiftAlgHom_mk f c)
 
 /-- Evaluating `(Hom.quotientKerEquivRange f).symm` on `⟨f c, _⟩` recovers the quotient class
@@ -1382,7 +1224,7 @@ of `c`. -/
 @[grind =]
 theorem Hom.quotientKerEquivRange_symm_apply (f : Hom K L C D) (c : C) :
     (Hom.quotientKerEquivRange f).symm ⟨f c, ⟨c, rfl⟩⟩ =
-      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.ker (f.toAlgHom : C →+* D)) c := by
+      Ideal.Quotient.mk (RingHom.ker (f.toAlgHom : C →+* D)) c := by
   apply EquivLike.injective (Hom.quotientKerEquivRange f)
   rw [Equiv.apply_symm_apply]
   exact Subtype.ext (Hom.quotientKerEquivRange_mk f c).symm
@@ -1410,7 +1252,7 @@ theorem zmod2Rat_biGalois_and_cleft_witness :
 `MonoidAlgebra ℚ (Multiplicative (ZMod 2))` is not a right Hopf Galois object. -/
 theorem trivial_rat_not_rightHopfGalois_witness :
     let K := MonoidAlgebra ℚ (Multiplicative (ZMod 2))
-    let _ : ComoduleAlgebra ℚ K ℚ := trivial ℚ K ℚ
+    let _ : ComoduleAlgebra ℚ K ℚ := trivial
     ¬ IsRightHopfGaloisObject ℚ K ℚ := by
   intro K _ hG
   have hsurj : Function.Surjective (totalCanonicalMap ℚ K ℚ) := hG.bijective.2
@@ -1426,12 +1268,8 @@ theorem trivial_rat_not_rightHopfGalois_witness :
     intro w
     induction w using TensorProduct.inductionOn with
     | tmul a b =>
-      have hb : Comodule.coact (R := ℚ) (C := K) b = b ⊗ₜ[ℚ] (1 : K) := by
-        have ht : (trivial ℚ K ℚ).toComodule =
-            Comodule.trivial (R := ℚ) (C := K) (M := ℚ) := toComodule_trivial ℚ K ℚ
-        change (trivial ℚ K ℚ).toComodule.coact b = b ⊗ₜ[ℚ] (1 : K)
-        rw [ht]
-        rfl
+      have hb : Comodule.coact (R := ℚ) (C := K) b = b ⊗ₜ[ℚ] (1 : K) :=
+        coact_algebraMap (R := ℚ) (H := K) (A := ℚ) b
       rw [totalCanonicalMap_tmul, hb, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
       change (a * b) * (1 : K).coeff σ = 0
       rw [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single,

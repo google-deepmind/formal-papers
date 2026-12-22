@@ -31,6 +31,11 @@ axioms.
   `RotaBaxter.not_isComTriPair_prod_rightPermMul_zero`,
   `RotaBaxter.not_isComTriHom_two_smul_id_prod`: nontrivial positive realization on $R \times R$
   and negative counterexamples on $\mathbb{Z} \times \mathbb{Z}$.
+
+## References
+
+* Hassan Alhussein, *A New Approach to Defining Cochain Complexes for Tri-dendriform algebra*,
+  arXiv:2512.19322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

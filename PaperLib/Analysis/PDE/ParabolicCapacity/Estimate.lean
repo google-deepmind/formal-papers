@@ -43,6 +43,11 @@ finite-dimensional real inner product space:
   `∫ v Δψ = ∫ (Δv) ψ` for `v ∈ C^2(E)` and `ψ ∈ C_c^2(E)`.
 * `TauCeti.PDE.isGlobalWeakSemilinearHeat_of_steady`: steady-state bridge lifting classical
   `C^2(E)` solutions of `-Δv = |v|^p + w` a.e. to global weak solutions on `(0, ∞) × E`.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,9 +513,9 @@ theorem integral_mul_laplacian_eq_integral_laplacian_mul {v ψ : E → ℝ}
   have hu_cd : ContDiff ℝ 1 u := (hχ_cd.of_le (by simp)).mul (hv.of_le one_le_two)
   have hu_cs : HasCompactSupport u := hχ_cs.mul_right
   have h1 := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
-    (μ := (volume : Measure E)) hv (hψ.of_le one_le_two) hψ_cs
+    (μ := (volume : Measure E)) (fun _ _ ↦ hv.contDiffAt) (hψ.of_le one_le_two) hψ_cs
   have h2 := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
-    (μ := (volume : Measure E)) hψ hu_cd hu_cs
+    (μ := (volume : Measure E)) (fun _ _ ↦ hψ.contDiffAt) hu_cd hu_cs
   have hgrad : ∀ x : E, ⟪∇ ψ x, ∇ u x⟫_ℝ = ⟪∇ v x, ∇ ψ x⟫_ℝ := by
     intro x
     by_cases hx : x ∈ tsupport ψ

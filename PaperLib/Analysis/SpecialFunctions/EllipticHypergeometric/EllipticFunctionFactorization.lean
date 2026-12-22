@@ -5,12 +5,14 @@ public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 import PaperLib.Geometry.EuclideanConeSurface.EllipticResidue
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Contour.Cycle.Polygon
 import TauCeti.Analysis.Contour.Cycle.Residue
-import TauCeti.Analysis.Contour.Winding.Integer
+import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Divisor
 
 /-!
@@ -56,6 +58,9 @@ meromorphic on `ℂ` and doubly periodic with the corresponding period lattice.
 * H. Rosengren, *Elliptic Hypergeometric Functions*, in *Lectures on Orthogonal Polynomials and
   Special Functions*, LMS Lecture Note Series 464, Cambridge University Press, 2020, pp. 213--279,
   DOI: 10.1017/9781108908993.005 (Theorem 1.3.3).
+* Gaurav Bhatnagar, Archna Kumari, Michael J. Schlosser, *An esoteric identity with many
+  parameters and other elliptic extensions of elementary identities*, arXiv:2310.20219 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,25 +276,6 @@ end Converse
 
 section Helpers
 
-private theorem qTheta_zpow {p : ℂ} (hp : ‖p‖ < 1) (hp₀ : p ≠ 0) (k : ℤ) :
-    TauCeti.qTheta p (p ^ k) = 0 := by
-  induction k using Int.induction_on with
-  | zero => simp
-  | succ k ih =>
-    rw [zpow_add_one₀ hp₀, mul_comm, TauCeti.qTheta_mul_left hp hp₀ (zpow_ne_zero _ hp₀), ih,
-      mul_zero]
-  | pred k ih =>
-    have hstep := TauCeti.qTheta_mul_left hp hp₀ (zpow_ne_zero (-(k : ℤ) - 1) hp₀)
-    rw [show p * p ^ (-(k : ℤ) - 1) = p ^ (-(k : ℤ)) by
-      rw [← zpow_one_add₀ hp₀]; congr 1; ring, ih] at hstep
-    exact (mul_eq_zero.mp hstep.symm).resolve_left
-      (neg_ne_zero.mpr (inv_ne_zero (zpow_ne_zero _ hp₀)))
-
-private theorem qTheta_eq_zero_iff {p w : ℂ} (hp : ‖p‖ < 1) (hp₀ : p ≠ 0) :
-    TauCeti.qTheta p w = 0 ↔ ∃ k : ℤ, w = p ^ k :=
-  ⟨fun h0 ↦ by_contra fun hne ↦ by push Not at hne; exact TauCeti.qTheta_ne_zero hp hne h0,
-    fun ⟨k, hk⟩ ↦ hk ▸ qTheta_zpow hp hp₀ k⟩
-
 private noncomputable def basicTheta (τ : ℍ) (z : ℂ) : ℂ :=
   TauCeti.qTheta (cexp (2 * π * I * (τ : ℂ))) (cexp (2 * π * I * z))
 
@@ -298,14 +284,17 @@ private theorem basicTheta_differentiable (τ : ℍ) : Differentiable ℂ (basic
 
 private theorem basicTheta_eq_zero_iff (τ : ℍ) (z : ℂ) :
     basicTheta τ z = 0 ↔ z ∈ periodLattice τ := by
-  rw [basicTheta, qTheta_eq_zero_iff (UpperHalfPlane.norm_exp_two_pi_I_lt_one τ) (exp_ne_zero _)]
+  rw [basicTheta,
+    TauCeti.qTheta_eq_zero_iff (UpperHalfPlane.norm_exp_two_pi_I_lt_one τ) (exp_ne_zero _)]
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hz ↦ ?_⟩
-  · rw [← exp_int_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
+  · rw [← exp_intCast_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
     obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.mp hk
     rw [mem_periodLattice_iff]
     exact ⟨n, k, mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination -hn)⟩
   · obtain ⟨m, n, hmn⟩ := mem_periodLattice_iff.mp hz
-    exact ⟨n, by rw [← exp_int_mul]; exact exp_eq_exp_iff_exists_int.mpr ⟨m, by rw [← hmn]; ring⟩⟩
+    exact ⟨n, by
+      rw [← exp_intCast_mul]
+      exact exp_eq_exp_iff_exists_int.mpr ⟨m, by rw [← hmn]; ring⟩⟩
 
 private theorem basicTheta_add_tau (τ : ℍ) (z : ℂ) :
     basicTheta τ (z + (τ : ℂ)) = -cexp (-2 * π * I * z) * basicTheta τ z := by
@@ -673,33 +662,12 @@ private lemma residue_id_mul_logDeriv {g : ℂ → ℂ} {s : ℂ} {n : ℤ}
   have hB_an : AnalyticAt ℂ (fun z ↦ (n : ℂ) + z * logDeriv h z) s :=
     analyticAt_const.add (analyticAt_id.mul
       (AnalyticAt.logDeriv hh_an hh_ne))
+  have hA_mero : MeromorphicAt (fun z ↦ (s * (n : ℂ)) * (z - s)⁻¹) s := by fun_prop
   rw [TauCeti.Contour.residue_congr_nhdsNE hsplit,
-    TauCeti.Contour.residue_add (by fun_prop) hB_an.meromorphicAt,
+    TauCeti.Contour.residue_add hA_mero.eventually_differentiableAt
+      hB_an.meromorphicAt.eventually_differentiableAt,
     TauCeti.Contour.residue_const_mul_sub_inv,
     TauCeti.Contour.residue_eq_zero_of_analyticAt hB_an, add_zero]
-
-private lemma exists_int_integral_logDeriv_segment (z₀ ω : ℂ) {g : ℂ → ℂ}
-    (hg_per : g (z₀ + ω) = g z₀)
-    (hg_an : ∀ u ∈ Set.Icc (0 : ℝ) 1, AnalyticAt ℂ g (z₀ + (u : ℂ) * ω))
-    (hg_ne : ∀ u ∈ Set.Icc (0 : ℝ) 1, g (z₀ + (u : ℂ) * ω) ≠ 0) :
-    ∃ k : ℤ, ω * ∫ u in (0 : ℝ)..1, logDeriv g (z₀ + (u : ℂ) * ω) = 2 * (π : ℂ) * I * (k : ℂ) := by
-  have hu01 : Set.uIcc (0 : ℝ) 1 = Set.Icc (0 : ℝ) 1 := Set.uIcc_of_le zero_le_one
-  let γ : ℝ → ℂ := fun u ↦ z₀ + (u : ℂ) * ω
-  have hγ_cd : ContDiff ℝ 1 γ := contDiff_const.add (ofRealCLM.contDiff.mul contDiff_const)
-  have hgγ_cd : ContDiffOn ℝ 1 (g ∘ γ) (Set.uIcc 0 1) := fun u hu ↦
-    (((hg_an u (hu01 ▸ hu)).contDiffAt (n := 1)).restrict_scalars ℝ |>.comp u
-      hγ_cd.contDiffAt).contDiffWithinAt
-  obtain ⟨k, hk⟩ := (TauCeti.IsPiecewiseC1On.of_contDiffOn hgγ_cd).exists_int_windingNumber
-    (by simp only [Function.comp_apply, γ, ofReal_zero, zero_mul, add_zero, ofReal_one, one_mul]
-        exact hg_per.symm)
-    (fun u hu ↦ hg_ne u (hu01 ▸ hu))
-  have hw := TauCeti.Contour.windingNumber_comp_eq_integral_logDeriv
-    (TauCeti.IsPiecewiseC1On.of_contDiffOn hγ_cd.contDiffOn)
-    (fun u hu ↦ hg_an u (hu01 ▸ hu)) (fun u hu ↦ hg_ne u (hu01 ▸ hu))
-  have hderiv : ∀ u : ℝ, deriv γ u = ω := fun u ↦
-    (by simpa [γ] using ((ofRealCLM.hasDerivAt).mul_const ω).const_add z₀ : HasDerivAt γ ω u).deriv
-  simp_rw [hderiv, smul_eq_mul, intervalIntegral.integral_const_mul] at hw
-  rw [hk] at hw; exact ⟨k, (inv_mul_eq_iff_eq_mul₀ two_pi_I_ne_zero).mp hw.symm⟩
 
 private lemma integral_periodParallelogram_mul_logDeriv (τ : ℍ) (z₀ : ℂ) {g : ℂ → ℂ}
     (hg_per1 : ∀ z, g (z + 1) = g z) (hg_perτ : ∀ z, g (z + (τ : ℂ)) = g z)
@@ -826,7 +794,6 @@ private lemma sum_order_and_weighted_sum_mem_periodLattice (τ : ℍ) (z₀ : �
       have hz0 : meromorphicOrderAt f z = 0 := by_contra fun hne ↦ hzT ((hT_mem z).mpr ⟨hzU, hne⟩)
       (analyticAt_id.mul (AnalyticAt.logDeriv
         (hg_an_ne z hz0).1 (hg_an_ne z hz0).2)).differentiableAt.differentiableWithinAt)
-    (fun s _ _ ↦ (MeromorphicAt.id s).mul ((hg_nf (Set.mem_univ s)).meromorphicAt.logDeriv))
     (by rw [TauCeti.Contour.Cycle.isIn_iff, Polygon.trace_contourCycle]
         exact (boundary_periodParallelogram_subset_closed τ z₀).trans hR) hT_off
     (TauCeti.Contour.Cycle.isNullHomologous_iff.mpr fun z hzU ↦
@@ -843,12 +810,14 @@ private lemma sum_order_and_weighted_sum_mem_periodLattice (τ : ℍ) (z₀ : �
       rw [windingNumber_periodParallelogram_of_mem_open τ z₀ (hS_sub s hs), one_mul,
         residue_id_mul_logDeriv ((hg_nf (Set.mem_univ s)).meromorphicAt)
           (by rw [hg_ord s, WithTop.coe_untop₀_of_ne_top (hfin s)])]
-  obtain ⟨k₁, hk₁⟩ := exists_int_integral_logDeriv_segment z₀ 1 (hg_per1 z₀)
+  obtain ⟨k₁, hk₁⟩ := TauCeti.Contour.exists_int_mul_integral_logDeriv_segment (b := z₀) (ω := 1)
+    (hg_per1 z₀)
     (fun u hu ↦ (hg_an_ne _ (hbd _ ((mem_boundary_periodParallelogram_iff τ z₀ _).mpr
       ⟨u, hu, 0, ⟨le_rfl, zero_le_one⟩, Or.inr (Or.inr (Or.inl rfl)), by simp⟩))).1)
     (fun u hu ↦ (hg_an_ne _ (hbd _ ((mem_boundary_periodParallelogram_iff τ z₀ _).mpr
       ⟨u, hu, 0, ⟨le_rfl, zero_le_one⟩, Or.inr (Or.inr (Or.inl rfl)), by simp⟩))).2)
-  obtain ⟨k₂, hk₂⟩ := exists_int_integral_logDeriv_segment z₀ (τ : ℂ) (hg_perτ z₀)
+  obtain ⟨k₂, hk₂⟩ := TauCeti.Contour.exists_int_mul_integral_logDeriv_segment (b := z₀)
+    (ω := (τ : ℂ)) (hg_perτ z₀)
     (fun u hu ↦ (hg_an_ne _ (hbd _ ((mem_boundary_periodParallelogram_iff τ z₀ _).mpr
       ⟨0, ⟨le_rfl, zero_le_one⟩, u, hu, Or.inl rfl, by simp⟩))).1)
     (fun u hu ↦ (hg_an_ne _ (hbd _ ((mem_boundary_periodParallelogram_iff τ z₀ _).mpr
@@ -856,7 +825,9 @@ private lemma sum_order_and_weighted_sum_mem_periodLattice (τ : ℍ) (z₀ : �
   simp only [mul_one, one_mul] at hk₁
   have hint_eq := integral_periodParallelogram_mul_logDeriv τ z₀ hg_per1 hg_perτ
     (fun z hz ↦ (hg_an_ne z (hbd z hz)).1) (fun z hz ↦ (hg_an_ne z (hbd z hz)).2)
-  rw [hres_thm, hsum_res_eq, hk₁, hk₂] at hint_eq
+  rw [hres_thm] at hint_eq
+  simp only [smul_eq_mul] at hint_eq
+  rw [hsum_res_eq, hk₁, hk₂] at hint_eq
   refine ⟨S, hS_sub, hS_supp, hsum_zero, ?_⟩
   rw [show ∑ s ∈ S, s * ((meromorphicOrderAt f s).untop₀ : ℂ) =
       (k₂ : ℂ) + ((-k₁ : ℤ) : ℂ) * (τ : ℂ) from
@@ -1091,7 +1062,7 @@ theorem exists_thetaRatioExp_normalized (τ : UpperHalfPlane) {p : ℂ}
     have hbal : ∏ i, a i = ∏ j, b j := by
       simp only [a, b, ← Complex.exp_sum, ← Finset.mul_sum, hbal_sum]
     have hdisj_ab : ∀ i j, ∀ k : ℤ, a i ≠ p ^ k * b j := fun i j k hEq ↦ by
-      rw [hp, ← exp_int_mul, ← Complex.exp_add] at hEq
+      rw [hp, ← exp_intCast_mul, ← Complex.exp_add] at hEq
       obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.mp hEq
       have hlat1 : β' j - α i ∈ periodLattice τ := by
         rw [mem_periodLattice_iff]
@@ -1369,7 +1340,7 @@ private theorem qTheta_mul_eighth_ne_zero {p d : ℂ} (hp₀ : 0 < ‖p‖) (hp�
   have hw_eq : w = cexp ((π / 4 : ℝ) * I) := by dsimp only [w]; congr 1; push_cast; ring
   have hw_norm : ‖w‖ = 1 := hw_eq ▸ norm_exp_ofReal_mul_I (π / 4)
   have hw_pow : w ^ 4 = -1 := by
-    rw [hw_eq, ← exp_nat_mul, show (4 : ℕ) * ((π / 4 : ℝ) * I) = π * I by push_cast; ring,
+    rw [hw_eq, ← exp_natCast_mul, show (4 : ℕ) * ((π / 4 : ℝ) * I) = π * I by push_cast; ring,
       exp_pi_mul_I]
   exact qTheta_ne_zero_of_norm_one_pow_four_ne_one hp₀ hp₁
     (by rw [norm_mul, hdnorm, hw_norm, mul_one]) (by rw [mul_pow, hd4, one_mul, hw_pow]; norm_num)

@@ -496,7 +496,7 @@ strictly below `2 * (1 / 4) = 1 / 2`). -/
 theorem cumulativeEntropyFun_clampUnit_sq :
     cumulativeEntropyFun (fun x : ℝ ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one x : ℝ) ^ 2) =
       2 / 9 := by
-  rw [cumulativeEntropyFun_sq_eq fun x _ ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one x).2.1]
+  rw [cumulativeEntropyFun_sq_eq fun x _ ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one x).property.1]
   have h := setIntegral_Ioi_clampUnit_pow_mul_log 1
   norm_num at h ⊢
   linarith
@@ -580,20 +580,20 @@ private lemma comp_empiricalCdf_eq_sum_indicator {x : ℕ → ℝ} {n : ℕ} (hn
     φ (ProbabilityTheory.empiricalCdf x (n - 1) y) =
       ∑ j : Fin (n - 1),
         (Set.Ico
-          (TauCeti.orderStatistic ⟨j.1, by omega⟩ (fun k : Fin n ↦ x k))
-          (TauCeti.orderStatistic ⟨j.1 + 1, by omega⟩ (fun k : Fin n ↦ x k))).indicator
-          (fun _ ↦ φ (((j.1 + 1 : ℕ) : ℝ) / (n : ℝ))) y := by
+          (TauCeti.orderStatistic ⟨j.val, by omega⟩ (fun k : Fin n ↦ x k))
+          (TauCeti.orderStatistic ⟨j.val + 1, by omega⟩ (fun k : Fin n ↦ x k))).indicator
+          (fun _ ↦ φ (((j.val + 1 : ℕ) : ℝ) / (n : ℝ))) y := by
   set v : Fin n → ℝ := fun k ↦ x k
   set c : ℕ := (Finset.univ.filter fun k : Fin n ↦ v k ≤ y).card
   have hc_le : c ≤ n := by
     simpa [c] using Finset.card_le_univ (Finset.univ.filter fun k : Fin n ↦ v k ≤ y)
   have hmem : ∀ j : Fin (n - 1),
-      y ∈ Set.Ico (TauCeti.orderStatistic ⟨j.1, by omega⟩ v)
-        (TauCeti.orderStatistic ⟨j.1 + 1, by omega⟩ v) ↔ j.1 + 1 = c := by
+      y ∈ Set.Ico (TauCeti.orderStatistic ⟨j.val, by omega⟩ v)
+        (TauCeti.orderStatistic ⟨j.val + 1, by omega⟩ v) ↔ j.val + 1 = c := by
     intro j
     rw [Set.mem_Ico, ← not_le (b := y), TauCeti.orderStatistic_le_iff,
       TauCeti.orderStatistic_le_iff]
-    change j.1 < c ∧ ¬ (j.1 + 1 < c) ↔ j.1 + 1 = c
+    change j.val < c ∧ ¬ (j.val + 1 < c) ↔ j.val + 1 = c
     omega
   rw [empiricalCdf_sub_one_eq_card_div hn]
   change φ ((c : ℝ) / (n : ℝ)) = _
@@ -613,13 +613,13 @@ private lemma comp_empiricalCdf_eq_sum_indicator {x : ℕ → ℝ} {n : ℕ} (hn
     · let j₀ : Fin (n - 1) := ⟨c - 1, by omega⟩
       symm
       rw [Finset.sum_eq_single j₀]
-      · have hj₀ : y ∈ Set.Ico (TauCeti.orderStatistic ⟨j₀.1, by omega⟩ v)
-            (TauCeti.orderStatistic ⟨j₀.1 + 1, by omega⟩ v) := by
+      · have hj₀ : y ∈ Set.Ico (TauCeti.orderStatistic ⟨j₀.val, by omega⟩ v)
+            (TauCeti.orderStatistic ⟨j₀.val + 1, by omega⟩ v) := by
           rw [hmem]
           dsimp [j₀]
           omega
         rw [Set.indicator_of_mem hj₀]
-        have hcj₀ : j₀.1 + 1 = c := by dsimp [j₀]; omega
+        have hcj₀ : j₀.val + 1 = c := by dsimp [j₀]; omega
         rw [hcj₀]
       · intro j _ hne
         refine Set.indicator_of_notMem ?_ _
@@ -657,22 +657,22 @@ theorem integral_Ioi_comp_empiricalCdf {x : ℕ → ℝ} {n : ℕ} (hn : 1 ≤ n
     (hx : ∀ k < n, 0 ≤ x k) {φ : ℝ → ℝ} (h0 : φ 0 = 0) (h1 : φ 1 = 0) :
     ∫ y in Set.Ioi (0 : ℝ), φ (ProbabilityTheory.empiricalCdf x (n - 1) y) =
       ∑ j : Fin (n - 1),
-        (TauCeti.orderStatistic ⟨j.1 + 1, by omega⟩ (fun k : Fin n ↦ x k) -
-         TauCeti.orderStatistic ⟨j.1, by omega⟩ (fun k : Fin n ↦ x k)) *
-          φ (((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) := by
+        (TauCeti.orderStatistic ⟨j.val + 1, by omega⟩ (fun k : Fin n ↦ x k) -
+         TauCeti.orderStatistic ⟨j.val, by omega⟩ (fun k : Fin n ↦ x k)) *
+          φ (((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) := by
   set v : Fin n → ℝ := fun k ↦ x k
   have hv_nn : ∀ i : Fin n, 0 ≤ TauCeti.orderStatistic i v := by
     intro i
     rw [TauCeti.orderStatistic_def]
-    exact hx _ (Tuple.sort v i).2
+    exact hx _ (Tuple.sort v i).isLt
   have hv_mono : Monotone fun i : Fin n ↦ TauCeti.orderStatistic i v := by
     simpa only [PaperLib.ProbabilityTheory.sortTuple_def] using
       PaperLib.ProbabilityTheory.monotone_sortTuple n v
   simp_rw [comp_empiricalCdf_eq_sum_indicator hn h0 h1]
   rw [integral_finset_sum_fun Finset.univ]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    exact setIntegral_Ioi_indicator_Ico_of_nonneg (hv_nn ⟨j.1, by omega⟩)
-      (hv_mono (Fin.mk_le_mk.mpr (Nat.le_succ j.1))) _
+    exact setIntegral_Ioi_indicator_Ico_of_nonneg (hv_nn ⟨j.val, by omega⟩)
+      (hv_mono (Fin.mk_le_mk.mpr (Nat.le_succ j.val))) _
   · intro j _
     rw [integrable_indicator_iff measurableSet_Ico]
     refine integrableOn_const (hs := ?_)
@@ -690,7 +690,7 @@ theorem integral_Ioi_comp_empiricalCdf_eq_sum_Ico {x : ℕ → ℝ} {n : ℕ} (h
          PaperLib.ProbabilityTheory.seqOrderStatistic x n j) *
           φ ((j : ℝ) / (n : ℝ)) := by
   rw [integral_Ioi_comp_empiricalCdf hn hx h0 h1]
-  refine Finset.sum_bij (fun (j : Fin (n - 1)) _ ↦ j.1 + 1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (j : Fin (n - 1)) _ ↦ j.val + 1) ?_ ?_ ?_ ?_
   · intro j _
     rw [Finset.mem_Ico]
     exact ⟨by omega, by omega⟩
@@ -715,9 +715,9 @@ theorem empiricalCumulativeEntropy_eq_sum_spacings {x : ℕ → ℝ} {n : ℕ} (
     (hx : ∀ k < n, 0 ≤ x k) :
     empiricalCumulativeEntropy x (n - 1) =
       -∑ j : Fin (n - 1),
-        (TauCeti.orderStatistic ⟨j.1 + 1, by omega⟩ (fun k : Fin n ↦ x k) -
-         TauCeti.orderStatistic ⟨j.1, by omega⟩ (fun k : Fin n ↦ x k)) *
-          ((((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) * Real.log (((j.1 + 1 : ℕ) : ℝ) / (n : ℝ))) := by
+        (TauCeti.orderStatistic ⟨j.val + 1, by omega⟩ (fun k : Fin n ↦ x k) -
+         TauCeti.orderStatistic ⟨j.val, by omega⟩ (fun k : Fin n ↦ x k)) *
+          ((((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) * Real.log (((j.val + 1 : ℕ) : ℝ) / (n : ℝ))) := by
   rw [empiricalCumulativeEntropy_def, cumulativeEntropyFun_def]
   congr 1
   exact integral_Ioi_comp_empiricalCdf hn hx (φ := fun u ↦ u * Real.log u) (by simp) (by simp)
@@ -743,10 +743,10 @@ theorem empiricalCumulativeEntropy_sq_eq_sum_spacings {x : ℕ → ℝ} {n : ℕ
     (hx : ∀ k < n, 0 ≤ x k) :
     cumulativeEntropyFun (fun y ↦ ProbabilityTheory.empiricalCdf x (n - 1) y ^ 2) =
       -∑ j : Fin (n - 1),
-        (TauCeti.orderStatistic ⟨j.1 + 1, by omega⟩ (fun k : Fin n ↦ x k) -
-         TauCeti.orderStatistic ⟨j.1, by omega⟩ (fun k : Fin n ↦ x k)) *
-          ((((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) ^ 2 *
-            Real.log ((((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) ^ 2)) := by
+        (TauCeti.orderStatistic ⟨j.val + 1, by omega⟩ (fun k : Fin n ↦ x k) -
+         TauCeti.orderStatistic ⟨j.val, by omega⟩ (fun k : Fin n ↦ x k)) *
+          ((((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) ^ 2 *
+            Real.log ((((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) ^ 2)) := by
   rw [cumulativeEntropyFun_def]
   congr 1
   exact integral_Ioi_comp_empiricalCdf hn hx (φ := fun u ↦ u ^ 2 * Real.log (u ^ 2))

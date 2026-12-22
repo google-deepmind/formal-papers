@@ -73,8 +73,8 @@ open Bialgebra (counitAlgHom counitAlgHom_apply)
 open IsLocalization.Away (liftAlgHom liftAlgHom_apply lift_eq invSelf mul_invSelf surj)
 open MvPolynomial (aeval aeval_X aeval_C C_eq_algebraMap coe_aeval_eq_eval renameEquiv
   tensorEquivSum)
-open TauCeti.HopfAlgebra (rightTranslationAlgEquiv counitAlgHom_comp_rightTranslationAlgHom
-  rightTranslationAlgEquiv_toAlgHom)
+open TauCeti.HopfAlgebra (rightTranslationAlgAut counitAlgHom_comp_rightTranslationAlgHom
+  rightTranslationAlgAut_toAlgHom)
 open scoped TensorProduct
 
 universe u
@@ -262,21 +262,22 @@ private lemma awayToFrac_injective {C A : Type u} [CommRing C] [CommRing A] [IsD
     [Algebra C A] {a : A} (ha : a ≠ 0) : Function.Injective (awayToFrac (C := C) ha) := by
   refine (RingHom.injective_iff_ker_eq_bot _).mpr (eq_bot_iff.mpr fun x hx ↦ ?_)
   obtain ⟨m, r, hxr⟩ := surj a x; have hmap := congrArg (awayToFrac (C := C) ha) hxr
-  rw [map_mul, RingHom.mem_ker.mp hx, zero_mul, awayToFrac_algebraMap] at hmap
+  have hx0 : awayToFrac (C := C) ha x = 0 := RingHom.mem_ker.mp hx
+  rw [map_mul, hx0, zero_mul, awayToFrac_algebraMap] at hmap
   have hr : r = 0 := IsFractionRing.injective A (FractionRing A) (hmap.symm.trans (map_zero _).symm)
   subst hr; rw [map_zero] at hxr
   exact ((IsLocalization.Away.algebraMap_isUnit a).pow m).mul_left_eq_zero.mp hxr
 
 private lemma mem_away_of_dvd {C A : Type u} [CommRing C] [CommRing A] [IsDomain A] [Algebra C A]
     {a : A} (ha : a ≠ 0) (z : FractionRing A)
-    (hdvd : (IsLocalization.sec (nonZeroDivisors A) z).2.1 ∣ a) :
+    (hdvd : (IsLocalization.sec (nonZeroDivisors A) z).2.val ∣ a) :
     ∃ w : LocA a, awayToFrac (C := C) ha w = z := by
   obtain ⟨t, ht⟩ := hdvd; let num : A := (IsLocalization.sec (nonZeroDivisors A) z).1
   let den : A := (IsLocalization.sec (nonZeroDivisors A) z).2
   refine ⟨algebraMap A (LocA a) (num * t) * invSelf a, ?_⟩
   have hden0 : algebraMap A (FractionRing A) den ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-      (IsLocalization.sec (nonZeroDivisors A) z).2.2
+      (IsLocalization.sec (nonZeroDivisors A) z).2.property
   have haF : algebraMap A (FractionRing A) a ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_iff_ne_zero.mpr ha)
   apply mul_right_cancel₀ hden0; rw [IsLocalization.sec_spec (nonZeroDivisors A) z]
@@ -356,9 +357,9 @@ private lemma exists_algHom_away_of_fractionRing {C A B : Type u} [Field C] [Com
       ∀ a, awayToFrac (C := C) hb₀ (φ a) = e (algebraMap A (FractionRing A) a) := by
   classical
   let b₀ : B := ∏ s : S,
-    (IsLocalization.sec (nonZeroDivisors B) (e (algebraMap A (FractionRing A) s.1))).2.1
+    (IsLocalization.sec (nonZeroDivisors B) (e (algebraMap A (FractionRing A) s.val))).2.val
   have hb₀ : b₀ ≠ 0 := Finset.prod_ne_zero_iff.mpr fun s _ ↦
-    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors B) _).2.2
+    mem_nonZeroDivisors_iff_ne_zero.mp (IsLocalization.sec (nonZeroDivisors B) _).2.property
   let ιB := awayToFrac (C := C) hb₀; have hιB := awayToFrac_injective (C := C) hb₀
   have hmem : ∀ a : A, ∃ w : LocA b₀, ιB w = e (algebraMap A (FractionRing A) a) := fun a ↦ by
     induction (hS ▸ Algebra.mem_top : a ∈ Algebra.adjoin C (S : Set A)) using
@@ -474,13 +475,13 @@ theorem exists_principal_chart_at_counit_of_fractionRing_algEquiv
   obtain ⟨g₁, hg₁, q₁, _, ⟨φ₀₁⟩⟩ := exists_commonDenom_chart_of_fractionRing e
   obtain ⟨x₀, hx₀⟩ := exists_algHom_apply_ne_zero_of_ne_zero (k := C) (K := C) hg₁
   let x : WithConv ((H : Type u) →ₐ[C] C) := WithConv.toConv x₀
-  let τ : (H : Type u) ≃ₐ[C] (H : Type u) := rightTranslationAlgEquiv x; let f : H := τ g₁
+  let τ : (H : Type u) ≃ₐ[C] (H : Type u) := rightTranslationAlgAut x; let f : H := τ g₁
   have hf_ne : f ≠ 0 := fun h0 ↦ hg₁ (τ.injective (h0.trans (map_zero τ).symm))
   have hf_unit : IsUnit (Coalgebra.counit (R := C) f) := by
     have hc : Coalgebra.counit (R := C) f = x₀ g₁ := by
       have h1 := AlgHom.congr_fun (counitAlgHom_comp_rightTranslationAlgHom x) g₁
-      change counitAlgHom C H ((rightTranslationAlgEquiv x).toAlgHom g₁) = x.ofConv g₁
-      rw [rightTranslationAlgEquiv_toAlgHom]; exact h1
+      change counitAlgHom C H ((rightTranslationAlgAut x).toAlgHom g₁) = x.ofConv g₁
+      rw [rightTranslationAlgAut_toAlgHom]; exact h1
     rw [hc]; exact IsUnit.mk0 _ hx₀
   have hf_inj : Function.Injective (algebraMap (H : Type u) (LocA f)) :=
     IsLocalization.injective (LocA f)

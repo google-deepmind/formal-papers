@@ -55,6 +55,12 @@ Foundational theory of colossally abundant (CA) numbers in `namespace Nat` on to
 - Concrete witnesses: `Nat.isColossallyAbundant_one` through `Nat.isColossallyAbundant_367567200`
   and `Nat.not_isColossallyAbundant_zero`, `Nat.not_isColossallyAbundant_three`,
   `Nat.not_isColossallyAbundant_four`, `Nat.not_isColossallyAbundant_five`.
+
+## References
+
+* Dmitry R. Leshchiner, Oleg R. Musin, James Thompson, *CA2 numbers and the Riemann hypothesis:
+  a numerical investigation of Ramanujan's inequalities*, arXiv:2610.39120 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -754,11 +760,11 @@ private lemma factorization_prod_prime_pow {S : Finset ℕ} (hS : ∀ p ∈ S, p
     have hq_ne : q ^ f q ≠ 0 := pow_ne_zero _ hq_pr.ne_zero
     have ht_ne : ∏ r ∈ t, r ^ f r ≠ 0 :=
       (Finset.prod_pos fun r hr ↦ pow_pos (ht_pr r hr).pos _).ne'
-    rw [Finset.prod_insert hqt, Nat.factorization_mul hq_ne ht_ne, Finsupp.add_apply,
+    rw [Finset.prod_insert hqt, Nat.factorization_mul hq_ne ht_ne, add_apply,
       hq_pr.factorization_pow, Finsupp.single_apply, ih ht_pr]
     by_cases hpq : p = q
     · subst hpq; simp [hqt]
-    · simp [hpq, Ne.symm hpq]
+    · simp [hpq]
 
 /-- **Tied-prime powerset parametrization**: for every $\varepsilon > 0$, there exists a least
 maximizer $N_0$ such that the set of all maximizers at $\varepsilon$ is precisely
@@ -804,7 +810,7 @@ theorem isColossallyAbundantAt_eq_image_powerset {ε : ℝ} (hε : 0 < ε) :
     symm
     refine Nat.eq_of_factorization_eq hm.ne_zero (mul_ne_zero hN₀_pos.ne' hprod_pos.ne') fun p ↦ ?_
     by_cases hp : p.Prime
-    · rw [Nat.factorization_mul hN₀_pos.ne' hprod_pos.ne', Finsupp.add_apply, hN₀_fac p hp,
+    · rw [Nat.factorization_mul hN₀_pos.ne' hprod_pos.ne', add_apply, hN₀_fac p hp,
         hprod_fac p]
       have hloc := (local_opt_iff_caMinExp hp hε).mp
         ((isColossallyAbundantAt_iff_factorization hm.pos).mp hm p hp)
@@ -824,7 +830,7 @@ theorem isColossallyAbundantAt_eq_image_powerset {ε : ℝ} (hε : 0 < ε) :
     intro p hp
     have hprod_fac : (∏ q ∈ T, q).factorization p = if p ∈ T then 1 else 0 := by
       simpa using factorization_prod_prime_pow hT_prime (fun _ ↦ 1) p
-    rw [Nat.factorization_mul hN₀_pos.ne' hprod_pos.ne', Finsupp.add_apply, hN₀_fac p hp,
+    rw [Nat.factorization_mul hN₀_pos.ne' hprod_pos.ne', add_apply, hN₀_fac p hp,
       hprod_fac, local_opt_iff_caMinExp hp hε]
     split_ifs with hpT
     · exact Or.inr ⟨hT_sub hpT, rfl⟩
@@ -1115,7 +1121,7 @@ theorem abundancyIndex_mul_prime {n p : ℕ} (hn : n ≠ 0) (hp : p.Prime) :
   have hp_mem : p ∈ (p * n).primeFactors :=
     mem_primeFactors.mpr ⟨hp, dvd_mul_right p n, hpn_ne⟩
   have hfac : (p * n).factorization p = a + 1 := by
-    rw [Nat.factorization_mul hp.ne_zero hn, Finsupp.add_apply, hp.factorization_self]
+    rw [Nat.factorization_mul hp.ne_zero hn, add_apply, hp.factorization_self]
     omega
   have hdiv : p * n / p = n := Nat.mul_div_cancel_left n hp.pos
   have hmul : ((p ^ a).abundancyIndex : ℝ) * ((p * n).abundancyIndex : ℝ) =
@@ -1183,13 +1189,13 @@ private lemma factorization_prod_prime_pow_list {L : List (ℕ × ℕ)} (hL : �
     have ha_ne : a.1 ^ a.2 ≠ 0 := pow_ne_zero _ ha_pr.ne_zero
     have ht_ne : (t.map fun x : ℕ × ℕ ↦ x.1 ^ x.2).prod ≠ 0 := (prod_prime_pow_list_pos ht_pr).ne'
     rw [List.map_cons, List.nodup_cons] at hnodup
-    rw [Nat.factorization_mul ha_ne ht_ne, Finsupp.add_apply, ha_pr.factorization_pow,
+    rw [Nat.factorization_mul ha_ne ht_ne, add_apply, ha_pr.factorization_pow,
       Finsupp.single_apply]
     rcases List.mem_cons.mp hmem with rfl | htail
     · have hndvd : ¬ p ∣ (t.map fun x : ℕ × ℕ ↦ x.1 ^ x.2).prod := fun hdvd ↦
         hnodup.1 (mem_map_fst_of_dvd_prod_prime_pow ht_pr ha_pr hdvd)
       simp [Nat.factorization_eq_zero_of_not_dvd hndvd]
-    · have hne : a.1 ≠ p := fun heq ↦
+    · have hne : p ≠ a.1 := fun heq ↦
         hnodup.1 (heq ▸ List.mem_map.mpr ⟨(p, k), htail, rfl⟩)
       simp [hne, ih ht_pr hnodup.2 htail]
 

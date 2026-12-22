@@ -40,7 +40,7 @@ private lemma walk_exists_adj_in_comp_of_avoid_diff {G : SimpleGraph V} {S : Set
     (hne : (G.induce Sᶜ).connectedComponentMk ⟨u, hu⟩ ≠
       (G.induce Sᶜ).connectedComponentMk ⟨v, hv⟩) :
     ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w =
-      (G.induce Sᶜ).connectedComponentMk ⟨u, hu⟩ ∧ G.Adj w.1 s := by
+      (G.induce Sᶜ).connectedComponentMk ⟨u, hu⟩ ∧ G.Adj w.val s := by
   induction p with
   | nil => exact (hne rfl).elim
   | @cons a b c hab q ih =>
@@ -62,7 +62,7 @@ every connected component of `G.induce Sᶜ` when `G.induce Sᶜ` has at least t
 lemma IsVertexConnected.exists_adj_of_threeSep {G : SimpleGraph V} (h3 : G.IsVertexConnected 3)
     {S : Set V} (hS : S.encard ≤ 3) {s : V} (hs : s ∈ S)
     {c d : (G.induce Sᶜ).ConnectedComponent} (hcd : c ≠ d) :
-    ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj s w.1 := by
+    ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = c ∧ G.Adj s w.val := by
   obtain ⟨u, rfl⟩ := c.exists_rep
   obtain ⟨v, rfl⟩ := d.exists_rep
   have hdiff_lt : (S \ {s}).encard < 3 := by
@@ -75,11 +75,11 @@ lemma IsVertexConnected.exists_adj_of_threeSep {G : SimpleGraph V} (h3 : G.IsVer
     lift (S \ {s}).encard to ℕ using hlt_top with m hm
     rw [← hadd] at hS
     exact_mod_cast hS
-  have hu' : u.1 ∉ S \ {s} := fun h ↦ u.2 h.1
-  have hv' : v.1 ∉ S \ {s} := fun h ↦ v.2 h.1
-  obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp (h3.isVertexReachable u.1 v.1)
+  have hu' : u.val ∉ S \ {s} := fun h ↦ u.property h.1
+  have hv' : v.val ∉ S \ {s} := fun h ↦ v.property h.1
+  obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp (h3.isVertexReachable u.val v.val)
     hdiff_lt hu' hv'
-  obtain ⟨w, hw, hadj⟩ := walk_exists_adj_in_comp_of_avoid_diff p hp u.2 v.2 hcd
+  obtain ⟨w, hw, hadj⟩ := walk_exists_adj_in_comp_of_avoid_diff p hp u.property v.property hcd
   exact ⟨w, hw, hadj.symm⟩
 
 /-- Pushing a walk in `G.induce (contractProj e ⁻¹' T)ᶜ` to `(G.contractEdge e).induce Tᶜ`. -/
@@ -266,20 +266,20 @@ theorem exists_contractEdge_threeConnected [Finite V] {G : SimpleGraph V}
       _ = 3 := by simp [show (1 : ENat) + 1 + 1 = 3 from rfl]
   obtain ⟨w, hw_comp, hzw⟩ := h3.exists_adj_of_threeSep hS3
     (show z ∈ ({x, y, z} : Set V) by simp) hcd
-  have hw_not : w.1 ≠ x ∧ w.1 ≠ y ∧ w.1 ≠ z := by
-    have hwS : w.1 ∉ ({x, y, z} : Set V) := w.2
+  have hw_not : w.val ≠ x ∧ w.val ≠ y ∧ w.val ≠ z := by
+    have hwS : w.val ∉ ({x, y, z} : Set V) := w.property
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hwS
     exact hwS
-  obtain ⟨u, huz, huw, hdisc_u⟩ := hall z w.1 hzw
-  let S' : Set V := {z, w.1, u}
+  obtain ⟨u, huz, huw, hdisc_u⟩ := hall z w.val hzw
+  let S' : Set V := {z, w.val, u}
   have hS'3 : S'.encard ≤ 3 :=
-    calc ({z, w.1, u} : Set V).encard
-        ≤ ({w.1, u} : Set V).encard + 1 := Set.encard_insert_le _ _
+    calc ({z, w.val, u} : Set V).encard
+        ≤ ({w.val, u} : Set V).encard + 1 := Set.encard_insert_le _ _
       _ ≤ ({u} : Set V).encard + 1 + 1 := add_le_add (Set.encard_insert_le _ _) le_rfl
       _ = 3 := by simp [show (1 : ENat) + 1 + 1 = 3 from rfl]
   -- `{x, y} \ {u}` is nonempty and lies in a single component `K` of `G.induce S'ᶜ`
-  have hx_not_zw : x ≠ z ∧ x ≠ w.1 := ⟨hzx.symm, hw_not.1.symm⟩
-  have hy_not_zw : y ≠ z ∧ y ≠ w.1 := ⟨hzy.symm, hw_not.2.1.symm⟩
+  have hx_not_zw : x ≠ z ∧ x ≠ w.val := ⟨hzx.symm, hw_not.1.symm⟩
+  have hy_not_zw : y ≠ z ∧ y ≠ w.val := ⟨hzy.symm, hw_not.2.1.symm⟩
   have hex_K : ∃ K : (G.induce S'ᶜ).ConnectedComponent,
       (∀ (hx' : x ∈ S'ᶜ), (G.induce S'ᶜ).connectedComponentMk ⟨x, hx'⟩ = K) ∧
       (∀ (hy' : y ∈ S'ᶜ), (G.induce S'ᶜ).connectedComponentMk ⟨y, hy'⟩ = K) := by
@@ -309,23 +309,23 @@ theorem exists_contractEdge_threeConnected [Finite V] {G : SimpleGraph V}
   obtain ⟨c', hc'K⟩ := hex_c'
   -- Every vertex in `c'` avoids `{x, y, z}`
   have hc'_avoid : ∀ t : (S'ᶜ : Set V), (G.induce S'ᶜ).connectedComponentMk t = c' →
-      t.1 ∉ ({x, y, z} : Set V) := by
+      t.val ∉ ({x, y, z} : Set V) := by
     intro t ht hmem
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
     rcases hmem with htx | hty | htz
-    · have hsub : t = ⟨x, htx ▸ t.2⟩ := Subtype.ext htx
-      exact hc'K (ht.symm.trans (hsub ▸ hKx (htx ▸ t.2)))
-    · have hsub : t = ⟨y, hty ▸ t.2⟩ := Subtype.ext hty
-      exact hc'K (ht.symm.trans (hsub ▸ hKy (hty ▸ t.2)))
-    · exact t.2 (by simp [S', htz])
+    · have hsub : t = ⟨x, htx ▸ t.property⟩ := Subtype.ext htx
+      exact hc'K (ht.symm.trans (hsub ▸ hKx (htx ▸ t.property)))
+    · have hsub : t = ⟨y, hty ▸ t.property⟩ := Subtype.ext hty
+      exact hc'K (ht.symm.trans (hsub ▸ hKy (hty ▸ t.property)))
+    · exact t.property (by simp [S', htz])
   -- By 3-connectivity, `w` has a neighbor `v` in `c'`
   obtain ⟨v, hv_comp, hwv⟩ := h3.exists_adj_of_threeSep hS'3
-    (show w.1 ∈ S' by simp [S']) hc'K
-  have hv_avoid : v.1 ∉ ({x, y, z} : Set V) := hc'_avoid v hv_comp
-  have hv_in_c : (G.induce ({x, y, z}ᶜ : Set V)).connectedComponentMk ⟨v.1, hv_avoid⟩ = c := by
+    (show w.val ∈ S' by simp [S']) hc'K
+  have hv_avoid : v.val ∉ ({x, y, z} : Set V) := hc'_avoid v hv_comp
+  have hv_in_c : (G.induce ({x, y, z}ᶜ : Set V)).connectedComponentMk ⟨v.val, hv_avoid⟩ = c := by
     rw [← hw_comp]
     exact ConnectedComponent.eq.mpr (Adj.reachable
-      (show (G.induce ({x, y, z}ᶜ : Set V)).Adj ⟨v.1, hv_avoid⟩ w from hwv.symm))
+      (show (G.induce ({x, y, z}ᶜ : Set V)).Adj ⟨v.val, hv_avoid⟩ w from hwv.symm))
   -- Every vertex `t ∈ c'` is reachable from `v` inside `c'`, hence lies in `c`
   have hreach_sup : ∀ {a b : (S'ᶜ : Set V)} (q : (G.induce S'ᶜ).Walk a b) (m : (S'ᶜ : Set V)),
       m ∈ q.support → (G.induce S'ᶜ).Reachable a m := by
@@ -339,10 +339,10 @@ theorem exists_contractEdge_threeConnected [Finite V] {G : SimpleGraph V}
       · exact .rfl
       · exact hadj.reachable.trans (ih m hm')
   have hc'_sub_c : ∀ t : (S'ᶜ : Set V), (G.induce S'ᶜ).connectedComponentMk t = c' →
-      ∃ ht : t.1 ∈ ({x, y, z}ᶜ : Set V),
-        (G.induce ({x, y, z}ᶜ : Set V)).connectedComponentMk ⟨t.1, ht⟩ = c := by
+      ∃ ht : t.val ∈ ({x, y, z}ᶜ : Set V),
+        (G.induce ({x, y, z}ᶜ : Set V)).connectedComponentMk ⟨t.val, ht⟩ = c := by
     intro t ht
-    have ht_av : t.1 ∈ ({x, y, z}ᶜ : Set V) := hc'_avoid t ht
+    have ht_av : t.val ∈ ({x, y, z}ᶜ : Set V) := hc'_avoid t ht
     refine ⟨ht_av, ?_⟩
     rw [← hv_in_c]
     obtain ⟨p⟩ := ConnectedComponent.eq.mp (ht.trans hv_comp.symm)
@@ -355,13 +355,13 @@ theorem exists_contractEdge_threeConnected [Finite V] {G : SimpleGraph V}
   -- Strictly smaller cardinality contradicts minimality of `Nat.find`
   let A' := {t : (S'ᶜ : Set V) | (G.induce S'ᶜ).connectedComponentMk t = c'}
   let A := {t : ({x, y, z}ᶜ : Set V) | (G.induce ({x, y, z}ᶜ : Set V)).connectedComponentMk t = c}
-  let f : A' → A := fun ⟨t, ht⟩ ↦ ⟨⟨t.1, (hc'_sub_c t ht).1⟩, (hc'_sub_c t ht).2⟩
+  let f : A' → A := fun ⟨t, ht⟩ ↦ ⟨⟨t.val, (hc'_sub_c t ht).1⟩, (hc'_sub_c t ht).2⟩
   have hf_inj : Function.Injective f := fun ⟨t₁, _⟩ ⟨t₂, _⟩ heq ↦
-    Subtype.ext (Subtype.ext (congrArg (fun q : A ↦ q.1.1) heq))
+    Subtype.ext (Subtype.ext (congrArg (fun q : A ↦ q.val.val) heq))
   have hw_not_mem : ⟨w, hw_comp⟩ ∉ Set.range f := by
     rintro ⟨⟨t, _⟩, heq⟩
-    have htw : t.1 = w.1 := congrArg (fun q : A ↦ q.1.1) heq
-    exact t.2 (by simp [S', htw])
+    have htw : t.val = w.val := congrArg (fun q : A ↦ q.val.val) heq
+    exact t.property (by simp [S', htw])
   have hlt_card : Nat.card A' < Nat.card A := by
     have hle : Nat.card (Set.range f) < Nat.card A := by
       have hss : Set.range f ⊂ Set.univ :=
@@ -371,7 +371,7 @@ theorem exists_contractEdge_threeConnected [Finite V] {G : SimpleGraph V}
       simpa [Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card, Set.ncard_univ] using hnc
     rwa [Nat.card_congr (Equiv.ofInjective f hf_inj)]
   exact @Nat.find_min P hdec hP_ex _ (hcard_c ▸ hlt_card)
-    ⟨z, w.1, u, hzw, huz, huw, c', K, hc'K, rfl⟩
+    ⟨z, w.val, u, hzw, huz, huw, c', K, hc'K, rfl⟩
 
 end ThomassenContraction
 
@@ -381,7 +381,7 @@ section BaseCaseK4
 
 /-- Cyclic next-neighbor table for the standard tetrahedral embedding of `K₄`. -/
 def k4Next (u v : Fin 4) : Fin 4 :=
-  match u.1, v.1 with
+  match u.val, v.val with
   | 0, 1 => 2 | 0, 2 => 3 | 0, 3 => 1
   | 1, 0 => 3 | 1, 3 => 2 | 1, 2 => 0
   | 2, 0 => 1 | 2, 1 => 3 | 2, 3 => 0
@@ -424,7 +424,7 @@ def k4RotationScheme : (completeGraph (Fin 4)).RotationScheme where
 
 /-- Opposite vertex of a tetrahedral face of `k4RotationScheme` (on raw pairs). -/
 def k4FaceOppProd (p : Fin 4 × Fin 4) : Fin 4 :=
-  match p.1.1, p.2.1 with
+  match p.1.val, p.2.val with
   | 0, 1 | 1, 3 | 3, 0 => 2
   | 0, 2 | 2, 1 | 1, 0 => 3
   | 0, 3 | 3, 2 | 2, 0 => 1
@@ -483,7 +483,7 @@ theorem isPlanarMap_k4RotationScheme : k4RotationScheme.IsPlanarMap := by
   have hV : Nat.card (Fin 4) = 4 := by simp
   have hE : Nat.card (completeGraph (Fin 4)).edgeSet = 6 := by
     let eList : Fin 6 → (completeGraph (Fin 4)).edgeSet := fun i ↦
-      match i.1 with
+      match i.val with
       | 0 => ⟨s(0, 1), by decide⟩ | 1 => ⟨s(0, 2), by decide⟩ | 2 => ⟨s(0, 3), by decide⟩
       | 3 => ⟨s(1, 2), by decide⟩ | 4 => ⟨s(1, 3), by decide⟩ | _ => ⟨s(2, 3), by decide⟩
     have hbij : Function.Bijective eList := by
@@ -601,40 +601,40 @@ section CyclicTrichotomy
 
 /-- Closed cyclic interval from `p` to `q` in `Fin n` (inclusive of both endpoints `p` and `q`). -/
 def InCyclicArc (n : ℕ) (p q i : Fin n) : Prop :=
-  (i.1 + n - p.1) % n ≤ (q.1 + n - p.1) % n
+  (i.val + n - p.val) % n ≤ (q.val + n - p.val) % n
 
 lemma inCyclicArc_iff (n : ℕ) (p q i : Fin n) :
-    InCyclicArc n p q i ↔ (i.1 + n - p.1) % n ≤ (q.1 + n - p.1) % n := Iff.rfl
+    InCyclicArc n p q i ↔ (i.val + n - p.val) % n ≤ (q.val + n - p.val) % n := Iff.rfl
 
 lemma inCyclicArc_iff_of_lt {n : ℕ} {p q i : Fin n} (hpq : p < q) :
     InCyclicArc n p q i ↔ p ≤ i ∧ i ≤ q := by
-  have hqp : (q.1 + n - p.1) % n = q.1 - p.1 := by
-    rw [show q.1 + n - p.1 = (q.1 - p.1) + n by omega, Nat.add_mod_right,
+  have hqp : (q.val + n - p.val) % n = q.val - p.val := by
+    rw [show q.val + n - p.val = (q.val - p.val) + n by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
   unfold InCyclicArc
   rw [hqp]
-  by_cases hpi : p.1 ≤ i.1
-  · have hip : (i.1 + n - p.1) % n = i.1 - p.1 := by
-      rw [show i.1 + n - p.1 = (i.1 - p.1) + n by omega, Nat.add_mod_right,
+  by_cases hpi : p.val ≤ i.val
+  · have hip : (i.val + n - p.val) % n = i.val - p.val := by
+      rw [show i.val + n - p.val = (i.val - p.val) + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
     rw [hip]
     constructor <;> intro h <;> simp only [Fin.le_def] at h ⊢ <;> omega
-  · have hip : (i.1 + n - p.1) % n = i.1 + n - p.1 := Nat.mod_eq_of_lt (by omega)
+  · have hip : (i.val + n - p.val) % n = i.val + n - p.val := Nat.mod_eq_of_lt (by omega)
     rw [hip]
     constructor <;> intro h <;> simp only [Fin.le_def] at h ⊢ <;> omega
 
 lemma inCyclicArc_iff_of_gt {n : ℕ} {p q i : Fin n} (hqp : q < p) :
     InCyclicArc n p q i ↔ p ≤ i ∨ i ≤ q := by
-  have hqp' : (q.1 + n - p.1) % n = q.1 + n - p.1 := Nat.mod_eq_of_lt (by omega)
+  have hqp' : (q.val + n - p.val) % n = q.val + n - p.val := Nat.mod_eq_of_lt (by omega)
   unfold InCyclicArc
   rw [hqp']
-  by_cases hpi : p.1 ≤ i.1
-  · have hip : (i.1 + n - p.1) % n = i.1 - p.1 := by
-      rw [show i.1 + n - p.1 = (i.1 - p.1) + n by omega, Nat.add_mod_right,
+  by_cases hpi : p.val ≤ i.val
+  · have hip : (i.val + n - p.val) % n = i.val - p.val := by
+      rw [show i.val + n - p.val = (i.val - p.val) + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
     rw [hip]
     constructor <;> intro h <;> simp only [Fin.le_def] at h ⊢ <;> omega
-  · have hip : (i.1 + n - p.1) % n = i.1 + n - p.1 := Nat.mod_eq_of_lt (by omega)
+  · have hip : (i.val + n - p.val) % n = i.val + n - p.val := Nat.mod_eq_of_lt (by omega)
     rw [hip]
     constructor <;> intro h <;> simp only [Fin.le_def] at h ⊢ <;> omega
 
@@ -825,46 +825,46 @@ theorem cyclic_split_or_obstruction {n : ℕ} (A B : Finset (Fin n))
 
 /-- Half-open cyclic arc `[a, b)` of vertices on a list `L` (for `a ≠ b : Fin L.length`). -/
 def cycleHalfOpen {V : Type*} (L : List V) (a b : Fin L.length) : Set V :=
-  {v | ∃ (t : ℕ), t < (b.1 + L.length - a.1) % L.length ∧
-    v = L[(a.1 + t) % L.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le a.1) a.2))}
+  {v | ∃ (t : ℕ), t < (b.val + L.length - a.val) % L.length ∧
+    v = L[(a.val + t) % L.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le a.val) a.isLt))}
 
 private lemma cycleHalfOpen_len_pos {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
-    0 < (b.1 + n - a.1) % n := by
-  have hne : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-  by_cases hlt : a.1 < b.1
-  · rw [show b.1 + n - a.1 = (b.1 - a.1) + n by omega, Nat.add_mod_right,
+    0 < (b.val + n - a.val) % n := by
+  have hne : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+  by_cases hlt : a.val < b.val
+  · rw [show b.val + n - a.val = (b.val - a.val) + n by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.mod_eq_of_lt (by omega)]; omega
 
 private lemma start_mem_cycleHalfOpen {V : Type*} {L : List V} {a b : Fin L.length}
-    (hab : a ≠ b) : L[a.1]'a.2 ∈ cycleHalfOpen L a b :=
-  ⟨0, cycleHalfOpen_len_pos hab, by simp [Nat.mod_eq_of_lt a.2]⟩
+    (hab : a ≠ b) : L[a.val]'a.isLt ∈ cycleHalfOpen L a b :=
+  ⟨0, cycleHalfOpen_len_pos hab, by simp [Nat.mod_eq_of_lt a.isLt]⟩
 
 private lemma cycleHalfOpen_connected {V : Type*} {G : SimpleGraph V} {L : List V}
     (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup) (hlen : 3 ≤ L.length)
     {a b : Fin L.length} (hab : a ≠ b) :
     (G.induce (cycleHalfOpen L a b)).Connected := by
-  have hlen_pos : 0 < (b.1 + L.length - a.1) % L.length := cycleHalfOpen_len_pos hab
-  have hmem : ∀ (t : ℕ) (ht : t < (b.1 + L.length - a.1) % L.length),
-      L[(a.1 + t) % L.length]'(Nat.mod_lt _ (by omega)) ∈ cycleHalfOpen L a b :=
+  have hlen_pos : 0 < (b.val + L.length - a.val) % L.length := cycleHalfOpen_len_pos hab
+  have hmem : ∀ (t : ℕ) (ht : t < (b.val + L.length - a.val) % L.length),
+      L[(a.val + t) % L.length]'(Nat.mod_lt _ (by omega)) ∈ cycleHalfOpen L a b :=
     fun t ht ↦ ⟨t, ht, rfl⟩
-  have hreach0 : ∀ (t : ℕ) (ht : t < (b.1 + L.length - a.1) % L.length),
+  have hreach0 : ∀ (t : ℕ) (ht : t < (b.val + L.length - a.val) % L.length),
       (G.induce (cycleHalfOpen L a b)).Reachable
-        ⟨L[(a.1 + 0) % L.length]'(Nat.mod_lt _ (by omega)), hmem 0 hlen_pos⟩
-        ⟨L[(a.1 + t) % L.length]'(Nat.mod_lt _ (by omega)), hmem t ht⟩ := by
+        ⟨L[(a.val + 0) % L.length]'(Nat.mod_lt _ (by omega)), hmem 0 hlen_pos⟩
+        ⟨L[(a.val + t) % L.length]'(Nat.mod_lt _ (by omega)), hmem t ht⟩ := by
     intro t
     induction t with
     | zero => intro _; exact Reachable.rfl
     | succ t ih =>
       intro ht
       have hprev := ih (by omega)
-      let k := (a.1 + t) % L.length
+      let k := (a.val + t) % L.length
       have hk : k < L.length := Nat.mod_lt _ (by omega)
-      have hk1 : (k + 1) % L.length = (a.1 + (t + 1)) % L.length := by
+      have hk1 : (k + 1) % L.length = (a.val + (t + 1)) % L.length := by
         dsimp [k]; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-      have hadj : G.Adj (L[k]'hk) (L[(a.1 + (t + 1)) % L.length]'(Nat.mod_lt _ (by omega))) :=
+      have hadj : G.Adj (L[k]'hk) (L[(a.val + (t + 1)) % L.length]'(Nat.mod_lt _ (by omega))) :=
         cycleEdgeSet_subset_edgeSet hcl hnd hlen
-          ⟨(L[k]'hk, L[(a.1 + (t + 1)) % L.length]'(Nat.mod_lt _ (by omega))),
+          ⟨(L[k]'hk, L[(a.val + (t + 1)) % L.length]'(Nat.mod_lt _ (by omega))),
             ⟨k, hk, Prod.ext rfl (by simp only [hk1])⟩, rfl⟩
       exact hprev.trans (Adj.reachable (show (G.induce (cycleHalfOpen L a b)).Adj _ _ from hadj))
   rw [connected_iff]
@@ -877,64 +877,64 @@ private lemma cycleHalfOpen_adj_next {V : Type*} {G : SimpleGraph V} {L : List V
     (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup) (hlen : 3 ≤ L.length)
     {a b c : Fin L.length} (hab : a ≠ b) (hbc : b ≠ c) :
     ∃ u ∈ cycleHalfOpen L a b, ∃ v ∈ cycleHalfOpen L b c, G.Adj u v := by
-  let m := (b.1 + L.length - a.1) % L.length
+  let m := (b.val + L.length - a.val) % L.length
   have hm_pos : 0 < m := cycleHalfOpen_len_pos hab
-  let u := L[(a.1 + (m - 1)) % L.length]'(Nat.mod_lt _ (by omega))
+  let u := L[(a.val + (m - 1)) % L.length]'(Nat.mod_lt _ (by omega))
   have hu : u ∈ cycleHalfOpen L a b := ⟨m - 1, by omega, rfl⟩
-  have hv : L[b.1]'b.2 ∈ cycleHalfOpen L b c := start_mem_cycleHalfOpen hbc
-  have hk1 : ((a.1 + (m - 1)) % L.length + 1) % L.length = b.1 := by
+  have hv : L[b.val]'b.isLt ∈ cycleHalfOpen L b c := start_mem_cycleHalfOpen hbc
+  have hk1 : ((a.val + (m - 1)) % L.length + 1) % L.length = b.val := by
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc, Nat.sub_add_cancel hm_pos]
     dsimp [m]
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    by_cases hlt : a.1 < b.1
-    · rw [show a.1 + (b.1 + L.length - a.1) = b.1 + L.length by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt b.2]
-    · rw [show a.1 + (b.1 + L.length - a.1) = b.1 + L.length by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt b.2]
-  have hadj : G.Adj u (L[b.1]'b.2) :=
+    by_cases hlt : a.val < b.val
+    · rw [show a.val + (b.val + L.length - a.val) = b.val + L.length by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt b.isLt]
+    · rw [show a.val + (b.val + L.length - a.val) = b.val + L.length by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt b.isLt]
+  have hadj : G.Adj u (L[b.val]'b.isLt) :=
     cycleEdgeSet_subset_edgeSet hcl hnd hlen
-      ⟨(u, L[b.1]'b.2), ⟨(a.1 + (m - 1)) % L.length, Nat.mod_lt _ (by omega),
+      ⟨(u, L[b.val]'b.isLt), ⟨(a.val + (m - 1)) % L.length, Nat.mod_lt _ (by omega),
         Prod.ext rfl (by simp only [hk1])⟩, rfl⟩
-  exact ⟨u, hu, L[b.1]'b.2, hv, hadj⟩
+  exact ⟨u, hu, L[b.val]'b.isLt, hv, hadj⟩
 
 private lemma mem_cycleHalfOpen_iff_of_lt {V : Type*} {L : List V}
     {a b : Fin L.length} (hab : a < b) {v : V} :
-    v ∈ cycleHalfOpen L a b ↔ ∃ k, ∃ hk : k < L.length, a.1 ≤ k ∧ k < b.1 ∧ v = L[k]'hk := by
-  have hm : (b.1 + L.length - a.1) % L.length = b.1 - a.1 := by
-    rw [show b.1 + L.length - a.1 = (b.1 - a.1) + L.length by omega, Nat.add_mod_right,
+    v ∈ cycleHalfOpen L a b ↔ ∃ k, ∃ hk : k < L.length, a.val ≤ k ∧ k < b.val ∧ v = L[k]'hk := by
+  have hm : (b.val + L.length - a.val) % L.length = b.val - a.val := by
+    rw [show b.val + L.length - a.val = (b.val - a.val) + L.length by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
   constructor
   · rintro ⟨t, ht, rfl⟩
     rw [hm] at ht
-    refine ⟨a.1 + t, by omega, by omega, by omega, ?_⟩
-    simp only [Nat.mod_eq_of_lt (show a.1 + t < L.length by omega)]
+    refine ⟨a.val + t, by omega, by omega, by omega, ?_⟩
+    simp only [Nat.mod_eq_of_lt (show a.val + t < L.length by omega)]
   · rintro ⟨k, hk, hak, hkb, rfl⟩
-    refine ⟨k - a.1, by rw [hm]; omega, ?_⟩
+    refine ⟨k - a.val, by rw [hm]; omega, ?_⟩
     simp only [Nat.add_sub_cancel' hak, Nat.mod_eq_of_lt hk]
 
 private lemma mem_cycleHalfOpen_iff_of_gt {V : Type*} {L : List V}
     {a b : Fin L.length} (hba : b < a) {v : V} :
     v ∈ cycleHalfOpen L a b ↔
-      ∃ k, ∃ hk : k < L.length, (a.1 ≤ k ∨ k < b.1) ∧ v = L[k]'hk := by
-  have hm : (b.1 + L.length - a.1) % L.length = b.1 + L.length - a.1 :=
+      ∃ k, ∃ hk : k < L.length, (a.val ≤ k ∨ k < b.val) ∧ v = L[k]'hk := by
+  have hm : (b.val + L.length - a.val) % L.length = b.val + L.length - a.val :=
     Nat.mod_eq_of_lt (by omega)
   constructor
   · rintro ⟨t, ht, rfl⟩
     rw [hm] at ht
-    by_cases hlt : a.1 + t < L.length
-    · exact ⟨a.1 + t, hlt, Or.inl (by omega), by simp only [Nat.mod_eq_of_lt hlt]⟩
-    · refine ⟨a.1 + t - L.length, by omega, Or.inr (by omega), ?_⟩
+    by_cases hlt : a.val + t < L.length
+    · exact ⟨a.val + t, hlt, Or.inl (by omega), by simp only [Nat.mod_eq_of_lt hlt]⟩
+    · refine ⟨a.val + t - L.length, by omega, Or.inr (by omega), ?_⟩
       congr 1
-      have hmod : (a.1 + t) % L.length = ((a.1 + t - L.length) + L.length) % L.length :=
+      have hmod : (a.val + t) % L.length = ((a.val + t - L.length) + L.length) % L.length :=
         congrArg (· % L.length) (by omega)
       rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   · rintro ⟨k, hk, hord, rfl⟩
     rcases hord with hge | hlt
-    · refine ⟨k - a.1, by rw [hm]; omega, ?_⟩
+    · refine ⟨k - a.val, by rw [hm]; omega, ?_⟩
       simp only [Nat.add_sub_cancel' hge, Nat.mod_eq_of_lt hk]
-    · refine ⟨L.length - a.1 + k, by rw [hm]; omega, ?_⟩
+    · refine ⟨L.length - a.val + k, by rw [hm]; omega, ?_⟩
       congr 1
-      have hmod : (a.1 + (L.length - a.1 + k)) % L.length = (k + L.length) % L.length :=
+      have hmod : (a.val + (L.length - a.val + k)) % L.length = (k + L.length) % L.length :=
         congrArg (· % L.length) (by omega)
       rw [hmod, Nat.add_mod_right, Nat.mod_eq_of_lt hk]
 
@@ -954,11 +954,13 @@ theorem isMinor_completeGraph_fin5_of_cycle_common_triple {V : Type*} {G : Simpl
     {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup) (hlen : 3 ≤ L.length)
     {x y : V} (hxy : G.Adj x y) (hxL : x ∉ L) (hyL : y ∉ L)
     {i₁ i₂ i₃ : Fin L.length} (h12 : i₁ < i₂) (h23 : i₂ < i₃)
-    (hx1 : G.Adj x (L[i₁.1]'i₁.2)) (hx2 : G.Adj x (L[i₂.1]'i₂.2)) (hx3 : G.Adj x (L[i₃.1]'i₃.2))
-    (hy1 : G.Adj y (L[i₁.1]'i₁.2)) (hy2 : G.Adj y (L[i₂.1]'i₂.2)) (hy3 : G.Adj y (L[i₃.1]'i₃.2)) :
+    (hx1 : G.Adj x (L[i₁.val]'i₁.isLt)) (hx2 : G.Adj x (L[i₂.val]'i₂.isLt)) (hx3 : G.Adj x
+        (L[i₃.val]'i₃.isLt))
+    (hy1 : G.Adj y (L[i₁.val]'i₁.isLt)) (hy2 : G.Adj y (L[i₂.val]'i₂.isLt)) (hy3 : G.Adj y
+        (L[i₃.val]'i₃.isLt)) :
     IsMinor (completeGraph (Fin 5)) G := by
   let B : Fin 5 → Set V := fun k ↦
-    match k.1 with
+    match k.val with
     | 0 => {x}
     | 1 => {y}
     | 2 => cycleHalfOpen L i₁ i₂
@@ -1065,8 +1067,8 @@ theorem isMinor_completeBipartiteGraph_fin3_of_cycle_alternating {V : Type*} {G 
     {L : List V} (hcl : G.IsClosedSeqWalk L) (hnd : L.Nodup) (hlen : 3 ≤ L.length)
     {x y : V} (hxy : G.Adj x y) (hxL : x ∉ L) (hyL : y ∉ L)
     {i₁ i₂ i₃ i₄ : Fin L.length} (h12 : i₁ < i₂) (h23 : i₂ < i₃) (h34 : i₃ < i₄)
-    (hx1 : G.Adj x (L[i₁.1]'i₁.2)) (hy2 : G.Adj y (L[i₂.1]'i₂.2))
-    (hx3 : G.Adj x (L[i₃.1]'i₃.2)) (hy4 : G.Adj y (L[i₄.1]'i₄.2)) :
+    (hx1 : G.Adj x (L[i₁.val]'i₁.isLt)) (hy2 : G.Adj y (L[i₂.val]'i₂.isLt))
+    (hx3 : G.Adj x (L[i₃.val]'i₃.isLt)) (hy4 : G.Adj y (L[i₄.val]'i₄.isLt)) :
     IsMinor (completeBipartiteGraph (Fin 3) (Fin 3)) G := by
   -- Left part: `{x}`, `[i₂, i₃)`, `[i₄, i₁)`; Right part: `{y}`, `[i₁, i₂)`, `[i₃, i₄)`
   let A₁ := cycleHalfOpen L i₁ i₂
@@ -1076,8 +1078,8 @@ theorem isMinor_completeBipartiteGraph_fin3_of_cycle_alternating {V : Type*} {G 
   have h14 : i₁ < i₄ := (h12.trans h23).trans h34
   let B : Fin 3 ⊕ Fin 3 → Set V := fun s ↦
     match s with
-    | Sum.inl k => match k.1 with | 0 => {x} | 1 => A₂ | _ => A₄
-    | Sum.inr k => match k.1 with | 0 => {y} | 1 => A₁ | _ => A₃
+    | Sum.inl k => match k.val with | 0 => {x} | 1 => A₂ | _ => A₄
+    | Sum.inr k => match k.val with | 0 => {y} | 1 => A₁ | _ => A₃
   have hdx : ∀ S : Set V, (∀ v ∈ S, v ∈ L) → Disjoint ({x} : Set V) S :=
     fun S hS ↦ Set.disjoint_singleton_left.mpr fun hxS ↦ hxL (hS x hxS)
   have hdy : ∀ S : Set V, (∀ v ∈ S, v ∈ L) → Disjoint ({y} : Set V) S :=

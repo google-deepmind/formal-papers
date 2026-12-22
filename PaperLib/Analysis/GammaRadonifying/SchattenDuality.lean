@@ -217,13 +217,13 @@ private lemma eLpNorm_two_eq_ofReal_sqrt_integral {E : Type*} [NormedAddCommGrou
 omit [CompleteSpace K] in
 private lemma finiteRankSimpleFuncs_sum_apply' {ι : Type*} (s : Finset ι)
     (g : ι → finiteRankSimpleFuncs μ K) (x : α) :
-    (∑ i ∈ s, g i).1 x = ∑ i ∈ s, (g i).1 x := by
+    (∑ i ∈ s, g i).val x = ∑ i ∈ s, (g i).val x := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    change (g a).1 x + (∑ i ∈ s, g i).1 x = _
+    change (g a).val x + (∑ i ∈ s, g i).val x = _
     rw [ih]
 
 /-- **Finite-rank simple-function trace norming in `L²(μ; S^q(K))`
@@ -235,9 +235,9 @@ whenever `0 ≤ M`. -/
 theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugate q)
     {Y : α → SchattenEnd ℂ K q hpq.symm.lt.le} (hY : MemLp Y 2 μ) {M : ℝ} (hM : 0 ≤ M)
     (hpair : ∀ F : finiteRankSimpleFuncs μ K,
-      ‖∫ g, ((adjoint (Y g).toContinuousLinearMap).comp (F.1 g)).operatorTrace ∂μ‖ ≤
+      ‖∫ g, ((adjoint (Y g).toContinuousLinearMap).comp (F.val g)).operatorTrace ∂μ‖ ≤
         M * (∫ g, ((OperatorIdealFamily.schatten ℂ p hpq.lt.le).gauge
-          (F.1 g)).toReal ^ 2 ∂μ).sqrt) :
+          (F.val g)).toReal ^ 2 ∂μ).sqrt) :
     (∫ g, ‖Y g‖ ^ 2 ∂μ).sqrt ≤ M := by
   classical
   have hp : 1 ≤ p := hpq.lt.le
@@ -251,7 +251,7 @@ theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugat
     obtain ⟨g₁, hg₁_err, hg₁_mem⟩ :=
       hY.exists_simpleFunc_eLpNorm_sub_lt ENNReal.ofNat_ne_top hε4_pos.ne'
     have hg₁_finSupp : g₁.FinMeasSupp μ :=
-      (SimpleFunc.memLp_iff_finMeasSupp two_ne_zero ENNReal.ofNat_ne_top).1 hg₁_mem
+      (SimpleFunc.memLp_iff_finMeasSupp ENNReal.ofNat_ne_top).1 hg₁_mem
     let S₁ : Finset (SchattenEnd ℂ K q hq) := g₁.range.filter (· ≠ 0)
     let δ_val (X : SchattenEnd ℂ K q hq) : ℝ :=
       ((ε : ℝ) / 4) / ((S₁.card + 1 : ℕ) * ((μ (g₁ ⁻¹' {X})).toReal.sqrt + 1))
@@ -280,7 +280,7 @@ theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugat
       apply hx
       rw [SimpleFunc.map_apply, h1, happroxR_zero 0 rfl]
     have hg₀_mem : MemLp g₀ 2 μ :=
-      (SimpleFunc.memLp_iff_finMeasSupp two_ne_zero ENNReal.ofNat_ne_top).2 hg₀_finSupp
+      (SimpleFunc.memLp_iff_finMeasSupp ENNReal.ofNat_ne_top).2 hg₀_finSupp
     have hg₁_sub_g₀ : eLpNorm (⇑g₁ - ⇑g₀) 2 μ ≤ (ε : ℝ≥0∞) / 4 := by
       have hpw_sub (x : α) : g₁ x - g₀ x =
           ∑ X ∈ S₁, (g₁ ⁻¹' {X}).indicator (fun _ ↦ X - approxR X) x := by
@@ -404,38 +404,39 @@ theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugat
           rw [integral_indicator (hB_props B hB).1, setIntegral_const, Measure.real_def,
             smul_eq_mul, mul_comm]
       choose A_wit hA_fin hA_gauge hA_tr using fun B : {B // B ∈ S₀} ↦
-        exists_finiteRank_norming_schatten hpq.symm (hB_props B.1 B.2).2.2.2
-      let c_wt (B : {B // B ∈ S₀}) : ℝ := ‖B.1‖ / S_norm
+        exists_finiteRank_norming_schatten hpq.symm (hB_props B.val B.property).2.2.2
+      let c_wt (B : {B // B ∈ S₀}) : ℝ := ‖B.val‖ / S_norm
       have hc_nn (B : {B // B ∈ S₀}) : 0 ≤ c_wt B := div_nonneg (norm_nonneg _) hS_pos.le
       let F_atom (B : {B // B ∈ S₀}) : finiteRankSimpleFuncs μ K :=
-        ⟨(SimpleFunc.const α ((c_wt B : ℂ) • A_wit B)).restrict (g₀ ⁻¹' {B.1}),
-          indicator_const_mem_finiteRankSimpleFuncs (hB_props B.1 B.2).1 (hB_props B.1 B.2).2.1
+        ⟨(SimpleFunc.const α ((c_wt B : ℂ) • A_wit B)).restrict (g₀ ⁻¹' {B.val}),
+          indicator_const_mem_finiteRankSimpleFuncs
+            (hB_props B.val B.property).1 (hB_props B.val B.property).2.1
             (by
               have hfr : (A_wit B : K →ₗ[ℂ] K).HasFiniteRange :=
                 LinearMap.hasFiniteRange_iff_range.2 (Module.Finite.iff_fg.1 (hA_fin B))
               exact hfr.smul (c_wt B : ℂ))⟩
       let F_test : finiteRankSimpleFuncs μ K := ∑ B ∈ S₀.attach, F_atom B
-      have hF_eval (g : α) : F_test.1 g =
+      have hF_eval (g : α) : F_test.val g =
           if hmem : g₀ g ∈ S₀ then (c_wt ⟨g₀ g, hmem⟩ : ℂ) • A_wit ⟨g₀ g, hmem⟩ else 0 := by
         rw [finiteRankSimpleFuncs_sum_apply']
         by_cases hmem : g₀ g ∈ S₀
         · rw [dite_eq_left hmem, Finset.sum_eq_single ⟨g₀ g, hmem⟩]
           · rw [SimpleFunc.restrict_apply _ (hB_props _ hmem).1,
               Set.indicator_of_mem (show g ∈ g₀ ⁻¹' {g₀ g} from rfl), SimpleFunc.const_apply]
-          · intro B _ hBne; rw [SimpleFunc.restrict_apply _ (hB_props B.1 B.2).1]
+          · intro B _ hBne; rw [SimpleFunc.restrict_apply _ (hB_props B.val B.property).1]
             exact Set.indicator_of_notMem
-              (show g ∉ g₀ ⁻¹' {B.1} from fun h ↦ hBne (Subtype.ext h.symm)) _
+              (show g ∉ g₀ ⁻¹' {B.val} from fun h ↦ hBne (Subtype.ext h.symm)) _
           · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
         · rw [dite_eq_right hmem]; refine Finset.sum_eq_zero fun B _ ↦ ?_
-          rw [SimpleFunc.restrict_apply _ (hB_props B.1 B.2).1]
+          rw [SimpleFunc.restrict_apply _ (hB_props B.val B.property).1]
           exact Set.indicator_of_notMem
-            (show g ∉ g₀ ⁻¹' {B.1} from fun h ↦
-              hmem (by have : g₀ g = B.1 := h; rw [this]; exact B.2)) _
+            (show g ∉ g₀ ⁻¹' {B.val} from fun h ↦
+              hmem (by have : g₀ g = B.val := h; rw [this]; exact B.property)) _
       let F_car : SimpleFunc α (SchattenEnd ℂ K p hp) :=
         g₀.map fun B ↦ if hmem : B ∈ S₀ then
           (c_wt ⟨B, hmem⟩ : ℂ) • ⟨A_wit ⟨B, hmem⟩, mem_schatten_of_finiteRank p hp (hA_fin _)⟩
         else 0
-      have hF_car_toCLM (g : α) : (F_car g).toContinuousLinearMap = F_test.1 g := by
+      have hF_car_toCLM (g : α) : (F_car g).toContinuousLinearMap = F_test.val g := by
         rw [SimpleFunc.map_apply, hF_eval g]
         by_cases hmem : g₀ g ∈ S₀
         · rw [dite_eq_left hmem, dite_eq_left hmem]
@@ -450,7 +451,7 @@ theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugat
         apply hg
         rw [SimpleFunc.map_apply, dite_eq_right (fun hm ↦ (Finset.mem_filter.1 hm).2.1 h0)]
       have hF_car_memLp : MemLp F_car 2 μ :=
-        (SimpleFunc.memLp_iff_finMeasSupp two_ne_zero ENNReal.ofNat_ne_top).2 hF_car_finSupp
+        (SimpleFunc.memLp_iff_finMeasSupp ENNReal.ofNat_ne_top).2 hF_car_finSupp
       have hF_norm_le : (∫ g, ‖F_car g‖ ^ 2 ∂μ).sqrt ≤ 1 := by
         rw [Real.sqrt_le_one]
         have hpw_le (g : α) : ‖F_car g‖ ^ 2 ≤
@@ -561,7 +562,7 @@ theorem norm_L2_schatten_le_of_trace_pairing {p q : ℝ} (hpq : p.HolderConjugat
           (F_car g).toContinuousLinearMap).operatorTrace ∂μ‖ ≤ M := by
         have hp_test := hpair F_test
         have hnorm_eq (g : α) : ‖F_car g‖ =
-            ((OperatorIdealFamily.schatten ℂ p hp).gauge (F_test.1 g)).toReal := by
+            ((OperatorIdealFamily.schatten ℂ p hp).gauge (F_test.val g)).toReal := by
           rw [SchattenSpace.norm_def, hF_car_toCLM g]
         simp_rw [← hnorm_eq, ← hF_car_toCLM] at hp_test
         exact hp_test.trans (mul_le_of_le_one_right hM hF_norm_le)
@@ -837,7 +838,7 @@ theorem exists_schatten_dual_representation {p q : ℝ} (hpq : p.HolderConjugate
         (U.subtypeₗᵢ.orthonormal_comp_iff.2 huU).comp eqv eqv.injective
       have hinner_eq (k : Fin (Fintype.card ι)) :
           ⟪uF k, W₀ (eE k)⟫_ℂ = (σ (eqv k) : ℂ) := by
-        have hW_mem : W₀ (eE k) ∈ U := Submodule.mem_map_of_mem (eV (eqv k)).2
+        have hW_mem : W₀ (eE k) ∈ U := Submodule.mem_map_of_mem (eV (eqv k)).property
         have h1 : ⟪uU (eqv k), C_op (eV (eqv k))⟫_ℂ = ⟪uF k, W₀ (eE k)⟫_ℂ := by
           change ⟪uU (eqv k), U.orthogonalProjectionOnto (W₀ (eE k))⟫_ℂ = _
           rw [U.orthogonalProjectionOnto_mem_subspace_eq_self ⟨_, hW_mem⟩]

@@ -178,7 +178,7 @@ private noncomputable def resRingHom (v : HeightOneSpectrum (𝓞 K)) :
     (g := Ideal.Quotient.mk v.asIdeal) fun s ↦ by
       rw [isUnit_iff_ne_zero]
       intro h0
-      exact s.2 ((Ideal.Quotient.eq_zero_iff_mem).mp h0)
+      exact s.property ((Ideal.Quotient.eq_zero_iff_mem).mp h0)
 
 private theorem resRingHom_eq_zero_iff (v : HeightOneSpectrum (𝓞 K))
     (x : v.valuationSubringAtPrime K) :
@@ -191,7 +191,7 @@ private theorem resRingHom_eq_zero_iff (v : HeightOneSpectrum (𝓞 K))
     simp only [map_mul, resRingHom, IsLocalization.lift_eq] at h
     exact h
   have hs_ne : Ideal.Quotient.mk v.asIdeal (s : 𝓞 K) ≠ 0 := by
-    intro h0; exact s.2 ((Ideal.Quotient.eq_zero_iff_mem).mp h0)
+    intro h0; exact s.property ((Ideal.Quotient.eq_zero_iff_mem).mp h0)
   have hval_eq : v.valuation K (x : K) = v.intValuation a := by
     have hK : (x : K) * algebraMap (𝓞 K) K (s : 𝓞 K) = algebraMap (𝓞 K) K a := by
       have h := congrArg (algebraMap (v.valuationSubringAtPrime K) K) hax
@@ -199,7 +199,7 @@ private theorem resRingHom_eq_zero_iff (v : HeightOneSpectrum (𝓞 K))
       exact h
     have hvs : v.valuation K (algebraMap (𝓞 K) K (s : 𝓞 K)) = 1 := by
       rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_eq_one_iff]
-      exact s.2
+      exact s.property
     have hv := congrArg (v.valuation K) hK
     rw [map_mul, hvs, mul_one, HeightOneSpectrum.valuation_of_algebraMap] at hv
     exact hv
@@ -226,10 +226,10 @@ theorem relIndex_yuArithLattice_dvd {n : ℕ} (v : HeightOneSpectrum (𝓞 K)) {
   let _ : Field (𝓞 K ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
   set K₀ := LinearMap.ker (localValHom v α)
   set M := yuArithLattice v α hα
-  have hval_one : ∀ x : K₀, v.valuation K (∏ j, α j ^ x.1 j) = 1 :=
-    fun x ↦ valuation_prod_zpow_eq_one_of_ker v hα x.2
+  have hval_one : ∀ x : K₀, v.valuation K (∏ j, α j ^ x.val j) = 1 :=
+    fun x ↦ valuation_prod_zpow_eq_one_of_ker v hα x.property
   let elem : K₀ → v.valuationSubringAtPrime K := fun x ↦
-    ⟨∏ j, α j ^ x.1 j, (mem_valuationSubringAtPrime_iff v _).mpr (hval_one x).le⟩
+    ⟨∏ j, α j ^ x.val j, (mem_valuationSubringAtPrime_iff v _).mpr (hval_one x).le⟩
   have hres_ne : ∀ x : K₀, resRingHom v (elem x) ≠ 0 := by
     intro x h0
     have hlt := (resRingHom_eq_zero_iff v (elem x)).mp h0
@@ -250,16 +250,17 @@ theorem relIndex_yuArithLattice_dvd {n : ℕ} (v : HeightOneSpectrum (𝓞 K)) {
         have hmul : elem (Multiplicative.toAdd x + Multiplicative.toAdd y) =
             elem (Multiplicative.toAdd x) * elem (Multiplicative.toAdd y) := by
           apply Subtype.ext
-          change (∏ j, α j ^ (Multiplicative.toAdd x + Multiplicative.toAdd y).1 j) =
-            (∏ j, α j ^ (Multiplicative.toAdd x).1 j) * (∏ j, α j ^ (Multiplicative.toAdd y).1 j)
+          change (∏ j, α j ^ (Multiplicative.toAdd x + Multiplicative.toAdd y).val j) =
+            (∏ j, α j ^ (Multiplicative.toAdd x).val j) * (∏ j, α j ^
+                (Multiplicative.toAdd y).val j)
           rw [← Finset.prod_mul_distrib]
           exact Finset.prod_congr rfl fun j _ ↦ by
             simp only [Submodule.coe_add, Pi.add_apply, zpow_add₀ (hα j)]
         rw [hmul, map_mul] }
-  have hker_iff : ∀ x : K₀, Multiplicative.ofAdd x ∈ φ.ker ↔ x.1 ∈ M := by
+  have hker_iff : ∀ x : K₀, Multiplicative.ofAdd x ∈ φ.ker ↔ x.val ∈ M := by
     intro x
     rw [MonoidHom.mem_ker, Units.ext_iff]
-    change resRingHom v (elem x) = 1 ↔ v.valuation K ((∏ j, α j ^ x.1 j) - 1) < 1
+    change resRingHom v (elem x) = 1 ↔ v.valuation K ((∏ j, α j ^ x.val j) - 1) < 1
     rw [← sub_eq_zero, ← map_one (resRingHom v), ← map_sub, resRingHom_eq_zero_iff]
     rfl
   have hrel_eq : M.toAddSubgroup.relIndex K₀.toAddSubgroup = φ.ker.index := by
@@ -269,7 +270,7 @@ theorem relIndex_yuArithLattice_dvd {n : ℕ} (v : HeightOneSpectrum (𝓞 K)) {
         (Multiplicative K₀ ⧸ φ.ker) :=
       Quotient.congr (Multiplicative.ofAdd : K₀ ≃ Multiplicative K₀) fun a b ↦ by
         rw [QuotientAddGroup.leftRel_apply, QuotientGroup.leftRel_apply]
-        change (-a + b).1 ∈ M ↔ (Multiplicative.ofAdd a)⁻¹ * Multiplicative.ofAdd b ∈ φ.ker
+        change (-a + b).val ∈ M ↔ (Multiplicative.ofAdd a)⁻¹ * Multiplicative.ofAdd b ∈ φ.ker
         rw [← ofAdd_neg, ← ofAdd_add, hker_iff]
     exact Nat.card_congr e
   rw [hrel_eq, Subgroup.index_ker, ← natCard_residue_units v hp hv]
@@ -310,15 +311,15 @@ theorem finrank_and_covolume_yuArithLattice {n : ℕ} (v : HeightOneSpectrum (�
     have hle_rk : Module.finrank ℤ M ≤ Module.finrank ℤ K₀ := Submodule.finrank_mono hle
     have hge_rk : Module.finrank ℤ K₀ ≤ Module.finrank ℤ M := by
       let k : ℕ := M.toAddSubgroup.relIndex K₀.toAddSubgroup
-      have hmul_mem : ∀ x : K₀, (k : ℤ) • x.1 ∈ M := fun x ↦ by
-        have h1 : k • (⟨x.1, x.2⟩ : K₀.toAddSubgroup) ∈
+      have hmul_mem : ∀ x : K₀, (k : ℤ) • x.val ∈ M := fun x ↦ by
+        have h1 : k • (⟨x.val, x.property⟩ : K₀.toAddSubgroup) ∈
             M.toAddSubgroup.comap K₀.toAddSubgroup.subtype :=
           AddSubgroup.nsmul_index_mem (M.toAddSubgroup.comap K₀.toAddSubgroup.subtype)
-            (⟨x.1, x.2⟩ : K₀.toAddSubgroup)
-        have h2 : k • x.1 ∈ M := h1
+            (⟨x.val, x.property⟩ : K₀.toAddSubgroup)
+        have h2 : k • x.val ∈ M := h1
         rwa [← natCast_zsmul] at h2
       let f : K₀ →ₗ[ℤ] M :=
-        { toFun := fun x ↦ ⟨(k : ℤ) • x.1, hmul_mem x⟩
+        { toFun := fun x ↦ ⟨(k : ℤ) • x.val, hmul_mem x⟩
           map_add' := fun x y ↦ Subtype.ext (smul_add _ _ _)
           map_smul' := fun c x ↦ Subtype.ext (smul_comm _ _ _) }
       have hf_inj : Function.Injective f := by
@@ -327,7 +328,7 @@ theorem finrank_and_covolume_yuArithLattice {n : ℕ} (v : HeightOneSpectrum (�
         have hk0 : (k : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hrel_pos.ne'
         apply Subtype.ext
         ext j
-        have hj : (k : ℤ) * x.1 j = (k : ℤ) * y.1 j := congrFun hval j
+        have hj : (k : ℤ) * x.val j = (k : ℤ) * y.val j := congrFun hval j
         exact mul_left_cancel₀ hk0 hj
       exact LinearMap.finrank_le_finrank_of_injective hf_inj
     omega
@@ -442,7 +443,7 @@ theorem mem_yuArithLattice_of_prime_smul {n : ℕ} (v : HeightOneSpectrum (𝓞 
     have hlt := (resRingHom_eq_zero_iff v u).mp h0
     exact lt_irrefl (1 : WithZero (Multiplicative ℤ)) (hval_u ▸ hlt)
   let r : (𝓞 K ⧸ v.asIdeal)ˣ := Units.mk0 (resRingHom v u) hres_ne
-  have hup_eq : (u ^ p : v.valuationSubringAtPrime K).1 = ∏ j, α j ^ ((p : ℤ) • x) j := by
+  have hup_eq : (u ^ p : v.valuationSubringAtPrime K).val = ∏ j, α j ^ ((p : ℤ) • x) j := by
     change (∏ j, α j ^ x j) ^ p = ∏ j, α j ^ ((p : ℤ) * x j)
     rw [← Finset.prod_pow]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -451,7 +452,7 @@ theorem mem_yuArithLattice_of_prime_smul {n : ℕ} (v : HeightOneSpectrum (𝓞 
     apply Units.ext
     change (resRingHom v u) ^ p = 1
     rw [← map_pow, ← sub_eq_zero, ← map_one (resRingHom v), ← map_sub, resRingHom_eq_zero_iff]
-    change v.valuation K ((u ^ p : v.valuationSubringAtPrime K).1 - 1) < 1
+    change v.valuation K ((u ^ p : v.valuationSubringAtPrime K).val - 1) < 1
     rw [hup_eq]
     exact hpx
   have hcard := natCard_residue_units v hp hv
@@ -532,14 +533,14 @@ theorem exists_optimal_sublattice {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
       have hle_rk : Module.finrank ℤ Λ₀ ≤ Module.finrank ℤ Λ' := Submodule.finrank_mono hle'
       have hge_rk : Module.finrank ℤ Λ' ≤ Module.finrank ℤ Λ₀ := by
         let f : Λ' →ₗ[ℤ] Λ₀ :=
-          { toFun := fun y ↦ ⟨m • y.1, hmul_in y.1 y.2⟩
+          { toFun := fun y ↦ ⟨m • y.val, hmul_in y.val y.property⟩
             map_add' := fun y₁ y₂ ↦ Subtype.ext (smul_add _ _ _)
             map_smul' := fun c y ↦ Subtype.ext (smul_comm _ _ _) }
         have hf_inj : Function.Injective f := by
           intro y₁ y₂ hxy
           have hval := congrArg Subtype.val hxy
           apply Subtype.ext; ext j
-          have hj : m * y₁.1 j = m * y₂.1 j := congrFun hval j
+          have hj : m * y₁.val j = m * y₂.val j := congrFun hval j
           exact mul_left_cancel₀ hm hj
         exact LinearMap.finrank_le_finrank_of_injective hf_inj
       omega
@@ -693,31 +694,31 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
     (Free.chooseBasis ℤ Λ₀).reindex
       (Fintype.equivFinOfCardEq ((Module.finrank_eq_card_chooseBasisIndex ℤ Λ₀).symm.trans hrk))
   set g : Λ₀ := e₀ 0
-  have hcov_eq : latCovolume h Λ₀ = ‖weightedEmbed h g.1‖ := by
+  have hcov_eq : latCovolume h Λ₀ = ‖weightedEmbed h g.val‖ := by
     have hsq := latCovolume_sq_eq_det_gram hh Λ₀ e₀
-    have hdet : (Matrix.gram ℝ (fun i : Fin 1 ↦ weightedEmbed h (e₀ i).1)).det =
-        ‖weightedEmbed h g.1‖ ^ 2 := by
+    have hdet : (Matrix.gram ℝ (fun i : Fin 1 ↦ weightedEmbed h (e₀ i).val)).det =
+        ‖weightedEmbed h g.val‖ ^ 2 := by
       rw [Matrix.det_fin_one, Matrix.gram_apply, real_inner_self_eq_norm_sq]
     rw [hdet] at hsq
     have hpos : 0 ≤ latCovolume h Λ₀ := (latCovolume_pos hh Λ₀).le
-    have hnorm0 : 0 ≤ ‖weightedEmbed h g.1‖ := norm_nonneg _
+    have hnorm0 : 0 ≤ ‖weightedEmbed h g.val‖ := norm_nonneg _
     nlinarith
   set m : ℤ := e₀.repr ⟨b, hbΛ₀⟩ 0
-  have hb_eq : b = m • g.1 := by
+  have hb_eq : b = m • g.val := by
     have h := congrArg Subtype.val (e₀.sum_repr ⟨b, hbΛ₀⟩).symm
     simpa [m, g] using h
   have hm0 : m ≠ 0 := by
     intro h0; rw [h0, zero_smul] at hb_eq; exact hb0 hb_eq
-  have hg0 : g.1 ≠ 0 := by
+  have hg0 : g.val ≠ 0 := by
     intro h0; rw [h0, smul_zero] at hb_eq; exact hb0 hb_eq
   have hm_le_B : m.natAbs ≤ B := by
-    have hex : ∃ j, g.1 j ≠ 0 := by
+    have hex : ∃ j, g.val j ≠ 0 := by
       by_contra hall; push Not at hall; exact hg0 (funext hall)
     obtain ⟨j₀, hj₀⟩ := hex
-    have h1 : 1 ≤ (g.1 j₀).natAbs := Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr hj₀)
-    have hbj : b j₀ = m * g.1 j₀ := by simpa [Pi.smul_apply] using congrFun hb_eq j₀
+    have h1 : 1 ≤ (g.val j₀).natAbs := Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr hj₀)
+    have hbj : b j₀ = m * g.val j₀ := by simpa [Pi.smul_apply] using congrFun hb_eq j₀
     calc m.natAbs = m.natAbs * 1 := (mul_one _).symm
-      _ ≤ m.natAbs * (g.1 j₀).natAbs := Nat.mul_le_mul_left _ h1
+      _ ≤ m.natAbs * (g.val j₀).natAbs := Nat.mul_le_mul_left _ h1
       _ = (b j₀).natAbs := by rw [hbj, Int.natAbs_mul]
       _ ≤ B := hB j₀
   have hpv_le : (padicValInt p m : ℝ) ≤ Real.log (B : ℝ) / Real.log (p : ℝ) := by
@@ -730,10 +731,10 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
     have hlog := Real.log_le_log (pow_pos (Nat.cast_pos.mpr hp.pos) _) hpowR
     rwa [Real.log_pow] at hlog
   set xb : K := ∏ j, α j ^ b j
-  set xg : K := ∏ j, α j ^ g.1 j
+  set xg : K := ∏ j, α j ^ g.val j
   have hxb_eq : xb = xg ^ m := by
     simp only [xb, xg, hb_eq, Pi.smul_apply, smul_eq_mul]
-    exact prod_zpow_mul Finset.univ α m g.1
+    exact prod_zpow_mul Finset.univ α m g.val
   set ub : v.adicCompletion K := algebraMap K (v.adicCompletion K) xb
   set ug : v.adicCompletion K := algebraMap K (v.adicCompletion K) xg
   have hub1 : ub ≠ 1 := fun h1 ↦ hΞ (sub_eq_zero.mpr
@@ -751,7 +752,7 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
     intro h1
     apply hubq_ne
     rw [hxbq_eq, h1, one_zpow]
-  have hugq_props := yuQ_pow_props v hp hv hα (hΛ₀ g.2)
+  have hugq_props := yuQ_pow_props v hp hv hα (hΛ₀ g.property)
   have hugq_lt : (e : ℤ) < ((p : ℤ) - 1) * compOrder v (ug ^ q - 1) :=
     ((inExpDisk_iff v p _).mp hugq_props.2).resolve_left (sub_ne_zero.mpr hugq_ne)
   have hrel_ord := (compOrder_zpow_sub_one_eq v hp hv hugq_ne hugq_lt hm0).2
@@ -776,8 +777,8 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
         localOrder v (xg ^ q - 1) + (e : ℤ) * (padicValInt p m : ℤ) := by linarith
     exact_mod_cast hZ
   -- Bound `localOrder v (xg ^ q - 1)` by Liouville's evaluation inequality.
-  let β : Fin n → K := fun j ↦ if 0 ≤ g.1 j then α j else (α j)⁻¹
-  let L : Fin n → ℕ := fun j ↦ q * (g.1 j).natAbs
+  let β : Fin n → K := fun j ↦ if 0 ≤ g.val j then α j else (α j)⁻¹
+  let L : Fin n → ℕ := fun j ↦ q * (g.val j).natAbs
   let μ : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm L
   let P : MvPolynomial (Fin n) ℤ := MvPolynomial.monomial μ 1 - 1
   have haeval : MvPolynomial.aeval β P = xg ^ q - 1 := by
@@ -786,7 +787,7 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
     congr 1
     simp only [xg, ← Finset.prod_pow]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hμj : μ j = q * (g.1 j).natAbs := rfl
+    have hμj : μ j = q * (g.val j).natAbs := rfl
     rw [hμj, mul_comm, pow_mul]
     congr 1
     dsimp only [β]
@@ -807,13 +808,12 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
       by_contra hnot
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
       apply hs
-      simp [P, MvPolynomial.coeff_monomial, MvPolynomial.coeff_one, Ne.symm hnot.1,
-        Ne.symm hnot.2]
+      simp [P, MvPolynomial.coeff_monomial, MvPolynomial.coeff_one, hnot.1, hnot.2]
     have hcoeff : ∀ s, |(P.coeff s : ℝ)| ≤
         (if s = μ then (1 : ℝ) else 0) + (if s = 0 then (1 : ℝ) else 0) := fun s ↦ by
       have hpc : (P.coeff s : ℝ) = (if s = μ then (1 : ℝ) else 0) -
           (if s = 0 then (1 : ℝ) else 0) := by
-        simp [P, MvPolynomial.coeff_monomial, MvPolynomial.coeff_one, eq_comm]
+        simp [P, MvPolynomial.coeff_monomial, MvPolynomial.coeff_one]
       rw [hpc]
       calc |(if s = μ then (1 : ℝ) else 0) - (if s = 0 then (1 : ℝ) else 0)|
           ≤ |(if s = μ then (1 : ℝ) else 0)| + |(if s = 0 then (1 : ℝ) else 0)| := abs_sub _ _
@@ -845,11 +845,11 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
       (Finset.single_le_sum (f := fun s ↦ |(P.coeff s : ℝ)|) (fun _ _ ↦ abs_nonneg _) hs₀)
   have hsum_h : ∑ j, (L j : ℝ) * NumberField.absLogHeight₁ (β j) ≤
       (q : ℝ) * Real.sqrt (n : ℝ) * latCovolume h Λ₀ := by
-    have hcs : ∑ j : Fin n, |weightedEmbed h g.1 j| ≤
-        Real.sqrt (n : ℝ) * ‖weightedEmbed h g.1‖ := by
+    have hcs : ∑ j : Fin n, |weightedEmbed h g.val j| ≤
+        Real.sqrt (n : ℝ) * ‖weightedEmbed h g.val‖ := by
       have h1 := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n))
-        (fun _ ↦ (1 : ℝ)) (fun j ↦ |weightedEmbed h g.1 j|)
-      have hnorm_sq : ∑ j : Fin n, |weightedEmbed h g.1 j| ^ 2 = ‖weightedEmbed h g.1‖ ^ 2 := by
+        (fun _ ↦ (1 : ℝ)) (fun j ↦ |weightedEmbed h g.val j|)
+      have hnorm_sq : ∑ j : Fin n, |weightedEmbed h g.val j| ^ 2 = ‖weightedEmbed h g.val‖ ^ 2 := by
         rw [EuclideanSpace.norm_sq_eq]
         refine Finset.sum_congr rfl fun j _ ↦ by rw [Real.norm_eq_abs]
       simp only [one_mul, one_pow, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -859,22 +859,22 @@ theorem localOrder_le_of_finrank_eq_one {n : ℕ} (v : HeightOneSpectrum (𝓞 K
         Real.sqrt_mul (Nat.cast_nonneg n), Real.sqrt_sq (norm_nonneg _)] at hsq
       exact hsq
     calc ∑ j, (L j : ℝ) * NumberField.absLogHeight₁ (β j)
-        = ∑ j, (q : ℝ) * |(g.1 j : ℝ)| * NumberField.absLogHeight₁ (α j) := by
+        = ∑ j, (q : ℝ) * |(g.val j : ℝ)| * NumberField.absLogHeight₁ (α j) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             have hβ : NumberField.absLogHeight₁ (β j) = NumberField.absLogHeight₁ (α j) := by
               dsimp only [β]; split_ifs <;> simp [NumberField.absLogHeight₁_inv]
-            have habs : ((g.1 j).natAbs : ℝ) = |(g.1 j : ℝ)| := by
+            have habs : ((g.val j).natAbs : ℝ) = |(g.val j : ℝ)| := by
               rw [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
             rw [hβ]
             simp only [L, Nat.cast_mul, habs]
-      _ ≤ ∑ j, (q : ℝ) * |(g.1 j : ℝ)| * h j :=
+      _ ≤ ∑ j, (q : ℝ) * |(g.val j : ℝ)| * h j :=
             Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hH j) (by positivity)
-      _ = (q : ℝ) * ∑ j, |weightedEmbed h g.1 j| := by
+      _ = (q : ℝ) * ∑ j, |weightedEmbed h g.val j| := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [weightedEmbed_apply, abs_mul, abs_of_pos (hh j)]
             ring
-      _ ≤ (q : ℝ) * (Real.sqrt (n : ℝ) * ‖weightedEmbed h g.1‖) :=
+      _ ≤ (q : ℝ) * (Real.sqrt (n : ℝ) * ‖weightedEmbed h g.val‖) :=
             mul_le_mul_of_nonneg_left hcs (Nat.cast_nonneg q)
       _ = (q : ℝ) * Real.sqrt (n : ℝ) * latCovolume h Λ₀ := by rw [hcov_eq]; ring
   have hord_xg : (localOrder v (xg ^ q - 1) : ℝ) ≤
@@ -906,7 +906,7 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
       (∀ j, (c j).natAbs ≤ (b j).natAbs) ∧
       p ^ v₀ ≤ max (Finset.univ.sup fun j ↦ (b j).natAbs) 3 ∧
       ¬ ((p : ℤ) ∣ c i₀) ∧ i₀ ∉ J ∧ J.card + 1 = r ∧
-      ¬ ((p : ℤ) ∣ (Matrix.of fun a k : Fin r ↦ (e₀ k).1 (eqI a).1).det) := by
+      ¬ ((p : ℤ) ∣ (Matrix.of fun a k : Fin r ↦ (e₀ k).val (eqI a).val).det) := by
   let _ : Fact p.Prime := ⟨hp⟩
   set r := Module.finrank ℤ Λ₀
   -- Step 1: divide `b` by the minimal `p`-adic valuation `v₀` of its nonzero coordinates.
@@ -964,7 +964,7 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
   let e₀ : Basis (Fin r) ℤ Λ₀ :=
     (Free.chooseBasis ℤ Λ₀).reindex
       (Fintype.equivFinOfCardEq (Module.finrank_eq_card_chooseBasisIndex ℤ Λ₀).symm)
-  let col : Fin n → (Fin r → ZMod p) := fun j k ↦ ((e₀ k).1 j : ZMod p)
+  let col : Fin n → (Fin r → ZMod p) := fun j k ↦ ((e₀ k).val j : ZMod p)
   have hspan_top : Submodule.span (ZMod p) (Set.range col) = ⊤ := by
     by_contra hne
     set W := Submodule.span (ZMod p) (Set.range col)
@@ -985,7 +985,7 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
       (bV.coord a₀).comp (V.projectionOnto W hWV.symm)
     have hf_ne : f ≠ 0 := by
       intro hf0
-      have h1 : f (bV a₀).1 = 1 := by
+      have h1 : f (bV a₀).val = 1 := by
         simp [f, Submodule.projectionOnto_apply_left hWV.symm (bV a₀)]
       rw [hf0, LinearMap.zero_apply] at h1
       exact zero_ne_one h1
@@ -1006,7 +1006,7 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
     let dZ : Fin r → ℤ := fun k ↦ ((d k).val : ℤ)
     have hdZ_cast : ∀ k, (dZ k : ZMod p) = d k := fun k ↦ by simp [dZ]
     let w : Λ₀ := ∑ k : Fin r, dZ k • e₀ k
-    have hw_dvd : ∀ j : Fin n, (p : ℤ) ∣ w.1 j := fun j ↦ by
+    have hw_dvd : ∀ j : Fin n, (p : ℤ) ∣ w.val j := fun j ↦ by
       rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
       have hfj : f (col j) = 0 := hfW (col j) (Submodule.subset_span ⟨j, rfl⟩)
       have hcol_eq : col j = ∑ k : Fin r, col j k • Pi.single k (1 : ZMod p) := by
@@ -1015,20 +1015,20 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
         conv_lhs => rw [hcol_eq]
         rw [map_sum]
         refine Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, smul_eq_mul]
-      have hwj : (w.1 j : ZMod p) = ∑ k : Fin r, col j k * d k := by
+      have hwj : (w.val j : ZMod p) = ∑ k : Fin r, col j k * d k := by
         simp only [w, Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
           smul_eq_mul, Int.cast_sum, Int.cast_mul, hdZ_cast, col, mul_comm]
       rw [hwj, ← hsum, hfj]
     choose x hx_eq using hw_dvd
-    have hw_eq : w.1 = (p : ℤ) • x := by ext j; simp [Pi.smul_apply, hx_eq j]
-    have hxΛ₀ : x ∈ Λ₀ := hpsat x (hw_eq ▸ w.2)
+    have hw_eq : w.val = (p : ℤ) • x := by ext j; simp [Pi.smul_apply, hx_eq j]
+    have hxΛ₀ : x ∈ Λ₀ := hpsat x (hw_eq ▸ w.property)
     have hcoeff_eq : ∀ k : Fin r, dZ k = (p : ℤ) * e₀.repr ⟨x, hxΛ₀⟩ k := by
       have hw_eq' : w = (p : ℤ) • (⟨x, hxΛ₀⟩ : Λ₀) := Subtype.ext hw_eq
       intro k
       have h1 := congrArg (fun z : Λ₀ ↦ e₀.repr z k) hw_eq'
-      simp only [w, map_sum, map_zsmul, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+      simp only [w, map_sum, map_zsmul, sum_apply, smul_apply,
         Basis.repr_self, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h1
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at h1
       exact h1
     obtain ⟨k₀, hk₀⟩ := hd_ne
     apply hk₀
@@ -1038,7 +1038,7 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
     intro h0
     apply hci₀_ndvd
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hc_repr := congrArg (fun z : Λ₀ ↦ (z.1 i₀ : ZMod p)) (e₀.sum_repr ⟨c, hcΛ₀⟩).symm
+    have hc_repr := congrArg (fun z : Λ₀ ↦ (z.val i₀ : ZMod p)) (e₀.sum_repr ⟨c, hcΛ₀⟩).symm
     simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
       Int.cast_sum, Int.cast_mul] at hc_repr
     rw [hc_repr]
@@ -1052,18 +1052,18 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
   classical
   let I : Finset (Fin n) := Iset.toFinset
   have hi₀I' : i₀ ∈ I := Set.mem_toFinset.mpr (hi₀I rfl)
-  have hIli' : LinearIndependent (ZMod p) (fun t : I ↦ col t.1) := by
-    have hcomp : (fun t : I ↦ col t.1) =
-        (fun t : Iset ↦ col t.1) ∘ (fun t : I ↦ ⟨t.1, Set.mem_toFinset.mp t.2⟩) := rfl
+  have hIli' : LinearIndependent (ZMod p) (fun t : I ↦ col t.val) := by
+    have hcomp : (fun t : I ↦ col t.val) =
+        (fun t : Iset ↦ col t.val) ∘ (fun t : I ↦ ⟨t.val, Set.mem_toFinset.mp t.property⟩) := rfl
     rw [hcomp]
-    exact hIli.comp _ fun a b hab ↦ Subtype.ext (congrArg (fun z : Iset ↦ z.1) hab)
-  have hIspan' : Submodule.span (ZMod p) (Set.range fun t : I ↦ col t.1) = ⊤ := by
+    exact hIli.comp _ fun a b hab ↦ Subtype.ext (congrArg (fun z : Iset ↦ z.val) hab)
+  have hIspan' : Submodule.span (ZMod p) (Set.range fun t : I ↦ col t.val) = ⊤ := by
     rw [← hspan_top]
-    refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.mpr fun t ↦ ⟨t.1, rfl⟩)) ?_
+    refine le_antisymm (Submodule.span_mono (Set.range_subset_iff.mpr fun t ↦ ⟨t.val, rfl⟩)) ?_
     refine Submodule.span_le.mpr ?_
     have hsub : Set.range col ⊆ Submodule.span (ZMod p) (col '' Iset) := by
       simpa using hIspan
-    have himg : col '' Iset = Set.range (fun t : I ↦ col t.1) := by
+    have himg : col '' Iset = Set.range (fun t : I ↦ col t.val) := by
       ext y; simp [I]
     rwa [himg] at hsub
   let BI : Basis I (ZMod p) (Fin r → ZMod p) := Basis.mk hIli' hIspan'.ge
@@ -1081,9 +1081,9 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
   let eqI : Fin r ≃ (insert i₀ J : Finset (Fin n)) :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hins, hIcard])).symm
   -- Step 4: show `det M ≢ 0 mod p` where `M a k = (e₀ k).1 (eqI a).1`.
-  have hdet_ndvd : ¬ ((p : ℤ) ∣ (Matrix.of fun a k : Fin r ↦ (e₀ k).1 (eqI a).1).det) := by
+  have hdet_ndvd : ¬ ((p : ℤ) ∣ (Matrix.of fun a k : Fin r ↦ (e₀ k).val (eqI a).val).det) := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    let M : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun a k ↦ (e₀ k).1 (eqI a).1
+    let M : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun a k ↦ (e₀ k).val (eqI a).val
     let Mp : Matrix (Fin r) (Fin r) (ZMod p) := M.map (Int.castRingHom (ZMod p))
     have hdet_eq : (M.det : ZMod p) = Mp.det := by
       simpa [Mp] using (RingHom.map_det (Int.castRingHom (ZMod p)) M)
@@ -1091,12 +1091,12 @@ theorem exists_mod_p_unimodular_coords {n : ℕ} {p : ℕ} (hp : p.Prime)
     intro hdet0
     have hdetT : Mpᵀ.det = 0 := by rwa [Matrix.det_transpose]
     obtain ⟨v, hv0, hvM⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdetT
-    have hli_eqI : LinearIndependent (ZMod p) (fun a : Fin r ↦ col (eqI a).1) := by
-      let f : Fin r → I := fun a ↦ ⟨(eqI a).1, hins ▸ (eqI a).2⟩
+    have hli_eqI : LinearIndependent (ZMod p) (fun a : Fin r ↦ col (eqI a).val) := by
+      let f : Fin r → I := fun a ↦ ⟨(eqI a).val, hins ▸ (eqI a).property⟩
       have hf_inj : Function.Injective f := fun a₁ a₂ h ↦
         eqI.injective (Subtype.ext (by simpa [f] using h))
       exact hIli'.comp f hf_inj
-    have hsum0 : ∑ a : Fin r, v a • col (eqI a).1 = 0 := by
+    have hsum0 : ∑ a : Fin r, v a • col (eqI a).val = 0 := by
       ext k
       have hk := congrFun hvM k
       simpa [Matrix.mulVec, dotProduct, Mp, M, col, Finset.sum_apply, mul_comm] using hk
@@ -1120,17 +1120,17 @@ noncomputable def padicLogLatticeHom {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
   set e := v.asIdeal.ramificationIdx ℤ
   set q := yuQ p e
   have hmem_exp : ∀ x : Λ₀,
-      InExpDisk v p ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^ q - 1) :=
-    fun x ↦ (yuQ_pow_props v hp hv hα (hΛ₀ x.2)).2
+      InExpDisk v p ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^ q - 1) :=
+    fun x ↦ (yuQ_pow_props v hp hv hα (hΛ₀ x.property)).2
   exact
     { toFun := fun x ↦ padicLogOneAdd v
-        ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^ q - 1)
+        ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^ q - 1)
       map_add' := fun x y ↦ by
-        set ux := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^ q
-        set uy := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ y.1 j)) ^ q
-        have hmul : (algebraMap K (v.adicCompletion K) (∏ j, α j ^ (x + y).1 j)) ^ q =
+        set ux := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^ q
+        set uy := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ y.val j)) ^ q
+        have hmul : (algebraMap K (v.adicCompletion K) (∏ j, α j ^ (x + y).val j)) ^ q =
             ux * uy := by
-          have hp1 : (∏ j, α j ^ (x + y).1 j) = (∏ j, α j ^ x.1 j) * (∏ j, α j ^ y.1 j) := by
+          have hp1 : (∏ j, α j ^ (x + y).val j) = (∏ j, α j ^ x.val j) * (∏ j, α j ^ y.val j) := by
             rw [← Finset.prod_mul_distrib]
             exact Finset.prod_congr rfl fun j _ ↦ by
               simp only [Submodule.coe_add, Pi.add_apply, zpow_add₀ (hα j)]
@@ -1139,12 +1139,12 @@ noncomputable def padicLogLatticeHom {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
         rw [hmul, hident]
         exact padicLogOneAdd_mul v hp hv (hmem_exp x) (hmem_exp y)
       map_smul' := fun c x ↦ by
-        set ux := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^ q
-        have hzpow : (algebraMap K (v.adicCompletion K) (∏ j, α j ^ (c • x).1 j)) ^ q =
+        set ux := (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^ q
+        have hzpow : (algebraMap K (v.adicCompletion K) (∏ j, α j ^ (c • x).val j)) ^ q =
             (1 + (ux - 1)) ^ c := by
-          have hp1 : (∏ j, α j ^ (c • x).1 j) = (∏ j, α j ^ x.1 j) ^ c := by
+          have hp1 : (∏ j, α j ^ (c • x).val j) = (∏ j, α j ^ x.val j) ^ c := by
             simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul]
-            exact prod_zpow_mul Finset.univ α c x.1
+            exact prod_zpow_mul Finset.univ α c x.val
           rw [hp1, map_zpow₀, add_sub_cancel, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul,
             zpow_natCast]
         rw [hzpow, RingHom.id_apply, padicLogOneAdd_zpow v hp hv (hmem_exp x) c, zsmul_eq_mul] }
@@ -1155,7 +1155,7 @@ theorem padicLogLatticeHom_apply {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
     {α : Fin n → K} (hα : ∀ j, α j ≠ 0) {Λ₀ : Submodule ℤ (Fin n → ℤ)}
     (hΛ₀ : Λ₀ ≤ yuArithLattice v α hα) (x : Λ₀) :
     padicLogLatticeHom v hp hv hα hΛ₀ x =
-      padicLogOneAdd v ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^
+      padicLogOneAdd v ((algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^
         yuQ p (v.asIdeal.ramificationIdx ℤ) - 1) := by rfl
 
 theorem orderGe_padicLogLatticeHom {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
@@ -1166,13 +1166,13 @@ theorem orderGe_padicLogLatticeHom {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
       (yuR p (v.asIdeal.ramificationIdx ℤ) : ℝ) := by
   set e := v.asIdeal.ramificationIdx ℤ
   set q := yuQ p e
-  set u : v.adicCompletion K := algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)
+  set u : v.adicCompletion K := algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)
   rw [padicLogLatticeHom_apply]
   rcases eq_or_ne (u ^ q - 1) 0 with h0 | hne
-  · rw [show (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.1 j)) ^ q - 1 = 0 from h0,
+  · rw [show (algebraMap K (v.adicCompletion K) (∏ j, α j ^ x.val j)) ^ q - 1 = 0 from h0,
       padicLogOneAdd_zero]
     exact orderGe_zero v _
-  · have hprops := yuQ_pow_props v hp hv hα (hΛ₀ x.2)
+  · have hprops := yuQ_pow_props v hp hv hα (hΛ₀ x.property)
     have hord : (yuR p e : ℤ) ≤ compOrder v (u ^ q - 1) :=
       ((valued_le_exp_neg_iff v _ _).mp hprops.1).resolve_left hne
     have hlog := padicLogOneAdd_compOrder v hp hv hprops.2 hne
@@ -1206,9 +1206,9 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
         localOrder v ((∏ j, α j ^ b j) - 1) + (e : ℤ) * (yuStepIdx p e : ℤ) -
           (e : ℤ) * (v₀ : ℤ) ∧
       (∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-        (∑ a : J, ((c i₀ * x.1 a.1 - c a.1 * x.1 i₀ : ℤ) : v.adicCompletion K) * η a) +
-          (x.1 i₀ : v.adicCompletion K) * ε) ∧
-      (∀ x ∈ Λ₀, (∀ a : J, c i₀ * x a.1 - c a.1 * x i₀ = 0) ↔ c i₀ • x = x i₀ • c) := by
+        (∑ a : J, ((c i₀ * x.val a.val - c a.val * x.val i₀ : ℤ) : v.adicCompletion K) * η a) +
+          (x.val i₀ : v.adicCompletion K) * ε) ∧
+      (∀ x ∈ Λ₀, (∀ a : J, c i₀ * x a.val - c a.val * x i₀ = 0) ↔ c i₀ • x = x i₀ • c) := by
   let _ : Fact p.Prime := ⟨hp⟩
   set e := v.asIdeal.ramificationIdx ℤ
   set q := yuQ p e
@@ -1216,7 +1216,7 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
   set Lp := padicLogLatticeHom v hp hv hα hΛ₀
   obtain ⟨v₀, c, i₀, J, e₀, eqI, hcΛ₀, hb_eq, hc_le, hpv₀_le, hci₀_ndvd, hi₀J, hJcard, hdet_ndvd⟩ :=
     exists_mod_p_unimodular_coords hp hpsat hbΛ₀ hb0
-  let M : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun a k ↦ (e₀ k).1 (eqI a).1
+  let M : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun a k ↦ (e₀ k).val (eqI a).val
   set Δ : ℤ := M.det
   have hΔ_ne : Δ ≠ 0 := fun h0 ↦ hdet_ndvd (by simp [Δ, M, h0])
   have hci₀_ne : c i₀ ≠ 0 := fun h0 ↦ hci₀_ndvd (by simp [h0])
@@ -1235,17 +1235,17 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
         (orderGe_padicLogLatticeHom v hp hv hα hΛ₀ (e₀ k))
   -- Fundamental identity `(Δ : K_v) * Lp x = ∑ t, (x.1 t.1 : K_v) * μ t`.
   have hΔ_mul : ∀ x : Λ₀, (Δ : v.adicCompletion K) * Lp x =
-      ∑ t : ↥(insert i₀ J), (x.1 t.1 : v.adicCompletion K) * μ t := by
+      ∑ t : ↥(insert i₀ J), (x.val t.val : v.adicCompletion K) * μ t := by
     intro x
     let coords : Fin r → ℤ := fun k ↦ e₀.repr x k
-    have hMx : ∀ a : Fin r, (M *ᵥ coords) a = x.1 (eqI a).1 := fun a ↦ by
-      have hx := congrArg (fun z : Λ₀ ↦ z.1 (eqI a).1) (e₀.sum_repr x).symm
+    have hMx : ∀ a : Fin r, (M *ᵥ coords) a = x.val (eqI a).val := fun a ↦ by
+      have hx := congrArg (fun z : Λ₀ ↦ z.val (eqI a).val) (e₀.sum_repr x).symm
       simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
         smul_eq_mul] at hx
       rw [hx]
-      change ∑ k : Fin r, (e₀ k).1 (eqI a).1 * e₀.repr x k = _
+      change ∑ k : Fin r, (e₀ k).val (eqI a).val * e₀.repr x k = _
       exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-    have hΔcoord : ∀ k : Fin r, Δ * coords k = ∑ a : Fin r, M.adjugate k a * x.1 (eqI a).1 := by
+    have hΔcoord : ∀ k : Fin r, Δ * coords k = ∑ a : Fin r, M.adjugate k a * x.val (eqI a).val := by
       intro k
       have h1 := congrFun (congrArg (· *ᵥ coords) (Matrix.adjugate_mul M)) k
       rw [Matrix.smul_mulVec, Matrix.one_mulVec, Pi.smul_apply, smul_eq_mul,
@@ -1260,36 +1260,36 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
             rw [hLpx, Finset.mul_sum]
             exact Finset.sum_congr rfl fun k _ ↦ by rw [Int.cast_mul, mul_assoc]
       _ = ∑ k : Fin r, (∑ a : Fin r,
-            ((M.adjugate k a : v.adicCompletion K) * (x.1 (eqI a).1 : v.adicCompletion K))) *
+            ((M.adjugate k a : v.adicCompletion K) * (x.val (eqI a).val : v.adicCompletion K))) *
             Lp (e₀ k) :=
             Finset.sum_congr rfl fun k _ ↦ by
               rw [hΔcoord k, Int.cast_sum]; congr 1
               exact Finset.sum_congr rfl fun a _ ↦ by rw [Int.cast_mul]
-      _ = ∑ a : Fin r, (x.1 (eqI a).1 : v.adicCompletion K) *
+      _ = ∑ a : Fin r, (x.val (eqI a).val : v.adicCompletion K) *
             (∑ k : Fin r, (M.adjugate k a : v.adicCompletion K) * Lp (e₀ k)) := by
             simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun k _ ↦ by ring
-      _ = ∑ t : ↥(insert i₀ J), (x.1 t.1 : v.adicCompletion K) * μ t :=
+      _ = ∑ t : ↥(insert i₀ J), (x.val t.val : v.adicCompletion K) * μ t :=
             Fintype.sum_equiv eqI _ _ fun a ↦ by simp [μ]
   -- Split `∑ t : ↥(insert i₀ J)` into `i₀` and `a : J`.
   have hsplit_sum : ∀ f : ↥(insert i₀ J) → v.adicCompletion K,
       ∑ t : ↥(insert i₀ J), f t =
         f ⟨i₀, Finset.mem_insert_self i₀ J⟩ +
-          ∑ a : J, f ⟨a.1, Finset.mem_insert_of_mem a.2⟩ := by
+          ∑ a : J, f ⟨a.val, Finset.mem_insert_of_mem a.property⟩ := by
     intro f
     let g : Fin n → v.adicCompletion K := fun j ↦ if hj : j ∈ insert i₀ J then f ⟨j, hj⟩ else 0
     have h1 : ∑ t : ↥(insert i₀ J), f t = ∑ j ∈ insert i₀ J, g j := by
       rw [Finset.univ_eq_attach, ← Finset.sum_attach (insert i₀ J) g]
       exact Finset.sum_congr rfl fun t _ ↦ by
-        dsimp only [g]; split_ifs <;> [rfl; exact absurd t.2 ‹_›]
-    have h2 : ∑ a : J, f ⟨a.1, Finset.mem_insert_of_mem a.2⟩ = ∑ j ∈ J, g j := by
+        dsimp only [g]; split_ifs <;> [rfl; exact absurd t.property ‹_›]
+    have h2 : ∑ a : J, f ⟨a.val, Finset.mem_insert_of_mem a.property⟩ = ∑ j ∈ J, g j := by
       rw [Finset.univ_eq_attach, ← Finset.sum_attach J g]
       exact Finset.sum_congr rfl fun a _ ↦ by
-        dsimp only [g]; split_ifs <;> [rfl; exact absurd (Finset.mem_insert_of_mem a.2) ‹_›]
+        dsimp only [g]; split_ifs <;> [rfl; exact absurd (Finset.mem_insert_of_mem a.property) ‹_›]
     rw [h1, h2, Finset.sum_insert hi₀J]; simp [g]
   -- Define `η` and `ε`.
   let η : J → v.adicCompletion K := fun a ↦
-    μ ⟨a.1, Finset.mem_insert_of_mem a.2⟩ / ((c i₀ * Δ : ℤ) : v.adicCompletion K)
+    μ ⟨a.val, Finset.mem_insert_of_mem a.property⟩ / ((c i₀ * Δ : ℤ) : v.adicCompletion K)
   let ε : v.adicCompletion K := Lp ⟨c, hcΛ₀⟩ / (c i₀ : v.adicCompletion K)
   have hunit_ord : ∀ m : ℤ, ¬ ((p : ℤ) ∣ m) →
       (m : v.adicCompletion K) ≠ 0 ∧ compOrder v (m : v.adicCompletion K) = 0 := by
@@ -1309,7 +1309,8 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
     have hu := hunit_ord (c i₀ * Δ) hprod_ndvd
     have hord0 : (compOrder v ((c i₀ * Δ : ℤ) : v.adicCompletion K) : ℝ) ≤ 0 := by
       rw [hu.2]; norm_num
-    simpa only [sub_zero] using orderGe_div (hμ_ord ⟨a.1, Finset.mem_insert_of_mem a.2⟩) hu.1 hord0
+    simpa only [sub_zero] using orderGe_div
+        (hμ_ord ⟨a.val, Finset.mem_insert_of_mem a.property⟩) hu.1 hord0
   -- Compute `compOrder v ε` via `b = p^{v₀} • c`.
   have hε_prop : ε ≠ 0 ∧ compOrder v ε =
       localOrder v ((∏ j, α j ^ b j) - 1) + (e : ℤ) * (yuStepIdx p e : ℤ) -
@@ -1361,8 +1362,8 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
     linarith
   -- Verify the linear form decomposition identity.
   have hdecomp : ∀ x : Λ₀, Lp x =
-      (∑ a : J, ((c i₀ * x.1 a.1 - c a.1 * x.1 i₀ : ℤ) : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε := by
+      (∑ a : J, ((c i₀ * x.val a.val - c a.val * x.val i₀ : ℤ) : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε := by
     intro x
     have hx_eq := hΔ_mul x
     have hc_eq' := hΔ_mul ⟨c, hcΛ₀⟩
@@ -1371,52 +1372,52 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
     have hprod_ne' : ((c i₀ * Δ : ℤ) : v.adicCompletion K) ≠ 0 :=
       Int.cast_ne_zero.mpr (mul_ne_zero hci₀_ne hΔ_ne)
     have hcomb : ((c i₀ * Δ : ℤ) : v.adicCompletion K) * Lp x -
-        (x.1 i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ =
-        ∑ a : J, ((c i₀ * x.1 a.1 - c a.1 * x.1 i₀ : ℤ) : v.adicCompletion K) *
-          μ ⟨a.1, Finset.mem_insert_of_mem a.2⟩ := by
+        (x.val i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ =
+        ∑ a : J, ((c i₀ * x.val a.val - c a.val * x.val i₀ : ℤ) : v.adicCompletion K) *
+          μ ⟨a.val, Finset.mem_insert_of_mem a.property⟩ := by
       rw [show ((c i₀ * Δ : ℤ) : v.adicCompletion K) * Lp x =
           (c i₀ : v.adicCompletion K) * ((Δ : v.adicCompletion K) * Lp x) by
             rw [Int.cast_mul, mul_assoc],
-        show (x.1 i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ =
-          (x.1 i₀ : v.adicCompletion K) * ((Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩) by ring,
+        show (x.val i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ =
+          (x.val i₀ : v.adicCompletion K) * ((Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩) by ring,
         hx_eq, hc_eq', mul_add, mul_add]
-      have hlead : (c i₀ : v.adicCompletion K) * ((x.1 i₀ : v.adicCompletion K) *
+      have hlead : (c i₀ : v.adicCompletion K) * ((x.val i₀ : v.adicCompletion K) *
             μ ⟨i₀, Finset.mem_insert_self i₀ J⟩) =
-          (x.1 i₀ : v.adicCompletion K) * ((c i₀ : v.adicCompletion K) *
+          (x.val i₀ : v.adicCompletion K) * ((c i₀ : v.adicCompletion K) *
             μ ⟨i₀, Finset.mem_insert_self i₀ J⟩) := by ring
       rw [hlead, add_sub_add_left_eq_sub, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun a _ ↦ by rw [Int.cast_sub, Int.cast_mul, Int.cast_mul]; ring
     refine mul_left_cancel₀ hprod_ne' ?_
     rw [mul_add, Finset.mul_sum]
     have hsum_eq : ∑ a : J, ((c i₀ * Δ : ℤ) : v.adicCompletion K) *
-        (((c i₀ * x.1 a.1 - c a.1 * x.1 i₀ : ℤ) : v.adicCompletion K) * η a) =
-        ∑ a : J, ((c i₀ * x.1 a.1 - c a.1 * x.1 i₀ : ℤ) : v.adicCompletion K) *
-          μ ⟨a.1, Finset.mem_insert_of_mem a.2⟩ :=
+        (((c i₀ * x.val a.val - c a.val * x.val i₀ : ℤ) : v.adicCompletion K) * η a) =
+        ∑ a : J, ((c i₀ * x.val a.val - c a.val * x.val i₀ : ℤ) : v.adicCompletion K) *
+          μ ⟨a.val, Finset.mem_insert_of_mem a.property⟩ :=
       Finset.sum_congr rfl fun a _ ↦ by dsimp only [η]; field_simp [hprod_ne']
-    have hterm2 : ((c i₀ * Δ : ℤ) : v.adicCompletion K) * ((x.1 i₀ : v.adicCompletion K) * ε) =
-        (x.1 i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ := by
+    have hterm2 : ((c i₀ * Δ : ℤ) : v.adicCompletion K) * ((x.val i₀ : v.adicCompletion K) * ε) =
+        (x.val i₀ : v.adicCompletion K) * (Δ : v.adicCompletion K) * Lp ⟨c, hcΛ₀⟩ := by
       dsimp only [ε]; rw [Int.cast_mul]; field_simp [hci₀_ne']
     rw [hsum_eq, hterm2, ← hcomb]; ring
   -- Kernel characterization of `δ_a` on `Λ₀`.
   have hker_delta : ∀ x ∈ Λ₀,
-      (∀ a : J, c i₀ * x a.1 - c a.1 * x i₀ = 0) ↔ c i₀ • x = x i₀ • c := by
+      (∀ a : J, c i₀ * x a.val - c a.val * x i₀ = 0) ↔ c i₀ • x = x i₀ • c := by
     intro x hxΛ₀
     constructor
     · intro hδ0
       let w : Λ₀ := c i₀ • ⟨x, hxΛ₀⟩ - x i₀ • ⟨c, hcΛ₀⟩
-      have hwI : ∀ a : Fin r, w.1 (eqI a).1 = 0 := fun a ↦ by
-        rcases Finset.mem_insert.mp (eqI a).2 with hi | hJ
+      have hwI : ∀ a : Fin r, w.val (eqI a).val = 0 := fun a ↦ by
+        rcases Finset.mem_insert.mp (eqI a).property with hi | hJ
         · rw [hi]; simp [w, mul_comm]
-        · have h := hδ0 ⟨(eqI a).1, hJ⟩
+        · have h := hδ0 ⟨(eqI a).val, hJ⟩
           simpa [w, mul_comm] using h
       let y : Fin r → ℤ := fun k ↦ e₀.repr w k
       have hMy : M *ᵥ y = 0 := by
         ext a
-        have hw := congrArg (fun z : Λ₀ ↦ z.1 (eqI a).1) (e₀.sum_repr w).symm
+        have hw := congrArg (fun z : Λ₀ ↦ z.val (eqI a).val) (e₀.sum_repr w).symm
         simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
           smul_eq_mul] at hw
         rw [Pi.zero_apply, ← hwI a, hw]
-        change ∑ k : Fin r, (e₀ k).1 (eqI a).1 * e₀.repr w k = _
+        change ∑ k : Fin r, (e₀ k).val (eqI a).val * e₀.repr w k = _
         exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
       have hy0 : y = 0 := by
         have h1 := congrArg (M.adjugate *ᵥ ·) hMy
@@ -1432,7 +1433,7 @@ theorem exists_linear_form_decomp {n : ℕ} (v : HeightOneSpectrum (𝓞 K))
           change y k • e₀ k = 0; rw [hy0]; simp
       exact sub_eq_zero.mp (congrArg Subtype.val hw0)
     · intro hcol a
-      have ha := congrFun hcol a.1
+      have ha := congrFun hcol a.val
       simp only [Pi.smul_apply, smul_eq_mul] at ha
       linarith
   exact ⟨v₀, c, i₀, J, η, ε, hcΛ₀, hb_eq, hc_le, hpv₀_le, hci₀_ndvd, hi₀J, hJcard, hη_ord,

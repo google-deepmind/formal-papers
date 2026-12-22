@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import PaperLib.LinearAlgebra.TensorProduct.OuterProduct
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -13,9 +13,10 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 Canonical real-tensor API on
 `PaperLib.RealTensor d n := EuclideanSpace ℝ ((j : Fin d) → Fin (n j))` for arbitrary order
-`d : ℕ` and mode dimensions `n : Fin d → ℕ`: rank-1 outer products, multilinear contraction,
-sequential suffix unfoldings and recursive prefix contractions, penultimate contractions,
-mode-`r` matricizations, spectral-norm upper bounds, and `2 × 2 × 2` witnesses.
+`d : ℕ` and mode dimensions `n : Fin d → ℕ`: rank-1 outer products (backed by `Matrix.outerProd`
+and `Matrix.tensorEuclideanEquiv`), multilinear contraction, sequential suffix unfoldings and
+recursive prefix contractions, penultimate contractions, and mode-`r` matricizations with
+spectral-norm upper bounds.
 
 ## Main declarations
 
@@ -35,7 +36,6 @@ mode-`r` matricizations, spectral-norm upper bounds, and `2 × 2 × 2` witnesses
 * `PaperLib.RealTensor.ModeRestIdx`, `PaperLib.RealTensor.modeEquivSplit`,
   `PaperLib.RealTensor.modeUnfold`, `PaperLib.RealTensor.modeRestKron`: mode-`r` matricization
   and spectral bound `PaperLib.RealTensor.abs_eval_le_singularValues_modeUnfold`.
-* `PaperLib.RealTensor.orderThreeWitness`: explicit `2 × 2 × 2` non-vacuity witness.
 -/
 
 public section
@@ -64,19 +64,12 @@ private theorem norm_piKron_aux {ι : Type*} [Fintype ι] [DecidableEq ι] {m : 
     (v : (j : ι) → EuclideanSpace ℝ (Fin (m j))) :
     ‖(WithLp.toLp 2 (fun I : (j : ι) → Fin (m j) ↦ ∏ j, v j (I j)) :
       EuclideanSpace ℝ ((j : ι) → Fin (m j)))‖ = ∏ j, ‖v j‖ := by
-  have hsq : ‖(WithLp.toLp 2 (fun I : (j : ι) → Fin (m j) ↦ ∏ j, v j (I j)) :
-      EuclideanSpace ℝ ((j : ι) → Fin (m j)))‖ ^ 2 = (∏ j, ‖v j‖) ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, ← Finset.prod_pow]
-    have hnorm (j : ι) : ‖v j‖ ^ 2 = ∑ i : Fin (m j), (v j i) ^ 2 := by
-      rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs]
-    simp_rw [hnorm]
-    have hprod : (∏ j : ι, ∑ i : Fin (m j), (v j i) ^ 2) =
-        ∑ I : (j : ι) → Fin (m j), ∏ j : ι, (v j (I j)) ^ 2 := by
-      simpa [Fintype.piFinset_univ] using
-        (Fintype.prod_sum (fun (j : ι) (i : Fin (m j)) ↦ (v j i) ^ 2))
-    rw [hprod]
-    exact Finset.sum_congr rfl fun I _ ↦ by rw [Real.norm_eq_abs, sq_abs, Finset.prod_pow]
-  exact (sq_eq_sq₀ (norm_nonneg _) (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)).mp hsq
+  change ‖_root_.Matrix.tensorEuclideanEquiv (_root_.Matrix.outerProd fun j ↦ (v j).ofLp)‖ = _
+  rw [_root_.Matrix.norm_tensorEuclideanEquiv, _root_.Matrix.frobeniusNorm_outerProd]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [EuclideanSpace.norm_eq]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [Real.norm_eq_abs, sq]
 
 /-- Shared spectral-norm upper bound for a unit-vector bilinear contraction `⟪u, M v⟫_ℝ`. -/
 private theorem abs_inner_le_singularValues_zero {α β : Type*} [Fintype α] [Fintype β]
@@ -92,9 +85,10 @@ private theorem abs_inner_le_singularValues_zero {α β : Type*} [Fintype α] [F
 section OuterAndEval
 variable {d : ℕ} {n : Fin d → ℕ}
 
-/-- The rank-1 outer product `x₀ ⊗ ⋯ ⊗ x_{d-1}` in `RealTensor d n`. -/
+/-- The rank-1 outer product `x₀ ⊗ ⋯ ⊗ x_{d-1}` in `RealTensor d n`, backed by
+`Matrix.tensorEuclideanEquiv` and `Matrix.outerProd`. -/
 @[expose] def outerProd (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) : RealTensor d n :=
-  WithLp.toLp 2 (fun I ↦ ∏ j : Fin d, x j (I j))
+  _root_.Matrix.tensorEuclideanEquiv (_root_.Matrix.outerProd fun j ↦ (x j).ofLp)
 
 /-- Evaluates the `I`-th entry of `outerProd x`. -/
 @[simp, grind =]
@@ -104,12 +98,11 @@ theorem outerProd_apply (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j)))
 /-- The inner product of two rank-1 outer products factors as `∏ j, ⟪x j, y j⟫_ℝ`. -/
 theorem inner_outerProd (x y : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) :
     ⟪outerProd x, outerProd y⟫_ℝ = ∏ j : Fin d, ⟪x j, y j⟫_ℝ := by
-  simp only [PiLp.inner_apply, outerProd_apply, RCLike.inner_apply, conj_trivial]
-  have hprod : (∏ j : Fin d, ∑ i : Fin (n j), y j i * x j i) =
-      ∑ I : (j : Fin d) → Fin (n j), ∏ j : Fin d, (y j (I j) * x j (I j)) := by
-    simpa [Fintype.piFinset_univ] using
-      (Fintype.prod_sum (fun (j : Fin d) (i : Fin (n j)) ↦ y j i * x j i))
-  rw [hprod]; exact Finset.sum_congr rfl fun I _ ↦ Finset.prod_mul_distrib.symm
+  rw [outerProd, outerProd, _root_.Matrix.inner_tensorEuclideanEquiv,
+    _root_.Matrix.frobeniusInner_outerProd]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [PiLp.inner_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [mul_comm]
 
 /-- The Euclidean norm of `outerProd x` equals `∏ j, ‖x j‖`. -/
 theorem norm_outerProd (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) :
@@ -170,33 +163,31 @@ theorem abs_eval_le_norm (𝒜 : RealTensor d n)
     |eval 𝒜 x| ≤ ‖𝒜‖ := by
   simpa [Finset.prod_eq_one fun j _ ↦ hx j] using abs_eval_le_norm_mul_prod_norm 𝒜 x
 
-private theorem prod_update_erase (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
-    (w : EuclideanSpace ℝ (Fin (n r))) (I : (j : Fin d) → Fin (n j)) :
-    ∏ j ∈ Finset.univ.erase r, Function.update x r w j (I j) =
-      ∏ j ∈ Finset.univ.erase r, x j (I j) :=
-  Finset.prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+private theorem ofLp_update (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
+    (w : EuclideanSpace ℝ (Fin (n r))) :
+    (fun j ↦ (Function.update x r w j).ofLp) =
+      Function.update (fun j ↦ (x j).ofLp) r w.ofLp := by
+  funext j
+  by_cases h : j = r
+  · subst h; simp
+  · simp [Function.update_of_ne h]
 
 /-- Additivity of `outerProd` in a single updated mode `r`. -/
 theorem outerProd_update_add (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
     (u v : EuclideanSpace ℝ (Fin (n r))) :
     outerProd (Function.update x r (u + v)) =
       outerProd (Function.update x r u) + outerProd (Function.update x r v) := by
-  ext I; simp only [outerProd_apply, PiLp.add_apply]
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    prod_update_erase, prod_update_erase, prod_update_erase,
-    Function.update_self, Function.update_self, Function.update_self, PiLp.add_apply, add_mul]
+  simp only [outerProd, ofLp_update]
+  have huv : (u + v).ofLp = u.ofLp + v.ofLp := rfl
+  rw [huv, _root_.Matrix.outerProd_update_add, map_add]
 
 /-- Scalar homogeneity of `outerProd` in a single updated mode `r`. -/
 theorem outerProd_update_smul (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
     (c : ℝ) (u : EuclideanSpace ℝ (Fin (n r))) :
     outerProd (Function.update x r (c • u)) = c • outerProd (Function.update x r u) := by
-  ext I; simp only [outerProd_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r),
-    prod_update_erase, prod_update_erase, Function.update_self, Function.update_self,
-    PiLp.smul_apply, smul_eq_mul, mul_assoc]
+  simp only [outerProd, ofLp_update]
+  have hcu : (c • u).ofLp = c • u.ofLp := rfl
+  rw [hcu, _root_.Matrix.outerProd_update_smul, map_smul]
 
 /-- Additivity of `eval 𝒜` in a single updated mode `r`. -/
 theorem eval_update_add (𝒜 : RealTensor d n) (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j)))
@@ -246,19 +237,19 @@ variable {d : ℕ} {n : Fin d → ℕ}
 
 /-- Multi-index type for suffix modes `k, k + 1, …, d - 1`. -/
 abbrev SuffixIdx (n : Fin d → ℕ) (k : ℕ) :=
-  (j : Fin (d - k)) → Fin (n ⟨k + j.1, by omega⟩)
+  (j : Fin (d - k)) → Fin (n ⟨k + j.val, by omega⟩)
 
 /-- Canonical equivalence splitting `SuffixIdx n k` (`k < d`) into head `Fin (n ⟨k, hk⟩)` and
 tail `SuffixIdx n (k + 1)`. -/
 @[expose] def suffixEquivSplit (n : Fin d → ℕ) (k : ℕ) (hk : k < d) :
     SuffixIdx n k ≃ Fin (n ⟨k, hk⟩) × SuffixIdx n (k + 1) where
   toFun I :=
-    (I ⟨0, by omega⟩, fun j ↦ Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.1 + 1, by omega⟩))
+    (I ⟨0, by omega⟩, fun j ↦ Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.val + 1, by omega⟩))
   invFun p j :=
-    if h0 : j.1 = 0 then Fin.cast (by congr 1; ext; dsimp; omega) p.1
-    else Fin.cast (by congr 1; ext; dsimp; omega) (p.2 ⟨j.1 - 1, by omega⟩)
+    if h0 : j.val = 0 then Fin.cast (by congr 1; ext; dsimp; omega) p.1
+    else Fin.cast (by congr 1; ext; dsimp; omega) (p.2 ⟨j.val - 1, by omega⟩)
   left_inv I := by
-    funext j; by_cases h0 : j.1 = 0
+    funext j; by_cases h0 : j.val = 0
     · simp only [h0, ↓reduceDIte]; apply Fin.ext; rw [Fin.val_cast]
       exact fin_val_eq_of_idx_eq I (Fin.ext h0.symm)
     · simp only [h0, ↓reduceDIte]; apply Fin.ext; rw [Fin.val_cast, Fin.val_cast]
@@ -268,7 +259,7 @@ tail `SuffixIdx n (k + 1)`. -/
     · apply Fin.ext; simp only [↓reduceDIte, Fin.val_cast]
     · funext j; apply Fin.ext
       simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte, Fin.val_cast]
-      exact fin_val_eq_of_idx_eq J (Fin.ext (Nat.add_sub_cancel j.1 1))
+      exact fin_val_eq_of_idx_eq J (Fin.ext (Nat.add_sub_cancel j.val 1))
 
 /-- Forward first-component formula for `suffixEquivSplit`. -/
 @[simp] theorem suffixEquivSplit_fst (k : ℕ) (hk : k < d) (I : SuffixIdx n k) :
@@ -282,25 +273,25 @@ tail `SuffixIdx n (k + 1)`. -/
 /-- Inverse tail-index formula for `suffixEquivSplit`. -/
 @[simp] theorem suffixEquivSplit_symm_succ (k : ℕ) (hk : k < d) (i : Fin (n ⟨k, hk⟩))
     (J : SuffixIdx n (k + 1)) (j : Fin (d - (k + 1))) :
-    ((suffixEquivSplit n k hk).symm (i, J) ⟨j.1 + 1, by omega⟩ : ℕ) = J j := by
+    ((suffixEquivSplit n k hk).symm (i, J) ⟨j.val + 1, by omega⟩ : ℕ) = J j := by
   simp [suffixEquivSplit]
 
 /-- Canonical equivalence identifying full multi-indices `(j : Fin d) → Fin (n j)` with
 `SuffixIdx n 0`. -/
 @[expose] def fullEquivSuffixZero (n : Fin d → ℕ) :
     ((j : Fin d) → Fin (n j)) ≃ SuffixIdx n 0 where
-  toFun I j := Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.1, by omega⟩)
-  invFun I j := Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.1, by omega⟩)
+  toFun I j := Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.val, by omega⟩)
+  invFun I j := Fin.cast (by congr 1; ext; dsimp; omega) (I ⟨j.val, by omega⟩)
   left_inv I := by funext j; apply Fin.ext; simp
   right_inv I := by funext j; apply Fin.ext; simp
 
 /-- Forward coordinate formula for `fullEquivSuffixZero`. -/
 @[simp] theorem fullEquivSuffixZero_apply_val (I : (j : Fin d) → Fin (n j)) (j : Fin (d - 0)) :
-    ((fullEquivSuffixZero n I j) : ℕ) = I ⟨j.1, by omega⟩ := rfl
+    ((fullEquivSuffixZero n I j) : ℕ) = I ⟨j.val, by omega⟩ := rfl
 
 /-- Inverse coordinate formula for `fullEquivSuffixZero`. -/
 @[simp] theorem fullEquivSuffixZero_symm_apply_val (I : SuffixIdx n 0) (j : Fin d) :
-    (((fullEquivSuffixZero n).symm I j) : ℕ) = I ⟨j.1, by omega⟩ := rfl
+    (((fullEquivSuffixZero n).symm I j) : ℕ) = I ⟨j.val, by omega⟩ := rfl
 
 /-- Canonical equivalence identifying `SuffixIdx n (d - 1)` with `Fin (n ⟨d - 1, hd⟩)`. -/
 def suffixLastEquiv (n : Fin d → ℕ) (hd : 0 < d) :
@@ -386,13 +377,13 @@ theorem sum_sq_unfoldFirst (hd : 0 < d) (𝒜 : RealTensor d n) :
 /-- The suffix Kronecker product `x_k ⊗ ⋯ ⊗ x_{d-1}` in `EuclideanSpace ℝ (SuffixIdx n k)`. -/
 @[expose] def suffixKron (k : ℕ) (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) :
     EuclideanSpace ℝ (SuffixIdx n k) :=
-  WithLp.toLp 2 (fun I : SuffixIdx n k ↦ ∏ j : Fin (d - k), x ⟨k + j.1, by omega⟩ (I j))
+  WithLp.toLp 2 (fun I : SuffixIdx n k ↦ ∏ j : Fin (d - k), x ⟨k + j.val, by omega⟩ (I j))
 
 /-- Evaluates the `I`-th coordinate of `suffixKron k x`. -/
 @[simp, grind =]
 theorem suffixKron_apply (k : ℕ) (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j)))
     (I : SuffixIdx n k) :
-    suffixKron k x I = ∏ j : Fin (d - k), x ⟨k + j.1, by omega⟩ (I j) := rfl
+    suffixKron k x I = ∏ j : Fin (d - k), x ⟨k + j.val, by omega⟩ (I j) := rfl
 
 /-- Product splitting of `suffixKron k x` across `suffixEquivSplit n k hk`. -/
 theorem suffixKron_split (k : ℕ) (hk : k < d) (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j)))
@@ -408,13 +399,13 @@ theorem suffixKron_split (k : ℕ) (hk : k < d) (x : (j : Fin d) → EuclideanSp
       suffixEquivSplit_symm_zero]
   · refine Finset.prod_congr rfl fun j _ ↦ vec_apply_eq_of_idx_val x (Fin.ext (by simp [e]; omega))
       ?_
-    rw [fin_val_eq_of_idx_eq _ (show e j.succ = ⟨j.1 + 1, by omega⟩ from Fin.ext (by simp [e])),
+    rw [fin_val_eq_of_idx_eq _ (show e j.succ = ⟨j.val + 1, by omega⟩ from Fin.ext (by simp [e])),
       suffixEquivSplit_symm_succ]
 
 /-- The Euclidean norm of `suffixKron k x` equals `∏ j : Fin (d - k), ‖x ⟨k + j.1, _⟩‖`. -/
 theorem norm_suffixKron (k : ℕ) (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) :
-    ‖suffixKron k x‖ = ∏ j : Fin (d - k), ‖x ⟨k + j.1, by omega⟩‖ :=
-  norm_piKron_aux (fun j : Fin (d - k) ↦ x ⟨k + j.1, by omega⟩)
+    ‖suffixKron k x‖ = ∏ j : Fin (d - k), ‖x ⟨k + j.val, by omega⟩‖ :=
+  norm_piKron_aux (fun j : Fin (d - k) ↦ x ⟨k + j.val, by omega⟩)
 
 /-- Transpose contraction identity for `unfoldSuffixVec`. -/
 theorem inner_unfoldSuffixVec_transpose (k : ℕ) (hk : k < d)
@@ -628,12 +619,12 @@ variable {d : ℕ} {n : Fin d → ℕ}
 
 /-- Complementary multi-index type indexing all modes `j ≠ r`. -/
 abbrev ModeRestIdx (n : Fin d → ℕ) (r : Fin d) :=
-  (j : {j : Fin d // j ≠ r}) → Fin (n j.1)
+  (j : {j : Fin d // j ≠ r}) → Fin (n j.val)
 
 /-- Canonical equivalence splitting a full multi-index into mode `r` and `ModeRestIdx n r`. -/
 @[expose] def modeEquivSplit (n : Fin d → ℕ) (r : Fin d) :
     ((j : Fin d) → Fin (n j)) ≃ Fin (n r) × ModeRestIdx n r where
-  toFun I := (I r, fun j ↦ I j.1)
+  toFun I := (I r, fun j ↦ I j.val)
   invFun p j := if h : j = r then h ▸ p.1 else p.2 ⟨j, h⟩
   left_inv I := by
     funext j; by_cases h : j = r
@@ -642,7 +633,7 @@ abbrev ModeRestIdx (n : Fin d → ℕ) (r : Fin d) :=
   right_inv p := by
     rcases p with ⟨i, J⟩; apply Prod.ext
     · simp
-    · funext j; simp [j.2]
+    · funext j; simp [j.property]
 
 /-- Mode-`r` matricization `𝒜_{(r)}` of `𝒜 : RealTensor d n`. -/
 @[expose] def modeUnfold (𝒜 : RealTensor d n) (r : Fin d) :
@@ -657,13 +648,13 @@ theorem modeUnfold_apply (𝒜 : RealTensor d n) (r : Fin d) (i : Fin (n r)) (J 
 /-- Complementary-mode Kronecker product `⨂_{j ≠ r} x_j`. -/
 @[expose] def modeRestKron (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d) :
     EuclideanSpace ℝ (ModeRestIdx n r) :=
-  WithLp.toLp 2 (fun J : ModeRestIdx n r ↦ ∏ j : {j : Fin d // j ≠ r}, x j.1 (J j))
+  WithLp.toLp 2 (fun J : ModeRestIdx n r ↦ ∏ j : {j : Fin d // j ≠ r}, x j.val (J j))
 
 /-- Evaluates coordinate `J` of `modeRestKron x r`. -/
 @[simp, grind =]
 theorem modeRestKron_apply (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
     (J : ModeRestIdx n r) :
-    modeRestKron x r J = ∏ j : {j : Fin d // j ≠ r}, x j.1 (J j) := rfl
+    modeRestKron x r J = ∏ j : {j : Fin d // j ≠ r}, x j.val (J j) := rfl
 
 /-- The squared Frobenius sum of `modeUnfold 𝒜 r` equals `‖𝒜‖ ^ 2`. -/
 theorem sum_sq_modeUnfold (𝒜 : RealTensor d n) (r : Fin d) :
@@ -676,8 +667,8 @@ theorem sum_sq_modeUnfold (𝒜 : RealTensor d n) (r : Fin d) :
 
 /-- The Euclidean norm of `modeRestKron x r` equals `∏ j : {j : Fin d // j ≠ r}, ‖x j.1‖`. -/
 theorem norm_modeRestKron (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d) :
-    ‖modeRestKron x r‖ = ∏ j : {j : Fin d // j ≠ r}, ‖x j.1‖ :=
-  norm_piKron_aux (fun j : {j : Fin d // j ≠ r} ↦ x j.1)
+    ‖modeRestKron x r‖ = ∏ j : {j : Fin d // j ≠ r}, ‖x j.val‖ :=
+  norm_piKron_aux (fun j : {j : Fin d // j ≠ r} ↦ x j.val)
 
 /-- Product splitting of `outerProd x` across `modeEquivSplit n r`. -/
 theorem outerProd_modeSplit (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j))) (r : Fin d)
@@ -688,11 +679,11 @@ theorem outerProd_modeSplit (x : (j : Fin d) → EuclideanSpace ℝ (Fin (n j)))
   refine congrArg₂ (· * ·) (by simp [modeEquivSplit]) ?_
   rw [← Finset.prod_attach (Finset.univ.erase r)]
   exact Finset.prod_equiv
-    { toFun := fun j ↦ ⟨j.1, Finset.ne_of_mem_erase j.2⟩
-      invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+    { toFun := fun j ↦ ⟨j.val, Finset.ne_of_mem_erase j.property⟩
+      invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-    (fun _ ↦ by simp) fun j _ ↦ by simp [modeEquivSplit, Finset.ne_of_mem_erase j.2]
+    (fun _ ↦ by simp) fun j _ ↦ by simp [modeEquivSplit, Finset.ne_of_mem_erase j.property]
 
 /-- Multilinear evaluation factors through mode-`r` matricization:
 `eval 𝒜 x = ⟪x r, (modeUnfold 𝒜 r).toEuclideanLin (modeRestKron x r)⟫_ℝ`. -/
@@ -722,26 +713,26 @@ theorem abs_eval_le_singularValues_modeUnfold (𝒜 : RealTensor d n)
     |eval 𝒜 x| ≤ (modeUnfold 𝒜 r).toEuclideanLin.singularValues 0 := by
   rw [eval_eq_inner_modeUnfold 𝒜 x r]
   exact abs_inner_le_singularValues_zero (modeUnfold 𝒜 r) (hx r)
-    (by rw [norm_modeRestKron]; exact Finset.prod_eq_one fun j _ ↦ hx j.1)
+    (by rw [norm_modeRestKron]; exact Finset.prod_eq_one fun j _ ↦ hx j.val)
 
 end ModeUnfolding
 
 section Witnesses
 
 /-- Concrete `2 × 2 × 2` rank-1 tensor `(e₀ + 2 e₁) ⊗ e₁ ⊗ e₀` used as a non-vacuity witness. -/
-noncomputable def orderThreeWitness : RealTensor 3 (fun _ : Fin 3 ↦ 2) :=
+private noncomputable def orderThreeWitness : RealTensor 3 (fun _ : Fin 3 ↦ 2) :=
   outerProd (d := 3) (n := fun _ ↦ 2) fun j ↦ match j with
     | ⟨0, _⟩ => WithLp.toLp 2 ![1, 2]
     | ⟨1, _⟩ => EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
     | ⟨2, _⟩ => EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
 
 /-- Entry `(1, 1, 0)` of `orderThreeWitness` equals `2`. -/
-theorem outerProd_orderThreeWitness :
+private theorem outerProd_orderThreeWitness :
     orderThreeWitness (fun j ↦ match j with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 1 | ⟨2, _⟩ => 0) = 2 := by
   simp [orderThreeWitness, outerProd_apply, Fin.prod_univ_three]
 
 /-- Evaluating `orderThreeWitness` on `(e₁, e₁, e₀)` gives `2`. -/
-theorem eval_orderThreeWitness :
+private theorem eval_orderThreeWitness :
     eval orderThreeWitness (fun j ↦ match j with
       | ⟨0, _⟩ => EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
       | ⟨1, _⟩ => EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
@@ -749,16 +740,16 @@ theorem eval_orderThreeWitness :
   rw [orderThreeWitness, eval_outerProd, Fin.prod_univ_three]; simp [PiLp.inner_apply]
 
 /-- Entry `(1, (1, 0))` of `unfoldFirst` on `orderThreeWitness` equals `2`. -/
-theorem unfoldFirst_orderThreeWitness_apply :
+private theorem unfoldFirst_orderThreeWitness_apply :
     unfoldFirst (by omega : 0 < 3) orderThreeWitness 1
       (fun j ↦ match j with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 0) = 2 := by
   simp [unfoldFirst_apply, orderThreeWitness, outerProd_apply, Fin.prod_univ_three,
     fullEquivSuffixZero, suffixEquivSplit]
 
 /-- Entry `(1, (1, 0))` of `modeUnfold orderThreeWitness 1` equals `2`. -/
-theorem modeUnfold_orderThreeWitness_apply :
+private theorem modeUnfold_orderThreeWitness_apply :
     modeUnfold orderThreeWitness (1 : Fin 3) (1 : Fin 2)
-      (fun j ↦ if j.1 = 0 then (1 : Fin 2) else (0 : Fin 2)) = 2 := by
+      (fun j ↦ if j.val = 0 then (1 : Fin 2) else (0 : Fin 2)) = 2 := by
   simp [modeUnfold_apply, orderThreeWitness, outerProd_apply, Fin.prod_univ_three, modeEquivSplit]
 
 end Witnesses

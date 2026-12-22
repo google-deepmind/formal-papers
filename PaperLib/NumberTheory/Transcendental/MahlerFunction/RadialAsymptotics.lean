@@ -59,6 +59,12 @@ counterexample showing that interior zeros on $(0, 1)$ destroy the lower radial 
   `PowerSeries.not_isTheta_mahlerRootCounterexamplePoly`: sharpness counterexample via
   $P(X) = 1 - 5X + 6X^2 = (1 - 2X)(1 - 3X)$ at $q = 2$, with zeros $z_k = 2^{-2^{-k}}$,
   $w_k = 3^{-2^{-k}}$, and strictly negative intervals $(w_k, z_k)$.
+
+## References
+
+* Michael Coons, James Evans, *A sequential view of self--similar measures, or, What the ghosts
+  of Mahler and Cantor can teach us about dimension*, arXiv:2011.10722 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -339,7 +345,7 @@ theorem abs_log_evalMahlerProd_sub_le_of_lipschitz {q : ℕ} [NeZero q] (hq : 2 
       linarith
     have hpow : z ^ (q ^ K) ≤ (Real.exp (-(1 - z))) ^ (q ^ K) :=
       pow_le_pow_left₀ hz.1 hz_exp (q ^ K)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     have hqK_gt_inv : (1 : ℝ) / q < (q : ℝ) ^ K * (1 - z) := by
       rw [div_lt_iff₀ hq_pos]
       have hmul : (q : ℝ) ^ (K + 1) * (1 - z) = (q : ℝ) ^ K * (1 - z) * q := by

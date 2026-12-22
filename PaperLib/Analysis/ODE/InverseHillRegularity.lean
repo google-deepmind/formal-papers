@@ -33,6 +33,11 @@ Hill potential `ODE.regularizedInverseHillPotential θ`: when `θ` is `C³` at `
   `ODE.regularizedInverseHillPotential θ` at a simple zero for `C⁴` trajectories.
 * `ODE.differentiableAt_regularizedInverseHillPotential`: `C⁴` differentiability of
   `ODE.regularizedInverseHillPotential θ` at `τ₀`.
+
+## References
+
+* Bogdan Mielnik, Jesús Fuentes, *Conceptual Problems in Quantum Squeezing*, arXiv:2406.06529
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

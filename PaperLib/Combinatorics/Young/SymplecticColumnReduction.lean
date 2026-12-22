@@ -6,6 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.Young.SymplecticRemoval
+import PaperLib.Combinatorics.Young.SymplecticReduction
+import PaperLib.Combinatorics.Young.IntervalReduction
+import PaperLib.Combinatorics.Young.ReductionComposition
 
 /-!
 # Watanabe's Reduction Map, Symplectic Characterization, and Injectivity
@@ -14,8 +17,10 @@ This module defines Watanabe's reduction map (`Young.redCol`, `TauCeti.BoundedSS
 `TauCeti.BoundedSSYT.redSigma`) on single-column tableaux over `{1, …, 2n}`, proves that the
 reduced column satisfies King's symplectic condition, characterizes fixed points and empty
 reductions, bounds the reduced height by `min l (2 * n - l)` with even height drop, and
-establishes injectivity of the reduction map. All results are proved under standard Lean axioms
-(`propext`, `Classical.choice`, `Quot.sound`).
+establishes injectivity of the reduction map, factored onto the canonical 0-indexed reduction
+operators in `PaperLib.Combinatorics.Young.SymplecticReduction` and
+`PaperLib.Combinatorics.Young.ReductionComposition`. All results are proved under standard Lean
+axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
 
@@ -44,7 +49,7 @@ establishes injectivity of the reduction map. All results are proved under stand
 ## References
 
 * H. Watanabe, *Crystal bases of modified quantum affine algebras of type $C_n$*, J. Comb. Algebra
-  (2025), doi:10.4171/JCA/113, Sections 2.5 and 4.3.
+  (2025), doi:10.4171/JCA/113, Sections 2.5 and 4.3–4.4.
 * S. Naito, T. Suzuki, and H. Watanabe, *Semi-infinite Lakshmibai–Seshadri paths and symplectic
   tableaux*, J. Algebra 691 (2026), 32–87.
 * C. De Concini, *Symplectic standard tableaux*, Adv. Math. 34 (1979), no. 1, 1–27,
@@ -55,6 +60,8 @@ establishes injectivity of the reduction map. All results are proved under stand
   doi:10.1017/cbo9780511626241.
 * S. Ariki, *Representations of Quantum Algebras and Combinatorics of Young Tableaux*, American
   Mathematical Society, Providence, RI (2002), doi:10.1090/ulect/026.
+* Olga Azenhas, *The inverse reduction map in the quantum Littlewood-Richardson bijection*,
+  arXiv:2606.24840 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -65,19 +72,187 @@ public section
 
 namespace Young
 
-/-! ### 0. List helpers -/
-
-private theorem take_succ_eq_append {l : List ℕ} {i : ℕ} (hi : i < l.length) :
-    l.take (i + 1) = l.take i ++ [l[i]] := by
-  rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
+/-! ### 0. List helpers and canonical 0-indexed bridge -/
 
 private theorem range'_one_add (n m : ℕ) :
     List.range' 1 (n + m) = List.range' 1 n ++ List.range' (1 + n) m := by
   rw [← List.range'_append, Nat.one_mul]
 
-private theorem filter_not_le_eq_filter_lt (x : ℕ) (l : List ℕ) :
-    l.filter (fun y ↦ !decide (y ≤ x)) = l.filter (fun y ↦ decide (x < y)) :=
-  List.filter_congr fun _ _ ↦ by simp only [← decide_not, Nat.not_le]
+private theorem map_sub_one_nodup {xs : List ℕ} (hnd : xs.Nodup) (hpos : ∀ x ∈ xs, 1 ≤ x) :
+    (xs.map (· - 1)).Nodup := by
+  refine List.Nodup.map_on ?_ hnd
+  intro x hx y hy hxy
+  have hx1 := hpos x hx
+  have hy1 := hpos y hy
+  omega
+
+private theorem map_sub_one_pairwise_lt {xs : List ℕ} (hpw : xs.Pairwise (· < ·))
+    (hpos : ∀ x ∈ xs, 1 ≤ x) : (xs.map (· - 1)).Pairwise (· < ·) := by
+  rw [List.pairwise_map]
+  refine hpw.imp_of_mem fun {x y} hx hy hxy ↦ ?_
+  have hx1 := hpos x hx
+  have hy1 := hpos y hy
+  omega
+
+private theorem eq_of_pairwise_lt_of_map_sub_one_toFinset_eq {a b : List ℕ}
+    (ha : a.Pairwise (· < ·)) (hb : b.Pairwise (· < ·))
+    (hpos_a : ∀ x ∈ a, 1 ≤ x) (hpos_b : ∀ x ∈ b, 1 ≤ x)
+    (heq : (a.map (· - 1)).toFinset = (b.map (· - 1)).toFinset) : a = b := by
+  have hpa := map_sub_one_pairwise_lt ha hpos_a
+  have hpb := map_sub_one_pairwise_lt hb hpos_b
+  have hmap : a.map (· - 1) = b.map (· - 1) :=
+    (List.perm_of_nodup_nodup_toFinset_eq hpa.nodup hpb.nodup heq).eq_of_pairwise
+      (fun _ _ _ _ h1 h2 ↦ absurd h1 (lt_asymm h2)) hpa hpb
+  have hid_a : (a.map (· - 1)).map (· + 1) = a := by
+    rw [List.map_map, List.map_congr_left (g := id) fun x hx ↦ by
+      have := hpos_a x hx; dsimp only [Function.comp_apply, id_eq]; omega]
+    simp
+  have hid_b : (b.map (· - 1)).map (· + 1) = b := by
+    rw [List.map_map, List.map_congr_left (g := id) fun x hx ↦ by
+      have := hpos_b x hx; dsimp only [Function.comp_apply, id_eq]; omega]
+    simp
+  rw [← hid_a, ← hid_b, hmap]
+
+private theorem toFinset_remCol_eq_aux :
+    ∀ (n : ℕ) (a : List ℕ), a.length ≤ n → a.Pairwise (· < ·) → (∀ x ∈ a, 1 ≤ x) →
+      (remCol a).toFinset =
+        (_root_.SymplecticTableau.remFinset (a.map (· - 1)).toFinset).image (· + 1)
+  | _, [], _, _, _ => by simp [_root_.SymplecticTableau.remFinset_def]
+  | _, [x], _, _, _ => by
+    simp [_root_.SymplecticTableau.remFinset_def, _root_.SymplecticTableau.remRevList_singleton]
+  | n + 1, a, hlen, ha, hpos => by
+    rcases List.eq_nil_or_concat a with rfl | ⟨pref, y, rfl⟩
+    · simp [_root_.SymplecticTableau.remFinset_def]
+    · rcases List.eq_nil_or_concat pref with rfl | ⟨pref₀, x, rfl⟩
+      · simp [_root_.SymplecticTableau.remFinset_def, _root_.SymplecticTableau.remRevList_singleton]
+      · rw [List.concat_eq_append] at hlen ha hpos ⊢
+        rw [List.concat_eq_append, List.append_assoc, List.singleton_append] at hlen ha hpos ⊢
+        have hlen_p : pref₀.length ≤ n := by
+          simp only [List.length_append, List.length_cons, List.length_nil] at hlen; omega
+        have hlen_px : (pref₀ ++ [x]).length ≤ n := by
+          simp only [List.length_append, List.length_cons, List.length_nil] at hlen ⊢; omega
+        have ha_px : (pref₀ ++ [x]).Pairwise (· < ·) :=
+          ha.sublist (List.Sublist.append_left (by simp) pref₀)
+        have ha_p : pref₀.Pairwise (· < ·) := ha.sublist (List.sublist_append_left pref₀ [x, y])
+        have hpos_px : ∀ z ∈ pref₀ ++ [x], 1 ≤ z := fun z hz ↦
+          hpos z (by
+            simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hz ⊢
+            tauto)
+        have hpos_p : ∀ z ∈ pref₀, 1 ≤ z := fun z hz ↦
+          hpos_px z (List.mem_append.mpr (Or.inl hz))
+        have ih_p := toFinset_remCol_eq_aux n pref₀ hlen_p ha_p hpos_p
+        have ih_px := toFinset_remCol_eq_aux n (pref₀ ++ [x]) hlen_px ha_px hpos_px
+        have hlen_rem_p : (remCol pref₀).length =
+            (_root_.SymplecticTableau.remFinset (pref₀.map (· - 1)).toFinset).card := by
+          rw [← List.toFinset_card_of_nodup (remCol_nodup ha_p.nodup), ih_p,
+            Finset.card_image_of_injective _ (fun _ _ h ↦ by omega)]
+        have hy1 : 1 ≤ y := hpos y (by simp)
+        have hx1 : 1 ≤ x := hpos x (by simp)
+        have hxy : x < y :=
+          (List.pairwise_cons.mp (List.pairwise_append.mp ha).2.1).1 y (by simp)
+        have hlt_y : ∀ z ∈ ((pref₀ ++ [x]).map (· - 1)).toFinset, z < y - 1 := by
+          intro z hz
+          rw [List.mem_toFinset, List.mem_map] at hz
+          rcases hz with ⟨w, hw, rfl⟩
+          have hw1 : 1 ≤ w := hpos_px w hw
+          have hwy : w < y := by
+            rcases List.mem_append.mp hw with hw0 | hwx
+            · exact lt_trans ((List.pairwise_append.mp ha_px).2.2 w hw0 x (by simp)) hxy
+            · simp only [List.mem_singleton] at hwx; subst hwx; exact hxy
+          omega
+        have hlt_x : ∀ z ∈ (pref₀.map (· - 1)).toFinset, z < x - 1 := by
+          intro z hz
+          rw [List.mem_toFinset, List.mem_map] at hz
+          rcases hz with ⟨w, hw, rfl⟩
+          have hw1 : 1 ≤ w := hpos_p w hw
+          have hwx : w < x := (List.pairwise_append.mp ha_px).2.2 w hw x (by simp)
+          omega
+        have hset_px : ((pref₀ ++ [x]).map (· - 1)).toFinset =
+            insert (x - 1) (pref₀.map (· - 1)).toFinset := by
+          ext z; simp
+        have hset_xy : ((pref₀ ++ [x, y]).map (· - 1)).toFinset =
+            insert (y - 1) (((pref₀ ++ [x]).map (· - 1)).toFinset) := by
+          ext z
+          simp only [List.map_append, List.toFinset_append, Finset.mem_union, List.mem_toFinset,
+            List.map_cons, List.map_nil, List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
+            Finset.notMem_empty, or_false]
+          tauto
+        rw [remCol_append_pair, hset_xy]
+        by_cases hev_y : Even y
+        · by_cases hxy1 : x + 1 = y
+          · have hodd_ym1 : ¬ Even (y - 1) := by rw [Nat.even_iff] at hev_y ⊢; omega
+            have hcard_p : (pref₀.map (· - 1)).toFinset.card = pref₀.length := by
+              rw [List.toFinset_card_of_nodup (map_sub_one_nodup ha_p.nodup hpos_p),
+                List.length_map]
+            have hrem_le : (_root_.SymplecticTableau.remFinset (pref₀.map (· - 1)).toFinset).card ≤
+                pref₀.length := by
+              rw [← hlen_rem_p]; exact length_remCol_le pref₀
+            have hcond_iff :
+                (Even y ∧ x + 1 = y ∧ y < 2 * (pref₀.length + 2) - (remCol pref₀).length - 1) ↔
+                y - 1 < 2 * ((pref₀.map (· - 1)).toFinset.card + 1) -
+                  (_root_.SymplecticTableau.remFinset (pref₀.map (· - 1)).toFinset).card := by
+              rw [hlen_rem_p, hcard_p]
+              refine ⟨fun h ↦ by omega, fun h ↦ ⟨hev_y, hxy1, by omega⟩⟩
+            rw [hset_px, _root_.SymplecticTableau.remFinset_insert_pair hlt_x hodd_ym1 (by omega)]
+            by_cases h1 :
+                Even y ∧ x + 1 = y ∧ y < 2 * (pref₀.length + 2) - (remCol pref₀).length - 1
+            · have h2 := hcond_iff.mp h1
+              rw [ite_eq_left_iff.mpr (fun hn ↦ absurd h1 hn),
+                ite_eq_left_iff.mpr (fun hn ↦ absurd h2 hn)]
+              ext z
+              simp only [List.toFinset_append, Finset.mem_union, List.toFinset_cons,
+                List.toFinset_nil, Finset.mem_insert, Finset.notMem_empty, or_false,
+                Finset.mem_image, ih_p]
+              constructor
+              · rintro (⟨w, hw, rfl⟩ | hz | hz)
+                · exact ⟨w, Or.inr (Or.inr hw), rfl⟩
+                · exact ⟨x - 1, Or.inl rfl, by omega⟩
+                · exact ⟨y - 1, Or.inr (Or.inl rfl), by omega⟩
+              · rintro ⟨w, (hw | hw | hw), rfl⟩
+                · right; left; rw [hw]; omega
+                · right; right; rw [hw]; omega
+                · left; exact ⟨w, hw, rfl⟩
+            · have h2 : ¬ y - 1 < 2 * ((pref₀.map (· - 1)).toFinset.card + 1) -
+                  (_root_.SymplecticTableau.remFinset (pref₀.map (· - 1)).toFinset).card :=
+                mt hcond_iff.mpr h1
+              have hodd_x : ¬ Even x := by rw [Nat.even_iff] at hev_y ⊢; omega
+              rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp h1),
+                ite_eq_right_iff.mpr (fun hp ↦ absurd hp h2)]
+              rw [show pref₀ ++ [x] = (pref₀ ++ [x]) by rfl,
+                remCol_append_singleton_eq_of_odd hodd_x]
+              exact ih_p
+          · have hcond1 : ¬ (Even y ∧ x + 1 = y ∧
+                y < 2 * (pref₀.length + 2) - (remCol pref₀).length - 1) := fun h ↦ hxy1 h.2.1
+            have hnot_pred : (y - 1) - 1 ∉ ((pref₀ ++ [x]).map (· - 1)).toFinset := by
+              intro hm
+              rw [List.mem_toFinset, List.mem_map] at hm
+              rcases hm with ⟨w, hw, hweq⟩
+              have hw1 : 1 ≤ w := hpos_px w hw
+              rcases List.mem_append.mp hw with hw0 | hwx
+              · have hwx_lt : w < x := (List.pairwise_append.mp ha_px).2.2 w hw0 x (by simp)
+                omega
+              · simp only [List.mem_singleton] at hwx; omega
+            rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp hcond1),
+              _root_.SymplecticTableau.remFinset_insert_gt_not_pred hlt_y hnot_pred]
+            exact ih_px
+        · have hcond1 : ¬ (Even y ∧ x + 1 = y ∧
+              y < 2 * (pref₀.length + 2) - (remCol pref₀).length - 1) := fun h ↦ hev_y h.1
+          have hev_ym1 : Even (y - 1) := by rw [Nat.even_iff] at hev_y ⊢; omega
+          rw [ite_eq_right_iff.mpr (fun hp ↦ absurd hp hcond1),
+            _root_.SymplecticTableau.remFinset_insert_gt_even hlt_y hev_ym1]
+          exact ih_px
+
+private theorem toFinset_remCol_eq {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (remCol a).toFinset =
+      (_root_.SymplecticTableau.remFinset (a.map (· - 1)).toFinset).image (· + 1) :=
+  toFinset_remCol_eq_aux a.length a le_rfl ha hpos
+
+private theorem length_remCol_eq_card_remFinset {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (remCol a).length = (_root_.SymplecticTableau.remFinset (a.map (· - 1)).toFinset).card := by
+  rw [← List.toFinset_card_of_nodup (remCol_nodup ha.nodup), toFinset_remCol_eq ha hpos,
+    Finset.card_image_of_injective _ (fun _ _ h ↦ by omega)]
 
 /-! ### 1. Reduction map on column lists -/
 
@@ -137,6 +312,51 @@ theorem isStrictBoundedColumn_redCol {n l : ℕ} {a : List ℕ}
     IsStrictBoundedColumn n (redCol a).length (redCol a) :=
   ha.sublist (redCol_sublist a)
 
+private theorem toFinset_redCol_eq {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (redCol a).toFinset =
+      (_root_.SymplecticTableau.redFinset (a.map (· - 1)).toFinset).image (· + 1) := by
+  ext x
+  simp only [List.mem_toFinset, mem_redCol_iff, Finset.mem_image,
+    _root_.SymplecticTableau.redFinset_def, Finset.mem_sdiff, List.mem_map]
+  constructor
+  · rintro ⟨hxa, hxrem⟩
+    have hx1 : 1 ≤ x := hpos x hxa
+    refine ⟨x - 1, ⟨⟨x, hxa, rfl⟩, fun hm ↦ hxrem ?_⟩, by omega⟩
+    rw [← List.mem_toFinset, toFinset_remCol_eq ha hpos, Finset.mem_image]
+    exact ⟨x - 1, hm, by omega⟩
+  · rintro ⟨z, ⟨⟨w, hwa, rfl⟩, hzrem⟩, rfl⟩
+    have hw1 : 1 ≤ w := hpos w hwa
+    have hweq : w - 1 + 1 = w := by omega
+    rw [hweq]
+    refine ⟨hwa, fun hrem ↦ hzrem ?_⟩
+    rw [← List.mem_toFinset, toFinset_remCol_eq ha hpos, Finset.mem_image] at hrem
+    rcases hrem with ⟨u, hu, hu_eq⟩
+    rwa [show w - 1 = u by omega]
+
+private theorem map_sub_one_toFinset_redCol_eq {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    ((redCol a).map (· - 1)).toFinset =
+      _root_.SymplecticTableau.redFinset (a.map (· - 1)).toFinset := by
+  ext z
+  simp only [List.mem_toFinset, List.mem_map]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [← List.mem_toFinset, toFinset_redCol_eq ha hpos, Finset.mem_image] at hx
+    rcases hx with ⟨w, hw, rfl⟩
+    simpa using hw
+  · intro hz
+    refine ⟨z + 1, ?_, by omega⟩
+    rw [← List.mem_toFinset, toFinset_redCol_eq ha hpos, Finset.mem_image]
+    exact ⟨z, hz, rfl⟩
+
+private theorem length_redCol_eq_card_redFinset {a : List ℕ} (ha : a.Pairwise (· < ·))
+    (hpos : ∀ x ∈ a, 1 ≤ x) :
+    (redCol a).length = (_root_.SymplecticTableau.redFinset (a.map (· - 1)).toFinset).card := by
+  rw [length_redCol ha.nodup, length_remCol_eq_card_remFinset ha hpos,
+    _root_.SymplecticTableau.card_redFinset,
+    List.toFinset_card_of_nodup (map_sub_one_nodup ha.nodup hpos), List.length_map]
+
 /-! ### 2. Initial intervals and empty-reduction characterization -/
 
 /-- For even `l`, `redCol (List.range' 1 l) = []`. -/
@@ -173,110 +393,60 @@ theorem redCol_eq_nil_iff {a : List ℕ} (ha : a.Pairwise (· < ·)) (hpos : ∀
 
 /-! ### 3. Symplecticness, length bounds, and injectivity -/
 
-private theorem index_add_rem_count_of_mem_redCol {a : List ℕ} (ha : a.Pairwise (· < ·))
-    {k : ℕ} (hk : k < (redCol a).length) :
-    ∃ (i : ℕ) (hi : i < a.length),
-      a[i] = (redCol a)[k] ∧
-      i = k + ((a.take i).filter (fun y ↦ decide (y ∈ remCol a))).length := by
-  set p : ℕ → Bool := fun y ↦ decide (y ∉ remCol a)
-  have hmem_red : (redCol a)[k] ∈ redCol a := List.getElem_mem hk
-  have hmem_a : (redCol a)[k] ∈ a := (mem_redCol_iff.mp hmem_red).1
-  obtain ⟨i, hi, hai⟩ := List.getElem_of_mem hmem_a
-  refine ⟨i, hi, hai, ?_⟩
-  have ha_split : a = a.take i ++ a[i] :: a.drop (i + 1) := by
-    have h1 := (List.take_append_drop i a).symm
-    have h2 : a.drop i = a[i] :: a.drop (i + 1) := List.drop_eq_getElem_cons hi
-    rwa [h2] at h1
-  have hred_split :
-      redCol a = (a.take i).filter p ++ (a[i] :: (a.drop (i + 1)).filter p) := by
-    have hp_i : p a[i] = true := by simp [p, hai, (mem_redCol_iff.mp hmem_red).2]
-    rw [redCol_def]
-    conv_lhs => arg 2; rw [ha_split]
-    rw [List.filter_append]
-    change (a.take i).filter p ++ (a[i] :: a.drop (i + 1)).filter p =
-      (a.take i).filter p ++ (a[i] :: (a.drop (i + 1)).filter p)
-    rw [List.filter_cons_of_pos hp_i]
-  have hlen_lt : ((a.take i).filter p).length < (redCol a).length := by
-    rw [hred_split]; simp
-  have hget : (redCol a)[((a.take i).filter p).length]'hlen_lt = a[i] := by
-    have h1 : (redCol a)[((a.take i).filter p).length]'hlen_lt =
-        ((a.take i).filter p ++ (a[i] :: (a.drop (i + 1)).filter p))[
-          ((a.take i).filter p).length]'(by simp [← hred_split, hlen_lt]) := by
-      simp [hred_split]
-    rw [h1, List.getElem_append_right le_rfl]; simp
-  have hnodup_red : (redCol a).Nodup := ha.nodup.sublist (redCol_sublist a)
-  have hk_eq : k = ((a.take i).filter p).length :=
-    (List.Nodup.getElem_inj_iff hnodup_red).mp (hai.symm.trans hget.symm)
-  have hsum := List.length_eq_length_filter_add (l := a.take i) p
-  have hnotp : (a.take i).filter (fun y ↦ !p y) =
-      (a.take i).filter (fun y ↦ decide (y ∈ remCol a)) :=
-    List.filter_congr fun _ _ ↦ by simp [p]
-  have hlen_take : (a.take i).length = i := List.length_take_of_le hi.le
-  rw [← hk_eq, hnotp, hlen_take] at hsum
-  exact hsum
-
-private theorem length_remCol_take_le_filter {a : List ℕ} {i : ℕ} (hi : i ≤ a.length) :
-    (remCol (a.take i)).length ≤ ((a.take i).filter (fun y ↦ decide (y ∈ remCol a))).length := by
-  have hsub2 : ((remCol (a.take i)).filter (fun y ↦ decide (y ∈ remCol a))).Sublist
-      ((a.take i).filter (fun y ↦ decide (y ∈ remCol a))) :=
-    (remCol_sublist (a.take i)).filter _
-  have heq : (remCol (a.take i)).filter (fun y ↦ decide (y ∈ remCol a)) = remCol (a.take i) := by
-    rw [List.filter_eq_self]; intro y hy; simp [(remCol_take_sublist a hi).subset hy]
-  rw [heq] at hsub2; exact hsub2.length_le
+private theorem isSymplecticCol_iff_isSymplecticFinset_map_sub_one {b : List ℕ}
+    (hb : b.Pairwise (· < ·)) (hpos : ∀ x ∈ b, 1 ≤ x) :
+    IsSymplecticCol b ↔ _root_.SymplecticTableau.IsSymplecticFinset (b.map (· - 1)).toFinset := by
+  let s := (b.map (· - 1)).toFinset
+  have hnd : (b.map (· - 1)).Nodup := map_sub_one_nodup hb.nodup hpos
+  have hcard : s.card = b.length := by simp [s, List.toFinset_card_of_nodup hnd]
+  let f : Fin s.card → ℕ := fun k ↦ b[k.val]'(hcard ▸ k.isLt) - 1
+  have hf_mem : ∀ k : Fin s.card, f k ∈ s := fun k ↦ by
+    rw [List.mem_toFinset, List.mem_map]
+    exact ⟨b[k.val]'(hcard ▸ k.isLt), List.getElem_mem _, rfl⟩
+  have hf_mono : StrictMono f := fun i j hij ↦ by
+    dsimp only [f]
+    have hi : i.val < b.length := hcard ▸ i.isLt
+    have hj : j.val < b.length := hcard ▸ j.isLt
+    have hlt := (List.pairwise_iff_getElem.mp hb) i.val j.val hi hj hij
+    have hi1 : 1 ≤ b[i.val] := hpos _ (List.getElem_mem hi)
+    have hj1 : 1 ≤ b[j.val] := hpos _ (List.getElem_mem hj)
+    omega
+  have huniq := Finset.orderEmbOfFin_unique (s := s) (h := rfl) hf_mem hf_mono
+  rw [isSymplecticCol_iff, _root_.SymplecticTableau.isSymplecticFinset_iff]
+  constructor <;> intro h k hk
+  · have hbk : k < b.length := hcard ▸ hk
+    have hval := congrFun huniq ⟨k, hk⟩
+    change b[k]'hbk - 1 = s.orderEmbOfFin rfl ⟨k, hk⟩ at hval
+    have hk_sym := h k hbk
+    rw [← hval]
+    omega
+  · have hsk : k < s.card := hcard.symm ▸ hk
+    have hval := congrFun huniq ⟨k, hsk⟩
+    change b[k]'hk - 1 = s.orderEmbOfFin rfl ⟨k, hsk⟩ at hval
+    have hk_sym := h k hsk
+    rw [← hval] at hk_sym
+    have hk1 : 1 ≤ b[k] := hpos _ (List.getElem_mem hk)
+    omega
 
 /-- The reduction `redCol a` of any strictly increasing positive column `a` satisfies the King
 symplectic column condition. -/
 theorem isSymplecticCol_redCol {a : List ℕ} (ha : a.Pairwise (· < ·)) (hpos : ∀ x ∈ a, 1 ≤ x) :
     IsSymplecticCol (redCol a) := by
-  rw [isSymplecticCol_iff]
-  intro k hk
-  obtain ⟨i, hi, hai, hi_eq⟩ := index_add_rem_count_of_mem_redCol ha hk
-  set m := ((a.take i).filter (fun y ↦ decide (y ∈ remCol a))).length
-  have hm_le : (remCol (a.take i)).length ≤ m := length_remCol_take_le_filter hi.le
-  rw [← hai]
-  by_cases heven : Even a[i]
-  · have hnot_mem : a[i] ∉ remCol (a.take (i + 1)) := by
-      intro hmem
-      have hmem_a : a[i] ∈ remCol a := (remCol_take_sublist a hi).subset hmem
-      have hmem_red : a[i] ∈ redCol a := hai ▸ List.getElem_mem hk
-      exact (mem_redCol_iff.mp hmem_red).2 hmem_a
-    have htake_eq : remCol (a.take (i + 1)) = remCol (a.take i) := by
-      rw [take_succ_eq_append hi] at hnot_mem ⊢
-      exact remCol_append_singleton_of_not_mem hnot_mem
-    have hbound := two_mul_le_add_length_remCol_take_succ_of_even ha hpos hi heven
-    rw [htake_eq] at hbound; omega
-  · have hbound := two_mul_le_add_length_remCol_take_of_odd ha hpos hi heven
-    omega
-
-private theorem remCol_eq_nil_of_isSymplecticCol {a : List ℕ} (ha : IsSymplecticCol a) :
-    remCol a = [] := by
-  induction hn : a.length using Nat.strong_induction_on generalizing a with
-  | ind n ih =>
-    rcases List.eq_nil_or_concat a with rfl | ⟨pref, y, rfl⟩
-    · simp
-    · rcases List.eq_nil_or_concat pref with rfl | ⟨pref₀, x, rfl⟩
-      · simp
-      · rw [List.concat_eq_append] at ha hn ⊢
-        rw [List.concat_eq_append, List.append_assoc, List.singleton_append] at ha hn ⊢
-        have hy_idx : pref₀.length + 1 < (pref₀ ++ [x, y]).length := by simp
-        have hsym := (isSymplecticCol_iff.mp ha) (pref₀.length + 1) hy_idx
-        have hy_get : (pref₀ ++ [x, y])[pref₀.length + 1]'hy_idx = y := by
-          simp [List.getElem_append_right]
-        rw [hy_get] at hsym
-        have hnot_cond : ¬ (Even y ∧ x + 1 = y ∧
-            y < 2 * (pref₀.length + 2) - (remCol pref₀).length - 1) := by
-          rintro ⟨_, _, hlt⟩; omega
-        rw [remCol_append_pair, ite_eq_right_iff.mpr (fun h ↦ absurd h hnot_cond)]
-        have hsub : (pref₀ ++ [x]).Sublist (pref₀ ++ [x, y]) :=
-          List.Sublist.append_left (by simp) pref₀
-        exact ih (pref₀ ++ [x]).length (by simp [← hn]) (ha.sublist hsub) rfl
+  have hpw_red : (redCol a).Pairwise (· < ·) := ha.sublist (redCol_sublist a)
+  have hpos_red : ∀ x ∈ redCol a, 1 ≤ x := fun x hx ↦ hpos x ((redCol_sublist a).subset hx)
+  rw [isSymplecticCol_iff_isSymplecticFinset_map_sub_one hpw_red hpos_red,
+    map_sub_one_toFinset_redCol_eq ha hpos]
+  exact _root_.SymplecticTableau.isSymplecticFinset_redFinset (a.map (· - 1)).toFinset
 
 /-- `redCol a = a` if and only if `a` satisfies the King symplectic column condition. -/
 theorem redCol_eq_self_iff_isSymplecticCol {a : List ℕ} (ha : a.Pairwise (· < ·))
     (hpos : ∀ x ∈ a, 1 ≤ x) : redCol a = a ↔ IsSymplecticCol a := by
-  constructor
-  · intro heq; rw [← heq]; exact isSymplecticCol_redCol ha hpos
-  · intro hsym; rw [redCol_def, remCol_eq_nil_of_isSymplecticCol hsym]; simp
+  rw [isSymplecticCol_iff_isSymplecticFinset_map_sub_one ha hpos,
+    ← _root_.SymplecticTableau.redFinset_eq_self_iff, ← map_sub_one_toFinset_redCol_eq ha hpos]
+  have hpw_red : (redCol a).Pairwise (· < ·) := ha.sublist (redCol_sublist a)
+  have hpos_red : ∀ x ∈ redCol a, 1 ≤ x := fun x hx ↦ hpos x ((redCol_sublist a).subset hx)
+  exact ⟨fun heq ↦ by rw [heq],
+    fun hfin ↦ eq_of_pairwise_lt_of_map_sub_one_toFinset_eq hpw_red ha hpos_red hpos hfin⟩
 
 /-- For a strict bounded column `a` of length `l` in `{1, …, 2n}`,
 `(redCol a).length ≤ min l (2 * n - l)`. -/
@@ -284,33 +454,21 @@ theorem length_redCol_le_min {n l : ℕ} {a : List ℕ} (ha : IsStrictBoundedCol
     (redCol a).length ≤ min l (2 * n - l) := by
   rw [isStrictBoundedColumn_iff] at ha
   rcases ha with ⟨hlen, hpair, hbnd⟩
+  have hpos : ∀ x ∈ a, 1 ≤ x := fun x hx ↦ (hbnd x hx).1
   have hle_l : (redCol a).length ≤ l := by
     simpa [hlen] using (redCol_sublist a).length_le
   refine le_min hle_l ?_
-  rcases Nat.eq_zero_or_pos l with rfl | hl_pos
-  · have ha_nil : a = [] := List.eq_nil_of_length_eq_zero hlen
-    simp [ha_nil]
-  · have hpos : ∀ x ∈ a, 1 ≤ x := fun x hx ↦ (hbnd x hx).1
-    have hi : l - 1 < a.length := by omega
-    have hlast_le : a[l - 1] ≤ 2 * n := (hbnd a[l - 1] (List.getElem_mem hi)).2
-    have hrem_le_l : (remCol a).length ≤ l := by
-      simpa [hlen] using length_remCol_le a
-    have hred_len : (redCol a).length = l - (remCol a).length := by
-      rw [length_redCol hpair.nodup, hlen]
-    have h2l : 2 * l ≤ 2 * n + (remCol a).length := by
-      by_cases heven : Even a[l - 1]
-      · have hbound := two_mul_le_add_length_remCol_take_succ_of_even hpair hpos hi heven
-        have htake_full : a.take (l - 1 + 1) = a := by rw [List.take_of_length_le (by omega)]
-        rw [htake_full, show l - 1 + 1 = l by omega] at hbound; omega
-      · have hbound := two_mul_le_add_length_remCol_take_of_odd hpair hpos hi heven
-        have hlast_lt : a[l - 1] < 2 * n := by
-          rcases eq_or_lt_of_le hlast_le with heq | hlt
-          · exact absurd (heq ▸ even_two_mul n) heven
-          · exact hlt
-        have hsub : (remCol (a.take (l - 1))).length ≤ (remCol a).length :=
-          (remCol_take_sublist a (by omega)).length_le
-        rw [show l - 1 + 1 = l by omega] at hbound; omega
-    omega
+  have hsub : (a.map (· - 1)).toFinset ⊆ Finset.range (2 * n) := by
+    intro z hz
+    rw [List.mem_toFinset, List.mem_map] at hz
+    rcases hz with ⟨x, hx, rfl⟩
+    have hx_bnd := hbnd x hx
+    exact Finset.mem_range.mpr (by omega)
+  have hcard := _root_.SymplecticTableau.card_redFinset_add_card_le_two_mul hsub
+  rw [← length_redCol_eq_card_redFinset hpair hpos,
+    List.toFinset_card_of_nodup (map_sub_one_nodup hpair.nodup hpos),
+    List.length_map, hlen] at hcard
+  omega
 
 /-- For any duplicate-free column `a`, `a.length - (redCol a).length` is even. -/
 theorem even_sub_length_redCol {a : List ℕ} (ha : a.Nodup) :
@@ -318,293 +476,31 @@ theorem even_sub_length_redCol {a : List ℕ} (ha : a.Nodup) :
   rw [length_redCol ha, Nat.sub_sub_self (length_remCol_le a)]
   exact even_length_remCol a
 
-private theorem eq_of_pairwise_lt_of_mem_iff {a b : List ℕ} (ha : a.Pairwise (· < ·))
-    (hb : b.Pairwise (· < ·)) (hmem : ∀ x : ℕ, x ∈ a ↔ x ∈ b) : a = b :=
-  ((List.perm_ext_iff_of_nodup ha.nodup hb.nodup).mpr hmem).eq_of_pairwise
-    (fun _ _ _ _ h1 h2 ↦ absurd h1 (lt_asymm h2)) ha hb
-
-private theorem filter_gt_eq_of_mem_iff {u v : List ℕ} (hu : u.Pairwise (· < ·))
-    (hv : v.Pairwise (· < ·)) {x : ℕ} (hiff : ∀ y : ℕ, x < y → (y ∈ u ↔ y ∈ v)) :
-    u.filter (fun y ↦ decide (x < y)) = v.filter (fun y ↦ decide (x < y)) := by
-  refine eq_of_pairwise_lt_of_mem_iff (hu.sublist List.filter_sublist)
-    (hv.sublist List.filter_sublist) fun y ↦ ?_
-  simp only [List.mem_filter, decide_eq_true_eq]
-  exact ⟨fun ⟨hyu, hxy⟩ ↦ ⟨(hiff y hxy).mp hyu, hxy⟩,
-    fun ⟨hyv, hxy⟩ ↦ ⟨(hiff y hxy).mpr hyv, hxy⟩⟩
-
-private theorem filter_remCol_le_eq_take_pred_append {a : List ℕ} (ha : a.Pairwise (· < ·))
-    {i : ℕ} (hi0 : 0 < i) (hi : i < a.length) (hmem_i : a[i] ∈ remCol a)
-    (hmem_prev : a[i - 1]'(by omega) ∈ remCol a) (hsucc : a[i] = a[i - 1]'(by omega) + 1)
-    (hodd_prev : ¬ Even (a[i - 1]'(by omega))) :
-    (remCol a).filter (fun y ↦ decide (y ≤ a[i])) =
-      remCol (a.take (i - 1)) ++ [a[i - 1]'(by omega), a[i]] := by
-  refine eq_of_pairwise_lt_of_mem_iff ((pairwise_lt_remCol ha).sublist List.filter_sublist) ?_ ?_
-  · have hrem_pair := pairwise_lt_remCol (ha.take : (a.take (i - 1)).Pairwise (· < ·))
-    rw [List.pairwise_append]
-    refine ⟨hrem_pair, by simp [hsucc], fun y hy z hz ↦ ?_⟩
-    have hy_take : y ∈ a.take (i - 1) := (remCol_sublist (a.take (i - 1))).subset hy
-    rw [List.mem_take_iff_getElem] at hy_take
-    rcases hy_take with ⟨j, hj, rfl⟩
-    have hj' : j < i - 1 := lt_of_lt_of_le hj (Nat.min_le_left _ _)
-    have hj_prev := (List.pairwise_iff_getElem.mp ha) j (i - 1) (by omega) (by omega) hj'
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl <;> omega
-  · intro y
-    simp only [List.mem_filter, decide_eq_true_eq, List.mem_append, List.mem_cons,
-      List.not_mem_nil, or_false]
-    constructor
-    · rintro ⟨hy_rem, hy_le⟩
-      rcases lt_or_eq_of_le hy_le with hy_lt | rfl
-      · have hy_le_prev : y ≤ a[i - 1]'(by omega) := by omega
-        rcases lt_or_eq_of_le hy_le_prev with hy_lt_prev | heq_prev
-        · left
-          obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ((remCol_sublist a).subset hy_rem)
-          have hj_lt : j < i - 1 := by
-            by_contra hge
-            have hcmp : a[i - 1]'(by omega) ≤ a[j] := by
-              rcases eq_or_lt_of_le (show i - 1 ≤ j by omega) with heq | hlt
-              · simp [heq]
-              · exact ((List.pairwise_iff_getElem.mp ha) (i - 1) j (by omega) hj hlt).le
-            omega
-          have hm2 : a[j] ∈ remCol (a.take (j + 2)) :=
-            (mem_remCol_iff_mem_remCol_take_add_two ha hj).mp hy_rem
-          rcases lt_or_eq_of_le (show j + 2 ≤ i by omega) with hlt_i | heq_i
-          · have hsub := remCol_take_sublist (a.take (i - 1)) (k := j + 2) (by
-              rw [List.length_take_of_le (by omega)]; omega)
-            rw [List.take_take, Nat.min_eq_left (by omega)] at hsub
-            exact hsub.subset hm2
-          · have htake_i : a.take (j + 2) = a.take (i - 1) ++ [a[i - 1]'(by omega)] := by
-              rw [heq_i, ← take_succ_eq_append (by omega), show i - 1 + 1 = i by omega]
-            rw [htake_i, remCol_append_singleton_eq_of_odd hodd_prev] at hm2
-            exact hm2
-        · right; left; exact heq_prev
-      · right; right; rfl
-    · rintro (hy_take | rfl | rfl)
-      · refine ⟨(remCol_take_sublist a (by omega)).subset hy_take, ?_⟩
-        have hy_mem : y ∈ a.take (i - 1) := (remCol_sublist (a.take (i - 1))).subset hy_take
-        rw [List.mem_take_iff_getElem] at hy_mem
-        rcases hy_mem with ⟨j, hj, rfl⟩
-        exact ((List.pairwise_iff_getElem.mp ha) j i (by omega) hi (by omega)).le
-      · exact ⟨hmem_prev, by omega⟩
-      · exact ⟨hmem_i, le_rfl⟩
-
-private theorem getElem_le_of_filter_gt_eq {a a' : List ℕ} (ha : a.Pairwise (· < ·))
-    (ha' : a'.Pairwise (· < ·)) (hlen : a.length = a'.length) {i x : ℕ}
-    (hi : i < a.length) (hai : a[i] = x)
-    (hgt_eq : a.filter (fun y ↦ decide (x < y)) = a'.filter (fun y ↦ decide (x < y))) :
-    a'[i]'(hlen ▸ hi) ≤ x := by
-  have hi' : i < a'.length := hlen ▸ hi
-  have hfilt_a : a.filter (fun y ↦ decide (x < y)) = a.drop (i + 1) := by
-    conv_lhs => rw [← List.take_append_drop (i + 1) a]
-    rw [List.filter_append]
-    have h1 : (a.take (i + 1)).filter (fun y ↦ decide (x < y)) = [] := by
-      rw [List.filter_eq_nil_iff]; intro y hy
-      rw [List.mem_take_iff_getElem] at hy
-      rcases hy with ⟨j, hj, rfl⟩
-      have hj_le : j ≤ i := by have := lt_of_lt_of_le hj (Nat.min_le_left _ _); omega
-      have hle : a[j] ≤ x := by
-        rcases eq_or_lt_of_le hj_le with rfl | hlt
-        · exact hai.le
-        · exact hai ▸ ((List.pairwise_iff_getElem.mp ha) j i (by omega) hi hlt).le
-      simp [not_lt.mpr hle]
-    have h2 : (a.drop (i + 1)).filter (fun y ↦ decide (x < y)) = a.drop (i + 1) := by
-      rw [List.filter_eq_self]; intro y hy
-      rw [List.mem_iff_getElem] at hy
-      rcases hy with ⟨j, hj, rfl⟩
-      have hlt_idx : i + 1 + j < a.length := by rw [List.length_drop] at hj; omega
-      rw [List.getElem_drop]
-      have hlt : x < a[i + 1 + j] :=
-        hai ▸ (List.pairwise_iff_getElem.mp ha) i (i + 1 + j) hi hlt_idx (by omega)
-      simp [hlt]
-    simp [h1, h2]
-  by_contra hgt
-  have hlt_x : x < a'[i] := by omega
-  have hdrop_sub : (a'.drop i).Sublist (a'.filter (fun y ↦ decide (x < y))) := by
-    have hsub := (List.drop_sublist i a').filter (fun y ↦ decide (x < y))
-    have heq : (a'.drop i).filter (fun y ↦ decide (x < y)) = a'.drop i := by
-      rw [List.filter_eq_self]; intro y hy
-      rw [List.mem_iff_getElem] at hy
-      rcases hy with ⟨j, hj, rfl⟩
-      have hlt_idx : i + j < a'.length := by rw [List.length_drop] at hj; omega
-      rw [List.getElem_drop]
-      have hle : a'[i] ≤ a'[i + j] := by
-        rcases Nat.eq_zero_or_pos j with rfl | hj0
-        · exact le_rfl
-        · exact ((List.pairwise_iff_getElem.mp ha') i (i + j) hi' hlt_idx (by omega)).le
-      simp [lt_of_lt_of_le hlt_x hle]
-    rwa [heq] at hsub
-  have hlen_le := hdrop_sub.length_le
-  rw [← hgt_eq, hfilt_a, List.length_drop, List.length_drop, ← hlen] at hlen_le
-  omega
-
-private theorem mem_iff_mem_redCol_or_remCol (b : List ℕ) (z : ℕ) :
-    z ∈ b ↔ z ∈ redCol b ∨ z ∈ remCol b := by
-  constructor
-  · intro hzb
-    by_cases hzr : z ∈ remCol b
-    · exact Or.inr hzr
-    · exact Or.inl (mem_redCol_iff.mpr ⟨hzb, hzr⟩)
-  · rintro (hzred | hzrem)
-    · exact (redCol_sublist b).subset hzred
-    · exact (remCol_sublist b).subset hzrem
-
-private theorem eq_of_redCol_eq_aux {a a' : List ℕ} (ha : a.Pairwise (· < ·))
-    (ha' : a'.Pairwise (· < ·)) (hpos : ∀ x ∈ a, 1 ≤ x) (hpos' : ∀ x ∈ a', 1 ≤ x)
-    (hlen : a.length = a'.length) (hred : redCol a = redCol a') {x : ℕ}
-    (hx_in : x ∈ remCol a) (hx_not : x ∉ remCol a')
-    (hmax : ∀ y : ℕ, x < y → (y ∈ remCol a ↔ y ∈ remCol a')) : False := by
-  -- Step 1: Show `x` is even, `x - 1 ∈ remCol a`, and neither `x` nor `x - 1` lies in `a'`.
-  have hx_even : Even x := by
-    by_contra hx_odd
-    have hx1_in : x + 1 ∈ remCol a := by
-      rwa [← Nat.paritySwap_apply_odd hx_odd, ← mem_remCol_iff_paritySwap_mem]
-    have hx1_not : x + 1 ∉ remCol a' := by
-      rwa [← Nat.paritySwap_apply_odd hx_odd, ← mem_remCol_iff_paritySwap_mem]
-    exact hx1_not ((hmax (x + 1) (Nat.lt_succ_self x)).mp hx1_in)
-  have hy_mem_iff : ∀ y : ℕ, x < y → (y ∈ a ↔ y ∈ a') := by
-    intro y hy
-    rw [mem_iff_mem_redCol_or_remCol a y, mem_iff_mem_redCol_or_remCol a' y, hred, hmax y hy]
-  obtain ⟨i, hi, hai⟩ := List.getElem_of_mem ((remCol_sublist a).subset hx_in)
-  have hi' : i < a'.length := hlen ▸ hi
-  have hgt_eq : a.filter (fun y ↦ decide (x < y)) = a'.filter (fun y ↦ decide (x < y)) :=
-    filter_gt_eq_of_mem_iff ha ha' hy_mem_iff
-  have ha'_le : a'[i] ≤ x := getElem_le_of_filter_gt_eq ha ha' hlen hi hai hgt_eq
-  have hx_not_a' : x ∉ a' := fun hm ↦ by
-    by_cases hxr : x ∈ remCol a'
-    · exact hx_not hxr
-    · exact (mem_redCol_iff.mp (hred ▸ mem_redCol_iff.mpr ⟨hm, hxr⟩)).2 hx_in
-  have hx_pos : 1 ≤ x := hpos x ((remCol_sublist a).subset hx_in)
-  have hxm1_in : x - 1 ∈ remCol a := by
-    rwa [← Nat.paritySwap_apply_even hx_even, ← mem_remCol_iff_paritySwap_mem]
-  have hxm1_not_a' : x - 1 ∉ a' := fun hm ↦ by
-    by_cases hxr : x - 1 ∈ remCol a'
-    · exact hx_not (by
-        rwa [← Nat.paritySwap_apply_even hx_even, ← mem_remCol_iff_paritySwap_mem] at hxr)
-    · exact (mem_redCol_iff.mp (hred ▸ mem_redCol_iff.mpr ⟨hm, hxr⟩)).2 hxm1_in
-  have ha'_le2 : a'[i] + 2 ≤ x := by
-    have hne1 : a'[i] ≠ x := fun h ↦ hx_not_a' (h ▸ List.getElem_mem hi')
-    have hne2 : a'[i] ≠ x - 1 := fun h ↦ hxm1_not_a' (h ▸ List.getElem_mem hi')
-    omega
-  -- Step 2: Derive the upper bound `x + (remCol a).length ≤ 2 * (i + 1) + sR` from `a`.
-  have hmem_a : a[i] ∈ remCol a := hai.symm ▸ hx_in
-  have heven_ai : Even a[i] := hai.symm ▸ hx_even
-  rcases (getElem_mem_remCol_iff ha hi).mp hmem_a with ⟨hodd, _⟩ | ⟨_, hi0, hsucc, hlt_a⟩
-  · exact absurd heven_ai hodd
-  · set sR := ((remCol a).filter (fun y ↦ decide (x < y))).length
-    have hsR_eq : ((remCol a').filter (fun y ↦ decide (x < y))).length = sR := by
-      rw [← filter_gt_eq_of_mem_iff (pairwise_lt_remCol ha) (pairwise_lt_remCol ha') hmax]
-    have hodd_prev : ¬ Even (a[i - 1]'(by omega)) := by
-      have h1 : Even (a[i - 1]'(by omega) + 1) := hsucc ▸ heven_ai
-      rwa [Nat.even_add_one] at h1
-    have hmem_prev : a[i - 1]'(by omega) ∈ remCol a := by
-      rw [← hai, hsucc] at hxm1_in
-      simpa using hxm1_in
-    have hfilt_le := filter_remCol_le_eq_take_pred_append ha hi0 hi hmem_a hmem_prev hsucc hodd_prev
-    have hsum_a := List.length_eq_length_filter_add (l := remCol a) (fun y ↦ decide (y ≤ a[i]))
-    rw [filter_not_le_eq_filter_lt, hfilt_le, hai, List.length_append] at hsum_a
-    simp only [List.length_cons, List.length_nil] at hsum_a
-    have hlen_rem_eq : (remCol a').length = (remCol a).length := by
-      have h1 := length_redCol ha.nodup
-      have h2 := length_redCol ha'.nodup
-      have hle1 := length_remCol_le a
-      have hle2 := length_remCol_le a'
-      rw [hred] at h1
-      omega
-    have hlen_ra_le : (remCol (a.take (i - 1))).length ≤ i - 1 := by
-      have hle := length_remCol_le (a.take (i - 1))
-      rwa [List.length_take_of_le (by omega)] at hle
-    have ha_upper : x + (remCol a).length ≤ 2 * (i + 1) + sR := by
-      rw [← hai]
-      omega
-    -- Step 3: Relate prefix removal lengths of `a'` to `(remCol a').length - sR`.
-    have hsub_a'_le : ∀ k : ℕ, k ≤ i + 1 →
-        (remCol (a'.take k)).length + sR ≤ (remCol a').length := by
-      intro k hk
-      have hfilt_sub : ((remCol (a'.take k)).filter (fun y ↦ decide (y ≤ x))).Sublist
-          ((remCol a').filter (fun y ↦ decide (y ≤ x))) :=
-        (remCol_take_sublist a' (by omega)).filter _
-      have heq_self : (remCol (a'.take k)).filter (fun y ↦ decide (y ≤ x)) =
-          remCol (a'.take k) := by
-        rw [List.filter_eq_self]
-        intro y hy
-        have hy_take : y ∈ a'.take k := (remCol_sublist (a'.take k)).subset hy
-        rw [List.mem_take_iff_getElem] at hy_take
-        rcases hy_take with ⟨j, hj, rfl⟩
-        have hj_le : j ≤ i := by
-          have hj_lt := lt_of_lt_of_le hj (Nat.min_le_left _ _)
-          omega
-        have hle_i : a'[j] ≤ a'[i] := by
-          rcases eq_or_lt_of_le hj_le with rfl | hlt
-          · exact le_rfl
-          · exact ((List.pairwise_iff_getElem.mp ha') j i (by omega) hi' hlt).le
-        simp [le_trans hle_i ha'_le]
-      rw [heq_self] at hfilt_sub
-      have hsum_a' := List.length_eq_length_filter_add (l := remCol a') (fun y ↦ decide (y ≤ x))
-      rw [filter_not_le_eq_filter_lt, hsR_eq] at hsum_a'
-      have hlen_f := hfilt_sub.length_le
-      omega
-    -- Step 4: Derive the contradicting lower bound from `a'` at index `i`.
-    by_cases heven' : Even a'[i]
-    · have hbound := two_mul_le_add_length_remCol_take_succ_of_even ha' hpos' hi' heven'
-      have hle_k := hsub_a'_le (i + 1) le_rfl
-      omega
-    · have hbound := two_mul_le_add_length_remCol_take_of_odd ha' hpos' hi' heven'
-      have hle_k := hsub_a'_le i (Nat.le_succ i)
-      have ha'_le3 : a'[i] + 3 ≤ x := by
-        rcases hx_even with ⟨k, hk⟩
-        rcases Nat.even_or_odd a'[i] with h | ⟨m, hm⟩
-        · exact absurd h heven'
-        · omega
-      omega
-
 /-- **Injectivity of `redCol`** on strict bounded columns of equal length `l` in `{1, …, 2n}`. -/
 theorem redCol_injOn {n l : ℕ} {a a' : List ℕ} (ha : IsStrictBoundedColumn n l a)
     (ha' : IsStrictBoundedColumn n l a') (hred : redCol a = redCol a') : a = a' := by
-  classical
   rw [isStrictBoundedColumn_iff] at ha ha'
   rcases ha with ⟨hlen, hpair, hbnd⟩
   rcases ha' with ⟨hlen', hpair', hbnd'⟩
   have hpos : ∀ x ∈ a, 1 ≤ x := fun x hx ↦ (hbnd x hx).1
   have hpos' : ∀ x ∈ a', 1 ≤ x := fun x hx ↦ (hbnd' x hx).1
-  by_contra hne
-  let S : Finset ℕ :=
-    ((remCol a).toFinset \ (remCol a').toFinset) ∪
-      ((remCol a').toFinset \ (remCol a).toFinset)
-  have hS : S.Nonempty := by
-    by_contra hS_empty
-    rw [Finset.not_nonempty_iff_eq_empty] at hS_empty
-    have hrem_iff : ∀ x : ℕ, x ∈ remCol a ↔ x ∈ remCol a' := by
-      intro x
-      have hx_not : x ∉ S := by simp [hS_empty]
-      simp only [S, Finset.mem_union, Finset.mem_sdiff, List.mem_toFinset, not_or, not_and,
-        not_not] at hx_not
-      exact ⟨fun hx ↦ hx_not.1 hx, fun hx ↦ hx_not.2 hx⟩
-    have ha_iff : ∀ x : ℕ, x ∈ a ↔ x ∈ a' := by
-      intro x
-      rw [mem_iff_mem_redCol_or_remCol a x, mem_iff_mem_redCol_or_remCol a' x, hred, hrem_iff x]
-    exact hne (eq_of_pairwise_lt_of_mem_iff hpair hpair' ha_iff)
-  set x := S.max' hS
-  have hx_mem : x ∈ S := Finset.max'_mem S hS
-  have hmax : ∀ y : ℕ, x < y → (y ∈ remCol a ↔ y ∈ remCol a') := by
-    intro y hy
-    have hy_not : y ∉ S := fun hyS ↦ (not_le_of_gt hy) (Finset.le_max' S y hyS)
-    simp only [S, Finset.mem_union, Finset.mem_sdiff, List.mem_toFinset, not_or, not_and,
-      not_not] at hy_not
-    exact ⟨fun hya ↦ hy_not.1 hya, fun hya' ↦ hy_not.2 hya'⟩
-  simp only [S, Finset.mem_union, Finset.mem_sdiff, List.mem_toFinset] at hx_mem
-  rcases hx_mem with ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
-  · exact eq_of_redCol_eq_aux hpair hpair' hpos hpos' (hlen.trans hlen'.symm) hred hx1 hx2 hmax
-  · exact eq_of_redCol_eq_aux hpair' hpair hpos' hpos (hlen'.trans hlen.symm) hred.symm hx1 hx2
-      (fun y hy ↦ (hmax y hy).symm)
+  have hcard : (a.map (· - 1)).toFinset.card = (a'.map (· - 1)).toFinset.card := by
+    rw [List.toFinset_card_of_nodup (map_sub_one_nodup hpair.nodup hpos),
+      List.toFinset_card_of_nodup (map_sub_one_nodup hpair'.nodup hpos'),
+      List.length_map, List.length_map, hlen, hlen']
+  have hred_fin : _root_.SymplecticTableau.redFinset (a.map (· - 1)).toFinset =
+      _root_.SymplecticTableau.redFinset (a'.map (· - 1)).toFinset := by
+    rw [← map_sub_one_toFinset_redCol_eq hpair hpos,
+      ← map_sub_one_toFinset_redCol_eq hpair' hpos', hred]
+  exact eq_of_pairwise_lt_of_map_sub_one_toFinset_eq hpair hpair' hpos hpos'
+    (_root_.SymplecticTableau.redFinset_eq_of_card_eq hcard hred_fin)
 
 /-! ### 4. Concrete witnesses for `Young.redCol` -/
 
-/-- Non-symplectic column `[1, 2]` reduces completely to `[]`. -/
-theorem redCol_witness_one_two : redCol [1, 2] = [] := by
+private theorem redCol_witness_one_two : redCol [1, 2] = [] := by
   simp [redCol_def, remCol_def, remColRev_cons_cons]
 
-/-- Partial reduction witness: `redCol [1, 3, 4] = [1]` removes `[3, 4]` and leaves `[1]`. -/
-theorem redCol_witness_partial : redCol [1, 3, 4] = [1] := by
+private theorem redCol_witness_partial : redCol [1, 3, 4] = [1] := by
   simp [redCol_def, remCol_def, remColRev_cons_cons, Nat.even_iff]
 
 end Young
@@ -615,36 +511,75 @@ namespace TauCeti.BoundedSSYT
 
 open Young
 
+private theorem toColFinset_eq_map_sub_one_colList {n l : ℕ}
+    (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
+    _root_.SymplecticTableau.toColFinset T = (T.colList.map (· - 1)).toFinset := by
+  ext z
+  simp only [_root_.SymplecticTableau.mem_toColFinset, List.mem_toFinset, List.mem_map,
+    colList_def, List.mem_ofFn]
+  constructor
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨T.val i 0 + 1, ⟨⟨i, hi⟩, rfl⟩, Nat.add_sub_cancel _ 1⟩
+  · rintro ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩
+    exact ⟨i, hi, Nat.add_sub_cancel _ 1⟩
+
+private theorem redColLen_eq_sub_rem_length {n l : ℕ}
+    (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
+    _root_.SymplecticTableau.redColLen T = l - T.rem.length := by
+  rw [_root_.SymplecticTableau.redColLen, _root_.SymplecticTableau.card_redFinset,
+    _root_.SymplecticTableau.card_toColFinset, rem_def,
+    length_remCol_eq_card_remFinset T.pairwise_lt_colList
+      fun x hx ↦ (T.mem_colList_bounds x hx).1,
+    toColFinset_eq_map_sub_one_colList]
+
+private theorem colList_cast {n t₁ t₂ : ℕ} (ht : t₁ = t₂)
+    (G : SymplecticTableau n (YoungDiagram.vertical t₁)) :
+    (ht ▸ G).val.colList = G.val.colList := by
+  subst ht
+  rfl
+
+private theorem isKingSymplectic_of_isSymplectic {n : ℕ} {μ : YoungDiagram}
+    {T : BoundedSSYT (2 * n) μ} (h : _root_.SymplecticTableau.IsSymplectic T) :
+    T.IsKingSymplectic :=
+  (_root_.SymplecticTableau.isSymplectic_iff).mp h
+
 /-- Watanabe's reduced symplectic tableau `T.red` of shape
 `YoungDiagram.vertical (l - T.rem.length)` associated with
 `T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)`. -/
-@[expose] def red {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
+def red {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
     SymplecticTableau n (YoungDiagram.vertical (l - T.rem.length)) :=
-  have hcol := T.isStrictBoundedColumn_colList
-  have hlen : (redCol T.colList).length = l - T.rem.length := by
-    rw [length_redCol T.pairwise_lt_colList.nodup, T.length_colList, rem_def]
-  have hcol_red : IsStrictBoundedColumn n (l - T.rem.length) (redCol T.colList) := by
-    simpa [hlen] using isStrictBoundedColumn_redCol hcol
-  have hsym_red : IsSymplecticCol (redCol T.colList) :=
-    isSymplecticCol_redCol T.pairwise_lt_colList fun x hx ↦ (T.mem_colList_bounds x hx).1
-  (SymplecticTableau.colEquiv n (l - T.rem.length)).symm ⟨redCol T.colList, hcol_red, hsym_red⟩
+  redColLen_eq_sub_rem_length T ▸
+    ⟨_root_.SymplecticTableau.redCol T,
+      isKingSymplectic_of_isSymplectic (_root_.SymplecticTableau.isSymplectic_redCol T)⟩
 
 /-- The 1-based column entries of `T.red` equal `redCol T.colList`. -/
 @[simp]
 theorem colList_red {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
-    T.red.1.colList = redCol T.colList := by
-  simp [red]
+    T.red.val.colList = redCol T.colList := by
+  rw [red, colList_cast]
+  let hT := _root_.SymplecticTableau.redCol T
+  have hpw_1 : hT.colList.Pairwise (· < ·) := hT.pairwise_lt_colList
+  have hpos_1 : ∀ x ∈ hT.colList, 1 ≤ x := fun x hx ↦ (hT.mem_colList_bounds x hx).1
+  have hpw_2 : (redCol T.colList).Pairwise (· < ·) :=
+    T.pairwise_lt_colList.sublist (redCol_sublist T.colList)
+  have hpos_2 : ∀ x ∈ redCol T.colList, 1 ≤ x := fun x hx ↦
+    (T.mem_colList_bounds x ((redCol_sublist T.colList).subset hx)).1
+  refine eq_of_pairwise_lt_of_map_sub_one_toFinset_eq hpw_1 hpw_2 hpos_1 hpos_2 ?_
+  rw [← toColFinset_eq_map_sub_one_colList hT, _root_.SymplecticTableau.toColFinset_redCol,
+    map_sub_one_toFinset_redCol_eq T.pairwise_lt_colList
+      fun x hx ↦ (T.mem_colList_bounds x hx).1,
+    toColFinset_eq_map_sub_one_colList T]
 
 /-- `T.red.1.colList = T.colList` if and only if `T` is symplectic. -/
 theorem red_colList_eq_iff {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
-    T.red.1.colList = T.colList ↔ T.IsKingSymplectic := by
+    T.red.val.colList = T.colList ↔ T.IsKingSymplectic := by
   rw [colList_red, redCol_eq_self_iff_isSymplecticCol T.pairwise_lt_colList
       fun x hx ↦ (T.mem_colList_bounds x hx).1,
     ← isKingSymplectic_iff_isSymplecticCol]
 
 /-- `T.red.1.colList = []` if and only if `l` is even and `T.colList = List.range' 1 l`. -/
 theorem red_colList_eq_nil_iff {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
-    T.red.1.colList = [] ↔ Even l ∧ T.colList = List.range' 1 l := by
+    T.red.val.colList = [] ↔ Even l ∧ T.colList = List.range' 1 l := by
   rw [colList_red, redCol_eq_nil_iff T.pairwise_lt_colList
       fun x hx ↦ (T.mem_colList_bounds x hx).1,
     T.length_colList]
@@ -654,7 +589,7 @@ into the disjoint union of `SymplecticTableau n (YoungDiagram.vertical t)` over
 `t ≤ min l (2 * n - l)` with `Even (l - t)`. -/
 @[expose] def redSigma {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
     Σ t : {t : ℕ // t ≤ min l (2 * n - l) ∧ Even (l - t)},
-      SymplecticTableau n (YoungDiagram.vertical t.1) :=
+      SymplecticTableau n (YoungDiagram.vertical t.val) :=
   have hlen : (redCol T.colList).length = l - T.rem.length := by
     rw [length_redCol T.pairwise_lt_colList.nodup, T.length_colList, rem_def]
   have hmin : l - T.rem.length ≤ min l (2 * n - l) := by
@@ -668,7 +603,7 @@ into the disjoint union of `SymplecticTableau n (YoungDiagram.vertical t)` over
 /-- The target column height of `T.redSigma` is `l - T.rem.length`. -/
 @[simp]
 theorem redSigma_fst_val {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
-    T.redSigma.1.1 = l - T.rem.length := rfl
+    T.redSigma.1.val = l - T.rem.length := rfl
 
 /-- The symplectic tableau component of `T.redSigma` is `T.red`. -/
 @[simp]
@@ -677,7 +612,7 @@ theorem redSigma_snd {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical
 
 /-- The 1-based column entries of `T.redSigma.2` equal `redCol T.colList`. -/
 theorem colList_redSigma_snd {n l : ℕ} (T : BoundedSSYT (2 * n) (YoungDiagram.vertical l)) :
-    T.redSigma.2.1.colList = redCol T.colList :=
+    T.redSigma.2.val.colList = redCol T.colList :=
   colList_red T
 
 end TauCeti.BoundedSSYT
@@ -690,9 +625,9 @@ open TauCeti
 theorem redSigma_injective {n l : ℕ} :
     Function.Injective (BoundedSSYT.redSigma (n := n) (l := l)) := by
   intro T T' h
-  have hcol : T.redSigma.2.1.colList = T'.redSigma.2.1.colList :=
+  have hcol : T.redSigma.2.val.colList = T'.redSigma.2.val.colList :=
     congrArg (fun p : Σ t : {t : ℕ // t ≤ min l (2 * n - l) ∧ Even (l - t)},
-      SymplecticTableau n (YoungDiagram.vertical t.1) ↦ p.2.1.colList) h
+      SymplecticTableau n (YoungDiagram.vertical t.val) ↦ p.2.val.colList) h
   rw [BoundedSSYT.colList_redSigma_snd, BoundedSSYT.colList_redSigma_snd] at hcol
   have heq_entries : T.colList = T'.colList :=
     redCol_injOn T.isStrictBoundedColumn_colList T'.isStrictBoundedColumn_colList hcol
@@ -701,7 +636,7 @@ theorem redSigma_injective {n l : ℕ} :
 /-- On the non-symplectic tableau `(1, 2)` in `BoundedSSYT 4 (vertical 2)`, reduction yields the
 empty symplectic column. -/
 theorem colList_red_ofColList_one_two :
-    (ofColList (n := 2) (l := 2) (a := [1, 2]) (by decide)).red.1.colList = [] := by
+    (ofColList (n := 2) (l := 2) (a := [1, 2]) (by decide)).red.val.colList = [] := by
   rw [BoundedSSYT.colList_red, colList_ofColList]
   exact redCol_witness_one_two
 
@@ -713,8 +648,8 @@ open TauCeti
 
 /-- On the symplectic witness `(1, 3)` in `SymplecticTableau 2 (vertical 2)`, reduction fixes its
 column entries. -/
-theorem colList_red_witnessOneThree : witnessOneThree.1.red.1.colList = [1, 3] := by
-  rw [(BoundedSSYT.red_colList_eq_iff witnessOneThree.1).mpr witnessOneThree.2]
+theorem colList_red_witnessOneThree : witnessOneThree.val.red.val.colList = [1, 3] := by
+  rw [(BoundedSSYT.red_colList_eq_iff witnessOneThree.val).mpr witnessOneThree.property]
   simp
 
 end Young.SymplecticTableau

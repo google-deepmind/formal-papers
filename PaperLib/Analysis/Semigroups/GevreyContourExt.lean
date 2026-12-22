@@ -37,6 +37,13 @@ $e^{ts}/s$ and $e^{ts}/s^2$.
 * `Semigroups.GevreyContour.contourIntegrable_cexp_div_pow`
 * `Semigroups.GevreyContour.contourGamma_cexp_div_id`
 * `Semigroups.GevreyContour.contourGamma_cexp_div_sq`
+
+## References
+
+* Fredy M. Sobrado Suárez, Lesly D. Barbosa Sobrado, Gabriel L. Lacerda de Araujo, Filomena B.
+  Rodrigues Mendes, *Stability and Regularity for Double Wall Carbon Nanotubes Modeled as
+  Timoshenko Beams with Thermoelastic Effects and Intermediate Damping*, arXiv:2309.04906 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

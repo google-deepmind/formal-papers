@@ -18,6 +18,12 @@ properties of complex roots of unity:
    adjacent on the unit circle if one equals the other multiplied by $\exp(2\pi i / q)$. For any
    primitive $(2m)$-th root of unity $\omega \in \mathbb{C}$ ($m > 0$), if $\omega^j$ and
    $\omega^{j'}$ are adjacent $(2m)$-th roots of unity, then $j$ and $j'$ have opposite parity.
+
+## References
+
+* Jennifer Brooks, Mary Jenkins, Samuel Liechty, Kaden Parker, Katherine Perez, et al., *Using
+  Real-Variable Techniques to Study Zeros of Complex-Valued Harmonic Functions*,
+  arXiv:2506.14966 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ private lemma card_range_exp_pow_re_pos {q : ℕ} (hq : 0 < q) :
     ext j
     simp only [Finset.mem_filter, Finset.mem_range]
     refine and_congr_right fun hj ↦ ?_
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp :
         (j : ℂ) * (2 * Real.pi * Complex.I / (q : ℂ)) =
           ((2 * Real.pi * (j : ℝ) / (q : ℝ) : ℝ) : ℂ) * Complex.I := by
@@ -386,13 +392,13 @@ theorem even_iff_odd_of_areAdjacentRootsOfUnity_of_isPrimitiveRoot {m : ℕ} {ω
   let θ₁ : ℝ := (k : ℝ) * (j : ℝ) * Real.pi / (m : ℝ)
   let θ₂ : ℝ := (k : ℝ) * (j' : ℝ) * Real.pi / (m : ℝ)
   have hpow₁ : ω ^ j = Complex.exp (Complex.I * (θ₁ : ℂ)) := by
-    rw [hω_exp, ← Complex.exp_nat_mul]
+    rw [hω_exp, ← exp_natCast_mul]
     congr 1
     dsimp [θ₁]
     push_cast
     ring
   have hpow₂ : ω ^ j' = Complex.exp (Complex.I * (θ₂ : ℂ)) := by
-    rw [hω_exp, ← Complex.exp_nat_mul]
+    rw [hω_exp, ← exp_natCast_mul]
     congr 1
     dsimp [θ₂]
     push_cast

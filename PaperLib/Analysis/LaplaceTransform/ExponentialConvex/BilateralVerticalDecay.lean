@@ -6,7 +6,8 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Complex.LaplaceTransform
+import TauCeti.Analysis.LaplaceTransform.Truncated
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
 # Strip Holomorphicity and Vertical-Line Decay for Bilateral Laplace Transforms
@@ -23,6 +24,11 @@ Transform*, Chapter II, Section 13).
   a < \mathrm{Re}\,s < b\}$ from `HasBilateralLaplaceOnStrip μ a b F`.
 - `BilateralLaplace.tendsto_div_im_uniform_of_hasBilateralLaplaceOnStrip`: uniform vanishing of
   $F(x + i y) / y$ on compact subintervals $[x_1, x_2] \subset (a, b)$ as $|y| \to \infty$.
+
+## References
+
+* João Fontinha, Jorge Buescu, Jaouen Ramalho, *Laplace measure transitions and ghosts for
+  meromorphic functions*, arXiv:2604.04162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,25 +328,28 @@ private lemma tendsto_integral_Ici_cexp_uniform_Icc {φ : ℝ → ℂ} {M : ℝ}
     fun u hu ↦ mem_iUnion.2 ⟨⟨u, hu⟩, Metric.mem_ball_self hr⟩
   have hs_ne : s.Nonempty := by
     obtain ⟨u₀, hu₀s, _⟩ := mem_iUnion₂.1 (hs ⟨hδR, le_rfl⟩); exact ⟨u₀, hu₀s⟩
-  refine ⟨max 1 (s.sup' hs_ne fun u₀ ↦ Y₀ u₀.1 u₀.2),
+  refine ⟨max 1 (s.sup' hs_ne fun u₀ ↦ Y₀ u₀.val u₀.property),
     lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun u hu y hy ↦ ?_⟩
   rw [hf_fourier u y]
   obtain ⟨u₀, hu₀s, hu_ball⟩ := mem_iUnion₂.1 (hs hu)
-  have h1 := hY₀ u₀.1 u₀.2 y
-    (((Finset.le_sup' (fun v : Icc δ R ↦ Y₀ v.1 v.2) hu₀s).trans (le_max_right 1 _)).trans_lt hy)
-  have h2 : ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.1) (y / (2 * Real.pi))‖ < η / 2 := by
-    calc ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.1) (y / (2 * Real.pi))‖
-        ≤ (M * (4 / δ ^ 2)) * |u - u₀.1| := hL1_lip u hu u₀.1 u₀.2 (y / (2 * Real.pi))
+  have h1 := hY₀ u₀.val u₀.property y
+    (((Finset.le_sup' (fun v : Icc δ R ↦ Y₀ v.val v.property) hu₀s).trans
+      (le_max_right 1 _)).trans_lt hy)
+  have h2 : ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.val) (y / (2 * Real.pi))‖ < η / 2 := by
+    calc ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.val) (y / (2 * Real.pi))‖
+        ≤ (M * (4 / δ ^ 2)) * |u - u₀.val| :=
+          hL1_lip u hu u₀.val u₀.property (y / (2 * Real.pi))
       _ < C * r := by
-          have hdist : |u - u₀.1| < r := by simpa [Real.dist_eq] using Metric.mem_ball.1 hu_ball
+          have hdist : |u - u₀.val| < r := by
+            simpa [Real.dist_eq] using Metric.mem_ball.1 hu_ball
           have hMC : M * (4 / δ ^ 2) < C := by simp [C]
-          nlinarith [hdist, hMC, abs_nonneg (u - u₀.1)]
+          nlinarith [hdist, hMC, abs_nonneg (u - u₀.val)]
       _ = η / 2 := by simp only [r]; field_simp [hC.ne']
   calc ‖𝓕 (f u) (y / (2 * Real.pi))‖
-      = ‖(𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.1) (y / (2 * Real.pi))) +
-          𝓕 (f u₀.1) (y / (2 * Real.pi))‖ := by ring_nf
-    _ ≤ ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.1) (y / (2 * Real.pi))‖ +
-          ‖𝓕 (f u₀.1) (y / (2 * Real.pi))‖ := norm_add_le _ _
+      = ‖(𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.val) (y / (2 * Real.pi))) +
+          𝓕 (f u₀.val) (y / (2 * Real.pi))‖ := by ring_nf
+    _ ≤ ‖𝓕 (f u) (y / (2 * Real.pi)) - 𝓕 (f u₀.val) (y / (2 * Real.pi))‖ +
+          ‖𝓕 (f u₀.val) (y / (2 * Real.pi))‖ := norm_add_le _ _
     _ < η := by linarith
 
 private lemma norm_sub_add_mul_I_div_le {x c y : ℝ} (hy0 : 0 < |y|) (hxy : |x - c| ≤ |y|) :

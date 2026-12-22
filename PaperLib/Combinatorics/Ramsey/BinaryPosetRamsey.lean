@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Combinatorics.Ramsey.PosetRamsey
 
+import Mathlib.Tactic.DeriveFintype
+
 /-!
 # Canonical Co-Fan Posets and Binary Off-Diagonal Induced Poset Ramsey Numbers
 
@@ -28,6 +30,11 @@ off-diagonal induced poset Ramsey numbers in Boolean lattices under standard Lea
   `Order.posetRamsey2_self`, `Order.exists_isPosetRamsey2`, `Order.isPosetRamsey2_posetRamsey2`,
   `Order.posetRamsey2_le_iff`, `Order.le_posetRamsey2_iff`, `Order.one_le_posetRamsey2`,
   `Order.posetRamsey2_coFanPoset_one`.
+
+## References
+
+* Maria Axenovich, Christian Winter, *Diagonal poset Ramsey numbers*, arXiv:2402.13423 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +170,7 @@ def orderIsoFanPosetDual (n : ℕ) : CoFanPoset n ≃o (FanPoset n)ᵒᵈ where
 
 /-- Canonical order isomorphism `CoFanPoset 1 ≃o FanPoset 1` between the two $2$-element chains,
 sending `bot ↦ leaf 0` and `leaf 0 ↦ top`. -/
-def orderIsoFanPosetOne : CoFanPoset 1 ≃o FanPoset 1 where
+@[expose] def orderIsoFanPosetOne : CoFanPoset 1 ≃o FanPoset 1 where
   toFun | .bot => .leaf 0 | .leaf _ => .top
   invFun | .leaf _ => .bot | .top => .leaf 0
   left_inv x := by
@@ -203,13 +210,13 @@ theorem nonempty_orderEmbedding_iff {n : ℕ} {P : Type*} [PartialOrder P] :
     | bot =>
       cases y with
       | bot => exact iff_of_true le_rfl le_rfl
-      | leaf k => exact iff_of_true (hlt _ (e k).2).le (bot_le_ctor _)
+      | leaf k => exact iff_of_true (hlt _ (e k).property).le (bot_le_ctor _)
     | leaf i =>
       cases y with
-      | bot => exact iff_of_false (hlt _ (e i).2).not_ge (not_leaf_le_bot i)
+      | bot => exact iff_of_false (hlt _ (e i).property).not_ge (not_leaf_le_bot i)
       | leaf k =>
         simp only [leaf_le_leaf_iff]
-        exact ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).2 (e k).2
+        exact ⟨fun hle ↦ by_contra fun hik ↦ hanti (e i).property (e k).property
           (fun h ↦ hik (e.injective (Subtype.ext h))) hle, fun h ↦ h ▸ le_rfl⟩
 
 /-- A partial order `P` contains an induced `CoFanPoset n`-pattern iff some element `b : P` lies
@@ -342,7 +349,7 @@ theorem posetRamsey2_eq_posetRamsey (P Q : Type u) [LE P] [LE Q] :
   congr 1; ext N; exact isPosetRamsey2_iff_isPosetRamsey P Q
 
 private def finTwoEquivBool : Fin 2 ≃ Bool where
-  toFun i := i.1 == 1
+  toFun i := i.val == 1
   invFun b := cond b 1 0
   left_inv := fun ⟨i, hi⟩ ↦ by rcases i with _ | _ | i <;> first | rfl | omega
   right_inv b := by cases b <;> rfl

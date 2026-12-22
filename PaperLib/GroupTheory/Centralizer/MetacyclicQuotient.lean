@@ -25,6 +25,11 @@ quotient $C_2^4$ and for groups whose central quotient is isomorphic to $S_3 \co
   $|G'| = 4$ when $G / Z(G) \cong (\mathbb{Z} / 2\mathbb{Z})^4$ and $|\mathrm{Cent}(G)| = 6$.
 * `Group.isIsoclinic_dihedralGroup_three_of_quotient_center_dihedralGroup_three`:
   isoclinism with $D_3$ for any group with central quotient $D_3$.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ private lemma mulEquiv_graph_of_disjoint_sup_eq_top {Q : Type*} [CommGroup Q] [F
     (injective_iff_map_eq_one μ).mpr fun ⟨u, v⟩ h1 ↦ by
       change (u : Q) * (v : Q) = 1 at h1
       have hv : (v : Q) = (u : Q)⁻¹ := eq_inv_of_mul_eq_one_right h1
-      have hmem : (v : Q) ∈ W₁ ⊓ W₂ := ⟨hv ▸ W₁.inv_mem u.2, v.2⟩
+      have hmem : (v : Q) ∈ W₁ ⊓ W₂ := ⟨hv ▸ W₁.inv_mem u.property, v.property⟩
       rw [h12, Subgroup.mem_bot] at hmem
       have hu1 : (u : Q) = 1 := by simpa [hmem] using h1
       exact Prod.ext (Subtype.ext hu1) (Subtype.ext hmem)
@@ -78,12 +83,12 @@ private lemma mulEquiv_graph_of_disjoint_sup_eq_top {Q : Type*} [CommGroup Q] [F
   have hp₁_inj : Function.Injective p₁ :=
     (injective_iff_map_eq_one p₁).mpr fun w hw ↦ by
       have heq := hp_eq w; rw [hw, OneMemClass.coe_one, one_mul] at heq
-      have hmem : (w : Q) ∈ W₃ ⊓ W₂ := ⟨w.2, heq ▸ (p₂ w).2⟩
+      have hmem : (w : Q) ∈ W₃ ⊓ W₂ := ⟨w.property, heq ▸ (p₂ w).property⟩
       rw [h32, Subgroup.mem_bot] at hmem; exact Subtype.ext hmem
   have hp₂_inj : Function.Injective p₂ :=
     (injective_iff_map_eq_one p₂).mpr fun w hw ↦ by
       have heq := hp_eq w; rw [hw, OneMemClass.coe_one, mul_one] at heq
-      have hmem : (w : Q) ∈ W₃ ⊓ W₁ := ⟨w.2, heq ▸ (p₁ w).2⟩
+      have hmem : (w : Q) ∈ W₃ ⊓ W₁ := ⟨w.property, heq ▸ (p₁ w).property⟩
       rw [h31, Subgroup.mem_bot] at hmem; exact Subtype.ext hmem
   let e₁ : W₃ ≃* W₁ := MulEquiv.ofBijective p₁
     ((Fintype.bijective_iff_injective_and_card p₁).mpr ⟨hp₁_inj, by
@@ -207,8 +212,8 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
     exact (ncard_quotientCentSet_eq_sub_one hcntH).2
   let eFin5 : Fin 5 ≃ ↥(quotientCentSet H) :=
     (Fin.castOrderIso hqcent_card.symm).toEquiv.trans (Fintype.equivFin _).symm
-  let W (i : Fin 5) : Subgroup Q := (eFin5 i).1
-  have hW_mem : ∀ i : Fin 5, W i ∈ quotientCentSet H := fun i ↦ (eFin5 i).2
+  let W (i : Fin 5) : Subgroup Q := (eFin5 i).val
+  have hW_mem : ∀ i : Fin 5, W i ∈ quotientCentSet H := fun i ↦ (eFin5 i).property
   have hW_card4 : ∀ i : Fin 5, Nat.card ↥(W i) = 4 := fun i ↦ hcard_4 (W i) (hW_mem i)
   have hW_inf : ∀ {i j : Fin 5}, i ≠ j → W i ⊓ W j = ⊥ := fun {i j} hne ↦
     pairwise_inf_eq_bot_quotientCentSet hCA (hW_mem i) (hW_mem j) fun heq ↦
@@ -259,7 +264,7 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
       (hW_card4 0) (hW_card4 1) (hW_card4 3) hQ_card
       (hW_inf (by decide)) (hW_inf (by decide)) (hW_inf (by decide))
     let τ : W 0 ≃* W 0 := φ₄.trans φ₃.symm
-    have hW0_exp2 : ∀ u : W 0, u ^ 2 = 1 := fun u ↦ Subtype.ext (hQ_exp2 u.1)
+    have hW0_exp2 : ∀ u : W 0, u ^ 2 = 1 := fun u ↦ Subtype.ext (hQ_exp2 u.val)
     let _ : Fintype Q := Fintype.ofFinite Q
     have hin_W2 : ∀ u : W 0, (u : Q) * (φ₃ u : Q) ∈ W 2 := fun u ↦ by
       let e2 : W 2 → W 0 := fun w ↦ (hφ₃ w).choose
@@ -270,7 +275,7 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
       obtain ⟨w, rfl⟩ := ((Fintype.bijective_iff_injective_and_card e2).mpr ⟨he2_inj, by
         rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
           hW_card4 2, hW_card4 0]⟩).2 u
-      exact (he2_spec w) ▸ w.2
+      exact (he2_spec w) ▸ w.property
     have hin_W3 : ∀ u : W 0, (u : Q) * (φ₄ u : Q) ∈ W 3 := fun u ↦ by
       let e3 : W 3 → W 0 := fun w ↦ (hφ₄ w).choose
       have he3_spec : ∀ w : W 3, (w : Q) = (e3 w : Q) * (φ₄ (e3 w) : Q) :=
@@ -280,14 +285,14 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
       obtain ⟨w, rfl⟩ := ((Fintype.bijective_iff_injective_and_card e3).mpr ⟨he3_inj, by
         rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
           hW_card4 3, hW_card4 0]⟩).2 u
-      exact (he3_spec w) ▸ w.2
+      exact (he3_spec w) ▸ w.property
     have hfpf : ∀ u : W 0, u ≠ 1 → τ u ≠ u := fun u hu hfix ↦ hu <| by
       have hφ_eq : φ₄ u = φ₃ u := by simpa [τ] using congrArg φ₃ hfix
       have hmem3 : (u : Q) * (φ₃ u : Q) ∈ W 3 := hφ_eq ▸ hin_W3 u
       have hbot : (u : Q) * (φ₃ u : Q) ∈ W 2 ⊓ W 3 := ⟨hin_W2 u, hmem3⟩
       rw [hW_inf (by decide), Subgroup.mem_bot] at hbot
       have hφ_inv : (φ₃ u : Q) = (u : Q)⁻¹ := eq_inv_of_mul_eq_one_right hbot
-      have hbot01 : (φ₃ u : Q) ∈ W 0 ⊓ W 1 := ⟨hφ_inv ▸ (W 0).inv_mem u.2, (φ₃ u).2⟩
+      have hbot01 : (φ₃ u : Q) ∈ W 0 ⊓ W 1 := ⟨hφ_inv ▸ (W 0).inv_mem u.property, (φ₃ u).property⟩
       rw [hW_inf (by decide), Subgroup.mem_bot] at hbot01
       exact φ₃.injective ((Subtype.ext hbot01).trans (map_one φ₃).symm)
     obtain ⟨u₁, u₂, _, _, _, hu_all, hτ₁, hτ₂⟩ :=
@@ -301,7 +306,7 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
         (∃ x : H, x ∉ Subgroup.center H ∧ Subgroup.centralizer {x} = C_i i) ∧
           (C_i i).map π = W i := fun i ↦ (hW_witness i).choose_spec
     have hmem_lift : ∀ {i : Fin 5} (w : W i), ∃ x : H, x ∈ C_i i ∧ π x = (w : Q) := fun {i} w ↦ by
-      have hw : (w : Q) ∈ (C_i i).map π := by rw [(hCi_wit i).2]; exact w.2
+      have hw : (w : Q) ∈ (C_i i).map π := by rw [(hCi_wit i).2]; exact w.property
       exact Subgroup.mem_map.mp hw
     obtain ⟨e₁, he₁C, he₁π⟩ := hmem_lift u₁
     obtain ⟨e₂, he₂C, he₂π⟩ := hmem_lift u₂
@@ -424,8 +429,8 @@ theorem natCard_commutator_eq_four_of_quotient_center_fin_four_zmod_two
             _ = (a₂ : Q)⁻¹ * (a₂ * b₂) * (b₁ : Q)⁻¹ := by rw [heq]
             _ = b₂ * (b₁ : Q)⁻¹ := by group
         have hm : (a₂ : Q)⁻¹ * a₁ ∈ W 0 ⊓ W 1 :=
-          ⟨(W 0).mul_mem ((W 0).inv_mem a₂.2) a₁.2,
-            ha_eq ▸ (W 1).mul_mem b₂.2 ((W 1).inv_mem b₁.2)⟩
+          ⟨(W 0).mul_mem ((W 0).inv_mem a₂.property) a₁.property,
+            ha_eq ▸ (W 1).mul_mem b₂.property ((W 1).inv_mem b₁.property)⟩
         rw [hW_inf (by decide), Subgroup.mem_bot] at hm
         have ha12 : a₁ = a₂ := Subtype.ext (inv_mul_eq_one.mp hm).symm
         subst ha12; exact Prod.ext rfl (Subtype.ext (mul_left_cancel heq))
@@ -535,7 +540,7 @@ theorem isIsoclinic_dihedralGroup_three_of_quotient_center_dihedralGroup_three
       Subgroup.map_top_of_surjective π hπ_surj]
   let ψ : _root_.commutator G →* _root_.commutator (DihedralGroup 3) :=
     (π.comp (_root_.commutator G).subtype).codRestrict _ fun c ↦
-      hmap_comm ▸ Subgroup.mem_map_of_mem π c.2
+      hmap_comm ▸ Subgroup.mem_map_of_mem π c.property
   have hψ_surj : Function.Surjective ψ := fun ⟨d, hd⟩ ↦ by
     rw [← hmap_comm, Subgroup.mem_map] at hd
     obtain ⟨c, hc, rfl⟩ := hd

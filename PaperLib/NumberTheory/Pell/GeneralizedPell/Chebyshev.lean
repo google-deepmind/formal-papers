@@ -47,6 +47,8 @@ monotonicity of positive `Pell.Solution₁ D`-powers, and derives quantitative
   (`doi:10.1007/978-0-387-84923-2`).
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed.,
   Oxford University Press, 2008 (`doi:10.1093/oso/9780199219858.001.0001`).
+* Vladimir Pletser, *Triangular Numbers Multiple of Triangular Numbers and Solutions of Pell
+  Equations*, arXiv:2102.13494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

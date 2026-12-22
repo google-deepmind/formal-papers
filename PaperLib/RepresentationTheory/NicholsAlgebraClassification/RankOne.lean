@@ -474,7 +474,9 @@ theorem map_nicholsIdeal_eq_span_X_pow {q : Matrix I I K} {n : ℕ}
     Ideal.map (freeAlgebraUniqueAlgEquiv K I) (nicholsIdeal q) =
       Ideal.span {(Polynomial.X : Polynomial K) ^ n} := by
   ext p
-  rw [Ideal.mem_map_iff_of_surjective _ (freeAlgebraUniqueAlgEquiv K I).surjective,
+  rw [Ideal.mem_map_iff_of_surjective
+      (freeAlgebraUniqueAlgEquiv K I : FreeAlgebra K I →+* Polynomial K)
+      (freeAlgebraUniqueAlgEquiv K I).surjective,
     Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff]
   refine ⟨?_, fun hp ↦ ?_⟩
   · rintro ⟨u, hu, rfl⟩ m hm
@@ -482,6 +484,7 @@ theorem map_nicholsIdeal_eq_span_X_pow {q : Matrix I I K} {n : ℕ}
     have hum := hu m
     rw [homogeneousProj_unique_eq] at hum
     by_contra hc
+    change (freeAlgebraUniqueAlgEquiv K I u).coeff m ≠ 0 at hc
     have hmem : FreeAlgebra.ι K (default : I) ^ m ∈ nicholsRadical q := by
       have hsmul := (nicholsRadical q).smul_mem ((freeAlgebraUniqueAlgEquiv K I u).coeff m)⁻¹ hum
       rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at hsmul
@@ -507,7 +510,9 @@ theorem map_nicholsRadical_eq_span_X_pow {q : Matrix I I K} {n : ℕ}
       (Ideal.span {(Polynomial.X : Polynomial K) ^ n}).restrictScalars K := by
   ext p
   rw [Submodule.mem_map, Submodule.restrictScalars_mem, ← map_nicholsIdeal_eq_span_X_pow hn,
-    Ideal.mem_map_iff_of_surjective _ (freeAlgebraUniqueAlgEquiv K I).surjective]
+    Ideal.mem_map_iff_of_surjective
+      (freeAlgebraUniqueAlgEquiv K I : FreeAlgebra K I →+* Polynomial K)
+      (freeAlgebraUniqueAlgEquiv K I).surjective]
   rfl
 
 /-- Canonical `K`-algebra isomorphism `NicholsAlgebra q ≃ₐ[K] Polynomial K ⧸ Ideal.span {X ^ n}`
@@ -551,7 +556,8 @@ when `quantumTruncOrder (q default default) = (n : ℕ∞)`. -/
     Module.Basis (Fin n) K (NicholsAlgebra q) :=
   ((AdjoinRoot.powerBasis' (Polynomial.monic_X_pow (R := K) n)).basis.reindex
     (finCongr ((AdjoinRoot.powerBasis'_dim _).trans (Polynomial.natDegree_X_pow n)))).map
-    (rankOneTruncatedAlgEquiv hn).symm.toLinearEquiv
+    { (rankOneTruncatedAlgEquiv hn).symm.toAddEquiv with
+      map_smul' := (rankOneTruncatedAlgEquiv hn).symm.map_smul' }
 
 @[simp, grind =] theorem rankOneTruncatedBasis_apply {q : Matrix I I K} {n : ℕ}
     (hn : quantumTruncOrder (q default default) = (n : ℕ∞)) (j : Fin n) :
@@ -757,7 +763,9 @@ non-truncated rank-one regime `quantumTruncOrder (q default default) = ⊤`. -/
 noncomputable def rankOnePolyBasis {q : Matrix I I K}
     (htop : quantumTruncOrder (q default default) = ⊤) :
     Module.Basis ℕ K (NicholsAlgebra q) :=
-  (Polynomial.basisMonomials K).map (rankOnePolyAlgEquiv htop).symm.toLinearEquiv
+  (Polynomial.basisMonomials K).map
+    { (rankOnePolyAlgEquiv htop).symm.toAddEquiv with
+      map_smul' := (rankOnePolyAlgEquiv htop).symm.map_smul' }
 
 @[simp, grind =] theorem rankOnePolyBasis_apply {q : Matrix I I K}
     (htop : quantumTruncOrder (q default default) = ⊤) (m : ℕ) :

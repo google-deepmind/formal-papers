@@ -808,7 +808,7 @@ private lemma hasCentralRadical_and_finrank_center_of_not_isSolvable
   have _ : IsLieAbelian (Module.End K (radical K L)) :=
     isLieAbelian_of_finrank_eq_one (K := K) (by rw [Module.finrank_linearMap, hR1, mul_one])
   let act : S →ₗ⁅K⁆ Module.End K (radical K L) :=
-    { toFun := fun s ↦ ⟨⟨fun r ↦ ⟨⁅(s : L), (r : L)⁆, (radical K L).lie_mem r.2⟩,
+    { toFun := fun s ↦ ⟨⟨fun r ↦ ⟨⁅(s : L), (r : L)⁆, (radical K L).lie_mem r.property⟩,
         fun _ _ ↦ Subtype.ext (lie_add _ _ _)⟩, fun _ _ ↦ Subtype.ext (lie_smul _ _ _)⟩
       map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (add_lie _ _ _)
       map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (smul_lie _ _ _)

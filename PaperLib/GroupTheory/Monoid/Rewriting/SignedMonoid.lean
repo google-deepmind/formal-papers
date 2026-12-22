@@ -828,7 +828,7 @@ irreducible word `w`. -/
     (hrel : ∀ s ∈ S, ∃ w : FreeMonoid (α × Bool), toFreeGroup w = s ∧ ThueEquiv R w 1)
     (w : ↥(rewriteIrreducibles R)) :
     hconv.irreducibleEquivPresentedGroup hsound hinv hrel w =
-      PresentedGroup.mk S (toFreeGroup w.1) := by
+      PresentedGroup.mk S (toFreeGroup w.val) := by
   simp [IsConvergentSystem.irreducibleEquivPresentedGroup]
 
 /-- Evaluating the inverse of

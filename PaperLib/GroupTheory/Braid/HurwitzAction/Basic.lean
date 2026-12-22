@@ -413,14 +413,14 @@ variable {n : ℕ} {G : Type*} [Group G]
 
 private lemma hurwitzGenFun_succ_apply {m : ℕ} (j : Fin m) (t : Fin (m + 2) → G)
     (k : Fin (m + 1)) :
-    hurwitzGenFun (n := m + 2) ⟨j.1 + 1, by omega⟩ t k.succ =
-      hurwitzGenFun (n := m + 1) ⟨j.1, by omega⟩ (fun x : Fin (m + 1) ↦ t x.succ) k := by
-  let j' : Fin (m + 1 - 1) := ⟨j.1, by omega⟩
-  have hs : strand (n := m + 2) ⟨j.1 + 1, by omega⟩ = (strand (n := m + 1) j').succ :=
+    hurwitzGenFun (n := m + 2) ⟨j.val + 1, by omega⟩ t k.succ =
+      hurwitzGenFun (n := m + 1) ⟨j.val, by omega⟩ (fun x : Fin (m + 1) ↦ t x.succ) k := by
+  let j' : Fin (m + 1 - 1) := ⟨j.val, by omega⟩
+  have hs : strand (n := m + 2) ⟨j.val + 1, by omega⟩ = (strand (n := m + 1) j').succ :=
     Fin.ext (by simp [j'])
-  have hss : strandSucc (n := m + 2) ⟨j.1 + 1, by omega⟩ = (strandSucc (n := m + 1) j').succ :=
+  have hss : strandSucc (n := m + 2) ⟨j.val + 1, by omega⟩ = (strandSucc (n := m + 1) j').succ :=
     Fin.ext (by simp [j'])
-  change hurwitzGenFun (n := m + 2) ⟨j.1 + 1, by omega⟩ t k.succ =
+  change hurwitzGenFun (n := m + 2) ⟨j.val + 1, by omega⟩ t k.succ =
     hurwitzGenFun (n := m + 1) j' (fun x : Fin (m + 1) ↦ t x.succ) k
   simp only [hurwitzGenFun_def, hs, hss, Fin.succ_inj]
 

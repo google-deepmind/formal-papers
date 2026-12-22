@@ -17,7 +17,7 @@ rational) functions on positive orthants `{x : σ → K | ∀ i, 0 < x i}`.
 1. **Nonnegative-coefficient polynomials (`MvPolynomial.IsNonnegCoeff`,
    `MvPolynomial.nonnegCoeffSubsemiring`)**: `p.IsNonnegCoeff` holds when `0 ≤ p.coeff d` for
    every `d : σ →₀ ℕ`. Closed under `0`, `1`, `C c` (`0 ≤ c`), `X i`, `monomial d c`, `+`, `•`,
-   `*`, `^`, `∑`, `∏`, `rename`, order-preserving `map`, and substitution `bind₁`, with
+   `*`, `^`, `∑`, `∏`, `rename`, order-preserving `map`, and substitution `aeval`, with
    no-cancellation laws `(p + q).support = p.support ∪ q.support` and `rename f p = 0 ↔ p = 0`.
 2. **Positivity, monomial lower bounds, and monotonicity**: on `{x | ∀ i, 0 ≤ x i}`, evaluation
    of `p.IsNonnegCoeff` is nonnegative, monotone, and dominates every monomial term; on
@@ -71,6 +71,11 @@ rational) functions on positive orthants `{x : σ → K | ∀ i, 0 < x i}`.
   `MvPolynomial.not_isAdmissibleFun_sub_fin_two`,
   `MvPolynomial.isAdmissibleFunOver_boundary_cancellation_witness`,
   `MvPolynomial.not_isAdmissibleFun_discontinuous_boundary_witness`.
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,9 +124,9 @@ theorem isNonnegCoeff_monomial_iff {d : σ →₀ ℕ} {c : R} :
     (monomial d c : MvPolynomial σ R).IsNonnegCoeff ↔ 0 ≤ c := by
   classical
   refine ⟨fun h ↦ by simpa [coeff_monomial] using h d, fun hc e ↦ ?_⟩
-  by_cases hde : d = e
-  · subst hde; simpa [coeff_monomial] using hc
-  · simp [coeff_monomial, hde]
+  by_cases hed : e = d
+  · subst hed; simpa [coeff_monomial] using hc
+  · simp [coeff_monomial, hed]
 
 @[simp]
 theorem isNonnegCoeff_C_iff {c : R} : (C c : MvPolynomial σ R).IsNonnegCoeff ↔ 0 ≤ c := by
@@ -129,7 +134,7 @@ theorem isNonnegCoeff_C_iff {c : R} : (C c : MvPolynomial σ R).IsNonnegCoeff �
   refine ⟨fun h ↦ by simpa [coeff_C] using h 0, fun hc d ↦ ?_⟩
   by_cases hd : d = 0
   · subst hd; simpa [coeff_C] using hc
-  · simp [coeff_C, Ne.symm hd]
+  · simp [coeff_C, hd]
 
 @[simp]
 theorem isNonnegCoeff_one [ZeroLEOneClass R] : (1 : MvPolynomial σ R).IsNonnegCoeff := by
@@ -235,7 +240,7 @@ variable [IsOrderedRing R]
 coefficients. -/
 theorem IsNonnegCoeff.smul {c : R} (hc : 0 ≤ c) {p : MvPolynomial σ R} (hp : p.IsNonnegCoeff) :
     (c • p).IsNonnegCoeff := fun d ↦ by
-  rw [coeff_smul, smul_eq_mul]
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
   exact mul_nonneg hc (hp d)
 
 /-- The product of two nonnegative-coefficient polynomials has nonnegative coefficients. -/
@@ -280,13 +285,14 @@ theorem IsNonnegCoeff.prod {ι : Type*} {s : Finset ι} {f : ι → MvPolynomial
 
 /-- Substituting nonnegative-coefficient polynomials into a nonnegative-coefficient polynomial
 yields a nonnegative-coefficient polynomial. -/
-theorem IsNonnegCoeff.bind₁ {f : σ → MvPolynomial τ R} {p : MvPolynomial σ R}
-    (hp : p.IsNonnegCoeff) (hf : ∀ i, (f i).IsNonnegCoeff) : (bind₁ f p).IsNonnegCoeff := by
+theorem IsNonnegCoeff.comp_aeval {f : σ → MvPolynomial τ R} {p : MvPolynomial σ R}
+    (hp : p.IsNonnegCoeff) (hf : ∀ i, (f i).IsNonnegCoeff) :
+    (MvPolynomial.aeval f p).IsNonnegCoeff := by
   rw [p.as_sum, map_sum]
   refine IsNonnegCoeff.sum fun d _ ↦ ?_
-  rw [monomial_eq, map_mul, bind₁_C_right, Finsupp.prod, map_prod]
+  rw [monomial_eq, map_mul, aeval_C, algebraMap_eq, Finsupp.prod, map_prod]
   refine (isNonnegCoeff_C_iff.mpr (hp d)).mul (IsNonnegCoeff.prod fun i _ ↦ ?_)
-  rw [map_pow, bind₁_X_right]
+  rw [map_pow, aeval_X]
   exact (hf i).pow _
 
 end NonnegCoeffSubsemiring
@@ -454,7 +460,7 @@ private lemma X_mem_polyNonnegSubsemiring [PartialOrder R] [IsOrderedRing R] :
     (Polynomial.X : Polynomial (MvPolynomial σ R)) ∈ polyNonnegSubsemiring σ R := fun k ↦ by
   by_cases hk : k = 1
   · subst hk; simp
-  · simp [Polynomial.coeff_X, Ne.symm hk]
+  · simp [Polynomial.coeff_X, hk]
 
 /-- Every `T`-coefficient of `diagRightHom σ τ R p` has nonnegative coefficients whenever `p`
 does. -/
@@ -1107,7 +1113,7 @@ theorem not_isNonnegCoeff_X_zero_sub_X_one :
     simp at this
   have hval : (X (0 : Fin 2) - X (1 : Fin 2) : MvPolynomial (Fin 2) ℝ).coeff
       (Finsupp.single (1 : Fin 2) 1) = -1 := by
-    simp [X, coeff_monomial, hne]
+    simp [X, coeff_monomial, hne.symm]
   linarith
 
 /-- Negative witness for `IsAdmissibleFun`: `x ↦ x 0 - x 1` on `Fin 2 → ℝ` is not admissible

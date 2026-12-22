@@ -40,6 +40,11 @@ zero delay or locally constant initial history, and joint continuity of `constan
 * `Dynamics.isTimeDelayKernel_measure_isProbabilityMeasure`,
   `Dynamics.isTimeDelayKernel_measure_Iio_eq_zero`, `Dynamics.integral_distributedMemory_eq`:
   measure-theoretic embedding of `IsTimeDelayKernel` densities.
+
+## References
+
+* Philip Doldo, Jamol Pender, *A Note on the Interpretation of Distributed Delay Equations*,
+  arXiv:2106.11413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,12 +268,12 @@ private lemma bielecki_diff_le (α : ℝ) {φ : ℝ → E} (hφ_cont : Continuou
   have hv₀ : IsConstantDelaySol α δ₀ φ v₀ := isConstantDelaySol_constantDelaySol hδ₀ hφ_cont
   let z : C(Set.Icc (0 : ℝ) T, E) :=
     ⟨fun s ↦ Real.exp (-γ * (s : ℝ)) • v s,
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
-        (hv.continuous.comp continuous_subtype_val)⟩
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
+        (hv.continuous.comp continuous_subtypeVal)⟩
   let z₀ : C(Set.Icc (0 : ℝ) T, E) :=
     ⟨fun s ↦ Real.exp (-γ * (s : ℝ)) • v₀ s,
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
-        (hv₀.continuous.comp continuous_subtype_val)⟩
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
+        (hv₀.continuous.comp continuous_subtypeVal)⟩
   let I₀ : ℝ := ∫ s in (0 : ℝ)..T, ‖v₀ (s - δ) - v₀ (s - δ₀)‖
   have hI₀_nonneg : 0 ≤ I₀ :=
     intervalIntegral.integral_nonneg hT fun _ _ ↦ norm_nonneg _
@@ -286,7 +291,8 @@ private lemma bielecki_diff_le (α : ℝ) {φ : ℝ → E} (hφ_cont : Continuou
     have hvol : v (t : ℝ) - v₀ (t : ℝ) =
         α • ((∫ s in (0 : ℝ)..(t : ℝ), (v (s - δ) - v₀ (s - δ))) +
           (∫ s in (0 : ℝ)..(t : ℝ), (v₀ (s - δ) - v₀ (s - δ₀)))) := by
-      rw [hv.eq_integral t.2.1, hv₀.eq_integral t.2.1, add_sub_add_left_eq_sub, ← smul_sub,
+      rw [hv.eq_integral t.property.1, hv₀.eq_integral t.property.1, add_sub_add_left_eq_sub, ←
+          smul_sub,
         ← intervalIntegral.integral_sub hint1 hint3,
         ← intervalIntegral.integral_add (hint1.sub hint2) (hint2.sub hint3)]
       congr 2
@@ -305,7 +311,7 @@ private lemma bielecki_diff_le (α : ℝ) {φ : ℝ → E} (hφ_cont : Continuou
         rcases le_or_gt (s - δ) 0 with hle | hgt
         · rw [hv.eq_history hle, hv₀.eq_history hle, sub_self, norm_zero]
           positivity
-        · have hsδ_T : s - δ ≤ T := (sub_le_self s hδ).trans (hs.2.trans t.2.2)
+        · have hsδ_T : s - δ ≤ T := (sub_le_self s hδ).trans (hs.2.trans t.property.2)
           let p : Set.Icc (0 : ℝ) T := ⟨s - δ, hgt.le, hsδ_T⟩
           have heq : v (s - δ) - v₀ (s - δ) = Real.exp (γ * (s - δ)) • (z - z₀) p := by
             change v p - v₀ p = Real.exp (γ * (p : ℝ)) •
@@ -320,15 +326,15 @@ private lemma bielecki_diff_le (α : ℝ) {φ : ℝ → E} (hφ_cont : Continuou
           volume 0 (t : ℝ) :=
         ((Real.continuous_exp.comp (continuous_const.mul continuous_id')).const_mul
           ‖z - z₀‖).intervalIntegrable 0 (t : ℝ)
-      have hle := intervalIntegral.norm_integral_le_of_norm_le t.2.1
+      have hle := intervalIntegral.norm_integral_le_of_norm_le t.property.1
         (Filter.Eventually.of_forall hpt) hint_exp
       rwa [intervalIntegral.integral_const_mul, integral_exp_mul_zero_to hγ] at hle
     have h2_bound : ‖∫ s in (0 : ℝ)..(t : ℝ), (v₀ (s - δ) - v₀ (s - δ₀))‖ ≤ I₀ := by
       have hle1 : ‖∫ s in (0 : ℝ)..(t : ℝ), (v₀ (s - δ) - v₀ (s - δ₀))‖ ≤
           ∫ s in (0 : ℝ)..(t : ℝ), ‖v₀ (s - δ) - v₀ (s - δ₀)‖ :=
-        intervalIntegral.norm_integral_le_integral_norm t.2.1
+        intervalIntegral.norm_integral_le_integral_norm t.property.1
       have hle2 : ∫ s in (0 : ℝ)..(t : ℝ), ‖v₀ (s - δ) - v₀ (s - δ₀)‖ ≤ I₀ :=
-        intervalIntegral.integral_mono_interval le_rfl t.2.1 t.2.2
+        intervalIntegral.integral_mono_interval le_rfl t.property.1 t.property.2
           (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) hint_diff
       exact hle1.trans hle2
     have htri : ‖(∫ s in (0 : ℝ)..(t : ℝ), (v (s - δ) - v₀ (s - δ))) +
@@ -336,7 +342,7 @@ private lemma bielecki_diff_le (α : ℝ) {φ : ℝ → E} (hφ_cont : Continuou
         ‖z - z₀‖ * ((Real.exp (γ * (t : ℝ)) - 1) / γ) + I₀ :=
       (norm_add_le _ _).trans (add_le_add h1_bound h2_bound)
     have hexp_le1 : Real.exp (-γ * (t : ℝ)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hγ.le) t.2.1)
+      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hγ.le) t.property.1)
     have h1_part : Real.exp (-γ * (t : ℝ)) * |α| *
         (‖z - z₀‖ * ((Real.exp (γ * (t : ℝ)) - 1) / γ)) ≤ (1 / 2) * ‖z - z₀‖ := by
       have hexp_mul : Real.exp (-γ * (t : ℝ)) * (Real.exp (γ * (t : ℝ)) - 1) =

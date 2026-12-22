@@ -49,6 +49,11 @@ nonemptiness criteria, and the relationship between periodic points of $\sigma$ 
   `SetValuedMap.exists_mem_inverseLimit_restrict_notMem_periodicPts_shift`,
   `SetValuedMap.exists_dense_periodicPts_not_dense_periodicPts_shift`: periodic-point descent and
   sharpness counterexamples.
+
+## References
+
+* Yingcui Zhao, Lidong Wang, Nan Wang, *Devaney Chaos on a Set-valued Map and Its Inverse
+  Limit*, arXiv:2210.13719 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,11 +176,11 @@ lemma isOpen_cylinder [TopologicalSpace X] (F : X → Set X) {n : ℕ} {U : ℕ 
     (hU : ∀ i < n, IsOpen (U i)) :
     IsOpen { x : InverseLimit F | ∀ i < n, x i ∈ U i } := by
   have heq : { x : InverseLimit F | ∀ i < n, x i ∈ U i } =
-      ⋂ i : Fin n, proj (F := F) i.1 ⁻¹' U i.1 := by
+      ⋂ i : Fin n, proj (F := F) i.val ⁻¹' U i.val := by
     ext x
     simp [Fin.forall_iff]
   rw [heq]
-  exact isOpen_iInter_of_finite fun i ↦ (hU i.1 i.2).preimage (continuous_proj F i.1)
+  exact isOpen_iInter_of_finite fun i ↦ (hU i.val i.isLt).preimage (continuous_proj F i.val)
 
 end InverseLimit
 
@@ -383,11 +388,11 @@ theorem isOpen_iff_discountedDist (s : Set (ℕ → X)) :
     rcases J.eq_empty_or_nonempty with rfl | hJne
     · refine ⟨1, zero_lt_one, fun y _ ↦ hsub ?_⟩
       simp
-    have hrad : ∀ i : J, ∃ δ : ℝ, 0 < δ ∧ Metric.ball (x i.1) δ ⊆ U i.1 := fun i ↦
-      Metric.isOpen_iff.mp (hUo i.1 i.2).1 (x i.1) (hUo i.1 i.2).2
+    have hrad : ∀ i : J, ∃ δ : ℝ, 0 < δ ∧ Metric.ball (x i.val) δ ⊆ U i.val := fun i ↦
+      Metric.isOpen_iff.mp (hUo i.val i.property).1 (x i.val) (hUo i.val i.property).2
     choose δ hδ_pos hδ_sub using hrad
     let ε : ℝ := J.attach.inf' (Finset.attach_nonempty_iff.mpr hJne)
-      fun i ↦ δ i / (2 : ℝ) ^ i.1
+      fun i ↦ δ i / (2 : ℝ) ^ i.val
     have hε_pos : 0 < ε := by
       rw [Finset.lt_inf'_iff]
       intro i _
@@ -500,13 +505,13 @@ noncomputable instance instMetricSpaceInverseLimit (F : X → Set X) :
         obtain ⟨ε, hε, hball⟩ := (isOpen_iff_discountedDist t).mp ht x.val hx
         exact ⟨ε, hε, fun y hy ↦ hball y.val hy⟩
       · intro h
-        choose ε hε hsub using fun x : s ↦ h x.1 x.2
-        let ballSet : s → Set (ℕ → X) := fun x ↦ { z : ℕ → X | discountedDist x.1.val z < ε x }
+        choose ε hε hsub using fun x : s ↦ h x.val x.property
+        let ballSet : s → Set (ℕ → X) := fun x ↦ { z : ℕ → X | discountedDist x.val.val z < ε x }
         have hballOpen : ∀ x : s, IsOpen (ballSet x) := fun x ↦ by
           rw [isOpen_iff_discountedDist]
           intro z hz
-          refine ⟨ε x - discountedDist x.1.val z, sub_pos.mpr hz, fun w hw ↦ ?_⟩
-          have htri := discountedDist_triangle x.1.val z w
+          refine ⟨ε x - discountedDist x.val.val z, sub_pos.mpr hz, fun w hw ↦ ?_⟩
+          have htri := discountedDist_triangle x.val.val z w
           exact htri.trans_lt (by linarith)
         refine ⟨⋃ x : s, ballSet x, isOpen_iUnion hballOpen, ?_⟩
         ext y

@@ -10,6 +10,7 @@ import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Connectivity
 import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Correlation
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
@@ -27,12 +28,19 @@ elementary asymptotic and combinatorial tail bounds.
   membership of `1 - (1 - q) ^ m` in `unitInterval`.
 * `SimpleGraph.PosaThresholdDetail.measureReal_biInter_of_dependsOn`:
   product factorization of `(G(V, p)).real (⋂ i ∈ s, A i)` across pairwise disjoint edge blocks.
+* `SimpleGraph.PosaThresholdDetail.binomialRandom_real_adj_eq`:
+  single-edge probability `(G(V, p)).real {G | G.Adj u v} = p` for `u ≠ v`.
 * `SimpleGraph.PosaThresholdDetail.hasLaw_card_neighborFinset_sdiff_binomialRandom`:
   exact `Bin(|V| - #S, p)` law for `#(G.neighborFinset v \ S)` when `v ∈ S`.
 * `SimpleGraph.PosaThresholdDetail.hasLaw_card_externalNeighborFinset_binomialRandom`:
   exact `Bin(|V| - #X, 1 - (1 - p) ^ #X)` law for `#(G.externalNeighborFinset X)`.
 * `SimpleGraph.PosaThresholdDetail.binomial_real_Iic_hundred_le`:
   upper bound on `Bin(m, p₁).real (Set.Iic 100)` near the connectivity threshold.
+
+## References
+
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,8 +53,8 @@ open scoped ENNReal Finset ProbabilityTheory
 /-- Membership of `1 - (1 - q) ^ m` in `unitInterval` for `q : unitInterval` and `m : ℕ`. -/
 lemma unitInterval_one_sub_one_sub_pow_mem (q : unitInterval) (m : ℕ) :
     1 - (1 - (q : ℝ)) ^ m ∈ unitInterval := by
-  have h0 : 0 ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.2.2
-  have h1 : 1 - (q : ℝ) ≤ 1 := sub_le_self 1 q.2.1
+  have h0 : 0 ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.property.2
+  have h1 : 1 - (q : ℝ) ≤ 1 := sub_le_self 1 q.property.1
   exact ⟨sub_nonneg.mpr (pow_le_one₀ h0 h1), sub_le_self 1 (pow_nonneg h0 m)⟩
 
 private lemma measurable_mem_edgeSet (V : Type*) (e : Sym2 V) :
@@ -219,34 +227,6 @@ private lemma iIndepSet_of_dependsOn {V ι : Type*} [Finite V]
   exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top G(V, p) _)
     (ENNReal.prod_ne_top fun i _ ↦ measure_ne_top G(V, p) (A i))).mp hreal
 
-private lemma hasLaw_indicator_eq_bernoulli {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {A : Set Ω} (hmA : MeasurableSet A)
-    (q : unitInterval) (hq : μ.real A = (q : ℝ)) :
-    HasLaw (A.indicator fun _ : Ω ↦ (1 : ℕ)) Ber((1 : ℕ), 0, q) μ := by
-  have hm : Measurable (A.indicator fun _ : Ω ↦ (1 : ℕ)) := measurable_const.indicator hmA
-  refine ⟨hm.aemeasurable, Measure.ext_of_measureReal_singleton fun k ↦ ?_⟩
-  rw [map_measureReal_apply hm (measurableSet_singleton k)]
-  rcases eq_or_ne k 0 with rfl | hk0
-  · have hpre : A.indicator (fun _ : Ω ↦ (1 : ℕ)) ⁻¹' {0} = Aᶜ := by
-      ext ω
-      by_cases hω : ω ∈ A <;> simp [hω]
-    rw [hpre, probReal_compl_eq_one_sub hmA, hq]
-    exact (bernoulliMeasure_real_apply_of_notMem_of_mem q (measurableSet_singleton 0)
-      (by simp) rfl).symm
-  · rcases eq_or_ne k 1 with rfl | hk1
-    · have hpre : A.indicator (fun _ : Ω ↦ (1 : ℕ)) ⁻¹' {1} = A := by
-        ext ω
-        by_cases hω : ω ∈ A <;> simp [hω]
-      rw [hpre, hq]
-      exact (bernoulliMeasure_real_apply_of_mem_of_notMem q (measurableSet_singleton 1)
-        rfl (by simp)).symm
-    · have hpre : A.indicator (fun _ : Ω ↦ (1 : ℕ)) ⁻¹' {k} = ∅ := by
-        ext ω
-        by_cases hω : ω ∈ A <;> simp [hω, Ne.symm hk0, Ne.symm hk1]
-      rw [hpre, measureReal_empty]
-      exact (bernoulliMeasure_real_apply_of_notMem_of_notMem q (measurableSet_singleton k)
-        (by simpa using Ne.symm hk1) (by simpa using Ne.symm hk0)).symm
-
 /-- Single-edge occurrence probability `(G(V, p)).real {G | G.Adj u v} = p` for `u ≠ v`. -/
 lemma binomialRandom_real_adj_eq {V : Type*} [Countable V] (p : unitInterval)
     {u v : V} (huv : u ≠ v) :
@@ -273,31 +253,33 @@ lemma hasLaw_card_neighborFinset_sdiff_binomialRandom {V : Type*} [Fintype V]
   let W := {z : V // z ∉ S}
   have hcardW : Fintype.card W = Fintype.card V - #S := by
     have hequiv : W ≃ (Finset.univ \ S : Finset V) :=
-      { toFun := fun z ↦ ⟨z.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ z.1, z.2⟩⟩
-        invFun := fun z ↦ ⟨z.1, (Finset.mem_sdiff.mp z.2).2⟩
+      { toFun := fun z ↦ ⟨z.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ z.val, z.property⟩⟩
+        invFun := fun z ↦ ⟨z.val, (Finset.mem_sdiff.mp z.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr hequiv, Fintype.card_coe,
       Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ]
-  let A : W → Set (SimpleGraph V) := fun z ↦ {G : SimpleGraph V | G.Adj v z.1}
+  let A : W → Set (SimpleGraph V) := fun z ↦ {G : SimpleGraph V | G.Adj v z.val}
   have hE_disj : Pairwise fun z₁ z₂ : W ↦
-      Disjoint ({s(v, z₁.1)} : Set (Sym2 V)) {s(v, z₂.1)} := by
+      Disjoint ({s(v, z₁.val)} : Set (Sym2 V)) {s(v, z₂.val)} := by
     intro z₁ z₂ hne
     rw [Set.disjoint_singleton]
     intro heq
     rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
     · exact hne (Subtype.ext h2)
-    · exact z₂.2 (h1 ▸ hvS)
+    · exact z₂.property (h1 ▸ hvS)
   have hindA : iIndepSet A G(V, p) := by
-    refine iIndepSet_of_dependsOn p (fun z : W ↦ {s(v, z.1)}) hE_disj A ?_
+    refine iIndepSet_of_dependsOn p (fun z : W ↦ {s(v, z.val)}) hE_disj A ?_
     intro z G₁ G₂ hG
-    exact hG s(v, z.1) rfl
+    exact hG s(v, z.val) rfl
   have hlaw_ind : ∀ z : W,
       HasLaw ((A z).indicator fun _ : SimpleGraph V ↦ (1 : ℕ)) Ber((1 : ℕ), 0, p) G(V, p) := by
     intro z
-    have hvz : v ≠ z.1 := fun h ↦ z.2 (h ▸ hvS)
-    exact hasLaw_indicator_eq_bernoulli (Set.toFinite _).measurableSet p
-      (binomialRandom_real_adj_eq p hvz)
+    have hvz : v ≠ z.val := fun h ↦ z.property (h ▸ hvS)
+    have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℕ) (P := G(V, p))
+      (s := A z) (Set.toFinite _).measurableSet.nullMeasurableSet
+    rwa [show (⟨(G(V, p)).real (A z), _⟩ : unitInterval) = p from
+      Subtype.ext (binomialRandom_real_adj_eq p hvz)] at hlaw
   have hsum_law := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli
     hindA.iIndepFun_indicator hlaw_ind
   rw [hcardW] at hsum_law
@@ -306,20 +288,20 @@ lemma hasLaw_card_neighborFinset_sdiff_binomialRandom {V : Type*} [Fintype V]
       fun G : SimpleGraph V ↦ #(G.neighborFinset v \ S) := by
     ext G
     have hsum_eq : (∑ z : W, (A z).indicator (fun _ ↦ (1 : ℕ)) G) =
-        #(Finset.univ.filter fun z : W ↦ z.1 ∈ G.neighborFinset v \ S) := by
+        #(Finset.univ.filter fun z : W ↦ z.val ∈ G.neighborFinset v \ S) := by
       rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun z _ ↦ ?_
-      by_cases hz : G.Adj v z.1
+      by_cases hz : G.Adj v z.val
       · have hzA : G ∈ A z := hz
-        have hzN : z.1 ∈ G.neighborFinset v \ S :=
-          Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset v z.1).mpr hz, z.2⟩
+        have hzN : z.val ∈ G.neighborFinset v \ S :=
+          Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset v z.val).mpr hz, z.property⟩
         simp [hzA, hzN]
       · have hzA : G ∉ A z := hz
-        have hzN : z.1 ∉ G.neighborFinset v \ S :=
-          fun h ↦ hz ((G.mem_neighborFinset v z.1).mp (Finset.mem_sdiff.mp h).1)
+        have hzN : z.val ∉ G.neighborFinset v \ S :=
+          fun h ↦ hz ((G.mem_neighborFinset v z.val).mp (Finset.mem_sdiff.mp h).1)
         simp [hzA, hzN]
     rw [hsum_eq]
-    refine Finset.card_bij (fun (z : W) _ ↦ z.1)
+    refine Finset.card_bij (fun (z : W) _ ↦ z.val)
       (fun _ hz ↦ (Finset.mem_filter.mp hz).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ?_)
@@ -337,35 +319,35 @@ lemma hasLaw_card_externalNeighborFinset_binomialRandom {V : Type*} [Fintype V]
   let W := {w : V // w ∉ X}
   have hcardW : Fintype.card W = Fintype.card V - #X := by
     have hequiv : W ≃ (Finset.univ \ X : Finset V) :=
-      { toFun := fun w ↦ ⟨w.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ w.1, w.2⟩⟩
-        invFun := fun w ↦ ⟨w.1, (Finset.mem_sdiff.mp w.2).2⟩
+      { toFun := fun w ↦ ⟨w.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ w.val, w.property⟩⟩
+        invFun := fun w ↦ ⟨w.val, (Finset.mem_sdiff.mp w.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr hequiv, Fintype.card_coe,
       Finset.card_sdiff_of_subset (Finset.subset_univ X), Finset.card_univ]
-  let E : W → Set (Sym2 V) := fun w ↦ {e : Sym2 V | ∃ u ∈ X, e = s(u, w.1)}
+  let E : W → Set (Sym2 V) := fun w ↦ {e : Sym2 V | ∃ u ∈ X, e = s(u, w.val)}
   have hE_disj : Pairwise fun w₁ w₂ : W ↦ Disjoint (E w₁) (E w₂) := by
     intro w₁ w₂ hne
     rw [Set.disjoint_left]
     rintro e ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, heq⟩
     rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
     · exact hne (Subtype.ext h2)
-    · exact w₂.2 (h1 ▸ hu₁)
-  let B : W → Set (SimpleGraph V) := fun w ↦ {G : SimpleGraph V | ∃ u ∈ X, G.Adj u w.1}
+    · exact w₂.property (h1 ▸ hu₁)
+  let B : W → Set (SimpleGraph V) := fun w ↦ {G : SimpleGraph V | ∃ u ∈ X, G.Adj u w.val}
   have hindB : iIndepSet B G(V, p) := by
     refine iIndepSet_of_dependsOn p E hE_disj B ?_
     intro w G₁ G₂ hG
     refine exists_congr fun u ↦ and_congr_right fun hu ↦ ?_
-    exact hG s(u, w.1) ⟨u, hu, rfl⟩
+    exact hG s(u, w.val) ⟨u, hu, rfl⟩
   let qX : unitInterval :=
     ⟨1 - (1 - (p : ℝ)) ^ #X, unitInterval_one_sub_one_sub_pow_mem p #X⟩
   have hlaw_ind : ∀ w : W,
       HasLaw ((B w).indicator fun _ : SimpleGraph V ↦ (1 : ℕ)) Ber((1 : ℕ), 0, qX) G(V, p) := by
     intro w
     have hmB : MeasurableSet (B w) := (Set.toFinite _).measurableSet
-    have hdisj_w : Disjoint X ({w.1} : Finset V) := Finset.disjoint_singleton_right.mpr w.2
+    have hdisj_w : Disjoint X ({w.val} : Finset V) := Finset.disjoint_singleton_right.mpr w.property
     have hcompl_eq : (B w)ᶜ =
-        {G : SimpleGraph V | ∀ u ∈ X, ∀ b ∈ ({w.1} : Finset V), ¬ G.Adj u b} := by
+        {G : SimpleGraph V | ∀ u ∈ X, ∀ b ∈ ({w.val} : Finset V), ¬ G.Adj u b} := by
       ext G
       simp [B]
     have hrealB : (G(V, p)).real (B w) = (qX : ℝ) := by
@@ -374,7 +356,9 @@ lemma hasLaw_card_externalNeighborFinset_binomialRandom {V : Type*} [Fintype V]
           Finset.card_singleton, mul_one]
       have hadd := probReal_add_probReal_compl (μ := G(V, p)) hmB
       linarith
-    exact hasLaw_indicator_eq_bernoulli hmB qX hrealB
+    have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℕ) (P := G(V, p))
+      (s := B w) hmB.nullMeasurableSet
+    rwa [show (⟨(G(V, p)).real (B w), _⟩ : unitInterval) = qX from Subtype.ext hrealB] at hlaw
   have hsum_law := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli
     hindB.iIndepFun_indicator hlaw_ind
   rw [hcardW] at hsum_law
@@ -383,18 +367,18 @@ lemma hasLaw_card_externalNeighborFinset_binomialRandom {V : Type*} [Fintype V]
       fun G : SimpleGraph V ↦ #(G.externalNeighborFinset X) := by
     ext G
     have hsum_eq : (∑ w : W, (B w).indicator (fun _ ↦ (1 : ℕ)) G) =
-        #(Finset.univ.filter fun w : W ↦ w.1 ∈ G.externalNeighborFinset X) := by
+        #(Finset.univ.filter fun w : W ↦ w.val ∈ G.externalNeighborFinset X) := by
       rw [Finset.card_filter]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
       by_cases hw : G ∈ B w
-      · have hw_ext : w.1 ∈ G.externalNeighborFinset X :=
-          G.mem_externalNeighborFinset_iff.mpr ⟨w.2, hw⟩
+      · have hw_ext : w.val ∈ G.externalNeighborFinset X :=
+          G.mem_externalNeighborFinset_iff.mpr ⟨w.property, hw⟩
         simp [hw, hw_ext]
-      · have hw_ext : w.1 ∉ G.externalNeighborFinset X :=
+      · have hw_ext : w.val ∉ G.externalNeighborFinset X :=
           fun h ↦ hw (G.mem_externalNeighborFinset_iff.mp h).2
         simp [hw, hw_ext]
     rw [hsum_eq]
-    refine Finset.card_bij (fun (w : W) _ ↦ w.1)
+    refine Finset.card_bij (fun (w : W) _ ↦ w.val)
       (fun _ hw ↦ (Finset.mem_filter.mp hw).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun y hy ↦ ?_)
@@ -435,7 +419,7 @@ private lemma pow_le_factorial_mul_exp_pow (x : ℕ) :
       have hpow : (((x + 1 : ℕ) : ℝ) / (x : ℝ)) ^ x ≤ Real.exp 1 := by
         calc (((x + 1 : ℕ) : ℝ) / (x : ℝ)) ^ x
           _ ≤ (Real.exp (1 / (x : ℝ))) ^ x := pow_le_pow_left₀ (by positivity) h1x x
-          _ = Real.exp ((x : ℕ) * (1 / (x : ℝ))) := (Real.exp_nat_mul (1 / (x : ℝ)) x).symm
+          _ = Real.exp ((x : ℕ) * (1 / (x : ℝ))) := (Real.exp_natCast_mul x (1 / (x : ℝ))).symm
           _ = Real.exp 1 := by
               congr 1
               field_simp [hx_pos.ne']
@@ -549,7 +533,7 @@ lemma one_sub_inv_pow_le_of_le_half {p : ℝ} (hp1 : p ≤ 1 / 2) {n m : ℕ} (h
     calc (1 - p) ^ n
       _ ≤ (Real.exp (-p)) ^ n :=
           pow_le_pow_left₀ h1p_pos.le (by linarith [Real.add_one_le_exp (-p)]) n
-      _ = Real.exp ((n : ℕ) * (-p)) := (Real.exp_nat_mul (-p) n).symm
+      _ = Real.exp ((n : ℕ) * (-p)) := (Real.exp_natCast_mul n (-p)).symm
       _ = Real.exp (-p * (n : ℝ)) := by ring_nf
   have hinv_pow : ((1 - p)⁻¹) ^ (n - m) ≤ (2 : ℝ) ^ (n - m) :=
     pow_le_pow_left₀ (by positivity) hinv_le (n - m)
@@ -565,8 +549,8 @@ lemma binomial_real_Iic_hundred_le (n m : ℕ) (p₁ : unitInterval)
     Bin(m, p₁).real (Set.Iic 100) ≤
       (101 * (2 : ℝ) ^ 203) * (Real.log (n : ℝ)) ^ 100 * (n : ℝ)⁻¹ := by
   set L : ℝ := Real.log (n : ℝ)
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
-  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
+  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
   have hn_pos : (0 : ℝ) < (n : ℝ) := by
     have hL0 : 0 < L := by linarith
     by_contra! h

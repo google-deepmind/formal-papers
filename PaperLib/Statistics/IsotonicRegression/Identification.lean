@@ -34,6 +34,11 @@ functional paired with its Bayes risk.
 - `ProbabilityTheory.bregmanBayesScore`, `ProbabilityTheory.bregmanBayesScore_consistent`,
   `ProbabilityTheory.bregmanBayesScore_strictlyConsistent`: generalized Bregman scoring function
   for a functional paired with its Bayes risk and its consistency / strict consistency theorems.
+
+## References
+
+* Anja Mühlemann, Johanna F. Ziegel, *Isotonic regression for functionals of elicitation
+  complexity greater than one*, arXiv:2106.15369 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

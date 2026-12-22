@@ -52,6 +52,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   20 (2004), 243–261, doi:10.1023/b:jaco.0000048514.62391.f4.
 * E. M. Rains and M. J. Vazirani, *Deformations of permutation representations of Coxeter groups*,
   J. Algebraic Combin. 37 (2013), 455–502, doi:10.1007/s10801-012-0371-3.
+* Michael Coopman, Zachary Hamaker, *Involutions under Bruhat order and labeled Motzkin paths*,
+  arXiv:2106.06021 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

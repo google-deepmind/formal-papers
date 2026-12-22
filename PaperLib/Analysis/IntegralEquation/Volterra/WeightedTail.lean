@@ -144,7 +144,7 @@ noncomputable def toExpWeightedBCF (κ V : ℝ) {h : ℝ → ℝ} (hh : IsExpWei
     (Classical.choose hh.2)
     (fun x ↦ by
       simpa only [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)] using
-        (Classical.choose_spec hh.2).2 x x.2)
+        (Classical.choose_spec hh.2).2 x x.property)
 
 @[simp, grind =]
 theorem toExpWeightedBCF_apply (κ V : ℝ) {h : ℝ → ℝ} (hh : IsExpWeightedOn κ V h) (x : Ici V) :
@@ -155,7 +155,7 @@ theorem norm_toExpWeightedBCF_le {κ V M : ℝ} (hM : 0 ≤ M) {h : ℝ → ℝ}
     (hb : ∀ u ∈ Ici V, Real.exp (-κ * (u - V)) * |h u| ≤ M) :
     ‖toExpWeightedBCF κ V hh‖ ≤ M := by
   refine (BoundedContinuousFunction.norm_le hM).2 fun x ↦ ?_
-  simpa [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)] using hb x x.2
+  simpa [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)] using hb x x.property
 
 /-- Convert a bounded continuous function `φ` on `Set.Ici V` into an exponentially `κ`-weighted
 function on `ℝ` (extended by `0` below `V`). -/
@@ -188,7 +188,7 @@ theorem isExpWeightedOn_fromExpWeightedBCF (κ V : ℝ) (φ : BoundedContinuousF
   · have hfun : (Ici V).domRestrict (fromExpWeightedBCF κ V φ) =
         fun x : Ici V ↦ Real.exp (κ * ((x : ℝ) - V)) * φ x := by
       ext x
-      exact fromExpWeightedBCF_of_mem φ x.2
+      exact fromExpWeightedBCF_of_mem φ x.property
     rw [hfun]
     exact Continuous.mul (by fun_prop) φ.continuous
   · rw [fromExpWeightedBCF_of_mem φ hu, abs_mul, abs_of_pos (Real.exp_pos _), ← mul_assoc,
@@ -200,7 +200,7 @@ theorem toExpWeightedBCF_fromExpWeightedBCF (κ V : ℝ)
     (φ : BoundedContinuousFunction (Ici V) ℝ) :
     toExpWeightedBCF κ V (isExpWeightedOn_fromExpWeightedBCF κ V φ) = φ := by
   ext x
-  rw [toExpWeightedBCF_apply, fromExpWeightedBCF_of_mem φ x.2, ← mul_assoc, ← Real.exp_add,
+  rw [toExpWeightedBCF_apply, fromExpWeightedBCF_of_mem φ x.property, ← mul_assoc, ← Real.exp_add,
     show -κ * ((x : ℝ) - V) + κ * ((x : ℝ) - V) = 0 by ring, Real.exp_zero, one_mul]
 
 /-- Round-trip recovery on `[V, ∞)` for `MeasureTheory.fromExpWeightedBCF` after
@@ -399,7 +399,7 @@ theorem exists_isScalarVolterraSolOn_tail_of_contraction {K : ℝ → ℝ → �
       (hT_cont φ)
       (M + θ * ‖φ‖)
       (fun x ↦ by
-        have hx : (x : ℝ) ∈ Ici V := x.2
+        have hx : (x : ℝ) ∈ Ici V := x.property
         have hI :
             |∫ v in V..(x : ℝ),
                 Real.exp (-κ * ((x : ℝ) - v)) * K x v * tailExtension φ v| ≤
@@ -432,7 +432,7 @@ theorem exists_isScalarVolterraSolOn_tail_of_contraction {K : ℝ → ℝ → �
   have hT_contr : ContractingWith θ₀ T := by
     refine ⟨NNReal.coe_lt_one.1 hθ1, LipschitzWith.of_dist_le_mul fun φ₁ φ₂ ↦ ?_⟩
     refine (BoundedContinuousFunction.dist_le (mul_nonneg hθ0 dist_nonneg)).2 fun x ↦ ?_
-    have hx : (x : ℝ) ∈ Ici V := x.2
+    have hx : (x : ℝ) ∈ Ici V := x.property
     have hdiff : (T φ₁) x - (T φ₂) x =
         -(∫ v in V..(x : ℝ),
             Real.exp (-κ * ((x : ℝ) - v)) * K x v *
@@ -492,7 +492,7 @@ theorem exists_isScalarVolterraSolOn_tail_of_contraction {K : ℝ → ℝ → �
     simp only [T, BoundedContinuousFunction.coe_ofNormedAddCommGroup, h0, mul_zero,
       intervalIntegral.integral_zero, sub_zero, Real.norm_eq_abs, abs_mul,
       abs_of_pos (Real.exp_pos _)]
-    exact hfM x x.2
+    exact hfM x x.property
   have hφ_norm : ‖φs‖ ≤ M / (1 - θ) := by
     have hle := hT_contr.dist_fixedPoint_le 0
     rw [dist_zero_left] at hle
@@ -545,9 +545,9 @@ private lemma continuousOn_fixedIntegral_Ici {K : ℝ → ℝ → ℝ} {a V : �
   have hmapK : Continuous (fun p : (Ici V) × ℝ ↦ ((p.1 : ℝ), (proj p.2 : ℝ))) := by fun_prop
   have hmapu : Continuous (fun p : (Ici V) × ℝ ↦ (proj p.2 : ℝ)) := by fun_prop
   have hK_proj : Continuous (fun p : (Ici V) × ℝ ↦ K (p.1 : ℝ) (proj p.2)) :=
-    hK.comp_continuous hmapK fun p ↦ ⟨haV.trans p.1.2, (proj p.2).2.1⟩
+    hK.comp_continuous hmapK fun p ↦ ⟨haV.trans p.1.property, (proj p.2).property.1⟩
   have hu₀_proj : Continuous (fun p : (Ici V) × ℝ ↦ u₀ (proj p.2)) :=
-    hu₀.comp_continuous hmapu fun p ↦ (proj p.2).2
+    hu₀.comp_continuous hmapu fun p ↦ (proj p.2).property
   have hprim : Continuous (fun x : Ici V ↦ ∫ v in a..V, K (x : ℝ) (proj v) * u₀ (proj v)) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (hK_proj.mul hu₀_proj) a V

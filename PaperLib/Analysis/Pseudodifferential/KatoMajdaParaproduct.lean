@@ -52,18 +52,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 private lemma integrable_norm_schwartz_sq (f : 𝓢(E, ℂ)) :
     Integrable (fun x : E ↦ ‖f x‖ ^ 2) volume :=
-  (f.memLp 2 volume).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top |>.congr
-    (.of_forall fun x ↦ by simp)
-
-private lemma integrable_rpow_norm_fourier_sq (s : ℝ) (f : 𝓢(E, ℂ)) :
-    Integrable (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 f : 𝓢(E, ℂ)) ξ‖ ^ 2) volume := by
-  have hmem := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s f 2
-  refine (hmem.integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top).congr
-    (.of_forall fun ξ ↦ ?_)
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, smul_eq_mul, norm_mul, mul_pow,
-    Complex.norm_real, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (1 + ‖ξ‖ ^ 2) ^ (s / 2))]
-  rw [← Real.rpow_two, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ 1 + ‖ξ‖ ^ 2)]
-  ring_nf
+  (f.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero
 
 private lemma norm_sum_toLp_sq_le_card_mul {ι : Type*} (s : Finset ι) (u : ι → 𝓢(E, ℂ))
     {M : ℕ} (hs : s.card ≤ M) :
@@ -93,7 +82,8 @@ theorem norm_toLp_pairing_mul_le_left (f g : 𝓢(E, ℂ)) {Mf : ℝ} (hMf : 0 �
   rw [Lp.norm_def, Lp.norm_def]
   have h1 : eLpNorm (fg.toLp 2 (volume : Measure E) : E → ℂ) 2 volume ≤
       ENNReal.ofReal Mf * eLpNorm (g.toLp 2 (volume : Measure E) : E → ℂ) 2 volume := by
-    rw [eLpNorm_congr_ae (fg.coeFn_toLp 2 volume), eLpNorm_congr_ae (g.coeFn_toLp 2 volume)]
+    rw [eLpNorm_congr_ae (fg.coeFn_toLp two_ne_zero volume),
+      eLpNorm_congr_ae (g.coeFn_toLp two_ne_zero volume)]
     calc eLpNorm (fg : E → ℂ) 2 volume
         ≤ eLpNorm (Mf • (g : E → ℂ)) 2 volume :=
           eLpNorm_mono_ae fg.continuous.aestronglyMeasurable (.of_forall fun x ↦ by
@@ -108,18 +98,8 @@ theorem norm_toLp_pairing_mul_le_left (f g : 𝓢(E, ℂ)) {Mf : ℝ} (hMf : 0 �
 
 /-- Squared `L²` norm of a Schwartz function as an integral. -/
 theorem norm_toLp_schwartz_sq_eq_integral (f : 𝓢(E, ℂ)) :
-    ‖f.toLp 2 (volume : Measure E)‖ ^ 2 = ∫ x : E, ‖f x‖ ^ 2 := by
-  have hre := congrArg Complex.re
-    (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (f.toLp 2 (volume : Measure E)))
-  simp only [Complex.coe_algebraMap, ← Complex.ofReal_pow, Complex.ofReal_re] at hre
-  rw [← hre, L2.inner_def, ← RCLike.re_eq_complex_re,
-    ← integral_re (L2.integrable_inner (f.toLp 2 volume) (f.toLp 2 volume))]
-  refine integral_congr_ae ?_
-  filter_upwards [f.coeFn_toLp 2 volume] with x hx
-  rw [hx]
-  have h := congrArg Complex.re (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (f x))
-  simpa only [RCLike.re_eq_complex_re, Complex.coe_algebraMap, ← Complex.ofReal_pow,
-    Complex.ofReal_re] using h
+    ‖f.toLp 2 (volume : Measure E)‖ ^ 2 = ∫ x : E, ‖f x‖ ^ 2 :=
+  SchwartzMap.norm_toLp_sq f
 
 /-- Plancherel identity for scalar Schwartz functions: `‖f‖_{L²}² = ∫ ‖𝓕 f ξ‖² dξ`. -/
 theorem norm_toLp_schwartz_sq_eq_integral_fourier (f : 𝓢(E, ℂ)) :
@@ -131,16 +111,8 @@ theorem norm_toLp_schwartz_sq_eq_integral_fourier (f : 𝓢(E, ℂ)) :
 /-- Plancherel formula for the squared `H^s` norm of a scalar Schwartz function. -/
 theorem norm_toBesselPotentialSpaceCLM_sq (s : ℝ) (f : 𝓢(E, ℂ)) :
     ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 f‖ ^ 2 =
-      ∫ ξ : E, (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 f : 𝓢(E, ℂ)) ξ‖ ^ 2 := by
-  rw [← BesselPotentialSpace.norm_toLp_eq, SchwartzMap.toLp_toBesselPotentialSpaceCLM,
-    norm_toLp_schwartz_sq_eq_integral_fourier]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-  dsimp only
-  rw [SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq,
-    SchwartzMap.smulLeftCLM_apply_apply (by fun_prop), smul_eq_mul, norm_mul, mul_pow,
-    Complex.norm_real, Real.norm_of_nonneg (by positivity), ← Real.rpow_two,
-    ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ 1 + ‖ξ‖ ^ 2)]
-  ring_nf
+      ∫ ξ : E, (1 + ‖ξ‖ ^ 2) ^ s * ‖(𝓕 f : 𝓢(E, ℂ)) ξ‖ ^ 2 :=
+  SchwartzMap.norm_toBesselPotentialSpaceCLM_sq s f
 
 /-- Mollified Bessel potential operator `P_{s, ε} = J_ε Λ^s` on scalar Schwartz functions with
 cutoff bump `φ`. -/
@@ -197,7 +169,7 @@ theorem norm_toLp_mollBessel_le (φ : ContDiffBump (0 : E)) (s ε : ℝ) (f : �
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
   rw [norm_toLp_schwartz_sq_eq_integral_fourier, norm_toBesselPotentialSpaceCLM_sq]
   refine integral_mono (integrable_norm_schwartz_sq (𝓕 (mollBessel φ s ε f)))
-    (integrable_rpow_norm_fourier_sq s f) fun ξ ↦ ?_
+    (SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm_fourier_sq s f) fun ξ ↦ ?_
   rw [fourier_mollBessel_apply, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
     Real.norm_of_nonneg φ.nonneg,
     Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (1 + ‖ξ‖ ^ 2) ^ (s / 2)),
@@ -525,7 +497,7 @@ theorem exists_sum_sq_lpBlock_le (φ : ContDiffBump (0 : E)) (r : ℝ) :
     (integrable_norm_schwartz_sq (𝓕 (lpBlock φ j f))).const_mul _
   have hint_rhs : Integrable (fun ξ : E ↦
       (c ^ 2 * (L : ℝ)) * ((1 + ‖ξ‖ ^ 2) ^ r * ‖(𝓕 f : 𝓢(E, ℂ)) ξ‖ ^ 2)) volume :=
-    (integrable_rpow_norm_fourier_sq r f).const_mul _
+    (SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm_fourier_sq r f).const_mul _
   rw [← integral_finsetSum _ fun j _ ↦ hint j]
   refine integral_mono (integrable_finsetSum _ fun j _ ↦ hint j) hint_rhs fun ξ ↦ ?_
   have hterm (j : ℕ) : ((2 : ℝ) ^ j) ^ (2 * r) * ‖(𝓕 (lpBlock φ j f) : 𝓢(E, ℂ)) ξ‖ ^ 2 ≤
@@ -586,7 +558,8 @@ private lemma norm_toBessel_sum_sq_le_of_card_le (r : ℝ) (s : Finset ℕ) (u :
       ((M : ℝ) * C_w) * (((2 : ℝ) ^ k) ^ (2 * r) * ‖(𝓕 (u k) : 𝓢(E, ℂ)) ξ‖ ^ 2)) volume :=
     (integrable_norm_schwartz_sq (𝓕 (u k))).const_mul _ |>.const_mul _
   rw [← integral_finsetSum _ fun k _ ↦ hint_k k]
-  refine integral_mono (integrable_rpow_norm_fourier_sq r (∑ k ∈ s, u k))
+  refine integral_mono
+    (SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm_fourier_sq r (∑ k ∈ s, u k))
     (integrable_finsetSum _ fun k _ ↦ hint_k k) fun ξ ↦ ?_
   rw [FourierTransform.fourier_sum, sum_apply]
   let A : Finset ℕ := s.filter fun k ↦ (𝓕 (u k) : 𝓢(E, ℂ)) ξ ≠ 0

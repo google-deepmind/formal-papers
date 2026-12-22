@@ -24,6 +24,11 @@ non-trivial collider-descendant witness on `Fin 4`.
 - `ProbabilityTheory.dSeparated_iff_forall_isPolymatroidRank_condMutualInfo_eq_zero`
 - `ProbabilityTheory.semiGraphoidClosure_recursiveBasis_iff_forall_isPolymatroidRank`
 - `ProbabilityTheory.exists_nontrivial_recursiveBasis_witnesses`
+
+## References
+
+* Batya Kenig, *Approximate Implication for Probabilistic Graphical Models*, arXiv:2310.13942
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -350,8 +355,8 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
   have hpa_src : ∀ r : Fin (m + 1), H.parentFinset (P.getVert (srcIdx r)) = ∅ := by
     intro r; ext u; simp only [Digraph.mem_parentFinset_iff, Finset.notMem_empty, iff_false]
     rintro ⟨hadj, ⟨k, hk, ⟨rfl, heq⟩ | ⟨rfl, heq⟩⟩ | ⟨r', t, ht, rfl, heq⟩⟩
-    · have hk_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; exact le_trans (hsrc_bounds r).2 (hseg_lt r).2) heq
+    · have hk_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; exact le_trans (hsrc_bounds r).2 (hseg_lt r).2) heq
       have hlo_le : segLo r ≤ k := by
         by_cases hr0 : r.val = 0
         · dsimp only [segLo]; split_ifs; omega
@@ -362,8 +367,8 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
       have hbwd := hsrc_left r k hlo_le (by omega)
       rw [hk_eq] at hbwd
       exact hD.isOriented.not_adj_symm hadj hbwd
-    · have hk_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; exact le_trans (hsrc_bounds r).2 (hseg_lt r).2) heq
+    · have hk_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; exact le_trans (hsrc_bounds r).2 (hseg_lt r).2) heq
       have hlt_hi : srcIdx r < segHi r := by
         rcases lt_or_eq_of_le (hsrc_bounds r).2 with hlt | heq2
         · exact hlt
@@ -382,9 +387,9 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
     simp only [Digraph.mem_parentFinset_iff, Finset.mem_singleton]
     refine ⟨?_, ?_⟩
     · rintro ⟨hadj, ⟨j, hj, ⟨rfl, heq⟩ | ⟨rfl, heq⟩⟩ | ⟨r', t, ht, rfl, heq⟩⟩
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
           (by
-            rw [Set.mem_ofPred_eq]
+            rw [Set.mem_Iic]
             exact le_trans (le_of_lt (lt_of_lt_of_le hk2 (hsrc_bounds r).2)) (hseg_lt r).2) heq
         have hlo_j : segLo r ≤ j := by
           by_cases hr0 : r.val = 0
@@ -396,9 +401,9 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
         have hbwd := hsrc_left r j hlo_j (by omega)
         rw [hj_eq] at hbwd
         exact (hD.isOriented.not_adj_symm hadj hbwd).elim
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
           (by
-            rw [Set.mem_ofPred_eq]
+            rw [Set.mem_Iic]
             exact le_trans (le_of_lt (lt_of_lt_of_le hk2 (hsrc_bounds r).2)) (hseg_lt r).2) heq
         rw [hj_eq]
       · have := hQP_inter r' (by omega)
@@ -414,11 +419,11 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
     simp only [Digraph.mem_parentFinset_iff, Finset.mem_singleton]
     refine ⟨?_, ?_⟩
     · rintro ⟨hadj, ⟨j, hj, ⟨rfl, heq⟩ | ⟨rfl, heq⟩⟩ | ⟨r', t, ht, rfl, heq⟩⟩
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; exact le_trans hk2 hhi_le) heq
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; exact le_trans hk2 hhi_le) heq
         congr 1; omega
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; exact le_trans hk2 hhi_le) heq
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; exact le_trans hk2 hhi_le) heq
         have hj_hi : j < segHi r := by
           by_cases hrm : r.val = m
           · have hhi_eq : segHi r = P.length := by dsimp [segHi]; split_ifs; rfl
@@ -441,11 +446,11 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
     simp only [Digraph.mem_parentFinset_iff, Finset.mem_insert, Finset.mem_singleton]
     refine ⟨?_, ?_⟩
     · rintro ⟨hadj, ⟨j, hj, ⟨rfl, heq⟩ | ⟨rfl, heq⟩⟩ | ⟨r', t, ht, rfl, heq⟩⟩
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; exact le_of_lt hm.2.1) heq
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; exact le_of_lt hm.2.1) heq
         exact .inl (congrArg P.getVert (by omega))
-      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; exact le_of_lt hm.2.1) heq
+      · have hj_eq := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; exact le_of_lt hm.2.1) heq
         exact .inr (congrArg P.getVert (by omega))
       · have := hQP_inter r' (by omega) (le_of_lt hm.2.1) heq
         omega
@@ -464,7 +469,7 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
       · by_cases hrr : r' = r
         · subst r'
           have ht_eq := ((hQ_dir r).isPath hD hσ).getVert_injOn
-            (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]; omega) heq
+            (by rw [Set.mem_Iic]; omega) (by rw [Set.mem_Iic]; omega) heq
           congr 1; omega
         · exact (hQQ_disj hrr (by omega) (by omega) heq).elim
     · rintro rfl
@@ -481,8 +486,8 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
   have hs_inj : Function.Injective s := by
     intro r₁ r₂ heq
     have hidx := hP.2.getVert_injOn
-      (by rw [Set.mem_ofPred_eq]; exact le_trans (hsrc_bounds r₁).2 (hseg_lt r₁).2)
-      (by rw [Set.mem_ofPred_eq]; exact le_trans (hsrc_bounds r₂).2 (hseg_lt r₂).2) heq
+      (by rw [Set.mem_Iic]; exact le_trans (hsrc_bounds r₁).2 (hseg_lt r₁).2)
+      (by rw [Set.mem_Iic]; exact le_trans (hsrc_bounds r₂).2 (hseg_lt r₂).2) heq
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · have h1 := (hsrc_bounds r₁).2
@@ -587,8 +592,8 @@ private lemma exists_vec_of_minTrail [Fintype V] [DecidableEq V] {D : Digraph V}
       vec (P.getVert (col r)) = basisVec (s r.castSucc) + basisVec (s r.succ) := by
     intro r; have hm := Digraph.mem_colliderIndices_iff.mp (hcol_mem r)
     have hne : P.getVert (col r - 1) ≠ P.getVert (col r + 1) := fun heq ↦ by
-      have := hP.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) heq; omega
+      have := hP.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+        (by rw [Set.mem_Iic]; omega) heq; omega
     rw [hvec_eq]; split_ifs with h0
     · rw [hpa_col r] at h0; simp at h0
     · rw [hpa_col r, Finset.sum_pair hne]
@@ -908,11 +913,11 @@ theorem exists_nontrivial_recursiveBasis_witnesses :
           (by
             simpa [D, Digraph.toSimpleGraphInclusive, SimpleGraph.fromRel_adj] using hadj3 :
             ¬ (3 : Fin 4) = γ.getVert 3 ∧ γ.getVert 3 = 1).2
-        have := hγ.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; omega) (hv3.trans hv1.symm)
+        have := hγ.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; omega) (hv3.trans hv1.symm)
         omega
-      · have := hγ.2.getVert_injOn (by rw [Set.mem_ofPred_eq]; omega)
-          (by rw [Set.mem_ofPred_eq]; exact Nat.zero_le _) (h.trans γ.getVert_zero.symm)
+      · have := hγ.2.getVert_injOn (by rw [Set.mem_Iic]; omega)
+          (by rw [Set.mem_Iic]; exact Nat.zero_le _) (h.trans γ.getVert_zero.symm)
         omega
       · exact h
     have hcol := (hγ.1.2.2 0 (by omega)).1

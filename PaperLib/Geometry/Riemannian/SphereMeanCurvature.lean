@@ -10,7 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Det.Rpow
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 
 /-!
 # Geodesic Sphere Mean Curvature
@@ -296,16 +297,18 @@ private theorem exists_adapted_frame {p : M} {v : TangentSpace I p} (hv : ‖v�
   let bOrth : OrthonormalBasis (Fin m) ℝ (Submodule.span ℝ {v₀})ᗮ :=
     (stdOrthonormalBasis ℝ (Submodule.span ℝ {v₀})ᗮ).reindex (finCongr hfin_orth)
   let e_vec : Option (Fin m) → TangentSpace I (riemannianExp I M p ((0 : ℝ) • v)) :=
-    Option.elim' v₀ (fun i ↦ (bOrth i).1)
+    Option.elim' v₀ (fun i ↦ (bOrth i).val)
   have horth_e : Orthonormal ℝ e_vec := ⟨fun k ↦ by
     cases k with | none => exact hv₀_norm | some i => exact bOrth.orthonormal.1 i,
     fun k l hkl ↦ by
       cases k with
       | none => cases l with
         | none => exact absurd rfl hkl
-        | some j => exact (bOrth j).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | some j => exact (bOrth j).property v₀ (Submodule.mem_span_singleton_self v₀)
       | some i => cases l with
-        | none => rw [real_inner_comm]; exact (bOrth i).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | none =>
+          rw [real_inner_comm]
+          exact (bOrth i).property v₀ (Submodule.mem_span_singleton_self v₀)
         | some j => exact bOrth.orthonormal.2 (fun h ↦ hkl (congrArg some h))⟩
   let bFull_raw := basisOfLinearIndependentOfCardEqFinrank horth_e.linearIndependent (by
     rw [Fintype.card_option, Fintype.card_fin, TauCeti.finrank_tangentSpace (I := I)]; omega)
@@ -669,13 +672,13 @@ theorem geodesicSphereMeanCurvature_eq_sum_geodesicIndexForm
 /-- **Joint continuity of geodesic sphere mean curvature.** On the set of triples `(z, r)` where
 `z = (p, v) ∈ TM` is a unit tangent vector, `0 < r`, `r • v ∈ expDomain I M p`, and
 `ENNReal.ofReal r < firstConjugateTime I M p v`, the mean curvature
-`(z, r) ↦ geodesicSphereMeanCurvature I M z.proj z.2 r` is continuous. -/
+`(z, r) ↦ geodesicSphereMeanCurvature I M z.proj z.snd r` is continuous. -/
 theorem continuousOn_geodesicSphereMeanCurvature :
     ContinuousOn (fun x : TangentBundle I M × ℝ ↦
-      geodesicSphereMeanCurvature I M x.1.proj x.1.2 x.2)
+      geodesicSphereMeanCurvature I M x.1.proj x.1.snd x.2)
       {x : TangentBundle I M × ℝ |
-        0 < x.2 ∧ ‖x.1.2‖ = 1 ∧ x.2 • x.1.2 ∈ expDomain I M x.1.proj ∧
-        ENNReal.ofReal x.2 < firstConjugateTime I M x.1.proj x.1.2} := by
+        0 < x.2 ∧ ‖x.1.snd‖ = 1 ∧ x.2 • x.1.snd ∈ expDomain I M x.1.proj ∧
+        ENNReal.ofReal x.2 < firstConjugateTime I M x.1.proj x.1.snd} := by
   intro ⟨z₀, r₀⟩ ⟨hr₀, hv₀, hdom₀, hlt₀⟩
   apply ContinuousAt.continuousWithinAt
   -- Work in the tangent-bundle extended chart around `(p₀, 0)` (product of chart at `p₀` and `E`).
@@ -684,7 +687,7 @@ theorem continuousOn_geodesicSphereMeanCurvature :
     (extChartAt I.tangent (TotalSpace.mk' E p₀ (0 : TangentSpace I p₀))).symm
   let U : Set (E × E) :=
     (extChartAt I.tangent (TotalSpace.mk' E p₀ (0 : TangentSpace I p₀))).target ∩
-      ψ ⁻¹' {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj}
+      ψ ⁻¹' {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj}
   have hU_open : IsOpen U := by
     have h1 : IsOpen (extChartAt I.tangent (TotalSpace.mk' E p₀ (0 : TangentSpace I p₀))).target :=
       isOpen_extChartAt_target _
@@ -693,7 +696,7 @@ theorem continuousOn_geodesicSphereMeanCurvature :
       (contMDiffOn_extChartAt_symm
         (I := I.tangent) (n := ∞) (TotalSpace.mk' E p₀ (0 : TangentSpace I p₀))).continuousOn
     exact h2.isOpen_inter_preimage h1 isOpen_setOfPred_mem_expDomain
-  let F : E × E → M := fun y ↦ riemannianExp I M (ψ y).proj (ψ y).2
+  let F : E × E → M := fun y ↦ riemannianExp I M (ψ y).proj (ψ y).snd
   have hF_sm : ContMDiffOn 𝓘(ℝ, E × E) I ∞ F U :=
     contMDiffOn_riemannianExp_tangentBundle.comp
       ((contMDiffOn_extChartAt_symm
@@ -732,11 +735,11 @@ theorem continuousOn_geodesicSphereMeanCurvature :
       PartialEquiv.prod_symm, PartialEquiv.refl_symm]
     exact ((trivializationAt E (TangentSpace I) p₀).mk_symm hxb w).symm
   have hD_pos_at : ∀ (z : TangentBundle I M) (t : ℝ),
-      z.proj ∈ (chartAt H p₀).source → t • z.2 ∈ expDomain I M z.proj →
+      z.proj ∈ (chartAt H p₀).source → t • z.snd ∈ expDomain I M z.proj →
       let x := extChartAt I p₀ z.proj
       let w := (trivializationAt E (TangentSpace I) p₀ z).2
       (x, t • w) ∈ U ∧
-      (radialAreaDensity I M z.proj z.2 t) ^ 2 =
+      (radialAreaDensity I M z.proj z.snd t) ^ 2 =
         (t ^ (Module.finrank ℝ E - 1)) ^ 2 * D (x, t • w) /
           (Matrix.gram ℝ fun i ↦ (trivializationAt E (TangentSpace I) p₀).symm z.proj (bE i)).det :=
     fun z t hzp hdom_z ↦ by
@@ -746,15 +749,15 @@ theorem continuousOn_geodesicSphereMeanCurvature :
       have hxz : (extChartAt I p₀).symm x = z.proj :=
         (extChartAt I p₀).left_inv (by rwa [extChartAt_source])
       have hbase : z.proj ∈ (trivializationAt E (TangentSpace I) p₀).baseSet := hzp
-      have hsymm_w : (trivializationAt E (TangentSpace I) p₀).symm z.proj w = z.2 := by
-        have h := (trivializationAt E (TangentSpace I) p₀).symm_apply_apply_mk hbase z.2
+      have hsymm_w : (trivializationAt E (TangentSpace I) p₀).symm z.proj w = z.snd := by
+        have h := (trivializationAt E (TangentSpace I) p₀).symm_apply_apply_mk hbase z.snd
         simpa [w] using h
       let L : E ≃L[ℝ] TangentSpace I z.proj :=
         ((trivializationAt E (TangentSpace I) p₀).continuousLinearEquivAt ℝ z.proj hbase).symm
       have hL_apply : ∀ u : E, L u =
           (trivializationAt E (TangentSpace I) p₀).symm z.proj u := fun u ↦ by
         simp only [L, Trivialization.continuousLinearEquivAt_symm_apply]
-      have hψ_tw : ψ (x, t • w) = TotalSpace.mk' E z.proj (t • z.2) := by
+      have hψ_tw : ψ (x, t • w) = TotalSpace.mk' E z.proj (t • z.snd) := by
         rw [hψ_eq x (t • w) hx_t (by rw [hxz]; exact hbase), hxz, ← hL_apply (t • w), map_smul,
           hL_apply w, hsymm_w]
       have hmemU : (x, t • w) ∈ U := by
@@ -766,14 +769,14 @@ theorem continuousOn_geodesicSphereMeanCurvature :
               (trivializationAt E (TangentSpace I) p₀).baseSet := by
             rw [hxz]; exact hbase
           exact ⟨⟨hx_t, hxb⟩, mem_univ _⟩
-        · change (ψ (x, t • w)).2 ∈ expDomain I M (ψ (x, t • w)).proj
+        · change (ψ (x, t • w)).snd ∈ expDomain I M (ψ (x, t • w)).proj
           rw [hψ_tw]; exact hdom_z
       refine ⟨hmemU, ?_⟩
       -- Identify `Gexp (x, t • w)` with the Gram matrix of
-      -- `expDerivLM z.proj (t • z.2) ∘ L` on `bE`.
+      -- `expDerivLM z.proj (t • z.snd) ∘ L` on `bE`.
       let T : TangentSpace I z.proj →ₗ[ℝ]
-          TangentSpace I (riemannianExp I M z.proj (t • z.2)) :=
-        expDerivLM (I := I) z.proj (t • z.2)
+          TangentSpace I (riemannianExp I M z.proj (t • z.snd)) :=
+        expDerivLM (I := I) z.proj (t • z.snd)
       let bT : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I z.proj) :=
         bE.map L.toLinearEquiv
       have hG_eq : Gexp (x, t • w) = Matrix.gram ℝ (fun i ↦ T (bT i)) := by
@@ -804,7 +807,7 @@ theorem continuousOn_geodesicSphereMeanCurvature :
           ⟪mfderiv 𝓘(ℝ, E) I g (t • w) (bE i), mfderiv 𝓘(ℝ, E) I g (t • w) (bE j)⟫_ℝ) hFι
         refine hcongr_g.trans ?_
         rw [hcomp2]
-        have hLtw : L (t • w) = t • z.2 := by rw [map_smul, hL_apply, hsymm_w]
+        have hLtw : L (t • w) = t • z.snd := by rw [map_smul, hL_apply, hsymm_w]
         exact congrArg (fun v₀ : TangentSpace I z.proj ↦
           ⟪mfderiv 𝓘(ℝ, TangentSpace I z.proj) I (riemannianExp I M z.proj) v₀ (L (bE i)),
             mfderiv 𝓘(ℝ, TangentSpace I z.proj) I (riemannianExp I M z.proj) v₀ (L (bE j))⟫_ℝ)
@@ -881,7 +884,7 @@ theorem continuousOn_geodesicSphereMeanCurvature :
         Matrix.PosSemidef.det_nonneg (Matrix.posSemidef_gram ℝ _)
       exact lt_of_le_of_ne hnn hne.symm
     have hnum_pos : 0 < (r₀ ^ (Module.finrank ℝ E - 1)) ^ 2 * D (x₀, r₀ • w₀) := by
-      have h1 : 0 < (radialAreaDensity I M p₀ z₀.2 r₀) ^ 2 := sq_pos_of_pos hrad_pos
+      have h1 : 0 < (radialAreaDensity I M p₀ z₀.snd r₀) ^ 2 := sq_pos_of_pos hrad_pos
       rw [hsq] at h1
       exact (div_pos_iff_of_pos_right hb_pos).mp h1
     exact pos_of_mul_pos_right hnum_pos (sq_nonneg _)
@@ -942,9 +945,9 @@ theorem continuousOn_geodesicSphereMeanCurvature :
     ((FiberBundle.continuous_proj E _).comp continuous_fst).continuousAt.eventually
       ((chartAt H p₀).open_source.mem_nhds (mem_chart_source H p₀))
   have hnhds3 : ∀ᶠ q : TangentBundle I M × ℝ in 𝓝 (z₀, r₀),
-      q.2 • q.1.2 ∈ expDomain I M q.1.proj := by
+      q.2 • q.1.snd ∈ expDomain I M q.1.proj := by
     have hsm : Continuous (fun q : TangentBundle I M × ℝ ↦
-        TotalSpace.mk' E q.1.proj (q.2 • q.1.2)) :=
+        TotalSpace.mk' E q.1.proj (q.2 • q.1.snd)) :=
       ((contMDiff_snd (I := I.tangent) (J := 𝓘(ℝ, ℝ)) (n := 0)).smul_totalSpace
         (contMDiff_fst (I := I.tangent) (J := 𝓘(ℝ, ℝ)) (n := 0))).continuous
     exact hsm.continuousAt.eventually
@@ -952,7 +955,7 @@ theorem continuousOn_geodesicSphereMeanCurvature :
   have hnhds4 : ∀ᶠ q : TangentBundle I M × ℝ in 𝓝 (z₀, r₀), 0 < D (mapXW q) :=
     (hD_cont.comp hcont_mapXW).eventually (Ioi_mem_nhds hD₀_pos)
   filter_upwards [hnhds1, hnhds2, hnhds3, hnhds4] with ⟨z, r⟩ hr hzp hdom hDr_pos
-  -- Differentiate `t ↦ Real.log (radialAreaDensity I M z.proj z.2 t)` at `r`.
+  -- Differentiate `t ↦ Real.log (radialAreaDensity I M z.proj z.snd t)` at `r`.
   let x := extChartAt I p₀ z.proj
   let w := (trivializationAt E (TangentSpace I) p₀ z).2
   let cB := (Matrix.gram ℝ fun i ↦
@@ -969,33 +972,33 @@ theorem continuousOn_geodesicSphereMeanCurvature :
       rw [h]; exact (bE.map L.toLinearEquiv).linearIndependent
     have hne := Matrix.det_gram_ne_zero_iff_linearIndependent.mpr hli
     exact lt_of_le_of_ne (Matrix.PosSemidef.det_nonneg (Matrix.posSemidef_gram ℝ _)) hne.symm
-  have hopen_t : IsOpen {t : ℝ | 0 < t ∧ t • z.2 ∈ expDomain I M z.proj ∧ 0 < D (x, t • w)} := by
+  have hopen_t : IsOpen {t : ℝ | 0 < t ∧ t • z.snd ∈ expDomain I M z.proj ∧ 0 < D (x, t • w)} := by
     have h1 : IsOpen {t : ℝ | 0 < t} := isOpen_Ioi
-    have h2 : IsOpen {t : ℝ | t • z.2 ∈ expDomain I M z.proj} :=
+    have h2 : IsOpen {t : ℝ | t • z.snd ∈ expDomain I M z.proj} :=
       (isOpen_expDomain z.proj).preimage (continuous_id.smul continuous_const)
     have h3 : ContinuousOn (fun t : ℝ ↦ D (x, t • w))
-        {t : ℝ | t • z.2 ∈ expDomain I M z.proj} :=
+        {t : ℝ | t • z.snd ∈ expDomain I M z.proj} :=
       hD_sm.continuousOn.comp (continuous_const.prodMk (continuous_id.smul continuous_const)
         |>.continuousOn) fun t ht ↦ (hD_pos_at z t hzp ht).1
     exact h1.inter (h3.isOpen_inter_preimage h2 isOpen_Ioi)
-  have hr_mem : r ∈ {t : ℝ | 0 < t ∧ t • z.2 ∈ expDomain I M z.proj ∧ 0 < D (x, t • w)} :=
+  have hr_mem : r ∈ {t : ℝ | 0 < t ∧ t • z.snd ∈ expDomain I M z.proj ∧ 0 < D (x, t • w)} :=
     ⟨hr, hdom, hDr_pos⟩
-  have hev_log : (fun t ↦ Real.log (radialAreaDensity I M z.proj z.2 t)) =ᶠ[𝓝 r]
+  have hev_log : (fun t ↦ Real.log (radialAreaDensity I M z.proj z.snd t)) =ᶠ[𝓝 r]
       fun t ↦ ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * Real.log t +
         (1 / 2) * Real.log (D (x, t • w)) - (1 / 2) * Real.log cB := by
     filter_upwards [hopen_t.mem_nhds hr_mem] with t ⟨ht, hdom_t, hDt_pos⟩
     have hsq := (hD_pos_at z t hzp hdom_t).2
-    have hrad_nn : 0 ≤ radialAreaDensity I M z.proj z.2 t := radialAreaDensity_nonneg _ _ ht.le
-    have hrad_pos : 0 < radialAreaDensity I M z.proj z.2 t := by
-      have hpos_sq : 0 < (radialAreaDensity I M z.proj z.2 t) ^ 2 := by
+    have hrad_nn : 0 ≤ radialAreaDensity I M z.proj z.snd t := radialAreaDensity_nonneg _ _ ht.le
+    have hrad_pos : 0 < radialAreaDensity I M z.proj z.snd t := by
+      have hpos_sq : 0 < (radialAreaDensity I M z.proj z.snd t) ^ 2 := by
         rw [hsq]; positivity
       exact lt_of_le_of_ne hrad_nn fun h0 ↦ by
         rw [← h0, sq, mul_zero] at hpos_sq; exact lt_irrefl 0 hpos_sq
-    have h2log : 2 * Real.log (radialAreaDensity I M z.proj z.2 t) =
+    have h2log : 2 * Real.log (radialAreaDensity I M z.proj z.snd t) =
         2 * ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * Real.log t +
         Real.log (D (x, t • w)) - Real.log cB := by
-      have h1 : Real.log ((radialAreaDensity I M z.proj z.2 t) ^ 2) =
-          2 * Real.log (radialAreaDensity I M z.proj z.2 t) := by
+      have h1 : Real.log ((radialAreaDensity I M z.proj z.snd t) ^ 2) =
+          2 * Real.log (radialAreaDensity I M z.proj z.snd t) := by
         rw [Real.log_pow]; norm_num
       rw [← h1, hsq, Real.log_div (by positivity) hcB_pos.ne',
         Real.log_mul (by positivity) hDt_pos.ne', Real.log_pow, Real.log_pow]

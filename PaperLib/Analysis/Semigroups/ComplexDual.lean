@@ -23,11 +23,12 @@ allows transporting Phillips' reflexive dual semigroup `S.dualSemigroup` along
 Because `S` commutes with complex scalars, the transported semigroup acts simply by complex
 precomposition: `(S.complexDualSemigroup hS hrefl t) φ x = φ (S t x)`, preserving operator norms,
 complex linearity, and every exponential growth bound `(ω, M)`. Moreover, for every `z : ℂ` in the
-complex resolvent set `LinearPMap.resolventSet (S.complexGenerator hS)`, the precomposition
-operator `ContinuousLinearMap.precomp ℂ (LinearPMap.resolvent (S.complexGenerator hS) z)` is the
-exact two-sided resolvent inverse of `z • I - (S.complexDualSemigroup hS hrefl).complexGenerator`
-on `StrongDual ℂ X`, yielding full equality of complex resolvent sets, resolvent norms, and
-spectra by biduality.
+complex resolvent set `LinearPMap.continuousResolventSet (S.complexGenerator hS)`, the
+precomposition operator
+`ContinuousLinearMap.precomp ℂ (LinearPMap.resolvent (S.complexGenerator hS) z)` is the exact
+two-sided resolvent inverse of `z • I - (S.complexDualSemigroup hS hrefl).complexGenerator` on
+`StrongDual ℂ X`, yielding full equality of complex resolvent sets, resolvent norms, and spectra
+by biduality.
 
 All results are proved under standard Lean axioms.
 
@@ -47,7 +48,12 @@ All results are proved under standard Lean axioms.
   `mem_resolventSet_complexDualSemigroup_of_mem`, `mem_resolventSet_complexDualSemigroup_iff`,
   `resolvent_complexDualSemigroup_eq_precomp`, `norm_resolvent_complexDualSemigroup_eq`,
   `spectrum_complexDualSemigroup_eq`: full complex-resolvent and spectral duality on
-  `resolventSet`.
+  `continuousResolventSet`.
+
+## References
+
+* L. Arnold, C. Coine, *Growth rate of eventually positive Kreiss bounded $C_0$-semigroups on
+  $L^p$ and $\mathcal{C}(K)$*, arXiv:2207.08443 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,10 +233,11 @@ theorem HasGrowthBound.complexDualSemigroup {S : StronglyContinuousSemigroup X} 
     rw [realOperator_def, norm_complexDualSemigroup, ← S.realOperator_def]
     exact hb.bound t ht
 
-/-! ### 3. Full complex-resolvent duality on `resolventSet` -/
+/-! ### 3. Full complex-resolvent duality on `continuousResolventSet` -/
 
 private theorem realOperator_resolvent_comm_aux (S : StronglyContinuousSemigroup X)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hS : S.IsComplexLinear) {z : ℂ}
+    (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (t : ℝ) (x : X) :
     S.realOperator t (LinearPMap.resolvent (S.complexGenerator hS) z x) =
       LinearPMap.resolvent (S.complexGenerator hS) z (S.realOperator t x) := by
@@ -259,7 +266,7 @@ private theorem realOperator_resolvent_comm_aux (S : StronglyContinuousSemigroup
 private theorem complexDualSemigroup_realOperator_sub_eq_integral
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X))
-    {z : ℂ} (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    {z : ℂ} (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (φ : StrongDual ℂ X) {t : ℝ} (ht : 0 ≤ t) :
     (S.complexDualSemigroup hS hrefl).realOperator t
         (ContinuousLinearMap.precomp ℂ (LinearPMap.resolvent (S.complexGenerator hS) z) φ) -
@@ -326,13 +333,13 @@ private theorem complexDualSemigroup_realOperator_sub_eq_integral
   simp only [sub_apply, smul_apply, ContinuousLinearMap.precomp_apply,
     ContinuousLinearMap.comp_apply, smul_eq_mul]
 
-/-- For every `z ∈ LinearPMap.resolventSet (S.complexGenerator hS)`, the precomposition
+/-- For every `z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)`, the precomposition
 `ContinuousLinearMap.precomp ℂ (LinearPMap.resolvent (S.complexGenerator hS) z)` is a two-sided
 resolvent inverse of `(S.complexDualSemigroup hS hrefl).complexGenerator` at `z`. -/
 theorem isResolventAt_complexDualSemigroup_precomp_resolvent
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) {z : ℂ}
-    (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     LinearPMap.IsResolventAt
       ((S.complexDualSemigroup hS hrefl).complexGenerator
         (S.isComplexLinear_complexDualSemigroup hS hrefl))
@@ -376,7 +383,7 @@ theorem isResolventAt_complexDualSemigroup_precomp_resolvent
         (𝓝[>] (0 : ℝ)) (𝓝 ((Gstar φ) (R x))) := by
       have hev : Continuous (fun ψ : StrongDual ℂ X ↦ ψ (R x)) :=
         (NormedSpace.inclusionInDoubleDual ℂ X (R x)).continuous
-      have hgen := (hev.continuousAt.tendsto).comp (Sstar.generator_tendsto ⟨φ.1, hφ_real⟩)
+      have hgen := (hev.continuousAt.tendsto).comp (Sstar.generator_tendsto ⟨φ.val, hφ_real⟩)
       have heq_gen : Sstar.generator ⟨(φ : StrongDual ℂ X),
           by rw [Sstar.generator_domain]; exact hφ_real⟩ = Gstar φ :=
         (Sstar.complexGenerator_apply hSstar φ).symm
@@ -411,23 +418,23 @@ theorem isResolventAt_complexDualSemigroup_precomp_resolvent
     ring
 
 /-- Complex resolvent membership transfers from `S.complexGenerator` to
-`(S.complexDualSemigroup hS hrefl).complexGenerator` on all of `resolventSet`. -/
+`(S.complexDualSemigroup hS hrefl).complexGenerator` on all of `continuousResolventSet`. -/
 theorem mem_resolventSet_complexDualSemigroup_of_mem (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) {z : ℂ}
-    (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
-    z ∈ LinearPMap.resolventSet
+    (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
+    z ∈ LinearPMap.continuousResolventSet
       ((S.complexDualSemigroup hS hrefl).complexGenerator
         (S.isComplexLinear_complexDualSemigroup hS hrefl)) :=
-  (S.isResolventAt_complexDualSemigroup_precomp_resolvent hS hrefl hz).mem_resolventSet
+  (S.isResolventAt_complexDualSemigroup_precomp_resolvent hS hrefl hz).mem_continuousResolventSet
 
-/-- On all of `LinearPMap.resolventSet (S.complexGenerator hS)`, the complex resolvent of the
-complex dual semigroup is the complex dual transpose `ContinuousLinearMap.precomp ℂ` of the
+/-- On all of `LinearPMap.continuousResolventSet (S.complexGenerator hS)`, the complex resolvent
+of the complex dual semigroup is the complex dual transpose `ContinuousLinearMap.precomp ℂ` of the
 original resolvent. -/
 theorem resolvent_complexDualSemigroup_eq_precomp (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) {z : ℂ}
-    (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     LinearPMap.resolvent
         ((S.complexDualSemigroup hS hrefl).complexGenerator
           (S.isComplexLinear_complexDualSemigroup hS hrefl)) z =
@@ -435,13 +442,13 @@ theorem resolvent_complexDualSemigroup_eq_precomp (S : StronglyContinuousSemigro
   LinearPMap.resolvent_eq_of_isResolventAt
     (S.isResolventAt_complexDualSemigroup_precomp_resolvent hS hrefl hz)
 
-/-- For every `z ∈ LinearPMap.resolventSet (S.complexGenerator hS)`, the resolvent of
+/-- For every `z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)`, the resolvent of
 `(S.complexDualSemigroup hS hrefl).complexGenerator` has the same operator norm as the resolvent
 of `S.complexGenerator hS`. -/
 theorem norm_resolvent_complexDualSemigroup_eq (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) {z : ℂ}
-    (hz : z ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hz : z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     ‖LinearPMap.resolvent
         ((S.complexDualSemigroup hS hrefl).complexGenerator
           (S.isComplexLinear_complexDualSemigroup hS hrefl)) z‖ =
@@ -454,10 +461,10 @@ normed space: `z ∈ ρ(A*)` if and only if `z ∈ ρ(A)`. -/
 theorem mem_resolventSet_complexDualSemigroup_iff (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear)
     (hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ X)) (z : ℂ) :
-    z ∈ LinearPMap.resolventSet
+    z ∈ LinearPMap.continuousResolventSet
         ((S.complexDualSemigroup hS hrefl).complexGenerator
           (S.isComplexLinear_complexDualSemigroup hS hrefl)) ↔
-      z ∈ LinearPMap.resolventSet (S.complexGenerator hS) := by
+      z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) := by
   refine ⟨fun hz ↦ ?_, fun hz ↦ S.mem_resolventSet_complexDualSemigroup_of_mem hS hrefl hz⟩
   let hreflDual : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ (StrongDual ℂ X)) :=
     TauCeti.surjective_inclusionInDoubleDual_strongDual hrefl
@@ -465,7 +472,7 @@ theorem mem_resolventSet_complexDualSemigroup_iff (S : StronglyContinuousSemigro
   let hSstar := S.isComplexLinear_complexDualSemigroup hS hrefl
   let Sdd := Sstar.complexDualSemigroup hSstar hreflDual
   let hSdd := Sstar.isComplexLinear_complexDualSemigroup hSstar hreflDual
-  have hzdd : z ∈ LinearPMap.resolventSet (Sdd.complexGenerator hSdd) :=
+  have hzdd : z ∈ LinearPMap.continuousResolventSet (Sdd.complexGenerator hSdd) :=
     Sstar.mem_resolventSet_complexDualSemigroup_of_mem hSstar hreflDual hz
   let J : X ≃L[ℂ] StrongDual ℂ (StrongDual ℂ X) :=
     (LinearIsometryEquiv.ofSurjective (NormedSpace.inclusionInDoubleDualLi ℂ)
@@ -514,7 +521,7 @@ theorem mem_resolventSet_complexDualSemigroup_iff (S : StronglyContinuousSemigro
   let Rdd := LinearPMap.resolvent (Sdd.complexGenerator hSdd) z
   let R : X →L[ℂ] X :=
     J.symm.toContinuousLinearMap ∘L Rdd ∘L J.toContinuousLinearMap
-  rw [LinearPMap.mem_resolventSet_iff]
+  rw [LinearPMap.mem_continuousResolventSet_iff]
   refine ⟨R, ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩⟩
   · rw [hdom (R y)]
     have hR : J (R y) = Rdd (J y) := by simp [R]
@@ -534,14 +541,14 @@ theorem mem_resolventSet_complexDualSemigroup_iff (S : StronglyContinuousSemigro
       (fun p : (Sdd.complexGenerator hSdd).domain ↦
         z • (p : StrongDual ℂ (StrongDual ℂ X)) - Sdd.complexGenerator hSdd p) hsub_eq
     exact hcong.trans (LinearPMap.smul_sub_apply_resolvent hzdd (J y))
-  · have hJx_mem : J x ∈ (Sdd.complexGenerator hSdd).domain := (hdom x.1).mp x.2
+  · have hJx_mem : J x ∈ (Sdd.complexGenerator hSdd).domain := (hdom x.val).mp x.property
     have hR_eq : R (z • (x : X) - S.complexGenerator hS x) =
         J.symm (Rdd (J (z • (x : X) - S.complexGenerator hS x))) := by simp [R]
-    rw [hR_eq, map_sub, map_smul, hinter x.1 x.2]
-    change J.symm (Rdd (z • (⟨J x.1, hJx_mem⟩ : (Sdd.complexGenerator hSdd).domain).1 -
-      Sdd.complexGenerator hSdd ⟨J x.1, hJx_mem⟩)) = x.1
-    rw [LinearPMap.resolvent_smul_sub_apply hzdd ⟨J x.1, hJx_mem⟩]
-    exact J.symm_apply_apply x.1
+    rw [hR_eq, map_sub, map_smul, hinter x.val x.property]
+    change J.symm (Rdd (z • (⟨J x.val, hJx_mem⟩ : (Sdd.complexGenerator hSdd).domain).val -
+      Sdd.complexGenerator hSdd ⟨J x.val, hJx_mem⟩)) = x.val
+    rw [LinearPMap.resolvent_smul_sub_apply hzdd ⟨J x.val, hJx_mem⟩]
+    exact J.symm_apply_apply x.val
 
 /-- Spectrum invariance for the complex dual semigroup on a reflexive complex normed space:
 `σ(A*) = σ(A)`. -/
@@ -553,7 +560,7 @@ theorem spectrum_complexDualSemigroup_eq (S : StronglyContinuousSemigroup X)
           (S.isComplexLinear_complexDualSemigroup hS hrefl)) =
       LinearPMap.spectrum (S.complexGenerator hS) := by
   ext z
-  simp only [LinearPMap.mem_spectrum_iff, S.mem_resolventSet_complexDualSemigroup_iff hS hrefl z]
+  simp only [LinearPMap.mem_spectrum_iff, S.mem_resolventSet_complexDualSemigroup_iff hS hrefl]
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
 end

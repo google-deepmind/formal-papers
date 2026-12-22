@@ -35,6 +35,11 @@ their diagonal specialization `t = k`:
   `HeffterArray.IsIntRelativeHeffterArray.eight_dvd_of_not_dvd`.
 - `HeffterArray.IsIntRelativeHeffterArray.diag_necessity`,
   `HeffterArray.not_exists_intRelativeHeffterArray_five_of_mod_four_eq_one_or_two`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

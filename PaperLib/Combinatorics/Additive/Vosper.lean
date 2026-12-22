@@ -67,6 +67,11 @@ Cauchy--Davenport theorem:
 - `ZMod.exists_vosper_witness_eleven`, `ZMod.exists_vosper_counterexample_card_one_seven`,
   `ZMod.exists_vosper_counterexample_card_add_pred_seven`: positive witness and hypothesis
   sharpness counterexamples.
+
+## References
+
+* Christian Reiher, Sofia Zotova, *Large sum-free sets in finite vector spaces I*,
+  arXiv:2408.11232 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

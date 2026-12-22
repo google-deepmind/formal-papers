@@ -55,6 +55,12 @@ Humbert's confluent bivariate hypergeometric function $\Phi_1(a, b; c; x, y)$:
 * `Hypergeometric.humbertPhi1_eq_integral_succ`,
   `Hypergeometric.tendsto_appellF1_comp_div_eq_humbertPhi1`.
 * `Hypergeometric.summable_humbertPhi1_witness`, `Hypergeometric.humbertPhi1_zero_left_witness`.
+
+## References
+
+* Khalid Ahbli, *Closed-form expressions, generating function and Mehler-Heine type formula for
+  the associated Meixner polynomials and some applications*, arXiv:2103.08367 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

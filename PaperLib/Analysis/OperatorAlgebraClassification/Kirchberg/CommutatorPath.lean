@@ -33,7 +33,7 @@ noncomputable def cornerRot (w₁ w₂ rest : E) (t : I) : E :=
 lemma continuous_cornerRot (w₁ w₂ rest : E) : Continuous (cornerRot w₁ w₂ rest) := by
   unfold cornerRot
   have hθ : Continuous fun t : I ↦ Real.pi * (t : ℝ) / 2 :=
-    (continuous_const.mul continuous_subtype_val).div_const 2
+    (continuous_const.mul continuous_subtypeVal).div_const 2
   have hc : Continuous fun t : I ↦ ((Real.cos (Real.pi * (t : ℝ) / 2) : ℝ) : ℂ) :=
     Complex.continuous_ofReal.comp (Real.continuous_cos.comp hθ)
   have hs : Continuous fun t : I ↦ ((Real.sin (Real.pi * (t : ℝ) / 2) : ℝ) : ℂ) :=
@@ -222,7 +222,7 @@ private lemma corner_invol_path_props {p s : E}
   have hcont : Continuous invP := by
     unfold invP
     have hθ : Continuous fun t : I ↦ ((Real.pi * (t : ℝ) : ℝ) : ℂ) * Complex.I :=
-      (Complex.continuous_ofReal.comp (continuous_const.mul continuous_subtype_val)).mul
+      (Complex.continuous_ofReal.comp (continuous_const.mul continuous_subtypeVal)).mul
         continuous_const
     have hexp : Continuous fun t : I ↦
         Complex.exp (((Real.pi * (t : ℝ) : ℝ) : ℂ) * Complex.I) / 2 :=
@@ -406,7 +406,8 @@ private lemma commute_star_of_unitary (z : unitary E) {y : E} (hy : Commute (z :
     Commute (star (z : E)) y := by
   rw [Commute, SemiconjBy]
   calc star (z : E) * y = star (z : E) * y * 1 := (mul_one _).symm
-    _ = star (z : E) * y * ((z : E) * star (z : E)) := by rw [Unitary.mul_star_self_of_mem z.2]
+    _ = star (z : E) * y * ((z : E) * star (z : E)) := by
+        rw [Unitary.mul_star_self_of_mem z.property]
     _ = star (z : E) * (y * (z : E)) * star (z : E) := by simp only [mul_assoc]
     _ = star (z : E) * ((z : E) * y) * star (z : E) := by rw [hy.eq]
     _ = (star (z : E) * (z : E)) * y * star (z : E) := by simp only [mul_assoc]
@@ -950,7 +951,7 @@ private lemma exists_o2_single_diag_path {p t₁ t₂ : E} (h : IsO2Corner p t�
         calc _ = (z : E) * (q.e₁ * star (z : E)) * q.e₁ := by simp only [mul_assoc]
           _ = ((z : E) * star (z : E)) * (q.e₁ * q.e₁) := by
               rw [hsz_e1.symm.eq]; simp only [mul_assoc]
-          _ = q.e₁ := by rw [Unitary.mul_star_self_of_mem z.2, one_mul, q.he11]
+          _ = q.e₁ := by rw [Unitary.mul_star_self_of_mem z.property, one_mul, q.he11]
       have h12 : (z : E) * q.e₁ * (p - q.e₁) = 0 := by rw [mul_assoc, he_pe, mul_zero]
       have h21 : (p - q.e₁) * (star (z : E) * q.e₁) = 0 := by
         rw [← mul_assoc, (commute_star_of_unitary z (hz_p.sub_right hz_e1)).symm.eq,
@@ -1036,7 +1037,7 @@ private lemma exists_o2_single_diag_path {p t₁ t₂ : E} (h : IsO2Corner p t�
       q.he31 q.he32 q.he33 q.he34 q.he41 q.he42 q.he43 q.he44
       hsz_e1 hsz_e2 hsz_e3 hsz_e4 hz_e1 hz_e2 hz_e3 hz_e4 hz_e1 hz_e2 hz_e3 hz_e4
       (Commute.one_left _) (Commute.one_left _) (Commute.one_left _) (Commute.one_left _)]
-    rw [Unitary.mul_star_self_of_mem z.2, Unitary.coe_star_mul_self]
+    rw [Unitary.mul_star_self_of_mem z.property, Unitary.coe_star_mul_self]
     have hpe3 : p - q.e₃ = q.e₁ + q.e₂ + q.e₄ :=
       (congrArg (· - q.e₃) q.he_sum.symm).trans (by abel)
     simp only [one_mul, hpe3]; abel

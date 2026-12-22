@@ -215,7 +215,7 @@ theorem evalLaurent_def (γ : NoExitCycleClass V) (f : LaurentPolynomial k) :
   rw [evalLaurent_def, evalLaurent_def, AddMonoidAlgebra.coeff_smul]
   have hsub : (r • f.coeff).support ⊆ f.coeff.support := Finsupp.support_smul
   rw [Finsupp.sum, Finsupp.sum, Finset.smul_sum, Finset.sum_subset hsub]
-  · refine Finset.sum_congr rfl fun m _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_smul]
+  · refine Finset.sum_congr rfl fun m _ ↦ by rw [smul_apply, smul_eq_mul, mul_smul]
   · intro m _ hnot
     rw [Finsupp.notMem_support_iff.mp hnot, zero_smul]
 
@@ -284,7 +284,7 @@ theorem evalMatrixComponent_smul (γ : NoExitCycleClass V) (r : k)
   simp only [evalMatrixComponent, Matrix.FinSuppMatrix.toFinsupp_smul, Finsupp.sum, Finset.smul_sum]
   rw [Finset.sum_subset (Finsupp.support_smul (b := r) (g := A.toFinsupp))]
   · refine Finset.sum_congr rfl fun pq _ ↦ by
-      rw [Finsupp.smul_apply, evalLaurent_smul, mul_smul_comm, smul_mul_assoc]
+      rw [smul_apply, evalLaurent_smul, mul_smul_comm, smul_mul_assoc]
   · intro pq _ hnot
     rw [Finsupp.notMem_support_iff.mp hnot, evalLaurent_zero, mul_zero, zero_mul]
 
@@ -971,8 +971,8 @@ theorem noExitCycleRep_matrixHom_apply (γ : NoExitCycleClass V)
           noExitCycleRep_realPath_nil, Finsupp.single_apply]
         by_cases hp : p' = p
         · subst hp; simp
-        · simp [hp]
-      · rw [ite_eq_right hq, map_zero, map_zero, Finsupp.zero_apply,
+        · simp [hp, Ne.symm hp]
+      · rw [ite_eq_right hq, map_zero, map_zero, zero_apply,
           ite_eq_right (fun hc ↦ hq hc.2.symm)]
     · rw [dite_eq_right hγ, ← noExitCycleRep_realPath_nil k γ q 1]
       change (noExitCycleRep k γ (realPath p'.path * evalLaurent γ' g * ghostPath q'.path) *
@@ -980,16 +980,17 @@ theorem noExitCycleRep_matrixHom_apply (γ : NoExitCycleClass V)
         (Finsupp.single (NoExitTargetPath.nil γ) 1) p = 0
       rw [← map_mul, mul_assoc,
         ghostPath_mul_realPath_targetPath_of_ne q' q (fun heq ↦ hγ (Sigma.mk.inj heq).1),
-        mul_zero, map_zero, LinearMap.zero_apply, Finsupp.zero_apply]
+        mul_zero, map_zero, LinearMap.zero_apply, zero_apply]
   have hcomp : ∀ (γ' : NoExitCycleClass V)
       (A : Matrix.FinSuppMatrix (NoExitTargetPath γ') (LaurentPolynomial k)),
       noExitCycleRep k γ (evalMatrixComponent γ' A) (Finsupp.single q 1) p =
       if hγ : γ' = γ then (hγ ▸ A).entry p q else 0 := fun γ' A ↦ by
     conv_lhs => rw [← Matrix.FinSuppMatrix.sum_single_eq A]
     rw [evalMatrixComponent_sum, map_sum, LinearMap.sum_apply]
-    change (Finsupp.applyAddHom p) (∑ _ ∈ _, _) = _
+    change (FunLike.evalAddMonoidHom (NoExitTargetPath γ →₀ LaurentPolynomial k) p)
+      (∑ _ ∈ _, _) = _
     rw [map_sum]
-    simp_rw [Finsupp.applyAddHom_apply, evalMatrixComponent_single, hsingle]
+    simp_rw [FunLike.evalAddMonoidHom_apply, evalMatrixComponent_single, hsingle]
     by_cases hγ : γ' = γ
     · subst hγ
       simp only [↓reduceDIte]
@@ -1004,9 +1005,10 @@ theorem noExitCycleRep_matrixHom_apply (γ : NoExitCycleClass V)
         rw [ite_eq_right (fun ⟨h1, h2⟩ ↦ hmem (by rwa [← h1, ← h2]))]
     · simp [hγ]
   rw [noExitCycleMatrixHom_apply, map_sum, LinearMap.sum_apply]
-  change (Finsupp.applyAddHom p) (∑ _ ∈ _, _) = _
+  change (FunLike.evalAddMonoidHom (NoExitTargetPath γ →₀ LaurentPolynomial k) p)
+    (∑ _ ∈ _, _) = _
   rw [map_sum]
-  simp_rw [Finsupp.applyAddHom_apply, hcomp]
+  simp_rw [FunLike.evalAddMonoidHom_apply, hcomp]
   by_cases hγ : γ ∈ x.support
   · rw [Finset.sum_eq_single γ]
     · simp
@@ -1267,9 +1269,9 @@ theorem range_noExitCycleMatrixHom :
         · intro _ _ e; simp [incl, sec]
         · intro _ _ e; simp [incl, sec]
       intro a y hy
-      have ha : (sec a).1 = a := DFunLike.congr_fun hcomp a
+      have ha : (sec a).val = a := DFunLike.congr_fun hcomp a
       rw [← ha]
-      exact (sec a).2 y hy
+      exact (sec a).property y hy
     have hright : ∀ {y a : RowFiniteLeavittPathAlgebra k V}, y ∈ R → y * a ∈ R := by
       intro y a hy
       have hinv : y * a = invol k V (invol k V a * invol k V y) := by

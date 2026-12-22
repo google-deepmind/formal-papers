@@ -4,6 +4,7 @@ public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.FujiiWilson.B
 public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction
 
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 
 /-!
@@ -397,13 +398,14 @@ lemma local_cz_reverse_weak [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
     measure_biUnion C.to_countable hdisj (fun q _ ↦ TauCeti.measurableSet_dyadicCube _ _),
     ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun q ↦ ?_
-  have hsub := TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator (q₀ := (0, 0)) ht q.2
-  have hEq : ∫⁻ y in TauCeti.dyadicCube q.1.1 q.1.2, v y ∂volume =
-      ∫⁻ y in TauCeti.dyadicCube q.1.1 q.1.2, Q₀.indicator v y ∂volume :=
+  have hsub := TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator (q₀ :=
+      (0, 0)) ht q.property
+  have hEq : ∫⁻ y in TauCeti.dyadicCube q.val.1 q.val.2, v y ∂volume =
+      ∫⁻ y in TauCeti.dyadicCube q.val.1 q.val.2, Q₀.indicator v y ∂volume :=
     setLIntegral_congr_fun (TauCeti.measurableSet_dyadicCube _ _)
       fun y hy ↦ (Set.indicator_of_mem (hsub hy) v).symm
   rw [hEq, ← measure_mul_setLAverage _ (TauCeti.volume_dyadicCube_ne_top _ _), mul_comm]
-  exact mul_le_mul_left (TauCeti.setLAverage_le_of_mem_calderonZygmundCubes q.2) _
+  exact mul_le_mul_left (TauCeti.setLAverage_le_of_mem_calderonZygmundCubes q.property) _
 
 lemma local_cz_max_le_fw [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
     (hv : AEMeasurable v volume)
@@ -425,10 +427,11 @@ lemma local_cz_max_le_fw [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
     lintegral_biUnion C.to_countable (fun q _ ↦ TauCeti.measurableSet_dyadicCube _ _) hdisj,
     ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun q ↦ ?_
-  have hsub := TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator (q₀ := (0, 0)) ht q.2
+  have hsub := TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator (q₀ :=
+      (0, 0)) ht q.property
   rw [setLIntegral_congr_fun (TauCeti.measurableSet_dyadicCube _ _) fun y hy ↦
-    local_cz_max_eq_sub ht q.2 hsub subset_rfl hy]
-  exact setLIntegral_dyadicMaximalFunction_dyadicCube_le hv q.1.1 q.1.2
+    local_cz_max_eq_sub ht q.property hsub subset_rfl hy]
+  exact setLIntegral_dyadicMaximalFunction_dyadicCube_le hv q.val.1 q.val.2
 
 lemma local_cz_flat_parent [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
     (hv : AEMeasurable v volume)
@@ -476,14 +479,14 @@ lemma local_cz_flat_parent [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
   rw [hB_U, lintegral_biUnion Pset.to_countable (fun p _ ↦ hU_meas p) hU_disj,
     measure_biUnion Pset.to_countable hU_disj (fun p _ ↦ hU_meas p), ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun p ↦ ?_
-  obtain ⟨q₀, hq₀, hp_eq⟩ := p.2
-  have hq_sub_p : ∀ q ∈ {q ∈ C | parent q = p.1},
-      TauCeti.dyadicCube q.1 q.2 ⊆ TauCeti.dyadicCube p.1.1 p.1.2 := fun q ⟨_, hqp⟩ ↦ by
+  obtain ⟨q₀, hq₀, hp_eq⟩ := p.property
+  have hq_sub_p : ∀ q ∈ {q ∈ C | parent q = p.val},
+      TauCeti.dyadicCube q.1 q.2 ⊆ TauCeti.dyadicCube p.val.1 p.val.2 := fun q ⟨_, hqp⟩ ↦ by
     obtain ⟨x, hx⟩ := TauCeti.dyadicCube_nonempty q.1 q.2
     have hsub := TauCeti.dyadicCube_subset_dyadicCube (lt_add_one q.1).le hx
     rw [TauCeti.dyadicIndex_add_one, TauCeti.mem_dyadicCube.mp hx] at hsub
     simpa [← hqp, parent] using hsub
-  have hUp_sub_P : U p.1 ⊆ TauCeti.dyadicCube p.1.1 p.1.2 := iUnion₂_subset hq_sub_p
+  have hUp_sub_P : U p.val ⊆ TauCeti.dyadicCube p.val.1 p.val.2 := iUnion₂_subset hq_sub_p
   have hsub_q₀ : TauCeti.dyadicCube q₀.1 q₀.2 ⊆ Q₀ :=
     TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator (q₀ := (0, 0)) ht hq₀
   have hq₀_lt : q₀.1 < 0 := by
@@ -506,92 +509,94 @@ lemma local_cz_flat_parent [Nonempty ι] {v : (ι → ℝ) → ℝ≥0∞}
       laverage_congr ((ae_restrict_mem (TauCeti.measurableSet_dyadicCube 0 0)).mono
         fun y hy ↦ Set.indicator_of_mem hy v)
     exact ((hEq ▸ hlt).trans_le ht).false
-  have hP_sub_Q₀ : TauCeti.dyadicCube p.1.1 p.1.2 ⊆ Q₀ := by
-    have hp1_le : p.1.1 ≤ 0 := by rw [← hp_eq]; dsimp [parent]; omega
+  have hP_sub_Q₀ : TauCeti.dyadicCube p.val.1 p.val.2 ⊆ Q₀ := by
+    have hp1_le : p.val.1 ≤ 0 := by rw [← hp_eq]; dsimp [parent]; omega
     obtain ⟨x, hx⟩ := TauCeti.dyadicCube_nonempty q₀.1 q₀.2
     have hsub := TauCeti.dyadicCube_subset_dyadicCube hp1_le (hq_sub_p q₀ ⟨hq₀, hp_eq⟩ hx)
     rwa [TauCeti.mem_dyadicCube.mp (hsub_q₀ hx)] at hsub
-  have hP_avg_le : ⨍⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume ≤ t := by
-    have hlt_p : q₀.1 < p.1.1 := by rw [← hp_eq]; dsimp [parent]; omega
-    refine le_trans ?_ ((TauCeti.mem_calderonZygmundCubes.mp hq₀).2 p.1.1 p.1.2 hlt_p
+  have hP_avg_le : ⨍⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume ≤ t := by
+    have hlt_p : q₀.1 < p.val.1 := by rw [← hp_eq]; dsimp [parent]; omega
+    refine le_trans ?_ ((TauCeti.mem_calderonZygmundCubes.mp hq₀).2 p.val.1 p.val.2 hlt_p
       (hq_sub_p q₀ ⟨hq₀, hp_eq⟩))
     exact (laverage_congr ((ae_restrict_mem (TauCeti.measurableSet_dyadicCube _ _)).mono
       fun y hy ↦ by simp [hP_sub_Q₀ hy])).symm.le
-  have hP_fin : ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume ≠ ∞ :=
+  have hP_fin : ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume ≠ ∞ :=
     ((lintegral_mono_set hP_sub_Q₀).trans_lt (lt_top_iff_ne_top.mpr hv_fin)).ne
-  have hP_vol : volume (TauCeti.dyadicCube p.1.1 p.1.2) ≤ 2 ^ Fintype.card ι * volume (U p.1) := by
-    calc volume (TauCeti.dyadicCube p.1.1 p.1.2)
+  have hP_vol : volume (TauCeti.dyadicCube p.val.1 p.val.2) ≤
+      2 ^ Fintype.card ι * volume (U p.val) := by
+    calc volume (TauCeti.dyadicCube p.val.1 p.val.2)
       _ = 2 ^ Fintype.card ι * volume (TauCeti.dyadicCube q₀.1 q₀.2) := by
           rw [← hp_eq]; exact TauCeti.volume_dyadicCube_add_one q₀.1 q₀.2 _
-      _ ≤ 2 ^ Fintype.card ι * volume (U p.1) :=
+      _ ≤ 2 ^ Fintype.card ι * volume (U p.val) :=
           mul_le_mul_right (measure_mono (subset_biUnion_of_mem
             (u := fun q : ℤ × (ι → ℤ) ↦ TauCeti.dyadicCube q.1 q.2) (x := q₀)
-            (show q₀ ∈ {q ∈ C | parent q = p.1} from ⟨hq₀, hp_eq⟩))) _
-  let MP := TauCeti.dyadicMaximalFunction ((TauCeti.dyadicCube p.1.1 p.1.2).indicator v)
-  have hM_eq_MP : ∀ y ∈ U p.1, M y = MP y := fun y hy ↦ by
+            (show q₀ ∈ {q ∈ C | parent q = p.val} from ⟨hq₀, hp_eq⟩))) _
+  let MP := TauCeti.dyadicMaximalFunction ((TauCeti.dyadicCube p.val.1 p.val.2).indicator v)
+  have hM_eq_MP : ∀ y ∈ U p.val, M y = MP y := fun y hy ↦ by
     simp only [U, mem_iUnion, mem_ofPred_eq, exists_prop] at hy
     obtain ⟨q, ⟨hq, hqp⟩, hyq⟩ := hy
     dsimp only [M, MP, Q₀]
     rw [local_cz_max_eq_sub ht hq (TauCeti.dyadicCube_subset_of_mem_calderonZygmundCubes_indicator
       (q₀ := (0, 0)) ht hq) subset_rfl hyq,
       ← local_cz_max_eq_sub ht hq (hq_sub_p q ⟨hq, hqp⟩) hP_sub_Q₀ hyq]
-  have hP_split : ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume ≤
-      (⨍⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) * volume (U p.1) +
-        ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2 \ U p.1, MP y ∂volume := by
-    have hvol_add : volume (TauCeti.dyadicCube p.1.1 p.1.2) =
-        volume (U p.1) + volume (TauCeti.dyadicCube p.1.1 p.1.2 \ U p.1) := by
+  have hP_split : ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume ≤
+      (⨍⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) * volume (U p.val) +
+        ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2 \ U p.val, MP y ∂volume := by
+    have hvol_add : volume (TauCeti.dyadicCube p.val.1 p.val.2) =
+        volume (U p.val) + volume (TauCeti.dyadicCube p.val.1 p.val.2 \ U p.val) := by
       rw [← measure_union disjoint_sdiff_self_right
-        ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.1)), union_sdiff_cancel hUp_sub_P]
+        ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.val)), union_sdiff_cancel hUp_sub_P]
     rw [← measure_mul_setLAverage _ (TauCeti.volume_dyadicCube_ne_top _ _), hvol_add, mul_comm,
       mul_add]
     refine add_le_add_right ?_ _
     rw [← setLIntegral_const]
-    refine setLIntegral_mono' ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.1))
+    refine setLIntegral_mono' ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.val))
       fun y hy ↦ ?_
-    have hEq : ⨍⁻ u in TauCeti.dyadicCube p.1.1 p.1.2, v u ∂volume =
-        ⨍⁻ u in TauCeti.dyadicCube p.1.1 p.1.2,
-          ‖(TauCeti.dyadicCube p.1.1 p.1.2).indicator v u‖ₑ ∂volume :=
+    have hEq : ⨍⁻ u in TauCeti.dyadicCube p.val.1 p.val.2, v u ∂volume =
+        ⨍⁻ u in TauCeti.dyadicCube p.val.1 p.val.2,
+          ‖(TauCeti.dyadicCube p.val.1 p.val.2).indicator v u‖ₑ ∂volume :=
       laverage_congr ((ae_restrict_mem (TauCeti.measurableSet_dyadicCube _ _)).mono
         fun u hu ↦ by simp [hu])
     rw [hEq]; exact TauCeti.setLAverage_le_dyadicMaximalFunction _ hy.1
-  have hMP_split : ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, MP y ∂volume =
-      (∫⁻ y in U p.1, M y ∂volume) +
-        ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2 \ U p.1, MP y ∂volume := by
-    rw [setLIntegral_congr_fun (hU_meas p.1) hM_eq_MP,
-      ← lintegral_union ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.1))
+  have hMP_split : ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, MP y ∂volume =
+      (∫⁻ y in U p.val, M y ∂volume) +
+        ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2 \ U p.val, MP y ∂volume := by
+    rw [setLIntegral_congr_fun (hU_meas p.val) hM_eq_MP,
+      ← lintegral_union ((TauCeti.measurableSet_dyadicCube _ _).diff (hU_meas p.val))
         disjoint_sdiff_self_right, union_sdiff_cancel hUp_sub_P]
-  have hsum_le : (∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) +
-        (∫⁻ y in U p.1, M y ∂volume) ≤
-      (∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) +
-        (t * volume (U p.1) +
-          (fujiiWilsonConst volume v - 1) * ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) :=
-    calc (∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) + (∫⁻ y in U p.1, M y ∂volume)
-      _ ≤ (⨍⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume) * volume (U p.1) +
-            ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, MP y ∂volume := by
-          rw [hMP_split, add_comm (∫⁻ y in U p.1, M y ∂volume), ← add_assoc]
+  have hsum_le : (∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) +
+        (∫⁻ y in U p.val, M y ∂volume) ≤
+      (∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) +
+        (t * volume (U p.val) +
+          (fujiiWilsonConst volume v -
+              1) * ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) :=
+    calc (∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) + (∫⁻ y in U p.val, M y ∂volume)
+      _ ≤ (⨍⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume) * volume (U p.val) +
+            ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, MP y ∂volume := by
+          rw [hMP_split, add_comm (∫⁻ y in U p.val, M y ∂volume), ← add_assoc]
           exact add_le_add_left hP_split _
-      _ ≤ t * volume (U p.1) +
-            fujiiWilsonConst volume v * ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume :=
+      _ ≤ t * volume (U p.val) +
+            fujiiWilsonConst volume v * ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume :=
           add_le_add (mul_le_mul_left hP_avg_le _)
-            (setLIntegral_dyadicMaximalFunction_dyadicCube_le hv p.1.1 p.1.2)
-      _ ≤ t * volume (U p.1) +
+            (setLIntegral_dyadicMaximalFunction_dyadicCube_le hv p.val.1 p.val.2)
+      _ ≤ t * volume (U p.val) +
             (1 + (fujiiWilsonConst volume v - 1)) *
-              ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume :=
+              ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume :=
           add_le_add_right (mul_le_mul_left le_add_tsub _) _
       _ = _ := by rw [add_mul, one_mul]; ring
   have hcancel := (ENNReal.add_le_add_iff_left hP_fin).mp hsum_le
-  have hP_int_le : ∫⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume ≤
-      2 ^ Fintype.card ι * t * volume (U p.1) := by
+  have hP_int_le : ∫⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume ≤
+      2 ^ Fintype.card ι * t * volume (U p.val) := by
     rw [← measure_mul_setLAverage _ (TauCeti.volume_dyadicCube_ne_top _ _)]
-    calc volume (TauCeti.dyadicCube p.1.1 p.1.2) *
-          ⨍⁻ y in TauCeti.dyadicCube p.1.1 p.1.2, v y ∂volume
-      _ ≤ (2 ^ Fintype.card ι * volume (U p.1)) * t := mul_le_mul' hP_vol hP_avg_le
-      _ = 2 ^ Fintype.card ι * t * volume (U p.1) := by ring
-  calc ∫⁻ y in U p.1, M y ∂volume
-    _ ≤ t * volume (U p.1) +
-          (fujiiWilsonConst volume v - 1) * (2 ^ Fintype.card ι * t * volume (U p.1)) :=
+    calc volume (TauCeti.dyadicCube p.val.1 p.val.2) *
+          ⨍⁻ y in TauCeti.dyadicCube p.val.1 p.val.2, v y ∂volume
+      _ ≤ (2 ^ Fintype.card ι * volume (U p.val)) * t := mul_le_mul' hP_vol hP_avg_le
+      _ = 2 ^ Fintype.card ι * t * volume (U p.val) := by ring
+  calc ∫⁻ y in U p.val, M y ∂volume
+    _ ≤ t * volume (U p.val) +
+          (fujiiWilsonConst volume v - 1) * (2 ^ Fintype.card ι * t * volume (U p.val)) :=
         hcancel.trans (add_le_add_right (mul_le_mul_right hP_int_le _) _)
-    _ = (1 + 2 ^ Fintype.card ι * (fujiiWilsonConst volume v - 1)) * t * volume (U p.1) := by ring
+    _ = (1 + 2 ^ Fintype.card ι * (fujiiWilsonConst volume v - 1)) * t * volume (U p.val) := by ring
 
 lemma ae_le_dyadicMaximalFunction_indicator {v : (ι → ℝ) → ℝ≥0∞}
     (hv : AEMeasurable v volume)

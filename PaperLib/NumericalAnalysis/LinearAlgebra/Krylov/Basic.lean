@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Polynomial
 public import PaperLib.LinearAlgebra.End.Cyclic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
@@ -30,7 +31,13 @@ Galerkin compression and polynomial exactness, and matrix-polynomial evaluation 
   `Matrix.IsArnoldiDecomp.aeval_mulVec_single_zero`,
   `Matrix.IsArnoldiDecomp.conjTranspose_mulVec_aeval_mulVec_single_zero`,
   `Matrix.exists_isArnoldiDecomp_and_not_fin_two`.
-- `Matrix.aeval_conj_diagonal`, `Matrix.aeval_toEuclideanLin_eq`.
+- `Matrix.aeval_toEuclideanLin_eq`.
+
+## References
+
+* Gang Wu, Lu Zhang, Ting-ting Xu, *A framework of the harmonic Arnoldi method for evaluating
+  $φ$-functions with applications to exponential integrators*, arXiv:1409.0349 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -188,7 +195,7 @@ theorem symm_apply_mem_krylovSubspace_finrank (e : V ≃ₗ[K] V) (b : V) :
     ⟨b, f.mem_krylovSubmodule_self b⟩
   have hew : e (w : V) = b := congr_arg Subtype.val hw
   have hsymm : e.symm b = (w : V) := e.symm_apply_eq.mpr hew.symm
-  exact hsymm ▸ w.2
+  exact hsymm ▸ w.property
 
 /-- If `IsUnit f` on finite-dimensional $V$, some $x \in \mathcal{K}_d(f, b)$ has $f(x) = b$. -/
 theorem exists_apply_eq_self_mem_krylovSubspace_finrank {f : End K V} (hf : IsUnit f) (b : V) :
@@ -327,19 +334,8 @@ theorem IsArnoldiDecomp.mul_eq_of_eq_zero {A : Matrix I I 𝕜} {k : ℕ}
 theorem IsArnoldiDecomp.aeval_mul_of_eq_zero {A : Matrix I I 𝕜} {k : ℕ}
     {Q : Matrix I (Fin k) 𝕜} {H : Matrix (Fin k) (Fin k) 𝕜} {h_sub : 𝕜}
     {q_next : EuclideanSpace 𝕜 I} (h : A.IsArnoldiDecomp Q H h_sub q_next) (hh : h_sub = 0)
-    (p : 𝕜[X]) : aeval A p * Q = Q * aeval H p := by
-  have hAQ := h.mul_eq_of_eq_zero hh
-  have hpow : ∀ m : ℕ, A ^ m * Q = Q * H ^ m := fun m ↦ by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hAQ, Matrix.mul_assoc, ← pow_succ']
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, Matrix.add_mul, Matrix.mul_add, hp, hq]
-  | monomial n c =>
-    rw [aeval_monomial, aeval_monomial, Algebra.algebraMap_eq_smul_one,
-      Algebra.algebraMap_eq_smul_one, smul_mul_assoc, smul_mul_assoc, one_mul, one_mul,
-      Matrix.smul_mul, Matrix.mul_smul, hpow n]
+    (p : 𝕜[X]) : aeval A p * Q = Q * aeval H p :=
+  aeval_mul_eq_mul_aeval (h.mul_eq_of_eq_zero hh) p
 
 private lemma isUpperHessenberg_pow_single_zero_eq_zero {k : ℕ} [NeZero k]
     {H : Matrix (Fin k) (Fin k) 𝕜} (hH : H.IsUpperHessenberg) :
@@ -412,36 +408,7 @@ theorem exists_isArnoldiDecomp_and_not_fin_two :
 end Arnoldi
 
 section MatrixPolynomial
-variable {I R : Type*} [Fintype I] [DecidableEq I] [CommRing R]
-
-/-- Evaluating a polynomial at a conjugate of a diagonal matrix $A = V \mathrm{diag}(d) V^{-1}$
-yields $p(A) = V \mathrm{diag}(p \circ d) V^{-1}$. -/
-theorem aeval_conj_diagonal {V A : Matrix I I R} (hV : IsUnit V) (d : I → R)
-    (hA : A = V * diagonal d * V⁻¹) (p : R[X]) :
-    aeval A p = V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹ := by
-  have hdet : IsUnit V.det := V.isUnit_iff_isUnit_det.mp hV
-  let φ : Matrix I I R →ₐ[R] Matrix I I R :=
-    { toFun := fun M ↦ V * M * V⁻¹
-      map_one' := by rw [Matrix.mul_one, mul_nonsing_inv V hdet]
-      map_mul' := fun M N ↦ by
-        rw [show V * (M * N) * V⁻¹ = V * M * (V⁻¹ * V) * N * V⁻¹ by
-          rw [nonsing_inv_mul V hdet, Matrix.mul_one, Matrix.mul_assoc V M N]]
-        simp only [Matrix.mul_assoc]
-      map_zero' := by simp
-      map_add' := fun M N ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun c ↦ by
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, mul_nonsing_inv V hdet] }
-  have hdiag_p : aeval (diagonal d) p = diagonal (fun i ↦ p.eval (d i)) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => rw [map_add, hp, hq]; ext i j; simp [diagonal_apply]; split_ifs <;> simp
-    | monomial n c =>
-      rw [aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, diagonal_pow,
-        ← diagonal_smul]
-      congr 1; ext i; simp [smul_eq_mul]
-  have hcomp : aeval A p = V * aeval (diagonal d) p * V⁻¹ :=
-    DFunLike.congr_fun (show aeval A = φ.comp (aeval (diagonal d)) by ext; simp [φ, hA]) p
-  rw [hcomp, hdiag_p]
+variable {I : Type*} [Fintype I] [DecidableEq I]
 
 /-- Polynomial evaluation commutes with `Matrix.toEuclideanLin`:
 $p(A_{\mathrm{Eucl}}) = (p(A))_{\mathrm{Eucl}}$. -/

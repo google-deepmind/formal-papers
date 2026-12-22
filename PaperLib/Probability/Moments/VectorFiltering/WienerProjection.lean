@@ -36,6 +36,11 @@ All public declarations live in `namespace PaperLib.ProbabilityTheory`:
   error and optimality inequality.
 - `continuousAt_pinv_of_isUnit`, `tendsto_norm_sq_sub_sum_applyMatrixLp_of_posDef`: continuity of
   `Matrix.pinv` at invertible matrices and asymptotic convergence of sample-based plug-in filters.
+
+## References
+
+* Anatoli Torokhti, *Interpolation Estimator for Infinite Sets of Random Vectors*,
+  arXiv:2111.02141 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

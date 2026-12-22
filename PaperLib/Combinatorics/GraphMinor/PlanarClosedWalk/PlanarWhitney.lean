@@ -40,22 +40,22 @@ private lemma not_three_common_neighbors_of_components [Finite V] {G : SimpleGra
     (hi₃ : i₃ < (R.faceWalk d₀).length) (h12 : i₁ < i₂) (h13 : i₁ ≠ i₃) (h23 : i₂ ≠ i₃)
     (ha₁ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₁ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₁]'hi₁))
+      G.Adj w.val ((R.faceWalk d₀)[i₁]'hi₁))
     (ha₂ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₁ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₂]'hi₂))
+      G.Adj w.val ((R.faceWalk d₀)[i₂]'hi₂))
     (ha₃ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₁ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₃]'hi₃))
+      G.Adj w.val ((R.faceWalk d₀)[i₃]'hi₃))
     (hb₁ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₂ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₁]'hi₁))
+      G.Adj w.val ((R.faceWalk d₀)[i₁]'hi₁))
     (hb₂ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₂ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₂]'hi₂))
+      G.Adj w.val ((R.faceWalk d₀)[i₂]'hi₂))
     (hb₃ : ∃ w : ({v : V | v ∈ R.faceWalk d₀}ᶜ : Set V),
       (G.induce {v : V | v ∈ R.faceWalk d₀}ᶜ).connectedComponentMk w = C₂ ∧
-      G.Adj w.1 ((R.faceWalk d₀)[i₃]'hi₃)) : False := by
+      G.Adj w.val ((R.faceWalk d₀)[i₃]'hi₃)) : False := by
   have h2c : G.IsVertexConnected 2 := h3.two_of_three
   obtain ⟨hnd, hlen⟩ := hP.faceWalk_nodup_of_twoConnected h2c d₀
   have hcl : G.IsClosedSeqWalk (R.faceWalk d₀) :=
@@ -580,20 +580,20 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
       (C C' : (G.induce Sᶜ).ConnectedComponent), C ≠ C' →
       3 ≤ ({i : Fin (R.faceWalk d').length | ∃ w : (Sᶜ : Set V),
         (G.induce Sᶜ).connectedComponentMk w = C ∧
-          G.Adj ((R.faceWalk d')[i.1]'i.2) w.1}).ncard := by
+          G.Adj ((R.faceWalk d')[i.val]'i.isLt) w.val}).ncard := by
     intro d' hS_eq C C' hCC'
     obtain ⟨hnd', _⟩ := hP.faceWalk_nodup_of_twoConnected h2 d'
     let N_C : Set V := {u | u ∈ S ∧ ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj u w.1}
+      (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj u w.val}
     have h3N : 3 ≤ N_C.encard := by
       by_contra hlt
       push Not at hlt
       obtain ⟨y₁, rfl⟩ := C.exists_rep
       obtain ⟨y₂, rfl⟩ := C'.exists_rep
-      have hy1 : y₁.1 ∉ N_C := fun h ↦ y₁.2 h.1
-      have hy2 : y₂.1 ∉ N_C := fun h ↦ y₂.2 h.1
+      have hy1 : y₁.val ∉ N_C := fun h ↦ y₁.property h.1
+      have hy2 : y₂.val ∉ N_C := fun h ↦ y₂.property h.1
       obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp
-        (h3.isVertexReachable y₁.1 y₂.1) hlt hy1 hy2
+        (h3.isVertexReachable y₁.val y₂.val) hlt hy1 hy2
       have hbad : ∀ {a b : V} (q : G.Walk a b),
           (∀ x ∈ q.support, x ∉ N_C) →
           (ha : a ∉ S) → (G.induce Sᶜ).connectedComponentMk ⟨a, ha⟩ =
@@ -612,20 +612,21 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
               (ConnectedComponent.sound (Adj.reachable (show (G.induce Sᶜ).Adj ⟨u, hu⟩ ⟨v, hvS⟩
                 from huv)).symm).trans huC
             exact ih (fun x hx ↦ hq x (by simp [hx])) hvS hvC hw hwC
-      exact hbad p hp y₁.2 rfl y₂.2 hCC'.symm
+      exact hbad p hp y₁.property rfl y₂.property hCC'.symm
     let I_C : Set (Fin (R.faceWalk d').length) := {i | ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj ((R.faceWalk d')[i.1]'i.2) w.1}
-    have himg : (fun i : Fin (R.faceWalk d').length ↦ (R.faceWalk d')[i.1]'i.2) '' I_C = N_C := by
+      (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj ((R.faceWalk d')[i.val]'i.isLt) w.val}
+    have himg : (fun i : Fin (R.faceWalk d').length ↦ (R.faceWalk d')[i.val]'i.isLt) '' I_C =
+        N_C := by
       ext u; simp only [Set.mem_image, I_C, N_C, Set.mem_ofPred_eq]
       constructor
       · rintro ⟨i, hi, rfl⟩
-        exact ⟨hS_eq ▸ List.getElem_mem i.2, hi⟩
+        exact ⟨hS_eq ▸ List.getElem_mem i.isLt, hi⟩
       · rintro ⟨huS, hw⟩
         have huF' : u ∈ R.faceWalk d' := by rwa [← hS_eq] at huS
         obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp huF'
         exact ⟨⟨k, hk⟩, hw, rfl⟩
     have hinj : Function.Injective (fun i : Fin (R.faceWalk d').length ↦
-        (R.faceWalk d')[i.1]'i.2) := fun i j hij ↦ Fin.ext (hnd'.getElem_inj_iff.mp hij)
+        (R.faceWalk d')[i.val]'i.isLt) := fun i j hij ↦ Fin.ext (hnd'.getElem_inj_iff.mp hij)
     have hcard_eq : I_C.ncard = N_C.ncard := by
       rw [← himg, Set.ncard_image_of_injective I_C hinj]
     have h3N' : 3 ≤ N_C.ncard := by
@@ -634,9 +635,9 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
       exact_mod_cast h3N
     exact hcard_eq.symm ▸ h3N'
   let A₀ : Set (Fin F.length) := {i | ∃ w : (Sᶜ : Set V),
-    (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F[i.1]'i.2) w.1}
+    (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F[i.val]'i.isLt) w.val}
   let B₀ : Set (Fin F.length) := {i | ∃ w : (Sᶜ : Set V),
-    (G.induce Sᶜ).connectedComponentMk w = C₂ ∧ G.Adj (F[i.1]'i.2) w.1}
+    (G.induce Sᶜ).connectedComponentMk w = C₂ ∧ G.Adj (F[i.val]'i.isLt) w.val}
   have hB₀_card : 3 ≤ B₀.ncard := hthree_nbrs d₀ rfl C₂ C₁ hC12.symm
   have hex_b₀ : ∃ b₀ ∈ B₀, b₀ ∉ A₀ := by
     by_contra hall; push Not at hall
@@ -650,39 +651,41 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
     have hj1B : j₁ ∈ B₀ := hj₁
     have hj2B : j₂ ∈ B₀ := hj₂.1
     have hj3B : j₃ ∈ B₀ := hj₃.1.1
-    have hne12 : j₁.1 ≠ j₂.1 := fun h ↦ hj₂.2 (Fin.ext h.symm)
-    have hne13 : j₁.1 ≠ j₃.1 := fun h ↦ hj₃.1.2 (Fin.ext h.symm)
-    have hne23 : j₂.1 ≠ j₃.1 := fun h ↦ hj₃.2 (Fin.ext h.symm)
+    have hne12 : j₁.val ≠ j₂.val := fun h ↦ hj₂.2 (Fin.ext h.symm)
+    have hne13 : j₁.val ≠ j₃.val := fun h ↦ hj₃.1.2 (Fin.ext h.symm)
+    have hne23 : j₂.val ≠ j₃.val := fun h ↦ hj₃.2 (Fin.ext h.symm)
     have hsym_adj : ∀ {i : Fin F.length} {C},
-        (∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj (F[i.1]'i.2) w.1) →
-        ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧ G.Adj w.1 (F[i.1]'i.2) := by
+        (∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧
+            G.Adj (F[i.val]'i.isLt) w.val) →
+        ∃ w : (Sᶜ : Set V), (G.induce Sᶜ).connectedComponentMk w = C ∧
+            G.Adj w.val (F[i.val]'i.isLt) := by
       rintro i C ⟨w, hw, ha⟩; exact ⟨w, hw, ha.symm⟩
     rcases lt_or_gt_of_ne hne12 with hlt | hgt
-    · exact not_three_common_neighbors_of_components hP h3 d₀ hC12 j₁.2 j₂.2 j₃.2
+    · exact not_three_common_neighbors_of_components hP h3 d₀ hC12 j₁.isLt j₂.isLt j₃.isLt
         hlt hne13 hne23 (hsym_adj (hall j₁ hj1B)) (hsym_adj (hall j₂ hj2B))
         (hsym_adj (hall j₃ hj3B)) (hsym_adj hj1B) (hsym_adj hj2B) (hsym_adj hj3B)
-    · exact not_three_common_neighbors_of_components hP h3 d₀ hC12 j₂.2 j₁.2 j₃.2
+    · exact not_three_common_neighbors_of_components hP h3 d₀ hC12 j₂.isLt j₁.isLt j₃.isLt
         hgt hne23 hne13 (hsym_adj (hall j₂ hj2B)) (hsym_adj (hall j₁ hj1B))
         (hsym_adj (hall j₃ hj3B)) (hsym_adj hj2B) (hsym_adj hj1B) (hsym_adj hj3B)
   obtain ⟨b₀, hb₀B, hb₀_notA⟩ := hex_b₀
-  let d' : G.Dart := (R.facePerm ^ b₀.1) d₀
+  let d' : G.Dart := (R.facePerm ^ b₀.val) d₀
   let F' := R.faceWalk d'
   have hF'len : F'.length = (R.faceWalk d').length := rfl
-  have hS_iff : ∀ v : V, v ∈ F' ↔ v ∈ S := fun v ↦ mem_faceWalk_facePerm_pow R d₀ b₀.1 v
+  have hS_iff : ∀ v : V, v ∈ F' ↔ v ∈ S := fun v ↦ mem_faceWalk_facePerm_pow R d₀ b₀.val v
   have hS_eq : {v : V | v ∈ F'} = S := Set.ext hS_iff
   obtain ⟨hnd', hlen'⟩ := hP.faceWalk_nodup_of_twoConnected h2 d'
-  have hF'0 : F'[0]'(by omega) = F[b₀.1]'b₀.2 := by
+  have hF'0 : F'[0]'(by omega) = F[b₀.val]'b₀.isLt := by
     rw [R.getElem_faceWalk d' (by omega), pow_zero, Equiv.Perm.one_apply,
-      R.getElem_faceWalk d₀ b₀.2]
+      R.getElem_faceWalk d₀ b₀.isLt]
   let A_fin : Finset ℕ := (Finset.range F'.length).filter (fun k ↦
     ∃ hk : k < F'.length, ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[k]'hk) w.1)
+      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[k]'hk) w.val)
   have hA_card : 3 ≤ A_fin.card := by
     have h3A := hthree_nbrs d' hS_eq C₁ C₂ hC12
     let I_A : Set (Fin F'.length) := {i | ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[i.1]'i.2) w.1}
+      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[i.val]'i.isLt) w.val}
     change 3 ≤ I_A.ncard at h3A
-    have himg : (fun i : Fin F'.length ↦ i.1) '' I_A = (A_fin : Set ℕ) := by
+    have himg : (fun i : Fin F'.length ↦ i.val) '' I_A = (A_fin : Set ℕ) := by
       ext k; simp only [Set.mem_image, I_A, A_fin, Finset.coe_filter, Set.mem_ofPred_eq,
         Finset.mem_range]
       constructor
@@ -713,10 +716,10 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
       exact le_antisymm (heq ▸ Finset.le_max' A_fin x hx) (Finset.min'_le A_fin x hx)
     have := Finset.card_le_card hsub; simp at this; omega
   have haR_adj : ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[a_R]'haR_lt) w.1 :=
+      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[a_R]'haR_lt) w.val :=
     (Finset.mem_filter.mp haR_mem).2.2
   have haL_adj : ∃ w : (Sᶜ : Set V),
-      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[a_L]'haL_lt) w.1 :=
+      (G.induce Sᶜ).connectedComponentMk w = C₁ ∧ G.Adj (F'[a_L]'haL_lt) w.val :=
     (Finset.mem_filter.mp haL_mem).2.2
   let S₂ : Set V := {F'[a_R]'haR_lt, F'[a_L]'haL_lt}
   have hS₂_lt : S₂.encard < 3 := by
@@ -724,28 +727,28 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
       calc S₂.encard ≤ ({F'[a_L]'haL_lt} : Set V).encard + 1 := Set.encard_insert_le _ _
         _ = 2 := by rw [Set.encard_singleton]; decide
     exact lt_of_le_of_lt hle (by decide)
-  have hx1_notS2 : x₁.1 ∉ S₂ := by
+  have hx1_notS2 : x₁.val ∉ S₂ := by
     rintro (h | h)
-    · exact x₁.2 ((hS_iff x₁.1).mp (h ▸ List.getElem_mem haR_lt))
-    · exact x₁.2 ((hS_iff x₁.1).mp (h ▸ List.getElem_mem haL_lt))
-  have hx2_notS2 : x₂.1 ∉ S₂ := by
+    · exact x₁.property ((hS_iff x₁.val).mp (h ▸ List.getElem_mem haR_lt))
+    · exact x₁.property ((hS_iff x₁.val).mp (h ▸ List.getElem_mem haL_lt))
+  have hx2_notS2 : x₂.val ∉ S₂ := by
     rintro (h | h)
-    · exact x₂.2 ((hS_iff x₂.1).mp (h ▸ List.getElem_mem haR_lt))
-    · exact x₂.2 ((hS_iff x₂.1).mp (h ▸ List.getElem_mem haL_lt))
+    · exact x₂.property ((hS_iff x₂.val).mp (h ▸ List.getElem_mem haR_lt))
+    · exact x₂.property ((hS_iff x₂.val).mp (h ▸ List.getElem_mem haL_lt))
   obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp
-    (h3.isVertexReachable x₂.1 x₁.1) hS₂_lt hx2_notS2 hx1_notS2
+    (h3.isVertexReachable x₂.val x₁.val) hS₂_lt hx2_notS2 hx1_notS2
   let U : Set V := {v |
     (∃ k, ∃ hk : k < F'.length, (k < a_R ∨ a_L < k) ∧ v = F'[k]'hk) ∨
     (∃ hv : v ∉ S, (G.induce Sᶜ).connectedComponentMk ⟨v, hv⟩ ≠ C₁ ∧
       ∃ k, ∃ hk : k < F'.length, (k < a_R ∨ a_L < k) ∧
         ∃ w : (Sᶜ : Set V),
           (G.induce Sᶜ).connectedComponentMk w = (G.induce Sᶜ).connectedComponentMk ⟨v, hv⟩ ∧
-          G.Adj (F'[k]'hk) w.1)}
-  have hx2_U : x₂.1 ∈ U := Or.inr ⟨x₂.2, hC12.symm, 0, by omega, Or.inl h0_lt_aR,
+          G.Adj (F'[k]'hk) w.val)}
+  have hx2_U : x₂.val ∈ U := Or.inr ⟨x₂.property, hC12.symm, 0, by omega, Or.inl h0_lt_aR,
     by rw [hF'0]; exact hb₀B⟩
-  have hx1_notU : x₁.1 ∉ U := by
+  have hx1_notU : x₁.val ∉ U := by
     rintro (⟨k, hk, _, h⟩ | ⟨_, hneC, _⟩)
-    · exact x₁.2 ((hS_iff x₁.1).mp (h ▸ List.getElem_mem hk))
+    · exact x₁.property ((hS_iff x₁.val).mp (h ▸ List.getElem_mem hk))
     · exact hneC rfl
   have hstep_U : ∀ {u v : V}, u ∈ U → G.Adj u v → v ∉ S₂ → v ∈ U := by
     intro u v huU huv hvS2
@@ -784,8 +787,8 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
         · exfalso
           have hm_mid : a_R < m ∧ m < a_L := by omega
           let eS : (G.induce Sᶜ) ≃g (G.induce {v | v ∈ F'}ᶜ) :=
-            { toFun := fun y ↦ ⟨y.1, fun h ↦ y.2 ((hS_iff y.1).mp h)⟩
-              invFun := fun y ↦ ⟨y.1, fun h ↦ y.2 ((hS_iff y.1).mpr h)⟩
+            { toFun := fun y ↦ ⟨y.val, fun h ↦ y.property ((hS_iff y.val).mp h)⟩
+              invFun := fun y ↦ ⟨y.val, fun h ↦ y.property ((hS_iff y.val).mpr h)⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl
               map_rel_iff' := Iff.rfl }
@@ -804,11 +807,11 @@ theorem RotationScheme.IsPlanarMap.connected_induce_compl_faceWalk [Finite V] {G
           have hadj_trans : ∀ {idx : ℕ} (hidx : idx < F'.length) {rep : (Sᶜ : Set V)},
               (∃ q : (Sᶜ : Set V),
                 (G.induce Sᶜ).connectedComponentMk q = (G.induce Sᶜ).connectedComponentMk rep ∧
-                G.Adj (F'[idx]'hidx) q.1) →
+                G.Adj (F'[idx]'hidx) q.val) →
               ∃ q : ({v | v ∈ F'}ᶜ : Set V),
                 (G.induce {v | v ∈ F'}ᶜ).connectedComponentMk q =
                   (G.induce {v | v ∈ F'}ᶜ).connectedComponentMk (eS rep) ∧
-                G.Adj (F'[idx]'hidx) q.1 := by
+                G.Adj (F'[idx]'hidx) q.val := by
             rintro idx hidx rep ⟨q, hq, ha⟩
             exact ⟨eS q, hlift.mp hq, ha⟩
           have hC1_R := hadj_trans haR_lt (rep := x₁) haR_adj

@@ -66,6 +66,11 @@ on `M` into the induced context on `Mᶜ`.
 * `thm:lg_module_plug_reconstruction`: `SimpleGraph.LabeledGraph.isModule_plug_range_inr`,
   `SimpleGraph.LabeledGraph.plugIsoOfModule`,
   `SimpleGraph.LabeledGraph.isModule_compose_fiber`
+
+## References
+
+* Matteo Acclavio, Ross Horne, Lutz Straßburger, *An Analytic Propositional Proof System on
+  Graphs*, arXiv:2012.01102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,10 +135,10 @@ theorem induce_label (G : LabeledGraph V L) (S : Set V) :
     (G.induce S).label = G.label ∘ Subtype.val := rfl
 
 @[simp] theorem induce_label_apply (G : LabeledGraph V L) (S : Set V) (v : S) :
-    (G.induce S).label v = G.label v.1 := rfl
+    (G.induce S).label v = G.label v.val := rfl
 
 @[grind =] theorem induce_adj (G : LabeledGraph V L) (S : Set V) {u v : S} :
-    (G.induce S).graph.Adj u v ↔ G.graph.Adj u.1 v.1 := Iff.rfl
+    (G.induce S).graph.Adj u v ↔ G.graph.Adj u.val v.val := Iff.rfl
 
 /-- An isomorphism between two vertex-labeled simple graphs. -/
 structure Iso (G : LabeledGraph V L) (H : LabeledGraph W L) where
@@ -322,7 +327,7 @@ theorem Embedding.induce_def (G : LabeledGraph V L) (S : Set V) :
     Embedding.induce G S = ⟨SimpleGraph.Embedding.induce S, fun _ ↦ rfl⟩ := rfl
 
 @[simp] theorem Embedding.induce_apply (G : LabeledGraph V L) (S : Set V) (v : S) :
-    Embedding.induce G S v = v.1 := rfl
+    Embedding.induce G S v = v.val := rfl
 
 /-- `H` is an induced labeled subgraph of `G` if there exists a labeled embedding `H ↪ₗg G`. -/
 def IsInducedSubgraph (H : LabeledGraph W L) (G : LabeledGraph V L) : Prop :=
@@ -902,19 +907,19 @@ def Iso.induceCongr (e : G ≃ₗg H) {S : Set V} {S' : Set W}
     (hS : ∀ v : V, v ∈ S ↔ e v ∈ S') : G.induce S ≃ₗg H.induce S' :=
   Iso.ofEquiv (Equiv.subtypeEquiv e.toEquiv hS)
     (fun {u v} ↦ by
-      change H.graph.Adj (e u.1) (e v.1) ↔ G.graph.Adj u.1 v.1
+      change H.graph.Adj (e u.val) (e v.val) ↔ G.graph.Adj u.val v.val
       exact e.map_adj_iff)
     (fun u ↦ by
-      change H.label (e u.1) = G.label u.1
-      exact e.map_label u.1)
+      change H.label (e u.val) = G.label u.val
+      exact e.map_label u.val)
 
 @[simp] theorem Iso.induceCongr_apply (e : G ≃ₗg H) {S : Set V} {S' : Set W}
     (hS : ∀ v : V, v ∈ S ↔ e v ∈ S') (u : S) :
-    (Iso.induceCongr e hS u : W) = e u.1 := rfl
+    (Iso.induceCongr e hS u : W) = e u.val := rfl
 
 @[simp] theorem Iso.induceCongr_symm_apply (e : G ≃ₗg H) {S : Set V} {S' : Set W}
     (hS : ∀ v : V, v ∈ S ↔ e v ∈ S') (w : S') :
-    ((Iso.induceCongr e hS).symm w : V) = e.symm w.1 := rfl
+    ((Iso.induceCongr e hS).symm w : V) = e.symm w.val := rfl
 
 end AlgebraicIsos
 
@@ -941,7 +946,7 @@ theorem isModule_compose_fiber {W : I → Type*} (Q : SimpleGraph I)
 isomorphic to plugging `G.induce M` into `G.induce Mᶜ` along the attachment set of vertices outside
 `M` adjacent to every vertex of `M`. -/
 noncomputable def plugIsoOfModule (G : LabeledGraph V L) {M : Set V} (hM : G.graph.IsModule M) :
-    G ≃ₗg (G.induce Mᶜ).plug {v : ↥Mᶜ | ∀ x ∈ M, G.graph.Adj v.1 x} (G.induce M) := by
+    G ≃ₗg (G.induce Mᶜ).plug {v : ↥Mᶜ | ∀ x ∈ M, G.graph.Adj v.val x} (G.induce M) := by
   classical
   refine Iso.ofEquiv ((Equiv.sumCompl (· ∈ M)).symm.trans (Equiv.sumComm _ _)) ?_ ?_
   · intro u v
@@ -979,14 +984,14 @@ theorem plugIsoOfModule_apply_of_mem (G : LabeledGraph V L) {M : Set V}
 
 @[simp] theorem plugIsoOfModule_symm_apply_inl (G : LabeledGraph V L) {M : Set V}
     (hM : G.graph.IsModule M) (v : ↥Mᶜ) :
-    (plugIsoOfModule G hM).symm (.inl v) = v.1 := by
+    (plugIsoOfModule G hM).symm (.inl v) = v.val := by
   classical
   dsimp only [plugIsoOfModule, Iso.ofEquiv, Iso.symm]
   simp
 
 @[simp] theorem plugIsoOfModule_symm_apply_inr (G : LabeledGraph V L) {M : Set V}
     (hM : G.graph.IsModule M) (v : ↥M) :
-    (plugIsoOfModule G hM).symm (.inr v) = v.1 := by
+    (plugIsoOfModule G hM).symm (.inr v) = v.val := by
   classical
   dsimp only [plugIsoOfModule, Iso.ofEquiv, Iso.symm]
   simp

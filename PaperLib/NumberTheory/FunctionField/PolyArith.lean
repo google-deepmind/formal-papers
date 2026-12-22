@@ -45,6 +45,11 @@ Arithmetic functions and degree-slice summation identities on `F[X]` over a fiel
   `Polynomial.sum_polysOfNatDegree_polyTotient_mul_polyDivisorSum_le`,
   `Polynomial.sum_polysOfNatDegree_polyDivisorCount`,
   `Polynomial.sum_polysOfNatDegree_polyTotient_mul_polyDivisorCount_le`.
+
+## References
+
+* Noy Soffer Aranov, Taehyeong Kim, *Hausdorff dimension of singular vectors in function
+  fields*, arXiv:2405.11274 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ private noncomputable def quotientSpanEquivDegreeLt {f : F[X]} (hf : f ≠ 0) :
   have ⟨hm, hassoc⟩ := monicAssociate_spec hf
   have hdeg : m.degree = f.degree := (Polynomial.degree_eq_degree_of_associated hassoc).symm
   have hspan : Ideal.span {f} = Ideal.span {m} := Ideal.span_singleton_eq_span_singleton.mpr hassoc
-  refine Equiv.ofBijective (fun g ↦ Ideal.Quotient.mk (Ideal.span {f}) g.1)
+  refine Equiv.ofBijective (fun g ↦ Ideal.Quotient.mk (Ideal.span {f}) g.val)
     ⟨fun ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ heq ↦ ?_, fun x ↦ ?_⟩
   · rw [hspan, Ideal.Quotient.eq, Ideal.mem_span_singleton] at heq
     apply Subtype.ext; by_contra hne
@@ -147,13 +152,13 @@ private noncomputable def quotientSpanEquivDegreeLt {f : F[X]} (hf : f ≠ 0) :
 private noncomputable def degreeLtEquivFun {f : F[X]} (hf : f ≠ 0) :
     {g : F[X] // g.degree < f.degree} ≃ (Fin f.natDegree → F) where
   toFun g := Polynomial.degreeLTEquiv F f.natDegree
-    ⟨g.1, Polynomial.mem_degreeLT.mpr (Polynomial.degree_eq_natDegree hf ▸ g.2)⟩
-  invFun v := ⟨((Polynomial.degreeLTEquiv F f.natDegree).symm v).1, by
+    ⟨g.val, Polynomial.mem_degreeLT.mpr (Polynomial.degree_eq_natDegree hf ▸ g.property)⟩
+  invFun v := ⟨((Polynomial.degreeLTEquiv F f.natDegree).symm v).val, by
     rw [Polynomial.degree_eq_natDegree hf]
-    exact Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv F f.natDegree).symm v).2⟩
+    exact Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv F f.natDegree).symm v).property⟩
   left_inv g := Subtype.ext <| by
     change (((Polynomial.degreeLTEquiv F f.natDegree).symm
-      ((Polynomial.degreeLTEquiv F f.natDegree) ⟨g.1, _⟩)).1) = g.1
+      ((Polynomial.degreeLTEquiv F f.natDegree) ⟨g.val, _⟩)).val) = g.val
     rw [LinearEquiv.symm_apply_apply]
   right_inv v := (Polynomial.degreeLTEquiv F f.natDegree).apply_symm_apply v
 
@@ -278,15 +283,15 @@ theorem polyTotient_eq_card_degree_lt_coprime {f : F[X]} (hf : f ≠ 0) :
   rw [polyTotient_of_ne_zero hf]
   let e := (quotientSpanEquivDegreeLt hf).symm
   have he_mk : ∀ g : {g : F[X] // g.degree < f.degree},
-      Ideal.Quotient.mk (Ideal.span {f}) g.1 = e.symm g := fun _ ↦ rfl
+      Ideal.Quotient.mk (Ideal.span {f}) g.val = e.symm g := fun _ ↦ rfl
   refine (Nat.card_congr (Equiv.ofBijective
     (fun g : {g : F[X] | g.degree < f.degree ∧ IsCoprime f g} ↦
-      ((isUnit_quotient_mk_iff_isCoprime f g.1).mpr g.2.2).unit)
+      ((isUnit_quotient_mk_iff_isCoprime f g.val).mpr g.property.2).unit)
     ⟨fun ⟨g₁, hg₁, _⟩ ⟨g₂, hg₂, _⟩ h ↦ ?_, fun u ↦ ?_⟩)).symm
   · have hsub : (⟨g₁, hg₁⟩ : {g : F[X] // g.degree < f.degree}) = ⟨g₂, hg₂⟩ :=
       e.symm.injective (congrArg Units.val h)
-    exact Subtype.ext (congrArg (fun x : {g : F[X] // g.degree < f.degree} ↦ x.1) hsub)
-  refine ⟨⟨(e u.val).1, (e u.val).2, ?_⟩, ?_⟩
+    exact Subtype.ext (congrArg (fun x : {g : F[X] // g.degree < f.degree} ↦ x.val) hsub)
+  refine ⟨⟨(e u.val).val, (e u.val).property, ?_⟩, ?_⟩
   · rw [← isUnit_quotient_mk_iff_isCoprime, he_mk, e.symm_apply_apply]; exact u.isUnit
   · apply Units.ext; change Ideal.Quotient.mk _ _ = _; rw [he_mk, e.symm_apply_apply]
 
@@ -341,28 +346,28 @@ theorem polyTotient_prime_pow {P : F[X]} (hP : Irreducible P) {k : ℕ} (hk : 1 
     obtain ⟨c, rfl⟩ := hdP
     exact (hP.isUnit_or_isUnit rfl).resolve_right fun ⟨u, hu⟩ ↦
       hndvd (dvd_trans ⟨↑u⁻¹, by rw [← hu, mul_assoc, Units.mul_inv, mul_one]⟩ hdg)
-  let S_dvd := {g : {g : F[X] // g.degree < (P ^ k).degree} // P ∣ g.1}
-  let S_cop := {g : {g : F[X] // g.degree < (P ^ k).degree} // ¬ P ∣ g.1}
+  let S_dvd := {g : {g : F[X] // g.degree < (P ^ k).degree} // P ∣ g.val}
+  let S_cop := {g : {g : F[X] // g.degree < (P ^ k).degree} // ¬ P ∣ g.val}
   have htot_eq : polyTotient (P ^ k) = Nat.card S_cop := by
     rw [polyTotient_eq_card_degree_lt_coprime hPk0]
     exact Nat.card_congr (Equiv.ofBijective
-      (fun x ↦ (⟨⟨x.1, x.2.1⟩, (hcop_iff x.1).mp x.2.2⟩ : S_cop))
-      ⟨fun x₁ x₂ h ↦ Subtype.ext (congrArg (fun z : S_cop ↦ z.1.1) h),
+      (fun x ↦ (⟨⟨x.val, x.property.1⟩, (hcop_iff x.val).mp x.property.2⟩ : S_cop))
+      ⟨fun x₁ x₂ h ↦ Subtype.ext (congrArg (fun z : S_cop ↦ z.val.val) h),
         fun ⟨⟨g, hdeg⟩, hndvd⟩ ↦ ⟨⟨g, hdeg, (hcop_iff g).mpr hndvd⟩, rfl⟩⟩)
   have hdvd_eq : Nat.card S_dvd = polyNorm P ^ (k - 1) := by
     rw [← polyNorm_pow, ← hcard_lt hPk1]
     refine (Nat.card_congr (Equiv.ofBijective
       (fun h : {h : F[X] // h.degree < (P ^ (k - 1)).degree} ↦
-        (⟨⟨P * h.1, ?_⟩, dvd_mul_right P h.1⟩ : S_dvd))
+        (⟨⟨P * h.val, ?_⟩, dvd_mul_right P h.val⟩ : S_dvd))
       ⟨fun h₁ h₂ heq ↦
-        Subtype.ext (mul_right_injective₀ hP0 (congrArg (fun z : S_dvd ↦ z.1.1) heq)),
+        Subtype.ext (mul_right_injective₀ hP0 (congrArg (fun z : S_dvd ↦ z.val.val) heq)),
         fun ⟨⟨g, hdeg⟩, ⟨h, hg⟩⟩ ↦ ⟨⟨h, ?_⟩, Subtype.ext (Subtype.ext hg.symm)⟩⟩)).symm
-    · by_cases hh0 : h.1 = 0
+    · by_cases hh0 : h.val = 0
       · rw [hh0, mul_zero, degree_zero, Polynomial.degree_eq_natDegree hPk0]
         exact WithBot.bot_lt_coe _
       · rw [degree_lt_iff_natDegree_lt (mul_ne_zero hP0 hh0) hPk0,
           Polynomial.natDegree_mul hP0 hh0, hPk_deg]
-        have := (degree_lt_iff_natDegree_lt hh0 hPk1).mp h.2; omega
+        have := (degree_lt_iff_natDegree_lt hh0 hPk1).mp h.property; omega
     · by_cases hh0 : h = 0
       · rw [hh0, degree_zero, Polynomial.degree_eq_natDegree hPk1]; exact WithBot.bot_lt_coe _
       · rw [degree_lt_iff_natDegree_lt hh0 hPk1]
@@ -370,7 +375,7 @@ theorem polyTotient_prime_pow {P : F[X]} (hP : Irreducible P) {k : ℕ} (hk : 1 
         rw [Polynomial.natDegree_mul hP0 hh0, hPk_deg] at hm; omega
   have hsum : Nat.card S_dvd + Nat.card S_cop = polyNorm P ^ k := by
     rw [← Nat.card_sum, Nat.card_congr (Equiv.sumCompl (fun x : {g : F[X] //
-      g.degree < (P ^ k).degree} ↦ P ∣ x.1)), hcard_lt hPk0, polyNorm_pow]
+      g.degree < (P ^ k).degree} ↦ P ∣ x.val)), hcard_lt hPk0, polyNorm_pow]
   rw [htot_eq]; omega
 
 /-- For irreducible `P : F[X]`, `polyTotient P = polyNorm P - 1`. -/
@@ -713,13 +718,14 @@ end MonicDivisorsFinite
 section DegreeSlices
 
 private noncomputable def monicOfTuple {F : Type*} [Field F] (ℓ : ℕ) (v : Fin ℓ → F) : F[X] :=
-  X ^ ℓ + ((Polynomial.degreeLTEquiv F ℓ).symm v).1
+  X ^ ℓ + ((Polynomial.degreeLTEquiv F ℓ).symm v).val
 
 private theorem monicOfTuple_spec {F : Type*} [Field F] (ℓ : ℕ) (v : Fin ℓ → F) :
     (monicOfTuple ℓ v).Monic ∧ (monicOfTuple ℓ v).natDegree = ℓ := by
   dsimp only [monicOfTuple]
-  have hg_lt : (((Polynomial.degreeLTEquiv F ℓ).symm v).1).degree < (X ^ ℓ : F[X]).degree := by
-    rw [degree_X_pow]; exact Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv F ℓ).symm v).2
+  have hg_lt : (((Polynomial.degreeLTEquiv F ℓ).symm v).val).degree < (X ^ ℓ : F[X]).degree := by
+    rw [degree_X_pow]; exact Polynomial.mem_degreeLT.mp
+      ((Polynomial.degreeLTEquiv F ℓ).symm v).property
   exact ⟨(monic_X_pow ℓ).add_of_left hg_lt, by
     rw [Polynomial.natDegree_eq_of_degree_eq (Polynomial.degree_add_eq_left_of_degree_lt hg_lt),
       natDegree_X_pow]⟩
@@ -776,13 +782,14 @@ variable {F : Type*} [Field F] [Finite F]
 @[simp, grind =] theorem card_monicPolysOfNatDegree (ℓ : ℕ) :
     (monicPolysOfNatDegree F ℓ).card = Nat.card F ^ ℓ := by
   have heq : {f : F[X] // f ∈ monicPolysOfNatDegree F ℓ} ≃ (Fin ℓ → F) :=
-    { toFun := fun f ↦ Polynomial.degreeLTEquiv F ℓ ⟨f.1 - X ^ ℓ, Polynomial.mem_degreeLT.mpr
-        (degLtSubXPow ((mem_monicPolysOfNatDegree ℓ).mp f.2).1
-          ((mem_monicPolysOfNatDegree ℓ).mp f.2).2)⟩
+    { toFun := fun f ↦ Polynomial.degreeLTEquiv F ℓ ⟨f.val - X ^ ℓ, Polynomial.mem_degreeLT.mpr
+        (degLtSubXPow ((mem_monicPolysOfNatDegree ℓ).mp f.property).1
+          ((mem_monicPolysOfNatDegree ℓ).mp f.property).2)⟩
       invFun := fun v ↦
         ⟨monicOfTuple ℓ v, (mem_monicPolysOfNatDegree ℓ).mpr (monicOfTuple_spec ℓ v)⟩
       left_inv := fun f ↦ Subtype.ext (monicOfTuple_degreeLTEquiv
-        ((mem_monicPolysOfNatDegree ℓ).mp f.2).1 ((mem_monicPolysOfNatDegree ℓ).mp f.2).2)
+        ((mem_monicPolysOfNatDegree ℓ).mp f.property).1
+          ((mem_monicPolysOfNatDegree ℓ).mp f.property).2)
       right_inv := fun v ↦ by
         apply (Polynomial.degreeLTEquiv F ℓ).symm.injective
         rw [LinearEquiv.symm_apply_apply]; ext1; dsimp only [monicOfTuple]
@@ -1022,7 +1029,8 @@ theorem polyTotient_X_zmod_two : polyTotient (X : (ZMod 2)[X]) = 1 := by
 
 /-- Over `ZMod 2`, `polyDivisorSum X = 3`. -/
 theorem polyDivisorSum_X_zmod_two : polyDivisorSum (X : (ZMod 2)[X]) = 3 := by
-  simpa [polyNorm_X] using polyDivisorSum_prime_pow (Polynomial.irreducible_X (R := ZMod 2)) 1
+  simpa [polyNorm_X, Finset.sum_range_succ] using
+    polyDivisorSum_prime_pow (Polynomial.irreducible_X (R := ZMod 2)) 1
 
 /-- Over `ZMod 2`, `polyDivisorCount X = 2`. -/
 theorem polyDivisorCount_X_zmod_two : polyDivisorCount (X : (ZMod 2)[X]) = 2 := by

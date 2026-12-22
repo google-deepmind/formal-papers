@@ -36,6 +36,12 @@ Section 7.5; Qi and Sun, *Mathematical Programming* 58, 1993, 353–367).
   `ssn_superlinear_convergence_galerkin_sublevel`.
 - Witnesses on `EuclideanSpace ℝ (Fin 2)`: `exists_stronglySemismooth_comp_nonsmooth_fin2`,
   `exists_sublevel_strongConvex_not_univ_fin2`.
+
+## References
+
+* Chengjing Wang, Peipei Tang, Wenling He, Meixia Lin, *Learning the Hub Graphical Lasso Model
+  with the Structured Sparsity via an Efficient Algorithm*, arXiv:2308.08852 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

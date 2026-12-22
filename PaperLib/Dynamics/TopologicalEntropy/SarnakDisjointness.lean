@@ -67,6 +67,11 @@ analytic number theory of the Möbius function, and Sarnak's Möbius disjointnes
   `Dynamics.satisfiesSarnakDisjointness_of_polynomialSarnakConjecture`,
   `Dynamics.coverEntropy_twoSidedShiftMetricSpace_univ`,
   `Dynamics.not_satisfiesSarnakDisjointness_twoSidedShift_fin_three`.
+
+## References
+
+* Ronnie Pavlov, *Minimal zero entropy subshifts can be unrestricted along any sparse set*,
+  arXiv:2308.08013 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -855,7 +860,7 @@ theorem not_satisfiesSarnakDisjointness_twoSidedShift_fin_three :
   rw [satisfiesSarnakDisjointness_iff_real]
   intro h
   let encode : ℤ → Fin 3 := fun m ↦ if m = -1 then 0 else if m = 1 then 2 else 1
-  let decode : Fin 3 → ℝ := fun a ↦ (a.1 : ℝ) - 1
+  let decode : Fin 3 → ℝ := fun a ↦ (a.val : ℝ) - 1
   have hdec_enc : ∀ n : ℕ,
       decode (encode (ArithmeticFunction.moebius n)) = (ArithmeticFunction.moebius n : ℝ) := by
     intro n

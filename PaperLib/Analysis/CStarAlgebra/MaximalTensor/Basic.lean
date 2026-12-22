@@ -5,6 +5,7 @@ public import PaperLib.Analysis.StarAlgebra.CStarSeminorm
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 
 import PaperLib.Analysis.CStarAlgebra.PureState
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
@@ -42,6 +43,12 @@ separability for countable index types.
   `CStarAlgebra.continuous_productState_eval`, `CStarAlgebra.productStateEvalContinuousMap`,
   `CStarAlgebra.instSeparableSpaceMaxTensor`: symmetric product states, weak-* continuity on the
   state space, and separability preservation.
+
+## References
+
+* Laurens T. Ligthart, David Gross, *The inflation hierarchy and the polarization hierarchy are
+  complete for the quantum bilocal scenario*, arXiv:2212.11299 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -278,15 +285,15 @@ def liftMaxTensorEquiv {E : Type w} [CStarAlgebra E] :
     (MaxTensor ι D →⋆ₐ[ℂ] E) ≃
       {f : ι → (D →⋆ₐ[ℂ] E) // ∀ i j, i ≠ j → ∀ a b, Commute (f i a) (f j b)} where
   toFun Φ := ⟨fun i ↦ Φ.comp (includeCopy i), fun _ _ hij a b ↦ (commute_includeCopy hij a b).map Φ⟩
-  invFun f := liftMaxTensor f.1 f.2
+  invFun f := liftMaxTensor f.val f.property
   left_inv _ := (eq_liftMaxTensor_of_comp_eq _ fun _ ↦ rfl).symm
-  right_inv f := Subtype.ext (funext (liftMaxTensor_comp_includeCopy f.1 f.2))
+  right_inv f := Subtype.ext (funext (liftMaxTensor_comp_includeCopy f.val f.property))
 @[simp, grind =] theorem liftMaxTensorEquiv_apply {E : Type w} [CStarAlgebra E]
-    (Φ : MaxTensor ι D →⋆ₐ[ℂ] E) (i : ι) : (liftMaxTensorEquiv Φ).1 i = Φ.comp (includeCopy i) :=
+    (Φ : MaxTensor ι D →⋆ₐ[ℂ] E) (i : ι) : (liftMaxTensorEquiv Φ).val i = Φ.comp (includeCopy i) :=
   rfl
 @[simp, grind =] theorem liftMaxTensorEquiv_symm_apply {E : Type w} [CStarAlgebra E]
     (f : {f : ι → (D →⋆ₐ[ℂ] E) // ∀ i j, i ≠ j → ∀ a b, Commute (f i a) (f j b)}) :
-    liftMaxTensorEquiv.symm f = liftMaxTensor f.1 f.2 := rfl
+    liftMaxTensorEquiv.symm f = liftMaxTensor f.val f.property := rfl
 /-- Elementary finite-support product $\prod_{i \in s} \iota_i(a_i)$ in `MaxTensor ι D`, defined
 without any commutativity hypothesis on `D` via `Finset.noncommProd`. -/
 def prodIncludeCopy (s : Finset ι) (a : ι → D) : MaxTensor ι D :=
@@ -633,39 +640,6 @@ namespace CStarAlgebra
 section RestrictedGNSMachinery
 private abbrev l2Single {α : Type*} [DecidableEq α] (a : α) (c : ℂ) : ℓ²(α, ℂ) :=
   lp.single (E := fun _ : α ↦ ℂ) 2 a c
-private lemma memℓp_comp_equiv {α β : Type*} (e : β → α) (he : Function.Injective e)
-    (f : ℓ²(α, ℂ)) : Memℓp (fun b : β ↦ f (e b)) 2 := by
-  have h := (lp.memℓp f).indicator_comp (s := Set.univ) he.injOn
-  rwa [Set.indicator_univ] at h
-private def lpReindex {α β : Type*} (e : α ≃ β) : ℓ²(α, ℂ) ≃ₗᵢ[ℂ] ℓ²(β, ℂ) :=
-  let fwd (f : ℓ²(α, ℂ)) : ℓ²(β, ℂ) := ⟨fun b ↦ f (e.symm b), memℓp_comp_equiv _ e.symm.injective f⟩
-  let bwd (g : ℓ²(β, ℂ)) : ℓ²(α, ℂ) := ⟨fun a ↦ g (e a), memℓp_comp_equiv _ e.injective g⟩
-  have hle₁ (f : ℓ²(α, ℂ)) : ‖fwd f‖ ≤ ‖f‖ :=
-    lp.norm_le_of_forall_eq_indicator_comp e.symm.injective.injOn fun b ↦
-      congrFun (Set.indicator_univ _).symm b
-  have hle₂ (g : ℓ²(β, ℂ)) : ‖bwd g‖ ≤ ‖g‖ :=
-    lp.norm_le_of_forall_eq_indicator_comp e.injective.injOn fun a ↦
-      congrFun (Set.indicator_univ _).symm a
-  have hnorm (f : ℓ²(α, ℂ)) : ‖fwd f‖ = ‖f‖ := by
-    have hbf : bwd (fwd f) = f := by ext a; exact congrArg f (e.symm_apply_apply a)
-    refine le_antisymm (hle₁ f) ?_
-    calc ‖f‖ = ‖bwd (fwd f)‖ := by rw [hbf]
-      _ ≤ ‖fwd f‖ := hle₂ (fwd f)
-  { toFun := fwd, invFun := bwd, map_add' := fun _ _ ↦ by ext; rfl,
-    map_smul' := fun _ _ ↦ by ext; rfl,
-    left_inv := fun f ↦ by ext a; exact congrArg f (e.symm_apply_apply a),
-    right_inv := fun g ↦ by ext b; exact congrArg g (e.apply_symm_apply b),
-    norm_map' := hnorm }
-@[simp] private lemma lpReindex_apply {α β : Type*} (e : α ≃ β) (f : ℓ²(α, ℂ)) (b : β) :
-    lpReindex e f b = f (e.symm b) := rfl
-@[simp] private lemma lpReindex_symm_eq {α β : Type*} (e : α ≃ β) :
-    (lpReindex e).symm = lpReindex e.symm := rfl
-private lemma lpReindex_single {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α ≃ β) (a : α)
-    (c : ℂ) : lpReindex e (l2Single a c) = l2Single (e a) c := by
-  ext b; rw [lpReindex_apply, lp.coeFn_single, lp.coeFn_single, Pi.single_apply, Pi.single_apply]
-  by_cases hb : e.symm b = a
-  · simp [show b = e a by rw [← hb, e.apply_symm_apply]]
-  · simp [hb, show b ≠ e a from fun h ↦ hb (by rw [h, e.symm_apply_apply])]
 private def lpCurry (α β : Type*) : ℓ²(α × β, ℂ) ≃ₗᵢ[ℂ] lp (fun _ : α ↦ ℓ²(β, ℂ)) 2 :=
   have hp2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
   have hmem_slice (f : ℓ²(α × β, ℂ)) (a : α) : Memℓp (fun b : β ↦ f (a, b)) 2 :=
@@ -677,6 +651,7 @@ private def lpCurry (α β : Type*) : ℓ²(α × β, ℂ) ≃ₗᵢ[ℂ] lp (fu
     rw [lp.norm_eq_tsum_rpow hp2 (slice f a), ← Real.rpow_mul (tsum_nonneg fun _ ↦ by positivity)]
     have hmul : 1 / (2 : ℝ≥0∞).toReal * (2 : ℝ≥0∞).toReal = 1 := by norm_num
     rw [hmul, Real.rpow_one]
+    rfl
   let fwd (f : ℓ²(α × β, ℂ)) : lp (fun _ : α ↦ ℓ²(β, ℂ)) 2 :=
     ⟨slice f, by
       refine memℓp_gen ?_; simp_rw [hnorm_slice f]
@@ -707,84 +682,49 @@ private lemma lpCurry_single {α β : Type*} [DecidableEq α] [DecidableEq β] (
   by_cases ha : a' = a
   · subst ha; simp [Pi.single_apply, eq_comm]
   · simp [ha]
-private lemma adjoint_linearIsometryEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
-    [InnerProductSpace ℂ E₁] [CompleteSpace E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℂ E₂]
-    [CompleteSpace E₂] (U : E₁ ≃ₗᵢ[ℂ] E₂) :
-    ContinuousLinearMap.adjoint (U.toContinuousLinearEquiv : E₁ →L[ℂ] E₂) =
-      (U.symm.toContinuousLinearEquiv : E₂ →L[ℂ] E₁) :=
-  ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x y ↦
-    (U.inner_map_map (U.symm x) y).symm.trans (by rw [U.apply_symm_apply]; rfl)).symm
-private def conjStarAlgEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [InnerProductSpace ℂ E₁]
-    [CompleteSpace E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℂ E₂] [CompleteSpace E₂]
-    (U : E₁ ≃ₗᵢ[ℂ] E₂) : (E₁ →L[ℂ] E₁) ≃⋆ₐ[ℂ] (E₂ →L[ℂ] E₂) :=
-  let u : E₁ →L[ℂ] E₂ := U.toContinuousLinearEquiv
-  let u_inv : E₂ →L[ℂ] E₁ := U.symm.toContinuousLinearEquiv
-  { toFun T := u ∘L T ∘L u_inv
-    invFun S := u_inv ∘L S ∘L u
-    left_inv T := ContinuousLinearMap.ext fun x ↦ by simp [u, u_inv]
-    right_inv S := ContinuousLinearMap.ext fun y ↦ by simp [u, u_inv]
-    map_add' _ _ := by simp only [ContinuousLinearMap.comp_add, ContinuousLinearMap.add_comp]
-    map_mul' A B := ContinuousLinearMap.ext fun y ↦ by simp [u, u_inv]
-    map_smul' _ _ := by simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
-    map_star' T := by
-      rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint,
-        ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_comp,
-        show u = (U.toContinuousLinearEquiv : E₁ →L[ℂ] E₂) from rfl,
-        show u_inv = (U.symm.toContinuousLinearEquiv : E₂ →L[ℂ] E₁) from rfl,
-        adjoint_linearIsometryEquiv U, adjoint_linearIsometryEquiv U.symm, U.symm_symm,
-        ContinuousLinearMap.comp_assoc] }
-@[simp] private lemma conjStarAlgEquiv_apply {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
-    [InnerProductSpace ℂ E₁] [CompleteSpace E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℂ E₂]
-    [CompleteSpace E₂] (U : E₁ ≃ₗᵢ[ℂ] E₂) (T : E₁ →L[ℂ] E₁) (y : E₂) :
-    conjStarAlgEquiv U T y = U (T (U.symm y)) := rfl
-private lemma norm_conjStarAlgEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁]
-    [InnerProductSpace ℂ E₁] [CompleteSpace E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℂ E₂]
-    [CompleteSpace E₂] (U : E₁ ≃ₗᵢ[ℂ] E₂) (T : E₁ →L[ℂ] E₁) : ‖conjStarAlgEquiv U T‖ = ‖T‖ :=
-  (StarAlgEquiv.isometry (conjStarAlgEquiv U)).norm_map_of_map_zero (map_zero _) T
-private def ampliationStarAlgHom (α : Type*) {X : Type*} [NormedAddCommGroup X]
-    [InnerProductSpace ℂ X] [CompleteSpace X] :
-    (X →L[ℂ] X) →⋆ₐ[ℂ] (lp (fun _ : α ↦ X) 2 →L[ℂ] lp (fun _ : α ↦ X) 2) where
-  toFun := lp.ampliation α 2
-  map_one' := lp.ampliation_one
-  map_mul' := lp.ampliation_mul
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' c := by
-    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smul, lp.ampliation_one]
-  map_star' T := (lp.star_ampliation T).symm
 private def liftFactor {Ω α β : Type*} (e : Ω ≃ α × β) :
     (ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ)) →⋆ₐ[ℂ] (ℓ²(Ω, ℂ) →L[ℂ] ℓ²(Ω, ℂ)) :=
-  (conjStarAlgEquiv ((lpReindex e).trans (lpCurry α β)).symm).toStarAlgHom.comp
-    (ampliationStarAlgHom α)
+  (((LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).trans (lpCurry α β)).symm).conjStarAlgEquiv
+    |>.toStarAlgHom.comp (lp.ampliationStarAlgHom α ℂ ℓ²(β, ℂ))
 private lemma norm_liftFactor {Ω α β : Type*} [Nonempty α] (e : Ω ≃ α × β)
     (T : ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ)) : ‖liftFactor e T‖ = ‖T‖ := by
-  change ‖conjStarAlgEquiv ((lpReindex e).trans (lpCurry α β)).symm (lp.ampliation α 2 T)‖ = ‖T‖
-  rw [norm_conjStarAlgEquiv, lp.norm_ampliation]
+  let U := ((LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).trans (lpCurry α β)).symm
+  change ‖U.conjStarAlgEquiv (lp.ampliationStarAlgHom α ℂ ℓ²(β, ℂ) T)‖ = ‖T‖
+  rw [(StarAlgEquiv.isometry U.conjStarAlgEquiv).norm_map_of_map_zero (map_zero _),
+    lp.ampliationStarAlgHom_apply, lp.norm_ampliation]
 private lemma liftFactor_apply {Ω α β : Type*} (e : Ω ≃ α × β) (T : ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ))
     (v : ℓ²(Ω, ℂ)) (ω : Ω) :
-    liftFactor e T v ω = T (lpCurry α β (lpReindex e v) (e ω).1) (e ω).2 := by
-  change (lpReindex e).symm ((lpCurry α β).symm
-    (lp.ampliation α 2 T (lpCurry α β (lpReindex e v)))) ω = _
-  rw [lpReindex_symm_eq, lpReindex_apply, Equiv.symm_symm]
+    liftFactor e T v ω =
+      T (lpCurry α β (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e v) (e ω).1) (e ω).2 := by
+  change (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).symm ((lpCurry α β).symm
+    (lp.ampliationStarAlgHom α ℂ ℓ²(β, ℂ) T
+      (lpCurry α β (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e v)))) ω = _
+  rw [lp.ampliationStarAlgHom_apply, LinearIsometryEquiv.lpCongrLeft_symm,
+    LinearIsometryEquiv.lpCongrLeft_apply, Equiv.symm_symm]
   rcases e ω with ⟨a, b⟩; simp
 private lemma liftFactor_congr_fst {Ω α₁ α₂ β : Type*} (e : Ω ≃ α₁ × β) (g : α₁ ≃ α₂)
     (T : ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ)) :
     liftFactor (e.trans (g.prodCongr (Equiv.refl β))) T = liftFactor e T := by
   ext v ω; rw [liftFactor_apply, liftFactor_apply]
-  have hslice : lpCurry α₂ β (lpReindex (e.trans (g.prodCongr (Equiv.refl β))) v) (g (e ω).1) =
-      lpCurry α₁ β (lpReindex e v) (e ω).1 := by ext b; simp
+  have hslice :
+      lpCurry α₂ β (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ
+          (e.trans (g.prodCongr (Equiv.refl β))) v) (g (e ω).1) =
+      lpCurry α₁ β (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e v) (e ω).1 := by
+    ext b; simp [LinearIsometryEquiv.lpCongrLeft_apply]
   simp [hslice]
 private lemma liftFactor_single_apply {Ω α β : Type*} [DecidableEq Ω] [DecidableEq α]
     [DecidableEq β] (e : Ω ≃ α × β) (T : ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ)) (a : α) (b : β) (c : ℂ)
     (a' : α) (b' : β) :
     liftFactor e T (l2Single (e.symm (a, b)) c) (e.symm (a', b')) =
       if a' = a then T (l2Single b c) b' else 0 := by
-  change (lpReindex e).symm ((lpCurry α β).symm
-    (lp.ampliation α 2 T (lpCurry α β (lpReindex e (l2Single (e.symm (a, b)) c)))))
+  change (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).symm ((lpCurry α β).symm
+    (lp.ampliationStarAlgHom α ℂ ℓ²(β, ℂ) T (lpCurry α β
+      (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e (l2Single (e.symm (a, b)) c)))))
     (e.symm (a', b')) = _
-  rw [lpReindex_single, e.apply_symm_apply, lpCurry_single, lp.ampliation_single,
-    lpReindex_symm_eq, lpReindex_apply, Equiv.symm_symm, e.apply_symm_apply, lpCurry_symm_apply,
-    lp.coeFn_single, Pi.single_apply]
+  rw [lp.ampliationStarAlgHom_apply, LinearIsometryEquiv.lpCongrLeft_single, e.apply_symm_apply,
+    lpCurry_single, lp.ampliation_single, LinearIsometryEquiv.lpCongrLeft_symm,
+    LinearIsometryEquiv.lpCongrLeft_apply, Equiv.symm_symm, e.apply_symm_apply,
+    lpCurry_symm_apply, lp.coeFn_single, Pi.single_apply]
   split_ifs <;> simp
 private lemma hasSum_liftFactor_single {Ω α β : Type*} [DecidableEq Ω] [DecidableEq β]
     (e : Ω ≃ α × β) (T : ℓ²(β, ℂ) →L[ℂ] ℓ²(β, ℂ)) (a : α) (b : β) (c : ℂ) :
@@ -792,19 +732,24 @@ private lemma hasSum_liftFactor_single {Ω α β : Type*} [DecidableEq Ω] [Deci
       (liftFactor e T (l2Single (e.symm (a, b)) c)) := by
   classical
   let Φ : ℓ²(β, ℂ) →L[ℂ] ℓ²(Ω, ℂ) :=
-    (((lpReindex e).trans (lpCurry α β)).symm.toContinuousLinearEquiv :
+    (((LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).trans (lpCurry α β)).symm.toContinuousLinearEquiv :
       lp (fun _ : α ↦ ℓ²(β, ℂ)) 2 →L[ℂ] ℓ²(Ω, ℂ)).comp
       (lp.singleContinuousLinearMap ℂ (fun _ : α ↦ ℓ²(β, ℂ)) 2 a)
   have hΦ_single (b' : β) (z : ℂ) : Φ (l2Single b' z) = l2Single (e.symm (a, b')) z := by
     have h1 : (lpCurry α β).symm (lp.single 2 a (l2Single b' z)) = l2Single (a, b') z := by
       rw [← lpCurry_single]; exact (lpCurry α β).symm_apply_apply _
-    change (lpReindex e).symm ((lpCurry α β).symm (lp.single 2 a (l2Single b' z))) = _
-    rw [h1, lpReindex_symm_eq]; exact lpReindex_single e.symm (a, b') z
+    change (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).symm
+      ((lpCurry α β).symm (lp.single 2 a (l2Single b' z))) = _
+    rw [h1, LinearIsometryEquiv.lpCongrLeft_symm]
+    exact LinearIsometryEquiv.lpCongrLeft_single e.symm (a, b') z
   have hΦ_u : Φ (T (l2Single b c)) = liftFactor e T (l2Single (e.symm (a, b)) c) := by
-    change (lpReindex e).symm ((lpCurry α β).symm (lp.single 2 a (T (l2Single b c)))) =
-      (lpReindex e).symm ((lpCurry α β).symm
-        (lp.ampliation α 2 T (lpCurry α β (lpReindex e (l2Single (e.symm (a, b)) c)))))
-    rw [lpReindex_single, e.apply_symm_apply, lpCurry_single, lp.ampliation_single]
+    change (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).symm
+        ((lpCurry α β).symm (lp.single 2 a (T (l2Single b c)))) =
+      (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e).symm ((lpCurry α β).symm
+        (lp.ampliationStarAlgHom α ℂ ℓ²(β, ℂ) T (lpCurry α β
+          (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ e (l2Single (e.symm (a, b)) c)))))
+    rw [lp.ampliationStarAlgHom_apply, LinearIsometryEquiv.lpCongrLeft_single, e.apply_symm_apply,
+      lpCurry_single, lp.ampliation_single]
   rw [← hΦ_u]
   exact ((lp.hasSum_single (p := 2) (by norm_num) (T (l2Single b c))).map Φ Φ.continuous).congr_fun
     fun b' ↦ (hΦ_single b' _).symm
@@ -875,7 +820,8 @@ private lemma exists_pointed_hilbertBasis {H₀ : Type u} [NormedAddCommGroup H�
     ∃ (B₀' : Type u) (b₀ : HilbertBasis (Pointed B₀') ℂ H₀), b₀ (0 : Pointed B₀') = ξ₀ := by
   classical
   have hortho_s : Orthonormal ℂ ((↑) : ({ξ₀} : Set H₀) → H₀) :=
-    ⟨by rintro ⟨_, rfl⟩; exact hξ₀, fun {x y} hxy ↦ absurd (Subtype.ext (x.2.trans y.2.symm)) hxy⟩
+    ⟨by rintro ⟨_, rfl⟩; exact hξ₀, fun {x y} hxy ↦ absurd (Subtype.ext
+        (x.property.trans y.property.symm)) hxy⟩
   obtain ⟨w, b, hsw, hb⟩ := hortho_s.exists_hilbertBasis_extension
   let z₀ : w := ⟨ξ₀, hsw (Set.mem_singleton ξ₀)⟩
   let B₀' : Type u := {v : w // v ≠ z₀}
@@ -886,8 +832,8 @@ private lemma exists_pointed_hilbertBasis {H₀ : Type u} [NormedAddCommGroup H�
         cases o with
         | none => simp [Pointed]
         | some v =>
-          change (if hv : v.1 = z₀ then (none : Option B₀') else some ⟨v.1, hv⟩) = some v
-          simp [v.2]
+          change (if hv : v.val = z₀ then (none : Option B₀') else some ⟨v.val, hv⟩) = some v
+          simp [v.property]
       right_inv := fun v ↦ by by_cases hv : v = z₀ <;> simp [hv] }
   have hortho : Orthonormal ℂ (b ∘ e₀) := b.orthonormal.comp e₀ e₀.injective
   have hsp : ⊤ ≤ (Submodule.span ℂ (Set.range (b ∘ e₀))).topologicalClosure := by
@@ -903,7 +849,7 @@ private def splitFinsuppAt {J : Type v} {M : Type u} [Zero M] (j : J) :
       ext k; by_cases hk : k = j
       · subst hk; simp
       · simp [hk]
-    right_inv := fun ⟨r, b⟩ ↦ Prod.ext (by ext k; simp [k.2]) (by simp) }
+    right_inv := fun ⟨r, b⟩ ↦ Prod.ext (by ext k; simp [k.property]) (by simp) }
 @[simp] private lemma splitFinsuppAt_apply {J : Type v} {M : Type u} [Zero M]
     (j : J) (m : J →₀ M) : splitFinsuppAt j m = (m.subtypeDomain (· ≠ j), m j) := rfl
 @[simp] private lemma splitFinsuppAt_symm_apply_self {J : Type v} {M : Type u} [Zero M]
@@ -941,8 +887,9 @@ private def restOneEquiv {J : Type v} {M : Type u} {γ : Type*} [Zero M] {j₁ j
     (hj : j₁ ≠ j₂) :
     ((({k : J // k ≠ j₁ ∧ k ≠ j₂} →₀ M) × γ) × M) ≃ (({k : J // k ≠ j₁} →₀ M) × γ) :=
   let sub : {x : {k : J // k ≠ j₁} // x ≠ ⟨j₂, hj.symm⟩} ≃ {k : J // k ≠ j₁ ∧ k ≠ j₂} :=
-    ⟨fun x ↦ ⟨x.1.1, x.1.2, fun h ↦ x.2 (Subtype.ext h)⟩,
-     fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congrArg Subtype.val h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val.val, x.val.property, fun h ↦ x.property (Subtype.ext h)⟩,
+     fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2
+         (congrArg Subtype.val h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   { toFun := fun ⟨⟨r, g⟩, b₂⟩ ↦
       ((splitFinsuppAt ⟨j₂, hj.symm⟩).symm ((Finsupp.equivCongrLeft sub.symm) r, b₂), g)
     invFun := fun ⟨m, g⟩ ↦
@@ -963,7 +910,8 @@ private lemma commute_siteRep {J : Type v} {B₀' : Type u} {γ : Type*} {D : Ty
       ⟨fun ⟨⟨r, b₁, b₂⟩, g⟩ ↦ ((r, g), b₁, b₂), fun ⟨⟨r, g⟩, b₁, b₂⟩ ↦ ((r, b₁, b₂), g),
        fun _ ↦ rfl, fun _ ↦ rfl⟩
   let andSymm : {k : J // k ≠ j₁ ∧ k ≠ j₂} ≃ {k : J // k ≠ j₂ ∧ k ≠ j₁} :=
-    ⟨fun x ↦ ⟨x.1, x.2.2, x.2.1⟩, fun y ↦ ⟨y.1, y.2.2, y.2.1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, x.property.2, x.property.1⟩, fun y ↦ ⟨y.val, y.property.2, y.property.1⟩, fun
+        _ ↦ rfl, fun _ ↦ rfl⟩
   let g₁ := restOneEquiv (M := M) (γ := γ) hj
   let g₂ : ((R × γ) × M) ≃ (({k : J // k ≠ j₂} →₀ M) × γ) :=
     (((Finsupp.equivCongrLeft andSymm).prodCongr (Equiv.refl γ)).prodCongr (Equiv.refl M)).trans
@@ -1083,16 +1031,18 @@ theorem norm_reindexHom (e : ι ↪ κ) (h : Nonempty ι ∨ Nontrivial D) (x : 
   let _ : PartialOrder D := CStarAlgebra.spectralOrder D
   have _ : StarOrderedRing D := CStarAlgebra.spectralOrderedRing D
   obtain ⟨σ, hσ⟩ := TauCeti.stateSpace_nonempty (A := D)
-  let ω : D →ₚ[ℂ] ℂ := TauCeti.stateToPositiveLinearMap σ hσ
+  let ω : D →ₚ[ℂ] ℂ := TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩
   obtain ⟨B₀', b₀, _⟩ := exists_pointed_hilbertBasis ω.gnsVector
-    (ω.norm_gnsVector (TauCeti.map_one_of_mem_stateSpace hσ))
-  let π₀' := (conjStarAlgEquiv b₀.repr).toStarAlgHom.comp ω.gnsStarAlgHom
+    (ω.norm_gnsVector ((TauCeti.StateSpace.toPositiveLinearMap_apply ⟨σ, hσ⟩ 1).trans
+      (TauCeti.map_one_of_mem_stateSpace hσ)))
+  let π₀' := b₀.repr.conjStarAlgEquiv.toStarAlgHom.comp ω.gnsStarAlgHom
   obtain ⟨H, _, _, _, π, hπ⟩ := exists_unital_isometric_starAlgHom (MaxTensor ι D)
   obtain ⟨γ, bH, -⟩ := exists_hilbertBasis ℂ H
-  let π' := (conjStarAlgEquiv bH.repr).toStarAlgHom.comp π
+  let π' := bH.repr.conjStarAlgEquiv.toStarAlgHom.comp π
   have hπ' : ‖π' x‖ = ‖x‖ := by
-    change ‖conjStarAlgEquiv bH.repr (π x)‖ = ‖x‖
-    rw [norm_conjStarAlgEquiv, hπ.norm_map_of_map_zero (map_zero π)]
+    change ‖bH.repr.conjStarAlgEquiv (π x)‖ = ‖x‖
+    rw [(StarAlgEquiv.isometry bH.repr.conjStarAlgEquiv).norm_map_of_map_zero (map_zero _),
+      hπ.norm_map_of_map_zero (map_zero π)]
   exact hπ' ▸ norm_le_norm_reindexHom_of_reps e π₀' π' x
 /-- Under `Nonempty ι ∨ Nontrivial D`, `reindexHom e` is an isometry. -/
 theorem isometry_reindexHom (e : ι ↪ κ) (h : Nonempty ι ∨ Nontrivial D) :
@@ -1126,23 +1076,27 @@ section StateAux
 variable {D : Type u} [CStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
   (σ : WeakDual ℂ D) (hσ : σ ∈ TauCeti.stateSpace D)
 private def stateBasisIdx : Type u :=
-  let ω := TauCeti.stateToPositiveLinearMap σ hσ
+  let ω := TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩
   (exists_pointed_hilbertBasis ω.gnsVector
-    (ω.norm_gnsVector (TauCeti.map_one_of_mem_stateSpace hσ))).choose
+    (ω.norm_gnsVector ((TauCeti.StateSpace.toPositiveLinearMap_apply ⟨σ, hσ⟩ 1).trans
+      (TauCeti.map_one_of_mem_stateSpace hσ)))).choose
 private def stateBasis :
-    HilbertBasis (Pointed (stateBasisIdx σ hσ)) ℂ (TauCeti.stateToPositiveLinearMap σ hσ).GNS :=
-  let ω := TauCeti.stateToPositiveLinearMap σ hσ
+    HilbertBasis (Pointed (stateBasisIdx σ hσ)) ℂ
+      (TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩).GNS :=
+  let ω := TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩
   (exists_pointed_hilbertBasis ω.gnsVector
-    (ω.norm_gnsVector (TauCeti.map_one_of_mem_stateSpace hσ))).choose_spec.choose
+    (ω.norm_gnsVector ((TauCeti.StateSpace.toPositiveLinearMap_apply ⟨σ, hσ⟩ 1).trans
+      (TauCeti.map_one_of_mem_stateSpace hσ)))).choose_spec.choose
 private lemma stateBasis_zero :
-    stateBasis σ hσ 0 = (TauCeti.stateToPositiveLinearMap σ hσ).gnsVector :=
-  let ω := TauCeti.stateToPositiveLinearMap σ hσ
+    stateBasis σ hσ 0 = (TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩).gnsVector :=
+  let ω := TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩
   (exists_pointed_hilbertBasis ω.gnsVector
-    (ω.norm_gnsVector (TauCeti.map_one_of_mem_stateSpace hσ))).choose_spec.choose_spec
+    (ω.norm_gnsVector ((TauCeti.StateSpace.toPositiveLinearMap_apply ⟨σ, hσ⟩ 1).trans
+      (TauCeti.map_one_of_mem_stateSpace hσ)))).choose_spec.choose_spec
 private def stateSiteOneRep :
     D →⋆ₐ[ℂ] (ℓ²(Pointed (stateBasisIdx σ hσ), ℂ) →L[ℂ] ℓ²(Pointed (stateBasisIdx σ hσ), ℂ)) :=
-  (conjStarAlgEquiv (stateBasis σ hσ).repr).toStarAlgHom.comp
-    (TauCeti.stateToPositiveLinearMap σ hσ).gnsStarAlgHom
+  (stateBasis σ hσ).repr.conjStarAlgEquiv.toStarAlgHom.comp
+    (TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩).gnsStarAlgHom
 private def productStateRep (ι : Type v) :
     MaxTensor ι D →⋆ₐ[ℂ]
       (ℓ²((ι →₀ Pointed (stateBasisIdx σ hσ)) × Unit, ℂ) →L[ℂ]
@@ -1216,7 +1170,7 @@ theorem productState_prod_includeCopy (σ : WeakDual ℂ D) (hσ : σ ∈ TauCet
     (s : Finset ι) (a : ι → D) :
     productState ι σ hσ (prodIncludeCopy s a) = ∏ i ∈ s, σ (a i) := by
   classical
-  let ω := TauCeti.stateToPositiveLinearMap σ hσ
+  let ω := TauCeti.StateSpace.toPositiveLinearMap ⟨σ, hσ⟩
   let B₀' := stateBasisIdx σ hσ
   let b₀ := stateBasis σ hσ
   let π₀' := stateSiteOneRep σ hσ
@@ -1231,7 +1185,7 @@ theorem productState_prod_includeCopy (σ : WeakDual ℂ D) (hσ : σ ∈ TauCet
       show ω.gnsStarAlgHom d ω.gnsVector = (ω.toPreGNS d : ω.GNS) from
         ω.gnsNonUnitalStarAlgHom_apply_gnsVector d,
       PositiveLinearMap.inner_gnsVector_coe]
-    exact TauCeti.stateToPositiveLinearMap_apply σ hσ d
+    exact TauCeti.StateSpace.toPositiveLinearMap_apply ⟨σ, hσ⟩ d
   have hind (t : Finset ι) :
       (∀ m : ι →₀ Pointed B₀', ¬ (m.support ⊆ t) → Ψ (prodIncludeCopy t a) vac (m, ()) = 0) ∧
         Ψ (prodIncludeCopy t a) vac (0, ()) = ∏ i ∈ t, σ (a i) := by
@@ -1255,9 +1209,9 @@ theorem productState_prod_includeCopy (σ : WeakDual ℂ D) (hσ : σ ∈ TauCet
       refine ⟨fun m' hm' ↦ ?_, ?_⟩
       · change liftFactor (siteSplitEquiv i) (π₀' (a i)) v (m', ()) = 0
         rw [liftFactor_apply]
-        have hslice0 : lpCurry _ _ (lpReindex (siteSplitEquiv i) v)
+        have hslice0 : lpCurry _ _ (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ (siteSplitEquiv i) v)
             (siteSplitEquiv i (m', ())).1 = 0 := by
-          ext b; rw [lpCurry_apply, lpReindex_apply]
+          ext b; rw [lpCurry_apply, LinearIsometryEquiv.lpCongrLeft_apply]
           change v ((splitFinsuppAt i).symm (m'.subtypeDomain (· ≠ i), b), ()) = 0
           refine ih_supp _ fun hsub ↦ hm' fun k hk ↦ ?_
           by_cases hki : k = i
@@ -1270,20 +1224,20 @@ theorem productState_prod_includeCopy (σ : WeakDual ℂ D) (hσ : σ ∈ TauCet
       · rw [Finset.prod_cons, ← ih_val]
         change liftFactor (siteSplitEquiv i) (π₀' (a i)) v (0, ()) = σ (a i) * v (0, ())
         rw [liftFactor_apply]
-        have hslice_zero : lpCurry _ _ (lpReindex (siteSplitEquiv i) v)
+        have hslice_zero : lpCurry _ _ (LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ (siteSplitEquiv i) v)
             (siteSplitEquiv i ((0 : ι →₀ Pointed B₀'), ())).1 =
             v (0, ()) • l2Single (0 : Pointed B₀') 1 := by
-          ext b; rw [lpCurry_apply, lpReindex_apply]
+          ext b; rw [lpCurry_apply, LinearIsometryEquiv.lpCongrLeft_apply]
           change v ((splitFinsuppAt i).symm (0, b), ()) =
             (v (0, ()) • l2Single (0 : Pointed B₀') 1) b
           by_cases hb : b = 0
-          · subst hb; simp [l2Single, lp.coeFn_single]
+          · subst hb; simp [l2Single]
           · have hzero : v ((splitFinsuppAt i).symm (0, b), ()) = 0 := ih_supp _ fun hsub ↦
               hi (hsub (by rw [Finsupp.mem_support_iff, splitFinsuppAt_symm_apply_self]; exact hb))
-            rw [hzero, l2Single, lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single,
+            rw [hzero, l2Single, FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single,
               Pi.single_eq_of_ne hb, smul_zero]
         have hsnd : (siteSplitEquiv i ((0 : ι →₀ Pointed B₀'), ())).2 = (0 : Pointed B₀') := rfl
-        rw [hslice_zero, hsnd, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        rw [hslice_zero, hsnd, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           hπ₀_zero (a i), mul_comm]
   change productStatePLM σ hσ ι (prodIncludeCopy s a) = _
   rw [productStatePLM_apply, inner_productStateVac_apply]
@@ -1342,8 +1296,8 @@ theorem eq_productState_of_forall_prodIncludeCopy (σ : WeakDual ℂ D)
 /-- **Weak-* continuity of symmetric product state evaluation**: for every fixed
 `x : MaxTensor ι D`, `σ ↦ productState ι σ.1 σ.2 x` is continuous on `TauCeti.stateSpace D`. -/
 theorem continuous_productState_eval (x : MaxTensor ι D) :
-    Continuous (fun σ : TauCeti.stateSpace D ↦ productState ι σ.1 σ.2 x) := by
-  let F : MaxTensor ι D → TauCeti.stateSpace D → ℂ := fun y σ ↦ productState ι σ.1 σ.2 y
+    Continuous (fun σ : TauCeti.stateSpace D ↦ productState ι σ.val σ.property x) := by
+  let F : MaxTensor ι D → TauCeti.stateSpace D → ℂ := fun y σ ↦ productState ι σ.val σ.property y
   have hclosed : IsClosed {y : MaxTensor ι D | Continuous (F y)} := by
     rw [isClosed_iff_nhds]; intro y hy; rw [Set.mem_ofPred_eq, continuous_iff_continuousAt]
     intro σ₀; rw [ContinuousAt, Metric.nhds_basis_ball.tendsto_right_iff]; intro ε hε
@@ -1351,10 +1305,10 @@ theorem continuous_productState_eval (x : MaxTensor ι D) :
       (Metric.ball_mem_nhds y (by positivity))
     have hyz : ‖y - z‖ < ε / 3 := by simpa [dist_eq_norm] using Metric.mem_ball'.mp hz_ball
     have hdiff (σ : TauCeti.stateSpace D) : dist (F y σ) (F z σ) < ε / 3 := by
-      rw [dist_eq_norm, show F y σ - F z σ = productState ι σ.1 σ.2 (y - z) from
-        ((toStrongDual (productState ι σ.1 σ.2)).map_sub y z).symm]
+      rw [dist_eq_norm, show F y σ - F z σ = productState ι σ.val σ.property (y - z) from
+        ((toStrongDual (productState ι σ.val σ.property)).map_sub y z).symm]
       exact (TauCeti.norm_apply_le_of_mem_stateSpace
-        (productState_mem_stateSpace σ.1 σ.2) (y - z)).trans_lt hyz
+        (productState_mem_stateSpace σ.val σ.property) (y - z)).trans_lt hyz
     refine (Metric.nhds_basis_ball.tendsto_right_iff.mp (hz_cont.continuousAt (x := σ₀))
       (ε / 3) (by positivity)).mono fun σ hσ_dist ↦ ?_
     rw [Metric.mem_ball] at hσ_dist ⊢
@@ -1378,18 +1332,21 @@ theorem continuous_productState_eval (x : MaxTensor ι D) :
         Set (MaxTensor ι D)) ⊆ (M : Set (MaxTensor ι D)) := by
     refine Submodule.span_le (p := M).mpr ?_
     rintro _ ⟨s, a, rfl⟩
-    change Continuous (fun σ : TauCeti.stateSpace D ↦ productState ι σ.1 σ.2 (prodIncludeCopy s a))
-    rw [show (fun σ : TauCeti.stateSpace D ↦ productState ι σ.1 σ.2 (prodIncludeCopy s a)) =
-        fun σ ↦ ∏ i ∈ s, σ.1 (a i) from funext fun σ ↦ productState_prod_includeCopy σ.1 σ.2 s a]
-    exact continuous_finsetProd s fun i _ ↦ (eval_continuous (a i)).comp continuous_subtype_val
+    change Continuous (fun σ : TauCeti.stateSpace D ↦ productState ι σ.val σ.property
+        (prodIncludeCopy s a))
+    rw [show (fun σ : TauCeti.stateSpace D ↦ productState ι σ.val σ.property
+        (prodIncludeCopy s a)) =
+        fun σ ↦ ∏ i ∈ s, σ.val
+            (a i) from funext fun σ ↦ productState_prod_includeCopy σ.val σ.property s a]
+    exact continuous_finsetProd s fun i _ ↦ continuous_eval continuous_subtypeVal (a i)
   exact closure_minimal hsub hclosed (dense_span_prodIncludeCopy x)
 /-- Bundled continuous map $\sigma \mapsto \Pi_\sigma^\iota(x)$ in `C(TauCeti.stateSpace D, ℂ)`. -/
 @[expose] def productStateEvalContinuousMap (x : MaxTensor ι D) : C(TauCeti.stateSpace D, ℂ) where
-  toFun σ := productState ι σ.1 σ.2 x
+  toFun σ := productState ι σ.val σ.property x
   continuous_toFun := continuous_productState_eval x
 @[simp, grind =] theorem productStateEvalContinuousMap_apply (x : MaxTensor ι D)
     (σ : TauCeti.stateSpace D) :
-    productStateEvalContinuousMap x σ = productState ι σ.1 σ.2 x := rfl
+    productStateEvalContinuousMap x σ = productState ι σ.val σ.property x := rfl
 end ProductStateAPI
 end ProductStates
 
@@ -1423,7 +1380,7 @@ private lemma separableSpace_of_commuting_copies {ι : Type v} {D : Type u} {A :
     | cons i s hi ih =>
       have hstep : prodOn (s.cons i hi) = fun g ↦
           inc i (g ⟨i, Finset.mem_cons_self i s⟩) *
-            prodOn s (fun j ↦ g ⟨j.1, Finset.mem_cons_of_mem j.2⟩) := by
+            prodOn s (fun j ↦ g ⟨j.val, Finset.mem_cons_of_mem j.property⟩) := by
         ext g
         simp only [prodOn, hcons, Finset.mem_cons_self, ↓reduceDIte]
         congr 1
@@ -1434,13 +1391,14 @@ private lemma separableSpace_of_commuting_copies {ι : Type v} {D : Type u} {A :
         (StarAlgebra.continuous_starHom (inc i)).comp
           (continuous_apply (A := fun _ : s.cons i hi ↦ D) ⟨i, Finset.mem_cons_self i s⟩)
       have hc₂ : Continuous (fun g : s.cons i hi → D ↦
-          prodOn s (fun j ↦ g ⟨j.1, Finset.mem_cons_of_mem j.2⟩)) :=
+          prodOn s (fun j ↦ g ⟨j.val, Finset.mem_cons_of_mem j.property⟩)) :=
         ih.comp (continuous_pi fun j : s ↦
-          continuous_apply (A := fun _ : s.cons i hi ↦ D) ⟨j.1, Finset.mem_cons_of_mem j.2⟩)
+          continuous_apply (A :=
+              fun _ : s.cons i hi ↦ D) ⟨j.val, Finset.mem_cons_of_mem j.property⟩)
       exact hc₁.mul hc₂
   have hP_eq : P = ⋃ s : Finset ι, Set.range (prodOn s) := by
     ext x; simp only [P, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_range]
-    refine ⟨fun ⟨s, a, h⟩ ↦ ⟨s, fun j ↦ a j.1, ?_⟩,
+    refine ⟨fun ⟨s, a, h⟩ ↦ ⟨s, fun j ↦ a j.val, ?_⟩,
       fun ⟨s, g, h⟩ ↦ ⟨s, fun i ↦ if hi : i ∈ s then g ⟨i, hi⟩ else 1, h.symm⟩⟩
     exact (hcongr rfl fun _ hk ↦ by simp [hk]).trans h.symm
   have hsep_P : IsSeparable P := by

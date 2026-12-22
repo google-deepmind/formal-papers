@@ -49,6 +49,11 @@ real Hilbert space $H$, together with:
 * `MeasureTheory.isSetValuedSubmartingale_setValuedItoIntegral`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian`
   `.exists_global_multiHilbertBrownianIntegrable_martingale_ae_eq`
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ theorem IsFilteredIndepPreBrownian.exists_global_multiHilbertBrownianIntegrable_
       · have heq : {s : ℝ≥0 | ⌈(s : ℝ)⌉₊ = 0} = {0} := by
           ext s
           simp only [Set.mem_ofPred_eq, Nat.ceil_eq_zero, mem_singleton_iff]
-          exact ⟨fun h ↦ NNReal.eq (le_antisymm h s.2), fun h ↦ h ▸ le_rfl⟩
+          exact ⟨fun h ↦ NNReal.eq (le_antisymm h s.val_nonneg), fun h ↦ h ▸ le_rfl⟩
         rw [heq]
         exact measurableSet_singleton 0
       · have heq : {s : ℝ≥0 | ⌈(s : ℝ)⌉₊ = n + 1} = Ioc (n : ℝ≥0) ((n + 1 : ℕ) : ℝ≥0) := by
@@ -964,7 +969,13 @@ private lemma multiHilbertIto_const_smul_ae_eq [IsProbabilityMeasure P]
         fun ω ↦ ⟪b k, c • hB.multiHilbertIto hc Z t ω⟫_ℝ := by
     have h1 := hB.inner_multiHilbertIto_ae_eq hc (fun i ↦ (hZ i).const_smul c) (b k) t
     have h2 := hB.inner_multiHilbertIto_ae_eq hc hZ (b k) t
-    have hsc := (hB.indepMultiIto_const_mul_indist hc (fun i ↦ (hZ i).coord (b k)) c).ae_eq_eval t
+    have hsc : indepMultiIto hB (fun i s ω ↦ c * ⟪Z i s ω, b k⟫_ℝ) t =ᵐ[P]
+        fun ω ↦ c * indepMultiIto hB (fun i s ω ↦ ⟪Z i s ω, b k⟫_ℝ) t ω := by
+      filter_upwards [ae_all_iff.mpr fun i ↦
+        ((hB.coord_isFilteredPreBrownianReal i).itoIntegral_const_mul_indist (hc i)
+          ((hZ i).coord (b k)) c).ae_eq_eval t] with ω hω
+      simp only [indepMultiIto_apply, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ hω i
     have hcoord_eq : (fun i s ω ↦ c * ⟪Z i s ω, b k⟫_ℝ) =
         fun i s ω ↦ ⟪(c • Z) i s ω, b k⟫_ℝ := by
       ext i s ω; simp [inner_smul_left]

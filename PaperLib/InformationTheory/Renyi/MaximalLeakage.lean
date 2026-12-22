@@ -41,6 +41,12 @@ $n$-variable chain rules together with the Markov conditioning reduction.
   `InformationTheory.maximalLeakage_pi_le_of_kernel`,
   `InformationTheory.maximalLeakage_pi_le`, `InformationTheory.condMaximalLeakage_of_markov`:
   two-variable and $n$-variable chain rules and Markov conditioning reduction.
+
+## References
+
+* Ibrahim Issa, Amedeo Roberto Esposito, Michael Gastpar, *Generalization Error Bounds for
+  Noisy, Iterative Algorithms via Maximal Leakage*, arXiv:2302.14518 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -788,14 +794,14 @@ theorem maximalLeakage_compProd_le {X Y₁ Y₂ : Type*} [MeasurableSpace X] [St
 
 private lemma measurable_finSnoc {Y : ℕ → Type*} [∀ i, MeasurableSpace (Y i)] (n : ℕ) :
     Measurable (fun p : ((j : Fin n) → Y j) × Y n ↦
-      Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.1) p.1 p.2) := by
+      Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.val) p.1 p.2) := by
   refine Measurable.of_eval fun j ↦ ?_
   refine Fin.lastCases ?_ ?_ j
   · simpa using measurable_snd
   · intro i
     have hcomp :
         (fun p : ((j : Fin n) → Y j) × Y n ↦
-          Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.1) p.1 p.2 i.castSucc) =
+          Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.val) p.1 p.2 i.castSucc) =
           fun p ↦ p.1 i := by
       ext p; simp [Fin.snoc_castSucc]
     rw [hcomp]
@@ -811,7 +817,7 @@ noncomputable def trajKernel {X : Type*} [MeasurableSpace X]
   | 0 => ProbabilityTheory.Kernel.deterministic (fun _ j ↦ Fin.elim0 j)
       (Measurable.of_eval fun j ↦ Fin.elim0 j)
   | n + 1 => (trajKernel κ n ⊗ₖ κ n).map
-      (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.1) p.1 p.2)
+      (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.val) p.1 p.2)
 
 /-- Base case `n = 0` of `trajKernel`. -/
 theorem trajKernel_zero {X : Type*} [MeasurableSpace X]
@@ -828,7 +834,7 @@ theorem trajKernel_succ {X : Type*} [MeasurableSpace X]
     (κ : (i : ℕ) → ProbabilityTheory.Kernel (X × ((j : Fin i) → Y j)) (Y i)) (n : ℕ) :
     trajKernel κ (n + 1) =
       (trajKernel κ n ⊗ₖ κ n).map
-        (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.1) p.1 p.2) :=
+        (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.val) p.1 p.2) :=
   (rfl)
 
 /-- Each finite-horizon trajectory kernel `trajKernel κ n` is a Markov kernel. -/
@@ -881,13 +887,13 @@ theorem maximalLeakage_pi_le_of_kernel {X : Type*} [MeasurableSpace X] [Standard
     rw [Fin.sum_univ_castSucc, trajKernel_succ]
     calc maximalLeakage μ
           ((trajKernel κ n ⊗ₖ κ n).map
-            (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.1) p.1 p.2))
+            (fun p ↦ Fin.snoc (α := fun j : Fin (n + 1) ↦ Y j.val) p.1 p.2))
         ≤ maximalLeakage μ (trajKernel κ n ⊗ₖ κ n) :=
           maximalLeakage_map_le μ (trajKernel κ n ⊗ₖ κ n) (measurable_finSnoc n)
       _ ≤ maximalLeakage μ (trajKernel κ n) + c n :=
           maximalLeakage_compProd_le_of_kernel μ (trajKernel κ n) (κ n) ((trajKernel κ n)†μ)
             ProbabilityTheory.compProd_posterior_eq_map_swap (Q n) (hc n) (hQ n)
-      _ ≤ (∑ i : Fin n, c i.1) + c n := add_le_add ih le_rfl
+      _ ≤ (∑ i : Fin n, c i.val) + c n := add_le_add ih le_rfl
 
 /-- **$n$-variable inductive chain rule for maximal leakage (countable alphabets)**:
 for an input probability measure $\mu$ on a nonempty standard Borel space $X$ and step kernels
@@ -901,8 +907,8 @@ theorem maximalLeakage_pi_le {X : Type*} [MeasurableSpace X] [StandardBorelSpace
     [∀ i, ProbabilityTheory.IsMarkovKernel (κ i)] (n : ℕ) :
     maximalLeakage μ (trajKernel κ n) ≤
       ∑ i : Fin n,
-        condMaximalLeakage ((trajKernel κ i.1) ∘ₘ μ) ((trajKernel κ i.1)†μ)
-          ((κ i.1).comap Prod.swap measurable_swap) := by
+        condMaximalLeakage ((trajKernel κ i.val) ∘ₘ μ) ((trajKernel κ i.val)†μ)
+          ((κ i.val).comap Prod.swap measurable_swap) := by
   induction n with
   | zero => simp [maximalLeakage_trajKernel_zero]
   | succ n ih =>

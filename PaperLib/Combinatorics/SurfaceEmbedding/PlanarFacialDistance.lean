@@ -109,8 +109,8 @@ theorem faceSumEdges_symmDiff (Ψ₁ Ψ₂ : Set Φ.Face) :
     have hall : ∀ x : P, x = c₁ ∨ x = c₂ := fun x ↦ by
       have hx : x ∈ ({c₁, c₂} : Set P) := huniv.symm ▸ Set.mem_univ x
       simpa using hx
-    let f₁ : Φ.Face := c₁.1.1
-    let f₂ : Φ.Face := c₂.1.1
+    let f₁ : Φ.Face := c₁.val.1
+    let f₂ : Φ.Face := c₂.val.1
     have hmem : ∀ Ψ : Set Φ.Face, e ∈ Φ.faceSumEdges Ψ ↔ ¬ (f₁ ∈ Ψ ↔ f₂ ∈ Ψ) := fun Ψ ↦ by
       rw [Φ.mem_faceSumEdges_iff_exists_corners]; simp only [he, true_and]
       constructor
@@ -119,27 +119,28 @@ theorem faceSumEdges_symmDiff (Ψ₁ Ψ₂ : Set Φ.Face) :
         · have hab : a = b := (congrArg Subtype.val ha1).trans (congrArg Subtype.val hb1).symm
           exact hbΨ (hab ▸ haΨ)
         · have ha' : f₁ ∈ Ψ := by
-            have hEq : (a.1 : Φ.Face) = f₁ := congrArg (fun x : P ↦ (x.1.1 : Φ.Face)) ha1
+            have hEq : (a.1 : Φ.Face) = f₁ := congrArg (fun x : P ↦ (x.val.1 : Φ.Face)) ha1
             exact hEq ▸ haΨ
           have hb' : f₂ ∉ Ψ := by
-            have hEq : (b.1 : Φ.Face) = f₂ := congrArg (fun x : P ↦ (x.1.1 : Φ.Face)) hb2
+            have hEq : (b.1 : Φ.Face) = f₂ := congrArg (fun x : P ↦ (x.val.1 : Φ.Face)) hb2
             exact hEq ▸ hbΨ
           exact hb' (hiff.mp ha')
         · have ha' : f₂ ∈ Ψ := by
-            have hEq : (a.1 : Φ.Face) = f₂ := congrArg (fun x : P ↦ (x.1.1 : Φ.Face)) ha2
+            have hEq : (a.1 : Φ.Face) = f₂ := congrArg (fun x : P ↦ (x.val.1 : Φ.Face)) ha2
             exact hEq ▸ haΨ
           have hb' : f₁ ∉ Ψ := by
-            have hEq : (b.1 : Φ.Face) = f₁ := congrArg (fun x : P ↦ (x.1.1 : Φ.Face)) hb1
+            have hEq : (b.1 : Φ.Face) = f₁ := congrArg (fun x : P ↦ (x.val.1 : Φ.Face)) hb1
             exact hEq ▸ hbΨ
           exact hb' (hiff.mpr ha')
         · have hab : a = b := (congrArg Subtype.val ha2).trans (congrArg Subtype.val hb2).symm
           exact hbΨ (hab ▸ haΨ)
       · intro hdiff
         by_cases h1 : f₁ ∈ Ψ
-        · exact ⟨c₁.1, c₂.1, c₁.2, c₂.2, h1, fun h2 ↦ hdiff ⟨fun _ ↦ h2, fun _ ↦ h1⟩⟩
+        · exact ⟨c₁.val, c₂.val, c₁.property, c₂.property, h1, fun h2 ↦ hdiff ⟨fun _ ↦ h2, fun _ ↦
+            h1⟩⟩
         · have h2 : f₂ ∈ Ψ := by
             by_contra h2; exact hdiff ⟨fun h ↦ (h1 h).elim, fun h ↦ (h2 h).elim⟩
-          exact ⟨c₂.1, c₁.1, c₂.2, c₁.2, h2, h1⟩
+          exact ⟨c₂.val, c₁.val, c₂.property, c₁.property, h2, h1⟩
     rw [Set.mem_symmDiff (a := e), hmem (symmDiff Ψ₁ Ψ₂), hmem Ψ₁, hmem Ψ₂,
       Set.mem_symmDiff, Set.mem_symmDiff]
     by_cases a1 : f₁ ∈ Ψ₁ <;> by_cases a2 : f₁ ∈ Ψ₂ <;>
@@ -165,12 +166,12 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
   let _ : Finite (S.vertexLink v).V :=
     inferInstanceAs (Finite {e : S.graph.E // S.graph.src e = v})
   let _ : Fintype (S.vertexLink v).V := Fintype.ofFinite _
-  let isΨ : (S.vertexLink v).E → Prop := fun d ↦ (d.1.1.1 : Φ.Face) ∈ Ψ
+  let isΨ : (S.vertexLink v).E → Prop := fun d ↦ (d.1.val.1 : Φ.Face) ∈ Ψ
   let countAt (e : (S.vertexLink v).V) : ℕ :=
     (Finset.univ.filter fun d : (S.vertexLink v).E ↦ (S.vertexLink v).src d = e ∧ isΨ d).card
   have htotal : ∑ e : (S.vertexLink v).V, countAt e =
       2 * (Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦
-        (c.1.1 : Φ.Face) ∈ Ψ).card := by
+        (c.val.1 : Φ.Face) ∈ Ψ).card := by
     have hfib : (∑ e : (S.vertexLink v).V, countAt e) =
         (Finset.univ.filter fun d : (S.vertexLink v).E ↦ isΨ d).card := by
       simp only [countAt, Finset.card_eq_sum_ones]
@@ -182,7 +183,7 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
     rw [hfib]
     have hprod : (Finset.univ.filter fun d : (S.vertexLink v).E ↦ isΨ d).card =
         ((Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦
-          (c.1.1 : Φ.Face) ∈ Ψ) ×ˢ (Finset.univ : Finset Bool)).card :=
+          (c.val.1 : Φ.Face) ∈ Ψ) ×ˢ (Finset.univ : Finset Bool)).card :=
       Finset.card_bij (fun d _ ↦ d)
         (fun d hd ↦ Finset.mem_product.mpr ⟨Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, (Finset.mem_filter.mp hd).2⟩, Finset.mem_univ _⟩)
@@ -192,12 +193,12 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
     rw [hprod, Finset.card_product, Finset.card_univ, Fintype.card_bool, mul_comm]
   have hsrc_card2 : ∀ e : (S.vertexLink v).V,
       Fintype.card {d : (S.vertexLink v).E // (S.vertexLink v).src d = e} = 2 := fun e ↦ by
-    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp Φ.toSurfaceModel_isClosed e.1
+    have hdeg := isClosed_iff_forall_linkDegree_eq_two.mp Φ.toSurfaceModel_isClosed e.val
     rw [S.linkDegree_def] at hdeg
-    have hv_eq : S.graph.src e.1 = v := e.2
+    have hv_eq : S.graph.src e.val = v := e.property
     rw [hv_eq] at hdeg
     let eqv : {d : (S.vertexLink v).E // (S.vertexLink v).src d = e} ≃
-        {d : (S.vertexLink v).E // ((S.vertexLink v).src d).1 = e.1} :=
+        {d : (S.vertexLink v).E // ((S.vertexLink v).src d).val = e.val} :=
       Equiv.subtypeEquivRight fun _ ↦ ⟨congrArg Subtype.val, Subtype.ext⟩
     rw [← Nat.card_eq_fintype_card, Nat.card_congr eqv, hdeg]
   have hle2 : ∀ e : (S.vertexLink v).V, countAt e ≤ 2 := fun e ↦ by
@@ -207,20 +208,20 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
     exact (Finset.card_le_card fun d hd ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hd).2.1⟩).trans hcard_src.le
   have hcount1_iff : ∀ e : (S.vertexLink v).V,
-      countAt e = 1 ↔ (e.1 : G.Dart).edge ∈ Φ.faceSumEdges Ψ := by
+      countAt e = 1 ↔ (e.val : G.Dart).edge ∈ Φ.faceSumEdges Ψ := by
     intro e
-    let P := {c : S.Corner // (S.outgoing c : G.Dart).edge = (e.1 : G.Dart).edge}
+    let P := {c : S.Corner // (S.outgoing c : G.Dart).edge = (e.val : G.Dart).edge}
     let Q := {d : (S.vertexLink v).E // (S.vertexLink v).src d = e}
     have _ : Fintype P := Fintype.ofFinite P
     have hPcard : Fintype.card P = 2 :=
       (Nat.card_eq_fintype_card (α := P)).symm.trans
-        (Φ.natCard_corners_edge_eq_two (e.1 : G.Dart).edge_mem)
+        (Φ.natCard_corners_edge_eq_two (e.val : G.Dart).edge_mem)
     let toC : Q → P := fun ⟨⟨⟨c, hc⟩, b⟩, hsrc⟩ ↦
       match b with
       | true => ⟨c, congrArg Dart.edge
           ((S.vertexLink_src_true ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc))⟩
       | false => ⟨S.prevCorner c, by
-          have h1 : (S.incoming c : G.Dart).symm = e.1 :=
+          have h1 : (S.incoming c : G.Dart).symm = e.val :=
             (S.vertexLink_src_false ⟨c, hc⟩).symm.trans (congrArg Subtype.val hsrc)
           let di : G.Dart := S.incoming c
           have hinc : (S.outgoing (S.prevCorner c) : G.Dart) = di :=
@@ -236,52 +237,52 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
           rwa [S.nextCorner_prevCorner, S.nextCorner_prevCorner] at this
         subst hc; rfl
       · exfalso
-        have h1' : (S.incoming c₁ : G.Dart).symm = e.1 :=
+        have h1' : (S.incoming c₁ : G.Dart).symm = e.val :=
           (S.vertexLink_src_false ⟨c₁, hc₁⟩).symm.trans (congrArg Subtype.val h₁)
-        have h2' : (S.outgoing c₂ : G.Dart) = e.1 :=
+        have h2' : (S.outgoing c₂ : G.Dart) = e.val :=
           (S.vertexLink_src_true ⟨c₂, hc₂⟩).symm.trans (congrArg Subtype.val h₂)
         change S.prevCorner c₁ = c₂ at hval
         have h3 : (S.incoming c₁ : G.Dart) = S.outgoing c₂ := by
           rw [S.incoming_eq_outgoing_prevCorner, hval]
-        exact (e.1 : G.Dart).symm_ne ((congrArg Dart.symm (h3.trans h2')).symm.trans h1')
+        exact (e.val : G.Dart).symm_ne ((congrArg Dart.symm (h3.trans h2')).symm.trans h1')
       · exfalso
-        have h1' : (S.outgoing c₁ : G.Dart) = e.1 :=
+        have h1' : (S.outgoing c₁ : G.Dart) = e.val :=
           (S.vertexLink_src_true ⟨c₁, hc₁⟩).symm.trans (congrArg Subtype.val h₁)
-        have h2' : (S.incoming c₂ : G.Dart).symm = e.1 :=
+        have h2' : (S.incoming c₂ : G.Dart).symm = e.val :=
           (S.vertexLink_src_false ⟨c₂, hc₂⟩).symm.trans (congrArg Subtype.val h₂)
         change c₁ = S.prevCorner c₂ at hval
         have h3 : (S.outgoing c₁ : G.Dart) = S.incoming c₂ := by
           rw [S.incoming_eq_outgoing_prevCorner, ← hval]
-        exact (e.1 : G.Dart).symm_ne ((congrArg Dart.symm (h3.symm.trans h1')).symm.trans h2')
+        exact (e.val : G.Dart).symm_ne ((congrArg Dart.symm (h3.symm.trans h1')).symm.trans h2')
       · change c₁ = c₂ at hval; subst hval; rfl
     let eqvQP : Q ≃ P := Equiv.ofBijective toC
       ((Fintype.bijective_iff_injective_and_card toC).mpr
         ⟨htoC_inj, (hsrc_card2 e).trans hPcard.symm⟩)
-    have htoC_face : ∀ q : Q, ((eqvQP q).1.1 : Φ.Face) = q.1.1.1.1 := by
+    have htoC_face : ∀ q : Q, ((eqvQP q).val.1 : Φ.Face) = q.val.1.val.1 := by
       rintro ⟨⟨⟨c, hc⟩, false | true⟩, _⟩
       · exact S.prevCorner_fst c
       · rfl
     rw [Φ.mem_faceSumEdges_iff]
-    simp only [(e.1 : G.Dart).edge_mem, true_and]
-    have hcntQ : countAt e = (Finset.univ.filter fun q : Q ↦ (q.1.1.1.1 : Φ.Face) ∈ Ψ).card :=
+    simp only [(e.val : G.Dart).edge_mem, true_and]
+    have hcntQ : countAt e = (Finset.univ.filter fun q : Q ↦ (q.val.1.val.1 : Φ.Face) ∈ Ψ).card :=
       Finset.card_bij (fun d hd ↦ ⟨d, (Finset.mem_filter.mp hd).2.1⟩)
         (fun d hd ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hd).2.2⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun q hq ↦ ⟨q.1, Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, q.2, (Finset.mem_filter.mp hq).2⟩, rfl⟩)
+        (fun q hq ↦ ⟨q.val, Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, q.property, (Finset.mem_filter.mp hq).2⟩, rfl⟩)
     have hcntP : Nat.card {c : S.Corner //
-        c.1 ∈ Ψ ∧ (S.outgoing c : G.Dart).edge = (e.1 : G.Dart).edge} =
-        (Finset.univ.filter fun p : P ↦ (p.1.1 : Φ.Face) ∈ Ψ).card := by
+        c.1 ∈ Ψ ∧ (S.outgoing c : G.Dart).edge = (e.val : G.Dart).edge} =
+        (Finset.univ.filter fun p : P ↦ (p.val.1 : Φ.Face) ∈ Ψ).card := by
       rw [← Fintype.card_subtype]
       let eqv : {c : S.Corner //
-          c.1 ∈ Ψ ∧ (S.outgoing c : G.Dart).edge = (e.1 : G.Dart).edge} ≃
-          {p : P // (p.1.1 : Φ.Face) ∈ Ψ} :=
+          c.1 ∈ Ψ ∧ (S.outgoing c : G.Dart).edge = (e.val : G.Dart).edge} ≃
+          {p : P // (p.val.1 : Φ.Face) ∈ Ψ} :=
         ⟨fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, h2⟩, h1⟩, fun ⟨⟨c, h2⟩, h1⟩ ↦ ⟨c, h1, h2⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
       rw [Nat.card_congr eqv, Nat.card_eq_fintype_card]
     rw [hcntQ, hcntP]
-    have hbij : (Finset.univ.filter fun q : Q ↦ (q.1.1.1.1 : Φ.Face) ∈ Ψ).card =
-        (Finset.univ.filter fun p : P ↦ (p.1.1 : Φ.Face) ∈ Ψ).card :=
+    have hbij : (Finset.univ.filter fun q : Q ↦ (q.val.1.val.1 : Φ.Face) ∈ Ψ).card =
+        (Finset.univ.filter fun p : P ↦ (p.val.1 : Φ.Face) ∈ Ψ).card :=
       Finset.card_bij (fun q _ ↦ eqvQP q)
         (fun q hq ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           rw [htoC_face]; exact (Finset.mem_filter.mp hq).2⟩)
@@ -309,7 +310,7 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
     rw [hs1, htotal] at hsplit
     obtain ⟨m, hm⟩ := hs2
     refine ⟨(Finset.univ.filter fun c : {c : S.Corner // S.cornerVertex c = v} ↦
-      (c.1.1 : Φ.Face) ∈ Ψ).card - m, ?_⟩
+      (c.val.1 : Φ.Face) ∈ Ψ).card - m, ?_⟩
     omega
   have hncard_eq : {w : V | G.Adj v w ∧ s(v, w) ∈ Φ.faceSumEdges Ψ}.ncard = S1.card := by
     have hset : {w : V | G.Adj v w ∧ s(v, w) ∈ Φ.faceSumEdges Ψ} =
@@ -320,17 +321,17 @@ private lemma even_ncard_incident_faceSumEdges (Ψ : Set Φ.Face) (v : V) :
       (fun w hw ↦ ⟨(⟨(v, w), (Finset.mem_filter.mp hw).2.1⟩ : G.Dart), rfl⟩)
       (fun w hw ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         (hcount1_iff _).mpr (Finset.mem_filter.mp hw).2.2⟩)
-      (fun w₁ _ w₂ _ h ↦ congrArg (fun x : (S.vertexLink v).V ↦ (x.1 : G.Dart).snd) h)
-      (fun e he ↦ ⟨(e.1 : G.Dart).snd, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      (fun w₁ _ w₂ _ h ↦ congrArg (fun x : (S.vertexLink v).V ↦ (x.val : G.Dart).snd) h)
+      (fun e he ↦ ⟨(e.val : G.Dart).snd, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         by
-          have hf : (e.1 : G.Dart).fst = v := e.2
-          have hadj := (e.1 : G.Dart).adj; rwa [hf] at hadj,
+          have hf : (e.val : G.Dart).fst = v := e.property
+          have hadj := (e.val : G.Dart).adj; rwa [hf] at hadj,
         by
-          have hf : (e.1 : G.Dart).fst = v := e.2
+          have hf : (e.val : G.Dart).fst = v := e.property
           have hm := (hcount1_iff e).mp (Finset.mem_filter.mp he).2
-          change s((e.1 : G.Dart).fst, (e.1 : G.Dart).snd) ∈ Φ.faceSumEdges Ψ at hm
+          change s((e.val : G.Dart).fst, (e.val : G.Dart).snd) ∈ Φ.faceSumEdges Ψ at hm
           rwa [hf] at hm⟩,
-        Subtype.ext (Dart.ext _ _ (Prod.ext e.2.symm rfl))⟩)
+        Subtype.ext (Dart.ext _ _ (Prod.ext e.property.symm rfl))⟩)
   rwa [hncard_eq]
 
 /-- Every finite simple graph with at least one edge and no degree-`1` vertices contains a simple
@@ -350,14 +351,14 @@ private lemma exists_isCycle_of_nonempty_edgeSet_of_min_deg_two
       have hpair : ({u₀, v₀} : Finset W).card = 2 := Finset.card_pair huv₀.ne
       exact hpair ▸ Finset.card_le_univ _
     let S : Finset (Fin (Fintype.card W + 1)) :=
-      Finset.univ.filter fun n ↦ ∃ (a b : W) (p : H.Walk a b), p.IsPath ∧ p.length = n.1
+      Finset.univ.filter fun n ↦ ∃ (a b : W) (p : H.Walk a b), p.IsPath ∧ p.length = n.val
     have h1_mem : (⟨1, by omega⟩ : Fin (Fintype.card W + 1)) ∈ S :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, u₀, v₀, huv₀.toWalk,
         Walk.IsPath.cons Walk.IsPath.nil (by simp [huv₀.ne]), rfl⟩
     obtain ⟨a, b, p, hp, hlen⟩ := (Finset.mem_filter.mp (Finset.max'_mem S ⟨_, h1_mem⟩)).2
     have hlen_pos : 1 ≤ p.length := by
       have hle := Finset.le_max' S ⟨1, by omega⟩ h1_mem
-      change 1 ≤ (S.max' ⟨_, h1_mem⟩).1 at hle; omega
+      change 1 ≤ (S.max' ⟨_, h1_mem⟩).val at hle; omega
     have hnot_ext : ∀ w : W, H.Adj b w → w ∈ p.support := fun w hbw ↦ by
       by_contra hnot
       have hp' : (p.append hbw.toWalk).IsPath := by
@@ -375,7 +376,7 @@ private lemma exists_isCycle_of_nonempty_edgeSet_of_min_deg_two
       have hn'_mem : n' ∈ S := Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, a, w, p.append hbw.toWalk, hp', Walk.length_append p hbw.toWalk⟩
       have hle := Finset.le_max' S n' hn'_mem
-      change p.length + 1 ≤ (S.max' ⟨_, h1_mem⟩).1 at hle; omega
+      change p.length + 1 ≤ (S.max' ⟨_, h1_mem⟩).val at hle; omega
     have hlen_darts : p.darts.length = p.length := Walk.length_darts p
     have hb_prev_adj : H.Adj (p.getVert (p.length - 1)) b := by
       have hadj := p.adj_getVert_succ (i := p.length - 1) (by omega)
@@ -510,36 +511,36 @@ private lemma mem_faceRegion_iff_of_mem_faceVertices_of_not_boundary
       ((S.vertexLink v).connected_iff.mp hconn).2) x₁ x₂
     have hpath : ∀ {a b : (S.vertexLink v).V} (q : (S.vertexLink v).Path a b)
         (ca cb : S.Corner),
-        (S.outgoing ca : G.Dart).edge = (a.1 : G.Dart).edge →
-        (S.outgoing cb : G.Dart).edge = (b.1 : G.Dart).edge →
+        (S.outgoing ca : G.Dart).edge = (a.val : G.Dart).edge →
+        (S.outgoing cb : G.Dart).edge = (b.val : G.Dart).edge →
         ((ca.1 : Φ.Face) ∈ Ψ ↔ (cb.1 : Φ.Face) ∈ Ψ) := by
       intro a b q
       induction q with
       | nil =>
         intro ca cb ha hb
-        exact hsame_edge ca cb (ha.trans hb.symm) (ha.symm ▸ hnot_inc a.1 a.2)
+        exact hsame_edge ca cb (ha.trans hb.symm) (ha.symm ▸ hnot_inc a.val a.property)
       | @cons w r q' d ih =>
         intro ca cb ha hb
         rcases d with ⟨⟨⟨cd, hcd⟩, false | true⟩, hd_src, hd_tgt⟩
-        · have hsrc_eq : (S.outgoing (S.prevCorner cd) : G.Dart).edge = (w.1 : G.Dart).edge := by
-            have h1 : (S.incoming cd : G.Dart).symm = w.1 :=
+        · have hsrc_eq : (S.outgoing (S.prevCorner cd) : G.Dart).edge = (w.val : G.Dart).edge := by
+            have h1 : (S.incoming cd : G.Dart).symm = w.val :=
               (S.vertexLink_src_false ⟨cd, hcd⟩).symm.trans (congrArg Subtype.val hd_src)
             let di : G.Dart := S.incoming cd
             have hinc : (S.outgoing (S.prevCorner cd) : G.Dart) = di :=
               (S.incoming_eq_outgoing_prevCorner cd).symm
             rw [hinc, ← di.edge_symm]; exact congrArg Dart.edge h1
-          have htgt_eq : (S.outgoing cd : G.Dart).edge = (r.1 : G.Dart).edge :=
+          have htgt_eq : (S.outgoing cd : G.Dart).edge = (r.val : G.Dart).edge :=
             congrArg Dart.edge
               ((S.vertexLink_src_true ⟨cd, hcd⟩).symm.trans (congrArg Subtype.val hd_tgt))
           have h1 := ih ca (S.prevCorner cd) ha hsrc_eq
           rw [S.prevCorner_fst] at h1
           exact h1.trans
-            (hsame_edge cd cb (htgt_eq.trans hb.symm) (htgt_eq.symm ▸ hnot_inc r.1 r.2))
-        · have hsrc_eq : (S.outgoing cd : G.Dart).edge = (w.1 : G.Dart).edge :=
+            (hsame_edge cd cb (htgt_eq.trans hb.symm) (htgt_eq.symm ▸ hnot_inc r.val r.property))
+        · have hsrc_eq : (S.outgoing cd : G.Dart).edge = (w.val : G.Dart).edge :=
             congrArg Dart.edge
               ((S.vertexLink_src_true ⟨cd, hcd⟩).symm.trans (congrArg Subtype.val hd_src))
-          have htgt_eq : (S.outgoing (S.prevCorner cd) : G.Dart).edge = (r.1 : G.Dart).edge := by
-            have h1 : (S.incoming cd : G.Dart).symm = r.1 :=
+          have htgt_eq : (S.outgoing (S.prevCorner cd) : G.Dart).edge = (r.val : G.Dart).edge := by
+            have h1 : (S.incoming cd : G.Dart).symm = r.val :=
               (S.vertexLink_src_false ⟨cd, hcd⟩).symm.trans (congrArg Subtype.val hd_tgt)
             let di : G.Dart := S.incoming cd
             have hinc : (S.outgoing (S.prevCorner cd) : G.Dart) = di :=
@@ -547,7 +548,7 @@ private lemma mem_faceRegion_iff_of_mem_faceVertices_of_not_boundary
             rw [hinc, ← di.edge_symm]; exact congrArg Dart.edge h1
           have h1 := ih ca cd ha hsrc_eq
           have h2 := hsame_edge (S.prevCorner cd) cb (htgt_eq.trans hb.symm)
-            (htgt_eq.symm ▸ hnot_inc r.1 r.2)
+            (htgt_eq.symm ▸ hnot_inc r.val r.property)
           rw [S.prevCorner_fst] at h2
           exact h1.trans h2
     exact hpath p c₁ c₂
@@ -763,16 +764,16 @@ theorem exists_separating_cycles_of_genus_zero
   set r := Φ.facialDist x y - 1
   have hq_pos : 1 ≤ Φ.facialDist x y := Φ.facialDist_pos hxy
   let Ω : Fin r → Set Φ.Face :=
-    fun i ↦ {f : Φ.Face | ∀ w ∈ Φ.faceVertices f, Φ.facialLayer x w ≤ i.1 + 1}
+    fun i ↦ {f : Φ.Face | ∀ w ∈ Φ.faceVertices f, Φ.facialLayer x w ≤ i.val + 1}
   have hf_ext_not_Ω : ∀ i : Fin r, f_ext ∉ Ω i := fun i hmem ↦ by
-    have hy_layer : Φ.facialLayer x y ≤ i.1 + 1 := hmem y hy_ext
+    have hy_layer : Φ.facialLayer x y ≤ i.val + 1 := hmem y hy_ext
     rw [Φ.facialLayer_of_ne (Ne.symm hxy)] at hy_layer; omega
   have hx_faces_in_Ω : ∀ (i : Fin r) (f : Φ.Face), x ∈ Φ.faceVertices f → f ∈ Ω i := by
     intro i f hxf w hwf
     have h1 := Φ.facialLayer_le_add_one_of_mem_faceVertices (x := x) hxf hwf
     rw [Φ.facialLayer_self, zero_add] at h1; omega
   have hbdry_layer : ∀ (i : Fin r) (e : Sym2 V), e ∈ Φ.faceSumEdges (Ω i) →
-      ∀ v ∈ e, Φ.facialLayer x v = i.1 + 1 := by
+      ∀ v ∈ e, Φ.facialLayer x v = i.val + 1 := by
     intro i e he v hve
     obtain ⟨_, c₁, c₂, h1, h2, hΩ1, hΩ2⟩ := (Φ.mem_faceSumEdges_iff_exists_corners).mp he
     have hmem_fv : ∀ c : Φ.toSurfaceModel.Corner, (Φ.toSurfaceModel.outgoing c).edge = e →
@@ -786,14 +787,14 @@ theorem exists_separating_cycles_of_genus_zero
       · exact Φ.mem_faceVertices_iff.mpr ⟨k, rfl⟩
       · exact Φ.mem_faceVertices_iff.mpr
           ⟨finRotate (Φ.sides f) k, (Φ.tgt_side f k).symm⟩
-    have hle : Φ.facialLayer x v ≤ i.1 + 1 := hΩ1 v (hmem_fv c₁ h1)
+    have hle : Φ.facialLayer x v ≤ i.val + 1 := hΩ1 v (hmem_fv c₁ h1)
     by_contra hne_eq
     apply hΩ2; intro w hwf2
     have hw_le := Φ.facialLayer_le_add_one_of_mem_faceVertices (x := x) (hmem_fv c₂ h2) hwf2
     omega
   have hex_cycle_at : ∀ i : Fin r,
       ∃ (u : V) (Q : G.Walk u u),
-        (∀ v ∈ Q.support, Φ.facialLayer x v = i.1 + 1) ∧
+        (∀ v ∈ Q.support, Φ.facialLayer x v = i.val + 1) ∧
         Φ.IsSeparatingCycle f_ext x y Q := by
     intro i
     obtain ⟨L₀, hL₀⟩ := Φ.exists_isFaceChain hxy
@@ -804,7 +805,7 @@ theorem exists_separating_cycles_of_genus_zero
         f_ext ∉ Ψ → f_x ∈ Ψ →
         Φ.faceSumEdges Ψ ⊆ Φ.faceSumEdges (Ω i) →
         ∃ (u : V) (Q : G.Walk u u),
-          (∀ v ∈ Q.support, Φ.facialLayer x v = i.1 + 1) ∧
+          (∀ v ∈ Q.support, Φ.facialLayer x v = i.val + 1) ∧
           Φ.IsSeparatingCycle f_ext x y Q by
       exact hind (Φ.faceSumEdges (Ω i)).ncard (Ω i) rfl (hf_ext_not_Ω i)
         (hx_faces_in_Ω i f_x hx_fx) subset_rfl
@@ -813,12 +814,12 @@ theorem exists_separating_cycles_of_genus_zero
     | ind m ih =>
       intro Ψ hcard hf_ext hfx hsub
       have hne_bdry : (Φ.faceSumEdges Ψ).Nonempty := by
-        rw [Set.nonempty_iff_ne_empty]; intro hemp
+        rw [← Set.ne_empty_iff_nonempty]; intro hemp
         rcases (Φ.faceSumEdges_eq_empty_iff Ψ).mp hemp with h0 | huniv
         · exact (h0 ▸ hfx : f_x ∈ (∅ : Set Φ.Face))
         · exact hf_ext (huniv ▸ trivial)
       obtain ⟨u, Q, hQ_cyc, hQ_sub⟩ := Φ.exists_cycle_subset_faceSumEdges hne_bdry
-      have hQ_layer : ∀ v ∈ Q.support, Φ.facialLayer x v = i.1 + 1 := by
+      have hQ_layer : ∀ v ∈ Q.support, Φ.facialLayer x v = i.val + 1 := by
         intro v hv
         have hlen_pos : 0 < Q.length := by have := hQ_cyc.three_le_length; omega
         obtain ⟨e, heQ, hve⟩ : ∃ e ∈ Q.edges, v ∈ e := by

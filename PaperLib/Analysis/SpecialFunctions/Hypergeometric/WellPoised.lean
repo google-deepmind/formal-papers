@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Racah
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Very-Well-Poised Hypergeometric Transformations: Dougall and Whipple
@@ -34,6 +35,11 @@ hypergeometric series over characteristic-zero fields `K`, built on
 * `Hypergeometric.terminatingGeneralized_whipple_seven_six`,
   `Hypergeometric.generalized_whipple_seven_six`.
 * `Hypergeometric.terminatingGeneralized_whipple_seven_six_witness_rat`.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -52,7 +58,7 @@ private lemma ascPochhammer_eval_one_add_div {K : Type*} [Field K] (a : K) (k : 
   rw [div_eq_div_iff hak ha]
   calc (ascPochhammer K k).eval (1 + a) * a
       = a * (ascPochhammer K k).eval (a + 1) := by rw [mul_comm, add_comm]
-    _ = (ascPochhammer K (k + 1)).eval a := (ascPochhammer_eval_succ_left k a).symm
+    _ = (ascPochhammer K (k + 1)).eval a := (TauCeti.ascPochhammer_succ_eval_left k a).symm
     _ = (a + k) * (ascPochhammer K k).eval a := by rw [ascPochhammer_succ_eval, mul_comm]
 
 /-- Closed-form partial sums (`0 ≤ N ≤ M`) of the terminating very-well-poised `₃F₂(1)` series
@@ -69,13 +75,13 @@ theorem sum_veryWellPoised_three_two_partial {K : Type*} [Field K] [CharZero K]
   | zero => simp
   | succ N ih =>
     rw [sum_range_succ, ih (Nat.le_of_succ_le hNM)]
-    have hA2_N1 := ascPochhammer_eval_ne_zero_of_le hNM hA2
+    have hA2_N1 := TauCeti.ascPochhammer_eval_ne_zero_of_le hNM hA2
     have hA2_ne : A / 2 ≠ 0 := by
       simpa [ascPochhammer_one] using
-        ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ (Nat.zero_le N)) hA2_N1
+        TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.succ_le_succ (Nat.zero_le N)) hA2_N1
     have hA_ne : A ≠ 0 := fun h0 ↦ hA2_ne (by simp [h0])
-    have hAM_N1 := ascPochhammer_eval_ne_zero_of_le hNM hAM
-    have hAM_N := ascPochhammer_eval_ne_zero_of_le (Nat.le_succ N) hAM_N1
+    have hAM_N1 := TauCeti.ascPochhammer_eval_ne_zero_of_le hNM hAM
+    have hAM_N := TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.le_succ N) hAM_N1
     have hAM_s : 1 + A + M + (N : K) ≠ 0 :=
       right_ne_zero_of_mul (ascPochhammer_succ_eval N (1 + A + M) ▸ hAM_N1)
     have hNf : (N ! : K) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
@@ -93,9 +99,10 @@ theorem sum_veryWellPoised_three_two_partial {K : Type*} [Field K] [CharZero K]
       rw [Nat.factorial_succ]; push_cast; ring
     have hM_left : (ascPochhammer K (N + 1)).eval (-(M : K)) =
         -(M : K) * (ascPochhammer K N).eval (1 - (M : K)) := by
-      rw [ascPochhammer_eval_succ_left, show -(M : K) + 1 = 1 - (M : K) by ring]
-    rw [hcoeff, ascPochhammer_eval_succ_left N A, hM_left, ascPochhammer_succ_eval N (A + 1),
-      ascPochhammer_succ_eval N (1 - (M : K)), ascPochhammer_succ_eval N (1 + A + M), hfac]
+      rw [TauCeti.ascPochhammer_succ_eval_left, show -(M : K) + 1 = 1 - (M : K) by ring]
+    rw [hcoeff, TauCeti.ascPochhammer_succ_eval_left N A, hM_left,
+      ascPochhammer_succ_eval N (A + 1), ascPochhammer_succ_eval N (1 - (M : K)),
+      ascPochhammer_succ_eval N (1 + A + M), hfac]
     set pA := (ascPochhammer K N).eval (A + 1); set pM := (ascPochhammer K N).eval (1 - (M : K))
     set pD := (ascPochhammer K N).eval (1 + A + M)
     push_cast; field_simp [hA_ne, hA2_ne, hAM_N, hAM_s, hNf, hN1]; ring
@@ -129,16 +136,16 @@ private lemma pfaffSaalschutz_wellPoised_pair {K : Type*} [Field K] [CharZero K]
           (ascPochhammer K k).eval (a + m)) /
         ((k ! : K) * (ascPochhammer K k).eval (1 + a - b) *
           (ascPochhammer K k).eval (1 + a - c)) := by
-  have hEAB_arg : (1 + a - b) - (1 + a - b - c) - (a + (m : K)) = 1 - (1 + a - c) - m := by ring
+  have hEAB_arg : (1 + a - b) - (1 + a - b - c) - (a + (m : K)) = -(1 + a - c) - m + 1 := by ring
   have hEAB : (ascPochhammer K m).eval ((1 + a - b) - (1 + a - b - c) - (a + m)) ≠ 0 := by
-    rw [hEAB_arg, ascPochhammer_eval_one_sub_sub_nat]
+    rw [hEAB_arg, TauCeti.ascPochhammer_eval_neg_sub_add_one]
     exact mul_ne_zero (pow_ne_zero m (by norm_num)) hac
   have hps := terminatingGeneralized_pfaffSaalschutz m (1 + a - b - c) (a + m) (1 + a - b) hab hEAB
   rw [hEAB_arg, show 1 + (1 + a - b - c) + (a + (m : K)) - (1 + a - b) - m = 1 + a - c by ring,
     show (1 + a - b) - (1 + a - b - c) = c by ring,
-    show (1 + a - b) - (a + (m : K)) = 1 - b - m by ring,
-    ascPochhammer_eval_one_sub_sub_nat m b,
-    ascPochhammer_eval_one_sub_sub_nat m (1 + a - c)] at hps
+    show (1 + a - b) - (a + (m : K)) = -b - m + 1 by ring,
+    TauCeti.ascPochhammer_eval_neg_sub_add_one b m,
+    TauCeti.ascPochhammer_eval_neg_sub_add_one (1 + a - c) m] at hps
   have hsign : (-1 : K) ^ m ≠ 0 := pow_ne_zero m (by norm_num)
   calc ((ascPochhammer K m).eval b * (ascPochhammer K m).eval c) /
         ((ascPochhammer K m).eval (1 + a - b) * (ascPochhammer K m).eval (1 + a - c))
@@ -178,22 +185,22 @@ private lemma ascPochhammer_wellPoised_shift {K : Type*} [Field K] [CharZero K]
         ((ascPochhammer K j).eval (1 + (a + 2 * k) / 2) /
           (ascPochhammer K j).eval ((a + 2 * k) / 2)) := by
   have ha2_ne : a / 2 ≠ 0 := by
-    simpa [ascPochhammer_one] using ascPochhammer_eval_ne_zero_of_le hn ha2
+    simpa [ascPochhammer_one] using TauCeti.ascPochhammer_eval_ne_zero_of_le hn ha2
   have ha_ne : a ≠ 0 := fun h0 ↦ ha2_ne (by simp [h0])
   have hleft := ascPochhammer_eval_one_add_div (a / 2) (k + j) ha2_ne
-    (ascPochhammer_eval_ne_zero_of_le hkj ha2)
+    (TauCeti.ascPochhammer_eval_ne_zero_of_le hkj ha2)
   have hpoch_lhs : (ascPochhammer K (k + j)).eval a *
       (ascPochhammer K k).eval (a + ((k + j : ℕ) : K)) = (ascPochhammer K (2 * k + j)).eval a := by
-    rw [← ascPochhammer_eval_add, show k + j + k = 2 * k + j by omega]
+    rw [← TauCeti.ascPochhammer_add_eval, show k + j + k = 2 * k + j by omega]
   have h2k_rel : a * (ascPochhammer K (2 * k)).eval (a + 1) =
       (ascPochhammer K (2 * k)).eval a * (a + 2 * k) := by
-    rw [← ascPochhammer_eval_succ_left, ascPochhammer_succ_eval]; push_cast; ring
+    rw [← TauCeti.ascPochhammer_succ_eval_left, ascPochhammer_succ_eval]; push_cast; ring
   cases j with
   | zero =>
     simp only [Nat.add_zero, ascPochhammer_zero, eval_one, div_one, mul_one] at hleft ⊢
     rw [hleft]
     have h1 : (ascPochhammer K k).eval a * (ascPochhammer K k).eval (a + k) =
-        (ascPochhammer K (2 * k)).eval a := by rw [← ascPochhammer_eval_add, two_mul]
+        (ascPochhammer K (2 * k)).eval a := by rw [← TauCeti.ascPochhammer_add_eval, two_mul]
     calc (ascPochhammer K k).eval a * ((a / 2 + k) / (a / 2)) * (ascPochhammer K k).eval (a + k)
         = (ascPochhammer K (2 * k)).eval a * ((a / 2 + k) / (a / 2)) := by rw [← h1]; ring
       _ = ((ascPochhammer K (2 * k)).eval a * (a + 2 * k)) / a := by field_simp [ha2_ne, ha_ne]
@@ -202,15 +209,16 @@ private lemma ascPochhammer_wellPoised_shift {K : Type*} [Field K] [CharZero K]
   | succ j =>
     have ha2k_j : (ascPochhammer K (j + 1)).eval ((a + 2 * k) / 2) ≠ 0 := by
       rw [show (a + 2 * (k : K)) / 2 = a / 2 + k by ring]
-      exact ascPochhammer_eval_ne_zero_of_le (show j + 1 ≤ n - k by omega)
+      exact TauCeti.ascPochhammer_eval_ne_zero_of_le (show j + 1 ≤ n - k by omega)
         (ascPochhammer_eval_shift_ne_zero_of_le (by omega) ha2)
     have ha2k_ne : (a + 2 * (k : K)) / 2 ≠ 0 := by
-      simpa [ascPochhammer_one] using ascPochhammer_eval_ne_zero_of_le (Nat.succ_pos j) ha2k_j
+      simpa [ascPochhammer_one] using
+        TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.succ_pos j) ha2k_j
     have ha2k_full : a + 2 * (k : K) ≠ 0 := fun h0 ↦ ha2k_ne (by simp [h0])
     rw [hleft, ascPochhammer_eval_one_add_div ((a + 2 * k) / 2) (j + 1) ha2k_ne ha2k_j]
     have hsplit : (ascPochhammer K (2 * k + (j + 1))).eval a =
         (ascPochhammer K (2 * k)).eval a * (ascPochhammer K (j + 1)).eval (a + 2 * k) := by
-      rw [ascPochhammer_eval_add]; push_cast; rfl
+      rw [TauCeti.ascPochhammer_add_eval]; push_cast; rfl
     have hdiv : (ascPochhammer K (2 * k)).eval a =
         (a * (ascPochhammer K (2 * k)).eval (a + 1)) / (a + 2 * k) :=
       (eq_div_iff ha2k_full).mpr h2k_rel.symm
@@ -251,20 +259,20 @@ private lemma wellPoised_double_sum_term {K : Type*} [Field K] [CharZero K]
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hjf : (j ! : K) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
   have hkjf : (((k + j)! : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (k + j).factorial_ne_zero
-  have habk := ascPochhammer_eval_ne_zero_of_le hkn hab
-  have hack := ascPochhammer_eval_ne_zero_of_le hkn hac
-  have hank := ascPochhammer_eval_ne_zero_of_le hkn han
+  have habk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hab
+  have hack := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hac
+  have hank := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn han
   have han_kj : (ascPochhammer K (k + j)).eval (1 + a + n) =
       (ascPochhammer K k).eval (1 + a + n) *
         (ascPochhammer K j).eval (1 + (a + 2 * k) + ((n - k : ℕ) : K)) := by
-    rw [ascPochhammer_eval_add]; congr 2; rw [Nat.cast_sub hkn]; ring
-  have han_j := right_ne_zero_of_mul (han_kj ▸ ascPochhammer_eval_ne_zero_of_le hkj han)
+    rw [TauCeti.ascPochhammer_add_eval]; congr 2; rw [Nat.cast_sub hkn]; ring
+  have han_j := right_ne_zero_of_mul (han_kj ▸ TauCeti.ascPochhammer_eval_ne_zero_of_le hkj han)
   have hneg_kj : (ascPochhammer K (k + j)).eval (-(n : K)) =
       (ascPochhammer K k).eval (-(n : K)) * (ascPochhammer K j).eval (-((n - k : ℕ) : K)) := by
-    rw [ascPochhammer_eval_add]; congr 2; rw [Nat.cast_sub hkn]; ring
+    rw [TauCeti.ascPochhammer_add_eval]; congr 2; rw [Nat.cast_sub hkn]; ring
   have ha2_j : (ascPochhammer K j).eval ((a + 2 * k) / 2) ≠ 0 := by
     rw [show (a + 2 * (k : K)) / 2 = a / 2 + k by ring]
-    exact ascPochhammer_eval_ne_zero_of_le (show j ≤ n - k by omega)
+    exact TauCeti.ascPochhammer_eval_ne_zero_of_le (show j ≤ n - k by omega)
       (ascPochhammer_eval_shift_ne_zero_of_le hkn ha2)
   have hinner :
       generalizedCoeff ![a + 2 * k, 1 + (a + 2 * k) / 2, -((n - k : ℕ) : K)]
@@ -331,10 +339,10 @@ private lemma wellPoised_double_sum_reduction {K : Type*} [Field K] [CharZero K]
             ((k ! : K) * (ascPochhammer K k).eval (1 + a - b) *
               (ascPochhammer K k).eval (1 + a - c))) * w m := fun m hm ↦ by
     have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
-    have ha2m := ascPochhammer_eval_ne_zero_of_le hmn ha2
-    have habm := ascPochhammer_eval_ne_zero_of_le hmn hab
-    have hacm := ascPochhammer_eval_ne_zero_of_le hmn hac
-    have hanm := ascPochhammer_eval_ne_zero_of_le hmn han
+    have ha2m := TauCeti.ascPochhammer_eval_ne_zero_of_le hmn ha2
+    have habm := TauCeti.ascPochhammer_eval_ne_zero_of_le hmn hab
+    have hacm := TauCeti.ascPochhammer_eval_ne_zero_of_le hmn hac
+    have hanm := TauCeti.ascPochhammer_eval_ne_zero_of_le hmn han
     have hmf : (m ! : K) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
     have hsplit :
         generalizedCoeff ![a, 1 + a / 2, b, c, -(n : K)]
@@ -409,7 +417,7 @@ theorem terminatingGeneralized_dougall_five_four {K : Type*} [Field K] [CharZero
     have h2n : (ascPochhammer K (2 * (m + 1))).eval (a + 1) =
         (ascPochhammer K (m + 1)).eval (a + 1) *
           (ascPochhammer K (m + 1)).eval (1 + a + ((m + 1 : ℕ) : K)) := by
-      rw [two_mul, ascPochhammer_eval_add]; congr 2; ring
+      rw [two_mul, TauCeti.ascPochhammer_add_eval]; congr 2; ring
     have hnf : (((m + 1)! : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (m + 1).factorial_ne_zero
     have hneg_mul : (ascPochhammer K (m + 1)).eval (-((m + 1 : ℕ) : K)) =
         (-1 : K) ^ (m + 1) * (((m + 1)! : ℕ) : K) :=
@@ -460,8 +468,8 @@ private lemma whipple_seven_six_inner_sum {K : Type*} [Field K] [CharZero K]
           (ascPochhammer K (n - k)).eval (a - d - e + 1)) /
         ((ascPochhammer K (n - k)).eval (a + 2 * k - (d + k) + 1) *
           (ascPochhammer K (n - k)).eval (a + 2 * k - (e + k) + 1))) := by
-  have hadk := ascPochhammer_eval_ne_zero_of_le hkn had
-  have haek := ascPochhammer_eval_ne_zero_of_le hkn hae
+  have hadk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn had
+  have haek := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hae
   have ha2s : (ascPochhammer K (n - k)).eval ((a + 2 * k) / 2) ≠ 0 := by
     convert ascPochhammer_eval_shift_ne_zero_of_le hkn ha2 using 2; ring
   have hads : (ascPochhammer K (n - k)).eval (1 + (a + 2 * k) - (d + k)) ≠ 0 := by
@@ -477,12 +485,12 @@ private lemma whipple_seven_six_inner_sum {K : Type*} [Field K] [CharZero K]
   refine sum_congr rfl fun j hj ↦ ?_
   have hjle : j ≤ n - k := Nat.lt_succ_iff.mp (mem_range.mp hj)
   have hjf : (j ! : K) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
-  have ha2j := ascPochhammer_eval_ne_zero_of_le hjle ha2s
-  have hadj := ascPochhammer_eval_ne_zero_of_le hjle hads
-  have haej := ascPochhammer_eval_ne_zero_of_le hjle haes
-  have hanj := ascPochhammer_eval_ne_zero_of_le hjle hans
-  rw [ascPochhammer_eval_add k j d, ascPochhammer_eval_add k j e,
-    ascPochhammer_eval_add k j (1 + a - d), ascPochhammer_eval_add k j (1 + a - e),
+  have ha2j := TauCeti.ascPochhammer_eval_ne_zero_of_le hjle ha2s
+  have hadj := TauCeti.ascPochhammer_eval_ne_zero_of_le hjle hads
+  have haej := TauCeti.ascPochhammer_eval_ne_zero_of_le hjle haes
+  have hanj := TauCeti.ascPochhammer_eval_ne_zero_of_le hjle hans
+  rw [TauCeti.ascPochhammer_add_eval d k j, TauCeti.ascPochhammer_add_eval e k j,
+    TauCeti.ascPochhammer_add_eval (1 + a - d) k j, TauCeti.ascPochhammer_add_eval (1 + a - e) k j,
     show 1 + a - d + (k : K) = 1 + (a + 2 * k) - (d + k) by ring,
     show 1 + a - e + (k : K) = 1 + (a + 2 * k) - (e + k) by ring,
     generalizedCoeff_def, generalizedCoeff_def, Fin.prod_univ_five, Fin.prod_univ_four,
@@ -514,16 +522,16 @@ private lemma whipple_seven_six_outer_term {K : Type*} [Field K] [CharZero K]
       generalizedCoeff ![1 + a - b - c, d, e, -(n : K)]
         ![d + e - a - n, 1 + a - b, 1 + a - c] 1 k := by
   have hkf : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-  have habk := ascPochhammer_eval_ne_zero_of_le hkn hab
-  have hack := ascPochhammer_eval_ne_zero_of_le hkn hac
-  have hadk := ascPochhammer_eval_ne_zero_of_le hkn had
-  have haek := ascPochhammer_eval_ne_zero_of_le hkn hae
-  have hank := ascPochhammer_eval_ne_zero_of_le hkn han
+  have habk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hab
+  have hack := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hac
+  have hadk := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn had
+  have haek := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hae
+  have hank := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn han
   have ha_comb : (ascPochhammer K (2 * k)).eval (a + 1) *
       (ascPochhammer K (n - k)).eval (a + 2 * k + 1) =
       (ascPochhammer K n).eval (a + 1) * (ascPochhammer K k).eval (1 + a + n) := by
-    have h1 := ascPochhammer_eval_add (2 * k) (n - k) (a + 1)
-    have h2 := ascPochhammer_eval_add n k (a + 1)
+    have h1 := TauCeti.ascPochhammer_add_eval (a + 1) (2 * k) (n - k)
+    have h2 := TauCeti.ascPochhammer_add_eval (a + 1) n k
     rw [show 2 * k + (n - k) = n + k by omega,
       show a + 1 + ((2 * k : ℕ) : K) = a + 2 * k + 1 by push_cast; ring] at h1
     rw [show a + 1 + (n : K) = 1 + a + n by ring] at h2; rw [← h1, h2]
@@ -531,20 +539,20 @@ private lemma whipple_seven_six_outer_term {K : Type*} [Field K] [CharZero K]
       (ascPochhammer K (n - k)).eval (a + 2 * k - (d + k) + 1) =
       (ascPochhammer K n).eval (a - d + 1) := by
     rw [show a + 2 * (k : K) - (d + k) + 1 = (1 + a - d) + k by ring,
-      ← ascPochhammer_eval_add, Nat.add_sub_of_le hkn, show 1 + a - d = a - d + 1 by ring]
+      ← TauCeti.ascPochhammer_add_eval, Nat.add_sub_of_le hkn, show 1 + a - d = a - d + 1 by ring]
   have he_comb : (ascPochhammer K k).eval (1 + a - e) *
       (ascPochhammer K (n - k)).eval (a + 2 * k - (e + k) + 1) =
       (ascPochhammer K n).eval (a - e + 1) := by
     rw [show a + 2 * (k : K) - (e + k) + 1 = (1 + a - e) + k by ring,
-      ← ascPochhammer_eval_add, Nat.add_sub_of_le hkn, show 1 + a - e = a - e + 1 by ring]
+      ← TauCeti.ascPochhammer_add_eval, Nat.add_sub_of_le hkn, show 1 + a - e = a - e + 1 by ring]
   have hrefl : (ascPochhammer K k).eval (d + e - a - n) *
       (ascPochhammer K (n - k)).eval (a - d - e + 1) =
       (-1 : K) ^ k * (ascPochhammer K n).eval (a - d - e + 1) := by
-    have h := ascPochhammer_eval_one_sub_sub_nat k (a - d - e + 1 + ((n - k : ℕ) : K))
-    rw [show 1 - (a - d - e + 1 + ((n - k : ℕ) : K)) - (k : K) = d + e - a - n by
+    have h := TauCeti.ascPochhammer_eval_neg_sub_add_one (a - d - e + 1 + ((n - k : ℕ) : K)) k
+    rw [show -(a - d - e + 1 + ((n - k : ℕ) : K)) - (k : K) + 1 = d + e - a - n by
       rw [Nat.cast_sub hkn]; ring] at h
     rw [h, mul_comm _ ((ascPochhammer K (n - k)).eval (a - d - e + 1)), ← mul_assoc,
-      mul_comm _ ((-1 : K) ^ k), mul_assoc, ← ascPochhammer_eval_add (n - k) k,
+      mul_comm _ ((-1 : K) ^ k), mul_assoc, ← TauCeti.ascPochhammer_add_eval _ (n - k) k,
       Nat.sub_add_cancel hkn]
   have hde_k := left_ne_zero_of_mul (hrefl.symm ▸ mul_ne_zero (pow_ne_zero k (by norm_num)) hade)
   have hde_solve : (-1 : K) ^ k * (ascPochhammer K (n - k)).eval (a - d - e + 1) =
@@ -619,12 +627,12 @@ theorem terminatingGeneralized_whipple_seven_six {K : Type*} [Field K] [CharZero
             ![a / 2, 1 + a - b, 1 + a - c, 1 + a + ((m + 1 : ℕ) : K)] 1 r * w r := fun r hr ↦ by
       have hrn : r ≤ m + 1 := Nat.lt_succ_iff.mp (mem_range.mp hr)
       have hrf : (r ! : K) ≠ 0 := Nat.cast_ne_zero.mpr r.factorial_ne_zero
-      have ha2r := ascPochhammer_eval_ne_zero_of_le hrn ha2
-      have habr := ascPochhammer_eval_ne_zero_of_le hrn hab
-      have hacr := ascPochhammer_eval_ne_zero_of_le hrn hac
-      have hadr := ascPochhammer_eval_ne_zero_of_le hrn had
-      have haer := ascPochhammer_eval_ne_zero_of_le hrn hae
-      have hanr := ascPochhammer_eval_ne_zero_of_le hrn han
+      have ha2r := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn ha2
+      have habr := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn hab
+      have hacr := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn hac
+      have hadr := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn had
+      have haer := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn hae
+      have hanr := TauCeti.ascPochhammer_eval_ne_zero_of_le hrn han
       rw [generalizedCoeff_def, generalizedCoeff_def, one_pow, mul_one, mul_one]
       simp only [w, Fin.prod_univ_succ, Fin.prod_univ_zero, Matrix.cons_val_zero,
         Matrix.cons_val_succ, mul_one]

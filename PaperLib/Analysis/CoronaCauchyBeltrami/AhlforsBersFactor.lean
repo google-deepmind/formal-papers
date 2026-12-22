@@ -157,12 +157,12 @@ theorem isNormalizedSphericalBeltramiSolution_of_c1 {k : ℝ} (hk : IsBeltramiCo
   refine ⟨⟨hk, ?_, ?_⟩, h0, h1⟩
   · rw [isQuasiconformalHomeomorphOn_iff]
     refine ⟨one_le_maximalDilatation hk, ?_, isACLOn_of_contDiffOn hw_cd.contDiffOn, ?_, ?_, ?_, ?_⟩
-    · refine ⟨{ toFun := fun z ↦ ⟨w z.1, trivial⟩
-                invFun := fun z ↦ ⟨w.symm z.1, trivial⟩
-                left_inv := fun z ↦ Subtype.ext (w.symm_apply_apply z.1)
-                right_inv := fun z ↦ Subtype.ext (w.apply_symm_apply z.1)
-                continuous_toFun := (w.continuous.comp continuous_subtype_val).subtype_mk _
-                continuous_invFun := (w.symm.continuous.comp continuous_subtype_val).subtype_mk _ },
+    · refine ⟨{ toFun := fun z ↦ ⟨w z.val, trivial⟩
+                invFun := fun z ↦ ⟨w.symm z.val, trivial⟩
+                left_inv := fun z ↦ Subtype.ext (w.symm_apply_apply z.val)
+                right_inv := fun z ↦ Subtype.ext (w.apply_symm_apply z.val)
+                continuous_toFun := (w.continuous.comp continuous_subtypeVal).subtype_mk _
+                continuous_invFun := (w.symm.continuous.comp continuous_subtypeVal).subtype_mk _ },
         fun _ ↦ rfl⟩
     · exact ((hw_cd.continuous_fderiv one_ne_zero).norm.pow
         2).locallyIntegrable.locallyIntegrableOn _

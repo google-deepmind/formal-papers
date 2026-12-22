@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Analysis.Sobolev.PlanarAnisotropicEmbedding.LpEmbedding
 public import PaperLib.Analysis.Sobolev.PlanarAnisotropicEmbedding.Scaling
-public import TauCeti.Topology.Algebra.Module.WeakSpace
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+public import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+public import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -34,6 +37,12 @@ differentiability and anisotropic scaling of the combined-power KP-II energy fun
   `PlanarKP.contDiff_kpCombinedFunctional`, `PlanarKP.hasDerivAt_kpCombinedFunctional_kpScale`,
   `PlanarKP.deriv_kpCombinedFunctional_kpScale`: combined-power KP-II energy functional, $C^1$
   regularity for `2 < q ≤ p < 6`, and anisotropic scaling derivative.
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,7 +532,7 @@ private lemma memLp_rpow_const_of_memLp {α : Type*} [MeasurableSpace α] {μ : 
     {r s : ℝ} (hs : 0 < s) (hr : 0 < r) {g : α → ℝ} (hg : MemLp g (ENNReal.ofReal r) μ) :
     MemLp (fun x ↦ |g x| ^ s) (ENNReal.ofReal (r / s)) μ := by
   have hexp : 0 < r / s := div_pos hr hs
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hexp)
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hexp)
     ENNReal.ofReal_ne_top ((continuous_id.rpow_const fun _ ↦
       Or.inr hs.le).comp_aestronglyMeasurable hg.abs.aestronglyMeasurable)).2 ?_
   have heq : (fun x ↦ ‖id (|g| x) ^ s‖ₑ ^ (r / s)) = fun x ↦ ‖g x‖ₑ ^ r := funext fun x ↦ by
@@ -560,7 +569,7 @@ private lemma integral_rpow_add_sub_two_mul_le {α : Type*} [MeasurableSpace α]
   have hmd_r2 : MemLp (fun x ↦ |d x| ^ (r / 2)) 2 μ := by
     simpa [hdiv2, ENNReal.ofReal_ofNat] using memLp_rpow_const_of_memLp hq_pos hr0 hd
   have hcd_mem : MemLp (fun x ↦ |c x| * |d x|) (ENNReal.ofReal (r / 2)) μ := by
-    refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hq_pos)
+    refine (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hq_pos)
       ENNReal.ofReal_ne_top (hc.abs.aestronglyMeasurable.mul hd.abs.aestronglyMeasurable)).2 ?_
     simp only [Pi.mul_apply, Pi.abs_apply, ENNReal.toReal_ofReal hq_pos.le]
     rw [show (fun x ↦ ‖|c x| * |d x|‖ₑ ^ (r / 2)) = fun x ↦ ‖|c x| ^ (r / 2) * |d x| ^ (r / 2)‖ₑ

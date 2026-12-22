@@ -45,6 +45,12 @@ completeness, asymptotic complexity relations `Metric.ComplexitySpace.IsBigO` an
   quasi-contraction fixed-point theorem.
 - `Metric.ComplexitySpace.instNontrivial`, `Metric.ComplexitySpace.not_isWeakMetric_dist`,
   `Metric.ComplexitySpace.not_isSymmetricPremetric_dist`: nontrivial separating witnesses.
+
+## References
+
+* Asier Estevan, Juan-José Minãna, Oscar Valero, *On fixed point theory in partially ordered
+  sets and an application to asymptotic complexity of algorithms*, arXiv:2401.13400 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -708,8 +714,9 @@ noncomputable def forwardZeroDistRestrictOrderIso (R : Set ComplexitySpace) :
   toEquiv := Metric.ofForwardZeroDist (Metric.restrictQuasiMetric ComplexitySpace.dist R)
   map_rel_iff' {p q} := by
     let dR := Metric.restrictQuasiMetric ComplexitySpace.dist R
-    change (Metric.ofForwardZeroDist dR p).1 ≤ (Metric.ofForwardZeroDist dR q).1 ↔
-      ComplexitySpace.dist (Metric.ofForwardZeroDist dR p).1 (Metric.ofForwardZeroDist dR q).1 = 0
+    change (Metric.ofForwardZeroDist dR p).val ≤ (Metric.ofForwardZeroDist dR q).val ↔
+      ComplexitySpace.dist (Metric.ofForwardZeroDist dR p).val
+          (Metric.ofForwardZeroDist dR q).val = 0
     exact le_iff_dist_eq_zero
 
 @[simp]

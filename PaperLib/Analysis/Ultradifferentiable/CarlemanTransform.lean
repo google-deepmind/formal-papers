@@ -8,6 +8,7 @@ public import PaperLib.Analysis.Ultradifferentiable.Weight
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Fourier.AddCircle
 
 /-!
@@ -570,13 +571,13 @@ theorem differentiable_flTransform {h : ℝ → ℝ} (hh : ContinuousOn h (Set.I
 
 private lemma flTransform_two_pi_int {h : ℝ → ℝ} (n : ℤ) :
     flTransform h (2 * π * (n : ℂ)) =
-      fourierCoeff (T := 1) (AddCircle.liftIoc 1 0 (fun t ↦ (h t : ℂ))) n := by
+      AddCircle.fourierCoeff (T := 1) (AddCircle.liftIoc 1 0 (fun t ↦ (h t : ℂ))) n := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-  rw [fourierCoeff_eq_intervalIntegral (T := 1) _ n 0]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral (T := 1) _ n 0]
   simp only [one_div, inv_one, one_smul, zero_add, smul_eq_mul, flTransform]
   refine intervalIntegral.integral_congr_ae (ae_of_all _ fun t ht ↦ ?_)
   rw [Set.uIoc_of_le zero_le_one] at ht
-  rw [AddCircle.liftIoc_zero_coe_apply ht, fourier_coe_apply, mul_comm (Complex.exp _)]
+  rw [AddCircle.liftIoc_zero_coe_apply ht, AddCircle.fourier_coe_apply, mul_comm (Complex.exp _)]
   congr 2
   push_cast
   ring
@@ -602,8 +603,8 @@ theorem exists_flTransform_ne_zero {h : ℝ → ℝ} (hh : ContinuousOn h (Set.I
     exact hne (Complex.ofReal_eq_zero.mp (heval.symm.trans hval))
   by_contra! hall
   apply hF_ne
-  refine ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero F fun n ↦ ?_
-  change fourierCoeff (T := 1) (AddCircle.liftIoc 1 0 g) n = 0
+  refine (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero F).mpr fun n ↦ ?_
+  change AddCircle.fourierCoeff (T := 1) (AddCircle.liftIoc 1 0 g) n = 0
   rw [← flTransform_two_pi_int n]
   exact hall n
 

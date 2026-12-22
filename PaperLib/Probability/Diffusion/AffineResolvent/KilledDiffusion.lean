@@ -44,6 +44,11 @@ representation for `affineResolventOp` under standard Lean axioms:
 * `ProbabilityTheory.integral_killed_affineDiffusionPath_eq_affineResolventOp`,
   `ProbabilityTheory.probReal_lt_affineKillingTime_eq`.
 * `ProbabilityTheory.exists_killed_affineDiffusion_witness`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,19 +146,19 @@ theorem affineDiffusionPath_ge_mul_affineExpFactorPath (a : ℝ) {c : ℝ} (hc :
 
 /-- First hitting time of $(-\infty, 0]$ (killing time at the origin) for `affineDiffusionPath`. -/
 def affineKillingTime {Ω : Type*} (a c σ u : ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) : WithTop ℝ≥0 :=
-  hittingAfter (fun t ω' ↦ affineDiffusionPath a c σ u (W · ω') t) (Iic 0) 0 ω
+  Function.hittingAfter (fun t ↦ affineDiffusionPath a c σ u (W · ω) t) (Iic 0) 0
 
 /-- Definitional function equality for `ProbabilityTheory.affineKillingTime`. -/
 theorem affineKillingTime_def {Ω : Type*} (a c σ u : ℝ) (W : ℝ≥0 → Ω → ℝ) :
     affineKillingTime a c σ u W =
-      fun ω ↦ hittingAfter (fun t ω' ↦ affineDiffusionPath a c σ u (W · ω') t) (Iic 0) 0 ω := by
+      fun ω ↦ Function.hittingAfter (fun t ↦ affineDiffusionPath a c σ u (W · ω) t) (Iic 0) 0 := by
   ext ω; rw [affineKillingTime.eq_1]
 
 /-- Pointwise evaluation of `ProbabilityTheory.affineKillingTime`. -/
 @[simp, grind =]
 theorem affineKillingTime_apply {Ω : Type*} (a c σ u : ℝ) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     affineKillingTime a c σ u W ω =
-      hittingAfter (fun t ω' ↦ affineDiffusionPath a c σ u (W · ω') t) (Iic 0) 0 ω := by
+      Function.hittingAfter (fun t ↦ affineDiffusionPath a c σ u (W · ω) t) (Iic 0) 0 := by
   rw [affineKillingTime.eq_1]
 
 /-- Strict positivity of `affineDiffusionPath` strictly before `affineKillingTime`. -/
@@ -162,14 +167,14 @@ theorem affineDiffusionPath_pos_of_lt_affineKillingTime {Ω : Type*} {a c σ u :
     (ht : (t : WithTop ℝ≥0) < affineKillingTime a c σ u W ω) :
     0 < affineDiffusionPath a c σ u (W · ω) t := by
   rw [affineKillingTime_apply] at ht
-  simpa only [mem_Iic, not_le] using notMem_of_lt_hittingAfter ht (bot_le : (0 : ℝ≥0) ≤ t)
+  simpa only [mem_Iic, not_le] using Function.notMem_of_lt_hittingAfter (bot_le : (0 : ℝ≥0) ≤ t) ht
 
 /-- When $c \ge 0$ and $u > 0$, `affineDiffusionPath` never hits $(-\infty, 0]$, so
 `affineKillingTime` equals $\infty$. -/
 theorem affineKillingTime_eq_top_of_nonneg {Ω : Type*} {a c : ℝ} (hc : 0 ≤ c) (σ : ℝ)
     {u : ℝ} (hu : 0 < u) (W : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     affineKillingTime a c σ u W ω = ⊤ := by
-  rw [affineKillingTime_apply, hittingAfter_eq_top_iff]
+  rw [affineKillingTime_apply, Function.hittingAfter_eq_top_iff]
   intro t _ ht_mem
   have hpos := lt_of_lt_of_le (mul_pos hu (affineExpFactorPath_pos a σ (W · ω) t))
     (affineDiffusionPath_ge_mul_affineExpFactorPath a hc σ u (W · ω) t)
@@ -363,22 +368,16 @@ private lemma measurable_if_pos_of_continuousOn {g : ℝ → ℝ} (hg : Continuo
   split_ifs
   exacts [isOpen_Ioi.measurableSet.compl, MeasurableSet.empty]
 
-private lemma measurable_untopD_zero_withTop_nnreal :
-    Measurable (WithTop.untopD (0 : ℝ≥0) : WithTop ℝ≥0 → ℝ≥0) := by
-  refine measurable_of_Iic fun a ↦ ?_
-  have hpre : WithTop.untopD (0 : ℝ≥0) ⁻¹' Iic a = Iic (a : WithTop ℝ≥0) ∪ {⊤} := by
-    ext x; cases x with | top => simp | coe r =>
-      simp only [mem_preimage, mem_union, mem_Iic, mem_singleton_iff, WithTop.untopD_coe,
-        WithTop.coe_le_coe, WithTop.coe_ne_top, or_false]
-  rw [hpre]; exact isClosed_Iic.measurableSet.union isClosed_singleton.measurableSet
-
 private lemma affineKillingTime_eq_levelPassageTime {Ω : Type*} (a c σ u : ℝ)
     (W : ℝ≥0 → Ω → ℝ) :
     affineKillingTime a c σ u W =
       levelPassageTime (fun t ω ↦ -affineDiffusionPath a c σ u (W · ω) t) 0 := by
   ext ω
-  rw [affineKillingTime_apply, levelPassageTime_def, hittingAfter_eq_iInf, hittingAfter_eq_iInf]
-  simp only [mem_Iic, mem_Ici, neg_nonneg]
+  rw [affineKillingTime_apply, levelPassageTime_def,
+    show (fun t ↦ -affineDiffusionPath a c σ u (W · ω) t) =
+      Neg.neg ∘ fun t ↦ affineDiffusionPath a c σ u (W · ω) t from rfl,
+    Function.hittingAfter_comp]
+  congr 1; ext x; simp
 
 private lemma norm_killed_ite_le {P : Prop} [Decidable P] {lam t v M : ℝ} (hM_nn : 0 ≤ M)
     (hv : P → |v| ≤ M) :
@@ -517,19 +516,19 @@ private lemma integral_killed_affineDiffusionPath_eq_of_continuousOn
       by_cases hfin : τ_dn n ω < ⊤
       · linarith [(levelPassageTime_spec_of_lt_top (hcY ω).neg
           (show -Y 0 ω ≤ -aₙ n by rw [hY0 ω]; linarith [ha_lt n hn]) hfin).2 s h1]
-      · have hlt : (s : WithTop ℝ≥0) < hittingAfter (fun t ω' ↦ -Y t ω') (Ici (-aₙ n)) 0 ω := by
+      · have hlt : (s : WithTop ℝ≥0) < Function.hittingAfter (fun t ↦ -Y t ω) (Ici (-aₙ n)) 0 := by
           change (s : WithTop ℝ≥0) < τ_dn n ω
           rw [top_le_iff.mp (not_lt.mp hfin)]; exact WithTop.coe_lt_top s
-        have hnot := notMem_of_lt_hittingAfter hlt (bot_le : (0 : ℝ≥0) ≤ s)
+        have hnot := Function.notMem_of_lt_hittingAfter (bot_le : (0 : ℝ≥0) ≤ s) hlt
         simp only [mem_Ici, not_le] at hnot; linarith
     · have h2 := hs.trans (min_le_right _ _)
       by_cases hfin : τ_up n ω < ⊤
       · exact (levelPassageTime_spec_of_lt_top (hcY ω)
           (show Y 0 ω ≤ bₙ n by rw [hY0 ω]; exact (hb_gt n hn).le) hfin).2 s h2
-      · have hlt : (s : WithTop ℝ≥0) < hittingAfter Y (Ici (bₙ n)) 0 ω := by
+      · have hlt : (s : WithTop ℝ≥0) < Function.hittingAfter (fun t ↦ Y t ω) (Ici (bₙ n)) 0 := by
           change (s : WithTop ℝ≥0) < τ_up n ω
           rw [top_le_iff.mp (not_lt.mp hfin)]; exact WithTop.coe_lt_top s
-        have hnot := notMem_of_lt_hittingAfter hlt (bot_le : (0 : ℝ≥0) ≤ s)
+        have hnot := Function.notMem_of_lt_hittingAfter (bot_le : (0 : ℝ≥0) ≤ s) hlt
         simp only [mem_Ici, not_le] at hnot; exact hnot.le
   have hint_B_sec (n : ℕ) (hn : N₀ ≤ n) (t : ℝ≥0) :
       Integrable (fun ω ↦ ∫ s in Ioc 0 t, (if (s : WithTop ℝ≥0) ≤ τ n ω then
@@ -631,7 +630,7 @@ private lemma integral_killed_affineDiffusionPath_eq_of_continuousOn
       conv_rhs => rw [← WithTop.coe_le_coe, hsₙ_coe, le_min_iff, WithTop.coe_le_coe]
       exact (and_iff_right hs).symm
     have hsₙ_meas : Measurable (sₙ n t) :=
-      measurable_untopD_zero_withTop_nnreal.comp (measurable_const.min (hτ_meas n))
+      (WithTop.measurable_untopD 0).comp (measurable_const.min (hτ_meas n))
     have h_ae_eq : (fun ω ↦ Real.exp (-lam * (sₙ n t ω : ℝ)) * v₀ (Y (sₙ n t ω) ω) +
           ∫ s in Ioc 0 t, (if (s : WithTop ℝ≥0) ≤ τ n ω then
             Real.exp (-lam * (s : ℝ)) * f (Y s ω) else 0) ∂nnvolume) =ᵐ[P]
@@ -744,12 +743,12 @@ private lemma integral_killed_affineDiffusionPath_eq_of_continuousOn
         v₀ u := by
     have hτ_dn_lim (ω : Ω) : Tendsto (fun n ↦ τ_dn n ω) atTop (𝓝 (ζ ω)) := by
       rw [hζ_eq, levelPassageTime_def]
-      exact (hcY ω).neg.tendsto_hittingAfter_Ici
+      exact Continuous.tendsto_hittingAfter_Ici (X := fun t ω' ↦ -Y t ω') (ω := ω) (hcY ω).neg
         (fun n ↦ neg_nonpos.mpr (by dsimp [aₙ]; positivity))
         (by simpa [aₙ, one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).neg)
     have hτ_dn_le (n : ℕ) (ω : Ω) : τ_dn n ω ≤ ζ ω := by
       rw [hζ_eq, levelPassageTime_def]
-      exact hittingAfter_apply_anti _ 0 ω
+      exact Function.hittingAfter_set_antitone _ 0
         (Ici_subset_Ici.mpr (neg_nonpos.mpr (by dsimp [aₙ]; positivity)))
     have hτ_dn_lt {n : ℕ} (hn : N₀ ≤ n) {ω : Ω} (hfin : ζ ω < ⊤) : τ_dn n ω < ζ ω := by
       refine lt_of_le_of_ne (hτ_dn_le n ω) fun heq ↦ ?_
@@ -774,7 +773,7 @@ private lemma integral_killed_affineDiffusionPath_eq_of_continuousOn
         (.of_forall fun n ↦ ?_) (.of_forall fun n ↦ .of_forall fun ω ↦ ?_)
         (integrable_const _) (.of_forall fun ω ↦ ?_)
       · have hsₙ_m : Measurable (sₙ n t) :=
-          measurable_untopD_zero_withTop_nnreal.comp (measurable_const.min (hτ_meas n))
+          (WithTop.measurable_untopD 0).comp (measurable_const.min (hτ_meas n))
         exact (((measurable_const.mul (NNReal.continuous_coe.measurable.comp hsₙ_m)).exp).mul
           (hv₀_meas.comp (hY_joint.comp (hsₙ_m.prodMk measurable_id)))).aestronglyMeasurable
       · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
@@ -1351,8 +1350,7 @@ theorem probReal_lt_affineKillingTime_eq
     have hcZ : Continuous (fun t ↦ -Z t (fun s ↦ W s ω)) :=
       ((continuous_affineDiffusionPath a c σ u (hc ω)).congr fun t ↦
         (riemannDiffusionPath_eq_of_continuous a c σ u (hc ω) t).symm).neg
-    rw [hτ_eq _ hcZ, affineKillingTime_eq_levelPassageTime, levelPassageTime_def,
-      hittingAfter_eq_iInf, hittingAfter_eq_iInf]
+    rw [hτ_eq _ hcZ, affineKillingTime_eq_levelPassageTime, levelPassageTime_def]
     dsimp only [Z, Pi.neg_apply]; simp_rw [riemannDiffusionPath_eq_of_continuous a c σ u (hc ω)]
   let S₀_set : Set (ℝ × (ℝ≥0 → ℝ)) := {p | 0 < p.1 ∧ (p.1.toNNReal : WithTop ℝ≥0) < τ p.2}
   have hS₀_meas : MeasurableSet S₀_set :=

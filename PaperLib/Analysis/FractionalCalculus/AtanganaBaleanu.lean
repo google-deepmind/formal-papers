@@ -30,10 +30,11 @@ sub-critical Atangana–Baleanu Grönwall inequality live in
   Caputo / Riemann–Liouville fractional derivatives anchored at `a` with normalization scalar `B`.
 - `MeasureTheory.atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral`,
   `MeasureTheory.continuousOn_atanganaBaleanuIntegral`,
+  `MeasureTheory.norm_atanganaBaleanuIntegral_le`,
   `MeasureTheory.continuousOn_atanganaBaleanuCaputoDeriv`,
   `MeasureTheory.atanganaBaleanuIntegral_nonneg`,
   `MeasureTheory.atanganaBaleanuIntegral_mono_on`: Prabhakar representation, compact-interval
-  continuity, and scalar positivity/monotonicity.
+  continuity, $L^\infty$ norm bound, and scalar positivity/monotonicity.
 - `MeasureTheory.atanganaBaleanuRLDeriv_prabhakarKernel_sub`,
   `MeasureTheory.atanganaBaleanuCaputoDeriv_prabhakarKernel_sub`,
   `MeasureTheory.atanganaBaleanuCaputoDeriv_complex_prabhakarKernel_sub`: parameter-shift action
@@ -43,9 +44,15 @@ sub-critical Atangana–Baleanu Grönwall inequality live in
   `MeasureTheory.atanganaBaleanuCaputoDeriv_atanganaBaleanuIntegral`,
   `MeasureTheory.lipschitzOnWith_atanganaBaleanuIntegral`: left and right inversion on
   `AbsolutelyContinuousOnInterval` and compact-interval Lipschitz preservation.
+
+## References
+
+* Kishor D. Kucche, Sagar T. Sutar, *Analysis of Nonlinear Fractional Differential Equations
+  Involving Atangana-Baleanu-Caputo Derivative*, arXiv:2007.09132 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped NNReal Real Topology
@@ -62,7 +69,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 $a \in \mathbb{R}$ with normalization scalar $B \in \mathbb{R}$:
 $({}^{\mathrm{AB}} I_{a^+}^\alpha f)(x) = \frac{1 - \alpha}{B} f(x) + \frac{\alpha}{B}
 (I_{a^+}^\alpha f)(x)$. -/
-noncomputable def atanganaBaleanuIntegral (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+@[expose] noncomputable def atanganaBaleanuIntegral (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
   ((1 - α) / B) • f x + (α / B) • riemannLiouvilleIntegral α a f x
 
 /-- Definitional unfolding of `MeasureTheory.atanganaBaleanuIntegral`. -/
@@ -92,6 +99,12 @@ lemma atanganaBaleanuIntegral_def (B α a : ℝ) (f : ℝ → E) (x : ℝ) :
   rw [atanganaBaleanuIntegral_def, atanganaBaleanuIntegral_def, Pi.smul_apply,
     riemannLiouvilleIntegral_const_smul, smul_add, smul_comm ((1 - α) / B) c, smul_comm (α / B) c]
 
+/-- At order $\alpha = 1$, `atanganaBaleanuIntegral B 1 a f x = B⁻¹ • ∫ u in Ioo a x, f u`. -/
+theorem atanganaBaleanuIntegral_one (B a : ℝ) (f : ℝ → E) (x : ℝ) :
+    atanganaBaleanuIntegral B 1 a f x = B⁻¹ • ∫ u in Ioo a x, f u := by
+  rw [atanganaBaleanuIntegral_def, sub_self, zero_div, zero_smul, zero_add, one_div,
+    riemannLiouvilleIntegral_one]
+
 /-- Additivity of `atanganaBaleanuIntegral` under `RiemannLiouvilleIntegrable`. -/
 theorem atanganaBaleanuIntegral_add {B α a x : ℝ} {f g : ℝ → E}
     (hf : RiemannLiouvilleIntegrable α a f x) (hg : RiemannLiouvilleIntegrable α a g x) :
@@ -107,6 +120,14 @@ theorem atanganaBaleanuIntegral_sub {B α a x : ℝ} {f g : ℝ → E}
       atanganaBaleanuIntegral B α a f x - atanganaBaleanuIntegral B α a g x := by
   rw [atanganaBaleanuIntegral_def, atanganaBaleanuIntegral_def, atanganaBaleanuIntegral_def,
     Pi.sub_apply, riemannLiouvilleIntegral_sub hf hg, smul_sub, smul_sub]; abel
+
+/-- Local congruence of `atanganaBaleanuIntegral` from pointwise equality at $x$ and on
+$(a, x)$. -/
+theorem atanganaBaleanuIntegral_congr {B α a x : ℝ} {f g : ℝ → E}
+    (hf_eq : f x = g x) (h : EqOn f g (Ioo a x)) :
+    atanganaBaleanuIntegral B α a f x = atanganaBaleanuIntegral B α a g x := by
+  rw [atanganaBaleanuIntegral_def, atanganaBaleanuIntegral_def, hf_eq,
+    riemannLiouvilleIntegral_congr h]
 
 /-- `atanganaBaleanuIntegral B α a f` on `[a, b]` depends only on `f` on `[a, b]`. -/
 theorem atanganaBaleanuIntegral_congr_Icc {B α a b : ℝ} {f g : ℝ → E}
@@ -124,11 +145,30 @@ theorem continuousOn_atanganaBaleanuIntegral {B α a b : ℝ} {f : ℝ → E}
   (hf.const_smul ((1 - α) / B)).add
     ((continuousOn_riemannLiouvilleIntegral hα hab hf).const_smul (α / B))
 
+/-- Quantitative $L^\infty$ norm bound for `atanganaBaleanuIntegral` on $[a, x]$. -/
+theorem norm_atanganaBaleanuIntegral_le {B α a x M : ℝ} {f : ℝ → E}
+    (hα : 0 < α) (hα1 : α ≤ 1) (hB : 0 < B) (hax : a ≤ x)
+    (hM : ∀ s ∈ Icc a x, ‖f s‖ ≤ M) :
+    ‖atanganaBaleanuIntegral B α a f x‖ ≤
+      ((1 - α) / B + (x - a) ^ α / (B * Real.Gamma α)) * M := by
+  have h1 : 0 ≤ (1 - α) / B := div_nonneg (sub_nonneg.mpr hα1) hB.le
+  have h2 : 0 ≤ α / B := div_nonneg hα.le hB.le
+  have hG : 0 < Real.Gamma α := Real.Gamma_pos_of_pos hα
+  have hrl := norm_riemannLiouvilleIntegral_le hα hax fun s hs ↦ hM s (Ioo_subset_Icc_self hs)
+  have hterm1 : ‖((1 - α) / B) • f x‖ ≤ ((1 - α) / B) * M := by
+    rw [norm_smul, Real.norm_of_nonneg h1]; exact mul_le_mul_of_nonneg_left (hM x ⟨hax, le_rfl⟩) h1
+  have hterm2 : ‖(α / B) • riemannLiouvilleIntegral α a f x‖ ≤
+      ((x - a) ^ α / (B * Real.Gamma α)) * M := by
+    rw [norm_smul, Real.norm_of_nonneg h2]; refine (mul_le_mul_of_nonneg_left hrl h2).trans_eq ?_
+    rw [Real.Gamma_add_one hα.ne']; field_simp [hα.ne', hB.ne', hG.ne']
+  rw [atanganaBaleanuIntegral_def]
+  exact (norm_add_le _ _).trans ((add_le_add hterm1 hterm2).trans_eq (by ring))
+
 /-- Left-sided Caputo-type Atangana–Baleanu fractional derivative of order $\alpha \in \mathbb{R}$
 anchored at $a \in \mathbb{R}$ with normalization scalar $B \in \mathbb{R}$:
 $({}^{\mathrm{ABC}} D_{a^+}^\alpha f)(x) = \frac{B}{1 - \alpha} \int_{(a, x)}
 E_\alpha\bigl(-\frac{\alpha}{1 - \alpha}(x - s)^\alpha\bigr) f'(s)\,\mathrm{d}s$. -/
-noncomputable def atanganaBaleanuCaputoDeriv (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+@[expose] noncomputable def atanganaBaleanuCaputoDeriv (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
   (B / (1 - α)) • ∫ s in Ioo a x,
     Real.mittagLefflerOne α (-(α / (1 - α)) * (x - s) ^ α) • deriv f s
 
@@ -199,6 +239,13 @@ private lemma deriv_const_smul_fun (c : ℝ) (f : ℝ → E) : deriv (c • f) =
     atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
     show deriv (fun t ↦ f t - c) = deriv f from funext fun _ ↦ deriv_sub_const c]
 
+/-- Local congruence of `atanganaBaleanuCaputoDeriv` from equality on $(a, x)$. -/
+theorem atanganaBaleanuCaputoDeriv_congr {B α a x : ℝ} {f g : ℝ → E} (h : EqOn f g (Ioo a x)) :
+    atanganaBaleanuCaputoDeriv B α a f x = atanganaBaleanuCaputoDeriv B α a g x := by
+  rw [atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
+    atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral]
+  congr 1; exact prabhakarIntegral_congr (h.deriv isOpen_Ioo)
+
 /-- `atanganaBaleanuCaputoDeriv B α a f` on `[a, b]` depends only on `f` on `[a, b]`. -/
 theorem atanganaBaleanuCaputoDeriv_congr_Icc {B α a b : ℝ} {f g : ℝ → E}
     (h : EqOn f g (Icc a b)) :
@@ -211,6 +258,40 @@ theorem atanganaBaleanuCaputoDeriv_congr_Icc {B α a b : ℝ} {f g : ℝ → E}
     congr 1; refine prabhakarIntegral_congr fun s hs ↦ Filter.EventuallyEq.deriv_eq ?_
     filter_upwards [Ioo_mem_nhds hs.1 (hs.2.trans_le hx.2)] with t ht
     exact h (Ioo_subset_Icc_self ht)
+
+/-- Additivity of `atanganaBaleanuCaputoDeriv` from kernel-weighted derivative integrability. -/
+theorem atanganaBaleanuCaputoDeriv_add_of_integrableOn {B α a x : ℝ} {f g : ℝ → E}
+    (hf_diff : DifferentiableOn ℝ f (Ioo a x)) (hg_diff : DifferentiableOn ℝ g (Ioo a x))
+    (hf_int : IntegrableOn
+      (fun u ↦ Real.prabhakarKernel α 1 (-(α / (1 - α))) 1 (x - u) • deriv f u) (Ioo a x))
+    (hg_int : IntegrableOn
+      (fun u ↦ Real.prabhakarKernel α 1 (-(α / (1 - α))) 1 (x - u) • deriv g u) (Ioo a x)) :
+    atanganaBaleanuCaputoDeriv B α a (f + g) x =
+      atanganaBaleanuCaputoDeriv B α a f x + atanganaBaleanuCaputoDeriv B α a g x := by
+  rw [atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
+    atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
+    atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral, ← smul_add,
+    ← prabhakarIntegral_add hf_int hg_int]
+  congr 1; exact prabhakarIntegral_congr fun u hu ↦
+    deriv_add (hf_diff.differentiableAt (Ioo_mem_nhds hu.1 hu.2))
+      (hg_diff.differentiableAt (Ioo_mem_nhds hu.1 hu.2))
+
+/-- Subtractivity of `atanganaBaleanuCaputoDeriv` from kernel-weighted derivative integrability. -/
+theorem atanganaBaleanuCaputoDeriv_sub_of_integrableOn {B α a x : ℝ} {f g : ℝ → E}
+    (hf_diff : DifferentiableOn ℝ f (Ioo a x)) (hg_diff : DifferentiableOn ℝ g (Ioo a x))
+    (hf_int : IntegrableOn
+      (fun u ↦ Real.prabhakarKernel α 1 (-(α / (1 - α))) 1 (x - u) • deriv f u) (Ioo a x))
+    (hg_int : IntegrableOn
+      (fun u ↦ Real.prabhakarKernel α 1 (-(α / (1 - α))) 1 (x - u) • deriv g u) (Ioo a x)) :
+    atanganaBaleanuCaputoDeriv B α a (f - g) x =
+      atanganaBaleanuCaputoDeriv B α a f x - atanganaBaleanuCaputoDeriv B α a g x := by
+  rw [atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
+    atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral,
+    atanganaBaleanuCaputoDeriv_eq_prabhakarIntegral, ← smul_sub,
+    ← prabhakarIntegral_sub hf_int hg_int]
+  congr 1; exact prabhakarIntegral_congr fun u hu ↦
+    deriv_sub (hf_diff.differentiableAt (Ioo_mem_nhds hu.1 hu.2))
+      (hg_diff.differentiableAt (Ioo_mem_nhds hu.1 hu.2))
 
 /-- Additivity of `atanganaBaleanuCaputoDeriv` for $\alpha > 0$. -/
 theorem atanganaBaleanuCaputoDeriv_add {B α a x : ℝ} {f g : ℝ → E} (hα : 0 < α)
@@ -258,7 +339,7 @@ theorem continuousOn_atanganaBaleanuCaputoDeriv {B α a b : ℝ} {f : ℝ → E}
 
 /-- Left-sided Riemann–Liouville-type Atangana–Baleanu fractional derivative of order $\alpha$
 anchored at $a$ with normalization scalar $B$. -/
-noncomputable def atanganaBaleanuRLDeriv (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+@[expose] noncomputable def atanganaBaleanuRLDeriv (B α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
   (B / (1 - α)) • deriv (prabhakarIntegral α 1 (-(α / (1 - α))) 1 a f) x
 
 /-- Definitional unfolding of `MeasureTheory.atanganaBaleanuRLDeriv`. -/
@@ -430,8 +511,7 @@ private lemma integrableOn_sub_cpow_mul_cpow_sub_Ioo {p q : ℂ} {a x : ℝ}
       ((((u - a) / L : ℝ) : ℂ) ^ (q - 1) * (1 - (((u - a) / L : ℝ) : ℂ)) ^ (p - 1)))
       volume a x := by simpa [L] using (h0L.comp_sub_right a).const_mul ((L : ℂ) ^ (p + q - 2))
   refine ((intervalIntegrable_iff_integrableOn_Ioo_of_le hax.le).mp hsh).congr_fun
-    (fun u hu ↦ ?_) measurableSet_Ioo
-  have hua : 0 < u - a := sub_pos.mpr hu.1; have hxu : 0 < x - u := sub_pos.mpr hu.2
+    (fun u _ ↦ ?_) measurableSet_Ioo
   have hL_ne : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hL.ne'
   have h1 : (1 : ℂ) - (((u - a) / L : ℝ) : ℂ) = (((x - u) / L : ℝ) : ℂ) := by
     have h1r : 1 - (u - a) / L = (x - u) / L := by dsimp [L]; field_simp [hL.ne']; ring
@@ -440,12 +520,10 @@ private lemma integrableOn_sub_cpow_mul_cpow_sub_Ioo {p q : ℂ} {a x : ℝ}
     rw [← Complex.cpow_add _ _ hL_ne]; congr 1; ring
   have hpow_q : (L : ℂ) ^ (q - 1) * (((u - a) / L : ℝ) : ℂ) ^ (q - 1) =
       ((u - a : ℝ) : ℂ) ^ (q - 1) := by
-    rw [← Complex.mul_cpow_ofReal_nonneg hL.le (div_nonneg hua.le hL.le),
-      Complex.ofReal_div, mul_div_cancel₀ _ hL_ne]
+    rw [← Complex.ofReal_mul_cpow hL.le, Complex.ofReal_div, mul_div_cancel₀ _ hL_ne]
   have hpow_p : (L : ℂ) ^ (p - 1) * (((x - u) / L : ℝ) : ℂ) ^ (p - 1) =
       ((x - u : ℝ) : ℂ) ^ (p - 1) := by
-    rw [← Complex.mul_cpow_ofReal_nonneg hL.le (div_nonneg hxu.le hL.le),
-      Complex.ofReal_div, mul_div_cancel₀ _ hL_ne]
+    rw [← Complex.ofReal_mul_cpow hL.le, Complex.ofReal_div, mul_div_cancel₀ _ hL_ne]
   dsimp only; rw [h1, hpq]
   calc (L : ℂ) ^ (p - 1) * (L : ℂ) ^ (q - 1) *
         ((((u - a) / L : ℝ) : ℂ) ^ (q - 1) * (((x - u) / L : ℝ) : ℂ) ^ (p - 1))
@@ -482,7 +560,7 @@ private lemma cpow_mul_cpow_pow_of_pos {t ρ : ℝ} {ν : ℂ} (ht : 0 < t) (n :
   have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
   have h1 : ((t : ℂ) ^ (ρ : ℂ)) ^ n = (t : ℂ) ^ ((ρ : ℂ) * (n : ℂ)) := by
     rw [Complex.cpow_def_of_ne_zero ht_ne, Complex.cpow_def_of_ne_zero ht_ne,
-      ← Complex.exp_nat_mul]; congr 1; ring
+      ← Complex.exp_natCast_mul]; congr 1; ring
   rw [h1, ← Complex.cpow_add _ _ ht_ne]; congr 1; ring
 
 private lemma prabhakarIntegral_complex_prabhakarKernel_sub

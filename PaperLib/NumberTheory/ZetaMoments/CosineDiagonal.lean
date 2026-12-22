@@ -28,6 +28,11 @@ interval-splitting zeta-moment estimates:
   `cosPrimeSum_zero_left`, `cosPrimeSum_zero_right`, `continuous_cosPrimeSum`.
 - `AnalyticNumberTheory.cosCoeff`, `cosCoeff_def`, `sum_cosCoeff_mul_cosCoeff_shift_le`,
   `AnalyticNumberTheory.coupledCosCoeff`, `coupledCosCoeff_def`, `sum_coupledCosCoeff_sq_le`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

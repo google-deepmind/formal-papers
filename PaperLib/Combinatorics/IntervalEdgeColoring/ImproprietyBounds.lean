@@ -26,6 +26,12 @@ impropriety `SimpleGraph.intervalColoringImpropriety` (`μ_int(G)`) of finite si
 - Canonical open conjectures: `SimpleGraph.MultipartiteImproperIntervalConjecture`,
   `SimpleGraph.TwoTreeImproperIntervalConjecture`,
   `SimpleGraph.OuterplanarImproperIntervalConjecture` (with `_def` and `_iff` lemmas).
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

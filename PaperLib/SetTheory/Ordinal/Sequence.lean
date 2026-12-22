@@ -52,6 +52,8 @@ repetition, well-ordering common-prefix splitting, and concrete counterexamples 
 * W. Sierpiński, *Cardinal and Ordinal Numbers*, Państwowe Wydawnictwo Naukowe, Warsaw, 1958.
 * K. Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland, Amsterdam, 1980,
   `ISBN 978-0-444-85401-8`.
+* Stefan Hetzl, Jannik Vierling, *Quantifier-free induction for lists*, arXiv:2305.08682 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

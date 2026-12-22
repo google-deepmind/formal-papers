@@ -43,6 +43,11 @@ This module develops three foundational tools for braid and homotopy-braid group
   `TauCeti.BraidGroup.permHom_forgetStrand`, `TauCeti.BraidGroup.forgetStrand_mem_pureSubgroup`,
   `TauCeti.BraidGroup.forgetStrand_three_zero_two_braid`: strand-stabilizer subgroup, general
   strand deletion, free-group intertwining, permutation restriction, and non-vacuity witness.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,8 +74,8 @@ theorem isMulTorsionFree_pureSubgroup (n : ℕ) : IsMulTorsionFree (pureSubgroup
   induction n with
   | zero =>
     have : Subsingleton (pureSubgroup 0) :=
-      ⟨fun a b ↦ Subtype.ext ((eq_one_of_le_one (Nat.zero_le 1) a.1).trans
-        (eq_one_of_le_one (Nat.zero_le 1) b.1).symm)⟩
+      ⟨fun a b ↦ Subtype.ext ((eq_one_of_le_one (Nat.zero_le 1) a.val).trans
+        (eq_one_of_le_one (Nat.zero_le 1) b.val).symm)⟩
     infer_instance
   | succ m ih =>
     have := ih
@@ -307,9 +312,9 @@ private lemma rankIn_strandSucc {n : ℕ} (A : Finset (Fin n)) (i : Fin (n - 1))
   rw [rankIn, hfilter, Finset.card_insert_of_notMem hnot, rankIn]
 
 private lemma rankIn_strand_lt_sub_one {n p : ℕ} (A : StrandSubset n p) (i : Fin (n - 1))
-    (hi₁ : strand i ∈ A.1) (hi₂ : strandSucc i ∈ A.1) :
-    rankIn A.1 (strand i) < p - 1 := by
-  have h1 := rankIn_strandSucc A.1 i hi₁
+    (hi₁ : strand i ∈ A.val) (hi₂ : strandSucc i ∈ A.val) :
+    rankIn A.val (strand i) < p - 1 := by
+  have h1 := rankIn_strandSucc A.val i hi₁
   have h2 := rankIn_lt_card_of_mem hi₂
   omega
 
@@ -409,14 +414,14 @@ private lemma map_transposition_map {n : ℕ} (A : Finset (Fin n)) (i : Fin (n -
       rw [← Equiv.Perm.mul_apply, transposition_mul_self, Equiv.Perm.one_apply]⟩
 
 private def swapSubset {n p : ℕ} (i : Fin (n - 1)) : Equiv.Perm (StrandSubset n p) where
-  toFun A := ⟨A.1.map (transposition i).toEmbedding, by simp [A.2]⟩
-  invFun A := ⟨A.1.map (transposition i).toEmbedding, by simp [A.2]⟩
-  left_inv A := Subtype.ext (map_transposition_map A.1 i)
-  right_inv A := Subtype.ext (map_transposition_map A.1 i)
+  toFun A := ⟨A.val.map (transposition i).toEmbedding, by simp [A.property]⟩
+  invFun A := ⟨A.val.map (transposition i).toEmbedding, by simp [A.property]⟩
+  left_inv A := Subtype.ext (map_transposition_map A.val i)
+  right_inv A := Subtype.ext (map_transposition_map A.val i)
 
 @[simp]
 private lemma mem_swapSubset_iff {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset n p) (x : Fin n) :
-    x ∈ (swapSubset i A).1 ↔ transposition i x ∈ A.1 := by
+    x ∈ (swapSubset i A).val ↔ transposition i x ∈ A.val := by
   simp only [swapSubset, Equiv.coe_fn_mk, Finset.mem_map, Equiv.coe_toEmbedding]
   exact ⟨fun ⟨y, hyA, hyx⟩ ↦ by
     subst hyx; simpa only [← Equiv.Perm.mul_apply, transposition_mul_self, Equiv.Perm.one_apply]
@@ -425,7 +430,7 @@ private lemma mem_swapSubset_iff {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset
       rw [← Equiv.Perm.mul_apply, transposition_mul_self, Equiv.Perm.one_apply]⟩⟩
 
 private lemma swapSubset_eq_self {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset n p)
-    (h : strand i ∈ A.1 ↔ strandSucc i ∈ A.1) : swapSubset i A = A := by
+    (h : strand i ∈ A.val ↔ strandSucc i ∈ A.val) : swapSubset i A = A := by
   ext y
   rw [mem_swapSubset_iff]
   by_cases hy1 : y = strand i
@@ -435,18 +440,18 @@ private lemma swapSubset_eq_self {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset
     · rw [transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne hy1 hy2]
 
 private def cocycleGen {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset n p) : BraidGroup p :=
-  if h : strand i ∈ A.1 ∧ strandSucc i ∈ A.1 then
-    sigma ⟨rankIn A.1 (strand i), rankIn_strand_lt_sub_one A i h.1 h.2⟩
+  if h : strand i ∈ A.val ∧ strandSucc i ∈ A.val then
+    sigma ⟨rankIn A.val (strand i), rankIn_strand_lt_sub_one A i h.1 h.2⟩
   else
     1
 
 private lemma cocycleGen_eq_sigma {n p : ℕ} {i : Fin (n - 1)} {A : StrandSubset n p}
-    (h₁ : strand i ∈ A.1) (h₂ : strandSucc i ∈ A.1) :
-    cocycleGen i A = sigma ⟨rankIn A.1 (strand i), rankIn_strand_lt_sub_one A i h₁ h₂⟩ := by
+    (h₁ : strand i ∈ A.val) (h₂ : strandSucc i ∈ A.val) :
+    cocycleGen i A = sigma ⟨rankIn A.val (strand i), rankIn_strand_lt_sub_one A i h₁ h₂⟩ := by
   simp [cocycleGen, h₁, h₂]
 
 private lemma cocycleGen_eq_one {n p : ℕ} {i : Fin (n - 1)} {A : StrandSubset n p}
-    (h : ¬ (strand i ∈ A.1 ∧ strandSucc i ∈ A.1)) :
+    (h : ¬ (strand i ∈ A.val ∧ strandSucc i ∈ A.val)) :
     cocycleGen i A = 1 := by
   simp [cocycleGen, h]
 
@@ -460,13 +465,13 @@ private lemma cocycleGen_swapSubset_of_disjoint {n p : ℕ} {i j : Fin (n - 1)}
   have hi₂ : strand i ≠ strandSucc j := Fin.ne_of_val_ne (by simp; omega)
   have his₁ : strandSucc i ≠ strand j := Fin.ne_of_val_ne (by simp; omega)
   have his₂ : strandSucc i ≠ strandSucc j := Fin.ne_of_val_ne (by simp; omega)
-  have hmem₁ : strand i ∈ (swapSubset j A).1 ↔ strand i ∈ A.1 := by
+  have hmem₁ : strand i ∈ (swapSubset j A).val ↔ strand i ∈ A.val := by
     rw [mem_swapSubset_iff, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne hi₁ hi₂]
-  have hmem₂ : strandSucc i ∈ (swapSubset j A).1 ↔ strandSucc i ∈ A.1 := by
+  have hmem₂ : strandSucc i ∈ (swapSubset j A).val ↔ strandSucc i ∈ A.val := by
     rw [mem_swapSubset_iff, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne his₁ his₂]
   simp only [cocycleGen, hmem₁, hmem₂]
   split_ifs with hmem
-  · exact congrArg sigma (Fin.ext (rankIn_map_transposition_of_ne A.1 j hi₁ hi₂))
+  · exact congrArg sigma (Fin.ext (rankIn_map_transposition_of_ne A.val j hi₁ hi₂))
   · rfl
 
 private lemma strandCocycleGen_comm_of_add_two_le {n p : ℕ} {i j : Fin (n - 1)}
@@ -482,18 +487,18 @@ private lemma strandCocycleGen_comm_of_add_two_le {n p : ℕ} {i j : Fin (n - 1)
     simp only [cocycleGen]
     split_ifs with h₁ h₂ h₂
     · refine sigma_mul_sigma_comm (Or.inl ?_)
-      have h1 := rankIn_strandSucc A.1 i h₁.1
+      have h1 := rankIn_strandSucc A.val i h₁.1
       have h2 := rankIn_mono h₁.2 (show strandSucc i < strand j by
         rw [Fin.lt_def, val_strandSucc, val_strand]; omega)
       simp only; omega
     · rw [mul_one, one_mul]
     · rw [one_mul, mul_one]
     · rfl
-  · change x ∈ (swapSubset i (swapSubset j B)).1 ↔ x ∈ (swapSubset j (swapSubset i B)).1
+  · change x ∈ (swapSubset i (swapSubset j B)).val ↔ x ∈ (swapSubset j (swapSubset i B)).val
     simp only [mem_swapSubset_iff]
     have h1 := DFunLike.congr_fun (transposition_mul_transposition_comm hdisj) x
     simp only [Equiv.Perm.mul_apply] at h1
-    exact iff_of_eq (congrArg (· ∈ B.1) h1.symm)
+    exact iff_of_eq (congrArg (· ∈ B.val) h1.symm)
 
 private lemma strandCocycleGen_comm {n p : ℕ} {i j : Fin (n - 1)}
     (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) :
@@ -513,15 +518,15 @@ private lemma strandCocycleGen_braid_of_succ {n p : ℕ} {i j : Fin (n - 1)}
     (strandSucc_ne_strandSucc (Fin.ne_of_val_ne (by omega))).symm
   have hab : strand i ≠ strand j := hs ▸ strand_ne_strandSucc i
   have hsw_i (B : StrandSubset n p) :
-      (strand i ∈ (swapSubset i B).1 ↔ strandSucc i ∈ B.1) ∧
-      (strandSucc i ∈ (swapSubset i B).1 ↔ strand i ∈ B.1) ∧
-      (strandSucc j ∈ (swapSubset i B).1 ↔ strandSucc j ∈ B.1) := by
+      (strand i ∈ (swapSubset i B).val ↔ strandSucc i ∈ B.val) ∧
+      (strandSucc i ∈ (swapSubset i B).val ↔ strand i ∈ B.val) ∧
+      (strandSucc j ∈ (swapSubset i B).val ↔ strandSucc j ∈ B.val) := by
     simp only [mem_swapSubset_iff, transposition_eq_swap, Equiv.swap_apply_left,
       Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hca hcb, and_self]
   have hsw_j (B : StrandSubset n p) :
-      (strand i ∈ (swapSubset j B).1 ↔ strand i ∈ B.1) ∧
-      (strandSucc i ∈ (swapSubset j B).1 ↔ strandSucc j ∈ B.1) ∧
-      (strandSucc j ∈ (swapSubset j B).1 ↔ strandSucc i ∈ B.1) := by
+      (strand i ∈ (swapSubset j B).val ↔ strand i ∈ B.val) ∧
+      (strandSucc i ∈ (swapSubset j B).val ↔ strandSucc j ∈ B.val) ∧
+      (strandSucc j ∈ (swapSubset j B).val ↔ strandSucc i ∈ B.val) := by
     simp only [mem_swapSubset_iff, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne hab hac,
       ← hs, Equiv.swap_apply_left, Equiv.swap_apply_right, and_self]
   refine StrandCocycle.ext (funext fun A ↦ ?_)
@@ -530,18 +535,18 @@ private lemma strandCocycleGen_braid_of_succ {n p : ℕ} {i j : Fin (n - 1)}
         cocycleGen i A =
       cocycleGen j (swapSubset i (swapSubset j A)) * cocycleGen i (swapSubset j A) *
         cocycleGen j A
-    by_cases ha : strand i ∈ A.1 <;> by_cases hb : strandSucc i ∈ A.1 <;>
-      by_cases hc : strandSucc j ∈ A.1
+    by_cases ha : strand i ∈ A.val <;> by_cases hb : strandSucc i ∈ A.val <;>
+      by_cases hc : strandSucc j ∈ A.val
     · have hAi := swapSubset_eq_self i A (iff_of_true ha hb)
       have hAj := swapSubset_eq_self j A (iff_of_true (hs ▸ hb) hc)
       rw [hAi, hAj, hAi, cocycleGen_eq_sigma ha hb, cocycleGen_eq_sigma (hs ▸ hb) hc]
       exact sigma_braid (Or.inl (by
-        change rankIn A.1 (strand i) + 1 = rankIn A.1 (strand j)
-        rw [hs, rankIn_strandSucc A.1 i ha]))
-    · have hb1' : strandSucc i ∉ (swapSubset j A).1 := (hsw_j A).2.1.not.mpr hc
-      have hb2' : strandSucc i ∈ (swapSubset i (swapSubset j A)).1 :=
+        change rankIn A.val (strand i) + 1 = rankIn A.val (strand j)
+        rw [hs, rankIn_strandSucc A.val i ha]))
+    · have hb1' : strandSucc i ∉ (swapSubset j A).val := (hsw_j A).2.1.not.mpr hc
+      have hb2' : strandSucc i ∈ (swapSubset i (swapSubset j A)).val :=
         (hsw_i _).2.1.mpr ((hsw_j A).1.mpr ha)
-      have hc2' : strandSucc j ∈ (swapSubset i (swapSubset j A)).1 :=
+      have hc2' : strandSucc j ∈ (swapSubset i (swapSubset j A)).val :=
         (hsw_i _).2.2.mpr ((hsw_j A).2.2.mpr hb)
       rw [cocycleGen_eq_sigma ha hb, cocycleGen_eq_one (fun h ↦ ((hsw_i A).2.2.mp h.2 |> hc)),
         cocycleGen_eq_one (fun h ↦ ((hsw_i A).2.2.mp ((hsw_j _).2.1.mp h.2) |> hc)),
@@ -549,12 +554,12 @@ private lemma strandCocycleGen_braid_of_succ {n p : ℕ} {i j : Fin (n - 1)}
         cocycleGen_eq_sigma (hs ▸ hb2') hc2', one_mul, one_mul, mul_one, mul_one]
       congr 1; simp only [Fin.ext_iff, hs]
       rw [swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_strandSucc _ i hb1',
-        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_of_ne A.1 j hab hac]
-    · have hb1 : strandSucc i ∈ (swapSubset i A).1 := (hsw_i A).2.1.mpr ha
-      have hc1 : strandSucc j ∈ (swapSubset i A).1 := (hsw_i A).2.2.mpr hc
-      have ha1' : strand i ∈ (swapSubset j A).1 := (hsw_j A).1.mpr ha
-      have hb1' : strandSucc i ∈ (swapSubset j A).1 := (hsw_j A).2.1.mpr hc
-      have ha2 : strand i ∉ (swapSubset j (swapSubset i A)).1 := by
+        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_of_ne A.val j hab hac]
+    · have hb1 : strandSucc i ∈ (swapSubset i A).val := (hsw_i A).2.1.mpr ha
+      have hc1 : strandSucc j ∈ (swapSubset i A).val := (hsw_i A).2.2.mpr hc
+      have ha1' : strand i ∈ (swapSubset j A).val := (hsw_j A).1.mpr ha
+      have hb1' : strandSucc i ∈ (swapSubset j A).val := (hsw_j A).2.1.mpr hc
+      have ha2 : strand i ∉ (swapSubset j (swapSubset i A)).val := by
         rw [(hsw_j _).1, (hsw_i A).1]; exact hb
       rw [cocycleGen_eq_one (fun h ↦ hb h.2), cocycleGen_eq_sigma (hs ▸ hb1) hc1,
         cocycleGen_eq_one (fun h ↦ ha2 h.1), cocycleGen_eq_one (fun h ↦ hb (hs ▸ h.1)),
@@ -562,12 +567,12 @@ private lemma strandCocycleGen_braid_of_succ {n p : ℕ} {i j : Fin (n - 1)}
         cocycleGen_eq_one (fun h ↦ ((hsw_j A).2.2.mp ((hsw_i _).2.2.mp h.2) |> hb)),
         one_mul, mul_one, one_mul, mul_one]
       congr 1; simp only [Fin.ext_iff, hs]
-      rw [swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_strandSucc A.1 i hb,
-        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_of_ne A.1 j hab hac]
+      rw [swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_strandSucc A.val i hb,
+        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_of_ne A.val j hab hac]
     · simp only [cocycleGen, hs, hsw_i, hsw_j, ha, hb, hc, and_false, ↓reduceDIte, mul_one]
-    · have ha2 : strand i ∈ (swapSubset j (swapSubset i A)).1 :=
+    · have ha2 : strand i ∈ (swapSubset j (swapSubset i A)).val :=
         (hsw_j _).1.mpr ((hsw_i A).1.mpr hb)
-      have hb2 : strandSucc i ∈ (swapSubset j (swapSubset i A)).1 :=
+      have hb2 : strandSucc i ∈ (swapSubset j (swapSubset i A)).val :=
         (hsw_j _).2.1.mpr ((hsw_i A).2.2.mpr hc)
       rw [cocycleGen_eq_one (fun h ↦ ha h.1),
         cocycleGen_eq_one (fun h ↦ ((hsw_i A).2.1.mp (hs ▸ h.1) |> ha)),
@@ -577,18 +582,18 @@ private lemma strandCocycleGen_braid_of_succ {n p : ℕ} {i j : Fin (n - 1)}
         mul_one, mul_one, one_mul, one_mul]
       congr 1; simp only [Fin.ext_iff, hs]
       rw [swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_of_ne _ j hab hac,
-        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_strand A.1 i ha]
+        swapSubset, Equiv.coe_fn_mk, rankIn_map_transposition_strand A.val i ha]
     · simp only [cocycleGen, hs, hsw_i, hsw_j, ha, hb, hc, and_false, false_and, ↓reduceDIte,
         mul_one]
     · simp only [cocycleGen, hs, hsw_i, hsw_j, ha, hb, hc, and_false, false_and, ↓reduceDIte,
         mul_one]
     · simp only [cocycleGen, hs, hsw_i, hsw_j, ha, hb, hc, and_false, ↓reduceDIte, mul_one]
-  · change x ∈ (swapSubset i (swapSubset j (swapSubset i B))).1 ↔
-      x ∈ (swapSubset j (swapSubset i (swapSubset j B))).1
+  · change x ∈ (swapSubset i (swapSubset j (swapSubset i B))).val ↔
+      x ∈ (swapSubset j (swapSubset i (swapSubset j B))).val
     simp only [mem_swapSubset_iff]
     have h1 := DFunLike.congr_fun (transposition_braid (Or.inl hij)) x
     simp only [Equiv.Perm.mul_apply] at h1
-    exact iff_of_eq (congrArg (· ∈ B.1) h1)
+    exact iff_of_eq (congrArg (· ∈ B.val) h1)
 
 private lemma strandCocycleGen_braid {n p : ℕ} {i j : Fin (n - 1)}
     (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) :
@@ -602,16 +607,16 @@ private def strandCocycleHom (n p : ℕ) : BraidGroup n →* StrandCocycle n p :
   lift strandCocycleGen (fun h ↦ strandCocycleGen_comm h) (fun h ↦ strandCocycleGen_braid h)
 
 private lemma strandCocycleHom_perm_val {n p : ℕ} (b : BraidGroup n) (A : StrandSubset n p) :
-    ((strandCocycleHom n p b).perm A).1 = A.1.map (permHom n b).toEmbedding := by
+    ((strandCocycleHom n p b).perm A).val = A.val.map (permHom n b).toEmbedding := by
   induction b using sigma_induction_on generalizing A with
   | sigma i => rw [strandCocycleHom, lift_sigma, permHom_sigma]; rfl
   | one =>
     simp only [map_one]
-    change A.1 = A.1.map (1 : Equiv.Perm (Fin n)).toEmbedding
+    change A.val = A.val.map (1 : Equiv.Perm (Fin n)).toEmbedding
     ext k; simp only [Finset.mem_map, Equiv.coe_toEmbedding, Equiv.Perm.one_apply, exists_eq_right]
   | mul x y ihx ihy =>
     rw [map_mul, map_mul]
-    change ((strandCocycleHom n p x).perm ((strandCocycleHom n p y).perm A)).1 = _
+    change ((strandCocycleHom n p x).perm ((strandCocycleHom n p y).perm A)).val = _
     rw [ihx, ihy, Finset.map_map]; rfl
   | inv x ihx =>
     have h := ihx ((strandCocycleHom n p x⁻¹).perm A)
@@ -631,32 +636,33 @@ private lemma strandCocycleHom_perm_val {n p : ℕ} (b : BraidGroup n) (A : Stra
       exact ⟨permHom n x k, hk', by
         rw [map_inv, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]⟩
     · rintro ⟨y, hy, rfl⟩
-      have hy' : permHom n x (permHom n x⁻¹ y) ∈ A.1 := by
+      have hy' : permHom n x (permHom n x⁻¹ y) ∈ A.val := by
         rw [map_inv, ← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]; exact hy
       rw [h] at hy'
       rcases Finset.mem_map.mp hy' with ⟨z, hz, hzx⟩
       exact (permHom n x).injective hzx ▸ hz
 
 private lemma strandCocycleHom_perm_stab {n : ℕ} {S : Finset (Fin n)} (b : strandStab S) :
-    (strandCocycleHom n S.card b.1).perm ⟨S, rfl⟩ = ⟨S, rfl⟩ :=
-  Subtype.ext (by rw [strandCocycleHom_perm_val, mem_strandStab_iff_map.mp b.2])
+    (strandCocycleHom n S.card b.val).perm ⟨S, rfl⟩ = ⟨S, rfl⟩ :=
+  Subtype.ext (by rw [strandCocycleHom_perm_val, mem_strandStab_iff_map.mp b.property])
 
 /-- The general strand-deletion homomorphism `forgetStrand S : strandStab S →* BraidGroup S.card`
 forgetting all strands outside `S : Finset (Fin n)`. -/
 def forgetStrand {n : ℕ} (S : Finset (Fin n)) : strandStab S →* BraidGroup S.card where
-  toFun b := (strandCocycleHom n S.card b.1).cocycle ⟨S, rfl⟩
+  toFun b := (strandCocycleHom n S.card b.val).cocycle ⟨S, rfl⟩
   map_one' := by
     change (strandCocycleHom n S.card 1).cocycle ⟨S, rfl⟩ = 1
     rw [map_one]; rfl
   map_mul' a b := by
-    change (strandCocycleHom n S.card (a.1 * b.1)).cocycle ⟨S, rfl⟩ = _
+    change (strandCocycleHom n S.card (a.val * b.val)).cocycle ⟨S, rfl⟩ = _
     rw [map_mul]
-    change (strandCocycleHom n S.card a.1).cocycle ((strandCocycleHom n S.card b.1).perm ⟨S, rfl⟩) *
-        (strandCocycleHom n S.card b.1).cocycle ⟨S, rfl⟩ = _
+    change (strandCocycleHom n S.card a.val).cocycle
+        ((strandCocycleHom n S.card b.val).perm ⟨S, rfl⟩) *
+        (strandCocycleHom n S.card b.val).cocycle ⟨S, rfl⟩ = _
     rw [strandCocycleHom_perm_stab b]
 
 private lemma forgetStrand_def {n : ℕ} (S : Finset (Fin n)) (b : strandStab S) :
-    forgetStrand S b = (strandCocycleHom n S.card b.1).cocycle ⟨S, rfl⟩ :=
+    forgetStrand S b = (strandCocycleHom n S.card b.val).cocycle ⟨S, rfl⟩ :=
   (rfl)
 
 end StrandDeletion
@@ -715,15 +721,16 @@ private lemma rankIn_eq_val_orderIsoOfFin_symm {n p : ℕ} {A : Finset (Fin n)}
 private def projSubset {n p : ℕ} (A : StrandSubset n p) :
     FreeGroup (Fin n) →* FreeGroup (Fin p) :=
   FreeGroup.lift fun k ↦
-    if hk : k ∈ A.1 then FreeGroup.of ((A.1.orderIsoOfFin A.2).symm ⟨k, hk⟩) else 1
+    if hk : k ∈ A.val then FreeGroup.of ((A.val.orderIsoOfFin A.property).symm ⟨k, hk⟩) else 1
 
 @[simp]
-private lemma projSubset_of_mem {n p : ℕ} (A : StrandSubset n p) {k : Fin n} (hk : k ∈ A.1) :
-    projSubset A (FreeGroup.of k) = FreeGroup.of ((A.1.orderIsoOfFin A.2).symm ⟨k, hk⟩) := by
+private lemma projSubset_of_mem {n p : ℕ} (A : StrandSubset n p) {k : Fin n} (hk : k ∈ A.val) :
+    projSubset A (FreeGroup.of k) =
+        FreeGroup.of ((A.val.orderIsoOfFin A.property).symm ⟨k, hk⟩) := by
   simp [projSubset, hk]
 
 @[simp]
-private lemma projSubset_of_notMem {n p : ℕ} (A : StrandSubset n p) {k : Fin n} (hk : k ∉ A.1) :
+private lemma projSubset_of_notMem {n p : ℕ} (A : StrandSubset n p) {k : Fin n} (hk : k ∉ A.val) :
     projSubset A (FreeGroup.of k) = 1 := by
   simp [projSubset, hk]
 
@@ -734,28 +741,29 @@ private lemma projSubset_eq_projFree {n : ℕ} (S : Finset (Fin n)) :
 private lemma projSubset_swapSubset_of_ne {n p : ℕ} (i : Fin (n - 1)) (A : StrandSubset n p)
     {k : Fin n} (hk₁ : k ≠ strand i) (hk₂ : k ≠ strandSucc i) :
     projSubset (swapSubset i A) (FreeGroup.of k) = projSubset A (FreeGroup.of k) := by
-  have hk_iff : k ∈ (swapSubset i A).1 ↔ k ∈ A.1 := by
+  have hk_iff : k ∈ (swapSubset i A).val ↔ k ∈ A.val := by
     rw [mem_swapSubset_iff, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne hk₁ hk₂]
-  by_cases hkA : k ∈ A.1
+  by_cases hkA : k ∈ A.val
   · have hkB := hk_iff.mpr hkA
     rw [projSubset_of_mem _ hkB, projSubset_of_mem A hkA]
     congr 1; apply Fin.ext
-    rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).2 hkB,
-      ← rankIn_eq_val_orderIsoOfFin_symm A.2 hkA]
-    exact rankIn_map_transposition_of_ne A.1 i hk₁ hk₂
+    rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).property hkB,
+      ← rankIn_eq_val_orderIsoOfFin_symm A.property hkA]
+    exact rankIn_map_transposition_of_ne A.val i hk₁ hk₂
   · rw [projSubset_of_notMem _ (mt hk_iff.mp hkA), projSubset_of_notMem A hkA]
 
 private lemma projSubset_graffArtinRep_sigma {n p : ℕ} (i : Fin (n - 1))
     (A : StrandSubset n p) (k : Fin n) :
     projSubset (swapSubset i A) (graffArtinRep n (sigma i) (FreeGroup.of k)) =
       graffArtinRep p (cocycleGen i A) (projSubset A (FreeGroup.of k)) := by
-  by_cases ha : strand i ∈ A.1 <;> by_cases hb : strandSucc i ∈ A.1
-  · set r : Fin (p - 1) := ⟨rankIn A.1 (strand i), rankIn_strand_lt_sub_one A i ha hb⟩
-    have hr1 : (A.1.orderIsoOfFin A.2).symm ⟨strand i, ha⟩ = strand r :=
-      Fin.ext (by rw [← rankIn_eq_val_orderIsoOfFin_symm A.2 ha, val_strand])
-    have hr2 : (A.1.orderIsoOfFin A.2).symm ⟨strandSucc i, hb⟩ = strandSucc r :=
+  by_cases ha : strand i ∈ A.val <;> by_cases hb : strandSucc i ∈ A.val
+  · set r : Fin (p - 1) := ⟨rankIn A.val (strand i), rankIn_strand_lt_sub_one A i ha hb⟩
+    have hr1 : (A.val.orderIsoOfFin A.property).symm ⟨strand i, ha⟩ = strand r :=
+      Fin.ext (by rw [← rankIn_eq_val_orderIsoOfFin_symm A.property ha, val_strand])
+    have hr2 : (A.val.orderIsoOfFin A.property).symm ⟨strandSucc i, hb⟩ = strandSucc r :=
       Fin.ext (by
-        rw [← rankIn_eq_val_orderIsoOfFin_symm A.2 hb, rankIn_strandSucc A.1 i ha, val_strandSucc])
+        rw [← rankIn_eq_val_orderIsoOfFin_symm A.property hb, rankIn_strandSucc A.val i ha,
+            val_strandSucc])
     rw [swapSubset_eq_self i A (iff_of_true ha hb), cocycleGen_eq_sigma ha hb]
     by_cases hk1 : k = strand i
     · subst hk1
@@ -766,35 +774,37 @@ private lemma projSubset_graffArtinRep_sigma {n p : ℕ} (i : Fin (n - 1))
         rw [graffArtinRep_sigma_strandSucc, map_mul, map_mul, map_inv, projSubset_of_mem A ha,
           projSubset_of_mem A hb, hr1, hr2, graffArtinRep_sigma_strandSucc]
       · rw [graffArtinRep_sigma_of_ne i hk1 hk2]
-        by_cases hkA : k ∈ A.1
+        by_cases hkA : k ∈ A.val
         · rw [projSubset_of_mem A hkA]
-          have hne1 : (A.1.orderIsoOfFin A.2).symm ⟨k, hkA⟩ ≠ strand r := fun h ↦
-            hk1 (congrArg Subtype.val ((A.1.orderIsoOfFin A.2).symm.injective (h.trans hr1.symm)))
-          have hne2 : (A.1.orderIsoOfFin A.2).symm ⟨k, hkA⟩ ≠ strandSucc r := fun h ↦
-            hk2 (congrArg Subtype.val ((A.1.orderIsoOfFin A.2).symm.injective (h.trans hr2.symm)))
+          have hne1 : (A.val.orderIsoOfFin A.property).symm ⟨k, hkA⟩ ≠ strand r := fun h ↦
+            hk1 (congrArg Subtype.val ((A.val.orderIsoOfFin A.property).symm.injective
+                (h.trans hr1.symm)))
+          have hne2 : (A.val.orderIsoOfFin A.property).symm ⟨k, hkA⟩ ≠ strandSucc r := fun h ↦
+            hk2 (congrArg Subtype.val ((A.val.orderIsoOfFin A.property).symm.injective
+                (h.trans hr2.symm)))
           rw [graffArtinRep_sigma_of_ne r hne1 hne2]
         · rw [projSubset_of_notMem A hkA, map_one]
-  · have ha' : strand i ∉ (swapSubset i A).1 := by
+  · have ha' : strand i ∉ (swapSubset i A).val := by
       rwa [mem_swapSubset_iff, transposition_apply_strand]
-    have hb' : strandSucc i ∈ (swapSubset i A).1 := by
+    have hb' : strandSucc i ∈ (swapSubset i A).val := by
       rwa [mem_swapSubset_iff, transposition_apply_strandSucc]
     rw [cocycleGen_eq_one (fun h ↦ hb h.2), map_one, MulAut.one_apply]
     by_cases hk1 : k = strand i
     · subst hk1
       rw [graffArtinRep_sigma_strand, projSubset_of_mem _ hb', projSubset_of_mem A ha]
       congr 1; apply Fin.ext
-      rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).2 hb',
-        ← rankIn_eq_val_orderIsoOfFin_symm A.2 ha]
-      exact rankIn_map_transposition_strandSucc A.1 i hb
+      rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).property hb',
+        ← rankIn_eq_val_orderIsoOfFin_symm A.property ha]
+      exact rankIn_map_transposition_strandSucc A.val i hb
     · by_cases hk2 : k = strandSucc i
       · subst hk2
         rw [graffArtinRep_sigma_strandSucc, map_mul, map_mul, map_inv,
           projSubset_of_notMem _ ha', projSubset_of_mem _ hb', projSubset_of_notMem A hb]
         group
       · rw [graffArtinRep_sigma_of_ne i hk1 hk2, projSubset_swapSubset_of_ne i A hk1 hk2]
-  · have ha' : strand i ∈ (swapSubset i A).1 := by
+  · have ha' : strand i ∈ (swapSubset i A).val := by
       rwa [mem_swapSubset_iff, transposition_apply_strand]
-    have hb' : strandSucc i ∉ (swapSubset i A).1 := by
+    have hb' : strandSucc i ∉ (swapSubset i A).val := by
       rwa [mem_swapSubset_iff, transposition_apply_strandSucc]
     rw [cocycleGen_eq_one (fun h ↦ ha h.1), map_one, MulAut.one_apply]
     by_cases hk1 : k = strand i
@@ -806,9 +816,9 @@ private lemma projSubset_graffArtinRep_sigma {n p : ℕ} (i : Fin (n - 1))
           projSubset_of_notMem _ hb', projSubset_of_mem _ ha', projSubset_of_mem A hb,
           inv_one, one_mul, mul_one]
         congr 1; apply Fin.ext
-        rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).2 ha',
-          ← rankIn_eq_val_orderIsoOfFin_symm A.2 hb]
-        exact rankIn_map_transposition_strand A.1 i ha
+        rw [← rankIn_eq_val_orderIsoOfFin_symm (swapSubset i A).property ha',
+          ← rankIn_eq_val_orderIsoOfFin_symm A.property hb]
+        exact rankIn_map_transposition_strand A.val i ha
       · rw [graffArtinRep_sigma_of_ne i hk1 hk2, projSubset_swapSubset_of_ne i A hk1 hk2]
   · rw [swapSubset_eq_self i A (iff_of_false ha hb), cocycleGen_eq_one (fun h ↦ ha h.1),
       map_one, MulAut.one_apply]
@@ -870,9 +880,9 @@ private lemma projSubset_graffArtinRep_cocycle {n p : ℕ} (b : BraidGroup n)
 free-group projection `projFree S`. -/
 theorem projFree_graffArtinRep_forgetStrand {n : ℕ} (S : Finset (Fin n))
     (b : strandStab S) (x : FreeGroup (Fin n)) :
-    projFree S (graffArtinRep n b.1 x) =
+    projFree S (graffArtinRep n b.val x) =
       graffArtinRep S.card (forgetStrand S b) (projFree S x) := by
-  have h := projSubset_graffArtinRep_cocycle b.1 ⟨S, rfl⟩ x
+  have h := projSubset_graffArtinRep_cocycle b.val ⟨S, rfl⟩ x
   rw [strandCocycleHom_perm_stab b, projSubset_eq_projFree, ← forgetStrand_def S b] at h
   exact h
 
@@ -884,11 +894,11 @@ equals the underlying permutation of `forgetStrand S b`. -/
 theorem permHom_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : strandStab S)
     (k : Fin S.card) :
     S.orderEmbOfFin rfl (permHom S.card (forgetStrand S b) k) =
-      permHom n b.1 (S.orderEmbOfFin rfl k) := by
+      permHom n b.val (S.orderEmbOfFin rfl k) := by
   let k₀ : Fin n := S.orderEmbOfFin rfl k
   have hk₀ : k₀ ∈ S := Finset.orderEmbOfFin_mem S rfl k
-  have hpk₀ : permHom n b.1 k₀ ∈ S := (mem_strandStab_iff.mp b.2 k₀).mp hk₀
-  obtain ⟨w, hw⟩ := exists_conj_graffArtinRep_of b.1 k₀
+  have hpk₀ : permHom n b.val k₀ ∈ S := (mem_strandStab_iff.mp b.property k₀).mp hk₀
+  obtain ⟨w, hw⟩ := exists_conj_graffArtinRep_of b.val k₀
   obtain ⟨w', hw'⟩ := exists_conj_graffArtinRep_of (forgetStrand S b) k
   have hproj := congrArg (projFree S) hw
   rw [projFree_graffArtinRep_forgetStrand S b (FreeGroup.of k₀)] at hproj
@@ -898,7 +908,7 @@ theorem permHom_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : strandStab S)
     rw [(S.orderIsoOfFin rfl).apply_symm_apply]
     exact Subtype.ext (Finset.coe_orderIsoOfFin_apply S rfl k)
   rw [hpk, hw', map_mul, map_mul, map_inv, projFree_of_mem S hpk₀] at hproj
-  set q : Fin S.card := (S.orderIsoOfFin rfl).symm ⟨permHom n b.1 k₀, hpk₀⟩
+  set q : Fin S.card := (S.orderIsoOfFin rfl).symm ⟨permHom n b.val k₀, hpk₀⟩
   have hexp := congrArg (coordExpHom q) hproj
   simp only [coordExpHom, map_mul, map_inv, FreeGroup.lift_apply_of, ↓reduceIte] at hexp
   have hcomm : ∀ x y : Multiplicative ℤ, x * y * x⁻¹ = y := fun x y ↦ by
@@ -910,9 +920,9 @@ theorem permHom_forgetStrand {n : ℕ} (S : Finset (Fin n)) (b : strandStab S)
     have h0 := congrArg Multiplicative.toAdd hexp
     simp at h0
   rw [hq]
-  change S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨permHom n b.1 k₀, hpk₀⟩) = _
+  change S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨permHom n b.val k₀, hpk₀⟩) = _
   rw [← Finset.coe_orderIsoOfFin_apply]
-  exact congrArg Subtype.val ((S.orderIsoOfFin rfl).apply_symm_apply ⟨permHom n b.1 k₀, hpk₀⟩)
+  exact congrArg Subtype.val ((S.orderIsoOfFin rfl).apply_symm_apply ⟨permHom n b.val k₀, hpk₀⟩)
 
 /-- Deleting strands preserves purity: `forgetStrand S` maps `pureSubgroup n` into
 `pureSubgroup S.card`. -/

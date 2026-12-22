@@ -47,6 +47,11 @@ unconditional $\mathrm{NP}$-membership, and the polynomial-time many-one reducti
   membership via finite-alphabet polynomial-time verification.
 - `Computability.polyTimeManyOneReducible_restrictedThreePartition_fourRestricted`:
   polynomial-time reduction `xs ↦ xs.map (4 * ·)`.
+
+## References
+
+* Thomas Garrison, Marijn J. H. Heule, Bernardo Subercaseaux, *PackIt! Gamified Rectangle
+  Packing*, arXiv:2403.12195 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,17 +217,17 @@ theorem isPartitionable_iff_exists_assign {xs : List ℕ} (hwf : IsWellFormed xs
       ∃ p : Fin xs.length → Fin (xs.length / 3),
         ∀ j : Fin (xs.length / 3),
           ((Finset.univ : Finset (Fin xs.length)).filter fun i ↦ p i = j).card = 3 ∧
-          (∑ i ∈ (Finset.univ : Finset (Fin xs.length)).filter (fun i ↦ p i = j), xs[i.1]) =
+          (∑ i ∈ (Finset.univ : Finset (Fin xs.length)).filter (fun i ↦ p i = j), xs[i.val]) =
             targetSum xs := by
   have hnodup := hwf.2.2.1
   constructor
   · rintro ⟨S, hdisj, hcard_sum, hcov⟩
-    have hex : ∀ i : Fin xs.length, ∃ j : Fin (xs.length / 3), xs[i.1] ∈ S j :=
-      fun i ↦ (hcov xs[i.1]).mp (List.getElem_mem i.2)
+    have hex : ∀ i : Fin xs.length, ∃ j : Fin (xs.length / 3), xs[i.val] ∈ S j :=
+      fun i ↦ (hcov xs[i.val]).mp (List.getElem_mem i.isLt)
     choose p hp using hex
     refine ⟨p, fun j ↦ ?_⟩
     have himg : ((Finset.univ : Finset (Fin xs.length)).filter fun i ↦ p i = j).image
-        (fun i : Fin xs.length ↦ xs[i.1]) = S j := by
+        (fun i : Fin xs.length ↦ xs[i.val]) = S j := by
       ext a
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
@@ -233,20 +238,20 @@ theorem isPartitionable_iff_exists_assign {xs : List ℕ} (hwf : IsWellFormed xs
         refine ⟨⟨i, hi⟩, ?_, rfl⟩
         by_contra hne
         exact (Finset.disjoint_left.mp (hdisj hne) (hp ⟨i, hi⟩) ha)
-    have hinj : Set.InjOn (fun i : Fin xs.length ↦ xs[i.1])
+    have hinj : Set.InjOn (fun i : Fin xs.length ↦ xs[i.val])
         (((Finset.univ : Finset (Fin xs.length)).filter fun i ↦ p i = j) : Set (Fin xs.length)) :=
       fun i₁ _ i₂ _ h ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp h)
     refine ⟨?_, ?_⟩
     · rw [← Finset.card_image_of_injOn hinj, himg]; exact (hcard_sum j).1
     · have hsum : ∑ i ∈ (Finset.univ : Finset (Fin xs.length)).filter (fun i ↦ p i = j),
-          (fun i : Fin xs.length ↦ xs[i.1]) i = (S j).sum id := by
+          (fun i : Fin xs.length ↦ xs[i.val]) i = (S j).sum id := by
         rw [← himg, Finset.sum_image (fun i₁ hi₁ i₂ hi₂ h ↦ hinj hi₁ hi₂ h)]
         rfl
       rw [hsum, (hcard_sum j).2]
   · rintro ⟨p, hp⟩
     let S (j : Fin (xs.length / 3)) : Finset ℕ :=
       ((Finset.univ : Finset (Fin xs.length)).filter fun i ↦ p i = j).image
-        (fun i : Fin xs.length ↦ xs[i.1])
+        (fun i : Fin xs.length ↦ xs[i.val])
     refine ⟨S, fun j₁ j₂ hne ↦ Finset.disjoint_left.mpr fun a ha₁ ha₂ ↦ ?_, fun j ↦ ?_,
       fun a ↦ ?_⟩
     · simp only [S, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at ha₁ ha₂
@@ -255,7 +260,7 @@ theorem isPartitionable_iff_exists_assign {xs : List ℕ} (hwf : IsWellFormed xs
       have heq : i₁ = i₂ := Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp hget.symm)
       subst heq
       exact hne hi₂
-    · have hinj : Set.InjOn (fun i : Fin xs.length ↦ xs[i.1])
+    · have hinj : Set.InjOn (fun i : Fin xs.length ↦ xs[i.val])
           (((Finset.univ : Finset (Fin xs.length)).filter fun i ↦ p i = j) :
             Set (Fin xs.length)) :=
         fun i₁ _ i₂ _ h ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp h)
@@ -269,7 +274,7 @@ theorem isPartitionable_iff_exists_assign {xs : List ℕ} (hwf : IsWellFormed xs
         obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
         exact ⟨p ⟨i, hi⟩, ⟨i, hi⟩, rfl, rfl⟩
       · rintro ⟨j, i, _, rfl⟩
-        exact List.getElem_mem i.2
+        exact List.getElem_mem i.isLt
 
 private lemma sum_map_four_mul (xs : List ℕ) : (xs.map (4 * ·)).sum = 4 * xs.sum := by
   induction xs with
@@ -476,7 +481,7 @@ def noWitnessFourRestricted : List ℕ := [64, 68, 72, 76, 84, 116]
 theorem yesWitnessRestricted_mem : yesWitnessRestricted ∈ restrictedThreePartitionLanguage := by
   let j0 : Fin (yesWitnessRestricted.length / 3) := ⟨0, by decide⟩
   let j1 : Fin (yesWitnessRestricted.length / 3) := ⟨1, by decide⟩
-  refine ⟨by decide, fun j ↦ if j.1 = 0 then ({16, 20, 24} : Finset ℕ) else {17, 21, 22},
+  refine ⟨by decide, fun j ↦ if j.val = 0 then ({16, 20, 24} : Finset ℕ) else {17, 21, 22},
     fun j₁ j₂ hne ↦ by fin_cases j₁ <;> fin_cases j₂ <;> simp_all,
     fun j ↦ by fin_cases j <;> decide,
     fun a ↦ by
@@ -856,7 +861,7 @@ theorem restrictedThreePartitionLanguage_inNP :
       (hq : ∀ i (hi : i < xs.length), q i = true ↔ r ⟨i, hi⟩) :
       ((List.range xs.length).flatMap fun i ↦
         List.replicate (if q i then xs.getD i 0 else 0) true).length =
-        ∑ i ∈ (Finset.univ : Finset (Fin xs.length)).filter r, xs[i.1] := by
+        ∑ i ∈ (Finset.univ : Finset (Fin xs.length)).filter r, xs[i.val] := by
     rw [length_flatMap_replicate_true, ← Finset.sum_filter]
     refine Finset.sum_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).1 |> Finset.mem_range.mp⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -924,34 +929,34 @@ theorem restrictedThreePartitionLanguage_inNP :
     rcases hVtrue with ⟨⟨⟨hwf, hb1⟩, hb2⟩, hb3⟩
     refine ⟨hwf, (RestrictedThreePartition.isPartitionable_iff_exists_assign hwf).mpr ?_⟩
     have hex : ∀ i : Fin xs.length, ∃! j : Fin (xs.length / 3),
-        w.getD (i.1 * xs.length + j.1) false = true := by
+        w.getD (i.val * xs.length + j.val) false = true := by
       intro i
       have hcard1 : ((Finset.univ : Finset (Fin (xs.length / 3))).filter
-          fun j ↦ w.getD (i.1 * xs.length + j.1) false = true).card = 1 := by
-        rw [← hcard_fin (fun j ↦ w.getD (i.1 * xs.length + j) false) _ (fun _ _ ↦ Iff.rfl)]
-        exact hb1 i.1 i.2
+          fun j ↦ w.getD (i.val * xs.length + j.val) false = true).card = 1 := by
+        rw [← hcard_fin (fun j ↦ w.getD (i.val * xs.length + j) false) _ (fun _ _ ↦ Iff.rfl)]
+        exact hb1 i.val i.isLt
       obtain ⟨j, hj⟩ := Finset.card_eq_one.mp hcard1
       refine ⟨j, ?_, fun j' hj' ↦ ?_⟩
       · have hmem : j ∈ (Finset.univ : Finset (Fin (xs.length / 3))).filter
-            (fun x ↦ w.getD (i.1 * xs.length + x.1) false = true) := by rw [hj]; simp
+            (fun x ↦ w.getD (i.val * xs.length + x.val) false = true) := by rw [hj]; simp
         exact (Finset.mem_filter.mp hmem).2
       · have hmem : j' ∈ (Finset.univ : Finset (Fin (xs.length / 3))).filter
-            (fun x ↦ w.getD (i.1 * xs.length + x.1) false = true) :=
+            (fun x ↦ w.getD (i.val * xs.length + x.val) false = true) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj'⟩
         rw [hj, Finset.mem_singleton] at hmem
         exact hmem
     choose p hp hp_uniq using hex
     refine ⟨p, fun j ↦ ⟨?_, ?_⟩⟩
     · have heq_pred : ∀ i (hi : i < xs.length),
-          w.getD (i * xs.length + j.1) false = true ↔ p ⟨i, hi⟩ = j := fun i hi ↦
+          w.getD (i * xs.length + j.val) false = true ↔ p ⟨i, hi⟩ = j := fun i hi ↦
         ⟨fun h ↦ (hp_uniq ⟨i, hi⟩ j h).symm, fun h ↦ h ▸ hp ⟨i, hi⟩⟩
-      rw [← hcard_fin (fun i ↦ w.getD (i * xs.length + j.1) false) _ heq_pred]
-      exact hb2 j.1 j.2
+      rw [← hcard_fin (fun i ↦ w.getD (i * xs.length + j.val) false) _ heq_pred]
+      exact hb2 j.val j.isLt
     · have heq_pred : ∀ i (hi : i < xs.length),
-          w.getD (i * xs.length + j.1) false = true ↔ p ⟨i, hi⟩ = j := fun i hi ↦
+          w.getD (i * xs.length + j.val) false = true ↔ p ⟨i, hi⟩ = j := fun i hi ↦
         ⟨fun h ↦ (hp_uniq ⟨i, hi⟩ j h).symm, fun h ↦ h ▸ hp ⟨i, hi⟩⟩
-      rw [← hsum_fin (fun i ↦ w.getD (i * xs.length + j.1) false) _ heq_pred]
-      exact hb3 j.1 j.2
+      rw [← hsum_fin (fun i ↦ w.getD (i * xs.length + j.val) false) _ heq_pred]
+      exact hb3 j.val j.isLt
 
 /-- `fourRestrictedThreePartitionLanguage` belongs to `InNP encodeRestrictedThreePartition`
 (unconditionally). -/

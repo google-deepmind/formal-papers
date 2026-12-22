@@ -49,6 +49,11 @@ axioms):
   `RiemannianGeometry.endomorphismSqNorm_nonneg`
 * `RiemannianGeometry.endomorphismSqNorm_leviCivita_mgradient_eq_hessianSqNorm`,
   `RiemannianGeometry.metricDualEquiv_leviCivita_mgradient_apply`
+
+## References
+
+* Tomasz Cieślak, Michał Gaczkowski, Wojciech Kryński, *A functional inequality between Hessians
+  in spaces with non-zero curvature*, arXiv:2506.07292 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ private lemma metricDualEquiv_symm_comp_dualMap_comp (A : V →ₗ[ℝ] V) :
       LinearMap.adjoint A := by
   ext v
   refine ext_inner_right ℝ fun u ↦ ?_
-  dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [metricDualEquiv_symm_inner, LinearMap.dualMap_apply, metricDualEquiv_apply,
     LinearMap.adjoint_inner_left]
 
@@ -166,7 +171,7 @@ theorem endomorphismSqNorm_leviCivita_mgradient_eq_hessianSqNorm (u : M → ℝ)
       hessianSqNorm I u x := by
   rw [endomorphismSqNorm_eq_sum_of_orthonormalBasis _ (stdOrthonormalBasis ℝ (TangentSpace I x)),
     hessianSqNorm_def]
-  simp_rw [ContinuousLinearMap.coe_coe, hessian_def]
+  simp_rw [ContinuousLinearMap.coe_coe, I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- Metric duality identifies the $(1, 1)$-Hessian endomorphism $Y \mapsto \nabla^{\mathrm{LC}}_Y
 \mathrm{grad}\, u$ with the symmetric $(0, 2)$-Hessian bilinear form:
@@ -175,7 +180,8 @@ theorem metricDualEquiv_leviCivita_mgradient_apply {u : M → ℝ} {x : M}
     (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) (X Y : TangentSpace I x) :
     metricDualEquiv ((leviCivitaConnection I M (mgradient I u) x) Y) X =
       hessian I u x X Y := by
-  rw [metricDualEquiv_apply, ← hessian_def, hessian_symm x hu X Y]
+  rw [metricDualEquiv_apply, ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    hessian_symm x hu X Y]
 
 end RiemannianHessianBridge
 

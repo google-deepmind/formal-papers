@@ -35,6 +35,11 @@ $\mathbb{R}^1$.
 - `TauCeti.euclidInfDist`, `TauCeti.IsSemialgebraic.isSemialgebraicMap_infDist`,
   `TauCeti.IsSemialgebraic.isSemialgebraicMap_euclidInfDist`,
   `TauCeti.IsSemialgebraic.exists_curve_selection_fin_one`
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Greg Reid, *Index Reduction for Degenerated Differential-Algebraic
+  Equations by Embedding*, arXiv:2210.16707 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,9 +65,9 @@ theorem semialgebraicDim_singleton (x : Fin n → ℝ) :
 theorem semialgebraicDim_le_zero_of_finite {s : Set (Fin n → ℝ)} (hs : s.Finite) :
     semialgebraicDim s ≤ 0 := by
   have := hs.to_subtype
-  rw [show s = ⋃ x : s, ({x.1} : Set (Fin n → ℝ)) by ext; simp,
+  rw [show s = ⋃ x : s, ({x.val} : Set (Fin n → ℝ)) by ext; simp,
     semialgebraicDim_iUnion_of_isLocallyClosed fun _ ↦ isClosed_singleton.isLocallyClosed]
-  exact iSup_le fun x ↦ (semialgebraicDim_singleton x.1).le
+  exact iSup_le fun x ↦ (semialgebraicDim_singleton x.val).le
 
 /-- Any nonempty finite subset of `Fin n → ℝ` has semialgebraic dimension `0`. -/
 theorem semialgebraicDim_eq_zero_of_finite {s : Set (Fin n → ℝ)} (hne : s.Nonempty)
@@ -157,11 +162,11 @@ private lemma closure_inter_preimage_addNat_subset :
       obtain ⟨y, hyV, hyF⟩ := mem_closure_iff.1 hzcl V hVo hzU
       exact ⟨⟨y, mem_image_of_mem Fin.tail hyF⟩, hyV, hyF⟩
     have h0 : z 0 = g ⟨Fin.tail z, hzF'⟩ := by
-      refine ((isClosed_eq ((continuous_apply 0).comp continuous_subtype_val)
+      refine ((isClosed_eq ((continuous_apply 0).comp continuous_subtypeVal)
         (hg.comp (((continuous_pi fun l : Fin (d + k) ↦ continuous_apply l.succ).comp
-          continuous_subtype_val).subtype_mk fun w ↦ w.2))).closure_subset_iff.2 ?_) hz_sub
+          continuous_subtypeVal).subtype_mk fun w ↦ w.property))).closure_subset_iff.2 ?_) hz_sub
       exact fun w hw ↦ congrArg (· 0) (h𝒞.injOn_tail_of_finite hF hfin hw
-        (hgF ⟨Fin.tail w.1, w.2⟩) (Fin.tail_cons (α := fun _ ↦ ℝ) _ _).symm)
+        (hgF ⟨Fin.tail w.val, w.property⟩) (Fin.tail_cons (α := fun _ ↦ ℝ) _ _).symm)
     rw [← Fin.cons_self_tail z, h0]; exact hgF ⟨Fin.tail z, hzF'⟩
 
 /-- **Strict boundary dimension drop.** For any nonempty semialgebraic subset `s ⊆ Fin n → ℝ`,
@@ -229,7 +234,7 @@ theorem IsSemialgebraic.semialgebraicDim_closure_sdiff_lt {s : Set (Fin n → �
     · simp only [iSup_image]
     · rintro _ ⟨E, hE, rfl⟩; exact h𝒟.isLocallyClosed (mem_image_of_mem _ hE.1)
   obtain ⟨E₀, hE₀, hmax⟩ := exists_max_image Bcells (fun E ↦ semialgebraicDim (π '' E)) hBfin
-    (nonempty_iff_ne_empty.2 fun h0 ↦ by rw [hπb_sup, h0] at hπb_dim; simp at hπb_dim)
+    (ne_empty_iff_nonempty.1 fun h0 ↦ by rw [hπb_sup, h0] at hπb_dim; simp at hπb_dim)
   let C := π '' E₀
   have hCdim : semialgebraicDim C = d :=
     le_antisymm (semialgebraicDim_le C) (hπb_dim.trans (hπb_sup ▸ iSup₂_le hmax))
@@ -239,8 +244,8 @@ theorem IsSemialgebraic.semialgebraicDim_closure_sdiff_lt {s : Set (Fin n → �
       exact_mod_cast (semialgebraicDim_eq_of_isOpenEmbedding
         (h𝒟.isConnected (mem_image_of_mem _ hE₀.1)).nonempty hf).symm.trans hCdim
     let eκ := Equiv.ofBijective κ (Finite.injective_iff_bijective.1 hκ)
-    simpa using ((show (coordEquivHomeomorph eκ) ∘ (fun x : C ↦ x.1 ∘ κ) = Subtype.val from
-      funext fun x ↦ funext fun i ↦ congrArg x.1 (eκ.apply_symm_apply i)) ▸
+    simpa using ((show (coordEquivHomeomorph eκ) ∘ (fun x : C ↦ x.val ∘ κ) = Subtype.val from
+      funext fun x ↦ funext fun i ↦ congrArg x.val (eκ.apply_symm_apply i)) ▸
       (coordEquivHomeomorph eκ).isOpenEmbedding.comp hf :
       IsOpenEmbedding (Subtype.val : C → Fin d' → ℝ)).isOpen_range
   obtain ⟨x₀, hx₀E⟩ := (h𝒞.isConnected hE₀.1).nonempty
@@ -410,7 +415,7 @@ theorem image_eq_biUnion_range_setOf_semialgebraicDim_fiber_eq {β : Type*} (s :
   · subst hfx
     obtain ⟨d, hdn, hd⟩ := exists_natCast_eq_semialgebraicDim (s := s ∩ f ⁻¹' {f x}) ⟨x, hxs, rfl⟩
     exact ⟨d, Nat.lt_succ_of_le hdn, hd⟩
-  · obtain ⟨x, hxs, hfx⟩ : (s ∩ f ⁻¹' {y}).Nonempty := nonempty_iff_ne_empty.2 fun h0 ↦
+  · obtain ⟨x, hxs, hfx⟩ : (s ∩ f ⁻¹' {y}).Nonempty := ne_empty_iff_nonempty.1 fun h0 ↦
       WithBot.bot_ne_coe ((semialgebraicDim_empty (n := n)).symm.trans (h0 ▸ hd))
     exact ⟨x, hxs, hfx⟩
 

@@ -116,13 +116,13 @@ variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 of the representation kernels of all simple cyclic quotients `k[G] ⧸ 𝔪` belonging to `b`. -/
 noncomputable def brauerBlockKernel (b : k[G]) : Subgroup G :=
   ⨅ 𝔪 : {𝔪 : Ideal k[G] // IsSimpleModule k[G] (k[G] ⧸ 𝔪) ∧ BelongsToBlock b (k[G] ⧸ 𝔪)},
-    (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.1)).ker
+    (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.val)).ker
 
 /-- Definitional formula for `MonoidAlgebra.brauerBlockKernel`. -/
 theorem brauerBlockKernel_def (b : k[G]) :
     brauerBlockKernel b =
       ⨅ 𝔪 : {𝔪 : Ideal k[G] // IsSimpleModule k[G] (k[G] ⧸ 𝔪) ∧ BelongsToBlock b (k[G] ⧸ 𝔪)},
-        (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.1)).ker := (rfl)
+        (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.val)).ker := (rfl)
 
 /-- `brauerBlockKernel b` is a normal subgroup of `G` for every `b : k[G]`. -/
 instance instNormalBrauerBlockKernel (b : k[G]) : (brauerBlockKernel b).Normal := by
@@ -191,7 +191,7 @@ cyclic quotients of `k[G]`. -/
 theorem brauerBlockKernel_one_eq_iInf_ker :
     brauerBlockKernel (1 : k[G]) =
       ⨅ 𝔪 : {𝔪 : Ideal k[G] // IsSimpleModule k[G] (k[G] ⧸ 𝔪)},
-        (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.1)).ker := by
+        (_root_.Representation.ofModule (k := k) (G := G) (k[G] ⧸ 𝔪.val)).ker := by
   ext g
   simp only [mem_brauerBlockKernel_iff, belongsToBlock_one, forall_true_left, Subgroup.mem_iInf,
     Representation.mem_ker_ofModule_iff, Subtype.forall]
@@ -205,7 +205,7 @@ theorem brauerBlockKernel_eq_iInf_ker_of_isExhaustiveSimpleFamily {k G : Type u}
     (hSexhaustive : TauCeti.IsExhaustiveSimpleFamily S) (b : k[G]) :
     brauerBlockKernel b =
       ⨅ i : {i : I // BelongsToBlock b (S i)},
-        (_root_.Representation.ofModule (k := k) (G := G) (S i.1)).ker := by
+        (_root_.Representation.ofModule (k := k) (G := G) (S i.val)).ker := by
   refine le_antisymm (le_iInf fun ⟨i, hi⟩ ↦ brauerBlockKernel_le_ker_ofModule (S i) hi)
     fun g hg ↦ mem_brauerBlockKernel_iff.mpr fun 𝔪 hS hB x ↦ ?_
   have : Module.Finite k[G] (k[G] ⧸ 𝔪) := Module.Finite.of_surjective 𝔪.mkQ 𝔪.mkQ_surjective
@@ -271,8 +271,8 @@ theorem brauerBlockKernel_one_eq_pCore :
   refine le_antisymm (Subgroup.le_pCore_of_normal_of_isPGroup fun z ↦ ?_) ?_
   · obtain ⟨m, hm⟩ :=
       exists_pow_p_mem_leftMulStabilizer_of_mem_brauerBlockKernel TauCeti.one_mem_centralIdempotents
-        z.2
-    have hm' : single (z.1 ^ p ^ m) (1 : F) = single 1 (1 : F) :=
+        z.property
+    have hm' : single (z.val ^ p ^ m) (1 : F) = single 1 (1 : F) :=
       ((mul_one _).symm.trans (mem_leftMulStabilizer_iff.mp hm)).trans one_def
     exact ⟨m, Subtype.ext (single_left_injective one_ne_zero hm')⟩
   · rw [brauerBlockKernel_one_eq_iInf_ker]
@@ -289,7 +289,7 @@ theorem brauerBlockKernel_one_eq_piCore :
 quotients of `F[G]` equals `Subgroup.pCore p G`. -/
 theorem iInf_ker_ofModule_simple_eq_pCore :
     (⨅ 𝔪 : {𝔪 : Ideal F[G] // IsSimpleModule F[G] (F[G] ⧸ 𝔪)},
-      (_root_.Representation.ofModule (k := F) (G := G) (F[G] ⧸ 𝔪.1)).ker) =
+      (_root_.Representation.ofModule (k := F) (G := G) (F[G] ⧸ 𝔪.val)).ker) =
       Subgroup.pCore p G := by
   rw [← brauerBlockKernel_one_eq_iInf_ker, brauerBlockKernel_one_eq_pCore]
 
@@ -309,7 +309,7 @@ theorem iInf_ker_of_isExhaustiveSimpleFamily_eq_pCore
   have h1 := brauerBlockKernel_eq_iInf_ker_of_isExhaustiveSimpleFamily S hSexhaustive (1 : F[G])
   rw [brauerBlockKernel_one_eq_pCore] at h1
   refine (?_ : _ = ⨅ i : {i : I // BelongsToBlock (1 : F[G]) (S i)},
-    (_root_.Representation.ofModule (k := F) (G := G) (S i.1)).ker).trans h1.symm
+    (_root_.Representation.ofModule (k := F) (G := G) (S i.val)).ker).trans h1.symm
   ext g; simp only [Subgroup.mem_iInf, Subtype.forall, belongsToBlock_one, forall_true_left]
 
 /-- Exhaustive-family form of the global modular kernel theorem with `Subgroup.piCore {p} G`. -/
@@ -322,7 +322,7 @@ theorem iInf_ker_of_isExhaustiveSimpleFamily_eq_piCore
 
 end ExhaustiveGlobalKernel
 
-/-! ### 2. Brauer's Block Kernel Quotient Theorem (`\label{thm:bb-brauer-block-kernel}`) -/
+/-! ### 2. Brauer's Block Kernel Quotient Theorem -/
 
 section BrauerBlockKernelQuotient
 
@@ -389,16 +389,16 @@ variable {p : ℕ} {R K F G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValua
 character of `M` at `g` equals its degree at `1`. -/
 theorem _root_.TauCeti.brauerCharacter_apply_eq_apply_one_of_mem_ker (M : FGModuleCat.{u} F[G])
     {g : pRegularSet p G}
-    (hg : g.1 ∈ (_root_.Representation.ofModule (k := F) (G := G) M).ker) :
+    (hg : g.val ∈ (_root_.Representation.ofModule (k := F) (G := G) M).ker) :
     TauCeti.brauerCharacter (p := p) (K := K) hπ_surj hπ_ker M g =
       TauCeti.brauerCharacter (p := p) (K := K) hπ_surj hπ_ker M 1 := by
   let _ := Fintype.ofFinite G
   have : Module.Finite F F[G] := .of_basis (MonoidAlgebra.basis G F)
-  let H := Subgroup.zpowers g.1
-  let _ : Finite H := g.2.finite_zpowers
+  let H := Subgroup.zpowers g.val
+  let _ : Finite H := g.property.finite_zpowers
   let _ : Module F M.obj := Module.restrictScalars F F[G] M.obj
   have : IsScalarTower F F[G] M.obj := IsScalarTower.restrictScalars F F[G] M.obj
-  have : Module.Finite F[G] M.obj := M.2
+  have : Module.Finite F[G] M.obj := M.property
   have : FiniteDimensional F M.obj := Module.Finite.trans F[G] M.obj
   let V : FDRep F G := FDRep.of (_root_.Representation.ofModule' (k := F) (G := G) M.obj)
   let _ : Module.Finite F[G] (_root_.Representation.asModule V.ρ) :=
@@ -415,7 +415,7 @@ theorem _root_.TauCeti.brauerCharacter_apply_eq_apply_one_of_mem_ker (M : FGModu
   have hVH_pow : ∀ h : H, ∃ n : ℕ, VH.ρ h ^ p ^ n = 1 := fun h ↦
     ⟨0, LinearMap.ext fun m ↦ by
       rw [pow_zero, pow_one, one_apply_eq_self]
-      exact Representation.mem_ker_ofModule_iff.mp (hH_ker h.2) m⟩
+      exact Representation.mem_ker_ofModule_iff.mp (hH_ker h.property) m⟩
   have hres_eq : TauCeti.resK0 F H.subtype (TauCeti.ExactK0.of M) =
       TauCeti.resK0 F H.subtype ((Module.finrank F M.obj : ℤ) •
         (1 : TauCeti.ExactK0 (TauCeti.finiteModulesExactStructure F[G]))) := by
@@ -464,10 +464,10 @@ theorem mem_ordinaryBlockKernel_of_mem_brauerBlockKernel_of_isPRegularElem [Char
   let σ := _root_.Representation.ofModule' (k := K) (G := G) W
   let V : FDRep K G := FDRep.of σ
   have hW_block : BelongsToBlock eK W := belongsToBlock_iff.mpr fun w ↦ Subtype.ext <| by
-    change eK * w.1 = w.1
-    rw [TauCeti.mul_comm_of_mem_centralIdempotents heK_cent w.1,
+    change eK * w.val = w.val
+    rw [TauCeti.mul_comm_of_mem_centralIdempotents heK_cent w.val,
       (TauCeti.mem_span_singleton_iff_mul_eq_self
-        (TauCeti.isIdempotentElem_of_mem_centralIdempotents heK_cent)).mp w.2]
+        (TauCeti.isIdempotentElem_of_mem_centralIdempotents heK_cent)).mp w.property]
   obtain ⟨n, S, hS, hSnoniso, hSexhaustive⟩ := TauCeti.exists_isExhaustiveSimpleFamily F[G]
   let _ : ∀ i, IsSimpleModule F[G] (S i) := hS
   have hd_zero : ∀ i : Fin n, ¬ BelongsToBlock b (S i) →
@@ -489,7 +489,7 @@ theorem mem_ordinaryBlockKernel_of_mem_brauerBlockKernel_of_isPRegularElem [Char
       exact belongsToBlock_iff.mp hW_block w
     have hL_b : L.toRepresentation.asAlgebraHom bLift = 1 := LinearMap.ext fun z ↦ Subtype.ext <| by
       have happ : ((L.toRepresentation.asAlgebraHom bLift z : L.toSubmodule) : (V : Type u)) =
-          _root_.Representation.asAlgebraHom V.ρ eK z.1 := by
+          _root_.Representation.asAlgebraHom V.ρ eK z.val := by
         dsimp only [eK]
         induction bLift using MonoidAlgebra.induction_linear with
         | zero => simp
@@ -517,7 +517,7 @@ theorem mem_ordinaryBlockKernel_of_mem_brauerBlockKernel_of_isPRegularElem [Char
     exact mod_cast jordanHolderMultiplicity_eq_zero_of_belongsToBlock hb hF_b hnot
   have hch_eq : V.character x = V.character 1 := by
     let xReg : pRegularSet p G := ⟨x, mem_pRegularSet.mpr hx_reg⟩
-    change V.character xReg.1 = V.character (1 : pRegularSet p G).1
+    change V.character xReg.val = V.character (1 : pRegularSet p G).val
     rw [TauCeti.character_fdRep_eq_sum_brauerCharacter (p := p) hπ_surj hπ_ker V S hSnoniso
         hSexhaustive xReg,
       TauCeti.character_fdRep_eq_sum_brauerCharacter (p := p) hπ_surj hπ_ker V S hSnoniso
@@ -546,7 +546,7 @@ theorem brauerBlockKernel_eq_comap_piCore_of_mem_centralIdempotents [CharZero K]
     have : ((brauerBlockKernel b).map (QuotientGroup.mk' N)).Normal :=
       Subgroup.Normal.map inferInstance _ (QuotientGroup.mk'_surjective N)
     refine Subgroup.le_pCore_of_normal_of_isPGroup fun q ↦ ?_
-    obtain ⟨y, hy, hyq⟩ := Subgroup.mem_map.mp q.2
+    obtain ⟨y, hy, hyq⟩ := Subgroup.mem_map.mp q.property
     have hm_pos : 0 < orderOf y := orderOf_pos_iff.mpr (isOfFinOrder_of_finite y)
     let a := (orderOf y).factorization p
     let m' := ordCompl[p] (orderOf y)
@@ -662,7 +662,7 @@ theorem isIdempotentElem_normCentralIdempotent {N : Subgroup G} (hcop : ¬ p ∣
     fun h0 ↦ hcop ((CharP.cast_eq_zero_iff F p (Nat.card N)).mp h0)
   have hsum : (∑ m : N, single (m : G) (1 : F)) * normCentralIdempotent (F := F) N =
       (Fintype.card N) • normCentralIdempotent (F := F) N := by
-    rw [Finset.sum_mul, Finset.sum_congr rfl fun m _ ↦ single_mul_normCentralIdempotent m.2,
+    rw [Finset.sum_mul, Finset.sum_congr rfl fun m _ ↦ single_mul_normCentralIdempotent m.property,
       Finset.sum_const, Finset.card_univ]
   change normCentralIdempotent (F := F) N * normCentralIdempotent (F := F) N = _
   calc normCentralIdempotent (F := F) N * normCentralIdempotent (F := F) N
@@ -692,12 +692,13 @@ theorem normCentralIdempotent_mem_centralIdempotents_and_augmentation {N : Subgr
       rw [Finset.mul_sum, Finset.sum_mul]
       simp only [single_mul_single, mul_one, one_mul]
       let conjN : N ≃ N :=
-        { toFun := fun m ↦ ⟨g * m.1 * g⁻¹, hNn.conj_mem m.1 m.2 g⟩
-          invFun := fun m ↦ ⟨g⁻¹ * m.1 * g, by simpa [inv_inv] using hNn.conj_mem m.1 m.2 g⁻¹⟩
+        { toFun := fun m ↦ ⟨g * m.val * g⁻¹, hNn.conj_mem m.val m.property g⟩
+          invFun := fun m ↦ ⟨g⁻¹ * m.val * g, hNn.conj_mem' m.val m.property g⟩
           left_inv := fun m ↦ Subtype.ext (by group)
           right_inv := fun m ↦ Subtype.ext (by group) }
       exact (Finset.sum_congr rfl fun m _ ↦ by
-        change single (g * m.1) c = single (g * m.1 * g⁻¹ * g) c; rw [inv_mul_cancel_right]).trans
+        change single (g * m.val) c =
+            single (g * m.val * g⁻¹ * g) c; rw [inv_mul_cancel_right]).trans
         (Equiv.sum_comp conjN fun m ↦ single ((m : G) * g) c)
   have haug : MonoidAlgebra.augmentation F G (normCentralIdempotent (F := F) N) = 1 := by
     rw [normCentralIdempotent_def, Algebra.smul_def, map_mul, map_sum,
@@ -720,7 +721,8 @@ theorem mapDomainAlgHom_normCentralIdempotent {N : Subgroup G} [N.Normal]
   have h1 : ∀ x : N, mapDomainAlgHom F F (QuotientGroup.mk' N) (single (x : G) (1 : F)) = 1 :=
     fun x ↦ by
       change mapDomain (QuotientGroup.mk' N) (single (x : G) (1 : F)) = 1
-      rw [mapDomain_single, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff _).mpr x.2, one_def]
+      rw [mapDomain_single, QuotientGroup.mk'_apply,
+          (QuotientGroup.eq_one_iff _).mpr x.property, one_def]
   simp_rw [h1]
   rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul F,
     smul_smul, inv_mul_cancel₀ hcard_ne, one_smul]
@@ -774,18 +776,18 @@ noncomputable def normCentralIdempotentCornerAlgEquiv (N : Subgroup G) [N.Normal
   let heN := isIdempotentElem_normCentralIdempotent (F := F) hcop
   let π : F[G] →ₐ[F] F[G ⧸ N] := mapDomainAlgHom F F (QuotientGroup.mk' N)
   let toFunHom : heN.Corner →ₐ[F] F[G ⧸ N] :=
-    { toFun := fun u ↦ π u.1
+    { toFun := fun u ↦ π u.val
       map_one' := mapDomainAlgHom_normCentralIdempotent hcop
-      map_mul' := fun u v ↦ map_mul π u.1 v.1
+      map_mul' := fun u v ↦ map_mul π u.val v.val
       map_zero' := map_zero π
-      map_add' := fun u v ↦ map_add π u.1 v.1
+      map_add' := fun u v ↦ map_add π u.val v.val
       commutes' := fun r ↦ by
         rw [IsIdempotentElem.Corner.val_algebraMap, map_smul,
           mapDomainAlgHom_normCentralIdempotent hcop, Algebra.algebraMap_eq_smul_one] }
   refine AlgEquiv.ofBijective toFunHom ⟨fun u v huv ↦ Subtype.ext ?_, fun y ↦ ?_⟩
-  · have hsub : normCentralIdempotent (F := F) N * (u.1 - v.1) = u.1 - v.1 := by
+  · have hsub : normCentralIdempotent (F := F) N * (u.val - v.val) = u.val - v.val := by
       rw [mul_sub, heN.mul_corner_val u, heN.mul_corner_val v]
-    have h0 : π (u.1 - v.1) = 0 := by rw [map_sub, show π u.1 = π v.1 from huv, sub_self]
+    have h0 : π (u.val - v.val) = 0 := by rw [map_sub, show π u.val = π v.val from huv, sub_self]
     exact sub_eq_zero.mp
       (eq_zero_of_mul_normCentralIdempotent_of_mapDomainAlgHom_eq_zero hcop hsub h0)
   · have hπ_surj : ∃ x : F[G], π x = y := by
@@ -798,7 +800,7 @@ noncomputable def normCentralIdempotentCornerAlgEquiv (N : Subgroup G) [N.Normal
         exact ⟨single g c, mapDomain_single⟩
     obtain ⟨x, rfl⟩ := hπ_surj
     refine ⟨heN.compress x, ?_⟩
-    change π (heN.compress x).1 = π x
+    change π (heN.compress x).val = π x
     rw [heN.val_compress, map_mul, map_mul, mapDomainAlgHom_normCentralIdempotent hcop, one_mul,
       mul_one]
 
@@ -809,7 +811,7 @@ theorem normCentralIdempotentCornerAlgEquiv_apply (N : Subgroup G) [N.Normal]
     (hcop : ¬ p ∣ Nat.card N)
     (u : (isIdempotentElem_normCentralIdempotent (F := F) hcop).Corner) :
     normCentralIdempotentCornerAlgEquiv (F := F) N hcop u =
-      mapDomainAlgHom F F (QuotientGroup.mk' N) u.1 := (rfl)
+      mapDomainAlgHom F F (QuotientGroup.mk' N) u.val := (rfl)
 
 /-- The inverse of `normCentralIdempotentCornerAlgEquiv` sends `mapDomain QuotientGroup.mk x` for
 any `x : F[G]` to its corner compression `compress x`. -/

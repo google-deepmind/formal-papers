@@ -40,6 +40,12 @@ It establishes:
   `Nat.not_hasShiftedPrimeLargeFactor_of_one_le`,
   `Nat.shiftedPrimeLargeFactorCount_two_eq_zero`,
   `Nat.not_forall_ge_two_shiftedPrimeLargeFactorCount`
+
+## References
+
+* Dragos Ghioca, Alina Ostafe, Sina Saleh, Igor E. Shparlinski, *On sparsity of representations
+  of polynomials as linear combinations of exponential functions*, arXiv:2102.01949 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -676,14 +682,14 @@ private lemma partB1_small_primePows_le {x : ℝ} (hx : Real.exp 1000 ≤ x) :
             Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) :=
         Finset.sum_bij (fun q hq ↦ (⟨q, (Finset.mem_filter.mp hq).2⟩ : Nat.Primes))
           (fun _ hq ↦ Finset.mem_subtype.mpr hq) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun p hp ↦ ⟨p.1, Finset.mem_subtype.mp hp, rfl⟩) (fun _ _ ↦ rfl)
+          (fun p hp ↦ ⟨p.val, Finset.mem_subtype.mp hp, rfl⟩) (fun _ _ ↦ rfl)
       have hle_tsum : ∑ p ∈ Q.subtype Nat.Prime,
           Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) ≤
           ArithmeticFunction.primePowerLogDefect :=
         ge_of_tendsto ArithmeticFunction.hasSum_primePowerLogDefect
           (Filter.eventually_atTop.mpr ⟨Q.subtype Nat.Prime, fun t ht ↦
             Finset.sum_le_sum_of_subset_of_nonneg ht fun p _ _ ↦ by
-              have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+              have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
               exact div_nonneg (Real.log_nonneg (by linarith)) (by nlinarith)⟩)
       rw [hsub_eq]
       linarith [ArithmeticFunction.primePowerLogDefect_lt]

@@ -33,21 +33,9 @@ namespace CarlesonHunt
 
 /-! ### 1. Elementary `ℝ≥0∞` and Geometric-Series Helpers -/
 
-private lemma iSup_rpow_eq_rpow_iSup {ι : Sort*} (a : ι → ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
-    (⨆ i, a i) ^ p = ⨆ i, (a i) ^ p := by
-  refine le_antisymm ?_ (iSup_le fun i => ENNReal.rpow_le_rpow (le_iSup a i) hp.le)
-  have h1 : ⨆ i, a i ≤ (⨆ i, (a i) ^ p) ^ p⁻¹ := by
-    refine iSup_le fun i => ?_
-    calc a i = ((a i) ^ p) ^ p⁻¹ := by
-          rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hp.ne', ENNReal.rpow_one]
-      _ ≤ (⨆ j, (a j) ^ p) ^ p⁻¹ :=
-          ENNReal.rpow_le_rpow (le_iSup (fun j => (a j) ^ p) i) (by positivity)
-  calc (⨆ i, a i) ^ p ≤ ((⨆ i, (a i) ^ p) ^ p⁻¹) ^ p := ENNReal.rpow_le_rpow h1 hp.le
-    _ = ⨆ i, (a i) ^ p := by rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hp.ne', ENNReal.rpow_one]
-
 private lemma biSup_rpow_eq_rpow_biSup {ι : Type*} (s : Finset ι) (a : ι → ℝ≥0∞) {p : ℝ}
     (hp : 0 < p) : (⨆ i ∈ s, a i) ^ p = ⨆ i ∈ s, (a i) ^ p := by
-  simp_rw [iSup_rpow_eq_rpow_iSup _ hp]
+  simp_rw [ENNReal.iSup_rpow_of_pos hp]
 
 private lemma geom_sum_le_inv_one_sub {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s < 1) (M : ℕ) :
     ∑ k ∈ Finset.range M, s ^ k ≤ (1 - s)⁻¹ := by
@@ -65,7 +53,8 @@ private lemma memLp_of_lintegral_rpow_ne_top {q : ℝ} (hq : 1 ≤ q) {g : ℝ �
     MemLp g (ENNReal.ofReal q) volume := by
   have hq_pos : 0 < q := lt_of_lt_of_le zero_lt_one hq
   have hp_ne0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq_pos).ne'
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top
+  rw [memLp_iff, inhmgELpNorm_eq_eLpNorm (ENNReal.one_le_ofReal.mpr hq),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top
     hg.aestronglyMeasurable, ENNReal.toReal_ofReal hq_pos.le]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin
 
@@ -1400,7 +1389,7 @@ theorem lintegral_iSup_carlesonOp_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p �
       fun x : ℝ => ⨆ n : ℕ, hn n x := by
     ext x
     dsimp only [hn]
-    rw [← iSup_rpow_eq_rpow_iSup _ hpr_pos]
+    rw [← ENNReal.iSup_rpow_of_pos hpr_pos _]
     congr 1
     refine le_antisymm ?_ (iSup_le fun n => iSup₂_le fun q _ =>
       le_iSup (fun q' : ℚ => ‖carlesonOp (q' : ℝ) f x‖ₑ) q)

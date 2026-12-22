@@ -39,6 +39,11 @@ non-nesting of finite-order permutations, with concrete `[Nontrivial]` witnesses
   `pathGraphThreeReflect_unique_fixed`, `starGraphThreeSwap`, `starGraphThreeSwap_unique_fixed`,
   `pathGraphThree_maximalCoherentSet_univ`, `pathGraphThree_properlyIncoherent_partial`,
   `starGraphThree_not_properlyIncoherent`, `perm_int_non_nesting_and_zero_sharpness`
+
+## References
+
+* Alessio Di Prisa, Jaewon Lee, Oğuz Şavk, *Every negative amphichiral knot is rationally
+  slice*, arXiv:2509.21140 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -90,7 +95,7 @@ theorem IsTree.walk_fixed_of_endpoints_fixed (hT : G.IsTree) {f : G ≃g G} {u v
     obtain ⟨i, hix, -⟩ := Walk.mem_support_iff_exists_getVert.mp hx
     rw [← hix]; simpa [Walk.getVert_copy, Walk.getVert_map] using congrArg (·.getVert i) heq
   refine ⟨hvert, fun e he ↦ ?_⟩
-  induction e with | h a b =>
+  induction e with | mk a b =>
   simp [hvert a (Walk.fst_mem_support_of_mem_edges _ he),
     hvert b (Walk.snd_mem_support_of_mem_edges _ he)]
 
@@ -322,11 +327,11 @@ private lemma reachable_deleteEdges_iff {E : Set (Sym2 V)} {u v : V} :
     refine ⟨p.mapLe (G.deleteEdges_le E), fun e he heE ↦ ?_⟩
     rw [Walk.edges_map, List.mem_map] at he
     obtain ⟨e', he', rfl⟩ := he
-    induction e' with | h a b =>
+    induction e' with | mk a b =>
     exact (deleteEdges_adj.mp (p.adj_of_mem_edges he')).2 (by simpa using heE)
   · rintro ⟨p, hp⟩
     refine ⟨p.transfer (G.deleteEdges E) fun e he ↦ ?_⟩
-    induction e with | h a b => exact ⟨p.adj_of_mem_edges he, fun h ↦ hp s(a, b) he h.1⟩
+    induction e with | mk a b => exact ⟨p.adj_of_mem_edges he, fun h ↦ hp s(a, b) he h.1⟩
 
 /-- The set of vertices reachable from `v` in `G` without traversing any `f`-fixed edge
 (an edge `e` satisfying `Sym2.map f e = e`). -/
@@ -356,11 +361,11 @@ theorem IsTree.mem_fixedEdgeFreeComponent_iff_uniquePath (hT : G.IsTree) {f : G 
   constructor
   · rintro ⟨p, hp⟩ a b hab ⟨ha, hb⟩
     have hsub : (hT.uniquePath v x).edges ⊆ p.edges := by
-      rw [← hT.uniquePath_eq_of_isPath p.toPath.2]; exact Walk.edges_toPath_subset_edges p
+      rw [← hT.uniquePath_eq_of_isPath p.toPath.property]; exact Walk.edges_toPath_subset_edges p
     exact hp s(a, b) (hsub hab) (by simp [ha, hb])
   · intro hno
     refine ⟨hT.uniquePath v x, fun e he hmap ↦ ?_⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     have hadj : G.Adj a b := (hT.uniquePath v x).adj_of_mem_edges he
     rw [Sym2.map_mk, Sym2.eq_iff] at hmap
     exact hno a b he (hT.fix_endpoints_of_fix_edge hv hadj hmap)
@@ -378,7 +383,7 @@ theorem IsTree.isTree_induce_fixedEdgeFreeComponent (hT : G.IsTree) (f : G ≃g 
     rw [Walk.edges_append, List.mem_append, Walk.edges_reverse, List.mem_reverse] at he
     exact he.elim (hp e) (hq e)
   have hsub : (hT.uniquePath x y).edges ⊆ r.edges := by
-    rw [← hT.uniquePath_eq_of_isPath r.toPath.2]; exact Walk.edges_toPath_subset_edges r
+    rw [← hT.uniquePath_eq_of_isPath r.toPath.property]; exact Walk.edges_toPath_subset_edges r
   have htake : ∀ e ∈ ((hT.uniquePath x y).takeUntil w hw).edges, e ∈ (hT.uniquePath x y).edges :=
     fun e he ↦ by
       rw [← Walk.take_spec (hT.uniquePath x y) hw, Walk.edges_append, List.mem_append]
@@ -452,7 +457,7 @@ theorem IsTree.subset_fixedEdgeFreeComponent_of_no_fixed_edge (hT : G.IsTree) {f
     ⟨q.map (Embedding.induce (G := G) S).toHom, fun e he hmap ↦ ?_⟩
   change e ∈ (Walk.map (Embedding.induce (G := G) S).toHom q).edges at he
   rw [Walk.edges_map, List.mem_map] at he; obtain ⟨e', he', rfl⟩ := he
-  induction e' with | h a b =>
+  induction e' with | mk a b =>
   rcases a with ⟨a, ha⟩; rcases b with ⟨b, hb⟩
   change Sym2.map (⇑f) s(a, b) = s(a, b) at hmap; rw [Sym2.map_mk, Sym2.eq_iff] at hmap
   have hadj := q.adj_of_mem_edges he'
@@ -754,15 +759,15 @@ section Witnesses
 
 /-- Reflection automorphism `i ↦ 2 - i` of `pathGraph 3`. -/
 def pathGraphThreeReflect : pathGraph 3 ≃g pathGraph 3 where
-  toFun i := ⟨2 - i.1, by omega⟩
-  invFun i := ⟨2 - i.1, by omega⟩
+  toFun i := ⟨2 - i.val, by omega⟩
+  invFun i := ⟨2 - i.val, by omega⟩
   left_inv i := by fin_cases i <;> rfl
   right_inv i := by fin_cases i <;> rfl
   map_rel_iff' := by intro a b; fin_cases a <;> fin_cases b <;> decide
 
 @[simp]
 theorem pathGraphThreeReflect_apply (i : Fin 3) :
-    pathGraphThreeReflect i = ⟨2 - i.1, by omega⟩ := rfl
+    pathGraphThreeReflect i = ⟨2 - i.val, by omega⟩ := rfl
 
 /-- Positive witness for `IsTree.unique_fixed_vertex_of_no_fixed_edge` and
 `fixedEdgeFreeComponent` on `pathGraph 3`. -/

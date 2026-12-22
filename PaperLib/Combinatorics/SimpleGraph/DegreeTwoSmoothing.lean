@@ -77,6 +77,11 @@ vertices of pendant-attached `1`-subdivisions:
   `SimpleGraph.smoothDegTwoAttachPendantsOneSubdivisionIso_inl_inl`,
   `SimpleGraph.smoothDegTwoAttachPendantsOneSubdivisionIso_inr`.
 * `SimpleGraph.smoothDegTwo_completeBipartite_fin_two_three_sharpness`.
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *The geodesic transversal problem on some
+  networks*, arXiv:2109.09372 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -511,35 +516,35 @@ variable {V W : Type*}
 /-- Smoothing a single vertex `v` in `G`: delete `v` and join distinct vertices `a, b` that are
 adjacent in `G` or share `v` as a common neighbor. -/
 def smoothVertex (G : SimpleGraph V) (v : V) : SimpleGraph {u : V // u ≠ v} where
-  Adj a b := a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 v ∧ G.Adj v b.1))
+  Adj a b := a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val v ∧ G.Adj v b.val))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.elim (fun h1 ↦ Or.inl h1.symm)
     fun ⟨h1, h2⟩ ↦ Or.inr ⟨h2.symm, h1.symm⟩⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
 
 /-- Definitional expansion of `SimpleGraph.smoothVertex`. -/
 theorem smoothVertex_def (G : SimpleGraph V) (v : V) (a b : {u : V // u ≠ v}) :
-    (G.smoothVertex v).Adj a b ↔ a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 v ∧ G.Adj v b.1)) :=
+    (G.smoothVertex v).Adj a b ↔ a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val v ∧ G.Adj v b.val)) :=
   Iff.rfl
 
 /-- Adjacency characterization for `SimpleGraph.smoothVertex`. -/
 @[simp, grind =]
 theorem smoothVertex_adj {G : SimpleGraph V} {v : V} {a b : {u : V // u ≠ v}} :
-    (G.smoothVertex v).Adj a b ↔ a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 v ∧ G.Adj v b.1)) :=
+    (G.smoothVertex v).Adj a b ↔ a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val v ∧ G.Adj v b.val)) :=
   Iff.rfl
 
 /-- Decidable adjacency on `G.smoothVertex v`. -/
 instance instDecidableRelSmoothVertex [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (v : V) : DecidableRel (G.smoothVertex v).Adj :=
   fun a b ↦ inferInstanceAs
-    (Decidable (a ≠ b ∧ (G.Adj a.1 b.1 ∨ (G.Adj a.1 v ∧ G.Adj v b.1))))
+    (Decidable (a ≠ b ∧ (G.Adj a.val b.val ∨ (G.Adj a.val v ∧ G.Adj v b.val))))
 
 /-- Simultaneous smoothing `SM(G)` of all degree-`2` vertices of a finite simple graph `G`:
 vertices are `{u : V // G.degree u ≠ 2}`, with `a` adjacent to `b` iff `a ≠ b` and `G` contains a
 simple path from `a.1` to `b.1` whose internal vertices all have degree `2`. -/
 def smoothDegTwo (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
     SimpleGraph {u : V // G.degree u ≠ 2} where
-  Adj a b := a ≠ b ∧ ∃ p : G.Walk a.1 b.1, p.IsPath ∧
-    ∀ z ∈ p.support, z ≠ a.1 → z ≠ b.1 → G.degree z = 2
+  Adj a b := a ≠ b ∧ ∃ p : G.Walk a.val b.val, p.IsPath ∧
+    ∀ z ∈ p.support, z ≠ a.val → z ≠ b.val → G.degree z = 2
   symm := ⟨fun a b ⟨hne, p, hp, hdeg⟩ ↦ ⟨hne.symm, p.reverse, hp.reverse, fun z hz hzb hza ↦
     hdeg z (by simpa [Walk.support_reverse] using hz) hza hzb⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -547,16 +552,16 @@ def smoothDegTwo (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
 /-- Definitional expansion of `SimpleGraph.smoothDegTwo`. -/
 theorem smoothDegTwo_def (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
     (a b : {u : V // G.degree u ≠ 2}) :
-    (G.smoothDegTwo).Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.1 b.1, p.IsPath ∧
-      ∀ z ∈ p.support, z ≠ a.1 → z ≠ b.1 → G.degree z = 2 :=
+    (G.smoothDegTwo).Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.val b.val, p.IsPath ∧
+      ∀ z ∈ p.support, z ≠ a.val → z ≠ b.val → G.degree z = 2 :=
   Iff.rfl
 
 /-- Adjacency characterization for `SimpleGraph.smoothDegTwo`. -/
 @[simp, grind =]
 theorem smoothDegTwo_adj {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
     {a b : {u : V // G.degree u ≠ 2}} :
-    (G.smoothDegTwo).Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.1 b.1, p.IsPath ∧
-      ∀ z ∈ p.support, z ≠ a.1 → z ≠ b.1 → G.degree z = 2 :=
+    (G.smoothDegTwo).Adj a b ↔ a ≠ b ∧ ∃ p : G.Walk a.val b.val, p.IsPath ∧
+      ∀ z ∈ p.support, z ≠ a.val → z ≠ b.val → G.degree z = 2 :=
   Iff.rfl
 
 /-- Classical decidability of adjacency on `G.smoothDegTwo`. -/
@@ -592,11 +597,11 @@ theorem smoothDegTwo_adj_of_indep [Fintype V] {G : SimpleGraph V} [DecidableRel 
     (hind : ∀ ⦃x y : V⦄, G.Adj x y → G.degree x = 2 → G.degree y ≠ 2)
     {a b : {u : V // G.degree u ≠ 2}} :
     (G.smoothDegTwo).Adj a b ↔
-      a ≠ b ∧ (G.Adj a.1 b.1 ∨ ∃ v : V, G.degree v = 2 ∧ G.Adj a.1 v ∧ G.Adj v b.1) := by
+      a ≠ b ∧ (G.Adj a.val b.val ∨ ∃ v : V, G.degree v = 2 ∧ G.Adj a.val v ∧ G.Adj v b.val) := by
   rw [smoothDegTwo_adj]
   refine and_congr_right fun hne ↦ ⟨?_, ?_⟩
   · rintro ⟨p, hp, hdeg⟩
-    have hab : a.1 ≠ b.1 := fun h ↦ hne (Subtype.ext h)
+    have hab : a.val ≠ b.val := fun h ↦ hne (Subtype.ext h)
     cases hp0 : p.length with
     | zero => exact (hab (Walk.eq_of_length_eq_zero hp0)).elim
     | succ k =>
@@ -627,9 +632,9 @@ theorem smoothDegTwo_adj_of_indep [Fintype V] {G : SimpleGraph V} [DecidableRel 
       · simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
           or_false] at hz
         rcases hz with rfl | rfl <;> contradiction
-    · have ha_ne_b : a.1 ≠ b.1 := fun h ↦ hne (Subtype.ext h)
-      have ha_ne_v : a.1 ≠ v := hav.ne
-      have hv_ne_b : v ≠ b.1 := hvb.ne
+    · have ha_ne_b : a.val ≠ b.val := fun h ↦ hne (Subtype.ext h)
+      have ha_ne_v : a.val ≠ v := hav.ne
+      have hv_ne_b : v ≠ b.val := hvb.ne
       refine ⟨Walk.cons hav (Walk.cons hvb .nil), ?_, fun z hz hza hzb ↦ ?_⟩
       · rw [Walk.isPath_def]
         simp [ha_ne_b, ha_ne_v, hv_ne_b]
@@ -644,19 +649,19 @@ theorem smoothDegTwo_adj_of_indep [Fintype V] {G : SimpleGraph V} [DecidableRel 
 def Iso.smoothDegTwoCongr [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
     [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
     G.smoothDegTwo ≃g H.smoothDegTwo where
-  toFun a := ⟨e a.1, by rw [e.degree_eq a.1]; exact a.2⟩
-  invFun b := ⟨e.symm b.1, by rw [e.symm.degree_eq b.1]; exact b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
+  toFun a := ⟨e a.val, by rw [e.degree_eq a.val]; exact a.property⟩
+  invFun b := ⟨e.symm b.val, by rw [e.symm.degree_eq b.val]; exact b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
   map_rel_iff' {a₁ a₂} := by
-    change (H.smoothDegTwo).Adj ⟨e a₁.1, _⟩ ⟨e a₂.1, _⟩ ↔ (G.smoothDegTwo).Adj a₁ a₂
+    change (H.smoothDegTwo).Adj ⟨e a₁.val, _⟩ ⟨e a₂.val, _⟩ ↔ (G.smoothDegTwo).Adj a₁ a₂
     rw [smoothDegTwo_adj, smoothDegTwo_adj]
     refine and_congr ?_ ?_
     · exact ⟨fun h ha ↦ h (Subtype.ext (congrArg e (congrArg Subtype.val ha))),
         fun h heq ↦ h (Subtype.ext (e.injective (congrArg Subtype.val heq)))⟩
     · constructor
       · rintro ⟨q, hq, hdeg⟩
-        refine ⟨(q.map e.symm.toHom).copy (e.symm_apply_apply a₁.1) (e.symm_apply_apply a₂.1),
+        refine ⟨(q.map e.symm.toHom).copy (e.symm_apply_apply a₁.val) (e.symm_apply_apply a₂.val),
           ?_, fun z hz hza₁ hza₂ ↦ ?_⟩
         · simpa [Walk.IsPath] using hq.map e.symm.injective
         · rw [Walk.support_copy, Walk.support_map, List.mem_map] at hz
@@ -676,13 +681,13 @@ def Iso.smoothDegTwoCongr [Fintype V] [Fintype W] {G : SimpleGraph V} {H : Simpl
 theorem Iso.smoothDegTwoCongr_apply_coe [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H)
     (a : {u : V // G.degree u ≠ 2}) :
-    (e.smoothDegTwoCongr a).1 = e a.1 := rfl
+    (e.smoothDegTwoCongr a).val = e a.val := rfl
 
 @[simp]
 theorem Iso.smoothDegTwoCongr_symm_apply_coe [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H)
     (b : {w : W // H.degree w ≠ 2}) :
-    (e.smoothDegTwoCongr.symm b).1 = e.symm b.1 := rfl
+    (e.smoothDegTwoCongr.symm b).val = e.symm b.val := rfl
 
 end SmoothingOperations
 
@@ -838,7 +843,7 @@ theorem dist_oneSubdivision_inl_inl (B : SimpleGraph V) (u v : V) :
 /-- If `w ∉ e.1`, every walk in `B.oneSubdivision` from `.inl w` to `.inr e` has length at least
 `3`, so `3 ≤ B.oneSubdivision.edist (.inl w) (.inr e)`. -/
 theorem three_le_edist_oneSubdivision_inl_inr (B : SimpleGraph V) {w : V}
-    {e : {e : Sym2 V // e ∈ B.edgeSet}} (hw : w ∉ e.1) :
+    {e : {e : Sym2 V // e ∈ B.edgeSet}} (hw : w ∉ e.val) :
     3 ≤ B.oneSubdivision.edist (.inl w) (.inr e) := by
   by_cases htop : B.oneSubdivision.edist (.inl w) (.inr e) = ⊤
   · simp [htop]
@@ -859,7 +864,7 @@ theorem three_le_edist_oneSubdivision_inl_inr (B : SimpleGraph V) {w : V}
 
 /-- Finite-distance version of `SimpleGraph.three_le_edist_oneSubdivision_inl_inr`. -/
 theorem three_le_dist_oneSubdivision_inl_inr (B : SimpleGraph V) {w : V}
-    {e : {e : Sym2 V // e ∈ B.edgeSet}} (hw : w ∉ e.1)
+    {e : {e : Sym2 V // e ∈ B.edgeSet}} (hw : w ∉ e.val)
     (hr : B.oneSubdivision.Reachable (.inl w) (.inr e)) :
     3 ≤ B.oneSubdivision.dist (.inl w) (.inr e) := by
   have h := three_le_edist_oneSubdivision_inl_inr B hw
@@ -952,8 +957,8 @@ def smoothDegTwoAttachPendantsOneSubdivisionIso [Fintype V] [DecidableEq V]
       · rintro ⟨hne, hadj | ⟨z, hdz, hxz, hzy⟩⟩
         · simp [H, invF] at hadj
         · obtain ⟨e, rfl⟩ := (hdeg_iff z).mp hdz
-          have hue : u ∈ e.1 := by simpa [H, invF] using hxz
-          have hve : v ∈ e.1 := by simpa [H, invF] using hzy
+          have hue : u ∈ e.val := by simpa [H, invF] using hxz
+          have hve : v ∈ e.val := by simpa [H, invF] using hzy
           have huv : u ≠ v := fun h ↦ hne (Subtype.ext (congrArg (Sum.inl ∘ Sum.inl) h))
           rcases e with ⟨e, he⟩
           induction e using Sym2.ind with | _ a b =>

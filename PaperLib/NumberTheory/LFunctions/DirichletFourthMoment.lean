@@ -32,6 +32,11 @@ deleted Euler-factor comparison.
   fourth-moment estimate over primitive Dirichlet characters modulo $q \ge 1$.
 * `DirichletCharacter.exists_sum_integral_norm_LFunction_fourth_le`: fixed-modulus fourth-moment
   estimate over all Dirichlet characters modulo $q \ge 1$.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

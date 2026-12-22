@@ -39,6 +39,12 @@ admittance formulas under standard Lean axioms.
 - `ElectricalNetwork.twoBus_completeAdmittance_entries`,
   `ElectricalNetwork.singleBranch_tap_admittance_entries`: concrete two-bus complete and
   complex-tap admittance witnesses.
+
+## References
+
+* Samuel Talkington, Daniel Turizo, Sergio A. Dorado-Rojas, Rahul K. Gupta, Daniel K. Molzahn,
+  *Differentiating Through Power Flow Solutions for Admittance and Topology Control*,
+  arXiv:2510.17071 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,11 +221,11 @@ private lemma maxChooseIdx_eq {n i j : ℕ} (hj : j < n) (hij : i < j) (hn : 0 <
 /-- Explicit triangular-number equivalence between ordered branch pairs `OrderedPair n` and
 `Fin (n.choose 2)`, mapping `(i, j)` (`i < j`) to `j.choose 2 + i`. -/
 def orderedPairEquivFin (n : ℕ) : OrderedPair n ≃ Fin (n.choose 2) where
-  toFun p := ⟨p.1.2.val.choose 2 + p.1.1.val, by
-    have hij : p.1.1.val < p.1.2.val := p.2
-    have hsucc : (p.1.2.val + 1).choose 2 = p.1.2.val.choose 2 + p.1.2.val := by
-      simpa [add_comm] using Nat.choose_succ_succ p.1.2.val 1
-    have hle : (p.1.2.val + 1).choose 2 ≤ n.choose 2 := Nat.choose_le_choose 2 p.1.2.isLt
+  toFun p := ⟨p.val.2.val.choose 2 + p.val.1.val, by
+    have hij : p.val.1.val < p.val.2.val := p.property
+    have hsucc : (p.val.2.val + 1).choose 2 = p.val.2.val.choose 2 + p.val.2.val := by
+      simpa [add_comm] using Nat.choose_succ_succ p.val.2.val 1
+    have hle : (p.val.2.val + 1).choose 2 ≤ n.choose 2 := Nat.choose_le_choose 2 p.val.2.isLt
     omega⟩
   invFun k :=
     let hn := pos_of_fin_choose_two k
@@ -244,7 +250,7 @@ def orderedPairEquivFin (n : ℕ) : OrderedPair n ≃ Fin (n.choose 2) where
 
 @[simp]
 theorem orderedPairEquivFin_apply (n : ℕ) (p : OrderedPair n) :
-    (orderedPairEquivFin n p).val = p.1.2.val.choose 2 + p.1.1.val := by rfl
+    (orderedPairEquivFin n p).val = p.val.2.val.choose 2 + p.val.1.val := by rfl
 
 /-- The number of ordered pairs `(i, j)` in `Fin n` with `i < j` equals `n.choose 2`. -/
 theorem card_orderedPair (n : ℕ) : Fintype.card (OrderedPair n) = n.choose 2 := by
@@ -275,7 +281,7 @@ def orderedPairAddFinEquivFin (n : ℕ) : (OrderedPair n ⊕ Fin n) ≃ Fin (n *
 
 @[simp]
 theorem orderedPairAddFinEquivFin_apply_inl (n : ℕ) (p : OrderedPair n) :
-    (orderedPairAddFinEquivFin n (Sum.inl p)).val = p.1.2.val.choose 2 + p.1.1.val := by rfl
+    (orderedPairAddFinEquivFin n (Sum.inl p)).val = p.val.2.val.choose 2 + p.val.1.val := by rfl
 
 @[simp]
 theorem orderedPairAddFinEquivFin_apply_inr (n : ℕ) (i : Fin n) :
@@ -284,29 +290,29 @@ theorem orderedPairAddFinEquivFin_apply_inr (n : ℕ) (i : Fin n) :
 /-- The branch--bus incidence matrix of the complete graph `K_n` on `Fin n` with unit tap weights
 and ordered branch index set `OrderedPair n`. -/
 def completeGraphIncidence (n : ℕ) : Matrix (OrderedPair n) (Fin n) ℂ :=
-  generalizedIncidenceMatrix (fun e : OrderedPair n ↦ e.1.1) (fun e : OrderedPair n ↦ e.1.2) 1 1
+  generalizedIncidenceMatrix (fun e : OrderedPair n ↦ e.val.1) (fun e : OrderedPair n ↦ e.val.2) 1 1
 
 theorem completeGraphIncidence_def (n : ℕ) :
     completeGraphIncidence n =
       generalizedIncidenceMatrix
-        (fun e : OrderedPair n ↦ e.1.1) (fun e : OrderedPair n ↦ e.1.2) 1 1 := by rfl
+        (fun e : OrderedPair n ↦ e.val.1) (fun e : OrderedPair n ↦ e.val.2) 1 1 := by rfl
 
 @[simp, grind =]
 theorem completeGraphIncidence_apply (n : ℕ) (e : OrderedPair n) (v : Fin n) :
     completeGraphIncidence n e v =
-      (if v = e.1.1 then (1 : ℂ) else 0) - (if v = e.1.2 then 1 else 0) := by
+      (if v = e.val.1 then (1 : ℂ) else 0) - (if v = e.val.2 then 1 else 0) := by
   rw [completeGraphIncidence_def, generalizedIncidenceMatrix_apply]
   rfl
 
 /-- The augmented branch-and-shunt incidence matrix of the complete graph `K_n` on `Fin n` with
 unit tap weights. -/
 def completeAugmentedIncidence (n : ℕ) : Matrix (OrderedPair n ⊕ Fin n) (Fin n) ℂ :=
-  augmentedIncidenceMatrix (fun e : OrderedPair n ↦ e.1.1) (fun e : OrderedPair n ↦ e.1.2) 1 1
+  augmentedIncidenceMatrix (fun e : OrderedPair n ↦ e.val.1) (fun e : OrderedPair n ↦ e.val.2) 1 1
 
 theorem completeAugmentedIncidence_def (n : ℕ) :
     completeAugmentedIncidence n =
       augmentedIncidenceMatrix
-        (fun e : OrderedPair n ↦ e.1.1) (fun e : OrderedPair n ↦ e.1.2) 1 1 := by rfl
+        (fun e : OrderedPair n ↦ e.val.1) (fun e : OrderedPair n ↦ e.val.2) 1 1 := by rfl
 
 @[simp, grind =]
 theorem completeAugmentedIncidence_apply (n : ℕ) (r : OrderedPair n ⊕ Fin n) (v : Fin n) :
@@ -388,7 +394,7 @@ private lemma star_completeGraphIncidence_apply (n : ℕ) (e : OrderedPair n) (i
 private lemma completeGraphIncidence_mul_ne {n : ℕ} (e : OrderedPair n) {i j : Fin n}
     (hij : i ≠ j) :
     completeGraphIncidence n e i * completeGraphIncidence n e j =
-      if (e.1.1 = i ∧ e.1.2 = j) ∨ (e.1.1 = j ∧ e.1.2 = i) then -1 else 0 := by
+      if (e.val.1 = i ∧ e.val.2 = j) ∨ (e.val.1 = j ∧ e.val.2 = i) then -1 else 0 := by
   rcases e with ⟨⟨a, b⟩, hab⟩
   change a < b at hab
   have hab_ne : a ≠ b := ne_of_lt hab
@@ -397,7 +403,7 @@ private lemma completeGraphIncidence_mul_ne {n : ℕ} (e : OrderedPair n) {i j :
     by_cases ha_j : j = a <;> by_cases hb_j : j = b <;> simp_all [eq_comm]
 
 private lemma orderedPair_pair_eq_iff {n : ℕ} {i j : Fin n} (hij : i < j) (e : OrderedPair n) :
-    ((e.1.1 = i ∧ e.1.2 = j) ∨ (e.1.1 = j ∧ e.1.2 = i)) ↔ e = ⟨(i, j), hij⟩ := by
+    ((e.val.1 = i ∧ e.val.2 = j) ∨ (e.val.1 = j ∧ e.val.2 = i)) ↔ e = ⟨(i, j), hij⟩ := by
   rcases e with ⟨⟨a, b⟩, hab⟩
   change a < b at hab
   refine ⟨?_, fun heq ↦ ?_⟩
@@ -435,7 +441,7 @@ theorem admittanceMatrix_complete_apply_ne {n : ℕ} (w_br : OrderedPair n → �
       star (completeAugmentedIncidence n (Sum.inl e) i) * Sum.elim w_br w_sh (Sum.inl e) *
         completeAugmentedIncidence n (Sum.inl e) j =
       ∑ e : OrderedPair n,
-        (if (e.1.1 = i ∧ e.1.2 = j) ∨ (e.1.1 = j ∧ e.1.2 = i) then -w_br e else 0) := by
+        (if (e.val.1 = i ∧ e.val.2 = j) ∨ (e.val.1 = j ∧ e.val.2 = i) then -w_br e else 0) := by
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp only [completeAugmentedIncidence_apply, Sum.elim_inl, star_completeGraphIncidence_apply]
     rw [mul_right_comm, completeGraphIncidence_mul_ne e hij]
@@ -446,14 +452,14 @@ theorem admittanceMatrix_complete_apply_ne {n : ℕ} (w_br : OrderedPair n → �
       symBranchWeight_apply, hij_lt, ↓reduceDIte]
   · exact absurd rfl hij
   · have hsym : ∀ e : OrderedPair n,
-        ((e.1.1 = i ∧ e.1.2 = j) ∨ (e.1.1 = j ∧ e.1.2 = i)) ↔ e = ⟨(j, i), hji_lt⟩ :=
+        ((e.val.1 = i ∧ e.val.2 = j) ∨ (e.val.1 = j ∧ e.val.2 = i)) ↔ e = ⟨(j, i), hji_lt⟩ :=
       fun e ↦ or_comm.trans (orderedPair_pair_eq_iff hji_lt e)
     simp only [hsym, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, symBranchWeight_apply,
       not_lt_of_gt hji_lt, hji_lt, ↓reduceDIte]
 
 private lemma completeGraphIncidence_sq {n : ℕ} (e : OrderedPair n) (i : Fin n) :
     completeGraphIncidence n e i * completeGraphIncidence n e i =
-      if e.1.1 = i ∨ e.1.2 = i then 1 else 0 := by
+      if e.val.1 = i ∨ e.val.2 = i then 1 else 0 := by
   rcases e with ⟨⟨a, b⟩, hab⟩
   change a < b at hab
   have hab_ne : a ≠ b := ne_of_lt hab
@@ -472,7 +478,7 @@ theorem admittanceMatrix_complete_apply_self {n : ℕ} (w_br : OrderedPair n →
   have hbr : ∑ e : OrderedPair n,
       star (completeAugmentedIncidence n (Sum.inl e) i) * Sum.elim w_br w_sh (Sum.inl e) *
         completeAugmentedIncidence n (Sum.inl e) i =
-      ∑ e ∈ Finset.univ.filter (fun e : OrderedPair n ↦ e.1.1 = i ∨ e.1.2 = i), w_br e := by
+      ∑ e ∈ Finset.univ.filter (fun e : OrderedPair n ↦ e.val.1 = i ∨ e.val.2 = i), w_br e := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp only [completeAugmentedIncidence_apply, Sum.elim_inl, star_completeGraphIncidence_apply]
@@ -509,7 +515,7 @@ theorem admittanceMatrix_complete_apply_self {n : ℕ} (w_br : OrderedPair n →
 theorem admittanceMatrix_complete_apply_ne_of_symm {n : ℕ} (w_br : Fin n → Fin n → ℂ)
     (hw : ∀ a b, w_br a b = w_br b a) (w_sh : Fin n → ℂ) {i j : Fin n} (hij : i ≠ j) :
     admittanceMatrix (completeAugmentedIncidence n)
-        (Sum.elim (fun e : OrderedPair n ↦ w_br e.1.1 e.1.2) w_sh) i j =
+        (Sum.elim (fun e : OrderedPair n ↦ w_br e.val.1 e.val.2) w_sh) i j =
       -w_br i j := by
   rw [admittanceMatrix_complete_apply_ne _ w_sh hij]
   congr 1
@@ -522,7 +528,7 @@ theorem admittanceMatrix_complete_apply_ne_of_symm {n : ℕ} (w_br : Fin n → F
 theorem admittanceMatrix_complete_apply_self_of_symm {n : ℕ} (w_br : Fin n → Fin n → ℂ)
     (hw : ∀ a b, w_br a b = w_br b a) (w_sh : Fin n → ℂ) (i : Fin n) :
     admittanceMatrix (completeAugmentedIncidence n)
-        (Sum.elim (fun e : OrderedPair n ↦ w_br e.1.1 e.1.2) w_sh) i i =
+        (Sum.elim (fun e : OrderedPair n ↦ w_br e.val.1 e.val.2) w_sh) i i =
       w_sh i + ∑ j ∈ Finset.univ.erase i, w_br i j := by
   rw [admittanceMatrix_complete_apply_self]
   congr 1

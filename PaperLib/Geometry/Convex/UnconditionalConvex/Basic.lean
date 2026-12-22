@@ -92,6 +92,11 @@ This module develops the coordinate-reflection and diagonal-scaling geometry of 
 - **Witnesses**: `PaperLib.Convex.isUnconditional_symmUnitCube`,
   `PaperLib.Convex.isUnconditional_unitHypercube`,
   `PaperLib.Convex.isConvexBody_unitHypercube`, `PaperLib.Convex.isIsotropic_unitHypercube`.
+
+## References
+
+* Jakub Onufry Wojtaszczyk, *The square negative correlation property for generalized Orlicz
+  balls*, arXiv:0803.0433 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section

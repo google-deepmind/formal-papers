@@ -83,6 +83,8 @@ and kernel characterization theorems over every commutative ring $R$:
   representations of Lie superalgebras*, Adv. Math. 64 (1987), 118–175.
 - I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford Univ. Press (1995),
   Chapter I, §3, Ex. 23.
+* Allan Berele, *Integrality and Specialized Symmetric Functions*, arXiv:2508.08018 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,16 +122,16 @@ theorem inHook_iff_colLen_le {k l : ℕ} {μ : YoungDiagram} : μ.InHook k l ↔
 /-- A Young diagram contains the $(k + 1) \times (l + 1)$ rectangle if and only if it contains the
 corner cell $(k, l)$. -/
 theorem rectangle_succ_le_iff {k l : ℕ} {μ : YoungDiagram} :
-    rectangle (k + 1) (l + 1) ≤ μ ↔ (k, l) ∈ μ := by
-  refine ⟨fun h ↦ h (mem_rectangle_iff.mpr ⟨Nat.lt_succ_self k, Nat.lt_succ_self l⟩),
+    rect (k + 1) (l + 1) ≤ μ ↔ (k, l) ∈ μ := by
+  refine ⟨fun h ↦ h (mem_rect.mpr ⟨Nat.lt_succ_self k, Nat.lt_succ_self l⟩),
     fun h ⟨i, j⟩ hc ↦ ?_⟩
-  obtain ⟨hi, hj⟩ := mem_rectangle_iff.mp hc
+  obtain ⟨hi, hj⟩ := mem_rect.mp hc
   exact μ.up_left_mem (Nat.le_of_lt_succ hi) (Nat.le_of_lt_succ hj) h
 
 /-- A Young diagram lies in the $(k, l)$-hook if and only if it does not contain the
 $(k + 1) \times (l + 1)$ rectangle. -/
 theorem inHook_iff_not_rectangle_le {k l : ℕ} {μ : YoungDiagram} :
-    μ.InHook k l ↔ ¬ rectangle (k + 1) (l + 1) ≤ μ := by
+    μ.InHook k l ↔ ¬ rect (k + 1) (l + 1) ≤ μ := by
   rw [inHook_iff, rectangle_succ_le_iff]
 
 /-- Transposition swaps the parameters $(k, l)$ of the hook condition. -/
@@ -145,30 +147,29 @@ theorem inHook_of_le {k l : ℕ} {μ ν : YoungDiagram} (h : μ ≤ ν) (hν : �
 theorem inHook_bot (k l : ℕ) : (⊥ : YoungDiagram).InHook k l := by simp
 
 /-- **The rectangular partition** $(d^r) \vdash r d$ whose Young diagram is
-`YoungDiagram.rectangle r d`. -/
+`YoungDiagram.rect r d`. -/
 def rectanglePartition (r d : ℕ) : (r * d).Partition :=
-  (rectangle r d).toPartition (card_rectangle r d)
+  (rect r d).toPartition (card_rect r d)
 
 /-- Definitional expansion of `YoungDiagram.rectanglePartition`. -/
 theorem rectanglePartition_def (r d : ℕ) :
-    rectanglePartition r d = (rectangle r d).toPartition (card_rectangle r d) := (rfl)
+    rectanglePartition r d = (rect r d).toPartition (card_rect r d) := (rfl)
 
-/-- The Young diagram of the rectangular partition $(d^r)$ is `YoungDiagram.rectangle r d`. -/
+/-- The Young diagram of the rectangular partition $(d^r)$ is `YoungDiagram.rect r d`. -/
 @[simp, grind =]
 theorem ofPartition_rectanglePartition (r d : ℕ) :
-    ofPartition (rectanglePartition r d) = rectangle r d :=
-  ofPartition_toPartition (card_rectangle r d)
+    ofPartition (rectanglePartition r d) = rect r d :=
+  ofPartition_toPartition (card_rect r d)
 
 /-- For positive width $d > 0$, the parts of the rectangular partition $(d^r)$ are $r$ copies of
 $d$. -/
 theorem rectanglePartition_parts {r d : ℕ} (hd : 0 < d) :
     (rectanglePartition r d).parts = Multiset.replicate r d := by
-  rw [rectanglePartition_def, toPartition_parts, coe_rowLens, colLen_rectangle,
-    detColProfile_of_lt hd]
-  have hmap : (Finset.range r).val.map (rectangle r d).rowLen =
+  rw [rectanglePartition_def, toPartition_parts, coe_rowLens, colLen_rect, ite_eq_left hd]
+  have hmap : (Finset.range r).val.map (rect r d).rowLen =
       (Finset.range r).val.map (fun _ ↦ d) :=
     Multiset.map_congr rfl fun i hi ↦ by
-      rw [rowLen_rectangle, ite_eq_left_iff.mpr fun h ↦ absurd (Finset.mem_range.mp hi) h]
+      rw [rowLen_rect, ite_eq_left_iff.mpr fun h ↦ absurd (Finset.mem_range.mp hi) h]
   rw [hmap, Multiset.map_const', ← Finset.card_def, Finset.card_range]
 
 /-- At width $d = 0$, `YoungDiagram.rectanglePartition r 0` has empty multiset of parts. -/
@@ -273,7 +274,7 @@ end YoungDiagram
 
 namespace TauCeti.SymmetricFunction
 
-open DirectSum Finset MvPolynomial
+open Finset MvPolynomial
 open YoungDiagram (ofPartition card_ofPartition)
 
 section SuperSpecDef
@@ -352,8 +353,8 @@ theorem superSpec_of_stableSchur (R : Type*) [CommRing R] (k l : ℕ) {n : ℕ} 
               (skewSchurPoly l R mu.transpose (YoungDiagram.ofPartition lam).transpose)) := by
   rw [superSpec_def, plethysmSub_def, plethysmAdd_of_stableSchur]
   refine Finset.sum_congr rfl fun mu _ ↦ ?_
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    ← antipode_eq_antipodeAlgEquiv, antipode_of_stableSkewSchur, map_smul, map_smul,
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, HopfAlgebra.antipodeAlgHom_apply,
+    antipode_of_stableSkewSchur, map_smul, map_smul,
     mul_smul_comm, specialization_of, coe_stableSymmetricProj_stableSchur,
     schurPoly_fin_shapePartition, specialization_of_stableSkewSchur]
 
@@ -413,7 +414,7 @@ theorem superSpec_of_stableSchur_eq_zero_of_not_inHook (R : Type*) [CommRing R] 
     rw [diagramSchurPoly_eq_zero_of_lt_colLen hlt, map_zero, zero_mul, smul_zero]
   · have hemp : IsEmpty (BoundedSkewSSYT l mu.transpose (ofPartition lam).transpose) := by
       refine ⟨fun T ↦ ?_⟩
-      have hge : ∀ r ≤ l, r ≤ T.1 r k := by
+      have hge : ∀ r ≤ l, r ≤ T.val r k := by
         intro r hr
         induction r with
         | zero => exact Nat.zero_le _
@@ -425,7 +426,7 @@ theorem superSpec_of_stableSchur_eq_zero_of_not_inHook (R : Type*) [CommRing R] 
             rw [YoungDiagram.mem_transpose, Prod.swap_prod_mk]
             exact (ofPartition lam).up_left_mem le_rfl hr hkl
           exact Nat.succ_le_of_lt ((ih (Nat.le_of_succ_le hr)).trans_lt
-            (T.1.col_strict (Nat.lt_succ_self m) hm_not hsucc_mem))
+            (T.val.col_strict (Nat.lt_succ_self m) hm_not hsucc_mem))
       have hmem_sdiff :
           (l, k) ∈ (ofPartition lam).transpose.cells \ mu.transpose.cells := by
         rw [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
@@ -470,7 +471,7 @@ private theorem rowLen_truncRows (k : ℕ) (μ : YoungDiagram) (i : ℕ) :
     (truncRows k μ).rowLen i = if i < k then μ.rowLen i else 0 := by
   split_ifs with hi
   · refine le_antisymm (YoungDiagram.rowLen_le_of_le (truncRows_le k μ) i)
-      (YoungDiagram.le_rowLen_of_forall_mem fun j hj ↦
+      (YoungDiagram.le_rowLen_iff_forall_mem.mpr fun j hj ↦
         mem_truncRows.mpr ⟨YoungDiagram.mem_iff_lt_rowLen.mpr hj, hi⟩)
   · exact Nat.eq_zero_of_not_pos fun hpos ↦
       hi (mem_truncRows.mp (YoungDiagram.mem_iff_lt_rowLen.mpr hpos)).2
@@ -531,7 +532,7 @@ private theorem colTailWeight_apply (k l : ℕ) (μ : YoungDiagram) (j : Fin l) 
 `r`. -/
 private theorem le_entry_skew_truncRows {k l : ℕ} {μ : YoungDiagram}
     (T : BoundedSkewSSYT l (truncRows k μ).transpose μ.transpose) {r c : ℕ}
-    (hc : (r, c) ∈ μ.transpose.cells \ (truncRows k μ).transpose.cells) : r ≤ T.1 r c := by
+    (hc : (r, c) ∈ μ.transpose.cells \ (truncRows k μ).transpose.cells) : r ≤ T.val r c := by
   induction r with
   | zero => exact Nat.zero_le _
   | succ m ih =>
@@ -542,17 +543,17 @@ private theorem le_entry_skew_truncRows {k l : ℕ} {μ : YoungDiagram}
     have hprev_not : (m, c) ∉ (truncRows k μ).transpose := by
       rw [← YoungDiagram.mem_cells]; exact (Finset.mem_sdiff.mp hprev_sdiff).2
     exact Nat.succ_le_of_lt ((ih hprev_sdiff).trans_lt
-      (T.1.col_strict (Nat.lt_succ_self m) hprev_not hmem))
+      (T.val.col_strict (Nat.lt_succ_self m) hprev_not hmem))
 
 /-- Prefix-sum dominance bound for any bounded skew tableau of shape `μ' / (truncRows k μ)'`. -/
 private theorem sum_range_content_skew_truncRows_le {k l : ℕ} {μ : YoungDiagram}
     (T : BoundedSkewSSYT l (truncRows k μ).transpose μ.transpose) (m : ℕ) :
-    ∑ j ∈ Finset.range m, T.1.content j ≤ ∑ j ∈ Finset.range m, (μ.colLen j - k) := by
+    ∑ j ∈ Finset.range m, T.val.content j ≤ ∑ j ∈ Finset.range m, (μ.colLen j - k) := by
   let S := μ.transpose.cells \ (truncRows k μ).transpose.cells
-  have hlhs : ∑ j ∈ Finset.range m, T.1.content j =
-      (S.filter fun p ↦ T.1 p.1 p.2 < m).card := by
+  have hlhs : ∑ j ∈ Finset.range m, T.val.content j =
+      (S.filter fun p ↦ T.val p.1 p.2 < m).card := by
     symm
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ ↦ T.1 p.1 p.2) (t := Finset.range m)
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ ↦ T.val p.1 p.2) (t := Finset.range m)
       (fun p hp ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hp).2)]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [SkewSemistandardYoungTableau.content_apply, Finset.filter_filter]
@@ -614,25 +615,25 @@ private theorem weight_canonSkewTableau {k l : ℕ} {μ : YoungDiagram} (hμ : �
     ← card_filter_fst_sdiff_transpose_truncRows k μ j]
   refine congrArg Finset.card (Finset.filter_congr fun p hp ↦ ?_)
   change (if (p.1, p.2) ∈ μ.transpose.cells \ (truncRows k μ).transpose.cells then p.1 else 0) =
-    j.1 ↔ p.1 = j.1
+    j.val ↔ p.1 = j.val
   simp only [hp, ↓reduceIte]
 
 private theorem eq_canonSkewTableau_of_weight_eq {k l : ℕ} {μ : YoungDiagram} (hμ : μ.InHook k l)
     (T : BoundedSkewSSYT l (truncRows k μ).transpose μ.transpose)
     (hw : T.weight = colTailWeight k l μ) : T = canonSkewTableau hμ := by
   let S := μ.transpose.cells \ (truncRows k μ).transpose.cells
-  have hsum_entry : ∑ p ∈ S, T.1 p.1 p.2 = ∑ j : Fin l, (j : ℕ) * (μ.colLen j - k) := by
+  have hsum_entry : ∑ p ∈ S, T.val p.1 p.2 = ∑ j : Fin l, (j : ℕ) * (μ.colLen j - k) := by
     have hfib := Finset.sum_fiberwise_of_maps_to (s := S) (t := Finset.range l)
-      (g := fun p : ℕ × ℕ ↦ T.1 p.1 p.2) (f := fun p : ℕ × ℕ ↦ T.1 p.1 p.2)
+      (g := fun p : ℕ × ℕ ↦ T.val p.1 p.2) (f := fun p : ℕ × ℕ ↦ T.val p.1 p.2)
       (fun p hp ↦ Finset.mem_range.mpr (T.entry_lt hp))
     rw [← hfib, Fin.sum_univ_eq_sum_range (fun j ↦ j * (μ.colLen j - k))]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hconst : ∑ p ∈ S.filter (fun p ↦ T.1 p.1 p.2 = j), T.1 p.1 p.2 =
-        ∑ _p ∈ S.filter (fun p ↦ T.1 p.1 p.2 = j), j :=
+    have hconst : ∑ p ∈ S.filter (fun p ↦ T.val p.1 p.2 = j), T.val p.1 p.2 =
+        ∑ _p ∈ S.filter (fun p ↦ T.val p.1 p.2 = j), j :=
       Finset.sum_congr rfl fun p hp ↦ (Finset.mem_filter.mp hp).2
     rw [hconst, Finset.sum_const, smul_eq_mul, mul_comm,
       ← SkewSemistandardYoungTableau.content_apply]
-    have hjt : T.1.content j = μ.colLen j - k := by
+    have hjt : T.val.content j = μ.colLen j - k := by
       have := DFunLike.congr_fun hw ⟨j, Finset.mem_range.mp hj⟩
       simpa only [BoundedSkewSSYT.weight_apply, colTailWeight_apply] using this
     rw [hjt]
@@ -647,12 +648,12 @@ private theorem eq_canonSkewTableau_of_weight_eq {k l : ℕ} {μ : YoungDiagram}
       Finset.sum_congr rfl fun p hp ↦ (Finset.mem_filter.mp hp).2
     rw [hconst, Finset.sum_const, smul_eq_mul, mul_comm,
       card_filter_fst_sdiff_transpose_truncRows]
-  have heq_all : ∀ p ∈ S, p.1 = T.1 p.1 p.2 :=
+  have heq_all : ∀ p ∈ S, p.1 = T.val p.1 p.2 :=
     (Finset.sum_eq_sum_iff_of_le (fun p hp ↦ le_entry_skew_truncRows T hp)).mp
       (hsum_fst.trans hsum_entry.symm)
   refine BoundedSkewSSYT.ext fun r c hc ↦ ?_
-  have hr : T.1 r c = r := (heq_all (r, c) hc).symm
-  change T.1 r c = if (r, c) ∈ S then r else 0
+  have hr : T.val r c = r := (heq_all (r, c) hc).symm
+  change T.val r c = if (r, c) ∈ S then r else 0
   rw [ite_eq_left_iff.mpr fun hnot ↦ absurd hc hnot, hr]
 
 /-- The skew Schur polynomial of `μ' / (truncRows k μ)'` has coefficient `1` at
@@ -687,9 +688,9 @@ private theorem rightPart_apply {k l : ℕ} (w : (Fin k ⊕ Fin l) →₀ ℕ) (
 private theorem mapDomain_leftPart_add_rightPart {k l : ℕ} (w : (Fin k ⊕ Fin l) →₀ ℕ) :
     Finsupp.mapDomain Sum.inl (leftPart w) + Finsupp.mapDomain Sum.inr (rightPart w) = w := by
   ext (i | j)
-  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
+  · rw [add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
       Finsupp.mapDomain_of_notMem_range _ _ (by simp), add_zero, leftPart_apply]
-  · rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp), zero_add,
+  · rw [add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp), zero_add,
       Finsupp.mapDomain_apply_of_injective Sum.inr_injective, rightPart_apply]
 
 /-- Coefficient of a product of disjoint-alphabet polynomials factors as the product of their
@@ -717,13 +718,13 @@ private theorem coeff_rename_inl_mul_rename_inr {R : Type*} [CommSemiring R] {k 
     have hu : u = leftPart w := by
       ext i
       have hi := DFunLike.congr_fun hsum (Sum.inl i)
-      rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
+      rw [add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
         Finsupp.mapDomain_of_notMem_range _ _ (by simp), add_zero] at hi
       exact hi.trans (leftPart_apply w i).symm
     have hv : v = rightPart w := by
       ext j
       have hj := DFunLike.congr_fun hsum (Sum.inr j)
-      rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp), zero_add,
+      rw [add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp), zero_add,
         Finsupp.mapDomain_apply_of_injective Sum.inr_injective] at hj
       exact hj.trans (rightPart_apply w j).symm
     exact hne (Prod.ext (congrArg (Finsupp.mapDomain Sum.inl) hu)
@@ -758,13 +759,13 @@ theorem coeff_superSpec_of_stableSchur_superWeight (R : Type*) [CommRing R] {k l
   have hmem₀ : μ₀ ∈ (ofPartition lam).subdiagrams :=
     YoungDiagram.mem_subdiagrams.mpr (truncRows_le k (ofPartition lam))
   rw [Finset.sum_eq_single_of_mem μ₀ hmem₀]
-  · rw [MvPolynomial.coeff_smul, coeff_rename_inl_mul_rename_inr, leftPart_superWeight,
-      rightPart_superWeight,
+  · rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_rename_inl_mul_rename_inr,
+      leftPart_superWeight, rightPart_superWeight,
       coeff_diagramSchurPoly_rowLenWeight (colLen_zero_truncRows_le k (ofPartition lam)),
       coeff_skewSchurPoly_truncRows_colTailWeight R h, mul_one, smul_eq_mul, mul_one,
       card_ofPartition, card_truncRows]
   · intro mu hmu hne
-    rw [MvPolynomial.coeff_smul, coeff_rename_inl_mul_rename_inr]
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_rename_inl_mul_rename_inr]
     have hcoeff : (diagramSchurPoly k R mu).coeff
         (leftPart ((ofPartition lam).superWeight k l)) = 0 := by
       by_cases hcol : k < mu.colLen 0
@@ -806,25 +807,25 @@ theorem superSpec_of_stableSchur_eq_zero_iff (R : Type*) [CommRing R] [Nontrivia
 
 /-- Prefix-sum dominance implies lexicographic inequality on `Lex (Fin m → ℕ)`. -/
 private theorem toLex_le_of_sum_range_le {m : ℕ} {a b : Fin m → ℕ}
-    (h : ∀ r ≤ m, (∑ i ∈ Finset.univ.filter fun i : Fin m ↦ i.1 < r, a i) ≤
-      ∑ i ∈ Finset.univ.filter fun i : Fin m ↦ i.1 < r, b i) :
+    (h : ∀ r ≤ m, (∑ i ∈ Finset.univ.filter fun i : Fin m ↦ i.val < r, a i) ≤
+      ∑ i ∈ Finset.univ.filter fun i : Fin m ↦ i.val < r, b i) :
     toLex a ≤ toLex b := by
   refine not_lt.mp fun hlt ↦ ?_
   obtain ⟨i, heq, hbi⟩ := hlt
   have hbi' : b i < a i := hbi
-  have hle := h (i.1 + 1) (Nat.succ_le_of_lt i.isLt)
+  have hle := h (i.val + 1) (Nat.succ_le_of_lt i.isLt)
   have hsplit (f : Fin m → ℕ) :
-      (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.1 < i.1 + 1, f j) =
-        (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.1 < i.1, f j) + f i := by
-    have hset : (Finset.univ.filter fun j : Fin m ↦ j.1 < i.1 + 1) =
-        insert i (Finset.univ.filter fun j : Fin m ↦ j.1 < i.1) := by
+      (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.val < i.val + 1, f j) =
+        (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.val < i.val, f j) + f i := by
+    have hset : (Finset.univ.filter fun j : Fin m ↦ j.val < i.val + 1) =
+        insert i (Finset.univ.filter fun j : Fin m ↦ j.val < i.val) := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
     rw [hset, Finset.sum_insert (by simp), add_comm]
   rw [hsplit a, hsplit b] at hle
-  have hprefix : (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.1 < i.1, a j) =
-      ∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.1 < i.1, b j :=
+  have hprefix : (∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.val < i.val, a j) =
+      ∑ j ∈ Finset.univ.filter fun j : Fin m ↦ j.val < i.val, b j :=
     Finset.sum_congr rfl fun j hj ↦ (heq j (Finset.mem_filter.mp hj).2).symm
   omega
 
@@ -859,7 +860,7 @@ private theorem superKey_le_superWeight_of_coeff_ne_zero {R : Type*} [CommRing R
     superKey w ≤ superKey ((ofPartition lam).superWeight k l) := by
   rw [superSpec_of_stableSchur, MvPolynomial.coeff_sum] at hw
   obtain ⟨mu, hmu, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
-  rw [MvPolynomial.coeff_smul, coeff_rename_inl_mul_rename_inr] at hterm
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_rename_inl_mul_rename_inr] at hterm
   have hmul_nz : (diagramSchurPoly k R mu).coeff (leftPart w) *
       (skewSchurPoly l R mu.transpose (ofPartition lam).transpose).coeff (rightPart w) ≠ 0 :=
     fun hz ↦ hterm (by rw [hz, smul_zero])
@@ -895,19 +896,19 @@ private theorem superKey_le_superWeight_of_coeff_ne_zero {R : Type*} [CommRing R
       not_lt.mp fun hlt ↦ hleft_nz (coeff_diagramSchurPoly_eq_zero_of_sum_lt hlt)
     rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
       ← YoungDiagram.sum_range_rowLen_eq_card_filter_fst] at hsum_le
-    have hlhs : (∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.1 < r, w (Sum.inl i)) =
+    have hlhs : (∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.val < r, w (Sum.inl i)) =
         ∑ i ∈ Finset.range r, Finsupp.mapDomain Fin.val (leftPart w) i := by
-      refine Finset.sum_bij (fun i _ ↦ i.1)
+      refine Finset.sum_bij (fun i _ ↦ i.val)
         (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun i hi ↦ ⟨⟨i, lt_of_lt_of_le (Finset.mem_range.mp hi) hr⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hi⟩, rfl⟩)
         (fun i _ ↦ ?_)
       rw [Finsupp.mapDomain_apply_of_injective Fin.val_injective, leftPart_apply]
-    have hrhs : (∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.1 < r,
+    have hrhs : (∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.val < r,
           (ofPartition lam).superWeight k l (Sum.inl i)) =
         ∑ i ∈ Finset.range r, μ₀.rowLen i := by
-      refine Finset.sum_bij (fun i _ ↦ i.1)
+      refine Finset.sum_bij (fun i _ ↦ i.val)
         (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun i hi ↦ ⟨⟨i, lt_of_lt_of_le (Finset.mem_range.mp hi) hr⟩,
@@ -929,9 +930,9 @@ private theorem superKey_le_superWeight_of_coeff_ne_zero {R : Type*} [CommRing R
     obtain ⟨⟨T, hTw⟩⟩ := Nat.card_pos_iff.mp hcard_pos |>.1
     refine toLex_le_of_sum_range_le fun r hr ↦ ?_
     have hsum_le := sum_range_content_skew_truncRows_le T r
-    have hlhs : (∑ j ∈ Finset.univ.filter fun j : Fin l ↦ j.1 < r, w (Sum.inr j)) =
-        ∑ j ∈ Finset.range r, T.1.content j := by
-      refine Finset.sum_bij (fun j _ ↦ j.1)
+    have hlhs : (∑ j ∈ Finset.univ.filter fun j : Fin l ↦ j.val < r, w (Sum.inr j)) =
+        ∑ j ∈ Finset.range r, T.val.content j := by
+      refine Finset.sum_bij (fun j _ ↦ j.val)
         (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) hr⟩,
@@ -940,10 +941,10 @@ private theorem superKey_le_superWeight_of_coeff_ne_zero {R : Type*} [CommRing R
       have hjw := DFunLike.congr_fun hTw j
       rw [BoundedSkewSSYT.weight_apply, rightPart_apply] at hjw
       exact hjw.symm
-    have hrhs : (∑ j ∈ Finset.univ.filter fun j : Fin l ↦ j.1 < r,
+    have hrhs : (∑ j ∈ Finset.univ.filter fun j : Fin l ↦ j.val < r,
           (ofPartition lam).superWeight k l (Sum.inr j)) =
         ∑ j ∈ Finset.range r, ((ofPartition lam).colLen j - k) := by
-      refine Finset.sum_bij (fun j _ ↦ j.1)
+      refine Finset.sum_bij (fun j _ ↦ j.val)
         (fun _ hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) hr⟩,
@@ -959,7 +960,7 @@ $R[x_0, \dots, x_{k-1}, y_0, \dots, y_{l-1}]$. -/
 theorem linearIndependent_superSpec_stableSchur_inHook (R : Type*) [CommRing R] (k l n : ℕ) :
     LinearIndependent R
       (fun lam : {lam : n.Partition // (YoungDiagram.ofPartition lam).InHook k l} ↦
-        superSpec R k l (DirectSum.of _ n (stableSchur R lam.1))) := by
+        superSpec R k l (DirectSum.of _ n (stableSchur R lam.val))) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc
@@ -976,35 +977,35 @@ theorem linearIndependent_superSpec_stableSchur_inHook (R : Type*) [CommRing R] 
     rw [hemp] at hmem
     exact Finset.notMem_empty _ hmem
   let key : {lam : n.Partition // (ofPartition lam).InHook k l} → SuperKey k l :=
-    fun lam ↦ superKey ((ofPartition lam.1).superWeight k l)
+    fun lam ↦ superKey ((ofPartition lam.val).superWeight k l)
   have hkey_inj : Function.Injective key := fun p q hpq ↦
     Subtype.ext (YoungDiagram.ofPartition_injective
-      (YoungDiagram.eq_of_superWeight_eq p.2 q.2 (superKey_injective hpq)))
+      (YoungDiagram.eq_of_superWeight_eq p.property q.property (superKey_injective hpq)))
   obtain ⟨lam₀, hlam₀_mem, hlam₀_max⟩ := Finset.exists_max_image _ key hsupp
   have hc₀ : c lam₀ ≠ 0 := (Finset.mem_filter.mp hlam₀_mem).2
-  let w₀ := (ofPartition lam₀.1).superWeight k l
+  let w₀ := (ofPartition lam₀.val).superWeight k l
   have hcoeff := congrArg (fun p : MvPolynomial (Fin k ⊕ Fin l) R ↦ p.coeff w₀) hc
   rw [show (0 : MvPolynomial (Fin k ⊕ Fin l) R).coeff w₀ = 0 from rfl,
     MvPolynomial.coeff_sum] at hcoeff
   have hsingle :
       (∑ lam : {lam : n.Partition // (ofPartition lam).InHook k l},
-          (c lam • superSpec R k l (DirectSum.of _ n (stableSchur R lam.1))).coeff w₀) =
-        c lam₀ * (superSpec R k l (DirectSum.of _ n (stableSchur R lam₀.1))).coeff w₀ := by
+          (c lam • superSpec R k l (DirectSum.of _ n (stableSchur R lam.val))).coeff w₀) =
+        c lam₀ * (superSpec R k l (DirectSum.of _ n (stableSchur R lam₀.val))).coeff w₀ := by
     rw [Finset.sum_eq_single_of_mem lam₀ (Finset.mem_univ _)]
-    · rw [MvPolynomial.coeff_smul, smul_eq_mul]
+    · rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
     · intro lam _ hne_lam
-      rw [MvPolynomial.coeff_smul, smul_eq_mul]
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
       by_cases hclam : c lam = 0
       · rw [hclam, zero_mul]
       · have hle : key lam ≤ key lam₀ :=
           hlam₀_max lam (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hclam⟩)
         have hlt : key lam < key lam₀ := lt_of_le_of_ne hle fun heq ↦ hne_lam (hkey_inj heq)
-        have hcz : (superSpec R k l (DirectSum.of _ n (stableSchur R lam.1))).coeff w₀ = 0 := by
+        have hcz : (superSpec R k l (DirectSum.of _ n (stableSchur R lam.val))).coeff w₀ = 0 := by
           by_contra hnz
           exact (not_le_of_gt hlt) (superKey_le_superWeight_of_coeff_ne_zero hnz)
         rw [hcz, mul_zero]
-  rw [hsingle, coeff_superSpec_of_stableSchur_superWeight R lam₀.2] at hcoeff
-  have hmul := congrArg (· * (-1 : R) ^ (n - ∑ i : Fin k, (ofPartition lam₀.1).rowLen i)) hcoeff
+  rw [hsingle, coeff_superSpec_of_stableSchur_superWeight R lam₀.property] at hcoeff
+  have hmul := congrArg (· * (-1 : R) ^ (n - ∑ i : Fin k, (ofPartition lam₀.val).rowLen i)) hcoeff
   simp only [zero_mul, mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow,
     mul_one] at hmul
   exact hc₀ hmul
@@ -1016,7 +1017,7 @@ theorem linearIndependent_superSpec_stableSchur_inHook_graded (R : Type*) [CommR
     (k l : ℕ) :
     LinearIndependent R
       (fun p : Σ n : ℕ, {lam : n.Partition // (YoungDiagram.ofPartition lam).InHook k l} ↦
-        superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.1))) := by
+        superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.val))) := by
   classical
   rw [linearIndependent_iff]
   intro c hc
@@ -1025,13 +1026,13 @@ theorem linearIndependent_superSpec_stableSchur_inHook_graded (R : Type*) [CommR
   rw [map_zero, Finsupp.linearCombination_apply, Finsupp.sum, map_sum] at hhom
   have hterm (p : Σ m : ℕ, {μ : m.Partition // (ofPartition μ).InHook k l}) :
       MvPolynomial.homogeneousComponent n
-          (c p • superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.1))) =
-        if p.1 = n then c p • superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.1))
+          (c p • superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.val))) =
+        if p.1 = n then c p • superSpec R k l (DirectSum.of _ p.1 (stableSchur R p.2.val))
         else 0 := by
     rw [LinearMap.map_smul,
       MvPolynomial.homogeneousComponent_of_mem
         ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-          (superSpec_of_stableSchur_hom R k l p.2.1))]
+          (superSpec_of_stableSchur_hom R k l p.2.val))]
     by_cases hpn : p.1 = n
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd hpn.symm h,
         ite_eq_left_iff.mpr fun h ↦ absurd hpn h]
@@ -1039,7 +1040,7 @@ theorem linearIndependent_superSpec_stableSchur_inHook_graded (R : Type*) [CommR
         ite_eq_right_iff.mpr fun h ↦ absurd h hpn, smul_zero]
   simp_rw [hterm] at hhom
   have hfin : ∑ μ : {μ : n.Partition // (ofPartition μ).InHook k l},
-      c ⟨n, μ⟩ • superSpec R k l (DirectSum.of _ n (stableSchur R μ.1)) = 0 := by
+      c ⟨n, μ⟩ • superSpec R k l (DirectSum.of _ n (stableSchur R μ.val)) = 0 := by
     rw [← hhom, ← Finset.sum_filter]
     symm
     refine Finset.sum_bij_ne_zero
@@ -1093,7 +1094,7 @@ theorem mem_ker_superSpec_iff (R : Type*) [CommRing R] (k l : ℕ) (f : Symmetri
   · intro hker n lam hlam
     have hzero : superSpec R k l f = 0 := hker
     let emb : (Σ m : ℕ, {μ : m.Partition // (ofPartition μ).InHook k l}) →
-        (Σ m : ℕ, m.Partition) := fun q ↦ ⟨q.1, q.2.1⟩
+        (Σ m : ℕ, m.Partition) := fun q ↦ ⟨q.1, q.2.val⟩
     have hemb : Function.Injective emb := by
       rintro ⟨m₁, ⟨μ₁, _⟩⟩ ⟨m₂, ⟨μ₂, _⟩⟩ h
       cases h
@@ -1102,12 +1103,12 @@ theorem mem_ker_superSpec_iff (R : Type*) [CommRing R] (k l : ℕ) (f : Symmetri
       Finsupp.comapDomain emb ((schurBasis R).repr f) hemb.injOn
     have hc_comb : Finsupp.linearCombination R
         (fun q : Σ m : ℕ, {μ : m.Partition // (ofPartition μ).InHook k l} ↦
-          superSpec R k l (DirectSum.of _ q.1 (stableSchur R q.2.1))) c = 0 := by
+          superSpec R k l (DirectSum.of _ q.1 (stableSchur R q.2.val))) c = 0 := by
       rw [Finsupp.linearCombination_apply, Finsupp.sum, ← hzero, hsuper_f]
       refine Finset.sum_bij (fun q _ ↦ emb q) ?_ (fun _ _ _ _ h ↦ hemb h) ?_ ?_
       · intro q hq
         rw [Finsupp.mem_support_iff, Finsupp.comapDomain_apply] at hq
-        exact Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hq, q.2.2⟩
+        exact Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hq, q.2.property⟩
       · intro p hp
         obtain ⟨hps, hhook⟩ := Finset.mem_filter.mp hp
         refine ⟨⟨p.1, ⟨p.2, hhook⟩⟩, ?_, rfl⟩
@@ -1120,7 +1121,7 @@ theorem mem_ker_superSpec_iff (R : Type*) [CommRing R] (k l : ℕ) (f : Symmetri
         hc_comb
     have hval := DFunLike.congr_fun hc0 ⟨n, ⟨lam, hlam⟩⟩
     simpa only [c, Finsupp.comapDomain_apply, emb, schurBasis_repr_apply,
-      Finsupp.zero_apply] using hval
+      zero_apply] using hval
   · intro hcoord
     change superSpec R k l f = 0
     rw [hsuper_f]
@@ -1138,7 +1139,7 @@ theorem ker_superSpec_eq_span_stableSchur (R : Type*) [CommRing R] (k l : ℕ) :
         {(DirectSum.of (fun m ↦ stableSymmetricSubmodule R m) n (stableSchur R lam) :
             SymmetricFunction R) |
           (n : ℕ) (lam : n.Partition)
-          (_ : YoungDiagram.rectangle (k + 1) (l + 1) ≤ YoungDiagram.ofPartition lam)} := by
+          (_ : YoungDiagram.rect (k + 1) (l + 1) ≤ YoungDiagram.ofPartition lam)} := by
   refine le_antisymm ?_ ?_
   · intro f hf
     have hcoord := (mem_ker_superSpec_iff R k l f).mp hf
@@ -1173,7 +1174,7 @@ theorem superSpec_int_one_one_rectanglePartition_two_two :
       (DirectSum.of _ (2 * 2) (stableSchur ℤ (YoungDiagram.rectanglePartition 2 2))) = 0 := by
   refine superSpec_of_stableSchur_eq_zero_of_not_inHook ℤ ?_
   rw [YoungDiagram.ofPartition_rectanglePartition, YoungDiagram.inHook_iff,
-    YoungDiagram.mem_rectangle_iff]
+    YoungDiagram.mem_rect]
   decide
 
 /-- Concrete non-vanishing witness over $\mathbb{Z}$: $(3, 3)$ lies in the $(2, 1)$-hook
@@ -1183,7 +1184,7 @@ theorem superSpec_int_two_one_rectanglePartition_two_three_ne_zero :
       (DirectSum.of _ (2 * 3) (stableSchur ℤ (YoungDiagram.rectanglePartition 2 3))) ≠ 0 := by
   refine superSpec_of_stableSchur_ne_zero_of_inHook ℤ ?_
   rw [YoungDiagram.ofPartition_rectanglePartition, YoungDiagram.inHook_iff,
-    YoungDiagram.mem_rectangle_iff]
+    YoungDiagram.mem_rect]
   decide
 
 /-- Concrete vanishing witness over $\mathbb{Z}$: $(2, 2, 2)$ contains the $(3 \times 2)$ rectangle,
@@ -1193,7 +1194,7 @@ theorem superSpec_int_two_one_rectanglePartition_three_two :
       (DirectSum.of _ (3 * 2) (stableSchur ℤ (YoungDiagram.rectanglePartition 3 2))) = 0 := by
   refine superSpec_of_stableSchur_eq_zero_of_not_inHook ℤ ?_
   rw [YoungDiagram.ofPartition_rectanglePartition, YoungDiagram.inHook_iff,
-    YoungDiagram.mem_rectangle_iff]
+    YoungDiagram.mem_rect]
   decide
 
 end Witnesses

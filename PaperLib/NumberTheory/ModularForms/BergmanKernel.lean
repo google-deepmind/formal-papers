@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.Automorphic.HyperbolicLattice.ModularGroupCounting
 public import TauCeti.NumberTheory.ModularForms.Petersson.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
@@ -61,6 +62,8 @@ $\mathrm{SL}_2(\mathbb{Z})$:
 * R. A. Rankin, *Modular Forms and Functions*, Cambridge Univ. Press (1977).
 * P. Duren and A. Schuster, *Bergman Spaces*, Math. Surveys Monogr. **100**, Amer. Math. Soc.
   (2004).
+* Bingrong Huang, Stephen Lester, Igor Wigman, Nadav Yesha, *On the supremum of random cusp
+  forms*, arXiv:2508.16813 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,7 +376,7 @@ section BergmanKernelSection
 private lemma J_smul_J_smul (w : ℍ) :
     _root_.UpperHalfPlane.J • (_root_.UpperHalfPlane.J • w) = w := by
   ext
-  simp [_root_.UpperHalfPlane.coe_J_smul]
+  simp
 
 /-- Evaluating `normBergmanFactor` at `J • w` removes the conjugation reflection:
 `normBergmanFactor γ z (J • w) = √(z.im * w.im) * bergmanFactor γ z w`. -/

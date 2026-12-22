@@ -105,23 +105,23 @@ private lemma cof_toType_of_isRegular {κ : Cardinal.{u}} (hreg : κ.IsRegular) 
 private noncomputable def toTypeEmb {a b : Ordinal.{u}} (hab : a ≤ b) : a.ToType ↪o b.ToType :=
   let ea : Set.Iio a ≃o a.ToType := Ordinal.ToType.mk
   let eb : Set.Iio b ≃o b.ToType := Ordinal.ToType.mk
-  { toFun := fun x ↦ eb ⟨(ea.symm x).1, lt_of_lt_of_le (ea.symm x).2 hab⟩
+  { toFun := fun x ↦ eb ⟨(ea.symm x).val, lt_of_lt_of_le (ea.symm x).property hab⟩
     inj' := fun x y hxy ↦ by
-      have h1 : (⟨(ea.symm x).1, lt_of_lt_of_le (ea.symm x).2 hab⟩ : Set.Iio b) =
-          ⟨(ea.symm y).1, lt_of_lt_of_le (ea.symm y).2 hab⟩ := eb.injective hxy
-      have h2 : (ea.symm x).1 = (ea.symm y).1 :=
+      have h1 : (⟨(ea.symm x).val, lt_of_lt_of_le (ea.symm x).property hab⟩ : Set.Iio b) =
+          ⟨(ea.symm y).val, lt_of_lt_of_le (ea.symm y).property hab⟩ := eb.injective hxy
+      have h2 : (ea.symm x).val = (ea.symm y).val :=
         congrArg (Subtype.val : Set.Iio b → Ordinal.{u}) h1
       exact ea.symm.injective (Subtype.ext h2)
     map_rel_iff' := fun {x y} ↦ by
-      change eb ⟨(ea.symm x).1, _⟩ ≤ eb ⟨(ea.symm y).1, _⟩ ↔ x ≤ y
+      change eb ⟨(ea.symm x).val, _⟩ ≤ eb ⟨(ea.symm y).val, _⟩ ↔ x ≤ y
       rw [eb.le_iff_le]
-      change (ea.symm x).1 ≤ (ea.symm y).1 ↔ x ≤ y
+      change (ea.symm x).val ≤ (ea.symm y).val ↔ x ≤ y
       exact ea.symm.le_iff_le }
 
 private lemma toTypeEmb_apply {a b : Ordinal.{u}} (hab : a ≤ b) (x : a.ToType) :
     toTypeEmb hab x =
-      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x).1,
-        lt_of_lt_of_le (Ordinal.ToType.mk.symm x).2 hab⟩ := rfl
+      Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x).val,
+        lt_of_lt_of_le (Ordinal.ToType.mk.symm x).property hab⟩ := rfl
 
 private lemma toTypeEmb_initial {a b : Ordinal.{u}} (hab : a ≤ b)
     {x : a.ToType} {y : b.ToType} (hy : y < toTypeEmb hab x) :
@@ -129,9 +129,9 @@ private lemma toTypeEmb_initial {a b : Ordinal.{u}} (hab : a ≤ b)
   have h1 : Ordinal.ToType.mk.symm y < Ordinal.ToType.mk.symm (toTypeEmb hab x) :=
     Ordinal.ToType.mk.symm.strictMono hy
   rw [toTypeEmb_apply, OrderIso.symm_apply_apply] at h1
-  have hlt : (Ordinal.ToType.mk.symm y).1 < (Ordinal.ToType.mk.symm x).1 := h1
-  refine ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).1,
-    hlt.trans (Ordinal.ToType.mk.symm x).2⟩, ?_⟩
+  have hlt : (Ordinal.ToType.mk.symm y).val < (Ordinal.ToType.mk.symm x).val := h1
+  refine ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).val,
+    hlt.trans (Ordinal.ToType.mk.symm x).property⟩, ?_⟩
   rw [toTypeEmb_apply]
   simp only [OrderIso.symm_apply_apply, Subtype.coe_eta, OrderIso.apply_symm_apply]
 
@@ -221,25 +221,25 @@ private lemma exists_ladder_Ω₁ (α : Ω₁.{u}) (hα : Order.IsSuccLimit α) 
   have : Nonempty (Set.Iio α) := hne.to_subtype
   have : Countable (Set.Iio α) := hcnt.to_subtype
   obtain ⟨e, he⟩ := exists_surjective_nat (Set.Iio α)
-  have hstep : ∀ x : Set.Iio α, ∃ y : Set.Iio α, x.1 < y.1 := fun x ↦ by
-    obtain ⟨y, hxy, hyα⟩ := hlim.2 x.1 x.2
+  have hstep : ∀ x : Set.Iio α, ∃ y : Set.Iio α, x.val < y.val := fun x ↦ by
+    obtain ⟨y, hxy, hyα⟩ := hlim.2 x.val x.property
     exact ⟨⟨y, hyα⟩, hxy⟩
   choose nxt hnxt using hstep
   let g : ℕ → Set.Iio α := Nat.rec (e 0) fun n acc ↦
-    nxt ⟨max acc.1 (e (n + 1)).1, Set.mem_Iio.mpr (max_lt acc.2 (e (n + 1)).2)⟩
-  refine ⟨fun n ↦ (g n).1, ?_, fun n ↦ (g n).2, ?_⟩
+    nxt ⟨max acc.val (e (n + 1)).val, Set.mem_Iio.mpr (max_lt acc.property (e (n + 1)).property)⟩
+  refine ⟨fun n ↦ (g n).val, ?_, fun n ↦ (g n).property, ?_⟩
   · refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    exact lt_of_le_of_lt (le_max_left (g n).1 (e (n + 1)).1) (hnxt _)
+    exact lt_of_le_of_lt (le_max_left (g n).val (e (n + 1)).val) (hnxt _)
   · intro β hβ
     obtain ⟨n, hn⟩ := he ⟨β, hβ⟩
     refine ⟨n + 1, ?_⟩
-    have h1 : β ≤ (e n).1 := by rw [hn]
-    have h2 : (e n).1 ≤ (g n).1 := by
+    have h1 : β ≤ (e n).val := by rw [hn]
+    have h2 : (e n).val ≤ (g n).val := by
       cases n with
       | zero => exact le_rfl
-      | succ k => exact (le_max_right (g k).1 (e (k + 1)).1).trans (hnxt _).le
+      | succ k => exact (le_max_right (g k).val (e (k + 1)).val).trans (hnxt _).le
     exact (h1.trans h2).trans_lt
-      (lt_of_le_of_lt (le_max_left (g n).1 (e (n + 1)).1) (hnxt _))
+      (lt_of_le_of_lt (le_max_left (g n).val (e (n + 1)).val) (hnxt _))
 
 public section
 
@@ -320,13 +320,13 @@ private lemma exists_stationary_partition_Ω₁ :
   let T : Set Ω₁.{u} := row ⁻¹' {n₀}
   have : Infinite T := hinf.to_subtype
   let e : ℕ ↪ T := Infinite.natEmbedding T
-  let A : ℕ → Set Ω₁.{u} := fun k ↦ Set.ulamMatrixAlephOne.{u} n₀ (e k).1
+  let A : ℕ → Set Ω₁.{u} := fun k ↦ Set.ulamMatrixAlephOne.{u} n₀ (e k).val
   have hdisj : Pairwise (Function.onFun Disjoint A) := fun i j hij ↦
     Set.pairwise_disjoint_ulamMatrixAlephOne n₀
       (fun heq ↦ hij (e.injective (Subtype.ext heq)))
   have hstat : ∀ k, IsStationary (A k) := fun k ↦ by
-    have hk : row (e k).1 = n₀ := (e k).2
-    simpa [A, hk] using hrow (e k).1
+    have hk : row (e k).val = n₀ := (e k).property
+    simpa [A, hk] using hrow (e k).val
   let R : Set Ω₁.{u} := (⋃ k : ℕ, A k)ᶜ
   let S : ℕ → Set Ω₁.{u} := fun k ↦ if k = 0 then A 0 ∪ R else A k
   refine ⟨S, ?_, ?_, ?_⟩
@@ -388,15 +388,15 @@ noncomputable def collapseOfCountable {S : Set Ω₃.{u}} (hS : S.Countable) :
     (OrderIso.ofRelIsoLT (Ordinal.enum ((· < ·) : S → S → Prop))).symm
   let eω : Set.Iio (Cardinal.aleph 1 : Cardinal.{u}).ord ≃o Ω₁.{u} := Ordinal.ToType.mk
   { toFun := fun x ↦
-      ⟨eω ⟨(e₁ x).1, Set.mem_Iio.mpr
-          ((Set.mem_Iio.mp (e₁ x).2).trans (type_lt_aleph_one_ord_of_countable hS))⟩, by
-        change eω ⟨(e₁ x).1, _⟩ < eω ⟨Ordinal.type _, _⟩
+      ⟨eω ⟨(e₁ x).val, Set.mem_Iio.mpr
+          ((Set.mem_Iio.mp (e₁ x).property).trans (type_lt_aleph_one_ord_of_countable hS))⟩, by
+        change eω ⟨(e₁ x).val, _⟩ < eω ⟨Ordinal.type _, _⟩
         rw [eω.lt_iff_lt]
-        exact (e₁ x).2⟩
+        exact (e₁ x).property⟩
     invFun := fun y ↦
-      e₁.symm ⟨(eω.symm y.1).1, by
-        have hlt : eω.symm y.1 < eω.symm (otOfCountable hS) := eω.symm.strictMono y.2
-        have hlt' : eω.symm y.1 < ⟨Ordinal.type ((· < ·) : S → S → Prop),
+      e₁.symm ⟨(eω.symm y.val).val, by
+        have hlt : eω.symm y.val < eω.symm (otOfCountable hS) := eω.symm.strictMono y.property
+        have hlt' : eω.symm y.val < ⟨Ordinal.type ((· < ·) : S → S → Prop),
             type_lt_aleph_one_ord_of_countable hS⟩ := by
           simpa [otOfCountable, eω] using hlt
         exact hlt'⟩
@@ -406,9 +406,9 @@ noncomputable def collapseOfCountable {S : Set Ω₃.{u}} (hS : S.Countable) :
       apply Subtype.ext
       simp [eω, e₁]
     map_rel_iff' := fun {x y} ↦ by
-      change eω ⟨(e₁ x).1, _⟩ ≤ eω ⟨(e₁ y).1, _⟩ ↔ x ≤ y
+      change eω ⟨(e₁ x).val, _⟩ ≤ eω ⟨(e₁ y).val, _⟩ ↔ x ≤ y
       rw [eω.le_iff_le]
-      change (e₁ x).1 ≤ (e₁ y).1 ↔ x ≤ y
+      change (e₁ x).val ≤ (e₁ y).val ↔ x ≤ y
       exact e₁.le_iff_le }
 
 /-- A nonempty countable subset of $\omega_3$ with no maximum element collapses to a limit
@@ -420,14 +420,14 @@ lemma isSuccLimit_otOfCountable {S : Set Ω₃.{u}} (hS : S.Countable)
   let e := collapseOfCountable hS
   refine ⟨?_, ?_⟩
   · obtain ⟨x, hx⟩ := hne
-    exact ⟨(e ⟨x, hx⟩).1, (e ⟨x, hx⟩).2⟩
+    exact ⟨(e ⟨x, hx⟩).val, (e ⟨x, hx⟩).property⟩
   · intro β hβ
     let x : S := e.symm ⟨β, hβ⟩
-    obtain ⟨y, hyS, hxy⟩ := hnoMax x.1 x.2
-    refine ⟨(e ⟨y, hyS⟩).1, ?_, (e ⟨y, hyS⟩).2⟩
+    obtain ⟨y, hyS, hxy⟩ := hnoMax x.val x.property
+    refine ⟨(e ⟨y, hyS⟩).val, ?_, (e ⟨y, hyS⟩).property⟩
     have hxy' : x < ⟨y, hyS⟩ := hxy
     have hlt : e x < e ⟨y, hyS⟩ := e.strictMono hxy'
-    have hβeq : (e x).1 = β := congrArg Subtype.val (e.apply_symm_apply ⟨β, hβ⟩)
+    have hβeq : (e x).val = β := congrArg Subtype.val (e.apply_symm_apply ⟨β, hβ⟩)
     rw [← hβeq]
     exact hlt
 
@@ -436,7 +436,7 @@ order types and intertwines their Mostowski collapses. -/
 lemma collapse_eq_of_orderIso {S S' : Set Ω₃.{u}} (hS : S.Countable) (hS' : S'.Countable)
     (iso : S ≃o S') :
     otOfCountable hS = otOfCountable hS' ∧
-      ∀ x : S, (collapseOfCountable hS x).1 = (collapseOfCountable hS' (iso x)).1 := by
+      ∀ x : S, (collapseOfCountable hS x).val = (collapseOfCountable hS' (iso x)).val := by
   have htype : Ordinal.type ((· < ·) : S → S → Prop) =
       Ordinal.type ((· < ·) : S' → S' → Prop) :=
     Ordinal.type_eq.mpr ⟨iso.toRelIsoLT⟩
@@ -451,7 +451,7 @@ lemma collapse_eq_of_orderIso {S S' : Set Ω₃.{u}} (hS : S.Countable) (hS' : S
     Set.orderIsoOfEq (Set.Iio (otOfCountable hS')) (Set.Iio (otOfCountable hS)) (by rw [hot])
   let auto : Set.Iio (otOfCountable hS) ≃o Set.Iio (otOfCountable hS) := e₁.trans e₂
   have huniq : auto = OrderIso.refl _ := Subsingleton.elim auto (OrderIso.refl _)
-  have hval := congrArg (fun f ↦ (f (collapseOfCountable hS x)).1) huniq
+  have hval := congrArg (fun f ↦ (f (collapseOfCountable hS x)).val) huniq
   simpa [auto, e₁, e₂] using hval.symm
 
 /-- If `M ∩ range emb13 = emb13 '' Iio ξ`, then the order type of `M ∩ range emb13` is `ξ`. -/
@@ -460,17 +460,17 @@ lemma otOfCountable_eq_of_image_Iio {M : Set Ω₃.{u}}
     (heq : M ∩ Set.range emb13.{u} = emb13 '' Set.Iio ξ) :
     otOfCountable hM = ξ := by
   let e₁ : Set.Iio ξ ≃o ↥(M ∩ Set.range emb13.{u}) :=
-    { toFun := fun y ↦ ⟨emb13 y.1, by rw [heq]; exact ⟨y.1, y.2, rfl⟩⟩
+    { toFun := fun y ↦ ⟨emb13 y.val, by rw [heq]; exact ⟨y.val, y.property, rfl⟩⟩
       invFun := fun z ↦
-        have hz : z.1 ∈ emb13 '' Set.Iio ξ := heq ▸ z.2
+        have hz : z.val ∈ emb13 '' Set.Iio ξ := heq ▸ z.property
         ⟨hz.choose, hz.choose_spec.1⟩
       left_inv := fun y ↦ by
         apply Subtype.ext
-        have hz : emb13 y.1 ∈ emb13 '' Set.Iio ξ := ⟨y.1, y.2, rfl⟩
+        have hz : emb13 y.val ∈ emb13 '' Set.Iio ξ := ⟨y.val, y.property, rfl⟩
         exact emb13.injective hz.choose_spec.2
       right_inv := fun z ↦ by
         apply Subtype.ext
-        have hz : z.1 ∈ emb13 '' Set.Iio ξ := heq ▸ z.2
+        have hz : z.val ∈ emb13 '' Set.Iio ξ := heq ▸ z.property
         exact hz.choose_spec.2
       map_rel_iff' := fun {a b} ↦ emb13.le_iff_le }
   let e₂ : Set.Iio ξ ≃o Set.Iio (otOfCountable hM) := e₁.trans (collapseOfCountable hM)
@@ -556,10 +556,10 @@ def Sigma0 (M : Set.CountableSubset Ω₃.{u})
   {Z | ∃ hle : Z ≤ M, ∃ k : ℕ,
     (∀ x, ∀ hx : x ∈ (Z : Set Ω₃.{u}) ∩ Set.range emb23.{u},
       (collapseOfCountable (countable_inter_range2 M)
-        ⟨x, ⟨IsConcreteLE.le_iff.mp hle hx.1, hx.2⟩⟩).1 < canonLadder (ot2 M) h2 k) ∧
+        ⟨x, ⟨le_iff_mem_imp_mem.mp hle hx.1, hx.2⟩⟩).val < canonLadder (ot2 M) h2 k) ∧
     (∃ y, ∃ hy : y ∈ (Z : Set Ω₃.{u}),
       canonLadder (ot3 M) h3 k ≤
-        (collapseOfCountable M.countable_coe ⟨y, IsConcreteLE.le_iff.mp hle hy⟩).1)}
+        (collapseOfCountable M.countable_coe ⟨y, le_iff_mem_imp_mem.mp hle hy⟩).val)}
 
 /-- Bit-`1` reflection target on countable submodels of `M`: bounded in `ot3 M` below the `k`-th
 ladder point while surpassing the `k`-th ladder point in `ot2 M`. -/
@@ -568,12 +568,12 @@ def Sigma1 (M : Set.CountableSubset Ω₃.{u})
     Set (Set.CountableSubset Ω₃.{u}) :=
   {Z | ∃ hle : Z ≤ M, ∃ k : ℕ,
     (∀ y, ∀ hy : y ∈ (Z : Set Ω₃.{u}),
-      (collapseOfCountable M.countable_coe ⟨y, IsConcreteLE.le_iff.mp hle hy⟩).1 <
+      (collapseOfCountable M.countable_coe ⟨y, le_iff_mem_imp_mem.mp hle hy⟩).val <
         canonLadder (ot3 M) h3 k) ∧
     (∃ x, ∃ hx : x ∈ (Z : Set Ω₃.{u}) ∩ Set.range emb23.{u},
       canonLadder (ot2 M) h2 k ≤
         (collapseOfCountable (countable_inter_range2 M)
-          ⟨x, ⟨IsConcreteLE.le_iff.mp hle hx.1, hx.2⟩⟩).1)}
+          ⟨x, ⟨le_iff_mem_imp_mem.mp hle hx.1, hx.2⟩⟩).val)}
 
 /-- Real-parametrized reflection target selecting `Sigma0` when `r (statIdx (ot1 M)) = false` and
 `Sigma1` when `r (statIdx (ot1 M)) = true` (whenever `ot2 M` and `ot3 M` are limits). -/
@@ -713,7 +713,7 @@ private lemma lt_nextAbove₃ {A : Set.CountableSubset Ω₃.{u}} {y : Ω₃.{u}
 
 private lemma mem_of_singleton_le {α : Type u} {x : α} {B : Set.CountableSubset α}
     (h : Set.CountableSubset.singleton x ≤ B) : x ∈ (B : Set α) :=
-  IsConcreteLE.le_iff.mp h rfl
+  le_iff_mem_imp_mem.mp h rfl
 
 public section
 
@@ -985,10 +985,10 @@ private lemma mem_ext_chain_of_le_oneStep {r : ℕ → Bool} {p q : MrpCond.{u} 
     (hξ1 : p.top < ξ) :
     x ∈ (q.chain ξ : Set Ω₃.{u}) := by
   have hx1 : x ∈ ((oneStepExt p extra).chain (Order.succ p.top) : Set Ω₃.{u}) :=
-    IsConcreteLE.le_iff.mp (extra_le_oneStepExt_chain p extra) hx
+    le_iff_mem_imp_mem.mp (extra_le_oneStepExt_chain p extra) hx
   have h2 : (oneStepExt p extra).chain (Order.succ p.top) = q.chain (Order.succ p.top) :=
     (hq_ext.2 (Order.succ p.top) le_rfl).symm
-  exact IsConcreteLE.le_iff.mp (q.mono (Order.succ p.top) ξ (Order.succ_le_of_lt hξ1)) (h2 ▸ hx1)
+  exact le_iff_mem_imp_mem.mp (q.mono (Order.succ p.top) ξ (Order.succ_le_of_lt hξ1)) (h2 ▸ hx1)
 
 public section
 
@@ -1091,7 +1091,7 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
     have hcl : h3 [sC x] ≤ W :=
       hW3 [sC x] (by intro z hz; rw [List.mem_singleton.mp hz]; exact hxM)
     have hyW : sC (emb23 (nextAbove₂ ((singletonCond r x).chain zeroΩ₁))) ∈ W :=
-      IsConcreteLE.le_iff.mp hcl (mem_of_singleton_le (le_sup_right.trans le_sup_left))
+      le_iff_mem_imp_mem.mp hcl (mem_of_singleton_le (le_sup_right.trans le_sup_left))
     refine ⟨emb23 (nextAbove₂ ((singletonCond r x).chain zeroΩ₁)), ⟨hyW, ⟨_, rfl⟩⟩, ?_⟩
     exact lt_emb23_nextAbove₂ (show x ∈ ((singletonCond r x).chain zeroΩ₁ : Set Ω₃.{u}) from rfl)
       hx2
@@ -1101,7 +1101,7 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
     have hcl : h3 [sC x] ≤ W :=
       hW3 [sC x] (by intro z hz; rw [List.mem_singleton.mp hz]; exact hxM)
     have hyW : sC (nextAbove₃ ((singletonCond r x).chain zeroΩ₁)) ∈ W :=
-      IsConcreteLE.le_iff.mp hcl (mem_of_singleton_le le_sup_right)
+      le_iff_mem_imp_mem.mp hcl (mem_of_singleton_le le_sup_right)
     exact ⟨nextAbove₃ ((singletonCond r x).chain zeroΩ₁), hyW,
       lt_nextAbove₃ (show x ∈ ((singletonCond r x).chain zeroΩ₁ : Set Ω₃.{u}) from rfl)⟩
   have hot2_lim : Order.IsSuccLimit (ot2 M) :=
@@ -1116,37 +1116,37 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
   have : Countable ↥(M : Set Ω₃.{u}) := M.countable_coe.to_subtype
   obtain ⟨enumM, henumM⟩ := exists_surjective_nat ↥(M : Set Ω₃.{u})
   have hstep : ∀ (n : ℕ) (p : P), Sum.inr p ∈ W →
-      ∃ q : P, Sum.inr q ∈ W ∧ q ≤ p ∧ p.top < q.top ∧ q ∈ D (enumI n).1 ∧
-        (enumM n).1 ∈ (q.chain q.top : Set Ω₃.{u}) ∧
+      ∃ q : P, Sum.inr q ∈ W ∧ q ≤ p ∧ p.top < q.top ∧ q ∈ D (enumI n).val ∧
+        (enumM n).val ∈ (q.chain q.top : Set Ω₃.{u}) ∧
         ∀ ξ, p.top < ξ → ξ ≤ q.top → q.chain ξ ∈ SigmaR r M := by
     intro n p hpW
-    let i : I := (enumI n).1
-    have hiW : Sum.inl i ∈ W := (enumI n).2
-    let m : Ω₃.{u} := (enumM n).1
-    have hmM : m ∈ (M : Set Ω₃.{u}) := (enumM n).2
+    let i : I := (enumI n).val
+    have hiW : Sum.inl i ∈ W := (enumI n).property
+    let m : Ω₃.{u} := (enumM n).val
+    have hmM : m ∈ (M : Set Ω₃.{u}) := (enumM n).property
     have hmW : sC m ∈ W := hmM
     have hcl4 : h4 [Sum.inr p, Sum.inl i, sC m] ≤ W :=
       hW4 [Sum.inr p, Sum.inl i, sC m] (by simp [hpW, hiW, hmW])
     have hgm_mem : m ∈ ((singletonCond r m).chain (singletonCond r m).top : Set Ω₃.{u}) := rfl
     by_cases hbit : r (statIdx (ot1 M)) = false
     · have hgam0W : sC (emb23 (gamma0 p i m)) ∈ W :=
-        IsConcreteLE.le_iff.mp hcl4 ⟨emb23 (gamma0 p i m), Or.inl ⟨m, hgm_mem, rfl⟩, rfl⟩
+        le_iff_mem_imp_mem.mp hcl4 ⟨emb23 (gamma0 p i m), Or.inl ⟨m, hgm_mem, rfl⟩, rfl⟩
       have hgam0M : emb23 (gamma0 p i m) ∈ (M : Set Ω₃.{u}) ∩ Set.range emb23.{u} :=
         ⟨hgam0W, ⟨_, rfl⟩⟩
       let e2 := collapseOfCountable (countable_inter_range2 M)
       let e3 := collapseOfCountable M.countable_coe
       obtain ⟨k, hk⟩ := canonLadder_cofinal (ot2 M) hot2_lim
-        (e2 ⟨emb23 (gamma0 p i m), hgam0M⟩).2
+        (e2 ⟨emb23 (gamma0 p i m), hgam0M⟩).property
       let βsub : ↥(M : Set Ω₃.{u}) :=
         e3.symm ⟨canonLadder (ot3 M) hot3_lim k, canonLadder_lt (ot3 M) hot3_lim k⟩
-      let β : Ω₃.{u} := βsub.1
-      have hβW : sC β ∈ W := βsub.2
+      let β : Ω₃.{u} := βsub.val
+      have hβW : sC β ∈ W := βsub.property
       let y : Ω₃.{u} := choose0 p i m β
       let q : P := stepCond p i m y
       have hqW : Sum.inr q ∈ W := by
         have hcl5 : h5 [Sum.inr p, Sum.inl i, sC m, sC β] ≤ W :=
           hW5 [Sum.inr p, Sum.inl i, sC m, sC β] (by simp [hpW, hiW, hmW, hβW])
-        exact IsConcreteLE.le_iff.mp hcl5 (Or.inl ⟨(m, β), ⟨hgm_mem,
+        exact le_iff_mem_imp_mem.mp hcl5 (Or.inl ⟨(m, β), ⟨hgm_mem,
           show β ∈ ((singletonCond r β).chain zeroΩ₁ : Set Ω₃.{u}) from rfl⟩, rfl⟩)
       have hq_ext : q ≤ oneStepExt p
           (Set.CountableSubset.singleton m ⊔ Set.CountableSubset.singleton y) := hext_le _ i
@@ -1165,34 +1165,34 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
           have h1 := lt_emb23_nextAbove₂ hxtop hx2
           change x < emb23 (ub2 p i m y) at h1
           rwa [hchoose0_eq p i m β] at h1
-        exact lt_trans (e2.strictMono (show (⟨x, ⟨IsConcreteLE.le_iff.mp hξM hxξ, hx2⟩⟩ :
+        exact lt_trans (e2.strictMono (show (⟨x, ⟨le_iff_mem_imp_mem.mp hξM hxξ, hx2⟩⟩ :
           ↥((M : Set Ω₃.{u}) ∩ Set.range emb23.{u})) < ⟨emb23 (gamma0 p i m), hgam0M⟩ from hlt_gam))
           hk
       · have hy_in_ξ : y ∈ (q.chain ξ : Set Ω₃.{u}) :=
           mem_ext_chain_of_le_oneStep hq_ext (mem_of_singleton_le le_sup_right) hξ1
         refine ⟨y, hy_in_ξ, ?_⟩
-        have hβy : βsub ≤ ⟨y, IsConcreteLE.le_iff.mp hξM hy_in_ξ⟩ := hchoose0_ge p i m β
-        have he3_le : (e3 βsub).1 ≤ (e3 ⟨y, IsConcreteLE.le_iff.mp hξM hy_in_ξ⟩).1 :=
+        have hβy : βsub ≤ ⟨y, le_iff_mem_imp_mem.mp hξM hy_in_ξ⟩ := hchoose0_ge p i m β
+        have he3_le : (e3 βsub).val ≤ (e3 ⟨y, le_iff_mem_imp_mem.mp hξM hy_in_ξ⟩).val :=
           e3.monotone hβy
-        have hβval : (e3 βsub).1 = canonLadder (ot3 M) hot3_lim k :=
+        have hβval : (e3 βsub).val = canonLadder (ot3 M) hot3_lim k :=
           congrArg Subtype.val (e3.apply_symm_apply _)
         rwa [hβval] at he3_le
     · have hgam1W : sC (gamma1 p i m) ∈ W :=
-        IsConcreteLE.le_iff.mp hcl4 ⟨gamma1 p i m, Or.inr ⟨m, hgm_mem, rfl⟩, rfl⟩
+        le_iff_mem_imp_mem.mp hcl4 ⟨gamma1 p i m, Or.inr ⟨m, hgm_mem, rfl⟩, rfl⟩
       have hgam1M : gamma1 p i m ∈ (M : Set Ω₃.{u}) := hgam1W
       let e2 := collapseOfCountable (countable_inter_range2 M)
       let e3 := collapseOfCountable M.countable_coe
-      obtain ⟨k, hk⟩ := canonLadder_cofinal (ot3 M) hot3_lim (e3 ⟨gamma1 p i m, hgam1M⟩).2
+      obtain ⟨k, hk⟩ := canonLadder_cofinal (ot3 M) hot3_lim (e3 ⟨gamma1 p i m, hgam1M⟩).property
       let xsub : ↥((M : Set Ω₃.{u}) ∩ Set.range emb23.{u}) :=
         e2.symm ⟨canonLadder (ot2 M) hot2_lim k, canonLadder_lt (ot2 M) hot2_lim k⟩
-      let x : Ω₃.{u} := xsub.1
-      have hxW : sC x ∈ W := xsub.2.1
-      obtain ⟨x₂, hx₂eq⟩ := xsub.2.2
+      let x : Ω₃.{u} := xsub.val
+      have hxW : sC x ∈ W := xsub.property.1
+      obtain ⟨x₂, hx₂eq⟩ := xsub.property.2
       let q : P := stepCond p i m x
       have hqW : Sum.inr q ∈ W := by
         have hcl5 : h5 [Sum.inr p, Sum.inl i, sC m, sC x] ≤ W :=
           hW5 [Sum.inr p, Sum.inl i, sC m, sC x] (by simp [hpW, hiW, hmW, hxW])
-        exact IsConcreteLE.le_iff.mp hcl5 (Or.inr ⟨(m, x), ⟨hgm_mem,
+        exact le_iff_mem_imp_mem.mp hcl5 (Or.inr ⟨(m, x), ⟨hgm_mem,
           show x ∈ ((singletonCond r x).chain zeroΩ₁ : Set Ω₃.{u}) from rfl⟩, rfl⟩)
       have hq_ext : q ≤ oneStepExt p
           (Set.CountableSubset.singleton m ⊔ Set.CountableSubset.singleton x) := hext_le _ i
@@ -1212,29 +1212,29 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
           have h2 : nextAbove₃ (q.chain q.top) = ub3 p i m x₂ := by simp only [ub3, q, x, hx₂eq]
           rw [h2] at h1
           exact h1.trans_le (hgamma1 p i m x₂)
-        exact lt_trans (e3.strictMono (show (⟨y, IsConcreteLE.le_iff.mp hξM hyξ⟩ :
+        exact lt_trans (e3.strictMono (show (⟨y, le_iff_mem_imp_mem.mp hξM hyξ⟩ :
           ↥(M : Set Ω₃.{u})) < ⟨gamma1 p i m, hgam1M⟩ from hlt_gam)) hk
       · have hx_in_ξ : x ∈ (q.chain ξ : Set Ω₃.{u}) :=
           mem_ext_chain_of_le_oneStep hq_ext (mem_of_singleton_le le_sup_right) hξ1
-        refine ⟨x, ⟨hx_in_ξ, xsub.2.2⟩, ?_⟩
-        have hxval : (e2 xsub).1 = canonLadder (ot2 M) hot2_lim k :=
+        refine ⟨x, ⟨hx_in_ξ, xsub.property.2⟩, ?_⟩
+        have hxval : (e2 xsub).val = canonLadder (ot2 M) hot2_lim k :=
           congrArg Subtype.val (e2.apply_symm_apply _)
         exact hxval.symm.le
   let stepFn : (n : ℕ) → {p : P // Sum.inr p ∈ W} → {p : P // Sum.inr p ∈ W} := fun n acc ↦
-    ⟨(hstep n acc.1 acc.2).choose, (hstep n acc.1 acc.2).choose_spec.1⟩
+    ⟨(hstep n acc.val acc.property).choose, (hstep n acc.val acc.property).choose_spec.1⟩
   let seq : ℕ → {p : P // Sum.inr p ∈ W} := Nat.rec ⟨p₀, hp₀W⟩ stepFn
-  let pseq : ℕ → P := fun n ↦ (seq n).1
+  let pseq : ℕ → P := fun n ↦ (seq n).val
   have hdec : ∀ n, pseq (n + 1) ≤ pseq n := fun n ↦
-    (hstep n (seq n).1 (seq n).2).choose_spec.2.1
+    (hstep n (seq n).val (seq n).property).choose_spec.2.1
   have hinc : ∀ n, (pseq n).top < (pseq (n + 1)).top := fun n ↦
-    (hstep n (seq n).1 (seq n).2).choose_spec.2.2.1
-  have hmemD : ∀ n, pseq (n + 1) ∈ D (enumI n).1 := fun n ↦
-    (hstep n (seq n).1 (seq n).2).choose_spec.2.2.2.1
-  have hmemM : ∀ n, (enumM n).1 ∈ ((pseq (n + 1)).chain (pseq (n + 1)).top : Set Ω₃.{u}) :=
-    fun n ↦ (hstep n (seq n).1 (seq n).2).choose_spec.2.2.2.2.1
+    (hstep n (seq n).val (seq n).property).choose_spec.2.2.1
+  have hmemD : ∀ n, pseq (n + 1) ∈ D (enumI n).val := fun n ↦
+    (hstep n (seq n).val (seq n).property).choose_spec.2.2.2.1
+  have hmemM : ∀ n, (enumM n).val ∈ ((pseq (n + 1)).chain (pseq (n + 1)).top : Set Ω₃.{u}) :=
+    fun n ↦ (hstep n (seq n).val (seq n).property).choose_spec.2.2.2.2.1
   have hrefl_seq : ∀ n ξ, (pseq n).top < ξ → ξ ≤ (pseq (n + 1)).top →
       (pseq (n + 1)).chain ξ ∈ SigmaR r M := fun n ↦
-    (hstep n (seq n).1 (seq n).2).choose_spec.2.2.2.2.2
+    (hstep n (seq n).val (seq n).property).choose_spec.2.2.2.2.2
   have hM_union : (M : Set Ω₃.{u}) = ⋃ n : ℕ, ((pseq n).chain (pseq n).top : Set Ω₃.{u}) := by
     ext x
     simp only [Set.mem_iUnion]
@@ -1243,12 +1243,12 @@ lemma exists_club_strong_master (r : ℕ → Bool) {I : Type u} (D : I → Set (
       obtain ⟨n, hn⟩ := henumM ⟨x, hxM⟩
       exact ⟨n + 1, by simpa [hn] using hmemM n⟩
     · rintro ⟨n, hx⟩
-      exact hmem_M_of_W (pseq n) (seq n).2 hx
+      exact hmem_M_of_W (pseq n) (seq n).property hx
   let q_lim : P := limitCond pseq hdec hinc M hM_union hrefl_seq
   refine ⟨q_lim, limitCond_le pseq hdec hinc M hM_union hrefl_seq 0, fun i hiW ↦ ?_⟩
   obtain ⟨n, hn⟩ := henumI ⟨i, hiW⟩
-  have heq : (enumI n).1 = i := congrArg Subtype.val hn
-  exact ⟨pseq (n + 1), heq ▸ hmemD n, (seq (n + 1)).2,
+  have heq : (enumI n).val = i := congrArg Subtype.val hn
+  exact ⟨pseq (n + 1), heq ▸ hmemD n, (seq (n + 1)).property,
     limitCond_le pseq hdec hinc M hM_union hrefl_seq (n + 1)⟩
 
 /-- Moore's Mapping Reflection forcing `MrpCond r` is proper. -/

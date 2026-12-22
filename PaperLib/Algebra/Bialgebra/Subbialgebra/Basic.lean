@@ -77,9 +77,9 @@ theorem Submodule.mem_range_mapIncl_iff_forall_dual {K : Type u} [Field K]
   constructor
   · rintro ⟨w, rfl⟩; refine ⟨fun f ↦ ?_, fun g ↦ ?_⟩
     · rw [TensorProduct.mapIncl, LinearMap.tensorComponent_map]
-      exact (LinearMap.tensorComponent (f.comp q.subtype) w).2
+      exact (LinearMap.tensorComponent (f.comp q.subtype) w).property
     · rw [(TensorProduct.map_comm q.subtype p.subtype w).symm, LinearMap.tensorComponent_map]
-      exact (LinearMap.tensorComponent (g.comp p.subtype) (TensorProduct.comm K p q w)).2
+      exact (LinearMap.tensorComponent (g.comp p.subtype) (TensorProduct.comm K p q w)).property
   · rintro ⟨hp, hq⟩
     obtain ⟨u, rfl⟩ := (Submodule.tensor_mem_range_iff_forall_tensorComponent_mem p z).mpr hp
     have hq_u : ∀ g : Module.Dual K p,
@@ -182,7 +182,7 @@ instance instInfSet : InfSet (Subcoalgebra K C) where
           LinearMap.range (TensorProduct.mapIncl (⨅ D : S, (D : Subcoalgebra K C).toSubmodule)
             (⨅ D : S, (D : Subcoalgebra K C).toSubmodule))
         rw [Submodule.iInf_range_mapIncl, Submodule.mem_iInf]
-        exact fun D ↦ D.1.comul_mem ((Submodule.mem_iInf _).mp hc D) }
+        exact fun D ↦ D.val.comul_mem ((Submodule.mem_iInf _).mp hc D) }
 
 /-- Underlying submodule of the binary intersection `D₁ ⊓ D₂` of subcoalgebras over a field. -/
 @[simp]
@@ -218,7 +218,7 @@ instance instCompleteLattice : CompleteLattice (Subcoalgebra K C) where
     ⟨fun D hD ↦ toSubmodule_le_toSubmodule.mp
         (iInf_le (fun E : S ↦ (E : Subcoalgebra K C).toSubmodule) ⟨D, hD⟩),
      fun _ hD ↦ toSubmodule_le_toSubmodule.mp
-        (le_iInf fun E : S ↦ toSubmodule_le_toSubmodule.mpr (hD E.2))⟩
+        (le_iInf fun E : S ↦ toSubmodule_le_toSubmodule.mpr (hD E.property))⟩
   top := ⊤; le_top _ := le_top; bot := ⊥; bot_le _ := bot_le
 
 end TauCeti.Subcoalgebra

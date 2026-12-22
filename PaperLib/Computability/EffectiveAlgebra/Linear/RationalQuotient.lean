@@ -38,6 +38,11 @@ expansion, and concrete low-dimensional witnesses.
   `Matrix.getD_computeCharpolyRat_eq_coeff`.
 - Concrete low-dimensional witnesses: `Matrix.concrete_rat_kernel_witness`,
   `Matrix.concrete_quotient_action_witness`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ private def listIdMat (n : ℕ) : RatMat :=
 private def listZeroMat (m n : ℕ) : RatMat := List.replicate m (List.replicate n 0)
 
 private lemma list_sum_map_range {A : Type*} [AddCommMonoid A] (n : ℕ) (f : ℕ → A) :
-    ((List.range n).map f).sum = ∑ i : Fin n, f i.1 := by
+    ((List.range n).map f).sum = ∑ i : Fin n, f i.val := by
   induction n with
   | zero => simp
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih,
@@ -218,7 +223,7 @@ theorem matOfLists_computeRatMatInv (m : ℕ) (A : List (List ℚ)) :
   · subst hr0
     simp only [computeRatMatInv, heq, ↓reduceIte, matOfLists_listMatMul]
     have hU₂ : (Matrix.of fun (i : Fin m) (j : Fin (m - 0)) ↦
-        matOfLists m m U i ⟨0 + j.1, by omega⟩) = matOfLists m m U := by
+        matOfLists m m U i ⟨0 + j.val, by omega⟩) = matOfLists m m U := by
       ext i j; simp
     rw [hU₂] at hleft
     have hAmUW : (Am * matOfLists m m U) * matOfLists m m W = 1 :=
@@ -306,8 +311,8 @@ theorem computeQuotientAction_spec (d : ℕ) (L : List (List ℚ)) (As : List (L
     d' + Module.finrank ℚ W = d ∧
     IsUnit (Pm * Pmᵀ) ∧
     (∀ j : Fin As.length,
-      let Am := matOfLists d d As[j.1]
-      let Bm := matOfLists d' d' (Bs.getD j.1 [])
+      let Am := matOfLists d d As[j.val]
+      let Bm := matOfLists d' d' (Bs.getD j.val [])
       (∀ w ∈ W, Am.mulVec w ∈ W) → Pm * Am = Bm * Pm) := by
   dsimp only [computeQuotientAction]
   set P := computeRatKernelBasis ((L.length, d), L)
@@ -317,12 +322,12 @@ theorem computeQuotientAction_spec (d : ℕ) (L : List (List ℚ)) (As : List (L
   obtain ⟨hli, hsurj, hker, hdim, hunit⟩ := span_rows_orthogonal d L
   change LinearMap.ker Pm.mulVecLin = W at hker
   refine ⟨rfl, by simp, hli, hsurj, hker, hdim, hunit, fun j hinv ↦ ?_⟩
-  set Am := matOfLists d d As[j.1]
+  set Am := matOfLists d d As[j.val]
   have hBm : matOfLists d' d' ((As.map fun A ↦
       listMatMul d' d' d' (listMatMul d' d d' (listMatMul d' d d P A) (listMatTranspose d' d P))
-        (computeRatMatInv (d', listMatMul d' d d' P (listMatTranspose d' d P)))).getD j.1 []) =
+        (computeRatMatInv (d', listMatMul d' d d' P (listMatTranspose d' d P)))).getD j.val []) =
       Pm * Am * Pmᵀ * (Pm * Pmᵀ)⁻¹ := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem j.2,
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem j.isLt,
       Option.map_some, Option.getD_some, matOfLists_listMatMul, matOfLists_listMatMul,
       matOfLists_listMatMul, matOfLists_listMatTranspose, matOfLists_computeRatMatInv,
       matOfLists_listMatMul, matOfLists_listMatTranspose]
@@ -376,8 +381,8 @@ theorem computeQuotientAction_real_spec (d : ℕ) (L : List (List ℚ)) (As : Li
     Function.Surjective Pℝ.mulVecLin ∧
     LinearMap.ker Pℝ.mulVecLin = Wℝ ∧
     (∀ j : Fin As.length,
-      let Am := matOfLists d d As[j.1]
-      let Bm := matOfLists d' d' (Bs.getD j.1 [])
+      let Am := matOfLists d d As[j.val]
+      let Bm := matOfLists d' d' (Bs.getD j.val [])
       (∀ w ∈ W, Am.mulVec w ∈ W) →
         Pℝ * Am.map (algebraMap ℚ ℝ) = Bm.map (algebraMap ℚ ℝ) * Pℝ) := by
   have hspec := computeQuotientAction_spec d L As
@@ -428,7 +433,7 @@ theorem computeQuotientAction_real_spec (d : ℕ) (L : List (List ℚ)) (As : Li
         | smul c x _ hx =>
           rw [show ratToRealVec (c • x) = (c : ℝ) • ratToRealVec x from by ext i; simp]
           exact Wℝ.smul_mem (c : ℝ) hx
-      exact fun k ↦ hall _ (bW k).2
+      exact fun k ↦ hall _ (bW k).property
     let M : Matrix (Fin m) (Fin d) ℚ := Matrix.of fun i j ↦ (bW i : Fin d → ℚ) j
     have hM_li : LinearIndependent ℚ (fun i : Fin m ↦ M i) := by
       refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
@@ -542,7 +547,7 @@ private def polyMatEntry (M : RatPolyMat) (i j : ℕ) : RatPoly :=
 
 private noncomputable def polyMatOfLists (m n : ℕ) (M : RatPolyMat) :
     Matrix (Fin m) (Fin n) (Polynomial ℚ) :=
-  Matrix.of fun i j ↦ polyOfList (polyMatEntry M i.1 j.1)
+  Matrix.of fun i j ↦ polyOfList (polyMatEntry M i.val j.val)
 
 private def charmatrixList (d : ℕ) (A : RatMat) : RatPolyMat :=
   (List.range d).map fun i ↦ (List.range d).map fun j ↦
@@ -552,14 +557,14 @@ private lemma polyMatOfLists_charmatrixList (d : ℕ) (A : RatMat) :
     polyMatOfLists d d (charmatrixList d A) = (matOfLists d d A).charmatrix := by
   ext i j
   simp only [polyMatOfLists, Matrix.of_apply, polyMatEntry, charmatrixList,
-    List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
-    List.getElem?_range j.2, Option.map_some, Option.getD_some, Matrix.charmatrix_apply]
+    List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
+    List.getElem?_range j.isLt, Option.map_some, Option.getD_some, Matrix.charmatrix_apply]
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte, polyOfList, map_neg, map_one, mul_zero, add_zero, mul_one,
       listMatEntry, matOfLists_apply, Matrix.diagonal_apply_eq]
     ring
-  · have hval : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+  · have hval : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     simp [hij, hval, polyOfList, listMatEntry]
 
 private def submatrixRowZero (m : ℕ) (N : RatPolyMat) (j : ℕ) : RatPolyMat :=
@@ -567,12 +572,12 @@ private def submatrixRowZero (m : ℕ) (N : RatPolyMat) (j : ℕ) : RatPolyMat :
     polyMatEntry N (r + 1) (if c < j then c else c + 1)
 
 private lemma polyMatOfLists_submatrixRowZero (m : ℕ) (N : RatPolyMat) (j : Fin (m + 1)) :
-    polyMatOfLists m m (submatrixRowZero m N j.1) =
+    polyMatOfLists m m (submatrixRowZero m N j.val) =
       (polyMatOfLists (m + 1) (m + 1) N).submatrix Fin.succ j.succAbove := by
   ext r c
   simp only [polyMatOfLists, Matrix.of_apply, Matrix.submatrix_apply, polyMatEntry,
-    submatrixRowZero, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range r.2,
-    List.getElem?_range c.2, Option.map_some, Option.getD_some, Fin.val_succ]
+    submatrixRowZero, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range r.isLt,
+    List.getElem?_range c.isLt, Option.map_some, Option.getD_some, Fin.val_succ]
   congr 2
   split_ifs with h
   · have hc : c.castSucc < j := h
@@ -870,7 +875,7 @@ theorem concrete_rat_kernel_witness :
   have hspec := isRatKernelCert_spec hcert
   dsimp only at hspec
   have hcols : Set.range (fun (j : Fin 1) (i : Fin 3) ↦
-      matOfLists 3 3 U i ⟨j.1, by omega⟩) = {![(1 : ℚ), 2, 1]} := by
+      matOfLists 3 3 U i ⟨j.val, by omega⟩) = {![(1 : ℚ), 2, 1]} := by
     ext x
     simp only [Set.mem_range, Set.mem_singleton_iff]
     refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ ?_, fun hx ↦ ⟨0, hx ▸ ?_⟩⟩

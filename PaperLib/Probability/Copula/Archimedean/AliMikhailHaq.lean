@@ -29,6 +29,12 @@ in `δ`, and quadrant dominance relative to `Copula.indep`.
   `ProbabilityTheory.Copula.aliMikhailHaq_le_indep`,
   `ProbabilityTheory.Copula.aliMikhailHaq_neg_half_ne_pos_half`: concordance antitonicity in `δ`,
   positive/negative quadrant dominance relative to `Copula.indep`, and distinctness at `δ = ±1/2`.
+
+## References
+
+* Enrique de Amo, David García-Fernández, José Juan Quesada-Molina, Manuel Úbeda-Flores,
+  *Modeling directional monotonicity with copulas*, arXiv:2501.03350 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

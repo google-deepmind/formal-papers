@@ -33,6 +33,12 @@ requiring completeness of `E`, boundedness of `K` or `U`, or ambient openness of
   non-vacuity realizations on `[0, ∞) ⊆ ℝ` with `U = [0, 2)` and `closure U \ U = {2}`, together
   with sharpness counterexamples when `0 ∉ U` or when `U` is unbounded without compact image on
   `closure U`.
+
+## References
+
+* Alberto Cabada, Nikolay D. Dimitrov, Jagan Mohan Jonnalagadda, *Green's Functions and
+  Existence of Solutions of Nonlinear Fractional Implicit Difference Equations with Dirichlet
+  Boundary Conditions*, arXiv:2212.08851 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ theorem leraySchauderNonlinearAlternative_univ
     (∃ u ∈ closure U, Function.IsFixedPt T u) ∨
       (∃ u ∈ frontier U, ∃ lam ∈ Ioo (0 : ℝ) 1, u = lam • T u) := by
   have halt := leraySchauderNonlinearAlternative_of_isBounded isClosed_univ convex_univ
-    (subset_univ U) (hU_open.preimage continuous_subtype_val) h0 hU_bdd
+    (subset_univ U) (hU_open.preimage continuous_subtypeVal) h0 hU_bdd
     (mapsTo_univ T (closure U)) hT_cont hT_comp
   rwa [← hU_open.frontier_eq] at halt
 
@@ -237,9 +243,9 @@ private lemma isOpen_preimage_Ico_Ici :
       (Subtype.val : Ici (0 : ℝ) → ℝ) ⁻¹' Ico (0 : ℝ) 2 =
         (Subtype.val : Ici (0 : ℝ) → ℝ) ⁻¹' Iio (2 : ℝ) := by
     ext x
-    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.2, hx⟩⟩
+    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.property, hx⟩⟩
   rw [hpre]
-  exact isOpen_Iio.preimage continuous_subtype_val
+  exact isOpen_Iio.preimage continuous_subtypeVal
 
 /-- Positive non-vacuity witness on the proper closed convex cone `K = [0, ∞) ⊂neq ℝ` with
 `U = [0, 2)` and `closure U \ U = {2}`: the non-constant map `T x = 2 - x` satisfies every
@@ -367,7 +373,7 @@ theorem exists_counterexample_leraySchauderNonlinearAlternative_zero_notMem :
     rw [hclU]
     exact isCompact_closure_image_real_of_isBounded hT_cont isCompact_Icc.isBounded
   refine ⟨K, U, T, isClosed_Ici, convex_Ici (0 : ℝ), hK_ne, hU_sub,
-    isOpen_Ioo.preimage continuous_subtype_val, by norm_num [U],
+    isOpen_Ioo.preimage continuous_subtypeVal, by norm_num [U],
     isCompact_Icc.isBounded.subset Ioo_subset_Icc_self,
     hTK, hT_cont.continuousOn, hT_comp,
     fun s hs ↦ isCompact_closure_image_real_of_isBounded hT_cont hs, ?_, ?_⟩
@@ -424,7 +430,7 @@ theorem exists_counterexample_leraySchauderNonlinearAlternative_unbounded :
       abs_of_nonneg (by positivity : (0 : ℝ) ≤ max R 0 + 1)] at hmem
     linarith [le_max_left R 0]
   refine ⟨K, U, T, isClosed_univ, convex_univ, subset_univ U, isOpen_Ioi,
-    isOpen_Ioi.preimage continuous_subtype_val, by norm_num [U], hU_unbdd,
+    isOpen_Ioi.preimage continuous_subtypeVal, by norm_num [U], hU_unbdd,
     mapsTo_univ T (closure U), hT_cont.continuousOn,
     fun s hs ↦ isCompact_closure_image_real_of_isBounded hT_cont hs, hnot_comp, ?_, ?_⟩
   · rintro ⟨u, -, hu⟩

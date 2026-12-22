@@ -14,8 +14,12 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Duality
 import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.KolmogorovCalculus
 import PaperLib.Analysis.OperatorIdeal.LiftingExtension
+import Mathlib.Analysis.Normed.Lp.lpHolder
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Isometry
 
 /-!
 # Symmetrized Approximation Numbers and Refined Schauder Duality
@@ -63,6 +67,11 @@ $T \in \mathcal{K}(E, F) \iff \lim_{n \to \infty} \tau_n(T) = 0$.
   $\tau_n(T^*) = \tau_n(T)$.
 * `ContinuousLinearMap.isCompactOperator_iff_tendsto_symmApproxNumber`: refined Schauder
   compactness criterion $T \in \mathcal{K}(E, F) \iff \lim_{n \to \infty} \tau_n(T) = 0$.
+
+## References
+
+* Asuman Güven Aksoy, Daniel Akech Thiong, *Equality in Degrees of Compactness: Schauder's
+  Theorem and s-numbers*, arXiv:2306.03629 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +98,7 @@ private lemma summable_lpOneUnitBall_smul (ξ : lp (fun _ : Metric.closedBall (0
   refine Summable.of_norm_bounded (g := fun u : Metric.closedBall (0 : X) 1 ↦ ‖ξ u‖)
     (summable_lpOneUnitBall_norm 𝕜 X ξ) fun u ↦ ?_
   rw [norm_smul]
-  exact mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.mp u.2)
+  exact mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.mp u.property)
 
 /-- Canonical metric surjection `Q_X : ℓ₁(B_X, 𝕜) →L[𝕜] X` sending `(ξ_u)_{u ∈ B_X}` to
 `∑' u : B_X, ξ_u • u`. -/
@@ -115,7 +124,7 @@ noncomputable def fromLpOneUnitBall :
       calc ‖∑ u ∈ s, ξ u • (u : X)‖ ≤ ∑ u ∈ s, ‖ξ u • (u : X)‖ := norm_sum_le s _
         _ ≤ ∑ u ∈ s, ‖ξ u‖ := Finset.sum_le_sum fun u _ ↦ by
             rw [norm_smul]
-            exact mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.mp u.2)
+            exact mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.mp u.property)
         _ ≤ ∑' u : Metric.closedBall (0 : X) 1, ‖ξ u‖ :=
             (summable_lpOneUnitBall_norm 𝕜 X ξ).sum_le_tsum s fun _ _ ↦ norm_nonneg _
         _ = ‖ξ‖ := hnorm_sum
@@ -282,7 +291,7 @@ theorem symmApproxNumber_id (n : ℕ) :
   have hgelf : JE.toContinuousLinearMap.singularValue n =
       if (n : Cardinal) < Module.rank 𝕜 E then 1 else 0 := by
     rw [singularValue_eq_gelfandNumber_lp_infty JE.toContinuousLinearMap n, ← hcomp,
-      gelfandNumber_linearIsometry_comp JE (ContinuousLinearMap.id 𝕜 E) n]
+      JE.gelfandNumber_toContinuousLinearMap_comp (ContinuousLinearMap.id 𝕜 E) n]
     split_ifs with hn
     · exact gelfandNumber_id hn
     · exact gelfandNumber_eq_zero_of_rank_le ((LinearMap.rank_le_domain _).trans (le_of_not_gt hn))
@@ -319,110 +328,47 @@ section DualHelpers
 
 variable {𝕜 : Type u} [RCLike 𝕜]
 
-private lemma lpOne_summable_norm {I : Type*} (η : lp (fun _ : I ↦ 𝕜) 1) :
-    Summable fun i : I ↦ ‖η i‖ := by
-  have hp1 : (0 : ℝ) < ENNReal.toReal 1 := by norm_num
-  simpa [ENNReal.toReal_one, Real.rpow_one] using (lp.hasSum_norm hp1 η).summable
-
-private lemma lpOne_tsum_norm {I : Type*} (η : lp (fun _ : I ↦ 𝕜) 1) :
-    (∑' i : I, ‖η i‖) = ‖η‖ := by
-  have hp1 : (0 : ℝ) < ENNReal.toReal 1 := by norm_num
-  rw [lp.norm_eq_tsum_rpow hp1]
-  simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one]
-
-private lemma lpOne_mul_lpInfty_summable {I : Type*} (η : lp (fun _ : I ↦ 𝕜) 1)
-    (φ : lp (fun _ : I ↦ 𝕜) ⊤) : Summable fun f : I ↦ η f * φ f :=
-  Summable.of_norm_bounded ((lpOne_summable_norm η).mul_right ‖φ‖) fun f ↦ by
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left
-      (lp.norm_apply_le_norm ENNReal.top_ne_zero φ f) (norm_nonneg _)
-
-private lemma lpOneEvalAt_bound {I : Type*} (η : lp (fun _ : I ↦ 𝕜) 1)
-    (φ : lp (fun _ : I ↦ 𝕜) ⊤) :
-    ‖∑' f : I, η f * φ f‖ ≤ ‖η‖ * ‖φ‖ := by
-  refine le_of_tendsto' (lpOne_mul_lpInfty_summable η φ).hasSum.norm fun s ↦ ?_
-  calc ‖∑ f ∈ s, η f * φ f‖ ≤ ∑ f ∈ s, ‖η f * φ f‖ := norm_sum_le s _
-    _ ≤ ∑ f ∈ s, ‖η f‖ * ‖φ‖ := Finset.sum_le_sum fun f _ ↦ by
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_left
-          (lp.norm_apply_le_norm ENNReal.top_ne_zero φ f) (norm_nonneg _)
-    _ = (∑ f ∈ s, ‖η f‖) * ‖φ‖ := (Finset.sum_mul s _ ‖φ‖).symm
-    _ ≤ (∑' f, ‖η f‖) * ‖φ‖ :=
-        mul_le_mul_of_nonneg_right
-          ((lpOne_summable_norm η).sum_le_tsum s fun _ _ ↦ norm_nonneg _)
-          (norm_nonneg φ)
-    _ = ‖η‖ * ‖φ‖ := by rw [lpOne_tsum_norm η]
-
-private noncomputable def lpOneEvalAt {I : Type*} (η : lp (fun _ : I ↦ 𝕜) 1) :
-    StrongDual 𝕜 (lp (fun _ : I ↦ 𝕜) ⊤) :=
-  LinearMap.mkContinuous
-    { toFun := fun φ ↦ ∑' f : I, η f * φ f
-      map_add' := fun φ ψ ↦ by
-        have heq : (fun f : I ↦ η f * (φ + ψ) f) = fun f ↦ η f * φ f + η f * ψ f := by
-          ext f; simp [mul_add]
-        rw [heq, (lpOne_mul_lpInfty_summable η φ).tsum_add (lpOne_mul_lpInfty_summable η ψ)]
-      map_smul' := fun c φ ↦ by
-        have heq : (fun f : I ↦ η f * (c • φ) f) = fun f ↦ c * (η f * φ f) := by
-          ext f; simp [smul_eq_mul]; ring
-        change ∑' f, η f * (c • φ) f = c * ∑' f, η f * φ f
-        rw [heq, (lpOne_mul_lpInfty_summable η φ).tsum_mul_left c] }
-    ‖η‖ (lpOneEvalAt_bound η)
-
 /-- Canonical contractive evaluation map
 `K : ℓ₁(B_{X*}, 𝕜) →L[𝕜] StrongDual 𝕜 (ℓ_∞(B_{X*}, 𝕜))`. -/
 noncomputable def lpOneUnitBallToDualLpInfty (X : Type v) [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] :
     lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) 1 →L[𝕜]
       StrongDual 𝕜 (lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) ⊤) :=
-  LinearMap.mkContinuous
-    { toFun := lpOneEvalAt
-      map_add' := fun η₁ η₂ ↦ by
-        ext φ
-        have heq : (fun f ↦ (η₁ + η₂) f * φ f) = fun f ↦ η₁ f * φ f + η₂ f * φ f := by
-          ext f; simp [add_mul]
-        change ∑' f, (η₁ + η₂) f * φ f = (∑' f, η₁ f * φ f) + (∑' f, η₂ f * φ f)
-        rw [heq, (lpOne_mul_lpInfty_summable η₁ φ).tsum_add (lpOne_mul_lpInfty_summable η₂ φ)]
-      map_smul' := fun c η ↦ by
-        ext φ
-        have heq : (fun f ↦ (c • η) f * φ f) = fun f ↦ c * (η f * φ f) := by
-          ext f; simp [smul_eq_mul, mul_assoc]
-        change ∑' f, (c • η) f * φ f = c * ∑' f, η f * φ f
-        rw [heq, (lpOne_mul_lpInfty_summable η φ).tsum_mul_left c] }
-    1 fun η ↦ by
-      rw [one_mul]
-      exact LinearMap.mkContinuous_norm_le _ (norm_nonneg η) (lpOneEvalAt_bound η)
+  lp.dualPairing (𝕜 := 𝕜) 1 ⊤
+    (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ ContinuousLinearMap.mul 𝕜 𝕜)
+    (K := 1) (fun _ ↦ by simpa only [NNReal.coe_one] using ContinuousLinearMap.opNorm_mul_le 𝕜 𝕜)
 
 /-- Coordinate evaluation formula for `ContinuousLinearMap.lpOneUnitBallToDualLpInfty`. -/
 @[simp]
 theorem lpOneUnitBallToDualLpInfty_apply {X : Type v} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     (η : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) 1)
     (φ : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) ⊤) :
-    lpOneUnitBallToDualLpInfty (𝕜 := 𝕜) X η φ = ∑' f, η f * φ f :=
-  (rfl)
+    lpOneUnitBallToDualLpInfty (𝕜 := 𝕜) X η φ = ∑' f, η f * φ f := by
+  simp [lpOneUnitBallToDualLpInfty, lp.dualPairing_apply]
 
 /-- The canonical map `ContinuousLinearMap.lpOneUnitBallToDualLpInfty` is contractive
 (`‖K‖₊ ≤ 1`). -/
 theorem nnnorm_lpOneUnitBallToDualLpInfty_le (X : Type v) [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] : ‖lpOneUnitBallToDualLpInfty (𝕜 := 𝕜) X‖₊ ≤ 1 := by
-  exact_mod_cast LinearMap.mkContinuous_norm_le _ zero_le_one fun η ↦ by
-    rw [one_mul]
-    exact LinearMap.mkContinuous_norm_le _ (norm_nonneg η) (lpOneEvalAt_bound η)
+  exact_mod_cast lp.norm_dualPairing (𝕜 := 𝕜) (p := 1) (q := ⊤)
+    (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ ContinuousLinearMap.mul 𝕜 𝕜)
+    (K := 1) (fun _ ↦ by simpa only [NNReal.coe_one] using ContinuousLinearMap.opNorm_mul_le 𝕜 𝕜)
 
 private lemma mem_closedBall_doubleDual {X : Type v} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     (x : Metric.closedBall (0 : X) 1) :
-    NormedSpace.inclusionInDoubleDual 𝕜 X x.1 ∈
+    NormedSpace.inclusionInDoubleDual 𝕜 X x.val ∈
       Metric.closedBall (0 : StrongDual 𝕜 (StrongDual 𝕜 X)) 1 := by
   rw [Metric.mem_closedBall, dist_zero_right]
-  have hnorm : ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.1‖ = ‖x.1‖ :=
-    (NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)).norm_map x.1
+  have hnorm : ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.val‖ = ‖x.val‖ :=
+    (NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)).norm_map x.val
   rw [hnorm]
-  exact mem_closedBall_zero_iff.mp x.2
+  exact mem_closedBall_zero_iff.mp x.property
 
 private lemma restrictLpInftyDoubleDual_memℓp {X : Type v} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X]
     (ψ : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 (StrongDual 𝕜 X)) 1 ↦ 𝕜) ⊤) :
     Memℓp (fun x : Metric.closedBall (0 : X) 1 ↦
-      ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.1, mem_closedBall_doubleDual x⟩) ⊤ :=
+      ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.val, mem_closedBall_doubleDual x⟩) ⊤ :=
   memℓp_infty ⟨‖ψ‖, by
     rintro _ ⟨x, rfl⟩
     exact lp.norm_apply_le_norm ENNReal.top_ne_zero ψ _⟩
@@ -432,7 +378,7 @@ private noncomputable def restrictLpInftyDoubleDualFun {X : Type v} [NormedAddCo
     (ψ : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 (StrongDual 𝕜 X)) 1 ↦ 𝕜) ⊤) :
     lp (fun _ : Metric.closedBall (0 : X) 1 ↦ 𝕜) ⊤ :=
   ⟨fun x : Metric.closedBall (0 : X) 1 ↦
-    ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.1, mem_closedBall_doubleDual x⟩,
+    ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.val, mem_closedBall_doubleDual x⟩,
     restrictLpInftyDoubleDual_memℓp ψ⟩
 
 private lemma restrictLpInftyDoubleDual_bound {X : Type v} [NormedAddCommGroup X]
@@ -441,7 +387,7 @@ private lemma restrictLpInftyDoubleDual_bound {X : Type v} [NormedAddCommGroup X
     ‖restrictLpInftyDoubleDualFun (𝕜 := 𝕜) ψ‖ ≤ 1 * ‖ψ‖ := by
   rw [one_mul]
   refine lp.norm_le_of_forall_le (norm_nonneg ψ) fun x ↦ ?_
-  change ‖ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.1, mem_closedBall_doubleDual x⟩‖ ≤ ‖ψ‖
+  change ‖ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.val, mem_closedBall_doubleDual x⟩‖ ≤ ‖ψ‖
   exact lp.norm_apply_le_norm ENNReal.top_ne_zero ψ _
 
 /-- Canonical restriction contraction `P₀ : ℓ_∞(B_{X**}, 𝕜) →L[𝕜] ℓ_∞(B_X, 𝕜)` pulling back
@@ -466,9 +412,9 @@ theorem restrictLpInftyDoubleDual_apply {X : Type v} [NormedAddCommGroup X] [Nor
     (ψ : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 (StrongDual 𝕜 X)) 1 ↦ 𝕜) ⊤)
     (x : Metric.closedBall (0 : X) 1) :
     restrictLpInftyDoubleDual (𝕜 := 𝕜) X ψ x =
-      ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.1, mem_closedBall_zero_iff.mpr <|
-        ((NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)).norm_map x.1).le.trans
-          (mem_closedBall_zero_iff.mp x.2)⟩ :=
+      ψ ⟨NormedSpace.inclusionInDoubleDual 𝕜 X x.val, mem_closedBall_zero_iff.mpr <|
+        ((NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)).norm_map x.val).le.trans
+          (mem_closedBall_zero_iff.mp x.property)⟩ :=
   (rfl)
 
 /-- The canonical restriction map `ContinuousLinearMap.restrictLpInftyDoubleDual` is contractive
@@ -489,9 +435,8 @@ theorem fromLpOneUnitBall_strongDual_eq (Y : Type v) [NormedAddCommGroup Y] [Nor
   have hL := (hsum.map (ContinuousLinearMap.apply 𝕜 𝕜 y)
     (ContinuousLinearMap.apply 𝕜 𝕜 y).continuous).tsum_eq
   change (NormedSpace.fromLpOneUnitBall 𝕜 (StrongDual 𝕜 Y) η) y =
-    ∑' f : Metric.closedBall (0 : StrongDual 𝕜 Y) 1,
-      η f * PaperLib.NormedSpace.toLpInftyUnitBall 𝕜 Y y f
-  rw [NormedSpace.fromLpOneUnitBall_apply]
+    lpOneUnitBallToDualLpInfty (𝕜 := 𝕜) Y η (PaperLib.NormedSpace.toLpInftyUnitBall 𝕜 Y y)
+  rw [lpOneUnitBallToDualLpInfty_apply, NormedSpace.fromLpOneUnitBall_apply]
   change (ContinuousLinearMap.apply 𝕜 𝕜 y)
       (∑' u : Metric.closedBall (0 : StrongDual 𝕜 Y) 1, η u • (u : StrongDual 𝕜 Y)) =
     ∑' f : Metric.closedBall (0 : StrongDual 𝕜 Y) 1,
@@ -524,12 +469,77 @@ theorem precomp_fromLpOneUnitBall_eq (X : Type v) [NormedAddCommGroup X] [Normed
   congr 1 with u
   change f (ξ u • (u : X)) =
     PaperLib.NormedSpace.toLpInftyUnitBall 𝕜 (StrongDual 𝕜 X) f
-      ⟨NormedSpace.inclusionInDoubleDual 𝕜 X u.1, mem_closedBall_doubleDual u⟩ * ξ u
+      ⟨NormedSpace.inclusionInDoubleDual 𝕜 X u.val, mem_closedBall_doubleDual u⟩ * ξ u
   simp [PaperLib.NormedSpace.toLpInftyUnitBall_apply, smul_eq_mul, mul_comm]
 
 end DualHelpers
 
 section CarlStephaniIdentities
+
+private lemma kolmogorovNumber_comp_linearIsometryEquiv_le
+    {𝕜 : Type u} [NontriviallyNormedField 𝕜]
+    {X X' Y Y' : Type*}
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [SeminormedAddCommGroup X'] [NormedSpace 𝕜 X']
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [SeminormedAddCommGroup Y'] [NormedSpace 𝕜 Y']
+    (S : X →L[𝕜] Y) (e₁ : X' ≃ₗᵢ[𝕜] X) (e₂ : Y ≃ₗᵢ[𝕜] Y') (n : ℕ) :
+    (e₂.toLinearIsometry.toContinuousLinearMap ∘L S ∘L
+        e₁.toLinearIsometry.toContinuousLinearMap).kolmogorovNumber n ≤
+      S.kolmogorovNumber n := by
+  have he₁ : ‖e₁.toLinearIsometry.toContinuousLinearMap‖₊ ≤ 1 := by
+    exact_mod_cast e₁.toLinearIsometry.norm_toContinuousLinearMap_le
+  have he₂ : ‖e₂.toLinearIsometry.toContinuousLinearMap‖₊ ≤ 1 := by
+    exact_mod_cast e₂.toLinearIsometry.norm_toContinuousLinearMap_le
+  calc (e₂.toLinearIsometry.toContinuousLinearMap ∘L S ∘L
+          e₁.toLinearIsometry.toContinuousLinearMap).kolmogorovNumber n
+      ≤ ‖e₂.toLinearIsometry.toContinuousLinearMap‖₊ * S.kolmogorovNumber n *
+          ‖e₁.toLinearIsometry.toContinuousLinearMap‖₊ :=
+        kolmogorovNumber_comp_comp_le _ S _ n
+    _ ≤ 1 * S.kolmogorovNumber n * 1 := by gcongr
+    _ = S.kolmogorovNumber n := by simp
+
+private lemma kolmogorovNumber_comp_linearIsometryEquiv
+    {𝕜 : Type u} [NontriviallyNormedField 𝕜]
+    {E E' F F' : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    (T : E →L[𝕜] F) (e : E' ≃ₗᵢ[𝕜] E) (f : F ≃ₗᵢ[𝕜] F') (n : ℕ) :
+    (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+        e.toLinearIsometry.toContinuousLinearMap).kolmogorovNumber n =
+      T.kolmogorovNumber n := by
+  refine le_antisymm (kolmogorovNumber_comp_linearIsometryEquiv_le T e f n) ?_
+  have h := kolmogorovNumber_comp_linearIsometryEquiv_le
+    (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+      e.toLinearIsometry.toContinuousLinearMap) e.symm f.symm n
+  have heq : f.symm.toLinearIsometry.toContinuousLinearMap ∘L
+      (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+        e.toLinearIsometry.toContinuousLinearMap) ∘L
+      e.symm.toLinearIsometry.toContinuousLinearMap = T := by
+    ext x
+    simp
+  rwa [heq] at h
+
+private lemma singularValue_eq_kolmogorovNumber_lp_one
+    {𝕜 : Type u} [RCLike 𝕜] {I : Type v} {Y : Type w}
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
+    (T : lp (fun _ : I ↦ 𝕜) 1 →L[𝕜] Y) (n : ℕ) :
+    T.singularValue n = T.kolmogorovNumber n := by
+  let e₁ : lp (fun _ : ULift.{w} I ↦ 𝕜) 1 ≃ₗᵢ[𝕜] lp (fun _ : I ↦ 𝕜) 1 :=
+    LinearIsometryEquiv.lpCongrLeft 1 𝕜 𝕜 Equiv.ulift
+  let e₂ : Y ≃ₗᵢ[𝕜] ULift.{max u v} Y :=
+    { ULift.moduleEquiv.symm with norm_map' := fun _ ↦ rfl }
+  let T' : lp (fun _ : ULift.{w} I ↦ 𝕜) 1 →L[𝕜] ULift.{max u v} Y :=
+    e₂.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
+      e₁.toLinearIsometry.toContinuousLinearMap
+  have hT' : T'.singularValue n = T'.kolmogorovNumber n :=
+    singularValue_eq_kolmogorovNumber_of_hasMetricLiftingProperty
+      (NormedSpace.hasMetricLiftingProperty_lp_one 𝕜 (ULift.{w} I)) T' n
+  rw [← singularValue_comp_linearIsometryEquiv T e₁ e₂ n,
+    ← kolmogorovNumber_comp_linearIsometryEquiv T e₁ e₂ n]
+  exact hT'
 
 variable {𝕜 : Type u} [RCLike 𝕜]
   {E : Type v} {F : Type w} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
@@ -556,8 +566,7 @@ omit [CompleteSpace F] in
 theorem symmApproxNumber_eq_gelfandNumber_comp (T : E →L[𝕜] F) (n : ℕ) :
     T.symmApproxNumber n = (T ∘L NormedSpace.fromLpOneUnitBall 𝕜 E).gelfandNumber n := by
   rw [symmApproxNumber_eq_singularValue_comp, singularValue_eq_gelfandNumber_lp_infty]
-  rw [← comp_assoc]
-  exact gelfandNumber_linearIsometry_comp (PaperLib.NormedSpace.toLpInftyUnitBall 𝕜 F)
+  exact (PaperLib.NormedSpace.toLpInftyUnitBall 𝕜 F).gelfandNumber_toContinuousLinearMap_comp
     (T ∘L NormedSpace.fromLpOneUnitBall 𝕜 E) n
 
 omit [CompleteSpace F] in

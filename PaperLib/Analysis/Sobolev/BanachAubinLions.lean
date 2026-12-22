@@ -30,7 +30,7 @@ Generalizes Hilbert-space Aubin--Lions compactness (`p = q = 2`) to real Banach 
 * `TauCeti.exists_subseq_tendsto_compLp_of_ae_add_intervalIntegral`,
   `TauCeti.exists_subseq_tendsto_compLp_of_hasWeakLineDerivOn`,
   `TauCeti.exists_subseq_tendsto_compLp_of_integral_deriv_smul`: Banach Aubin--Lions compactness.
-* `TauCeti.isCompactOperator_w1p_valueL_ball`, `TauCeti.W1p0.toL2EmbeddingL`,
+* `TauCeti.W1p0.toL2EmbeddingL`,
   `TauCeti.W1p0.toL2EmbeddingL_def`, `TauCeti.W1p0.coeFn_toL2EmbeddingL`,
   `TauCeti.l2ToW1p0DualL`, `TauCeti.l2ToW1p0DualL_def`, `TauCeti.l2ToW1p0DualL_apply`,
   `TauCeti.l2ToW1p0DualL_injective`, `TauCeti.inv_le_inv_two_add_inv_three_of_le`,
@@ -40,6 +40,12 @@ Generalizes Hilbert-space Aubin--Lions compactness (`p = q = 2`) to real Banach 
   `TauCeti.tendsto_Lp_of_tendsto_L2_of_eLpNorm_le`: Space-time `L^2` and `L^p` interpolation.
 * `TauCeti.exists_nontrivial_banach_aubin_lions_Ioo`,
   `TauCeti.exists_bounded_zero_timeDeriv_no_convergent_subseq_id_L2`: Sharpness witnesses.
+
+## References
+
+* Victor Hugo Gonzalez Martinez, Juan Ricardo Muñoz, *Feedback boundary stabilization for the
+  Hirota-Satsuma system with time-delay*, arXiv:2408.15705 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -560,61 +566,6 @@ end AbstractBanachAubinLions
 
 section BallParabolicCompactness
 
-private def splitR3Iso :
-    EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) where
-  toFun x := WithLp.toLp 2 (x 0, !₂[x 1, x 2])
-  invFun z := !₂[z.ofLp.1, z.ofLp.2 0, z.ofLp.2 1]
-  left_inv x := by ext i; fin_cases i <;> rfl
-  right_inv z := by
-    apply WithLp.ofLp_injective 2; refine Prod.ext rfl ?_; ext i; fin_cases i <;> rfl
-  map_add' x y := by
-    apply WithLp.ofLp_injective 2; refine Prod.ext rfl ?_; ext i; fin_cases i <;> rfl
-  map_smul' c x := by
-    apply WithLp.ofLp_injective 2; refine Prod.ext rfl ?_; ext i; fin_cases i <;> rfl
-  norm_map' x := by
-    change ‖WithLp.toLp 2 (x 0, !₂[x 1, x 2])‖ = ‖x‖
-    have hsq : ‖WithLp.toLp 2 (x 0, !₂[x 1, x 2])‖ ^ 2 = ‖x‖ ^ 2 := by
-      rw [WithLp.prod_norm_sq_eq_of_L2, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-        Fin.sum_univ_three, Fin.sum_univ_two]; simp [Real.norm_eq_abs, sq_abs]; ring
-    nlinarith [norm_nonneg (WithLp.toLp 2 (x 0, !₂[x 1, x 2])), norm_nonneg x]
-
-/-- **Rellich--Kondrachov compactness on Euclidean balls `B_R ⊆ ℝ³`.** -/
-theorem isCompactOperator_w1p_valueL_ball (x₀ : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (hR : 0 < R)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := ⟨ball x₀ R, isOpen_ball⟩) (p := p)) := by
-  let Ω : Opens (EuclideanSpace ℝ (Fin 3)) := ⟨ball x₀ R, isOpen_ball⟩
-  let Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) :=
-    ⟨ball (splitR3Iso x₀) R, isOpen_ball⟩
-  let e := splitR3Iso.toAffineIsometryEquiv
-  have hpre1 : (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)))) =
-      e.symm ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin 3))) := by
-    ext y; simp only [Opens.coe_mk, mem_preimage, Metric.mem_ball, Ω, Ω', e]
-    rw [← e.symm.dist_map y (splitR3Iso x₀)]
-    change dist (e.symm y) (e.symm (e x₀)) < R ↔ dist (e.symm y) x₀ < R; rw [e.symm_apply_apply]
-  have hmp : MeasurePreserving e (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 3))))
-      (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))))) :=
-    (show (Ω : Set _) = e ⁻¹' (Ω' : Set _) by ext x; simp [Ω, Ω', e, Metric.mem_ball]) ▸
-      e.measurePreserving.restrict_preimage Ω'.isOpen.measurableSet
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := p)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith
-      (TauCeti.isLipschitzDomainWith_ball (splitR3Iso x₀) hR one_pos) Metric.isBounded_ball
-  let pullL : W1p volume Ω p →L[ℝ] W1p volume Ω' p := W1p.compAffineIsometryEquivL e.symm hpre1
-  let valL' := W1p.valueL (mu := volume) (Omega := Ω') (p := p)
-  let backL := (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := p) ℝ e hmp).toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := Ω) (p := p) = backL.comp (valL'.comp pullL) := by
-    ext1 u; refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_compMeasurePreserving (valL' (pullL u)) hmp,
-      hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae e.symm hpre1 u)]
-      with x hx1 hx2
-    rw [W1p.valueL_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
-    change (W1p.value u : EuclideanSpace ℝ (Fin 3) → ℝ) x =
-      (Lp.compMeasurePreserving e hmp (valL' (pullL u))) x
-    rw [hx1, Function.comp_apply, show valL' (pullL u) = W1p.value (pullL u) from
-      W1p.valueL_apply (pullL u), hx2]
-    change (W1p.value u : EuclideanSpace ℝ (Fin 3) → ℝ) x =
-      (W1p.value u : EuclideanSpace ℝ (Fin 3) → ℝ) (e.symm (e x)); rw [e.symm_apply_apply]
-  rw [hfac]; exact (hK'.comp_clm pullL).clm_comp backL
-
 section
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -721,7 +672,7 @@ theorem inv_le_inv_two_add_inv_three_of_le {r : ℝ≥0∞} (hr : (6 : ℝ≥0�
 /-- **Concrete Euclidean ball $H^1(B_R) \Subset L^2(B_R) \hookrightarrow (W^{1,r}_0(B_R))^*$
 parabolic compactness** (`R > 0`, `a < b`, `1 ≤ p < ∞`, `1 < q ≤ ∞`, `6/5 ≤ r < ∞`). -/
 theorem exists_subseq_tendsto_L2_ball_of_H1_and_dualTimeDeriv
-    (x₀ : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (hR : 0 < R) {a b : ℝ} (hab : a < b)
+    (x₀ : EuclideanSpace ℝ (Fin 3)) {R : ℝ} (_hR : 0 < R) {a b : ℝ} (hab : a < b)
     {p q r : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (hq1 : 1 < q)
     [Fact (1 ≤ r)] (hr : r ≠ ∞) (hr65 : (6 : ℝ≥0∞) / 5 ≤ r)
     {u : ℕ → Lp (W1p volume (⟨ball x₀ R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin 3))) 2)
@@ -735,14 +686,14 @@ theorem exists_subseq_tendsto_L2_ball_of_H1_and_dualTimeDeriv
         l2ToW1p0DualL (mu := volume)
           (Omega := (⟨ball x₀ R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin 3))))
           hr (inv_le_inv_two_add_inv_three_of_le hr65) Metric.isBounded_ball
-          (W1p.valueL (u n t)) = -∫ t in Ioo a b, (φ : ℝ → ℝ) t • v n t) :
+          (W1p.value (u n t)) = -∫ t in Ioo a b, (φ : ℝ → ℝ) t • v n t) :
     ∃ (φ : ℕ → ℕ)
       (u_lim : Lp (Lp ℝ 2 (volume.restrict (ball x₀ R))) p (volume.restrict (Ioo a b))),
-      StrictMono φ ∧ Tendsto (fun k ↦ (W1p.valueL (mu := volume)
+      StrictMono φ ∧ Tendsto (fun k ↦ (W1p.value (mu := volume)
         (Omega := (⟨ball x₀ R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin 3))))
         (p := 2)).compLp (u (φ k))) atTop (𝓝 u_lim) :=
   exists_subseq_tendsto_compLp_of_integral_deriv_smul hp hq1
-    (isCompactOperator_w1p_valueL_ball x₀ hR 2)
+    (W1p.isCompactOperator_value_ball (p := 2) x₀ R)
     (l2ToW1p0DualL_injective hr (inv_le_inv_two_add_inv_three_of_le hr65) Metric.isBounded_ball)
     hab hu_bdd hv_bdd hdist
 
@@ -812,7 +763,8 @@ theorem tendsto_eLpNorm_spaceTime_two_of_tendsto_Lp_Lp
         ((mu.restrict S).prod (volume.restrict (Ioo a b)))) atTop (𝓝 0) := by
   let ν : Measure (E × ℝ) := (mu.restrict S).prod (volume.restrict (Ioo a b))
   have hmem_diff (n : ℕ) : MemLp (fun z ↦ U n z - U 0 z) 2 ν := by
-    rw [memLp_iff, spaceTime_sub_eLpNorm_two_eq (hU_meas n) (hU_meas 0) (hU_slice n) (hU_slice 0)]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      spaceTime_sub_eLpNorm_two_eq (hU_meas n) (hU_meas 0) (hU_slice n) (hU_slice 0)]
     exact ENNReal.ofReal_lt_top
   let W : ℕ → Lp ℝ 2 ν := fun n ↦ (hmem_diff n).toLp _
   have hW_cau : CauchySeq W := Metric.cauchySeq_iff.2 fun ε hε ↦ by
@@ -880,7 +832,8 @@ theorem tendsto_Lp_of_tendsto_L2_of_eLpNorm_le
   have hmem_of (f : Lp F 2 μ) (hfM : eLpNorm (f : α → F) s μ ≤ M) : MemLp (f : α → F) p μ := by
     rcases le_or_gt p 2 with hp2 | h2p
     · exact (Lp.memLp f).mono_exponent hp2
-    · exact MemLp.of_le_of_le (Lp.memLp f) (hfM.trans_lt hM.lt_top) two_ne_zero h2p.le hps.le
+    · exact MemLp.of_le_of_le (Lp.memLp f)
+        (memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hfM.trans_lt hM.lt_top)) two_ne_zero h2p.le hps.le
   have hu_mem : ∀ n, MemLp (u n : α → F) p μ := fun n ↦ hmem_of (u n) (hMs n)
   have hulim_mem : MemLp (u_lim : α → F) p μ := hmem_of u_lim hM_lim
   refine ⟨hu_mem, hulim_mem, (Lp.tendsto_Lp_iff_tendsto_eLpNorm'

@@ -6,7 +6,8 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Importance Sampling and the Cross-Entropy Method
@@ -37,6 +38,12 @@ categorical--exponential cross-entropy families, together with concrete witnesse
   `ProbabilityTheory.ce_exponential_mle_le`, `ProbabilityTheory.ce_categoricalExponential_mle_le`.
 - `ProbabilityTheory.bernoulli_is_variance_strictly_lt_crude`,
   `ProbabilityTheory.twoCategory_exponential_ce_mle_witness`.
+
+## References
+
+* Ayrton Almada, Laurent Pagnier, Igal Goldshtein, Saif R. Kazi, Michael (Misha) Chertkov,
+  *Real-Time Stochastic Assessment of Dynamic N-1 Grid Contingencies*, arXiv:2510.18007 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -192,16 +199,6 @@ section MeasureTheoreticUnbiasedness
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-/-- Helper lemma: a nonnegative real density `ρ` integrating to `1` against `μ` defines a
-probability measure `μ.withDensity (ENNReal.ofReal ∘ ρ)`. -/
-theorem isProbabilityMeasure_withDensity_ofReal {μ : Measure Ω} {ρ : Ω → ℝ}
-    (hρ_nn : 0 ≤ᵐ[μ] ρ) (hρ_int : Integrable ρ μ) (hρ_one : ∫ x, ρ x ∂μ = 1) :
-    IsProbabilityMeasure (μ.withDensity (ENNReal.ofReal ∘ ρ)) := by
-  refine ⟨?_⟩
-  rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-  change ∫⁻ x, ENNReal.ofReal (ρ x) ∂μ = 1
-  rw [← ofReal_integral_eq_lintegral_ofReal hρ_int hρ_nn, hρ_one, ENNReal.ofReal_one]
-
 /-- Pointwise a.e. cancellation `q(x) · (f(x) · (p(x) / q(x))) = p(x) · f(x)` under support
 coverage `f(x) p(x) ≠ 0 → 0 < q(x)`. -/
 theorem ae_mul_isEstimator_eq {μ : Measure Ω} {f p q : Ω → ℝ}
@@ -228,8 +225,8 @@ theorem isEstimator_integrable_iff {μ : Measure Ω} {f p q : Ω → ℝ}
       Integrable f (μ.withDensity (ENNReal.ofReal ∘ p)) := by
   rw [show ENNReal.ofReal ∘ q = fun x ↦ ENNReal.ofReal (q x) from rfl,
     show ENNReal.ofReal ∘ p = fun x ↦ ENNReal.ofReal (p x) from rfl,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff hq hq_nn,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff hp hp_nn]
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hq hq_nn,
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp hp_nn]
   exact integrable_congr (ae_mul_isEstimator_eq hsupp)
 
 /-- **Reference-density importance sampling unbiasedness**: under target measure
@@ -244,8 +241,8 @@ theorem integral_isEstimator_eq {μ : Measure Ω} {f p q : Ω → ℝ}
       ∫ x, f x ∂(μ.withDensity (ENNReal.ofReal ∘ p)) := by
   rw [show ENNReal.ofReal ∘ q = fun x ↦ ENNReal.ofReal (q x) from rfl,
     show ENNReal.ofReal ∘ p = fun x ↦ ENNReal.ofReal (p x) from rfl,
-    TauCeti.Probability.integral_withDensity_ofReal hq hq_nn,
-    TauCeti.Probability.integral_withDensity_ofReal hp hp_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hq hq_nn,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hp hp_nn]
   exact integral_congr_ae (ae_mul_isEstimator_eq hsupp)
 
 /-- **Reference-density importance sampling unbiasedness under global support dominance**:
@@ -362,8 +359,8 @@ theorem integral_sq_isEstimator_eq {μ : Measure Ω} {f p q : Ω → ℝ}
       ∫ x, (f x) ^ 2 * (p x / q x) ∂(μ.withDensity (ENNReal.ofReal ∘ p)) := by
   rw [show ENNReal.ofReal ∘ q = fun x ↦ ENNReal.ofReal (q x) from rfl,
     show ENNReal.ofReal ∘ p = fun x ↦ ENNReal.ofReal (p x) from rfl,
-    TauCeti.Probability.integral_withDensity_ofReal hq hq_nn,
-    TauCeti.Probability.integral_withDensity_ofReal hp hp_nn]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hq hq_nn,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hp hp_nn]
   refine integral_congr_ae ?_
   filter_upwards [hsupp] with x hx
   simp only [smul_eq_mul, isEstimator_apply, isWeight_apply]
@@ -441,28 +438,23 @@ theorem ae_isEstimator_eq_integral_of_proportional {μ : Measure Ω} {f p : Ω �
 probability measure. -/
 theorem isProbabilityMeasure_optimalProposal {μ : Measure Ω} {f p : Ω → ℝ}
     (hp : AEMeasurable p μ) (hf_nn : 0 ≤ᵐ[μ] f) (hp_nn : 0 ≤ᵐ[μ] p)
-    (hf_int : Integrable f (μ.withDensity (ENNReal.ofReal ∘ p)))
+    (_hf_int : Integrable f (μ.withDensity (ENNReal.ofReal ∘ p)))
     (hpos : 0 < ∫ y, f y ∂(μ.withDensity (ENNReal.ofReal ∘ p))) :
     let Zf := ∫ y, f y ∂(μ.withDensity (ENNReal.ofReal ∘ p))
     let q_star : Ω → ℝ := fun x ↦ f x * p x / Zf
     IsProbabilityMeasure (μ.withDensity (ENNReal.ofReal ∘ q_star)) := by
   intro Zf q_star
-  have hfp_int : Integrable (fun x ↦ f x * p x) μ := by
-    rw [show ENNReal.ofReal ∘ p = fun x ↦ ENNReal.ofReal (p x) from rfl,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff hp hp_nn] at hf_int
-    simpa [smul_eq_mul, mul_comm] using hf_int
   have hq_nn : 0 ≤ᵐ[μ] q_star := by
     filter_upwards [hf_nn, hp_nn] with x hfx hpx
     exact div_nonneg (mul_nonneg hfx hpx) hpos.le
-  have hq_int : Integrable q_star μ := hfp_int.div_const Zf
   have hq_one : ∫ x, q_star x ∂μ = 1 := by
     have hZ_eq : Zf = ∫ x, f x * p x ∂μ := by
       change ∫ y, f y ∂(μ.withDensity (fun x ↦ ENNReal.ofReal (p x))) = _
-      rw [TauCeti.Probability.integral_withDensity_ofReal hp hp_nn]
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hp hp_nn]
       simp [smul_eq_mul, mul_comm]
     simp only [q_star, integral_div, ← hZ_eq]
     exact div_self hpos.ne'
-  exact isProbabilityMeasure_withDensity_ofReal hq_nn hq_int hq_one
+  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hq_nn hq_one
 
 /-- **Exact zero variance at the optimal importance density**: when $q^\star(x) = f(x) p(x) / Z_f$
 with $f \ge 0$ ($\mu$-a.e.), $f$ $P$-integrable, and $Z_f = \int f\,\mathrm{d}P > 0$, the
@@ -616,11 +608,11 @@ theorem ceKlDiv_eq_sub_weightedLogLikelihood {μ : Measure Ω} {f p q : Ω → �
   have hlog_q_star : Integrable (fun x ↦ Real.log (q x)) P_star := by
     change Integrable (fun x ↦ Real.log (q x))
       (μ.withDensity fun x ↦ ENNReal.ofReal (r_star x))
-    rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hr_meas hr_nn]
+    rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hr_meas hr_nn]
     have hlog_q_μ : Integrable (fun x ↦ p x • (f x * Real.log (q x))) μ := by
       change Integrable (fun x ↦ f x * Real.log (q x))
         (μ.withDensity fun x ↦ ENNReal.ofReal (p x)) at hlog_q
-      rwa [TauCeti.Probability.integrable_withDensity_ofReal_iff hp hp_nn] at hlog_q
+      rwa [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp hp_nn] at hlog_q
     have hscaled : Integrable (fun x ↦ Zf⁻¹ * (p x • (f x * Real.log (q x)))) μ :=
       hlog_q_μ.const_mul Zf⁻¹
     refine hscaled.congr (ae_of_all _ fun x ↦ ?_)
@@ -631,8 +623,8 @@ theorem ceKlDiv_eq_sub_weightedLogLikelihood {μ : Measure Ω} {f p q : Ω → �
   have hint_logq : ∫ x, Real.log (q x) ∂P_star = Zf⁻¹ * ∫ x, f x * Real.log (q x) ∂P := by
     change ∫ x, Real.log (q x) ∂(μ.withDensity fun x ↦ ENNReal.ofReal (r_star x)) =
       Zf⁻¹ * ∫ x, f x * Real.log (q x) ∂(μ.withDensity fun x ↦ ENNReal.ofReal (p x))
-    rw [TauCeti.Probability.integral_withDensity_ofReal hr_meas hr_nn,
-      TauCeti.Probability.integral_withDensity_ofReal hp hp_nn, ← integral_const_mul]
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hr_meas hr_nn,
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hp hp_nn, ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     simp only [r_star, smul_eq_mul]
     ring
@@ -693,11 +685,11 @@ theorem ce_klDiv_le_iff_weightedLogLikelihood_ge {μ : Measure Ω} {f p q₁ q�
     have hlog_q_star : Integrable (fun x ↦ Real.log (q x)) P_star := by
       change Integrable (fun x ↦ Real.log (q x))
         (μ.withDensity fun x ↦ ENNReal.ofReal (r_star x))
-      rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hr_meas hr_nn]
+      rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hr_meas hr_nn]
       have hlog_q_μ : Integrable (fun x ↦ p x • (f x * Real.log (q x))) μ := by
         change Integrable (fun x ↦ f x * Real.log (q x))
           (μ.withDensity fun x ↦ ENNReal.ofReal (p x)) at hlog_q
-        rwa [TauCeti.Probability.integrable_withDensity_ofReal_iff hp hp_nn] at hlog_q
+        rwa [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp hp_nn] at hlog_q
       refine (hlog_q_μ.const_mul Zf⁻¹).congr (ae_of_all _ fun x ↦ ?_)
       simp only [r_star, smul_eq_mul]
       ring
@@ -1184,18 +1176,18 @@ theorem bernoulli_is_variance_strictly_lt_crude :
   have hP_int : ∀ (g : Bool → ℝ), ∫ x, g x ∂P = (9 / 10 : ℝ) * g false + (1 / 10 : ℝ) * g true := by
     intro g
     change ∫ x, g x ∂(μ.withDensity fun x ↦ ENNReal.ofReal (p x)) = _
-    rw [TauCeti.Probability.integral_withDensity_ofReal hp_meas hp_nn, hcount]
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hp_meas hp_nn, hcount]
     simp [p]
   have hQ_int : ∀ (g : Bool → ℝ), ∫ x, g x ∂Q = (1 / 2 : ℝ) * g false + (1 / 2 : ℝ) * g true := by
     intro g
     change ∫ x, g x ∂(μ.withDensity fun x ↦ ENNReal.ofReal (q x)) = _
-    rw [TauCeti.Probability.integral_withDensity_ofReal hq_meas hq_nn, hcount]
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hq_meas hq_nn, hcount]
     simp [q]
   have hP_prob : IsProbabilityMeasure P := by
-    refine isProbabilityMeasure_withDensity_ofReal hp_nn Integrable.of_finite ?_
+    refine TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hp_nn ?_
     rw [hcount]; norm_num [p]
   have hQ_prob : IsProbabilityMeasure Q := by
-    refine isProbabilityMeasure_withDensity_ofReal hq_nn Integrable.of_finite ?_
+    refine TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal hq_nn ?_
     rw [hcount]; norm_num [q]
   have hEf : ∫ x, f x ∂P = (1 / 10 : ℝ) := by rw [hP_int]; norm_num [f]
   have hEis : ∫ x, isEstimator f p q x ∂Q = (1 / 10 : ℝ) := by

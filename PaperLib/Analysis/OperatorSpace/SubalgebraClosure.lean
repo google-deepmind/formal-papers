@@ -35,6 +35,11 @@ their norm closures `A.topologicalClosure` (`[Paulsen02]`, Chapter 3):
 * `AlgHom.extendTopologicalClosure`, `AlgHom.extendTopologicalClosure_apply_coe`,
   `AlgHom.continuous_extendTopologicalClosure`,
   `AlgHom.toContinuousLinearMap_extendTopologicalClosure`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,18 +57,18 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedRing E] [NormedAlgebra 𝕜 E]
 /-- Canonical continuous `𝕜`-linear inclusion `A →L[𝕜] E` of a subalgebra `A : Subalgebra 𝕜 E`. -/
 @[expose] def valCLM (A : Subalgebra 𝕜 E) : A →L[𝕜] E where
   toLinearMap := A.val.toLinearMap
-  cont := continuous_subtype_val
+  cont := continuous_subtypeVal
 
 /-- Definitional unfolding of `Subalgebra.valCLM`. -/
 theorem valCLM_def (A : Subalgebra 𝕜 E) :
-    A.valCLM = { toLinearMap := A.val.toLinearMap, cont := continuous_subtype_val } := rfl
+    A.valCLM = { toLinearMap := A.val.toLinearMap, cont := continuous_subtypeVal } := rfl
 
 /-- Pointwise evaluation of `Subalgebra.valCLM` returns the underlying element of `E`. -/
 @[simp, grind =] theorem valCLM_apply (A : Subalgebra 𝕜 E) (x : A) : A.valCLM x = x := rfl
 
 /-- The inclusion `Subalgebra.valCLM` is an isometry. -/
 theorem isometry_valCLM (A : Subalgebra 𝕜 E) : Isometry A.valCLM :=
-  isometry_subtype_coe
+  isometry_subtypeVal
 
 /-- Canonical unital `𝕜`-algebra inclusion `A →ₐ[𝕜] A.topologicalClosure`. -/
 @[expose] def inclusionTopClosure (A : Subalgebra 𝕜 E) : A →ₐ[𝕜] A.topologicalClosure :=
@@ -75,22 +80,22 @@ theorem inclusionTopClosure_def (A : Subalgebra 𝕜 E) :
 
 /-- Pointwise evaluation of `Subalgebra.inclusionTopClosure` preserves the underlying element. -/
 @[simp, grind =] theorem inclusionTopClosure_apply (A : Subalgebra 𝕜 E) (x : A) :
-    A.inclusionTopClosure x = ⟨x.1, Subalgebra.le_topologicalClosure A x.2⟩ := rfl
+    A.inclusionTopClosure x = ⟨x.val, Subalgebra.le_topologicalClosure A x.property⟩ := rfl
 
 /-- Canonical continuous `𝕜`-linear inclusion `A →L[𝕜] A.topologicalClosure`. -/
 @[expose] def inclusionTopClosureCLM (A : Subalgebra 𝕜 E) : A →L[𝕜] A.topologicalClosure where
   toLinearMap := A.inclusionTopClosure.toLinearMap
-  cont := continuous_subtype_val.subtype_mk _
+  cont := continuous_subtypeVal.subtype_mk _
 
 /-- Definitional unfolding of `Subalgebra.inclusionTopClosureCLM`. -/
 theorem inclusionTopClosureCLM_def (A : Subalgebra 𝕜 E) :
     A.inclusionTopClosureCLM =
       { toLinearMap := A.inclusionTopClosure.toLinearMap,
-        cont := continuous_subtype_val.subtype_mk _ } := rfl
+        cont := continuous_subtypeVal.subtype_mk _ } := rfl
 
 /-- Pointwise evaluation of `Subalgebra.inclusionTopClosureCLM`. -/
 @[simp, grind =] theorem inclusionTopClosureCLM_apply (A : Subalgebra 𝕜 E) (x : A) :
-    A.inclusionTopClosureCLM x = ⟨x.1, Subalgebra.le_topologicalClosure A x.2⟩ := rfl
+    A.inclusionTopClosureCLM x = ⟨x.val, Subalgebra.le_topologicalClosure A x.property⟩ := rfl
 
 /-- The inclusion `Subalgebra.inclusionTopClosureCLM` is an isometry. -/
 theorem isometry_inclusionTopClosureCLM (A : Subalgebra 𝕜 E) :
@@ -110,7 +115,7 @@ theorem denseRange_inclusionTopClosureCLM (A : Subalgebra 𝕜 E) :
     ext z
     refine ⟨?_, fun hz ↦ ⟨A.inclusionTopClosureCLM ⟨z, hz⟩, ⟨⟨z, hz⟩, rfl⟩, rfl⟩⟩
     rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    exact x.2
+    exact x.property
   rwa [himg]
 
 end SubalgebraBasic
@@ -178,7 +183,7 @@ theorem extendTopologicalClosure_def (A : Subalgebra 𝕜 E) (φ : A →L[𝕜] 
 /-- On elements of `A`, `φ.extendTopologicalClosure A` agrees with `φ`. -/
 @[simp] theorem extendTopologicalClosure_apply_coe (A : Subalgebra 𝕜 E) (φ : A →L[𝕜] F)
     (x : A) :
-    φ.extendTopologicalClosure A ⟨x.1, Subalgebra.le_topologicalClosure A x.2⟩ = φ x :=
+    φ.extendTopologicalClosure A ⟨x.val, Subalgebra.le_topologicalClosure A x.property⟩ = φ x :=
   φ.extend_eq A.denseRange_inclusionTopClosureCLM
     A.isometry_inclusionTopClosureCLM.isUniformInducing x
 
@@ -300,7 +305,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedRing E] [NormedAlgebra 𝕜 E]
   map_add' := ((ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A).map_add
   map_one' := by
     change (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A
-      ⟨(1 : A).1, Subalgebra.le_topologicalClosure A (1 : A).2⟩ = 1
+      ⟨(1 : A).val, Subalgebra.le_topologicalClosure A (1 : A).property⟩ = 1
     rw [(ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A 1]
     exact θ.map_one
   map_mul' := fun x y ↦ by
@@ -310,18 +315,18 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedRing E] [NormedAlgebra 𝕜 E]
         ((ψ.continuous.comp continuous_fst).mul (ψ.continuous.comp continuous_snd)))
       (fun a b ↦ ?_) x y
     change (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A
-        ⟨(a * b).1, Subalgebra.le_topologicalClosure A (a * b).2⟩ =
+        ⟨(a * b).val, Subalgebra.le_topologicalClosure A (a * b).property⟩ =
       (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A
-          ⟨a.1, Subalgebra.le_topologicalClosure A a.2⟩ *
+          ⟨a.val, Subalgebra.le_topologicalClosure A a.property⟩ *
         (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A
-          ⟨b.1, Subalgebra.le_topologicalClosure A b.2⟩
+          ⟨b.val, Subalgebra.le_topologicalClosure A b.property⟩
     rw [(ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A (a * b),
       (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A a,
       (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A b]
     exact θ.map_mul a b
   commutes' := fun c ↦ by
     change (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure A
-      ⟨(algebraMap 𝕜 A c).1, Subalgebra.le_topologicalClosure A (algebraMap 𝕜 A c).2⟩ =
+      ⟨(algebraMap 𝕜 A c).val, Subalgebra.le_topologicalClosure A (algebraMap 𝕜 A c).property⟩ =
         algebraMap 𝕜 F c
     rw [(ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A
       (algebraMap 𝕜 A c)]
@@ -330,7 +335,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedRing E] [NormedAlgebra 𝕜 E]
 /-- On elements of `A`, `θ.extendTopologicalClosure A hθ` agrees with `θ`. -/
 @[simp] theorem extendTopologicalClosure_apply_coe (A : Subalgebra 𝕜 E) (θ : A →ₐ[𝕜] F)
     (hθ : Continuous θ) (x : A) :
-    θ.extendTopologicalClosure A hθ ⟨x.1, Subalgebra.le_topologicalClosure A x.2⟩ = θ x :=
+    θ.extendTopologicalClosure A hθ ⟨x.val, Subalgebra.le_topologicalClosure A x.property⟩ = θ x :=
   (ContinuousLinearMap.mk θ.toLinearMap hθ).extendTopologicalClosure_apply_coe A x
 
 /-- The extended algebra homomorphism `θ.extendTopologicalClosure A hθ` is continuous. -/

@@ -159,14 +159,14 @@ lemma mul_leviFactor_unipotentFactor (h : LeviDecomposition L U) (g : G) :
 lemma leviFactor_eq_of_mul_eq (h : LeviDecomposition L U) {g l u : G}
     (hl : l ∈ L) (hu : u ∈ U) (hg : g = l * u) :
     (h.leviFactor g : G) = l :=
-  h.levi_eq_of_mul_eq (h.leviFactor g).2 hl (h.unipotentFactor g).2 hu
+  h.levi_eq_of_mul_eq (h.leviFactor g).property hl (h.unipotentFactor g).property hu
     ((h.mul_leviFactor_unipotentFactor g).trans hg)
 
 /-- If $g = l u$ with $l \in L$ and $u \in U$, then the unipotent factor of $g$ is $u$. -/
 lemma unipotentFactor_eq_of_mul_eq (h : LeviDecomposition L U) {g l u : G}
     (hl : l ∈ L) (hu : u ∈ U) (hg : g = l * u) :
     (h.unipotentFactor g : G) = u :=
-  h.unipotent_eq_of_mul_eq (h.leviFactor g).2 hl (h.unipotentFactor g).2 hu
+  h.unipotent_eq_of_mul_eq (h.leviFactor g).property hl (h.unipotentFactor g).property hu
     ((h.mul_leviFactor_unipotentFactor g).trans hg)
 
 /-- The Levi factor of an element $l \in L$ is $l$ itself. -/
@@ -256,12 +256,12 @@ lemma leviFactor_mul (h : LeviDecomposition L U) (g₁ g₂ : G) :
   have hconj :
       (h.leviFactor g₂ : G)⁻¹ * (h.unipotentFactor g₁ : G) * (h.leviFactor g₂ : G) ∈ U := by
     simpa [mul_assoc] using
-      h.normal_unipotent.conj_mem (h.unipotentFactor g₁ : G) (h.unipotentFactor g₁).2
+      h.normal_unipotent.conj_mem (h.unipotentFactor g₁ : G) (h.unipotentFactor g₁).property
         (h.leviFactor g₂ : G)⁻¹
   have hu_prod :
       ((h.leviFactor g₂ : G)⁻¹ * (h.unipotentFactor g₁ : G) * (h.leviFactor g₂ : G)) *
         (h.unipotentFactor g₂ : G) ∈ U :=
-    U.mul_mem hconj (h.unipotentFactor g₂).2
+    U.mul_mem hconj (h.unipotentFactor g₂).property
   have hmul :
       g₁ * g₂ =
         ((h.leviFactor g₁ : G) * (h.leviFactor g₂ : G)) *
@@ -274,7 +274,7 @@ lemma leviFactor_mul (h : LeviDecomposition L U) (g₁ g₂ : G) :
         congr_arg₂ (· * ·) hg₁ hg₂
       _ = _ := by group
   exact h.leviFactor_eq_of_mul_eq
-    (L.mul_mem (h.leviFactor g₁).2 (h.leviFactor g₂).2) hu_prod hmul
+    (L.mul_mem (h.leviFactor g₁).property (h.leviFactor g₂).property) hu_prod hmul
 
 /-- For $G = L \ltimes U$, the canonical Levi projection $\pi_L : G \to* L$ sending $g = l u$ to
 $l \in L$. -/
@@ -329,7 +329,7 @@ lemma ker_leviProjection (h : LeviDecomposition L U) :
     have hl1 : (h.leviFactor g : G) = 1 := by
       rw [← h.coe_leviProjection_apply, hg, OneMemClass.coe_one]
     rw [hl1, one_mul] at hg_eq
-    exact hg_eq ▸ (h.unipotentFactor g).2
+    exact hg_eq ▸ (h.unipotentFactor g).property
   · intro hu
     rw [h.leviProjection_apply]
     exact h.leviFactor_of_mem_unipotent hu
@@ -369,15 +369,15 @@ lemma quotientUnipotentMulEquiv_symm_apply (h : LeviDecomposition L U) [U.Normal
   apply h.quotientUnipotentMulEquiv.injective
   rw [MulEquiv.apply_symm_apply, quotientUnipotentMulEquiv_mk]
   ext
-  exact (h.leviFactor_of_mem_levi l.2).symm
+  exact (h.leviFactor_of_mem_levi l.property).symm
 
 /-- Conjugation action homomorphism $L \to* \mathrm{MulAut}\, U$ induced by $U \triangleleft G$ in a
 Levi decomposition $G = L \ltimes U$, sending $l \in L$ to $u \mapsto l u l^{-1}$. -/
 def conjAutHom (h : LeviDecomposition L U) : L →* MulAut U where
   toFun l :=
-    { toFun u := ⟨(l : G) * (u : G) * (l : G)⁻¹, h.normal_unipotent.conj_mem u.1 u.2 l.1⟩
+    { toFun u := ⟨(l : G) * (u : G) * (l : G)⁻¹, h.normal_unipotent.conj_mem u.val u.property l.val⟩
       invFun u := ⟨(l : G)⁻¹ * (u : G) * (l : G), by
-        simpa [mul_assoc] using h.normal_unipotent.conj_mem u.1 u.2 (l : G)⁻¹⟩
+        simpa [mul_assoc] using h.normal_unipotent.conj_mem u.val u.property (l : G)⁻¹⟩
       left_inv u := by ext; group
       right_inv u := by ext; group
       map_mul' u₁ u₂ := by ext; simp [mul_assoc] }
@@ -389,10 +389,10 @@ lemma conjAutHom_def (h : LeviDecomposition L U) :
     h.conjAutHom =
       { toFun := fun l ↦
           { toFun := fun u ↦
-              ⟨(l : G) * (u : G) * (l : G)⁻¹, h.normal_unipotent.conj_mem u.1 u.2 l.1⟩
+              ⟨(l : G) * (u : G) * (l : G)⁻¹, h.normal_unipotent.conj_mem u.val u.property l.val⟩
             invFun := fun u ↦
               ⟨(l : G)⁻¹ * (u : G) * (l : G), by
-                simpa [mul_assoc] using h.normal_unipotent.conj_mem u.1 u.2 (l : G)⁻¹⟩
+                simpa [mul_assoc] using h.normal_unipotent.conj_mem u.val u.property (l : G)⁻¹⟩
             left_inv := fun u ↦ by ext; group
             right_inv := fun u ↦ by ext; group
             map_mul' := fun u₁ u₂ ↦ by ext; simp [mul_assoc] }
@@ -427,9 +427,9 @@ noncomputable def semidirectProductMulEquiv (h : LeviDecomposition L U) :
       simp only [u', coe_conjAutHom_apply, Subgroup.coe_inv]
       group
     have hl_eq : h.leviFactor ((p.left : G) * (p.right : G)) = p.right :=
-      Subtype.ext (h.leviFactor_eq_of_mul_eq p.right.2 u'.2 hp)
+      Subtype.ext (h.leviFactor_eq_of_mul_eq p.right.property u'.property hp)
     have hu_eq : h.unipotentFactor ((p.left : G) * (p.right : G)) = u' :=
-      Subtype.ext (h.unipotentFactor_eq_of_mul_eq p.right.2 u'.2 hp)
+      Subtype.ext (h.unipotentFactor_eq_of_mul_eq p.right.property u'.property hp)
     ext
     · simp only [hl_eq, hu_eq, u', coe_conjAutHom_apply, Subgroup.coe_inv]
       group
@@ -457,9 +457,9 @@ lemma semidirectProductMulEquiv_def (h : LeviDecomposition L U) :
             simp only [u', coe_conjAutHom_apply, Subgroup.coe_inv]
             group
           have hl_eq : h.leviFactor ((p.left : G) * (p.right : G)) = p.right :=
-            Subtype.ext (h.leviFactor_eq_of_mul_eq p.right.2 u'.2 hp)
+            Subtype.ext (h.leviFactor_eq_of_mul_eq p.right.property u'.property hp)
           have hu_eq : h.unipotentFactor ((p.left : G) * (p.right : G)) = u' :=
-            Subtype.ext (h.unipotentFactor_eq_of_mul_eq p.right.2 u'.2 hp)
+            Subtype.ext (h.unipotentFactor_eq_of_mul_eq p.right.property u'.property hp)
           ext
           · simp only [hl_eq, hu_eq, u', coe_conjAutHom_apply, Subgroup.coe_inv]
             group
@@ -517,14 +517,14 @@ theorem unipotentGeneratedSubgroup_top_eq_sup (h : LeviDecomposition L U) [AddZe
   have huL_one : IsOneParameterSubgroup uL := hu_one.comp_hom (L.subtype.comp h.leviProjection)
   have huL_range : Set.range uL ⊆ (L : Set G) := by
     rintro _ ⟨s, rfl⟩
-    exact (h.leviProjection (u s)).2
+    exact (h.leviProjection (u s)).property
   have hl_mem : (h.leviProjection (u t) : G) ∈ unipotentGeneratedSubgroup 𝒰 L :=
     mem_unipotentGeneratedSubgroup_of_mem_range huL_mem huL_one huL_range t
   rw [h.coe_leviProjection_apply] at hl_mem
   have hu_eq : u t = (h.leviFactor (u t) : G) * (h.unipotentFactor (u t) : G) :=
     (h.mul_leviFactor_unipotentFactor (u t)).symm
   rw [hu_eq]
-  exact Subgroup.mul_mem_sup hl_mem (h.unipotentFactor (u t)).2
+  exact Subgroup.mul_mem_sup hl_mem (h.unipotentFactor (u t)).property
 
 /-- For any subgroup $H \le L$ and $g \in H \sqcup U$, the Levi projection $\pi_L(g)$ lies in
 $H$. -/

@@ -20,8 +20,6 @@ and Peris (2015):
   (`Dynamics.IsSemiIrregularVector`), irregular vectors (`Dynamics.IsIrregularVector`), densely
   Li--Yorke chaotic operators (`Dynamics.IsDenselyLiYorkeChaotic`), and generically Li--Yorke
   chaotic operators (`Dynamics.IsGenericallyLiYorkeChaotic`).
-- Uncountability of residual sets in nonempty Baire perfect $T_1$ spaces
-  (`Dynamics.not_countable_of_mem_residual`).
 - Residuality of dense null-orbit sets and unbounded-orbit residual sets for continuous linear
   sequences (`Dynamics.isGδ_nullOrbitSet`, `Dynamics.residual_nullOrbitSet`,
   `Dynamics.isGδ_setOf_tendsto_subseq_zero`, `Dynamics.residual_setOf_tendsto_subseq_zero`,
@@ -41,14 +39,18 @@ and Peris (2015):
 
 - `Dynamics.nullOrbitSet`, `Dynamics.IsSemiIrregularVector`, `Dynamics.IsIrregularVector`,
   `Dynamics.IsDenselyLiYorkeChaotic`, `Dynamics.IsGenericallyLiYorkeChaotic`.
-- `Dynamics.not_countable_of_mem_residual`, `Dynamics.isGδ_nullOrbitSet`,
-  `Dynamics.residual_nullOrbitSet`, `Dynamics.isGδ_setOf_tendsto_subseq_zero`,
-  `Dynamics.residual_setOf_tendsto_subseq_zero`,
+- `Dynamics.isGδ_nullOrbitSet`, `Dynamics.residual_nullOrbitSet`,
+  `Dynamics.isGδ_setOf_tendsto_subseq_zero`, `Dynamics.residual_setOf_tendsto_subseq_zero`,
   `Dynamics.residual_setOf_not_bddAbove_of_unbounded`.
 - `Dynamics.isLiYorkeChaotic_tfae`, `Dynamics.residual_isIrregularVector_of_exists`.
 - `Dynamics.exists_dense_uncountable_pairwise_of_isMeagre`,
   `Dynamics.IsDenselyLiYorkeChaotic.of_residual_isIrregularVector`,
   `Dynamics.IsGenericallyLiYorkeChaotic.nullOrbitSet_eq_univ`.
+
+## References
+
+* Nilson C. Bernardes, Fernanda M. Vasconcellos, *Li-Yorke Chaotic Weighted Composition
+  Operators*, arXiv:2407.19091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,31 +209,7 @@ lemma IsIrregularVector.ne_zero {T : X →L[𝕜] X} {x : X} (hx : IsIrregularVe
 
 end IrregularDefs
 
-section ResidualUncountable
-
-/-- In a nonempty Baire perfect $T_1$ topological space, every residual set is uncountable. -/
-theorem not_countable_of_mem_residual {X : Type*} [TopologicalSpace X] [Nonempty X]
-    [BaireSpace X] [T1Space X] [PerfectSpace X] {S : Set X} (hS : S ∈ residual X) :
-    ¬ S.Countable := by
-  intro hSc
-  have hmeagre : IsMeagre S := by
-    rw [← Set.biUnion_of_singleton S]
-    refine isMeagre_biUnion hSc fun x _ ↦ IsNowhereDense.isMeagre ?_
-    refine isClosed_singleton.isNowhereDense_iff.mpr ?_
-    ext y
-    simp only [Set.mem_empty_iff_false, iff_false]
-    intro hy
-    have hxy : y = x := by simpa using interior_subset hy
-    subst hxy
-    have hsub : interior ({y} : Set X) = {y} :=
-      Set.Subset.antisymm interior_subset (Set.singleton_subset_iff.mpr hy)
-    have hopen : IsOpen ({y} : Set X) := by rw [← hsub]; exact isOpen_interior
-    obtain ⟨z, hz, hzy⟩ := preperfect_iff_nhds.mp hopen.preperfect y rfl {y} (hopen.mem_nhds rfl)
-    exact hzy hz.1
-  have hcomp : Sᶜ ∈ residual X := hmeagre
-  have hinter : S ∩ Sᶜ ∈ residual X := Filter.inter_mem hS hcomp
-  rw [Set.inter_compl_self] at hinter
-  exact (dense_of_mem_residual hinter).nonempty.ne_empty rfl
+section ScalarUncountable
 
 /-- Any scalar field satisfying `[RCLike 𝕜]` is uncountable. -/
 theorem uncountable_of_rcLike (𝕜 : Type*) [RCLike 𝕜] : Uncountable 𝕜 := by
@@ -242,7 +220,7 @@ theorem uncountable_of_rcLike (𝕜 : Type*) [RCLike 𝕜] : Uncountable 𝕜 :=
       hcnt.preimage (RCLike.ofReal_injective : Function.Injective ((↑) : ℝ → 𝕜))
   exact Cardinal.not_countable_real hreal
 
-end ResidualUncountable
+end ScalarUncountable
 
 section FirstCountableCharacterization
 
@@ -568,11 +546,11 @@ private lemma exists_irregular_of_isSemiIrregular [NontriviallyNormedField 𝕜]
     | succ n ih => intro y; rw [pow_succ', mul_apply_eq_comp]; exact hT_inv _ (ih y)
   let S : Y →L[𝕜] Y :=
     { toLinearMap :=
-        { toFun := fun y ↦ ⟨T y.1, hT_inv y.1 y.2⟩
-          map_add' := fun a b ↦ Subtype.ext (map_add T a.1 b.1)
-          map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.1) }
+        { toFun := fun y ↦ ⟨T y.val, hT_inv y.val y.property⟩
+          map_add' := fun a b ↦ Subtype.ext (map_add T a.val b.val)
+          map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.val) }
       cont := Topology.IsInducing.subtypeVal.continuous_iff.mpr
-        (T.continuous.comp continuous_subtype_val) }
+        (T.continuous.comp continuous_subtypeVal) }
   have hS_pow : ∀ (n : ℕ) (y : Y), ((S ^ n) y : X) = (T ^ n) (y : X) := by
     intro n y
     induction n with
@@ -625,7 +603,7 @@ private lemma exists_irregular_of_isSemiIrregular [NontriviallyNormedField 𝕜]
     obtain ⟨ψ, hψ, hψ_lim⟩ := mem_nullOrbitSet_iff.mp hy
     refine ⟨ψ, hψ, ?_⟩
     simpa only [Function.comp_def, hS_pow, Submodule.coe_zero] using
-      (continuous_subtype_val.tendsto 0).comp hψ_lim
+      (continuous_subtypeVal.tendsto 0).comp hψ_lim
   have hbound_k : ∀ k : ℕ, ∃ (M : ℝ) (W : Set Y), W ∈ nhds (0 : Y) ∧
       ∀ z ∈ W, ∀ n : ℕ, q k ((T ^ n) (z : X)) ≤ M := by
     intro k
@@ -635,7 +613,7 @@ private lemma exists_irregular_of_isSemiIrregular [NontriviallyNormedField 𝕜]
         ext y; simp [E]
       rw [heq]
       refine isClosed_iInter fun n ↦ isClosed_le ?_ (continuous_const (y := (M : ℝ)))
-      exact (hq.continuous_seminorm k).comp ((T ^ n).continuous.comp continuous_subtype_val)
+      exact (hq.continuous_seminorm k).comp ((T ^ n).continuous.comp continuous_subtypeVal)
     have hcov : nullOrbitSet S ⊆ ⋃ M : ℕ, E M := by
       intro y hy
       have hbdd := (hq.isVonNBounded_iff_seminorm_bddAbove.mp (hNS_all y hy)) k
@@ -910,18 +888,19 @@ private lemma shrink_finset_open_dense [TopologicalSpace X] {ι : Type} [Finite 
 
 private structure MycielskiStage {X : Type*} [MetricSpace X] (O : ℕ → Set X)
     (W : ℕ → Set (X × X)) (n : ℕ) where
-  center : (Σ k : Fin (n + 1), Fin (n - k.1) → Bool) → X
-  radius : (Σ k : Fin (n + 1), Fin (n - k.1) → Bool) → ℝ
+  center : (Σ k : Fin (n + 1), Fin (n - k.val) → Bool) → X
+  radius : (Σ k : Fin (n + 1), Fin (n - k.val) → Bool) → ℝ
   radius_pos : ∀ i, 0 < radius i
   radius_le : ∀ i, radius i ≤ (1 / 2 : ℝ) ^ (n + 1)
-  sub_basis : ∀ (k : Fin (n + 1)) (σ : Fin (n - k.1) → Bool),
-    k.1 = n → Metric.closedBall (center ⟨k, σ⟩) (radius ⟨k, σ⟩) ⊆ O n
-  pairwise_mem : ∀ (w : Fin (n + 1)) (i j : Σ k : Fin (n + 1), Fin (n - k.1) → Bool),
-    i ≠ j → Metric.ball (center i) (radius i) ×ˢ Metric.ball (center j) (radius j) ⊆ W w.1
+  sub_basis : ∀ (k : Fin (n + 1)) (σ : Fin (n - k.val) → Bool),
+    k.val = n → Metric.closedBall (center ⟨k, σ⟩) (radius ⟨k, σ⟩) ⊆ O n
+  pairwise_mem : ∀ (w : Fin (n + 1)) (i j : Σ k : Fin (n + 1), Fin (n - k.val) → Bool),
+    i ≠ j → Metric.ball (center i) (radius i) ×ˢ Metric.ball (center j) (radius j) ⊆ W w.val
 
-private def mycielskiParent {n : ℕ} (j : Σ k : Fin (n + 2), Fin (n + 1 - k.1) → Bool)
-    (hj : j.1.1 < n + 1) : Σ k : Fin (n + 1), Fin (n - k.1) → Bool :=
-  ⟨⟨j.1.1, hj⟩, fun t ↦ j.2 ⟨t.1, Nat.lt_of_lt_of_le t.2 (Nat.sub_le_sub_right (Nat.le_succ n) _)⟩⟩
+private def mycielskiParent {n : ℕ} (j : Σ k : Fin (n + 2), Fin (n + 1 - k.val) → Bool)
+    (hj : j.1.val < n + 1) : Σ k : Fin (n + 1), Fin (n - k.val) → Bool :=
+  ⟨⟨j.1.val, hj⟩, fun t ↦ j.2 ⟨t.val, Nat.lt_of_lt_of_le t.isLt (Nat.sub_le_sub_right
+      (Nat.le_succ n) _)⟩⟩
 
 private lemma mycielski_step_ball_data {X : Type*} [MetricSpace X] (V : Set X) (hVo : IsOpen V)
     (hVne : V.Nonempty) (n : ℕ) :
@@ -965,7 +944,7 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
   obtain ⟨O, hO_range⟩ := hB_cnt.exists_eq_range hB_ne_coll
   have hOo : ∀ k, IsOpen (O k) := fun k ↦ hB_basis.isOpen (hO_range ▸ Set.mem_range_self k)
   have hOne : ∀ k, (O k).Nonempty := fun k ↦
-    Set.nonempty_iff_ne_empty.mpr fun h0 ↦ hB_nempty (h0 ▸ hO_range ▸ Set.mem_range_self k)
+    Set.ne_empty_iff_nonempty.mp fun h0 ↦ hB_nempty (h0 ▸ hO_range ▸ Set.mem_range_self k)
   let hball0 := mycielski_step_ball_data (O 0) (hOo 0) (hOne 0) 0
   let c₀ : X := Classical.choose hball0
   let r₀ : ℝ := Classical.choose (Classical.choose_spec hball0)
@@ -988,12 +967,12 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
         refine Sigma.ext rfl (heq_of_eq (funext fun t ↦ Fin.elim0 t)) }
   let stepPair (n : ℕ) (s : MycielskiStage O W n) :
       { s' : MycielskiStage O W (n + 1) //
-        ∀ (j : Σ k : Fin (n + 2), Fin (n + 1 - k.1) → Bool) (hj : j.1.1 < n + 1),
+        ∀ (j : Σ k : Fin (n + 2), Fin (n + 1 - k.val) → Bool) (hj : j.1.val < n + 1),
           Metric.closedBall (s'.center j) (s'.radius j) ⊆
             Metric.ball (s.center (mycielskiParent j hj)) (s.radius (mycielskiParent j hj)) } :=
-    let ι := Σ k : Fin (n + 2), Fin (n + 1 - k.1) → Bool
+    let ι := Σ k : Fin (n + 2), Fin (n + 1 - k.val) → Bool
     let U : ι → Set X := fun j ↦
-      if hj : j.1.1 < n + 1 then
+      if hj : j.1.val < n + 1 then
         Metric.ball (s.center (mycielskiParent j hj)) (s.radius (mycielskiParent j hj))
       else O (n + 1)
     have hUo : ∀ j, IsOpen (U j) := fun j ↦ by
@@ -1006,11 +985,11 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
       split_ifs with hj
       · exact ⟨_, Metric.mem_ball_self (s.radius_pos _)⟩
       · exact hOne (n + 1)
-    let hshrink := shrink_finset_open_dense (n + 2) (fun w : Fin (n + 2) ↦ W w.1)
-      (fun w ↦ hWo w.1) (fun w ↦ hWd w.1) U hUo hUne
+    let hshrink := shrink_finset_open_dense (n + 2) (fun w : Fin (n + 2) ↦ W w.val)
+      (fun w ↦ hWo w.val) (fun w ↦ hWd w.val) U hUo hUne
     let V : ι → Set X := Classical.choose hshrink
     have hV_spec : (∀ i, IsOpen (V i)) ∧ (∀ i, (V i).Nonempty) ∧
-        (∀ i, V i ⊆ U i) ∧ ∀ k : Fin (n + 2), ∀ i j : ι, i ≠ j → V i ×ˢ V j ⊆ W k.1 :=
+        (∀ i, V i ⊆ U i) ∧ ∀ k : Fin (n + 2), ∀ i j : ι, i ≠ j → V i ×ˢ V j ⊆ W k.val :=
       Classical.choose_spec hshrink
     let hball (j : ι) := mycielski_step_ball_data (V j) (hV_spec.1 j) (hV_spec.2.1 j) (n + 1)
     let c : ι → X := fun j ↦ Classical.choose (hball j)
@@ -1023,7 +1002,7 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
         radius_pos := fun j ↦ (hcr j).1
         radius_le := fun j ↦ (hcr j).2.1
         sub_basis := fun k σ hk ↦ by
-          have hnlt : ¬ k.1 < n + 1 := by omega
+          have hnlt : ¬ k.val < n + 1 := by omega
           have hsubU : U ⟨k, σ⟩ ⊆ O (n + 1) := by
             dsimp only [U]
             simp only [hnlt, ↓reduceDIte]
@@ -1041,25 +1020,25 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
           exact Subset.rfl
         exact (hcr j).2.2.trans ((hV_spec.2.2.1 j).trans hsubU) ⟩
   let stage : (n : ℕ) → MycielskiStage O W n :=
-    Nat.rec stage0 fun n s ↦ (stepPair n s).1
+    Nat.rec stage0 fun n s ↦ (stepPair n s).val
   have hnested : ∀ (k m : ℕ) (f : ℕ → Bool),
       Metric.closedBall
         ((stage (k + m + 1)).center
-          ⟨⟨k, Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right k m))⟩, fun t ↦ f t.1⟩)
+          ⟨⟨k, Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right k m))⟩, fun t ↦ f t.val⟩)
         ((stage (k + m + 1)).radius
           ⟨⟨k, Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right k m))⟩,
-            fun t ↦ f t.1⟩) ⊆
+            fun t ↦ f t.val⟩) ⊆
       Metric.ball
-        ((stage (k + m)).center ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.1⟩)
+        ((stage (k + m)).center ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.val⟩)
         ((stage (k + m)).radius ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩,
-          fun t ↦ f t.1⟩) := fun k m f ↦
-    (stepPair (k + m) (stage (k + m))).2
-      ⟨⟨k, Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right k m))⟩, fun t ↦ f t.1⟩
+          fun t ↦ f t.val⟩) := fun k m f ↦
+    (stepPair (k + m) (stage (k + m))).property
+      ⟨⟨k, Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right k m))⟩, fun t ↦ f t.val⟩
       (Nat.lt_succ_of_le (Nat.le_add_right k m))
   let xSeq (k : ℕ) (f : ℕ → Bool) (m : ℕ) : X :=
-    (stage (k + m)).center ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.1⟩
+    (stage (k + m)).center ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.val⟩
   let rSeq (k : ℕ) (f : ℕ → Bool) (m : ℕ) : ℝ :=
-    (stage (k + m)).radius ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.1⟩
+    (stage (k + m)).radius ⟨⟨k, Nat.lt_succ_of_le (Nat.le_add_right k m)⟩, fun t ↦ f t.val⟩
   have hr_pos : ∀ k f m, 0 < rSeq k f m := fun k f m ↦ (stage (k + m)).radius_pos _
   have hr_le : ∀ k f m, rSeq k f m ≤ (1 / 2 : ℝ) ^ m := fun k f m ↦
     ((stage (k + m)).radius_le _).trans
@@ -1090,21 +1069,21 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
           hsub_closed k f m₀ m hm (Metric.mem_closedBall_self (hr_pos k f m).le)⟩)
     exact hnested k m₀ f hmem_cb
   have hL_stage : ∀ (k M : ℕ) (hM : k ≤ M) (f : ℕ → Bool),
-      L k f ∈ Metric.ball ((stage M).center ⟨⟨k, Nat.lt_succ_of_le hM⟩, fun t ↦ f t.1⟩)
-        ((stage M).radius ⟨⟨k, Nat.lt_succ_of_le hM⟩, fun t ↦ f t.1⟩) := by
+      L k f ∈ Metric.ball ((stage M).center ⟨⟨k, Nat.lt_succ_of_le hM⟩, fun t ↦ f t.val⟩)
+        ((stage M).radius ⟨⟨k, Nat.lt_succ_of_le hM⟩, fun t ↦ f t.val⟩) := by
     intro k M hM f
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hM
     exact hL_ball k f d
   have hL_basis : ∀ k f, L k f ∈ O k := fun k f ↦ by
     have hb := Metric.ball_subset_closedBall (hL_ball k f 0)
-    exact (stage k).sub_basis ⟨k, Nat.lt_succ_self k⟩ (fun t ↦ f t.1) rfl hb
+    exact (stage k).sub_basis ⟨k, Nat.lt_succ_self k⟩ (fun t ↦ f t.val) rfl hb
   have hpair_W : ∀ (p₁ p₂ : ℕ × (ℕ → Bool)) (m : ℕ), p₁ ≠ p₂ →
       (L p₁.1 p₁.2, L p₂.1 p₂.2) ∈ W m := by
     intro ⟨k₁, f₁⟩ ⟨k₂, f₂⟩ m hpne
     have hex_sep : ∃ (M : ℕ) (hk₁ : k₁ ≤ M) (hk₂ : k₂ ≤ M), m ≤ M ∧
-        (⟨⟨k₁, Nat.lt_succ_of_le hk₁⟩, fun t ↦ f₁ t.1⟩ :
-            Σ k : Fin (M + 1), Fin (M - k.1) → Bool) ≠
-          ⟨⟨k₂, Nat.lt_succ_of_le hk₂⟩, fun t ↦ f₂ t.1⟩ := by
+        (⟨⟨k₁, Nat.lt_succ_of_le hk₁⟩, fun t ↦ f₁ t.val⟩ :
+            Σ k : Fin (M + 1), Fin (M - k.val) → Bool) ≠
+          ⟨⟨k₂, Nat.lt_succ_of_le hk₂⟩, fun t ↦ f₂ t.val⟩ := by
       by_cases hk : k₁ = k₂
       · subst hk
         have hf : f₁ ≠ f₂ := fun h ↦ hpne (by rw [h])
@@ -1114,7 +1093,7 @@ private lemma exists_dense_uncountable_pairwise_of_isMeagre_metric {X : Type*} [
         obtain ⟨d, hd⟩ := hex
         let M := max (k₁ + d + 1) m
         refine ⟨M, by omega, by omega, le_max_right _ _, fun hsig ↦ hd ?_⟩
-        have hsnd : (fun t : Fin (M - k₁) ↦ f₁ t.1) = (fun t : Fin (M - k₁) ↦ f₂ t.1) :=
+        have hsnd : (fun t : Fin (M - k₁) ↦ f₁ t.val) = (fun t : Fin (M - k₁) ↦ f₂ t.val) :=
           eq_of_heq (Sigma.mk.inj_iff.mp hsig).2
         exact congrFun hsnd ⟨d, by omega⟩
       · let M := max (max k₁ k₂) m

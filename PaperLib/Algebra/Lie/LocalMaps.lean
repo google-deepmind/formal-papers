@@ -35,6 +35,11 @@ Heisenberg Lie algebra `TauCeti.heisenberg`.
   `TauCeti.heisenbergReflectZ`, `TauCeti.isProperLocalAutomorphism_heisenbergReflectZ`,
   `TauCeti.not_isLocalAutomorphism_zero_heisenberg`: positive and negative witnesses on
   `TauCeti.heisenberg`.
+
+## References
+
+* Ivan Kaygorodov, Karimbergen Kudaybergenov, Inomjon Yuldashev, *Local derivations of
+  semisimple Leibniz algebras*, arXiv:2202.00305 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

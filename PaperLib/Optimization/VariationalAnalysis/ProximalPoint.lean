@@ -7,7 +7,10 @@ module
 public import PaperLib.Analysis.Variational.InfimalConvolution
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Geometry.Convex.Cone.Pointed
-public import TauCeti.Topology.Algebra.Module.WeakSpace
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+public import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+public import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 
@@ -41,6 +44,11 @@ top of `TauCeti.proximalMap`, under standard Lean axioms:
   `VariationalAnalysis.existsUnique_tendsto_toWeakSpace_proximalStepSeq_ne_zero`,
   `VariationalAnalysis.monotone_inner_constrained_proximalStepSeq`,
   `VariationalAnalysis.existsUnique_tendsto_toWeakSpace_constrained_proximalStepSeq_ne_zero`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +95,7 @@ theorem lowerSemicontinuous_of_weakSpace {𝕜 E β : Type*} [CommSemiring 𝕜]
     LowerSemicontinuous φ := by
   convert hw.comp (toWeakSpaceCLM 𝕜 E).continuous using 1
   ext x
-  simp [toWeakSpaceCLM_eq_toWeakSpace]
+  simp [toWeakSpaceCLM_apply]
 
 private lemma isProperPotential_of_isProper {E : Type*} {φ : E → EReal} (hφ : IsProper φ) :
     IsProperPotential φ := by

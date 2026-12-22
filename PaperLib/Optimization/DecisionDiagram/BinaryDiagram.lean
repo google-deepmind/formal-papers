@@ -52,6 +52,12 @@ increasing layer widths.
   `Optimization.DecisionDiagram.width_reduce_le`,
   `Optimization.DecisionDiagram.unreducedTwinBDD`,
   `Optimization.DecisionDiagram.layerWidth_reduce_unreducedTwinBDD_lt`.
+
+## References
+
+* Merve Bodur, Timothy C. Y. Chan, Ian Yihang Zhu, *Network Flow Models for Robust Binary
+  Optimization with Selective Adaptability*, arXiv:2403.19471 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 universe u
@@ -345,27 +351,27 @@ def equivSubtype (D : DecisionDiagram n) :
       (∀ i : Fin n, D.src (x.2 i) = x.1 i.castSucc) ∧
         (∀ i : Fin n, D.dst (x.2 i) = x.1 i.succ) } where
   toFun p := ⟨(p.node, p.arc), ⟨p.src_arc, p.dst_arc⟩⟩
-  invFun x := ⟨x.1.1, x.1.2, x.2.1, x.2.2⟩
+  invFun x := ⟨x.val.1, x.val.2, x.property.1, x.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =] lemma equivSubtype_apply_fst {D : DecisionDiagram n} (p : D.Path) :
-    (equivSubtype D p).1.1 = p.node := rfl
+    (equivSubtype D p).val.1 = p.node := rfl
 
 @[simp, grind =] lemma equivSubtype_apply_snd {D : DecisionDiagram n} (p : D.Path) :
-    (equivSubtype D p).1.2 = p.arc := rfl
+    (equivSubtype D p).val.2 = p.arc := rfl
 
 @[simp, grind =] lemma equivSubtype_symm_node {D : DecisionDiagram n}
     (x : { x : (∀ k : Fin (n + 1), D.Layer k) × (∀ i : Fin n, D.ArcAt i) //
       (∀ i : Fin n, D.src (x.2 i) = x.1 i.castSucc) ∧
         (∀ i : Fin n, D.dst (x.2 i) = x.1 i.succ) }) :
-    ((equivSubtype D).symm x).node = x.1.1 := rfl
+    ((equivSubtype D).symm x).node = x.val.1 := rfl
 
 @[simp, grind =] lemma equivSubtype_symm_arc {D : DecisionDiagram n}
     (x : { x : (∀ k : Fin (n + 1), D.Layer k) × (∀ i : Fin n, D.ArcAt i) //
       (∀ i : Fin n, D.src (x.2 i) = x.1 i.castSucc) ∧
         (∀ i : Fin n, D.dst (x.2 i) = x.1 i.succ) }) :
-    ((equivSubtype D).symm x).arc = x.1.2 := rfl
+    ((equivSubtype D).symm x).arc = x.val.2 := rfl
 
 /-- Decidable equality on `D.Path`. -/
 instance instDecidableEq (D : DecisionDiagram n) : DecidableEq D.Path :=
@@ -622,9 +628,9 @@ private def reduceLayerZero (D : DecisionDiagram n) (i : Fin n) : DecisionDiagra
   fintypeArcAt j := by dsimp [reduceLayerZeroArc]; split_ifs <;> infer_instance
   decidableEqArcAt j := by dsimp [reduceLayerZeroArc]; split_ifs <;> infer_instance
   src {j} e := if hj : j = i then hj ▸ D.layerWitness i.castSucc else D.src (toZeroOrigArc hj e)
-  dst {j} e := if hj : j = i then hj ▸ (toZeroDedupArc hj e).1.2 else D.dst (toZeroOrigArc hj e)
+  dst {j} e := if hj : j = i then hj ▸ (toZeroDedupArc hj e).val.2 else D.dst (toZeroOrigArc hj e)
   arcLabel {j} e :=
-    if hj : j = i then (toZeroDedupArc hj e).1.1 else D.arcLabel (toZeroOrigArc hj e)
+    if hj : j = i then (toZeroDedupArc hj e).val.1 else D.arcLabel (toZeroOrigArc hj e)
 
 private lemma zero_src_eq {D : DecisionDiagram n} {i : Fin n} (e : (reduceLayerZero D i).ArcAt i) :
     (reduceLayerZero D i).src e = D.layerWitness i.castSucc := dite_eq_left rfl
@@ -634,14 +640,14 @@ private lemma zero_src_ne {D : DecisionDiagram n} {i j : Fin n} (hj : j ≠ i)
     (reduceLayerZero D i).src e = D.src (toZeroOrigArc hj e) := dite_eq_right hj
 
 private lemma zero_dst_eq {D : DecisionDiagram n} {i : Fin n} (e : (reduceLayerZero D i).ArcAt i) :
-    (reduceLayerZero D i).dst e = (toZeroDedupArc rfl e).1.2 := dite_eq_left rfl
+    (reduceLayerZero D i).dst e = (toZeroDedupArc rfl e).val.2 := dite_eq_left rfl
 
 private lemma zero_dst_ne {D : DecisionDiagram n} {i j : Fin n} (hj : j ≠ i)
     (e : (reduceLayerZero D i).ArcAt j) :
     (reduceLayerZero D i).dst e = D.dst (toZeroOrigArc hj e) := dite_eq_right hj
 
 private lemma zero_lbl_eq {D : DecisionDiagram n} {i : Fin n} (e : (reduceLayerZero D i).ArcAt i) :
-    (reduceLayerZero D i).arcLabel e = (toZeroDedupArc rfl e).1.1 := dite_eq_left rfl
+    (reduceLayerZero D i).arcLabel e = (toZeroDedupArc rfl e).val.1 := dite_eq_left rfl
 
 private lemma zero_lbl_ne {D : DecisionDiagram n} {i j : Fin n} (hj : j ≠ i)
     (e : (reduceLayerZero D i).ArcAt j) :
@@ -655,8 +661,8 @@ private lemma solutionSet_reduceLayerZero (D : DecisionDiagram n) (i : Fin n)
   simp only [mem_solutionSet_iff]
   constructor
   · rintro ⟨p, rfl⟩
-    rcases mem_outgoingSig_iff.mp (toZeroDedupArc rfl (p.arc i)).2 with ⟨e₀, _, hLbl, hDst⟩
-    have hpDst : (toZeroDedupArc rfl (p.arc i)).1.2 = p.node i.succ := by
+    rcases mem_outgoingSig_iff.mp (toZeroDedupArc rfl (p.arc i)).property with ⟨e₀, _, hLbl, hDst⟩
+    have hpDst : (toZeroDedupArc rfl (p.arc i)).val.2 = p.node i.succ := by
       rw [← zero_dst_eq]; exact p.dst_arc i
     let arcFun : ∀ j : Fin n, D.ArcAt j :=
       fun j ↦ if hj : j = i then hj.symm ▸ e₀ else toZeroOrigArc hj (p.arc j)
@@ -835,17 +841,17 @@ private def reduceLayerPos (D : DecisionDiagram n) (i : Fin n) (hi : 0 < (i : �
   fintypeArcAt j := by dsimp [reduceLayerPosArc]; split_ifs <;> infer_instance
   decidableEqArcAt j := by dsimp [reduceLayerPosArc]; split_ifs <;> infer_instance
   src {j} e :=
-    if hj : j = i then ofSigQuot (congrArg Fin.castSucc hj) (toPosDedupArc hj e).1.1
+    if hj : j = i then ofSigQuot (congrArg Fin.castSucc hj) (toPosDedupArc hj e).val.1
     else projPosLayer D i j.castSucc (D.src (toPosOrigArc hj e))
   dst {j} e :=
-    if hj : j = i then projPosLayer D i j.succ (hj.symm ▸ (toPosDedupArc hj e).1.2.2)
+    if hj : j = i then projPosLayer D i j.succ (hj.symm ▸ (toPosDedupArc hj e).val.2.2)
     else projPosLayer D i j.succ (D.dst (toPosOrigArc hj e))
   arcLabel {j} e :=
-    if hj : j = i then (toPosDedupArc hj e).1.2.1 else D.arcLabel (toPosOrigArc hj e)
+    if hj : j = i then (toPosDedupArc hj e).val.2.1 else D.arcLabel (toPosOrigArc hj e)
 
 private lemma pos_src_eq {D : DecisionDiagram n} {i : Fin n} {hi : 0 < (i : ℕ)}
     (e : (reduceLayerPos D i hi).ArcAt i) :
-    (reduceLayerPos D i hi).src e = ofSigQuot rfl (toPosDedupArc rfl e).1.1 := dite_eq_left rfl
+    (reduceLayerPos D i hi).src e = ofSigQuot rfl (toPosDedupArc rfl e).val.1 := dite_eq_left rfl
 
 private lemma pos_src_ne {D : DecisionDiagram n} {i j : Fin n} {hi : 0 < (i : ℕ)} (hj : j ≠ i)
     (e : (reduceLayerPos D i hi).ArcAt j) :
@@ -854,7 +860,7 @@ private lemma pos_src_ne {D : DecisionDiagram n} {i j : Fin n} {hi : 0 < (i : �
 
 private lemma pos_dst_eq {D : DecisionDiagram n} {i : Fin n} {hi : 0 < (i : ℕ)}
     (e : (reduceLayerPos D i hi).ArcAt i) :
-    (reduceLayerPos D i hi).dst e = projPosLayer D i i.succ (toPosDedupArc rfl e).1.2.2 :=
+    (reduceLayerPos D i hi).dst e = projPosLayer D i i.succ (toPosDedupArc rfl e).val.2.2 :=
   dite_eq_left rfl
 
 private lemma pos_dst_ne {D : DecisionDiagram n} {i j : Fin n} {hi : 0 < (i : ℕ)} (hj : j ≠ i)
@@ -864,7 +870,7 @@ private lemma pos_dst_ne {D : DecisionDiagram n} {i j : Fin n} {hi : 0 < (i : �
 
 private lemma pos_lbl_eq {D : DecisionDiagram n} {i : Fin n} {hi : 0 < (i : ℕ)}
     (e : (reduceLayerPos D i hi).ArcAt i) :
-    (reduceLayerPos D i hi).arcLabel e = (toPosDedupArc rfl e).1.2.1 := dite_eq_left rfl
+    (reduceLayerPos D i hi).arcLabel e = (toPosDedupArc rfl e).val.2.1 := dite_eq_left rfl
 
 private lemma pos_lbl_ne {D : DecisionDiagram n} {i j : Fin n} {hi : 0 < (i : ℕ)} (hj : j ≠ i)
     (e : (reduceLayerPos D i hi).ArcAt j) :
@@ -889,15 +895,15 @@ private lemma solutionSet_reduceLayerPos (D : DecisionDiagram n) (i : Fin n) (hi
       exact (toSigQuot_ofSigQuot hj₀_succ _).symm.trans
         ((congrArg (toSigQuot hj₀_succ) hDst0).trans (toSigQuot_congr hj₀_succ p.node))
     let a_i : PosDedupArcAt D i := toPosDedupArc rfl (p.arc i)
-    have haSrc : a_i.1.1 = toSigQuot rfl (p.node i.castSucc) := by
+    have haSrc : a_i.val.1 = toSigQuot rfl (p.node i.castSucc) := by
       have hSrc := p.src_arc i; rw [pos_src_eq] at hSrc
       simpa only [toSigQuot_ofSigQuot] using congrArg (toSigQuot rfl) hSrc
     have hSuccNe : i.succ ≠ i.castSucc := i.castSucc_lt_succ.ne'
-    have haDst : a_i.1.2.2 = toOrigLayer hSuccNe (p.node i.succ) := by
+    have haDst : a_i.val.2.2 = toOrigLayer hSuccNe (p.node i.succ) := by
       have hDst := p.dst_arc i; rw [pos_dst_eq, projPosLayer_ne hSuccNe] at hDst
       simpa only [toOrigLayer_ofOrigLayer] using congrArg (toOrigLayer hSuccNe) hDst
-    have hMemSig : (a_i.1.2.1, a_i.1.2.2) ∈ D.outgoingSig i v_i := by
-      have hMem := a_i.2; rw [haSrc, ← hClass, sigQuotOutgoing_mk] at hMem; exact hMem
+    have hMemSig : (a_i.val.2.1, a_i.val.2.2) ∈ D.outgoingSig i v_i := by
+      have hMem := a_i.property; rw [haSrc, ← hClass, sigQuotOutgoing_mk] at hMem; exact hMem
     rcases mem_outgoingSig_iff.mp hMemSig with ⟨e_i, heSrc, heLbl, heDst⟩
     let nodeFun : ∀ k : Fin (n + 1), D.Layer k :=
       fun k ↦ if hk : k = i.castSucc then hk.symm ▸ v_i else toOrigLayer hk (p.node k)

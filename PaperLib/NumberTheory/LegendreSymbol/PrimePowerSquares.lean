@@ -69,6 +69,8 @@ unconditionally under standard Lean axioms:
   doi:10.1007/978-1-4757-2103-4, ISBN 0-387-97329-X.
 * G. A. Jones and J. M. Jones, *Elementary Number Theory*, Springer, 1998, pp. 135--136.
 * A. M. Hyde and B. K. Spearman (2013), Lemma 2.5.
+* Bhawesh Mishra, *Polynomials Consisting of Quadratic Factors with Roots Modulo Any Positive
+  Integer*, arXiv:2102.08379 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -103,11 +105,11 @@ theorem isSquare_intCast_prime_pow_iff {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) 
     set π := ZMod.castHom hdvd (ZMod p)
     obtain ⟨x₀, hx₀⟩ := ZMod.castHom_surjective hdvd y
     have hx₀_unit : IsUnit x₀ := by
-      refine (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_pos x₀).mpr fun h0 ↦ ?_
+      refine (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_ne_zero x₀).mpr fun h0 ↦ ?_
       rw [hx₀] at h0
       exact ha0 (by rw [hy, h0, mul_zero])
     have ha_unit : IsUnit (a : ZMod (p ^ (k + 1))) :=
-      (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_pos _).mpr <| by
+      (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) k.succ_ne_zero _).mpr <| by
         simpa [π] using ha0
     set ua : (ZMod (p ^ (k + 1)))ˣ := ha_unit.unit
     set ux₀ : (ZMod (p ^ (k + 1)))ˣ := hx₀_unit.unit

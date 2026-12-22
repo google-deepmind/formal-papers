@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Algebra.KTheory.SteinbergGroup.Basic
 
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Unipotent Root Subgroups, Milnor's Centrality Theorem, and Product Additivity for `K₂`
@@ -52,6 +55,11 @@ establishes finite product additivity for both `St` and `K₂`:
   `PaperLib.Algebra.KTheory.AlgebraicK2.prodEquiv`: coordinate inclusions and
   canonical product decompositions `St(R₁ × R₂) ≃* St(R₁) × St(R₂)` and
   `K₂(R₁ × R₂) ≃* K₂(R₁) × K₂(R₂)`.
+
+## References
+
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +246,7 @@ theorem commute_of_mem_upperColSubgroup {R : Type*} [Ring R] {n : ℕ} {x y : St
 instance instCommGroupUpperColSubgroup (n : ℕ) (R : Type*) [Ring R] :
     CommGroup (upperColSubgroup n R) :=
   { (upperColSubgroup n R).toGroup with
-    mul_comm := fun a b ↦ Subtype.ext (commute_of_mem_upperColSubgroup a.2 b.2).eq }
+    mul_comm := fun a b ↦ Subtype.ext (commute_of_mem_upperColSubgroup a.property b.property).eq }
 
 private lemma toStableGL_comp_commutingFinProdHom_injective {R : Type*} [Ring R] {n : ℕ}
     (φ : Multiplicative (Fin n → R) →* SteinbergGroup R)
@@ -285,7 +293,7 @@ theorem injOn_toStableGL_upperColSubgroup (n : ℕ) (R : Type*) [Ring R] :
 /-- The restriction of `SteinbergGroup.toStableGL R` to `upperColSubgroup n R` is injective. -/
 theorem toStableGL_comp_subtype_upperColSubgroup_injective (n : ℕ) (R : Type*) [Ring R] :
     Function.Injective ((toStableGL R).comp (upperColSubgroup n R).subtype) := fun a b hab ↦
-  Subtype.ext (injOn_toStableGL_upperColSubgroup n R a.2 b.2 hab)
+  Subtype.ext (injOn_toStableGL_upperColSubgroup n R a.property b.property hab)
 
 private lemma gen_conj_mem_upperColSubgroup {R : Type*} [Ring R] {n : ℕ} {p q : Fin n}
     (hpq : p ≠ q) (s : R) (i : Fin n) (r : R) :
@@ -380,7 +388,7 @@ theorem commute_of_mem_lowerRowSubgroup {R : Type*} [Ring R] {n : ℕ} {x y : St
 instance instCommGroupLowerRowSubgroup (n : ℕ) (R : Type*) [Ring R] :
     CommGroup (lowerRowSubgroup n R) :=
   { (lowerRowSubgroup n R).toGroup with
-    mul_comm := fun a b ↦ Subtype.ext (commute_of_mem_lowerRowSubgroup a.2 b.2).eq }
+    mul_comm := fun a b ↦ Subtype.ext (commute_of_mem_lowerRowSubgroup a.property b.property).eq }
 
 /-- The composite `Multiplicative (Fin n → R) →* St(R) →* GL(R)` via `lowerRowHom n R` is
 injective. -/
@@ -404,7 +412,7 @@ theorem injOn_toStableGL_lowerRowSubgroup (n : ℕ) (R : Type*) [Ring R] :
 /-- The restriction of `SteinbergGroup.toStableGL R` to `lowerRowSubgroup n R` is injective. -/
 theorem toStableGL_comp_subtype_lowerRowSubgroup_injective (n : ℕ) (R : Type*) [Ring R] :
     Function.Injective ((toStableGL R).comp (lowerRowSubgroup n R).subtype) := fun a b hab ↦
-  Subtype.ext (injOn_toStableGL_lowerRowSubgroup n R a.2 b.2 hab)
+  Subtype.ext (injOn_toStableGL_lowerRowSubgroup n R a.property b.property hab)
 
 private lemma gen_conj_mem_lowerRowSubgroup {R : Type*} [Ring R] {n : ℕ} {p q : Fin n}
     (hpq : p ≠ q) (s : R) (j : Fin n) (r : R) :
@@ -529,7 +537,7 @@ namespace AlgebraicK2
 instance instCommGroup (R : Type*) [Ring R] : CommGroup (AlgebraicK2 R) :=
   { (SteinbergGroup.toStableGL R).ker.toGroup with
     mul_comm := fun a b ↦ Subtype.ext <|
-      Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_eq_center R ▸ b.2) a.1 }
+      Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_eq_center R ▸ b.property) a.val }
 
 /-- Over a subsingleton ring, `AlgebraicK2 R` is trivial. -/
 instance instSubsingleton (R : Type*) [Ring R] [Subsingleton R] : Subsingleton (AlgebraicK2 R) :=
@@ -540,7 +548,8 @@ def subtype (R : Type*) [Ring R] : AlgebraicK2 R →* SteinbergGroup R :=
   (SteinbergGroup.toStableGL R).ker.subtype
 
 /-- Evaluation of `AlgebraicK2.subtype R` as the underlying element in `SteinbergGroup R`. -/
-@[simp] theorem subtype_apply {R : Type*} [Ring R] (x : AlgebraicK2 R) : subtype R x = x.1 := (rfl)
+@[simp] theorem subtype_apply {R : Type*} [Ring R] (x : AlgebraicK2 R) : subtype R x = x.val :=
+  (rfl)
 
 /-- `AlgebraicK2.subtype R` is injective. -/
 theorem subtype_injective (R : Type*) [Ring R] : Function.Injective (subtype R) :=
@@ -559,7 +568,7 @@ theorem range_subtype_eq_center (R : Type*) [Ring R] :
 /-- Every element of `AlgebraicK2 R` maps into the center of `SteinbergGroup R`. -/
 theorem subtype_mem_center {R : Type*} [Ring R] (x : AlgebraicK2 R) :
     subtype R x ∈ Subgroup.center (SteinbergGroup R) :=
-  SteinbergGroup.ker_toStableGL_eq_center R ▸ x.2
+  SteinbergGroup.ker_toStableGL_eq_center R ▸ x.property
 
 /-- Exactness at `St(R)` of the central extension `1 → K₂(R) → St(R) → E(R) → 1`: the kernel of
 the surjective projection `St(R) →* (toStableGL R).range` equals the image of `subtype R`. -/
@@ -572,14 +581,14 @@ variable {R S T : Type*} [Ring R] [Ring S] [Ring T]
 /-- Covariant functoriality `K₂(f) : K₂(R) →* K₂(S)` induced by a unital ring homomorphism
 `f : R →+* S`. -/
 def map (f : R →+* S) : AlgebraicK2 R →* AlgebraicK2 S where
-  toFun x := ⟨SteinbergGroup.map f x.1, by
-    rw [MonoidHom.mem_ker, SteinbergGroup.toStableGL_map, MonoidHom.mem_ker.mp x.2, map_one]⟩
+  toFun x := ⟨SteinbergGroup.map f x.val, by
+    rw [MonoidHom.mem_ker, SteinbergGroup.toStableGL_map, MonoidHom.mem_ker.mp x.property, map_one]⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' x y := Subtype.ext (map_mul _ x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul _ x.val y.val)
 
 /-- `AlgebraicK2.map f` intertwines `AlgebraicK2.subtype` with `SteinbergGroup.map f`. -/
 @[simp] theorem subtype_map (f : R →+* S) (x : AlgebraicK2 R) :
-    (map f x).1 = SteinbergGroup.map f x.1 := (rfl)
+    (map f x).val = SteinbergGroup.map f x.val := (rfl)
 
 /-- `AlgebraicK2.map` sends the identity ring homomorphism to the identity group homomorphism. -/
 @[simp] theorem map_id : map (RingHom.id R) = MonoidHom.id (AlgebraicK2 R) := by ext x; simp
@@ -730,34 +739,34 @@ section Prod
 
 private lemma symm_mem_ker {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
     (p : AlgebraicK2 R₁ × AlgebraicK2 R₂) :
-    (SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.1, p.2.1) ∈
+    (SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.val, p.2.val) ∈
       (SteinbergGroup.toStableGL (R₁ × R₂)).ker := by
-  let z := (SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.1, p.2.1)
-  have hz_prod : SteinbergGroup.prodEquiv R₁ R₂ z = (p.1.1, p.2.1) :=
+  let z := (SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.val, p.2.val)
+  have hz_prod : SteinbergGroup.prodEquiv R₁ R₂ z = (p.1.val, p.2.val) :=
     MulEquiv.apply_symm_apply _ _
-  have hz1 : SteinbergGroup.map (RingHom.fst R₁ R₂) z = p.1.1 := congrArg Prod.fst hz_prod
-  have hz2 : SteinbergGroup.map (RingHom.snd R₁ R₂) z = p.2.1 := congrArg Prod.snd hz_prod
+  have hz1 : SteinbergGroup.map (RingHom.fst R₁ R₂) z = p.1.val := congrArg Prod.fst hz_prod
+  have hz2 : SteinbergGroup.map (RingHom.snd R₁ R₂) z = p.2.val := congrArg Prod.snd hz_prod
   rw [MonoidHom.mem_ker]
   apply (PaperLib.Algebra.KTheory.StableGeneralLinearGroup.prodEquiv R₁ R₂).injective
   rw [map_one, PaperLib.Algebra.KTheory.StableGeneralLinearGroup.prodEquiv_apply,
     ← SteinbergGroup.toStableGL_map, ← SteinbergGroup.toStableGL_map, hz1, hz2,
-    MonoidHom.mem_ker.mp p.1.2, MonoidHom.mem_ker.mp p.2.2, Prod.mk_one_one]
+    MonoidHom.mem_ker.mp p.1.property, MonoidHom.mem_ker.mp p.2.property, Prod.mk_one_one]
 
 /-- Canonical group isomorphism `(K₂(π₁), K₂(π₂)) : K₂(R₁ × R₂) ≃* K₂(R₁) × K₂(R₂)`. -/
 def prodEquiv (R₁ R₂ : Type*) [Ring R₁] [Ring R₂] :
     AlgebraicK2 (R₁ × R₂) ≃* AlgebraicK2 R₁ × AlgebraicK2 R₂ :=
   MonoidHom.toMulEquiv
     ((map (RingHom.fst R₁ R₂)).prod (map (RingHom.snd R₁ R₂)))
-    { toFun := fun p ↦ ⟨(SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.1, p.2.1), symm_mem_ker p⟩
+    { toFun := fun p ↦ ⟨(SteinbergGroup.prodEquiv R₁ R₂).symm (p.1.val, p.2.val), symm_mem_ker p⟩
       map_one' := Subtype.ext (map_one _)
       map_mul' := fun p q ↦ Subtype.ext (map_mul (SteinbergGroup.prodEquiv R₁ R₂).symm
-        (p.1.1, p.2.1) (q.1.1, q.2.1)) }
+        (p.1.val, p.2.val) (q.1.val, q.2.val)) }
     (by
       ext x
-      change (SteinbergGroup.prodEquiv R₁ R₂).symm (SteinbergGroup.prodEquiv R₁ R₂ x.1) = x.1
-      exact MulEquiv.symm_apply_apply _ x.1)
+      change (SteinbergGroup.prodEquiv R₁ R₂).symm (SteinbergGroup.prodEquiv R₁ R₂ x.val) = x.val
+      exact MulEquiv.symm_apply_apply _ x.val)
     (MonoidHom.ext fun p ↦ by
-      have hz := MulEquiv.apply_symm_apply (SteinbergGroup.prodEquiv R₁ R₂) (p.1.1, p.2.1)
+      have hz := MulEquiv.apply_symm_apply (SteinbergGroup.prodEquiv R₁ R₂) (p.1.val, p.2.val)
       ext : 1 <;> apply Subtype.ext
       · exact congrArg Prod.fst hz
       · exact congrArg Prod.snd hz)
@@ -769,8 +778,8 @@ def prodEquiv (R₁ R₂ : Type*) [Ring R₁] [Ring R₂] :
 /-- Underlying Steinberg element of `(AlgebraicK2.prodEquiv R₁ R₂).symm p`. -/
 @[simp] theorem subtype_prodEquiv_symm {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
     (p : AlgebraicK2 R₁ × AlgebraicK2 R₂) :
-    ((prodEquiv R₁ R₂).symm p).1 =
-      SteinbergGroup.inl R₁ R₂ p.1.1 * SteinbergGroup.inr R₁ R₂ p.2.1 := by simp [prodEquiv]
+    ((prodEquiv R₁ R₂).symm p).val =
+      SteinbergGroup.inl R₁ R₂ p.1.val * SteinbergGroup.inr R₁ R₂ p.2.val := by simp [prodEquiv]
 end Prod
 end AlgebraicK2
 end PaperLib.Algebra.KTheory

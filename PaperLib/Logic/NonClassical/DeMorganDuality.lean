@@ -619,43 +619,44 @@ variable {L : Type*} [DeMorganAlgebra L]
 on the prime filters of a De Morgan algebra `L`. -/
 @[expose] def negPrimeFilter (F : ModalAlgebra.PrimeFilter L) : ModalAlgebra.PrimeFilter L :=
   ⟨Order.IsPFilter.toPFilter <|
-      Order.IsPFilter.of_def (F := {a : L | inv a ∉ F.1})
+      Order.IsPFilter.of_def (F := {a : L | inv a ∉ F.val})
         ⟨⊤, by
-          change inv (⊤ : L) ∉ F.1
+          change inv (⊤ : L) ∉ F.val
           rw [inv_top]
-          exact Order.PFilter.bot_notMem F.1⟩
+          exact Order.PFilter.bot_notMem F.val⟩
         (fun a ha b hb ↦
           ⟨a ⊓ b, by
-            change inv (a ⊓ b) ∉ F.1
+            change inv (a ⊓ b) ∉ F.val
             rw [inv_inf, Order.PFilter.sup_mem_iff]
             push Not
             exact ⟨ha, hb⟩,
             inf_le_left, inf_le_right⟩)
-        (fun hab ha hb ↦ ha (F.1.mem_of_le (inv_antitone hab) hb)),
+        (fun hab ha hb ↦ ha (F.val.mem_of_le (inv_antitone hab) hb)),
     { compl_ideal :=
-        { IsLowerSet := fun _ _ hab hb ha ↦ hb (fun ha' ↦ ha (F.1.mem_of_le (inv_antitone hab) ha'))
+        { IsLowerSet :=
+          fun _ _ hab hb ha ↦ hb (fun ha' ↦ ha (F.val.mem_of_le (inv_antitone hab) ha'))
           Nonempty :=
             ⟨⊥, by
-              change ¬ inv (⊥ : L) ∉ F.1
+              change ¬ inv (⊥ : L) ∉ F.val
               rw [inv_bot, Classical.not_not]
-              exact F.1.top_mem⟩
+              exact F.val.top_mem⟩
           Directed := fun a ha b hb ↦ by
-            have ha' : inv a ∈ F.1 := Classical.not_not.mp ha
-            have hb' : inv b ∈ F.1 := Classical.not_not.mp hb
+            have ha' : inv a ∈ F.val := Classical.not_not.mp ha
+            have hb' : inv b ∈ F.val := Classical.not_not.mp hb
             refine ⟨a ⊔ b, ?_, le_sup_left, le_sup_right⟩
-            change ¬ inv (a ⊔ b) ∉ F.1
+            change ¬ inv (a ⊔ b) ∉ F.val
             rw [inv_sup, Classical.not_not]
-            exact F.1.inf_mem ha' hb' } }⟩
+            exact F.val.inf_mem ha' hb' } }⟩
 
 /-- Membership characterization for `InvolutionLattice.DeMorganAlgebra.negPrimeFilter`:
 $a \in g_L(F) \iff a' \notin F$. -/
 @[simp, grind =]
 theorem mem_negPrimeFilter_iff {F : ModalAlgebra.PrimeFilter L} {a : L} :
-    a ∈ (negPrimeFilter F).1 ↔ inv a ∉ F.1 := Iff.rfl
+    a ∈ (negPrimeFilter F).val ↔ inv a ∉ F.val := Iff.rfl
 
 /-- Underlying carrier set of `(negPrimeFilter F).1` as `(inv '' (F.1 : Set L))ᶜ`. -/
 theorem coe_negPrimeFilter (F : ModalAlgebra.PrimeFilter L) :
-    ((negPrimeFilter F).1 : Set L) = (inv '' (F.1 : Set L))ᶜ := by
+    ((negPrimeFilter F).val : Set L) = (inv '' (F.val : Set L))ᶜ := by
   ext a
   simp only [SetLike.mem_coe, mem_negPrimeFilter_iff, Set.mem_compl_iff, Set.mem_image]
   exact ⟨fun h ⟨b, hb, hba⟩ ↦ h (by rw [← hba, inv_inv]; exact hb),
@@ -701,7 +702,7 @@ $a \mapsto \{F \in \mathrm{PrimeFilter}(L) \mid a \in F\}$. -/
 @[expose] def stoneDeMorganHom :
     DeMorganHom L (UpperSet (ModalAlgebra.PrimeFilter L))ᵒᵈ where
   toFun a := OrderDual.toDual
-    ⟨{F : ModalAlgebra.PrimeFilter L | a ∈ F.1}, fun _ _ hFG ha ↦ hFG ha⟩
+    ⟨{F : ModalAlgebra.PrimeFilter L | a ∈ F.val}, fun _ _ hFG ha ↦ hFG ha⟩
   map_sup' a b := by
     apply OrderDual.ofDual.injective
     apply UpperSet.ext
@@ -716,17 +717,18 @@ $a \mapsto \{F \in \mathrm{PrimeFilter}(L) \mid a \in F\}$. -/
     apply OrderDual.ofDual.injective
     apply UpperSet.ext
     ext F
-    exact iff_true_intro F.1.top_mem
+    exact iff_true_intro F.val.top_mem
   map_bot' := by
     apply OrderDual.ofDual.injective
     apply UpperSet.ext
     ext F
-    exact iff_false_intro (Order.PFilter.bot_notMem F.1)
+    exact iff_false_intro (Order.PFilter.bot_notMem F.val)
   map_inv' a := by
     apply OrderDual.ofDual.injective
     apply UpperSet.ext
     ext F
-    change inv a ∈ F.1 ↔ F ∈ (DeMorganFrame.negOp '' {G : ModalAlgebra.PrimeFilter L | a ∈ G.1})ᶜ
+    change inv a ∈ F.val ↔
+      F ∈ (DeMorganFrame.negOp '' {G : ModalAlgebra.PrimeFilter L | a ∈ G.val})ᶜ
     simp only [Set.mem_compl_iff, Set.mem_image, Set.mem_ofPred_eq]
     refine ⟨fun h ⟨G, hGa, hGF⟩ ↦ ?_, fun h ↦ ?_⟩
     · change negPrimeFilter G = F at hGF
@@ -741,13 +743,13 @@ variable {L}
 /-- Explicit evaluation of `InvolutionLattice.DeMorganAlgebra.stoneDeMorganHom`. -/
 lemma stoneDeMorganHom_apply (a : L) :
     stoneDeMorganHom L a =
-      OrderDual.toDual ⟨{F : ModalAlgebra.PrimeFilter L | a ∈ F.1}, fun _ _ hFG ha ↦ hFG ha⟩ :=
+      OrderDual.toDual ⟨{F : ModalAlgebra.PrimeFilter L | a ∈ F.val}, fun _ _ hFG ha ↦ hFG ha⟩ :=
   rfl
 
 /-- Membership characterization for `InvolutionLattice.DeMorganAlgebra.stoneDeMorganHom`. -/
 @[simp, grind =]
 lemma mem_ofDual_stoneDeMorganHom_iff {a : L} {F : ModalAlgebra.PrimeFilter L} :
-    F ∈ OrderDual.ofDual (stoneDeMorganHom L a) ↔ a ∈ F.1 :=
+    F ∈ OrderDual.ofDual (stoneDeMorganHom L a) ↔ a ∈ F.val :=
   Iff.rfl
 
 /-- `InvolutionLattice.DeMorganAlgebra.stoneDeMorganHom L` preserves and reflects the lattice
@@ -755,7 +757,7 @@ order. -/
 @[simp, grind =]
 theorem stoneDeMorganHom_le_iff {a b : L} :
     stoneDeMorganHom L a ≤ stoneDeMorganHom L b ↔ a ≤ b := by
-  refine ⟨fun hab ↦ ?_, fun hab F haF ↦ F.1.mem_of_le hab haF⟩
+  refine ⟨fun hab ↦ ?_, fun hab F haF ↦ F.val.mem_of_le hab haF⟩
   by_contra hnot
   obtain ⟨P₀, hP₀, haP, hbP⟩ := Order.PFilter.exists_isPrime_mem_notMem_of_not_le hnot
   exact hbP (@hab ⟨P₀, hP₀⟩ haP)
@@ -796,7 +798,7 @@ each point $x \in X$ to the prime filter $\{U \in \mathrm{Up}(X) \mid x \in U\}$
     have hy : y ∈ OrderDual.ofDual uy := le_rfl
     have hxy' :
         ∀ u : (UpperSet X)ᵒᵈ, x ∈ OrderDual.ofDual u ↔ y ∈ OrderDual.ofDual u :=
-      fun u ↦ Set.ext_iff.mp (congrArg (fun F ↦ (F.1 : Set (UpperSet X)ᵒᵈ)) hxy) u
+      fun u ↦ Set.ext_iff.mp (congrArg (fun F ↦ (F.val : Set (UpperSet X)ᵒᵈ)) hxy) u
     exact le_antisymm ((hxy' ux).mp hx) ((hxy' uy).mpr hy)
   map_rel_iff' {x y} := by
     refine ⟨fun hxy ↦ ?_, fun hxy u hu ↦ (OrderDual.ofDual u).upper hxy hu⟩
@@ -816,7 +818,7 @@ variable {X}
 $U \in \varepsilon_X(x) \iff x \in U$. -/
 @[simp, grind =]
 lemma mem_principalPrimeFilterEmbedding_iff {x : X} {u : (UpperSet X)ᵒᵈ} :
-    u ∈ (principalPrimeFilterEmbedding X x).1 ↔ x ∈ OrderDual.ofDual u :=
+    u ∈ (principalPrimeFilterEmbedding X x).val ↔ x ∈ OrderDual.ofDual u :=
   Iff.rfl
 
 /-- `DeMorganFrame.principalPrimeFilterEmbedding X` is an injective frame embedding. -/

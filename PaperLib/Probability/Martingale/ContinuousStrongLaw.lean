@@ -64,6 +64,11 @@ finite measure spaces:
 * `ProbabilityTheory.exists_continuousMartingale_tendsto_div_id_zero`,
   `ProbabilityTheory.exists_continuousMartingale_div_id_not_tendsto_zero`: non-vacuity and
   second-moment growth sharpness witnesses on nontrivial Wiener space.
+
+## References
+
+* Andras Balogh, Tamer Oraby, *Stochastic games of parental vaccination decision making and
+  bounded rationality*, arXiv:2411.05369 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -427,7 +432,7 @@ private lemma ae_tendsto_unit_oscillation_div_id_zero (hM : Martingale M ℱ P)
       ⟨fun s ↦ ℱ ((n : ℝ≥0) + s), fun _ _ hst ↦ ℱ.mono (add_le_add_right hst _), fun _ ↦ ℱ.le _⟩
     have hMn_mg : Martingale Mn ℱn P := by
       refine ⟨fun s ↦ (hM.stronglyAdapted ((n : ℝ≥0) + s)).sub
-          ((hM.stronglyAdapted (n : ℝ≥0)).mono (ℱ.mono le_self_add)), fun s t hst ↦ ?_⟩
+          ((hM.stronglyAdapted (n : ℝ≥0)).mono (ℱ.mono le_self_add)), fun {s t} hst ↦ ?_⟩
       have hst' : (n : ℝ≥0) + s ≤ (n : ℝ≥0) + t := add_le_add_right hst _
       have hself := condExp_of_stronglyMeasurable (ℱ.le ((n : ℝ≥0) + s))
         ((hM.stronglyAdapted (n : ℝ≥0)).mono (ℱ.mono le_self_add))
@@ -759,7 +764,8 @@ theorem martingale_of_locally_martingale_of_bdd_integral_sq
   have hY_L1 : ∀ t : ℝ≥0, Tendsto (fun k ↦ eLpNorm (Y k t - M t) 1 P) atTop (𝓝 0) := fun t ↦
     tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top
       (fun k ↦ ((hY_mg k).stronglyAdapted t).mono (ℱ.le t) |>.aestronglyMeasurable)
-      ((hY_ui t).memLp_of_ae_tendsto (hY_tendsto_ae t)) (hY_ui t).1 (hY_tendsto_ae t)
+      ((hY_ui t).memLp_of_ae_tendsto (hY_tendsto_ae t) one_ne_zero) (hY_ui t).unifIntegrable
+      (hY_tendsto_ae t)
   have hM_mg : Martingale M ℱ P := martingale_of_tendsto_eLpNorm_one hY_mg hM_sa hY_L1
   have hfatou : ∀ t : ℝ≥0, MemLp (M t) 2 P ∧ ∫ ω, (M t ω) ^ 2 ∂P ≤ C' * (t : ℝ) := fun t ↦
     memLp_two_and_integral_sq_le_of_ae_tendsto (fun k ↦ hY_L2 k t)
@@ -826,7 +832,7 @@ theorem ae_tendsto_itoIntegral_div_id_zero_of_bdd
     MemLp.of_bound (hH_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable C'
       (.of_forall fun p ↦ by simpa only [Function.uncurry, Real.norm_eq_abs] using hC' p.1 p.2)
   have hH_bi : BrownianIntegrable ℱ P H := ⟨hH_pred, fun T ↦ by
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact hH_mem T⟩
   refine ae_tendsto_itoIntegral_div_id_zero_of_integral_sq_le hW hc hH_bi ⟨C' ^ 2, fun n ↦ ?_⟩
   have hint_const : Integrable (fun _ : ℝ≥0 × Ω ↦ C' ^ 2) ((timeMeasure n).prod P) :=
@@ -869,7 +875,7 @@ theorem ae_tendsto_localItoIntegral_div_id_zero_of_bdd
   let C' : ℝ := max C 0
   have hC' : ∀ t ω, |H t ω| ≤ C' := fun t ω ↦ (hC t ω).trans (le_max_left C 0)
   have hH_bi : BrownianIntegrable ℱ P H := ⟨hH_pred, fun T ↦ by
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact MemLp.of_bound (hH_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable C'
       (.of_forall fun p ↦ by simpa only [Function.uncurry, Real.norm_eq_abs] using hC' p.1 p.2)⟩
   filter_upwards [ae_tendsto_itoIntegral_div_id_zero_of_bdd hW hc hH_pred ⟨C', hC'⟩,
@@ -950,14 +956,14 @@ theorem exists_continuousMartingale_div_id_not_tendsto_zero :
       ¬ ∀ᵐ ω ∂P, Tendsto (fun t : ℝ≥0 ↦ M t ω / (t : ℝ)) atTop (𝓝 0) := by
   obtain ⟨Ω, mΩ, P, hP, ℱ, W, hnt, hW, hcW, hW0⟩ := exists_wiener_model
   let φ : ℝ≥0 → ℝ≥0 := fun t ↦ t ^ 3
-  have hφ_mono : Monotone φ := fun _ _ hst ↦ pow_le_pow_left' hst 3
+  have hφ_mono : Monotone φ := fun _ _ hst ↦ pow_le_pow_left hst 3
   have hφ_cont : Continuous φ := continuous_pow 3
   let 𝒢 : Filtration ℝ≥0 mΩ :=
     ⟨fun t ↦ ℱ (φ t), fun _ _ hst ↦ ℱ.mono (hφ_mono hst), fun _ ↦ ℱ.le _⟩
   let M : ℝ≥0 → Ω → ℝ := fun t ω ↦ W (φ t) ω
   have hM_mg : Martingale M 𝒢 P :=
     ⟨fun t ↦ hW.martingale.stronglyAdapted (φ t),
-      fun _ _ hst ↦ hW.martingale.condExp_ae_eq (hφ_mono hst)⟩
+      fun hst ↦ hW.martingale.condExp_ae_eq (hφ_mono hst)⟩
   have hM_cont : ∀ ω, Continuous (fun t ↦ M t ω) := fun ω ↦ (hcW ω).comp hφ_cont
   have hM0 : M 0 = 0 := by
     ext ω

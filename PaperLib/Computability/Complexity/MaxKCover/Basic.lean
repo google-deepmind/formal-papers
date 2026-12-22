@@ -45,6 +45,8 @@ and no function achieves approximation ratio `c > 1` across all `MaxKCoverInstan
   submodular set functions—I," *Mathematical Programming*, 1978, DOI `10.1007/bf01588971`.
 - S. Arora and B. Barak, *Computational Complexity: A Modern Approach*, Cambridge University Press,
   2009, ISBN `978-0-521-42426-4`.
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +137,7 @@ def solveMaxOneCover (I : MaxKCoverInstance) : Finset ℕ :=
     have hC : C.Nonempty :=
       let ⟨i, hi, heq⟩ := Finset.exists_mem_eq_sup' hm fun i ↦ (I.sets i).card
       ⟨i, Finset.mem_filter.mpr ⟨hi, heq.symm⟩⟩
-    {(C.min' hC).1}
+    {(C.min' hC).val}
 
 /-- Definitional unfolding of `PaperLib.Computability.Complexity.MaxKCover.solveMaxOneCover`. -/
 lemma solveMaxOneCover_def (I : MaxKCoverInstance) :
@@ -149,7 +151,7 @@ lemma solveMaxOneCover_def (I : MaxKCoverInstance) :
          have hC : C.Nonempty :=
            let ⟨i, hi, heq⟩ := Finset.exists_mem_eq_sup' hm fun i ↦ (I.sets i).card
            ⟨i, Finset.mem_filter.mpr ⟨hi, heq.symm⟩⟩
-         {(C.min' hC).1}) := by
+         {(C.min' hC).val}) := by
   rfl
 
 /-- When `I.k = 0`, `solveMaxOneCover I = ∅`. -/
@@ -175,7 +177,7 @@ private lemma exists_solveMaxOneCover_eq_singleton {I : MaxKCoverInstance} (hk :
     ∃ iStar : Fin I.m,
       (∀ r : Fin I.m, (I.sets r).card ≤ (I.sets iStar).card) ∧
       (∀ r : Fin I.m, (I.sets r).card = (I.sets iStar).card → iStar ≤ r) ∧
-      solveMaxOneCover I = {iStar.1} := by
+      solveMaxOneCover I = {iStar.val} := by
   have hmne : (Finset.univ : Finset (Fin I.m)).Nonempty :=
     ⟨⟨0, Nat.pos_of_ne_zero hm⟩, Finset.mem_univ _⟩
   let bestCard := (Finset.univ : Finset (Fin I.m)).sup' hmne fun i ↦ (I.sets i).card
@@ -194,7 +196,7 @@ private lemma exists_solveMaxOneCover_eq_singleton {I : MaxKCoverInstance} (hk :
     · rfl
 
 private lemma coverSet_singleton_fin {I : MaxKCoverInstance} (i : Fin I.m) :
-    I.coverSet {i.1} = I.sets i := by
+    I.coverSet {i.val} = I.sets i := by
   ext j
   simp only [MaxKCoverInstance.mem_coverSet_iff, Finset.mem_singleton]
   exact ⟨fun ⟨r, hr, hj⟩ ↦ by cases Fin.ext hr; exact hj, fun hj ↦ ⟨i, rfl, hj⟩⟩
@@ -208,7 +210,7 @@ theorem isFeasible_solveMaxOneCover (I : MaxKCoverInstance) :
   · rw [solveMaxOneCover_of_m_eq_zero hm]; exact I.isFeasible_empty
   rcases exists_solveMaxOneCover_eq_singleton hk hm with ⟨iStar, _, _, heq⟩
   rw [heq, MaxKCoverInstance.isFeasible_iff]
-  exact ⟨fun r hr ↦ by rw [Finset.mem_singleton.mp hr]; exact iStar.2,
+  exact ⟨fun r hr ↦ by rw [Finset.mem_singleton.mp hr]; exact iStar.isLt,
     by simp [Nat.succ_le_of_lt (Nat.pos_of_ne_zero hk)]⟩
 
 /-- When `I.k ≤ 1`, `solveMaxOneCover I` attains exact optimal coverage `I.opt`. -/
@@ -267,8 +269,8 @@ private lemma setCardBits_eq_card (I : MaxKCoverInstance) {i : ℕ} (hi : i < I.
     have hbit := hj.2
     rw [I.getD_incidenceBits hi hj.1, decide_eq_true_eq] at hbit
     exact hbit
-  · refine ⟨x.1, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨List.mem_range.mpr x.2, ?_⟩), rfl⟩
-    rw [I.getD_incidenceBits hi x.2, decide_eq_true_eq]
+  · refine ⟨x.val, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨List.mem_range.mpr x.isLt, ?_⟩), rfl⟩
+    rw [I.getD_incidenceBits hi x.isLt, decide_eq_true_eq]
     exact hx
 
 /-- `PaperLib.Computability.Complexity.MaxKCover.solveMaxOneCover` is computable in deterministic
@@ -343,7 +345,7 @@ theorem computableInPolyTime_solveMaxOneCover :
           subst hieq
           intro i' hi'
           rw [setCardBits_eq_card I hi', setCardBits_eq_card I hi, Fin.eta]
-          by_cases hlt : i' < iStar.1
+          by_cases hlt : i' < iStar.val
           · simp only [hlt, decide_true, ↓reduceIte, decide_eq_true_eq]
             have hle := hmax ⟨i', hi'⟩
             have hne : (I.sets ⟨i', hi'⟩).card ≠ (I.sets iStar).card := fun hcardeq ↦
@@ -353,24 +355,24 @@ theorem computableInPolyTime_solveMaxOneCover :
             exact hmax ⟨i', hi'⟩
         · intro hall
           by_contra hne
-          have hspec := hall iStar.1 iStar.2
-          rw [setCardBits_eq_card I iStar.2, Fin.eta, setCardBits_eq_card I hi] at hspec
+          have hspec := hall iStar.val iStar.isLt
+          rw [setCardBits_eq_card I iStar.isLt, Fin.eta, setCardBits_eq_card I hi] at hspec
           have hle1 := hmax ⟨i, hi⟩
           have hle2 : (I.sets iStar).card ≤ (I.sets ⟨i, hi⟩).card := by
-            by_cases hlt : iStar.1 < i
+            by_cases hlt : iStar.val < i
             · simp only [hlt, decide_true, ↓reduceIte, decide_eq_true_eq] at hspec; omega
             · simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte,
                 decide_eq_true_eq] at hspec
               exact hspec
-          have hiStar_le : iStar.1 ≤ i := hmin ⟨i, hi⟩ (le_antisymm hle1 hle2)
-          have hlt : iStar.1 < i := lt_of_le_of_ne hiStar_le (Ne.symm hne)
+          have hiStar_le : iStar.val ≤ i := hmin ⟨i, hi⟩ (le_antisymm hle1 hle2)
+          have hlt : iStar.val < i := lt_of_le_of_ne hiStar_le (Ne.symm hne)
           simp only [hlt, decide_true, ↓reduceIte, decide_eq_true_eq] at hspec
           omega
       · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp [maskFn]; omega),
           Option.getD_none]
         simp only [Bool.false_eq_true, iff_false]
         rintro rfl
-        exact hi iStar.2
+        exact hi iStar.isLt
 
 /-- Exact polynomial-time solvability for `k ≤ 1`: there exists a deterministic polynomial-time
 algorithm computing an exact feasible optimal solution on every instance with `I.k ≤ 1`. -/

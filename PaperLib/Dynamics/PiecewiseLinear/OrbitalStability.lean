@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.PiecewiseLinear.LimitCycleStability
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 
@@ -26,6 +27,12 @@ focus-focus regime `-2 < tL < 0 < tR < 2`:
    orbital asymptotic attraction on the bifurcating side (`tL + tR < 0, 0 < z₀`), and orbital
    instability with unbounded outer escape on the subcritical bifurcating side (`0 < tL + tR`,
    `z₀ < 0`).
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,8 +382,8 @@ theorem expAttracting_planarTwoZoneEq_of_neg {tL : ℝ} (htL₁ : -2 < tL) (htL�
         _ = (1 + |tL| / 2) / (1 - |tL| / 2) * Real.exp (tL * t) *
               ‖w - WithLp.toLp 2 ![z₀, tL * z₀]‖ ^ 2 := by ring
     refine h2.trans_eq ?_
-    rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg h2_sub.le h2_add.le), ← Real.exp_nat_mul]
-    congr 2; push_cast; ring
+    rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg h2_sub.le h2_add.le), ← Real.exp_natCast_mul,
+      show ((2 : ℕ) : ℝ) * (tL / 2 * t) = tL * t by push_cast; ring]
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq_le
 
 /-- **Equilibrium stability for `z₀ < 0`**: when `-2 < tL < 0` and `z₀ < 0`,

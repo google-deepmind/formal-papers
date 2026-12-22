@@ -23,13 +23,13 @@ theorem for `G(Fin n, p)` with fixed `p ∈ (0, 1)`.
 
 ## Main declarations
 
-- Marginal binomial laws & codegree moments (`\label{prop:gnp-codegree-law}`):
+- Marginal binomial laws & codegree moments:
   `SimpleGraph.hasLaw_neighborSet_ncard_binomialRandom`,
   `SimpleGraph.hasLaw_edgeSet_ncard_binomialRandom`,
   `SimpleGraph.hasLaw_commonNeighbors_ncard_binomialRandom`,
   `SimpleGraph.integral_commonNeighbors_ncard_binomialRandom`,
   `SimpleGraph.variance_commonNeighbors_ncard_binomialRandom`.
-- Hoeffding concentration & `Fin n` fluctuations (`\label{thm:gnp-degree-codegree-concentration}`):
+- Hoeffding concentration & `Fin n` fluctuations:
   `SimpleGraph.binomialRandom_real_abs_neighborSet_ncard_sub_ge_le`,
   `SimpleGraph.binomialRandom_real_exists_abs_neighborSet_ncard_sub_ge_le`,
   `SimpleGraph.binomialRandom_real_abs_commonNeighbors_ncard_sub_ge_le`,
@@ -38,7 +38,7 @@ theorem for `G(Fin n, p)` with fixed `p ∈ (0, 1)`.
   `SimpleGraph.tendsto_binomialRandom_real_forall_abs_neighborSet_ncard_sub_le`,
   `SimpleGraph.tendsto_binomialRandom_real_forall_abs_commonNeighbors_sub_le`,
   `SimpleGraph.tendsto_binomialRandom_real_abs_two_mul_edgeSet_ncard_sub_le`.
-- Klee–Larman / Bollobás diameter two & sharpness (`\label{thm:gnp-diam-eq-two}`):
+- Klee–Larman / Bollobás diameter two & sharpness:
   `SimpleGraph.connected_and_diam_eq_two_of_commonNeighbors_nonempty`,
   `SimpleGraph.tendsto_binomialRandom_real_ne_top`,
   `SimpleGraph.tendsto_binomialRandom_real_forall_commonNeighbors_nonempty`,
@@ -46,6 +46,11 @@ theorem for `G(Fin n, p)` with fixed `p ∈ (0, 1)`.
   `SimpleGraph.binomialRandom_real_diam_eq_two_zero`,
   `SimpleGraph.binomialRandom_real_diam_eq_two_one`,
   `SimpleGraph.exists_nontrivial_binomialRandom_codegree_diam_witness`.
+
+## References
+
+* Andrea Ottolini, Stefan Steinerberger, *Concentration of Hitting Times in Erd\"os-R\'enyi
+  graphs*, arXiv:2304.04289 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,9 +137,10 @@ private lemma wedge_edge_ncard {V : Type*} [DecidableEq V] {u v : V} (huv : u �
 theorem hasLaw_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u v : V}
     (huv : u ≠ v) (p : unitInterval) :
     HasLaw (fun G : SimpleGraph V ↦ (G.commonNeighbors u v).ncard)
-      Bin(Fintype.card V - 2, ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ p.2.1 p.2.2⟩) G(V, p) := by
+      Bin(Fintype.card V - 2, ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ (nonneg p) (le_one p)⟩)
+      G(V, p) := by
   classical
-  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ p.2.1 p.2.2⟩
+  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ (nonneg p) (le_one p)⟩
   let R : Finset V := (Finset.univ.erase u).erase v
   have hR_card : R.card = Fintype.card V - 2 := by
     rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩),
@@ -143,7 +149,7 @@ theorem hasLaw_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u v
     simp only [R, Finset.mem_erase, Finset.mem_univ]
     tauto
   let f : R → SimpleGraph V → ℕ := fun w G ↦
-    if G.Adj u w.1 ∧ G.Adj v w.1 then 1 else 0
+    if G.Adj u w.val ∧ G.Adj v w.val then 1 else 0
   have hncard : ∀ G : SimpleGraph V, (G.commonNeighbors u v).ncard = ∑ w : R, f w G := fun G ↦ by
     have hfin : (G.commonNeighbors u v).Finite := Set.toFinite _
     rw [Set.ncard_eq_toFinset_card _ hfin]
@@ -161,11 +167,11 @@ theorem hasLaw_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u v
     | empty => simp
     | insert a T haT ih =>
       rw [Finset.set_biInter_insert, Finset.prod_insert haT]
-      let B_a : Set (Sym2 V) := {s(u, a.1), s(v, a.1)}
-      let B_T : Set (Sym2 V) := ⋃ b ∈ T, ({s(u, b.1), s(v, b.1)} : Set (Sym2 V))
+      let B_a : Set (Sym2 V) := {s(u, a.val), s(v, a.val)}
+      let B_T : Set (Sym2 V) := ⋃ b ∈ T, ({s(u, b.val), s(v, b.val)} : Set (Sym2 V))
       have hdisj : Disjoint B_a B_T := Set.disjoint_iUnion₂_right.mpr fun b hbT ↦ by
-        have hab : a.1 ≠ b.1 := fun h ↦ haT ((Subtype.ext h) ▸ hbT)
-        have ha_ne := hR_mem.mp a.2; have hb_ne := hR_mem.mp b.2
+        have hab : a.val ≠ b.val := fun h ↦ haT ((Subtype.ext h) ▸ hbT)
+        have ha_ne := hR_mem.mp a.property; have hb_ne := hR_mem.mp b.property
         rw [Set.disjoint_left]
         rintro e (rfl | rfl) (heb | heb)
         · exact (Sym2.eq_iff.mp heb).elim (fun h ↦ hab h.2) fun h ↦ hb_ne.1 h.1.symm
@@ -174,7 +180,7 @@ theorem hasLaw_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u v
         · exact (Sym2.eq_iff.mp heb).elim (fun h ↦ hab h.2) fun h ↦ hb_ne.2 h.1.symm
       let E₁ : Set (Set (Sym2 V)) := fromEdgeSet ⁻¹' (f a ⁻¹' sets a)
       let E₂ : Set (Set (Sym2 V)) := fromEdgeSet ⁻¹' (⋂ b ∈ T, f b ⁻¹' sets b)
-      have hadj_iff : ∀ (w : R) (S₀ V₀ : Set (Sym2 V)), s(u, w.1) ∈ V₀ → s(v, w.1) ∈ V₀ →
+      have hadj_iff : ∀ (w : R) (S₀ V₀ : Set (Sym2 V)), s(u, w.val) ∈ V₀ → s(v, w.val) ∈ V₀ →
           f w (fromEdgeSet (S₀ ∩ V₀)) = f w (fromEdgeSet S₀) := fun w S₀ V₀ huV hvV ↦ by
         simp only [f, fromEdgeSet_adj, Set.mem_inter_iff, huV, hvV, and_true]
       have hE₁ : (fun S₀ : Set (Sym2 V) ↦ S₀ ∩ B_a) ⁻¹' E₁ = E₁ := by
@@ -197,24 +203,26 @@ theorem hasLaw_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u v
         ← hmap (⋂ b ∈ T, f b ⁻¹' sets b) (Set.toFinite _).measurableSet,
         ih (fun b hb ↦ hsets b (Finset.mem_insert_of_mem hb))]
   have hmarginal : ∀ w : R, HasLaw (f w) Ber((1 : ℕ), 0, q) G(V, p) := fun w ↦ by
-    have hw_ne := hR_mem.mp w.2
+    have hw_ne := hR_mem.mp w.property
     refine ⟨(measurable_of_fintype_simpleGraph _).aemeasurable,
       Measure.ext_of_measureReal_singleton fun k ↦ ?_⟩
     rw [map_measureReal_apply (measurable_of_fintype_simpleGraph _) (measurableSet_singleton k)]
-    have hprob1 : (G(V, p)).real {G : SimpleGraph V | G.Adj u w.1 ∧ G.Adj v w.1} = (q : ℝ) := by
-      have hw_u : u ∉ ({w.1} : Finset V) := by simp [hw_ne.1.symm]
-      have hw_v : v ∉ ({w.1} : Finset V) := by simp [hw_ne.2.symm]
-      have heq : {G : SimpleGraph V | G.Adj u w.1 ∧ G.Adj v w.1} =
-          {G : SimpleGraph V | wedgeGraph u v {w.1} ≤ G} := by
+    have hprob1 : (G(V, p)).real {G : SimpleGraph V | G.Adj u w.val ∧ G.Adj v w.val} =
+        (q : ℝ) := by
+      have hw_u : u ∉ ({w.val} : Finset V) := by simp [hw_ne.1.symm]
+      have hw_v : v ∉ ({w.val} : Finset V) := by simp [hw_ne.2.symm]
+      have heq : {G : SimpleGraph V | G.Adj u w.val ∧ G.Adj v w.val} =
+          {G : SimpleGraph V | wedgeGraph u v {w.val} ≤ G} := by
         ext G; simp [← edgeSet_subset_edgeSet, edgeSet_wedgeGraph hw_u hw_v, Set.insert_subset_iff]
       rw [heq, binomialRandom_real_le p (Set.toFinite _), wedge_edge_ncard huv hw_u hw_v]; simp [q]
     by_cases hk1 : k = 1
     · subst hk1
-      rw [show f w ⁻¹' ({1} : Set ℕ) = {G | G.Adj u w.1 ∧ G.Adj v w.1} by ext G; simp [f], hprob1,
+      rw [show f w ⁻¹' ({1} : Set ℕ) = {G | G.Adj u w.val ∧ G.Adj v w.val} by ext G; simp [f],
+        hprob1,
         bernoulliMeasure_real_apply_of_mem_of_notMem q (measurableSet_singleton 1) rfl (by simp)]
     · by_cases hk0 : k = 0
       · subst hk0
-        rw [show f w ⁻¹' ({0} : Set ℕ) = {G | G.Adj u w.1 ∧ G.Adj v w.1}ᶜ by ext G; simp [f],
+        rw [show f w ⁻¹' ({0} : Set ℕ) = {G | G.Adj u w.val ∧ G.Adj v w.val}ᶜ by ext G; simp [f],
           probReal_compl_eq_one_sub (Set.toFinite _).measurableSet, hprob1,
           bernoulliMeasure_real_apply_of_notMem_of_mem q (measurableSet_singleton 0) (by simp) rfl]
       · have hset : f w ⁻¹' ({k} : Set ℕ) = ∅ := by
@@ -231,7 +239,7 @@ theorem integral_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u
     (huv : u ≠ v) (p : unitInterval) :
     ∫ G, ((G.commonNeighbors u v).ncard : ℝ) ∂G(V, p) =
       ((Fintype.card V - 2 : ℕ) : ℝ) * (p : ℝ) ^ 2 := by
-  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ p.2.1 p.2.2⟩
+  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ (nonneg p) (le_one p)⟩
   have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, Fintype.card V - 2, q)
       Bin(Fintype.card V - 2, q) := ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   have hlaw := hcast.fun_comp (hasLaw_commonNeighbors_ncard_binomialRandom huv p)
@@ -243,7 +251,7 @@ theorem variance_commonNeighbors_ncard_binomialRandom {V : Type*} [Fintype V] {u
     (huv : u ≠ v) (p : unitInterval) :
     Var[fun G : SimpleGraph V ↦ ((G.commonNeighbors u v).ncard : ℝ); G(V, p)] =
       ((Fintype.card V - 2 : ℕ) : ℝ) * (p : ℝ) ^ 2 * (1 - (p : ℝ) ^ 2) := by
-  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ p.2.1 p.2.2⟩
+  let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ (nonneg p) (le_one p)⟩
   have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, Fintype.card V - 2, q)
       Bin(Fintype.card V - 2, q) := ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   have hlaw := hcast.fun_comp (hasLaw_commonNeighbors_ncard_binomialRandom huv p)
@@ -459,7 +467,7 @@ private lemma tendsto_pow_mul_exp_neg_eight_log_zero (k : ℕ) (hk : k ≤ 2) :
   have hn1r : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
   rw [show -8 * Real.log (n : ℝ) = -(8 * Real.log (n : ℝ)) by ring, Real.exp_neg,
     show (8 : ℝ) * Real.log (n : ℝ) = ((8 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num,
-    Real.exp_nat_mul, Real.exp_log hn_pos]
+    Real.exp_natCast_mul, Real.exp_log hn_pos]
   calc 2 * (n : ℝ) ^ k * ((n : ℝ) ^ 8)⁻¹
       ≤ 2 * (n : ℝ) ^ k * ((n : ℝ) ^ (k + 1))⁻¹ := mul_le_mul_of_nonneg_left
         (inv_anti₀ (pow_pos hn_pos _) (pow_le_pow_right₀ hn1r (by omega))) (by positivity)
@@ -519,7 +527,7 @@ theorem tendsto_binomialRandom_real_forall_abs_neighborSet_ncard_sub_le (p : uni
   have hshift : |(((n - 1 : ℕ) : ℝ) * (p : ℝ)) - (n : ℝ) * (p : ℝ)| ≤ 1 := by
     rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one,
       show ((n : ℝ) - 1) * (p : ℝ) - (n : ℝ) * (p : ℝ) = -(p : ℝ) by ring, abs_neg,
-      abs_of_nonneg p.2.1]; exact p.2.2
+      abs_of_nonneg (nonneg p)]; exact le_one p
   have hsub : ({G : SimpleGraph (Fin n) | ∀ v : Fin n,
         |((G.neighborSet v).ncard : ℝ) - (n : ℝ) * (p : ℝ)| ≤ 3 * s})ᶜ ⊆
       {G : SimpleGraph (Fin n) | ∃ v : Fin n,
@@ -550,7 +558,7 @@ theorem tendsto_binomialRandom_real_forall_abs_commonNeighbors_sub_le (p : unitI
   filter_upwards [eventually_ge_atTop (4 : ℕ)] with n hn4
   have hsqrt2 := two_le_sqrt_mul_log_of_four_le hn4
   set s : ℝ := Real.sqrt ((n : ℝ) * Real.log (n : ℝ))
-  have hp2_le1 : (p : ℝ) ^ 2 ≤ 1 := pow_le_one₀ p.2.1 p.2.2
+  have hp2_le1 : (p : ℝ) ^ 2 ≤ 1 := pow_le_one₀ (nonneg p) (le_one p)
   have hshift : |(((n - 2 : ℕ) : ℝ) * (p : ℝ) ^ 2) - (n : ℝ) * (p : ℝ) ^ 2| ≤ 2 := by
     rw [Nat.cast_sub (by omega : 2 ≤ n), Nat.cast_ofNat,
       show ((n : ℝ) - 2) * (p : ℝ) ^ 2 - (n : ℝ) * (p : ℝ) ^ 2 = -(2 * (p : ℝ) ^ 2) by ring,
@@ -597,8 +605,8 @@ theorem tendsto_binomialRandom_real_abs_two_mul_edgeSet_ncard_sub_le (p : unitIn
     rw [hreal, Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
   have hshift : |2 * (n.choose 2 : ℝ) * (p : ℝ) - (n : ℝ) ^ 2 * (p : ℝ)| ≤ (n : ℝ) := by
     rw [hchoose2, show (n : ℝ) * ((n : ℝ) - 1) * (p : ℝ) - (n : ℝ) ^ 2 * (p : ℝ) =
-        -((n : ℝ) * (p : ℝ)) by ring, abs_neg, abs_of_nonneg (mul_nonneg hn_pos.le p.2.1)]
-    exact mul_le_of_le_one_right hn_pos.le p.2.2
+        -((n : ℝ) * (p : ℝ)) by ring, abs_neg, abs_of_nonneg (mul_nonneg hn_pos.le (nonneg p))]
+    exact mul_le_of_le_one_right hn_pos.le (le_one p)
   have hsub : ({G : SimpleGraph (Fin n) |
         |2 * (G.edgeSet.ncard : ℝ) - (n : ℝ) ^ 2 * (p : ℝ)| ≤ 4 * (n : ℝ) * L})ᶜ ⊆
       {G : SimpleGraph (Fin n) | (3 / 2 : ℝ) * (n : ℝ) * L ≤
@@ -654,7 +662,7 @@ theorem tendsto_binomialRandom_real_ne_top {p : unitInterval} (hp1 : (p : ℝ) <
     Tendsto (fun n : ℕ ↦ (G(Fin n, p)).real {G : SimpleGraph (Fin n) | G ≠ ⊤}) atTop (nhds 1) := by
   refine tendsto_binomialRandom_real_of_compl_zero <|
     squeeze_zero' (Eventually.of_forall fun _ ↦ measureReal_nonneg) ?_
-      (tendsto_pow_atTop_nhds_zero_of_lt_one p.2.1 hp1)
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (nonneg p) hp1)
   filter_upwards [eventually_ge_atTop (3 : ℕ)] with n hn3
   have htop_ncard : (⊤ : SimpleGraph (Fin n)).edgeSet.ncard = n.choose 2 := by
     rw [edgeSet_top, ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, Sym2.card_diagSet_compl,
@@ -664,7 +672,7 @@ theorem tendsto_binomialRandom_real_ne_top {p : unitInterval} (hp1 : (p : ℝ) <
     exact Nat.mul_le_mul_left n (by omega)
   rw [show ({G : SimpleGraph (Fin n) | G ≠ ⊤})ᶜ = {(⊤ : SimpleGraph (Fin n))} by ext G; simp,
     binomialRandom_real_singleton, Fintype.card_fin, htop_ncard, Nat.sub_self, pow_zero, mul_one]
-  exact pow_le_pow_of_le_one p.2.1 p.2.2 hn_le_choose
+  exact pow_le_pow_of_le_one (nonneg p) (le_one p) hn_le_choose
 
 /-- **Asymptotic non-emptiness of all common neighborhoods**: for any `p : unitInterval` with
 `0 < (p : ℝ)`, `P(∀ u v : Fin n, u ≠ v → (G.commonNeighbors u v).Nonempty) → 1` as `n → ∞`. -/
@@ -692,15 +700,16 @@ theorem tendsto_binomialRandom_real_forall_commonNeighbors_nonempty {p : unitInt
   have hpair : ∀ uv : Fin n × Fin n,
       (G(Fin n, p)).real (P_empty uv) ≤ Real.exp (-((n - 2 : ℕ) : ℝ) * (p : ℝ) ^ 2) := fun uv ↦ by
     dsimp only [P_empty]; split_ifs with huv
-    · let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ p.2.1 p.2.2⟩
+    · let q : unitInterval := ⟨(p : ℝ) ^ 2, sq_nonneg _, pow_le_one₀ (nonneg p) (le_one p)⟩
       rw [(hasLaw_commonNeighbors_ncard_binomialRandom huv p).measureReal_eq
         (p := fun k : ℕ ↦ k = 0) (measurableSet_singleton 0)]
       change Bin(Fintype.card (Fin n) - 2, q).real {0} ≤ _
       rw [binomial_real_zero, Fintype.card_fin]
       calc (1 - (q : ℝ)) ^ (n - 2) ≤ Real.exp (-(q : ℝ)) ^ (n - 2) :=
-            pow_le_pow_left₀ (sub_nonneg.mpr q.2.2) (by linarith [Real.add_one_le_exp (-(q : ℝ))]) _
+            pow_le_pow_left₀ (sub_nonneg.mpr (le_one q))
+              (by linarith [Real.add_one_le_exp (-(q : ℝ))]) _
         _ = Real.exp (-((n - 2 : ℕ) : ℝ) * (p : ℝ) ^ 2) := by
-            rw [← Real.exp_nat_mul]; congr 1; dsimp [q]; ring
+            rw [← Real.exp_natCast_mul]; congr 1; dsimp [q]; ring
     · rw [measureReal_empty]; positivity
   calc (G(Fin n, p)).real _ ≤ ∑ uv : Fin n × Fin n, (G(Fin n, p)).real (P_empty uv) :=
         (measureReal_mono hsub (measure_ne_top _ _)).trans (measureReal_biUnion_finset_le _ _)

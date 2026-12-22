@@ -72,6 +72,11 @@ The main analytic ingredients are:
   `Sobolev.sobolevEmbeddingL_kelvinD1p0Equiv_ae`, `Sobolev.kelvinD1p0Equiv_fixed_of_weak_eq`:
   the $D^{1,2}_0(\mathbb{R}^n)$ isometric involution, Sobolev intertwining, and weak-solution
   Kelvin symmetry.
+
+## References
+
+* Antonio J. Fernández, María Medina, Angela Pistoia, *Blowing-up solutions to competitive
+  critical systems in dimension 3*, arXiv:2411.07951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,7 +588,10 @@ theorem memLp_kelvinTransform_sobolevConjugate {n : ℕ} (hn : 3 ≤ n)
     (hu : MemLp u (ENNReal.ofReal (TauCeti.sobolevConjugate n 2)) μ) :
     MemLp (InnerProductSpace.kelvinTransform u)
       (ENNReal.ofReal (TauCeti.sobolevConjugate n 2)) μ := by
-  rw [memLp_iff, eLpNorm_kelvinTransform_sobolevConjugate hn]
+  have hp_pos : 0 < ENNReal.ofReal (TauCeti.sobolevConjugate n 2) :=
+    ENNReal.ofReal_pos.mpr (sobolevConjugate_two_pos hn)
+  rw [memLp_iff_eLpNorm_of_pos hp_pos, eLpNorm_kelvinTransform_sobolevConjugate hn,
+    ← memLp_iff_eLpNorm_of_pos hp_pos]
   exact hu
 
 /-- Critical $L^{2^*}$ membership equivalence under the Kelvin transform on
@@ -594,7 +602,10 @@ theorem memLp_kelvinTransform_sobolevConjugate_iff {n : ℕ} (hn : 3 ≤ n)
     MemLp (InnerProductSpace.kelvinTransform u)
         (ENNReal.ofReal (TauCeti.sobolevConjugate n 2)) μ ↔
       MemLp u (ENNReal.ofReal (TauCeti.sobolevConjugate n 2)) μ := by
-  rw [memLp_iff, memLp_iff, eLpNorm_kelvinTransform_sobolevConjugate hn]
+  have hp_pos : 0 < ENNReal.ofReal (TauCeti.sobolevConjugate n 2) :=
+    ENNReal.ofReal_pos.mpr (sobolevConjugate_two_pos hn)
+  rw [memLp_iff_eLpNorm_of_pos hp_pos, memLp_iff_eLpNorm_of_pos hp_pos,
+    eLpNorm_kelvinTransform_sobolevConjugate hn]
 
 /-- Internal version of the $L^{2^*}$ Kelvin isometric involution for an arbitrary additive Haar
 measure $\mu$ on `EuclideanSpace ℝ (Fin n)`. -/
@@ -1004,9 +1015,11 @@ theorem norm_ofTestFunctionₗ_kelvinTestFunction [Nontrivial E] [MeasurableSpac
   rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
     TauCeti.D1p0.inner_ofTestFunctionₗ, TauCeti.D1p0.inner_ofTestFunctionₗ,
     TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
-      (psi.contDiff.of_le (by simp)) (psi.contDiff.of_le (by simp)) psi.hasCompactSupport,
+      (fun _ _ ↦ (psi.contDiff.of_le (by simp)).contDiffAt)
+      (psi.contDiff.of_le (by simp)) psi.hasCompactSupport,
     TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
-      (phi.contDiff.of_le (by simp)) (phi.contDiff.of_le (by simp)) phi.hasCompactSupport]
+      (fun _ _ ↦ (phi.contDiff.of_le (by simp)).contDiffAt)
+      (phi.contDiff.of_le (by simp)) phi.hasCompactSupport]
   congr 1
   rw [integral_comp_inversion_zero_one (μ := μ) (fun y ↦ (phi : E → ℝ) y * Δ (phi : E → ℝ) y)]
   refine integral_congr_ae ?_
@@ -1054,20 +1067,20 @@ private def puncturedTestSubmodule (E : Type*) [NormedAddCommGroup E] [InnerProd
 private def kelvinPuncturedEquiv (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] :
     puncturedTestSubmodule E ≃ₗ[ℝ] puncturedTestSubmodule E where
-  toFun phi := ⟨kelvinTestFunction phi.1 phi.2,
-    zero_notMem_tsupport_kelvinTestFunction phi.1 phi.2⟩
-  invFun phi := ⟨kelvinTestFunction phi.1 phi.2,
-    zero_notMem_tsupport_kelvinTestFunction phi.1 phi.2⟩
-  left_inv phi := Subtype.ext (kelvinTestFunction_involutive phi.1 phi.2)
-  right_inv phi := Subtype.ext (kelvinTestFunction_involutive phi.1 phi.2)
+  toFun phi := ⟨kelvinTestFunction phi.val phi.property,
+    zero_notMem_tsupport_kelvinTestFunction phi.val phi.property⟩
+  invFun phi := ⟨kelvinTestFunction phi.val phi.property,
+    zero_notMem_tsupport_kelvinTestFunction phi.val phi.property⟩
+  left_inv phi := Subtype.ext (kelvinTestFunction_involutive phi.val phi.property)
+  right_inv phi := Subtype.ext (kelvinTestFunction_involutive phi.val phi.property)
   map_add' phi psi := Subtype.ext <| TestFunction.ext fun x ↦ by
-    change InnerProductSpace.kelvinTransform ((phi.1 : E → ℝ) + (psi.1 : E → ℝ)) x =
-      InnerProductSpace.kelvinTransform (phi.1 : E → ℝ) x +
-        InnerProductSpace.kelvinTransform (psi.1 : E → ℝ) x
+    change InnerProductSpace.kelvinTransform ((phi.val : E → ℝ) + (psi.val : E → ℝ)) x =
+      InnerProductSpace.kelvinTransform (phi.val : E → ℝ) x +
+        InnerProductSpace.kelvinTransform (psi.val : E → ℝ) x
     rw [kelvinTransform_add, Pi.add_apply]
   map_smul' c phi := Subtype.ext <| TestFunction.ext fun x ↦ by
-    change InnerProductSpace.kelvinTransform (c • (phi.1 : E → ℝ)) x =
-      c * InnerProductSpace.kelvinTransform (phi.1 : E → ℝ) x
+    change InnerProductSpace.kelvinTransform (c • (phi.val : E → ℝ)) x =
+      c * InnerProductSpace.kelvinTransform (phi.val : E → ℝ) x
     rw [kelvinTransform_smul, Pi.smul_apply, smul_eq_mul]
 
 private def puncturedOfTestFunctionₗ (n : ℕ) :
@@ -1098,7 +1111,7 @@ private lemma norm_puncturedOfTestFunctionₗ_kelvinPuncturedEquiv (n : ℕ) (hn
     ‖puncturedOfTestFunctionₗ n (kelvinPuncturedEquiv (EuclideanSpace ℝ (Fin n)) phi)‖ =
       ‖puncturedOfTestFunctionₗ n phi‖ := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) := nontrivial_euclideanSpace_of_three_le hn
-  exact norm_ofTestFunctionₗ_kelvinTestFunction phi.1 phi.2
+  exact norm_ofTestFunctionₗ_kelvinTestFunction phi.val phi.property
 
 /-- **The homogeneous Sobolev Kelvin involution on $D^{1,2}_0(\mathbb{R}^n)$**: for $n \ge 3$,
 the unique linear isometric involution of $D^{1,2}_0(\mathbb{R}^n)$ extending

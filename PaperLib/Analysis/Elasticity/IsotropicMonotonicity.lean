@@ -30,6 +30,12 @@ Euclidean vector monotonicity of `f` on `PosOrthant n`.
   `Elasticity.isHilbertMonotone_symmTensorMap_iff`,
   `Elasticity.isStrictHilbertMonotone_isotropicTensorFun_iff`,
   `Elasticity.isStrictHilbertMonotone_symmTensorMap_iff`.
+
+## References
+
+* Ionel-Dumitrel Ghiba, Franz Gmeineder, Sebastian Holthausen, Robert J. Martin, Patrizio Neff,
+  *The Biot stress -- right stretch relation for the compressible Neo-Hooke-Ciarlet-Geymonat
+  model and Rivlin's cube problem*, arXiv:2408.03821 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,7 +52,7 @@ local instance instContinuousSMulSelfAdjointMono {n : ℕ} :
     ContinuousSMul ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) where
   continuous_smul := by
     rw [Topology.IsInducing.subtypeVal.continuous_iff]
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
 
 /-! ### Matrix, Frobenius, and Doubly-Stochastic Helpers -/
 
@@ -310,13 +316,13 @@ theorem isOpen_selfAdjoint_posDef (n : ℕ) :
     have huniv : {U : selfAdjoint (Matrix (Fin 0) (Fin 0) ℝ) | U.val.PosDef} = Set.univ := by
       ext U; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       rw [Matrix.posDef_iff_dotProduct_mulVec]
-      exact ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr U.2,
+      exact ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr U.property,
         fun x hx ↦ absurd (Subsingleton.elim x 0) hx⟩
     rw [huniv]; exact isOpen_univ
   · have hne : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
     rw [isOpen_iff_mem_nhds]
     intro U hU
-    have hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.2
+    have hUH : U.val.IsHermitian := Matrix.isHermitian_iff_isSelfAdjoint.mpr U.property
     let lamMin : ℝ := Finset.univ.inf' Finset.univ_nonempty hUH.eigenvalues
     have hlamMin_pos : 0 < lamMin := by
       rw [Finset.lt_inf'_iff]; intro i _; exact hU.eigenvalues_pos i
@@ -370,10 +376,10 @@ theorem isOpen_selfAdjoint_posDef (n : ℕ) :
       exact abs_le.mpr (abs_le_of_sq_le_sq' hcs_sq
         (mul_nonneg (norm_nonneg A) (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i))))
     refine Filter.mem_of_superset
-      ((continuous_subtype_val.continuousAt (x := U)).preimage_mem_nhds
+      ((continuous_subtypeVal.continuousAt (x := U)).preimage_mem_nhds
         (Metric.ball_mem_nhds U.val (half_pos hlamMin_pos))) fun V hV ↦ ?_
     rw [Set.mem_ofPred_eq, Matrix.posDef_iff_dotProduct_mulVec]
-    refine ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr V.2, fun x hx ↦ ?_⟩
+    refine ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr V.property, fun x hx ↦ ?_⟩
     have hx_dot : 0 < x ⬝ᵥ x := by
       obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
       exact Finset.sum_pos' (fun k _ ↦ mul_self_nonneg (x k))
@@ -396,7 +402,7 @@ theorem convex_selfAdjoint_posDef (n : ℕ) :
     Convex ℝ {U : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) | U.val.PosDef} := by
   intro U hU V hV a b ha hb hab
   rw [Set.mem_ofPred_eq, Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr (a • U + b • V).2, fun x hx ↦ ?_⟩
+  refine ⟨Matrix.isHermitian_iff_isSelfAdjoint.mpr (a • U + b • V).property, fun x hx ↦ ?_⟩
   have hU' := hU.dotProduct_mulVec_pos hx
   have hV' := hV.dotProduct_mulVec_pos hx
   simp only [star_trivial] at hU' hV' ⊢

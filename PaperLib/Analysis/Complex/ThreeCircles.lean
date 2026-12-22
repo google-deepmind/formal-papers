@@ -20,14 +20,17 @@ holomorphic functions attaining interior three-circles equality.
 ## Main declarations
 
 * `Complex.openAnnulusAt`, `Complex.closedAnnulusAt`, `Complex.mem_openAnnulusAt`,
-  `Complex.mem_closedAnnulusAt`, `Complex.closedAnnulusAt_zero`: open and closed concentric annuli
-  centered at `c ∈ ℂ` and their bridge at `c = 0` to `Complex.closedAnnulus`.
+  `Complex.mem_closedAnnulusAt`, `Complex.closedAnnulusAt_zero`,
+  `Complex.ne_of_mem_openAnnulusAt`, `Complex.openAnnulusAt_mono`: open and closed concentric
+  annuli centered at `c ∈ ℂ`, monotonicity, center-avoidance, and the bridge at `c = 0` to
+  `Complex.closedAnnulus`.
 * `Complex.circleMaxNorm`, `Complex.circleMaxNorm_zero_radius`, `Complex.circleMaxNorm_const`,
   `Complex.annulusExponent`, `Complex.annulusExponent_eq_sub_div_sub`,
   `Complex.annulusExponent_left`, `Complex.annulusExponent_right`,
   `Complex.annulusExponent_mem_Icc`, `Complex.annulusExponent_mem_Ioo`: circle maximum norm and
   logarithmic interpolation weight on concentric annuli.
-* `Complex.isOpen_openAnnulusAt`, `Complex.isCompact_closedAnnulusAt`,
+* `Complex.isOpen_openAnnulusAt`, `Complex.isBounded_openAnnulusAt`,
+  `Complex.isCompact_closedAnnulusAt`, `Complex.openAnnulusAt_nonempty`,
   `Complex.isConnected_openAnnulusAt`, `Complex.closure_openAnnulusAt`,
   `Complex.frontier_openAnnulusAt`: topological properties of concentric annuli.
 * `Complex.bddAbove_norm_image_sphere`, `Complex.circleMaxNorm_nonneg`,
@@ -46,6 +49,12 @@ holomorphic functions attaining interior three-circles equality.
 * `Complex.circleMaxNorm_inv`, `Complex.circleMaxNorm_inv_two_lt_one`,
   `Complex.circleMaxNorm_add_inv`, `Complex.circleMaxNorm_add_inv_sqrt_two_lt`: explicit
   non-monotonicity and strict three-circles inequality witnesses on `closedAnnulusAt 0 1 2`.
+
+## References
+
+* Kuan Cheng, Elena Grigorescu, Xin Li, Madhu Sudan, Minshen Zhu, *On k-Mer-Based and Maximum
+  Likelihood Estimation Algorithms for Trace Reconstruction*, arXiv:2308.14993 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,6 +124,18 @@ theorem sphere_subset_openAnnulusAt {c : ℂ} {r₁ r₂ r : ℝ} (hr : r ∈ Io
   intro z hz
   rw [mem_sphere, dist_eq_norm] at hz
   exact mem_openAnnulusAt.mpr ⟨hz.symm ▸ hr.1, hz.symm ▸ hr.2⟩
+
+/-- Every point of `openAnnulusAt c r₁ r₂` (`0 ≤ r₁`) is distinct from the center `c`. -/
+theorem ne_of_mem_openAnnulusAt {c z : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁)
+    (hz : z ∈ openAnnulusAt c r₁ r₂) : z ≠ c :=
+  sub_ne_zero.mp (norm_pos_iff.mp (hr₁.trans_lt (mem_openAnnulusAt.mp hz).1))
+
+/-- `openAnnulusAt` is antitone in the inner radius and monotone in the outer radius. -/
+theorem openAnnulusAt_mono {c : ℂ} {r₁ r₂ R₁ R₂ : ℝ} (hr : r₂ ≤ r₁) (hR : R₁ ≤ R₂) :
+    openAnnulusAt c r₁ R₁ ⊆ openAnnulusAt c r₂ R₂ := fun _ hz ↦
+  mem_openAnnulusAt.mpr
+    ⟨lt_of_le_of_lt hr (mem_openAnnulusAt.mp hz).1,
+      lt_of_lt_of_le (mem_openAnnulusAt.mp hz).2 hR⟩
 
 private lemma sub_ne_zero_of_mem_closedAnnulusAt {c z : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 < r₁)
     (hz : z ∈ closedAnnulusAt c r₁ r₂) : z - c ≠ 0 :=
@@ -218,22 +239,32 @@ private lemma image_addLeft_closedAnnulus (c : ℂ) (r₁ r₂ : ℝ) :
 theorem isOpen_openAnnulusAt (c : ℂ) (r₁ r₂ : ℝ) : IsOpen (openAnnulusAt c r₁ r₂) :=
   isOpen_ball.sdiff isClosed_closedBall
 
+/-- Every open concentric annulus in `ℂ` is bounded. -/
+theorem isBounded_openAnnulusAt (c : ℂ) (r₁ r₂ : ℝ) :
+    Bornology.IsBounded (openAnnulusAt c r₁ r₂) :=
+  isBounded_ball.subset sdiff_subset
+
 /-- Every closed concentric annulus in `ℂ` is compact. -/
 theorem isCompact_closedAnnulusAt (c : ℂ) (r₁ r₂ : ℝ) : IsCompact (closedAnnulusAt c r₁ r₂) :=
   (isCompact_closedBall c r₂).diff isOpen_ball
+
+/-- For `0 ≤ r₁ < r₂`, the open concentric annulus `openAnnulusAt c r₁ r₂` is nonempty. -/
+theorem openAnnulusAt_nonempty {c : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr : r₁ < r₂) :
+    (openAnnulusAt c r₁ r₂).Nonempty := by
+  refine ⟨c + (((r₁ + r₂) / 2 : ℝ) : ℂ), ?_⟩
+  have hm_nonneg : 0 ≤ (r₁ + r₂) / 2 := by linarith
+  rw [mem_openAnnulusAt, add_sub_cancel_left, norm_real, Real.norm_eq_abs,
+    abs_of_nonneg hm_nonneg]
+  exact ⟨by linarith, by linarith⟩
 
 /-- For `0 ≤ r₁ < r₂`, the open concentric annulus `openAnnulusAt c r₁ r₂` is nonempty and
 connected. -/
 theorem isConnected_openAnnulusAt {c : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr : r₁ < r₂) :
     IsConnected (openAnnulusAt c r₁ r₂) := by
-  refine ⟨⟨c + (((r₁ + r₂) / 2 : ℝ) : ℂ), ?_⟩, ?_⟩
-  · have hm_nonneg : 0 ≤ (r₁ + r₂) / 2 := by linarith
-    rw [mem_openAnnulusAt, add_sub_cancel_left, norm_real, Real.norm_eq_abs,
-      abs_of_nonneg hm_nonneg]
-    exact ⟨by linarith, by linarith⟩
-  · rw [← image_addLeft_openAnnulus]
-    exact (TauCeti.Complex.isPreconnected_ball_diff_closedBall hr₁ r₂).image _
-      (Homeomorph.addLeft c).continuous.continuousOn
+  refine ⟨openAnnulusAt_nonempty hr₁ hr, ?_⟩
+  rw [← image_addLeft_openAnnulus]
+  exact (TauCeti.Complex.isPreconnected_ball_diff_closedBall hr₁ r₂).image _
+    (Homeomorph.addLeft c).continuous.continuousOn
 
 /-- For `0 ≤ r₁ < r₂`, the closure of `openAnnulusAt c r₁ r₂` is `closedAnnulusAt c r₁ r₂`. -/
 theorem closure_openAnnulusAt {c : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr : r₁ < r₂) :

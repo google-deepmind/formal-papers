@@ -17,6 +17,8 @@ non-vacuity and hypothesis-sharpness witnesses are verified internally as `priva
 
 ## Main definitions
 
+- `PaperLib.Optimization.IsMcCormickBinaryProductOn`: two-sided McCormick linearization of a
+  continuous-binary product `v = x * z` with `x ∈ [xL, xU]` and `z ∈ {0, 1}`.
 - `PaperLib.Optimization.IsMcCormickBinaryProduct`: four-inequality McCormick linearization of a
   continuous-binary product `v = x * z` with `x ∈ [0, xU]` and `z ∈ {0, 1}`.
 - `PaperLib.Optimization.dyadicBitWeight`: dyadic bit weight `2 ^ (-p)` for `0`-based index `p`.
@@ -30,6 +32,14 @@ non-vacuity and hypothesis-sharpness witnesses are verified internally as `priva
 ## Main results
 
 - **Continuous-binary McCormick product system**:
+  `PaperLib.Optimization.isMcCormickBinaryProductOn_iff`,
+  `PaperLib.Optimization.isMcCormickBinaryProductOn_zero_iff`,
+  `PaperLib.Optimization.IsMcCormickBinaryProductOn.mono_bounds`,
+  `PaperLib.Optimization.isMcCormickBinaryProductOn_mul_self`,
+  `PaperLib.Optimization.IsMcCormickBinaryProductOn.eq_mul`,
+  `PaperLib.Optimization.IsMcCormickBinaryProductOn.mem_Icc_of_isBinary`,
+  `PaperLib.Optimization.isMcCormickBinaryProductOn_iff_of_isBinary`,
+  `PaperLib.Optimization.existsUnique_isMcCormickBinaryProductOn`,
   `PaperLib.Optimization.isMcCormickBinaryProduct_iff`,
   `PaperLib.Optimization.isMcCormickBinaryProduct_mul_self`,
   `PaperLib.Optimization.IsMcCormickBinaryProduct.mono_upper`,
@@ -83,6 +93,9 @@ non-vacuity and hypothesis-sharpness witnesses are verified internally as `priva
   Formulations*, SIAM Journal on Optimization 23(2) (2013), 721–744, doi:10.1137/110836183.
 - J. P. Vielma, *Mixed Integer Linear Programming Formulation Techniques*, SIAM Review 57(1)
   (2015), 3–57, doi:10.1137/130915303.
+* Yifu Chen, Christos T. Maravelias, Xiaomin Zhang, *Tightening Discretization-based MILP Models
+  for the Pooling Problem using Upper Bounds on Bilinear Terms*, arXiv:2207.03699 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,6 +107,125 @@ namespace PaperLib.Optimization
 /-! ### Continuous-binary McCormick product linearization, tightening, and aggregation -/
 
 section McCormickBinaryProduct
+
+/-- Two-sided McCormick linearization of a continuous-binary product `v = x * z` with continuous
+variable `x ∈ [xL, xU]` and binary variable `z ∈ {0, 1}`:
+`xL * z ≤ v`, `v ≤ xU * z`, `x - xU * (1 - z) ≤ v`, and `v ≤ x - xL * (1 - z)`. -/
+def IsMcCormickBinaryProductOn (xL xU x z v : ℝ) : Prop :=
+  xL * z ≤ v ∧ v ≤ xU * z ∧ x - xU * (1 - z) ≤ v ∧ v ≤ x - xL * (1 - z)
+
+lemma isMcCormickBinaryProductOn_def (xL xU x z v : ℝ) :
+    IsMcCormickBinaryProductOn xL xU x z v =
+      (xL * z ≤ v ∧ v ≤ xU * z ∧ x - xU * (1 - z) ≤ v ∧ v ≤ x - xL * (1 - z)) := by rfl
+
+@[grind =]
+lemma isMcCormickBinaryProductOn_iff {xL xU x z v : ℝ} :
+    IsMcCormickBinaryProductOn xL xU x z v ↔
+      xL * z ≤ v ∧ v ≤ xU * z ∧ x - xU * (1 - z) ≤ v ∧ v ≤ x - xL * (1 - z) := Iff.rfl
+
+/-- Lower-scaled binary bound `xL * z ≤ v` from `IsMcCormickBinaryProductOn xL xU x z v`. -/
+theorem IsMcCormickBinaryProductOn.mul_le {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) : xL * z ≤ v :=
+  h.1
+
+/-- Upper-scaled binary bound `v ≤ xU * z` from `IsMcCormickBinaryProductOn xL xU x z v`. -/
+theorem IsMcCormickBinaryProductOn.le_mul {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) : v ≤ xU * z :=
+  h.2.1
+
+/-- Lower McCormick envelope `x - xU * (1 - z) ≤ v` from `IsMcCormickBinaryProductOn`. -/
+theorem IsMcCormickBinaryProductOn.lower_bound {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) : x - xU * (1 - z) ≤ v :=
+  h.2.2.1
+
+/-- Upper McCormick envelope `v ≤ x - xL * (1 - z)` from `IsMcCormickBinaryProductOn`. -/
+theorem IsMcCormickBinaryProductOn.upper_bound {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) : v ≤ x - xL * (1 - z) :=
+  h.2.2.2
+
+/-- Relaxing `[xL, xU]` to `[xL', xU']` preserves `IsMcCormickBinaryProductOn` whenever
+`z ∈ [0, 1]`. -/
+theorem IsMcCormickBinaryProductOn.mono_bounds {xL xU xL' xU' x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) (hz0 : 0 ≤ z) (hz1 : z ≤ 1)
+    (hxL : xL' ≤ xL) (hxU : xU ≤ xU') :
+    IsMcCormickBinaryProductOn xL' xU' x z v := by
+  have h1z : 0 ≤ 1 - z := sub_nonneg.mpr hz1
+  refine ⟨(mul_le_mul_of_nonneg_right hxL hz0).trans h.mul_le,
+    h.le_mul.trans (mul_le_mul_of_nonneg_right hxU hz0), ?_, ?_⟩
+  · linarith [h.lower_bound, mul_le_mul_of_nonneg_right hxU h1z]
+  · linarith [h.upper_bound, mul_le_mul_of_nonneg_right hxL h1z]
+
+/-- On `xL ≤ x ≤ xU` and `0 ≤ z ≤ 1`, the true product `v = x * z` satisfies
+`IsMcCormickBinaryProductOn xL xU x z (x * z)`. -/
+theorem isMcCormickBinaryProductOn_mul_self {xL xU x z : ℝ}
+    (hxL : xL ≤ x) (hxU : x ≤ xU) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
+    IsMcCormickBinaryProductOn xL xU x z (x * z) := by
+  have h1z : 0 ≤ 1 - z := sub_nonneg.mpr hz1
+  refine ⟨mul_le_mul_of_nonneg_right hxL hz0, mul_le_mul_of_nonneg_right hxU hz0, ?_, ?_⟩
+  · have hprod : 0 ≤ (xU - x) * (1 - z) := mul_nonneg (sub_nonneg.mpr hxU) h1z
+    linarith
+  · have hprod : 0 ≤ (x - xL) * (1 - z) := mul_nonneg (sub_nonneg.mpr hxL) h1z
+    linarith
+
+/-- At `z = 0`, `IsMcCormickBinaryProductOn xL xU x z v` forces `v = 0`. -/
+theorem IsMcCormickBinaryProductOn.eq_zero_of_zero {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) (hz : z = 0) : v = 0 := by
+  have h1 := h.mul_le
+  have h2 := h.le_mul
+  rw [hz, mul_zero] at h1 h2
+  linarith
+
+/-- At `z = 1`, `IsMcCormickBinaryProductOn xL xU x z v` forces `v = x`. -/
+theorem IsMcCormickBinaryProductOn.eq_of_one {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) (hz : z = 1) : v = x := by
+  have h1 := h.lower_bound
+  have h2 := h.upper_bound
+  rw [hz, sub_self, mul_zero, sub_zero] at h1 h2
+  linarith
+
+/-- Unconditional binary soundness: if `IsMcCormickBinaryProductOn xL xU x z v` and `IsBinary z`,
+then `v = x * z`. -/
+theorem IsMcCormickBinaryProductOn.eq_mul {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) (hz : IsBinary z) : v = x * z := by
+  rcases (isBinary_iff z).mp hz with rfl | rfl
+  · simp [h.eq_zero_of_zero rfl]
+  · simp [h.eq_of_one rfl]
+
+/-- For binary `z ∈ {0, 1}`, `IsMcCormickBinaryProductOn xL xU x z v` enforces `x ∈ [xL, xU]`. -/
+theorem IsMcCormickBinaryProductOn.mem_Icc_of_isBinary {xL xU x z v : ℝ}
+    (h : IsMcCormickBinaryProductOn xL xU x z v) (hz : IsBinary z) : x ∈ Set.Icc xL xU := by
+  rw [isBinary_iff] at hz
+  rw [isMcCormickBinaryProductOn_iff] at h
+  rcases hz with rfl | rfl <;> exact ⟨by linarith, by linarith⟩
+
+/-- For binary `z ∈ {0, 1}`, `IsMcCormickBinaryProductOn xL xU x z (x * z)` holds iff
+`x ∈ [xL, xU]`. -/
+theorem isMcCormickBinaryProductOn_mul_iff {xL xU x z : ℝ} (hz : IsBinary z) :
+    IsMcCormickBinaryProductOn xL xU x z (x * z) ↔ x ∈ Set.Icc xL xU := by
+  refine ⟨fun h ↦ h.mem_Icc_of_isBinary hz, fun ⟨hxL, hxU⟩ ↦
+    isMcCormickBinaryProductOn_mul_self hxL hxU hz.nonneg hz.le_one⟩
+
+/-- Exact characterization on binary `z ∈ {0, 1}`: `IsMcCormickBinaryProductOn xL xU x z v` holds
+if and only if `v = x * z` and `x ∈ [xL, xU]`. -/
+theorem isMcCormickBinaryProductOn_iff_of_isBinary {xL xU x z v : ℝ} (hz : IsBinary z) :
+    IsMcCormickBinaryProductOn xL xU x z v ↔ v = x * z ∧ x ∈ Set.Icc xL xU := by
+  refine ⟨fun h ↦ ⟨h.eq_mul hz, h.mem_Icc_of_isBinary hz⟩, ?_⟩
+  rintro ⟨rfl, hx⟩
+  exact (isMcCormickBinaryProductOn_mul_iff hz).mpr hx
+
+/-- Uniqueness of `v` in `IsMcCormickBinaryProductOn` when `z` is binary. -/
+theorem IsMcCormickBinaryProductOn.eq_of_isBinary {xL xU x z v₁ v₂ : ℝ}
+    (h₁ : IsMcCormickBinaryProductOn xL xU x z v₁)
+    (h₂ : IsMcCormickBinaryProductOn xL xU x z v₂)
+    (hz : IsBinary z) : v₁ = v₂ :=
+  (h₁.eq_mul hz).trans (h₂.eq_mul hz).symm
+
+/-- For binary `z ∈ {0, 1}` and `x ∈ [xL, xU]`, there exists a unique `v` satisfying
+`IsMcCormickBinaryProductOn xL xU x z v`. -/
+theorem existsUnique_isMcCormickBinaryProductOn {xL xU x z : ℝ}
+    (hz : IsBinary z) (hx : x ∈ Set.Icc xL xU) :
+    ∃! v : ℝ, IsMcCormickBinaryProductOn xL xU x z v :=
+  ⟨x * z, (isMcCormickBinaryProductOn_mul_iff hz).mpr hx, fun _ hv ↦ hv.eq_mul hz⟩
 
 /-- Four-inequality McCormick linearization of a continuous-binary product `v = x * z` with
 continuous variable `x ∈ [0, xU]` and binary variable `z ∈ {0, 1}`:
@@ -109,6 +241,14 @@ lemma isMcCormickBinaryProduct_def (xU x z v : ℝ) :
 lemma isMcCormickBinaryProduct_iff {xU x z v : ℝ} :
     IsMcCormickBinaryProduct xU x z v ↔
       0 ≤ v ∧ v ≤ xU * z ∧ v ≤ x ∧ x + xU * z - xU ≤ v := Iff.rfl
+
+/-- Specialization of `IsMcCormickBinaryProductOn` to `[0, xU]` coincides with
+`IsMcCormickBinaryProduct`. -/
+theorem isMcCormickBinaryProductOn_zero_iff (xU x z v : ℝ) :
+    IsMcCormickBinaryProductOn 0 xU x z v ↔ IsMcCormickBinaryProduct xU x z v := by
+  rw [isMcCormickBinaryProductOn_iff, isMcCormickBinaryProduct_iff]
+  constructor <;> rintro ⟨h1, h2, h3, h4⟩ <;>
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
 /-- Nonnegativity `0 ≤ v` from `IsMcCormickBinaryProduct xU x z v`. -/
 theorem IsMcCormickBinaryProduct.nonneg {xU x z v : ℝ}
@@ -134,45 +274,35 @@ theorem IsMcCormickBinaryProduct.lower_bound {xU x z v : ℝ}
 `z ∈ [0, 1]`. -/
 theorem IsMcCormickBinaryProduct.mono_upper {xU xU' x z v : ℝ}
     (h : IsMcCormickBinaryProduct xU x z v) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) (hxU : xU ≤ xU') :
-    IsMcCormickBinaryProduct xU' x z v := by
-  refine ⟨h.nonneg, h.le_mul.trans (mul_le_mul_of_nonneg_right hxU hz0), h.le_left, ?_⟩
-  have hsub : xU * (1 - z) ≤ xU' * (1 - z) :=
-    mul_le_mul_of_nonneg_right hxU (sub_nonneg.mpr hz1)
-  linarith [h.lower_bound]
+    IsMcCormickBinaryProduct xU' x z v :=
+  (isMcCormickBinaryProductOn_zero_iff xU' x z v).mp
+    (((isMcCormickBinaryProductOn_zero_iff xU x z v).mpr h).mono_bounds hz0 hz1 le_rfl hxU)
 
 /-- On the continuous box `0 ≤ x ≤ xU` and `0 ≤ z ≤ 1`, the true product `v = x * z` satisfies
 `IsMcCormickBinaryProduct xU x z (x * z)`. -/
 theorem isMcCormickBinaryProduct_mul_self {xU x z : ℝ}
     (hx0 : 0 ≤ x) (hxU : x ≤ xU) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
-    IsMcCormickBinaryProduct xU x z (x * z) := by
-  refine ⟨mul_nonneg hx0 hz0, mul_le_mul_of_nonneg_right hxU hz0,
-    mul_le_of_le_one_right hx0 hz1, ?_⟩
-  have hprod : 0 ≤ (xU - x) * (1 - z) := mul_nonneg (sub_nonneg.mpr hxU) (sub_nonneg.mpr hz1)
-  linarith
+    IsMcCormickBinaryProduct xU x z (x * z) :=
+  (isMcCormickBinaryProductOn_zero_iff xU x z (x * z)).mp
+    (isMcCormickBinaryProductOn_mul_self hx0 hxU hz0 hz1)
 
 /-- Unconditional zero evaluation: if `IsMcCormickBinaryProduct xU x z v` and `z = 0`, then
 `v = 0`. -/
 theorem IsMcCormickBinaryProduct.eq_zero_of_zero {xU x z v : ℝ}
-    (h : IsMcCormickBinaryProduct xU x z v) (hz : z = 0) : v = 0 := by
-  have hle : v ≤ xU * z := h.le_mul
-  rw [hz, mul_zero] at hle
-  linarith [h.nonneg]
+    (h : IsMcCormickBinaryProduct xU x z v) (hz : z = 0) : v = 0 :=
+  ((isMcCormickBinaryProductOn_zero_iff xU x z v).mpr h).eq_zero_of_zero hz
 
 /-- Unconditional unit evaluation: if `IsMcCormickBinaryProduct xU x z v` and `z = 1`, then
 `v = x`. -/
 theorem IsMcCormickBinaryProduct.eq_of_one {xU x z v : ℝ}
-    (h : IsMcCormickBinaryProduct xU x z v) (hz : z = 1) : v = x := by
-  have hlo : x + xU * z - xU ≤ v := h.lower_bound
-  rw [hz, mul_one] at hlo
-  linarith [h.le_left]
+    (h : IsMcCormickBinaryProduct xU x z v) (hz : z = 1) : v = x :=
+  ((isMcCormickBinaryProductOn_zero_iff xU x z v).mpr h).eq_of_one hz
 
 /-- Unconditional binary soundness: if `IsMcCormickBinaryProduct xU x z v` and `IsBinary z`, then
 `v = x * z`. -/
 theorem IsMcCormickBinaryProduct.eq_mul {xU x z v : ℝ}
-    (h : IsMcCormickBinaryProduct xU x z v) (hz : IsBinary z) : v = x * z := by
-  rcases isBinary_iff z |>.mp hz with hz0 | hz1
-  · rw [h.eq_zero_of_zero hz0, hz0, mul_zero]
-  · rw [h.eq_of_one hz1, hz1, mul_one]
+    (h : IsMcCormickBinaryProduct xU x z v) (hz : IsBinary z) : v = x * z :=
+  ((isMcCormickBinaryProductOn_zero_iff xU x z v).mpr h).eq_mul hz
 
 /-- Exactness of the continuous-binary McCormick system: for `0 ≤ x ≤ xU` and `IsBinary z`,
 `IsMcCormickBinaryProduct xU x z v` holds if and only if `v = x * z`. -/
@@ -355,10 +485,10 @@ theorem two_pow_mul_dyadicBitWeight_self (p : ℕ) : (2 : ℝ) ^ p * dyadicBitWe
 
 /-- Dyadic binary evaluation `∑ p : Fin n, 2 ^ (-p) * Z p` of an `n`-bit vector `Z : Fin n → ℝ`. -/
 noncomputable def dyadicBinaryEval {n : ℕ} (Z : Fin n → ℝ) : ℝ :=
-  ∑ p : Fin n, dyadicBitWeight p.1 * Z p
+  ∑ p : Fin n, dyadicBitWeight p.val * Z p
 
 lemma dyadicBinaryEval_def {n : ℕ} (Z : Fin n → ℝ) :
-    dyadicBinaryEval Z = ∑ p : Fin n, dyadicBitWeight p.1 * Z p := by rfl
+    dyadicBinaryEval Z = ∑ p : Fin n, dyadicBitWeight p.val * Z p := by rfl
 
 @[simp, grind =]
 theorem dyadicBinaryEval_zero (n : ℕ) : dyadicBinaryEval (0 : Fin n → ℝ) = 0 := by
@@ -386,18 +516,18 @@ theorem dyadicBinaryEval_cons {n : ℕ} (z₀ : ℝ) (Z : Fin n → ℝ) :
 /-- Nonnegativity of `dyadicBinaryEval Z` for componentwise nonnegative `Z`. -/
 theorem dyadicBinaryEval_nonneg {n : ℕ} {Z : Fin n → ℝ} (hZ0 : ∀ p : Fin n, 0 ≤ Z p) :
     0 ≤ dyadicBinaryEval Z :=
-  Finset.sum_nonneg fun p _ ↦ mul_nonneg (dyadicBitWeight_nonneg p.1) (hZ0 p)
+  Finset.sum_nonneg fun p _ ↦ mul_nonneg (dyadicBitWeight_nonneg p.val) (hZ0 p)
 
 /-- Active-bit lower bound: if `∀ q, 0 ≤ Z q` and `Z p = 1`, then
 `dyadicBitWeight p.1 ≤ dyadicBinaryEval Z`. -/
 theorem dyadicBitWeight_le_dyadicBinaryEval_of_eq_one {n : ℕ} {Z : Fin n → ℝ} {p : Fin n}
     (hZ0 : ∀ q : Fin n, 0 ≤ Z q) (hp : Z p = 1) :
-    dyadicBitWeight p.1 ≤ dyadicBinaryEval Z := by
+    dyadicBitWeight p.val ≤ dyadicBinaryEval Z := by
   rw [dyadicBinaryEval_def]
-  calc dyadicBitWeight p.1
-      = dyadicBitWeight p.1 * Z p := by rw [hp, mul_one]
-    _ ≤ ∑ q : Fin n, dyadicBitWeight q.1 * Z q :=
-        Finset.single_le_sum (fun q _ ↦ mul_nonneg (dyadicBitWeight_nonneg q.1) (hZ0 q))
+  calc dyadicBitWeight p.val
+      = dyadicBitWeight p.val * Z p := by rw [hp, mul_one]
+    _ ≤ ∑ q : Fin n, dyadicBitWeight q.val * Z q :=
+        Finset.single_le_sum (fun q _ ↦ mul_nonneg (dyadicBitWeight_nonneg q.val) (hZ0 q))
           (Finset.mem_univ p)
 
 /-- Top-bit forcing: if `0 < n`, `∀ q, 0 ≤ Z q`, `dyadicBinaryEval Z ≤ 1`, and the leading bit
@@ -408,22 +538,22 @@ theorem dyadicBinaryEval_eq_one_of_zero_eq_one {n : ℕ} {Z : Fin n → ℝ} (hn
     dyadicBinaryEval Z = 1 ∧ ∀ q : Fin n, q ≠ ⟨0, hn⟩ → Z q = 0 := by
   let p₀ : Fin n := ⟨0, hn⟩
   have hsplit : dyadicBinaryEval Z =
-      1 + ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.1 * Z q := by
+      1 + ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.val * Z q := by
     rw [dyadicBinaryEval_def, ← Finset.add_sum_erase _ _ (Finset.mem_univ p₀)]
-    have hp₀ : dyadicBitWeight p₀.1 * Z p₀ = 1 := by
+    have hp₀ : dyadicBitWeight p₀.val * Z p₀ = 1 := by
       change dyadicBitWeight 0 * Z ⟨0, hn⟩ = 1
       rw [dyadicBitWeight_zero, htop, one_mul]
     rw [hp₀]
-  have hrest_nonneg : 0 ≤ ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.1 * Z q :=
-    Finset.sum_nonneg fun q _ ↦ mul_nonneg (dyadicBitWeight_nonneg q.1) (hZ0 q)
+  have hrest_nonneg : 0 ≤ ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.val * Z q :=
+    Finset.sum_nonneg fun q _ ↦ mul_nonneg (dyadicBitWeight_nonneg q.val) (hZ0 q)
   have heval : dyadicBinaryEval Z = 1 := by linarith
-  have hrest_zero : ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.1 * Z q = 0 := by linarith
+  have hrest_zero : ∑ q ∈ Finset.univ.erase p₀, dyadicBitWeight q.val * Z q = 0 := by linarith
   refine ⟨heval, fun q hq ↦ ?_⟩
-  have hmul_zero : dyadicBitWeight q.1 * Z q = 0 :=
+  have hmul_zero : dyadicBitWeight q.val * Z q = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg fun r _ ↦
-      mul_nonneg (dyadicBitWeight_nonneg r.1) (hZ0 r)).mp hrest_zero q
+      mul_nonneg (dyadicBitWeight_nonneg r.val) (hZ0 r)).mp hrest_zero q
       (Finset.mem_erase.mpr ⟨hq, Finset.mem_univ q⟩)
-  exact (mul_eq_zero.mp hmul_zero).resolve_left (dyadicBitWeight_pos q.1).ne'
+  exact (mul_eq_zero.mp hmul_zero).resolve_left (dyadicBitWeight_pos q.val).ne'
 
 private lemma half_mul_two_zpow_one_sub (m : ℕ) :
     (1 / 2 : ℝ) * (2 : ℝ) ^ (1 - (m : ℤ)) = (2 : ℝ) ^ (1 - ((m + 1 : ℕ) : ℤ)) := by
@@ -698,7 +828,7 @@ theorem mem_dyadicGrid_iff_exists_dyadicBinaryEval {n : ℕ} {y : ℝ} (hn : 1 �
 `∑ p, dyadicBitWeight p.1 * v p = x * dyadicBinaryEval Z`. -/
 theorem dyadicBinaryEval_mul_eq_sum {n : ℕ} {xU x : ℝ} {Z v : Fin n → ℝ}
     (hZ : IsBinaryVec Z) (hmcc : ∀ p : Fin n, IsMcCormickBinaryProduct xU x (Z p) (v p)) :
-    ∑ p : Fin n, dyadicBitWeight p.1 * v p = x * dyadicBinaryEval Z := by
+    ∑ p : Fin n, dyadicBitWeight p.val * v p = x * dyadicBinaryEval Z := by
   rw [dyadicBinaryEval_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [(hmcc p).eq_mul (isBinaryVec_iff.mp hZ p)]
@@ -709,15 +839,15 @@ theorem dyadicBinaryEval_mul_eq_sum {n : ℕ} {xU x : ℝ} {Z v : Fin n → ℝ}
 theorem le_two_pow_mul_of_mul_le_of_eq_one {n : ℕ} {x υ : ℝ} {Z : Fin n → ℝ} {p : Fin n}
     (hx0 : 0 ≤ x) (hZ0 : ∀ q : Fin n, 0 ≤ Z q) (hprod : x * dyadicBinaryEval Z ≤ υ)
     (hp : Z p = 1) :
-    x ≤ (2 : ℝ) ^ p.1 * υ := by
-  have hbit : dyadicBitWeight p.1 ≤ dyadicBinaryEval Z :=
+    x ≤ (2 : ℝ) ^ p.val * υ := by
+  have hbit : dyadicBitWeight p.val ≤ dyadicBinaryEval Z :=
     dyadicBitWeight_le_dyadicBinaryEval_of_eq_one hZ0 hp
-  have hmul : x * dyadicBitWeight p.1 ≤ υ :=
+  have hmul : x * dyadicBitWeight p.val ≤ υ :=
     (mul_le_mul_of_nonneg_left hbit hx0).trans hprod
-  calc x = x * ((2 : ℝ) ^ p.1 * dyadicBitWeight p.1) := by
+  calc x = x * ((2 : ℝ) ^ p.val * dyadicBitWeight p.val) := by
           rw [two_pow_mul_dyadicBitWeight_self, mul_one]
-    _ = (2 : ℝ) ^ p.1 * (x * dyadicBitWeight p.1) := by ring
-    _ ≤ (2 : ℝ) ^ p.1 * υ := mul_le_mul_of_nonneg_left hmul (by positivity)
+    _ = (2 : ℝ) ^ p.val * (x * dyadicBitWeight p.val) := by ring
+    _ ≤ (2 : ℝ) ^ p.val * υ := mul_le_mul_of_nonneg_left hmul (by positivity)
 
 /-- `p`-dependent McCormick upper-bound tightening: if `0 ≤ x`, `IsBinaryVec Z`,
 `x * dyadicBinaryEval Z ≤ υ`, and `IsMcCormickBinaryProduct γ x (Z p) v`, then
@@ -725,7 +855,7 @@ theorem le_two_pow_mul_of_mul_le_of_eq_one {n : ℕ} {x υ : ℝ} {Z : Fin n →
 theorem mccormick_le_two_pow_mul {n : ℕ} {γ x υ v : ℝ} {Z : Fin n → ℝ} {p : Fin n}
     (hx0 : 0 ≤ x) (hZ : IsBinaryVec Z) (hprod : x * dyadicBinaryEval Z ≤ υ)
     (hmcc : IsMcCormickBinaryProduct γ x (Z p) v) :
-    v ≤ (2 : ℝ) ^ p.1 * υ * Z p :=
+    v ≤ (2 : ℝ) ^ p.val * υ * Z p :=
   hmcc.tightened_upper_of_imp (isBinaryVec_iff.mp hZ p) fun hp1 ↦
     le_two_pow_mul_of_mul_le_of_eq_one hx0 (fun q ↦ (isBinaryVec_iff.mp hZ q).nonneg) hprod hp1
 
@@ -896,14 +1026,14 @@ section DyadicSOS1Bridge
 /-- Indexed level map `Fin (2 ^ (n - 1) + 1) → ℝ` enumerating `dyadicGrid n` in strictly increasing
 order. -/
 noncomputable def dyadicGridLevel (n : ℕ) (k : Fin (2 ^ (n - 1) + 1)) : ℝ :=
-  (k.1 : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ))
+  (k.val : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ))
 
 lemma dyadicGridLevel_def (n : ℕ) (k : Fin (2 ^ (n - 1) + 1)) :
-    dyadicGridLevel n k = (k.1 : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ)) := by rfl
+    dyadicGridLevel n k = (k.val : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ)) := by rfl
 
 @[simp, grind =]
 lemma dyadicGridLevel_apply (n : ℕ) (k : Fin (2 ^ (n - 1) + 1)) :
-    dyadicGridLevel n k = (k.1 : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ)) := by rfl
+    dyadicGridLevel n k = (k.val : ℝ) * (2 : ℝ) ^ (1 - (n : ℤ)) := by rfl
 
 /-- `dyadicGridLevel n` is strictly increasing. -/
 theorem strictMono_dyadicGridLevel (n : ℕ) : StrictMono (dyadicGridLevel n) := by
@@ -917,7 +1047,7 @@ theorem image_dyadicGridLevel (n : ℕ) :
   rw [Finset.mem_image, mem_dyadicGrid_iff]
   constructor
   · rintro ⟨k, _, rfl⟩
-    exact ⟨k.1, Nat.lt_succ_iff.mp k.2, rfl⟩
+    exact ⟨k.val, Nat.lt_succ_iff.mp k.isLt, rfl⟩
   · rintro ⟨k, hk, rfl⟩
     exact ⟨⟨k, Nat.lt_succ_iff.mpr hk⟩, Finset.mem_univ _, rfl⟩
 

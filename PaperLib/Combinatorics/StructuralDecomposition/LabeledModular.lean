@@ -65,6 +65,11 @@ vertex-labeled simple graphs (`FinVertexLabeledGraph`) with:
   `SimpleGraph.FinVertexLabeledGraph.not_par_iso_prime_compose`,
   `SimpleGraph.FinVertexLabeledGraph.not_tens_iso_prime_compose`,
   `SimpleGraph.FinVertexLabeledGraph.unique_prime_compose_iso`
+
+## References
+
+* Matteo Acclavio, Ross Horne, Lutz Straßburger, *An Analytic Propositional Proof System on
+  Graphs*, arXiv:2012.01102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -418,8 +423,8 @@ theorem plugQuotientGraph_def (C : FinVertexLabeledGraph L) (R : Set (Fin C.card
 def plugAsComposeEquiv (C G : FinVertexLabeledGraph L) :
     ((k : Fin (C.card + 1)) × Fin (plugFiber C G k).card) ≃ (Fin C.card ⊕ Fin G.card) where
   toFun
-    | ⟨k, u⟩ => if h : (k : ℕ) < C.card then .inl ⟨k.1, h⟩
-        else .inr ⟨u.1, Nat.lt_of_lt_of_eq u.isLt (by
+    | ⟨k, u⟩ => if h : (k : ℕ) < C.card then .inl ⟨k.val, h⟩
+        else .inr ⟨u.val, Nat.lt_of_lt_of_eq u.isLt (by
           have hk : k = Fin.natAdd C.card (0 : Fin 1) := Fin.ext (by simp; have := k.isLt; omega)
           rw [hk, plugFiber_natAdd])⟩
   invFun
@@ -431,7 +436,7 @@ def plugAsComposeEquiv (C G : FinVertexLabeledGraph L) :
     | ⟨k, u⟩ => by
         dsimp only
         split_ifs with h
-        · have hk : Fin.castAdd 1 ⟨k.1, h⟩ = k := Fin.ext rfl
+        · have hk : Fin.castAdd 1 ⟨k.val, h⟩ = k := Fin.ext rfl
           refine Sigma.ext hk ?_
           apply (Fin.heq_ext_iff (congrArg (fun x ↦ (plugFiber C G x).card) hk)).mpr
           have h1 : (plugFiber C G k).card = 1 := by
@@ -812,21 +817,21 @@ theorem exists_firstStage_nary_decomp {G : FinVertexLabeledGraph L} (hcard : 2 �
     refine (composeIso Q H).trans (LabeledGraph.Iso.ofEquiv eSigma ?_ ?_)
     · intro x y
       rcases x with ⟨i, u⟩; rcases y with ⟨j, v⟩
-      have hsub_u : (eSigma ⟨i, u⟩) = ((induceIso G (part' i)) u).1 := rfl
-      have hsub_v : (eSigma ⟨j, v⟩) = ((induceIso G (part' j)) v).1 := rfl
+      have hsub_u : (eSigma ⟨i, u⟩) = ((induceIso G (part' i)) u).val := rfl
+      have hsub_v : (eSigma ⟨j, v⟩) = ((induceIso G (part' j)) v).val := rfl
       rcases eq_or_ne i j with rfl | hij
       · simp only [LabeledGraph.compose_graph, subst_adj_mk_same]
         rw [hsub_u, hsub_v]
         exact ((induceIso G (part' i)).map_adj_iff).symm
       · simp only [LabeledGraph.compose_graph, subst_adj_mk_of_ne hij]
-        have huMem : (eSigma ⟨i, u⟩) ∈ part' i := ((induceIso G (part' i)) u).2
-        have hvMem : (eSigma ⟨j, v⟩) ∈ part' j := ((induceIso G (part' j)) v).2
+        have huMem : (eSigma ⟨i, u⟩) ∈ part' i := ((induceIso G (part' i)) u).property
+        have hvMem : (eSigma ⟨j, v⟩) ∈ part' j := ((induceIso G (part' j)) v).property
         rw [hpart'.modularQuotient_adj_iff_forall hij]
         exact ⟨fun h _ ha _ hb ↦
           (hpart'.modularQuotient_adj_iff_forall hij).mp ⟨hij, _, huMem, _, hvMem, h⟩ _ ha _ hb,
           fun h ↦ h _ huMem _ hvMem⟩
     · intro ⟨i, u⟩
-      have hsub_u : (eSigma ⟨i, u⟩) = ((induceIso G (part' i)) u).1 := rfl
+      have hsub_u : (eSigma ⟨i, u⟩) = ((induceIso G (part' i)) u).val := rfl
       have hlab := (induceIso G (part' i)).map_label u
       simpa [LabeledGraph.compose_label_mk, hsub_u] using hlab
   have eQ : Q ≃g G.graph.modularQuotient part :=
@@ -1076,12 +1081,12 @@ theorem unique_prime_compose_iso {n₁ n₂ : ℕ} {G : FinVertexLabeledGraph L}
       (H k).toLabeledGraph.Iso
         (G.toLabeledGraph.induce (eFull '' Set.range (Sigma.mk k))) := by
     intro n P H eFull k
-    have hfst : ∀ v : ↥(eFull '' Set.range (Sigma.mk k)), (eFull.symm v.1).1 = k := by
+    have hfst : ∀ v : ↥(eFull '' Set.range (Sigma.mk k)), (eFull.symm v.val).1 = k := by
       rintro ⟨v, _, ⟨w, rfl⟩, rfl⟩
       rw [eFull.symm_apply_apply]
     let toF : ↥(eFull '' Set.range (Sigma.mk k)) → Fin (H k).card :=
-      fun v ↦ (hfst v) ▸ (eFull.symm v.1).2
-    have hspec : ∀ v : ↥(eFull '' Set.range (Sigma.mk k)), eFull ⟨k, toF v⟩ = v.1 := by
+      fun v ↦ (hfst v) ▸ (eFull.symm v.val).2
+    have hspec : ∀ v : ↥(eFull '' Set.range (Sigma.mk k)), eFull ⟨k, toF v⟩ = v.val := by
       rintro ⟨v, hmem⟩
       have hfst' : (eFull.symm v).1 = k := hfst ⟨v, hmem⟩
       have hmk : (⟨k, hfst' ▸ (eFull.symm v).2⟩ :
@@ -1099,10 +1104,10 @@ theorem unique_prime_compose_iso {n₁ n₂ : ℕ} {G : FinVertexLabeledGraph L}
           exact eq_of_heq (Sigma.mk.inj_iff.mp (eFull.injective h1)).2 }
       ?_ ?_).symm
     · intro u v
-      change (H k).graph.Adj (toF u) (toF v) ↔ G.graph.Adj u.1 v.1
+      change (H k).graph.Adj (toF u) (toF v) ↔ G.graph.Adj u.val v.val
       rw [← hspec u, ← hspec v, eFull.map_adj_iff, LabeledGraph.compose_graph, subst_adj_mk_same]
     · intro v
-      change (H k).label (toF v) = G.label v.1
+      change (H k).label (toF v) = G.label v.val
       have hml := eFull.map_label ⟨k, toF v⟩
       change G.label (eFull ⟨k, toF v⟩) = (H k).label (toF v) at hml
       rw [← hspec v]

@@ -59,6 +59,12 @@ no enumeration chosen on `ι`):
 - `lp.euclideanBlocksDualEquivTwo`, `lp.euclideanBlocksDualEquivOne`,
   `lp.exists_strongDual_lp_infty_vanish_single`, `lp.not_surjective_dualPairing_one_top`,
   `lp.not_surjective_dualPairing_one_top_nat_real`
+
+## References
+
+* Seungcheol Shin, Myungjoo Kang, *Decomposition of one-layer neural networks via the infinite
+  sum of reproducing kernel Banach spaces*, arXiv:2409.18132 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -500,7 +506,7 @@ theorem norm_quotientMapCLM_apply_le (x : lp E p) :
 theorem mem_ker_quotientMapCLM_iff (x : lp E p) :
     x ∈ (quotientMapCLM p D).ker ↔ ∀ i, x i ∈ D i := by
   rw [LinearMap.mem_ker, lp.ext_iff]
-  simp only [ContinuousLinearMap.coe_coe, quotientMapCLM_apply, lp.coeFn_zero, Pi.zero_apply,
+  simp only [ContinuousLinearMap.coe_coe, quotientMapCLM_apply, FunLike.coe_zero, Pi.zero_apply,
     funext_iff, Submodule.Quotient.mk_eq_zero]
 
 /-- **Approximate `p`-th power norm lifting for `lp.quotientMapCLM` (`1 ≤ p < ∞`).**
@@ -645,12 +651,12 @@ theorem sInf_norm_preimage_quotientMapCLM (y : lp (fun i ↦ E i ⧸ D i) p) :
     obtain ⟨x, hx, hlt⟩ := exists_quotientMapCLM_eq_and_norm_lt p D y (sub_pos.2 hr)
     exact ⟨‖x‖, ⟨x, hx, rfl⟩, by linarith⟩
 
-/-- Indexed fiber-norm infimum `⨅ x : {x // quotientMapCLM p D x = y}, ‖x.1‖ = ‖y‖` (`1 ≤ p ≤ ∞`).
+/-- Indexed fiber-norm infimum `⨅ x : {x // quotientMapCLM p D x = y}, ‖x.val‖ = ‖y‖` (`1 ≤ p ≤ ∞`).
 -/
 theorem ciInf_norm_subtype_quotientMapCLM (y : lp (fun i ↦ E i ⧸ D i) p) :
-    (⨅ x : {x : lp E p // quotientMapCLM p D x = y}, ‖x.1‖) = ‖y‖ := by
+    (⨅ x : {x : lp E p // quotientMapCLM p D x = y}, ‖x.val‖) = ‖y‖ := by
   have himg : (norm '' (quotientMapCLM p D ⁻¹' {y})) =
-      Set.range (fun x : {x : lp E p // quotientMapCLM p D x = y} ↦ ‖x.1‖) := by
+      Set.range (fun x : {x : lp E p // quotientMapCLM p D x = y} ↦ ‖x.val‖) := by
     ext r
     simp only [Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_range,
       Subtype.exists]
@@ -681,9 +687,9 @@ theorem sInf_norm_rpow_preimage_quotientMapCLM (hp : p ≠ ∞)
 /-- Indexed `p`-th power fiber-norm infimum for `lp.quotientMapCLM` (`1 ≤ p < ∞`). -/
 theorem ciInf_norm_rpow_subtype_quotientMapCLM (hp : p ≠ ∞)
     (y : lp (fun i ↦ E i ⧸ D i) p) :
-    (⨅ x : {x : lp E p // quotientMapCLM p D x = y}, ‖x.1‖ ^ p.toReal) = ‖y‖ ^ p.toReal := by
+    (⨅ x : {x : lp E p // quotientMapCLM p D x = y}, ‖x.val‖ ^ p.toReal) = ‖y‖ ^ p.toReal := by
   have himg : ((fun x : lp E p ↦ ‖x‖ ^ p.toReal) '' (quotientMapCLM p D ⁻¹' {y})) =
-      Set.range (fun x : {x : lp E p // quotientMapCLM p D x = y} ↦ ‖x.1‖ ^ p.toReal) := by
+      Set.range (fun x : {x : lp E p // quotientMapCLM p D x = y} ↦ ‖x.val‖ ^ p.toReal) := by
     ext r
     simp only [Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_range,
       Subtype.exists]

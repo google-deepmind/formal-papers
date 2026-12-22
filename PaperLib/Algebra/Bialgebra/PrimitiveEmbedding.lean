@@ -716,7 +716,8 @@ private lemma exists_dual_coords_of_linearIndependent {K H ι : Type*} [Field K]
     have hval := LinearMap.congr_fun hφ ⟨v j, Submodule.subset_span ⟨j, rfl⟩⟩
     simp only [LinearMap.comp_apply, Submodule.coe_subtype] at hval
     rw [hval, ← Module.Basis.span_apply hli j]
-    simp [b, Module.Basis.coord_apply, Finsupp.single_apply]
+    simp only [b, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   exact ⟨fun i ↦ (hex i).choose, fun i ↦ (hex i).choose_spec⟩
 
 private lemma eval_pureIteratedTensor_eq_ite {K H ι : Type*} [CommRing K] [AddCommGroup H]
@@ -753,7 +754,7 @@ private lemma eq_C_of_totalDegree_eq_zero {K ι : Type*} [CommSemiring K] {p : M
   · subst hd0; simp
   · have hnot : d ∉ p.support := fun h ↦ hd0 (hsupp d h)
     rw [MvPolynomial.mem_support_iff, not_not] at hnot
-    simp [hnot, MvPolynomial.coeff_C, Ne.symm hd0]
+    simp [hnot, MvPolynomial.coeff_C, hd0]
 
 /-- For a monomial $d$ of total degree strictly less than $r + 1$, the iterated reduced coproduct
 $\bar{\Delta}^{(r)}$ annihilates `Bialgebra.symmPrimMap v (monomial d c)`. -/
@@ -983,8 +984,8 @@ theorem not_injective_symmPrimMap_const_symmetricAlgebra_rat :
   have hX : (MvPolynomial.X (0 : Fin 2) : MvPolynomial (Fin 2) ℚ) - MvPolynomial.X 1 = 0 :=
     hinj (by simp)
   have hcoeff := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (Finsupp.single 0 1)) hX
-  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun h ↦
-    (by decide : (1 : Fin 2) ≠ 0) ((Finsupp.single_left_inj (by decide : (1 : ℕ) ≠ 0)).1 h)
+  have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := fun h ↦
+    (by decide : (0 : Fin 2) ≠ 1) ((Finsupp.single_left_inj (by decide : (1 : ℕ) ≠ 0)).1 h)
   simp [MvPolynomial.coeff_X, hne] at hcoeff
 
 /-- Sharpness witness (characteristic zero is necessary): over $\mathbb{F}_2 = \mathrm{ZMod}\,2$,
@@ -1041,7 +1042,7 @@ theorem exists_linearIndependent_isPrimitiveElem_not_injective_aeval_zmodTwo :
     hpoly
   have hX02 : (MvPolynomial.X (0 : Fin 2) : MvPolynomial (Fin 2) (ZMod 2)) ^ 2 =
       MvPolynomial.monomial (Finsupp.single (0 : Fin 2) 2) 1 := MvPolynomial.X_pow_eq_monomial
-  have hne : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single (1 : Fin 2) 1 := fun h ↦ by
+  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 2 := fun h ↦ by
     have hval := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at hval
   simp [hX02, MvPolynomial.coeff_monomial, MvPolynomial.coeff_X, hne] at hcoeff
 

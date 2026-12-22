@@ -65,6 +65,8 @@ real-interval specializations $[-K(\omega), K(\omega)]$, sub-$\sigma$-algebra re
   Springer-Verlag, Berlin, 1998. `doi:10.1007/978-3-642-02431-3`.
 * C. Castaing and M. Valadier, *Convex Analysis and Measurable Multifunctions*, Lecture Notes in
   Math. **580**, Springer-Verlag, Berlin–New York, 1977. `doi:10.1007/bfb0087685`.
+* Lóránt Nagy, Miklós Rásonyi, *On the utility problem in a market where price impact is
+  transient*, arXiv:2511.12093 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -14,37 +14,48 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 /-!
 # Sobolev Bridges, Smooth Radial Cutoffs, and Uniform $L^6$ Embedding
 
-This module develops weak-derivative bridges, smooth radial cutoffs, $H_0^1$ approximation
-characterizations, and the domain-uniform $L^6$ Sobolev embedding on bounded open subsets of
-$\mathbb{R}^3$:
+This module develops weak-derivative bridges, smooth radial cutoffs, $W^{1,q}_0$ approximation
+characterizations, Poincaré bounds, and the domain-uniform $L^6$ Sobolev embedding on bounded open
+subsets of $\mathbb{R}^3$:
 
-1. **Weak derivative and $H_0^1$ bridges**: equivalence between `HasMultiIndexWeakDeriv` /
+1. **Weak derivative and $W^{1,p}$ bridges**: equivalence between `HasMultiIndexWeakDeriv` /
    `HasWeakSpatialGradVec` / `HasZeroDirichletTraceOn` and `TauCeti.HasWeakLineDerivOn` /
-   `TauCeti.W1p` / `TauCeti.W1p0` on bounded open sets in $\mathbb{R}^3$.
-2. **Smooth radial cutoffs**: explicit radial $C_c^\infty$ cutoffs via `Real.smoothTransition`
-   composed with the squared Euclidean norm.
+   `TauCeti.HasWeakFDerivOn` / `TauCeti.W1p` / `TauCeti.W1p0` on open and bounded open sets in
+   $\mathbb{R}^3$.
+2. **Smooth radial cutoffs and trace stability**: explicit radial $C_c^\infty$ cutoffs via
+   `Real.smoothTransition`, exponent monotonicity, and stability under smooth cutoffs on bounded
+   open sets.
 3. **Uniform $L^6$ Sobolev embedding and Poincaré bound**: an absolute constant
    `uniformSobolevConst > 0`, independent of the bounded open set $D \subset \mathbb{R}^3$,
    such that every zero-trace pair `(w, Dw)` with `HasZeroDirichletTraceOn D 2 w Dw` satisfies
    `MemLp w (ENNReal.ofReal 6) (volume.restrict D)` and
-   `lpNorm w (ENNReal.ofReal 6) (volume.restrict D) ≤ uniformSobolevConst * lpNorm Dw 2 _`.
+   `lpNorm w (ENNReal.ofReal 6) (volume.restrict D) ≤ uniformSobolevConst * lpNorm Dw 2 _`,
+   together with the $12 R$ Poincaré inequality for `HasZeroDirichletTraceOn D q`.
 
 ## Main declarations
 
 * `TauCeti.PDE.hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn`
-* `TauCeti.PDE.hasWeakFDerivOn_of_hasMultiIndexWeakDeriv₁`
-* `TauCeti.PDE.exists_w1p_of_hasMultiIndexWeakDeriv`
-* `TauCeti.PDE.hasMultiIndexWeakDeriv_of_w1p`
+* `TauCeti.PDE.hasWeakFDerivOn_of_hasMultiIndexWeakDeriv₁`,
+  `TauCeti.PDE.hasWeakFDerivOn_iff_hasMultiIndexWeakDeriv`
+* `TauCeti.PDE.exists_w1p_of_hasMultiIndexWeakDeriv_lp`,
+  `TauCeti.PDE.exists_w1p_of_hasMultiIndexWeakDeriv`, `TauCeti.PDE.hasMultiIndexWeakDeriv_of_w1p`
 * `TauCeti.PDE.exists_radial_smooth_cutoff`
-* `TauCeti.PDE.exists_smoothCompact_approx_of_hasZeroDirichletTraceOn`
-* `TauCeti.PDE.hasZeroDirichletTraceOn_of_smoothCompact_approx`
-* `TauCeti.PDE.hasWeakSpatialGradVec_of_hasZeroDirichletTraceOn`
-* `TauCeti.PDE.exists_w1p0_of_hasZeroDirichletTraceOn`
-* `TauCeti.PDE.hasZeroDirichletTraceOn_of_w1p0`
+* `TauCeti.PDE.hasZeroDirichletTraceOn_approx_on_bounded`,
+  `TauCeti.PDE.exists_smoothCompact_approx_of_hasZeroDirichletTraceOn`
+* `TauCeti.PDE.hasZeroDirichletTraceOn_of_approx`,
+  `TauCeti.PDE.hasZeroDirichletTraceOn_of_smoothCompact_approx`
+* `TauCeti.PDE.exists_w1p0_of_hasZeroDirichletTraceOn_lp`,
+  `TauCeti.PDE.exists_w1p0_of_hasZeroDirichletTraceOn`,
+  `TauCeti.PDE.hasWeakSpatialGradVec_of_hasZeroDirichletTraceOn`
+* `TauCeti.PDE.hasZeroDirichletTraceOn_of_w1p0`,
+  `TauCeti.PDE.hasZeroDirichletTraceOn_iff_w1p0_of_subset_ball`
 * `TauCeti.PDE.uniformSobolevConst`, `TauCeti.PDE.uniformSobolevConst_pos`
-* `TauCeti.PDE.memLp_six_and_lpNorm_le_of_w1p0`
-* `TauCeti.PDE.memLp_six_and_lpNorm_le_of_hasZeroDirichletTraceOn`
-* `TauCeti.PDE.lpNorm_le_mul_lpNorm_grad_of_hasZeroDirichletTraceOn`
+* `TauCeti.PDE.memLp_six_and_lpNorm_le_of_w1p0`,
+  `TauCeti.PDE.memLp_six_and_lpNorm_le_of_hasZeroDirichletTraceOn`
+* `TauCeti.PDE.poincare_zero_trace_of_subset_ball`,
+  `TauCeti.PDE.lpNorm_le_mul_lpNorm_grad_of_hasZeroDirichletTraceOn`
+* `TauCeti.PDE.hasZeroDirichletTraceOn_mono_exponent_of_subset_ball`,
+  `TauCeti.PDE.hasZeroDirichletTraceOn_smul_smooth_of_subset_ball`
 -/
 
 public section
@@ -57,6 +68,153 @@ open Filter _root_.MeasureTheory Metric Set TopologicalSpace
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace NNReal Topology
 
 attribute [local instance] TauCeti.W1p0.instNormedAddCommGroup TauCeti.W1p0.instInnerProductSpace
+
+/-! ### Part 0: Private $L^p$ and Component Norm Helpers -/
+
+section LpHelpers
+
+private lemma fact_one_le_ofReal {q : ℝ} (hq : 1 ≤ q) : Fact (1 ≤ ENNReal.ofReal q) :=
+  ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hq⟩
+
+private lemma lpNorm_congr_ae {E : Type*} [NormedAddCommGroup E] {μ : Measure Euclid3}
+    {p : ℝ≥0∞} {f g : Euclid3 → E} (h : f =ᵐ[μ] g) :
+    lpNorm f p μ = lpNorm g p μ := by
+  rw [lpNorm, lpNorm, eLpNorm_congr_ae h]
+
+private lemma lpNorm_norm_eq {E : Type*} [NormedAddCommGroup E] {μ : Measure Euclid3}
+    {p : ℝ≥0∞} {f : Euclid3 → E} (hf : AEStronglyMeasurable f μ) :
+    lpNorm (fun x ↦ ‖f x‖) p μ = lpNorm f p μ := by
+  rw [lpNorm, lpNorm, eLpNorm_norm f hf]
+
+private lemma lpNorm_add_le_of_memLp {E : Type*} [NormedAddCommGroup E] {μ : Measure Euclid3}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {f g : Euclid3 → E} (hf : MemLp f p μ) (hg : MemLp g p μ) :
+    lpNorm (f + g) p μ ≤ lpNorm f p μ + lpNorm g p μ := by
+  rw [lpNorm, lpNorm, lpNorm, ← ENNReal.toReal_add hf.eLpNorm_ne_top hg.eLpNorm_ne_top]
+  exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hf.eLpNorm_ne_top, hg.eLpNorm_ne_top⟩)
+    (eLpNorm_add_le hp)
+
+private lemma lpNorm_const_smul_eq {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {μ : Measure Euclid3} {p : ℝ≥0∞} (c : 𝕜) (f : Euclid3 → E) :
+    lpNorm (fun x ↦ c • f x) p μ = ‖c‖ * lpNorm f p μ := by
+  rw [lpNorm, lpNorm, show (fun x ↦ c • f x) = c • f from rfl, eLpNorm_const_smul,
+    ENNReal.toReal_mul, ← ofReal_norm, ENNReal.toReal_ofReal (norm_nonneg c)]
+
+private lemma lpNorm_mono_of_ae_le {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {μ : Measure Euclid3} {p : ℝ≥0∞} {f : Euclid3 → E} {g : Euclid3 → F}
+    (hf : AEStronglyMeasurable f μ) (hg : MemLp g p μ) (h : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖) :
+    lpNorm f p μ ≤ lpNorm g p μ :=
+  ENNReal.toReal_mono hg.eLpNorm_ne_top (eLpNorm_mono_ae hf h)
+
+private lemma piLp_norm_le_sum {ι : Type*} [Fintype ι] {𝕜 : Type*} [RCLike 𝕜]
+    (v : EuclideanSpace 𝕜 ι) : ‖v‖ ≤ ∑ i : ι, ‖v i‖ := by
+  have hsq : ∀ s : Finset ι, ∑ i ∈ s, ‖v i‖ ^ 2 ≤ (∑ i ∈ s, ‖v i‖) ^ 2 := by
+    intro s
+    induction s using Finset.cons_induction with
+    | empty => simp
+    | cons a s ha ih =>
+      rw [Finset.sum_cons, Finset.sum_cons, add_sq]
+      have hcross : 0 ≤ 2 * ‖v a‖ * ∑ i ∈ s, ‖v i‖ :=
+        mul_nonneg (mul_nonneg (by norm_num) (norm_nonneg _))
+          (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+      linarith
+  rw [← sq_le_sq₀ (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _),
+    EuclideanSpace.norm_sq_eq]
+  exact hsq Finset.univ
+
+private lemma piLp_eq_sum_single {ι : Type*} [Fintype ι] [DecidableEq ι] {𝕜 : Type*} [RCLike 𝕜]
+    (v : EuclideanSpace 𝕜 ι) : v = ∑ i : ι, v i • EuclideanSpace.single i (1 : 𝕜) := by
+  ext j
+  rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single j]
+  · simp
+  · intro b _ hb; simp [hb.symm]
+  · intro h; exact absurd (Finset.mem_univ j) h
+
+private lemma aestronglyMeasurable_piLp {ι : Type*} [Finite ι] {𝕜 : Type*}
+    [RCLike 𝕜] {μ : Measure Euclid3} {f : Euclid3 → EuclideanSpace 𝕜 ι}
+    (h : ∀ i : ι, AEStronglyMeasurable (fun x ↦ f x i) μ) :
+    AEStronglyMeasurable f μ := by
+  classical
+  let _ := Fintype.ofFinite ι
+  have heq : f = ∑ i : ι, fun x ↦ f x i • EuclideanSpace.single i (1 : 𝕜) := by
+    ext x j
+    simpa [Finset.sum_apply] using congrArg (fun w : EuclideanSpace 𝕜 ι ↦ w j)
+      (piLp_eq_sum_single (f x))
+  rw [heq]
+  exact Finset.aestronglyMeasurable_sum Finset.univ fun i _ ↦ (h i).smul aestronglyMeasurable_const
+
+private lemma memLp_re_im_iff {μ : Measure Euclid3} {p : ℝ≥0∞} {f : Euclid3 → ℂ} :
+    MemLp f p μ ↔ MemLp (fun x ↦ (f x).re) p μ ∧ MemLp (fun x ↦ (f x).im) p μ := by
+  constructor
+  · intro hf; exact ⟨Complex.reCLM.comp_memLp' hf, Complex.imCLM.comp_memLp' hf⟩
+  · rintro ⟨hr, hi⟩
+    have heq : f = fun x ↦ ((f x).re : ℂ) + Complex.I • ((f x).im : ℂ) := by
+      ext x; rw [smul_eq_mul, mul_comm]; exact (Complex.re_add_im (f x)).symm
+    rw [heq]
+    exact (Complex.ofRealCLM.comp_memLp' hr).add
+      ((Complex.ofRealCLM.comp_memLp' hi).const_smul Complex.I)
+
+private lemma lpNorm_complex_le_re_add_im {μ : Measure Euclid3} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {f : Euclid3 → ℂ} (hf : MemLp f p μ) :
+    lpNorm f p μ ≤ lpNorm (fun x ↦ (f x).re) p μ + lpNorm (fun x ↦ (f x).im) p μ := by
+  have ⟨hr, hi⟩ := memLp_re_im_iff.mp hf
+  have hle : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖‖(f x).re‖ + ‖(f x).im‖‖ := Eventually.of_forall fun x ↦ by
+    rw [Real.norm_of_nonneg (by positivity)]
+    calc ‖f x‖ = ‖((f x).re : ℂ) + Complex.I * ((f x).im : ℂ)‖ := by
+          rw [mul_comm, Complex.re_add_im]
+      _ ≤ ‖((f x).re : ℂ)‖ + ‖Complex.I * ((f x).im : ℂ)‖ := norm_add_le _ _
+      _ = ‖(f x).re‖ + ‖(f x).im‖ := by simp
+  refine (lpNorm_mono_of_ae_le hf.aestronglyMeasurable (hr.norm.add hi.norm) hle).trans ?_
+  refine (lpNorm_add_le_of_memLp hp hr.norm hi.norm).trans_eq ?_
+  rw [lpNorm_norm_eq hr.aestronglyMeasurable, lpNorm_norm_eq hi.aestronglyMeasurable]
+
+private lemma memLp_piLp_apply {ι : Type*} [Fintype ι] {𝕜 : Type*} [RCLike 𝕜]
+    {μ : Measure Euclid3} {p : ℝ≥0∞} {f : Euclid3 → EuclideanSpace 𝕜 ι}
+    (hf : MemLp f p μ) (i : ι) :
+    MemLp (fun x ↦ f x i) p μ :=
+  hf.continuousLinearMap_comp
+    ((EuclideanSpace.proj i : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).restrictScalars ℝ)
+
+private lemma memLp_piLp_iff {ι : Type*} [Fintype ι] {𝕜 : Type*} [RCLike 𝕜]
+    {μ : Measure Euclid3} {p : ℝ≥0∞} {f : Euclid3 → EuclideanSpace 𝕜 ι} :
+    MemLp f p μ ↔ ∀ i : ι, MemLp (fun x ↦ f x i) p μ := by
+  classical
+  constructor
+  · exact memLp_piLp_apply
+  · intro h
+    have heq : f = fun x ↦ ∑ i : ι, f x i • EuclideanSpace.single i (1 : 𝕜) :=
+      funext fun x ↦ piLp_eq_sum_single (f x)
+    rw [heq]
+    exact memLp_finsetSum Finset.univ fun i _ ↦ (h i).continuousLinearMap_comp
+      ((ContinuousLinearMap.toSpanSingleton 𝕜
+        (EuclideanSpace.single i (1 : 𝕜))).restrictScalars ℝ)
+
+private lemma lpNorm_piLp_le_sum {ι : Type*} [Fintype ι] {𝕜 : Type*} [RCLike 𝕜]
+    {μ : Measure Euclid3} {p : ℝ≥0∞} (hp : 1 ≤ p) {f : Euclid3 → EuclideanSpace 𝕜 ι}
+    (hf : MemLp f p μ) :
+    lpNorm f p μ ≤ ∑ i : ι, lpNorm (fun x ↦ f x i) p μ := by
+  have hcomp := memLp_piLp_iff.mp hf
+  have hle : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖∑ i : ι, ‖f x i‖‖ := Eventually.of_forall fun x ↦ by
+    rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+    exact piLp_norm_le_sum (f x)
+  have hsum_mem : MemLp (fun x ↦ ∑ i : ι, ‖f x i‖) p μ :=
+    memLp_finsetSum Finset.univ fun i _ ↦ (hcomp i).norm
+  refine (lpNorm_mono_of_ae_le hf.aestronglyMeasurable hsum_mem hle).trans ?_
+  rw [lpNorm, show (fun x ↦ ∑ i : ι, ‖f x i‖) = ∑ i : ι, fun x ↦ ‖f x i‖ by ext; simp]
+  have hfin : ∑ i : ι, eLpNorm (fun x ↦ ‖f x i‖) p μ ≠ ⊤ :=
+    ENNReal.sum_ne_top.mpr fun i _ ↦ (hcomp i).norm.eLpNorm_ne_top
+  refine (ENNReal.toReal_mono hfin (eLpNorm_sum_le (μ := μ) hp)).trans_eq ?_
+  rw [ENNReal.toReal_sum fun i _ ↦ (hcomp i).norm.eLpNorm_ne_top]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [lpNorm, eLpNorm_norm _ (hcomp i).aestronglyMeasurable]
+
+private lemma lpNorm_piLp_apply_le {ι : Type*} [Fintype ι] {𝕜 : Type*} [RCLike 𝕜]
+    {μ : Measure Euclid3} {p : ℝ≥0∞} {f : Euclid3 → EuclideanSpace 𝕜 ι}
+    (hf : MemLp f p μ) (i : ι) :
+    lpNorm (fun x ↦ f x i) p μ ≤ lpNorm f p μ :=
+  lpNorm_mono_of_ae_le (memLp_piLp_apply hf i).aestronglyMeasurable hf
+    (Eventually.of_forall fun x ↦ PiLp.norm_apply_le (f x) i)
+
+end LpHelpers
 
 /-! ### Part 1: Smooth Radial Cutoffs and Weak Derivative Bridges -/
 
@@ -81,34 +239,28 @@ theorem hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn {D : Opens Euclid3} {
     HasMultiIndexWeakDeriv (D : Set Euclid3) (unitMultiIndex k) u w ↔
       TauCeti.HasWeakLineDerivOn volume D u w (EuclideanSpace.single k 1) := by
   rw [hasMultiIndexWeakDeriv_iff]
+  have hpair_eq (φ : Euclid3 → ℝ) (hφ_cd : ContDiff ℝ ∞ φ) (hφ_sub : tsupport φ ⊆ D) :
+      ((∫ x in (D : Set Euclid3), u x * multiIndexPartialDeriv (unitMultiIndex k) φ x) =
+        (-1 : ℝ) ^ multiIndexAbs (unitMultiIndex k) * ∫ x in (D : Set Euclid3), w x * φ x) ↔
+      (∫ x, lineDeriv ℝ φ x (EuclideanSpace.single k 1) • u x) =
+        -∫ x, φ x • w x := by
+    rw [multiIndexPartialDeriv_unitMultiIndex, multiIndexAbs_unitMultiIndex, pow_one,
+      setIntegral_mul_eq_integral_of_tsupport_subset
+        ((tsupport_partialDerivReal_subset k φ).trans hφ_sub),
+      setIntegral_mul_eq_integral_of_tsupport_subset hφ_sub]
+    have hc : (fun x ↦ partialDerivReal k φ x * u x) =
+        fun x ↦ lineDeriv ℝ φ x (EuclideanSpace.single k 1) • u x := by
+      ext x; rw [smul_eq_mul, lineDeriv_eq_partialDerivReal k hφ_cd x]
+    simp only [hc, smul_eq_mul, neg_one_mul]
   constructor
   · rintro ⟨hu, hw, hpair⟩
-    rw [TauCeti.hasWeakLineDerivOn_iff hu hw]
-    intro φ hφ_cd hφ_cs hφ_sub
-    have hφ : IsSmoothCompactSupportedOn (D : Set Euclid3) φ := ⟨hφ_cs, hφ_cd, hφ_sub⟩
-    have h1 := hpair φ hφ
-    rw [multiIndexPartialDeriv_unitMultiIndex, multiIndexAbs_unitMultiIndex, pow_one,
-      setIntegral_mul_eq_integral_of_tsupport_subset ((tsupport_partialDerivReal_subset k φ).trans
-        hφ_sub),
-      setIntegral_mul_eq_integral_of_tsupport_subset hφ_sub] at h1
-    have hcongr : (fun x ↦ lineDeriv ℝ φ x (EuclideanSpace.single k 1) • u x) =
-        fun x ↦ partialDerivReal k φ x * u x := by
-      ext x; rw [smul_eq_mul, lineDeriv_eq_partialDerivReal k hφ_cd x]
-    rw [hcongr]
-    simpa [smul_eq_mul, neg_one_mul] using h1
+    exact (TauCeti.hasWeakLineDerivOn_iff hu hw).mpr fun φ hφ_cd hφ_cs hφ_sub ↦
+      (hpair_eq φ hφ_cd hφ_sub).mp (hpair φ ⟨hφ_cs, hφ_cd, hφ_sub⟩)
   · intro h
-    refine ⟨h.locallyIntegrableOn, h.locallyIntegrableOn_deriv, fun φ hφ ↦ ?_⟩
-    have hpair := (TauCeti.hasWeakLineDerivOn_iff h.locallyIntegrableOn
+    refine ⟨h.locallyIntegrableOn, h.locallyIntegrableOn_deriv,
+      fun φ hφ ↦ (hpair_eq φ hφ.2.1 hφ.2.2).mpr ?_⟩
+    exact (TauCeti.hasWeakLineDerivOn_iff h.locallyIntegrableOn
       h.locallyIntegrableOn_deriv).mp h φ hφ.2.1 hφ.1 hφ.2.2
-    rw [multiIndexPartialDeriv_unitMultiIndex, multiIndexAbs_unitMultiIndex, pow_one,
-      setIntegral_mul_eq_integral_of_tsupport_subset ((tsupport_partialDerivReal_subset k φ).trans
-        hφ.2.2),
-      setIntegral_mul_eq_integral_of_tsupport_subset hφ.2.2]
-    have hcongr : (fun x ↦ partialDerivReal k φ x * u x) =
-        fun x ↦ lineDeriv ℝ φ x (EuclideanSpace.single k 1) • u x := by
-      ext x; rw [smul_eq_mul, lineDeriv_eq_partialDerivReal k hφ.2.1 x]
-    rw [hcongr]
-    simpa [smul_eq_mul, neg_one_mul] using hpair
 
 /-- If a real function $u$ on an open set $D \subseteq \mathbb{R}^3$ has coordinate weak partial
 derivatives $g_k$ for all $k \in \mathrm{Fin}\,3$, then `innerSL ℝ ∘ g` is its weak Fréchet
@@ -120,39 +272,45 @@ theorem hasWeakFDerivOn_of_hasMultiIndexWeakDeriv₁ {D : Opens Euclid3} {u : Eu
     TauCeti.HasWeakFDerivOn volume D u (fun x ↦ innerSL ℝ (g x)) := by
   rw [TauCeti.hasWeakFDerivOn_iff]
   intro v
-  have hv : v = ∑ k : Fin 3, v k • EuclideanSpace.single k (1 : ℝ) := by
-    ext i
-    simp [Finset.sum_apply, Pi.single_apply]
-  have hsum : TauCeti.HasWeakLineDerivOn volume D u
-      (fun x ↦ ∑ k : Fin 3, v k • g x k)
-      (∑ k : Fin 3, v k • EuclideanSpace.single k (1 : ℝ)) := by
-    have hterm : ∀ k : Fin 3, TauCeti.HasWeakLineDerivOn volume D u
-        (fun x ↦ v k • g x k) (v k • EuclideanSpace.single k (1 : ℝ)) := fun k ↦
-      ((hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn).mp (h k)).smul_direction (v k)
-    have hfun : (((fun x ↦ v 0 • g x 0) + fun x ↦ v 1 • g x 1) + fun x ↦ v 2 • g x 2) =
-        fun x ↦ ∑ k : Fin 3, v k • g x k := by
-      ext x; simp [Fin.sum_univ_three]
-    have hdir : v 0 • EuclideanSpace.single 0 (1 : ℝ) + v 1 • EuclideanSpace.single 1 (1 : ℝ) +
-        v 2 • EuclideanSpace.single 2 (1 : ℝ) =
-        ∑ k : Fin 3, v k • EuclideanSpace.single k (1 : ℝ) := by
-      rw [Fin.sum_univ_three]
-    rw [← hfun, ← hdir]
-    exact ((hterm 0).add_direction (hterm 1)).add_direction (hterm 2)
+  have hv : v = v 0 • EuclideanSpace.single 0 (1 : ℝ) + v 1 • EuclideanSpace.single 1 (1 : ℝ) +
+      v 2 • EuclideanSpace.single 2 (1 : ℝ) := by
+    ext i; fin_cases i <;> simp
+  have ht (k : Fin 3) : TauCeti.HasWeakLineDerivOn volume D u (fun x ↦ v k • g x k)
+      (v k • EuclideanSpace.single k (1 : ℝ)) :=
+    (hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn.mp (h k)).smul_direction (v k)
+  have hsum := ((ht 0).add_direction (ht 1)).add_direction (ht 2)
   rw [← hv] at hsum
-  have hinner : (fun x ↦ ∑ k : Fin 3, v k • g x k) = fun x ↦ innerSL ℝ (g x) v := by
+  have hinner : ((fun x ↦ v 0 • g x 0) + (fun x ↦ v 1 • g x 1) + fun x ↦ v 2 • g x 2) =
+      fun x ↦ innerSL ℝ (g x) v := by
     ext x
-    rw [innerSL_apply_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
+    rw [innerSL_apply_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
+      Fin.sum_univ_three]
     simp [smul_eq_mul]
   rwa [hinner] at hsum
 
-/-- Assemble a `TauCeti.W1p volume D 2` element from $L^2(D)$ membership and coordinate weak
-partial derivatives. -/
-theorem exists_w1p_of_hasMultiIndexWeakDeriv {D : Opens Euclid3} {u : Euclid3 → ℝ}
-    {g : Euclid3 → Euclid3} (hu : MemLp u 2 (volume.restrict (D : Set Euclid3)))
-    (hg : MemLp g 2 (volume.restrict (D : Set Euclid3)))
+/-- Equivalence between entrywise `HasMultiIndexWeakDeriv` and `TauCeti.HasWeakFDerivOn` on an
+open subset $U \subseteq \mathbb{R}^3$. -/
+theorem hasWeakFDerivOn_iff_hasMultiIndexWeakDeriv (U : Opens Euclid3)
+    {u : Euclid3 → ℝ} {g : Euclid3 → Euclid3} :
+    (∀ k : Fin 3, HasMultiIndexWeakDeriv (U : Set Euclid3) (unitMultiIndex k) u (fun x ↦ g x k)) ↔
+      TauCeti.HasWeakFDerivOn volume U u (fun x ↦ innerSL ℝ (g x)) := by
+  constructor
+  · exact hasWeakFDerivOn_of_hasMultiIndexWeakDeriv₁
+  · intro h k
+    rw [hasMultiIndexWeakDeriv_unit_iff_hasWeakLineDerivOn]
+    have hline := h.hasWeakLineDerivOn (EuclideanSpace.single k 1)
+    have heq : (fun x ↦ innerSL ℝ (g x) (EuclideanSpace.single k 1)) = fun x ↦ g x k := by
+      ext x; simp [innerSL_apply_apply, EuclideanSpace.inner_single_right]
+    rwa [heq] at hline
+
+/-- Construct an element of `TauCeti.W1p volume D p` for any $1 \le p$ from a real function and its
+entrywise weak gradient in $L^p(D)$. -/
+theorem exists_w1p_of_hasMultiIndexWeakDeriv_lp (D : Opens Euclid3) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {u : Euclid3 → ℝ} {g : Euclid3 → Euclid3} (hu : MemLp u p (volume.restrict (D : Set Euclid3)))
+    (hg : MemLp g p (volume.restrict (D : Set Euclid3)))
     (h : ∀ k : Fin 3,
       HasMultiIndexWeakDeriv (D : Set Euclid3) (unitMultiIndex k) u (fun x ↦ g x k)) :
-    ∃ U : TauCeti.W1p volume D 2,
+    ∃ U : TauCeti.W1p volume D p,
       TauCeti.W1p.value U =ᵐ[volume.restrict (D : Set Euclid3)] u ∧
       TauCeti.W1p.gradient U =ᵐ[volume.restrict (D : Set Euclid3)] g := by
   have hwf := hasWeakFDerivOn_of_hasMultiIndexWeakDeriv₁ h
@@ -163,6 +321,18 @@ theorem exists_w1p_of_hasMultiIndexWeakDeriv {D : Opens Euclid3} {u : Euclid3 �
   exact ⟨TauCeti.W1p.mk (hu.toLp u) (hg.toLp g) hwf',
     by rw [TauCeti.W1p.value_mk]; exact hu.coeFn_toLp,
     by rw [TauCeti.W1p.gradient_mk]; exact hg.coeFn_toLp⟩
+
+/-- Assemble a `TauCeti.W1p volume D 2` element from $L^2(D)$ membership and coordinate weak
+partial derivatives. -/
+theorem exists_w1p_of_hasMultiIndexWeakDeriv {D : Opens Euclid3} {u : Euclid3 → ℝ}
+    {g : Euclid3 → Euclid3} (hu : MemLp u 2 (volume.restrict (D : Set Euclid3)))
+    (hg : MemLp g 2 (volume.restrict (D : Set Euclid3)))
+    (h : ∀ k : Fin 3,
+      HasMultiIndexWeakDeriv (D : Set Euclid3) (unitMultiIndex k) u (fun x ↦ g x k)) :
+    ∃ U : TauCeti.W1p volume D 2,
+      TauCeti.W1p.value U =ᵐ[volume.restrict (D : Set Euclid3)] u ∧
+      TauCeti.W1p.gradient U =ᵐ[volume.restrict (D : Set Euclid3)] g :=
+  exists_w1p_of_hasMultiIndexWeakDeriv_lp D hu hg h
 
 /-- Extract coordinate weak partial derivatives from an element of `TauCeti.W1p volume D 2`. -/
 theorem hasMultiIndexWeakDeriv_of_w1p {D : Opens Euclid3} (U : TauCeti.W1p volume D 2) (k : Fin 3) :
@@ -220,6 +390,58 @@ theorem exists_radial_smooth_cutoff {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₁�
     fun x hx ↦ hzero_ge x (hr₃₂.le.trans hx),
     fun x y hxy ↦ by simp only [χ, hxy]⟩
 
+end WeakDerivBridge
+
+/-! ### Part 2: Zero Dirichlet Trace Approximation and `TauCeti.W1p0` Bridges -/
+
+section ZeroTraceBridge
+
+/-- On a bounded open set $D \subseteq B(0, R)$, `HasZeroDirichletTraceOn D q u Du` yields a
+sequence of test fields $\Phi_n \in C_c^\infty(D; \mathbb{C}^3)$ converging to $(u, Du)$ in
+$W^{1,q}(D)$. -/
+theorem hasZeroDirichletTraceOn_approx_on_bounded {D : Set Euclid3} {R q : ℝ}
+    (hD : IsOpen D) (hR : 0 < R) (hD_sub : D ⊆ ball 0 R)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (htrace : HasZeroDirichletTraceOn D q u Du) :
+    MemLp u (ENNReal.ofReal q) (volume.restrict D) ∧
+    MemLp Du (ENNReal.ofReal q) (volume.restrict D) ∧
+    ∃ Φseq : ℕ → Euclid3 → Vec3C,
+      (∀ n : ℕ, IsSmoothCompactVec3TestOn D (Φseq n)) ∧
+      Tendsto (fun n : ℕ ↦ sobolevW1qNormOn q D
+        (fun x ↦ u x - Φseq n x)
+        (fun x ↦ Du x - classicalGradVec3C (Φseq n) x)) atTop (𝓝 0) := by
+  have hR1 : 0 < R + 1 := by linarith
+  have htrunc : truncatedDomain D (R + 1) = D := by
+    rw [truncatedDomain_def, inter_eq_left]
+    exact hD_sub.trans (ball_subset_ball (by linarith))
+  obtain ⟨hu_m, hDu_m, happrox⟩ := htrace (R + 1) hR1
+  rw [htrunc] at hu_m hDu_m
+  obtain ⟨ψ, hψ_cd, hψ_cs, hψ_sub, _, hψ_one, _, _⟩ :=
+    exists_radial_smooth_cutoff hR (by linarith : R < R + 1)
+  obtain ⟨Φseq, hΦ, htend⟩ := happrox ψ ⟨hψ_cs, hψ_cd, hψ_sub⟩
+  rw [htrunc] at hΦ htend
+  refine ⟨hu_m, hDu_m, Φseq, hΦ, htend.congr fun n ↦ ?_⟩
+  have hψ_eq : ∀ x ∈ D, ψ x = 1 := fun x hx ↦ hψ_one x (mem_ball_zero_iff.mp (hD_sub hx)).le
+  have hdψ_eq : ∀ x ∈ D, ∀ k : Fin 3, partialDerivReal k ψ x = 0 := by
+    intro x hx k
+    have hev : ψ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
+      filter_upwards [isOpen_ball.mem_nhds (hD_sub hx)] with y hy
+      exact hψ_one y (mem_ball_zero_iff.mp hy).le
+    rw [partialDerivReal_apply, hev.fderiv_eq, fderiv_const_apply]
+    rfl
+  have h1 : (fun x ↦ (ψ x : ℂ) • u x - Φseq n x) =ᵐ[volume.restrict D]
+      fun x ↦ u x - Φseq n x :=
+    (ae_restrict_iff' hD.measurableSet).mpr (Eventually.of_forall fun x hx ↦ by simp [hψ_eq x hx])
+  have h2 : (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
+        u x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Du x p -
+          classicalGradVec3C (Φseq n) x p)) =ᵐ[volume.restrict D]
+      fun x ↦ Du x - classicalGradVec3C (Φseq n) x :=
+    (ae_restrict_iff' hD.measurableSet).mpr (Eventually.of_forall fun x hx ↦ by
+      ext ⟨j, k⟩
+      simp only [PiLp.sub_apply, hψ_eq x hx, hdψ_eq x hx k]
+      simp)
+  rw [sobolevW1qNormOn_def, sobolevW1qNormOn_def, lpNorm_congr_ae h1, lpNorm_congr_ae h2]
+
 /-- On a bounded open set $D \subseteq B(0, R)$, `HasZeroDirichletTraceOn D 2 v Dv` yields a global
 sequence $\Phi_n \in C_c^\infty(D; \mathbb{C}^3)$ converging to $(v, Dv)$ in $H^1(D)$. -/
 theorem exists_smoothCompact_approx_of_hasZeroDirichletTraceOn {D : Set Euclid3} {R : ℝ}
@@ -230,82 +452,220 @@ theorem exists_smoothCompact_approx_of_hasZeroDirichletTraceOn {D : Set Euclid3}
       (∀ n, IsSmoothCompactVec3TestOn D (Φseq n)) ∧
       Tendsto (fun n ↦ sobolevW1qNormOn 2 D (v - Φseq n) (Dv - classicalGradVec3C (Φseq n)))
         atTop (𝓝 0) := by
-  have hR1 : 0 < R + 1 := by linarith
-  have htrunc : truncatedDomain D (R + 1) = D := by
-    rw [truncatedDomain_def]
-    exact inter_eq_left.mpr (hDR.trans (ball_subset_ball (by linarith)))
-  obtain ⟨hv_mem, hDv_mem, happrox⟩ := htr (R + 1) hR1
-  rw [htrunc, show ENNReal.ofReal 2 = (2 : ℝ≥0∞) by norm_num] at hv_mem hDv_mem
-  obtain ⟨ψ, hψ_cd, hψ_cs, hψ_sub, _, hψ_one, _, _⟩ :=
-    exists_radial_smooth_cutoff hR (by linarith : R < R + 1)
-  obtain ⟨Φseq, hΦ_supp, htend⟩ := happrox ψ ⟨hψ_cs, hψ_cd, hψ_sub⟩
-  rw [htrunc] at hΦ_supp
-  refine ⟨hv_mem, hDv_mem, Φseq, hΦ_supp, ?_⟩
-  refine htend.congr fun n ↦ ?_
-  rw [htrunc, sobolevW1qNormOn_def, sobolevW1qNormOn_def]
-  have hψ_eq : ∀ x ∈ D, ψ x = 1 := fun x hx ↦ hψ_one x (mem_ball_zero_iff.mp (hDR hx)).le
-  have hdψ_eq : ∀ x ∈ D, ∀ k : Fin 3, partialDerivReal k ψ x = 0 := by
-    intro x hx k
-    have hnb : ψ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-      filter_upwards [isOpen_ball.mem_nhds (hDR hx)] with y hy
-      exact hψ_one y (mem_ball_zero_iff.mp hy).le
-    rw [partialDerivReal_apply, hnb.fderiv_eq, fderiv_const_apply]
-    rfl
-  have h1 : (fun x ↦ (ψ x : ℂ) • v x - Φseq n x) =ᵐ[volume.restrict D] (v - Φseq n) := by
-    filter_upwards [ae_restrict_mem hD.measurableSet] with x hx
-    simp [hψ_eq x hx]
-  have h2 : (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-        v x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Dv x p -
-          classicalGradVec3C (Φseq n) x p)) =ᵐ[volume.restrict D]
-      (Dv - classicalGradVec3C (Φseq n)) := by
-    filter_upwards [ae_restrict_mem hD.measurableSet] with x hx
-    ext p
-    simp only [Pi.sub_apply, PiLp.sub_apply]
-    rw [hψ_eq x hx, hdψ_eq x hx p.2]
-    simp
-  rw [lpNorm, lpNorm, lpNorm, lpNorm, eLpNorm_congr_ae h1, eLpNorm_congr_ae h2]
+  obtain ⟨hv, hDv, Φseq, hΦ, htend⟩ := hasZeroDirichletTraceOn_approx_on_bounded hD hR hDR htr
+  rw [ENNReal.ofReal_ofNat] at hv hDv
+  exact ⟨hv, hDv, Φseq, hΦ, htend⟩
 
-private lemma lpNorm_le_sum6 {D : Set Euclid3} {p : ℝ≥0∞} (hp1 : 1 ≤ p) {E : Type*}
-    [NormedAddCommGroup E] (f : Euclid3 → E) (a b : Fin 3 → Euclid3 → ℝ)
-    (hf : AEStronglyMeasurable f (volume.restrict D))
-    (ha : ∀ j, MemLp (a j) p (volume.restrict D)) (hb : ∀ j, MemLp (b j) p (volume.restrict D))
-    (hpt : ∀ x, ‖f x‖ ≤ ∑ j : Fin 3, (‖a j x‖ + ‖b j x‖)) :
-    lpNorm f p (volume.restrict D) ≤
-      ∑ j : Fin 3, (lpNorm (a j) p (volume.restrict D) + lpNorm (b j) p (volume.restrict D)) := by
-  set μD := volume.restrict D
-  have he1 : eLpNorm f p μD ≤ eLpNorm (fun x ↦ ∑ j : Fin 3, (‖a j x‖ + ‖b j x‖)) p μD :=
-    eLpNorm_mono_real hf hpt
-  have he2 : eLpNorm (fun x ↦ ∑ j : Fin 3, (‖a j x‖ + ‖b j x‖)) p μD ≤
-      ∑ j : Fin 3, (eLpNorm (a j) p μD + eLpNorm (b j) p μD) := by
-    have h3 : (fun x ↦ ∑ j : Fin 3, (‖a j x‖ + ‖b j x‖)) =
-        ((fun x ↦ ‖a 0 x‖ + ‖b 0 x‖) + (fun x ↦ ‖a 1 x‖ + ‖b 1 x‖)) +
-          (fun x ↦ ‖a 2 x‖ + ‖b 2 x‖) := by
-      ext x; simp [Fin.sum_univ_three]
-    rw [h3, Fin.sum_univ_three]
-    have hstep1 := eLpNorm_add_le (f := (fun x ↦ ‖a 0 x‖ + ‖b 0 x‖) + fun x ↦ ‖a 1 x‖ + ‖b 1 x‖)
-      (g := fun x ↦ ‖a 2 x‖ + ‖b 2 x‖) (μ := μD) hp1
-    have hstep2 := eLpNorm_add_le (f := fun x ↦ ‖a 0 x‖ + ‖b 0 x‖)
-      (g := fun x ↦ ‖a 1 x‖ + ‖b 1 x‖) (μ := μD) hp1
-    have hpair : ∀ j : Fin 3, eLpNorm (fun x ↦ ‖a j x‖ + ‖b j x‖) p μD ≤
-        eLpNorm (a j) p μD + eLpNorm (b j) p μD := fun j ↦ by
-      have hadd : (fun x ↦ ‖a j x‖ + ‖b j x‖) = (fun x ↦ ‖a j x‖) + fun x ↦ ‖b j x‖ := rfl
-      rw [hadd]
-      exact (eLpNorm_add_le (f := fun x ↦ ‖a j x‖) (g := fun x ↦ ‖b j x‖) (μ := μD) hp1).trans_eq
-        (by rw [eLpNorm_norm (a j) (ha j).aestronglyMeasurable,
-          eLpNorm_norm (b j) (hb j).aestronglyMeasurable])
-    exact hstep1.trans (add_le_add (hstep2.trans (add_le_add (hpair 0) (hpair 1))) (hpair 2))
-  have hfin : ∀ j ∈ (Finset.univ : Finset (Fin 3)),
-      eLpNorm (a j) p μD + eLpNorm (b j) p μD ≠ ⊤ := fun j _ ↦
-    ENNReal.add_ne_top.mpr ⟨(ha j).eLpNorm_ne_top, (hb j).eLpNorm_ne_top⟩
-  have hrhs_ne : (∑ j : Fin 3, (eLpNorm (a j) p μD + eLpNorm (b j) p μD)) ≠ ⊤ :=
-    ENNReal.sum_ne_top.mpr hfin
-  calc lpNorm f p μD
-      ≤ (∑ j : Fin 3, (eLpNorm (a j) p μD + eLpNorm (b j) p μD)).toReal :=
-        ENNReal.toReal_mono hrhs_ne (he1.trans he2)
-    _ = ∑ j : Fin 3, (lpNorm (a j) p μD + lpNorm (b j) p μD) := by
-        rw [ENNReal.toReal_sum hfin]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [ENNReal.toReal_add (ha j).eLpNorm_ne_top (hb j).eLpNorm_ne_top, lpNorm, lpNorm]
+private lemma contDiff_partialDerivReal {χ : Euclid3 → ℝ} (hχ : ContDiff ℝ ∞ χ) (k : Fin 3) :
+    ContDiff ℝ ∞ (partialDerivReal k χ) := by
+  have hfd : ContDiff ℝ ∞ (fun x ↦ fderiv ℝ χ x (EuclideanSpace.single k 1)) :=
+    (hχ.fderiv_right (by simp : (∞ : ℕ∞ω) + 1 ≤ (∞ : ℕ∞ω))).clm_apply contDiff_const
+  rwa [show (fun x ↦ fderiv ℝ χ x (EuclideanSpace.single k 1)) = partialDerivReal k χ from
+    funext fun x ↦ (partialDerivReal_apply k χ x).symm] at hfd
+
+private lemma exists_bound_contDiff_and_partialDerivReal_on_compact {K : Set Euclid3}
+    (hK : IsCompact K) {χ : Euclid3 → ℝ} (hχ : ContDiff ℝ ∞ χ) :
+    ∃ M : ℝ, 0 < M ∧ (∀ x ∈ K, |χ x| ≤ M) ∧
+      (∀ k : Fin 3, ∀ x ∈ K, |partialDerivReal k χ x| ≤ M) := by
+  obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn hχ.continuous.continuousOn
+  choose M1 hM1 using fun k : Fin 3 ↦
+    hK.exists_bound_of_continuousOn (contDiff_partialDerivReal hχ k).continuous.continuousOn
+  let M : ℝ := max (max M₀ 0) (∑ k : Fin 3, max (M1 k) 0) + 1
+  refine ⟨M, by positivity, fun x hx ↦ ?_, fun k x hx ↦ ?_⟩
+  · have h0 := hM₀ x hx; rw [Real.norm_eq_abs] at h0
+    linarith [le_max_left M₀ 0, le_max_left (max M₀ 0) (∑ k : Fin 3, max (M1 k) 0)]
+  · have h0 := hM1 k x hx; rw [Real.norm_eq_abs] at h0
+    have h2 : max (M1 k) 0 ≤ ∑ l : Fin 3, max (M1 l) 0 :=
+      Finset.single_le_sum (fun l _ ↦ le_max_right (M1 l) 0) (Finset.mem_univ k)
+    linarith [le_max_left (M1 k) 0, le_max_right (max M₀ 0) (∑ l : Fin 3, max (M1 l) 0)]
+
+private lemma tendsto_sobolevW1qNormOn_smul_smooth {D D' : Set Euclid3} {q M : ℝ}
+    (hq : 1 ≤ q) (hsub : D' ⊆ D) (hM : 0 < M)
+    {χ : Euclid3 → ℝ} (hχ_cd : ContDiff ℝ ∞ χ)
+    (hχ_bd : ∀ᵐ x ∂volume.restrict D', |χ x| ≤ M)
+    (hdχ_bd : ∀ k : Fin 3, ∀ᵐ x ∂volume.restrict D', |partialDerivReal k χ x| ≤ M)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (hu : MemLp u (ENNReal.ofReal q) (volume.restrict D))
+    (hDu : MemLp Du (ENNReal.ofReal q) (volume.restrict D))
+    {Φseq : ℕ → Euclid3 → Vec3C} (hΦ : ∀ n : ℕ, IsSmoothCompactVec3TestOn D (Φseq n))
+    (htend : Tendsto (fun n : ℕ ↦ sobolevW1qNormOn q D
+      (fun x ↦ u x - Φseq n x)
+      (fun x ↦ Du x - classicalGradVec3C (Φseq n) x)) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ ↦ sobolevW1qNormOn q D'
+      (fun x ↦ (χ x : ℂ) • u x - (χ x : ℂ) • Φseq n x)
+      (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
+        u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+          classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p))) atTop (𝓝 0) := by
+  have hp1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal q := (fact_one_le_ofReal hq).out
+  have hres : volume.restrict D' ≤ volume.restrict D := Measure.restrict_mono hsub le_rfl
+  have hcd_pd := contDiff_partialDerivReal hχ_cd
+  have hle : ∀ n : ℕ, sobolevW1qNormOn q D'
+      (fun x ↦ (χ x : ℂ) • u x - (χ x : ℂ) • Φseq n x)
+      (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
+        u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+          classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p)) ≤
+      (10 * M) * sobolevW1qNormOn q D
+        (fun x ↦ u x - Φseq n x) (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) := by
+    intro n
+    obtain ⟨hΦ_m, hdΦ_m, _⟩ := memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) (ENNReal.ofReal q)
+      (U := D)
+    have hdiff_u : MemLp (fun x ↦ u x - Φseq n x) (ENNReal.ofReal q) (volume.restrict D) :=
+      hu.sub hΦ_m
+    have hdiff_Du : MemLp (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) (ENNReal.ofReal q)
+        (volume.restrict D) := hDu.sub hdΦ_m
+    have hprod_grad (x : Euclid3) (p : Fin 3 × Fin 3) :
+        classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p =
+          Φseq n x p.1 * (partialDerivReal p.2 χ x : ℂ) +
+            (χ x : ℂ) * classicalGradVec3C (Φseq n) x p := by
+      have hd (g : Euclid3 → ℝ) (hg : ContDiff ℝ ∞ g) :
+          partialDerivReal p.2 (fun y ↦ χ y * g y) x =
+            g x * partialDerivReal p.2 χ x + χ x * partialDerivReal p.2 g x := by
+        rw [partialDerivReal_apply, partialDerivReal_apply, partialDerivReal_apply,
+          fderiv_fun_mul (hχ_cd.differentiable (by simp) x) (hg.differentiable (by simp) x)]
+        simp; ring
+      simp only [classicalGradVec3C_apply,
+        show (fun y ↦ (((χ y : ℂ) • Φseq n y) p.1).re) =
+            fun y ↦ χ y * (Φseq n y p.1).re by ext; simp,
+        show (fun y ↦ (((χ y : ℂ) • Φseq n y) p.1).im) =
+            fun y ↦ χ y * (Φseq n y p.1).im by ext; simp,
+        hd _ (hΦ n p.1).1.2.1, hd _ (hΦ n p.1).2.2.1]
+      rw [← Complex.re_add_im (Φseq n x p.1)]
+      simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
+        Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one,
+        sub_zero, add_zero, zero_add]
+      push_cast; ring
+    have hu_bd_mem : MemLp (fun x ↦ M • ‖u x - Φseq n x‖) (ENNReal.ofReal q)
+        (volume.restrict D) := hdiff_u.norm.const_smul M
+    have hsum_mem : MemLp (fun x ↦ (9 * M) • (‖u x - Φseq n x‖ +
+        ‖Du x - classicalGradVec3C (Φseq n) x‖)) (ENNReal.ofReal q) (volume.restrict D) :=
+      (hdiff_u.norm.add hdiff_Du.norm).const_smul (9 * M)
+    have hχc_sm : AEStronglyMeasurable (fun x ↦ (χ x : ℂ)) (volume.restrict D') :=
+      (Complex.continuous_ofReal.comp hχ_cd.continuous).aestronglyMeasurable
+    have hn1 : lpNorm (fun x ↦ (χ x : ℂ) • u x - (χ x : ℂ) • Φseq n x) (ENNReal.ofReal q)
+        (volume.restrict D') ≤
+        M * lpNorm (fun x ↦ u x - Φseq n x) (ENNReal.ofReal q) (volume.restrict D) := by
+      have hsm1 : AEStronglyMeasurable (fun x ↦ (χ x : ℂ) • u x - (χ x : ℂ) • Φseq n x)
+          (volume.restrict D') :=
+        (hχc_sm.smul (hu.mono_measure hres).aestronglyMeasurable).sub
+          (hχc_sm.smul (hΦ_m.mono_measure hres).aestronglyMeasurable)
+      have hmono := lpNorm_mono_of_ae_le hsm1 (hu_bd_mem.mono_measure hres)
+        (hχ_bd.mono fun x hx ↦ by
+          rw [smul_eq_mul, Real.norm_of_nonneg (mul_nonneg hM.le (norm_nonneg _)), ← smul_sub,
+            norm_smul, Complex.norm_real, Real.norm_eq_abs]
+          exact mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+      refine hmono.trans ?_
+      change _ ≤ M * lpNorm (fun x ↦ u x - Φseq n x) (ENNReal.ofReal q) (volume.restrict D)
+      refine (ENNReal.toReal_mono hu_bd_mem.eLpNorm_ne_top
+        (eLpNorm_mono_measure _ hres)).trans ?_
+      change lpNorm (fun x ↦ M • ‖u x - Φseq n x‖) (ENNReal.ofReal q) (volume.restrict D) ≤ _
+      rw [lpNorm_const_smul_eq, Real.norm_of_nonneg hM.le,
+        lpNorm_norm_eq hdiff_u.aestronglyMeasurable]
+    have hn2 : lpNorm (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
+          u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+            classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p)) (ENNReal.ofReal q)
+          (volume.restrict D') ≤
+        (9 * M) * (lpNorm (fun x ↦ u x - Φseq n x) (ENNReal.ofReal q) (volume.restrict D) +
+          lpNorm (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) (ENNReal.ofReal q)
+            (volume.restrict D)) := by
+      have hdiff_p (x : Euclid3) (p : Fin 3 × Fin 3) :
+          u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+              classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p =
+            (u x - Φseq n x) p.1 * (partialDerivReal p.2 χ x : ℂ) +
+              (χ x : ℂ) * (Du x - classicalGradVec3C (Φseq n) x) p := by
+        rw [hprod_grad x p]; simp only [PiLp.sub_apply]; ring
+      have hsm2 : AEStronglyMeasurable (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
+          u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+            classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p)) (volume.restrict D') := by
+        refine aestronglyMeasurable_piLp fun p ↦ ?_
+        change AEStronglyMeasurable (fun x ↦ u x p.1 * (partialDerivReal p.2 χ x : ℂ) +
+          (χ x : ℂ) * Du x p - classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p) _
+        simp_rw [hdiff_p]
+        exact ((memLp_piLp_apply (hdiff_u.mono_measure hres) p.1).aestronglyMeasurable.mul
+          (Complex.continuous_ofReal.comp (hcd_pd p.2).continuous).aestronglyMeasurable).add
+          (hχc_sm.mul (memLp_piLp_apply (hdiff_Du.mono_measure hres) p).aestronglyMeasurable)
+      have hae_all : ∀ᵐ x ∂volume.restrict D',
+          |χ x| ≤ M ∧ ∀ k : Fin 3, |partialDerivReal k χ x| ≤ M :=
+        hχ_bd.and (ae_all_iff.mpr hdχ_bd)
+      have hmono := lpNorm_mono_of_ae_le hsm2 (hsum_mem.mono_measure hres)
+        (hae_all.mono fun x ⟨hx, hdx⟩ ↦ by
+          rw [smul_eq_mul, Real.norm_of_nonneg (mul_nonneg (by positivity)
+            (add_nonneg (norm_nonneg _) (norm_nonneg _)))]
+          refine (piLp_norm_le_sum _).trans ?_
+          have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin 3 × Fin 3))) fun p _ ↦
+            by
+              change ‖u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p -
+                  classicalGradVec3C (fun y ↦ (χ y : ℂ) • Φseq n y) x p‖ ≤
+                M * (‖u x - Φseq n x‖ + ‖Du x - classicalGradVec3C (Φseq n) x‖)
+              rw [hdiff_p]
+              refine (norm_add_le _ _).trans ?_
+              rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+                Real.norm_eq_abs]
+              have ha := mul_le_mul (hdx p.2) (PiLp.norm_apply_le (u x - Φseq n x) p.1)
+                (norm_nonneg ((u x - Φseq n x) p.1)) hM.le
+              have hb := mul_le_mul hx
+                (PiLp.norm_apply_le (Du x - classicalGradVec3C (Φseq n) x) p)
+                (norm_nonneg ((Du x - classicalGradVec3C (Φseq n) x) p)) hM.le
+              linarith
+          simpa [Finset.sum_const, nsmul_eq_mul, mul_assoc] using hsum)
+      refine (hmono.trans (ENNReal.toReal_mono hsum_mem.eLpNorm_ne_top
+        (eLpNorm_mono_measure _ hres))).trans ?_
+      change lpNorm (fun x ↦ (9 * M) • (‖u x - Φseq n x‖ +
+        ‖Du x - classicalGradVec3C (Φseq n) x‖)) (ENNReal.ofReal q) (volume.restrict D) ≤ _
+      rw [lpNorm_const_smul_eq, Real.norm_of_nonneg (by positivity)]
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      have htri := lpNorm_add_le_of_memLp hp1 hdiff_u.norm hdiff_Du.norm
+      rwa [lpNorm_norm_eq hdiff_u.aestronglyMeasurable,
+        lpNorm_norm_eq hdiff_Du.aestronglyMeasurable] at htri
+    rw [sobolevW1qNormOn_def, sobolevW1qNormOn_def]
+    have hnn1 : 0 ≤ lpNorm (fun x ↦ u x - Φseq n x) (ENNReal.ofReal q) (volume.restrict D) :=
+      ENNReal.toReal_nonneg
+    have hnn2 : 0 ≤ lpNorm (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) (ENNReal.ofReal q)
+        (volume.restrict D) := ENNReal.toReal_nonneg
+    nlinarith
+  refine squeeze_zero (fun n ↦ sobolevW1qNormOn_nonneg _ _ _ _) hle ?_
+  simpa using htend.const_mul (10 * M)
+
+/-- Conversely, approximation by $C_c^\infty(D; \mathbb{C}^3)$ in $W^{1,q}(D)$ implies
+`HasZeroDirichletTraceOn D q u Du` for any $1 \le q$ and open $D \subseteq \mathbb{R}^3$. -/
+theorem hasZeroDirichletTraceOn_of_approx {D : Set Euclid3} {q : ℝ}
+    (hq : 1 ≤ q) {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (hu : MemLp u (ENNReal.ofReal q) (volume.restrict D))
+    (hDu : MemLp Du (ENNReal.ofReal q) (volume.restrict D))
+    (Φseq : ℕ → Euclid3 → Vec3C)
+    (hΦ : ∀ n : ℕ, IsSmoothCompactVec3TestOn D (Φseq n))
+    (htend : Tendsto (fun n : ℕ ↦ sobolevW1qNormOn q D
+      (fun x ↦ u x - Φseq n x)
+      (fun x ↦ Du x - classicalGradVec3C (Φseq n) x)) atTop (𝓝 0)) :
+    HasZeroDirichletTraceOn D q u Du := by
+  intro R _
+  have hsub : truncatedDomain D R ⊆ D := truncatedDomain_subset D R
+  have hres : volume.restrict (truncatedDomain D R) ≤ volume.restrict D :=
+    Measure.restrict_mono hsub le_rfl
+  refine ⟨hu.mono_measure hres, hDu.mono_measure hres, fun ψ hψ ↦ ?_⟩
+  refine ⟨fun n x ↦ (ψ x : ℂ) • Φseq n x, fun n j ↦ ?_, ?_⟩
+  · rw [isSmoothCompactComplexTestOn_iff,
+      show (fun x ↦ (((ψ x : ℂ) • Φseq n x) j).re) = fun x ↦ ψ x * (Φseq n x j).re by
+        ext; simp,
+      show (fun x ↦ (((ψ x : ℂ) • Φseq n x) j).im) = fun x ↦ ψ x * (Φseq n x j).im by
+        ext; simp]
+    refine ⟨⟨hψ.1.mul_right, hψ.2.1.mul (hΦ n j).1.2.1, ?_⟩,
+      ⟨hψ.1.mul_right, hψ.2.1.mul (hΦ n j).2.2.1, ?_⟩⟩ <;> rw [truncatedDomain_def]
+    · exact subset_inter (tsupport_mul_subset_right.trans (hΦ n j).1.2.2)
+        (tsupport_mul_subset_left.trans hψ.2.2)
+    · exact subset_inter (tsupport_mul_subset_right.trans (hΦ n j).2.2.2)
+        (tsupport_mul_subset_left.trans hψ.2.2)
+  · obtain ⟨M, hM, hψ_K, hdψ_K⟩ :=
+      exists_bound_contDiff_and_partialDerivReal_on_compact hψ.1.isCompact hψ.2.1
+    have hψ_bd (x : Euclid3) : |ψ x| ≤ M := by
+      by_cases hx : x ∈ tsupport ψ
+      · exact hψ_K x hx
+      · rw [image_eq_zero_of_notMem_tsupport hx, abs_zero]; exact hM.le
+    have hdψ_bd (k : Fin 3) (x : Euclid3) : |partialDerivReal k ψ x| ≤ M := by
+      by_cases hx : x ∈ tsupport (partialDerivReal k ψ)
+      · exact hdψ_K k x (tsupport_partialDerivReal_subset k ψ hx)
+      · rw [image_eq_zero_of_notMem_tsupport hx, abs_zero]; exact hM.le
+    exact tendsto_sobolevW1qNormOn_smul_smooth hq hsub hM hψ.2.1
+      (Eventually.of_forall hψ_bd) (fun k ↦ Eventually.of_forall (hdψ_bd k)) hu hDu hΦ htend
 
 /-- Conversely, if $(v, Dv) \in L^2(D)$ is the $H^1(D)$-limit of a sequence in
 $C_c^\infty(D; \mathbb{C}^3)$, then `HasZeroDirichletTraceOn D 2 v Dv` holds. -/
@@ -316,234 +676,33 @@ theorem hasZeroDirichletTraceOn_of_smoothCompact_approx {D : Set Euclid3}
     (htend : Tendsto (fun n ↦ sobolevW1qNormOn 2 D (v - Φseq n) (Dv - classicalGradVec3C (Φseq n)))
       atTop (𝓝 0)) :
     HasZeroDirichletTraceOn D 2 v Dv := by
-  set μD := volume.restrict D
-  have h2eq : ENNReal.ofReal 2 = (2 : ℝ≥0∞) := by norm_num
-  have ht_v : Tendsto (fun n ↦ lpNorm (v - Φseq n) 2 μD) atTop (𝓝 0) :=
-    squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
-      rw [sobolevW1qNormOn_def, h2eq]
-      exact le_add_of_nonneg_right lpNorm_nonneg) htend
-  have ht_Dv : Tendsto (fun n ↦ lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD) atTop (𝓝 0) :=
-    squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
-      rw [sobolevW1qNormOn_def, h2eq]
-      exact le_add_of_nonneg_left lpNorm_nonneg) htend
-  intro R _
-  rw [h2eq]
-  set μR := volume.restrict (truncatedDomain D R)
-  have hμ_le : μR ≤ μD := Measure.restrict_mono (truncatedDomain_subset D R) le_rfl
-  refine ⟨hv.mono_measure hμ_le, hDv.mono_measure hμ_le, fun ψ hψ ↦ ?_⟩
-  refine ⟨fun n x ↦ (ψ x : ℂ) • Φseq n x, fun n j ↦ ?_, ?_⟩
-  · rw [isSmoothCompactComplexTestOn_iff,
-      show (fun x ↦ (((ψ x : ℂ) • Φseq n x) j).re) = fun x ↦ ψ x * (Φseq n x j).re by ext; simp,
-      show (fun x ↦ (((ψ x : ℂ) • Φseq n x) j).im) = fun x ↦ ψ x * (Φseq n x j).im by ext; simp]
-    refine ⟨⟨hψ.1.mul_right, hψ.2.1.mul (hΦ n j).1.2.1, ?_⟩,
-      ⟨hψ.1.mul_right, hψ.2.1.mul (hΦ n j).2.2.1, ?_⟩⟩ <;> rw [truncatedDomain_def]
-    · exact subset_inter (tsupport_mul_subset_right.trans (hΦ n j).1.2.2)
-        (tsupport_mul_subset_left.trans hψ.2.2)
-    · exact subset_inter (tsupport_mul_subset_right.trans (hΦ n j).2.2.2)
-        (tsupport_mul_subset_left.trans hψ.2.2)
-  · obtain ⟨M₀, hM₀⟩ := hψ.2.1.continuous.bounded_above_of_compact_support hψ.1
-    have hM₁_ex : ∀ k : Fin 3, ∃ M, ∀ x, |partialDerivReal k ψ x| ≤ M := fun k ↦
-      (hψ.partialDerivReal k).2.1.continuous.bounded_above_of_compact_support
-        (hψ.partialDerivReal k).1
-    choose M₁ hM₁ using hM₁_ex
-    set C : ℝ := max (max M₀ 0) (3 * (max (M₁ 0) 0 + max (M₁ 1) 0 + max (M₁ 2) 0)) + 1
-    have hC_pos : 0 < C := by
-      have h1 : 0 ≤ max M₀ 0 := le_max_right _ _
-      have h2 : max M₀ 0 ≤ max (max M₀ 0)
-          (3 * (max (M₁ 0) 0 + max (M₁ 1) 0 + max (M₁ 2) 0)) := le_max_left _ _
-      linarith
-    have hψ_le_C : ∀ x, |ψ x| ≤ C := fun x ↦ by
-      have h0 : |ψ x| ≤ M₀ := by simpa [Real.norm_eq_abs] using hM₀ x
-      have h1 : M₀ ≤ max M₀ 0 := le_max_left _ _
-      have h2 : max M₀ 0 ≤ max (max M₀ 0)
-          (3 * (max (M₁ 0) 0 + max (M₁ 1) 0 + max (M₁ 2) 0)) := le_max_left _ _
-      linarith
-    have hbd : ∀ n, sobolevW1qNormOn 2 (truncatedDomain D R)
-        (fun x ↦ (ψ x : ℂ) • v x - (ψ x : ℂ) • Φseq n x)
-        (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-          v x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Dv x p -
-            classicalGradVec3C (fun y ↦ (ψ y : ℂ) • Φseq n y) x p)) ≤
-        (2 * C) * (lpNorm (v - Φseq n) 2 μD +
-          lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD) := by
-      intro n
-      rw [sobolevW1qNormOn_def, h2eq]
-      have hmem_v : MemLp (v - Φseq n) 2 μD :=
-        hv.sub (memLp_of_isSmoothCompactVec3TestOn (hΦ n))
-      have hmem_Dv : MemLp (Dv - classicalGradVec3C (Φseq n)) 2 μD :=
-        hDv.sub (memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) 2).2.1
-      have hterm1 : lpNorm (fun x ↦ (ψ x : ℂ) • v x - (ψ x : ℂ) • Φseq n x) 2 μR ≤
-          C * lpNorm (v - Φseq n) 2 μD := by
-        have hpt (x : Euclid3) :
-            ‖(ψ x : ℂ) • v x - (ψ x : ℂ) • Φseq n x‖ ≤ C * ‖(v - Φseq n) x‖ := by
-          rw [← smul_sub, norm_smul, Complex.norm_real, Real.norm_eq_abs, Pi.sub_apply]
-          exact mul_le_mul_of_nonneg_right (hψ_le_C x) (norm_nonneg _)
-        have hmeas : AEStronglyMeasurable (fun x ↦ (ψ x : ℂ) • v x - (ψ x : ℂ) • Φseq n x) μR :=
-          ((Complex.continuous_ofReal.comp hψ.2.1.continuous).aestronglyMeasurable.smul
-            (hmem_v.mono_measure hμ_le).aestronglyMeasurable).congr
-            (Eventually.of_forall fun x ↦ by simp [smul_sub])
-        have he1 := eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (Eventually.of_forall hpt) 2
-        have he2 := he1.trans (mul_le_mul_of_nonneg_left (eLpNorm_mono_measure _ hμ_le) zero_le)
-        rw [lpNorm, lpNorm, ← ENNReal.toReal_ofReal hC_pos.le, ← ENNReal.toReal_mul]
-        exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hmem_v.eLpNorm_ne_top)
-          he2
-      have hterm2 : lpNorm (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-            v x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Dv x p -
-              classicalGradVec3C (fun y ↦ (ψ y : ℂ) • Φseq n y) x p)) 2 μR ≤
-          C * lpNorm (v - Φseq n) 2 μD + C * lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD := by
-        have hprod (x : Euclid3) (p : Fin 3 × Fin 3) :
-            classicalGradVec3C (fun y ↦ (ψ y : ℂ) • Φseq n y) x p =
-              Φseq n x p.1 * (partialDerivReal p.2 ψ x : ℂ) +
-                (ψ x : ℂ) * classicalGradVec3C (Φseq n) x p := by
-          have hd (g : Euclid3 → ℝ) (hg : ContDiff ℝ ∞ g) :
-              partialDerivReal p.2 (fun y ↦ ψ y * g y) x =
-                g x * partialDerivReal p.2 ψ x + ψ x * partialDerivReal p.2 g x := by
-            rw [partialDerivReal_apply, partialDerivReal_apply, partialDerivReal_apply,
-              fderiv_fun_mul (hψ.2.1.differentiable (by simp) x) (hg.differentiable (by simp) x)]
-            simp; ring
-          simp only [classicalGradVec3C_apply,
-            show (fun y ↦ (((ψ y : ℂ) • Φseq n y) p.1).re) = fun y ↦ ψ y * (Φseq n y p.1).re by
-              ext; simp,
-            show (fun y ↦ (((ψ y : ℂ) • Φseq n y) p.1).im) = fun y ↦ ψ y * (Φseq n y p.1).im by
-              ext; simp,
-            hd _ (hΦ n p.1).1.2.1, hd _ (hΦ n p.1).2.2.1]
-          rw [← Complex.re_add_im (Φseq n x p.1)]
-          simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
-            Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one,
-            sub_zero, add_zero, zero_add]
-          push_cast; ring
-        have hsplit (x : Euclid3) :
-            WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-              v x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Dv x p -
-                classicalGradVec3C (fun y ↦ (ψ y : ℂ) • Φseq n y) x p) =
-            WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-              (v - Φseq n) x p.1 * (partialDerivReal p.2 ψ x : ℂ)) +
-            (ψ x : ℂ) • (Dv - classicalGradVec3C (Φseq n)) x := by
-          ext p
-          simp only [PiLp.add_apply, PiLp.smul_apply, Pi.sub_apply,
-            PiLp.sub_apply, hprod x p, smul_eq_mul]
-          ring
-        have hptA (x : Euclid3) :
-            ‖(WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-                (v - Φseq n) x p.1 * (partialDerivReal p.2 ψ x : ℂ)) : Mat3C)‖ ≤
-              C * ‖(v - Φseq n) x‖ := by
-          rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC_pos.le (norm_nonneg _)),
-            EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, mul_pow, EuclideanSpace.norm_sq_eq,
-            Finset.mul_sum]
-          refine Finset.sum_le_sum fun j _ ↦ ?_
-          have hk_le (k : Fin 3) : |partialDerivReal k ψ x| ≤ max (M₁ k) 0 :=
-            (hM₁ k x).trans (le_max_left _ _)
-          have hsum_d : ∑ k : Fin 3, |partialDerivReal k ψ x| ^ 2 ≤ C ^ 2 := by
-            have hS_le : 3 * (max (M₁ 0) 0 + max (M₁ 1) 0 + max (M₁ 2) 0) ≤ C := by
-              have := le_max_right (max M₀ 0)
-                (3 * (max (M₁ 0) 0 + max (M₁ 1) 0 + max (M₁ 2) 0))
-              linarith
-            rw [Fin.sum_univ_three]
-            have h0 := (sq_le_sq₀ (abs_nonneg _) (le_max_right (M₁ 0) 0)).mpr (hk_le 0)
-            have h1 := (sq_le_sq₀ (abs_nonneg _) (le_max_right (M₁ 1) 0)).mpr (hk_le 1)
-            have h2 := (sq_le_sq₀ (abs_nonneg _) (le_max_right (M₁ 2) 0)).mpr (hk_le 2)
-            nlinarith [le_max_right (M₁ 0) 0, le_max_right (M₁ 1) 0, le_max_right (M₁ 2) 0]
-          calc ∑ k : Fin 3, ‖(v - Φseq n) x j * (partialDerivReal k ψ x : ℂ)‖ ^ 2
-              = (∑ k : Fin 3, |partialDerivReal k ψ x| ^ 2) * ‖(v - Φseq n) x j‖ ^ 2 := by
-                rw [Finset.sum_mul]
-                refine Finset.sum_congr rfl fun k _ ↦ ?_
-                rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, mul_comm]
-            _ ≤ C ^ 2 * ‖(v - Φseq n) x j‖ ^ 2 :=
-                mul_le_mul_of_nonneg_right hsum_d (sq_nonneg _)
-        have hptB (x : Euclid3) :
-            ‖(ψ x : ℂ) • (Dv - classicalGradVec3C (Φseq n)) x‖ ≤
-              C * ‖(Dv - classicalGradVec3C (Φseq n)) x‖ := by
-          rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_right (hψ_le_C x) (norm_nonneg _)
-        set fA : Euclid3 → Mat3C := fun x ↦ WithLp.toLp 2 fun p : Fin 3 × Fin 3 ↦
-          (v - Φseq n) x p.1 * (partialDerivReal p.2 ψ x : ℂ)
-        set fB : Euclid3 → Mat3C := fun x ↦ (ψ x : ℂ) • (Dv - classicalGradVec3C (Φseq n)) x
-        have hmeasA : AEStronglyMeasurable fA μR := by
-          have hsum : fA = ∑ p : Fin 3 × Fin 3, fun x ↦
-              ((v - Φseq n) x p.1 * (partialDerivReal p.2 ψ x : ℂ)) •
-                EuclideanSpace.single p (1 : ℂ) := by
-            ext x q
-            change (v - Φseq n) x q.1 * (partialDerivReal q.2 ψ x : ℂ) =
-              ((∑ p : Fin 3 × Fin 3, fun y ↦
-                ((v - Φseq n) y p.1 * (partialDerivReal p.2 ψ y : ℂ)) •
-                  EuclideanSpace.single p (1 : ℂ)) x) q
-            rw [Finset.sum_apply, WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single q]
-            · simp
-            · intro b _ hb; simp [hb.symm]
-            · intro h; exact absurd (Finset.mem_univ q) h
-          rw [hsum]
-          refine Finset.aestronglyMeasurable_sum Finset.univ fun p _ ↦ ?_
-          have hcoord : AEStronglyMeasurable (fun x ↦ (v - Φseq n) x p.1) μR :=
-            (PiLp.continuous_apply 2 _ p.1).comp_aestronglyMeasurable
-              (hmem_v.mono_measure hμ_le).aestronglyMeasurable
-          have hdψ : AEStronglyMeasurable (fun x ↦ (partialDerivReal p.2 ψ x : ℂ)) μR :=
-            (Complex.continuous_ofReal.comp
-              (hψ.partialDerivReal p.2).2.1.continuous).aestronglyMeasurable
-          exact (hcoord.mul hdψ).smul aestronglyMeasurable_const
-        have hmeasB : AEStronglyMeasurable fB μR :=
-          (Complex.continuous_ofReal.comp hψ.2.1.continuous).aestronglyMeasurable.smul
-            (hmem_Dv.mono_measure hμ_le).aestronglyMeasurable
-        have hA_le : lpNorm fA 2 μR ≤ C * lpNorm (v - Φseq n) 2 μD := by
-          have he :=
-            (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeasA (Eventually.of_forall hptA) 2).trans
-              (mul_le_mul_of_nonneg_left (eLpNorm_mono_measure _ hμ_le) zero_le)
-          rw [lpNorm, lpNorm, ← ENNReal.toReal_ofReal hC_pos.le, ← ENNReal.toReal_mul]
-          exact ENNReal.toReal_mono
-            (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hmem_v.eLpNorm_ne_top) he
-        have hB_le : lpNorm fB 2 μR ≤ C * lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD := by
-          have he :=
-            (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeasB (Eventually.of_forall hptB) 2).trans
-              (mul_le_mul_of_nonneg_left (eLpNorm_mono_measure _ hμ_le) zero_le)
-          rw [lpNorm, lpNorm, ← ENNReal.toReal_ofReal hC_pos.le, ← ENNReal.toReal_mul]
-          exact ENNReal.toReal_mono
-            (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hmem_Dv.eLpNorm_ne_top) he
-        have hA_fin : eLpNorm fA 2 μR ≠ ⊤ :=
-          ((eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeasA (Eventually.of_forall hptA) 2).trans_lt
-            (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-              (hmem_v.mono_measure hμ_le).eLpNorm_lt_top)).ne
-        have hB_fin : eLpNorm fB 2 μR ≠ ⊤ :=
-          ((eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeasB (Eventually.of_forall hptB) 2).trans_lt
-            (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-              (hmem_Dv.mono_measure hμ_le).eLpNorm_lt_top)).ne
-        have htri : lpNorm (fA + fB) 2 μR ≤ lpNorm fA 2 μR + lpNorm fB 2 μR := by
-          rw [lpNorm, lpNorm, lpNorm, ← ENNReal.toReal_add hA_fin hB_fin]
-          exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hA_fin, hB_fin⟩)
-            (eLpNorm_add_le (f := fA) (g := fB) (μ := μR) one_le_two)
-        have hfn_eq : (fun x ↦ WithLp.toLp 2 (fun p : Fin 3 × Fin 3 ↦
-              v x p.1 * (partialDerivReal p.2 ψ x : ℂ) + (ψ x : ℂ) * Dv x p -
-                classicalGradVec3C (fun y ↦ (ψ y : ℂ) • Φseq n y) x p)) = fA + fB :=
-          funext hsplit
-        rw [hfn_eq]
-        linarith
-      nlinarith [lpNorm_nonneg (f := Dv - classicalGradVec3C (Φseq n)) (p := 2) (μ := μD)]
-    have hlim : Tendsto (fun n ↦ (2 * C) * (lpNorm (v - Φseq n) 2 μD +
-        lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD)) atTop (𝓝 0) := by
-      simpa using (ht_v.add ht_Dv).const_mul (2 * C)
-    exact squeeze_zero (fun _ ↦ sobolevW1qNormOn_nonneg _ _ _ _) hbd hlim
+  have h2eq : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := by norm_num
+  exact hasZeroDirichletTraceOn_of_approx (by norm_num) (h2eq ▸ hv) (h2eq ▸ hDv) Φseq hΦ htend
 
-private lemma exists_w1p0_of_seq_tendsto {Ωo : Opens Euclid3} {f : Euclid3 → ℝ}
-    {g : Euclid3 → Euclid3} {fseq : ℕ → Euclid3 → ℝ}
-    (hf : MemLp f 2 (volume.restrict (Ωo : Set Euclid3)))
-    (hg : MemLp g 2 (volume.restrict (Ωo : Set Euclid3)))
+private lemma exists_w1p0_of_seq_tendsto {Ωo : Opens Euclid3} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {f : Euclid3 → ℝ} {g : Euclid3 → Euclid3} {fseq : ℕ → Euclid3 → ℝ}
+    (hf : MemLp f p (volume.restrict (Ωo : Set Euclid3)))
+    (hg : MemLp g p (volume.restrict (Ωo : Set Euclid3)))
     (hfseq : ∀ n, IsSmoothCompactSupportedOn (Ωo : Set Euclid3) (fseq n))
-    (htf : Tendsto (fun n ↦ eLpNorm (f - fseq n) 2 (volume.restrict (Ωo : Set Euclid3)))
+    (htf : Tendsto (fun n ↦ eLpNorm (f - fseq n) p (volume.restrict (Ωo : Set Euclid3)))
       atTop (𝓝 0))
     (htg : Tendsto
       (fun n ↦ eLpNorm (g - fun x ↦ WithLp.toLp 2 fun k ↦ partialDerivReal k (fseq n) x)
-        2 (volume.restrict (Ωo : Set Euclid3))) atTop (𝓝 0)) :
-    ∃ U : TauCeti.W1p0 volume Ωo 2,
-      TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)] f ∧
-      TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
+        p (volume.restrict (Ωo : Set Euclid3))) atTop (𝓝 0)) :
+    ∃ U : TauCeti.W1p0 volume Ωo p,
+      TauCeti.W1p.value (U : TauCeti.W1p volume Ωo p) =ᵐ[volume.restrict (Ωo : Set Euclid3)] f ∧
+      TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo p) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
         g := by
   let φ : ℕ → 𝓓(Ωo, ℝ) := fun n ↦ ⟨fseq n, (hfseq n).2.1, (hfseq n).1, (hfseq n).2.2⟩
-  let Un : ℕ → TauCeti.W1p volume Ωo 2 := fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n)
+  let Un : ℕ → TauCeti.W1p volume Ωo p := fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo p (φ n)
   have hval_tend : Tendsto (fun n ↦ TauCeti.W1p.value (Un n)) atTop (𝓝 (hf.toLp f)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm _ _ hf]
-    have heq : ∀ n, eLpNorm (⇑(TauCeti.W1p.value (Un n)) - f) 2
+    have heq : ∀ n, eLpNorm (⇑(TauCeti.W1p.value (Un n)) - f) p
         (volume.restrict (Ωo : Set Euclid3)) =
-        eLpNorm (f - fseq n) 2 (volume.restrict (Ωo : Set Euclid3)) := fun n ↦ by
+        eLpNorm (f - fseq n) p (volume.restrict (Ωo : Set Euclid3)) := fun n ↦ by
       rw [← eLpNorm_neg]
       refine eLpNorm_congr_ae ?_
-      filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ωo) (p := 2)
+      filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ωo) (p := p)
         (φ n)] with x hx
       change -(TauCeti.W1p.value (Un n) x - f x) = f x - fseq n x
       rw [hx]
@@ -552,17 +711,17 @@ private lemma exists_w1p0_of_seq_tendsto {Ωo : Opens Euclid3} {f : Euclid3 → 
     simpa only [heq] using htf
   have hgrad_tend : Tendsto (fun n ↦ TauCeti.W1p.gradient (Un n)) atTop (𝓝 (hg.toLp g)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm _ _ hg]
-    have heq : ∀ n, eLpNorm (⇑(TauCeti.W1p.gradient (Un n)) - g) 2
+    have heq : ∀ n, eLpNorm (⇑(TauCeti.W1p.gradient (Un n)) - g) p
         (volume.restrict (Ωo : Set Euclid3)) =
-        eLpNorm (g - fun x ↦ WithLp.toLp 2 fun k ↦ partialDerivReal k (fseq n) x) 2
+        eLpNorm (g - fun x ↦ WithLp.toLp 2 fun k ↦ partialDerivReal k (fseq n) x) p
           (volume.restrict (Ωo : Set Euclid3)) := fun n ↦ by
       rw [← eLpNorm_neg]
       refine eLpNorm_congr_ae ?_
-      filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2
+      filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ωo) p
         (φ n)] with x hx
       change -(TauCeti.W1p.gradient (Un n) x - g x) =
         g x - WithLp.toLp 2 fun k ↦ partialDerivReal k (fseq n) x
-      rw [show TauCeti.W1p.gradient (Un n) = TauCeti.gradientTestFunctionLp 2 (φ n) from
+      rw [show TauCeti.W1p.gradient (Un n) = TauCeti.gradientTestFunctionLp p (φ n) from
         TauCeti.W1p.gradient_ofTestFunctionₗ (φ n), hx]
       change -(∇ (fseq n) x - g x) = g x - WithLp.toLp 2 fun k ↦ partialDerivReal k (fseq n) x
       rw [gradient_eq_classical_real (hfseq n).2.1 x]
@@ -579,83 +738,47 @@ private lemma exists_w1p0_of_seq_tendsto {Ωo : Opens Euclid3} {f : Euclid3 → 
     have h1 := hN₁ m (le_of_max_le_left hm) n (le_of_max_le_left hn)
     have h2 := hN₂ m (le_of_max_le_right hm) n (le_of_max_le_right hn)
     rw [dist_eq_norm] at h1 h2 ⊢
-    have hsq : ‖Un m - Un n‖ ^ 2 =
-        ‖TauCeti.W1p.value (Un m) - TauCeti.W1p.value (Un n)‖ ^ 2 +
-        ‖TauCeti.W1p.gradient (Un m) - TauCeti.W1p.gradient (Un n)‖ ^ 2 := by
-      have hns := TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq
-        (mu := volume) (Omega := Ωo) (Un m - Un n)
-      have hv_sub : TauCeti.W1p.value (Un m - Un n) =
-          TauCeti.W1p.value (Un m) - TauCeti.W1p.value (Un n) := by
-        rw [← TauCeti.W1p.valueL_apply, map_sub, TauCeti.W1p.valueL_apply,
-          TauCeti.W1p.valueL_apply]
-      have hg_sub : TauCeti.W1p.gradient (Un m - Un n) =
-          TauCeti.W1p.gradient (Un m) - TauCeti.W1p.gradient (Un n) := by
-        rw [← TauCeti.W1p.gradientL_apply, map_sub, TauCeti.W1p.gradientL_apply,
-          TauCeti.W1p.gradientL_apply]
-      rw [hv_sub, hg_sub] at hns
-      exact hns
-    have hle : ‖Un m - Un n‖ ≤
-        ‖TauCeti.W1p.value (Un m) - TauCeti.W1p.value (Un n)‖ +
-        ‖TauCeti.W1p.gradient (Un m) - TauCeti.W1p.gradient (Un n)‖ := by
-      nlinarith [norm_nonneg (Un m - Un n),
-        norm_nonneg (TauCeti.W1p.value (Un m) - TauCeti.W1p.value (Un n)),
-        norm_nonneg (TauCeti.W1p.gradient (Un m) - TauCeti.W1p.gradient (Un n))]
+    have hle := TauCeti.W1p.norm_le_norm_value_add_norm_gradient (Un m - Un n)
+    rw [map_sub, map_sub] at hle
     linarith
   obtain ⟨U, hU_tend⟩ := cauchySeq_tendsto_of_complete hcauchy
-  have hU_mem : U ∈ TauCeti.w1p0Submodule volume Ωo 2 :=
-    (TauCeti.w1p0Submodule volume Ωo 2).isClosed.mem_of_tendsto hU_tend
+  have hU_mem : U ∈ TauCeti.w1p0Submodule volume Ωo p :=
+    (TauCeti.w1p0Submodule volume Ωo p).isClosed.mem_of_tendsto hU_tend
       (Eventually.of_forall fun n ↦ TauCeti.W1p.ofTestFunctionₗ_mem_w1p0Submodule (φ n))
-  have hU_val_t : Tendsto (fun n ↦ TauCeti.W1p.value (Un n)) atTop (𝓝 (TauCeti.W1p.value U)) := by
-    simpa only [Function.comp_def, TauCeti.W1p.valueL_apply] using
-      ((TauCeti.W1p.valueL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto U).comp hU_tend
+  have hU_val_t : Tendsto (fun n ↦ TauCeti.W1p.value (Un n)) atTop (𝓝 (TauCeti.W1p.value U)) :=
+    ((TauCeti.W1p.value (mu := volume) (Omega := Ωo) (p := p)).continuous.tendsto U).comp hU_tend
   have hU_grad_t : Tendsto (fun n ↦ TauCeti.W1p.gradient (Un n)) atTop
-      (𝓝 (TauCeti.W1p.gradient U)) := by
-    simpa only [Function.comp_def, TauCeti.W1p.gradientL_apply] using
-      ((TauCeti.W1p.gradientL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto U).comp
-        hU_tend
+      (𝓝 (TauCeti.W1p.gradient U)) :=
+    ((TauCeti.W1p.gradient (mu := volume) (Omega := Ωo) (p := p)).continuous.tendsto U).comp
+      hU_tend
   have hU_val : TauCeti.W1p.value U = hf.toLp f := tendsto_nhds_unique hU_val_t hval_tend
   have hU_grad : TauCeti.W1p.gradient U = hg.toLp g := tendsto_nhds_unique hU_grad_t hgrad_tend
   exact ⟨⟨U, hU_mem⟩, by rw [hU_val]; exact hf.coeFn_toLp, by rw [hU_grad]; exact hg.coeFn_toLp⟩
 
-private lemma exists_w1p0_proj_of_seq {Ωo : Opens Euclid3} {v : Euclid3 → Vec3C}
-    {Dv : Euclid3 → Mat3C} {Φseq : ℕ → Euclid3 → Vec3C}
-    (hv_mem : MemLp v 2 (volume.restrict (Ωo : Set Euclid3)))
-    (hDv_mem : MemLp Dv 2 (volume.restrict (Ωo : Set Euclid3)))
-    (ht_v : Tendsto (fun n ↦ eLpNorm (v - Φseq n) 2 (volume.restrict (Ωo : Set Euclid3)))
+private lemma exists_w1p0_proj_of_seq {Ωo : Opens Euclid3} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {v : Euclid3 → Vec3C} {Dv : Euclid3 → Mat3C} {Φseq : ℕ → Euclid3 → Vec3C}
+    (hv_mem : MemLp v p (volume.restrict (Ωo : Set Euclid3)))
+    (hDv_mem : MemLp Dv p (volume.restrict (Ωo : Set Euclid3)))
+    (ht_v : Tendsto (fun n ↦ eLpNorm (v - Φseq n) p (volume.restrict (Ωo : Set Euclid3)))
       atTop (𝓝 0))
     (ht_Dv : Tendsto
-      (fun n ↦ eLpNorm (Dv - classicalGradVec3C (Φseq n)) 2 (volume.restrict (Ωo : Set Euclid3)))
+      (fun n ↦ eLpNorm (Dv - classicalGradVec3C (Φseq n)) p (volume.restrict (Ωo : Set Euclid3)))
       atTop (𝓝 0))
     (L : ℂ →L[ℝ] ℝ) (hL : ∀ z : ℂ, |L z| ≤ ‖z‖)
     (hL_test : ∀ n j, IsSmoothCompactSupportedOn (Ωo : Set Euclid3) (fun x ↦ L (Φseq n x j)))
     (hL_grad : ∀ n x j k,
       L (classicalGradVec3C (Φseq n) x (j, k)) = partialDerivReal k (fun y ↦ L (Φseq n y j)) x)
     (j : Fin 3) :
-    ∃ U : TauCeti.W1p0 volume Ωo 2,
-      TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
+    ∃ U : TauCeti.W1p0 volume Ωo p,
+      TauCeti.W1p.value (U : TauCeti.W1p volume Ωo p) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
         (fun x ↦ L (v x j)) ∧
-      TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
+      TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo p) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
         (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ L (Dv x (j, k))) := by
   let μD := volume.restrict (Ωo : Set Euclid3)
-  have hmem_f : MemLp (fun x ↦ L (v x j)) 2 μD :=
-    hv_mem.continuousLinearMap_comp
-      (L.comp ((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ))
-  have hmem_g : MemLp (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ L (Dv x (j, k))) 2 μD := by
-    have hsum : (fun x ↦ (WithLp.toLp 2 fun k : Fin 3 ↦ L (Dv x (j, k)) : Euclid3)) =
-        fun x ↦ ∑ k : Fin 3, L (Dv x (j, k)) • EuclideanSpace.single k (1 : ℝ) := by
-      ext x i
-      change L (Dv x (j, i)) = (∑ k : Fin 3, L (Dv x (j, k)) • EuclideanSpace.single k (1 : ℝ)) i
-      rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single i]
-      · simp
-      · intro b _ hb; simp [hb.symm]
-      · intro h; exact absurd (Finset.mem_univ i) h
-    rw [hsum]
-    refine memLp_finsetSum Finset.univ fun k _ ↦ ?_
-    have hk : MemLp (fun x ↦ L (Dv x (j, k))) 2 μD :=
-      hDv_mem.continuousLinearMap_comp
-        (L.comp ((EuclideanSpace.proj (j, k) : Mat3C →L[ℂ] ℂ).restrictScalars ℝ))
-    exact hk.continuousLinearMap_comp
-      (ContinuousLinearMap.toSpanSingleton ℝ (EuclideanSpace.single k (1 : ℝ)))
+  have hmem_f : MemLp (fun x ↦ L (v x j)) p μD :=
+    L.comp_memLp' (memLp_piLp_apply hv_mem j)
+  have hmem_g : MemLp (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ L (Dv x (j, k))) p μD :=
+    memLp_piLp_iff.mpr fun k ↦ L.comp_memLp' (memLp_piLp_apply hDv_mem (j, k))
   refine exists_w1p0_of_seq_tendsto (Ωo := Ωo) hmem_f hmem_g (fun n ↦ hL_test n j) ?_ ?_
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht_v (fun _ ↦ zero_le)
       fun n ↦ eLpNorm_mono (hmem_f.aestronglyMeasurable.sub
@@ -667,17 +790,9 @@ private lemma exists_w1p0_proj_of_seq {Ωo : Opens Euclid3} {v : Euclid3 → Vec
       fun n ↦ ?_
     have hmeas_dφ : AEStronglyMeasurable
         (fun x ↦ (WithLp.toLp 2 fun k : Fin 3 ↦ partialDerivReal k (fun y ↦ L (Φseq n y j)) x :
-          Euclid3)) μD := by
-      have hcont : Continuous (fun x ↦ ∑ k : Fin 3,
-          partialDerivReal k (fun y ↦ L (Φseq n y j)) x • EuclideanSpace.single k (1 : ℝ)) :=
-        continuous_finsetSum Finset.univ fun k _ ↦
-          ((hL_test n j).partialDerivReal k).2.1.continuous.smul continuous_const
-      refine hcont.aestronglyMeasurable.congr (Eventually.of_forall fun x ↦ ?_)
-      ext i
-      rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single i]
-      · simp
-      · intro b _ hb; simp [hb.symm]
-      · intro h; exact absurd (Finset.mem_univ i) h
+          Euclid3)) μD :=
+      aestronglyMeasurable_piLp fun k ↦
+        ((hL_test n j).partialDerivReal k).2.1.continuous.aestronglyMeasurable
     refine eLpNorm_mono (hmem_g.aestronglyMeasurable.sub hmeas_dφ) fun x ↦ ?_
     rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
       EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
@@ -692,42 +807,46 @@ private lemma exists_w1p0_proj_of_seq {Ωo : Opens Euclid3} {v : Euclid3 → Vec
       (sq_le_sq₀ (abs_nonneg _) (norm_nonneg _)).mpr
         (hL ((Dv - classicalGradVec3C (Φseq n)) x (j, k)))
 
-private lemma exists_w1p0_of_hasZeroDirichletTraceOn_aux {Ωo : Opens Euclid3}
-    (hbdd : Bornology.IsBounded (Ωo : Set Euclid3)) {v : Euclid3 → Vec3C} {Dv : Euclid3 → Mat3C}
-    (htr : HasZeroDirichletTraceOn (Ωo : Set Euclid3) 2 v Dv) :
-    ∃ (uRe uIm : Fin 3 → TauCeti.W1p0 volume Ωo 2),
+private lemma exists_w1p0_of_hasZeroDirichletTraceOn_aux {D : Set Euclid3} (hD : IsOpen D)
+    (hbdd : Bornology.IsBounded D) {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ}
+    (hpq : ENNReal.ofReal q = p) {v : Euclid3 → Vec3C} {Dv : Euclid3 → Mat3C}
+    (htr : HasZeroDirichletTraceOn D q v Dv) :
+    MemLp v p (volume.restrict D) ∧ MemLp Dv p (volume.restrict D) ∧
+    ∃ (uRe uIm : Fin 3 → TauCeti.W1p0 volume ⟨D, hD⟩ p),
       ∀ j : Fin 3,
-        (TauCeti.W1p.value (uRe j : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
+        (TauCeti.W1p.value (uRe j : TauCeti.W1p volume ⟨D, hD⟩ p) =ᵐ[volume.restrict D]
           fun x ↦ (v x j).re) ∧
-        (TauCeti.W1p.value (uIm j : TauCeti.W1p volume Ωo 2) =ᵐ[volume.restrict (Ωo : Set Euclid3)]
+        (TauCeti.W1p.value (uIm j : TauCeti.W1p volume ⟨D, hD⟩ p) =ᵐ[volume.restrict D]
           fun x ↦ (v x j).im) ∧
-        (TauCeti.W1p.gradient (uRe j : TauCeti.W1p volume Ωo 2) =ᵐ[
-            volume.restrict (Ωo : Set Euclid3)]
+        (TauCeti.W1p.gradient (uRe j : TauCeti.W1p volume ⟨D, hD⟩ p) =ᵐ[volume.restrict D]
           fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).re) ∧
-        (TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume Ωo 2) =ᵐ[
-            volume.restrict (Ωo : Set Euclid3)]
+        (TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume ⟨D, hD⟩ p) =ᵐ[volume.restrict D]
           fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).im) := by
+  let Ωo : Opens Euclid3 := ⟨D, hD⟩
   let μD := volume.restrict (Ωo : Set Euclid3)
   obtain ⟨R, hDR⟩ := hbdd.subset_ball 0
   have hR : 0 < max R 1 := by positivity
-  have hDR' : (Ωo : Set Euclid3) ⊆ ball 0 (max R 1) :=
-    hDR.trans (ball_subset_ball (le_max_left _ _))
+  have hDR' : D ⊆ ball 0 (max R 1) := hDR.trans (ball_subset_ball (le_max_left _ _))
   obtain ⟨hv_mem, hDv_mem, Φseq, hΦ, htend⟩ :=
-    exists_smoothCompact_approx_of_hasZeroDirichletTraceOn Ωo.isOpen hR hDR' htr
-  have h2eq : ENNReal.ofReal 2 = (2 : ℝ≥0∞) := by norm_num
-  have ht_v : Tendsto (fun n ↦ eLpNorm (v - Φseq n) 2 μD) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n ↦ lpNorm (v - Φseq n) 2 μD) atTop (𝓝 0) :=
-      squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
-        rw [sobolevW1qNormOn_def, h2eq]; exact le_add_of_nonneg_right lpNorm_nonneg) htend
-    have hfin : ∀ n, eLpNorm (v - Φseq n) 2 μD ≠ ⊤ := fun n ↦
-      (hv_mem.sub (memLp_of_isSmoothCompactVec3TestOn (hΦ n))).eLpNorm_ne_top
+    hasZeroDirichletTraceOn_approx_on_bounded hD hR hDR' htr
+  rw [hpq] at hv_mem hDv_mem
+  have ht_v : Tendsto (fun n ↦ eLpNorm (fun x ↦ v x - Φseq n x) p μD) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun n ↦ lpNorm (fun x ↦ v x - Φseq n x) p μD) atTop (𝓝 0) := by
+      rw [← hpq]
+      exact squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
+        rw [sobolevW1qNormOn_def]; exact le_add_of_nonneg_right lpNorm_nonneg) htend
+    have hfin : ∀ n, eLpNorm (fun x ↦ v x - Φseq n x) p μD ≠ ⊤ := fun n ↦
+      (hv_mem.sub (memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) _).1).eLpNorm_ne_top
     exact (ENNReal.tendsto_toReal_iff hfin ENNReal.zero_ne_top).mp (by simpa [lpNorm] using h1)
-  have ht_Dv : Tendsto (fun n ↦ eLpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n ↦ lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD) atTop (𝓝 0) :=
-      squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
-        rw [sobolevW1qNormOn_def, h2eq]; exact le_add_of_nonneg_left lpNorm_nonneg) htend
-    have hfin : ∀ n, eLpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD ≠ ⊤ := fun n ↦
-      (hDv_mem.sub (memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) 2).2.1).eLpNorm_ne_top
+  have ht_Dv : Tendsto (fun n ↦ eLpNorm (fun x ↦ Dv x - classicalGradVec3C (Φseq n) x) p μD)
+      atTop (𝓝 0) := by
+    have h1 : Tendsto (fun n ↦ lpNorm (fun x ↦ Dv x - classicalGradVec3C (Φseq n) x) p μD)
+        atTop (𝓝 0) := by
+      rw [← hpq]
+      exact squeeze_zero (fun _ ↦ lpNorm_nonneg) (fun n ↦ by
+        rw [sobolevW1qNormOn_def]; exact le_add_of_nonneg_left lpNorm_nonneg) htend
+    have hfin : ∀ n, eLpNorm (fun x ↦ Dv x - classicalGradVec3C (Φseq n) x) p μD ≠ ⊤ := fun n ↦
+      (hDv_mem.sub (memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) _).2.1).eLpNorm_ne_top
     exact (ENNReal.tendsto_toReal_iff hfin ENNReal.zero_ne_top).mp (by simpa [lpNorm] using h1)
   have hre_ex := fun j ↦ exists_w1p0_proj_of_seq (Ωo := Ωo) hv_mem hDv_mem ht_v ht_Dv
     Complex.reCLM Complex.abs_re_le_norm (fun n k ↦ (hΦ n k).1)
@@ -737,7 +856,34 @@ private lemma exists_w1p0_of_hasZeroDirichletTraceOn_aux {Ωo : Opens Euclid3}
     (fun n x i k ↦ by simp [classicalGradVec3C_apply]) j
   choose uRe huRe using hre_ex
   choose uIm huIm using him_ex
-  exact ⟨uRe, uIm, fun j ↦ ⟨(huRe j).1, (huIm j).1, (huRe j).2, (huIm j).2⟩⟩
+  exact ⟨hv_mem, hDv_mem, uRe, uIm, fun j ↦ ⟨(huRe j).1, (huIm j).1, (huRe j).2, (huIm j).2⟩⟩
+
+/-- Bridge from `HasZeroDirichletTraceOn D q v Dv` ($1 \le q$) on a bounded open set $D$ to
+$L^q(D)$ membership and real/imaginary coordinate elements in `TauCeti.W1p0 volume ⟨D, hD⟩`. -/
+theorem exists_w1p0_of_hasZeroDirichletTraceOn_lp {D : Set Euclid3} (hD : IsOpen D)
+    (hbdd : Bornology.IsBounded D) {q : ℝ} (hq : 1 ≤ q)
+    {v : Euclid3 → Vec3C} {Dv : Euclid3 → Mat3C}
+    (htr : HasZeroDirichletTraceOn D q v Dv) :
+    have : Fact (1 ≤ ENNReal.ofReal q) :=
+      ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hq⟩
+    MemLp v (ENNReal.ofReal q) (volume.restrict D) ∧
+    MemLp Dv (ENNReal.ofReal q) (volume.restrict D) ∧
+    ∃ (uRe uIm : Fin 3 → TauCeti.W1p0 volume ⟨D, hD⟩ (ENNReal.ofReal q)),
+      ∀ j : Fin 3,
+        (TauCeti.W1p.value (uRe j : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q)) =ᵐ[
+            volume.restrict D]
+          fun x ↦ (v x j).re) ∧
+        (TauCeti.W1p.value (uIm j : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q)) =ᵐ[
+            volume.restrict D]
+          fun x ↦ (v x j).im) ∧
+        (TauCeti.W1p.gradient (uRe j : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q)) =ᵐ[
+            volume.restrict D]
+          fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).re) ∧
+        (TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q)) =ᵐ[
+            volume.restrict D]
+          fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).im) :=
+  letI : Fact (1 ≤ ENNReal.ofReal q) := fact_one_le_ofReal hq
+  exists_w1p0_of_hasZeroDirichletTraceOn_aux hD hbdd rfl htr
 
 /-- Bridge from `HasZeroDirichletTraceOn D 2 v Dv` on a bounded open set $D$ to real/imaginary
 coordinate elements in `TauCeti.W1p0 volume ⟨D, hD⟩ 2`. -/
@@ -754,7 +900,7 @@ theorem exists_w1p0_of_hasZeroDirichletTraceOn {D : Set Euclid3} (hD : IsOpen D)
           fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).re) ∧
         (TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2) =ᵐ[volume.restrict D]
           fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).im) :=
-  exists_w1p0_of_hasZeroDirichletTraceOn_aux (Ωo := ⟨D, hD⟩) hbdd htr
+  (exists_w1p0_of_hasZeroDirichletTraceOn_aux hD hbdd (by norm_num) htr).2.2
 
 /-- Every zero-Dirichlet-trace pair `(v, Dv)` on a bounded open set $D$ has
 `HasWeakSpatialGradVec D v Dv`. -/
@@ -769,78 +915,139 @@ theorem hasWeakSpatialGradVec_of_hasZeroDirichletTraceOn {D : Set Euclid3} (hD :
     (hasMultiIndexWeakDeriv_of_w1p (uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2) k).congr_ae hvIm
       (hDvIm.mono fun x hx ↦ congrArg (fun w : Euclid3 ↦ w k) hx)⟩
 
-private lemma exists_testSeq_tendsto_w1p0 {Ωo : Opens Euclid3} (U : TauCeti.W1p0 volume Ωo 2) :
-    ∃ φ : ℕ → 𝓓(Ωo, ℝ),
-      Tendsto (fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n)) atTop
-        (𝓝 (U : TauCeti.W1p volume Ωo 2)) := by
-  have hmem : (U : TauCeti.W1p volume Ωo 2) ∈
-      closure (Set.range (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2)) := by
-    rw [← TauCeti.coe_w1p0Submodule]; exact U.2
-  rw [Metric.mem_closure_range_iff] at hmem
-  choose φ hφ using fun n : ℕ ↦ hmem (1 / ((n : ℝ) + 1)) (by positivity)
-  refine ⟨φ, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  rw [dist_comm]
-  refine (hφ n).trans ?_
-  rw [div_lt_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
-  have hN' : 1 / ε < (n : ℝ) + 1 := lt_of_lt_of_le hN (by exact_mod_cast Nat.le_succ_of_le hn)
-  have h1 := (div_lt_iff₀ hε).mp hN'
-  linarith
-
-private lemma tendsto_lpNorm_value_of_w1p0 {Ωo : Opens Euclid3} (U : TauCeti.W1p0 volume Ωo 2)
-    (φ : ℕ → 𝓓(Ωo, ℝ)) (f : Euclid3 → ℝ)
-    (hφ : Tendsto (fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n)) atTop
-      (𝓝 (U : TauCeti.W1p volume Ωo 2)))
-    (hf : f =ᵐ[volume.restrict (Ωo : Set Euclid3)]
-      TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2)) :
-    Tendsto (fun n ↦ lpNorm (fun x ↦ f x - (φ n : Euclid3 → ℝ) x) 2
-      (volume.restrict (Ωo : Set Euclid3))) atTop (𝓝 0) := by
-  have htL := ((TauCeti.W1p.valueL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
-    (U : TauCeti.W1p volume Ωo 2)).comp hφ
-  have hdist := tendsto_iff_dist_tendsto_zero.mp htL
-  have h2 : Tendsto (fun n ↦ ‖TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) -
-      TauCeti.W1p.value (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n))‖) atTop (𝓝 0) :=
-    hdist.congr fun n ↦ by
-      rw [dist_eq_norm, norm_sub_rev, Function.comp_apply, TauCeti.W1p.valueL_apply,
-        TauCeti.W1p.valueL_apply]
-  refine h2.congr fun n ↦ ?_
-  rw [Lp.norm_def, lpNorm]
-  congr 1
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [Lp.coeFn_sub (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2))
-      (TauCeti.W1p.value (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n))),
-    hf, TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ωo) (p := 2) (φ n)] with
-    x hsub hfx hφx
-  rw [hsub, Pi.sub_apply, ← hfx, hφx]
-
-private lemma tendsto_lpNorm_grad_of_w1p0 {Ωo : Opens Euclid3} (U : TauCeti.W1p0 volume Ωo 2)
-    (φ : ℕ → 𝓓(Ωo, ℝ)) (g : Euclid3 → Euclid3)
-    (hφ : Tendsto (fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n)) atTop
-      (𝓝 (U : TauCeti.W1p volume Ωo 2)))
-    (hg : g =ᵐ[volume.restrict (Ωo : Set Euclid3)]
-      TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2)) :
-    Tendsto (fun n ↦ lpNorm (fun x ↦ g x -
-        WithLp.toLp 2 fun k ↦ partialDerivReal k (φ n : Euclid3 → ℝ) x) 2
-      (volume.restrict (Ωo : Set Euclid3))) atTop (𝓝 0) := by
-  have htL := ((TauCeti.W1p.gradientL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
-    (U : TauCeti.W1p volume Ωo 2)).comp hφ
-  have hdist := tendsto_iff_dist_tendsto_zero.mp htL
-  have h2 : Tendsto (fun n ↦ ‖TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) -
-      TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n))‖) atTop (𝓝 0) :=
-    hdist.congr fun n ↦ by
-      rw [dist_eq_norm, norm_sub_rev, Function.comp_apply, TauCeti.W1p.gradientL_apply,
-        TauCeti.W1p.gradientL_apply]
-  refine h2.congr fun n ↦ ?_
-  rw [Lp.norm_def, lpNorm]
-  congr 1
-  refine eLpNorm_congr_ae ?_
-  filter_upwards [Lp.coeFn_sub (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))
-      (TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n))),
-    hg, TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2 (φ n)] with
-    x hsub hgx hφx
-  rw [hsub, Pi.sub_apply, ← hgx, TauCeti.W1p.gradient_ofTestFunctionₗ, hφx,
-    gradient_eq_classical_real (φ n).contDiff x]
+private lemma hasZeroDirichletTraceOn_of_w1p0_aux {D : Set Euclid3} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {q : ℝ} (hD : IsOpen D) (hq : 1 ≤ q) (hpq : ENNReal.ofReal q = p)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (hu : MemLp u p (volume.restrict D)) (hDu : MemLp Du p (volume.restrict D))
+    (hw : ∀ j : Fin 3,
+      (∃ w : TauCeti.W1p volume ⟨D, hD⟩ p,
+        w ∈ TauCeti.w1p0Submodule volume ⟨D, hD⟩ p ∧
+        TauCeti.W1p.value w =ᵐ[volume.restrict D] (fun x ↦ (u x j).re) ∧
+        TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+          (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Du x (j, k)).re)) ∧
+      (∃ w : TauCeti.W1p volume ⟨D, hD⟩ p,
+        w ∈ TauCeti.w1p0Submodule volume ⟨D, hD⟩ p ∧
+        TauCeti.W1p.value w =ᵐ[volume.restrict D] (fun x ↦ (u x j).im) ∧
+        TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+          (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Du x (j, k)).im))) :
+    HasZeroDirichletTraceOn D q u Du := by
+  let U : Opens Euclid3 := ⟨D, hD⟩
+  have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
+  choose w_re hw_re_mem hw_re_v hw_re_g using fun j ↦ (hw j).1
+  choose w_im hw_im_mem hw_im_v hw_im_g using fun j ↦ (hw j).2
+  have hseq (w : TauCeti.W1p volume U p) (hm : w ∈ TauCeti.w1p0Submodule volume U p) (n : ℕ) :
+      ∃ φ : 𝓓(U, ℝ), ‖w - TauCeti.W1p.ofTestFunctionₗ volume U p φ‖ < 1 / ((n : ℝ) + 1) := by
+    rw [← SetLike.mem_coe, TauCeti.coe_w1p0Submodule, Metric.mem_closure_iff] at hm
+    obtain ⟨_, ⟨φ, rfl⟩, hlt⟩ := hm (1 / ((n : ℝ) + 1)) (by positivity)
+    exact ⟨φ, by rwa [← dist_eq_norm]⟩
+  choose φ_re hφ_re using fun j n ↦ hseq (w_re j) (hw_re_mem j) n
+  choose φ_im hφ_im using fun j n ↦ hseq (w_im j) (hw_im_mem j) n
+  let Φseq : ℕ → Euclid3 → Vec3C := fun n x ↦
+    WithLp.toLp 2 fun j : Fin 3 ↦ ((φ_re j n : Euclid3 → ℝ) x : ℂ) +
+      Complex.I * ((φ_im j n : Euclid3 → ℝ) x : ℂ)
+  have hΦ_re (n : ℕ) (j : Fin 3) (x : Euclid3) :
+      (Φseq n x j).re = (φ_re j n : Euclid3 → ℝ) x := by simp [Φseq]
+  have hΦ_im (n : ℕ) (j : Fin 3) (x : Euclid3) :
+      (Φseq n x j).im = (φ_im j n : Euclid3 → ℝ) x := by simp [Φseq]
+  have hΦ (n : ℕ) : IsSmoothCompactVec3TestOn D (Φseq n) := fun j ↦ by
+    rw [isSmoothCompactComplexTestOn_iff,
+      show (fun x ↦ (Φseq n x j).re) = (φ_re j n : Euclid3 → ℝ) from funext (hΦ_re n j),
+      show (fun x ↦ (Φseq n x j).im) = (φ_im j n : Euclid3 → ℝ) from funext (hΦ_im n j)]
+    exact ⟨⟨(φ_re j n).hasCompactSupport, (φ_re j n).contDiff, (φ_re j n).tsupport_subset⟩,
+      ⟨(φ_im j n).hasCompactSupport, (φ_im j n).contDiff, (φ_im j n).tsupport_subset⟩⟩
+  refine hasZeroDirichletTraceOn_of_approx hq (hpq ▸ hu) (hpq ▸ hDu) Φseq hΦ ?_
+  have hv_norm (z : TauCeti.W1p volume U p) :
+      lpNorm (TauCeti.W1p.value z) p (volume.restrict D) = ‖TauCeti.W1p.value z‖ := by
+    rw [Lp.norm_def, lpNorm]; dsimp only [U, Opens.coe_mk]
+  have hg_norm (z : TauCeti.W1p volume U p) :
+      lpNorm (TauCeti.W1p.gradient z) p (volume.restrict D) = ‖TauCeti.W1p.gradient z‖ := by
+    rw [Lp.norm_def, lpNorm]; dsimp only [U, Opens.coe_mk]
+  have hg_mem (z : TauCeti.W1p volume U p) :
+      MemLp (TauCeti.W1p.gradient z) p (volume.restrict D) := by
+    simpa only [U, Opens.coe_mk] using Lp.memLp (TauCeti.W1p.gradient z)
+  have hval_proj (n : ℕ) (j : Fin 3) (L : ℂ →L[ℝ] ℝ) (w : TauCeti.W1p volume U p)
+      (φ : 𝓓(U, ℝ)) (hw_v : TauCeti.W1p.value w =ᵐ[volume.restrict D] fun x ↦ L (u x j))
+      (hΦL : ∀ x, L (Φseq n x j) = (φ : Euclid3 → ℝ) x)
+      (hφ : ‖w - TauCeti.W1p.ofTestFunctionₗ volume U p φ‖ < 1 / ((n : ℝ) + 1)) :
+      lpNorm (fun x ↦ L ((u x - Φseq n x) j)) p (volume.restrict D) ≤ 1 / ((n : ℝ) + 1) := by
+    have hae : (fun x ↦ L ((u x - Φseq n x) j)) =ᵐ[volume.restrict D]
+        (TauCeti.W1p.value (w - TauCeti.W1p.ofTestFunctionₗ volume U p φ) : Euclid3 → ℝ) := by
+      filter_upwards [hw_v, TauCeti.W1p.value_ofTestFunctionₗ_ae (p := p) φ,
+        TauCeti.W1p.value_sub_ae w (TauCeti.W1p.ofTestFunctionₗ volume U p φ)]
+        with x hv hφv hsub
+      rw [hsub, Pi.sub_apply, hv, hφv, PiLp.sub_apply, map_sub, hΦL x]
+    rw [lpNorm_congr_ae hae, hv_norm]
+    exact (TauCeti.W1p.norm_value_le _).trans hφ.le
+  have hgrad_proj (n : ℕ) (idx : Fin 3 × Fin 3) (L : ℂ →L[ℝ] ℝ) (w : TauCeti.W1p volume U p)
+      (φ : 𝓓(U, ℝ))
+      (hw_g : TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+        fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ L (Du x (idx.1, k)))
+      (hΦL : ∀ x, L (classicalGradVec3C (Φseq n) x idx) =
+        partialDerivReal idx.2 (φ : Euclid3 → ℝ) x)
+      (hφ : ‖w - TauCeti.W1p.ofTestFunctionₗ volume U p φ‖ < 1 / ((n : ℝ) + 1)) :
+      lpNorm (fun x ↦ L ((Du x - classicalGradVec3C (Φseq n) x) idx)) p (volume.restrict D) ≤
+        1 / ((n : ℝ) + 1) := by
+    have hae : (fun x ↦ L ((Du x - classicalGradVec3C (Φseq n) x) idx)) =ᵐ[volume.restrict D]
+        fun x ↦ (TauCeti.W1p.gradient (w - TauCeti.W1p.ofTestFunctionₗ volume U p φ) x)
+          idx.2 := by
+      filter_upwards [hw_g, TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := U) p φ,
+        Lp.coeFn_sub (TauCeti.W1p.gradient w)
+          (TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume U p φ))]
+        with x hg hφg hsub
+      rw [map_sub, hsub, Pi.sub_apply, hg,
+        TauCeti.W1p.gradient_ofTestFunctionₗ, hφg, PiLp.sub_apply, PiLp.sub_apply,
+        gradient_eq_classical_real φ.contDiff x, PiLp.toLp_apply, PiLp.toLp_apply, map_sub,
+        hΦL x]
+    rw [lpNorm_congr_ae hae]
+    exact (lpNorm_piLp_apply_le (hg_mem _) idx.2).trans
+      (by rw [hg_norm]; exact (TauCeti.W1p.norm_gradient_le _).trans hφ.le)
+  have hle : ∀ n : ℕ, sobolevW1qNormOn q D (fun x ↦ u x - Φseq n x)
+      (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) ≤ 24 / ((n : ℝ) + 1) := by
+    intro n
+    obtain ⟨hΦ_m, hdΦ_m, _⟩ := memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) p (U := D)
+    have h1 : lpNorm (fun x ↦ u x - Φseq n x) p (volume.restrict D) ≤ 6 / ((n : ℝ) + 1) := by
+      refine (lpNorm_piLp_le_sum hp1 (hu.sub hΦ_m)).trans ?_
+      have hterm (j : Fin 3) :
+          lpNorm (fun x ↦ (u x - Φseq n x) j) p (volume.restrict D) ≤ 2 / ((n : ℝ) + 1) := by
+        refine (lpNorm_complex_le_re_add_im hp1 (memLp_piLp_apply (hu.sub hΦ_m) j)).trans ?_
+        have ha := hval_proj n j Complex.reCLM (w_re j) (φ_re j n) (hw_re_v j)
+          (hΦ_re n j) (hφ_re j n)
+        have hb := hval_proj n j Complex.imCLM (w_im j) (φ_im j n) (hw_im_v j)
+          (hΦ_im n j) (hφ_im j n)
+        exact (add_le_add ha hb).trans_eq (by ring)
+      calc ∑ j : Fin 3, lpNorm (fun x ↦ (u x - Φseq n x) j) p (volume.restrict D)
+          ≤ ∑ _j : Fin 3, (2 / ((n : ℝ) + 1)) := Finset.sum_le_sum fun j _ ↦ hterm j
+        _ = 6 / ((n : ℝ) + 1) := by simp; ring
+    have h2 : lpNorm (fun x ↦ Du x - classicalGradVec3C (Φseq n) x) p (volume.restrict D) ≤
+        18 / ((n : ℝ) + 1) := by
+      refine (lpNorm_piLp_le_sum hp1 (hDu.sub hdΦ_m)).trans ?_
+      have hterm (idx : Fin 3 × Fin 3) :
+          lpNorm (fun x ↦ (Du x - classicalGradVec3C (Φseq n) x) idx) p (volume.restrict D) ≤
+            2 / ((n : ℝ) + 1) := by
+        refine (lpNorm_complex_le_re_add_im hp1 (memLp_piLp_apply (hDu.sub hdΦ_m) idx)).trans ?_
+        have ha := hgrad_proj n idx Complex.reCLM (w_re idx.1) (φ_re idx.1 n) (hw_re_g idx.1)
+          (fun x ↦ by
+            simp only [Complex.reCLM_apply, classicalGradVec3C_apply, Complex.add_re,
+              Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+              Complex.ofReal_im, zero_mul, mul_zero, sub_zero, add_zero]
+            congr 1; exact funext (hΦ_re n idx.1))
+          (hφ_re idx.1 n)
+        have hb := hgrad_proj n idx Complex.imCLM (w_im idx.1) (φ_im idx.1 n) (hw_im_g idx.1)
+          (fun x ↦ by
+            simp only [Complex.imCLM_apply, classicalGradVec3C_apply, Complex.add_im,
+              Complex.ofReal_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+              Complex.ofReal_re, zero_mul, one_mul, zero_add]
+            congr 1; exact funext (hΦ_im n idx.1))
+          (hφ_im idx.1 n)
+        exact (add_le_add ha hb).trans_eq (by ring)
+      calc ∑ idx : Fin 3 × Fin 3,
+            lpNorm (fun x ↦ (Du x - classicalGradVec3C (Φseq n) x) idx) p (volume.restrict D)
+          ≤ ∑ _idx : Fin 3 × Fin 3, (2 / ((n : ℝ) + 1)) := Finset.sum_le_sum fun idx _ ↦ hterm idx
+        _ = 18 / ((n : ℝ) + 1) := by simp; ring
+    rw [sobolevW1qNormOn_def, hpq]
+    exact (add_le_add h1 h2).trans_eq (by ring)
+  refine squeeze_zero (fun n ↦ sobolevW1qNormOn_nonneg _ _ _ _) hle ?_
+  simpa [div_eq_mul_inv] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (24 : ℝ)
 
 /-- Conversely, real and imaginary `W1p0` components assemble into
 `HasZeroDirichletTraceOn D 2 v Dv`. -/
@@ -858,261 +1065,58 @@ theorem hasZeroDirichletTraceOn_of_w1p0 {D : Set Euclid3} (hD : IsOpen D)
       (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Dv x (j, k)).im) =ᵐ[volume.restrict D]
         TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2)) :
     HasZeroDirichletTraceOn D 2 v Dv := by
-  let Ωo : Opens Euclid3 := ⟨D, hD⟩
-  let μD := volume.restrict (Ωo : Set Euclid3)
-  choose φRe hφRe using fun j ↦ exists_testSeq_tendsto_w1p0 (Ωo := Ωo) (uRe j)
-  choose φIm hφIm using fun j ↦ exists_testSeq_tendsto_w1p0 (Ωo := Ωo) (uIm j)
-  let Φseq : ℕ → Euclid3 → Vec3C := fun n x ↦
-    WithLp.toLp 2 fun j : Fin 3 ↦ ((φRe j n : Euclid3 → ℝ) x : ℂ) +
-      Complex.I * ((φIm j n : Euclid3 → ℝ) x : ℂ)
-  have hΦ_test : ∀ n, IsSmoothCompactVec3TestOn D (Φseq n) := fun n j ↦ by
-    rw [isSmoothCompactComplexTestOn_iff]
-    have hre : (fun x ↦ (Φseq n x j).re) = (φRe j n : Euclid3 → ℝ) := by ext x; simp [Φseq]
-    have him : (fun x ↦ (Φseq n x j).im) = (φIm j n : Euclid3 → ℝ) := by ext x; simp [Φseq]
-    rw [hre, him]
-    exact ⟨⟨(φRe j n).hasCompactSupport, (φRe j n).contDiff, (φRe j n).tsupport_subset⟩,
-      ⟨(φIm j n).hasCompactSupport, (φIm j n).contDiff, (φIm j n).tsupport_subset⟩⟩
-  have hv_mem : MemLp v 2 μD := by
-    let gsum : Fin 3 → Euclid3 → Vec3C := fun j x ↦
-      (((TauCeti.W1p.value (uRe j : TauCeti.W1p volume Ωo 2) x : ℝ) : ℂ) +
-        Complex.I * ((TauCeti.W1p.value (uIm j : TauCeti.W1p volume Ωo 2) x : ℝ) : ℂ)) •
-          EuclideanSpace.single j (1 : ℂ)
-    have hv_eq : v =ᵐ[μD] fun x ↦ ∑ j : Fin 3, gsum j x := by
-      filter_upwards [ae_all_iff.mpr fun j ↦ (hv j).1, ae_all_iff.mpr fun j ↦ (hv j).2] with
-        x hr hi
-      ext i
-      rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single i]
-      · apply Complex.ext <;> simp [gsum, hr i, hi i]
-      · intro b _ hb; simp [gsum, hb.symm]
-      · intro h; exact absurd (Finset.mem_univ i) h
-    have hsum_mem : MemLp (fun x ↦ ∑ j : Fin 3, gsum j x) 2 μD := by
-      refine memLp_finsetSum Finset.univ fun j _ ↦ ?_
-      have hre_lp := (Lp.memLp (TauCeti.W1p.value
-        (uRe j : TauCeti.W1p volume Ωo 2))).continuousLinearMap_comp Complex.ofRealCLM
-      have him_lp := ((Lp.memLp (TauCeti.W1p.value
-        (uIm j : TauCeti.W1p volume Ωo 2))).continuousLinearMap_comp
-          Complex.ofRealCLM).const_smul Complex.I
-      exact (hre_lp.add him_lp).continuousLinearMap_comp
-        ((ContinuousLinearMap.toSpanSingleton ℂ
-          (EuclideanSpace.single j (1 : ℂ))).restrictScalars ℝ)
-    exact hsum_mem.ae_eq hv_eq.symm
-  have hDv_mem : MemLp Dv 2 μD := by
-    let gsum : Fin 3 × Fin 3 → Euclid3 → Mat3C := fun p x ↦
-      (((TauCeti.W1p.gradient (uRe p.1 : TauCeti.W1p volume Ωo 2) x p.2 : ℝ) : ℂ) +
-        Complex.I *
-          ((TauCeti.W1p.gradient (uIm p.1 : TauCeti.W1p volume Ωo 2) x p.2 : ℝ) : ℂ)) •
-            EuclideanSpace.single p (1 : ℂ)
-    have hDv_eq : Dv =ᵐ[μD] fun x ↦ ∑ p : Fin 3 × Fin 3, gsum p x := by
-      filter_upwards [ae_all_iff.mpr fun j ↦ (hDv j).1, ae_all_iff.mpr fun j ↦ (hDv j).2] with
-        x hr hi
-      ext ⟨j, k⟩
-      have hrk : (Dv x (j, k)).re = TauCeti.W1p.gradient (uRe j : TauCeti.W1p volume Ωo 2) x k := by
-        simpa only [PiLp.toLp_apply] using congrArg (fun w : Euclid3 ↦ w k) (hr j)
-      have hik : (Dv x (j, k)).im = TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume Ωo 2) x k := by
-        simpa only [PiLp.toLp_apply] using congrArg (fun w : Euclid3 ↦ w k) (hi j)
-      rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single (j, k)]
-      · apply Complex.ext <;> simp [gsum, hrk, hik]
-      · intro b _ hb; simp [gsum, hb.symm]
-      · intro h; exact absurd (Finset.mem_univ (j, k)) h
-    have hsum_mem : MemLp (fun x ↦ ∑ p : Fin 3 × Fin 3, gsum p x) 2 μD := by
-      refine memLp_finsetSum Finset.univ fun p _ ↦ ?_
-      have hre_lp := ((Lp.memLp (TauCeti.W1p.gradient
-        (uRe p.1 : TauCeti.W1p volume Ωo 2))).continuousLinearMap_comp
-          (EuclideanSpace.proj p.2 : Euclid3 →L[ℝ] ℝ)).continuousLinearMap_comp Complex.ofRealCLM
-      have him_lp := (((Lp.memLp (TauCeti.W1p.gradient
-        (uIm p.1 : TauCeti.W1p volume Ωo 2))).continuousLinearMap_comp
-          (EuclideanSpace.proj p.2 : Euclid3 →L[ℝ] ℝ)).continuousLinearMap_comp
-            Complex.ofRealCLM).const_smul Complex.I
-      exact (hre_lp.add him_lp).continuousLinearMap_comp
-        ((ContinuousLinearMap.toSpanSingleton ℂ
-          (EuclideanSpace.single p (1 : ℂ))).restrictScalars ℝ)
-    exact hsum_mem.ae_eq hDv_eq.symm
-  refine hasZeroDirichletTraceOn_of_smoothCompact_approx hv_mem hDv_mem hΦ_test ?_
-  have h2eq : ENNReal.ofReal 2 = (2 : ℝ≥0∞) := by norm_num
-  have hval_tend_one := fun (U : TauCeti.W1p0 volume Ωo 2) (φ : ℕ → 𝓓(Ωo, ℝ)) (f : Euclid3 → ℝ)
-      hφ hf ↦ tendsto_lpNorm_value_of_w1p0 (Ωo := Ωo) U φ f hφ hf
-  have hgrad_tend_one := fun (U : TauCeti.W1p0 volume Ωo 2) (φ : ℕ → 𝓓(Ωo, ℝ))
-      (g : Euclid3 → Euclid3) hφ hg ↦ tendsto_lpNorm_grad_of_w1p0 (Ωo := Ωo) U φ g hφ hg
-  have hsum_bd : ∀ n, sobolevW1qNormOn 2 D (v - Φseq n) (Dv - classicalGradVec3C (Φseq n)) ≤
-      ∑ j : Fin 3,
-        (lpNorm (fun x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x) 2 μD +
-         lpNorm (fun x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x) 2 μD) +
-      ∑ j : Fin 3,
-        (lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖) 2 μD +
-         lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖) 2 μD) := by
-    intro n
-    rw [sobolevW1qNormOn_def, h2eq]
-    have h1 : lpNorm (v - Φseq n) 2 μD ≤
-        ∑ j : Fin 3,
-          (lpNorm (fun x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x) 2 μD +
-           lpNorm (fun x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x) 2 μD) := by
-      refine lpNorm_le_sum6 one_le_two (v - Φseq n)
-        (fun j x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x)
-        (fun j x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x)
-        (hv_mem.sub (memLp_of_isSmoothCompactVec3TestOn (hΦ_test n))).aestronglyMeasurable
-        (fun j ↦ ((Lp.memLp (TauCeti.W1p.value (uRe j : TauCeti.W1p volume Ωo 2))).ae_eq
-          (hv j).1.symm).sub
-          ((φRe j n).contDiff.continuous.memLp_of_hasCompactSupport (φRe j n).hasCompactSupport))
-        (fun j ↦ ((Lp.memLp (TauCeti.W1p.value (uIm j : TauCeti.W1p volume Ωo 2))).ae_eq
-          (hv j).2.symm).sub
-          ((φIm j n).contDiff.continuous.memLp_of_hasCompactSupport (φIm j n).hasCompactSupport))
-        fun x ↦ ?_
-      have hsq : ‖(v - Φseq n) x‖ ^ 2 ≤ (∑ j : Fin 3,
-          (‖(v x j).re - (φRe j n : Euclid3 → ℝ) x‖ +
-            ‖(v x j).im - (φIm j n : Euclid3 → ℝ) x‖)) ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq]
-        refine (Finset.sum_le_sum fun j _ ↦ ?_).trans
-          (Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
-            (f := fun j : Fin 3 ↦ ‖(v x j).re - (φRe j n : Euclid3 → ℝ) x‖ +
-              ‖(v x j).im - (φIm j n : Euclid3 → ℝ) x‖)
-            (fun _ _ ↦ add_nonneg (norm_nonneg _) (norm_nonneg _)))
-        have hre : ((v - Φseq n) x j).re = (v x j).re - (φRe j n : Euclid3 → ℝ) x := by simp [Φseq]
-        have him : ((v - Φseq n) x j).im = (v x j).im - (φIm j n : Euclid3 → ℝ) x := by simp [Φseq]
-        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hre, him, Real.norm_eq_abs,
-          Real.norm_eq_abs]
-        nlinarith [abs_nonneg ((v x j).re - (φRe j n : Euclid3 → ℝ) x),
-          abs_nonneg ((v x j).im - (φIm j n : Euclid3 → ℝ) x),
-          sq_abs ((v x j).re - (φRe j n : Euclid3 → ℝ) x),
-          sq_abs ((v x j).im - (φIm j n : Euclid3 → ℝ) x)]
-      exact (sq_le_sq₀ (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦
-        add_nonneg (norm_nonneg _) (norm_nonneg _))).mp hsq
-    have h2 : lpNorm (Dv - classicalGradVec3C (Φseq n)) 2 μD ≤
-        ∑ j : Fin 3,
-          (lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-              WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖) 2 μD +
-           lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-              WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖) 2 μD) := by
-      have hgrad_mem : ∀ (U : TauCeti.W1p0 volume Ωo 2) (φ : 𝓓(Ωo, ℝ)) (g : Euclid3 → Euclid3),
-          g =ᵐ[μD] TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) →
-          MemLp (fun x ↦ ‖g x -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φ : Euclid3 → ℝ) x‖) 2 μD := by
-        intro U φ g hg
-        have hmem_φ : MemLp (fun x ↦ WithLp.toLp 2 fun k ↦ partialDerivReal k (φ : Euclid3 → ℝ) x)
-            2 μD :=
-          (Lp.memLp (TauCeti.gradientTestFunctionLp (mu := volume) (Omega := Ωo) 2 φ)).ae_eq (by
-            filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2
-              φ] with x hx
-            rw [hx, gradient_eq_classical_real φ.contDiff x])
-        exact (((Lp.memLp (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))).ae_eq
-          hg.symm).sub hmem_φ).norm
-      refine lpNorm_le_sum6 one_le_two (Dv - classicalGradVec3C (Φseq n))
-        (fun j x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖)
-        (fun j x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖)
-        (hDv_mem.sub (memLp_of_isSmoothCompactVec3TestOn_lp (hΦ_test n) 2).2.1).aestronglyMeasurable
-        (fun j ↦ hgrad_mem (uRe j) (φRe j n) _ (hDv j).1)
-        (fun j ↦ hgrad_mem (uIm j) (φIm j n) _ (hDv j).2)
-        fun x ↦ ?_
-      have hsq : ‖(Dv - classicalGradVec3C (Φseq n)) x‖ ^ 2 ≤ (∑ j : Fin 3,
-          (‖‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-              WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖‖ +
-           ‖‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-              WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖‖)) ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
-        refine (Finset.sum_le_sum fun j _ ↦ ?_).trans
-          (Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
-            (f := fun j : Fin 3 ↦
-              ‖‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-                  WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖‖ +
-              ‖‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-                  WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖‖)
-            (fun _ _ ↦ add_nonneg (norm_nonneg _) (norm_nonneg _)))
-        have hre_fn : (fun y ↦ (Φseq n y j).re) = (φRe j n : Euclid3 → ℝ) := by ext y; simp [Φseq]
-        have him_fn : (fun y ↦ (Φseq n y j).im) = (φIm j n : Euclid3 → ℝ) := by ext y; simp [Φseq]
-        have hsplit : ∑ k : Fin 3, ‖(Dv - classicalGradVec3C (Φseq n)) x (j, k)‖ ^ 2 =
-            ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-                WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖ ^ 2 +
-            ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-                WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖ ^ 2 := by
-          rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, ← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
-          have hre_c : ((Dv - classicalGradVec3C (Φseq n)) x (j, k)).re =
-              (Dv x (j, k)).re - partialDerivReal k (φRe j n : Euclid3 → ℝ) x := by
-            simp [classicalGradVec3C_apply, hre_fn, him_fn]
-          have him_c : ((Dv - classicalGradVec3C (Φseq n)) x (j, k)).im =
-              (Dv x (j, k)).im - partialDerivReal k (φIm j n : Euclid3 → ℝ) x := by
-            simp [classicalGradVec3C_apply, hre_fn, him_fn]
-          rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hre_c, him_c]
-          simp [Real.norm_eq_abs, pow_two]
-        rw [hsplit, norm_norm, norm_norm]
-        nlinarith [norm_nonneg ((WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x),
-          norm_nonneg ((WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x)]
-      exact (sq_le_sq₀ (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦
-        add_nonneg (norm_nonneg _) (norm_nonneg _))).mp hsq
-    exact add_le_add h1 h2
-  have hrhs_tend : Tendsto (fun n ↦
-      ∑ j : Fin 3,
-        (lpNorm (fun x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x) 2 μD +
-         lpNorm (fun x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x) 2 μD) +
-      ∑ j : Fin 3,
-        (lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖) 2 μD +
-         lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖) 2 μD))
-      atTop (𝓝 0) := by
-    have hterm1 : ∀ j : Fin 3, Tendsto (fun n ↦
-        lpNorm (fun x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x) 2 μD +
-        lpNorm (fun x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x) 2 μD) atTop (𝓝 0) := fun j ↦ by
-      simpa using (hval_tend_one (uRe j) (φRe j) (fun x ↦ (v x j).re) (hφRe j) (hv j).1).add
-        (hval_tend_one (uIm j) (φIm j) (fun x ↦ (v x j).im) (hφIm j) (hv j).2)
-    have h0_sum1 : Tendsto (fun n ↦ ∑ j : Fin 3,
-        (lpNorm (fun x ↦ (v x j).re - (φRe j n : Euclid3 → ℝ) x) 2 μD +
-         lpNorm (fun x ↦ (v x j).im - (φIm j n : Euclid3 → ℝ) x) 2 μD))
-        atTop (𝓝 0) := by
-      simpa [Fin.sum_univ_three] using ((hterm1 0).add (hterm1 1)).add (hterm1 2)
-    have hgrad_norm_eq : ∀ (U : TauCeti.W1p0 volume Ωo 2) (φ : ℕ → 𝓓(Ωo, ℝ))
-        (g : Euclid3 → Euclid3) (hg : g =ᵐ[μD] TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))
-        (n : ℕ),
-        lpNorm (fun x ↦ ‖g x - WithLp.toLp 2 fun k ↦ partialDerivReal k (φ n : Euclid3 → ℝ) x‖)
-          2 μD =
-        lpNorm (fun x ↦ g x - WithLp.toLp 2 fun k ↦ partialDerivReal k (φ n : Euclid3 → ℝ) x)
-          2 μD := by
-      intro U φ g hg n
-      have hmeas_g : AEStronglyMeasurable g μD :=
-        (Lp.memLp (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))).aestronglyMeasurable.congr
-          hg.symm
-      have hmeas_φ : AEStronglyMeasurable
-          (fun x ↦ WithLp.toLp 2 fun k ↦ partialDerivReal k (φ n : Euclid3 → ℝ) x) μD :=
-        (Lp.memLp (TauCeti.gradientTestFunctionLp (mu := volume) (Omega := Ωo) 2
-          (φ n))).aestronglyMeasurable.congr (by
-            filter_upwards [TauCeti.gradientTestFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2
-              (φ n)] with x hx
-            rw [hx, gradient_eq_classical_real (φ n).contDiff x])
-      exact congrArg ENNReal.toReal (eLpNorm_norm
-        (fun x ↦ g x - WithLp.toLp 2 fun k ↦ partialDerivReal k (φ n : Euclid3 → ℝ) x)
-        (hmeas_g.sub hmeas_φ))
-    have hterm2 : ∀ j : Fin 3, Tendsto (fun n ↦
-        lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖) 2 μD +
-        lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖) 2 μD)
-        atTop (𝓝 0) := fun j ↦ by
-      have ht := (hgrad_tend_one (uRe j) (φRe j)
-          (fun x ↦ WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re) (hφRe j) (hDv j).1).add
-        (hgrad_tend_one (uIm j) (φIm j)
-          (fun x ↦ WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im) (hφIm j) (hDv j).2)
-      rw [add_zero] at ht
-      refine ht.congr fun n ↦ ?_
-      rw [hgrad_norm_eq (uRe j) (φRe j) _ (hDv j).1 n,
-        hgrad_norm_eq (uIm j) (φIm j) _ (hDv j).2 n]
-    have h0_sum2 : Tendsto (fun n ↦ ∑ j : Fin 3,
-        (lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).re : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φRe j n : Euclid3 → ℝ) x‖) 2 μD +
-         lpNorm (fun x ↦ ‖(WithLp.toLp 2 fun k ↦ (Dv x (j, k)).im : Euclid3) -
-            WithLp.toLp 2 fun k ↦ partialDerivReal k (φIm j n : Euclid3 → ℝ) x‖) 2 μD))
-        atTop (𝓝 0) := by
-      simpa [Fin.sum_univ_three] using ((hterm2 0).add (hterm2 1)).add (hterm2 2)
-    simpa using h0_sum1.add h0_sum2
-  exact squeeze_zero (fun _ ↦ sobolevW1qNormOn_nonneg _ _ _ _) hsum_bd hrhs_tend
+  let μD := volume.restrict D
+  have hv_mem : MemLp v 2 μD := memLp_piLp_iff.mpr fun j ↦ memLp_re_im_iff.mpr
+    ⟨(Lp.memLp (TauCeti.W1p.value (uRe j : TauCeti.W1p volume ⟨D, hD⟩ 2))).ae_eq (hv j).1.symm,
+     (Lp.memLp (TauCeti.W1p.value (uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2))).ae_eq (hv j).2.symm⟩
+  have hDv_mem : MemLp Dv 2 μD := memLp_piLp_iff.mpr fun ⟨j, k⟩ ↦ memLp_re_im_iff.mpr
+    ⟨by simpa only [PiLp.toLp_apply] using memLp_piLp_apply
+          ((Lp.memLp (TauCeti.W1p.gradient (uRe j : TauCeti.W1p volume ⟨D, hD⟩ 2))).ae_eq
+            (hDv j).1.symm) k,
+     by simpa only [PiLp.toLp_apply] using memLp_piLp_apply
+          ((Lp.memLp (TauCeti.W1p.gradient (uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2))).ae_eq
+            (hDv j).2.symm) k⟩
+  exact hasZeroDirichletTraceOn_of_w1p0_aux hD (by norm_num) (by norm_num) hv_mem hDv_mem fun j ↦
+    ⟨⟨(uRe j : TauCeti.W1p volume ⟨D, hD⟩ 2), (uRe j).property, (hv j).1.symm, (hDv j).1.symm⟩,
+     ⟨(uIm j : TauCeti.W1p volume ⟨D, hD⟩ 2), (uIm j).property, (hv j).2.symm, (hDv j).2.symm⟩⟩
 
-end WeakDerivBridge
+/-- Equivalence between `HasZeroDirichletTraceOn` and membership of all 6 real/imaginary scalar
+components in `TauCeti.w1p0Submodule` on any bounded open set $D \subseteq B(0, R)$. -/
+theorem hasZeroDirichletTraceOn_iff_w1p0_of_subset_ball {D : Set Euclid3} {R q : ℝ}
+    (hD : IsOpen D) (_hR : 0 < R) (hD_sub : D ⊆ ball 0 R) (hq : 1 ≤ q)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (_hgrad : HasWeakSpatialGradVec D u Du) :
+    have : Fact (1 ≤ ENNReal.ofReal q) :=
+      ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hq⟩
+    HasZeroDirichletTraceOn D q u Du ↔
+      MemLp u (ENNReal.ofReal q) (volume.restrict D) ∧
+      MemLp Du (ENNReal.ofReal q) (volume.restrict D) ∧
+      ∀ j : Fin 3,
+        (∃ w : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q),
+          w ∈ TauCeti.w1p0Submodule volume ⟨D, hD⟩ (ENNReal.ofReal q) ∧
+          TauCeti.W1p.value w =ᵐ[volume.restrict D] (fun x ↦ (u x j).re) ∧
+          TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+            (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Du x (j, k)).re)) ∧
+        (∃ w : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q),
+          w ∈ TauCeti.w1p0Submodule volume ⟨D, hD⟩ (ENNReal.ofReal q) ∧
+          TauCeti.W1p.value w =ᵐ[volume.restrict D] (fun x ↦ (u x j).im) ∧
+          TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+            (fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ (Du x (j, k)).im)) := by
+  constructor
+  · intro htr
+    have hbdd : Bornology.IsBounded D := isBounded_ball.subset hD_sub
+    obtain ⟨hu, hDu, uRe, uIm, hu_eq⟩ :=
+      exists_w1p0_of_hasZeroDirichletTraceOn_lp hD hbdd hq htr
+    exact ⟨hu, hDu, fun j ↦
+      ⟨⟨uRe j, (uRe j).property, (hu_eq j).1, (hu_eq j).2.2.1⟩,
+       ⟨uIm j, (uIm j).property, (hu_eq j).2.1, (hu_eq j).2.2.2⟩⟩⟩
+  · rintro ⟨hu, hDu, hw⟩
+    have : Fact (1 ≤ ENNReal.ofReal q) := fact_one_le_ofReal hq
+    exact hasZeroDirichletTraceOn_of_w1p0_aux hD hq rfl hu hDu hw
 
-/-! ### Part 2: Uniform $L^6$ Sobolev Embedding and Poincaré Bound -/
+end ZeroTraceBridge
+
+/-! ### Part 3: Uniform $L^6$ Sobolev Embedding, Poincaré Bound, and Trace Stability -/
 
 section UniformSobolevEmbedding
 
@@ -1131,22 +1135,23 @@ theorem uniformSobolevConst_pos : 0 < uniformSobolevConst := by
 
 private lemma hexp_two_six_euclid3 :
     (6 : ℝ≥0∞)⁻¹ + (Module.finrank ℝ Euclid3 : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ := by
-  have hdim : Module.finrank ℝ Euclid3 = 3 := by
-    simp [Euclid3]
-  rw [hdim]
+  have hdim : Module.finrank ℝ Euclid3 = 3 := by simp [Euclid3]
+  rw [hdim, ← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
+    ENNReal.toReal_add (by simp) (by simp)]
   norm_num
-  have hmul : (6 : ℝ≥0∞) = 3 * 2 := by norm_num
-  have h6inv : (6 : ℝ≥0∞)⁻¹ = (3 : ℝ≥0∞)⁻¹ * (2 : ℝ≥0∞)⁻¹ := by
-    rw [hmul, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]
-  have h3inv : (3 : ℝ≥0∞)⁻¹ = 2 * (6 : ℝ≥0∞)⁻¹ := by
-    rw [h6inv, ← mul_assoc, mul_comm (2 : ℝ≥0∞), mul_assoc,
-      ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one]
-  calc (6 : ℝ≥0∞)⁻¹ + (3 : ℝ≥0∞)⁻¹
-      = (6 : ℝ≥0∞)⁻¹ + 2 * (6 : ℝ≥0∞)⁻¹ := by rw [h3inv]
-    _ = (1 + 2) * (6 : ℝ≥0∞)⁻¹ := by ring
-    _ = 3 * ((3 : ℝ≥0∞)⁻¹ * (2 : ℝ≥0∞)⁻¹) := by rw [← h6inv]; norm_num
-    _ = (2 : ℝ≥0∞)⁻¹ := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]
+
+private lemma exists_testSeq_tendsto_w1p0 {Ωo : Opens Euclid3} (U : TauCeti.W1p0 volume Ωo 2) :
+    ∃ φ : ℕ → 𝓓(Ωo, ℝ),
+      Tendsto (fun n ↦ TauCeti.W1p.ofTestFunctionₗ volume Ωo 2 (φ n)) atTop
+        (𝓝 (U : TauCeti.W1p volume Ωo 2)) := by
+  have hmem : (U : TauCeti.W1p volume Ωo 2) ∈
+      closure (Set.range (TauCeti.W1p.ofTestFunctionₗ volume Ωo 2)) := by
+    rw [← TauCeti.coe_w1p0Submodule]; exact U.property
+  rw [Metric.mem_closure_range_iff] at hmem
+  choose φ hφ using fun n : ℕ ↦ hmem (1 / ((n : ℝ) + 1)) (by positivity)
+  refine ⟨φ, tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero (fun _ ↦ dist_nonneg)
+    (fun n ↦ (hφ n).le.trans_eq' (dist_comm _ _)) ?_)⟩
+  simpa [div_eq_mul_inv] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
 
 private lemma tendsto_eLpNorm_sub_zero_of_tendsto_Lp {Ωo : Opens Euclid3} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {f : ℕ → Lp ℝ p (volume.restrict (Ωo : Set Euclid3))}
@@ -1167,96 +1172,13 @@ private lemma ae_eq_of_tendsto_eLpNorm_sub_zero {μ : Measure Euclid3} {f e : Eu
     (hf : Tendsto (fun n ↦ eLpNorm (φ n - f) 2 μ) atTop (𝓝 0))
     (he : Tendsto (fun n ↦ eLpNorm (φ n - e) 2 μ) atTop (𝓝 0)) :
     f =ᵐ[μ] e := by
-  have htri : ∀ n, eLpNorm (f - e) 2 μ ≤ eLpNorm (φ n - f) 2 μ + eLpNorm (φ n - e) 2 μ :=
-    fun n ↦ by
-      have hsplit : f - e = -(φ n - f) + (φ n - e) := by ext x; simp
-      rw [hsplit]
-      exact (eLpNorm_add_le one_le_two).trans (by rw [eLpNorm_neg])
+  have htri (n : ℕ) : eLpNorm (f - e) 2 μ ≤ eLpNorm (φ n - f) 2 μ + eLpNorm (φ n - e) 2 μ := by
+    rw [show f - e = -(φ n - f) + (φ n - e) by ext x; simp]
+    exact (eLpNorm_add_le one_le_two).trans (by rw [eLpNorm_neg])
   have hdiff0 : eLpNorm (f - e) 2 μ = 0 :=
     le_antisymm (ge_of_tendsto (by simpa using hf.add he) (Eventually.of_forall htri)) zero_le
-  have hsub0 : f - e =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0)).mp hdiff0
-  exact hsub0.mono fun x hx ↦ sub_eq_zero.mp hx
-
-private lemma memLp_six_and_lpNorm_le_of_w1p0_aux {Ωo : Opens Euclid3}
-    (hbdd : Bornology.IsBounded (Ωo : Set Euclid3)) (U : TauCeti.W1p0 volume Ωo 2) :
-    MemLp (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2)) 6
-      (volume.restrict (Ωo : Set Euclid3)) ∧
-    lpNorm (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2)) 6
-      (volume.restrict (Ωo : Set Euclid3)) ≤
-      ((SNormLESNormFDerivOfEqConst ℝ (volume : Measure Euclid3) 2 : ℝ≥0) : ℝ) *
-        lpNorm (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2)) 2
-          (volume.restrict (Ωo : Set Euclid3)) := by
-  let μD := volume.restrict (Ωo : Set Euclid3)
-  obtain ⟨φ, hφ_tend⟩ := exists_testSeq_tendsto_w1p0 (Ωo := Ωo) U
-  have hval_tend : Tendsto (fun n ↦ TauCeti.testFunctionLp (mu := volume) (Omega := Ωo) 2 (φ n))
-      atTop (𝓝 (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2))) := by
-    simpa only [Function.comp_def, TauCeti.W1p.valueL_apply, TauCeti.W1p.value_ofTestFunctionₗ]
-      using ((TauCeti.W1p.valueL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
-        (U : TauCeti.W1p volume Ωo 2)).comp hφ_tend
-  have hgrad_tend : Tendsto
-      (fun n ↦ TauCeti.gradientTestFunctionLp (mu := volume) (Omega := Ωo) 2 (φ n))
-      atTop (𝓝 (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))) := by
-    simpa only [Function.comp_def, TauCeti.W1p.gradientL_apply,
-        TauCeti.W1p.gradient_ofTestFunctionₗ] using
-      ((TauCeti.W1p.gradientL (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
-        (U : TauCeti.W1p volume Ωo 2)).comp hφ_tend
-  have huD_mem : TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) ∈
-      (TauCeti.d1p0Submodule volume Ωo 2 : Set _) := by
-    rw [TauCeti.coe_d1p0Submodule]
-    exact isClosed_closure.mem_of_tendsto hgrad_tend
-      (Eventually.of_forall fun n ↦ subset_closure ⟨φ n, rfl⟩)
-  let uD : TauCeti.D1p0 volume Ωo 2 := ⟨TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2), huD_mem⟩
-  have huD_tend : Tendsto (fun n ↦ TauCeti.D1p0.ofTestFunctionₗ volume Ωo 2 (φ n))
-      atTop (𝓝 uD) := by
-    apply tendsto_subtype_rng.mpr
-    simpa only [TauCeti.D1p0.coe_ofTestFunctionₗ] using hgrad_tend
-  have hemb_tend6 : Tendsto (fun n ↦ TauCeti.testFunctionLp (mu := volume) (Omega := Ωo) 6 (φ n))
-      atTop (𝓝 (TauCeti.D1p0.sobolevEmbeddingL (mu := volume) (Omega := Ωo) (p := 2) (pstar := 6)
-        hexp_two_six_euclid3 uD)) := by
-    have h1 := ((TauCeti.D1p0.sobolevEmbeddingL (mu := volume) (Omega := Ωo) (p := 2) (pstar := 6)
-      hexp_two_six_euclid3).continuous.tendsto uD).comp huD_tend
-    exact h1.congr fun n ↦
-      TauCeti.D1p0.sobolevEmbeddingL_ofTestFunctionₗ (by norm_num : (6 : ℝ≥0∞) ≠ ⊤)
-        hexp_two_six_euclid3 (φ n)
-  let emb := TauCeti.D1p0.sobolevEmbeddingL (mu := volume) (Omega := Ωo) (p := 2) (pstar := 6)
-    hexp_two_six_euclid3 uD
-  have hfin_D : μD Set.univ < ⊤ := by
-    simpa [μD, Measure.restrict_apply_univ] using hbdd.measure_lt_top
-  have hemb_tend2 : Tendsto
-      (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 2 μD) atTop (𝓝 0) := by
-    have ht6 : Tendsto (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 6 μD)
-        atTop (𝓝 0) := by
-      refine (tendsto_eLpNorm_sub_zero_of_tendsto_Lp hemb_tend6).congr fun n ↦ eLpNorm_congr_ae ?_
-      filter_upwards [TauCeti.testFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 6 (φ n)] with
-        x hx
-      simp [hx, emb]
-    have hle : ∀ n, eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 2 μD ≤
-        eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 6 μD *
-          (μD Set.univ) ^ (1 / (2 : ℝ≥0∞).toReal - 1 / (6 : ℝ≥0∞).toReal) := fun n ↦
-      eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by norm_num : (2 : ℝ≥0∞) ≤ 6)
-        ((φ n).contDiff.continuous.aestronglyMeasurable.sub (Lp.memLp emb).aestronglyMeasurable)
-    have hrpow_ne : (μD Set.univ) ^ (1 / (2 : ℝ≥0∞).toReal - 1 / (6 : ℝ≥0∞).toReal) ≠ ⊤ :=
-      ENNReal.rpow_ne_top_of_nonneg (by norm_num) hfin_D.ne
-    have hlim : Tendsto (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 6 μD *
-        (μD Set.univ) ^ (1 / (2 : ℝ≥0∞).toReal - 1 / (6 : ℝ≥0∞).toReal)) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const ht6 (Or.inr hrpow_ne)
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle
-  have hval_tend2 : Tendsto
-      (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) -
-        (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) : Euclid3 → ℝ)) 2 μD) atTop (𝓝 0) := by
-    refine (tendsto_eLpNorm_sub_zero_of_tendsto_Lp hval_tend).congr fun n ↦ eLpNorm_congr_ae ?_
-    filter_upwards [TauCeti.testFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2 (φ n)] with x hx
-    simp [hx]
-  have hae : (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) : Euclid3 → ℝ) =ᵐ[μD]
-      (emb : Euclid3 → ℝ) :=
-    ae_eq_of_tendsto_eLpNorm_sub_zero hval_tend2 hemb_tend2
-  have hnorm_le := TauCeti.D1p0.norm_sobolevEmbeddingL_le (mu := volume) (Omega := Ωo)
-    (p := 2) (pstar := 6) (by norm_num) hexp_two_six_euclid3 uD
-  have h2real : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-  rw [h2real] at hnorm_le
-  refine ⟨(Lp.memLp emb).ae_eq hae.symm, ?_⟩
-  rw [lpNorm, eLpNorm_congr_ae hae, ← Lp.norm_def, lpNorm, ← Lp.norm_def]
-  exact hnorm_le
+  exact ((eLpNorm_eq_zero_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0)).mp hdiff0).mono
+    fun x hx ↦ sub_eq_zero.mp hx
 
 /-- Scalar domain-uniform $L^6$ Sobolev embedding for any `U : TauCeti.W1p0 volume ⟨D, hD⟩ 2` on a
 bounded open set $D \subset \mathbb{R}^3$. -/
@@ -1265,21 +1187,78 @@ theorem memLp_six_and_lpNorm_le_of_w1p0 {D : Set Euclid3} (hD : IsOpen D)
     MemLp (TauCeti.W1p.value (U : TauCeti.W1p volume ⟨D, hD⟩ 2)) 6 (volume.restrict D) ∧
     lpNorm (TauCeti.W1p.value (U : TauCeti.W1p volume ⟨D, hD⟩ 2)) 6 (volume.restrict D) ≤
       ((SNormLESNormFDerivOfEqConst ℝ (volume : Measure Euclid3) 2 : ℝ≥0) : ℝ) *
-        lpNorm (TauCeti.W1p.gradient (U : TauCeti.W1p volume ⟨D, hD⟩ 2)) 2 (volume.restrict D) :=
-  memLp_six_and_lpNorm_le_of_w1p0_aux (Ωo := ⟨D, hD⟩) hbdd U
-
-private lemma norm_vec3C_le_sum6 (w : Vec3C) :
-    ‖w‖ ≤ ∑ j : Fin 3, (‖(w j).re‖ + ‖(w j).im‖) := by
-  have hsq : ‖w‖ ^ 2 ≤ (∑ j : Fin 3, (‖(w j).re‖ + ‖(w j).im‖)) ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]
-    refine (Finset.sum_le_sum fun j _ ↦ ?_).trans
-      (Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
-        (f := fun j : Fin 3 ↦ ‖(w j).re‖ + ‖(w j).im‖)
-        (fun _ _ ↦ add_nonneg (norm_nonneg _) (norm_nonneg _)))
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Real.norm_eq_abs, Real.norm_eq_abs]
-    nlinarith [abs_nonneg (w j).re, abs_nonneg (w j).im, sq_abs (w j).re, sq_abs (w j).im]
-  exact (sq_le_sq₀ (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦
-    add_nonneg (norm_nonneg _) (norm_nonneg _))).mp hsq
+        lpNorm (TauCeti.W1p.gradient (U : TauCeti.W1p volume ⟨D, hD⟩ 2)) 2 (volume.restrict D) := by
+  let Ωo : Opens Euclid3 := ⟨D, hD⟩
+  let μD := volume.restrict (Ωo : Set Euclid3)
+  obtain ⟨φ, hφ_tend⟩ := exists_testSeq_tendsto_w1p0 (Ωo := Ωo) U
+  have hval_tend : Tendsto (fun n ↦ TauCeti.testFunctionLp (mu := volume) (Omega := Ωo) 2 (φ n))
+      atTop (𝓝 (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2))) := by
+    simpa only [Function.comp_def, TauCeti.W1p.value_ofTestFunctionₗ]
+      using ((TauCeti.W1p.value (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
+        (U : TauCeti.W1p volume Ωo 2)).comp hφ_tend
+  have hgrad_tend : Tendsto
+      (fun n ↦ TauCeti.gradientTestFunctionLp (mu := volume) (Omega := Ωo) 2 (φ n))
+      atTop (𝓝 (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2))) := by
+    simpa only [Function.comp_def, TauCeti.W1p.gradient_ofTestFunctionₗ] using
+      ((TauCeti.W1p.gradient (mu := volume) (Omega := Ωo) (p := 2)).continuous.tendsto
+        (U : TauCeti.W1p volume Ωo 2)).comp hφ_tend
+  have huD_mem : TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2) ∈
+      (TauCeti.d1p0Submodule volume Ωo 2 : Set _) := by
+    rw [TauCeti.coe_d1p0Submodule]
+    exact isClosed_closure.mem_of_tendsto hgrad_tend
+      (Eventually.of_forall fun n ↦ subset_closure ⟨φ n, rfl⟩)
+  let uD : TauCeti.D1p0 volume Ωo 2 := ⟨TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2), huD_mem⟩
+  have huD_tend : Tendsto (fun n ↦ TauCeti.D1p0.ofTestFunctionₗ volume Ωo 2 (φ n))
+      atTop (𝓝 uD) :=
+    tendsto_subtype_rng.mpr (by simpa only [TauCeti.D1p0.coe_ofTestFunctionₗ] using hgrad_tend)
+  let emb := TauCeti.D1p0.sobolevEmbeddingL (mu := volume) (Omega := Ωo) (p := 2) (pstar := 6)
+    hexp_two_six_euclid3 uD
+  have hemb_tend6 : Tendsto (fun n ↦ TauCeti.testFunctionLp (mu := volume) (Omega := Ωo) 6 (φ n))
+      atTop (𝓝 emb) :=
+    (((TauCeti.D1p0.sobolevEmbeddingL (mu := volume) (Omega := Ωo) (p := 2) (pstar := 6)
+        hexp_two_six_euclid3).continuous.tendsto uD).comp huD_tend).congr fun n ↦
+      TauCeti.D1p0.sobolevEmbeddingL_ofTestFunctionₗ (by norm_num : (6 : ℝ≥0∞) ≠ ⊤)
+        hexp_two_six_euclid3 (φ n)
+  have hfin_D : μD Set.univ < ⊤ := by
+    dsimp only [μD]; rw [Measure.restrict_apply_univ]; exact hbdd.measure_lt_top
+  have hemb_tend2 : Tendsto
+      (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 2 μD) atTop (𝓝 0) := by
+    have ht6 : Tendsto (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 6 μD)
+        atTop (𝓝 0) :=
+      (tendsto_eLpNorm_sub_zero_of_tendsto_Lp hemb_tend6).congr fun n ↦ eLpNorm_congr_ae <| by
+        filter_upwards [TauCeti.testFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 6 (φ n)]
+          with x hx
+        simp [hx, emb]
+    have hle (n : ℕ) : eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 2 μD ≤
+        eLpNorm ((φ n : Euclid3 → ℝ) - (emb : Euclid3 → ℝ)) 6 μD *
+          (μD Set.univ) ^ (1 / (2 : ℝ≥0∞).toReal - 1 / (6 : ℝ≥0∞).toReal) :=
+      eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by norm_num : (2 : ℝ≥0∞) ≤ 6)
+        ((φ n).contDiff.continuous.aestronglyMeasurable.sub (Lp.memLp emb).aestronglyMeasurable)
+    have hrpow_ne : (μD Set.univ) ^ (1 / (2 : ℝ≥0∞).toReal - 1 / (6 : ℝ≥0∞).toReal) ≠ ⊤ :=
+      ENNReal.rpow_ne_top_of_nonneg (by norm_num) hfin_D.ne
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.Tendsto.mul_const ht6 (Or.inr hrpow_ne)) (fun _ ↦ zero_le) hle
+  have hval_tend2 : Tendsto
+      (fun n ↦ eLpNorm ((φ n : Euclid3 → ℝ) -
+        (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) : Euclid3 → ℝ)) 2 μD) atTop (𝓝 0) :=
+    (tendsto_eLpNorm_sub_zero_of_tendsto_Lp hval_tend).congr fun n ↦ eLpNorm_congr_ae <| by
+      filter_upwards [TauCeti.testFunctionLp_apply_ae (mu := volume) (Omega := Ωo) 2 (φ n)]
+        with x hx
+      simp [hx]
+  have hae : (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2) : Euclid3 → ℝ) =ᵐ[μD]
+      (emb : Euclid3 → ℝ) :=
+    ae_eq_of_tendsto_eLpNorm_sub_zero hval_tend2 hemb_tend2
+  have hnorm_le := TauCeti.D1p0.norm_sobolevEmbeddingL_le (mu := volume) (Omega := Ωo)
+    (p := 2) (pstar := 6) (by norm_num) hexp_two_six_euclid3 uD
+  rw [show (2 : ℝ≥0∞).toReal = 2 by norm_num] at hnorm_le
+  refine ⟨(Lp.memLp emb).ae_eq hae.symm, ?_⟩
+  change (eLpNorm (TauCeti.W1p.value (U : TauCeti.W1p volume Ωo 2)) 6 μD).toReal ≤
+    ((SNormLESNormFDerivOfEqConst ℝ (volume : Measure Euclid3) 2 : ℝ≥0) : ℝ) *
+      (eLpNorm (TauCeti.W1p.gradient (U : TauCeti.W1p volume Ωo 2)) 2 μD).toReal
+  rw [eLpNorm_congr_ae hae]
+  dsimp only [μD]
+  rw [← Lp.norm_def, ← Lp.norm_def]
+  exact hnorm_le
 
 private lemma norm_mat3C_proj_le (L : ℂ →L[ℝ] ℝ) (hL : ∀ z : ℂ, |L z| ≤ ‖z‖)
     (A : Mat3C) (j : Fin 3) :
@@ -1338,27 +1317,14 @@ theorem memLp_six_and_lpNorm_le_of_hasZeroDirichletTraceOn {D : Set Euclid3} (hD
       lpNorm (fun x ↦ (w x j).im) 6 μD ≤ (max C₀ 0 + 1) * lpNorm Dw 2 μD := fun j ↦
     hone (uIm j) _ _ (hu j).2.1 (hu j).2.2.2 fun x ↦
       norm_mat3C_proj_le Complex.imCLM Complex.abs_im_le_norm (Dw x) j
-  have hw_mem6 : MemLp w 6 μD := by
-    have hsum : w = fun x ↦ ∑ j : Fin 3,
-        (((w x j).re : ℂ) + Complex.I * ((w x j).im : ℂ)) • EuclideanSpace.single j (1 : ℂ) := by
-      ext x i
-      rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_single i]
-      · apply Complex.ext <;> simp
-      · intro b _ hb; simp [hb.symm]
-      · intro h; exact absurd (Finset.mem_univ i) h
-    rw [hsum]
-    refine memLp_finsetSum Finset.univ fun j _ ↦ ?_
-    have hre' := (hre j).1.continuousLinearMap_comp Complex.ofRealCLM
-    have him' := ((him j).1.continuousLinearMap_comp Complex.ofRealCLM).const_smul Complex.I
-    exact (hre'.add him').continuousLinearMap_comp
-      ((ContinuousLinearMap.toSpanSingleton ℂ
-        (EuclideanSpace.single j (1 : ℂ))).restrictScalars ℝ)
+  have hw_mem6 : MemLp w 6 μD :=
+    memLp_piLp_iff.mpr fun j ↦ memLp_re_im_iff.mpr ⟨(hre j).1, (him j).1⟩
   refine ⟨hw_mem6, ?_⟩
   calc lpNorm w 6 μD
-      ≤ ∑ j : Fin 3, (lpNorm (fun x ↦ (w x j).re) 6 μD + lpNorm (fun x ↦ (w x j).im) 6 μD) :=
-        lpNorm_le_sum6 (by norm_num) w (fun j x ↦ (w x j).re) (fun j x ↦ (w x j).im)
-          hw_mem6.aestronglyMeasurable
-          (fun j ↦ (hre j).1) (fun j ↦ (him j).1) (fun x ↦ norm_vec3C_le_sum6 (w x))
+      ≤ ∑ j : Fin 3, lpNorm (fun x ↦ w x j) 6 μD := lpNorm_piLp_le_sum (by norm_num) hw_mem6
+    _ ≤ ∑ j : Fin 3, (lpNorm (fun x ↦ (w x j).re) 6 μD + lpNorm (fun x ↦ (w x j).im) 6 μD) :=
+        Finset.sum_le_sum fun j _ ↦
+          lpNorm_complex_le_re_add_im (by norm_num) (memLp_piLp_apply hw_mem6 j)
     _ ≤ ∑ _j : Fin 3, ((max C₀ 0 + 1) * lpNorm Dw 2 μD + (max C₀ 0 + 1) * lpNorm Dw 2 μD) :=
         Finset.sum_le_sum fun j _ ↦ add_le_add (hre j).2 (him j).2
     _ = uniformSobolevConst * lpNorm Dw 2 μD := by
@@ -1366,62 +1332,152 @@ theorem memLp_six_and_lpNorm_le_of_hasZeroDirichletTraceOn {D : Set Euclid3} (hD
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, C₀]
         ring
 
+/-- Poincaré inequality on bounded open domains $D \subseteq B(0, R)$ for vector fields with zero
+Dirichlet trace (`HasZeroDirichletTraceOn`). -/
+theorem poincare_zero_trace_of_subset_ball {D : Set Euclid3} {R q : ℝ}
+    (hD : IsOpen D) (hR : 0 < R) (hD_sub : D ⊆ ball 0 R) (hq : 1 ≤ q)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (hgrad : HasWeakSpatialGradVec D u Du) (htrace : HasZeroDirichletTraceOn D q u Du) :
+    lpNorm u (ENNReal.ofReal q) (volume.restrict D) ≤
+      12 * R * lpNorm Du (ENNReal.ofReal q) (volume.restrict D) := by
+  have : Fact (1 ≤ ENNReal.ofReal q) := fact_one_le_ofReal hq
+  have hp1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal q := this.out
+  obtain ⟨hu, hDu, hw⟩ := (hasZeroDirichletTraceOn_iff_w1p0_of_subset_ball hD hR hD_sub hq hgrad).mp
+    htrace
+  refine (lpNorm_piLp_le_sum hp1 hu).trans ?_
+  have hcomp_le (j : Fin 3) (w : TauCeti.W1p volume ⟨D, hD⟩ (ENNReal.ofReal q))
+      (f : Euclid3 → ℝ) (L : ℂ →L[ℝ] ℝ) (hL : ∀ z : ℂ, |L z| ≤ ‖z‖)
+      (hm : w ∈ TauCeti.w1p0Submodule volume ⟨D, hD⟩ (ENNReal.ofReal q))
+      (hv : TauCeti.W1p.value w =ᵐ[volume.restrict D] f)
+      (hg : TauCeti.W1p.gradient w =ᵐ[volume.restrict D]
+        fun x ↦ WithLp.toLp 2 fun k : Fin 3 ↦ L (Du x (j, k))) :
+      lpNorm f (ENNReal.ofReal q) (volume.restrict D) ≤
+        2 * R * lpNorm Du (ENNReal.ofReal q) (volume.restrict D) := by
+    have hpoin := TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball
+      (Omega := ⟨D, hD⟩) hD_sub hm
+    rw [← lpNorm_congr_ae hv, show lpNorm (TauCeti.W1p.value w) _ (volume.restrict D) =
+        ‖TauCeti.W1p.value w‖ from by rw [Lp.norm_def, lpNorm]; rfl]
+    refine hpoin.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    rw [Lp.norm_def, ← lpNorm]
+    dsimp only [Opens.coe_mk]
+    rw [lpNorm_congr_ae hg]
+    exact lpNorm_mono_of_ae_le (aestronglyMeasurable_piLp fun k ↦
+        (L.comp_memLp' (memLp_piLp_apply hDu (j, k))).aestronglyMeasurable) hDu
+      (Eventually.of_forall fun x ↦ norm_mat3C_proj_le L hL (Du x) j)
+  have hterm (j : Fin 3) : lpNorm (fun x ↦ u x j) (ENNReal.ofReal q) (volume.restrict D) ≤
+      4 * R * lpNorm Du (ENNReal.ofReal q) (volume.restrict D) := by
+    obtain ⟨⟨w_re, hre_m, hre_v, hre_g⟩, ⟨w_im, him_m, him_v, him_g⟩⟩ := hw j
+    have hre := hcomp_le j w_re _ Complex.reCLM Complex.abs_re_le_norm hre_m hre_v hre_g
+    have him := hcomp_le j w_im _ Complex.imCLM Complex.abs_im_le_norm him_m him_v him_g
+    linarith [lpNorm_complex_le_re_add_im hp1 (memLp_piLp_apply hu j)]
+  calc ∑ j : Fin 3, lpNorm (fun x ↦ u x j) (ENNReal.ofReal q) (volume.restrict D)
+      ≤ ∑ _j : Fin 3, (4 * R * lpNorm Du (ENNReal.ofReal q) (volume.restrict D)) :=
+        Finset.sum_le_sum fun j _ ↦ hterm j
+    _ = 12 * R * lpNorm Du (ENNReal.ofReal q) (volume.restrict D) := by simp; ring
+
 /-- Poincaré inequality on any bounded open set $D \subseteq B(0, R)$ for zero-Dirichlet-trace
 vector fields `(w, Dw)` in $H_0^1(D; \mathbb{C}^3)$. -/
 theorem lpNorm_le_mul_lpNorm_grad_of_hasZeroDirichletTraceOn {D : Set Euclid3} {R : ℝ}
     (hD : IsOpen D) (hR : 0 < R) (hDR : D ⊆ ball 0 R)
     {w : Euclid3 → Vec3C} {Dw : Euclid3 → Mat3C}
-    (htr : HasZeroDirichletTraceOn D 2 w Dw) (hDw : MemLp Dw 2 (volume.restrict D)) :
+    (htr : HasZeroDirichletTraceOn D 2 w Dw) (_hDw : MemLp Dw 2 (volume.restrict D)) :
     lpNorm w 2 (volume.restrict D) ≤ 12 * R * lpNorm Dw 2 (volume.restrict D) := by
-  set μD := volume.restrict D
-  have hbdd : Bornology.IsBounded D := isBounded_ball.subset hDR
-  obtain ⟨hw_mem, _, _, _, _⟩ :=
-    exists_smoothCompact_approx_of_hasZeroDirichletTraceOn hD hR hDR htr
-  obtain ⟨uRe, uIm, hu⟩ := exists_w1p0_of_hasZeroDirichletTraceOn hD hbdd htr
-  have hone : ∀ (U : TauCeti.W1p0 volume ⟨D, hD⟩ 2) (f : Euclid3 → ℝ) (g : Euclid3 → Euclid3),
-      TauCeti.W1p.value (U : TauCeti.W1p volume ⟨D, hD⟩ 2) =ᵐ[μD] f →
-      TauCeti.W1p.gradient (U : TauCeti.W1p volume ⟨D, hD⟩ 2) =ᵐ[μD] g →
-      (∀ x, ‖g x‖ ≤ ‖Dw x‖) →
-      MemLp f 2 μD ∧ lpNorm f 2 μD ≤ 2 * R * lpNorm Dw 2 μD := by
-    intro U f g hf hg hgle
-    have hpoinc := TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball
-      (Omega := (⟨D, hD⟩ : Opens Euclid3)) (p := 2) hDR U.2
-    have hf_mem : MemLp f 2 μD :=
-      (Lp.memLp (TauCeti.W1p.value (U : TauCeti.W1p volume ⟨D, hD⟩ 2))).ae_eq hf
-    have hg_meas : AEStronglyMeasurable g μD :=
-      (Lp.memLp
-        (TauCeti.W1p.gradient (U : TauCeti.W1p volume ⟨D, hD⟩ 2))).aestronglyMeasurable.congr hg
-    refine ⟨hf_mem, ?_⟩
-    have hv_eq : lpNorm f 2 μD = ‖TauCeti.W1p.value (U : TauCeti.W1p volume ⟨D, hD⟩ 2)‖ := by
-      rw [Lp.norm_def, lpNorm]
-      change (eLpNorm f 2 μD).toReal = (eLpNorm _ 2 μD).toReal
-      rw [eLpNorm_congr_ae hf.symm]
-    have hg_le : ‖TauCeti.W1p.gradient (U : TauCeti.W1p volume ⟨D, hD⟩ 2)‖ ≤ lpNorm Dw 2 μD := by
-      rw [Lp.norm_def, lpNorm]
-      change (eLpNorm _ 2 μD).toReal ≤ (eLpNorm Dw 2 μD).toReal
-      rw [eLpNorm_congr_ae hg]
-      exact ENNReal.toReal_mono hDw.eLpNorm_ne_top (eLpNorm_mono hg_meas hgle)
-    rw [hv_eq]
-    exact hpoinc.trans (mul_le_mul_of_nonneg_left hg_le (by positivity))
-  have hre : ∀ j : Fin 3, MemLp (fun x ↦ (w x j).re) 2 μD ∧
-      lpNorm (fun x ↦ (w x j).re) 2 μD ≤ 2 * R * lpNorm Dw 2 μD := fun j ↦
-    hone (uRe j) _ _ (hu j).1 (hu j).2.2.1 fun x ↦
-      norm_mat3C_proj_le Complex.reCLM Complex.abs_re_le_norm (Dw x) j
-  have him : ∀ j : Fin 3, MemLp (fun x ↦ (w x j).im) 2 μD ∧
-      lpNorm (fun x ↦ (w x j).im) 2 μD ≤ 2 * R * lpNorm Dw 2 μD := fun j ↦
-    hone (uIm j) _ _ (hu j).2.1 (hu j).2.2.2 fun x ↦
-      norm_mat3C_proj_le Complex.imCLM Complex.abs_im_le_norm (Dw x) j
-  calc lpNorm w 2 μD
-      ≤ ∑ j : Fin 3, (lpNorm (fun x ↦ (w x j).re) 2 μD + lpNorm (fun x ↦ (w x j).im) 2 μD) :=
-        lpNorm_le_sum6 one_le_two w (fun j x ↦ (w x j).re) (fun j x ↦ (w x j).im)
-          hw_mem.aestronglyMeasurable
-          (fun j ↦ (hre j).1) (fun j ↦ (him j).1) (fun x ↦ norm_vec3C_le_sum6 (w x))
-    _ ≤ ∑ _j : Fin 3, (2 * R * lpNorm Dw 2 μD + 2 * R * lpNorm Dw 2 μD) :=
-        Finset.sum_le_sum fun j _ ↦ add_le_add (hre j).2 (him j).2
-    _ = 12 * R * lpNorm Dw 2 μD := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+  have hgrad := hasWeakSpatialGradVec_of_hasZeroDirichletTraceOn hD (isBounded_ball.subset hDR) htr
+  have hp := poincare_zero_trace_of_subset_ball hD hR hDR (by norm_num : (1 : ℝ) ≤ 2) hgrad htr
+  rwa [show ENNReal.ofReal 2 = (2 : ℝ≥0∞) by norm_num] at hp
+
+/-- Exponent monotonicity of `HasZeroDirichletTraceOn` on bounded open sets $D \subseteq B(0, R)$:
+zero Dirichlet trace in $W^{1,q_2}(D)$ implies zero Dirichlet trace in $W^{1,q_1}(D)$ for
+$1 \le q_1 \le q_2$. -/
+theorem hasZeroDirichletTraceOn_mono_exponent_of_subset_ball {D : Set Euclid3} {R q₁ q₂ : ℝ}
+    (hD : IsOpen D) (hR : 0 < R) (hD_sub : D ⊆ ball 0 R) (hq₁ : 1 ≤ q₁) (hq₁₂ : q₁ ≤ q₂)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (htrace : HasZeroDirichletTraceOn D q₂ u Du) :
+    HasZeroDirichletTraceOn D q₁ u Du := by
+  have : IsFiniteMeasure (volume.restrict D) :=
+    isFiniteMeasure_restrict.mpr ((measure_mono hD_sub).trans_lt measure_ball_lt_top).ne
+  have hle_p : ENNReal.ofReal q₁ ≤ ENNReal.ofReal q₂ := ENNReal.ofReal_le_ofReal hq₁₂
+  obtain ⟨hu2, hDu2, Φseq, hΦ, htend2⟩ :=
+    hasZeroDirichletTraceOn_approx_on_bounded hD hR hD_sub htrace
+  refine hasZeroDirichletTraceOn_of_approx hq₁ (hu2.mono_exponent hle_p)
+    (hDu2.mono_exponent hle_p) Φseq hΦ ?_
+  let C : ℝ := ((volume D) ^
+    (1 / (ENNReal.ofReal q₁).toReal - 1 / (ENNReal.ofReal q₂).toReal)).toReal
+  have hpow_ne : (volume D) ^
+      (1 / (ENNReal.ofReal q₁).toReal - 1 / (ENNReal.ofReal q₂).toReal) ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_nonneg (by
+      rw [sub_nonneg, one_div, one_div, ENNReal.toReal_ofReal (by linarith),
+        ENNReal.toReal_ofReal (by linarith)]
+      exact inv_anti₀ (by linarith) hq₁₂) ((measure_mono hD_sub).trans_lt measure_ball_lt_top).ne
+  have hstep {E : Type} [NormedAddCommGroup E] {f : Euclid3 → E}
+      (hf : MemLp f (ENNReal.ofReal q₂) (volume.restrict D)) :
+      lpNorm f (ENNReal.ofReal q₁) (volume.restrict D) ≤
+        C * lpNorm f (ENNReal.ofReal q₂) (volume.restrict D) := by
+    have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hle_p hf.aestronglyMeasurable
+    simp only [Measure.restrict_apply_univ] at h
+    rw [lpNorm, lpNorm, mul_comm, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hpow_ne) h
+  refine squeeze_zero (fun n ↦ sobolevW1qNormOn_nonneg _ _ _ _) (fun n ↦ ?_)
+    (by simpa using htend2.const_mul C)
+  obtain ⟨hΦ_m, hdΦ_m, _⟩ :=
+    memLp_of_isSmoothCompactVec3TestOn_lp (hΦ n) (ENNReal.ofReal q₂) (U := D)
+  rw [sobolevW1qNormOn_def, sobolevW1qNormOn_def, mul_add]
+  exact add_le_add (hstep (hu2.sub hΦ_m)) (hstep (hDu2.sub hdΦ_m))
+
+/-- Multiplying a zero-trace vector field on a bounded open set $D \subseteq B(0, R)$ by a smooth
+real cutoff function $\chi \in C^\infty(\mathbb{R}^3)$ preserves `HasZeroDirichletTraceOn D q`. -/
+theorem hasZeroDirichletTraceOn_smul_smooth_of_subset_ball {D : Set Euclid3} {R q : ℝ}
+    (hD : IsOpen D) (hR : 0 < R) (hD_sub : D ⊆ ball 0 R) (hq : 1 ≤ q)
+    {χ : Euclid3 → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {u : Euclid3 → Vec3C} {Du : Euclid3 → Mat3C}
+    (htrace : HasZeroDirichletTraceOn D q u Du) :
+    HasZeroDirichletTraceOn D q (fun x ↦ (χ x : ℂ) • u x)
+      (fun x ↦ WithLp.toLp 2 fun p : Fin 3 × Fin 3 ↦
+        u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p) := by
+  obtain ⟨hu, hDu, Φseq, hΦ, htend⟩ :=
+    hasZeroDirichletTraceOn_approx_on_bounded hD hR hD_sub htrace
+  obtain ⟨M, hM_pos, hχ_K, hdχ_K⟩ :=
+    exists_bound_contDiff_and_partialDerivReal_on_compact (isCompact_closedBall 0 R) hχ
+  have hχ_ae : ∀ᵐ x ∂volume.restrict D, |χ x| ≤ M :=
+    (ae_restrict_iff' hD.measurableSet).mpr
+      (Eventually.of_forall fun x hx ↦ hχ_K x (ball_subset_closedBall (hD_sub hx)))
+  have hdχ_ae (k : Fin 3) : ∀ᵐ x ∂volume.restrict D, |partialDerivReal k χ x| ≤ M :=
+    (ae_restrict_iff' hD.measurableSet).mpr
+      (Eventually.of_forall fun x hx ↦ hdχ_K k x (ball_subset_closedBall (hD_sub hx)))
+  have hsmul_mem {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : Euclid3 → E}
+      (hf : MemLp f (ENNReal.ofReal q) (volume.restrict D)) {ψ : Euclid3 → ℝ}
+      (hψ : ContDiff ℝ ∞ ψ) (hψ_ae : ∀ᵐ x ∂volume.restrict D, |ψ x| ≤ M) :
+      MemLp (fun x ↦ (ψ x : ℂ) • f x) (ENNReal.ofReal q) (volume.restrict D) :=
+    (hf.norm.const_smul M).mono'
+      ((Complex.continuous_ofReal.comp hψ.continuous).aestronglyMeasurable.smul
+        hf.aestronglyMeasurable)
+      (hψ_ae.mono fun x hx ↦ by
+        rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+        exact mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+  have hχu_m := hsmul_mem hu hχ hχ_ae
+  have hDχu_m : MemLp (fun x ↦ WithLp.toLp 2 fun p : Fin 3 × Fin 3 ↦
+      u x p.1 * (partialDerivReal p.2 χ x : ℂ) + (χ x : ℂ) * Du x p)
+      (ENNReal.ofReal q) (volume.restrict D) := memLp_piLp_iff.mpr fun p ↦ by
+    have ht1 : MemLp (fun x ↦ u x p.1 * (partialDerivReal p.2 χ x : ℂ))
+        (ENNReal.ofReal q) (volume.restrict D) := by
+      simpa only [smul_eq_mul, mul_comm] using
+        hsmul_mem (memLp_piLp_apply hu p.1) (contDiff_partialDerivReal hχ p.2) (hdχ_ae p.2)
+    have ht2 : MemLp (fun x ↦ (χ x : ℂ) * Du x p) (ENNReal.ofReal q) (volume.restrict D) :=
+      hsmul_mem (memLp_piLp_apply hDu p) hχ hχ_ae
+    exact ht1.add ht2
+  have hΦχ (n : ℕ) : IsSmoothCompactVec3TestOn D (fun x ↦ (χ x : ℂ) • Φseq n x) := fun j ↦ by
+    rw [isSmoothCompactComplexTestOn_iff,
+      show (fun x ↦ (((χ x : ℂ) • Φseq n x) j).re) = fun x ↦ χ x * (Φseq n x j).re by ext; simp,
+      show (fun x ↦ (((χ x : ℂ) • Φseq n x) j).im) = fun x ↦ χ x * (Φseq n x j).im by ext; simp]
+    exact ⟨⟨(hΦ n j).1.1.mul_left, hχ.mul (hΦ n j).1.2.1,
+        tsupport_mul_subset_right.trans (hΦ n j).1.2.2⟩,
+      ⟨(hΦ n j).2.1.mul_left, hχ.mul (hΦ n j).2.2.1,
+        tsupport_mul_subset_right.trans (hΦ n j).2.2.2⟩⟩
+  exact hasZeroDirichletTraceOn_of_approx hq hχu_m hDχu_m (fun n x ↦ (χ x : ℂ) • Φseq n x) hΦχ
+    (tendsto_sobolevW1qNormOn_smul_smooth hq subset_rfl hM_pos hχ hχ_ae hdχ_ae hu hDu hΦ htend)
 
 end UniformSobolevEmbedding
 
 end TauCeti.PDE
+
+end

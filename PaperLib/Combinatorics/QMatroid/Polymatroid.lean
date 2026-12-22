@@ -40,6 +40,11 @@ spaces, cyclic flats, fullness, equivalences, `QMatroid.toQPolymatroid`, and bin
   `Combinatorics.QPolymatroid.Equiv`, `Combinatorics.QPolymatroid.LatticeEquiv`.
 - `QMatroid.toQPolymatroid`, `QMatroid.existsUnique_toQPolymatroid_eq`,
   `QMatroid.halfUniformFreeZMod2`.
+
+## References
+
+* Gianira N. Alfarano, Sebastian Degen, *The polytope of all $q$-rank functions*,
+  arXiv:2505.08018 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ private lemma rk_sup_eq_of_forall_mem_aux (M : QPolymatroid F E) {V : Submodule 
   | n + 1, W, hn, h => by
     obtain ⟨W', hW'W, hdimW'⟩ :=
       Submodule.exists_le_and_finrank_eq W (by omega : n ≤ Module.finrank F W)
-    obtain ⟨w, hwW, hwW'⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨w, hwW, hwW'⟩ := not_le_iff_exists_mem_notMem.mp
       (fun hle : W ≤ W' ↦ by have := Submodule.finrank_mono hle; omega)
     have hsup := Submodule.sup_span_singleton_eq_of_le_of_finrank_eq hW'W hwW hwW' (by omega)
     have hW' := rk_sup_eq_of_forall_mem_aux M n W' hdimW' fun u hu ↦ h u (hW'W hu)
@@ -399,7 +404,7 @@ theorem isFlat_iff_forall_gt (M : QPolymatroid F E) (X : Submodule F E) :
     M.IsFlat X ↔ ∀ Y : Submodule F E, X < Y → M.rk X < M.rk Y := by
   refine ⟨fun h Y hXY ↦ ?_, fun h v _ hvX ↦
     h (X ⊔ v) (lt_of_le_not_ge le_sup_left fun hle ↦ hvX (le_sup_right.trans hle))⟩
-  obtain ⟨y, hyY, hyX⟩ := IsConcreteLE.not_le_iff_exists.mp hXY.not_ge
+  obtain ⟨y, hyY, hyX⟩ := not_le_iff_exists_mem_notMem.mp hXY.not_ge
   exact (h (F ∙ y) (finrank_span_singleton fun h0 ↦ hyX (h0 ▸ X.zero_mem))
     fun hle ↦ hyX (hle (mem_span_singleton_self y))).trans_le
     (M.rk_mono (sup_le hXY.le (span_le.mpr (Set.singleton_subset_iff.mpr hyY))))
@@ -409,7 +414,7 @@ theorem isFlat_iff_forall_notMem (M : QPolymatroid F E) (X : Submodule F E) :
   rw [isFlat_iff_forall_gt]
   refine ⟨fun h x hx ↦ h (X ⊔ F ∙ x) (lt_of_le_not_ge le_sup_left fun hle ↦
     hx (hle (mem_sup_right (mem_span_singleton_self x)))), fun h Y hXY ↦ ?_⟩
-  obtain ⟨x, hxY, hxX⟩ := IsConcreteLE.not_le_iff_exists.mp hXY.not_ge
+  obtain ⟨x, hxY, hxX⟩ := not_le_iff_exists_mem_notMem.mp hXY.not_ge
   exact (h x hxX).trans_le
     (M.rk_mono (sup_le hXY.le (span_le.mpr (Set.singleton_subset_iff.mpr hxY))))
 
@@ -722,7 +727,7 @@ private lemma isOpen_iff_isCyclic_divRing (M : QMatroid F E) (V : Submodule F E)
     have hrkHV : M.rk H = M.rk V := hcodim H hHV (by
       change Module.finrank F ↥(O ⊔ K') + 1 = _; omega)
     obtain ⟨B, hBH, hBind, hBrk⟩ := M.exists_isBasis H
-    obtain ⟨x, hxV, hxH⟩ := IsConcreteLE.not_le_iff_exists.mp fun hVH : V ≤ H ↦ by
+    obtain ⟨x, hxV, hxH⟩ := not_le_iff_exists_mem_notMem.mp fun hVH : V ≤ H ↦ by
       have := Submodule.finrank_mono hVH; change _ ≤ Module.finrank F ↥(O ⊔ K') at this; omega
     set D : Submodule F E := B ⊔ F ∙ x
     have hDV : D ≤ V := sup_le (hBH.trans hHV) (span_le.mpr (Set.singleton_subset_iff.mpr hxV))

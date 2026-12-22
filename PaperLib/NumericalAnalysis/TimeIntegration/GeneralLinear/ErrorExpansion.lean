@@ -24,6 +24,11 @@ Hairer–Nørsett–Wanner global error expansion for strictly stable general li
 ## Main declarations
 - `NumericalAnalysis.GeneralLinearMethod.exists_asymptotic_global_error_expansion`.
 - `NumericalAnalysis.GeneralLinearMethod.exists_shifted_component_error_expansion`.
+
+## References
+
+* Imre Fekete, Lajos Lóczi, *Linear multistep methods with repeated global Richardson
+  extrapolation*, arXiv:2307.01345 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,7 +278,7 @@ private lemma stageAction_initial_split_eq {E : Type u} [AddCommGroup E] [Module
 private def psiSm {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     (p : ℕ) (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E)) (k : ℕ)
     (x : (ℝ × (Fin k → Fin r → E)) × ℝ) : Fin r → E :=
-  -x.2 • (Φ_ext x.1.1 (Z x.1.1 x.2 + ∑ q : Fin k, (x.2 ^ (p + q.1)) • x.1.2 q) x.2 -
+  -x.2 • (Φ_ext x.1.1 (Z x.1.1 x.2 + ∑ q : Fin k, (x.2 ^ (p + q.val)) • x.1.2 q) x.2 -
     Φ_ext x.1.1 (Z x.1.1 x.2) x.2)
 
 private lemma contDiff_psiSm {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r M : ℕ}
@@ -284,8 +289,8 @@ private lemma contDiff_psiSm {E : Type u} [NormedAddCommGroup E] [NormedSpace �
   have hZ_cd : ContDiff ℝ (M : ℕ) (fun x : (ℝ × (Fin k → Fin r → E)) × ℝ ↦ Z x.1.1 x.2) :=
     hZ.comp (contDiff_fst.fst.prodMk contDiff_snd)
   have hsum_cd : ContDiff ℝ (M : ℕ)
-      (fun x : (ℝ × (Fin k → Fin r → E)) × ℝ ↦ ∑ q : Fin k, (x.2 ^ (p + q.1)) • x.1.2 q) :=
-    ContDiff.sum fun q _ ↦ (contDiff_snd.pow (p + q.1)).smul
+      (fun x : (ℝ × (Fin k → Fin r → E)) × ℝ ↦ ∑ q : Fin k, (x.2 ^ (p + q.val)) • x.1.2 q) :=
+    ContDiff.sum fun q _ ↦ (contDiff_snd.pow (p + q.val)).smul
       ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ Fin r → E) q).contDiff.comp
         contDiff_fst.snd)
   exact contDiff_snd.neg.smul
@@ -313,7 +318,7 @@ private lemma iteratedDeriv_psiSm_succ {E : Type u} [NormedAddCommGroup E] [Norm
       -fderiv ℝ (fun Y ↦ Φ_ext t Y 0) (Z t 0) (u (Fin.last k)) + (((p + k + 1).factorial : ℝ))⁻¹ •
         iteratedDeriv (p + k + 1)
           (fun s ↦ psiSm p Z Φ_ext k ((t, fun q : Fin k ↦ u q.castSucc), s)) 0 := by
-  let Y_base : ℝ → Fin r → E := fun s ↦ Z t s + ∑ q : Fin k, (s ^ (p + q.1)) • u q.castSucc
+  let Y_base : ℝ → Fin r → E := fun s ↦ Z t s + ∑ q : Fin k, (s ^ (p + q.val)) • u q.castSucc
   let δ_fn : ℝ → Fin r → E := fun s ↦
     -s • (Φ_ext t (Y_base s + (s ^ (p + k)) • u (Fin.last k)) s - Φ_ext t (Y_base s) s)
   let base_fn : ℝ → Fin r → E := fun s ↦ psiSm p Z Φ_ext k ((t, fun q : Fin k ↦ u q.castSucc), s)
@@ -324,7 +329,7 @@ private lemma iteratedDeriv_psiSm_succ {E : Type u} [NormedAddCommGroup E] [Norm
       simp only [Fin.val_castSucc, Fin.val_last, ← add_assoc]
       rw [← smul_add, sub_add_sub_cancel]
   have hY_cd : ContDiff ℝ (M : ℕ) Y_base := (hZ.comp (contDiff_const.prodMk contDiff_id)).add
-    (ContDiff.sum fun q _ ↦ (contDiff_id.pow (p + q.1)).smul contDiff_const)
+    (ContDiff.sum fun q _ ↦ (contDiff_id.pow (p + q.val)).smul contDiff_const)
   have hbase_cd : ContDiff ℝ (M : ℕ) base_fn :=
     (contDiff_psiSm p k hZ hΦ).comp (contDiff_const.prodMk contDiff_id)
   have hδ_cd : ContDiff ℝ (M : ℕ) δ_fn := contDiff_id.neg.smul ((hΦ.comp (contDiff_const.prodMk
@@ -334,7 +339,7 @@ private lemma iteratedDeriv_psiSm_succ {E : Type u} [NormedAddCommGroup E] [Norm
     (m := p + k) (M := M) (by omega) hpkM hΦ hY_cd t (u (Fin.last k))
   rw [show Y_base 0 = Z t 0 by
     dsimp [Y_base]
-    rw [Finset.sum_eq_zero fun q _ ↦ by rw [zero_pow (by omega : p + q.1 ≠ 0), zero_smul],
+    rw [Finset.sum_eq_zero fun q _ ↦ by rw [zero_pow (by omega : p + q.val ≠ 0), zero_smul],
       add_zero]] at hδ_top
   refine ⟨fun j hj ↦ ?_, ?_⟩
   · have hjM : (j : WithTop ℕ∞) ≤ (M : ℕ) := by exact_mod_cast hj.trans (by omega : p + k ≤ M)
@@ -349,15 +354,16 @@ private lemma iteratedDeriv_psiSm_truncate {E : Type u} [NormedAddCommGroup E] [
     {Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E)} (hZ : ContDiff ℝ (M : ℕ) (Function.uncurry Z))
     (hΦ : ContDiff ℝ (M : ℕ) (fun x : ℝ × (Fin r → E) × ℝ ↦ Φ_ext x.1 x.2.1 x.2.2))
     (e : ℕ → ℝ → Fin r → E) (t : ℝ) {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (hk₂M : p + k₂ ≤ M) :
-    ∀ j ≤ p + k₁, iteratedDeriv j (fun s ↦ psiSm p Z Φ_ext k₂ ((t, fun q : Fin k₂ ↦ e q.1 t), s)) 0
-      = iteratedDeriv j (fun s ↦ psiSm p Z Φ_ext k₁ ((t, fun q : Fin k₁ ↦ e q.1 t), s)) 0 := by
+    ∀ j ≤ p + k₁,
+      iteratedDeriv j (fun s ↦ psiSm p Z Φ_ext k₂ ((t, fun q : Fin k₂ ↦ e q.val t), s)) 0 =
+        iteratedDeriv j (fun s ↦ psiSm p Z Φ_ext k₁ ((t, fun q : Fin k₁ ↦ e q.val t), s)) 0 := by
   induction k₂ with
   | zero => exact Nat.eq_zero_of_le_zero hk ▸ fun _ _ ↦ rfl
   | succ m ih =>
     rcases eq_or_lt_of_le hk with rfl | hlt
     · exact fun _ _ ↦ rfl
     · exact fun j hj ↦ ((iteratedDeriv_psiSm_succ hp (by omega : p + m + 1 ≤ M) hZ hΦ t
-        (fun q : Fin (m + 1) ↦ e q.1 t)).1 j (hj.trans (by omega))).trans
+        (fun q : Fin (m + 1) ↦ e q.val t)).1 j (hj.trans (by omega))).trans
         (ih (Nat.lt_succ_iff.mp hlt) (by omega) j hj)
 
 private noncomputable def pTay {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
@@ -372,8 +378,8 @@ private lemma contDiff_pTay {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ
 private noncomputable def psiBl {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     (p L : ℕ) (t₀ : ℝ) (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E))
     (e : ℕ → ℝ → Fin r → E) (k : ℕ) (τ s : ℝ) (W : Fin r → E) : Fin r → E :=
-  Φ_ext τ (Z τ s + (∑ q : Fin k, (s ^ (p + q.1)) • pTay L t₀ e q.1 τ) + W) s -
-    Φ_ext τ (Z τ s + ∑ q : Fin k, (s ^ (p + q.1)) • pTay L t₀ e q.1 τ) s
+  Φ_ext τ (Z τ s + (∑ q : Fin k, (s ^ (p + q.val)) • pTay L t₀ e q.val τ) + W) s -
+    Φ_ext τ (Z τ s + ∑ q : Fin k, (s ^ (p + q.val)) • pTay L t₀ e q.val τ) s
 
 private lemma contDiff_psiBl {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r M : ℕ}
     (p L : ℕ) (t₀ : ℝ) {Z : ℝ → ℝ → Fin r → E} {Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E)}
@@ -382,16 +388,16 @@ private lemma contDiff_psiBl {E : Type u} [NormedAddCommGroup E] [NormedSpace �
     (e : ℕ → ℝ → Fin r → E) (k : ℕ) : ContDiff ℝ (M : ℕ)
       (fun x : ℝ × ℝ × (Fin r → E) ↦ psiBl p L t₀ Z Φ_ext e k x.1 x.2.1 x.2.2) := by
   have hbase : ContDiff ℝ (M : ℕ) (fun x : ℝ × ℝ × (Fin r → E) ↦
-      Z x.1 x.2.1 + ∑ q : Fin k, (x.2.1 ^ (p + q.1)) • pTay L t₀ e q.1 x.1) :=
+      Z x.1 x.2.1 + ∑ q : Fin k, (x.2.1 ^ (p + q.val)) • pTay L t₀ e q.val x.1) :=
     (hZ.comp (contDiff_fst.prodMk contDiff_snd.fst)).add (ContDiff.sum fun q _ ↦
-      (contDiff_snd.fst.pow (p + q.1)).smul ((contDiff_pTay M L t₀ e q.1).comp contDiff_fst))
+      (contDiff_snd.fst.pow (p + q.val)).smul ((contDiff_pTay M L t₀ e q.val).comp contDiff_fst))
   exact (hΦ.comp (contDiff_fst.prodMk ((hbase.add contDiff_snd.snd).prodMk contDiff_snd.fst))).sub
     (hΦ.comp (contDiff_fst.prodMk (hbase.prodMk contDiff_snd.fst)))
 
 private noncomputable def gBl {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     (p L : ℕ) (t₀ : ℝ) (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E))
     (e : ℕ → ℝ → Fin r → E) (η : ℕ → ℕ → Fin r → E) (k n : ℕ) (s : ℝ) : Fin r → E :=
-  -s • psiBl p L t₀ Z Φ_ext e k (t₀ + (n : ℝ) * s) s (∑ j : Fin k, (s ^ (p + j.1)) • η j.1 n)
+  -s • psiBl p L t₀ Z Φ_ext e k (t₀ + (n : ℝ) * s) s (∑ j : Fin k, (s ^ (p + j.val)) • η j.val n)
 
 private noncomputable def rBl {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     (p L : ℕ) (t₀ : ℝ) (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E))
@@ -404,14 +410,14 @@ private lemma rBl_congr {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] 
     (hη : ∀ q < k, η₁ q = η₂ q) (n : ℕ) :
     rBl p L t₀ Z Φ_ext e₁ η₁ k n = rBl p L t₀ Z Φ_ext e₂ η₂ k n := by
   have hg : gBl p L t₀ Z Φ_ext e₁ η₁ k n = gBl p L t₀ Z Φ_ext e₂ η₂ k n := funext fun s ↦ by
-    have hs1 : (∑ q : Fin k, (s ^ (p + q.1)) • pTay L t₀ e₁ q.1 (t₀ + (n : ℝ) * s)) =
-        ∑ q : Fin k, (s ^ (p + q.1)) • pTay L t₀ e₂ q.1 (t₀ + (n : ℝ) * s) :=
+    have hs1 : (∑ q : Fin k, (s ^ (p + q.val)) • pTay L t₀ e₁ q.val (t₀ + (n : ℝ) * s)) =
+        ∑ q : Fin k, (s ^ (p + q.val)) • pTay L t₀ e₂ q.val (t₀ + (n : ℝ) * s) :=
       Finset.sum_congr rfl fun q _ ↦ by
         dsimp [pTay]
-        rw [Finset.sum_congr rfl fun _ _ ↦ by rw [he q.1 q.2]]
-    have hs2 : (∑ j : Fin k, (s ^ (p + j.1)) • η₁ j.1 n) =
-        ∑ j : Fin k, (s ^ (p + j.1)) • η₂ j.1 n :=
-      Finset.sum_congr rfl fun j _ ↦ by rw [hη j.1 j.2]
+        rw [Finset.sum_congr rfl fun _ _ ↦ by rw [he q.val q.isLt]]
+    have hs2 : (∑ j : Fin k, (s ^ (p + j.val)) • η₁ j.val n) =
+        ∑ j : Fin k, (s ^ (p + j.val)) • η₂ j.val n :=
+      Finset.sum_congr rfl fun j _ ↦ by rw [hη j.val j.isLt]
     dsimp [gBl, psiBl]
     rw [hs1, hs2]
   dsimp [rBl]
@@ -423,8 +429,8 @@ private lemma contDiff_gBl {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ 
     (hΦ : ContDiff ℝ (M : ℕ) (fun x : ℝ × (Fin r → E) × ℝ ↦ Φ_ext x.1 x.2.1 x.2.2))
     (e : ℕ → ℝ → Fin r → E) (η : ℕ → ℕ → Fin r → E) (k n : ℕ) :
     ContDiff ℝ (M : ℕ) (gBl p L t₀ Z Φ_ext e η k n) := by
-  have hsum : ContDiff ℝ (M : ℕ) (fun s : ℝ ↦ ∑ j : Fin k, (s ^ (p + j.1)) • η j.1 n) :=
-    ContDiff.sum fun j _ ↦ (contDiff_id.pow (p + j.1)).smul contDiff_const
+  have hsum : ContDiff ℝ (M : ℕ) (fun s : ℝ ↦ ∑ j : Fin k, (s ^ (p + j.val)) • η j.val n) :=
+    ContDiff.sum fun j _ ↦ (contDiff_id.pow (p + j.val)).smul contDiff_const
   exact contDiff_id.neg.smul ((contDiff_psiBl p L t₀ hZ hΦ e k).comp
     ((contDiff_const.add (contDiff_const.mul contDiff_id)).prodMk (contDiff_id.prodMk hsum)))
 
@@ -445,14 +451,14 @@ private lemma iteratedDeriv_gBl_truncate {E : Type u} [NormedAddCommGroup E] [No
       let τ : ℝ → ℝ := fun s ↦ t₀ + (n : ℝ) * s
       have hτ : ContDiff ℝ (p + m + 1 : ℕ) τ := contDiff_const.add (contDiff_const.mul contDiff_id)
       let Y_m : ℝ → Fin r → E := fun s ↦
-        Z (τ s) s + ∑ q : Fin m, (s ^ (p + q.1)) • pTay L t₀ e q.1 (τ s)
-      let Δ_m : ℝ → Fin r → E := fun s ↦ ∑ q : Fin m, (s ^ (p + q.1)) • η q.1 n
+        Z (τ s) s + ∑ q : Fin m, (s ^ (p + q.val)) • pTay L t₀ e q.val (τ s)
+      let Δ_m : ℝ → Fin r → E := fun s ↦ ∑ q : Fin m, (s ^ (p + q.val)) • η q.val n
       let w_m : ℝ → Fin r → E := fun s ↦ pTay L t₀ e m (τ s)
       have hYm : ContDiff ℝ (p + m + 1 : ℕ) Y_m :=
         ((hZ.of_le hpm_le).comp (hτ.prodMk contDiff_id)).add (ContDiff.sum fun q _ ↦
-          (contDiff_id.pow (p + q.1)).smul ((contDiff_pTay (p + m + 1) L t₀ e q.1).comp hτ))
+          (contDiff_id.pow (p + q.val)).smul ((contDiff_pTay (p + m + 1) L t₀ e q.val).comp hτ))
       have hΔm : ContDiff ℝ (p + m + 1 : ℕ) Δ_m :=
-        ContDiff.sum fun q _ ↦ (contDiff_id.pow (p + q.1)).smul contDiff_const
+        ContDiff.sum fun q _ ↦ (contDiff_id.pow (p + q.val)).smul contDiff_const
       have hwm : ContDiff ℝ (p + m + 1 : ℕ) w_m := (contDiff_pTay (p + m + 1) L t₀ e m).comp hτ
       let Φ_aux : ℝ → (ℝ × (Fin r → E)) → ℝ → (ℝ × (Fin r → E)) := fun _ z s ↦
         (0, Φ_ext (τ s) ((Y_m s + z.1 • w_m s) + (Δ_m s + z.1 • η m n)) s -
@@ -493,18 +499,19 @@ private lemma iteratedDeriv_gBl_truncate {E : Type u} [NormedAddCommGroup E] [No
 private noncomputable def fSm {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ}
     (p : ℕ) (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E))
     (d_coeff : ℕ → ℝ → Fin r → E) (e : ℕ → ℝ → Fin r → E) (m : ℕ) (t : ℝ) : Fin r → E :=
-  d_coeff m t + (∑ q : Fin m, (((m - q.1).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.1) (e q.1) t) +
+  d_coeff m t +
+      (∑ q : Fin m, (((m - q.val).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.val) (e q.val) t) +
     (((p + m).factorial : ℝ))⁻¹ •
-      iteratedDeriv (p + m) (fun s ↦ psiSm p Z Φ_ext m ((t, fun q : Fin m ↦ e q.1 t), s)) 0
+      iteratedDeriv (p + m) (fun s ↦ psiSm p Z Φ_ext m ((t, fun q : Fin m ↦ e q.val t), s)) 0
 
 private lemma fSm_congr {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ} (p : ℕ)
     (Z : ℝ → ℝ → Fin r → E) (Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E))
     (d_coeff : ℕ → ℝ → Fin r → E) {e₁ e₂ : ℕ → ℝ → Fin r → E} {m : ℕ} (he : ∀ q < m, e₁ q = e₂ q) :
     fSm p Z Φ_ext d_coeff e₁ m = fSm p Z Φ_ext d_coeff e₂ m := funext fun t ↦ by
   dsimp [fSm]
-  rw [Finset.sum_congr rfl fun q _ ↦ by rw [he q.1 q.2],
-    show (fun q : Fin m ↦ e₁ q.1 t) = fun q : Fin m ↦ e₂ q.1 t from
-      funext fun q ↦ by rw [he q.1 q.2]]
+  rw [Finset.sum_congr rfl fun q _ ↦ by rw [he q.val q.isLt],
+    show (fun q : Fin m ↦ e₁ q.val t) = fun q : Fin m ↦ e₂ q.val t from
+      funext fun q ↦ by rw [he q.val q.isLt]]
 
 private lemma contDiff_fSm {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {r p L m : ℕ}
     (hmL : m ≤ L) {Z : ℝ → ℝ → Fin r → E} {Φ_ext : ℝ → (Fin r → E) → ℝ → (Fin r → E)}
@@ -514,12 +521,14 @@ private lemma contDiff_fSm {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ 
     (he : ∀ q < m, ContDiff ℝ (2 * L + 2 - q : ℕ) (e q)) :
     ContDiff ℝ (2 * L + 2 - m : ℕ) (fSm p Z Φ_ext d_coeff e m) := by
   have hsum_cd : ContDiff ℝ (2 * L + 2 - m : ℕ)
-      (fun t ↦ ∑ q : Fin m, (((m - q.1).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.1) (e q.1) t) :=
+      (fun t ↦ ∑ q : Fin m,
+        (((m - q.val).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.val) (e q.val) t) :=
     ContDiff.sum fun q _ ↦ ContDiff.const_smul _ <| contDiff_iteratedDeriv_of_add
-      (M := 2 * L + 2 - q.1) (Nat.le_of_eq (Nat.sub_add_sub_cancel (by omega) q.2.le)) (he q.1 q.2)
-  have he_tup : ContDiff ℝ (2 * L + 2 - m : ℕ) (fun t : ℝ ↦ (t, fun q : Fin m ↦ e q.1 t)) :=
+      (M := 2 * L + 2 - q.val)
+      (Nat.le_of_eq (Nat.sub_add_sub_cancel (by omega) q.isLt.le)) (he q.val q.isLt)
+  have he_tup : ContDiff ℝ (2 * L + 2 - m : ℕ) (fun t : ℝ ↦ (t, fun q : Fin m ↦ e q.val t)) :=
     contDiff_id.prodMk (contDiff_pi.mpr fun q ↦
-      (he q.1 q.2).of_le (by exact_mod_cast Nat.sub_le_sub_left q.2.le (2 * L + 2)))
+      (he q.val q.isLt).of_le (by exact_mod_cast Nat.sub_le_sub_left q.isLt.le (2 * L + 2)))
   exact (hd.add hsum_cd).add (((contDiff_parametric_iteratedDeriv ((contDiff_psiSm p m hZ hΦ).of_le
     (by exact_mod_cast (by omega : (2 * L + 2 - m) + (p + m) ≤ p + 2 * L + 2)))).comp
     (he_tup.prodMk contDiff_const)).const_smul _)
@@ -603,8 +612,8 @@ private lemma exists_inductive_stage_coefficients {E : Type u} [NormedAddCommGro
       (M := p + 2 * L + 2) (k := k) (t₀ := t₀) (tFinal := tFinal) (h₁ := h_tube)
       (r₀ := r_prev) (C_η := C_prev) ht hh_tube hr_prev hC_prev
       (contDiff_psiBl p L t₀ hZ hΦ e_prev k) (fun _ _ ↦ by simp [psiBl])
-      (η := fun q : Fin k ↦ η_prev q.1) (deg := fun q : Fin k ↦ p + q.1)
-      (fun q n ↦ ((hprev_all q.1 q.2).2.2.1 n).1) (p + k) (by omega)
+      (η := fun q : Fin k ↦ η_prev q.val) (deg := fun q : Fin k ↦ p + q.val)
+      (fun q n ↦ ((hprev_all q.val q.isLt).2.2.1 n).1) (p + k) (by omega)
     obtain ⟨C_poly, hC_poly_ge, r_R, hr_R_sub, hpoly_bd⟩ :=
       poly_geometric_le_geometric hr_prev (p + k)
     have hRk_bd : ∀ n : ℕ, ‖rBl p L t₀ Z Φ_ext e_prev η_prev k n‖ ≤
@@ -625,22 +634,23 @@ private lemma exists_inductive_stage_coefficients {E : Type u} [NormedAddCommGro
     have hA_cd : ContDiff ℝ (2 * L + 1 - k : ℕ) A_op := contDiff_const.clm_comp hJ_le
     let N_prev_k : ℝ → Fin r → E := fun t ↦ (((p + k + 1).factorial : ℝ))⁻¹ •
       iteratedDeriv (p + k + 1)
-        (fun s ↦ psiSm p Z Φ_ext k ((t, fun q : Fin k ↦ e_prev q.1 t), s)) 0
+        (fun s ↦ psiSm p Z Φ_ext k ((t, fun q : Fin k ↦ e_prev q.val t), s)) 0
     have hN_prev_cd : ContDiff ℝ (2 * L + 1 - k : ℕ) N_prev_k := by
       have he_tup : ContDiff ℝ (2 * L + 1 - k : ℕ)
-          (fun t : ℝ ↦ (t, fun q : Fin k ↦ e_prev q.1 t)) :=
-        contDiff_id.prodMk (contDiff_pi.mpr fun q ↦ (he_cd q.1 q.2).of_le
-          (by exact_mod_cast (Nat.sub_le_sub_left q.2.le (2 * L + 2) |>.trans' (by omega))))
+          (fun t : ℝ ↦ (t, fun q : Fin k ↦ e_prev q.val t)) :=
+        contDiff_id.prodMk (contDiff_pi.mpr fun q ↦ (he_cd q.val q.isLt).of_le
+          (by exact_mod_cast (Nat.sub_le_sub_left q.isLt.le (2 * L + 2) |>.trans' (by omega))))
       exact ((contDiff_parametric_iteratedDeriv ((contDiff_psiSm p k hZ hΦ).of_le
         (by exact_mod_cast (by omega : (2 * L + 1 - k) + (p + k + 1) ≤ p + 2 * L + 2)))).comp
         (he_tup.prodMk contDiff_const)).const_smul _
     let sum_prev_k : ℝ → Fin r → E := fun t ↦
-      ∑ q : Fin k, (((k + 1 - q.1).factorial : ℝ))⁻¹ • iteratedDeriv (k + 1 - q.1) (e_prev q.1) t
+      ∑ q : Fin k,
+        (((k + 1 - q.val).factorial : ℝ))⁻¹ • iteratedDeriv (k + 1 - q.val) (e_prev q.val) t
     have hsum_prev_cd : ContDiff ℝ (2 * L + 1 - k : ℕ) sum_prev_k :=
       ContDiff.sum fun q _ ↦ ContDiff.const_smul _ <| contDiff_iteratedDeriv_of_add
-        (M := 2 * L + 2 - q.1) (by
-          have := q.2
-          omega) (he_cd q.1 q.2)
+        (M := 2 * L + 2 - q.val) (by
+          have := q.isLt
+          omega) (he_cd q.val q.isLt)
     have hdvk_cd : ContDiff ℝ (2 * L + 1 - k : ℕ) (deriv v_k) := by
       simpa [iteratedDeriv_one] using contDiff_iteratedDeriv_of_add
         (n := 2 * L + 1 - k) (k := 1) (M := 2 * L + 2 - k) (by omega) hvk_cd
@@ -720,12 +730,12 @@ private lemma exists_inductive_stage_coefficients {E : Type u} [NormedAddCommGro
         dsimp [A_op, b_rhs, W_rhs]
         rw [ContinuousLinearMap.comp_apply, stageActionCLM_apply, ← stageAction_add]
       have hjet_succ := (iteratedDeriv_psiSm_succ hp (by omega : p + k + 1 ≤ p + 2 * L + 2)
-        hZ hΦ t (fun q : Fin (k + 1) ↦ e_next q.1 t)).2
-      rw [show (fun q : Fin k ↦ e_next (q.castSucc).1 t) = fun q : Fin k ↦ e_prev q.1 t from
-          funext fun q ↦ by rw [Fin.val_castSucc, he_agrees q.1 q.2],
-        show e_next (Fin.last k).1 t = u_k t + v_k t by rw [Fin.val_last, he_at_k],
+        hZ hΦ t (fun q : Fin (k + 1) ↦ e_next q.val t)).2
+      rw [show (fun q : Fin k ↦ e_next (q.castSucc).val t) = fun q : Fin k ↦ e_prev q.val t from
+          funext fun q ↦ by rw [Fin.val_castSucc, he_agrees q.val q.isLt],
+        show e_next (Fin.last k).val t = u_k t + v_k t by rw [Fin.val_last, he_at_k],
         hJ₀_eq t, map_add] at hjet_succ
-      rw [Finset.sum_congr rfl fun x : Fin k ↦ fun _ ↦ by rw [he_agrees x.1 x.2],
+      rw [Finset.sum_congr rfl fun x : Fin k ↦ fun _ ↦ by rw [he_agrees x.val x.isLt],
         hderiv_ek, ← Nat.add_assoc p k 1, hjet_succ]
       change stageAction P (d_coeff (k + 1) t + (sum_prev_k t + (deriv u_k t + deriv v_k t)) +
         (-(J₀ t (u_k t) + J₀ t (v_k t)) + N_prev_k t)) = 0
@@ -865,18 +875,21 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
       (contDiff_parametric_iteratedDeriv (hD_ext_cd.of_le
         (by exact_mod_cast (by omega : (L + 1) + (p + L + 1) ≤ p + 2 * L + 2)))).continuous
     have he_shift : ∀ q : Fin (L + 1), ∃ C_q ≥ (0 : ℝ), ∀ t ∈ Set.Icc t₀ tFinal,
-        ∀ h ∈ Set.Ioc (0 : ℝ) h₂, ‖(h ^ (p + q.1)) • (e_f q.1 (t + h) - stageAction B (e_f q.1 t)) -
-          ((h ^ (p + q.1)) • (e_f q.1 t - stageAction B (e_f q.1 t)) + ∑ s ∈ Finset.Icc 1 (L - q.1),
-            ((h ^ (p + q.1 + s)) / (s.factorial : ℝ)) • iteratedDeriv s (e_f q.1) t)‖ ≤
+        ∀ h ∈ Set.Ioc (0 : ℝ) h₂,
+          ‖(h ^ (p + q.val)) • (e_f q.val (t + h) - stageAction B (e_f q.val t)) -
+            ((h ^ (p + q.val)) • (e_f q.val t - stageAction B (e_f q.val t)) +
+              ∑ s ∈ Finset.Icc 1 (L - q.val),
+                ((h ^ (p + q.val + s)) / (s.factorial : ℝ)) • iteratedDeriv s (e_f q.val) t)‖ ≤
           C_q * h ^ (p + L + 1) := fun q ↦ by
-      obtain ⟨C_q, hCq_nn, hCq⟩ := pow_smul_shift_sub_taylor_bound (p + q.1) (L - q.1)
-        ((hef_cd q.1 (Nat.lt_succ_iff.mp q.2)).of_le
-          (by exact_mod_cast (by omega : L - q.1 + 1 ≤ L + 2)))
+      obtain ⟨C_q, hCq_nn, hCq⟩ := pow_smul_shift_sub_taylor_bound (p + q.val) (L - q.val)
+        ((hef_cd q.val (Nat.lt_succ_iff.mp q.isLt)).of_le
+          (by exact_mod_cast (by omega : L - q.val + 1 ≤ L + 2)))
         (stageActionCLM B) (t₀ := t₀) (tFinal := tFinal) hh₂_pos
       exact ⟨C_q, hCq_nn, fun t ht_mem h hh ↦ by
-        simpa [show p + q.1 + (L - q.1) + 1 = p + L + 1 by omega] using hCq t ht_mem h hh⟩
-    have he_vec_cont : Continuous (fun t : ℝ ↦ (t, fun q : Fin (L + 1) ↦ e_f q.1 t)) :=
-      continuous_id.prodMk (continuous_pi fun q ↦ (hef_cd q.1 (Nat.lt_succ_iff.mp q.2)).continuous)
+        simpa [show p + q.val + (L - q.val) + 1 = p + L + 1 by omega] using hCq t ht_mem h hh⟩
+    have he_vec_cont : Continuous (fun t : ℝ ↦ (t, fun q : Fin (L + 1) ↦ e_f q.val t)) :=
+      continuous_id.prodMk (continuous_pi fun q ↦
+        (hef_cd q.val (Nat.lt_succ_iff.mp q.isLt)).continuous)
     obtain ⟨B_Ψ, hB_Ψ_nn, hB_Ψ_le⟩ := exists_nonneg_bound_on_compact hK_th
       ((contDiff_parametric_iteratedDeriv ((contDiff_psiSm p (L + 1) hZ_smooth hΦ_ext_cd).of_le
         (by exact_mod_cast (by omega : (L + 1) + (p + L + 1) ≤ p + 2 * L + 2)))).continuous.comp
@@ -890,10 +903,11 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
     let S_ed : Fin r → E := ∑ q ∈ Finset.range (L + 1), ∑ s ∈ Finset.Icc 1 (L - q),
       ((h ^ (p + q + s)) / (s.factorial : ℝ)) • iteratedDeriv s (e_f q) t
     let S_Ψ : Fin r → E := ∑ m ∈ Finset.Icc 1 L, (h ^ (p + m)) • ((((p + m).factorial : ℝ))⁻¹ •
-      iteratedDeriv (p + m) (fun s ↦ psiSm p Z Φ_ext m ((t, fun q : Fin m ↦ e_f q.1 t), s)) 0)
+      iteratedDeriv (p + m) (fun s ↦ psiSm p Z Φ_ext m ((t, fun q : Fin m ↦ e_f q.val t), s)) 0)
     have hcancel_poly : S_D + (S_e0 + S_ed) + S_Ψ = 0 := by
       have hreindex : S_ed = ∑ m ∈ Finset.Icc 1 L, (h ^ (p + m)) •
-          ∑ q : Fin m, (((m - q.1).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.1) (e_f q.1) t := by
+          ∑ q : Fin m,
+            (((m - q.val).factorial : ℝ))⁻¹ • iteratedDeriv (m - q.val) (e_f q.val) t := by
         dsimp [S_ed]
         rw [Finset.sum_range_succ, Nat.sub_self, show Finset.Icc 1 0 = ∅ by simp, Finset.sum_empty,
           add_zero, Finset.sum_congr rfl fun q _ ↦ sum_Icc_one_eq_sum_range (L - q) _,
@@ -924,7 +938,8 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
       ((h ^ (p + q)) • (e_f q (t + h) - stageAction B (e_f q t)) -
         ((h ^ (p + q)) • (e_f q t - stageAction B (e_f q t)) + ∑ s ∈ Finset.Icc 1 (L - q),
           ((h ^ (p + q + s)) / (s.factorial : ℝ)) • iteratedDeriv s (e_f q) t))
-    let rem₃ : Fin r → E := psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.1 t), h) - S_Ψ
+    let rem₃ : Fin r → E :=
+      psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.val t), h) - S_Ψ
     have hres_decomp : ySm_f (t + h) h - (stageAction B (ySm_f t h) + h • Φ_ext t (ySm_f t h) h) =
         rem₁ + rem₂ + rem₃ := by
       have hB_y : stageAction B (ySm_f t h) = stageAction B (Z t h) +
@@ -938,7 +953,7 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun q _ ↦ (smul_sub _ _ _).symm
       have hpsi_eq : -(h • Φ_ext t (ySm_f t h) h) + h • Φ_ext t (Z t h) h =
-          psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.1 t), h) := by
+          psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.val t), h) := by
         dsimp [psiSm, ySm_f]
         rw [Fin.sum_univ_eq_sum_range (fun q ↦ (h ^ (p + q)) • e_f q t) (L + 1), neg_smul, smul_sub]
         abel
@@ -946,7 +961,7 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
         ySm_f (t + h) h - (stageAction B (ySm_f t h) + h • Φ_ext t (ySm_f t h) h)
             = (D_ext t h + (∑ q ∈ Finset.range (L + 1), (h ^ (p + q)) •
                 (e_f q (t + h) - stageAction B (e_f q t))) + psiSm p Z Φ_ext (L + 1)
-                ((t, fun q : Fin (L + 1) ↦ e_f q.1 t), h)) - (S_D + (S_e0 + S_ed) + S_Ψ) := by
+                ((t, fun q : Fin (L + 1) ↦ e_f q.val t), h)) - (S_D + (S_e0 + S_ed) + S_Ψ) := by
             rw [hcancel_poly, sub_zero]
             dsimp [ySm_f]
             rw [hB_y, show D_ext t h = Z (t + h) h - (stageAction B (Z t h) + h • Φ_ext t (Z t h) h)
@@ -966,7 +981,7 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
       exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦
         (he_shift q).choose_spec.2 t ht_mem h hh)
     have hb₃ : ‖rem₃‖ ≤ (B_Ψ / ((p + L + 1).factorial : ℝ)) * h ^ (p + L + 1) := by
-      let g_ψ := fun s ↦ psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.1 t), s)
+      let g_ψ := fun s ↦ psiSm p Z Φ_ext (L + 1) ((t, fun q : Fin (L + 1) ↦ e_f q.val t), s)
       have hgψ_cd : ContDiff ℝ ((p + L) + 1 : ℕ) g_ψ := ((contDiff_psiSm p (L + 1)
         hZ_smooth hΦ_ext_cd).of_le (by exact_mod_cast (by omega : p + L + 1 ≤ p + 2 * L + 2))).comp
           (contDiff_const.prodMk contDiff_id)
@@ -995,10 +1010,10 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
     obtain ⟨B_poly, _, hBpoly_le⟩ := exists_nonneg_bound_on_compact hK_th
       (continuous_ySub L hZ_smooth.continuous fun q _ ↦ contDiff_pTay 0 L t₀ e q)
     have hdL_bounds : ∀ q : Fin L, ∃ B_q ≥ (0 : ℝ), ∀ τ ∈ Set.Icc t₀ tFinal,
-        ‖iteratedDeriv L (e q.1) τ‖ ≤ B_q := fun q ↦ exists_nonneg_bound_on_compact
+        ‖iteratedDeriv L (e q.val) τ‖ ≤ B_q := fun q ↦ exists_nonneg_bound_on_compact
           (isCompact_Icc (a := t₀) (b := tFinal)) (contDiff_iteratedDeriv_of_add (n := 0)
-            (M := 2 * L + 2 - q.1) (by simpa using Nat.le_sub_of_add_le (by linarith [q.2]))
-            (he_cd q.1 q.2)).continuous
+            (M := 2 * L + 2 - q.val) (by simpa using Nat.le_sub_of_add_le (by linarith [q.isLt]))
+            (he_cd q.val q.isLt)).continuous
     let R_big : ℝ := max B_sm (max B_poly ((L : ℝ) * C_η))
     obtain ⟨M₂, hM₂_nn, hM₂_bd⟩ := norm_second_diff_le_of_contDiff_two
       (hΦ_ext_cd.of_le (by exact_mod_cast (by omega : 2 ≤ p + 2 * L + 2)))
@@ -1007,8 +1022,8 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
       (M := p + 2 * L + 2) (k := L) (t₀ := t₀) (tFinal := tFinal) (h₁ := h₂)
       (r₀ := r_η) (C_η := C_η) ht hh₂_pos hr_η hC_η
       (contDiff_psiBl p L t₀ hZ_smooth hΦ_ext_cd e L) (fun _ _ ↦ by simp [psiBl])
-      (η := fun q : Fin L ↦ η q.1) (deg := fun q : Fin L ↦ p + q.1)
-      (fun q n ↦ hη_bd q.1 q.2 n) (p + L) (by omega)
+      (η := fun q : Fin L ↦ η q.val) (deg := fun q : Fin L ↦ p + q.val)
+      (fun q n ↦ hη_bd q.val q.isLt n) (p + L) (by omega)
     obtain ⟨C_polyA, hC_polyA_ge, r_A, hr_A_sub, hpolyA⟩ := poly_geometric_le_geometric hr_η L
     obtain ⟨C_polyB, hC_polyB_ge, r_B, hr_B_sub, hpolyB⟩ := poly_geometric_le_geometric hr_η (p + L)
     let r_bl : ℝ := max r_A r_B
@@ -1036,27 +1051,28 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
       (hΔ_norm_r.trans (mul_le_of_le_one_right (by positivity)
         (pow_le_one₀ hr_η_pos.le hr_η.2.le))).trans ((le_max_right _ _).trans (le_max_right _ _))
     have hYdiff_le : ‖ySm_f t_n h - Y_poly_n‖ ≤ C_tay * (((n : ℝ) + 1) ^ L) * h ^ (p + L) := by
-      have hs : (∑ q : Fin L, (h ^ (p + q.1)) • e q.1 t_n) -
-          (∑ q : Fin L, (h ^ (p + q.1)) • pTay L t₀ e q.1 t_n) =
-          ∑ q : Fin L, (h ^ (p + q.1)) • (e q.1 t_n - pTay L t₀ e q.1 t_n) := by
+      have hs : (∑ q : Fin L, (h ^ (p + q.val)) • e q.val t_n) -
+          (∑ q : Fin L, (h ^ (p + q.val)) • pTay L t₀ e q.val t_n) =
+          ∑ q : Fin L, (h ^ (p + q.val)) • (e q.val t_n - pTay L t₀ e q.val t_n) := by
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun q _ ↦ (smul_sub _ _ _).symm
       rw [show ySm_f t_n h - Y_poly_n =
-          (∑ q : Fin L, (h ^ (p + q.1)) • (e q.1 t_n - pTay L t₀ e q.1 t_n)) +
+          (∑ q : Fin L, (h ^ (p + q.val)) • (e q.val t_n - pTay L t₀ e q.val t_n)) +
             (h ^ (p + L)) • v_L t_n by
         dsimp [ySm_f, Y_poly_n]
         rw [Finset.sum_range_succ, hef_L,
           Finset.sum_congr rfl fun q hq ↦ by rw [hef_lt q (Finset.mem_range.mp hq)],
           ← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range, ← hs]
         abel]
-      have hsum_tay : ‖∑ q : Fin L, (h ^ (p + q.1)) • (e q.1 t_n - pTay L t₀ e q.1 t_n)‖ ≤
+      have hsum_tay : ‖∑ q : Fin L, (h ^ (p + q.val)) • (e q.val t_n - pTay L t₀ e q.val t_n)‖ ≤
           (∑ q : Fin L, (hdL_bounds q).choose / (L.factorial : ℝ)) * (((n : ℝ) + 1) ^ L) *
             h ^ (p + L) := by
         rw [Finset.sum_mul, Finset.sum_mul]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
         have hrem := taylor_sub_sum_norm_le (Fin.pos q) htn_Icc.1
-          ((he_cd q.1 q.2).of_le
-            (by exact_mod_cast (Nat.le_sub_of_add_le (by linarith [q.2]) : L ≤ 2 * L + 2 - q.1)))
+          ((he_cd q.val q.isLt).of_le
+            (by exact_mod_cast
+              (Nat.le_sub_of_add_le (by linarith [q.isLt]) : L ≤ 2 * L + 2 - q.val)))
           fun s hs ↦ (hdL_bounds q).choose_spec.2 s ⟨hs.1, hs.2.trans htn_Icc.2⟩
         have htn_pow : (t_n - t₀) ^ L ≤ (((n : ℝ) + 1) ^ L) * h ^ L :=
           (pow_le_pow_left₀ (sub_nonneg.mpr htn_Icc.1) (by
@@ -1064,7 +1080,7 @@ theorem GeneralLinearMethod.exists_asymptotic_global_error_expansion
             linarith) L).trans_eq (mul_pow _ _ L)
         dsimp only [pTay]
         rw [norm_smul, Real.norm_eq_abs, abs_of_pos (pow_pos hh_pos _)]
-        exact ((mul_le_mul (pow_le_pow_of_le_one hh_pos.le hh_one (Nat.le_add_right p q.1)) hrem
+        exact ((mul_le_mul (pow_le_pow_of_le_one hh_pos.le hh_one (Nat.le_add_right p q.val)) hrem
           (norm_nonneg _) (pow_nonneg hh_pos.le p)).trans
           (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left htn_pow
             (div_nonneg (hdL_bounds q).choose_spec.1 (Nat.cast_nonneg _)))
@@ -1337,16 +1353,16 @@ theorem GeneralLinearMethod.exists_shifted_component_error_expansion
       have hqk : q ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hq)
       exact contDiff_iteratedDeriv_of_add (M := L + 1) (by omega) (hf_smooth q (by omega))
   have hbound_deriv : ∀ q : Fin L, ∃ B ≥ (0 : ℝ),
-      ∀ s ∈ Set.Icc t₀ tFinal, ‖iteratedDeriv (L - q.1) (f q.1) s‖ ≤ B := fun q ↦
+      ∀ s ∈ Set.Icc t₀ tFinal, ‖iteratedDeriv (L - q.val) (f q.val) s‖ ≤ B := fun q ↦
     exists_nonneg_bound_on_compact isCompact_Icc
-      ((contDiff_nat_iff_iteratedDeriv.mp (hf_smooth q.1 q.2)).1 (L - q.1) (by omega))
+      ((contDiff_nat_iff_iteratedDeriv.mp (hf_smooth q.val q.isLt)).1 (L - q.val) (by omega))
   refine ⟨hStar, eComp, hhStar, heComp_smooth, fun δ hδ_pos ↦ ?_⟩
   have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero (by omega))
   obtain ⟨C₁, hC₁_nonneg, hC₁_bound⟩ := he_bound (δ / 2) (half_pos hδ_pos)
   have hσ_nonneg : 0 ≤ σ := Nat.cast_nonneg _
   refine ⟨min hStar (δ / (2 * (r : ℝ))),
     ⟨lt_min hhStar.1 (div_pos hδ_pos (by positivity)), min_le_left _ _⟩,
-    C₁ + ∑ q : Fin L, (hbound_deriv q).choose * σ ^ (L - q.1) / ((L - q.1).factorial : ℝ),
+    C₁ + ∑ q : Fin L, (hbound_deriv q).choose * σ ^ (L - q.val) / ((L - q.val).factorial : ℝ),
     add_nonneg hC₁_nonneg (Finset.sum_nonneg fun q _ ↦
       div_nonneg (mul_nonneg (hbound_deriv q).choose_spec.1 (pow_nonneg hσ_nonneg _))
         (Nat.cast_nonneg _)),
@@ -1403,17 +1419,18 @@ theorem GeneralLinearMethod.exists_shifted_component_error_expansion
     exact Finset.sum_congr rfl fun q hq ↦ by
       rw [Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hq))]
   have hrem_norm : ‖∑ q ∈ Finset.range L, (h ^ (p + q)) • Rem q‖ ≤
-      (∑ q : Fin L, (hbound_deriv q).choose * σ ^ (L - q.1) / ((L - q.1).factorial : ℝ)) *
+      (∑ q : Fin L, (hbound_deriv q).choose * σ ^ (L - q.val) / ((L - q.val).factorial : ℝ)) *
         h ^ (p + L) := by
     rw [← Fin.sum_univ_eq_sum_range, Finset.sum_mul]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-    have hR := norm_taylor_rem_backward_le (iteratedDeriv (L - q.1) (f q.1)) (L - 1 - q.1) tStar tN
-      (hbound_deriv q).choose (by linarith [mul_nonneg hσ_nonneg hh.1.le]) fun s hs ↦
+    have hR := norm_taylor_rem_backward_le (iteratedDeriv (L - q.val) (f q.val)) (L - 1 - q.val)
+      tStar tN (hbound_deriv q).choose (by linarith [mul_nonneg hσ_nonneg hh.1.le]) fun s hs ↦
         (hbound_deriv q).choose_spec.2 s ⟨by linarith [hs.1], hs.2.trans hn_high⟩
-    rw [show L - 1 - q.1 + 1 = L - q.1 by omega, show tStar - tN = σ * h by linarith [htN_eq]] at hR
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (pow_pos hh.1 (p + q.1))]
+    rw [show L - 1 - q.val + 1 = L - q.val by omega,
+      show tStar - tN = σ * h by linarith [htN_eq]] at hR
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (pow_pos hh.1 (p + q.val))]
     exact (mul_le_mul_of_nonneg_left hR (pow_nonneg hh.1.le _)).trans_eq (by
-      rw [mul_pow, ← show (p + q.1) + (L - q.1) = p + L by omega, pow_add]
+      rw [mul_pow, ← show (p + q.val) + (L - q.val) = p + L by omega, pow_add]
       ring)
   rw [show G.trajectory t₀ h (Y₀ h) (n - (r - 1)) i - Z (t₀ + ((n - (r - 1) : ℕ) : ℝ) * h) h i -
       ∑ k ∈ Finset.range L, (h ^ (p + k)) • eComp k (t₀ + (n : ℝ) * h) =

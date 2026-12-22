@@ -78,6 +78,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Cambridge University Press, 1996.
 * S. Lang, *Algebra*, Graduate Texts in Mathematics 211, rev. 3rd ed., Springer, New York, 2002,
   `doi:10.1007/978-1-4613-0041-0`.
+* Siddharth Bhandari, Prahladh Harsha, Mrinal Kumar, Ashutosh Shankar, *Algorithmizing the
+  Multiplicity Schwartz-Zippel Lemma*, arXiv:2111.11072 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -227,7 +230,7 @@ private lemma coeff_polyCoeffAt {σ R : Type*} [CommRing R]
     (t : ℕ) (F : MvPolynomial σ (Polynomial R)) (w : σ →₀ ℕ) :
     (polyCoeffAt t F).coeff w = (F.coeff w).coeff t := by
   classical
-  simp only [polyCoeffAt, coeff_sum, coeff_monomial, Finset.sum_ite_eq']
+  simp only [polyCoeffAt, coeff_sum, coeff_monomial, Finset.sum_ite_eq]
   split_ifs with hw
   · rfl
   · simp [MvPolynomial.notMem_support_iff.mp hw]
@@ -681,7 +684,7 @@ example :
     have hshift : taylor a M.det = X 0 ^ 2 - X 1 := by
       rw [ha0, taylor_zero, hdet_eq]
     rw [hshift]
-    simp only [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+    simp only [AddMonoidAlgebra.coeff_sub, sub_apply]
     have hcoeff_sq : (X 0 ^ 2 : MvPolynomial (Fin 2) ℚ).coeff (Finsupp.single 1 1) = 0 := by
       rw [X_pow_eq_monomial, coeff_monomial]
       split_ifs with h

@@ -553,7 +553,8 @@ private lemma lintegral_exp_neg_mass_finitePoissonLaw
         ∏ i ∈ Finset.range n, (ENNReal.expNeg (f (x i)) : ℝ≥0∞) := by
     rw [show (∑ i ∈ Finset.range n, Measure.dirac (x i)).real univ = (n : ℝ) by
         simp [measureReal_def],
-      ← Real.exp_nat_mul, mul_comm (n : ℝ) (-a), lintegral_finsetSum_measure, ENNReal.expNeg_sum,
+      ← Real.exp_natCast_mul, mul_comm (n : ℝ)
+          (-a), lintegral_finsetSum_measure, ENNReal.expNeg_sum,
       ENNReal.ofNNReal_finsetProd]
     exact congrArg _ (Finset.prod_congr rfl fun i _ ↦ by rw [lintegral_dirac' _ hf])
   simp_rw [hdirac]

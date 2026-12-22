@@ -23,6 +23,11 @@ This module establishes the sharp two-dimensional Faure--Kritzer (`FK13`) bound
 
 - `QMC.linfStarDiscrepancy_le_fk13_two`: 2D Faure--Kritzer unnormalized star discrepancy bound
   `linfStarDiscrepancy P ≤ b^t * fkBound b 2 (m - t)`.
+
+## References
+
+* Vishnupriya Anupindi, Peter Kritzer, *Reduced digital nets*, arXiv:2501.13659 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

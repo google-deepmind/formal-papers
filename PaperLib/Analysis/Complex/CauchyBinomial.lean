@@ -61,6 +61,11 @@ that `x ≠ 0` cannot be omitted when `n < i` (or `m < 0` in the mixed partial d
   `Complex.mixedPartial_zpow_sharpness_at_zero`,
   `Complex.doubleBinomial_series_witness_neg_one`: sharpness counterexamples at `x = 0` and a
   nontrivial numerical witness at `n = -1, i = 1, j = 1, x = 1 / 2, y = 1 / 3`.
+
+## References
+
+* Akihiko Inoue, *Explicit formulas for the inverses of Toeplitz matrices, with applications*,
+  arXiv:2105.01165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

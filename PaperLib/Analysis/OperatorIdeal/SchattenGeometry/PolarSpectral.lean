@@ -48,6 +48,11 @@ This module provides the functional-analytic foundation for the geometry of comp
 - `ContinuousLinearMap.continuous_modulus_complex`,
   `ContinuousLinearMap.continuous_polarFactor_comp_rpow_modulus`,
   `ContinuousLinearMap.continuous_rpow_modulus_comp_adjoint_polarFactor`
+
+## References
+
+* Tamara Bottazzi, Cristian Conde, *Semi-inner product and angles in Schatten ideals*,
+  arXiv:2512.00227 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -224,7 +229,7 @@ public theorem cfc_apply_of_eigenvector {A : H →L[ℂ] H} (hA : IsSelfAdjoint 
     rw [hu, hker, map_zero] at hinv
     exact hv hinv.symm
   let fS : C((spectrum ℝ A : Set ℝ), ℝ) := ⟨_, continuousOn_iff_continuous_domRestrict.mp hf⟩
-  obtain ⟨g, hg⟩ := fS.exists_restrict_eq (spectrum.isClosed A)
+  obtain ⟨g, hg⟩ := fS.exists_restrict_eq (spectrum.isClosed ℝ A)
   have hg_eq : ∀ r ∈ spectrum ℝ A, g r = f r := fun r hr ↦
     congrFun (congrArg DFunLike.coe hg) ⟨r, hr⟩
   rw [cfc_congr (g := g) fun r hr ↦ (hg_eq r hr).symm, ← hg_eq μ hspec, ← sub_eq_zero]

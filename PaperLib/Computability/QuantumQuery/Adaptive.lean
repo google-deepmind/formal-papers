@@ -36,6 +36,11 @@ function classes in Heinrich's information-based complexity model:
 - `QuantumQuery.composeAdaptive`, `QuantumQuery.composeAdaptive_query`,
   `QuantumQuery.composeAdaptive_numQueries`, `QuantumQuery.composeAdaptive_prob`,
   `QuantumQuery.composeAdaptive_prob_fintype`: coherent single-measurement adaptive composition.
+
+## References
+
+* Bernd Käßemodel, Tino Ullrich, *Quantum integration in Besov spaces with mixed smoothness*,
+  arXiv:2610.17204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

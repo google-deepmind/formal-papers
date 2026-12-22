@@ -267,7 +267,7 @@ private lemma stopped_martingale_and_sq_sub
     (hadp : Adapted ℱ W) (hc : ∀ ω, Continuous (fun r ↦ W r ω))
     (hM : Martingale W ℱ P)
     (hMsq : Martingale (fun r ω ↦ W r ω ^ 2 - (r : ℝ)) ℱ P) (K : ℝ) :
-    let τ : Ω → WithTop ℝ≥0 := hittingAfter (fun r ω ↦ |W r ω|) (Set.Ici K) 0
+    let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (fun r ↦ |W r ω|) (Set.Ici K) 0
     let X : ℝ≥0 → Ω → ℝ := stoppedProcess W τ
     let TK : ℝ≥0 → Ω → ℝ := stoppedProcess (fun (r : ℝ≥0) (_ : Ω) ↦ (r : ℝ)) τ
     Martingale X ℱ P ∧ Martingale (fun r ω ↦ X r ω ^ 2 - TK r ω) ℱ P ∧
@@ -291,7 +291,7 @@ private lemma setIntegral_stopped_levyComplexExp_sub_eq_zero
     (hMsq : Martingale (fun r ω ↦ W r ω ^ 2 - (r : ℝ)) ℱ P)
     (θ : ℝ) {K : ℝ} (hK : 0 < K) {s t : ℝ≥0} (hst : s < t)
     {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
-    let τ : Ω → WithTop ℝ≥0 := hittingAfter (fun r ω ↦ |W r ω|) (Set.Ici K) 0
+    let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (fun r ↦ |W r ω|) (Set.Ici K) 0
     let X : ℝ≥0 → Ω → ℝ := stoppedProcess W τ
     let TK : ℝ≥0 → Ω → ℝ := stoppedProcess (fun (r : ℝ≥0) (_ : Ω) ↦ (r : ℝ)) τ
     let Z : ℝ≥0 → Ω → ℂ := fun r ω ↦
@@ -494,7 +494,7 @@ private lemma martingale_levyComplexExp_of_everywhere
     (hM : Martingale W ℱ P)
     (hMsq : Martingale (fun r ω ↦ W r ω ^ 2 - (r : ℝ)) ℱ P) (θ : ℝ) :
     Martingale (levyComplexExp θ W) ℱ P := by
-  refine ⟨hadp.stronglyAdapted_levyComplexExp θ, fun s t hst ↦ ?_⟩
+  refine ⟨hadp.stronglyAdapted_levyComplexExp θ, fun {s t} hst ↦ ?_⟩
   rcases eq_or_lt_of_le hst with rfl | hst_lt
   · exact condExp_of_stronglyMeasurable (ℱ.le s)
       (hadp.stronglyAdapted_levyComplexExp θ s) (hadp.integrable_levyComplexExp θ s) |>.eventuallyEq
@@ -502,8 +502,8 @@ private lemma martingale_levyComplexExp_of_everywhere
     (hadp.integrable_levyComplexExp θ t)
     (fun A _ _ ↦ (hadp.integrable_levyComplexExp θ s).integrableOn) (fun A hA _ ↦ ?_)
     (hadp.stronglyAdapted_levyComplexExp θ s).aestronglyMeasurable).symm
-  let τ : ℕ → Ω → WithTop ℝ≥0 := fun k ↦
-    hittingAfter (fun r ω ↦ |W r ω|) (Set.Ici ((k + 1 : ℕ) : ℝ)) 0
+  let τ : ℕ → Ω → WithTop ℝ≥0 := fun k ω ↦
+    Function.hittingAfter (fun r ↦ |W r ω|) (Set.Ici ((k + 1 : ℕ) : ℝ)) 0
   let Z : ℕ → ℝ≥0 → Ω → ℂ := fun k r ω ↦
     Complex.exp (Complex.I * θ * stoppedProcess W (τ k) r ω +
       (1 / 2 : ℂ) * θ ^ 2 * stoppedProcess (fun (u : ℝ≥0) (_ : Ω) ↦ (u : ℝ)) (τ k) r ω)
@@ -530,7 +530,8 @@ private lemma martingale_levyComplexExp_of_everywhere
     refine tendsto_nhds_of_eventually_eq ?_
     filter_upwards [eventually_ge_atTop N] with k hk
     have hnot_le : ¬ (τ k ω ≤ (r : WithTop ℝ≥0)) := by
-      rw [isClosed_Ici.hittingAfter_le_iff (hc ω).abs]
+      rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (X := fun r ω ↦ |W r ω|)
+        (hc ω).abs.isRightContinuous]
       rintro ⟨u, huIcc, huK⟩
       exact not_lt_of_ge huK
         ((hM_ub ⟨u, huIcc, rfl⟩).trans_lt (hN.trans_le (by exact_mod_cast Nat.le_succ_of_le hk)))
@@ -731,7 +732,7 @@ theorem exists_nontrivial_martingale_not_isFilteredPreBrownianReal :
   have hadpX : Adapted ℱ X := fun _ ↦ measurable_const
   have hcX : ∀ ω, Continuous (fun t ↦ X t ω) := fun _ ↦ continuous_const
   have hMX : Martingale X ℱ stdWienerInfinitePi :=
-    ⟨fun _ ↦ stronglyMeasurable_const, fun _ _ _ ↦ condExp_zero.eventuallyEq⟩
+    ⟨fun _ ↦ stronglyMeasurable_const, fun {_ _} _ ↦ condExp_zero.eventuallyEq⟩
   have hnot_sq : ¬ Martingale (fun t ω ↦ X t ω ^ 2 - (t : ℝ)) ℱ stdWienerInfinitePi := by
     intro hsq
     have heq := hsq.setIntegral_eq (zero_le_one : (0 : ℝ≥0) ≤ 1) MeasurableSet.univ

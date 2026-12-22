@@ -356,9 +356,9 @@ theorem exists_annularStarCover {R₁ R₂ : ℝ} (hR₁ : 0 < R₁) (hR₁₂ :
   let N : ℕ := t.card
   have hN : 0 < N := Finset.card_pos.mpr ht_ne
   let eEquiv : Fin N ≃ {u // u ∈ t} := (t.equivFin).symm
-  let e : Fin N → Euclid3 := fun i ↦ (eEquiv i).1
+  let e : Fin N → Euclid3 := fun i ↦ (eEquiv i).val
   have he_norm : ∀ i : Fin N, ‖e i‖ = 1 := fun i ↦ by
-    have hm : e i ∈ S2 := htS2 (ht_fin.mem_toFinset.mp (eEquiv i).2)
+    have hm : e i ∈ S2 := htS2 (ht_fin.mem_toFinset.mp (eEquiv i).property)
     simpa [S2, Metric.mem_sphere] using hm
   have he_cov : ∀ v : Euclid3, ‖v‖ = 1 → ∃ i : Fin N, α₁ < ⟪v, e i⟫_ℝ := by
     intro v hv
@@ -661,7 +661,7 @@ def children (i : Fin d.N) : Finset (Fin d.N) :=
 /-- Subtree descendants of node $i$ (including $i$ itself) in the BFS spanning tree. -/
 def descFinset (i : Fin d.N) : Finset (Fin d.N) :=
   Finset.univ.filter fun j : Fin d.N ↦
-    ∃ k : Fin (d.depth j + 1), d.parent^[k.1] j = i
+    ∃ k : Fin (d.depth j + 1), d.parent^[k.val] j = i
 
 private lemma depth_eq_zero_iff (j : Fin d.N) : d.depth j = 0 ↔ j = d.root := by
   constructor

@@ -16,6 +16,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
@@ -34,7 +35,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.OneSubFrobenius.Separable
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ClassNumber
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 import TauCeti.NumberTheory.QuadraticOrder.Embedding
@@ -711,7 +711,7 @@ public theorem card_units_order_eq :
   have hn4 : (-n : ℤ) % 4 = 0 ∨ (-n : ℤ) % 4 = 1 := by omega
   have hnsq : Fact (¬ IsSquare (-n : ℤ)) :=
     ⟨fun ⟨r, hr⟩ ↦ by nlinarith [mul_self_nonneg r, endDiscr_pos hπ]⟩
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr (finrank_fractionField_eq_two hπ)
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr (FractionField hπ)
   have hfδ :
       (((order hπ).index : FractionField hπ) * δ) ^ 2 = ((-n : ℤ) : FractionField hπ) := by
     rw [mul_pow, hδ]
@@ -891,7 +891,7 @@ private def isogenyAlgHom (φ : Isogeny W₁.toAffine W₂.toAffine)
   { IsLocalization.lift (M := (QuadraticEnd hπ₁)⁰) (S := QuadraticEnd.FractionField hπ₁)
       (g := isogenyToFractionField φ hπ₁ hπ₂) fun y ↦
         isUnit_iff_ne_zero.mpr (fun hy ↦
-          nonZeroDivisors.ne_zero y.2 (isogenyToFractionField_injective φ hπ₁ hπ₂
+          nonZeroDivisors.ne_zero y.property (isogenyToFractionField_injective φ hπ₁ hπ₂
             (by simpa using hy))) with
     commutes' := fun r ↦ by simp }
 
@@ -1046,6 +1046,24 @@ public theorem degree_mul_isogenyAlgEquiv_symm_mem_order (φ : Isogeny W₁.toAf
   rw [hsymm, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr φ.degree_ne_zero)]
   exact QuadraticEnd.toFractionField_mem_order hπ₁ _
 
+private theorem numberFieldOrder_discr_eq_of_algEquiv {K₁ K₂ : Type*} [Field K₁] [NumberField K₁]
+    [Field K₂] [NumberField K₂] (O₁ : NumberFieldOrder K₁) (O₂ : NumberFieldOrder K₂)
+    (Φ : K₁ ≃ₐ[ℚ] K₂) (h1 : ∀ x ∈ O₁.toSubalgebra, Φ x ∈ O₂.toSubalgebra)
+    (h2 : ∀ y ∈ O₂.toSubalgebra, Φ.symm y ∈ O₁.toSubalgebra) : O₁.discr = O₂.discr := by
+  let e : O₁.toSubalgebra ≃ₐ[ℤ] O₂.toSubalgebra :=
+    AlgEquiv.ofLinearEquiv
+      { toFun := fun x ↦ ⟨Φ x, h1 x x.property⟩
+        invFun := fun y ↦ ⟨Φ.symm y, h2 y y.property⟩
+        map_add' := fun _ _ ↦ Subtype.ext (map_add Φ _ _)
+        map_smul' := fun _ _ ↦ Subtype.ext (map_zsmul Φ _ _)
+        left_inv := fun _ ↦ Subtype.ext (Φ.symm_apply_apply _)
+        right_inv := fun _ ↦ Subtype.ext (Φ.apply_symm_apply _) }
+      (fun _ _ ↦ Subtype.ext (map_mul Φ _ _))
+  let b := Module.Free.chooseBasis ℤ O₁.toSubalgebra
+  rw [← O₁.discr_eq_discr b, ← O₂.discr_eq_discr (b.map e.toLinearEquiv)]
+  simpa only [Module.Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using
+    Algebra.discr_eq_discr_of_algEquiv b e
+
 /-- A degree-1 isogeny (in particular a variable change) preserves `endDiscr`. -/
 public theorem endDiscr_eq_of_isogeny_degree_one (φ : Isogeny W₁.toAffine W₂.toAffine)
     (hdeg : φ.degree = 1)
@@ -1054,31 +1072,10 @@ public theorem endDiscr_eq_of_isogeny_degree_one (φ : Isogeny W₁.toAffine W�
     (hπ₂ : Hom.ofIsogeny (frobeniusIsogeny W₂.toAffine) ∉
       Set.range (Int.cast : ℤ → Hom W₂.toAffine W₂.toAffine)) :
     QuadraticEnd.endDiscr W₁ hπ₁ = QuadraticEnd.endDiscr W₂ hπ₂ := by
-  have h1 : ∀ x ∈ (QuadraticEnd.order hπ₁).toSubalgebra,
-      isogenyAlgEquiv φ hπ₁ hπ₂ x ∈ (QuadraticEnd.order hπ₂).toSubalgebra :=
-    fun x hx ↦ by
-      simpa [hdeg] using degree_mul_isogenyAlgEquiv_mem_order φ hπ₁ hπ₂ hx
-  have h2 : ∀ y ∈ (QuadraticEnd.order hπ₂).toSubalgebra,
-      (isogenyAlgEquiv φ hπ₁ hπ₂).symm y ∈ (QuadraticEnd.order hπ₁).toSubalgebra :=
-    fun y hy ↦ by
-      simpa [hdeg] using degree_mul_isogenyAlgEquiv_symm_mem_order φ hπ₁ hπ₂ hy
-  let e : (QuadraticEnd.order hπ₁).toSubalgebra ≃ₐ[ℤ]
-      (QuadraticEnd.order hπ₂).toSubalgebra :=
-    AlgEquiv.ofLinearEquiv
-      { toFun := fun x ↦ ⟨isogenyAlgEquiv φ hπ₁ hπ₂ x, h1 x x.2⟩
-        invFun := fun y ↦ ⟨(isogenyAlgEquiv φ hπ₁ hπ₂).symm y, h2 y y.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add _ _ _)
-        map_smul' := fun r x ↦ Subtype.ext (map_zsmul _ _ _)
-        left_inv := fun x ↦ Subtype.ext ((isogenyAlgEquiv φ hπ₁ hπ₂).symm_apply_apply _)
-        right_inv := fun y ↦ Subtype.ext ((isogenyAlgEquiv φ hπ₁ hπ₂).apply_symm_apply _) }
-      (Subtype.ext (map_one _))
-      (fun x y ↦ Subtype.ext (map_mul _ _ _))
-  have hdiscr : (QuadraticEnd.order hπ₁).discr = (QuadraticEnd.order hπ₂).discr := by
-    let b := Module.Free.chooseBasis ℤ (QuadraticEnd.order hπ₁).toSubalgebra
-    rw [← (QuadraticEnd.order hπ₁).discr_eq_discr b,
-      ← (QuadraticEnd.order hπ₂).discr_eq_discr (b.map e.toLinearEquiv)]
-    simpa only [Module.Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using
-      Algebra.discr_eq_discr_of_algEquiv b e
+  have hdiscr := numberFieldOrder_discr_eq_of_algEquiv (QuadraticEnd.order hπ₁)
+    (QuadraticEnd.order hπ₂) (isogenyAlgEquiv φ hπ₁ hπ₂)
+    (fun x hx ↦ by simpa [hdeg] using degree_mul_isogenyAlgEquiv_mem_order φ hπ₁ hπ₂ hx)
+    (fun y hy ↦ by simpa [hdeg] using degree_mul_isogenyAlgEquiv_symm_mem_order φ hπ₁ hπ₂ hy)
   unfold QuadraticEnd.endDiscr
   rw [hdiscr]
 
@@ -1089,15 +1086,15 @@ public def isoClassEndDiscr {F : Type*} [Field F] [Finite F] : IsoClass F → �
   classical
   refine Quotient.lift (s := isoSetoid F)
     (fun E : EllipticCurveF F ↦
-      let _ := E.2
-      if hπ : Hom.ofIsogeny (frobeniusIsogeny E.1.toAffine) ∉
-          Set.range (Int.cast : ℤ → Hom E.1.toAffine E.1.toAffine) then
-        QuadraticEnd.endDiscr E.1 hπ
+      let _ := E.property
+      if hπ : Hom.ofIsogeny (frobeniusIsogeny E.val.toAffine) ∉
+          Set.range (Int.cast : ℤ → Hom E.val.toAffine E.val.toAffine) then
+        QuadraticEnd.endDiscr E.val hπ
       else 0) ?_
   intro E₁ E₂ ⟨C, hC⟩
-  let _ := E₁.2; let _ := E₂.2
-  have hC' : C • E₁.1.toAffine = E₂.1.toAffine := by rw [← hC]
-  have hCinv : C⁻¹ • E₂.1.toAffine = E₁.1.toAffine := by rw [← hC', inv_smul_smul]
+  let _ := E₁.property; let _ := E₂.property
+  have hC' : C • E₁.val.toAffine = E₂.val.toAffine := by rw [← hC]
+  have hCinv : C⁻¹ • E₂.val.toAffine = E₁.val.toAffine := by rw [← hC', inv_smul_smul]
   let φ := variableChangeIsogeny C hC'
   have hφ_deg : φ.degree = 1 := degree_variableChangeIsogeny C hC'
   let ψ := variableChangeIsogeny C⁻¹ hCinv
@@ -1109,19 +1106,19 @@ public def isoClassEndDiscr {F : Type*} [Field F] [Finite F] : IsoClass F → �
   · exact endDiscr_eq_of_isogeny_degree_one φ hφ_deg h1 h2
 
 @[simp] public theorem isoClassEndDiscr_mk {F : Type*} [Field F] [Finite F] (E : EllipticCurveF F)
-    (hπ : let _ := E.2; Hom.ofIsogeny (frobeniusIsogeny E.1.toAffine) ∉
-      Set.range (Int.cast : ℤ → Hom E.1.toAffine E.1.toAffine)) :
+    (hπ : let _ := E.property; Hom.ofIsogeny (frobeniusIsogeny E.val.toAffine) ∉
+      Set.range (Int.cast : ℤ → Hom E.val.toAffine E.val.toAffine)) :
     isoClassEndDiscr (Quotient.mk (isoSetoid F) E) =
-      let _ := E.2; QuadraticEnd.endDiscr E.1 hπ := by
+      let _ := E.property; QuadraticEnd.endDiscr E.val hπ := by
   classical
-  dsimp only [isoClassEndDiscr]; rw [Quotient.lift_mk]; let _ := E.2; simp [hπ]
+  dsimp only [isoClassEndDiscr]; rw [Quotient.lift_mk]; let _ := E.property; simp [hπ]
 
 public theorem isoClassEndDiscr_mk_of_mem {F : Type*} [Field F] [Finite F] (E : EllipticCurveF F)
-    (hπ : let _ := E.2; Hom.ofIsogeny (frobeniusIsogeny E.1.toAffine) ∈
-      Set.range (Int.cast : ℤ → Hom E.1.toAffine E.1.toAffine)) :
+    (hπ : let _ := E.property; Hom.ofIsogeny (frobeniusIsogeny E.val.toAffine) ∈
+      Set.range (Int.cast : ℤ → Hom E.val.toAffine E.val.toAffine)) :
     isoClassEndDiscr (Quotient.mk (isoSetoid F) E) = 0 := by
   classical
-  dsimp only [isoClassEndDiscr]; rw [Quotient.lift_mk]; let _ := E.2; simp [hπ]
+  dsimp only [isoClassEndDiscr]; rw [Quotient.lift_mk]; let _ := E.property; simp [hπ]
 
 /-! ### Section 5: Full `n`-torsion criterion -/
 
@@ -1198,12 +1195,12 @@ public theorem hasFullNTorsion_iff_exists_nsmul_eq_one_sub_frobenius
       (Affine.Point.equivBaseChangeSelf W.toAffine).injective
   let emb : AddSubgroup.torsionBy W.toAffine.Point (n : ℤ) →+
       AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (n : ℤ) :=
-    { toFun := fun P ↦ ⟨embMap P.1, by
-        change (n : ℤ) • embMap P.1 = 0
-        have hP : (n : ℤ) • P.1 = 0 := P.2
+    { toFun := fun P ↦ ⟨embMap P.val, by
+        change (n : ℤ) • embMap P.val = 0
+        have hP : (n : ℤ) • P.val = 0 := P.property
         rw [← map_zsmul, hP, map_zero]⟩
       map_zero' := Subtype.ext (map_zero embMap)
-      map_add' := fun P Q ↦ Subtype.ext (map_add embMap P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add embMap P.val Q.val) }
   have hemb_inj : Function.Injective emb := fun P Q h ↦
     Subtype.ext (hembMap_inj (congrArg Subtype.val h))
   -- Geometric `n`-torsion is `(ZMod n)²` of cardinality `n²`.
@@ -1232,9 +1229,9 @@ public theorem hasFullNTorsion_iff_exists_nsmul_eq_one_sub_frobenius
           ⟨hemb_inj, by rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]; exact
             hcardF.trans hcardKbar.symm⟩
       obtain ⟨Q, hQ⟩ := hbij.2 ⟨P, hPn⟩
-      have hPeq : P = embMap Q.1 := (congrArg Subtype.val hQ).symm
+      have hPeq : P = embMap Q.val := (congrArg Subtype.val hQ).symm
       rw [Hom.pointMap_ofIsogeny_baseChangeFrobenius, hPeq]
-      cases hQ1 : Q.1 with
+      cases hQ1 : Q.val with
       | zero => simp [embMap]
       | some x y h =>
         simp only [embMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
@@ -1315,17 +1312,17 @@ public theorem hasFullNTorsion_iff_exists_nsmul_eq_one_sub_frobenius
     have hker_eq : Nat.card φn.ker =
         Nat.card (AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (n : ℤ)) := by
       let eqv : φn.ker ≃ AddSubgroup.torsionBy (W⁄Kbar).toAffine.Point (n : ℤ) :=
-        { toFun := fun P ↦ ⟨(Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine).symm P.1, by
-            change (n : ℤ) • (Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine).symm P.1 = 0
+        { toFun := fun P ↦ ⟨(Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine).symm P.val, by
+            change (n : ℤ) • (Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine).symm P.val = 0
             apply (Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine).injective
             rw [map_zsmul, map_zero, AddEquiv.apply_symm_apply]
-            exact (mem_ker_mulByIntIsogenyOfNeZero_iff _ hnZ).mp P.2⟩
-          invFun := fun P ↦ ⟨Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine P.1, by
+            exact (mem_ker_mulByIntIsogenyOfNeZero_iff _ hnZ).mp P.property⟩
+          invFun := fun P ↦ ⟨Affine.Point.equivBaseChangeSelf (W⁄Kbar).toAffine P.val, by
             rw [mem_ker_mulByIntIsogenyOfNeZero_iff, ← map_zsmul]
-            have hP : (n : ℤ) • P.1 = 0 := P.2
+            have hP : (n : ℤ) • P.val = 0 := P.property
             rw [hP, map_zero]⟩
-          left_inv := fun P ↦ Subtype.ext (AddEquiv.apply_symm_apply _ P.1)
-          right_inv := fun P ↦ Subtype.ext (AddEquiv.symm_apply_apply _ P.1) }
+          left_inv := fun P ↦ Subtype.ext (AddEquiv.apply_symm_apply _ P.val)
+          right_inv := fun P ↦ Subtype.ext (AddEquiv.symm_apply_apply _ P.val) }
       exact Nat.card_congr eqv
     rw [hker_eq, hcardKbar, hdeg]
   have hker_iff :

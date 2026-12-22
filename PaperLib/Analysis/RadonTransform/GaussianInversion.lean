@@ -31,6 +31,11 @@ and Euclidean hyperplane Radon and 1D/2D Fourier slice transforms.
   `MeasureTheory.sineFourierTransform1D_planarRadonTransform`: Euclidean plane identification,
   hyperplane Radon bridge, Euler trigonometric decomposition of `angularFourier1D`, and the
   general-angle $L^1(\mathbb{R} \times \mathbb{R})$ 2D Fourier projection-slice theorem
+
+## References
+
+* Rahul Bhardwaj, *Tensor tomography for a set of generalized V-line transforms in
+  $\mathbb{R}^2$*, arXiv:2502.05128 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

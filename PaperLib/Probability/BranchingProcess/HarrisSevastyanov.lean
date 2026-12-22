@@ -50,6 +50,12 @@ analytic machinery for Galton–Watson extinction asymptotics:
   `ProbabilityTheory.tendsto_gwResidual_div_pow_of_mem_Ico`,
   `ProbabilityTheory.kolmogorovConstant_le_gwExtinctionProb`: convergence and monotonicity on
   $[0, q)$.
+
+## References
+
+* Azam Imomov, Misliddin Murtazaev, *On explicit form of the Kolmogorov constant in the theory
+  of Galton-Watson Branching Processes*, arXiv:2205.03024 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,11 @@ vertex-disjoint path blocks into closed noncrossing Hamiltonian tours.
   `EuclideanGeometry.sum_stripPathLength_le_pathLength`,
   `EuclideanGeometry.exists_ordered_strips_block_path`,
   `EuclideanGeometry.exists_isNoncrossingPath_extend_unitSquare`.
+
+## References
+
+* Bodo Manthey, Jesse van Rhijn, *Approximation Ineffectiveness of a Tour-Untangling Heuristic*,
+  arXiv:2302.11264 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,24 +90,24 @@ private lemma endpoint_not_mem_other_edge {c : ℕ} (hc : 2 ≤ c)
     (w : Fin c → EuclideanSpace ℝ (Fin 2)) (hw_inj : Function.Injective w)
     (hw_nc : ∀ j₁ j₂ : Fin (c - 1), j₁ ≠ j₂ →
       SegmentsNoncrossing
-        (w ⟨j₁.1, by omega⟩) (w ⟨j₁.1 + 1, by omega⟩)
-        (w ⟨j₂.1, by omega⟩) (w ⟨j₂.1 + 1, by omega⟩))
+        (w ⟨j₁.val, by omega⟩) (w ⟨j₁.val + 1, by omega⟩)
+        (w ⟨j₂.val, by omega⟩) (w ⟨j₂.val + 1, by omega⟩))
     (j : Fin (c - 1)) :
-    (w ⟨0, by omega⟩ ∉ segment ℝ (w ⟨j.1, by omega⟩) (w ⟨j.1 + 1, by omega⟩) ∨ j.1 = 0) ∧
-    (w ⟨c - 1, by omega⟩ ∉ segment ℝ (w ⟨j.1, by omega⟩) (w ⟨j.1 + 1, by omega⟩) ∨
-      j.1 + 1 = c - 1) := by
-  have hj_lt := j.2
+    (w ⟨0, by omega⟩ ∉ segment ℝ (w ⟨j.val, by omega⟩) (w ⟨j.val + 1, by omega⟩) ∨ j.val = 0) ∧
+    (w ⟨c - 1, by omega⟩ ∉ segment ℝ (w ⟨j.val, by omega⟩) (w ⟨j.val + 1, by omega⟩) ∨
+      j.val + 1 = c - 1) := by
+  have hj_lt := j.isLt
   have hv : ∀ {a b : ℕ} (ha : a < c) (hb : b < c), w ⟨a, ha⟩ = w ⟨b, hb⟩ → a = b :=
     fun _ _ h ↦ Fin.mk.inj (hw_inj h)
-  refine ⟨if hj0 : j.1 = 0 then Or.inr hj0 else Or.inl fun hmem ↦ ?_,
-    if hje : j.1 + 1 = c - 1 then Or.inr hje else Or.inl fun hmem ↦ ?_⟩
+  refine ⟨if hj0 : j.val = 0 then Or.inr hj0 else Or.inl fun hmem ↦ ?_,
+    if hje : j.val + 1 = c - 1 then Or.inr hje else Or.inl fun hmem ↦ ?_⟩
   · have hnc := hw_nc ⟨0, by omega⟩ j (fun h ↦ hj0 (congrArg Fin.val h).symm)
     rw [segmentsNoncrossing_iff] at hnc
     have hpair := (hnc ⟨left_mem_segment ℝ _ _, hmem⟩).2
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hpair
     exact hpair.elim (fun h ↦ hj0 (hv _ _ h).symm) (fun h ↦ by have := hv _ _ h; omega)
   · have hnc := hw_nc j ⟨c - 2, by omega⟩
-      (fun h ↦ hje (by have hval : j.1 = c - 2 := congrArg Fin.val h; omega))
+      (fun h ↦ hje (by have hval : j.val = c - 2 := congrArg Fin.val h; omega))
     rw [segmentsNoncrossing_iff] at hnc
     have hright : w ⟨c - 1, by omega⟩ ∈
         segment ℝ (w ⟨c - 2, by omega⟩) (w ⟨c - 2 + 1, by omega⟩) := by
@@ -691,22 +696,22 @@ end RectangularPathExtension
 section BlockConcatenationAndStrips
 
 private noncomputable def blockOffset {m : ℕ} (k : Fin m → ℕ) (i : ℕ) : ℕ :=
-  by classical exact ∑ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.1 < i), k r
+  by classical exact ∑ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.val < i), k r
 
 private lemma blockOffset_zero {m : ℕ} (k : Fin m → ℕ) : blockOffset k 0 = 0 := by
-  classical rw [blockOffset, show Finset.univ.filter (fun r : Fin m ↦ r.1 < 0) = ∅ by ext r; simp,
+  classical rw [blockOffset, show Finset.univ.filter (fun r : Fin m ↦ r.val < 0) = ∅ by ext r; simp,
     Finset.sum_empty]
 
 private lemma blockOffset_succ {m : ℕ} (k : Fin m → ℕ) (r : Fin m) :
-    blockOffset k (r.1 + 1) = blockOffset k r.1 + k r := by
+    blockOffset k (r.val + 1) = blockOffset k r.val + k r := by
   classical
-  have hset : Finset.univ.filter (fun s : Fin m ↦ s.1 < r.1 + 1) =
-      insert r (Finset.univ.filter (fun s : Fin m ↦ s.1 < r.1)) := by
+  have hset : Finset.univ.filter (fun s : Fin m ↦ s.val < r.val + 1) =
+      insert r (Finset.univ.filter (fun s : Fin m ↦ s.val < r.val)) := by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]; omega
   rw [blockOffset, hset, Finset.sum_insert (by simp), add_comm]; rfl
 
 private lemma blockOffset_eq_sum {m : ℕ} (k : Fin m → ℕ) : blockOffset k m = ∑ r : Fin m, k r := by
-  classical rw [blockOffset, show Finset.univ.filter (fun s : Fin m ↦ s.1 < m) = Finset.univ by
+  classical rw [blockOffset, show Finset.univ.filter (fun s : Fin m ↦ s.val < m) = Finset.univ by
     ext s; simp]
 
 private lemma blockOffset_mono {m : ℕ} (k : Fin m → ℕ) : Monotone (blockOffset k) := by
@@ -717,19 +722,21 @@ private lemma blockOffset_mono {m : ℕ} (k : Fin m → ℕ) : Monotone (blockOf
 
 private noncomputable def blockLexFin {m : ℕ} (k : Fin m → ℕ)
     (p : Σ r : Fin m, Fin (k r)) : Fin (∑ r : Fin m, k r) :=
-  ⟨blockOffset k p.1.1 + p.2.1,
+  ⟨blockOffset k p.1.val + p.2.val,
     (by rw [blockOffset_succ]; omega :
-      blockOffset k p.1.1 + p.2.1 < blockOffset k (p.1.1 + 1)).trans_le
-      (blockOffset_eq_sum k ▸ blockOffset_mono k p.1.2)⟩
+      blockOffset k p.1.val + p.2.val < blockOffset k (p.1.val + 1)).trans_le
+      (blockOffset_eq_sum k ▸ blockOffset_mono k p.1.isLt)⟩
 
 private lemma blockLexFin_injective {m : ℕ} (k : Fin m → ℕ) :
     Function.Injective (blockLexFin k) := by
   rintro ⟨r₁, j₁⟩ ⟨r₂, j₂⟩ h
-  have hval : blockOffset k r₁.1 + j₁.1 = blockOffset k r₂.1 + j₂.1 := congrArg Fin.val h
-  rcases lt_trichotomy r₁.1 r₂.1 with hlt | heq | hgt
-  · have := blockOffset_succ k r₁; have := blockOffset_mono k (by omega : r₁.1 + 1 ≤ r₂.1); omega
+  have hval : blockOffset k r₁.val + j₁.val = blockOffset k r₂.val + j₂.val := congrArg Fin.val h
+  rcases lt_trichotomy r₁.val r₂.val with hlt | heq | hgt
+  · have := blockOffset_succ k r₁
+    have := blockOffset_mono k (by omega : r₁.val + 1 ≤ r₂.val); omega
   · have hr : r₁ = r₂ := Fin.ext heq; subst hr; exact congrArg (Sigma.mk r₁) (Fin.ext (by omega))
-  · have := blockOffset_succ k r₂; have := blockOffset_mono k (by omega : r₂.1 + 1 ≤ r₁.1); omega
+  · have := blockOffset_succ k r₂
+    have := blockOffset_mono k (by omega : r₂.val + 1 ≤ r₁.val); omega
 
 private noncomputable def blockLexEquiv {m : ℕ} (k : Fin m → ℕ) :
     (Σ r : Fin m, Fin (k r)) ≃ Fin (∑ r : Fin m, k r) :=
@@ -739,43 +746,43 @@ private noncomputable def blockLexEquiv {m : ℕ} (k : Fin m → ℕ) :
 
 private def blockNext {m : ℕ} (hm : 1 ≤ m) {k : Fin m → ℕ} (hk : ∀ r, 1 ≤ k r)
     (p : Σ r : Fin m, Fin (k r)) : Σ r : Fin m, Fin (k r) :=
-  if h : p.2.1 + 1 < k p.1 then ⟨p.1, ⟨p.2.1 + 1, h⟩⟩
+  if h : p.2.val + 1 < k p.1 then ⟨p.1, ⟨p.2.val + 1, h⟩⟩
   else
-    let r' : Fin m := ⟨(p.1.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
+    let r' : Fin m := ⟨(p.1.val + 1) % m, Nat.mod_lt _ (by omega)⟩
     ⟨r', ⟨0, by have := hk r'; omega⟩⟩
 
 private lemma cyclicNext_blockLexFin {m : ℕ} (hm : 1 ≤ m) {k : Fin m → ℕ} (hk : ∀ r, 1 ≤ k r)
     (p : Σ r : Fin m, Fin (k r)) :
-    (⟨((blockLexFin k p).1 + 1) % (∑ r : Fin m, k r),
-      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) (blockLexFin k p).2)⟩ :
+    (⟨((blockLexFin k p).val + 1) % (∑ r : Fin m, k r),
+      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) (blockLexFin k p).isLt)⟩ :
         Fin (∑ r : Fin m, k r)) = blockLexFin k (blockNext hm hk p) := by
   ext; dsimp only [blockNext]; split_ifs with h
   · dsimp only [blockLexFin]
-    have hlt : blockOffset k p.1.1 + p.2.1 + 1 < blockOffset k (p.1.1 + 1) := by
+    have hlt : blockOffset k p.1.val + p.2.val + 1 < blockOffset k (p.1.val + 1) := by
       rw [blockOffset_succ]; omega
-    rw [Nat.mod_eq_of_lt (hlt.trans_le (blockOffset_eq_sum k ▸ blockOffset_mono k p.1.2))]; omega
+    rw [Nat.mod_eq_of_lt (hlt.trans_le (blockOffset_eq_sum k ▸ blockOffset_mono k p.1.isLt))]; omega
   · dsimp only [blockLexFin]
-    rw [show blockOffset k p.1.1 + p.2.1 + 1 = blockOffset k (p.1.1 + 1) by
+    rw [show blockOffset k p.1.val + p.2.val + 1 = blockOffset k (p.1.val + 1) by
       rw [blockOffset_succ]; omega]
-    by_cases hr : p.1.1 + 1 < m
+    by_cases hr : p.1.val + 1 < m
     · rw [Nat.mod_eq_of_lt hr]
-      have hkr' : 1 ≤ k ⟨p.1.1 + 1, hr⟩ := hk ⟨p.1.1 + 1, hr⟩
-      have hlt : blockOffset k (p.1.1 + 1) < blockOffset k ((p.1.1 + 1) + 1) := by
-        have hs := blockOffset_succ k ⟨p.1.1 + 1, hr⟩; dsimp only at hs; omega
+      have hkr' : 1 ≤ k ⟨p.1.val + 1, hr⟩ := hk ⟨p.1.val + 1, hr⟩
+      have hlt : blockOffset k (p.1.val + 1) < blockOffset k ((p.1.val + 1) + 1) := by
+        have hs := blockOffset_succ k ⟨p.1.val + 1, hr⟩; dsimp only at hs; omega
       rw [Nat.mod_eq_of_lt (hlt.trans_le (blockOffset_eq_sum k ▸ blockOffset_mono k hr)), add_zero]
-    · rw [show p.1.1 + 1 = m by omega,
+    · rw [show p.1.val + 1 = m by omega,
         blockOffset_eq_sum, Nat.mod_self, Nat.mod_self, blockOffset_zero, add_zero]
 
 private lemma exists_blockLexEquiv {n m : ℕ} (hm : 1 ≤ m) {k : Fin m → ℕ}
     (hk : ∀ r, 1 ≤ k r) (hsum : (∑ r : Fin m, k r) = n) :
     ∃ φ : (Σ r : Fin m, Fin (k r)) ≃ Fin n, ∀ p : Σ r : Fin m, Fin (k r),
-      (φ p).1 = blockOffset k p.1.1 + p.2.1 ∧
-      (⟨((φ p).1 + 1) % n,
-        Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) (φ p).2)⟩ : Fin n) =
+      (φ p).val = blockOffset k p.1.val + p.2.val ∧
+      (⟨((φ p).val + 1) % n,
+        Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) (φ p).isLt)⟩ : Fin n) =
         φ (blockNext hm hk p) := by
   refine ⟨(blockLexEquiv k).trans (finCongr hsum), fun p ↦ ⟨rfl, ?_⟩⟩
   ext; have hc := congrArg Fin.val (cyclicNext_blockLexFin hm hk p)
-  change ((blockLexFin k p).1 + 1) % n = (blockLexFin k (blockNext hm hk p)).1
+  change ((blockLexFin k p).val + 1) % n = (blockLexFin k (blockNext hm hk p)).val
   rw [← hsum]; exact hc
 
 /-- **Block-tour gluing**: given a partition `e : (Σ r : Fin m, Fin (k r)) ≃ Fin n` of `n ≥ 3`
@@ -790,43 +797,43 @@ theorem isNoncrossingTour_of_block_equiv {n m : ℕ} (hn : 3 ≤ n) (hm : 1 ≤ 
     (e : (Σ r : Fin m, Fin (k r)) ≃ Fin n)
     (hintra : ∀ (r : Fin m) (j₁ j₂ : Fin (k r - 1)), j₁ ≠ j₂ →
       SegmentsNoncrossing
-        (x (e ⟨r, ⟨j₁.1, by omega⟩⟩)) (x (e ⟨r, ⟨j₁.1 + 1, by omega⟩⟩))
-        (x (e ⟨r, ⟨j₂.1, by omega⟩⟩)) (x (e ⟨r, ⟨j₂.1 + 1, by omega⟩⟩)))
+        (x (e ⟨r, ⟨j₁.val, by omega⟩⟩)) (x (e ⟨r, ⟨j₁.val + 1, by omega⟩⟩))
+        (x (e ⟨r, ⟨j₂.val, by omega⟩⟩)) (x (e ⟨r, ⟨j₂.val + 1, by omega⟩⟩)))
     (hinter : ∀ (r₁ r₂ : Fin m), r₁ ≠ r₂ →
       ∀ (j₁ : Fin (k r₁ - 1)) (j₂ : Fin (k r₂ - 1)),
         SegmentsNoncrossing
-          (x (e ⟨r₁, ⟨j₁.1, by omega⟩⟩)) (x (e ⟨r₁, ⟨j₁.1 + 1, by omega⟩⟩))
-          (x (e ⟨r₂, ⟨j₂.1, by omega⟩⟩)) (x (e ⟨r₂, ⟨j₂.1 + 1, by omega⟩⟩)))
+          (x (e ⟨r₁, ⟨j₁.val, by omega⟩⟩)) (x (e ⟨r₁, ⟨j₁.val + 1, by omega⟩⟩))
+          (x (e ⟨r₂, ⟨j₂.val, by omega⟩⟩)) (x (e ⟨r₂, ⟨j₂.val + 1, by omega⟩⟩)))
     (hbridge_intra : ∀ (r₁ r₂ : Fin m) (j₂ : Fin (k r₂ - 1)),
       SegmentsNoncrossing
         (x (e ⟨r₁, ⟨k r₁ - 1, by have := hk r₁; omega⟩⟩))
-        (x (e ⟨⟨(r₁.1 + 1) % m, Nat.mod_lt _ (by omega)⟩,
-          ⟨0, by have := hk ⟨(r₁.1 + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))
-        (x (e ⟨r₂, ⟨j₂.1, by omega⟩⟩)) (x (e ⟨r₂, ⟨j₂.1 + 1, by omega⟩⟩)))
+        (x (e ⟨⟨(r₁.val + 1) % m, Nat.mod_lt _ (by omega)⟩,
+          ⟨0, by have := hk ⟨(r₁.val + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))
+        (x (e ⟨r₂, ⟨j₂.val, by omega⟩⟩)) (x (e ⟨r₂, ⟨j₂.val + 1, by omega⟩⟩)))
     (hbridge_bridge : ∀ (r₁ r₂ : Fin m), r₁ ≠ r₂ →
       SegmentsNoncrossing
         (x (e ⟨r₁, ⟨k r₁ - 1, by have := hk r₁; omega⟩⟩))
-        (x (e ⟨⟨(r₁.1 + 1) % m, Nat.mod_lt _ (by omega)⟩,
-          ⟨0, by have := hk ⟨(r₁.1 + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))
+        (x (e ⟨⟨(r₁.val + 1) % m, Nat.mod_lt _ (by omega)⟩,
+          ⟨0, by have := hk ⟨(r₁.val + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))
         (x (e ⟨r₂, ⟨k r₂ - 1, by have := hk r₂; omega⟩⟩))
-        (x (e ⟨⟨(r₂.1 + 1) % m, Nat.mod_lt _ (by omega)⟩,
-          ⟨0, by have := hk ⟨(r₂.1 + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))) :
+        (x (e ⟨⟨(r₂.val + 1) % m, Nat.mod_lt _ (by omega)⟩,
+          ⟨0, by have := hk ⟨(r₂.val + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩))) :
     ∃ τ : Equiv.Perm (Fin n),
       IsNoncrossingTour x τ ∧
       ProbabilityTheory.cycleTourLength x τ =
         (∑ r : Fin m, ∑ j : Fin (k r - 1),
-          dist (x (e ⟨r, ⟨j.1, by omega⟩⟩)) (x (e ⟨r, ⟨j.1 + 1, by omega⟩⟩))) +
+          dist (x (e ⟨r, ⟨j.val, by omega⟩⟩)) (x (e ⟨r, ⟨j.val + 1, by omega⟩⟩))) +
         ∑ r : Fin m,
           dist (x (e ⟨r, ⟨k r - 1, by have := hk r; omega⟩⟩))
-            (x (e ⟨⟨(r.1 + 1) % m, Nat.mod_lt _ (by omega)⟩,
-              ⟨0, by have := hk ⟨(r.1 + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩)) := by
+            (x (e ⟨⟨(r.val + 1) % m, Nat.mod_lt _ (by omega)⟩,
+              ⟨0, by have := hk ⟨(r.val + 1) % m, Nat.mod_lt _ (by omega)⟩; omega⟩⟩)) := by
   have hn_pos : 0 < n := by omega
   have hN : (∑ r : Fin m, k r) = n := by simpa using Fintype.card_congr e
   obtain ⟨φ, hφ⟩ := exists_blockLexEquiv hm hk hN
   let τ : Equiv.Perm (Fin n) := φ.symm.trans e
   have hτ_apply : ∀ p : Σ r : Fin m, Fin (k r), τ (φ p) = e p := fun p ↦ by simp [τ]
   have hnext : ∀ p : Σ r : Fin m, Fin (k r),
-      (⟨((φ p).1 + 1) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = φ (blockNext hm hk p) :=
+      (⟨((φ p).val + 1) % n, Nat.mod_lt _ hn_pos⟩ : Fin n) = φ (blockNext hm hk p) :=
     fun p ↦ (hφ p).2
   refine ⟨τ, ⟨hx, fun i₁ i₂ hij ↦ ?_⟩, ?_⟩
   · obtain ⟨⟨r₁, ⟨j₁, hj₁⟩⟩, rfl⟩ := φ.surjective i₁
@@ -861,7 +868,7 @@ theorem isNoncrossingTour_of_block_equiv {n m : ℕ} (hn : 3 ≤ n) (hm : 1 ≤ 
       (fun j : Fin (k r) ↦ dist (x (e ⟨r, j⟩)) (x (e (blockNext hm hk ⟨r, j⟩))))
       (fun _ ↦ rfl), Fin.sum_univ_castSucc]
     refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ ↦ ?_) ?_
-    · rw [show finCongr hkr.symm j.castSucc = ⟨j.1, by omega⟩ by ext; simp]
+    · rw [show finCongr hkr.symm j.castSucc = ⟨j.val, by omega⟩ by ext; simp]
       dsimp only [blockNext]; split_ifs with h
       · rfl
       · exfalso; omega
@@ -1024,10 +1031,10 @@ private lemma exists_unique_strip_idx {k : ℕ} {R : PlanarBox}
   have hj₀_lt : a j₀ < p 0 := (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, h0S⟩)).2
   have hj₀_ne : j₀ ≠ Fin.last k := fun h ↦ by rw [h, hak] at hj₀_lt; linarith [hp.1.2]
   let i₀ : Fin k :=
-    ⟨j₀.1, by have := j₀.2; have hne : j₀.1 ≠ k := fun h ↦ hj₀_ne (Fin.ext h); omega⟩
+    ⟨j₀.val, by have := j₀.isLt; have hne : j₀.val ≠ k := fun h ↦ hj₀_ne (Fin.ext h); omega⟩
   have hi₀_hi : p 0 < a i₀.succ := lt_of_le_of_ne (by
     by_contra hlt; push Not at hlt
-    have hval : j₀.1 + 1 ≤ j₀.1 := Fin.le_iff_val_le_val.mp
+    have hval : j₀.val + 1 ≤ j₀.val := Fin.le_iff_val_le_val.mp
       (Finset.le_max' S i₀.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩))
     omega) (hp_strip i₀.succ)
   refine ⟨i₀, ⟨hj₀_lt, hi₀_hi⟩, fun i hi ↦ ?_⟩
@@ -1058,23 +1065,23 @@ private lemma exists_strip_block_ordering {M c : ℕ} (hc : 1 ≤ c)
       ¬ Collinear ℝ ({z u, z v, z w} : Set (EuclideanSpace ℝ (Fin 2))))
     (S : Finset (Fin (M + 1))) (hcard : S.card = c) :
     ∃ b : Fin c ≃ {u : Fin (M + 1) // u ∈ S},
-      (∀ u ∈ S, z (b ⟨0, hc⟩).1 0 ≤ z u 0) ∧
-      (∀ u ∈ S, z u 0 ≤ z (b ⟨c - 1, by omega⟩).1 0) ∧
+      (∀ u ∈ S, z (b ⟨0, hc⟩).val 0 ≤ z u 0) ∧
+      (∀ u ∈ S, z u 0 ≤ z (b ⟨c - 1, by omega⟩).val 0) ∧
       (∀ j₁ j₂ : Fin (c - 1), j₁ ≠ j₂ →
         SegmentsNoncrossing
-          (z (b ⟨j₁.1, by omega⟩).1) (z (b ⟨j₁.1 + 1, by omega⟩).1)
-          (z (b ⟨j₂.1, by omega⟩).1) (z (b ⟨j₂.1 + 1, by omega⟩).1)) := by
+          (z (b ⟨j₁.val, by omega⟩).val) (z (b ⟨j₁.val + 1, by omega⟩).val)
+          (z (b ⟨j₂.val, by omega⟩).val) (z (b ⟨j₂.val + 1, by omega⟩).val)) := by
   let b₀ : Fin c ≃ {u : Fin (M + 1) // u ∈ S} := (S.orderIsoOfFin hcard).toEquiv
   by_cases hc1 : c = 1
-  · refine ⟨b₀, fun u hu ↦ ?_, fun u hu ↦ ?_, fun j₁ ↦ by exfalso; have := j₁.2; omega⟩
-    · rw [show (b₀ ⟨0, hc⟩).1 = u by
+  · refine ⟨b₀, fun u hu ↦ ?_, fun u hu ↦ ?_, fun j₁ ↦ by exfalso; have := j₁.isLt; omega⟩
+    · rw [show (b₀ ⟨0, hc⟩).val = u by
         rw [← show b₀.symm ⟨u, hu⟩ = ⟨0, hc⟩ from Fin.ext (by omega)]
         exact congrArg Subtype.val (b₀.apply_symm_apply _)]
-    · rw [show (b₀ ⟨c - 1, by omega⟩).1 = u by
+    · rw [show (b₀ ⟨c - 1, by omega⟩).val = u by
         rw [← show b₀.symm ⟨u, hu⟩ = ⟨c - 1, by omega⟩ from Fin.ext (by omega)]
         exact congrArg Subtype.val (b₀.apply_symm_apply _)]
   · let fc : Fin ((c - 2) + 2) ≃ Fin c := finCongr (by omega)
-    let w : Fin ((c - 2) + 2) → EuclideanSpace ℝ (Fin 2) := fun j ↦ z (b₀ (fc j)).1
+    let w : Fin ((c - 2) + 2) → EuclideanSpace ℝ (Fin 2) := fun j ↦ z (b₀ (fc j)).val
     have hw_inj : Function.Injective w := fun j₁ j₂ h ↦
       fc.injective (b₀.injective (Subtype.ext (hz_inj h)))
     have hw_col : ∀ j₁ j₂ j₃ : Fin ((c - 2) + 2), j₁ ≠ j₂ → j₁ ≠ j₃ → j₂ ≠ j₃ →
@@ -1086,7 +1093,7 @@ private lemma exists_strip_block_ordering {M c : ℕ} (hc : 1 ≤ c)
     obtain ⟨s, t, hst, hs_min, ht_max⟩ := exists_min_max_coord_ne (by omega) (fun j ↦ w j 0)
     obtain ⟨π, hπ0, hπlast, hπ_nc⟩ := exists_isNoncrossingPath hw_inj hw_col hst
     let b : Fin c ≃ {u : Fin (M + 1) // u ∈ S} := (fc.symm.trans π).trans (fc.trans b₀)
-    have hb_apply : ∀ j : Fin c, (b j).1 = (b₀ (fc (π (fc.symm j)))).1 := fun _ ↦ rfl
+    have hb_apply : ∀ j : Fin c, (b j).val = (b₀ (fc (π (fc.symm j)))).val := fun _ ↦ rfl
     have hwu : ∀ u (hu : u ∈ S), w (fc.symm (b₀.symm ⟨u, hu⟩)) = z u := fun u hu ↦ by
       dsimp only [w]; rw [fc.apply_symm_apply]
       exact congrArg z (congrArg Subtype.val (b₀.apply_symm_apply ⟨u, hu⟩))
@@ -1095,13 +1102,13 @@ private lemma exists_strip_block_ordering {M c : ℕ} (hc : 1 ≤ c)
     · rw [hb_apply,
         show fc.symm ⟨c - 1, by omega⟩ = Fin.last ((c - 2) + 1) by ext; simp [fc]; omega,
         hπlast, ← hwu u hu]; exact ht_max _
-    · let e₁ : Fin ((c - 2) + 1) := ⟨j₁.1, by omega⟩
-      let e₂ : Fin ((c - 2) + 1) := ⟨j₂.1, by omega⟩
+    · let e₁ : Fin ((c - 2) + 1) := ⟨j₁.val, by omega⟩
+      let e₂ : Fin ((c - 2) + 1) := ⟨j₂.val, by omega⟩
       rw [hb_apply, hb_apply, hb_apply, hb_apply,
-        show fc.symm ⟨j₁.1, by omega⟩ = e₁.castSucc by ext; simp [fc, e₁],
-        show fc.symm ⟨j₁.1 + 1, by omega⟩ = e₁.succ by ext; simp [fc, e₁],
-        show fc.symm ⟨j₂.1, by omega⟩ = e₂.castSucc by ext; simp [fc, e₂],
-        show fc.symm ⟨j₂.1 + 1, by omega⟩ = e₂.succ by ext; simp [fc, e₂]]
+        show fc.symm ⟨j₁.val, by omega⟩ = e₁.castSucc by ext; simp [fc, e₁],
+        show fc.symm ⟨j₁.val + 1, by omega⟩ = e₁.succ by ext; simp [fc, e₁],
+        show fc.symm ⟨j₂.val, by omega⟩ = e₂.castSucc by ext; simp [fc, e₂],
+        show fc.symm ⟨j₂.val + 1, by omega⟩ = e₂.succ by ext; simp [fc, e₂]]
       exact hπ_nc.2 e₁ e₂ (fun h ↦ hj12 (Fin.ext (Fin.mk.inj h)))
 
 private lemma exists_strip_partition {k M : ℕ}
@@ -1119,8 +1126,8 @@ private lemma exists_strip_partition {k M : ℕ}
       (∀ r j, z (e ⟨r, j⟩) 0 ≤ z (e ⟨r, ⟨c r - 1, by have := hc r; omega⟩⟩) 0) ∧
       (∀ r (j₁ j₂ : Fin (c r - 1)), j₁ ≠ j₂ →
         SegmentsNoncrossing
-          (z (e ⟨r, ⟨j₁.1, by omega⟩⟩)) (z (e ⟨r, ⟨j₁.1 + 1, by omega⟩⟩))
-          (z (e ⟨r, ⟨j₂.1, by omega⟩⟩)) (z (e ⟨r, ⟨j₂.1 + 1, by omega⟩⟩))) := by
+          (z (e ⟨r, ⟨j₁.val, by omega⟩⟩)) (z (e ⟨r, ⟨j₁.val + 1, by omega⟩⟩))
+          (z (e ⟨r, ⟨j₂.val, by omega⟩⟩)) (z (e ⟨r, ⟨j₂.val + 1, by omega⟩⟩))) := by
   classical
   have hstrip_uniq := fun u : Fin (M + 1) ↦
     exists_unique_strip_idx ha0 hak ha_mono (hz_mem u) (hz_strip u)
@@ -1130,25 +1137,25 @@ private lemma exists_strip_partition {k M : ℕ}
     exact ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨0, mem_stripPoints_iff.mpr hi₀⟩⟩⟩
   let m := nonemptyStrips.card
   let stripIso : Fin m ≃o nonemptyStrips := nonemptyStrips.orderIsoOfFin rfl
-  let stripOf : Fin m → Fin k := fun r ↦ (stripIso r).1
+  let stripOf : Fin m → Fin k := fun r ↦ (stripIso r).val
   have hstripOf_mono : StrictMono stripOf := fun _ _ hlt ↦ stripIso.strictMono hlt
   let c : Fin m → ℕ := fun r ↦ (stripPoints z a (stripOf r)).card
   have hc : ∀ r : Fin m, 1 ≤ c r := fun r ↦
-    Finset.card_pos.mpr (Finset.mem_filter.mp (stripIso r).2).2
+    Finset.card_pos.mpr (Finset.mem_filter.mp (stripIso r).property).2
   have hblock_ex := fun r : Fin m ↦
     exists_strip_block_ordering (hc r) z hz_inj hz_col (stripPoints z a (stripOf r)) rfl
   let b := fun r : Fin m ↦ Classical.choose (hblock_ex r)
-  let eFun : (Σ r : Fin m, Fin (c r)) → Fin (M + 1) := fun p ↦ (b p.1 p.2).1
+  let eFun : (Σ r : Fin m, Fin (c r)) → Fin (M + 1) := fun p ↦ (b p.1 p.2).val
   refine ⟨m, Finset.card_pos.mpr hne_strips, stripOf, c, hc,
     Equiv.ofBijective eFun ⟨?_, ?_⟩, hstripOf_mono,
-    fun r j ↦ mem_stripPoints_iff.mp (b r j).2,
-    fun r j ↦ (Classical.choose_spec (hblock_ex r)).1 _ (b r j).2,
-    fun r j ↦ (Classical.choose_spec (hblock_ex r)).2.1 _ (b r j).2,
+    fun r j ↦ mem_stripPoints_iff.mp (b r j).property,
+    fun r j ↦ (Classical.choose_spec (hblock_ex r)).1 _ (b r j).property,
+    fun r j ↦ (Classical.choose_spec (hblock_ex r)).2.1 _ (b r j).property,
     fun r ↦ (Classical.choose_spec (hblock_ex r)).2.2⟩
   · rintro ⟨r₁, j₁⟩ ⟨r₂, j₂⟩ heq
-    have h1 := mem_stripPoints_iff.mp (b r₁ j₁).2
-    have h2 : (b r₁ j₁).1 ∈ stripPoints z a (stripOf r₂) := by
-      have heq' : (b r₁ j₁).1 = (b r₂ j₂).1 := heq; rw [heq']; exact (b r₂ j₂).2
+    have h1 := mem_stripPoints_iff.mp (b r₁ j₁).property
+    have h2 : (b r₁ j₁).val ∈ stripPoints z a (stripOf r₂) := by
+      have heq' : (b r₁ j₁).val = (b r₂ j₂).val := heq; rw [heq']; exact (b r₂ j₂).property
     have hr := hstripOf_mono.injective ((hstrip_uniq _).unique h1 (mem_stripPoints_iff.mp h2))
     subst hr; exact congrArg (Sigma.mk r₁) ((b r₁).injective (Subtype.ext heq))
   · intro u; obtain ⟨i, hi, _⟩ := hstrip_uniq u
@@ -1162,7 +1169,7 @@ private lemma exists_strip_partition {k M : ℕ}
 private lemma dist_le_sum_Ico {M : ℕ} (y : Fin (M + 1) → EuclideanSpace ℝ (Fin 2))
     {p q : ℕ} (hpq : p ≤ q) (hq : q < M + 1) :
     dist (y ⟨p, by omega⟩) (y ⟨q, hq⟩) ≤
-      ∑ e ∈ (by classical exact Finset.univ.filter (fun e : Fin M ↦ p ≤ e.1 ∧ e.1 < q)),
+      ∑ e ∈ (by classical exact Finset.univ.filter (fun e : Fin M ↦ p ≤ e.val ∧ e.val < q)),
         dist (y (e : Fin M).castSucc) (y (e : Fin M).succ) := by
   classical
   induction q with
@@ -1173,17 +1180,17 @@ private lemma dist_le_sum_Ico {M : ℕ} (y : Fin (M + 1) → EuclideanSpace ℝ 
     rcases eq_or_lt_of_le hpq with rfl | hlt
     · rw [dist_self]; exact Finset.sum_nonneg fun _ _ ↦ dist_nonneg
     · let e₀ : Fin M := ⟨q, by omega⟩
-      have hset : Finset.univ.filter (fun e : Fin M ↦ p ≤ e.1 ∧ e.1 < q + 1) =
-          insert e₀ (Finset.univ.filter (fun e : Fin M ↦ p ≤ e.1 ∧ e.1 < q)) := by
+      have hset : Finset.univ.filter (fun e : Fin M ↦ p ≤ e.val ∧ e.val < q + 1) =
+          insert e₀ (Finset.univ.filter (fun e : Fin M ↦ p ≤ e.val ∧ e.val < q)) := by
         ext e; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-        exact ⟨fun h ↦ if heq : e.1 = q then Or.inl (Fin.ext heq) else Or.inr (by omega),
+        exact ⟨fun h ↦ if heq : e.val = q then Or.inl (Fin.ext heq) else Or.inr (by omega),
           fun h ↦ h.elim (fun h ↦ by subst h; dsimp [e₀]; omega) (fun h ↦ by omega)⟩
       change dist (y ⟨p, by omega⟩) (y e₀.succ) ≤
-        ∑ e ∈ Finset.univ.filter (fun e : Fin M ↦ p ≤ e.1 ∧ e.1 < q + 1),
+        ∑ e ∈ Finset.univ.filter (fun e : Fin M ↦ p ≤ e.val ∧ e.val < q + 1),
           dist (y e.castSucc) (y e.succ)
       rw [hset, Finset.sum_insert (by simp [e₀])]
       have hih : dist (y ⟨p, by omega⟩) (y e₀.castSucc) ≤
-          ∑ e ∈ Finset.univ.filter (fun e : Fin M ↦ p ≤ e.1 ∧ e.1 < q),
+          ∑ e ∈ Finset.univ.filter (fun e : Fin M ↦ p ≤ e.val ∧ e.val < q),
             dist (y e.castSucc) (y e.succ) := ih (by omega) (by omega)
       linarith [dist_triangle (y ⟨p, by omega⟩) (y e₀.castSucc) (y e₀.succ)]
 
@@ -1241,30 +1248,31 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
     rw [h0_eq, hσ_apply]; obtain ⟨⟨r, j⟩, rfl⟩ := e.surjective u
     by_cases hr0 : r = ⟨0, hm⟩
     · subst hr0; exact hb_min ⟨0, hm⟩ j
-    · exact (hsep_strip (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le r.1)) (Ne.symm hr0)) _ _).le
+    · exact (hsep_strip
+        (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le r.val)) (Ne.symm hr0)) _ _).le
   have hmaxLast : ∀ u : Fin (M + 1), z u 0 ≤ z (σ (Fin.last M)) 0 := fun u ↦ by
     rw [hlast_eq, hσ_apply]; obtain ⟨⟨r, j⟩, rfl⟩ := e.surjective u
     by_cases hrlast : r = ⟨m - 1, by omega⟩
     · subst hrlast; exact hb_max ⟨m - 1, by omega⟩ j
-    · exact (hsep_strip (show r.1 < m - 1 by
-        have := r.2; have hne : r.1 ≠ m - 1 := fun h ↦ hrlast (Fin.ext h); omega) _ _).le
+    · exact (hsep_strip (show r.val < m - 1 by
+        have := r.isLt; have hne : r.val ≠ m - 1 := fun h ↦ hrlast (Fin.ext h); omega) _ _).le
   have hnc_path : IsNoncrossingPath z σ := by
     have hsucc_eq : ∀ idx : Fin M, idx.succ = φ (blockNext hm hc (φ.symm idx.castSucc)) := by
       intro idx; have hn_idx := (hφ (φ.symm idx.castSucc)).2; rw [φ.apply_symm_apply] at hn_idx
       ext; have hval := congrArg Fin.val hn_idx; dsimp only [Fin.val_castSucc] at hval
       rw [Nat.mod_eq_of_lt (by omega)] at hval; exact hval
     have hnot_last : ∀ p : Σ r : Fin m, Fin (c r),
-        (φ p).1 < M → p.2.1 + 1 = c p.1 → p.1.1 + 1 < m := by
+        (φ p).val < M → p.2.val + 1 = c p.1 → p.1.val + 1 < m := by
       intro p hp_lt hj_end; by_contra hge
-      have hrm : p.1.1 = m - 1 := by omega
+      have hrm : p.1.val = m - 1 := by omega
       have hsucc := blockOffset_succ c p.1
       rw [hrm, show (m - 1) + 1 = m by omega, blockOffset_eq_sum, hN] at hsucc
-      have hp_val : (φ p).1 = blockOffset c (m - 1) + p.2.1 := by rw [(hφ p).1, hrm]
+      have hp_val : (φ p).val = blockOffset c (m - 1) + p.2.val := by rw [(hφ p).1, hrm]
       omega
     have e_congr : ∀ {r r' : Fin m} (h : r = r') {j : ℕ} (hj : j < c r) (hj' : j < c r'),
         e ⟨r, ⟨j, hj⟩⟩ = e ⟨r', ⟨j, hj'⟩⟩ := fun {r _} h ↦ by subst h; intro j hj hj'; rfl
     have hend_block := fun (r : Fin m) (j : Fin (c r - 1)) ↦
-      endpoint_not_mem_other_edge (by have := j.2; omega) (fun j' : Fin (c r) ↦ z (e ⟨r, j'⟩))
+      endpoint_not_mem_other_edge (by have := j.isLt; omega) (fun j' : Fin (c r) ↦ z (e ⟨r, j'⟩))
         (fun a b h ↦ eq_of_heq (Sigma.mk.inj_iff.mp (e.injective (hz_inj h))).2) (hb_nc r) j
     have strip_strict_nc : ∀ {a₁ a₂ b₁ b₂ : Fin m}, a₁ < b₁ → a₁ < b₂ → a₂ < b₁ → a₂ < b₂ →
         ∀ ja₁ ja₂ jb₁ jb₂, SegmentsNoncrossing (z (e ⟨a₁, ja₁⟩)) (z (e ⟨a₂, ja₂⟩))
@@ -1272,29 +1280,29 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
       (segmentsNoncrossing_of_linearFunctional_lt (coordLinear 0)
         (max_lt (lt_min (hsep_strip h1 _ _) (hsep_strip h2 _ _))
           (lt_min (hsep_strip h3 _ _) (hsep_strip h4 _ _)))).2
-    let nextBlk : Fin m → Fin m := fun r ↦ ⟨(r.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
-    have hnextBlk : ∀ {r : Fin m} (hr : r.1 + 1 < m), nextBlk r = ⟨r.1 + 1, hr⟩ :=
+    let nextBlk : Fin m → Fin m := fun r ↦ ⟨(r.val + 1) % m, Nat.mod_lt _ (by omega)⟩
+    have hnextBlk : ∀ {r : Fin m} (hr : r.val + 1 < m), nextBlk r = ⟨r.val + 1, hr⟩ :=
       fun hr ↦ Fin.ext (Nat.mod_eq_of_lt hr)
-    have hstep_lt : ∀ {r : Fin m} (hr : r.1 + 1 < m),
+    have hstep_lt : ∀ {r : Fin m} (hr : r.val + 1 < m),
         z (e ⟨r, ⟨c r - 1, by have := hc r; omega⟩⟩) 0 <
           z (e ⟨nextBlk r, ⟨0, by have := hc (nextBlk r); omega⟩⟩) 0 :=
-      fun {r} hr ↦ hsep_strip (by rw [hnextBlk hr]; exact Nat.lt_succ_self r.1) _ _
+      fun {r} hr ↦ hsep_strip (by rw [hnextBlk hr]; exact Nat.lt_succ_self r.val) _ _
     have hordered : ∀ {idx₁ idx₂ : Fin M}, idx₁ < idx₂ →
         SegmentsNoncrossing (z (σ idx₁.castSucc)) (z (σ idx₁.succ))
           (z (σ idx₂.castSucc)) (z (σ idx₂.succ)) := by
       intro idx₁ idx₂ hidx
       obtain ⟨⟨r₁, ⟨j₁, hj₁⟩⟩, hp₁⟩ := φ.surjective idx₁.castSucc
       obtain ⟨⟨r₂, ⟨j₂, hj₂⟩⟩, hp₂⟩ := φ.surjective idx₂.castSucc
-      have hlex_lt : blockOffset c r₁.1 + j₁ < blockOffset c r₂.1 + j₂ := by
+      have hlex_lt : blockOffset c r₁.val + j₁ < blockOffset c r₂.val + j₂ := by
         have h1 := (hφ ⟨r₁, ⟨j₁, hj₁⟩⟩).1; have h2 := (hφ ⟨r₂, ⟨j₂, hj₂⟩⟩).1
         rw [hp₁] at h1; rw [hp₂] at h2; dsimp only [Fin.val_castSucc] at h1 h2
-        have hidx_val : idx₁.1 < idx₂.1 := hidx; omega
+        have hidx_val : idx₁.val < idx₂.val := hidx; omega
       have hr_le : r₁ ≤ r₂ := by
         by_contra hgt; push Not at hgt
-        have := blockOffset_mono c (by omega : r₂.1 + 1 ≤ r₁.1)
+        have := blockOffset_mono c (by omega : r₂.val + 1 ≤ r₁.val)
         have := blockOffset_succ c r₂; omega
-      have hnot1 := hnot_last ⟨r₁, ⟨j₁, hj₁⟩⟩ (by rw [hp₁]; exact idx₁.2)
-      have hnot2 := hnot_last ⟨r₂, ⟨j₂, hj₂⟩⟩ (by rw [hp₂]; exact idx₂.2)
+      have hnot1 := hnot_last ⟨r₁, ⟨j₁, hj₁⟩⟩ (by rw [hp₁]; exact idx₁.isLt)
+      have hnot2 := hnot_last ⟨r₂, ⟨j₂, hj₂⟩⟩ (by rw [hp₂]; exact idx₂.isLt)
       dsimp only at hnot1 hnot2
       rw [← hp₁, ← hp₂,
         show idx₁.succ = φ (blockNext hm hc ⟨r₁, ⟨j₁, hj₁⟩⟩) by
@@ -1311,7 +1319,7 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
           exact strip_strict_nc hlt hlt hlt hlt _ _ _ _
       · have hj2 : j₂ = c r₂ - 1 := by omega
         subst hj2
-        have hr₂_lt : r₂.1 + 1 < m := hnot2 (by omega)
+        have hr₂_lt : r₂.val + 1 < m := hnot2 (by omega)
         change SegmentsNoncrossing _ _ _ (z (e ⟨nextBlk r₂, ⟨0, _⟩⟩))
         by_cases hr : r₁ = r₂
         · subst hr
@@ -1324,11 +1332,11 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
               (Fin.ext (by simp only at hje ⊢; omega))))
         · have hlt : r₁ < r₂ := lt_of_le_of_ne hr_le hr
           have hlt' : r₁ < nextBlk r₂ :=
-            lt_trans hlt (by rw [hnextBlk hr₂_lt]; exact Nat.lt_succ_self r₂.1)
+            lt_trans hlt (by rw [hnextBlk hr₂_lt]; exact Nat.lt_succ_self r₂.val)
           exact strip_strict_nc hlt hlt' hlt hlt' _ _ _ _
       · have hj1 : j₁ = c r₁ - 1 := by omega
         subst hj1
-        have hr₁_lt : r₁.1 + 1 < m := hnot1 (by omega)
+        have hr₁_lt : r₁.val + 1 < m := hnot1 (by omega)
         have hlt_r : r₁ < r₂ := lt_of_le_of_ne hr_le (fun h ↦ by subst h; omega)
         have hle_r' : nextBlk r₁ ≤ r₂ := by rw [hnextBlk hr₁_lt]; exact hlt_r
         change SegmentsNoncrossing _ (z (e ⟨nextBlk r₁, ⟨0, _⟩⟩)) _ _
@@ -1346,11 +1354,11 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
       · have hj1 : j₁ = c r₁ - 1 := by omega
         have hj2 : j₂ = c r₂ - 1 := by omega
         subst hj1 hj2
-        have hr₁_lt : r₁.1 + 1 < m := hnot1 (by omega)
-        have hr₂_lt : r₂.1 + 1 < m := hnot2 (by omega)
+        have hr₁_lt : r₁.val + 1 < m := hnot1 (by omega)
+        have hr₂_lt : r₂.val + 1 < m := hnot2 (by omega)
         have hlt : r₁ < r₂ := lt_of_le_of_ne hr_le (fun h ↦ by subst h; omega)
         change SegmentsNoncrossing _ (z (e ⟨nextBlk r₁, ⟨0, _⟩⟩)) _ (z (e ⟨nextBlk r₂, ⟨0, _⟩⟩))
-        by_cases hconsec : r₁.1 + 1 = r₂.1
+        by_cases hconsec : r₁.val + 1 = r₂.val
         · have hr₁'_r₂ : nextBlk r₁ = r₂ := by rw [hnextBlk hr₁_lt]; exact Fin.ext hconsec
           have hf1 := hstep_lt hr₁_lt; have hf2 := hstep_lt hr₂_lt
           rw [e_congr hr₁'_r₂ (by have := hc (nextBlk r₁); omega) (hc r₂)] at hf1 ⊢
@@ -1366,7 +1374,7 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
               hf1 (hb_max r₂ ⟨0, hc r₂⟩) hf2 hne_mid).2.swap_right
         · have hr₁'_lt_r₂ : nextBlk r₁ < r₂ := by
             rw [hnextBlk hr₁_lt]; exact Nat.lt_of_le_of_ne hlt hconsec
-          have hr₂_lt' : r₂ < nextBlk r₂ := by rw [hnextBlk hr₂_lt]; exact Nat.lt_succ_self r₂.1
+          have hr₂_lt' : r₂ < nextBlk r₂ := by rw [hnextBlk hr₂_lt]; exact Nat.lt_succ_self r₂.val
           exact strip_strict_nc hlt (lt_trans hlt hr₂_lt') hr₁'_lt_r₂
             (lt_trans hr₁'_lt_r₂ hr₂_lt') _ _ _ _
     refine ⟨hz_inj, fun idx₁ idx₂ hidx ↦ ?_⟩
@@ -1385,24 +1393,24 @@ theorem exists_ordered_strips_block_path {k M : ℕ}
         ((hstrip_uniq (e ⟨r₂, j₂⟩)).unique (he_mem r₂ j₂) hv).symm)
     subst hr
     have hr₁ := (hstrip_uniq (e ⟨r₁, j₁⟩)).unique (he_mem r₁ j₁) hu
-    suffices hord : ∀ {a₁ a₂ : Fin (c r₁)}, a₁.1 ≤ a₂.1 →
+    suffices hord : ∀ {a₁ a₂ : Fin (c r₁)}, a₁.val ≤ a₂.val →
         dist (z (e ⟨r₁, a₁⟩)) (z (e ⟨r₁, a₂⟩)) ≤ stripPathLength z σ a i by
-      rcases le_total j₁.1 j₂.1 with h | h
+      rcases le_total j₁.val j₂.val with h | h
       · exact hord h
       · rw [dist_comm]; exact hord h
     intro a₁ a₂ ha12
     have hp₁ := (hφ ⟨r₁, a₁⟩).1; have hp₂ := (hφ ⟨r₁, a₂⟩).1; dsimp only at hp₁ hp₂
-    have htri := dist_le_sum_Ico (z ∘ σ) (p := (φ ⟨r₁, a₁⟩).1) (q := (φ ⟨r₁, a₂⟩).1)
-      (by omega) (φ ⟨r₁, a₂⟩).2
-    have hy : ∀ x : Fin (c r₁), (z ∘ σ) ⟨(φ ⟨r₁, x⟩).1, (φ ⟨r₁, x⟩).2⟩ = z (e ⟨r₁, x⟩) :=
+    have htri := dist_le_sum_Ico (z ∘ σ) (p := (φ ⟨r₁, a₁⟩).val) (q := (φ ⟨r₁, a₂⟩).val)
+      (by omega) (φ ⟨r₁, a₂⟩).isLt
+    have hy : ∀ x : Fin (c r₁), (z ∘ σ) ⟨(φ ⟨r₁, x⟩).val, (φ ⟨r₁, x⟩).isLt⟩ = z (e ⟨r₁, x⟩) :=
       fun x ↦ by dsimp only [Function.comp_apply]; rw [Fin.eta, hσ_apply]
     rw [hy a₁, hy a₂] at htri
     refine htri.trans (by
       rw [stripPathLength_def]
       refine Finset.sum_le_sum_of_subset_of_nonneg (fun idx hidx ↦ ?_) (fun _ _ _ ↦ dist_nonneg)
       have hrng := (Finset.mem_filter.mp hidx).2
-      let ja : Fin (c r₁) := ⟨idx.1 - blockOffset c r₁.1, by omega⟩
-      let jb : Fin (c r₁) := ⟨(idx.1 - blockOffset c r₁.1) + 1, by omega⟩
+      let ja : Fin (c r₁) := ⟨idx.val - blockOffset c r₁.val, by omega⟩
+      let jb : Fin (c r₁) := ⟨(idx.val - blockOffset c r₁.val) + 1, by omega⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         by rw [show idx.castSucc = φ ⟨r₁, ja⟩ from Fin.ext (by
             have := (hφ ⟨r₁, ja⟩).1; dsimp only [Fin.val_castSucc, ja] at this ⊢; omega),

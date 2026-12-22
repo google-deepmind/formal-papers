@@ -511,14 +511,14 @@ theorem isPositiveFunctional_groupLinear_iff (φ : Γ → ℂ) :
   · intro h a
     let s := a.coeff.support
     let e : Fin s.card ≃ s := s.equivFin.symm
-    have ha : a = ∑ i : Fin s.card, single (e i).1 (a.coeff (e i).1) := by
-      have hsum : (∑ i : Fin s.card, single (e i).1 (a.coeff (e i).1)) =
-          ∑ x ∈ s.attach, single x.1 (a.coeff x.1) :=
-        e.sum_comp (fun x ↦ single x.1 (a.coeff x.1))
+    have ha : a = ∑ i : Fin s.card, single (e i).val (a.coeff (e i).val) := by
+      have hsum : (∑ i : Fin s.card, single (e i).val (a.coeff (e i).val)) =
+          ∑ x ∈ s.attach, single x.val (a.coeff x.val) :=
+        e.sum_comp (fun x ↦ single x.val (a.coeff x.val))
       rw [hsum, Finset.sum_attach s (fun γ ↦ single γ (a.coeff γ))]
       exact (sum_coeff_single a).symm
     rw [ha, groupLinear_star_mul_self_sum]
-    exact h s.card (fun i ↦ (e i).1) (fun i ↦ a.coeff (e i).1)
+    exact h s.card (fun i ↦ (e i).val) (fun i ↦ a.coeff (e i).val)
 
 /-- A $\mathbb{C}$-linear functional $\tau$ on $\mathbb{C}[\Gamma]$ is positive if and only if its
 basis restriction `groupRestrict τ` is of positive type on $\Gamma$. -/
@@ -580,28 +580,29 @@ tracial states on $\mathbb{C}[\Gamma]$ and group traces on $\Gamma$ via restrict
 elements. -/
 noncomputable def tracialStateEquiv :
     tracialStateSet Γ ≃ Group.groupTraceSet Γ where
-  toFun τ := ⟨groupRestrict τ.1,
+  toFun τ := ⟨groupRestrict τ.val,
     Group.mem_groupTraceSet_iff.mpr
-      ((isTracialState_iff_isGroupTrace_groupRestrict τ.1).mp (mem_tracialStateSet_iff.mp τ.2))⟩
-  invFun φ := ⟨groupLinear φ.1,
+      ((isTracialState_iff_isGroupTrace_groupRestrict τ.val).mp
+          (mem_tracialStateSet_iff.mp τ.property))⟩
+  invFun φ := ⟨groupLinear φ.val,
     mem_tracialStateSet_iff.mpr
-      ((isTracialState_groupLinear_iff φ.1).mpr (Group.mem_groupTraceSet_iff.mp φ.2))⟩
-  left_inv τ := Subtype.ext (groupLinear_groupRestrict τ.1)
-  right_inv φ := Subtype.ext (groupRestrict_groupLinear φ.1)
+      ((isTracialState_groupLinear_iff φ.val).mpr (Group.mem_groupTraceSet_iff.mp φ.property))⟩
+  left_inv τ := Subtype.ext (groupLinear_groupRestrict τ.val)
+  right_inv φ := Subtype.ext (groupRestrict_groupLinear φ.val)
 
 @[simp, grind =]
 lemma tracialStateEquiv_apply (τ : tracialStateSet Γ) :
-    (tracialStateEquiv τ).1 = groupRestrict τ.1 :=
+    (tracialStateEquiv τ).val = groupRestrict τ.val :=
   rfl
 
 /-- Evaluation of `MonoidAlgebra.tracialStateEquiv` at $\gamma \in \Gamma$. -/
 lemma tracialStateEquiv_coe_apply (τ : tracialStateSet Γ) (γ : Γ) :
-    (tracialStateEquiv τ).1 γ = τ.1 (single γ 1) :=
+    (tracialStateEquiv τ).val γ = τ.val (single γ 1) :=
   rfl
 
 @[simp, grind =]
 lemma tracialStateEquiv_symm_apply (φ : Group.groupTraceSet Γ) :
-    (tracialStateEquiv.symm φ).1 = groupLinear φ.1 :=
+    (tracialStateEquiv.symm φ).val = groupLinear φ.val :=
   rfl
 
 /-- **Bridge between extremal tracial states on $\mathbb{C}[\Gamma]$ and Thoma characters**: the
@@ -618,21 +619,21 @@ theorem groupLinear_mem_extremePoints_tracialStateSet_iff {φ : Γ → ℂ} :
     refine ⟨htr, fun φ₁ hφ₁ φ₂ hφ₂ ⟨a, b, ha, hb, hab, hcomb⟩ ↦ ?_⟩
     let τ₁ := tracialStateEquiv.symm ⟨φ₁, hφ₁⟩
     let τ₂ := tracialStateEquiv.symm ⟨φ₂, hφ₂⟩
-    have h_seg : groupLinear φ ∈ openSegment ℝ τ₁.1 τ₂.1 := ⟨a, b, ha, hb, hab, by
+    have h_seg : groupLinear φ ∈ openSegment ℝ τ₁.val τ₂.val := ⟨a, b, ha, hb, hab, by
       change a • groupLinear φ₁ + b • groupLinear φ₂ = groupLinear φ
       rw [← groupLinear_smul, ← groupLinear_smul, ← groupLinear_add, hcomb]⟩
-    have h_eq : groupLinear φ₁ = groupLinear φ := hτ.2 τ₁.2 τ₂.2 h_seg
+    have h_eq : groupLinear φ₁ = groupLinear φ := hτ.2 τ₁.property τ₂.property h_seg
     simpa only [groupRestrict_groupLinear] using congrArg groupRestrict h_eq
   · intro hφ
-    refine ⟨(tracialStateEquiv.symm ⟨φ, hφ.1⟩).2,
+    refine ⟨(tracialStateEquiv.symm ⟨φ, hφ.1⟩).property,
       fun τ₁ hτ₁ τ₂ hτ₂ ⟨a, b, ha, hb, hab, hcomb⟩ ↦ ?_⟩
     let φ₁ := tracialStateEquiv ⟨τ₁, hτ₁⟩
     let φ₂ := tracialStateEquiv ⟨τ₂, hτ₂⟩
-    have h_seg : φ ∈ openSegment ℝ φ₁.1 φ₂.1 := ⟨a, b, ha, hb, hab, by
+    have h_seg : φ ∈ openSegment ℝ φ₁.val φ₂.val := ⟨a, b, ha, hb, hab, by
       change a • groupRestrict τ₁ + b • groupRestrict τ₂ = φ
       rw [← groupRestrict_smul, ← groupRestrict_smul, ← groupRestrict_add, hcomb,
         groupRestrict_groupLinear]⟩
-    have h_eq : groupRestrict τ₁ = φ := hφ.2 φ₁.2 φ₂.2 h_seg
+    have h_eq : groupRestrict τ₁ = φ := hφ.2 φ₁.property φ₂.property h_seg
     simpa only [groupLinear_groupRestrict] using congrArg groupLinear h_eq
 
 /-- A $\mathbb{C}$-linear functional $\tau$ on $\mathbb{C}[\Gamma]$ is an $\mathbb{R}$-extreme point
@@ -648,29 +649,29 @@ tracial states on $\mathbb{C}[\Gamma]$ and Thoma characters on $\Gamma$. -/
 noncomputable def extremalTracialStateEquiv :
     ((tracialStateSet Γ).extremePoints ℝ : Set (MonoidAlgebra ℂ Γ →ₗ[ℂ] ℂ)) ≃
       Group.groupCharacterSet Γ where
-  toFun τ := ⟨groupRestrict τ.1,
-    Group.mem_groupCharacterSet_iff.mpr (mem_extremePoints_tracialStateSet_iff.mp τ.2)⟩
-  invFun φ := ⟨groupLinear φ.1,
+  toFun τ := ⟨groupRestrict τ.val,
+    Group.mem_groupCharacterSet_iff.mpr (mem_extremePoints_tracialStateSet_iff.mp τ.property)⟩
+  invFun φ := ⟨groupLinear φ.val,
     groupLinear_mem_extremePoints_tracialStateSet_iff.mpr
-      (Group.mem_groupCharacterSet_iff.mp φ.2)⟩
-  left_inv τ := Subtype.ext (groupLinear_groupRestrict τ.1)
-  right_inv φ := Subtype.ext (groupRestrict_groupLinear φ.1)
+      (Group.mem_groupCharacterSet_iff.mp φ.property)⟩
+  left_inv τ := Subtype.ext (groupLinear_groupRestrict τ.val)
+  right_inv φ := Subtype.ext (groupRestrict_groupLinear φ.val)
 
 @[simp, grind =]
 lemma extremalTracialStateEquiv_apply
     (τ : ((tracialStateSet Γ).extremePoints ℝ : Set (MonoidAlgebra ℂ Γ →ₗ[ℂ] ℂ))) :
-    (extremalTracialStateEquiv τ).1 = groupRestrict τ.1 :=
+    (extremalTracialStateEquiv τ).val = groupRestrict τ.val :=
   rfl
 
 /-- Evaluation of `MonoidAlgebra.extremalTracialStateEquiv` at $\gamma \in \Gamma$. -/
 lemma extremalTracialStateEquiv_coe_apply
     (τ : ((tracialStateSet Γ).extremePoints ℝ : Set (MonoidAlgebra ℂ Γ →ₗ[ℂ] ℂ))) (γ : Γ) :
-    (extremalTracialStateEquiv τ).1 γ = τ.1 (single γ 1) :=
+    (extremalTracialStateEquiv τ).val γ = τ.val (single γ 1) :=
   rfl
 
 @[simp, grind =]
 lemma extremalTracialStateEquiv_symm_apply (φ : Group.groupCharacterSet Γ) :
-    (extremalTracialStateEquiv.symm φ).1 = groupLinear φ.1 :=
+    (extremalTracialStateEquiv.symm φ).val = groupLinear φ.val :=
   rfl
 
 end TracialStateBridge

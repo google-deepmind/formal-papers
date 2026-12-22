@@ -64,10 +64,10 @@ theorem withinDist_symm {u v : Z.V} {r : ℕ} (h : WithinDist Z u v r) : WithinD
   refine ⟨L, fun i ↦ p i.rev, hL, ?_, ?_, ?_⟩
   · intro i
     dsimp only
-    have hstep := hp ⟨L - 1 - i.1, by omega⟩
-    have h1 : p i.castSucc.rev = p (⟨L - 1 - i.1, by omega⟩ : Fin L).succ := by
+    have hstep := hp ⟨L - 1 - i.val, by omega⟩
+    have h1 : p i.castSucc.rev = p (⟨L - 1 - i.val, by omega⟩ : Fin L).succ := by
       congr 1; exact Fin.ext (by simp [Fin.rev]; omega)
-    have h2 : p i.succ.rev = p (⟨L - 1 - i.1, by omega⟩ : Fin L).castSucc := by
+    have h2 : p i.succ.rev = p (⟨L - 1 - i.val, by omega⟩ : Fin L).castSucc := by
       congr 1; exact Fin.ext (by simp [Fin.rev]; omega)
     rw [h1, h2]
     exact Z.symm _ _ hstep
@@ -77,7 +77,7 @@ theorem withinDist_symm {u v : Z.V} {r : ℕ} (h : WithinDist Z u v r) : WithinD
 /-- Concatenation of two walks in `Z`. -/
 private def concatWalk {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → Z.V) (p₂ : Fin (L₂ + 1) → Z.V) :
     Fin (L₁ + L₂ + 1) → Z.V :=
-  fun i ↦ if h : i.1 ≤ L₁ then p₁ ⟨i.1, by omega⟩ else p₂ ⟨i.1 - L₁, by omega⟩
+  fun i ↦ if h : i.val ≤ L₁ then p₁ ⟨i.val, by omega⟩ else p₂ ⟨i.val - L₁, by omega⟩
 
 private lemma isGraphWalk_concatWalk {L₁ L₂ : ℕ}
     {p₁ : Fin (L₁ + 1) → Z.V} {p₂ : Fin (L₂ + 1) → Z.V}
@@ -85,20 +85,20 @@ private lemma isGraphWalk_concatWalk {L₁ L₂ : ℕ}
     (hjoin : p₁ (Fin.last L₁) = p₂ 0) :
     IsGraphWalk Z.adj (concatWalk Z p₁ p₂) := by
   intro i
-  by_cases hi : i.1 < L₁
-  · have h1 : i.1 ≤ L₁ := by omega
-    have h2 : i.1 + 1 ≤ L₁ := by omega
-    have ha : concatWalk Z p₁ p₂ i.castSucc = p₁ (⟨i.1, hi⟩ : Fin L₁).castSucc := by
+  by_cases hi : i.val < L₁
+  · have h1 : i.val ≤ L₁ := by omega
+    have h2 : i.val + 1 ≤ L₁ := by omega
+    have ha : concatWalk Z p₁ p₂ i.castSucc = p₁ (⟨i.val, hi⟩ : Fin L₁).castSucc := by
       simp [concatWalk, h1]
-    have hb : concatWalk Z p₁ p₂ i.succ = p₁ (⟨i.1, hi⟩ : Fin L₁).succ := by
+    have hb : concatWalk Z p₁ p₂ i.succ = p₁ (⟨i.val, hi⟩ : Fin L₁).succ := by
       simp [concatWalk, h2]
     rw [ha, hb]
-    exact hp₁ ⟨i.1, hi⟩
-  · by_cases heq : i.1 = L₁
-    · have h1 : i.1 ≤ L₁ := by omega
-      have h2 : ¬ (i.1 + 1 ≤ L₁) := by omega
+    exact hp₁ ⟨i.val, hi⟩
+  · by_cases heq : i.val = L₁
+    · have h1 : i.val ≤ L₁ := by omega
+      have h2 : ¬ (i.val + 1 ≤ L₁) := by omega
       have ha : concatWalk Z p₁ p₂ i.castSucc = p₂ (⟨0, by omega⟩ : Fin L₂).castSucc := by
-        have hidx : (⟨i.1, by omega⟩ : Fin (L₁ + 1)) = Fin.last L₁ :=
+        have hidx : (⟨i.val, by omega⟩ : Fin (L₁ + 1)) = Fin.last L₁ :=
           Fin.ext (by simp [Fin.last, heq])
         simp only [concatWalk, Fin.val_castSucc, h1, ↓reduceDIte, hidx]
         exact hjoin
@@ -107,16 +107,16 @@ private lemma isGraphWalk_concatWalk {L₁ L₂ : ℕ}
         congr 1; exact Fin.ext (by simp; omega)
       rw [ha, hb]
       exact hp₂ ⟨0, by omega⟩
-    · have h1 : ¬ (i.1 ≤ L₁) := by omega
-      have h2 : ¬ (i.1 + 1 ≤ L₁) := by omega
-      have hlt : i.1 - L₁ < L₂ := by omega
-      have ha : concatWalk Z p₁ p₂ i.castSucc = p₂ (⟨i.1 - L₁, hlt⟩ : Fin L₂).castSucc := by
+    · have h1 : ¬ (i.val ≤ L₁) := by omega
+      have h2 : ¬ (i.val + 1 ≤ L₁) := by omega
+      have hlt : i.val - L₁ < L₂ := by omega
+      have ha : concatWalk Z p₁ p₂ i.castSucc = p₂ (⟨i.val - L₁, hlt⟩ : Fin L₂).castSucc := by
         simp [concatWalk, h1]
-      have hb : concatWalk Z p₁ p₂ i.succ = p₂ (⟨i.1 - L₁, hlt⟩ : Fin L₂).succ := by
+      have hb : concatWalk Z p₁ p₂ i.succ = p₂ (⟨i.val - L₁, hlt⟩ : Fin L₂).succ := by
         simp only [concatWalk, Fin.val_succ, h2, ↓reduceDIte]
         congr 1; exact Fin.ext (by simp; omega)
       rw [ha, hb]
-      exact hp₂ ⟨i.1 - L₁, hlt⟩
+      exact hp₂ ⟨i.val - L₁, hlt⟩
 
 private lemma concatWalk_zero {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → Z.V) (p₂ : Fin (L₂ + 1) → Z.V) :
     concatWalk Z p₁ p₂ 0 = p₁ 0 := by
@@ -160,7 +160,7 @@ private lemma walkParity_concatWalk :
     intro p₁ p₂ hp₁ hp₂ hjoin
     have heq : concatWalk Z p₁ p₂ = p₁ := by
       funext i
-      have hi : i.1 ≤ L₁ := Nat.le_of_lt_succ i.2
+      have hi : i.val ≤ L₁ := Nat.le_of_lt_succ i.isLt
       simp [concatWalk, hi]
     have hpar_eq :
         walkParity Z (concatWalk Z p₁ p₂) (isGraphWalk_concatWalk Z hp₁ hp₂ hjoin) =
@@ -176,7 +176,7 @@ private lemma walkParity_concatWalk :
     have hprefix : (fun i : Fin (L₁ + m + 1) ↦ concatWalk Z p₁ p₂ i.castSucc) =
         concatWalk Z p₁ p₂' := by
       funext i
-      by_cases hi : i.1 ≤ L₁
+      by_cases hi : i.val ≤ L₁
       · simp [concatWalk, hi]
       · simp [concatWalk, hi, p₂']
     have hstep1 : concatWalk Z p₁ p₂ (Fin.last (L₁ + m)).castSucc =
@@ -273,7 +273,7 @@ private lemma walkParity_eq_true_iff_of_injEdges :
         rw [Z.edgeOf_eq_iff] at hi ⊢
         simpa [p', e_last, Fin.succ_last] using hi
       have hfin := hinj hEq
-      have hlt : i.castSucc.1 < (Fin.last m).1 := i.2
+      have hlt : i.castSucc.val < (Fin.last m).val := i.isLt
       rw [hfin] at hlt
       exact lt_irrefl _ hlt
     change xor (walkParity Z p' hp' e) (decide (e = e_last)) = true ↔ e ∈ baseWalkEdges Z p hp
@@ -302,9 +302,9 @@ private lemma walkParity_eq_true_iff_of_injEdges :
           exfalso; apply hEq
           rw [← hi, Z.edgeOf_eq_iff]
           exact Or.inl ⟨rfl, by simp [Fin.succ_last]⟩
-        · have hlt : i.1 < m := lt_of_le_of_ne (Nat.le_of_lt_succ i.2)
+        · have hlt : i.val < m := lt_of_le_of_ne (Nat.le_of_lt_succ i.isLt)
             (fun h ↦ hlast_i (Fin.ext h))
-          refine Finset.mem_image.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, ?_⟩
+          refine Finset.mem_image.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, ?_⟩
           rw [← hi, Z.edgeOf_eq_iff]; exact Or.inl ⟨rfl, rfl⟩
 
 /-- Any vertex-injective walk traverses distinct undirected edges at every step. -/
@@ -331,18 +331,18 @@ theorem card_baseWalkEdges_of_injective {L : ℕ} {p : Fin (L + 1) → Z.V}
 /-- Restricting a walk `p : Fin (L + 1) → Z.V` to the subinterval `[a, b]`. -/
 def subWalk {L : ℕ} (p : Fin (L + 1) → Z.V) (a b : ℕ) (hab : a ≤ b) (hb : b ≤ L) :
     Fin (b - a + 1) → Z.V :=
-  fun t ↦ p ⟨a + t.1, by omega⟩
+  fun t ↦ p ⟨a + t.val, by omega⟩
 
 /-- `subWalk` of a walk is a walk. -/
 theorem isGraphWalk_subWalk {L : ℕ} {p : Fin (L + 1) → Z.V} (hp : IsGraphWalk Z.adj p)
     {a b : ℕ} (hab : a ≤ b) (hb : b ≤ L) :
     IsGraphWalk Z.adj (subWalk Z p a b hab hb) := by
   intro t
-  have hlt : a + t.1 < L := by omega
-  have h1 : subWalk Z p a b hab hb t.castSucc = p (⟨a + t.1, hlt⟩ : Fin L).castSucc := rfl
-  have h2 : subWalk Z p a b hab hb t.succ = p (⟨a + t.1, hlt⟩ : Fin L).succ := rfl
+  have hlt : a + t.val < L := by omega
+  have h1 : subWalk Z p a b hab hb t.castSucc = p (⟨a + t.val, hlt⟩ : Fin L).castSucc := rfl
+  have h2 : subWalk Z p a b hab hb t.succ = p (⟨a + t.val, hlt⟩ : Fin L).succ := rfl
   rw [h1, h2]
-  exact hp ⟨a + t.1, hlt⟩
+  exact hp ⟨a + t.val, hlt⟩
 
 /-- `subWalk` of an injective walk is injective. -/
 theorem injective_subWalk {L : ℕ} {p : Fin (L + 1) → Z.V} (hinj : Function.Injective p)
@@ -418,11 +418,11 @@ theorem ball_gap_of_simplePath {L R : ℕ} {u : Z.V} {p : Fin (L + 1) → Z.V}
 noncomputable def ballEdges (u : Z.V) (r : ℕ) : Finset (BipartiteEdge Z) := by
   classical
   exact Finset.univ.filter (fun e : BipartiteEdge Z ↦
-    WithinDist Z u e.1.1 r ∧ WithinDist Z u e.1.2 r)
+    WithinDist Z u e.val.1 r ∧ WithinDist Z u e.val.2 r)
 
 /-- Membership criterion for `ballEdges`. -/
 @[simp] theorem mem_ballEdges_iff (u : Z.V) (r : ℕ) (e : BipartiteEdge Z) :
-    e ∈ ballEdges Z u r ↔ WithinDist Z u e.1.1 r ∧ WithinDist Z u e.1.2 r := by
+    e ∈ ballEdges Z u r ↔ WithinDist Z u e.val.1 r ∧ WithinDist Z u e.val.2 r := by
   classical
   simp [ballEdges]
 
@@ -541,7 +541,7 @@ then at most `2 * R` edges of `p` lie in `ballEdges Z u R`. -/
 private lemma card_inter_ballEdges_le {L R : ℕ} {u : Z.V} {p : Fin (L + 1) → Z.V}
     (hp : IsGraphWalk Z.adj p)
     (hspan : ∀ i j : Fin (L + 1), WithinDist Z u (p i) R → WithinDist Z u (p j) R →
-      j.1 - i.1 ≤ 2 * R) :
+      j.val - i.val ≤ 2 * R) :
     (baseWalkEdges Z p hp ∩ ballEdges Z u R).card ≤ 2 * R := by
   classical
   let V_in : Finset (Fin (L + 1)) := Finset.univ.filter (fun i ↦ WithinDist Z u (p i) R)
@@ -555,16 +555,16 @@ private lemma card_inter_ballEdges_le {L R : ℕ} {u : Z.V} {p : Fin (L + 1) →
       rw [← ha_eq, ← hb_eq]
       exact hspan ia ib (Finset.mem_filter.mp hia).2 (Finset.mem_filter.mp hib).2
     let f : Fin L → BipartiteEdge Z := fun idx ↦ Z.edgeOf (p idx.castSucc) (p idx.succ) (hp idx)
-    let J : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ a ≤ idx.1 ∧ idx.1 + 1 ≤ b)
+    let J : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ a ≤ idx.val ∧ idx.val + 1 ≤ b)
     have hsub : baseWalkEdges Z p hp ∩ ballEdges Z u R ⊆ J.image f := by
       intro e he
       rcases Finset.mem_inter.mp he with ⟨heW, heB⟩
       rcases Finset.mem_image.mp heW with ⟨idx, _, rfl⟩
       rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp heB with ⟨h1, h2⟩
       refine Finset.mem_image.mpr ⟨idx, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩, rfl⟩
-      · exact Finset.min'_le _ idx.castSucc.1
+      · exact Finset.min'_le _ idx.castSucc.val
           (Finset.mem_image.mpr ⟨idx.castSucc, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩, rfl⟩)
-      · exact Finset.le_max' _ idx.succ.1
+      · exact Finset.le_max' _ idx.succ.val
           (Finset.mem_image.mpr ⟨idx.succ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩, rfl⟩)
     have hJ_card : J.card ≤ b - a := by
       have hJsub : J.image Fin.val ⊆ Finset.Ico a b := by
@@ -599,15 +599,15 @@ theorem simplePath_outside_one_ball {L R : ℕ} {u : Z.V} {p : Fin (L + 1) → Z
     (baseWalkEdges Z p hp ∩ ballEdges Z u R).card ≤ 2 * R ∨
       g < (baseWalkEdges Z p hp \ ballEdges Z u R).card + 2 * R := by
   by_cases hspan : ∀ i j : Fin (L + 1), WithinDist Z u (p i) R → WithinDist Z u (p j) R →
-      j.1 - i.1 ≤ 2 * R
+      j.val - i.val ≤ 2 * R
   · exact Or.inl (card_inter_ballEdges_le Z hp hspan)
   · right
     push Not at hspan
     rcases hspan with ⟨ia, ib, hia, hib, hfar⟩
     obtain ⟨i, j, _, hij, hjL, hgt, _, _, hno⟩ :=
-      simplePath_large_gap_of_far_endpoints Z hp hinj h6R (Nat.le_of_lt_succ ib.2) hfar hia hib
+      simplePath_large_gap_of_far_endpoints Z hp hinj h6R (Nat.le_of_lt_succ ib.isLt) hfar hia hib
     have hge2 : 2 ≤ j - i := by omega
-    let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i ≤ idx.1 ∧ idx.1 < j)
+    let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i ≤ idx.val ∧ idx.val < j)
     have hI_card : I.card = j - i := by
       have himg : I.image Fin.val = Finset.Ico i j := by
         ext x
@@ -621,12 +621,12 @@ theorem simplePath_outside_one_ball {L R : ℕ} {u : Z.V} {p : Fin (L + 1) → Z
       intro idx hidx hmem
       rcases (Finset.mem_filter.mp hidx).2 with ⟨h1, h2⟩
       rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hmem with ⟨hb1, hb2⟩
-      by_cases hEq : idx.1 = i
-      · exact hno (idx.1 + 1) (by omega) (by omega) (by
-          have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+      by_cases hEq : idx.val = i
+      · exact hno (idx.val + 1) (by omega) (by omega) (by
+          have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
           rwa [hidx2])
-      · exact hno idx.1 (by omega) h2 (by
-          have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+      · exact hno idx.val (by omega) h2 (by
+          have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
           rwa [hidx1])
     have hcard := card_outside_ge_subinterval Z hp hinj (ballEdges Z u R) hout
     rw [hI_card] at hcard
@@ -638,18 +638,18 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
     (h12r : 12 * r < g)
     (hdisj : ∀ z : Z.V, ¬ (WithinDist Z u₁ z r ∧ WithinDist Z u₂ z r))
     {ia ib : Fin (L + 1)} (hia : WithinDist Z u₁ (p ia) r) (hib : WithinDist Z u₁ (p ib) r)
-    (hfar : 2 * r < ib.1 - ia.1) :
+    (hfar : 2 * r < ib.val - ia.val) :
     g < (baseWalkEdges Z p hp \ (ballEdges Z u₁ r ∪ ballEdges Z u₂ r)).card + 4 * r := by
   classical
   have h6r : 6 * r < g := by omega
   obtain ⟨i, j, _, hij, hjL, hgt, hiB1, hjB1, hno1⟩ :=
-    simplePath_large_gap_of_far_endpoints Z hp hinj h6r (Nat.le_of_lt_succ ib.2) hfar hia hib
+    simplePath_large_gap_of_far_endpoints Z hp hinj h6r (Nat.le_of_lt_succ ib.isLt) hfar hia hib
   have hge2 : 2 ≤ j - i := by omega
   let E_bad := ballEdges Z u₁ r ∪ ballEdges Z u₂ r
   let V2 : Finset ℕ := (Finset.Ioo i j).filter
     (fun t ↦ ∃ ht : t ≤ L, WithinDist Z u₂ (p ⟨t, by omega⟩) r)
   by_cases hV2_le : V2.card ≤ 1
-  · let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i ≤ idx.1 ∧ idx.1 < j)
+  · let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i ≤ idx.val ∧ idx.val < j)
     have hI_card : I.card = j - i := by
       have himg : I.image Fin.val = Finset.Ico i j := by
         ext x
@@ -664,40 +664,40 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
       rcases (Finset.mem_filter.mp hidx).2 with ⟨h1, h2⟩
       rcases Finset.mem_union.mp hmem with hB1 | hB2
       · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB1 with ⟨hb1, hb2⟩
-        by_cases hEq : idx.1 = i
-        · exact hno1 (idx.1 + 1) (by omega) (by omega) (by
-            have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+        by_cases hEq : idx.val = i
+        · exact hno1 (idx.val + 1) (by omega) (by omega) (by
+            have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
             rwa [hidx2])
-        · exact hno1 idx.1 (by omega) h2 (by
-            have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+        · exact hno1 idx.val (by omega) h2 (by
+            have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
             rwa [hidx1])
       · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB2 with ⟨hb1, hb2⟩
-        have hne_i : idx.1 ≠ i := by
+        have hne_i : idx.val ≠ i := by
           intro hEq
           have hpi : p idx.castSucc = p ⟨i, by omega⟩ := by
             congr 1; exact Fin.ext (by simp [hEq])
           rw [hpi] at hb1
           exact hdisj _ ⟨hiB1, hb1⟩
-        have hne_j : idx.1 + 1 ≠ j := by
+        have hne_j : idx.val + 1 ≠ j := by
           intro hEq
           have hpj : p idx.succ = p ⟨j, by omega⟩ := by
             congr 1; exact Fin.ext (by simp [hEq])
           rw [hpj] at hb2
           exact hdisj _ ⟨hjB1, hb2⟩
-        have hm1 : idx.1 ∈ V2 := Finset.mem_filter.mpr
+        have hm1 : idx.val ∈ V2 := Finset.mem_filter.mpr
           ⟨Finset.mem_Ioo.mpr ⟨by omega, h2⟩, by omega, by
-            have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+            have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
             rwa [hidx1]⟩
-        have hm2 : idx.1 + 1 ∈ V2 := Finset.mem_filter.mpr
+        have hm2 : idx.val + 1 ∈ V2 := Finset.mem_filter.mpr
           ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, by omega, by
-            have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+            have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
             rwa [hidx2]⟩
         have h2le : 2 ≤ V2.card := by
-          have hsub : ({idx.1, idx.1 + 1} : Finset ℕ) ⊆ V2 := by
+          have hsub : ({idx.val, idx.val + 1} : Finset ℕ) ⊆ V2 := by
             intro x hx
             simp only [Finset.mem_insert, Finset.mem_singleton] at hx
             rcases hx with rfl | rfl <;> assumption
-          have hpair : ({idx.1, idx.1 + 1} : Finset ℕ).card = 2 :=
+          have hpair : ({idx.val, idx.val + 1} : Finset ℕ).card = 2 :=
             Finset.card_pair (by omega)
           exact hpair ▸ Finset.card_le_card hsub
         omega
@@ -717,7 +717,7 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
     have hpq_le : p₂ ≤ q₂ := Finset.min'_le V2 q₂ hq₂_mem
     by_cases hmid : q₂ - p₂ ≤ 2 * r
     · let I : Finset (Fin L) := Finset.univ.filter
-        (fun idx : Fin L ↦ (i ≤ idx.1 ∧ idx.1 < p₂) ∨ (q₂ ≤ idx.1 ∧ idx.1 < j))
+        (fun idx : Fin L ↦ (i ≤ idx.val ∧ idx.val < p₂) ∨ (q₂ ≤ idx.val ∧ idx.val < j))
       have hI_card : I.card = (p₂ - i) + (j - q₂) := by
         have himg : I.image Fin.val = Finset.Ico i p₂ ∪ Finset.Ico q₂ j := by
           ext x
@@ -742,35 +742,35 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
         rcases Finset.mem_union.mp hmem with hB1 | hB2
         · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB1 with ⟨hb1, hb2⟩
           rcases hrange with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact hno1 (idx.1 + 1) (by omega) (by omega) (by
-              have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+          · exact hno1 (idx.val + 1) (by omega) (by omega) (by
+              have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
               rwa [hidx2])
-          · exact hno1 idx.1 (by omega) (by omega) (by
-              have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+          · exact hno1 idx.val (by omega) (by omega) (by
+              have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
               rwa [hidx1])
         · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB2 with ⟨hb1, hb2⟩
           rcases hrange with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · by_cases hEq : idx.1 = i
+          · by_cases hEq : idx.val = i
             · have hpi : p idx.castSucc = p ⟨i, by omega⟩ := by
                 congr 1; exact Fin.ext (by simp [hEq])
               rw [hpi] at hb1
               exact hdisj _ ⟨hiB1, hb1⟩
-            · have hm : idx.1 ∈ V2 := Finset.mem_filter.mpr
+            · have hm : idx.val ∈ V2 := Finset.mem_filter.mpr
                 ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, by omega, by
-                  have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+                  have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
                   rwa [hidx1]⟩
-              have hle : p₂ ≤ idx.1 := Finset.min'_le V2 idx.1 hm
+              have hle : p₂ ≤ idx.val := Finset.min'_le V2 idx.val hm
               omega
-          · by_cases hEq : idx.1 + 1 = j
+          · by_cases hEq : idx.val + 1 = j
             · have hpj : p idx.succ = p ⟨j, by omega⟩ := by
                 congr 1; exact Fin.ext (by simp [hEq])
               rw [hpj] at hb2
               exact hdisj _ ⟨hjB1, hb2⟩
-            · have hm : idx.1 + 1 ∈ V2 := Finset.mem_filter.mpr
+            · have hm : idx.val + 1 ∈ V2 := Finset.mem_filter.mpr
                 ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, by omega, by
-                  have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+                  have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
                   rwa [hidx2]⟩
-              have hle : idx.1 + 1 ≤ q₂ := Finset.le_max' V2 (idx.1 + 1) hm
+              have hle : idx.val + 1 ≤ q₂ := Finset.le_max' V2 (idx.val + 1) hm
               omega
       have hcard := card_outside_ge_subinterval Z hp hinj E_bad hout
       dsimp only [E_bad] at hcard
@@ -780,7 +780,7 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
       obtain ⟨i', j', hi'_ge, hij', hj'_le, hgt', _, _, hno2⟩ :=
         simplePath_large_gap_of_far_endpoints Z hp hinj h6r hq₂L hfar2 hp₂B2 hq₂B2
       have hge2' : 2 ≤ j' - i' := by omega
-      let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i' ≤ idx.1 ∧ idx.1 < j')
+      let I : Finset (Fin L) := Finset.univ.filter (fun idx : Fin L ↦ i' ≤ idx.val ∧ idx.val < j')
       have hI_card : I.card = j' - i' := by
         have himg : I.image Fin.val = Finset.Ico i' j' := by
           ext x
@@ -795,16 +795,16 @@ private lemma two_disjoint_balls_far_aux {L r : ℕ} {u₁ u₂ : Z.V}
         rcases (Finset.mem_filter.mp hidx).2 with ⟨h1, h2⟩
         rcases Finset.mem_union.mp hmem with hB1 | hB2
         · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB1 with ⟨hb1, _⟩
-          exact hno1 idx.1 (by omega) (by omega) (by
-            have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+          exact hno1 idx.val (by omega) (by omega) (by
+            have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
             rwa [hidx1])
         · rcases (edgeOf_mem_ballEdges_iff Z (hp idx)).mp hB2 with ⟨hb1, hb2⟩
-          by_cases hEq : idx.1 = i'
-          · exact hno2 (idx.1 + 1) (by omega) (by omega) (by
-              have hidx2 : (⟨idx.1 + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
+          by_cases hEq : idx.val = i'
+          · exact hno2 (idx.val + 1) (by omega) (by omega) (by
+              have hidx2 : (⟨idx.val + 1, by omega⟩ : Fin (L + 1)) = idx.succ := Fin.ext rfl
               rwa [hidx2])
-          · exact hno2 idx.1 (by omega) h2 (by
-              have hidx1 : (⟨idx.1, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
+          · exact hno2 idx.val (by omega) h2 (by
+              have hidx1 : (⟨idx.val, by omega⟩ : Fin (L + 1)) = idx.castSucc := Fin.ext rfl
               rwa [hidx1])
       have hcard := card_outside_ge_subinterval Z hp hinj E_bad hout
       dsimp only [E_bad] at hcard
@@ -845,9 +845,9 @@ theorem simplePath_outside_two_balls {L r : ℕ} {u₁ u₂ : Z.V} {p : Fin (L +
       omega
   · push Not at hover
     by_cases hspan1 : ∀ i j : Fin (L + 1), WithinDist Z u₁ (p i) r → WithinDist Z u₁ (p j) r →
-        j.1 - i.1 ≤ 2 * r
+        j.val - i.val ≤ 2 * r
     · by_cases hspan2 : ∀ i j : Fin (L + 1), WithinDist Z u₂ (p i) r → WithinDist Z u₂ (p j) r →
-          j.1 - i.1 ≤ 2 * r
+          j.val - i.val ≤ 2 * r
       · left
         have h1 := card_inter_ballEdges_le Z hp hspan1
         have h2 := card_inter_ballEdges_le Z hp hspan2
@@ -869,11 +869,11 @@ theorem simplePath_outside_two_balls {L r : ℕ} {u₁ u₂ : Z.V} {p : Fin (L +
 
 /-- The finset of base edges (`BipartiteEdge Z`) separating two vertices `a, b : CoverVert Z`. -/
 def sepCuts (a b : CoverVert Z) : Finset (BipartiteEdge Z) :=
-  Finset.univ.filter (fun e : BipartiteEdge Z ↦ a.1.2 e ≠ b.1.2 e)
+  Finset.univ.filter (fun e : BipartiteEdge Z ↦ a.val.2 e ≠ b.val.2 e)
 
 /-- Membership criterion for `sepCuts`. -/
 @[simp] theorem mem_sepCuts_iff (a b : CoverVert Z) (e : BipartiteEdge Z) :
-    e ∈ sepCuts Z a b ↔ a.1.2 e ≠ b.1.2 e := by
+    e ∈ sepCuts Z a b ↔ a.val.2 e ≠ b.val.2 e := by
   simp [sepCuts]
 
 /-- Any edge subset `S` with `< g - 4 * r` edges outside `ballEdges Z u₁ r ∪ ballEdges Z u₂ r`
@@ -882,19 +882,19 @@ theorem acyclic_of_card_sdiff_two_balls_lt {r : ℕ} {u₁ u₂ : Z.V}
     (S : Finset (BipartiteEdge Z)) (h12r : 12 * r < g)
     (hlt : (S \ (ballEdges Z u₁ r ∪ ballEdges Z u₂ r)).card + 4 * r < g) :
     ∀ (k : ℕ) (_hk3 : 3 ≤ k) (c : Fin k → Z.V), Function.Injective c →
-      (∀ i : Fin k, subAdj Z S (c i) (c ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩)) → False := by
+      (∀ i : Fin k, subAdj Z S (c i) (c ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩)) → False := by
   intro k hk3 c hcinj hcadj
   have hg_lt : g < k := by
     by_contra hkle; push Not at hkle
     exact Z.girth k c hk3 hkle hcinj (fun i ↦ (hcadj i).1)
   let L := k - 1
   have hL_eq : L + 1 = k := by omega
-  let p : Fin (L + 1) → Z.V := fun i ↦ c ⟨i.1, by omega⟩
+  let p : Fin (L + 1) → Z.V := fun i ↦ c ⟨i.val, by omega⟩
   have hp : IsGraphWalk Z.adj p := by
     intro i
-    have hstep := hcadj ⟨i.1, by omega⟩
-    have hmod : (i.1 + 1) % k = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
-    have hnext : (⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨i.1 + 1, by omega⟩ :=
+    have hstep := hcadj ⟨i.val, by omega⟩
+    have hmod : (i.val + 1) % k = i.val + 1 := Nat.mod_eq_of_lt (by omega)
+    have hnext : (⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨i.val + 1, by omega⟩ :=
       Fin.ext hmod
     simpa [p, hnext] using hstep.1
   have hpinj : Function.Injective p := by
@@ -904,16 +904,16 @@ theorem acyclic_of_card_sdiff_two_balls_lt {r : ℕ} {u₁ u₂ : Z.V}
   have hW_sub : baseWalkEdges Z p hp ⊆ S := by
     intro e he
     rcases Finset.mem_image.mp he with ⟨i, _, rfl⟩
-    have hstep := hcadj ⟨i.1, by omega⟩
-    have hmod : (i.1 + 1) % k = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
-    have hnext : (⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨i.1 + 1, by omega⟩ :=
+    have hstep := hcadj ⟨i.val, by omega⟩
+    have hmod : (i.val + 1) % k = i.val + 1 := Nat.mod_eq_of_lt (by omega)
+    have hnext : (⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = ⟨i.val + 1, by omega⟩ :=
       Fin.ext hmod
-    have hadj_c : Z.adj (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩) := by
+    have hadj_c : Z.adj (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩) := by
       simpa [hnext] using hstep.1
-    have hmem : Z.edgeOf (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩) hadj_c ∈ S := by
+    have hmem : Z.edgeOf (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩) hadj_c ∈ S := by
       simpa [hnext] using hstep.2
     have heq : Z.edgeOf (p i.castSucc) (p i.succ) (hp i) =
-        Z.edgeOf (c ⟨i.1, by omega⟩) (c ⟨i.1 + 1, by omega⟩) hadj_c := by
+        Z.edgeOf (c ⟨i.val, by omega⟩) (c ⟨i.val + 1, by omega⟩) hadj_c := by
       rw [Z.edgeOf_eq_iff]
       exact Or.inl ⟨rfl, rfl⟩
     rwa [heq]
@@ -946,16 +946,16 @@ theorem cover_sep_outside_two_balls {L r : ℕ} {a b : CoverVert Z} {u₁ u₂ :
     have hacyc := acyclic_of_card_sdiff_two_balls_lt Z S h12r hlt
     obtain ⟨q, hq, hq0, hqL⟩ := cover_forest_sep Z S.card a b rfl hacyc
     have hL_le_S : L ≤ S.card := hdist S.card q hq hq0 hqL
-    let p : Fin (S.card + 1) → Z.V := fun i ↦ (q i).1.1
+    let p : Fin (S.card + 1) → Z.V := fun i ↦ (q i).val.1
     have hp : IsGraphWalk Z.adj p := fun i ↦ (hq i).1
-    have hpar := ambientWalk_parity Z (fun i ↦ (q i).1) hq
+    have hpar := ambientWalk_parity Z (fun i ↦ (q i).val) hq
     rw [hq0, hqL] at hpar
     have hS_par : ∀ e : BipartiteEdge Z, e ∈ S ↔ walkParity Z p hp e = true := by
       intro e
       simp only [S, mem_sepCuts_iff]
       have he := congrFun hpar e
-      change b.1.2 e = xor (a.1.2 e) (walkParity Z p hp e) at he
-      cases ha : a.1.2 e <;> cases hb : b.1.2 e <;> cases hw : walkParity Z p hp e <;>
+      change b.val.2 e = xor (a.val.2 e) (walkParity Z p hp e) at he
+      cases ha : a.val.2 e <;> cases hb : b.val.2 e <;> cases hw : walkParity Z p hp e <;>
         rw [ha, hb, hw] at he <;> simp at he ⊢
     have hS_sub_W : S ⊆ baseWalkEdges Z p hp := fun e he ↦
       mem_baseWalkEdges_of_walkParity_true Z p hp e ((hS_par e).mp he)
@@ -976,22 +976,22 @@ theorem cover_sep_outside_two_balls {L r : ℕ} {a b : CoverVert Z} {u₁ u₂ :
       unfold Function.Injective at hnot
       push Not at hnot
       rcases hnot with ⟨i, j, hpij, hij_ne⟩
-      wlog hlt_ij : i.1 < j.1 generalizing i j
+      wlog hlt_ij : i.val < j.val generalizing i j
       · exact this j i hpij.symm hij_ne.symm (by omega)
-      have hjL : j.1 ≤ S.card := Nat.le_of_lt_succ j.2
-      let ps := subWalk Z p i.1 j.1 (le_of_lt hlt_ij) hjL
+      have hjL : j.val ≤ S.card := Nat.le_of_lt_succ j.isLt
+      let ps := subWalk Z p i.val j.val (le_of_lt hlt_ij) hjL
       have hps : IsGraphWalk Z.adj ps := isGraphWalk_subWalk Z hp (le_of_lt hlt_ij) hjL
       have hfs_inj : Function.Injective
-          (fun t : Fin (j.1 - i.1) ↦ Z.edgeOf (ps t.castSucc) (ps t.succ) (hps t)) := by
+          (fun t : Fin (j.val - i.val) ↦ Z.edgeOf (ps t.castSucc) (ps t.succ) (hps t)) := by
         intro t₁ t₂ ht
-        have hlt1 : i.1 + t₁.1 < S.card := by omega
-        have hlt2 : i.1 + t₂.1 < S.card := by omega
-        have hEq : f ⟨i.1 + t₁.1, hlt1⟩ = f ⟨i.1 + t₂.1, hlt2⟩ := by
+        have hlt1 : i.val + t₁.val < S.card := by omega
+        have hlt2 : i.val + t₂.val < S.card := by omega
+        have hEq : f ⟨i.val + t₁.val, hlt1⟩ = f ⟨i.val + t₂.val, hlt2⟩ := by
           rw [Z.edgeOf_eq_iff] at ht ⊢
-          have ha1 : p (⟨i.1 + t₁.1, hlt1⟩ : Fin S.card).castSucc = ps t₁.castSucc := rfl
-          have hb1 : p (⟨i.1 + t₁.1, hlt1⟩ : Fin S.card).succ = ps t₁.succ := rfl
-          have ha2 : p (⟨i.1 + t₂.1, hlt2⟩ : Fin S.card).castSucc = ps t₂.castSucc := rfl
-          have hb2 : p (⟨i.1 + t₂.1, hlt2⟩ : Fin S.card).succ = ps t₂.succ := rfl
+          have ha1 : p (⟨i.val + t₁.val, hlt1⟩ : Fin S.card).castSucc = ps t₁.castSucc := rfl
+          have hb1 : p (⟨i.val + t₁.val, hlt1⟩ : Fin S.card).succ = ps t₁.succ := rfl
+          have ha2 : p (⟨i.val + t₂.val, hlt2⟩ : Fin S.card).castSucc = ps t₂.castSucc := rfl
+          have hb2 : p (⟨i.val + t₂.val, hlt2⟩ : Fin S.card).succ = ps t₂.succ := rfl
           rwa [ha1, hb1, ha2, hb2]
         have hfin := congrArg Fin.val (hfinj hEq)
         exact Fin.ext (by simp at hfin; omega)
@@ -1003,8 +1003,8 @@ theorem cover_sep_outside_two_balls {L r : ℕ} {a b : CoverVert Z} {u₁ u₂ :
       have hWps_sub : baseWalkEdges Z ps hps ⊆ baseWalkEdges Z p hp := by
         intro e he
         rcases Finset.mem_image.mp he with ⟨t, _, rfl⟩
-        have hltt : i.1 + t.1 < S.card := by omega
-        refine Finset.mem_image.mpr ⟨⟨i.1 + t.1, hltt⟩, Finset.mem_univ _, ?_⟩
+        have hltt : i.val + t.val < S.card := by omega
+        refine Finset.mem_image.mpr ⟨⟨i.val + t.val, hltt⟩, Finset.mem_univ _, ?_⟩
         rw [Z.edgeOf_eq_iff]
         exact Or.inl ⟨rfl, rfl⟩
       have hSs_sub : Ss ⊆ S := by
@@ -1012,8 +1012,8 @@ theorem cover_sep_outside_two_balls {L r : ℕ} {a b : CoverVert Z} {u₁ u₂ :
         exact hWps_sub.trans (le_of_eq hW_eq_S)
       have hSs_ne : Ss.Nonempty := by
         rw [hSs_eq]
-        refine ⟨Z.edgeOf (ps (⟨0, by omega⟩ : Fin (j.1 - i.1)).castSucc)
-          (ps (⟨0, by omega⟩ : Fin (j.1 - i.1)).succ) (hps ⟨0, by omega⟩), ?_⟩
+        refine ⟨Z.edgeOf (ps (⟨0, by omega⟩ : Fin (j.val - i.val)).castSucc)
+          (ps (⟨0, by omega⟩ : Fin (j.val - i.val)).succ) (hps ⟨0, by omega⟩), ?_⟩
         exact Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩
       have hSs_deg : ∀ v : Z.V, (∃ x, subAdj Z Ss v x) →
           2 ≤ (Finset.univ.filter (fun x ↦ subAdj Z Ss v x)).card := by
@@ -1022,9 +1022,9 @@ theorem cover_sep_outside_two_balls {L r : ℕ} {a b : CoverVert Z} {u₁ u₂ :
           Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvx⟩⟩
         have hmod := walkParity_deg_mod_two Z ps hps v
         change (Finset.univ.filter (fun y ↦ subAdj Z Ss v y)).card % 2 = _ at hmod
-        have hclosed : ps 0 = ps (Fin.last (j.1 - i.1)) := by
+        have hclosed : ps 0 = ps (Fin.last (j.val - i.val)) := by
           have h0 : ps 0 = p i := rfl
-          have h1 : ps (Fin.last (j.1 - i.1)) = p j := by
+          have h1 : ps (Fin.last (j.val - i.val)) = p j := by
             dsimp only [ps, subWalk]; congr 1; exact Fin.ext (by simp [Fin.last]; omega)
           rw [h0, h1, hpij]
         simp only [hclosed, ne_eq, not_true_eq_false, false_and, ↓reduceIte] at hmod

@@ -28,6 +28,11 @@ Ramsey numbers.
   `SimpleGraph.kohayakawa_rodl_sparse_regularity_multicolor`.
 - Monochromatic `(ε, p)`-sparse-regular clique extraction:
   `SimpleGraph.exists_monochromatic_sparseRegular_clique`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,24 +351,25 @@ private lemma bind_offDiag_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (p : ℝ)
     (P : Finpartition (Finset.univ : Finset V)) (Rpart : ∀ U ∈ P.parts, Finpartition U) :
     ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-        (if U.1 ≠ W.1 then ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+        (if U.val ≠ W.val then ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈
+            (Rpart W.val W.property).parts,
             (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) ≤
       ∑ A ∈ (P.bind Rpart).parts, ∑ B ∈ (P.bind Rpart).parts,
         if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0 := by
   have hdisj : Set.PairwiseDisjoint (P.parts.attach : Set {U // U ∈ P.parts})
-      (fun U ↦ (Rpart U.1 U.2).parts) := fun U _ W _ hne ↦ by
+      (fun U ↦ (Rpart U.val U.property).parts) := fun U _ W _ hne ↦ by
     rw [Function.onFun, Finset.disjoint_left]
     intro A hAU hAW
-    obtain ⟨x, hxA⟩ := (Rpart U.1 U.2).nonempty_of_mem_parts hAU
-    exact hne (Subtype.ext (P.eq_of_mem_parts U.2 W.2
-      ((Rpart U.1 U.2).le hAU hxA) ((Rpart W.1 W.2).le hAW hxA)))
+    obtain ⟨x, hxA⟩ := (Rpart U.val U.property).nonempty_of_mem_parts hAU
+    exact hne (Subtype.ext (P.eq_of_mem_parts U.property W.property
+      ((Rpart U.val U.property).le hAU hxA) ((Rpart W.val W.property).le hAW hxA)))
   rw [show ∑ A ∈ (P.bind Rpart).parts, ∑ B ∈ (P.bind Rpart).parts,
         (if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) =
       ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-        ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+        ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈ (Rpart W.val W.property).parts,
           if A ≠ B then (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0 by
-    change ∑ A ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.1 U.2).parts,
-      ∑ B ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.1 U.2).parts, _ = _
+    change ∑ A ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.val U.property).parts,
+      ∑ B ∈ P.parts.attach.biUnion fun U ↦ (Rpart U.val U.property).parts, _ = _
     rw [sum_biUnion hdisj]
     refine sum_congr rfl fun U _ ↦ ?_
     rw [sum_congr rfl fun A _ ↦ sum_biUnion hdisj, sum_comm]]
@@ -371,9 +377,9 @@ private lemma bind_offDiag_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
   split_ifs with hne
   · refine sum_le_sum fun A hA ↦ sum_le_sum fun B hB ↦ ?_
     rw [ite_eq_left fun hEq ↦ by
-      obtain ⟨x, hx⟩ := (Rpart U.1 U.2).nonempty_of_mem_parts hA
-      exact Finset.disjoint_left.mp (P.disjoint U.2 W.2 hne)
-        ((Rpart U.1 U.2).le hA hx) ((Rpart W.1 W.2).le (hEq ▸ hB) hx)]
+      obtain ⟨x, hx⟩ := (Rpart U.val U.property).nonempty_of_mem_parts hA
+      exact Finset.disjoint_left.mp (P.disjoint U.property W.property hne)
+        ((Rpart U.val U.property).le hA hx) ((Rpart W.val W.property).le (hEq ▸ hB) hx)]
   · refine sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ ?_
     split_ifs
     · positivity
@@ -389,15 +395,15 @@ private lemma offDiagSparseEnergy_le_bind {V : Type*} [Fintype V] [DecidableEq V
   let g : Finset V → Finset V → ℝ := fun U W ↦
     if U ≠ W then (#U : ℝ) * (#W : ℝ) * (G.sparseDensity p U W) ^ 2 else 0
   have hsum_P : ∑ U ∈ P.parts, ∑ W ∈ P.parts, g U W =
-      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.1 W.1 := by
+      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.val W.val := by
     rw [← sum_attach P.parts]
     exact sum_congr rfl fun _ _ ↦ (sum_attach P.parts _).symm
   rw [hsum_P]
   refine (sum_le_sum fun U _ ↦ sum_le_sum fun W _ ↦ ?_).trans (bind_offDiag_sum_ge G p P Rpart)
   dsimp only [g]
   split_ifs with hne
-  · exact mul_sparseDensity_sq_le_finpartition G p (P.nonempty_of_mem_parts U.2)
-      (P.nonempty_of_mem_parts W.2) (Rpart U.1 U.2) (Rpart W.1 W.2)
+  · exact mul_sparseDensity_sq_le_finpartition G p (P.nonempty_of_mem_parts U.property)
+      (P.nonempty_of_mem_parts W.property) (Rpart U.val U.property) (Rpart W.val W.property)
   · exact le_rfl
 
 private lemma interedges_sdiff_div_p_bound {V : Type*} [Fintype V] (G : SimpleGraph V)
@@ -682,7 +688,8 @@ private lemma exists_bind_sparseEnergy_increment {V : Type*} [Fintype V] [Decida
     exact ⟨m, fun A hA ↦ let ⟨U, hU, hAU⟩ := Finpartition.mem_bind.mp hA
       (hchunk_exists U hU).choose_spec.1 A hAU⟩
   have hRcard : #(P.bind Rpart).parts = t * L := by
-    rw [Finpartition.card_bind, sum_congr rfl fun U _ ↦ (hchunk_exists U.1 U.2).choose_spec.2.1,
+    rw [Finpartition.card_bind, sum_congr rfl fun U _ ↦
+        (hchunk_exists U.val U.property).choose_spec.2.1,
       sum_const, card_attach, smul_eq_mul]
   have hR_sum := bind_offDiag_sum_ge G p P Rpart
   have htpos : (0 : ℝ) < (t : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -759,37 +766,41 @@ private lemma exists_bind_sparseEnergy_increment {V : Type*} [Fintype V] [Decida
   let f : Finset V → Finset V → ℝ := fun U W ↦
     if (U, W) ∈ G.irregularSparsePairs ε p P then (ε ^ 4 / 16) * ((#U : ℝ) * (#W : ℝ)) else 0
   have hsum_P : ∑ U ∈ P.parts, ∑ W ∈ P.parts, g U W =
-      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.1 W.1 := by
+      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.val W.val := by
     rw [← sum_attach P.parts]
     exact sum_congr rfl fun _ _ ↦ (sum_attach P.parts _).symm
-  have hsum_all : (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.1 W.1) +
-      (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1) ≤
+  have hsum_all : (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, g U.val W.val) +
+      (∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val) ≤
       ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach,
-        (if U.1 ≠ W.1 then ∑ A ∈ (Rpart U.1 U.2).parts, ∑ B ∈ (Rpart W.1 W.2).parts,
+        (if U.val ≠ W.val then ∑ A ∈ (Rpart U.val U.property).parts, ∑ B ∈
+            (Rpart W.val W.property).parts,
             (#A : ℝ) * (#B : ℝ) * (G.sparseDensity p A B) ^ 2 else 0) := by
     simp_rw [← sum_add_distrib]
     refine sum_le_sum fun U _ ↦ sum_le_sum fun W _ ↦ ?_
     dsimp only [g, f]
-    by_cases hne : U.1 ≠ W.1
+    by_cases hne : U.val ≠ W.val
     · rw [ite_eq_left hne, ite_eq_left hne]
       split_ifs with hm
-      · exact irregular_pair_energy_bump G hU_unif hp hb hε0 hε1 (P.disjoint U.2 W.2 hne) hne
-          (mem_irregularSparsePairs_iff.mp hm).2 (hpart_pos U.1 U.2) (hpart_pos W.1 W.2)
-          (Rpart U.1 U.2) (Rpart W.1 W.2) hη_ge (hη_part U.1 U.2) (hη_part W.1 W.2)
-          (hsdiff_bound U.2 W.2 hne (mem_irregularSparsePairs_iff.mp hm).2)
-          (hsdiff_bound W.2 U.2 hne.symm
+      · exact irregular_pair_energy_bump G hU_unif hp hb hε0 hε1
+          (P.disjoint U.property W.property hne) hne
+          (mem_irregularSparsePairs_iff.mp hm).2 (hpart_pos U.val U.property)
+              (hpart_pos W.val W.property)
+          (Rpart U.val U.property) (Rpart W.val W.property) hη_ge (hη_part U.val U.property)
+              (hη_part W.val W.property)
+          (hsdiff_bound U.property W.property hne (mem_irregularSparsePairs_iff.mp hm).2)
+          (hsdiff_bound W.property U.property hne.symm
             (fun h ↦ (mem_irregularSparsePairs_iff.mp hm).2 h.symm))
       · rw [add_zero]
-        exact mul_sparseDensity_sq_le_finpartition G p (P.nonempty_of_mem_parts U.2)
-          (P.nonempty_of_mem_parts W.2) (Rpart U.1 U.2) (Rpart W.1 W.2)
-    · have hnot : (U.1, W.1) ∉ G.irregularSparsePairs ε p P := fun hm ↦
+        exact mul_sparseDensity_sq_le_finpartition G p (P.nonempty_of_mem_parts U.property)
+          (P.nonempty_of_mem_parts W.property) (Rpart U.val U.property) (Rpart W.val W.property)
+    · have hnot : (U.val, W.val) ∉ G.irregularSparsePairs ε p P := fun hm ↦
         hne (mem_offDiag.mp (mem_irregularSparsePairs_iff.mp hm).1).2.2
       rw [ite_eq_right hne, ite_eq_right hnot, ite_eq_right hne, add_zero]
   have hsum_bump : (ε ^ 5 / 128) * (n : ℝ) ^ 2 ≤
-      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1 := by
-    rw [show ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.1 W.1 =
+      ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val := by
+    rw [show ∑ U ∈ P.parts.attach, ∑ W ∈ P.parts.attach, f U.val W.val =
         ∑ x ∈ G.irregularSparsePairs ε p P, (ε ^ 4 / 16) * ((#x.1 : ℝ) * (#x.2 : ℝ)) by
-      rw [sum_congr rfl fun U _ ↦ sum_attach P.parts (f U.1),
+      rw [sum_congr rfl fun U _ ↦ sum_attach P.parts (f U.val),
         sum_attach P.parts (fun U ↦ ∑ W ∈ P.parts, f U W), ← sum_product', ← sum_filter]
       refine sum_congr (Finset.ext fun ⟨U, W⟩ ↦ ?_) fun _ _ ↦ rfl
       rw [mem_filter, mem_product, mem_irregularSparsePairs_iff, mem_offDiag]

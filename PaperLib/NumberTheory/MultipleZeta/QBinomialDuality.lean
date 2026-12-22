@@ -48,6 +48,9 @@ proved unconditionally under standard Lean axioms:
   1999](https://doi.org/10.1017/cbo9781107325937)
 * [J. Zhao, *Multiple Zeta Functions, Multiple Polylogarithms and Their Special Values*,
   World Scientific, 2015](https://doi.org/10.1142/9634)
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -113,12 +116,12 @@ private noncomputable def hptLHS {K : Type*} [Field K] (q : K) (n : ℕ) (s : Li
           (u ⟨s.length - 1, Nat.sub_lt (List.length_pos_of_ne_nil hs_ne) Nat.one_pos⟩ : ℕ) + 1 =
             k},
         ∏ i : Fin s.length,
-          q ^ (((u.1 i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.1 i : ℕ) + 1) ^ s[i]
+          q ^ (((u.val i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.val i : ℕ) + 1) ^ s[i]
 
 private noncomputable def hptRHS {K : Type*} [Field K] (q : K) (n : ℕ) (s : List ℕ) : K :=
   (-1 : K) ^ s.length *
     ∑ j : {j : Fin s.sum → Fin n // MixedMono (prefixSumSet s) j},
-      ∏ i : Fin s.sum, q ^ ((j.1 i : ℕ) + 1) / QAnalogue.qInt q ((j.1 i : ℕ) + 1)
+      ∏ i : Fin s.sum, q ^ ((j.val i : ℕ) + 1) / QAnalogue.qInt q ((j.val i : ℕ) + 1)
 
 private lemma hptLHS_eq_sum_bridge {K : Type*} [Field K] (q : K) (n : ℕ) (s : List ℕ)
     (hs_ne : s ≠ []) (hs_pos : ∀ si ∈ s, 1 ≤ si) :
@@ -451,10 +454,10 @@ theorem hpt_qBinom_duality {K : Type*} [Field K] {n : ℕ} {q : K}
           (u ⟨s.length - 1, Nat.sub_lt (List.length_pos_of_ne_nil hs_ne) Nat.one_pos⟩ : ℕ) + 1 =
             k},
         ∏ i : Fin s.length,
-          q ^ (((u.1 i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.1 i : ℕ) + 1) ^ s[i] =
+          q ^ (((u.val i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.val i : ℕ) + 1) ^ s[i] =
     (-1 : K) ^ s.length *
       ∑ j : {j : Fin s.sum → Fin n // MixedMono (prefixSumSet s) j},
-        ∏ i : Fin s.sum, q ^ ((j.1 i : ℕ) + 1) / QAnalogue.qInt q ((j.1 i : ℕ) + 1) := by
+        ∏ i : Fin s.sum, q ^ ((j.val i : ℕ) + 1) / QAnalogue.qInt q ((j.val i : ℕ) + 1) := by
   simpa only [hptLHS, hptRHS] using hpt_qBinom_duality_aux q s.sum n hq s hs_ne hs_pos rfl
 
 end HPTQBinomDuality
@@ -542,12 +545,12 @@ theorem cyclotomicQHarmonic_eq_mixedMono {K : Type*} [Field K] {n : ℕ} (hn : 0
     (hs_pos : ∀ si ∈ s, 1 ≤ si) :
     cyclotomicQHarmonic n s ζ = (-1 : K) ^ s.length *
       ∑ j : {j : Fin s.sum → Fin (n - 1) // MixedMono (prefixSumSet s) j},
-        ∏ i : Fin s.sum, ζ ^ ((j.1 i : ℕ) + 1) / QAnalogue.qInt ζ ((j.1 i : ℕ) + 1) := by
+        ∏ i : Fin s.sum, ζ ^ ((j.val i : ℕ) + 1) / QAnalogue.qInt ζ ((j.val i : ℕ) + 1) := by
   rcases (Nat.succ_le_of_lt hn).eq_or_lt with hn1 | hn1
   · subst hn1
     have hw : 1 ≤ s.sum := list_sum_pos_of_ne_nil hs_ne hs_pos
     have : IsEmpty {j : Fin s.sum → Fin (1 - 1) // MixedMono (prefixSumSet s) j} :=
-      ⟨fun j ↦ Fin.elim0 (j.1 ⟨0, hw⟩)⟩
+      ⟨fun j ↦ Fin.elim0 (j.val ⟨0, hw⟩)⟩
     simp [cyclotomicQHarmonic_one_of_ne_nil hs_ne]
   · have hq : ∀ k ∈ Finset.Icc 1 (n - 1), QAnalogue.qInt ζ k ≠ 0 := fun k hk ↦ by
       rw [Finset.mem_Icc] at hk; exact qInt_ne_zero_of_isPrimitiveRoot hζ hk.1 (by omega)

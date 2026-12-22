@@ -42,6 +42,12 @@ Ainouche and Bouroubi (2021) as a geometric cellular-automaton variant of graph 
   `Combinatorics.Grid.PowerContamOddSquareSchroderConjecture`, together with base-case verifications
   `Combinatorics.Grid.optimalPowerContamCount_two_three` and
   `Combinatorics.Grid.optimalPowerContamCount_three_three`.
+
+## References
+
+* El-Mehdi Mehiri, Mohammed L. Nadji, *The Power Contamination Problem on Grids Revisited:
+  Optimality, Combinatorics, and Links to Integer Sequences*, arXiv:2509.12756 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

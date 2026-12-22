@@ -162,25 +162,28 @@ private lemma mul_left_one_add_single_apply {R : Type*} [Ring R] {n : ℕ} (p q 
 private lemma permMatrixGL_swap_decomp {R : Type*} [Ring R] {n : ℕ} {i j : Fin n}
     (hij : i ≠ j) :
     transvectionUnit hij (-1 : R) * transvectionUnit hij.symm (1 : R) *
-        transvectionUnit hij (-1 : R) * diagGL (Pi.mulSingle j (-1 : Rˣ)) =
+        transvectionUnit hij (-1 : R) * GeneralLinearGroup.diagonal (Pi.mulSingle j (-1 : Rˣ)) =
       permMatrixGL R n (Equiv.swap i j) := by
   refine Units.ext (Matrix.ext fun a b ↦ ?_)
-  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single, diagGL_coe, permMatrixGL_apply]
+  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+    GeneralLinearGroup.coe_diagonal_apply, permMatrixGL_apply]
   rw [Matrix.mul_assoc, Matrix.mul_assoc]
   simp_rw [mul_left_one_add_single_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;> by_cases hbj : b = j
   all_goals
     subst_vars
-    simp_all [Matrix.diagonal_apply, Pi.mulSingle_apply, Equiv.swap_apply_def, eq_comm]
+    simp_all [Matrix.diagonal_apply, Equiv.swap_apply_def, eq_comm]
 
 private lemma mk_diagGL_mulSingle_neg_one {R : Type*} [Ring R] {n : ℕ} (j : Fin n) :
-    AlgebraicK1.mk R n (diagGL (Pi.mulSingle j (-1 : Rˣ))) = AlgebraicK1.ofUnits R (-1) := by
+    AlgebraicK1.mk R n (GeneralLinearGroup.diagonal (Pi.mulSingle j (-1 : Rˣ))) =
+      AlgebraicK1.ofUnits R (-1) := by
   have hn : 1 ≤ n := j.pos
   let j₀ : Fin n := ⟨0, j.pos⟩
   have hconj :
-      permutationGL (k := R) (Equiv.swap j₀ j) * diagGL (Pi.mulSingle j₀ (-1 : Rˣ)) *
+      permutationGL (k := R) (Equiv.swap j₀ j) *
+          GeneralLinearGroup.diagonal (Pi.mulSingle j₀ (-1 : Rˣ)) *
           (permutationGL (k := R) (Equiv.swap j₀ j))⁻¹ =
-        diagGL (Pi.mulSingle j (-1 : Rˣ)) := by
+        GeneralLinearGroup.diagonal (Pi.mulSingle j (-1 : Rˣ)) := by
     rw [permutationGL_mul_diagGL_mul_inv]
     congr 1
     funext k
@@ -189,9 +192,10 @@ private lemma mk_diagGL_mulSingle_neg_one {R : Type*} [Ring R] {n : ℕ} (j : Fi
       subst_vars
       simp_all [Pi.mulSingle_apply, Equiv.swap_apply_def, eq_comm]
   have hstab :
-      diagGL (Pi.mulSingle j₀ (-1 : Rˣ)) = stabilizeGL R hn (glOfUnits R (-1)) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle j₀ (-1 : Rˣ)) =
+        stabilizeGL R hn (glOfUnits R (-1)) := by
     ext a b
-    rw [diagGL_apply, coe_stabilizeGL_apply]
+    rw [GeneralLinearGroup.coe_diagonal_apply_apply, coe_stabilizeGL_apply]
     by_cases ha : (a : ℕ) < 1 <;> by_cases hb : (b : ℕ) < 1
     · have ha0 : a = j₀ := Fin.ext (Nat.lt_one_iff.mp ha)
       have hb0 : b = j₀ := Fin.ext (Nat.lt_one_iff.mp hb)
@@ -288,7 +292,7 @@ def AlgebraicK1.detProdSpecialK1Equiv (C : Type*) [CommRing C] :
     (PaperLib.Algebra.KTheory.AlgebraicK1.det C x,
       ⟨x * (AlgebraicK1.ofUnits C (PaperLib.Algebra.KTheory.AlgebraicK1.det C x))⁻¹,
         AlgebraicK1.mul_inv_ofUnits_det_mem_specialK1 x⟩)
-  invFun p := AlgebraicK1.ofUnits C p.1 * p.2.1
+  invFun p := AlgebraicK1.ofUnits C p.1 * p.2.val
   left_inv x := by
     dsimp only
     rw [mul_comm (AlgebraicK1.ofUnits C _), inv_mul_cancel_right]
@@ -321,7 +325,7 @@ theorem AlgebraicK1.detProdSpecialK1Equiv_apply (C : Type*) [CommRing C] (x : Al
 @[simp]
 theorem AlgebraicK1.detProdSpecialK1Equiv_symm_apply (C : Type*) [CommRing C]
     (p : Cˣ × SpecialK1 C) :
-    (AlgebraicK1.detProdSpecialK1Equiv C).symm p = AlgebraicK1.ofUnits C p.1 * p.2.1 := by
+    (AlgebraicK1.detProdSpecialK1Equiv C).symm p = AlgebraicK1.ofUnits C p.1 * p.2.val := by
   rfl
 
 private lemma mem_elementarySubgroup_of_closure_transvection_eq_top {C : Type*} [CommRing C]

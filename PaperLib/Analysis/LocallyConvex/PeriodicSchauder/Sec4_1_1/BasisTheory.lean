@@ -485,12 +485,8 @@ noncomputable def Module.Basis.toLocallyConvexUnconditionalSchauderBasis {E ι :
     coord i := (b.coord i).toContinuousLinearMap
     ortho i j := by
       classical
-      have h : b.coord i (b j) = if i = j then 1 else 0 := by
-        rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-        by_cases hij : i = j
-        · subst hij; simp
-        · have hji : j ≠ i := Ne.symm hij; simp [hij, hji]
-      rw [LinearMap.coe_toContinuousLinearMap', h, Pi.single_apply]
+      rw [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, Module.Basis.repr_self,
+        Finsupp.single_apply, Pi.single_apply]
     expansion x := by
       have hsum : ∑ i : ι, (b.coord i).toContinuousLinearMap x • b i = x := by
         simp [Module.Basis.coord_apply]
@@ -602,11 +598,11 @@ basis `v` of a complete Hilbert space `H`, mapping `lp.single 2 i 1 ↦ v i` wit
 canonical dual frame analysis operator. -/
 noncomputable def IsRieszBasis.synthesisCLE [CompleteSpace H] {v : ι → H} {A B : ℝ}
     (hb : IsRieszBasis 𝕜 v A B) : lp (fun _ : ι ↦ 𝕜) 2 ≃L[𝕜] H :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     hb.isHilbertFrame.isBesselFamily.synthesisCLM
     hb.isHilbertFrame.isHilbertFrame_dualFamily.isBesselFamily.analysisCLM
-    (fun c ↦ DFunLike.congr_fun hb.dualFamily_analysisCLM_comp_synthesisCLM c)
-    (fun x ↦ hb.isHilbertFrame.synthesisCLM_dualFamily_analysisCLM x)
+    (ContinuousLinearMap.ext fun x ↦ hb.isHilbertFrame.synthesisCLM_dualFamily_analysisCLM x)
+    hb.dualFamily_analysisCLM_comp_synthesisCLM
 
 /-- On basis singletons, `hb.synthesisCLE (lp.single 2 i 1) = v i`. -/
 @[simp] theorem IsRieszBasis.synthesisCLE_single_one [CompleteSpace H] [DecidableEq ι] {v : ι → H}
@@ -793,9 +789,11 @@ private noncomputable def counterexampleOp : l2Nat →L[ℂ] l2Nat :=
   LinearMap.mkContinuous
     { toFun x := ⟨fun k ↦ (((2 : ℝ) ^ (-(k + 1 : ℤ)) : ℝ) : ℂ) * (x 0 + x (k + 1)),
         memℓp_counterexample x⟩
-      map_add' x y := by ext k; simp only [lp.coeFn_add, Pi.add_apply]; ring
+      map_add' x y := by ext k; simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]; ring
       map_smul' c x := by
-        ext k; simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
+        ext k
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, lp.coe_mk]
+        ring }
     (2 * √(∑' k : ℕ, ((2 : ℝ) ^ (-(k + 1 : ℤ))) ^ 2))
     fun x ↦ by
       have hC : 0 ≤ 2 * √(∑' k : ℕ, ((2 : ℝ) ^ (-(k + 1 : ℤ))) ^ 2) := by positivity
@@ -846,7 +844,7 @@ private lemma counterexampleOp_denseRange : DenseRange counterexampleOp := by
     refine ⟨(((2 : ℝ) ^ (k + 1 : ℕ) : ℝ) : ℂ) • lp.single 2 (k + 1) (1 : ℂ), ?_⟩
     ext m; rw [counterexampleOp_apply]
     have hne0 : (0 : ℕ) ≠ k + 1 := (Nat.succ_ne_zero k).symm
-    simp only [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply, hne0, ↓reduceIte,
+    simp only [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply, hne0, ↓reduceIte,
       smul_eq_mul, mul_zero, zero_add]
     by_cases hmk : m = k
     · subst hmk; simp only [↓reduceIte, mul_one]
@@ -880,7 +878,7 @@ theorem exists_injective_denseRange_not_isMarkushevichBasis :
   let e : ℕ → l2Nat := fun n ↦ lp.single 2 n (1 : ℂ)
   have hJe_succ : ∀ k : ℕ, counterexampleOp (e (k + 1)) =
       (((2 : ℝ) ^ (-(k + 1 : ℤ)) : ℝ) : ℂ) • lp.single 2 k (1 : ℂ) := fun k ↦ by
-    ext m; rw [counterexampleOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    ext m; rw [counterexampleOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     simp only [e, lp.single_apply, Pi.single_apply]
     have h0 : (0 : ℕ) ≠ k + 1 := (Nat.succ_ne_zero k).symm
     simp only [h0, ↓reduceIte, zero_add]
@@ -968,7 +966,7 @@ theorem exists_nonOrthonormal_rieszBasis_l2Nat :
       (lp.hasSum_single (E := fun _ : ℕ ↦ ℂ) (p := 2) (by norm_num) y).congr_fun fun n ↦ by
         by_cases hn : n = 0
         · subst hn; ext m
-          simp only [v, ↓reduceIte, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+          simp only [v, ↓reduceIte, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
             Pi.single_apply]
           split_ifs <;> [ring; simp]
         · ext m; simp [v, hn, lp.single_apply, Pi.single_apply]
@@ -980,7 +978,8 @@ theorem exists_nonOrthonormal_rieszBasis_l2Nat :
         ∑ n ∈ s, lp.single 2 n (c n * (if n = 0 then (2 : ℂ) else 1)) :=
       Finset.sum_congr rfl fun n _ ↦ by
         ext m
-        simp only [v, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply, Pi.single_apply]
+        simp only [v, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+          Pi.single_apply]
         split_ifs <;> ring
     have h2 : ((2 : ℝ≥0∞).toReal : ℝ) = 2 := by norm_num
     have hnorm_sq : ‖∑ n ∈ s, c n • v n‖ ^ 2 =

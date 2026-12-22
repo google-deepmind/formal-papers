@@ -50,6 +50,9 @@ prelinear pseudo-hoop:
   Amsterdam, 2007, DOI `10.1016/s0049-237x(07)x8002-9`.
 - A. Dvurečenskij and S. Pulmannová, *New Trends in Quantum Structures*, Mathematics and Its
   Applications 516, Kluwer Academic Publishers, Dordrecht, 2000, DOI `10.1007/978-94-017-2422-7`.
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -217,72 +220,72 @@ lemma impR_mem_denseSetR (a : L) {b : L} (hb : b ∈ denseSetR L) :
 /-- Canonical `PrelinearPseudoHoop` structure on the left-dense filter `denseSetL L`. -/
 instance instPrelinearPseudoHoopDenseSetL : PrelinearPseudoHoop (denseSetL L) where
   toLattice :=
-    { sup x y := ⟨x.1 ⊔ y.1, sup_mem_denseSetL x.2 y.2⟩
-      inf x y := ⟨x.1 ⊓ y.1, inf_mem_denseSetL x.2 y.2⟩
-      le_sup_left x y := le_sup_left (a := x.1) (b := y.1)
-      le_sup_right x y := le_sup_right (a := x.1) (b := y.1)
+    { sup x y := ⟨x.val ⊔ y.val, sup_mem_denseSetL x.property y.property⟩
+      inf x y := ⟨x.val ⊓ y.val, inf_mem_denseSetL x.property y.property⟩
+      le_sup_left x y := le_sup_left (a := x.val) (b := y.val)
+      le_sup_right x y := le_sup_right (a := x.val) (b := y.val)
       sup_le _ _ _ := sup_le
-      inf_le_left x y := inf_le_left (a := x.1) (b := y.1)
-      inf_le_right x y := inf_le_right (a := x.1) (b := y.1)
+      inf_le_left x y := inf_le_left (a := x.val) (b := y.val)
+      inf_le_right x y := inf_le_right (a := x.val) (b := y.val)
       le_inf _ _ _ := le_inf }
   toOrderTop :=
     { top := ⟨1, one_mem_denseSetL⟩
-      le_top x := le_one x.1 }
+      le_top x := le_one x.val }
   toMonoid :=
     { one := ⟨1, one_mem_denseSetL⟩
-      mul x y := ⟨x.1 * y.1, mul_mem_denseSetL x.2 y.2⟩
-      mul_assoc x y z := Subtype.ext (mul_assoc x.1 y.1 z.1)
-      one_mul x := Subtype.ext (one_mul x.1)
-      mul_one x := Subtype.ext (mul_one x.1)
-      npow n x := ⟨x.1 ^ n, by induction n with
+      mul x y := ⟨x.val * y.val, mul_mem_denseSetL x.property y.property⟩
+      mul_assoc x y z := Subtype.ext (mul_assoc x.val y.val z.val)
+      one_mul x := Subtype.ext (one_mul x.val)
+      mul_one x := Subtype.ext (mul_one x.val)
+      npow n x := ⟨x.val ^ n, by induction n with
         | zero => rw [pow_zero]; exact one_mem_denseSetL
-        | succ k ih => rw [pow_succ]; exact mul_mem_denseSetL ih x.2⟩
-      npow_zero x := Subtype.ext (pow_zero x.1)
-      npow_succ n x := Subtype.ext (pow_succ x.1 n) }
+        | succ k ih => rw [pow_succ]; exact mul_mem_denseSetL ih x.property⟩
+      npow_zero x := Subtype.ext (pow_zero x.val)
+      npow_succ n x := Subtype.ext (pow_succ x.val n) }
   one_eq_top := rfl
-  impL x y := ⟨impL x.1 y.1, impL_mem_denseSetL x.1 y.2⟩
-  impR x y := ⟨impR x.1 y.1, impR_mem_denseSetL x.1 y.2⟩
-  le_impL_iff x y z := le_impL_iff x.1 y.1 z.1
-  le_impR_iff x y z := le_impR_iff x.1 y.1 z.1
-  inf_eq_impL_mul x y := Subtype.ext (inf_eq_impL_mul x.1 y.1)
-  inf_eq_mul_impR x y := Subtype.ext (inf_eq_mul_impR x.1 y.1)
-  impL_sup_impL x y := Subtype.ext (impL_sup_impL x.1 y.1)
-  impR_sup_impR x y := Subtype.ext (impR_sup_impR x.1 y.1)
+  impL x y := ⟨impL x.val y.val, impL_mem_denseSetL x.val y.property⟩
+  impR x y := ⟨impR x.val y.val, impR_mem_denseSetL x.val y.property⟩
+  le_impL_iff x y z := le_impL_iff x.val y.val z.val
+  le_impR_iff x y z := le_impR_iff x.val y.val z.val
+  inf_eq_impL_mul x y := Subtype.ext (inf_eq_impL_mul x.val y.val)
+  inf_eq_mul_impR x y := Subtype.ext (inf_eq_mul_impR x.val y.val)
+  impL_sup_impL x y := Subtype.ext (impL_sup_impL x.val y.val)
+  impR_sup_impR x y := Subtype.ext (impR_sup_impR x.val y.val)
 
 /-- Canonical `PrelinearPseudoHoop` structure on the right-dense filter `denseSetR L`. -/
 instance instPrelinearPseudoHoopDenseSetR : PrelinearPseudoHoop (denseSetR L) where
   toLattice :=
-    { sup x y := ⟨x.1 ⊔ y.1, sup_mem_denseSetR x.2 y.2⟩
-      inf x y := ⟨x.1 ⊓ y.1, inf_mem_denseSetR x.2 y.2⟩
-      le_sup_left x y := le_sup_left (a := x.1) (b := y.1)
-      le_sup_right x y := le_sup_right (a := x.1) (b := y.1)
+    { sup x y := ⟨x.val ⊔ y.val, sup_mem_denseSetR x.property y.property⟩
+      inf x y := ⟨x.val ⊓ y.val, inf_mem_denseSetR x.property y.property⟩
+      le_sup_left x y := le_sup_left (a := x.val) (b := y.val)
+      le_sup_right x y := le_sup_right (a := x.val) (b := y.val)
       sup_le _ _ _ := sup_le
-      inf_le_left x y := inf_le_left (a := x.1) (b := y.1)
-      inf_le_right x y := inf_le_right (a := x.1) (b := y.1)
+      inf_le_left x y := inf_le_left (a := x.val) (b := y.val)
+      inf_le_right x y := inf_le_right (a := x.val) (b := y.val)
       le_inf _ _ _ := le_inf }
   toOrderTop :=
     { top := ⟨1, one_mem_denseSetR⟩
-      le_top x := le_one x.1 }
+      le_top x := le_one x.val }
   toMonoid :=
     { one := ⟨1, one_mem_denseSetR⟩
-      mul x y := ⟨x.1 * y.1, mul_mem_denseSetR x.2 y.2⟩
-      mul_assoc x y z := Subtype.ext (mul_assoc x.1 y.1 z.1)
-      one_mul x := Subtype.ext (one_mul x.1)
-      mul_one x := Subtype.ext (mul_one x.1)
-      npow n x := ⟨x.1 ^ n, by induction n with
+      mul x y := ⟨x.val * y.val, mul_mem_denseSetR x.property y.property⟩
+      mul_assoc x y z := Subtype.ext (mul_assoc x.val y.val z.val)
+      one_mul x := Subtype.ext (one_mul x.val)
+      mul_one x := Subtype.ext (mul_one x.val)
+      npow n x := ⟨x.val ^ n, by induction n with
         | zero => rw [pow_zero]; exact one_mem_denseSetR
-        | succ k ih => rw [pow_succ]; exact mul_mem_denseSetR ih x.2⟩
-      npow_zero x := Subtype.ext (pow_zero x.1)
-      npow_succ n x := Subtype.ext (pow_succ x.1 n) }
+        | succ k ih => rw [pow_succ]; exact mul_mem_denseSetR ih x.property⟩
+      npow_zero x := Subtype.ext (pow_zero x.val)
+      npow_succ n x := Subtype.ext (pow_succ x.val n) }
   one_eq_top := rfl
-  impL x y := ⟨impL x.1 y.1, impL_mem_denseSetR x.1 y.2⟩
-  impR x y := ⟨impR x.1 y.1, impR_mem_denseSetR x.1 y.2⟩
-  le_impL_iff x y z := le_impL_iff x.1 y.1 z.1
-  le_impR_iff x y z := le_impR_iff x.1 y.1 z.1
-  inf_eq_impL_mul x y := Subtype.ext (inf_eq_impL_mul x.1 y.1)
-  inf_eq_mul_impR x y := Subtype.ext (inf_eq_mul_impR x.1 y.1)
-  impL_sup_impL x y := Subtype.ext (impL_sup_impL x.1 y.1)
-  impR_sup_impR x y := Subtype.ext (impR_sup_impR x.1 y.1)
+  impL x y := ⟨impL x.val y.val, impL_mem_denseSetR x.val y.property⟩
+  impR x y := ⟨impR x.val y.val, impR_mem_denseSetR x.val y.property⟩
+  le_impL_iff x y z := le_impL_iff x.val y.val z.val
+  le_impR_iff x y z := le_impR_iff x.val y.val z.val
+  inf_eq_impL_mul x y := Subtype.ext (inf_eq_impL_mul x.val y.val)
+  inf_eq_mul_impR x y := Subtype.ext (inf_eq_mul_impR x.val y.val)
+  impL_sup_impL x y := Subtype.ext (impL_sup_impL x.val y.val)
+  impR_sup_impR x y := Subtype.ext (impR_sup_impR x.val y.val)
 
 end DenseSubhoops
 

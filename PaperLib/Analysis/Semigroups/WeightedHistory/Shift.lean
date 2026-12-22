@@ -24,7 +24,9 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.Order.Interval.Jumps
+import TauCeti.Topology.Order.Interval.LocallyCompact
 
 /-!
 # Shift-Dissipation Operator, Volterra Resolvent, and Periodic Modes on $L^2_\kappa((0, \infty); H)$
@@ -81,6 +83,12 @@ standard Lean axioms:
 * `WeightedHistory.oneSubExp_mem_historyShiftDomain_exp`,
   `WeightedHistory.inner_historyShiftOp_oneSubExp_exp`,
   `WeightedHistory.const_one_notMem_historyShiftDomain_exp`.
+
+## References
+
+* Afaf Ahmima, Abdelfeteh Fareh, *On the time behavior of a porous thermoelastic system with
+  only thermal dissipation given by Gurtin–Pipkin law*, arXiv:2307.04697 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -292,18 +300,18 @@ theorem mem_historyShiftDomain_iff_hasWeakLineDerivOn [CompleteSpace H] {κ : �
 /-- The canonical weak `s`-derivative `η_s ∈ L²_κ((0, ∞); H)` of `η ∈ historyShiftDomain H hκ`. -/
 def historyShiftDeriv {κ : ℝ → ℝ} (hκ : IsWeightedHistoryKernel κ)
     (η : historyShiftDomain H hκ) : Lp H 2 (weightedHistoryMeasure κ) :=
-  η.2.choose
+  η.property.choose
 
 /-- Specification of `historyShiftDeriv`: `HasHistoryShiftDeriv hκ η (historyShiftDeriv hκ η)`. -/
 theorem historyShiftDeriv_spec {κ : ℝ → ℝ} (hκ : IsWeightedHistoryKernel κ)
     (η : historyShiftDomain H hκ) :
-    HasHistoryShiftDeriv hκ η.1 (historyShiftDeriv hκ η) :=
-  η.2.choose_spec
+    HasHistoryShiftDeriv hκ η.val (historyShiftDeriv hκ η) :=
+  η.property.choose_spec
 
 /-- Uniqueness characterization of `historyShiftDeriv`. -/
 theorem historyShiftDeriv_eq_of_hasHistoryShiftDeriv [CompleteSpace H] {κ : ℝ → ℝ}
     (hκ : IsWeightedHistoryKernel κ) (η : historyShiftDomain H hκ)
-    {η' : Lp H 2 (weightedHistoryMeasure κ)} (h : HasHistoryShiftDeriv hκ η.1 η') :
+    {η' : Lp H 2 (weightedHistoryMeasure κ)} (h : HasHistoryShiftDeriv hκ η.val η') :
     historyShiftDeriv hκ η = η' :=
   (historyShiftDeriv_spec hκ η).unique h
 
@@ -404,13 +412,13 @@ integrable on `(0, ∞)` and the exact dissipation identity
 theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
-    IntegrableOn (fun s ↦ κ' s * ‖(η.1 : ℝ → H) s‖ ^ 2) (Ioi 0) volume ∧
-      ⟪historyShiftOp H hκ.kernel η, η.1⟫_ℝ =
-        (1 / 2 : ℝ) * ∫ s in Ioi 0, κ' s * ‖(η.1 : ℝ → H) s‖ ^ 2 := by
+    IntegrableOn (fun s ↦ κ' s * ‖(η.val : ℝ → H) s‖ ^ 2) (Ioi 0) volume ∧
+      ⟪historyShiftOp H hκ.kernel η, η.val⟫_ℝ =
+        (1 / 2 : ℝ) * ∫ s in Ioi 0, κ' s * ‖(η.val : ℝ → H) s‖ ^ 2 := by
   let η' := historyShiftDeriv hκ.kernel η
-  have hprim : (η.1 : ℝ → H) =ᵐ[volume.restrict (Ioi 0)]
+  have hprim : (η.val : ℝ → H) =ᵐ[volume.restrict (Ioi 0)]
       fun s ↦ ∫ y in (0 : ℝ)..s, (η' : ℝ → H) y :=
-    (hasHistoryShiftDeriv_iff hκ.kernel η.1 η').mp (historyShiftDeriv_spec hκ.kernel η)
+    (hasHistoryShiftDeriv_iff hκ.kernel η.val η').mp (historyShiftDeriv_spec hκ.kernel η)
   let v : ℝ → H := fun s ↦ ∫ y in (0 : ℝ)..s, (η' : ℝ → H) y
   have hv_cont : ContinuousOn v (Ici 0) :=
     continuousOn_primitive_Ici fun R hR ↦
@@ -464,7 +472,7 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
       IntegrableOn (fun s ↦ κ' s * ‖v s‖ ^ 2) (Ioc 0 b) volume ∧
         κ b * ‖v b‖ ^ 2 =
           (∫ s in (0 : ℝ)..b, κ' s * ‖v s‖ ^ 2) +
-            ∫ s in (0 : ℝ)..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) := by
+            ∫ s in (0 : ℝ)..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) := by
     intro b hb
     rcases eq_or_lt_of_le hb with rfl | hb_pos
     · exact ⟨by simp, by simp [v]⟩
@@ -484,14 +492,14 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
         calc |κ' s| * ‖v s‖ ^ 2 ≤ |κ' s| * max M 0 :=
               mul_le_mul_of_nonneg_left hvM (abs_nonneg _)
           _ = max M 0 * |κ' s| := mul_comm _ _
-      have hint_inner_b : IntegrableOn (fun s ↦ 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ))
+      have hint_inner_b : IntegrableOn (fun s ↦ 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ))
           (Ioc 0 b) volume :=
-        ((integrableOn_κ_mul_inner hκ.kernel η' η.1).mono_set Ioc_subset_Ioi_self).const_mul 2
+        ((integrableOn_κ_mul_inner hκ.kernel η' η.val).mono_set Ioc_subset_Ioi_self).const_mul 2
       refine ⟨hint_b, ?_⟩
       have hibp_ab : ∀ {a : ℝ}, 0 < a → a ≤ b →
           κ b * ‖v b‖ ^ 2 - κ a * ‖v a‖ ^ 2 =
             (∫ s in a..b, κ' s * ‖v s‖ ^ 2) +
-              ∫ s in a..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) := by
+              ∫ s in a..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) := by
         intro a ha hab
         have hint_v : IntervalIntegrable (η' : ℝ → H) volume 0 b :=
           (intervalIntegrable_iff_integrableOn_Ioc_of_le hb).2
@@ -513,10 +521,10 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
             (hint_b.mono_set fun x (hx : x ∈ Ioc a b) ↦ (⟨ha.trans hx.1, hx.2⟩ : x ∈ Ioc 0 b))
         have heq2 : (fun s ↦ κ s * (2 * ⟪v s, (η' : ℝ → H) s⟫_ℝ))
             =ᵐ[volume.restrict (Ioc a b)]
-            fun s ↦ 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) := by
+            fun s ↦ 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) := by
           filter_upwards [ae_restrict_of_ae_restrict_of_subset
             (fun x (hx : x ∈ Ioc a b) ↦ ha.trans hx.1) hprim] with s hs
-          have hs' : (η.1 : ℝ → H) s = v s := hs
+          have hs' : (η.val : ℝ → H) s = v s := hs
           rw [hs', real_inner_comm]
           ring
         have hint2 : IntervalIntegrable (fun s ↦ κ s * (2 * ⟪v s, (η' : ℝ → H) s⟫_ℝ))
@@ -534,7 +542,7 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
           (𝓝 (κ b * ‖v b‖ ^ 2)) := by simpa using tendsto_const_nhds.sub hlim0
       have hev : (fun a ↦ κ b * ‖v b‖ ^ 2 - κ a * ‖v a‖ ^ 2) =ᶠ[𝓝[>] 0]
           fun a ↦ (∫ s in a..b, κ' s * ‖v s‖ ^ 2) +
-            ∫ s in a..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) := by
+            ∫ s in a..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) := by
         filter_upwards [inter_mem_nhdsWithin (Ioi 0) (Iio_mem_nhds hb_pos)] with a ha
         exact hibp_ab ha.1 ha.2.le
       exact tendsto_nhds_unique ht_lhs
@@ -542,7 +550,7 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
           (tendsto_right_endpoint_integral hb_pos hint_inner_b)).congr' hev.symm)
   have hbound_b : ∀ b : ℝ, 0 ≤ b →
       ∫ s in (0 : ℝ)..b, ‖κ' s * ‖v s‖ ^ 2‖ ≤
-        ∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)‖ := by
+        ∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)‖ := by
     intro b hb
     have h1 := (hint_κ'_Ioc b hb).2
     have hnn_lhs : 0 ≤ κ b * ‖v b‖ ^ 2 := mul_nonneg (hκ.kernel.nonneg hb) (sq_nonneg _)
@@ -554,30 +562,30 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
         (hκ.κ'_nonpos hs.1.le) (sq_nonneg _))]
     rw [hnorm_eq]
     have hle1 : -∫ s in (0 : ℝ)..b, κ' s * ‖v s‖ ^ 2 ≤
-        ∫ s in (0 : ℝ)..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) := by linarith
+        ∫ s in (0 : ℝ)..b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) := by linarith
     refine hle1.trans ?_
     rw [intervalIntegral.integral_of_le hb]
-    calc ∫ s in Ioc 0 b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)
-        ≤ ‖∫ s in Ioc 0 b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)‖ := le_abs_self _
-      _ ≤ ∫ s in Ioc 0 b, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)‖ :=
+    calc ∫ s in Ioc 0 b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)
+        ≤ ‖∫ s in Ioc 0 b, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)‖ := le_abs_self _
+      _ ≤ ∫ s in Ioc 0 b, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)‖ :=
           norm_integral_le_integral_norm _
-      _ ≤ ∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)‖ :=
-          setIntegral_mono_set (((integrableOn_κ_mul_inner hκ.kernel η' η.1).const_mul 2).norm)
+      _ ≤ ∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)‖ :=
+          setIntegral_mono_set (((integrableOn_κ_mul_inner hκ.kernel η' η.val).const_mul 2).norm)
             (Eventually.of_forall fun _ ↦ norm_nonneg _) Ioc_subset_Ioi_self.eventuallySubset
   have hint_κ'_v : IntegrableOn (fun s ↦ κ' s * ‖v s‖ ^ 2) (Ioi 0) volume := by
     refine integrableOn_Ioi_of_intervalIntegral_norm_bounded
-      (∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)‖) 0
+      (∫ s in Ioi 0, ‖2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)‖) 0
       (fun n : ℕ ↦ (hint_κ'_Ioc n n.cast_nonneg).1) tendsto_natCast_atTop_atTop ?_
     filter_upwards with n
     exact hbound_b n n.cast_nonneg
-  have hint_κ'_η : IntegrableOn (fun s ↦ κ' s * ‖(η.1 : ℝ → H) s‖ ^ 2) (Ioi 0) volume :=
+  have hint_κ'_η : IntegrableOn (fun s ↦ κ' s * ‖(η.val : ℝ → H) s‖ ^ 2) (Ioi 0) volume :=
     hint_κ'_v.congr (by filter_upwards [hprim] with s hs; rw [hs])
   let L_inf : ℝ := (∫ s in Ioi 0, κ' s * ‖v s‖ ^ 2) +
-    ∫ s in Ioi 0, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ)
+    ∫ s in Ioi 0, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ)
   have htend_kv : Tendsto (fun b : ℝ ↦ κ b * ‖v b‖ ^ 2) atTop (𝓝 L_inf) := by
     refine ((intervalIntegral_tendsto_integral_Ioi 0 hint_κ'_v tendsto_id).add
       (intervalIntegral_tendsto_integral_Ioi 0
-        ((integrableOn_κ_mul_inner hκ.kernel η' η.1).const_mul 2) tendsto_id)).congr' ?_
+        ((integrableOn_κ_mul_inner hκ.kernel η' η.val).const_mul 2) tendsto_id)).congr' ?_
     filter_upwards [Ici_mem_atTop (0 : ℝ)] with b hb
     exact ((hint_κ'_Ioc b hb).2).symm
   have hL_zero : L_inf = 0 := by
@@ -590,7 +598,7 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
       htend_kv.eventually (Ici_mem_nhds (half_lt_self hL_pos))
     obtain ⟨B, hB⟩ := mem_atTop_sets.mp (hev.and (Ici_mem_atTop (0 : ℝ)))
     have hint_kv : IntegrableOn (fun b ↦ κ b * ‖v b‖ ^ 2) (Ioi B) volume := by
-      refine ((integrableOn_κ_mul_norm_sq hκ.kernel η.1).congr_fun_ae ?_).mono_set
+      refine ((integrableOn_κ_mul_norm_sq hκ.kernel η.val).congr_fun_ae ?_).mono_set
         (fun x (hx : x ∈ Ioi B) ↦ (hB B le_rfl).2.trans_lt hx)
       filter_upwards [hprim] with s hs; rw [hs]
     have hconst_int : IntegrableOn (fun _ : ℝ ↦ L_inf / 2) (Ioi B) volume := by
@@ -603,10 +611,10 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
     · simp at hlt
   refine ⟨hint_κ'_η, ?_⟩
   have hint_v_eq : ∫ s in Ioi 0, κ' s * ‖v s‖ ^ 2 =
-      ∫ s in Ioi 0, κ' s * ‖(η.1 : ℝ → H) s‖ ^ 2 :=
+      ∫ s in Ioi 0, κ' s * ‖(η.val : ℝ → H) s‖ ^ 2 :=
     integral_congr_ae (by filter_upwards [hprim] with s hs; rw [hs])
-  have hinner_eq : ∫ s in Ioi 0, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.1 : ℝ → H) s⟫_ℝ) =
-      2 * ⟪η', η.1⟫_ℝ := by
+  have hinner_eq : ∫ s in Ioi 0, 2 * (κ s * ⟪(η' : ℝ → H) s, (η.val : ℝ → H) s⟫_ℝ) =
+      2 * ⟪η', η.val⟫_ℝ := by
     rw [MeasureTheory.integral_const_mul, inner_lp_weightedHistoryMeasure hκ.kernel]
   dsimp [L_inf] at hL_zero
   rw [hint_v_eq, hinner_eq] at hL_zero
@@ -617,13 +625,13 @@ theorem inner_historyShiftOp_self {κ κ' : ℝ → ℝ} {δ : ℝ}
 theorem historyShiftOp_dissipative_bound {κ κ' : ℝ → ℝ} {δ : ℝ}
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
-    δ * ‖η.1‖ ^ 2 ≤ -∫ s in Ioi 0, κ' s * ‖(η.1 : ℝ → H) s‖ ^ 2 := by
+    δ * ‖η.val‖ ^ 2 ≤ -∫ s in Ioi 0, κ' s * ‖(η.val : ℝ → H) s‖ ^ 2 := by
   have hint := (inner_historyShiftOp_self hκ η).1
   rw [norm_sq_lp_weightedHistoryMeasure hκ.kernel, ← MeasureTheory.integral_const_mul,
     ← MeasureTheory.integral_neg]
-  refine setIntegral_mono_on ((integrableOn_κ_mul_norm_sq hκ.kernel η.1).const_mul δ)
+  refine setIntegral_mono_on ((integrableOn_κ_mul_norm_sq hκ.kernel η.val).const_mul δ)
     hint.neg measurableSet_Ioi fun s hs ↦ ?_
-  have hm := mul_le_mul_of_nonneg_right (hκ.deriv_le hs.le) (sq_nonneg ‖(η.1 : ℝ → H) s‖)
+  have hm := mul_le_mul_of_nonneg_right (hκ.deriv_le hs.le) (sq_nonneg ‖(η.val : ℝ → H) s‖)
   linarith
 
 /-- Dissipativity of `historyShiftOp H hκ.kernel` on `L²_κ((0, ∞); H)` under exponential kernel
@@ -635,17 +643,17 @@ theorem isDissipative_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ}
   intro η
   rw [(inner_historyShiftOp_self hκ η).2]
   have hle := historyShiftOp_dissipative_bound hκ η
-  have hnn : 0 ≤ δ * ‖η.1‖ ^ 2 := mul_nonneg hκ.delta_pos.le (sq_nonneg _)
+  have hnn : 0 ≤ δ * ‖η.val‖ ^ 2 := mul_nonneg hκ.delta_pos.le (sq_nonneg _)
   linarith
 
 private lemma sqrt_neg_κ'_mul_norm_memLp {κ κ' : ℝ → ℝ} {δ : ℝ}
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
-    MemLp (fun s ↦ Real.sqrt (-κ' s) * ‖(η.1 : ℝ → H) s‖) 2 (volume.restrict (Ioi 0)) := by
-  have hm : AEStronglyMeasurable (fun s ↦ Real.sqrt (-κ' s) * ‖(η.1 : ℝ → H) s‖)
+    MemLp (fun s ↦ Real.sqrt (-κ' s) * ‖(η.val : ℝ → H) s‖) 2 (volume.restrict (Ioi 0)) := by
+  have hm : AEStronglyMeasurable (fun s ↦ Real.sqrt (-κ' s) * ‖(η.val : ℝ → H) s‖)
       (volume.restrict (Ioi 0)) :=
     (sqrt_neg_κ'_memLp hκ).aestronglyMeasurable.mul
-      ((Lp.aestronglyMeasurable η.1).mono_ac hκ.kernel.restrict_Ioi_absolutelyContinuous).norm
+      ((Lp.aestronglyMeasurable η.val).mono_ac hκ.kernel.restrict_Ioi_absolutelyContinuous).norm
   rw [memLp_two_iff_integrable_sq_norm hm]
   refine (inner_historyShiftOp_self hκ η).1.neg.congr_fun (fun s hs ↦ ?_) measurableSet_Ioi
   rw [Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt (neg_nonneg.2 (hκ.κ'_nonpos hs.le)), neg_mul]
@@ -655,11 +663,11 @@ private lemma sqrt_neg_κ'_mul_norm_memLp {κ κ' : ℝ → ℝ} {δ : ℝ}
 theorem integrableOn_κ'_smul_of_mem_historyShiftDomain {κ κ' : ℝ → ℝ} {δ : ℝ}
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
-    IntegrableOn (fun s ↦ κ' s • (η.1 : ℝ → H) s) (Ioi 0) volume := by
+    IntegrableOn (fun s ↦ κ' s • (η.val : ℝ → H) s) (Ioi 0) volume := by
   have hprod := (sqrt_neg_κ'_memLp hκ).integrable_mul (sqrt_neg_κ'_mul_norm_memLp hκ η)
-  have hm : AEStronglyMeasurable (fun s ↦ κ' s • (η.1 : ℝ → H) s) (volume.restrict (Ioi 0)) :=
+  have hm : AEStronglyMeasurable (fun s ↦ κ' s • (η.val : ℝ → H) s) (volume.restrict (Ioi 0)) :=
     hκ.integrableOn_κ'.aestronglyMeasurable.smul
-      ((Lp.aestronglyMeasurable η.1).mono_ac hκ.kernel.restrict_Ioi_absolutelyContinuous)
+      ((Lp.aestronglyMeasurable η.val).mono_ac hκ.kernel.restrict_Ioi_absolutelyContinuous)
   refine hprod.mono' hm ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
   rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (hκ.κ'_nonpos hs.le), Pi.mul_apply, ← mul_assoc,
@@ -669,12 +677,12 @@ theorem integrableOn_κ'_smul_of_mem_historyShiftDomain {κ κ' : ℝ → ℝ} {
 theorem norm_integral_κ'_smul_sq_le {κ κ' : ℝ → ℝ} {δ : ℝ}
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
-    ‖∫ s in Ioi 0, κ' s • (η.1 : ℝ → H) s‖ ^ 2 ≤
-      κ 0 * ∫ s in Ioi 0, (-κ' s) * ‖(η.1 : ℝ → H) s‖ ^ 2 := by
+    ‖∫ s in Ioi 0, κ' s • (η.val : ℝ → H) s‖ ^ 2 ≤
+      κ 0 * ∫ s in Ioi 0, (-κ' s) * ‖(η.val : ℝ → H) s‖ ^ 2 := by
   have hcs := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
     (sqrt_neg_κ'_memLp hκ) (sqrt_neg_κ'_mul_norm_memLp hκ η)
-  have hL : ∫ s in Ioi 0, Real.sqrt (-κ' s) * (Real.sqrt (-κ' s) * ‖(η.1 : ℝ → H) s‖) =
-      ∫ s in Ioi 0, ‖κ' s • (η.1 : ℝ → H) s‖ :=
+  have hL : ∫ s in Ioi 0, Real.sqrt (-κ' s) * (Real.sqrt (-κ' s) * ‖(η.val : ℝ → H) s‖) =
+      ∫ s in Ioi 0, ‖κ' s • (η.val : ℝ → H) s‖ :=
     setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by
       rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (hκ.κ'_nonpos hs.le), ← mul_assoc,
         Real.mul_self_sqrt (neg_nonneg.2 (hκ.κ'_nonpos hs.le))]
@@ -682,8 +690,8 @@ theorem norm_integral_κ'_smul_sq_le {κ κ' : ℝ → ℝ} {δ : ℝ}
     rw [← hκ.integral_neg_κ'_Ioi]
     exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦
       Real.sq_sqrt (neg_nonneg.2 (hκ.κ'_nonpos hs.le))
-  have hR2 : ∫ s in Ioi 0, (Real.sqrt (-κ' s) * ‖(η.1 : ℝ → H) s‖) ^ 2 =
-      ∫ s in Ioi 0, (-κ' s) * ‖(η.1 : ℝ → H) s‖ ^ 2 :=
+  have hR2 : ∫ s in Ioi 0, (Real.sqrt (-κ' s) * ‖(η.val : ℝ → H) s‖) ^ 2 =
+      ∫ s in Ioi 0, (-κ' s) * ‖(η.val : ℝ → H) s‖ ^ 2 :=
     setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by
       rw [mul_pow, Real.sq_sqrt (neg_nonneg.2 (hκ.κ'_nonpos hs.le))]
   rw [hL, hR1, hR2] at hcs
@@ -696,27 +704,27 @@ theorem weightedHistoryIntegralL_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ
     (hκ : IsExponentialDampingKernel κ κ' δ)
     (η : (historyShiftOp H hκ.kernel).domain) :
     weightedHistoryIntegralL H hκ.kernel (historyShiftOp H hκ.kernel η) =
-      ∫ s in Ioi 0, κ' s • (η.1 : ℝ → H) s := by
+      ∫ s in Ioi 0, κ' s • (η.val : ℝ → H) s := by
   apply ext_inner_right ℝ
   intro x
   rw [inner_weightedHistoryIntegralL hκ.kernel]
   let η' := historyShiftDeriv hκ.kernel η
-  have hprim : (η.1 : ℝ → H) =ᵐ[volume.restrict (Ioi 0)]
+  have hprim : (η.val : ℝ → H) =ᵐ[volume.restrict (Ioi 0)]
       fun s ↦ ∫ y in (0 : ℝ)..s, (η' : ℝ → H) y :=
-    (hasHistoryShiftDeriv_iff hκ.kernel η.1 η').mp (historyShiftDeriv_spec hκ.kernel η)
+    (hasHistoryShiftDeriv_iff hκ.kernel η.val η').mp (historyShiftDeriv_spec hκ.kernel η)
   have hLHS : ⟪historyShiftOp H hκ.kernel η, weightedHistoryConstL H hκ.kernel x⟫_ℝ =
       -∫ s in Ioi 0, κ s * ⟪(η' : ℝ → H) s, x⟫_ℝ := by
     rw [historyShiftOp_apply, inner_neg_left, real_inner_comm (weightedHistoryConstL H hκ.kernel x),
       inner_weightedHistoryConstL hκ.kernel, neg_inj]
     exact setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ congrArg (κ s * ·) (real_inner_comm _ _)
-  have hRHS : ⟪∫ s in Ioi 0, κ' s • (η.1 : ℝ → H) s, x⟫_ℝ =
-      ∫ s in Ioi 0, κ' s * ⟪(η.1 : ℝ → H) s, x⟫_ℝ := by
+  have hRHS : ⟪∫ s in Ioi 0, κ' s • (η.val : ℝ → H) s, x⟫_ℝ =
+      ∫ s in Ioi 0, κ' s * ⟪(η.val : ℝ → H) s, x⟫_ℝ := by
     have hc := ((innerSL ℝ x).integral_comp_comm
       (integrableOn_κ'_smul_of_mem_historyShiftDomain hκ η)).symm
     rw [innerSL_apply_apply] at hc
     rw [real_inner_comm, hc]
     refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-    change innerSL ℝ x (κ' s • (η.1 : ℝ → H) s) = κ' s * ⟪(η.1 : ℝ → H) s, x⟫_ℝ
+    change innerSL ℝ x (κ' s • (η.val : ℝ → H) s) = κ' s * ⟪(η.val : ℝ → H) s, x⟫_ℝ
     rw [innerSL_apply_apply, inner_smul_right, real_inner_comm]
   rw [hLHS, hRHS]
   let g' : ℝ → ℝ := fun y ↦ ⟪(η' : ℝ → H) y, x⟫_ℝ
@@ -727,7 +735,7 @@ theorem weightedHistoryIntegralL_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ
     exact hc.congr_fun
       (fun y _ ↦ (innerSL_apply_apply ℝ x ((η' : ℝ → H) y)).trans (real_inner_comm _ _))
       measurableSet_Ioc
-  have hg_ae : (fun s ↦ ⟪(η.1 : ℝ → H) s, x⟫_ℝ) =ᵐ[volume.restrict (Ioi 0)] g := by
+  have hg_ae : (fun s ↦ ⟪(η.val : ℝ → H) s, x⟫_ℝ) =ᵐ[volume.restrict (Ioi 0)] g := by
     filter_upwards [hprim, ae_restrict_mem measurableSet_Ioi] with s hs hs0
     have hint : IntervalIntegrable (η' : ℝ → H) volume 0 s :=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le hs0.le).2
@@ -737,7 +745,7 @@ theorem weightedHistoryIntegralL_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ
     rw [real_inner_comm, hs, ← hc]
     exact intervalIntegral.integral_congr fun y _ ↦
       (innerSL_apply_apply ℝ x ((η' : ℝ → H) y)).trans (real_inner_comm _ _)
-  have hRHS_g : ∫ s in Ioi 0, κ' s * ⟪(η.1 : ℝ → H) s, x⟫_ℝ = ∫ s in Ioi 0, κ' s * g s :=
+  have hRHS_g : ∫ s in Ioi 0, κ' s * ⟪(η.val : ℝ → H) s, x⟫_ℝ = ∫ s in Ioi 0, κ' s * g s :=
     integral_congr_ae (by filter_upwards [hg_ae] with s hs; rw [hs])
   rw [hRHS_g]
   have hg_cont : ContinuousOn g (Ici 0) := continuousOn_primitive_Ici hg'_R
@@ -747,7 +755,7 @@ theorem weightedHistoryIntegralL_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ
       (integrableOn_κ'_smul_of_mem_historyShiftDomain hκ η)
     refine hc.congr ?_
     filter_upwards [hg_ae] with s hs
-    change innerSL ℝ x (κ' s • (η.1 : ℝ → H) s) = κ' s * g s
+    change innerSL ℝ x (κ' s • (η.val : ℝ → H) s) = κ' s * g s
     rw [innerSL_apply_apply, inner_smul_right, real_inner_comm, hs]
   have hint2_all : IntegrableOn (fun s ↦ κ s * g' s) (Ioi 0) volume := by
     have hc := integrableOn_κ_mul_inner hκ.kernel η' (weightedHistoryConstL H hκ.kernel x)
@@ -807,9 +815,9 @@ theorem weightedHistoryIntegralL_historyShiftOp {κ κ' : ℝ → ℝ} {δ : ℝ
       ht_kg.abs.eventually (Ici_mem_nhds (half_lt_self (abs_pos.2 hne)))
     obtain ⟨B, hB⟩ := mem_atTop_sets.mp (hev.and (Ici_mem_atTop (0 : ℝ)))
     have hint_kg : IntegrableOn (fun R ↦ κ R * g R) (Ioi B) volume := by
-      have hc : IntegrableOn (fun s ↦ κ s * ⟪(η.1 : ℝ → H) s,
+      have hc : IntegrableOn (fun s ↦ κ s * ⟪(η.val : ℝ → H) s,
           (weightedHistoryConstL H hκ.kernel x : ℝ → H) s⟫_ℝ) (Ioi 0) volume :=
-        integrableOn_κ_mul_inner hκ.kernel η.1 (weightedHistoryConstL H hκ.kernel x)
+        integrableOn_κ_mul_inner hκ.kernel η.val (weightedHistoryConstL H hκ.kernel x)
       refine (hc.congr_fun_ae ?_).mono_set
         (fun t (ht : t ∈ Ioi B) ↦ (hB B le_rfl).2.trans_lt ht)
       filter_upwards [coeFn_weightedHistoryConstL_Ioi hκ.kernel x, hg_ae] with s hs1 hs2

@@ -42,6 +42,11 @@ finite-codimensional Grassmannian equipped with its canonical Banach graph-chart
   `SpectralFlow.CodimGrassmannian.isEmbedding_starProjection`,
   `SpectralFlow.CodimGrassmannian.orthogonalHomeomorph`: finite-codimensional Grassmannian, graph
   charts, and duality with the finite-dimensional Grassmannian.
+
+## References
+
+* Henrique Vitório, *The Spectral Flow of a Restriction to a Subspace and the Maslov Indices in
+  a Symplectic Reduction*, arXiv:2410.06930 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,9 +281,10 @@ theorem IsHilbertable.quotient [IsHilbertable 𝕜 E] {K : Submodule 𝕜 E}
     K'.liftQL (K.mkQL ∘L (e.symm : HilbertableModel 𝕜 E →L[𝕜] E)) <| by
       rintro _ ⟨x, hx, rfl⟩; change K.mkQ (e.symm (e x)) = 0
       rw [e.symm_apply_apply, mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hx
-  exact IsHilbertable.of_continuousLinearEquiv <| ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun q ↦ by obtain ⟨x, rfl⟩ := K.mkQ_surjective q; simp [fwd, bwd])
-    (fun q' ↦ by obtain ⟨y, rfl⟩ := K'.mkQ_surjective q'; simp [fwd, bwd])
+  exact IsHilbertable.of_continuousLinearEquiv <|
+    ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (by ext q'; obtain ⟨y, rfl⟩ := K'.mkQ_surjective q'; simp [fwd, bwd])
+    (by ext q; obtain ⟨x, rfl⟩ := K.mkQ_surjective q; simp [fwd, bwd])
 
 /-- Quotients of Hilbertable spaces by closed submodules are Hilbertable. -/
 instance instIsHilbertableQuotient [IsHilbertable 𝕜 E] (K : Submodule 𝕜 E)
@@ -358,8 +364,8 @@ theorem congrBilin_def (e : F ≃L[𝕜] E) (Q : E →L[𝕜] E →L[𝕜] 𝕜)
     (Q.congrBilin e₁).congrBilin e₂ = Q.congrBilin (e₂.trans e₁) := by ext u v; rfl
 
 private def precompEquiv (e : F ≃L[𝕜] E) : (E →L[𝕜] 𝕜) ≃L[𝕜] (F →L[𝕜] 𝕜) :=
-  ContinuousLinearEquiv.equivOfInverse ((e : F →L[𝕜] E).precomp 𝕜)
-    ((e.symm : E →L[𝕜] F).precomp 𝕜) (fun φ ↦ by ext x; simp) (fun ψ ↦ by ext y; simp)
+  ContinuousLinearEquiv.ofContinuousLinearMap ((e : F →L[𝕜] E).precomp 𝕜)
+    ((e.symm : E →L[𝕜] F).precomp 𝕜) (by ext ψ y; simp) (by ext φ x; simp)
 
 private theorem congrBilin_eq_precompEquiv (e : F ≃L[𝕜] E) (Q : E →L[𝕜] E →L[𝕜] 𝕜) :
     Q.congrBilin e =
@@ -484,7 +490,8 @@ private theorem rieszOp_restrictBilin_eq (Q : H →L[ℝ] H →L[ℝ] ℝ) (W : 
   refine ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_
   rw [inner_rieszOp_left, restrictBilin_apply, ← inner_rieszOp_left Q (u : H) (v : H),
     comp_apply, comp_apply, Submodule.coe_inner, Submodule.coe_orthogonalProjectionOnto_apply,
-    Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.mpr v.2,
+    Submodule.inner_starProjection_left_eq_right,
+      Submodule.starProjection_eq_self_iff.mpr v.property,
     Submodule.coe_subtypeL, Submodule.coe_subtype]
 
 end RieszBridge
@@ -569,7 +576,7 @@ theorem IsFredholm.restrictBilin {Q : E →L[ℝ] E →L[ℝ] ℝ} (hQ : Q.IsFre
   have hResM := (isFredholm_comp_proj_hilbert ((isFredholm_congrBilin_iff e Q).mpr hQ) hW').2
   have heq : (Q.congrBilin e).restrictBilin W' =
       (Q.restrictBilin W).congrBilin (ContinuousLinearEquiv.submoduleMap e.symm W).symm := by
-    ext u v; change Q (e u.1) (e v.1) = Q (e.symm.symm u.1) (e.symm.symm v.1); simp
+    ext u v; change Q (e u.val) (e v.val) = Q (e.symm.symm u.val) (e.symm.symm v.val); simp
   rwa [heq, isFredholm_congrBilin_iff] at hResM
 
 /-- If `Q` is a Fredholm symmetric or skew-symmetric continuous bilinear form on a real Hilbertable
@@ -623,7 +630,7 @@ theorem IsFredholm.isInvertible_restrictBilin_of_disjoint {Q : E →L[ℝ] E →
   rw [Submodule.eq_bot_iff]; intro u hu
   have hu_orth : (u : E) ∈ Q.toBilinForm.orthogonal W := fun w hw ↦
     (eq_zero_comm_of_symm_or_skew hs).mp (DFunLike.congr_fun (LinearMap.mem_ker.mp hu) ⟨w, hw⟩)
-  exact Subtype.ext (hdisj.le_bot ⟨u.2, hu_orth⟩)
+  exact Subtype.ext (hdisj.le_bot ⟨u.property, hu_orth⟩)
 
 /-- If `Q` is a Fredholm symmetric or skew-symmetric continuous bilinear form on a real Hilbertable
 space `E` and `W` is a closed `CoFG` subspace disjoint from `Q.toBilinForm.orthogonal W`, then `W`
@@ -642,7 +649,7 @@ theorem IsFredholm.isTopCompl_orthogonal_of_disjoint {Q : E →L[ℝ] E →L[ℝ
     rw [← map_zero (Q.restrictBilin W).inverse, hInv.inverse.injective.eq_iff,
       ContinuousLinearMap.ext_iff]
     exact ⟨fun h n hn ↦ (eq_zero_comm_of_symm_or_skew hs).mp (h ⟨n, hn⟩),
-      fun h w ↦ (eq_zero_comm_of_symm_or_skew hs).mpr (h w.1 w.2)⟩
+      fun h w ↦ (eq_zero_comm_of_symm_or_skew hs).mpr (h w.val w.property)⟩
   exact hP_ker ▸ P.isTopCompl_of_proj fun u ↦ hInv.inverse_apply_self u
 
 end HilbertableFredholmBilin
@@ -664,32 +671,33 @@ namespace DimGrassmannian
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {k : ℕ}
 
 /-- Extensionality for `DimGrassmannian H k`. -/
-@[ext] theorem ext {U₁ U₂ : DimGrassmannian H k} (h : U₁.1 = U₂.1) : U₁ = U₂ := Subtype.ext h
+@[ext] theorem ext {U₁ U₂ : DimGrassmannian H k} (h : U₁.val = U₂.val) : U₁ = U₂ := Subtype.ext h
 
 /-- Every subspace in `DimGrassmannian H k` is finite-dimensional. -/
-instance instFiniteDimensionalVal (U : DimGrassmannian H k) : FiniteDimensional ℝ U.1 :=
-  FiniteDimensional.of_rank_eq_nat U.2
+instance instFiniteDimensionalVal (U : DimGrassmannian H k) : FiniteDimensional ℝ U.val :=
+  FiniteDimensional.of_rank_eq_nat U.property
 
-@[simp] theorem rank_val (U : DimGrassmannian H k) : Module.rank ℝ U.1 = (k : Cardinal) := U.2
+@[simp] theorem rank_val (U : DimGrassmannian H k) : Module.rank ℝ U.val = (k : Cardinal) :=
+  U.property
 
-@[simp] theorem finrank_val (U : DimGrassmannian H k) : Module.finrank ℝ U.1 = k :=
-  Module.finrank_eq_of_rank_eq U.2
+@[simp] theorem finrank_val (U : DimGrassmannian H k) : Module.finrank ℝ U.val = k :=
+  Module.finrank_eq_of_rank_eq U.property
 
 /-- Every subspace in `DimGrassmannian H k` admits an orthogonal projection. -/
 instance instHasOrthogonalProjectionVal (U : DimGrassmannian H k) :
-    U.1.HasOrthogonalProjection :=
-  let _ : CompleteSpace U.1 := FiniteDimensional.completeSpace ℝ U.1; inferInstance
+    U.val.HasOrthogonalProjection :=
+  let _ : CompleteSpace U.val := FiniteDimensional.completeSpace ℝ U.val; inferInstance
 
 /-- Operator-norm topology on `DimGrassmannian H k` induced by `U ↦ U.1.starProjection`. -/
 instance instTopologicalSpace : TopologicalSpace (DimGrassmannian H k) :=
-  TopologicalSpace.induced (fun U : DimGrassmannian H k ↦ U.1.starProjection) inferInstance
+  TopologicalSpace.induced (fun U : DimGrassmannian H k ↦ U.val.starProjection) inferInstance
 
 /-- The orthogonal projection map `U ↦ U.1.starProjection` is a topological embedding. -/
 theorem isEmbedding_starProjection :
-    Topology.IsEmbedding (fun U : DimGrassmannian H k ↦ U.1.starProjection) :=
+    Topology.IsEmbedding (fun U : DimGrassmannian H k ↦ U.val.starProjection) :=
   ⟨⟨rfl⟩, fun U₁ U₂ h ↦ ext <| by
-    have h' : U₁.1.starProjection = U₂.1.starProjection := h
-    rw [← Submodule.range_starProjection U₁.1, ← Submodule.range_starProjection U₂.1, h']⟩
+    have h' : U₁.val.starProjection = U₂.val.starProjection := h
+    rw [← Submodule.range_starProjection U₁.val, ← Submodule.range_starProjection U₂.val, h']⟩
 
 end DimGrassmannian
 
@@ -699,7 +707,7 @@ section Basic
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ}
 
 /-- Extensionality for `CodimGrassmannian E k`. -/
-@[ext] theorem ext {W₁ W₂ : CodimGrassmannian E k} (h : W₁.1 = W₂.1) : W₁ = W₂ := Subtype.ext h
+@[ext] theorem ext {W₁ W₂ : CodimGrassmannian E k} (h : W₁.val = W₂.val) : W₁ = W₂ := Subtype.ext h
 
 /-- Exact cardinal-rank equivalence avoiding `finrank = 0` junk at `k = 0`. -/
 @[simp] theorem cofg_and_finrank_iff {W : Submodule ℝ E} :
@@ -709,17 +717,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : ℕ}
   let _ : Module.Finite ℝ (E ⧸ W) := hfin; rw [← Module.finrank_eq_rank, hfr]
 
 /-- Every subspace in `CodimGrassmannian E k` is closed. -/
-instance instIsClosedVal (W : CodimGrassmannian E k) : IsClosed (W.1 : Set E) := W.2.1
+instance instIsClosedVal (W : CodimGrassmannian E k) : IsClosed (W.val : Set E) := W.property.1
 
 /-- Every quotient `E ⧸ W.1` for `W : CodimGrassmannian E k` is finite-dimensional. -/
 instance instFiniteDimensionalQuotient (W : CodimGrassmannian E k) :
-    FiniteDimensional ℝ (E ⧸ W.1) := ((cofg_and_finrank_iff (W := W.1) (k := k)).mp W.2.2).1
+    FiniteDimensional ℝ (E ⧸ W.val) := ((cofg_and_finrank_iff (W := W.val) (k :=
+      k)).mp W.property.2).1
 
 @[simp] theorem rank_quotient (W : CodimGrassmannian E k) :
-    Module.rank ℝ (E ⧸ W.1) = (k : Cardinal) := W.2.2
+    Module.rank ℝ (E ⧸ W.val) = (k : Cardinal) := W.property.2
 
-@[simp] theorem finrank_quotient (W : CodimGrassmannian E k) : Module.finrank ℝ (E ⧸ W.1) = k :=
-  ((cofg_and_finrank_iff (W := W.1) (k := k)).mp W.2.2).2
+@[simp] theorem finrank_quotient (W : CodimGrassmannian E k) : Module.finrank ℝ (E ⧸ W.val) = k :=
+  ((cofg_and_finrank_iff (W := W.val) (k := k)).mp W.property.2).2
 
 private theorem rank_eq_nat_of_linearEquiv {M₁ : Type u} {M₂ : Type v}
     [AddCommGroup M₁] [Module ℝ M₁] [AddCommGroup M₂] [Module ℝ M₂]
@@ -731,17 +740,18 @@ private theorem rank_eq_nat_of_linearEquiv {M₁ : Type u} {M₂ : Type v}
 /-- Functorial action of `e : E ≃L[ℝ] F` on `CodimGrassmannian`. -/
 def mapEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃L[ℝ] F) :
     CodimGrassmannian E k ≃ CodimGrassmannian F k where
-  toFun W := ⟨W.1.map (e : E →ₗ[ℝ] F),
-    by rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr W.2.1,
-    rank_eq_nat_of_linearEquiv (Submodule.Quotient.equiv W.1 _ e.toLinearEquiv rfl) W.2.2⟩
-  invFun W' := ⟨W'.1.map (e.symm : F →ₗ[ℝ] E),
-    by rw [Submodule.map_coe]; exact e.symm.toHomeomorph.isClosed_image.mpr W'.2.1,
-    rank_eq_nat_of_linearEquiv (Submodule.Quotient.equiv W'.1 _ e.symm.toLinearEquiv rfl) W'.2.2⟩
+  toFun W := ⟨W.val.map (e : E →ₗ[ℝ] F),
+    by rw [Submodule.map_coe]; exact e.toHomeomorph.isClosed_image.mpr W.property.1,
+    rank_eq_nat_of_linearEquiv (Submodule.Quotient.equiv W.val _ e.toLinearEquiv rfl) W.property.2⟩
+  invFun W' := ⟨W'.val.map (e.symm : F →ₗ[ℝ] E),
+    by rw [Submodule.map_coe]; exact e.symm.toHomeomorph.isClosed_image.mpr W'.property.1,
+    rank_eq_nat_of_linearEquiv
+      (Submodule.Quotient.equiv W'.val _ e.symm.toLinearEquiv rfl) W'.property.2⟩
   left_inv W := by ext x; simp
   right_inv W' := by ext y; simp
 
 @[simp] theorem coe_mapEquiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (e : E ≃L[ℝ] F) (W : CodimGrassmannian E k) : (mapEquiv e W).1 = W.1.map (e : E →ₗ[ℝ] F) :=
+    (e : E ≃L[ℝ] F) (W : CodimGrassmannian E k) : (mapEquiv e W).val = W.val.map (e : E →ₗ[ℝ] F) :=
   by rfl
 
 @[simp] theorem mapEquiv_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃L[ℝ] F) :
@@ -791,7 +801,7 @@ private theorem isTopCompl_of_isCompl_closed {E : Type*} [NormedAddCommGroup E] 
     have hS : eqv (w, c) = (w : E) + (c : E) := rfl
     have hfst : (fst ℝ W C ∘L (eqv.symm : E →L[ℝ] W × C)) (eqv (w, c)) = w := by simp
     rw [hfst, hS, map_add, Submodule.projectionOnto_apply_left,
-      Submodule.projectionOnto_apply_of_mem_right hWC c.2, add_zero]
+      Submodule.projectionOnto_apply_of_mem_right hWC c.property, add_zero]
   rw [heq]; exact (fst ℝ W C ∘L (eqv.symm : E →L[ℝ] W × C)).continuous
 
 private theorem eq_of_le_of_isCompl {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -811,30 +821,35 @@ private theorem isCompl_iff_disjoint_of_finrank_eq {E : Type*} [AddCommGroup E] 
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro c hc
     have hcW : (c : E) ∈ W := by
       simpa [φ, Submodule.Quotient.mk_eq_zero] using LinearMap.mem_ker.mp hc
-    exact Subtype.ext (hdisj.le_bot ⟨hcW, c.2⟩)
+    exact Subtype.ext (hdisj.le_bot ⟨hcW, c.property⟩)
   have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj
   refine ⟨hdisj, codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
   obtain ⟨c, hc⟩ := hsurj (W.mkQ x)
   have hxW : x - (c : E) ∈ W := by
     rw [← Submodule.Quotient.mk_eq_zero]; change W.mkQ x - φ c = 0; rw [hc, sub_self]
-  rw [← sub_add_cancel x (c : E)]; exact Submodule.add_mem_sup hxW c.2
+  rw [← sub_add_cancel x (c : E)]; exact Submodule.add_mem_sup hxW c.property
 
 private def shearEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {W₀ C : Submodule ℝ E} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.id ℝ E + C.subtypeL ∘L f ∘L W₀.projectionOntoL C hTop)
     (ContinuousLinearMap.id ℝ E - C.subtypeL ∘L f ∘L W₀.projectionOntoL C hTop)
-    (fun x ↦ by simp [Submodule.projectionOntoL_apply_right, map_add])
-    (fun x ↦ by simp [Submodule.projectionOntoL_apply_right, map_sub])
+    (by ext x; simp [Submodule.projectionOntoL_apply_right])
+    (by ext x; simp [Submodule.projectionOntoL_apply_right])
 
 private theorem map_shearEquiv_eq_graphSubmodule {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {W₀ C : Submodule ℝ E} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) :
     W₀.map (shearEquiv hTop f : E →ₗ[ℝ] E) = graphSubmodule f := by
   ext x; simp only [Submodule.mem_map, mem_graphSubmodule_iff]
-  exact ⟨fun ⟨u, hu, hux⟩ ↦ ⟨⟨u, hu⟩, by
-      simpa [shearEquiv, Submodule.projectionOntoL_apply_left hTop ⟨u, hu⟩] using hux⟩,
-    fun ⟨u, hux⟩ ↦ ⟨u.1, u.2, by
-      simpa [shearEquiv, Submodule.projectionOntoL_apply_left hTop u] using hux⟩⟩
+  refine ⟨fun ⟨u, hu, hux⟩ ↦ ⟨⟨u, hu⟩, ?_⟩, fun ⟨u, hux⟩ ↦ ⟨u.val, u.property, ?_⟩⟩
+  · have hshe : (shearEquiv hTop f : E →ₗ[ℝ] E) u = u + f ⟨u, hu⟩ := by
+      change (shearEquiv hTop f) u = _
+      simp [shearEquiv, Submodule.projectionOntoL_apply_left hTop ⟨u, hu⟩]
+    rwa [hshe] at hux
+  · have hshe : (shearEquiv hTop f : E →ₗ[ℝ] E) (u : E) = (u : E) + f u := by
+      change (shearEquiv hTop f) (u : E) = _
+      simp [shearEquiv, Submodule.projectionOntoL_apply_left hTop u]
+    rwa [hshe]
 
 private theorem map_compl_shearEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {W₀ C : Submodule ℝ E} (hTop : W₀.IsTopCompl C) (f : W₀ →L[ℝ] C) :
@@ -850,33 +865,35 @@ private theorem map_compl_shearEquiv {E : Type*} [NormedAddCommGroup E] [NormedS
 
 private theorem isClosed_and_rank_graphSubmodule {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {k : ℕ} (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E}
-    (hC : IsCompl W₀.1 C) (f : W₀.1 →L[ℝ] C) :
+    (hC : IsCompl W₀.val C) (f : W₀.val →L[ℝ] C) :
     IsClosed (graphSubmodule f : Set E) ∧
       Module.rank ℝ (E ⧸ graphSubmodule f) = (k : Cardinal) := by
-  have : FiniteDimensional ℝ C := (W₀.1.quotientEquivOfIsCompl C hC).finiteDimensional
-  let hTop : W₀.1.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.2.1 hC
+  have : FiniteDimensional ℝ C := (W₀.val.quotientEquivOfIsCompl C hC).finiteDimensional
+  let hTop : W₀.val.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.property.1 hC
   rw [← map_shearEquiv_eq_graphSubmodule hTop f]
   exact ⟨by
-      rw [Submodule.map_coe]; exact (shearEquiv hTop f).toHomeomorph.isClosed_image.mpr W₀.2.1,
+      rw [Submodule.map_coe]; exact
+        (shearEquiv hTop f).toHomeomorph.isClosed_image.mpr W₀.property.1,
     rank_eq_nat_of_linearEquiv
-      (Submodule.Quotient.equiv W₀.1 _ (shearEquiv hTop f).toLinearEquiv rfl) W₀.2.2⟩
+      (Submodule.Quotient.equiv W₀.val _ (shearEquiv hTop f).toLinearEquiv rfl) W₀.property.2⟩
 
 /-- Graph point in `CodimGrassmannian E k` built from `f : W₀.1 →L[ℝ] C`. -/
 def graphPoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {k : ℕ}
-    (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.1 C)
-    (f : W₀.1 →L[ℝ] C) : CodimGrassmannian E k :=
+    (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.val C)
+    (f : W₀.val →L[ℝ] C) : CodimGrassmannian E k :=
   ⟨graphSubmodule f, isClosed_and_rank_graphSubmodule W₀ hC f⟩
 
 @[simp] theorem coe_graphPoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {k : ℕ} (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E}
-    (hC : IsCompl W₀.1 C) (f : W₀.1 →L[ℝ] C) : (graphPoint W₀ hC f).1 = graphSubmodule f := by rfl
+    (hC : IsCompl W₀.val C) (f : W₀.val →L[ℝ] C) : (graphPoint W₀ hC f).val = graphSubmodule f := by
+      rfl
 
 /-- Every graph point `graphPoint W₀ hC f` remains complementary to `C`. -/
 theorem isCompl_graphPoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {k : ℕ} (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.1 C)
-    (f : W₀.1 →L[ℝ] C) : IsCompl (graphPoint W₀ hC f).1 C := by
-  have : FiniteDimensional ℝ C := (W₀.1.quotientEquivOfIsCompl C hC).finiteDimensional
-  let hTop : W₀.1.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.2.1 hC
+    {k : ℕ} (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.val C)
+    (f : W₀.val →L[ℝ] C) : IsCompl (graphPoint W₀ hC f).val C := by
+  have : FiniteDimensional ℝ C := (W₀.val.quotientEquivOfIsCompl C hC).finiteDimensional
+  let hTop : W₀.val.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.property.1 hC
   simpa [coe_graphPoint, map_shearEquiv_eq_graphSubmodule hTop f, map_compl_shearEquiv hTop f]
     using Submodule.isCompl_map (shearEquiv hTop f).toLinearEquiv hC
 
@@ -884,23 +901,24 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 
 /-- Every subspace in `CodimGrassmannian H k` on a Hilbert space admits an orthogonal projection. -/
 instance instHasOrthogonalProjectionVal (W : CodimGrassmannian H k) :
-    W.1.HasOrthogonalProjection :=
-  let _ : CompleteSpace W.1 := W.2.1.completeSpace_coe; inferInstance
+    W.val.HasOrthogonalProjection :=
+  let _ : CompleteSpace W.val := W.property.1.completeSpace_coe; inferInstance
 
 private theorem continuous_starProjection_graphPoint (W₀ : CodimGrassmannian H k)
-    {C : Submodule ℝ H} (hC : IsCompl W₀.1 C) :
-    Continuous fun f : W₀.1 →L[ℝ] C ↦ (graphPoint W₀ hC f).1.starProjection := by
-  have : FiniteDimensional ℝ C := (W₀.1.quotientEquivOfIsCompl C hC).finiteDimensional
-  have : CompleteSpace W₀.1ᗮ := W₀.1.isClosed_orthogonal.completeSpace_coe
-  have : FiniteDimensional ℝ W₀.1ᗮ := W₀.1.quotientEquivOrthogonal.toLinearEquiv.finiteDimensional
-  let hTop : W₀.1.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.2.1 hC
-  let B : (W₀.1 →L[ℝ] C) → (W₀.1ᗮ →L[ℝ] H) := fun f ↦
-    adjoint (ContinuousLinearMap.id ℝ H - C.subtypeL ∘L f ∘L W₀.1.projectionOntoL C hTop) ∘L
-      W₀.1ᗮ.subtypeL
+    {C : Submodule ℝ H} (hC : IsCompl W₀.val C) :
+    Continuous fun f : W₀.val →L[ℝ] C ↦ (graphPoint W₀ hC f).val.starProjection := by
+  have : FiniteDimensional ℝ C := (W₀.val.quotientEquivOfIsCompl C hC).finiteDimensional
+  have : CompleteSpace W₀.valᗮ := W₀.val.isClosed_orthogonal.completeSpace_coe
+  have : FiniteDimensional ℝ W₀.valᗮ :=
+    W₀.val.quotientEquivOrthogonal.toLinearEquiv.finiteDimensional
+  let hTop : W₀.val.IsTopCompl C := isTopCompl_of_isCompl_closed W₀.property.1 hC
+  let B : (W₀.val →L[ℝ] C) → (W₀.valᗮ →L[ℝ] H) := fun f ↦
+    adjoint (ContinuousLinearMap.id ℝ H - C.subtypeL ∘L f ∘L W₀.val.projectionOntoL C hTop) ∘L
+      W₀.valᗮ.subtypeL
   have hB_cont : Continuous B := by fun_prop
-  have hBadj_cont : Continuous fun f : W₀.1 →L[ℝ] C ↦ adjoint (B f) := by fun_prop
+  have hBadj_cont : Continuous fun f : W₀.val →L[ℝ] C ↦ adjoint (B f) := by fun_prop
   have hBB_cont := hBadj_cont.clm_comp hB_cont
-  have hGram_inv (f : W₀.1 →L[ℝ] C) : (adjoint (B f) ∘L B f).IsInvertible := by
+  have hGram_inv (f : W₀.val →L[ℝ] C) : (adjoint (B f) ∘L B f).IsInvertible := by
     have hinj : Function.Injective (adjoint (B f) ∘L B f) :=
       (injective_iff_map_eq_zero _).mpr fun z hz ↦ by
         have h0 : ⟪(adjoint (B f) ∘L B f) z, z⟫_ℝ = 0 := by rw [hz, inner_zero_left]
@@ -909,25 +927,25 @@ private theorem continuous_starProjection_graphPoint (W₀ : CodimGrassmannian H
         have hB_eq : B f z = adjoint ((shearEquiv hTop f).symm : H →L[ℝ] H) (z : H) := rfl
         exact Subtype.ext ((shearEquiv hTop f).symm.adjoint_bijective.1
           ((hB_eq.symm.trans hBz).trans (map_zero _).symm))
-    exact ⟨((adjoint (B f) ∘L B f : W₀.1ᗮ →ₗ[ℝ] W₀.1ᗮ).linearEquivOfInjective hinj
+    exact ⟨((adjoint (B f) ∘L B f : W₀.valᗮ →ₗ[ℝ] W₀.valᗮ).linearEquivOfInjective hinj
       rfl).toContinuousLinearEquiv, by ext; rfl⟩
-  have hGram_cont : Continuous fun f : W₀.1 →L[ℝ] C ↦ (adjoint (B f) ∘L B f).inverse :=
+  have hGram_cont : Continuous fun f : W₀.val →L[ℝ] C ↦ (adjoint (B f) ∘L B f).inverse :=
     continuous_iff_continuousAt.mpr fun f ↦
       ContinuousAt.comp_of_eq (continuousAt_inverse_endo (hGram_inv f)) hBB_cont.continuousAt rfl
-  have hform (f : W₀.1 →L[ℝ] C) : (graphPoint W₀ hC f).1.starProjection =
+  have hform (f : W₀.val →L[ℝ] C) : (graphPoint W₀ hC f).val.starProjection =
       ContinuousLinearMap.id ℝ H - B f ∘L (adjoint (B f) ∘L B f).inverse ∘L adjoint (B f) := by
-    set Wf : Submodule ℝ H := (graphPoint W₀ hC f).1
+    set Wf : Submodule ℝ H := (graphPoint W₀ hC f).val
     have horth_range : (B f).range = Wfᗮ := by
-      ext y; have hWf : Wf = W₀.1.map (shearEquiv hTop f : H →ₗ[ℝ] H) :=
+      ext y; have hWf : Wf = W₀.val.map (shearEquiv hTop f : H →ₗ[ℝ] H) :=
         (map_shearEquiv_eq_graphSubmodule hTop f).symm
       rw [hWf, LinearMap.mem_range, Submodule.mem_orthogonal]
       refine ⟨fun ⟨z, hz⟩ v hv ↦ ?_, fun hy ↦ ?_⟩
       · obtain ⟨u, hu, rfl⟩ := Submodule.mem_map.mp hv; rw [← hz]
-        change ⟪(shearEquiv hTop f) u, adjoint ((shearEquiv hTop f).symm : H →L[ℝ] H) z.1⟫_ℝ = 0
+        change ⟪(shearEquiv hTop f) u, adjoint ((shearEquiv hTop f).symm : H →L[ℝ] H) z.val⟫_ℝ = 0
         rw [adjoint_inner_right, ContinuousLinearEquiv.coe_coe,
           (shearEquiv hTop f).symm_apply_apply]
-        exact Submodule.inner_right_of_mem_orthogonal hu z.2
-      · have hy' : adjoint (shearEquiv hTop f : H →L[ℝ] H) y ∈ W₀.1ᗮ := fun u hu ↦ by
+        exact Submodule.inner_right_of_mem_orthogonal hu z.property
+      · have hy' : adjoint (shearEquiv hTop f : H →L[ℝ] H) y ∈ W₀.valᗮ := fun u hu ↦ by
           rw [adjoint_inner_right]; exact hy _ (Submodule.mem_map_of_mem hu)
         refine ⟨⟨adjoint (shearEquiv hTop f : H →L[ℝ] H) y, hy'⟩, ?_⟩
         change (adjoint ((shearEquiv hTop f).symm : H →L[ℝ] H) ∘L
@@ -953,40 +971,41 @@ private theorem continuous_starProjection_graphPoint (W₀ : CodimGrassmannian H
 
 private theorem isCompl_iff_isInvertible_comp_starProjection (W : CodimGrassmannian H k)
     {C : Submodule ℝ H} [FiniteDimensional ℝ C] (hdim : Module.finrank ℝ C = k) :
-    IsCompl W.1 C ↔ (C.orthogonalProjectionOnto ∘L
-      (ContinuousLinearMap.id ℝ H - W.1.starProjection) ∘L C.subtypeL).IsInvertible := by
+    IsCompl W.val C ↔ (C.orthogonalProjectionOnto ∘L
+      (ContinuousLinearMap.id ℝ H - W.val.starProjection) ∘L C.subtypeL).IsInvertible := by
   let S : C →L[ℝ] C :=
-    C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - W.1.starProjection) ∘L C.subtypeL
-  have hS_inner (c : C) : ⟪S c, c⟫_ℝ = ‖W.1ᗮ.starProjection (c : H)‖ ^ 2 := by
-    have h1 : ContinuousLinearMap.id ℝ H - W.1.starProjection = W.1ᗮ.starProjection :=
-      (Submodule.starProjection_orthogonal' W.1).symm
-    have hidem : W.1ᗮ.starProjection (W.1ᗮ.starProjection (c : H)) =
-        W.1ᗮ.starProjection (c : H) :=
-      Submodule.starProjection_eq_self_iff.mpr (W.1ᗮ.starProjection_apply_mem (c : H))
-    calc ⟪S c, c⟫_ℝ = ⟪C.starProjection (W.1ᗮ.starProjection (c : H)), (c : H)⟫_ℝ := by simp [S, h1]
-      _ = ⟪W.1ᗮ.starProjection (c : H), (c : H)⟫_ℝ := by
+    C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - W.val.starProjection) ∘L C.subtypeL
+  have hS_inner (c : C) : ⟪S c, c⟫_ℝ = ‖W.valᗮ.starProjection (c : H)‖ ^ 2 := by
+    have h1 : ContinuousLinearMap.id ℝ H - W.val.starProjection = W.valᗮ.starProjection :=
+      (Submodule.starProjection_orthogonal' W.val).symm
+    have hidem : W.valᗮ.starProjection (W.valᗮ.starProjection (c : H)) =
+        W.valᗮ.starProjection (c : H) :=
+      Submodule.starProjection_eq_self_iff.mpr (W.valᗮ.starProjection_apply_mem (c : H))
+    calc ⟪S c, c⟫_ℝ = ⟪C.starProjection (W.valᗮ.starProjection (c : H)), (c : H)⟫_ℝ := by
+          simp [S, h1]
+      _ = ⟪W.valᗮ.starProjection (c : H), (c : H)⟫_ℝ := by
         rw [Submodule.inner_starProjection_left_eq_right,
-          Submodule.starProjection_eq_self_iff.mpr c.2]
-      _ = ‖W.1ᗮ.starProjection (c : H)‖ ^ 2 := by
+          Submodule.starProjection_eq_self_iff.mpr c.property]
+      _ = ‖W.valᗮ.starProjection (c : H)‖ ^ 2 := by
         rw [← hidem, Submodule.inner_starProjection_left_eq_right, hidem,
           real_inner_self_eq_norm_sq]
   rw [isCompl_iff_disjoint_of_finrank_eq (hdim.trans W.finrank_quotient.symm)]
   refine ⟨fun hdisj ↦ ?_, fun hInv ↦ Submodule.disjoint_def.mpr fun x hxW hxC ↦ ?_⟩
   · have hinj : Function.Injective S := (injective_iff_map_eq_zero S).mpr fun c hc ↦ by
-      have h0 : ‖W.1ᗮ.starProjection (c : H)‖ ^ 2 = 0 := by rw [← hS_inner c, hc, inner_zero_left]
-      have hcW : (c : H) ∈ W.1 := by
-        have := (Submodule.starProjection_apply_eq_zero_iff W.1ᗮ).mp
+      have h0 : ‖W.valᗮ.starProjection (c : H)‖ ^ 2 = 0 := by rw [← hS_inner c, hc, inner_zero_left]
+      have hcW : (c : H) ∈ W.val := by
+        have := (Submodule.starProjection_apply_eq_zero_iff W.valᗮ).mp
           (norm_eq_zero.mp (sq_eq_zero_iff.mp h0))
         rwa [Submodule.orthogonal_orthogonal] at this
-      exact Subtype.ext (hdisj.le_bot ⟨hcW, c.2⟩)
+      exact Subtype.ext (hdisj.le_bot ⟨hcW, c.property⟩)
     exact ⟨((S : C →ₗ[ℝ] C).linearEquivOfInjective hinj rfl).toContinuousLinearEquiv, by ext; rfl⟩
   · have hSx : S ⟨x, hxC⟩ = 0 := by simp [S, Submodule.starProjection_eq_self_iff.mpr hxW]
     exact congrArg Subtype.val (hInv.injective (hSx.trans (map_zero S).symm))
 
 private def recoverGraphOp (W₀ : CodimGrassmannian H k) {C : Submodule ℝ H}
-    [C.HasOrthogonalProjection] (P : H →L[ℝ] H) : W₀.1 →L[ℝ] C :=
+    [C.HasOrthogonalProjection] (P : H →L[ℝ] H) : W₀.val →L[ℝ] C :=
   -((C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - P) ∘L C.subtypeL).inverse ∘L
-    C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - P) ∘L W₀.1.subtypeL)
+    C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - P) ∘L W₀.val.subtypeL)
 
 omit [CompleteSpace H] in
 private theorem continuousAt_recoverGraphOp (W₀ : CodimGrassmannian H k) {C : Submodule ℝ H}
@@ -997,20 +1016,21 @@ private theorem continuousAt_recoverGraphOp (W₀ : CodimGrassmannian H k) {C : 
   have hS : Continuous fun Q : H →L[ℝ] H ↦
       C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - Q) ∘L C.subtypeL := by fun_prop
   have hT : Continuous fun Q : H →L[ℝ] H ↦
-      C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - Q) ∘L W₀.1.subtypeL := by fun_prop
+      C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - Q) ∘L W₀.val.subtypeL := by
+        fun_prop
   exact (((ContinuousAt.comp_of_eq (continuousAt_inverse_endo hInv) hS.continuousAt rfl).clm_comp
     hT.continuousAt).neg).congr (Filter.Eventually.of_forall fun _ ↦ rfl)
 
 private theorem recoverGraphOp_starProjection_eq (W₀ : CodimGrassmannian H k) {C : Submodule ℝ H}
-    (hC : IsCompl W₀.1 C) [FiniteDimensional ℝ C] [C.HasOrthogonalProjection]
-    (hdim : Module.finrank ℝ C = k) (f : W₀.1 →L[ℝ] C) :
-    recoverGraphOp W₀ (C := C) (graphPoint W₀ hC f).1.starProjection = f := by
-  set P := (graphPoint W₀ hC f).1.starProjection
+    (hC : IsCompl W₀.val C) [FiniteDimensional ℝ C] [C.HasOrthogonalProjection]
+    (hdim : Module.finrank ℝ C = k) (f : W₀.val →L[ℝ] C) :
+    recoverGraphOp W₀ (C := C) (graphPoint W₀ hC f).val.starProjection = f := by
+  set P := (graphPoint W₀ hC f).val.starProjection
   set S := C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - P) ∘L C.subtypeL
   have hInvS := (isCompl_iff_isInvertible_comp_starProjection (graphPoint W₀ hC f) hdim).mp
     (isCompl_graphPoint W₀ hC f)
   refine ContinuousLinearMap.ext fun u ↦ ?_
-  have hmem : (u : H) + (f u : H) ∈ (graphPoint W₀ hC f).1 := ⟨u, rfl⟩
+  have hmem : (u : H) + (f u : H) ∈ (graphPoint W₀ hC f).val := ⟨u, rfl⟩
   have hkill : (ContinuousLinearMap.id ℝ H - P) ((u : H) + (f u : H)) = 0 := by
     simp only [id_apply, sub_apply, P, Submodule.starProjection_eq_self_iff.mpr hmem, sub_self]
   have hSf : S (f u) =
@@ -1029,7 +1049,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [IsHilbertable 
 
 /-- Every model-mapped subspace in `HilbertableModel ℝ E` admits an orthogonal projection. -/
 instance instHasOrthogonalProjectionModelMap (W : CodimGrassmannian E k) :
-    (W.1.map
+    (W.val.map
       (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).HasOrthogonalProjection :=
   instHasOrthogonalProjectionVal (mapEquiv (IsHilbertable.modelEquiv ℝ E) W)
 
@@ -1037,7 +1057,7 @@ instance instHasOrthogonalProjectionModelMap (W : CodimGrassmannian E k) :
 `HilbertableModel ℝ E` along `IsHilbertable.modelEquiv ℝ E`. -/
 instance instTopologicalSpace : TopologicalSpace (CodimGrassmannian E k) :=
   TopologicalSpace.induced (fun W : CodimGrassmannian E k ↦
-    (W.1.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection)
+    (W.val.map (IsHilbertable.modelEquiv ℝ E : E →ₗ[ℝ] HilbertableModel ℝ E)).starProjection)
     inferInstance
 
 private theorem isCompl_map_iff {A : Type*} {B : Type*} [AddCommGroup A] [Module ℝ A]
@@ -1052,14 +1072,14 @@ private theorem isCompl_map_iff {A : Type*} {B : Type*} [AddCommGroup A] [Module
 /-- For any `W₀ : CodimGrassmannian E k` and any complement `C` of `W₀.1` (`IsCompl W₀.1 C`), the
 chart domain `{W : CodimGrassmannian E k | IsCompl W.1 C}` is open in `CodimGrassmannian E k`. -/
 theorem isOpen_setOf_isCompl (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E}
-    (hC : IsCompl W₀.1 C) : IsOpen {W : CodimGrassmannian E k | IsCompl W.1 C} := by
+    (hC : IsCompl W₀.val C) : IsOpen {W : CodimGrassmannian E k | IsCompl W.val C} := by
   let e := IsHilbertable.modelEquiv ℝ E
   let C' : Submodule ℝ (HilbertableModel ℝ E) := C.map (e : E →ₗ[ℝ] _)
-  have hC' : IsCompl (mapEquiv e W₀).1 C' := Submodule.isCompl_map e.toLinearEquiv hC
+  have hC' : IsCompl (mapEquiv e W₀).val C' := Submodule.isCompl_map e.toLinearEquiv hC
   have : FiniteDimensional ℝ C' :=
-    ((mapEquiv e W₀).1.quotientEquivOfIsCompl C' hC').finiteDimensional
+    ((mapEquiv e W₀).val.quotientEquivOfIsCompl C' hC').finiteDimensional
   have hdimC' : Module.finrank ℝ C' = k := by
-    rw [← ((mapEquiv e W₀).1.quotientEquivOfIsCompl C' hC').finrank_eq,
+    rw [← ((mapEquiv e W₀).val.quotientEquivOfIsCompl C' hC').finrank_eq,
       (mapEquiv e W₀).finrank_quotient]
   have : CompleteSpace C' := FiniteDimensional.completeSpace ℝ C'
   let S_op : (HilbertableModel ℝ E →L[ℝ] HilbertableModel ℝ E) → (C' →L[ℝ] C') := fun P ↦
@@ -1069,13 +1089,13 @@ theorem isOpen_setOf_isCompl (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E
   refine ⟨S_op ⁻¹' {L : C' →L[ℝ] C' | L.IsInvertible},
     isOpen_setOfPred_isInvertible.preimage hS_cont, ?_⟩
   ext W; exact (isCompl_iff_isInvertible_comp_starProjection (mapEquiv e W) hdimC').symm.trans
-    (isCompl_map_iff e.toLinearEquiv W.1 C)
+    (isCompl_map_iff e.toLinearEquiv W.val C)
 
 private def conjGraphEquiv {A : Type u} {B : Type v}
     [NormedAddCommGroup A] [NormedSpace ℝ A] [NormedAddCommGroup B] [NormedSpace ℝ B]
     (φ : A ≃L[ℝ] B) (W₀ : CodimGrassmannian A k) (C : Submodule ℝ A) :
-    (W₀.1 →L[ℝ] C) ≃L[ℝ] ((mapEquiv φ W₀).1 →L[ℝ] C.map (φ : A →ₗ[ℝ] B)) :=
-  let eW := ContinuousLinearEquiv.submoduleMap φ W₀.1
+    (W₀.val →L[ℝ] C) ≃L[ℝ] ((mapEquiv φ W₀).val →L[ℝ] C.map (φ : A →ₗ[ℝ] B)) :=
+  let eW := ContinuousLinearEquiv.submoduleMap φ W₀.val
   let eC := ContinuousLinearEquiv.submoduleMap φ C
   { toFun := fun f ↦ eC.toContinuousLinearMap ∘L f ∘L eW.symm.toContinuousLinearMap
     invFun := fun g ↦ eC.symm.toContinuousLinearMap ∘L g ∘L eW.toContinuousLinearMap
@@ -1093,11 +1113,11 @@ private def conjGraphEquiv {A : Type u} {B : Type v}
 private theorem mapEquiv_graphPoint {A : Type u} {B : Type v}
     [NormedAddCommGroup A] [NormedSpace ℝ A] [CompleteSpace A]
     [NormedAddCommGroup B] [NormedSpace ℝ B] [CompleteSpace B]
-    (φ : A ≃L[ℝ] B) (W₀ : CodimGrassmannian A k) {C : Submodule ℝ A} (hC : IsCompl W₀.1 C)
-    (f : W₀.1 →L[ℝ] C) : mapEquiv φ (graphPoint W₀ hC f) =
+    (φ : A ≃L[ℝ] B) (W₀ : CodimGrassmannian A k) {C : Submodule ℝ A} (hC : IsCompl W₀.val C)
+    (f : W₀.val →L[ℝ] C) : mapEquiv φ (graphPoint W₀ hC f) =
       graphPoint (mapEquiv φ W₀) (Submodule.isCompl_map φ.toLinearEquiv hC)
         (conjGraphEquiv φ W₀ C f) := by
-  let eW := ContinuousLinearEquiv.submoduleMap φ W₀.1
+  let eW := ContinuousLinearEquiv.submoduleMap φ W₀.val
   ext y; simp only [coe_mapEquiv_apply, coe_graphPoint, Submodule.mem_map, mem_graphSubmodule_iff]
   refine ⟨fun ⟨x, ⟨u, hux⟩, hxy⟩ ↦ ⟨eW u, ?_⟩, fun ⟨u', hu'⟩ ↦ ?_⟩
   · have hux' : (u : A) + (f u : A) = x := hux; rw [← hxy, ← hux', map_add]
@@ -1114,67 +1134,67 @@ variable [CompleteSpace E]
 /-- **Banach graph chart homeomorphism** on `CodimGrassmannian E k`: sending `f : W₀.1 →L[ℝ] C` to
 `graphSubmodule f = (W₀.1.subtypeL + C.subtypeL ∘L f).range` is a homeomorphism onto
 `{W : CodimGrassmannian E k | IsCompl W.1 C}`. -/
-def graphChart (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.1 C) :
-    (W₀.1 →L[ℝ] C) ≃ₜ {W : CodimGrassmannian E k | IsCompl W.1 C} := by
+def graphChart (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E} (hC : IsCompl W₀.val C) :
+    (W₀.val →L[ℝ] C) ≃ₜ {W : CodimGrassmannian E k | IsCompl W.val C} := by
   let e := IsHilbertable.modelEquiv ℝ E
   let M := HilbertableModel ℝ E
   let W₀' : CodimGrassmannian M k := mapEquiv e W₀
   let C' : Submodule ℝ M := C.map (e : E →ₗ[ℝ] M)
-  have hC' : IsCompl W₀'.1 C' := Submodule.isCompl_map e.toLinearEquiv hC
-  have : FiniteDimensional ℝ C := (W₀.1.quotientEquivOfIsCompl C hC).finiteDimensional
-  have : FiniteDimensional ℝ C' := (W₀'.1.quotientEquivOfIsCompl C' hC').finiteDimensional
+  have hC' : IsCompl W₀'.val C' := Submodule.isCompl_map e.toLinearEquiv hC
+  have : FiniteDimensional ℝ C := (W₀.val.quotientEquivOfIsCompl C hC).finiteDimensional
+  have : FiniteDimensional ℝ C' := (W₀'.val.quotientEquivOfIsCompl C' hC').finiteDimensional
   have : CompleteSpace C' := FiniteDimensional.completeSpace ℝ C'
   have hdimC' : Module.finrank ℝ C' = k := by
-    rw [← (W₀'.1.quotientEquivOfIsCompl C' hC').finrank_eq, W₀'.finrank_quotient]
+    rw [← (W₀'.val.quotientEquivOfIsCompl C' hC').finrank_eq, W₀'.finrank_quotient]
   let conj := conjGraphEquiv e W₀ C
-  let toFun : (W₀.1 →L[ℝ] C) → {W : CodimGrassmannian E k | IsCompl W.1 C} :=
+  let toFun : (W₀.val →L[ℝ] C) → {W : CodimGrassmannian E k | IsCompl W.val C} :=
     fun f ↦ ⟨graphPoint W₀ hC f, isCompl_graphPoint W₀ hC f⟩
-  let invFun : {W : CodimGrassmannian E k | IsCompl W.1 C} → (W₀.1 →L[ℝ] C) :=
-    fun W ↦ conj.symm (recoverGraphOp W₀' (C := C') (mapEquiv e W.1).1.starProjection)
-  have hleft (f : W₀.1 →L[ℝ] C) : invFun (toFun f) = f := by
+  let invFun : {W : CodimGrassmannian E k | IsCompl W.val C} → (W₀.val →L[ℝ] C) :=
+    fun W ↦ conj.symm (recoverGraphOp W₀' (C := C') (mapEquiv e W.val).val.starProjection)
+  have hleft (f : W₀.val →L[ℝ] C) : invFun (toFun f) = f := by
     dsimp only [invFun, toFun]
     rw [mapEquiv_graphPoint e W₀ hC f, recoverGraphOp_starProjection_eq W₀' hC' hdimC' (conj f),
       conj.symm_apply_apply]
-  have hright (W : {W : CodimGrassmannian E k | IsCompl W.1 C}) : toFun (invFun W) = W := by
-    have hWTop : W.1.1.IsTopCompl C := isTopCompl_of_isCompl_closed W.1.2.1 W.2
-    let f₀ : W₀.1 →L[ℝ] C := -(C.projectionOntoL W.1.1 hWTop.symm ∘L W₀.1.subtypeL)
-    have hgf₀ : graphPoint W₀ hC f₀ = W.1 := ext <| eq_of_le_of_isCompl
+  have hright (W : {W : CodimGrassmannian E k | IsCompl W.val C}) : toFun (invFun W) = W := by
+    have hWTop : W.val.val.IsTopCompl C := isTopCompl_of_isCompl_closed W.val.property.1 W.property
+    let f₀ : W₀.val →L[ℝ] C := -(C.projectionOntoL W.val.val hWTop.symm ∘L W₀.val.subtypeL)
+    have hgf₀ : graphPoint W₀ hC f₀ = W.val := ext <| eq_of_le_of_isCompl
       (by rintro _ ⟨u, rfl⟩
           have hdecomp := Submodule.projectionL_add_projectionL_eq_self hWTop (u : E)
-          have hf₀u : (f₀ u : E) = -(C.projectionL W.1.1 hWTop.symm (u : E)) := rfl
-          have hsub : (u : E) + (f₀ u : E) = W.1.1.projectionL C hWTop (u : E) := by
+          have hf₀u : (f₀ u : E) = -(C.projectionL W.val.val hWTop.symm (u : E)) := rfl
+          have hsub : (u : E) + (f₀ u : E) = W.val.val.projectionL C hWTop (u : E) := by
             rw [hf₀u, ← sub_eq_add_neg]; symm; rw [eq_sub_iff_add_eq]; exact hdecomp
-          change (u : E) + (f₀ u : E) ∈ W.1.1; rw [hsub]
+          change (u : E) + (f₀ u : E) ∈ W.val.val; rw [hsub]
           exact Submodule.projectionL_apply_mem hWTop _)
-      (isCompl_graphPoint W₀ hC f₀) W.2
+      (isCompl_graphPoint W₀ hC f₀) W.property
     have hto : toFun f₀ = W := Subtype.ext hgf₀; rw [← hto, hleft f₀]
   have hcont_to : Continuous toFun := by
     refine Continuous.subtype_mk (continuous_induced_rng.mpr ?_) _
-    have hcomp : ((fun W : CodimGrassmannian E k ↦ (W.1.map (e : E →ₗ[ℝ] M)).starProjection) ∘
+    have hcomp : ((fun W : CodimGrassmannian E k ↦ (W.val.map (e : E →ₗ[ℝ] M)).starProjection) ∘
         fun f ↦ graphPoint W₀ hC f) =
-        (fun g : W₀'.1 →L[ℝ] C' ↦ (graphPoint W₀' hC' g).1.starProjection) ∘ conj := by
-      funext f; change (mapEquiv e (graphPoint W₀ hC f)).1.starProjection =
-        (graphPoint W₀' hC' (conj f)).1.starProjection
+        (fun g : W₀'.val →L[ℝ] C' ↦ (graphPoint W₀' hC' g).val.starProjection) ∘ conj := by
+      funext f; change (mapEquiv e (graphPoint W₀ hC f)).val.starProjection =
+        (graphPoint W₀' hC' (conj f)).val.starProjection
       rw [mapEquiv_graphPoint e W₀ hC f]
     rw [hcomp]; exact (continuous_starProjection_graphPoint W₀' hC').comp conj.continuous
   have hcont_inv : Continuous invFun := by
     refine conj.symm.continuous.comp (continuous_iff_continuousAt.mpr fun W ↦ ?_)
     have hproj_dom : Continuous (fun X : CodimGrassmannian E k ↦
-        (X.1.map (e : E →ₗ[ℝ] M)).starProjection) := continuous_induced_dom
-    have hP_cont : Continuous fun W' : {W : CodimGrassmannian E k | IsCompl W.1 C} ↦
-        ((W'.1.1.map (e : E →ₗ[ℝ] M)).starProjection) := hproj_dom.comp continuous_subtype_val
-    have hInvS := (isCompl_iff_isInvertible_comp_starProjection (mapEquiv e W.1) hdimC').mp
-      (Submodule.isCompl_map e.toLinearEquiv W.2)
+        (X.val.map (e : E →ₗ[ℝ] M)).starProjection) := continuous_induced_dom
+    have hP_cont : Continuous fun W' : {W : CodimGrassmannian E k | IsCompl W.val C} ↦
+        ((W'.val.val.map (e : E →ₗ[ℝ] M)).starProjection) := hproj_dom.comp continuous_subtypeVal
+    have hInvS := (isCompl_iff_isInvertible_comp_starProjection (mapEquiv e W.val) hdimC').mp
+      (Submodule.isCompl_map e.toLinearEquiv W.property)
     exact ContinuousAt.comp (g := recoverGraphOp W₀' (C := C'))
       (continuousAt_recoverGraphOp W₀' hInvS) hP_cont.continuousAt
   exact ⟨⟨toFun, invFun, hleft, hright⟩, hcont_to, hcont_inv⟩
 
 @[simp] theorem coe_graphChart_apply (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E}
-    (hC : IsCompl W₀.1 C) (f : W₀.1 →L[ℝ] C) :
-    ((graphChart W₀ hC f : CodimGrassmannian E k).1) = graphSubmodule f := by rfl
+    (hC : IsCompl W₀.val C) (f : W₀.val →L[ℝ] C) :
+    ((graphChart W₀ hC f : CodimGrassmannian E k).val) = graphSubmodule f := by rfl
 
 @[simp] theorem graphChart_zero (W₀ : CodimGrassmannian E k) {C : Submodule ℝ E}
-    (hC : IsCompl W₀.1 C) : (graphChart W₀ hC 0 : CodimGrassmannian E k) = W₀ := by ext x; simp
+    (hC : IsCompl W₀.val C) : (graphChart W₀ hC 0 : CodimGrassmannian E k) = W₀ := by ext x; simp
 
 private theorem continuous_mapEquiv {A : Type u} {B : Type v}
     [NormedAddCommGroup A] [NormedSpace ℝ A] [CompleteSpace A] [IsHilbertable ℝ A]
@@ -1182,14 +1202,14 @@ private theorem continuous_mapEquiv {A : Type u} {B : Type v}
     (φ : A ≃L[ℝ] B) : Continuous (mapEquiv (k := k) φ) := by
   refine continuous_iff_continuousAt.mpr fun W₀ ↦ ?_
   obtain ⟨C, hTop⟩ :=
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.2.1).exists_isTopCompl
-  have hC : IsCompl W₀.1 C := hTop.isCompl
-  have hC' : IsCompl (mapEquiv φ W₀).1 (C.map (φ : A →ₗ[ℝ] B)) :=
+    (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.property.1).exists_isTopCompl
+  have hC : IsCompl W₀.val C := hTop.isCompl
+  have hC' : IsCompl (mapEquiv φ W₀).val (C.map (φ : A →ₗ[ℝ] B)) :=
     Submodule.isCompl_map φ.toLinearEquiv hC
-  let U : Set (CodimGrassmannian A k) := {W | IsCompl W.1 C}
+  let U : Set (CodimGrassmannian A k) := {W | IsCompl W.val C}
   let conj := conjGraphEquiv φ W₀ C
   let localMap : U → CodimGrassmannian B k :=
-    fun W ↦ (graphChart (mapEquiv φ W₀) hC' (conj ((graphChart W₀ hC).symm W))).1
+    fun W ↦ (graphChart (mapEquiv φ W₀) hC' (conj ((graphChart W₀ hC).symm W))).val
   have hagree : U.domRestrict (mapEquiv φ) = localMap := by
     funext W; obtain ⟨f, rfl⟩ := (graphChart W₀ hC).surjective W
     dsimp only [Set.domRestrict_apply, localMap]; rw [(graphChart W₀ hC).symm_apply_apply]; ext y
@@ -1197,7 +1217,7 @@ private theorem continuous_mapEquiv {A : Type u} {B : Type v}
       coe_mapEquiv_apply, coe_mapEquiv_apply, coe_graphChart_apply, coe_graphPoint]
   have hcontOn : ContinuousOn (mapEquiv φ) U := by
     rw [continuousOn_iff_continuous_domRestrict, hagree]
-    exact continuous_subtype_val.comp ((graphChart (mapEquiv φ W₀) hC').continuous.comp
+    exact continuous_subtypeVal.comp ((graphChart (mapEquiv φ W₀) hC').continuous.comp
       (conj.continuous.comp (graphChart W₀ hC).symm.continuous))
   exact hcontOn.continuousAt ((isOpen_setOf_isCompl W₀ hC).mem_nhds hC)
 
@@ -1209,7 +1229,7 @@ def mapHomeomorph {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F] [Compl
 
 @[simp] theorem coe_mapHomeomorph_apply {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [CompleteSpace F] [IsHilbertable ℝ F] (e : E ≃L[ℝ] F) (W : CodimGrassmannian E k) :
-    (mapHomeomorph e W).1 = W.1.map (e : E →ₗ[ℝ] F) := by rfl
+    (mapHomeomorph e W).val = W.val.map (e : E →ₗ[ℝ] F) := by rfl
 
 @[simp] theorem mapHomeomorph_symm {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [CompleteSpace F] [IsHilbertable ℝ F] (e : E ≃L[ℝ] F) :
@@ -1223,61 +1243,63 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Complete
 
 /-- On any real Hilbert space `H`, `W ↦ W.1.starProjection` is a topological embedding. -/
 theorem isEmbedding_starProjection :
-    Topology.IsEmbedding (fun W : CodimGrassmannian H k ↦ W.1.starProjection) := by
-  have hinj : Function.Injective (fun W : CodimGrassmannian H k ↦ W.1.starProjection) :=
+    Topology.IsEmbedding (fun W : CodimGrassmannian H k ↦ W.val.starProjection) := by
+  have hinj : Function.Injective (fun W : CodimGrassmannian H k ↦ W.val.starProjection) :=
     fun W₁ W₂ h ↦ ext <| by
       dsimp only at h
-      rw [← Submodule.range_starProjection W₁.1, ← Submodule.range_starProjection W₂.1, h]
+      rw [← Submodule.range_starProjection W₁.val, ← Submodule.range_starProjection W₂.val, h]
   refine ⟨⟨le_antisymm ?_ ?_⟩, hinj⟩
   · rw [← continuous_iff_le_induced]; refine continuous_iff_continuousAt.mpr fun W₀ ↦ ?_
     obtain ⟨C, hTop⟩ :=
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.2.1).exists_isTopCompl
-    have hC : IsCompl W₀.1 C := hTop.isCompl
-    let U : Set (CodimGrassmannian H k) := {W | IsCompl W.1 C}
+      (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.property.1).exists_isTopCompl
+    have hC : IsCompl W₀.val C := hTop.isCompl
+    let U : Set (CodimGrassmannian H k) := {W | IsCompl W.val C}
     let localProj : U → (H →L[ℝ] H) :=
-      fun W ↦ (graphPoint W₀ hC ((graphChart W₀ hC).symm W)).1.starProjection
-    have hagree : U.domRestrict (fun W : CodimGrassmannian H k ↦ W.1.starProjection) = localProj :=
+      fun W ↦ (graphPoint W₀ hC ((graphChart W₀ hC).symm W)).val.starProjection
+    have hagree : U.domRestrict (fun W : CodimGrassmannian H k ↦ W.val.starProjection) =
+      localProj :=
       funext fun W ↦ by
         dsimp only [Set.domRestrict_apply, localProj]
-        have hW : W.1 = graphPoint W₀ hC ((graphChart W₀ hC).symm W) := ext <| by
+        have hW : W.val = graphPoint W₀ hC ((graphChart W₀ hC).symm W) := ext <| by
           rw [coe_graphPoint, ← coe_graphChart_apply W₀ hC]
-          exact (congrArg (fun Z : CodimGrassmannian H k ↦ Z.1)
+          exact (congrArg (fun Z : CodimGrassmannian H k ↦ Z.val)
             (congrArg Subtype.val ((graphChart W₀ hC).apply_symm_apply W))).symm
-        exact congrArg (fun X : CodimGrassmannian H k ↦ X.1.starProjection) hW
-    have hcontOn : ContinuousOn (fun W : CodimGrassmannian H k ↦ W.1.starProjection) U := by
+        exact congrArg (fun X : CodimGrassmannian H k ↦ X.val.starProjection) hW
+    have hcontOn : ContinuousOn (fun W : CodimGrassmannian H k ↦ W.val.starProjection) U := by
       rw [continuousOn_iff_continuous_domRestrict, hagree]
       exact (continuous_starProjection_graphPoint W₀ hC).comp (graphChart W₀ hC).symm.continuous
     exact hcontOn.continuousAt ((isOpen_setOf_isCompl W₀ hC).mem_nhds hC)
   · intro V hV
     refine @isOpen_iff_forall_mem_open (CodimGrassmannian H k)
-      (TopologicalSpace.induced (fun W : CodimGrassmannian H k ↦ W.1.starProjection) inferInstance)
+      (TopologicalSpace.induced (fun W : CodimGrassmannian H k ↦
+        W.val.starProjection) inferInstance)
       V |>.mpr fun W₀ hW₀ ↦ ?_
     obtain ⟨C, hTop⟩ :=
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.2.1).exists_isTopCompl
-    have hC : IsCompl W₀.1 C := hTop.isCompl
-    have : FiniteDimensional ℝ C := (W₀.1.quotientEquivOfIsCompl C hC).finiteDimensional
+      (Submodule.ClosedComplemented.of_finiteDimensional_quotient W₀.property.1).exists_isTopCompl
+    have hC : IsCompl W₀.val C := hTop.isCompl
+    have : FiniteDimensional ℝ C := (W₀.val.quotientEquivOfIsCompl C hC).finiteDimensional
     have hdimC : Module.finrank ℝ C = k := by
-      rw [← (W₀.1.quotientEquivOfIsCompl C hC).finrank_eq, W₀.finrank_quotient]
+      rw [← (W₀.val.quotientEquivOfIsCompl C hC).finrank_eq, W₀.finrank_quotient]
     have : CompleteSpace C := FiniteDimensional.completeSpace ℝ C
     let S_op : (H →L[ℝ] H) → (C →L[ℝ] C) := fun P ↦
       C.orthogonalProjectionOnto ∘L (ContinuousLinearMap.id ℝ H - P) ∘L C.subtypeL
     have hS_cont : Continuous S_op := by fun_prop
     have hInv₀ := (isCompl_iff_isInvertible_comp_starProjection W₀ hdimC).mp hC
     let Φ : (H →L[ℝ] H) → CodimGrassmannian H k :=
-      fun P ↦ (graphChart W₀ hC (recoverGraphOp W₀ (C := C) P)).1
-    have hΦ₀ : Φ W₀.1.starProjection = W₀ := by
+      fun P ↦ (graphChart W₀ hC (recoverGraphOp W₀ (C := C) P)).val
+    have hΦ₀ : Φ W₀.val.starProjection = W₀ := by
       have hW₀_gp : graphPoint W₀ hC 0 = W₀ := by ext x; simp
-      have hrec0 : recoverGraphOp W₀ (C := C) W₀.1.starProjection = 0 := by
-        simpa [hW₀_gp] using recoverGraphOp_starProjection_eq W₀ hC hdimC (0 : W₀.1 →L[ℝ] C)
+      have hrec0 : recoverGraphOp W₀ (C := C) W₀.val.starProjection = 0 := by
+        simpa [hW₀_gp] using recoverGraphOp_starProjection_eq W₀ hC hdimC (0 : W₀.val →L[ℝ] C)
       dsimp only [Φ]; rw [hrec0]; exact graphChart_zero W₀ hC
-    have hgc : Continuous (fun f : W₀.1 →L[ℝ] C ↦ (graphChart W₀ hC f).1) :=
-      continuous_subtype_val.comp (graphChart W₀ hC).continuous
-    have hΦ_at : ContinuousAt Φ W₀.1.starProjection :=
-      ContinuousAt.comp (g := fun f : W₀.1 →L[ℝ] C ↦ (graphChart W₀ hC f).1)
+    have hgc : Continuous (fun f : W₀.val →L[ℝ] C ↦ (graphChart W₀ hC f).val) :=
+      continuous_subtypeVal.comp (graphChart W₀ hC).continuous
+    have hΦ_at : ContinuousAt Φ W₀.val.starProjection :=
+      ContinuousAt.comp (g := fun f : W₀.val →L[ℝ] C ↦ (graphChart W₀ hC f).val)
         hgc.continuousAt (continuousAt_recoverGraphOp W₀ hInv₀)
     obtain ⟨Ω₁, hΩ₁_sub, hΩ₁_open, hP₀_Ω₁⟩ :=
       mem_nhds_iff.mp (hΦ_at.preimage_mem_nhds (hV.mem_nhds (hΦ₀.symm ▸ hW₀)))
-    refine ⟨(fun W : CodimGrassmannian H k ↦ W.1.starProjection) ⁻¹'
+    refine ⟨(fun W : CodimGrassmannian H k ↦ W.val.starProjection) ⁻¹'
       (Ω₁ ∩ S_op ⁻¹' {L : C →L[ℝ] C | L.IsInvertible}), ?_,
       isOpen_induced (hΩ₁_open.inter (isOpen_setOfPred_isInvertible.preimage hS_cont)),
       ⟨hP₀_Ω₁, hInv₀⟩⟩
@@ -1286,10 +1308,10 @@ theorem isEmbedding_starProjection :
       ⟨W, (isCompl_iff_isInvertible_comp_starProjection W hdimC).mpr hW₂⟩
     have hW_gp : W = graphPoint W₀ hC f := by
       ext x; simpa [coe_graphChart_apply] using SetLike.ext_iff.mp
-        (congrArg (fun Z : CodimGrassmannian H k ↦ Z.1) (congrArg Subtype.val hf)).symm x
-    have hrecf : recoverGraphOp W₀ (C := C) W.1.starProjection = f := by
+        (congrArg (fun Z : CodimGrassmannian H k ↦ Z.val) (congrArg Subtype.val hf)).symm x
+    have hrecf : recoverGraphOp W₀ (C := C) W.val.starProjection = f := by
       rw [hW_gp]; exact recoverGraphOp_starProjection_eq W₀ hC hdimC f
-    have hΦW : Φ W.1.starProjection = W := by
+    have hΦW : Φ W.val.starProjection = W := by
       dsimp only [Φ]; rw [hrecf]; exact congrArg Subtype.val hf
     exact hΦW ▸ hΩ₁_sub hW₁
 
@@ -1298,34 +1320,37 @@ variable (H k) in
 DimGrassmannian H k` for any real Hilbert space `H`. -/
 def orthogonalHomeomorph : CodimGrassmannian H k ≃ₜ DimGrassmannian H k := by
   let toFun : CodimGrassmannian H k → DimGrassmannian H k := fun W ↦
-    ⟨Submodule.orthogonal W.1, W.1.quotientEquivOrthogonal.toLinearEquiv.rank_eq.symm.trans W.2.2⟩
+    ⟨Submodule.orthogonal W.val,
+      W.val.quotientEquivOrthogonal.toLinearEquiv.rank_eq.symm.trans W.property.2⟩
   let invFun : DimGrassmannian H k → CodimGrassmannian H k := fun U ↦
-    ⟨Submodule.orthogonal U.1, U.1.isClosed_orthogonal, by
-      have : CompleteSpace (Submodule.orthogonal U.1) := U.1.isClosed_orthogonal.completeSpace_coe
-      exact ((Submodule.orthogonal U.1).quotientEquivOrthogonal.toLinearEquiv.trans
-        (LinearEquiv.ofEq _ _ (Submodule.orthogonal_orthogonal (K := U.1)))).rank_eq.trans U.2⟩
+    ⟨Submodule.orthogonal U.val, U.val.isClosed_orthogonal, by
+      have : CompleteSpace (Submodule.orthogonal U.val) :=
+        U.val.isClosed_orthogonal.completeSpace_coe
+      exact ((Submodule.orthogonal U.val).quotientEquivOrthogonal.toLinearEquiv.trans
+        (LinearEquiv.ofEq _ _ (Submodule.orthogonal_orthogonal (K :=
+          U.val)))).rank_eq.trans U.property⟩
   have hcont_to : Continuous toFun := by
     rw [DimGrassmannian.isEmbedding_starProjection.continuous_iff]
-    have heq : ((fun U : DimGrassmannian H k ↦ U.1.starProjection) ∘ toFun) =
-        fun W : CodimGrassmannian H k ↦ ContinuousLinearMap.id ℝ H - W.1.starProjection :=
-      funext fun W ↦ Submodule.starProjection_orthogonal' W.1
+    have heq : ((fun U : DimGrassmannian H k ↦ U.val.starProjection) ∘ toFun) =
+        fun W : CodimGrassmannian H k ↦ ContinuousLinearMap.id ℝ H - W.val.starProjection :=
+      funext fun W ↦ Submodule.starProjection_orthogonal' W.val
     rw [heq]; exact continuous_const.sub isEmbedding_starProjection.continuous
   have hcont_inv : Continuous invFun := by
     rw [isEmbedding_starProjection.continuous_iff]
-    have heq : ((fun W : CodimGrassmannian H k ↦ W.1.starProjection) ∘ invFun) =
-        fun U : DimGrassmannian H k ↦ ContinuousLinearMap.id ℝ H - U.1.starProjection :=
-      funext fun U ↦ Submodule.starProjection_orthogonal' U.1
+    have heq : ((fun W : CodimGrassmannian H k ↦ W.val.starProjection) ∘ invFun) =
+        fun U : DimGrassmannian H k ↦ ContinuousLinearMap.id ℝ H - U.val.starProjection :=
+      funext fun U ↦ Submodule.starProjection_orthogonal' U.val
     rw [heq]; exact continuous_const.sub DimGrassmannian.isEmbedding_starProjection.continuous
   exact ⟨⟨toFun, invFun,
-    fun W ↦ ext (Submodule.orthogonal_orthogonal (K := W.1)),
-    fun U ↦ DimGrassmannian.ext (Submodule.orthogonal_orthogonal (K := U.1))⟩,
+    fun W ↦ ext (Submodule.orthogonal_orthogonal (K := W.val)),
+    fun U ↦ DimGrassmannian.ext (Submodule.orthogonal_orthogonal (K := U.val))⟩,
     hcont_to, hcont_inv⟩
 
 @[simp] theorem coe_orthogonalHomeomorph_apply (W : CodimGrassmannian H k) :
-    (orthogonalHomeomorph H k W).1 = W.1ᗮ := by rfl
+    (orthogonalHomeomorph H k W).val = W.valᗮ := by rfl
 
 @[simp] theorem coe_orthogonalHomeomorph_symm_apply (U : DimGrassmannian H k) :
-    ((orthogonalHomeomorph H k).symm U).1 = U.1ᗮ := by rfl
+    ((orthogonalHomeomorph H k).symm U).val = U.valᗮ := by rfl
 
 end HilbertDuality
 end CodimGrassmannian

@@ -62,6 +62,12 @@ linear programming (ILP) characterization, and concrete sharpness witnesses:
   `Digraph.kDominationNumber_le_sum_of_isKDominatingILP`, `Digraph.exists_isKDominatingILP_sum_eq`
 - `Digraph.kDominationNumber_cycleFinThree_one`, `Digraph.kDominationNumber_cycleFinThree_two`,
   `Digraph.exists_redundantSet_pair_not_kDominating_cycleFinThree`
+
+## References
+
+* Lukas Dijkstra, Andrei Gagarin, Padraig Corcoran, Rhyd Lewis, *Greedy and randomized
+  heuristics for optimization of k-domination models in digraphs and road networks*,
+  arXiv:2409.04226 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -31,6 +31,11 @@ $\lvert N \cap e_i \rvert - \lvert P \cap e_i \rvert \le b_i$ for all $i$.
   `Combinatorics.balancerWins_of_sum_exp_le_half`,
   `Combinatorics.balancerWins_of_sqrt_two_mul_log_le`,
   `Combinatorics.balancerWins_hypergraph_of_sum_exp_le_half`, and `Fin 3`/`Fin 4` witnesses.
+
+## References
+
+* Zhong Huang, Yusuke Kobayashi, Yaping Mao, Bo Ning, Xiumin Wang, *On the two problems in
+  Ramsey achievement games*, arXiv:2408.01479 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,7 +497,7 @@ private lemma akssWeight_empty_le {B : Finset X} {e : ι → Finset X} {b : ι �
   have hkNe : ((e i ∩ B).card : ℝ) ≠ 0 := (Nat.cast_pos.mpr hNe.card_pos).ne'
   have hCoshPow : (Real.cosh (akssLambda B e b i)) ^ (e i ∩ B).card ≤
       Real.exp (((e i ∩ B).card : ℝ) * (akssLambda B e b i ^ 2 / 2)) :=
-    Real.exp_nat_mul _ _ ▸ pow_le_pow_left₀ (Real.cosh_pos _).le (Real.cosh_le_exp_half_sq _) _
+    Real.exp_natCast_mul _ _ ▸ pow_le_pow_left₀ (Real.cosh_pos _).le (Real.cosh_le_exp_half_sq _) _
   calc akssWeight B e b ∅ ∅ i
       = Real.exp (akssLambda B e b i * (0 - b i)) * _ := by simp [akssWeight]
     _ ≤ _ := mul_le_mul_of_nonneg_left hCoshPow (Real.exp_pos _).le
@@ -668,24 +673,24 @@ theorem balancerWins_hypergraph_of_sum_exp_le_half
     (hb : ∀ e ∈ H.edgeSet, 0 ≤ b e)
     (hSum : (∑ᶠ e ∈ H.edgeSet, Real.exp (-(b e) ^ 2 / (2 * (e.ncard : ℝ)))) ≤ 1 / 2) :
     BalancerWins hV.toFinset
-      (fun f : H.edgeSet ↦ (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.2)).toFinset)
-      (fun f : H.edgeSet ↦ b f.1) := by
+      (fun f : H.edgeSet ↦ (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.property)).toFinset)
+      (fun f : H.edgeSet ↦ b f.val) := by
   classical
   have hE : H.edgeSet.Finite := hV.powerset.subset H.edgeSet_subset_powerset_vertexSet
   let _ : Fintype H.edgeSet := hE.fintype
   have hEven' : Even hV.toFinset.card := by rwa [← Set.ncard_eq_toFinset_card H.vertexSet hV]
   let ef : H.edgeSet → Finset X :=
-    fun f ↦ (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.2)).toFinset
+    fun f ↦ (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.property)).toFinset
   have hInter : ∀ f, ef f ∩ hV.toFinset = ef f := fun f ↦ Finset.inter_eq_left.mpr fun x hx ↦
     (Set.Finite.mem_toFinset _).mpr
-      (H.subset_vertexSet_of_mem_edgeSet f.2 ((Set.Finite.mem_toFinset _).mp hx))
-  refine balancerWins_of_sum_exp_le_half hV.toFinset hEven' ef (fun f ↦ b f.1)
-    (fun f ↦ by rw [hInter f]; obtain ⟨x, hx⟩ := hNonempty f.1 f.2
-                exact ⟨x, (Set.Finite.mem_toFinset _).mpr hx⟩) (fun f ↦ hb f.1 f.2) ?_
-  have hCard : ∀ f, (ef f ∩ hV.toFinset).card = f.1.ncard := fun f ↦ by
-    rw [hInter f, ← Set.ncard_eq_toFinset_card f.1
-      (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.2))]
-  have hSumEq : (∑ f : H.edgeSet, Real.exp (-(b f.1) ^ 2 / (2 * (f.1.ncard : ℝ)))) =
+      (H.subset_vertexSet_of_mem_edgeSet f.property ((Set.Finite.mem_toFinset _).mp hx))
+  refine balancerWins_of_sum_exp_le_half hV.toFinset hEven' ef (fun f ↦ b f.val)
+    (fun f ↦ by rw [hInter f]; obtain ⟨x, hx⟩ := hNonempty f.val f.property
+                exact ⟨x, (Set.Finite.mem_toFinset _).mpr hx⟩) (fun f ↦ hb f.val f.property) ?_
+  have hCard : ∀ f, (ef f ∩ hV.toFinset).card = f.val.ncard := fun f ↦ by
+    rw [hInter f, ← Set.ncard_eq_toFinset_card f.val
+      (hV.subset (H.subset_vertexSet_of_mem_edgeSet f.property))]
+  have hSumEq : (∑ f : H.edgeSet, Real.exp (-(b f.val) ^ 2 / (2 * (f.val.ncard : ℝ)))) =
       ∑ᶠ e ∈ H.edgeSet, Real.exp (-(b e) ^ 2 / (2 * (e.ncard : ℝ))) := by
     rw [finsum_mem_eq_finite_toFinset_sum _ hE, ← Finset.sum_coe_sort hE.toFinset]
     exact Fintype.sum_equiv

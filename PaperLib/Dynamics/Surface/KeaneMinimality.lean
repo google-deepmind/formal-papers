@@ -45,6 +45,11 @@ and Keane's minimality theorem for interval exchange transformations on $I = [0,
   `Dynamics.exists_periodicPt_irrationalRotationIET_half`,
   `Dynamics.exists_nontrivial_satisfiesKeaneIDOC_and_not`: irrational 2-IET minimality witness and
   rational period-2 counterexample.
+
+## References
+
+* Daniel Chen, Sebastian Ohlig, *Associated Permutations of Complete Non-Ambiguous Trees*,
+  arXiv:2210.11117 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

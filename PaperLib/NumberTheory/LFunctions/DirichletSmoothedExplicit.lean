@@ -11,13 +11,31 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.NumberTheory.DirichletCharacter.Even
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 
 /-!
 # Riesz-Weighted Explicit Formula and Conditional Quasi-RH Bounds for Dirichlet Characters
@@ -233,8 +251,6 @@ private lemma rect_contour_eq_sum_residues {F : ℂ → ℂ} {S : Finset ℂ}
     (a b T₁ T₂ d : ℝ) (hab : a ≤ b) (hT : T₁ ≤ T₂) (hd : 0 < d)
     (hdiff : DifferentiableOn ℂ F
       ((Set.Ioo (a - d) (b + 1) ×ℂ Set.Ioo (T₁ - 1) (T₂ + 1)) \ (S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Set.Ioo (a - d) (b + 1) ×ℂ Set.Ioo (T₁ - 1) (T₂ + 1) →
-      MeromorphicAt F s)
     (hfront : ∀ s ∈ S,
       ¬(((a ≤ s.re ∧ s.re ≤ b) ∧ (s.im = T₁ ∨ s.im = T₂)) ∨
         ((s.re = a ∨ s.re = b) ∧ (T₁ ≤ s.im ∧ s.im ≤ T₂)))) :
@@ -262,8 +278,8 @@ private lemma rect_contour_eq_sum_residues {F : ℂ → ℂ} {S : Finset ℂ}
     exact hfront s (Finset.mem_coe.mp hmem)
       (by simpa [Complex.mem_reProdIm, Set.mem_Icc] using hs)
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-    (isOpen_Ioo.reProdIm isOpen_Ioo) hdiff hmero
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (isOpen_Ioo.reProdIm isOpen_Ioo) hdiff
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfr_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect)
@@ -337,7 +353,7 @@ private lemma integral_rieszPerron_eq_zero_of_le_one {y c : ℝ} (hy : 0 < y) (h
         (fun h ↦ by have := hs.1.1.1; rw [h, zero_re] at this; linarith)
         (fun h ↦ by have := congrArg Complex.re h; simp at this; linarith [hs.1.1.1]))
       ).differentiableWithinAt)
-    (fun _ h _ ↦ absurd h (Finset.notMem_empty _)) (fun _ h ↦ absurd h (Finset.notMem_empty _))
+    (fun _ h ↦ absurd h (Finset.notMem_empty _))
   rw [Finset.sum_empty, mul_zero] at hrect
   have hnorm_K : ∀ s : ℂ, 0 ≤ s.re → R ≤ ‖s‖ → R ≤ ‖s + 1‖ → ‖K s‖ ≤ 1 / R ^ 2 :=
     fun s hsre hns hns1 ↦ by
@@ -420,7 +436,6 @@ private lemma integral_rieszPerron_eq_of_one_lt {y c : ℝ} (hy1 : 1 < y) (hc : 
         (fun h ↦ hs.2 (by
           have hsm : s = -1 := by dsimp at h; linear_combination h
           simp [S, hsm])))).differentiableWithinAt)
-    (fun s _ _ ↦ hK_mero s)
     (fun s hs ↦ by
       simp only [S, Finset.mem_insert, Finset.mem_singleton] at hs
       rcases hs with rfl | rfl
@@ -684,7 +699,10 @@ private lemma exists_norm_residue_smoothedIntegrand_zero_le :
         h1_an.meromorphicAt.div ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
       have hm2 : MeromorphicAt (fun z : ℂ ↦ h₂ z / (z - 0) ^ (0 + 1)) 0 :=
         h2_an.meromorphicAt.div ((analyticAt_id.sub analyticAt_const).pow 1).meromorphicAt
-      rw [TauCeti.Contour.residue_congr_nhdsNE hsplit, TauCeti.Contour.residue_add hm1 hm2,
+      rw [TauCeti.Contour.residue_congr_nhdsNE hsplit,
+        TauCeti.Contour.residue_add
+          (hm1.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)
+          (hm2.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt),
         TauCeti.Contour.residue_div_sub_pow_of_analyticAt h1_an 1,
         TauCeti.Contour.residue_div_sub_pow_of_analyticAt h2_an 0]
       have hd1 : deriv h₁ 0 = -((Real.log x : ℂ) - 1) := by
@@ -1007,7 +1025,6 @@ theorem exists_weightedPsi_smoothed_explicit_formula :
           (Or.inl (ofReal_ne_zero.mpr hx_pos.ne'))) s).div
           (differentiableAt_id.mul (differentiableAt_id.add_const 1))
           (mul_ne_zero hs0 hs1))).differentiableWithinAt)
-    (fun s _ _ ↦ meromorphicAt_smoothedIntegrand hne hx_pos s)
     (fun s hs ↦ by
       rw [Finset.mem_insert, mem_dirichletZeroFinset hne] at hs
       rcases hs with rfl | ⟨hL, hgt0, hlt1, _, _⟩

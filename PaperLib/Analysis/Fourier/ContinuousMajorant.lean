@@ -57,6 +57,11 @@ sharpness witnesses:
   `AddCircle.not_summable_sq_inv_sqrt`,
   `AddCircle.not_exists_continuousMap_fourierCoeff_ge_inv_sqrt`,
   `Polynomial.exists_analyticMajorant_dyadic_unit`: sharpness and concrete witnesses.
+
+## References
+
+* Liviu-Gabriel Marcoci, *Structural Properties of the Köthe Dual of the Matricial Bloch Space*,
+  arXiv:2607.17846 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -498,8 +503,8 @@ private lemma dlkk_step (c : ℤ → ℂ) (hc : Summable fun k : ℤ ↦ ‖c k�
           (.of_compactSpace _)
       rw [show (fun x : AddCircle T ↦ ∑ j ∈ B', (ε j : ℂ) * d j * fourier j x) =
           ∑ j ∈ B', fun x : AddCircle T ↦ (ε j : ℂ) * d j * fourier j x by ext x; simp,
-        congr_fun (fourierCoeff.sum B' _ hf_int) k, Finset.sum_apply]
-      simp_rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+        congr_fun (fourierCoeff_sum B' _ hf_int) k, Finset.sum_apply]
+      simp_rw [fourierCoeff_const_mul, fourierCoeff_fourier, Pi.single_apply]
       by_cases hk : k ∈ B'
       · rw [Finset.sum_eq_single k (fun j _ hjk ↦ by simp [hjk.symm]) (fun h ↦ absurd hk h)]
         simp [hk]
@@ -560,8 +565,8 @@ private lemma dlkk_step (c : ℤ → ℂ) (hc : Summable fun k : ℤ ↦ ‖c k�
         δ.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
       have hF_eq : (⇑F : AddCircle T → ℂ) = ⇑g + ⇑δ := by ext x; simp [δ]
       rw [show (⇑(S + F) : AddCircle T → ℂ) = ⇑S + ⇑F from rfl,
-        congr_fun (fourierCoeff.add hadd1 hadd2) k, hF_eq,
-        Pi.add_apply, congr_fun (fourierCoeff.add hadd3 hadd4) k, Pi.add_apply, add_assoc]
+        congr_fun (fourierCoeff_add hadd1 hadd2) k, hF_eq,
+        Pi.add_apply, congr_fun (fourierCoeff_add hadd3 hadd4) k, Pi.add_apply, add_assoc]
     have hpt (k : ℤ) : (if dlkkBad c (S + F) (n + 1) k then ‖c k‖ ^ 2 else 0) ≤
         (if dlkkBad c S n k ∧ k ∉ B' then ‖c k‖ ^ 2 else 0) +
           (4 : ℝ) ^ (n + 1) * ‖fourierCoeff (⇑δ) k‖ ^ 2 := by
@@ -692,14 +697,14 @@ theorem exists_continuousMap_fourierCoeff_ge (c : ℤ → ℂ)
     let state : (n : ℕ) →
         { S : C(AddCircle T, ℂ) // dlkkTailEnergy c S n ≤ ((3 / 10 : ℝ) ^ n * R) ^ 2 } :=
       Nat.rec ⟨0, h0_le⟩ fun n prev ↦
-        ⟨prev.1 + Classical.choose (dlkk_step c hc hR_pos n prev.1 prev.2),
-          (Classical.choose_spec (dlkk_step c hc hR_pos n prev.1 prev.2)).2⟩
-    let S : ℕ → C(AddCircle T, ℂ) := fun n ↦ (state n).1
+        ⟨prev.val + Classical.choose (dlkk_step c hc hR_pos n prev.val prev.property),
+          (Classical.choose_spec (dlkk_step c hc hR_pos n prev.val prev.property)).2⟩
+    let S : ℕ → C(AddCircle T, ℂ) := fun n ↦ (state n).val
     let F_n : ℕ → C(AddCircle T, ℂ) := fun n ↦ S (n + 1) - S n
     have hF_norm (n : ℕ) : ‖F_n n‖ ≤ 500 * (3 / 5 : ℝ) ^ n * R := by
       dsimp only [F_n, S, state]
       rw [add_sub_cancel_left]
-      exact (Classical.choose_spec (dlkk_step c hc hR_pos n (state n).1 (state n).2)).1
+      exact (Classical.choose_spec (dlkk_step c hc hR_pos n (state n).val (state n).property)).1
     have hS_sum (n : ℕ) : S n = ∑ j ∈ Finset.range n, F_n j := by
       induction n with
       | zero => rfl
@@ -737,7 +742,7 @@ theorem exists_continuousMap_fourierCoeff_ge (c : ℤ → ℂ)
           have hlt2 : ((3 / 10 : ℝ) ^ n * R) ^ 2 < ‖c k‖ ^ 2 := by
             exact sq_lt_sq' (by linarith [hN n hn, show 0 ≤ (3 / 10 : ℝ) ^ n * R by positivity])
               (hN n hn)
-          linarith [(state n).2]
+          linarith [(state n).property]
         have hge := not_lt.mp hnotbad
         refine le_trans ?_ hge
         exact le_mul_of_one_le_left (norm_nonneg _)
@@ -822,14 +827,12 @@ private lemma coeff_sum_monomial_of_mem {s : Finset ℕ} (a : ℕ → ℂ) {m : 
     (∑ k ∈ s, Polynomial.monomial k (a k)).coeff m = a m := by
   rw [← Polynomial.lcoeff_apply, map_sum]
   simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_eq_single m
-    (fun k _ hkm ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hkm) (fun h ↦ absurd hm h)]
-  simp
+  rw [Finset.sum_ite_eq, ite_eq_left hm]
 
 private lemma valleePoussinKernel_eq_sum {T : ℝ} (N : ℕ) (x : AddCircle T) :
     AddCircle.valleePoussinKernel N x =
       ∑ j ∈ Finset.Ioo (-(2 * (N : ℤ))) (2 * (N : ℤ)),
-        (AddCircle.valleePoussinWeight N j : ℂ) * fourier j x := by
+        (AddCircle.valleePoussinWeight N j : ℂ) * AddCircle.fourier j x := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
@@ -840,9 +843,9 @@ private lemma valleePoussinKernel_eq_sum {T : ℝ} (N : ℕ) (x : AddCircle T) :
     rw [Finset.mem_Ioo] at hj ⊢; omega
   have hfejerN :
       ∑ j ∈ Finset.Ioo (-(N : ℤ)) N,
-          ((1 - |(j : ℝ)| / N : ℝ) : ℂ) * fourier j x =
+          ((1 - |(j : ℝ)| / N : ℝ) : ℂ) * AddCircle.fourier j x =
         ∑ j ∈ Finset.Ioo (-(2 * (N : ℤ))) (2 * (N : ℤ)),
-          ((max 0 (1 - |(j : ℝ)| / N) : ℝ) : ℂ) * fourier j x := by
+          ((max 0 (1 - |(j : ℝ)| / N) : ℝ) : ℂ) * AddCircle.fourier j x := by
     rw [← Finset.sum_subset hsub]
     · refine Finset.sum_congr rfl fun j hj ↦ ?_
       rw [Finset.mem_Ioo] at hj
@@ -866,9 +869,9 @@ private lemma valleePoussinKernel_eq_sum {T : ℝ} (N : ℕ) (x : AddCircle T) :
   ring
 
 private lemma modulated_valleePoussin_eq_sum {T : ℝ} (N : ℕ) (x : AddCircle T) :
-    fourier (3 * (N : ℤ)) x * AddCircle.valleePoussinKernel N x =
+    AddCircle.fourier (3 * (N : ℤ)) x * AddCircle.valleePoussinKernel N x =
       ∑ k ∈ Finset.Ioo N (5 * N),
-        (AddCircle.valleePoussinWeight N ((k : ℤ) - 3 * N) : ℂ) * fourier (k : ℤ) x := by
+        (AddCircle.valleePoussinWeight N ((k : ℤ) - 3 * N) : ℂ) * AddCircle.fourier (k : ℤ) x := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   rw [valleePoussinKernel_eq_sum, Finset.mul_sum]
@@ -887,7 +890,7 @@ private lemma modulated_valleePoussin_eq_sum {T : ℝ} (N : ℕ) (x : AddCircle 
   · intro j hj
     rw [Finset.mem_Ioo] at hj
     have hnat : (((j + 3 * (N : ℤ)).toNat : ℕ) : ℤ) = j + 3 * (N : ℤ) := by omega
-    rw [hnat, show j + 3 * (N : ℤ) - 3 * (N : ℤ) = j by ring, fourier_add]
+    rw [hnat, show j + 3 * (N : ℤ) - 3 * (N : ℤ) = j by ring, AddCircle.fourier_add]
     ring
 
 /-- **Modulated de la Vallée Poussin analytic polynomial majorant**: for every $N \ge 1$ and
@@ -920,7 +923,7 @@ theorem exists_analyticMajorant_Ico {N : ℕ} (hN : 1 ≤ N) (c : ℕ → ℂ) :
     (T := 2 * Real.pi) cInt hc_sum
   rw [htsum_eq] at hF_norm
   let a : ℕ → ℂ := fun k ↦
-    (AddCircle.valleePoussinWeight N ((k : ℤ) - 3 * N) : ℂ) * fourierCoeff (⇑F) (k : ℤ)
+    (AddCircle.valleePoussinWeight N ((k : ℤ) - 3 * N) : ℂ) * AddCircle.fourierCoeff (⇑F) (k : ℤ)
   let g : ℂ[X] := ∑ k ∈ Finset.Ioo N (5 * N), Polynomial.monomial k (a k)
   have hg_supp : g.support ⊆ Finset.Ioo N (5 * N) :=
     support_sum_monomial_subset (Finset.Ioo N (5 * N)) a
@@ -944,38 +947,39 @@ theorem exists_analyticMajorant_Ico {N : ℕ} (hN : 1 ≤ N) (c : ℕ → ℂ) :
     have hk2 : (k : ℤ) < 4 * (N : ℤ) := by omega
     simpa [cInt, hk1, hk2] using hfk
   let W : AddCircle (2 * Real.pi) → ℂ := fun x ↦
-    fourier (3 * (N : ℤ)) x * AddCircle.valleePoussinKernel N x
+    AddCircle.fourier (3 * (N : ℤ)) x * AddCircle.valleePoussinKernel N x
   have hW_int : Integrable W AddCircle.haarAddCircle :=
-    ((fourier (3 * (N : ℤ))).continuous.mul
+    ((AddCircle.fourier (3 * (N : ℤ))).continuous.mul
       (AddCircle.continuous_valleePoussinKernel N)).integrable_of_hasCompactSupport
         (.of_compactSpace _)
   have hW_l1 : ∫ y : AddCircle (2 * Real.pi), ‖W y‖ ∂AddCircle.haarAddCircle ≤ 3 := by
     have hnorm : ∀ y : AddCircle (2 * Real.pi), ‖W y‖ = ‖AddCircle.valleePoussinKernel N y‖ :=
-      fun y ↦ by dsimp only [W]; rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+      fun y ↦ by dsimp only [W]; rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     simp_rw [hnorm]
     exact AddCircle.integral_norm_valleePoussinKernel_le N
   have hg_toAddCircle (x : AddCircle (2 * Real.pi)) :
       g.toAddCircle x = AddCircle.circleConv W (⇑F) x := by
-    have hto : g.toAddCircle = ∑ k ∈ Finset.Ioo N (5 * N), a k • fourier (k : ℤ) := by
+    have hto : g.toAddCircle = ∑ k ∈ Finset.Ioo N (5 * N), a k • AddCircle.fourier (k : ℤ) := by
       dsimp only [g]
       rw [map_sum]
       exact Finset.sum_congr rfl fun k _ ↦ Polynomial.toAddCircle_monomial_eq_smul_fourier
-    rw [hto, ContinuousMap.coe_sum, Finset.sum_apply, AddCircle.circleConv_apply]
+    rw [hto, FunLike.coe_sum, Finset.sum_apply, AddCircle.circleConv_apply]
     dsimp only [W]
     simp_rw [modulated_valleePoussin_eq_sum N, Finset.sum_smul]
     have hint_k (k : ℕ) : Integrable (fun y : AddCircle (2 * Real.pi) ↦
         ((AddCircle.valleePoussinWeight N ((k : ℤ) - 3 * N) : ℂ) *
-          fourier (k : ℤ) y) • F (x - y)) AddCircle.haarAddCircle :=
+          AddCircle.fourier (k : ℤ) y) • F (x - y)) AddCircle.haarAddCircle :=
       AddCircle.integrable_circleConv_slice_of_continuous_left
-        (continuous_const.mul (fourier (k : ℤ)).continuous)
+        (continuous_const.mul (AddCircle.fourier (k : ℤ)).continuous)
         (F.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)) x
     rw [integral_finsetSum (Finset.Ioo N (5 * N)) fun k _ ↦ hint_k k]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, a, mul_assoc,
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, a, mul_assoc,
       integral_const_mul]
     have hconv :
-        ∫ y : AddCircle (2 * Real.pi), fourier (k : ℤ) y * F (x - y) ∂AddCircle.haarAddCircle =
-          fourier (k : ℤ) x * fourierCoeff (⇑F) (k : ℤ) := by
+        ∫ y : AddCircle (2 * Real.pi), AddCircle.fourier (k : ℤ) y * F (x -
+            y) ∂AddCircle.haarAddCircle =
+          AddCircle.fourier (k : ℤ) x * AddCircle.fourierCoeff (⇑F) (k : ℤ) := by
       simpa [AddCircle.circleConv_apply, smul_eq_mul] using
         AddCircle.circleConv_fourier_left (n := (k : ℤ)) (⇑F) x
     rw [hconv]

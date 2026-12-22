@@ -37,6 +37,11 @@ together with their generating-function duality:
   `Dynamics.IsExactMonotoneTwistMap.deriv_deriv_twistGeneratingFunction`,
   `Dynamics.IsExactMonotoneTwistMap.deriv_deriv_symm_twistGeneratingFunction`: generating-function
   regularity and first/second partial derivative laws.
+
+## References
+
+* David Blessing, J. D. Mireles James, *Weighted Birkhoff Averages and the Parameterization
+  Method*, arXiv:2306.16597 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

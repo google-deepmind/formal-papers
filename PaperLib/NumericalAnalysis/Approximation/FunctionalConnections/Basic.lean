@@ -40,6 +40,11 @@ Crucially, multiplicative inversion in `F` is used solely to invert the scalar s
   `FunctionalConnections.apply_univariate`, `FunctionalConnections.univariate_eq_self`,
   `FunctionalConnections.univariate_idempotent`, `FunctionalConnections.range_univariate_eq`,
   `FunctionalConnections.map_univariate`.
+
+## References
+
+* Carl Leake, *The Theory of Functional Connections on Vector Spaces*, arXiv:2302.10223 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

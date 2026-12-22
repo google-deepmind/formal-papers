@@ -4,6 +4,7 @@ public import PaperLib.Analysis.LocallyCompactQuantumGroups.CompactHaar.Examples
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.CompactHaar.Representation
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.FiniteQuantumGroup.GroupFunction
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.HopfAlgebra.Star
@@ -21,11 +22,11 @@ $C^*$-Hopf algebra $A$, and the Pontryagin--Fourier duality isomorphism $\wideha
    reduced $C^*$-norm on `MonoidAlgebra ℂ G` along the faithful Haar GNS left regular
    representation `MonoidAlgebra.groupLeftRegularRep`, upgrades finite-group algebras to
    `CStarHopfAlgebra (MonoidAlgebra ℂ G)`, evaluates the Van Daele Haar state and Haar projection,
-   constructs normalized subgroup projections `MonoidAlgebra.subgroupProj` (central iff normal),
-   bridges weak-$*$ states `MonoidAlgebra.posDefFunctional` to `Group.IsPositiveType`, and proves
-   Kawada--Itô's dual subgroup theorem that every group-like projection in $\mathbb{C}[G]$ equals
-   `subgroupProj H` for a unique subgroup $H \le G$
-   (`MonoidAlgebra.isGroupLikeProj_monoidAlgebra_iff`).
+   establishes $*$-projection, group-like projection, and centrality-iff-normality properties of
+   `TauCeti.groupAlgebraSubgroupAverage`, bridges weak-$*$ states `MonoidAlgebra.posDefFunctional`
+   to `Group.IsPositiveType`, and proves Kawada--Itô's dual subgroup theorem that every group-like
+   projection in $\mathbb{C}[G]$ equals `TauCeti.groupAlgebraSubgroupAverage ℂ H` for a unique
+   subgroup $H \le G$ (`MonoidAlgebra.isGroupLikeProj_monoidAlgebra_iff`).
 2. **Finite-dual $C^*$-Hopf algebra (`CStarHopfAlgebra.Dual A`) and Pontryagin duality**: wraps
    `TauCeti.ConvolutionDual ℂ A` as a one-field structure avoiding Mathlib's antipode-free
    `LinearMap.intrinsicStar`, equips $\widehat{A}$ with the Hopf-dual involution
@@ -33,7 +34,7 @@ $C^*$-Hopf algebra $A$, and the Pontryagin--Fourier duality isomorphism $\wideha
    state $\widehat{\pi}(\varphi) = \varphi(\eta_A)$ (`dualHaarFunctional`), and GNS-induced
    `CStarHopfAlgebra (CStarHopfAlgebra.Dual A)`, evaluates $\pi_{\widehat{A}}$ and
    $\eta_{\widehat{A}}$, and establishes the canonical $*$-algebra and coalgebra isomorphism
-   `CStarHopfAlgebra.dualGroupFunctionAlgebraStarAlgEquiv : Dual (GroupFunctionAlgebra G) ≃⋆ₐ[ℂ]
+   `CStarHopfAlgebra.dualGroupFunctionAlgebraStarAlgEquiv: Dual (GroupFunctionAlgebra G) ≃⋆ₐ[ℂ]
    MonoidAlgebra ℂ G`.
 
 ## Main declarations
@@ -41,9 +42,13 @@ $C^*$-Hopf algebra $A$, and the Pontryagin--Fourier duality isomorphism $\wideha
 * `MonoidAlgebra.groupLeftRegularRep`, `MonoidAlgebra.instCStarHopfAlgebraMonoidAlgebra`,
   `MonoidAlgebra.groupLeftRegularRep_le_iff`, `CStarHopfAlgebra.haarState_monoidAlgebra_apply`,
   `CStarHopfAlgebra.haarProjection_monoidAlgebra`.
-* `MonoidAlgebra.subgroupProj`, `MonoidAlgebra.isGroupLikeProj_subgroupProj`,
-  `MonoidAlgebra.subgroupProj_bot`, `MonoidAlgebra.subgroupProj_top`,
-  `MonoidAlgebra.subgroupProj_eq_one_iff`, `MonoidAlgebra.subgroupProj_mem_center_iff_normal`.
+* `MonoidAlgebra.isStarProjection_groupAlgebraSubgroupAverage`,
+  `MonoidAlgebra.isGroupLikeProj_groupAlgebraSubgroupAverage`,
+  `MonoidAlgebra.groupAlgebraSubgroupAverage_inj`,
+  `MonoidAlgebra.groupAlgebraSubgroupAverage_bot`,
+  `MonoidAlgebra.groupAlgebraSubgroupAverage_eq_one_iff`,
+  `MonoidAlgebra.groupAlgebraSubgroupAverage_top`,
+  `MonoidAlgebra.groupAlgebraSubgroupAverage_mem_center_iff_normal`.
 * `MonoidAlgebra.posDefFunctional`, `MonoidAlgebra.posDefFunctionalEquiv`,
   `MonoidAlgebra.isPositive_posDefFunctional_iff`,
   `MonoidAlgebra.posDefFunctional_mem_stateSpace_iff`,
@@ -62,9 +67,14 @@ $C^*$-Hopf algebra $A$, and the Pontryagin--Fourier duality isomorphism $\wideha
 
 - Timmermann, *An Invitation to Quantum Groups and Duality* (2008), §1.4; Bekka--de la
   Harpe--Valette, *Kazhdan's Property (T)* (2008), App. C (`GroupRealizations.tex`,
-  `\label{sec:fqg-group-realizations}`, `\label{def:fqg-group-dual-realizations}`,
-  `\label{thm:fqg-group-realizations-kawada-ito-dual}`,
-  `\label{thm:fqg-monoid-dual-pontryagin}`).
+
+
+ ).
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,172 +249,157 @@ private lemma coeff_finset_sum {G ι : Type*} (s : Finset ι) (f : ι → Monoid
   induction s using Finset.induction with
   | empty => rfl
   | insert i s hi ih =>
-      rw [Finset.sum_insert hi, Finset.sum_insert hi, coeff_add, Finsupp.add_apply, ih]
+      rw [Finset.sum_insert hi, Finset.sum_insert hi, coeff_add, add_apply, ih]
 end CoeffSumHelper
 
 section SubgroupProjections
-variable {G : Type*} [Group G] [Finite G]
+variable {G : Type*} [Group G]
 
-private lemma card_subgroup_ne_zero (H : Subgroup G) : (Nat.card H : ℂ) ≠ 0 :=
+private lemma card_subgroup_ne_zero (H : Subgroup G) [Finite H] : (Nat.card H : ℂ) ≠ 0 :=
   Nat.cast_ne_zero.mpr Nat.card_pos.ne'
 
-/-- The **subgroup $*$-projection** $e_H \coloneqq |H|^{-1} \sum_{h \in H} \delta^h \in
-\mathbb{C}[G]$ associated with a subgroup $H \le G$. -/
-def subgroupProj (H : Subgroup G) : MonoidAlgebra ℂ G :=
-  (Nat.card H : ℂ)⁻¹ • ∑ g ∈ (Set.toFinite (H : Set G)).toFinset, single g (1 : ℂ)
+private lemma groupAlgebraSubgroupAverage_eq_inv (H : Subgroup G) [Fintype H] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ H =
+      (Nat.card H : ℂ)⁻¹ • TauCeti.subgroupCharSum 1 H := by
+  rw [TauCeti.groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    Ring.inverse_eq_inv]
 
-/-- Definitional unfolding of `MonoidAlgebra.subgroupProj`. -/
-theorem subgroupProj_def (H : Subgroup G) :
-    subgroupProj H =
-      (Nat.card H : ℂ)⁻¹ • ∑ g ∈ (Set.toFinite (H : Set G)).toFinset, single g (1 : ℂ) := rfl
+/-- Every normalized subgroup average `TauCeti.groupAlgebraSubgroupAverage ℂ H` is a
+$*$-projection in `MonoidAlgebra ℂ G`. -/
+theorem isStarProjection_groupAlgebraSubgroupAverage (H : Subgroup G) [Fintype H] :
+    IsStarProjection (TauCeti.groupAlgebraSubgroupAverage ℂ H) := by
+  refine ⟨TauCeti.isIdempotentElem_groupAlgebraSubgroupAverage ℂ H, ?_⟩
+  rw [IsSelfAdjoint, groupAlgebraSubgroupAverage_eq_inv,
+    TauCeti.subgroupCharSum_def, star_smul, star_inv₀, Complex.star_def, map_natCast, star_sum]
+  congr 1
+  refine Fintype.sum_equiv (Equiv.inv H) _ _ fun h ↦ ?_
+  simp [MonoidAlgebra.of_apply, star_single_group]
 
-/-- Coefficient formula for `MonoidAlgebra.subgroupProj`. -/
-theorem coeff_subgroupProj (H : Subgroup G) (g : G) :
-    (subgroupProj H).coeff g = (H : Set G).indicator (fun _ ↦ (Nat.card H : ℂ)⁻¹) g := by
+/-- Injectivity of `TauCeti.groupAlgebraSubgroupAverage ℂ` on finite subgroups. -/
+@[simp, grind =]
+theorem groupAlgebraSubgroupAverage_inj {H K : Subgroup G} [hH : Fintype H] [hK : Fintype K] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ H = TauCeti.groupAlgebraSubgroupAverage ℂ K ↔
+      H = K := by
   classical
-  rw [subgroupProj_def, coeff_smul, Finsupp.smul_apply, coeff_finset_sum, smul_eq_mul]
-  have hterm (x : G) : (single x (1 : ℂ)).coeff g = if x = g then 1 else 0 := by
-    rw [coeff_single, Finsupp.single_apply]
-  simp_rw [hterm]
-  rw [Finset.sum_ite_eq']
-  by_cases hg : g ∈ (H : Set G)
-  · have hmem : g ∈ (Set.toFinite (H : Set G)).toFinset :=
-      (Set.toFinite (H : Set G)).mem_toFinset.mpr hg
-    simp [hg, hmem]
-  · have hmem : g ∉ (Set.toFinite (H : Set G)).toFinset :=
-      mt (Set.toFinite (H : Set G)).mem_toFinset.mp hg
-    simp [hg, hmem]
-
-@[simp, grind =]
-theorem coeff_subgroupProj_of_mem (H : Subgroup G) {g : G} (hg : g ∈ H) :
-    (subgroupProj H).coeff g = (Nat.card H : ℂ)⁻¹ := by
-  rw [coeff_subgroupProj, Set.indicator_of_mem hg]
-
-@[simp, grind =]
-theorem coeff_subgroupProj_of_notMem (H : Subgroup G) {g : G} (hg : g ∉ H) :
-    (subgroupProj H).coeff g = 0 := by
-  rw [coeff_subgroupProj, Set.indicator_of_notMem hg]
-
-/-- Left translation invariance $\delta^h e_H = e_H$ for every $h \in H$. -/
-theorem single_mul_subgroupProj_of_mem (H : Subgroup G) {h : G} (hh : h ∈ H) :
-    single h (1 : ℂ) * subgroupProj H = subgroupProj H := by
-  rw [subgroupProj_def, mul_smul_comm, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_bij (fun x _ ↦ h * x) ?_ ?_ ?_ ?_
-  · intro x hx
-    exact (Set.toFinite (H : Set G)).mem_toFinset.mpr
-      (H.mul_mem hh ((Set.toFinite (H : Set G)).mem_toFinset.mp hx))
-  · intro _ _ _ _ hxy; exact mul_left_cancel hxy
-  · intro y hy
-    exact ⟨h⁻¹ * y, (Set.toFinite (H : Set G)).mem_toFinset.mpr
-      (H.mul_mem (H.inv_mem hh) ((Set.toFinite (H : Set G)).mem_toFinset.mp hy)),
-      mul_inv_cancel_left h y⟩
-  · intro x _; rw [single_mul_single, one_mul]
-
-/-- Right translation invariance $e_H \delta^h = e_H$ for every $h \in H$. -/
-theorem subgroupProj_mul_single_of_mem (H : Subgroup G) {h : G} (hh : h ∈ H) :
-    subgroupProj H * single h (1 : ℂ) = subgroupProj H := by
-  rw [subgroupProj_def, smul_mul_assoc, Finset.sum_mul]
-  congr 1
-  refine Finset.sum_bij (fun x _ ↦ x * h) ?_ ?_ ?_ ?_
-  · intro x hx
-    exact (Set.toFinite (H : Set G)).mem_toFinset.mpr
-      (H.mul_mem ((Set.toFinite (H : Set G)).mem_toFinset.mp hx) hh)
-  · intro _ _ _ _ hxy; exact mul_right_cancel hxy
-  · intro y hy
-    exact ⟨y * h⁻¹, (Set.toFinite (H : Set G)).mem_toFinset.mpr
-      (H.mul_mem ((Set.toFinite (H : Set G)).mem_toFinset.mp hy) (H.inv_mem hh)),
-      inv_mul_cancel_right y h⟩
-  · intro x _; rw [single_mul_single, one_mul]
-
-/-- Every `subgroupProj H` is a $*$-projection in `MonoidAlgebra ℂ G`. -/
-theorem isStarProjection_subgroupProj (H : Subgroup G) : IsStarProjection (subgroupProj H) := by
-  let s := (Set.toFinite (H : Set G)).toFinset
-  have hcard : s.card = Nat.card H := by
-    classical
-    have _ : Fintype H := Fintype.ofFinite H
-    rw [← Fintype.card_coe s, Nat.card_eq_fintype_card]
-    exact Fintype.card_congr
-      (Equiv.subtypeEquivRight fun x ↦ (Set.toFinite (H : Set G)).mem_toFinset)
-  refine ⟨?_, ?_⟩
-  · rw [IsIdempotentElem]
-    conv_lhs => arg 1; rw [subgroupProj_def]
-    rw [smul_mul_assoc, Finset.sum_mul]
-    have hterm : ∀ x ∈ s, single x (1 : ℂ) * subgroupProj H = subgroupProj H := fun x hx ↦
-      single_mul_subgroupProj_of_mem H ((Set.toFinite (H : Set G)).mem_toFinset.mp hx)
-    rw [Finset.sum_congr rfl hterm, Finset.sum_const, hcard, ← Nat.cast_smul_eq_nsmul ℂ,
-      inv_smul_smul₀ (card_subgroup_ne_zero H)]
-  · rw [IsSelfAdjoint, subgroupProj_def, star_smul, star_inv₀, Complex.star_def, map_natCast,
-      star_sum]
-    congr 1
-    refine Finset.sum_bij (fun x _ ↦ x⁻¹) ?_ ?_ ?_ ?_
-    · intro x hx
-      exact (Set.toFinite (H : Set G)).mem_toFinset.mpr
-        (H.inv_mem ((Set.toFinite (H : Set G)).mem_toFinset.mp hx))
-    · intro _ _ _ _ hxy; exact inv_injective hxy
-    · intro y hy
-      exact ⟨y⁻¹, (Set.toFinite (H : Set G)).mem_toFinset.mpr
-        (H.inv_mem ((Set.toFinite (H : Set G)).mem_toFinset.mp hy)), inv_inv y⟩
-    · intro x _; rw [star_single_group, star_one]
-
-/-- **Every subgroup projection `subgroupProj H` is a group-like $*$-projection in
-$\mathbb{C}[G]$**. -/
-theorem isGroupLikeProj_subgroupProj (H : Subgroup G) :
-    CStarHopfAlgebra.IsGroupLikeProj (subgroupProj H) := by
-  refine ⟨isStarProjection_subgroupProj H, fun h0 ↦ ?_, ?_⟩
-  · have h1 := congrArg (fun x ↦ x.coeff 1) h0
-    rw [coeff_subgroupProj_of_mem H H.one_mem, coeff_zero] at h1
-    exact inv_ne_zero (card_subgroup_ne_zero H) h1
-  · conv_lhs => arg 1; arg 2; rw [subgroupProj_def]
-    rw [map_smul, map_sum, smul_mul_assoc, Finset.sum_mul]
-    have hterm : ∀ x ∈ (Set.toFinite (H : Set G)).toFinset,
-        Coalgebra.comul (R := ℂ) (single x (1 : ℂ)) * (1 ⊗ₜ[ℂ] subgroupProj H) =
-          single x (1 : ℂ) ⊗ₜ[ℂ] subgroupProj H := fun x hx ↦ by
-      rw [MonoidAlgebra.comul_single, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
-        TensorProduct.map_tmul, lsingle_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-        single_mul_subgroupProj_of_mem H ((Set.toFinite (H : Set G)).mem_toFinset.mp hx)]
-    rw [Finset.sum_congr rfl hterm, ← TensorProduct.sum_tmul, TensorProduct.smul_tmul',
-      ← subgroupProj_def]
-
-/-- Injectivity of `MonoidAlgebra.subgroupProj`. -/
-theorem subgroupProj_injective : Function.Injective (subgroupProj (G := G)) := fun H K h ↦ by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rw [Subsingleton.elim hH hK]⟩
   ext g
   refine ⟨fun hgH ↦ by_contra fun hgK ↦ ?_, fun hgK ↦ by_contra fun hgH ↦ ?_⟩
   · have hc := congrArg (fun x ↦ x.coeff g) h
-    rw [coeff_subgroupProj_of_mem H hgH, coeff_subgroupProj_of_notMem K hgK] at hc
+    rw [TauCeti.groupAlgebraSubgroupAverage_coeff, TauCeti.groupAlgebraSubgroupAverage_coeff,
+      ite_eq_left hgH, ite_eq_right hgK, Ring.inverse_eq_inv] at hc
     exact inv_ne_zero (card_subgroup_ne_zero H) hc
   · have hc := congrArg (fun x ↦ x.coeff g) h
-    rw [coeff_subgroupProj_of_notMem H hgH, coeff_subgroupProj_of_mem K hgK] at hc
+    rw [TauCeti.groupAlgebraSubgroupAverage_coeff, TauCeti.groupAlgebraSubgroupAverage_coeff,
+      ite_eq_right hgH, ite_eq_left hgK, Ring.inverse_eq_inv] at hc
     exact inv_ne_zero (card_subgroup_ne_zero K) hc.symm
 
+/-- On the trivial subgroup $\perp$, `TauCeti.groupAlgebraSubgroupAverage ℂ ⊥ = 1`. -/
 @[simp, grind =]
-theorem subgroupProj_inj {H K : Subgroup G} : subgroupProj H = subgroupProj K ↔ H = K :=
-  subgroupProj_injective.eq_iff
-
-/-- On the trivial subgroup $\perp$, `subgroupProj ⊥ = 1`. -/
-@[simp, grind =]
-theorem subgroupProj_bot : subgroupProj (⊥ : Subgroup G) = (1 : MonoidAlgebra ℂ G) := by
-  apply coeff_injective; ext g; classical
-  rw [one_def, coeff_single, Finsupp.single_apply]
-  by_cases hg : g = 1
-  · subst hg
-    rw [coeff_subgroupProj_of_mem ⊥ (Subgroup.mem_bot.mpr rfl)]; simp
-  · rw [coeff_subgroupProj_of_notMem ⊥ (by simp [hg])]; simp [Ne.symm hg]
+theorem groupAlgebraSubgroupAverage_bot [Fintype (⊥ : Subgroup G)] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ (⊥ : Subgroup G) = (1 : MonoidAlgebra ℂ G) := by
+  have hcard : Nat.card (⊥ : Subgroup G) = 1 :=
+    Nat.card_eq_one_iff_exists.mpr ⟨1, fun x ↦ Subtype.ext (Subgroup.mem_bot.mp x.property)⟩
+  rw [groupAlgebraSubgroupAverage_eq_inv,
+    TauCeti.subgroupCharSum_eq_one (1 : G →* ℂ) ⊥ rfl, hcard, Nat.cast_one, inv_one, one_smul]
 
 @[simp, grind =]
-theorem subgroupProj_eq_one_iff (H : Subgroup G) : subgroupProj H = 1 ↔ H = ⊥ := by
-  rw [← subgroupProj_bot, subgroupProj_inj]
+theorem groupAlgebraSubgroupAverage_eq_one_iff (H : Subgroup G) [Fintype H] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ H = 1 ↔ H = ⊥ := by
+  have : Fintype (⊥ : Subgroup G) := Fintype.ofFinite _
+  rw [← groupAlgebraSubgroupAverage_bot (G := G), groupAlgebraSubgroupAverage_inj]
 
-/-- On the full subgroup $\top$, `subgroupProj ⊤` equals `haarProjection (MonoidAlgebra ℂ G)`. -/
+/-- **Normal-subgroup centrality characterization**: `TauCeti.groupAlgebraSubgroupAverage ℂ H`
+lies in the center of $\mathbb{C}[G]$ if and only if $H$ is a normal subgroup of $G$. -/
+theorem groupAlgebraSubgroupAverage_mem_center_iff_normal (H : Subgroup G) [Fintype H] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ H ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ G) ↔
+      H.Normal := by
+  classical
+  refine ⟨fun hc ↦ ⟨fun h hh g ↦ ?_⟩, fun hN ↦ Subalgebra.mem_center_iff.mpr fun a ↦ ?_⟩
+  · have hcomm := Subalgebra.mem_center_iff.mp hc (single g (1 : ℂ))
+    have hconj : single g (1 : ℂ) * TauCeti.groupAlgebraSubgroupAverage ℂ H *
+        single g⁻¹ (1 : ℂ) = TauCeti.groupAlgebraSubgroupAverage ℂ H := by
+      rw [hcomm, mul_assoc, single_mul_single, one_mul, mul_inv_cancel, ← one_def, mul_one]
+    have hcoeff : (single g (1 : ℂ) * TauCeti.groupAlgebraSubgroupAverage ℂ H *
+        single g⁻¹ (1 : ℂ)).coeff (g * h * g⁻¹) = (Nat.card H : ℂ)⁻¹ := by
+      rw [groupAlgebraSubgroupAverage_eq_inv,
+        TauCeti.subgroupCharSum_def, mul_smul_comm, smul_mul_assoc, Finset.mul_sum,
+        Finset.sum_mul, coeff_smul_apply, coeff_finset_sum, smul_eq_mul]
+      rw [Finset.sum_eq_single (⟨h, hh⟩ : H)]
+      · simp [MonoidAlgebra.of_apply, single_mul_single]
+      · intro x _ hxh
+        have hxne : (x : G) ≠ h := fun h' ↦ hxh (Subtype.ext h')
+        simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, single_mul_single,
+          one_mul, coeff_single]
+        exact Finsupp.single_eq_of_ne
+          (fun hc' ↦ hxne (mul_left_cancel (mul_right_cancel hc')).symm)
+      · intro hh_not; exact False.elim (hh_not (Finset.mem_univ _))
+    rw [hconj, TauCeti.groupAlgebraSubgroupAverage_coeff] at hcoeff
+    by_contra hnot
+    rw [ite_eq_right hnot] at hcoeff
+    exact inv_ne_zero (card_subgroup_ne_zero H) hcoeff.symm
+  · induction a using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => rw [mul_add, add_mul, hx, hy]
+    | single g c =>
+        have h1 : TauCeti.groupAlgebraSubgroupAverage ℂ H * single g (1 : ℂ) =
+            single g (1 : ℂ) * TauCeti.groupAlgebraSubgroupAverage ℂ H := by
+          rw [groupAlgebraSubgroupAverage_eq_inv,
+            TauCeti.subgroupCharSum_def, smul_mul_assoc, mul_smul_comm, Finset.sum_mul,
+            Finset.mul_sum]
+          congr 1
+          let e : H ≃ H :=
+            { toFun := fun x ↦ ⟨g⁻¹ * (x : G) * g, by
+                simpa [mul_assoc] using hN.conj_mem _ x.property g⁻¹⟩
+              invFun := fun y ↦ ⟨g * (y : G) * g⁻¹, hN.conj_mem _ y.property g⟩
+              left_inv := fun x ↦ Subtype.ext (by group)
+              right_inv := fun y ↦ Subtype.ext (by group) }
+          refine Fintype.sum_equiv e _ _ fun x ↦ ?_
+          simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, single_mul_single,
+            mul_one, e, Equiv.coe_fn_mk]
+          congr 1; group
+        have hsingle : single g c = c • single g (1 : ℂ) := by simp
+        rw [hsingle, mul_smul_comm, smul_mul_assoc, h1]
+
+end SubgroupProjections
+
+section FiniteGroupSubgroupProjections
+variable {G : Type*} [Group G] [Finite G]
+
+/-- **Every normalized subgroup average `TauCeti.groupAlgebraSubgroupAverage ℂ H` is a
+group-like $*$-projection in $\mathbb{C}[G]$**. -/
+theorem isGroupLikeProj_groupAlgebraSubgroupAverage (H : Subgroup G) [Fintype H] :
+    CStarHopfAlgebra.IsGroupLikeProj (TauCeti.groupAlgebraSubgroupAverage ℂ H) := by
+  refine ⟨isStarProjection_groupAlgebraSubgroupAverage H,
+    TauCeti.groupAlgebraSubgroupAverage_ne_zero ℂ H (IsUnit.mk0 _ (card_subgroup_ne_zero H)), ?_⟩
+  conv_lhs =>
+    arg 1; arg 2
+    rw [groupAlgebraSubgroupAverage_eq_inv, TauCeti.subgroupCharSum_def]
+  rw [map_smul, map_sum, smul_mul_assoc, Finset.sum_mul]
+  have hterm : ∀ x : H,
+      Coalgebra.comul (R := ℂ) ((1 : G →* ℂ) (x : G) • MonoidAlgebra.of ℂ G (x : G)) *
+        (1 ⊗ₜ[ℂ] TauCeti.groupAlgebraSubgroupAverage ℂ H) =
+        ((1 : G →* ℂ) (x : G) • MonoidAlgebra.of ℂ G (x : G)) ⊗ₜ[ℂ]
+          TauCeti.groupAlgebraSubgroupAverage ℂ H := fun x ↦ by
+    simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply]
+    rw [MonoidAlgebra.comul_single, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
+      TensorProduct.map_tmul, lsingle_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
+      TauCeti.single_mul_groupAlgebraSubgroupAverage ℂ H x]
+  rw [Finset.sum_congr rfl fun x _ ↦ hterm x, ← TensorProduct.sum_tmul, TensorProduct.smul_tmul',
+    ← TauCeti.subgroupCharSum_def, ← groupAlgebraSubgroupAverage_eq_inv]
+
+/-- On the full subgroup $\top$, `TauCeti.groupAlgebraSubgroupAverage ℂ ⊤` equals
+`haarProjection (MonoidAlgebra ℂ G)`. -/
 @[simp, grind =]
-theorem subgroupProj_top :
-    subgroupProj (⊤ : Subgroup G) = CStarHopfAlgebra.haarProjection (MonoidAlgebra ℂ G) := by
+theorem groupAlgebraSubgroupAverage_top [Fintype (⊤ : Subgroup G)] :
+    TauCeti.groupAlgebraSubgroupAverage ℂ (⊤ : Subgroup G) =
+      CStarHopfAlgebra.haarProjection (MonoidAlgebra ℂ G) := by
   symm
   refine (CStarHopfAlgebra.existsUnique_haarProjection (A := MonoidAlgebra ℂ G)).unique
     ⟨CStarHopfAlgebra.isStarProjection_haarProjection,
       fun a ↦ ⟨CStarHopfAlgebra.mul_haarProjection a, CStarHopfAlgebra.haarProjection_mul a⟩,
       CStarHopfAlgebra.counit_haarProjection⟩
-    ⟨isStarProjection_subgroupProj ⊤, fun a ↦ ?_, (isGroupLikeProj_subgroupProj ⊤).counit_eq_one⟩
+    ⟨isStarProjection_groupAlgebraSubgroupAverage ⊤, fun a ↦ ?_,
+      (isGroupLikeProj_groupAlgebraSubgroupAverage ⊤).counit_eq_one⟩
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy =>
@@ -414,60 +409,11 @@ theorem subgroupProj_top :
       have hcounit : Coalgebra.counit (R := ℂ) (single g c : MonoidAlgebra ℂ G) = c := by simp
       have hsingle : single g c = c • single g (1 : ℂ) := by simp
       rw [hcounit, hsingle, smul_mul_assoc, mul_smul_comm,
-        single_mul_subgroupProj_of_mem ⊤ (Subgroup.mem_top g),
-        subgroupProj_mul_single_of_mem ⊤ (Subgroup.mem_top g)]
+        TauCeti.single_mul_groupAlgebraSubgroupAverage ℂ ⊤ ⟨g, Subgroup.mem_top g⟩,
+        TauCeti.groupAlgebraSubgroupAverage_mul_single ℂ ⊤ ⟨g, Subgroup.mem_top g⟩]
       exact ⟨rfl, rfl⟩
 
-/-- **Normal-subgroup centrality characterization**: `subgroupProj H` lies in the center of
-$\mathbb{C}[G]$ if and only if $H$ is a normal subgroup of $G$. -/
-theorem subgroupProj_mem_center_iff_normal (H : Subgroup G) :
-    subgroupProj H ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ G) ↔ H.Normal := by
-  refine ⟨fun hc ↦ ⟨fun h hh g ↦ ?_⟩, fun hN ↦ Subalgebra.mem_center_iff.mpr fun a ↦ ?_⟩
-  · have hcomm := Subalgebra.mem_center_iff.mp hc (single g (1 : ℂ))
-    have hconj : single g (1 : ℂ) * subgroupProj H * single g⁻¹ (1 : ℂ) = subgroupProj H := by
-      rw [hcomm, mul_assoc, single_mul_single, one_mul, mul_inv_cancel, ← one_def, mul_one]
-    have hcoeff : (single g (1 : ℂ) * subgroupProj H * single g⁻¹ (1 : ℂ)).coeff (g * h * g⁻¹) =
-        (Nat.card H : ℂ)⁻¹ := by
-      rw [subgroupProj_def, mul_smul_comm, smul_mul_assoc, Finset.mul_sum, Finset.sum_mul,
-        coeff_smul, Finsupp.smul_apply, coeff_finset_sum, smul_eq_mul]
-      rw [Finset.sum_eq_single h]
-      · rw [single_mul_single, single_mul_single, one_mul, one_mul, coeff_single,
-          Finsupp.single_eq_same, mul_one]
-      · intro x _ hxh
-        rw [single_mul_single, single_mul_single, one_mul, one_mul, coeff_single,
-          Finsupp.single_eq_of_ne (fun hc' ↦ hxh (mul_left_cancel (mul_right_cancel hc')).symm)]
-      · intro hh_not
-        exact False.elim (hh_not ((Set.toFinite (H : Set G)).mem_toFinset.mpr hh))
-    rw [hconj] at hcoeff
-    by_contra hnot
-    rw [coeff_subgroupProj_of_notMem H hnot] at hcoeff
-    exact inv_ne_zero (card_subgroup_ne_zero H) hcoeff.symm
-  · induction a using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => rw [mul_add, add_mul, hx, hy]
-    | single g c =>
-        have h1 : subgroupProj H * single g (1 : ℂ) = single g (1 : ℂ) * subgroupProj H := by
-          rw [subgroupProj_def, smul_mul_assoc, mul_smul_comm, Finset.sum_mul, Finset.mul_sum]
-          congr 1
-          refine Finset.sum_bij (fun x _ ↦ g⁻¹ * x * g) ?_ ?_ ?_ ?_
-          · intro x hx
-            exact (Set.toFinite (H : Set G)).mem_toFinset.mpr <| by
-              simpa [mul_assoc] using
-                hN.conj_mem x ((Set.toFinite (H : Set G)).mem_toFinset.mp hx) g⁻¹
-          · intro x₁ _ x₂ _ heq
-            calc x₁ = g * (g⁻¹ * x₁ * g) * g⁻¹ := by group
-              _ = g * (g⁻¹ * x₂ * g) * g⁻¹ := by rw [heq]
-              _ = x₂ := by group
-          · intro y hy
-            exact ⟨g * y * g⁻¹, (Set.toFinite (H : Set G)).mem_toFinset.mpr
-              (hN.conj_mem y ((Set.toFinite (H : Set G)).mem_toFinset.mp hy) g), by group⟩
-          · intro x _
-            rw [single_mul_single, single_mul_single]
-            congr 1; group
-        have hsingle : single g c = c • single g (1 : ℂ) := by simp
-        rw [hsingle, mul_smul_comm, smul_mul_assoc, h1]
-
-end SubgroupProjections
+end FiniteGroupSubgroupProjections
 
 section HaarProjectionFormula
 variable {G : Type*} [Group G] [Fintype G]
@@ -477,11 +423,12 @@ uniform group average $|G|^{-1} \sum_{g \in G} \delta^g$. -/
 theorem _root_.CStarHopfAlgebra.haarProjection_monoidAlgebra :
     CStarHopfAlgebra.haarProjection (MonoidAlgebra ℂ G) =
       (Fintype.card G : ℂ)⁻¹ • ∑ g : G, single g (1 : ℂ) := by
-  classical
+  have : Fintype (⊤ : Subgroup G) := Fintype.ofFinite _
   have hcard : Nat.card (⊤ : Subgroup G) = Fintype.card G := by
     rw [Nat.card_eq_fintype_card]; exact Fintype.card_congr (Equiv.Set.univ G)
-  have hfin : (Set.toFinite ((⊤ : Subgroup G) : Set G)).toFinset = Finset.univ := by ext g; simp
-  rw [← subgroupProj_top, subgroupProj_def, hcard, hfin]
+  rw [← groupAlgebraSubgroupAverage_top, groupAlgebraSubgroupAverage_eq_inv,
+    TauCeti.subgroupCharSum_eq_sum_of_eq_top (1 : G →* ℂ) ⊤ rfl, hcard]
+  simp [MonoidAlgebra.of_apply]
 
 end HaarProjectionFormula
 
@@ -599,11 +546,13 @@ theorem posDefFunctional_antipodePullback (u : G → ℂ) :
   simp [MonoidAlgebra.antipode_single]
 
 /-- **Kawada--Itô dual subgroup characterization on $\mathbb{C}[G]$**: an element
-$p \in \mathbb{C}[G]$ is a group-like $*$-projection if and only if $p = e_H$ (`subgroupProj H`)
-for a (unique) subgroup $H \le G$. -/
+$p \in \mathbb{C}[G]$ is a group-like $*$-projection if and only if
+$p = e_H$ (`TauCeti.groupAlgebraSubgroupAverage ℂ H`) for a (unique) subgroup $H \le G$. -/
 theorem isGroupLikeProj_monoidAlgebra_iff {p : MonoidAlgebra ℂ G} :
-    CStarHopfAlgebra.IsGroupLikeProj p ↔ ∃ H : Subgroup G, p = subgroupProj H := by
-  refine ⟨fun hp ↦ ?_, fun ⟨H, hH⟩ ↦ hH ▸ isGroupLikeProj_subgroupProj H⟩
+    CStarHopfAlgebra.IsGroupLikeProj p ↔
+      ∃ (H : Subgroup G) (_ : Fintype H), p = TauCeti.groupAlgebraSubgroupAverage ℂ H := by
+  classical
+  refine ⟨fun hp ↦ ?_, fun ⟨H, _, hH⟩ ↦ hH ▸ isGroupLikeProj_groupAlgebraSubgroupAverage H⟩
   let φ := hp.idempotentState
   let u : G → ℂ := (posDefFunctionalEquiv G).symm φ
   have hφu : posDefFunctional u = φ := (posDefFunctionalEquiv G).apply_symm_apply φ
@@ -622,34 +571,42 @@ theorem isGroupLikeProj_monoidAlgebra_iff {p : MonoidAlgebra ℂ G} :
         (hu.map_mul_right_of_map_eq_one (hy.trans hu1.symm) x).trans hx
       inv_mem' := fun {x} hx ↦ by
         change u x⁻¹ = 1; rw [hu.map_inv_eq_star, show u x = 1 from hx, star_one] }
-  have hH_gl : CStarHopfAlgebra.IsGroupLikeProj (subgroupProj H) := isGroupLikeProj_subgroupProj H
+  have : Fintype H := Fintype.ofFinite H
+  have hH_gl : CStarHopfAlgebra.IsGroupLikeProj (TauCeti.groupAlgebraSubgroupAverage ℂ H) :=
+    isGroupLikeProj_groupAlgebraSubgroupAverage H
   have hstate_eq : hp.idempotentState = hH_gl.idempotentState := by
     apply (posDefFunctionalEquiv G).symm.injective; ext g
     change u g = hH_gl.idempotentState (single g 1)
     rw [hH_gl.idempotentState_apply, CStarHopfAlgebra.haarState_monoidAlgebra_apply,
-      coeff_subgroupProj_of_mem H H.one_mem, inv_inv]
+      TauCeti.groupAlgebraSubgroupAverage_coeff, ite_eq_left H.one_mem, Ring.inverse_eq_inv,
+      inv_inv]
     by_cases hg : g ∈ H
-    · rw [show u g = 1 from hg, single_mul_subgroupProj_of_mem H hg,
-        CStarHopfAlgebra.haarState_monoidAlgebra_apply, coeff_subgroupProj_of_mem H H.one_mem,
+    · rw [show u g = 1 from hg, TauCeti.single_mul_groupAlgebraSubgroupAverage ℂ H ⟨g, hg⟩,
+        CStarHopfAlgebra.haarState_monoidAlgebra_apply,
+        TauCeti.groupAlgebraSubgroupAverage_coeff, ite_eq_left H.one_mem, Ring.inverse_eq_inv,
         mul_inv_cancel₀ (card_subgroup_ne_zero H)]
     · rw [show u g = 0 from (hu_dichot g).resolve_right hg,
         CStarHopfAlgebra.haarState_monoidAlgebra_apply]
-      have hcoeff0 : (single g (1 : ℂ) * subgroupProj H).coeff 1 = 0 := by
-        rw [subgroupProj_def, mul_smul_comm, Finset.mul_sum, coeff_smul, Finsupp.smul_apply,
+      have hcoeff0 :
+          (single g (1 : ℂ) * TauCeti.groupAlgebraSubgroupAverage ℂ H).coeff 1 = 0 := by
+        rw [groupAlgebraSubgroupAverage_eq_inv,
+          TauCeti.subgroupCharSum_def, mul_smul_comm, Finset.mul_sum, coeff_smul_apply,
           coeff_finset_sum, smul_eq_mul]
-        have hsum0 : (∑ x ∈ (Set.toFinite (H : Set G)).toFinset,
-            (single g (1 : ℂ) * single x (1 : ℂ)).coeff 1) = 0 :=
-          Finset.sum_eq_zero fun x hx ↦ by
-            rw [single_mul_single, one_mul, coeff_single,
-              Finsupp.single_eq_of_ne (fun hc ↦ hg <| by
-                have hx_mem : x ∈ H := (Set.toFinite (H : Set G)).mem_toFinset.mp hx
-                simpa [eq_inv_of_mul_eq_one_left hc.symm] using H.inv_mem hx_mem)]
+        have hsum0 : (∑ x : H,
+            (single g (1 : ℂ) * ((1 : G →* ℂ) (x : G) • MonoidAlgebra.of ℂ G (x : G))).coeff 1) =
+              0 :=
+          Finset.sum_eq_zero fun x _ ↦ by
+            simp only [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, single_mul_single,
+              one_mul, coeff_single]
+            exact Finsupp.single_eq_of_ne (fun hc ↦ hg <| by
+              simp [eq_inv_of_mul_eq_one_left hc.symm])
         rw [hsum0, mul_zero]
       rw [hcoeff0, mul_zero]
   have hbij :=
     (CStarHopfAlgebra.idempotentStateEquivGroupLikeProj (MonoidAlgebra ℂ G)).symm.injective
-      (a₁ := ⟨p, hp⟩) (a₂ := ⟨subgroupProj H, hH_gl⟩) (Subtype.ext hstate_eq)
-  exact ⟨H, congrArg Subtype.val hbij⟩
+      (a₁ := ⟨p, hp⟩) (a₂ := ⟨TauCeti.groupAlgebraSubgroupAverage ℂ H, hH_gl⟩)
+      (Subtype.ext hstate_eq)
+  exact ⟨H, inferInstance, congrArg Subtype.val hbij⟩
 
 end PosDefFunctionals
 
@@ -799,7 +756,7 @@ def convDualAlgEquiv : TauCeti.ConvolutionDual ℂ A ≃ₐ[ℂ] Dual A where
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 variable (A) in
 /-- Canonical $\mathbb{C}$-linear isomorphism `(A →ₗ[ℂ] ℂ) ≃ₗ[ℂ] Dual A`. -/
@@ -1313,7 +1270,7 @@ private lemma coeff_sum_single_univ {G : Type*} [Fintype G] (c : G → ℂ) (g :
     | empty => rfl
     | insert x u hx ih =>
         rw [Finset.sum_insert hx, Finset.sum_insert hx, MonoidAlgebra.coeff_add,
-          Finsupp.add_apply, ih]
+          add_apply, ih]
   rw [hsum, Finset.sum_eq_single g]
   · rw [MonoidAlgebra.coeff_single, Finsupp.single_eq_same]
   · intro x _ hxg; rw [MonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hxg.symm]
@@ -1368,7 +1325,7 @@ def dualGroupFunctionAlgebraStarAlgEquiv :
           | empty => rfl
           | insert i u hi ih =>
               rw [Finset.sum_insert hi, Finset.sum_insert hi, MonoidAlgebra.coeff_add,
-                Finsupp.add_apply, ih]
+                add_apply, ih]
         exact h Finset.univ
       rw [Finset.sum_mul]
       simp_rw [Finset.mul_sum, MonoidAlgebra.single_mul_single]

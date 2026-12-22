@@ -210,15 +210,15 @@ private lemma threshold_decomp {t k : ℕ} (ht : 1 ≤ t) (htk : t < k) :
 /-- The `{0, 1}`-valued indicator vector of `ℱ : Finset (Finset α)` in `Space α k`. -/
 noncomputable def sliceIndicator {α : Type*} [DecidableEq α] (k : ℕ)
     (ℱ : Finset (Finset α)) : Space α k :=
-  WithLp.toLp 2 fun A ↦ if A.1 ∈ ℱ then (1 : ℝ) else 0
+  WithLp.toLp 2 fun A ↦ if A.val ∈ ℱ then (1 : ℝ) else 0
 
 /-- Definitional unfolding of `Johnson.sliceIndicator`. -/
 theorem sliceIndicator_def {α : Type*} [DecidableEq α] (k : ℕ) (ℱ : Finset (Finset α)) :
-    sliceIndicator k ℱ = WithLp.toLp 2 fun A ↦ if A.1 ∈ ℱ then (1 : ℝ) else 0 := rfl
+    sliceIndicator k ℱ = WithLp.toLp 2 fun A ↦ if A.val ∈ ℱ then (1 : ℝ) else 0 := rfl
 
 @[simp, grind =]
 theorem sliceIndicator_apply {α : Type*} [DecidableEq α] (k : ℕ) (ℱ : Finset (Finset α))
-    (A : Slice α k) : sliceIndicator k ℱ A = if A.1 ∈ ℱ then (1 : ℝ) else 0 := rfl
+    (A : Slice α k) : sliceIndicator k ℱ A = if A.val ∈ ℱ then (1 : ℝ) else 0 := rfl
 
 /-- Coefficient `c_r` in Wilson's spectral linear combination of `disjPairOp k r`. -/
 noncomputable def wilsonCoeff (n k t r : ℕ) : ℝ :=
@@ -247,7 +247,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 theorem sum_sliceIndicator {k : ℕ} {ℱ : Finset (Finset α)} (hsz : (ℱ : Set (Finset α)).Sized k) :
     ∑ A : Slice α k, sliceIndicator k ℱ A = (#ℱ : ℝ) := by
   simp only [sliceIndicator_apply]; rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]; congr 1
-  exact Finset.card_bij (fun A _ ↦ A.1) (fun A hA ↦ (mem_filter.mp hA).2)
+  exact Finset.card_bij (fun A _ ↦ A.val) (fun A hA ↦ (mem_filter.mp hA).2)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun A hA ↦ ⟨⟨A, hsz hA⟩, by simp [hA], rfl⟩)
 
 /-- Squared Euclidean norm of `sliceIndicator k ℱ` for a `k`-sized family `ℱ`. -/
@@ -313,15 +313,17 @@ theorem inner_wilsonOp_sliceIndicator_eq_zero {k t : ℕ} {ℱ : Finset (Finset 
   rw [mem_range] at hr; rw [inner_smul_right]
   suffices h : ⟪sliceIndicator k ℱ, disjPairOp k r (sliceIndicator k ℱ)⟫ = 0 by rw [h, mul_zero]
   rw [inner_space_eq]; refine sum_eq_zero fun A _ ↦ ?_
-  by_cases hA : A.1 ∈ ℱ
+  by_cases hA : A.val ∈ ℱ
   · rw [disjPairOp_apply]
     suffices hsum : ∑ B : Slice α k,
-        ((k - #(A.1 ∩ B.1)).choose (k - r) : ℝ) * sliceIndicator k ℱ B = 0 by rw [hsum, mul_zero]
+        ((k - #(A.val ∩ B.val)).choose (k - r) : ℝ) * sliceIndicator k ℱ B =
+            0 by rw [hsum, mul_zero]
     refine sum_eq_zero fun B _ ↦ ?_
-    by_cases hB : B.1 ∈ ℱ
+    by_cases hB : B.val ∈ ℱ
     · have hab := hint hA hB
-      have hle : #(A.1 ∩ B.1) ≤ k := (card_le_card inter_subset_left).trans_eq A.2
-      rw [Nat.choose_eq_zero_of_lt (by omega : k - #(A.1 ∩ B.1) < k - r), Nat.cast_zero, zero_mul]
+      have hle : #(A.val ∩ B.val) ≤ k := (card_le_card inter_subset_left).trans_eq A.property
+      rw [Nat.choose_eq_zero_of_lt (by omega : k - #(A.val ∩ B.val) < k -
+          r), Nat.cast_zero, zero_mul]
     · simp [hB]
   · simp [hA]
 
@@ -415,10 +417,10 @@ theorem wilsonMu_zero_add_one {α : Type*} [Fintype α] {k t : ℕ}
   let 𝒮 : Finset (Finset α) := trivialIntersectingStar T k
   let χ : Space α k := sliceIndicator k 𝒮
   have hχ_mem : χ ∈ inclSubspace α k t :=
-    ⟨WithLp.toLp 2 fun S ↦ if S.1 = T then (1 : ℝ) else 0, by
-      ext A; rw [inclOpAdj_apply, show χ A = if T ⊆ A.1 then 1 else 0 by simp [χ, 𝒮, A.2],
+    ⟨WithLp.toLp 2 fun S ↦ if S.val = T then (1 : ℝ) else 0, by
+      ext A; rw [inclOpAdj_apply, show χ A = if T ⊆ A.val then 1 else 0 by simp [χ, 𝒮, A.property],
         sum_eq_single ⟨T, hTcard⟩
-          (fun S _ hST ↦ by simp [show S.1 ≠ T from fun h ↦ hST (Subtype.ext h)])
+          (fun S _ hST ↦ by simp [show S.val ≠ T from fun h ↦ hST (Subtype.ext h)])
           (fun h ↦ absurd (mem_univ _) h)]; simp⟩
   have hinter := (isTriviallyTIntersecting_trivialIntersectingStar hTcard k).isTIntersecting
   rcases exists_decomp_inclSubspace htk hχ_mem with ⟨f, hfV, hfsum⟩

@@ -7,7 +7,11 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import PaperLib.Analysis.ConvexPolyhedronSobolev.ConvexLipschitzDomain
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 
 /-!
 # Vector-Valued $W^{1,2}$ Geometric Rigidity, Base Cases, and Scale Invariance
@@ -65,6 +69,11 @@ translation invariance under standard Lean axioms:
   `GeometricRigidity.MemVectorW12.vadd_pullback`,
   `GeometricRigidity.HasGeometricRigidityBound.vadd`,
   `GeometricRigidity.hasGeometricRigidityBound_vadd_iff`.
+
+## References
+
+* Alexisz Tamás Gaál, *Long range order in a hard disk model in statistical mechanics*,
+  arXiv:1311.5523 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -549,7 +558,7 @@ coordinate and the remaining `n - 1` coordinates `WithLp 2 (ℝ × EuclideanSpac
 noncomputable def euclideanSplitLinearIsometryEquiv {n : ℕ} (hn : 1 ≤ n) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) where
   toFun x :=
-    WithLp.toLp 2 (x ⟨0, by omega⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩)
+    WithLp.toLp 2 (x ⟨0, by omega⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩)
   map_add' x y :=
     WithLp.ofLp_injective 2 <| Prod.ext (by simp)
       (WithLp.ofLp_injective 2 <| funext fun i ↦ by simp)
@@ -558,10 +567,10 @@ noncomputable def euclideanSplitLinearIsometryEquiv {n : ℕ} (hn : 1 ≤ n) :
       (WithLp.ofLp_injective 2 <| funext fun i ↦ by simp)
   invFun z :=
     WithLp.toLp 2 fun j : Fin n ↦
-      if hj : j.1 = 0 then z.fst else z.snd ⟨j.1 - 1, by omega⟩
+      if hj : j.val = 0 then z.fst else z.snd ⟨j.val - 1, by omega⟩
   left_inv x := by
     ext j
-    change (if hj : j.1 = 0 then x.ofLp ⟨0, _⟩ else x.ofLp ⟨j.1 - 1 + 1, _⟩) = x.ofLp j
+    change (if hj : j.val = 0 then x.ofLp ⟨0, _⟩ else x.ofLp ⟨j.val - 1 + 1, _⟩) = x.ofLp j
     split_ifs with hj
     · exact congrArg (fun k ↦ x.ofLp k) (Fin.ext hj.symm)
     · exact congrArg (fun k ↦ x.ofLp k) (Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero hj)))

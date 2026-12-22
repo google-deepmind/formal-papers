@@ -57,7 +57,7 @@ public section
 
 namespace PaperLib.QueryComplexity
 
-open Cslib Cslib.BitString Cslib.Quantum Finset Matrix
+open ExactQuantumQuery Finset Matrix
 open scoped ComplexOrder
 
 /-! ### Zero-extension helpers for modular-addition query runs -/
@@ -161,9 +161,47 @@ structure ReadoutAlgorithm (n d : ℕ) [NeZero d] (W X : Type*) [Fintype W] (T :
   /-- Classical readout map on final computational-basis states. -/
   readout : Fin n × ZMod d × W → X
 
+private noncomputable def prepareSingleUnitary {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (p₀ : ι) (v : EuclideanSpace ℂ ι) (hv : ‖v‖ = 1) :
+    EuclideanSpace ℂ ι ≃ₗᵢ[ℂ] EuclideanSpace ℂ ι :=
+  have horth : Orthonormal ℂ (({p₀} : Set ι).domRestrict fun _ => v) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨a, ha⟩ ⟨b, hb⟩
+    have hab : (⟨a, ha⟩ : ({p₀} : Set ι)) = ⟨b, hb⟩ :=
+      Subtype.ext ((Set.mem_singleton_iff.mp ha).trans (Set.mem_singleton_iff.mp hb).symm)
+    simp [hab, inner_self_eq_norm_sq_to_K, hv]
+  (EuclideanSpace.basisFun ι ℂ).equiv
+    (horth.exists_orthonormalBasis_extension_of_card_eq (by rw [finrank_euclideanSpace])).choose
+    (Equiv.refl ι)
+
+private theorem prepareSingleUnitary_single {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (p₀ : ι) (v : EuclideanSpace ℂ ι) (hv : ‖v‖ = 1) :
+    prepareSingleUnitary p₀ v hv (EuclideanSpace.single p₀ 1) = v := by
+  have horth : Orthonormal ℂ (({p₀} : Set ι).domRestrict fun _ => v) := by
+    rw [orthonormal_iff_ite]
+    rintro ⟨a, ha⟩ ⟨b, hb⟩
+    have hab : (⟨a, ha⟩ : ({p₀} : Set ι)) = ⟨b, hb⟩ :=
+      Subtype.ext ((Set.mem_singleton_iff.mp ha).trans (Set.mem_singleton_iff.mp hb).symm)
+    simp [hab, inner_self_eq_norm_sq_to_K, hv]
+  have hsingle : EuclideanSpace.single p₀ (1 : ℂ) = EuclideanSpace.basisFun ι ℂ p₀ := by
+    ext p; simp [EuclideanSpace.basisFun_apply]
+  rw [prepareSingleUnitary, hsingle, OrthonormalBasis.equiv_apply_basis, Equiv.refl_apply]
+  exact (horth.exists_orthonormalBasis_extension_of_card_eq
+    (by rw [finrank_euclideanSpace])).choose_spec p₀ (Set.mem_singleton p₀)
+
 namespace ReadoutAlgorithm
 
 variable {n d T : ℕ} [NeZero d] {W X : Type*} [Fintype W]
+
+private theorem norm_runValue {ι V W α : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : α → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
+    (ψ₀ : ValueState ι V W) (x : ι → α) (t : ℕ) :
+    ‖runValue step U ψ₀ x t‖ = ‖ψ₀‖ := by
+  induction t with
+  | zero => exact (U 0).norm_map ψ₀
+  | succ t ih =>
+    rw [runValue, (U (t + 1)).norm_map, LinearIsometryEquiv.norm_map, ih]
 
 /-- Final state of a `ReadoutAlgorithm`. -/
 @[expose]
@@ -389,8 +427,8 @@ theorem readoutComputableInMod_const {n d : ℕ} [NeZero n] [NeZero d] {X : Type
     ReadoutComputableInMod d (fun _ : BitString n => c) 0 := by
   let i₀ : Fin n := ⟨0, NeZero.pos n⟩
   refine ⟨Unit, inferInstance,
-    { init := ket (i₀, (0 : ZMod d), ())
-      norm_init := norm_ket _
+    { init := EuclideanSpace.single (i₀, (0 : ZMod d), ()) 1
+      norm_init := by simp
       unitary := fun _ => LinearIsometryEquiv.refl ℂ _
       readout := fun _ => c },
     fun _ _ h => (h rfl).elim⟩
@@ -402,22 +440,25 @@ theorem readoutComputableInMod_coord {n d : ℕ} [NeZero d] (hd : 2 ≤ d) (i₀
     have : Fact (1 < d) := ⟨by omega⟩
     exact one_ne_zero
   refine ⟨Unit, inferInstance,
-    { init := ket (i₀, (0 : ZMod d), ())
-      norm_init := norm_ket _
+    { init := EuclideanSpace.single (i₀, (0 : ZMod d), ()) 1
+      norm_init := by simp
       unitary := fun _ => LinearIsometryEquiv.refl ℂ _
       readout := fun p => decide (p.2.1 ≠ 0) },
     fun x ⟨i, b, u⟩ hne => ?_⟩
-  have hrun : runValue (modAddStep d) (fun _ => LinearIsometry.id)
-      (ket (i₀, (0 : ZMod d), ())) x 1 =
-      ket (i₀, (if x i₀ then (1 : ZMod d) else 0), ()) := by
+  have hrun : runValue (modAddStep d)
+      (fun _ => (LinearIsometryEquiv.refl ℂ _).toLinearIsometry)
+      (EuclideanSpace.single (i₀, (0 : ZMod d), ()) 1) x 1 =
+      EuclideanSpace.single (i₀, (if x i₀ then (1 : ZMod d) else 0), ()) 1 := by
+    rw [runValue_modAddStep_succ, runValue_modAddStep_zero]
     ext ⟨i', b', u'⟩
-    simp only [runValue, LinearIsometry.id_apply, valueOracle_apply, modAddStep_apply, ket_apply]
+    simp only [LinearIsometryEquiv.coe_refl, id_eq, modAddOracle_apply, PiLp.single_apply]
     by_cases hi : i' = i₀
     · subst hi; cases x i' <;> simp [sub_eq_zero]
     · simp [hi]
-  change (runValue (modAddStep d) (fun _ => LinearIsometry.id)
-      (ket (i₀, (0 : ZMod d), ())) x 1).ofLp (i, b, u) = 0
-  rw [hrun, ket_apply]
+  change (runValue (modAddStep d)
+      (fun _ => (LinearIsometryEquiv.refl ℂ _).toLinearIsometry)
+      (EuclideanSpace.single (i₀, (0 : ZMod d), ()) 1) x 1).ofLp (i, b, u) = 0
+  rw [hrun, PiLp.single_apply]
   by_cases heq : (i, b, u) = (i₀, (if x i₀ then (1 : ZMod d) else 0), ())
   · exfalso
     apply hne
@@ -906,7 +947,7 @@ theorem ReadoutSpecInMod.bind {n d T₁ T₂ : ℕ} [NeZero n] [NeZero d]
       right_inv := fun ⟨_, _, _, _, ⟨_, _, _⟩⟩ => rfl }
   let prep2 := ctrl2 fun p : G =>
     let B := B₂ (A₁.readout p)
-    prepareUnitary (i₀, (0 : ZMod d), w₁₀, w₂₀) (B.unitary 0 B.init)
+    prepareSingleUnitary (i₀, (0 : ZMod d), w₁₀, w₂₀) (B.unitary 0 B.init)
       (by rw [(B.unitary 0).norm_map, B.norm_init])
   let transGate := ((lift1 (A₁.unitary T₁)).trans (permUnitary swapG)).trans prep2
   let Ubind : ℕ → ValueState (Fin n) (ZMod d) (W₁ × W₂u × G) ≃ₗᵢ[ℂ]
@@ -982,9 +1023,9 @@ theorem ReadoutSpecInMod.bind {n d T₁ T₂ : ℕ} [NeZero n] [NeZero d]
     rw [hstepT]
     have hsw : gSlice (permUnitary swapG
         (LinearIsometry.piLpExtendByZero 2 ℂ ℂ embInit (A₁.finalState x))) g =
-        (A₁.finalState x).ofLp g • ket (i₀, (0 : ZMod d), w₁₀, w₂₀) := by
+        (A₁.finalState x).ofLp g • EuclideanSpace.single (i₀, (0 : ZMod d), w₁₀, w₂₀) 1 := by
       ext ⟨i, b, w₁, w₂⟩
-      simp only [gSlice, permUnitary_apply, PiLp.smul_apply, smul_eq_mul, ket_apply]
+      simp only [gSlice, permUnitary_apply, PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
       change (LinearIsometry.piLpExtendByZero 2 ℂ ℂ embInit (A₁.finalState x)).ofLp
         (g.1, g.2.1, g.2.2, w₂, (i, b, w₁)) = _
       by_cases hq : (i, b, w₁, w₂) = (i₀, 0, w₁₀, w₂₀)
@@ -1007,10 +1048,10 @@ theorem ReadoutSpecInMod.bind {n d T₁ T₂ : ℕ} [NeZero n] [NeZero d]
     ext ⟨i, b, w₁, w₂⟩
     simp only [gSlice, prep2, ctrl2, fiberUnitary_apply, e2, Equiv.coe_fn_mk,
       Equiv.coe_fn_symm_mk]
-    change (prepareUnitary (i₀, (0 : ZMod d), w₁₀, w₂₀) _ _
+    change (prepareSingleUnitary (i₀, (0 : ZMod d), w₁₀, w₂₀) _ _
       (gSlice (permUnitary swapG
         (LinearIsometry.piLpExtendByZero 2 ℂ ℂ embInit (A₁.finalState x))) g)).ofLp _ = _
-    rw [hsw, map_smul, prepareUnitary_ket]
+    rw [hsw, map_smul, prepareSingleUnitary_single]
   have hphase2 : ∀ (s : ℕ) (g : G),
       gSlice (runValue (modAddStep d) (fun r => (Ubind r).toLinearIsometry) initBind x (T₁ + s)) g =
         (A₁.finalState x).ofLp g •
@@ -1150,7 +1191,9 @@ theorem readoutComputableInMod_xor_of_two_dvd {n d : ℕ} [NeZero d] (h2d : 2 �
   let F2 := fiberUnitary eAns (fun _ => qftEquiv 2)
   let c2 : ℂ := (((Real.sqrt 2)⁻¹ : ℝ) : ℂ)
   have hc2_sq : c2 ^ 2 = 1 / 2 := by
-    rw [sq]; simpa [c2] using sqrt_inv_mul_sqrt_inv 2
+    rw [sq]
+    simp only [c2, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt zero_le_two]
+    norm_num
   let emb2 : Bool ↪ (Fin n × ZMod 2 × Unit) :=
     ⟨fun b => (if b then j₀ else i₀, (1 : ZMod 2), ()), fun b₁ b₂ h => by
       cases b₁ <;> cases b₂ <;> simp_all [Ne.symm hij]⟩
@@ -1183,10 +1226,10 @@ theorem readoutComputableInMod_xor_of_two_dvd {n d : ℕ} [NeZero d] (h2d : 2 �
           ring
         exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq }
   let R := directSumUnitary emb2 hadB
-  let init0 : ValueState (Fin n) (ZMod 2) Unit := ket (i₀, (1 : ZMod 2), ())
+  let init0 : ValueState (Fin n) (ZMod 2) Unit := EuclideanSpace.single (i₀, (1 : ZMod 2), ()) 1
   let A : ReadoutAlgorithm n 2 Unit Bool 1 :=
     { init := init0
-      norm_init := norm_ket _
+      norm_init := by simp [init0]
       unitary := fun t => if t = 0 then R.trans F2.symm else F2.trans R
       readout := fun (i, _, _) => decide (i = j₀) }
   refine ⟨Unit, inferInstance, A, fun x ⟨i, b, u⟩ hne => ?_⟩
@@ -1293,16 +1336,16 @@ theorem readoutComputableInMod_full {n : ℕ} [NeZero n] {X : Type*} (f : BitStr
     ReadoutComputableInMod 2 f n := by
   suffices h : ∀ (k : ℕ) (hk : k ≤ n),
       ReadoutComputableInMod 2
-        (fun (x : BitString n) (j : Fin k) => x ⟨j.1, lt_of_lt_of_le j.2 hk⟩) k by
+        (fun (x : BitString n) (j : Fin k) => x ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) k by
     have h' := (h n le_rfl).map (fun (g : Fin n → Bool) => f fun j => g j)
     have hEq : ((fun (g : Fin n → Bool) => f fun j => g j) ∘
-        fun (x : BitString n) (j : Fin n) => x ⟨j.1, lt_of_lt_of_le j.2 le_rfl⟩) = f := by
+        fun (x : BitString n) (j : Fin n) => x ⟨j.val, lt_of_lt_of_le j.isLt le_rfl⟩) = f := by
       funext x; rfl
     rwa [hEq] at h'
   intro k hk
   induction k with
   | zero =>
-    have h0 : (fun (x : BitString n) (j : Fin 0) => x ⟨j.1, lt_of_lt_of_le j.2 hk⟩) =
+    have h0 : (fun (x : BitString n) (j : Fin 0) => x ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) =
         fun _ j => j.elim0 := by funext x j; exact j.elim0
     rw [h0]
     exact readoutComputableInMod_const (fun j : Fin 0 => j.elim0)
@@ -1311,12 +1354,12 @@ theorem readoutComputableInMod_full {n : ℕ} [NeZero n] {X : Type*} (f : BitStr
     have hbit := readoutComputableInMod_coord (n := n) (d := 2) le_rfl ⟨k, hk⟩
     have hbind := hprev.bind fun (prev : Fin k → Bool) =>
       hbit.map fun (b : Bool) (j : Fin (k + 1)) =>
-        if hj : j.1 < k then prev ⟨j.1, hj⟩ else b
+        if hj : j.val < k then prev ⟨j.val, hj⟩ else b
     have hEq : (fun (x : BitString n) =>
         ((fun (b : Bool) (j : Fin (k + 1)) =>
-            if hj : j.1 < k then x ⟨j.1, lt_of_lt_of_le hj (Nat.le_of_succ_le hk)⟩ else b) ∘
+            if hj : j.val < k then x ⟨j.val, lt_of_lt_of_le hj (Nat.le_of_succ_le hk)⟩ else b) ∘
           fun x => x ⟨k, hk⟩) x) =
-        fun (x : BitString n) (j : Fin (k + 1)) => x ⟨j.1, lt_of_lt_of_le j.2 hk⟩ := by
+        fun (x : BitString n) (j : Fin (k + 1)) => x ⟨j.val, lt_of_lt_of_le j.isLt hk⟩ := by
       funext x j
       dsimp only [Function.comp_apply]
       split_ifs with hj

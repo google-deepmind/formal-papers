@@ -97,11 +97,11 @@ theorem contDiff_comp_eigenvalues_of_perm_invariant
     (hg : ContDiff ℝ p g) :
     ContDiff ℝ p (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦
       g (fun i : Fin n ↦
-        (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+        (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
           (Fin.cast (Fintype.card_fin n).symm i))) := by
   rw [show (fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦
       g (fun i : Fin n ↦
-        (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+        (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
           (Fin.cast (Fintype.card_fin n).symm i))) =
       g ∘ selfAdjointEigenvalues (n := n) from
     funext fun A ↦ congr_arg g (selfAdjointEigenvalues_def A).symm]
@@ -143,7 +143,7 @@ theorem contDiff_comp_selfAdjointEigenvalues_nat {n p : ℕ} {g : (Fin n → ℝ
     ContDiff ℝ p (g ∘ selfAdjointEigenvalues (n := n)) := by
   rw [show g ∘ selfAdjointEigenvalues (n := n) =
       fun A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) ↦ g (fun i ↦
-        (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+        (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
           (Fin.cast (Fintype.card_fin n).symm i)) from
     funext fun A ↦ congr_arg g (selfAdjointEigenvalues_def A)]
   exact contDiff_comp_eigenvalues_of_perm_invariant n p g h_perm hg
@@ -168,22 +168,22 @@ private noncomputable def reindexSelfAdjointCLM {ι : Type*} [Fintype ι]
   toFun A := ⟨(A : Matrix ι ι ℝ).reindex e e, isSelfAdjoint_iff.mpr <| by
     have hA : (A : Matrix ι ι ℝ)ᵀ = A := by
       simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-        isSelfAdjoint_iff.mp A.2
+        isSelfAdjoint_iff.mp A.property
     ext i j; exact congr_fun₂ hA (e.symm i) (e.symm j)⟩
   map_add' _ _ := Subtype.ext <| Matrix.ext fun _ _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| Matrix.ext fun _ _ ↦ rfl
   cont := Continuous.subtype_mk (continuous_pi fun i ↦ continuous_pi fun j ↦ by
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
     exact (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp
-      continuous_subtype_val)) _
+      continuous_subtypeVal)) _
 
 private lemma eigenvalues₀_eq_selfAdjointEigenvalues_reindex {ι : Type*} [Fintype ι]
     [DecidableEq ι] (e : ι ≃ Fin (Fintype.card ι)) (A : selfAdjoint (Matrix ι ι ℝ)) :
-    (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀ =
+    (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀ =
       selfAdjointEigenvalues (reindexSelfAdjointCLM e A) := by
-  let hA := isHermitian_iff_isSelfAdjoint.mpr A.2
+  let hA := isHermitian_iff_isSelfAdjoint.mpr A.property
   let B := reindexSelfAdjointCLM e A
-  let hB := isHermitian_iff_isSelfAdjoint.mpr B.2
+  let hB := isHermitian_iff_isSelfAdjoint.mpr B.property
   have hB_val : (B : Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) ℝ) =
       (A : Matrix ι ι ℝ).reindex e e := rfl
   have hchar : (A : Matrix ι ι ℝ).charpoly =
@@ -207,10 +207,10 @@ theorem contDiff_comp_eigenvalues₀_of_perm_invariant {ι : Type*} [Fintype ι]
       g (x ∘ σ) = g x)
     (hg : ContDiff ℝ p g) :
     ContDiff ℝ p (fun A : selfAdjoint (Matrix ι ι ℝ) ↦
-      g (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀) := by
+      g (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀) := by
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   rw [show (fun A : selfAdjoint (Matrix ι ι ℝ) ↦
-      g (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀) =
+      g (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀) =
     (g ∘ selfAdjointEigenvalues) ∘ reindexSelfAdjointCLM e from
     funext fun A ↦ congr_arg g (eigenvalues₀_eq_selfAdjointEigenvalues_reindex e A)]
   exact (contDiff_comp_selfAdjointEigenvalues h_perm hg).comp (reindexSelfAdjointCLM e).contDiff

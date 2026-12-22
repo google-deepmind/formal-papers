@@ -48,6 +48,11 @@ independence complexes, the reduced simplicial Euler–Poincaré formula, and co
   `PaperLib.AbstractSimplicialComplex.orderFreeReducedBetti_top_fin_three_one`,
   `PaperLib.AbstractSimplicialComplex.orderFreeReducedBetti_indepComplex_bot_fin_two_zero`,
   `PaperLib.AbstractSimplicialComplex.orderFreeReducedBetti_indepComplex_top_fin_two_zero`.
+
+## References
+
+* Alexander Engström, *Ramsey Theory for Edge Ideals*, arXiv:2611.23485 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -200,17 +205,17 @@ def reducedSimplicialHomologyEquivQuotient (K : AbstractSimplicialComplex ι)
   let eX2 := (eqToIso (augmentedOrderedSimplicialChainComplex_X K R (d + 2))).toLinearEquiv
   let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R]
       LinearMap.ker (augmentedChainBoundary K R d) :=
-    { toFun := fun x ↦ ⟨eX1 x.1, LinearMap.mem_ker.mpr (by
-        rw [← aug_d_apply_eq_boundary K R d x.1]
-        have hx : (C.d (d + 1) d).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+    { toFun := fun x ↦ ⟨eX1 x.val, LinearMap.mem_ker.mpr (by
+        rw [← aug_d_apply_eq_boundary K R d x.val]
+        have hx : (C.d (d + 1) d).hom x.val = 0 := LinearMap.mem_ker.mp x.property
         rw [hx, map_zero])⟩
-      invFun := fun y ↦ ⟨eX1.symm y.1, LinearMap.mem_ker.mpr (by
+      invFun := fun y ↦ ⟨eX1.symm y.val, LinearMap.mem_ker.mpr (by
         apply eX0.injective
-        change eX0 ((C.d (d + 1) d).hom (eX1.symm y.1)) = eX0 0
-        rw [aug_d_apply_eq_boundary K R d (eX1.symm y.1), eX1.apply_symm_apply, map_zero]
-        exact LinearMap.mem_ker.mp y.2)⟩
-      left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.1)
+        change eX0 ((C.d (d + 1) d).hom (eX1.symm y.val)) = eX0 0
+        rw [aug_d_apply_eq_boundary K R d (eX1.symm y.val), eX1.apply_symm_apply, map_zero]
+        exact LinearMap.mem_ker.mp y.property)⟩
+      left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add eX1 _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX1 _ _) }
   e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -263,9 +268,9 @@ section FunctorialityAndInvariance
 
 private theorem strictMonoOn_zero_cell {ι κ : Type*} [LinearOrder ι] [Preorder κ]
     {K : AbstractSimplicialComplex ι} (f : ι → κ) (c : K.RealizationCell 0) :
-    StrictMonoOn f (c.1.1 : Set ι) := by
+    StrictMonoOn f (c.val.val : Set ι) := by
   intro x hx y hy hxy
-  have hle : c.1.1.card ≤ 1 := c.2.le
+  have hle : c.val.val.card ≤ 1 := c.property.le
   have hxy_eq : x = y := Finset.card_le_one.mp hle x hx y hy
   exact absurd hxy_eq hxy.ne
 
@@ -291,7 +296,7 @@ degrees. -/
       have h0 : augmentedChainBoundary L R 0 ∘ₗ TauCeti.OrderedSimplicialChain.map R f 0 =
           augmentedChainBoundary K R 0 := by
         refine Finsupp.lhom_ext' fun (c : K.RealizationCell 0) ↦ LinearMap.ext_ring ?_
-        have hc : StrictMonoOn f (c.1.1 : Set ι) := strictMonoOn_zero_cell f c
+        have hc : StrictMonoOn f (c.val.val : Set ι) := strictMonoOn_zero_cell f c
         rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
           TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn f c hc (1 : R),
           augmentedChainBoundary_zero, augmentedChainBoundary_zero,
@@ -459,14 +464,16 @@ private lemma reducedBettiNumber_eq_ulift {ι : Type u} [LinearOrder ι]
   let ordL : LinearOrder (ULift.{w} ι) := LinearOrder.lift' ULift.down ULift.down_injective
   let L := uliftComplex.{u, w} K
   let eFace : (m : ℕ) → K.RealizationCell m ≃ L.RealizationCell m := fun m ↦
-    { toFun := fun c ↦ ⟨⟨c.1.1.map Equiv.ulift.symm.toEmbedding, by
+    { toFun := fun c ↦ ⟨⟨c.val.val.map Equiv.ulift.symm.toEmbedding, by
         have heq :
-            (c.1.1.map Equiv.ulift.symm.toEmbedding).map Equiv.ulift.toEmbedding = c.1.1 := by
+            (c.val.val.map Equiv.ulift.symm.toEmbedding).map Equiv.ulift.toEmbedding =
+                c.val.val := by
           ext x; simp
-        change (c.1.1.map Equiv.ulift.symm.toEmbedding).map Equiv.ulift.toEmbedding ∈ K
+        change (c.val.val.map Equiv.ulift.symm.toEmbedding).map Equiv.ulift.toEmbedding ∈ K
         rw [heq]
-        exact c.1.2⟩, by simp [c.2]⟩
-      invFun := fun c ↦ ⟨⟨c.1.1.map Equiv.ulift.toEmbedding, c.1.2⟩, by simp [c.2]⟩
+        exact c.val.property⟩, by simp [c.property]⟩
+      invFun := fun c ↦ ⟨⟨c.val.val.map Equiv.ulift.toEmbedding, c.val.property⟩, by simp
+          [c.property]⟩
       left_inv := fun c ↦ RealizationCell.ext (by ext x; simp)
       right_inv := fun c ↦ RealizationCell.ext (by ext x; simp) }
   let eCell : (m : ℕ) → AugmentedCell K m ≃ AugmentedCell L m
@@ -493,18 +500,19 @@ private lemma reducedBettiNumber_eq_ulift {ι : Type u} [LinearOrder ι]
       rw [Set.mem_range, Set.mem_range]
       constructor
       · rintro ⟨j, rfl⟩
-        have hmem : @RealizationCell.vertexEmbedding _ ordL L m (eFace m c) j ∈ (eFace m c).1.1 :=
+        have hmem : @RealizationCell.vertexEmbedding _ ordL L m (eFace m c) j ∈
+            (eFace m c).val.val :=
           @RealizationCell.vertexEmbedding_mem _ ordL L m (eFace m c) j
         change @RealizationCell.vertexEmbedding _ ordL L m (eFace m c) j ∈
-          c.1.1.map Equiv.ulift.symm.toEmbedding at hmem
+          c.val.val.map Equiv.ulift.symm.toEmbedding at hmem
         rw [Finset.mem_map] at hmem
         obtain ⟨x, hx, hxeq⟩ := hmem
         rw [← c.image_vertexEmbedding, Finset.mem_image] at hx
         obtain ⟨k, -, rfl⟩ := hx
         exact ⟨k, hxeq⟩
       · rintro ⟨k, rfl⟩
-        have hmem : c.vertexEmbedding k ∈ c.1.1 := c.vertexEmbedding_mem k
-        have hmem' : Equiv.ulift.symm (c.vertexEmbedding k) ∈ (eFace m c).1.1 :=
+        have hmem : c.vertexEmbedding k ∈ c.val.val := c.vertexEmbedding_mem k
+        have hmem' : Equiv.ulift.symm (c.vertexEmbedding k) ∈ (eFace m c).val.val :=
           Finset.mem_map.mpr ⟨c.vertexEmbedding k, hmem, rfl⟩
         rw [← @RealizationCell.image_vertexEmbedding _ ordL L m (eFace m c), Finset.mem_image]
           at hmem'
@@ -514,12 +522,12 @@ private lemma reducedBettiNumber_eq_ulift {ι : Type u} [LinearOrder ι]
   have hface (m : ℕ) (c : K.RealizationCell (m + 1)) (j : Fin (m + 2)) :
       @RealizationCell.face _ ordL L m (eFace (m + 1) c) j = eFace m (c.face j) := by
     apply RealizationCell.ext
-    have h1 : (@RealizationCell.face _ ordL L m (eFace (m + 1) c) j).1.1 =
-        (c.1.1.map Equiv.ulift.symm.toEmbedding).erase
+    have h1 : (@RealizationCell.face _ ordL L m (eFace (m + 1) c) j).val.val =
+        (c.val.val.map Equiv.ulift.symm.toEmbedding).erase
           (@RealizationCell.vertexEmbedding _ ordL L (m + 1) (eFace (m + 1) c) j) :=
       @RealizationCell.face_val _ ordL L m (eFace (m + 1) c) j
-    have h2 : (eFace m (c.face j)).1.1 =
-        (c.1.1.erase (c.vertexEmbedding j)).map Equiv.ulift.symm.toEmbedding :=
+    have h2 : (eFace m (c.face j)).val.val =
+        (c.val.val.erase (c.vertexEmbedding j)).map Equiv.ulift.symm.toEmbedding :=
       congrArg (·.map Equiv.ulift.symm.toEmbedding) (RealizationCell.face_val c j)
     rw [h1, h2, congrFun (hve (m + 1) c) j]
     exact Finset.ext fun y ↦ by
@@ -558,14 +566,14 @@ private lemma reducedBettiNumber_eq_ulift {ι : Type u} [LinearOrder ι]
     exact LinearMap.congr_fun hcomp x
   let fK : LinearMap.ker (augmentedChainBoundary K 𝔽 d) ≃ₗ[𝔽]
       LinearMap.ker (@augmentedChainBoundary _ ordL L 𝔽 _ d) :=
-    { toFun := fun x ↦ ⟨eChain (d + 1) x.1, LinearMap.mem_ker.mpr (by
-        rw [← hbd d x.1, LinearMap.mem_ker.mp x.2, map_zero])⟩
-      invFun := fun y ↦ ⟨(eChain (d + 1)).symm y.1, LinearMap.mem_ker.mpr (by
+    { toFun := fun x ↦ ⟨eChain (d + 1) x.val, LinearMap.mem_ker.mpr (by
+        rw [← hbd d x.val, LinearMap.mem_ker.mp x.property, map_zero])⟩
+      invFun := fun y ↦ ⟨(eChain (d + 1)).symm y.val, LinearMap.mem_ker.mpr (by
         apply (eChain d).injective
         rw [map_zero, hbd d, (eChain (d + 1)).apply_symm_apply]
-        exact LinearMap.mem_ker.mp y.2)⟩
-      left_inv := fun x ↦ Subtype.ext ((eChain (d + 1)).symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext ((eChain (d + 1)).apply_symm_apply y.1)
+        exact LinearMap.mem_ker.mp y.property)⟩
+      left_inv := fun x ↦ Subtype.ext ((eChain (d + 1)).symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext ((eChain (d + 1)).apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add (eChain (d + 1)) _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul (eChain (d + 1)) _ _) }
   have eQ :
@@ -711,14 +719,14 @@ theorem reducedBettiNumber_eq_of_ringEquiv {ι : Type u} [LinearOrder ι]
         rw [hj_smul, map_pow, map_neg, map_one, hj_single (k + 1)]
   let jKer : LinearMap.ker (augmentedChainBoundary K 𝔽 d) ≃+
       LinearMap.ker (augmentedChainBoundary K 𝔽' d) :=
-    { toFun := fun x ↦ ⟨jChain (d + 1) x.1, LinearMap.mem_ker.mpr (by
-        rw [← hbd d x.1, LinearMap.mem_ker.mp x.2, map_zero])⟩
-      invFun := fun y ↦ ⟨(jChain (d + 1)).symm y.1, LinearMap.mem_ker.mpr (by
+    { toFun := fun x ↦ ⟨jChain (d + 1) x.val, LinearMap.mem_ker.mpr (by
+        rw [← hbd d x.val, LinearMap.mem_ker.mp x.property, map_zero])⟩
+      invFun := fun y ↦ ⟨(jChain (d + 1)).symm y.val, LinearMap.mem_ker.mpr (by
         apply (jChain d).injective
         rw [map_zero, hbd d, (jChain (d + 1)).apply_symm_apply]
-        exact LinearMap.mem_ker.mp y.2)⟩
-      left_inv := fun x ↦ Subtype.ext ((jChain (d + 1)).symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext ((jChain (d + 1)).apply_symm_apply y.1)
+        exact LinearMap.mem_ker.mp y.property)⟩
+      left_inv := fun x ↦ Subtype.ext ((jChain (d + 1)).symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext ((jChain (d + 1)).apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add (jChain (d + 1)) _ _) }
   let B : AddSubgroup (LinearMap.ker (augmentedChainBoundary K 𝔽 d)) :=
     ((LinearMap.range (augmentedChainBoundary K 𝔽 (d + 1))).comap
@@ -768,7 +776,7 @@ theorem reducedBettiNumber_eq_of_ringEquiv {ι : Type u} [LinearOrder ι]
           Submodule.Quotient.mk (φ r • jKer z) := by
         change QuotientAddGroup.mk' B' (jKer (r • z)) = QuotientAddGroup.mk' B' (φ r • jKer z)
         refine congrArg (QuotientAddGroup.mk' B') (Subtype.ext ?_)
-        exact hj_smul (d + 1) r z.1
+        exact hj_smul (d + 1) r z.val
       have h3 : (reducedSimplicialHomologyEquivQuotient K 𝔽' d).symm
           (Submodule.Quotient.mk (φ r • jKer z)) =
           φ r • (reducedSimplicialHomologyEquivQuotient K 𝔽' d).symm
@@ -839,97 +847,6 @@ end FunctorialityAndInvariance
 
 section ConeAcyclicity
 
-private lemma boundary_cone_zero_of_isTop {ι : Type u} [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} (R : Type v) [Ring R] {v₀ : ι}
-    (hv₀top : ∀ w : ι, w ≤ v₀) (hv₀ : ∀ σ ∈ K, insert v₀ σ ∈ K)
-    (z : TauCeti.OrderedSimplicialChain K R 0) :
-    TauCeti.OrderedSimplicialChain.boundary R 0
-        (TauCeti.OrderedSimplicialChain.cone R v₀ 0 z) =
-      Finsupp.single (RealizationCell.vertex K v₀)
-        (Finsupp.linearCombination R (fun _ ↦ (1 : R)) z) - z := by
-  classical
-  conv_lhs => rw [← z.sum_single]
-  conv_rhs => rw [← z.sum_single]
-  simp only [Finsupp.sum, map_sum, Finsupp.linearCombination_single, smul_eq_mul, mul_one,
-    Finsupp.single_finsetSum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases hmem : v₀ ∈ c.1.1
-  · have hc_eq : c = RealizationCell.vertex K v₀ := by
-      apply RealizationCell.ext
-      rw [RealizationCell.vertex_val]
-      exact Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨hmem, fun w hw ↦ Finset.card_le_one.mp c.2.le w hw v₀ hmem⟩
-    have hnot : ¬((∀ w ∈ c.1.1, w < v₀) ∧ insert v₀ c.1.1 ∈ K) :=
-      fun h ↦ (h.1 v₀ hmem).false
-    rw [TauCeti.OrderedSimplicialChain.cone_single_of_not c hnot, map_zero, hc_eq, sub_self]
-  · have hlt : ∀ w ∈ c.1.1, w < v₀ := fun w hw ↦
-      lt_of_le_of_ne (hv₀top w) fun heq ↦ hmem (heq ▸ hw)
-    have hK : insert v₀ c.1.1 ∈ K := hv₀ c.1.1 c.1.2
-    have hcone := TauCeti.OrderedSimplicialChain.boundary_cone_zero (K := K) (R := R) (v := v₀)
-      (z := Finsupp.single c (z c)) fun d hd ↦ by
-        rw [Finset.mem_singleton.mp (Finset.mem_of_subset Finsupp.support_single_subset hd)]
-        exact ⟨hlt, hK⟩
-    simpa [Finsupp.linearCombination_single] using hcone
-
-private lemma boundary_cone_succ_of_isTop {ι : Type u} [LinearOrder ι]
-    {K : AbstractSimplicialComplex ι} (R : Type v) [Ring R] {v₀ : ι}
-    (hv₀top : ∀ w : ι, w ≤ v₀) (hv₀ : ∀ σ ∈ K, insert v₀ σ ∈ K) (n : ℕ)
-    (z : TauCeti.OrderedSimplicialChain K R (n + 1)) :
-    TauCeti.OrderedSimplicialChain.boundary R (n + 1)
-        (TauCeti.OrderedSimplicialChain.cone R v₀ (n + 1) z) =
-      TauCeti.OrderedSimplicialChain.cone R v₀ n (TauCeti.OrderedSimplicialChain.boundary R n z) +
-        (-1 : R) ^ (n + 2) • z := by
-  classical
-  conv_lhs => rw [← z.sum_single]
-  conv_rhs => rw [← z.sum_single]
-  simp only [Finsupp.sum, map_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  by_cases hmem : v₀ ∈ c.1.1
-  · have hnot : ¬((∀ w ∈ c.1.1, w < v₀) ∧ insert v₀ c.1.1 ∈ K) :=
-      fun h ↦ (h.1 v₀ hmem).false
-    rw [TauCeti.OrderedSimplicialChain.cone_single_of_not c hnot, map_zero]
-    have hlast_eq : c.vertexEmbedding (Fin.last (n + 1)) = v₀ := by
-      have himg : v₀ ∈ Finset.univ.image c.vertexEmbedding := by
-        rwa [RealizationCell.image_vertexEmbedding]
-      obtain ⟨k, -, hk⟩ := Finset.mem_image.mp himg
-      rcases k.eq_or_lt_of_le (Fin.le_last k) with rfl | hlt
-      · exact hk
-      · exact absurd (hk ▸ c.strictMono_vertexEmbedding hlt) (not_lt_of_ge (hv₀top _))
-    have hnot_face : ∀ j : Fin (n + 1), v₀ ∈ (c.face j.castSucc).1.1 := fun j ↦ by
-      rw [RealizationCell.face_val, Finset.mem_erase]
-      refine ⟨fun heq ↦ ?_, hmem⟩
-      have hj := c.vertexEmbedding.injective (heq.symm.trans hlast_eq.symm)
-      exact (Fin.castSucc_lt_last j).ne hj
-    have hlast_not : v₀ ∉ (c.face (Fin.last (n + 1))).1.1 := by
-      rw [RealizationCell.face_val, Finset.mem_erase, hlast_eq]
-      exact fun h ↦ h.1 rfl
-    have hlast_lt : ∀ w ∈ (c.face (Fin.last (n + 1))).1.1, w < v₀ := fun w hw ↦
-      lt_of_le_of_ne (hv₀top w) fun heq ↦ hlast_not (heq ▸ hw)
-    have hlast_mem : insert v₀ (c.face (Fin.last (n + 1))).1.1 ∈ K :=
-      hv₀ _ (c.face (Fin.last (n + 1))).1.2
-    have hcone_last : (c.face (Fin.last (n + 1))).cone v₀ hlast_lt hlast_mem = c := by
-      apply RealizationCell.ext
-      rw [RealizationCell.cone_val, RealizationCell.face_val, hlast_eq, Finset.insert_erase hmem]
-    rw [TauCeti.OrderedSimplicialChain.boundary_single, Fin.sum_univ_castSucc, map_add, map_sum]
-    have hsum0 : ∑ j : Fin (n + 1),
-        TauCeti.OrderedSimplicialChain.cone R v₀ n
-          ((-1 : R) ^ (j.castSucc : ℕ) • Finsupp.single (c.face j.castSucc) (z c)) = 0 := by
-      refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [map_smul, TauCeti.OrderedSimplicialChain.cone_single_of_not _
-        (fun h ↦ (h.1 v₀ (hnot_face j)).false), smul_zero]
-    rw [hsum0, zero_add, map_smul,
-      TauCeti.OrderedSimplicialChain.cone_single _ hlast_lt hlast_mem, hcone_last, Fin.val_last]
-    have hsign : (-1 : R) ^ (n + 1) + (-1 : R) ^ (n + 2) = 0 := by
-      rw [pow_succ (-1 : R) (n + 1), mul_neg_one, add_neg_cancel]
-    rw [← add_smul, hsign, zero_smul]
-  · have hlt : ∀ w ∈ c.1.1, w < v₀ := fun w hw ↦
-      lt_of_le_of_ne (hv₀top w) fun heq ↦ hmem (heq ▸ hw)
-    have hK : insert v₀ c.1.1 ∈ K := hv₀ c.1.1 c.1.2
-    exact TauCeti.OrderedSimplicialChain.boundary_cone_succ (K := K) (R := R) (v := v₀)
-      (z := Finsupp.single c (z c)) fun d hd ↦ by
-        rw [Finset.mem_singleton.mp (Finset.mem_of_subset Finsupp.support_single_subset hd)]
-        exact ⟨hlt, hK⟩
-
 /-- Every reduced simplicial homology module of a simplicial cone vanishes over any ring `R`. -/
 theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrder ι]
     (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] {v₀ : ι}
@@ -938,7 +855,7 @@ theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrde
   classical
   let eTop : ι ≃ WithTop {x : ι // x ≠ v₀} :=
     { toFun := fun x ↦ if hx : x = v₀ then ⊤ else ↑(⟨x, hx⟩ : {x : ι // x ≠ v₀})
-      invFun := fun y ↦ match y with | ⊤ => v₀ | some x => x.1
+      invFun := fun y ↦ match y with | ⊤ => v₀ | some x => x.val
       left_inv := fun x ↦ by
         by_cases hx : x = v₀
         · simp [hx]
@@ -946,7 +863,7 @@ theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrde
       right_inv := fun y ↦ by
         cases y with
         | top => simp
-        | coe x => simp [x.2] }
+        | coe x => simp [x.property] }
   let ord₀ : LinearOrder ι := ‹LinearOrder ι›
   let instSub : LinearOrder {x : ι // x ≠ v₀} := @Subtype.instLinearOrder ι ord₀ _
   let instTop : LinearOrder (WithTop {x : ι // x ≠ v₀}) := @WithTop.linearOrder _ instSub
@@ -978,8 +895,9 @@ theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrde
         induction b using Submodule.Quotient.induction_on with
         | H zb =>
           rw [Submodule.Quotient.eq]
-          exact hex (za.1 - zb.1) (by
-            rw [map_sub, LinearMap.mem_ker.mp za.2, LinearMap.mem_ker.mp zb.2, sub_self])
+          exact hex (za.val - zb.val) (by
+            rw [map_sub, LinearMap.mem_ker.mp za.property, LinearMap.mem_ker.mp zb.property,
+                sub_self])
     exact (@reducedSimplicialHomologyEquivQuotient ι ordTop K R _ d).toEquiv.subsingleton
   intro z hz
   cases d with
@@ -997,7 +915,8 @@ theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrde
     refine ⟨-@TauCeti.OrderedSimplicialChain.cone ι ordTop K R _ v₀ 0 z', ?_⟩
     change (@TauCeti.OrderedSimplicialChain.boundary ι ordTop K R _ 0)
         (-@TauCeti.OrderedSimplicialChain.cone ι ordTop K R _ v₀ 0 z') = z'
-    rw [map_neg, @boundary_cone_zero_of_isTop ι ordTop K R _ v₀ hv₀top hv₀' z', haug,
+    rw [map_neg, @TauCeti.OrderedSimplicialChain.boundary_cone_zero ι ordTop K R _ v₀ z'
+        (fun c _ ↦ ⟨fun w _ ↦ hv₀top w, hv₀' _ c.val.property⟩), haug,
       Finsupp.single_zero, zero_sub, neg_neg]
   | succ n =>
     let z' : @TauCeti.OrderedSimplicialChain ι K R _ (n + 1) := z
@@ -1006,7 +925,8 @@ theorem subsingleton_reducedSimplicialHomology_of_cone {ι : Type u} [LinearOrde
     change (@TauCeti.OrderedSimplicialChain.boundary ι ordTop K R _ (n + 1))
         ((-1 : R) ^ (n + 2) •
           @TauCeti.OrderedSimplicialChain.cone ι ordTop K R _ v₀ (n + 1) z') = z'
-    rw [map_smul, @boundary_cone_succ_of_isTop ι ordTop K R _ v₀ hv₀top hv₀' n z']
+    rw [map_smul, @TauCeti.OrderedSimplicialChain.boundary_cone_succ ι ordTop K R _ v₀ n z'
+        (fun c _ ↦ ⟨fun w _ ↦ hv₀top w, hv₀' _ c.val.property⟩)]
     have hz' : @TauCeti.OrderedSimplicialChain.boundary ι ordTop K R _ n z' = 0 := hz
     rw [hz', map_zero, zero_add, smul_smul, ← pow_add]
     have heven : Even (n + 2 + (n + 2)) := ⟨n + 2, by ring⟩
@@ -1048,10 +968,10 @@ private lemma sub_vertex_mem_range_boundary_zero_of_adj {ι : Type u} [LinearOrd
       LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) R 0) := by
   obtain ⟨hne, huv⟩ := oneSkeleton_adj.mp hadj
   rcases lt_trichotomy u v with hlt | rfl | hgt
-  · have hlt' : ∀ w ∈ (RealizationCell.vertex K u).1.1, w < v := fun w hw ↦ by
+  · have hlt' : ∀ w ∈ (RealizationCell.vertex K u).val.val, w < v := fun w hw ↦ by
       rw [RealizationCell.vertex_val, Finset.mem_singleton] at hw
       exact hw ▸ hlt
-    have hmem : insert v (RealizationCell.vertex K u).1.1 ∈ K := by
+    have hmem : insert v (RealizationCell.vertex K u).val.val ∈ K := by
       simpa [Finset.pair_comm] using huv
     let e : RealizationCell K 1 := (RealizationCell.vertex K u).cone v hlt' hmem
     refine ⟨-Finsupp.single e 1, ?_⟩
@@ -1060,10 +980,10 @@ private lemma sub_vertex_mem_range_boundary_zero_of_adj {ι : Type u} [LinearOrd
       RealizationCell.face_cone_last]
     simp [sub_eq_add_neg]
   · exact absurd rfl hne
-  · have hlt' : ∀ w ∈ (RealizationCell.vertex K v).1.1, w < u := fun w hw ↦ by
+  · have hlt' : ∀ w ∈ (RealizationCell.vertex K v).val.val, w < u := fun w hw ↦ by
       rw [RealizationCell.vertex_val, Finset.mem_singleton] at hw
       exact hw ▸ hgt
-    have hmem : insert u (RealizationCell.vertex K v).1.1 ∈ K := by
+    have hmem : insert u (RealizationCell.vertex K v).val.val ∈ K := by
       simpa [Finset.pair_comm] using huv
     let e : RealizationCell K 1 := (RealizationCell.vertex K v).cone u hlt' hmem
     refine ⟨Finsupp.single e 1, ?_⟩
@@ -1119,9 +1039,9 @@ private lemma ker_componentMap_eq_range_boundary {ι : Type u} [LinearOrder ι]
     have hz_fiber : ∀ C : K.oneSkeleton.ConnectedComponent,
         (∑ c ∈ z.support with g c = C, z c) = 0 := fun C ↦ by
       have h0 := congrArg (fun f : K.oneSkeleton.ConnectedComponent →₀ R ↦ f C) hz
-      rw [componentMap, Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
+      rw [componentMap, Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
         at h0
-      simp only [Finsupp.coe_zero, Pi.zero_apply, Finsupp.smul_single, smul_eq_mul, mul_one,
+      simp only [FunLike.coe_zero, Pi.zero_apply, Finsupp.smul_single, smul_eq_mul, mul_one,
         Finsupp.single_apply] at h0
       simpa [g, Finsupp.sum, Finset.sum_filter, eq_comm] using h0
     have hdecomp : z = ∑ C ∈ z.support.image g,
@@ -1152,13 +1072,13 @@ private lemma ker_componentMap_eq_range_boundary {ι : Type u} [LinearOrder ι]
     have hadj : K.oneSkeleton.Adj (e.vertexEmbedding 1) (e.vertexEmbedding 0) := by
       rw [oneSkeleton_adj]
       refine ⟨(e.strictMono_vertexEmbedding (by decide : (0 : Fin 2) < 1)).ne', ?_⟩
-      have hsub : ({e.vertexEmbedding 1, e.vertexEmbedding 0} : Finset ι) ⊆ e.1.1 := by
+      have hsub : ({e.vertexEmbedding 1, e.vertexEmbedding 0} : Finset ι) ⊆ e.val.val := by
         intro x hx
         rcases Finset.mem_insert.mp hx with rfl | hx
         · exact e.vertexEmbedding_mem 1
         · rw [Finset.mem_singleton.mp hx]
           exact e.vertexEmbedding_mem 0
-      exact K.isRelLowerSet_faces.mem_of_le e.1.2 hsub (Finset.insert_nonempty _ _)
+      exact K.isRelLowerSet_faces.mem_of_le e.val.property hsub (Finset.insert_nonempty _ _)
     have hcomp :
         ((componentMap K R).comp (TauCeti.OrderedSimplicialChain.boundary (K := K) R 0))
             (Finsupp.single e (1 : R)) =
@@ -1227,10 +1147,10 @@ theorem reducedBettiNumber_zero_add_one {ι : Type u} [LinearOrder ι] [Nonempty
       rw [hval, hz, map_zero]
     · intro hz
       refine Finsupp.ext fun u ↦ ?_
-      rw [PUnit.eq_punit u, ← heval, ← hval, hz, Finsupp.zero_apply]
+      rw [PUnit.eq_punit u, ← heval, ← hval, hz, zero_apply]
   let πker : LinearMap.ker (augmentedChainBoundary K 𝔽 0) →ₗ[𝔽] LinearMap.ker ε :=
-    { toFun := fun z ↦ ⟨componentMap K 𝔽 z.1, by
-        have hz : z.1 ∈ (LinearMap.ker ε).comap (componentMap K 𝔽) := hcomp_ker ▸ z.2
+    { toFun := fun z ↦ ⟨componentMap K 𝔽 z.val, by
+        have hz : z.val ∈ (LinearMap.ker ε).comap (componentMap K 𝔽) := hcomp_ker ▸ z.property
         exact hz⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }

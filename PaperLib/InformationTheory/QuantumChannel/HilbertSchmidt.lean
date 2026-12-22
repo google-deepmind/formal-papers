@@ -51,6 +51,11 @@ contraction coefficient `InformationTheory.traceContractCoeff` for quantum chann
   `InformationTheory.traceContractCoeff_id_fin_two`,
   `InformationTheory.traceContractCoeff_replacer_fin_two`,
   `InformationTheory.exists_traceContractCoeff_lt_one_fin_two`.
+
+## References
+
+* Paula Belzig, Li Gao, Graeme Smith, Peixue Wu, *Reverse-Type Data Processing Inequality*,
+  arXiv:2411.19890 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,12 +498,12 @@ private lemma hockeyStick_convexComb_pure_le {m : Type*} [Fintype m] [DecidableE
   let φ : m → m → ℂ := fun j k ↦ V k j
   have hψ (i : m) : star (ψ i) ⬝ᵥ ψ i = 1 := by
     have hu : (Uᴴ * U) i i = 1 := by
-      have hU := Matrix.mem_unitaryGroup_iff'.mp hω₁.isHermitian.eigenvectorUnitary.2
+      have hU := Matrix.mem_unitaryGroup_iff'.mp hω₁.isHermitian.eigenvectorUnitary.property
       rw [star_eq_conjTranspose] at hU; rw [hU]; simp
     simpa [ψ, dotProduct, Matrix.mul_apply, conjTranspose_apply] using hu
   have hφ (j : m) : star (φ j) ⬝ᵥ φ j = 1 := by
     have hv : (Vᴴ * V) j j = 1 := by
-      have hV := Matrix.mem_unitaryGroup_iff'.mp hω₂.isHermitian.eigenvectorUnitary.2
+      have hV := Matrix.mem_unitaryGroup_iff'.mp hω₂.isHermitian.eigenvectorUnitary.property
       rw [star_eq_conjTranspose] at hV; rw [hV]; simp
     simpa [φ, dotProduct, Matrix.mul_apply, conjTranspose_apply] using hv
   have hω₁_eq : ω₁ = ∑ i : m, a i • vecMulVec (ψ i) (star (ψ i)) := by

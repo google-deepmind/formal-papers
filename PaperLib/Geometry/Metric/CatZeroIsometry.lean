@@ -35,6 +35,11 @@ isometry groups, cocompact and bounded-codiameter actions, and $(P_0, r_0)$-pack
   `Metric.IsBoundedCodiameterAction`.
 - `Metric.exists_isPacked_of_isBoundedCodiameterAction`,
   `Metric.IsPacked.hasBoundedEuclideanRank`, `Metric.IsPacked.two_mul_euclideanRank_le`.
+
+## References
+
+* Nicola Cavallucci, *GH-convergence of CAT$(0)$-spaces: stability of the Euclidean factor*,
+  arXiv:2309.14762 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,7 +383,7 @@ theorem isElliptic_iff_isBounded_orbit {X : Type*} [MetricSpace X] [CompleteSpac
     fun ⟨x₀, hbdd⟩ ↦ ?_⟩
   · rintro _ ⟨n, rfl⟩; exact mem_singleton_iff.2 (zpow_apply_eq_self hx n)
   · have horb : Bornology.IsBounded (MulAction.orbit (Subgroup.zpowers g) x₀) := hbdd.subset <| by
-      rintro y ⟨h, rfl⟩; obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 h.2
+      rintro y ⟨h, rfl⟩; obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 h.property
       exact ⟨n, congr_arg (fun f : X ≃ᵢ X ↦ f x₀) hn⟩
     obtain ⟨c, hc⟩ :=
       TauCeti.IsCATZeroSpace.exists_fixedPoint_of_isBounded_orbit (G := Subgroup.zpowers g) horb
@@ -951,10 +956,10 @@ theorem TendstoPointedGH.splitsEuclideanFactor {X : ℕ → Type u} [∀ n, Metr
     exact ⟨eq_of_dist_eq_zero (by nlinarith [sq_nonneg (dist (V (T (z, w))) w)]),
       eq_of_dist_eq_zero (by nlinarith [sq_nonneg (dist (P (T (z, w))) z)])⟩
   exact ⟨{z : Y // V z = 0}, inferInstance, ⟨{
-    toFun := fun y ↦ WithLp.toLp 2 (⟨P y, hVP y⟩, V y), invFun := fun zw ↦ T (zw.fst.1, zw.snd)
+    toFun := fun y ↦ WithLp.toLp 2 (⟨P y, hVP y⟩, V y), invFun := fun zw ↦ T (zw.fst.val, zw.snd)
     left_inv := hTPV
     right_inv := fun zw ↦ (WithLp.equiv 2 _).injective <| Prod.ext
-      (Subtype.ext (hPV_T zw.fst.2 zw.snd).1) (hPV_T zw.fst.2 zw.snd).2
+      (Subtype.ext (hPV_T zw.fst.property zw.snd).1) (hPV_T zw.fst.property zw.snd).2
     isometry_toFun := Isometry.of_dist_eq fun y₁ y₂ ↦ by
       have hsq := hdist_T_sq (P y₁) (P y₂) (V y₁) (V y₂)
       rw [hTPV, hTPV, hPP, hPP, hVP, hVP, zero_add, zero_add] at hsq
@@ -1009,15 +1014,15 @@ metric space $X$, `closedBallStab x r = {g : X ≃ᵢ X | dist x (g x) ≤ r}` i
 theorem isCompact_closedBallStab {X : Type*} [MetricSpace X] [ProperSpace X] (x : X) (r : ℝ) :
     IsCompact (closedBallStab x r) := by
   let P := ∀ y : X, closedBall x (r + dist x y)
-  have ev₁ (y : X) : Continuous fun fh : P × P ↦ (fh.1 y).1 :=
-    ((continuous_apply y).comp continuous_fst).subtype_val
-  have ev₂ (y : X) : Continuous fun fh : P × P ↦ (fh.2 y).1 :=
-    ((continuous_apply y).comp continuous_snd).subtype_val
+  have ev₁ (y : X) : Continuous fun fh : P × P ↦ (fh.1 y).val :=
+    ((continuous_apply y).comp continuous_fst).subtypeVal
+  have ev₂ (y : X) : Continuous fun fh : P × P ↦ (fh.2 y).val :=
+    ((continuous_apply y).comp continuous_snd).subtypeVal
   let F : Set (P × P) :=
-    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.1 y).1 (fh.1 z).1 = dist y z}) ∩
-    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.2 y).1 (fh.2 z).1 = dist y z}) ∩
-    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.1 y).1 z = dist y (fh.2 z).1}) ∩
-    {fh : P × P | dist x (fh.1 x).1 ≤ r}
+    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.1 y).val (fh.1 z).val = dist y z}) ∩
+    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.2 y).val (fh.2 z).val = dist y z}) ∩
+    (⋂ (y : X) (z : X), {fh : P × P | dist (fh.1 y).val z = dist y (fh.2 z).val}) ∩
+    {fh : P × P | dist x (fh.1 x).val ≤ r}
   have hF_closed : IsClosed F :=
     (((isClosed_iInter fun y ↦ isClosed_iInter fun z ↦
         isClosed_eq ((ev₁ y).dist (ev₁ z)) continuous_const).inter <|
@@ -1027,18 +1032,19 @@ theorem isCompact_closedBallStab {X : Type*} [MetricSpace X] [ProperSpace X] (x 
         isClosed_eq ((ev₁ y).dist continuous_const) (continuous_const.dist (ev₂ z))).inter <|
     isClosed_le (continuous_const.dist (ev₁ x)) continuous_const
   have hF_mem {fh : P × P} : fh ∈ F ↔
-      (∀ y z, dist (fh.1 y).1 (fh.1 z).1 = dist y z) ∧
-      (∀ y z, dist (fh.2 y).1 (fh.2 z).1 = dist y z) ∧
-      (∀ y z, dist (fh.1 y).1 z = dist y (fh.2 z).1) ∧ dist x (fh.1 x).1 ≤ r := by
+      (∀ y z, dist (fh.1 y).val (fh.1 z).val = dist y z) ∧
+      (∀ y z, dist (fh.2 y).val (fh.2 z).val = dist y z) ∧
+      (∀ y z, dist (fh.1 y).val z = dist y (fh.2 z).val) ∧ dist x (fh.1 x).val ≤ r := by
     simp only [F, mem_inter_iff, mem_iInter]; tauto
   let toIso (fh : F) : X ≃ᵢ X :=
-    let h := hF_mem.1 fh.2
-    { toFun := fun y ↦ (fh.1.1 y).1, invFun := fun y ↦ (fh.1.2 y).1
-      left_inv := fun y ↦ dist_eq_zero.1 <| by rw [dist_comm, ← h.2.2.1 y ((fh.1.1 y).1), dist_self]
-      right_inv := fun y ↦ dist_eq_zero.1 <| by rw [h.2.2.1 ((fh.1.2 y).1) y, dist_self]
+    let h := hF_mem.1 fh.property
+    { toFun := fun y ↦ (fh.val.1 y).val, invFun := fun y ↦ (fh.val.2 y).val
+      left_inv := fun y ↦ dist_eq_zero.1 <| by rw [dist_comm, ← h.2.2.1 y
+          ((fh.val.1 y).val), dist_self]
+      right_inv := fun y ↦ dist_eq_zero.1 <| by rw [h.2.2.1 ((fh.val.2 y).val) y, dist_self]
       isometry_toFun := Isometry.of_dist_eq h.1 }
   have himg : range toIso = closedBallStab x r := Subset.antisymm
-    (by rintro _ ⟨fh, rfl⟩; exact (hF_mem.1 fh.2).2.2.2) fun g hg ↦ by
+    (by rintro _ ⟨fh, rfl⟩; exact (hF_mem.1 fh.property).2.2.2) fun g hg ↦ by
       have hmem (h : X ≃ᵢ X) (hh : dist x (h x) ≤ r) (y : X) :
           h y ∈ closedBall x (r + dist x y) := mem_closedBall.2 <| by
         have ht := dist_triangle (h y) (h x) x
@@ -1048,7 +1054,7 @@ theorem isCompact_closedBallStab {X : Type*} [MetricSpace X] [ProperSpace X] (x 
         hF_mem.2 ⟨fun _ _ ↦ g.dist_eq _ _, fun _ _ ↦ g⁻¹.dist_eq _ _,
           fun y z ↦ by rw [← g⁻¹.dist_eq (g y) z, inv_apply_self], hg⟩⟩, ext fun _ ↦ rfl⟩
   have _ : CompactSpace F := isCompact_iff_compactSpace.1 hF_closed.isCompact
-  exact himg ▸ isCompact_range (continuous_iff.2 fun y ↦ (ev₁ y).comp continuous_subtype_val)
+  exact himg ▸ isCompact_range (continuous_iff.2 fun y ↦ (ev₁ y).comp continuous_subtypeVal)
 
 /-- The isometry group `X ≃ᵢ X` of a proper metric space $X$ is weakly locally compact. -/
 instance instWeaklyLocallyCompactSpace {X : Type*} [MetricSpace X] [ProperSpace X] :
@@ -1108,7 +1114,8 @@ theorem isCocompactAction_iff_compactSpace_quotient {X : Type*} [PseudoMetricSpa
     IsCocompactAction G ↔ CompactSpace (MulAction.orbitRel.Quotient G X) := by
   rw [TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact, isCocompactAction_iff]
   exact exists_congr fun K ↦ and_congr_right fun _ ↦
-    forall_congr' fun x ↦ ⟨fun ⟨g, hgG, hgx⟩ ↦ ⟨⟨g, hgG⟩, hgx⟩, fun ⟨g, hgx⟩ ↦ ⟨g.1, g.2, hgx⟩⟩
+    forall_congr' fun x ↦ ⟨fun ⟨g, hgG, hgx⟩ ↦ ⟨⟨g, hgG⟩, hgx⟩, fun ⟨g, hgx⟩ ↦ ⟨g.val, g.property,
+        hgx⟩⟩
 
 /-- A subgroup $G \le \mathrm{Isom}(X)$ acts with codiameter at most $D$ if every pair of points
 $x, y \in X$ can be brought within distance $D$ by some $g \in G$. -/
@@ -1195,21 +1202,21 @@ theorem exists_isPacked_of_isBoundedCodiameterAction {X : Type*} [MetricSpace X]
     let tf : Finset X := ht_fin.toFinset
     refine ⟨(tf.card : ℝ) + 1, by positivity, by positivity, hr₀, fun x s hs_sub hs_sep ↦ ?_⟩
     obtain ⟨g, -, hgx⟩ := hG x x₀
-    have hmem_t (a : s) : ∃ y ∈ tf, g a.1 ∈ ball y r₀ := by
-      have ha_ball : g a.1 ∈ closedBall x₀ (D + 3 * r₀) := mem_closedBall.2 <| by
-        have ht := dist_triangle (g a.1) (g x) x₀
-        rw [g.dist_eq] at ht; linarith [mem_closedBall.1 (hs_sub a.2)]
+    have hmem_t (a : s) : ∃ y ∈ tf, g a.val ∈ ball y r₀ := by
+      have ha_ball : g a.val ∈ closedBall x₀ (D + 3 * r₀) := mem_closedBall.2 <| by
+        have ht := dist_triangle (g a.val) (g x) x₀
+        rw [g.dist_eq] at ht; linarith [mem_closedBall.1 (hs_sub a.property)]
       obtain ⟨y, hyt, hyb⟩ := mem_iUnion₂.1 (ht_cov ha_ball)
       exact ⟨y, ht_fin.mem_toFinset.2 hyt, hyb⟩
     choose f hf_mem hf_ball using hmem_t
     have hF_inj : Injective (fun a : s ↦ (⟨f a, hf_mem a⟩ : tf)) := fun a b hab ↦ by
       by_contra hne'
-      have hsep := hs_sep a.1 (Finset.mem_coe.2 a.2) b.1 (Finset.mem_coe.2 b.2)
+      have hsep := hs_sep a.val (Finset.mem_coe.2 a.property) b.val (Finset.mem_coe.2 b.property)
         (Subtype.coe_ne_coe.2 hne')
-      have ha_d : dist (g a.1) (f a) < r₀ := mem_ball.1 (hf_ball a)
-      have hb_d : dist (g b.1) (f b) < r₀ := mem_ball.1 (hf_ball b)
+      have ha_d : dist (g a.val) (f a) < r₀ := mem_ball.1 (hf_ball a)
+      have hb_d : dist (g b.val) (f b) < r₀ := mem_ball.1 (hf_ball b)
       rw [← show f a = f b from congr_arg Subtype.val hab] at hb_d
-      have htri := dist_triangle_right (g a.1) (g b.1) (f a)
+      have htri := dist_triangle_right (g a.val) (g b.val) (f a)
       rw [g.dist_eq] at htri; linarith
     exact (Nat.cast_le.2 (by simpa using Fintype.card_le_of_injective _ hF_inj)).trans (by linarith)
   · exact ⟨1, one_pos, one_pos, hr₀, fun x ↦ (hne ⟨x⟩).elim⟩

@@ -61,6 +61,13 @@ Foundational theory of locally solid vector lattices (locally solid Riesz spaces
   `PaperLib.Bornology.IsVonNBounded.of_abs_le`, `PaperLib.IsLebesgue.isPreLebesgue`,
   `PaperLib.IsLebesgue.isSigmaLebesgue`, `PaperLib.IsLebesgue.hasGeneralizedA0`,
   `PaperLib.HasGeneralizedA0.hasPropertyA0`, `PaperLib.HasPropertyBi.isPreLebesgue`
+
+## References
+
+* David Muñoz-Lahoz, Mitchell A. Taylor, Pedro Tradacete, *Aliprantis's questions on locally
+  solid topologies*, arXiv:2609.29498 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2609.29498):
+  https://github.com/davidmunozlahoz/Aliprantis/blob/526881fef804/Aliprantis/Q1.lean.
 -/
 
 public section
@@ -725,17 +732,18 @@ theorem isLebesgue_iff_set (E : Type u) [AddCommGroup E] [Lattice E] [Topologica
     let Γ : Type u := (↥S)ᵒᵈ
     have hne : Nonempty Γ := ⟨OrderDual.toDual ⟨hSne.some, hSne.some_mem⟩⟩
     have hdir : IsDirectedOrder Γ := ⟨fun a b ↦ by
-      obtain ⟨c, hc, hac, hbc⟩ := hSdir _ (OrderDual.ofDual a).2 _ (OrderDual.ofDual b).2
+      obtain ⟨c, hc, hac, hbc⟩ :=
+          hSdir _ (OrderDual.ofDual a).property _ (OrderDual.ofDual b).property
       exact ⟨OrderDual.toDual ⟨c, hc⟩, hac, hbc⟩⟩
-    let x : Γ → E := fun α ↦ (OrderDual.ofDual α).1
+    let x : Γ → E := fun α ↦ (OrderDual.ofDual α).val
     have hrange : Set.range x = S := by
       ext y
-      exact ⟨fun ⟨α, hα⟩ ↦ hα ▸ (OrderDual.ofDual α).2,
+      exact ⟨fun ⟨α, hα⟩ ↦ hα ▸ (OrderDual.ofDual α).property,
         fun hy ↦ ⟨OrderDual.toDual ⟨y, hy⟩, rfl⟩⟩
     have htd : VectorLattice.TendstoDown x 0 := ⟨fun _ _ h ↦ h, hrange ▸ hSglb⟩
-    have hconv := hL (fun α ↦ hS0 _ (OrderDual.ofDual α).2) htd
+    have hconv := hL (fun α ↦ hS0 _ (OrderDual.ofDual α).property) htd
     obtain ⟨α₀, hα₀⟩ := Filter.eventually_atTop.mp (hconv.eventually_mem hU)
-    refine ⟨x α₀, (OrderDual.ofDual α₀).2, fun t ht hle ↦ ?_⟩
+    refine ⟨x α₀, (OrderDual.ofDual α₀).property, fun t ht hle ↦ ?_⟩
     exact hα₀ (OrderDual.toDual ⟨t, ht⟩) hle
   · intro hset Γ _ _ _ x hx0 htd
     rw [Filter.tendsto_iff_eventually]
@@ -781,24 +789,24 @@ theorem HasGeneralizedA0.tendsto.{u', w} {E : Type u'} [AddCommGroup E] [Lattice
   let Λ : Type u' := (↥S)ᵒᵈ
   have hne : Nonempty Λ := ⟨OrderDual.toDual ⟨x (Classical.arbitrary Γ), ⟨_, rfl⟩⟩⟩
   have hdir : IsDirectedOrder Λ := ⟨fun a b ↦ by
-    obtain ⟨α₁, hα₁⟩ := (OrderDual.ofDual a).2
-    obtain ⟨α₂, hα₂⟩ := (OrderDual.ofDual b).2
+    obtain ⟨α₁, hα₁⟩ := (OrderDual.ofDual a).property
+    obtain ⟨α₂, hα₂⟩ := (OrderDual.ofDual b).property
     obtain ⟨α₃, h₁, h₂⟩ := exists_ge_ge α₁ α₂
     refine ⟨OrderDual.toDual ⟨x α₃, ⟨α₃, rfl⟩⟩, ?_, ?_⟩
-    · change x α₃ ≤ (OrderDual.ofDual a).1
+    · change x α₃ ≤ (OrderDual.ofDual a).val
       rw [← hα₁]
       exact htd.1 h₁
-    · change x α₃ ≤ (OrderDual.ofDual b).1
+    · change x α₃ ≤ (OrderDual.ofDual b).val
       rw [← hα₂]
       exact htd.1 h₂⟩
-  let y : Λ → E := fun β ↦ (OrderDual.ofDual β).1
+  let y : Λ → E := fun β ↦ (OrderDual.ofDual β).val
   have hrange : Set.range y = S := by
     ext z
-    exact ⟨fun ⟨β, hβ⟩ ↦ hβ ▸ (OrderDual.ofDual β).2,
+    exact ⟨fun ⟨β, hβ⟩ ↦ hβ ▸ (OrderDual.ofDual β).property,
       fun hz ↦ ⟨OrderDual.toDual ⟨z, hz⟩, rfl⟩⟩
   have hy_nonneg : ∀ β : Λ, 0 ≤ y β := fun β ↦ by
-    obtain ⟨α, hα⟩ := (OrderDual.ofDual β).2
-    change 0 ≤ (OrderDual.ofDual β).1
+    obtain ⟨α, hα⟩ := (OrderDual.ofDual β).property
+    change 0 ≤ (OrderDual.ofDual β).val
     rw [← hα]
     exact htd.nonneg α
   have hy_td : VectorLattice.TendstoDown y 0 := ⟨fun _ _ h ↦ h, hrange ▸ htd.2⟩
@@ -807,18 +815,18 @@ theorem HasGeneralizedA0.tendsto.{u', w} {E : Type u'} [AddCommGroup E] [Lattice
     obtain ⟨V, hV, hVs, hVU⟩ := hLS.exists_isSolid_nhds_zero hU
     obtain ⟨α₀, hα₀⟩ := hcauchy hV
     refine ⟨OrderDual.toDual ⟨x α₀, ⟨α₀, rfl⟩⟩, fun β₁ β₂ hβ₁ hβ₂ ↦ ?_⟩
-    obtain ⟨α₁, hα₁⟩ := (OrderDual.ofDual β₁).2
-    obtain ⟨α₂, hα₂⟩ := (OrderDual.ofDual β₂).2
+    obtain ⟨α₁, hα₁⟩ := (OrderDual.ofDual β₁).property
+    obtain ⟨α₂, hα₂⟩ := (OrderDual.ofDual β₂).property
     obtain ⟨γ₀, hγ₀, hγ₁⟩ := exists_ge_ge α₀ α₁
     obtain ⟨γ, hγ, hγ₂⟩ := exists_ge_ge γ₀ α₂
     have h1 : y β₁ ≤ x α₀ := hβ₁
     have h2 : y β₂ ≤ x α₀ := hβ₂
     have hlow1 : x γ ≤ y β₁ := by
-      change x γ ≤ (OrderDual.ofDual β₁).1
+      change x γ ≤ (OrderDual.ofDual β₁).val
       rw [← hα₁]
       exact htd.1 (hγ₁.trans hγ)
     have hlow2 : x γ ≤ y β₂ := by
-      change x γ ≤ (OrderDual.ofDual β₂).1
+      change x γ ≤ (OrderDual.ofDual β₂).val
       rw [← hα₂]
       exact htd.1 hγ₂
     have hle : |y β₁ - y β₂| ≤ |x α₀ - x γ| := by
@@ -835,10 +843,10 @@ theorem HasGeneralizedA0.tendsto.{u', w} {E : Type u'} [AddCommGroup E] [Lattice
   intro p hp
   rw [Filter.eventually_atTop]
   obtain ⟨β₀, hβ₀⟩ := Filter.eventually_atTop.mp (hy_conv.eventually_mem hp)
-  obtain ⟨α₀, hα₀⟩ := (OrderDual.ofDual β₀).2
+  obtain ⟨α₀, hα₀⟩ := (OrderDual.ofDual β₀).property
   refine ⟨α₀, fun α hα ↦ ?_⟩
   exact hβ₀ (OrderDual.toDual ⟨x α, ⟨α, rfl⟩⟩) (by
-    change x α ≤ (OrderDual.ofDual β₀).1
+    change x α ≤ (OrderDual.ofDual β₀).val
     rw [← hα₀]
     exact htd.1 hα)
 

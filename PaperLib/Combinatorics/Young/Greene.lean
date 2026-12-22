@@ -1,17 +1,20 @@
 module
 
+public import PaperLib.Combinatorics.Plactic.Knuth
 public import PaperLib.Combinatorics.Young.KnuthEquiv
 
 /-!
 # The Knuth--Schensted Theorem and Greene's Theorem
 
-This module establishes the Knuth--Schensted equivalence for duplicate-free words and Greene's
-theorem relating the $k$-chain union invariants `List.maxIncUnion` and `List.maxDecUnion` to the
-shape of the Robinson--Schensted insertion tableau:
+This module establishes the Knuth--Schensted equivalence for duplicate-free words (factored through
+the canonical `Plactic.rowReadingWord` and `Plactic.KnuthEquiv` from
+`PaperLib.Combinatorics.Plactic.Knuth`) and Greene's theorem relating the $k$-chain union
+invariants `List.maxIncUnion` and `List.maxDecUnion` to the shape of the Robinson--Schensted
+insertion tableau:
 
-1. **Row-reading words (`List.rowWordOfRows`)**: the row word `rows.reverse.flatten` obtained by
-   reading the rows of a tableau from bottom to top and left to right, with evaluation, length,
-   permutation, and duplicate-freedom APIs.
+1. **Row-reading words (`List.rowWordOfRows`)**: the row word `Plactic.rowReadingWord rows`
+   (`rows.reverse.flatten`) obtained by reading the rows of a tableau from bottom to top and left
+   to right, with evaluation, length, permutation, and duplicate-freedom APIs.
 2. **Knuth--Schensted theorem**: single-row bumping (`List.knuthEquiv_rowBump_eq_some`), multi-row
    insertion (`List.knuthEquiv_rowWordOfRows_rowInsert`), and iteration along any duplicate-free
    word (`List.knuthEquiv_rowWordOfRows_robinsonSchensted`).
@@ -25,8 +28,8 @@ shape of the Robinson--Schensted insertion tableau:
    `List.maxIncUnion_robinsonSchensted`, `List.maxIncUnion_eq_sum_rowLen`,
    `List.maxDecUnion_robinsonSchensted`, `List.maxDecUnion_eq_sum_colLen`, the row- and
    column-length difference formulas (`List.rowLen_tableauShape_robinsonSchensted`,
-   `List.colLen_tableauShape_robinsonSchensted`), `Equiv.Perm` specializations for `TauCeti.rsk`,
-   and concrete witnesses.
+   `List.colLen_tableauShape_robinsonSchensted`), and `Equiv.Perm` specializations for
+   `TauCeti.rsk`.
 
 ## Main declarations
 
@@ -44,12 +47,16 @@ shape of the Robinson--Schensted insertion tableau:
   `List.maxDecUnion_one_eq_length_robinsonSchensted`: Greene's theorem on tableaux and words.
 - `Equiv.Perm.ofPartition_rsk_fst_eq_tableauShape`, `Equiv.Perm.sum_range_rowLen_ofPartition_rsk`,
   `Equiv.Perm.sum_range_colLen_ofPartition_rsk`, `Equiv.Perm.rowLen_ofPartition_rsk`,
-  `Equiv.Perm.colLen_ofPartition_rsk`: permutation specializations for `TauCeti.rsk`.
-- `List.greene_witness_threeOneFourTwo`, `List.greene_witness_twoFourOneFiveThree`,
-  `Equiv.Perm.greene_witness_finFour`: concrete nontrivial witnesses.
+  `Equiv.Perm.colLen_ofPartition_rsk`, `Equiv.Perm.greene_witness_finFour`: permutation
+  specializations for `TauCeti.rsk`.
+
+## References
+
+* Christian Krattenthaler, *Identities for vacillating tableaux via growth diagrams*,
+  arXiv:2304.07657 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace List
 
@@ -60,9 +67,9 @@ section RowWordOfRows
 variable {α : Type*}
 
 /-- The **row-reading word** (row word) of a list of rows `rows`, obtained by concatenating the
-rows from bottom to top (`rows.reverse.flatten`). -/
-def rowWordOfRows (rows : List (List α)) : List α :=
-  rows.reverse.flatten
+rows from bottom to top (`Plactic.rowReadingWord rows`). -/
+@[expose] def rowWordOfRows (rows : List (List α)) : List α :=
+  Plactic.rowReadingWord rows
 
 /-- Defining expression for `List.rowWordOfRows`. -/
 theorem rowWordOfRows_def (rows : List (List α)) :
@@ -70,13 +77,13 @@ theorem rowWordOfRows_def (rows : List (List α)) :
   rfl
 
 @[simp]
-theorem rowWordOfRows_nil : rowWordOfRows ([] : List (List α)) = [] := by
-  simp [rowWordOfRows_def]
+theorem rowWordOfRows_nil : rowWordOfRows ([] : List (List α)) = [] :=
+  rfl
 
 @[simp]
 theorem rowWordOfRows_cons (row : List α) (rows : List (List α)) :
-    rowWordOfRows (row :: rows) = rowWordOfRows rows ++ row := by
-  simp [rowWordOfRows_def]
+    rowWordOfRows (row :: rows) = rowWordOfRows rows ++ row :=
+  Plactic.rowReadingWord_cons row rows
 
 @[simp]
 theorem rowWordOfRows_append_singleton (rows : List (List α)) (row : List α) :
@@ -85,12 +92,8 @@ theorem rowWordOfRows_append_singleton (rows : List (List α)) (row : List α) :
 
 /-- The row-reading word is a permutation of the flattening of the rows. -/
 theorem rowWordOfRows_perm_flatten (rows : List (List α)) :
-    (rowWordOfRows rows).Perm rows.flatten := by
-  induction rows with
-  | nil => simp
-  | cons row rows ih =>
-    rw [rowWordOfRows_cons, flatten_cons]
-    exact (ih.append_right row).trans perm_append_comm
+    (rowWordOfRows rows).Perm rows.flatten :=
+  Plactic.rowReadingWord_perm_flatten rows
 
 @[simp]
 theorem length_rowWordOfRows (rows : List (List α)) :
@@ -105,7 +108,7 @@ theorem rowWordOfRows_nodup_iff (rows : List (List α)) :
 /-- Membership in `List.rowWordOfRows` coincides with membership in the flattened rows. -/
 theorem mem_rowWordOfRows_iff {rows : List (List α)} {x : α} :
     x ∈ rowWordOfRows rows ↔ x ∈ rows.flatten :=
-  (rowWordOfRows_perm_flatten rows).mem_iff
+  Plactic.mem_rowReadingWord_iff.trans mem_flatten.symm
 
 end RowWordOfRows
 
@@ -115,106 +118,20 @@ section KnuthSchensted
 
 variable {α : Type*} [LinearOrder α]
 
-private theorem knuthEquiv_insert_left_step {y : α} :
-    ∀ {p : List α} {b : α} (t : List α),
-      (p ++ [b]).SortedLT → b < y → KnuthEquiv (p ++ [y, b] ++ t) (y :: p ++ [b] ++ t) := by
-  intro p
-  induction p using reverseRecOn with
-  | nil =>
-    intro b t _ _
-    exact knuthEquiv_refl _
-  | append_singleton p a ih =>
-    intro b t hpab hby
-    have hpab' : ((p ++ [a]) ++ [b]).SortedLT := hpab
-    have hpair := pairwise_append.mp (sortedLT_iff_pairwise.mp hpab')
-    have hpa : (p ++ [a]).SortedLT := sortedLT_iff_pairwise.mpr hpair.1
-    have hab : a < b := hpair.2.2 a (by simp) b (by simp)
-    have hay : a < y := hab.trans hby
-    have hstep : KnuthEquiv ((p ++ [a]) ++ [y, b] ++ t) (p ++ [y, a] ++ (b :: t)) := by
-      simpa only [append_assoc, cons_append, nil_append] using
-        (IsKnuthStep.swap₁ p t hab hby).knuthEquiv
-    have hrest : KnuthEquiv (p ++ [y, a] ++ (b :: t)) (y :: (p ++ [a]) ++ [b] ++ t) := by
-      simpa only [append_assoc, cons_append, nil_append] using ih (b :: t) hpa hay
-    exact hstep.trans hrest
-
-private theorem knuthEquiv_move_right_lt {y x : α} :
-    ∀ {t : List α}, (y :: t).SortedLT → (∀ z ∈ y :: t, x < z) →
-      KnuthEquiv (y :: t ++ [x]) (y :: x :: t) := by
-  intro t
-  induction t using reverseRecOn with
-  | nil =>
-    intro _ _
-    exact knuthEquiv_refl [y, x]
-  | append_singleton t c ih =>
-    intro hytc hlt
-    have hyt : (y :: t).SortedLT := sortedLT_iff_pairwise.mpr
-      ((sortedLT_iff_pairwise.mp hytc).sublist (Sublist.cons_cons y (prefix_append t [c]).sublist))
-    have hlt' : ∀ z ∈ y :: t, x < z := fun z hz ↦ by
-      apply hlt
-      rcases mem_cons.mp hz with rfl | hzt
-      · exact mem_cons_self
-      · exact mem_cons_of_mem y (mem_append_left [c] hzt)
-    let q := (y :: t).dropLast
-    let b := (y :: t).getLast (cons_ne_nil y t)
-    have hqb : q ++ [b] = y :: t := dropLast_concat_getLast (cons_ne_nil y t)
-    have hbc : b < c := by
-      have hytc' : (q ++ [b, c]).SortedLT := by
-        rw [← cons_append, ← hqb, append_assoc] at hytc
-        exact hytc
-      have hpair := pairwise_append.mp (sortedLT_iff_pairwise.mp hytc')
-      exact (pairwise_cons.mp hpair.2.1).1 c (mem_singleton.mpr rfl)
-    have hxb : x < b := hlt' b (getLast_mem (cons_ne_nil y t))
-    have hstep : KnuthEquiv (y :: (t ++ [c]) ++ [x]) ((y :: t ++ [x]) ++ [c]) := by
-      have h1 : (y :: (t ++ [c])) ++ [x] = q ++ [b, c, x] ++ [] := by
-        rw [← cons_append, ← hqb]
-        simp only [append_assoc, cons_append, nil_append]
-      have h2 : ((y :: t) ++ [x]) ++ [c] = q ++ [b, x, c] ++ [] := by
-        rw [← hqb]
-        simp only [append_assoc, cons_append, nil_append]
-      rw [h1, h2]
-      exact (IsKnuthStep.swap₂ q [] hxb hbc).knuthEquiv_symm
-    have hrest : KnuthEquiv ((y :: t ++ [x]) ++ [c]) (y :: x :: (t ++ [c])) := by
-      simpa only [cons_append, append_assoc] using (ih hyt hlt').append_right [c]
-    exact hstep.trans hrest
-
 /-- **Single-row insertion Knuth equivalence**: if inserting `x ∉ row` into a strictly
 increasing row `row` bumps `y`, then `row ++ [x]` is Knuth-equivalent to
 `y :: (TauCeti.rowBump x row).1`. -/
 theorem knuthEquiv_rowBump_eq_some {row : List α} (hrow : row.SortedLT) {x y : α}
     (hx : x ∉ row) (hb : (TauCeti.rowBump x row).2 = some y) :
     KnuthEquiv (row ++ [x]) (y :: (TauCeti.rowBump x row).1) := by
-  obtain ⟨before, after, hrow_eq, hres_eq, hle, hxy⟩ :=
-    (TauCeti.rowBump_eq_some_iff x y row (TauCeti.rowBump x row).1).mp (Prod.ext rfl hb)
-  rw [hres_eq, hrow_eq]
-  rw [hrow_eq] at hrow hx
-  have hbefore : before.SortedLT := sortedLT_iff_pairwise.mpr
-    ((sortedLT_iff_pairwise.mp hrow).sublist (prefix_append before (y :: after)).sublist)
-  have hya : (y :: after).SortedLT := sortedLT_iff_pairwise.mpr
-    ((sortedLT_iff_pairwise.mp hrow).sublist (suffix_append before (y :: after)).sublist)
-  have hlt_ya : ∀ z ∈ y :: after, x < z := by
-    intro z hz
-    rcases mem_cons.mp hz with rfl | hza
-    · exact hxy
-    · have hpair := sortedLT_iff_pairwise.mp hya
-      exact hxy.trans ((pairwise_cons.mp hpair).1 z hza)
-  have hlt_before : ∀ z ∈ before, z < x := fun z hz ↦
-    lt_of_le_of_ne (hle z hz) fun hzx ↦ hx (mem_append_left _ (hzx ▸ hz))
-  have hstage1 : KnuthEquiv (before ++ y :: after ++ [x]) (before ++ [y, x] ++ after) := by
-    simpa only [append_assoc, cons_append, nil_append] using
-      (knuthEquiv_move_right_lt hya hlt_ya).append_left before
-  have hstage2 : KnuthEquiv (before ++ [y, x] ++ after) (y :: before ++ x :: after) := by
-    obtain rfl | ⟨p, b, rfl⟩ := before.eq_nil_or_concat'
-    · exact knuthEquiv_refl _
-    · have hbx : b < x := hlt_before b (by simp)
-      have hby : b < y := hbx.trans hxy
-      have hstep : KnuthEquiv ((p ++ [b]) ++ [y, x] ++ after) (p ++ [y, b] ++ (x :: after)) := by
-        simpa only [append_assoc, cons_append, nil_append] using
-          (IsKnuthStep.swap₁ p after hbx hxy).knuthEquiv
-      have hrest : KnuthEquiv (p ++ [y, b] ++ (x :: after)) (y :: (p ++ [b]) ++ x :: after) := by
-        simpa only [append_assoc, cons_append, nil_append] using
-          knuthEquiv_insert_left_step (x :: after) hbefore hby
-      exact hstep.trans hrest
-  exact hstage1.trans hstage2
+  have hnd : (row ++ [x]).Nodup :=
+    nodup_append.mpr ⟨hrow.nodup, nodup_singleton x, fun a ha b hb' ↦ by
+      simp only [mem_singleton] at hb'
+      subst hb'
+      exact fun h ↦ hx (h ▸ ha)⟩
+  have hp := Plactic.rowBump_knuthEquiv x hrow.sortedLE
+  rw [hb, Option.toList_some, singleton_append] at hp
+  exact knuthEquiv_of_plactic_of_nodup hnd hp
 
 /-- **Multi-row insertion Knuth equivalence**: for a duplicate-free tableau `rows` and a fresh
 letter `x ∉ rows.flatten`, appending `x` to `rowWordOfRows rows` is Knuth-equivalent to
@@ -222,56 +139,19 @@ letter `x ∉ rows.flatten`, appending `x` to `rowWordOfRows rows` is Knuth-equi
 theorem knuthEquiv_rowWordOfRows_rowInsert {rows : List (List α)} (hrows : rows.IsTableauRows)
     (hnodup : rows.flatten.Nodup) {x : α} (hx : x ∉ rows.flatten) :
     KnuthEquiv (rowWordOfRows rows ++ [x]) (rowWordOfRows (TauCeti.rowInsert x rows)) := by
-  induction rows generalizing x with
-  | nil => simp [TauCeti.rowInsert_nil, knuthEquiv_refl]
-  | cons row rows ih =>
-    have hrow_le : row.SortedLE := (isTableauRows_cons.mp hrows).2.1
-    rw [flatten_cons, nodup_append] at hnodup
-    obtain ⟨hrow_nd, hrows_nd, hdisj⟩ := hnodup
-    have hrow_lt : row.SortedLT := hrow_le.sortedLT_of_nodup hrow_nd
-    rw [flatten_cons, mem_append, not_or] at hx
-    obtain ⟨hx_row, hx_rows⟩ := hx
-    cases hb : (TauCeti.rowBump x row).2 with
-    | none =>
-      have hrow_app : (TauCeti.rowBump x row).1 = row ++ [x] :=
-        congrArg Prod.fst
-          (TauCeti.rowBump_of_forall_le x row ((TauCeti.rowBump_snd_eq_none_iff x row).mp hb))
-      rw [TauCeti.rowInsert_cons_of_eq_none rows hb, rowWordOfRows_cons, rowWordOfRows_cons,
-        hrow_app, append_assoc]
-    | some y =>
-      have hy_row : y ∈ row := TauCeti.mem_of_rowBump_snd_eq_some hb
-      have hy_rows : y ∉ rows.flatten := fun hy ↦ hdisj y hy_row y hy rfl
-      have h1 : KnuthEquiv (rowWordOfRows (row :: rows) ++ [x])
-          (rowWordOfRows rows ++ (y :: (TauCeti.rowBump x row).1)) := by
-        rw [rowWordOfRows_cons, append_assoc]
-        exact (knuthEquiv_rowBump_eq_some hrow_lt hx_row hb).append_left (rowWordOfRows rows)
-      have h2 : KnuthEquiv (rowWordOfRows rows ++ (y :: (TauCeti.rowBump x row).1))
-          (rowWordOfRows (TauCeti.rowInsert y rows) ++ (TauCeti.rowBump x row).1) := by
-        have hcat : rowWordOfRows rows ++ (y :: (TauCeti.rowBump x row).1) =
-            (rowWordOfRows rows ++ [y]) ++ (TauCeti.rowBump x row).1 := by
-          simp only [append_assoc, singleton_append]
-        rw [hcat]
-        exact (ih hrows.tail hrows_nd hy_rows).append_right (TauCeti.rowBump x row).1
-      rw [TauCeti.rowInsert_cons_of_eq_some rows hb]
-      simpa only [rowWordOfRows_cons] using h1.trans h2
+  have hnd : (rowWordOfRows rows ++ [x]).Nodup :=
+    nodup_append.mpr ⟨(rowWordOfRows_nodup_iff rows).mpr hnodup, nodup_singleton x,
+      fun a ha b hb ↦ by
+        simp only [mem_singleton] at hb
+        subst hb
+        exact fun h ↦ hx (mem_rowWordOfRows_iff.mp (h ▸ ha))⟩
+  exact knuthEquiv_of_plactic_of_nodup hnd (Plactic.knuthEquiv_rowReadingWord_rowInsert hrows x)
 
 /-- **Knuth--Schensted theorem**: any duplicate-free word `w` is Knuth-equivalent to the row
 word of its Robinson--Schensted insertion tableau `(TauCeti.robinsonSchensted w).1`. -/
 theorem knuthEquiv_rowWordOfRows_robinsonSchensted {w : List α} (hw : w.Nodup) :
-    KnuthEquiv w (rowWordOfRows (TauCeti.robinsonSchensted w).1) := by
-  induction w using reverseRecOn with
-  | nil => simp [TauCeti.robinsonSchensted_nil, knuthEquiv_refl]
-  | append_singleton w x ih =>
-    rw [nodup_append] at hw
-    obtain ⟨hw_nd, _, hdisj⟩ := hw
-    have hxw : x ∉ w := fun hx ↦ hdisj x hx x (mem_singleton.mpr rfl) rfl
-    have hperm := TauCeti.flatten_robinsonSchensted_fst_perm w
-    have htab := TauCeti.isTableauRows_robinsonSchensted_fst w
-    have hflat_nd : (TauCeti.robinsonSchensted w).1.flatten.Nodup := hperm.nodup_iff.mpr hw_nd
-    have hx_flat : x ∉ (TauCeti.robinsonSchensted w).1.flatten := fun hx ↦ hxw (hperm.subset hx)
-    rw [TauCeti.robinsonSchensted_append_singleton]
-    exact ((ih hw_nd).append_right [x]).trans
-      (knuthEquiv_rowWordOfRows_rowInsert htab hflat_nd hx_flat)
+    KnuthEquiv w (rowWordOfRows (TauCeti.robinsonSchensted w).1) :=
+  knuthEquiv_of_plactic_of_nodup hw (Plactic.knuthEquiv_rowReadingWord_insertionTableau w)
 
 end KnuthSchensted
 
@@ -952,11 +832,11 @@ private theorem rowInsert_cons_some_eq {α : Type*} [LinearOrder α] {x y : α}
 
 namespace List
 
-/-- Concrete witness of Knuth--Schensted and Greene's theorem on `w = [3, 1, 4, 2]`:
+/- Concrete witness of Knuth--Schensted and Greene's theorem on `w = [3, 1, 4, 2]`:
 its insertion tableau is `[[1, 2], [3, 4]]` (shape `(2, 2)`), `w` is Knuth-equivalent to the
 row word `[3, 4, 1, 2]`, and `maxIncUnion` / `maxDecUnion` take values `(2, 4)` and `(2, 4)` at
 `k = 1, 2`. -/
-theorem greene_witness_threeOneFourTwo :
+example :
     (TauCeti.robinsonSchensted ([3, 1, 4, 2] : List ℕ)).1 = [[1, 2], [3, 4]] ∧
       KnuthEquiv ([3, 1, 4, 2] : List ℕ) [3, 4, 1, 2] ∧
       maxIncUnion 1 ([3, 1, 4, 2] : List ℕ) = 2 ∧
@@ -988,10 +868,10 @@ theorem greene_witness_threeOneFourTwo :
   · rw [maxDecUnion_robinsonSchensted 1 hnodup, hrs]; decide
   · rw [maxDecUnion_robinsonSchensted 2 hnodup, hrs]; decide
 
-/-- Asymmetric concrete witness on `w = [2, 4, 1, 5, 3]`: its insertion tableau is
+/- Asymmetric concrete witness on `w = [2, 4, 1, 5, 3]`: its insertion tableau is
 `[[1, 3, 5], [2, 4]]` (shape `(3, 2)` with conjugate `(2, 2, 1)`), separating the increasing-union
 profile `(3, 5)` from the decreasing-union profile `(2, 4, 5)`. -/
-theorem greene_witness_twoFourOneFiveThree :
+example :
     (TauCeti.robinsonSchensted ([2, 4, 1, 5, 3] : List ℕ)).1 = [[1, 3, 5], [2, 4]] ∧
       maxIncUnion 1 ([2, 4, 1, 5, 3] : List ℕ) = 3 ∧
       maxIncUnion 2 ([2, 4, 1, 5, 3] : List ℕ) = 5 ∧

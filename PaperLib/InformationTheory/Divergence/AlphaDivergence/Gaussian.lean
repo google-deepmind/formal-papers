@@ -5,6 +5,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import PaperLib.InformationTheory.Renyi.Gaussian
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Multivariate Gaussian Hellinger Integrals and Delta Information Separations
@@ -64,6 +65,8 @@ $\Sigma_\delta = \delta \Sigma_2 + (1 - \delta) \Sigma_1$.
 * M. Gil, F. Alajaji, and T. Linder, *Rényi divergence measures for commonly used univariate
   continuous distributions*, Information Sciences **249** (2013), 124–131
   (DOI `10.1016/j.ins.2013.06.018`).
+* Carlos C. Rodriguez, *Robust Sequential Tracking via Bounded Information Geometry and
+  Non-Parametric Field Actions*, arXiv:2603.13613 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -489,7 +492,7 @@ private lemma integrable_multivariateGaussianPDFReal_rpow_mul {δ : ℝ}
     rw [multivariateGaussian_eq_withDensity hP.inv mδ]
     simp_rw [multivariateGaussianPDF_def]
   have hint_P : Integrable (multivariateGaussianPDFReal mδ P⁻¹) volume :=
-    integrable_of_eq_withDensity hlaw
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hlaw
       (measurable_multivariateGaussianPDFReal mδ P⁻¹).aemeasurable
       (Filter.Eventually.of_forall (multivariateGaussianPDFReal_nonneg mδ P⁻¹))
   exact (hint_P.const_mul (gaussianOverlapCoeff δ μ₁ μ₂ S₁ S₂)).congr
@@ -510,7 +513,7 @@ theorem integral_multivariateGaussianPDFReal_rpow_mul {δ : ℝ} (hδ : δ ∈ S
   set mδ := P⁻¹.toEuclideanLin (δ • S₁⁻¹.toEuclideanLin μ₁ + (1 - δ) • S₂⁻¹.toEuclideanLin μ₂)
   have hP : P.PosDef := (hS₁.inv.smul hδ.1).add (hS₂.inv.smul (sub_pos.2 hδ.2))
   have hint_one : ∫ x : EuclideanSpace ℝ ι, multivariateGaussianPDFReal mδ P⁻¹ x = 1 := by
-    have hwd := integral_withDensity_ofReal
+    have hwd := TauCeti.MeasureTheory.integral_withDensity_ofReal
       (μ := (volume : Measure (EuclideanSpace ℝ ι)))
       (measurable_multivariateGaussianPDFReal mδ P⁻¹).aemeasurable
       (Filter.Eventually.of_forall (multivariateGaussianPDFReal_nonneg mδ P⁻¹))

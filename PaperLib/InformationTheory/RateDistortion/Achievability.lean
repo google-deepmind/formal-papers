@@ -22,6 +22,12 @@ block distortions, proved under standard Lean axioms (`propext`, `Classical.choi
   `InformationTheory.isDirectExcessAchievable_of_rateDistortion_le`,
   `InformationTheory.opDirectExcessRDF_le_rateDistortion`,
   `InformationTheory.opDirectRDF_le_rateDistortion`.
+
+## References
+
+* Photios A. Stavrou, Yanina Shkel, Marios Kountouris, *Indirect Rate Distortion Functions with
+  $f$-Separable Distortion Criterion*, arXiv:2305.10549 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -49,14 +55,14 @@ private lemma piSplit_toReal_rd {ι α : Type*} [Fintype ι] [DecidableEq ι] (�
   congr 1
   rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-      invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+      invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← esub.symm.prod_comp]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk : eqv (a, rest) k.1 = rest k := by simp [eqv, k.2]
-  change (μ (eqv (a, rest) k.1)).toReal = (μ (rest k)).toReal
+  have hk : eqv (a, rest) k.val = rest k := by simp [eqv, k.property]
+  change (μ (eqv (a, rest) k.val)).toReal = (μ (rest k)).toReal
   rw [hk]
 
 private lemma sum_pi_eval_mul_rd {α : Type*} [Fintype α] (n : ℕ) (μ : PMF α) (g : α → ℝ)
@@ -165,7 +171,7 @@ private lemma one_sub_mul_pow_le {u v : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     calc (1 - v) ^ M
         ≤ (Real.exp (-v)) ^ M := pow_le_pow_left₀ (sub_nonneg.mpr hv1) h1 M
       _ = Real.exp (-(M : ℝ) * v) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
   have hpow_le : u * (1 - v) ^ M ≤ Real.exp (-(M : ℝ) * v) :=
     (mul_le_of_le_one_left (pow_nonneg (sub_nonneg.mpr hv1) M) hu1).trans hexp
@@ -316,7 +322,8 @@ theorem exists_lossySourceCode_directExcessProb_le {n M : ℕ} (hn : 1 ≤ n)
             have hlog_prod : Real.log ((dmcExtend n W zf yf).toReal / (qYn yf).toReal) =
                 ∑ i : Fin n, Real.log ((W (zf i) (yf i)).toReal / (qY (yf i)).toReal) := by
               dsimp [qYn]
-              rw [toReal_iidProdLaw_apply, ENNReal.toReal_prod, ← Finset.prod_div_distrib,
+              rw [dmcExtend_apply, PMF.pi_apply, toReal_iidProdLaw_apply, ENNReal.toReal_prod,
+                ← Finset.prod_div_distrib,
                 Real.log_prod fun i _ ↦ (div_pos (hw_pos i) (hqy_pos i)).ne']
             rw [hlog_prod]
             dsimp [gi, zf, yf]
@@ -327,7 +334,7 @@ theorem exists_lossySourceCode_directExcessProb_le {n M : ℕ} (hn : 1 ≤ n)
             rw [channelInfoDensity_def, Real.logb,
               mul_div_cancel₀ _ (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne']
           have hdiff : (n : ℝ) * η ≤ ∑ i : Fin n, gi (w i) := by
-            rw [hsum_gi, dmcExtend_apply, PMF.pi_apply]
+            rw [hsum_gi]
             dsimp [τ] at hlog_gt
             linarith
           exact mul_le_mul_of_nonneg_left (by nlinarith [mul_self_le_mul_self hnη_pos.le hdiff])

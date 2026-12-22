@@ -81,6 +81,8 @@ the duality homeomorphism `PaperLib.NormedSpace.dualityMapHomeomorph : E ≃ₜ 
 * R. E. Showalter, *Monotone Operators in Banach Space and Nonlinear Partial Differential
   Equations*, Mathematical Surveys and Monographs 49, American Mathematical Society, 2013,
   ISBN `9780821893975`, DOI `10.1090/surv/049`.
+* Markjoe O. Uba, *A viscosity-Halpern hybrid scheme for countable families of equilibrium and
+  variational inequality problems*, arXiv:2606.03088 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

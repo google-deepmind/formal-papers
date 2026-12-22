@@ -337,9 +337,10 @@ theorem linearSpacingCoeff_pos_of_injOn {ι : Type*} [DecidableEq ι] {s : Finse
 restriction of `linearCombo s φ` to `compositionSimplex s q` is well-spaced. -/
 theorem isWellSpaced_linearCombo {ι : Type*} [DecidableEq ι] {s : Finset ι} {q : ℕ}
     {φ : ι → ℝ} (hξ : 0 < linearSpacingCoeff s φ q) :
-    IsWellSpaced (fun k : compositionSimplex s q ↦ linearCombo s φ k.1)
+    IsWellSpaced (fun k : compositionSimplex s q ↦ linearCombo s φ k.val)
       (linearSpacingCoeff s φ q) :=
-  ⟨hξ, fun k ℓ hne ↦ linearSpacingCoeff_le_abs_sub φ k.2 ℓ.2 (Subtype.coe_ne_coe.mpr hne)⟩
+  ⟨hξ, fun k ℓ hne ↦
+    linearSpacingCoeff_le_abs_sub φ k.property ℓ.property (Subtype.coe_ne_coe.mpr hne)⟩
 
 /-! ### Exponential Polynomials and $2q$-th Moment Inequality -/
 
@@ -386,7 +387,7 @@ private lemma prod_exp_I_mul_pow_eq {ι : Type*} (s : Finset ι) (φ : ι → �
     (k : ι → ℕ) :
     (∏ i ∈ s, Complex.exp (Complex.I * (θ : ℂ) * (φ i : ℂ)) ^ k i) =
       Complex.exp (Complex.I * (θ : ℂ) * (linearCombo s φ k : ℂ)) := by
-  rw [Finset.prod_congr rfl fun i _ ↦ (Complex.exp_nat_mul _ (k i)).symm, ← Complex.exp_sum,
+  rw [Finset.prod_congr rfl fun i _ ↦ (Complex.exp_natCast_mul (k i) _).symm, ← Complex.exp_sum,
     linearCombo_def]
   congr 1; push_cast; rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -454,17 +455,17 @@ private lemma norm_offDiagHilbertSum_le {ι : Type*} [DecidableEq ι] {s : Finse
       (Real.pi / δ) * ∑ k ∈ compositionSimplex s q, ‖A k‖ ^ 2 := by
   classical
   let S := compositionSimplex s q
-  let f : S → ℝ := fun k ↦ linearCombo s φ k.1
+  let f : S → ℝ := fun k ↦ linearCombo s φ k.val
   let u : S → ℂ := fun k ↦
-    A k.1 * Complex.exp (Complex.I * (t : ℂ) * (linearCombo s φ k.1 : ℂ))
+    A k.val * Complex.exp (Complex.I * (t : ℂ) * (linearCombo s φ k.val : ℂ))
   have hf_ws : IsWellSpaced f δ :=
-    ⟨hδ, fun k ℓ hne ↦ hsep k.1 k.2 ℓ.1 ℓ.2 (Subtype.coe_ne_coe.mpr hne)⟩
+    ⟨hδ, fun k ℓ hne ↦ hsep k.val k.property ℓ.val ℓ.property (Subtype.coe_ne_coe.mpr hne)⟩
   have hhilb := norm_sum_hilbert_complex_conj_le hf_ws u u
   have hsum_u : ∑ k : S, ‖u k‖ ^ 2 = ∑ k ∈ S, ‖A k‖ ^ 2 := by
-    have hnorm_u : ∀ k : S, ‖u k‖ = ‖A k.1‖ := fun k ↦ by
+    have hnorm_u : ∀ k : S, ‖u k‖ = ‖A k.val‖ := fun k ↦ by
       dsimp [u]
-      rw [norm_mul, show Complex.I * (t : ℂ) * (linearCombo s φ k.1 : ℂ) =
-        ((t * linearCombo s φ k.1 : ℝ) : ℂ) * Complex.I by push_cast; ring,
+      rw [norm_mul, show Complex.I * (t : ℂ) * (linearCombo s φ k.val : ℂ) =
+        ((t * linearCombo s φ k.val : ℝ) : ℂ) * Complex.I by push_cast; ring,
         Complex.norm_exp_ofReal_mul_I, mul_one]
     simp_rw [hnorm_u]; exact Finset.sum_coe_sort S (fun k ↦ ‖A k‖ ^ 2)
   let F : (ι → ℕ) × (ι → ℕ) → ℂ := fun p ↦ if h : p.1 ∈ S ∧ p.2 ∈ S then
@@ -492,7 +493,7 @@ private lemma norm_offDiagHilbertSum_le {ι : Type*} [DecidableEq ι] {s : Finse
     refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
     dsimp [F]; split_ifs with hmem
     · rfl
-    · exact absurd ⟨k.2, ℓ.2⟩ hmem
+    · exact absurd ⟨k.property, ℓ.property⟩ hmem
   rw [hsum_eq]; refine hhilb.trans_eq ?_
   rw [hsum_u, ← Real.sqrt_eq_rpow, mul_assoc,
     Real.mul_self_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
@@ -680,13 +681,13 @@ theorem injOn_linearCombo_log_of_prime {s : Finset ℕ} (hs : ∀ p ∈ s, p.Pri
   have hfac_eval : ∀ (m : ℕ → ℕ) {p₀ : ℕ}, p₀ ∈ s →
       (∏ p ∈ s, p ^ m p).factorization p₀ = m p₀ := fun m p₀ hp₀ ↦ by
     rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero,
-      Finsupp.finsetSum_apply]
+      sum_apply]
     have hterm : ∑ p ∈ s, (p ^ m p).factorization p₀ =
-        ∑ p ∈ s, if p = p₀ then m p else 0 := Finset.sum_congr rfl fun p hp ↦ by
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, (hs p hp).factorization,
+        ∑ p ∈ s, if p₀ = p then m p else 0 := Finset.sum_congr rfl fun p hp ↦ by
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul, (hs p hp).factorization,
         Finsupp.single_apply]
       split_ifs <;> simp
-    rw [hterm, Finset.sum_ite_eq' s p₀]; simp [hp₀]
+    rw [hterm, Finset.sum_ite_eq s p₀]; simp [hp₀]
   ext p; by_cases hp : p ∈ s
   · have hfa := congrArg (fun n ↦ n.factorization p) hAB
     dsimp [A, B] at hfa; rwa [hfac_eval k hp, hfac_eval ℓ hp] at hfa

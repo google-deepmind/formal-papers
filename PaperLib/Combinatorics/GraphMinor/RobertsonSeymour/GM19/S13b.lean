@@ -304,11 +304,11 @@ theorem theorem_13_2_proof {v₁ v₂ h₁ h₂ : Shat} {S₁ S₂ : Drawing Sha
     have hY : B.E \ A.E = ∅ := by
       by_contra hne
       exact D.tb.weight_ne (sdiff_subset.trans hsubA) (sdiff_subset.trans hsubB) hdis
-        (nonempty_iff_ne_empty.mpr hne) heq
+        (ne_empty_iff_nonempty.mp hne) heq
     have hX : A.E \ B.E = ∅ := by
       by_contra hne
       exact D.tb.weight_ne (sdiff_subset.trans hsubB) (sdiff_subset.trans hsubA) hdis.symm
-        (nonempty_iff_ne_empty.mpr hne) heq.symm
+        (ne_empty_iff_nonempty.mp hne) heq.symm
     intro e
     rw [← hAE, ← hBE]
     constructor

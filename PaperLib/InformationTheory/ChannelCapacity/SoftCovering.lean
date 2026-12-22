@@ -31,6 +31,12 @@ independent random codebooks over discrete memoryless channels.
   `InformationTheory.strong_softCovering_prob_le_exp_exp`.
 - `InformationTheory.exists_pmfL1Dist_bind_lt`,
   `InformationTheory.exists_binarySymmetricChannel_softCovering`.
+
+## References
+
+* Sidong Guo, Tyler Kann, Teodora Baluta, Matthieu R. Bloch, *Covert Multi-bit LLM Watermarking:
+  An Information Theory and Coding Approach*, arXiv:2605.16709 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

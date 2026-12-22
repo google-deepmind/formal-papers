@@ -50,6 +50,11 @@ and Bochner (`integral`) forms.
   `LinearMap.det_normalGram_witnessNonSurjectiveFinOneToTwo`,
   `LinearMap.witnessNonSurjectiveProjFinTwo`,
   `LinearMap.det_normalGram_witnessNonSurjectiveProjFinTwo`.
+
+## References
+
+* Quan-Hui Yang, Lilu Zhao, *Products of Two Integers Avoiding Perfect Powers*, arXiv:2608.11921
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,7 +194,7 @@ noncomputable def orthogonalRestrictionEquiv [AddCommGroup F] [Module ℝ F]
     ⟨by
       refine (injective_iff_map_eq_zero _).2 fun w hw ↦ Subtype.ext ?_
       have hk : (w : E) ∈ LinearMap.ker T := by simpa using hw
-      exact inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hk w.2),
+      exact inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hk w.property),
     fun y ↦ by
       obtain ⟨x, rfl⟩ := hT y
       refine ⟨⟨x - (LinearMap.ker T).starProjection x,
@@ -392,7 +397,7 @@ private lemma fiber_translation_isometry {F : Type*} [AddCommGroup F] [Module �
     (T : E →ₗ[ℝ] F) (hT : Function.Surjective T) (y : F) :
     Isometry (fun a : LinearMap.ker T ↦
       ((T.orthogonalRestrictionEquiv hT).symm y : E) + (a : E)) :=
-  (isometry_add_left _).comp isometry_subtype_coe
+  (isometry_add_left _).comp isometry_subtypeVal
 
 variable [MeasurableSpace E] [BorelSpace E] [AddCommGroup F] [Module ℝ F]
 
@@ -618,12 +623,12 @@ theorem measurable_fiber_hausdorffMeasure_inter (T : E →ₗ[ℝ] F) (hT : Func
   simp_rw [hfib]
   have hsymm_meas : Measurable (fun y : F ↦ ((T.orthogonalRestrictionEquiv hT).symm y : E)) :=
     ((T.orthogonalRestrictionEquiv hT).symm :
-      F →ₗ[ℝ] (LinearMap.ker T)ᗮ).continuous_of_finiteDimensional.measurable.subtype_coe
+      F →ₗ[ℝ] (LinearMap.ker T)ᗮ).continuous_of_finiteDimensional.measurable.subtypeVal
   have hm : Measurable (fun q : F × LinearMap.ker T ↦
       s.indicator (1 : E → ℝ≥0∞)
         (((T.orthogonalRestrictionEquiv hT).symm q.1 : E) + (q.2 : E))) :=
     (measurable_one.indicator hs).comp
-      ((hsymm_meas.comp measurable_fst).add measurable_snd.subtype_coe)
+      ((hsymm_meas.comp measurable_fst).add measurable_snd.subtypeVal)
   exact hm.lintegral_prod_right'
 
 private lemma volume_eq_normalJacobian_inv_mul_lintegral_fiber_of_measurableSet

@@ -80,6 +80,12 @@ the Euclidean `L²` operator norm (`Matrix.Norms.L2Operator`), this module devel
   `Matrix.PosSemidef.maxEigenvalue_blockDiag_const_congruence_le`.
 - `Matrix.blockSpectralGershgorin_fin_two_witness`,
   `Matrix.ostrowski_congruence_sharpness_witness_fin_two`.
+
+## References
+
+* Ruyi Teng, Dan Wang, Wei Chen, Yulong Gao, *Quadratic Truncated Random Return in
+  Distributional LQR: Positive Definiteness, Density, and Log-Concavity*, arXiv:2510.23332
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -442,7 +448,8 @@ theorem exists_mem_blockSpectralGershgorinSet_of_hasEigenvalue_toLin'
     ∃ i : α, lam ∈ blockSpectralGershgorinSet B i := by
   obtain ⟨v, hv_eig, hv_ne⟩ := hlam.exists_hasEigenvector
   have hv_mul : (ofSigmaBlocks B) *ᵥ v = lam • v := by
-    simpa only [Matrix.toLin'_apply] using Module.End.mem_eigenspace_iff.mp hv_eig
+    simpa only [Matrix.toLin'_apply', Matrix.mulVecLin_apply] using
+      Module.End.mem_eigenspace_iff.mp hv_eig
   exact exists_mem_blockSpectralGershgorinSet_of_mulVec_eq_smul hv_mul hv_ne
 
 /-- **Inverse-norm Feingold–Varga theorem (guarded `IsUnit` form)**: if `lam` is an eigenvalue of

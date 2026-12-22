@@ -4,9 +4,11 @@ public import PaperLib.Algebra.CharP.ArtinSchreier
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 
 import PaperLib.NumberTheory.Kloosterman.LaurentStepanov.AuxPoly
-import PaperLib.NumberTheory.LegendreSymbol.Stepanov
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.FieldTheory.ArtinSchreier.Basic
+import TauCeti.FieldTheory.Finite.Polynomial
 
 /-!
 # Stepanov Trace-Fiber Multiplicity and Kloosterman Bounds over Even Extensions
@@ -141,7 +143,7 @@ theorem card_mul_le_of_forall_frobeniusTrace_eq {E : Type*} [Field E] [Fintype E
     have hc := congrArg (·.coeff (k : ℕ)) h0; dsimp [u, auxCoeffPoly] at hc
     rw [finsetSum_coeff, Finset.sum_eq_single k] at hc
     · rw [coeff_monomial_apply, ite_eq_left rfl] at hc; exact hc
-    · intro k' _ hkk; rw [coeff_monomial_apply, ite_eq_right]; exact fun h ↦ hkk (Fin.ext h)
+    · intro k' _ hkk; rw [coeff_monomial_apply, ite_eq_right]; exact fun h ↦ hkk (Fin.ext h.symm)
     · exact fun h ↦ (h (Finset.mem_univ _)).elim
   have hu_deg : ∀ l j, (u l j).natDegree < K := auxCoeffPoly_natDegree_lt hK w
   have hW_ne : artinSchreierAuxPoly p d a b u ≠ 0 :=
@@ -160,14 +162,14 @@ theorem card_mul_le_of_forall_frobeniusTrace_eq {E : Type*} [Field E] [Fintype E
         rw [map_sum, eval_finsetSum, Finset.mul_sum, eval_finsetSum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         set e := p - 1 - (j : ℕ) + (l : ℕ)
-        have hcomp : (X : E[X]) ^ (e * p ^ d) = (X ^ e).comp (X ^ Q) := by
-          rw [X_pow_comp, ← pow_mul, mul_comm, hcard]
-        have hx_pow : x ^ (e * p ^ d) = x ^ e := by
-          rw [mul_comm, pow_mul, ← hcard, FiniteField.pow_card]
-        rw [mul_comm _ (X ^ (e * p ^ d)), hcomp,
-          hasseDeriv_comp_X_pow_card_mul (X ^ e) _ (hn.trans hMQ), ← hcomp, eval_mul, eval_pow,
-          eval_X, hx_pow, mul_left_comm (x ^ (2 * n)), hasseDeriv_mul, eval_finsetSum,
-          Finset.mul_sum, eval_mul, eval_pow, eval_X, eval_finsetSum]
+        have hpow : (X : E[X]) ^ (e * p ^ d) = (X ^ e) ^ Nat.card E := by
+          rw [pow_mul, ← hcard, Nat.card_eq_fintype_card]
+        have hn_card : n < Nat.card E := (Nat.card_eq_fintype_card (α := E)).symm ▸ hn.trans hMQ
+        have hx_pow : (x ^ e) ^ Nat.card E = x ^ e := by
+          rw [Nat.card_eq_fintype_card, FiniteField.pow_card]
+        rw [hpow, hasseDeriv_mul_pow_natCard hn_card, eval_mul, eval_pow, eval_pow, eval_X,
+          hx_pow, mul_comm _ (x ^ e), mul_left_comm (x ^ (2 * n)), hasseDeriv_mul,
+          eval_finsetSum, Finset.mul_sum, eval_mul, eval_pow, eval_X, eval_finsetSum]
         congr 1; refine Finset.sum_congr rfl fun qr hqr ↦ ?_
         change qr ∈ Finset.antidiagonal n at hqr; rw [Finset.mem_antidiagonal] at hqr
         have hrM : qr.2 < M := by omega
@@ -181,7 +183,8 @@ theorem card_mul_le_of_forall_frobeniusTrace_eq {E : Type*} [Field E] [Fintype E
       isCoprime_X_sub_C_of_isUnit_sub (Ne.isUnit (sub_ne_zero.mpr hx0))
     exact (IsCoprime.pow (by simpa using h0)).dvd_of_dvd_mul_left hdvd_shift
   rw [hcard]
-  exact (card_mul_le_natDegree_of_forall_X_sub_C_pow_dvd hW_ne hdvd).trans
+  exact (mul_card_le_natDegree_of_le_rootMultiplicity fun x hx ↦
+    (le_rootMultiplicity_iff hW_ne).mpr (hdvd x hx)).trans
     (natDegree_artinSchreierAuxPoly_le (by omega) d a b hu_deg)
 
 private lemma stepanov_even_fiber_upper_of_ge_four {E : Type*} [Field E] [Fintype E] (p m : ℕ)

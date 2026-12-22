@@ -58,6 +58,11 @@ multiple positive integer levels $\vec k = (k_1 < \dots < k_m)$ along directions
 * `QDifference.isQGqSummable_empty_iff`, `QDifference.IsConvergent.isQGqSummable_singleton`,
   `QDifference.isQGqSummable_qEulerSeries_one`, `QDifference.not_isQGqSummable_superQuadratic`:
   pure base cases (under standard Lean axioms) and non-trivial witnesses.
+
+## References
+
+* Changgui Zhang, *On the positive powers of $q$-analogs of Euler series*, arXiv:2107.03536
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -425,7 +430,7 @@ theorem qLaplaceTransform_pow {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (θ : ℝ
               ((t : ℂ) + (θ : ℂ) * Complex.I - sectorLog θ x) / 2 -
               ((δ : ℂ) * (Real.log q : ℂ) / 8)) =
         Complex.exp (b * (t : ℂ) ^ 2 + c * (t : ℂ) + d) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     dsimp only [b, c, d, ℓ]
     rw [mul_assoc (2 : ℂ) (δ : ℂ) (Real.log q : ℂ), hmul_a]
@@ -449,7 +454,7 @@ theorem qLaplaceTransform_pow {q δ : ℝ} (hq : 1 < q) (hδ : 0 < δ) (θ : ℝ
   have hqpow : ((q : ℂ) ^ (δ * ((n : ℝ) * ((n : ℝ) - 1) / 2) : ℂ)) * x ^ n =
       Complex.exp (d - c ^ 2 / (4 * b)) := by
     have hxp : x ^ n = Complex.exp ((n : ℂ) * sectorLog θ x) := by
-      rw [Complex.exp_nat_mul, exp_sectorLog θ hx]
+      rw [Complex.exp_natCast_mul, exp_sectorLog θ hx]
     have hqp : (q : ℂ) ^ (δ * ((n : ℝ) * ((n : ℝ) - 1) / 2) : ℂ) =
         Complex.exp ((Real.log q : ℂ) * (δ * ((n : ℝ) * ((n : ℝ) - 1) / 2) : ℂ)) := by
       rw [Complex.cpow_def_of_ne_zero (by exact_mod_cast hq_pos.ne'), Complex.ofReal_log hq_pos.le]

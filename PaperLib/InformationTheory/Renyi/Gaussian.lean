@@ -41,6 +41,11 @@ variance-threshold sharpness witnesses.
 * `InformationTheory.renyiDiv_two_gaussianReal_one_two_and_two_one`: concrete order-$2$ Gaussian
   evaluations $0 < D_2(\mathcal{N}(0, 1) \Vert \mathcal{N}(0, 2)) = \tfrac{1}{2}\log\tfrac{4}{3} <
   \infty$ and $D_2(\mathcal{N}(0, 2) \Vert \mathcal{N}(0, 1)) = \infty$.
+
+## References
+
+* Anay Aggarwal, *Resolution of a Conjecture on Shifted R'enyi Divergence*, arXiv:2608.07842
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

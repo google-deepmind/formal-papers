@@ -15,6 +15,11 @@ $S_{2,B}^{(m)}$ ($d_m = e_m = p_1$) whenever $R_{\mathrm{real}} \le N^{1/2}$.
 - `sonoS1Sum`, `sonoS2Sum`, `sonoSieveSum_eq_sum_s2_sub_s1`
 - `maynardWeight_eq_sum_selbergSupport`, `sonoS1Sum_eq_double_sum`
 - `sonoS2ASum`, `sonoS2ABSum`, `sonoS2BSum`, `sonoS2Sum_eq_A_add_two_AB_add_B`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

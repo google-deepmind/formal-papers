@@ -61,6 +61,8 @@ hyperboloid `PaperLib.ScaledHyperboloid E r` over any real inner product space `
   DOI: `10.1007/978-3-662-12494-9`.
 - M. Nickel and D. Kiela, *Learning Continuous Hierarchies in the Lorentz Model of Hyperbolic
   Geometry*, ICML 2018, `arXiv:1806.03417`.
+* Sarang Patil, Zeyong Zhang, Yiran Huang, Tengfei Ma, Mengjia Xu, *Hyperbolic Large Language
+  Models*, arXiv:2509.05757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +217,7 @@ theorem lorentzForm_exp_self (p : PaperLib.Geometry.Hyperbolic.HyperboloidSpace 
   · subst hv
     rw [exp_zero, tangentNorm_zero, Real.cosh_zero,
       PaperLib.Geometry.Hyperbolic.HyperboloidSpace.lorentzForm_self_eq_neg_one]
-  · have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2
+  · have hpv := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property
     rw [val_exp_of_ne p hv, map_add, map_smul, map_smul,
       PaperLib.Geometry.Hyperbolic.HyperboloidSpace.lorentzForm_self_eq_neg_one, hpv]
     simp
@@ -256,7 +258,7 @@ theorem lorentzMap_mem_tangent {L : (ℝ × E) →L[ℝ] ℝ × E}
         (L (v : ℝ × E)) = 0 := by
     rw [PaperLib.Geometry.Hyperbolic.HyperboloidSpace.val_lorentzIsometry,
       Hyperboloid.lorentzForm_map_eq hq]
-    exact Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.2
+    exact Hyperboloid.lorentzForm_eq_zero_of_mem_tangent p.toHyperboloid v.property
   rw [Hyperboloid.mem_tangent]
   rw [lorentzForm_apply, sub_eq_zero] at hzero
   exact hzero
@@ -439,7 +441,7 @@ theorem val_exp_origin
   have hfst : (v : ℝ × E).1 = 0 := by
     have h := (Hyperboloid.mem_tangent
       (PaperLib.Geometry.Hyperbolic.HyperboloidSpace.origin :
-        PaperLib.Geometry.Hyperbolic.HyperboloidSpace E).toHyperboloid v.1).mp v.2
+        PaperLib.Geometry.Hyperbolic.HyperboloidSpace E).toHyperboloid v.val).mp v.property
     rw [PaperLib.Geometry.Hyperbolic.HyperboloidSpace.val_origin] at h; simpa using h.symm
   have hnorm : tangentNorm PaperLib.Geometry.Hyperbolic.HyperboloidSpace.origin v = ‖(v : ℝ ×
     E).2‖ := by
@@ -511,7 +513,7 @@ namespace ScaledHyperboloid
 
 /-- The time coordinate of every point on `PaperLib.ScaledHyperboloid E r` is strictly positive. -/
 theorem time_pos {r : ℝ} (x : ScaledHyperboloid E r) : 0 < (x : ℝ × E).1 :=
-  x.2.1
+  x.property.1
 
 /-- The canonical timelike basepoint `(r, 0)` of `PaperLib.ScaledHyperboloid E r` for `0 < r`. -/
 @[expose] def origin {r : ℝ} (hr : 0 < r) : ScaledHyperboloid E r :=
@@ -557,7 +559,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 @[grind =]
 theorem lorentzForm_self_eq {r : ℝ} (x : ScaledHyperboloid E r) :
     lorentzForm (x : ℝ × E) x = -r ^ 2 := by
-  rw [lorentzForm_self, (mem_scaledHyperboloid.mp x.2).2]
+  rw [lorentzForm_self, (mem_scaledHyperboloid.mp x.property).2]
 
 /-- Scaling bijection `x ↦ r⁻¹ • x` from `PaperLib.ScaledHyperboloid E r` to
 `PaperLib.Geometry.Hyperbolic.HyperboloidSpace E` for `0 < r`. -/
@@ -566,7 +568,7 @@ theorem lorentzForm_self_eq {r : ℝ} (x : ScaledHyperboloid E r) :
   toFun x := PaperLib.Geometry.Hyperbolic.HyperboloidSpace.ofHyperboloid ⟨r⁻¹ • (x : ℝ × E), by
     rw [mem_hyperboloid]
     refine ⟨by simpa [Prod.smul_fst] using mul_pos (inv_pos.mpr hr) (time_pos x), ?_⟩
-    rw [minkowskiNormSq_smul, (mem_scaledHyperboloid.mp x.2).2, inv_pow,
+    rw [minkowskiNormSq_smul, (mem_scaledHyperboloid.mp x.property).2, inv_pow,
       inv_mul_cancel₀ (pow_ne_zero 2 hr.ne')]⟩
   invFun p := ⟨r • (p.toHyperboloid : ℝ × E), by
     rw [mem_scaledHyperboloid]
@@ -704,14 +706,14 @@ private noncomputable def tangentToUnit {r : ℝ} (hr : 0 < r) (x : ScaledHyperb
   toFun v := ⟨r⁻¹ • (v : ℝ × E), by
     have hzero : lorentzForm ((toUnit hr x).toHyperboloid : ℝ × E) (r⁻¹ • (v : ℝ × E)) = 0 := by
       rw [val_toUnit]
-      simp only [map_smul, smul_apply, smul_eq_mul, lorentzForm_eq_zero_of_mem_tangent v.2,
+      simp only [map_smul, smul_apply, smul_eq_mul, lorentzForm_eq_zero_of_mem_tangent v.property,
         mul_zero]
     rw [Hyperboloid.mem_tangent]
     rw [lorentzForm_apply, sub_eq_zero] at hzero
     exact hzero⟩
   invFun w := ⟨r • (w : ℝ × E), by
     rw [tangent, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-    have hw := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent (toUnit hr x).toHyperboloid w.2
+    have hw := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent (toUnit hr x).toHyperboloid w.property
     rw [val_toUnit, map_smul, smul_apply, smul_eq_mul] at hw
     have hw0 : lorentzForm (x : ℝ × E) (w : ℝ × E) = 0 := by
       rcases mul_eq_zero.mp hw with hinv | h0
@@ -797,7 +799,7 @@ lemma exp_def {r : ℝ} (hr : 0 < r) (x : ScaledHyperboloid E r) (v : tangent x)
                 lorentzForm ((toUnit hr x).toHyperboloid : ℝ × E) (r⁻¹ • (v : ℝ × E)) = 0 := by
               rw [val_toUnit]
               simp only [map_smul, smul_apply, smul_eq_mul,
-                lorentzForm_eq_zero_of_mem_tangent v.2, mul_zero]
+                lorentzForm_eq_zero_of_mem_tangent v.property, mul_zero]
             rw [Hyperboloid.mem_tangent]
             rw [lorentzForm_apply, sub_eq_zero] at hzero
             exact hzero⟩) := by
@@ -814,7 +816,7 @@ lemma log_def {r : ℝ} (hr : 0 < r) (x y : ScaledHyperboloid E r) :
       ⟨r • (HyperboloidSpace.log (toUnit hr x) (toUnit hr y) : ℝ × E), by
         rw [tangent, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
         have hw := Hyperboloid.lorentzForm_eq_zero_of_mem_tangent (toUnit hr x).toHyperboloid
-          (HyperboloidSpace.log (toUnit hr x) (toUnit hr y)).2
+          (HyperboloidSpace.log (toUnit hr x) (toUnit hr y)).property
         rw [val_toUnit, map_smul, smul_apply, smul_eq_mul] at hw
         have hw0 :
             lorentzForm (x : ℝ × E)

@@ -56,6 +56,11 @@ barycenter hull used in Bate's Hahn–Banach Alberti decomposition theorem:
   `MeasureTheory.convex_albertiBarycenterHull`, `MeasureTheory.isCompact_albertiBarycenterHull`:
   admissible curve-measure pairs, pushforward continuity, and convex weak-\* compact barycenter
   hull.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,8 @@ variable {K : Type*} [MetricSpace K] {M Lmax : ℝ}
 /-- Two bounded `[1, M]`-bi-Lipschitz curve fragments are equal iff they have the same domain and
 agree pointwise on it. -/
 theorem ext_iff {γ₁ γ₂ : BoundedBiLipCurve K M Lmax} :
-    γ₁ = γ₂ ↔ ∃ h : γ₁.dom = γ₂.dom, ∀ t : γ₁.dom, γ₁.toFun t = γ₂.toFun ⟨t.1, h ▸ t.2⟩ := by
+    γ₁ = γ₂ ↔ ∃ h : γ₁.dom = γ₂.dom, ∀ t : γ₁.dom, γ₁.toFun t =
+        γ₂.toFun ⟨t.val, h ▸ t.property⟩ := by
   refine ⟨fun h ↦ h ▸ ⟨rfl, fun _ ↦ rfl⟩, ?_⟩
   cases γ₁; cases γ₂; rintro ⟨h, hf⟩; dsimp only at h hf; subst h
   simp only [mk.injEq, heq_eq_eq, true_and]; exact funext hf
@@ -153,7 +159,8 @@ theorem isCompact_image (γ : BoundedBiLipCurve K M Lmax) : IsCompact γ.image :
   have := isCompact_iff_compactSpace.mp γ.dom_isCompact; isCompact_range γ.continuous_toFun
 
 /-- Inclusion of parameters `t ∈ γ.dom` into `[0, Lmax]`. -/
-def toIcc (γ : BoundedBiLipCurve K M Lmax) (t : γ.dom) : Icc (0 : ℝ) Lmax := ⟨t.1, γ.dom_subset t.2⟩
+def toIcc (γ : BoundedBiLipCurve K M Lmax) (t : γ.dom) : Icc (0 : ℝ) Lmax :=
+    ⟨t.val, γ.dom_subset t.property⟩
 
 /-- Convert a `BoundedBiLipCurve K M Lmax` to a `CurveFragment K` when `M ≤ 4`. -/
 noncomputable def toCurveFragment (γ : BoundedBiLipCurve K M Lmax) (hM4 : M ≤ 4) :
@@ -176,7 +183,7 @@ def graphMap (γ : BoundedBiLipCurve K M Lmax) (t : γ.dom) : CurveGraphPoint K 
 
 /-- Continuity of `graphMap`. -/
 theorem continuous_graphMap (γ : BoundedBiLipCurve K M Lmax) : Continuous γ.graphMap :=
-  (WithLp.prod_continuous_toLp 2 ℝ K).comp (continuous_subtype_val.prodMk γ.continuous_toFun)
+  (WithLp.prod_continuous_toLp 2 ℝ K).comp (continuous_subtypeVal.prodMk γ.continuous_toFun)
 
 /-- The compact graph `γ.graph` in `NonemptyCompacts (CurveGraphPoint K)`. -/
 def graph (γ : BoundedBiLipCurve K M Lmax) : NonemptyCompacts (CurveGraphPoint K) :=
@@ -197,12 +204,12 @@ theorem graph_injective : Injective (graph (K := K) (M := M) (Lmax := Lmax)) := 
   have hdom : γ₁.dom = γ₂.dom := by
     ext s; constructor <;> intro hs
     · rcases (hset ▸ ⟨⟨s, hs⟩, rfl⟩ : γ₁.graphMap ⟨s, hs⟩ ∈ (γ₂.graph : Set _)) with ⟨t, ht⟩
-      exact (by simpa using congrArg WithLp.fst ht : (t : ℝ) = s) ▸ t.2
+      exact (by simpa using congrArg WithLp.fst ht : (t : ℝ) = s) ▸ t.property
     · rcases (hset.symm ▸ ⟨⟨s, hs⟩, rfl⟩ : γ₂.graphMap ⟨s, hs⟩ ∈ (γ₁.graph : Set _)) with ⟨t, ht⟩
-      exact (by simpa using congrArg WithLp.fst ht : (t : ℝ) = s) ▸ t.2
+      exact (by simpa using congrArg WithLp.fst ht : (t : ℝ) = s) ▸ t.property
   refine ext_iff.mpr ⟨hdom, fun t ↦ ?_⟩
   rcases (hset ▸ ⟨t, rfl⟩ : γ₁.graphMap t ∈ (γ₂.graph : Set _)) with ⟨s, hs⟩
-  have hsub : s = ⟨t.1, hdom ▸ t.2⟩ := Subtype.ext (congrArg WithLp.fst hs)
+  have hsub : s = ⟨t.val, hdom ▸ t.property⟩ := Subtype.ext (congrArg WithLp.fst hs)
   exact (hsub ▸ congrArg WithLp.snd hs).symm
 
 /-- Metric space structure on `BoundedBiLipCurve K M Lmax` induced by Hausdorff graph distance. -/
@@ -286,9 +293,9 @@ theorem isClosed_range_graph : IsClosed (Set.range (graph (K := K) (M := M) (Lma
     obtain ⟨_, ⟨γ, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp hA ε hε
     rw [TopologicalSpace.NonemptyCompacts.dist_eq] at hdist
     obtain ⟨s, hps⟩ := exists_graphMap_dist_le γ p A hp
-    exact ⟨(s : ℝ), γ.dom_subset s.2, by
+    exact ⟨(s : ℝ), γ.dom_subset s.property, by
       simpa [Real.dist_eq] using (WithLp.dist_fst_le p _).trans_lt (hps.trans_lt hdist)⟩
-  have hex : ∀ t : D, ∃ p ∈ (A : Set (CurveGraphPoint K)), p.fst = (t : ℝ) := fun t ↦ t.2
+  have hex : ∀ t : D, ∃ p ∈ (A : Set (CurveGraphPoint K)), p.fst = (t : ℝ) := fun t ↦ t.property
   let f : D → K := fun t ↦ (hex t).choose.snd
   have hf_mem : ∀ t : D, WithLp.toLp 2 ((t : ℝ), f t) ∈ (A : Set (CurveGraphPoint K)) := fun t ↦
     (WithLp.ofLp_injective 2 (Prod.ext (hex t).choose_spec.2.symm rfl) :
@@ -317,19 +324,19 @@ instance instCompactSpace [CompactSpace K] : CompactSpace (BoundedBiLipCurve K M
     rw [heq]; exact (isCompact_Icc.prod isCompact_univ).image (WithLp.prod_continuous_toLp 2 ℝ K)
   have : CompactSpace S := isCompact_iff_compactSpace.mp hS_comp
   let ι : NonemptyCompacts S → NonemptyCompacts (CurveGraphPoint K) :=
-    NonemptyCompacts.map Subtype.val continuous_subtype_val
+    NonemptyCompacts.map Subtype.val continuous_subtypeVal
   have hsub : Set.range (graph (K := K) (M := M) (Lmax := Lmax)) ⊆ Set.range ι := by
     rintro _ ⟨γ, rfl⟩
     refine ⟨⟨⟨Subtype.val ⁻¹' γ.graph,
-        (γ.graph.isCompact.isClosed.preimage continuous_subtype_val).isCompact⟩,
+        (γ.graph.isCompact.isClosed.preimage continuous_subtypeVal).isCompact⟩,
         ⟨⟨γ.graphMap ⟨_, γ.dom_nonempty.some_mem⟩, γ.dom_subset γ.dom_nonempty.some_mem⟩,
           ⟨_, rfl⟩⟩⟩, NonemptyCompacts.ext ?_⟩
     ext p; exact ⟨fun ⟨q, hq, hqp⟩ ↦ hqp ▸ hq, fun hp ↦ ⟨⟨p, by
-      rcases hp with ⟨t, rfl⟩; exact γ.dom_subset t.2⟩, hp, rfl⟩⟩
+      rcases hp with ⟨t, rfl⟩; exact γ.dom_subset t.property⟩, hp, rfl⟩⟩
   refine isCompact_univ_iff.mp
     ((isClosedEmbedding_graph.isInducing.isCompact_iff (s := Set.univ)).mpr ?_)
   rw [Set.image_univ]
-  exact (isCompact_range continuous_subtype_val.nonemptyCompacts_map).of_isClosed_subset
+  exact (isCompact_range continuous_subtypeVal.nonemptyCompacts_map).of_isClosed_subset
     isClosed_range_graph hsub
 
 /-- Second-countability of `BoundedBiLipCurve K M Lmax` whenever `K` is second-countable. -/
@@ -362,7 +369,7 @@ theorem isClosed_le_volume_dom (δ₀ : ℝ≥0∞) :
   refine ⟨ε, hε_pos, fun γ' hγ' ↦ ?_⟩; simp only [mem_compl_iff, mem_ofPred_eq, not_le]
   refine (measure_mono fun t ht ↦ hthick <| Metric.mem_thickening_iff.mpr ?_).trans_lt hU_lt
   obtain ⟨s, hs, _⟩ := exists_graph_coord_lt (mem_ball.mp hγ') ⟨t, ht⟩
-  exact ⟨(s : ℝ), s.2, by simpa [Real.dist_eq] using hs⟩
+  exact ⟨(s : ℝ), s.property, by simpa [Real.dist_eq] using hs⟩
 
 /-- Closedness of `{γ | γ.image ⊆ F}` for every closed set `F ⊆ K`. -/
 theorem isClosed_image_subset {F : Set K} (hF : IsClosed F) :
@@ -555,7 +562,7 @@ theorem BoundedBiLipCurve.measurable_extendFun [MeasurableSpace K] [BorelSpace K
   rw [hsub]
   have hc : IsCompact (Subtype.val '' (γ.toFun ⁻¹' F)) := by
     have := isCompact_iff_compactSpace.mp γ.dom_isCompact
-    exact (hF.preimage γ.continuous_toFun).isCompact.image continuous_subtype_val
+    exact (hF.preimage γ.continuous_toFun).isCompact.image continuous_subtypeVal
   refine hc.measurableSet.union ?_
   split_ifs; exacts [γ.dom_isCompact.isClosed.measurableSet.compl, MeasurableSet.empty]
 
@@ -600,7 +607,7 @@ theorem BoundedBiLipCurve.map_volume_le_hausdorffMeasure [MeasurableSpace K] [Bo
       exact ⟨γ.toFun ⟨t, ht⟩, ⟨by simpa [γ.extendFun_apply ht] using htE, ⟨⟨t, ht⟩, rfl⟩⟩,
         γ.invParam_apply ⟨t, ht⟩⟩
     · rintro ⟨x, ⟨hxE, ⟨s, rfl⟩⟩, rfl⟩
-      rw [γ.invParam_apply s]; exact ⟨by simpa [γ.extendFun_apply s.2] using hxE, s.2⟩
+      rw [γ.invParam_apply s]; exact ⟨by simpa [γ.extendFun_apply s.property] using hxE, s.property⟩
   rw [Measure.restrict_apply' γ.dom_isCompact.isClosed.measurableSet, hpre, ← hausdorffMeasure_real]
   simpa using (γ.lipschitzOnWith_invParam.mono Set.inter_subset_right).hausdorffMeasure_image_le
     zero_le_one
@@ -649,7 +656,7 @@ theorem measure_le_of_forall_integral_le {X : Type*} [MetricSpace X] [CompactSpa
 
 private lemma measurableSet_image_icc {Lmax : ℝ} {s : Set (Icc (0 : ℝ) Lmax)}
     (hs : MeasurableSet s) : MeasurableSet (Subtype.val '' s) :=
-  (MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet).measurableSet_image' hs
+  (MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet).measurableSet_image' hs
 
 /-- Reference measure `M₀ • volume.comap Subtype.val` on `Icc (0 : ℝ) Lmax`. -/
 noncomputable def iccRefMeasure (Lmax : ℝ) (M₀ : ℝ≥0) : Measure (Icc (0 : ℝ) Lmax) :=
@@ -670,7 +677,7 @@ theorem le_iccRefMeasure_of_map_le {Lmax : ℝ} {M₀ : ℝ≥0}
     {σ : Measure (Icc (0 : ℝ) Lmax)} (h : σ.map Subtype.val ≤ (M₀ : ℝ≥0∞) • volume) :
     σ ≤ iccRefMeasure Lmax M₀ := Measure.le_iff.mpr fun E hE ↦ by
   have h1 := h (Subtype.val '' E)
-  rw [Measure.map_apply measurable_subtype_coe (measurableSet_image_icc hE),
+  rw [Measure.map_apply measurable_subtypeVal (measurableSet_image_icc hE),
     Set.preimage_image_eq _ Subtype.val_injective, smul_apply, smul_eq_mul] at h1
   simpa [iccRefMeasure, smul_apply, Measure.comap_apply _ Subtype.val_injective
     (fun _ ↦ measurableSet_image_icc) _ hE] using h1
@@ -680,10 +687,10 @@ a measure bounded by `M₀ • volume`. -/
 theorem map_le_smul_volume_of_le_iccRefMeasure {Lmax : ℝ} {M₀ : ℝ≥0}
     {σ : Measure (Icc (0 : ℝ) Lmax)} (h : σ ≤ iccRefMeasure Lmax M₀) :
     σ.map Subtype.val ≤ (M₀ : ℝ≥0∞) • volume := Measure.le_iff.mpr fun s hs ↦ by
-  rw [Measure.map_apply measurable_subtype_coe hs]
+  rw [Measure.map_apply measurable_subtypeVal hs]
   refine (h (Subtype.val ⁻¹' s)).trans ?_
   rw [iccRefMeasure, smul_apply, smul_eq_mul, Measure.comap_apply _ Subtype.val_injective
-    (fun _ ↦ measurableSet_image_icc) _ (hs.preimage measurable_subtype_coe),
+    (fun _ ↦ measurableSet_image_icc) _ (hs.preimage measurable_subtypeVal),
     smul_apply, smul_eq_mul]
   gcongr; exact Set.image_preimage_subset _ _
 
@@ -699,7 +706,7 @@ theorem isClosed_admissibleCurveMeasure {Γ₀ : Set (BoundedBiLipCurve K M Lmax
     let ν : Measure ℝ := (σ : Measure (Icc (0 : ℝ) Lmax)).map Subtype.val
     have : IsFiniteMeasure ν := Measure.isFiniteMeasure_map _ _
     have hle1 : ν γ.dom ≤ 1 := by
-      rw [Measure.map_apply measurable_subtype_coe γ.dom_isCompact.isClosed.measurableSet]
+      rw [Measure.map_apply measurable_subtypeVal γ.dom_isCompact.isClosed.measurableSet]
       exact (measure_mono (subset_univ _)).trans_eq σ.prop.measure_univ
     obtain ⟨U, hdomU, hU_open, hU_lt⟩ :=
       γ.dom_isCompact.exists_isOpen_lt_of_lt 1 (lt_of_le_of_ne hle1 hp)
@@ -723,45 +730,45 @@ theorem isClosed_admissibleCurveMeasure {Γ₀ : Set (BoundedBiLipCurve K M Lmax
     obtain ⟨g, hg_one, _, hg_sub, hg_bounds⟩ :=
       exists_continuousMap_one_of_isCompact_subset_isOpen hF_comp hU_open hFU
     let g_bcf : Icc (0 : ℝ) Lmax →ᵇ ℝ :=
-      BoundedContinuousFunction.mkOfCompact (g.comp ⟨Subtype.val, continuous_subtype_val⟩)
+      BoundedContinuousFunction.mkOfCompact (g.comp ⟨Subtype.val, continuous_subtypeVal⟩)
     have h_int_lt : ∫ t : Icc (0 : ℝ) Lmax, g_bcf t ∂(σ : Measure _) < 1 := by
       calc ∫ t : Icc (0 : ℝ) Lmax, g_bcf t ∂(σ : Measure _)
           ≤ ∫ t : Icc (0 : ℝ) Lmax,
               (Subtype.val ⁻¹' U).indicator (1 : Icc (0 : ℝ) Lmax → ℝ) t ∂(σ : Measure _) := by
             refine integral_mono (g_bcf.integrable _)
               ((integrable_const (1 : ℝ)).indicator
-                (hU_open.preimage continuous_subtype_val).measurableSet) fun t ↦ ?_
+                (hU_open.preimage continuous_subtypeVal).measurableSet) fun t ↦ ?_
             by_cases htU : (t : ℝ) ∈ U
-            · simp [htU, g_bcf, (hg_bounds t.1).2]
+            · simp [htU, g_bcf, (hg_bounds t.val).2]
             · simp [htU, g_bcf, image_eq_zero_of_notMem_tsupport (fun hs ↦ htU (hg_sub hs))]
         _ = (ν U).toReal := by
-            rw [integral_indicator_one (hU_open.preimage continuous_subtype_val).measurableSet,
-              Measure.real_def, ← Measure.map_apply measurable_subtype_coe hU_open.measurableSet]
+            rw [integral_indicator_one (hU_open.preimage continuous_subtypeVal).measurableSet,
+              Measure.real_def, ← Measure.map_apply measurable_subtypeVal hU_open.measurableSet]
         _ < 1 := by
             have := hU_lt; rw [← ENNReal.ofReal_toReal (measure_ne_top ν U)] at this
             simpa using ENNReal.ofReal_lt_one.mp this
     have hσ_open : IsOpen {σ' : ProbabilityMeasure (Icc (0 : ℝ) Lmax) |
         ∫ t, g_bcf t ∂(σ' : Measure _) < 1} :=
-      isOpen_Iio.preimage (ProbabilityMeasure.continuous_integral_boundedContinuousFunction g_bcf)
+      isOpen_Iio.preimage (ProbabilityMeasure.continuous_integral g_bcf)
     refine Filter.mem_of_superset (prod_mem_nhds
       (Metric.ball_mem_nhds γ (by positivity : 0 < ε / 3)) (hσ_open.mem_nhds h_int_lt)) ?_
     rintro ⟨γ', σ'⟩ ⟨hγ', hσ'⟩
     dsimp only [mem_ofPred_eq] at hσ'; simp only [mem_compl_iff, mem_ofPred_eq]
     have hdom_sub : γ'.dom ⊆ F := fun t ht ↦ by
       obtain ⟨s, h1, _⟩ := BoundedBiLipCurve.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t, ht⟩
-      refine Metric.mem_cthickening_iff.mpr ((Metric.infEDist_le_edist_of_mem s.2).trans ?_)
+      refine Metric.mem_cthickening_iff.mpr ((Metric.infEDist_le_edist_of_mem s.property).trans ?_)
       rw [edist_dist, Real.dist_eq]; exact ENNReal.ofReal_le_ofReal (by linarith)
     have hle_int : (((σ' : Measure (Icc (0 : ℝ) Lmax)).map Subtype.val) γ'.dom).toReal ≤
         ∫ t, g_bcf t ∂(σ' : Measure _) := by
-      rw [Measure.map_apply measurable_subtype_coe γ'.dom_isCompact.isClosed.measurableSet,
+      rw [Measure.map_apply measurable_subtypeVal γ'.dom_isCompact.isClosed.measurableSet,
         ← Measure.real_def, ← integral_indicator_one
-          (γ'.dom_isCompact.isClosed.measurableSet.preimage measurable_subtype_coe)]
+          (γ'.dom_isCompact.isClosed.measurableSet.preimage measurable_subtypeVal)]
       refine integral_mono ((integrable_const (1 : ℝ)).indicator
-        (γ'.dom_isCompact.isClosed.measurableSet.preimage measurable_subtype_coe))
+        (γ'.dom_isCompact.isClosed.measurableSet.preimage measurable_subtypeVal))
         (g_bcf.integrable _) fun t ↦ ?_
       by_cases ht : (t : ℝ) ∈ γ'.dom
       · simp [ht, g_bcf, hg_one (hdom_sub ht)]
-      · simp [ht, g_bcf, (hg_bounds t.1).1]
+      · simp [ht, g_bcf, (hg_bounds t.val).1]
     intro heq
     have h1 : (((σ' : Measure (Icc (0 : ℝ) Lmax)).map Subtype.val) γ'.dom).toReal = 1 := by
       simp [heq]
@@ -772,7 +779,7 @@ theorem isClosed_admissibleCurveMeasure {Γ₀ : Set (BoundedBiLipCurve K M Lmax
     have heq_set : {p : BoundedBiLipCurve K M Lmax × ProbabilityMeasure (Icc (0 : ℝ) Lmax) |
         ((p.2 : Measure (Icc (0 : ℝ) Lmax)).map Subtype.val) ≤ (M₀ : ℝ≥0∞) • volume} =
         ⋂ φ : {φ : C(Icc (0 : ℝ) Lmax, ℝ) // 0 ≤ φ},
-          {p | ∫ t, φ.1 t ∂(p.2 : Measure _) ≤ ∫ t, φ.1 t ∂iccRefMeasure Lmax M₀} := by
+          {p | ∫ t, φ.val t ∂(p.2 : Measure _) ≤ ∫ t, φ.val t ∂iccRefMeasure Lmax M₀} := by
       ext ⟨γ, σ⟩; simp only [mem_ofPred_eq, mem_iInter]
       refine ⟨fun hle ⟨φ, hφ⟩ ↦ integral_mono_measure (le_iccRefMeasure_of_map_le hle)
           (Eventually.of_forall fun _ ↦ hφ _)
@@ -781,8 +788,8 @@ theorem isClosed_admissibleCurveMeasure {Γ₀ : Set (BoundedBiLipCurve K M Lmax
           (measure_le_of_forall_integral_le fun φ hφ ↦ hall ⟨φ, hφ⟩)⟩
     rw [heq_set]
     exact isClosed_iInter fun φ ↦ isClosed_Iic.preimage
-      ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction
-        (BoundedContinuousFunction.mkOfCompact φ.1)).comp continuous_snd)
+      ((ProbabilityMeasure.continuous_integral
+        (BoundedContinuousFunction.mkOfCompact φ.val)).comp continuous_snd)
   exact h1.inter (h2.inter h3)
 
 /-- Compactness of `AdmissibleCurveMeasure` whenever `K` is compact and `Γ₀` is closed. -/
@@ -797,7 +804,7 @@ theorem integrable_comp_extendFun [CompactSpace K] [MeasurableSpace K] [BorelSpa
     Integrable (fun t : Icc (0 : ℝ) Lmax ↦ φ (p.1.extendFun t)) (p.2 : Measure _) :=
   Integrable.of_bound
     (φ.continuous.measurable.comp
-      (p.1.measurable_extendFun.comp measurable_subtype_coe)).aestronglyMeasurable
+      (p.1.measurable_extendFun.comp measurable_subtypeVal)).aestronglyMeasurable
     ‖φ‖ (Eventually.of_forall fun t ↦ by simpa using φ.norm_coe_le_norm (p.1.extendFun t))
 
 /-- Pushforward of `(γ, σ)` into `StrongDual ℝ C(K, ℝ)`. -/
@@ -807,10 +814,10 @@ noncomputable def curvePushforwardStrong [CompactSpace K] [MeasurableSpace K] [B
   LinearMap.mkContinuous
     { toFun := fun φ ↦ ∫ t : Icc (0 : ℝ) Lmax, φ (p.1.extendFun t) ∂(p.2 : Measure _)
       map_add' := fun φ ψ ↦ by
-        simp only [ContinuousMap.add_apply]
+        simp only [add_apply]
         exact integral_add (integrable_comp_extendFun p φ) (integrable_comp_extendFun p ψ)
       map_smul' := fun c φ ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         exact integral_const_mul c _ }
     1 fun φ ↦ by
       rw [one_mul]
@@ -842,16 +849,16 @@ theorem ae_mem_dom_of_mem_admissible
     (hp : p ∈ AdmissibleCurveMeasure K M Lmax Γ₀ M₀) :
     ∀ᵐ t : Icc (0 : ℝ) Lmax ∂(p.2 : Measure _), (t : ℝ) ∈ p.1.dom := by
   rw [ae_iff]; have h1 : ((p.2 : Measure (Icc (0 : ℝ) Lmax)).map Subtype.val) p.1.dom = 1 := hp.2.1
-  rw [Measure.map_apply measurable_subtype_coe p.1.dom_isCompact.isClosed.measurableSet] at h1
+  rw [Measure.map_apply measurable_subtypeVal p.1.dom_isCompact.isClosed.measurableSet] at h1
   have hcompl : (p.2 : Measure (Icc (0 : ℝ) Lmax)) (Subtype.val ⁻¹' p.1.dom)ᶜ = 0 := by
-    rw [measure_compl (p.1.dom_isCompact.isClosed.measurableSet.preimage measurable_subtype_coe)
+    rw [measure_compl (p.1.dom_isCompact.isClosed.measurableSet.preimage measurable_subtypeVal)
       (measure_ne_top _ _), h1, measure_univ, tsub_self]
   simpa [Set.compl_def] using hcompl
 
 /-- Continuity of `(γ, σ) ↦ γ_# σ` on the subtype `AdmissibleCurveMeasure K M Lmax Γ₀ M₀`. -/
 theorem continuous_curvePushforward [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
     {Γ₀ : Set (BoundedBiLipCurve K M Lmax)} (M₀ : ℝ≥0) :
-    Continuous (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.1) := by
+    Continuous (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.val) := by
   refine WeakDual.continuous_of_continuous_eval fun φ ↦ ?_
   rw [continuous_iff_continuousAt]; rintro ⟨p₀, hp₀⟩
   rw [ContinuousAt, Metric.tendsto_nhds]; intro ε hε
@@ -883,27 +890,27 @@ theorem continuous_curvePushforward [CompactSpace K] [MeasurableSpace K] [BorelS
   obtain ⟨η₀, hη₀_pos, hthick⟩ := p₀.1.dom_isCompact.exists_thickening_subset_open hU_open hdomU
   let η : ℝ := min η₀ (δ_K / (2 * (max 0 M + 2)))
   have hη_pos : 0 < η := lt_min hη₀_pos (div_pos hδ_K_pos (by positivity))
-  let ψ_icc : Icc (0 : ℝ) Lmax →ᵇ ℝ := ψ_bcf.compContinuous ⟨Subtype.val, continuous_subtype_val⟩
+  let ψ_icc : Icc (0 : ℝ) Lmax →ᵇ ℝ := ψ_bcf.compContinuous ⟨Subtype.val, continuous_subtypeVal⟩
   have hp₀_eq : curvePushforward p₀ φ = ∫ t, ψ_icc t ∂(p₀.2 : Measure _) := by
     rw [curvePushforward_apply]; refine integral_congr_ae ?_
-    filter_upwards [ae_mem_dom_of_mem_admissible hp₀] with t ht; exact (hψ_dom t.1 ht).symm
+    filter_upwards [ae_mem_dom_of_mem_admissible hp₀] with t ht; exact (hψ_dom t.val ht).symm
   have hσ_nhd : {σ : ProbabilityMeasure (Icc (0 : ℝ) Lmax) |
       |∫ t, ψ_icc t ∂(σ : Measure _) - ∫ t, ψ_icc t ∂(p₀.2 : Measure _)| < ε / 4} ∈ 𝓝 p₀.2 :=
     (isOpen_lt (continuous_abs.comp
-      ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction ψ_icc).sub
+      ((ProbabilityMeasure.continuous_integral ψ_icc).sub
         continuous_const)) continuous_const).mem_nhds (by simpa using by positivity)
-  refine Filter.mem_of_superset (continuous_subtype_val.continuousAt
+  refine Filter.mem_of_superset (continuous_subtypeVal.continuousAt
     (prod_mem_nhds (Metric.ball_mem_nhds p₀.1 hη_pos) hσ_nhd)) ?_
   rintro ⟨⟨γ, σ⟩, hp⟩ ⟨hγ_ball, hσ_close⟩
   rw [Metric.mem_ball] at hγ_ball
   dsimp only [mem_ofPred_eq] at hσ_close ⊢; rw [Real.dist_eq, curvePushforward_apply, hp₀_eq]
   have hdom_sub_U : γ.dom ⊆ U := fun t ht ↦ hthick <| Metric.mem_thickening_iff.mpr <| by
     obtain ⟨s, hts, _⟩ := BoundedBiLipCurve.exists_graph_coord_lt hγ_ball ⟨t, ht⟩
-    exact ⟨(s : ℝ), s.2, by simpa [Real.dist_eq] using hts.trans_le (min_le_left _ _)⟩
+    exact ⟨(s : ℝ), s.property, by simpa [Real.dist_eq] using hts.trans_le (min_le_left _ _)⟩
   let S_diff : Set (Icc (0 : ℝ) Lmax) := Subtype.val ⁻¹' (U \ p₀.1.dom)
   have hS_diff_meas : MeasurableSet S_diff :=
     (hU_open.measurableSet.diff p₀.1.dom_isCompact.isClosed.measurableSet).preimage
-      measurable_subtype_coe
+      measurable_subtypeVal
   have hae_bound : ∀ᵐ t : Icc (0 : ℝ) Lmax ∂(σ : Measure _),
       |φ (γ.extendFun t) - ψ_icc t| ≤ ε / 4 + S_diff.indicator (fun _ ↦ 2 * ‖φ‖) t := by
     filter_upwards [ae_mem_dom_of_mem_admissible hp] with t htγ
@@ -928,7 +935,7 @@ theorem continuous_curvePushforward [CompactSpace K] [MeasurableSpace K] [BorelS
         linarith
       have hφ_close := hδ_K hx_close; rw [Real.dist_eq] at hφ_close
       rw [γ.extendFun_apply htγ, show ψ_icc t = φ (p₀.1.toFun ⟨t, ht0⟩) by
-        simpa [ψ_icc, p₀.1.extendFun_apply ht0] using hψ_dom t.1 ht0]
+        simpa [ψ_icc, p₀.1.extendFun_apply ht0] using hψ_dom t.val ht0]
       linarith
     · have htS : t ∈ S_diff := ⟨hdom_sub_U htγ, ht0⟩
       rw [Set.indicator_of_mem htS]
@@ -939,7 +946,7 @@ theorem continuous_curvePushforward [CompactSpace K] [MeasurableSpace K] [BorelS
   have hσ_S : ((σ : Measure _) S_diff).toReal ≤ (M₀ : ℝ) * gap := by
     have hle1 : (σ : Measure _) S_diff ≤ (M₀ : ℝ≥0∞) * volume (U \ p₀.1.dom) := by
       have hmap := hp.2.2 (U \ p₀.1.dom)
-      rw [Measure.map_apply measurable_subtype_coe
+      rw [Measure.map_apply measurable_subtypeVal
         (hU_open.measurableSet.diff p₀.1.dom_isCompact.isClosed.measurableSet)] at hmap
       simpa [S_diff, smul_apply, smul_eq_mul] using hmap
     refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hle1.trans ?_)
@@ -987,11 +994,11 @@ private lemma norm_curvePushforwardStrong_apply_le [CompactSpace K] [MeasurableS
 theorem integrable_curvePushforward [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
     {Γ₀ : Set (BoundedBiLipCurve K M Lmax)} {M₀ : ℝ≥0}
     (P : ProbabilityMeasure (AdmissibleCurveMeasure K M Lmax Γ₀ M₀)) (φ : C(K, ℝ)) :
-    Integrable (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.1 φ)
+    Integrable (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.val φ)
       (P : Measure _) :=
-  Integrable.of_bound (((WeakBilin.eval_continuous (topDualPairing ℝ C(K, ℝ)) φ).comp
-      (continuous_curvePushforward M₀)).aestronglyMeasurable)
-    ‖φ‖ (Eventually.of_forall fun p ↦ norm_curvePushforwardStrong_apply_le p.1 φ)
+  Integrable.of_bound
+    (WeakDual.continuous_eval (continuous_curvePushforward M₀) φ).aestronglyMeasurable
+    ‖φ‖ (Eventually.of_forall fun p ↦ norm_curvePushforwardStrong_apply_le p.val φ)
 
 /-- Barycenter of a probability measure on `AdmissibleCurveMeasure` in `StrongDual ℝ C(K, ℝ)`. -/
 noncomputable def curveBarycenterStrong [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
@@ -1000,25 +1007,25 @@ noncomputable def curveBarycenterStrong [CompactSpace K] [MeasurableSpace K] [Bo
     StrongDual ℝ C(K, ℝ) :=
   LinearMap.mkContinuous
     { toFun := fun φ ↦ ∫ p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀,
-        curvePushforward p.1 φ ∂(P : Measure _)
+        curvePushforward p.val φ ∂(P : Measure _)
       map_add' := fun φ ψ ↦ by
         have heq : (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦
-            curvePushforward p.1 (φ + ψ)) =
-            fun p ↦ curvePushforward p.1 φ + curvePushforward p.1 ψ := by
-          ext p; simpa [curvePushforward] using (curvePushforwardStrong p.1).map_add φ ψ
+            curvePushforward p.val (φ + ψ)) =
+            fun p ↦ curvePushforward p.val φ + curvePushforward p.val ψ := by
+          ext p; simpa [curvePushforward] using (curvePushforwardStrong p.val).map_add φ ψ
         rw [heq]
         exact integral_add (integrable_curvePushforward P φ) (integrable_curvePushforward P ψ)
       map_smul' := fun c φ ↦ by
         have heq : (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦
-            curvePushforward p.1 (c • φ)) = fun p ↦ c * curvePushforward p.1 φ := by
+            curvePushforward p.val (c • φ)) = fun p ↦ c * curvePushforward p.val φ := by
           ext p; simp [curvePushforward, smul_eq_mul]
         simp only [RingHom.id_apply, smul_eq_mul]; rw [heq]; exact integral_const_mul c _ }
     1 fun φ ↦ by
       rw [one_mul]
-      calc ‖∫ p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀, curvePushforward p.1 φ ∂(P : Measure _)‖
+      calc ‖∫ p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀, curvePushforward p.val φ ∂(P : Measure _)‖
           ≤ ∫ _p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀, ‖φ‖ ∂(P : Measure _) :=
             norm_integral_le_of_norm_le (integrable_const _)
-              (Eventually.of_forall fun p ↦ norm_curvePushforwardStrong_apply_le p.1 φ)
+              (Eventually.of_forall fun p ↦ norm_curvePushforwardStrong_apply_le p.val φ)
         _ = ‖φ‖ := by simp
 
 /-- Barycenter of a probability measure on `AdmissibleCurveMeasure` in `WeakDual ℝ C(K, ℝ)`. -/
@@ -1031,7 +1038,7 @@ noncomputable def curveBarycenter [CompactSpace K] [MeasurableSpace K] [BorelSpa
     {Γ₀ : Set (BoundedBiLipCurve K M Lmax)} {M₀ : ℝ≥0}
     (P : ProbabilityMeasure (AdmissibleCurveMeasure K M Lmax Γ₀ M₀)) (φ : C(K, ℝ)) :
     curveBarycenter P φ =
-      ∫ p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀, curvePushforward p.1 φ ∂(P : Measure _) := rfl
+      ∫ p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀, curvePushforward p.val φ ∂(P : Measure _) := rfl
 
 /-- Continuity of `curveBarycenter` into `WeakDual ℝ C(K, ℝ)`. -/
 theorem continuous_curveBarycenter [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
@@ -1039,14 +1046,14 @@ theorem continuous_curveBarycenter [CompactSpace K] [MeasurableSpace K] [BorelSp
     Continuous (curveBarycenter (K := K) (M := M) (Lmax := Lmax) (Γ₀ := Γ₀) (M₀ := M₀)) := by
   refine WeakDual.continuous_of_continuous_eval fun φ ↦ ?_
   have hcont :
-      Continuous (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.1 φ) :=
-    (WeakBilin.eval_continuous (topDualPairing ℝ C(K, ℝ)) φ).comp (continuous_curvePushforward M₀)
+      Continuous (fun p : AdmissibleCurveMeasure K M Lmax Γ₀ M₀ ↦ curvePushforward p.val φ) :=
+    WeakDual.continuous_eval (continuous_curvePushforward M₀) φ
   have hbound : ∀ p q : AdmissibleCurveMeasure K M Lmax Γ₀ M₀,
-      dist (curvePushforward p.1 φ) (curvePushforward q.1 φ) ≤ 2 * ‖φ‖ := fun p q ↦ by
-    have hp : |curvePushforward p.1 φ| ≤ ‖φ‖ := norm_curvePushforwardStrong_apply_le p.1 φ
-    have hq : |curvePushforward q.1 φ| ≤ ‖φ‖ := norm_curvePushforwardStrong_apply_le q.1 φ
-    rw [Real.dist_eq]; linarith [abs_sub (curvePushforward p.1 φ) (curvePushforward q.1 φ)]
-  exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+      dist (curvePushforward p.val φ) (curvePushforward q.val φ) ≤ 2 * ‖φ‖ := fun p q ↦ by
+    have hp : |curvePushforward p.val φ| ≤ ‖φ‖ := norm_curvePushforwardStrong_apply_le p.val φ
+    have hq : |curvePushforward q.val φ| ≤ ‖φ‖ := norm_curvePushforwardStrong_apply_le q.val φ
+    rw [Real.dist_eq]; linarith [abs_sub (curvePushforward p.val φ) (curvePushforward q.val φ)]
+  exact ProbabilityMeasure.continuous_integral
     (BoundedContinuousFunction.mkOfBound ⟨_, hcont⟩ (2 * ‖φ‖) hbound)
 
 end AdmissibleAndPushforward

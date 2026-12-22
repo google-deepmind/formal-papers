@@ -71,6 +71,11 @@ normalization over `ℤ`:
   `PaperLib.Int.carryNormalize_eq_digitCubeEquivIco_symm`,
   `PaperLib.Int.carryOut_eq_iff`, `PaperLib.Int.carryDiff_eq_iff`.
 - `PaperLib.Int.carryOut_pow_smul`, `PaperLib.Int.injOn_carryDiff_pow_smul`.
+
+## References
+
+* Håkon Kolderup, *A symmetry approach to number tricks*, arXiv:2509.04487 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,35 +291,36 @@ theorem exists_mem_digitCube_positionalEval_eq {b : ℤ} (hb : 0 < b) :
 noncomputable def digitCubeEquivIco (b : ℤ) (hb : 1 < b) (n : ℕ) :
     digitCube b n ≃ {m : ℤ // 0 ≤ m ∧ m < b ^ n} where
   toFun v :=
-    ⟨positionalEval b n v.1,
-      positionalEval_nonneg_of_mem_digitCube v.2,
-      positionalEval_lt_pow_of_mem_digitCube v.2⟩
+    ⟨positionalEval b n v.val,
+      positionalEval_nonneg_of_mem_digitCube v.property,
+      positionalEval_lt_pow_of_mem_digitCube v.property⟩
   invFun m :=
-    ⟨Classical.choose (exists_mem_digitCube_positionalEval_eq (by omega) n m.2.1 m.2.2),
+    ⟨Classical.choose (exists_mem_digitCube_positionalEval_eq
+      (by omega) n m.property.1 m.property.2),
       (Classical.choose_spec
-        (exists_mem_digitCube_positionalEval_eq (by omega) n m.2.1 m.2.2)).1⟩
+        (exists_mem_digitCube_positionalEval_eq (by omega) n m.property.1 m.property.2)).1⟩
   left_inv v := by
     ext i
     have hspec := Classical.choose_spec
       (exists_mem_digitCube_positionalEval_eq (by omega) n
-        (positionalEval_nonneg_of_mem_digitCube v.2)
-        (positionalEval_lt_pow_of_mem_digitCube v.2))
-    exact congr_fun (positionalEval_injOn_digitCube b n hspec.1 v.2 hspec.2) i
+        (positionalEval_nonneg_of_mem_digitCube v.property)
+        (positionalEval_lt_pow_of_mem_digitCube v.property))
+    exact congr_fun (positionalEval_injOn_digitCube b n hspec.1 v.property hspec.2) i
   right_inv m := by
     ext
     exact (Classical.choose_spec
-      (exists_mem_digitCube_positionalEval_eq (by omega) n m.2.1 m.2.2)).2
+      (exists_mem_digitCube_positionalEval_eq (by omega) n m.property.1 m.property.2)).2
 
 /-- Coercion to `ℤ` of `digitCubeEquivIco b hb n v` equals `positionalEval b n v.1`. -/
 @[simp]
 theorem digitCubeEquivIco_apply (b : ℤ) (hb : 1 < b) (n : ℕ) (v : digitCube b n) :
-    (digitCubeEquivIco b hb n v : ℤ) = positionalEval b n v.1 := by
+    (digitCubeEquivIco b hb n v : ℤ) = positionalEval b n v.val := by
   rfl
 
 /-- Applying `positionalEval b n` to `(digitCubeEquivIco b hb n).symm m` recovers `m.1`. -/
 theorem positionalEval_digitCubeEquivIco_symm (b : ℤ) (hb : 1 < b) (n : ℕ)
     (m : {m : ℤ // 0 ≤ m ∧ m < b ^ n}) :
-    positionalEval b n ((digitCubeEquivIco b hb n).symm m).1 = m.1 := by
+    positionalEval b n ((digitCubeEquivIco b hb n).symm m).val = m.val := by
   simpa only [digitCubeEquivIco_apply] using
     congrArg Subtype.val ((digitCubeEquivIco b hb n).apply_symm_apply m)
 
@@ -332,9 +338,9 @@ theorem digitCubeEquivIco_symm_apply_positionalEval {b : ℤ} (hb : 1 < b) {n : 
 noncomputable def digitCubeEquivFin (b : ℕ) (hb : 1 < b) (n : ℕ) :
     digitCube (b : ℤ) n ≃ Fin (b ^ n) :=
   (digitCubeEquivIco (b : ℤ) (by exact_mod_cast hb) n).trans
-    { toFun := fun m ↦ ⟨m.1.toNat, by
-        have h0 := m.2.1
-        have hlt : m.1 < ((b ^ n : ℕ) : ℤ) := by exact_mod_cast m.2.2
+    { toFun := fun m ↦ ⟨m.val.toNat, by
+        have h0 := m.property.1
+        have hlt : m.val < ((b ^ n : ℕ) : ℤ) := by exact_mod_cast m.property.2
         omega⟩
       invFun := fun k ↦ ⟨(k.val : ℤ), Nat.cast_nonneg _, by exact_mod_cast k.isLt⟩
       left_inv := fun ⟨m, hm0, hmb⟩ ↦ Subtype.ext (Int.toNat_of_nonneg hm0)
@@ -628,7 +634,7 @@ theorem carryNormalize_eq_digitCubeEquivIco_symm {b : ℤ} (hb : 1 < b) {n : ℕ
       Int.emod_nonneg _ (pow_pos (by omega) n).ne',
       Int.emod_lt_of_pos _ (pow_pos (by omega) n)⟩
   exact (positionalEval_carryNormalize_unique (by omega)
-    ((digitCubeEquivIco b hb n).symm m).2
+    ((digitCubeEquivIco b hb n).symm m).property
     (positionalEval_digitCubeEquivIco_symm b hb n m)).symm
 
 private lemma ediv_eq_of_mul_le_lt {b x q : ℤ} (hb : 0 < b) (hle : b * q ≤ x)

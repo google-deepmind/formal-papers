@@ -811,8 +811,8 @@ private lemma le_ncard_iff_exists_strictMono {S : Set ℝ} (hfin : S.Finite) (k 
   constructor
   · intro hle
     obtain ⟨b₀, ⟨hb₀_mono, hb₀_range⟩, _⟩ := exists_unique_strictMono_of_ncard_eq hfin rfl
-    refine ⟨fun i ↦ b₀ ⟨i.1, lt_of_lt_of_le i.2 hle⟩, fun _ _ h ↦ hb₀_mono h, fun i ↦ ?_⟩
-    have hm : b₀ ⟨i.1, lt_of_lt_of_le i.2 hle⟩ ∈ Set.range b₀ := ⟨_, rfl⟩
+    refine ⟨fun i ↦ b₀ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩, fun _ _ h ↦ hb₀_mono h, fun i ↦ ?_⟩
+    have hm : b₀ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩ ∈ Set.range b₀ := ⟨_, rfl⟩
     rwa [hb₀_range] at hm
   · rintro ⟨b, hmono, hsub⟩
     have hsub' : Set.range b ⊆ S := by rintro _ ⟨i, rfl⟩; exact hsub i
@@ -1160,8 +1160,8 @@ theorem isExistentialDefinableIn_rexp_compl_of_openCube_frontier
               ((IsQFDefinableIn.ltLocus (IsTermFun.proj _) (IsTermFun.proj _)).inter
                 (IsQFDefinableIn.ltLocus (IsTermFun.proj _) (IsTermFun.proj _)))).of_eq (by
                   ext z; simp only [Set.mem_ofPred_eq, Fin.snoc_last, Fin.snoc_castSucc])
-    refine (IsExistentialDefinableIn.iUnion (fun k : Fin (K + 1) ↦ PieceK k.1)
-      fun k ↦ hPieceK_ex k.1).of_eq (Set.ext fun z ↦ ?_)
+    refine (IsExistentialDefinableIn.iUnion (fun k : Fin (K + 1) ↦ PieceK k.val)
+      fun k ↦ hPieceK_ex k.val).of_eq (Set.ext fun z ↦ ?_)
     set x : Fin n → ℝ := Fin.init z
     set s : ℝ := z (Fin.last n)
     have hz_eq : Fin.snoc x s = z := Fin.snoc_init_self z
@@ -1238,8 +1238,8 @@ theorem isExistentialDefinableIn_rexp_compl_of_openCube_frontier
             Set.disjoint_left.mpr fun t ⟨ht1, ht2⟩ htf ↦ by
               have htB : t ∈ Bx := hB_front x htf
               rw [← hb_range] at htB; rcases htB with ⟨i, rfl⟩
-              have hi_gt : j.1 < i.1 := hb_mono.lt_iff_lt.mp ht1
-              have hi_lt : i.1 < j.1 + 1 := hb_mono.lt_iff_lt.mp ht2
+              have hi_gt : j.val < i.val := hb_mono.lt_iff_lt.mp ht1
+              have hi_lt : i.val < j.val + 1 := hb_mono.lt_iff_lt.mp ht2
               omega
           have hbj_lt : b j.castSucc < b j.succ := hb_mono (Fin.castSucc_lt_succ (i := j))
           have hmid_in : (b j.castSucc + b j.succ) / 2 ∈ Set.Ioo (b j.castSucc) (b j.succ) :=
@@ -1309,14 +1309,14 @@ theorem isExistentialDefinableIn_rexp_compl_of_openCube_frontier
               let m0 : Fin (k' + 1) := I.max' hI_ne
               have hm0_lt : b m0 < s := (Finset.mem_filter.mp (Finset.max'_mem I hI_ne)).2
               have hm0_ne_last : m0 ≠ Fin.last k' := fun h ↦ by rw [h] at hm0_lt; linarith
-              have hm0_val : m0.1 < k' :=
-                lt_of_le_of_ne (Nat.lt_succ_iff.mp m0.2) (fun h ↦ hm0_ne_last (Fin.ext h))
-              let j : Fin k' := ⟨m0.1, hm0_val⟩
+              have hm0_val : m0.val < k' :=
+                lt_of_le_of_ne (Nat.lt_succ_iff.mp m0.isLt) (fun h ↦ hm0_ne_last (Fin.ext h))
+              let j : Fin k' := ⟨m0.val, hm0_val⟩
               have hj_cast : j.castSucc = m0 := Fin.ext rfl
               have hj_succ_gt : s < b j.succ := by
                 have hnot : j.succ ∉ I := fun hmem ↦ by
                   have hle := Finset.le_max' I j.succ hmem
-                  change m0.1 + 1 ≤ m0.1 at hle
+                  change m0.val + 1 ≤ m0.val at hle
                   omega
                 have hge : s ≤ b j.succ := not_lt.mp fun h ↦
                   hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
@@ -1325,8 +1325,8 @@ theorem isExistentialDefinableIn_rexp_compl_of_openCube_frontier
                 Set.disjoint_left.mpr fun t ⟨ht1, ht2⟩ htf ↦ by
                   have htB : t ∈ Bx := hB_front x htf
                   rw [← hb_range] at htB; rcases htB with ⟨i, rfl⟩
-                  have hi_gt : j.1 < i.1 := hb_mono.lt_iff_lt.mp ht1
-                  have hi_lt : i.1 < j.1 + 1 := hb_mono.lt_iff_lt.mp ht2
+                  have hi_gt : j.val < i.val := hb_mono.lt_iff_lt.mp ht1
+                  have hi_lt : i.val < j.val + 1 := hb_mono.lt_iff_lt.mp ht2
                   omega
               have hbj_lt : b j.castSucc < b j.succ := hb_mono (Fin.castSucc_lt_succ (i := j))
               have hmid_in : (b j.castSucc + b j.succ) / 2 ∈ Set.Ioo (b j.castSucc) (b j.succ) :=

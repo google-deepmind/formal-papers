@@ -440,9 +440,9 @@ theorem IsTowerS1.and {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
   let idxZ1 : Fin (m + 10) := ⟨m + 7, by omega⟩
   let idxZ2 : Fin (m + 10) := ⟨m + 9, by omega⟩
   let f1 : Fin (m + 2) → Fin (m + 10) :=
-    Fin.snoc (Fin.cases idxC1 (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)) idxZ1
+    Fin.snoc (Fin.cases idxC1 (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)) idxZ1
   let f2 : Fin (m + 2) → Fin (m + 10) :=
-    Fin.snoc (Fin.cases idxC2 (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)) idxZ2
+    Fin.snoc (Fin.cases idxC2 (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)) idxZ2
   let body : Delta0A (m + 10) :=
     ((d0AEqPair.mapVars ![idxC, idxC1, idxC2]).and
       (d0AEqPair.mapVars ![idxZ, idxZ1, idxZ2])).and
@@ -473,7 +473,7 @@ theorem IsTowerS1.and {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
       have hEnv : ∀ i : Fin m,
           (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc
             (Fin.snoc (Fin.cons (pair c₁ c₂) xs) z) w₁) a₁) w₂) a₂) u₁) z₁) u₂)
-            z₂ : Fin (m + 10) → ZFSet.{u}) ⟨i.1 + 1, by omega⟩ = xs i := fun i ↦ by
+            z₂ : Fin (m + 10) → ZFSet.{u}) ⟨i.val + 1, by omega⟩ = xs i := fun i ↦ by
         rw [fin_snoc_mk_lt _ _ (by omega), fin_snoc_mk_lt _ _ (by omega),
           fin_snoc_mk_lt _ _ (by omega), fin_snoc_mk_lt _ _ (by omega),
           fin_snoc_mk_lt _ _ (by omega), fin_snoc_mk_lt _ _ (by omega),
@@ -596,9 +596,9 @@ theorem IsTowerS1.or {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
   let idxC1 : Fin (m + 6) := ⟨m + 3, by omega⟩
   let idxC2 : Fin (m + 6) := ⟨m + 5, by omega⟩
   let f1 : Fin (m + 2) → Fin (m + 6) :=
-    Fin.snoc (Fin.cases idxC1 (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)) idxZ
+    Fin.snoc (Fin.cases idxC1 (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)) idxZ
   let f2 : Fin (m + 2) → Fin (m + 6) :=
-    Fin.snoc (Fin.cases idxC2 (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)) idxZ
+    Fin.snoc (Fin.cases idxC2 (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)) idxZ
   let body : Delta0A (m + 6) :=
     (d0AEqPair.mapVars ![idxC, idxC1, idxC2]).and ((φ₁.mapVars f1).or (φ₂.mapVars f2))
   let ψ : Delta0A (m + 2) :=
@@ -623,7 +623,7 @@ theorem IsTowerS1.or {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
       have hEnv : ∀ i : Fin m,
           (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc
             (Fin.snoc (Fin.cons (pair c₁ c₂) xs) z) w₁) a₁) w₂) a₂ :
-              Fin (m + 6) → ZFSet.{u}) ⟨i.1 + 1, by omega⟩ = xs i := fun i ↦ by
+              Fin (m + 6) → ZFSet.{u}) ⟨i.val + 1, by omega⟩ = xs i := fun i ↦ by
         rw [fin_snoc_mk_lt _ _ (by omega), fin_snoc_mk_lt _ _ (by omega),
           fin_snoc_mk_lt _ _ (by omega), fin_snoc_mk_lt _ _ (by omega),
           fin_snoc_mk_lt _ _ (by omega)]
@@ -732,7 +732,7 @@ theorem IsTowerS1.ex {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
   let idxW : Fin (m + 6) := ⟨m + 3, by omega⟩
   let idxU : Fin (m + 6) := ⟨m + 5, by omega⟩
   let f : Fin (m + 3) → Fin (m + 6) :=
-    Fin.snoc (Fin.snoc (Fin.cases ⟨0, by omega⟩ (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩))
+    Fin.snoc (Fin.snoc (Fin.cases ⟨0, by omega⟩ (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩))
       idxW) idxU
   let body : Delta0A (m + 6) := (d0AEqPair.mapVars ![idxZ, idxW, idxU]).and (φ.mapVars f)
   let ψ : Delta0A (m + 2) :=
@@ -897,7 +897,7 @@ theorem isTowerD1_succ_of_s1 {β' : Ordinal.{u}} (hβ' : 0 < β') {k m : ℕ}
   let idxQ : Fin (m + 10) := ⟨m + 7, by omega⟩
   let idxT : Fin (m + 10) := ⟨m + 9, by omega⟩
   let fTup : Fin (m + 1) → Fin (m + 10) :=
-    Fin.cases idxT (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)
+    Fin.cases idxT (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)
   let eqBody : Delta0A (m + 10) :=
     (d0AEqPair.mapVars ![idxC, idxC0, idxA0]).and <|
       (d0AEqPair.mapVars ![idxP, idxC0, idxQ]).and <|

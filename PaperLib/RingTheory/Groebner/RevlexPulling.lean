@@ -63,6 +63,8 @@ Sturmfels–Sullivant characterization of 2-level toric configurations:
   **58** (2006), 433–445, doi:10.2748/tmj/1163775139.
 - J. Herzog and T. Hibi, *Monomial Ideals*, Grad. Texts in Math. **260**, Springer, London, 2011,
   doi:10.1007/978-0-85729-106-6.
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -92,7 +94,7 @@ theorem sum_natCast_mul_coord_eq {I S : Type*} [Fintype I]
       (((Finsupp.linearCombination ℕ a z) j : ℕ) : ℝ) =
         ∑ i : I, (z i : ℝ) * ((a i j : ℕ) : ℝ) := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
-    simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul, Nat.cast_sum, Nat.cast_mul]
+    simp only [sum_apply, smul_apply, smul_eq_mul, Nat.cast_sum, Nat.cast_mul]
   have hjR :
       (((Finsupp.linearCombination ℕ a u) j : ℕ) : ℝ) =
         (((Finsupp.linearCombination ℕ a v) j : ℕ) : ℝ) :=
@@ -196,20 +198,9 @@ theorem leadingTerm_monomial_sub_monomial {σ R : Type*} [CommRing R] [Nontrivia
     (m : MonomialOrder σ) {u v : σ →₀ ℕ} (hvu : v ≺[m] u) :
     m.leadingTerm (monomial u (1 : R) - monomial v 1) = monomial u (1 : R) := by
   classical
-  have hne : u ≠ v := fun h ↦ absurd (h ▸ hvu) (lt_irrefl _)
-  have hcoeff : (monomial u (1 : R) - monomial v 1).coeff u = 1 := by
-    simp [hne.symm]
-  have hu_mem : u ∈ (monomial u (1 : R) - monomial v 1).support := by
-    rw [mem_support_iff, hcoeff]
-    exact one_ne_zero
-  have hdeg : m.degree (monomial u (1 : R) - monomial v 1) = u := by
-    refine m.toSyn.injective (le_antisymm (m.degree_le_iff.2 fun α hα ↦ ?_) (m.le_degree hu_mem))
-    rcases Finset.mem_union.1 (support_sub _ _ _ hα) with h1 | h2
-    · rw [Finset.mem_singleton.1 (support_monomial_subset h1)]
-    · rw [Finset.mem_singleton.1 (support_monomial_subset h2)]
-      exact hvu.le
-  rw [MonomialOrder.leadingTerm, MonomialOrder.leadingCoeff, hdeg]
-  simp [hne.symm]
+  have hlt : m.degree (monomial v (1 : R)) ≺[m] m.degree (monomial u (1 : R)) := by
+    simpa [MonomialOrder.degree_monomial] using hvu
+  rw [m.leadingTerm_sub_of_lt hlt, m.leadingTerm_monomial]
 
 /-- Any monomial `monomial γ 1` in `m.initialIdeal (toricIdeal ℂ a)` dominates an exponent `β ≤ γ`
 admitting `α ≺[m] β` with the same `a`-linear combination. -/
@@ -237,14 +228,14 @@ theorem exists_lt_of_monomial_mem_initialIdeal_toric {I S : Type*}
           (Finsupp.linearCombination ℕ a β) = f.coeff β := by
       conv_lhs => rw [f.as_sum, map_sum]
       simp only [TauCeti.aeval_single_monomial, AddMonoidAlgebra.coeff_sum,
-        AddMonoidAlgebra.coeff_single, Finset.sum_apply']
+        AddMonoidAlgebra.coeff_single, sum_apply]
       simp_rw [Finsupp.single_apply]
       rw [Finset.sum_eq_single β]
       · simp
       · intro α hαf hαβ
         rw [ite_eq_right]
         intro heq
-        exact False.elim (hall α hαf hαβ heq)
+        exact False.elim (hall α hαf hαβ heq.symm)
       · intro hnot
         exact absurd hβ_mem hnot
     rw [hcoeff_sum] at hcoeff_ev
@@ -264,11 +255,11 @@ private theorem monomial_mem_of_support_subset {I R : Type*} [CommSemiring R]
   have hsw : s ≤ w := fun i ↦ by
     by_cases hi : i ∈ σ
     · have hs1 : s i = 1 := by
-        simp [s, Finset.sum_apply', Finsupp.single_apply, hi]
+        simp [s, sum_apply, Finsupp.single_apply, hi]
       rw [hs1]
       exact hw i hi
     · have hs0 : s i = 0 := by
-        simp [s, Finset.sum_apply', Finsupp.single_apply, hi]
+        simp [s, sum_apply, Finsupp.single_apply, hi]
       rw [hs0]
       exact Nat.zero_le _
   obtain ⟨d, hd⟩ := le_iff_exists_add.mp hsw
@@ -407,7 +398,7 @@ theorem exists_equiv_fin_penultimate_last {I : Type*} [Fintype I]
   let eqvImg : I ≃ S_img :=
     Equiv.ofBijective (fun x ↦ ⟨key x, Finset.mem_image_of_mem key (Finset.mem_univ x)⟩)
       ⟨fun x y h ↦ hkey_inj (congrArg Subtype.val h), fun y ↦ by
-        obtain ⟨x, _, hx⟩ := Finset.mem_image.mp y.2
+        obtain ⟨x, _, hx⟩ := Finset.mem_image.mp y.property
         exact ⟨x, Subtype.ext hx⟩⟩
   let ordFin : S_img ≃o Fin (Fintype.card I) := (S_img.orderIsoOfFin hcard).symm
   let e : I ≃ Fin (Fintype.card I) := eqvImg.trans ordFin.toEquiv
@@ -485,7 +476,7 @@ theorem exists_nat_combo_notMem_subspaces {I E : Type*} [AddCommGroup E] [Module
       have hT_card : T.card = Ws.card + 1 := by
         simp [T]
       have hex_t : (T \ bad).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have hsub : T ⊆ bad := Finset.sdiff_eq_empty_iff_subset.mp hemp
         have hle := Finset.card_le_card hsub
@@ -576,11 +567,11 @@ theorem exists_rat_linearCombination_of_mem_real_span {I S : Type*} [Finite S]
   rw [Submodule.mem_span_image_finset_iff_exists_fun] at hpU
   obtain ⟨μ, hμ⟩ := hpU
   refine ⟨fun i ↦ if hi : i ∈ K then μ ⟨i, hi⟩ else 0, fun j ↦ ?_⟩
-  have hj : aQ p j = (∑ i : K, μ i • aQ i.1) j := (congrFun hμ j).symm
+  have hj : aQ p j = (∑ i : K, μ i • aQ i.val) j := (congrFun hμ j).symm
   change aQ p j = ∑ i ∈ K, (if hi : i ∈ K then μ ⟨i, hi⟩ else 0) * aQ i j
   rw [hj, Finset.sum_apply, ← Finset.sum_attach K]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [i.2, aQ]
+  simp [i.property, aQ]
 
 end PaperLib.MvPolynomial
 

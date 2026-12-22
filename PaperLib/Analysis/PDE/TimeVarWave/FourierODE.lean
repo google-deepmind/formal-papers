@@ -29,6 +29,11 @@ and `u₀, u₁ ∈ C₀^∞(ℝ)`.
   `fourierWaveSynth_wave_pde`, `fourierWaveSynth_zero`, `deriv_fourierWaveSynth_zero`,
   `memLp_iteratedDeriv_fourierWaveSynth`, `continuous_toLp_iteratedDeriv_fourierWaveSynth`,
   `hasDerivAt_toLp_iteratedDeriv_*`
+
+## References
+
+* Ryo Ikehata, *Some attempts on $L^{2}$ boundedness for 1-D wave equations with time variable
+  coeffecients*, arXiv:2309.05986 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -562,7 +567,7 @@ private lemma freqModeEnergy_bound {aTilde : ℝ → ℝ} (ha : ContDiff ℝ 1 a
     _ ≤ 2 * (E 0 * Real.exp (2 * M_T * T / α_T)) := by
         gcongr; exact hgr.trans (mul_le_mul_of_nonneg_left hexp (hE_nn 0))
     _ = (Real.exp (M_T * T / α_T) * freqModeScale aTilde u₀ u₁ ξ) ^ 2 := by
-        rw [hE0, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat,
+        rw [hE0, mul_pow, ← exp_natCast_mul, Nat.cast_ofNat,
           show 2 * (M_T * T / α_T) = 2 * M_T * T / α_T by ring]; ring
 
 /-- Uniform energy bound on `‖freqWaveModeVel aTilde u₀ u₁ t ξ‖` over `[-T, T]`. -/
@@ -1033,7 +1038,7 @@ private lemma memLp_synthReal {W : ℝ → ℝ → ℂ} (hconj : ∀ t ξ, starR
   have hc : Continuous (synthReal W k t) :=
     (continuous_synthReal hcont hdom k).comp (continuous_const.prodMk continuous_id)
   have hfg := freqSlice_l1_l2 hcont hdom k t
-  rw [memLp_iff, ← eLpNorm_ofReal_eq hc.aestronglyMeasurable,
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), ← eLpNorm_ofReal_eq hc.aestronglyMeasurable,
     show (fun x ↦ (synthReal W k t x : ℂ)) = 𝓕⁻ (freqSlice W k t) from
       funext fun x ↦ by rw [ofReal_synthReal hconj, synthComplex_eq_fourierInv],
     eLpNorm_fourierInv_two_eq hfg.1 hfg.2]

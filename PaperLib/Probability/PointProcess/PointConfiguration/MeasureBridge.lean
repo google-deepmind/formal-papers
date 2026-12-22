@@ -53,6 +53,11 @@ point configurations with locally finite integer-valued simple measures in the G
   `ProbabilityTheory.eq_comap_toMeasure_instMeasurableSpacePointConfig`,
   `ProbabilityTheory.measurableSet_isSimpleLocallyFiniteIntegerValued`,
   `ProbabilityTheory.PointConfig.measurable_ofMeasure`.
+
+## References
+
+* Yuri Kondratiev, *Random zeros entire functions*, arXiv:2208.00515 (2022) (source licensed
+  under CC BY 4.0).
 -/
 public section
 
@@ -144,11 +149,11 @@ namespace PointConfig
 
 /-- Counting measure `μ_ω = ∑_{x ∈ ω.pts} δ_x` associated to a point configuration `ω`. -/
 def toMeasure {S : Type*} [Bornology S] [MeasurableSpace S] (ω : PointConfig S) : Measure S :=
-  Measure.sum fun x : ω.pts ↦ Measure.dirac x.1
+  Measure.sum fun x : ω.pts ↦ Measure.dirac x.val
 
 /-- Defining equation for `PointConfig.toMeasure`. -/
 theorem toMeasure_def {S : Type*} [Bornology S] [MeasurableSpace S] (ω : PointConfig S) :
-    ω.toMeasure = Measure.sum fun x : ω.pts ↦ Measure.dirac x.1 := (rfl)
+    ω.toMeasure = Measure.sum fun x : ω.pts ↦ Measure.dirac x.val := (rfl)
 
 /-- The counting measure of the empty configuration is the zero measure. -/
 @[simp, grind =]
@@ -165,7 +170,7 @@ theorem toMeasure_singleton {S : Type*} [Bornology S] [MeasurableSpace S] (x : S
   rw [toMeasure_def, Measure.sum_apply _ hA]
   let x₀ : (singleton x).pts := ⟨x, by rw [pts_singleton]; exact mem_singleton x⟩
   refine tsum_eq_single x₀ fun y hy ↦ ?_
-  have hm : y.1 ∈ ({x} : Set S) := pts_singleton x ▸ y.2
+  have hm : y.val ∈ ({x} : Set S) := pts_singleton x ▸ y.property
   have hyeq : y = x₀ := Subtype.ext (mem_singleton_iff.mp hm)
   exact False.elim (hy hyeq)
 
@@ -177,17 +182,17 @@ theorem toMeasure_apply {S : Type*} [Bornology S] [MeasurableSpace S] (ω : Poin
     ω.toMeasure A = ((ω.pts ∩ A).encard : ℝ≥0∞) := by
   rw [toMeasure_def, Measure.sum_apply _ hA]
   simp_rw [Measure.dirac_apply' _ hA]
-  let e : ↑(ω.pts ∩ A) ≃ {x : ω.pts // x.1 ∈ A} :=
-    { toFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩
+  let e : ↑(ω.pts ∩ A) ≃ {x : ω.pts // x.val ∈ A} :=
+    { toFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
+      invFun := fun y ↦ ⟨y.val.val, y.val.property, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hsub : (∑' x : ω.pts, A.indicator (1 : S → ℝ≥0∞) x.1) =
-      ∑' y : {x : ω.pts // x.1 ∈ A}, (1 : ℝ≥0∞) := by
-    have hind : (fun x : ω.pts ↦ A.indicator (1 : S → ℝ≥0∞) x.1) =
-        {x : ω.pts | x.1 ∈ A}.indicator fun _ ↦ (1 : ℝ≥0∞) := by
-      ext x; by_cases hx : x.1 ∈ A <;> simp [hx]
-    rw [hind, ← tsum_subtype {x : ω.pts | x.1 ∈ A} (fun _ ↦ (1 : ℝ≥0∞))]
+  have hsub : (∑' x : ω.pts, A.indicator (1 : S → ℝ≥0∞) x.val) =
+      ∑' y : {x : ω.pts // x.val ∈ A}, (1 : ℝ≥0∞) := by
+    have hind : (fun x : ω.pts ↦ A.indicator (1 : S → ℝ≥0∞) x.val) =
+        {x : ω.pts | x.val ∈ A}.indicator fun _ ↦ (1 : ℝ≥0∞) := by
+      ext x; by_cases hx : x.val ∈ A <;> simp [hx]
+    rw [hind, ← tsum_subtype {x : ω.pts | x.val ∈ A} (fun _ ↦ (1 : ℝ≥0∞))]
     rfl
   rw [hsub, ← Equiv.tsum_eq e, ENNReal.tsum_set_one]
 
@@ -207,18 +212,18 @@ theorem toMeasure_real_apply {S : Type*} [Bornology S] [MeasurableSpace S] (ω :
 extended sum over `ω.pts`. -/
 theorem lintegral_toMeasure {S : Type*} [Bornology S] [MeasurableSpace S] (ω : PointConfig S)
     {f : S → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f x ∂ω.toMeasure = ∑' x : ω.pts, f x.1 := by
+    ∫⁻ x, f x ∂ω.toMeasure = ∑' x : ω.pts, f x.val := by
   rw [toMeasure_def, lintegral_sum_measure]
-  exact tsum_congr fun x ↦ lintegral_dirac' x.1 hf
+  exact tsum_congr fun x ↦ lintegral_dirac' x.val hf
 
 /-- Bochner integration of a measurable `ω.toMeasure`-integrable real function against `ω.toMeasure`
 equals the sum over `ω.pts`. -/
 theorem integral_toMeasure {S : Type*} [Bornology S] [MeasurableSpace S] (ω : PointConfig S)
     {f : S → ℝ} (hf_meas : Measurable f) (hf : Integrable f ω.toMeasure) :
-    ∫ x, f x ∂ω.toMeasure = ∑' x : ω.pts, f x.1 := by
+    ∫ x, f x ∂ω.toMeasure = ∑' x : ω.pts, f x.val := by
   rw [toMeasure_def] at hf ⊢
   rw [integral_sum_measure hf]
-  exact tsum_congr fun x ↦ integral_dirac' f x.1 hf_meas.stronglyMeasurable
+  exact tsum_congr fun x ↦ integral_dirac' f x.val hf_meas.stronglyMeasurable
 
 /-- Restricting a configuration to a measurable window `W` corresponds to restricting its counting
 measure to `W`. -/
@@ -394,14 +399,15 @@ theorem toMeasure_ofMeasure {S : Type*} [MetricSpace S] [ProperSpace S] [Measura
     rw [ofMeasure_def, dite_eq_left_of_eq_true (eq_true hcond)]
   rw [toMeasure_def]
   conv_rhs => rw [hμ.eq_sum_smul_dirac]
-  have heq_sum : (Measure.sum fun x : (ofMeasure μ).pts ↦ Measure.dirac x.1) =
-      Measure.sum fun x : μ.positiveSingletons ↦ Measure.dirac x.1 := by
+  have heq_sum : (Measure.sum fun x : (ofMeasure μ).pts ↦ Measure.dirac x.val) =
+      Measure.sum fun x : μ.positiveSingletons ↦ Measure.dirac x.val := by
     rw [hpts]
   rw [heq_sum]
   congr 1
   ext x : 1
-  have h1 : 1 ≤ μ {x.1} := hμ.one_le_apply ((Measure.mem_positiveSingletons_iff μ x.1).mp x.2)
-  have hmass : μ {x.1} = 1 := le_antisymm (hsimple x.1) h1
+  have h1 : 1 ≤ μ {x.val} :=
+      hμ.one_le_apply ((Measure.mem_positiveSingletons_iff μ x.val).mp x.property)
+  have hmass : μ {x.val} = 1 := le_antisymm (hsimple x.val) h1
   rw [hmass, one_smul]
 
 end PointConfig
@@ -577,14 +583,14 @@ theorem measurableSet_isSimpleLocallyFiniteIntegerValued {S : Type*} [MetricSpac
       exact exists_nat_ge (dist x x₀)
     let E_lf : Set (Measure S) := {μ | IsLocallyFiniteMeasure μ}
     let E_int : Set (Measure S) :=
-      ⋂ (k : ℕ) (A : C), {μ | μ (A.1 ∩ B k) ∈ range (Nat.cast : ℕ → ℝ≥0∞)}
+      ⋂ (k : ℕ) (A : C), {μ | μ (A.val ∩ B k) ∈ range (Nat.cast : ℕ → ℝ≥0∞)}
     let E_simp : Set (Measure S) :=
       ⋂ k : ℕ, ⋃ m : ℕ, ⋂ D ∈ MeasurableSpace.countablePartition S m, {μ | μ (D ∩ B k) ≤ 1}
     have hE_lf : MeasurableSet E_lf := MeasureTheory.measurableSet_isLocallyFiniteMeasure
     have hE_int : MeasurableSet E_int := by
       have : Countable C := hC_count.to_subtype
       refine MeasurableSet.iInter fun k ↦ MeasurableSet.iInter fun A ↦ ?_
-      exact (Measure.measurable_coe ((hCm A.1 A.2).inter (hBm k)))
+      exact (Measure.measurable_coe ((hCm A.val A.property).inter (hBm k)))
         (Set.countable_range (Nat.cast : ℕ → ℝ≥0∞)).measurableSet
     have hE_simp : MeasurableSet E_simp := by
       refine MeasurableSet.iInter fun k ↦ MeasurableSet.iUnion fun m ↦ ?_
@@ -607,13 +613,13 @@ theorem measurableSet_isSimpleLocallyFiniteIntegerValued {S : Type*} [MetricSpac
             isLocallyFiniteSet_iff.mp (PointConfig.isLocallyFiniteSet_positiveSingletons hint)
               Metric.isBounded_closedBall
           have hsep : ∀ p : ↑(μ.positiveSingletons ∩ B k) × ↑(μ.positiveSingletons ∩ B k),
-              ∃ m : ℕ, p.1.1 ≠ p.2.1 →
-                p.2.1 ∉ MeasurableSpace.countablePartitionSet m p.1.1 := by
+              ∃ m : ℕ, p.1.val ≠ p.2.val →
+                p.2.val ∉ MeasurableSpace.countablePartitionSet m p.1.val := by
             intro ⟨u, v⟩
-            by_cases huv : u.1 = v.1
+            by_cases huv : u.val = v.val
             · exact ⟨0, fun hne' ↦ False.elim (hne' huv)⟩
-            · have hnot : v.1 ∉ ⋂ m, MeasurableSpace.countablePartitionSet m u.1 := by
-                rw [iInter_countablePartitionSet_local u.1, mem_singleton_iff]
+            · have hnot : v.val ∉ ⋂ m, MeasurableSpace.countablePartitionSet m u.val := by
+                rw [iInter_countablePartitionSet_local u.val, mem_singleton_iff]
                 exact Ne.symm huv
               rw [mem_iInter, not_forall] at hnot
               obtain ⟨m, hm⟩ := hnot

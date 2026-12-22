@@ -68,6 +68,11 @@ sumset-threshold separation:
 * `LinearMap.CubeDensityPowerDecayConjecture.boundedCard`: specialization from
   `LinearMap.CubeDensityPowerDecayConjecture` to
   `LinearMap.BoundedCardCubeDensityPowerDecayConjecture`.
+
+## References
+
+* Thomas Karam, *On small densities defined without pseudorandomness*, arXiv:2405.04391 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,26 +251,26 @@ theorem linearFormSunflowerConjectureAt_one_right :
     by_cases hS₁ : t ≤ S₁.card
     · classical
       obtain ⟨S', hS'sub, hS'card⟩ := Finset.exists_subset_card_eq hS₁
-      choose pick hpick_mem hpick_supp using fun A : S' ↦ Finset.mem_image.mp (hS'sub A.2)
+      choose pick hpick_mem hpick_supp using fun A : S' ↦ Finset.mem_image.mp (hS'sub A.property)
       have hpick_inj : Function.Injective pick := fun A₁ A₂ heq ↦ Subtype.ext <| calc
-        A₁.1 = supp (pick A₁) := (hpick_supp A₁).symm
+        A₁.val = supp (pick A₁) := (hpick_supp A₁).symm
         _ = supp (pick A₂) := congrArg supp heq
-        _ = A₂.1 := hpick_supp A₂
+        _ = A₂.val := hpick_supp A₂
       let I : Finset (Fin k) := S'.attach.image pick
       refine ⟨I, ∅, supp, ?_, fun _ _ ↦ Finset.disjoint_empty_left _, ?_, ?_, ?_⟩
       · rw [Finset.card_image_of_injective _ hpick_inj, Finset.card_attach, hS'card]
       · intro i₁ hi₁ i₂ hi₂ hne
         obtain ⟨A₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hi₁)
         obtain ⟨A₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hi₂)
-        have hAne : A₁.1 ≠ A₂.1 := fun heq ↦ hne (congrArg pick (Subtype.ext heq))
+        have hAne : A₁.val ≠ A₂.val := fun heq ↦ hne (congrArg pick (Subtype.ext heq))
         obtain ⟨x₁, hx₁⟩ := Finset.card_eq_one.mp (Finset.mem_filter.mp (hpick_mem A₁)).2
         obtain ⟨x₂, hx₂⟩ := Finset.card_eq_one.mp (Finset.mem_filter.mp (hpick_mem A₂)).2
         have hxne : x₁ ≠ x₂ := fun heq ↦ hAne <| calc
-          A₁.1 = supp (pick A₁) := (hpick_supp A₁).symm
+          A₁.val = supp (pick A₁) := (hpick_supp A₁).symm
           _ = {x₁} := hx₁
           _ = {x₂} := by rw [heq]
           _ = supp (pick A₂) := hx₂.symm
-          _ = A₂.1 := hpick_supp A₂
+          _ = A₂.val := hpick_supp A₂
         change Disjoint (supp (pick A₁)) (supp (pick A₂))
         rw [hx₁, hx₂, Finset.disjoint_singleton]
         exact hxne
@@ -327,7 +332,7 @@ theorem not_linearFormSunflowerConjectureAt_zero : ¬ LinearFormSunflowerConject
   let k : ℕ := max 1 (Nat.ceil (c₁ * (2 : ℝ) ^ c₂))
   have hkt : c₁ * (2 : ℝ) ^ c₂ ≤ (k : ℝ) :=
     (Nat.le_ceil _).trans (by exact_mod_cast le_max_right 1 (Nat.ceil (c₁ * (2 : ℝ) ^ c₂)))
-  let v : Fin k → Fin 1 → ZMod 0 := fun i _ ↦ ((i.1 + 1 : ℕ) : ZMod 0)
+  let v : Fin k → Fin 1 → ZMod 0 := fun i _ ↦ ((i.val + 1 : ℕ) : ZMod 0)
   have hv : ∀ i, (Finset.univ.filter fun j : Fin 1 ↦ v i j ≠ 0).card ≤ 1 := fun i ↦
     (Finset.card_le_univ _).trans_eq (Fintype.card_fin 1)
   obtain ⟨I, X₀, X, hIcard, _, hpair, hsupp, hcoinc⟩ :=
@@ -335,14 +340,14 @@ theorem not_linearFormSunflowerConjectureAt_zero : ¬ LinearFormSunflowerConject
   obtain ⟨i₁, hi₁, i₂, hi₂, hne⟩ := Finset.one_lt_card.mp (by omega : 1 < I.card)
   have hnz : ∀ i : Fin k, (0 : Fin 1) ∈ Finset.univ.filter fun j ↦ v i j ≠ 0 := fun i ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      have hcast : ((i.1 + 1 : ℕ) : ZMod 0) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.1)
+      have hcast : ((i.val + 1 : ℕ) : ZMod 0) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.val)
       simpa [v] using hcast⟩
   have h0₁ : (0 : Fin 1) ∈ X₀ ∪ X i₁ := hsupp i₁ hi₁ ▸ hnz i₁
   have h0₂ : (0 : Fin 1) ∈ X₀ ∪ X i₂ := hsupp i₂ hi₂ ▸ hnz i₂
   by_cases hx₀ : (0 : Fin 1) ∈ X₀
   · have heq := hcoinc i₁ hi₁ i₂ hi₂ 0 hx₀
     dsimp only [v] at heq
-    have heq_nat : i₁.1 + 1 = i₂.1 + 1 := Nat.cast_injective (R := ZMod 0) heq
+    have heq_nat : i₁.val + 1 = i₂.val + 1 := Nat.cast_injective (R := ZMod 0) heq
     exact hne (Fin.ext (by omega))
   · have hx₁ : (0 : Fin 1) ∈ X i₁ := (Finset.mem_union.mp h0₁).resolve_left hx₀
     have hx₂ : (0 : Fin 1) ∈ X i₂ := (Finset.mem_union.mp h0₂).resolve_left hx₀

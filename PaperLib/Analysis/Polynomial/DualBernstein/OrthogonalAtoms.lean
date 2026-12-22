@@ -28,6 +28,11 @@ and derives the diagonalizing matrix identity `A * G * A·µÄ = diag((2 * k + 1)‚Å
 * `Polynomial.dualBernsteinAtomMat`, `Polynomial.dualBernsteinAtomMat_apply`,
   `Polynomial.dualBernsteinAtom_eq_sum_bernstein`,
   `Polynomial.dualBernsteinAtomMat_mul_gram_mul_transpose`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

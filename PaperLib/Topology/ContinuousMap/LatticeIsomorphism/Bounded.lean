@@ -70,6 +70,8 @@ witnesses, all under standard Lean axioms.
 - K. Jarosz, *Automatic Continuity of Separating Linear Isomorphisms*, Canad. Math. Bull. **33**
   (1990), 139–144, `doi:10.4153/cmb-1990-024-2`.
 - P. Meyer-Nieberg, *Banach Lattices*, Springer (1991), `doi:10.1007/978-3-642-76724-1`.
+* Timur Oikhberg, Mary Angelica Tursi, *Lattice renormings of $C_0(X)$ spaces*, arXiv:2405.11148
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,7 +96,7 @@ private lemma exists_zero_singleton_of_mem_range {X : Type*} [MetricSpace X] (x�
     Continuous.subtype_mk ((continuous_id.dist continuous_const).min continuous_const) _
   let f : C(StoneCech X, ℝ) :=
     ⟨fun β ↦ ((stoneCechExtend (β := unitInterval) hg_cont β : unitInterval) : ℝ),
-      continuous_subtype_val.comp (continuous_stoneCechExtend hg_cont)⟩
+      continuous_subtypeVal.comp (continuous_stoneCechExtend hg_cont)⟩
   refine ⟨f, ?_, fun β hβ ↦ ?_⟩
   · change ((stoneCechExtend (β := unitInterval) hg_cont (stoneCechUnit x₀) : unitInterval) : ℝ) = 0
     rw [stoneCechExtend_stoneCechUnit]
@@ -249,7 +251,7 @@ theorem mem_range_stoneCechUnit_iff_exists_zero_singleton {X : Type*} [MetricSpa
     let G : StoneCech X → ℝ := fun β ↦
       ((stoneCechExtend (β := unitInterval) hg₀_cont β : unitInterval) : ℝ)
     have hG_lim : Tendsto (fun k ↦ G (stoneCechUnit (y k))) atTop (𝓝 (G α)) :=
-      (continuous_subtype_val.comp (continuous_stoneCechExtend hg₀_cont)).continuousAt.tendsto.comp
+      (continuous_subtypeVal.comp (continuous_stoneCechExtend hg₀_cont)).continuousAt.tendsto.comp
         hy_lim
     have h2 : Tendsto (fun k : ℕ ↦ 2 * k) atTop atTop :=
       tendsto_atTop_atTop.mpr fun n ↦ ⟨n, fun k hk ↦ by omega⟩

@@ -55,6 +55,11 @@ operators on complex Hilbert spaces:
   `OperatorDilation.isClassCRho_one_iff`, `OperatorDilation.isClassCRho_zero`.
 * `OperatorDilation.exists_isClassCRho_nilpotent_noncontraction_witness`,
   `OperatorDilation.exists_isClassCRho_one_and_not_witness`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

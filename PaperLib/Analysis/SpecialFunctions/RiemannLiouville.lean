@@ -298,14 +298,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `riemannLiouvilleIntegrableSubmodule`. -/
 noncomputable def riemannLiouvilleLinearMap (α a x : ℝ) :
     riemannLiouvilleIntegrableSubmodule α a E x →ₗ[ℝ] E where
-  toFun f := riemannLiouvilleIntegral α a f.1 x
-  map_add' f g := riemannLiouvilleIntegral_add f.2 g.2
+  toFun f := riemannLiouvilleIntegral α a f.val x
+  map_add' f g := riemannLiouvilleIntegral_add f.property g.property
   map_smul' c f := by simp [riemannLiouvilleIntegral_const_smul]
 
 /-- Evaluation formula for `riemannLiouvilleLinearMap`. -/
 @[simp, grind =] theorem riemannLiouvilleLinearMap_apply (α a x : ℝ)
     (f : riemannLiouvilleIntegrableSubmodule α a E x) :
-    riemannLiouvilleLinearMap α a x f = riemannLiouvilleIntegral α a f.1 x := rfl
+    riemannLiouvilleLinearMap α a x f = riemannLiouvilleIntegral α a f.val x := rfl
 
 /-- At order $\alpha = 1$, `riemannLiouvilleIntegral` reduces to
 $\int_{(a, x)} f(t)\,\mathrm{d}t$. -/
@@ -959,14 +959,14 @@ def backwardAbelIntegrableSubmodule (b s : ℝ) : Submodule ℝ (ℝ → ℝ) wh
 `backwardAbelIntegrableSubmodule`. -/
 noncomputable def backwardAbelLinearMap (b s : ℝ) :
     backwardAbelIntegrableSubmodule b s →ₗ[ℝ] ℝ where
-  toFun g := backwardAbel b g.1 s
-  map_add' g₁ g₂ := backwardAbel_add g₁.2 g₂.2
+  toFun g := backwardAbel b g.val s
+  map_add' g₁ g₂ := backwardAbel_add g₁.property g₂.property
   map_smul' c g := by simp [backwardAbel_const_smul]
 
 /-- Evaluation formula for `backwardAbelLinearMap`. -/
 @[simp, grind =] theorem backwardAbelLinearMap_apply (b s : ℝ)
     (g : backwardAbelIntegrableSubmodule b s) :
-    backwardAbelLinearMap b s g = backwardAbel b g.1 s := rfl
+    backwardAbelLinearMap b s g = backwardAbel b g.val s := rfl
 
 /-- `backwardAbel` preserves nonnegativity of functions nonnegative on $(s, b)$. -/
 theorem backwardAbel_nonneg {b s : ℝ} {g : ℝ → ℝ} (hg : ∀ m ∈ Ioo s b, 0 ≤ g m) :

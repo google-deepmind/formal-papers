@@ -33,6 +33,11 @@ bounds. All results are proved under standard Lean axioms.
   `gSynthesisEquiv_symm_toCLM`, `gAnalysisEquiv`, `coe_gAnalysisEquiv`,
   `gAnalysisEquiv_apply`, `gAnalysisEquiv_symm_toCLM`,
   `isGRieszBasisWithBounds_iff_isGRieszBasis_and_isGFrameWithBounds`.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *On the relation of the frame-related operators of fusion
+  frame systems*, arXiv:2303.15129 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ private lemma norm_sum_single_lp_sq [DecidableEq ι] (s : Finset ι) (g : ∀ i,
       ((∑ i ∈ s, lp.single (E := K) 2 i (g i) : lp K 2) : ∀ k, K k) j =
         if j ∈ s then g j else 0 := by
     intro j
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     split_ifs with hj
     · rw [Finset.sum_eq_single j]
       · simp

@@ -83,6 +83,8 @@ All declarations in this module are proved under standard Lean axioms
 - A. Sebő and J. Vygen, *Shorter tours by nicer ears: 7/5-Approximation for the graph-TSP, 3/2
   for the path version, and 4/3 for two-edge-connected subgraphs*, Combinatorica 34 (2014),
   597–629. `doi:10.1007/s00493-014-2960-3`
+* Aida Abiad, Carme Alvarez, Arnau Messegué, *The Diameter of Sum Basic Equilibria Games*,
+  arXiv:2304.12795 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -328,20 +330,20 @@ theorem IsTwoEdgeComp.isEdgeConnected_two_induce (hC : IsTwoEdgeComp G C) :
   intro hbr
   by_cases hab : (G.induce C).Adj a b
   · obtain ⟨u₀, rfl⟩ := hC
-    have hab' : (bridgeDeletedGraph G).Reachable a.1 b.1 :=
-      (ConnectedComponent.eq.mp a.2).trans (ConnectedComponent.eq.mp b.2).symm
-    have hnbr : ¬G.IsBridge s(a.1, b.1) := by
+    have hab' : (bridgeDeletedGraph G).Reachable a.val b.val :=
+      (ConnectedComponent.eq.mp a.property).trans (ConnectedComponent.eq.mp b.property).symm
+    have hnbr : ¬G.IsBridge s(a.val, b.val) := by
       have h2 := isEdgeReachable_two_iff_reachable_bridgeDeletedGraph.mpr hab'
       exact (isBridge_iff_not_isEdgeReachable_two (G := G) hab).not.mpr (not_not.mpr h2)
     obtain ⟨p, hp⟩ := (not_not.mp (isBridge_iff.not.mp hnbr)).exists_isPath
     have hp_supp : ∀ z ∈ (p.mapLe (deleteEdges_le _)).support,
         z ∈ ((bridgeDeletedGraph G).connectedComponentMk u₀).supp := fun z hz ↦
-      isTwoEdgeComp_mem_of_isPath a.2 b.2 (hp.mapLe (deleteEdges_le _)) hz
+      isTwoEdgeComp_mem_of_isPath a.property b.property (hp.mapLe (deleteEdges_le _)) hz
     let q : (G.induce ((bridgeDeletedGraph G).connectedComponentMk u₀).supp).Walk a b :=
       (p.mapLe (deleteEdges_le _)).induce _ hp_supp
     have hq_avoid : s(a, b) ∉ q.edges := by
       intro hmem
-      have hmap : s(a.1, b.1) ∈ (q.map (Embedding.induce _).toHom).edges := by
+      have hmap : s(a.val, b.val) ∈ (q.map (Embedding.induce _).toHom).edges := by
         rw [Walk.edges_map]
         exact List.mem_map.mpr ⟨s(a, b), hmem, rfl⟩
       dsimp [q] at hmap
@@ -358,18 +360,18 @@ private lemma isEdgeReachable_two_of_subgraph {K : G.Subgraph} (hK : K.coe.IsEdg
   have hreach_ind : K.coe.IsEdgeReachable 2 ⟨u, hu⟩ ⟨x, hx⟩ := hK _ _
   rw [isEdgeReachable_two]
   intro e
-  by_cases he : ∃ a b : K.verts, s(a.1, b.1) = e
+  by_cases he : ∃ a b : K.verts, s(a.val, b.val) = e
   · obtain ⟨a, b, rfl⟩ := he
     obtain ⟨q⟩ := isEdgeReachable_two.mp hreach_ind s(a, b)
     refine ⟨((q.mapLe (deleteEdges_le _)).map K.hom).toDeleteEdges
-      {s(a.1, b.1)} fun f hf hfe ↦ ?_⟩
+      {s(a.val, b.val)} fun f hf hfe ↦ ?_⟩
     rw [Walk.edges_map, Walk.edges_mapLe_eq_edges, List.mem_map] at hf
     obtain ⟨g, hg, rfl⟩ := hf
     have hge := q.edges_subset_edgeSet hg
     rw [edgeSet_deleteEdges, Set.mem_sdiff, Set.mem_singleton_iff] at hge
     induction g using Sym2.ind with | _ c d =>
     apply hge.2
-    have hfe' : s(c.1, d.1) = s(a.1, b.1) := Set.mem_singleton_iff.mp hfe
+    have hfe' : s(c.val, d.val) = s(a.val, b.val) := Set.mem_singleton_iff.mp hfe
     rcases Sym2.eq_iff.mp hfe' with ⟨hc, hd⟩ | ⟨hc, hd⟩ <;>
       simp [Subtype.ext hc, Subtype.ext hd]
   · obtain ⟨q⟩ := hreach_ind.reachable (by simp)
@@ -384,18 +386,18 @@ private lemma isEdgeReachable_two_of_induce {S : Set V} (hS : (G.induce S).IsEdg
   have hreach_ind : (G.induce S).IsEdgeReachable 2 ⟨u, hu⟩ ⟨x, hx⟩ := hS _ _
   rw [isEdgeReachable_two]
   intro e
-  by_cases he : ∃ a b : S, s(a.1, b.1) = e
+  by_cases he : ∃ a b : S, s(a.val, b.val) = e
   · obtain ⟨a, b, rfl⟩ := he
     obtain ⟨q⟩ := isEdgeReachable_two.mp hreach_ind s(a, b)
     refine ⟨((q.mapLe (deleteEdges_le _)).map (Embedding.induce S).toHom).toDeleteEdges
-      {s(a.1, b.1)} fun f hf hfe ↦ ?_⟩
+      {s(a.val, b.val)} fun f hf hfe ↦ ?_⟩
     rw [Walk.edges_map, Walk.edges_mapLe_eq_edges, List.mem_map] at hf
     obtain ⟨g, hg, rfl⟩ := hf
     have hge := q.edges_subset_edgeSet hg
     rw [edgeSet_deleteEdges, Set.mem_sdiff, Set.mem_singleton_iff] at hge
     induction g using Sym2.ind with | _ c d =>
     apply hge.2
-    have hfe' : s(c.1, d.1) = s(a.1, b.1) := Set.mem_singleton_iff.mp hfe
+    have hfe' : s(c.val, d.val) = s(a.val, b.val) := Set.mem_singleton_iff.mp hfe
     rcases Sym2.eq_iff.mp hfe' with ⟨hc, hd⟩ | ⟨hc, hd⟩ <;>
       simp [Subtype.ext hc, Subtype.ext hd]
   · obtain ⟨q⟩ := hreach_ind.reachable (by simp)
@@ -453,16 +455,16 @@ theorem IsTwoEdgeComp.two_le_degree_induce_of_nontrivial (hC : IsTwoEdgeComp G C
 
 /-- Every `2`-edge-connected component of `G` is isometric for `edist`. -/
 theorem IsTwoEdgeComp.edist_induce_eq (hC : IsTwoEdgeComp G C) (u v : C) :
-    (G.induce C).edist u v = G.edist u.1 v.1 := by
+    (G.induce C).edist u v = G.edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce C).toHom.edist_le u v)
   obtain ⟨u₀, rfl⟩ := hC
-  have hreach : G.Reachable u.1 v.1 := by
-    have : (bridgeDeletedGraph G).Reachable u.1 v.1 :=
-      (ConnectedComponent.eq.mp u.2).trans (ConnectedComponent.eq.mp v.2).symm
+  have hreach : G.Reachable u.val v.val := by
+    have : (bridgeDeletedGraph G).Reachable u.val v.val :=
+      (ConnectedComponent.eq.mp u.property).trans (ConnectedComponent.eq.mp v.property).symm
     exact this.mono (bridgeDeletedGraph_le G)
   obtain ⟨p, hp, hlen⟩ := hreach.exists_path_of_dist
   have hsupp : ∀ z ∈ p.support, z ∈ ((bridgeDeletedGraph G).connectedComponentMk u₀).supp :=
-    fun z hz ↦ isTwoEdgeComp_mem_of_isPath u.2 v.2 hp hz
+    fun z hz ↦ isTwoEdgeComp_mem_of_isPath u.property v.property hp hz
   let p' : (G.induce ((bridgeDeletedGraph G).connectedComponentMk u₀).supp).Walk u v :=
     p.induce _ hsupp
   have hlen' : p'.length = p.length := by
@@ -471,12 +473,12 @@ theorem IsTwoEdgeComp.edist_induce_eq (hC : IsTwoEdgeComp G C) (u v : C) :
   calc
     (G.induce _).edist u v ≤ p'.length := p'.edist_le
     _ = (p.length : ℕ∞) := congrArg Nat.cast hlen'
-    _ = G.dist u.1 v.1 := by rw [hlen]
-    _ = G.edist u.1 v.1 := hreach.coe_dist_eq_edist
+    _ = G.dist u.val v.val := by rw [hlen]
+    _ = G.edist u.val v.val := hreach.coe_dist_eq_edist
 
 /-- Every `2`-edge-connected component of `G` is isometric for `dist`. -/
 theorem IsTwoEdgeComp.dist_induce_eq (hC : IsTwoEdgeComp G C) (u v : C) :
-    (G.induce C).dist u v = G.dist u.1 v.1 :=
+    (G.induce C).dist u v = G.dist u.val v.val :=
   congrArg ENat.toNat (hC.edist_induce_eq u v)
 
 /-- Every non-acyclic graph contains a nontrivial `2`-edge-connected component (with at least `3`

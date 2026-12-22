@@ -48,6 +48,11 @@ homogeneous group `HomogeneousGroup`.
   `HomogeneousGroup.not_exists_density_dirac_haarMeasure`: non-atomicity of Haar measure and
   impossibility of representing a Dirac mass by an $L^1$ density on any nontrivial homogeneous
   group.
+
+## References
+
+* Duván Cardona, Julio Delgado, Michael Ruzhansky, *Boundedness of the dyadic maximal function
+  on graded Lie groups*, arXiv:2301.08964 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -822,8 +827,9 @@ theorem memLp_leftMeasureConv {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (μ : Measure G) [IsFiniteMeasure μ] {f : G → E} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hf : MemLp f p (haarMeasure G)) :
     MemLp (leftMeasureConv μ f) p (haarMeasure G) :=
-  (eLpNorm_leftMeasureConv_le μ hp hf.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (measure_lt_top μ Set.univ) hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    (eLpNorm_leftMeasureConv_le μ hp hf.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (measure_lt_top μ Set.univ) hf.eLpNorm_lt_top)
 
 /-- `AEStronglyMeasurable` for `leftComplexMeasureConv`. -/
 theorem aestronglyMeasurable_leftComplexMeasureConv {E : Type*} [NormedAddCommGroup E]
@@ -863,8 +869,9 @@ theorem memLp_leftComplexMeasureConv {E : Type*} [NormedAddCommGroup E] [NormedS
     (σ : ComplexMeasure G) {f : G → E} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hf : MemLp f p (haarMeasure G)) :
     MemLp (leftComplexMeasureConv σ f) p (haarMeasure G) :=
-  (eLpNorm_leftComplexMeasureConv_le σ hp hf.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (measure_lt_top (complexMeasureVar σ) Set.univ) hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    (eLpNorm_leftComplexMeasureConv_le σ hp hf.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (measure_lt_top (complexMeasureVar σ) Set.univ) hf.eLpNorm_lt_top)
 
 private theorem ae_integrable_inv_mul_of_memLp {E : Type*} [NormedAddCommGroup E]
     (μ : Measure G) [IsFiniteMeasure μ] {f : G → E} {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -877,7 +884,8 @@ private theorem ae_integrable_inv_mul_of_memLp {E : Type*} [NormedAddCommGroup E
       eLpNorm_congr_eNorm_ae hf.aestronglyMeasurable.eNorm.aestronglyMeasurable
         hf.aestronglyMeasurable (.of_forall fun _ ↦ rfl)
     rw [heq] at hle
-    exact hle.trans_lt (ENNReal.mul_lt_top (measure_lt_top μ Set.univ) hf.eLpNorm_lt_top)
+    exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+      hle.trans_lt (ENNReal.mul_lt_top (measure_lt_top μ Set.univ) hf.eLpNorm_lt_top)
   have hae_lt : ∀ᵐ x ∂haarMeasure G, ∫⁻ y : G, ‖f (y⁻¹ * x)‖ₑ ∂μ < ⊤ := by
     have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
     by_cases hp_top : p = ∞
@@ -1004,8 +1012,9 @@ theorem memLp_haarConv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {K : G → ℂ} (hK : Integrable K (haarMeasure G)) {f : G → E} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hf : MemLp f p (haarMeasure G)) :
     MemLp (haarConv K f) p (haarMeasure G) :=
-  (eLpNorm_haarConv_le hK hp hf.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top hK.2 hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    (eLpNorm_haarConv_le hK hp hf.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top hK.2 hf.eLpNorm_lt_top)
 
 private theorem ae_integrable_haarConv_of_memLp {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {K : G → ℂ} (hK : Integrable K (haarMeasure G)) {f : G → E} {p : ℝ≥0∞}

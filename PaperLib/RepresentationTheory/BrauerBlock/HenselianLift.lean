@@ -3,13 +3,20 @@ module
 public import PaperLib.RingTheory.Idempotents.CentralBoolean
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Henselian
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
+public import TauCeti.Algebra.MonoidAlgebra.Center
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Central Reduction, Henselian Block Lifting, Block Membership, and the Principal Block
@@ -17,9 +24,10 @@ import TauCeti.RingTheory.Henselian.Integral
 For a finite group `G`, this module establishes central reduction and Henselian block-idempotent
 lifting for `R[G]` and `F[G]`, module block membership, and the principal block idempotent:
 
-1. **Central reduction and adic Henselianity**: `MonoidAlgebra.mapRingHom G π` restricts to
-   `MonoidAlgebra.centerMapRingHom`, surjective for finite `G` and surjective `π : R →+* F` with
-   kernel `{z ∈ Z(R[G]) | ∀ g, z.coeff g ∈ ker π} = Ideal.map (algebraMap R Z(R[G])) (ker π)`.
+1. **Central reduction and adic Henselianity**: builds on `MonoidAlgebra.centerMapRingHom`
+   (`TauCeti.Algebra.MonoidAlgebra.Center`), proving it is surjective for finite `G` and surjective
+   `π : R →+* F` with kernel
+   `{z ∈ Z(R[G]) | ∀ g, z.coeff g ∈ ker π} = Ideal.map (algebraMap R Z(R[G])) (ker π)`.
    Freeness of `Subalgebra.center R R[G]` on `ConjClasses G` transfers adic completeness and
    `HenselianRing` from `(R, I)` to `(Z(R[G]), Ideal.map _ I)`, yielding the canonical `OrderIso`
    `MonoidAlgebra.centralIdempotentsLiftOrderIso` preserving `Ring.IsBlockIdempotent`,
@@ -27,16 +35,16 @@ lifting for `R[G]` and `F[G]`, module block membership, and the principal block 
 2. **Block membership and principal block**: defines `MonoidAlgebra.BelongsToBlock`, proves its
    ideal/set and representation characterizations, central dichotomy and unique block assignment on
    indecomposable/simple modules, existence of simple modules in every block, and defines
-   `MonoidAlgebra.principalBlockIdempotent F G` via `TauCeti.MonoidAlgebra.augmentation`.
+   `MonoidAlgebra.principalBlockIdempotent F G` via `MonoidAlgebra.augmentation`.
 3. **Separation witnesses**: `principalBlockIdempotent (ZMod 3) (Multiplicative (ZMod 2)) ≠ 1`
    versus `principalBlockIdempotent (ZMod 2) (Multiplicative (ZMod 2)) = 1`.
 
 ## Main declarations
 
-* `MonoidAlgebra.centerMapRingHom`, `MonoidAlgebra.centerMapRingHom_surjective`,
-  `MonoidAlgebra.ker_centerMapRingHom_eq_map`, `MonoidAlgebra.instModuleFreeCenterMonoidAlgebra`,
-  `MonoidAlgebra.instIsAdicCompleteMapCenter`, `MonoidAlgebra.centralLift`,
-  `MonoidAlgebra.centralIdempotentsLiftOrderIso`, `Ring.isBlockIdempotent_centralLift_iff`.
+* `MonoidAlgebra.centerMapRingHom_surjective`, `MonoidAlgebra.ker_centerMapRingHom_eq_map`,
+  `MonoidAlgebra.instModuleFreeCenterMonoidAlgebra`, `MonoidAlgebra.instIsAdicCompleteMapCenter`,
+  `MonoidAlgebra.centralLift`, `MonoidAlgebra.centralIdempotentsLiftOrderIso`,
+  `Ring.isBlockIdempotent_centralLift_iff`.
 * `MonoidAlgebra.BelongsToBlock`, `MonoidAlgebra.exists_isSimpleModule_belongsToBlock`,
   `MonoidAlgebra.principalBlockIdempotent`, `MonoidAlgebra.eq_principalBlockIdempotent_iff`.
 -/
@@ -53,50 +61,11 @@ section CenterMap
 
 variable {R F : Type*} (G : Type*) [CommSemiring R] [CommSemiring F] [Monoid G]
 
-private theorem mapRingHom_injective {π : R →+* F} (hπ : Function.Injective π) :
-    Function.Injective (mapRingHom G π) := fun _ _ hxy ↦
-  MonoidAlgebra.ext <| Finsupp.ext fun g ↦ hπ <| by
-    simpa only [coeff_mapRingHom] using congrArg (fun u : F[G] ↦ u.coeff g) hxy
-
-/-- Applying `MonoidAlgebra.mapRingHom G π` maps `Subalgebra.center R R[G]` into
-`Subalgebra.center F F[G]`. -/
-theorem mapRingHom_mem_center (π : R →+* F) {z : R[G]} (hz : z ∈ Subalgebra.center R R[G]) :
-    mapRingHom G π z ∈ Subalgebra.center F F[G] := by
-  rw [Subalgebra.mem_center_iff]; intro y
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add u v hu hv => rw [add_mul, mul_add, hu, hv]
-  | single g c =>
-    have hs : single g c = algebraMap F F[G] c * mapRingHom G π (single g (1 : R)) := by
-      simp [coe_algebraMap]
-    rw [hs, mul_assoc, ← map_mul, Subalgebra.mem_center_iff.mp hz (single g 1), map_mul,
-      ← mul_assoc, Algebra.commutes, mul_assoc]
-
-/-- Restriction of `MonoidAlgebra.mapRingHom G π` to a ring homomorphism between centers. -/
-noncomputable def centerMapRingHom (π : R →+* F) :
-    Subalgebra.center R R[G] →+* Subalgebra.center F F[G] where
-  toFun z := ⟨mapRingHom G π z.1, mapRingHom_mem_center G π z.2⟩
-  map_one' := Subtype.ext (map_one _)
-  map_mul' x y := Subtype.ext (map_mul _ x.1 y.1)
-  map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
-
-theorem centerMapRingHom_def (π : R →+* F) (z : Subalgebra.center R R[G]) :
-    centerMapRingHom G π z = ⟨mapRingHom G π z.1, mapRingHom_mem_center G π z.2⟩ := (rfl)
-
-@[simp, grind =]
-theorem coe_centerMapRingHom_apply (π : R →+* F) (z : Subalgebra.center R R[G]) :
-    (centerMapRingHom G π z : F[G]) = mapRingHom G π z.1 := (rfl)
-
 /-- The `g`-coefficient of `(centerMapRingHom G π z : F[G])` equals `π (z.1.coeff g)`. -/
 @[grind =]
 theorem coeff_centerMapRingHom (π : R →+* F) (z : Subalgebra.center R R[G]) (g : G) :
-    (centerMapRingHom G π z : F[G]).coeff g = π (z.1.coeff g) := coeff_mapRingHom _ _ _
-
-/-- If `π : R →+* F` is injective, then `centerMapRingHom G π` is injective. -/
-theorem centerMapRingHom_injective {π : R →+* F} (hπ : Function.Injective π) :
-    Function.Injective (centerMapRingHom G π) := fun _ _ hxy ↦
-  Subtype.ext <| mapRingHom_injective G hπ (congrArg Subtype.val hxy)
+    (centerMapRingHom G π z : F[G]).coeff g = π (z.val.coeff g) := by
+  rw [coe_centerMapRingHom, coeff_mapRingHom]
 
 end CenterMap
 
@@ -108,16 +77,16 @@ theorem centerMapRingHom_surjective {R F G : Type*} [CommSemiring R] [CommSemiri
   intro w
   choose f hf using fun C : ConjClasses G ↦ hπ (TauCeti.centerToConjClasses w C)
   refine ⟨TauCeti.ofConjClassesCenter f, Subtype.ext <| MonoidAlgebra.ext <| Finsupp.ext fun g ↦ ?_⟩
-  change (centerMapRingHom G π (TauCeti.ofConjClassesCenter f) : F[G]).coeff g = w.1.coeff g
-  rw [coe_centerMapRingHom_apply, coeff_mapRingHom, TauCeti.ofConjClassesCenter_coeff, hf,
+  change (centerMapRingHom G π (TauCeti.ofConjClassesCenter f) : F[G]).coeff g = w.val.coeff g
+  rw [coe_centerMapRingHom, coeff_mapRingHom, TauCeti.ofConjClassesCenter_coeff, hf,
     TauCeti.centerToConjClasses_mk]
 
 /-- `z ∈ RingHom.ker (centerMapRingHom G π)` iff `∀ g : G, z.1.coeff g ∈ RingHom.ker π`. -/
 @[grind =]
 theorem mem_ker_centerMapRingHom_iff {R F G : Type*} [CommRing R] [CommRing F] [Monoid G]
     (π : R →+* F) {z : Subalgebra.center R R[G]} :
-    z ∈ RingHom.ker (centerMapRingHom G π) ↔ ∀ g : G, z.1.coeff g ∈ RingHom.ker π := by
-  rw [RingHom.mem_ker, Subtype.ext_iff, Subalgebra.coe_zero, coe_centerMapRingHom_apply,
+    z ∈ RingHom.ker (centerMapRingHom G π) ↔ ∀ g : G, z.val.coeff g ∈ RingHom.ker π := by
+  rw [RingHom.mem_ker, Subtype.ext_iff, Subalgebra.coe_zero, coe_centerMapRingHom,
     ← coeff_inj, Finsupp.ext_iff]
   simp [RingHom.mem_ker]
 
@@ -128,7 +97,7 @@ variable {R F G : Type*} [CommRing R] [CommRing F] [Group G] [Finite G]
 /-- Over a commutative ring `R` and finite group `G`, `z ∈ Subalgebra.center R R[G]` lies in
 `Ideal.map (algebraMap R (Subalgebra.center R R[G])) I` iff every `z.1.coeff g` lies in `I`. -/
 theorem mem_map_algebraMap_center_iff (I : Ideal R) {z : Subalgebra.center R R[G]} :
-    z ∈ Ideal.map (algebraMap R (Subalgebra.center R R[G])) I ↔ ∀ g : G, z.1.coeff g ∈ I := by
+    z ∈ Ideal.map (algebraMap R (Subalgebra.center R R[G])) I ↔ ∀ g : G, z.val.coeff g ∈ I := by
   refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
   · rw [Ideal.map] at hz
     induction hz using Submodule.span_induction with
@@ -140,11 +109,11 @@ theorem mem_map_algebraMap_center_iff (I : Ideal R) {z : Subalgebra.center R R[G
     | zero => simp
     | add _ _ _ _ hu hv =>
       intro g
-      exact by simpa only [Subalgebra.coe_add, coeff_add, Finsupp.add_apply] using
+      exact by simpa only [Subalgebra.coe_add, coeff_add, add_apply] using
         I.add_mem (hu g) (hv g)
     | smul w u _ hu =>
       intro g; classical
-      change (w.1 * u.1).coeff g ∈ I
+      change (w.val * u.val).coeff g ∈ I
       rw [coeff_mul, Finsupp.sum]
       refine Submodule.sum_mem _ fun a _ ↦ ?_
       rw [Finsupp.sum]; refine Submodule.sum_mem _ fun b _ ↦ ?_
@@ -160,7 +129,7 @@ theorem mem_map_algebraMap_center_iff (I : Ideal R) {z : Subalgebra.center R R[G
 
 /-- Set identity `{z ∈ Z(R[G]) | ∀ g, z.coeff g ∈ I} = Ideal.map (algebraMap R Z(R[G])) I`. -/
 theorem setOf_coeff_mem_eq_map_algebraMap_center (I : Ideal R) :
-    {z : Subalgebra.center R R[G] | ∀ g : G, z.1.coeff g ∈ I} =
+    {z : Subalgebra.center R R[G] | ∀ g : G, z.val.coeff g ∈ I} =
       (Ideal.map (algebraMap R (Subalgebra.center R R[G])) I :
         Set (Subalgebra.center R R[G])) :=
   Set.ext fun _ ↦ (mem_map_algebraMap_center_iff I).symm
@@ -182,27 +151,13 @@ instance instModuleFreeCenterMonoidAlgebra (R G : Type*) [CommSemiring R] [Group
     Module.Free R (Subalgebra.center R R[G]) := by
   let _ := Fintype.ofFinite G; classical exact Module.Free.of_basis TauCeti.classSumBasis
 
-private theorem isAdicComplete_of_linearEquiv {R M N : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] (I : Ideal R) [IsAdicComplete I N]
-    (e : M ≃ₗ[R] N) : IsAdicComplete I M where
-  haus' x hx := e.injective <| (map_zero e).symm ▸ IsHausdorff.haus' (I := I) (e x) fun n ↦ by
-    simpa [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range] using
-      (hx n).map e.toLinearMap
-  prec' f hf := by
-    obtain ⟨L, hL⟩ := IsPrecomplete.prec' (I := I) (fun n ↦ e (f n)) fun hmn ↦ by
-      simpa [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range] using
-        (hf hmn).map e.toLinearMap
-    exact ⟨e.symm L, fun n ↦ by
-      simpa [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range] using
-        (hL n).map e.symm.toLinearMap⟩
-
 /-- When `R` is `I`-adically complete and `G` is finite, `Subalgebra.center R R[G]` is `I`-adically
 complete as an `R`-module. -/
 instance instIsAdicCompleteCenter (R G : Type*) [CommRing R] [Group G] [Finite G]
     (I : Ideal R) [IsAdicComplete I R] : IsAdicComplete I (Subalgebra.center R R[G]) := by
   let _ := Fintype.ofFinite G; classical
   have : Finite (ConjClasses G) := Finite.of_surjective ConjClasses.mk ConjClasses.mk_surjective
-  exact isAdicComplete_of_linearEquiv I TauCeti.centerEquivConjClasses
+  exact IsAdicComplete.of_linearEquiv TauCeti.centerEquivConjClasses.symm
 
 /-- When `R` is `I`-adically complete and `G` is finite, `Subalgebra.center R R[G]` is adically
 complete as a commutative ring with respect to `Ideal.map (algebraMap R _) I`. -/
@@ -237,12 +192,12 @@ noncomputable def centralIdempotentsMapOrderEmbedding {R K : Type*} (G : Type*) 
     [CommRing K] [Algebra R K] [Monoid G] (hK : Function.Injective (algebraMap R K)) :
     TauCeti.centralIdempotents R[G] ↪o TauCeti.centralIdempotents K[G] where
   toFun e := ⟨mapRingHom G (algebraMap R K) (e : R[G]),
-    mapRingHom_mem_centralIdempotents G (algebraMap R K) e.2⟩
-  inj' _ _ hab := Subtype.ext <| mapRingHom_injective G hK (congrArg Subtype.val hab)
+    mapRingHom_mem_centralIdempotents G (algebraMap R K) e.property⟩
+  inj' _ _ hab := Subtype.ext <| mapRingHom_injective hK (congrArg Subtype.val hab)
   map_rel_iff' {a b} := by
     change mapRingHom G (algebraMap R K) (a : R[G]) * mapRingHom G (algebraMap R K) (b : R[G]) =
       mapRingHom G (algebraMap R K) (a : R[G]) ↔ (a : R[G]) * (b : R[G]) = (a : R[G])
-    rw [← map_mul, (mapRingHom_injective G hK).eq_iff]
+    rw [← map_mul, (mapRingHom_injective hK).eq_iff]
 
 @[simp, grind =]
 theorem coe_centralIdempotentsMapOrderEmbedding_apply {R K G : Type*} [CommRing R] [CommRing K]
@@ -277,20 +232,22 @@ theorem existsUnique_mem_centralIdempotents_mapRingHom_eq
     (show IsIdempotentElem bS from Subtype.ext hb_idem.eq).map eqv.symm
   obtain ⟨z, ⟨hz_idem, hz_mk⟩, hz_uniq⟩ :=
     TauCeti.HenselianRing.existsUnique_isIdempotentElem_mk_eq (RingHom.ker φ) ht_idem
-  have hz_cent : z.1 ∈ TauCeti.centralIdempotents R[G] :=
+  have hz_cent : z.val ∈ TauCeti.centralIdempotents R[G] :=
     TauCeti.mem_centralIdempotents.mpr ⟨congrArg Subtype.val hz_idem.eq,
-      Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp z.2)⟩
+      Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp z.property)⟩
   have hmk_eq : ∀ u : Subalgebra.center R R[G], eqv (Ideal.Quotient.mk (RingHom.ker φ) u) = φ u :=
     RingHom.quotientKerEquivOfSurjective_apply_mk (centerMapRingHom_surjective (G := G) hπ)
-  have hz_img : mapRingHom G (algebraMap R F) z.1 = b :=
-    congrArg Subtype.val <|
+  have hz_img : mapRingHom G (algebraMap R F) z.val = b :=
+    (coe_centerMapRingHom G (algebraMap R F) z).symm.trans <| congrArg Subtype.val <|
       (hmk_eq z).symm.trans ((congrArg eqv hz_mk).trans (eqv.apply_symm_apply bS))
-  refine ⟨z.1, ⟨hz_cent, hz_img⟩, fun e' ⟨he'_cent, he'_img⟩ ↦ ?_⟩
+  refine ⟨z.val, ⟨hz_cent, hz_img⟩, fun e' ⟨he'_cent, he'_img⟩ ↦ ?_⟩
   rcases TauCeti.mem_centralIdempotents.mp he'_cent with ⟨he'_idem, he'_sub⟩
   let z' : Subalgebra.center R R[G] :=
     ⟨e', Subalgebra.mem_center_iff.mpr (Subring.mem_center_iff.mp he'_sub)⟩
+  have hz'_eq : φ z' = bS :=
+    Subtype.ext <| (coe_centerMapRingHom G (algebraMap R F) z').trans he'_img
   have hz'_mk : Ideal.Quotient.mk (RingHom.ker φ) z' = eqv.symm bS := eqv.injective <|
-    (hmk_eq z').trans ((Subtype.ext he'_img).trans (eqv.apply_symm_apply bS).symm)
+    (hmk_eq z').trans (hz'_eq.trans (eqv.apply_symm_apply bS).symm)
   exact congrArg Subtype.val (hz_uniq z' ⟨Subtype.ext he'_idem.eq, hz'_mk⟩)
 
 /-- The unique central idempotent lift `b̂ : R[G]` of `b ∈ TauCeti.centralIdempotents F[G]`. -/
@@ -353,18 +310,19 @@ noncomputable def centralIdempotentsLiftOrderIso
     (hπ : Function.Surjective (algebraMap R F)) (hI : RingHom.ker (algebraMap R F) = I) :
     TauCeti.centralIdempotents R[G] ≃o TauCeti.centralIdempotents F[G] where
   toFun e := ⟨mapRingHom G (algebraMap R F) (e : R[G]),
-    mapRingHom_mem_centralIdempotents G (algebraMap R F) e.2⟩
-  invFun b := ⟨centralLift hπ hI b.2, centralLift_mem_centralIdempotents hπ hI b.2⟩
+    mapRingHom_mem_centralIdempotents G (algebraMap R F) e.property⟩
+  invFun b := ⟨centralLift hπ hI b.property, centralLift_mem_centralIdempotents hπ hI b.property⟩
   left_inv e := Subtype.ext <|
-    (centralLift_eq_iff hπ hI (mapRingHom_mem_centralIdempotents G (algebraMap R F) e.2)
-      e.2).mpr rfl
-  right_inv b := Subtype.ext <| mapRingHom_centralLift hπ hI b.2
+    (centralLift_eq_iff hπ hI (mapRingHom_mem_centralIdempotents G (algebraMap R F) e.property)
+      e.property).mpr rfl
+  right_inv b := Subtype.ext <| mapRingHom_centralLift hπ hI b.property
   map_rel_iff' {a b} := by
     refine ⟨fun hab ↦ ?_, fun hab ↦ ?_⟩
     · change (a : R[G]) * (b : R[G]) = (a : R[G])
       exact (existsUnique_mem_centralIdempotents_mapRingHom_eq hπ hI
-        (mapRingHom_mem_centralIdempotents G (algebraMap R F) a.2)).unique
-        ⟨TauCeti.mul_mem_centralIdempotents a.2 b.2, by rw [map_mul]; exact hab⟩ ⟨a.2, rfl⟩
+        (mapRingHom_mem_centralIdempotents G (algebraMap R F) a.property)).unique
+        ⟨TauCeti.mul_mem_centralIdempotents a.property b.property, by rw [map_mul]; exact hab⟩
+            ⟨a.property, rfl⟩
     · change mapRingHom G (algebraMap R F) (a : R[G]) * mapRingHom G (algebraMap R F) (b : R[G]) =
         mapRingHom G (algebraMap R F) (a : R[G])
       rw [← map_mul]; exact congrArg (mapRingHom G (algebraMap R F)) hab
@@ -380,7 +338,7 @@ theorem coe_centralIdempotentsLiftOrderIso_apply
 theorem coe_centralIdempotentsLiftOrderIso_symm_apply
     (hπ : Function.Surjective (algebraMap R F)) (hI : RingHom.ker (algebraMap R F) = I)
     (b : TauCeti.centralIdempotents F[G]) :
-    ((centralIdempotentsLiftOrderIso G hπ hI).symm b : R[G]) = centralLift hπ hI b.2 := (rfl)
+    ((centralIdempotentsLiftOrderIso G hπ hI).symm b : R[G]) = centralLift hπ hI b.property := (rfl)
 
 end CentralIdempotentLift
 
@@ -401,8 +359,8 @@ theorem isBlockIdempotent_centralIdempotentsLiftOrderIso_iff (e : TauCeti.centra
       Ring.IsBlockIdempotent (e : R[G]) := by
   let Φ := MonoidAlgebra.centralIdempotentsLiftOrderIso G hπ hI
   rw [Ring.isBlockIdempotent_iff_exists_isAtom, Ring.isBlockIdempotent_iff_exists_isAtom]
-  exact ⟨fun ⟨_, hatom⟩ ↦ ⟨e.2, (Φ.isAtom_iff e).mp hatom⟩,
-    fun ⟨_, hatom⟩ ↦ ⟨(Φ e).2, (Φ.isAtom_iff e).mpr hatom⟩⟩
+  exact ⟨fun ⟨_, hatom⟩ ↦ ⟨e.property, (Φ.isAtom_iff e).mp hatom⟩,
+    fun ⟨_, hatom⟩ ↦ ⟨(Φ e).property, (Φ.isAtom_iff e).mpr hatom⟩⟩
 
 /-- **Block-Idempotent Preservation of Henselian Central Lifting**: `centralLift hπ hI hb` is a
 block idempotent of `R[G]` if and only if `b` is a block idempotent of `F[G]`. -/
@@ -484,7 +442,7 @@ theorem sum_mapRingHom_centralLift_eq_one (hK : Function.Injective (algebraMap R
     (fun i ↦ (hblock i).mem_centralIdempotents) hb).complete, fun i h0 ↦ ?_⟩
   have hlift : Ring.IsBlockIdempotent (centralLift hπ hI (hblock i).mem_centralIdempotents) :=
     (Ring.isBlockIdempotent_centralLift_iff hπ hI (hblock i).mem_centralIdempotents).mpr (hblock i)
-  exact hlift.ne_zero (mapRingHom_injective G hK (h0.trans (map_zero _).symm))
+  exact hlift.ne_zero (mapRingHom_injective hK (h0.trans (map_zero _).symm))
 
 end BlockLiftFamilies
 
@@ -586,23 +544,9 @@ every indecomposable `k[G]`-module `P` belongs to a **unique** index `i : ι`. -
 theorem existsUnique_belongsToBlock_of_isIndecomposableModule {P ι : Type*} [AddCommGroup P]
     [Module k[G] P] [Fintype ι] {b : ι → k[G]} (hb : CompleteOrthogonalIdempotents b)
     (hcent : ∀ i, b i ∈ TauCeti.centralIdempotents k[G])
-    (hP : TauCeti.IsIndecomposableModule k[G] P) : ∃! i : ι, BelongsToBlock (b i) P := by
-  have := hP.nontrivial
-  obtain ⟨p₀, hp₀⟩ := exists_ne (0 : P)
-  have hex : ∃ i : ι, BelongsToBlock (b i) P := by
-    by_contra! hnone
-    have hzero : ∀ i, b i • p₀ = 0 := fun i ↦
-      (belongsToBlock_or_smul_eq_zero_of_isIndecomposableModule (hcent i) hP).resolve_left
-        (hnone i) p₀
-    refine hp₀ ?_
-    calc p₀ = (1 : k[G]) • p₀ := (one_smul _ _).symm
-      _ = (∑ i, b i) • p₀ := by rw [hb.complete]
-      _ = ∑ i, b i • p₀ := Finset.sum_smul
-      _ = 0 := Finset.sum_eq_zero fun i _ ↦ hzero i
-  obtain ⟨i, hi⟩ := hex
-  refine ⟨i, hi, fun j hj ↦ ?_⟩
-  by_contra hji
-  exact hp₀ <| (hj p₀).symm.trans <| by rw [← hi p₀, ← mul_smul, hb.ortho hji, zero_smul]
+    (hP : TauCeti.IsIndecomposableModule k[G] P) : ∃! i : ι, BelongsToBlock (b i) P :=
+  hP.existsUnique_forall_smul_eq_self hb fun i ↦
+    (TauCeti.mem_centralIdempotents.mp (hcent i)).2
 
 /-- Under a finite `CompleteOrthogonalIdempotents` family of central idempotents `b : ι → k[G]`,
 every simple `k[G]`-module `S` belongs to a **unique** index `i : ι`. -/
@@ -658,10 +602,7 @@ theorem exists_isSimpleModule_belongsToBlock {k G : Type*} [Ring k] [Monoid G] {
 theorem trivial_asAlgebraHom_apply {k G : Type*} [CommSemiring k] [Monoid G] (x : k[G]) (c : k) :
     (Representation.trivial k G k).asAlgebraHom x c =
       MonoidAlgebra.augmentation k G x * c := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add u v hu hv => simp [hu, hv, add_mul]
-  | single g r => simp
+  simp [Representation.asAlgebraHom_trivial]
 
 @[grind =]
 theorem belongsToBlock_trivial_iff_augmentation_eq_one {k G : Type*} [CommSemiring k] [Monoid G]
@@ -752,15 +693,6 @@ theorem augmentation_eq_zero_of_isBlockIdempotent_of_ne {F G : Type*} [Field F] 
     (hb.isIdempotentElem.map (MonoidAlgebra.augmentation F G))).resolve_right
     fun h1 ↦ hne (eq_principalBlockIdempotent_iff.mpr ⟨hb, h1⟩)
 
-private theorem augmentation_mapRingHom {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
-    (f : R →+* S) (x : R[M]) :
-    MonoidAlgebra.augmentation S M (mapRingHom M f x) =
-      f (MonoidAlgebra.augmentation R M x) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add u v hu hv => simp [hu, hv]
-  | single m r => simp
-
 @[simp, grind =]
 theorem augmentation_centralLift_principalBlockIdempotent {R F G : Type*} [CommRing R] [Field F]
     [Algebra R F] [Group G] [Finite G] {I : Ideal R} [HenselianRing R I]
@@ -772,7 +704,7 @@ theorem augmentation_centralLift_principalBlockIdempotent {R F G : Type*} [CommR
   set e := MonoidAlgebra.augmentation R G (centralLift hπ hI hb₀)
   have he := (isIdempotentElem_centralLift hπ hI hb₀).map (MonoidAlgebra.augmentation R G)
   have himg : algebraMap R F e = 1 := by
-    rw [← augmentation_mapRingHom, mapRingHom_centralLift, augmentation_principalBlockIdempotent]
+    rw [← augmentation_mapRingHom R, mapRingHom_centralLift, augmentation_principalBlockIdempotent]
   have hmk : Ideal.Quotient.mk I e = Ideal.Quotient.mk I 1 := by
     rw [Ideal.Quotient.eq, ← hI, RingHom.mem_ker, map_sub, himg, map_one, sub_self]
   exact (TauCeti.HenselianRing.bijOn_quotient_mk_isIdempotentElem I).injOn he IsIdempotentElem.one
@@ -841,7 +773,7 @@ theorem not_isBlockIdempotent_one_zmod_three_zmod_two :
   have hne : ∀ c : ZMod 3, single (1 : Multiplicative (ZMod 2)) 2 + single g₁ c ≠ 0 := fun c h0 ↦
     (by decide : (2 : ZMod 3) ≠ 0) <| by
       simpa only [g₁, (coeff_add_single_zmod_two (2 : ZMod 3) c).1, coeff_zero,
-        Finsupp.zero_apply] using congrArg (fun u : MonoidAlgebra (ZMod 3) _ ↦ u.coeff 1) h0
+        zero_apply] using congrArg (fun u : MonoidAlgebra (ZMod 3) _ ↦ u.coeff 1) h0
   exact (hblock.2.2 e₁ e₂ hc₁ hc₂ hmul hsum).elim (hne 2) (hne 1)
 
 /-- **Coprime-characteristic `[Nontrivial]` separation witness**: on `Multiplicative (ZMod 2)` over

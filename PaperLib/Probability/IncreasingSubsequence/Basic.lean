@@ -181,8 +181,8 @@ theorem le_lis_iff_exists_strictMono (σ : Perm (Fin N)) (k : ℕ) :
     obtain ⟨t, ht, hcard⟩ := σ.exists_card_eq_lis
     obtain ⟨s, hst, hsk⟩ := Finset.exists_subset_card_eq (hcard ▸ hk)
     let e := s.orderIsoOfFin hsk
-    exact ⟨fun r ↦ (e r).1, fun _ _ hab ↦ e.strictMono hab,
-      fun a b hab ↦ ht (hst (e a).2) (hst (e b).2) (e.strictMono hab)⟩
+    exact ⟨fun r ↦ (e r).val, fun _ _ hab ↦ e.strictMono hab,
+      fun a b hab ↦ ht (hst (e a).property) (hst (e b).property) (e.strictMono hab)⟩
   · rintro ⟨idx, hidx, hσidx⟩
     have hle := card_le_lis (σ := σ) (s := Finset.univ.image idx) fun _ ha _ hb hab ↦ by
       simp only [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at ha hb

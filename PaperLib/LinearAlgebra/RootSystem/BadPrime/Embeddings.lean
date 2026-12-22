@@ -34,7 +34,7 @@ private def cMat {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ) (i j : Fin n) : ℤ 
 
 private lemma oneStep_A_A {n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
     IsOneStepCentralizerFactor (.A n) (.A m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
     have := congrArg Fin.val (Option.some.inj h); exact Fin.ext this
@@ -47,7 +47,7 @@ private lemma oneStep_A_A {n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
 
 private lemma oneStep_B_A_of_lt {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
     IsOneStepCentralizerFactor (.B n) (.A m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
     have := congrArg Fin.val (Option.some.inj h); exact Fin.ext this
@@ -71,7 +71,7 @@ private lemma oneStep_B3_A3 : IsOneStepCentralizerFactor (.B 3) (.A 3) := by
 
 private lemma oneStep_B_B {n m : ℕ} (hm : 2 ≤ m) (hmn : m ≤ n) :
     IsOneStepCentralizerFactor (.B n) (.B m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨n - m + i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨n - m + i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
     have := congrArg Fin.val (Option.some.inj h); dsimp at this; exact Fin.ext (by omega)
@@ -86,103 +86,44 @@ private lemma oneStep_B_B {n m : ℕ} (hm : 2 ≤ m) (hmn : m ≤ n) :
 private lemma oneStep_B_D {n m : ℕ} (hm : 4 ≤ m) (hmn : m ≤ n) :
     IsOneStepCentralizerFactor (.B n) (.D m) := by
   let f : Fin m → Option (Fin n) := fun i ↦
-    if (i : ℕ) < m - 2 then some ⟨m - 2 - (i : ℕ), by omega⟩
-    else if (i : ℕ) = m - 2 then some ⟨0, by omega⟩
-    else none
+    if (i : ℕ) = 0 then none else some ⟨(i : ℕ) - 1, by omega⟩
   have hfinj : Function.Injective f := by
     intro i j hij
     dsimp only [f] at hij
-    by_cases hi1 : (i : ℕ) < m - 2 <;> by_cases hj1 : (j : ℕ) < m - 2
-    · simp only [hi1, hj1, ↓reduceIte] at hij
+    by_cases hi : (i : ℕ) = 0 <;> by_cases hj : (j : ℕ) = 0
+    · exact Fin.ext (by omega)
+    · simp only [hi, hj, ↓reduceIte] at hij; exact absurd hij (by simp)
+    · simp only [hi, hj, ↓reduceIte] at hij; exact absurd hij (by simp)
+    · simp only [hi, hj, ↓reduceIte] at hij
       have := congrArg Fin.val (Option.some.inj hij); dsimp at this; exact Fin.ext (by omega)
-    · simp only [hi1, hj1, ↓reduceIte] at hij
-      by_cases hj2 : (j : ℕ) = m - 2
-      · simp only [hj2, ↓reduceIte] at hij
-        have := congrArg Fin.val (Option.some.inj hij); dsimp at this; omega
-      · simp only [hj2, ↓reduceIte] at hij; exact absurd hij (by simp)
-    · simp only [hi1, hj1, ↓reduceIte] at hij
-      by_cases hi2 : (i : ℕ) = m - 2
-      · simp only [hi2, ↓reduceIte] at hij
-        have := congrArg Fin.val (Option.some.inj hij); dsimp at this; omega
-      · simp only [hi2, ↓reduceIte] at hij; exact absurd hij (by simp)
-    · simp only [hi1, hj1, ↓reduceIte] at hij
-      by_cases hi2 : (i : ℕ) = m - 2 <;> by_cases hj2 : (j : ℕ) = m - 2
-      · exact Fin.ext (by omega)
-      · simp only [hi2, hj2, ↓reduceIte] at hij; exact absurd hij (by simp)
-      · simp only [hi2, hj2, ↓reduceIte] at hij; exact absurd hij (by simp)
-      · exact Fin.ext (by omega)
   have hmiss : (some ⟨n - 1, by omega⟩ : Option (Fin n)) ∉ Set.range f := by
     rintro ⟨i, hi⟩
     dsimp only [f] at hi
     split_ifs at hi
-    · have := congrArg Fin.val (Option.some.inj hi); dsimp at this; omega
-    · have := congrArg Fin.val (Option.some.inj hi); dsimp at this; omega
+    have := congrArg Fin.val (Option.some.inj hi); dsimp at this; omega
   have hf : ∀ i j : Fin m, extMatB n (f i) (f j) = CartanMatrix.D m i j := by
     intro i j
-    by_cases hij : i = j
-    · subst hij
-      dsimp only [f]
-      split_ifs <;>
-        (dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.B, CartanMatrix.D,
-          Matrix.of_apply]; simp)
-    · have hijv : (i : ℕ) ≠ (j : ℕ) := fun h ↦ hij (Fin.ext h)
-      by_cases hi1 : (i : ℕ) < m - 2 <;> by_cases hj1 : (j : ℕ) < m - 2
-      · have hL : extMatB n (f i) (f j) =
-            if (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) then -1 else 0 := by
-          dsimp only [f]; simp only [hi1, hj1, ↓reduceIte]
-          dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.B, Matrix.of_apply]
-          simp only [Fin.ext_iff]; split_ifs <;> omega
-        have hR : CartanMatrix.D m i j =
-            if (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) then -1 else 0 := by
-          dsimp only [CartanMatrix.D, Matrix.of_apply]
-          simp only [Fin.ext_iff]; split_ifs <;> omega
-        rw [hL, hR]
-      · have hR : CartanMatrix.D m i j = if (i : ℕ) = m - 3 then -1 else 0 := by
-          dsimp only [CartanMatrix.D, Matrix.of_apply]
-          simp only [Fin.ext_iff]; split_ifs <;> omega
-        have hL : extMatB n (f i) (f j) = if (i : ℕ) = m - 3 then -1 else 0 := by
-          dsimp only [f]; simp only [hi1, hj1, ↓reduceIte]
-          by_cases hj2 : (j : ℕ) = m - 2
-          · simp only [hj2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.B, Matrix.of_apply]
-            simp only [Fin.ext_iff]; split_ifs <;> omega
-          · simp only [hj2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix]
-            split_ifs <;> omega
-        rw [hL, hR]
-      · have hR : CartanMatrix.D m i j = if (j : ℕ) = m - 3 then -1 else 0 := by
-          dsimp only [CartanMatrix.D, Matrix.of_apply]
-          simp only [Fin.ext_iff]; split_ifs <;> omega
-        have hL : extMatB n (f i) (f j) = if (j : ℕ) = m - 3 then -1 else 0 := by
-          dsimp only [f]; simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : (i : ℕ) = m - 2
-          · simp only [hi2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.B, Matrix.of_apply]
-            simp only [Fin.ext_iff]; split_ifs <;> omega
-          · simp only [hi2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix]
-            split_ifs <;> omega
-        rw [hL, hR]
-      · have hR : CartanMatrix.D m i j = 0 := by
-          dsimp only [CartanMatrix.D, Matrix.of_apply]
-          simp only [Fin.ext_iff]; split_ifs <;> omega
-        have hL : extMatB n (f i) (f j) = 0 := by
-          dsimp only [f]; simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : (i : ℕ) = m - 2 <;> by_cases hj2 : (j : ℕ) = m - 2
-          · omega
-          · simp only [hi2, hj2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix]; simp
-          · simp only [hi2, hj2, ↓reduceIte]
-            dsimp only [extMatB, extendedCartanMatrix]; split_ifs <;> omega
-          · omega
-        rw [hL, hR]
+    by_cases hi : (i : ℕ) = 0 <;> by_cases hj : (j : ℕ) = 0
+    · have hij : i = j := Fin.ext (by omega)
+      subst hij
+      dsimp only [f]; simp only [hi, ↓reduceIte]
+      dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
+    · dsimp only [f]; simp only [hi, hj, ↓reduceIte]
+      dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
+      simp only [Fin.ext_iff]; split_ifs <;> omega
+    · dsimp only [f]; simp only [hi, hj, ↓reduceIte]
+      dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
+      simp only [Fin.ext_iff]; split_ifs <;> omega
+    · dsimp only [f]; simp only [hi, hj, ↓reduceIte]
+      dsimp only [extMatB, extendedCartanMatrix, CartanMatrix.B, CartanMatrix.D, Matrix.of_apply]
+      simp only [Fin.ext_iff]; split_ifs <;> omega
   exact ⟨valid_B.mpr (by omega), valid_D.mpr hm, ⟨f, hfinj⟩,
     ⟨(some ⟨n - 1, by omega⟩ : Option (Fin n)), hmiss⟩,
     fun i j ↦ by rw [cartanMatrix_D]; exact hf i j⟩
 
 private lemma oneStep_C_A_of_lt {n m : ℕ} (hn : 3 ≤ n) (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
     IsOneStepCentralizerFactor (.C n) (.A m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
     have := congrArg Fin.val (Option.some.inj h); exact Fin.ext this
@@ -222,7 +163,7 @@ private lemma oneStep_C_B2 {n : ℕ} (hn : 3 ≤ n) :
 
 private lemma oneStep_C_C {n m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) :
     IsOneStepCentralizerFactor (.C n) (.C m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨n - m + i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨n - m + i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
     have := congrArg Fin.val (Option.some.inj h); dsimp at this; exact Fin.ext (by omega)
@@ -236,10 +177,10 @@ private lemma oneStep_C_C {n m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n) :
 
 private lemma oneStep_D_A_of_lt {n m : ℕ} (hn : 4 ≤ n) (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
     IsOneStepCentralizerFactor (.D n) (.A m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.val + 1, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
-    have := congrArg Fin.val (Option.some.inj h); exact Fin.ext this
+    have := congrArg Fin.val (Option.some.inj h); dsimp at this; exact Fin.ext (by omega)
   have hmiss : (none : Option (Fin n)) ∉ Set.range f := by rintro ⟨i, hi⟩; simp [f] at hi
   have hf : ∀ i j : Fin m, extMatD n (f i) (f j) = CartanMatrix.A m i j := fun i j ↦ by
     dsimp only [f, extMatD, extendedCartanMatrix, CartanMatrix.D, CartanMatrix.A, Matrix.of_apply]
@@ -250,10 +191,10 @@ private lemma oneStep_D_A_of_lt {n m : ℕ} (hn : 4 ≤ n) (hm : 1 ≤ m) (hmn :
 
 private lemma oneStep_D_D {n m : ℕ} (hm : 4 ≤ m) (hmn : m ≤ n) :
     IsOneStepCentralizerFactor (.D n) (.D m) := by
-  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨n - m + i.1, by omega⟩
+  let f : Fin m → Option (Fin n) := fun i ↦ some ⟨i.val, by omega⟩
   have hfinj : Function.Injective f := fun i j h ↦ by
     dsimp only [f] at h
-    have := congrArg Fin.val (Option.some.inj h); dsimp at this; exact Fin.ext (by omega)
+    have := congrArg Fin.val (Option.some.inj h); exact Fin.ext this
   have hmiss : (none : Option (Fin n)) ∉ Set.range f := by rintro ⟨i, hi⟩; simp [f] at hi
   have hf : ∀ i j : Fin m, extMatD n (f i) (f j) = CartanMatrix.D m i j := fun i j ↦ by
     dsimp only [f, extMatD, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
@@ -263,7 +204,7 @@ private lemma oneStep_D_D {n m : ℕ} (hm : 4 ≤ m) (hmn : m ≤ n) :
     ⟨(none : Option (Fin n)), hmiss⟩, fun i j ↦ by rw [cartanMatrix_D]; exact hf i j⟩
 
 private lemma oneStep_E6_D5 : IsOneStepCentralizerFactor .E6 (.D 5) := by
-  let f : Fin 5 → Option (Fin 6) := ![some 5, some 4, some 3, some 2, some 1]
+  let f : Fin 5 → Option (Fin 6) := ![some 1, some 2, some 3, some 4, some 5]
   have hfinj : Function.Injective f := by dsimp only [f]; decide
   have hmiss : (none : Option (Fin 6)) ∉ Set.range f := by
     rintro ⟨i, hi⟩; fin_cases i <;> simp [f] at hi
@@ -293,7 +234,7 @@ private lemma oneStep_E7_E6 : IsOneStepCentralizerFactor .E7 .E6 := by
     fun i j ↦ by rw [cartanMatrix_E6]; exact hf i j⟩
 
 private lemma oneStep_E7_D6 : IsOneStepCentralizerFactor .E7 (.D 6) := by
-  let f : Fin 6 → Option (Fin 7) := ![some 6, some 5, some 4, some 3, some 2, some 1]
+  let f : Fin 6 → Option (Fin 7) := ![some 1, some 2, some 3, some 4, some 5, some 6]
   have hfinj : Function.Injective f := by dsimp only [f]; decide
   have hmiss : (none : Option (Fin 7)) ∉ Set.range f := by
     rintro ⟨i, hi⟩; fin_cases i <;> simp [f] at hi
@@ -324,7 +265,7 @@ private lemma oneStep_E8_E7 : IsOneStepCentralizerFactor .E8 .E7 := by
 
 private lemma oneStep_E8_D8 : IsOneStepCentralizerFactor .E8 (.D 8) := by
   let f : Fin 8 → Option (Fin 8) :=
-    ![none, some 7, some 6, some 5, some 4, some 3, some 2, some 1]
+    ![some 1, some 2, some 3, some 4, some 5, some 6, some 7, none]
   have hfinj : Function.Injective f := by dsimp only [f]; decide
   have hmiss : (some (0 : Fin 8) : Option (Fin 8)) ∉ Set.range f := by
     rintro ⟨i, hi⟩; fin_cases i <;> simp [f] at hi

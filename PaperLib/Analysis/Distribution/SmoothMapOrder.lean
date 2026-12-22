@@ -47,6 +47,12 @@ order-convergence witnesses on Euclidean space:
   `SmoothMap.absApproxTop_sub_bound`, `SmoothMap.absApproxTop_ruCauchy`,
   `SmoothMap.not_exists_ruLimit_absApproxTop`: `1 ≤ k` failure of order unit `1` and failure of
   `ru`-completeness.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Relatively uniformly continuous
+  semigroups on ordered vector spaces*, arXiv:2412.21074 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -252,42 +258,42 @@ theorem exists_pos_smul_le_smoothMap_top {k : ℕ}
   have hlam_pos : 0 < lam m := inv_pos.mpr (hM_pos m)
   have hlam_le_one : lam m ≤ 1 := inv_le_one_of_one_le₀ (hM_ge_one m)
   have hbound : ∀ x : (⊤ : Opens E), |lam m * y m x| ≤ u x := fun x ↦ by
-    change |lam m * y m x| ≤ 1 + ∑' j : ℕ, M j * χ j x.1
+    change |lam m * y m x| ≤ 1 + ∑' j : ℕ, M j * χ j x.val
     rw [abs_mul, abs_of_pos hlam_pos]
-    by_cases hx : ‖x.1‖ ≤ (m : ℝ) + 2
-    · have hym : |y m x| ≤ M m := hy_le_M m m le_rfl x.1 hx
+    by_cases hx : ‖x.val‖ ≤ (m : ℝ) + 2
+    · have hym : |y m x| ≤ M m := hy_le_M m m le_rfl x.val hx
       have h1 : lam m * |y m x| ≤ 1 := by
         calc lam m * |y m x| ≤ (M m)⁻¹ * M m :=
               mul_le_mul_of_nonneg_left hym hlam_pos.le
           _ = 1 := inv_mul_cancel₀ (hM_pos m).ne'
-      have hsum_nonneg : 0 ≤ ∑' j : ℕ, M j * χ j x.1 := tsum_nonneg fun j ↦ hterm_nonneg j x.1
+      have hsum_nonneg : 0 ≤ ∑' j : ℕ, M j * χ j x.val := tsum_nonneg fun j ↦ hterm_nonneg j x.val
       linarith
-    · have hx_gt : (m : ℝ) + 2 < ‖x.1‖ := lt_of_not_ge hx
-      let J : ℕ := Nat.floor ‖x.1‖
+    · have hx_gt : (m : ℝ) + 2 < ‖x.val‖ := lt_of_not_ge hx
+      let J : ℕ := Nat.floor ‖x.val‖
       have hJ_ge : m + 2 ≤ J := by
-        have hcast : ((m + 2 : ℕ) : ℝ) ≤ ‖x.1‖ := by push_cast; linarith
+        have hcast : ((m + 2 : ℕ) : ℝ) ≤ ‖x.val‖ := by push_cast; linarith
         exact Nat.le_floor hcast
       let j : ℕ := J - 1
       have hj_succ : j + 1 = J := by omega
       have hmj : m ≤ j := by omega
-      have hx_ge : (j : ℝ) + 1 ≤ ‖x.1‖ := by
+      have hx_ge : (j : ℝ) + 1 ≤ ‖x.val‖ := by
         have hj1 : ((j + 1 : ℕ) : ℝ) = (J : ℝ) := by exact_mod_cast hj_succ
         rw [show (j : ℝ) + 1 = ((j + 1 : ℕ) : ℝ) by push_cast; rfl, hj1]
-        exact Nat.floor_le (norm_nonneg x.1)
-      have hx_le : ‖x.1‖ ≤ (j : ℝ) + 2 := by
-        have hlt : ‖x.1‖ < (J : ℝ) + 1 := Nat.lt_floor_add_one ‖x.1‖
+        exact Nat.floor_le (norm_nonneg x.val)
+      have hx_le : ‖x.val‖ ≤ (j : ℝ) + 2 := by
+        have hlt : ‖x.val‖ < (J : ℝ) + 1 := Nat.lt_floor_add_one ‖x.val‖
         have hj1 : (J : ℝ) = (j : ℝ) + 1 := by
           have : ((j + 1 : ℕ) : ℝ) = (J : ℝ) := by exact_mod_cast hj_succ
           push_cast at this
           linarith
         linarith
-      have hχj : χ j x.1 = 1 := hχ_one j x.1 hx_ge
-      have hym : |y m x| ≤ M j := hy_le_M m j hmj x.1 hx_le
-      have hle_Mj : lam m * |y m x| ≤ M j * χ j x.1 := by
+      have hχj : χ j x.val = 1 := hχ_one j x.val hx_ge
+      have hym : |y m x| ≤ M j := hy_le_M m j hmj x.val hx_le
+      have hle_Mj : lam m * |y m x| ≤ M j * χ j x.val := by
         rw [hχj, mul_one]
         exact (mul_le_of_le_one_left (abs_nonneg _) hlam_le_one).trans hym
-      have hle_tsum : M j * χ j x.1 ≤ ∑' k : ℕ, M k * χ k x.1 :=
-        (hsummable x.1).le_tsum j fun k _ ↦ hterm_nonneg k x.1
+      have hle_tsum : M j * χ j x.val ≤ ∑' k : ℕ, M k * χ k x.val :=
+        (hsummable x.val).le_tsum j fun k _ ↦ hterm_nonneg k x.val
       linarith
   refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
   · change -(lam m * y m x) ≤ u x
@@ -383,12 +389,12 @@ theorem ruCauchy_converges_dim_zero
         simp [L]
       · refine ⟨∅, 0, le_rfl, fun c x hx ↦ ?_⟩
         have hconst_deriv : iteratedFDerivWithin ℝ (d + 1)
-            (L c).extend (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.1 = 0 := by
+            (L c).extend (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.val = 0 := by
           have hcongr : iteratedFDerivWithin ℝ (d + 1)
-              (L c).extend (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.1 =
+              (L c).extend (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.val =
               iteratedFDerivWithin ℝ (d + 1) (fun _ ↦ c)
-                (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.1 :=
-            SmoothMap.iteratedFDerivWithin_extend_eq_of_eqOn (L c) (fun _ ↦ rfl) (d + 1) x.2
+                (⊤ : Opens (EuclideanSpace ℝ (Fin 0))) x.val :=
+            SmoothMap.iteratedFDerivWithin_extend_eq_of_eqOn (L c) (fun _ ↦ rfl) (d + 1) x.property
           rw [hcongr, iteratedFDerivWithin_succ_const]
           simp
         rw [hconst_deriv, norm_zero, zero_mul]
@@ -453,7 +459,7 @@ noncomputable def absApproxTop {k : ℕ} (hk : 1 ≤ k) (m : ℕ) :
 @[simp, grind =]
 theorem absApproxTop_apply {k : ℕ} (hk : 1 ≤ k) (m : ℕ)
     (x : (⊤ : Opens (EuclideanSpace ℝ (Fin k)))) :
-    absApproxTop hk m x = √((x.1 ⟨0, hk⟩) ^ 2 + (((m + 1 : ℕ) : ℝ)⁻¹) ^ 2) :=
+    absApproxTop hk m x = √((x.val ⟨0, hk⟩) ^ 2 + (((m + 1 : ℕ) : ℝ)⁻¹) ^ 2) :=
   rfl
 
 /-- Quantitative `1`-relative-uniform bound on differences of `SmoothMap.absApproxTop`. -/

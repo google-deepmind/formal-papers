@@ -59,6 +59,12 @@ connected-open invariance of the projective linear span under holomorphic maps:
   `Projectivization.exists_isOpen_hyperplane_spanFinrank_ge_witness`,
   `Projectivization.exists_span_image_eq_witness`,
   `Projectivization.exists_span_image_ne_of_not_isPreconnected`.
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *A hyperplane restriction theorem for holomorphic mappings and its
+  application for the gap conjecture*, arXiv:2110.07673 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -184,7 +190,7 @@ theorem one_le_spanFinrank_of_nonempty [FiniteDimensional K V] {S : Set (ℙ K V
 @[simp, grind =] theorem spanFinrank_eq_zero_iff [FiniteDimensional K V] {S : Set (ℙ K V)} :
     spanFinrank S = 0 ↔ S = ∅ :=
   ⟨fun h ↦ by_contra fun hne ↦ by
-    have := one_le_spanFinrank_of_nonempty (Set.nonempty_iff_ne_empty.mpr hne); omega,
+    have := one_le_spanFinrank_of_nonempty (Set.ne_empty_iff_nonempty.mp hne); omega,
    fun h ↦ by simp [h]⟩
 
 /-- Guarded relation `N ≤ spanProjDim S ↔ N + 1 ≤ spanFinrank S` for nonempty `S`. -/
@@ -201,7 +207,7 @@ theorem exists_linearIndependent_comp_of_le_finrank_span
     ∃ s : Fin k → α, LinearIndependent K (fun i ↦ g (s i)) := by
   classical
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank hk
-  choose c hc using fun i : Fin k ↦ Finsupp.mem_span_range_iff_exists_finsupp.mp (v i).2
+  choose c hc using fun i : Fin k ↦ Finsupp.mem_span_range_iff_exists_finsupp.mp (v i).property
   let T : Finset α := Finset.univ.biUnion fun i ↦ (c i).support
   have hle_T : Submodule.span K (Set.range fun i : Fin k ↦ (v i : V)) ≤
       Submodule.span K (g '' (T : Set α)) := by
@@ -222,7 +228,7 @@ theorem exists_linearIndependent_comp_of_le_finrank_span
   have hB_fin : B.Finite := (T.finite_toSet.image g).subset hBT
   let Bf : Finset V := hB_fin.toFinset
   have hBf_li : LinearIndependent K (fun x : Bf ↦ (x : V)) :=
-    hBli.comp (fun x : Bf ↦ (⟨x.1, hB_fin.mem_toFinset.mp x.2⟩ : B))
+    hBli.comp (fun x : Bf ↦ (⟨x.val, hB_fin.mem_toFinset.mp x.property⟩ : B))
       (fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by simpa using h)
   have hk_Bf : k ≤ Bf.card := by
     have h1 : Module.finrank K (Submodule.span K (Bf : Set V)) = Bf.card := by
@@ -233,11 +239,11 @@ theorem exists_linearIndependent_comp_of_le_finrank_span
     rwa [← h1, h2]
   obtain ⟨tf, htf_sub, htf_card⟩ := Bf.exists_subset_card_eq hk_Bf
   have htf_li : LinearIndependent K (fun x : tf ↦ (x : V)) :=
-    hBf_li.comp (fun x : tf ↦ (⟨x.1, htf_sub x.2⟩ : Bf))
+    hBf_li.comp (fun x : tf ↦ (⟨x.val, htf_sub x.property⟩ : Bf))
       (fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by simpa using h)
   let e : Fin k ≃ tf := (Finset.equivFinOfCardEq htf_card).symm
   have hmem (i : Fin k) : (e i : V) ∈ g '' (T : Set α) :=
-    hBT (hB_fin.mem_toFinset.mp (htf_sub (e i).2))
+    hBT (hB_fin.mem_toFinset.mp (htf_sub (e i).property))
   choose s _ hs_eq using hmem
   exact ⟨s, by convert htf_li.comp e e.injective using 1; ext i; exact hs_eq i⟩
 
@@ -246,7 +252,7 @@ theorem exists_linearIndependent_comp_of_le_finrank_span
 `s : Fin k → S` whose lifts are `K`-linearly independent. -/
 theorem le_spanFinrank_image_iff [FiniteDimensional K V] {α : Type*}
     (f : α → ℙ K V) (S : Set α) (lift : S → V)
-    (hlift : ∀ x : S, (K ∙ lift x) = (f x.1).submodule) (k : ℕ) :
+    (hlift : ∀ x : S, (K ∙ lift x) = (f x.val).submodule) (k : ℕ) :
     k ≤ spanFinrank (f '' S) ↔
       ∃ s : Fin k → S, LinearIndependent K (fun i ↦ lift (s i)) := by
   have hsub : (Subspace.span (f '' S)).submodule =
@@ -362,9 +368,9 @@ theorem Subspace.isClosed_coe {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     IsClosed (L : Set (ℙ ℂ V)) := by
   rw [← isQuotientMap_mk'.isClosed_preimage]
   have hpre : mk' ℂ ⁻¹' (L : Set (ℙ ℂ V)) = Subtype.val ⁻¹' (L.submodule : Set V) := by
-    ext v; simp [(Subspace.mem_submodule_iff L v.2).symm]
+    ext v; simp [(Subspace.mem_submodule_iff L v.property).symm]
   rw [hpre]
-  exact L.submodule.isClosed_of_finiteDimensional.preimage continuous_subtype_val
+  exact L.submodule.isClosed_of_finiteDimensional.preimage continuous_subtypeVal
 
 private noncomputable def ins1 {M : ℕ} (j : Fin (M + 1)) (z : Fin M → ℂ) :
     Fin (M + 1) → ℂ :=
@@ -409,31 +415,31 @@ private lemma isOpen_lift_preimage {n : ℕ} {W : Set (ℙ ℂ (Fin (n + 1) → 
 
 private noncomputable def perturbPoint {n : ℕ} (q : ℙ ℂ (Fin (n + 1) → ℂ))
     (w : Fin (n + 1) → ℂ) (b : {b : Fin (n + 1) → ℂ // b ≠ 0}) : Fin (n + 1) → ℂ :=
-  (∑ l, b.1 l * w l) • q.rep - (∑ l, b.1 l * q.rep l) • w
+  (∑ l, b.val l * w l) • q.rep - (∑ l, b.val l * q.rep l) • w
 
 private lemma continuous_perturbPoint {n : ℕ} (q : ℙ ℂ (Fin (n + 1) → ℂ))
     (w : Fin (n + 1) → ℂ) : Continuous (perturbPoint q w) := by
   have hlin (v : Fin (n + 1) → ℂ) :
-      Continuous fun b : {b : Fin (n + 1) → ℂ // b ≠ 0} ↦ ∑ l, b.1 l * v l :=
+      Continuous fun b : {b : Fin (n + 1) → ℂ // b ≠ 0} ↦ ∑ l, b.val l * v l :=
     continuous_finsetSum Finset.univ fun l _ ↦
-      ((continuous_apply l).comp continuous_subtype_val).mul continuous_const
+      ((continuous_apply l).comp continuous_subtypeVal).mul continuous_const
   exact ((hlin w).smul continuous_const).sub ((hlin q.rep).smul continuous_const)
 
 private lemma perturbPoint_orth {n : ℕ} (q : ℙ ℂ (Fin (n + 1) → ℂ))
     (w : Fin (n + 1) → ℂ) (b : {b : Fin (n + 1) → ℂ // b ≠ 0}) :
-    ∑ l, b.1 l * perturbPoint q w b l = 0 := by
+    ∑ l, b.val l * perturbPoint q w b l = 0 := by
   simp only [perturbPoint, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_sub,
     Finset.sum_sub_distrib]
   have h1 (c : ℂ) (v : Fin (n + 1) → ℂ) :
-      ∑ x, b.1 x * (c * v x) = c * ∑ x, b.1 x * v x := by
+      ∑ x, b.val x * (c * v x) = c * ∑ x, b.val x * v x := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [h1, h1, mul_comm, sub_self]
 
 private lemma perturbPoint_mk_at {n : ℕ} {a : {a : Fin (n + 1) → ℂ // a ≠ 0}}
-    {q : ℙ ℂ (Fin (n + 1) → ℂ)} (hq : q ∈ hyperplane a.1) {w : Fin (n + 1) → ℂ}
-    (hwa : ∑ l, a.1 l * w l ≠ 0) :
+    {q : ℙ ℂ (Fin (n + 1) → ℂ)} (hq : q ∈ hyperplane a.val) {w : Fin (n + 1) → ℂ}
+    (hwa : ∑ l, a.val l * w l ≠ 0) :
     ∃ hne : perturbPoint q w a ≠ 0, mk ℂ (perturbPoint q w a) hne = q := by
-  have hat : perturbPoint q w a = (∑ l, a.1 l * w l) • q.rep := by
+  have hat : perturbPoint q w a = (∑ l, a.val l * w l) • q.rep := by
     simp [perturbPoint, (rep_mem_hyperplane_iff q).mp hq]
   have hne : perturbPoint q w a ≠ 0 := by rw [hat]; exact smul_ne_zero hwa q.rep_ne_zero
   refine ⟨hne, ?_⟩; conv_rhs => rw [← q.mk_rep]
@@ -441,8 +447,8 @@ private lemma perturbPoint_mk_at {n : ℕ} {a : {a : Fin (n + 1) → ℂ // a �
 
 private lemma eventually_perturbPoint_mem {n : ℕ} {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))}
     (hU : IsOpen U) {a : {a : Fin (n + 1) → ℂ // a ≠ 0}} {q : ℙ ℂ (Fin (n + 1) → ℂ)}
-    (hqH : q ∈ hyperplane a.1) (hqU : q ∈ U) {w : Fin (n + 1) → ℂ}
-    (hwa : ∑ l, a.1 l * w l ≠ 0) :
+    (hqH : q ∈ hyperplane a.val) (hqU : q ∈ U) {w : Fin (n + 1) → ℂ}
+    (hwa : ∑ l, a.val l * w l ≠ 0) :
     ∀ᶠ b in 𝓝 a,
       ∃ hne : perturbPoint q w b ≠ 0, mk ℂ (perturbPoint q w b) hne ∈ U := by
   obtain ⟨hne, hmk⟩ := perturbPoint_mk_at hqH hwa
@@ -453,8 +459,8 @@ private lemma continuousAt_perturbPoint_lift {n M : ℕ}
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)} (hf : ContinuousOn f U)
     {a : {a : Fin (n + 1) → ℂ // a ≠ 0}} (q : ℙ ℂ (Fin (n + 1) → ℂ))
-    (hqH : q ∈ hyperplane a.1) (hqU : q ∈ U) (w : Fin (n + 1) → ℂ)
-    (hwa : ∑ l, a.1 l * w l ≠ 0) (j : Fin (M + 1)) (hsj : f q ∈ affineOpen j) :
+    (hqH : q ∈ hyperplane a.val) (hqU : q ∈ U) (w : Fin (n + 1) → ℂ)
+    (hwa : ∑ l, a.val l * w l ≠ 0) (j : Fin (M + 1)) (hsj : f q ∈ affineOpen j) :
     ContinuousAt (fun b : {b : Fin (n + 1) → ℂ // b ≠ 0} ↦
       if h : perturbPoint q w b ≠ 0 then
         ins1 j (affineChart j (f (mk ℂ (perturbPoint q w b) h)))
@@ -500,8 +506,8 @@ private lemma spanFinrank_ge_of_perturbPoint {n M k : ℕ}
       f (mk ℂ (perturbPoint (q r) (w r) b) (hb_ne r)) ∈ affineOpen (jdx r))
     (hli : LinearIndependent ℂ (fun r : Fin k ↦ ins1 (jdx r)
       (affineChart (jdx r) (f (mk ℂ (perturbPoint (q r) (w r) b) (hb_ne r)))))) :
-    k ≤ spanFinrank (f '' ((hyperplane b.1 : Set _) ∩ U)) := by
-  let S' : Set (ℙ ℂ (Fin (n + 1) → ℂ)) := (hyperplane b.1 : Set _) ∩ U
+    k ≤ spanFinrank (f '' ((hyperplane b.val : Set _) ∩ U)) := by
+  let S' : Set (ℙ ℂ (Fin (n + 1) → ℂ)) := (hyperplane b.val : Set _) ∩ U
   have hle_sub : Submodule.span ℂ (Set.range fun r : Fin k ↦ ins1 (jdx r)
       (affineChart (jdx r) (f (mk ℂ (perturbPoint (q r) (w r) b) (hb_ne r))))) ≤
       (Subspace.span (f '' S')).submodule := by
@@ -525,8 +531,8 @@ private lemma eventually_li_perturb {n M k : ℕ}
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)} (hf : ContinuousOn f U)
     {a : {a : Fin (n + 1) → ℂ // a ≠ 0}} (q : Fin k → ℙ ℂ (Fin (n + 1) → ℂ))
-    (hqH : ∀ r, q r ∈ hyperplane a.1) (hqU : ∀ r, q r ∈ U)
-    (w₀ : Fin (n + 1) → ℂ) (hw₀a : ∑ l, a.1 l * w₀ l ≠ 0)
+    (hqH : ∀ r, q r ∈ hyperplane a.val) (hqU : ∀ r, q r ∈ U)
+    (w₀ : Fin (n + 1) → ℂ) (hw₀a : ∑ l, a.val l * w₀ l ≠ 0)
     (jdx : Fin k → Fin (M + 1)) (hsj : ∀ r, f (q r) ∈ affineOpen (jdx r))
     (hli_orig : LinearIndependent ℂ (fun r : Fin k ↦
       ins1 (jdx r) (affineChart (jdx r) (f (q r))))) :
@@ -551,8 +557,8 @@ private lemma eventually_perturb_mem_open {n M : ℕ}
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)} (hf : ContinuousOn f U)
     {a : {a : Fin (n + 1) → ℂ // a ≠ 0}} (q : ℙ ℂ (Fin (n + 1) → ℂ))
-    (hqH : q ∈ hyperplane a.1) (hqU : q ∈ U) (w₀ : Fin (n + 1) → ℂ)
-    (hw₀a : ∑ l, a.1 l * w₀ l ≠ 0) (j : Fin (M + 1)) (hj : f q ∈ affineOpen j) :
+    (hqH : q ∈ hyperplane a.val) (hqU : q ∈ U) (w₀ : Fin (n + 1) → ℂ)
+    (hw₀a : ∑ l, a.val l * w₀ l ≠ 0) (j : Fin (M + 1)) (hj : f q ∈ affineOpen j) :
     ∀ᶠ b in 𝓝 a, ∃ hne : perturbPoint q w₀ b ≠ 0,
       mk ℂ (perturbPoint q w₀ b) hne ∈ U ∧
       f (mk ℂ (perturbPoint q w₀ b) hne) ∈ affineOpen j :=
@@ -563,22 +569,22 @@ private lemma isOpen_spanFinrank_ge_nhds_aux {n M k : ℕ}
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))} (hU : IsOpen U)
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)} (hf : ContinuousOn f U)
     (a : {a : Fin (n + 1) → ℂ // a ≠ 0}) (q₀ : ℙ ℂ (Fin (n + 1) → ℂ))
-    (hq₀H : q₀ ∈ hyperplane a.1) (hq₀U : q₀ ∈ U)
-    (w₀ : Fin (n + 1) → ℂ) (hw₀a : ∑ l, a.1 l * w₀ l ≠ 0)
-    (s : Fin k → ↑((hyperplane a.1 : Set _) ∩ U)) (jdx : Fin k → Fin (M + 1))
-    (hsj : ∀ r, f (s r).1 ∈ affineOpen (jdx r))
+    (hq₀H : q₀ ∈ hyperplane a.val) (hq₀U : q₀ ∈ U)
+    (w₀ : Fin (n + 1) → ℂ) (hw₀a : ∑ l, a.val l * w₀ l ≠ 0)
+    (s : Fin k → ↑((hyperplane a.val : Set _) ∩ U)) (jdx : Fin k → Fin (M + 1))
+    (hsj : ∀ r, f (s r).val ∈ affineOpen (jdx r))
     (hli_orig : LinearIndependent ℂ (fun r : Fin k ↦
-      ins1 (jdx r) (affineChart (jdx r) (f (s r).1)))) :
-    ∀ᶠ b in 𝓝 a, ((hyperplane b.1 : Set _) ∩ U).Nonempty ∧
-      k ≤ spanFinrank (f '' ((hyperplane b.1 : Set _) ∩ U)) := by
+      ins1 (jdx r) (affineChart (jdx r) (f (s r).val)))) :
+    ∀ᶠ b in 𝓝 a, ((hyperplane b.val : Set _) ∩ U).Nonempty ∧
+      k ≤ spanFinrank (f '' ((hyperplane b.val : Set _) ∩ U)) := by
   have hnhds_q₀ := eventually_perturbPoint_mem hU hq₀H hq₀U hw₀a
-  have hnhds_all : ∀ᶠ b in 𝓝 a, ∀ r : Fin k, ∃ hne : perturbPoint (s r).1 w₀ b ≠ 0,
-      mk ℂ (perturbPoint (s r).1 w₀ b) hne ∈ U ∧
-      f (mk ℂ (perturbPoint (s r).1 w₀ b) hne) ∈ affineOpen (jdx r) :=
-    eventually_all.mpr fun r ↦ eventually_perturb_mem_open hU hf (s r).1
-      (s r).2.1 (s r).2.2 w₀ hw₀a (jdx r) (hsj r)
-  have hnhds_li := eventually_li_perturb hU hf (fun r ↦ (s r).1)
-    (fun r ↦ (s r).2.1) (fun r ↦ (s r).2.2) w₀ hw₀a jdx hsj hli_orig
+  have hnhds_all : ∀ᶠ b in 𝓝 a, ∀ r : Fin k, ∃ hne : perturbPoint (s r).val w₀ b ≠ 0,
+      mk ℂ (perturbPoint (s r).val w₀ b) hne ∈ U ∧
+      f (mk ℂ (perturbPoint (s r).val w₀ b) hne) ∈ affineOpen (jdx r) :=
+    eventually_all.mpr fun r ↦ eventually_perturb_mem_open hU hf (s r).val
+      (s r).property.1 (s r).property.2 w₀ hw₀a (jdx r) (hsj r)
+  have hnhds_li := eventually_li_perturb hU hf (fun r ↦ (s r).val)
+    (fun r ↦ (s r).property.1) (fun r ↦ (s r).property.2) w₀ hw₀a jdx hsj hli_orig
   filter_upwards [hnhds_q₀, hnhds_all, hnhds_li] with b hb₀ hr_all hli_b
   refine ⟨⟨mk ℂ (perturbPoint q₀ w₀ b) hb₀.1,
     (mem_hyperplane_iff hb₀.1).mpr (perturbPoint_orth q₀ w₀ b), hb₀.2⟩,
@@ -589,34 +595,34 @@ private lemma exists_stdLift_linearIndependent {n M k : ℕ}
     {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))}
     {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)}
     {a : {a : Fin (n + 1) → ℂ // a ≠ 0}}
-    (hk : k ≤ spanFinrank (f '' ((hyperplane a.1 : Set _) ∩ U))) :
-    ∃ (s : Fin k → ↑((hyperplane a.1 : Set _) ∩ U)) (jdx : Fin k → Fin (M + 1)),
-      (∀ r, f (s r).1 ∈ affineOpen (jdx r)) ∧
-      LinearIndependent ℂ (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).1))) := by
+    (hk : k ≤ spanFinrank (f '' ((hyperplane a.val : Set _) ∩ U))) :
+    ∃ (s : Fin k → ↑((hyperplane a.val : Set _) ∩ U)) (jdx : Fin k → Fin (M + 1)),
+      (∀ r, f (s r).val ∈ affineOpen (jdx r)) ∧
+      LinearIndependent ℂ (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).val))) := by
   classical
-  let S : Set (ℙ ℂ (Fin (n + 1) → ℂ)) := (hyperplane a.1 : Set _) ∩ U
+  let S : Set (ℙ ℂ (Fin (n + 1) → ℂ)) := (hyperplane a.val : Set _) ∩ U
   have hk' : k ≤ spanFinrank (f '' S) := hk
-  obtain ⟨s, hs⟩ := (le_spanFinrank_image_iff f S (fun x ↦ stdLift (f x.1))
-    (fun x ↦ span_stdLift (f x.1)) k).mp hk'
-  choose jdx hsj using fun r : Fin k ↦ exists_mem_affineOpen (f (s r).1)
-  choose cr hcr using fun r : Fin k ↦ stdLift_eq_unit_smul_ins1 (f (s r).1) (hsj r)
+  obtain ⟨s, hs⟩ := (le_spanFinrank_image_iff f S (fun x ↦ stdLift (f x.val))
+    (fun x ↦ span_stdLift (f x.val)) k).mp hk'
+  choose jdx hsj using fun r : Fin k ↦ exists_mem_affineOpen (f (s r).val)
+  choose cr hcr using fun r : Fin k ↦ stdLift_eq_unit_smul_ins1 (f (s r).val) (hsj r)
   refine ⟨s, jdx, hsj, ?_⟩
-  have heq : (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).1))) =
-      fun r ↦ (cr r)⁻¹ • stdLift (f (s r).1) := funext fun r ↦ by rw [hcr r, inv_smul_smul]
+  have heq : (fun r : Fin k ↦ ins1 (jdx r) (affineChart (jdx r) (f (s r).val))) =
+      fun r ↦ (cr r)⁻¹ • stdLift (f (s r).val) := funext fun r ↦ by rw [hcr r, inv_smul_smul]
   rw [heq]; exact hs.units_smul (fun r ↦ (cr r)⁻¹)
 
 private lemma isOpen_spanFinrank_ge_nhds {n M : ℕ} {U : Set (ℙ ℂ (Fin (n + 1) → ℂ))}
     (hU : IsOpen U) {f : ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (M + 1) → ℂ)}
     (hf : ContinuousOn f U) (k : ℕ) (a : {a : Fin (n + 1) → ℂ // a ≠ 0})
-    (hq₀ : ((hyperplane a.1 : Set _) ∩ U).Nonempty)
-    (hk : k ≤ spanFinrank (f '' ((hyperplane a.1 : Set _) ∩ U))) :
-    ∀ᶠ b in 𝓝 a, ((hyperplane b.1 : Set _) ∩ U).Nonempty ∧
-      k ≤ spanFinrank (f '' ((hyperplane b.1 : Set _) ∩ U)) := by
+    (hq₀ : ((hyperplane a.val : Set _) ∩ U).Nonempty)
+    (hk : k ≤ spanFinrank (f '' ((hyperplane a.val : Set _) ∩ U))) :
+    ∀ᶠ b in 𝓝 a, ((hyperplane b.val : Set _) ∩ U).Nonempty ∧
+      k ≤ spanFinrank (f '' ((hyperplane b.val : Set _) ∩ U)) := by
   rcases hq₀ with ⟨q₀, hq₀H, hq₀U⟩
   obtain ⟨s, jdx, hsj, hli_orig⟩ := exists_stdLift_linearIndependent hk
-  obtain ⟨l₀, hl₀⟩ := Function.ne_iff.mp a.2
+  obtain ⟨l₀, hl₀⟩ := Function.ne_iff.mp a.property
   let w₀ : Fin (n + 1) → ℂ := Pi.single l₀ 1
-  have hw₀a : ∑ l, a.1 l * w₀ l ≠ 0 := by
+  have hw₀a : ∑ l, a.val l * w₀ l ≠ 0 := by
     rw [Finset.sum_eq_single l₀ (fun l _ hl ↦ by simp [w₀, Pi.single_eq_of_ne hl]) (by simp)]
     simpa [w₀] using hl₀
   exact isOpen_spanFinrank_ge_nhds_aux hU hf a q₀ hq₀H hq₀U w₀ hw₀a s jdx hsj hli_orig
@@ -635,12 +641,12 @@ theorem isOpen_hyperplane_spanFinrank_ge {n M : ℕ} {U : Set (ℙ ℂ (Fin (n +
       ((hyperplane p.rep : Set _) ∩ U).Nonempty ∧
       k ≤ spanFinrank (f '' ((hyperplane p.rep : Set _) ∩ U))} =
       {a : {a : Fin (n + 1) → ℂ // a ≠ 0} |
-        ((hyperplane a.1 : Set _) ∩ U).Nonempty ∧
-        k ≤ spanFinrank (f '' ((hyperplane a.1 : Set _) ∩ U))} := by
+        ((hyperplane a.val : Set _) ∩ U).Nonempty ∧
+        k ≤ spanFinrank (f '' ((hyperplane a.val : Set _) ∩ U))} := by
     ext a
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, mk'_eq_mk]
-    obtain ⟨c, hc⟩ := exists_smul_eq_mk_rep ℂ a.1 a.2
-    rw [show hyperplane (mk ℂ a.1 a.2).rep = hyperplane a.1 by
+    obtain ⟨c, hc⟩ := exists_smul_eq_mk_rep ℂ a.val a.property
+    rw [show hyperplane (mk ℂ a.val a.property).rep = hyperplane a.val by
       rw [← hc, Units.smul_def, hyperplane_smul (Units.ne_zero c)]]
   rw [← isQuotientMap_mk'.isOpen_preimage, hpre, isOpen_iff_mem_nhds]
   rintro a ⟨hq₀, hk⟩

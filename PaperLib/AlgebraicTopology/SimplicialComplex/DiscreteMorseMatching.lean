@@ -29,6 +29,11 @@ following Kozlov's combinatorial formulation, proved under standard Lean axioms.
   `Finset.IsAcyclicMatching`, `Finset.isAcyclicMatching_iff_chain`, `Finset.IsMorseCollapsible`,
   `Finset.isAcyclicMatching_iff_set`, `Finset.isMorseCollapsible_iff_set`,
   `PreAbstractSimplicialComplex.isMorseCollapsible_augFaces_point`.
+
+## References
+
+* Darij Grinberg, *The Elser nuclei sum revisited*, arXiv:2009.11527 (2020) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -354,29 +359,29 @@ theorem IsCompleteMatching.ne_self {𝒜 : Finset (Finset E)} {μ : 𝒜 → �
 /-- Equivalence between `𝒜 : Finset (Finset E)` and its coercion image in `Set (Set E)`. -/
 noncomputable def coeSetEquiv (𝒜 : Finset (Finset E)) :
     𝒜 ≃ (((↑) : Finset E → Set E) '' (𝒜 : Set (Finset E))) where
-  toFun F := ⟨(F.1 : Set E), ⟨F.1, Finset.mem_coe.mpr F.2, rfl⟩⟩
-  invFun S := ⟨S.2.choose, Finset.mem_coe.mp S.2.choose_spec.1⟩
+  toFun F := ⟨(F.val : Set E), ⟨F.val, Finset.mem_coe.mpr F.property, rfl⟩⟩
+  invFun S := ⟨S.property.choose, Finset.mem_coe.mp S.property.choose_spec.1⟩
   left_inv F := Subtype.ext (Finset.coe_injective
-    (⟨F.1, Finset.mem_coe.mpr F.2, rfl⟩ :
-      ∃ σ ∈ (𝒜 : Set (Finset E)), (σ : Set E) = (F.1 : Set E)).choose_spec.2)
-  right_inv S := Subtype.ext S.2.choose_spec.2
+    (⟨F.val, Finset.mem_coe.mpr F.property, rfl⟩ :
+      ∃ σ ∈ (𝒜 : Set (Finset E)), (σ : Set E) = (F.val : Set E)).choose_spec.2)
+  right_inv S := Subtype.ext S.property.choose_spec.2
 
 theorem coeSetEquiv_def (𝒜 : Finset (Finset E)) :
     coeSetEquiv 𝒜 =
-      { toFun := fun F ↦ ⟨(F.1 : Set E), ⟨F.1, Finset.mem_coe.mpr F.2, rfl⟩⟩
-        invFun := fun S ↦ ⟨S.2.choose, Finset.mem_coe.mp S.2.choose_spec.1⟩
+      { toFun := fun F ↦ ⟨(F.val : Set E), ⟨F.val, Finset.mem_coe.mpr F.property, rfl⟩⟩
+        invFun := fun S ↦ ⟨S.property.choose, Finset.mem_coe.mp S.property.choose_spec.1⟩
         left_inv := fun F ↦ Subtype.ext (Finset.coe_injective
-          (⟨F.1, Finset.mem_coe.mpr F.2, rfl⟩ :
-            ∃ σ ∈ (𝒜 : Set (Finset E)), (σ : Set E) = (F.1 : Set E)).choose_spec.2)
-        right_inv := fun S ↦ Subtype.ext S.2.choose_spec.2 } := by rfl
+          (⟨F.val, Finset.mem_coe.mpr F.property, rfl⟩ :
+            ∃ σ ∈ (𝒜 : Set (Finset E)), (σ : Set E) = (F.val : Set E)).choose_spec.2)
+        right_inv := fun S ↦ Subtype.ext S.property.choose_spec.2 } := by rfl
 
 @[simp, grind =] theorem coeSetEquiv_apply_coe (𝒜 : Finset (Finset E)) (F : 𝒜) :
     ((coeSetEquiv 𝒜 F : (((↑) : Finset E → Set E) '' (𝒜 : Set (Finset E)))) : Set E) =
-      (F.1 : Set E) := by rfl
+      (F.val : Set E) := by rfl
 
 @[simp, grind =] theorem coeSetEquiv_symm_coe (𝒜 : Finset (Finset E))
     (S : (((↑) : Finset E → Set E) '' (𝒜 : Set (Finset E)))) :
-    (((coeSetEquiv 𝒜).symm S : Finset E) : Set E) = (S : Set E) := S.2.choose_spec.2
+    (((coeSetEquiv 𝒜).symm S : Finset E) : Set E) = (S : Set E) := S.property.choose_spec.2
 
 /-- Set-coercion conjugacy characterization of `Finset.IsCompleteMatching`. -/
 theorem isCompleteMatching_iff_set {𝒜 : Finset (Finset E)} {μ : 𝒜 → 𝒜} :
@@ -396,7 +401,7 @@ theorem isCompleteMatching_iff_set {𝒜 : Finset (Finset E)} {μ : 𝒜 → �
 theorem sum_neg_one_pow_card_eq_zero_of_isCompleteMatching {𝒜 : Finset (Finset E)}
     {μ : 𝒜 → 𝒜} (hμ : IsCompleteMatching 𝒜 μ) : ∑ F ∈ 𝒜, (-1 : ℤ) ^ F.card = 0 := by
   refine Finset.sum_involution (fun F hF ↦ (μ ⟨F, hF⟩ : Finset E)) (fun F hF ↦ ?_)
-    (fun F hF _ ↦ Subtype.val_injective.ne (hμ.ne_self ⟨F, hF⟩)) (fun F hF ↦ (μ ⟨F, hF⟩).2)
+    (fun F hF _ ↦ Subtype.val_injective.ne (hμ.ne_self ⟨F, hF⟩)) (fun F hF ↦ (μ ⟨F, hF⟩).property)
     (fun F hF ↦ congrArg Subtype.val (hμ.1 ⟨F, hF⟩))
   rcases hμ.2 ⟨F, hF⟩ with hcov | hcov <;>
     { rw [← Nat.covBy_iff_add_one_eq.mp hcov.card_finset, pow_succ]; ring }
@@ -443,7 +448,7 @@ theorem ne_bot_of_isCompleteMatching_augFaces [DecidableEq E]
   let x : K.augFaces hfin := μ ⟨∅, empty_mem_augFaces hfin⟩
   rcases hμ.2 ⟨∅, empty_mem_augFaces hfin⟩ with hcov | hcov
   · exact not_lt_bot hcov.lt
-  · exact (mem_augFaces_iff.mp x.2).elim hcov.ne.symm
+  · exact (mem_augFaces_iff.mp x.property).elim hcov.ne.symm
       fun hxK ↦ (hbot ▸ hxK : (x : Finset E) ∈ (⊥ : PreAbstractSimplicialComplex E))
 
 /-- A complete matching on `K.augFaces hfin` forces `K.reducedEulerChar = 0`. -/
@@ -473,7 +478,7 @@ end PreAbstractSimplicialComplex
 /-! ### 3. Acyclic discrete Morse matchings and Morse collapsibility -/
 
 private theorem forall_mod_succ_iff_chain {n : ℕ} (hn : 2 ≤ n) (P : Fin n → Fin n → Prop) :
-    (∀ i : Fin n, P i ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩) ↔
+    (∀ i : Fin n, P i ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩) ↔
       (∀ (i : ℕ) (hi : i + 1 < n), P ⟨i, Nat.lt_of_succ_lt hi⟩ ⟨i + 1, hi⟩) ∧
         P ⟨n - 1, Nat.sub_lt (by omega) Nat.one_pos⟩ ⟨0, by omega⟩ := by
   have hpos : 0 < n := by omega
@@ -485,12 +490,12 @@ private theorem forall_mod_succ_iff_chain {n : ℕ} (hn : 2 ≤ n) (P : Fin n �
   · rw [show (⟨0, hpos⟩ : Fin n) = ⟨((n - 1) + 1) % n, Nat.mod_lt _ hpos⟩ from
       Fin.ext (by dsimp; rw [Nat.sub_add_cancel (by omega), Nat.mod_self])]
     exact hcyc ⟨n - 1, hsub⟩
-  · by_cases hi : i.1 + 1 < n
-    · rw [show (⟨(i.1 + 1) % n, Nat.mod_lt _ hpos⟩ : Fin n) = ⟨i.1 + 1, hi⟩ from
+  · by_cases hi : i.val + 1 < n
+    · rw [show (⟨(i.val + 1) % n, Nat.mod_lt _ hpos⟩ : Fin n) = ⟨i.val + 1, hi⟩ from
         Fin.ext (Nat.mod_eq_of_lt hi)]
-      exact hstep i.1 hi
-    · have hi_eq : i.1 = n - 1 := by have := i.2; omega
-      rw [show (⟨(i.1 + 1) % n, Nat.mod_lt _ hpos⟩ : Fin n) = ⟨0, hpos⟩ from
+      exact hstep i.val hi
+    · have hi_eq : i.val = n - 1 := by have := i.isLt; omega
+      rw [show (⟨(i.val + 1) % n, Nat.mod_lt _ hpos⟩ : Fin n) = ⟨0, hpos⟩ from
         Fin.ext (by dsimp; rw [hi_eq, Nat.sub_add_cancel (by omega), Nat.mod_self]),
         show i = ⟨n - 1, hsub⟩ from Fin.ext hi_eq]
       exact hwrap
@@ -503,19 +508,19 @@ variable {E : Type*}
 def IsAcyclicMatching (𝒜 : Set (Set E)) (μ : 𝒜 → 𝒜) : Prop :=
   IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜), Function.Injective B →
     (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B i : Set E)) →
-    (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
+    (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
     False
 
 theorem isAcyclicMatching_def (𝒜 : Set (Set E)) (μ : 𝒜 → 𝒜) :
     IsAcyclicMatching 𝒜 μ ↔ IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜),
       Function.Injective B → (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B i : Set E)) →
-      (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
+      (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
       False := Iff.rfl
 
 @[simp, grind =] theorem isAcyclicMatching_iff {𝒜 : Set (Set E)} {μ : 𝒜 → 𝒜} :
     IsAcyclicMatching 𝒜 μ ↔ IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜),
       Function.Injective B → (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B i : Set E)) →
-      (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
+      (∀ i : Fin n, (μ (B i) : Set E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Set E)) →
       False := isAcyclicMatching_def 𝒜 μ
 
 /-- Split-chain characterization of `Set.IsAcyclicMatching`. -/
@@ -543,8 +548,8 @@ theorem isMorseCollapsible_def (𝒜 : Set (Set E)) :
 
 /-- The empty family `∅ : Set (Set E)` is Morse-collapsible via the empty matching. -/
 theorem isMorseCollapsible_empty : IsMorseCollapsible (∅ : Set (Set E)) :=
-  ⟨isDownClosed_empty, id, ⟨⟨fun x ↦ False.elim x.2, fun x ↦ False.elim x.2⟩,
-    fun _ hn B _ _ _ ↦ False.elim (B ⟨0, by omega⟩).2⟩⟩
+  ⟨isDownClosed_empty, id, ⟨⟨fun x ↦ False.elim x.property, fun x ↦ False.elim x.property⟩,
+    fun _ hn B _ _ _ ↦ False.elim (B ⟨0, by omega⟩).property⟩⟩
 end Acyclic
 end Set
 
@@ -557,21 +562,21 @@ def IsAcyclicMatching (𝒜 : Finset (Finset E)) (μ : 𝒜 → 𝒜) : Prop :=
   IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜), Function.Injective B →
     (∀ i : Fin n, (μ (B i) : Finset E) ⋖ (B i : Finset E)) →
     (∀ i : Fin n,
-      (μ (B i) : Finset E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
+      (μ (B i) : Finset E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
     False
 
 theorem isAcyclicMatching_def (𝒜 : Finset (Finset E)) (μ : 𝒜 → 𝒜) :
     IsAcyclicMatching 𝒜 μ ↔ IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜),
       Function.Injective B → (∀ i : Fin n, (μ (B i) : Finset E) ⋖ (B i : Finset E)) →
       (∀ i : Fin n,
-        (μ (B i) : Finset E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
+        (μ (B i) : Finset E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
       False := Iff.rfl
 
 @[simp, grind =] theorem isAcyclicMatching_iff {𝒜 : Finset (Finset E)} {μ : 𝒜 → 𝒜} :
     IsAcyclicMatching 𝒜 μ ↔ IsCompleteMatching 𝒜 μ ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (B : Fin n → 𝒜),
       Function.Injective B → (∀ i : Fin n, (μ (B i) : Finset E) ⋖ (B i : Finset E)) →
       (∀ i : Fin n,
-        (μ (B i) : Finset E) ⋖ (B ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
+        (μ (B i) : Finset E) ⋖ (B ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩ : Finset E)) →
       False := isAcyclicMatching_def 𝒜 μ
 
 /-- Split-chain characterization of `Finset.IsAcyclicMatching`. -/
@@ -599,9 +604,9 @@ theorem isMorseCollapsible_def (𝒜 : Finset (Finset E)) :
 
 /-- The empty finite family `∅ : Finset (Finset E)` is Morse-collapsible. -/
 theorem isMorseCollapsible_empty : IsMorseCollapsible (∅ : Finset (Finset E)) :=
-  ⟨isDownClosed_empty, id, ⟨⟨fun x ↦ absurd x.2 (Finset.notMem_empty _),
-    fun x ↦ absurd x.2 (Finset.notMem_empty _)⟩,
-    fun _ hn B _ _ _ ↦ absurd (B ⟨0, by omega⟩).2 (Finset.notMem_empty _)⟩⟩
+  ⟨isDownClosed_empty, id, ⟨⟨fun x ↦ absurd x.property (Finset.notMem_empty _),
+    fun x ↦ absurd x.property (Finset.notMem_empty _)⟩,
+    fun _ hn B _ _ _ ↦ absurd (B ⟨0, by omega⟩).property (Finset.notMem_empty _)⟩⟩
 
 /-- Set-coercion conjugacy characterization of `Finset.IsAcyclicMatching`. -/
 theorem isAcyclicMatching_iff_set {𝒜 : Finset (Finset E)} {μ : 𝒜 → 𝒜} :
@@ -672,21 +677,21 @@ theorem isMorseCollapsible_augFaces_point [DecidableEq E] (v : E)
     (hfin : (point v).faces.Finite := faces_finite_point v) :
     Finset.IsMorseCollapsible ((point v).augFaces hfin) := by
   let μ : (point v).augFaces hfin → (point v).augFaces hfin := fun x ↦
-    if x.1 = ∅ then ⟨{v}, mem_augFaces_of_mem hfin (mem_point.mpr rfl)⟩
+    if x.val = ∅ then ⟨{v}, mem_augFaces_of_mem hfin (mem_point.mpr rfl)⟩
     else ⟨∅, empty_mem_augFaces hfin⟩
   refine ⟨isDownClosed_augFaces hfin, μ,
     ⟨⟨fun x ↦ ?_, fun x ↦ ?_⟩, fun n hn B hB_inj hB_up _ ↦ ?_⟩⟩
-  · rcases mem_augFaces_iff.mp x.2 with hx0 | hxv
+  · rcases mem_augFaces_iff.mp x.property with hx0 | hxv
     · rw [show μ x = ⟨{v}, mem_augFaces_of_mem hfin (mem_point.mpr rfl)⟩ by simp [μ, hx0]]
-      exact Subtype.ext (by simp [μ, hx0, Finset.singleton_ne_empty])
+      exact Subtype.ext (by simp [μ, hx0])
     · rw [mem_point] at hxv
-      rw [show μ x = ⟨∅, empty_mem_augFaces hfin⟩ by simp [μ, hxv, Finset.singleton_ne_empty]]
+      rw [show μ x = ⟨∅, empty_mem_augFaces hfin⟩ by simp [μ, hxv]]
       exact Subtype.ext (by simp [μ, hxv])
-  · rcases mem_augFaces_iff.mp x.2 with hx0 | hxv
+  · rcases mem_augFaces_iff.mp x.property with hx0 | hxv
     · exact Or.inr (by simp [μ, hx0, Finset.empty_covBy_singleton v])
     · rw [mem_point] at hxv
-      exact Or.inl (by simp [μ, hxv, Finset.singleton_ne_empty, Finset.empty_covBy_singleton v])
-  · have hmem : ∀ i : Fin n, (B i).1 = {v} := fun i ↦ (mem_augFaces_iff.mp (B i).2).elim
+      exact Or.inl (by simp [μ, hxv, Finset.empty_covBy_singleton v])
+  · have hmem : ∀ i : Fin n, (B i).val = {v} := fun i ↦ (mem_augFaces_iff.mp (B i).property).elim
       (fun h0 ↦ absurd (h0 ▸ hB_up i).lt not_lt_bot) mem_point.mp
     exact (hB_inj.ne (by simp [Fin.ext_iff]) : B ⟨0, by omega⟩ ≠ B ⟨1, by omega⟩)
       (Subtype.ext ((hmem ⟨0, by omega⟩).trans (hmem ⟨1, by omega⟩).symm))

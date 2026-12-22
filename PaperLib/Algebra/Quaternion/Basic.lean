@@ -8,29 +8,31 @@ import TauCeti.Algebra.Quaternion.SpecialLinear
 /-!
 # Reduced trace, Cayley–Hamilton identity, and multiplication determinants on quaternions
 
-This module develops the characteristic-free reduced trace, quadratic Cayley–Hamilton identity,
-reduced characteristic polynomial, matrix splitting invariance, minimal polynomial dichotomy,
-multiplication determinants, explicit norm-unit inversion, and non-zero-divisor characterization
-for general quaternion algebras `ℍ[R,c₁,c₂,c₃]` over a commutative ring `R`, building directly on
-`Mathlib.Algebra.Quaternion` and `TauCeti.Algebra.Quaternion`.
+This module develops characteristic-free properties of the reduced trace
+(`QuaternionAlgebra.reducedTrace` from `TauCeti.Algebra.Quaternion.ReducedTrace`), quadratic
+Cayley–Hamilton identity, reduced characteristic polynomial, matrix splitting invariance, minimal
+polynomial dichotomy, multiplication determinants, explicit norm-unit inversion, and
+non-zero-divisor characterization for general quaternion algebras `ℍ[R,c₁,c₂,c₃]` over a
+commutative ring `R`, building directly on `Mathlib.Algebra.Quaternion` and
+`TauCeti.Algebra.Quaternion`.
 
 ## Main declarations
 
-* `QuaternionAlgebra.reducedTrace`: bundled `R`-linear reduced trace `ℍ[R,c₁,c₂,c₃] →ₗ[R] R`
-  sending `x` to `2 * x.re + c₂ * x.imI`.
+* `QuaternionAlgebra.reducedTrace_def`, `QuaternionAlgebra.reducedTrace_mk`,
+  `QuaternionAlgebra.reducedTrace_zero_middle`: coordinate and linear-combination formulas for
+  `QuaternionAlgebra.reducedTrace`.
 * `QuaternionAlgebra.starLinearEquiv`: quaternion conjugation as a self-inverse `R`-linear
   equivalence `ℍ[R,c₁,c₂,c₃] ≃ₗ[R] ℍ[R,c₁,c₂,c₃]` intertwining `LinearMap.mulRight` and
   `LinearMap.mulLeft`, together with `QuaternionAlgebra.star_eq_neg_of_re_eq_zero` on `ℍ[R,a,b]`.
-* `QuaternionAlgebra.reducedTrace_mul_comm`, `QuaternionAlgebra.re_mul_comm`,
-  `QuaternionAlgebra.reducedTrace_commutator`, `QuaternionAlgebra.reducedTrace_mul_cycle`:
-  symmetry on products (including scalar-part symmetry on `ℍ[R,a,b]`), vanishing on commutators,
-  and cyclic invariance of `reducedTrace`.
+* `QuaternionAlgebra.re_mul_comm`, `QuaternionAlgebra.reducedTrace_commutator`,
+  `QuaternionAlgebra.reducedTrace_mul_cycle`: scalar-part symmetry on `ℍ[R,a,b]`, vanishing on
+  commutators, and cyclic invariance of `reducedTrace`.
 * `QuaternionAlgebra.polar_normForm_eq_reducedTrace_mul_star`,
   `QuaternionAlgebra.polar_normForm_eq_reducedTrace_star_mul`: identification of the polar bilinear
   form of `QuaternionAlgebra.normForm` with `reducedTrace` of `x * star y` and `star x * y`.
-* `QuaternionAlgebra.trace_mulLeft_eq_two_mul_reducedTrace`, `QuaternionAlgebra.trace_mul`,
-  `QuaternionAlgebra.trace_lmul`, `QuaternionAlgebra.trace_mulRight`: left and right multiplication
-  endomorphisms have module trace `2 * reducedTrace c₁ c₂ c₃ x`.
+* `QuaternionAlgebra.trace_mul`, `QuaternionAlgebra.trace_lmul`,
+  `QuaternionAlgebra.trace_mulRight`: multiplication endomorphisms have module trace
+  `2 * reducedTrace c₁ c₂ c₃ x`.
 * `QuaternionAlgebra.reducedCharpoly`: monic degree-`2` reduced characteristic polynomial
   `X ^ 2 - C (reducedTrace c₁ c₂ c₃ x) * X + C (normForm c₁ c₂ c₃ x)`.
 * `QuaternionAlgebra.sq_sub_reducedTrace_smul_add_normForm`,
@@ -38,9 +40,9 @@ for general quaternion algebras `ℍ[R,c₁,c₂,c₃]` over a commutative ring 
   `QuaternionAlgebra.isIntegral_quaternionAlgebra`,
   `QuaternionAlgebra.instAlgebraIsIntegral`: characteristic-free quadratic Cayley–Hamilton identity
   and `Algebra.IsIntegral` structure of `ℍ[R,c₁,c₂,c₃]` over `R`.
-* `QuaternionAlgebra.trace_algEquiv_matrix`, `QuaternionAlgebra.det_algEquiv_matrix`,
-  `QuaternionAlgebra.charpoly_algEquiv_matrix`: characteristic-free invariance of matrix trace,
-  determinant, and characteristic polynomial under any splitting `ℍ[R,c₁,c₂,c₃] ≃ₐ[R] M₂(R)`.
+* `QuaternionAlgebra.trace_algEquiv_matrix`, `QuaternionAlgebra.charpoly_algEquiv_matrix`:
+  characteristic-free invariance of matrix trace and characteristic polynomial under any splitting
+  `ℍ[R,c₁,c₂,c₃] ≃ₐ[R] M₂(R)`.
 * `QuaternionAlgebra.minpoly_coe`, `QuaternionAlgebra.minpoly_eq_reducedCharpoly_iff`,
   `QuaternionAlgebra.minpoly_natDegree_eq_two_iff`: minimal polynomial dichotomy over fields.
 * `QuaternionAlgebra.det_mulLeft`, `QuaternionAlgebra.det_mulRight`,
@@ -61,121 +63,83 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-! ### 1. Bundled reduced trace and linear conjugation -/
-
-/-- Bundled `R`-linear reduced trace on the general quaternion algebra `ℍ[R,c₁,c₂,c₃]`, sending a
-quaternion `x` to `2 * x.re + c₂ * x.imI`, the unique scalar whose image in `ℍ[R,c₁,c₂,c₃]` equals
-`x + star x`. -/
-def reducedTrace (c₁ c₂ c₃ : R) : ℍ[R,c₁,c₂,c₃] →ₗ[R] R where
-  toFun x := 2 * x.re + c₂ * x.imI
-  map_add' x y := by simp; ring
-  map_smul' r x := by simp; ring
+/-! ### 1. Reduced trace formulas and linear conjugation -/
 
 /-- Decomposition of `QuaternionAlgebra.reducedTrace` as a linear combination of the coordinate
 projections `reₗ` and `imIₗ`. -/
 theorem reducedTrace_def (c₁ c₂ c₃ : R) :
     reducedTrace c₁ c₂ c₃ = (2 : R) • reₗ c₁ c₂ c₃ + c₂ • imIₗ c₁ c₂ c₃ := by
   ext x
-  simp [reducedTrace]
-
-/-- Coordinate formula for `QuaternionAlgebra.reducedTrace` on an arbitrary quaternion. -/
-@[simp, grind =]
-theorem reducedTrace_apply (c₁ c₂ c₃ : R) (x : ℍ[R,c₁,c₂,c₃]) :
-    reducedTrace c₁ c₂ c₃ x = 2 * x.re + c₂ * x.imI := by
-  rfl
+  simp [reducedTrace_apply]
 
 /-- Action of `QuaternionAlgebra.reducedTrace` on an explicit coordinate tuple `⟨w, x, y, z⟩`. -/
 @[grind =]
 theorem reducedTrace_mk (c₁ c₂ c₃ w x y z : R) :
-    reducedTrace c₁ c₂ c₃ ⟨w, x, y, z⟩ = 2 * w + c₂ * x := by
-  rfl
+    reducedTrace c₁ c₂ c₃ ⟨w, x, y, z⟩ = 2 * w + c₂ * x :=
+  reducedTrace_apply c₁ c₂ c₃ ⟨w, x, y, z⟩
 
 /-- When the middle structure parameter vanishes (`ℍ[R,a,b] = ℍ[R,a,0,b]`), the reduced trace is
 twice the scalar part. -/
 theorem reducedTrace_zero_middle (a b : R) (x : ℍ[R,a,b]) :
     reducedTrace a 0 b x = 2 * x.re := by
-  simp
+  simp [reducedTrace_apply]
 
 section FixedParams
 
 variable {c₁ c₂ c₃ : R}
 
-/-- Every quaternion plus its conjugate equals its reduced trace coerced into `ℍ[R,c₁,c₂,c₃]`. -/
-theorem self_add_star_eq_reducedTrace (x : ℍ[R,c₁,c₂,c₃]) :
-    x + star x = (reducedTrace c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) :=
-  self_add_star' x
-
 /-- The reduced trace of `x : ℍ[R,c₁,c₂,c₃]` equals the scalar part `(x + star x).re` of `x` plus
 its conjugate. -/
 theorem reducedTrace_eq_re_add_star (x : ℍ[R,c₁,c₂,c₃]) :
     reducedTrace c₁ c₂ c₃ x = (x + star x).re := by
-  rw [self_add_star_eq_reducedTrace, re_coe]
+  rw [← coe_reducedTrace, re_coe]
 
 /-- The conjugate of a quaternion plus itself equals its reduced trace coerced into
 `ℍ[R,c₁,c₂,c₃]`. -/
 theorem star_add_self_eq_reducedTrace (x : ℍ[R,c₁,c₂,c₃]) :
-    star x + x = (reducedTrace c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) :=
-  star_add_self' x
+    star x + x = (reducedTrace c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) := by
+  rw [add_comm, coe_reducedTrace]
 
 /-- Quaternion conjugation expressed as the reduced trace minus the quaternion itself. -/
 theorem star_eq_reducedTrace_sub (x : ℍ[R,c₁,c₂,c₃]) :
-    star x = (reducedTrace c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) - x :=
-  star_eq_two_re_sub x
-
-/-- The reduced trace of a coerced scalar `r : R` in `ℍ[R,c₁,c₂,c₃]` is `2 * r`. -/
-@[grind =]
-theorem reducedTrace_coe (r : R) :
-    reducedTrace c₁ c₂ c₃ (r : ℍ[R,c₁,c₂,c₃]) = 2 * r := by
-  simp
+    star x = (reducedTrace c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) - x := by
+  rw [coe_reducedTrace, add_sub_cancel_left]
 
 /-- The reduced trace of `algebraMap R ℍ[R,c₁,c₂,c₃] r` is `2 * r`. -/
 @[grind =]
 theorem reducedTrace_algebraMap (r : R) :
-    reducedTrace c₁ c₂ c₃ (algebraMap R ℍ[R,c₁,c₂,c₃] r) = 2 * r := by
-  simp
-
-/-- The reduced trace of `1 : ℍ[R,c₁,c₂,c₃]` is `2`. -/
-@[grind =]
-theorem reducedTrace_one :
-    reducedTrace c₁ c₂ c₃ (1 : ℍ[R,c₁,c₂,c₃]) = 2 := by
-  simp
+    reducedTrace c₁ c₂ c₃ (algebraMap R ℍ[R,c₁,c₂,c₃] r) = 2 * r :=
+  reducedTrace_coe c₁ c₂ c₃ r
 
 /-- The reduced trace of the canonical generator `i` of `ℍ[R,c₁,c₂,c₃]` is `c₂`. -/
 @[grind =]
 theorem reducedTrace_i :
     reducedTrace c₁ c₂ c₃ (Basis.self R).i = c₂ := by
-  simp
+  simp [reducedTrace_apply]
 
 /-- The reduced trace of the canonical generator `j` of `ℍ[R,c₁,c₂,c₃]` vanishes. -/
 @[grind =]
 theorem reducedTrace_j :
     reducedTrace c₁ c₂ c₃ (Basis.self R).j = 0 := by
-  simp
+  simp [reducedTrace_apply]
 
 /-- The reduced trace of the canonical generator `k` of `ℍ[R,c₁,c₂,c₃]` vanishes. -/
 @[grind =]
 theorem reducedTrace_k :
     reducedTrace c₁ c₂ c₃ (Basis.self R).k = 0 := by
-  simp
+  simp [reducedTrace_apply]
 
 /-- The reduced trace of a natural number cast `(n : ℍ[R,c₁,c₂,c₃])` is `2 * (n : R)`. -/
 @[grind =]
 theorem reducedTrace_natCast (n : ℕ) :
     reducedTrace c₁ c₂ c₃ (n : ℍ[R,c₁,c₂,c₃]) = 2 * (n : R) := by
-  simp
+  simp [reducedTrace_apply]
 
 /-- The reduced trace of an integer cast `(z : ℍ[R,c₁,c₂,c₃])` is `2 * (z : R)`. -/
 @[grind =]
 theorem reducedTrace_intCast (z : ℤ) :
     reducedTrace c₁ c₂ c₃ (z : ℍ[R,c₁,c₂,c₃]) = 2 * (z : R) := by
-  simp
-
-/-- Quaternion conjugation preserves the reduced trace. -/
-@[grind =]
-theorem reducedTrace_star (x : ℍ[R,c₁,c₂,c₃]) :
-    reducedTrace c₁ c₂ c₃ (star x) = reducedTrace c₁ c₂ c₃ x := by
-  simp only [reducedTrace_apply, re_star, imI_star]
-  ring
+  simp [reducedTrace_apply]
 
 end FixedParams
 
@@ -224,12 +188,6 @@ section TraceProps
 
 variable {c₁ c₂ c₃ : R}
 
-/-- The reduced trace on `ℍ[R,c₁,c₂,c₃]` is symmetric on products over any commutative ring `R`. -/
-theorem reducedTrace_mul_comm (x y : ℍ[R,c₁,c₂,c₃]) :
-    reducedTrace c₁ c₂ c₃ (x * y) = reducedTrace c₁ c₂ c₃ (y * x) := by
-  simp only [reducedTrace_apply, re_mul, imI_mul]
-  ring
-
 /-- On `ℍ[R,a,b]`, the real part `QuaternionAlgebra.re` is symmetric on products. -/
 theorem re_mul_comm (a b : R) (x y : ℍ[R,a,b]) : (x * y).re = (y * x).re := by
   simp only [re_mul, zero_mul, add_zero]
@@ -250,20 +208,13 @@ theorem reducedTrace_mul_cycle (x y z : ℍ[R,c₁,c₂,c₃]) :
 `x * star y` over any commutative ring `R`. -/
 theorem polar_normForm_eq_reducedTrace_mul_star (x y : ℍ[R,c₁,c₂,c₃]) :
     QuadraticMap.polar (normForm c₁ c₂ c₃) x y = reducedTrace c₁ c₂ c₃ (x * star y) := by
-  have hstar : y * star x = star (x * star y) := by simp
-  rw [polar_normForm, hstar, self_add_star_eq_reducedTrace, re_coe]
+  rw [polar_normForm_eq_reducedTraceForm, reducedTraceForm_apply]
 
 /-- The polar bilinear form associated to `QuaternionAlgebra.normForm` equals the reduced trace of
 `star x * y` over any commutative ring `R`. -/
 theorem polar_normForm_eq_reducedTrace_star_mul (x y : ℍ[R,c₁,c₂,c₃]) :
     QuadraticMap.polar (normForm c₁ c₂ c₃) x y = reducedTrace c₁ c₂ c₃ (star x * y) := by
   rw [QuadraticMap.polar_comm, polar_normForm_eq_reducedTrace_mul_star, reducedTrace_mul_comm]
-
-/-- The module trace of left multiplication by `x : ℍ[R,c₁,c₂,c₃]` is twice `reducedTrace x`. -/
-theorem trace_mulLeft_eq_two_mul_reducedTrace (x : ℍ[R,c₁,c₂,c₃]) :
-    LinearMap.trace R ℍ[R,c₁,c₂,c₃] (LinearMap.mulLeft R x) =
-      2 * reducedTrace c₁ c₂ c₃ x := by
-  rw [trace_mulLeft, reducedTrace_apply]
 
 /-- The module trace of `LinearMap.mul R ℍ[R,c₁,c₂,c₃] x` is twice `reducedTrace x`. -/
 @[simp]
@@ -272,7 +223,7 @@ theorem trace_mul (x : ℍ[R,c₁,c₂,c₃]) :
       2 * reducedTrace c₁ c₂ c₃ x := by
   have hmul : LinearMap.mul R ℍ[R,c₁,c₂,c₃] x = LinearMap.mulLeft R x :=
     LinearMap.ext fun _ ↦ rfl
-  rw [hmul, trace_mulLeft_eq_two_mul_reducedTrace]
+  rw [hmul, trace_mulLeft]
 
 /-- The module trace of `Algebra.lmul R ℍ[R,c₁,c₂,c₃] x` is twice `reducedTrace x`. -/
 theorem trace_lmul (x : ℍ[R,c₁,c₂,c₃]) :
@@ -285,33 +236,18 @@ theorem trace_mulRight (x : ℍ[R,c₁,c₂,c₃]) :
     LinearMap.trace R ℍ[R,c₁,c₂,c₃] (LinearMap.mulRight R x) =
       2 * reducedTrace c₁ c₂ c₃ x := by
   rw [← LinearMap.trace_conj' (LinearMap.mulRight R x) (starLinearEquiv c₁ c₂ c₃),
-    starLinearEquiv_conj_mulRight, trace_mulLeft_eq_two_mul_reducedTrace, reducedTrace_star]
+    starLinearEquiv_conj_mulRight, trace_mulLeft, reducedTrace_star]
 
 /-- Coefficientwise ring homomorphisms `TauCeti.QuaternionAlgebra.map` commute with the reduced
 trace. -/
 @[grind =]
-theorem reducedTrace_map {S : Type*} [CommRing S] (f : R →+* S) (x : ℍ[R,c₁,c₂,c₃]) :
-    reducedTrace (f c₁) (f c₂) (f c₃) (TauCeti.QuaternionAlgebra.map c₁ c₂ c₃ f x) =
+theorem reducedTrace_map {S : Type*} [CommRing S] {a' b' c' : S} (f : R →+* S)
+    (ha : f c₁ = a') (hb : f c₂ = b') (hc : f c₃ = c') (x : ℍ[R,c₁,c₂,c₃]) :
+    reducedTrace a' b' c' (TauCeti.QuaternionAlgebra.map c₁ c₂ c₃ f ha hb hc x) =
       f (reducedTrace c₁ c₂ c₃ x) := by
+  subst ha hb hc
   simp only [reducedTrace_apply, TauCeti.QuaternionAlgebra.re_map,
     TauCeti.QuaternionAlgebra.imI_map, map_add, map_mul, map_ofNat]
-
-/-- Coefficientwise ring homomorphisms `TauCeti.QuaternionAlgebra.map` commute with the reduced
-norm `QuaternionAlgebra.normForm`. -/
-@[simp, grind =]
-theorem normForm_map {S : Type*} [CommRing S] (f : R →+* S) (x : ℍ[R,c₁,c₂,c₃]) :
-    normForm (f c₁) (f c₂) (f c₃) (TauCeti.QuaternionAlgebra.map c₁ c₂ c₃ f x) =
-      f (normForm c₁ c₂ c₃ x) := by
-  simp only [normForm_apply_coordinates, TauCeti.QuaternionAlgebra.re_map,
-    TauCeti.QuaternionAlgebra.imI_map, TauCeti.QuaternionAlgebra.imJ_map,
-    TauCeti.QuaternionAlgebra.imK_map, map_add, map_sub, map_mul, map_pow]
-
-/-- When `2` is regular in `R`, any `R`-algebra equivalence between quaternion algebras preserves
-the bundled reduced trace. -/
-theorem reducedTrace_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))
-    (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] ℍ[R,d₁,d₂,d₃]) (x : ℍ[R,c₁,c₂,c₃]) :
-    reducedTrace d₁ d₂ d₃ (e x) = reducedTrace c₁ c₂ c₃ x :=
-  reducedTrace_eq_of_algEquiv h2 e x
 
 end TraceProps
 
@@ -325,7 +261,7 @@ variable {c₁ c₂ c₃ : R}
 satisfies `x ^ 2 - reducedTrace x • x + normForm x = 0`. -/
 theorem sq_sub_reducedTrace_smul_add_normForm (x : ℍ[R,c₁,c₂,c₃]) :
     x ^ 2 - reducedTrace c₁ c₂ c₃ x • x + (normForm c₁ c₂ c₃ x : ℍ[R,c₁,c₂,c₃]) = 0 := by
-  rw [← coe_mul_eq_smul, ← self_add_star_eq_reducedTrace, add_mul, ← sq, star_mul_self]
+  rw [← coe_mul_eq_smul, coe_reducedTrace, add_mul, ← sq, star_mul_self]
   abel
 
 /-- Every square `x ^ 2` in `ℍ[R,c₁,c₂,c₃]` is the `R`-linear combination
@@ -376,7 +312,7 @@ theorem coeff_reducedCharpoly_two (x : ℍ[R,c₁,c₂,c₃]) :
 theorem coeff_reducedCharpoly_of_two_lt (x : ℍ[R,c₁,c₂,c₃]) {n : ℕ} (hn : 2 < n) :
     (reducedCharpoly c₁ c₂ c₃ x).coeff n = 0 := by
   have hn2 : n ≠ 2 := hn.ne'
-  have hn1 : 1 ≠ n := by omega
+  have hn1 : n ≠ 1 := by omega
   have hn0 : n ≠ 0 := by omega
   rw [reducedCharpoly_def]
   simp only [coeff_add, coeff_sub, coeff_X_pow, hn2, ↓reduceIte, coeff_C_mul, coeff_X, hn1,
@@ -469,21 +405,7 @@ theorem trace_algEquiv_matrix (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2
     rw [Matrix.adjugate_fin_two_eq_trace_smul_one_sub, add_sub_cancel]
   have h2 : e x + Matrix.adjugate (e x) =
       reducedTrace c₁ c₂ c₃ x • (1 : Matrix (Fin 2) (Fin 2) R) := by
-    rw [← map_star_eq_adjugate_of_algEquiv_matrix, ← map_add, self_add_star_eq_reducedTrace,
-      ← coe_algebraMap, e.commutes, Algebra.algebraMap_eq_smul_one]
-  have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) R ↦ M 0 0) (h1.symm.trans h2)
-  simpa using h00
-
-/-- Under any `R`-algebra equivalence `e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] M₂(R)` over an arbitrary commutative
-ring `R` (with no assumption on `2`), the determinant of `e x` equals `normForm c₁ c₂ c₃ x`. -/
-@[simp]
-theorem det_algEquiv_matrix (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R)
-    (x : ℍ[R,c₁,c₂,c₃]) : (e x).det = normForm c₁ c₂ c₃ x := by
-  have h1 : e x * Matrix.adjugate (e x) = (e x).det • (1 : Matrix (Fin 2) (Fin 2) R) :=
-    Matrix.mul_adjugate (e x)
-  have h2 : e x * Matrix.adjugate (e x) =
-      normForm c₁ c₂ c₃ x • (1 : Matrix (Fin 2) (Fin 2) R) := by
-    rw [← map_star_eq_adjugate_of_algEquiv_matrix, ← map_mul, self_mul_star,
+    rw [← map_star_eq_adjugate_of_algEquiv_matrix, ← map_add, ← coe_reducedTrace,
       ← coe_algebraMap, e.commutes, Algebra.algebraMap_eq_smul_one]
   have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) R ↦ M 0 0) (h1.symm.trans h2)
   simpa using h00
@@ -496,7 +418,8 @@ theorem charpoly_algEquiv_matrix (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fi
     (x : ℍ[R,c₁,c₂,c₃]) : (e x).charpoly = reducedCharpoly c₁ c₂ c₃ x := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact Subsingleton.elim _ _
-  · rw [Matrix.charpoly_fin_two, trace_algEquiv_matrix, det_algEquiv_matrix, reducedCharpoly_def]
+  · rw [Matrix.charpoly_fin_two, trace_algEquiv_matrix, det_apply_eq_normForm_of_algEquiv_matrix,
+      reducedCharpoly_def]
 
 end MatrixSplitting
 
@@ -810,7 +733,8 @@ theorem exists_minpoly_natDegree_dichotomy_rat :
       have hI := congrArg imI hr
       simp at hI
     rw [minpoly_eq_reducedCharpoly_of_not_mem_range hy, reducedCharpoly_def]
-    have htr : reducedTrace (-1 : ℚ) 0 (-1 : ℚ) ⟨1, 1, 0, 0⟩ = 2 := by norm_num
+    have htr : reducedTrace (-1 : ℚ) 0 (-1 : ℚ) ⟨1, 1, 0, 0⟩ = 2 := by
+      norm_num [reducedTrace_apply]
     have hnm : normForm (-1 : ℚ) 0 (-1 : ℚ) ⟨1, 1, 0, 0⟩ = 2 := by
       norm_num [normForm_apply_coordinates]
     rw [htr, hnm]

@@ -36,6 +36,11 @@ intersection conjecture:
   `Matroid.aharoniZivHallConjectureFor_of_finite`: the Aharoni–Ziv conjecture predicate,
   equivalence with Nash-Williams' finitary matroid intersection conjecture, and unconditional
   verification on countable and finite carriers.
+
+## References
+
+* Attila Joó, *Finite matchability under the matroidal Hall's condition*, arXiv:2305.12803
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

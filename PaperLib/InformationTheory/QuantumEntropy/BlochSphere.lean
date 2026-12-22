@@ -51,6 +51,12 @@ qubit density operators on the Bloch ball and Bloch sphere under standard Lean a
   `QuantumInformation.exists_blochState_of_rankOne`,
   `QuantumInformation.exists_rankOne_of_blochState`,
   `QuantumInformation.norm_sq_dotProduct_eq_re_trace_blochState`.
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

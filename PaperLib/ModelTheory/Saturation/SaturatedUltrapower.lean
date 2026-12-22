@@ -204,7 +204,8 @@ lemma starSet_sdiff (A B : Set G) : U.starSet (A \ B) = U.starSet A \ U.starSet 
 /-- For $A \subseteq G$, $\star A$ is nonempty if and only if $A$ is nonempty. -/
 @[simp]
 lemma starSet_nonempty_iff {A : Set G} : (U.starSet A).Nonempty ↔ A.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty, Set.nonempty_iff_ne_empty, ← starSet_empty U, ne_eq, starSet_inj]
+  rw [← Set.ne_empty_iff_nonempty, ← Set.ne_empty_iff_nonempty, ← starSet_empty U, ne_eq,
+    starSet_inj]
 
 /-- The internal extension of a singleton $\{a\}$ is the singleton $\{\star a\}$. -/
 @[simp]
@@ -635,7 +636,7 @@ lemma hasFiniteIntersectionProperty_range {α : Type*} {J : Type*} {A : J → Se
   rw [hasFiniteIntersectionProperty_iff]
   intro s hs
   choose idx hidx using fun B (hB : B ∈ s) ↦ hs hB
-  let t : Finset J := s.attach.image fun B ↦ idx B.1 B.2
+  let t : Finset J := s.attach.image fun B ↦ idx B.val B.property
   obtain ⟨x, hx⟩ := hA t
   refine ⟨x, Set.mem_iInter₂.mpr fun B hB ↦ hidx B hB ▸ Set.mem_iInter₂.mp hx (idx B hB) ?_⟩
   exact Finset.mem_image.mpr ⟨⟨B, hB⟩, Finset.mem_attach _ _, rfl⟩
@@ -864,11 +865,11 @@ theorem IsSaturatedUltrapower.exists_mem_starTupleSet_notMem_image_of_infinite
     (hA : A.Infinite) :
     ∃ x ∈ U.starTupleSet A, x ∉ (fun a k ↦ (a k : Germ (U : Filter I) G)) '' A := by
   classical
-  have hFIP : ∀ s : Finset A, (⋂ a ∈ s, (A \ {a.1})).Nonempty := fun s ↦ by
+  have hFIP : ∀ s : Finset A, (⋂ a ∈ s, (A \ {a.val})).Nonempty := fun s ↦ by
     refine ((hA.sdiff (Finset.finite_toSet (s.image Subtype.val))).nonempty).mono fun g hg ↦ ?_
     exact Set.mem_iInter₂.mpr fun a ha ↦
       ⟨hg.1, fun hga ↦ hg.2 (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨a, ha, hga.symm⟩))⟩
-  obtain ⟨x, hx⟩ := hU.iInter_starTupleSet_nonempty (A := fun a : A ↦ A \ {a.1}) hFIP
+  obtain ⟨x, hx⟩ := hU.iInter_starTupleSet_nonempty (A := fun a : A ↦ A \ {a.val}) hFIP
   simp only [Set.mem_iInter, starTupleSet_sdiff, starTupleSet_singleton, Set.mem_sdiff,
     Set.mem_singleton_iff] at hx
   obtain ⟨a₀, ha₀⟩ := hA.nonempty

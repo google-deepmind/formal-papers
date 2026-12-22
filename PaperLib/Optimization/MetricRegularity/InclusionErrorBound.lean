@@ -59,6 +59,11 @@ benchmarks on $\mathbb{R}$:
   `VariationalAnalysis.exists_unit_closedBall_subset_biInter_preimage_of_nonempty_interior`,
   `VariationalAnalysis.exactCIncreaseBound_fanMap_ge`,
   `VariationalAnalysis.problemCIncreaseInf_paramFanMap_ge`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,17 +258,17 @@ theorem infEDist_core_le_eExcess_div {X Y : Type*} [MetricSpace X] [CompleteSpac
     have hz' : M₀ < eExcess (G z) C := by simpa [S] using hz
     exact (lowerSemicontinuous_eExcess hG z M₀ hz').mono fun w hw ↦ by simpa [S] using hw.not_ge
   have : CompleteSpace S := hS_closed.isComplete.completeSpace_coe
-  let φ : S → ℝ := fun z ↦ (eExcess (G z.1) C).toReal
+  let φ : S → ℝ := fun z ↦ (eExcess (G z.val) C).toReal
   have hφ_lsc : LowerSemicontinuous φ := fun z b hb ↦ by
     rcases lt_or_ge b 0 with hb0 | hb0
     · exact Filter.Eventually.of_forall fun w ↦ hb0.trans_le ENNReal.toReal_nonneg
-    · have hlt_exc : ENNReal.ofReal b < eExcess (G z.1) C := by
-        rw [← ENNReal.ofReal_toReal (z.2.trans_lt hM₀_lt_top).ne]
+    · have hlt_exc : ENNReal.ofReal b < eExcess (G z.val) C := by
+        rw [← ENNReal.ofReal_toReal (z.property.trans_lt hM₀_lt_top).ne]
         exact (ENNReal.ofReal_lt_ofReal_iff (hb0.trans_lt hb)).mpr hb
-      refine (continuous_subtype_val.continuousAt.eventually
-        (lowerSemicontinuous_eExcess hG z.1 (ENNReal.ofReal b) hlt_exc)).mono fun w hw ↦ ?_
+      refine (continuous_subtypeVal.continuousAt.eventually
+        (lowerSemicontinuous_eExcess hG z.val (ENNReal.ofReal b) hlt_exc)).mono fun w hw ↦ ?_
       dsimp only at hw
-      rw [← ENNReal.ofReal_toReal (w.2.trans_lt hM₀_lt_top).ne] at hw
+      rw [← ENNReal.ofReal_toReal (w.property.trans_lt hM₀_lt_top).ne] at hw
       by_contra! hle
       exact hw.not_ge (ENNReal.ofReal_le_ofReal hle)
   have hφ_bdd : BddBelow (Set.range φ) := ⟨0, by rintro _ ⟨z, rfl⟩; exact ENNReal.toReal_nonneg⟩
@@ -275,10 +280,10 @@ theorem infEDist_core_le_eExcess_div {X Y : Type*} [MetricSpace X] [CompleteSpac
     rw [mul_div_cancel₀ _ hlam.ne']; linarith
   obtain ⟨x₁S, _, hx₁_dist, hx₁_strict⟩ :=
     exists_ekeland_phelps_strict hφ_lsc hφ_bdd hlam hmin
-  let x₁ : X := x₁S.1
+  let x₁ : X := x₁S.val
   by_cases hφ1_zero : φ x₁S = 0
   · have hexc1_zero : eExcess (G x₁) C = 0 := by
-      rw [← ENNReal.ofReal_toReal (x₁S.2.trans_lt hM₀_lt_top).ne]; simp [φ, hφ1_zero]
+      rw [← ENNReal.ofReal_toReal (x₁S.property.trans_lt hM₀_lt_top).ne]; simp [φ, hφ1_zero]
     have hx₁_core : x₁ ∈ SetValuedMap.core G C :=
       SetValuedMap.mem_core_iff.mpr ((eExcess_eq_zero_iff_subset hCclosed).mp hexc1_zero)
     have hdist_le : dist x x₁ ≤ M₀.toReal / (α - 1) := by
@@ -304,7 +309,7 @@ theorem infEDist_core_le_eExcess_div {X Y : Type*} [MetricSpace X] [CompleteSpac
     obtain ⟨u, hu_ball, hsub⟩ := Hstep r hr_pos (min_le_left _ _)
     let R₁ : ℝ := φ x₁S
     have hexc_x₁ : eExcess (G x₁) C = ENNReal.ofReal R₁ :=
-      (ENNReal.ofReal_toReal (x₁S.2.trans_lt hM₀_lt_top).ne).symm
+      (ENNReal.ofReal_toReal (x₁S.property.trans_lt hM₀_lt_top).ne).symm
     have hexc_u : eExcess (G u) C ≤ ENNReal.ofReal (R₁ - (α - 1) * r) := by
       rw [eExcess_le_iff]; intro a ha
       have ha_lt_top : infEDist a C < ⊤ :=
@@ -374,7 +379,7 @@ theorem infEDist_core_le_eExcess_div {X Y : Type*} [MetricSpace X] [CompleteSpac
       eExcess (G u) C ≤ ENNReal.ofReal (R₁ - (α - 1) * r) := hexc_u
       _ ≤ ENNReal.ofReal R₁ := ENNReal.ofReal_le_ofReal (by linarith [mul_pos hlam hr_pos])
       _ = eExcess (G x₁) C := hexc_x₁.symm
-      _ ≤ M₀ := x₁S.2
+      _ ≤ M₀ := x₁S.property
     let uS : S := ⟨u, hu_mem_S⟩
     have hφ_u : φ uS ≤ R₁ - (α - 1) * r := (ENNReal.ofReal_le_ofReal_iff
       (by dsimp [R₁]; linarith)).mp (by

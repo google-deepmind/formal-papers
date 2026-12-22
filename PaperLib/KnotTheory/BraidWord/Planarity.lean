@@ -68,7 +68,7 @@ theorem IsReidemeisterMove.isPlanar_iff {x y : Σ n, OrientedPDCode n}
     (h : IsReidemeisterMove x y) : x.2.toPDCode.IsPlanar ↔ y.2.toPDCode.IsPlanar := by
   cases h with
   | relabel | rotateCrossing | reidemeisterOne => simp
-  | adjoinKink | insertCircleClasp | adjoinTwoCircleClasp => simp [isPlanar_adjoinCircle]
+  | adjoinKink | insertCircleClasp | adjoinTwoCircleClasp => simp
   | insertClasp _ _ _ _ _ _ hpq => simp [hpq]
   | reidemeisterThree D c h =>
     simpa using (PDCode.isPlanar_reidemeisterThree_iff D.toPDCode c h.arcs).symm
@@ -163,7 +163,7 @@ namespace BraidWord
 open BraidGroup PDCode OrientedPDCode
 
 private theorem slotSmoothing_overPair_incomingSlot {n : ℕ} (w : BraidWord n) (j : Fin w.length)
-    {p : Fin n} (hp : p = strand w[j.1].1 ∨ p = strandSucc w[j.1].1) :
+    {p : Fin n} (hp : p = strand w[j.val].1 ∨ p = strandSucc w[j.val].1) :
     PDCode.slotSmoothing
         (bif w.closure.overPair j then w.closure.overPair j else !w.closure.overPair j)
         (w.incomingSlot j p) = w.outgoingSlot j p := by
@@ -384,7 +384,7 @@ theorem activeStrands_def {n : ℕ} (w : BraidWord n) :
 theorem mem_activeStrands_iff_exists {n : ℕ} {w : BraidWord n} {p : Fin n} :
     p ∈ w.activeStrands ↔ ∃ x ∈ w, p = strand x.1 ∨ p = strandSucc x.1 := by
   rw [mem_activeStrands, ne_eq, crossingsAt_eq_nil_iff, not_forall]
-  refine ⟨fun ⟨j, hj⟩ ↦ ⟨w[j.1], List.getElem_mem j.isLt,
+  refine ⟨fun ⟨j, hj⟩ ↦ ⟨w[j.val], List.getElem_mem j.isLt,
       (not_and_or.mp hj).imp not_not.mp not_not.mp⟩, fun ⟨x, hx, hpx⟩ ↦ ?_⟩
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hx
   exact ⟨⟨k, hk⟩, fun ⟨h1, h2⟩ ↦ hpx.elim h1 h2⟩
@@ -621,21 +621,21 @@ private theorem quotient_mk_eq_of_mem_crossingsAt {n : ℕ} (w : BraidWord n) {p
 
 private theorem quotient_mk_eq_of_interval_subset_usedLevels {n : ℕ} (w : BraidWord n) :
     ∀ (d : ℕ) {a b : Fin w.length},
-      (w[a.1].1 : ℕ) ≤ (w[b.1].1 : ℕ) → (w[b.1].1 : ℕ) - (w[a.1].1 : ℕ) = d →
-      (∀ r : Fin (n - 1), w[a.1].1 ≤ r → r ≤ w[b.1].1 → r ∈ w.usedLevels) →
+      (w[a.val].1 : ℕ) ≤ (w[b.val].1 : ℕ) → (w[b.val].1 : ℕ) - (w[a.val].1 : ℕ) = d →
+      (∀ r : Fin (n - 1), w[a.val].1 ≤ r → r ≤ w[b.val].1 → r ∈ w.usedLevels) →
       (Quotient.mk _ (crossingSlotEquiv w.length (a, 0)) :
           w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) =
         Quotient.mk _ (crossingSlotEquiv w.length (b, 0))
   | 0, a, b, hle, hsub, _ =>
-    have heq : w[a.1].1 = w[b.1].1 := Fin.ext (by omega)
+    have heq : w[a.val].1 = w[b.val].1 := Fin.ext (by omega)
     quotient_mk_eq_of_mem_crossingsAt w (w.mem_crossingsAt_strand a) (by simp [← heq])
   | d + 1, a, b, hle, hsub, hint => by
-    let r : Fin (n - 1) := ⟨(w[a.1].1 : ℕ) + 1, by have := w[b.1].1.isLt; omega⟩
+    let r : Fin (n - 1) := ⟨(w[a.val].1 : ℕ) + 1, by have := w[b.val].1.isLt; omega⟩
     obtain ⟨x, hx, hxr⟩ := mem_usedLevels.mp
       (hint r (Fin.le_def.mpr (by simp [r])) (Fin.le_def.mpr (by simp [r]; omega)))
     obtain ⟨cIdx, hcIdx, rfl⟩ := List.getElem_of_mem hx
     let c : Fin w.length := ⟨cIdx, hcIdx⟩
-    have hstr : strand w[c.1].1 = strandSucc w[a.1].1 :=
+    have hstr : strand w[c.val].1 = strandSucc w[a.val].1 :=
       strand_eq_strandSucc_of_succ (by simp [c, hxr, r])
     exact (quotient_mk_eq_of_mem_crossingsAt w (w.mem_crossingsAt_strandSucc a)
       (hstr ▸ w.mem_crossingsAt_strand c)).trans
@@ -651,17 +651,17 @@ theorem mem_orbit_monodromyGroup_closure_iff {n : ℕ} (w : BraidWord n)
         MulAction.orbit w.closure.toPDCode.toPermutationTriple.monodromyGroup
           (crossingSlotEquiv w.length (j, s)) ↔
       ∀ r : Fin (n - 1),
-        min w[j.1].1 w[j'.1].1 ≤ r → r ≤ max w[j.1].1 w[j'.1].1 → r ∈ w.usedLevels := by
+        min w[j.val].1 w[j'.val].1 ≤ r → r ≤ max w[j.val].1 w[j'.val].1 → r ∈ w.usedLevels := by
   constructor
   · rintro ⟨g, hg⟩ r hmin hmax
     by_contra hr
-    have hne (k : Fin w.length) : (w[k.1].1 : ℕ) ≠ r :=
-      fun hk ↦ hr (mem_usedLevels.mpr ⟨w[k.1], List.getElem_mem k.isLt, Fin.ext hk⟩)
+    have hne (k : Fin w.length) : (w[k.val].1 : ℕ) ≠ r :=
+      fun hk ↦ hr (mem_usedLevels.mpr ⟨w[k.val], List.getElem_mem k.isLt, Fin.ext hk⟩)
     let side : Fin (4 * w.length) → Bool := fun h ↦
-      decide ((w[((crossingSlotEquiv w.length).symm h).1.1].1 : ℕ) < r)
+      decide ((w[((crossingSlotEquiv w.length).symm h).1.val].1 : ℕ) < r)
     have hsame {p : Fin n} {a b : Fin w.length} (ha : a ∈ w.crossingsAt p)
         (hb : b ∈ w.crossingsAt p) :
-        decide ((w[a.1].1 : ℕ) < r) = decide ((w[b.1].1 : ℕ) < r) := by
+        decide ((w[a.val].1 : ℕ) < r) = decide ((w[b.val].1 : ℕ) < r) := by
       have := hne a; have := hne b
       simp only [mem_crossingsAt, Fin.ext_iff, val_strand, val_strandSucc] at ha hb
       simp only [decide_eq_decide]; omega
@@ -690,11 +690,11 @@ theorem mem_orbit_monodromyGroup_closure_iff {n : ℕ} (w : BraidWord n)
     have hinv := w.closure.toPDCode.toPermutationTriple.apply_eq_of_mem_monodromyGroup (f := side)
       (fun x ↦ by simpa only [PDCode.toPermutationTriple_σ0] using hrot x)
       (fun x ↦ by simpa only [PDCode.toPermutationTriple_σ1] using hedge x)
-      g.2 (crossingSlotEquiv w.length (j, s))
-    have hg' : g.1 (crossingSlotEquiv w.length (j, s)) = crossingSlotEquiv w.length (j', s') := hg
+      g.property (crossingSlotEquiv w.length (j, s))
+    have hg' : g.val (crossingSlotEquiv w.length (j, s)) = crossingSlotEquiv w.length (j', s') := hg
     rw [hg'] at hinv; simp only [side, Equiv.symm_apply_apply, decide_eq_decide] at hinv
     have := hne j; have := hne j'
-    rcases le_total w[j.1].1 w[j'.1].1 with hle | hle
+    rcases le_total w[j.val].1 w[j'.val].1 with hle | hle
     · rw [min_eq_left hle] at hmin; rw [max_eq_right hle] at hmax
       rw [Fin.le_def] at hmin hmax; omega
     · rw [min_eq_right hle] at hmin; rw [max_eq_left hle] at hmax
@@ -706,7 +706,7 @@ theorem mem_orbit_monodromyGroup_closure_iff {n : ℕ} (w : BraidWord n)
         Quotient.mk _ (crossingSlotEquiv w.length (j, s)) from Quotient.exact hq
     rw [quotient_mk_crossingSlotEquiv_eq_zero w j' s',
       quotient_mk_crossingSlotEquiv_eq_zero w j s]
-    rcases le_total w[j.1].1 w[j'.1].1 with hle | hle
+    rcases le_total w[j.val].1 w[j'.val].1 with hle | hle
     · exact (quotient_mk_eq_of_interval_subset_usedLevels w _ (Fin.le_def.mp hle) rfl
         (fun r h₁ h₂ ↦ hint r (by rwa [min_eq_left hle]) (by rwa [max_eq_right hle]))).symm
     · exact quotient_mk_eq_of_interval_subset_usedLevels w _ (Fin.le_def.mp hle) rfl
@@ -717,13 +717,13 @@ private noncomputable def orbitLevelFinset {n : ℕ} (w : BraidWord n)
   classical
   exact (Finset.univ.filter fun j : Fin w.length ↦
     (Quotient.mk _ (crossingSlotEquiv w.length (j, 0)) :
-      w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O).image fun j ↦ w[j.1].1
+      w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O).image fun j ↦ w[j.val].1
 
 private theorem mem_orbitLevelFinset_iff {n : ℕ} (w : BraidWord n)
     (O : w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) {k : Fin (n - 1)} :
     k ∈ orbitLevelFinset w O ↔ ∃ j : Fin w.length,
       (Quotient.mk _ (crossingSlotEquiv w.length (j, 0)) :
-        w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O ∧ w[j.1].1 = k := by
+        w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O ∧ w[j.val].1 = k := by
   classical simp [orbitLevelFinset]
 
 private theorem orbitLevelFinset_nonempty {n : ℕ} (w : BraidWord n)
@@ -731,7 +731,7 @@ private theorem orbitLevelFinset_nonempty {n : ℕ} (w : BraidWord n)
     (orbitLevelFinset w O).Nonempty := by
   obtain ⟨h, rfl⟩ := Quotient.exists_rep O
   obtain ⟨⟨j, s⟩, rfl⟩ := (crossingSlotEquiv w.length).surjective h
-  exact ⟨w[j.1].1, (mem_orbitLevelFinset_iff w _).mpr
+  exact ⟨w[j.val].1, (mem_orbitLevelFinset_iff w _).mpr
     ⟨j, (quotient_mk_crossingSlotEquiv_eq_zero w j s).symm, rfl⟩⟩
 
 /-- The maximum generator level `max {w[j].1 | (j, s) ∈ O}` attained by crossings in a monodromy
@@ -746,7 +746,7 @@ theorem exists_crossing_monodromyOrbitMaxLevel {n : ℕ} (w : BraidWord n)
     ∃ j : Fin w.length,
       (Quotient.mk _ (crossingSlotEquiv w.length (j, 0)) :
         w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O ∧
-        w[j.1].1 = w.monodromyOrbitMaxLevel O :=
+        w[j.val].1 = w.monodromyOrbitMaxLevel O :=
   (mem_orbitLevelFinset_iff w O).mp (Finset.max'_mem _ _)
 
 /-- The maximum level of any monodromy orbit of `w.closure` belongs to `w.usedLevels`. -/
@@ -754,14 +754,14 @@ theorem monodromyOrbitMaxLevel_mem_usedLevels {n : ℕ} (w : BraidWord n)
     (O : w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) :
     w.monodromyOrbitMaxLevel O ∈ w.usedLevels := by
   obtain ⟨j, _, hj⟩ := w.exists_crossing_monodromyOrbitMaxLevel O
-  exact mem_usedLevels.mpr ⟨w[j.1], List.getElem_mem j.isLt, hj⟩
+  exact mem_usedLevels.mpr ⟨w[j.val], List.getElem_mem j.isLt, hj⟩
 
 /-- Every crossing in a monodromy orbit `O` has level at most `w.monodromyOrbitMaxLevel O`. -/
 theorem le_monodromyOrbitMaxLevel {n : ℕ} (w : BraidWord n)
     (O : w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) {j : Fin w.length} {s : Fin 4}
     (hj : (Quotient.mk _ (crossingSlotEquiv w.length (j, s)) :
       w.closure.toPDCode.toPermutationTriple.MonodromyOrbit) = O) :
-    w[j.1].1 ≤ w.monodromyOrbitMaxLevel O := by
+    w[j.val].1 ≤ w.monodromyOrbitMaxLevel O := by
   rw [quotient_mk_crossingSlotEquiv_eq_zero] at hj
   exact Finset.le_max' _ _ ((mem_orbitLevelFinset_iff w O).mpr ⟨j, hj, rfl⟩)
 
@@ -782,7 +782,7 @@ private theorem strandSucc_monodromyOrbitMaxLevel_mem {n : ℕ} (w : BraidWord n
       MulAction.orbit w.closure.toPDCode.toPermutationTriple.monodromyGroup
         (crossingSlotEquiv w.length (j, 0)) := by
     rw [w.mem_orbit_monodromyGroup_closure_iff]; intro m hmin hmax
-    have hle : w[j.1].1 ≤ w[j'.1].1 := Fin.le_def.mpr (by simp [j', hxr]; omega)
+    have hle : w[j.val].1 ≤ w[j'.val].1 := Fin.le_def.mpr (by simp [j', hxr]; omega)
     rw [min_eq_left hle] at hmin; rw [max_eq_right hle] at hmax
     rcases eq_or_lt_of_le hmin with hmj | hlt
     · exact (hmj.symm.trans hjk) ▸ w.monodromyOrbitMaxLevel_mem_usedLevels O
@@ -799,7 +799,7 @@ noncomputable def closureMonodromyOrbitEquiv {n : ℕ} (w : BraidWord n) :
       ↑(w.activeStrands \ w.usedLevels.image strand) where
   toFun O := ⟨strandSucc (w.monodromyOrbitMaxLevel O), strandSucc_monodromyOrbitMaxLevel_mem w O⟩
   invFun p := Quotient.mk _ (crossingSlotEquiv w.length
-    ((w.crossingsAt p.1).head (mem_activeStrands.mp (Finset.mem_sdiff.mp p.2).1), 0))
+    ((w.crossingsAt p.val).head (mem_activeStrands.mp (Finset.mem_sdiff.mp p.property).1), 0))
   left_inv O := by
     obtain ⟨j, hjO, hjk⟩ := w.exists_crossing_monodromyOrbitMaxLevel O
     have hhd_mem := List.head_mem
@@ -809,21 +809,21 @@ noncomputable def closureMonodromyOrbitEquiv {n : ℕ} (w : BraidWord n) :
   right_inv := fun ⟨p, hp⟩ ↦ by
     obtain ⟨hp_act, hp_not_low⟩ := Finset.mem_sdiff.mp hp
     set hne := mem_activeStrands.mp hp_act; set j := (w.crossingsAt p).head hne
-    have hp_succ : p = strandSucc w[j.1].1 := by
+    have hp_succ : p = strandSucc w[j.val].1 := by
       rcases w.mem_crossingsAt.mp (List.head_mem hne) with hstr | hsucc
       · exact False.elim (hp_not_low (Finset.mem_image.mpr
-          ⟨w[j.1].1, mem_usedLevels.mpr ⟨w[j.1], List.getElem_mem j.isLt, rfl⟩, hstr.symm⟩))
+          ⟨w[j.val].1, mem_usedLevels.mpr ⟨w[j.val], List.getElem_mem j.isLt, rfl⟩, hstr.symm⟩))
       · exact hsucc
     set O : w.closure.toPDCode.toPermutationTriple.MonodromyOrbit :=
       Quotient.mk _ (crossingSlotEquiv w.length (j, 0))
-    suffices hmax : w.monodromyOrbitMaxLevel O = w[j.1].1 from
+    suffices hmax : w.monodromyOrbitMaxLevel O = w[j.val].1 from
       Subtype.ext ((congrArg strandSucc hmax).trans hp_succ.symm)
     refine le_antisymm ?_ (w.le_monodromyOrbitMaxLevel O rfl)
     by_contra hlt; replace hlt := lt_of_not_ge hlt
     obtain ⟨j', hj'O, hj'k⟩ := w.exists_crossing_monodromyOrbitMaxLevel O
-    let r : Fin (n - 1) := ⟨(w[j.1].1 : ℕ) + 1, by
+    let r : Fin (n - 1) := ⟨(w[j.val].1 : ℕ) + 1, by
       have := (w.monodromyOrbitMaxLevel O).isLt; rw [Fin.lt_def] at hlt; omega⟩
-    have hle : w[j.1].1 ≤ w[j'.1].1 := le_of_lt (hj'k ▸ hlt)
+    have hle : w[j.val].1 ≤ w[j'.val].1 := le_of_lt (hj'k ▸ hlt)
     have hr_used := (w.mem_orbit_monodromyGroup_closure_iff j j' 0 0).mp (Quotient.exact hj'O) r
       (by rw [min_eq_left hle, Fin.le_def]; simp [r])
       (by rw [max_eq_right hle, Fin.le_def]; rw [Fin.lt_def] at hlt; simp [r, hj'k]; omega)
@@ -841,7 +841,8 @@ to the monodromy orbit of its first crossing. -/
     (p : ↑(w.activeStrands \ w.usedLevels.image strand)) :
     w.closureMonodromyOrbitEquiv.symm p =
       Quotient.mk _ (crossingSlotEquiv w.length
-        ((w.crossingsAt p.1).head (mem_activeStrands.mp (Finset.mem_sdiff.mp p.2).1), 0)) := (rfl)
+        ((w.crossingsAt p.val).head (mem_activeStrands.mp
+            (Finset.mem_sdiff.mp p.property).1), 0)) := (rfl)
 
 /-- Monodromy-orbit count plus used-level count equals active-strand count. -/
 theorem card_monodromyOrbit_closure_add_card_usedLevels {n : ℕ} (w : BraidWord n) :
@@ -880,14 +881,14 @@ theorem isConnected_closure_iff {n : ℕ} {w : BraidWord n} :
       (htrans.exists_smul_eq _ _) j (by rwa [min_eq_left hle]) (by rwa [max_eq_right hle])
   · obtain ⟨⟨j, s⟩, rfl⟩ := (crossingSlotEquiv w.length).surjective x
     obtain ⟨⟨j', s'⟩, rfl⟩ := (crossingSlotEquiv w.length).surjective y
-    have hj_mem : w[j.1].1 ∈ w.usedLevels :=
-      mem_usedLevels.mpr ⟨w[j.1], List.getElem_mem j.isLt, rfl⟩
-    have hj'_mem : w[j'.1].1 ∈ w.usedLevels :=
-      mem_usedLevels.mpr ⟨w[j'.1], List.getElem_mem j'.isLt, rfl⟩
+    have hj_mem : w[j.val].1 ∈ w.usedLevels :=
+      mem_usedLevels.mpr ⟨w[j.val], List.getElem_mem j.isLt, rfl⟩
+    have hj'_mem : w[j'.val].1 ∈ w.usedLevels :=
+      mem_usedLevels.mpr ⟨w[j'.val], List.getElem_mem j'.isLt, rfl⟩
     refine (w.mem_orbit_monodromyGroup_closure_iff j j' s s').mpr fun r hmin hmax ↦
       hcont hmin hmax ?_ ?_
-    · rcases min_choice w[j.1].1 w[j'.1].1 with h | h <;> rwa [h]
-    · rcases max_choice w[j.1].1 w[j'.1].1 with h | h <;> rwa [h]
+    · rcases min_choice w[j.val].1 w[j'.val].1 with h | h <;> rwa [h]
+    · rcases max_choice w[j.val].1 w[j'.val].1 with h | h <;> rwa [h]
 
 /-- Any nonempty level-contiguous braid word `w` has `w.length + 2` faces in `w.closure`. -/
 theorem IsLevelContiguous.faceCount_closure_of_ne_nil {n : ℕ} {w : BraidWord n}

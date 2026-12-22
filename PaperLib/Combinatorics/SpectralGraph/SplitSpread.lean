@@ -46,6 +46,11 @@ small-order ($n \le 3$) bounds, $3 \times 3$ equality rigidity, and sharpness wi
   `Matrix.realSpectralSpread_fin_three_eq_two_mul_sqrt_three_iff`,
   `Matrix.not_realSpectralSpread_bound_without_nonneg`, `Matrix.not_lower_bound_fin_one`,
   `Matrix.not_isSymm_and_spread_lt_permMatrix_mul_same`.
+
+## References
+
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

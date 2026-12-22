@@ -27,6 +27,11 @@ We prove **Keller's Equivalence Criterion** (`isEquivalence_derivedTensorFunctor
 * `TauCeti.DGKeller.freeTensorBimoduleIso`, `TauCeti.DGKeller.derivedTensorFunctor`
 * `TauCeti.DGKeller.derivedTensorFunctorFreeIso`,
   `TauCeti.DGKeller.isEquivalence_derivedTensorFunctor`
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,26 +208,26 @@ noncomputable def tensorBimoduleShiftIso (X : DGBimoduleCat.{u, u, u, u} hΓ hB)
         dsimp only [LinearEquiv.refl_apply] at h₁ h₂ ⊢
         rw [BalancedTensorProduct.add_tmul R₀ Γ, map_add, map_add, h₁, h₂]
       | @homogeneous q m =>
-        have hm : m.1 ∈ (M.shift n).toDG.grading (q - n) := by
-          change m.1 ∈ (M.shift n).grading (q - n)
+        have hm : m.val ∈ (M.shift n).toDG.grading (q - n) := by
+          change m.val ∈ (M.shift n).grading (q - n)
           rw [CurvedDGRightModuleCat.shift_grading, sub_add_cancel]
-          exact m.2
+          exact m.property
         change ((DGRightModuleCat.tensorBimoduleObj M.toDG X).toCurved.shift n).differential
-            (tmul R₀ Γ m.1 x) =
-          (DGRightModuleCat.tensorBimoduleObj (M.shift n).toDG X).differential (tmul R₀ Γ m.1 x)
+            (tmul R₀ Γ m.val x) =
+          (DGRightModuleCat.tensorBimoduleObj (M.shift n).toDG X).differential (tmul R₀ Γ m.val x)
         rw [CurvedDGRightModuleCat.shift_differential_apply,
-          DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := M.toDG) m.2 x,
+          DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := M.toDG) m.property x,
           DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := (M.shift n).toDG) hm x,
           smul_add, smul_smul]
         congr 1
-        · change n.negOnePow • tmul R₀ Γ (M.differential m.1) x =
-            tmul R₀ Γ ((M.shift n).differential m.1) x
+        · change n.negOnePow • tmul R₀ Γ (M.differential m.val) x =
+            tmul R₀ Γ ((M.shift n).differential m.val) x
           rw [CurvedDGRightModuleCat.shift_differential_apply]
           rcases Int.units_eq_one_or n.negOnePow with h | h
           · rw [h, one_smul, one_smul]
           · rw [h, Units.smul_def, Units.smul_def, Units.val_neg, Units.val_one,
               neg_smul, one_smul, neg_smul, one_smul, ← neg_one_smul R₀,
-              ← neg_one_smul R₀ (M.differential m.1), BalancedTensorProduct.smul_tmul R₀ Γ]
+              ← neg_one_smul R₀ (M.differential m.val), BalancedTensorProduct.smul_tmul R₀ Γ]
         · congr 1
           rw [← Int.negOnePow_add, (by omega : n + q = (q - n) + 2 * n), Int.negOnePow_add,
             Int.negOnePow_even (2 * n) ⟨n, two_mul n⟩, mul_one]
@@ -381,7 +386,7 @@ theorem tensorBimoduleClosed_homotopy_invariant (X : DGBimoduleCat.{u, u, u, u} 
       ForgetEnrichment.of (CochainComplex (ModuleCat.{u} R₀) ℤ) N₀ := g
   obtain ⟨k, hk⟩ := (CurvedDGRightModuleCat.quotient_map_eq_iff_exists_homotopy f' g').mp hfg
   let φ : M₀ →ₗ[R₀] X →ₗ[R₀] (DGRightModuleCat.tensorBimoduleObj N₀.toDG X) :=
-    (BalancedTensorProduct.mk R₀ Γ).comp (k.1.restrictScalars R₀)
+    (BalancedTensorProduct.mk R₀ Γ).comp (k.val.restrictScalars R₀)
   have hφ : ∀ (γ : Γ) (m : M₀) (x : X), φ (op γ • m) x = φ m (γ • x) := fun γ m x ↦ by
     dsimp only [φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
     rw [BalancedTensorProduct.mk_apply, BalancedTensorProduct.mk_apply, map_smul,
@@ -397,7 +402,7 @@ theorem tensorBimoduleClosed_homotopy_invariant (X : DGBimoduleCat.{u, u, u, u} 
           (fun b m x ↦ by
             dsimp only [φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
             rw [BalancedTensorProduct.mk_apply, BalancedTensorProduct.mk_apply]
-            exact (BalancedTensorProduct.smul_tmul_right Bᵐᵒᵖ b (k.1 m) x).symm) b z }
+            exact (BalancedTensorProduct.smul_tmul_right Bᵐᵒᵖ b (k.val m) x).symm) b z }
   have hKmem : Kmap ∈ dgRightModuleCochains (R := R₀) (A := B)
       (ℳ := (DGRightModuleCat.tensorBimoduleObj M₀.toDG X).grading)
       (ℳN := (DGRightModuleCat.tensorBimoduleObj N₀.toDG X).grading) (-1) := by
@@ -417,7 +422,7 @@ theorem tensorBimoduleClosed_homotopy_invariant (X : DGBimoduleCat.{u, u, u, u} 
         rw [BalancedTensorProduct.lift_tmul]
         dsimp only [φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
         rw [BalancedTensorProduct.mk_apply]
-        have hkm : k.1 m ∈ N₀.toDG.grading (q + (-1)) := dgRightModuleCochains.map_mem k hm
+        have hkm : k.val m ∈ N₀.toDG.grading (q + (-1)) := dgRightModuleCochains.map_mem k hm
         have hmem := DGRightModuleCat.tmul_mem_tensorBimoduleObj_grading
           (M := N₀.toDG) (N := X) hkm hx
         simpa only [add_assoc, add_comm (-1 : ℤ) r] using hmem)
@@ -441,52 +446,51 @@ theorem tensorBimoduleClosed_homotopy_invariant (X : DGBimoduleCat.{u, u, u, u} 
           MX.differential.map_zero, NX.differential.map_zero, Kmap.map_zero, sub_self, add_zero]
       | add m₁ m₂ h₁ h₂ =>
         rw [BalancedTensorProduct.add_tmul R₀ Γ, fX.map_add, gX.map_add, add_sub_add_comm, h₁, h₂,
-          Kmap.map_add, NX.differential.map_add, MX.differential.map_add, Kmap.map_add]
-        abel
+          Kmap.map_add, NX.differential.map_add, MX.differential.map_add, Kmap.map_add]; abel
       | @homogeneous p m =>
-        have hfX : fX (tmul R₀ Γ m.1 x) = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m.1) x :=
-          closedHom_tensorBimoduleClosedFunctor_map_tmul X f' m.1 x
-        have hgX : gX (tmul R₀ Γ m.1 x) = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m.1) x :=
-          closedHom_tensorBimoduleClosedFunctor_map_tmul X g' m.1 x
-        have hK_tmul (u : M₀) (y : X) : Kmap (tmul R₀ Γ u y) = tmul R₀ Γ (k.1 u) y := by
-          change L (tmul R₀ Γ u y) = tmul R₀ Γ (k.1 u) y
+        let m₀ := m.val
+        have hfX : fX (tmul R₀ Γ m₀ x) = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m₀) x :=
+          closedHom_tensorBimoduleClosedFunctor_map_tmul X f' m₀ x
+        have hgX : gX (tmul R₀ Γ m₀ x) = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m₀) x :=
+          closedHom_tensorBimoduleClosedFunctor_map_tmul X g' m₀ x
+        have hK_tmul (u : M₀) (y : X) : Kmap (tmul R₀ Γ u y) = tmul R₀ Γ (k.val u) y := by
+          change L (tmul R₀ Γ u y) = tmul R₀ Γ (k.val u) y
           rw [BalancedTensorProduct.lift_tmul]
           dsimp only [φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
           rw [BalancedTensorProduct.mk_apply]
         have hK_zsmul (s : ℤˣ) (w) : Kmap (s • w) = s • Kmap w := by
           rw [Units.smul_def, Units.smul_def, map_zsmul]
-        have hkm : k.1 m.1 ∈ N₀.toDG.grading (p + (-1)) := dgRightModuleCochains.map_mem k m.2
+        have hkm : k.val m₀ ∈ N₀.toDG.grading (p + (-1)) :=
+          dgRightModuleCochains.map_mem k m.property
         rw [hfX, hgX, hK_tmul,
           DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := N₀.toDG) hkm x,
-          DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := M₀.toDG) m.2 x,
+          DGRightModuleCat.tensorBimoduleObj_differential_tmul (M := M₀.toDG) m.property x,
           Kmap.map_add, hK_zsmul, hK_tmul, hK_tmul]
-        have hsign : (p + (-1)).negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x) +
-            p.negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x) = 0 := by
+        have hsign : (p + (-1)).negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x) +
+            p.negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x) = 0 := by
           rw [Int.negOnePow_add, Int.negOnePow_neg, Int.negOnePow_one, Units.smul_def,
-            Units.val_mul]
-          simp [Units.smul_def]
+            Units.val_mul]; simp [Units.smul_def]
         calc
-          tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m.1) x -
-              tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m.1) x
-            = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m.1 -
-                CurvedDGRightModuleCat.closedHom g' m.1) x := by
+          tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m₀) x -
+              tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m₀) x
+            = tmul R₀ Γ (CurvedDGRightModuleCat.closedHom f' m₀ -
+                CurvedDGRightModuleCat.closedHom g' m₀) x := by
               rw [sub_eq_add_neg, sub_eq_add_neg, BalancedTensorProduct.add_tmul R₀ Γ,
-                ← neg_one_smul R₀ (tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m.1) x),
-                ← neg_one_smul R₀ (CurvedDGRightModuleCat.closedHom g' m.1),
+                ← neg_one_smul R₀ (tmul R₀ Γ (CurvedDGRightModuleCat.closedHom g' m₀) x),
+                ← neg_one_smul R₀ (CurvedDGRightModuleCat.closedHom g' m₀),
                 BalancedTensorProduct.smul_tmul R₀ Γ]
-          _ = tmul R₀ Γ (N₀.differential (k.1 m.1) + k.1 (M₀.differential m.1)) x := by
-              rw [hk m.1]
-          _ = tmul R₀ Γ (N₀.differential (k.1 m.1)) x +
-              tmul R₀ Γ (k.1 (M₀.differential m.1)) x := BalancedTensorProduct.add_tmul R₀ Γ _ _ _
-          _ = (tmul R₀ Γ (N₀.differential (k.1 m.1)) x +
-                tmul R₀ Γ (k.1 (M₀.differential m.1)) x) +
-              ((p + (-1)).negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x) +
-                p.negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x)) := by
-              rw [hsign, add_zero]
-          _ = (tmul R₀ Γ (N₀.differential (k.1 m.1)) x +
-                (p + (-1)).negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x)) +
-              (tmul R₀ Γ (k.1 (M₀.differential m.1)) x +
-                p.negOnePow • tmul R₀ Γ (k.1 m.1) (X.differential x)) := by abel
+          _ = tmul R₀ Γ (N₀.differential (k.val m₀) + k.val (M₀.differential m₀)) x := by rw [hk]
+          _ = tmul R₀ Γ (N₀.differential (k.val m₀)) x +
+              tmul R₀ Γ (k.val (M₀.differential m₀)) x :=
+                BalancedTensorProduct.add_tmul R₀ Γ _ _ _
+          _ = (tmul R₀ Γ (N₀.differential (k.val m₀)) x +
+                tmul R₀ Γ (k.val (M₀.differential m₀)) x) +
+              ((p + (-1)).negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x) +
+                p.negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x)) := by rw [hsign, add_zero]
+          _ = (tmul R₀ Γ (N₀.differential (k.val m₀)) x +
+                (p + (-1)).negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x)) +
+              (tmul R₀ Γ (k.val (M₀.differential m₀)) x +
+                p.negOnePow • tmul R₀ Γ (k.val m₀) (X.differential x)) := by abel
   exact (CurvedDGRightModuleCat.quotient_map_eq_iff_exists_homotopy
       ((tensorBimoduleClosedFunctor X).map f') ((tensorBimoduleClosedFunctor X).map g')).mpr
     ⟨⟨Kmap, hKmem⟩, hpt⟩
@@ -727,10 +731,10 @@ noncomputable def tensorBimoduleConeIsoAux (X : DGBimoduleCat.{u, u, u, u} hΓ h
           rw [BalancedTensorProduct.add_tmul R₀ Γ, eLin.map_add, C'.differential.map_add,
             CX.differential.map_add, eLin.map_add, h₁, h₂]
         | @homogeneous p z =>
-          let u : M × N := z.1
-          have hz_cone : u ∈ (CurvedDGRightModuleCat.cone f).toDG.grading p := z.2
+          let u : M × N := z.val
+          have hz_cone : u ∈ (CurvedDGRightModuleCat.cone f).toDG.grading p := z.property
           have hz : u.1 ∈ M.toDG.grading (p + 1) ∧ u.2 ∈ N.toDG.grading p := by
-            have hz' : u ∈ (CurvedDGRightModuleCat.cone f).grading p := z.2
+            have hz' : u ∈ (CurvedDGRightModuleCat.cone f).grading p := z.property
             rwa [CurvedDGRightModuleCat.cone_grading, Submodule.mem_prod] at hz'
           have hdC' : C'.differential (eLin (tmul R₀ Γ u x)) =
               ((-MX.differential (tmul R₀ Γ u.1 x),
@@ -788,7 +792,7 @@ noncomputable def tensorBimoduleConeIso (X : DGBimoduleCat.{u, u, u, u} hΓ hB)
           (CurvedDGRightModuleCat.cone f)) ≅
       ForgetEnrichment.of (CochainComplex (ModuleCat.{u} R₀) ℤ)
         (CurvedDGRightModuleCat.cone ((tensorBimoduleClosedFunctor X).map f)) :=
-  (tensorBimoduleConeIsoAux X f).1
+  (tensorBimoduleConeIsoAux X f).val
 
 /-- Action of `tensorBimoduleConeIso X f` on pure tensors. -/
 theorem closedHom_tensorBimoduleConeIso_hom_tmul (X : DGBimoduleCat.{u, u, u, u} hΓ hB)
@@ -798,7 +802,7 @@ theorem closedHom_tensorBimoduleConeIso_hom_tmul (X : DGBimoduleCat.{u, u, u, u}
     (z : M × N) (x : X) :
     CurvedDGRightModuleCat.closedHom (tensorBimoduleConeIso X f).hom (tmul R₀ Γ z x) =
       (tmul R₀ Γ z.1 x, tmul R₀ Γ z.2 x) :=
-  (tensorBimoduleConeIsoAux X f).2 z x
+  (tensorBimoduleConeIsoAux X f).property z x
 
 /-- `tensorBimoduleHomotopyFunctor X` is a triangulated functor. -/
 instance (X : DGBimoduleCat.{u, u, u, u} hΓ hB) :
@@ -1091,7 +1095,7 @@ theorem closedHom_freeTensorBimoduleClosedIso_conj (X : DGBimoduleCat.{u, u, u, 
         ((freeTensorBimoduleClosedIso X).inv ≫
           (tensorBimoduleClosedFunctor X).map
             (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z) ≫
-          (freeTensorBimoduleClosedIso X).hom) x = z.1.1 • x := by
+          (freeTensorBimoduleClosedIso X).hom) x = z.val.val • x := by
   rw [CurvedDGRightModuleCat.closedHom_comp, CurvedDGRightModuleCat.closedHom_comp,
     LinearMap.comp_apply, LinearMap.comp_apply]
   have h1 : CurvedDGRightModuleCat.closedHom (freeTensorBimoduleClosedIso X).inv x =
@@ -1101,12 +1105,12 @@ theorem closedHom_freeTensorBimoduleClosedIso_conj (X : DGBimoduleCat.{u, u, u, 
         ((tensorBimoduleClosedFunctor X).map
           (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z))
         (tmul R₀ Γ (1 : Γ) x) =
-      tmul R₀ Γ (op (1 : Γ) • z.1.1) x := by
+      tmul R₀ Γ (op (1 : Γ) • z.val.val) x := by
     rw [closedHom_tensorBimoduleClosedFunctor_map_tmul, DGKProjective.closedHom_closedHomFromFree]
   have h3 : CurvedDGRightModuleCat.closedHom (freeTensorBimoduleClosedIso X).hom
-        (tmul R₀ Γ (op (1 : Γ) • z.1.1) x) = z.1.1 • x := by
+        (tmul R₀ Γ (op (1 : Γ) • z.val.val) x) = z.val.val • x := by
     rw [closedHom_freeTensorBimoduleClosedIso_hom, freeTensorBimoduleIso_hom_tmul]
-    change (op (1 : Γ) • z.1.1) • x = z.1.1 • x
+    change (op (1 : Γ) • z.val.val) • x = z.val.val • x
     rw [op_one, one_smul]
   exact (congrArg (CurvedDGRightModuleCat.closedHom (freeTensorBimoduleClosedIso X).hom)
     ((congrArg (CurvedDGRightModuleCat.closedHom ((tensorBimoduleClosedFunctor X).map
@@ -1356,7 +1360,7 @@ theorem isEquivalence_derivedTensorFunctor
           simp only [Function.comp_apply, ΦK, DirectSum.toAddMonoid_of, eDS, AddEquiv.coe_mk,
             Equiv.coe_fn_mk, DirectSum.map_of, Functor.mapAddHom_apply, ΦD,
             DGDerivedCompare.coproductHomMap_of, ePres, Iso.homCongr_apply, Iso.refl_inv,
-            Category.id_comp, Iso.symm_hom, Category.assoc, PreservesCoproduct.inv_hom,
+            Category.id_comp, Iso.symm_hom, Category.assoc, PreservesCoproduct.iso_inv,
             sigmaComparison, Sigma.ι_comp_desc]
           exact F.map_comp f (Sigma.ι W j)
         | add v₁ v₂ h₁ h₂ =>
@@ -1407,16 +1411,16 @@ theorem isEquivalence_derivedTensorFunctor
             invFun := fun g ↦ (PreservesCoproduct.iso F W).hom ≫ Sigma.desc g
             left_inv := fun f ↦ by
               dsimp only; symm; rw [← Iso.inv_comp_eq]
-              exact Sigma.hom_ext _ _ fun j ↦ by simp [PreservesCoproduct.inv_hom, sigmaComparison]
+              exact Sigma.hom_ext _ _ fun j ↦ by
+                simp [PreservesCoproduct.iso_inv, sigmaComparison]
             right_inv := fun g ↦ funext fun j ↦ by
-              dsimp only
               have hinv : Sigma.ι (fun k ↦ F.obj (W k)) j ≫ (PreservesCoproduct.iso F W).inv =
                   F.map (Sigma.ι W j) := by
-                rw [PreservesCoproduct.inv_hom, sigmaComparison, Sigma.ι_comp_desc]
+                rw [PreservesCoproduct.iso_inv, sigmaComparison, Sigma.ι_comp_desc]
               have hι : F.map (Sigma.ι W j) ≫ (PreservesCoproduct.iso F W).hom =
                   Sigma.ι (fun k ↦ F.obj (W k)) j := by
                 rw [← hinv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-              rw [← Category.assoc, hι, Sigma.ι_comp_desc] }
+              dsimp only; rw [← Category.assoc, hι, Sigma.ι_comp_desc] }
         let ePi : (∀ j : J, W j ⟶ Y⟦n⟧) → (∀ j : J, F.obj (W j) ⟶ F.obj (Y⟦n⟧)) :=
           fun g j ↦ F.map (g j)
         have hePi : Function.Bijective ePi := by

@@ -40,6 +40,11 @@ decomposition, 1D Mellin–Plancherel identities, Gaussian subordination, and Ga
   `SchwartzMap.beckner_log_real_gaussian_neg`,
   `SchwartzMap.beckner_log_real_gaussian_lt_at_one_half`,
   `SchwartzMap.beckner_log_real_gaussian_lt_at_one`: Beckner's 1D inequality and sharpness.
+
+## References
+
+* Mohd Younus Bhat, Aamir Hamid Dar, Didar Urynbassarova, Altyn Urynbassarova, *Quadratic phase
+  wave packet transform*, arXiv:2202.12942 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,7 @@ private lemma norm_logLift1D_le (f : 𝓢(ℝ, ℂ)) :
     have h2p := (hbd (Real.exp u)).2.2; have h2n := (hbd (-Real.exp u)).2.2
     rw [abs_of_pos (Real.exp_pos u)] at h2p; rw [abs_neg, abs_of_pos (Real.exp_pos u)] at h2n
     have hexp_sq : Real.exp (2 * u) = Real.exp u ^ 2 := by
-      rw [show (2 : ℝ) * u = (2 : ℕ) * u by norm_num, Real.exp_nat_mul]
+      rw [show (2 : ℝ) * u = (2 : ℕ) * u by norm_num, Real.exp_natCast_mul]
     have hsum_le : ‖f (Real.exp u)‖ + ‖f (-Real.exp u)‖ ≤ 2 * C * Real.exp (-2 * u) := by
       rw [show (-2 : ℝ) * u = -(2 * u) by ring, Real.exp_neg, hexp_sq, ← div_eq_mul_inv,
         le_div_iff₀ (pow_pos (Real.exp_pos u) 2)]; linarith
@@ -448,7 +453,7 @@ private lemma sum_norm_logLift1D_sq (f : 𝓢(ℝ, ℂ)) (u : ℝ) :
   have hpar (z w : ℂ) : ‖z + w‖ ^ 2 + ‖z - w‖ ^ 2 = 2 * (‖z‖ ^ 2 + ‖w‖ ^ 2) := by
     simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.add_re, Complex.add_im,
       Complex.sub_re, Complex.sub_im]; ring
-  rw [show Real.exp (u / 2) ^ 2 = Real.exp u by rw [← Real.exp_nat_mul]; congr 1; ring,
+  rw [show Real.exp (u / 2) ^ 2 = Real.exp u by rw [← Real.exp_natCast_mul]; congr 1; ring,
     ← mul_add, div_pow, div_pow, ← add_div, hpar]; ring
 
 private lemma integral_weight_real_eq_sum_logLift1D (f : 𝓢(ℝ, ℂ)) {w : ℝ → ℝ}
@@ -467,7 +472,7 @@ private lemma integral_weight_real_eq_sum_logLift1D (f : 𝓢(ℝ, ℂ)) {w : �
 theorem integral_norm_sq_eq_sum_logLift1D (f : 𝓢(ℝ, ℂ)) :
     2 * ∑ σ : Fin 2, ∫ u : ℝ, ‖logLift1D f σ u‖ ^ 2 = ∫ x : ℝ, ‖f x‖ ^ 2 := by
   simpa only [one_mul] using integral_weight_real_eq_sum_logLift1D f (w := fun _ ↦ (1 : ℝ))
-    (by simpa only [one_mul] using (f.memLp 2).integrable_norm_pow two_ne_zero)
+    (by simpa only [one_mul] using (f.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero)
     (fun σ ↦ integrable_weight_norm_logLift1D_sq f σ continuous_const
       (fun u ↦ by rw [abs_one]; linarith [abs_nonneg u]))
 
@@ -742,7 +747,7 @@ private lemma gamma_integral_scaled {a : ℂ} (ha : 0 < a.re) {c : ℝ} (hc : 0 
         ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (a - 1) * Complex.exp (-((c * t : ℝ) : ℂ)) := by
     rw [← integral_const_mul]; refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
     have ht0 : 0 < t := ht
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hc.le ht0.le,
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hc.le,
       Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_mul]; ring
   rw [hpull] at hscale
   have hcne : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc.ne'
@@ -1026,7 +1031,7 @@ theorem mellinMode1D_fourier_neg (f : 𝓢(ℝ, ℂ)) (σ : Fin 2) (τ : ℝ) :
         rw [← integral_const_mul]; refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
         dsimp only [HL]; rw [show π * t * x ^ 2 = π * x ^ 2 * t by ring]; ring,
       gamma_integral_scaled ha_pos (mul_pos Real.pi_pos (sq_pos_of_ne_zero hx)),
-      ← sq_abs x, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg Real.pi_pos.le (sq_nonneg |x|),
+      ← sq_abs x, Complex.ofReal_mul, Complex.ofReal_mul_cpow Real.pi_pos.le,
       hsq_cpow |x| (abs_pos.mpr hx) (-a),
       show (2 : ℂ) * (-a) = -(((m : ℂ) + 1 / 2) + Complex.I * (τ : ℂ)) by dsimp [a]; ring]; ring
   have hRHS_eval : (∫ ξ : ℝ, ∫ t in Ioi (0 : ℝ), HR t ξ) =
@@ -1038,7 +1043,7 @@ theorem mellinMode1D_fourier_neg (f : 𝓢(ℝ, ℂ)) (σ : Fin 2) (τ : ℝ) :
         rw [← integral_const_mul]
         exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by dsimp only [HR]; ring,
       gamma_integral_inv_scaled hb_pos (mul_pos Real.pi_pos (sq_pos_of_ne_zero hξ)),
-      ← sq_abs ξ, Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg Real.pi_pos.le (sq_nonneg |ξ|),
+      ← sq_abs ξ, Complex.ofReal_mul, Complex.ofReal_mul_cpow Real.pi_pos.le,
       hsq_cpow |ξ| (abs_pos.mpr hξ) (-b),
       show (2 : ℂ) * (-b) = -(((m : ℂ) + 1 / 2) + Complex.I * ((-τ : ℝ) : ℂ)) by
         dsimp [b]; push_cast; ring]; ring
@@ -1262,7 +1267,7 @@ theorem beckner_logarithmic_uncertainty_angular_real (f : 𝓢(ℝ, ℂ)) :
             2 * π * ∫ η : ℝ, Real.log |2 * π * η| * ‖F_ang (2 * π * η)‖ ^ 2 by
           rw [hscale, mul_inv_cancel_left₀ h2pi_ne],
         integral_congr_ae hae, integral_const_mul,
-        integral_add (((𝓕 f).memLp 2).integrable_norm_pow two_ne_zero |>.const_mul _)
+        integral_add (((𝓕 f).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero |>.const_mul _)
           (integrable_log_abs_mul_norm_sq_real (𝓕 f)),
         integral_const_mul, integral_norm_fourier_sq_real f, mul_inv_cancel_left₀ h2pi_ne],
     Real.log_mul two_ne_zero Real.pi_ne_zero]
@@ -1334,7 +1339,7 @@ theorem integral_log_abs_mul_norm_gaussian_pi_sq_real :
         ∫ x : ℝ, ‖g x‖ ^ 2 := by
   intro g
   have hg_norm (x : ℝ) : ‖g x‖ ^ 2 = Real.exp (-(2 * π * x ^ 2)) := by
-    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_nat_mul,
+    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_natCast_mul,
       show (-(π : ℂ) * (‖x‖ : ℂ) ^ 2).re = -(π * x ^ 2) by
         rw [Real.norm_eq_abs, ← Complex.ofReal_pow, sq_abs, neg_mul, ← Complex.ofReal_mul,
           ← Complex.ofReal_neg, Complex.ofReal_re]]
@@ -1409,7 +1414,7 @@ theorem beckner_log_real_gaussian_eval :
   intro g; rw [show 𝓕 g = g by
     ext ξ; have h := fourier_gaussian_real_apply (E := ℝ) Real.pi_pos ξ
     simp only [g, gaussian_apply, Module.finrank_self, div_self Real.pi_ne_zero,
-      show π ^ 2 / π = π by field_simp [Real.pi_ne_zero]] at h ⊢; simpa using h,
+      show π ^ 2 / π = π by field_simp [Real.pi_ne_zero]] at h ⊢; simp,
     integral_log_abs_mul_norm_gaussian_pi_sq_real]; ring
 
 private lemma beckner_log_real_gaussian_lt_mul {C : ℝ}

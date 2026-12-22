@@ -41,6 +41,11 @@ $\mathcal{S}_3'(1) = -2\pi$, and deduces Holcombe's infinite product representat
   $\mathcal{S}_3'(1) = -2\pi$.
 * `Real.holcombe_pi_product`: Holcombe's product
   $\pi = e^{3/2} \prod_{n \ge 2} \bigl(e(1 - 1/n^2)^{n^2}\bigr)$.
+
+## References
+
+* J. -P. Allouche, *Hölder and Kurokawa meet Borwein--Dykshoorn and Adamchik*, arXiv:2205.09492
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -586,7 +591,7 @@ theorem kurokawaCosThree_quarter :
         Real.exp (21 * (riemannZeta 3).re / (64 * Real.pi ^ 2) -
           PaperLib.DirichletBeta.catalanConstant / (4 * Real.pi)) ^ 4 =
         Real.exp (-7 * (riemannZeta 3).re / (8 * Real.pi ^ 2)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1
       ring
     have hrel :

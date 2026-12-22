@@ -426,15 +426,15 @@ private lemma det_minkowskiShear_sq (θ : ℂ) :
 
 /-- Diagonal scaling `(q, a) ↦ (T⁻¹ q, T a)` on `ℝ⁴`. -/
 private noncomputable def minkowskiScale (T : ℝ) : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ) :=
-  Matrix.toLin' (Matrix.diagonal ![T⁻¹, T⁻¹, T, T])
+  Matrix.mulVecLin (Matrix.diagonal ![T⁻¹, T⁻¹, T, T])
 
 private lemma minkowskiScale_apply (T : ℝ) (v : Fin 4 → ℝ) (i : Fin 4) :
     minkowskiScale T v i = ![T⁻¹, T⁻¹, T, T] i * v i := by
-  rw [minkowskiScale, Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+  rw [minkowskiScale, Matrix.mulVecLin_apply, Matrix.mulVec_diagonal]
 
 private lemma det_minkowskiScale (T : ℝ) (hT : T ≠ 0) :
     LinearMap.det (minkowskiScale T) = 1 := by
-  rw [minkowskiScale, LinearMap.det_toLin', Matrix.det_diagonal, Fin.prod_univ_four]
+  rw [minkowskiScale, Matrix.det_mulVecLin, Matrix.det_diagonal, Fin.prod_univ_four]
   simp [hT]
 
 private lemma minkowskiScale_inv_mul {T : ℝ} (hT : T ≠ 0) (v : Fin 4 → ℝ) :

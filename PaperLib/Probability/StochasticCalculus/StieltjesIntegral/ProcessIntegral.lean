@@ -483,8 +483,9 @@ theorem continuous_stieltjesProcessIntegral {Ω : Type*} {Y A : ℝ≥0 → Ω �
   have hAr_cont : Continuous (fun r : ℝ ↦ A r.toNNReal ω) := hA_cont.comp continuous_real_toNNReal
   let Ar_ext : ℝ → ℝ := Set.IccExtend T.coe_nonneg ((fun r : ℝ ↦ A r.toNNReal ω) ∘ Subtype.val)
   have hAr_ext_cont : Continuous Ar_ext :=
-    hAr_cont.comp (continuous_subtype_val.comp (continuous_projIcc (h := T.coe_nonneg)))
-  have hAr_ext_bv : BoundedVariationOn Ar_ext univ := hbv_T.IccExtend T.coe_nonneg
+    hAr_cont.comp (continuous_subtypeVal.comp (continuous_projIcc (h := T.coe_nonneg)))
+  have hAr_ext_bv : BoundedVariationOn Ar_ext univ :=
+    (boundedVariationOn_IccExtend_iff T.coe_nonneg).mpr hbv_T
   have hint_T : hAr_ext_bv.vectorMeasure.IntegrableOn (fun r : ℝ ↦ Y r.toNNReal ω)
       (Ioc 0 (T : ℝ)) :=
     (VectorMeasure.integrable_indicator_iff measurableSet_Ioc).mp

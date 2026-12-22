@@ -34,7 +34,7 @@ dialgebra ideals, and dialgebra equivalences.
 - `DiassocWitness`, `LeftUnitVdash.not_leftSymmetricDialgebraRing`
 -/
 
-@[expose] public section
+public section
 
 universe u v
 
@@ -205,14 +205,14 @@ instance Submodule.Quotient.instDiassociativeRing {R A : Type*} [CommRing R]
 
 /-- Type synonym viewing a non-associative ring `A` as a dialgebra with
 `dashv = vdash = (· * ·)`. -/
-def PreLieAsDialgebra (A : Type v) : Type v := A
+@[expose] def PreLieAsDialgebra (A : Type v) : Type v := A
 
 namespace PreLieAsDialgebra
 /-- Wraps an element of `A` into `PreLieAsDialgebra A`. -/
-def of {A : Type v} (x : A) : PreLieAsDialgebra A := x
+@[expose] def of {A : Type v} (x : A) : PreLieAsDialgebra A := x
 
 /-- Extracts the underlying element of `A` from `PreLieAsDialgebra A`. -/
-def toInner {A : Type v} (x : PreLieAsDialgebra A) : A := x
+@[expose] def toInner {A : Type v} (x : PreLieAsDialgebra A) : A := x
 
 @[simp] theorem toInner_of {A : Type v} (x : A) : toInner (of x) = x := rfl
 
@@ -277,14 +277,14 @@ theorem leftSymmetric_iff_assoc_symm {A : Type v} [NonUnitalNonAssocRing A] :
 end PreLieAsDialgebra
 
 /-- Every left pre-Lie ring yields a left-symmetric dialgebra via `PreLieAsDialgebra`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def LeftPreLieRing.toLeftSymmetricDialgebraRing (A : Type*) [LeftPreLieRing A] :
     LeftSymmetricDialgebraRing (PreLieAsDialgebra A) :=
   PreLieAsDialgebra.instLeftSymmetricDialgebraRing
 
 /-- An LSDA whose two products coincide (`dashv = vdash`) restricts to a `LeftPreLieRing` with
 multiplication `dashv`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def LeftSymmetricDialgebraRing.toLeftPreLieRing {A : Type*} [LeftSymmetricDialgebraRing A]
     (h : ∀ x y : A, DialgebraRing.dashv x y = DialgebraRing.vdash x y) :
     LeftPreLieRing A where
@@ -303,7 +303,7 @@ def LeftSymmetricDialgebraRing.toLeftPreLieRing {A : Type*} [LeftSymmetricDialge
     exact hm
 
 /-- An LSDA over `R` with equal products (`dashv = vdash`) restricts to a `LeftPreLieAlgebra R`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def LeftSymmetricDialgebraRing.toLeftPreLieAlgebra {R A : Type*} [CommRing R]
     [LeftSymmetricDialgebraRing A] [DialgebraModule R A]
     (h : ∀ x y : A, DialgebraRing.dashv x y = DialgebraRing.vdash x y) :
@@ -318,14 +318,14 @@ def LeftSymmetricDialgebraRing.toLeftPreLieAlgebra {R A : Type*} [CommRing R]
 
 /-- Type synonym viewing an associative non-unital ring `A` as a dialgebra with
 `dashv = vdash = (· * ·)`. -/
-def AssocAsDialgebra (A : Type v) : Type v := A
+@[expose] def AssocAsDialgebra (A : Type v) : Type v := A
 
 namespace AssocAsDialgebra
 /-- Wraps an element of `A` into `AssocAsDialgebra A`. -/
-def of {A : Type v} (x : A) : AssocAsDialgebra A := x
+@[expose] def of {A : Type v} (x : A) : AssocAsDialgebra A := x
 
 /-- Extracts the underlying element of `A` from `AssocAsDialgebra A`. -/
-def toInner {A : Type v} (x : AssocAsDialgebra A) : A := x
+@[expose] def toInner {A : Type v} (x : AssocAsDialgebra A) : A := x
 
 @[simp] theorem toInner_of {A : Type v} (x : A) : toInner (of x) = x := rfl
 
@@ -380,14 +380,14 @@ theorem diassociative_iff_mul_assoc {A : Type v} [NonUnitalNonAssocRing A] :
 end AssocAsDialgebra
 
 /-- Every non-unital associative ring yields a diassociative ring via `AssocAsDialgebra`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def NonUnitalRing.toDiassociativeRing (A : Type*) [NonUnitalRing A] :
     DiassociativeRing (AssocAsDialgebra A) :=
   AssocAsDialgebra.instDiassociativeRing
 
 /-- A diassociative ring whose two products coincide (`dashv = vdash`) restricts to a
 `NonUnitalRing` with multiplication `dashv`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def DiassociativeRing.toNonUnitalRing {A : Type*} [DiassociativeRing A]
     (_h : ∀ x y : A, DialgebraRing.dashv x y = DialgebraRing.vdash x y) :
     NonUnitalRing A where
@@ -400,14 +400,14 @@ def DiassociativeRing.toNonUnitalRing {A : Type*} [DiassociativeRing A]
 
 /-- Type synonym equipping a dialgebra `A` with the commutator bracket
 `⁅x, y⁆ = x ⊣ y - y ⊢ x`. -/
-def DialgebraCommutator (A : Type v) : Type v := A
+@[expose] def DialgebraCommutator (A : Type v) : Type v := A
 
 namespace DialgebraCommutator
 /-- Wraps an element of `A` into `DialgebraCommutator A`. -/
-def of {A : Type v} (x : A) : DialgebraCommutator A := x
+@[expose] def of {A : Type v} (x : A) : DialgebraCommutator A := x
 
 /-- Extracts the underlying element of `A` from `DialgebraCommutator A`. -/
-def toInner {A : Type v} (x : DialgebraCommutator A) : A := x
+@[expose] def toInner {A : Type v} (x : DialgebraCommutator A) : A := x
 
 @[simp] theorem toInner_of {A : Type v} (x : A) : toInner (of x) = x := rfl
 
@@ -514,7 +514,7 @@ end DialgebraCommutator
 namespace LeftSymmetricDialgebraRing
 
 /-- Any dialgebra in which all triple products vanish is diassociative. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def diassociativeRingOfTripleZero {A : Type*} [DialgebraRing A]
     (h1 : ∀ x y z : A, DialgebraRing.dashv (DialgebraRing.dashv x y) z = 0)
     (h2 : ∀ x y z : A, DialgebraRing.dashv x (DialgebraRing.dashv y z) = 0)
@@ -533,7 +533,7 @@ def diassociativeRingOfTripleZero {A : Type*} [DialgebraRing A]
 
 open DialgebraModule in
 /-- Any dialgebra satisfying `power R A 3 = ⊥` is diassociative (and hence an LSDA). -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def diassociativeRingOfPowerThree {R A : Type*} [CommRing R] [DialgebraRing A]
     [DialgebraModule R A] (h : power R A 3 = ⊥) : DiassociativeRing A :=
   let h1 : ∀ x : A, x ∈ power R A 1 := fun _ ↦ by rw [power_one]; exact Submodule.mem_top
@@ -556,7 +556,7 @@ def diassociativeRingOfPowerThree {R A : Type*} [CommRing R] [DialgebraRing A]
       (by omega) (h1 x) (vdash_mem_power le_rfl le_rfl (h1 y) (h1 z)))
 
 /-- Transfer of `LeftSymmetricDialgebraRing` along a `DialgebraEquiv`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def leftSymmetricDialgebraRingOfEquiv {R A B : Type*} [CommRing R]
     [LeftSymmetricDialgebraRing A] [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
     (e : DialgebraEquiv R A B) : LeftSymmetricDialgebraRing B where
@@ -578,7 +578,7 @@ end LeftSymmetricDialgebraRing
 namespace DiassociativeRing
 
 /-- Transfer of `DiassociativeRing` along a `DialgebraEquiv`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def diassociativeRingOfEquiv {R A B : Type*} [CommRing R] [DiassociativeRing A]
     [DialgebraModule R A] [DialgebraRing B] [DialgebraModule R B]
     (e : DialgebraEquiv R A B) : DiassociativeRing B where
@@ -625,14 +625,14 @@ end DiassociativeRing
 
 /-- The 2-dimensional non-nilpotent diassociative (hence LSDA) dialgebra `S₁` over `K` on
 `Fin 2 → K` with `(x ⊣ y) i = x i * y 0` and `(x ⊢ y) i = x 0 * y i`. -/
-def DiassocWitness (K : Type u) : Type u := Fin 2 → K
+@[expose] def DiassocWitness (K : Type u) : Type u := Fin 2 → K
 
 namespace DiassocWitness
 /-- Wraps `Fin 2 → K` into `DiassocWitness K`. -/
-def of {K : Type u} (x : Fin 2 → K) : DiassocWitness K := x
+@[expose] def of {K : Type u} (x : Fin 2 → K) : DiassocWitness K := x
 
 /-- Extracts `Fin 2 → K` from `DiassocWitness K`. -/
-def toInner {K : Type u} (x : DiassocWitness K) : Fin 2 → K := x
+@[expose] def toInner {K : Type u} (x : DiassocWitness K) : Fin 2 → K := x
 
 @[simp] theorem toInner_of {K : Type u} (x : Fin 2 → K) : toInner (of x) = x := rfl
 

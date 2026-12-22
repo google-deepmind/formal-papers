@@ -7,6 +7,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Matrix.PEquiv
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.Topology.Instances.Matrix
 
@@ -26,6 +27,11 @@ column-moment formulas under standard Lean axioms.
   `Matrix.empiricalTensorTwirl_two_single_const_of_isUnitaryDesign`,
   `Matrix.empiricalTensorTwirl_three_single_const_of_isUnitaryDesign`: exact second- and
   third-order Haar and unitary-design column moments on `Matrix.unitaryGroup d ℂ`.
+
+## References
+
+* Mohsen Heidari, Wojciech Szpankowski, *New Bounds on Quantum Sample Complexity of Measurement
+  Classes*, arXiv:2408.12683 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +142,7 @@ theorem haarTensorTwirl_one (k : ℕ) :
         (piKronecker (fun _ : Fin k ↦ (U : Matrix d d ℂ)))ᴴ) = fun _ ↦ 1 := by
     funext U
     rw [Matrix.mul_one]
-    exact piKronecker_unitary_mul_conjTranspose (U : Matrix d d ℂ) U.2
+    exact piKronecker_unitary_mul_conjTranspose (U : Matrix d d ℂ) U.property
   rw [hcongr, integral_const]
   simp
 
@@ -297,7 +303,7 @@ private lemma isUnitaryDesign_of_succ [Nonempty d] {t : ℕ} {S : Finset (Matrix
       ← bochner_integral_finset_sum Finset.univ fun j _ ↦ hint1 j, ← integral_const_mul]
     congr 1
     funext U
-    exact sum_snoc_piKronecker_padLastOne O U.2 α β
+    exact sum_snoc_piKronecker_padLastOne O U.property α β
   rw [← hemp, ← hhaar, htw (padLastOne O)]
 
 /-- **Design-order monotonicity:** over a nonempty finite index set `d`, if `t ≤ k` and `S` is a
@@ -391,9 +397,9 @@ private lemma continuous_colMoment_integrand (k : ℕ) (j : d) (α β : Fin k �
     Continuous (fun U : Matrix.unitaryGroup d ℂ ↦
       (∏ r : Fin k, (U : Matrix d d ℂ) (α r) j) *
         (∏ r : Fin k, star ((U : Matrix d d ℂ) (β r) j))) :=
-  (continuous_finsetProd _ fun r _ ↦ continuous_subtype_val.matrix_elem (α r) j).mul
+  (continuous_finsetProd _ fun r _ ↦ continuous_subtypeVal.matrix_elem (α r) j).mul
     (continuous_finsetProd _ fun r _ ↦
-      (continuous_subtype_val.matrix_elem (β r) j).star)
+      (continuous_subtypeVal.matrix_elem (β r) j).star)
 
 private lemma integrable_colMoment_integrand (k : ℕ) (j : d) (α β : Fin k → d) :
     Integrable (fun U : Matrix.unitaryGroup d ℂ ↦
@@ -453,17 +459,6 @@ private lemma colMoment_perm_left (k : ℕ) (j : d) (α β : Fin k → d) (π : 
 private lemma colMoment_perm_right (k : ℕ) (j : d) (α β : Fin k → d) (σ : Equiv.Perm (Fin k)) :
     colMoment k j α (β ∘ σ) = colMoment k j α β :=
   colMoment_perm_coords k j α β 1 σ
-
-private lemma permMatrix_mem_unitary (τ : Equiv.Perm d) :
-    (τ.toPEquiv.toMatrix : Matrix d d ℂ) ∈ Matrix.unitaryGroup d ℂ := by
-  rw [mem_unitaryGroup_iff]
-  have hstar : star (τ.toPEquiv.toMatrix : Matrix d d ℂ) =
-      (τ.symm.toPEquiv.toMatrix : Matrix d d ℂ) := by
-    rw [star_eq_conjTranspose, Equiv.toPEquiv_symm, PEquiv.toMatrix_symm]
-    ext a b
-    simp [PEquiv.toMatrix_apply]
-  rw [hstar, ← PEquiv.toMatrix_trans, ← Equiv.toPEquiv_trans, Equiv.self_trans_symm,
-    Equiv.toPEquiv_refl, PEquiv.toMatrix_refl]
 
 private lemma colMoment_perm_rows (k : ℕ) (j : d) (α β : Fin k → d) (τ : Equiv.Perm d) :
     colMoment k j (τ ∘ α) (τ ∘ β) = colMoment k j α β := by
@@ -640,7 +635,7 @@ private lemma sum_snoc_colMoment_diag {t : ℕ} (j : d) (α : Fin t → d) :
         ((∏ i : Fin t, (U : Matrix d d ℂ) (α i) j) *
             (∏ i : Fin t, star ((U : Matrix d d ℂ) (α i) j))) *
           ((U : Matrix d d ℂ) b j * star ((U : Matrix d d ℂ) b j)) := by ring
-  simp_rw [hmul, ← Finset.mul_sum, sum_unitary_col_normSq U.2 j, mul_one]
+  simp_rw [hmul, ← Finset.mul_sum, sum_unitary_col_normSq U.property j, mul_one]
 
 private lemma colMoment_diag_of_forall_eq (k : ℕ) (j x : d) (hall : ∀ y : d, y = x) :
     colMoment k j (fun _ ↦ x) (fun _ ↦ x) = 1 := by
@@ -650,7 +645,7 @@ private lemma colMoment_diag_of_forall_eq (k : ℕ) (j x : d) (hall : ∀ y : d,
         (∏ _r : Fin k, star ((U : Matrix d d ℂ) x j))) = fun _ ↦ 1 := by
     funext U
     have hu : (U : Matrix d d ℂ) x j * star ((U : Matrix d d ℂ) x j) = 1 := by
-      have hs := sum_unitary_col_normSq U.2 j
+      have hs := sum_unitary_col_normSq U.property j
       rwa [Finset.sum_eq_single x (fun y _ hyx ↦ False.elim (hyx (hall y)))
         (fun hx ↦ False.elim (hx (Finset.mem_univ x)))] at hs
     rw [Finset.prod_const, Finset.prod_const, Finset.card_univ, Fintype.card_fin,

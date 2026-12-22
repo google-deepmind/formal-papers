@@ -50,6 +50,11 @@ Layer 3 `Prop` predicates, building on `PaperLib.Combinatorics.Digraph.Component
 - `Digraph.IsDicutOf.condensationPreimage`, `Digraph.isDicutOf_condensation_iff`,
   `Digraph.condensation_minDicutWeight_eq`, `Digraph.condensation_hasEdmondsGilesProperty_iff`
 - `Digraph.finThreeDicutWitness`
+
+## References
+
+* Gérard Cornuéjols, Siyue Liu, R. Ravi, *A Min-Max Relation on Dicuts and Dijoins in Weighted
+  Chordal Digraphs*, arXiv:2501.10918 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -404,16 +409,16 @@ theorem IsCompactDijoinPacking.exists_isDijoinPacking {D : Digraph V} {w : V × 
     rw [Fintype.card_coe, Finset.card_sigma]
     simpa [Fintype.card_fin] using h.2.1
   let eEquiv : Fin k ≃ slots := (Fintype.equivFinOfCardEq hcard).symm
-  refine ⟨fun i ↦ (eEquiv i).1.1,
-    fun i ↦ h.1 _ (Finset.mem_sigma.mp (eEquiv i).2).1, fun a ha ↦ ?_⟩
-  let S : Finset (Fin k) := Finset.univ.filter (fun i ↦ a ∈ (eEquiv i).1.1)
-  have hcoe : (S : Set (Fin k)) = {i : Fin k | a ∈ (eEquiv i).1.1} := by
+  refine ⟨fun i ↦ (eEquiv i).val.1,
+    fun i ↦ h.1 _ (Finset.mem_sigma.mp (eEquiv i).property).1, fun a ha ↦ ?_⟩
+  let S : Finset (Fin k) := Finset.univ.filter (fun i ↦ a ∈ (eEquiv i).val.1)
+  have hcoe : (S : Set (Fin k)) = {i : Fin k | a ∈ (eEquiv i).val.1} := by
     ext i; simp [S]
   rw [← hcoe, Set.ncard_coe_finset]
   have hbij : S.card = #{p ∈ slots | a ∈ p.1} := by
-    refine Finset.card_bij (fun i _ ↦ (eEquiv i).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun i _ ↦ (eEquiv i).val) ?_ ?_ ?_
     · intro i hi
-      exact Finset.mem_filter.mpr ⟨(eEquiv i).2, (Finset.mem_filter.mp hi).2⟩
+      exact Finset.mem_filter.mpr ⟨(eEquiv i).property, (Finset.mem_filter.mp hi).2⟩
     · intro i₁ _ i₂ _ heq
       exact eEquiv.injective (Subtype.ext heq)
     · intro p hp
@@ -670,9 +675,9 @@ theorem hasEdmondsGilesProperty_of_exists_packing {D : Digraph V} {w : V × V �
   intro k hk
   have hk_le : k ≤ (D.minDicutWeight w).toNat := by
     rwa [← ENat.natCast_toNat hne_top, Nat.cast_le] at hk
-  refine ⟨fun i ↦ J ⟨i.1, i.2.trans_le hk_le⟩, fun i ↦ hJ.1 _, fun e he ↦ ?_⟩
+  refine ⟨fun i ↦ J ⟨i.val, i.isLt.trans_le hk_le⟩, fun i ↦ hJ.1 _, fun e he ↦ ?_⟩
   refine le_trans ?_ (hJ.2 e he)
-  refine Set.ncard_le_ncard_of_injOn (fun i ↦ ⟨i.1, i.2.trans_le hk_le⟩)
+  refine Set.ncard_le_ncard_of_injOn (fun i ↦ ⟨i.val, i.isLt.trans_le hk_le⟩)
     (fun i hi ↦ hi) (fun i₁ _ i₂ _ heq ↦ Fin.ext (Fin.mk.inj heq))
 
 /-- **The Edmonds–Giles Conjecture** (Edmonds–Giles 1977; refuted in general by Schrijver 1980):
@@ -967,23 +972,23 @@ theorem condensation_isDijoinPacking_iff [Fintype V]
       let g : Fin #{i : Fin k | c ∈ J' i} → Fin (Fintype.card slots) :=
         Fin.castLE (hcard_le.trans_eq hslots_card.symm)
       let eSlots : Fin (Fintype.card slots) ≃ slots := (Fintype.equivFin slots).symm
-      refine ⟨fun r ↦ (eSlots (g r)).1.1, fun r ↦ ?_, fun a ↦ ?_⟩
+      refine ⟨fun r ↦ (eSlots (g r)).val.1, fun r ↦ ?_, fun a ↦ ?_⟩
       · dsimp only
-        have hp : (eSlots (g r)).1 ∈ slots := (eSlots (g r)).2
+        have hp : (eSlots (g r)).val ∈ slots := (eSlots (g r)).property
         obtain ⟨a, ha_fib, ha_img⟩ := Finset.mem_biUnion.mp hp
         obtain ⟨t, _, ht⟩ := Finset.mem_image.mp ha_img
         have hfib := (Finset.mem_filter.mp ha_fib).2
-        have hfst : (eSlots (g r)).1.1 = a := by rw [← ht]
+        have hfst : (eSlots (g r)).val.1 = a := by rw [← ht]
         rw [hfst]; exact hfib
       · dsimp only
-        refine (Finset.card_le_card_of_injOn (fun r ↦ (eSlots (g r)).1.2)
+        refine (Finset.card_le_card_of_injOn (fun r ↦ (eSlots (g r)).val.2)
           (fun r hr ↦ ?_) (fun r₁ hr₁ r₂ hr₂ heq ↦ ?_)).trans_eq (Finset.card_range _)
         · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hr
-          have hp : (eSlots (g r)).1 ∈ slots := (eSlots (g r)).2
+          have hp : (eSlots (g r)).val ∈ slots := (eSlots (g r)).property
           obtain ⟨a', _, ha'_img⟩ := Finset.mem_biUnion.mp hp
           obtain ⟨t, ht, hpair⟩ := Finset.mem_image.mp ha'_img
-          have h1 : a' = (eSlots (g r)).1.1 := congrArg Prod.fst hpair
-          have h2 : t = (eSlots (g r)).1.2 := congrArg Prod.snd hpair
+          have h1 : a' = (eSlots (g r)).val.1 := congrArg Prod.fst hpair
+          have h2 : t = (eSlots (g r)).val.2 := congrArg Prod.snd hpair
           dsimp only
           rw [Finset.mem_coe, Finset.mem_range, ← h2, ← hr, ← h1]
           exact Finset.mem_range.mp ht

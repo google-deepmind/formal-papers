@@ -57,6 +57,11 @@ Khinchin–Lévy theory of `PaperLib.Algebra.GeneralisedGaussKuzmin.PsiMixing`:
   arithmetic-mean divergence and Khinchin's approximation speed.
 - `GenContFract.exists_khinchin_and_not_khinchin_witness`:
   non-vacuity and separation witnesses for Khinchin's laws.
+
+## References
+
+* Philipp Sibbertsen, Timm Lampert, Karsten Müller, Michael Taktikos, *Do algebraic numbers
+  follow Khinchin's Law?*, arXiv:2208.14359 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,7 +370,8 @@ theorem ae_tendsto_freq_cfDigit :
       Tendsto
         (fun n ↦ ((Finset.range n).filter (fun j ↦ cfDigit x (j + 1) = k)).card / (n : ℝ))
         atTop (𝓝 (gaussKuzminProb k)) := by
-    have hae := ae_all_iff.mpr fun k : {k : ℕ // 1 ≤ k} ↦ ae_gaussMeasure_tendsto_freq_cfDigit k.2
+    have hae := ae_all_iff.mpr fun k : {k : ℕ // 1 ≤
+        k} ↦ ae_gaussMeasure_tendsto_freq_cfDigit k.property
     exact hae.mono fun x hx k hk ↦ hx ⟨k, hk⟩
   exact ae_restrict_Ico_of_ae_gauss hall
 

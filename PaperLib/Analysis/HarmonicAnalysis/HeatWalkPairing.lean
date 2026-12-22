@@ -31,6 +31,8 @@ Euclidean balls.
   Beurling-Ahlfors and Riesz transforms*, Duke Math. J. 80 (1995), 575–600.
 * F. Nazarov and A. Volberg, *Heating of the Ahlfors-Beurling operator and estimates of its
   norm*, St. Petersburg Math. J. 15 (2004), 563–573.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -282,12 +284,14 @@ private lemma heatWalkB_L1_le {d : ℕ}
           (memLp_heatExt (LineDeriv.lineDerivOp (EuclideanSpace.single i (1 : ℝ)) F)
             (by simp) (sub_nonneg.mpr hk_le))
         have hF_eq := integral_norm_rpow_eq_eLpNorm_toReal_rpow (r := 1) one_pos
-          (by simpa using (LineDeriv.lineDerivOp (EuclideanSpace.single i (1 : ℝ)) F).memLp 1)
+          (by
+            simpa using
+              (LineDeriv.lineDerivOp (EuclideanSpace.single i (1 : ℝ)) F).memLp 1 one_ne_zero)
         simp only [Real.rpow_one, ENNReal.ofReal_one] at hL1_eq hF_eq
         rw [hL1_eq, hF_eq]
         exact ENNReal.toReal_mono
           ((LineDeriv.lineDerivOp (EuclideanSpace.single i (1 : ℝ)) F).memLp
-            1).eLpNorm_lt_top.ne h1
+            1 one_ne_zero).eLpNorm_lt_top.ne h1
 
 private lemma heatWalkM_telescope {d : ℕ}
     (G : 𝓢(EuclideanSpace ℝ (Fin d), EuclideanSpace ℝ (Fin d × Fin d)))
@@ -859,7 +863,7 @@ theorem heatWalk_pairing_tail_small {d : ℕ}
       exact exists_nat_gt ‖y‖
     have hres := MeasureTheory.tendsto_setIntegral_of_antitone
       (fun n ↦ measurableSet_ball.compl) hanti
-      ⟨0, (G.memLp 2).norm.integrable_sq.integrableOn⟩
+      ⟨0, (G.memLp 2 two_ne_zero).norm.integrable_sq.integrableOn⟩
     simpa [hinter] using hres
   obtain ⟨n₀, hn₀⟩ := Metric.tendsto_atTop.mp htend_tail (η ^ 2 / 16) (by positivity)
   have hG_tail_n₀ : ∫ y in (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) (n₀ : ℝ))ᶜ, ‖G y‖ ^ 2 <
@@ -963,7 +967,7 @@ theorem heatWalk_pairing_tail_small {d : ℕ}
         Real.rpow_one] at this
       simpa using this
     have hg_mem : MemLp g 2 volume :=
-      (G.memLp 2).comp_measurePreserving (measurePreserving_add_right volume Sω)
+      (G.memLp 2 two_ne_zero).comp_measurePreserving (measurePreserving_add_right volume Sω)
     have herr_mem : MemLp err_fn 2 volume := by
       refine memLp_finsetSum (Finset.range N) fun k _ ↦ ?_
       have heq : (fun x ↦ heatWalkAvgStepErr G T N k x ω) =
@@ -1067,7 +1071,7 @@ theorem heatWalk_pairing_tail_small {d : ℕ}
         have hle1 : ∫ x in (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R)ᶜ, ‖G (x + S ω)‖ ^ 2 ≤
             η ^ 2 / 16 := by
           rw [heq]
-          refine (setIntegral_mono_set (G.memLp 2).norm.integrable_sq.integrableOn
+          refine (setIntegral_mono_set (G.memLp 2 two_ne_zero).norm.integrable_sq.integrableOn
             (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _)
             (Filter.Eventually.of_forall hsub)).trans hG_tail_n₀.le
         have hind_nn : 0 ≤ {ω' : RademacherSpace N d | K < ‖S ω'‖}.indicator (fun _ ↦ AG) ω :=
@@ -1080,7 +1084,7 @@ theorem heatWalk_pairing_tail_small {d : ℕ}
             AG := by
           have hint_shift : Integrable (fun x : EuclideanSpace ℝ (Fin d) ↦ ‖G (x + S ω)‖ ^ 2)
               volume :=
-            ((G.memLp 2).comp_measurePreserving
+            ((G.memLp 2 two_ne_zero).comp_measurePreserving
               (measurePreserving_add_right volume (S ω))).norm.integrable_sq
           calc ∫ x in (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) R)ᶜ, ‖G (x + S ω)‖ ^ 2
               ≤ ∫ x : EuclideanSpace ℝ (Fin d), ‖G (x + S ω)‖ ^ 2 :=

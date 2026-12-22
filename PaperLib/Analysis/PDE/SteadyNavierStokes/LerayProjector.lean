@@ -207,8 +207,9 @@ private lemma compLpL_toLp_schwartz {E F G : Type*} [NormedAddCommGroup E] [Inne
     [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
     (L : F →L[ℂ] G) (p : ℝ≥0∞) [Fact (1 ≤ p)] (φ : 𝓢(E, F)) :
     L.compLpL p (volume : Measure E) (φ.toLp p) = (SchwartzMap.postcompCLM L φ).toLp p := by
-  apply Lp.ext; filter_upwards [L.coeFn_compLpL (φ.toLp p), φ.coeFn_toLp p,
-    (SchwartzMap.postcompCLM L φ).coeFn_toLp p] with x h1 h2 h3; rw [h1, h2, h3]; rfl
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  apply Lp.ext; filter_upwards [L.coeFn_compLpL (φ.toLp p), φ.coeFn_toLp hp0,
+    (SchwartzMap.postcompCLM L φ).coeFn_toLp hp0] with x h1 h2 h3; rw [h1, h2, h3]; rfl
 
 private lemma compLpL_fourier_eq {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
@@ -452,9 +453,10 @@ private lemma memLp_lerayProjL2 (d : ℕ) {p : ℝ≥0∞} (hp1 : 1 < p) (hp : p
     (φ : 𝓢(Euc d, CVec d)) :
     MemLp (lerayProjL2 d (φ.toLp 2 volume) : Euc d → CVec d) p volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_lerayProjL2_le d hp1 hp
-  refine memLp_iff.2 ((hC (φ.toLp 2 volume)).trans_lt ?_)
-  rw [eLpNorm_congr_ae (φ.coeFn_toLp 2 volume)]
-  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (φ.memLp p volume).eLpNorm_lt_top
+  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp1)).2 ((hC (φ.toLp 2 volume)).trans_lt ?_)
+  rw [eLpNorm_congr_ae (φ.coeFn_toLp (p := 2) (by norm_num) volume)]
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top
+    (φ.memLp p (zero_lt_one.trans hp1).ne' volume).eLpNorm_lt_top
 
 private def lerayProjSchwartzMap (d : ℕ) (p : ℝ≥0∞) (hp1 : 1 < p) (hp : p ≠ ∞) :
     𝓢(Euc d, CVec d) →ₗ[ℂ] Lp (CVec d) p (volume : Measure (Euc d)) where
@@ -491,10 +493,12 @@ private lemma lerayProjSchwartzMap_norm_le (d : ℕ) (p : ℝ≥0∞) [Fact (1 �
   change (eLpNorm ((memLp_lerayProjL2 d hp1 hp ψ).toLp _) p volume).toReal ≤
     (C : ℝ) * (eLpNorm (SchwartzMap.toLpCLM ℂ (CVec d) p volume ψ) p volume).toReal
   rw [eLpNorm_congr_ae (memLp_lerayProjL2 d hp1 hp ψ).coeFn_toLp, SchwartzMap.toLpCLM_apply,
-    eLpNorm_congr_ae (ψ.coeFn_toLp p volume), ← eLpNorm_congr_ae (ψ.coeFn_toLp 2 volume)]
+    eLpNorm_congr_ae (ψ.coeFn_toLp (zero_lt_one.trans hp1).ne' volume),
+    ← eLpNorm_congr_ae (ψ.coeFn_toLp (p := 2) (by norm_num) volume)]
   have hfin : (C : ℝ≥0∞) * eLpNorm (ψ.toLp 2 volume) p volume ≠ ∞ := by
-    rw [eLpNorm_congr_ae (ψ.coeFn_toLp 2 volume)]
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ψ.memLp p volume).eLpNorm_lt_top.ne
+    rw [eLpNorm_congr_ae (ψ.coeFn_toLp (p := 2) (by norm_num) volume)]
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top
+      (ψ.memLp p (zero_lt_one.trans hp1).ne' volume).eLpNorm_lt_top.ne
   calc (eLpNorm (lerayProjL2 d (ψ.toLp 2 volume)) p volume).toReal
       ≤ ((C : ℝ≥0∞) * eLpNorm (ψ.toLp 2 volume) p volume).toReal := ENNReal.toReal_mono hfin (hC _)
     _ = (C : ℝ) * (eLpNorm (ψ.toLp 2 volume) p volume).toReal := by simp [ENNReal.toReal_mul]
@@ -557,7 +561,7 @@ theorem exists_lerayProjLp_pos {d : ℕ} (hd : 2 ≤ d) (p : ℝ≥0∞) [Fact (
     apply Lp.ext
     filter_upwards [fourier_lerayProjL2_apply_ae d (ψ.toLp 2 volume),
       (SchwartzMap.toLp_fourier_eq (E := Euc d) (F := CVec d) ψ).symm ▸
-        (𝓕 ψ).coeFn_toLp 2 volume] with ξ hL hF
+        (𝓕 ψ).coeFn_toLp (by norm_num) volume] with ξ hL hF
     have hψF (k : Fin d) :
         (𝓕 ψ ξ) k =
           (if k = i₀ then (2 * Real.pi * Complex.I * (ξ i₁ : ℂ)) * 𝓕 g ξ else 0) -
@@ -595,12 +599,13 @@ theorem exists_lerayProjLp_pos {d : ℕ} (hd : 2 ≤ d) (p : ℝ≥0∞) [Fact (
             ((ξ j : ℂ) / ((‖ξ‖ : ℂ) ^ 2)) * ((ξ k : ℂ) * (𝓕 ψ ξ) k) := by ring
       simp_rw [hfactor, ← Finset.mul_sum, hdiv_zero, mul_zero]
     rw [hrest, sub_zero]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hLp : lerayProjLp d p hp1 hp (ψ.toLp p volume) = ψ.toLp p volume := by
     apply Lp.ext
     filter_upwards [lerayProjLp_toLp_ae_eq d p hp1 hp ψ,
       (by rw [hL2] : (lerayProjL2 d (ψ.toLp 2 volume) : Euc d → CVec d) =
-        (ψ.toLp 2 volume : Euc d → CVec d)) ▸ ψ.coeFn_toLp 2 volume,
-      ψ.coeFn_toLp p volume] with x h1 h2 h3
+        (ψ.toLp 2 volume : Euc d → CVec d)) ▸ ψ.coeFn_toLp (by norm_num) volume,
+      ψ.coeFn_toLp hp0 volume] with x h1 h2 h3
     rw [h1, h2, h3]
   have hg_fderiv : fderiv ℝ (g : Euc d → ℂ) e₁ e₁ = (-2 : ℂ) * Complex.exp (-1) := by
     have hfn : (g : Euc d → ℂ) = fun x : Euc d ↦ Complex.exp (-1 * ((‖x‖ ^ 2 : ℝ) : ℂ)) := by
@@ -627,7 +632,7 @@ theorem exists_lerayProjLp_pos {d : ℕ} (hd : 2 ≤ d) (p : ℝ≥0∞) [Fact (
   have hne : ψ.toLp p volume ≠ 0 := by
     intro hzero
     have hae : ∀ᵐ x ∂(volume : Measure (Euc d)), ψ x = 0 := by
-      filter_upwards [ψ.coeFn_toLp p volume,
+      filter_upwards [ψ.coeFn_toLp hp0 volume,
         hzero ▸ Lp.coeFn_zero (CVec d) p (volume : Measure (Euc d))] with x hx1 hx2
       rw [← hx1, hx2, Pi.zero_apply]
     have hmeas0 : volume {x : Euc d | ψ x ≠ 0} = 0 := by

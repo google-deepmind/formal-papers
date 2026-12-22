@@ -53,6 +53,11 @@ across zero-dimensional Polish spaces:
   `Descriptive.eventuallyFalseProdCantor`, `Descriptive.frequentlyFalseProdCantor`,
   `Descriptive.frequentlyFalseMatrix`, `Descriptive.cantorJoin`,
   `Descriptive.isBoldfaceDelta0Sharp_cantorJoin`.
+
+## References
+
+* Riccardo Camerlo, Francesco Dagnino, *The complexity of being monitorable*, arXiv:2601.04256
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

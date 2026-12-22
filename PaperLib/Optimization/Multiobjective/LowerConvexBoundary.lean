@@ -41,6 +41,11 @@ nondominated sets `e : Fin r → Fin 2 → ℝ` in `Fin 2 → ℝ`:
 - `Multiobjective.fst_bounds_of_mem_openSegment`, `Multiobjective.disjoint_range_openSegment`,
   `Multiobjective.disjoint_openSegment_of_ne`, `Multiobjective.esnFourPointSet_sorted_witness`,
   `Multiobjective.lowerBoundarySet_twoPoint_sharpness_witness`.
+
+## References
+
+* Fabian Chlumsky-Harttmann, Marie Schmidt, Anita Schöbel, *Approaches for Biobjective Integer
+  Linear Robust Optimization*, arXiv:2311.01883 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,10 +259,10 @@ theorem weighted_sum_minimizer_classification {Y : Set (Fin 2 → ℝ)} {r : ℕ
     by_contra hnot; push Not at hnot
     have hk_eq : φ k = φ kMin := le_antisymm hnot (hkMin k (Finset.mem_univ k))
     rcases lt_or_gt_of_ne (fun h ↦ hk (Fin.ext h)) with hlt | hgt
-    · exact htwo_min_contra k.1 kMin.1 kMin.2 hlt hk_eq hne
+    · exact htwo_min_contra k.val kMin.val kMin.isLt hlt hk_eq hne
         (fun m ↦ hk_eq.symm ▸ hkMin m (Finset.mem_univ m))
         (fun m ↦ hkMin m (Finset.mem_univ m))
-    · exact htwo_min_contra kMin.1 k.1 k.2 hgt hk_eq.symm hne
+    · exact htwo_min_contra kMin.val k.val k.isLt hgt hk_eq.symm hne
         (fun m ↦ hkMin m (Finset.mem_univ m))
         (fun m ↦ hk_eq ▸ hkMin m (Finset.mem_univ m))
   · intro j hj hrho
@@ -269,7 +274,7 @@ theorem weighted_sum_minimizer_classification {Y : Set (Fin 2 → ℝ)} {r : ℕ
       rw [hrho, sub_self, mul_zero] at hd
       exact sub_eq_zero.mp hd
     have h_all : ∀ k : Fin r, φ j0 ≤ φ k ∧ (k ≠ j0 → k ≠ j1 → φ j0 < φ k) := fun k ↦ by
-      by_cases hkj : k.1 ≤ j
+      by_cases hkj : k.val ≤ j
       · rcases eq_or_lt_of_le hkj with h_eq0 | hlt
         · have hk_eq : k = j0 := Fin.ext h_eq0
           rw [hk_eq]
@@ -277,13 +282,13 @@ theorem weighted_sum_minimizer_classification {Y : Set (Fin 2 → ℝ)} {r : ℕ
         · have hlt' := weighted_sum_strictAnti_left he_sub he_mono hlam1_pos hj hrho.le
             (show j ≤ j from le_rfl) hlt
           exact ⟨hlt'.le, fun _ _ ↦ hlt'⟩
-      · have hkj1 : j + 1 ≤ k.1 := by omega
+      · have hkj1 : j + 1 ≤ k.val := by omega
         rcases eq_or_lt_of_le hkj1 with h_eq1 | hlt
         · have hk_eq : k = j1 := Fin.ext h_eq1.symm
           rw [hk_eq, h_eq]
           exact ⟨le_rfl, fun _ hne1 ↦ absurd rfl hne1⟩
         · have hlt' := weighted_sum_strictMono_right he_sub he_mono hlam1_pos hj hrho.ge
-            (show j + 1 ≤ j + 1 from le_rfl) k.2 hlt
+            (show j + 1 ≤ j + 1 from le_rfl) k.isLt hlt
           rw [← h_eq]
           exact ⟨hlt'.le, fun _ _ ↦ hlt'⟩
     refine ⟨hmin_of_fin j0 (fun k ↦ (h_all k).1),
@@ -347,13 +352,13 @@ section LowerBoundary
 the singleton `{e 0}` when `r = 1`, and the union of closed segments
 `⋃ j : Fin (r - 1), segment ℝ (e ⟨j.1, _⟩) (e ⟨j.1 + 1, _⟩)` when `2 ≤ r`. -/
 @[expose] def lowerBoundarySet {r : ℕ} (e : Fin r → Fin 2 → ℝ) : Set (Fin 2 → ℝ) :=
-  (⋃ j : Fin (r - 1), segment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩)) ∪
+  (⋃ j : Fin (r - 1), segment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩)) ∪
     if hr : r = 1 then {e ⟨0, hr ▸ Nat.one_pos⟩} else ∅
 
 /-- Definitional equality for `Multiobjective.lowerBoundarySet`. -/
 theorem lowerBoundarySet_def {r : ℕ} (e : Fin r → Fin 2 → ℝ) :
     lowerBoundarySet e =
-      (⋃ j : Fin (r - 1), segment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩)) ∪
+      (⋃ j : Fin (r - 1), segment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩)) ∪
         if hr : r = 1 then {e ⟨0, hr ▸ Nat.one_pos⟩} else ∅ := rfl
 
 /-- When `r = 1`, `lowerBoundarySet e = {e 0}`. -/
@@ -369,7 +374,7 @@ theorem mem_lowerBoundarySet_iff_of_two_le {r : ℕ} (hr : 2 ≤ r) {e : Fin r �
       ∃ j : ℕ, ∃ hj : j + 1 < r, y ∈ segment ℝ (e ⟨j, by omega⟩) (e ⟨j + 1, hj⟩) := by
   have hr1 : r ≠ 1 := by omega
   simp only [lowerBoundarySet_def, hr1, ↓reduceDIte, Set.union_empty, Set.mem_iUnion]
-  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, by omega, hj⟩, fun ⟨j, hj, hmem⟩ ↦ ⟨⟨j, by omega⟩, hmem⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, by omega, hj⟩, fun ⟨j, hj, hmem⟩ ↦ ⟨⟨j, by omega⟩, hmem⟩⟩
 
 /-- Every corner `e k` belongs to `lowerBoundarySet e`. -/
 theorem mem_lowerBoundarySet_self {r : ℕ} (e : Fin r → Fin 2 → ℝ) (k : Fin r) :
@@ -379,10 +384,10 @@ theorem mem_lowerBoundarySet_self {r : ℕ} (e : Fin r → Fin 2 → ℝ) (k : F
     have hk0 : k = 0 := Fin.ext (by omega)
     subst hk0
     simp
-  · have hr2 : 2 ≤ r := by have := k.2; omega
+  · have hr2 : 2 ≤ r := by have := k.isLt; omega
     rw [mem_lowerBoundarySet_iff_of_two_le hr2]
-    by_cases hk : k.1 + 1 < r
-    · exact ⟨k.1, hk, left_mem_segment ℝ _ _⟩
+    by_cases hk : k.val + 1 < r
+    · exact ⟨k.val, hk, left_mem_segment ℝ _ _⟩
     · have hk_eq : k = ⟨(r - 2) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hk_eq]
       exact ⟨r - 2, by omega, right_mem_segment ℝ _ _⟩
@@ -412,7 +417,7 @@ theorem lowerBoundarySet_subset_convexHull {r : ℕ} (e : Fin r → Fin 2 → �
 when `2 ≤ r`. -/
 theorem lowerBoundarySet_eq_range_union_openSegment {r : ℕ} (hr : 2 ≤ r) (e : Fin r → Fin 2 → ℝ) :
     lowerBoundarySet e = Set.range e ∪
-      ⋃ j : Fin (r - 1), openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) := by
+      ⋃ j : Fin (r - 1), openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) := by
   ext y
   rw [mem_lowerBoundarySet_iff_of_two_le hr]
   simp only [Set.mem_union, Set.mem_range, Set.mem_iUnion]
@@ -430,7 +435,7 @@ theorem lowerBoundarySet_eq_range_union_openSegment {r : ℕ} (hr : 2 ≤ r) (e 
   · rintro (⟨k, rfl⟩ | ⟨j, hy⟩)
     · rw [← mem_lowerBoundarySet_iff_of_two_le hr]
       exact mem_lowerBoundarySet_self e k
-    · exact ⟨j.1, by omega, openSegment_subset_segment _ _ _ hy⟩
+    · exact ⟨j.val, by omega, openSegment_subset_segment _ _ _ hy⟩
 
 /-- Every point `w` of `lowerBoundarySet e` (for sorted ESN `e` with `2 ≤ r`) minimizes the
 strictly positive functional `chordNormal (e j) (e (j+1))` over `convexHull ℝ (Set.range e) +
@@ -500,14 +505,14 @@ theorem exists_mem_lowerBoundarySet_le_of_mem_convexHull {Y : Set (Fin 2 → ℝ
     have hu0_ge : e ⟨0, hr⟩ 0 ≤ (∑ k : Fin r, α k • e k) 0 := by
       calc e ⟨0, hr⟩ 0 = ∑ k : Fin r, α k * e ⟨0, hr⟩ 0 := by rw [← Finset.sum_mul, hα₁, one_mul]
         _ ≤ ∑ k : Fin r, α k * e k 0 := Finset.sum_le_sum fun k _ ↦
-            mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.zero_le k.1)) (hα₀ k)
+            mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.zero_le k.val)) (hα₀ k)
         _ = (∑ k : Fin r, α k • e k) 0 := by simp [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     have hu0_le : (∑ k : Fin r, α k • e k) 0 ≤ e ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ 0 := by
       calc (∑ k : Fin r, α k • e k) 0 = ∑ k : Fin r, α k * e k 0 := by
             simp [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         _ ≤ ∑ k : Fin r, α k * e ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ 0 :=
             Finset.sum_le_sum fun k _ ↦
-              mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.le_pred_of_lt k.2)) (hα₀ k)
+              mul_le_mul_of_nonneg_left (he_mono.monotone (Nat.le_pred_of_lt k.isLt)) (hα₀ k)
         _ = e ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ 0 := by rw [← Finset.sum_mul, hα₁, one_mul]
     let u₀ : ℝ := (∑ k : Fin r, α k • e k) 0
     let S : Finset (Fin r) := Finset.univ.filter fun k : Fin r ↦ e k 0 ≤ u₀
@@ -515,13 +520,13 @@ theorem exists_mem_lowerBoundarySet_le_of_mem_convexHull {Y : Set (Fin 2 → ℝ
     let k₀ : Fin r := S.max' hS_ne
     have hk₀_le : e k₀ 0 ≤ u₀ := (Finset.mem_filter.mp (S.max'_mem hS_ne)).2
     have hj_aux : ∃ (j : ℕ) (hj : j + 1 < r), e ⟨j, by omega⟩ 0 ≤ u₀ ∧ u₀ ≤ e ⟨j + 1, hj⟩ 0 := by
-      by_cases hk_last : k₀.1 + 1 < r
-      · refine ⟨k₀.1, hk_last, hk₀_le, ?_⟩
+      by_cases hk_last : k₀.val + 1 < r
+      · refine ⟨k₀.val, hk_last, hk₀_le, ?_⟩
         by_contra hnot; push Not at hnot
-        have hmem : (⟨k₀.1 + 1, hk_last⟩ : Fin r) ∈ S :=
+        have hmem : (⟨k₀.val + 1, hk_last⟩ : Fin r) ∈ S :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot.le⟩
-        have hle : (⟨k₀.1 + 1, hk_last⟩ : Fin r) ≤ k₀ := Finset.le_max' S _ hmem
-        have : k₀.1 + 1 ≤ k₀.1 := hle
+        have hle : (⟨k₀.val + 1, hk_last⟩ : Fin r) ≤ k₀ := Finset.le_max' S _ hmem
+        have : k₀.val + 1 ≤ k₀.val := hle
         omega
       · have hk_eq : k₀ = ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ := Fin.ext (by dsimp; omega)
         have hu0_eq : u₀ = e ⟨r - 1, Nat.sub_lt hr Nat.one_pos⟩ 0 :=
@@ -973,7 +978,7 @@ theorem disjoint_range_openSegment {r : ℕ} {e : Fin r → Fin 2 → ℝ}
   rw [Set.disjoint_left]
   rintro _ ⟨k, rfl⟩ hy
   obtain ⟨h0, h1⟩ := fst_bounds_of_mem_openSegment he_mono hj hy
-  by_cases hkj : k.1 ≤ j
+  by_cases hkj : k.val ≤ j
   · have := he_mono.monotone (show k ≤ ⟨j, by omega⟩ from by exact Fin.mk_le_mk.mpr hkj)
     linarith
   · have := he_mono.monotone (show (⟨j + 1, hj⟩ : Fin r) ≤ k from

@@ -25,6 +25,11 @@ definable class models inside any model `(V : Type u) [Language.set.Structure V]
   `succSet_classModel`, `unionSet_classModel`.
 * `FirstOrder.Language.riegerOmegaEquiv`, `riegerOmegaEquiv_zero`, `riegerOmegaEquiv_succ`,
   `riegerOmegaEquiv_mem_iff`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -51,10 +56,10 @@ theorem classDom_setMem_iff {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2}
     {a b : classDom V dom} :
     @setMem (classDom V dom) (classSetStructure V dom mem) a b ↔
-      mem.Realize Empty.elim ![a.1, b.1] := by
+      mem.Realize Empty.elim ![a.val, b.val] := by
   let _ := classSetStructure V dom mem
   exact relMap_memSymb_setStructureOfRel
-    (fun (x y : classDom V dom) ↦ mem.Realize Empty.elim ![x.1, y.1]) ![a, b]
+    (fun (x y : classDom V dom) ↦ mem.Realize Empty.elim ![x.val, y.val]) ![a, b]
 
 /-- Rieger's three class-model hypotheses for `(dom, mem)` inside `V`:
 (1) extensionality on `classDom V dom`,
@@ -65,24 +70,25 @@ def IsRiegerClass (V : Type u) [Language.set.Structure V]
     (mem : Language.set.BoundedFormula Empty 2) : Prop :=
   (∀ x y : classDom V dom,
       (∀ z : classDom V dom,
-        mem.Realize Empty.elim ![z.1, x.1] ↔ mem.Realize Empty.elim ![z.1, y.1]) → x = y) ∧
+        mem.Realize Empty.elim ![z.val, x.val] ↔ mem.Realize Empty.elim ![z.val, y.val]) → x = y) ∧
     (∀ x : classDom V dom,
-      ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s) ∧
+      ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s) ∧
     (∀ s : V, (∀ w : V, w ∈ₛ s → dom.Realize Empty.elim ![w]) →
       ∃ x : classDom V dom,
-        ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s)
+        ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s)
 
 theorem isRiegerClass_iff {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2} :
     IsRiegerClass V dom mem ↔
       (∀ x y : classDom V dom,
           (∀ z : classDom V dom,
-            mem.Realize Empty.elim ![z.1, x.1] ↔ mem.Realize Empty.elim ![z.1, y.1]) → x = y) ∧
+            mem.Realize Empty.elim ![z.val, x.val] ↔
+                mem.Realize Empty.elim ![z.val, y.val]) → x = y) ∧
         (∀ x : classDom V dom,
-          ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s) ∧
+          ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s) ∧
         (∀ s : V, (∀ w : V, w ∈ₛ s → dom.Realize Empty.elim ![w]) →
           ∃ x : classDom V dom,
-            ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s) :=
+            ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s) :=
   Iff.rfl
 
 /-- Extensionality projection of `IsRiegerClass`. -/
@@ -90,14 +96,14 @@ theorem IsRiegerClass.ext {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2}
     (hR : IsRiegerClass V dom mem) {x y : classDom V dom}
     (h : ∀ z : classDom V dom,
-      mem.Realize Empty.elim ![z.1, x.1] ↔ mem.Realize Empty.elim ![z.1, y.1]) : x = y :=
+      mem.Realize Empty.elim ![z.val, x.val] ↔ mem.Realize Empty.elim ![z.val, y.val]) : x = y :=
   hR.1 x y h
 
 /-- Set-likeness projection of `IsRiegerClass`. -/
 theorem IsRiegerClass.set_like {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2}
     (hR : IsRiegerClass V dom mem) (x : classDom V dom) :
-    ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s :=
+    ∃ s : V, ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s :=
   hR.2.1 x
 
 /-- Full subset-realization projection of `IsRiegerClass`. -/
@@ -106,7 +112,7 @@ theorem IsRiegerClass.realize_subset {V : Type u} [Language.set.Structure V]
     (hR : IsRiegerClass V dom mem) (s : V)
     (hs : ∀ w : V, w ∈ₛ s → dom.Realize Empty.elim ![w]) :
     ∃ x : classDom V dom,
-      ∀ z : classDom V dom, mem.Realize Empty.elim ![z.1, x.1] ↔ z.1 ∈ₛ s :=
+      ∀ z : classDom V dom, mem.Realize Empty.elim ![z.val, x.val] ↔ z.val ∈ₛ s :=
   hR.2.2 s hs
 
 section RiegerModel
@@ -128,26 +134,26 @@ variable {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.Bounded
 
 /-- External set in `V` collecting all `w : V` satisfying `dom` with `mem(w, x.1)`. -/
 noncomputable def classChildren (hR : IsRiegerClass V dom mem) (x : classDom V dom) : V :=
-  FODefOn.sepSet hV ((foDefOn_dom dom 1).and (foDefOn_mem mem 1 0)) ![x.1]
+  FODefOn.sepSet hV ((foDefOn_dom dom 1).and (foDefOn_mem mem 1 0)) ![x.val]
     (Classical.choose (hR.set_like x))
 
 theorem setMem_classChildren_iff (hR : IsRiegerClass V dom mem) {x : classDom V dom} {w : V} :
     w ∈ₛ classChildren hV hR x ↔
-      dom.Realize Empty.elim ![w] ∧ mem.Realize Empty.elim ![w, x.1] := by
+      dom.Realize Empty.elim ![w] ∧ mem.Realize Empty.elim ![w, x.val] := by
   dsimp only [classChildren]
   rw [FODefOn.setMem_sepSet_iff]
   have hs := Classical.choose_spec (hR.set_like x)
-  have h0 : (Fin.snoc (![x.1] : Fin 1 → V) w : Fin 2 → V) 0 = x.1 := by simp
-  have h1 : (Fin.snoc (![x.1] : Fin 1 → V) w : Fin 2 → V) 1 = w := rfl
+  have h0 : (Fin.snoc (![x.val] : Fin 1 → V) w : Fin 2 → V) 0 = x.val := by simp
+  have h1 : (Fin.snoc (![x.val] : Fin 1 → V) w : Fin 2 → V) 1 = w := rfl
   rw [h0, h1]
   exact ⟨fun ⟨_, hw, hm⟩ ↦ ⟨hw, hm⟩, fun ⟨hw, hm⟩ ↦ ⟨(hs ⟨w, hw⟩).mp hm, hw, hm⟩⟩
 
 @[simp]
 theorem val_setMem_classChildren_iff (hR : IsRiegerClass V dom mem)
     {x z : classDom V dom} :
-    z.1 ∈ₛ classChildren hV hR x ↔ mem.Realize Empty.elim ![z.1, x.1] := by
+    z.val ∈ₛ classChildren hV hR x ↔ mem.Realize Empty.elim ![z.val, x.val] := by
   rw [setMem_classChildren_iff]
-  exact ⟨fun ⟨_, hm⟩ ↦ hm, fun hm ↦ ⟨z.2, hm⟩⟩
+  exact ⟨fun ⟨_, hm⟩ ↦ hm, fun hm ↦ ⟨z.property, hm⟩⟩
 
 theorem dom_of_setMem_classChildren (hR : IsRiegerClass V dom mem)
     {x : classDom V dom} {w : V} (hw : w ∈ₛ classChildren hV hR x) :
@@ -163,7 +169,7 @@ theorem classChildren_inj (hR : IsRiegerClass V dom mem) {x y : classDom V dom} 
 private lemma eq_classChildren_iff (hR : IsRiegerClass V dom mem)
     {x : classDom V dom} {c : V} :
     c = classChildren hV hR x ↔
-      ∀ w : V, w ∈ₛ c ↔ dom.Realize Empty.elim ![w] ∧ mem.Realize Empty.elim ![w, x.1] :=
+      ∀ w : V, w ∈ₛ c ↔ dom.Realize Empty.elim ![w] ∧ mem.Realize Empty.elim ![w, x.val] :=
   ⟨fun h w ↦ by subst h; rw [setMem_classChildren_iff],
     fun h ↦ ext_of_model hV fun w ↦ (h w).trans (setMem_classChildren_iff hV hR).symm⟩
 
@@ -178,13 +184,13 @@ noncomputable def realizeClassSet (hR : IsRiegerClass V dom mem) (s : V) : class
 
 @[simp]
 theorem mem_realizeClassSet_iff (hR : IsRiegerClass V dom mem) {s : V} {z : classDom V dom} :
-    mem.Realize Empty.elim ![z.1, (realizeClassSet hV hR s).1] ↔ z.1 ∈ₛ s := by
+    mem.Realize Empty.elim ![z.val, (realizeClassSet hV hR s).val] ↔ z.val ∈ₛ s := by
   dsimp only [realizeClassSet]
   set sDom := FODefOn.sepSet hV (foDefOn_dom dom 0) ![] s
   have hsDom : ∀ w : V, w ∈ₛ sDom → dom.Realize Empty.elim ![w] := fun w hw ↦
     ((FODefOn.setMem_sepSet_iff (hV := hV)).mp hw).2
   rw [Classical.choose_spec (hR.realize_subset sDom hsDom) z, FODefOn.setMem_sepSet_iff]
-  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.2⟩⟩
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.property⟩⟩
 
 @[simp]
 theorem realizeClassSet_classChildren (hR : IsRiegerClass V dom mem) (x : classDom V dom) :
@@ -201,15 +207,15 @@ theorem classChildren_realizeClassSet (hR : IsRiegerClass V dom mem) {s : V}
   · exact (mem_realizeClassSet_iff hV hR (z := ⟨w, hs w hws⟩)).mpr hws
 
 private lemma eq_val_realizeClassSet_iff (hR : IsRiegerClass V dom mem) {s y : V} :
-    y = (realizeClassSet hV hR s).1 ↔
+    y = (realizeClassSet hV hR s).val ↔
       dom.Realize Empty.elim ![y] ∧
         ∀ z : V, dom.Realize Empty.elim ![z] → (mem.Realize Empty.elim ![z, y] ↔ z ∈ₛ s) := by
   refine ⟨fun h ↦ ?_, fun ⟨hy, hmem⟩ ↦ ?_⟩
   · subst h
-    exact ⟨(realizeClassSet hV hR s).2, fun z hz ↦
+    exact ⟨(realizeClassSet hV hR s).property, fun z hz ↦
       mem_realizeClassSet_iff hV hR (z := ⟨z, hz⟩)⟩
   · have heq : (⟨y, hy⟩ : classDom V dom) = realizeClassSet hV hR s :=
-      hR.ext fun z ↦ (hmem z.1 z.2).trans (mem_realizeClassSet_iff hV hR).symm
+      hR.ext fun z ↦ (hmem z.val z.property).trans (mem_realizeClassSet_iff hV hR).symm
     exact congrArg Subtype.val heq
 
 include hV in
@@ -218,7 +224,7 @@ theorem IsRiegerClass.nonempty (hR : IsRiegerClass V dom mem) : Nonempty (classD
   ⟨realizeClassSet hV hR (emptySet hV)⟩
 
 private lemma foDefOn_eq_val_realizeClassSet (hR : IsRiegerClass V dom mem) :
-    FODefOn V (fun xs : Fin 2 → V ↦ xs 1 = (realizeClassSet hV hR (xs 0)).1) := by
+    FODefOn V (fun xs : Fin 2 → V ↦ xs 1 = (realizeClassSet hV hR (xs 0)).val) := by
   refine FODefOn.congr (fun _ ↦ (eq_val_realizeClassSet_iff hV hR).symm) ?_
   have hall : FODefOn V (fun xs : Fin 2 → V ↦
       ∀ z : V, dom.Realize Empty.elim ![z] → (mem.Realize Empty.elim ![z, xs 1] ↔ z ∈ₛ xs 0)) :=
@@ -230,14 +236,14 @@ private noncomputable def riegerPowSet (hR : IsRiegerClass V dom mem) (x : class
   FODefOn.imageSet hV (foDefOn_eq_val_realizeClassSet hV hR) ![]
     (powersetSet hV (classChildren hV hR x))
     (fun B _ y₁ y₂ h1 h2 ↦ by
-      have h1' : y₁ = (realizeClassSet hV hR B).1 := by simpa using h1
-      have h2' : y₂ = (realizeClassSet hV hR B).1 := by simpa using h2
+      have h1' : y₁ = (realizeClassSet hV hR B).val := by simpa using h1
+      have h2' : y₂ = (realizeClassSet hV hR B).val := by simpa using h2
       exact h1'.trans h2'.symm)
 
 private lemma setMem_riegerPowSet_iff (hR : IsRiegerClass V dom mem)
     {x : classDom V dom} {y : V} :
     y ∈ₛ riegerPowSet hV hR x ↔
-      ∃ B : V, B ∈ₛ powersetSet hV (classChildren hV hR x) ∧ y = (realizeClassSet hV hR B).1 := by
+      ∃ B : V, B ∈ₛ powersetSet hV (classChildren hV hR x) ∧ y = (realizeClassSet hV hR B).val := by
   dsimp only [riegerPowSet]
   rw [FODefOn.setMem_imageSet_iff]
   refine ⟨fun ⟨B, hB, hy⟩ ↦ ⟨B, hB, by simpa using hy⟩,
@@ -269,7 +275,7 @@ private lemma riegerSuccStep_existsUnique (hR : IsRiegerClass V dom mem)
     let sy := insertSet hV y (classChildren hV hR yM)
     let zM := realizeClassSet hV hR sy
     have hspec : ∀ z : V,
-        riegerSuccStep dom mem hV (Fin.snoc (Fin.snoc (Fin.snoc ![] k) y) z) ↔ z = zM.1 := by
+        riegerSuccStep dom mem hV (Fin.snoc (Fin.snoc (Fin.snoc ![] k) y) z) ↔ z = zM.val := by
       intro z
       have h0 :
           (Fin.snoc (Fin.snoc (Fin.snoc (![] : Fin 0 → V) k) y) z : Fin 3 → V) 1 = y := by simp
@@ -289,7 +295,7 @@ private lemma riegerSuccStep_existsUnique (hR : IsRiegerClass V dom mem)
         rw [setMem_insertSet_iff, setMem_classChildren_iff]
         exact ⟨fun h ↦ h.elim Or.inr (fun ⟨_, hm⟩ ↦ Or.inl hm),
           fun h ↦ h.elim (fun hm ↦ Or.inr ⟨hwd, hm⟩) Or.inl⟩
-    exact ⟨zM.1, (hspec zM.1).mpr rfl, fun z hz ↦ (hspec z).mp hz⟩
+    exact ⟨zM.val, (hspec zM.val).mpr rfl, fun z hz ↦ (hspec z).mp hz⟩
   · refine ⟨emptySet hV, Or.inr ⟨hy, rfl⟩, fun z hz ↦ ?_⟩
     rcases hz with ⟨hy', -⟩ | ⟨-, hz⟩
     · exact (hy hy').elim
@@ -297,7 +303,7 @@ private lemma riegerSuccStep_existsUnique (hR : IsRiegerClass V dom mem)
 
 private noncomputable def riegerOmegaFn (hR : IsRiegerClass V dom mem) : V :=
   Classical.choose (exists_omegaSeq_of_formula hV (foDefOn_riegerSuccStep hV) ![]
-    (realizeClassSet hV hR (emptySet hV)).1
+    (realizeClassSet hV hR (emptySet hV)).val
     (fun k _ y ↦ riegerSuccStep_existsUnique hV hR k y))
 
 private lemma riegerOmegaFn_spec (hR : IsRiegerClass V dom mem) :
@@ -306,13 +312,13 @@ private lemma riegerOmegaFn_spec (hR : IsRiegerClass V dom mem) :
         ∃ k y : V, k ∈ₛ omegaSet hV ∧ p = kuratowskiPair hV k y) ∧
       (∀ k : V, k ∈ₛ omegaSet hV → ∃ y : V, kuratowskiPair hV k y ∈ₛ riegerOmegaFn hV hR) ∧
       fnApp hV (riegerOmegaFn hV hR) (emptySet hV) =
-        (realizeClassSet hV hR (emptySet hV)).1 ∧
+        (realizeClassSet hV hR (emptySet hV)).val ∧
       ∀ k : V, k ∈ₛ omegaSet hV →
         riegerSuccStep dom mem hV
           (Fin.snoc (Fin.snoc (Fin.snoc ![] k) (fnApp hV (riegerOmegaFn hV hR) k))
             (fnApp hV (riegerOmegaFn hV hR) (succSet hV k))) :=
   (Classical.choose_spec (exists_omegaSeq_of_formula hV (foDefOn_riegerSuccStep hV) ![]
-    (realizeClassSet hV hR (emptySet hV)).1
+    (realizeClassSet hV hR (emptySet hV)).val
     (fun k _ y ↦ riegerSuccStep_existsUnique hV hR k y))).1
 
 private lemma riegerOmegaFn_app_mem (hR : IsRiegerClass V dom mem) {k : V}
@@ -335,7 +341,7 @@ private lemma riegerOmegaFn_dom (hR : IsRiegerClass V dom mem) {k : V}
   have h0 : Q f (emptySet hV) := by
     refine ⟨fnApp hV f (emptySet hV), riegerOmegaFn_app_mem hV hR (emptySet_mem_omegaSet hV), ?_⟩
     rw [hsp.2.2.2.1]
-    exact (realizeClassSet hV hR (emptySet hV)).2
+    exact (realizeClassSet hV hR (emptySet hV)).property
   have hstep : ∀ n : V, n ∈ₛ omegaSet hV → Q f n → Q f (succSet hV n) := by
     intro n hn ⟨y, hyn, hyd⟩
     have hy_eq : fnApp hV f n = y := fnApp_eq_of_mem hV hsp.1 hyn
@@ -365,16 +371,16 @@ private lemma setMem_riegerOmegaRangeSet_iff (hR : IsRiegerClass V dom mem) {y :
 private noncomputable def riegerPairM (hR : IsRiegerClass V dom mem)
     (y z : classDom V dom) : classDom V dom :=
   realizeClassSet hV hR
-    (pairSet hV (realizeClassSet hV hR (singletonSet hV y.1)).1
-      (realizeClassSet hV hR (pairSet hV y.1 z.1)).1)
+    (pairSet hV (realizeClassSet hV hR (singletonSet hV y.val)).val
+      (realizeClassSet hV hR (pairSet hV y.val z.val)).val)
 
 private lemma isKuratowskiPair_riegerPairM_iff (hR : IsRiegerClass V dom mem)
     {p y z : classDom V dom} :
     @IsKuratowskiPair (classDom V dom) (classSetStructure V dom mem) p y z ↔
       p = riegerPairM hV hR y z := by
   let _ := classSetStructure V dom mem
-  let sM := realizeClassSet hV hR (singletonSet hV y.1)
-  let tM := realizeClassSet hV hR (pairSet hV y.1 z.1)
+  let sM := realizeClassSet hV hR (singletonSet hV y.val)
+  let tM := realizeClassSet hV hR (pairSet hV y.val z.val)
   have hsM : ∀ w : classDom V dom, w ∈ₛ sM ↔ w = y := fun w ↦ by
     rw [classDom_setMem_iff, mem_realizeClassSet_iff, setMem_singletonSet_iff, Subtype.ext_iff]
   have htM : ∀ w : classDom V dom, w ∈ₛ tM ↔ w = y ∨ w = z := fun w ↦ by
@@ -420,21 +426,21 @@ private lemma setMem_childrenFamilySet_iff (hR : IsRiegerClass V dom mem)
     refine ⟨⟨y₀, hyd⟩, (classDom_setMem_iff).mpr hym, ?_⟩
     exact (eq_classChildren_iff hV hR (x := ⟨y₀, hyd⟩)).mpr hc
   · rintro ⟨y, hyx, rfl⟩
-    refine ⟨y.1, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hyx), ?_⟩
+    refine ⟨y.val, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hyx), ?_⟩
     exact (eq_classChildren_iff hV hR (x := y)).mp rfl
 
 private def eqValRiegerPairPred (hR : IsRiegerClass V dom mem) (y₀ z₀ p₀ : V) : Prop :=
   ∃ s₀ t₀ sn pr sp : V,
     sn = singletonSet hV y₀ ∧
     pr = pairSet hV y₀ z₀ ∧
-    s₀ = (realizeClassSet hV hR sn).1 ∧
-    t₀ = (realizeClassSet hV hR pr).1 ∧
+    s₀ = (realizeClassSet hV hR sn).val ∧
+    t₀ = (realizeClassSet hV hR pr).val ∧
     sp = pairSet hV s₀ t₀ ∧
-    p₀ = (realizeClassSet hV hR sp).1
+    p₀ = (realizeClassSet hV hR sp).val
 
 private lemma eqValRiegerPairPred_iff (hR : IsRiegerClass V dom mem)
     {y z : classDom V dom} {p₀ : V} :
-    eqValRiegerPairPred hV hR y.1 z.1 p₀ ↔ p₀ = (riegerPairM hV hR y z).1 := by
+    eqValRiegerPairPred hV hR y.val z.val p₀ ↔ p₀ = (riegerPairM hV hR y z).val := by
   dsimp only [eqValRiegerPairPred, riegerPairM]
   exact ⟨fun ⟨_, _, _, _, _, h1, h2, h3, h4, h5, h6⟩ ↦ by
       rw [h6, h5, h3, h4, h1, h2],
@@ -443,7 +449,7 @@ private lemma eqValRiegerPairPred_iff (hR : IsRiegerClass V dom mem)
 private lemma foDefOn_eqValRiegerPairPred (hR : IsRiegerClass V dom mem) :
     FODefOn V (fun xs : Fin 3 → V ↦ eqValRiegerPairPred hV hR (xs 0) (xs 1) (xs 2)) := by
   have hreal (a b : Fin 8) : FODefOn V (fun zs : Fin 8 → V ↦
-      zs b = (realizeClassSet hV hR (zs a)).1) :=
+      zs b = (realizeClassSet hV hR (zs a)).val) :=
     FODefOn.congr (fun _ ↦ Iff.rfl)
       (FODefOn.relabel ![a, b] (foDefOn_eq_val_realizeClassSet hV hR))
   exact FODefOn.congr (fun _ ↦ Iff.rfl)
@@ -469,10 +475,10 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
   · -- 2. Empty set
     refine ⟨realizeClassSet hV hR (emptySet hV), fun z hz ↦ ?_⟩
     rw [classDom_setMem_iff, mem_realizeClassSet_iff] at hz
-    exact not_setMem_emptySet hV z.1 hz
+    exact not_setMem_emptySet hV z.val hz
   · -- 3. Pairing
     intro x y
-    refine ⟨realizeClassSet hV hR (pairSet hV x.1 y.1), fun z ↦ ?_⟩
+    refine ⟨realizeClassSet hV hR (pairSet hV x.val y.val), fun z ↦ ?_⟩
     rw [classDom_setMem_iff, mem_realizeClassSet_iff, setMem_pairSet_iff, Subtype.ext_iff,
       Subtype.ext_iff]
   · -- 4. Union
@@ -495,7 +501,7 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
     · rintro ⟨B, hBp, hzeq⟩ w hwz
       have hzeq' : z = realizeClassSet hV hR B := Subtype.ext hzeq
       rw [hzeq', classDom_setMem_iff, mem_realizeClassSet_iff] at hwz
-      have hw_cx : w.1 ∈ₛ classChildren hV hR x := (setMem_powersetSet_iff hV).mp hBp w.1 hwz
+      have hw_cx : w.val ∈ₛ classChildren hV hR x := (setMem_powersetSet_iff hV).mp hBp w.val hwz
       exact classDom_setMem_iff.mpr ((val_setMem_classChildren_iff hV hR).mp hw_cx)
     · intro hsub
       refine ⟨classChildren hV hR z, (setMem_powersetSet_iff hV).mpr fun u hu ↦ ?_, ?_⟩
@@ -513,10 +519,10 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
       have h0 := riegerOmegaFn_app_mem hV hR (emptySet_mem_omegaSet hV)
       rwa [hsp.2.2.2.1] at h0
     · rw [classDom_setMem_iff, mem_realizeClassSet_iff] at hz
-      exact not_setMem_emptySet hV z.1 hz
+      exact not_setMem_emptySet hV z.val hz
     · rw [classDom_setMem_iff, mem_realizeClassSet_iff, setMem_riegerOmegaRangeSet_iff] at hx
       obtain ⟨k, hk, hkx⟩ := hx
-      have hfk_eq : fnApp hV (riegerOmegaFn hV hR) k = x.1 := fnApp_eq_of_mem hV hsp.1 hkx
+      have hfk_eq : fnApp hV (riegerOmegaFn hV hR) k = x.val := fnApp_eq_of_mem hV hsp.1 hkx
       let sM : classDom V dom :=
         ⟨fnApp hV (riegerOmegaFn hV hR) (succSet hV k),
           riegerOmegaFn_dom hV hR (succSet_mem_omegaSet hV hk)⟩
@@ -527,9 +533,9 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
       · have hst := hsp.2.2.2.2 k hk
         rcases hst with ⟨-, -, hw⟩ | ⟨hnot, -⟩
         · rw [classDom_setMem_iff, classDom_setMem_iff, Subtype.ext_iff]
-          have hwz := hw z.1 z.2
+          have hwz := hw z.val z.property
           rwa [hfk_eq] at hwz
-        · exact (hnot (hfk_eq ▸ x.2)).elim
+        · exact (hnot (hfk_eq ▸ x.property)).elim
   · -- 7. Choice
     intro x hx
     let cx := classChildren hV hR x
@@ -580,9 +586,9 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
         · exact heq
         · exact (hz₁min z₂ hz₂d hz₂m hgt).elim
       subst hz_eq
-      have hp₁_eq : p₁ = (riegerPairM hV hR ⟨y₀, hy₁⟩ ⟨z₁, hz₁d⟩).1 :=
+      have hp₁_eq : p₁ = (riegerPairM hV hR ⟨y₀, hy₁⟩ ⟨z₁, hz₁d⟩).val :=
         (eqValRiegerPairPred_iff hV hR (y := ⟨y₀, hy₁⟩) (z := ⟨z₁, hz₁d⟩)).mp hpair₁
-      have hp₂_eq : p₂ = (riegerPairM hV hR ⟨y₀, hy₁⟩ ⟨z₁, hz₁d⟩).1 :=
+      have hp₂_eq : p₂ = (riegerPairM hV hR ⟨y₀, hy₁⟩ ⟨z₁, hz₁d⟩).val :=
         (eqValRiegerPairPred_iff hV hR (y := ⟨y₀, hy₁⟩) (z := ⟨z₁, hz₁d⟩)).mp hpair₂
       exact hp₁_eq.trans hp₂_eq.symm
     let fV := FODefOn.imageSet hV hPch_def ![R] cx hPch_uniq
@@ -598,7 +604,7 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
         Subtype.ext ((eqValRiegerPairPred_iff hV hR (y := ⟨y₀, hy₀d⟩) (z := ⟨z₀, hz₀d⟩)).mp hpair)
       exact ⟨⟨y₀, hy₀d⟩, hyM_mem, ⟨z₀, hz₀d⟩, classDom_setMem_iff.mpr hz₀m,
         (isKuratowskiPair_riegerPairM_iff hV hR).mpr hp_eq⟩
-    · have hy_cx : y.1 ∈ₛ cx :=
+    · have hy_cx : y.val ∈ₛ cx :=
         (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hyx)
       let cy := classChildren hV hR y
       have hcy_sub : ∀ w : V, w ∈ₛ cy → w ∈ₛ U := fun w hw ↦
@@ -606,7 +612,7 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
           (setMem_childrenFamilySet_iff hV hR).mpr ⟨y, hyx, rfl⟩, hw⟩
       obtain ⟨z_wit, hz_wit⟩ := hx y hyx
       have hcy_ne : ∃ w : V, w ∈ₛ cy :=
-        ⟨z_wit.1, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hz_wit)⟩
+        ⟨z_wit.val, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hz_wit)⟩
       obtain ⟨z₀, hz₀_cy, hz₀_min⟩ := hmin cy hcy_sub hcy_ne
       obtain ⟨hz₀d, hz₀m⟩ := (setMem_classChildren_iff hV hR).mp hz₀_cy
       let zM : classDom V dom := ⟨z₀, hz₀d⟩
@@ -617,7 +623,7 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
       rw [classDom_setMem_iff, mem_realizeClassSet_iff]
       dsimp only [fV]
       rw [FODefOn.setMem_imageSet_iff]
-      refine ⟨y.1, hy_cx, y.2, pM.2, z₀, hz₀d, hz₀m, fun w hwd hwm ↦ ?_, ?_⟩
+      refine ⟨y.val, hy_cx, y.property, pM.property, z₀, hz₀d, hz₀m, fun w hwd hwm ↦ ?_, ?_⟩
       · exact hz₀_min w ((setMem_classChildren_iff hV hR).mpr ⟨hwd, hwm⟩)
       · exact (eqValRiegerPairPred_iff hV hR (y := y) (z := zM)).mpr rfl
     · rw [classDom_setMem_iff, mem_realizeClassSet_iff] at hp₁ hp₂
@@ -637,54 +643,58 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
         have heq_p : riegerPairM hV hR a₁ b₁ = riegerPairM hV hR a₂ b₂ :=
           ((isKuratowskiPair_riegerPairM_iff hV hR).mp hq₁).symm.trans
             ((isKuratowskiPair_riegerPairM_iff hV hR).mp hq₂)
-        let s₁ := realizeClassSet hV hR (singletonSet hV a₁.1)
-        let t₁ := realizeClassSet hV hR (pairSet hV a₁.1 b₁.1)
-        let s₂ := realizeClassSet hV hR (singletonSet hV a₂.1)
-        let t₂ := realizeClassSet hV hR (pairSet hV a₂.1 b₂.1)
-        have hcs₁ : classChildren hV hR s₁ = singletonSet hV a₁.1 :=
+        let s₁ := realizeClassSet hV hR (singletonSet hV a₁.val)
+        let t₁ := realizeClassSet hV hR (pairSet hV a₁.val b₁.val)
+        let s₂ := realizeClassSet hV hR (singletonSet hV a₂.val)
+        let t₂ := realizeClassSet hV hR (pairSet hV a₂.val b₂.val)
+        have hcs₁ : classChildren hV hR s₁ = singletonSet hV a₁.val :=
           classChildren_realizeClassSet hV hR fun w hw ↦
-            ((setMem_singletonSet_iff hV).mp hw).symm ▸ a₁.2
-        have hct₁ : classChildren hV hR t₁ = pairSet hV a₁.1 b₁.1 :=
+            ((setMem_singletonSet_iff hV).mp hw).symm ▸ a₁.property
+        have hct₁ : classChildren hV hR t₁ = pairSet hV a₁.val b₁.val :=
           classChildren_realizeClassSet hV hR fun w hw ↦
-            ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ a₁.2) (fun h ↦ h.symm ▸ b₁.2)
-        have hcs₂ : classChildren hV hR s₂ = singletonSet hV a₂.1 :=
+            ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ a₁.property)
+                (fun h ↦ h.symm ▸ b₁.property)
+        have hcs₂ : classChildren hV hR s₂ = singletonSet hV a₂.val :=
           classChildren_realizeClassSet hV hR fun w hw ↦
-            ((setMem_singletonSet_iff hV).mp hw).symm ▸ a₂.2
-        have hct₂ : classChildren hV hR t₂ = pairSet hV a₂.1 b₂.1 :=
+            ((setMem_singletonSet_iff hV).mp hw).symm ▸ a₂.property
+        have hct₂ : classChildren hV hR t₂ = pairSet hV a₂.val b₂.val :=
           classChildren_realizeClassSet hV hR fun w hw ↦
-            ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ a₂.2) (fun h ↦ h.symm ▸ b₂.2)
-        have hcp : pairSet hV s₁.1 t₁.1 = pairSet hV s₂.1 t₂.1 := by
+            ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ a₂.property)
+                (fun h ↦ h.symm ▸ b₂.property)
+        have hcp : pairSet hV s₁.val t₁.val = pairSet hV s₂.val t₂.val := by
           have hc := congrArg (classChildren hV hR) heq_p
           dsimp only [riegerPairM] at hc
           rwa [classChildren_realizeClassSet hV hR (fun w hw ↦
-              ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ s₁.2) (fun h ↦ h.symm ▸ t₁.2)),
+              ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ s₁.property)
+                  (fun h ↦ h.symm ▸ t₁.property)),
             classChildren_realizeClassSet hV hR (fun w hw ↦
-              ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ s₂.2) (fun h ↦ h.symm ▸ t₂.2))]
+              ((setMem_pairSet_iff hV).mp hw).elim (fun h ↦ h.symm ▸ s₂.property)
+                  (fun h ↦ h.symm ▸ t₂.property))]
             at hc
-        have hkpV : kuratowskiPair hV a₁.1 b₁.1 = kuratowskiPair hV a₂.1 b₂.1 := by
+        have hkpV : kuratowskiPair hV a₁.val b₁.val = kuratowskiPair hV a₂.val b₂.val := by
           refine ext_of_model hV fun w ↦ ?_
-          change w ∈ₛ pairSet hV (singletonSet hV a₁.1) (pairSet hV a₁.1 b₁.1) ↔
-            w ∈ₛ pairSet hV (singletonSet hV a₂.1) (pairSet hV a₂.1 b₂.1)
+          change w ∈ₛ pairSet hV (singletonSet hV a₁.val) (pairSet hV a₁.val b₁.val) ↔
+            w ∈ₛ pairSet hV (singletonSet hV a₂.val) (pairSet hV a₂.val b₂.val)
           rw [← hcs₁, ← hct₁, ← hcs₂, ← hct₂, setMem_pairSet_iff, setMem_pairSet_iff]
           constructor
           · rintro (rfl | rfl)
-            · have hm : s₁.1 ∈ₛ pairSet hV s₂.1 t₂.1 :=
+            · have hm : s₁.val ∈ₛ pairSet hV s₂.val t₂.val :=
                 hcp ▸ (setMem_pairSet_iff hV).mpr (Or.inl rfl)
               exact ((setMem_pairSet_iff hV).mp hm).imp
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
-            · have hm : t₁.1 ∈ₛ pairSet hV s₂.1 t₂.1 :=
+            · have hm : t₁.val ∈ₛ pairSet hV s₂.val t₂.val :=
                 hcp ▸ (setMem_pairSet_iff hV).mpr (Or.inr rfl)
               exact ((setMem_pairSet_iff hV).mp hm).imp
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
           · rintro (rfl | rfl)
-            · have hm : s₂.1 ∈ₛ pairSet hV s₁.1 t₁.1 :=
+            · have hm : s₂.val ∈ₛ pairSet hV s₁.val t₁.val :=
                 hcp.symm ▸ (setMem_pairSet_iff hV).mpr (Or.inl rfl)
               exact ((setMem_pairSet_iff hV).mp hm).imp
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
-            · have hm : t₂.1 ∈ₛ pairSet hV s₁.1 t₁.1 :=
+            · have hm : t₂.val ∈ₛ pairSet hV s₁.val t₁.val :=
                 hcp.symm ▸ (setMem_pairSet_iff hV).mpr (Or.inr rfl)
               exact ((setMem_pairSet_iff hV).mp hm).imp
                 (fun h ↦ congrArg (classChildren hV hR) (Subtype.ext h))
@@ -696,9 +706,9 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
       have hy₁₂ : y₁ = y₂ :=
         (congrArg Subtype.val hy₁_eq).symm.trans (congrArg Subtype.val hy₂_eq)
       subst hy₁₂
-      have hp_eq : p₁.1 = p₂.1 := hPch_uniq y₁ hy₁_cx p₁.1 p₂.1
-        ⟨hy₁d, p₁.2, w₁, hw₁d, hw₁m, hw₁min, hpair₁⟩
-        ⟨hy₂d, p₂.2, w₂, hw₂d, hw₂m, hw₂min, hpair₂⟩
+      have hp_eq : p₁.val = p₂.val := hPch_uniq y₁ hy₁_cx p₁.val p₂.val
+        ⟨hy₁d, p₁.property, w₁, hw₁d, hw₁m, hw₁min, hpair₁⟩
+        ⟨hy₂d, p₂.property, w₂, hw₂d, hw₂m, hw₂min, hpair₂⟩
       have hp_eq' : p₁ = p₂ := Subtype.ext hp_eq
       subst hp_eq'
       exact (hpair_inj h1 h2).2
@@ -712,7 +722,7 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
     rw [classDom_setMem_iff, mem_realizeClassSet_iff]
     dsimp only [bV]
     rw [FODefOn.setMem_sepSet_iff, val_setMem_classChildren_iff, ← classDom_setMem_iff]
-    have hcomp : Fin.snoc (Subtype.val ∘ psa) z.1 = Subtype.val ∘ Fin.snoc psa z :=
+    have hcomp : Fin.snoc (Subtype.val ∘ psa) z.val = Subtype.val ∘ Fin.snoc psa z :=
       (Fin.comp_snoc Subtype.val psa z).symm
     rw [hcomp, BoundedFormula.realize_relativizeSet]
   · -- 9. Replacement schema
@@ -756,17 +766,17 @@ theorem IsRiegerClass.model_zfcMinusTheory (hR : IsRiegerClass V dom mem) :
       obtain ⟨hx₀d, _, hψ⟩ := hPrep
       have hxM : @setMem (classDom V dom) _ ⟨x₀, hx₀d⟩ a :=
         classDom_setMem_iff.mpr ((setMem_classChildren_iff hV hR).mp hx₀).2
-      have hsnoc : Fin.snoc (Fin.snoc (Subtype.val ∘ ps) x₀) y.1 =
+      have hsnoc : Fin.snoc (Fin.snoc (Subtype.val ∘ ps) x₀) y.val =
           Subtype.val ∘ Fin.snoc (Fin.snoc ps ⟨x₀, hx₀d⟩) y := by
         funext i
         refine Fin.lastCases (by simp) (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j) i
       rw [hsnoc, BoundedFormula.realize_relativizeSet] at hψ
       exact ⟨⟨x₀, hx₀d⟩, hxM, hψ⟩
     · rintro ⟨x, hxa, hψ⟩
-      refine ⟨x.1, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hxa), ?_⟩
+      refine ⟨x.val, (val_setMem_classChildren_iff hV hR).mpr (classDom_setMem_iff.mp hxa), ?_⟩
       simp only [Prep, Fin.snoc_last, Fin.snoc_castSucc]
-      refine ⟨x.2, y.2, ?_⟩
-      have hsnoc : Fin.snoc (Fin.snoc (Subtype.val ∘ ps) x.1) y.1 =
+      refine ⟨x.property, y.property, ?_⟩
+      have hsnoc : Fin.snoc (Fin.snoc (Subtype.val ∘ ps) x.val) y.val =
           Subtype.val ∘ Fin.snoc (Fin.snoc ps x) y := by
         funext i
         refine Fin.lastCases (by simp) (fun j ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) j) i
@@ -782,11 +792,11 @@ theorem emptySet_classModel (hR : IsRiegerClass V dom mem) :
   let hM := hR.model_zfcMinusTheory hV
   refine ext_of_model hM fun z ↦ ⟨fun hz ↦ (not_setMem_emptySet hM z hz).elim, fun hz ↦ ?_⟩
   rw [classDom_setMem_iff, mem_realizeClassSet_iff] at hz
-  exact (not_setMem_emptySet hV z.1 hz).elim
+  exact (not_setMem_emptySet hV z.val hz).elim
 
 theorem pairSet_classModel (hR : IsRiegerClass V dom mem) (x y : classDom V dom) :
     @pairSet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x y =
-      realizeClassSet hV hR (pairSet hV x.1 y.1) := by
+      realizeClassSet hV hR (pairSet hV x.val y.val) := by
   let _ := classSetStructure V dom mem
   let hM := hR.model_zfcMinusTheory hV
   refine ext_of_model hM fun z ↦ ?_
@@ -795,12 +805,12 @@ theorem pairSet_classModel (hR : IsRiegerClass V dom mem) (x y : classDom V dom)
 
 theorem singletonSet_classModel (hR : IsRiegerClass V dom mem) (x : classDom V dom) :
     @singletonSet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x =
-      realizeClassSet hV hR (singletonSet hV x.1) :=
+      realizeClassSet hV hR (singletonSet hV x.val) :=
   pairSet_classModel hV hR x x
 
 theorem succSet_classModel (hR : IsRiegerClass V dom mem) (x : classDom V dom) :
     @succSet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x =
-      realizeClassSet hV hR (insertSet hV x.1 (classChildren hV hR x)) := by
+      realizeClassSet hV hR (insertSet hV x.val (classChildren hV hR x)) := by
   let _ := classSetStructure V dom mem
   let hM := hR.model_zfcMinusTheory hV
   refine ext_of_model hM fun z ↦ ?_
@@ -819,7 +829,7 @@ theorem unionSet_classModel (hR : IsRiegerClass V dom mem) (x y : classDom V dom
 
 private noncomputable def riegerOmegaMap (hR : IsRiegerClass V dom mem)
     (n : {n : V // n ∈ₛ omegaSet hV}) : classDom V dom :=
-  ⟨fnApp hV (riegerOmegaFn hV hR) n.1, riegerOmegaFn_dom hV hR n.2⟩
+  ⟨fnApp hV (riegerOmegaFn hV hR) n.val, riegerOmegaFn_dom hV hR n.property⟩
 
 private lemma riegerOmegaMap_zero (hR : IsRiegerClass V dom mem) :
     riegerOmegaMap hV hR ⟨emptySet hV, emptySet_mem_omegaSet hV⟩ =
@@ -829,17 +839,17 @@ private lemma riegerOmegaMap_zero (hR : IsRiegerClass V dom mem) :
 
 private lemma riegerOmegaMap_succ (hR : IsRiegerClass V dom mem)
     (n : {n : V // n ∈ₛ omegaSet hV}) :
-    riegerOmegaMap hV hR ⟨succSet hV n.1, succSet_mem_omegaSet hV n.2⟩ =
+    riegerOmegaMap hV hR ⟨succSet hV n.val, succSet_mem_omegaSet hV n.property⟩ =
       @succSet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV)
         (riegerOmegaMap hV hR n) := by
   let _ := classSetStructure V dom mem
   let hM := hR.model_zfcMinusTheory hV
-  have hst := (riegerOmegaFn_spec hV hR).2.2.2.2 n.1 n.2
+  have hst := (riegerOmegaFn_spec hV hR).2.2.2.2 n.val n.property
   rcases hst with ⟨-, -, hw⟩ | ⟨hnot, -⟩
   · refine ext_of_model hM fun z ↦ ?_
     rw [setMem_succSet_iff hM, classDom_setMem_iff, classDom_setMem_iff, Subtype.ext_iff]
-    exact hw z.1 z.2
-  · exact (hnot (riegerOmegaMap hV hR n).2).elim
+    exact hw z.val z.property
+  · exact (hnot (riegerOmegaMap hV hR n).property).elim
 
 private lemma riegerOmegaMap_mem_omegaSet (hR : IsRiegerClass V dom mem)
     (n : {n : V // n ∈ₛ omegaSet hV}) :
@@ -859,7 +869,7 @@ private lemma riegerOmegaMap_mem_omegaSet (hR : IsRiegerClass V dom mem)
           ((FODefOn.mem_kuratowskiPair hV 2 1 4).and (FODefOn.of_mem 4 3))))))
   let pParam := kuratowskiPair hV f C
   have h0 : Q pParam (emptySet hV) := by
-    refine ⟨f, C, (riegerOmegaMap hV hR ⟨emptySet hV, emptySet_mem_omegaSet hV⟩).1, rfl,
+    refine ⟨f, C, (riegerOmegaMap hV hR ⟨emptySet hV, emptySet_mem_omegaSet hV⟩).val, rfl,
       riegerOmegaFn_app_mem hV hR (emptySet_mem_omegaSet hV), ?_⟩
     dsimp only [C]
     rw [val_setMem_classChildren_iff, ← classDom_setMem_iff, riegerOmegaMap_zero hV hR]
@@ -873,16 +883,16 @@ private lemma riegerOmegaMap_mem_omegaSet (hR : IsRiegerClass V dom mem)
       rw [classDom_setMem_iff, ← val_setMem_classChildren_iff hV hR]
       dsimp only [riegerOmegaMap]
       rwa [hy_eq]
-    refine ⟨f, C, (riegerOmegaMap hV hR ⟨succSet hV k, succSet_mem_omegaSet hV hk⟩).1, rfl,
+    refine ⟨f, C, (riegerOmegaMap hV hR ⟨succSet hV k, succSet_mem_omegaSet hV hk⟩).val, rfl,
       riegerOmegaFn_app_mem hV hR (succSet_mem_omegaSet hV hk), ?_⟩
     dsimp only [C]
     rw [val_setMem_classChildren_iff, ← classDom_setMem_iff, riegerOmegaMap_succ hV hR ⟨k, hk⟩]
     exact succSet_mem_omegaSet hM hkM
   obtain ⟨f₀, c₀, y, hp, hny, hyc⟩ :=
-    omegaSet_induction₁ hV Q hQ_def pParam h0 hstep n.1 n.2
+    omegaSet_induction₁ hV Q hQ_def pParam h0 hstep n.val n.property
   obtain ⟨hf_eq, hc_eq⟩ := (kuratowskiPair_inj hV).mp hp
   subst hf_eq; subst hc_eq
-  have hy_eq : fnApp hV f n.1 = y := fnApp_eq_of_mem hV hsp.1 hny
+  have hy_eq : fnApp hV f n.val = y := fnApp_eq_of_mem hV hsp.1 hny
   rw [classDom_setMem_iff, ← val_setMem_classChildren_iff hV hR]
   dsimp only [riegerOmegaMap]
   rwa [hy_eq]
@@ -917,7 +927,7 @@ private lemma riegerOmegaMap_surj (hR : IsRiegerClass V dom mem)
   exact ⟨⟨k, hk⟩, Subtype.ext (fnApp_eq_of_mem hV hsp.1 hkm)⟩
 
 private lemma riegerOmegaMap_mono (hR : IsRiegerClass V dom mem)
-    (k n : {n : V // n ∈ₛ omegaSet hV}) (hkn : k.1 ∈ₛ n.1) :
+    (k n : {n : V // n ∈ₛ omegaSet hV}) (hkn : k.val ∈ₛ n.val) :
     @setMem (classDom V dom) (classSetStructure V dom mem)
       (riegerOmegaMap hV hR k) (riegerOmegaMap hV hR n) := by
   let _ := classSetStructure V dom mem
@@ -934,25 +944,25 @@ private lemma riegerOmegaMap_mono (hR : IsRiegerClass V dom mem)
         (FODefOn.ex (FODefOn.ex
           ((FODefOn.mem_kuratowskiPair hV 0 1 3).and
             ((FODefOn.mem_kuratowskiPair hV 0 2 4).and (foDefOn_mem mem 3 4))))))
-  have h0 : Q f k.1 (emptySet hV) := fun hk0 ↦ (not_setMem_emptySet hV k.1 hk0).elim
-  have hstep : ∀ m₀ : V, m₀ ∈ₛ omegaSet hV → Q f k.1 m₀ → Q f k.1 (succSet hV m₀) := by
+  have h0 : Q f k.val (emptySet hV) := fun hk0 ↦ (not_setMem_emptySet hV k.val hk0).elim
+  have hstep : ∀ m₀ : V, m₀ ∈ₛ omegaSet hV → Q f k.val m₀ → Q f k.val (succSet hV m₀) := by
     intro m₀ hm₀ ih hkms
-    refine ⟨(riegerOmegaMap hV hR k).1,
-      (riegerOmegaMap hV hR ⟨succSet hV m₀, succSet_mem_omegaSet hV hm₀⟩).1,
-      riegerOmegaFn_app_mem hV hR k.2,
+    refine ⟨(riegerOmegaMap hV hR k).val,
+      (riegerOmegaMap hV hR ⟨succSet hV m₀, succSet_mem_omegaSet hV hm₀⟩).val,
+      riegerOmegaFn_app_mem hV hR k.property,
       riegerOmegaFn_app_mem hV hR (succSet_mem_omegaSet hV hm₀), ?_⟩
     rw [← classDom_setMem_iff, riegerOmegaMap_succ hV hR ⟨m₀, hm₀⟩, setMem_succSet_iff hM]
     rcases (setMem_succSet_iff hV).mp hkms with hkm₀ | hkeq
     · obtain ⟨yk, ym, hkyk, hmym, hmem_y⟩ := ih hkm₀
-      have hyk : yk = (riegerOmegaMap hV hR k).1 := (fnApp_eq_of_mem hV hsp.1 hkyk).symm
-      have hym : ym = (riegerOmegaMap hV hR ⟨m₀, hm₀⟩).1 := (fnApp_eq_of_mem hV hsp.1 hmym).symm
+      have hyk : yk = (riegerOmegaMap hV hR k).val := (fnApp_eq_of_mem hV hsp.1 hkyk).symm
+      have hym : ym = (riegerOmegaMap hV hR ⟨m₀, hm₀⟩).val := (fnApp_eq_of_mem hV hsp.1 hmym).symm
       rw [hyk, hym] at hmem_y
       exact Or.inl (classDom_setMem_iff.mpr hmem_y)
     · exact Or.inr (congrArg (riegerOmegaMap hV hR) (Subtype.ext hkeq))
   obtain ⟨yk, ym, hkyk, hnym, hmem_y⟩ :=
-    omegaSet_induction₂ hV Q hQ_def f k.1 h0 hstep n.1 n.2 hkn
-  have hyk : yk = (riegerOmegaMap hV hR k).1 := (fnApp_eq_of_mem hV hsp.1 hkyk).symm
-  have hym : ym = (riegerOmegaMap hV hR n).1 := (fnApp_eq_of_mem hV hsp.1 hnym).symm
+    omegaSet_induction₂ hV Q hQ_def f k.val h0 hstep n.val n.property hkn
+  have hyk : yk = (riegerOmegaMap hV hR k).val := (fnApp_eq_of_mem hV hsp.1 hkyk).symm
+  have hym : ym = (riegerOmegaMap hV hR n).val := (fnApp_eq_of_mem hV hsp.1 hnym).symm
   rw [hyk, hym] at hmem_y
   exact classDom_setMem_iff.mpr hmem_y
 
@@ -961,7 +971,7 @@ private lemma riegerOmegaMap_inj (hR : IsRiegerClass V dom mem) :
   let _ := classSetStructure V dom mem
   let hM := hR.model_zfcMinusTheory hV
   intro k n heq
-  rcases mem_omegaSet_trichotomy hV k.2 n.2 with hkn | hkeq | hnk
+  rcases mem_omegaSet_trichotomy hV k.property n.property with hkn | hkeq | hnk
   · have hm := riegerOmegaMap_mono hV hR k n hkn
     rw [heq] at hm
     exact (mem_omegaSet_notMem_self hM (riegerOmegaMap_mem_omegaSet hV hR n) hm).elim
@@ -986,35 +996,35 @@ noncomputable def riegerOmegaEquiv (hR : IsRiegerClass V dom mem) :
 
 @[simp]
 theorem riegerOmegaEquiv_zero (hR : IsRiegerClass V dom mem) :
-    (riegerOmegaEquiv hV hR ⟨emptySet hV, emptySet_mem_omegaSet hV⟩).1 =
+    (riegerOmegaEquiv hV hR ⟨emptySet hV, emptySet_mem_omegaSet hV⟩).val =
       @emptySet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) :=
   riegerOmegaMap_zero hV hR
 
 @[simp]
 theorem riegerOmegaEquiv_succ (hR : IsRiegerClass V dom mem)
     (n : {n : V // n ∈ₛ omegaSet hV}) :
-    (riegerOmegaEquiv hV hR ⟨succSet hV n.1, succSet_mem_omegaSet hV n.2⟩).1 =
+    (riegerOmegaEquiv hV hR ⟨succSet hV n.val, succSet_mem_omegaSet hV n.property⟩).val =
       @succSet (classDom V dom) (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV)
-        (riegerOmegaEquiv hV hR n).1 :=
+        (riegerOmegaEquiv hV hR n).val :=
   riegerOmegaMap_succ hV hR n
 
 theorem riegerOmegaEquiv_mem_iff (hR : IsRiegerClass V dom mem)
     (k n : {n : V // n ∈ₛ omegaSet hV}) :
     @setMem (classDom V dom) (classSetStructure V dom mem)
-        (riegerOmegaEquiv hV hR k).1 (riegerOmegaEquiv hV hR n).1 ↔
-      k.1 ∈ₛ n.1 := by
+        (riegerOmegaEquiv hV hR k).val (riegerOmegaEquiv hV hR n).val ↔
+      k.val ∈ₛ n.val := by
   let _ := classSetStructure V dom mem
   let hM := hR.model_zfcMinusTheory hV
   refine ⟨fun hmem ↦ ?_, riegerOmegaMap_mono hV hR k n⟩
-  rcases mem_omegaSet_trichotomy hV k.2 n.2 with hkn | hkeq | hnk
+  rcases mem_omegaSet_trichotomy hV k.property n.property with hkn | hkeq | hnk
   · exact hkn
   · have hkeq' : k = n := Subtype.ext hkeq
     rw [hkeq'] at hmem
-    exact (mem_omegaSet_notMem_self hM (riegerOmegaEquiv hV hR n).2 hmem).elim
+    exact (mem_omegaSet_notMem_self hM (riegerOmegaEquiv hV hR n).property hmem).elim
   · have hrev := riegerOmegaMap_mono hV hR n k hnk
-    have htrans := mem_omegaSet_isTransitiveSet hM (riegerOmegaEquiv hV hR n).2
+    have htrans := mem_omegaSet_isTransitiveSet hM (riegerOmegaEquiv hV hR n).property
     have hself := htrans.mem_trans hmem hrev
-    exact (mem_omegaSet_notMem_self hM (riegerOmegaEquiv hV hR n).2 hself).elim
+    exact (mem_omegaSet_notMem_self hM (riegerOmegaEquiv hV hR n).property hself).elim
 
 end RiegerModel
 end FirstOrder.Language

@@ -33,6 +33,11 @@ Hebrard's characterisation of $k$-subsequence universality by arch count.
   `List.isSubsequenceUniversal_iff_le_length_archFactorisation`:
   inductive decomposition and Hebrard's theorem equating $k$-subsequence universality with having
   at least $k$ arches in the canonical arch factorisation.
+
+## References
+
+* Duncan Adamson, *Ranking and Unranking k-subsequence universal words*, arXiv:2304.04583 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

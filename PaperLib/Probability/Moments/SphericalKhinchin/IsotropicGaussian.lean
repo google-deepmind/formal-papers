@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import TauCeti.Analysis.SpecialFunctions.Gamma.Real
+public import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 
 /-!
 # Wendel Gamma Inequalities and Isotropic Spherical Gaussian Law
@@ -24,7 +25,7 @@ ambient uniform spherical law on a finite-dimensional real inner product space $
 
 ## Main declarations
 
-* `Real.Gamma_add_le_rpow_mul_Gamma`, `Real.Gamma_add_one_le_rpow_mul_Gamma_add`,
+* `Real.Gamma_add_one_le_rpow_mul_Gamma_add`,
   `Real.rpow_div_le_Gamma_add_div_rpow_mul_Gamma`, `Real.Gamma_add_div_rpow_mul_Gamma_le_one`,
   `Real.rpow_le_Gamma_add_div_Gamma_add_one`, `Real.Gamma_add_div_Gamma_add_one_le_rpow`:
   Wendel's convexity bounds for shifted Gamma ratios on $(0, \infty) \times [0, 1]$.
@@ -32,6 +33,11 @@ ambient uniform spherical law on a finite-dimensional real inner product space $
   the isotropic spherical Gaussian measure $\mathcal{N}(0, d^{-1} I_E)$ and ambient pushforward of
   `uniformSphereMeasure E` on $E$, with covariance characterization, polar factorization, exact
   real-power and polynomial radial moments, and linear-combination stability.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,27 +51,6 @@ open scoped ENNReal NNReal RealInnerProductSpace Topology
 /-! ### 1. Wendel's Gamma Ratio Inequalities -/
 
 namespace Real
-
-/-- **Wendel's upper Gamma inequality.** For $x > 0$ and $s \in [0, 1]$,
-$\Gamma(x + s) \le x^s \Gamma(x)$. -/
-theorem Gamma_add_le_rpow_mul_Gamma {x s : ℝ} (hx : 0 < x) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
-    Gamma (x + s) ≤ x ^ s * Gamma x := by
-  have hx1 : 0 < x + 1 := by linarith
-  have hxs : 0 < x + s := by linarith
-  have hGx : 0 < Gamma x := Gamma_pos_of_pos hx
-  have hGxs : 0 < Gamma (x + s) := Gamma_pos_of_pos hxs
-  have hconv := convexOn_log_Gamma.2 (mem_Ioi.mpr hx) (mem_Ioi.mpr hx1)
-    (sub_nonneg.mpr hs1) hs0 (sub_add_cancel 1 s)
-  have hpt : (1 - s) • x + s • (x + 1) = x + s := by simp only [smul_eq_mul]; ring
-  rw [hpt] at hconv
-  simp only [Function.comp_apply, smul_eq_mul] at hconv
-  rw [Gamma_add_one hx.ne', log_mul hx.ne' hGx.ne'] at hconv
-  have hrhs : (1 - s) * log (Gamma x) + s * (log x + log (Gamma x)) =
-      log (x ^ s * Gamma x) := by
-    rw [log_mul (rpow_pos_of_pos hx s).ne' hGx.ne', log_rpow hx]
-    ring
-  rw [hrhs] at hconv
-  exact (log_le_log_iff hGxs (mul_pos (rpow_pos_of_pos hx s) hGx)).mp hconv
 
 /-- **Wendel's lower Gamma inequality.** For $x > 0$ and $s \in [0, 1]$,
 $\Gamma(x + 1) \le (x + s)^{1 - s} \Gamma(x + s)$. -/
@@ -180,7 +165,7 @@ variable (E) in
 theorem uniformSphereAmbientMeasure_of_subsingleton [Subsingleton E] :
     uniformSphereAmbientMeasure E = 0 := by
   have h0 : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-  simp [uniformSphereAmbientMeasure_def, h0]
+  simp [uniformSphereAmbientMeasure_def]
 
 instance isFiniteMeasure_uniformSphereAmbientMeasure :
     IsFiniteMeasure (uniformSphereAmbientMeasure E) := by
@@ -190,14 +175,14 @@ instance isFiniteMeasure_uniformSphereAmbientMeasure :
 instance isProbabilityMeasure_uniformSphereAmbientMeasure [Nontrivial E] :
     IsProbabilityMeasure (uniformSphereAmbientMeasure E) := by
   rw [uniformSphereAmbientMeasure_def]
-  exact (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr
+  exact (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr
     inferInstance
 
 /-- Under `uniformSphereAmbientMeasure E`, vectors have unit norm almost everywhere. -/
 theorem ae_norm_eq_one_uniformSphereAmbientMeasure :
     ∀ᵐ x ∂uniformSphereAmbientMeasure E, ‖x‖ = 1 := by
   rw [uniformSphereAmbientMeasure_def,
-    ae_map_iff measurable_subtype_coe.aemeasurable
+    ae_map_iff measurable_subtypeVal.aemeasurable
       (measurableSet_eq_fun measurable_norm measurable_const)]
   exact Eventually.of_forall fun u ↦ norm_eq_of_mem_sphere u
 
@@ -206,7 +191,7 @@ theorem ae_norm_eq_one_uniformSphereAmbientMeasure :
 theorem integral_id_uniformSphereAmbientMeasure :
     ∫ x, x ∂uniformSphereAmbientMeasure E = 0 := by
   rw [uniformSphereAmbientMeasure_def,
-    integral_map measurable_subtype_coe.aemeasurable (by fun_prop),
+    integral_map measurable_subtypeVal.aemeasurable (by fun_prop),
     integral_coe_uniformSphereMeasure]
 
 /-- `uniformSphereAmbientMeasure E` has covariance $(1 / d) \langle \cdot, \cdot \rangle$. -/
@@ -223,10 +208,10 @@ theorem map_linearIsometryEquiv_uniformSphereAmbientMeasure (U : E ≃ₗᵢ[ℝ
   let g : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map U fun x hx ↦ by simpa using hx
   have hg : Measurable g := U.continuous.measurable.subtype_map _
   rw [uniformSphereAmbientMeasure_def,
-    Measure.map_map U.continuous.measurable measurable_subtype_coe]
+    Measure.map_map U.continuous.measurable measurable_subtypeVal]
   calc (uniformSphereMeasure E).map (U ∘ Subtype.val)
       = ((uniformSphereMeasure E).map g).map Subtype.val := by
-        rw [Measure.map_map measurable_subtype_coe hg]; rfl
+        rw [Measure.map_map measurable_subtypeVal hg]; rfl
     _ = uniformSphereAmbientMeasure E := by
         rw [U.map_uniformSphereMeasure, uniformSphereAmbientMeasure_def]
 
@@ -595,6 +580,5 @@ theorem integral_rpow_norm_sum_smul_isotropicSphereGaussian {ι Ω : Type*} [Fin
     ← Real.rpow_mul hsum, show (1 / 2 : ℝ) * p = p / 2 by ring]
 
 end IsotropicSphereGaussian
-
 
 end ProbabilityTheory

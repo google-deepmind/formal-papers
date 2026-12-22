@@ -151,7 +151,7 @@ theorem kahlerTrace_eq_trace_inv_hermMat_mul {n : ℕ} {U : Opens (Fin n → ℂ
       conv_lhs => enter [1]; rw [hspec]
       simp only [Matrix.mul_assoc,
         ← Matrix.mul_assoc (star (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℂ)),
-        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.2, Matrix.one_mul]
+        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property, Matrix.one_mul]
       rw [← Matrix.mul_assoc (Matrix.diagonal _), Matrix.diagonal_mul_diagonal]
       have hdiag1 : Matrix.diagonal (fun j : Fin n ↦ (RCLike.ofReal ∘ lam) j * ((lam j)⁻¹ : ℂ)) =
           (1 : Matrix (Fin n) (Fin n) ℂ) := by
@@ -159,7 +159,7 @@ theorem kahlerTrace_eq_trace_inv_hermMat_mul {n : ℕ} {U : Opens (Fin n → ℂ
         congr 1; funext j
         simp only [Function.comp_apply, RCLike.ofReal_eq_complex_ofReal]
         exact mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr (hlam_pos j).ne')
-      rw [hdiag1, Matrix.one_mul, Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.2]
+      rw [hdiag1, Matrix.one_mul, Unitary.mul_star_self_of_mem hH.eigenvectorUnitary.property]
     exact Matrix.inv_eq_right_inv hmul
   rw [hinv_eq, Matrix.mul_assoc, Matrix.trace_mul_cycle]
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply, mul_ite,
@@ -311,7 +311,7 @@ private lemma re_sum_diagonal_mul {n : ℕ} (μ : Fin n → ℝ) (M : Fin n → 
 
 /-- Derivative of `(H w)⁻¹` at normal coordinates `0` vanishes when `∂H(0) = 0`. -/
 private lemma wirtDel_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (a b c : Fin n) :
@@ -319,14 +319,14 @@ private lemma wirtDel_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} 
   have hcd (i j : Fin n) : DifferentiableAt ℝ (fun w ↦ extZero (hermMat σ₂) w i j) 0 := by
     rw [← hw₀]; exact (contDiffAt_extZero_hermMat_entry σ₂ w₀ i j).differentiableAt (by simp)
   have hdet : IsUnit (extZero (hermMat σ₂) 0).det := by
-    rw [← hw₀, extZero_of_mem _ w₀.2]
+    rw [← hw₀, extZero_of_mem _ w₀.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hσ₂ w₀).det_pos.ne'
   rw [wirtDel_matrix_inv_entry hcd hdet a b c]
   simp [hdelH]
 
 /-- Antiholomorphic derivative of `(H w)⁻¹` at normal coordinates `0` vanishes when `∂̄H(0) = 0`. -/
 private lemma wirtDelBar_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (a b c : Fin n) :
@@ -334,14 +334,14 @@ private lemma wirtDelBar_inv_hermMat_eq_zero {n : ℕ} {W : Opens (Fin n → ℂ
   have hcd (i j : Fin n) : DifferentiableAt ℝ (fun w ↦ extZero (hermMat σ₂) w i j) 0 := by
     rw [← hw₀]; exact (contDiffAt_extZero_hermMat_entry σ₂ w₀ i j).differentiableAt (by simp)
   have hdet : IsUnit (extZero (hermMat σ₂) 0).det := by
-    rw [← hw₀, extZero_of_mem _ w₀.2]
+    rw [← hw₀, extZero_of_mem _ w₀.property]
     exact isUnit_iff_ne_zero.mpr (hermMat_posDef hσ₂ w₀).det_pos.ne'
   rw [wirtDelBar_matrix_inv_entry hcd hdet a b c]
   simp [hdelBarH]
 
 /-- Second derivative `∂̄_q ∂_p (H⁻¹)_{a b}(0) = -∂̄_q ∂_p H_{a b}(0)` at normal coordinates `0`. -/
 private lemma wirtDelBar_wirtDel_inv_hermMat_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ))
     (hH0 : hermMat σ₂ w₀ = 1)
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
@@ -349,10 +349,10 @@ private lemma wirtDelBar_wirtDel_inv_hermMat_at_normal {n : ℕ} {W : Opens (Fin
     wirtDelBar (fun w ↦ wirtDel (fun u ↦ (extZero (hermMat σ₂) u)⁻¹ a b) w p) 0 q =
       -wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ₂) u a b) w p) 0 q := by
   let H : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := extZero (hermMat σ₂)
-  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
+  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.property
   have hH_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ H w i j) 0 := by
     rw [← hw₀]; exact contDiffAt_extZero_hermMat_entry σ₂ w₀ i j
-  have hH_0 : H 0 = 1 := by rw [← hw₀]; simp only [H, extZero_of_mem _ w₀.2, hH0]
+  have hH_0 : H 0 = 1 := by rw [← hw₀]; simp only [H, extZero_of_mem _ w₀.property, hH0]
   have hHinv_0 : (H 0)⁻¹ = 1 := by rw [hH_0]; exact Matrix.inv_eq_right_inv (Matrix.mul_one 1)
   have hdet0 : (H 0).det ≠ 0 := by rw [hH_0, Matrix.det_one]; exact one_ne_zero
   have hHinv_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ (H w)⁻¹ i j) 0 :=
@@ -399,7 +399,7 @@ private lemma wirtDelBar_wirtDel_inv_hermMat_at_normal {n : ℕ} {W : Opens (Fin
 
 /-- First and second Wirtinger derivatives of `Q₂ = kahlerTrace hσ₂ τ₂` at normal coords `0`. -/
 private lemma wirtDel_and_wirtDelBar_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ}
     (hH0 : hermMat σ₂ w₀ = 1)
@@ -418,15 +418,15 @@ private lemma wirtDel_and_wirtDelBar_kahlerTrace_at_normal {n : ℕ} {W : Opens 
   let H : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := extZero (hermMat σ₂)
   let Ht : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := extZero (hermMat τ₂)
   let Q₂ : (Fin n → ℂ) → ℝ := extZero (F := ℝ) (kahlerTrace hσ₂ τ₂)
-  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
+  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.property
   have hH_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ H w i j) 0 := by
     rw [← hw₀]; exact contDiffAt_extZero_hermMat_entry σ₂ w₀ i j
   have hHt_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ Ht w i j) 0 := by
     rw [← hw₀]; exact contDiffAt_extZero_hermMat_entry τ₂ w₀ i j
-  have hH_0 : H 0 = 1 := by rw [← hw₀]; simp only [H, extZero_of_mem _ w₀.2, hH0]
+  have hH_0 : H 0 = 1 := by rw [← hw₀]; simp only [H, extZero_of_mem _ w₀.property, hH0]
   have hHinv_0 : (H 0)⁻¹ = 1 := by rw [hH_0]; exact Matrix.inv_eq_right_inv (Matrix.mul_one 1)
   have hHt_0 : Ht 0 = Matrix.diagonal (fun j ↦ (lam j : ℂ)) := by
-    rw [← hw₀]; simp only [Ht, extZero_of_mem _ w₀.2, hHt0]
+    rw [← hw₀]; simp only [Ht, extZero_of_mem _ w₀.property, hHt0]
   have hdet0 : (H 0).det ≠ 0 := by rw [hH_0, Matrix.det_one]; exact one_ne_zero
   have hHinv_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ (H w)⁻¹ i j) 0 :=
     contDiffAt_matrix_inv_entry hH_cd hdet0 i j
@@ -517,7 +517,7 @@ private lemma wirtDel_and_wirtDelBar_kahlerTrace_at_normal {n : ℕ} {W : Opens 
 /-- Diagonal second derivative of `log (det (hermMat η)).re` at a point `w₀` (`w₀.1 = 0`) where
 `hermMat η w₀ = diag(μ)`. -/
 private lemma wirtDelBar_wirtDel_logDet_at_diag {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hη : η.IsKahlerForm (Fin n → ℂ)) {μ : Fin n → ℝ} (hμ_pos : ∀ j, 0 < μ j)
     (hη0 : hermMat η w₀ = Matrix.diagonal (fun j ↦ (μ j : ℂ))) (p : Fin n) :
     let g : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat η) w).det.re
@@ -529,14 +529,14 @@ private lemma wirtDelBar_wirtDel_logDet_at_diag {n : ℕ} {W : Opens (Fin n → 
   dsimp only
   let A : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ := extZero (hermMat η)
   let g : (Fin n → ℂ) → ℝ := fun w ↦ (A w).det.re
-  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
+  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.property
   have hA_cd (i j : Fin n) : ContDiffAt ℝ ∞ (fun w ↦ A w i j) 0 := by
     rw [← hw₀]; exact contDiffAt_extZero_hermMat_entry η w₀ i j
   have hA0 : A 0 = Matrix.diagonal (fun j ↦ (μ j : ℂ)) := by
-    rw [← hw₀]; simp only [A, extZero_of_mem _ w₀.2, hη0]
+    rw [← hw₀]; simp only [A, extZero_of_mem _ w₀.property, hη0]
   have hA0_inv : (A 0)⁻¹ = Matrix.diagonal (fun j ↦ ((μ j)⁻¹ : ℂ)) := by
     rw [← hw₀]
-    simpa only [A, extZero_of_mem _ w₀.2] using
+    simpa only [A, extZero_of_mem _ w₀.property] using
       inv_hermMat_eq_diagonal_of_eq_diagonal hμ_pos hη0
   have hdet0 : (A 0).det ≠ 0 := by
     rw [hA0, Matrix.det_diagonal]
@@ -638,14 +638,14 @@ private lemma wirtDelBar_wirtDel_logDet_at_diag {n : ℕ} {W : Opens (Fin n → 
 /-- Diagonal second derivative of `F₂` in simultaneous normal coordinates from the Monge–Ampère
 determinant identity `det H̃ = e^{F₂} det H`. -/
 private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
     (hHt0 : hermMat τ₂ w₀ = Matrix.diagonal (fun j ↦ (lam j : ℂ)))
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     {F₂ : (Fin n → ℂ) → ℝ}
-    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re)
+    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re)
     (p : Fin n) :
     (wirtDelBar (fun w ↦ wirtDel (fun u ↦ (F₂ u : ℂ)) w p) 0 p).re =
       (∑ r : Fin n, (lam r)⁻¹ *
@@ -656,7 +656,7 @@ private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ
         (wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ₂) u r r) w p) 0 p).re := by
   let gτ : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat τ₂) w).det.re
   let gσ : (Fin n → ℂ) → ℝ := fun w ↦ (extZero (hermMat σ₂) w).det.re
-  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
+  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.property
   have hcd_det (η : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W) (hη : η.IsKahlerForm (Fin n → ℂ)) :
       ContDiffAt ℝ 2 (fun u ↦ (Real.log (extZero (hermMat η) u).det.re : ℂ)) 0 := by
     have hdet_cd : ContDiffAt ℝ ∞ (fun u ↦ (extZero (hermMat η) u).det) 0 := by
@@ -670,7 +670,7 @@ private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ
     have hre_cd : ContDiffAt ℝ ∞ (fun u ↦ (extZero (hermMat η) u).det.re) 0 :=
       Complex.reCLM.contDiff.contDiffAt.comp 0 hdet_cd
     have hpos0 : (extZero (hermMat η) 0).det.re ≠ 0 := by
-      rw [← hw₀, extZero_of_mem _ w₀.2]
+      rw [← hw₀, extZero_of_mem _ w₀.property]
       exact (RCLike.pos_iff.mp (hermMat_posDef hη w₀).det_pos).1.ne'
     exact ((Complex.ofRealCLM.contDiff.contDiffAt.comp 0
       (hre_cd.log hpos0))).of_le (by simp)
@@ -709,7 +709,7 @@ private lemma wirtDelBar_wirtDel_F_at_normal {n : ℕ} {W : Opens (Fin n → ℂ
 
 /-- **Exact Laplacian identity for `Q₂ = kahlerTrace hσ₂ τ₂` in simultaneous normal coords.** -/
 theorem laplaceBeltrami_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → ℂ)} {w₀ : W}
-    (hw₀ : w₀.1 = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
+    (hw₀ : w₀.val = 0) {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
     (hH0 : hermMat σ₂ w₀ = 1)
@@ -717,7 +717,7 @@ theorem laplaceBeltrami_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → �
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     {F₂ : (Fin n → ℂ) → ℝ}
-    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re) :
+    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re) :
     let _ := kahlerRiemannianBundle hτ₂
     let _ := kahlerSmoothRiemannianBundle hτ₂
     let _ : IsManifold 𝓘(ℝ, Fin n → ℂ) 2 W := IsManifold.of_le (m := 2) (n := ∞) (by simp)
@@ -791,7 +791,7 @@ theorem laplaceBeltrami_kahlerTrace_at_normal {n : ℕ} {W : Opens (Fin n → �
 /-- **Yau's Cauchy–Schwarz lower bound for `Δ_{τ₂} (log Q₂)(0)`** in simultaneous normal
 coordinates. -/
 theorem laplaceBeltrami_log_kahlerTrace_ge_at_normal {n : ℕ} (hn_pos : 1 ≤ n)
-    {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.1 = 0)
+    {W : Opens (Fin n → ℂ)} {w₀ : W} (hw₀ : w₀.val = 0)
     {σ₂ τ₂ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) W}
     (hσ₂ : σ₂.IsKahlerForm (Fin n → ℂ)) (hτ₂ : τ₂.IsKahlerForm (Fin n → ℂ))
     {lam : Fin n → ℝ} (hlam_pos : ∀ j, 0 < lam j)
@@ -800,7 +800,7 @@ theorem laplaceBeltrami_log_kahlerTrace_ge_at_normal {n : ℕ} (hn_pos : 1 ≤ n
     (hdelH : ∀ a b c, wirtDel (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     (hdelBarH : ∀ a b c, wirtDelBar (fun w ↦ extZero (hermMat σ₂) w a b) 0 c = 0)
     {F₂ : (Fin n → ℂ) → ℝ}
-    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.1) * (hermMat σ₂ w).det.re) :
+    (hMA_W : ∀ w : W, (hermMat τ₂ w).det.re = Real.exp (F₂ w.val) * (hermMat σ₂ w).det.re) :
     let _ := kahlerRiemannianBundle hτ₂
     let _ := kahlerSmoothRiemannianBundle hτ₂
     let _ : IsManifold 𝓘(ℝ, Fin n → ℂ) 2 W := IsManifold.of_le (m := 2) (n := ∞) (by simp)
@@ -825,10 +825,10 @@ theorem laplaceBeltrami_log_kahlerTrace_ge_at_normal {n : ℕ} (hn_pos : 1 ≤ n
         hσ₂ hτ₂ w).ne').contMDiffAt.comp w (contMDiff_kahlerTrace hσ₂ τ₂ w)⟩
   dsimp only
   let q : (Fin n → ℂ) → ℝ := extZero (F := ℝ) (Q₂_sm : W → ℝ)
-  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.2
+  have h0W : (0 : Fin n → ℂ) ∈ W := hw₀ ▸ w₀.property
   have hQ0_pos : 0 < kahlerTrace hσ₂ τ₂ w₀ :=
     kahlerTrace_pos_of_isKahler hn_pos (Module.finrank_fin_fun ℂ) hσ₂ hτ₂ w₀
-  have hq0_eq : q 0 = kahlerTrace hσ₂ τ₂ w₀ := by rw [← hw₀]; exact extZero_of_mem _ w₀.2
+  have hq0_eq : q 0 = kahlerTrace hσ₂ τ₂ w₀ := by rw [← hw₀]; exact extZero_of_mem _ w₀.property
   have hQ0_sum : kahlerTrace hσ₂ τ₂ w₀ = ∑ a : Fin n, lam a := by
     have hc := kahlerTrace_eq_trace_inv_hermMat_mul hσ₂ hτ₂.invariant w₀
     have h1inv : (1 : Matrix (Fin n) (Fin n) ℂ)⁻¹ = 1 :=

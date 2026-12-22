@@ -55,6 +55,11 @@ maximum and minimum theorems without any Hausdorff separation assumption.
   `isCompact_pseudocontinuousArgmax`, `upperHemicontinuousOn_pseudocontinuousArgmax`,
   `upperHemicontinuous_pseudocontinuousArgmax`: Cotrina's pseudo-continuous Berge minimum and
   maximum theorems (and concrete discontinuous step-function instantiations).
+
+## References
+
+* Carlos Calderón, John Cotrina, *Remarks on projected solutions for generalized Nash games*,
+  arXiv:2307.13171 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -266,7 +271,7 @@ theorem IsPseudocontinuous.isPseudocontinuousOn {f : X → ℝ}
   refine forall₂_congr fun x hx ↦ ?_
   rw [SetCoe.forall]
   refine forall₂_congr fun y _ ↦ imp_congr_right fun _ ↦ ?_
-  simp only [nhdsWithin_eq_map_subtype_coe hx, eventually_map, domRestrict_apply]
+  simp only [nhdsWithin_eq_map_subtypeVal hx, eventually_map, domRestrict_apply]
 
 /-- Global lower pseudo-continuity of `s.domRestrict f` on the subtype `↥s` is equivalent to
 `IsLowerPseudocontinuousOn f s`. -/
@@ -695,17 +700,17 @@ theorem isPseudocontinuousOn_iff_exists_nhdsWithin_lt {f : X → ℝ} {s : Set X
   refine ⟨fun h x hx y hy hxy ↦ ?_, fun h ⟨x, hx⟩ ⟨y, hy⟩ hxy ↦ ?_⟩
   · obtain ⟨U, hU, V, hV, hUV⟩ := h ⟨x, hx⟩ ⟨y, hy⟩ hxy
     refine ⟨Subtype.val '' U, ?_, Subtype.val '' V, ?_, ?_⟩
-    · rw [nhdsWithin_eq_map_subtype_coe hx]
+    · rw [nhdsWithin_eq_map_subtypeVal hx]
       exact Filter.image_mem_map hU
-    · rw [nhdsWithin_eq_map_subtype_coe hy]
+    · rw [nhdsWithin_eq_map_subtypeVal hy]
       exact Filter.image_mem_map hV
     · rintro _ ⟨x', hx'U, rfl⟩ _ ⟨y', hy'V, rfl⟩
       exact hUV x' hx'U y' hy'V
   · obtain ⟨U, hU, V, hV, hUV⟩ := h x hx y hy hxy
     refine ⟨Subtype.val ⁻¹' U, ?_, Subtype.val ⁻¹' V, ?_,
-      fun x' hx' y' hy' ↦ hUV x'.1 hx' y'.1 hy'⟩
-    · rwa [nhdsWithin_eq_map_subtype_coe hx, mem_map] at hU
-    · rwa [nhdsWithin_eq_map_subtype_coe hy, mem_map] at hV
+      fun x' hx' y' hy' ↦ hUV x'.val hx' y'.val hy'⟩
+    · rwa [nhdsWithin_eq_map_subtypeVal hx, mem_map] at hU
+    · rwa [nhdsWithin_eq_map_subtypeVal hy, mem_map] at hV
 
 /-- Every function upper semicontinuous at `x` is upper pseudo-continuous at `x`. -/
 theorem UpperSemicontinuousAt.isUpperPseudocontinuousAt {f : X → ℝ} {x : X}
@@ -921,9 +926,9 @@ theorem IsLowerPseudocontinuousOn.isCompact_argmin {f : X → ℝ} {K : Set X}
     · rintro ⟨⟨x', hx'K⟩, hx'le, rfl⟩
       exact ⟨hx'K, fun w hwK ↦ hx'le ⟨w, hwK⟩⟩
     · rintro ⟨hxK, hxle⟩
-      exact ⟨⟨x, hxK⟩, fun w ↦ hxle w.1 w.2, rfl⟩
+      exact ⟨⟨x, hxK⟩, fun w ↦ hxle w.val w.property, rfl⟩
   rw [← himg]
-  exact hclosed.isCompact.image continuous_subtype_val
+  exact hclosed.isCompact.image continuous_subtypeVal
 
 /-- Global specialization of `IsLowerPseudocontinuousOn.isCompact_argmin`. -/
 theorem IsLowerPseudocontinuous.isCompact_argmin {f : X → ℝ} {K : Set X}
@@ -1003,7 +1008,7 @@ theorem IsCompact.biUnion_of_upperHemicontinuousOn {s : Set X} {T : X → Set Y}
   classical
   refine isCompact_iff_finite_subcover.mpr fun {ι} U hUo hcov ↦ ?_
   have hstep : ∀ p : s, ∃ F : Finset ι, ∃ V : Set X,
-      IsOpen V ∧ p.1 ∈ V ∧ ∀ x' ∈ V ∩ s, T x' ⊆ ⋃ i ∈ F, U i := by
+      IsOpen V ∧ p.val ∈ V ∧ ∀ x' ∈ V ∩ s, T x' ⊆ ⋃ i ∈ F, U i := by
     rintro ⟨x, hx⟩
     have hTx : T x ⊆ ⋃ i, U i := (subset_biUnion_of_mem hx).trans hcov
     obtain ⟨F, hF⟩ := (hTc x hx).elim_finite_subcover U hUo hTx
@@ -1214,7 +1219,7 @@ theorem IsPseudocontinuousOn.upperHemicontinuousOn_pseudocontinuousArgmin
   have hK₀ : IsCompact K₀ := (hTc x₀ hx₀).inter_right hGo.isClosed_compl
   have hsep := isPseudocontinuousOn_iff_exists_nhdsWithin_lt.mp hf
   have hpoint : ∀ q : K₀, ∃ V : Set Y, ∃ N : Set X,
-      IsOpen V ∧ q.1 ∈ V ∧ N ∈ 𝓝[s] x₀ ∧
+      IsOpen V ∧ q.val ∈ V ∧ N ∈ 𝓝[s] x₀ ∧
         ∀ x' ∈ N, ∀ y' ∈ T x' ∩ V, y' ∉ pseudocontinuousArgmin T f x' := by
     rintro ⟨y, hyT, hyG⟩
     have hynotM : y ∉ pseudocontinuousArgmin T f x₀ := fun hyM ↦ hyG (hMG hyM)

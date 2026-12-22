@@ -91,6 +91,8 @@ doubling construction `(A, γ)` for an arbitrary scalar `γ : R`:
   DOI: `10.1090/s0002-9947-1984-0735416-2`.
 - T. A. Springer and F. D. Veldkamp, *Octonions, Jordan Algebras and Exceptional Groups*,
   Springer Monographs in Mathematics, Springer, 2000. DOI: `10.1007/978-3-662-12622-6`.
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -510,7 +512,7 @@ theorem ringEquivBase_def :
 /-- `R`-algebra isomorphism between `TrivialStarWrapper R` and `R`. -/
 @[expose] def equivBase : PaperLib.TrivialStarWrapper R ≃ₐ[R] R where
   __ := ringEquivBase R
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Definitional agreement of `TrivialStarWrapper.equivBase` with `ringEquivBase`. -/
 theorem equivBase_def :

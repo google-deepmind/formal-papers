@@ -363,14 +363,14 @@ lemma isPuiseuxGerm_npow (n : ℕ) {a : Germ (atTop : Filter ℝ) ℝ} (ha : IsP
 instance instCommRing : CommRing PuiseuxGerm where
   zero := ⟨0, isPuiseuxGerm_const 0⟩
   one := ⟨1, isPuiseuxGerm_const 1⟩
-  add a b := ⟨a.toGerm + b.toGerm, isPuiseuxGerm_add a.2 b.2⟩
-  neg a := ⟨-a.toGerm, isPuiseuxGerm_neg a.2⟩
+  add a b := ⟨a.toGerm + b.toGerm, isPuiseuxGerm_add a.isPuiseux b.isPuiseux⟩
+  neg a := ⟨-a.toGerm, isPuiseuxGerm_neg a.isPuiseux⟩
   sub a b := ⟨a.toGerm - b.toGerm, by
-    rw [sub_eq_add_neg]; exact isPuiseuxGerm_add a.2 (isPuiseuxGerm_neg b.2)⟩
-  mul a b := ⟨a.toGerm * b.toGerm, isPuiseuxGerm_mul a.2 b.2⟩
-  nsmul n a := ⟨n • a.toGerm, isPuiseuxGerm_nsmul n a.2⟩
-  zsmul z a := ⟨z • a.toGerm, isPuiseuxGerm_zsmul z a.2⟩
-  npow n a := ⟨a.toGerm ^ n, isPuiseuxGerm_npow n a.2⟩
+    rw [sub_eq_add_neg]; exact isPuiseuxGerm_add a.isPuiseux (isPuiseuxGerm_neg b.isPuiseux)⟩
+  mul a b := ⟨a.toGerm * b.toGerm, isPuiseuxGerm_mul a.isPuiseux b.isPuiseux⟩
+  nsmul n a := ⟨n • a.toGerm, isPuiseuxGerm_nsmul n a.isPuiseux⟩
+  zsmul z a := ⟨z • a.toGerm, isPuiseuxGerm_zsmul z a.isPuiseux⟩
+  npow n a := ⟨a.toGerm ^ n, isPuiseuxGerm_npow n a.isPuiseux⟩
   add_assoc a b c := PuiseuxGerm.ext (add_assoc a.toGerm b.toGerm c.toGerm)
   zero_add a := PuiseuxGerm.ext (zero_add a.toGerm)
   add_zero a := PuiseuxGerm.ext (add_zero a.toGerm)
@@ -478,8 +478,8 @@ lemma eventually_pos_or_eventually_neg_of_ne_zero {a : PuiseuxGerm} (ha : a ≠ 
 
 noncomputable instance instField : Field PuiseuxGerm where
   __ := instCommRing
-  inv a := ⟨Germ.map Inv.inv a.toGerm, isPuiseuxGerm_inv a.2⟩
-  div a b := a * ⟨Germ.map Inv.inv b.toGerm, isPuiseuxGerm_inv b.2⟩
+  inv a := ⟨Germ.map Inv.inv a.toGerm, isPuiseuxGerm_inv a.isPuiseux⟩
+  div a b := a * ⟨Germ.map Inv.inv b.toGerm, isPuiseuxGerm_inv b.isPuiseux⟩
   div_eq_mul_inv _ _ := rfl
   exists_pair_ne := ⟨0, 1, fun h ↦ by
     have : (0 : ℝ) = 1 := ofReal_injective (by simpa only [map_zero, map_one] using h)

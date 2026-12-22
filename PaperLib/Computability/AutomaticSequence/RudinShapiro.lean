@@ -81,6 +81,11 @@ the Rudin–Shapiro sequence `TauCeti.rudinShapiro : ℕ → Bool` (with its `±
   `TauCeti.not_eventually_periodic_paperfolding`,
   `TauCeti.not_isAutomatic_paperfolding_of_mulIndep`,
   `TauCeti.not_isAutomatic_paperfolding_of_odd`: non-periodicity and Cobham base dependence.
+
+## References
+
+* Tamás Erdélyi, *On the oscillations of the modulus of Rudin-Shapiro polynomials around the
+  middle of their ranges*, arXiv:2210.04385 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

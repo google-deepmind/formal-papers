@@ -45,6 +45,11 @@ axioms:
   `ODE.localFlow_neg_localFlow`, `ODE.contDiffOn_localFlow`
 * `ODE.IsCompleteOn`, `ODE.isCompleteOn_of_forall_exists_solution`, `ODE.completeFlow`,
   `ODE.fderiv_localFlow_one_zero`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -455,8 +460,8 @@ theorem ChainTransitiveRel.trans {φ : ℝ → X → X} {p q r : X}
 
 /-- `Flow.ChainTransitiveRel` defines an equivalence relation on `Flow.chainRecurrentSet φ`. -/
 theorem equivalence_chainTransitiveRel_subtype (φ : ℝ → X → X) :
-    Equivalence (fun a b : chainRecurrentSet φ ↦ ChainTransitiveRel φ a.1 b.1) where
-  refl a := a.2.chainTransitiveRel_self
+    Equivalence (fun a b : chainRecurrentSet φ ↦ ChainTransitiveRel φ a.val b.val) where
+  refl a := a.property.chainTransitiveRel_self
   symm h := h.symm
   trans h₁ h₂ := h₁.trans h₂
 
@@ -752,7 +757,7 @@ private abbrev interiorOpens (U : Set E) : Opens E :=
 /-- Restriction of `X : E → E` as a tangent vector field on `interiorOpens U`. -/
 private def interiorField (U : Set E) (X : E → E) (x : interiorOpens U) :
     TangentSpace 𝓘(ℝ, E) x :=
-  X x.1
+  X x.val
 
 private theorem contMDiff_interiorField {l : ℕ∞} {U : Set E} (hU : IsOpen U)
     {X : E → E} (hX : ContDiffOn ℝ l X U) :
@@ -762,7 +767,7 @@ private theorem contMDiff_interiorField {l : ℕ∞} {U : Set E} (hU : IsOpen U)
   intro x
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨contMDiffAt_id, ?_⟩
-  have hX_at : ContDiffAt ℝ l X (x : E) := hX.contDiffAt (hU.mem_nhds (interior_subset x.2))
+  have hX_at : ContDiffAt ℝ l X (x : E) := hX.contDiffAt (hU.mem_nhds (interior_subset x.property))
   have hcoord :
       (fun y : M ↦
         (trivializationAt E (TangentSpace 𝓘(ℝ, E) : M → Type _) x ⟨y, interiorField U X y⟩).2)
@@ -803,7 +808,7 @@ private theorem contMDiff_interiorField {l : ℕ∞} {U : Set E} (hU : IsOpen U)
     rw [hmodel, TauCeti.Manifold.tangentSpaceOpenEquiv_apply] at hz2
     exact hz2.symm
   have hX_mdiff : CMDiffAt l (fun y : M ↦ X (y : E)) x :=
-    hX_at.contMDiffAt.comp x (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := M) x)
+    hX_at.contMDiffAt.comp x (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := M) x)
   exact hX_mdiff.congr_of_eventuallyEq hcoord
 
 private theorem hasDerivWithinAt_val_of_isMIntegralCurveOn_interior {U : Set E} {X : E → E}
@@ -815,7 +820,7 @@ private theorem hasDerivWithinAt_val_of_isMIntegralCurveOn_interior {U : Set E} 
   have hpush : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (Subtype.val ∘ γM)
       (fun x : E ↦ (X x : TangentSpace 𝓘(ℝ, E) x)) s :=
     hγ.map_of_mfderiv_eq (f := (Subtype.val : M → E))
-      (fun r _ ↦ (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := M)).mdifferentiableAt one_ne_zero)
+      (fun r _ ↦ (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := M)).mdifferentiableAt one_ne_zero)
       (fun r _ ↦ by
         rw [TauCeti.Manifold.mfderiv_subtype_val]
         exact TauCeti.Manifold.tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, E)) (γM r) (X (γM r : E)))
@@ -894,7 +899,7 @@ private lemma localFlow_eq_of_mem_interior {U : Set E} (X : E → E) (t : ℝ) {
 theorem localFlowDomain_congr {U : Set E} {X Y : E → E} (h : EqOn X Y U) :
     localFlowDomain U X = localFlowDomain U Y := by
   have hfield : interiorField U X = interiorField U Y :=
-    funext fun x ↦ h (interior_subset x.2)
+    funext fun x ↦ h (interior_subset x.property)
   ext ⟨t, p⟩
   simp only [localFlowDomain, hfield]
 
@@ -902,7 +907,7 @@ theorem localFlowDomain_congr {U : Set E} {X Y : E → E} (h : EqOn X Y U) :
 theorem localFlow_congr {U : Set E} {X Y : E → E} (h : EqOn X Y U) (t : ℝ) (p : E) :
     localFlow U X t p = localFlow U Y t p := by
   have hfield : interiorField U X = interiorField U Y :=
-    funext fun x ↦ h (interior_subset x.2)
+    funext fun x ↦ h (interior_subset x.property)
   by_cases hp : p ∈ interior U
   · rw [localFlow_eq_of_mem_interior X t hp, localFlow_eq_of_mem_interior Y t hp, hfield]
   · classical
@@ -957,7 +962,7 @@ theorem localFlow_mem {U : Set E} {X : E → E} {t : ℝ} {p : E}
     localFlow U X t p ∈ U := by
   rcases ht with ⟨hp, -⟩
   rw [localFlow_eq_of_mem_interior X t hp]
-  exact interior_subset (TauCeti.flowOf (I := 𝓘(ℝ, E)) (interiorField U X) t ⟨p, hp⟩).2
+  exact interior_subset (TauCeti.flowOf (I := 𝓘(ℝ, E)) (interiorField U X) t ⟨p, hp⟩).property
 
 /-- Time $0$ belongs to `ODE.localFlowDomain U X` whenever some time does. -/
 theorem zero_mem_localFlowDomain_of_mem {U : Set E} {X : E → E} {t : ℝ} {p : E}
@@ -1029,7 +1034,7 @@ theorem zero_mem_localFlowDomain [CompleteSpace E] {U : Set E} (hU : IsOpen U) {
     ((0 : ℝ), p) ∈ localFlowDomain U X := by
   have hp_int : p ∈ interior U := hU.interior_eq.symm ▸ hp
   have hv := contMDiff_interiorField hU hX
-  exact ⟨hp_int, TauCeti.mem_flowDomain_zero hv ⟨p, hp_int⟩⟩
+  exact ⟨hp_int, TauCeti.mem_flowDomain_zero (hv ⟨p, hp_int⟩)⟩
 
 /-- Trajectory ODE law: for $(t, p) \in \mathrm{localFlowDomain}\ U\ X$, the curve
 $s \mapsto \mathrm{localFlow}\ U\ X\ s\ p$ has derivative $X(\mathrm{localFlow}\ U\ X\ t\ p)$ at
@@ -1123,8 +1128,7 @@ theorem subset_localFlowDomain_and_eqOn_of_solution {U : Set E} (hU : IsOpen U) 
     isMIntegralCurveOn_maximalIntegralCurve hv
   have heqM : EqOn δM (maximalIntegralCurve (I := 𝓘(ℝ, E)) (interiorField U X) x₀M) I :=
     hδM_ic.eqOn_of_isPreconnected (hγM_ic.mono hsub) hI_ord.isPreconnected h0I
-      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hv.contMDiffAt)
-      (hδM0.trans maximalIntegralCurve_zero.symm)
+      (fun _ _ ↦ hv.contMDiffAt) (hδM0.trans maximalIntegralCurve_zero.symm)
   refine ⟨fun t ht ↦ ⟨hp_int, TauCeti.mem_flowDomain.mpr (hsub ht)⟩, fun t ht ↦ ?_⟩
   have hval := congrArg Subtype.val (heqM ht)
   have ht_int : δ t ∈ interior U := hU.interior_eq.symm ▸ (hδ t ht).1
@@ -1151,7 +1155,7 @@ theorem eventually_localFlow_notMem_of_bddAbove [CompleteSpace E] {U : Set E} (h
     simp [localFlowDomain, x₀M, hp_int]
   have h0_mem : (0 : ℝ) ∈
       {t : ℝ | (t, x₀M) ∈ TauCeti.flowDomain (I := 𝓘(ℝ, E)) (interiorField U X)} :=
-    TauCeti.mem_flowDomain_zero hv x₀M
+    TauCeti.mem_flowDomain_zero (hv x₀M)
   have hbdd' : BddAbove
       {t : ℝ | (t, x₀M) ∈ TauCeti.flowDomain (I := 𝓘(ℝ, E)) (interiorField U X)} :=
     hdom_eq ▸ hbdd
@@ -1210,7 +1214,8 @@ theorem neg_mem_localFlowDomain {U : Set E} (hU : IsOpen U) {X : E → E} (hX : 
       (TauCeti.flowOf (I := 𝓘(ℝ, E)) (M := interiorOpens U) (interiorField U X) t ⟨p, hp⟩).val :=
     localFlow_eq_of_mem_interior X t hp
   have hq : localFlow U X t p ∈ interior U :=
-    hval ▸ (TauCeti.flowOf (I := 𝓘(ℝ, E)) (M := interiorOpens U) (interiorField U X) t ⟨p, hp⟩).2
+    hval ▸ (TauCeti.flowOf (I := 𝓘(ℝ, E)) (M :=
+      interiorOpens U) (interiorField U X) t ⟨p, hp⟩).property
   have hsub_eq : (⟨localFlow U X t p, hq⟩ : interiorOpens U) =
       TauCeti.flowOf (I := 𝓘(ℝ, E)) (M := interiorOpens U) (interiorField U X) t ⟨p, hp⟩ :=
     Subtype.ext hval
@@ -1239,16 +1244,16 @@ theorem contDiffOn_localFlow [CompleteSpace E] {l : ℕ∞} (hl : (1 : ℕ∞) �
       (t₀, ⟨p₀, hp₀⟩) := by
     have hbase := (TauCeti.contMDiffOn_flowOf hl hv).contMDiffAt
       ((TauCeti.isOpen_flowDomain hv1).mem_nhds ht₀)
-    exact (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := interiorOpens U)).contMDiffAt.comp _ hbase
+    exact (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := interiorOpens U)).contMDiffAt.comp _ hbase
   let W : Opens (ℝ × E) := ⟨(Set.univ : Set ℝ) ×ˢ interior U, isOpen_univ.prod isOpen_interior⟩
-  let e : W → ℝ × interiorOpens U := fun w ↦ (w.1.1, ⟨w.1.2, w.2.2⟩)
+  let e : W → ℝ × interiorOpens U := fun w ↦ (w.val.1, ⟨w.val.2, w.property.2⟩)
   have he_mdiff : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) l e := by
-    have hfst : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) l (fun w : W ↦ w.1.1) :=
-      contMDiff_fst.comp (contMDiff_subtype_val (I := 𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (U := W))
-    have hsnd_val : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) l (fun w : W ↦ w.1.2) :=
-      contMDiff_snd.comp (contMDiff_subtype_val (I := 𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (U := W))
+    have hfst : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) l (fun w : W ↦ w.val.1) :=
+      contMDiff_fst.comp (contMDiff_subtypeVal (I := 𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (U := W))
+    have hsnd_val : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) l (fun w : W ↦ w.val.2) :=
+      contMDiff_snd.comp (contMDiff_subtypeVal (I := 𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (U := W))
     have hsnd : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) l
-        (fun w : W ↦ (⟨w.1.2, w.2.2⟩ : interiorOpens U)) :=
+        (fun w : W ↦ (⟨w.val.2, w.property.2⟩ : interiorOpens U)) :=
       (TauCeti.ContMDiff.subtypeVal_comp_iff (interiorOpens U) _).mp hsnd_val
     exact hfst.prodMk hsnd
   let w₀ : W := ⟨(t₀, p₀), ⟨trivial, hp₀⟩⟩
@@ -1257,12 +1262,12 @@ theorem contDiffOn_localFlow [CompleteSpace E] {l : ℕ∞} (hl : (1 : ℕ∞) �
         (TauCeti.flowOf (I := 𝓘(ℝ, E)) (M := interiorOpens U)
           (interiorField U X) r.1 r.2).val) ∘ e) w₀ :=
     hflow_mdiff.comp w₀ he_mdiff.contMDiffAt
-  have heq_W : (fun w : W ↦ localFlow U X w.1.1 w.1.2) =
+  have heq_W : (fun w : W ↦ localFlow U X w.val.1 w.val.2) =
       ((fun r : ℝ × interiorOpens U ↦
         (TauCeti.flowOf (I := 𝓘(ℝ, E)) (M := interiorOpens U)
           (interiorField U X) r.1 r.2).val) ∘ e) := by
     funext w
-    exact localFlow_eq_of_mem_interior X w.1.1 w.2.2
+    exact localFlow_eq_of_mem_interior X w.val.1 w.property.2
   rw [← heq_W] at hcomp_W
   have hprod : ContMDiffAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) l
       (fun r : ℝ × E ↦ localFlow U X r.1 r.2) (w₀ : ℝ × E) :=
@@ -1347,23 +1352,23 @@ theorem IsCompleteOn.contDiffOn_localFlow [CompleteSpace E] {l : ℕ∞} (hl : (
 subset $U \subseteq E$ of a complete normed space. -/
 def completeFlow [CompleteSpace E] {U : Set E} (hU : IsOpen U) {X : E → E}
     (hX : ContDiffOn ℝ 1 X U) (hc : IsCompleteOn U X) : Flow ℝ U where
-  toFun t p := ⟨localFlow U X t p.1, hc.localFlow_mem t p.2⟩
+  toFun t p := ⟨localFlow U X t p.val, hc.localFlow_mem t p.property⟩
   cont' := by
     have hcd := hc.contDiffOn_localFlow (l := 1) le_rfl hU hX
-    have hcont_sub : Continuous (fun q : ℝ × U ↦ localFlow U X q.1 q.2.1) :=
-      hcd.continuousOn.comp_continuous (continuous_fst.prodMk (continuous_subtype_val.comp
-        continuous_snd)) (fun q ↦ ⟨trivial, q.2.2⟩)
+    have hcont_sub : Continuous (fun q : ℝ × U ↦ localFlow U X q.1 q.2.val) :=
+      hcd.continuousOn.comp_continuous (continuous_fst.prodMk (continuous_subtypeVal.comp
+        continuous_snd)) (fun q ↦ ⟨trivial, q.2.property⟩)
     exact Continuous.subtype_mk hcont_sub _
   map_add' t₁ t₂ p := Subtype.ext <| by
     dsimp only
-    rw [hc.localFlow_add hU hX t₂ t₁ p.2, add_comm]
-  map_zero' p := Subtype.ext (localFlow_zero U X p.1)
+    rw [hc.localFlow_add hU hX t₂ t₁ p.property, add_comm]
+  map_zero' p := Subtype.ext (localFlow_zero U X p.val)
 
 /-- Coercion of `ODE.completeFlow` to the ambient space $E$ equals `ODE.localFlow`. -/
 @[simp, grind =]
 theorem coe_completeFlow_apply [CompleteSpace E] {U : Set E} (hU : IsOpen U) {X : E → E}
     (hX : ContDiffOn ℝ 1 X U) (hc : IsCompleteOn U X) (t : ℝ) (p : U) :
-    ((completeFlow hU hX hc t p : U) : E) = localFlow U X t p.1 := by rfl
+    ((completeFlow hU hX hc t p : U) : E) = localFlow U X t p.val := by rfl
 
 /-- Time-direction Fréchet derivative pushforward: for $(t, p) \in \mathrm{localFlowDomain}\ U\ X$,
 applying `fderiv ℝ (fun q : ℝ × E ↦ localFlow U X q.1 q.2) (t, p)` to `(1, 0)` gives

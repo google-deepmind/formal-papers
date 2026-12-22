@@ -30,6 +30,11 @@ criterion for Gevrey semigroups on complex Banach spaces
   bound in the curvilinear strip `|τ| ≥ B₁`, `-c₀ |τ|^μ ≤ u ≤ p₀ + 1`.
 * `StronglyContinuousSemigroup.contDiffOn_and_iteratedDeriv_bound_of_resolvent_imag_decay` —
   `C^∞` smoothness on `(0, ∞)` and compact-interval contour derivative bounds for `S_ℂ(t)`.
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,8 +116,8 @@ private lemma integral_Ioi_mul_cexp_neg_mul {w : ℂ} (hw : 0 < w.re) :
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-private lemma resolvent_twoStep_reg {A : X →ₗ.[ℂ] X} {z p₀ : ℂ} (hz : z ∈ A.resolventSet)
-    (hp₀ : p₀ ∈ A.resolventSet) (hne : z ≠ p₀) :
+private lemma resolvent_twoStep_reg {A : X →ₗ.[ℂ] X} {z p₀ : ℂ}
+    (hz : z ∈ A.continuousResolventSet) (hp₀ : p₀ ∈ A.continuousResolventSet) (hne : z ≠ p₀) :
     (A.resolvent z).comp ((A.resolvent p₀).comp (A.resolvent p₀)) -
         (z - p₀)⁻¹ • ((A.resolvent p₀).comp (A.resolvent p₀)) + ((z - p₀) ^ 2)⁻¹ • A.resolvent p₀ =
       ((z - p₀) ^ 2)⁻¹ • A.resolvent z := by
@@ -130,7 +135,8 @@ private lemma resolvent_twoStep_reg {A : X →ₗ.[ℂ] X} {z p₀ : ℂ} (hz : 
 variable [CompleteSpace X]
 
 private lemma continuous_complexLinearOperator_comp_resolvent (S : StronglyContinuousSemigroup X)
-    (hS : S.IsComplexLinear) {p₀ : ℂ} (hp₀ : p₀ ∈ (S.complexGenerator hS).resolventSet) :
+    (hS : S.IsComplexLinear) {p₀ : ℂ}
+    (hp₀ : p₀ ∈ (S.complexGenerator hS).continuousResolventSet) :
     Continuous (fun t : ℝ ↦ (S.complexLinearOperator hS t.toNNReal).comp
       (LinearPMap.resolvent (S.complexGenerator hS) p₀)) := by
   set A := S.complexGenerator hS; set R₀ : X →L[ℂ] X := A.resolvent p₀
@@ -209,7 +215,7 @@ theorem taylorRegOp_def (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLin
 
 /-- Operator-norm continuity of `taylorRegOp S hS p₀` on `ℝ`. -/
 theorem continuous_taylorRegOp (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
-    {p₀ : ℝ} (hp₀ : (p₀ : ℂ) ∈ (S.complexGenerator hS).resolventSet) :
+    {p₀ : ℝ} (hp₀ : (p₀ : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) :
     Continuous (S.taylorRegOp hS p₀) := by
   let R₀ : X →L[ℂ] X := LinearPMap.resolvent (S.complexGenerator hS) (p₀ : ℂ)
   let Rc : (X →L[ℂ] X) →L[ℂ] (X →L[ℂ] X) := (ContinuousLinearMap.compL ℂ X X X).flip R₀
@@ -229,8 +235,8 @@ theorem taylorRegOp_eq_vertical_integral (S : StronglyContinuousSemigroup X)
             (((p₀ + 1 : ℝ) : ℂ) + (s : ℂ) * Complex.I)) := by
   set A := S.complexGenerator hS; set b : ℝ := p₀ + 1
   have hb_gt : ω₁ < b := by dsimp only [b]; linarith
-  have hp₀_mem : (p₀ : ℂ) ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp [hp₀_gt])
+  have hp₀_mem : (p₀ : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp [hp₀_gt])
   set R₀ : X →L[ℂ] X := A.resolvent (p₀ : ℂ); let F : ℝ → X →L[ℂ] X := S.taylorRegOp hS p₀
   let zF : ℝ → ℂ := fun v ↦ (b : ℂ) + ((2 * Real.pi * v : ℝ) : ℂ) * Complex.I
   have hSc_cont : Continuous (fun τ : ℝ ↦
@@ -288,8 +294,8 @@ theorem taylorRegOp_eq_vertical_integral (S : StronglyContinuousSemigroup X)
         measurableSet_Ioi)
   have hFΨ_eq : ∀ v : ℝ, 𝓕 Ψ v = (((zF v - (p₀ : ℂ)) ^ 2)⁻¹ • A.resolvent (zF v)) := fun v ↦ by
     have hz_re : (zF v).re = b := by simp [zF]
-    have hz_mem : zF v ∈ A.resolventSet :=
-      S.mem_resolventSet_complexGenerator hS hb (by rw [hz_re]; exact hb_gt)
+    have hz_mem : zF v ∈ A.continuousResolventSet :=
+      S.mem_continuousResolventSet_complexGenerator hS hb (by rw [hz_re]; exact hb_gt)
     have hz_ne : zF v ≠ (p₀ : ℂ) := fun heq ↦ by
       have := congrArg Complex.re heq; simp [zF, b] at this
     have hw_re : 0 < (zF v - (p₀ : ℂ)).re := by simp [zF, b]
@@ -338,7 +344,7 @@ theorem taylorRegOp_eq_vertical_integral (S : StronglyContinuousSemigroup X)
     have hAF : Continuous (fun v : ℝ ↦ A.resolvent (zF v)) := continuousOn_univ.mp
       ((LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp
         (by fun_prop : Continuous zF).continuousOn fun v _ ↦
-          S.mem_resolventSet_complexGenerator hS hb (by simp [zF, hb_gt]))
+          S.mem_continuousResolventSet_complexGenerator hS hb (by simp [zF, hb_gt]))
     refine ((integrable_inv_one_add_sq.comp_mul_left' (by positivity : (2 * Real.pi : ℝ) ≠ 0))
         |>.const_mul (M₁ / (b - ω₁))).mono'
         ((hcF.smul hAF).congr fun v ↦ (hFΨ_eq v).symm).aestronglyMeasurable (.of_forall fun v ↦ ?_)
@@ -710,7 +716,8 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 /-- Second-order differential recovery identity
 `p₀² F(t) - 2 p₀ F'(t) + F''(t) = S_ℂ(t)` for `taylorRegOp`. -/
 theorem complexLinearOperator_eq_diff_taylorRegOp (S : StronglyContinuousSemigroup X)
-    (hS : S.IsComplexLinear) {p₀ t : ℝ} (hp₀ : (p₀ : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (hS : S.IsComplexLinear) {p₀ t : ℝ}
+    (hp₀ : (p₀ : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     (ht : 0 < t) (hF1 : ∀ u > (0 : ℝ), DifferentiableAt ℝ (S.taylorRegOp hS p₀) u)
     (hF2 : DifferentiableAt ℝ (deriv (S.taylorRegOp hS p₀)) t) :
     (p₀ ^ 2 : ℝ) • S.taylorRegOp hS p₀ t - (2 * p₀ : ℝ) • deriv (S.taylorRegOp hS p₀) t +
@@ -813,11 +820,11 @@ theorem resolvent_strip_of_imag_decay (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {ω₁ M₁ p₀ μ B₀ C₀ : ℝ} (hb : S.HasGrowthBound ω₁ M₁)
     (hp₀_ge : ω₁ + 1 ≤ p₀) (hp₀_ge1 : 1 ≤ p₀) (hμ₀ : 0 < μ) (hB₀_ge : 1 ≤ B₀) (hC₀_pos : 0 < C₀)
     (hres_im : ∀ τ : ℝ, B₀ ≤ |τ| →
-      (τ : ℂ) * Complex.I ∈ (S.complexGenerator hS).resolventSet ∧
+      (τ : ℂ) * Complex.I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((τ : ℂ) * Complex.I)‖ ≤ C₀ / |τ| ^ μ) :
     ∀ u τ : ℝ, max B₀ ((2 * p₀ * C₀) ^ (1 / μ) + 1) ≤ |τ| →
       -((1 / (2 * C₀)) * |τ| ^ μ) ≤ u → u ≤ p₀ + 1 →
-      (u : ℂ) + (τ : ℂ) * Complex.I ∈ (S.complexGenerator hS).resolventSet ∧
+      (u : ℂ) + (τ : ℂ) * Complex.I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((u : ℂ) + (τ : ℂ) * Complex.I)‖ ≤
           max (2 * C₀) M₁ := by
   set c₀ : ℝ := 1 / (2 * C₀); set B₁ : ℝ := max B₀ ((2 * p₀ * C₀) ^ (1 / μ) + 1)
@@ -851,14 +858,14 @@ theorem resolvent_strip_of_imag_decay (S : StronglyContinuousSemigroup X)
         ((div_le_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 1 / 2)).mpr
           (div_le_self hC₀_pos.le (Real.one_le_rpow (hB₁_ge1.trans hτ) hμ₀.le)) |>.trans_eq
             (by ring))
-    exact ⟨TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one him.1 hlt1,
+    exact ⟨TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one him.1 hlt1,
       hnorm.trans (le_max_left _ _)⟩
   · have hu_gt : ω₁ < u := by linarith
     have hle := S.norm_resolvent_complexGenerator_le hS hb
       (lambda := (u : ℂ) + (τ : ℂ) * Complex.I) (by simp [hu_gt])
     simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
       add_zero] at hle
-    exact ⟨S.mem_resolventSet_complexGenerator hS hb (by simp [hu_gt]),
+    exact ⟨S.mem_continuousResolventSet_complexGenerator hS hb (by simp [hu_gt]),
       (hle.trans (div_le_self (zero_le_one.trans hb.one_le) (by linarith))).trans
         (le_max_right _ _)⟩
 
@@ -874,7 +881,7 @@ theorem contDiffOn_and_iteratedDeriv_bound_of_resolvent_imag_decay
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {μ : ℝ} (hμ₀ : 0 < μ)
     (hμ₁ : μ < 1) {B₀ C₀ : ℝ} (hB₀_ge : 1 ≤ B₀) (hC₀_pos : 0 < C₀)
     (hres_im : ∀ b : ℝ, B₀ ≤ |b| →
-      (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).resolventSet ∧
+      (b : ℂ) * Complex.I ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((b : ℂ) * Complex.I)‖ ≤ C₀ / |b| ^ μ) :
     ContDiffOn ℝ ∞ (fun t : ℝ ↦ S.complexLinearOperator hS t.toNNReal) (Set.Ioi 0) ∧
       ∀ {t_min t_max : ℝ}, 0 < t_min → t_min ≤ t_max →
@@ -893,8 +900,8 @@ theorem contDiffOn_and_iteratedDeriv_bound_of_resolvent_imag_decay
   have hp₀_ge1 : 1 ≤ p₀ := by dsimp only [p₀]; linarith [le_max_right ω₁ 0]
   have hb_gt : ω₁ < b := by dsimp only [b]; linarith
   have hb_pos : 0 < b := by dsimp only [b]; linarith
-  have hp₀_mem : (p₀ : ℂ) ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp [hp₀_gt])
+  have hp₀_mem : (p₀ : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp [hp₀_gt])
   set c₀ : ℝ := 1 / (2 * C₀); have hc₀_pos : 0 < c₀ := by positivity
   set B₁ : ℝ := max B₀ ((2 * p₀ * C₀) ^ (1 / μ) + 1)
   have hB₁_ge1 : 1 ≤ B₁ := hB₀_ge.trans (le_max_left _ _); have hB₁_pos : 0 < B₁ := by positivity
@@ -925,11 +932,12 @@ theorem contDiffOn_and_iteratedDeriv_bound_of_resolvent_imag_decay
       (ContinuousOn.rpow_const continuousOn_id fun s hs ↦ Or.inl (hB₁_pos.trans hs).ne')).neg)).add
       continuousOn_const
   have hγ_mem : ∀ σ : ℝ, |σ| = 1 → ∀ s ∈ Set.Ioi B₁,
-      γ σ s ∈ A.resolventSet ∧ ‖A.resolvent (γ σ s)‖ ≤ M_res := fun σ hσ s (hs : B₁ < s) ↦ by
-    have hsp : 0 < s := hB₁_pos.trans hs
-    have habs : |σ * s| = s := by rw [abs_mul, hσ, one_mul, abs_of_pos hsp]
-    exact hstrip_mem (-(c₀ * s ^ μ)) (σ * s) (by rw [habs]; exact hs.le) (by rw [habs])
-      (by linarith [mul_nonneg hc₀_pos.le (Real.rpow_nonneg hsp.le μ)])
+      γ σ s ∈ A.continuousResolventSet ∧ ‖A.resolvent (γ σ s)‖ ≤ M_res :=
+    fun σ hσ s (hs : B₁ < s) ↦ by
+      have hsp : 0 < s := hB₁_pos.trans hs
+      have habs : |σ * s| = s := by rw [abs_mul, hσ, one_mul, abs_of_pos hsp]
+      exact hstrip_mem (-(c₀ * s ^ μ)) (σ * s) (by rw [habs]; exact hs.le) (by rw [habs])
+        (by linarith [mul_nonneg hc₀_pos.le (Real.rpow_nonneg hsp.le μ)])
   set K_tail : ℝ := max (c₀ + 1) ((c₀ * μ + 1) * M_res)
   have hK_tail_pos : 0 < K_tail := lt_max_of_lt_left (by positivity)
   have hγ_norm : ∀ σ : ℝ, |σ| = 1 → ∀ s ∈ Set.Ioi B₁, ‖γ σ s‖ ≤ K_tail * s :=
@@ -993,7 +1001,7 @@ theorem contDiffOn_and_iteratedDeriv_bound_of_resolvent_imag_decay
     exact ⟨hderiv, iteratedDeriv_and_contDiffOn_of_hasDerivAt hderiv⟩
   have hA_Mid : Continuous (fun s ↦ A.resolvent (zMid s)) := continuousOn_univ.mp
     ((LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp hzMid_cont.continuousOn fun s _ ↦
-      S.mem_resolventSet_complexGenerator hS hb (by simp [zMid, hb_gt]))
+      S.mem_continuousResolventSet_complexGenerator hS hb (by simp [zMid, hb_gt]))
   have hA_HorC : ∀ σ : ℝ, |σ| = 1 →
       ContinuousOn (fun u ↦ A.resolvent (zHor σ u)) (Set.Icc (-(c₀ * B₁ ^ μ)) b) := fun σ hσ ↦
     (LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp (hzHor_cont σ).continuousOn

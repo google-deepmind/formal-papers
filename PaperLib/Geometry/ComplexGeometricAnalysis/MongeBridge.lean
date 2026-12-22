@@ -61,10 +61,10 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- View a smooth 2-form evaluated at `x` as an alternating map on the model space `E`, avoiding
 semi-reducible mismatches with `TangentSpace 𝓘(ℝ, E) x` and `Bundle.Trivial M ℝ x`. -/
-def smoothTwoFormAt (τ : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) : E [⋀^Fin 2]→L[ℝ] ℝ := τ.1 x
+def smoothTwoFormAt (τ : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) : E [⋀^Fin 2]→L[ℝ] ℝ := τ.val x
 
 @[simp] theorem smoothTwoFormAt_apply (τ : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) (v : Fin 2 → E) :
-    smoothTwoFormAt τ x v = (τ.1 x) v := by
+    smoothTwoFormAt τ x v = (τ.val x) v := by
   rfl
 
 @[simp] theorem smoothTwoFormAt_add (τ₁ τ₂ : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) :
@@ -131,8 +131,8 @@ private def halfDCChartMap : (E →L[ℝ] ℝ) →L[ℝ] (E [⋀^Fin 1]→L[ℝ]
 private theorem halfDCChartMap_apply (L : E →L[ℝ] ℝ) (y : Fin 1 → E) :
     halfDCChartMap L y = -(2⁻¹ : ℝ) * L (Complex.I • y 0) := by
   simp only [halfDCChartMap, _root_.smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compL_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
+    smul_eq_mul]
   rfl
 
 /-- **Pointwise identification of `realIDelDelBar` with `2 * manifoldLeviForm` (imaginary part)**:
@@ -144,7 +144,7 @@ theorem realIDelDelBar_eval₂_eq_two_im_manifoldLeviForm
   let z₀ : E := chartAt E x x
   have hu : ContDiffAt ℝ 2 u z₀ :=
     (φ.contMDiff.of_le (by simp) x).contDiffAt_comp_chartAt_symm
-  have hin : RoughForm.inChartAt (realHalfDC E φ).1 x =ᶠ[𝓝 z₀]
+  have hin : RoughForm.inChartAt (realHalfDC E φ).val x =ᶠ[𝓝 z₀]
       fun z ↦ halfDCChartMap (fderiv ℝ u z) := by
     have htarget : (chartAt E x).target ∈ 𝓝 z₀ :=
       (chartAt E x).open_target.mem_nhds (mem_chart_target E x)
@@ -284,10 +284,10 @@ theorem wedgePow_eq_det_div_det_smul [FiniteDimensional ℂ E]
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     {σ τ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (hτ : τ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) (x : M) :
-    (τ.wedgePow n).1 x =
+    (τ.wedgePow n).val x =
       ((twoFormMatrix b (smoothTwoFormAt τ x)).det.re /
           (twoFormMatrix b (smoothTwoFormAt σ x)).det.re) •
-        (σ.wedgePow n).1 x := by
+        (σ.wedgePow n).val x := by
   rw [SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
   exact wedgePow_eq_det_div_det_smul_linear b (invariant_coe_apply hσ.invariant x)
     (fun _ hu ↦ isKahler_tames_coe_apply hσ x hu) (invariant_coe_apply hτ x)
@@ -297,7 +297,7 @@ nonzero at every point `x : M`. -/
 theorem wedgePow_ne_zero_of_isKahler [FiniteDimensional ℂ E]
     {n : ℕ} (b : Module.Basis (Fin n) ℂ E)
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) (x : M) :
-    (σ.wedgePow n).1 x ≠ 0 := by
+    (σ.wedgePow n).val x ≠ 0 := by
   have hA := posDef_twoFormMatrix_of_isKahler b hσ x
   let S := posDefInvSqrt hA
   have hSunit : IsUnit S := isUnit_posDefInvSqrt hA
@@ -317,7 +317,7 @@ theorem wedgePow_ne_zero_of_isKahler [FiniteDimensional ℂ E]
       rw [hermitianFormOfTwoForm_re] at h1
       by_cases hij : i = j <;> simpa [hij] using h1)
   have hzero' : (smoothTwoFormAt σ x).wedgePow n = 0 := by
-    change (σ.1 x).wedgePow n = 0
+    change (σ.val x).wedgePow n = 0
     rw [← SmoothForm.wedgePow_apply]
     exact hzero
   rw [hzero'] at hval
@@ -337,7 +337,7 @@ theorem mongeAmpere_eq_iff_det [FiniteDimensional ℂ E]
           G x * (twoFormMatrix b (smoothTwoFormAt σ x)).det.re := by
   constructor
   · intro h x
-    have hx := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n) ↦ α.1 x) h
+    have hx := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n) ↦ α.val x) h
     rw [wedgePow_eq_det_div_det_smul b hσ (hσ.invariant.perturbedForm φ) x,
       SmoothForm.coe_funSMulₗ] at hx
     have hcoeff :
@@ -429,11 +429,11 @@ theorem kahler_hessian_pair_eq_two_realIDelDelBar [FiniteDimensional ℂ E] [T2S
   have hd_one := SmoothForm.mextDeriv_apply_one (φ := realHalfDC E φ) hXmd hYmd
   rw [hXx, hYx] at hd_one
   have heval : (realIDelDelBar E φ).eval₂ x u (J x u) =
-      mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).1 y ![Y y]) x u -
-        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).1 y ![X y]) x (J x u) -
-        (realHalfDC E φ).1 x ![VectorField.mlieBracket 𝓘(ℝ, E) X Y x] := by
+      mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).val y ![Y y]) x u -
+        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).val y ![X y]) x (J x u) -
+        (realHalfDC E φ).val x ![VectorField.mlieBracket 𝓘(ℝ, E) X Y x] := by
     simpa [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar] using hd_one
-  have hYfn : (fun y ↦ (realHalfDC E φ).1 y ![Y y]) =
+  have hYfn : (fun y ↦ (realHalfDC E φ).val y ![Y y]) =
       fun y ↦ (2⁻¹ : ℝ) • mvfderiv 𝓘(ℝ, E) φ y (X y) := by
     funext y
     rw [realHalfDC_apply]
@@ -441,7 +441,7 @@ theorem kahler_hessian_pair_eq_two_realIDelDelBar [FiniteDimensional ℂ E] [T2S
       (2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) φ y (X y)
     rw [J.apply_apply, map_neg]
     ring
-  have hXfn : (fun y ↦ (realHalfDC E φ).1 y ![X y]) =
+  have hXfn : (fun y ↦ (realHalfDC E φ).val y ![X y]) =
       fun y ↦ (-(2⁻¹ : ℝ)) • mvfderiv 𝓘(ℝ, E) φ y (Y y) := by
     funext y
     rw [realHalfDC_apply]
@@ -760,8 +760,8 @@ theorem mongeAmpere_c0_bound [FiniteDimensional ℂ E] [CompactSpace M]
   have h0_MA : (σ.perturbedForm 0).wedgePow n = SmoothForm.funSMulₗ G0 (σ.wedgePow n) := by
     ext y v
     simp only [SmoothTwoForm.perturbedForm_zero, SmoothForm.coe_funSMulₗ,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
-    change ((σ.wedgePow n).1 y) v = 1 * ((σ.wedgePow n).1 y) v
+      _root_.smul_apply, smul_eq_mul]
+    change ((σ.wedgePow n).val y) v = 1 * ((σ.wedgePow n).val y) v
     rw [one_mul]
   have hup := mongeAmpere_sub_le_of_pos hσ hn hlam hφ h0_mem hG hG0 hMA h0_MA (C := M_F)
     (fun y ↦ by have := (abs_le.mp (hF y)).1; simp; linarith) x

@@ -8,7 +8,7 @@ import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.HilbertBasis
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Multidimensional Orthonormal Cosine Hilbert Basis on $(0, 1)^d$
@@ -27,6 +27,11 @@ establishes Stone–Weierstrass density of the cosine algebra in `C(unitClosedCu
   cosine `HilbertBasis (Fin d → ℕ) ℝ (Lp ℝ 2 (volume.restrict (unitOpenCube d)))`.
 * `dense_span_cosineMode_continuousMap`: Stone–Weierstrass density of finite cosine polynomials
   in `C(unitClosedCube d, ℝ)`.
+
+## References
+
+* Qinling Wang, Xiaoyu Shen, Fang Fang, *A Note on the Conditions for COS Convergence*,
+  arXiv:2512.02745 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +282,7 @@ private def cosineHilbertBasis1D :
     have hG0 : G = 0 := by
       apply (TauCeti.chebyshevCosineHilbertBasis ℝ).repr.injective
       rw [map_zero]; ext n
-      rw [lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, L2.inner_def]
+      rw [FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, L2.inner_def]
       have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨n, rfl⟩)
       rw [L2.inner_def] at hin
       have hzero_f : ∫ t in Ioo (0 : ℝ) 1, Real.cos (π * (n : ℝ) * t) * f t = 0 := by
@@ -398,7 +403,7 @@ private def cosineHilbertBasisPi :
         rw [Submodule.eq_bot_iff]; intro f hf
         apply U.symm.injective; rw [map_zero]
         apply (B₀.prod B').repr.injective; rw [map_zero]; ext p
-        rw [lp.coeFn_zero, Pi.zero_apply, (B₀.prod B').repr_apply_apply,
+        rw [FunLike.coe_zero, Pi.zero_apply, (B₀.prod B').repr_apply_apply,
           ← LinearIsometryEquiv.inner_map_map U, LinearIsometryEquiv.apply_symm_apply]
         exact (Submodule.mem_orthogonal _ _).1 hf _
           (Submodule.subset_span ⟨Fin.cases p.1 p.2, by dsimp [v]⟩)
@@ -425,7 +430,7 @@ def cosineHilbertBasis (d : ℕ) :
   let U : Lp ℝ 2 (Measure.pi fun _ : Fin d ↦ volume.restrict (Ioo (0 : ℝ) 1)) ≃ₗᵢ[ℝ]
       Lp ℝ 2 (volume.restrict (unitOpenCube d)) :=
     Lp.compMeasurePreservingₗᵢEquiv ℝ hmp hmp.symm (Eventually.of_forall e.apply_symm_apply)
-  exact (cosineHilbertBasisPi d).1.mapₗᵢ U
+  exact (cosineHilbertBasisPi d).val.mapₗᵢ U
 
 /-- Every basis vector of `cosineHilbertBasis d` equals `normCosineModeLp k`. -/
 @[simp]
@@ -435,15 +440,15 @@ lemma cosineHilbertBasis_apply {d : ℕ} (k : Fin d → ℕ) :
   have hmp := measurePreserving_ofLp_unitOpenCube d
   apply Lp.ext
   have h1 : ⇑(cosineHilbertBasis d k) =ᵐ[volume.restrict (unitOpenCube d)]
-      fun x ↦ ((cosineHilbertBasisPi d).1 k) (e x) := by
+      fun x ↦ ((cosineHilbertBasisPi d).val k) (e x) := by
     let U : Lp ℝ 2 (Measure.pi fun _ : Fin d ↦ volume.restrict (Ioo (0 : ℝ) 1)) ≃ₗᵢ[ℝ]
         Lp ℝ 2 (volume.restrict (unitOpenCube d)) :=
       Lp.compMeasurePreservingₗᵢEquiv ℝ hmp hmp.symm (Eventually.of_forall e.apply_symm_apply)
-    change ⇑(((cosineHilbertBasisPi d).1.mapₗᵢ U) k) =ᵐ[volume.restrict (unitOpenCube d)] _
+    change ⇑(((cosineHilbertBasisPi d).val.mapₗᵢ U) k) =ᵐ[volume.restrict (unitOpenCube d)] _
     rw [HilbertBasis.mapₗᵢ_apply]
     exact Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ hmp hmp.symm
-      (Eventually.of_forall e.apply_symm_apply) ((cosineHilbertBasisPi d).1 k)
-  have h2 := hmp.quasiMeasurePreserving.ae_eq_comp ((cosineHilbertBasisPi d).2 k)
+      (Eventually.of_forall e.apply_symm_apply) ((cosineHilbertBasisPi d).val k)
+  have h2 := hmp.quasiMeasurePreserving.ae_eq_comp ((cosineHilbertBasisPi d).property k)
   filter_upwards [h1, h2, coeFn_normCosineModeLp k] with x hx1 hx2 hx3
   dsimp only [Function.comp_apply] at hx2
   rw [hx1, hx2, hx3, normCosineMode_eq_prod]
@@ -459,12 +464,12 @@ lemma coeFn_cosineHilbertBasis {d : ℕ} (k : Fin d → ℕ) :
 -/
 theorem dense_span_cosineMode_continuousMap (d : ℕ) :
     Dense (Submodule.span ℝ (Set.range fun k : Fin d → ℕ ↦
-      (⟨fun x : unitClosedCube d ↦ cosineMode k x.1,
-        (continuous_cosineMode k).comp continuous_subtype_val⟩ :
+      (⟨fun x : unitClosedCube d ↦ cosineMode k x.val,
+        (continuous_cosineMode k).comp continuous_subtypeVal⟩ :
           C(unitClosedCube d, ℝ))) : Set C(unitClosedCube d, ℝ)) := by
   let φ : (Fin d → ℕ) → C(unitClosedCube d, ℝ) := fun k ↦
-    ⟨fun x : unitClosedCube d ↦ cosineMode k x.1,
-      (continuous_cosineMode k).comp continuous_subtype_val⟩
+    ⟨fun x : unitClosedCube d ↦ cosineMode k x.val,
+      (continuous_cosineMode k).comp continuous_subtypeVal⟩
   let A : Subalgebra ℝ C(unitClosedCube d, ℝ) :=
     { carrier := Submodule.span ℝ (Set.range φ)
       add_mem' := Submodule.add_mem _
@@ -484,9 +489,9 @@ theorem dense_span_cosineMode_continuousMap (d : ℕ) :
             have hmul : φ j * φ k =
                 (2 : ℝ)⁻¹ ^ d • ∑ σ : Fin d → Bool, φ (cosineModeCombine j k σ) := by
               ext x
-              simp only [ContinuousMap.mul_apply, ContinuousMap.smul_apply,
-                ContinuousMap.coe_sum, Finset.sum_apply, smul_eq_mul, φ, ContinuousMap.coe_mk]
-              exact cosineMode_mul_cosineMode j k x.1
+              simp only [mul_apply, smul_apply,
+                FunLike.coe_sum, Finset.sum_apply, smul_eq_mul, φ, ContinuousMap.coe_mk]
+              exact cosineMode_mul_cosineMode j k x.val
             rw [hmul]
             exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun σ _ ↦
               Submodule.subset_span ⟨cosineModeCombine j k σ, rfl⟩)
@@ -498,12 +503,12 @@ theorem dense_span_cosineMode_continuousMap (d : ℕ) :
         | smul c _ _ ih => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih }
   have hsep : A.SeparatesPoints := by
     intro x y hxy
-    have hne : x.1 ≠ y.1 := Subtype.coe_ne_coe.mpr hxy
-    have ⟨i, hi⟩ : ∃ i : Fin d, x.1 i ≠ y.1 i := by
+    have hne : x.val ≠ y.val := Subtype.coe_ne_coe.mpr hxy
+    have ⟨i, hi⟩ : ∃ i : Fin d, x.val i ≠ y.val i := by
       by_contra hall; push Not at hall; exact hne (PiLp.ext fun i ↦ hall i)
     let k : Fin d → ℕ := Pi.single i 1
     refine ⟨φ k, ⟨φ k, Submodule.subset_span ⟨k, rfl⟩, rfl⟩, ?_⟩
-    have hval : ∀ z : unitClosedCube d, φ k z = Real.cos (π * z.1 i) := fun z ↦ by
+    have hval : ∀ z : unitClosedCube d, φ k z = Real.cos (π * z.val i) := fun z ↦ by
       simp only [φ, ContinuousMap.coe_mk, cosineMode_apply]
       rw [Finset.prod_eq_single i]
       · simp [k]
@@ -511,10 +516,12 @@ theorem dense_span_cosineMode_continuousMap (d : ℕ) :
       · intro hi'; exact (hi' (Finset.mem_univ i)).elim
     rw [hval x, hval y]
     intro heq
-    have hxin : π * x.1 i ∈ Icc 0 π :=
-      ⟨mul_nonneg Real.pi_pos.le (x.2 i).1, mul_le_of_le_one_right Real.pi_pos.le (x.2 i).2⟩
-    have hyin : π * y.1 i ∈ Icc 0 π :=
-      ⟨mul_nonneg Real.pi_pos.le (y.2 i).1, mul_le_of_le_one_right Real.pi_pos.le (y.2 i).2⟩
+    have hxin : π * x.val i ∈ Icc 0 π :=
+      ⟨mul_nonneg Real.pi_pos.le (x.property i).1, mul_le_of_le_one_right Real.pi_pos.le
+          (x.property i).2⟩
+    have hyin : π * y.val i ∈ Icc 0 π :=
+      ⟨mul_nonneg Real.pi_pos.le (y.property i).1, mul_le_of_le_one_right Real.pi_pos.le
+          (y.property i).2⟩
     have hprod_eq := Real.injOn_cos hxin hyin heq
     exact hi (mul_left_cancel₀ Real.pi_ne_zero hprod_eq)
   have htop := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep

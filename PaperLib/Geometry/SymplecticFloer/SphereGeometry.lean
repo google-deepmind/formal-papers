@@ -585,7 +585,7 @@ theorem isOpenEmbedding_stereoSphere : IsOpenEmbedding stereoSphere := by
       have h1' : ofLp (p : ℝ³) 1 = 0 := by nlinarith [sq_nonneg (ofLp (p : ℝ³) 0)]
       exact hp (Subtype.ext <| by ext i; fin_cases i <;> simp [southPole, h0', h1', h2])
     have hc (i : Fin 3) : Continuous (fun p : S² ↦ ofLp (p : ℝ³) i) :=
-      (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
+      (EuclideanSpace.proj i).continuous.comp continuous_subtypeVal
     refine Complex.continuous_ofReal.comp_continuousOn ((hc 0).continuousOn.div
       (continuousOn_const.add (hc 2).continuousOn) hne) |>.add
         ((Complex.continuous_ofReal.comp_continuousOn ((hc 1).continuousOn.div
@@ -880,7 +880,7 @@ theorem integralTopForm_sphere_eq_integral_complexAreaDensity {E' H' M : Type*}
     (σ : SmoothTwoForm I' M) {v : S² → M} (hv : ContMDiff (𝓡 2) I' ∞ v) :
     Integrable (complexAreaDensity σ (v ∘ stereoSphere)) ∧
       integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-        (SmoothForm.mpullback v hv σ).1 =
+        (SmoothForm.mpullback v hv σ).val =
         ∫ z : ℂ, complexAreaDensity σ (v ∘ stereoSphere) z := by
   let oS := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
   obtain ⟨l, hl⟩ := oS.exists_lift
@@ -938,18 +938,19 @@ theorem integralTopForm_sphere_eq_integral_complexAreaDensity {E' H' M : Type*}
         exact hes_or
       exact hes'_or
   choose e he_d he_or using he_exists
-  have hi : IntegrableTopForm (SmoothForm.mpullback v hv σ).1 :=
+  have hi : IntegrableTopForm (SmoothForm.mpullback v hv σ).val :=
     ((SmoothForm.mpullback v hv σ).isSmoothForm.of_le (m := 0) (by simp)).integrableTopForm
       (isClosed_tsupport _).isCompact B
   have hparam := integralTopForm_eq_oriented_parametrization l B
-    (SmoothForm.mpullback v hv σ).1 hi MeasurableSet.univ (countable_singleton southPole).isNullSet
+    (SmoothForm.mpullback v hv σ).val hi MeasurableSet.univ
+        (countable_singleton southPole).isNullSet
     hQ_img hQ_inj e (fun z _ ↦ he_d z) (fun z _ ↦ he_or z)
   rw [hl, integrableOn_univ, Measure.restrict_univ] at hparam
   have hB_haar : B.addHaar = (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
     (EuclideanSpace.basisFun (Fin 2) ℝ).addHaar_eq_volume
   rw [hB_haar] at hparam
   have hval (z : EuclideanSpace ℝ (Fin 2)) :
-      (SmoothForm.mpullback v hv σ).1 (Q z) (fun i ↦ e z (B i)) =
+      (SmoothForm.mpullback v hv σ).val (Q z) (fun i ↦ e z (B i)) =
         complexAreaDensity σ (v ∘ stereoSphere) (eℂ z) := by
     have he_mf (w : EuclideanSpace ℝ (Fin 2)) :
         e z w = mfderiv 𝓘(ℝ, ℂ) (𝓡 2) stereoSphere (eℂ z)
@@ -997,7 +998,7 @@ theorem integralTopForm_sphere_eq_integral_complexAreaDensity {E' H' M : Type*}
     hparam.1.congr (ae_of_all _ hval)
   refine ⟨(hmp.integrable_comp_emb eℂ.toHomeomorph.measurableEmbedding).mp hint_comp, ?_⟩
   rw [hparam.2]
-  have h1 : (∫ z, (SmoothForm.mpullback v hv σ).1 (Q z) (fun i ↦ e z (B i))) =
+  have h1 : (∫ z, (SmoothForm.mpullback v hv σ).val (Q z) (fun i ↦ e z (B i))) =
       ∫ z, complexAreaDensity σ (v ∘ stereoSphere) (eℂ z) :=
     integral_congr_ae (ae_of_all _ hval)
   rw [h1]

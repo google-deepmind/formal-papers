@@ -90,15 +90,15 @@ theorem homeomorph_compl_seamU [T2Space S] (N : Net S) :
   have hbd_closed : IsClosed (bd N.D) := isClosed_bd N.D
   have hopen_compl : IsOpen ((bd N.D)ᶜ : Set N.D) := hbd_closed.isOpen_compl
   let toFun : ((bd N.D)ᶜ : Set N.D) → (univ \ N.seamU : Set S) := fun x =>
-    ⟨N.φ x.1, by
+    ⟨N.φ x.val, by
       rw [← N.image_compl_bd]
-      exact ⟨x.1, x.2, rfl⟩⟩
+      exact ⟨x.val, x.property, rfl⟩⟩
   have hcont : Continuous toFun :=
-    (N.quotientMap_φ.continuous.comp continuous_subtype_val).subtype_mk _
+    (N.quotientMap_φ.continuous.comp continuous_subtypeVal).subtype_mk _
   have hinj : Function.Injective toFun := by
     intro x y hxy
     ext
-    exact N.interior_inj x.1 x.2 y.1 (congr_arg Subtype.val hxy)
+    exact N.interior_inj x.val x.property y.val (congr_arg Subtype.val hxy)
   have hsurj : Function.Surjective toFun := by
     rintro ⟨z, hz⟩
     rw [← N.image_compl_bd] at hz
@@ -107,7 +107,7 @@ theorem homeomorph_compl_seamU [T2Space S] (N : Net S) :
   have hopenMap : IsOpenMap toFun := by
     intro U hU
     have hU_open_D : IsOpen (Subtype.val '' U : Set N.D) :=
-      hopen_compl.isOpenMap_subtype_val U hU
+      hopen_compl.isOpenMap_subtypeVal U hU
     have hK_closed : IsClosed ((Subtype.val '' U : Set N.D)ᶜ) := hU_open_D.isClosed_compl
     have hφK_closed : IsClosed (N.φ '' (Subtype.val '' U : Set N.D)ᶜ) :=
       hclosed_φ _ hK_closed
@@ -132,7 +132,7 @@ theorem homeomorph_compl_seamU [T2Space S] (N : Net S) :
         rcases hx_in with ⟨⟨x', hx'bd⟩, hx'U, rfl⟩
         exact ⟨⟨x', hx'bd⟩, hx'U, rfl⟩
     rw [himg_eq]
-    exact hφK_closed.isOpen_compl.preimage continuous_subtype_val
+    exact hφK_closed.isOpen_compl.preimage continuous_subtypeVal
   exact ⟨(Equiv.ofBijective toFun ⟨hinj, hsurj⟩).toHomeomorphOfContinuousOpen hcont hopenMap⟩
 
 /-- The interior `(bd N.D)ᶜ` of `N.D` is homeomorphic to `OpenUnitDisc`, so `univ \ N.seamU` is an
@@ -154,7 +154,7 @@ theorem isOpenDisc_compl_seamU [T2Space S] (N : Net S) : IsOpenDisc (univ \ N.se
     ext x
     simp only [mem_compl_iff, mem_ofPred_eq, UnitCircle, mem_sphere_zero_iff_norm,
       mem_preimage, OpenUnitDisc, mem_ball_zero_iff]
-    have hle : ‖x.1‖ ≤ 1 := mem_closedBall_zero_iff.mp x.2
+    have hle : ‖x.val‖ ≤ 1 := mem_closedBall_zero_iff.mp x.property
     exact ⟨fun hne => lt_of_le_of_ne hle hne, fun hlt heq => ne_of_lt hlt heq⟩
   let e₁ : OpenUnitDisc ≃ₜ ((bd ClosedUnitDisc)ᶜ : Set ClosedUnitDisc) :=
     openPartHomeomorph.symm.trans (Homeomorph.setCongr hbd_unit.symm)
@@ -216,7 +216,7 @@ theorem seamGraph_region_nullHomotopic (hS : IsSurface S) (N : Net S) {J : Drawi
     have hrange : range (Subtype.val ∘ f) = F := by
       ext x
       simp only [Function.comp_apply, mem_range]
-      exact ⟨by rintro ⟨t, rfl⟩; exact (f t).2, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨by rintro ⟨t, rfl⟩; exact (f t).property, fun hx => ⟨f.symm ⟨x, hx⟩, by simp⟩⟩
     rw [← hrange]
     exact hcomp.isClosed
   obtain ⟨Δ, hΔ_disc, hF_Δ⟩ :=
@@ -293,8 +293,8 @@ theorem φ_f_eq_φ_g (N : Net S) (i : Fin N.r) (t : unitInterval) :
 /-- Every `t : unitInterval` is `0`, `1`, or in `Ioo (0 : unitInterval) 1`. -/
 theorem unitInterval_eq_zero_or_one_or_mem_Ioo (t : unitInterval) :
     t = 0 ∨ t = 1 ∨ t ∈ Ioo (0 : unitInterval) 1 := by
-  have h0_le : (0 : unitInterval) ≤ t := Subtype.coe_le_coe.mp t.2.1
-  have hle_1 : t ≤ (1 : unitInterval) := Subtype.coe_le_coe.mp t.2.2
+  have h0_le : (0 : unitInterval) ≤ t := Subtype.coe_le_coe.mp t.property.1
+  have hle_1 : t ≤ (1 : unitInterval) := Subtype.coe_le_coe.mp t.property.2
   rcases eq_or_lt_of_le h0_le with h0 | h0
   · exact Or.inl h0.symm
   · rcases eq_or_lt_of_le hle_1 with h1 | h1
@@ -449,13 +449,13 @@ theorem exists_mem_Ioo_of_mem_bd_of_notMem_bd_of_notMem_seamV [T2Space S] (N : N
     by_contra hx_not_MD
     have hx_compl : x ∈ M_Dᶜ := hx_not_MD
     let toFun : (M_Dᶜ : Set N.D) → (Mᶜ : Set S) := fun y =>
-      ⟨N.φ y.1, fun ⟨z, hz, hzy⟩ => y.2 (h_inj_compl y.1 y.2 z hzy.symm ▸ hz)⟩
+      ⟨N.φ y.val, fun ⟨z, hz, hzy⟩ => y.property (h_inj_compl y.val y.property z hzy.symm ▸ hz)⟩
     have hcont : Continuous toFun :=
-      (N.quotientMap_φ.continuous.comp continuous_subtype_val).subtype_mk _
+      (N.quotientMap_φ.continuous.comp continuous_subtypeVal).subtype_mk _
     have hinj : Function.Injective toFun := by
       intro y₁ y₂ h12
       ext
-      exact h_inj_compl y₁.1 y₁.2 y₂.1 (congr_arg Subtype.val h12)
+      exact h_inj_compl y₁.val y₁.property y₂.val (congr_arg Subtype.val h12)
     have hsurj : Function.Surjective toFun := by
       rintro ⟨z, hz⟩
       obtain ⟨y, rfl⟩ := N.quotientMap_φ.surjective z
@@ -476,7 +476,7 @@ theorem exists_mem_Ioo_of_mem_bd_of_notMem_bd_of_notMem_seamV [T2Space S] (N : N
           have hw_compl : w ∈ M_Dᶜ := fun hwM => hz ⟨w, hwM, rfl⟩
           exact ⟨⟨w, hw_compl⟩, hwK, rfl⟩
       rw [himg_eq]
-      exact hφK_closed.preimage continuous_subtype_val
+      exact hφK_closed.preimage continuous_subtypeVal
     let e_homeo : (M_Dᶜ : Set N.D) ≃ₜ (Mᶜ : Set S) :=
       (Equiv.ofBijective toFun ⟨hinj, hsurj⟩).toHomeomorphOfContinuousClosed hcont hclosed_map
     have hemb_S : IsOpenEmbedding (Subtype.val ∘ e_homeo) :=
@@ -528,8 +528,8 @@ theorem oArc_components_diff_pair {X : Type*} [TopologicalSpace X] [T2Space X]
     intro h
     have h' : (⟨x, hx⟩ : F₀) = ⟨y, hy⟩ := by simpa [a, b] using congrArg φ h
     exact hxy (congrArg Subtype.val h')
-  let ι : Circle → X := fun w => (φ w).1
-  have hι : Continuous ι := continuous_subtype_val.comp φ.continuous
+  let ι : Circle → X := fun w => (φ w).val
+  have hι : Continuous ι := continuous_subtypeVal.comp φ.continuous
   have hιinj : Function.Injective ι := fun u w h => φ.injective (Subtype.ext h)
   have hιa : ι a = x := by simp [ι, a]
   have hιb : ι b = y := by simp [ι, b]
@@ -541,7 +541,7 @@ theorem oArc_components_diff_pair {X : Type*} [TopologicalSpace X] [T2Space X]
     intro c d hcd hor
     have hsub_diff : ι '' circleOpenArc c d ⊆ F₀ \ {x, y} := by
       rintro _ ⟨w, hw, rfl⟩
-      refine ⟨(φ w).2, ?_⟩
+      refine ⟨(φ w).property, ?_⟩
       have h₁ : w ∈ ({a, b}ᶜ : Set Circle) := by
         rw [compl_pair_eq_union_circleOpenArc hab]
         rcases hor with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -552,7 +552,7 @@ theorem oArc_components_diff_pair {X : Type*} [TopologicalSpace X] [T2Space X]
       · exact h₁ (Or.inr (mem_singleton_iff.mpr (hιinj ((mem_singleton_iff.mp h).trans hιb.symm))))
     have hsub_rev : ι '' circleOpenArc d c ⊆ F₀ \ {x, y} := by
       rintro _ ⟨w, hw, rfl⟩
-      refine ⟨(φ w).2, ?_⟩
+      refine ⟨(φ w).property, ?_⟩
       have h₁ : w ∈ ({a, b}ᶜ : Set Circle) := by
         rw [compl_pair_eq_union_circleOpenArc hab]
         rcases hor with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -733,7 +733,7 @@ theorem subset_image_Ioo_f_of_isPreconnected (N : Net S) (i : Fin N.r) {U : Set 
         exact ⟨Subtype.coe_lt_coe.mp (by simpa [hval] using hr0),
           Subtype.coe_lt_coe.mp (by simpa [hval] using hr1)⟩
       · rintro ⟨hx0, hx1⟩
-        refine ⟨x.1, ⟨Subtype.coe_lt_coe.mpr hx0, Subtype.coe_lt_coe.mpr hx1⟩, ?_⟩
+        refine ⟨x.val, ⟨Subtype.coe_lt_coe.mpr hx0, Subtype.coe_lt_coe.mpr hx1⟩, ?_⟩
         exact projIcc_val zero_le_one x
     rw [← heq]
     exact ((convex_Ioo (0 : ℝ) 1).isPathConnected ⟨1 / 2, by norm_num, by norm_num⟩).image
@@ -872,7 +872,7 @@ theorem hasNoIsolatedVertices_seamGraph (N : Net S) {J : Drawing S}
         exact ⟨Subtype.coe_lt_coe.mp (by simpa [hval] using hr0),
           Subtype.coe_lt_coe.mp (by simpa [hval] using hr1)⟩
       · rintro ⟨hx0, hx1⟩
-        refine ⟨x.1, ⟨Subtype.coe_lt_coe.mpr hx0, Subtype.coe_lt_coe.mpr hx1⟩, ?_⟩
+        refine ⟨x.val, ⟨Subtype.coe_lt_coe.mpr hx0, Subtype.coe_lt_coe.mpr hx1⟩, ?_⟩
         exact projIcc_val zero_le_one x
     rw [← heq]
     exact ((convex_Ioo (0 : ℝ) 1).isPathConnected ⟨1 / 2, by norm_num, by norm_num⟩).image
@@ -888,7 +888,7 @@ theorem hasNoIsolatedVertices_seamGraph (N : Net S) {J : Drawing S}
     intro U hU hxU
     rw [isOpen_induced_iff] at hU
     rcases hU with ⟨V, hV, rfl⟩
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hV x.1 hxU
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hV x.val hxU
     let y_real : ℝ := if (x : ℝ) ≤ 1 / 2 then x + min (ε / 2) (1 / 4) else x - min (ε / 2) (1 / 4)
     have hδ_pos : 0 < min (ε / 2) (1 / 4) := lt_min (half_pos hε) (by norm_num)
     have hδ_le1 : min (ε / 2) (1 / 4) ≤ ε / 2 := min_le_left _ _
@@ -896,8 +896,8 @@ theorem hasNoIsolatedVertices_seamGraph (N : Net S) {J : Drawing S}
     have hy_Ioo : y_real ∈ Ioo (0 : ℝ) 1 := by
       dsimp [y_real]
       split_ifs with hx_half
-      · exact ⟨by linarith [x.2.1], by linarith⟩
-      · exact ⟨by linarith, by linarith [x.2.2]⟩
+      · exact ⟨by linarith [x.property.1], by linarith⟩
+      · exact ⟨by linarith, by linarith [x.property.2]⟩
     have hy_ball : y_real ∈ Metric.ball (x : ℝ) ε := by
       rw [Metric.mem_ball, Real.dist_eq]
       dsimp [y_real]

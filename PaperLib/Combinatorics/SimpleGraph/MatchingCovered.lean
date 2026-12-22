@@ -43,6 +43,11 @@ canonical Mathlib `SimpleGraph` and `Graph` (multigraph) carriers.
   `SimpleGraph.Iso.isMatchingCovered_iff`, `SimpleGraph.isMatchingCovered_ofSimpleGraph_iff`.
 * **Witnesses**: `SimpleGraph.isMatchingCovered_cycleGraph_four`,
   `SimpleGraph.not_isMatchingCovered_pathGraph_four`.
+
+## References
+
+* Koustav De, *A Tight Lower Bound on Cubic Vertices and Upper Bounds on Thin and Non-thin edges
+  in Planar Braces*, arXiv:2510.25188 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,15 +384,15 @@ theorem isMatchingCovered_ofSimpleGraph_iff (G : SimpleGraph V) :
     · rintro ⟨⟨hnoLoop, hdisj⟩, hcov⟩
       refine ⟨⟨?_, ?_⟩, ?_⟩
       · rintro _ ⟨e, _, rfl⟩
-        simpa using e.2
+        simpa using e.property
       · rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ hne
         rw [Set.disjoint_left]
         intro v hv₁ hv₂
-        have hinc_of : ∀ (e : E(Graph.ofSimpleGraph G)), v ∈ e.1 →
-            (Graph.ofSimpleGraph G).Inc e.1 v := by
+        have hinc_of : ∀ (e : E(Graph.ofSimpleGraph G)), v ∈ e.val →
+            (Graph.ofSimpleGraph G).Inc e.val v := by
           intro e hv
-          have heG : e.1 ∈ G.edgeSet := by simpa [Graph.edgeSet_ofSimpleGraph] using e.2
-          induction h : e.1 using Sym2.ind with
+          have heG : e.val ∈ G.edgeSet := by simpa [Graph.edgeSet_ofSimpleGraph] using e.property
+          induction h : e.val using Sym2.ind with
           | _ a b =>
             have heG' : s(a, b) ∈ G.edgeSet := h ▸ heG
             rw [h] at hv
@@ -402,18 +407,18 @@ theorem isMatchingCovered_ofSimpleGraph_iff (G : SimpleGraph V) :
           ⟨hinc_of e₁ hv₁, hinc_of e₂ hv₂⟩
       · intro v
         obtain ⟨e, heM, hv⟩ := hcov ⟨v, by simp⟩
-        refine ⟨e.1, ⟨e, heM, rfl⟩, ?_⟩
+        refine ⟨e.val, ⟨e, heM, rfl⟩, ?_⟩
         obtain ⟨w, hw⟩ := hv
         rw [Graph.ofSimpleGraph_isLink] at hw
-        have heq : s(v, w) = e.1 := hw.1.symm
+        have heq : s(v, w) = e.val := hw.1.symm
         rw [← heq]
         exact Sym2.mem_mk_left v w
     · intro hM
       refine ⟨⟨fun e _ v hv ↦ ?_, fun e₁ he₁ e₂ he₂ hne v ⟨hv₁, hv₂⟩ ↦ ?_⟩, ?_⟩
       · rw [Graph.isLink_self_iff.symm, Graph.ofSimpleGraph_isLink] at hv
         exact (G.not_isDiag_of_mem_edgeSet hv.2) (hv.1 ▸ Sym2.mk_isDiag_iff.mpr rfl)
-      · have hne' : e₁.1 ≠ e₂.1 := fun h ↦ hne (Subtype.ext h)
-        have hdis : Disjoint (e₁.1 : Set V) (e₂.1 : Set V) :=
+      · have hne' : e₁.val ≠ e₂.val := fun h ↦ hne (Subtype.ext h)
+        have hdis : Disjoint (e₁.val : Set V) (e₂.val : Set V) :=
           hM.1.2 ⟨e₁, he₁, rfl⟩ ⟨e₂, he₂, rfl⟩ hne'
         obtain ⟨w₁, hw₁⟩ := hv₁
         obtain ⟨w₂, hw₂⟩ := hv₂
@@ -424,8 +429,8 @@ theorem isMatchingCovered_ofSimpleGraph_iff (G : SimpleGraph V) :
         obtain ⟨e, heM, hve⟩ := hM.2 v
         obtain ⟨e', he'M, rfl⟩ := heM
         refine ⟨e', he'M, ?_⟩
-        have heG : e'.1 ∈ G.edgeSet := by simpa [Graph.edgeSet_ofSimpleGraph] using e'.2
-        induction h : e'.1 using Sym2.ind with
+        have heG : e'.val ∈ G.edgeSet := by simpa [Graph.edgeSet_ofSimpleGraph] using e'.property
+        induction h : e'.val using Sym2.ind with
         | _ a b =>
           have heG' : s(a, b) ∈ G.edgeSet := h ▸ heG
           rw [h] at hve
@@ -442,10 +447,10 @@ theorem isMatchingCovered_ofSimpleGraph_iff (G : SimpleGraph V) :
     obtain ⟨M, hM, heM⟩ := h ⟨e, heE⟩
     obtain ⟨N, hN, hNeq⟩ := isPerfectMatchingSet_iff_exists_subgraph.mp ((hmatch_iff M).mp hM)
     exact ⟨N, hN, hNeq ▸ ⟨⟨e, heE⟩, heM, rfl⟩⟩
-  · have heG : e.1 ∈ G.edgeSet := by
-      simpa [Graph.edgeSet_ofSimpleGraph] using e.2
-    obtain ⟨N, hN, heN⟩ := h e.1 heG
-    let M : Set E(Graph.ofSimpleGraph G) := {f | f.1 ∈ N.edgeSet}
+  · have heG : e.val ∈ G.edgeSet := by
+      simpa [Graph.edgeSet_ofSimpleGraph] using e.property
+    obtain ⟨N, hN, heN⟩ := h e.val heG
+    let M : Set E(Graph.ofSimpleGraph G) := {f | f.val ∈ N.edgeSet}
     have hMimg : Subtype.val '' M = N.edgeSet := by
       ext f
       refine ⟨fun ⟨g, hg, hgf⟩ ↦ hgf ▸ hg, fun hf ↦ ?_⟩

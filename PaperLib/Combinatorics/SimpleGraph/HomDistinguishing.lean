@@ -58,6 +58,11 @@ standard Lean axioms:
 * `SimpleGraph.isHomDistinguishingClosed_isEmpty`,
   `SimpleGraph.isHomDistinguishingClosed_bot`,
   `SimpleGraph.not_isHomDistinguishingClosed_card_eq_one`.
+
+## References
+
+* Isolde Adler, Eva Fluck, *Monotonicity of the cops and robber game for bounded depth
+  treewidth*, arXiv:2402.09139 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,7 +344,7 @@ theorem isHomDistinguishingClosed_isEmpty :
     have hw : Nontrivial W := by
       refine ⟨⟨ULift.up ⟨0, by omega⟩, ULift.up ⟨1, by omega⟩, ?_⟩⟩
       intro h
-      have h01 := congrArg (fun x : W ↦ x.down.1) h
+      have h01 := congrArg (fun x : W ↦ x.down.val) h
       simp at h01
     obtain ⟨w₁, hw₁⟩ := exists_ne (φ₀ u₀)
     let σ : W ≃ W := Equiv.swap (φ₀ u₀) w₁

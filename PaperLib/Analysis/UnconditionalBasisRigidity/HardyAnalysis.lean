@@ -116,10 +116,10 @@ private lemma taylor_coeff_eq_half_integral {K : ℕ} (a : ℕ → ℂ) {k : ℕ
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     have hp1 : unitCircle φ ^ n = Complex.exp (2 * π * Complex.I * (n : ℂ) * (φ : ℂ)) := by
       change Complex.exp (2 * π * Complex.I * (φ : ℂ)) ^ n = _
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hp2 : unitCircle φ ^ k = Complex.exp (2 * π * Complex.I * (k : ℂ) * (φ : ℂ)) := by
       change Complex.exp (2 * π * Complex.I * (φ : ℂ)) ^ k = _
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     rw [mul_pow, hp1, hp2]; ring
   simp_rw [hrew]
   rw [intervalIntegral.integral_finsetSum fun n _ ↦
@@ -253,10 +253,10 @@ private lemma exists_low_level_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
           refine Finset.sum_congr rfl fun n _ ↦ ?_
           have hp1 : unitCircle φ ^ n = Complex.exp (2 * π * Complex.I * (n : ℂ) * (φ : ℂ)) := by
             change Complex.exp (2 * π * Complex.I * (φ : ℂ)) ^ n = _
-            rw [← Complex.exp_nat_mul]; congr 1; ring
+            rw [← Complex.exp_natCast_mul]; congr 1; ring
           have hp2 : unitCircle φ ^ k = Complex.exp (2 * π * Complex.I * (k : ℂ) * (φ : ℂ)) := by
             change Complex.exp (2 * π * Complex.I * (φ : ℂ)) ^ k = _
-            rw [← Complex.exp_nat_mul]; congr 1; ring
+            rw [← Complex.exp_natCast_mul]; congr 1; ring
           rw [hp1, hp2]; ring
         simp_rw [hrew2]
         rw [intervalIntegral.integral_finsetSum fun n _ ↦
@@ -341,27 +341,27 @@ private lemma exists_low_level_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
 `torusDist (θ / 2) (halfCenter I) ≤ I.len / 4` and
 `torusDist (1 - θ / 2) (1 - halfCenter I) ≤ I.len / 4`. -/
 private lemma torusDist_half_le_quarter_len {I : DyadicInterval} {θ : ℝ}
-    (hθ_lo : (I.pos.1 : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
-    (hθ_hi : θ ≤ ((I.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
+    (hθ_lo : (I.pos.val : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
+    (hθ_hi : θ ≤ ((I.pos.val + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
     torusDist (θ / 2) (halfCenter I) ≤ I.len / 4 ∧
       torusDist (1 - θ / 2) (1 - halfCenter I) ≤ I.len / 4 := by
   have h1 : |θ / 2 - halfCenter I| ≤ I.len / 4 := by
-    have hhc : halfCenter I = ((I.pos.1 : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ) := rfl
+    have hhc : halfCenter I = ((I.pos.val : ℝ) + 1 / 2) / (2 ^ (I.level + 1) : ℝ) := rfl
     rw [hhc, DyadicInterval.len_def, pow_succ]
     have hs : (0 : ℝ) < (2 ^ I.level : ℝ) := by positivity
     rw [abs_le]
     push_cast at hθ_hi
-    have hlo : (I.pos.1 : ℝ) ≤ θ * (2 ^ I.level : ℝ) := (div_le_iff₀ hs).mp hθ_lo
-    have hhi : θ * (2 ^ I.level : ℝ) ≤ (I.pos.1 : ℝ) + 1 := (le_div_iff₀ hs).mp hθ_hi
+    have hlo : (I.pos.val : ℝ) ≤ θ * (2 ^ I.level : ℝ) := (div_le_iff₀ hs).mp hθ_lo
+    have hhi : θ * (2 ^ I.level : ℝ) ≤ (I.pos.val : ℝ) + 1 := (le_div_iff₀ hs).mp hθ_hi
     constructor
     · rw [le_sub_iff_add_le]
-      have : -((2 ^ I.level : ℝ)⁻¹ / 4) + ((I.pos.1 : ℝ) + 1 / 2) / ((2 ^ I.level : ℝ) * 2) =
-          (I.pos.1 : ℝ) / ((2 ^ I.level : ℝ) * 2) := by field_simp [hs.ne']; ring
+      have : -((2 ^ I.level : ℝ)⁻¹ / 4) + ((I.pos.val : ℝ) + 1 / 2) / ((2 ^ I.level : ℝ) * 2) =
+          (I.pos.val : ℝ) / ((2 ^ I.level : ℝ) * 2) := by field_simp [hs.ne']; ring
       linarith [div_le_div_of_nonneg_right hlo (by positivity : (0 : ℝ) ≤ (2 ^ I.level : ℝ) * 2),
         show θ / 2 = θ * (2 ^ I.level : ℝ) / ((2 ^ I.level : ℝ) * 2) by
           field_simp [hs.ne']]
-    · have : ((I.pos.1 : ℝ) + 1 / 2) / ((2 ^ I.level : ℝ) * 2) + (2 ^ I.level : ℝ)⁻¹ / 4 =
-          ((I.pos.1 : ℝ) + 1) / ((2 ^ I.level : ℝ) * 2) := by field_simp [hs.ne']; ring
+    · have : ((I.pos.val : ℝ) + 1 / 2) / ((2 ^ I.level : ℝ) * 2) + (2 ^ I.level : ℝ)⁻¹ / 4 =
+          ((I.pos.val : ℝ) + 1) / ((2 ^ I.level : ℝ) * 2) := by field_simp [hs.ne']; ring
       linarith [div_le_div_of_nonneg_right hhi (by positivity : (0 : ℝ) ≤ (2 ^ I.level : ℝ) * 2),
         show θ / 2 = θ * (2 ^ I.level : ℝ) / ((2 ^ I.level : ℝ) * 2) by
           field_simp [hs.ne']]
@@ -387,8 +387,8 @@ private lemma high_level_packet_sq_le {M : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p
           (1 + (2 ^ I.level : ℝ) * torusDist φ (1 - halfCenter I)) ^ (-(waveletOrder p : ℝ)))
     (F : Finset DyadicInterval) (c : DyadicInterval → Fin M → ℂ)
     {I : DyadicInterval} (hIF : I ∈ F) (hI2 : 2 ≤ I.level) {θ : ℝ}
-    (hθ_lo : (I.pos.1 : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
-    (hθ_hi : θ ≤ ((I.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
+    (hθ_lo : (I.pos.val : ℝ) / (2 ^ I.level : ℝ) ≤ θ)
+    (hθ_hi : θ ≤ ((I.pos.val + 1 : ℕ) : ℝ) / (2 ^ I.level : ℝ)) :
     let N : ℕ := waveletOrder p
     let P : ℂ → Fin M → ℂ := fun z ↦ ∑ J ∈ F, waveletPoly N J z • c J
     let P' : ℂ → Fin M → ℂ := fun z m ↦ deriv (fun w ↦ P w m) z
@@ -833,8 +833,8 @@ private lemma dyadicSq1D_hi_le_gLambdaSq {M L : ℕ} {p : ℝ} (hp0 : 0 < p) (hp
           (1 + (2 ^ I.level : ℝ) * torusDist φ (1 - halfCenter I)) ^ (-(waveletOrder p : ℝ)))
     (F : Finset DyadicInterval) (hFL : ∀ I ∈ F, I.level ≤ L)
     (c : DyadicInterval → Fin M → ℂ) (x : Fin (2 ^ L)) {θ : ℝ}
-    (hθ_lo : (x.1 : ℝ) / (2 ^ L : ℝ) ≤ θ)
-    (hθ_hi : θ ≤ ((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) :
+    (hθ_lo : (x.val : ℝ) / (2 ^ L : ℝ) ≤ θ)
+    (hθ_hi : θ ≤ ((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)) :
     let N : ℕ := waveletOrder p
     let P : ℂ → Fin M → ℂ := fun z ↦ ∑ J ∈ F, waveletPoly N J z • c J
     let P' : ℂ → Fin M → ℂ := fun z m ↦ deriv (fun w ↦ P w m) z
@@ -945,7 +945,7 @@ private lemma dyadicSq1D_hi_le_gLambdaSq {M L : ℕ} {p : ℝ} (hp0 : 0 < p) (hp
           rcases I with ⟨l1, p1⟩; rcases I₀ with ⟨l0, p0⟩
           dsimp only at hl1 hl0
           subst hl1; subst hl0
-          have hp : p1.1 = p0.1 := hg1.2.symm.trans hg0.2
+          have hp : p1.val = p0.val := hg1.2.symm.trans hg0.2
           congr 1; exact Fin.ext hp
         rw [hsing, Finset.sum_singleton]
         have hI₀_act : I₀ ∈ act := (mem_filter.mp hI₀).1
@@ -953,29 +953,29 @@ private lemma dyadicSq1D_hi_le_gLambdaSq {M L : ℕ} {p : ℝ} (hp0 : 0 < p) (hp
         have hI₀_F : I₀ ∈ F := (mem_filter.mp (mem_filter.mp hI₀_act).1).1
         have hI₀_grid : I₀.memGrid x := (mem_filter.mp hI₀_act).2
         -- Cell `x` is contained in `I₀`'s dyadic interval.
-        have hθ_I_lo : (I₀.pos.1 : ℝ) / (2 ^ I₀.level : ℝ) ≤ θ := by
+        have hθ_I_lo : (I₀.pos.val : ℝ) / (2 ^ I₀.level : ℝ) ≤ θ := by
           have hpow : (2 ^ I₀.level : ℝ) * (2 ^ (L - I₀.level) : ℝ) = (2 ^ L : ℝ) := by
             rw [← pow_add, Nat.add_sub_of_le hI₀_grid.1]
-          have hdiv : I₀.pos.1 * 2 ^ (L - I₀.level) ≤ x.1 := by
-            rw [← hI₀_grid.2]; exact Nat.div_mul_le_self x.1 _
-          have hdivR : (I₀.pos.1 : ℝ) * (2 ^ (L - I₀.level) : ℝ) ≤ (x.1 : ℝ) := by
+          have hdiv : I₀.pos.val * 2 ^ (L - I₀.level) ≤ x.val := by
+            rw [← hI₀_grid.2]; exact Nat.div_mul_le_self x.val _
+          have hdivR : (I₀.pos.val : ℝ) * (2 ^ (L - I₀.level) : ℝ) ≤ (x.val : ℝ) := by
             exact_mod_cast hdiv
           have h2pos : (0 : ℝ) < (2 ^ I₀.level : ℝ) := by positivity
-          have hle : (I₀.pos.1 : ℝ) / (2 ^ I₀.level : ℝ) ≤ (x.1 : ℝ) / (2 ^ L : ℝ) := by
+          have hle : (I₀.pos.val : ℝ) / (2 ^ I₀.level : ℝ) ≤ (x.val : ℝ) / (2 ^ L : ℝ) := by
             rw [← hpow, div_le_div_iff₀ h2pos (by positivity)]; nlinarith
           exact hle.trans hθ_lo
-        have hθ_I_hi : θ ≤ ((I₀.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I₀.level : ℝ) := by
+        have hθ_I_hi : θ ≤ ((I₀.pos.val + 1 : ℕ) : ℝ) / (2 ^ I₀.level : ℝ) := by
           have hpow : (2 ^ I₀.level : ℝ) * (2 ^ (L - I₀.level) : ℝ) = (2 ^ L : ℝ) := by
             rw [← pow_add, Nat.add_sub_of_le hI₀_grid.1]
-          have hdiv : x.1 + 1 ≤ (I₀.pos.1 + 1) * 2 ^ (L - I₀.level) := by
+          have hdiv : x.val + 1 ≤ (I₀.pos.val + 1) * 2 ^ (L - I₀.level) := by
             rw [← hI₀_grid.2, Nat.add_mul, one_mul]
-            exact Nat.succ_le_of_lt (Nat.lt_div_mul_add (by positivity) (a := x.1))
-          have hdivR : ((x.1 + 1 : ℕ) : ℝ) ≤
-              ((I₀.pos.1 + 1 : ℕ) : ℝ) * (2 ^ (L - I₀.level) : ℝ) := by
+            exact Nat.succ_le_of_lt (Nat.lt_div_mul_add (by positivity) (a := x.val))
+          have hdivR : ((x.val + 1 : ℕ) : ℝ) ≤
+              ((I₀.pos.val + 1 : ℕ) : ℝ) * (2 ^ (L - I₀.level) : ℝ) := by
             exact_mod_cast hdiv
           have h2pos : (0 : ℝ) < (2 ^ I₀.level : ℝ) := by positivity
-          have hle : ((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) ≤
-              ((I₀.pos.1 + 1 : ℕ) : ℝ) / (2 ^ I₀.level : ℝ) := by
+          have hle : ((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) ≤
+              ((I₀.pos.val + 1 : ℕ) : ℝ) / (2 ^ I₀.level : ℝ) := by
             rw [← hpow, div_le_div_iff₀ (by positivity) h2pos]; nlinarith
           exact hθ_hi.trans hle
         have hpack := high_level_packet_sq_le hp0 hp1 hCd_pos hCd F c hI₀_F
@@ -1159,15 +1159,15 @@ theorem exists_wavelet_analysis_1D {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     set A_hi : ℝ := (8 * C_d ^ 2 * (2 : ℝ) ^ lam) ^ (p / 2)
     have hcell : ∀ x : Fin (2 ^ L),
         ((2 : ℝ) ^ L)⁻¹ * (dyadicSq1D F_hi c x) ^ (p / 2) ≤
-          A_hi * ∫ θ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
+          A_hi * ∫ θ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
             (g (θ / 2) + g (1 - θ / 2)) := by
       intro x
-      have hx_le : (x.1 : ℝ) / (2 ^ L : ℝ) ≤ ((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) :=
-        div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ x.1) (by positivity)
-      have hlen : ((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) - (x.1 : ℝ) / (2 ^ L : ℝ) =
+      have hx_le : (x.val : ℝ) / (2 ^ L : ℝ) ≤ ((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) :=
+        div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_succ x.val) (by positivity)
+      have hlen : ((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ) - (x.val : ℝ) / (2 ^ L : ℝ) =
           ((2 : ℝ) ^ L)⁻¹ := by
         push_cast; field_simp; ring
-      have hpt : ∀ θ ∈ Set.Icc ((x.1 : ℝ) / (2 ^ L : ℝ)) (((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
+      have hpt : ∀ θ ∈ Set.Icc ((x.val : ℝ) / (2 ^ L : ℝ)) (((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
           (dyadicSq1D F_hi c x) ^ (p / 2) ≤ A_hi * (g (θ / 2) + g (1 - θ / 2)) := by
         intro θ hθ
         have h1 := dyadicSq1D_hi_le_gLambdaSq hp0 hp1 hCd_pos hCd F hFL c x hθ.1 hθ.2
@@ -1189,14 +1189,14 @@ theorem exists_wavelet_analysis_1D {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
         intervalIntegral.integral_const_mul] at hmono
       exact hmono
     have hsum_cells : ∑ x : Fin (2 ^ L),
-          ∫ θ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
+          ∫ θ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
             (g (θ / 2) + g (1 - θ / 2)) =
         ∫ θ in (0 : ℝ)..1, (g (θ / 2) + g (1 - θ / 2)) := by
       have hcont_sum : Continuous fun θ : ℝ ↦ g (θ / 2) + g (1 - θ / 2) :=
         (hg_cont.comp (continuous_id.div_const 2)).add
           (hg_cont.comp (continuous_const.sub (continuous_id.div_const 2)))
       have hfin : ∑ x : Fin (2 ^ L),
-            ∫ θ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
+            ∫ θ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
               (g (θ / 2) + g (1 - θ / 2)) =
           ∑ k ∈ range (2 ^ L),
             ∫ θ in ((k : ℝ) / (2 ^ L : ℝ))..(((k + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
@@ -1238,7 +1238,7 @@ theorem exists_wavelet_analysis_1D {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     calc ((2 : ℝ) ^ L)⁻¹ * ∑ x : Fin (2 ^ L), (dyadicSq1D F_hi c x) ^ (p / 2)
         = ∑ x : Fin (2 ^ L), ((2 : ℝ) ^ L)⁻¹ * (dyadicSq1D F_hi c x) ^ (p / 2) := Finset.mul_sum ..
       _ ≤ ∑ x : Fin (2 ^ L),
-            A_hi * ∫ θ in ((x.1 : ℝ) / (2 ^ L : ℝ))..(((x.1 + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
+            A_hi * ∫ θ in ((x.val : ℝ) / (2 ^ L : ℝ))..(((x.val + 1 : ℕ) : ℝ) / (2 ^ L : ℝ)),
               (g (θ / 2) + g (1 - θ / 2)) := Finset.sum_le_sum fun x _ ↦ hcell x
       _ = A_hi * (2 * ∫ u in (0 : ℝ)..1, g u) := by
           rw [← Finset.mul_sum, hsum_cells, hhalf_join]

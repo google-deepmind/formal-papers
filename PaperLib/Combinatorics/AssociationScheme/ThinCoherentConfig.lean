@@ -40,6 +40,11 @@ automorphism group, thin association schemes, regular group schemes, and concret
   `AssociationScheme.isCommAssociationScheme_regularSchemeMatrix_iff`:
   thin association schemes, regular group schemes, and commutativity equivalence.
 * Concrete finite commutative, non-commutative, non-homogeneous, and non-thin witnesses.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -674,43 +679,44 @@ domain fiber and codomain fiber. -/
 @[expose] noncomputable def IsThinCoherentConfig.fiberEquiv (hT : IsThinCoherentConfig A)
     (i : I) :
     configFiber hT.1 (configDomIndex hT.1 i) ≃ configFiber hT.1 (configCodIndex hT.1 i) where
-  toFun x := ⟨Classical.choose (hT.existsUnique_of_mem_fiber_dom i x.2),
-    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.2)).1.2⟩
-  invFun y := ⟨Classical.choose (hT.existsUnique_of_mem_fiber_cod i y.2),
-    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.2)).1.2⟩
+  toFun x := ⟨Classical.choose (hT.existsUnique_of_mem_fiber_dom i x.property),
+    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.property)).1.2⟩
+  invFun y := ⟨Classical.choose (hT.existsUnique_of_mem_fiber_cod i y.property),
+    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.property)).1.2⟩
   left_inv x := Subtype.ext <| (hT.2 i).col_subsingleton _
     (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i
-      (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.2)).1.2)).1.1
-    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.2)).1.1
+      (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.property)).1.2)).1.1
+    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.property)).1.1
   right_inv y := Subtype.ext <| (hT.2 i).row_subsingleton _
     (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i
-      (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.2)).1.2)).1.1
-    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.2)).1.1
+      (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.property)).1.2)).1.1
+    (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.property)).1.1
 
 /-- Definitional unfolding of `IsThinCoherentConfig.fiberEquiv`. -/
 lemma IsThinCoherentConfig.fiberEquiv_apply_coe (hT : IsThinCoherentConfig A) (i : I)
     (x : configFiber hT.1 (configDomIndex hT.1 i)) :
-    (hT.fiberEquiv i x : X) = Classical.choose (hT.existsUnique_of_mem_fiber_dom i x.2) := rfl
+    (hT.fiberEquiv i x : X) =
+        Classical.choose (hT.existsUnique_of_mem_fiber_dom i x.property) := rfl
 
 /-- Evaluation of $A_i$ at $(x, \mathrm{fiberEquiv}_i(x))$ equals $1$. -/
 lemma IsThinCoherentConfig.apply_fiberEquiv_eq_one (hT : IsThinCoherentConfig A)
     (i : I) (x : configFiber hT.1 (configDomIndex hT.1 i)) :
-    A i x.1 (hT.fiberEquiv i x).1 = 1 :=
-  (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.2)).1.1
+    A i x.val (hT.fiberEquiv i x).val = 1 :=
+  (Classical.choose_spec (hT.existsUnique_of_mem_fiber_dom i x.property)).1.1
 
 /-- Evaluation of $A_i$ at $(\mathrm{fiberEquiv}_i^{-1}(y), y)$ equals $1$. -/
 lemma IsThinCoherentConfig.apply_fiberEquiv_symm_eq_one
     (hT : IsThinCoherentConfig A) (i : I) (y : configFiber hT.1 (configCodIndex hT.1 i)) :
-    A i ((hT.fiberEquiv i).symm y).1 y.1 = 1 :=
-  (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.2)).1.1
+    A i ((hT.fiberEquiv i).symm y).val y.val = 1 :=
+  (Classical.choose_spec (hT.existsUnique_of_mem_fiber_cod i y.property)).1.1
 
 /-- Equivalence between `hT.fiberEquiv i x = y` and `A i x.1 y.1 = 1`. -/
 lemma IsThinCoherentConfig.fiberEquiv_eq_iff (hT : IsThinCoherentConfig A) (i : I)
     (x : configFiber hT.1 (configDomIndex hT.1 i))
     (y : configFiber hT.1 (configCodIndex hT.1 i)) :
-    hT.fiberEquiv i x = y ↔ A i x.1 y.1 = 1 :=
+    hT.fiberEquiv i x = y ↔ A i x.val y.val = 1 :=
   ⟨fun h ↦ h ▸ hT.apply_fiberEquiv_eq_one i x,
-    fun h ↦ Subtype.ext ((hT.2 i).row_subsingleton x.1 (hT.apply_fiberEquiv_eq_one i x) h)⟩
+    fun h ↦ Subtype.ext ((hT.2 i).row_subsingleton x.val (hT.apply_fiberEquiv_eq_one i x) h)⟩
 
 /-- Domain and codomain fibers of any basis matrix in a thin coherent configuration have equal
 cardinality. -/
@@ -747,8 +753,9 @@ theorem IsThinCoherentConfig.semiregular_configAutGroup (hT : IsThinCoherentConf
     (h : configAutGroup A) (x : X) (hx : h • x = x) : h = 1 := by
   ext y
   obtain ⟨i, hi, _⟩ := hT.1.existsUnique_apply_eq_one x y
-  have hpres : A i (h.1 x) (h.1 y) = 1 := ((mem_configAutGroup_iff.mp h.2) i x y).trans hi
-  have hx' : h.1 x = x := hx
+  have hpres : A i (h.val x) (h.val y) = 1 :=
+      ((mem_configAutGroup_iff.mp h.property) i x y).trans hi
+  have hx' : h.val x = x := hx
   rw [hx'] at hpres
   exact (hT.2 i).row_subsingleton x hpres hi
 
@@ -853,7 +860,7 @@ automorphism group and the basis relations of a thin coherent configuration. -/
       have hp2 := (Classical.choose_spec (hT.1.existsUnique_apply_eq_one p₂.1 p₂.2)).1
       have hpres : A (Classical.choose (hT.1.existsUnique_apply_eq_one p₂.1 p₂.2)) p₁.1 p₁.2 =
           1 := by
-        rw [← hh]; exact ((mem_configAutGroup_iff.mp h.2) _ p₂.1 p₂.2).trans hp2
+        rw [← hh]; exact ((mem_configAutGroup_iff.mp h.property) _ p₂.1 p₂.2).trans hp2
       exact ((Classical.choose_spec (hT.1.existsUnique_apply_eq_one p₁.1 p₁.2)).2 _ hpres).symm
   invFun i :=
     let hex := exists_apply_eq_one_of_ne_zero (hT.1.isZeroOneMatrix i) (hT.1.ne_zero i)
@@ -891,9 +898,9 @@ theorem IsThinCoherentConfig.orbitalAdjMatrix_orbitalEquiv (hT : IsThinCoherentC
   simp only [MulAction.orbitRel.Quotient.mem_orbit, mem_matrixRel_iff]
   refine ⟨fun heq ↦ ?_, fun hxy ↦ ?_⟩
   · obtain ⟨h, hh⟩ := Quotient.exact heq
-    have h1 := ((mem_configAutGroup_iff.mp h.2) (hT.orbitalEquiv q) x₀ y₀).trans hq
-    have hfx : h.1 x₀ = x := congr_arg Prod.fst hh
-    have hfy : h.1 y₀ = y := congr_arg Prod.snd hh
+    have h1 := ((mem_configAutGroup_iff.mp h.property) (hT.orbitalEquiv q) x₀ y₀).trans hq
+    have hfx : h.val x₀ = x := congr_arg Prod.fst hh
+    have hfy : h.val y₀ = y := congr_arg Prod.snd hh
     rwa [hfx, hfy] at h1
   · obtain ⟨h, hh⟩ := exists_configAut_of_apply_eq_one hT hxy hq
     exact Quotient.sound ⟨h⁻¹, by dsimp only; rw [← hh]; exact inv_smul_smul h (x, y)⟩
@@ -1246,14 +1253,14 @@ theorem exists_isThinCoherentConfig_not_homogeneous :
     (Or.inl (zpow_zero σ))
     (fun m ih ↦ by rw [zpow_add_one]; rcases ih with h | h <;> simp [h, hσ_mul])
     (fun m ih ↦ by rw [zpow_sub_one, hσ_inv]; rcases ih with h | h <;> simp [h, hσ_mul])
-  have hmem : ∀ h : H, h.1 = 1 ∨ h.1 = σ := fun ⟨_, hh⟩ ↦ by
+  have hmem : ∀ h : H, h.val = 1 ∨ h.val = σ := fun ⟨_, hh⟩ ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hh; exact hpow k
   have hsemi : ∀ (h : H) (x : Fin 4), h • x = x → h = 1 := fun h x hx ↦ by
     rcases hmem h with h1 | hσ'
     · exact Subtype.ext h1
-    · exfalso; have hfix : σ x = x := by change h.1 x = x at hx; rwa [hσ'] at hx
+    · exfalso; have hfix : σ x = x := by change h.val x = x at hx; rwa [hσ'] at hx
       fin_cases x <;> revert hfix <;> decide
-  have hsep : ∀ h : H, h.1 2 ≠ 0 ∧ h.1 0 ≠ 2 := fun h ↦ by
+  have hsep : ∀ h : H, h.val 2 ≠ 0 ∧ h.val 0 ≠ 2 := fun h ↦ by
     rcases hmem h with h1 | hσ' <;> [simp [h1]; (rw [hσ']; decide)]
   let _ : Fintype (Orbital H (Fin 4)) := Fintype.ofFinite _
   have hnt : Nontrivial (Orbital H (Fin 4)) := ⟨⟨Quotient.mk _ (0, 0), Quotient.mk _ (2, 2),

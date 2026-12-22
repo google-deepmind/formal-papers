@@ -90,6 +90,8 @@ $T : X \to_L[\mathbb{K}] X$ on topological modules and normed spaces under stand
   doi:10.1007/978-1-4471-2170-1.
 - F. Bayart and É. Matheron, *Dynamics of Linear Operators*, Cambridge Tracts in Mathematics
   **179**, Cambridge University Press, 2009, doi:10.1017/cbo9780511581113.
+* A. R. Imanzadeh Fard, M. R. Azimi, I. Akbarbaglu, *$J$-class weighted translations on locally
+  compact groups*, arXiv:2506.04730 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,17 +247,18 @@ theorem mem_pointLimitSet_iff_nhds [FirstCountableTopology X] (T : X →L[𝕜] 
       (let h0 := h (V 0) (hV.mem 0) 0
       ⟨Classical.choose h0, (Classical.choose_spec h0).2⟩)
       fun k prev ↦
-        let hk := h (V (k + 1)) (hV.mem (k + 1)) prev.1
+        let hk := h (V (k + 1)) (hV.mem (k + 1)) prev.val
         ⟨Classical.choose hk, hV.antitone (Nat.zero_le (k + 1)) (Classical.choose_spec hk).2⟩
-  have hstep : ∀ k : ℕ, (seq k).1 < (seq (k + 1)).1 ∧ (T ^ (seq (k + 1)).1) x ∈ V (k + 1) := by
+  have hstep :
+      ∀ k : ℕ, (seq k).val < (seq (k + 1)).val ∧ (T ^ (seq (k + 1)).val) x ∈ V (k + 1) := by
     intro k
-    exact Classical.choose_spec (h (V (k + 1)) (hV.mem (k + 1)) (seq k).1)
-  have hmemV : ∀ k : ℕ, (T ^ (seq k).1) x ∈ V k := by
+    exact Classical.choose_spec (h (V (k + 1)) (hV.mem (k + 1)) (seq k).val)
+  have hmemV : ∀ k : ℕ, (T ^ (seq k).val) x ∈ V k := by
     intro k
     cases k with
-    | zero => exact (seq 0).2
+    | zero => exact (seq 0).property
     | succ k => exact (hstep k).2
-  refine mem_pointLimitSet_iff.mpr ⟨fun k ↦ (seq k).1,
+  refine mem_pointLimitSet_iff.mpr ⟨fun k ↦ (seq k).val,
     strictMono_nat_of_lt_succ fun k ↦ (hstep k).1, ?_⟩
   refine hV.toHasBasis.tendsto_right_iff.mpr fun k _ ↦
     Filter.eventually_atTop.mpr ⟨k, fun j hj ↦ ?_⟩
@@ -291,24 +294,24 @@ theorem mem_extendedLimitSet_iff_nhds [FirstCountableTopology X] (T : X →L[�
     let hu₀ := Classical.choose_spec hw₀.1
     ⟨(Classical.choose h0, Classical.choose hw₀.1), hu₀.1, hu₀.2.symm ▸ hw₀.2⟩
   let stepSucc : ∀ k : ℕ, P k → P (k + 1) := fun k prev ↦
-    let hk := h (U (k + 1)) (hU.mem (k + 1)) (V (k + 1)) (hV.mem (k + 1)) prev.1.1
+    let hk := h (U (k + 1)) (hU.mem (k + 1)) (V (k + 1)) (hV.mem (k + 1)) prev.val.1
     let hn₁ := Classical.choose_spec hk
     let hw₁ := Classical.choose_spec hn₁.2
     let hu₁ := Classical.choose_spec hw₁.1
     ⟨(Classical.choose hk, Classical.choose hw₁.1), hu₁.1, hu₁.2.symm ▸ hw₁.2⟩
   let seq : (k : ℕ) → P k := Nat.rec step0 stepSucc
-  have hlt : ∀ k : ℕ, (seq k).1.1 < (seq (k + 1)).1.1 := fun k ↦ by
+  have hlt : ∀ k : ℕ, (seq k).val.1 < (seq (k + 1)).val.1 := fun k ↦ by
     dsimp only [seq, stepSucc]
     exact (Classical.choose_spec (h (U (k + 1)) (hU.mem (k + 1)) (V (k + 1)) (hV.mem (k + 1))
-      (seq k).1.1)).1
-  refine mem_extendedLimitSet_iff.mpr ⟨fun k ↦ (seq k).1.1,
-    strictMono_nat_of_lt_succ hlt, fun k ↦ (seq k).1.2, ?_, ?_⟩
+      (seq k).val.1)).1
+  refine mem_extendedLimitSet_iff.mpr ⟨fun k ↦ (seq k).val.1,
+    strictMono_nat_of_lt_succ hlt, fun k ↦ (seq k).val.2, ?_, ?_⟩
   · refine hU.toHasBasis.tendsto_right_iff.mpr fun k _ ↦
       Filter.eventually_atTop.mpr ⟨k, fun j hj ↦ ?_⟩
-    exact hU.antitone hj (seq j).2.1
+    exact hU.antitone hj (seq j).property.1
   · refine hV.toHasBasis.tendsto_right_iff.mpr fun k _ ↦
       Filter.eventually_atTop.mpr ⟨k, fun j hj ↦ ?_⟩
-    exact hV.antitone hj (seq j).2.2
+    exact hV.antitone hj (seq j).property.2
 
 /-- Neighborhood characterization of `PaperLib.Dynamics.IsJVector` on first-countable topological
 modules. -/
@@ -531,7 +534,7 @@ private lemma isJVector_scaledBackwardShiftTop_unitZero :
     have hbound : ∀ k : ℕ, ‖u k - lpInftyUnitZero‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * ‖y‖ := by
       intro k
       refine lp.norm_le_of_forall_le (by positivity) fun j ↦ ?_
-      rw [lp.coeFn_sub, Pi.sub_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply]
       change ‖uFun k j - lpInftyUnitZero j‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * ‖y‖
       dsimp only [uFun]
       split_ifs with hj
@@ -593,7 +596,7 @@ private lemma not_isHypercyclic_lpTop
       rw [abs_of_nonpos (by linarith)]
       linarith
   have hle : ‖z n - ((T ^ n) w) n‖ ≤ ‖z - (T ^ n) w‖ := by
-    simpa only [lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [FunLike.coe_sub, Pi.sub_apply] using
       lp.norm_apply_le_norm ENNReal.top_ne_zero (z - (T ^ n) w) n
   linarith
 

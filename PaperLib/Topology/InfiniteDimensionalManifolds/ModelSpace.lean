@@ -234,12 +234,12 @@ def hilbertCubeProdHomeomorph : HilbertCube × HilbertCube ≃ₜ HilbertCube wh
     ext k
     · have h0 : (2 * k) % 2 = 0 := by omega
       have h1 : (2 * k) / 2 = k := by omega
-      change (if (2 * k) % 2 = 0 then z₁ ((2 * k) / 2) else z₂ ((2 * k) / 2)).1 = (z₁ k).1
+      change (if (2 * k) % 2 = 0 then z₁ ((2 * k) / 2) else z₂ ((2 * k) / 2)).val = (z₁ k).val
       rw [ite_eq_left h0, h1]
     · have h0 : (2 * k + 1) % 2 ≠ 0 := by omega
       have h1 : (2 * k + 1) / 2 = k := by omega
-      change (if (2 * k + 1) % 2 = 0 then z₁ ((2 * k + 1) / 2) else z₂ ((2 * k + 1) / 2)).1 =
-        (z₂ k).1
+      change (if (2 * k + 1) % 2 = 0 then z₁ ((2 * k + 1) / 2) else z₂ ((2 * k + 1) / 2)).val =
+        (z₂ k).val
       rw [ite_eq_right h0, h1]
   right_inv w := funext fun n ↦ by
     by_cases h : n % 2 = 0
@@ -342,8 +342,8 @@ theorem mem_hilbertCubePseudoBoundary_iff_exists {z : HilbertCube} :
   rw [mem_hilbertCubePseudoBoundary_iff, mem_hilbertCubePseudoInterior_iff]
   push Not
   refine exists_congr fun n ↦ ?_
-  have hlo : 0 ≤ (z n : ℝ) := (z n).2.1
-  have hhi : (z n : ℝ) ≤ 1 := (z n).2.2
+  have hlo : 0 ≤ (z n : ℝ) := (z n).property.1
+  have hhi : (z n : ℝ) ≤ 1 := (z n).property.2
   rw [Set.mem_Ioo]
   exact ⟨fun hnot ↦ (eq_or_lt_of_le hlo).elim (fun heq ↦ Or.inl heq.symm)
     (fun hlt ↦ Or.inr (le_antisymm hhi (not_lt.mp fun hlt1 ↦ hnot ⟨hlt, hlt1⟩))),
@@ -364,7 +364,7 @@ noncomputable def unitOpenIntervalHomeomorphReal : Set.Ioo (0 : ℝ) 1 ≃ₜ �
     ext
     dsimp only
     set u : ℝ := 2 * (x : ℝ) - 1
-    have hu : |u| < 1 := abs_lt.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
+    have hu : |u| < 1 := abs_lt.mpr ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
     have hden : 0 < 1 - |u| := sub_pos.mpr hu
     rw [abs_div, abs_of_pos hden]
     have h1 : 1 + |u| / (1 - |u|) = 1 / (1 - |u|) := by field_simp [hden.ne']; ring
@@ -379,9 +379,10 @@ noncomputable def unitOpenIntervalHomeomorphReal : Set.Ioo (0 : ℝ) 1 ≃ₜ �
     rw [hden, div_div_eq_mul_div, div_one, div_mul_cancel₀ y hpos.ne']
   continuous_toFun := by
     have hnum : Continuous (fun x : Set.Ioo (0 : ℝ) 1 ↦ 2 * (x : ℝ) - 1) :=
-      (continuous_const.mul continuous_subtype_val).sub continuous_const
+      (continuous_const.mul continuous_subtypeVal).sub continuous_const
     refine hnum.div (continuous_const.sub hnum.abs) fun x ↦ ?_
-    have hu : |2 * (x : ℝ) - 1| < 1 := abs_lt.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
+    have hu : |2 * (x : ℝ) - 1| < 1 :=
+      abs_lt.mpr ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
     linarith
   continuous_invFun := by
     have hid : Continuous (fun y : ℝ ↦ y) := continuous_id
@@ -403,23 +404,23 @@ lemma coe_unitOpenIntervalHomeomorphReal_symm_apply (y : ℝ) :
 `TopologicalSpace.hilbertCubePseudoInterior` and $\mathbb{N} \to \mathbb{R}$. -/
 noncomputable def hilbertCubePseudoInteriorHomeomorphPiNatReal :
     ↥hilbertCubePseudoInterior ≃ₜ (ℕ → ℝ) where
-  toFun z n := unitOpenIntervalHomeomorphReal ⟨(z.1 n : ℝ), z.2 n⟩
+  toFun z n := unitOpenIntervalHomeomorphReal ⟨(z.val n : ℝ), z.property n⟩
   invFun y := ⟨fun n ↦ ⟨(unitOpenIntervalHomeomorphReal.symm (y n) : ℝ),
-    Set.Ioo_subset_Icc_self (unitOpenIntervalHomeomorphReal.symm (y n)).2⟩,
-    fun n ↦ (unitOpenIntervalHomeomorphReal.symm (y n)).2⟩
+    Set.Ioo_subset_Icc_self (unitOpenIntervalHomeomorphReal.symm (y n)).property⟩,
+    fun n ↦ (unitOpenIntervalHomeomorphReal.symm (y n)).property⟩
   left_inv z := by
     ext n
     dsimp only
     exact congrArg Subtype.val
-      (unitOpenIntervalHomeomorphReal.symm_apply_apply ⟨(z.1 n : ℝ), z.2 n⟩)
+      (unitOpenIntervalHomeomorphReal.symm_apply_apply ⟨(z.val n : ℝ), z.property n⟩)
   right_inv y := funext fun n ↦ unitOpenIntervalHomeomorphReal.apply_symm_apply (y n)
   continuous_toFun := continuous_pi fun n ↦
     unitOpenIntervalHomeomorphReal.continuous.comp
-      ((continuous_subtype_val.comp ((continuous_apply n).comp continuous_subtype_val)).subtype_mk
+      ((continuous_subtypeVal.comp ((continuous_apply n).comp continuous_subtypeVal)).subtype_mk
         _)
   continuous_invFun := Continuous.subtype_mk
     (continuous_pi fun n ↦
-      (continuous_subtype_val.comp
+      (continuous_subtypeVal.comp
         (unitOpenIntervalHomeomorphReal.symm.continuous.comp (continuous_apply n))).subtype_mk _) _
 
 /-- Coordinate evaluation of `hilbertCubePseudoInteriorHomeomorphPiNatReal`. -/
@@ -427,7 +428,7 @@ noncomputable def hilbertCubePseudoInteriorHomeomorphPiNatReal :
 lemma hilbertCubePseudoInteriorHomeomorphPiNatReal_apply
     (z : ↥hilbertCubePseudoInterior) (n : ℕ) :
     hilbertCubePseudoInteriorHomeomorphPiNatReal z n =
-      (2 * (z.1 n : ℝ) - 1) / (1 - |2 * (z.1 n : ℝ) - 1|) := rfl
+      (2 * (z.val n : ℝ) - 1) / (1 - |2 * (z.val n : ℝ) - 1|) := rfl
 
 /-- Coordinate evaluation of `hilbertCubePseudoInteriorHomeomorphPiNatReal.symm`. -/
 @[simp, grind =]
@@ -445,11 +446,12 @@ theorem dense_hilbertCubePseudoInterior : Dense hilbertCubePseudoInterior := by
   let seq : ℕ → HilbertCube := fun k n ↦
     ⟨((k : ℝ) * (z n : ℝ) + 1 / 2) / ((k : ℝ) + 1), by
       have hk : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-      exact ⟨div_nonneg (by nlinarith [(z n).2.1]) hk.le,
-        (div_le_one hk).mpr (by nlinarith [(z n).2.2])⟩⟩
+      exact ⟨div_nonneg (by nlinarith [(z n).property.1]) hk.le,
+        (div_le_one hk).mpr (by nlinarith [(z n).property.2])⟩⟩
   have hmem : ∀ k : ℕ, seq k ∈ hilbertCubePseudoInterior := fun k n ↦ by
     have hk : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-    exact ⟨div_pos (by nlinarith [(z n).2.1]) hk, (div_lt_one hk).mpr (by nlinarith [(z n).2.2])⟩
+    exact ⟨div_pos (by nlinarith [(z n).property.1]) hk,
+      (div_lt_one hk).mpr (by nlinarith [(z n).property.2])⟩
   have htend : Filter.Tendsto seq Filter.atTop (𝓝 z) := by
     rw [tendsto_pi_nhds]
     intro n
@@ -488,7 +490,7 @@ private def hilbertCubeBoundaryFace (n : ℕ) : Set HilbertCube := {z | (z n : �
 
 private lemma isClosed_hilbertCubeBoundaryFace (n : ℕ) : IsClosed (hilbertCubeBoundaryFace n) := by
   have hc : Continuous (fun z : HilbertCube ↦ (z n : ℝ)) :=
-    continuous_subtype_val.comp (continuous_apply n)
+    continuous_subtypeVal.comp (continuous_apply n)
   exact (isClosed_singleton.preimage hc).union (isClosed_singleton.preimage hc)
 
 private lemma iUnion_hilbertCubeBoundaryFace :
@@ -564,7 +566,7 @@ theorem nontrivial_hilbertCubePseudoInterior : Nontrivial ↥hilbertCubePseudoIn
   have hq : q ∈ hilbertCubePseudoInterior := fun _ ↦ ⟨by norm_num, by norm_num⟩
   refine ⟨⟨⟨hilbertCubeHalf, hilbertCubeHalf_mem_hilbertCubePseudoInterior⟩, ⟨q, hq⟩, fun h ↦ ?_⟩⟩
   have h0 : (hilbertCubeHalf 0 : ℝ) = (q 0 : ℝ) :=
-    congrArg (fun x : ↥hilbertCubePseudoInterior ↦ (x.1 0 : ℝ)) h
+    congrArg (fun x : ↥hilbertCubePseudoInterior ↦ (x.val 0 : ℝ)) h
   rw [coe_hilbertCubeHalf_apply] at h0
   norm_num [q] at h0
 
@@ -650,13 +652,13 @@ theorem nontrivial_finiteSupportL2 : Nontrivial ↥(TauCeti.finiteSupportL2 ℝ)
     ⟨lp.single 2 0 1, single_mem_finiteSupportL2 0 1⟩, fun h ↦ ?_⟩⟩
   have h0 : (0 : ell2Space) 0 = (lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1) 0 :=
     congrArg (fun x : ↥(TauCeti.finiteSupportL2 ℝ) ↦ (x : ell2Space) 0) h
-  simp only [lp.coeFn_zero, Pi.zero_apply, lp.single_apply, Pi.single_eq_same] at h0
+  simp only [FunLike.coe_zero, Pi.zero_apply, lp.single_apply, Pi.single_eq_same] at h0
   exact zero_ne_one h0
 
 /-- The real Hilbert sequence space `TopologicalSpace.ell2Space` is nontrivial. -/
 theorem nontrivial_ell2Space : Nontrivial ell2Space := by
   obtain ⟨x, y, hxy⟩ := nontrivial_finiteSupportL2
-  exact ⟨⟨x.1, y.1, fun h ↦ hxy (Subtype.ext h)⟩⟩
+  exact ⟨⟨x.val, y.val, fun h ↦ hxy (Subtype.ext h)⟩⟩
 
 private noncomputable def finTupleToEll2 (N : ℕ) (v : Fin N → ℝ) : ell2Space :=
   ∑ i : Fin N, lp.single 2 (i : ℕ) (v i)
@@ -671,7 +673,7 @@ private lemma continuous_finTupleToEll2 (N : ℕ) : Continuous (finTupleToEll2 N
 private lemma finTupleToEll2_apply_lt {N k : ℕ} (hk : k < N) (v : Fin N → ℝ) :
     finTupleToEll2 N v k = v ⟨k, hk⟩ := by
   dsimp only [finTupleToEll2]
-  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single ⟨k, hk⟩]
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single ⟨k, hk⟩]
   · simp [Pi.single_eq_same]
   · intro j _ hjk
     have hne : k ≠ (j : ℕ) := fun heq ↦ hjk (Fin.ext heq.symm)
@@ -681,13 +683,13 @@ private lemma finTupleToEll2_apply_lt {N k : ℕ} (hk : k < N) (v : Fin N → �
 private lemma finTupleToEll2_apply_ge {N k : ℕ} (hk : N ≤ k) (v : Fin N → ℝ) :
     finTupleToEll2 N v k = 0 := by
   dsimp only [finTupleToEll2]
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hne : k ≠ (i : ℕ) := by omega
   simp [Pi.single_eq_of_ne hne]
 
 private lemma finTupleToEll2_trunc_eq {N : ℕ} {x : ell2Space} (hN : ∀ i : ℕ, N ≤ i → x i = 0) :
-    finTupleToEll2 N (fun i : Fin N ↦ x i.1) = x := by
+    finTupleToEll2 N (fun i : Fin N ↦ x i.val) = x := by
   ext k
   by_cases hk : k < N
   · exact finTupleToEll2_apply_lt hk _
@@ -710,9 +712,9 @@ theorem isSigmaCompact_finiteSupportL2 :
     · intro hx
       obtain ⟨N, hN⟩ := mem_finiteSupportL2_iff_exists_forall_ge_eq_zero.mp hx
       let M : ℕ := ⌈‖x‖⌉₊
-      refine mem_iUnion.mpr ⟨(N, M), fun i : Fin N ↦ x i.1, ?_, finTupleToEll2_trunc_eq hN⟩
+      refine mem_iUnion.mpr ⟨(N, M), fun i : Fin N ↦ x i.val, ?_, finTupleToEll2_trunc_eq hN⟩
       intro i _
-      have h1 : ‖x i.1‖ ≤ ‖x‖ := lp.norm_apply_le_norm (by norm_num) x i.1
+      have h1 : ‖x i.val‖ ≤ ‖x‖ := lp.norm_apply_le_norm (by norm_num) x i.val
       rw [Real.norm_eq_abs] at h1
       exact abs_le.mp (h1.trans (Nat.le_ceil ‖x‖))
     · intro hx

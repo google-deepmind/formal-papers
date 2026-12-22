@@ -71,6 +71,11 @@ its $(\lceil \deg_G(v) / 2 \rceil + 1)$-list-coloring consequences and sharpness
   `Digraph.cyclicQuadDigraph`, `Digraph.evenBalancedSubdigraphCount_cyclicQuadDigraph`,
   `Digraph.oddBalancedSubdigraphCount_cyclicQuadDigraph`,
   `SimpleGraph.isImproperChoosable_cycleGraph_four_two`
+
+## References
+
+* Ross J. Kang, Matthieu Rosenfeld, *On Vizing's problem for triangle-free graphs*,
+  arXiv:2309.10876 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -681,7 +686,7 @@ private lemma sum_single_one_apply {V ι : Type*} [DecidableEq V] (S : Finset ι
   induction S using Finset.induction_on with
   | empty => simp
   | @insert a S ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.coe_add, Pi.add_apply, ih, Finset.filter_insert]
+    rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih, Finset.filter_insert]
     by_cases hgv : g a = v
     · simp only [Finsupp.single_apply, hgv, ↓reduceIte,
         Finset.card_insert_of_notMem (fun hm ↦ ha (mem_filter.mp hm).1)]
@@ -772,7 +777,7 @@ theorem coeff_outDegreeFinsupp_alonTarsiPolynomial (D : Digraph V) :
     refine forall_congr' fun v ↦ ?_
     have hmv : m S v = #{p ∈ A \ S | p.1 = v} + #{p ∈ S | p.2 = v} := by
       dsimp only [m]
-      rw [Finsupp.coe_add, Pi.add_apply, sum_single_one_apply, sum_single_one_apply]
+      rw [FunLike.coe_add, Pi.add_apply, sum_single_one_apply, sum_single_one_apply]
     have hAv : D.outDegreeFinsupp v = #{p ∈ A \ S | p.1 = v} + #{p ∈ S | p.1 = v} := by
       rw [outDegreeFinsupp_apply, outDegree_eq_card_filter]
       have h1 : #{w : V | D.Adj v w} = #{p ∈ A | p.1 = v} :=
@@ -789,9 +794,9 @@ theorem coeff_outDegreeFinsupp_alonTarsiPolynomial (D : Digraph V) :
     rw [hmv, hAv]; omega
   rw [hexp, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial, ← Finset.sum_filter]
-  have hfilt : A.powerset.filter (fun S ↦ m S = D.outDegreeFinsupp) =
+  have hfilt : A.powerset.filter (fun S ↦ D.outDegreeFinsupp = m S) =
       A.powerset.filter (fun S ↦ ∀ v : V, #{p ∈ S | p.2 = v} = #{p ∈ S | p.1 = v}) := by
-    ext S; simp only [mem_filter]
+    ext S; simp only [mem_filter, eq_comm (a := D.outDegreeFinsupp)]
     exact and_congr_right fun hS ↦ hm_eq S hS
   rw [hfilt]
   set B := A.powerset.filter (fun S ↦ ∀ v : V, #{p ∈ S | p.2 = v} = #{p ∈ S | p.1 = v})
@@ -871,7 +876,7 @@ theorem IsOrientationOf.hasListColoring_of_evenBalancedSubdigraphCount_ne
   let U : Finset α := univ.biUnion L
   have hmemU : ∀ {v : V} {x : α}, x ∈ L v → x ∈ U := fun {v x} hx ↦
     mem_biUnion.mpr ⟨v, mem_univ v, hx⟩
-  let emb : α → ℤ := fun x ↦ if hx : x ∈ U then ((U.equivFin ⟨x, hx⟩).1 : ℤ) else 0
+  let emb : α → ℤ := fun x ↦ if hx : x ∈ U then ((U.equivFin ⟨x, hx⟩).val : ℤ) else 0
   have hemb_inj : Set.InjOn emb U := fun x hx y hy hxy ↦ by
     have hx' : x ∈ U := mem_coe.mp hx
     have hy' : y ∈ U := mem_coe.mp hy
@@ -937,7 +942,7 @@ theorem IsOrientationOf.even_arcCount_of_le_of_isBipartite {G : SimpleGraph V} {
     congr 1; ext ⟨u, v⟩
     simp only [mem_filter, mem_univ, true_and, mem_union, S, Set.mem_toFinset]
     refine ⟨fun huv ↦ ?_, fun h ↦ h.elim (fun h₁ ↦ h₁.2.2) (fun h₂ ↦ h₂.2.2)⟩
-    rcases hst.2 (hD.adj_of_adj (hHD huv)) with ⟨hus, hvt⟩ | ⟨hut, hvs⟩
+    rcases hst.mem_of_adj (hD.adj_of_adj (hHD huv)) with ⟨hus, hvt⟩ | ⟨hut, hvs⟩
     · exact .inl ⟨hus, Set.disjoint_left.mp hst.disjoint.symm hvt, huv⟩
     · exact .inr ⟨Set.disjoint_left.mp hst.disjoint.symm hut, hvs, huv⟩
   have hcut := isBalanced_iff_forall_outCutArcCount_eq_inCutArcCount.mp hbal S

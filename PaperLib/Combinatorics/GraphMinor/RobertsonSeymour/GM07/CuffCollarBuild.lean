@@ -96,9 +96,9 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
     have h4 := (hfam.cell c hcF).aBd h3
     rw [hc.discBd_eq] at h4
     exact hn (image_subset_range _ _ h4)
-  let φ : F → ℝ × ℝ → S := fun c p => invFun j (Φ c.1 p)
-  have hφ : ∀ c p, p ∈ cuffBox → j (φ c p) = Φ c.1 p := fun c p hp =>
-      invFun_eq (hrange c.1 c.2 p hp)
+  let φ : F → ℝ × ℝ → S := fun c p => invFun j (Φ c.val p)
+  have hφ : ∀ c p, p ∈ cuffBox → j (φ c p) = Φ c.val p := fun c p hp =>
+      invFun_eq (hrange c.val c.property p hp)
   have hbs : IsBoxSystem φ := isBoxSystem_of_lift hc hb hman h.discΔ hφ
   have hbx : ∀ {m w : ℝ}, m ∈ Icc (0 : ℝ) 1 → w ∈ Icc (0 : ℝ) 2 → (m, w) ∈ cuffBox := fun hm hw =>
       ⟨hm, hw⟩
@@ -106,16 +106,16 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
   have h1I : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have h02 : (0 : ℝ) ∈ Icc (0 : ℝ) 2 := ⟨le_rfl, by norm_num⟩
   have h12 : (1 : ℝ) ∈ Icc (0 : ℝ) 2 := ⟨zero_le_one, by norm_num⟩
-  have hL : ∀ (c : F), ∀ w ∈ Icc (0 : ℝ) 2, j (φ c (0, w)) = Sd c.1.i w := fun c w hw => by
+  have hL : ∀ (c : F), ∀ w ∈ Icc (0 : ℝ) 2, j (φ c (0, w)) = Sd c.val.i w := fun c w hw => by
     rw [hφ c _ (hbx h0I hw)]
-    exact hb.left c.1 c.2 w hw
-  have hRt : ∀ (c : F), ∀ w ∈ Icc (0 : ℝ) 2, j (φ c (1, w)) = Sd c.1.i' w := fun c w hw => by
+    exact hb.left c.val c.property w hw
+  have hRt : ∀ (c : F), ∀ w ∈ Icc (0 : ℝ) 2, j (φ c (1, w)) = Sd c.val.i' w := fun c w hw => by
     rw [hφ c _ (hbx h1I hw)]
-    exact hb.right c.1 c.2 w hw
-  have hφ00 : ∀ c : F, φ c (0, 0) = x c.1.i := fun c => hji (by rw [hL c 0 h02, hb.sideZero])
-  have hφ01 : ∀ c : F, φ c (0, 1) = t c.1.i := fun c => hji (by rw [hL c 1 h12, hb.sideOne])
-  have hφ10 : ∀ c : F, φ c (1, 0) = x c.1.i' := fun c => hji (by rw [hRt c 0 h02, hb.sideZero])
-  have hφ11 : ∀ c : F, φ c (1, 1) = t c.1.i' := fun c => hji (by rw [hRt c 1 h12, hb.sideOne])
+    exact hb.right c.val c.property w hw
+  have hφ00 : ∀ c : F, φ c (0, 0) = x c.val.i := fun c => hji (by rw [hL c 0 h02, hb.sideZero])
+  have hφ01 : ∀ c : F, φ c (0, 1) = t c.val.i := fun c => hji (by rw [hL c 1 h12, hb.sideOne])
+  have hφ10 : ∀ c : F, φ c (1, 0) = x c.val.i' := fun c => hji (by rw [hRt c 0 h02, hb.sideZero])
+  have hφ11 : ∀ c : F, φ c (1, 1) = t c.val.i' := fun c => hji (by rw [hRt c 1 h12, hb.sideOne])
   -- the heights
   set Go := withoutEdges G Nk with hGo
   let Z : F → Set (ℝ × ℝ) := fun c => {p | p ∈ cuffBox ∧ 1 ≤ p.2 ∧ φ c p ∈ Go.U}
@@ -134,7 +134,7 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
     exact Go.V_subset_U (by rw [hGo, withoutEdges_V]; exact h.tV _)⟩
   let f : F → ℝ → ℝ := fun c => topHeight (Z c)
   have hNk : ∀ c p, p ∈ cuffBox → (φ c p ∈ Nk.U ↔ p.2 = 1) := fun c p hp => by
-    rw [← hb.onBd c.1 c.2 p hp, ← hφ c p hp, h.bdE]
+    rw [← hb.onBd c.val c.property p hp, ← hφ c p hp, h.bdE]
     exact hji.mem_set_image.symm
   have hF1 : ∀ c p, p ∈ cuffBox → φ c p ∈ G.U → 1 < p.2 → f c p.1 < p.2 := fun c p hp hU hlt => by
     rcases mem_withoutEdges_or h.nkSub hU with h1 | h1
@@ -167,7 +167,8 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
     by_contra hne
     exact disjoint_left.mp (h.Rdis i i' hne) (h.tmem i) (he ▸ h.tmem i')
   have hused : ∀ i, ∃ (c : F) (e : ℝ), (e = 0 ∨ e = 1) ∧
-      (∀ w ∈ Icc (0 : ℝ) 2, j (φ c (e, w)) = Sd i w) ∧ (e = 0 → c.1.i = i) ∧ (e = 1 → c.1.i' = i) :=
+      (∀ w ∈ Icc (0 : ℝ) 2, j (φ c (e, w)) = Sd i w) ∧ (e = 0 → c.val.i = i) ∧ (e = 1 →
+          c.val.i' = i) :=
       fun i => by
     obtain ⟨c, hcF, hci | hci⟩ := hfam.used i (mem_univ i)
     · refine ⟨⟨c, hcF⟩, 0, .inl rfl, fun w hw => ?_, fun _ => hci, fun h1 => absurd h1 zero_ne_one⟩
@@ -180,20 +181,20 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
       x i ∧ φ c (e, 1) = t i := fun i c e hs => ⟨hji (by rw [hs 0 h02, hb.sideZero]),
       hji (by rw [hs 1 h12, hb.sideOne])⟩
   have hsplit : ∀ c : F, ∃ a b : ℝ, 0 ≤ a ∧ a < b ∧ b ≤ 1 ∧ ∀ m ∈ Icc (0 : ℝ) 1, ∀ i, φ c (m, 1) ∈
-      (R i).U → (i = c.1.i ∧ m ≤ a) ∨ (i = c.1.i' ∧ b ≤ m) := fun c => by
+      (R i).U → (i = c.val.i ∧ m ≤ a) ∨ (i = c.val.i' ∧ b ≤ m) := fun c => by
     have hmem : ∀ m ∈ Icc (0 : ℝ) 1, (m, (1 : ℝ)) ∈ cuffBox := fun m hm => hbx hm h12
     let τ : ℝ → S := fun m => φ c (m, 1)
-    have hτ : IsParam (τ '' Icc 0 1) (t c.1.i) (t c.1.i') τ := by
+    have hτ : IsParam (τ '' Icc 0 1) (t c.val.i) (t c.val.i') τ := by
       refine ⟨(hbs.cont c).comp (Continuous.continuousOn (by fun_prop)) hmem, fun m hm m' hm' he =>
           congrArg Prod.fst (hbs.inj c (hmem m hm) (hmem m' hm') he), rfl, hφ01 c, hφ11 c⟩
     have hP : τ '' Icc 0 1 ⊆ Nk.U := by
       rintro _ ⟨m, hm, rfl⟩
       exact (hNk c _ (hmem m hm)).mpr rfl
-    have hlr : c.1.i ≠ c.1.i' := fun he => by
+    have hlr : c.val.i ≠ c.val.i' := fun he => by
       have h1 : φ c (0, 1) = φ c (1, 1) := by rw [hφ01, hφ11, he]
       have h2 := congrArg Prod.fst (hbs.inj c (hmem 0 h0I) (hmem 1 h1I) h1)
       exact zero_ne_one h2
-    have hoff : ∀ i, i ≠ c.1.i → i ≠ c.1.i' → t i ∉ τ '' Icc 0 1 := by
+    have hoff : ∀ i, i ≠ c.val.i → i ≠ c.val.i' → t i ∉ τ '' Icc 0 1 := by
       rintro i h1 h2 ⟨m, hm, he⟩
       obtain ⟨c', e, he', hs, h3, h4⟩ := hused i
       have heI : e ∈ Icc (0 : ℝ) 1 := by
@@ -313,13 +314,13 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
   have hbottom : ∀ c p, p ∈ cuffBox → (φ c p ∈ bd S ↔ p.2 = 0) := fun c p hp => by
     have h1 : j (φ c p) ∈ Δ' := by
       rw [hφ c p hp]
-      exact hb.mapsΔ c.1 c.2 hp
+      exact hb.mapsΔ c.val c.property hp
     rw [hbdΔ _ h1, hφ c p hp]
-    exact hb.inD c.1 c.2 p hp
+    exact hb.inD c.val c.property p hp
   have hbottomC : ∀ c p, p ∈ cuffBox → p.2 = 0 → φ c p ∈ C := fun c p hp h0 => by
     have h1 : j (φ c p) ∈ range j ∩ D := ⟨mem_range_self _, by
       rw [hφ c p hp]
-      exact (hb.inD c.1 c.2 p hp).mpr h0⟩
+      exact (hb.inD c.val c.property p hp).mpr h0⟩
     rw [hc.inter_eq] at h1
     obtain ⟨z', hz', he⟩ := h1
     exact hji he ▸ hz'
@@ -384,7 +385,7 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
         exact (h.discO.isOpen_discInt hT.2.2).preimage hj
       cMo := hCMo
       inMo := fun c p hp => by
-        have h1 := h.ΔO (hb.mapsΔ c.1 c.2 hp)
+        have h1 := h.ΔO (hb.mapsΔ c.val c.property hp)
         rw [← hpreO]
         refine ⟨?_, ?_⟩
         · change j (φ c p) ∈ Do
@@ -403,13 +404,13 @@ theorem IsCuffCore.exists_collar [T2Space T] (h : IsCuffCore G C j D r v Y E₀ 
       above₂ := fun z hz hU c p hp he => by
         have h1 : ¬ p.2 ≤ 1 := fun h2 => hz.2 (by
           rw [← he, hφ c p hp]
-          exact (hb.inE c.1 c.2 p hp).mpr h2)
+          exact (hb.inE c.val c.property p hp).mpr h2)
         exact hF1 c p hp (he ▸ hU) (not_le.mp h1)
       off₃ := fun z hz c => by
         rintro ⟨p, hp, rfl⟩
         refine hz.2 ?_
         rw [hφ c p hp]
-        exact hb.mapsΔ c.1 c.2 hp
+        exact hb.mapsΔ c.val c.property hp
       touch := fun ρ A B hρ _ htr hnorm hcount hab' hid hO hne =>
           h.touch hS hc hns hρ (fun i a' ha' => htr (x i) (h.xmem i) a' (by
           rw [hTr, hT4 i]

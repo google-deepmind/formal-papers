@@ -77,6 +77,11 @@ and Plotkin sums, and the generalized sphere-covering bound:
   `CodingTheory.sub_finrank_le_logb_hammingBallVolume_generalizedCoveringRadius`,
   `CodingTheory.generalizedCoveringRadius_repetitionCode_fin_three_zmod_two`,
   `CodingTheory.generalizedCoveringRadius_singleParityCheckCode_fin_three_zmod_two`.
+
+## References
+
+* Dor Elimelech, Hengjia Wei, Moshe Schwartz, *On the Generalized Covering Radii of Reed-Muller
+  Codes*, arXiv:2107.09902 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,8 +383,8 @@ theorem codeMatrixPow_mono {C₁ C₂ : Submodule R (ι → A)} (h : C₁ ≤ C�
 /-- Linear equivalence identifying `codeMatrixPow C t` with `Fin t → C`. -/
 def codeMatrixPowEquivPi (C : Submodule R (ι → A)) (t : ℕ) :
     codeMatrixPow C t ≃ₗ[R] (Fin t → C) where
-  toFun V a := ⟨V.1 a, V.2 a⟩
-  invFun f := ⟨Matrix.of fun a ↦ (f a).1, fun a ↦ (f a).2⟩
+  toFun V a := ⟨V.val a, V.property a⟩
+  invFun f := ⟨Matrix.of fun a ↦ (f a).val, fun a ↦ (f a).property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -523,28 +528,28 @@ theorem generalizedCoveringRadius_add_le (C : Submodule R (ι → A)) (t₁ t₂
   obtain ⟨W₁, hW₁, hd₁⟩ := exists_mem_codeMatrixPow_jointDist_le C t₁ V₁
   obtain ⟨W₂, hW₂, hd₂⟩ := exists_mem_codeMatrixPow_jointDist_le C t₂ V₂
   let W : Matrix (Fin (t₁ + t₂)) ι A :=
-    Matrix.of fun s ↦ if hs : s.1 < t₁ then W₁ ⟨s.1, hs⟩ else W₂ ⟨s.1 - t₁, by omega⟩
+    Matrix.of fun s ↦ if hs : s.val < t₁ then W₁ ⟨s.val, hs⟩ else W₂ ⟨s.val - t₁, by omega⟩
   have hW : W ∈ codeMatrixPow C (t₁ + t₂) := fun s ↦ by
-    change (if hs : s.1 < t₁ then W₁ ⟨s.1, hs⟩ else W₂ ⟨s.1 - t₁, _⟩) ∈ C
+    change (if hs : s.val < t₁ then W₁ ⟨s.val, hs⟩ else W₂ ⟨s.val - t₁, _⟩) ∈ C
     split_ifs with hs
-    · exact hW₁ ⟨s.1, hs⟩
-    · exact hW₂ ⟨s.1 - t₁, by omega⟩
+    · exact hW₁ ⟨s.val, hs⟩
+    · exact hW₂ ⟨s.val - t₁, by omega⟩
   refine ⟨W, hW, ?_⟩
   have hsub : (Finset.univ.filter fun i ↦ ∃ s : Fin (t₁ + t₂), V s i ≠ W s i) ⊆
       (Finset.univ.filter fun i ↦ ∃ a : Fin t₁, V₁ a i ≠ W₁ a i) ∪
         (Finset.univ.filter fun i ↦ ∃ b : Fin t₂, V₂ b i ≠ W₂ b i) := fun i hi ↦ by
     obtain ⟨s, hs_ne⟩ := (Finset.mem_filter.mp hi).2
     rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-    by_cases hs : s.1 < t₁
-    · refine Or.inl ⟨Finset.mem_univ i, ⟨s.1, hs⟩, ?_⟩
-      have hVs : V₁ ⟨s.1, hs⟩ i = V s i := by congr 2
-      have hWs : W s i = W₁ ⟨s.1, hs⟩ i := by simp [W, hs]
+    by_cases hs : s.val < t₁
+    · refine Or.inl ⟨Finset.mem_univ i, ⟨s.val, hs⟩, ?_⟩
+      have hVs : V₁ ⟨s.val, hs⟩ i = V s i := by congr 2
+      have hWs : W s i = W₁ ⟨s.val, hs⟩ i := by simp [W, hs]
       rwa [hVs, ← hWs]
-    · refine Or.inr ⟨Finset.mem_univ i, ⟨s.1 - t₁, by omega⟩, ?_⟩
-      have hVs : V₂ ⟨s.1 - t₁, by omega⟩ i = V s i := by
-        change V (Fin.natAdd t₁ ⟨s.1 - t₁, _⟩) i = V s i
+    · refine Or.inr ⟨Finset.mem_univ i, ⟨s.val - t₁, by omega⟩, ?_⟩
+      have hVs : V₂ ⟨s.val - t₁, by omega⟩ i = V s i := by
+        change V (Fin.natAdd t₁ ⟨s.val - t₁, _⟩) i = V s i
         congr 2; ext; dsimp; omega
-      have hWs : W s i = W₂ ⟨s.1 - t₁, by omega⟩ i := by simp [W, hs]
+      have hWs : W s i = W₂ ⟨s.val - t₁, by omega⟩ i := by simp [W, hs]
       rwa [hVs, ← hWs]
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add hd₁ hd₂))
 
@@ -562,15 +567,15 @@ theorem generalizedCoveringRadius_mono_right (C : Submodule R (ι → A)) {t₁ 
     (ht : t₁ ≤ t₂) :
     generalizedCoveringRadius C t₁ ≤ generalizedCoveringRadius C t₂ := by
   rw [generalizedCoveringRadius_le_iff]; intro V₁
-  let V₂ : Matrix (Fin t₂) ι A := Matrix.of fun b ↦ if hb : b.1 < t₁ then V₁ ⟨b.1, hb⟩ else 0
+  let V₂ : Matrix (Fin t₂) ι A := Matrix.of fun b ↦ if hb : b.val < t₁ then V₁ ⟨b.val, hb⟩ else 0
   obtain ⟨W₂, hW₂, hd₂⟩ := exists_mem_codeMatrixPow_jointDist_le C t₂ V₂
-  let W₁ : Matrix (Fin t₁) ι A := Matrix.of fun a ↦ W₂ ⟨a.1, a.2.trans_le ht⟩
-  refine ⟨W₁, fun a ↦ hW₂ ⟨a.1, a.2.trans_le ht⟩, ?_⟩
+  let W₁ : Matrix (Fin t₁) ι A := Matrix.of fun a ↦ W₂ ⟨a.val, a.isLt.trans_le ht⟩
+  refine ⟨W₁, fun a ↦ hW₂ ⟨a.val, a.isLt.trans_le ht⟩, ?_⟩
   have hsub : (Finset.univ.filter fun i ↦ ∃ a : Fin t₁, V₁ a i ≠ W₁ a i) ⊆
       Finset.univ.filter fun i ↦ ∃ b : Fin t₂, V₂ b i ≠ W₂ b i := fun i hi ↦ by
     obtain ⟨a, ha⟩ := (Finset.mem_filter.mp hi).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ i, ⟨a.1, a.2.trans_le ht⟩, ?_⟩
-    simpa [V₂, W₁, a.2] using ha
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ i, ⟨a.val, a.isLt.trans_le ht⟩, ?_⟩
+    simpa [V₂, W₁, a.isLt] using ha
   exact (Finset.card_le_card hsub).trans hd₂
 
 /-- **Antitonicity in the code**: `C₁ ≤ C₂` implies `R_t(C₂) ≤ R_t(C₁)`. -/
@@ -658,12 +663,12 @@ theorem generalizedCoveringRadius_le_card_sub_finrank {F ι : Type*} [Field F] [
   classical
   obtain ⟨s, -, hs⟩ := exists_isInformationSet C
   rw [generalizedCoveringRadius_le_iff]; intro V
-  let W : Matrix (Fin t) ι F := Matrix.of fun a ↦ (hs.equiv.symm (fun j : s ↦ V a j.1)).1
-  have hW : W ∈ codeMatrixPow C t := fun a ↦ (hs.equiv.symm (fun j : s ↦ V a j.1)).2
+  let W : Matrix (Fin t) ι F := Matrix.of fun a ↦ (hs.equiv.symm (fun j : s ↦ V a j.val)).val
+  have hW : W ∈ codeMatrixPow C t := fun a ↦ (hs.equiv.symm (fun j : s ↦ V a j.val)).property
   have hsub : (Finset.univ.filter fun i : ι ↦ ∃ a : Fin t, V a i ≠ W a i) ⊆ sᶜ.toFinset :=
     fun i hi ↦ Set.mem_toFinset.mpr fun his ↦
       let ⟨a, ha⟩ := (Finset.mem_filter.mp hi).2
-      ha (hs.equiv_symm_apply (fun j : s ↦ V a j.1) ⟨i, his⟩).symm
+      ha (hs.equiv_symm_apply (fun j : s ↦ V a j.val) ⟨i, his⟩).symm
   refine ⟨W, hW, (Finset.card_le_card hsub).trans_eq ?_⟩
   rw [Set.toFinset_card, Fintype.card_compl_set, Set.fintypeCard_eq_ncard, hs.ncard_eq_finrank]
 
@@ -715,7 +720,7 @@ private lemma surjective_mulVecLin_of_linearIndependent_row [Finite ρ] {H : Mat
   cases nonempty_fintype ρ
   rw [← LinearMap.range_eq_top]
   apply Submodule.eq_top_of_finrank_eq
-  rw [← Matrix.rank, hli.rank_matrix, Module.finrank_fintype_fun_eq_card]
+  rw [Matrix.finrank_range_mulVecLin, hli.rank_matrix, Module.finrank_fintype_fun_eq_card]
 
 variable [Fintype F] [Finite ρ] [DecidableEq F]
 
@@ -1277,7 +1282,7 @@ theorem generalizedCoveringRadius_singleParityCheckCode_fin_three_zmod_two :
     have hcard : Nat.card (singleParityCheckCode (ZMod 2) (Fin 3)) = 2 ^ 2 := by
       rw [natCard_singleParityCheckCode]; simp
     rw [Module.natCard_eq_pow_finrank (K := ZMod 2)] at hcard
-    exact Nat.pow_right_injective (by decide : 1 < 2) (by simpa using hcard)
+    exact Nat.pow_right_injective (by decide : 1 < 2) (by simp)
   apply le_antisymm
   · have hle := generalizedCoveringRadius_le_card_sub_finrank
       (singleParityCheckCode (ZMod 2) (Fin 3)) 2

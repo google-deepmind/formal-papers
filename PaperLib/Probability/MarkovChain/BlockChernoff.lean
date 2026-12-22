@@ -96,6 +96,11 @@ This module provides reusable Markov-chain concentration and symmetry infrastruc
   additive group random walks.
 - `SimpleGraph.exists_nontrivial_srwKernel_witness`,
   `MeasureTheory.Measure.exists_nontrivial_additiveWalk_witness`: `[Nontrivial]` witnesses.
+
+## References
+
+* Kazuki Okamura, *Asymptotic estimates for multiple point ranges of transient random walks on
+  graphs*, arXiv:2606.00648 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,7 +402,7 @@ private theorem measurable_extendPrefix (n : ℕ) : Measurable (extendPrefix (α
 
 omit [MeasurableSpace α] in
 private theorem extendPrefix_eval_eq (n : ℕ) (ω : ℕ → α) {i : ℕ} (hi : i ≤ n) :
-    extendPrefix n (fun j : Fin (n + 1) ↦ ω j.1) i = ω i := by
+    extendPrefix n (fun j : Fin (n + 1) ↦ ω j.val) i = ω i := by
   simp [extendPrefix, min_eq_left hi]
 
 /-- A measurable real function on `ℕ → α` that depends only on coordinates `0..n` is strongly
@@ -405,9 +410,9 @@ measurable with respect to `Filtration.piLE n`. -/
 theorem stronglyMeasurable_piLE_of_eqOn_le {n : ℕ} {f : (ℕ → α) → ℝ} (hf : Measurable f)
     (hdep : ∀ ω₁ ω₂ : ℕ → α, (∀ i ≤ n, ω₁ i = ω₂ i) → f ω₁ = f ω₂) :
     StronglyMeasurable[Filtration.piLE (X := fun _ : ℕ ↦ α) n] f := by
-  have hfac : f = (f ∘ extendPrefix n) ∘ fun ω (j : Fin (n + 1)) ↦ ω j.1 := by
+  have hfac : f = (f ∘ extendPrefix n) ∘ fun ω (j : Fin (n + 1)) ↦ ω j.val := by
     funext ω
-    exact (hdep (extendPrefix n (fun j : Fin (n + 1) ↦ ω j.1)) ω
+    exact (hdep (extendPrefix n (fun j : Fin (n + 1) ↦ ω j.val)) ω
       fun i hi ↦ extendPrefix_eval_eq n ω hi).symm
   have hcomp : Measurable[Filtration.piLE (X := fun _ : ℕ ↦ α) n] f := by
     rw [hfac, Filtration.piLE_eq_comap_prefix]
@@ -685,12 +690,12 @@ private theorem hittingAfter_le_eq_of_map [MeasurableSingletonClass β]
     {P₁ : Measure (ℕ → α)} {P₂ : Measure (ℕ → β)} {u : α → β} (hu_meas : Measurable u)
     (hu_inj : Function.Injective u) (hmap : P₁.map (fun ω n ↦ u (ω n)) = P₂)
     (x : α) (k : ℕ) (m : WithTop ℕ) :
-    P₂ {ω | hittingAfter (fun n ω ↦ ω n) {u x} k ω ≤ m} =
-      P₁ {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≤ m} := by
+    P₂ {ω | Function.hittingAfter ω {u x} k ≤ m} =
+      P₁ {ω | Function.hittingAfter ω {x} k ≤ m} := by
   have hpi : Measurable (fun (ω : ℕ → α) (n : ℕ) ↦ u (ω n)) :=
     measurable_pi_iff.mpr fun n ↦ hu_meas.comp (measurable_pi_apply n)
   have hmeas : MeasurableSet
-      {ω' : ℕ → β | hittingAfter (fun n ω' ↦ ω' n) {u x} k ω' ≤ m} :=
+      {ω' : ℕ → β | Function.hittingAfter ω' {u x} k ≤ m} :=
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := k)
       (measurableSet_singleton (u x))).measurable' measurableSet_Iic
   rw [← hmap, Measure.map_apply hpi hmeas]
@@ -699,21 +704,21 @@ private theorem hittingAfter_le_eq_of_map [MeasurableSingletonClass β]
   simp only [Set.mem_preimage, Set.mem_ofPred_eq]
   induction m using WithTop.recTopCoe with
   | top => simp
-  | coe n => simp only [hittingAfter_le_iff, Set.mem_singleton_iff, hu_inj.eq_iff]
+  | coe n => simp only [Function.hittingAfter_le_iff, Set.mem_singleton_iff, hu_inj.eq_iff]
 
 private theorem hittingAfter_ne_top_eq_of_map [MeasurableSingletonClass β]
     {P₁ : Measure (ℕ → α)} {P₂ : Measure (ℕ → β)} {u : α → β} (hu_meas : Measurable u)
     (hu_inj : Function.Injective u) (hmap : P₁.map (fun ω n ↦ u (ω n)) = P₂)
     (x : α) (k : ℕ) :
-    P₂ {ω | hittingAfter (fun n ω ↦ ω n) {u x} k ω ≠ ⊤} =
-      P₁ {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≠ ⊤} := by
+    P₂ {ω | Function.hittingAfter ω {u x} k ≠ ⊤} =
+      P₁ {ω | Function.hittingAfter ω {x} k ≠ ⊤} := by
   have hpi : Measurable (fun (ω : ℕ → α) (n : ℕ) ↦ u (ω n)) :=
     measurable_pi_iff.mpr fun n ↦ hu_meas.comp (measurable_pi_apply n)
   have hmeas := measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton (u x)) k
   rw [← hmap, Measure.map_apply hpi hmeas]
   congr 1
   ext ω
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, ne_eq, hittingAfter_eq_top_iff,
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, ne_eq, Function.hittingAfter_eq_top_iff,
     Set.mem_singleton_iff, hu_inj.eq_iff]
 
 private theorem visitCount_eq_of_map [MeasurableSingletonClass β]
@@ -951,9 +956,9 @@ theorem srwKernel_pow_apply_singleton_iso (hdeg₁ : ∀ v, 0 < G₁.degree v)
 theorem srwKernel_markovChainLaw_hittingAfter_le_eq_of_iso (hdeg₁ : ∀ v, 0 < G₁.degree v)
     (hdeg₂ : ∀ v, 0 < G₂.degree v) (φ : G₁ ≃g G₂) (x₀ x : α) (k : ℕ) (m : WithTop ℕ) :
     markovChainLaw (Measure.dirac (φ x₀)) (G₂.srwKernel hdeg₂)
-        {ω | hittingAfter (fun n ω ↦ ω n) {φ x} k ω ≤ m} =
+        {ω | Function.hittingAfter ω {φ x} k ≤ m} =
       markovChainLaw (Measure.dirac x₀) (G₁.srwKernel hdeg₁)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≤ m} :=
+        {ω | Function.hittingAfter ω {x} k ≤ m} :=
   Measure.hittingAfter_le_eq_of_map (measurable_of_countable _) φ.injective
     (markovChainLaw_dirac_srwKernel_map_iso hdeg₁ hdeg₂ φ x₀) x k m
 
@@ -962,9 +967,9 @@ probabilities) for `srwKernel`. -/
 theorem srwKernel_markovChainLaw_hittingAfter_ne_top_eq_of_iso (hdeg₁ : ∀ v, 0 < G₁.degree v)
     (hdeg₂ : ∀ v, 0 < G₂.degree v) (φ : G₁ ≃g G₂) (x₀ x : α) (k : ℕ) :
     markovChainLaw (Measure.dirac (φ x₀)) (G₂.srwKernel hdeg₂)
-        {ω | hittingAfter (fun n ω ↦ ω n) {φ x} k ω ≠ ⊤} =
+        {ω | Function.hittingAfter ω {φ x} k ≠ ⊤} =
       markovChainLaw (Measure.dirac x₀) (G₁.srwKernel hdeg₁)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≠ ⊤} :=
+        {ω | Function.hittingAfter ω {x} k ≠ ⊤} :=
   Measure.hittingAfter_ne_top_eq_of_map (measurable_of_countable _) φ.injective
     (markovChainLaw_dirac_srwKernel_map_iso hdeg₁ hdeg₂ φ x₀) x k
 
@@ -991,9 +996,9 @@ theorem srwKernel_pow_apply_singleton_self_eq (hdeg : ∀ v, 0 < G.degree v)
 theorem srwKernel_markovChainLaw_hittingAfter_le_eq (hdeg : ∀ v, 0 < G.degree v)
     (htrans : ∀ x y : α, ∃ φ : G ≃g G, φ x = y) (k : ℕ) (m : WithTop ℕ) (x y : α) :
     markovChainLaw (Measure.dirac x) (G.srwKernel hdeg)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≤ m} =
+        {ω | Function.hittingAfter ω {x} k ≤ m} =
       markovChainLaw (Measure.dirac y) (G.srwKernel hdeg)
-        {ω | hittingAfter (fun n ω ↦ ω n) {y} k ω ≤ m} := by
+        {ω | Function.hittingAfter ω {y} k ≤ m} := by
   obtain ⟨φ, rfl⟩ := htrans x y
   exact (srwKernel_markovChainLaw_hittingAfter_le_eq_of_iso hdeg hdeg φ x x k m).symm
 
@@ -1002,9 +1007,9 @@ independent of `x`. -/
 theorem srwKernel_markovChainLaw_hittingAfter_ne_top_eq (hdeg : ∀ v, 0 < G.degree v)
     (htrans : ∀ x y : α, ∃ φ : G ≃g G, φ x = y) (k : ℕ) (x y : α) :
     markovChainLaw (Measure.dirac x) (G.srwKernel hdeg)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≠ ⊤} =
+        {ω | Function.hittingAfter ω {x} k ≠ ⊤} =
       markovChainLaw (Measure.dirac y) (G.srwKernel hdeg)
-        {ω | hittingAfter (fun n ω ↦ ω n) {y} k ω ≠ ⊤} := by
+        {ω | Function.hittingAfter ω {y} k ≠ ⊤} := by
   obtain ⟨φ, rfl⟩ := htrans x y
   exact (srwKernel_markovChainLaw_hittingAfter_ne_top_eq_of_iso hdeg hdeg φ x x k).symm
 
@@ -1069,9 +1074,9 @@ spatially constant. -/
 theorem additiveWalk_markovChainLaw_hittingAfter_le_eq (μ : Measure G) [IsProbabilityMeasure μ]
     (k : ℕ) (m : WithTop ℕ) (x y : G) :
     markovChainLaw (Measure.dirac x) (additiveWalk μ)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≤ m} =
+        {ω | Function.hittingAfter ω {x} k ≤ m} =
       markovChainLaw (Measure.dirac y) (additiveWalk μ)
-        {ω | hittingAfter (fun n ω ↦ ω n) {y} k ω ≤ m} := by
+        {ω | Function.hittingAfter ω {y} k ≤ m} := by
   simpa [sub_add_cancel] using
     (hittingAfter_le_eq_of_map (measurable_const_add (y - x)) (add_right_injective (y - x))
       (markovChainLaw_dirac_additiveWalk_map_add_left μ (y - x) x) x k m).symm
@@ -1081,9 +1086,9 @@ spatially constant. -/
 theorem additiveWalk_markovChainLaw_hittingAfter_ne_top_eq (μ : Measure G)
     [IsProbabilityMeasure μ] (k : ℕ) (x y : G) :
     markovChainLaw (Measure.dirac x) (additiveWalk μ)
-        {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≠ ⊤} =
+        {ω | Function.hittingAfter ω {x} k ≠ ⊤} =
       markovChainLaw (Measure.dirac y) (additiveWalk μ)
-        {ω | hittingAfter (fun n ω ↦ ω n) {y} k ω ≠ ⊤} := by
+        {ω | Function.hittingAfter ω {y} k ≠ ⊤} := by
   simpa [sub_add_cancel] using
     (hittingAfter_ne_top_eq_of_map (measurable_const_add (y - x)) (add_right_injective (y - x))
       (markovChainLaw_dirac_additiveWalk_map_add_left μ (y - x) x) x k).symm
@@ -1146,9 +1151,9 @@ theorem exists_nontrivial_additiveWalk_witness :
       (∀ (n : ℕ) (x y : ℤ), (additiveWalk μ ^ n) x {x} = (additiveWalk μ ^ n) y {y}) ∧
         (∀ (k : ℕ) (m : WithTop ℕ) (x y : ℤ),
           markovChainLaw (Measure.dirac x) (additiveWalk μ)
-              {ω | hittingAfter (fun n ω ↦ ω n) {x} k ω ≤ m} =
+              {ω | Function.hittingAfter ω {x} k ≤ m} =
             markovChainLaw (Measure.dirac y) (additiveWalk μ)
-              {ω | hittingAfter (fun n ω ↦ ω n) {y} k ω ≤ m}) ∧
+              {ω | Function.hittingAfter ω {y} k ≤ m}) ∧
         (additiveWalk μ (0 : ℤ) {1} = 1) := by
   refine ⟨Measure.dirac (1 : ℤ), inferInstance, ?_, ?_, ?_⟩
   · exact additiveWalk_pow_apply_singleton_self (Measure.dirac (1 : ℤ))

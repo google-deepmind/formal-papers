@@ -4,7 +4,6 @@ public import PaperLib.Computability.Halting.Completeness
 public import PaperLib.Computability.Primrec.NormalForm
 public import TauCeti.Computability.Inseparable
 
-import PaperLib.Computability.TuringDegree.DeltaTwo
 import TauCeti.Computability.Hierarchy.Closure
 
 /-!
@@ -64,7 +63,7 @@ computes `shoenfieldA a`. In particular, whenever `shoenfieldA a` is noncomputab
 
 public section
 
-open Encodable Denumerable TauCeti.ArithmeticalHierarchy PaperLib.ArithmeticalHierarchy
+open Encodable Denumerable TauCeti.ArithmeticalHierarchy
 open scoped Computability
 
 namespace Nat.Partrec.Code

@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Orientation.Cover.Smooth
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex
@@ -12,7 +13,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
 import TauCeti.Data.SignType.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -29,10 +30,13 @@ non-orientable) modelled on an `(n + 1)`-dimensional real inner product space `E
 
 ## Main declarations
 
-- `PaperLib.PoincareHopf.pullbackVectorField`,
-  `PaperLib.PoincareHopf.continuous_pullbackVectorField`,
-  `PaperLib.PoincareHopf.orientationCoverPullbackVectorField`: pullback along `C¹` local
-  diffeomorphisms.
+- `PaperLib.PoincareHopf.mfderiv_mpullback_apply`,
+  `PaperLib.PoincareHopf.mpullback_eq_zero_iff`,
+  `PaperLib.PoincareHopf.mpullback_eq_iff`,
+  `PaperLib.PoincareHopf.mpullback_comp`,
+  `PaperLib.PoincareHopf.continuous_mpullback`,
+  `PaperLib.PoincareHopf.mpullback_deck_orientationCover_proj`: properties of Mathlib's
+  `VectorField.mpullback` along `C¹` local diffeomorphisms and the orientation double cover.
 - `PaperLib.PoincareHopf.sectionIndex_pullback_eq_of_isLocalDiffeomorph`: local diffeomorphism
   invariance of the oriented section index (both orientation-preserving and orientation-reversing).
 - `PaperLib.PoincareHopf.vectorFieldIndex`,
@@ -69,68 +73,67 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
 
-/-- The pullback of a tangent vector field `v` on `M` along a `C¹` local diffeomorphism
-`f : N → M`, defined pointwise by applying `(df_y)⁻¹` to `v (f y)`. -/
-def pullbackVectorField {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
-    (v : (x : M) → TangentSpace I x) (y : N) : TangentSpace I' y :=
-  (hf.mfderivToContinuousLinearEquiv one_ne_zero y).symm (v (f y))
+/-- Along a `C¹` local diffeomorphism `f`, `VectorField.mpullback` applies `(df_y)⁻¹` to
+`v (f y)`. -/
+theorem mpullback_eq_mfderivToContinuousLinearEquiv_symm {f : N → M}
+    (hf : IsLocalDiffeomorph I' I 1 f) (v : (x : M) → TangentSpace I x) (y : N) :
+    VectorField.mpullback I' I f v y =
+      (hf.mfderivToContinuousLinearEquiv one_ne_zero y).symm (v (f y)) := by
+  rw [VectorField.mpullback_apply, ← hf.mfderivToContinuousLinearEquiv_coe one_ne_zero y,
+    ContinuousLinearMap.inverse_equiv]
+  rfl
 
-/-- The differential of `f` pushes `pullbackVectorField hf v` forward to `v` along `f`. -/
-@[simp]
-theorem mfderiv_pullbackVectorField_apply {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
+/-- The differential of a `C¹` local diffeomorphism `f` pushes `VectorField.mpullback I' I f v`
+forward to `v` along `f`. -/
+theorem mfderiv_mpullback_apply {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     (v : (x : M) → TangentSpace I x) (y : N) :
-    mfderiv I' I f y (pullbackVectorField hf v y) = v (f y) := by
-  rw [← hf.mfderivToContinuousLinearEquiv_coe one_ne_zero y]
+    mfderiv I' I f y (VectorField.mpullback I' I f v y) = v (f y) := by
+  rw [mpullback_eq_mfderivToContinuousLinearEquiv_symm hf,
+    ← hf.mfderivToContinuousLinearEquiv_coe one_ne_zero y]
   exact (hf.mfderivToContinuousLinearEquiv one_ne_zero y).apply_symm_apply (v (f y))
 
-/-- The pulled-back vector field vanishes at `y` if and only if `v` vanishes at `f y`. -/
-@[simp]
-theorem pullbackVectorField_eq_zero_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
+/-- The pulled-back vector field along a `C¹` local diffeomorphism vanishes at `y` if and only if
+`v` vanishes at `f y`. -/
+theorem mpullback_eq_zero_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     (v : (x : M) → TangentSpace I x) (y : N) :
-    pullbackVectorField hf v y = 0 ↔ v (f y) = 0 := by simp [pullbackVectorField]
+    VectorField.mpullback I' I f v y = 0 ↔ v (f y) = 0 := by
+  rw [mpullback_eq_mfderivToContinuousLinearEquiv_symm hf]
+  simp
 
-/-- Characterization of `pullbackVectorField` by its image under `mfderiv I' I f y`. -/
-theorem pullbackVectorField_eq_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
+/-- Characterization of `VectorField.mpullback` along a `C¹` local diffeomorphism by its image
+under `mfderiv I' I f y`. -/
+theorem mpullback_eq_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     (v : (x : M) → TangentSpace I x) (y : N) (w : TangentSpace I' y) :
-    pullbackVectorField hf v y = w ↔ mfderiv I' I f y w = v (f y) := by
-  rw [pullbackVectorField, ContinuousLinearEquiv.symm_apply_eq,
-    ← hf.mfderivToContinuousLinearEquiv_coe one_ne_zero y, eq_comm]; rfl
+    VectorField.mpullback I' I f v y = w ↔ mfderiv I' I f y w = v (f y) := by
+  rw [mpullback_eq_mfderivToContinuousLinearEquiv_symm hf, ContinuousLinearEquiv.symm_apply_eq,
+    ← hf.mfderivToContinuousLinearEquiv_coe one_ne_zero y, eq_comm]
+  rfl
 
-/-- Pullback of a vector field depends only on the underlying map. -/
-theorem pullbackVectorField_congr {f g : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
-    (hg : IsLocalDiffeomorph I' I 1 g) (hfg : f = g) (v : (x : M) → TangentSpace I x) :
-    pullbackVectorField hf v = pullbackVectorField hg v := by
-  subst hfg; funext y; rw [pullbackVectorField_eq_iff, mfderiv_pullbackVectorField_apply]
-
-/-- Pulling back a vector field along a composite of local diffeomorphisms equals successive
+/-- Pulling back a vector field along a composite of `C¹` local diffeomorphisms equals successive
 pullback. -/
-theorem pullbackVectorField_comp {E'' H'' P : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+theorem mpullback_comp {E'' H'' P : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
     [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace P]
     [ChartedSpace H'' P] {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     {g : P → N} (hg : IsLocalDiffeomorph I'' I' 1 g) (v : (x : M) → TangentSpace I x) (p : P) :
-    pullbackVectorField (isLocalDiffeomorph_iff.2 fun x ↦ (isLocalDiffeomorph_iff.1 hg x).comp
-        (K := I) (P := M) (isLocalDiffeomorph_iff.1 hf (g x))) v p =
-      pullbackVectorField hg (pullbackVectorField hf v) p := by
-  rw [pullbackVectorField_eq_iff, mfderiv_comp p (hf.mdifferentiable one_ne_zero (g p))
-    (hg.mdifferentiable one_ne_zero p), ContinuousLinearMap.comp_apply,
-    mfderiv_pullbackVectorField_apply, mfderiv_pullbackVectorField_apply]; rfl
-
-private theorem exists_partialDiffeomorph_of_isLocalDiffeomorph {f : N → M}
-    (hf : IsLocalDiffeomorph I' I 1 f) (y : N) :
-    ∃ Φ : PartialDiffeomorph I' I N M 1, y ∈ Φ.source ∧ EqOn f Φ Φ.source := by
-  let g := (hf y).localInverse
-  refine ⟨g.symm.restrOpen (f ⁻¹' g.source) (g.open_source.preimage hf.contMDiff.continuous),
-    by rw [PartialDiffeomorph.restrOpen_source]; exact ⟨(hf y).localInverse_mem_target,
-      (hf y).localInverse_mem_source⟩, fun x hx ↦ ?_⟩
-  rw [PartialDiffeomorph.restrOpen_source] at hx; rw [PartialDiffeomorph.coe_restrOpen]
-  exact ((hf y).localInverse_left_inv hx.1 ▸ g.left_inv hx.2).symm
+    VectorField.mpullback I'' I (f ∘ g) v p =
+      VectorField.mpullback I'' I' g (VectorField.mpullback I' I f v) p := by
+  rw [← VectorField.mpullbackWithin_univ (I := I'') (I' := I),
+    ← VectorField.mpullbackWithin_univ (I := I'') (I' := I'),
+    ← VectorField.mpullbackWithin_univ (I := I') (I' := I)]
+  exact VectorField.mpullbackWithin_comp_of_left
+    (hg.mdifferentiable one_ne_zero p).mdifferentiableWithinAt (mapsTo_univ g univ)
+    (uniqueMDiffWithinAt_univ I'')
+    (by
+      rw [mfderivWithin_univ]
+      exact ⟨hf.mfderivToContinuousLinearEquiv one_ne_zero (g p),
+        hf.mfderivToContinuousLinearEquiv_coe one_ne_zero (g p)⟩)
 
 /-- The pullback of a continuous tangent vector field along a `C¹` local diffeomorphism is
-continuous. -/
-theorem continuous_pullbackVectorField [IsManifold I 1 M] [IsManifold I' 1 N]
+continuous (without requiring completeness of the model spaces). -/
+theorem continuous_mpullback [IsManifold I 1 M] [IsManifold I' 1 N]
     {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     {v : (x : M) → TangentSpace I x} (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) :
-    Continuous fun y ↦ TotalSpace.mk' E' y (pullbackVectorField hf v y) := by
+    Continuous fun y ↦ TotalSpace.mk' E' y (VectorField.mpullback I' I f v y) := by
   rw [continuous_iff_continuousAt]; intro y₀
   let g := (hf y₀).localInverse
   refine (ContinuousAt.comp (f := fun y ↦ TotalSpace.mk' E (f y) (v (f y)))
@@ -144,23 +147,23 @@ theorem continuous_pullbackVectorField [IsManifold I 1 M] [IsManifold I' 1 N]
     ((Filter.eventuallyEq_of_mem (g.open_target.mem_nhds hy.1)
       (hf y₀).localInverse_eqOn_left).mfderiv_eq.trans mfderiv_id)
   refine TotalSpace.ext ((hf y₀).localInverse_left_inv hy.1) (heq_of_eq ?_)
-  change mfderiv I I' g (f y) (v (f y)) = pullbackVectorField hf v y
-  have h1 := congrArg (fun L ↦ L (pullbackVectorField hf v y)) hcomp
-  simp only [ContinuousLinearMap.comp_apply, mfderiv_pullbackVectorField_apply] at h1; exact h1
+  change mfderiv I I' g (f y) (v (f y)) = VectorField.mpullback I' I f v y
+  have h1 := congrArg (fun L ↦ L (VectorField.mpullback I' I f v y)) hcomp
+  simp only [ContinuousLinearMap.comp_apply, mfderiv_mpullback_apply hf] at h1; exact h1
 
 private theorem tangentMap_symm_self (Φ : PartialDiffeomorph I' I N M 1)
-    {p : TangentBundle I' N} (hp : p.1 ∈ Φ.source) :
+    {p : TangentBundle I' N} (hp : p.proj ∈ Φ.source) :
     tangentMap I I' Φ.symm (tangentMap I' I Φ p) = p := by
-  have hcomp := (mfderiv_comp p.1 (Φ.symm.mdifferentiableAt one_ne_zero (Φ.map_source hp))
+  have hcomp := (mfderiv_comp p.proj (Φ.symm.mdifferentiableAt one_ne_zero (Φ.map_source hp))
     (Φ.mdifferentiableAt one_ne_zero hp)).symm.trans ((Filter.eventuallyEq_of_mem
     (Φ.open_source.mem_nhds hp) fun _ hx ↦ Φ.left_inv hx).mfderiv_eq.trans mfderiv_id)
-  exact TotalSpace.ext (Φ.left_inv hp) (heq_of_eq (congrArg (fun L ↦ L p.2) hcomp))
+  exact TotalSpace.ext (Φ.left_inv hp) (heq_of_eq (congrArg (fun L ↦ L p.snd) hcomp))
 
-private theorem exists_isolating_nhds_pullback_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
+private theorem exists_isolating_nhds_mpullback_iff {f : N → M} (hf : IsLocalDiffeomorph I' I 1 f)
     {v : (x : M) → TangentSpace I x} {y : N} :
-    (∃ U, IsOpen U ∧ y ∈ U ∧ ∀ x ∈ U, pullbackVectorField hf v x = 0 → x = y) ↔
+    (∃ U, IsOpen U ∧ y ∈ U ∧ ∀ x ∈ U, VectorField.mpullback I' I f v x = 0 → x = y) ↔
       (∃ V, IsOpen V ∧ f y ∈ V ∧ ∀ z ∈ V, v z = 0 → z = f y) := by
-  obtain ⟨Φ, hyΦ, hEq⟩ := exists_partialDiffeomorph_of_isLocalDiffeomorph hf y
+  obtain ⟨Φ, hyΦ, -, hEq⟩ := (hf y).exists_partialDiffeomorph_eqOn univ_mem
   refine ⟨fun ⟨U, hU, hyU, hUy⟩ ↦ ⟨Φ '' (U ∩ Φ.source),
       Φ.toOpenPartialHomeomorph.isOpen_image_of_subset_source (hU.inter Φ.open_source)
         inter_subset_right, ⟨y, ⟨hyU, hyΦ⟩, (hEq hyΦ).symm⟩, ?_⟩,
@@ -168,10 +171,10 @@ private theorem exists_isolating_nhds_pullback_iff {f : N → M} (hf : IsLocalDi
       Φ.open_source.inter (hV.preimage hf.contMDiff.continuous), ⟨hyΦ, hfyV⟩, fun x hx hvx ↦
         Φ.injOn hx.1 hyΦ (by
           rw [← hEq hx.1, ← hEq hyΦ]
-          exact hVz (f x) hx.2 ((pullbackVectorField_eq_zero_iff hf v x).1 hvx))⟩⟩
+          exact hVz (f x) hx.2 ((mpullback_eq_zero_iff hf v x).1 hvx))⟩⟩
   rintro _ ⟨x, ⟨hxU, hxΦ⟩, rfl⟩ hvx
   rw [← hEq hxΦ] at hvx
-  rw [hUy x hxU ((pullbackVectorField_eq_zero_iff hf v x).2 hvx), hEq hyΦ]
+  rw [hUy x hxU ((mpullback_eq_zero_iff hf v x).2 hvx), hEq hyΦ]
 
 end Pullback
 
@@ -180,36 +183,23 @@ section OrientationCoverPullback
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
-/-- The pullback of a tangent vector field `v` on `M` to its orientation double cover. -/
-def orientationCoverPullbackVectorField (v : (x : M) → TangentSpace I x) :
-    (p : OrientationCover I M) → TangentSpace I p :=
-  pullbackVectorField (OrientationCover.isLocalDiffeomorph_proj (I := I) (M := M) (n := 1)) v
-
-@[simp]
-theorem orientationCoverPullbackVectorField_eq_zero_iff (v : (x : M) → TangentSpace I x)
-    (p : OrientationCover I M) : orientationCoverPullbackVectorField v p = 0 ↔ v p.proj = 0 :=
-  pullbackVectorField_eq_zero_iff _ v p
-
-/-- The pullback of a continuous vector field to the orientation double cover is continuous. -/
-theorem continuous_orientationCoverPullbackVectorField {v : (x : M) → TangentSpace I x}
-    (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) :
-    Continuous fun p : OrientationCover I M ↦
-      TotalSpace.mk' E p (orientationCoverPullbackVectorField v p) :=
-  continuous_pullbackVectorField _ hv
-
-/-- The pulled-back vector field on the orientation double cover is invariant under the deck
+/-- The pullback of a vector field to the orientation double cover is invariant under the deck
 involution. -/
-theorem pullbackVectorField_deck_orientationCoverPullbackVectorField
-    (v : (x : M) → TangentSpace I x) (p : OrientationCover I M) :
-    pullbackVectorField ((OrientationCover.deckDiffeomorph (I := I) (M := M) 1).isLocalDiffeomorph)
-      (orientationCoverPullbackVectorField v) p = orientationCoverPullbackVectorField v p := by
-  simp only [orientationCoverPullbackVectorField]
-  rw [← pullbackVectorField_comp
+theorem mpullback_deck_orientationCover_proj (v : (x : M) → TangentSpace I x)
+    (p : OrientationCover I M) :
+    VectorField.mpullback I I (OrientationCover.deckDiffeomorph (I := I) (M := M) 1)
+      (VectorField.mpullback I I VectorBundleOrientationCover.proj v) p =
+      VectorField.mpullback I I VectorBundleOrientationCover.proj v p := by
+  rw [← mpullback_comp
     (OrientationCover.isLocalDiffeomorph_proj (I := I) (M := M) (n := 1))
     (OrientationCover.deckDiffeomorph (I := I) (M := M) 1).isLocalDiffeomorph v p]
-  exact congrFun (pullbackVectorField_congr _ _ (funext fun q ↦ by
+  have hcomp :
+      (VectorBundleOrientationCover.proj : OrientationCover I M → M) ∘
+        (OrientationCover.deckDiffeomorph (I := I) (M := M) 1) =
+      VectorBundleOrientationCover.proj := funext fun q ↦ by
     rw [Function.comp_apply, OrientationCover.deckDiffeomorph_apply,
-      VectorBundleOrientationCover.proj_deck]) v) p
+      VectorBundleOrientationCover.proj_deck]
+  rw [hcomp]
 
 end OrientationCoverPullback
 
@@ -227,7 +217,7 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDime
 private def pullbackTangentTrivialization (Φ : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) N M 1)
     (eM : Trivialization E (π E (TangentSpace 𝓘(ℝ, E) : M → Type))) :
     Trivialization E (π E (TangentSpace 𝓘(ℝ, E) : N → Type)) where
-  toFun p := (p.1, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2)
+  toFun p := (p.proj, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2)
   invFun q := tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ.symm (eM.invFun (Φ q.1, q.2))
   source := π E (TangentSpace 𝓘(ℝ, E)) ⁻¹' (Φ.source ∩ Φ ⁻¹' eM.baseSet)
   target := (Φ.source ∩ Φ ⁻¹' eM.baseSet) ×ˢ Set.univ
@@ -238,21 +228,21 @@ private def pullbackTangentTrivialization (Φ : PartialDiffeomorph 𝓘(ℝ, E) 
   proj_toFun _ _ := rfl
   map_source' _ hp := ⟨hp, mem_univ _⟩
   map_target' q hq := by
-    have hproj : (eM.invFun (Φ q.1, q.2)).1 = Φ q.1 := eM.proj_symm_apply' hq.1.2
+    have hproj : (eM.invFun (Φ q.1, q.2)).proj = Φ q.1 := eM.proj_symm_apply' hq.1.2
     have hleft : Φ.symm (Φ q.1) = q.1 := Φ.left_inv hq.1.1
-    change Φ.symm (eM.invFun (Φ q.1, q.2)).1 ∈ Φ.source ∩ Φ ⁻¹' eM.baseSet
+    change Φ.symm (eM.invFun (Φ q.1, q.2)).proj ∈ Φ.source ∩ Φ ⁻¹' eM.baseSet
     rw [hproj, hleft]; exact hq.1
   left_inv' p hp := by
     have hsrc : tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p ∈ eM.source := eM.mem_source.2 hp.2
-    have h1 : (Φ p.1, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2) =
+    have h1 : (Φ p.proj, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2) =
         eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p) := Prod.ext (eM.coe_fst hsrc).symm rfl
-    have heM : eM.invFun (Φ p.1, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2) =
+    have heM : eM.invFun (Φ p.proj, (eM (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p)).2) =
         tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ p := by rw [h1]; exact eM.left_inv hsrc
     rw [heM]; exact tangentMap_symm_self Φ hp.1
   right_inv' q hq := by
-    have hproj : (eM.invFun (Φ q.1, q.2)).1 = Φ q.1 := eM.proj_symm_apply' hq.1.2
+    have hproj : (eM.invFun (Φ q.1, q.2)).proj = Φ q.1 := eM.proj_symm_apply' hq.1.2
     have hleft : Φ.symm (Φ q.1) = q.1 := Φ.left_inv hq.1.1
-    have hbase : Φ.symm (eM.invFun (Φ q.1, q.2)).1 = q.1 := by rw [hproj, hleft]
+    have hbase : Φ.symm (eM.invFun (Φ q.1, q.2)).proj = q.1 := by rw [hproj, hleft]
     refine Prod.ext hbase ?_
     have htg : tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ
         (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ.symm (eM.invFun (Φ q.1, q.2))) =
@@ -278,7 +268,7 @@ private def pullbackTangentTrivialization (Φ : PartialDiffeomorph 𝓘(ℝ, E) 
     have heM : ContinuousAt eM.invFun (Φ q.1, q.2) :=
       eM.toOpenPartialHomeomorph.continuousOn_invFun.continuousAt (eM.open_target.mem_nhds
         (eM.mem_target.2 (show (Φ q.1, q.2).1 ∈ eM.baseSet from hq.1.2)))
-    have hproj : (eM.invFun (Φ q.1, q.2)).1 = Φ q.1 := eM.proj_symm_apply' hq.1.2
+    have hproj : (eM.invFun (Φ q.1, q.2)).proj = Φ q.1 := eM.proj_symm_apply' hq.1.2
     have htg : ContinuousAt (tangentMap 𝓘(ℝ, E) 𝓘(ℝ, E) Φ.symm)
         (eM.invFun (Φ q.1, q.2)) :=
       (Φ.contMDiffOn_invFun.contMDiffAt (Φ.open_target.mem_nhds
@@ -334,11 +324,11 @@ private theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreser
     {y : N} (hpres : Manifold.Orientation.IsOrientationPreservingAt oN oM f y)
     {U : Set N} (hUo : IsOpen U) (hyU : y ∈ U) {V : Set M} (hVo : IsOpen V) (hfyV : f y ∈ V)
     (hfUV : MapsTo f U V) (hUinj : ∀ x ∈ U, f x = f y → x = y) :
-    let fUV : C(U, V) := ⟨fun x ↦ ⟨f x.1, hfUV x.2⟩,
-      (hf.contMDiff.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    let fUV : C(U, V) := ⟨fun x ↦ ⟨f x.val, hfUV x.property⟩,
+      (hf.contMDiff.continuous.comp continuous_subtypeVal).subtype_mk _⟩
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) fUV
         (S := {⟨y, hyU⟩}) (T := {⟨f y, hfyV⟩})
-        (fun x hx ↦ Subtype.ext (hUinj x.1 x.2 (congrArg Subtype.val hx))) (n + 1)
+        (fun x hx ↦ Subtype.ext (hUinj x.val x.property (congrArg Subtype.val hx))) (n + 1)
         ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨y, hyU⟩ (n + 1)).symm
           (oN.toHomologicalOrientation hE y)).val =
       ((hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨f y, hfyV⟩ (n + 1)).symm
@@ -385,7 +375,7 @@ private theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreser
     ← ConcreteCategory.comp_apply, Manifold.Orientation.toHomologicalOrientation_apply,
     Manifold.Orientation.toHomologicalOrientation_apply]
   have hfUV_pre : fUV ⁻¹' {⟨f y, hfyV⟩} ⊆ {⟨y, hyU⟩} :=
-    fun x hx ↦ Subtype.ext (hUinj x.1 x.2 (congrArg Subtype.val hx))
+    fun x hx ↦ Subtype.ext (hUinj x.val x.property (congrArg Subtype.val hx))
   have hsub_pre : (ContinuousMap.subtypeVal V) ⁻¹' {f y} ⊆ {⟨f y, hfyV⟩} :=
     fun _ hx ↦ Subtype.ext hx
   exact (ConcreteCategory.congr_hom (localHomologyMap_comp Z fUV (ContinuousMap.subtypeVal V)
@@ -402,12 +392,12 @@ theorem sectionIndex_pullback_eq_of_isLocalDiffeomorph (hE : finrank ℝ E = n +
     {v : (x : M) → TangentSpace 𝓘(ℝ, E) x}
     (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) (y : N) :
     oN.toVectorBundleOrientation.sectionIndex hE (oN.toHomologicalOrientation hE)
-        (continuous_pullbackVectorField hf hv) y =
+        (continuous_mpullback hf hv) y =
       oM.toVectorBundleOrientation.sectionIndex hE (oM.toHomologicalOrientation hE) hv (f y) := by
   suffices hmain : ∀ oN' : Manifold.Orientation 𝓘(ℝ, E) N (Fin (n + 1)),
       Manifold.Orientation.IsOrientationPreservingAt oN' oM f y →
       oN'.toVectorBundleOrientation.sectionIndex hE (oN'.toHomologicalOrientation hE)
-          (continuous_pullbackVectorField hf hv) y =
+          (continuous_mpullback hf hv) y =
         oM.toVectorBundleOrientation.sectionIndex hE (oM.toHomologicalOrientation hE) hv (f y) by
     rcases (hf y).isOrientationPreservingAt_or_isOrientationReversingAt one_ne_zero oN oM with
       hpres | hrev
@@ -419,7 +409,7 @@ theorem sectionIndex_pullback_eq_of_isLocalDiffeomorph (hE : finrank ℝ E = n +
   intro oN' hpres
   by_cases hiso : ∃ V, IsOpen V ∧ f y ∈ V ∧ ∀ z ∈ V, v z = 0 → z = f y
   · obtain ⟨V₀, hV₀o, hfyV₀, hV₀z⟩ := hiso
-    obtain ⟨Φ, hyΦ, hEq⟩ := exists_partialDiffeomorph_of_isLocalDiffeomorph hf y
+    obtain ⟨Φ, hyΦ, -, hEq⟩ := (hf y).exists_partialDiffeomorph_eqOn univ_mem
     set eM := trivializationAt E (TangentSpace 𝓘(ℝ, E)) (f y)
     have hfy_eM : f y ∈ eM.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f y)
     set ω := eM.mapOrientation (Fin (n + 1)) hfy_eM (oM.toVectorBundleOrientation (f y))
@@ -455,35 +445,39 @@ theorem sectionIndex_pullback_eq_of_isLocalDiffeomorph (hE : finrank ℝ E = n +
         pullbackTangentTrivialization_mapOrientation Φ hEq eM oN' oM (hUeN hx) (hW₂sub hx.1.2),
         ← Manifold.Orientation.toVectorBundleOrientation_apply]
       exact hoM_V (f x) (hfUV hx)
-    let fUV : C(U, V) := ⟨fun x ↦ ⟨f x.1, hfUV x.2⟩,
-      (hf.contMDiff.continuous.comp continuous_subtype_val).subtype_mk _⟩
-    let σM : C(V, E) := ⟨fun z ↦ (eM (TotalSpace.mk' E z.1 (v z.1))).2,
-      continuous_snd.comp (eM.continuousOn.comp_continuous (hv.comp continuous_subtype_val)
-        fun z ↦ eM.mem_source.2 (hVeM z.2))⟩
+    let fUV : C(U, V) := ⟨fun x ↦ ⟨f x.val, hfUV x.property⟩,
+      (hf.contMDiff.continuous.comp continuous_subtypeVal).subtype_mk _⟩
+    let σM : C(V, E) := ⟨fun z ↦ (eM (TotalSpace.mk' E z.val (v z.val))).2,
+      continuous_snd.comp (eM.continuousOn.comp_continuous (hv.comp continuous_subtypeVal)
+        fun z ↦ eM.mem_source.2 (hVeM z.property))⟩
     have hσMz : σM ⁻¹' ({0} : Set E) ⊆ {(⟨f y, hfyV⟩ : V)} := fun z hz ↦ Subtype.ext
-      (hVz z.1 z.2 (not_ne_iff.1 ((eM.snd_apply_ne_zero_iff ℝ (hVeM z.2)).not.1 (not_not.2 hz))))
+      (hVz z.val z.property (not_ne_iff.1 ((eM.snd_apply_ne_zero_iff ℝ (hVeM z.property)).not.1
+        (not_not.2 hz))))
     have hfUVz : fUV ⁻¹' {(⟨f y, hfyV⟩ : V)} ⊆ {(⟨y, hyU⟩ : U)} := fun x hx ↦
-      Subtype.ext (hUinj x.1 x.2 (congrArg Subtype.val hx))
+      Subtype.ext (hUinj x.val x.property (congrArg Subtype.val hx))
     have hσN_eq : ∀ x : U, (σM.comp fUV) x =
-        (eN (TotalSpace.mk' E x.1 (pullbackVectorField hf v x.1))).2 := fun x ↦ by
-      have hmf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.1 =
-          mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f x.1 :=
-        (Filter.eventuallyEq_of_mem (Φ.open_source.mem_nhds (hUΦ x.2)) hEq).symm.mfderiv_eq
+        (eN (TotalSpace.mk' E x.val
+          (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v x.val))).2 := fun x ↦ by
+      have hmf : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.val =
+          mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f x.val :=
+        (Filter.eventuallyEq_of_mem (Φ.open_source.mem_nhds (hUΦ x.property)) hEq).symm.mfderiv_eq
           (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E))
-      have hval : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.1 (pullbackVectorField hf v x.1) : E) =
-          v (f x.1) := by rw [hmf]; exact mfderiv_pullbackVectorField_apply hf v x.1
-      change (eM (TotalSpace.mk' E (f x.1) (v (f x.1)))).2 =
-        (eM (TotalSpace.mk' E (Φ x.1)
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.1 (pullbackVectorField hf v x.1)))).2
-      have hpt : TotalSpace.mk' E (f x.1) (v (f x.1)) =
-          TotalSpace.mk' E (Φ x.1) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.1
-            (pullbackVectorField hf v x.1)) :=
-        TotalSpace.ext (hEq (hUΦ x.2)) (heq_of_eq hval.symm)
+      have hval : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.val
+            (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v x.val) : E) =
+          v (f x.val) := by rw [hmf]; exact mfderiv_mpullback_apply hf v x.val
+      change (eM (TotalSpace.mk' E (f x.val) (v (f x.val)))).2 =
+        (eM (TotalSpace.mk' E (Φ x.val)
+          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.val
+            (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v x.val)))).2
+      have hpt : TotalSpace.mk' E (f x.val) (v (f x.val)) =
+          TotalSpace.mk' E (Φ x.val) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ x.val
+            (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v x.val)) :=
+        TotalSpace.ext (hEq (hUΦ x.property)) (heq_of_eq hval.symm)
       rw [hpt]
     have hN := oN'.toVectorBundleOrientation.localHomologyMap_eq_sectionIndex_smul hE
-      (oN'.toHomologicalOrientation hE) (continuous_pullbackVectorField hf hv) eN hUo hyU
+      (oN'.toHomologicalOrientation hE) (continuous_mpullback hf hv) eN hUo hyU
       (fun x hx hvx ↦ hUinj x hx
-        (hV₀z (f x) hx.2.1.1 ((pullbackVectorField_eq_zero_iff hf v x).1 hvx)))
+        (hV₀z (f x) hx.2.1.1 ((mpullback_eq_zero_iff hf v x).1 hvx)))
       hUeN hoN_U (σM.comp fUV) hσN_eq ((preimage_mono hσMz).trans hfUVz)
     rw [← localHomologyMap_comp _ fUV σM hfUVz hσMz, ConcreteCategory.comp_apply,
       localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt hE oN' oM hf hpres
@@ -493,10 +487,10 @@ theorem sectionIndex_pullback_eq_of_isLocalDiffeomorph (hE : finrank ℝ E = n +
         (fun _ ↦ rfl) hσMz] at hN
     rw [← ω.kronecker_localCohomologyClass_zsmul hE
         (oN'.toVectorBundleOrientation.sectionIndex hE (oN'.toHomologicalOrientation hE)
-          (continuous_pullbackVectorField hf hv) y),
+          (continuous_mpullback hf hv) y),
       ← hN, ω.kronecker_localCohomologyClass_zsmul hE]
   · rw [VectorBundleOrientation.sectionIndex_of_not_isolated _ _ _ _
-        ((exists_isolating_nhds_pullback_iff hf).not.2 hiso),
+        ((exists_isolating_nhds_mpullback_iff hf).not.2 hiso),
       VectorBundleOrientation.sectionIndex_of_not_isolated _ _ _ _ hiso]
 
 /-- Local section indices depend only on the germ of the section near the point. -/
@@ -526,7 +520,7 @@ private theorem sectionIndex_congr_nhds (hE : finrank ℝ E = n + 1)
     congr 1; congr 1; congr 1; congr 1; congr 1; congr 1; congr 1
     apply TopPair.hom_ext_of_fst; ext x
     erw [thomPairMapOfNeZero_fst_apply, thomPairMapOfNeZero_fst_apply]
-    exact congrArg (TotalSpace.mk' E x.1) (hWsub x.2.2)
+    exact congrArg (TotalSpace.mk' E x.val) (hWsub x.property.2)
   · rw [VectorBundleOrientation.sectionIndex_of_not_isolated _ _ _ _ h1,
       VectorBundleOrientation.sectionIndex_of_not_isolated _ _ _ _ (hiso_iff.not.1 h1)]
 
@@ -553,7 +547,9 @@ def vectorFieldIndex (hE : finrank ℝ E = n + 1) {v : (x : M) → TangentSpace 
     (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) (z : M) : ℤ :=
   (canonicalOrientationFin (M := M) hE).toVectorBundleOrientation.sectionIndex hE
     ((canonicalOrientationFin (M := M) hE).toHomologicalOrientation hE)
-    (continuous_orientationCoverPullbackVectorField hv) ⟨z, (Module.finBasis ℝ E).orientation⟩
+    (continuous_mpullback
+      (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv)
+    ⟨z, (Module.finBasis ℝ E).orientation⟩
 
 /-- **Sheet independence.** The intrinsic local index at `p.proj` equals the oriented section index
 of the pulled-back vector field on the orientation double cover at every lift `p`. -/
@@ -565,24 +561,27 @@ theorem vectorFieldIndex_eq_sectionIndex_orientationCover (hE : finrank ℝ E = 
         ).toVectorBundleOrientation.sectionIndex hE
         (((OrientationCover.canonicalOrientation (I := 𝓘(ℝ, E)) (M := M)).reindex (finCongr hE)
           ).toHomologicalOrientation hE)
-        (continuous_orientationCoverPullbackVectorField hv) p := by
+        (continuous_mpullback
+          (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv) p := by
   let p₀ : OrientationCover 𝓘(ℝ, E) M := ⟨p.proj, (Module.finBasis ℝ E).orientation⟩
   change (canonicalOrientationFin (M := M) hE).toVectorBundleOrientation.sectionIndex hE
     ((canonicalOrientationFin (M := M) hE).toHomologicalOrientation hE)
-    (continuous_orientationCoverPullbackVectorField hv) p₀ = _
+    (continuous_mpullback
+      (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv) p₀ = _
   rcases _root_.Orientation.eq_or_eq_neg p.orientation (Module.finBasis ℝ E).orientation
       (by simp) with h | h
   · rw [show p = p₀ from VectorBundleOrientationCover.ext rfl (heq_of_eq h)]
   · have hdeck := sectionIndex_pullback_eq_of_isLocalDiffeomorph hE
       (canonicalOrientationFin (M := M) hE) (canonicalOrientationFin (M := M) hE)
       (OrientationCover.deckDiffeomorph (I := 𝓘(ℝ, E)) (M := M) 1).isLocalDiffeomorph
-      (continuous_orientationCoverPullbackVectorField hv) p₀
+      (continuous_mpullback
+        (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv) p₀
     rw [OrientationCover.deckDiffeomorph_apply] at hdeck
     rw [show p = VectorBundleOrientationCover.deck p₀ from by
         rw [VectorBundleOrientationCover.deck_apply]
         exact VectorBundleOrientationCover.ext rfl (heq_of_eq h), ← hdeck]
     exact sectionIndex_congr_nhds hE _ _ _ _
-      (.of_forall fun q ↦ (pullbackVectorField_deck_orientationCoverPullbackVectorField v q).symm)
+      (.of_forall fun q ↦ (mpullback_deck_orientationCover_proj v q).symm)
 
 /-- **Global orientation agreement.** For any global orientation `o` on `M`, the intrinsic local
 index of `v` at `z` coincides with the oriented section index determined by `o`. -/
@@ -603,7 +602,7 @@ theorem vectorFieldIndex_pullback (hE : finrank ℝ E = n + 1) {f : N → M}
     (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) 1 f)
     {v : (x : M) → TangentSpace 𝓘(ℝ, E) x}
     (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) (y : N) :
-    vectorFieldIndex hE (continuous_pullbackVectorField hf hv) y =
+    vectorFieldIndex hE (continuous_mpullback hf hv) y =
       vectorFieldIndex hE hv (f y) := by
   let q : OrientationCover 𝓘(ℝ, E) N := ⟨y, (Module.finBasis ℝ E).orientation⟩
   let p : OrientationCover 𝓘(ℝ, E) M := ⟨f y, (Module.finBasis ℝ E).orientation⟩
@@ -617,36 +616,40 @@ theorem vectorFieldIndex_pullback (hE : finrank ℝ E = n + 1) {f : N → M}
       (hf.contMDiff.continuous.comp VectorBundleOrientationCover.continuous_proj)⟩
   have hqW : q ∈ W := (hprojM p).localInverse_mem_source
   let oW := (canonicalOrientationFin (M := N) hE).restrict W
-  let h : W → OrientationCover 𝓘(ℝ, E) M := fun w ↦ σ (f w.1.proj)
+  let h : W → OrientationCover 𝓘(ℝ, E) M := fun w ↦ σ (f w.val.proj)
   have hι : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) 1
       (Subtype.val : W → OrientationCover 𝓘(ℝ, E) N) := isLocalDiffeomorph_subtype_val
   have hprojN_W : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) 1
       ((VectorBundleOrientationCover.proj : OrientationCover 𝓘(ℝ, E) N → N) ∘
         (Subtype.val : W → OrientationCover 𝓘(ℝ, E) N)) := isLocalDiffeomorph_iff.2 fun w ↦
-    (isLocalDiffeomorph_iff.1 hι w).comp (K := 𝓘(ℝ, E)) (P := N) (hprojN w.1)
+    (isLocalDiffeomorph_iff.1 hι w).comp (K := 𝓘(ℝ, E)) (P := N) (hprojN w.val)
   have hh : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) 1 h := isLocalDiffeomorph_iff.2 fun w ↦
     ((isLocalDiffeomorph_iff.1 hprojN_W w).comp (K := 𝓘(ℝ, E)) (P := M)
-      (isLocalDiffeomorph_iff.1 hf w.1.proj)).comp (K := 𝓘(ℝ, E))
+      (isLocalDiffeomorph_iff.1 hf w.val.proj)).comp (K := 𝓘(ℝ, E))
       (P := OrientationCover 𝓘(ℝ, E) M)
-      (σ.isLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 w.2)
+      (σ.isLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 w.property)
   have hproj_h : (VectorBundleOrientationCover.proj : OrientationCover 𝓘(ℝ, E) M → M) ∘ h =
       f ∘ (VectorBundleOrientationCover.proj : OrientationCover 𝓘(ℝ, E) N → N) ∘
-        Subtype.val := funext fun w ↦ (hprojM p).localInverse_right_inv w.2
-  have hvf : pullbackVectorField hι
-      (orientationCoverPullbackVectorField (pullbackVectorField hf v)) =
-      pullbackVectorField hh (orientationCoverPullbackVectorField v) := funext fun w ↦ by
-    simp only [orientationCoverPullbackVectorField]
-    rw [← pullbackVectorField_comp (OrientationCover.isLocalDiffeomorph_proj (n := 1)) hι,
-      ← pullbackVectorField_comp hf hprojN_W,
-      ← pullbackVectorField_comp (OrientationCover.isLocalDiffeomorph_proj (n := 1)) hh]
-    exact congrFun (pullbackVectorField_congr _ _ hproj_h.symm v) w
+        Subtype.val := funext fun w ↦ (hprojM p).localInverse_right_inv w.property
+  have hvf : VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : W → OrientationCover 𝓘(ℝ, E) N)
+      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) VectorBundleOrientationCover.proj
+        (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v)) =
+      VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) h
+        (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) VectorBundleOrientationCover.proj v) := by
+    funext w
+    rw [← mpullback_comp (OrientationCover.isLocalDiffeomorph_proj (n := 1)) hι,
+      ← mpullback_comp hf hprojN_W,
+      ← mpullback_comp (OrientationCover.isLocalDiffeomorph_proj (n := 1)) hh,
+      hproj_h]
   rw [vectorFieldIndex, ← sectionIndex_pullback_eq_of_isLocalDiffeomorph hE oW
       (canonicalOrientationFin (M := N) hE) hι _ ⟨q, hqW⟩,
     sectionIndex_congr_nhds hE oW.toVectorBundleOrientation (oW.toHomologicalOrientation hE) _
-      (continuous_pullbackVectorField hh (continuous_orientationCoverPullbackVectorField hv))
+      (continuous_mpullback hh (continuous_mpullback
+        (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv))
       (z := ⟨q, hqW⟩) (.of_forall fun w ↦ congrFun hvf w),
     sectionIndex_pullback_eq_of_isLocalDiffeomorph hE oW (canonicalOrientationFin (M := M) hE) hh
-      (continuous_orientationCoverPullbackVectorField hv) ⟨q, hqW⟩,
+      (continuous_mpullback
+        (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) hv) ⟨q, hqW⟩,
     ← vectorFieldIndex_eq_sectionIndex_orientationCover hE hv (h ⟨q, hqW⟩),
     show (h ⟨q, hqW⟩).proj = f y from (hprojM p).localInverse_right_inv hqW]
 
@@ -656,7 +659,8 @@ theorem vectorFieldIndex_of_ne_zero (hE : finrank ℝ E = n + 1)
     (hv : Continuous fun x ↦ TotalSpace.mk' E x (v x)) {z : M} (hz : v z ≠ 0) :
     vectorFieldIndex hE hv z = 0 :=
   VectorBundleOrientation.sectionIndex_of_ne_zero _ _ _ _
-    ((orientationCoverPullbackVectorField_eq_zero_iff v
+    ((mpullback_eq_zero_iff
+      (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1)) v
       ⟨z, (Module.finBasis ℝ E).orientation⟩).not.2 hz)
 
 /-- At a non-isolated zero, the intrinsic local index is `0`. -/
@@ -666,7 +670,7 @@ theorem vectorFieldIndex_of_not_isolated (hE : finrank ℝ E = n + 1)
     {z : M} (h : ¬ ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, v x = 0 → x = z) :
     vectorFieldIndex hE hv z = 0 :=
   VectorBundleOrientation.sectionIndex_of_not_isolated _ _ _ _
-    ((exists_isolating_nhds_pullback_iff
+    ((exists_isolating_nhds_mpullback_iff
       (OrientationCover.isLocalDiffeomorph_proj (I := 𝓘(ℝ, E)) (M := M) (n := 1))).not.2 h)
 
 /-- **Germ invariance.** Vector fields agreeing near `z` have the same intrinsic index at `z`. -/
@@ -682,8 +686,7 @@ theorem vectorFieldIndex_congr_nhds (hE : finrank ℝ E = n + 1)
       ⟨z, (Module.finBasis ℝ E).orientation⟩ :=
     VectorBundleOrientationCover.continuous_proj.continuousAt
   filter_upwards [hcont.eventually hfg] with p hp
-  change (pullbackVectorField _ v₁ p) = pullbackVectorField _ v₂ p
-  rw [pullbackVectorField, pullbackVectorField, hp]
+  rw [VectorField.mpullback_apply, VectorField.mpullback_apply, hp]
 
 end IntrinsicIndex
 
@@ -703,147 +706,75 @@ theorem continuous_totalSpaceMk_model {v : E → E} (hv : Continuous v) :
     Continuous fun x : E ↦ (TotalSpace.mk' E x (v x) : TangentBundle 𝓘(ℝ, E) E) :=
   (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, E)).symm.continuous.comp (continuous_id.prodMk hv)
 
-/-- On an inner product space `E` of dimension `n + 1`, the local orientation at `0` selected by
-`ω` coincides with the oriented-chart generator of the identity chart of `E`. -/
-private theorem localOrientation_eq_localOrientationOfOrientedChart_refl
-    (ω : _root_.Orientation ℝ E (Fin (n + 1))) (hE : finrank ℝ E = n + 1) :
-    ω.localOrientation hE =
-      (OpenPartialHomeomorph.refl E).localOrientationOfOrientedChart (mem_refl_source 0) ω hE := by
-  let Model := EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))
-  have hModel : finrank ℝ Model = n + 1 := finrank_euclideanSpace_ulift_fin (n + 1)
-  let f : E ≃ₗᵢ[ℝ] Model := (ω.finOrthonormalBasis (Nat.succ_pos n) hE).repr.trans
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ Equiv.ulift.symm)
-  set ω' := _root_.Orientation.map (Fin (n + 1)) f.toLinearEquiv ω
-  have hpair_snd : TopPair.Hom.snd f.toContinuousLinearEquiv.complZeroPairIso.hom ≫
-        TopCat.ofHom (complSingletonHomotopyEquivSphere (0 : Model)).toFun =
-      TopCat.ofHom (complSingletonHomotopyEquivSphere (0 : E)).toFun ≫
-        TopCat.ofHom ⟨f.toLinearIsometry.unitSphereMap,
-          f.toLinearIsometry.continuous_unitSphereMap⟩ := by
-    refine TopCat.ext fun x ↦ Subtype.ext ?_
-    have hfst : ((TopPair.Hom.snd f.toContinuousLinearEquiv.complZeroPairIso.hom) x).1 = f x.1 := by
-      rw [ContinuousLinearEquiv.complZeroPairIso_hom]; erw [TopPair.ofSubsetMap_snd_apply]; rfl
-    erw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-    refine (coe_complSingletonHomotopyEquivSphere_apply (0 : Model) _).trans ?_
-    rw [hfst, sub_zero, LinearIsometryEquiv.norm_map]
-    exact (map_smul f _ x.1).symm.trans ((congrArg f
-      ((coe_complSingletonHomotopyEquivSphere_apply (0 : E) x).trans (by rw [sub_zero])).symm).trans
-      (LinearIsometry.coe_unitSphereMap_apply f.toLinearIsometry _).symm)
-  set Z := ModuleCat.of ℤ (ULift.{0} ℤ)
-  have hcomm : TopPair.singularHomologyMap f.toContinuousLinearEquiv.complZeroPairIso.hom Z
-        (n + 1) ≫ (singularHomologyComplSingletonIsoOfOrientation Z
-          (OpenPartialHomeomorph.refl Model) (mem_refl_source 0) ω' hModel).hom =
-      (singularHomologyComplSingletonIsoOfOrientation Z (OpenPartialHomeomorph.refl E)
-        (mem_refl_source 0) ω hE).hom := by
-    rw [singularHomologyComplSingletonIsoOfOrientation_refl_hom,
-      singularHomologyComplSingletonIsoOfOrientation_refl_hom,
-      ← TopPair.reducedSingularHomologyδ_naturality_assoc]
-    congr 1; erw [← Functor.map_comp_assoc, hpair_snd, Functor.map_comp_assoc]; congr 1
-    exact reducedSingularHomologySphereIsoOfOrientation_hom_naturality Z ω ω' f rfl hE
-  have hmap_chart : ((OpenPartialHomeomorph.refl E).localOrientationOfOrientedChart
-      (mem_refl_source 0) ω hE).map f.toContinuousLinearEquiv.complZeroPairIso =
-      (OpenPartialHomeomorph.refl Model).localOrientationOfOrientedChart
-        (mem_refl_source 0) ω' hModel := by
-    apply Subtype.ext
-    rw [LocalOrientation.coe_map, OpenPartialHomeomorph.coe_localOrientationOfOrientedChart,
-      OpenPartialHomeomorph.coe_localOrientationOfOrientedChart]
-    apply (ConcreteCategory.bijective_of_isIso (singularHomologyComplSingletonIsoOfOrientation Z
-      (OpenPartialHomeomorph.refl Model) (mem_refl_source 0) ω' hModel).hom).1
-    rw [← ConcreteCategory.comp_apply, hcomm, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply]
-  have hmap_lin : (ω.localOrientation hE).map f.toContinuousLinearEquiv.complZeroPairIso =
-      (OpenPartialHomeomorph.refl Model).localOrientationOfOrientedChart
-        (mem_refl_source 0) ω' hModel := by
-    rw [← _root_.Orientation.localOrientation_map f.toContinuousLinearEquiv ω hE hModel]
-    exact _root_.Orientation.localOrientation_euclideanSpace ω' hModel
-  have hinv := congrArg (fun u ↦ u.map f.toContinuousLinearEquiv.complZeroPairIso.symm)
-    (hmap_lin.trans hmap_chart.symm)
-  rwa [← LocalOrientation.map_trans, ← LocalOrientation.map_trans, Iso.self_symm_id,
-    LocalOrientation.map_refl, LocalOrientation.map_refl] at hinv
-
 variable [FiniteDimensional ℝ E] {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace E M]
   [IsManifold 𝓘(ℝ, E) 1 M]
-
-/-- A zero of a map with invertible Fréchet derivative is automatically isolated. -/
-private theorem exists_isolating_nhds_of_hasFDerivAt {g : E → E} {x₀ : E} {A : E →L[ℝ] E}
-    (hg0 : g x₀ = 0) (hA : HasFDerivAt g A x₀) (hdet : A.det ≠ 0) :
-    ∃ U, IsOpen U ∧ x₀ ∈ U ∧ ∀ y ∈ U, g y = 0 → y = x₀ := by
-  let eA : E ≃L[ℝ] E := (LinearMap.equivOfDetNeZero A.toLinearMap hdet).toContinuousLinearEquiv
-  set C := (‖(eA.symm : E →L[ℝ] E)‖ + 1)⁻¹
-  have hc_pos : 0 < C := inv_pos.2 (add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one)
-  have hbound : ∀ w : E, C * ‖w‖ ≤ ‖A w‖ := fun w ↦ by
-    have h1 := (eA.symm : E →L[ℝ] E).le_opNorm (eA w)
-    rw [ContinuousLinearEquiv.coe_coe, eA.symm_apply_apply] at h1
-    exact (inv_mul_le_iff₀ (add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one)).2
-      (h1.trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
-  obtain ⟨U, hUsub, hUo, hx₀U⟩ := mem_nhds_iff.1 (hA.isLittleO.bound (half_pos hc_pos))
-  refine ⟨U, hUo, hx₀U, fun y hy hgy ↦ ?_⟩
-  by_contra hne
-  have h1 : ‖g y - g x₀ - A (y - x₀)‖ ≤ C / 2 * ‖y - x₀‖ := hUsub hy
-  rw [hgy, hg0, sub_zero, zero_sub, norm_neg] at h1
-  linarith [hbound (y - x₀),
-    mul_lt_mul_of_pos_right (half_lt_self hc_pos) (norm_pos_iff.2 (sub_ne_zero.2 hne))]
 
 /-- On an open submanifold `U : Opens E`, a vector field with a transverse zero at `y₀` has
 intrinsic index `SignType.sign A.det`. -/
 private theorem vectorFieldIndex_opens_eq_sign_det_of_hasFDerivAt (hE : finrank ℝ E = n + 1)
     (U : Opens E) {v : (y : U) → TangentSpace 𝓘(ℝ, E) y}
     (hv : Continuous fun y ↦ TotalSpace.mk' E y (v y)) {y₀ : U} (hv0 : v y₀ = 0)
-    {g : E → E} (hvg : ∀ y : U, (v y : E) = g y.1)
-    {A : E →L[ℝ] E} (hA : HasFDerivAt g A y₀.1) (hdet : A.det ≠ 0) :
+    {g : E → E} (hvg : ∀ y : U, (v y : E) = g y.val)
+    {A : E →L[ℝ] E} (hA : HasFDerivAt g A y₀.val) (hdet : A.det ≠ 0) :
     vectorFieldIndex hE hv y₀ = SignType.sign A.det := by
   let ω := (Module.finBasisOfFinrankEq ℝ E hE).orientation
   let oE := Manifold.Orientation.model (I := 𝓘(ℝ, E)) ω (by rw [Fintype.card_fin, hE])
   let oU := oE.restrict U
   rw [vectorFieldIndex_eq_sectionIndex hE oU hv y₀]
-  have hg0 : g y₀.1 = 0 := (hvg y₀).symm.trans hv0
-  obtain ⟨W, hWo, hy₀W, hWz⟩ := exists_isolating_nhds_of_hasFDerivAt hg0 hA hdet
   set ψ := chartAt E y₀
   set e := trivializationAt E (TangentSpace 𝓘(ℝ, E)) y₀
-  set V : Set U := Subtype.val ⁻¹' W ∩ e.baseSet ∩ ψ.source
-  have hVe : V ⊆ e.baseSet := fun _ hy ↦ hy.1.2
   have he_snd : ∀ (y : U) (w : TangentSpace 𝓘(ℝ, E) y), (e (TotalSpace.mk' E y w)).2 = w :=
     fun y w ↦ by
-      rw [TangentBundle.trivializationAt_apply_tangentCoordChange, tangentCoordChange_def,
+      rw [TangentBundle.trivializationAt_apply,
         ModelWithCorners.range_eq_univ, fderivWithin_univ]
       have hcomp : (extChartAt 𝓘(ℝ, E) y₀ ∘ (extChartAt 𝓘(ℝ, E) y).symm) =ᶠ[
           𝓝 (extChartAt 𝓘(ℝ, E) y y)] id :=
         Filter.eventuallyEq_of_mem ((chartAt E y).open_target.mem_nhds (mem_chart_target E y))
           fun _ hx ↦ (chartAt E y).right_inv hx
+      change (fderiv ℝ (extChartAt 𝓘(ℝ, E) y₀ ∘ (extChartAt 𝓘(ℝ, E) y).symm)
+        (extChartAt 𝓘(ℝ, E) y y)) w = w
       rw [hcomp.fderiv_eq, fderiv_id]; rfl
   have hoU_at : ∀ y : U, oU.orientationAt y = ω := fun y ↦ by
-    obtain ⟨D, hD, hmap⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff oU oE
-      Subtype.val y).1 (oE.isOrientationPreservingAt_restrict U y)
-    rw [Manifold.Orientation.orientationAt_model] at hmap
-    let D' : E ≃ₗ[ℝ] E := D.toLinearEquiv
-    have hDid : D' = LinearEquiv.refl ℝ E := by
-      ext w; have := congrArg (fun L ↦ L w) hD; rw [mfderiv_subtype_val] at this
-      exact this.trans (tangentSpaceOpenEquiv_apply y w)
-    change _root_.Orientation.map (Fin (n + 1)) D' (oU.orientationAt y) = ω at hmap
-    rwa [hDid, _root_.Orientation.map_refl] at hmap
-  have ho_V : ∀ y (hy : y ∈ V), e.mapOrientation (Fin (n + 1)) (hVe hy)
-      (oU.toVectorBundleOrientation y) = ω := fun y hy ↦ by
-    erw [Manifold.Orientation.toVectorBundleOrientation_apply, hoU_at y,
+    rw [Manifold.Orientation.orientationAt_restrict, Manifold.Orientation.orientationAt_model]
+  have ho_y₀ : e.mapOrientation (Fin (n + 1)) (FiberBundle.mem_baseSet_trivializationAt' y₀)
+      (oU.toVectorBundleOrientation y₀) = ω := by
+    erw [Manifold.Orientation.toVectorBundleOrientation_apply, hoU_at y₀,
       Trivialization.mapOrientation_apply]
-    have hlid : e.linearEquivAt ℝ y (hVe hy) = LinearEquiv.refl ℝ E := by
-      ext w; exact he_snd y w
+    have hlid : e.linearEquivAt ℝ y₀ (FiberBundle.mem_baseSet_trivializationAt' y₀) =
+        LinearEquiv.refl ℝ E := by
+      ext w; exact he_snd y₀ w
     erw [hlid, _root_.Orientation.map_refl]; rfl
+  have hderiv : HasFDerivAt
+      (fun y ↦ (e (TotalSpace.mk' E (ψ.symm y) (v (ψ.symm y)))).2) A (ψ y₀) :=
+    hA.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem
+      (ψ.open_target.mem_nhds (mem_chart_target E y₀)) fun y hy ↦ by
+        rw [he_snd, hvg]; exact congrArg g (ψ.right_inv hy))
+  have hanti : ∃ C, AntilipschitzWith C A := by
+    let eA : E ≃L[ℝ] E := (LinearMap.equivOfDetNeZero A.toLinearMap hdet).toContinuousLinearEquiv
+    exact ⟨_, eA.antilipschitzWith⟩
+  obtain ⟨V, hVo, hy₀V, hVz, hVe, hVψ, ho_V'⟩ :=
+    oU.toVectorBundleOrientation.exists_isolating_nhds_of_hasFDerivAt hE e ψ
+      (FiberBundle.mem_baseSet_trivializationAt' y₀) (mem_chart_source E y₀) hv0 hderiv hanti
+  have ho_V : ∀ y (hy : y ∈ V), e.mapOrientation (Fin (n + 1)) (hVe hy)
+      (oU.toVectorBundleOrientation y) = ω := fun y hy ↦ (ho_V' y hy).trans ho_y₀
   have hψ_hom : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
       (⟨fun x : ψ.source ↦ ψ x - ψ y₀,
         ψ.continuousOn.domRestrict.sub continuous_const⟩ : C(ψ.source, E))
       (S := {⟨y₀, mem_chart_source E y₀⟩}) (T := {0})
-      (fun x hx ↦ mem_singleton_iff.2 (Subtype.ext (ψ.injOn x.2 (mem_chart_source E y₀)
+      (fun x hx ↦ mem_singleton_iff.2 (Subtype.ext (ψ.injOn x.property (mem_chart_source E y₀)
         (sub_eq_zero.1 (show ψ x - ψ y₀ = 0 from hx))))) (n + 1)
       ((ψ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv
         ⟨y₀, mem_chart_source E y₀⟩ (n + 1)).symm
         (oU.toHomologicalOrientation hE y₀)).val = (ω.localOrientation hE).val := by
     rw [Manifold.Orientation.toHomologicalOrientation_apply,
       localOrientationOfManifoldOrientation_eq oU hE y₀, hoU_at y₀,
-      localOrientation_eq_localOrientationOfOrientedChart_refl ω hE]
-    let f : C(U, E) := ⟨fun x : U ↦ x.1 - y₀.1, continuous_subtype_val.sub continuous_const⟩
+      _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl ω hE]
+    let f : C(U, E) := ⟨fun x : U ↦ x.val - y₀.val, continuous_subtypeVal.sub continuous_const⟩
     have hdiff : HasFDerivAt ((OpenPartialHomeomorph.refl E) ∘ f ∘ ψ.symm)
         (ContinuousLinearMap.id ℝ E) (ψ y₀) :=
-      ((hasFDerivAt_id (ψ y₀)).sub_const y₀.1).congr_of_eventuallyEq
+      ((hasFDerivAt_id (ψ y₀)).sub_const y₀.val).congr_of_eventuallyEq
         (Filter.eventuallyEq_of_mem (ψ.open_target.mem_nhds (mem_chart_target E y₀))
-          fun _ hx ↦ congrArg (· - y₀.1) (ψ.right_inv hx))
+          fun _ hx ↦ congrArg (· - y₀.val) (ψ.right_inv hx))
     have hres := ψ.localHomologyMap_restrict_localOrientationOfOrientedChart ω hE
       (OpenPartialHomeomorph.refl E) f (mem_chart_source E y₀) (mem_refl_source (f y₀))
       ψ.open_source (mem_chart_source E y₀) (fun _ _ hx ↦ Subtype.ext (sub_left_inj.1 hx))
@@ -862,18 +793,9 @@ private theorem vectorFieldIndex_opens_eq_sign_det_of_hasFDerivAt (hE : finrank 
       (show (⟨fun x : ψ.source ↦ ψ x - ψ y₀,
           ψ.continuousOn.domRestrict.sub continuous_const⟩ : C(ψ.source, E)) =
         f.restrict ψ.source from ContinuousMap.ext fun _ ↦ rfl)]
-    exact hzero 0 (sub_self y₀.1).symm _
-  have hderiv : HasFDerivAt
-      (fun y ↦ (e (TotalSpace.mk' E (ψ.symm y) (v (ψ.symm y)))).2) A (ψ y₀) :=
-    hA.congr_of_eventuallyEq (Filter.eventuallyEq_of_mem
-      (ψ.open_target.mem_nhds (mem_chart_target E y₀)) fun y hy ↦ by
-        rw [he_snd, hvg]; exact congrArg g (ψ.right_inv hy))
+    exact hzero 0 (sub_self y₀.val).symm _
   exact oU.toVectorBundleOrientation.sectionIndex_eq_sign_det_of_hasFDerivAt hE
-    (oU.toHomologicalOrientation hE) hv e ψ
-    (((hWo.preimage continuous_subtype_val).inter e.open_baseSet).inter ψ.open_source)
-    ⟨⟨hy₀W, FiberBundle.mem_baseSet_trivializationAt' y₀⟩, mem_chart_source E y₀⟩
-    (fun y hy hvy ↦ Subtype.ext (hWz y.1 hy.1.1 ((hvg y).symm.trans hvy)))
-    hv0 hVe (fun _ hy ↦ hy.2) ho_V hψ_hom hderiv hdet
+    (oU.toHomologicalOrientation hE) hv e ψ hVo hy₀V hVz hv0 hVe hVψ ho_V hψ_hom hderiv hdet
 
 /-- **Transverse zero Jacobian formula.** For a chart `φ` in the `C¹` maximal atlas around a zero
 `z` of `v`, if the principal part of `v` in `φ` has Fréchet derivative `A` at `φ z` with
@@ -887,22 +809,23 @@ theorem vectorFieldIndex_eq_sign_det_of_hasFDerivAt (hE : finrank ℝ E = n + 1)
       (fun y ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ (φ.symm y) (v (φ.symm y))) A (φ z))
     (hdet : A.det ≠ 0) : vectorFieldIndex hE hv z = SignType.sign A.det := by
   let U : Opens E := ⟨φ.target, φ.open_target⟩
-  let f : U → M := fun y ↦ φ.symm y.1
+  let f : U → M := fun y ↦ φ.symm y.val
   have hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) 1 f := isLocalDiffeomorph_iff.2 fun y ↦
     (isLocalDiffeomorph_iff.1 (isLocalDiffeomorph_subtype_val (I := 𝓘(ℝ, E)) (U := U) (n := 1))
       y).comp (K := 𝓘(ℝ, E)) (P := M)
-      (φ.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas hφ y.2)
+      (φ.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas hφ y.property)
   let y₀ : U := ⟨φ z, φ.map_source hz⟩
   have hfy₀ : f y₀ = z := φ.left_inv hz
   rw [← hfy₀, ← vectorFieldIndex_pullback hE hf hv y₀]
-  have hpull : ∀ y : U, (pullbackVectorField hf v y : E) =
-      mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ (φ.symm y.1) (v (φ.symm y.1)) := fun y ↦ by
+  have hpull : ∀ y : U, (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v y : E) =
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ (φ.symm y.val) (v (φ.symm y.val)) := fun y ↦ by
     let w : TangentSpace 𝓘(ℝ, E) y :=
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ (φ.symm y.1) (v (φ.symm y.1)) : E)
-    change pullbackVectorField hf v y = w; rw [pullbackVectorField_eq_iff hf v y w]
-    change mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.symm ∘ Subtype.val) y w = v (φ.symm y.1)
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ (φ.symm y.val) (v (φ.symm y.val)) : E)
+    change VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) f v y = w
+    rw [mpullback_eq_iff hf v y w]
+    change mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.symm ∘ Subtype.val) y w = v (φ.symm y.val)
     rw [mfderiv_comp_subtype_val_apply]
-    set x := φ.symm y.1; have hx : x ∈ φ.source := φ.map_target y.2
+    set x := φ.symm y.val; have hx : x ∈ φ.source := φ.map_target y.property
     have hcomp := (mfderiv_comp x
       ((contMDiffAt_symm_of_mem_maximalAtlas hφ (φ.map_source hx)).mdifferentiableAt one_ne_zero)
       ((contMDiffAt_of_mem_maximalAtlas hφ hx).mdifferentiableAt one_ne_zero)).symm.trans
@@ -911,10 +834,10 @@ theorem vectorFieldIndex_eq_sign_det_of_hasFDerivAt (hE : finrank ℝ E = n + 1)
     have hstep : ∀ y' : E, y' = φ x → mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.symm y'
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x (v x)) = v x := by
       rintro _ rfl; exact congrArg (fun L ↦ L (v x)) hcomp
-    exact hstep y.1 (φ.right_inv y.2).symm
+    exact hstep y.val (φ.right_inv y.property).symm
   exact vectorFieldIndex_opens_eq_sign_det_of_hasFDerivAt hE U
-    (continuous_pullbackVectorField hf hv)
-    (by rw [pullbackVectorField_eq_zero_iff, hfy₀, hvz]) hpull hA hdet
+    (continuous_mpullback hf hv)
+    (by rw [mpullback_eq_zero_iff hf, hfy₀, hvz]) hpull hA hdet
 
 /-- **Transverse zero formula on `E`.** If `v : E → E` vanishes at `z` with derivative `A` and
 `A.det ≠ 0`, then its intrinsic index at `z` equals `SignType.sign A.det`. -/

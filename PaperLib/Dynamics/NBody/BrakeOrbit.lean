@@ -50,6 +50,10 @@ finite dimensionality), together with harmonic-oscillator brake and dropped orbi
   `Dynamics.ne_half_period_of_minimal_period_isDroppedOrbit`.
 - `Dynamics.isSecondOrderSolOn_cos`, `Dynamics.isDroppedOrbit_cos`, `Dynamics.isBrakeOrbit_cos`,
   `Dynamics.isSecondOrderSolOn_sin`, `Dynamics.isBrakeOrbit_sin`, `Dynamics.not_isDroppedOrbit_sin`.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,31 +229,34 @@ theorem eqOn_of_isSecondOrderSolOn {F : X → X} {Ω : Set X} {q₁ q₂ : ℝ �
   have hd₂ : ∀ t ∈ I, HasDerivAt γ₂ (V (γ₂ t)) t :=
     fun t ht ↦ (hq₂.hasDerivAt ht).prodMk (hq₂.hasDerivAt_deriv ht)
   have : PreconnectedSpace I := isPreconnected_iff_preconnectedSpace.mp hI_conn
-  let g₁ : I → X × X := fun x ↦ γ₁ x.1
-  let g₂ : I → X × X := fun x ↦ γ₂ x.1
+  let g₁ : I → X × X := fun x ↦ γ₁ x.val
+  let g₂ : I → X × X := fun x ↦ γ₂ x.val
   have hcont₁ : Continuous g₁ := continuousOn_iff_continuous_domRestrict.mp
     fun t ht ↦ (hd₁ t ht).continuousAt.continuousWithinAt
   have hcont₂ : Continuous g₂ := continuousOn_iff_continuous_domRestrict.mp
     fun t ht ↦ (hd₂ t ht).continuousAt.continuousWithinAt
   let A : Set I := {x | g₁ x = g₂ x}
   have hA_open : IsOpen A := isOpen_iff_mem_nhds.mpr fun x hx ↦ by
-    have hV_cd : ContDiffAt ℝ 1 V (γ₁ x.1) :=
-      contDiffAt_snd.prodMk ((hF (q₁ x.1) (hmem₁ x.1 x.2)).comp (γ₁ x.1) contDiffAt_fst)
+    have hV_cd : ContDiffAt ℝ 1 V (γ₁ x.val) :=
+      contDiffAt_snd.prodMk ((hF (q₁ x.val) (hmem₁ x.val x.property)).comp
+        (γ₁ x.val) contDiffAt_fst)
     obtain ⟨K, s, hs_nhds, hLip⟩ := hV_cd.exists_lipschitzOnWith
     let sΩ : Set (X × X) := s ∩ (Ω ×ˢ Set.univ)
-    have hsΩ₁ : sΩ ∈ 𝓝 (γ₁ x.1) :=
-      Filter.inter_mem hs_nhds ((hΩ.prod isOpen_univ).mem_nhds ⟨hmem₁ x.1 x.2, trivial⟩)
-    have hsΩ₂ : sΩ ∈ 𝓝 (γ₂ x.1) := by
-      have hx' : γ₁ x.1 = γ₂ x.1 := hx
+    have hsΩ₁ : sΩ ∈ 𝓝 (γ₁ x.val) :=
+      Filter.inter_mem hs_nhds ((hΩ.prod isOpen_univ).mem_nhds ⟨hmem₁ x.val x.property, trivial⟩)
+    have hsΩ₂ : sΩ ∈ 𝓝 (γ₂ x.val) := by
+      have hx' : γ₁ x.val = γ₂ x.val := hx
       exact Filter.inter_mem (hx' ▸ hs_nhds)
-        ((hΩ.prod isOpen_univ).mem_nhds ⟨hmem₂ x.1 x.2, trivial⟩)
-    have hev₁ : ∀ᶠ t in 𝓝 x.1, HasDerivAt γ₁ (V (γ₁ t)) t ∧ γ₁ t ∈ sΩ := by
-      filter_upwards [hI_open.mem_nhds x.2, (hd₁ x.1 x.2).continuousAt.eventually hsΩ₁]
+        ((hΩ.prod isOpen_univ).mem_nhds ⟨hmem₂ x.val x.property, trivial⟩)
+    have hev₁ : ∀ᶠ t in 𝓝 x.val, HasDerivAt γ₁ (V (γ₁ t)) t ∧ γ₁ t ∈ sΩ := by
+      filter_upwards [hI_open.mem_nhds x.property,
+        (hd₁ x.val x.property).continuousAt.eventually hsΩ₁]
         with t htI hts using ⟨hd₁ t htI, hts⟩
-    have hev₂ : ∀ᶠ t in 𝓝 x.1, HasDerivAt γ₂ (V (γ₂ t)) t ∧ γ₂ t ∈ sΩ := by
-      filter_upwards [hI_open.mem_nhds x.2, (hd₂ x.1 x.2).continuousAt.eventually hsΩ₂]
+    have hev₂ : ∀ᶠ t in 𝓝 x.val, HasDerivAt γ₂ (V (γ₂ t)) t ∧ γ₂ t ∈ sΩ := by
+      filter_upwards [hI_open.mem_nhds x.property,
+        (hd₂ x.val x.property).continuousAt.eventually hsΩ₂]
         with t htI hts using ⟨hd₂ t htI, hts⟩
-    exact continuous_subtype_val.continuousAt.eventually <|
+    exact continuous_subtypeVal.continuousAt.eventually <|
       ODE_solution_unique_of_eventually (.of_forall fun _ ↦ hLip.mono Set.inter_subset_left)
         hev₁ hev₂ hx
   have hA_univ : A = Set.univ :=

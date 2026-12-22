@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.WeierstrassSigma
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.WeierstrassZeta
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
 
 import PaperLib.NumberTheory.ModularForms.WeierstrassQuasiPeriod.TauDeriv
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # Invariant Parameterization and Joint Holomorphy of Weierstrass Functions
@@ -61,6 +62,11 @@ $E_4^3 - E_6^2 = 1728\,\Delta$.
 * `Complex.weierstrassSigmaInv_homogeneity_pde`,
   `Complex.differentiableAt_weierstrassSigmaInv_lemniscatic`,
   `Complex.differentiableAt_weierstrassPInv_lemniscatic`: Euler PDE and lemniscatic witnesses.
+
+## References
+
+* Andrew N. W. Hone, *Casting light on shadow Somos sequences*, arXiv:2111.10905 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,12 @@ Kouvaritakis–Cannon (2016), and Coogan (2020):
    `Dynamics.exists_fin2_nonlinear_isDecompositionFun_not_isMonotoneSystemOn`,
    `Dynamics.exists_fin2_isMonotoneSystemOn_of_deriv_witness`, and
    `Dynamics.exists_nontrivial_boxCorner_separation`.
+
+## References
+
+* Moritz Heinlein, Sankaranarayanan Subramanian, Sergio Lucia, *Robust Model Predictive Control
+  Exploiting Monotonicity Properties*, arXiv:2408.17348 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

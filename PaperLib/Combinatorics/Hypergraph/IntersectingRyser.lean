@@ -30,6 +30,11 @@ theorem as `Hypergraph.intersectingRyserConjectureFor_four`.
   `Hypergraph.ryserConjectureFor_three_of_matchingNum_le_one`,
   `Hypergraph.intersectingRyserConjectureFor_three`,
   `Hypergraph.intersectingRyserConjectureFor_four`: unconditional bounds for `r = 2, 3, 4`.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,18 +71,18 @@ private noncomputable def isoTransportFin {V : Type*} {H : Hypergraph V} (hV : V
 private def isoULift.{u} {n : ℕ} (H : Hypergraph (Fin n)) :
     H.Iso (H.image ULift.up.{u}) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨ULift.up x.1, Set.mem_image_of_mem ULift.up x.2⟩
-      invFun := fun y ↦ ⟨y.1.down, by
-        obtain ⟨x, hx, hxy⟩ := y.2; exact (congrArg ULift.down hxy) ▸ hx⟩
+    { toFun := fun x ↦ ⟨ULift.up x.val, Set.mem_image_of_mem ULift.up x.property⟩
+      invFun := fun y ↦ ⟨y.val.down, by
+        obtain ⟨x, hx, hxy⟩ := y.property; exact (congrArg ULift.down hxy) ▸ hx⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_edgeSet' := by
     ext f
     simp only [Set.mem_image, image_edgeSet]
     have himg : ∀ e ∈ E(H), Hypergraph.mapSet
-        ({ toFun := fun x : V(H) ↦ ⟨ULift.up x.1, Set.mem_image_of_mem ULift.up x.2⟩
-           invFun := fun y ↦ ⟨y.1.down, by
-             obtain ⟨x, hx, hxy⟩ := y.2; exact (congrArg ULift.down hxy) ▸ hx⟩
+        ({ toFun := fun x : V(H) ↦ ⟨ULift.up x.val, Set.mem_image_of_mem ULift.up x.property⟩
+           invFun := fun y ↦ ⟨y.val.down, by
+             obtain ⟨x, hx, hxy⟩ := y.property; exact (congrArg ULift.down hxy) ▸ hx⟩
            left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } :
           V(H) ≃ V(H.image ULift.up.{u})) e = ULift.up '' e := fun e he ↦ by
       ext y
@@ -203,15 +208,15 @@ theorem IsPartite.vertexCoverNum_le_two_of_intersecting {V : Type*} {H : Hypergr
       exact Nat.cast_lt.mp hlt
     have hM3' : 3 ≤ Fintype.card M := by simpa using hM3
     let eM := Fintype.equivFin M
-    let b : Fin 3 → Set V := fun t ↦ (eM.symm (Fin.castLE hM3' t)).1
+    let b : Fin 3 → Set V := fun t ↦ (eM.symm (Fin.castLE hM3' t)).val
     have hb_mem : ∀ t : Fin 3, b t ∈ E(B) := fun t ↦
-      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM3' t)).2)
+      hM.1 (Finset.mem_coe.mpr (eM.symm (Fin.castLE hM3' t)).property)
     have hb_disj : ∀ {s t : Fin 3}, s ≠ t → Disjoint (b s) (b t) := fun {s t} hst ↦ by
       have hne : b s ≠ b t := fun heq ↦ by
         have hsub : eM.symm (Fin.castLE hM3' s) = eM.symm (Fin.castLE hM3' t) := Subtype.ext heq
         exact hst (Fin.ext (by
           simpa [Fin.castLE] using congrArg Fin.val (eM.symm.injective hsub)))
-      exact hM.2 (eM.symm (Fin.castLE hM3' s)).2 (eM.symm (Fin.castLE hM3' t)).2 hne
+      exact hM.2 (eM.symm (Fin.castLE hM3' s)).property (eM.symm (Fin.castLE hM3' t)).property hne
     choose f hf hfb using fun t ↦ mem_twoPartProj_edgeSet_iff.mp (hb_mem t)
     have hx₀ : Function.Injective (fun t ↦ hP.partVertex (hf t) 0) := fun s t heq ↦ by
       by_contra hst
@@ -294,7 +299,7 @@ theorem ryserConjectureFor_three_of_matchingNum_le_one (n : ℕ) (H : Hypergraph
   · have hemp : E(H) = ∅ := by
       by_contra hne
       have hpos :=
-        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.nonempty_iff_ne_empty.mpr hne)
+        H.matchingNum_pos_iff_edgeSet_nonempty.mpr (Set.ne_empty_iff_nonempty.mp hne)
       rw [h0] at hpos
       simp at hpos
     have hcov0 : H.IsVertexCover ∅ := by simp [isVertexCover_iff, hemp]

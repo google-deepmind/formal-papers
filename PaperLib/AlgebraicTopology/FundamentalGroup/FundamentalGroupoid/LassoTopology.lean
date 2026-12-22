@@ -55,6 +55,8 @@ path-connected spaces (sharp on `ℚ`), functoriality, and homotopy pushforwards
 * E. H. Spanier, *Algebraic Topology*, §2.5.
 * N. Brodskiy, J. Dydak, B. Labuz, and A. Mitra, *Fundamenta Mathematicae* 218 (2012), 13–46.
 * A. Pakdaman and F. Shahini, *Topology and its Applications* 302 (2021), 107833.
+* Anjeza Krakulli, Elton Pasku, *A groupoid approach to the study of fuzzy topological spaces*,
+  arXiv:2508.16549 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -346,47 +348,47 @@ instance normal_spanierSubgroup (𝒰 : Set (Set Y)) (x : Y) : (spanierSubgroup 
 /-- Conjugation along `γ : Path x' x` restricts to an isomorphism of Spanier subgroups. -/
 @[expose] def spanierSubgroupMulEquivOfPath (𝒰 : Set (Set Y)) {x' x : Y} (γ : _root_.Path x' x) :
     spanierSubgroup 𝒰 x' ≃* spanierSubgroup 𝒰 x where
-  toFun μ' := ⟨_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.1, by
-    have heq : _root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.1 =
+  toFun μ' := ⟨_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.val, by
+    have heq : _root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.val =
         _root_.FundamentalGroup.fromPath ((_root_.Path.Homotopic.Quotient.mk γ.symm).trans
-          (μ'.1.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ.symm.symm))) := by
+          (μ'.val.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ.symm.symm))) := by
       ext
       simp only [_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath,
         _root_.CategoryTheory.Iso.conj_apply_asHom]
       erw [_root_.CategoryTheory.Groupoid.isoEquivHom_symm_apply_inv,
         _root_.CategoryTheory.Groupoid.isoEquivHom_symm_apply_hom]
       change (_root_.Path.Homotopic.Quotient.mk γ.symm).trans
-        (μ'.1.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ)) = _
+        (μ'.val.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ)) = _
       rw [_root_.Path.symm_symm]
-    rw [heq]; exact fromPath_conj_mem_spanierSubgroup γ.symm μ'.2⟩
-  invFun μ := ⟨(_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.1, by
-    have heq : (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.1 =
+    rw [heq]; exact fromPath_conj_mem_spanierSubgroup γ.symm μ'.property⟩
+  invFun μ := ⟨(_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.val, by
+    have heq : (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.val =
         _root_.FundamentalGroup.fromPath ((_root_.Path.Homotopic.Quotient.mk γ).trans
-          (μ.1.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ.symm))) := by
+          (μ.val.toPath.trans (_root_.Path.Homotopic.Quotient.mk γ.symm))) := by
       ext
       simp only [_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath,
         _root_.CategoryTheory.Iso.conj_symm_apply_asHom]
       erw [_root_.CategoryTheory.Groupoid.isoEquivHom_symm_apply_inv,
         _root_.CategoryTheory.Groupoid.isoEquivHom_symm_apply_hom]; rfl
-    rw [heq]; exact fromPath_conj_mem_spanierSubgroup γ μ.2⟩
+    rw [heq]; exact fromPath_conj_mem_spanierSubgroup γ μ.property⟩
   left_inv μ' :=
-    Subtype.ext ((_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm_apply_apply μ'.1)
+    Subtype.ext ((_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm_apply_apply μ'.val)
   right_inv μ :=
-    Subtype.ext ((_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).apply_symm_apply μ.1)
+    Subtype.ext ((_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).apply_symm_apply μ.val)
   map_mul' μ₁ μ₂ :=
-    Subtype.ext (map_mul (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ) μ₁.1 μ₂.1)
+    Subtype.ext (map_mul (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ) μ₁.val μ₂.val)
 
 /-- Underlying action of `spanierSubgroupMulEquivOfPath`. -/
 @[simp] theorem coe_spanierSubgroupMulEquivOfPath_apply (𝒰 : Set (Set Y)) {x' x : Y}
     (γ : _root_.Path x' x) (μ' : spanierSubgroup 𝒰 x') :
     (spanierSubgroupMulEquivOfPath 𝒰 γ μ' : _root_.FundamentalGroup Y x) =
-      _root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.1 := rfl
+      _root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ μ'.val := rfl
 
 /-- Underlying action of `(spanierSubgroupMulEquivOfPath 𝒰 γ).symm`. -/
 @[simp] theorem coe_spanierSubgroupMulEquivOfPath_symm_apply (𝒰 : Set (Set Y)) {x' x : Y}
     (γ : _root_.Path x' x) (μ : spanierSubgroup 𝒰 x) :
     ((spanierSubgroupMulEquivOfPath 𝒰 γ).symm μ : _root_.FundamentalGroup Y x') =
-      (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.1 := rfl
+      (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm μ.val := rfl
 
 /-- **Cover-refinement monotonicity of Spanier subgroups.** -/
 theorem spanierSubgroup_mono {𝒰 𝒰' : Set (Set Y)} (href : ∀ U' ∈ 𝒰', ∃ U ∈ 𝒰, U' ⊆ U)
@@ -478,7 +480,8 @@ theorem map_homotopy_mem_spanierSubgroup (H : C(unitInterval × Y, Z)) {𝒰_Z :
   let fs : C(Y, Z) := H.comp (ContinuousMap.Prod.mk s)
   let σ : _root_.Path s₀ s :=
     { toFun := fun τ ↦ ⟨(1 - (τ : ℝ)) * s₀ + (τ : ℝ) * s,
-        (convex_Icc (0 : ℝ) 1) s₀.2 s.2 (sub_nonneg.mpr τ.2.2) τ.2.1 (sub_add_cancel 1 _)⟩
+        (convex_Icc (0 : ℝ) 1) s₀.property s.property (sub_nonneg.mpr τ.property.2) τ.property.1
+            (sub_add_cancel 1 _)⟩
       continuous_toFun := by fun_prop
       source' := Subtype.ext (by simp)
       target' := Subtype.ext (by simp) }
@@ -1038,7 +1041,7 @@ theorem continuous_right : Continuous (Quiver.Total.right : Quiver.Total (Lasso 
 continuous for any topological space `Y`. -/
 theorem continuous_comp :
     Continuous fun p : {p : Quiver.Total (Lasso Y) × Quiver.Total (Lasso Y) //
-      p.1.right = p.2.left} ↦ p.1.1.comp p.1.2 p.2 := by
+      p.1.right = p.2.left} ↦ p.val.1.comp p.val.2 p.property := by
   rw [continuous_iff_continuousAt]
   rintro ⟨⟨a₁, a₂⟩, ha⟩
   rw [ContinuousAt, (nhds_basis_opens _).tendsto_iff isTopologicalBasis_basis.nhds_hasBasis]
@@ -1054,7 +1057,7 @@ theorem continuous_comp :
   refine ⟨Subtype.val ⁻¹' (basicSet a₁ 𝒰 V U₀ ×ˢ basicSet a₂ 𝒰 U₀ W),
     ⟨⟨self_mem_basicSet a₁ 𝒰 ha₁V hyU₀, self_mem_basicSet a₂ 𝒰 ha₂U₀ ha₂W⟩,
       ((isOpen_basicSet h𝒰 hV hU₀ ha₁V hyU₀).prod
-        (isOpen_basicSet h𝒰 hU₀ hW ha₂U₀ ha₂W)).preimage continuous_subtype_val⟩, ?_⟩
+        (isOpen_basicSet h𝒰 hU₀ hW ha₂U₀ ha₂W)).preimage continuous_subtypeVal⟩, ?_⟩
   rintro ⟨⟨⟨⟨x'⟩, ⟨y'⟩, g₁⟩, ⟨⟨y'₂⟩, ⟨z'⟩, g₂⟩⟩, hb⟩ ⟨hb₁, hb₂⟩
   rw [← hcomp_eq]
   rcases a₁ with ⟨⟨x⟩, ⟨y⟩, f₁⟩; rcases a₂ with ⟨⟨y₂⟩, ⟨z⟩, f₂⟩
@@ -1335,9 +1338,9 @@ theorem isEmbedding_mapTotal_of_leftInverse {f : C(Y, Z)} {g : C(Z, Y)}
     (sliceMap Φ p).right = ⟨Φ (p, 1)⟩ := rfl
 
 private theorem locallyPathConnectedSpace_unitInterval : LocallyPathConnectedSpace unitInterval :=
-  (_root_.Topology.IsQuotientMap.of_inverse continuous_subtype_val
+  (_root_.Topology.IsQuotientMap.of_inverse continuous_subtypeVal
     (continuous_projIcc (a := (0 : ℝ)) (b := 1)) fun t ↦
-      projIcc_of_mem zero_le_one t.2).locallyPathConnectedSpace
+      projIcc_of_mem zero_le_one t.property).locallyPathConnectedSpace
 
 /-- **Homotopy pushforward on Lasso arrow spaces.** Any continuous `H : C(unitInterval × Y, Z)`
 induces a continuous map `(t, a) ↦ mapTotal (H.comp (ContinuousMap.Prod.mk t)) a`. -/
@@ -1469,7 +1472,8 @@ theorem exists_strong_deformation_retraction_of_homotopy {A : Set Y}
     rw [hrY] at h; exact h.symm
   · obtain ⟨aA, rfl⟩ := ha
     have hht : (H.comp (ContinuousMap.Prod.mk t)).comp (_root_.ContinuousMap.subtypeVal A) =
-        _root_.ContinuousMap.subtypeVal A := _root_.ContinuousMap.ext fun y ↦ hfix t y.1 y.2
+        _root_.ContinuousMap.subtypeVal A :=
+            _root_.ContinuousMap.ext fun y ↦ hfix t y.val y.property
     have h := congrArg (fun k : C(_, _) ↦ k aA)
       (mapTotal_comp (_root_.ContinuousMap.subtypeVal A) (H.comp (ContinuousMap.Prod.mk t)))
     simpa [homotopyMap_apply, hht] using h.symm

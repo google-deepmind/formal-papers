@@ -6,6 +6,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 
 import Mathlib.Topology.Baire.CompleteMetrizable
+public import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Pettis's Theorem, Baire-Measurable Subgroups, and Automatic Continuity
@@ -30,7 +31,7 @@ topological group: any subgroup $H \le G$ whose carrier has the property of Bair
 or both open and closed, and in particular is clopen whenever the quotient $G / H$ is countable.
 
 Fourth, we prove **automatic continuity of Baire-measurable and Borel group homomorphisms**: any
-homomorphism $f : G \to* H$ from a Baire topological group $G$ into a Lindelöf topological group $H$
+homomorphism $f: G \to* H$ from a Baire topological group $G$ into a Lindelöf topological group $H$
 for which preimages of open sets are Baire-measurable (for instance, any Borel-measurable
 homomorphism when $G$ is a Borel space and $H$ has measurable opens) is automatically continuous.
 
@@ -43,7 +44,7 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
   translations.
 - `Homeomorph.isNowhereDense_image`, `Homeomorph.isNowhereDense_preimage`,
   `Homeomorph.mem_residual_image`, `Homeomorph.mem_residual_preimage`,
-  `Homeomorph.isMeagre_image`, `Homeomorph.isMeagre_preimage`,
+  
   `Homeomorph.residualEq_image`, `Homeomorph.residualEq_preimage`,
   `Homeomorph.baireMeasurableSet_image`, `Homeomorph.baireMeasurableSet_preimage`: invariance of
   `IsNowhereDense`, residuality, meagreness, `=ᵇ`, and `BaireMeasurableSet` under homeomorphisms.
@@ -82,13 +83,13 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
 
 ## Source correspondence
 
-- `\label{subsec:pettis-automatic-continuity}`: overall subsection organization covering category
+- overall subsection organization covering category
   invariance, Pettis's theorem, Baire-measurable subgroups, automatic continuity, and witnesses.
-- `\label{lem:topological-group-residual-invariance}`: `Set.sdiff_inv`, `Set.symmDiff_inv`,
+- `Set.sdiff_inv`, `Set.symmDiff_inv`,
   `Set.image_mul_left_symmDiff`, `Set.image_mul_right_symmDiff`,
   `Homeomorph.isNowhereDense_image`, `Homeomorph.isNowhereDense_preimage`,
   `Homeomorph.mem_residual_image`, `Homeomorph.mem_residual_preimage`,
-  `Homeomorph.isMeagre_image`, `Homeomorph.isMeagre_preimage`, `Homeomorph.residualEq_image`,
+  `Homeomorph.residualEq_image`,
   `Homeomorph.residualEq_preimage`, `Homeomorph.baireMeasurableSet_image`,
   `Homeomorph.baireMeasurableSet_preimage`, `Filter.map_smul_residual`, `Filter.smul_residual`,
   `smul_set_mem_residual_iff`, `preimage_smul_mem_residual_iff`, `IsNowhereDense.smul_set`,
@@ -111,22 +112,22 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
   `BaireMeasurableSet.image_mul_right`, `baireMeasurableSet_image_mul_left_iff`,
   `baireMeasurableSet_image_mul_right_iff`, `baireMeasurableSet_preimage_mul_left_iff`,
   `baireMeasurableSet_preimage_mul_right_iff`.
-- `\label{thm:pettis-difference-theorem}`: `div_subset_div_of_residualEq_isOpen`,
+- `div_subset_div_of_residualEq_isOpen`,
   `inv_mul_subset_inv_mul_of_residualEq_isOpen`, `mul_subset_mul_of_residualEq_isOpen`,
   `BaireMeasurableSet.nonempty_interior_div`, `BaireMeasurableSet.nonempty_interior_inv_mul`,
   `BaireMeasurableSet.nonempty_interior_mul`, `BaireMeasurableSet.one_mem_interior_div_self`,
   `BaireMeasurableSet.div_self_mem_nhds_one`, `BaireMeasurableSet.one_mem_interior_inv_mul_self`,
   `BaireMeasurableSet.inv_mul_self_mem_nhds_one`.
-- `\label{cor:open-baire-measurable-subgroup}`:
+-
   `Subgroup.isOpen_of_baireMeasurableSet_of_not_isMeagre`,
   `Subgroup.isClopen_of_baireMeasurableSet_of_not_isMeagre`,
   `Subgroup.isMeagre_or_isClopen_of_baireMeasurableSet`,
   `Subgroup.not_isMeagre_of_countable_quotient`,
   `Subgroup.isClopen_of_baireMeasurableSet_of_countable_quotient`,
   `Subgroup.isOpen_of_baireMeasurableSet_of_countable_quotient`.
-- `\label{thm:baire-measurable-hom-automatic-continuity}`:
+-
   `MonoidHom.continuous_of_baireMeasurable_preimage`, `MonoidHom.continuous_of_measurable`.
-- `\label{prop:pettis-witnesses}`: `not_isOpen_Ioo_union_singleton`,
+- `not_isOpen_Ioo_union_singleton`,
   `not_isClosed_Ioo_union_singleton`, `baireMeasurableSet_Ioo_union_singleton`,
   `not_isMeagre_Ioo_union_singleton`, `sub_self_Ioo_union_singleton_eq`,
   `zero_mem_interior_sub_self_Ioo_union_singleton`, `isMeagre_ratCast_range`,
@@ -134,6 +135,11 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
   `not_isOpen_ratCast_range`, `baireMeasurableSet_preimage_forcedDiscrete_rat`,
   `measurable_forcedDiscrete_rat`, `not_continuousAt_forcedDiscrete_rat`,
   `not_continuous_forcedDiscrete_rat`.
+
+## References
+
+* N. H. Bingham, A. J. Ostaszewski, *The Gołąb-Schinzel and Goldie functional equations in
+  Banach algebras*, arXiv:2105.07794 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,15 +209,6 @@ theorem Homeomorph.mem_residual_image (e : α ≃ₜ β) {s : Set α} :
 theorem Homeomorph.mem_residual_preimage (e : α ≃ₜ β) {s : Set β} :
     e ⁻¹' s ∈ residual α ↔ s ∈ residual β := by
   rw [← e.residual_map_eq, Filter.mem_map]
-
-/-- The image of a set under a homeomorphism is meagre if and only if the set is meagre. -/
-theorem Homeomorph.isMeagre_image (e : α ≃ₜ β) {s : Set α} : IsMeagre (e '' s) ↔ IsMeagre s := by
-  rw [IsMeagre, IsMeagre, ← e.image_compl, e.mem_residual_image]
-
-/-- The preimage of a set under a homeomorphism is meagre if and only if the set is meagre. -/
-theorem Homeomorph.isMeagre_preimage (e : α ≃ₜ β) {s : Set β} :
-    IsMeagre (e ⁻¹' s) ↔ IsMeagre s := by
-  rw [IsMeagre, IsMeagre, ← preimage_compl, e.mem_residual_preimage]
 
 /-- Preimages under a homeomorphism preserve residual eventual equality `=ᵇ`. -/
 theorem Homeomorph.residualEq_preimage (e : α ≃ₜ β) {s t : Set β} :

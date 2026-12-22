@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Fourier.WeightedRKHS
 public import PaperLib.NumericalAnalysis.Approximation.Kernel
 public import PaperLib.NumericalAnalysis.QuasiMonteCarlo.IntegrationLattice
 
+import PaperLib.NumericalAnalysis.QuasiMonteCarlo.RandomShift
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -51,6 +52,12 @@ of the corresponding weighted reproducing kernels.
   high dimensional integrals?*, J. Complexity 14, 1--33.
 - F. J. Hickernell (1998), *Lattice rules: How well do they measure up?*, in *Random and
   Quasi-Random Point Sets*, Lecture Notes in Statistics 138, Springer, 109--166.
+
+## References
+
+* Huicong Zhong, Xiaobing Feng, *An efficient implementation algorithm for quasi-Monte Carlo
+  approximations of high-dimensional integrals*, arXiv:2404.08867 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -66,7 +73,7 @@ section ShiftedQuadrature
 
 /-- Torus-shifted quadrature node `({t_1 + Δ_1}, ..., {t_d + Δ_d}) ∈ [0, 1)^d`. -/
 noncomputable def shiftedNode {d : ℕ} (t Δ : Fin d → ℝ) : Fin d → ℝ :=
-  fractVec (t + Δ)
+  unitCubeShift t Δ
 
 /-- Definitional unfolding of `QMC.shiftedNode`. -/
 theorem shiftedNode_def {d : ℕ} (t Δ : Fin d → ℝ) :
@@ -76,18 +83,18 @@ theorem shiftedNode_def {d : ℕ} (t Δ : Fin d → ℝ) :
 /-- Coordinatewise evaluation of `QMC.shiftedNode`. -/
 @[simp, grind =]
 theorem shiftedNode_apply {d : ℕ} (t Δ : Fin d → ℝ) (j : Fin d) :
-    shiftedNode t Δ j = Int.fract (t j + Δ j) := by
-  rw [shiftedNode, fractVec_apply]; rfl
+    shiftedNode t Δ j = Int.fract (t j + Δ j) :=
+  unitCubeShift_apply t Δ j
 
 /-- Every shifted node lies in the half-open unit cube `[0, 1)^d`. -/
 theorem shiftedNode_mem_halfOpenUnitCube {d : ℕ} (t Δ : Fin d → ℝ) :
     shiftedNode t Δ ∈ halfOpenUnitCube d :=
-  fractVec_mem_halfOpenUnitCube (t + Δ)
+  unitCubeShift_mem_halfOpenUnitCube t Δ
 
 /-- Every shifted node lies in the closed unit cube `[0, 1]^d`. -/
 theorem shiftedNode_mem_unitCube {d : ℕ} (t Δ : Fin d → ℝ) :
     shiftedNode t Δ ∈ unitCube d :=
-  fractVec_mem_unitCube (t + Δ)
+  unitCubeShift_mem_unitCube t Δ
 
 /-- Pointwise shift of an `n`-point configuration `P : Fin n → Fin d → ℝ` modulo `1` by `Δ`. -/
 noncomputable def shiftedPointSet {n d : ℕ} (P : Fin n → Fin d → ℝ) (Δ : Fin d → ℝ) :

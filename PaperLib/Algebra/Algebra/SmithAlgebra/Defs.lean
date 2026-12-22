@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.OreExtension.Triangular
 
 import Mathlib.RingTheory.Congruence.Hom
+import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 
 /-!
 # Smith Algebras: Iterated Ore Construction, Universal Property, and Casimir Elements
@@ -65,6 +66,9 @@ operator and central Casimir elements.
   DOI:10.1090/gsm/011.
 * J. C. McConnell and J. C. Robson, *Noncommutative Noetherian Rings*, Graduate Studies in
   Mathematics 30, AMS (2001), DOI:10.1090/gsm/030.
+* Vyacheslav Futorny, Samuel A. Lopes, Eduardo M. Mendonça, *Representations of Smith algebras
+  which are free over the Cartan subalgebra*, arXiv:2308.07881 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -601,7 +605,7 @@ triples `(x', y', h')` in `A` with parameter `g`. -/
 @[expose]
 def liftAlgHomEquiv :
     { t : A × A × A // IsSmithTriple R g t.1 t.2.1 t.2.2 } ≃ (SmithAlgebra R g →ₐ[R] A) where
-  toFun t := liftAlgHom R g t.1.1 t.1.2.1 t.1.2.2 t.2
+  toFun t := liftAlgHom R g t.val.1 t.val.2.1 t.val.2.2 t.property
   invFun φ := ⟨(φ (x R g), φ (y R g), φ (h R g)), isSmithTriple_of_algHom φ⟩
   left_inv _ := Subtype.ext <| Prod.ext (liftAlgHom_x R g _ _ _ _)
     (Prod.ext (liftAlgHom_y R g _ _ _ _) (liftAlgHom_h R g _ _ _ _))
@@ -610,7 +614,7 @@ def liftAlgHomEquiv :
 
 @[simp, grind =]
 theorem liftAlgHomEquiv_apply (t : { t : A × A × A // IsSmithTriple R g t.1 t.2.1 t.2.2 }) :
-    liftAlgHomEquiv R g t = liftAlgHom R g t.1.1 t.1.2.1 t.1.2.2 t.2 :=
+    liftAlgHomEquiv R g t = liftAlgHom R g t.val.1 t.val.2.1 t.val.2.2 t.property :=
   rfl
 
 @[simp, grind =]

@@ -40,6 +40,11 @@ projection and expansion principles relating top-degree exterior integration
 * `exteriorPower.topIntegral_prefix_mul_pow_four_witness`,
   `exteriorPower.factorial_mul_hyperpfaffian_sum_four_two_witness`: concrete non-degenerate
   degree-`4` projection and multinomial witnesses.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +258,7 @@ theorem list_prod_even_comp_perm {L m : ℕ} (hL : Even L)
 
 private theorem sum_pow_eq_sum_list_prod {A ι : Type*} [Semiring A] (S : Finset ι) (f : ι → A) :
     ∀ m : ℕ, (∑ i ∈ S, f i) ^ m =
-      ∑ g : Fin m → S, (List.ofFn fun r : Fin m ↦ f (g r).1).prod
+      ∑ g : Fin m → S, (List.ofFn fun r : Fin m ↦ f (g r).val).prod
   | 0 => by simp
   | m + 1 => by
     rw [pow_succ', sum_pow_eq_sum_list_prod S f m, Finset.sum_mul]
@@ -274,7 +279,7 @@ theorem topIntegral_sum_pow {ι κ : Type*} [Fintype κ] [LinearOrder κ]
     (b : Module.Basis κ R M) (L m : ℕ) (S : Finset ι) (ω : ι → ⋀[R]^L M) :
     b.topIntegral ((∑ i ∈ S, (ω i : ExteriorAlgebra R M)) ^ m) =
       ∑ f : Fin m → S,
-        b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).1 : ExteriorAlgebra R M)).prod := by
+        b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).val : ExteriorAlgebra R M)).prod := by
   rw [sum_pow_eq_sum_list_prod S (fun i ↦ (ω i : ExteriorAlgebra R M)) m, map_sum]
 
 /-- **Multinomial expansion of `m! * hyperpfaffian` on a finite sum.** For even positive `L`,
@@ -285,7 +290,7 @@ theorem factorial_mul_hyperpfaffian_sum {ι : Type*} {L m : ℕ} (hL : Even L) (
     (b : Module.Basis (Fin (L * m)) R M) (S : Finset ι) (ω : ι → ⋀[R]^L M) :
     (m.factorial : R) * hyperpfaffian L m b (∑ i ∈ S, ω i) =
       ∑ f : Fin m → S,
-        b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).1 : ExteriorAlgebra R M)).prod := by
+        b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).val : ExteriorAlgebra R M)).prod := by
   rw [factorial_mul_hyperpfaffian hL hL0 b (∑ i ∈ S, ω i), Submodule.coe_sum,
     topIntegral_sum_pow b L m S ω]
 
@@ -297,7 +302,7 @@ theorem hyperpfaffian_sum_eq_inv_factorial_mul_sum
     hyperpfaffian L m b (∑ i ∈ S, ω i) =
       (m.factorial : K)⁻¹ *
         ∑ f : Fin m → S,
-          b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).1 : ExteriorAlgebra K V)).prod := by
+          b.topIntegral (List.ofFn fun r : Fin m ↦ (ω (f r).val : ExteriorAlgebra K V)).prod := by
   rw [← factorial_mul_hyperpfaffian_sum hL hL0 b S ω, ← mul_assoc,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)), one_mul]
 
@@ -378,7 +383,7 @@ theorem factorial_mul_hyperpfaffian_sum_four_two_witness :
     let ω : Fin 2 → ⋀[ℤ]^4 (Fin (4 * 2) → ℤ) :=
       ![2 • blockBasis 4 2 b 0, 3 • blockBasis 4 2 b 1]
     ∑ f : Fin 2 → (Finset.univ : Finset (Fin 2)),
-      b.topIntegral (List.ofFn fun r : Fin 2 ↦ (ω (f r).1 : ExteriorAlgebra ℤ _)).prod = 12 := by
+      b.topIntegral (List.ofFn fun r : Fin 2 ↦ (ω (f r).val : ExteriorAlgebra ℤ _)).prod = 12 := by
   intro b ω
   rw [← factorial_mul_hyperpfaffian_sum (by decide : Even 4) (by decide : 0 < 4) b Finset.univ ω]
   have hsum : ∑ i ∈ (Finset.univ : Finset (Fin 2)), ω i =

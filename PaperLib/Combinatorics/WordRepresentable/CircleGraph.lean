@@ -37,6 +37,11 @@ vertex. All results hold under standard Lean axioms.
   `SimpleGraph.not_isCircleGraph_of_asteroidal_neighbor`.
 - **Concrete circle graphs**: `SimpleGraph.isCircleGraph_top`,
   `SimpleGraph.isCircleGraph_top_fin_three`, `SimpleGraph.isCircleGraph_cycleGraph_four`.
+
+## References
+
+* Sergey Kitaev, Artem Pyatkin, *On the representation number of chessboard graphs*,
+  arXiv:2609.22311 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

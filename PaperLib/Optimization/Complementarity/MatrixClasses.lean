@@ -178,7 +178,7 @@ theorem IsN0MatrixOfExactOrder.principalMinor_nonpos_of_card_le [Fintype ι] {A 
   rcases hA with ⟨_, hkn, hle, _⟩
   obtain ⟨t, hst, htcard⟩ := Finset.exists_superset_card_eq hscard (Nat.sub_le _ _)
   have htN0 := hle t htcard
-  let u : Finset {i // i ∈ t} := Finset.univ.filter fun x ↦ x.1 ∈ s
+  let u : Finset {i // i ∈ t} := Finset.univ.filter fun x ↦ x.val ∈ s
   have hu_ne : u.Nonempty := by
     obtain ⟨i₀, hi₀⟩ := hs
     exact ⟨⟨i₀, hst hi₀⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀⟩⟩
@@ -550,12 +550,12 @@ private lemma principalMinor_pair_fin_three (A : Matrix (Fin 3) (Fin 3) ℝ) (a 
     A.principalMinor ({a, b} : Finset (Fin 3)) = A a a * A b b - A a b * A b a := by
   let e : Fin 2 ≃ ({a, b} : Finset (Fin 3)) :=
     { toFun := fun i ↦ if i = 0 then ⟨a, by simp⟩ else ⟨b, by simp⟩
-      invFun := fun x ↦ if x.1 = a then 0 else 1
+      invFun := fun x ↦ if x.val = a then 0 else 1
       left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm]
       right_inv := fun x ↦ by
-        rcases Finset.mem_insert.mp x.2 with hxa | hxb
+        rcases Finset.mem_insert.mp x.property with hxa | hxb
         · exact Subtype.ext (by simp [hxa])
-        · have hxb' : x.1 = b := Finset.mem_singleton.mp hxb
+        · have hxb' : x.val = b := Finset.mem_singleton.mp hxb
           exact Subtype.ext (by simp [hxb', hab.symm]) }
   rw [principalMinor_def, ← det_submatrix_equiv_self e, det_fin_two]
   simp [e]
@@ -665,17 +665,17 @@ private lemma submatrix_quadForm_eq_extend {ι : Type*} [Fintype ι] [DecidableE
         (A *ᵥ fun i ↦ if hi : i ∈ s then y ⟨i, hi⟩ else 0) := by
   let x : ι → ℝ := fun i ↦ if hi : i ∈ s then y ⟨i, hi⟩ else 0
   have hinner : ∀ i₀ : ι,
-      (∑ b : {i // i ∈ s}, A i₀ b.1 * y b) = ∑ j : ι, A i₀ j * x j := fun i₀ ↦ by
-    have hs : (∑ b : {i // i ∈ s}, A i₀ b.1 * y b) = ∑ j ∈ s, A i₀ j * x j :=
-      (Finset.sum_congr rfl fun b _ ↦ by simp [x, b.2]).trans
+      (∑ b : {i // i ∈ s}, A i₀ b.val * y b) = ∑ j : ι, A i₀ j * x j := fun i₀ ↦ by
+    have hs : (∑ b : {i // i ∈ s}, A i₀ b.val * y b) = ∑ j ∈ s, A i₀ j * x j :=
+      (Finset.sum_congr rfl fun b _ ↦ by simp [x, b.property]).trans
         (Finset.sum_coe_sort s fun j ↦ A i₀ j * x j)
     rw [hs]
     exact Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by simp [x, hj]
   simp only [dotProduct, mulVec, submatrix_apply]
   simp_rw [hinner]
-  have houter : (∑ a : {i // i ∈ s}, y a * ∑ j : ι, A a.1 j * x j) =
+  have houter : (∑ a : {i // i ∈ s}, y a * ∑ j : ι, A a.val j * x j) =
       ∑ i ∈ s, x i * ∑ j : ι, A i j * x j :=
-    (Finset.sum_congr rfl fun a _ ↦ by simp [x, a.2]).trans
+    (Finset.sum_congr rfl fun a _ ↦ by simp [x, a.property]).trans
       (Finset.sum_coe_sort s fun i ↦ x i * ∑ j : ι, A i j * x j)
   rw [houter]
   exact Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by simp [x, hi]

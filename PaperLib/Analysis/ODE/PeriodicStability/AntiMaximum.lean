@@ -27,6 +27,11 @@ for damped Hill equations `u''(t) + c u'(t) + m(t) u(t) = h(t)` with `0 < c`, `1
 - `ODE.witness_damped_eighth_schurCohn_and_pos`: concrete `[Nontrivial]` active-regime witness
   (`c = 1, m ≡ 1 / 8`, `h(t) = 1 + cos t`) satisfying `ODE.MemDampedTorresSet ⊤ 1 (fun _ ↦ 1 / 8)`,
   strict Schur–Cohn monodromy inequalities, and a strictly positive `2π`-periodic `C²` solution.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -728,21 +733,30 @@ theorem existsUnique_periodic_sol_and_pos_of_dampedTorres {k : ℝ≥0∞} {c : 
       simp [TauCeti.dysonSeriesLeft_zero]
     rw [h0] at h1
     exact h1.symm
-  have h_mat_eq : (1 : ℝ) • (1 : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ)) -
+  have h_mat_eq : (↑((1 : ℝ) • (1 : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ))) :
+        (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ)) -
       (↑(TauCeti.dysonSeriesLeft M_clm (2 * Real.pi)) : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ)) =
-      Matrix.toLin' (1 - TauCeti.dysonSeriesLeft A_mat (2 * Real.pi)) := by
+      Matrix.mulVecLin (1 - TauCeti.dysonSeriesLeft A_mat (2 * Real.pi)) := by
     refine LinearMap.ext fun x ↦ funext fun i ↦ ?_
-    simp only [LinearMap.sub_apply, one_smul, ContinuousLinearMap.coe_coe, Matrix.toLin'_apply,
+    simp only [LinearMap.sub_apply, ContinuousLinearMap.coe_coe, one_smul,
+      ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, Matrix.mulVecLin_apply,
       Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply]
     rw [h_dyson_eq (2 * Real.pi) x]
-    rfl
   have h_ker_eq : LinearMap.ker (TauCeti.twistedLinearOperator hM_clm_cont hM_clm_per 1) = ⊥ := by
-    rw [TauCeti.ker_twistedLinearOperator_eq_bot_iff_det_ne_zero, h_mat_eq, LinearMap.det_toLin']
+    change LinearMap.ker
+      (TauCeti.monodromyLinearOperator hM_clm_cont
+        (TauCeti.apply_add_smul_one_apply hM_clm_per 1)) = ⊥
+    rw [TauCeti.ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero, h_mat_eq, Matrix.det_mulVecLin]
     exact hdet_one_sub
   have h_surj :
       LinearMap.range (TauCeti.twistedLinearOperator hM_clm_cont hM_clm_per 1) = ⊤ := by
-    rw [TauCeti.range_twistedLinearOperator_eq_top_iff_det_ne_zero hM_clm_cont hM_clm_per h2pi
-      one_ne_zero, h_mat_eq, LinearMap.det_toLin']
+    change LinearMap.range
+      (TauCeti.monodromyLinearOperator hM_clm_cont
+        (TauCeti.apply_add_smul_one_apply hM_clm_per 1)) = ⊤
+    rw [TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero hM_clm_cont
+      (TauCeti.apply_add_smul_one_apply hM_clm_per 1) h2pi
+      (isUnit_iff_ne_zero.2 (one_ne_zero : (1 : ℝ) ≠ 0)).smul_bijective,
+      h_mat_eq, Matrix.det_mulVecLin]
     exact hdet_one_sub
   let f_tw : TauCeti.twistedContinuous (Fin 2 → ℝ) (2 * Real.pi) 1 :=
     ⟨fun t ↦ ![0, h t], (TauCeti.mem_twistedContinuous).2
@@ -765,7 +779,7 @@ theorem existsUnique_periodic_sol_and_pos_of_dampedTorres {k : ℝ≥0∞} {c : 
     simp [M_clm, L_op, f_tw, dotProduct, Fin.sum_univ_two, u₀, v₀, A_mat, dampedHillCompanion_def]
     ring
   have hu₀_per : Function.Periodic u₀ (2 * Real.pi) := fun t ↦ by
-    have h1 := ((TauCeti.mem_twistedContDiff).1 w_tw.2).2 t
+    have h1 := ((TauCeti.mem_twistedContDiff).1 w_tw.property).2 t
     rw [one_smul] at h1
     exact congrFun h1 0
   have hu₀_c2 : ContDiff ℝ 2 u₀ := by
@@ -821,7 +835,7 @@ theorem existsUnique_periodic_sol_and_pos_of_dampedTorres {k : ℝ≥0∞} {c : 
             · exact hd_per' t⟩⟩
     have hd_ker :
         d_tw ∈ LinearMap.ker (TauCeti.twistedLinearOperator hM_clm_cont hM_clm_per 1) := by
-      rw [TauCeti.mem_ker_twistedLinearOperator_iff]
+      rw [LinearMap.mem_ker, TauCeti.twistedLinearOperator_eq_iff]
       intro t
       have hx : HasDerivAt (fun s ↦ ![d s, deriv d s])
           ![deriv d t, -c * deriv d t - m t * d t] t := by
@@ -830,10 +844,8 @@ theorem existsUnique_periodic_sol_and_pos_of_dampedTorres {k : ℝ≥0∞} {c : 
         · exact hd_deriv2 t
       refine hx.congr_deriv ?_
       ext i; fin_cases i
-      · simp [d_tw, M_clm, L_op, Matrix.mulVec, dotProduct, Fin.sum_univ_two, A_mat,
-          dampedHillCompanion_def]
-      · simp [d_tw, M_clm, L_op, Matrix.mulVec, dotProduct, Fin.sum_univ_two, A_mat,
-          dampedHillCompanion_def]; ring
+      · simp [d_tw, M_clm, L_op, A_mat, dampedHillCompanion_def]
+      · simp [d_tw, M_clm, L_op, A_mat, dampedHillCompanion_def]; ring
     have hd_zero : d_tw = 0 := by
       rw [← Submodule.mem_bot ℝ, ← h_ker_eq]
       exact hd_ker

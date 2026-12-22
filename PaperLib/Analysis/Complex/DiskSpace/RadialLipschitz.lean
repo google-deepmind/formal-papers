@@ -6,7 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.DiskSpace.RadialDensity
+public import TauCeti.Analysis.Calculus.PeriodicDeriv
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Liouville
@@ -45,6 +47,11 @@ This module develops the boundary-regularity and Hardy–Littlewood radial Lipsc
    (`not_bounded_deriv_powerSubOne`), and constructs an explicit $C^1(\mathbb{T})$ Hardy function
    whose Taylor coefficients fail to decay like $O(1 / n^2)$
    (`not_taylorCoeff_sq_decay_of_lacunaryC1`).
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,11 +71,12 @@ private lemma mul_circleChar_mem_ball {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
 section NegativeFourier
 
 private lemma integral_fourier_ne_zero {k : ℤ} (hk : k ≠ 0) :
-    ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) k θ : ℂ) ∂unitCircleMeasure = 0 := by
+    ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) k θ : ℂ) ∂unitCircleMeasure = 0 := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
+  have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
   rw [Pi.single_eq_of_ne (by omega)] at hc
-  simpa [fourierCoeff, fourier_neg, smul_eq_mul, unitCircleMeasure_def] using hc
+  simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul,
+    unitCircleMeasure_def] using hc
 
 private lemma tendsto_integral_radialSliceLp_mul {p : ℝ} [Fact (1 ≤ p)] (f : DiskHardySpace p)
     {χ : AddCircle (1 : ℝ) → ℂ} (hχ_cont : Continuous χ) (hχ_norm : ∀ θ, ‖χ θ‖ = 1) :
@@ -109,14 +117,14 @@ private lemma tendsto_integral_radialSliceLp_mul {p : ℝ} [Fact (1 ≤ p)] (f :
 
 private lemma fourierCoeff_boundaryLp_neg_succ {p : ℝ} [Fact (1 ≤ p)] (n : ℕ)
     (f : DiskHardySpace p) :
-    fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) (-((n + 1 : ℕ) : ℤ)) = 0 := by
+    AddCircle.fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) (-((n + 1 : ℕ) : ℤ)) = 0 := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   set μ := unitCircleMeasure
-  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ (fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ)
+  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ (AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ)
   have hχ_norm : ∀ θ : AddCircle (1 : ℝ), ‖χ θ‖ = 1 := fun θ ↦ by
-    change ‖(fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ)‖ = 1
-    rw [fourier_apply, Circle.norm_coe]
-  have hχ_cont : Continuous χ := (fourier (T := 1) ((n + 1 : ℕ) : ℤ)).continuous
+    change ‖(AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ)‖ = 1
+    rw [AddCircle.fourier_apply, Circle.norm_coe]
+  have hχ_cont : Continuous χ := (AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ)).continuous
   have hlim := tendsto_integral_radialSliceLp_mul f hχ_cont hχ_norm
   have hzero : (fun r : ℝ ↦ ∫ θ, ((if hr : r ∈ Set.Ico (0 : ℝ) 1 then
         radialSliceLp p r hr.1 hr.2 f else 0 : Lp ℂ (ENNReal.ofReal p) μ) :
@@ -153,23 +161,24 @@ private lemma fourierCoeff_boundaryLp_neg_succ {p : ℝ} [Fact (1 ≤ p)] (n : �
       hsum_enorm]
     have hterm_zero : ∀ k : ℕ, ∫ θ, term k θ ∂μ = 0 := fun k ↦ by
       have heq : (fun θ : AddCircle (1 : ℝ) ↦ circleChar θ ^ k * χ θ) =
-          fun θ ↦ (fourier (T := 1) ((k : ℤ) + ((n + 1 : ℕ) : ℤ)) θ : ℂ) := funext fun θ ↦ by
-        change circleChar θ ^ k * (fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ) = _
-        rw [circleChar_pow, fourier_add]
+          fun θ ↦ (AddCircle.fourier (T := 1) ((k : ℤ) + ((n + 1 : ℕ) : ℤ)) θ : ℂ) :=
+              funext fun θ ↦ by
+        change circleChar θ ^ k * (AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ : ℂ) = _
+        rw [circleChar_pow, AddCircle.fourier_add]
       rw [show term k = fun θ ↦ (taylorCoeffCLM p k f * (r : ℂ) ^ k) *
             (circleChar θ ^ k * χ θ) from funext fun _ ↦ mul_assoc _ _ _,
         integral_const_mul, heq, integral_fourier_ne_zero (by omega), mul_zero]
     simp_rw [hterm_zero, tsum_zero]
   have hint_zero : ∫ θ, (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) θ * χ θ ∂μ = 0 :=
     tendsto_nhds_unique hlim (tendsto_const_nhds.congr' hzero.symm)
-  rw [fourierCoeff, ← unitCircleMeasure_def, neg_neg]
+  rw [AddCircle.fourierCoeff, ← unitCircleMeasure_def, neg_neg]
   simpa [χ, smul_eq_mul, mul_comm] using hint_zero
 
 /-- For every negative integer `k < 0`, the `k`-th Fourier coefficient of `boundaryLp p f`
 vanishes. -/
 theorem fourierCoeff_boundaryLp_of_lt_zero {p : ℝ} [Fact (1 ≤ p)] {k : ℤ} (hk : k < 0)
     (f : DiskHardySpace p) :
-    fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) k = 0 := by
+    AddCircle.fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) k = 0 := by
   have hk_eq : k = -(((-k - 1).toNat + 1 : ℕ) : ℤ) := by omega
   rw [hk_eq]
   exact fourierCoeff_boundaryLp_neg_succ (-k - 1).toNat f
@@ -177,7 +186,7 @@ theorem fourierCoeff_boundaryLp_of_lt_zero {p : ℝ} [Fact (1 ≤ p)] {k : ℤ} 
 /-- Complete Fourier coefficient formula for `boundaryLp p f`: `taylorCoeffCLM p k.toNat f` for
 `0 ≤ k` and `0` for `k < 0`. -/
 theorem fourierCoeff_boundaryLp {p : ℝ} [Fact (1 ≤ p)] (k : ℤ) (f : DiskHardySpace p) :
-    fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) k =
+    AddCircle.fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) k =
       if 0 ≤ k then taylorCoeffCLM p k.toNat f else 0 := by
   split_ifs with hk
   · lift k to ℕ using hk
@@ -205,8 +214,7 @@ theorem boundaryDerivLift_def (F : ℝ → ℂ) (t : ℝ) :
 /-- If `F : ℝ → ℂ` is `1`-periodic, then `boundaryDerivLift F` is also `1`-periodic. -/
 theorem periodic_boundaryDerivLift {F : ℝ → ℂ} (hper : Function.Periodic F 1) :
     Function.Periodic (boundaryDerivLift F) 1 := fun t ↦ by
-  have hderiv : deriv F (t + 1) = deriv F t := by
-    rw [← deriv_comp_add_const F 1, hper.funext]
+  have hderiv : deriv F (t + 1) = deriv F t := hper.deriv t
   have hexp : Complex.exp (-2 * Real.pi * Complex.I * ((t + 1 : ℝ) : ℂ)) =
       Complex.exp (-2 * Real.pi * Complex.I * (t : ℂ)) := by
     rw [show -2 * (Real.pi : ℂ) * Complex.I * ((t + 1 : ℝ) : ℂ) =
@@ -223,17 +231,12 @@ private lemma continuous_periodic_lift {g : ℝ → ℂ} {hper : Function.Period
     (hg : Continuous g) : Continuous (hper.lift : AddCircle (1 : ℝ) → ℂ) :=
   continuous_coinduced_dom.mpr hg
 
-/-- If `F : ℝ → ℂ` is `1`-periodic, then `deriv F` is also `1`-periodic. -/
-theorem periodic_deriv_one {F : ℝ → ℂ} (hper : Function.Periodic F 1) :
-    Function.Periodic (deriv F) 1 := fun t ↦ by
-  rw [← deriv_comp_add_const F 1, hper.funext]
-
-/-- Pointwise circle identity relating `(periodic_deriv_one hper).lift` and
+/-- Pointwise circle identity relating `hper.deriv.lift` and
 `(periodic_boundaryDerivLift hper).lift`. -/
 theorem two_pi_mul_I_mul_circleChar_mul_boundaryDerivLift {F : ℝ → ℂ}
     (hper : Function.Periodic F 1) (θ : AddCircle (1 : ℝ)) :
     2 * Real.pi * Complex.I * circleChar θ * ((periodic_boundaryDerivLift hper).lift θ) =
-      (periodic_deriv_one hper).lift θ := by
+      hper.deriv.lift θ := by
   induction θ using QuotientAddGroup.induction_on with
   | H t =>
     change 2 * Real.pi * Complex.I * circleChar (t : AddCircle (1 : ℝ)) *
@@ -253,11 +256,11 @@ theorem two_pi_mul_I_mul_circleChar_mul_boundaryDerivLift {F : ℝ → ℂ}
       _ = deriv F t := by rw [mul_inv_cancel₀ h2pi, hexp, one_mul, one_mul]
 
 /-- Inverted circle identity expressing `(periodic_boundaryDerivLift hper).lift θ` in terms of
-`(periodic_deriv_one hper).lift θ`. -/
+`hper.deriv.lift θ`. -/
 theorem boundaryDerivLift_lift_eq_inv_mul_deriv_lift {F : ℝ → ℂ}
     (hper : Function.Periodic F 1) (θ : AddCircle (1 : ℝ)) :
     (periodic_boundaryDerivLift hper).lift θ =
-      (2 * Real.pi * Complex.I * circleChar θ)⁻¹ * (periodic_deriv_one hper).lift θ := by
+      (2 * Real.pi * Complex.I * circleChar θ)⁻¹ * hper.deriv.lift θ := by
   have hne : (2 * Real.pi * Complex.I * circleChar θ) ≠ 0 :=
     mul_ne_zero (by simp [Real.pi_ne_zero, Complex.I_ne_zero]) (circleChar_ne_zero θ)
   rw [← two_pi_mul_I_mul_circleChar_mul_boundaryDerivLift hper θ, ← mul_assoc,
@@ -267,19 +270,20 @@ theorem boundaryDerivLift_lift_eq_inv_mul_deriv_lift {F : ℝ → ℂ}
 for every `m : ℤ`, `fourierCoeff H m = (m + 1 : ℂ) * fourierCoeff F (m + 1)`. -/
 theorem fourierCoeff_boundaryDerivLift {F : ℝ → ℂ} (hper : Function.Periodic F 1)
     (hdiff : Differentiable ℝ F) (hcont : Continuous (deriv F)) (m : ℤ) :
-    fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) → ℂ) m =
-      (m + 1 : ℂ) * fourierCoeff (hper.lift : AddCircle (1 : ℝ) → ℂ) (m + 1) := by
+    AddCircle.fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) → ℂ) m =
+      (m + 1 : ℂ) * AddCircle.fourierCoeff (hper.lift : AddCircle (1 : ℝ) → ℂ) (m + 1) := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [fourierCoeff_eq_intervalIntegral _ _ 0, fourierCoeff_eq_intervalIntegral _ _ 0]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0,
+    AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0]
   simp only [zero_add, one_div, inv_one, one_smul]
-  have hlhs_congr : (∫ x in (0 : ℝ)..1, fourier (T := 1) (-m) (x : AddCircle (1 : ℝ)) •
+  have hlhs_congr : (∫ x in (0 : ℝ)..1, AddCircle.fourier (T := 1) (-m) (x : AddCircle (1 : ℝ)) •
         (periodic_boundaryDerivLift hper).lift (x : AddCircle (1 : ℝ))) =
       (2 * Real.pi * Complex.I)⁻¹ * ∫ x in (0 : ℝ)..1,
         Complex.exp (-2 * Real.pi * Complex.I * ((m + 1 : ℤ) : ℂ) * (x : ℂ)) * deriv F x := by
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [Function.Periodic.lift_coe, smul_eq_mul, fourier_coe_apply, Complex.ofReal_one, div_one,
-      boundaryDerivLift_def]
+    rw [Function.Periodic.lift_coe, smul_eq_mul, AddCircle.fourier_coe_apply, Complex.ofReal_one,
+      div_one, boundaryDerivLift_def]
     have hexp : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((-m : ℤ) : ℂ) * (x : ℂ)) *
         Complex.exp (-2 * (Real.pi : ℂ) * Complex.I * (x : ℂ)) =
         Complex.exp (-2 * (Real.pi : ℂ) * Complex.I * ((m + 1 : ℤ) : ℂ) * (x : ℂ)) := by
@@ -312,10 +316,11 @@ theorem fourierCoeff_boundaryDerivLift {F : ℝ → ℂ} (hper : Function.Period
   have hF1 : F 1 = F 0 := by simpa using hper 0
   have hbdy : u 1 * F 1 - u 0 * F 0 = 0 := by rw [hu1, hu0, hF1, sub_self]
   have hrhs_congr : (∫ x in (0 : ℝ)..1, u x * F x) =
-      ∫ x in (0 : ℝ)..1, fourier (T := 1) (-(m + 1)) (x : AddCircle (1 : ℝ)) •
+      ∫ x in (0 : ℝ)..1, AddCircle.fourier (T := 1) (-(m + 1)) (x : AddCircle (1 : ℝ)) •
         hper.lift (x : AddCircle (1 : ℝ)) := by
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [Function.Periodic.lift_coe, smul_eq_mul, fourier_coe_apply, Complex.ofReal_one, div_one]
+    rw [Function.Periodic.lift_coe, smul_eq_mul, AddCircle.fourier_coe_apply, Complex.ofReal_one,
+      div_one]
     dsimp [u]; congr 2; push_cast; ring
   have h2pi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
   rw [hlhs_congr, hibp, hbdy, zero_sub,
@@ -329,10 +334,11 @@ theorem fourierCoeff_boundaryDerivLift_nat {p : ℝ} [Fact (1 ≤ p)] {F : ℝ �
     (hper : Function.Periodic F 1) (hdiff : Differentiable ℝ F) (hcont : Continuous (deriv F))
     (f : DiskHardySpace p)
     (hb : (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure] hper.lift) (k : ℕ) :
-    fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) → ℂ) (k : ℤ) =
+    AddCircle.fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) →
+        ℂ) (k : ℤ) =
       ((k + 1 : ℕ) : ℂ) * taylorCoeffCLM p (k + 1) f := by
   rw [fourierCoeff_boundaryDerivLift hper hdiff hcont (k : ℤ)]
-  have hcongr := fourierCoeff_congr_ae (T := 1) (by
+  have hcongr := AddCircle.fourierCoeff_congr_ae (T := 1) (by
     simpa only [unitCircleMeasure_def] using hb.symm)
   have hfc := congrFun hcongr ((k : ℤ) + 1)
   rw [show (k : ℤ) + 1 = ((k + 1 : ℕ) : ℤ) by push_cast; ring,
@@ -347,12 +353,13 @@ theorem fourierCoeff_boundaryDerivLift_of_lt_zero {p : ℝ} [Fact (1 ≤ p)] {F 
     (f : DiskHardySpace p)
     (hb : (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure] hper.lift)
     {m : ℤ} (hm : m < 0) :
-    fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) → ℂ) m = 0 := by
+    AddCircle.fourierCoeff ((periodic_boundaryDerivLift hper).lift : AddCircle (1 : ℝ) →
+        ℂ) m = 0 := by
   rw [fourierCoeff_boundaryDerivLift hper hdiff hcont m]
   rcases eq_or_lt_of_le (Int.add_one_le_iff.mpr hm) with hm1 | hm1
   · have hm1c : (m : ℂ) + 1 = 0 := by exact_mod_cast hm1
     rw [hm1c, zero_mul]
-  · have hcongr := fourierCoeff_congr_ae (T := 1) (by
+  · have hcongr := AddCircle.fourierCoeff_congr_ae (T := 1) (by
       simpa only [unitCircleMeasure_def] using hb.symm)
     have hfc := congrFun hcongr (m + 1)
     rw [fourierCoeff_boundaryLp_of_lt_zero hm1 f] at hfc
@@ -400,37 +407,38 @@ theorem deriv_apply_eq_poissonIntegral {p : ℝ} [Fact (1 ≤ p)] {F : ℝ → �
   have hHc_cont : Continuous Hc := continuous_periodic_lift (continuous_boundaryDerivLift hcont)
   obtain ⟨MH, hMH⟩ := isCompact_univ.exists_bound_of_continuousOn hHc_cont.continuousOn
   have hsum_pt : ∀ ψ : AddCircle (1 : ℝ),
-      HasSum (fun m : ℤ ↦ (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ)) * Hc ψ)
+      HasSum (fun m : ℤ ↦ (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ)) * Hc ψ)
         (poissonKernel r (φ - ψ) • Hc ψ) := fun ψ ↦ by
     rw [Complex.real_smul]; exact (hasSum_poissonKernel hr0 hr1 (φ - ψ)).mul_right (Hc ψ)
   have hint_sum : HasSum
-      (fun m : ℤ ↦ ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ)) * Hc ψ
+      (fun m : ℤ ↦ ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ)) * Hc ψ
         ∂unitCircleMeasure)
       (∫ ψ, poissonKernel r (φ - ψ) • Hc ψ ∂unitCircleMeasure) := by
     refine hasSum_integral_of_dominated_convergence (fun (m : ℤ) _ ↦ r ^ m.natAbs * max MH 0)
       (fun m ↦ Continuous.aestronglyMeasurable
-        ((continuous_const.mul ((fourier (T := 1) m).continuous.comp
+        ((continuous_const.mul ((AddCircle.fourier (T := 1) m).continuous.comp
           (continuous_const.sub continuous_id))).mul hHc_cont))
       (fun m ↦ Eventually.of_forall fun ψ ↦ ?_)
       (Eventually.of_forall fun _ ↦ (summable_rpow_natAbs hr0 hr1).mul_right _)
       (integrable_const _) (Eventually.of_forall hsum_pt)
     rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg hr0 _),
-      fourier_apply, Circle.norm_coe, mul_one]
+      AddCircle.fourier_apply, Circle.norm_coe, mul_one]
     exact mul_le_mul_of_nonneg_left ((hMH ψ trivial).trans (le_max_left _ _)) (pow_nonneg hr0 _)
   have hterm : ∀ m : ℤ,
-      (∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ)) * Hc ψ
+      (∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ)) * Hc ψ
         ∂unitCircleMeasure) =
       if 0 ≤ m then ((m.toNat + 1 : ℕ) : ℂ) * taylorCoeffCLM p (m.toNat + 1) f *
         ((r : ℂ) * circleChar φ) ^ m.toNat else 0 := fun m ↦ by
     have hsplit : ∀ ψ : AddCircle (1 : ℝ),
-        (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ)) * Hc ψ =
-        (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m φ) *
-          (fourier (T := 1) (-m) ψ • Hc ψ) := fun ψ ↦ by
+        (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ)) * Hc ψ =
+        (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m φ) *
+          (AddCircle.fourier (T := 1) (-m) ψ • Hc ψ) := fun ψ ↦ by
       rw [smul_eq_mul, ← circleChar_zpow m (φ - ψ), ← circleChar_zpow m φ,
         ← circleChar_zpow (-m) ψ, sub_eq_add_neg, circleChar_add, mul_zpow, zpow_neg,
         ← inv_zpow, circleChar_inv, ← circleChar_neg]; ring
     simp_rw [hsplit, integral_const_mul]
-    change (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m φ) * fourierCoeff Hc m = _
+    change (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T :=
+        1) m φ) * AddCircle.fourierCoeff Hc m = _
     split_ifs with hm
     · lift m to ℕ using hm
       rw [fourierCoeff_boundaryDerivLift_nat hper hdiff hcont f hb m,
@@ -612,7 +620,7 @@ theorem exists_circle_chord_lipschitz_boundaryDerivLift {F : ℝ → ℂ}
       ‖(periodic_boundaryDerivLift hper).lift θ - (periodic_boundaryDerivLift hper).lift φ‖ ≤
         L * ‖circleChar θ - circleChar φ‖ := by
   obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (continuous_periodic_lift hcont (hper := periodic_deriv_one hper)).continuousOn
+    (continuous_periodic_lift hcont (hper := hper.deriv)).continuousOn
   set M' : ℝ := max M 0
   set L : ℝ := (2 * Real.pi)⁻¹ * ((K : ℝ) / 4 + M') + 1
   refine ⟨L, by dsimp [L]; positivity, fun θ φ ↦ ?_⟩
@@ -818,11 +826,11 @@ theorem radialDerivExt_one (f : ℂ → ℂ) {F : ℝ → ℂ} (hper : Function.
   simp [radialDerivExt_def]
 
 /-- Boundary derivative relation at `r = 1`:
-`2 * π * i * e^{2πi θ} * radialDerivExt f hper 1 θ = (periodic_deriv_one hper).lift θ`. -/
+`2 * π * i * e^{2πi θ} * radialDerivExt f hper 1 θ = hper.deriv.lift θ`. -/
 theorem two_pi_mul_I_mul_circleChar_mul_radialDerivExt_one (f : ℂ → ℂ) {F : ℝ → ℂ}
     (hper : Function.Periodic F 1) (θ : AddCircle (1 : ℝ)) :
     2 * Real.pi * Complex.I * circleChar θ * radialDerivExt f hper 1 θ =
-      (periodic_deriv_one hper).lift θ := by
+      hper.deriv.lift θ := by
   rw [radialDerivExt_one]; exact two_pi_mul_I_mul_circleChar_mul_boundaryDerivLift hper θ
 
 /-- Unified `r ∈ Set.Icc (0 : ℝ) 1` Hardy–Littlewood radial Lipschitz theorem for `radialDerivExt`.
@@ -1008,12 +1016,13 @@ theorem exists_norm_taylorCoeffCLM_le_div_sq {p : ℝ} [Fact (1 ≤ p)] {F : ℝ
     set δ : ℝ := (2 * (k : ℝ))⁻¹
     set h : AddCircle (1 : ℝ) := (δ : AddCircle (1 : ℝ))
     have hfour_shift : ∀ θ : AddCircle (1 : ℝ),
-        fourier (T := 1) (-(k : ℤ)) (θ + h) = -fourier (T := 1) (-(k : ℤ)) θ := fun θ ↦ by
+        AddCircle.fourier (T := 1) (-(k : ℤ)) (θ + h) = -AddCircle.fourier (T :=
+            1) (-(k : ℤ)) θ := fun θ ↦ by
       rw [← circleChar_zpow (-(k : ℤ)) (θ + h), ← circleChar_zpow (-(k : ℤ)) θ,
         circleChar_add, mul_zpow]
       have hk_ne_c : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have hh_val : circleChar h ^ (-(k : ℤ)) = -1 := by
-        rw [zpow_neg, zpow_natCast, circleChar_coe_real, ← Complex.exp_nat_mul,
+        rw [zpow_neg, zpow_natCast, circleChar_coe_real, ← Complex.exp_natCast_mul,
           show (k : ℂ) * (2 * (Real.pi : ℂ) * Complex.I * (δ : ℂ)) =
             (Real.pi : ℂ) * Complex.I by dsimp [δ]; push_cast; field_simp [hk_ne_c],
           Complex.exp_pi_mul_I, inv_neg, inv_one]
@@ -1024,38 +1033,41 @@ theorem exists_norm_taylorCoeffCLM_le_div_sq {p : ℝ} [Fact (1 ≤ p)] {F : ℝ
       rw [unitCircleMeasure_def]
       exact MeasureTheory.measurePreserving_add_right AddCircle.haarAddCircle h
     have hint1 : Integrable (fun θ : AddCircle (1 : ℝ) ↦
-        fourier (T := 1) (-(k : ℤ)) θ • Hc θ) unitCircleMeasure :=
-      ((fourier (T := 1) (-(k : ℤ))).continuous.smul hHc_cont).integrable_of_hasCompactSupport
+        AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc θ) unitCircleMeasure :=
+      ((AddCircle.fourier (T :=
+          1) (-(k : ℤ))).continuous.smul hHc_cont).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hint2 : Integrable (fun θ : AddCircle (1 : ℝ) ↦
-        fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h)) unitCircleMeasure :=
-      ((fourier (T := 1) (-(k : ℤ))).continuous.smul
+        AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h)) unitCircleMeasure :=
+      ((AddCircle.fourier (T := 1) (-(k : ℤ))).continuous.smul
         (hHc_cont.comp (continuous_id.add continuous_const))).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    have hfc_shift : fourierCoeff Hc (k : ℤ) =
-        -∫ θ, fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h) ∂unitCircleMeasure := by
+    have hfc_shift : AddCircle.fourierCoeff Hc (k : ℤ) =
+        -∫ θ, AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h) ∂unitCircleMeasure := by
       have hsub := hmp.integral_comp'
-        (fun θ : AddCircle (1 : ℝ) ↦ fourier (T := 1) (-(k : ℤ)) θ • Hc θ)
-      rw [fourierCoeff, ← unitCircleMeasure_def, ← hsub]
-      change ∫ θ, fourier (T := 1) (-(k : ℤ)) (θ + h) • Hc (θ + h) ∂unitCircleMeasure = _
-      rw [show (fun θ : AddCircle (1 : ℝ) ↦ fourier (T := 1) (-(k : ℤ)) (θ + h) • Hc (θ + h)) =
-          fun θ ↦ -(fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h)) from
+        (fun θ : AddCircle (1 : ℝ) ↦ AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc θ)
+      rw [AddCircle.fourierCoeff, ← unitCircleMeasure_def, ← hsub]
+      change ∫ θ, AddCircle.fourier (T := 1) (-(k : ℤ)) (θ + h) •
+        Hc (θ + h) ∂unitCircleMeasure = _
+      rw [show (fun θ : AddCircle (1 : ℝ) ↦
+          AddCircle.fourier (T := 1) (-(k : ℤ)) (θ + h) • Hc (θ + h)) =
+          fun θ ↦ -(AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc (θ + h)) from
             funext fun θ ↦ by rw [hfour_shift θ, neg_smul],
         integral_neg]
-    have htwo_fc : (2 : ℂ) * fourierCoeff Hc (k : ℤ) =
-        ∫ θ, fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h)) ∂unitCircleMeasure := by
-      have hfc0 : fourierCoeff Hc (k : ℤ) =
-          ∫ θ, fourier (T := 1) (-(k : ℤ)) θ • Hc θ ∂unitCircleMeasure := by
-        rw [fourierCoeff, ← unitCircleMeasure_def]
-      rw [show (2 : ℂ) * fourierCoeff Hc (k : ℤ) =
-          fourierCoeff Hc (k : ℤ) + fourierCoeff Hc (k : ℤ) by ring]
+    have htwo_fc : (2 : ℂ) * AddCircle.fourierCoeff Hc (k : ℤ) =
+        ∫ θ, AddCircle.fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h)) ∂unitCircleMeasure := by
+      have hfc0 : AddCircle.fourierCoeff Hc (k : ℤ) =
+          ∫ θ, AddCircle.fourier (T := 1) (-(k : ℤ)) θ • Hc θ ∂unitCircleMeasure := by
+        rw [AddCircle.fourierCoeff, ← unitCircleMeasure_def]
+      rw [show (2 : ℂ) * AddCircle.fourierCoeff Hc (k : ℤ) =
+          AddCircle.fourierCoeff Hc (k : ℤ) + AddCircle.fourierCoeff Hc (k : ℤ) by ring]
       nth_rw 1 [hfc0]; nth_rw 1 [hfc_shift]
       rw [← sub_eq_add_neg, ← integral_sub hint1 hint2]
       congr 1; funext θ; rw [smul_sub]
     have hdiff_le : ∀ θ : AddCircle (1 : ℝ),
-        ‖fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h))‖ ≤ L * (Real.pi / (k : ℝ)) :=
+        ‖AddCircle.fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h))‖ ≤ L * (Real.pi / (k : ℝ)) :=
       fun θ ↦ by
-        rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+        rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
         refine (hL θ (θ + h)).trans (mul_le_mul_of_nonneg_left ?_ hL_pos.le)
         have hnorm_h : ‖θ - (θ + h)‖ ≤ δ := by
           rw [sub_add_cancel_left, norm_neg]
@@ -1078,16 +1090,16 @@ theorem exists_norm_taylorCoeffCLM_le_div_sq {p : ℝ} [Fact (1 ≤ p)] {F : ℝ
           _ ≤ 2 * Real.pi * δ := mul_le_mul_of_nonneg_left hnorm_h (by positivity)
           _ = Real.pi / (k : ℝ) := by
               dsimp [δ]; field_simp [Real.pi_ne_zero, hk_pos.ne']
-    have hnorm_two : 2 * ‖fourierCoeff Hc (k : ℤ)‖ ≤ L * Real.pi / (k : ℝ) := by
+    have hnorm_two : 2 * ‖AddCircle.fourierCoeff Hc (k : ℤ)‖ ≤ L * Real.pi / (k : ℝ) := by
       rw [← Complex.norm_ofNat, ← norm_mul, htwo_fc]
       refine (norm_integral_le_integral_norm _).trans ?_
-      calc ∫ θ, ‖fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h))‖ ∂unitCircleMeasure
+      calc ∫ θ, ‖AddCircle.fourier (T := 1) (-(k : ℤ)) θ • (Hc θ - Hc (θ + h))‖ ∂unitCircleMeasure
           ≤ ∫ _ : AddCircle (1 : ℝ), L * (Real.pi / (k : ℝ)) ∂unitCircleMeasure :=
             integral_mono ((hint1.sub hint2).congr (Eventually.of_forall fun θ ↦
               (smul_sub _ _ _).symm)).norm (integrable_const _) hdiff_le
         _ = L * Real.pi / (k : ℝ) := by
             rw [integral_const, MeasureTheory.probReal_univ, one_smul, mul_div_assoc]
-    have hfc_val : fourierCoeff Hc (k : ℤ) = (n : ℂ) * taylorCoeffCLM p n f := by
+    have hfc_val : AddCircle.fourierCoeff Hc (k : ℤ) = (n : ℂ) * taylorCoeffCLM p n f := by
       rw [hnk]; exact fourierCoeff_boundaryDerivLift_nat hper hdiff hcont f hb k
     rw [hfc_val, norm_mul, Complex.norm_natCast] at hnorm_two
     have hn_pos : (0 : ℝ) < n := by positivity
@@ -1232,7 +1244,7 @@ theorem hasSum_taylorCoeffCLM_mul_exp_of_boundary_deriv {p : ℝ} [Fact (1 ≤ p
   have hs := hasSum_taylorCoeffCLM_mul_circleChar_pow_of_boundary_deriv hper hdiff hcont hlip f hb
     (t : AddCircle (1 : ℝ))
   refine hs.congr_fun fun n ↦ ?_
-  rw [circleChar_coe_real, ← Complex.exp_nat_mul]
+  rw [circleChar_coe_real, ← exp_natCast_mul]
   congr 2; ring
 
 end RadialLipschitzAndDecay
@@ -1243,7 +1255,7 @@ section WitnessesAndSharpness
 
 private lemma boundaryLp_monomial_ae (p : ℝ) [Fact (1 ≤ p)] (m : ℕ) :
     (boundaryLp p (monomial p m) : AddCircle (1 : ℝ) → ℂ) =ᵐ[unitCircleMeasure]
-      fun θ ↦ (fourier (T := 1) (m : ℤ) θ : ℂ) := by
+      fun θ ↦ (AddCircle.fourier (T := 1) (m : ℤ) θ : ℂ) := by
   refine (boundaryLp_ae_eq_circle_of_continuousOn (monomial p m)
     (continuous_pow m).continuousOn (fun z hz ↦ (monomial_apply_of_mem m hz).symm)).trans ?_
   exact Eventually.of_forall fun θ ↦ circleChar_pow m θ
@@ -1289,7 +1301,7 @@ theorem witness_monomial_two (p : ℝ) [Fact (1 ≤ p)] :
     | H t =>
       rw [Function.Periodic.lift_coe]
       dsimp only
-      rw [fourier_coe_apply, Complex.ofReal_one, div_one]
+      rw [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
       dsimp [F]; push_cast; ring_nf
   refine ⟨hper, ‖c ^ 2‖₊, hdiff, hcont, hlip, hb, fun z hz ↦ ?_⟩
   have hev : (monomial p 2 : ℂ → ℂ) =ᶠ[𝓝 z] fun w : ℂ ↦ w ^ 2 :=
@@ -1424,7 +1436,7 @@ theorem not_taylorCoeff_sq_decay_of_lacunaryC1 (p : ℝ) [Fact (1 ≤ p)] :
     induction θ using QuotientAddGroup.induction_on with
     | H t =>
       rw [Function.Periodic.lift_coe]; dsimp [G, F]; congr 1; funext k
-      rw [circleChar_coe_real, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+      rw [circleChar_coe_real, ← exp_natCast_mul]; congr 2; push_cast; ring
   have hcoeff_g : ∀ m : ℕ, taylorCoeffCLM p (2 ^ m) g = (c m : ℂ) := fun m ↦ by
     have hmap := (taylorCoeffCLM p (2 ^ m)).map_tsum htermH_sum
     have hterm : ∀ k : ℕ, taylorCoeffCLM p (2 ^ m) (termH k) = if k = m then (c m : ℂ) else 0 :=

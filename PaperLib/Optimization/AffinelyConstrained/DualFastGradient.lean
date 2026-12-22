@@ -34,6 +34,12 @@ for `μ`-strongly convex `L`-smooth optimization under linear equality constrain
   `fenchelConjReal_reducedObj_eq_constrainedConjReal_range`,
   `not_hasLipschitzGrad_one_reducedObj_two_mul`, `not_strongConvexOn_one_reducedObj_half_mul`,
   `exists_singular_compositeDual_subspace_witness`.
+
+## References
+
+* Alexander Rogozin, Demyan Yarmoshik, Ksenia Kopylova, Alexander Gasnikov, *Decentralized
+  Strongly-Convex Optimization with Affine Constraints: Primal and Dual Approaches*,
+  arXiv:2207.04555 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

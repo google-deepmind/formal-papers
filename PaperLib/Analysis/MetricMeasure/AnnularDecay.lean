@@ -45,6 +45,11 @@ maps `X →ᵇ E` $1$-Lipschitzly into `X →ᵇ ℝ` without doubling or proper
   `MeasureTheory.instHasAnnularDecayOneVolumeReal`,
   `MeasureTheory.continuous_realMaximalFunction_volume_real`,
   `MeasureTheory.not_hasAnnularDecay_dirac_add_dirac_real`: positive and negative witnesses on `ℝ`.
+
+## References
+
+* Piotr Michał Bies, Michał Gaczkowski, Przemysław Górka, *Maximal operator in Hölder spaces*,
+  arXiv:2303.16713 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,10 +184,11 @@ theorem separableSpace_of_isOpenPosMeasure [OpensMeasurableSpace X] (μ : Measur
       fun _ hs ↦ subset_sUnion_of_mem hs⟩
     have hdisj : Pairwise (Disjoint on fun z : Z ↦ ball (z : X) (δ / 2)) := fun u v huv ↦
       disjoint_left.mpr fun w hwu hwv ↦ by
-        have hsep : δ ≤ dist (u : X) (v : X) := hZmax.prop u.2 v.2 (Subtype.coe_ne_coe.mpr huv)
+        have hsep : δ ≤ dist (u : X) (v : X) :=
+          hZmax.prop u.property v.property (Subtype.coe_ne_coe.mpr huv)
         rw [mem_ball] at hwu hwv; linarith [dist_triangle_left (u : X) (v : X) w]
     have hpos : {z : Z | 0 < μ (ball (z : X) (δ / 2))} = univ :=
-      eq_univ_of_forall fun z ↦ measure_ball_pos_of_openPos μ z.1 (half_pos hδ)
+      eq_univ_of_forall fun z ↦ measure_ball_pos_of_openPos μ z.val (half_pos hδ)
     have : Countable Z := countable_univ_iff.mp
       (hpos ▸ Measure.countable_meas_pos_of_disjoint_iUnion (fun _ ↦ measurableSet_ball) hdisj)
     refine ⟨Z, to_countable Z, fun x ↦ ?_⟩
@@ -525,10 +531,10 @@ private lemma le_setAverage_ball_of_forall_mem_le {g : X → ℝ} {x : X} {r C :
 /-- Locally integrable `f : X → ℝ` with `M_μ f x < ∞` is integrable on `ball x r` (`r > 0`). -/
 theorem integrableOn_ball_of_locallyIntegrable_of_maximalFunction_lt_top {f : X → ℝ}
     (hf : LocallyIntegrable f μ) {x : X} (hfin : TauCeti.maximalFunction μ f x < ∞) {r : ℝ}
-    (hr : 0 < r) : IntegrableOn f (ball x r) μ := by
+    (_hr : 0 < r) : IntegrableOn f (ball x r) μ := by
   have : TopologicalSpace.SeparableSpace X := separableSpace_of_isOpenPosMeasure μ
   exact ⟨hf.aestronglyMeasurable.restrict, hasFiniteIntegral_iff_eNorm.mpr <|
-    (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hr
+    (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
       measure_ball_ne_top_of_bounded).trans_lt
       (ENNReal.mul_lt_top measure_ball_lt_top_of_bounded hfin)⟩
 

@@ -38,6 +38,12 @@ finitely many variables over standard Lean axioms:
   `MvPolynomial.IsRealZero.posSemidef_schweighoferConstMatrix`,
   `MvPolynomial.schweighoferSpectrahedron_one_add_X`,
   `MvPolynomial.schweighoferSpectrahedron_one_add_X_eq_rigidlyConvexSet`.
+
+## References
+
+* Alejandro González Nevado, *Guessing sequences of eigenvectors for LMPs defining spectrahedral
+  relaxations of Eulerian rigidly convex sets*, arXiv:2507.18434 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -234,7 +240,7 @@ private noncomputable def pickMarkovMoment (g₀ g₁ : Polynomial ℝ) : ℝ :=
 
 private lemma pickMarkovMoment_add (g₀ g₁ g₂ : Polynomial ℝ) :
     pickMarkovMoment g₀ (g₁ + g₂) = pickMarkovMoment g₀ g₁ + pickMarkovMoment g₀ g₂ := by
-  dsimp [pickMarkovMoment]; split_ifs <;> ring
+  simp only [pickMarkovMoment, Polynomial.coeff_add]; split_ifs <;> ring
 
 private lemma pickMarkovMoment_smul (g₀ : Polynomial ℝ) (c : ℝ) (g₁ : Polynomial ℝ) :
     pickMarkovMoment g₀ (Polynomial.C c * g₁) = c * pickMarkovMoment g₀ g₁ := by
@@ -504,7 +510,7 @@ private lemma pickMarkovMoment_nonneg :
                 conv_lhs => rw [hQ_eq]
                 simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
                   Polynomial.eval_X, Polynomial.eval_C, add_sub_cancel_left, mul_pow, z]
-                rw [← Complex.exp_nat_mul]; congr 2
+                rw [← Complex.exp_natCast_mul]; congr 2
                 rw [mul_assoc, mul_comm (r : ℂ), mul_assoc]
               rw [hf0_val, div_eq_mul_inv, div_eq_mul_inv]
               have hexp_ne : Complex.exp ((r : ℂ) * (θ : ℂ) * Complex.I) ≠ 0 :=
@@ -1226,7 +1232,7 @@ theorem IsRealZero.rigidlyConvexSet_subset_schweighoferSpectrahedron [Fintype σ
           schweighoferLForm_X_mul_X hq1_eval (by decide : (0 : Fin 2) ≠ 1),
           schweighoferLForm_X_sq_mul_X hq1_eval (by decide : (1 : Fin 2) ≠ 0)]
         have hne : ∀ (a : Fin 2 →₀ ℕ), a ≠ 0 → (1 : MvPolynomial (Fin 2) ℝ).coeff a = 0 :=
-          fun a ha ↦ by rw [coeff_one, ite_eq_right ha.symm]
+          fun a ha ↦ by rw [coeff_one, ite_eq_right ha]
         simp only [totalDegree_one,
           hne (Finsupp.single 1 1) (Finsupp.single_ne_zero.mpr one_ne_zero),
           hne (Finsupp.single 1 2) (Finsupp.single_ne_zero.mpr (by decide)),
@@ -1284,13 +1290,10 @@ private lemma schweighoferLForm_one_add_X (i : σ) (f : MvPolynomial σ ℝ) :
     let u : MvPowerSeries σ ℝ :=
       ((1 + (-X i : MvPolynomial σ ℝ) : MvPolynomial σ ℝ) : MvPowerSeries σ ℝ)
     have hu_sub : u - 1 = (-1 : ℝ) • MvPowerSeries.X i := by
-      apply MvPowerSeries.ext; intro m
-      rw [map_sub, MvPowerSeries.coeff_one, MvPowerSeries.coeff_smul, MvPowerSeries.coeff_X]
-      change MvPowerSeries.coeff m u - _ = _
       dsimp [u]
-      simp only [map_add, MvPolynomial.coe_one, MvPowerSeries.coeff_one,
-        MvPolynomial.coeff_coe, coeff_neg, coeff_X, eq_comm]
-      ring
+      rw [MvPolynomial.coe_one, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_neg,
+        MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_X, add_sub_cancel_left,
+        neg_one_smul]
     have hsubst : PowerSeries.HasSubst (u - 1) := by
       apply PowerSeries.HasSubst.of_constantCoeff_zero
       rw [hu_sub, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPowerSeries.coeff_smul,

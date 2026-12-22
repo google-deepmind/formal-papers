@@ -307,7 +307,7 @@ lemma exists_two_disjoint_paths_between_sets [Finite V]
     exact hv
   rw [List.mem_map] at hv'
   rcases hv' with ⟨y, _, rfl⟩
-  exact y.2
+  exact y.property
 
 private lemma two_le_card_toFinset_of_isCycle [DecidableEq V] {v₀ : V} {D : G.Walk v₀ v₀}
     (hD : D.IsCycle) : 2 ≤ D.support.toFinset.card := by
@@ -605,7 +605,7 @@ theorem exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
     cases p with
     | nil => exact hwv rfl
     | @cons _ b _ hadj _ =>
-      exact b.2 ((G.mem_neighborFinset v b.1).mpr hadj)
+      exact b.property ((G.mem_neighborFinset v b.val).mpr hadj)
   by_cases hcomplete : Fintype.card V = d + 1
   · have hadj_all : ∀ x y : V, x ≠ y → G.Adj x y := by
       intro x y hxy
@@ -679,19 +679,19 @@ theorem exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
     have h3H : 3 ≤ Fintype.card S := by omega
     have hdegH : ∀ x : S, d - 1 ≤ H.degree x := by
       intro x
-      have hx_ne : x.1 ≠ c₀ := x.2
-      have hdx : d ≤ G.degree x.1 := hdeg x.1 hx_ne
-      have hsub : (G.neighborFinset x.1).erase c₀ ⊆
+      have hx_ne : x.val ≠ c₀ := x.property
+      have hdx : d ≤ G.degree x.val := hdeg x.val hx_ne
+      have hsub : (G.neighborFinset x.val).erase c₀ ⊆
           (H.neighborFinset x).map (Function.Embedding.subtype _) := by
         intro y hy
         rw [Finset.mem_erase] at hy
         rw [Finset.mem_map]
         refine ⟨⟨y, hy.1⟩, ?_, rfl⟩
         rw [mem_neighborFinset]
-        exact (G.mem_neighborFinset x.1 y).mp hy.2
+        exact (G.mem_neighborFinset x.val y).mp hy.2
       have hle := Finset.card_le_card hsub
       rw [Finset.card_map, card_neighborFinset_eq_degree] at hle
-      have herase : (G.neighborFinset x.1).card - 1 ≤ ((G.neighborFinset x.1).erase c₀).card :=
+      have herase : (G.neighborFinset x.val).card - 1 ≤ ((G.neighborFinset x.val).erase c₀).card :=
         Finset.pred_card_le_card_erase
       rw [card_neighborFinset_eq_degree] at herase
       omega
@@ -702,7 +702,7 @@ theorem exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
       have hy := hdegH y
       omega
     have hliftH : ∀ {x y : S} (P : H.Walk x y), P.IsPath →
-        ∃ Q : G.Walk x.1 y.1, Q.IsPath ∧ Q.length = P.length ∧ c₀ ∉ Q.support := by
+        ∃ Q : G.Walk x.val y.val, Q.IsPath ∧ Q.length = P.length ∧ c₀ ∉ Q.support := by
       intro x y P hP
       let f := (Embedding.induce (G := G) S).toHom
       refine ⟨P.map f, hP.map Subtype.val_injective, Walk.length_map _ _, fun hmem ↦ ?_⟩
@@ -711,7 +711,7 @@ theorem exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
         exact hmem
       rw [List.mem_map] at hmem'
       rcases hmem' with ⟨z, _, hz⟩
-      exact z.2 hz
+      exact z.property hz
     by_cases hu1 : u₁ = c₀
     · subst hu1
       have hu2_ne : u₂ ≠ u₁ := hu.symm

@@ -58,6 +58,11 @@ divergence sandwich and residual bounds of Adil–Peng–Sachdeva (2019, Lemma B
   `Optimization.lpBregman_model_sandwich`, `Optimization.lpPowerSum_iterRefinementStep_le`.
 * `Optimization.iterRefinementStep_quadratic_fin2_witness`,
   `Optimization.lpBregmanSandwich_scalar_witnesses`, `Optimization.lpResidual_fin2_witness`.
+
+## References
+
+* Alina Ene, Ta Duy Nguyen, Adrian Vladu, *Improved $\ell_{p}$ Regression via Iteratively
+  Reweighted Least Squares*, arXiv:2510.01729 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +218,7 @@ theorem iterRefinement_iter_count_le {η κ ε Δ₀ : ℝ} {T : ℕ} (hη : 0 <
       have hpow_exp : (1 - η / κ) ^ T ≤ Real.exp (-((T : ℝ) * (η / κ))) := by
         calc
           (1 - η / κ) ^ T ≤ (Real.exp (-(η / κ))) ^ T := pow_le_pow_left₀ hrate_nn hexp_bound T
-          _ = Real.exp ((T : ℝ) * (-(η / κ))) := by rw [← Real.exp_nat_mul]
+          _ = Real.exp ((T : ℝ) * (-(η / κ))) := by rw [← Real.exp_natCast_mul]
           _ = Real.exp (-((T : ℝ) * (η / κ))) := by ring_nf
       have hneg_log : -((T : ℝ) * (η / κ)) ≤ Real.log (ε / Δ₀) := by
         rw [Real.log_div hε.ne' hΔ₀.ne', Real.log_div hΔ₀.ne' hε.ne'] at *
@@ -359,7 +364,7 @@ private lemma exp_one_lt_three : Real.exp 1 < 3 := by
     have hinv := (le_inv_comm₀ (by norm_num : (0 : ℝ) < 5 / 6) hexp_pos).mp h1
     linarith
   have h3 : Real.exp 1 = (Real.exp (1 / 6 : ℝ)) ^ 6 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   rw [h3]
   have h4 : (Real.exp (1 / 6 : ℝ)) ^ 6 ≤ (6 / 5 : ℝ) ^ 6 :=

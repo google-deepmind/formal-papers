@@ -4,10 +4,10 @@ public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.FieldTheory.Finite.EulerCriterion
 public import TauCeti.FieldTheory.Finite.Frobenius
+public import TauCeti.InformationTheory.Coding.Elementary.Basic
 public import TauCeti.InformationTheory.Coding.GaloisDual.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 
-import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
@@ -19,25 +19,29 @@ quadratic finite fields $\mathbb{F}_{q^2}$:
 1. **Quadratic Frobenius and norm map on $\mathbb{F}_{q^2}$** (`FiniteField`):
    prime-power extraction from `Nat.card F = q ^ 2` (`one_lt_of_natCard_eq_sq`,
    `ne_zero_of_natCard_eq_sq`, `isPrimePow_of_natCard_eq_sq`), the involutive $q$-power Frobenius
-   ring automorphism `qFrobeniusEquiv F q hq` sending $x \mapsto x^q$, surjectivity of the norm
-   equation $t^{q+1} = a$ onto $\mathbb{F}_q$ (`exists_pow_succ_eq_of_pow_eq`,
-   `exists_pow_succ_eq_of_pow_eq_ne_zero`), and exact fiber cardinality
-   `natCard_pow_succ_eq_of_ne_zero` ($|\{t \in \mathbb{F}_{q^2} : t^{q+1} = a\}| = q + 1$ for
-   $a \in \mathbb{F}_q^\times$).
+   ring automorphism `qFrobeniusEquiv F q hq` sending $x \mapsto x^q$ (with power-involution and
+   additivity corollaries `pow_sq_eq_self_of_natCard_eq_sq` and `add_pow_of_natCard_eq_sq`),
+   surjectivity of the norm equation $t^{q+1} = a$ onto $\mathbb{F}_q$
+   (`exists_pow_succ_eq_of_pow_eq`, `exists_pow_succ_eq_of_pow_eq_ne_zero`), and exact fiber
+   cardinality `natCard_pow_succ_eq_of_ne_zero` ($|\{t \in \mathbb{F}_{q^2} : t^{q+1} = a\}| =
+   q + 1$ for $a \in \mathbb{F}_q^\times$).
 2. **Hermitian inner product** (`CodingTheory.hermitianInner`):
    sesquilinear pairing $\langle x, y \rangle_H = \sum_i x_i^q y_i$ on `ι → F`, zero/additivity/
    subtraction/negation/scaling laws, conjugate symmetry (`hermitianInner_symm`), fixed-point
    property of self-pairings (`hermitianInner_self_pow_eq`), orthogonality symmetry
    (`hermitianInner_eq_zero_comm`), and the orthogonal line norm expansion
    `hermitianInner_smul_add_self_of_eq_zero`.
-3. **Hermitian dual, self-orthogonal, and self-dual linear codes** (`Submodule`):
-   `Submodule.hermitianDual`, complete lattice and dimension API (`mem_hermitianDual`,
-   `mem_hermitianDual'`, `hermitianDual_antitone`, `hermitianDual_bot`, `hermitianDual_top`,
-   `hermitianDual_sup`, `hermitianDual_inf`, `hermitianDual_hermitianDual`,
-   `finrank_add_finrank_hermitianDual`), `Submodule.IsHermitianSelfOrthogonal` and
-   `Submodule.IsHermitianSelfDual` with dimension bounds, one-dimensional isotropic extension
-   (`isHermitianSelfOrthogonal_sup_span_singleton`), subcode minimum-distance monotonicity
-   (`Set.hammingMinDist_le_of_subcode`), and concrete finite-field witnesses.
+3. **Hermitian dual, self-orthogonal, self-dual, and Hermitian LCD linear codes** (`Submodule`):
+   `Submodule.hermitianDual`, complete lattice, generator--kernel duality
+   (`hermitianDual_range_vecMulLinear`, `range_vecMulLinear_eq_iff_ker_map_eq_hermitianDual`), and
+   dimension API (`mem_hermitianDual`, `mem_hermitianDual'`, `hermitianDual_antitone`,
+   `hermitianDual_bot`, `hermitianDual_top`, `hermitianDual_sup`, `hermitianDual_inf`,
+   `hermitianDual_hermitianDual`, `finrank_add_finrank_hermitianDual`),
+   `Submodule.IsHermitianSelfOrthogonal` and `Submodule.IsHermitianSelfDual` with dimension bounds,
+   one-dimensional isotropic extension (`isHermitianSelfOrthogonal_sup_span_singleton`),
+   `Submodule.IsHermitianLCD` with complementarity and duality invariance, subcode minimum-distance
+   monotonicity (`Set.hammingMinDist_le_of_subcode`), repetition-code Hermitian LCD criteria, and
+   concrete finite-field witnesses.
 
 ## Main declarations
 
@@ -46,7 +50,8 @@ quadratic finite fields $\mathbb{F}_{q^2}$:
   `Nat.card F = q ^ 2`.
 * `FiniteField.qFrobeniusEquiv`, `FiniteField.qFrobeniusEquiv_apply`,
   `FiniteField.qFrobeniusEquiv_involutive`, `FiniteField.qFrobeniusEquiv_symm_eq`,
-  `FiniteField.mul_qFrobeniusEquiv_self`: the involutive $q$-power Frobenius automorphism
+  `FiniteField.mul_qFrobeniusEquiv_self`, `FiniteField.pow_sq_eq_self_of_natCard_eq_sq`,
+  `FiniteField.add_pow_of_natCard_eq_sq`: the involutive $q$-power Frobenius automorphism
   $x \mapsto x^q$ on a finite field of order $q^2$.
 * `FiniteField.exists_pow_succ_eq_of_pow_eq`,
   `FiniteField.exists_pow_succ_eq_of_pow_eq_ne_zero`,
@@ -67,8 +72,10 @@ quadratic finite fields $\mathbb{F}_{q^2}$:
   `Submodule.hermitianDual_bot`, `Submodule.hermitianDual_top`, `Submodule.hermitianDual_sup`,
   `Submodule.hermitianDual_inf`, `Submodule.hermitianDual_hermitianDual`,
   `Submodule.le_hermitianDual_comm`, `Submodule.hermitianDual_le_hermitianDual_iff`,
-  `Submodule.hermitianDual_injective`, `Submodule.finrank_add_finrank_hermitianDual`: Hermitian
-  dual of a linear code and its lattice and dimension laws.
+  `Submodule.hermitianDual_injective`, `Submodule.finrank_add_finrank_hermitianDual`,
+  `Submodule.hermitianDual_range_vecMulLinear`,
+  `Submodule.range_vecMulLinear_eq_iff_ker_map_eq_hermitianDual`: Hermitian dual of a linear code
+  and its lattice, matrix-kernel, and dimension laws.
 * `Submodule.IsHermitianSelfOrthogonal`, `Submodule.IsHermitianSelfDual`,
   `Submodule.isHermitianSelfOrthogonal_def`, `Submodule.isHermitianSelfOrthogonal_iff`,
   `Submodule.isHermitianSelfDual_def`, `Submodule.isHermitianSelfDual_iff`,
@@ -81,11 +88,29 @@ quadratic finite fields $\mathbb{F}_{q^2}$:
   `Submodule.isHermitianSelfDual_iff_isHermitianSelfOrthogonal_and_two_mul_finrank_eq`,
   `Submodule.IsHermitianSelfOrthogonal.mono`, `Submodule.isHermitianSelfOrthogonal_bot`,
   `Submodule.isHermitianSelfOrthogonal_sup_span_singleton`,
-  `Submodule.IsHermitianSelfOrthogonal.sup_span_singleton`, `Set.hammingMinDist_le_of_subcode`,
+  `Submodule.IsHermitianSelfOrthogonal.sup_span_singleton`:
+  Hermitian self-orthogonal and self-dual codes and isotropic line extension.
+* `Submodule.IsHermitianLCD`, `Submodule.isHermitianLCD_def`,
+  `Submodule.isHermitianLCD_iff_inf_eq_bot`, `Submodule.IsHermitianLCD.disjoint`,
+  `Submodule.IsHermitianLCD.eq_zero_of_mem_of_mem_hermitianDual`,
+  `Submodule.isHermitianLCD_iff`, `Submodule.isHermitianLCD_bot`, `Submodule.isHermitianLCD_top`,
+  `Submodule.isHermitianLCD_hermitianDual_iff`, `Submodule.IsHermitianLCD.hermitianDual`,
+  `Submodule.isHermitianLCD_iff_sup_hermitianDual_eq_top`,
+  `Submodule.IsHermitianLCD.sup_hermitianDual_eq_top`, `Submodule.isHermitianLCD_iff_isCompl`,
+  `Submodule.IsHermitianLCD.isCompl`,
+  `Submodule.IsHermitianLCD.eq_bot_of_isHermitianSelfOrthogonal`:
+  Hermitian linear complementary dual (Hermitian LCD) codes and lattice complementarity.
+* `Set.hammingMinDist_le_of_subcode`, `CodingTheory.isHermitianLCD_repetitionCode_iff`,
   `CodingTheory.isHermitianSelfDual_span_one_galoisField_two_two`,
-  `CodingTheory.not_isHermitianSelfOrthogonal_span_one_galoisField_three_two`:
-  Hermitian self-orthogonal and self-dual codes, isotropic line extension, subcode minimum
-  distance monotonicity, and concrete benchmark witnesses.
+  `CodingTheory.not_isHermitianSelfOrthogonal_span_one_galoisField_three_two`,
+  `CodingTheory.isHermitianLCD_repetitionCode_gf4_fin_three`,
+  `CodingTheory.not_isHermitianLCD_repetitionCode_gf4_fin_two`:
+  subcode distance monotonicity, repetition-code Hermitian LCD criterion, and concrete witnesses.
+
+## References
+
+* Jon-Lark Kim, Hongwei Liu, Jinquan Luo, *How to Expand a Self-orthogonal Code*,
+  arXiv:2511.17503 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +135,7 @@ theorem ne_zero_of_natCard_eq_sq {F : Type*} [Field F] [Finite F] {q : ℕ}
 
 private lemma exists_prime_pow_of_natCard_eq_sq {F : Type*} [Field F] [Finite F] {q : ℕ}
     (hq : Nat.card F = q ^ 2) :
-    ∃ (p m : ℕ), Nat.Prime p ∧ 0 < m ∧ q = p ^ m ∧ Nat.card F = p ^ (2 * m) := by
+    ∃ (p m : ℕ), Nat.Prime p ∧ CharP F p ∧ 0 < m ∧ q = p ^ m ∧ Nat.card F = p ^ (2 * m) := by
   let := Fintype.ofFinite F
   obtain ⟨k, hp, hcard⟩ := FiniteField.card F (ringChar F)
   have hcard' : Nat.card F = ringChar F ^ (k : ℕ) := Nat.card_eq_fintype_card.trans hcard
@@ -121,13 +146,13 @@ private lemma exists_prime_pow_of_natCard_eq_sq {F : Type*} [Field F] [Finite F]
     · have h1 := one_lt_of_natCard_eq_sq hq
       simp [hqm] at h1
     · exact hm0
-  refine ⟨ringChar F, m, hp, hm0, hqm, ?_⟩
+  refine ⟨ringChar F, m, hp, inferInstance, hm0, hqm, ?_⟩
   rw [hq, hqm, ← pow_mul, mul_comm]
 
 /-- In a finite field of cardinality `q ^ 2`, `q` is a prime power. -/
 theorem isPrimePow_of_natCard_eq_sq {F : Type*} [Field F] [Finite F] {q : ℕ}
     (hq : Nat.card F = q ^ 2) : IsPrimePow q := by
-  obtain ⟨p, m, hp, hm0, rfl, _⟩ := exists_prime_pow_of_natCard_eq_sq hq
+  obtain ⟨p, m, hp, _, hm0, rfl, _⟩ := exists_prime_pow_of_natCard_eq_sq hq
   exact hp.isPrimePow.pow hm0.ne'
 
 /-- The involutive $q$-power Frobenius ring automorphism `x ↦ x ^ q` on a finite field of
@@ -146,10 +171,8 @@ def qFrobeniusEquiv (F : Type*) [Field F] [Finite F] (q : ℕ)
     rw [← pow_mul, ← sq, ← hq, Nat.card_eq_fintype_card, FiniteField.pow_card]
   map_mul' x y := by exact mul_pow x y q
   map_add' x y := by
-    let := Fintype.ofFinite F
-    obtain ⟨p, m, hp, _, rfl, hcard⟩ := exists_prime_pow_of_natCard_eq_sq hq
+    obtain ⟨p, m, hp, hchar, _, rfl, _⟩ := exists_prime_pow_of_natCard_eq_sq hq
     have : Fact p.Prime := ⟨hp⟩
-    have : CharP F p := charP_of_card_eq_prime_pow (Nat.card_eq_fintype_card.symm.trans hcard)
     simpa only [iterateFrobenius_def] using map_add (iterateFrobenius F p m) x y
 
 /-- Applying `qFrobeniusEquiv F q hq` raises an element to the `q`-th power. -/
@@ -178,6 +201,16 @@ theorem mul_qFrobeniusEquiv_self {F : Type*} [Field F] [Finite F] {q : ℕ}
     (hq : Nat.card F = q ^ 2) (x : F) :
     x * qFrobeniusEquiv F q hq x = x ^ (q + 1) := by
   rw [qFrobeniusEquiv_apply, pow_succ']
+
+/-- In a finite field of cardinality `q ^ 2`, raising to the `q`-th power is an involution. -/
+theorem pow_sq_eq_self_of_natCard_eq_sq {F : Type*} [Field F] [Finite F] {q : ℕ}
+    (hq : Nat.card F = q ^ 2) (x : F) : (x ^ q) ^ q = x :=
+  qFrobeniusEquiv_involutive hq x
+
+/-- In a finite field of cardinality `q ^ 2`, raising to the `q`-th power is additive. -/
+theorem add_pow_of_natCard_eq_sq {F : Type*} [Field F] [Finite F] {q : ℕ}
+    (hq : Nat.card F = q ^ 2) (x y : F) : (x + y) ^ q = x ^ q + y ^ q :=
+  (qFrobeniusEquiv F q hq).map_add x y
 
 /-- In a finite field of cardinality `q ^ 2`, every element `a` satisfying `a ^ q = a` is a
 `(q + 1)`-st power. -/
@@ -470,7 +503,7 @@ theorem hermitianDual_hermitianDual {q : ℕ} (hq : Nat.card F = q ^ 2)
 theorem le_hermitianDual_comm {q : ℕ} (hq : Nat.card F = q ^ 2)
     {C D : Submodule F (ι → F)} :
     C ≤ hermitianDual q hq D ↔ D ≤ hermitianDual q hq C := by
-  simp only [IsConcreteLE.le_iff, mem_hermitianDual]
+  simp only [le_iff_mem_imp_mem, mem_hermitianDual]
   exact ⟨fun h y hy x hx ↦ (CodingTheory.hermitianInner_eq_zero_comm hq y x).mpr (h hx y hy),
     fun h x hx y hy ↦ (CodingTheory.hermitianInner_eq_zero_comm hq x y).mpr (h hy x hx)⟩
 
@@ -492,6 +525,28 @@ theorem finrank_add_finrank_hermitianDual {q : ℕ} (hq : Nat.card F = q ^ 2)
     (C : Submodule F (ι → F)) :
     Module.finrank F C + Module.finrank F (hermitianDual q hq C) = Fintype.card ι :=
   RingEquiv.finrank_add_finrank_galoisDual _ C
+
+/-- The Hermitian dual of the row space of `G` is the kernel of
+`G.map (FiniteField.qFrobeniusEquiv F q hq)`. -/
+theorem hermitianDual_range_vecMulLinear {q : ℕ} (hq : Nat.card F = q ^ 2)
+    {ρ : Type*} [Fintype ρ] (G : Matrix ρ ι F) :
+    hermitianDual q hq (LinearMap.range G.vecMulLinear) =
+      LinearMap.ker (G.map (FiniteField.qFrobeniusEquiv F q hq)).mulVecLin := by
+  rw [hermitianDual_def]
+  exact RingEquiv.galoisDual_range_vecMulLinear_of_involutive _
+    (FiniteField.qFrobeniusEquiv_involutive hq) G
+
+/-- A matrix `G` generates `C` exactly when its entrywise `q`-power conjugate checks
+`hermitianDual q hq C`. -/
+theorem range_vecMulLinear_eq_iff_ker_map_eq_hermitianDual {q : ℕ}
+    (hq : Nat.card F = q ^ 2) {ρ : Type*} [Fintype ρ] (G : Matrix ρ ι F)
+    (C : Submodule F (ι → F)) :
+    LinearMap.range G.vecMulLinear = C ↔
+      LinearMap.ker (G.map (FiniteField.qFrobeniusEquiv F q hq)).mulVecLin =
+        hermitianDual q hq C := by
+  rw [hermitianDual_def]
+  exact RingEquiv.range_vecMulLinear_eq_iff_ker_map_eq_galoisDual_of_involutive _
+    (FiniteField.qFrobeniusEquiv_involutive hq) G C
 
 /-- A linear code is *Hermitian self-orthogonal* when it is contained in its Hermitian dual. -/
 def IsHermitianSelfOrthogonal (q : ℕ) (hq : Nat.card F = q ^ 2)
@@ -634,6 +689,117 @@ theorem IsHermitianSelfOrthogonal.sup_span_singleton {q : ℕ} {hq : Nat.card F 
     IsHermitianSelfOrthogonal q hq (C ⊔ Submodule.span F {v}) :=
   isHermitianSelfOrthogonal_sup_span_singleton hC hv hvv
 
+/-- A linear code `C ≤ ι → F` over a finite field `F` of cardinality `q ^ 2` is *Hermitian
+linear complementary dual* (*Hermitian LCD*) when it is disjoint from its Hermitian dual
+`hermitianDual q hq C`. -/
+def IsHermitianLCD (q : ℕ) (hq : Nat.card F = q ^ 2) (C : Submodule F (ι → F)) : Prop :=
+  Disjoint C (hermitianDual q hq C)
+
+/-- Definitional characterization of `Submodule.IsHermitianLCD`. -/
+theorem isHermitianLCD_def {q : ℕ} (hq : Nat.card F = q ^ 2) (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq C ↔ Disjoint C (hermitianDual q hq C) :=
+  Iff.rfl
+
+/-- A code is Hermitian LCD if and only if `C ⊓ hermitianDual q hq C = ⊥`. -/
+theorem isHermitianLCD_iff_inf_eq_bot {q : ℕ} (hq : Nat.card F = q ^ 2)
+    (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq C ↔ C ⊓ hermitianDual q hq C = ⊥ :=
+  disjoint_iff
+
+/-- A Hermitian LCD code is disjoint from its Hermitian dual. -/
+theorem IsHermitianLCD.disjoint {q : ℕ} {hq : Nat.card F = q ^ 2} {C : Submodule F (ι → F)}
+    (hC : IsHermitianLCD q hq C) : Disjoint C (hermitianDual q hq C) :=
+  hC
+
+/-- Zero is the only word belonging both to a Hermitian LCD code and to its Hermitian dual. -/
+theorem IsHermitianLCD.eq_zero_of_mem_of_mem_hermitianDual {q : ℕ} {hq : Nat.card F = q ^ 2}
+    {C : Submodule F (ι → F)} (hC : IsHermitianLCD q hq C) {x : ι → F} (hx : x ∈ C)
+    (hx' : x ∈ hermitianDual q hq C) : x = 0 :=
+  (Submodule.mem_bot F).mp (hC.disjoint.le_bot ⟨hx, hx'⟩)
+
+/-- Unfolded membership criterion for `Submodule.IsHermitianLCD`. -/
+theorem isHermitianLCD_iff {q : ℕ} (hq : Nat.card F = q ^ 2) (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq C ↔
+      ∀ x ∈ C, (∀ y ∈ C, CodingTheory.hermitianInner q y x = 0) → x = 0 := by
+  rw [isHermitianLCD_iff_inf_eq_bot, eq_bot_iff]
+  constructor
+  · intro h x hx hinner
+    exact (Submodule.mem_bot F).mp (h ⟨hx, (mem_hermitianDual' hq).mpr hinner⟩)
+  · rintro h x ⟨hx, hx'⟩
+    exact (Submodule.mem_bot F).mpr (h x hx ((mem_hermitianDual' hq).mp hx'))
+
+/-- The zero code is Hermitian LCD. -/
+@[simp]
+theorem isHermitianLCD_bot {q : ℕ} (hq : Nat.card F = q ^ 2) :
+    IsHermitianLCD q hq (⊥ : Submodule F (ι → F)) :=
+  (isHermitianLCD_def hq _).mpr disjoint_bot_left
+
+/-- The ambient word space is Hermitian LCD. -/
+@[simp]
+theorem isHermitianLCD_top {q : ℕ} (hq : Nat.card F = q ^ 2) :
+    IsHermitianLCD q hq (⊤ : Submodule F (ι → F)) := by
+  rw [isHermitianLCD_def, hermitianDual_top]
+  exact disjoint_bot_right
+
+/-- The Hermitian dual of `C` is Hermitian LCD if and only if `C` is Hermitian LCD. -/
+@[simp]
+theorem isHermitianLCD_hermitianDual_iff {q : ℕ} (hq : Nat.card F = q ^ 2)
+    (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq (hermitianDual q hq C) ↔ IsHermitianLCD q hq C := by
+  rw [isHermitianLCD_def, isHermitianLCD_def, hermitianDual_hermitianDual, disjoint_comm]
+
+/-- The Hermitian dual of a Hermitian LCD code is Hermitian LCD. -/
+theorem IsHermitianLCD.hermitianDual {q : ℕ} {hq : Nat.card F = q ^ 2}
+    {C : Submodule F (ι → F)} (hC : IsHermitianLCD q hq C) :
+    IsHermitianLCD q hq (Submodule.hermitianDual q hq C) :=
+  (isHermitianLCD_hermitianDual_iff hq C).mpr hC
+
+/-- A code over `𝔽_{q²}` is Hermitian LCD if and only if it and its Hermitian dual span the
+ambient word space. -/
+theorem isHermitianLCD_iff_sup_hermitianDual_eq_top {q : ℕ} (hq : Nat.card F = q ^ 2)
+    (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq C ↔ C ⊔ Submodule.hermitianDual q hq C = ⊤ := by
+  have hsum :
+      Module.finrank F ↥(C ⊔ Submodule.hermitianDual q hq C) +
+          Module.finrank F ↥(C ⊓ Submodule.hermitianDual q hq C) =
+        Fintype.card ι :=
+    (Submodule.finrank_sup_add_finrank_inf_eq C (Submodule.hermitianDual q hq C)).trans
+      (finrank_add_finrank_hermitianDual hq C)
+  rw [isHermitianLCD_iff_inf_eq_bot]
+  constructor
+  · intro hinf
+    rw [hinf, finrank_bot, add_zero] at hsum
+    exact Submodule.eq_top_of_finrank_eq
+      (hsum.trans (Module.finrank_fintype_fun_eq_card F).symm)
+  · intro hsup
+    rw [hsup, finrank_top, Module.finrank_fintype_fun_eq_card] at hsum
+    have hzero : Module.finrank F ↥(C ⊓ Submodule.hermitianDual q hq C) = 0 := by omega
+    exact Submodule.finrank_eq_zero.mp hzero
+
+/-- A Hermitian LCD code and its Hermitian dual span the ambient word space. -/
+theorem IsHermitianLCD.sup_hermitianDual_eq_top {q : ℕ} {hq : Nat.card F = q ^ 2}
+    {C : Submodule F (ι → F)} (hC : IsHermitianLCD q hq C) :
+    C ⊔ Submodule.hermitianDual q hq C = ⊤ :=
+  (isHermitianLCD_iff_sup_hermitianDual_eq_top hq C).mp hC
+
+/-- A code over `𝔽_{q²}` is Hermitian LCD if and only if `IsCompl C (hermitianDual q hq C)`. -/
+theorem isHermitianLCD_iff_isCompl {q : ℕ} (hq : Nat.card F = q ^ 2)
+    (C : Submodule F (ι → F)) :
+    IsHermitianLCD q hq C ↔ IsCompl C (hermitianDual q hq C) := by
+  rw [isCompl_iff, codisjoint_iff, ← isHermitianLCD_def,
+    ← isHermitianLCD_iff_sup_hermitianDual_eq_top, and_self]
+
+/-- A Hermitian LCD code and its Hermitian dual are lattice complements. -/
+theorem IsHermitianLCD.isCompl {q : ℕ} {hq : Nat.card F = q ^ 2} {C : Submodule F (ι → F)}
+    (hC : IsHermitianLCD q hq C) : IsCompl C (Submodule.hermitianDual q hq C) :=
+  (isHermitianLCD_iff_isCompl hq C).mp hC
+
+/-- Any code that is simultaneously Hermitian LCD and Hermitian self-orthogonal is the zero code. -/
+theorem IsHermitianLCD.eq_bot_of_isHermitianSelfOrthogonal {q : ℕ} {hq : Nat.card F = q ^ 2}
+    {C : Submodule F (ι → F)} (hC : IsHermitianLCD q hq C)
+    (hSO : IsHermitianSelfOrthogonal q hq C) : C = ⊥ :=
+  le_bot_iff.mp (hC.disjoint le_rfl hSO.le_hermitianDual)
+
 end HermitianDual
 
 end Submodule
@@ -652,6 +818,34 @@ theorem hammingMinDist_le_of_subcode {F ι : Type*} [Semiring F] [DecidableEq F]
 end Set
 
 namespace CodingTheory
+
+section RepetitionHermitianLCD
+
+/-- Over a nonempty coordinate set, `TauCeti.repetitionCode K ι` is Hermitian LCD over `𝔽_{q²}` if
+and only if the length `Fintype.card ι` is nonzero in `K`. -/
+theorem isHermitianLCD_repetitionCode_iff {K ι : Type*} [Field K] [Finite K] [Fintype ι]
+    [Nonempty ι] {q : ℕ} (hK : Nat.card K = q ^ 2) :
+    Submodule.IsHermitianLCD q hK (TauCeti.repetitionCode K ι) ↔ (Fintype.card ι : K) ≠ 0 := by
+  rw [Submodule.isHermitianLCD_iff hK]
+  constructor
+  · intro h hcard
+    have h1 : Function.const ι (1 : K) ∈ TauCeti.repetitionCode K ι :=
+      (TauCeti.mem_repetitionCode K ι).mpr ⟨1, rfl⟩
+    have hbot : Function.const ι (1 : K) = 0 := h _ h1 fun y hy ↦ by
+      obtain ⟨c, rfl⟩ := (TauCeti.mem_repetitionCode K ι).mp hy
+      simp [hermitianInner_def, hcard]
+    obtain ⟨i₀⟩ := ‹Nonempty ι›
+    exact one_ne_zero (congrFun hbot i₀)
+  · intro hcard x hx hxorth
+    obtain ⟨a, rfl⟩ := (TauCeti.mem_repetitionCode K ι).mp hx
+    have hdot := hxorth (Function.const ι (1 : K))
+      ((TauCeti.mem_repetitionCode K ι).mpr ⟨1, rfl⟩)
+    have haq : (Fintype.card ι : K) * a = 0 := by
+      simpa [hermitianInner_def] using hdot
+    have ha0 : a = 0 := (mul_eq_zero.mp haq).resolve_left hcard
+    simp [ha0]
+
+end RepetitionHermitianLCD
 
 section Witnesses
 
@@ -700,6 +894,25 @@ theorem not_isHermitianSelfOrthogonal_span_one_galoisField_three_two :
     simpa [hermitianInner_def, Fin.sum_univ_two, one_add_one_eq_two] using hinner
   have hchar : (3 : GaloisField 3 2) = 0 := CharP.cast_eq_zero (GaloisField 3 2) 3
   exact one_ne_zero (by linear_combination hchar - htwo : (1 : GaloisField 3 2) = 0)
+
+/-- Positive Hermitian LCD witness: the `[3, 1]_4` repetition code over `𝔽_4` is Hermitian LCD. -/
+theorem isHermitianLCD_repetitionCode_gf4_fin_three :
+    Submodule.IsHermitianLCD 2 (GaloisField.card 2 2 (by omega))
+      (TauCeti.repetitionCode (GaloisField 2 2) (Fin 3)) := by
+  rw [isHermitianLCD_repetitionCode_iff]
+  simp only [Fintype.card_fin, ne_eq]
+  change ((2 + 1 : ℕ) : GaloisField 2 2) ≠ 0
+  rw [Nat.cast_add, CharP.cast_eq_zero (GaloisField 2 2) 2, zero_add, Nat.cast_one]
+  exact one_ne_zero
+
+/-- Negative Hermitian LCD witness: the `[2, 1]_4` repetition code over `𝔽_4` is not Hermitian
+LCD. -/
+theorem not_isHermitianLCD_repetitionCode_gf4_fin_two :
+    ¬ Submodule.IsHermitianLCD 2 (GaloisField.card 2 2 (by omega))
+      (TauCeti.repetitionCode (GaloisField 2 2) (Fin 2)) := by
+  rw [isHermitianLCD_repetitionCode_iff]
+  simp only [Fintype.card_fin, ne_eq, not_not]
+  exact CharP.cast_eq_zero (GaloisField 2 2) 2
 
 end Witnesses
 

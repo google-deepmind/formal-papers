@@ -39,6 +39,13 @@ canonical quadratic `greenshieldsFlux`. All results are proved in Lean under sta
   `TrafficNetwork.isConcaveTrafficFlux_greenshieldsFlux`,
   `TrafficNetwork.fluxMaximizer_greenshieldsFlux`,
   `TrafficNetwork.symmetrizer_greenshieldsFlux`
+
+## References
+
+* Annie Lu, Hong Kiat Tan, Alexander Xue, Alice Koniges, Andrea L. Bertozzi, *Macroscopic
+  Traffic Flow Network Modeling For Wildfire Evacuation: A Game-Theoretic Junction Optimization
+  Approach with Application to Lahaina Fire*, arXiv:2603.29055 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -50,6 +50,11 @@ fractional chromatic number upper bounds.
   `SimpleGraph.not_hasABFractionalColoring_cycleGraph_five_four_two`,
   `SimpleGraph.multiColorable_cycleGraph_five`, and
   `SimpleGraph.not_multiColorable_cycleGraph_five_four_two`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Trees and near-linear stable sets*, arXiv:2409.09397
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,28 +138,28 @@ theorem HasABFractionalColoring.mono_left {G : SimpleGraph V} {a a' b : ℕ}
     G.HasABFractionalColoring a' b := by
   classical
   obtain ⟨ha, hb, A, hA⟩ := h
-  refine ⟨ha.trans haa', hb, fun j : Fin a' ↦ if hj : j.1 < a then A ⟨j.1, hj⟩ else ∅, ?_⟩
+  refine ⟨ha.trans haa', hb, fun j : Fin a' ↦ if hj : j.val < a then A ⟨j.val, hj⟩ else ∅, ?_⟩
   rw [isABFractionalColoring_iff]
   refine ⟨fun j ↦ ?_, fun v ↦ ?_⟩
   · split_ifs with hj
-    · exact hA.isIndepSet ⟨j.1, hj⟩
+    · exact hA.isIndepSet ⟨j.val, hj⟩
     · simp [IsIndepSet]
   · let f : Fin a ↪ Fin a' := Fin.castLEEmb haa'
     have hsub : (Finset.univ.filter fun i : Fin a ↦ v ∈ A i).map f ⊆
         Finset.univ.filter (fun j : Fin a' ↦
-          v ∈ (if hj : j.1 < a then A ⟨j.1, hj⟩ else ∅)) := by
+          v ∈ (if hj : j.val < a then A ⟨j.val, hj⟩ else ∅)) := by
       intro j hj
       obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hj
       rw [Finset.mem_filter] at hi ⊢
       refine ⟨Finset.mem_univ _, ?_⟩
-      have hlt : (f i).1 < a := i.2
+      have hlt : (f i).val < a := i.isLt
       simp only [hlt, ↓reduceDIte]
       exact hi.2
     calc
       b ≤ (Finset.univ.filter fun i : Fin a ↦ v ∈ A i).card := hA.card_ge v
       _ = ((Finset.univ.filter fun i : Fin a ↦ v ∈ A i).map f).card := (Finset.card_map f).symm
       _ ≤ (Finset.univ.filter (fun j : Fin a' ↦
-            v ∈ (if hj : j.1 < a then A ⟨j.1, hj⟩ else ∅))).card :=
+            v ∈ (if hj : j.val < a then A ⟨j.val, hj⟩ else ∅))).card :=
         Finset.card_le_card hsub
 
 /-- Decreasing the coverage multiplicity `b` (while keeping `1 ≤ b'`) preserves the existence of
@@ -307,28 +312,28 @@ theorem HasABFractionalColoring.fractionalChromaticNumber_le {G : SimpleGraph V}
 private lemma exists_rat_optimal_fractionalColoring [DecidableEq V] (G : SimpleGraph V) :
     ∃ x : G.indepSets → ℚ,
       (∀ S : G.indepSets, 0 ≤ x S) ∧
-      (∀ v : V, 1 ≤ ∑ S : G.indepSets, if v ∈ S.1 then x S else 0) ∧
+      (∀ v : V, 1 ≤ ∑ S : G.indepSets, if v ∈ S.val then x S else 0) ∧
       ∑ S : G.indepSets, x S = G.fractionalChromaticNumberRat := by
   classical
-  let M : Matrix V G.indepSets ℚ := Matrix.of fun v S ↦ if v ∈ S.1 then 1 else 0
+  let M : Matrix V G.indepSets ℚ := Matrix.of fun v S ↦ if v ∈ S.val then 1 else 0
   let rhs : V → ℚ := fun _ ↦ 1
   let c : G.indepSets → ℚ := fun _ ↦ 1
   have hM_mulVec (x : G.indepSets → ℚ) (v : V) :
-      (M *ᵥ x) v = ∑ S : G.indepSets, if v ∈ S.1 then x S else 0 := by
+      (M *ᵥ x) v = ∑ S : G.indepSets, if v ∈ S.val then x S else 0 := by
     simp only [M, Matrix.mulVec, dotProduct, Matrix.of_apply]
     exact Finset.sum_congr rfl fun S _ ↦ by split_ifs <;> simp
   have hMT_mulVec (y : V → ℚ) (S : G.indepSets) :
-      (Mᵀ *ᵥ y) S = ∑ v ∈ S.1, y v := by
+      (Mᵀ *ᵥ y) S = ∑ v ∈ S.val, y v := by
     simp only [M, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.of_apply,
       ite_mul, one_mul, zero_mul, Finset.sum_ite_mem, Finset.univ_inter]
   have hP : ∃ x : G.indepSets → ℚ, LinearProgramming.IsIneqPrimalFeasible M rhs x := by
-    let x₀ : G.indepSets → ℚ := fun S ↦ if S.1.card = 1 then 1 else 0
+    let x₀ : G.indepSets → ℚ := fun S ↦ if S.val.card = 1 then 1 else 0
     refine ⟨x₀, fun v ↦ ?_, fun S ↦ by dsimp [x₀]; split_ifs <;> norm_num⟩
     rw [hM_mulVec]
     have hmem : (⟨{v}, G.singleton_mem_indepSets v⟩ : G.indepSets) ∈ Finset.univ :=
       Finset.mem_univ _
     have hle := Finset.single_le_sum
-      (f := fun S : G.indepSets ↦ if v ∈ S.1 then x₀ S else 0)
+      (f := fun S : G.indepSets ↦ if v ∈ S.val then x₀ S else 0)
       (fun S _ ↦ by dsimp [x₀]; split_ifs <;> norm_num) hmem
     simpa [rhs, x₀] using hle
   have hD : ∃ y : V → ℚ, LinearProgramming.IsIneqDualFeasible M c y :=
@@ -338,8 +343,8 @@ private lemma exists_rat_optimal_fractionalColoring [DecidableEq V] (G : SimpleG
   have hx_feas := hx.isIneqPrimalFeasible
   have hy_feas := hy.isIneqDualFeasible
   let γ : Finset V → ℝ := fun S ↦ if hS : S ∈ G.indepSets then (x ⟨S, hS⟩ : ℝ) else 0
-  have hγ_apply (S : G.indepSets) : γ S.1 = (x S : ℝ) :=
-    dite_eq_left_of_eq_true (eq_true S.2)
+  have hγ_apply (S : G.indepSets) : γ S.val = (x S : ℝ) :=
+    dite_eq_left_of_eq_true (eq_true S.property)
   have hγ_fc : G.IsFractionalColoring γ := by
     rw [isFractionalColoring_def]
     refine ⟨fun S hS ↦ by rw [hγ_apply ⟨S, hS⟩]; exact_mod_cast hx_feas.nonneg ⟨S, hS⟩, fun v ↦ ?_⟩
@@ -410,14 +415,14 @@ theorem exists_hasABFractionalColoring_eq_fractionalChromaticNumber [Nonempty V]
       _ = (b : ℚ) * (((x S).num : ℚ) / ((x S).den : ℚ)) := by ring
       _ = (b : ℚ) * x S := by rw [Rat.num_div_den]
   let a : ℕ := ∑ S : G.indepSets, m S
-  have hcov_nat (v : V) : b ≤ ∑ S : G.indepSets, if v ∈ S.1 then m S else 0 := by
-    have hq : (b : ℚ) ≤ ∑ S : G.indepSets, if v ∈ S.1 then (m S : ℚ) else 0 := by
+  have hcov_nat (v : V) : b ≤ ∑ S : G.indepSets, if v ∈ S.val then m S else 0 := by
+    have hq : (b : ℚ) ≤ ∑ S : G.indepSets, if v ∈ S.val then (m S : ℚ) else 0 := by
       calc
         (b : ℚ) = (b : ℚ) * 1 := (mul_one _).symm
-        _ ≤ (b : ℚ) * ∑ S : G.indepSets, if v ∈ S.1 then x S else 0 :=
+        _ ≤ (b : ℚ) * ∑ S : G.indepSets, if v ∈ S.val then x S else 0 :=
           mul_le_mul_of_nonneg_left (hx_cov v) (Nat.cast_nonneg b)
-        _ = ∑ S : G.indepSets, (b : ℚ) * (if v ∈ S.1 then x S else 0) := Finset.mul_sum ..
-        _ = ∑ S : G.indepSets, if v ∈ S.1 then (m S : ℚ) else 0 :=
+        _ = ∑ S : G.indepSets, (b : ℚ) * (if v ∈ S.val then x S else 0) := Finset.mul_sum ..
+        _ = ∑ S : G.indepSets, if v ∈ S.val then (m S : ℚ) else 0 :=
           Finset.sum_congr rfl fun S _ ↦ by split_ifs <;> simp [hm_cast S]
     exact_mod_cast hq
   obtain ⟨v₀⟩ := ‹Nonempty V›
@@ -428,23 +433,23 @@ theorem exists_hasABFractionalColoring_eq_fractionalChromaticNumber [Nonempty V]
   have hcard : Fintype.card (Σ S : G.indepSets, Fin (m S)) = a := by
     simp [a, Fintype.card_sigma]
   let e : Fin a ≃ Σ S : G.indepSets, Fin (m S) := (Fintype.equivFinOfCardEq hcard).symm
-  let A : Fin a → Finset V := fun i ↦ (e i).1.1
+  let A : Fin a → Finset V := fun i ↦ (e i).1.val
   have hA : G.IsABFractionalColoring a b A := by
     rw [isABFractionalColoring_iff]
-    refine ⟨fun i ↦ mem_indepSets_iff.mp (e i).1.2, fun v ↦ ?_⟩
+    refine ⟨fun i ↦ mem_indepSets_iff.mp (e i).1.property, fun v ↦ ?_⟩
     have hcard_eq :
         (Finset.univ.filter fun i : Fin a ↦ v ∈ A i).card =
-          ∑ S : G.indepSets, if v ∈ S.1 then m S else 0 := by
+          ∑ S : G.indepSets, if v ∈ S.val then m S else 0 := by
       calc
         (Finset.univ.filter fun i : Fin a ↦ v ∈ A i).card
-            = ∑ i : Fin a, if v ∈ (e i).1.1 then 1 else 0 := by
+            = ∑ i : Fin a, if v ∈ (e i).1.val then 1 else 0 := by
               simp [A, Finset.sum_boole]
-        _ = ∑ p : Σ S : G.indepSets, Fin (m S), if v ∈ p.1.1 then 1 else 0 :=
+        _ = ∑ p : Σ S : G.indepSets, Fin (m S), if v ∈ p.1.val then 1 else 0 :=
               Equiv.sum_comp e (fun p : Σ S : G.indepSets, Fin (m S) ↦
-                if v ∈ p.1.1 then 1 else 0)
-        _ = ∑ S : G.indepSets, ∑ _k : Fin (m S), if v ∈ S.1 then 1 else 0 :=
+                if v ∈ p.1.val then 1 else 0)
+        _ = ∑ S : G.indepSets, ∑ _k : Fin (m S), if v ∈ S.val then 1 else 0 :=
               Fintype.sum_sigma _
-        _ = ∑ S : G.indepSets, if v ∈ S.1 then m S else 0 :=
+        _ = ∑ S : G.indepSets, if v ∈ S.val then m S else 0 :=
               Finset.sum_congr rfl fun S _ ↦ by split_ifs <;> simp
     rw [hcard_eq]
     exact hcov_nat v

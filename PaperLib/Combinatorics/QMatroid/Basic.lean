@@ -34,9 +34,14 @@ contraction minors, linear and lattice equivalences, and concrete witnesses over
 - `QMatroid.uniform`, `QMatroid.trivial`, `QMatroid.free`, `QMatroid.restrict`, `QMatroid.contract`.
 - `QMatroid.comap`, `QMatroid.mapEquiv`, `QMatroid.Equiv`, `QMatroid.IsEquiv`,
   `QMatroid.LatticeEquiv`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Submodule
 
@@ -66,7 +71,7 @@ theorem ext_rk {M₁ M₂ : QMatroid F E} (h : ∀ V : Submodule F E, M₁.rk V 
     M₁ = M₂ := QMatroid.ext (funext h)
 
 /-- Ambient rank of a $q$-matroid `M`, equal to `M.rk ⊤`. -/
-def rank (M : QMatroid F E) : ℕ := M.rk ⊤
+@[expose] def rank (M : QMatroid F E) : ℕ := M.rk ⊤
 
 /-- Unfolded definition of `QMatroid.rank`. -/
 theorem rank_def (M : QMatroid F E) : M.rank = M.rk ⊤ := rfl
@@ -152,7 +157,7 @@ private lemma rk_sup_eq_of_forall_mem_aux (M : QMatroid F E) {V : Submodule F E}
     obtain ⟨W', hW'W, hdimW'⟩ :=
       Submodule.exists_le_and_finrank_eq W (by omega : n ≤ Module.finrank F W)
     have hnotle : ¬ W ≤ W' := fun hle ↦ by have := Submodule.finrank_mono hle; omega
-    obtain ⟨w, hwW, hwW'⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨w, hwW, hwW'⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hsup := Submodule.sup_span_singleton_eq_of_le_of_finrank_eq hW'W hwW hwW' (by omega)
     have hW' := rk_sup_eq_of_forall_mem_aux M n W' hdimW' fun u hu ↦ h u (hW'W hu)
     have hw := h w hwW
@@ -191,7 +196,7 @@ section Spaces
 variable {F E : Type*} [DivisionRing F] [AddCommGroup E] [Module F E] [FiniteDimensional F E]
 
 /-- A subspace `I` is independent in `M` if `M.rk I = Module.finrank F I`. -/
-def IsIndep (M : QMatroid F E) (I : Submodule F E) : Prop := M.rk I = Module.finrank F I
+@[expose] def IsIndep (M : QMatroid F E) (I : Submodule F E) : Prop := M.rk I = Module.finrank F I
 
 /-- Unfolded characterization of `QMatroid.IsIndep`. -/
 theorem isIndep_def (M : QMatroid F E) (I : Submodule F E) :
@@ -214,7 +219,7 @@ theorem IsIndep.mono {M : QMatroid F E} {I J : Submodule F E} (hJ : M.IsIndep J)
   exact le_antisymm hle (by omega)
 
 /-- A subspace `V` is dependent in `M` if it is not independent. -/
-def IsDep (M : QMatroid F E) (V : Submodule F E) : Prop := ¬ M.IsIndep V
+@[expose] def IsDep (M : QMatroid F E) (V : Submodule F E) : Prop := ¬ M.IsIndep V
 
 /-- Unfolded characterization of `QMatroid.IsDep`. -/
 theorem isDep_def (M : QMatroid F E) (V : Submodule F E) : M.IsDep V ↔ ¬ M.IsIndep V := Iff.rfl
@@ -228,7 +233,7 @@ theorem isDep_iff_rk_lt_finrank (M : QMatroid F E) (V : Submodule F E) :
 @[simp] theorem not_isDep_bot (M : QMatroid F E) : ¬ M.IsDep ⊥ := by simp [isDep_def]
 
 /-- A subspace `I` is a basis of `V` in `M` if `I ≤ V`, `M.IsIndep I`, and `M.rk I = M.rk V`. -/
-def IsBasis (M : QMatroid F E) (I V : Submodule F E) : Prop :=
+@[expose] def IsBasis (M : QMatroid F E) (I V : Submodule F E) : Prop :=
   I ≤ V ∧ M.IsIndep I ∧ M.rk I = M.rk V
 
 /-- Unfolded characterization of `QMatroid.IsBasis`. -/
@@ -302,7 +307,7 @@ theorem ext_of_isIndep_iff {M₁ M₂ : QMatroid F E} (h : ∀ I, M₁.IsIndep I
 
 /-- A subspace `C` is a circuit of `M` if it is dependent and every proper subspace is
 independent. -/
-def IsCircuit (M : QMatroid F E) (C : Submodule F E) : Prop :=
+@[expose] def IsCircuit (M : QMatroid F E) (C : Submodule F E) : Prop :=
   M.IsDep C ∧ ∀ D < C, M.IsIndep D
 
 /-- Unfolded characterization of `QMatroid.IsCircuit`. -/
@@ -336,7 +341,7 @@ theorem IsDep.exists_isCircuit_le {M : QMatroid F E} {V : Submodule F E} (hV : M
     ∃ C ≤ V, M.IsCircuit C := exists_isCircuit_le_aux M (Module.finrank F V) V rfl hV
 
 /-- A subspace `V` is open in `M` if it is the join (`sSup`) of a collection of circuits. -/
-def IsOpen (M : QMatroid F E) (V : Submodule F E) : Prop :=
+@[expose] def IsOpen (M : QMatroid F E) (V : Submodule F E) : Prop :=
   ∃ S : Set (Submodule F E), (∀ C ∈ S, M.IsCircuit C) ∧ V = sSup S
 
 /-- Unfolded characterization of `QMatroid.IsOpen`. -/
@@ -376,7 +381,7 @@ section ClosureFlats
 variable {F E : Type*} [DivisionRing F] [AddCommGroup E] [Module F E] [FiniteDimensional F E]
 
 /-- A subspace `U` is a flat of `M` if adjoining any vector outside `U` strictly increases rank. -/
-def IsFlat (M : QMatroid F E) (U : Submodule F E) : Prop :=
+@[expose] def IsFlat (M : QMatroid F E) (U : Submodule F E) : Prop :=
   ∀ x : E, x ∉ U → M.rk U < M.rk (U ⊔ F ∙ x)
 
 /-- Unfolded characterization of `QMatroid.IsFlat`. -/
@@ -412,7 +417,7 @@ theorem IsFlat.inf {M : QMatroid F E} {U V : Submodule F E}
   rw [← sInf_pair]; exact M.isFlat_sInf fun W hW ↦ by rcases hW with rfl | rfl <;> assumption
 
 /-- The closure of a subspace `V` in `M`: all `x` with `M.rk (V ⊔ F ∙ x) = M.rk V`. -/
-def closure (M : QMatroid F E) (V : Submodule F E) : Submodule F E where
+@[expose] def closure (M : QMatroid F E) (V : Submodule F E) : Submodule F E where
   carrier := {x : E | M.rk (V ⊔ F ∙ x) = M.rk V}
   zero_mem' := by simp
   add_mem' {x y} hx hy := by
@@ -528,11 +533,11 @@ theorem closure_exchange (M : QMatroid F E) {V : Submodule F E} {x y : E}
   rw [hcomm]; omega
 
 /-- Bundled `ClosureOperator` structure on `Submodule F E` induced by `M.closure`. -/
-def closureOperator (M : QMatroid F E) : ClosureOperator (Submodule F E) :=
+@[expose] def closureOperator (M : QMatroid F E) : ClosureOperator (Submodule F E) :=
   ClosureOperator.mk' M.closure M.closure_mono M.le_closure fun V ↦ (M.closure_idem V).le
 
 /-- A subspace `H` is a hyperplane of `M` if it is a maximal proper flat of `M`. -/
-def IsHyperplane (M : QMatroid F E) (H : Submodule F E) : Prop :=
+@[expose] def IsHyperplane (M : QMatroid F E) (H : Submodule F E) : Prop :=
   M.IsFlat H ∧ H ≠ ⊤ ∧ ∀ U : Submodule F E, M.IsFlat U → H ≤ U → U = H ∨ U = ⊤
 
 /-- Unfolded characterization of `QMatroid.IsHyperplane`. -/
@@ -554,7 +559,7 @@ theorem isHyperplane_iff_maximal (M : QMatroid F E) (H : Submodule F E) :
 theorem isHyperplane_iff_rk_add_one_eq_rank (M : QMatroid F E) (H : Submodule F E) :
     M.IsHyperplane H ↔ M.IsFlat H ∧ M.rk H + 1 = M.rank := by
   refine ⟨fun ⟨hH, hne, hmax⟩ ↦ ⟨hH, ?_⟩, fun ⟨hH, hrk⟩ ↦ ⟨hH, ?_, fun U hU hHU ↦ ?_⟩⟩
-  · obtain ⟨x, -, hxH⟩ := IsConcreteLE.not_le_iff_exists.mp fun htop : ⊤ ≤ H ↦ hne (top_unique htop)
+  · obtain ⟨x, -, hxH⟩ := not_le_iff_exists_mem_notMem.mp fun htop : ⊤ ≤ H ↦ hne (top_unique htop)
     have hcl_ne : M.closure (H ⊔ F ∙ x) ≠ H := fun heq ↦
       hxH (heq ▸ M.le_closure (H ⊔ F ∙ x) (mem_sup_right (mem_span_singleton_self x)))
     have hcl_top : M.closure (H ⊔ F ∙ x) = ⊤ := by
@@ -567,7 +572,7 @@ theorem isHyperplane_iff_rk_add_one_eq_rank (M : QMatroid F E) (H : Submodule F 
   · by_cases heq : U = H
     · exact Or.inl heq
     · right
-      obtain ⟨x, hxU, hxH⟩ := IsConcreteLE.not_le_iff_exists.mp fun hUH ↦ heq (le_antisymm hUH hHU)
+      obtain ⟨x, hxU, hxH⟩ := not_le_iff_exists_mem_notMem.mp fun hUH ↦ heq (le_antisymm hUH hHU)
       have hrk_x := (M.isFlat_iff_rk_sup_span_singleton_eq_add_one H).mp hH x hxH
       have h1 := M.rk_mono (sup_le hHU (span_le.mpr (Set.singleton_subset_iff.mpr hxU)))
       have h2 := M.rk_le_rank U
@@ -663,7 +668,8 @@ theorem carrier_injective : Function.Injective (Flat.carrier : M.Flat → Submod
     x ∈ (⟨U, hU⟩ : M.Flat) ↔ x ∈ U := Iff.rfl
 
 /-- The bundled flat `M.closure V` generated by a subspace `V`. -/
-def ofClosure (M : QMatroid F E) (V : Submodule F E) : M.Flat := ⟨M.closure V, M.isFlat_closure V⟩
+@[expose] def ofClosure (M : QMatroid F E) (V : Submodule F E) : M.Flat :=
+  ⟨M.closure V, M.isFlat_closure V⟩
 
 /-- Unfolded definition of `QMatroid.Flat.ofClosure`. -/
 theorem ofClosure_def (M : QMatroid F E) (V : Submodule F E) :
@@ -756,7 +762,7 @@ section Uniform
 variable (F E : Type*) [DivisionRing F] [AddCommGroup E] [Module F E] [FiniteDimensional F E]
 
 /-- The uniform $q$-matroid of rank parameter `k` on `E`, with rank `min k (finrank F V)`. -/
-noncomputable def uniform (k : ℕ) : QMatroid F E where
+@[expose] noncomputable def uniform (k : ℕ) : QMatroid F E where
   rk V := min k (Module.finrank F V)
   rk_le_finrank _ := min_le_right _ _
   rk_mono _ _ h := min_le_min le_rfl (Submodule.finrank_mono h)
@@ -769,10 +775,10 @@ noncomputable def uniform (k : ℕ) : QMatroid F E where
     omega
 
 /-- The trivial (rank-`0`) $q$-matroid on `E`. -/
-noncomputable def trivial : QMatroid F E := uniform F E 0
+@[expose] noncomputable def trivial : QMatroid F E := uniform F E 0
 
 /-- The free $q$-matroid on `E`, where every subspace is independent. -/
-noncomputable def free : QMatroid F E := uniform F E (Module.finrank F E)
+@[expose] noncomputable def free : QMatroid F E := uniform F E (Module.finrank F E)
 
 variable {F E}
 
@@ -847,7 +853,7 @@ theorem uniform_isOpen_iff (k : ℕ) (V : Submodule F E) :
   · by_cases hbot : V = ⊥
     · exact Or.inl hbot
     · right; rcases h with ⟨S, hS, rfl⟩
-      have hne : S.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h0 ↦ hbot (h0 ▸ sSup_empty)
+      have hne : S.Nonempty := Set.ne_empty_iff_nonempty.mp fun h0 ↦ hbot (h0 ▸ sSup_empty)
       obtain ⟨C, hCS⟩ := hne
       exact (uniform_isCircuit_iff k C).mp (hS C hCS) ▸ Submodule.finrank_mono (le_sSup hCS)
   · rcases h with rfl | hk
@@ -901,7 +907,7 @@ theorem uniform_isFlat_iff (k : ℕ) (U : Submodule F E) :
     · exact Or.inl htop
     · right
       obtain ⟨x, -, hxU⟩ :=
-        IsConcreteLE.not_le_iff_exists.mp fun hle : ⊤ ≤ U ↦ htop (top_unique hle)
+        not_le_iff_exists_mem_notMem.mp fun hle : ⊤ ≤ U ↦ htop (top_unique hle)
       have hlt := h x hxU
       rw [uniform_rk_apply, uniform_rk_apply, Submodule.finrank_sup_span_singleton hxU] at hlt
       omega
@@ -930,7 +936,7 @@ section Minors
 variable {F E : Type*} [DivisionRing F] [AddCommGroup E] [Module F E] [FiniteDimensional F E]
 
 /-- Restriction `M.restrict X` of a $q$-matroid `M` to a subspace `X`. -/
-def restrict (M : QMatroid F E) (X : Submodule F E) : QMatroid F X where
+@[expose] def restrict (M : QMatroid F E) (X : Submodule F E) : QMatroid F X where
   rk V := M.rk (V.map X.subtype)
   rk_le_finrank V := by
     have h := M.rk_le_finrank (V.map X.subtype)
@@ -1024,7 +1030,7 @@ private lemma comap_mkQ_sup (X : Submodule F E) (U V : Submodule F (E ⧸ X)) :
 private lemma finrank_comap_mkQ (X : Submodule F E) (U : Submodule F (E ⧸ X)) :
     Module.finrank F (U.comap X.mkQ) = Module.finrank F U + Module.finrank F X := by
   let f : U.comap X.mkQ →ₗ[F] U :=
-    LinearMap.codRestrict U (X.mkQ.comp (U.comap X.mkQ).subtype) fun x ↦ x.2
+    LinearMap.codRestrict U (X.mkQ.comp (U.comap X.mkQ).subtype) fun x ↦ x.property
   have hrange : LinearMap.range f = ⊤ := eq_top_iff.mpr fun ⟨q, hq⟩ _ ↦ by
     obtain ⟨x, rfl⟩ := X.mkQ_surjective q; exact ⟨⟨x, hq⟩, rfl⟩
   have hker : (LinearMap.ker f).map (U.comap X.mkQ).subtype = X := by
@@ -1045,7 +1051,7 @@ private lemma finrank_comap_mkQ (X : Submodule F E) (U : Submodule F (E ⧸ X)) 
   rw [hrange, finrank_top, hker_dim] at hdim; exact hdim.symm
 
 /-- Contraction `M.contract X` of a subspace `X` from a $q$-matroid `M` on `E ⧸ X`. -/
-def contract (M : QMatroid F E) (X : Submodule F E) : QMatroid F (E ⧸ X) where
+@[expose] def contract (M : QMatroid F E) (X : Submodule F E) : QMatroid F (E ⧸ X) where
   rk U := M.rk (U.comap X.mkQ) - M.rk X
   rk_le_finrank U := by
     have hnull := M.rk_sub_le_rk_sup_add_finrank (le_comap_mkQ X U)
@@ -1113,7 +1119,7 @@ private lemma map_map_symm (e : E₁ ≃ₗ[F] E₂) (W : Submodule F E₂) :
   rw [← Submodule.map_comp]; ext x; simp
 
 /-- Pullback `M.comap e` of a $q$-matroid `M` along a linear equivalence `e : E' ≃ₗ[F] E`. -/
-def comap (M : QMatroid F E) (e : E' ≃ₗ[F] E) : QMatroid F E' where
+@[expose] def comap (M : QMatroid F E) (e : E' ≃ₗ[F] E) : QMatroid F E' where
   rk V := M.rk (V.map e.toLinearMap)
   rk_le_finrank V := by
     have h := M.rk_le_finrank (V.map e.toLinearMap)
@@ -1142,7 +1148,7 @@ theorem comap_trans (M : QMatroid F E₃) (e₁ : E₁ ≃ₗ[F] E₂) (e₂ : E
     rw [comap_rk_apply, comap_rk_apply, comap_rk_apply, hcomp, Submodule.map_comp]
 
 /-- Pushforward `M.mapEquiv e` of a $q$-matroid `M` along `e : E ≃ₗ[F] E'`. -/
-def mapEquiv (M : QMatroid F E) (e : E ≃ₗ[F] E') : QMatroid F E' := M.comap e.symm
+@[expose] def mapEquiv (M : QMatroid F E) (e : E ≃ₗ[F] E') : QMatroid F E' := M.comap e.symm
 
 /-- Rank evaluation on `M.mapEquiv e`. -/
 @[simp, grind =] theorem mapEquiv_rk_apply (M : QMatroid F E) (e : E ≃ₗ[F] E')
@@ -1190,12 +1196,12 @@ namespace Equiv
     M₂.rk (V.map e.toLinearEquiv.toLinearMap) = M₁.rk V := e.map_rk' V
 
 /-- Reflexive $q$-matroid equivalence on `M`. -/
-def refl (M : QMatroid F E) : M.Equiv M where
+@[expose] def refl (M : QMatroid F E) : M.Equiv M where
   toLinearEquiv := LinearEquiv.refl F E
   map_rk' V := by simp
 
 /-- Symmetric $q$-matroid equivalence. -/
-def symm {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (e : M₁.Equiv M₂) : M₂.Equiv M₁ where
+@[expose] def symm {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (e : M₁.Equiv M₂) : M₂.Equiv M₁ where
   toLinearEquiv := e.toLinearEquiv.symm
   map_rk' W := by
     have h := e.map_rk (W.map e.toLinearEquiv.symm.toLinearMap)
@@ -1203,7 +1209,7 @@ def symm {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (e : M₁.Equiv M₂)
     exact h.symm
 
 /-- Transitive composition of $q$-matroid equivalences. -/
-def trans {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} {M₃ : QMatroid F E₃}
+@[expose] def trans {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} {M₃ : QMatroid F E₃}
     (e₁ : M₁.Equiv M₂) (e₂ : M₂.Equiv M₃) : M₁.Equiv M₃ where
   toLinearEquiv := e₁.toLinearEquiv.trans e₂.toLinearEquiv
   map_rk' V := by
@@ -1292,15 +1298,15 @@ theorem map_isOpen_iff {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂}
 end Equiv
 
 /-- Bundled equivalence `M.Equiv (M.mapEquiv e)`. -/
-def mapEquivEquiv (M : QMatroid F E) (e : E ≃ₗ[F] E') : M.Equiv (M.mapEquiv e) where
+@[expose] def mapEquivEquiv (M : QMatroid F E) (e : E ≃ₗ[F] E') : M.Equiv (M.mapEquiv e) where
   toLinearEquiv := e; map_rk' V := mapEquiv_rk_map M e V
 
 /-- Bundled equivalence `(M.comap e).Equiv M`. -/
-def comapEquiv (M : QMatroid F E) (e : E' ≃ₗ[F] E) : (M.comap e).Equiv M where
+@[expose] def comapEquiv (M : QMatroid F E) (e : E' ≃ₗ[F] E) : (M.comap e).Equiv M where
   toLinearEquiv := e; map_rk' V := (comap_rk_apply M e V).symm
 
 /-- Two $q$-matroids `M₁` and `M₂` over `F` are linearly equivalent (`IsEquiv`). -/
-def IsEquiv (M₁ : QMatroid F E₁) (M₂ : QMatroid F E₂) : Prop := Nonempty (M₁.Equiv M₂)
+@[expose] def IsEquiv (M₁ : QMatroid F E₁) (M₂ : QMatroid F E₂) : Prop := Nonempty (M₁.Equiv M₂)
 
 /-- Unfolded characterization of `QMatroid.IsEquiv`. -/
 theorem isEquiv_def (M₁ : QMatroid F E₁) (M₂ : QMatroid F E₂) :
@@ -1348,17 +1354,17 @@ namespace LatticeEquiv
   φ.map_rk' V
 
 /-- Reflexive lattice equivalence on `M`. -/
-def refl (M : QMatroid F E) : M.LatticeEquiv M where
+@[expose] def refl (M : QMatroid F E) : M.LatticeEquiv M where
   toOrderIso := OrderIso.refl _; map_rk' _ := rfl
 
 /-- Symmetric lattice equivalence. -/
-def symm {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (φ : M₁.LatticeEquiv M₂) :
+@[expose] def symm {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (φ : M₁.LatticeEquiv M₂) :
     M₂.LatticeEquiv M₁ where
   toOrderIso := φ.toOrderIso.symm
   map_rk' W := by have h := φ.map_rk (φ.toOrderIso.symm W); simpa using h.symm
 
 /-- Transitive composition of lattice equivalences. -/
-def trans {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} {M₃ : QMatroid F E₃}
+@[expose] def trans {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} {M₃ : QMatroid F E₃}
     (φ₁ : M₁.LatticeEquiv M₂) (φ₂ : M₂.LatticeEquiv M₃) : M₁.LatticeEquiv M₃ where
   toOrderIso := φ₁.toOrderIso.trans φ₂.toOrderIso
   map_rk' V := by simp [φ₂.map_rk, φ₁.map_rk]
@@ -1370,7 +1376,7 @@ theorem rank_eq {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (φ : M₁.Lat
 end LatticeEquiv
 
 /-- Every linear equivalence `M₁.Equiv M₂` induces a lattice equivalence `M₁.LatticeEquiv M₂`. -/
-def Equiv.toLatticeEquiv {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (e : M₁.Equiv M₂) :
+@[expose] def Equiv.toLatticeEquiv {M₁ : QMatroid F E₁} {M₂ : QMatroid F E₂} (e : M₁.Equiv M₂) :
     M₁.LatticeEquiv M₂ where
   toOrderIso :=
     { toFun := fun V ↦ V.map e.toLinearEquiv.toLinearMap

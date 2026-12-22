@@ -4,8 +4,9 @@ public import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import Mathlib.GroupTheory.SemidirectProduct
 
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.GroupTheory.GroupAction.FinRotate
-import TauCeti.GroupTheory.GroupAction.Primitive
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!
 # Primitive and Quasiprimitive Group Actions and the Socle Dichotomy
@@ -49,6 +50,11 @@ witnesses.
   `MulAction.almostSimple_primitive_witness_perm_fin_five`, `MulAction.TwoSided.twoSidedMulAction`,
   `MulAction.twoSidedMulAction_witness_alternatingGroup_fin_five`,
   `MulAction.not_isQuasiPreprimitive_multiplicative_zmod_four`: separating witnesses.
+
+## References
+
+* Marco Castelli, *On commutative set-theoretic solutions of the Pentagon Equation*,
+  arXiv:2404.13758 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ theorem isSemiregular_def : IsSemiregular G Ω = ∀ ω : Ω, stabilizer G ω = 
 /-- Elementwise characterization of `MulAction.IsSemiregular`: only $1$ fixes any point. -/
 theorem isSemiregular_iff_eq_one_of_smul_eq :
     IsSemiregular G Ω ↔ ∀ (g : G) (ω : Ω), g • ω = ω → g = 1 := by
-  simp only [isSemiregular_iff, eq_bot_iff, IsConcreteLE.le_iff, mem_stabilizer_iff,
+  simp only [isSemiregular_iff, eq_bot_iff, le_iff_mem_imp_mem, mem_stabilizer_iff,
     Subgroup.mem_bot]
   exact ⟨fun h g ω hg ↦ h ω hg, fun h ω g hg ↦ h g ω hg⟩
 
@@ -305,13 +311,13 @@ noncomputable def Subgroup.prodMulEquivSupOfNormal {G : Type*} [Group G] {M N : 
       (le_bot_iff.mp <| hinf ▸ le_inf (Subgroup.commutator_le_left M N)
         (Subgroup.commutator_le_right M N)) ▸ Subgroup.commutator_mem_commutator hm hn
   let f : (M × N) →* ↥(M ⊔ N) :=
-    { toFun := fun p ↦ ⟨p.1 * p.2, Subgroup.mul_mem_sup p.1.2 p.2.2⟩
+    { toFun := fun p ↦ ⟨p.1 * p.2, Subgroup.mul_mem_sup p.1.property p.2.property⟩
       map_one' := Subtype.ext (mul_one 1)
       map_mul' := fun p q ↦ Subtype.ext <| by
         change (p.1 : G) * (q.1 : G) * ((p.2 : G) * (q.2 : G)) =
           (p.1 : G) * (p.2 : G) * ((q.1 : G) * (q.2 : G))
-        rw [mul_assoc (p.1 : G), ← mul_assoc (q.1 : G), hcomm q.1.2 p.2.2, mul_assoc (p.2 : G),
-          ← mul_assoc (p.1 : G)] }
+        rw [mul_assoc (p.1 : G), ← mul_assoc (q.1 : G), hcomm q.1.property p.2.property,
+          mul_assoc (p.2 : G), ← mul_assoc (p.1 : G)] }
   refine MulEquiv.ofBijective f ⟨fun p q hEq ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
   · have hmul : (p.1 : G) * (p.2 : G) = (q.1 : G) * (q.2 : G) := congrArg Subtype.val hEq
     have hmem : (q.1 : G)⁻¹ * (p.1 : G) = (q.2 : G) * (p.2 : G)⁻¹ := by
@@ -319,7 +325,8 @@ noncomputable def Subgroup.prodMulEquivSupOfNormal {G : Type*} [Group G] {M N : 
               simp [mul_assoc]
         _ = (q.2 : G) * (p.2 : G)⁻¹ := by rw [hmul]; simp
     have hbot : (q.1 : G)⁻¹ * (p.1 : G) ∈ M ⊓ N :=
-      ⟨M.mul_mem (M.inv_mem q.1.2) p.1.2, hmem ▸ N.mul_mem q.2.2 (N.inv_mem p.2.2)⟩
+      ⟨M.mul_mem (M.inv_mem q.1.property) p.1.property,
+        hmem ▸ N.mul_mem q.2.property (N.inv_mem p.2.property)⟩
     rw [hinf, Subgroup.mem_bot] at hbot
     exact Prod.ext (Subtype.ext (inv_mul_eq_one.mp hbot).symm)
       (Subtype.ext (mul_inv_eq_one.mp (hmem.symm.trans hbot)).symm)
@@ -482,6 +489,10 @@ namespace MulAction
 
 section QuasiprimitiveSocle
 
+private lemma isMinimalNormal_to_paperLib {G : Type*} [Group G] {N : Subgroup G}
+    (h : N.IsMinimalNormal) : PaperLib.Subgroup.IsMinimalNormal N :=
+  ⟨h.normal, h.ne_bot, fun _ hnorm hle ↦ h.eq_bot_or_eq hnorm hle⟩
+
 private theorem nontrivial_of_isPretransitive_of_nontrivial {G : Type*} (Ω : Type*) [Group G]
     [MulAction G Ω] [Nontrivial Ω] [IsPretransitive G Ω] : Nontrivial G := by
   obtain ⟨x, y, hxy⟩ := ‹Nontrivial Ω›; obtain ⟨g, rfl⟩ := exists_smul_eq G x y
@@ -536,7 +547,8 @@ noncomputable def minNormalMulOpEquiv {M N : Subgroup G}
   have hm₁ : (m₁ : G) • ω = (n₁ : G) • ω := hMreg.smul_orbitEquiv_symm ω (n₁ • ω)
   have hm₂ : (m₂ : G) • ω = (n₂ : G) • ω := hMreg.smul_orbitEquiv_symm ω (n₂ • ω)
   have hcomm : (m₂ : G) * (n₁ : G) = (n₁ : G) * (m₂ : G) :=
-    Subgroup.mem_centralizer_iff.mp (hM.le_centralizer_of_ne hN hne n₁.2) m₂.1 m₂.2
+    Subgroup.mem_centralizer_iff.mp
+      (hM.le_centralizer_of_ne hN hne n₁.property) m₂.val m₂.property
   refine (hMreg.smul_orbitEquiv_symm ω ((n₁ * n₂) • ω)).trans ?_
   calc ((n₁ : G) * (n₂ : G)) • ω = ((n₁ : G) * (m₂ : G)) • ω := by rw [mul_smul, ← hm₂, ← mul_smul]
     _ = (m₂ : G) • ((n₁ : G) • ω) := by rw [← hcomm, mul_smul]
@@ -634,7 +646,7 @@ theorem socle_eq_sup_of_isMinimalNormal_of_ne {M N : Subgroup G}
     (hN : PaperLib.Subgroup.IsMinimalNormal N) (hne : M ≠ N) : Subgroup.socle G = M ⊔ N := by
   refine le_antisymm (Subgroup.socle_le_iff.mpr fun L hL ↦ ?_)
     (sup_le (Subgroup.le_socle_of_isMinimalNormal hM) (Subgroup.le_socle_of_isMinimalNormal hN))
-  rcases eq_or_eq_of_isMinimalNormal Ω hM hN hne hL with rfl | rfl
+  rcases eq_or_eq_of_isMinimalNormal Ω hM hN hne (isMinimalNormal_to_paperLib hL) with rfl | rfl
   · exact le_sup_left
   · exact le_sup_right
 
@@ -666,7 +678,7 @@ theorem exists_socle_mulEquiv_finPi_simple.{u, v} {G : Type u} (Ω : Type v) [Gr
     (K := ⊤) top_ne_bot
   by_cases hAll : ∀ N : Subgroup G, PaperLib.Subgroup.IsMinimalNormal N → N = M
   · have hSoc : Subgroup.socle G = M := le_antisymm
-      (Subgroup.socle_le_iff.mpr fun N hN ↦ (hAll N hN).le)
+      (Subgroup.socle_le_iff.mpr fun N hN ↦ (hAll N (isMinimalNormal_to_paperLib hN)).le)
       (Subgroup.le_socle_of_isMinimalNormal hM)
     obtain ⟨k, T, hk, hSimp, ⟨eM⟩⟩ := Subgroup.exists_isSimpleGroup_finPi_of_isMinimalNormal hM
     exact ⟨k, by omega, ↥T, inferInstance, inferInstance, hSimp,
@@ -708,17 +720,18 @@ private lemma semisimple_socle_of_no_comm_isMinimalNormal {H : Type*} [Group H] 
     by_contra hne
     obtain ⟨M, hM, hMC⟩ := Subgroup.exists_isMinimalNormal_le_of_normal_of_ne_bot hne
     exact hno M hM (.of_comm fun a b ↦ Subtype.ext <|
-      (Subgroup.mem_centralizer_iff.mp (hMC b.2)) a.1 (Subgroup.le_socle_of_isMinimalNormal hM a.2))
+      (Subgroup.mem_centralizer_iff.mp (hMC b.property)) a.val
+        (Subgroup.le_socle_of_isMinimalNormal hM a.property))
   have hperf : Group.IsPerfect (Subgroup.socle H) := ⟨Subgroup.map_subtype_inj.mp <| by
     rw [_root_.commutator_def, Subgroup.map_commutator, Subgroup.map_top, Subgroup.range_subtype]
     refine le_antisymm (Subgroup.commutator_le_left _ _) (Subgroup.socle_le_iff.mpr fun N hN ↦ ?_)
-    have hP := (hN.isMulCommutative_or_isPerfect_and_center_eq_bot.resolve_left (hno N hN)).1
+    have hN' := isMinimalNormal_to_paperLib hN
+    have hP := (hN'.isMulCommutative_or_isPerfect_and_center_eq_bot.resolve_left (hno N hN')).1
     have hNN : ⁅N, N⁆ = N := by
       have hmap := congrArg (Subgroup.map N.subtype) hP.commutator_eq_top
       rwa [_root_.commutator_def, Subgroup.map_commutator, Subgroup.map_top,
         Subgroup.range_subtype] at hmap
-    exact hNN ▸ Subgroup.commutator_mono (Subgroup.le_socle_of_isMinimalNormal hN)
-      (Subgroup.le_socle_of_isMinimalNormal hN)⟩
+    exact hNN ▸ Subgroup.commutator_mono (Subgroup.le_socle hN) (Subgroup.le_socle hN)⟩
   have hZ : Subgroup.center (Subgroup.socle H) = ⊥ := eq_bot_iff.mpr fun z hz ↦ by
     have hmem : (z : H) ∈ Subgroup.centralizer (Subgroup.socle H : Set H) :=
       Subgroup.mem_centralizer_iff.mpr fun s hs ↦
@@ -751,7 +764,7 @@ theorem quasiprimitive_socle_dichotomy {G Ω : Type*} [Group G] [Finite G] [MulA
       by_contra hne
       exact not_isMulCommutative_of_isMinimalNormal_of_ne Ω hA hM (Ne.symm hne) hComm
     have hSocA : Subgroup.socle G = A := le_antisymm
-      (Subgroup.socle_le_iff.mpr fun M hM ↦ (huniq M hM).le)
+      (Subgroup.socle_le_iff.mpr fun M hM ↦ (huniq M (isMinimalNormal_to_paperLib hM)).le)
       (Subgroup.le_socle_of_isMinimalNormal hA)
     have hSocMin : PaperLib.Subgroup.IsMinimalNormal (Subgroup.socle G) := hSocA ▸ hA
     have hSocComm : IsMulCommutative (Subgroup.socle G) :=
@@ -881,7 +894,8 @@ theorem isAlmostSimpleSocle_of_isQuasiPreprimitive_of_unique_isMinimalNormal {G 
     [Group.IsNonabelianSimple T] :
     T.IsAlmostSimpleSocle ∧ Subgroup.socle G = T := by
   have hSocT : Subgroup.socle G = T := le_antisymm
-    (Subgroup.socle_le_iff.mpr fun M hM ↦ (huniq M hM).le) (Subgroup.le_socle_of_isMinimalNormal hT)
+    (Subgroup.socle_le_iff.mpr fun M hM ↦ (huniq M (isMinimalNormal_to_paperLib hM)).le)
+    (Subgroup.le_socle_of_isMinimalNormal hT)
   have hcent : Subgroup.centralizer (T : Set G) = ⊥ := by
     rcases quasiprimitive_socle_dichotomy (G := G) (Ω := Ω) with ⟨haff, _⟩ | ⟨hns, _⟩
     · exfalso; obtain ⟨_, _, _, _, ⟨e⟩, _, _⟩ := haff.2.2.2
@@ -1003,7 +1017,7 @@ theorem twoSidedMulAction_isPreprimitive (T : Type*) [Group T] [Group.IsNonabeli
     have hmem : (a, (1 : T)) ∈ stabilizer (T × T) (1 : T) := htop.symm ▸ Subgroup.mem_top _
     exact ha (by simpa [mem_stabilizer_iff] using hmem)
   · have hdiag : ∀ t : T, (t, t) ∈ H := fun t ↦ hlt.le (by simp [mem_stabilizer_iff])
-    obtain ⟨p, hpH, hpNot⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨p, hpH, hpNot⟩ := exists_mem_notMem_of_lt hlt
     have hpne : p.1 ≠ p.2 := fun hEq ↦ hpNot (by simp [mem_stabilizer_iff, hEq])
     let K : Subgroup T := H.comap (MonoidHom.inl T T)
     have hK_norm : K.Normal := ⟨fun x hx t ↦ by

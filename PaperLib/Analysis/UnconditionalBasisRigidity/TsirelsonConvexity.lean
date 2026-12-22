@@ -218,17 +218,17 @@ theorem lower_four_thirds_estimate_T {N : ℕ} {x : Fin N → ℕ → ℝ}
     refine lt_of_le_of_lt (tENorm_mono fun n ↦ ?_) hx_sum_fin
     rw [abs_of_nonneg (hx_nn _ _), abs_of_nonneg (Finset.sum_nonneg fun i _ ↦ hx_nn i n)]
     exact Finset.single_le_sum (f := fun i ↦ x i n) (fun i _ ↦ hx_nn i n) (Finset.mem_univ (σ m))
-  have hm_bound (m : Fin N) : t m ≤ 24 * S_tot * ((m.1 : ℝ) + 1)⁻¹ := by
-    let r : ℕ := m.1 / 2 + 1
+  have hm_bound (m : Fin N) : t m ≤ 24 * S_tot * ((m.val : ℝ) + 1)⁻¹ := by
+    let r : ℕ := m.val / 2 + 1
     have hr1 : 1 ≤ r := by omega
-    let seg : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.1 ≤ m.1
-    have hseg_card : seg.card = m.1 + 1 := by
-      have hbij : seg.card = (Finset.range (m.1 + 1)).card := by
-        refine Finset.card_bij (fun j _ ↦ j.1) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
+    let seg : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.val ≤ m.val
+    have hseg_card : seg.card = m.val + 1 := by
+      have hbij : seg.card = (Finset.range (m.val + 1)).card := by
+        refine Finset.card_bij (fun j _ ↦ j.val) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
           (fun k hk ↦ ?_)
         · exact Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.mem_filter.1 hj).2)
-        · have hk_le : k ≤ m.1 := Nat.le_of_lt_succ (Finset.mem_range.1 hk)
-          have hklt : k < N := lt_of_le_of_lt hk_le m.2
+        · have hk_le : k ≤ m.val := Nat.le_of_lt_succ (Finset.mem_range.1 hk)
+          have hklt : k < N := lt_of_le_of_lt hk_le m.isLt
           exact ⟨⟨k, hklt⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, hk_le⟩, rfl⟩
       simpa using hbij
     let bad : Finset (Fin N) := seg.filter fun j ↦ ∃ n < r, y j n ≠ 0
@@ -268,14 +268,15 @@ theorem lower_four_thirds_estimate_T {N : ℕ} {x : Fin N → ℕ → ℝ}
       omega
     obtain ⟨G, hGsub, hGcard⟩ := Finset.exists_subset_card_eq hgood_card
     let e : Fin r ≃ G := (G.equivFinOfCardEq hGcard).symm
-    let z (k : Fin r) : ℕ → ℝ := y (e k).1
+    let z (k : Fin r) : ℕ → ℝ := y (e k).val
     have hz_supp (k : Fin r) (n : ℕ) (hn : n < r) : z k n = 0 := by
-      have hmem : (e k).1 ∈ good := hGsub (e k).2
-      have hnotbad : (e k).1 ∉ bad := (Finset.mem_sdiff.1 hmem).2
-      have hsegmem : (e k).1 ∈ seg := (Finset.mem_sdiff.1 hmem).1
+      have hmem : (e k).val ∈ good := hGsub (e k).property
+      have hnotbad : (e k).val ∉ bad := (Finset.mem_sdiff.1 hmem).2
+      have hsegmem : (e k).val ∈ seg := (Finset.mem_sdiff.1 hmem).1
       by_contra hne
       exact hnotbad (Finset.mem_filter.2 ⟨hsegmem, n, hn, hne⟩)
-    have hcotype := sum_tENorm_le_twelve_mul_tENorm_sum hr1 (fun k n ↦ hx_nn (σ (e k).1) n) hz_supp
+    have hcotype :=
+        sum_tENorm_le_twelve_mul_tENorm_sum hr1 (fun k n ↦ hx_nn (σ (e k).val) n) hz_supp
     have hsum_z_le : tENorm (fun n ↦ ∑ k : Fin r, z k n) ≤
         tENorm (fun n ↦ ∑ i : Fin N, x i n) := by
       refine tENorm_mono fun n ↦ ?_
@@ -283,33 +284,33 @@ theorem lower_four_thirds_estimate_T {N : ℕ} {x : Fin N → ℕ → ℝ}
         abs_of_nonneg (Finset.sum_nonneg fun i _ ↦ hx_nn i n), ← hsum_eq n]
       have heq : ∑ k : Fin r, z k n = ∑ j ∈ G, y j n := by
         rw [← Finset.sum_coe_sort G]
-        exact Equiv.sum_comp e fun j : G ↦ y j.1 n
+        exact Equiv.sum_comp e fun j : G ↦ y j.val n
       rw [heq]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ G) fun j _ _ ↦ hx_nn _ _
     have hcotype' : ∑ k : Fin r, tENorm (z k) ≤ 12 * tENorm (fun n ↦ ∑ i : Fin N, x i n) :=
       hcotype.trans (mul_le_mul_right hsum_z_le 12)
-    have hreal : ∑ k : Fin r, t (e k).1 ≤ 12 * S_tot := by
+    have hreal : ∑ k : Fin r, t (e k).val ≤ 12 * S_tot := by
       have hto := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hx_sum_fin.ne) hcotype'
-      rw [ENNReal.toReal_sum fun k _ ↦ (hy_fin (e k).1).ne, ENNReal.toReal_mul,
+      rw [ENNReal.toReal_sum fun k _ ↦ (hy_fin (e k).val).ne, ENNReal.toReal_mul,
         show (12 : ℝ≥0∞).toReal = 12 by norm_num] at hto
       exact hto
-    have htm_le (k : Fin r) : t m ≤ t (e k).1 := by
-      have hmem : (e k).1 ∈ seg := (Finset.mem_sdiff.1 (hGsub (e k).2)).1
+    have htm_le (k : Fin r) : t m ≤ t (e k).val := by
+      have hmem : (e k).val ∈ seg := (Finset.mem_sdiff.1 (hGsub (e k).property)).1
       exact ht_anti (Finset.mem_filter.1 hmem).2
     have hrt : (r : ℝ) * t m ≤ 12 * S_tot := by
       calc (r : ℝ) * t m = ∑ _ : Fin r, t m := by simp
-        _ ≤ ∑ k : Fin r, t (e k).1 := Finset.sum_le_sum fun k _ ↦ htm_le k
+        _ ≤ ∑ k : Fin r, t (e k).val := Finset.sum_le_sum fun k _ ↦ htm_le k
         _ ≤ 12 * S_tot := hreal
-    have hm_le_2r : (m.1 : ℝ) + 1 ≤ 2 * (r : ℝ) := by
-      have : m.1 + 1 ≤ 2 * r := by omega
+    have hm_le_2r : (m.val : ℝ) + 1 ≤ 2 * (r : ℝ) := by
+      have : m.val + 1 ≤ 2 * r := by omega
       exact_mod_cast this
-    have hprod : ((m.1 : ℝ) + 1) * t m ≤ 24 * S_tot := by
-      calc ((m.1 : ℝ) + 1) * t m ≤ (2 * (r : ℝ)) * t m :=
+    have hprod : ((m.val : ℝ) + 1) * t m ≤ 24 * S_tot := by
+      calc ((m.val : ℝ) + 1) * t m ≤ (2 * (r : ℝ)) * t m :=
             mul_le_mul_of_nonneg_right hm_le_2r (tNorm_nonneg _)
         _ = 2 * ((r : ℝ) * t m) := by ring
         _ ≤ 2 * (12 * S_tot) := by linarith
         _ = 24 * S_tot := by ring
-    have hm_pos : (0 : ℝ) < (m.1 : ℝ) + 1 := by positivity
+    have hm_pos : (0 : ℝ) < (m.val : ℝ) + 1 := by positivity
     rw [← div_eq_mul_inv, le_div_iff₀ hm_pos]
     linarith
   have hsum_pow : ∑ i : Fin N, tNorm (x i) ^ ((4 : ℝ) / 3) ≤
@@ -319,11 +320,11 @@ theorem lower_four_thirds_estimate_T {N : ℕ} {x : Fin N → ℕ → ℝ}
       (Equiv.sum_comp σ fun i ↦ tNorm (x i) ^ ((4 : ℝ) / 3)).symm
     rw [hreidx]
     calc ∑ m : Fin N, t m ^ ((4 : ℝ) / 3)
-        ≤ ∑ m : Fin N, (24 * S_tot * ((m.1 : ℝ) + 1)⁻¹) ^ ((4 : ℝ) / 3) :=
+        ≤ ∑ m : Fin N, (24 * S_tot * ((m.val : ℝ) + 1)⁻¹) ^ ((4 : ℝ) / 3) :=
           Finset.sum_le_sum fun m _ ↦
             Real.rpow_le_rpow (tNorm_nonneg _) (hm_bound m) (by norm_num)
       _ = (24 * S_tot) ^ ((4 : ℝ) / 3) *
-            ∑ m : Fin N, (((m.1 : ℝ) + 1)⁻¹) ^ ((4 : ℝ) / 3) := by
+            ∑ m : Fin N, (((m.val : ℝ) + 1)⁻¹) ^ ((4 : ℝ) / 3) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun m _ ↦ Real.mul_rpow (by positivity) (by positivity)
       _ = (24 * S_tot) ^ ((4 : ℝ) / 3) *
@@ -713,7 +714,7 @@ private lemma avg_coord_eq {m K : ℕ} (hK : 0 < K) (i : Fin m) (g : Fin K → �
   exact mul_div_mul_left _ _ hcard_other_pos.ne'
 
 private noncomputable def paretoVal (K : ℕ) (j : Fin K) : ℝ :=
-  Real.sqrt ((K : ℝ) / ((j.1 : ℝ) + 1))
+  Real.sqrt ((K : ℝ) / ((j.val : ℝ) + 1))
 
 private lemma paretoVal_nonneg (K : ℕ) (j : Fin K) : 0 ≤ paretoVal K j :=
   Real.sqrt_nonneg _
@@ -729,14 +730,14 @@ private lemma pareto_tail_le {K : ℕ} (hK : 0 < K) {t : ℝ} (ht : 0 < t) :
       intro k hk
       obtain ⟨j, hjA, rfl⟩ := Finset.mem_image.1 hk
       have hle : t ≤ paretoVal K j := (Finset.mem_filter.1 hjA).2
-      have hsq : t ^ 2 ≤ (K : ℝ) / ((j.1 : ℝ) + 1) := by
+      have hsq : t ^ 2 ≤ (K : ℝ) / ((j.val : ℝ) + 1) := by
         have h1 := pow_le_pow_left₀ ht.le hle 2
         rwa [paretoVal, Real.sq_sqrt (by positivity)] at h1
-      have hj1 : ((j.1 + 1 : ℕ) : ℝ) ≤ (K : ℝ) / t ^ 2 := by
+      have hj1 : ((j.val + 1 : ℕ) : ℝ) ≤ (K : ℝ) / t ^ 2 := by
         rw [Nat.cast_add, Nat.cast_one, le_div_iff₀ (by positivity)]
-        have := (le_div_iff₀ (by positivity : (0 : ℝ) < (j.1 : ℝ) + 1)).1 hsq
+        have := (le_div_iff₀ (by positivity : (0 : ℝ) < (j.val : ℝ) + 1)).1 hsq
         linarith
-      have hj1_le : j.1 + 1 ≤ L := Nat.le_floor hj1
+      have hj1_le : j.val + 1 ≤ L := Nat.le_floor hj1
       exact Finset.mem_range.2 (by omega)
     calc A.card = (A.image Fin.val).card :=
         (Finset.card_image_of_injective A Fin.val_injective).symm
@@ -808,40 +809,40 @@ private lemma pareto_trunc_fourth_le {K : ℕ} (hK : 0 < K) {T : ℝ} (hT : 0 < 
   have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast hK
   let A : Finset (Fin K) := Finset.univ.filter fun j : Fin K ↦ paretoVal K j ≤ T
   have hsum_eq : (∑ j : Fin K, if paretoVal K j ≤ T then paretoVal K j ^ 4 else 0) =
-      ∑ j ∈ A, (K : ℝ) ^ 2 / ((j.1 : ℝ) + 1) ^ 2 := by
+      ∑ j ∈ A, (K : ℝ) ^ 2 / ((j.val : ℝ) + 1) ^ 2 := by
     rw [← Finset.sum_filter]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have h2 : paretoVal K j ^ 2 = (K : ℝ) / ((j.1 : ℝ) + 1) :=
+    have h2 : paretoVal K j ^ 2 = (K : ℝ) / ((j.val : ℝ) + 1) :=
       Real.sq_sqrt (by positivity)
     calc paretoVal K j ^ 4 = (paretoVal K j ^ 2) ^ 2 := by ring
-      _ = ((K : ℝ) / ((j.1 : ℝ) + 1)) ^ 2 := by rw [h2]
-      _ = (K : ℝ) ^ 2 / ((j.1 : ℝ) + 1) ^ 2 := div_pow _ _ 2
+      _ = ((K : ℝ) / ((j.val : ℝ) + 1)) ^ 2 := by rw [h2]
+      _ = (K : ℝ) ^ 2 / ((j.val : ℝ) + 1) ^ 2 := div_pow _ _ 2
   rw [hsum_eq]
   by_cases hA : A.Nonempty
   · let m₀ : Fin K := A.min' hA
     have hm₀A : m₀ ∈ A := Finset.min'_mem A hA
     have hm₀_le : paretoVal K m₀ ≤ T := (Finset.mem_filter.1 hm₀A).2
-    have hm₀_sq : (K : ℝ) / ((m₀.1 : ℝ) + 1) ≤ T ^ 2 := by
+    have hm₀_sq : (K : ℝ) / ((m₀.val : ℝ) + 1) ≤ T ^ 2 := by
       have h1 := pow_le_pow_left₀ (paretoVal_nonneg K m₀) hm₀_le 2
       rwa [paretoVal, Real.sq_sqrt (by positivity)] at h1
-    have hinv_le : ((m₀.1 : ℝ) + 1)⁻¹ ≤ T ^ 2 / (K : ℝ) := by
+    have hinv_le : ((m₀.val : ℝ) + 1)⁻¹ ≤ T ^ 2 / (K : ℝ) := by
       rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) hKpos]
-      have := (div_le_iff₀ (by positivity : (0 : ℝ) < (m₀.1 : ℝ) + 1)).1 hm₀_sq
+      have := (div_le_iff₀ (by positivity : (0 : ℝ) < (m₀.val : ℝ) + 1)).1 hm₀_sq
       linarith
-    have hsub : A.image Fin.val ⊆ Finset.Ico m₀.1 K := by
+    have hsub : A.image Fin.val ⊆ Finset.Ico m₀.val K := by
       intro k hk
       obtain ⟨j, hjA, rfl⟩ := Finset.mem_image.1 hk
-      exact Finset.mem_Ico.2 ⟨Finset.min'_le A j hjA, j.2⟩
-    have hsum_inv : ∑ j ∈ A, (1 : ℝ) / ((j.1 : ℝ) + 1) ^ 2 ≤ 2 * ((m₀.1 : ℝ) + 1)⁻¹ := by
-      have himg : ∑ j ∈ A, (1 : ℝ) / ((j.1 : ℝ) + 1) ^ 2 =
+      exact Finset.mem_Ico.2 ⟨Finset.min'_le A j hjA, j.isLt⟩
+    have hsum_inv : ∑ j ∈ A, (1 : ℝ) / ((j.val : ℝ) + 1) ^ 2 ≤ 2 * ((m₀.val : ℝ) + 1)⁻¹ := by
+      have himg : ∑ j ∈ A, (1 : ℝ) / ((j.val : ℝ) + 1) ^ 2 =
           ∑ k ∈ A.image Fin.val, (1 : ℝ) / ((k : ℝ) + 1) ^ 2 :=
         (Finset.sum_image (f := fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) + 1) ^ 2)
           fun _ _ _ _ h ↦ Fin.val_injective h).symm
       rw [himg]
       calc ∑ k ∈ A.image Fin.val, (1 : ℝ) / ((k : ℝ) + 1) ^ 2
-          ≤ ∑ k ∈ Finset.Ico m₀.1 K, (1 : ℝ) / ((k : ℝ) + 1) ^ 2 :=
+          ≤ ∑ k ∈ Finset.Ico m₀.val K, (1 : ℝ) / ((k : ℝ) + 1) ^ 2 :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun k _ _ ↦ by positivity
-        _ ≤ ∑ k ∈ Finset.Ico m₀.1 K,
+        _ ≤ ∑ k ∈ Finset.Ico m₀.val K,
               2 * (((k : ℝ) + 1)⁻¹ - ((k : ℝ) + 2)⁻¹) := by
             refine Finset.sum_le_sum fun k _ ↦ ?_
             have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
@@ -851,26 +852,26 @@ private lemma pareto_trunc_fourth_le {K : ℕ} (hK : 0 < K) {T : ℝ} (hT : 0 < 
               field_simp; ring
             rw [hdiff, mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
             nlinarith
-        _ = 2 * ∑ k ∈ Finset.Ico m₀.1 K, (((k : ℝ) + 1)⁻¹ - ((k : ℝ) + 2)⁻¹) :=
+        _ = 2 * ∑ k ∈ Finset.Ico m₀.val K, (((k : ℝ) + 1)⁻¹ - ((k : ℝ) + 2)⁻¹) :=
             (Finset.mul_sum _ _ _).symm
-        _ = 2 * (((m₀.1 : ℝ) + 1)⁻¹ - ((K : ℝ) + 1)⁻¹) := by
+        _ = 2 * (((m₀.val : ℝ) + 1)⁻¹ - ((K : ℝ) + 1)⁻¹) := by
             congr 1
             let g : ℕ → ℝ := fun k ↦ ((k : ℝ) + 1)⁻¹
             have hstep : ∀ k, g k - g (k + 1) = ((k : ℝ) + 1)⁻¹ - ((k : ℝ) + 2)⁻¹ := fun k ↦ by
               simp only [g, Nat.cast_add, Nat.cast_one]; ring_nf
             simp_rw [← hstep]
-            exact sum_Ico_sub_succ g m₀.2.le
-        _ ≤ 2 * ((m₀.1 : ℝ) + 1)⁻¹ := by
+            exact sum_Ico_sub_succ g m₀.isLt.le
+        _ ≤ 2 * ((m₀.val : ℝ) + 1)⁻¹ := by
             have : (0 : ℝ) ≤ ((K : ℝ) + 1)⁻¹ := by positivity
             linarith
-    have hfactor : (∑ j ∈ A, (K : ℝ) ^ 2 / ((j.1 : ℝ) + 1) ^ 2) / (K : ℝ) =
-        (K : ℝ) * ∑ j ∈ A, (1 : ℝ) / ((j.1 : ℝ) + 1) ^ 2 := by
+    have hfactor : (∑ j ∈ A, (K : ℝ) ^ 2 / ((j.val : ℝ) + 1) ^ 2) / (K : ℝ) =
+        (K : ℝ) * ∑ j ∈ A, (1 : ℝ) / ((j.val : ℝ) + 1) ^ 2 := by
       rw [Finset.mul_sum, Finset.sum_div]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       field_simp [hKpos.ne']
     rw [hfactor]
-    calc (K : ℝ) * ∑ j ∈ A, (1 : ℝ) / ((j.1 : ℝ) + 1) ^ 2
-        ≤ (K : ℝ) * (2 * ((m₀.1 : ℝ) + 1)⁻¹) := mul_le_mul_of_nonneg_left hsum_inv hKpos.le
+    calc (K : ℝ) * ∑ j ∈ A, (1 : ℝ) / ((j.val : ℝ) + 1) ^ 2
+        ≤ (K : ℝ) * (2 * ((m₀.val : ℝ) + 1)⁻¹) := mul_le_mul_of_nonneg_left hsum_inv hKpos.le
       _ ≤ (K : ℝ) * (2 * (T ^ 2 / (K : ℝ))) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hinv_le (by norm_num)) hKpos.le
       _ = 2 * T ^ 2 := by field_simp [hKpos.ne']

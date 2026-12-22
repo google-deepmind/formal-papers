@@ -4,7 +4,8 @@ public import PaperLib.RingTheory.QuasiFrobenius.Defs
 public import TauCeti.CategoryTheory.Exact.Frobenius
 
 import Mathlib.Algebra.Module.PID
-import TauCeti.Algebra.Category.ModuleCat.Frobenius
+import TauCeti.Algebra.Category.ModuleCat.Frobenius.Basic
+import TauCeti.Algebra.Category.ModuleCat.Frobenius.HopfAlgebra
 import TauCeti.Algebra.Module.Injective.Envelope.Existence
 
 /-!
@@ -84,7 +85,7 @@ theorem Module.Baer.dfinsupp {ι : Type w} {E : ι → Type v}
   intro I f
   obtain ⟨S, hS⟩ := IsNoetherian.noetherian I
   let F : Finset ι := S.attach.biUnion fun s ↦
-    (f ⟨s.1, hS ▸ Submodule.subset_span s.2⟩).support
+    (f ⟨s.val, hS ▸ Submodule.subset_span s.property⟩).support
   have hsupp : ∀ x (hx : x ∈ I) (i : ι), i ∉ F → f ⟨x, hx⟩ i = 0 := by
     intro x hx
     have hxS : x ∈ Submodule.span R (S : Set R) := hS.symm ▸ hx
@@ -233,7 +234,8 @@ theorem iSupIndep.coe_dfinsuppLinearEquiv_single [DecidableEq ι]
 @[simp, grind =]
 theorem iSupIndep.dfinsuppLinearEquiv_symm_apply [DecidableEq ι]
     {F : ι → Submodule R E} (hF : iSupIndep F) (i : ι) (x : F i) :
-    hF.dfinsuppLinearEquiv.symm ⟨x, Submodule.mem_iSup_of_mem i x.2⟩ = DFinsupp.single i x := by
+    hF.dfinsuppLinearEquiv.symm ⟨x, Submodule.mem_iSup_of_mem i x.property⟩ =
+        DFinsupp.single i x := by
   apply hF.dfinsuppLinearEquiv.injective
   rw [LinearEquiv.apply_symm_apply]
   ext
@@ -296,21 +298,21 @@ theorem isNoetherianRing_of_forall_nat_dfinsupp_injective [Small.{v} R]
     exact ⟨E, hAg, hMod, hj.moduleInjective, j ∘ₗ e.symm.toLinearMap,
       hj.injective.comp e.symm.injective⟩
   choose E hAg hMod hInj η hη using henv
-  have hfin : ∀ x : J, ∃ N : ℕ, ∀ n ≥ N, η n ((I n).mkQ x.1) = 0 := by
+  have hfin : ∀ x : J, ∃ N : ℕ, ∀ n ≥ N, η n ((I n).mkQ x.val) = 0 := by
     intro x
-    obtain ⟨N, hN⟩ := (Submodule.mem_iSup_of_directed I I.monotone.directed_le).mp x.2
+    obtain ⟨N, hN⟩ := (Submodule.mem_iSup_of_directed I I.monotone.directed_le).mp x.property
     refine ⟨N, fun n hn ↦ ?_⟩
     rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero (I n)).mpr (I.monotone hn hN), map_zero]
   let f : J →ₗ[R] Π₀ n, E n :=
     { toFun := fun x ↦
-        { toFun := fun n ↦ η n ((I n).mkQ x.1)
+        { toFun := fun n ↦ η n ((I n).mkQ x.val)
           support' := Trunc.mk ⟨(Finset.range (hfin x).choose).val, fun n ↦
             if hn : n < (hfin x).choose then Or.inl (Finset.mem_range.mpr hn)
             else Or.inr ((hfin x).choose_spec n (Nat.not_lt.mp hn))⟩ }
       map_add' := fun x y ↦ by ext n; simp
       map_smul' := fun r x ↦ by
         ext n
-        change η n ((I n).mkQ (r • x.1)) = r • η n ((I n).mkQ x.1)
+        change η n ((I n).mkQ (r • x.val)) = r • η n ((I n).mkQ x.val)
         rw [map_smul, map_smul] }
   obtain ⟨g, hg⟩ := Module.Baer.of_injective (h E hInj) J f
   let e : Π₀ n, E n := g 1
@@ -711,7 +713,7 @@ theorem moduleInjective_finsupp_int_rat_and_not_isFrobenius_int :
       ¬ IsLeftSelfInjective ℤ ∧
       ¬ (TauCeti.ExactStructure.abelian (ModuleCat.{0} ℤ)).IsFrobenius := by
   have hInjQ : Module.Injective ℤ (ℕ →₀ ℚ) :=
-    Module.Injective.finsupp_of_baer ℕ (Module.Baer.of_divisible ℚ)
+    Module.Injective.finsupp_of_baer ℕ (Module.Baer.of_isDivisibleBy ℚ)
   have hnotSelf : ¬ IsLeftSelfInjective ℤ := isNoetherianRing_int_and_not_isLeftSelfInjective.2.1
   exact ⟨inferInstance, inferInstance, hInjQ, hnotSelf,
     fun hF ↦ hnotSelf (ModuleCat.isLeftSelfInjective_of_abelian_isFrobenius hF)⟩
@@ -735,7 +737,7 @@ theorem isSelfInjective_nat_arrow_rat_and_not_injective_finsupp :
         smul_mem' := fun c x hx ↦ hx.subset (Function.support_mul_subset_right c x) }
     let f : I →ₗ[ℕ → ℚ] (ℕ →₀ (ℕ → ℚ)) :=
       { toFun := fun x ↦
-          Finsupp.onFinset x.2.toFinset (fun n ↦ Pi.single n (x.1 n)) fun n hn ↦ by
+          Finsupp.onFinset x.property.toFinset (fun n ↦ Pi.single n (x.val n)) fun n hn ↦ by
             rw [Set.Finite.mem_toFinset, Function.mem_support]
             exact fun h0 ↦ hn (by rw [h0, Pi.single_zero])
         map_add' := fun x y ↦ by ext n k; simp [Pi.single_add]
@@ -752,7 +754,7 @@ theorem isSelfInjective_nat_arrow_rat_and_not_injective_finsupp :
     have h1 : g eN N N = 1 := by rw [hg eN heN]; simp [f, eN]
     have h2 : g eN N N = 0 := by
       have hsmul : g eN = eN • u := by simpa [u] using g.map_smul eN 1
-      rw [hsmul, Finsupp.coe_smul, Pi.smul_apply, huN, smul_zero, Pi.zero_apply]
+      rw [hsmul, FunLike.coe_smul, Pi.smul_apply, huN, smul_zero, Pi.zero_apply]
     linarith
   have hnotInj : ¬ Module.Injective (ℕ → ℚ) (ℕ →₀ (ℕ → ℚ)) := fun hInj ↦
     hnotBaer (Module.Baer.of_injective hInj)

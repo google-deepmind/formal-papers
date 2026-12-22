@@ -42,6 +42,12 @@ proof: for `2 ≤ d`, `Matrix.dftMatrix d` has all minors nonzero if and only if
 - `Matrix.allMinorsNeZero_dftMatrix_iff`: for `2 ≤ d`, `(dftMatrix d).AllMinorsNeZero ↔ d.Prime`.
 - `Matrix.allMinorsNeZero_dftMatrix_finTwo`, `Matrix.allMinorsNeZero_dftMatrix_finThree`,
   `Matrix.not_allMinorsNeZero_dftMatrix_finFour`: concrete `d = 2, 3, 4` witnesses.
+
+## References
+
+* Christopher Langrenez, Stephan De Bièvre, David R. M. Arvidsson-Shukur, *Convex roofs
+  witnessing Kirkwood-Dirac nonpositivity*, arXiv:2407.04558 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -161,9 +167,9 @@ private lemma exists_strictMono_perm_of_embedding {k : ℕ} {α : Type*} [Linear
     ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), fun ⟨y, hy⟩ ↦ by
       obtain ⟨i, _, hi⟩ := Finset.mem_map.mp hy
       exact ⟨i, Subtype.ext hi⟩⟩
-  refine ⟨fun i ↦ (o i).1, e.trans o.toEquiv.symm, fun _ _ hij ↦ o.strictMono hij, ?_⟩
+  refine ⟨fun i ↦ (o i).val, e.trans o.toEquiv.symm, fun _ _ hij ↦ o.strictMono hij, ?_⟩
   ext i
-  change f i = (o (o.symm (e i))).1
+  change f i = (o (o.symm (e i))).val
   rw [o.apply_symm_apply]
   rfl
 
@@ -316,7 +322,7 @@ private lemma exists_perm_of_injective_sum_eq {k : ℕ} {m : Fin k → ℕ}
   have hs : s.card = k := by
     rw [Finset.card_image_of_injective _ hm, Finset.card_fin]
   let o : Fin k ≃o s := s.orderIsoOfFin hs
-  let m' : Fin k → ℕ := fun i ↦ (o i).1
+  let m' : Fin k → ℕ := fun i ↦ (o i).val
   have hm' : StrictMono m' := fun _ _ hij ↦ o.strictMono hij
   have hsum_eq : ∑ i : Fin k, m' i = ∑ i : Fin k, (i : ℕ) := by
     calc ∑ i : Fin k, m' i
@@ -347,7 +353,7 @@ private lemma generalized_vandermonde_factor_and_eval_one {k : ℕ} (c : Fin k �
       (Matrix.of fun i j : Fin k ↦ (MvPolynomial.X i : MvPolynomial (Fin k) ℤ) ^ c j).det =
         (∏ i : Fin k, ∏ j ∈ Finset.Ioi i, (MvPolynomial.X j - MvPolynomial.X i)) * S ∧
       MvPolynomial.eval (fun _ ↦ (1 : ℤ)) S =
-        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.1 : ℤ)).det := by
+        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.val : ℤ)).det := by
   classical
   obtain ⟨S, hS⟩ := dvd_det_pow_of_subset c
     (Finset.univ.filter fun p : Fin k × Fin k ↦ p.1 < p.2)
@@ -444,7 +450,7 @@ private lemma generalized_vandermonde_factor_and_eval_one {k : ℕ} (c : Fin k �
       (∑ m ∈ Fintype.piFinset (fun j : Fin k ↦ Finset.range (c j + 1)),
         (Polynomial.C ((∏ j : Fin k, (Nat.choose (c j) (m j) : ℤ)) *
           (Matrix.of fun j i : Fin k ↦ (i : ℤ) ^ (m j)).det) * T ^ (∑ j : Fin k, m j)).coeff N) =
-      (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.1 : ℤ)).det *
+      (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.val : ℤ)).det *
         (Matrix.vandermonde (fun i : Fin k ↦ (i : ℤ))).det := by
     dsimp only [T]
     simp_rw [Polynomial.coeff_C_mul_X_pow]
@@ -530,21 +536,21 @@ private lemma generalized_vandermonde_factor_and_eval_one {k : ℕ} (c : Fin k �
   exact mul_right_cancel₀ hv_ne hcoeff.symm
 
 private lemma prod_factorial_mul_det_choose_eq {k : ℕ} (c : Fin k → ℕ) :
-    (∏ i : Fin k, (i.1.factorial : ℤ)) *
-        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.1 : ℤ)).det =
+    (∏ i : Fin k, (i.val.factorial : ℤ)) *
+        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.val : ℤ)).det =
       ∏ i : Fin k, ∏ j ∈ Finset.Ioi i, ((c j : ℤ) - (c i : ℤ)) := by
-  have hrow : (∏ i : Fin k, (i.1.factorial : ℤ)) *
-        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.1 : ℤ)).det =
-      (Matrix.of fun j i : Fin k ↦ (descPochhammer ℤ i.1).eval (c j : ℤ)).det := by
-    rw [← Matrix.det_transpose, ← Matrix.det_mul_row (fun i : Fin k ↦ (i.1.factorial : ℤ))]
+  have hrow : (∏ i : Fin k, (i.val.factorial : ℤ)) *
+        (Matrix.of fun i j : Fin k ↦ (Nat.choose (c j) i.val : ℤ)).det =
+      (Matrix.of fun j i : Fin k ↦ (descPochhammer ℤ i.val).eval (c j : ℤ)).det := by
+    rw [← Matrix.det_transpose, ← Matrix.det_mul_row (fun i : Fin k ↦ (i.val.factorial : ℤ))]
     congr 1
     ext j i
     simp only [Matrix.of_apply, Matrix.transpose_apply, descPochhammer_eval_eq_descFactorial]
     norm_cast
-    exact (Nat.descFactorial_eq_factorial_mul_choose (c j) i.1).symm
+    exact (Nat.descFactorial_eq_factorial_mul_choose (c j) i.val).symm
   rw [hrow, ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde
-    (fun j : Fin k ↦ (c j : ℤ)) (fun i : Fin k ↦ descPochhammer ℤ i.1)
-    (fun i ↦ descPochhammer_natDegree ℤ i.1) (fun i ↦ monic_descPochhammer ℤ i.1),
+    (fun j : Fin k ↦ (c j : ℤ)) (fun i : Fin k ↦ descPochhammer ℤ i.val)
+    (fun i ↦ descPochhammer_natDegree ℤ i.val) (fun i ↦ monic_descPochhammer ℤ i.val),
     Matrix.det_vandermonde]
 
 end FrenkelTaoHelpers
@@ -590,10 +596,10 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
   have hsqrt_ne : ((Real.sqrt p : ℂ)⁻¹) ≠ 0 :=
     inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hp.pos)).ne')
   have hsub : (dftMatrix p).submatrix r c =
-      ((Real.sqrt p : ℂ)⁻¹) • Matrix.of (fun i j : Fin k ↦ ω ^ ((r i).1 * (c j).1)) := by
+      ((Real.sqrt p : ℂ)⁻¹) • Matrix.of (fun i j : Fin k ↦ ω ^ ((r i).val * (c j).val)) := by
     ext i j
     simp only [Matrix.submatrix_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-      dftMatrix_apply, ω, ← Complex.exp_nat_mul]
+      dftMatrix_apply, ω, ← Complex.exp_natCast_mul]
     congr 2
     push_cast
     ring
@@ -601,13 +607,13 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
   refine mul_ne_zero (pow_ne_zero k hsqrt_ne) ?_
   intro hdet
   obtain ⟨S, hS_eq, hS_eval⟩ :=
-    generalized_vandermonde_factor_and_eval_one (fun j : Fin k ↦ (c j).1)
+    generalized_vandermonde_factor_and_eval_one (fun j : Fin k ↦ (c j).val)
   let ψ : MvPolynomial (Fin k) ℤ →+* ℂ :=
-    (MvPolynomial.aeval (fun i : Fin k ↦ ω ^ (r i).1)).toRingHom
+    (MvPolynomial.aeval (fun i : Fin k ↦ ω ^ (r i).val)).toRingHom
   have hψ := congrArg ψ hS_eq
   have hlhs : ψ ((Matrix.of fun i j : Fin k ↦
-      (MvPolynomial.X i : MvPolynomial (Fin k) ℤ) ^ (c j).1).det) =
-      (Matrix.of fun i j : Fin k ↦ ω ^ ((r i).1 * (c j).1)).det := by
+      (MvPolynomial.X i : MvPolynomial (Fin k) ℤ) ^ (c j).val).det) =
+      (Matrix.of fun i j : Fin k ↦ ω ^ ((r i).val * (c j).val)).det := by
     rw [RingHom.map_det]
     congr 1
     ext i j
@@ -623,17 +629,17 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
     simp only [map_sub, ψ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X,
       sub_ne_zero]
     intro heq
-    have hij_val : (r j).1 = (r i).1 :=
+    have hij_val : (r j).val = (r i).val :=
       hω.pow_inj (r j).isLt (r i).isLt heq
     exact (Finset.mem_Ioi.mp hj).ne' (hr.injective (Fin.ext hij_val))
   have hψS : ψ S = 0 := (mul_eq_zero.mp hψ.symm).resolve_left hV_ne
-  let sPoly : Polynomial ℤ := MvPolynomial.eval₂ Polynomial.C (fun i ↦ Polynomial.X ^ (r i).1) S
+  let sPoly : Polynomial ℤ := MvPolynomial.eval₂ Polynomial.C (fun i ↦ Polynomial.X ^ (r i).val) S
   have hsPoly_ω : Polynomial.aeval ω sPoly = 0 := by
     have hcomp : (Polynomial.aeval (R := ℤ) ω).toRingHom.comp
-        (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).1)) = ψ :=
+        (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).val)) = ψ :=
       MvPolynomial.ringHom_ext (fun n ↦ by simp [ψ]) (fun i ↦ by simp [ψ])
     change ((Polynomial.aeval (R := ℤ) ω).toRingHom.comp
-      (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).1))) S = 0
+      (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).val))) S = 0
     rw [hcomp]
     exact hψS
   have hcyc_dvd : Polynomial.cyclotomic p ℤ ∣ sPoly := by
@@ -645,7 +651,7 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
     simp
   have hsPoly_one : sPoly.eval 1 = MvPolynomial.eval (fun _ ↦ (1 : ℤ)) S := by
     have hcomp : (Polynomial.evalRingHom (1 : ℤ)).comp
-        (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).1)) =
+        (MvPolynomial.eval₂Hom Polynomial.C (fun i : Fin k ↦ Polynomial.X ^ (r i).val)) =
         MvPolynomial.eval (fun _ : Fin k ↦ (1 : ℤ)) :=
       MvPolynomial.ringHom_ext (fun n ↦ by simp) (fun i ↦ by simp)
     exact RingHom.congr_fun hcomp S
@@ -653,8 +659,8 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
     rw [← hcyc_one, ← hsPoly_one]
     exact map_dvd (Polynomial.evalRingHom 1) hcyc_dvd
   have hp_dvd_prod : (p : ℤ) ∣
-      ∏ i : Fin k, ∏ j ∈ Finset.Ioi i, (((c j).1 : ℤ) - ((c i).1 : ℤ)) := by
-    rw [← prod_factorial_mul_det_choose_eq (fun j ↦ (c j).1), ← hS_eval]
+      ∏ i : Fin k, ∏ j ∈ Finset.Ioi i, (((c j).val : ℤ) - ((c i).val : ℤ)) := by
+    rw [← prod_factorial_mul_det_choose_eq (fun j ↦ (c j).val), ← hS_eval]
     exact dvd_mul_of_dvd_right hp_dvd_S _
   have hp_int : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
   rw [Prime.dvd_finsetProd_iff hp_int] at hp_dvd_prod
@@ -662,10 +668,10 @@ theorem allMinorsNeZero_dftMatrix_of_prime {p : ℕ} (hp : p.Prime) :
   rw [Prime.dvd_finsetProd_iff hp_int] at hi
   obtain ⟨j, hj, hdvd⟩ := hi
   have hij : i < j := Finset.mem_Ioi.mp hj
-  have hci_lt_j : (c i).1 < (c j).1 := hc hij
-  have hdiff_pos : (0 : ℤ) < ((c j).1 : ℤ) - ((c i).1 : ℤ) := by omega
-  have hle : (p : ℤ) ≤ ((c j).1 : ℤ) - ((c i).1 : ℤ) := Int.le_of_dvd hdiff_pos hdvd
-  have hcj_lt : (c j).1 < p := (c j).isLt
+  have hci_lt_j : (c i).val < (c j).val := hc hij
+  have hdiff_pos : (0 : ℤ) < ((c j).val : ℤ) - ((c i).val : ℤ) := by omega
+  have hle : (p : ℤ) ≤ ((c j).val : ℤ) - ((c i).val : ℤ) := Int.le_of_dvd hdiff_pos hdvd
+  have hcj_lt : (c j).val < p := (c j).isLt
   omega
 
 /-- Composite converse: for every nonprime `d ≥ 2`, `Matrix.dftMatrix d` has a singular `2 × 2`

@@ -4,7 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 public import TauCeti.Analysis.Sobolev.W1p.DifferenceQuotient
 public import TauCeti.Analysis.Sobolev.Trace.Kernel
 import Mathlib.Analysis.Normed.Operator.Banach
@@ -458,10 +464,11 @@ theorem exists_wkp_reassemble_bound {ι : Type*} [Fintype ι] (b : OrthonormalBa
     exact continuous_fst.prodMk hc
   let _ : CompleteSpace S := hS_closed.completeSpace_coe
   let raw : S → Wkp volume Ω 2 (k + 1) := fun p =>
-    (Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b p.1.1 k fun i => ⟨p.1.2 i, p.2 i⟩).choose
-  have hraw : ∀ p : S, Wkp.value (k + 1) (raw p) = p.1.1 := fun p =>
-    (Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b p.1.1 k fun i =>
-      ⟨p.1.2 i, p.2 i⟩).choose_spec
+    (Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b p.val.1 k fun i => ⟨p.val.2 i,
+      p.property i⟩).choose
+  have hraw : ∀ p : S, Wkp.value (k + 1) (raw p) = p.val.1 := fun p =>
+    (Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b p.val.1 k fun i =>
+      ⟨p.val.2 i, p.property i⟩).choose_spec
   let lin : S →ₗ[ℝ] Wkp volume Ω 2 (k + 1) :=
     { toFun := raw
       map_add' := fun p q => Wkp.ext (k + 1) (by rw [Wkp.value_add, hraw, hraw, hraw]; rfl)
@@ -473,9 +480,9 @@ theorem exists_wkp_reassemble_bound {ι : Type*} [Fintype ι] (b : OrthonormalBa
         simp_rw [← Wkp.valueL_apply]
         exact ((Wkp.valueL (mu := volume) (Omega := Ω) (p := 2) (k + 1)).continuous.tendsto y).comp
           hy
-      have h2 : Tendsto (fun n => (u n).1.1) atTop (𝓝 x.1.1) :=
-        (continuous_fst.comp continuous_subtype_val).continuousAt.tendsto.comp hu
-      have hEq : (fun n => Wkp.value (k + 1) (lin (u n))) = fun n => (u n).1.1 :=
+      have h2 : Tendsto (fun n => (u n).val.1) atTop (𝓝 x.val.1) :=
+        (continuous_fst.comp continuous_subtypeVal).continuousAt.tendsto.comp hu
+      have hEq : (fun n => Wkp.value (k + 1) (lin (u n))) = fun n => (u n).val.1 :=
         funext fun n => hraw (u n)
       rw [hEq] at h1
       exact Wkp.ext (k + 1) ((tendsto_nhds_unique h1 h2).trans (hraw x).symm)
@@ -966,17 +973,16 @@ theorem setIntegral_halfSpace_product_ibp (a : ℝ)
   let gv : Lp ℝ 2 μH := (innerSL ℝ v).compLpL 2 μH (W1p.gradient u)
   let L₁ : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) a) 2 →L[ℝ] ℝ :=
     (innerSL ℝ gv).comp
-      (W1p.valueL (mu := volume) (Omega := normalHalfSpace (E := E) a) (p := 2)) +
+      (W1p.value (mu := volume) (Omega := normalHalfSpace (E := E) a) (p := 2)) +
     (innerSL ℝ (W1p.value u)).comp
       (((innerSL ℝ v).compLpL 2 μH).comp
-        (W1p.gradientL (mu := volume) (Omega := normalHalfSpace (E := E) a) (p := 2)))
+        (W1p.gradient (mu := volume) (Omega := normalHalfSpace (E := E) a) (p := 2)))
   have hL₁ : ∀ z : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) a) 2,
       ∫ x in normalHalfSpace (E := E) a, (⟪v, W1p.gradient u x⟫_ℝ * W1p.value z x +
         W1p.value u x * ⟪v, W1p.gradient z x⟫_ℝ) = L₁ z := fun z => by
     have hLz : L₁ z = ⟪gv, W1p.value z⟫_ℝ +
         ⟪W1p.value u, ((innerSL ℝ v).compLpL 2 μH) (W1p.gradient z)⟫_ℝ := by
       simp only [L₁, add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-      rw [W1p.valueL_apply, W1p.gradientL_apply]
     have hint1 : Integrable (fun x => W1p.value z x * gv x) μH :=
       (Lp.memLp (W1p.value z)).integrable_mul (Lp.memLp gv)
     have hint2 : Integrable

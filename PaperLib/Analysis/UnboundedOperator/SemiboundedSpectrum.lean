@@ -52,6 +52,9 @@ symmetric operator `A` (`A ≥ m I`) with finite deficiency index `n_+(A) ≤ k`
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics II: Fourier Analysis,
   Self-Adjointness*, Academic Press (1975), Section X.1.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapter 13.
+* Jaime Angulo Pava, Ramón G. Plaza, *Instability theory of kink and anti-kink profiles for the
+  sine-Gordon equation on Josephson tricrystal boundaries*, arXiv:2104.09911 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,15 +77,8 @@ theorem deficiencySubspace_closure_eq {A : H →ₗ.[ℂ] H}
     (hd : Dense (A.domain : Set H)) (hcl : A.IsClosable) (z : ℂ) :
     A.closure.deficiencySubspace z = A.deficiencySubspace z := by
   ext u
-  rw [mem_deficiencySubspace_iff, mem_deficiencySubspace_iff]
-  have hadj := hcl.adjoint_closure hd
-  have hle₁ : A.closure† ≤ A† := hadj.le
-  have hle₂ : A† ≤ A.closure† := hadj.symm.le
-  constructor
-  · rintro ⟨hu, hact⟩
-    exact ⟨hle₁.1 hu, (hle₁.2 (x := ⟨u, hu⟩) (y := ⟨u, hle₁.1 hu⟩) rfl).symm.trans hact⟩
-  · rintro ⟨hu, hact⟩
-    exact ⟨hle₂.1 hu, (hle₂.2 (x := ⟨u, hu⟩) (y := ⟨u, hle₂.1 hu⟩) rfl).symm.trans hact⟩
+  rw [mem_deficiencySubspace_iff_adjoint (dense_closure_domain hd),
+    mem_deficiencySubspace_iff_adjoint hd, hcl.adjoint_closure hd]
 
 /-- Closure preserves `K_+(A)` for a densely defined symmetric operator. -/
 theorem IsFormalAdjoint.deficiencyPlus_closure_eq {A : H →ₗ.[ℂ] H}
@@ -100,7 +96,8 @@ theorem IsFormalAdjoint.deficiencyMinus_closure_eq {A : H →ₗ.[ℂ] H}
 theorem IsFormalAdjoint.deficiencyIndexPlus_closure_eq {A : H →ₗ.[ℂ] H}
     (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A) :
     A.closure.deficiencyIndexPlus = A.deficiencyIndexPlus :=
-  (LinearIsometryEquiv.ofEq _ _ (hsym.deficiencyPlus_closure_eq hd)).hilbertDim_eq
+  (LinearIsometryEquiv.ofEq _ _
+    (hsym.deficiencyPlus_closure_eq hd)).toContinuousLinearEquiv.hilbertDim_eq
 
 private lemma projPlus_aux_exists {A : H →ₗ.[ℂ] H}
     (hd : Dense (A.domain : Set H)) (hsym : A.IsFormalAdjoint A)
@@ -115,12 +112,13 @@ private lemma projPlus_aux_exists {A : H →ₗ.[ℂ] H}
     simpa only [hB.isClosed.closure_eq] using hB.isClosed.isClosable.closure_mono hle
   have hB_le_adj : B ≤ A.closure† := by
     rw [hcl.adjoint_closure hd]
-    exact (isSelfAdjoint_def.mp hB).symm.le.trans (adjoint_antitone hd hle)
+    exact (isSelfAdjoint_def.mp hB).symm.le.trans (adjoint_anti hle hd)
   have hdecomp := fun u : B.domain ↦
-    A.closure.existsUnique_decomp_adjoint_domain hd_cl hsym_cl hcl_cl ⟨(u : H), hB_le_adj.1 u.2⟩
+    A.closure.existsUnique_decomp_adjoint_domain hd_cl hsym_cl hcl_cl ⟨(u : H), hB_le_adj.1
+        u.property⟩
   let toFun : B.domain → A.deficiencyPlus := fun u ↦
     ⟨((Classical.choose (hdecomp u)).2.1 : H),
-      hsym.deficiencyPlus_closure_eq hd ▸ (Classical.choose (hdecomp u)).2.1.2⟩
+      hsym.deficiencyPlus_closure_eq hd ▸ (Classical.choose (hdecomp u)).2.1.property⟩
   have hspec : ∀ u : B.domain,
       (u : H) = ((Classical.choose (hdecomp u)).1 : H) + (toFun u : H) +
         ((Classical.choose (hdecomp u)).2.2 : H) := fun u ↦
@@ -173,12 +171,12 @@ private lemma projPlus_aux_exists {A : H →ₗ.[ℂ] H}
   have huM_B : (uM : H) ∈ B.domain := by
     have heq : (uM : H) = (u : H) - (u₀ : H) := eq_sub_of_add_eq' hdecomp_u.symm
     rw [heq]
-    exact B.domain.sub_mem u.2 (hcl_le_B.1 u₀.2)
+    exact B.domain.sub_mem u.property (hcl_le_B.1 u₀.property)
   have hBuM : B ⟨(uM : H), huM_B⟩ = (-I) • (uM : H) := by
     have h1 : B ⟨(uM : H), huM_B⟩ =
-        A.closure† ⟨(uM : H), A.closure.deficiencyMinus_le_adjoint_domain uM.2⟩ :=
+        A.closure† ⟨(uM : H), A.closure.deficiencyMinus_le_adjoint_domain uM.property⟩ :=
       hB_le_adj.2 (x := ⟨(uM : H), huM_B⟩) (y := ⟨(uM : H), _⟩) rfl
-    obtain ⟨_, h2⟩ := (mem_deficiencyMinus_iff A.closure _).mp uM.2
+    obtain ⟨_, h2⟩ := (mem_deficiencyMinus_iff_adjoint hd_cl _).mp uM.property
     exact h1.trans h2
   have him_zero : (⟪(uM : H), B ⟨(uM : H), huM_B⟩⟫_ℂ).im = 0 :=
     hB.isFormalAdjoint.im_inner_self_apply ⟨(uM : H), huM_B⟩
@@ -187,7 +185,7 @@ private lemma projPlus_aux_exists {A : H →ₗ.[ℂ] H}
     simp [sq, Complex.mul_re]
   rw [hBuM, him_neg, neg_eq_zero, sq_eq_zero_iff, norm_eq_zero] at him_zero
   rw [Submodule.mem_comap, Submodule.coe_subtype, hdecomp_u, him_zero, add_zero]
-  exact u₀.2
+  exact u₀.property
 
 /-- **Dimension bound on sub-semibounded subspaces of a self-adjoint extension**: if `A` is
 densely defined, symmetric, lower-semibounded by `m`, and `n_+(A) ≤ k`, then any subspace
@@ -361,7 +359,6 @@ private lemma linearIndependent_near {k : ℕ} {v : Fin (k + 1) → H}
     change b.coord i (S.orthogonalProjectionOnto (v j)) = if i = j then 1 else 0
     rw [S.orthogonalProjectionOnto_mem_subspace_eq_self ⟨v j, hvj⟩, hbj,
       Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases hij : i = j <;> simp [hij, eq_comm]
   let detFn : (Fin (k + 1) → H) → ℂ := fun w ↦ Matrix.det (fun i j ↦ f i (w j))
   have hdet_cont : Continuous detFn :=
     Continuous.matrix_det (continuous_pi fun i ↦ continuous_pi fun j ↦
@@ -414,8 +411,8 @@ theorem finrank_range_proj_Iio_le_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
       (fun w hw hw0 ↦
         re_inner_apply_lt_of_mem_range_proj_Ico hB a m hw (fun h ↦ hw0 (Subtype.ext h)))
     let e : Wa ≃ₗ[ℂ] (P.proj (Set.Ico a m) measurableSet_Ico).range :=
-      { toFun := fun w ↦ ⟨(w.1 : H), w.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, hWa_le y.2⟩, y.2⟩
+      { toFun := fun w ↦ ⟨(w.val : H), w.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, hWa_le y.property⟩, y.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_add' := fun _ _ ↦ rfl
@@ -479,7 +476,7 @@ theorem finrank_range_proj_Iio_le_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
     have hev : ∀ i : Fin (k + 1), ∀ᶠ n : ℕ in atTop,
         ‖P.proj (Set.Ico (-(n : ℝ)) m) measurableSet_Ico (v i : H) - (v i : H)‖ < δ := fun i ↦ by
       have hvi_fix : E (v i : H) = (v i : H) := by
-        obtain ⟨y, hy⟩ := (v i).2
+        obtain ⟨y, hy⟩ := (v i).property
         change P.proj (Set.Iio m) measurableSet_Iio (v i : H) = (v i : H)
         rw [← hy]
         exact P.proj_apply_proj (Set.Iio m) measurableSet_Iio y
@@ -523,7 +520,7 @@ private lemma ker_smulSub_le_range_proj_singleton {B : H →ₗ.[ℂ] H} (hB : I
   have hBx : B x = (r : ℂ) • (x : H) := hx'.symm
   have hP0 : (P.diag (x : H)) ({r}ᶜ) = 0 := by
     have hint_diff : Integrable (fun t : ℝ ↦ (t - r) ^ 2) (P.diag (x : H)) := by
-      have hint_sq := (mem_domain_iff_integrable_sq_realSpectralPVM hB (x : H)).mp x.2
+      have hint_sq := (mem_domain_iff_integrable_sq_realSpectralPVM hB (x : H)).mp x.property
       have heq : (fun t : ℝ ↦ (t - r) ^ 2) = fun t : ℝ ↦ t ^ 2 + (-2 * r) * t + r ^ 2 := by
         ext t; ring
       rw [heq]
@@ -539,7 +536,8 @@ private lemma ker_smulSub_le_range_proj_singleton {B : H →ₗ.[ℂ] H} (hB : I
         rw [← inner_self_apply_eq_integral_realSpectralPVM hB x, hinner, ← Complex.ofReal_pow,
           ← Complex.ofReal_mul, Complex.ofReal_re]
       have hint_t : Integrable (fun t : ℝ ↦ t) (P.diag (x : H)) := by
-        refine Integrable.mono' ((mem_domain_iff_integrable_sq_realSpectralPVM hB _).mp x.2 |>.add
+        refine Integrable.mono'
+            ((mem_domain_iff_integrable_sq_realSpectralPVM hB _).mp x.property |>.add
           (integrable_const 1)) (by fun_prop) (Eventually.of_forall fun t ↦ ?_)
         rw [Real.norm_eq_abs, Pi.add_apply]; nlinarith [abs_nonneg t, sq_abs t]
       have hre_t : ∫ t : ℝ, t ∂(P.diag (x : H)) = r * ‖(x : H)‖ ^ 2 := by
@@ -551,7 +549,7 @@ private lemma ker_smulSub_le_range_proj_singleton {B : H →ₗ.[ℂ] H} (hB : I
       have heq : (fun t : ℝ ↦ (t - r) ^ 2) =
           (fun t : ℝ ↦ (t ^ 2 + (-2 * r) * t) + r ^ 2) := by
         ext t; ring
-      have hint1 := ((mem_domain_iff_integrable_sq_realSpectralPVM hB (x : H)).mp x.2)
+      have hint1 := ((mem_domain_iff_integrable_sq_realSpectralPVM hB (x : H)).mp x.property)
       have hint2 := hint_t.const_mul (-2 * r)
       rw [heq, integral_add (f := fun t ↦ t ^ 2 + (-2 * r) * t) (g := fun _ ↦ r ^ 2)
         (hint1.add hint2) (integrable_const (r ^ 2)), integral_add hint1 hint2,
@@ -627,14 +625,14 @@ theorem finite_spectrum_inter_Iio_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
     choose r hr_pos hr_sub hr_disj using hpair
     by_cases hs0 : s = ∅
     · simp [hs0]
-    let r₀ : ℝ := (s.attach.image fun x : s ↦ r x.1 x.2).min' (Finset.Nonempty.image
-      (Finset.nonempty_iff_ne_empty.mpr hs0).attach _)
+    let r₀ : ℝ := (s.attach.image fun x : s ↦ r x.val x.property).min' (Finset.Nonempty.image
+      (Finset.ne_empty_iff_nonempty.mp hs0).attach _)
     have hr₀_pos : 0 < r₀ := by
       dsimp only [r₀]
       rw [Finset.lt_min'_iff]
       intro z hz
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hz
-      exact hr_pos x.1 x.2
+      exact hr_pos x.val x.property
     have hvec : ∀ x ∈ s, ∃ v : E.range, v ≠ 0 ∧
         (v : H) ∈ (P.proj (Set.Ioo (x - r₀) (x + r₀)) isOpen_Ioo.measurableSet).range := by
       intro x hx
@@ -646,7 +644,7 @@ theorem finite_spectrum_inter_Iio_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
         by_contra fun h ↦ hne_proj (ContinuousLinearMap.ext fun y ↦ not_not.mp (not_exists.mp h y))
       have hr₀_le : r₀ ≤ r x hx := by
         dsimp only [r₀]
-        exact Finset.min'_le _ ((fun x : s ↦ r x.1 x.2) ⟨x, hx⟩)
+        exact Finset.min'_le _ ((fun x : s ↦ r x.val x.property) ⟨x, hx⟩)
           (Finset.mem_image_of_mem _ (Finset.mem_attach s ⟨x, hx⟩))
       have hsub_Iio : Set.Ioo (x - r₀) (x + r₀) ⊆ Set.Iio m := fun t ht ↦
         (hr_sub x hx) ⟨by linarith [ht.1], by linarith [ht.2]⟩
@@ -654,7 +652,8 @@ theorem finite_spectrum_inter_Iio_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
         P.range_proj_mono hsub_Iio isOpen_Ioo.measurableSet measurableSet_Iio ⟨u, rfl⟩
       exact ⟨⟨_, hmem_E⟩, fun h0 ↦ hu (congrArg Subtype.val h0), ⟨u, rfl⟩⟩
     choose v hv_ne hv_rng using hvec
-    have horth : Pairwise fun a b : s ↦ ⟪(v a.1 a.2 : H), (v b.1 b.2 : H)⟫_ℂ = 0 := by
+    have horth : Pairwise fun a b : s ↦ ⟪(v a.val a.property : H), (v b.val b.property : H)⟫_ℂ =
+        0 := by
       rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
       have hne_xy : x ≠ y := fun h ↦ hxy (Subtype.ext h)
       obtain ⟨ux, hux⟩ := hv_rng x hx
@@ -663,11 +662,11 @@ theorem finite_spectrum_inter_Iio_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
       have hdisj_xy : Disjoint (Set.Ioo (x - r₀) (x + r₀)) (Set.Ioo (y - r₀) (y + r₀)) := by
         have hrx : r₀ ≤ r x hx := by
           dsimp only [r₀]
-          exact Finset.min'_le _ ((fun z : s ↦ r z.1 z.2) ⟨x, hx⟩)
+          exact Finset.min'_le _ ((fun z : s ↦ r z.val z.property) ⟨x, hx⟩)
             (Finset.mem_image_of_mem _ (Finset.mem_attach s ⟨x, hx⟩))
         have hry : r₀ ≤ r y hy := by
           dsimp only [r₀]
-          exact Finset.min'_le _ ((fun z : s ↦ r z.1 z.2) ⟨y, hy⟩)
+          exact Finset.min'_le _ ((fun z : s ↦ r z.val z.property) ⟨y, hy⟩)
             (Finset.mem_image_of_mem _ (Finset.mem_attach s ⟨y, hy⟩))
         have hdisj1 := hr_disj x hx y hy hne_xy.symm
         have hdisj2 := hr_disj y hy x hx hne_xy
@@ -692,8 +691,9 @@ theorem finite_spectrum_inter_Iio_of_hasLowerBound {A B : H →ₗ.[ℂ] H} {m :
             exact (P.isSelfAdjoint_proj (Set.Ioo (x - r₀) (x + r₀))
               isOpen_Ioo.measurableSet).isSymmetric ux _
         _ = 0 := by rw [P.proj_mul_eq_zero_of_disjoint _ _ hdisj_xy]; simp
-    have hind : LinearIndependent ℂ (fun a : s ↦ v a.1 a.2) := by
-      refine linearIndependent_of_ne_zero_of_inner_eq_zero (fun a ↦ hv_ne a.1 a.2) fun a b hab ↦ ?_
+    have hind : LinearIndependent ℂ (fun a : s ↦ v a.val a.property) := by
+      refine linearIndependent_of_ne_zero_of_inner_eq_zero
+          (fun a ↦ hv_ne a.val a.property) fun a b hab ↦ ?_
       exact horth hab
     have hcard := hind.fintype_card_le_finrank
     rw [Fintype.card_coe] at hcard
@@ -832,7 +832,7 @@ theorem realNonDiscreteSpectrum_inter_Iio_eq_empty_of_hasLowerBound
             Real.norm_eq_abs, mul_pow, sq_abs]
           ring
         exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsub))
-      exact hnot_pt (mem_pointSpectrum_iff.mpr ⟨⟨u, hu_dom⟩, hu_ne, hu_eig⟩)
+      exact hnot_pt (mem_pointSpectrum_iff_exists.mpr ⟨⟨u, hu_dom⟩, hu_ne, hu_eig⟩)
     have hIio_disj : Disjoint (Metric.ball r δ \ {r}) (Complex.ofReal ⁻¹' B.spectrum) := by
       rw [Set.disjoint_left]
       rintro y ⟨hy_ball, hy_ne⟩ hy_spec
@@ -886,41 +886,41 @@ theorem sum_finrank_ker_smulSub_le_of_hasLowerBound
   refine ⟨hfin_ker, ?_⟩
   let s := (finite_spectrum_inter_Iio_of_hasLowerBound hd hsym hbound hdef hle hB).1.toFinset
   let V : s → Submodule ℂ E.range := fun r ↦
-    ((LinearMap.ker (B.smulSub (r.1 : ℂ))).map B.domain.subtype).comap E.range.subtype
+    ((LinearMap.ker (B.smulSub (r.val : ℂ))).map B.domain.subtype).comap E.range.subtype
   have hdim_eq : ∀ r : s, Module.finrank ℂ (V r) =
-      Module.finrank ℂ (LinearMap.ker (B.smulSub (r.1 : ℂ))) := fun r ↦ by
-    have hr_lt : r.1 < m := by
-      have hr := (Set.Finite.mem_toFinset _).mp r.2
+      Module.finrank ℂ (LinearMap.ker (B.smulSub (r.val : ℂ))) := fun r ↦ by
+    have hr_lt : r.val < m := by
+      have hr := (Set.Finite.mem_toFinset _).mp r.property
       exact hr.2
-    have hsub : (LinearMap.ker (B.smulSub (r.1 : ℂ))).map B.domain.subtype ≤ E.range :=
-      (ker_smulSub_le_range_proj_singleton hB r.1).trans
+    have hsub : (LinearMap.ker (B.smulSub (r.val : ℂ))).map B.domain.subtype ≤ E.range :=
+      (ker_smulSub_le_range_proj_singleton hB r.val).trans
         (P.range_proj_mono (Set.singleton_subset_iff.mpr hr_lt)
-          (MeasurableSet.singleton r.1) measurableSet_Iio)
+          (MeasurableSet.singleton r.val) measurableSet_Iio)
     have h1 : (V r).map E.range.subtype =
-        (LinearMap.ker (B.smulSub (r.1 : ℂ))).map B.domain.subtype :=
+        (LinearMap.ker (B.smulSub (r.val : ℂ))).map B.domain.subtype :=
       Submodule.map_comap_eq_self (by simpa only [Submodule.range_subtype] using hsub)
     have hf1 :=
       ((V r).equivMapOfInjective E.range.subtype (Submodule.injective_subtype _)).finrank_eq
-    have hf2 := ((LinearMap.ker (B.smulSub (r.1 : ℂ))).equivMapOfInjective B.domain.subtype
+    have hf2 := ((LinearMap.ker (B.smulSub (r.val : ℂ))).equivMapOfInjective B.domain.subtype
       (Submodule.injective_subtype _)).finrank_eq
     rw [hf1, h1, ← hf2]
   have horth : Pairwise fun r₁ r₂ : s ↦ ∀ u ∈ V r₁, ∀ v ∈ V r₂, ⟪(u : H), (v : H)⟫_ℂ = 0 := by
     intro r₁ r₂ hne u hu v hv
-    have hne_val : r₁.1 ≠ r₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hne_val : r₁.val ≠ r₂.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨x₁, hx₁, hxu⟩ := hu
     obtain ⟨x₂, hx₂, hxv⟩ := hv
-    have hx₁_eig : B x₁ = (r₁.1 : ℂ) • (x₁ : H) := by
-      have hx₁' : x₁ ∈ LinearMap.ker (B.smulSub (r₁.1 : ℂ)) := hx₁
+    have hx₁_eig : B x₁ = (r₁.val : ℂ) • (x₁ : H) := by
+      have hx₁' : x₁ ∈ LinearMap.ker (B.smulSub (r₁.val : ℂ)) := hx₁
       rw [LinearMap.mem_ker, smulSub_apply, sub_eq_zero] at hx₁'; exact hx₁'.symm
-    have hx₂_eig : B x₂ = (r₂.1 : ℂ) • (x₂ : H) := by
-      have hx₂' : x₂ ∈ LinearMap.ker (B.smulSub (r₂.1 : ℂ)) := hx₂
+    have hx₂_eig : B x₂ = (r₂.val : ℂ) • (x₂ : H) := by
+      have hx₂' : x₂ ∈ LinearMap.ker (B.smulSub (r₂.val : ℂ)) := hx₂
       rw [LinearMap.mem_ker, smulSub_apply, sub_eq_zero] at hx₂'; exact hx₂'.symm
     rw [show (u : H) = (x₁ : H) from hxu.symm, show (v : H) = (x₂ : H) from hxv.symm]
     have hsym_x := hB.isFormalAdjoint x₁ x₂
     rw [hx₁_eig, hx₂_eig, inner_smul_left, inner_smul_right, Complex.conj_ofReal] at hsym_x
-    have hdiff : ((r₁.1 : ℂ) - (r₂.1 : ℂ)) * ⟪(x₁ : H), (x₂ : H)⟫_ℂ = 0 := by
+    have hdiff : ((r₁.val : ℂ) - (r₂.val : ℂ)) * ⟪(x₁ : H), (x₂ : H)⟫_ℂ = 0 := by
       linear_combination hsym_x
-    have hneC : ((r₁.1 : ℂ) - (r₂.1 : ℂ)) ≠ 0 :=
+    have hneC : ((r₁.val : ℂ) - (r₂.val : ℂ)) ≠ 0 :=
       sub_ne_zero.mpr (Complex.ofReal_injective.ne hne_val)
     exact (mul_eq_zero.mp hdiff).resolve_left hneC
   have hindep : iSupIndep V := by
@@ -945,7 +945,8 @@ theorem sum_finrank_ker_smulSub_le_of_hasLowerBound
         · subst hjr
           rw [inner_self_eq_norm_sq_to_K]
           push_cast; rfl
-        · have h0 := horth (Ne.symm hjr) (f r : E.range) (f r).2 (f j : E.range) (f j).2
+        · have h0 := horth (Ne.symm hjr) (f r : E.range) (f r).property (f j : E.range)
+            (f j).property
           simpa [Submodule.coe_inner] using h0
       rw [Finset.sum_congr rfl hsingle]
       by_cases hr_supp : r ∈ f.support
@@ -958,16 +959,16 @@ theorem sum_finrank_ker_smulSub_le_of_hasLowerBound
     change ((f r : E.range) : H) = (((0 : Π₀ i : s, V i) r : V r) : E.range)
     rw [hfr_zero]; rfl
   have hfin_V : ∀ r : s, FiniteDimensional ℂ (V r) := fun r ↦ by
-    have : Module.finrank ℂ (V r) = Module.finrank ℂ (LinearMap.ker (B.smulSub (r.1 : ℂ))) :=
+    have : Module.finrank ℂ (V r) = Module.finrank ℂ (LinearMap.ker (B.smulSub (r.val : ℂ))) :=
       hdim_eq r
-    have hr_lt : r.1 < m := ((Set.Finite.mem_toFinset _).mp r.2).2
-    have := hfin_ker r.1 hr_lt
-    have hsub : (LinearMap.ker (B.smulSub (r.1 : ℂ))).map B.domain.subtype ≤ E.range :=
-      (ker_smulSub_le_range_proj_singleton hB r.1).trans
+    have hr_lt : r.val < m := ((Set.Finite.mem_toFinset _).mp r.property).2
+    have := hfin_ker r.val hr_lt
+    have hsub : (LinearMap.ker (B.smulSub (r.val : ℂ))).map B.domain.subtype ≤ E.range :=
+      (ker_smulSub_le_range_proj_singleton hB r.val).trans
         (P.range_proj_mono (Set.singleton_subset_iff.mpr hr_lt)
-          (MeasurableSet.singleton r.1) measurableSet_Iio)
+          (MeasurableSet.singleton r.val) measurableSet_Iio)
     have h1 : (V r).map E.range.subtype =
-        (LinearMap.ker (B.smulSub (r.1 : ℂ))).map B.domain.subtype :=
+        (LinearMap.ker (B.smulSub (r.val : ℂ))).map B.domain.subtype :=
       Submodule.map_comap_eq_self (by simpa only [Submodule.range_subtype] using hsub)
     have _ : FiniteDimensional ℂ ((V r).map E.range.subtype) := by
       rw [h1]; exact Submodule.finiteDimensional_of_le hsub
@@ -982,7 +983,7 @@ theorem sum_finrank_ker_smulSub_le_of_hasLowerBound
       rw [iSupIndep_iff_dfinsupp_lsum_injective]
       intro f₁ f₂ hfeq
       let inc : ∀ r : s, V' r →+ V r := fun r ↦
-        { toFun := fun x ↦ ⟨(x.1 : E.range), x.2⟩
+        { toFun := fun x ↦ ⟨(x.val : E.range), x.property⟩
           map_zero' := rfl
           map_add' := fun _ _ ↦ rfl }
       have hmap_eq : DFinsupp.lsum ℕ (fun r : s ↦ (V r).subtype)
@@ -1045,7 +1046,7 @@ private def baseDiagDom : Submodule ℂ WitnessSeq where
   carrier := {x : WitnessSeq | Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * x n) 2}
   zero_mem' := by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (0 : WitnessSeq) n) 2
-    simpa only [lp.coeFn_zero, Pi.zero_apply, mul_zero] using
+    simpa only [FunLike.coe_zero, Pi.zero_apply, mul_zero] using
       (zero_mem_ℓp' (E := fun _ : ℕ ↦ ℂ) (p := 2))
   add_mem' := fun {x y} hx hy ↦ by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (x + y) n) 2
@@ -1053,19 +1054,19 @@ private def baseDiagDom : Submodule ℂ WitnessSeq where
   smul_mem' := fun c {x} hx ↦ by
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (c • x) n) 2
     convert hx.const_smul c using 1
-    ext n; simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+    ext n; simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
 
 private def baseDiagOp : WitnessSeq →ₗ.[ℂ] WitnessSeq where
   domain := baseDiagDom
   toFun :=
-    { toFun := fun x ↦ ⟨fun n ↦ ((n + 1 : ℕ) : ℂ) * x.1 n, x.2⟩
+    { toFun := fun x ↦ ⟨fun n ↦ ((n + 1 : ℕ) : ℂ) * x.val n, x.property⟩
       map_add' := fun x y ↦ lp.ext <| funext fun n ↦ by
-        change ((n + 1 : ℕ) : ℂ) * (x.1 + y.1) n =
-          ((n + 1 : ℕ) : ℂ) * x.1 n + ((n + 1 : ℕ) : ℂ) * y.1 n
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        change ((n + 1 : ℕ) : ℂ) * (x.val + y.val) n =
+          ((n + 1 : ℕ) : ℂ) * x.val n + ((n + 1 : ℕ) : ℂ) * y.val n
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
       map_smul' := fun c x ↦ lp.ext <| funext fun n ↦ by
-        change ((n + 1 : ℕ) : ℂ) * (c • x.1) n = c * (((n + 1 : ℕ) : ℂ) * x.1 n)
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring }
+        change ((n + 1 : ℕ) : ℂ) * (c • x.val) n = c * (((n + 1 : ℕ) : ℂ) * x.val n)
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring }
 
 private lemma baseDiagOp_apply_coord (x : baseDiagOp.domain) (n : ℕ) :
     baseDiagOp x n = ((n + 1 : ℕ) : ℂ) * (x : WitnessSeq) n := rfl
@@ -1078,7 +1079,7 @@ private lemma baseDiagOp_isFormalAdjoint : baseDiagOp.IsFormalAdjoint baseDiagOp
 private lemma baseDiagOp_inv_exists (v : WitnessSeq) :
     ∃ x : baseDiagOp.domain, baseDiagOp x = v := by
   have hmem : Memℓp (fun n : ℕ ↦ v n / ((n + 1 : ℕ) : ℂ)) 2 :=
-    Memℓp.mono' (g := ⇑v) v.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑v) v.memℓp fun n ↦ by
       rw [norm_div, Complex.norm_natCast]
       exact div_le_self (norm_nonneg _) (by exact_mod_cast Nat.succ_le_succ (Nat.zero_le n))
   let x : WitnessSeq := ⟨fun n ↦ v n / ((n + 1 : ℕ) : ℂ), hmem⟩
@@ -1086,7 +1087,7 @@ private lemma baseDiagOp_inv_exists (v : WitnessSeq) :
     change Memℓp (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (v n / ((n + 1 : ℕ) : ℂ))) 2
     have hEq : (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) * (v n / ((n + 1 : ℕ) : ℂ))) = ⇑v :=
       funext fun n ↦ mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
-    rw [hEq]; exact v.2
+    rw [hEq]; exact v.memℓp
   exact ⟨⟨x, hx_dom⟩, lp.ext <| funext fun n ↦
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))⟩
 
@@ -1097,18 +1098,18 @@ private lemma baseDiagOp_isSelfAdjoint : IsSelfAdjoint baseDiagOp :=
 
 private lemma baseDiagOp_hasLowerBound : baseDiagOp.HasLowerBound (1 : ℝ) := fun x ↦ by
   have hsum : Summable fun n : ℕ ↦ ‖(x : WitnessSeq) n‖ ^ 2 := by
-    simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)).1 (lp.memℓp x.1)
+    simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)).1 (lp.memℓp x.val)
   have hinner : (⟪(x : WitnessSeq), baseDiagOp x⟫_ℂ).re =
       ∑' n : ℕ, ((n + 1 : ℕ) : ℝ) * ‖(x : WitnessSeq) n‖ ^ 2 := by
     rw [lp.inner_eq_tsum, Complex.re_tsum]
     · refine tsum_congr fun n ↦ ?_
-      have hre : (x.1 n * (starRingEnd ℂ) (x.1 n)).re = ‖x.1 n‖ ^ 2 := by
+      have hre : (x.val n * (starRingEnd ℂ) (x.val n)).re = ‖x.val n‖ ^ 2 := by
         rw [mul_comm, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]
-      have him : (x.1 n * (starRingEnd ℂ) (x.1 n)).im = 0 := by
+      have him : (x.val n * (starRingEnd ℂ) (x.val n)).im = 0 := by
         rw [mul_comm, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_im]
       rw [RCLike.inner_apply, baseDiagOp_apply_coord,
-        show (((n + 1 : ℕ) : ℂ) * x.1 n) * (starRingEnd ℂ) (x.1 n) =
-          ((n + 1 : ℕ) : ℂ) * (x.1 n * (starRingEnd ℂ) (x.1 n)) by ring]
+        show (((n + 1 : ℕ) : ℂ) * x.val n) * (starRingEnd ℂ) (x.val n) =
+          ((n + 1 : ℕ) : ℂ) * (x.val n * (starRingEnd ℂ) (x.val n)) by ring]
       simp [hre, him]
     · exact lp.summable_inner (x : WitnessSeq) (baseDiagOp x)
   have hnorm_sq : ‖(x : WitnessSeq)‖ ^ 2 = ∑' n : ℕ, ‖(x : WitnessSeq) n‖ ^ 2 := by
@@ -1169,11 +1170,13 @@ private def restrOneDom : Submodule ℂ WitnessSeq where
 private def restrOneOp : WitnessSeq →ₗ.[ℂ] WitnessSeq where
   domain := restrOneDom
   toFun :=
-    { toFun := fun x ↦ baseDiagOp ⟨(x : WitnessSeq), x.2.1⟩
+    { toFun := fun x ↦ baseDiagOp ⟨(x : WitnessSeq), x.property.1⟩
       map_add' := fun x y ↦ by
-        change baseDiagOp (⟨(x : WitnessSeq), x.2.1⟩ + ⟨(y : WitnessSeq), y.2.1⟩) = _; rw [map_add]
+        change baseDiagOp (⟨(x : WitnessSeq), x.property.1⟩ +
+            ⟨(y : WitnessSeq), y.property.1⟩) = _; rw [map_add]
       map_smul' := fun c x ↦ by
-        change baseDiagOp (c • ⟨(x : WitnessSeq), x.2.1⟩) = _; rw [map_smul, RingHom.id_apply] }
+        change baseDiagOp (c • ⟨(x : WitnessSeq), x.property.1⟩) =
+            _; rw [map_smul, RingHom.id_apply] }
 
 private lemma restrOneOp_le : restrOneOp ≤ baseDiagOp :=
   ⟨fun _ hx ↦ hx.1, fun _ _ hxy ↦ congrArg baseDiagOp (Subtype.ext hxy)⟩
@@ -1191,8 +1194,8 @@ private lemma restrOneOp_isClosed : restrOneOp.IsClosed := by
     ext ⟨x, y⟩
     simp only [SetLike.mem_coe, mem_graph_iff, Set.mem_inter_iff, Set.mem_preimage,
       Set.mem_singleton_iff]
-    exact ⟨fun ⟨u, hux, huy⟩ ↦ ⟨⟨⟨(u : WitnessSeq), u.2.1⟩, hux, huy⟩, huy ▸ u.2.2⟩,
-      fun ⟨⟨u, hux, huy⟩, h0⟩ ↦ ⟨⟨(u : WitnessSeq), u.2, huy.symm ▸ h0⟩, hux, huy⟩⟩
+    exact ⟨fun ⟨u, hux, huy⟩ ↦ ⟨⟨⟨(u : WitnessSeq), u.property.1⟩, hux, huy⟩, huy ▸ u.property.2⟩,
+      fun ⟨⟨u, hux, huy⟩, h0⟩ ↦ ⟨⟨(u : WitnessSeq), u.property, huy.symm ▸ h0⟩, hux, huy⟩⟩
   rw [IsClosed, hgraph]
   exact baseDiagOp_isSelfAdjoint.isClosed.inter
     (isClosed_singleton.preimage (continuous_const.inner continuous_snd))
@@ -1218,7 +1221,7 @@ private lemma restrOneOp_dense : Dense (restrOneOp.domain : Set WitnessSeq) := b
     have hv0 : ⟪wStar, baseDiagOp x⟫_ℂ = 0 :=
       hx ▸ (Submodule.mem_orthogonal _ v).mp hv wStar (Submodule.subset_span rfl)
     have hyx : ⟪y, (x : WitnessSeq)⟫_ℂ = 0 :=
-      (Submodule.mem_orthogonal' _ y).mp hy (x : WitnessSeq) ⟨x.2, hv0⟩
+      (Submodule.mem_orthogonal' _ y).mp hy (x : WitnessSeq) ⟨x.property, hv0⟩
     calc ⟪v, (z : WitnessSeq)⟫_ℂ = ⟪baseDiagOp x, (z : WitnessSeq)⟫_ℂ := by rw [hx]
       _ = ⟪(x : WitnessSeq), baseDiagOp z⟫_ℂ := baseDiagOp_isFormalAdjoint x z
       _ = conj ⟪y, (x : WitnessSeq)⟫_ℂ := by rw [hz, ← inner_conj_symm]
@@ -1228,7 +1231,7 @@ private lemma restrOneOp_dense : Dense (restrOneOp.domain : Set WitnessSeq) := b
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hzw
   have ha0 : a = 0 := by
     by_contra hne
-    exact smul_wStar_not_mem_baseDiagDom hne (ha.symm ▸ z.2)
+    exact smul_wStar_not_mem_baseDiagDom hne (ha.symm ▸ z.property)
   have hz0 : z = 0 := Subtype.ext (show (z : WitnessSeq) = 0 by rw [← ha, ha0, zero_smul])
   rw [← hz, hz0, map_zero]
 
@@ -1242,7 +1245,7 @@ private lemma succ_add_im_ne_zero (t : ℝ) (n : ℕ) :
 
 private def defVecOne (t : ℝ) : WitnessSeq :=
   ⟨fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * wStar n,
-    Memℓp.mono' (g := ⇑wStar) wStar.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑wStar) wStar.memℓp fun n ↦ by
       rw [norm_mul, norm_div]
       have hre : (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I).re = ((n + 1 : ℕ) : ℝ) := by simp
       have hle : ‖((n + 1 : ℕ) : ℂ)‖ ≤ ‖((n + 1 : ℕ) : ℂ) - (t : ℂ) * I‖ := by
@@ -1259,7 +1262,7 @@ private lemma defVecOne_apply (t : ℝ) (n : ℕ) :
 private lemma defVecOne_ne_zero (t : ℝ) : defVecOne t ≠ 0 := fun h ↦ by
   have h0 : defVecOne t 0 = 0 := by
     have := congrArg (fun f : WitnessSeq ↦ f 0) h
-    simpa only [lp.coeFn_zero, Pi.zero_apply] using this
+    simpa only [FunLike.coe_zero, Pi.zero_apply] using this
   have h1 : (1 : ℂ) - (t : ℂ) * I ≠ 0 := by
     have h' := succ_add_im_ne_zero (-t) 0
     push_cast at h'
@@ -1281,7 +1284,7 @@ private lemma inner_defVecOne_smul_sub (t : ℝ) (x : baseDiagOp.domain) :
   refine tsum_congr fun n ↦ ?_
   have h1 : (conj ((t : ℂ) * I) • (x : WitnessSeq) - baseDiagOp x) n =
       -(((n + 1 : ℕ) : ℂ) + (t : ℂ) * I) * (x : WitnessSeq) n := by
-    simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       baseDiagOp_apply_coord, _root_.map_mul, Complex.conj_ofReal, Complex.conj_I]; ring
   have h2 : (starRingEnd ℂ) (defVecOne t n) =
       ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) + (t : ℂ) * I) * (starRingEnd ℂ) (wStar n) := by
@@ -1297,12 +1300,12 @@ private lemma inner_defVecOne_smul_sub (t : ℝ) (x : baseDiagOp.domain) :
 private lemma defVecOne_span_deficiency (t : ℝ) :
     restrOneOp.deficiencySubspace ((t : ℂ) * I) = Submodule.span ℂ {defVecOne t} := by
   ext u
-  rw [deficiencySubspace_eq_range_orthogonal restrOneOp_dense, Submodule.mem_orthogonal']
+  rw [deficiencySubspace_def, Submodule.mem_orthogonal']
   constructor
   · intro hu
     have hw_mem : Memℓp (fun n : ℕ ↦ (1 - (t : ℂ) * I / ((n + 1 : ℕ) : ℂ)) * u n) 2 :=
       Memℓp.mono' (g := fun n ↦ ((1 + |t| : ℝ) : ℂ) * u n)
-        (u.2.const_smul ((1 + |t| : ℝ) : ℂ)) fun n ↦ by
+        (u.memℓp.const_smul ((1 + |t| : ℝ) : ℂ)) fun n ↦ by
           rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
             abs_of_nonneg (by positivity : 0 ≤ 1 + |t|)]
           refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
@@ -1328,7 +1331,7 @@ private lemma defVecOne_span_deficiency (t : ℝ) :
       obtain ⟨x, hx⟩ := baseDiagOp_inv_exists v
       have hx0 : ⟪wStar, baseDiagOp x⟫_ℂ = 0 :=
         hx ▸ (Submodule.mem_orthogonal _ v).mp hv wStar (Submodule.subset_span rfl)
-      let xr : restrOneOp.domain := ⟨(x : WitnessSeq), x.2, hx0⟩
+      let xr : restrOneOp.domain := ⟨(x : WitnessSeq), x.property, hx0⟩
       have h0 : ⟪u, conj ((t : ℂ) * I) • (x : WitnessSeq) - baseDiagOp x⟫_ℂ = 0 :=
         hu _ (LinearMap.mem_range.mpr ⟨xr, restrOneOp.smulSub_apply (conj ((t : ℂ) * I)) xr⟩)
       have hsub_u : ⟪u, conj ((t : ℂ) * I) • (x : WitnessSeq) - baseDiagOp x⟫_ℂ =
@@ -1337,7 +1340,7 @@ private lemma defVecOne_span_deficiency (t : ℝ) :
         refine tsum_congr fun n ↦ ?_
         have h1 : (conj ((t : ℂ) * I) • (x : WitnessSeq) - baseDiagOp x) n =
             -(((n + 1 : ℕ) : ℂ) + (t : ℂ) * I) * (x : WitnessSeq) n := by
-          simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+          simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
             baseDiagOp_apply_coord, _root_.map_mul, Complex.conj_ofReal, Complex.conj_I]; ring
         have hw_n : w n = (1 - (t : ℂ) * I / ((n + 1 : ℕ) : ℂ)) * u n := rfl
         have hconj_wn : (starRingEnd ℂ) (w n) =
@@ -1356,10 +1359,9 @@ private lemma defVecOne_span_deficiency (t : ℝ) :
     have hcn : c * wStar n = w n := congrArg (fun f : WitnessSeq ↦ f n) hc
     have hcw := congrArg
       (fun z : ℂ ↦ ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * z) hcn
-    dsimp only at hcw
     calc (c • defVecOne t) n
         = c * (((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * wStar n) := by
-            rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, defVecOne_apply]
+            rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, defVecOne_apply]
       _ = ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * (c * wStar n) := by ring
       _ = ((n + 1 : ℕ) : ℂ) / (((n + 1 : ℕ) : ℂ) - (t : ℂ) * I) * w n := hcw
       _ = u n := by simpa [w] using congrFun (hmul_w u) n
@@ -1367,8 +1369,8 @@ private lemma defVecOne_span_deficiency (t : ℝ) :
     obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hy
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
     rw [inner_smul_left, smulSub_apply]
-    have hx' : restrOneOp x = baseDiagOp ⟨(x : WitnessSeq), x.2.1⟩ := rfl
-    rw [hx', inner_defVecOne_smul_sub t ⟨(x : WitnessSeq), x.2.1⟩, x.2.2]
+    have hx' : restrOneOp x = baseDiagOp ⟨(x : WitnessSeq), x.property.1⟩ := rfl
+    rw [hx', inner_defVecOne_smul_sub t ⟨(x : WitnessSeq), x.property.1⟩, x.property.2]
     simp
 
 /-- Infinite-dimensional nontrivial `(1, 1)` lower-semibounded witness on `ℓ²(ℕ, ℂ)` with

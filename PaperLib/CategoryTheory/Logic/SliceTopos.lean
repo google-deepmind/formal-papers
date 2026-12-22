@@ -48,6 +48,11 @@ elementary topoi under standard Lean axioms (`propext`, `Classical.choice`, `Quo
 - `CategoryTheory.isPullback_and_mono_of_isPushout_mono_of_isElementaryTopos`
 - `CategoryTheory.adhesive_of_isElementaryTopos`
 - `CategoryTheory.isElementaryTopos_sheaf`
+
+## References
+
+* Davide Castelnovo, Marino Miculan, *On The Axioms Of $\mathcal{M},\mathcal{N}$-Adhesive
+  Categories*, arXiv:2401.12638 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -870,7 +875,7 @@ private noncomputable def overPowerObject {C : Type u} [Category.{v} C] [IsEleme
         (Limits.prod.snd (X := B) (Y := PX)).left ≫ z =
       (Limits.prod.snd (X := B) (Y := A)).left ≫ t.left ≫ z := by
     intro A t Z z
-    rw [← Category.assoc, ← Over.comp_left _ _ _ (Limits.prod.map (𝟙 B) t) Limits.prod.snd,
+    rw [← Category.assoc, ← Over.comp_left (Limits.prod.map (𝟙 B) t) Limits.prod.snd,
       Limits.prod.map_snd, Over.comp_left, Category.assoc]
   have hE_fac : ∀ {A R : Over X} (r : R ⟶ Limits.prod B A) [Mono r],
       E_mem.Factors (r ≫ Limits.prod.map (𝟙 B) (trans r)).left := fun {A R} r _ ↦ by
@@ -953,7 +958,7 @@ private noncomputable def overPowerObject {C : Type u} [Category.{v} C] [IsEleme
     have hmap_fst : (Limits.prod.map (𝟙 B) t').left ≫
         (Limits.prod.fst (X := B) (Y := PX)).left =
         (Limits.prod.fst (X := B) (Y := A)).left := by
-      rw [← Over.comp_left _ _ _ (Limits.prod.map (𝟙 B) t') Limits.prod.fst,
+      rw [← Over.comp_left (Limits.prod.map (𝟙 B) t') Limits.prod.fst,
         Limits.prod.map_fst, Category.comp_id]
     have ht₀' : t₀' = PB.transpose (rRel r) := by
       apply (PB.relEquiv A.left).injective
@@ -1005,10 +1010,10 @@ private noncomputable def overPowerObject {C : Type u} [Category.{v} C] [IsEleme
         refine ⟨k.left, ?_⟩
         apply Limits.prod.hom_ext
         · simp only [rRel, Category.assoc, Limits.prod.lift_fst]
-          rw [Over.comp_left, ← Category.assoc, ← Over.comp_left _ _ _ k r, hkr]
+          rw [Over.comp_left, ← Category.assoc, ← Over.comp_left k r, hkr]
           exact hBA_pb.lift_fst _ _ _
         · simp only [rRel, Category.assoc, Limits.prod.lift_snd]
-          rw [Over.comp_left, ← Category.assoc, ← Over.comp_left _ _ _ k r, hkr]
+          rw [Over.comp_left, ← Category.assoc, ← Over.comp_left k r, hkr]
           exact hBA_pb.lift_snd _ _ _
       · rw [mk_factors_iff_exists] at hh
         obtain ⟨k, hk⟩ := hh
@@ -1032,12 +1037,12 @@ private noncomputable def overPowerObject {C : Type u} [Category.{v} C] [IsEleme
           apply Limits.prod.hom_ext
           · simp only [q_mem, Category.assoc, Over.comp_left, Limits.prod.lift_fst,
               Limits.prod.map_fst, Category.comp_id, hmap_fst, hk_left]
-            rw [← Over.comp_left _ _ _ r Limits.prod.fst]
+            rw [← Over.comp_left r Limits.prod.fst]
             exact hk1
           · simp only [q_mem, Category.assoc, Over.comp_left, Limits.prod.lift_snd,
               Limits.prod.map_snd]
             rw [hmap_snd_assoc t', hk_left, ← Category.assoc r.left,
-              ← Over.comp_left _ _ _ r Limits.prod.snd, ← Category.assoc k, hk2, Category.assoc]
+              ← Over.comp_left r Limits.prod.snd, ← Category.assoc k, hk2, Category.assoc]
         rw [PB.relEquiv_apply, Limits.pullback_factors_iff, ← hkq_eq]
         exact hk_mem
     apply Over.OverMorphism.ext

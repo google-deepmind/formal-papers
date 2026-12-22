@@ -168,11 +168,11 @@ theorem mcstCost_pair [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ) {
   have hconn : H.Connected :=
     { preconnected := fun a b ↦ by
         have ha : a = u' ∨ a = v' := by
-          rcases Finset.mem_insert.mp (Finset.mem_coe.mp a.2) with h | h
+          rcases Finset.mem_insert.mp (Finset.mem_coe.mp a.property) with h | h
           · left; exact Subtype.ext h
           · right; exact Subtype.ext (Finset.mem_singleton.mp h)
         have hb : b = u' ∨ b = v' := by
-          rcases Finset.mem_insert.mp (Finset.mem_coe.mp b.2) with h | h
+          rcases Finset.mem_insert.mp (Finset.mem_coe.mp b.property) with h | h
           · left; exact Subtype.ext h
           · right; exact Subtype.ext (Finset.mem_singleton.mp h)
         rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
@@ -194,11 +194,11 @@ theorem mcstCost_pair [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ) {
     | _ a b =>
       have hab : H.Adj a b := heH
       have ha : a = u' ∨ a = v' := by
-        rcases Finset.mem_insert.mp (Finset.mem_coe.mp a.2) with h | h
+        rcases Finset.mem_insert.mp (Finset.mem_coe.mp a.property) with h | h
         · left; exact Subtype.ext h
         · right; exact Subtype.ext (Finset.mem_singleton.mp h)
       have hb : b = u' ∨ b = v' := by
-        rcases Finset.mem_insert.mp (Finset.mem_coe.mp b.2) with h | h
+        rcases Finset.mem_insert.mp (Finset.mem_coe.mp b.property) with h | h
         · left; exact Subtype.ext h
         · right; exact Subtype.ext (Finset.mem_singleton.mp h)
       rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
@@ -235,10 +235,10 @@ theorem mcstCost_insert_le_add_of_adj [DecidableEq V] (G : SimpleGraph V) (w : S
       have hsym : s(ι x, ι y) = s(r', b') := by
         simpa [e_map, Sym2.map_mk] using he
       rcases Sym2.eq_iff.mp hsym with ⟨_, hy⟩ | ⟨hx, _⟩
-      · have hy' : y.1 = b := congrArg Subtype.val hy
-        exact hbU (hy' ▸ Finset.mem_coe.mp y.2)
-      · have hx' : x.1 = b := congrArg Subtype.val hx
-        exact hbU (hx' ▸ Finset.mem_coe.mp x.2)
+      · have hy' : y.val = b := congrArg Subtype.val hy
+        exact hbU (hy' ▸ Finset.mem_coe.mp y.property)
+      · have hx' : x.val = b := congrArg Subtype.val hx
+        exact hbU (hx' ▸ Finset.mem_coe.mp x.property)
   have hTH : (T' : Set _) ⊆ (G.induce ((insert b U : Finset V) : Set V)).edgeSet := by
     intro e he
     rcases Finset.mem_insert.mp (Finset.mem_coe.mp he) with rfl | hmem
@@ -309,7 +309,8 @@ theorem mcstCost_le_sum_star [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V →
         · exact Reachable.refl _
         · exact Adj.reachable (hadj' x hxB')
       exact
-        { preconnected := fun u v ↦ (hreach_r u.1 u.2).symm.trans (hreach_r v.1 v.2)
+        { preconnected :=
+          fun u v ↦ (hreach_r u.val u.property).symm.trans (hreach_r v.val v.property)
           nonempty := ⟨⟨r, Finset.mem_coe.mpr (Finset.mem_insert_self r B')⟩⟩ }
     have hb_not : b ∉ insert r B' := by
       intro h
@@ -341,8 +342,8 @@ lemma rootedMcstCost_empty [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → �
 
 @[simp]
 lemma rootedMcstCost_singleton [DecidableEq V] (G : SimpleGraph V) (w : Sym2 V → ℝ) {r : V}
-    (b : {v : V // v ≠ r}) (hrb : G.Adj r b.1) :
-    G.rootedMcstCost w r {b} = w s(r, b.1) := by
+    (b : {v : V // v ≠ r}) (hrb : G.Adj r b.val) :
+    G.rootedMcstCost w r {b} = w s(r, b.val) := by
   rw [rootedMcstCost_def, Finset.map_singleton, Function.Embedding.coe_subtype]
   exact G.mcstCost_pair w hrb
 
@@ -452,8 +453,8 @@ private lemma subtree_connected_of_parent_closed
         exact hreach_p.trans hadj.reachable
   exact
     { preconnected := fun u v ↦
-        (hreach_r _ u.1 le_rfl (Finset.mem_coe.mp u.2)).symm.trans
-          (hreach_r _ v.1 le_rfl (Finset.mem_coe.mp v.2))
+        (hreach_r _ u.val le_rfl (Finset.mem_coe.mp u.property)).symm.trans
+          (hreach_r _ v.val le_rfl (Finset.mem_coe.mp v.property))
       nonempty := ⟨⟨r, Finset.mem_coe.mpr hrU⟩⟩ }
 
 private lemma linearExtension_root_eq_zero [Fintype V] {G : SimpleGraph V} {r : V}
@@ -507,17 +508,17 @@ private lemma prefix_tree_edges_card [Fintype V] [DecidableEq V] {G : SimpleGrap
   have hedgeFinH : H.edgeFinset = T₀ := tree_edgeFinset_eq hT₀
   have hbij : E_P.card = (P.erase r).card := by
     refine Finset.card_bij (fun e he ↦ ((hH.treeParentEdgeEquiv r).symm
-        ⟨e, by rw [hedgeFinH]; exact (Finset.mem_filter.mp he).1⟩).1) ?_ ?_ ?_
+        ⟨e, by rw [hedgeFinH]; exact (Finset.mem_filter.mp he).1⟩).val) ?_ ?_ ?_
     · intro e he
       set w0 := (hH.treeParentEdgeEquiv r).symm
         ⟨e, by rw [hedgeFinH]; exact (Finset.mem_filter.mp he).1⟩
-      have hw_eq : e = s(hH.treeParent r w0.1, w0.1) := by
+      have hw_eq : e = s(hH.treeParent r w0.val, w0.val) := by
         have h := congrArg Subtype.val ((hH.treeParentEdgeEquiv r).apply_symm_apply
           ⟨e, by rw [hedgeFinH]; exact (Finset.mem_filter.mp he).1⟩)
         rw [IsTree.treeParentEdgeEquiv_apply_coe] at h
         exact h.symm
-      have hwP : w0.1 ∈ P := (Finset.mem_filter.mp he).2 w0.1 (hw_eq ▸ Sym2.mem_mk_right _ _)
-      exact Finset.mem_erase.mpr ⟨w0.2, hwP⟩
+      have hwP : w0.val ∈ P := (Finset.mem_filter.mp he).2 w0.val (hw_eq ▸ Sym2.mem_mk_right _ _)
+      exact Finset.mem_erase.mpr ⟨w0.property, hwP⟩
     · intro e₁ he₁ e₂ he₂ hval
       set w₁ := (hH.treeParentEdgeEquiv r).symm
         ⟨e₁, by rw [hedgeFinH]; exact (Finset.mem_filter.mp he₁).1⟩
@@ -646,8 +647,8 @@ private lemma prefix_mst_optimality [Fintype V] [DecidableEq V] (G : SimpleGraph
           intro v hv
           rw [Sym2.map_mk] at hv
           rcases Sym2.mem_iff.mp hv with rfl | rfl
-          · exact Finset.mem_coe.mp x.2
-          · exact Finset.mem_coe.mp y.2
+          · exact Finset.mem_coe.mp x.property
+          · exact Finset.mem_coe.mp y.property
       have heT₀ : e0.map Subtype.val ∈ T₀ := (Finset.mem_sdiff.mp he2).1
       have heNotEP : e0.map Subtype.val ∉ E_P := (Finset.mem_sdiff.mp he2).2
       exact heNotEP (Finset.mem_filter.mpr ⟨heT₀, hall⟩)
@@ -777,23 +778,23 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
     have heNotPj : ¬ ∀ u ∈ e, u ∈ Pj := fun h ↦
       (Finset.mem_sdiff.mp he).2 (Finset.mem_filter.mpr ⟨heT₀, h⟩)
     set w0 := (hH.treeParentEdgeEquiv r).symm ⟨e, by rw [hedgeFinH]; exact heT₀⟩
-    have hw0_eq : e = s(hH.treeParent r w0.1, w0.1) := by
+    have hw0_eq : e = s(hH.treeParent r w0.val, w0.val) := by
       have h := congrArg Subtype.val ((hH.treeParentEdgeEquiv r).apply_symm_apply
         ⟨e, by rw [hedgeFinH]; exact heT₀⟩)
       rw [IsTree.treeParentEdgeEquiv_apply_coe] at h
       exact h.symm
-    have hw0Pk : w0.1 ∈ Pk := hePk w0.1 (hw0_eq ▸ Sym2.mem_mk_right _ _)
-    have hpPk : hH.treeParent r w0.1 ∈ Pk :=
-      prefixCoalition_ancestor_closed hT₀ τ hτ hw0Pk (hH.treeParent_isAncestor w0.2)
-    have hw0NotPj : w0.1 ∉ Pj := by
+    have hw0Pk : w0.val ∈ Pk := hePk w0.val (hw0_eq ▸ Sym2.mem_mk_right _ _)
+    have hpPk : hH.treeParent r w0.val ∈ Pk :=
+      prefixCoalition_ancestor_closed hT₀ τ hτ hw0Pk (hH.treeParent_isAncestor w0.property)
+    have hw0NotPj : w0.val ∉ Pj := by
       intro hw0Pj
       apply heNotPj
       intro u hu
       rw [hw0_eq] at hu
       rcases Sym2.mem_iff.mp hu with rfl | rfl
-      · exact prefixCoalition_ancestor_closed hT₀ τ hτ hw0Pj (hH.treeParent_isAncestor w0.2)
+      · exact prefixCoalition_ancestor_closed hT₀ τ hτ hw0Pj (hH.treeParent_isAncestor w0.property)
       · exact hw0Pj
-    exact ⟨w0.1, Finset.mem_sdiff.mpr ⟨hw0Pk, hw0NotPj⟩, w0.2, hw0_eq, hpPk⟩
+    exact ⟨w0.val, Finset.mem_sdiff.mpr ⟨hw0Pk, hw0NotPj⟩, w0.property, hw0_eq, hpPk⟩
   have hdisj_comb : Disjoint Tstar_V E_diff := by
     rw [Finset.disjoint_left]
     intro e he1 he2
@@ -802,14 +803,14 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
     have hv_in : v ∈ Pj ∪ S' := by
       induction e0 using Sym2.ind with
       | _ x y =>
-        have hmem : v ∈ s(x.1, y.1) := by
-          have hs : s(x.1, y.1) = s(hH.treeParent r v, v) := by
+        have hmem : v ∈ s(x.val, y.val) := by
+          have hs : s(x.val, y.val) = s(hH.treeParent r v, v) := by
             simpa [emb, Sym2.map_mk] using heq
           rw [hs]
           exact Sym2.mem_mk_right _ _
         rcases Sym2.mem_iff.mp hmem with rfl | rfl
-        · exact Finset.mem_coe.mp x.2
-        · exact Finset.mem_coe.mp y.2
+        · exact Finset.mem_coe.mp x.property
+        · exact Finset.mem_coe.mp y.property
     rcases Finset.mem_union.mp hv_in with hvPj | hvS'
     · exact (Finset.mem_sdiff.mp hvdiff).2 hvPj
     · exact Finset.disjoint_left.mp hdisj' hvS' (Finset.mem_sdiff.mp hvdiff).1
@@ -834,9 +835,9 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
             simp only [emb, Function.Embedding.coeFn_mk, Sym2.map_mk] at hu
             rcases Sym2.mem_iff.mp hu with rfl | rfl
             · exact Finset.mem_union.mpr (Or.imp_left (fun hx ↦ hPjPk hx)
-                (Finset.mem_union.mp (Finset.mem_coe.mp x.2)))
+                (Finset.mem_union.mp (Finset.mem_coe.mp x.property)))
             · exact Finset.mem_union.mpr (Or.imp_left (fun hy ↦ hPjPk hy)
-                (Finset.mem_union.mp (Finset.mem_coe.mp y.2)))
+                (Finset.mem_union.mp (Finset.mem_coe.mp y.property)))
         · intro u hu
           have he2_mem : e ∈ E_P k' := (Finset.mem_sdiff.mp he2).1
           exact Finset.mem_union_left _ ((Finset.mem_filter.mp he2_mem).2 u hu)
@@ -902,9 +903,9 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
             ⟨r, Finset.mem_coe.mpr (Finset.mem_union_left _ hrPj)⟩
             ⟨v, Finset.mem_coe.mpr hvPjS⟩
           let ι_jk : ↥((Pj ∪ S' : Finset V) : Set V) → ↥((Pk ∪ S' : Finset V) : Set V) :=
-            fun x ↦ ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union.mpr
+            fun x ↦ ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union.mpr
               (Or.imp_left (fun hx ↦ hPjPk hx)
-                (Finset.mem_union.mp (Finset.mem_coe.mp x.2))))⟩
+                (Finset.mem_union.mp (Finset.mem_coe.mp x.property))))⟩
           let f_hom :
               (fromEdgeSet (Tstar : Set (Sym2 ↥((Pj ∪ S' : Finset V) : Set V)))) →g
               (fromEdgeSet (T_comb_sub : Set (Sym2 ↥((Pk ∪ S' : Finset V) : Set V)))) :=
@@ -914,7 +915,7 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
                 Finset.mem_union_left _ (Finset.mem_map.mpr
                   ⟨s(x, y), hxy.1, by simp [emb, emb_k, Sym2.map_mk, ι_jk]⟩)⟩),
                 fun h ↦ hxy.2 (Subtype.ext
-                  (congrArg (fun z : ↥((Pk ∪ S' : Finset V) : Set V) ↦ z.1) h))⟩⟩
+                  (congrArg (fun z : ↥((Pk ∪ S' : Finset V) : Set V) ↦ z.val) h))⟩⟩
           exact ⟨wk.map f_hom⟩
         · have hvPk : v ∈ Pk := (Finset.mem_union.mp hv).elim id fun h ↦
             False.elim (hvPjS (Finset.mem_union_right _ h))
@@ -944,8 +945,8 @@ private lemma prefix_mcst_marginal_antitone [Fintype V] [DecidableEq V]
           exact hreach_p.trans hadj.reachable
     exact
       { preconnected := fun u v ↦
-          (hreach_r _ u.1 le_rfl (Finset.mem_coe.mp u.2)).symm.trans
-            (hreach_r _ v.1 le_rfl (Finset.mem_coe.mp v.2))
+          (hreach_r _ u.val le_rfl (Finset.mem_coe.mp u.property)).symm.trans
+            (hreach_r _ v.val le_rfl (Finset.mem_coe.mp v.property))
         nonempty := ⟨⟨r, Finset.mem_coe.mpr (Finset.mem_union_left _ hrPk)⟩⟩ }
   have hT_comb :
       IsSpanningTree (G.induce ((Pk ∪ S' : Finset V) : Set V)) (T_comb_sub : Set _) :=
@@ -1037,10 +1038,10 @@ theorem mcstCost_rooted_isPermutationallyConvexCost [Fintype V] [DecidableEq V]
   obtain ⟨τ, hτ⟩ := hH.exists_linearExtension_isAncestor r
   have hτr : (τ r : ℕ) = 0 := linearExtension_root_eq_zero hT₀ τ hτ
   let ι := {v : V // v ≠ r}
-  have hτ_pos : ∀ x : ι, 0 < (τ x.1 : ℕ) := by
+  have hτ_pos : ∀ x : ι, 0 < (τ x.val : ℕ) := by
     intro x
     by_contra h0
-    exact x.2 (τ.injective (Fin.ext (by omega)))
+    exact x.property (τ.injective (Fin.ext (by omega)))
   have hcardι : Fintype.card ι + 1 = Fintype.card V := by
     have h1 : Fintype.card {v : V // ¬ v = r} = Fintype.card V - Fintype.card {v : V // v = r} :=
       Fintype.card_subtype_compl (fun v : V ↦ v = r)
@@ -1049,19 +1050,19 @@ theorem mcstCost_rooted_isPermutationallyConvexCost [Fintype V] [DecidableEq V]
     rw [h2] at h1
     change Fintype.card ι = Fintype.card V - 1 at h1
     omega
-  let f : ι → Fin (Fintype.card ι) := fun x ↦ ⟨(τ x.1 : ℕ) - 1, by
-    have := (τ x.1).isLt
+  let f : ι → Fin (Fintype.card ι) := fun x ↦ ⟨(τ x.val : ℕ) - 1, by
+    have := (τ x.val).isLt
     have := hτ_pos x
     omega⟩
   have hf_inj : Function.Injective f := by
     intro x y hxy
-    have h1 : (τ x.1 : ℕ) - 1 = (τ y.1 : ℕ) - 1 := congrArg Fin.val hxy
+    have h1 : (τ x.val : ℕ) - 1 = (τ y.val : ℕ) - 1 := congrArg Fin.val hxy
     have hx := hτ_pos x
     have hy := hτ_pos y
     exact Subtype.ext (τ.injective (Fin.ext (by omega)))
   let σ : ι ≃ Fin (Fintype.card ι) :=
     Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, by simp⟩)
-  have hσ_val : ∀ x : ι, (σ x : ℕ) = (τ x.1 : ℕ) - 1 := fun x ↦ by
+  have hσ_val : ∀ x : ι, (σ x : ℕ) = (τ x.val : ℕ) - 1 := fun x ↦ by
     simp [σ, f]
   have hpref : ∀ m : ℕ,
       (GameTheory.prefixCoalition σ m).map (Function.Embedding.subtype _) ∪ {r} =
@@ -1099,7 +1100,7 @@ theorem mcstCost_rooted_isPermutationallyConvexCost [Fintype V] [DecidableEq V]
     rcases Finset.mem_map.mp hvS' with ⟨x, hxS, rfl⟩
     rw [← hpref_ins k, Finset.mem_insert] at hvP
     rcases hvP with hxr | hxP
-    · exact x.2 hxr
+    · exact x.property hxr
     · rcases Finset.mem_map.mp hxP with ⟨y, hyP, hyx⟩
       exact Finset.disjoint_left.mp hdisj hxS (Subtype.ext hyx.symm ▸ hyP)
   have hcost_pref : ∀ m : ℕ, G.rootedMcstCost w r (GameTheory.prefixCoalition σ m) =
@@ -1159,7 +1160,8 @@ theorem exists_fin4_mcst_permutationallyConvex_not_submodular :
     if (a = 0 ∧ b = 1) ∨ (a = 0 ∧ b = 3) then 4
     else if (a = 1 ∧ b = 2) ∨ (a = 2 ∧ b = 3) then 2
     else 10
-  let w : Sym2 (Fin 4) → ℝ := Sym2.lift ⟨fun x y ↦ pairWeight (min x.1 y.1) (max x.1 y.1), by
+  let w : Sym2 (Fin 4) → ℝ :=
+    Sym2.lift ⟨fun x y ↦ pairWeight (min x.val y.val) (max x.val y.val), by
     intro x y
     simp [min_comm, max_comm]⟩
   have hw_pos : ∀ e, 0 < w e := by
@@ -1204,7 +1206,7 @@ theorem exists_fin4_mcst_permutationallyConvex_not_submodular :
     ext ⟨v, hv⟩
     fin_cases v <;> simp [S, T, b1, b2, b3]
   have hc_inter : G.rootedMcstCost w 0 (S ∩ T) = 10 := by
-    rw [hST_inter, G.rootedMcstCost_singleton w b2 ((top_adj 0 b2.1).mpr b2.2.symm)]
+    rw [hST_inter, G.rootedMcstCost_singleton w b2 ((top_adj 0 b2.val).mpr b2.property.symm)]
     simp [b2, w, pairWeight]
   have hc_S : G.rootedMcstCost w 0 S ≤ 6 := by
     let U₁ : Finset (Fin 4) := {0, 1, 2}
@@ -1331,9 +1333,9 @@ theorem exists_fin4_mcst_permutationallyConvex_not_submodular :
     have hadj' := (fromEdgeSet_adj _).mp hadj
     let e₀ := s(r', u)
     have he₀_mem : e₀ ∈ T_all := Finset.mem_coe.mp hadj'.1
-    have hu_ne : u.1 ≠ 0 := fun h ↦ hadj'.2 (Subtype.ext h).symm
+    have hu_ne : u.val ≠ 0 := fun h ↦ hadj'.2 (Subtype.ext h).symm
     have he₀_wt : 4 ≤ w (e₀.map Subtype.val) := by
-      simpa [e₀, Sym2.map_mk, r'] using hw_root u.1 hu_ne
+      simpa [e₀, Sym2.map_mk, r'] using hw_root u.val hu_ne
     have hcard_all : T_all.card = 3 := by
       have h := hT_all.card_add_one
       have hc : Fintype.card ↥((Finset.univ : Finset (Fin 4)) : Set (Fin 4)) = 4 := by simp

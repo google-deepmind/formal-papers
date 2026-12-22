@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+
+public import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -19,8 +21,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 For independent real Gaussian variables `X ~ gaussianReal m₁ v₁` and `Y ~ gaussianReal m₂ v₂`,
 binary and finite weighted linear combinations remain Gaussian with linearly combined means and
 square-weighted variances (`IndepFun.hasLaw_sub_gaussianReal`,
-`IndepFun.hasLaw_add_mul_gaussianReal`, `iIndepFun.hasLaw_finset_sum_mul_gaussianReal`,
-`iIndepFun.hasLaw_sum_mul_gaussianReal`). Combining the pointwise identity
+`IndepFun.hasLaw_add_mul_gaussianReal`, and upstream
+`ProbabilityTheory.iIndepFun.hasLaw_sum_mul_gaussianReal`). Combining the pointwise identity
 `max x y = (x + y + |x - y|) / 2` with the half-normal first moment
 `TauCeti.Probability.integral_abs_gaussianReal` yields exact expectations of `max X Y` and
 `min X Y`, specializing to `m + √((v₁ + v₂) / (2 * π))` and `m - √((v₁ + v₂) / (2 * π))` when
@@ -40,9 +42,6 @@ on `Set.Ici 1`.
 * `ProbabilityTheory.IndepFun.hasLaw_sub_gaussianReal`,
   `ProbabilityTheory.IndepFun.hasLaw_add_mul_gaussianReal`: laws of independent differences and
   binary linear combinations of real Gaussian random variables.
-* `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_mul_gaussianReal`,
-  `ProbabilityTheory.iIndepFun.hasLaw_sum_mul_gaussianReal`: laws of weighted finite `Finset` and
-  `[Fintype ι]` sums of mutually independent real Gaussians (including empty index sets).
 * `ProbabilityTheory.HasLaw.integrable_max_gaussianReal`,
   `ProbabilityTheory.HasLaw.integrable_min_gaussianReal`: Bochner integrability of pairwise
   maxima and minima of real Gaussian random variables.
@@ -77,6 +76,8 @@ on `Set.Ici 1`.
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
 * N. L. Johnson, S. Kotz, and N. Balakrishnan, *Continuous Univariate Distributions, Vol. 1*,
   2nd ed., John Wiley & Sons, Inc., New York, 1994, Ch. 13, ISBN 0-471-58495-9.
+* Zeming Wei, Yiwen Guo, Yisen Wang, *Identifying and Understanding Cross-Class Features in
+  Adversarial Training*, arXiv:2506.05032 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -132,68 +133,6 @@ theorem IndepFun.hasLaw_add_mul_gaussianReal
   exact hind.hasLaw_add hXa hYb
 
 end LinearCombinations
-
-section FamilyLinearCombinations
-
-variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ι → Ω → ℝ} {m : ι → ℝ}
-  {v : ι → ℝ≥0}
-
-/-- A weighted `Finset` sum `ω ↦ ∑ i ∈ s, a i * X i ω` of mutually independent real Gaussian
-random variables with laws `gaussianReal (m i) (v i)` has law
-`gaussianReal (∑ i ∈ s, a i * m i) (∑ i ∈ s, ⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)`. Handles
-`s = ∅` cleanly without nonemptiness hypotheses. -/
-theorem iIndepFun.hasLaw_finset_sum_mul_gaussianReal
-    (hindep : iIndepFun X P) (s : Finset ι) (a : ι → ℝ)
-    (hX : ∀ i ∈ s, HasLaw (X i) (gaussianReal (m i) (v i)) P) :
-    HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
-      (gaussianReal (∑ i ∈ s, a i * m i)
-        (∑ i ∈ s, ⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)) P := by
-  classical
-  have hP : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hsub : iIndepFun (fun i : s ↦ fun ω ↦ a i * X i ω) P :=
-    (hindep.precomp Subtype.val_injective).comp (fun (i : s) x ↦ a i * x)
-      (fun _ ↦ measurable_const_mul _)
-  have hsublaw : ∀ i : s,
-      HasLaw (fun ω ↦ a i * X i ω)
-        (gaussianReal (a i * m i) (⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)) P :=
-    fun i ↦ gaussianReal_const_mul (hX i i.2) (a i)
-  have key : ∀ t : Finset s,
-      HasLaw (∑ i ∈ t, fun ω ↦ a (i : ι) * X (i : ι) ω)
-        (gaussianReal (∑ i ∈ t, a (i : ι) * m (i : ι))
-          (∑ i ∈ t, ⟨a (i : ι) ^ 2, sq_nonneg (a (i : ι))⟩ * v (i : ι))) P := by
-    intro t
-    induction t using Finset.induction_on with
-    | empty =>
-        simp only [Finset.sum_empty, gaussianReal_zero_var]
-        exact hasLaw_dirac_of_ae_eq (Filter.Eventually.of_forall fun _ ↦ rfl)
-    | @insert i t hi ih =>
-        have hind :
-            IndepFun (∑ j ∈ t, fun ω ↦ a (j : ι) * X (j : ι) ω)
-              (fun ω ↦ a (i : ι) * X (i : ι) ω) P :=
-          hsub.indepFun_finsetSum_of_notMem₀ (fun j ↦ (hsublaw j).aemeasurable) hi
-        have hadd := hind.symm.hasLaw_add (hsublaw i) ih
-        rw [gaussianReal_conv_gaussianReal] at hadd
-        simpa only [Finset.sum_insert hi] using hadd
-  have hfun : (fun ω ↦ ∑ i ∈ s, a i * X i ω) = ∑ i : s, fun ω ↦ a (i : ι) * X (i : ι) ω := by
-    funext ω
-    rw [Finset.sum_apply]
-    exact (Finset.sum_coe_sort s fun i ↦ a i * X i ω).symm
-  rw [hfun, ← Finset.sum_coe_sort s (fun i ↦ a i * m i),
-    ← Finset.sum_coe_sort s (fun i ↦ ⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)]
-  exact key Finset.univ
-
-/-- A weighted `[Fintype ι]` sum `ω ↦ ∑ i, a i * X i ω` of mutually independent real Gaussian
-random variables with laws `gaussianReal (m i) (v i)` has law
-`gaussianReal (∑ i, a i * m i) (∑ i, ⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)`, including when `ι` is
-empty. -/
-theorem iIndepFun.hasLaw_sum_mul_gaussianReal [Fintype ι]
-    (hindep : iIndepFun X P) (a : ι → ℝ)
-    (hX : ∀ i, HasLaw (X i) (gaussianReal (m i) (v i)) P) :
-    HasLaw (fun ω ↦ ∑ i, a i * X i ω)
-      (gaussianReal (∑ i, a i * m i) (∑ i, ⟨a i ^ 2, sq_nonneg (a i)⟩ * v i)) P :=
-  hindep.hasLaw_finset_sum_mul_gaussianReal Finset.univ a fun i _ ↦ hX i
-
-end FamilyLinearCombinations
 
 /-! ### Integrability and expectations of pairwise Gaussian extrema -/
 
@@ -402,7 +341,7 @@ private lemma indepFun_measureReal_pos_add_smul_eq
   simp only [one_mul, one_pow] at hmeas
   rw [hmeas]
   congr 1
-  have hv_nonneg : (0 : ℝ) ≤ v := v.2
+  have hv_nonneg : (0 : ℝ) ≤ v := v.val_nonneg
   rw [show (v : ℝ) + t ^ 2 * (v : ℝ) = (v : ℝ) * (1 + t ^ 2) by ring,
     Real.sqrt_mul hv_nonneg]
   ring

@@ -27,6 +27,11 @@ and right proper model categories:
   `HomotopicalAlgebra.weakEquivalence_pullback_map_of_isRightProper'`,
   `HomotopicalAlgebra.isRightProper_iff_pullback_cogluing`,
   `HomotopicalAlgebra.isRightProper_iff_isPullback_cogluing`.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ theorem weakEquivalence_pushout_map_of_isLeftProper [IsLeftProper C]
     (w_B : B ⟶ B') (w_X : X ⟶ X') (w_A : A ⟶ A') [Cofibration i] [Cofibration i']
     [WeakEquivalence w_A] [WeakEquivalence w_B] [WeakEquivalence w_X]
     (hi : i ≫ w_B = w_A ≫ i') (hf : f ≫ w_X = w_A ≫ f') :
-    WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi hf) := by
+    WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi.symm hf.symm) := by
   let α₁ : pushout i f ⟶ pushout i (f ≫ w_X) :=
     pushout.map i f i (f ≫ w_X) (𝟙 B) w_X (𝟙 A) (by simp) (by simp)
   have : WeakEquivalence α₁ := weakEquivalence_pushout_map_right i f (f ≫ w_X) w_X rfl
@@ -110,7 +115,7 @@ theorem weakEquivalence_pushout_map_of_isLeftProper [IsLeftProper C]
   have hsq : β_top ≫ α₃ = β_left ≫ β_bot := by ext <;> simp [β_top, α₃, β_left, β_bot]
   have : WeakEquivalence (β_top ≫ α₃) := by rw [hsq]; infer_instance
   have : WeakEquivalence α₃ := weakEquivalence_of_precomp β_top α₃
-  have hcomp : α₁ ≫ α₂ ≫ α₃ = pushout.map i f i' f' w_B w_X w_A hi hf := by
+  have hcomp : α₁ ≫ α₂ ≫ α₃ = pushout.map i f i' f' w_B w_X w_A hi.symm hf.symm := by
     apply pushout.hom_ext <;> simp [α₁, α₂, α₃, u₀, u]
   rw [← hcomp]; infer_instance
 
@@ -121,11 +126,12 @@ theorem weakEquivalence_pushout_map_of_isLeftProper' [IsLeftProper C]
     (w_B : B ⟶ B') (w_X : X ⟶ X') (w_A : A ⟶ A') [Cofibration i] [Cofibration i']
     [WeakEquivalence w_A] [WeakEquivalence w_B] [WeakEquivalence w_X]
     (hf : f ≫ w_B = w_A ≫ f') (hi : i ≫ w_X = w_A ≫ i') :
-    WeakEquivalence (pushout.map f i f' i' w_B w_X w_A hf hi) := by
+    WeakEquivalence (pushout.map f i f' i' w_B w_X w_A hf.symm hi.symm) := by
   have hsymm :
-      (pushoutSymmetry f i).hom ≫ pushout.map i f i' f' w_X w_B w_A hi hf ≫
-          (pushoutSymmetry i' f').hom = pushout.map f i f' i' w_B w_X w_A hf hi := by ext <;> simp
-  have : WeakEquivalence (pushout.map i f i' f' w_X w_B w_A hi hf) :=
+      (pushoutSymmetry f i).hom ≫ pushout.map i f i' f' w_X w_B w_A hi.symm hf.symm ≫
+          (pushoutSymmetry i' f').hom = pushout.map f i f' i' w_B w_X w_A hf.symm hi.symm := by
+    ext <;> simp
+  have : WeakEquivalence (pushout.map i f i' f' w_X w_B w_A hi.symm hf.symm) :=
     weakEquivalence_pushout_map_of_isLeftProper i f i' f' w_X w_B w_A hi hf
   rw [← hsymm]; infer_instance
 
@@ -140,10 +146,11 @@ theorem weakEquivalence_of_isPushout_gluing [IsLeftProper C]
     (hi : i ≫ w_B = w_A ≫ i') (hf : f ≫ w_X = w_A ≫ f')
     (hinl : inl ≫ w_P = w_B ≫ inl') (hinr : inr ≫ w_P = w_X ≫ inr') :
     WeakEquivalence w_P := by
-  have : WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi hf) :=
+  have : WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi.symm hf.symm) :=
     weakEquivalence_pushout_map_of_isLeftProper i f i' f' w_B w_X w_A hi hf
   have hfac :
-      sq.isoPushout.hom ≫ pushout.map i f i' f' w_B w_X w_A hi hf ≫ sq'.isoPushout.inv = w_P :=
+      sq.isoPushout.hom ≫ pushout.map i f i' f' w_B w_X w_A hi.symm hf.symm ≫ sq'.isoPushout.inv =
+        w_P :=
     sq.hom_ext
       (by simp [reassoc_of% sq.inl_isoPushout_hom, hinl])
       (by simp [reassoc_of% sq.inr_isoPushout_hom, hinr])
@@ -159,7 +166,7 @@ theorem isLeftProper_iff_pushout_gluing :
         (w_B : B ⟶ B') (w_X : X ⟶ X') (w_A : A ⟶ A') [Cofibration i] [Cofibration i']
         [WeakEquivalence w_A] [WeakEquivalence w_B] [WeakEquivalence w_X]
         (hi : i ≫ w_B = w_A ≫ i') (hf : f ≫ w_X = w_A ≫ f'),
-        WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi hf) := by
+        WeakEquivalence (pushout.map i f i' f' w_B w_X w_A hi.symm hf.symm) := by
   refine ⟨fun _ _ _ _ _ _ _ i f i' f' w_B w_X w_A _ _ _ _ _ hi hf ↦
       weakEquivalence_pushout_map_of_isLeftProper i f i' f' w_B w_X w_A hi hf,
     fun h ↦ (isLeftProper_iff_pushout C).mpr fun A B X i w _ _ ↦ ?_⟩

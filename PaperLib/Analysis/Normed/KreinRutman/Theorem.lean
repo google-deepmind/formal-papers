@@ -43,6 +43,11 @@ Building on `PaperLib.Analysis.Normed.KreinRutman.Basic`, this module proves:
   - `ContinuousLinearMap.stronglyPositiveFinTwo_witness`
   - `ContinuousLinearMap.nilpotentFinTwo_not_stronglyPositive_witness`
   - `ContinuousLinearMap.rotationFinTwo_not_mapsTo_nonnegCone_witness`
+
+## References
+
+* Omar Abdul Halim, Mohammad El Smaily, *Asymptotic regimes of an integro-difference equation
+  with discontinuous kernel*, arXiv:2207.12277 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma exists_cone_lower_growth_of_gelfandRadius_pos {K : Set E} (hK : Is
     have h0 := congrArg (fun L : TauCeti.Complexification E →L[ℂ] _ ↦
       (L (TauCeti.Complexification.ofReal x)).re) h10
     simpa using h0
-  obtain ⟨μ, hμ_spec, hμ_nnnorm⟩ := spectrum.exists_nnNorm_eq_spectralRadius T.complexify
+  obtain ⟨μ, hμ_spec, hμ_nnnorm⟩ := spectrum.exists_eNorm_eq_spectralRadius T.complexify
   rw [spectralRadius_complexify_eq_gelfandRadius] at hμ_nnnorm
   have hμ_norm : ‖μ‖ = gelfandRadius T := by
     have h := congrArg ENNReal.toReal hμ_nnnorm

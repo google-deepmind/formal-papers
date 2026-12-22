@@ -6,9 +6,9 @@ public import PaperLib.Probability.SpikedSampleCovariance.MartingaleRosenthal
 public import PaperLib.Probability.SpikedSampleCovariance.SecularReduction
 
 import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.McDiarmid.Basic
@@ -24,7 +24,7 @@ and spectral-edge analysis:
    version `ProbabilityTheory.integral_norm_sub_mean_pow_two_mul_le_of_leaveOneOut`, converting
    leave-one-column-out resolvent approximations into `L^{2m}` moment bounds.
 2. **Real-to-complex spectral measure identification and exact companion trace identity**:
-   `Matrix.bbpSpecMeas_map_ofReal`, `Matrix.resolventTransform_spectralMeasure_real`,
+   `Matrix.resolventTransform_spectralMeasure_real`,
    `Matrix.trace_inv_conjTranspose_mul_self_sub_mul_conjTranspose_self`, and
    `Matrix.resolventTransform_spectralMeasure_companionSampleCovariance_eq`.
 3. **Column-level McDiarmid exponential concentration**:
@@ -594,42 +594,8 @@ section CompanionResolvent
 
 /-- Mapping a real symmetric (Hermitian) matrix into `ℂ` produces a complex Hermitian matrix. -/
 theorem bbpHerm_map_ofReal {ι : Type*} {M : Matrix ι ι ℝ} (hM : M.IsHermitian) :
-    (M.map Complex.ofReal).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, Matrix.map_apply, Complex.star_def, Complex.conj_ofReal]
-  have hij := congrFun (congrFun hM.eq i) j
-  simp only [Matrix.conjTranspose_apply, star_trivial] at hij
-  exact congrArg Complex.ofReal hij
-
-/-- Mapping a real symmetric matrix into `ℂ` preserves its empirical spectral measure. -/
-theorem bbpSpecMeas_map_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    {M : Matrix ι ι ℝ} (hM : M.IsHermitian) :
-    (M.map Complex.ofReal).spectralMeasure (bbpHerm_map_ofReal hM) = M.spectralMeasure hM := by
-  rw [Matrix.spectralMeasure_def, Matrix.spectralMeasure_def]
-  apply TauCeti.Probability.empiricalMeasureOfFintype_eq_of_map_univ_val_eq
-  apply Multiset.map_injective Complex.ofReal_injective
-  have h1 := (bbpHerm_map_ofReal hM).roots_charpoly_eq_eigenvalues
-  have h2 := hM.roots_charpoly_eq_eigenvalues
-  have hchar : (M.map Complex.ofReal).charpoly = M.charpoly.map Complex.ofRealHom :=
-    Matrix.charpoly_map M Complex.ofRealHom
-  have hsplits : M.charpoly.Splits := by
-    rw [hM.charpoly_eq]
-    exact Polynomial.Splits.prod fun _ _ ↦ Polynomial.Splits.X_sub_C _
-  have hroots :
-      (M.charpoly.map Complex.ofRealHom).roots = M.charpoly.roots.map Complex.ofReal :=
-    hsplits.roots_map Complex.ofRealHom
-  have h1' : Multiset.map (fun i ↦ ((bbpHerm_map_ofReal hM).eigenvalues i : ℂ))
-      Finset.univ.val = (M.map Complex.ofReal).charpoly.roots := by
-    simpa [RCLike.ofReal_eq_complex_ofReal] using h1.symm
-  calc Multiset.map Complex.ofReal
-        (Multiset.map (bbpHerm_map_ofReal hM).eigenvalues Finset.univ.val)
-      = Multiset.map (fun i ↦ ((bbpHerm_map_ofReal hM).eigenvalues i : ℂ))
-          Finset.univ.val := by rw [Multiset.map_map]; rfl
-    _ = (M.map Complex.ofReal).charpoly.roots := h1'
-    _ = (M.charpoly.map Complex.ofRealHom).roots := by rw [hchar]
-    _ = M.charpoly.roots.map Complex.ofReal := hroots
-    _ = Multiset.map Complex.ofReal (Multiset.map hM.eigenvalues Finset.univ.val) := by
-        rw [h2]; rfl
+    (M.map Complex.ofReal).IsHermitian :=
+  hM.map_ofReal
 
 /-- For any real symmetric matrix `M` and nonreal `z`, the Stieltjes transform of `M`'s empirical
 spectral measure equals `(card ι)⁻¹ * tr ((M.map Complex.ofReal - z • 1)⁻¹)`. -/
@@ -637,20 +603,18 @@ theorem resolventTransform_spectralMeasure_real {ι : Type*} [Fintype ι] [Decid
     [Nonempty ι] {M : Matrix ι ι ℝ} (hM : M.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) :
     resolventTransform (M.spectralMeasure hM : Measure ℝ) z =
       ((Fintype.card ι : ℕ) : ℂ)⁻¹ * (M.map Complex.ofReal - z • 1)⁻¹.trace := by
-  rw [← bbpSpecMeas_map_ofReal hM]
-  exact resolventTransform_spectralMeasure (M.map Complex.ofReal) (bbpHerm_map_ofReal hM)
-    ((bbpHerm_map_ofReal hM).notMem_spectrum_of_im_ne_zero hz)
+  rw [← spectralMeasure_map_ofReal M hM.map_ofReal,
+    resolventTransform_spectralMeasure (M.map Complex.ofReal) hM.map_ofReal
+      (hM.map_ofReal.notMem_spectrum_of_im_ne_zero hz),
+    normalizedResolventTrace_def]
 
-open scoped Matrix.Norms.L2Operator in
 /-- For any real symmetric matrix `M` and nonreal `z`,
 `‖resolventTransform (M.spectralMeasure hM) z‖ ≤ |z.im|⁻¹`. -/
 theorem norm_resolventTransform_spectralMeasure_real_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     [Nonempty ι] {M : Matrix ι ι ℝ} (hM : M.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) :
     ‖resolventTransform (M.spectralMeasure hM : Measure ℝ) z‖ ≤ |z.im|⁻¹ := by
-  rw [resolventTransform_spectralMeasure_real hM hz]
-  refine (Matrix.norm_normalized_trace_le_l2_opNorm _).trans ?_
-  simpa only [RCLike.im_to_complex] using
-    (bbpHerm_map_ofReal hM).l2_opNorm_inv_sub_smul_one_le hz
+  simpa only [probReal_univ, mul_one] using
+    norm_resolventTransform_le (μ := (M.spectralMeasure hM : Measure ℝ)) hz
 
 /-- **Exact companion resolvent trace identity**: for any rectangular complex matrix `Y` of shape
 `p × n` and any nonreal `z : ℂ`,
@@ -872,12 +836,9 @@ theorem norm_resolventTransform_companionSampleCovariance_sub_le {p n : ℕ} [No
           (Matrix.isHermitian_companionSampleCovariance hA
             (matrixOfCols Y')) : Measure ℝ) z‖ ≤
       2 / ((n : ℝ) * |z.im|) := by
-  rw [← Matrix.bbpSpecMeas_map_ofReal (Matrix.isHermitian_companionSampleCovariance hA _),
-    ← Matrix.bbpSpecMeas_map_ofReal (Matrix.isHermitian_companionSampleCovariance hA _)]
-  have h1 := Matrix.bbpHerm_map_ofReal
-    (Matrix.isHermitian_companionSampleCovariance hA (matrixOfCols Y))
-  have h2 := Matrix.bbpHerm_map_ofReal
-    (Matrix.isHermitian_companionSampleCovariance hA (matrixOfCols Y'))
+  have h1 := (Matrix.isHermitian_companionSampleCovariance hA (matrixOfCols Y)).map_ofReal
+  have h2 := (Matrix.isHermitian_companionSampleCovariance hA (matrixOfCols Y')).map_ofReal
+  rw [← Matrix.spectralMeasure_map_ofReal _ h1, ← Matrix.spectralMeasure_map_ofReal _ h2]
   refine (h1.norm_resolventTransform_spectralMeasure_sub_le_rank h2 hz).trans ?_
   rw [Fintype.card_fin]
   gcongr
@@ -962,7 +923,7 @@ theorem measurable_spectralMeasure_companionSampleCovariance_Iic_matrixOfCols {p
   let H : (Fin n → Fin p → ℝ) → {M : Matrix (Fin n) (Fin n) ℝ // M.IsHermitian} :=
     fun Y ↦ ⟨Matrix.companionSampleCovariance A (matrixOfCols Y),
       Matrix.isHermitian_companionSampleCovariance hA (matrixOfCols Y)⟩
-  exact hm_eval.comp (Matrix.measurable_spectralMeasure.subtype_val.comp
+  exact hm_eval.comp (Matrix.measurable_spectralMeasure.subtypeVal.comp
     ((measurable_companionSampleCovariance_matrixOfCols A).subtype_mk : Measurable H))
 
 /-- Grouping mutually independent matrix entries by columns yields mutually independent columns. -/

@@ -44,6 +44,12 @@ differentials, and finite-field rational-place count.
   characteristic `p`, the number of rational places of `y ^ p - y = f(x)` is
   `1 + p * #{x ∈ k | Tr_{k / ZMod p}(f(x)) = 0}`.
 * Concrete non-vacuity witnesses for `f = X ^ 4 + X ^ 2 + 1` over `ZMod 3`.
+
+## References
+
+* Max Schulz, *The Recursive Behavior of the Number of Irreducible Factors of Certain Rational
+  Transformations over Finite Fields*, arXiv:2310.01872 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -511,7 +517,7 @@ private theorem different_ratFunc_eq_of_algebra_eq {k' F : Type*} [Field k'] [Fi
 /-- **The divisor of `dx` is `(2g - 2) • P_∞`** (Stichtenoth, Proposition 6.4.1). -/
 theorem weilDifferentialDivisor_dx :
     weilDifferentialDivisor (isFunctionField k p f) (isIntegrallyClosedIn k p f)
-        (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).2
+        (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).property
         (coe_weilDifferentialOfSeparating_ne_zero (isFunctionField k p f)
           (transcendental_genX k p f)) =
       (2 * (genus k (FunctionField k p f) : ℤ) - 2) • WeilDivisor.ofPoint (inftyPlace k p f) := by
@@ -554,7 +560,7 @@ theorem weilDifferentialDivisor_dx :
 /-- The divisor of `dx`, written explicitly in terms of `p` and `f.natDegree`. -/
 theorem weilDifferentialDivisor_dx_eq_natDegree :
     weilDifferentialDivisor (isFunctionField k p f) (isIntegrallyClosedIn k p f)
-        (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).2
+        (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).property
         (coe_weilDifferentialOfSeparating_ne_zero (isFunctionField k p f)
           (transcendental_genX k p f)) =
       (((p - 1) * (f.natDegree - 1) : ℕ) - 2 : ℤ) • WeilDivisor.ofPoint (inftyPlace k p f) := by
@@ -722,13 +728,14 @@ theorem monomialWeilDiff_ne_zero (ij : ℕ × ℕ) :
 /-- Exact order of `x ^ i y ^ j dx` at `P_∞`: `(2g - 2) - (p * i + deg f * j)`. -/
 theorem weilDifferentialOrder_monomialWeilDiff_inftyPlace (ij : ℕ × ℕ) :
     weilDifferentialOrder (isFunctionField k p f) (isIntegrallyClosedIn k p f)
-        (monomialWeilDiff k p f ij).2 (monomialWeilDiff_ne_zero k p f ij) (inftyPlace k p f) =
+        (monomialWeilDiff k p f ij).property (monomialWeilDiff_ne_zero k p f ij)
+          (inftyPlace k p f) =
       (2 * (genus k (FunctionField k p f) : ℤ) - 2) -
         ((p * ij.1 + f.natDegree * ij.2 : ℕ) : ℤ) := by
   rw [weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul (isFunctionField k p f)
-      (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).2
+      (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).property
       (monomialWeilDiff_ne_zero k p f ij)
-      (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).2
+      (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).property
       (coe_weilDifferentialOfSeparating_ne_zero (isFunctionField k p f) (transcendental_genX k p f))
       (monomialWeilDiff_def k p f ij)]
   rw [← coeff_weilDifferentialDivisor, weilDifferentialDivisor_dx, WeilDivisor.coeff_zsmul,
@@ -743,11 +750,11 @@ theorem weilDifferentialOrder_monomialWeilDiff_inftyPlace (ij : ℕ × ℕ) :
 theorem weilDifferentialOrder_monomialWeilDiff_nonneg_of_ne_inftyPlace (ij : ℕ × ℕ)
     {P : Place k (FunctionField k p f)} (hP : P ≠ inftyPlace k p f) :
     0 ≤ weilDifferentialOrder (isFunctionField k p f) (isIntegrallyClosedIn k p f)
-      (monomialWeilDiff k p f ij).2 (monomialWeilDiff_ne_zero k p f ij) P := by
+      (monomialWeilDiff k p f ij).property (monomialWeilDiff_ne_zero k p f ij) P := by
   rw [weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul (isFunctionField k p f)
-      (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).2
+      (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).property
       (monomialWeilDiff_ne_zero k p f ij)
-      (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).2
+      (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).property
       (coe_weilDifferentialOfSeparating_ne_zero (isFunctionField k p f) (transcendental_genX k p f))
       (monomialWeilDiff_def k p f ij)]
   rw [← coeff_weilDifferentialDivisor, weilDifferentialDivisor_dx, WeilDivisor.coeff_zsmul,
@@ -763,7 +770,7 @@ theorem monomialWeilDiff_mem_filtration_zero_iff (ij : ℕ × ℕ) :
         weilDifferentialFiltration (0 : Divisor k (FunctionField k p f)) ↔
       p * ij.1 + f.natDegree * ij.2 + 2 ≤ (p - 1) * (f.natDegree - 1) := by
   rw [mem_weilDifferentialFiltration_zero_iff_forall_order_nonneg
-    (isFunctionField k p f) (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).2
+    (isFunctionField k p f) (isIntegrallyClosedIn k p f) (monomialWeilDiff k p f ij).property
     (monomialWeilDiff_ne_zero k p f ij)]
   constructor
   · intro h
@@ -782,7 +789,7 @@ theorem monomialWeilDiff_mem_filtration_zero_iff (ij : ℕ × ℕ) :
 pairwise distinct orders at `P_∞`. -/
 private theorem injective_ord_inftyPlace_monomial :
     Function.Injective (fun ij : holomorphicExpFinset p f.natDegree ↦
-      (inftyPlace k p f).ord ((genX k p f) ^ ij.1.1 * (genY k p f) ^ ij.1.2)) := by
+      (inftyPlace k p f).ord ((genX k p f) ^ ij.val.1 * (genY k p f) ^ ij.val.2)) := by
   intro a b hab
   dsimp only at hab
   have hp_prime : p.Prime := Fact.out
@@ -795,45 +802,45 @@ private theorem injective_ord_inftyPlace_monomial :
     push_cast
     ring
   rw [hord, hord, neg_inj, Nat.cast_inj] at hab
-  have ha := (mem_holomorphicExpFinset_iff hp_prime.two_le).mp a.2
-  have hb := (mem_holomorphicExpFinset_iff hp_prime.two_le).mp b.2
+  have ha := (mem_holomorphicExpFinset_iff hp_prime.two_le).mp a.property
+  have hb := (mem_holomorphicExpFinset_iff hp_prime.two_le).mp b.property
   have hd_pos : 0 < f.natDegree := natDegree_pos_of_not_dvd hf.out
-  have hj : a.1.2 = b.1.2 := by
+  have hj : a.val.2 = b.val.2 := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hmul_lt : f.natDegree * a.1.2 < f.natDegree * b.1.2 :=
+    · have hmul_lt : f.natDegree * a.val.2 < f.natDegree * b.val.2 :=
         Nat.mul_lt_mul_of_pos_left hlt hd_pos
-      have hbi : b.1.1 ≤ a.1.1 := by
-        have : p * b.1.1 < p * a.1.1 := by omega
+      have hbi : b.val.1 ≤ a.val.1 := by
+        have : p * b.val.1 < p * a.val.1 := by omega
         exact (Nat.lt_of_mul_lt_mul_left this).le
-      have hdvd : p ∣ f.natDegree * (b.1.2 - a.1.2) := by
-        refine ⟨a.1.1 - b.1.1, ?_⟩
-        zify [(by omega : a.1.2 ≤ b.1.2), hbi]
-        have : (p * a.1.1 + f.natDegree * a.1.2 : ℤ) = p * b.1.1 + f.natDegree * b.1.2 := by
+      have hdvd : p ∣ f.natDegree * (b.val.2 - a.val.2) := by
+        refine ⟨a.val.1 - b.val.1, ?_⟩
+        zify [(by omega : a.val.2 ≤ b.val.2), hbi]
+        have : (p * a.val.1 + f.natDegree * a.val.2 : ℤ) = p * b.val.1 + f.natDegree * b.val.2 := by
           exact_mod_cast hab
         linarith
       rcases hp_prime.dvd_mul.mp hdvd with hpd | hpj
       · exact hf.out hpd
       · have hle := Nat.le_of_dvd (by omega) hpj
         omega
-    · have hmul_lt : f.natDegree * b.1.2 < f.natDegree * a.1.2 :=
+    · have hmul_lt : f.natDegree * b.val.2 < f.natDegree * a.val.2 :=
         Nat.mul_lt_mul_of_pos_left hgt hd_pos
-      have hai : a.1.1 ≤ b.1.1 := by
-        have : p * a.1.1 < p * b.1.1 := by omega
+      have hai : a.val.1 ≤ b.val.1 := by
+        have : p * a.val.1 < p * b.val.1 := by omega
         exact (Nat.lt_of_mul_lt_mul_left this).le
-      have hdvd : p ∣ f.natDegree * (a.1.2 - b.1.2) := by
-        refine ⟨b.1.1 - a.1.1, ?_⟩
-        zify [(by omega : b.1.2 ≤ a.1.2), hai]
-        have : (p * a.1.1 + f.natDegree * a.1.2 : ℤ) = p * b.1.1 + f.natDegree * b.1.2 := by
+      have hdvd : p ∣ f.natDegree * (a.val.2 - b.val.2) := by
+        refine ⟨b.val.1 - a.val.1, ?_⟩
+        zify [(by omega : b.val.2 ≤ a.val.2), hai]
+        have : (p * a.val.1 + f.natDegree * a.val.2 : ℤ) = p * b.val.1 + f.natDegree * b.val.2 := by
           exact_mod_cast hab
         linarith
       rcases hp_prime.dvd_mul.mp hdvd with hpd | hpj
       · exact hf.out hpd
       · have hle := Nat.le_of_dvd (by omega) hpj
         omega
-  have hi : a.1.1 = b.1.1 := by
+  have hi : a.val.1 = b.val.1 := by
     rw [hj] at hab
-    have hmul : p * a.1.1 = p * b.1.1 := by omega
+    have hmul : p * a.val.1 = p * b.val.1 := by omega
     exact Nat.eq_of_mul_eq_mul_left hp_prime.pos hmul
   exact Subtype.ext (Prod.ext hi hj)
 
@@ -842,21 +849,21 @@ are `k`-linearly independent in `Ω_F(0)`. -/
 theorem linearIndependent_holomorphicMonomial :
     LinearIndependent k
       (fun ij : holomorphicExpFinset p f.natDegree ↦
-        (⟨(monomialWeilDiff k p f ij.1 :
+        (⟨(monomialWeilDiff k p f ij.val :
             Module.Dual k ↥(repartitionSpace k (FunctionField k p f))),
-          (monomialWeilDiff_mem_filtration_zero_iff k p f ij.1).mpr
-            ((mem_holomorphicExpFinset_iff (Fact.out : p.Prime).two_le).mp ij.2).2⟩ :
+          (monomialWeilDiff_mem_filtration_zero_iff k p f ij.val).mpr
+            ((mem_holomorphicExpFinset_iff (Fact.out : p.Prime).two_le).mp ij.property).2⟩ :
           ↥(weilDifferentialFiltration (0 : Divisor k (FunctionField k p f))))) := by
   have hind_F : LinearIndependent k
       (fun ij : holomorphicExpFinset p f.natDegree ↦
-        (genX k p f) ^ ij.1.1 * (genY k p f) ^ ij.1.2) :=
+        (genX k p f) ^ ij.val.1 * (genY k p f) ^ ij.val.2) :=
     Place.linearIndependent_of_injective_ord (P := inftyPlace k p f)
       (fun ij ↦ mul_ne_zero (pow_ne_zero _ (genX_ne_zero k p f))
         (pow_ne_zero _ (genY_ne_zero k p f)))
       (injective_ord_inftyPlace_monomial k p f)
   -- The `k`-linear map `g ↦ g • dx` from `F` to `Dual k (repartitionSpace k F)` is injective.
   set dx : Module.Dual k ↥(repartitionSpace k (FunctionField k p f)) :=
-    (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).1
+    (weilDifferentialOfSeparating (isFunctionField k p f) (transcendental_genX k p f)).val
   have hdx : dx ≠ 0 :=
     coe_weilDifferentialOfSeparating_ne_zero (isFunctionField k p f) (transcendental_genX k p f)
   let φ : FunctionField k p f →ₗ[k]
@@ -869,13 +876,13 @@ theorem linearIndependent_holomorphicMonomial :
     exact repartitionDualMul_ne_zero (isFunctionField k p f) hg0 hdx hg
   have hind_dual : LinearIndependent k
       (fun ij : holomorphicExpFinset p f.natDegree ↦
-        (monomialWeilDiff k p f ij.1 :
+        (monomialWeilDiff k p f ij.val :
           Module.Dual k ↥(repartitionSpace k (FunctionField k p f)))) := by
     have hfun : (φ ∘ fun ij : holomorphicExpFinset p f.natDegree ↦
-        (genX k p f) ^ ij.1.1 * (genY k p f) ^ ij.1.2) =
-        (fun ij ↦ (monomialWeilDiff k p f ij.1 :
+        (genX k p f) ^ ij.val.1 * (genY k p f) ^ ij.val.2) =
+        (fun ij ↦ (monomialWeilDiff k p f ij.val :
           Module.Dual k ↥(repartitionSpace k (FunctionField k p f)))) :=
-      funext fun ij ↦ (monomialWeilDiff_def k p f ij.1).symm
+      funext fun ij ↦ (monomialWeilDiff_def k p f ij.val).symm
     rw [← hfun]
     exact hind_F.map' φ (LinearMap.ker_eq_bot.mpr hφ_inj)
   exact LinearIndependent.of_comp
@@ -903,7 +910,7 @@ theorem coe_holomorphicMonomialBasis_apply (ij : holomorphicExpFinset p f.natDeg
     ((holomorphicMonomialBasis k p f ij :
         ↥(weilDifferentialFiltration (0 : Divisor k (FunctionField k p f)))) :
         Module.Dual k ↥(repartitionSpace k (FunctionField k p f))) =
-      monomialWeilDiff k p f ij.1 := by
+      monomialWeilDiff k p f ij.val := by
   simp [holomorphicMonomialBasis]
 
 end HolomorphicBasis
@@ -1041,17 +1048,17 @@ private lemma fibre_degree_one_card_adicOfIrreducible {k : Type*} [Field k] [Fin
           add_right_inj] at hc
         exact (algebraMap (ZMod p) P.ResidueField).injective hc)
       hprod
-    have hdeg_e : ∀ t : ZMod p, (e t).1.degree = 1 := fun t ↦ by
-      rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) (e t).1,
-        (e t).2, Place.degree_adicOfIrreducible_X_sub_C, he t, natDegree_X_sub_C, mul_one]
+    have hdeg_e : ∀ t : ZMod p, (e t).val.degree = 1 := fun t ↦ by
+      rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) (e t).val,
+        (e t).property, Place.degree_adicOfIrreducible_X_sub_C, he t, natDegree_X_sub_C, mul_one]
     let e' : ZMod p ≃
         {Q : Place k (FunctionField k p f) // Q.restrict k (RatFunc k) = P ∧ Q.degree = 1} :=
-      { toFun := fun t ↦ ⟨(e t).1, (e t).2, hdeg_e t⟩
-        invFun := fun Q ↦ e.symm ⟨Q.1, Q.2.1⟩
+      { toFun := fun t ↦ ⟨(e t).val, (e t).property, hdeg_e t⟩
+        invFun := fun Q ↦ e.symm ⟨Q.val, Q.property.1⟩
         left_inv := fun t ↦ by simp
         right_inv := fun Q ↦ by
           apply Subtype.ext
-          change (e (e.symm ⟨Q.1, Q.2.1⟩)).1 = Q.1
+          change (e (e.symm ⟨Q.val, Q.property.1⟩)).val = Q.val
           rw [e.apply_symm_apply] }
     rw [Nat.card_congr e'.symm, Nat.card_zmod]
   · rw [ite_eq_right htr]
@@ -1078,14 +1085,14 @@ private lemma fibre_degree_one_card_adicOfIrreducible {k : Type*} [Field k] [Fin
     have hempty : IsEmpty
         {Q : Place k (FunctionField k p f) // Q.restrict k (RatFunc k) = P ∧ Q.degree = 1} := by
       refine ⟨fun Q ↦ ?_⟩
-      have hQeq : Q.1 = (e ()).1 := by
-        have h1 := congrArg Subtype.val (e.apply_symm_apply ⟨Q.1, Q.2.1⟩)
-        have h2 : e.symm ⟨Q.1, Q.2.1⟩ = () := rfl
+      have hQeq : Q.val = (e ()).val := by
+        have h1 := congrArg Subtype.val (e.apply_symm_apply ⟨Q.val, Q.property.1⟩)
+        have h2 : e.symm ⟨Q.val, Q.property.1⟩ = () := rfl
         rw [h2] at h1
         exact h1.symm
-      have hdegQ : Q.1.degree = p := by
-        rw [hQeq, Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) (e ()).1,
-          (e ()).2, Place.degree_adicOfIrreducible_X_sub_C, he (), hdeg_res, one_mul]
+      have hdegQ : Q.val.degree = p := by
+        rw [hQeq, Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) (e ()).val,
+          (e ()).property, Place.degree_adicOfIrreducible_X_sub_C, he (), hdeg_res, one_mul]
       have hp1 := (Fact.out : p.Prime).one_lt
       omega
     exact Nat.card_eq_zero.mpr (Or.inl hempty)
@@ -1104,35 +1111,35 @@ theorem natCard_degree_one_places :
   -- Partition `{Q // Q.degree = 1}` by the restricted place `Q.restrict k (RatFunc k)`, which
   -- must also have degree 1 and hence corresponds to `Option k` via `Place.ratFuncDegreeOneEquiv`.
   have hdeg_rest : ∀ Q : {P : Place k (FunctionField k p f) // P.degree = 1},
-      (Q.1.restrict k (RatFunc k)).degree = 1 := fun Q ↦ by
-    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) Q.1
-    rw [Q.2] at hmul
+      (Q.val.restrict k (RatFunc k)).degree = 1 := fun Q ↦ by
+    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) Q.val
+    rw [Q.property] at hmul
     exact (mul_eq_one.mp hmul.symm).1
   let fiber (o : Option k) :=
     {Q : Place k (FunctionField k p f) //
-      Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).1 ∧ Q.degree = 1}
+      Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).val ∧ Q.degree = 1}
   let partitionEquiv : (Σ o : Option k, fiber o) ≃
       {P : Place k (FunctionField k p f) // P.degree = 1} :=
-    Equiv.ofBijective (fun x ↦ ⟨x.2.1, x.2.2.2⟩)
+    Equiv.ofBijective (fun x ↦ ⟨x.2.val, x.2.property.2⟩)
       ⟨fun ⟨o₁, Q₁⟩ ⟨o₂, Q₂⟩ h ↦ by
-          have hQ : Q₁.1 = Q₂.1 := congrArg Subtype.val h
+          have hQ : Q₁.val = Q₂.val := congrArg Subtype.val h
           have ho : o₁ = o₂ := by
             apply (Place.ratFuncDegreeOneEquiv k).injective
             apply Subtype.ext
-            rw [← Q₁.2.1, ← Q₂.2.1, hQ]
+            rw [← Q₁.property.1, ← Q₂.property.1, hQ]
           subst ho
           exact congrArg (Sigma.mk o₁) (Subtype.ext hQ),
-       fun Q ↦ ⟨⟨(Place.ratFuncDegreeOneEquiv k).symm ⟨Q.1.restrict k (RatFunc k), hdeg_rest Q⟩,
-          ⟨Q.1, by simp, Q.2⟩⟩, rfl⟩⟩
+       fun Q ↦ ⟨⟨(Place.ratFuncDegreeOneEquiv k).symm ⟨Q.val.restrict k (RatFunc k), hdeg_rest Q⟩,
+          ⟨Q.val, by simp, Q.property⟩⟩, rfl⟩⟩
   -- Every fibre is finite.
   have hfin_fiber : ∀ o : Option k, Finite (fiber o) := fun o ↦ by
     have hfin_res : Finite {Q : Place k (FunctionField k p f) //
-        Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).1} :=
+        Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).val} :=
       Set.finite_coe_iff.mpr
         (Place.finite_setOf_restrict_eq (k' := k) (F' := FunctionField k p f) k (RatFunc k) _)
-    refine Finite.of_injective (fun Q : fiber o ↦ (⟨Q.1, Q.2.1⟩ :
+    refine Finite.of_injective (fun Q : fiber o ↦ (⟨Q.val, Q.property.1⟩ :
       {Q : Place k (FunctionField k p f) //
-        Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).1})) ?_
+        Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).val})) ?_
     rintro ⟨Q₁, h₁⟩ ⟨Q₂, h₂⟩ h
     exact Subtype.ext (by simpa using h)
   rw [Nat.card_congr partitionEquiv.symm, Nat.card_sigma]
@@ -1141,7 +1148,7 @@ theorem natCard_degree_one_places :
   have hinf_card : Nat.card (fiber none) = 1 := by
     have _ : Unique (fiber none) :=
       { default := ⟨inftyPlace k p f, by simp, degree_inftyPlace k p f⟩
-        uniq := fun Q ↦ Subtype.ext ((eq_inftyPlace_iff k p f).mpr (by simpa using Q.2.1)) }
+        uniq := fun Q ↦ Subtype.ext ((eq_inftyPlace_iff k p f).mpr (by simpa using Q.property.1)) }
     exact Nat.card_unique
   rw [hinf_card]
   congr 1

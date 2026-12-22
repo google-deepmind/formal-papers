@@ -47,6 +47,11 @@ $\zeta_{0,p}^{(\mathbb{Z}/p\mathbb{Z})}(\{1\}^{n-2}, 2) = (B_{p-n} : \mathbb{Z}/
 - `MultipleZeta.intervalMultipleHarmonicSum_zmod_replicate_one_append_two`: Hessami
   Pilehrood--Tauraso congruence $\zeta_{0,p}^{(\mathbb{Z}/p\mathbb{Z})}(\{1\}^{n-2}, 2) =
   (B_{p-n} : \mathbb{Z}/p\mathbb{Z})$ for $2 \le n$ and $n + 1 < p$.
+
+## References
+
+* Roudy El Haddad, *Multiple Sums and Partition Identities*, arXiv:2102.00821 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,14 +81,15 @@ with $\zeta_{M,N}^{(K)}([]) = 1$. -/
 def intervalMultipleHarmonicSum (K : Type*) [Semifield K] (M N : ℕ) (k : List ℕ) : K :=
   ∑ s ∈ (Finset.powersetCard k.length (Finset.Ioo M N)).attach,
     ∏ j : Fin k.length,
-      (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k[j.1])⁻¹
+      (((s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k[j.val])⁻¹
 
 /-- Explicit subset-sum definition of `intervalMultipleHarmonicSum K M N k`. -/
 lemma intervalMultipleHarmonicSum_def (K : Type*) [Semifield K] (M N : ℕ) (k : List ℕ) :
     intervalMultipleHarmonicSum K M N k =
       ∑ s ∈ (Finset.powersetCard k.length (Finset.Ioo M N)).attach,
         ∏ j : Fin k.length,
-          (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k[j.1])⁻¹ :=
+          (((s.val.orderEmbOfFin
+              (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k[j.val])⁻¹ :=
   rfl
 
 /-- At the empty index list `[]`, `intervalMultipleHarmonicSum K M N []` equals $1$. -/
@@ -103,7 +109,7 @@ theorem intervalMultipleHarmonicSum_of_card_lt (K : Type*) [Semifield K] {M N : 
   have hemp : Finset.powersetCard k.length (Finset.Ioo M N) = ∅ :=
     Finset.powersetCard_eq_empty.mpr h
   exact Finset.sum_eq_zero fun s _ ↦
-    False.elim (by simpa only [hemp, Finset.notMem_empty] using s.2)
+    False.elim (by simpa only [hemp, Finset.notMem_empty] using s.property)
 
 /-- When $N \le M + 1$ and $k$ is nonempty, the open interval $(M, N)$ is empty, so
 `intervalMultipleHarmonicSum K M N k` vanishes. -/
@@ -163,17 +169,17 @@ theorem intervalMultipleHarmonicSum_succ_append_singleton (K : Type*) [Semifield
     intervalMultipleHarmonicSum_def]
   let g : Finset ℕ → K := fun s ↦
     if hs : s.card = (k ++ [a]).length then
-      ∏ j : Fin (k ++ [a]).length, (((s.orderEmbOfFin hs j : ℕ) : K) ^ (k ++ [a])[j.1])⁻¹
+      ∏ j : Fin (k ++ [a]).length, (((s.orderEmbOfFin hs j : ℕ) : K) ^ (k ++ [a])[j.val])⁻¹
     else 0
   have hattach_eq : ∀ I : Finset ℕ,
       (∑ s ∈ (Finset.powersetCard (k ++ [a]).length I).attach,
         ∏ j : Fin (k ++ [a]).length,
-          (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^
-            (k ++ [a])[j.1])⁻¹) =
+          (((s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^
+            (k ++ [a])[j.val])⁻¹) =
         ∑ s ∈ Finset.powersetCard (k ++ [a]).length I, g s := fun I ↦ by
     rw [← Finset.sum_attach (Finset.powersetCard (k ++ [a]).length I) g]
     exact Finset.sum_congr rfl fun s _ ↦ by
-      simp only [g, (Finset.mem_powersetCard.mp s.2).2, dite_true]
+      simp only [g, (Finset.mem_powersetCard.mp s.property).2, dite_true]
   rw [hattach_eq, hattach_eq, hpow, Finset.sum_union hdisj, Finset.sum_mul]
   congr 1
   have hinj : Set.InjOn (insert N) (Finset.powersetCard r (Finset.Ioo M N) : Set (Finset ℕ)) := by
@@ -185,35 +191,35 @@ theorem intervalMultipleHarmonicSum_succ_append_singleton (K : Type*) [Semifield
   rw [Finset.sum_image hinj,
     ← Finset.sum_attach (Finset.powersetCard r (Finset.Ioo M N)) (fun t ↦ g (insert N t))]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  have ht_sub : t.1 ⊆ Finset.Ioo M N := (Finset.mem_powersetCard.mp t.2).1
-  have ht_card : t.1.card = r := (Finset.mem_powersetCard.mp t.2).2
-  have ht_notMem : N ∉ t.1 := fun h ↦ hnotMem (ht_sub h)
-  have hins_card : (insert N t.1).card = (k ++ [a]).length := by
+  have ht_sub : t.val ⊆ Finset.Ioo M N := (Finset.mem_powersetCard.mp t.property).1
+  have ht_card : t.val.card = r := (Finset.mem_powersetCard.mp t.property).2
+  have ht_notMem : N ∉ t.val := fun h ↦ hnotMem (ht_sub h)
+  have hins_card : (insert N t.val).card = (k ++ [a]).length := by
     rw [Finset.card_insert_of_notMem ht_notMem, ht_card, hlen]
   simp only [g, hins_card, dite_true]
   let e : Fin (r + 1) ≃ Fin (k ++ [a]).length := finCongr hlen.symm
   rw [← e.prod_comp, Fin.prod_univ_castSucc]
-  have hins_r : (insert N t.1).card = r + 1 := hlen ▸ hins_card
+  have hins_r : (insert N t.val).card = r + 1 := hlen ▸ hins_card
   have hemb := orderEmbOfFin_insert_gt_Ioo ht_sub ht_card ht_notMem
   have horder_eq : ∀ j : Fin (r + 1),
-      (insert N t.1).orderEmbOfFin hins_card (e j) = (insert N t.1).orderEmbOfFin hins_r j := by
+      (insert N t.val).orderEmbOfFin hins_card (e j) = (insert N t.val).orderEmbOfFin hins_r j := by
     intro j
     have he_mono : StrictMono e := fun _ _ h ↦ h
     exact congr_fun (Finset.orderEmbOfFin_unique hins_r
-      (fun x ↦ Finset.orderEmbOfFin_mem (insert N t.1) hins_card (e x))
-      (((insert N t.1).orderEmbOfFin hins_card).strictMono.comp he_mono)) j
+      (fun x ↦ Finset.orderEmbOfFin_mem (insert N t.val) hins_card (e x))
+      (((insert N t.val).orderEmbOfFin hins_card).strictMono.comp he_mono)) j
   congr 1
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hemb_i : (insert N t.1).orderEmbOfFin hins_card (e i.castSucc) =
-        t.1.orderEmbOfFin ht_card i := by
+    have hemb_i : (insert N t.val).orderEmbOfFin hins_card (e i.castSucc) =
+        t.val.orderEmbOfFin ht_card i := by
       rw [horder_eq i.castSucc]
       simpa only [Fin.snoc_castSucc] using congr_fun hemb i.castSucc
-    have hget : (k ++ [a])[(e i.castSucc).1] = k[i.1] := List.getElem_append_left i.2
+    have hget : (k ++ [a])[(e i.castSucc).val] = k[i.val] := List.getElem_append_left i.isLt
     rw [hemb_i, hget]
-  · have hemb_last : (insert N t.1).orderEmbOfFin hins_card (e (Fin.last r)) = N := by
+  · have hemb_last : (insert N t.val).orderEmbOfFin hins_card (e (Fin.last r)) = N := by
       rw [horder_eq (Fin.last r)]
       simpa only [Fin.snoc_last] using congr_fun hemb (Fin.last r)
-    have hget_last : (k ++ [a])[(e (Fin.last r)).1] = a := by
+    have hget_last : (k ++ [a])[(e (Fin.last r)).val] = a := by
       change (k ++ [a])[k.length] = a
       simp only [List.getElem_append_right (le_refl k.length), Nat.sub_self, List.getElem_cons_zero]
     rw [hemb_last, hget_last]
@@ -311,13 +317,14 @@ $(0, p)$. -/
 theorem finiteMultipleZetaList_eq_mkKanekoZagier (k : List ℕ) :
     finiteMultipleZetaList k =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
-        intervalMultipleHarmonicSum (ZMod p.1) 0 p.1 k := by
+        let : Fact p.val.Prime := ⟨p.property⟩
+        intervalMultipleHarmonicSum (ZMod p.val) 0 p.val k := by
   rw [finiteMultipleZetaList_def, finiteMultipleZeta_def]
   apply congr_arg mkKanekoZagier
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  rw [← intervalMultipleHarmonicSum_zero_succ (ZMod p.1) (p.1 - 1) k, Nat.sub_add_cancel p.2.pos]
+  let : Fact p.val.Prime := ⟨p.property⟩
+  rw [← intervalMultipleHarmonicSum_zero_succ (ZMod p.val) (p.val -
+      1) k, Nat.sub_add_cancel p.property.pos]
 
 /-- At the empty list `[]`, `finiteMultipleZetaList []` equals $1$. -/
 @[simp, grind =]
@@ -470,56 +477,60 @@ private noncomputable def pIntegralSubring (p : ℕ) [Fact p.Prime] : Subring �
     ((Fact.out : p.Prime).dvd_mul.mp (dvd_trans hdvd (Rat.add_den_dvd a b))).elim ha hb
   zero_mem' := by
     simpa only [Set.mem_ofPred_eq, Rat.den_zero] using (Fact.out : p.Prime).not_dvd_one
-  neg_mem' {a} ha := by simpa only [Set.mem_ofPred_eq, Rat.den_neg_eq_den] using ha
+  neg_mem' {a} ha := by simpa only [Set.mem_ofPred_eq, Rat.neg_den] using ha
 
 private noncomputable def pIntegralToZModHom (p : ℕ) [Fact p.Prime] :
     pIntegralSubring p →+* ZMod p where
-  toFun x := (x.1 : ZMod p)
+  toFun x := (x.val : ZMod p)
   map_one' := by simp
   map_zero' := by simp
   map_add' x y := by
-    have hx : (x.1.den : ZMod p) ≠ 0 := fun h ↦ x.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hy : (y.1.den : ZMod p) ≠ 0 := fun h ↦ y.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hxy : ((x.1 + y.1).den : ZMod p) ≠ 0 :=
-      fun h ↦ (pIntegralSubring p).add_mem x.2 y.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hQ : (((x.1 + y.1).num : ℚ) * x.1.den * y.1.den) =
-        ((x.1.num * (y.1.den : ℤ) + y.1.num * (x.1.den : ℤ)) : ℚ) * (x.1 + y.1).den := by
-      have hsum : ((x.1 + y.1).num : ℚ) / (x.1 + y.1).den =
-          (x.1.num : ℚ) / x.1.den + (y.1.num : ℚ) / y.1.den := by
+    have hx : (x.val.den : ZMod p) ≠ 0 := fun h ↦ x.property ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hy : (y.val.den : ZMod p) ≠ 0 := fun h ↦ y.property ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hxy : ((x.val + y.val).den : ZMod p) ≠ 0 :=
+      fun h ↦ (pIntegralSubring p).add_mem x.property y.property
+          ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hQ : (((x.val + y.val).num : ℚ) * x.val.den * y.val.den) =
+        ((x.val.num * (y.val.den : ℤ) + y.val.num * (x.val.den : ℤ)) : ℚ) * (x.val +
+            y.val).den := by
+      have hsum : ((x.val + y.val).num : ℚ) / (x.val + y.val).den =
+          (x.val.num : ℚ) / x.val.den + (y.val.num : ℚ) / y.val.den := by
         rw [Rat.num_div_den, Rat.num_div_den, Rat.num_div_den]
-      have hxQ : (x.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.1.den_nz
-      have hyQ : (y.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.1.den_nz
-      have hxyQ : ((x.1 + y.1).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x.1 + y.1).den_nz
+      have hxQ : (x.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.val.den_nz
+      have hyQ : (y.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.val.den_nz
+      have hxyQ : ((x.val + y.val).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x.val + y.val).den_nz
       push_cast; field_simp [hxQ, hyQ, hxyQ] at hsum ⊢; linarith
-    have hZ : (x.1 + y.1).num * (x.1.den : ℤ) * y.1.den =
-        (x.1.num * y.1.den + y.1.num * x.1.den) * (x.1 + y.1).den := by exact_mod_cast hQ
+    have hZ : (x.val + y.val).num * (x.val.den : ℤ) * y.val.den =
+        (x.val.num * y.val.den + y.val.num * x.val.den) * (x.val + y.val).den := by
+            exact_mod_cast hQ
     have hmod := congr_arg (Int.cast : ℤ → ZMod p) hZ
     simp only [Int.cast_mul, Int.cast_add, Int.cast_natCast] at hmod
     rw [Rat.cast_def, Rat.cast_def, Rat.cast_def]
     field_simp [hx, hy, hxy]; linear_combination hmod
   map_mul' x y := by
-    have hx : (x.1.den : ZMod p) ≠ 0 := fun h ↦ x.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hy : (y.1.den : ZMod p) ≠ 0 := fun h ↦ y.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hxy : ((x.1 * y.1).den : ZMod p) ≠ 0 :=
-      fun h ↦ (pIntegralSubring p).mul_mem x.2 y.2 ((ZMod.natCast_eq_zero_iff _ _).mp h)
-    have hQ : (((x.1 * y.1).num : ℚ) * x.1.den * y.1.den) =
-        ((x.1.num * y.1.num) : ℚ) * (x.1 * y.1).den := by
-      have hprod : ((x.1 * y.1).num : ℚ) / (x.1 * y.1).den =
-          ((x.1.num : ℚ) / x.1.den) * ((y.1.num : ℚ) / y.1.den) := by
+    have hx : (x.val.den : ZMod p) ≠ 0 := fun h ↦ x.property ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hy : (y.val.den : ZMod p) ≠ 0 := fun h ↦ y.property ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hxy : ((x.val * y.val).den : ZMod p) ≠ 0 :=
+      fun h ↦ (pIntegralSubring p).mul_mem x.property y.property
+          ((ZMod.natCast_eq_zero_iff _ _).mp h)
+    have hQ : (((x.val * y.val).num : ℚ) * x.val.den * y.val.den) =
+        ((x.val.num * y.val.num) : ℚ) * (x.val * y.val).den := by
+      have hprod : ((x.val * y.val).num : ℚ) / (x.val * y.val).den =
+          ((x.val.num : ℚ) / x.val.den) * ((y.val.num : ℚ) / y.val.den) := by
         rw [Rat.num_div_den, Rat.num_div_den, Rat.num_div_den]
-      have hxQ : (x.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.1.den_nz
-      have hyQ : (y.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.1.den_nz
-      have hxyQ : ((x.1 * y.1).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x.1 * y.1).den_nz
+      have hxQ : (x.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.val.den_nz
+      have hyQ : (y.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.val.den_nz
+      have hxyQ : ((x.val * y.val).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x.val * y.val).den_nz
       field_simp [hxQ, hyQ, hxyQ] at hprod ⊢; linarith
-    have hZ : (x.1 * y.1).num * (x.1.den : ℤ) * y.1.den =
-        (x.1.num * y.1.num) * (x.1 * y.1).den := by exact_mod_cast hQ
+    have hZ : (x.val * y.val).num * (x.val.den : ℤ) * y.val.den =
+        (x.val.num * y.val.num) * (x.val * y.val).den := by exact_mod_cast hQ
     have hmod := congr_arg (Int.cast : ℤ → ZMod p) hZ
     simp only [Int.cast_mul, Int.cast_natCast] at hmod
     rw [Rat.cast_def, Rat.cast_def, Rat.cast_def]
     field_simp [hx, hy, hxy]; linear_combination hmod
 
 private lemma pIntegralToZModHom_apply {p : ℕ} [Fact p.Prime] (x : pIntegralSubring p) :
-    pIntegralToZModHom p x = (x.1 : ZMod p) :=
+    pIntegralToZModHom p x = (x.val : ZMod p) :=
   rfl
 
 private lemma pIntegralToZModHom_sum {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι)
@@ -527,9 +538,10 @@ private lemma pIntegralToZModHom_sum {p : ℕ} [Fact p.Prime] {ι : Type*} (s : 
     ((∑ i ∈ s, f i : ℚ) : ZMod p) = ∑ i ∈ s, (f i : ZMod p) := by
   have hmem : (∑ i ∈ s, f i) ∈ pIntegralSubring p := (pIntegralSubring p).sum_mem hf
   have hsub : (⟨∑ i ∈ s, f i, hmem⟩ : pIntegralSubring p) =
-      ∑ i ∈ s.attach, ⟨f i.1, hf i.1 i.2⟩ := by
+      ∑ i ∈ s.attach, ⟨f i.val, hf i.val i.property⟩ := by
     apply Subtype.ext
-    change ∑ i ∈ s, f i = (pIntegralSubring p).subtype (∑ i ∈ s.attach, ⟨f i.1, hf i.1 i.2⟩)
+    change ∑ i ∈ s, f i =
+        (pIntegralSubring p).subtype (∑ i ∈ s.attach, ⟨f i.val, hf i.val i.property⟩)
     rw [map_sum]; exact (Finset.sum_attach s f).symm
   have h := congr_arg (pIntegralToZModHom p) hsub
   rw [map_sum] at h
@@ -694,7 +706,7 @@ theorem sum_Icc_pow_div_prime_cast_zmod {p m : ℕ} [hp_fact : Fact p.Prime] (hm
   let pSub : pIntegralSubring p := ⟨(p : ℚ), natCast_mem (pIntegralSubring p) p⟩
   have hfi : (f i : ZMod p) = pIntegralToZModHom p (xSub * pSub ^ (m - i)) := rfl
   have hp0 : pIntegralToZModHom p pSub = 0 := by
-    rw [pIntegralToZModHom_apply, show pSub.1 = (p : ℚ) from rfl, Rat.cast_natCast,
+    rw [pIntegralToZModHom_apply, show pSub.val = (p : ℚ) from rfl, Rat.cast_natCast,
       CharP.cast_eq_zero]
   rw [hfi, map_mul, map_pow, hp0, zero_pow (by omega : m - i ≠ 0), mul_zero]
 
@@ -703,15 +715,15 @@ in the Kontsevich--Kaneko--Zagier ring, represented at each prime $p$ by
 $(B_{p - n} : \mathbb{Z}/p\mathbb{Z}) / (n : \mathbb{Z}/p\mathbb{Z})$. -/
 noncomputable def bernoulliKanekoZagier (n : ℕ) : KanekoZagierRing :=
   mkKanekoZagier fun p ↦
-    let : Fact p.1.Prime := ⟨p.2⟩
-    (bernoulli (p.1 - n) : ZMod p.1) / (n : ZMod p.1)
+    let : Fact p.val.Prime := ⟨p.property⟩
+    (bernoulli (p.val - n) : ZMod p.val) / (n : ZMod p.val)
 
 /-- Definitional expansion of `bernoulliKanekoZagier n` via `mkKanekoZagier`. -/
 lemma bernoulliKanekoZagier_def (n : ℕ) :
     bernoulliKanekoZagier n =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
-        (bernoulli (p.1 - n) : ZMod p.1) / (n : ZMod p.1) :=
+        let : Fact p.val.Prime := ⟨p.property⟩
+        (bernoulli (p.val - n) : ZMod p.val) / (n : ZMod p.val) :=
   rfl
 
 /-- At every positive even weight $2k$ ($k \ge 1$), the finite Riemann zeta analogue vanishes:
@@ -721,10 +733,10 @@ theorem bernoulliKanekoZagier_two_mul {k : ℕ} (hk : 1 ≤ k) :
     bernoulliKanekoZagier (2 * k) = 0 := by
   rw [bernoulliKanekoZagier_def]
   refine mkKanekoZagier_eq_zero_of_forall_gt (2 * k + 1) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   dsimp only
-  obtain ⟨m, hm⟩ := p.2.odd_of_ne_two (by omega)
-  have hsub_odd : Odd (p.1 - 2 * k) := ⟨m - k, by omega⟩
+  obtain ⟨m, hm⟩ := p.property.odd_of_ne_two (by omega)
+  have hsub_odd : Odd (p.val - 2 * k) := ⟨m - k, by omega⟩
   rw [bernoulli_eq_zero_of_odd hsub_odd (by omega), Rat.cast_zero, zero_div]
 
 end BernoulliPowerSumCongruence
@@ -793,17 +805,17 @@ private lemma choose_pred_prime_quotient_congr {p m : ℕ} [hp_fact : Fact p.Pri
     else 0
   obtain ⟨g, hg⟩ := prod_one_sub_prime_mul_eq_one_sub_sum (p := p) (r := m - 1) f
   let qSub : pIntegralSubring p := (∑ j ∈ Finset.Icc 1 (m - 1), f j) - (p : pIntegralSubring p) * g
-  refine ⟨qSub.1, qSub.2, ?_, ?_⟩
+  refine ⟨qSub.val, qSub.property, ?_, ?_⟩
   · have hprodQ : (pIntegralSubring p).subtype
         (∏ j ∈ Finset.Icc 1 (m - 1), (1 - (p : pIntegralSubring p) * f j)) =
         (-1 : ℚ) ^ (m - 1) * ((p - 1).choose (m - 1) : ℚ) := by
       rw [neg_one_pow_mul_choose_pred_eq_prod hp.pos (by omega : m - 1 ≤ p - 1), map_prod]
       refine Finset.prod_congr rfl fun j hj ↦ ?_
-      change 1 - (p : ℚ) * (f j).1 = 1 - (p : ℚ) / (j : ℚ)
+      change 1 - (p : ℚ) * (f j).val = 1 - (p : ℚ) / (j : ℚ)
       simp only [f, hj, dite_true, div_eq_mul_inv, one_mul]
     have hgQ := congr_arg (pIntegralSubring p).subtype hg
     rw [hprodQ, map_add, map_sub, map_one, map_mul, map_mul, map_pow, map_natCast] at hgQ
-    have hq_val : qSub.1 = (pIntegralSubring p).subtype (∑ j ∈ Finset.Icc 1 (m - 1), f j) -
+    have hq_val : qSub.val = (pIntegralSubring p).subtype (∑ j ∈ Finset.Icc 1 (m - 1), f j) -
         (p : ℚ) * (pIntegralSubring p).subtype g := rfl
     rw [hq_val, eq_div_iff hpQ]; linarith
   · change pIntegralToZModHom p qSub = _
@@ -894,7 +906,7 @@ theorem truncatedMultipleHarmonicSum_zmod_one_sub_one {p n : ℕ} [hp_fact : Fac
     have hhom : (termQ m : ZMod p) = pIntegralToZModHom p (qSub * mSub ^ d) := by
       change (termQ m : ZMod p) = (((qSub * mSub ^ d : pIntegralSubring p) : ℚ) : ZMod p)
       congr 1
-    rw [hhom, map_mul, map_pow, hq_mod, pIntegralToZModHom_apply, show mSub.1 = (m : ℚ) from rfl,
+    rw [hhom, map_mul, map_pow, hq_mod, pIntegralToZModHom_apply, show mSub.val = (m : ℚ) from rfl,
       Rat.cast_natCast]
   have hsum_zmod : ((∑ m ∈ Finset.Icc 1 (p - 1), termQ m : ℚ) : ZMod p) =
       ∑ m ∈ Finset.Icc 1 (p - 1),
@@ -945,10 +957,10 @@ theorem truncatedMultipleHarmonicSum_zmod_one_sub_one {p n : ℕ} [hp_fact : Fac
       pIntegralToZModHom p (tSub + negSub ^ (p - 1) * pSub ^ (d - 1)) := by
     rw [hsumQ_eq]; rfl
   have hp0 : pIntegralToZModHom p pSub = 0 := by
-    rw [pIntegralToZModHom_apply, show pSub.1 = (p : ℚ) from rfl, Rat.cast_natCast,
+    rw [pIntegralToZModHom_apply, show pSub.val = (p : ℚ) from rfl, Rat.cast_natCast,
       CharP.cast_eq_zero]
   rw [hcast_eq, map_add, map_mul, map_pow, map_pow, hp0, zero_pow (by omega : d - 1 ≠ 0),
-    mul_zero, add_zero, pIntegralToZModHom_apply, show tSub.1 = (T : ℚ) from rfl,
+    mul_zero, add_zero, pIntegralToZModHom_apply, show tSub.val = (T : ℚ) from rfl,
     Rat.cast_natCast]
   exact sum_Icc_pow_div_prime_cast_zmod (by omega : 1 ≤ d) (by omega : d + 1 < p)
 
@@ -958,9 +970,9 @@ theorem finiteMultipleZeta_one_sub_one {n : ℕ} (hn : 2 ≤ n) :
     finiteMultipleZeta ![1, n - 1] = (n : KanekoZagierRing) * bernoulliKanekoZagier n := by
   rw [finiteMultipleZeta_def, natCast_kanekoZagierRing, bernoulliKanekoZagier_def, ← map_mul]
   refine mkKanekoZagier_eq_of_forall_gt (n + 1) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   dsimp only [Pi.mul_apply]
-  have hn_ne : (n : ZMod p.1) ≠ 0 := natCast_zmod_ne_zero_of_pos_of_lt (by omega) (by omega)
+  have hn_ne : (n : ZMod p.val) ≠ 0 := natCast_zmod_ne_zero_of_pos_of_lt (by omega) (by omega)
   rw [truncatedMultipleHarmonicSum_zmod_one_sub_one hn hp, mul_div_cancel₀ _ hn_ne]
 
 /-- Three-fold weight specialization of Kaneko's depth-two identity: for every $n \ge 1$,
@@ -1184,7 +1196,7 @@ private lemma prod_one_sub_inv_mul_zmod {p k m : ℕ} [Fact p.Prime] (hk1 : 1 �
         (-1 : ℚ) ^ (m - 1) * ((k - 1).choose (m - 1) : ℚ) := by
       rw [neg_one_pow_mul_choose_pred_eq_prod hk1 (by omega : m - 1 ≤ k - 1), map_prod]
       refine Finset.prod_congr rfl fun j hj ↦ ?_
-      change (f j).1 = 1 - (k : ℚ) / (j : ℚ)
+      change (f j).val = 1 - (k : ℚ) / (j : ℚ)
       have hj_ne : (j : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := (Finset.mem_Icc.mp hj).1; omega)
       simp only [f, hj, dite_true, Int.cast_sub, Int.cast_natCast]; field_simp [hj_ne]
     let negSub : pIntegralSubring p :=
@@ -1206,8 +1218,8 @@ private lemma prod_one_sub_inv_mul_zmod {p k m : ℕ} [Fact p.Prime] (hk1 : 1 �
       rw [hdiv, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
       field_simp [hj_ne]
     rw [hlhs] at hhom
-    simpa only [show negSub.1 = (-1 : ℚ) from rfl,
-      show choSub.1 = ((k - 1).choose (m - 1) : ℚ) from rfl,
+    simpa only [show negSub.val = (-1 : ℚ) from rfl,
+      show choSub.val = ((k - 1).choose (m - 1) : ℚ) from rfl,
       Rat.cast_neg, Rat.cast_one, Rat.cast_natCast] using hhom
 
 /-- **Hessami Pilehrood--Tauraso congruence**: for every prime $p$ and integer $n \ge 2$ with

@@ -3,9 +3,11 @@ module
 public import PaperLib.Analysis.Complex.DistinguishedLog
 public import PaperLib.Analysis.Fourier.MultidimWienerAlgebra
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Multidimensional Wiener–Lévy Theorem, Periodic Distinguished Logarithms, and Winding Decomposition
@@ -17,7 +19,9 @@ $2\pi$-periodic functions (`DiscreteConvolution.IsCoordTwoPiPeriodic`) with cont
 multidimensional Wiener–Lévy holomorphic composition theorem via `TauCeti.holomorphicCalculusOn` and
 cycle Cauchy integrals, proves uniform multidimensional trigonometric polynomial approximation, and
 deduces the Calderón–Spitzer–Widom / Berger–Lindner periodic Wiener logarithm theorem together with
-the unique Bohr–Calderón integer winding-shift decomposition for zero-free functions in $W^d$.
+the unique Bohr–Calderón integer winding-shift decomposition for zero-free functions in $W^d$, as
+well as the one-dimensional Bohr–Wiener–Lévy factorization and real winding-logarithm representation
+on `DiscreteConvolution.AddLpOneAlgebra ℤ`.
 
 ## Main declarations
 
@@ -44,6 +48,11 @@ the unique Bohr–Calderón integer winding-shift decomposition for zero-free fu
 * `DiscreteConvolution.existsUnique_winding_and_wiener_of_zeroFree`,
   `DiscreteConvolution.im_ofConv_eq_zero_of_distinguishedLog_eq`: unique Bohr–Calderón winding-shift
   decomposition and real-coefficient consequence under Hermitian symmetry.
+* `DiscreteConvolution.AddLpOneAlgebra.angleCharAlgHom_exp`,
+  `DiscreteConvolution.AddLpOneAlgebra.exists_int_mul_exp_eq_of_angleChar_ne_zero`,
+  `DiscreteConvolution.AddLpOneAlgebra.exists_winding_and_real_log_of_angleChar_ne_zero`:
+  one-dimensional Bohr–Wiener–Lévy factorization and real winding-logarithm representation on
+  `AddLpOneAlgebra ℤ`.
 * `DiscreteConvolution.expCosAddISinFinTwo`, `DiscreteConvolution.expCoordZeroFinTwo`: nontrivial
   positive and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
 
@@ -54,6 +63,9 @@ the unique Bohr–Calderón integer winding-shift decomposition for zero-free fu
 * W. Rudin, *Fourier Analysis on Groups*, Wiley-Interscience (1962), §6.2.
 * D. Berger, A. Lindner, *A Cramér–Wold device for infinite divisibility of $\mathbb{Z}^d$-valued
   distributions*, Bernoulli **28** (2022), 1276–1283.
+* David Berger, Alexander Lindner, *A Cram\'er--Wold device for infinite divisibility of
+  $\mathbb{Z}^d$-valued distributions*, arXiv:2011.08530 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -315,12 +327,12 @@ def IsCoordTwoPiPeriodic.toContinuousMap {f : EuclideanSpace ℝ (Fin d) → ℂ
       {z | ∀ i : Fin d, z i ∈ Icc 0 (0 + 2 * Real.pi)}
     have hK_compact : IsCompact K := isCompact_periodCube 0
     have hK_compactSpace : CompactSpace K := isCompact_iff_compactSpace.mp hK_compact
-    let q : K → UnitAddTorus (Fin d) := fun z ↦ toUnitAddTorus z.1
-    have hq_cont : Continuous q := continuous_toUnitAddTorus.comp continuous_subtype_val
+    let q : K → UnitAddTorus (Fin d) := fun z ↦ toUnitAddTorus z.val
+    have hq_cont : Continuous q := continuous_toUnitAddTorus.comp continuous_subtypeVal
     have hq_surj : Function.Surjective q := by
       intro t
       refine ⟨⟨fromUnitAddTorus t, fun i ↦ ?_⟩, toUnitAddTorus_fromUnitAddTorus t⟩
-      have hmem := (AddCircle.equivIco 1 0 (t i)).2
+      have hmem := (AddCircle.equivIco 1 0 (t i)).property
       simp only [zero_add, mem_Ico] at hmem
       simp only [fromUnitAddTorus_apply, zero_add, mem_Icc]
       exact ⟨mul_nonneg Real.two_pi_pos.le hmem.1,
@@ -328,12 +340,12 @@ def IsCoordTwoPiPeriodic.toContinuousMap {f : EuclideanSpace ℝ (Fin d) → ℂ
     have hq_quot : IsQuotientMap q :=
       hq_cont.isClosedMap.isQuotientMap hq_cont hq_surj
     rw [hq_quot.continuous_iff]
-    have hcomp : (fun t ↦ f (fromUnitAddTorus t)) ∘ q = fun z : K ↦ f z.1 := by
+    have hcomp : (fun t ↦ f (fromUnitAddTorus t)) ∘ q = fun z : K ↦ f z.val := by
       ext z
-      obtain ⟨m, hm⟩ := exists_intVec_fromUnitAddTorus_toUnitAddTorus z.1
+      obtain ⟨m, hm⟩ := exists_intVec_fromUnitAddTorus_toUnitAddTorus z.val
       simp only [Function.comp_apply, q, hm, hf.add_two_pi_smul_intVec]
     rw [hcomp]
-    exact hc.comp continuous_subtype_val
+    exact hc.comp continuous_subtypeVal
 
 /-- Definitional equation for `IsCoordTwoPiPeriodic.toContinuousMap` as an unbundled map. -/
 theorem IsCoordTwoPiPeriodic.toContinuousMap_def {f : EuclideanSpace ℝ (Fin d) → ℂ}
@@ -365,7 +377,7 @@ theorem mFourier_toUnitAddTorus (n : Fin d → ℤ) (z : EuclideanSpace ℝ (Fin
   rw [exp_I_inner_intVec_eq_prod]
   simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, toUnitAddTorus_apply]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [fourier_coe_apply, Complex.ofReal_one, div_one, ← Complex.exp_int_mul]
+  rw [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one, ← Complex.exp_intCast_mul]
   congr 1
   push_cast
   field_simp [ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) ]
@@ -410,6 +422,7 @@ theorem memWienerAlgebra_iff_exists_summable {f : EuclideanSpace ℝ (Fin d) →
     refine ⟨AddLpOneAlgebra.toConv ⟨c, hmem⟩, ?_⟩
     ext z
     rw [torusFourierEval_def, hf z]
+    rfl
 
 /-- Every `torusFourierEval a` belongs to `MemWienerAlgebra`. -/
 theorem memWienerAlgebra_torusFourierEval (a : AddLpOneAlgebra (Fin d → ℤ)) :
@@ -627,13 +640,13 @@ private def complZeroSingletonEquiv :
 of all nonzero-mode coefficients. -/
 theorem torusFourierEval_zero_eq_zero_iff {c : AddLpOneAlgebra (Fin d → ℤ)} :
     torusFourierEval c 0 = 0 ↔
-      c.ofConv 0 = -∑' n : {m : Fin d → ℤ // m ≠ 0}, c.ofConv n.1 := by
+      c.ofConv 0 = -∑' n : {m : Fin d → ℤ // m ≠ 0}, c.ofConv n.val := by
   have hsum : Summable (fun n : Fin d → ℤ ↦ c.ofConv n) := c.summable_norm_ofConv.of_norm
   have hsplit := hsum.sum_add_tsum_compl (s := ({0} : Finset (Fin d → ℤ)))
   simp only [Finset.sum_singleton] at hsplit
-  have hsub : (∑' x : ↑((↑({0} : Finset (Fin d → ℤ)) : Set (Fin d → ℤ))ᶜ), c.ofConv x.1) =
-      ∑' n : {m : Fin d → ℤ // m ≠ 0}, c.ofConv n.1 :=
-    complZeroSingletonEquiv.tsum_eq fun n ↦ c.ofConv n.1
+  have hsub : (∑' x : ↑((↑({0} : Finset (Fin d → ℤ)) : Set (Fin d → ℤ))ᶜ), c.ofConv x.val) =
+      ∑' n : {m : Fin d → ℤ // m ≠ 0}, c.ofConv n.val :=
+    complZeroSingletonEquiv.tsum_eq fun n ↦ c.ofConv n.val
   rw [torusFourierEval_apply_zero, ← hsplit, hsub, add_eq_zero_iff_eq_neg]
 
 /-- When `torusFourierEval c 0 = 0`, `torusFourierEval c z` expands as a Lévy–Khintchine lattice
@@ -642,7 +655,7 @@ theorem torusFourierEval_eq_tsum_exp_sub_one_of_eval_zero {c : AddLpOneAlgebra (
     (hc0 : torusFourierEval c 0 = 0) (z : EuclideanSpace ℝ (Fin d)) :
     torusFourierEval c z =
       ∑' n : {m : Fin d → ℤ // m ≠ 0},
-        c.ofConv n.1 * (Complex.exp (Complex.I * (⟪intVec n.1, z⟫_ℝ : ℂ)) - 1) := by
+        c.ofConv n.val * (Complex.exp (Complex.I * (⟪intVec n.val, z⟫_ℝ : ℂ)) - 1) := by
   have hsum_z := summable_torusFourierEval_term c z
   have hsum_0 : Summable (fun n : Fin d → ℤ ↦ c.ofConv n) := c.summable_norm_ofConv.of_norm
   have hdiff : torusFourierEval c z =
@@ -663,7 +676,7 @@ theorem torusFourierEval_eq_tsum_exp_sub_one_of_eval_zero {c : AddLpOneAlgebra (
     Complex.exp_zero, sub_self, zero_add] at hsplit
   rw [hdiff, ← hsplit]
   exact complZeroSingletonEquiv.tsum_eq
-    fun n ↦ c.ofConv n.1 * (Complex.exp (Complex.I * (⟪intVec n.1, z⟫_ℝ : ℂ)) - 1)
+    fun n ↦ c.ofConv n.val * (Complex.exp (Complex.I * (⟪intVec n.val, z⟫_ℝ : ℂ)) - 1)
 
 end WienerFunctionAlgebra
 
@@ -692,7 +705,7 @@ theorem torusFourierEval_holomorphicCalculusOn (a : AddLpOneAlgebra (Fin d → �
     φAlg.toLinearMap.mkContinuous 1 fun b ↦ by simpa [φAlg] using norm_torusFourierEval_le b ξ
   have hφ_apply (b : AddLpOneAlgebra (Fin d → ℤ)) : φCLM b = torusFourierEval b ξ := by
     simp [φCLM, φAlg]
-  obtain ⟨Γ, hΓ, hn, hw⟩ := (spectrum.isCompact a).exists_cycle_windingNumber_eq_one hU ha
+  obtain ⟨Γ, hΓ, hn, hw⟩ := (spectrum.isCompact ℂ a).exists_cycle_windingNumber_eq_one hU ha
   have hΓ_res : Γ.IsIn (resolventSet ℂ a) :=
     TauCeti.Contour.Cycle.isIn_iff.mpr fun _ hz ↦
       spectrum.notMem_iff.mp (TauCeti.Contour.Cycle.isIn_iff.mp hΓ hz).2
@@ -795,7 +808,7 @@ theorem exists_trigPoly_norm_sub_lt {ψ : EuclideanSpace ℝ (Fin d) → ℂ}
   have hΨz : Ψ (toUnitAddTorus z) = ψ z := hper.toContinuousMap_toUnitAddTorus hψ_cont z
   have hPz : (c.sum fun k a ↦ a • UnitAddTorus.mFourier k) (toUnitAddTorus z) =
       ∑ k ∈ c.support, c k * Complex.exp (Complex.I * (⟪intVec k, z⟫_ℝ : ℂ)) := by
-    simp [Finsupp.sum, ContinuousMap.sum_apply, mFourier_toUnitAddTorus]
+    simp [Finsupp.sum, sum_apply, mFourier_toUnitAddTorus]
   rw [← hΨz, ← hPz]
   have hle : ‖(Ψ - c.sum fun k a ↦ a • UnitAddTorus.mFourier k) (toUnitAddTorus z)‖ ≤
       ‖Ψ - c.sum fun k a ↦ a • UnitAddTorus.mFourier k‖ :=
@@ -985,6 +998,186 @@ theorem im_ofConv_eq_zero_of_distinguishedLog_eq {f : EuclideanSpace ℝ (Fin d)
   linear_combination -hnz + hψ_sym + hconj
 
 end WienerLogarithm
+
+/-! ### Section 5b: One-Dimensional Bohr–Wiener–Lévy Factorization on `AddLpOneAlgebra ℤ` -/
+
+namespace AddLpOneAlgebra
+
+section OneDimBohrWienerLevy
+
+/-- `angleCharAlgHom θ` intertwines `NormedSpace.exp` on `AddLpOneAlgebra ℤ` with
+`Complex.exp`. -/
+@[simp]
+theorem angleCharAlgHom_exp (θ : ℝ) (a : AddLpOneAlgebra ℤ) :
+    angleCharAlgHom θ (NormedSpace.exp a) = Complex.exp (angleCharAlgHom θ a) := by
+  rw [Complex.exp_eq_exp_ℂ]
+  exact NormedSpace.map_exp_of_mem_ball (𝕂 := ℂ) (angleCharAlgHom θ)
+    (continuous_angleCharAlgHom θ) a
+    ((NormedSpace.expSeries_radius_eq_top ℂ (AddLpOneAlgebra ℤ)).symm ▸ edist_lt_top _ _)
+
+private def finOneEquivInt : (Fin 1 → ℤ) ≃ ℤ where
+  toFun n := n 0
+  invFun k _ := k
+  left_inv n := funext fun i ↦ by fin_cases i; rfl
+  right_inv _ := rfl
+
+private def toFinOne (a : AddLpOneAlgebra ℤ) : AddLpOneAlgebra (Fin 1 → ℤ) :=
+  toConv ⟨fun n ↦ a.ofConv (n 0), by
+    refine memℓp_gen ?_
+    simp only [ENNReal.toReal_one, Real.rpow_one]
+    exact (finOneEquivInt.summable_iff (f := fun k ↦ ‖a.ofConv k‖)).2 a.summable_norm_ofConv⟩
+
+private def fromFinOne (c : AddLpOneAlgebra (Fin 1 → ℤ)) : AddLpOneAlgebra ℤ :=
+  toConv ⟨fun k ↦ c.ofConv (fun _ ↦ k), by
+    refine memℓp_gen ?_
+    simp only [ENNReal.toReal_one, Real.rpow_one]
+    exact (finOneEquivInt.symm.summable_iff (f := fun n ↦ ‖c.ofConv n‖)).2
+      c.summable_norm_ofConv⟩
+
+private lemma ofConv_toFinOne (a : AddLpOneAlgebra ℤ) (n : Fin 1 → ℤ) :
+    (toFinOne a).ofConv n = a.ofConv (n 0) := rfl
+
+private lemma ofConv_fromFinOne (c : AddLpOneAlgebra (Fin 1 → ℤ)) (k : ℤ) :
+    (fromFinOne c).ofConv k = c.ofConv (fun _ ↦ k) := rfl
+
+private lemma inner_intVec_finOne (n : Fin 1 → ℤ) (z : EuclideanSpace ℝ (Fin 1)) :
+    ⟪intVec n, z⟫_ℝ = (n 0 : ℝ) * z 0 := by
+  rw [inner_intVec, Fin.sum_univ_one]
+
+private lemma torusFourierEval_toFinOne (a : AddLpOneAlgebra ℤ) (z : EuclideanSpace ℝ (Fin 1)) :
+    torusFourierEval (toFinOne a) z = angleCharAlgHom (z 0) a := by
+  rw [torusFourierEval_def, angleCharAlgHom_apply]
+  refine (tsum_congr fun n ↦ ?_).trans
+    (finOneEquivInt.tsum_eq fun k ↦
+      a.ofConv k * Complex.exp (Complex.I * (k : ℂ) * (z 0 : ℂ)))
+  change a.ofConv (n 0) * Complex.exp (Complex.I * (⟪intVec n, z⟫_ℝ : ℂ)) =
+    a.ofConv (n 0) * Complex.exp (Complex.I * ((n 0 : ℤ) : ℂ) * (z 0 : ℂ))
+  rw [inner_intVec_finOne, Complex.ofReal_mul, Complex.ofReal_intCast, mul_assoc]
+
+private lemma angleCharAlgHom_fromFinOne (c : AddLpOneAlgebra (Fin 1 → ℤ)) (θ : ℝ) :
+    angleCharAlgHom θ (fromFinOne c) =
+      torusFourierEval c (WithLp.toLp 2 (fun _ : Fin 1 ↦ θ)) := by
+  rw [angleCharAlgHom_apply, torusFourierEval_def]
+  refine (tsum_congr fun k ↦ ?_).trans
+    (finOneEquivInt.symm.tsum_eq fun n ↦
+      c.ofConv n * Complex.exp
+        (Complex.I * (⟪intVec n, WithLp.toLp 2 (fun _ : Fin 1 ↦ θ)⟫_ℝ : ℂ)))
+  change c.ofConv (fun _ ↦ k) * Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) =
+    c.ofConv (fun _ ↦ k) * Complex.exp
+      (Complex.I * (⟪intVec (fun _ : Fin 1 ↦ k), WithLp.toLp 2 (fun _ : Fin 1 ↦ θ)⟫_ℝ : ℂ))
+  have hz0 : (WithLp.toLp 2 (fun _ : Fin 1 ↦ θ) : EuclideanSpace ℝ (Fin 1)) 0 = θ := rfl
+  rw [inner_intVec_finOne, hz0, Complex.ofReal_mul, Complex.ofReal_intCast, mul_assoc]
+
+/-- **Bohr–Wiener–Lévy factorization on `AddLpOneAlgebra ℤ`**: every `a : AddLpOneAlgebra ℤ` whose
+angle Fourier series `angleCharAlgHom θ a` is everywhere nonzero on `ℝ` factors in
+`AddLpOneAlgebra ℤ` as `single m 1 * NormedSpace.exp w` for an integer winding number `m : ℤ` and
+an element `w : AddLpOneAlgebra ℤ`. -/
+theorem exists_int_mul_exp_eq_of_angleChar_ne_zero {a : AddLpOneAlgebra ℤ}
+    (hne : ∀ θ : ℝ, angleCharAlgHom θ a ≠ 0) :
+    ∃ (m : ℤ) (w : AddLpOneAlgebra ℤ), a = single m 1 * NormedSpace.exp w := by
+  let c₀ : ℂ := angleCharAlgHom 0 a
+  have hc₀ : c₀ ≠ 0 := hne 0
+  let a₀ : AddLpOneAlgebra (Fin 1 → ℤ) := c₀⁻¹ • toFinOne a
+  let f₀ : EuclideanSpace ℝ (Fin 1) → ℂ := torusFourierEval a₀
+  have hf₀ : MemWienerAlgebra f₀ := memWienerAlgebra_torusFourierEval a₀
+  have hf₀_eval (z : EuclideanSpace ℝ (Fin 1)) : f₀ z = c₀⁻¹ * angleCharAlgHom (z 0) a := by
+    simp [f₀, a₀, torusFourierEval_toFinOne]
+  have hf₀_zero : f₀ 0 = 1 := by
+    rw [hf₀_eval 0]
+    have h0 : (0 : EuclideanSpace ℝ (Fin 1)) 0 = 0 := rfl
+    rw [h0]
+    exact inv_mul_cancel₀ hc₀
+  have hf₀_ne : ∀ z : EuclideanSpace ℝ (Fin 1), f₀ z ≠ 0 := fun z ↦ by
+    rw [hf₀_eval z]
+    exact mul_ne_zero (inv_ne_zero hc₀) (hne (z 0))
+  obtain ⟨⟨k, c⟩, ⟨-, hdecomp⟩, -⟩ :=
+    existsUnique_winding_and_wiener_of_zeroFree hf₀ hf₀_zero hf₀_ne
+  refine ⟨k 0, (Complex.log c₀) • (1 : AddLpOneAlgebra ℤ) + fromFinOne c, ?_⟩
+  apply ext_angleCharAlgHom
+  intro θ
+  let z : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 (fun _ : Fin 1 ↦ θ)
+  have hz0 : z 0 = θ := rfl
+  have hexp_f₀ : Complex.exp (Complex.I * ((k 0 : ℂ) * (θ : ℂ)) + torusFourierEval c z) =
+      c₀⁻¹ * angleCharAlgHom θ a := by
+    have hin : (⟪intVec k, z⟫_ℝ : ℂ) = (k 0 : ℂ) * (θ : ℂ) := by
+      rw [inner_intVec_finOne, hz0, Complex.ofReal_mul, Complex.ofReal_intCast]
+    rw [← hin, ← hdecomp z, PaperLib.Complex.exp_continuousLog hf₀.continuous hf₀_ne z,
+      hf₀_eval z, hz0]
+  rw [map_mul, angleCharAlgHom_single, one_mul, angleCharAlgHom_exp, map_add, map_smul, map_one,
+    smul_eq_mul, mul_one, angleCharAlgHom_fromFinOne,
+    show (Complex.I * ((k 0 : ℤ) : ℂ) * (θ : ℂ)) = Complex.I * ((k 0 : ℂ) * (θ : ℂ)) by ring,
+    ← Complex.exp_add,
+    show Complex.I * ((k 0 : ℂ) * (θ : ℂ)) + (Complex.log c₀ + torusFourierEval c z) =
+      Complex.log c₀ + (Complex.I * ((k 0 : ℂ) * (θ : ℂ)) + torusFourierEval c z) by ring,
+    Complex.exp_add, Complex.exp_log hc₀, hexp_f₀, ← mul_assoc, mul_inv_cancel₀ hc₀, one_mul]
+
+/-- **Real winding-logarithm representation on `AddLpOneAlgebra ℤ`**: if `a : AddLpOneAlgebra ℤ`
+has real coordinates, satisfies `angleCharAlgHom 0 a = 1`, and vanishes nowhere on `ℝ`, then there
+exist an integer winding number `m : ℤ` and an $\ell^1$ real sequence `b : ℤ → ℝ` with `b 0 = 0`
+such that `angleCharAlgHom θ a = exp (I * m * θ + ∑' k : ℤ, b k * (exp (I * k * θ) - 1))` for all
+`θ : ℝ`. -/
+theorem exists_winding_and_real_log_of_angleChar_ne_zero {a : AddLpOneAlgebra ℤ}
+    (hre : ∀ k : ℤ, (a.ofConv k).im = 0) (h0 : angleCharAlgHom 0 a = 1)
+    (hne : ∀ θ : ℝ, angleCharAlgHom θ a ≠ 0) :
+    ∃ (m : ℤ) (b : ℤ → ℝ), b 0 = 0 ∧ Summable (fun k : ℤ ↦ |b k|) ∧
+      ∀ θ : ℝ, angleCharAlgHom θ a =
+        Complex.exp (Complex.I * (m : ℂ) * (θ : ℂ) +
+          ∑' k : ℤ, (b k : ℂ) * (Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) - 1)) := by
+  let a₁ : AddLpOneAlgebra (Fin 1 → ℤ) := toFinOne a
+  let f : EuclideanSpace ℝ (Fin 1) → ℂ := torusFourierEval a₁
+  have hf : MemWienerAlgebra f := memWienerAlgebra_torusFourierEval a₁
+  have hf0 : f 0 = 1 := by
+    rw [show f 0 = torusFourierEval a₁ 0 from rfl, torusFourierEval_toFinOne]
+    exact h0
+  have hf_ne : ∀ z : EuclideanSpace ℝ (Fin 1), f z ≠ 0 := fun z ↦ by
+    rw [show f z = torusFourierEval a₁ z from rfl, torusFourierEval_toFinOne]
+    exact hne (z 0)
+  have hsym : ∀ z : EuclideanSpace ℝ (Fin 1), f (-z) = starRingEnd ℂ (f z) :=
+    torusFourierEval_neg_eq_conj_iff_im_eq_zero.mpr fun n ↦ hre (n 0)
+  obtain ⟨⟨k, c⟩, ⟨hc0, hdecomp⟩, -⟩ := existsUnique_winding_and_wiener_of_zeroFree hf hf0 hf_ne
+  have hc_im : ∀ n : Fin 1 → ℤ, (c.ofConv n).im = 0 :=
+    im_ofConv_eq_zero_of_distinguishedLog_eq hf hf0 hf_ne hsym hdecomp
+  let c₀ : AddLpOneAlgebra ℤ := fromFinOne c
+  let b : ℤ → ℝ := fun j ↦ if j = 0 then 0 else (c₀.ofConv j).re
+  refine ⟨k 0, b, by simp [b], ?_, fun θ ↦ ?_⟩
+  · refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun j ↦ ?_) c₀.summable_norm_ofConv
+    dsimp [b]; split_ifs
+    · rw [abs_zero]; exact norm_nonneg _
+    · exact Complex.abs_re_le_norm (c₀.ofConv j)
+  · let z : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 (fun _ : Fin 1 ↦ θ)
+    have hz0 : z 0 = θ := rfl
+    have hsum_exp : Summable fun j : ℤ ↦
+        c₀.ofConv j * Complex.exp (Complex.I * (j : ℂ) * (θ : ℂ)) := by
+      refine Summable.of_norm <| c₀.summable_norm_ofConv.congr fun j ↦ ?_
+      have hnorm1 : ‖Complex.exp (Complex.I * (j : ℂ) * (θ : ℂ))‖ = 1 := by
+        rw [show Complex.I * (j : ℂ) * (θ : ℂ) = (((j : ℝ) * θ : ℝ) : ℂ) * Complex.I by
+          push_cast; ring]
+        exact Complex.norm_exp_ofReal_mul_I _
+      rw [norm_mul, hnorm1, mul_one]
+    have hsum_coeff : Summable fun j : ℤ ↦ c₀.ofConv j := c₀.summable_norm_ofConv.of_norm
+    have hterm : ∀ j : ℤ,
+        (b j : ℂ) * (Complex.exp (Complex.I * (j : ℂ) * (θ : ℂ)) - 1) =
+          c₀.ofConv j * Complex.exp (Complex.I * (j : ℂ) * (θ : ℂ)) - c₀.ofConv j := by
+      intro j
+      by_cases hj : j = 0
+      · subst hj; simp [b]
+      · have hre_c : ((c₀.ofConv j).re : ℂ) = c₀.ofConv j :=
+          Complex.ext rfl (hc_im (fun _ ↦ j)).symm
+        simp [b, hj, hre_c, mul_sub]
+    have hc0_sum : ∑' j : ℤ, c₀.ofConv j = 0 := by
+      rw [← angleCharAlgHom_zero_apply c₀, angleCharAlgHom_fromFinOne]
+      simpa only [show WithLp.toLp 2 (fun _ : Fin 1 ↦ (0 : ℝ)) = 0 from rfl] using hc0
+    have htsum_b : (∑' j : ℤ, (b j : ℂ) * (Complex.exp (Complex.I * (j : ℂ) * (θ : ℂ)) - 1)) =
+        torusFourierEval c z := by
+      rw [tsum_congr hterm, hsum_exp.tsum_sub hsum_coeff, hc0_sum, sub_zero,
+        ← angleCharAlgHom_apply, angleCharAlgHom_fromFinOne]
+    have hin : Complex.I * ((k 0 : ℤ) : ℂ) * (θ : ℂ) = Complex.I * (⟪intVec k, z⟫_ℝ : ℂ) := by
+      rw [inner_intVec_finOne, hz0, Complex.ofReal_mul, Complex.ofReal_intCast]; ring
+    rw [htsum_b, hin, ← hdecomp z, PaperLib.Complex.exp_continuousLog hf.continuous hf_ne z,
+      show f z = torusFourierEval a₁ z from rfl, torusFourierEval_toFinOne, hz0]
+
+end OneDimBohrWienerLevy
+end AddLpOneAlgebra
 
 /-! ### Section 6: Nontrivial Positive and Negative Witnesses on `Fin 2` -/
 

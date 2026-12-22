@@ -245,11 +245,11 @@ theorem norm_sobolevH10VecInclL (u : SobolevH10Vec Ω) : ‖sobolevH10VecInclL u
 def sobolevH1VecValueL :
     SobolevH1Vec Ω →L[ℝ]
       PiLp 2 (fun _ : Fin d ↦ Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :=
-  piLpMapL W1p.valueL
+  piLpMapL W1p.value
 
 @[simp]
 theorem sobolevH1VecValueL_apply (u : SobolevH1Vec Ω) (i : Fin d) :
-    sobolevH1VecValueL u i = W1p.value (u i) := by exact W1p.valueL_apply (u i)
+    sobolevH1VecValueL u i = W1p.value (u i) := by rfl
 
 /-- The squared `L²` norm of `sobolevH1VecValueL u` is the sum of squared component value norms. -/
 theorem norm_sobolevH1VecValueL_sq_eq (u : SobolevH1Vec Ω) :
@@ -469,18 +469,18 @@ variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 def w1pPartialDerivL (i : Fin d) :
     W1p volume Ω 2 →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
   ((innerSL ℝ (EuclideanSpace.single i (1 : ℝ))).compLpL 2
-    (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).comp W1p.gradientL
+    (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).comp W1p.gradient
 
 theorem w1pPartialDerivL_def (i : Fin d) :
     w1pPartialDerivL (Ω := Ω) i =
       ((innerSL ℝ (EuclideanSpace.single i (1 : ℝ))).compLpL 2
-        (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).comp W1p.gradientL := by rfl
+        (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).comp W1p.gradient := by rfl
 
 /-- Almost everywhere on `Ω`, `w1pPartialDerivL i u` equals `⟪W1p.gradient u x, e_i⟫`. -/
 theorem w1pPartialDerivL_apply_ae (i : Fin d) (u : W1p volume Ω 2) :
     ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
       w1pPartialDerivL i u x = ⟪W1p.gradient u x, EuclideanSpace.single i (1 : ℝ)⟫_ℝ := by
-  rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply]
+  rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply]
   filter_upwards [(innerSL ℝ (EuclideanSpace.single i (1 : ℝ))).coeFn_compLpL (W1p.gradient u)]
     with x hx
   rw [hx, innerSL_apply_apply, real_inner_comm]
@@ -756,8 +756,7 @@ theorem constW1pVec_apply (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin d)))
 @[simp]
 theorem w1pPartialDerivL_constW1p (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin d))) < ⊤)
     (i : Fin d) (c : ℝ) : w1pPartialDerivL i (constW1p hfin c) = 0 := by
-  rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, W1p.gradientL_apply,
-    gradient_constW1p, map_zero]
+  rw [w1pPartialDerivL_def, ContinuousLinearMap.comp_apply, gradient_constW1p, map_zero]
 
 @[simp]
 theorem sobolevGradL_constW1pVec (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin d))) < ⊤)
@@ -862,8 +861,8 @@ theorem isCompactOperator_wkpCastLEL_of_isLipschitzDomainWith
     ⟨e '' (Ω : Set (EuclideanSpace ℝ (Fin d))), e.toHomeomorph.isOpenMap _ Ω.isOpen⟩
   have hΩ'Ω : (Ω' : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
     e.toEquiv.image_eq_preimage_symm _
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ (e.lipschitzWith.isBounded_image hb)
+  have hK' : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω') (p := 2)) :=
+    W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ (e.lipschitzWith.isBounded_image hb)
   have hmp : MeasurePreserving e (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
       (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) := by
     have h1 := e.measurePreserving.restrict_preimage Ω'.isOpen.measurableSet
@@ -874,10 +873,10 @@ theorem isCompactOperator_wkpCastLEL_of_isLipschitzDomainWith
   let pushLpL : Lp ℝ 2 (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     (Lp.compMeasurePreservingₗᵢ ℝ e hmp).toContinuousLinearMap
-  have hvalK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
-    have hfactor : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-        pushLpL.comp ((W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
-      ext u; simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+  have hvalK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
+    have hfactor : W1p.value (mu := volume) (Omega := Ω) (p := 2) =
+        pushLpL.comp ((W1p.value (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
+      ext u; simp only [ContinuousLinearMap.comp_apply]
       filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (pullL u)) hmp,
         hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae e.symm hΩ'Ω u)]
         with x hx1 hx2
@@ -889,7 +888,7 @@ theorem isCompactOperator_wkpCastLEL_of_isLipschitzDomainWith
   | zero => exact absurd hkm (Nat.not_lt_zero k)
   | succ m' =>
     rw [wkpCastLEL_succ (Nat.le_of_lt_succ hkm)]
-    exact (Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL hvalK m').clm_comp
+    exact (Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue hvalK m').clm_comp
       (wkpCastLEL (Ω := Ω) (Nat.le_of_lt_succ hkm))
 
 /-- **Vector-valued higher-order Rellich--Kondrachov compactness on bounded Lipschitz domains**:

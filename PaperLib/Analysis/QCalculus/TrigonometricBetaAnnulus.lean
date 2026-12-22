@@ -876,7 +876,7 @@ private lemma trigBetaResidue_succ_eq_shiftRatio_mul {q : ℂ} {a : Fin 4 → �
       field_simp [ha0 j, hsm0, hq0, hqn0]
     have hden_shift : TauCeti.qPochhammer (q ^ (-((n + 1 : ℕ) : ℤ))) q (n + 1) =
         (1 - s ^ (u j - y).natAbs * (a j / z0) / q) * TauCeti.qPochhammer (q ^ (-(n : ℤ))) q n := by
-      rw [TauCeti.qPochhammer_succ_left, hqstep, hden_arg]
+      rw [TauCeti.qPochhammer_succ', hqstep, hden_arg]
     rw [hpow, hnum, hden_shift]
     set c1 : ℂ := 1 - q * s ^ (u j - y).natAbs / (a j / z0)
     set c2 : ℂ := 1 - s ^ (u j - y).natAbs * (a j / z0) / q

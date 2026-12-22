@@ -59,6 +59,11 @@ short-orbit relative difference families:
   `ZMod.exists_unitAddEquiv_eq`, `ZMod.unitAddEquivEquiv`, `ZMod.unitAddAut`,
   `ZMod.card_diffFamilyMultiplierAddSubgroup_eq`,
   `ZMod.card_diffFamilyMultiplierAddSubgroup_eq_card_filter_coprime`.
+
+## References
+
+* Ivan Hetman, *Steiner systems S(2,6,121/126), S(2,7,169) based on difference families*,
+  arXiv:2401.08274 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,17 +160,18 @@ private def developedBlockPairEquivSigma {G ι : Type*} [AddGroup G] [DecidableE
     {b : DevelopedBlock F // p₁ ∈ b ∧ p₂ ∈ b} ≃
       Σ i : ι, {q : G × G // q ∈ (F i ×ˢ F i).filter fun q ↦ q.1 + -q.2 = p₁ - p₂} where
   toFun b :=
-    let i := b.1.index; let g := b.1.shift
+    let i := b.val.index; let g := b.val.shift
     ⟨i, ⟨(p₁ - g, p₂ - g), by
-      rcases mem_image.mp b.2.1 with ⟨x, hx, hxp⟩; rcases mem_image.mp b.2.2 with ⟨y, hy, hyp⟩
+      rcases mem_image.mp b.property.1 with ⟨x, hx, hxp⟩; rcases mem_image.mp b.property.2 with
+          ⟨y, hy, hyp⟩
       rw [mem_filter, mem_product]; refine ⟨⟨?_, ?_⟩, sub_sub_right_eq p₁ p₂ g⟩
       · dsimp; rwa [← hxp, add_sub_cancel_right]
       · dsimp; rwa [← hyp, add_sub_cancel_right]⟩⟩
-  invFun s := ⟨⟨s.1, -s.2.1.1 + p₁⟩, by
-    have hs := mem_filter.mp s.2.2; have hprod := mem_product.mp hs.1
-    exact ⟨mem_image.mpr ⟨s.2.1.1, hprod.1, add_neg_cancel_left s.2.1.1 p₁⟩,
-      mem_image.mpr ⟨s.2.1.2, hprod.2, add_neg_add_of_add_neg_eq hs.2⟩⟩⟩
-  left_inv b := Subtype.ext (DevelopedBlock.ext rfl (neg_sub_add_cancel p₁ b.1.shift))
+  invFun s := ⟨⟨s.1, -s.2.val.1 + p₁⟩, by
+    have hs := mem_filter.mp s.2.property; have hprod := mem_product.mp hs.1
+    exact ⟨mem_image.mpr ⟨s.2.val.1, hprod.1, add_neg_cancel_left s.2.val.1 p₁⟩,
+      mem_image.mpr ⟨s.2.val.2, hprod.2, add_neg_add_of_add_neg_eq hs.2⟩⟩⟩
+  left_inv b := Subtype.ext (DevelopedBlock.ext rfl (neg_sub_add_cancel p₁ b.val.shift))
   right_inv := fun ⟨_, ⟨⟨x, y⟩, hxy⟩⟩ ↦ by
     have hs := mem_filter.mp hxy
     refine Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (sub_neg_add_cancel p₁ x) ?_)))
@@ -230,12 +236,12 @@ noncomputable def isoDevelopedBlockOfInjective {F : ι → Finset G}
         have hp : (b₁.index, b₁.shift) = (b₂.index, b₂.shift) := hinj (Subtype.ext_iff.mp h)
         exact DevelopedBlock.ext (Prod.ext_iff.mp hp).1 (Prod.ext_iff.mp hp).2,
       fun β ↦ by
-        rcases mem_differenceFamilyDevelopment_iff.mp β.2 with ⟨i, g, hg⟩
+        rcases mem_differenceFamilyDevelopment_iff.mp β.property with ⟨i, g, hg⟩
         exact ⟨⟨i, g⟩, Subtype.ext hg⟩⟩
   { pointEquiv := Equiv.refl G
     lineEquiv := Equiv.ofBijective f hf
     mem_iff' := fun {p b} ↦ by
-      change p ∈ (Equiv.ofBijective f hf b).1 ↔ p ∈ b; rw [Equiv.ofBijective_apply]; rfl }
+      change p ∈ (Equiv.ofBijective f hf b).val ↔ p ∈ b; rw [Equiv.ofBijective_apply]; rfl }
 
 private lemma card_filter_pair_differenceFamilyDevelopment_of_injective {F : ι → Finset G}
     (hinj : Function.Injective fun p : ι × G ↦ (F p.1).image (· + p.2)) (p₁ p₂ : G) :
@@ -387,10 +393,10 @@ lemma self_mem_subgroupCosetFinset (H : AddSubgroup G) (g : G) : g ∈ subgroupC
     #(subgroupCosetFinset H g) = Nat.card H := by
   rw [← Fintype.card_coe (subgroupCosetFinset H g), ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1 - g, mem_subgroupCosetFinset_iff.mp x.2⟩
-      invFun := fun h ↦ ⟨h.1 + g, mem_subgroupCosetFinset_iff.mpr (by simp [h.2])⟩
-      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.1 g)
-      right_inv := fun h ↦ Subtype.ext (add_sub_cancel_right h.1 g) }
+    { toFun := fun x ↦ ⟨x.val - g, mem_subgroupCosetFinset_iff.mp x.property⟩
+      invFun := fun h ↦ ⟨h.val + g, mem_subgroupCosetFinset_iff.mpr (by simp [h.property])⟩
+      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.val g)
+      right_inv := fun h ↦ Subtype.ext (add_sub_cancel_right h.val g) }
 
 /-- Two right cosets `H + g₁` and `H + g₂` coincide iff `g₁ - g₂ ∈ H`. -/
 @[simp, grind =] theorem subgroupCosetFinset_eq_iff {H : AddSubgroup G} {g₁ g₂ : G} :
@@ -752,9 +758,10 @@ private def isoOfImageMem {B₁ B₂ : Finset (Finset G)} (φ : G ≃+ G)
     (hfwd : ∀ {β}, β ∈ B₁ → β.image φ ∈ B₂) (hrev : ∀ {γ}, γ ∈ B₂ → γ.image φ.symm ∈ B₁) :
     Configuration.Iso G B₁ G B₂ where
   pointEquiv := φ.toEquiv
-  lineEquiv := ⟨fun β ↦ ⟨β.1.image φ, hfwd β.2⟩, fun γ ↦ ⟨γ.1.image φ.symm, hrev γ.2⟩,
+  lineEquiv := ⟨fun β ↦ ⟨β.val.image φ, hfwd β.property⟩, fun γ ↦ ⟨γ.val.image φ.symm, hrev
+      γ.property⟩,
     fun _ ↦ Subtype.ext (by ext x; simp), fun _ ↦ Subtype.ext (by ext x; simp)⟩
-  mem_iff' := fun {p β} ↦ by change φ p ∈ β.1.image φ ↔ p ∈ β.1; simp
+  mem_iff' := fun {p β} ↦ by change φ p ∈ β.val.image φ ↔ p ∈ β.val; simp
 
 /-- Multiplier-equivalent block families induce isomorphic set-family developments
 `(G, differenceFamilyDevelopment F₁)` and `(G, differenceFamilyDevelopment F₂)`. -/
@@ -939,19 +946,19 @@ theorem IsDiffFamilyMultiplier.image_mem_differenceFamilyDevelopment {φ : G ≃
 def IsDiffFamilyMultiplier.developmentEquiv {φ : G ≃+ G} {F : ι → Finset G}
     (hφ : IsDiffFamilyMultiplier φ F) :
     differenceFamilyDevelopment F ≃ differenceFamilyDevelopment F :=
-  ⟨fun β ↦ ⟨β.1.image φ, hφ.image_mem_differenceFamilyDevelopment β.2⟩,
-    fun β ↦ ⟨β.1.image φ.symm, hφ.symm.image_mem_differenceFamilyDevelopment β.2⟩,
+  ⟨fun β ↦ ⟨β.val.image φ, hφ.image_mem_differenceFamilyDevelopment β.property⟩,
+    fun β ↦ ⟨β.val.image φ.symm, hφ.symm.image_mem_differenceFamilyDevelopment β.property⟩,
     fun _ ↦ Subtype.ext (by ext x; simp), fun _ ↦ Subtype.ext (by ext x; simp)⟩
 
 /-- Forward block action of `Finset.IsDiffFamilyMultiplier.developmentEquiv`. -/
 @[simp, grind =] lemma IsDiffFamilyMultiplier.coe_developmentEquiv {φ : G ≃+ G} {F : ι → Finset G}
     (hφ : IsDiffFamilyMultiplier φ F) (β : differenceFamilyDevelopment F) :
-    (hφ.developmentEquiv β : Finset G) = β.1.image φ := rfl
+    (hφ.developmentEquiv β : Finset G) = β.val.image φ := rfl
 
 /-- Inverse block action of `Finset.IsDiffFamilyMultiplier.developmentEquiv`. -/
 @[simp, grind =] lemma IsDiffFamilyMultiplier.coe_developmentEquiv_symm {φ : G ≃+ G}
     {F : ι → Finset G} (hφ : IsDiffFamilyMultiplier φ F) (β : differenceFamilyDevelopment F) :
-    (hφ.developmentEquiv.symm β : Finset G) = β.1.image φ.symm := rfl
+    (hφ.developmentEquiv.symm β : Finset G) = β.val.image φ.symm := rfl
 
 /-- Every difference family multiplier `φ` of `F` induces a `Configuration.Collineation` of
 `(G, differenceFamilyDevelopment F)`. -/
@@ -960,7 +967,7 @@ def IsDiffFamilyMultiplier.toCollineation {φ : G ≃+ G} {F : ι → Finset G}
     Configuration.Collineation G (differenceFamilyDevelopment F) where
   pointEquiv := φ.toEquiv
   lineEquiv := hφ.developmentEquiv
-  mem_iff' {p l} := by change φ p ∈ l.1.image φ ↔ p ∈ l.1; simp
+  mem_iff' {p l} := by change φ p ∈ l.val.image φ ↔ p ∈ l.val; simp
 
 /-- Definitional unfolding of `Finset.IsDiffFamilyMultiplier.toCollineation`. -/
 lemma IsDiffFamilyMultiplier.toCollineation_def {φ : G ≃+ G} {F : ι → Finset G}
@@ -999,21 +1006,21 @@ def IsDiffFamilyMultiplier.zmodSubgroupDevelopmentEquiv {φ : ZMod v ≃+ ZMod v
     {F : ι → Finset (ZMod v)} (hφ : IsDiffFamilyMultiplier φ F) :
     subgroupDiffFamilyDevelopment (ZMod.zmodOrderSubgroup v k) F ≃
       subgroupDiffFamilyDevelopment (ZMod.zmodOrderSubgroup v k) F :=
-  ⟨fun β ↦ ⟨β.1.image φ, hφ.image_mem_zmodSubgroupDiffFamilyDevelopment β.2⟩,
-    fun β ↦ ⟨β.1.image φ.symm, hφ.symm.image_mem_zmodSubgroupDiffFamilyDevelopment β.2⟩,
+  ⟨fun β ↦ ⟨β.val.image φ, hφ.image_mem_zmodSubgroupDiffFamilyDevelopment β.property⟩,
+    fun β ↦ ⟨β.val.image φ.symm, hφ.symm.image_mem_zmodSubgroupDiffFamilyDevelopment β.property⟩,
     fun _ ↦ Subtype.ext (by ext x; simp), fun _ ↦ Subtype.ext (by ext x; simp)⟩
 
 /-- Forward block action of `Finset.IsDiffFamilyMultiplier.zmodSubgroupDevelopmentEquiv`. -/
 @[simp, grind =] lemma IsDiffFamilyMultiplier.coe_zmodSubgroupDevelopmentEquiv
     {φ : ZMod v ≃+ ZMod v} {F : ι → Finset (ZMod v)} (hφ : IsDiffFamilyMultiplier φ F)
     (β : subgroupDiffFamilyDevelopment (ZMod.zmodOrderSubgroup v k) F) :
-    (hφ.zmodSubgroupDevelopmentEquiv β : Finset (ZMod v)) = β.1.image φ := rfl
+    (hφ.zmodSubgroupDevelopmentEquiv β : Finset (ZMod v)) = β.val.image φ := rfl
 
 /-- Inverse block action of `Finset.IsDiffFamilyMultiplier.zmodSubgroupDevelopmentEquiv`. -/
 @[simp, grind =] lemma IsDiffFamilyMultiplier.coe_zmodSubgroupDevelopmentEquiv_symm
     {φ : ZMod v ≃+ ZMod v} {F : ι → Finset (ZMod v)} (hφ : IsDiffFamilyMultiplier φ F)
     (β : subgroupDiffFamilyDevelopment (ZMod.zmodOrderSubgroup v k) F) :
-    (hφ.zmodSubgroupDevelopmentEquiv.symm β : Finset (ZMod v)) = β.1.image φ.symm := rfl
+    (hφ.zmodSubgroupDevelopmentEquiv.symm β : Finset (ZMod v)) = β.val.image φ.symm := rfl
 
 /-- Every difference family multiplier `φ` of `F` in `ZMod v` induces a
 `Configuration.Collineation` of
@@ -1024,7 +1031,7 @@ def IsDiffFamilyMultiplier.toZModSubgroupCollineation {φ : ZMod v ≃+ ZMod v}
       (subgroupDiffFamilyDevelopment (ZMod.zmodOrderSubgroup v k) F) where
   pointEquiv := φ.toEquiv
   lineEquiv := hφ.zmodSubgroupDevelopmentEquiv
-  mem_iff' {p l} := by change φ p ∈ l.1.image φ ↔ p ∈ l.1; simp
+  mem_iff' {p l} := by change φ p ∈ l.val.image φ ↔ p ∈ l.val; simp
 
 /-- Definitional unfolding of `Finset.IsDiffFamilyMultiplier.toZModSubgroupCollineation`. -/
 lemma IsDiffFamilyMultiplier.toZModSubgroupCollineation_def {φ : ZMod v ≃+ ZMod v}

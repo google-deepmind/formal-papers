@@ -53,6 +53,11 @@ projection identity for the deterministic Paley–Wiener–Zygmund integral
   `ProbabilityTheory.IsPreBrownianReal.eLpNorm_exp_wienerIntegralL2_sub_exp_le_of_bdd`.
 * `ProbabilityTheory.IsPreBrownianReal.condExp_exp_wienerIntegralL2_sub_half_norm_sq`,
   `ProbabilityTheory.exists_wienerIntegralL2_exp_stability_and_condExp_witness`.
+
+## References
+
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,9 +236,10 @@ theorem memLp_exp_wienerIntegralL2_sub_half_norm_sq (hB : IsPreBrownianReal B P)
       (fun ω ↦ Real.exp (c * hB.wienerIntegralL2 T f ω - c ^ 2 * ‖f‖ ^ 2 / 2)) P :=
     hcont.aestronglyMeasurable.comp_aemeasurable hX.aemeasurable
   rcases eq_or_ne q 0 with rfl | hq0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr hmeas
+  · have := hB.isGaussianProcess.isProbabilityMeasure
+    exact memLp_zero_iff.mpr ⟨hmeas, measure_lt_top P _⟩
   have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hq hmeas]
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hq0 hq hmeas]
   have hint_exp : Integrable (fun ω ↦ Real.exp ((q.toReal * c) * hB.wienerIntegralL2 T f ω)) P :=
     hX.integrable_comp (integrable_exp_mul_gaussianReal (q.toReal * c))
   have hint_pow : Integrable
@@ -430,15 +436,17 @@ theorem eLpNorm_exp_wienerIntegralL2_sub_exp_le (hB : IsPreBrownianReal B P) (T 
         (eLpNorm (fun ω ↦ Af ω - Ag ω) (ENNReal.ofReal q₂) P).toReal := by
     have hcomb := hmono.trans hholder_ineq
     simp only [ENNReal.coe_one, one_mul] at hcomb
-    have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top hsum_exp_mem.ne hAdiff_mem.ne) hcomb
+    have hle := ENNReal.toReal_mono
+      (ENNReal.mul_ne_top hsum_exp_mem.eLpNorm_ne_top hAdiff_mem.eLpNorm_ne_top) hcomb
     rwa [ENNReal.toReal_mul] at hle
   have h1 : (eLpNorm (fun ω ↦ Ef ω + Eg ω) (ENNReal.ofReal q₁) P).toReal ≤
       Real.exp ((q₁ - 1) * c ^ 2 * ‖f‖ ^ 2 / 2) +
         Real.exp ((q₁ - 1) * c ^ 2 * ‖g‖ ^ 2 / 2) := by
     have htri := eLpNorm_add_le (f := Ef) (g := Eg) (μ := P)
       (ENNReal.one_le_ofReal.mpr hq₁_gt_one.le)
-    have htri' := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hEf_mem.ne, hEg_mem.ne⟩) htri
-    rw [ENNReal.toReal_add hEf_mem.ne hEg_mem.ne,
+    have htri' := ENNReal.toReal_mono
+      (ENNReal.add_ne_top.mpr ⟨hEf_mem.eLpNorm_ne_top, hEg_mem.eLpNorm_ne_top⟩) htri
+    rw [ENNReal.toReal_add hEf_mem.eLpNorm_ne_top hEg_mem.eLpNorm_ne_top,
       hB.eLpNorm_toReal_exp_wienerIntegralL2_sub_half_norm_sq T c f hq₁,
       hB.eLpNorm_toReal_exp_wienerIntegralL2_sub_half_norm_sq T c g hq₁] at htri'
     exact htri'
@@ -448,8 +456,9 @@ theorem eLpNorm_exp_wienerIntegralL2_sub_exp_le (hB : IsPreBrownianReal B P) (T 
     have htri := eLpNorm_sub_le (f := fun ω ↦ c * hB.wienerIntegralL2 T (f - g) ω)
       (g := fun _ : Ω ↦ c ^ 2 * (‖f‖ ^ 2 - ‖g‖ ^ 2) / 2) (μ := P)
       (ENNReal.one_le_ofReal.mpr hq₂_gt_one.le)
-    have htri' := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hI_fg_mem.ne, hconst_mem.ne⟩) htri
-    rw [ENNReal.toReal_add hI_fg_mem.ne hconst_mem.ne] at htri'
+    have htri' := ENNReal.toReal_mono
+      (ENNReal.add_ne_top.mpr ⟨hI_fg_mem.eLpNorm_ne_top, hconst_mem.eLpNorm_ne_top⟩) htri
+    rw [ENNReal.toReal_add hI_fg_mem.eLpNorm_ne_top hconst_mem.eLpNorm_ne_top] at htri'
     have heq_sub : ((fun ω ↦ c * hB.wienerIntegralL2 T (f - g) ω) -
         fun _ : Ω ↦ c ^ 2 * (‖f‖ ^ 2 - ‖g‖ ^ 2) / 2) =
         fun ω ↦ c * hB.wienerIntegralL2 T (f - g) ω - c ^ 2 * (‖f‖ ^ 2 - ‖g‖ ^ 2) / 2 := rfl
@@ -738,7 +747,7 @@ theorem exists_wienerIntegralL2_exp_stability_and_condExp_witness :
       exact hf_exp'.sub hg_exp'
     refine lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm fun hzero ↦ ?_)
     have heLp0 : eLpNorm D (ENNReal.ofReal 2) stdWienerInfinitePi = 0 := by
-      exact (ENNReal.toReal_eq_zero_iff _).mp hzero |>.resolve_right hmemD.ne
+      exact (ENNReal.toReal_eq_zero_iff _).mp hzero |>.resolve_right hmemD.eLpNorm_ne_top
     have hD_ae0 : D =ᵐ[stdWienerInfinitePi] 0 :=
       (eLpNorm_eq_zero_iff (ENNReal.ofReal_ne_zero_iff.mpr (by norm_num))).mp heLp0
     have hIf_eq_Ig : hB.wienerIntegralL2 2 f = hB.wienerIntegralL2 2 g := by

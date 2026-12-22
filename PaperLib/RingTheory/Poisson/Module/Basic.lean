@@ -153,21 +153,21 @@ def IsPoissonSubmodule.restrict {conn : P →ₗ[R] Module.End R M}
     P →ₗ[R] Module.End R N where
   toFun f := (conn f).restrict (p := N.restrictScalars R) (q := N.restrictScalars R)
     fun m hm ↦ hN f m hm
-  map_add' f₁ f₂ := by ext m; change conn (f₁ + f₂) m.1 = conn f₁ m.1 + conn f₂ m.1; simp
-  map_smul' r f := by ext m; change conn (r • f) m.1 = r • conn f m.1; simp
+  map_add' f₁ f₂ := by ext m; change conn (f₁ + f₂) m.val = conn f₁ m.val + conn f₂ m.val; simp
+  map_smul' r f := by ext m; change conn (r • f) m.val = r • conn f m.val; simp
 
 /-- Definitional characterization of `IsPoissonSubmodule.restrict`. -/
 theorem IsPoissonSubmodule.restrict_def {conn : P →ₗ[R] Module.End R M}
     {N : Submodule P M} (hN : IsPoissonSubmodule conn N)
     (f : P) (m : N) :
     hN.restrict f m =
-      ⟨conn f m.1, (isPoissonSubmodule_iff conn N).mp hN f m.1 m.2⟩ := by rfl
+      ⟨conn f m.val, (isPoissonSubmodule_iff conn N).mp hN f m.val m.property⟩ := by rfl
 
 /-- Coercion of `hN.restrict f m` to `M` equals `conn f m`. -/
 @[simp, grind =]
 theorem IsPoissonSubmodule.coe_restrict_apply {conn : P →ₗ[R] Module.End R M}
     {N : Submodule P M} (hN : IsPoissonSubmodule conn N)
-    (f : P) (m : N) : ((hN.restrict f m : N) : M) = conn f m.1 := by rfl
+    (f : P) (m : N) : ((hN.restrict f m : N) : M) = conn f m.val := by rfl
 
 /-- The restricted action on a Poisson submodule `N` is a Poisson module structure. -/
 theorem IsPoissonModule.restrictSubmodule {conn : P →ₗ[R] Module.End R M}
@@ -176,11 +176,11 @@ theorem IsPoissonModule.restrictSubmodule {conn : P →ₗ[R] Module.End R M}
   refine ⟨fun f g m ↦ Subtype.ext ?_, fun f g m ↦ Subtype.ext ?_, fun f g m ↦ Subtype.ext ?_⟩
   · simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, Function.comp_apply,
       IsPoissonSubmodule.coe_restrict_apply, Submodule.coe_sub] using
-        hconn.commutator_apply f g m.1
+        hconn.commutator_apply f g m.val
   · simpa only [IsPoissonSubmodule.coe_restrict_apply, SetLike.val_smul, Submodule.coe_add] using
-      hconn.leibniz_smul f g m.1
+      hconn.leibniz_smul f g m.val
   · simpa only [IsPoissonSubmodule.coe_restrict_apply, SetLike.val_smul, Submodule.coe_add] using
-      hconn.map_mul_apply f g m.1
+      hconn.map_mul_apply f g m.val
 
 /-- Quotient `R`-linear endomorphism action on `M ⧸ N` induced by a Poisson submodule `N`. -/
 def IsPoissonSubmodule.quotient {conn : P →ₗ[R] Module.End R M}

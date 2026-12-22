@@ -31,6 +31,11 @@ shifted Dirichlet kernel identities.
   `VilenkinHarmonic.vilenkinFejerMean`, `VilenkinHarmonic.vilenkinDirichletKernel`,
   `VilenkinHarmonic.vilenkinFejerKernel`: Fourier operators and kernels, convolution formulas, exact
   evaluation $D_{M_n} = M_n \mathbf{1}_{I_n}$, interval averaging, and shifted identities.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ theorem vilenkinRademacher_ne_zero (m : ℕ → ℕ) (k : ℕ) (x : VilenkinGrou
   rcases eq_or_ne (m k) 0 with h0 | hne
   · simp [h0]
   · have hc : (m k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hne
-    rw [vilenkinRademacher_def, ← Complex.exp_nat_mul]
+    rw [vilenkinRademacher_def, ← Complex.exp_natCast_mul]
     have hmul : (m k : ℂ) * (2 * Real.pi * Complex.I * ((x k).val : ℂ) / (m k : ℂ)) =
         ((x k).val : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hc]
     rw [hmul]; exact Complex.exp_nat_mul_two_pi_mul_I (x k).val
@@ -186,12 +191,12 @@ theorem sum_zmod_exp_pow (m : ℕ → ℕ) (k : ℕ) [NeZero (m k)] (d : ℕ) :
   set ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * (d : ℂ) / (m k : ℂ))
   have hterm : ∀ j : ZMod (m k), (Complex.exp
       (2 * Real.pi * Complex.I * (j.val : ℂ) / (m k : ℂ))) ^ d = ω ^ j.val := fun j ↦ by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; ring
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hterm, sum_zmod_val (fun u ↦ ω ^ u)]; split_ifs with hdvd
   · have hω1 : ω = 1 := (exp_two_pi_I_mul_div_eq_one_iff d).mpr hdvd; simp [hω1]
   · have hωne : ω ≠ 1 := fun h1 ↦ hdvd ((exp_two_pi_I_mul_div_eq_one_iff d).mp h1)
     have hωpow : ω ^ m k = 1 := by
-      dsimp only [ω]; rw [← Complex.exp_nat_mul]
+      dsimp only [ω]; rw [← Complex.exp_natCast_mul]
       have hN : (m k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne (m k))
       have hmul : (m k : ℂ) * (2 * Real.pi * Complex.I * (d : ℂ) / (m k : ℂ)) =
           (d : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hN]
@@ -204,7 +209,7 @@ theorem sum_range_vilenkinRademacher_pow (m : ℕ → ℕ) (k : ℕ) [NeZero (m 
   rw [← sum_zmod_val (fun d ↦ vilenkinRademacher m k x ^ d)]
   have hswap : ∀ j : ZMod (m k), vilenkinRademacher m k x ^ j.val =
       (Complex.exp (2 * Real.pi * Complex.I * (j.val : ℂ) / (m k : ℂ))) ^ (x k).val := fun j ↦ by
-    rw [vilenkinRademacher_def, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1; ring
+    rw [vilenkinRademacher_def, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hswap, sum_zmod_exp_pow]
   have hdvd : m k ∣ (x k).val ↔ x k = 0 :=
     ⟨fun h ↦ (ZMod.val_eq_zero (x k)).mp (Nat.eq_zero_of_dvd_of_lt h (ZMod.val_lt (x k))),

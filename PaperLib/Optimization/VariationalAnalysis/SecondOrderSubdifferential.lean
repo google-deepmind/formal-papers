@@ -7,7 +7,8 @@ module
 public import PaperLib.Analysis.Matrix.HermitianInverse
 public import PaperLib.Optimization.FirstOrder.SemismoothCalculus
 public import PaperLib.Optimization.VariationalAnalysis.Coderivative
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import PaperLib.Optimization.Minimax.ParametricEnvelope
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -63,6 +64,12 @@ witnesses.
   `VariationalAnalysis.eventually_norm_grad_sub_add_le_of_isSemismoothlyDiffAt`.
 - Non-vacuity and sharpness witnesses for `innerSecondOrderSubdiff`, `IsLowerDefinite`,
   `IsSemismoothlyDiffAt`, and `Matrix.IsHermitian.minEigenvalue`.
+
+## References
+
+* Francisco J. Aragón-Artacho, Boris S. Mordukhovich, Pedro Pérez-Aros, *Coderivative-Based
+  Semi-Newton Method in Nonsmooth Difference Programming*, arXiv:2301.03491 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

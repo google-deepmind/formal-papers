@@ -34,6 +34,12 @@ relative to the normalized Haar probability measure `MeasureTheory.Measure.addHa
   `InformationTheory.addShearMeasurableEquiv`, `InformationTheory.measurePreserving_addShear`:
   conditional Haar differential entropy, its Lebesgue and Bochner integral representations, and
   product-Haar invariance of the group shear map `(y₁, y₂) ↦ (y₁ + y₂, y₂)`.
+
+## References
+
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

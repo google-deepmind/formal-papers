@@ -45,8 +45,9 @@ weight repair for Special Ordered Sets of Type 2 (SOS2):
   (`PaperLib.Optimization.isSos2_sos2RepairWeights`), clipped-abscissa recovery
   (`PaperLib.Optimization.pwlEval_sos2RepairWeights_fst`), PWL graph membership
   (`PaperLib.Optimization.isOnPwlSegment_sos2RepairPoint`,
-  `PaperLib.Optimization.isOnPwlGraph_sos2RepairPoint`), segment-choice invariance at interior
-  breakpoints (`PaperLib.Optimization.sos2RepairWeights_eq_of_mem_segment`,
+  `PaperLib.Optimization.isOnPwlGraph_sos2RepairPoint`), equivalence with canonical breakpoint-grid
+  weights (`PaperLib.Optimization.sos2RepairWeights_eq_gridWeights`), segment-choice invariance at
+  interior breakpoints (`PaperLib.Optimization.sos2RepairWeights_eq_of_mem_segment`,
   `PaperLib.Optimization.pwlEval_sos2RepairWeights_eq_of_mem_segment`), and exact idempotence on
   already-SOS2 interval-feasible weight vectors
   (`PaperLib.Optimization.sos2RepairWeights_eq_of_isSos2`,
@@ -86,6 +87,7 @@ weight repair for Special Ordered Sets of Type 2 (SOS2):
   `PaperLib.Optimization.pwlEval_sos2RepairWeights_fst`,
   `PaperLib.Optimization.isOnPwlSegment_sos2RepairPoint`,
   `PaperLib.Optimization.isOnPwlGraph_sos2RepairPoint`,
+  `PaperLib.Optimization.sos2RepairWeights_eq_gridWeights`,
   `PaperLib.Optimization.sos2RepairWeights_eq_of_mem_segment`,
   `PaperLib.Optimization.pwlEval_sos2RepairWeights_eq_of_mem_segment`,
   `PaperLib.Optimization.sos2RepairWeights_eq_of_isSos2`,
@@ -103,6 +105,9 @@ weight repair for Special Ordered Sets of Type 2 (SOS2):
 - M. Conforti, G. Cornuéjols, and G. Zambelli (2014), *Integer Programming*, Springer,
   doi:10.1007/978-3-319-11008-0.
 - L. Wolsey (2020), *Integer Programming*, John Wiley & Sons, doi:10.1002/9781119606475.
+* Yilin Guan, Shuqing Luo, Pingzhi Li, Tianlong Chen, Kaidi Xu, *B$^3$-PWL: GPU-Batched
+  Branch-and-Bound for Piecewise-Linear Optimization with SOS2 Constraints*, arXiv:2608.28988
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -585,21 +590,19 @@ theorem isOnPwlGraph_sos2RepairPoint {T : ℕ} {d y : Fin (T + 1) → ℝ} {k : 
   rw [isOnPwlGraph_iff]
   exact Or.inr ⟨k, isOnPwlSegment_sos2RepairPoint hdk hx1 hx2⟩
 
-private lemma sos2RepairWeights_eq_of_mem_segment_le {T : ℕ} {d : Fin (T + 1) → ℝ}
-    (hd : StrictMono d) {k₁ k₂ : Fin T} (hk : k₁ ≤ k₂) {xClip : ℝ}
-    (hk₁_hi : xClip ≤ d k₁.succ) (hk₂_lo : d k₂.castSucc ≤ xClip) :
-    sos2RepairWeights d k₁ xClip = sos2RepairWeights d k₂ xClip := by
-  rcases eq_or_lt_of_le hk with rfl | hlt
-  · rfl
-  · have hd_mid : d k₁.succ ≤ d k₂.castSucc := hd.monotone hlt
-    have hk_eq : k₁.succ = k₂.castSucc := hd.injective (by linarith)
-    have hx_eq1 : xClip = d k₁.succ := by linarith
-    have hx_eq2 : xClip = d k₂.castSucc := by linarith
-    have h1 : sos2RepairWeights d k₁ xClip = fun i ↦ if i = k₁.succ then (1 : ℝ) else 0 := by
-      rw [hx_eq1, sos2RepairWeights_succ d k₁ (hd k₁.castSucc_lt_succ).ne]
-    have h2 : sos2RepairWeights d k₂ xClip = fun i ↦ if i = k₂.castSucc then (1 : ℝ) else 0 := by
-      rw [hx_eq2, sos2RepairWeights_castSucc d k₂ (hd k₂.castSucc_lt_succ).ne]
-    rw [h1, h2, hk_eq]
+/-- On any strictly increasing breakpoint grid `g : BreakpointGrid T`, the barycentric repair
+weights `sos2RepairWeights g.point k xClip` for `xClip ∈ [g.point k.castSucc, g.point k.succ]`
+coincide with the canonical grid weights `g.gridWeights xClip`. -/
+theorem sos2RepairWeights_eq_gridWeights {T : ℕ} (g : BreakpointGrid T) (k : Fin T)
+    {xClip : ℝ} (hk_lo : g.point k.castSucc ≤ xClip) (hk_hi : xClip ≤ g.point k.succ) :
+    sos2RepairWeights g.point k xClip = g.gridWeights xClip := by
+  have hdk : g.point k.castSucc < g.point k.succ := g.strictMono k.castSucc_lt_succ
+  refine (gridWeights_eq_of_isGridWeights (g := g) (x := xClip) ?_).symm
+  refine isGridWeights_iff.mpr ⟨sos2RepairWeights_nonneg hdk hk_lo hk_hi,
+    sum_sos2RepairWeights_eq_one xClip hdk.ne, ?_, isSos2_sos2RepairWeights g.point k xClip⟩
+  have hfst := pwlEval_sos2RepairWeights_fst g.point (fun _ ↦ (0 : ℝ)) k xClip hdk.ne
+  rw [pwlEval_apply] at hfst
+  simpa only [mul_comm] using hfst
 
 /-- Segment-choice invariance of barycentric repair weights at interior breakpoints: under
 `StrictMono d`, if segments `k₁` and `k₂` both bracket `xClip`, they produce identical repair
@@ -609,9 +612,9 @@ theorem sos2RepairWeights_eq_of_mem_segment {T : ℕ} {d : Fin (T + 1) → ℝ}
     (hk₁_lo : d k₁.castSucc ≤ xClip) (hk₁_hi : xClip ≤ d k₁.succ)
     (hk₂_lo : d k₂.castSucc ≤ xClip) (hk₂_hi : xClip ≤ d k₂.succ) :
     sos2RepairWeights d k₁ xClip = sos2RepairWeights d k₂ xClip := by
-  rcases le_total k₁ k₂ with hk | hk
-  · exact sos2RepairWeights_eq_of_mem_segment_le hd hk hk₁_hi hk₂_lo
-  · exact (sos2RepairWeights_eq_of_mem_segment_le hd hk hk₂_hi hk₁_lo).symm
+  let g : BreakpointGrid T := ⟨d, hd⟩
+  exact (sos2RepairWeights_eq_gridWeights g k₁ hk₁_lo hk₁_hi).trans
+    (sos2RepairWeights_eq_gridWeights g k₂ hk₂_lo hk₂_hi).symm
 
 /-- Segment-choice invariance of `pwlEval` under barycentric repair at interior breakpoints: under
 `StrictMono d`, if segments `k₁` and `k₂` both bracket `xClip`, then
@@ -623,22 +626,6 @@ theorem pwlEval_sos2RepairWeights_eq_of_mem_segment {T : ℕ} {d y : Fin (T + 1)
     pwlEval d y (sos2RepairWeights d k₁ xClip) =
       pwlEval d y (sos2RepairWeights d k₂ xClip) := by
   rw [sos2RepairWeights_eq_of_mem_segment hd hk₁_lo hk₁_hi hk₂_lo hk₂_hi]
-
-private lemma sum_eq_pair_of_adjacent_support {T : ℕ} (f w : Fin (T + 1) → ℝ) (k : Fin T)
-    (hk : ∀ i : Fin (T + 1), i ≠ k.castSucc → i ≠ k.succ → w i = 0) :
-    ∑ i : Fin (T + 1), f i * w i = f k.castSucc * w k.castSucc + f k.succ * w k.succ := by
-  have hsum :
-      (∑ i : Fin (T + 1), f i * w i) =
-        ∑ i : Fin (T + 1),
-          if i = k.castSucc then f k.castSucc * w k.castSucc
-          else if i = k.succ then f k.succ * w k.succ else 0 := by
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    by_cases h1 : i = k.castSucc
-    · simp [h1]
-    · by_cases h2 : i = k.succ
-      · simp [h2, (Fin.ne_of_lt k.castSucc_lt_succ).symm]
-      · simp [h1, h2, hk i h1 h2]
-  rw [hsum, sum_adjacentPair_pair]
 
 /-- Exact weight-vector idempotence on already-SOS2 points: under `StrictMono d`, for any
 nonnegative sum-to-one SOS2 weight vector `w` supported in `[L, U]` (`L < U ≤ T`), letting
@@ -659,50 +646,17 @@ theorem sos2RepairWeights_eq_of_isSos2 {T : ℕ} {d y w : Fin (T + 1) → ℝ}
         (d ⟨U, Nat.lt_succ_of_le hUT⟩) :=
     pwlEval_fst_mem_Icc_of_isSupportedInInterval hd.monotone hLU.le hUT hw_nn hw_sum hsupp
   refine ⟨hx_mem, ?_⟩
-  have hT : 1 ≤ T := Nat.lt_of_le_of_lt (Nat.zero_le L) (Nat.lt_of_lt_of_le hLU hUT)
-  obtain ⟨k₀, hk₀⟩ := hsos.exists_adjacent_support hT hw_nn
-  have hw_pair : w k₀.castSucc + w k₀.succ = 1 := by
-    have h := sum_eq_pair_of_adjacent_support (fun _ ↦ (1 : ℝ)) w k₀ hk₀
-    simp only [one_mul] at h
-    exact h.symm.trans hw_sum
-  have hx_pair : x = d k₀.castSucc * w k₀.castSucc + d k₀.succ * w k₀.succ := by
-    change (pwlEval d y w).1 = _
-    rw [pwlEval_apply]
-    exact sum_eq_pair_of_adjacent_support d w k₀ hk₀
-  have hdk₀ : d k₀.castSucc < d k₀.succ := hd k₀.castSucc_lt_succ
-  have hw0 : w k₀.castSucc = 1 - w k₀.succ := by linarith
-  have hw1 : w k₀.succ = 1 - w k₀.castSucc := by linarith
-  have hk₀_lo : d k₀.castSucc ≤ x := by
-    have hmul : 0 ≤ (d k₀.succ - d k₀.castSucc) * w k₀.succ :=
-      mul_nonneg (sub_nonneg.mpr hdk₀.le) (hw_nn k₀.succ)
-    rw [hx_pair, hw0]
-    linarith
-  have hk₀_hi : x ≤ d k₀.succ := by
-    have hmul : 0 ≤ (d k₀.succ - d k₀.castSucc) * w k₀.castSucc :=
-      mul_nonneg (sub_nonneg.mpr hdk₀.le) (hw_nn k₀.castSucc)
-    rw [hx_pair, hw1]
-    linarith
-  have hw_eq_k₀ : sos2RepairWeights d k₀ x = w := by
-    have hden : d k₀.succ - d k₀.castSucc ≠ 0 := sub_ne_zero.mpr hdk₀.ne'
-    ext i
-    simp only [sos2RepairWeights_apply]
-    split_ifs with h1 h2
-    · rw [h1]
-      have hnum : d k₀.succ - x = w k₀.castSucc * (d k₀.succ - d k₀.castSucc) := by
-        rw [hx_pair, hw1]
-        ring
-      rw [hnum, mul_div_cancel_right₀ _ hden]
-    · rw [h2]
-      have hnum : x - d k₀.castSucc = w k₀.succ * (d k₀.succ - d k₀.castSucc) := by
-        rw [hx_pair, hw0]
-        ring
-      rw [hnum, mul_div_cancel_right₀ _ hden]
-    · exact (hk₀ i h1 h2).symm
+  let g : BreakpointGrid T := ⟨d, hd⟩
   have hspec := sos2RepairIndex_spec hd.monotone L U hLU hUT x
   have hclip : clampToInterval (d ⟨L, by omega⟩) (d ⟨U, by omega⟩) x = x :=
     clampToInterval_eq_self hx_mem
-  exact (sos2RepairWeights_eq_of_mem_segment hd
-    (hclip ▸ hspec.2.2.1) (hclip ▸ hspec.2.2.2) hk₀_lo hk₀_hi).trans hw_eq_k₀
+  have hw_grid : IsGridWeights g x w :=
+    isGridWeights_iff.mpr ⟨hw_nn, hw_sum, by
+      change ∑ i, w i * d i = (pwlEval d y w).1
+      rw [pwlEval_apply]
+      exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _, hsos⟩
+  exact (sos2RepairWeights_eq_gridWeights g k
+    (hclip ▸ hspec.2.2.1) (hclip ▸ hspec.2.2.2)).trans (gridWeights_eq_of_isGridWeights hw_grid)
 
 /-- Exact point-evaluation idempotence on already-SOS2 points: under `StrictMono d`, for any
 nonnegative sum-to-one SOS2 weight vector `w` supported in `[L, U]` (`L < U ≤ T`), letting

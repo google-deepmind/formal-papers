@@ -78,7 +78,7 @@ theorem exists_injective_linearMap_fin_of_isTorsionFree {D M : Type*} [CommRing 
         dite_eq_left_of_eq_true (eq_true hm)
       have hsum' : ∑ m ∈ insert s T, c m • m = 0 := by
         rw [← hsum, ← Finset.sum_attach (insert s T)]
-        exact Finset.sum_congr rfl fun y _ ↦ by rw [hc y.1 y.2]
+        exact Finset.sum_congr rfl fun y _ ↦ by rw [hc y.val y.property]
       rw [Finset.sum_insert hsT] at hsum'
       have hcs : c s ≠ 0 := fun h0 ↦ by
         rw [h0, zero_smul, zero_add] at hsum'
@@ -89,7 +89,7 @@ theorem exists_injective_linearMap_fin_of_isTorsionFree {D M : Type*} [CommRing 
         · exact hg0 (by rw [← hc x₀ hx₀]; exact hzero ⟨x₀, hxT⟩)
       exact ⟨c s, hcs, (eq_neg_of_add_eq_zero_left hsum') ▸ Submodule.neg_mem _
         (Submodule.sum_mem _ fun m hm ↦ Submodule.smul_mem _ _ (Submodule.subset_span hm))⟩
-  choose d hd0 hdspan using fun s : S ↦ hgen s.1 s.2
+  choose d hd0 hdspan using fun s : S ↦ hgen s.val s.property
   let a : D := ∏ s : S, d s
   have ha0 : a ≠ 0 := Finset.prod_ne_zero_iff.mpr fun s _ ↦ hd0 s
   have ha_mem : ∀ m : M, a • m ∈ Submodule.span D (T : Set M) := fun m ↦ by
@@ -144,19 +144,20 @@ abbrev SerreClass (R : Type u) [Ring R] [IsNoetherianRing R] :=
 @[expose] def serreClassToSubExtClosedClass (R : Type u) [Ring R] [IsNoetherianRing R] :
     SerreClass.{u, v} R ↪o SubExtClosedClass.{u, v} R where
   toFun X :=
-    ⟨X.1, X.2.toContainsZero, X.2.toIsClosedUnderSubobjects, X.2.toIsClosedUnderExtensions⟩
+    ⟨X.val, X.property.toContainsZero, X.property.toIsClosedUnderSubobjects,
+      X.property.toIsClosedUnderExtensions⟩
   inj' _ _ h := Subtype.ext (congrArg (Subtype.val : SubExtClosedClass.{u, v} R → _) h)
   map_rel_iff' := Iff.rfl
 
 theorem serreClassToSubExtClosedClass_def (R : Type u) [Ring R] [IsNoetherianRing R]
     (X : SerreClass.{u, v} R) :
     serreClassToSubExtClosedClass.{u, v} R X =
-      ⟨X.1, X.2.toContainsZero, X.2.toIsClosedUnderSubobjects,
-        X.2.toIsClosedUnderExtensions⟩ := rfl
+      ⟨X.val, X.property.toContainsZero, X.property.toIsClosedUnderSubobjects,
+        X.property.toIsClosedUnderExtensions⟩ := rfl
 
 @[simp, grind =] theorem serreClassToSubExtClosedClass_apply_val {R : Type u} [Ring R]
     [IsNoetherianRing R] (X : SerreClass.{u, v} R) :
-    (serreClassToSubExtClosedClass.{u, v} R X).1 = X.1 := rfl
+    (serreClassToSubExtClosedClass.{u, v} R X).val = X.val := rfl
 end PosetDefs
 
 section PrivateHelpers
@@ -331,20 +332,20 @@ variable (R) in
 `FGModuleCat.{v} R` and specialization-stable subsets of `PrimeSpectrum R`. -/
 @[expose] noncomputable def gabrielSerreOrderIso [Small.{v} R] :
     SerreClass.{u, v} R ≃o {W : Set (PrimeSpectrum R) // StableUnderSpecialization W} where
-  toFun X := ⟨support X.1, stableUnderSpecialization_support X.1⟩
-  invFun W := ⟨supportPreimage.{u, v} W.1, inferInstance⟩
-  left_inv X := Subtype.ext (have := X.2; supportPreimage_support_eq X.1)
-  right_inv W := Subtype.ext (support_supportPreimage W.2)
+  toFun X := ⟨support X.val, stableUnderSpecialization_support X.val⟩
+  invFun W := ⟨supportPreimage.{u, v} W.val, inferInstance⟩
+  left_inv X := Subtype.ext (have := X.property; supportPreimage_support_eq X.val)
+  right_inv W := Subtype.ext (support_supportPreimage W.property)
   map_rel_iff' {X Y} :=
-    ⟨fun h ↦ have := Y.2; ((support_subset_iff X.1 (support Y.1)).mp h).trans
-      (supportPreimage_support_eq Y.1).le, fun h ↦ support_mono h⟩
+    ⟨fun h ↦ have := Y.property; ((support_subset_iff X.val (support Y.val)).mp h).trans
+      (supportPreimage_support_eq Y.val).le, fun h ↦ support_mono h⟩
 
 @[simp, grind =] theorem gabrielSerreOrderIso_apply_val [Small.{v} R] (X : SerreClass.{u, v} R) :
-    (gabrielSerreOrderIso.{u, v} R X).1 = support X.1 := rfl
+    (gabrielSerreOrderIso.{u, v} R X).val = support X.val := rfl
 
 @[simp, grind =] theorem gabrielSerreOrderIso_symm_apply_val [Small.{v} R]
     (W : {W : Set (PrimeSpectrum R) // StableUnderSpecialization W}) :
-    ((gabrielSerreOrderIso.{u, v} R).symm W).1 = supportPreimage.{u, v} W.1 := rfl
+    ((gabrielSerreOrderIso.{u, v} R).symm W).val = supportPreimage.{u, v} W.val := rfl
 end Gabriel
 
 /-! ### Takahashi's Theorem for subcategories closed under subobjects and extensions -/
@@ -398,7 +399,8 @@ private lemma mem_of_associatedPrimeSpectrum_subset_singleton_of_pow_le
     let Kobj : FGModuleCat.{v} R := FGModuleCat.of R K
     let Qobj : FGModuleCat.{v} R := FGModuleCat.of R (M ⧸ K)
     have hXK : X Kobj := by
-      have htor : Module.IsTorsionBySet R K p.asIdeal := fun k a ↦ Subtype.ext (k.2 a.1 a.2)
+      have htor : Module.IsTorsionBySet R K p.asIdeal := fun k a ↦
+        Subtype.ext (k.property a.val a.property)
       let _ : Module (R ⧸ p.asIdeal) K := htor.module
       have : IsScalarTower R (R ⧸ p.asIdeal) K := htor.isScalarTower
       have : Module.Finite (R ⧸ p.asIdeal) K :=
@@ -444,7 +446,7 @@ private lemma mem_of_associatedPrimeSpectrum_subset_singleton_of_pow_le
           rw [hz, Submodule.mem_colon_singleton, Submodule.mem_bot]
           exact Module.mem_annihilator.mp (hQpow (Ideal.pow_mem_pow hx n)) z)
     have hEx : Function.Exact K.subtype K.mkQ := fun x ↦ (Submodule.Quotient.mk_eq_zero K).trans
-      ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+      ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
     exact X.prop_X₂_of_shortExact (shortExact_of_exact_fg (M := Kobj) (N := M) (P := Qobj)
       K.subtype K.mkQ K.injective_subtype K.mkQ_surjective hEx) hXK
       (mem_of_associatedPrimeSpectrum_subset_singleton_of_pow_le hXQ eQ n Qobj hQAss hQpow)
@@ -513,25 +515,25 @@ subcategories of `FGModuleCat.{v} R` containing zero and closed under subobjects
 and arbitrary subsets of `PrimeSpectrum R`. -/
 @[expose] noncomputable def takahashiOrderIso [Small.{v} R] :
     SubExtClosedClass.{u, v} R ≃o Set (PrimeSpectrum R) where
-  toFun X := associatedPrimeSpectrum X.1
+  toFun X := associatedPrimeSpectrum X.val
   invFun W := ⟨associatedPrimesPreimage.{u, v} W, inferInstance, inferInstance, inferInstance⟩
   left_inv X := Subtype.ext <| by
-    have := X.2.1; have := X.2.2.1; have := X.2.2.2
-    exact associatedPrimesPreimage_associatedPrimeSpectrum_eq X.1
+    have := X.property.1; have := X.property.2.1; have := X.property.2.2
+    exact associatedPrimesPreimage_associatedPrimeSpectrum_eq X.val
   right_inv W := associatedPrimeSpectrum_associatedPrimesPreimage W
   map_rel_iff' {X Y} :=
     ⟨fun h ↦ by
-      have := Y.2.1; have := Y.2.2.1; have := Y.2.2.2
-      exact ((associatedPrimeSpectrum_subset_iff X.1 (associatedPrimeSpectrum Y.1)).mp h).trans
-        (associatedPrimesPreimage_associatedPrimeSpectrum_eq Y.1).le,
+      have := Y.property.1; have := Y.property.2.1; have := Y.property.2.2
+      exact ((associatedPrimeSpectrum_subset_iff X.val (associatedPrimeSpectrum Y.val)).mp h).trans
+        (associatedPrimesPreimage_associatedPrimeSpectrum_eq Y.val).le,
      fun h ↦ associatedPrimeSpectrum_mono h⟩
 
 @[simp, grind =] theorem takahashiOrderIso_apply [Small.{v} R] (X : SubExtClosedClass.{u, v} R) :
-    takahashiOrderIso.{u, v} R X = associatedPrimeSpectrum X.1 := rfl
+    takahashiOrderIso.{u, v} R X = associatedPrimeSpectrum X.val := rfl
 
 @[simp, grind =] theorem takahashiOrderIso_symm_apply_val [Small.{v} R]
     (W : Set (PrimeSpectrum R)) :
-    ((takahashiOrderIso.{u, v} R).symm W).1 = associatedPrimesPreimage.{u, v} W := rfl
+    ((takahashiOrderIso.{u, v} R).symm W).val = associatedPrimesPreimage.{u, v} W := rfl
 end Takahashi
 
 /-! ### Commutativity square relating Gabriel's and Takahashi's theorems -/
@@ -562,15 +564,15 @@ theorem supportPreimage_eq_associatedPrimesPreimage {W : Set (PrimeSpectrum R)}
 theorem takahashiOrderIso_inclusion_eq_gabrielSerreOrderIso [Small.{v} R]
     (X : SerreClass.{u, v} R) :
     takahashiOrderIso.{u, v} R (serreClassToSubExtClosedClass.{u, v} R X) =
-      (gabrielSerreOrderIso.{u, v} R X).1 :=
-  have := X.2; (support_eq_associatedPrimeSpectrum_of_isSerreClass X.1).symm
+      (gabrielSerreOrderIso.{u, v} R X).val :=
+  have := X.property; (support_eq_associatedPrimeSpectrum_of_isSerreClass X.val).symm
 
 /-- Backward commutativity of the Gabriel–Takahashi square. -/
 theorem gabrielSerreOrderIso_symm_eq_takahashiOrderIso_symm [Small.{v} R]
     (W : {W : Set (PrimeSpectrum R) // StableUnderSpecialization W}) :
     serreClassToSubExtClosedClass.{u, v} R ((gabrielSerreOrderIso.{u, v} R).symm W) =
-      (takahashiOrderIso.{u, v} R).symm W.1 :=
-  Subtype.ext (supportPreimage_eq_associatedPrimesPreimage W.2)
+      (takahashiOrderIso.{u, v} R).symm W.val :=
+  Subtype.ext (supportPreimage_eq_associatedPrimesPreimage W.property)
 
 /-- `associatedPrimesPreimage W` is closed under quotients iff `W` is stable under
 specialization. -/

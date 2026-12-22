@@ -27,10 +27,14 @@ multi-hypergraphs, exact Bernoulli expectations, and Efron--Stein `V_+` variance
 - `ProbabilityTheory.hypergraphVertexLink`, `ProbabilityTheory.derivHypergraph`,
   `ProbabilityTheory.derivWeights`, `ProbabilityTheory.maxSinglePartial`: vertex-link and
   derivative multi-hypergraphs and maximum single-vertex partial derivative.
-- `ProbabilityTheory.measurable_finset_sup'_real`,
-  `ProbabilityTheory.efronSteinVPlus_hypergraphPoly_le`,
+- `ProbabilityTheory.efronSteinVPlus_hypergraphPoly_le`,
   `ProbabilityTheory.efronSteinVPlus_neg_hypergraphPoly_le`: pointwise Efron--Stein `V_+` bounds
   for `f` and `-f` on the Boolean cube.
+
+## References
+
+* Jop Briët, Davi Castro-Silva, *On the threshold for Szemer\'edi's theorem with random
+  differences*, arXiv:2304.03234 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -769,23 +773,6 @@ private lemma hypergraphPolyPartial_singleton_le_maxSinglePartial {V E : Type*} 
   have hne : H.verts.Nonempty := ⟨v, hv⟩
   rw [maxSinglePartial, dite_eq_left hne]
   exact Finset.le_sup' (fun u ↦ hypergraphPolyPartial H w {u} x) hv
-
-/-- Measurability of a nonempty `Finset.sup'` of real measurable functions. -/
-lemma measurable_finset_sup'_real {Ω ι : Type*} [MeasurableSpace Ω] {s : Finset ι}
-    (hs : s.Nonempty) {f : ι → Ω → ℝ} (hf : ∀ i ∈ s, Measurable (f i)) :
-    Measurable (fun x ↦ s.sup' hs (fun i ↦ f i x)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact absurd hs Finset.not_nonempty_empty
-  | @insert a s' ha ih =>
-    rcases s'.eq_empty_or_nonempty with rfl | hs'
-    · simpa using hf a (Finset.mem_singleton_self a)
-    · have hEq : (fun x ↦ (insert a s').sup' hs (fun i ↦ f i x)) =
-          fun x ↦ max (f a x) (s'.sup' hs' (fun i ↦ f i x)) := by
-        ext x; rw [Finset.sup'_insert]
-      rw [hEq]
-      exact (hf a (Finset.mem_insert_self a s')).max
-        (ih hs' fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
 /-- Pointwise Efron--Stein `V_+` bound for `f(X)` on `{0, 1}^V`. -/
 lemma efronSteinVPlus_hypergraphPoly_le {V E : Type*} [Fintype V] [DecidableEq V]

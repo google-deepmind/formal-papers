@@ -18,11 +18,10 @@ together with nontrivial heterogeneous correlation and sharpness witnesses:
    product-sum API; the Harris–FKG lower bound; the Boppana–Spencer multiplicative upper bound;
    Janson's first exponential bound; the large-$\Delta$ random-subsampling bound; and the unified
    unconditional exponential bound.
-2. **Heterogeneous strict-correlation and sharpness witnesses**:
-   explicit strict-correlation witness on `Fin 3` with pairwise distinct probabilities,
-   $\Delta > 0$, strict FKG gap, and Janson bound $< 1$; and a heterogeneous witness on `Fin 4`
-   demonstrating that the factor of $2$ in the denominator $2\Delta$ of
-   `prodJanson_exp_sq_div_two_delta_le` cannot be removed even when $\mu \le \Delta$.
+2. **Heterogeneous sharpness counterexample**:
+   a heterogeneous witness on `Fin 4` demonstrating that the factor of $2$ in the denominator
+   $2\Delta$ of `prodJanson_exp_sq_div_two_delta_le` cannot be removed even when $\mu \le \Delta$
+   (accompanied by an internal strict-correlation example on `Fin 3`).
 
 All declarations are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
@@ -41,9 +40,23 @@ All declarations are proved under standard Lean axioms (`propext`, `Classical.ch
   `ProbabilityTheory.prodJanson_exp_sq_div_two_delta_le`,
   `ProbabilityTheory.prodJanson_exp_sq_div_le`: heterogeneous Janson lower-tail inequalities over
   arbitrary index types $\iota$.
-- `ProbabilityTheory.exists_nontrivial_strict_prodJanson_witness`,
-  `ProbabilityTheory.exists_nontrivial_heterogeneous_prodJanson_counterexample`: nontrivial
-  heterogeneous strict-correlation and factor-of-two sharpness witnesses.
+- `ProbabilityTheory.exists_nontrivial_heterogeneous_prodJanson_counterexample`: heterogeneous
+  factor-of-two sharpness counterexample.
+
+## References
+
+- T. E. Harris, *A lower bound for the critical probability in a certain percolation process*,
+  Math. Proc. Cambridge Philos. Soc. 56 (1960), 13–20. DOI: 10.1017/S0305004100034241.
+- R. Boppana and J. Spencer, *A useful elementary correlation inequality*,
+  J. Combin. Theory Ser. A 50 (1989), 305–307. DOI: 10.1016/0097-3165(89)90022-8.
+- S. Janson, *Poisson approximation for large deviations*,
+  Random Structures Algorithms 1 (1990), 221–229. DOI: 10.1002/rsa.3240010209.
+- N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley, 2000/2016.
+  DOI: 10.1002/0471722154.
+- S. Janson, T. Łuczak, and A. Ruciński, *Random Graphs*, Wiley, 2000.
+  DOI: 10.1002/9781118032718.
+* Xiaoyu He, Jiaxi Nie, *Generalized Erdős-Rogers problems for hypergraphs*, arXiv:2504.03138
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -623,7 +636,7 @@ private lemma exists_subset_subsample_le {α : Type*} (s : Finset α) {q : ℝ}
     simpa [probReal_univ] using hle
   let Jsub : Finset s := Finset.univ.filter (fun x : s ↦ ω₀ x = true)
   let J : Finset α := Jsub.map ⟨Subtype.val, Subtype.val_injective⟩
-  have hJs : J ⊆ s := fun a ha ↦ by rcases Finset.mem_map.mp ha with ⟨x, _, rfl⟩; exact x.2
+  have hJs : J ⊆ s := fun a ha ↦ by rcases Finset.mem_map.mp ha with ⟨x, _, rfl⟩; exact x.property
   refine ⟨J, hJs, ?_⟩
   have hval_eq : -(∑ i ∈ J, m i) + (∑ i ∈ J, ∑ j ∈ J with j ≠ i, d i j) / 2 = Φ ω₀ := by
     dsimp only [Φ, J, Jsub, ind1, ind2]
@@ -719,10 +732,10 @@ end HeterogeneousJanson
 
 section NonVacuityWitnesses
 
-/-- Positive strict-correlation heterogeneous Janson witness on `Fin 3` with distinct coordinate
-probabilities $p = (1/4, 1/2, 3/4)$: the overlapping pair $B_0 = \{0, 1\}$, $B_1 = \{1, 2\}$
-satisfies $\Delta = 3/16 > 0$, strict FKG gap $35/64 < 19/32$, and Janson's bound $< 1$. -/
-theorem exists_nontrivial_strict_prodJanson_witness :
+-- Positive strict-correlation heterogeneous Janson witness on `Fin 3` with distinct coordinate
+-- probabilities `p = (1/4, 1/2, 3/4)`: the overlapping pair `B_0 = {0, 1}`, `B_1 = {1, 2}`
+-- satisfies `Δ = 3/16 > 0`, strict FKG gap `35/64 < 19/32`, and Janson's bound `< 1`.
+example :
     ∃ (p : Fin 3 → unitInterval) (B : Fin 2 → Finset (Fin 3)),
       Function.Injective p ∧
       0 < prodJansonDelta p Finset.univ B ∧

@@ -98,6 +98,12 @@ Note that reflection symmetry of measures (`(-·)_* μ = μ`) is already provide
   `TauCeti.not_isPositiveDefiniteSub_euclideanL1Tent_three`,
   `TauCeti.not_exists_isFiniteMeasure_charFun_euclideanL1Tent_three`,
   `TauCeti.exists_slicePositiveDefinite_not_isPositiveDefiniteSub_three`.
+
+## References
+
+* Stephan Clémençon, Nathan Huet, Anne Sabourin, *Regular Variation in Hilbert Spaces and
+  Principal Component Analysis for Functional Extremes*, arXiv:2308.01023 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

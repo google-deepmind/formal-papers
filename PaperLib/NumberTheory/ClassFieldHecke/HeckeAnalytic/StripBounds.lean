@@ -18,7 +18,9 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.Deriv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.PrimeSum
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.ResidueDegree
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Cancellation
 
@@ -106,12 +108,12 @@ private lemma summable_prime_pow_logDeriv_norm {K : Type} [Field K] [NumberField
     (w : TauCeti.UnitaryIdealWeight K) {s : ℂ} (hs : 1 < s.re) :
     Summable fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
       Real.log (Ideal.absNorm pe.1.asIdeal) *
-        ‖w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s‖ ^ (pe.2 + 1) := by
+        ‖w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s‖ ^ (pe.2 + 1) := by
   obtain ⟨σ₀, h1σ, hσs⟩ := exists_between hs
-  have hsum0 : Summable (TauCeti.idealTerm K w.1.toIdealArithmeticFunction (σ₀ : ℂ)) := by
+  have hsum0 : Summable (TauCeti.idealTerm K w.val.toIdealArithmeticFunction (σ₀ : ℂ)) := by
     rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val]
     exact TauCeti.summable_idealTerm_of_unitary_of_one_lt_re w (by simpa)
-  exact w.1.summable_log_absNorm_mul_norm_prime_pow (s := (σ₀ : ℂ)) (s' := s)
+  exact w.val.summable_log_absNorm_mul_norm_prime_pow (s := (σ₀ : ℂ)) (s' := s)
     (by simpa using hσs) hsum0
 
 private lemma neg_logDeriv_LSeries_eq_tsum {K : Type} [Field K] [NumberField K]
@@ -119,12 +121,12 @@ private lemma neg_logDeriv_LSeries_eq_tsum {K : Type} [Field K] [NumberField K]
     -logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) s =
       ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
         Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-          (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
-  have hbdd (I : nonZeroDivisors (Ideal (𝓞 K))) : ‖w.1.toIdealArithmeticFunction I‖ ≤ 1 := by
+          (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
+  have hbdd (I : nonZeroDivisors (Ideal (𝓞 K))) : ‖w.val.toIdealArithmeticFunction I‖ ≤ 1 := by
     rw [← TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_apply]; exact w.norm_le_one I
   rw [TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
-    w.1.logDeriv_LSeries_eq_tsum_prime_pow
+    w.val.logDeriv_LSeries_eq_tsum_prime_pow
       (TauCeti.idealAbscissaOfAbsConv_lt_re_of_bounded hbdd hs), ← tsum_neg]
   exact tsum_congr fun pe ↦ by ring
 
@@ -133,14 +135,14 @@ theorem re_neg_logDeriv_LSeries_eq_tsum {K : Type} [Field K] [NumberField K]
     (w : TauCeti.UnitaryIdealWeight K) {s : ℂ} (hs : 1 < s.re) :
     Summable (fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
         Real.log (Ideal.absNorm pe.1.asIdeal) *
-          ((w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re) ∧
+          ((w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re) ∧
     (-logDeriv (LSeries (TauCeti.normCoeff K w.toIdealArithmeticFunction)) s).re =
       ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
         Real.log (Ideal.absNorm pe.1.asIdeal) *
-          ((w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re := by
+          ((w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re := by
   have hcsum : Summable fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
       Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1) := by
     refine Summable.of_norm ((summable_prime_pow_logDeriv_norm w hs).congr fun pe ↦ ?_)
     have hN : (1 : ℝ) ≤ (Ideal.absNorm pe.1.asIdeal : ℝ) :=
       one_le_two.trans (TauCeti.two_le_absNorm_asIdeal_real pe.1)
@@ -148,9 +150,9 @@ theorem re_neg_logDeriv_LSeries_eq_tsum {K : Type} [Field K] [NumberField K]
       Complex.norm_real, Real.norm_of_nonneg (Real.log_nonneg hN)]
   have hcongr : ∀ pe : HeightOneSpectrum (𝓞 K) × ℕ,
       (Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re =
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re =
       Real.log (Ideal.absNorm pe.1.asIdeal) *
-        ((w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re := fun pe ↦ by
+        ((w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)).re := fun pe ↦ by
     rw [← Complex.ofReal_natCast, ← Complex.ofReal_log (Nat.cast_nonneg _), Complex.re_ofReal_mul]
   refine ⟨(Complex.reCLM.summable hcsum).congr hcongr, ?_⟩
   rw [neg_logDeriv_LSeries_eq_tsum w hs, Complex.re_tsum hcsum]
@@ -172,21 +174,21 @@ private lemma norm_logDeriv_LSeries_le_of_three_halves_le_re :
     Real.log_nonneg (one_le_two.trans (hN2 P))
   have hcsum_norm : Summable fun pe : HeightOneSpectrum (𝓞 K) × ℕ ↦
       ‖Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ :=
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ :=
     (summable_prime_pow_logDeriv_norm w hs1).congr fun pe ↦ by
       rw [norm_mul, norm_pow, ← Complex.ofReal_natCast,
         ← Complex.ofReal_log (by linarith [hN2 pe.1]),
         Complex.norm_real, Real.norm_of_nonneg (hlog_nn pe.1)]
   have hterm_le (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
       ‖Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ ≤
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ ≤
       Real.log (N pe.1) * (N pe.1 ^ (-(3 / 2 : ℝ))) ^ (pe.2 + 1) := by
     have hNpos : 0 < N pe.1 := by linarith [hN2 pe.1]
     rw [norm_mul, norm_pow, ← Complex.ofReal_natCast, ← Complex.ofReal_log hNpos.le,
       Complex.norm_real, Real.norm_of_nonneg (hlog_nn pe.1)]
     refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) ?_ _) (hlog_nn pe.1)
     rw [norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hNpos]
-    calc ‖w.1 pe.1.asIdeal‖ / N pe.1 ^ s.re
+    calc ‖w.val pe.1.asIdeal‖ / N pe.1 ^ s.re
         ≤ 1 / N pe.1 ^ (3 / 2 : ℝ) := div_le_div₀ zero_le_one (w.norm_le_one _)
           (Real.rpow_pos_of_pos hNpos _)
           (Real.rpow_le_rpow_of_exponent_le (by linarith [hN2 pe.1]) hs)
@@ -239,7 +241,7 @@ private lemma norm_logDeriv_LSeries_le_of_three_halves_le_re :
       ⟨fun P ↦ (hP_sum P).summable, houter_sum⟩
   have htsum_le : ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
       ‖Complex.log (Ideal.absNorm pe.1.asIdeal : ℂ) *
-        (w.1 pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ ≤
+        (w.val pe.1.asIdeal / (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s) ^ (pe.2 + 1)‖ ≤
       8 * ((Module.finrank ℚ K : ℝ) * C54) := by
     calc _ ≤ ∑' pe : HeightOneSpectrum (𝓞 K) × ℕ,
             Real.log (N pe.1) * (N pe.1 ^ (-(3 / 2 : ℝ))) ^ (pe.2 + 1) :=
@@ -256,30 +258,6 @@ private lemma norm_logDeriv_LSeries_le_of_three_halves_le_re :
   have hfin_pos : (0 : ℝ) ≤ (Module.finrank ℚ K : ℝ) := Nat.cast_nonneg _
   linarith
 
-private lemma prod_absNorm_support_le_absNorm_finitePart {K : Type} [Field K] [NumberField K]
-    (𝔪 : GlobalNumberFields.Modulus K) :
-    ∏ v ∈ 𝔪.support, Ideal.absNorm v.asIdeal ≤ Ideal.absNorm 𝔪.finitePart := by
-  have hfin : 𝔪.finitePart = ∏ᶠ v : HeightOneSpectrum (𝓞 K),
-      v.asIdeal ^ multiplicity v.asIdeal 𝔪.finitePart :=
-    (Ideal.finprod_heightOneSpectrum_pow_multiplicity 𝔪.finitePart_ne_bot).symm
-  have hsupp : Function.mulSupport (fun v : HeightOneSpectrum (𝓞 K) ↦
-      v.asIdeal ^ multiplicity v.asIdeal 𝔪.finitePart) ⊆ (𝔪.support : Set _) := by
-    intro v hv
-    rw [Function.mem_mulSupport] at hv
-    rw [Finset.mem_coe, GlobalNumberFields.Modulus.mem_support_iff_exponent_ne_zero,
-      GlobalNumberFields.Modulus.exponent_eq_multiplicity]
-    exact fun h0 ↦ hv (by rw [h0, pow_zero])
-  rw [finprod_eq_prod_of_mulSupport_subset _ hsupp] at hfin
-  have hnorm : Ideal.absNorm 𝔪.finitePart =
-      ∏ v ∈ 𝔪.support, Ideal.absNorm v.asIdeal ^ 𝔪.exponent v := by
-    rw [hfin, map_prod]
-    exact Finset.prod_congr rfl fun v _ ↦ by
-      rw [map_pow, GlobalNumberFields.Modulus.exponent_eq_multiplicity]
-  rw [hnorm]
-  gcongr with v hv
-  exact le_self_pow₀ (Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr v.ne_bot))
-    (Nat.pos_iff_ne_zero.mp (GlobalNumberFields.Modulus.exponent_pos_of_mem_support hv))
-
 /-- **Euler-correction logarithmic-derivative bound.** On `Re s > 1`, the logarithmic derivative of
 the Euler correction factor deleting primes in `𝔪.support \ χ₀.conductor.support` has norm at most
 `log N(𝔪_f)`, so `-L'_{prim}/L_{prim}` and `-L_χ'/L_χ` differ by at most `log N(𝔪_f)`. -/
@@ -295,83 +273,9 @@ theorem euler_correction_logDeriv_bound {K : Type} [Field K] [NumberField K]
           χ.toUnitaryIdealWeight.toIdealArithmeticFunction)) s)‖ ≤
         Real.log (Ideal.absNorm 𝔪.finitePart : ℝ) := by
   set ψ := PrimitiveRayClassCharacter.of χ
-  have heq_fun : ψ.character.eulerCorrection 𝔪 = fun z : ℂ ↦
-      ∏ 𝔭 ∈ 𝔪.support,
-        (1 - ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-z)) :=
-    funext fun z ↦ ψ.character.eulerCorrection_eq_prod_support 𝔪 z
-  have hfac_ne (𝔭 : HeightOneSpectrum (𝓞 K)) :
-      1 - ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-        (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s) ≠ 0 := by
-    have hlt : ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ < 1 := by
-      rw [Complex.cpow_neg, norm_inv]
-      exact inv_lt_one_of_one_lt₀ (𝔭.one_lt_norm_absNorm_cpow (by linarith))
-    have hle : ‖ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal‖ ≤ 1 := by
-      simpa using ψ.character.toUnitaryIdealWeight.norm_le_one 𝔭.asIdeal
-    have hprod : ‖ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-        (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ < 1 := by
-      rw [norm_mul]; calc _ ≤ 1 * ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ := by gcongr
-        _ < 1 := by rwa [one_mul]
-    intro h0; rw [sub_eq_zero] at h0; simp [← h0] at hprod
-  have hfac_deriv (𝔭 : HeightOneSpectrum (𝓞 K)) :
-      HasDerivAt (fun z : ℂ ↦ 1 - ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-z))
-        (ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          Complex.log (Ideal.absNorm 𝔭.asIdeal : ℂ) *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)) s := by
-    have hpow := ((hasDerivAt_id s).neg).const_cpow (c := (Ideal.absNorm 𝔭.asIdeal : ℂ))
-      (Or.inl 𝔭.natCast_absNorm_ne_zero)
-    have hsub := (hasDerivAt_const s (1 : ℂ)).sub
-      (hpow.const_mul (ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal))
-    refine hsub.congr_deriv ?_
-    simp only [Pi.neg_apply, id_eq]; ring
   have hbound1 : ‖logDeriv (ψ.character.eulerCorrection 𝔪) s‖ ≤
-      Real.log (Ideal.absNorm 𝔪.finitePart : ℝ) := by
-    rw [heq_fun, logDeriv_fun_prod (fun 𝔭 _ ↦ hfac_ne 𝔭)
-      (fun 𝔭 _ ↦ (hfac_deriv 𝔭).differentiableAt)]
-    refine (norm_sum_le _ _).trans
-      ((Finset.sum_le_sum (g := fun 𝔭 ↦ Real.log (Ideal.absNorm 𝔭.asIdeal : ℝ))
-        fun 𝔭 _ ↦ ?_).trans ?_)
-    · rw [logDeriv_apply, (hfac_deriv 𝔭).deriv, norm_div]
-      set Np : ℝ := (Ideal.absNorm 𝔭.asIdeal : ℝ)
-      have hN2 : 2 ≤ Np := TauCeti.two_le_absNorm_asIdeal_real 𝔭
-      have hNpos : 0 < Np := by linarith
-      have hpow_norm : ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ ≤ Np⁻¹ := by
-        rw [Complex.cpow_neg, norm_inv, Complex.norm_natCast_cpow_of_pos
-          (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp 𝔭.ne_bot))]
-        exact inv_anti₀ hNpos ((Real.rpow_one Np).symm.trans_le
-          (Real.rpow_le_rpow_of_exponent_le (by linarith) hs.le))
-      have hw1 : ‖ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal‖ ≤ 1 := by
-        simpa using ψ.character.toUnitaryIdealWeight.norm_le_one 𝔭.asIdeal
-      have hlog_nn : 0 ≤ Real.log Np := Real.log_nonneg (by linarith)
-      have hnum : ‖ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          Complex.log (Ideal.absNorm 𝔭.asIdeal : ℂ) *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ ≤ Real.log Np * Np⁻¹ := by
-        rw [norm_mul, norm_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_log hNpos.le,
-          Complex.norm_real, Real.norm_of_nonneg hlog_nn]
-        simpa [one_mul] using mul_le_mul (mul_le_mul_of_nonneg_right hw1 hlog_nn)
-          hpow_norm (norm_nonneg _) (by positivity)
-      have hden : 1 - Np⁻¹ ≤ ‖1 - ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ := by
-        have htri := norm_sub_norm_le (1 : ℂ) (ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal *
-          (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s))
-        rw [norm_one, norm_mul] at htri
-        have hmul : ‖ψ.character.toMultiplicativeIdealWeight 𝔭.asIdeal‖ *
-            ‖(Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (-s)‖ ≤ Np⁻¹ := by
-          simpa [one_mul] using mul_le_mul hw1 hpow_norm (norm_nonneg _) zero_le_one
-        linarith
-      have hhalf : Np⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ zero_lt_two hN2
-      have hden_pos : 0 < 1 - Np⁻¹ := by linarith
-      calc _ ≤ (Real.log Np * Np⁻¹) / (1 - Np⁻¹) := div_le_div₀ (by positivity) hnum hden_pos hden
-        _ = Real.log Np * (Np⁻¹ / (1 - Np⁻¹)) := mul_div_assoc _ _ _
-        _ ≤ Real.log Np * 1 :=
-          mul_le_mul_of_nonneg_left ((div_le_one hden_pos).mpr (by linarith)) hlog_nn
-        _ = Real.log Np := mul_one _
-    · rw [← Real.log_prod fun 𝔭 _ ↦ by have := TauCeti.two_le_absNorm_asIdeal_real 𝔭; linarith,
-        ← Nat.cast_prod]
-      refine Real.log_le_log (Nat.cast_pos.mpr (Finset.prod_pos fun 𝔭 _ ↦
-        Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr 𝔭.ne_bot))) ?_
-      exact_mod_cast prod_absNorm_support_le_absNorm_finitePart 𝔪
+      Real.log (Ideal.absNorm 𝔪.finitePart : ℝ) :=
+    ψ.character.norm_logDeriv_eulerCorrection_le 𝔪 hs.le
   refine ⟨hbound1, ?_⟩
   have hev : LSeries (TauCeti.normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction) =ᶠ[𝓝 s]
       fun z ↦ LSeries (TauCeti.normCoeff K
@@ -419,21 +323,11 @@ private lemma primitive_isReal_of_isReal {K : Type} [Field K] [NumberField K]
     (PrimitiveRayClassCharacter.conductor_of_dvd χ)
   rw [map_pow, PrimitiveRayClassCharacter.induced_character_of χ, hreal, map_one]
 
-private lemma primitive_eq_one_of_character_eq_one {K : Type} [Field K] [NumberField K]
-    {ψ : PrimitiveRayClassCharacter K} (h : ψ.character = 1) : ψ = 1 := by
-  have h1 : ψ.character.induced (GlobalNumberFields.Modulus.dvd_refl ψ.conductor) =
-      (1 : PrimitiveRayClassCharacter K).character.induced
-        (GlobalNumberFields.Modulus.one_dvd ψ.conductor) := by
-    rw [h, PrimitiveRayClassCharacter.character_one, map_one, map_one]
-  exact PrimitiveRayClassCharacter.eq_of_induced_eq
-    (GlobalNumberFields.Modulus.dvd_refl ψ.conductor)
-    (GlobalNumberFields.Modulus.one_dvd ψ.conductor) h1
-
 private lemma polarOrder_eq_zero_of_ne_zero_one {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
     {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) : d.polarOrder s = 0 := by
   by_cases h1 : ψ.character = 1
-  · rw [h.2.2.2.2.2.2.1 h1, Finsupp.add_apply, Finsupp.single_eq_of_ne hs0,
+  · rw [h.2.2.2.2.2.2.1 h1, add_apply, Finsupp.single_eq_of_ne hs0,
       Finsupp.single_eq_of_ne hs1, add_zero]
   · rw [h.2.2.2.2.2.1 h1]; simp
 
@@ -472,10 +366,10 @@ private lemma entireCompletion_ne_zero_of_one_le_re {K : Type} [Field K] [Number
     · exact hM.entireCompletion_ne_zero_of_pole (by rw [hP1 h1]; simp)
     · refine hfinish (polarOrder_eq_zero_of_ne_zero_one hspec
         (fun h0 ↦ by subst h0; norm_num at hs) hs1) ?_
-      have hψ1 := primitive_eq_one_of_character_eq_one h1
+      have hψ1 := (PrimitiveRayClassCharacter.character_eq_one_iff ψ).mp h1
       have hdir_zeta (z : ℂ) (hz : 1 < z.re) : lFunction d z = NumberField.dedekindZeta K z := by
         rw [hL_eq_dir z hz, hcoeff, hψ1, PrimitiveRayClassCharacter.character_one,
-          GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+          GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
           TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
           TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
       rcases hs.eq_or_lt with hre1 | hre_gt
@@ -511,10 +405,9 @@ private lemma entireCompletion_ne_zero_of_one_le_re {K : Type} [Field K] [Number
 
 private lemma entireCompletion_ne_zero_of_re_le_zero {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (h : HeckeTateSpec K ψ d)
-    {s : ℂ} (hs : s.re ≤ 0) : d.entireCompletion s ≠ 0 := by
-  have hne := entireCompletion_ne_zero_of_one_le_re h (s := 1 - conj s) (by simp; linarith)
-  rw [entireCompletion_one_sub_conj h.2.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2.2.1 s] at hne
-  intro h0; rw [h0, map_zero, mul_zero] at hne; exact hne rfl
+    {s : ℂ} (hs : s.re ≤ 0) : d.entireCompletion s ≠ 0 :=
+  h.2.2.2.2.2.2.2.2.2.1.entireCompletion_ne_zero_of_re_nonpos h.2.2.2.2.2.2.2.2.1
+    (fun _ hz ↦ entireCompletion_ne_zero_of_one_le_re h hz) hs
 
 private lemma analyticOrderNatAt_entireCompletion_eq_lFunction {d : AnalyticLFunctionData}
     (hR : ∀ μ ∈ d.gammaR, μ = 0 ∨ μ = 1) (hC : ∀ ν ∈ d.gammaC, ν = 0)
@@ -612,7 +505,7 @@ private lemma realChar_lFunction_conj {K : Type} [Field K] [NumberField K]
   have hspec := h
   obtain ⟨_, _, hcoeff, hR, hC, _, _, hD, hM, _, _, hL0, hL1⟩ := h
   have hcoeff_real (n : ℕ) : conj (d.coeff n) = d.coeff n := by
-    rw [hcoeff, TauCeti.normCoeff_eq_sum_normFiber, map_sum]
+    rw [hcoeff, TauCeti.normCoeff_eq_sum_absNormFiber, map_sum]
     refine Finset.sum_congr rfl fun I _ ↦ ?_
     have hsq : (ψ.character.toMultiplicativeIdealWeight (I : Ideal (𝓞 K))) ^ 2 =
         (1 : GlobalNumberFields.RayClassCharacter ψ.conductor).toMultiplicativeIdealWeight
@@ -741,11 +634,11 @@ private lemma re_neg_logDeriv_heckeL_le_single {K : Type} [Field K] [NumberField
     by_cases h1 : ψ.character = 1
     · rw [hP1 h1, hP1d h1]
       have hsupp : (Finsupp.single (0 : ℂ) 1 + Finsupp.single (1 : ℂ) 1).support = {0, 1} := by
-        ext p; simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply,
+        ext p; simp only [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply,
           Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
         by_cases hp0 : p = 0 <;> by_cases hp1 : p = 1 <;> simp [hp0, hp1, Ne.symm]
       rw [hsupp, Finset.sum_pair (by norm_num : (0 : ℂ) ≠ 1)]
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne (by norm_num : (0 : ℂ) ≠ 1),
         Finsupp.single_eq_of_ne (by norm_num : (1 : ℂ) ≠ 0), add_zero, zero_add, Nat.cast_one,
         sub_zero, one_div, Complex.add_re]
@@ -777,11 +670,11 @@ private lemma norm_polarSum_le_four {K : Type} [Field K] [NumberField K]
   by_cases hψ : ψ.character = 1
   · rw [h.2.2.2.2.2.2.1 hψ]
     have hsupp : (Finsupp.single (0 : ℂ) 1 + Finsupp.single (1 : ℂ) 1).support = {0, 1} := by
-      ext p; simp only [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply,
+      ext p; simp only [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply,
         Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
       by_cases hp0 : p = 0 <;> by_cases hp1 : p = 1 <;> simp [hp0, hp1, Ne.symm]
     rw [hsupp, Finset.sum_pair (by norm_num : (0 : ℂ) ≠ 1)]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by norm_num : (0 : ℂ) ≠ 1),
       Finsupp.single_eq_of_ne (by norm_num : (1 : ℂ) ≠ 0), add_zero, zero_add, Nat.cast_one,
       sub_zero, one_div]
@@ -941,7 +834,7 @@ private lemma single_char_band_and_neg_half_bounds {K : Type} [Field K] [NumberF
       rw [hLs₂_eq.eq_of_nhds, hcoeff, TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_eq_val,
         GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight]
       exact ψ.character.toMultiplicativeIdealWeight.LSeries_ne_zero_of_summable_idealTerm hsum_id
-    have hfe := logDeriv_entireCompletion_one_sub_conj hM hFE s₁
+    have hfe := hFE.logDeriv_entireCompletion_one_sub_conj hM s₁
     rw [h1sub] at hfe
     have hdec₁ := logDeriv_entireCompletion_eq_add_logDeriv_lFunction hM hs₁p
       (gammaFactor_ne_zero_of_neg_half_le_re hR hC (by linarith) hs₁0)

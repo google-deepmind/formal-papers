@@ -39,6 +39,11 @@ OR-power additivity $H_\kappa(G \vee H, p \times q) = H_\kappa(G, p) + H_\kappa(
 - `InformationTheory.kornerEntropy_orProd_le`, `InformationTheory.le_kornerEntropy_orProd`,
   `InformationTheory.kornerEntropy_orProd`, `InformationTheory.kornerEntropy_piOrProd`,
   `InformationTheory.kornerEntropy_orPow`.
+
+## References
+
+* Nicolas Charpenay, Maël le Treust, Aline Roumy, *Optimal Zero-Error Coding for Computing under
+  Pairwise Shared Side Information*, arXiv:2211.03649 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,7 +76,7 @@ instance instDecidableEqIndepFinset (G : SimpleGraph V) [DecidableEq V] :
 instance instFintypeIndepFinset [Fintype V] (G : SimpleGraph V) : Fintype (IndepFinset G) := by
   classical
   exact Fintype.ofEquiv {s : Finset V // G.IsIndepSet (s : Set V)}
-    { toFun := fun s ↦ ⟨s.1, s.2⟩
+    { toFun := fun s ↦ ⟨s.val, s.property⟩
       invFun := fun s ↦ ⟨s.val, s.isIndep⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }

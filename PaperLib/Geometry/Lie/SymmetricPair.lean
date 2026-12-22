@@ -202,7 +202,7 @@ theorem antiFixedSubmodule_def (σ : L ≃ₗ⁅R⁆ L) :
 
 /-- Evaluating `σ` on a coerced element of `σ.antiFixedSubmodule` negates it. -/
 @[simp] theorem apply_coe_antiFixedSubmodule (σ : L ≃ₗ⁅R⁆ L) (x : σ.antiFixedSubmodule) :
-    σ x = -x := x.2
+    σ x = -x := x.property
 
 /-- Bracketing fixed and anti-fixed elements of `σ` lands in `σ.antiFixedSubmodule`. -/
 theorem lie_mem_antiFixedSubmodule_of_mem_fixedSubalgebra {σ : L ≃ₗ⁅R⁆ L} {x y : L}
@@ -462,9 +462,10 @@ noncomputable def involution {K : LieSubalgebra R L} {P : Submodule R L}
       obtain ⟨x₀, x₁, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h.isCompl x
       obtain ⟨y₀, y₁, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h.isCompl y
       have hK : ⁅(x₀ : L), (y₀ : L)⁆ + ⁅(x₁ : L), (y₁ : L)⁆ ∈ K.toSubmodule :=
-        K.add_mem (K.lie_mem x₀.2 y₀.2) (h.lie_mem_left x₁.2 y₁.2)
+        K.add_mem (K.lie_mem x₀.property y₀.property) (h.lie_mem_left x₁.property y₁.property)
       have hP : ⁅(x₀ : L), (y₁ : L)⁆ + ⁅(x₁ : L), (y₀ : L)⁆ ∈ P :=
-        P.add_mem (h.lie_mem_right x₀.2 y₁.2) (h.lie_mem_right_of_mem_right x₁.2 y₀.2)
+        P.add_mem (h.lie_mem_right x₀.property y₁.property)
+            (h.lie_mem_right_of_mem_right x₁.property y₀.property)
       have hsplit : ⁅(x₀ : L) + (x₁ : L), (y₀ : L) + (y₁ : L)⁆ =
           (⁅(x₀ : L), (y₀ : L)⁆ + ⁅(x₁ : L), (y₁ : L)⁆) +
             (⁅(x₀ : L), (y₁ : L)⁆ + ⁅(x₁ : L), (y₀ : L)⁆) := by simp only [add_lie, lie_add]; abel
@@ -501,12 +502,12 @@ theorem involution_apply_of_mem_right {K : LieSubalgebra R L} {P : Submodule R L
 /-- `h.involution` fixes every coerced element of `K`. -/
 @[simp, grind =] theorem involution_apply_coe_left {K : LieSubalgebra R L} {P : Submodule R L}
     (h : IsSymmetricDecomposition K P) (x : K) : h.involution x = x :=
-  h.involution_apply_of_mem_left x.2
+  h.involution_apply_of_mem_left x.property
 
 /-- `h.involution` negates every coerced element of `P`. -/
 @[simp, grind =] theorem involution_apply_coe_right {K : LieSubalgebra R L} {P : Submodule R L}
     (h : IsSymmetricDecomposition K P) (y : P) : h.involution y = -y :=
-  h.involution_apply_of_mem_right y.2
+  h.involution_apply_of_mem_right y.property
 
 /-- The canonical involution `h.involution` is its own inverse. -/
 @[simp] theorem involution_symm {K : LieSubalgebra R L} {P : Submodule R L}
@@ -529,10 +530,11 @@ theorem fixedSubalgebra_involution {K : LieSubalgebra R L} {P : Submodule R L}
   ext x; rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom]
   refine ⟨fun hx ↦ ?_, h.involution_apply_of_mem_left⟩
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h.isCompl x
-  rw [map_add, h.involution_apply_of_mem_left u.2, h.involution_apply_of_mem_right v.2] at hx
+  rw [map_add, h.involution_apply_of_mem_left u.property, h.involution_apply_of_mem_right
+      v.property] at hx
   have hv : (v : L) = 0 :=
     TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := R) (add_left_cancel hx).symm
-  rw [hv, add_zero]; exact u.2
+  rw [hv, add_zero]; exact u.property
 
 /-- When `2` is invertible in `R`, the anti-fixed submodule of `h.involution` recovers `P`. -/
 theorem antiFixedSubmodule_involution {K : LieSubalgebra R L} {P : Submodule R L}
@@ -542,11 +544,12 @@ theorem antiFixedSubmodule_involution {K : LieSubalgebra R L} {P : Submodule R L
   ext x; rw [LieEquiv.mem_antiFixedSubmodule_iff]
   refine ⟨fun hx ↦ ?_, h.involution_apply_of_mem_right⟩
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h.isCompl x
-  rw [map_add, h.involution_apply_of_mem_left u.2, h.involution_apply_of_mem_right v.2,
+  rw [map_add, h.involution_apply_of_mem_left u.property, h.involution_apply_of_mem_right
+      v.property,
     neg_add] at hx
   have hu : (u : L) = 0 :=
     TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := R) (add_right_cancel hx)
-  rw [hu, zero_add]; exact v.2
+  rw [hu, zero_add]; exact v.property
 
 /-- When `2` is invertible, reconstructing the involution from `hσ.isSymmetricDecomposition h2`
 recovers `σ`. -/
@@ -571,17 +574,20 @@ noncomputable def involutiveAutEquivSymmetricDecomposition (h2 : IsUnit (2 : R))
     { σ : L ≃ₗ⁅R⁆ L // σ.IsInvolutive } ≃
       { p : LieSubalgebra R L × Submodule R L // IsSymmetricDecomposition p.1 p.2 } where
   toFun σ :=
-    ⟨(σ.1.toLieHom.fixedSubalgebra, σ.1.antiFixedSubmodule), σ.2.isSymmetricDecomposition h2⟩
-  invFun p := ⟨p.2.involution, p.2.isInvolutive_involution⟩
-  left_inv σ := Subtype.ext (IsSymmetricDecomposition.involution_isSymmetricDecomposition σ.2 h2)
+    ⟨(σ.val.toLieHom.fixedSubalgebra, σ.val.antiFixedSubmodule),
+        σ.property.isSymmetricDecomposition h2⟩
+  invFun p := ⟨p.property.involution, p.property.isInvolutive_involution⟩
+  left_inv σ := Subtype.ext
+      (IsSymmetricDecomposition.involution_isSymmetricDecomposition σ.property h2)
   right_inv p := Subtype.ext <| Prod.ext
-    (p.2.fixedSubalgebra_involution h2) (p.2.antiFixedSubmodule_involution h2)
+    (p.property.fixedSubalgebra_involution h2) (p.property.antiFixedSubmodule_involution h2)
 
 /-- Definitional expansion of `involutiveAutEquivSymmetricDecomposition`. -/
 theorem involutiveAutEquivSymmetricDecomposition_def (h2 : IsUnit (2 : R))
     (σ : { σ : L ≃ₗ⁅R⁆ L // σ.IsInvolutive }) :
     involutiveAutEquivSymmetricDecomposition h2 σ =
-      ⟨(σ.1.toLieHom.fixedSubalgebra, σ.1.antiFixedSubmodule), σ.2.isSymmetricDecomposition h2⟩ :=
+      ⟨(σ.val.toLieHom.fixedSubalgebra, σ.val.antiFixedSubmodule),
+          σ.property.isSymmetricDecomposition h2⟩ :=
   rfl
 
 /-- Underlying pair `(fixedSubalgebra, antiFixedSubmodule)` produced by
@@ -589,13 +595,14 @@ theorem involutiveAutEquivSymmetricDecomposition_def (h2 : IsUnit (2 : R))
 @[simp, grind =] theorem involutiveAutEquivSymmetricDecomposition_apply (h2 : IsUnit (2 : R))
     (σ : { σ : L ≃ₗ⁅R⁆ L // σ.IsInvolutive }) :
     (involutiveAutEquivSymmetricDecomposition h2 σ : LieSubalgebra R L × Submodule R L) =
-      (σ.1.toLieHom.fixedSubalgebra, σ.1.antiFixedSubmodule) := rfl
+      (σ.val.toLieHom.fixedSubalgebra, σ.val.antiFixedSubmodule) := rfl
 
 /-- Underlying Lie automorphism `p.2.involution` produced by the inverse of
 `involutiveAutEquivSymmetricDecomposition`. -/
 @[simp, grind =] theorem involutiveAutEquivSymmetricDecomposition_symm_apply (h2 : IsUnit (2 : R))
     (p : { p : LieSubalgebra R L × Submodule R L // IsSymmetricDecomposition p.1 p.2 }) :
-    ((involutiveAutEquivSymmetricDecomposition h2).symm p : L ≃ₗ⁅R⁆ L) = p.2.involution := rfl
+    ((involutiveAutEquivSymmetricDecomposition h2).symm p : L ≃ₗ⁅R⁆ L) =
+        p.property.involution := rfl
 
 end Bijection
 
@@ -612,7 +619,7 @@ def lieTriple (h : IsSymmetricDecomposition K P) : P →ₗ[R] P →ₗ[R] P →
   toFun x :=
     { toFun y :=
         { toFun z := ⟨⁅⁅(x : L), (y : L)⁆, (z : L)⁆,
-            h.lie_mem_right (h.lie_mem_left x.2 y.2) z.2⟩
+            h.lie_mem_right (h.lie_mem_left x.property y.property) z.property⟩
           map_add' z₁ z₂ := Subtype.ext <| by simp only [Submodule.coe_add, lie_add]
           map_smul' c z := Subtype.ext <| by
             simp only [SetLike.val_smul, lie_smul, RingHom.id_apply] }
@@ -631,7 +638,8 @@ def lieTriple (h : IsSymmetricDecomposition K P) : P →ₗ[R] P →ₗ[R] P →
 /-- Definitional expansion of `IsSymmetricDecomposition.lieTriple`. -/
 theorem lieTriple_def (h : IsSymmetricDecomposition K P) (x y z : P) :
     h.lieTriple x y z =
-      ⟨⁅⁅(x : L), (y : L)⁆, (z : L)⁆, h.lie_mem_right (h.lie_mem_left x.2 y.2) z.2⟩ := rfl
+      ⟨⁅⁅(x : L), (y : L)⁆, (z : L)⁆, h.lie_mem_right
+          (h.lie_mem_left x.property y.property) z.property⟩ := rfl
 
 /-- Coercing `h.lieTriple x y z` into `L` yields `⁅⁅x, y⁆, z⁆`. -/
 @[simp, grind =] theorem coe_lieTriple_apply (h : IsSymmetricDecomposition K P) (x y z : P) :
@@ -688,7 +696,7 @@ theorem lie_mem_bracketSpan_of_mem_left (h : IsSymmetricDecomposition K P) {k z 
 /-- The linear span of `⁅P, P⁆` viewed as a Lie ideal `[P, P] ◁ K` inside `K`. -/
 def bracketSpanLieIdeal (h : IsSymmetricDecomposition K P) : LieIdeal R K where
   __ := (Submodule.span R { z : L | ∃ x ∈ P, ∃ y ∈ P, ⁅x, y⁆ = z }).comap K.incl.toLinearMap
-  lie_mem := fun {k m} hm ↦ h.lie_mem_bracketSpan_of_mem_left (z := (m : L)) k.2 hm
+  lie_mem := fun {k m} hm ↦ h.lie_mem_bracketSpan_of_mem_left (z := (m : L)) k.property hm
 
 /-- Underlying submodule of `IsSymmetricDecomposition.bracketSpanLieIdeal`. -/
 theorem bracketSpanLieIdeal_toSubmodule (h : IsSymmetricDecomposition K P) :
@@ -712,8 +720,9 @@ def transvectionLieIdeal (h : IsSymmetricDecomposition K P) : LieIdeal R L where
       rw [add_lie, lie_add, lie_add]; abel
     rw [hsplit]
     exact Submodule.add_mem_sup
-      (Submodule.add_mem _ (h.lie_mem_bracketSpan_of_mem_left k.2 hs) (lie_mem_bracketSpan p.2 hq))
-      (P.add_mem (h.lie_mem_right k.2 hq) (h.lie_mem_right_of_mem_right p.2
+      (Submodule.add_mem _ (h.lie_mem_bracketSpan_of_mem_left k.property hs)
+          (lie_mem_bracketSpan p.property hq))
+      (P.add_mem (h.lie_mem_right k.property hq) (h.lie_mem_right_of_mem_right p.property
         (h.bracketSpan_le_left hs)))
 
 /-- Underlying submodule of `IsSymmetricDecomposition.transvectionLieIdeal`. -/
@@ -737,28 +746,30 @@ open Matrix
 variable (n R : Type*) [Fintype n] [DecidableEq n] [CommRing R]
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- Negative transpose `TauCeti.negTransposeLieEquiv n R` (`A ↦ -Aᵀ`) is an involutive Lie
+/-- Negative transpose `TauCeti.negTransposeLieEquiv n R R` (`A ↦ -Aᵀ`) is an involutive Lie
 automorphism of `Matrix n n R`. -/
 theorem isInvolutive_negTransposeLieEquiv :
-    (TauCeti.negTransposeLieEquiv n R).IsInvolutive := fun A ↦ by
-  rw [TauCeti.negTransposeLieEquiv_apply, TauCeti.negTransposeLieEquiv_apply, transpose_neg,
-    transpose_transpose, neg_neg]
+    (TauCeti.negTransposeLieEquiv n R R).IsInvolutive :=
+  TauCeti.negTransposeLieEquiv_involutive n R R
 
-/-- The fixed Lie subalgebra of `TauCeti.negTransposeLieEquiv n R` is `LieAlgebra.Orthogonal.so`. -/
+/-- The fixed Lie subalgebra of `TauCeti.negTransposeLieEquiv n R R` is
+`LieAlgebra.Orthogonal.so`. -/
 theorem fixedSubalgebra_negTransposeLieEquiv :
-    (TauCeti.negTransposeLieEquiv n R).toLieHom.fixedSubalgebra = LieAlgebra.Orthogonal.so n R := by
+    (TauCeti.negTransposeLieEquiv n R R).toLieHom.fixedSubalgebra =
+      LieAlgebra.Orthogonal.so n R := by
   ext A; rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom, TauCeti.negTransposeLieEquiv_apply,
     LieAlgebra.Orthogonal.mem_so, neg_eq_iff_eq_neg]
 
-/-- A matrix lies in `(TauCeti.negTransposeLieEquiv n R).antiFixedSubmodule` iff it is symmetric. -/
+/-- A matrix lies in `(TauCeti.negTransposeLieEquiv n R R).antiFixedSubmodule` iff it is
+symmetric. -/
 @[grind =] theorem mem_antiFixedSubmodule_negTransposeLieEquiv_iff {A : Matrix n n R} :
-    A ∈ (TauCeti.negTransposeLieEquiv n R).antiFixedSubmodule ↔ A.IsSymm := by
+    A ∈ (TauCeti.negTransposeLieEquiv n R R).antiFixedSubmodule ↔ A.IsSymm := by
   rw [LieEquiv.mem_antiFixedSubmodule_iff, TauCeti.negTransposeLieEquiv_apply, neg_inj]; rfl
 
-/-- The anti-fixed submodule of `TauCeti.negTransposeLieEquiv n R` equals
+/-- The anti-fixed submodule of `TauCeti.negTransposeLieEquiv n R R` equals
 `selfAdjointMatricesSubmodule (1 : Matrix n n R)`. -/
 theorem antiFixedSubmodule_negTransposeLieEquiv :
-    (TauCeti.negTransposeLieEquiv n R).antiFixedSubmodule =
+    (TauCeti.negTransposeLieEquiv n R R).antiFixedSubmodule =
       selfAdjointMatricesSubmodule (1 : Matrix n n R) := by
   ext A; rw [mem_antiFixedSubmodule_negTransposeLieEquiv_iff, mem_selfAdjointMatricesSubmodule]
   simp only [Matrix.IsSelfAdjoint, Matrix.IsAdjointPair, Matrix.mul_one, Matrix.one_mul]; rfl

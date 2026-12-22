@@ -47,7 +47,7 @@ private lemma tripleHypergraph_isUniform_three {n : ℕ} {A : Finset (Finset (Fi
 
 private def cycleEdge {n ℓ : ℕ} (hℓ : 0 < ℓ) (v w : Fin ℓ → Fin n) (i : Fin ℓ) :
     Finset (Fin n) :=
-  {v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩, w i}
+  {v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩, w i}
 
 private def cycleEdgeSet {n ℓ : ℕ} (hℓ : 0 < ℓ) (v w : Fin ℓ → Fin n) :
     Finset (Finset (Fin n)) :=
@@ -167,7 +167,7 @@ private lemma card_indepTripleSets_expectation_le {n a : ℕ} {p : ℝ} (hp₁ :
   have hexp : (1 - p) ^ (a.choose 3) ≤ Real.exp (- p * (a.choose 3 : ℝ)) := calc
     (1 - p) ^ (a.choose 3) ≤ (Real.exp (-p)) ^ (a.choose 3) :=
       pow_le_pow_left₀ (sub_nonneg.mpr hp₁) (Real.one_sub_le_exp_neg p) _
-    _ = Real.exp ((a.choose 3 : ℝ) * (-p)) := (Real.exp_nat_mul (-p) (a.choose 3)).symm
+    _ = Real.exp ((a.choose 3 : ℝ) * (-p)) := (Real.exp_natCast_mul (a.choose 3) (-p)).symm
     _ = Real.exp (- p * (a.choose 3 : ℝ)) := by congr 1; ring
   exact mul_le_mul hchoose hexp (pow_nonneg (sub_nonneg.mpr hp₁) _) (by positivity)
 
@@ -201,19 +201,19 @@ private lemma exists_cycleTuple_of_isCycle {n : ℕ} {A : Finset (Finset (Fin n)
     induction q with
     | nil _ => rfl
     | cons _ _ _ _ _ _ ih => simpa using ih
-  let v : Fin ℓ → Fin n := fun i ↦ w.getVert i.1
+  let v : Fin ℓ → Fin n := fun i ↦ w.getVert i.val
   have hstep : ∀ i : Fin ℓ, ∃ t ∈ A,
-      v i ∈ t ∧ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t ∧
-      v i ≠ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∧
-      (t : Set (Fin n)) = w.edges.getD i.1 ∅ := fun i ↦ by
-    obtain ⟨t, htA, h1, h2, hne, heq⟩ := hvert_get w i.1 i.2
-    have hnext : v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ = w.getVert (i.1 + 1) := by
-      by_cases hlast : i.1 + 1 = ℓ
-      · have hmod : (i.1 + 1) % ℓ = 0 := by rw [hlast, Nat.mod_self]
+      v i ∈ t ∧ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t ∧
+      v i ≠ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∧
+      (t : Set (Fin n)) = w.edges.getD i.val ∅ := fun i ↦ by
+    obtain ⟨t, htA, h1, h2, hne, heq⟩ := hvert_get w i.val i.isLt
+    have hnext : v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ = w.getVert (i.val + 1) := by
+      by_cases hlast : i.val + 1 = ℓ
+      · have hmod : (i.val + 1) % ℓ = 0 := by rw [hlast, Nat.mod_self]
         dsimp only [v]
         simp only [hmod, Walk.getVert_zero]
         rw [hlast, hget_end w]
-      · have hlt : i.1 + 1 < ℓ := by omega
+      · have hlt : i.val + 1 < ℓ := by omega
         dsimp only [v]
         rw [Nat.mod_eq_of_lt hlt]
     rw [hnext]
@@ -224,12 +224,12 @@ private lemma exists_cycleTuple_of_isCycle {n : ℕ} {A : Finset (Finset (Fin n)
     have htA : t ∈ A := (hstep i).choose_spec.1
     have ht3 : t.card = 3 := (Finset.mem_powersetCard.mp (hA htA)).2
     have h1 : v i ∈ t := (hstep i).choose_spec.2.1
-    have h2 : v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t := (hstep i).choose_spec.2.2.1
-    have hne : v i ≠ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ := (hstep i).choose_spec.2.2.2.1
-    have hsub : ({v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ⊆ t := by
+    have h2 : v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t := (hstep i).choose_spec.2.2.1
+    have hne : v i ≠ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ := (hstep i).choose_spec.2.2.2.1
+    have hsub : ({v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ⊆ t := by
       intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       exact hx.elim (fun h ↦ h ▸ h1) (fun h ↦ h ▸ h2)
-    have hdiff : (t \ {v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩}).card = 1 := by
+    have hdiff : (t \ {v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩}).card = 1 := by
       rw [Finset.card_sdiff_of_subset hsub, ht3, Finset.card_pair hne]
     obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hdiff
     have hzt : z ∈ t := (Finset.mem_sdiff.mp (hz ▸ Finset.mem_singleton_self z)).1
@@ -241,9 +241,9 @@ private lemma exists_cycleTuple_of_isCycle {n : ℕ} {A : Finset (Finset (Fin n)
     · intro hxt
       by_cases hx1 : x = v i
       · exact Or.inl hx1
-      · by_cases hx2 : x = v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩
+      · by_cases hx2 : x = v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩
         · exact Or.inr (Or.inl hx2)
-        · have hxs : x ∈ t \ {v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩} :=
+        · have hxs : x ∈ t \ {v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩} :=
             Finset.mem_sdiff.mpr ⟨hxt, by simp [hx1, hx2]⟩
           rw [hz, Finset.mem_singleton] at hxs
           exact Or.inr (Or.inr hxs)
@@ -255,8 +255,8 @@ private lemma exists_cycleTuple_of_isCycle {n : ℕ} {A : Finset (Finset (Fin n)
     have hset : ((hstep i).choose : Set (Fin n)) = ((hstep j).choose : Set (Fin n)) := by
       rw [← hedge_eq i, ← hedge_eq j, hij]
     rw [(hstep i).choose_spec.2.2.2.2, (hstep j).choose_spec.2.2.2.2] at hset
-    have hiL : i.1 < w.edges.length := by rw [Walk.length_edges]; exact i.2
-    have hjL : j.1 < w.edges.length := by rw [Walk.length_edges]; exact j.2
+    have hiL : i.val < w.edges.length := by rw [Walk.length_edges]; exact i.isLt
+    have hjL : j.val < w.edges.length := by rw [Walk.length_edges]; exact j.isLt
     have hgetD : ∀ (L : List (Set (Fin n))) (k : ℕ) (hk : k < L.length), L.getD k ∅ = L[k] := by
       intro L k hk
       simp [List.getD, List.getElem?_eq_getElem hk]
@@ -413,7 +413,7 @@ public theorem exists_threeUniform_egirth_gt_and_not_isTwoColorable (m : ℕ) :
       calc Real.exp (- p * (a.choose 3 : ℝ))
           ≤ Real.exp (- (2 * (n : ℝ))) := Real.exp_le_exp.mpr hexp_arg
         _ = Real.exp ((n : ℝ) * (-2)) := by congr 1; ring
-        _ = (Real.exp (-2)) ^ n := Real.exp_nat_mul (-2) n
+        _ = (Real.exp (-2)) ^ n := Real.exp_natCast_mul n (-2)
     have hbase : (2 : ℝ) * Real.exp (-2) ≤ 1 / 2 := by
       have he : (2 : ℝ) ≤ Real.exp 1 := by
         have h := Real.add_one_le_exp (1 : ℝ)
@@ -448,7 +448,7 @@ public theorem exists_threeUniform_egirth_gt_and_not_isTwoColorable (m : ℕ) :
   have hind_zero : indepTripleSets n a A = ∅ := by
     by_contra hne
     have hpos : (1 : ℝ) ≤ ((indepTripleSets n a A).card : ℝ) := by
-      exact_mod_cast Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+      exact_mod_cast Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne)
     have hcyc0 : (0 : ℝ) ≤ (2 / (n : ℝ)) * (cycCount A : ℝ) := by positivity
     dsimp only [φ] at hφA
     linarith
@@ -524,7 +524,7 @@ public theorem exists_justNonTwoColorable_threeUniform_egirth_gt (m : ℕ) :
   obtain ⟨F, hFsub, hFcard, hFnot2⟩ := Nat.find_spec hPex
   set H := G.edgeInduce F
   have hFne : F.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro rfl
     apply hFnot2
     exact isTwoColorable_of_empty_edges (by simp [H])

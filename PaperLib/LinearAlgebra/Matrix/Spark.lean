@@ -13,7 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Matrix
+import TauCeti.MeasureTheory.Measure.Matrix.Basic
+import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
+import TauCeti.MeasureTheory.Measure.Matrix.Schur
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
@@ -148,16 +150,16 @@ theorem natCast_le_spark_iff (A : Matrix m n 𝕜) (k : ℕ) :
         (Set.ncard_le_ncard hsub (Set.toFinite _)).trans_eq (Set.ncard_coe_finset s)
       have hle : k ≤ (Function.support x).ncard := by exact_mod_cast h x hx hAx
       omega
-    exact fun j ↦ by simpa [x, j.2] using congr_fun hx0 j.1
+    exact fun j ↦ by simpa [x, j.property] using congr_fun hx0 j.val
   · by_contra hlt
     let s : Finset n := Finset.univ.filter fun j ↦ x j ≠ 0
-    have hsum : ∑ j : s, x j.1 • A.col j.1 = 0 := by
+    have hsum : ∑ j : s, x j.val • A.col j.val = 0 := by
       rw [Finset.sum_coe_sort s fun j ↦ x j • A.col j,
         Finset.sum_subset (Finset.subset_univ s) fun j _ hjs ↦ by
           simp [show x j = 0 by simpa [s] using hjs], ← mulVec_eq_sum_smul_col, hAx]
     have h0 := Fintype.linearIndependent_iff.mp
       (h s (by rw [← ncard_support_eq_card_filter]; exact_mod_cast lt_of_not_ge hlt))
-      (fun j : s ↦ x j.1) hsum
+      (fun j : s ↦ x j.val) hsum
     exact hx (funext fun j ↦ if hjs : j ∈ s then h0 ⟨j, hjs⟩ else by simpa [s] using hjs)
 
 /-- Strict lower bound characterization of `Matrix.spark`. -/
@@ -175,13 +177,13 @@ theorem two_le_spark_iff (A : Matrix m n 𝕜) : 2 ≤ A.spark ↔ ∀ j : n, A.
   refine ⟨fun h j ↦ (h {j} (by simp)).ne_zero ⟨j, Finset.mem_singleton_self j⟩, fun h s hs ↦ ?_⟩
   rcases Nat.lt_succ_iff.mp hs |> le_iff_lt_or_eq.mp with h0 | h1
   · have hs0 : s = ∅ := Finset.card_eq_zero.mp (by omega)
-    have : IsEmpty s := ⟨fun j ↦ by simpa [hs0] using j.2⟩
+    have : IsEmpty s := ⟨fun j ↦ by simpa [hs0] using j.property⟩
     exact linearIndependent_empty_type
   · obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp h1
     refine Fintype.linearIndependent_iff.mpr fun g hg ⟨x, hx⟩ ↦ ?_
     obtain rfl : x = j := Finset.mem_singleton.mp hx
     rw [Finset.sum_eq_single ⟨x, hx⟩
-      (fun y _ hy ↦ absurd (Subtype.ext (Finset.mem_singleton.mp y.2)) hy)
+      (fun y _ hy ↦ absurd (Subtype.ext (Finset.mem_singleton.mp y.property)) hy)
       (fun hm ↦ absurd (Finset.mem_univ _) hm)] at hg
     exact (smul_eq_zero.mp hg).resolve_right (h x)
 
@@ -205,7 +207,7 @@ theorem spark_le_rank_add_one_of_ne_top {A : Matrix m n 𝕜} (htop : A.spark �
   have hcard_lt : A.rank < Fintype.card n := A.rank_le_card_width.lt_of_ne fun heq ↦
     mt (spark_eq_top_iff A).mpr htop <| (injective_iff_map_eq_zero A.mulVecLin).mpr fun x hx ↦
       funext (Fintype.linearIndependent_iff.mp (linearIndependent_iff_card_eq_finrank_span.mpr
-        (by rw [Set.finrank, ← Matrix.rank_eq_finrank_span_cols, heq])) x
+        (by rw [Set.finrank, finrank_span_range_col A, heq])) x
         (by rwa [← mulVec_eq_sum_smul_col]))
   obtain ⟨s, -, hscard⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset n))
     (by rw [Finset.card_univ]; omega : A.rank + 1 ≤ Finset.univ.card)
@@ -213,9 +215,9 @@ theorem spark_le_rank_add_one_of_ne_top {A : Matrix m n 𝕜} (htop : A.spark �
     Module.Finite.span_of_finite 𝕜 (Set.finite_range _)
   have hle_rank : s.card ≤ A.rank := by
     have hfr := linearIndependent_iff_card_eq_finrank_span.mp (hli_all s hscard.le)
-    rw [Matrix.rank_eq_finrank_span_cols,
+    rw [← finrank_span_range_col,
       show s.card = Fintype.card s from (Fintype.card_coe s).symm, hfr]
-    exact Submodule.finrank_mono (Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.1, rfl⟩))
+    exact Submodule.finrank_mono (Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.val, rfl⟩))
   omega
 
 /-- Every underdetermined matrix (`Fintype.card m < Fintype.card n`) has finite spark. -/
@@ -258,7 +260,7 @@ theorem inGeneralLinearPosition_submatrix {n₀ : Type*} {A : Matrix m n 𝕜}
   classical
   intro s hs; let emb : n₀ ↪ n := ⟨f, hf⟩
   exact (hA (s.map emb) (by simpa using hs)).comp
-    (fun j : s ↦ (⟨f j.1, Finset.mem_map_of_mem emb j.2⟩ : s.map emb))
+    (fun j : s ↦ (⟨f j.val, Finset.mem_map_of_mem emb j.property⟩ : s.map emb))
     fun _ _ h' ↦ Subtype.ext (hf (Subtype.mk.inj h'))
 
 /-- Unconditional spark characterization of GLP: `A` is in GLP iff `card m + 1 ≤ A.spark`. -/
@@ -284,7 +286,7 @@ theorem inGeneralLinearPosition_iff_card_eq_min [Fintype n] (A : Matrix m n 𝕜
   refine ⟨fun h s hs ↦ h s (hs.le.trans (min_le_left _ _)), fun h s hs ↦ ?_⟩
   obtain ⟨t, hst, htcard⟩ := Finset.exists_superset_card_eq (le_min hs s.card_le_univ)
     (min_le_right _ _)
-  exact (h t htcard).comp (fun j : s ↦ (⟨j.1, hst j.2⟩ : t))
+  exact (h t htcard).comp (fun j : s ↦ (⟨j.val, hst j.property⟩ : t))
     fun _ _ h' ↦ Subtype.ext (Subtype.mk.inj h')
 
 /-- Determinant characterization of GLP when `Fintype.card m ≤ Fintype.card n`. -/
@@ -317,8 +319,8 @@ theorem rank_eq_min_of_inGeneralLinearPosition [Fintype n] {A : Matrix m n 𝕜}
   have hfr := linearIndependent_iff_card_eq_finrank_span.mp
     (hA s (hscard.le.trans (min_le_left _ _)))
   rw [← hscard, show s.card = Fintype.card s from (Fintype.card_coe s).symm, hfr,
-    Matrix.rank_eq_finrank_span_cols]
-  exact Submodule.finrank_mono (Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.1, rfl⟩))
+    ← finrank_span_range_col]
+  exact Submodule.finrank_mono (Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.val, rfl⟩))
 
 /-- The identity matrix is in General Linear Position. -/
 theorem inGeneralLinearPosition_one [DecidableEq m] :
@@ -345,8 +347,7 @@ theorem inGeneralLinearPosition_iff_toEuclideanLin_submatrix_injective {m n 𝕜
 
 private lemma rank_eq_two_of_surjective {n : Type*} [Fintype n] {A : Matrix (Fin 2) n ℝ}
     (hsurj : Function.Surjective A.mulVecLin) : A.rank = 2 := by
-  refine le_antisymm (by simpa using A.rank_le_card_height) ?_
-  rw [Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_pi]; decide
+  simpa using Matrix.mulVec_surjective_iff_rank_eq_card.mp hsurj
 
 /-- Non-vacuity witness: there exists a `2 × 3` real matrix in General Linear Position. -/
 theorem exists_inGeneralLinearPosition_finTwo_finThree :
@@ -366,7 +367,7 @@ theorem exists_rank_eq_two_and_not_inGeneralLinearPosition :
   refine ⟨A, rank_eq_two_of_surjective fun y ↦ ⟨![y 0, y 1, 0], funext fun i ↦ by
     fin_cases i <;> simp [A, mulVec, dotProduct, Fin.sum_univ_three]⟩, fun hglp ↦ ?_⟩
   have h0 := Fintype.linearIndependent_iff.mp (hglp {0, 2} (by decide))
-    (fun j ↦ if j.1 = 0 then (1 : ℝ) else -1) (by
+    (fun j ↦ if j.val = 0 then (1 : ℝ) else -1) (by
       rw [Finset.sum_coe_sort ({0, 2} : Finset (Fin 3))
         fun j ↦ (if j = 0 then (1 : ℝ) else -1) • A.col j,
         Finset.sum_pair (by decide : (0 : Fin 3) ≠ 2)]
@@ -636,7 +637,7 @@ private lemma sum_exp_fin_eq_ite {N : ℕ} [NeZero N] (k : ℤ) :
   · set z : ℂ := Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ))
     have hz_pow (r : ℕ) :
         Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (r : ℂ) / (N : ℂ)) = z ^ r := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hz_ne_one : z ≠ 1 := fun hz1 ↦ by
       obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp hz1
       have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
@@ -650,7 +651,7 @@ private lemma sum_exp_fin_eq_ite {N : ℕ} [NeZero N] (k : ℤ) :
       exact Complex.exp_int_mul_two_pi_mul_I k
     rw [show ∑ r : Fin N, Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (r : ℂ) / (N : ℂ)) =
         ∑ r ∈ Finset.range N, z ^ r by
-      rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun r _ ↦ hz_pow r.1,
+      rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun r _ ↦ hz_pow r.val,
       geom_sum_eq hz_ne_one, hzN, sub_self, zero_div]
 
 /-- Unitarity of the normalized DFT matrix: `(dftMatrix N)ᴴ * dftMatrix N = 1` for `N ≠ 0`. -/
@@ -674,7 +675,7 @@ theorem dftMatrix_conjTranspose_mul_self (N : ℕ) [NeZero N] :
   simp_rw [hterm, ← Finset.mul_sum, sum_exp_fin_eq_ite]
   have hdvd : (N : ℤ) ∣ ((i : ℤ) - (j : ℤ)) ↔ i = j :=
     ⟨fun ⟨m, hm⟩ ↦ Fin.ext <| by
-      have hm0 : m = 0 := by nlinarith [Int.ofNat_lt.mpr i.2, Int.ofNat_lt.mpr j.2]
+      have hm0 : m = 0 := by nlinarith [Int.ofNat_lt.mpr i.isLt, Int.ofNat_lt.mpr j.isLt]
       rw [hm0, mul_zero] at hm; omega, fun h ↦ by subst h; simp⟩
   by_cases hij : i = j <;> simp [hdvd, hij, hNne]
 
@@ -743,24 +744,24 @@ theorem spark_idDftConcat (q : ℕ) [NeZero q] : (idDftConcat q).spark = (2 * q 
   have : NeZero (q ^ 2) := ⟨pow_ne_zero 2 (NeZero.ne q)⟩
   have hqne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne q)
   refine le_antisymm ?_ ?_
-  · let c : Fin (q ^ 2) → ℂ := fun i ↦ if q ∣ i.1 then 1 else 0
-    let emb : Fin q → Fin (q ^ 2) := fun k ↦ ⟨q * k.1, by nlinarith [k.2, sq q]⟩
+  · let c : Fin (q ^ 2) → ℂ := fun i ↦ if q ∣ i.val then 1 else 0
+    let emb : Fin q → Fin (q ^ 2) := fun k ↦ ⟨q * k.val, by nlinarith [k.isLt, sq q]⟩
     have hemb_inj : Function.Injective emb := fun _ _ h ↦
       Fin.ext (mul_left_cancel₀ (NeZero.ne q) (congr_arg Fin.val h))
-    have hdvd_emb (j : Fin (q ^ 2)) : q ∣ j.1 ↔ j ∈ Set.range emb :=
-      ⟨fun ⟨m, hm⟩ ↦ ⟨⟨m, by nlinarith [j.2, sq q]⟩, Fin.ext hm.symm⟩,
-       fun ⟨k, hk⟩ ↦ ⟨k.1, congr_arg Fin.val hk.symm⟩⟩
+    have hdvd_emb (j : Fin (q ^ 2)) : q ∣ j.val ↔ j ∈ Set.range emb :=
+      ⟨fun ⟨m, hm⟩ ↦ ⟨⟨m, by nlinarith [j.isLt, sq q]⟩, Fin.ext hm.symm⟩,
+       fun ⟨k, hk⟩ ↦ ⟨k.val, congr_arg Fin.val hk.symm⟩⟩
     have hmul : (dftMatrix (q ^ 2)).mulVec c = c := funext fun r ↦ by
       rw [mulVec, dotProduct]
       have hsqrt : (Real.sqrt ((q ^ 2 : ℕ) : ℝ) : ℂ) = (q : ℂ) := by
         rw [Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg q), Complex.ofReal_natCast]
       have hfilt : ∑ j : Fin (q ^ 2), dftMatrix (q ^ 2) r j * c j =
           ∑ k : Fin q, (q : ℂ)⁻¹ * Complex.exp
-            (2 * Real.pi * Complex.I * (((-(r.1 : ℤ)) : ℤ) : ℂ) * (k : ℂ) / (q : ℂ)) := by
+            (2 * Real.pi * Complex.I * (((-(r.val : ℤ)) : ℤ) : ℂ) * (k : ℂ) / (q : ℂ)) := by
         rw [show ∑ j : Fin (q ^ 2), dftMatrix (q ^ 2) r j * c j =
-            ∑ j ∈ Finset.univ.filter (fun j : Fin (q ^ 2) ↦ q ∣ j.1), dftMatrix (q ^ 2) r j by
+            ∑ j ∈ Finset.univ.filter (fun j : Fin (q ^ 2) ↦ q ∣ j.val), dftMatrix (q ^ 2) r j by
           rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun j _ ↦ by
-            by_cases hj : q ∣ j.1 <;> simp [c, hj]]
+            by_cases hj : q ∣ j.val <;> simp [c, hj]]
         refine (Finset.sum_nbij emb (fun k _ ↦ by simp [emb]) (fun _ _ _ _ h ↦ hemb_inj h)
           (fun j hj ↦ by
             obtain ⟨k, hk⟩ := (hdvd_emb j).mp (Finset.mem_filter.mp (Finset.mem_coe.mp hj)).2
@@ -770,7 +771,7 @@ theorem spark_idDftConcat (q : ℕ) [NeZero q] : (idDftConcat q).spark = (2 * q 
               simp [emb]]
             congr 2; push_cast; field_simp [hqne])).symm
       rw [hfilt, ← Finset.mul_sum, sum_exp_fin_eq_ite]
-      by_cases hr : q ∣ r.1 <;> simp [c, hr, dvd_neg, Int.natCast_dvd_natCast, hqne]
+      by_cases hr : q ∣ r.val <;> simp [c, hr, dvd_neg, Int.natCast_dvd_natCast, hqne]
     let x : Fin (q ^ 2) ⊕ Fin (q ^ 2) → ℂ := Sum.elim (-c) c
     have hx : x ≠ 0 := fun h0 ↦ by
       simpa [x, c] using congr_fun h0 (Sum.inr ⟨0, NeZero.pos (q ^ 2)⟩)
@@ -865,7 +866,7 @@ theorem isOpen_setOf_inGeneralLinearPosition [Finite n] :
         (continuous_apply (f j)).comp (continuous_apply i))) continuous_const
   · by_cases hn : IsEmpty n
     · rw [Set.eq_univ_of_forall (s := {A : Matrix m n ℝ | A.InGeneralLinearPosition}) fun _ s _ ↦
-        have : IsEmpty s := ⟨fun j ↦ hn.false j.1⟩; linearIndependent_empty_type]
+        have : IsEmpty s := ⟨fun j ↦ hn.false j.val⟩; linearIndependent_empty_type]
       exact isOpen_univ
     · have hpos : 0 < Fintype.card n := Fintype.card_pos_iff.mpr (not_isEmpty_iff.mp hn)
       rw [show {A : Matrix m n ℝ | A.InGeneralLinearPosition} =
@@ -875,7 +876,7 @@ theorem isOpen_setOf_inGeneralLinearPosition [Finite n] :
         · have hr := rank_eq_min_of_inGeneralLinearPosition hglp
           rw [min_eq_right (not_le.mp hmn).le] at hr; omega
         · have hr : A.rank = Fintype.card n := by have := A.rank_le_card_width; omega
-          rw [Matrix.rank_eq_finrank_span_cols] at hr
+          rw [← finrank_span_range_col] at hr
           exact (linearIndependent_iff_card_eq_finrank_span.mpr
             (by rw [Set.finrank]; exact hr.symm)).comp Subtype.val Subtype.val_injective]
       exact (Matrix.isClosed_setOfPred_rank_le (m := m) (n := n) (K := ℝ) _).isOpen_compl

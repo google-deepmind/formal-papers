@@ -42,6 +42,11 @@ discs centered at the origin, proved under standard Lean axioms:
 - `Complex.bernardiOp`, `Complex.hasSum_bernardiOp`, `Complex.differentiableOn_bernardiOp`,
   `Complex.IsNormalizedAnalytic.bernardiOp`, `Complex.mul_deriv_bernardiOp_eq`,
   `Complex.bernardiOp_eq_slitPlane_integral`, `Complex.bernardiOp_ofReal_eq_intervalIntegral`.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,7 +412,8 @@ private lemma eulerDifferentialInverse_eq_integral_of_re_nonneg {ζ : ℂ} (hζ 
           volume.restrict (Set.Ioc (0 : ℝ) 1)] fun u : ℝ ↦ (u : ℂ) ^ ((n : ℂ) * ζ) :=
         (ae_restrict_mem measurableSet_Ioc).mono fun u hu ↦ by
           have hne : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu.1.ne'
-          simp only [Real.rpow_zero, ofReal_one, one_mul, cpow_def_of_ne_zero hne, ← exp_nat_mul]
+          simp only [Real.rpow_zero, ofReal_one, one_mul, cpow_def_of_ne_zero hne, ←
+              exp_natCast_mul]
           congr 1; ring
       refine ⟨(intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := 1) hre_gt).1.congr
         hae.symm, ?_⟩
@@ -845,7 +851,7 @@ theorem bernardiOp_eq_slitPlane_integral (σ : ℝ) (f : ℂ → ℂ) {z : ℂ}
       refine Complex.ext ?_ ?_
       · rw [log_re, add_re, log_re, log_re, norm_mul]
         exact Real.log_mul (norm_ne_zero_iff.mpr hu_ne) (norm_ne_zero_iff.mpr hz_ne)
-      · rw [log_im, add_im, log_im, log_im, arg_real_mul z hu.1,
+      · rw [log_im, add_im, log_im, log_im, arg_ofReal_mul hu.1 z,
           arg_ofReal_of_nonneg hu.1.le, zero_add]
     have hmul_cpow : ((u : ℂ) * z) ^ ((σ : ℂ) - 1) =
         ((u ^ (σ - 1) : ℝ) : ℂ) * z ^ ((σ : ℂ) - 1) := by

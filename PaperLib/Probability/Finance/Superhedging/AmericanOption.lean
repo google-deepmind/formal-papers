@@ -31,6 +31,12 @@ American put witness on `Fin 2 → Bool` where early exercise strictly beats hol
   `ProbabilityTheory.integral_americanCall_zero_eq`,
   `ProbabilityTheory.IsEquivalentMartingaleMeasure.integral_americanCall_zero_eq`.
 * `ProbabilityTheory.exists_nontrivial_americanPut_early_exercise_strict`.
+
+## References
+
+* Hossein Nohrouzian, Anatoliy Malyarenko, Ying Ni, *Constructing Trinomial Models Based on
+  Cubature Method on Wiener Space: Applications to Pricing Financial Derivatives*,
+  arXiv:2204.10692 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

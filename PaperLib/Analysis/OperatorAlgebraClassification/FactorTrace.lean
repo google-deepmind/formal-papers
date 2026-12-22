@@ -8,7 +8,8 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 import TauCeti.Analysis.LocallyConvex.WeakOperatorTopology
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 
 /-!
 # Normal Faithful Unique Tracial State on Type $\mathrm{II}_1$ Factors
@@ -116,10 +117,10 @@ private lemma zorn_maximal_orthog_proj {D : M → ℝ≥0∞}
     (fun e he ↦ (hS_mem.1 e he).1) (fun e he ↦ (hS_mem.1 e he).2.1) hS_mem.2
   obtain ⟨ι, hι_inj⟩ := Set.countable_iff_exists_injective.mp hS_count
   classical
-  let f : ℕ → M := fun n ↦ if h : ∃ s : S, ι s = n then (Classical.choose h).1 else 0
+  let f : ℕ → M := fun n ↦ if h : ∃ s : S, ι s = n then (Classical.choose h).val else 0
   have hf_mem : ∀ n, f n = 0 ∨ f n ∈ S := fun n ↦ by
     dsimp [f]; split_ifs with h
-    · right; exact (Classical.choose h).2
+    · right; exact (Classical.choose h).property
     · left; rfl
   have hfp : ∀ n, IsStarProjection (f n) := fun n ↦ by
     rcases hf_mem n with h0 | hs
@@ -135,7 +136,7 @@ private lemma zorn_maximal_orthog_proj {D : M → ℝ≥0∞}
     · have hne : Classical.choose hi ≠ Classical.choose hj := fun heq ↦
         hij ((Classical.choose_spec hi).symm.trans
           ((congrArg ι heq).trans (Classical.choose_spec hj)))
-      exact hS_mem.2 _ (Classical.choose hi).2 _ (Classical.choose hj).2
+      exact hS_mem.2 _ (Classical.choose hi).property _ (Classical.choose hj).property
         (fun hval ↦ hne (Subtype.ext hval))
     · exact mul_zero _
     · exact zero_mul _
@@ -1329,27 +1330,27 @@ theorem continuous_wot_of_approx_vector_state (τ : M →ₚ[ℂ] ℂ)
     (R : ℝ) :
     Continuous (fun T : {T : H →WOT[ℂ] H //
         ContinuousLinearMapWOT.toCLM T ∈ M ∧ ‖ContinuousLinearMapWOT.toCLM T‖ ≤ R} ↦
-      τ ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩) := by
+      τ ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩) := by
   let S := {T : H →WOT[ℂ] H //
     ContinuousLinearMapWOT.toCLM T ∈ M ∧ ‖ContinuousLinearMapWOT.toCLM T‖ ≤ R}
-  let f : S → ℂ := fun T ↦ τ ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩
+  let f : S → ℂ := fun T ↦ τ ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩
   have hR_pos : 0 < max R 0 + 1 := by positivity
   rw [continuous_iff_continuousAt]
   intro T₀
   rw [ContinuousAt, Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨N, η, hη⟩ := happrox (ε / (3 * (max R 0 + 1))) (div_pos hε (by positivity))
-  let g : S → ℂ := fun T ↦ ∑ j : Fin N, ⟪η j, T.1 (η j)⟫_ℂ
+  let g : S → ℂ := fun T ↦ ∑ j : Fin N, ⟪η j, T.val (η j)⟫_ℂ
   have hg_cont : Continuous g := by
     have h0 : Continuous (fun T : H →WOT[ℂ] H ↦ ∑ j : Fin N, ⟪η j, T (η j)⟫_ℂ) := by fun_prop
-    exact h0.comp continuous_subtype_val
+    exact h0.comp continuous_subtypeVal
   have hgf : ∀ T : S, ‖f T - g T‖ ≤ ε / 3 := fun T ↦ by
-    have hnormA : ‖(⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩ : M)‖ ≤ max R 0 + 1 :=
-      T.2.2.trans ((le_max_left R 0).trans (by linarith))
+    have hnormA : ‖(⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩ : M)‖ ≤ max R 0 + 1 :=
+      T.property.2.trans ((le_max_left R 0).trans (by linarith))
     calc ‖f T - g T‖
         ≤ (ε / (3 * (max R 0 + 1))) *
-            ‖(⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩ : M)‖ :=
-          hη ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩
+            ‖(⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩ : M)‖ :=
+          hη ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩
       _ ≤ (ε / (3 * (max R 0 + 1))) * (max R 0 + 1) :=
           mul_le_mul_of_nonneg_left hnormA (by positivity)
       _ = ε / 3 := by field_simp

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Computability.Automata.Substitution
 public import PaperLib.Computability.RegularSequence.Basic
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Algebra.EuclideanDomain.Int
@@ -55,6 +56,12 @@ periodicity for $k$-automatic sequences, and modular non-regularity criteria:
   `PaperLib.Computability.isAutomatic_two_natCast_mod`,
   `PaperLib.Computability.not_isAutomatic_two_natCast_zmodZero`,
   `PaperLib.Computability.not_isKRegular_int_two_pow_sq_indicator`
+
+## References
+
+* Jean-Paul Allouche, Narad Rampersad, Michel Rigo, Jeffrey Shallit, Manon Stipulanti, *An
+  example of an automatic sequence with non-regular abelian complexity*, arXiv:2610.03837 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -112,10 +119,10 @@ private lemma exists_finset_separating_span (T : Finset (ℕ → ℚ)) :
     obtain ⟨I, hI⟩ := ih
     let S : Submodule ℚ (ℕ → ℚ) := Submodule.span ℚ (T : Set (ℕ → ℚ))
     let res : S →ₗ[ℚ] (I → ℚ) :=
-      { toFun := fun u i ↦ u.1 i.1
+      { toFun := fun u i ↦ u.val i.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
-    by_cases hmem : (fun i : I ↦ t i.1) ∈ LinearMap.range res
+    by_cases hmem : (fun i : I ↦ t i.val) ∈ LinearMap.range res
     · obtain ⟨⟨u₀, hu₀⟩, hu₀_eq⟩ := hmem
       let v₀ : ℕ → ℚ := t - u₀
       by_cases hv₀ : v₀ = 0
@@ -171,14 +178,14 @@ private lemma exists_finset_separating_span (T : Finset (ℕ → ℚ)) :
       · exfalso
         apply hmem
         refine ⟨⟨-c⁻¹ • u, Submodule.smul_mem S (-c⁻¹) hu⟩, funext fun i ↦ ?_⟩
-        have hwi : (c • t + u) i.1 = 0 := hzero i.1 i.2
-        change -c⁻¹ * u i.1 = t i.1
-        change c * t i.1 + u i.1 = 0 at hwi
-        have hct : c * t i.1 = -u i.1 := eq_neg_of_add_eq_zero_left hwi
+        have hwi : (c • t + u) i.val = 0 := hzero i.val i.property
+        change -c⁻¹ * u i.val = t i.val
+        change c * t i.val + u i.val = 0 at hwi
+        have hct : c * t i.val = -u i.val := eq_neg_of_add_eq_zero_left hwi
         calc
-          -c⁻¹ * u i.1 = c⁻¹ * (-u i.1) := by ring
-          _ = c⁻¹ * (c * t i.1) := by rw [hct]
-          _ = t i.1 := by rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+          -c⁻¹ * u i.val = c⁻¹ * (-u i.val) := by ring
+          _ = c⁻¹ * (c * t i.val) := by rw [hct]
+          _ = t i.val := by rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
 
 /-- An integer-valued sequence `x : ℕ → ℤ` is `(ℤ, k)`-regular (`IsKRegular ℤ k x`) if and only
 if its rational cast `n ↦ (x n : ℚ)` is `(ℚ, k)`-regular (`IsKRegular ℚ k fun n ↦ (x n : ℚ)`). -/
@@ -194,23 +201,23 @@ theorem isKRegular_rat_iff_int {k : ℕ} {x : ℕ → ℤ} :
       simpa [T] using hT₀
     obtain ⟨I, hI⟩ := exists_finset_separating_span T
     let evalHom : Submodule.span ℤ (kernel k x) →ₗ[ℤ] (I → ℤ) :=
-      { toFun := fun y i ↦ y.1 i.1
+      { toFun := fun y i ↦ y.val i.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective evalHom := by
       intro y₁ y₂ hy
       apply Subtype.ext
-      have hsub : y₁.1 - y₂.1 ∈ Submodule.span ℤ (kernel k x) :=
-        Submodule.sub_mem _ y₁.2 y₂.2
-      have hV : intCastSeqHom (y₁.1 - y₂.1) ∈ Submodule.span ℚ (T : Set (ℕ → ℚ)) :=
+      have hsub : y₁.val - y₂.val ∈ Submodule.span ℤ (kernel k x) :=
+        Submodule.sub_mem _ y₁.property y₂.property
+      have hV : intCastSeqHom (y₁.val - y₂.val) ∈ Submodule.span ℚ (T : Set (ℕ → ℚ)) :=
         hT ▸ intCastSeqHom_mem_span hsub
-      have hzero : ∀ i ∈ I, intCastSeqHom (y₁.1 - y₂.1) i = 0 := by
+      have hzero : ∀ i ∈ I, intCastSeqHom (y₁.val - y₂.val) i = 0 := by
         intro i hi
         have heval : evalHom y₁ ⟨i, hi⟩ = evalHom y₂ ⟨i, hi⟩ := congrFun hy ⟨i, hi⟩
-        change ((y₁.1 - y₂.1) i : ℚ) = 0
+        change ((y₁.val - y₂.val) i : ℚ) = 0
         rw [Pi.sub_apply, Int.cast_sub, sub_eq_zero]
         exact congrArg Int.cast heval
-      have hcast0 : intCastSeqHom (y₁.1 - y₂.1) = 0 := hI _ hV hzero
+      have hcast0 : intCastSeqHom (y₁.val - y₂.val) = 0 := hI _ hV hzero
       rw [← map_zero intCastSeqHom] at hcast0
       exact sub_eq_zero.mp (intCastSeqHom_injective hcast0)
     exact Module.Finite.iff_fg.mp (Module.Finite.of_injective evalHom hinj)
@@ -264,7 +271,7 @@ theorem IsKRegular.isAutomatic_modCast {k m : ℕ} [NeZero k] (hk : 2 ≤ k) [Ne
   let T : Finset (ℕ → ℤ) := hT₀_fin.toFinset
   have hT : Submodule.span ℤ (T : Set (ℕ → ℤ)) = Submodule.span ℤ (kernel k x) := by
     simpa [T] using hT₀
-  let Φ : (T → ZMod m) → (ℕ → ZMod m) := fun c n ↦ ∑ t : T, c t * (t.1 n : ZMod m)
+  let Φ : (T → ZMod m) → (ℕ → ZMod m) := fun c n ↦ ∑ t : T, c t * (t.val n : ZMod m)
   refine isAutomatic_of_finite_kernel hk ((Set.finite_range Φ).subset ?_)
   intro z hz
   rw [mem_kernel] at hz
@@ -274,7 +281,7 @@ theorem IsKRegular.isAutomatic_modCast {k m : ℕ} [NeZero k] (hk : 2 ≤ k) [Ne
   have hy_span : y ∈ Submodule.span ℤ (T : Set (ℕ → ℤ)) :=
     hT.symm ▸ Submodule.subset_span hy_ker
   obtain ⟨a, _, ha⟩ := Submodule.mem_span_finset.mp hy_span
-  refine ⟨fun t ↦ (a t.1 : ZMod m), funext fun n ↦ ?_⟩
+  refine ⟨fun t ↦ (a t.val : ZMod m), funext fun n ↦ ?_⟩
   have hyn : (∑ t ∈ T, a t • t) n = y n := congrFun ha n
   simp only [Φ, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hyn ⊢
   rw [Finset.sum_coe_sort T (fun t ↦ (a t : ZMod m) * (t n : ZMod m))]

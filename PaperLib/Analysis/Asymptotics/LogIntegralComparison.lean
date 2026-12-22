@@ -60,6 +60,11 @@ This module develops three related asymptotic tools for real-valued functions on
 * W. H. Young, *On indeterminate forms*, Proc. London Math. Soc. (2) **8** (1910), 40–76;
   C. Ji and D. Jiang, *Threshold behaviour of a stochastic SIR model*, Appl. Math. Model. **38**
   (2014), 5067–5079.
+
+## References
+
+* Andras Balogh, Tamer Oraby, *Stochastic games of parental vaccination decision making and
+  bounded rationality*, arXiv:2411.05369 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

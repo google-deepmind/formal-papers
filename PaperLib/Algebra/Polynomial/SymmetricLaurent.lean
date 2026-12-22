@@ -291,8 +291,8 @@ theorem exists_isSymmetric_ne_zero [Nontrivial R] :
     ∃ p : R[T;T⁻¹], p ≠ 0 ∧ p.IsSymmetric := by
   refine ⟨T 1 + T (-1), fun h ↦ ?_, isSymmetric_T_add_T_neg 1⟩
   have hc := congr_arg (fun p : R[T;T⁻¹] ↦ p.coeff 1) h
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, T_apply, AddMonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply] at hc
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, T_apply, AddMonoidAlgebra.coeff_zero,
+    FunLike.coe_zero, Pi.zero_apply] at hc
   split_ifs at hc <;> simp_all
 
 /-- Negative non-tautology witness: over any nontrivial commutative semiring `R`, there exists a

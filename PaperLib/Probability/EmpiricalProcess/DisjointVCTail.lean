@@ -35,6 +35,11 @@ explicit exponential realizable VC tail inequality for sample-disjoint sets of l
   uncountable measurable VC classes admitting a countable pointwise-dense subclass of indicators.
 - `ProbabilityTheory.exists_nontrivial_disjoint_vc_witness`: concrete non-degenerate witness on
   `([0, 1], volume.restrict [0, 1])` with closed left half-rays.
+
+## References
+
+* Divit Rawal, Nikita Zhivotovskiy, *Majority-of-Three is Optimal*, arXiv:2606.13614 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,7 +323,7 @@ private lemma numeric_realizable_vc_bound {d N : ℕ} (hd : 1 ≤ d) {ε : ℝ}
   have hpow : ((Real.exp 1 * (2 * (N : ℝ)) / (d : ℝ)) * Real.exp (-c * x)) ^ d ≤
       ((13 / ε) ^ 2) ^ d :=
     pow_le_pow_left₀ (by positivity) hbase d
-  rw [mul_pow, ← Real.exp_nat_mul, ← pow_mul] at hpow
+  rw [mul_pow, ← exp_natCast_mul, ← pow_mul] at hpow
   have hexp_split : Real.exp (-(Real.log 2 / 2) * ε * (N : ℝ)) =
       Real.exp ((d : ℝ) * (-c * x)) * Real.exp (-ε * (N : ℝ) / 4) := by
     rw [← Real.exp_add]; congr 1; dsimp [c, x]; field_simp; ring
@@ -364,7 +369,7 @@ theorem HasVCDimLe.measureReal_exists_disjoint_gt_le {α : Type*} [MeasurableSpa
     have heN_gt : (20 : ℝ) < ε * (N : ℝ) := by
       have hexp5 : Real.exp 5 < 338 := by
         calc Real.exp 5 = Real.exp ((5 : ℕ) * (1 : ℝ)) := by norm_num
-          _ = Real.exp 1 ^ 5 := Real.exp_nat_mul 1 5
+          _ = Real.exp 1 ^ 5 := exp_natCast_mul 5 1
           _ < 3 ^ 5 := pow_lt_pow_left₀ Real.exp_one_lt_three (Real.exp_pos 1).le (by norm_num)
           _ < 338 := by norm_num
       linarith [Real.exp_lt_exp.mp (hexp5.trans hexp_gt)]
@@ -375,7 +380,7 @@ theorem HasVCDimLe.measureReal_exists_disjoint_gt_le {α : Type*} [MeasurableSpa
       linarith
     have hd2N : d ≤ 2 * N := by
       have hexpd_lt : Real.exp (d : ℝ) < (13 / ε) ^ (2 * d) := by
-        have h1 : Real.exp (d : ℝ) = Real.exp 1 ^ d := by rw [← Real.exp_nat_mul, mul_one]
+        have h1 : Real.exp (d : ℝ) = Real.exp 1 ^ d := by rw [← exp_natCast_mul, mul_one]
         have h2 : Real.exp 1 ^ d < (13 ^ 2) ^ d :=
           pow_lt_pow_left₀ (Real.exp_one_lt_three.trans (by norm_num)) (Real.exp_pos 1).le
             (by omega)

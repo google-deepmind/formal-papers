@@ -7,21 +7,21 @@ module
 public import PaperLib.Topology.Separation.LocallyHausdorff
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
+public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.WithTopology
 
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Homeomorph.Lemmas
-import Mathlib.Topology.Homeomorph.Quotient
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Universal Hausdorff Reflection and Maximal Hausdorff Quotient
 
-This module constructs the universal Hausdorff reflection
-(`PaperLib.TopologicalSpace.HausdorffQuotient`) of an arbitrary topological space
-$X : \mathrm{Type}\ u$ without bumping the universe level, establishes its unconditional
-Hausdorff ($T_2$) separation and quotient-map property, proves its universal property for
-continuous maps into any Hausdorff space $Z : \mathrm{Type}\ v$ in an arbitrary universe, develops
-functoriality, homeomorphism invariance, and topological permanence, and verifies canonical
+This module provides the universal Hausdorff reflection API
+(`PaperLib.TopologicalSpace.HausdorffQuotient`, an abbreviation for Mathlib's `T2Quotient`) of an
+arbitrary topological space $X : \mathrm{Type}\ u$ without bumping the universe level, bridges the
+small-indexed Hausdorff quotient relation (`hausdorffInseparableSetoid`) to `t2Setoid`, packages
+bundled `ContinuousMap` universal lifts (`hausdorffQuotientLift`), functoriality, homeomorphism
+invariance, and topological permanence instances directly on `T2Quotient`, and verifies canonical
 benchmarks on `LineWithTwoOrigins` and indiscrete spaces, all under standard Lean axioms.
 
 ## Main definitions
@@ -34,15 +34,15 @@ benchmarks on `LineWithTwoOrigins` and indiscrete spaces, all under standard Lea
   factoring of any continuous map $f : C(X, Z)$ ($Z : \mathrm{Type}\ v$ Hausdorff) through
   `Quotient (Setoid.ker f)`.
 - `PaperLib.TopologicalSpace.hausdorffInseparableSetoid`:
-  the Hausdorff inseparability equivalence relation on $X$.
+  abbreviation for `t2Setoid X`, characterized via `HausdorffQuotientIndex X`.
 - `PaperLib.TopologicalSpace.HausdorffQuotient`,
   `PaperLib.TopologicalSpace.hausdorffQuotientEval`,
   `PaperLib.TopologicalSpace.instTopologicalSpaceHausdorffQuotient`,
   `PaperLib.TopologicalSpace.hausdorffQuotientMk`,
   `PaperLib.TopologicalSpace.hausdorffQuotientEquivT2Quotient`:
-  the universal Hausdorff reflection $X_{\mathrm{H}}$ with the initial topology induced by the
-  canonical evaluation into the product of all small Hausdorff quotients, and its homeomorphism
-  with Mathlib's `T2Quotient X`.
+  the universal Hausdorff reflection $X_{\mathrm{H}}$ (consolidated onto Mathlib's `T2Quotient X`),
+  canonical evaluation into the product of all small Hausdorff quotients, and definitional
+  homeomorphism with `T2Quotient X`.
 - `PaperLib.TopologicalSpace.hausdorffQuotientLift`,
   `PaperLib.TopologicalSpace.hausdorffQuotientContinuousMapEquiv`,
   `PaperLib.TopologicalSpace.hausdorffQuotientMap`,
@@ -75,7 +75,7 @@ benchmarks on `LineWithTwoOrigins` and indiscrete spaces, all under standard Lea
   `PaperLib.TopologicalSpace.instCompactSpaceHausdorffQuotient`,
   `PaperLib.TopologicalSpace.instPreconnectedSpaceHausdorffQuotient`,
   `PaperLib.TopologicalSpace.instConnectedSpaceHausdorffQuotient`:
-  preservation of topological properties under `HausdorffQuotient`.
+  preservation of topological properties under `T2Quotient`.
 - `PaperLib.TopologicalSpace.lineWithTwoOrigins_hausdorffQuotientMk_origins`,
   `PaperLib.TopologicalSpace.subsingleton_hausdorffQuotient_top`:
   collapse of the two origins of `LineWithTwoOrigins` and subsingleton collapse on indiscrete
@@ -91,6 +91,8 @@ benchmarks on `LineWithTwoOrigins` and indiscrete spaces, all under standard Lea
   ISBN 3-88538-006-4, Zbl 0684.54001.
 - R. Sharpe, M. Beattie, and J. Marsden, *A universal factorization theorem in topology*, Canad.
   Math. Bull. 9 (1966), no. 2, 201–207, doi:10.4153/cmb-1966-027-3.
+* Rodion N. Déev, *Compact fibrations with hyperk\"ahler fibers*, arXiv:1511.05332 (2015)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -169,24 +171,33 @@ theorem HausdorffQuotientIndex.ofContinuousMap_setoid {Z : Type v} [TopologicalS
 
 variable (X)
 
-/-- The Hausdorff inseparability equivalence relation on `X`: two points `x, y : X` are related
-if and only if they have the same image in every small Hausdorff quotient of `X`. -/
-@[instance_reducible] def hausdorffInseparableSetoid : Setoid X where
-  r x y := ∀ i : HausdorffQuotientIndex X, Quotient.mk i.setoid x = Quotient.mk i.setoid y
-  iseqv :=
-    ⟨fun _ _ ↦ rfl, fun h i ↦ (h i).symm, fun h₁ h₂ i ↦ (h₁ i).trans (h₂ i)⟩
-
-/-- Explicit unfolding of the relation of `hausdorffInseparableSetoid`. -/
-theorem hausdorffInseparableSetoid_rel_def (x y : X) :
-    (hausdorffInseparableSetoid X).r x y =
-      (∀ i : HausdorffQuotientIndex X, Quotient.mk i.setoid x = Quotient.mk i.setoid y) := by
-  rfl
+/-- The Hausdorff inseparability equivalence relation on `X`, consolidated onto Mathlib's
+`t2Setoid X` (coinciding with equality in every small Hausdorff quotient of `X`). -/
+abbrev hausdorffInseparableSetoid : Setoid X :=
+  t2Setoid X
 
 /-- Characterization of the relation of `hausdorffInseparableSetoid`. -/
 theorem hausdorffInseparableSetoid_r_iff (x y : X) :
     (hausdorffInseparableSetoid X).r x y ↔
       ∀ i : HausdorffQuotientIndex X, Quotient.mk i.setoid x = Quotient.mk i.setoid y := by
-  rfl
+  constructor
+  · intro h i
+    exact @T2Quotient.compatible X (Quotient i.setoid) _ i.topology i.t2Space
+      (Quotient.mk i.setoid) i.continuous_mk x y h
+  · intro h
+    change (t2Setoid X).r x y
+    rw [← Quotient.eq (r := t2Setoid X)]
+    change T2Quotient.mk x = T2Quotient.mk y
+    rw [T2Quotient.mk_eq]
+    intro s hs
+    let i : HausdorffQuotientIndex X := ⟨s, inferInstance, continuous_quotient_mk', hs⟩
+    exact Quotient.exact (h i)
+
+/-- Explicit unfolding of the relation of `hausdorffInseparableSetoid`. -/
+theorem hausdorffInseparableSetoid_rel_def (x y : X) :
+    (hausdorffInseparableSetoid X).r x y =
+      (∀ i : HausdorffQuotientIndex X, Quotient.mk i.setoid x = Quotient.mk i.setoid y) :=
+  propext (hausdorffInseparableSetoid_r_iff X x y)
 
 variable {X}
 
@@ -194,10 +205,8 @@ variable {X}
 takes equal values on points related by `hausdorffInseparableSetoid X`. -/
 theorem eq_of_hausdorffInseparableSetoid {Z : Type v} [TopologicalSpace Z] [T2Space Z]
     (f : C(X, Z)) {x y : X} (h : (hausdorffInseparableSetoid X).r x y) :
-    f x = f y := by
-  have hmk : Quotient.mk (Setoid.ker f) x = Quotient.mk (Setoid.ker f) y :=
-    h (HausdorffQuotientIndex.ofContinuousMap f)
-  simpa only [Setoid.kerLift_mk] using congrArg (Setoid.kerLift f) hmk
+    f x = f y :=
+  T2Quotient.compatible f.continuous x y h
 
 end SmallIndexing
 
@@ -206,50 +215,48 @@ section DefinitionAndBasic
 variable (X : Type u) [TopologicalSpace X]
 
 /-- The universal Hausdorff reflection (maximal Hausdorff quotient) $X_{\mathrm{H}}$ of a
-topological space $X : \mathrm{Type}\ u$, living in the same universe $\mathrm{Type}\ u$. -/
-@[expose] def HausdorffQuotient : Type u :=
-  Quotient (hausdorffInseparableSetoid X)
+topological space $X : \mathrm{Type}\ u$, consolidated onto Mathlib's `T2Quotient X`. -/
+abbrev HausdorffQuotient : Type u :=
+  T2Quotient X
 
 variable {X}
 
 /-- Canonical evaluation embedding from `HausdorffQuotient X` into the product of all small
 Hausdorff quotients of `X`. -/
-def hausdorffQuotientEval :
+@[expose] def hausdorffQuotientEval :
     HausdorffQuotient X →
       ∀ i : HausdorffQuotientIndex X, WithTopology (Quotient i.setoid) i.topology :=
   Quotient.lift
     (fun x i ↦ WithTopology.toTopology i.topology (Quotient.mk i.setoid x))
-    fun _ _ h ↦ funext fun i ↦ congrArg (WithTopology.toTopology i.topology) (h i)
+    fun _ _ h ↦ funext fun i ↦ congrArg (WithTopology.toTopology i.topology)
+      ((hausdorffInseparableSetoid_r_iff X _ _).mp h i)
 
 /-- The canonical evaluation map `hausdorffQuotientEval` is injective. -/
 theorem hausdorffQuotientEval_injective :
     Function.Injective (hausdorffQuotientEval (X := X)) := by
   intro q₁ q₂ h
-  refine Quotient.inductionOn₂ q₁ q₂ (fun x y hxy ↦ Quotient.sound fun i ↦ ?_) h
-  exact WithTopology.toTopology_injective i.topology (congrFun hxy i)
+  refine T2Quotient.inductionOn₂ q₁ q₂ (fun x y hxy ↦ Quotient.sound ?_) h
+  exact (hausdorffInseparableSetoid_r_iff X x y).mpr fun i ↦
+    WithTopology.toTopology_injective i.topology (congrFun hxy i)
 
-private instance instT2SpaceWithTopologyFactor (i : HausdorffQuotientIndex X) :
-    T2Space (WithTopology (Quotient i.setoid) i.topology) :=
-  let _ : TopologicalSpace (Quotient i.setoid) := i.topology
-  let _ : T2Space (Quotient i.setoid) := i.t2Space
-  T2Space.of_injective_continuous (WithTopology.ofTopology_injective i.topology)
-    (WithTopology.continuous_ofTopology i.topology)
-
-/-- The initial topology on `HausdorffQuotient X` induced by `hausdorffQuotientEval` into the
-product of all small Hausdorff quotients of `X`. -/
-instance instTopologicalSpaceHausdorffQuotient : TopologicalSpace (HausdorffQuotient X) :=
-  _root_.TopologicalSpace.induced (hausdorffQuotientEval (X := X)) inferInstance
+/-- The quotient topology on `HausdorffQuotient X` (`T2Quotient.instTopologicalSpace`). -/
+@[expose, instance_reducible]
+def instTopologicalSpaceHausdorffQuotient : TopologicalSpace (HausdorffQuotient X) :=
+  T2Quotient.instTopologicalSpace
 
 /-- The evaluation map `hausdorffQuotientEval` is continuous. -/
 @[fun_prop]
 theorem continuous_hausdorffQuotientEval :
-    Continuous (hausdorffQuotientEval (X := X)) :=
-  continuous_induced_dom
+    Continuous (hausdorffQuotientEval (X := X)) := by
+  refine continuous_pi fun i ↦ isQuotientMap_quotient_mk'.continuous_iff.mpr ?_
+  exact continuous_def.mpr fun s hs ↦
+    (continuous_def.mp i.continuous_mk) (WithTopology.toTopology i.topology ⁻¹' s)
+      ((WithTopology.isOpen_iff i.topology).mp hs)
 
 /-- The universal Hausdorff reflection `HausdorffQuotient X` is unconditionally Hausdorff
 (`T2Space`). -/
-instance instT2SpaceHausdorffQuotient : T2Space (HausdorffQuotient X) :=
-  T2Space.of_injective_continuous hausdorffQuotientEval_injective continuous_induced_dom
+theorem instT2SpaceHausdorffQuotient : T2Space (HausdorffQuotient X) :=
+  T2Quotient.instT2Space
 
 /-- Induction principle for `HausdorffQuotient X`. -/
 @[elab_as_elim]
@@ -261,13 +268,9 @@ protected theorem HausdorffQuotient.inductionOn {motive : HausdorffQuotient X �
 
 /-- The canonical continuous surjection $q_X : X \to X_{\mathrm{H}}$ from a topological space $X$
 onto its universal Hausdorff reflection. -/
-def hausdorffQuotientMk : C(X, HausdorffQuotient X) where
-  toFun := Quotient.mk (hausdorffInseparableSetoid X)
-  continuous_toFun := continuous_induced_rng.mpr <|
-    continuous_pi fun i : HausdorffQuotientIndex X ↦
-      continuous_def.mpr fun s hs ↦
-        (continuous_def.mp i.continuous_mk) (WithTopology.toTopology i.topology ⁻¹' s)
-          ((WithTopology.isOpen_iff i.topology).mp hs)
+@[expose] def hausdorffQuotientMk : C(X, HausdorffQuotient X) where
+  toFun := T2Quotient.mk
+  continuous_toFun := T2Quotient.continuous_mk X
 
 /-- Explicit unfolding of `hausdorffQuotientMk` as a quotient projection. -/
 theorem hausdorffQuotientMk_def :
@@ -278,7 +281,7 @@ theorem hausdorffQuotientMk_def :
 /-- The canonical map `hausdorffQuotientMk : X → HausdorffQuotient X` is surjective. -/
 theorem hausdorffQuotientMk_surjective :
     Function.Surjective (hausdorffQuotientMk (X := X)) :=
-  Quotient.mk_surjective
+  T2Quotient.surjective_mk X
 
 /-- Induction along `hausdorffQuotientMk` for `HausdorffQuotient X`. -/
 @[elab_as_elim]
@@ -309,28 +312,10 @@ variable {X : Type u} [TopologicalSpace X]
 
 /-- Universal lift of a continuous map `f : C(X, Z)` into an arbitrary-universe Hausdorff space
 `Z : Type v` along `hausdorffQuotientMk`. -/
-def hausdorffQuotientLift {Z : Type v} [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)) :
+@[expose] def hausdorffQuotientLift {Z : Type v} [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)) :
     C(HausdorffQuotient X, Z) where
-  toFun := Quotient.lift f fun _ _ h ↦ eq_of_hausdorffInseparableSetoid f h
-  continuous_toFun := by
-    let i := HausdorffQuotientIndex.ofContinuousMap f
-    have hcomp :
-        Quotient.lift f (fun _ _ h ↦ eq_of_hausdorffInseparableSetoid f h) =
-          Setoid.kerLift f ∘ WithTopology.ofTopology ∘
-            (fun g : ∀ j : HausdorffQuotientIndex X,
-                WithTopology (Quotient j.setoid) j.topology ↦
-              g i) ∘ hausdorffQuotientEval := by
-      ext q
-      induction q using hausdorffQuotient_ind with
-      | h x => rfl
-    rw [hcomp]
-    have hker : @Continuous (Quotient i.setoid) Z i.topology _ (Setoid.kerLift f) :=
-      @continuous_induced_dom (Quotient (Setoid.ker f)) Z (Setoid.kerLift f) _
-    have hof : @Continuous (WithTopology (Quotient i.setoid) i.topology) (Quotient i.setoid)
-        _ i.topology WithTopology.ofTopology :=
-      WithTopology.continuous_ofTopology i.topology
-    exact (@Continuous.comp _ _ _ _ i.topology _ _ _ hker hof).comp
-      ((continuous_apply i).comp continuous_induced_dom)
+  toFun := T2Quotient.lift f.continuous
+  continuous_toFun := T2Quotient.continuous_lift f.continuous
 
 /-- Explicit unfolding of `hausdorffQuotientLift` as a quotient lift. -/
 theorem hausdorffQuotientLift_def {Z : Type v} [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)) :
@@ -342,8 +327,8 @@ theorem hausdorffQuotientLift_def {Z : Type v} [TopologicalSpace Z] [T2Space Z] 
 @[simp, grind =]
 theorem hausdorffQuotientLift_mk {Z : Type v} [TopologicalSpace Z] [T2Space Z]
     (f : C(X, Z)) (x : X) :
-    hausdorffQuotientLift f (hausdorffQuotientMk x) = f x := by
-  rfl
+    hausdorffQuotientLift f (hausdorffQuotientMk x) = f x :=
+  T2Quotient.lift_mk f.continuous x
 
 /-- Precomposing `hausdorffQuotientLift f` with `hausdorffQuotientMk` recovers `f`. -/
 @[simp, grind =]
@@ -399,66 +384,11 @@ theorem hausdorffQuotientContinuousMapEquiv_symm_apply {Z : Type v} [Topological
     (hausdorffQuotientContinuousMapEquiv (X := X) (Z := Z)).symm f = hausdorffQuotientLift f := by
   rfl
 
-private lemma inst_le_coinduced_of_t2_coinduced
-    (t : TopologicalSpace (HausdorffQuotient X))
-    (ht2 : @T2Space (HausdorffQuotient X) t)
-    (hc : @Continuous X (HausdorffQuotient X) _ t hausdorffQuotientMk) :
-    instTopologicalSpaceHausdorffQuotient ≤ t := by
-  let qMap : C(X, WithTopology (HausdorffQuotient X) t) :=
-    ⟨fun x ↦ WithTopology.toTopology t (hausdorffQuotientMk x),
-      continuous_def.mpr fun U hU ↦
-        (continuous_def.mp hc) _ ((WithTopology.isOpen_iff t).mp hU)⟩
-  have ht2W : T2Space (WithTopology (HausdorffQuotient X) t) :=
-    @T2Space.of_injective_continuous (WithTopology (HausdorffQuotient X) t)
-      (HausdorffQuotient X) _ t ht2 WithTopology.ofTopology
-      (WithTopology.ofTopology_injective t) (WithTopology.continuous_ofTopology t)
-  let gLift := hausdorffQuotientLift qMap
-  have hg : @Continuous (HausdorffQuotient X) (WithTopology (HausdorffQuotient X) t)
-      instTopologicalSpaceHausdorffQuotient _ gLift :=
-    @ContinuousMap.continuous (HausdorffQuotient X) (WithTopology (HausdorffQuotient X) t)
-      instTopologicalSpaceHausdorffQuotient _ gLift
-  have hOfCont : Continuous[instTopologicalSpaceHausdorffQuotient, t]
-      (WithTopology.ofTopology ∘ gLift) :=
-    (@continuous_def (HausdorffQuotient X) (HausdorffQuotient X)
-      instTopologicalSpaceHausdorffQuotient t (WithTopology.ofTopology ∘ gLift)).mpr fun U hU ↦
-        (@continuous_def (HausdorffQuotient X) (WithTopology (HausdorffQuotient X) t)
-          instTopologicalSpaceHausdorffQuotient _ gLift).mp hg
-            (WithTopology.ofTopology ⁻¹' U)
-            ((WithTopology.isOpen_iff t (s := WithTopology.ofTopology ⁻¹' U)).mpr hU)
-  have hEqId :
-      (WithTopology.ofTopology ∘ gLift : HausdorffQuotient X → HausdorffQuotient X) = id := by
-    ext q
-    obtain ⟨x, rfl⟩ := hausdorffQuotientMk_surjective q
-    exact congrArg WithTopology.ofTopology (hausdorffQuotientLift_mk qMap x)
-  exact continuous_id_iff_le.mp (hEqId ▸ hOfCont)
-
 /-- The canonical surjection `hausdorffQuotientMk : X → HausdorffQuotient X` is a topological
-quotient map, i.e., the initial topology on `HausdorffQuotient X` equals the quotient topology
-coinduced from `X`. -/
+quotient map. -/
 theorem isQuotientMap_hausdorffQuotientMk :
-    IsQuotientMap (hausdorffQuotientMk (X := X)) := by
-  have hleQuotInd :
-      _root_.TopologicalSpace.coinduced (hausdorffQuotientMk (X := X)) inferInstance ≤
-        instTopologicalSpaceHausdorffQuotient :=
-    hausdorffQuotientMk.continuous.coinduced_le
-  have hIdCont :
-      Continuous[_root_.TopologicalSpace.coinduced (hausdorffQuotientMk (X := X)) inferInstance,
-        instTopologicalSpaceHausdorffQuotient] id :=
-    continuous_id_iff_le.mpr hleQuotInd
-  have ht2Quot :
-      @T2Space (HausdorffQuotient X)
-        (_root_.TopologicalSpace.coinduced (hausdorffQuotientMk (X := X)) inferInstance) :=
-    @T2Space.of_injective_continuous (HausdorffQuotient X) (HausdorffQuotient X)
-      (_root_.TopologicalSpace.coinduced (hausdorffQuotientMk (X := X)) inferInstance)
-      instTopologicalSpaceHausdorffQuotient instT2SpaceHausdorffQuotient
-      id Function.injective_id hIdCont
-  have hcQuot :
-      @Continuous X (HausdorffQuotient X) _
-        (_root_.TopologicalSpace.coinduced (hausdorffQuotientMk (X := X)) inferInstance)
-        hausdorffQuotientMk :=
-    continuous_coinduced_rng
-  exact ⟨⟨le_antisymm (inst_le_coinduced_of_t2_coinduced _ ht2Quot hcQuot) hleQuotInd⟩,
-    hausdorffQuotientMk_surjective⟩
+    IsQuotientMap (hausdorffQuotientMk (X := X)) :=
+  isQuotientMap_quotient_mk'
 
 /-- A subset `U ⊆ HausdorffQuotient X` is open if and only if its preimage under
 `hausdorffQuotientMk` is open in `X`. -/
@@ -473,34 +403,22 @@ theorem isClosed_hausdorffQuotient_iff {F : Set (HausdorffQuotient X)} :
   (isQuotientMap_hausdorffQuotientMk (X := X)).isClosed_preimage.symm
 
 /-- Canonical homeomorphism between `HausdorffQuotient X` and Mathlib's `T2Quotient X`. -/
-def hausdorffQuotientEquivT2Quotient : HausdorffQuotient X ≃ₜ T2Quotient X where
-  toFun := hausdorffQuotientLift ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩
-  invFun := T2Quotient.lift hausdorffQuotientMk.continuous
-  left_inv q := by
-    obtain ⟨x, rfl⟩ := hausdorffQuotientMk_surjective q
-    rw [hausdorffQuotientLift_mk]
-    exact T2Quotient.lift_mk hausdorffQuotientMk.continuous x
-  right_inv q := by
-    obtain ⟨x, rfl⟩ := T2Quotient.surjective_mk X q
-    rw [T2Quotient.lift_mk]
-    exact hausdorffQuotientLift_mk ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩ x
-  continuous_toFun :=
-    (hausdorffQuotientLift ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩).continuous
-  continuous_invFun := T2Quotient.continuous_lift hausdorffQuotientMk.continuous
+@[expose] def hausdorffQuotientEquivT2Quotient : HausdorffQuotient X ≃ₜ T2Quotient X :=
+  Homeomorph.refl (T2Quotient X)
 
 /-- Evaluating `hausdorffQuotientEquivT2Quotient` at `hausdorffQuotientMk x` yields
 `T2Quotient.mk x`. -/
 @[simp, grind =]
 theorem hausdorffQuotientEquivT2Quotient_mk (x : X) :
     hausdorffQuotientEquivT2Quotient (hausdorffQuotientMk x) = T2Quotient.mk x := by
-  exact hausdorffQuotientLift_mk ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩ x
+  rfl
 
 /-- Evaluating `hausdorffQuotientEquivT2Quotient.symm` at `T2Quotient.mk x` yields
 `hausdorffQuotientMk x`. -/
 @[simp, grind =]
 theorem hausdorffQuotientEquivT2Quotient_symm_mk (x : X) :
     hausdorffQuotientEquivT2Quotient.symm (T2Quotient.mk x) = hausdorffQuotientMk x := by
-  exact T2Quotient.lift_mk hausdorffQuotientMk.continuous x
+  rfl
 
 end UniversalProperty
 
@@ -551,35 +469,35 @@ section Permanence
 
 variable {X : Type u} [TopologicalSpace X]
 
-/-- Nonemptiness is preserved by `HausdorffQuotient`. -/
+/-- Nonemptiness is preserved by `T2Quotient`. -/
 instance instNonemptyHausdorffQuotient [Nonempty X] : Nonempty (HausdorffQuotient X) :=
-  Nonempty.map hausdorffQuotientMk ‹_›
+  Nonempty.map T2Quotient.mk ‹_›
 
-/-- Inhabitation is preserved by `HausdorffQuotient`. -/
+/-- Inhabitation is preserved by `T2Quotient`. -/
 instance instInhabitedHausdorffQuotient [Inhabited X] : Inhabited (HausdorffQuotient X) :=
-  ⟨hausdorffQuotientMk default⟩
+  ⟨T2Quotient.mk default⟩
 
-/-- Subsingleton spaces have subsingleton universal Hausdorff reflection. -/
+/-- Subsingleton spaces have subsingleton universal Hausdorff reflection `T2Quotient`. -/
 instance instSubsingletonHausdorffQuotient [Subsingleton X] :
     Subsingleton (HausdorffQuotient X) :=
-  hausdorffQuotientMk_surjective.subsingleton
+  (T2Quotient.surjective_mk X).subsingleton
 
-/-- Compactness is preserved by `HausdorffQuotient`. -/
+/-- Compactness is preserved by `T2Quotient`. -/
 instance instCompactSpaceHausdorffQuotient [CompactSpace X] :
     CompactSpace (HausdorffQuotient X) :=
-  hausdorffQuotientMk_surjective.compactSpace hausdorffQuotientMk.continuous
+  (T2Quotient.surjective_mk X).compactSpace (T2Quotient.continuous_mk X)
 
-/-- Preconnectedness is preserved by `HausdorffQuotient`. -/
+/-- Preconnectedness is preserved by `T2Quotient`. -/
 instance instPreconnectedSpaceHausdorffQuotient [PreconnectedSpace X] :
     PreconnectedSpace (HausdorffQuotient X) :=
   ⟨by
-    rw [← hausdorffQuotientMk_surjective.range_eq, ← Set.image_univ]
-    exact isPreconnected_univ.image _ hausdorffQuotientMk.continuous.continuousOn⟩
+    rw [← (T2Quotient.surjective_mk X).range_eq, ← Set.image_univ]
+    exact isPreconnected_univ.image _ (T2Quotient.continuous_mk X).continuousOn⟩
 
-/-- Connectedness is preserved by `HausdorffQuotient`. -/
+/-- Connectedness is preserved by `T2Quotient`. -/
 instance instConnectedSpaceHausdorffQuotient [ConnectedSpace X] :
     ConnectedSpace (HausdorffQuotient X) :=
-  hausdorffQuotientMk_surjective.connectedSpace hausdorffQuotientMk.continuous
+  (T2Quotient.surjective_mk X).connectedSpace (T2Quotient.continuous_mk X)
 
 /-- When `X` is already Hausdorff (`T2Space`), the canonical surjection `hausdorffQuotientMk` is
 a homeomorphism `X ≃ₜ HausdorffQuotient X`. -/
@@ -607,8 +525,7 @@ theorem hausdorffQuotientHomeomorph_symm_mk [T2Space X] (x : X) :
 
 /-- As a continuous map, `hausdorffQuotientHomeomorph` equals `hausdorffQuotientMk`. -/
 theorem hausdorffQuotientHomeomorph_coe_continuousMap [T2Space X] :
-    ((hausdorffQuotientHomeomorph (X := X) : X ≃ₜ HausdorffQuotient X) :
-      C(X, HausdorffQuotient X)) = hausdorffQuotientMk := by
+    (hausdorffQuotientHomeomorph (X := X)).toContinuousMap = hausdorffQuotientMk := by
   rfl
 
 end Permanence
@@ -624,16 +541,16 @@ reflections `HausdorffQuotient X ≃ₜ HausdorffQuotient Y`. -/
 def Homeomorph.hausdorffQuotientCongr {X : Type u} {Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] (e : X ≃ₜ Y) :
     TopologicalSpace.HausdorffQuotient X ≃ₜ TopologicalSpace.HausdorffQuotient Y where
-  toFun := TopologicalSpace.hausdorffQuotientMap (e : C(X, Y))
-  invFun := TopologicalSpace.hausdorffQuotientMap (e.symm : C(Y, X))
+  toFun := TopologicalSpace.hausdorffQuotientMap e.toContinuousMap
+  invFun := TopologicalSpace.hausdorffQuotientMap e.symm.toContinuousMap
   left_inv q := by
     obtain ⟨x, rfl⟩ := TopologicalSpace.hausdorffQuotientMk_surjective q
     simp
   right_inv q := by
     obtain ⟨y, rfl⟩ := TopologicalSpace.hausdorffQuotientMk_surjective q
     simp
-  continuous_toFun := (TopologicalSpace.hausdorffQuotientMap (e : C(X, Y))).continuous
-  continuous_invFun := (TopologicalSpace.hausdorffQuotientMap (e.symm : C(Y, X))).continuous
+  continuous_toFun := (TopologicalSpace.hausdorffQuotientMap e.toContinuousMap).continuous
+  continuous_invFun := (TopologicalSpace.hausdorffQuotientMap e.symm.toContinuousMap).continuous
 
 /-- Evaluating `Homeomorph.hausdorffQuotientCongr e` on `hausdorffQuotientMk x` yields
 `hausdorffQuotientMk (e x)`. -/

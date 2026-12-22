@@ -2,6 +2,9 @@ module
 
 public import PaperLib.AlgebraicTopology.SimplicialComplex.FewVertexSphere.StellarComm
 
+import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Map
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 
 /-!
@@ -32,9 +35,8 @@ standard simplex inside an infinite ambient vertex type `κ`.
 
 open Finset
 open PaperLib.PreAbstractSimplicialComplex
-  (isCombinatorialBall_map_iff link_pseudomanifoldBoundary_eq map_pseudomanifoldBoundary
+  (link_pseudomanifoldBoundary_eq map_pseudomanifoldBoundary
     pseudomanifoldBoundary_stellarSubdivision)
-open PaperLib.PreAbstractSimplicialComplex.IsCombinatorialBall (isCombinatorialManifold)
 open PaperLib.PreAbstractSimplicialComplex.IsCombinatorialManifold
   (mem_pseudomanifoldBoundary_iff_isCombinatorialBall_link)
 
@@ -135,13 +137,6 @@ private lemma map_sup_collar {α β : Type*} [DecidableEq β]
   exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ hσ.elim (fun h ↦ Or.inl ⟨σ, h, hEq⟩) (fun h ↦ Or.inr ⟨σ, h, hEq⟩),
     fun h ↦ h.elim (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inl h, hEq⟩) (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inr h, hEq⟩)⟩
 
-private lemma map_point_collar {α β : Type*} [DecidableEq β] (a : α) (f : α → β) :
-    (point a).map f = point (f a) := by
-  refine SetLike.ext fun τ ↦ ?_
-  simp only [mem_map_iff, mem_point]
-  exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ by rw [← hEq, hσ, image_singleton],
-    fun hτ ↦ ⟨{a}, rfl, by rw [hτ, image_singleton]⟩⟩
-
 private lemma stellarSubdivision_cone_disjJoin {κ : Type*} [DecidableEq κ]
     {K A B D : PreAbstractSimplicialComplex κ} {τ : Finset κ} {z : κ}
     (hτ : τ ∈ D) (hBD : B ≤ D) (hKD : K ⊓ D = ⊥) (hAD : A ⊓ D = ⊥) (hKA : K ⊓ A = ⊥)
@@ -215,14 +210,6 @@ private lemma stellarSubdivision_simplex_triple {κ : Type*} [DecidableEq κ]
       (fun h ↦ hq₂_w₂ (singleton_inj.mp (mem_point.mp h))),
     stellarSubdivision_simplex_self (insert_nonempty z {q}) hq₂_zq,
     simplexBoundary_pair_eq_sup_point hzq, disjJoin_assoc, disjJoin_point_point q₂ w₂]
-
-private lemma map_eq_of_eqOn_collar {α β : Type*} [DecidableEq β]
-    {K : PreAbstractSimplicialComplex α} {f g : α → β}
-    (h : ∀ v : α, ({v} : Finset α) ∈ K → f v = g v) : K.map f = K.map g :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_map_iff, mem_map_iff]
-    exact exists_congr fun _ ↦ and_congr_right fun hσ ↦ by
-      rw [image_congr fun x hx ↦ h x (singleton_mem_of_mem hσ hx)]
 
 private def collarLHS {κ : Type*} [DecidableEq κ]
     (D Fixed K₁ K₂ : PreAbstractSimplicialComplex κ) (m : ℕ) (w : κ) :
@@ -328,15 +315,15 @@ private lemma collarProp_map_equiv {κ : Type*} [DecidableEq κ] {m : ℕ}
       rw [map_sup_collar, map_sup_collar, hmap_fwd, hmap_fwd, hmap_fwd] at hmem
       exact hv hmem
   have hse := (h (Fixed.map e.symm) (K₁.map e.symm) (K₂.map e.symm) (e.symm w) (e.symm q)
-    ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hFf)
-    ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hK₁f)
-    ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hK₂f)
+    ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hFf)
+    ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hK₁f)
+    ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hK₂f)
     hsub' (hdis' K₁ hK₁D) (hdis' K₂ hK₂D) (hnot' w hw) (hnot' q hq)
     (e.symm.injective.ne hwq)).map e e.injective
   have hpair : ({e.symm q, e.symm w} : Finset κ).image e = {q, w} := by
     ext x
     simp [e.apply_symm_apply]
-  simpa only [collarLHS, collarRHS, map_sup_collar, map_disjJoin, map_point_collar,
+  simpa only [collarLHS, collarRHS, map_sup_collar, map_disjJoin, map_point,
     map_simplex, hpair, e.apply_symm_apply, hmap_fwd, map_ballBoundary D m e.injective] using hse
 
 private lemma collarProp_simplex {κ : Type*} [DecidableEq κ] {V₀ : Finset κ} {m : ℕ}
@@ -424,7 +411,7 @@ private lemma collarProp_of_stellarSubdivision {κ : Type*} [DecidableEq κ] [In
     rw [map_stellarSubdivision (Equiv.swap z z') (Equiv.swap z z').injective,
       Equiv.swap_apply_left,
       show D.map (Equiv.swap z z') = D from
-        (map_eq_of_eqOn_collar (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
+        (map_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
           (fun e : x = z ↦ hz (e ▸ hx)) (fun e : x = z' ↦ hz'D (e ▸ hx))).trans map_id,
       show τ.image (Equiv.swap z z') = τ from
         (image_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
@@ -771,10 +758,10 @@ private lemma collarProp_stellarSubdivision_of_disjoint {κ : Type*} [DecidableE
     h.elim (fun h' ↦ h'.elim (hzBase_not q hqF'' hqK₁ hqK₂ hqD hzq.symm) hqK₁) hqK₂
   have hτ_Z_LHS : τ ∈ collarLHS D Z_Base K₁ K₂ m w :=
     Or.inl (Or.inl (Or.inl (Or.inr (right_le_disjJoin K₁ _
-      (right_le_disjJoin (point z) _ (mem_closedStar.mpr ⟨hτ, by rwa [union_idempotent]⟩))))))
+      (right_le_disjJoin (point z) _ (mem_closedStar.mpr ⟨hτ, by rwa [union_self]⟩))))))
   have hτ_Z_RHS : τ ∈ collarRHS D Z_Base K₁ K₂ m w q :=
     Or.inl (Or.inl (Or.inl (Or.inr (right_le_disjJoin K₁ _
-      (right_le_disjJoin (point z) _ (mem_closedStar.mpr ⟨hτ, by rwa [union_idempotent]⟩))))))
+      (right_le_disjJoin (point z) _ (mem_closedStar.mpr ⟨hτ, by rwa [union_self]⟩))))))
   have hw₂_not_Z_LHS : ({w₂} : Finset κ) ∉ collarLHS D Z_Base K₁ K₂ m w :=
     singleton_notMem_collarLHS hD_le_Z (hzBase_not w₂ hw₂F'' hw₂K₁ hw₂K₂ hw₂D hw₂z)
       hw₂K₁ hw₂K₂ hw₂w
@@ -893,7 +880,7 @@ private lemma collarProp_stellarSubdivision_of_disjoint {κ : Type*} [DecidableE
         (by rwa [← ballBoundary_of_ne_zero D (by omega)])
     have hE_ball : IsCombinatorialBall E (m - 1) := by
       rw [← hlink_D']
-      have hDp_man := isCombinatorialManifold hDp_ball
+      have hDp_man := hDp_ball.isCombinatorialManifold
       have hiff := mem_pseudomanifoldBoundary_iff_isCombinatorialBall_link
         hDp_man hm hz_D' (by simp [hm])
       simpa using hiff.mp hz_bdry'
@@ -1258,7 +1245,7 @@ private lemma collarProp_stellarSubdivision {κ : Type*} [DecidableEq κ] [Infin
     let D₁ := D.map e
     have hD'_eq : stellarSubdivision D {x} z = stellarSubdivision D₁ {x'} z := by
       have hfix : (stellarSubdivision D {x} z).map e = stellarSubdivision D {x} z :=
-        (map_eq_of_eqOn_collar (g := fun y ↦ y) fun y hy ↦ Equiv.swap_apply_of_ne_of_ne
+        (map_congr (g := fun y ↦ y) fun y hy ↦ Equiv.swap_apply_of_ne_of_ne
           (fun eyx ↦ by
             rw [eyx] at hy
             exact hx_not_D' hy)
@@ -1302,7 +1289,7 @@ private lemma collarProp_stellarSubdivision {κ : Type*} [DecidableEq κ] [Infin
       exact hz (ha_eq ▸ singleton_mem_of_mem hσD haσ)
     rw [hD'_eq]
     exact collarProp_stellarSubdivision_of_disjoint
-      ((isCombinatorialBall_map_iff e.injective).mpr hD) hx'_mem_D₁ hz_not_D₁ outer_ih
+      (hD.map e e.injective) hx'_mem_D₁ hz_not_D₁ outer_ih
       (collarProp_map_equiv e inner_ih)
       hF'f hK₁f hK₂f (hD'_eq ▸ hsub') (hD'_eq ▸ hK₁D') (hD'_eq ▸ hK₂D')
       hK₁D₁ hK₂D₁ hw hq hwD₁ hqD₁ hwq

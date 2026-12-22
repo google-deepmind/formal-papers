@@ -8,7 +8,10 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.MetricSpace.Bounded
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import PaperLib.Analysis.BoundedVariation.SteinerProjection.Coarea
 import PaperLib.Analysis.BoundedVariation.SteinerProjection.VolpertSlicing
@@ -60,6 +63,12 @@ contraction inequality for the convex hull:
   estimates for planar open preconnected sets of finite area and finite perimeter.
 - `MeasureTheory.perimeter_interior_convexHull_le`: convexification reduces perimeter in the
   plane for open preconnected sets of finite area.
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -95,8 +104,8 @@ theorem two_le_perimeter_of_finrank_eq_one {E : Type*} [NormedAddCommGroup E]
     hs.preimage he.quasiMeasurePreserving
   have hvol_eq : volume (e ⁻¹' s) = volume s := he.measure_preimage hs
   have h2 := TauCeti.Real.two_le_perimeter hs_pre (hvol_eq ▸ h0) (hvol_eq ▸ hfin)
-  have hper := e.perimeter_comap he (Ω := (⊤ : Opens E)) (s := s)
-  have hcomap : Opens.comap (e : C(ℝ, E)) ⊤ = ⊤ := rfl
+  have hper := e.perimeter_comap he e.symm.continuous.measurable (Ω := (⊤ : Opens E)) (s := s)
+  have hcomap : Opens.comap (ContinuousMap.ofClass e) ⊤ = ⊤ := rfl
   rw [hcomap] at hper
   exact h2.trans_eq hper
 
@@ -159,9 +168,7 @@ private lemma orthogonalProjectionOnto_add_inner_smul {E : Type*} [NormedAddComm
 private lemma orthogonalProjectionOnto_add_smul_eq_self {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {e : E} (x' : (ℝ ∙ e)ᗮ) (t : ℝ) :
     (ℝ ∙ e)ᗮ.orthogonalProjectionOnto ((x' : E) + t • e) = x' := by
-  simp [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-    Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-      (Submodule.mem_span_singleton_self e)]
+  simp
 
 private lemma isOpen_orthogonalProjectionOnto_image {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {e : E} (he : ‖e‖ = 1) {Ω : Set E} (hΩo : IsOpen Ω) :
@@ -730,7 +737,7 @@ theorem perimeter_interior_convexHull_le {Ω : Set (EuclideanSpace ℝ (Fin 2))}
       have hnorm_sq : ‖(x' : EuclideanSpace ℝ (Fin 2))‖ ^ 2 + t ^ 2 =
           ‖(x' : EuclideanSpace ℝ (Fin 2)) + t • e‖ ^ 2 := by
         rw [norm_add_sq_real, real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp x'.2, mul_zero, mul_zero,
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp x'.property, mul_zero, mul_zero,
           add_zero, norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
       have ht_sq : t ^ 2 ≤ R ^ 2 := by
         have hnonneg : 0 ≤ ‖(x' : EuclideanSpace ℝ (Fin 2))‖ ^ 2 := sq_nonneg _

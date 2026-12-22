@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.DiscreteHarmonic.Morrey
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
 # Discrete Hardy–Littlewood Maximal Operators on `ℤ^d` and `ℤ`
@@ -34,6 +34,11 @@ boundedness on unweighted discrete Morrey spaces `l^p_q(ℤ^d)` and `l^p_q(ℤ)`
 * `MeasureTheory.discreteCubeMaximal_morrey_bound`, `MeasureTheory.discreteMaximal_morrey_bound`:
   Gunawan–Schwanke boundedness of the discrete Hardy–Littlewood maximal operator on `l^p_q(ℤ^d)`
   and `l^p_q(ℤ)` for `1 < p ≤ q`.
+
+## References
+
+* Sri Sakti Swarup Anupindi, A. Michael Alphonse, *Maximal Ergodic Theorem On Weighted
+  $L^p_w(X)$ spaces*, arXiv:2303.00464 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -1,9 +1,10 @@
 module
 
 public import PaperLib.RingTheory.CoreInverse.StarPenrose
-public import Mathlib.Tactic.TFAE
+public import Mathlib.Data.List.TFAE
 
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.TFAE
 
 /-!
 # Core and Dual Core Inverses in Monoids and Rings with Involution
@@ -40,7 +41,7 @@ This module develops Rakić–Dinčić–Djordjević core and dual core inverses
 - `StarRing.isCoreInverseOf_iff_span`, `StarRing.isDualCoreInverseOf_iff_span`.
 -/
 
-@[expose] public section
+public section
 
 namespace StarRing
 
@@ -50,7 +51,7 @@ variable {R : Type*} [Monoid R] [StarMul R]
 
 /-- An element `x` is a core inverse of `a` if `a * x * a = a`, `x * a * x = x`,
 `star (a * x) = a * x`, `x * a ^ 2 = a`, and `a * x ^ 2 = x`. -/
-def IsCoreInverseOf (a x : R) : Prop :=
+@[expose] def IsCoreInverseOf (a x : R) : Prop :=
   a * x * a = a ∧ x * a * x = x ∧ star (a * x) = a * x ∧ x * a ^ 2 = a ∧ a * x ^ 2 = x
 
 /-- Definitional equality for `StarRing.IsCoreInverseOf`. -/
@@ -65,7 +66,7 @@ theorem isCoreInverseOf_iff {a x : R} :
   Iff.rfl
 
 /-- An element `a` is core invertible if it admits a core inverse in `R`. -/
-def IsCoreInvertible (a : R) : Prop :=
+@[expose] def IsCoreInvertible (a : R) : Prop :=
   ∃ x : R, IsCoreInverseOf a x
 
 /-- Definitional equality for `StarRing.IsCoreInvertible`. -/
@@ -82,7 +83,7 @@ theorem IsCoreInverseOf.isCoreInvertible {a x : R} (hx : IsCoreInverseOf a x) :
 
 /-- An element `x` is a dual core inverse of `a` if `a * x * a = a`, `x * a * x = x`,
 `star (x * a) = x * a`, `a ^ 2 * x = a`, and `x ^ 2 * a = x`. -/
-def IsDualCoreInverseOf (a x : R) : Prop :=
+@[expose] def IsDualCoreInverseOf (a x : R) : Prop :=
   a * x * a = a ∧ x * a * x = x ∧ star (x * a) = x * a ∧ a ^ 2 * x = a ∧ x ^ 2 * a = x
 
 /-- Definitional equality for `StarRing.IsDualCoreInverseOf`. -/
@@ -97,7 +98,7 @@ theorem isDualCoreInverseOf_iff {a x : R} :
   Iff.rfl
 
 /-- An element `a` is dual core invertible if it admits a dual core inverse in `R`. -/
-def IsDualCoreInvertible (a : R) : Prop :=
+@[expose] def IsDualCoreInvertible (a : R) : Prop :=
   ∃ x : R, IsDualCoreInverseOf a x
 
 /-- Definitional equality for `StarRing.IsDualCoreInvertible`. -/
@@ -314,7 +315,7 @@ section MonoidZeroStar
 variable {R : Type*} [Monoid R] [Zero R] [StarMul R]
 
 /-- Chosen core inverse `a^{#⃝}` of `a` in `R`, returning `0` when `a` is not core invertible. -/
-noncomputable def coreInverse (a : R) : R := by
+@[expose] noncomputable def coreInverse (a : R) : R := by
   classical exact if h : IsCoreInvertible a then h.choose else 0
 
 /-- Definitional expansion of `StarRing.coreInverse`. -/
@@ -340,7 +341,7 @@ theorem IsCoreInverseOf.eq_coreInverse {a x : R} (hx : IsCoreInverseOf a x) :
 
 /-- Chosen dual core inverse `a_{#⃝}` of `a` in `R`, returning `0` when `a` is not dual core
 invertible. -/
-noncomputable def dualCoreInverse (a : R) : R := by
+@[expose] noncomputable def dualCoreInverse (a : R) : R := by
   classical exact if h : IsDualCoreInvertible a then h.choose else 0
 
 /-- Definitional expansion of `StarRing.dualCoreInverse`. -/

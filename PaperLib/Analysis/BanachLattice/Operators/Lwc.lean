@@ -60,6 +60,11 @@ duality is developed in `PaperLib.Analysis.BanachLattice.Operators.BurkinshawDod
   - `PaperLib.NormedSpace.IsLwcSet.isCompact_closure_toWeakSpace_of_isBounded`,
     `PaperLib.ContinuousLinearMap.IsLwcOp.isCompact_closure_toWeakSpace_image_of_isBounded`,
     `PaperLib.Prod.instHasSolidNorm`.
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, Eduard Emelyanov, *Limitedly L-weakly compact operators*,
+  arXiv:2306.16338 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1171,9 +1176,9 @@ instance instPosSMulMonoOrderContinuousPart : PosSMulMono ℝ (orderContinuousPa
 /-- Solid-norm instance on `orderContinuousPart F`. -/
 instance instHasSolidNormOrderContinuousPart : HasSolidNorm (orderContinuousPart F) where
   solid x y h := by
-    change ‖x.1‖ ≤ ‖y.1‖
+    change ‖x.val‖ ≤ ‖y.val‖
     refine HasSolidNorm.solid ?_
-    have hcoe (z : orderContinuousPart F) : |z.1| = (|z| : orderContinuousPart F).1 := rfl
+    have hcoe (z : orderContinuousPart F) : |z.val| = (|z| : orderContinuousPart F).val := rfl
     rw [hcoe x, hcoe y]
     exact h
 
@@ -1183,13 +1188,13 @@ theorem hasOrderContinuousNorm_orderContinuousPart [CompleteSpace F] :
     HasOrderContinuousNorm (orderContinuousPart F) := by
   rw [hasOrderContinuousNorm_iff_forall_disjoint_bddAbove]
   intro d hdisj ⟨u, hdu⟩
-  have hdF_disj : ∀ m n, m ≠ n → VectorLattice.Disjoint (d m).1 (d n).1 := fun m n hmn ↦
+  have hdF_disj : ∀ m n, m ≠ n → VectorLattice.Disjoint (d m).val (d n).val := fun m n hmn ↦
     congrArg Subtype.val (hdisj m n hmn)
-  have hdF_le : ∀ n, |(d n).1| ≤ |u.1| := fun n ↦ by
-    have h1 : (d n).1 ≤ u.1 := (hdu n).2
-    have h0 : 0 ≤ (d n).1 := (hdu n).1
-    exact (abs_of_nonneg h0).trans_le (h1.trans (le_abs_self u.1))
-  exact u.2 (fun n ↦ (d n).1) hdF_disj hdF_le
+  have hdF_le : ∀ n, |(d n).val| ≤ |u.val| := fun n ↦ by
+    have h1 : (d n).val ≤ u.val := (hdu n).2
+    have h0 : 0 ≤ (d n).val := (hdu n).1
+    exact (abs_of_nonneg h0).trans_le (h1.trans (le_abs_self u.val))
+  exact u.property (fun n ↦ (d n).val) hdF_disj hdF_le
 
 /-- Canonical `HasOrderContinuousNorm` instance on `orderContinuousPart F`. -/
 instance instHasOrderContinuousNormOrderContinuousPart [CompleteSpace F] :
@@ -1211,7 +1216,7 @@ theorem mem_orderContinuousPart_iff_forall_monotone [CompleteSpace F] {x : F} :
     have hy'_bdd : BddAbove (range y') :=
       ⟨⟨|x|, hx_abs⟩, by rintro _ ⟨n, rfl⟩; exact (hy_bounds n).2⟩
     obtain ⟨u', hu'⟩ := tendsto_of_monotone_bddAbove_of_hasOrderContinuousNorm hy'_mono hy'_bdd
-    exact ⟨u'.1, (continuous_subtype_val.tendsto u').comp hu'⟩
+    exact ⟨u'.val, (continuous_subtypeVal.tendsto u').comp hu'⟩
   · intro hmono d hdisj hd
     have hnorm : (fun n ↦ ‖d n‖) = fun n ↦ ‖|d n|‖ := funext fun n ↦ (norm_abs_eq_norm (d n)).symm
     rw [hnorm]
@@ -1343,7 +1348,7 @@ theorem IsLwcSet.isCompact_closure_toWeakSpace_of_isBounded
   have hAM : ∀ x ∈ A, ‖x‖ ≤ M := fun x hx ↦ (hM₀ x hx).trans (le_max_left M₀ 0)
   let E := orderContinuousPart F
   have hAE : A ⊆ (E : Set F) := hA.subset_orderContinuousPart
-  have hex_u : ∀ ε > 0, ∃ u : E, 0 ≤ u ∧ ∀ x ∈ A, ‖(|x| - u.1)⁺‖ ≤ ε := by
+  have hex_u : ∀ ε > 0, ∃ u : E, 0 ≤ u ∧ ∀ x ∈ A, ‖(|x| - u.val)⁺‖ ≤ ε := by
     intro ε hε
     by_contra hno
     push Not at hno
@@ -1353,21 +1358,21 @@ theorem IsLwcSet.isCompact_closure_toWeakSpace_of_isBounded
     have hCpos : ∀ n, 0 < C n := fun n ↦ by dsimp [C]; positivity
     have hCge : ∀ n, δ⁻¹ * (2 : ℝ) ^ n ≤ C n := fun n ↦ by
       dsimp [C]; linarith [Nat.le_ceil (δ⁻¹ * (2 : ℝ) ^ n)]
-    have hstep : ∀ (n : ℕ) (s : {s : E // 0 ≤ s}), ∃ x ∈ A, ε < ‖(|x| - (C n • s.1).1)⁺‖ :=
-      fun n s ↦ hno (C n • s.1) (smul_nonneg (hCpos n).le s.2)
+    have hstep : ∀ (n : ℕ) (s : {s : E // 0 ≤ s}), ∃ x ∈ A, ε < ‖(|x| - (C n • s.val).val)⁺‖ :=
+      fun n s ↦ hno (C n • s.val) (smul_nonneg (hCpos n).le s.property)
     let nxt : ∀ (n : ℕ) (s : {s : E // 0 ≤ s}), F := fun n s ↦ Classical.choose (hstep n s)
     have hnxt_mem : ∀ n s, nxt n s ∈ A := fun n s ↦ (Classical.choose_spec (hstep n s)).1
-    have hnxt_norm : ∀ n s, ε < ‖(|nxt n s| - (C n • s.1).1)⁺‖ :=
+    have hnxt_norm : ∀ n s, ε < ‖(|nxt n s| - (C n • s.val).val)⁺‖ :=
       fun n s ↦ (Classical.choose_spec (hstep n s)).2
     let state : ℕ → {s : E // 0 ≤ s} := Nat.rec ⟨0, le_rfl⟩ fun n prev ↦
-      ⟨prev.1 + ⟨|nxt n prev|, isOrderIdeal_orderContinuousPart.abs_mem
-        (hAE (hnxt_mem n prev))⟩, add_nonneg prev.2 (abs_nonneg _)⟩
+      ⟨prev.val + ⟨|nxt n prev|, isOrderIdeal_orderContinuousPart.abs_mem
+        (hAE (hnxt_mem n prev))⟩, add_nonneg prev.property (abs_nonneg _)⟩
     let x : ℕ → F := fun n ↦ nxt n (state n)
-    have hstate_sum : ∀ n, ((state n).1 : F) = ∑ j ∈ Finset.range n, |x j| := fun n ↦ by
+    have hstate_sum : ∀ n, ((state n).val : F) = ∑ j ∈ Finset.range n, |x j| := fun n ↦ by
       induction n with
       | zero => simp [state]
       | succ n ih =>
-        change ((state n).1 : F) + |x n| = _
+        change ((state n).val : F) + |x n| = _
         rw [ih, Finset.sum_range_succ]
     let y : ℕ → F := fun n ↦ |x n|
     have hy0 : ∀ n, 0 ≤ y n := fun n ↦ abs_nonneg (x n)
@@ -1402,7 +1407,7 @@ theorem IsLwcSet.isCompact_closure_toWeakSpace_of_isBounded
       ext w; simp only [K, mem_image]
       constructor
       · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩; exact ⟨toWeakSpace ℝ E z, ⟨z, hz, rfl⟩, rfl⟩
-      · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩; exact ⟨z.1, ⟨z, hz, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩; exact ⟨z.val, ⟨z, hz, rfl⟩, rfl⟩
     rw [himg]
     exact (isCompact_toWeakSpace_Icc_of_hasOrderContinuousNorm (-u) u).image
       (WeakSpace.map E.subtypeL).continuous
@@ -1410,11 +1415,11 @@ theorem IsLwcSet.isCompact_closure_toWeakSpace_of_isBounded
   let xE : E := ⟨x, hAE hxA⟩
   let yE : E := (xE ⊓ u) ⊔ (-u)
   have hyE_mem : yE ∈ Icc (-u) u := ⟨le_sup_right, sup_le inf_le_right (neg_le_self hu0)⟩
-  refine ⟨yE.1, ⟨yE, hyE_mem, rfl⟩, ?_⟩
-  have hy_val : yE.1 = (x ⊓ u.1) ⊔ (-u.1) := rfl
+  refine ⟨yE.val, ⟨yE, hyE_mem, rfl⟩, ?_⟩
+  have hy_val : yE.val = (x ⊓ u.val) ⊔ (-u.val) := rfl
   rw [hy_val, ← norm_abs_eq_norm]
   exact (norm_le_norm_of_nonneg_of_le (abs_nonneg _)
-    (abs_sub_inf_sup_neg_le_posPart x u.1)).trans (hu_approx x hxA)
+    (abs_sub_inf_sup_neg_le_posPart x u.val)).trans (hu_approx x hxA)
 
 end MeyerNieberg
 

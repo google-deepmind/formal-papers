@@ -27,6 +27,7 @@ import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 
 /-!
 # Minimal Reductions, Artinian Flat Base Change, and Uniform Closure Properties
@@ -81,6 +82,11 @@ reduction numbers modulo `(x)`, establishes localization commutation of
   `Ring.not_hasUniformBrianconSkoda_zmod_four`, `Ring.hasUniformLocalEmbeddingDim_rat`,
   `Ring.hasUniformLocalEmbeddingDim_int`, `Ring.not_hasUniformLocalEmbeddingDim_pi_trivSqZeroExt`,
   `Ring.not_hasUniformLocalEmbeddingDim_trivSqZeroExt_nat`.
+
+## References
+
+* Mohsen Asgharzadeh, *Reduction numbers under flat extensions*, arXiv:2610.41659 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,7 +321,7 @@ theorem exists_isMinimalReduction_le_of_isReductionOn [IsLocalRing R] [IsNoether
   have : Module.Finite k WJ := Module.Finite.of_injective WJ.subtype Subtype.val_injective
   let b : Module.Basis (Fin s) k WJ := (Module.finBasis k WJ).reindex (finCongr hJdim)
   choose y hyJ hyπ using fun i : Fin s ↦
-    Submodule.mem_map.mp (show (b i : V) ∈ (Submodule.comap I.subtype J).map π from (b i).2)
+    Submodule.mem_map.mp (show (b i : V) ∈ (Submodule.comap I.subtype J).map π from (b i).property)
   let Q : Ideal R := Ideal.span (Set.range fun i : Fin s ↦ (y i : R))
   have hQJ : Q ≤ J := Ideal.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hyJ i)
   have hQI : Q ≤ I := hQJ.trans hJred.le
@@ -609,11 +615,12 @@ private lemma map_integralClosureIdeal_le_of_ringHom {S : Type*} [CommRing S] (�
   obtain ⟨P, hPmonic, hPeval⟩ := (mem_integralClosureIdeal_iff I x).mp hx
   let pφ : R[X] →+* S[X] := Polynomial.mapRingHom φ
   let ψ : reesAlgebra I →+* reesAlgebra (I.map φ) :=
-    { toFun := fun f ↦ ⟨pφ f.1, fun n ↦ by
-        change (Polynomial.map φ f.1).coeff n ∈ (I.map φ) ^ n
-        rw [Polynomial.coeff_map, ← Ideal.map_pow]; exact Ideal.mem_map_of_mem φ (f.2 n)⟩
-      map_one' := Subtype.ext pφ.map_one, map_mul' := fun f g ↦ Subtype.ext (pφ.map_mul f.1 g.1)
-      map_zero' := Subtype.ext pφ.map_zero, map_add' := fun f g ↦ Subtype.ext (pφ.map_add f.1 g.1) }
+    { toFun := fun f ↦ ⟨pφ f.val, fun n ↦ by
+        change (Polynomial.map φ f.val).coeff n ∈ (I.map φ) ^ n
+        rw [Polynomial.coeff_map, ← Ideal.map_pow]; exact Ideal.mem_map_of_mem φ (f.property n)⟩
+      map_one' := Subtype.ext pφ.map_one, map_mul' := fun f g ↦ Subtype.ext (pφ.map_mul f.val g.val)
+      map_zero' := Subtype.ext pφ.map_zero, map_add' :=
+          fun f g ↦ Subtype.ext (pφ.map_add f.val g.val) }
   refine (mem_integralClosureIdeal_iff (I.map φ) (φ x)).mpr ⟨P.map ψ, hPmonic.map ψ, ?_⟩
   have hcomm : (algebraMap (reesAlgebra (I.map φ)) S[X]).comp ψ =
       pφ.comp (algebraMap (reesAlgebra I) R[X]) := by ext; rfl
@@ -649,7 +656,8 @@ private lemma exists_homog_eq_of_mem_integralClosureIdeal {A : Type*} [CommRing 
     have hm0 : m ≠ 0 := fun hm ↦ by
       rw [hm, Finset.range_zero, Finset.sum_empty, pow_zero, zero_add] at h0; exact one_ne_zero h0
     obtain ⟨n, hm⟩ := Nat.exists_eq_succ_of_ne_zero hm0
-    refine ⟨n, fun k ↦ (P.coeff (n - k) : A[X]).coeff (k + 1), fun k _ ↦ (P.coeff (n - k)).2 _, ?_⟩
+    refine ⟨n, fun k ↦ (P.coeff (n - k) : A[X]).coeff (k +
+        1), fun k _ ↦ (P.coeff (n - k)).property _, ?_⟩
     rw [hm] at h0; rw [add_comm, ← h0]; congr 1
     rw [← Finset.sum_range_reflect (fun i ↦ ((P.coeff i : A[X]).coeff (n + 1 - i)) * y ^ i) (n + 1)]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -834,13 +842,11 @@ theorem HasUniformBrianconSkoda.of_ringEquiv (e : R ≃+* S) (h : HasUniformBria
     HasUniformBrianconSkoda S := by
   obtain ⟨b, hb⟩ := h
   refine ⟨b, fun J ↦ ?_⟩
-  let I := J.map e.symm
-  have hImap : I.map e = J := by
-    refine le_antisymm ?_ (fun x hx ↦ ?_)
-    · rw [Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
-      intro x hx; simpa only [Ideal.mem_comap, RingEquiv.apply_symm_apply] using hx
-    · simpa only [RingEquiv.apply_symm_apply] using
-        Ideal.mem_map_of_mem e (Ideal.mem_map_of_mem e.symm hx)
+  let I := J.map (e.symm : S →+* R)
+  have hImap : I.map (e : R →+* S) = J := by
+    rw [Ideal.map_map]
+    have hcomp : (e : R →+* S).comp (e.symm : S →+* R) = RingHom.id S := by ext x; simp
+    rw [hcomp, Ideal.map_id]
   rw [← hImap, ← Ideal.map_pow, Ideal.integralClosureIdeal_map e]
   exact Ideal.map_mono (hb I)
 
@@ -878,76 +884,17 @@ theorem hasUniformBrianconSkoda_of_isPrincipalIdealRing [IsDomain R] [IsIntegral
 theorem hasUniformBrianconSkoda_of_field (K : Type*) [Field K] : HasUniformBrianconSkoda K :=
   hasUniformBrianconSkoda_of_isPrincipalIdealRing
 
-private lemma map_mem_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B]
-    [IsLocalRing B] (f : A →+* B) [IsLocalHom f] {a : A} (ha : a ∈ IsLocalRing.maximalIdeal A) :
-    f a ∈ IsLocalRing.maximalIdeal B :=
-  IsLocalRing.map_maximalIdeal_le f (Ideal.mem_map_of_mem f ha)
-
-private noncomputable def cotangentMap {A B : Type*} [CommRing A] [IsLocalRing A]
-    [CommRing B] [IsLocalRing B] (f : A →+* B) [IsLocalHom f] :
-    IsLocalRing.CotangentSpace A →ₛₗ[IsLocalRing.ResidueField.map f]
-      IsLocalRing.CotangentSpace B :=
-  let liftHom : IsLocalRing.CotangentSpace A →+ IsLocalRing.CotangentSpace B :=
-    QuotientAddGroup.lift
-      ((IsLocalRing.maximalIdeal A • ⊤ : Submodule A (IsLocalRing.maximalIdeal A)).toAddSubgroup)
-      ((IsLocalRing.toCotangentSpace B).toAddMonoidHom.comp
-        { toFun := fun x ↦ ⟨f x.1, map_mem_maximalIdeal f x.2⟩
-          map_zero' := Subtype.ext (map_zero f)
-          map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1) })
-      (fun x hx ↦ by
-        simp only [Submodule.mem_toAddSubgroup, AddMonoidHom.mem_ker, AddMonoidHom.coe_comp,
-          AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-          IsLocalRing.toCotangentSpace_apply, Ideal.toCotangent_eq_zero] at hx ⊢
-        rw [Submodule.mem_smul_top_iff, Ideal.smul_eq_mul, ← pow_two] at hx
-        exact Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le f) 2
-          (Ideal.map_pow f (IsLocalRing.maximalIdeal A) 2 ▸ Ideal.mem_map_of_mem f hx))
-  { toAddHom := liftHom.toAddHom
-    map_smul' := fun c v ↦ by
-      obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective c
-      obtain ⟨x, rfl⟩ := (IsLocalRing.maximalIdeal A).toCotangent_surjective v
-      have hl : liftHom (IsLocalRing.residue A r • (IsLocalRing.maximalIdeal A).toCotangent x) =
-          IsLocalRing.toCotangentSpace B ⟨f (r * x.1), map_mem_maximalIdeal f (r • x).2⟩ := by
-        rw [← IsLocalRing.ResidueField.algebraMap_eq, algebraMap_smul, ← map_smul]; rfl
-      have hr : IsLocalRing.ResidueField.map f (IsLocalRing.residue A r) •
-            liftHom ((IsLocalRing.maximalIdeal A).toCotangent x) =
-          f r • IsLocalRing.toCotangentSpace B ⟨f x.1, map_mem_maximalIdeal f x.2⟩ := by
-        change IsLocalRing.ResidueField.map f (IsLocalRing.residue A r) •
-          IsLocalRing.toCotangentSpace B ⟨f x.1, map_mem_maximalIdeal f x.2⟩ = _
-        rw [IsLocalRing.ResidueField.map_residue]
-        exact algebraMap_smul (IsLocalRing.ResidueField B) (f r) _
-      have hsub : (⟨f (r * x.1), map_mem_maximalIdeal f (r • x).2⟩ : IsLocalRing.maximalIdeal B) =
-          f r • ⟨f x.1, map_mem_maximalIdeal f x.2⟩ := Subtype.ext (map_mul f r x.1)
-      change liftHom _ = IsLocalRing.ResidueField.map f _ • liftHom _
-      rw [hl, hr, hsub, IsLocalRing.toCotangentSpace_apply, IsLocalRing.toCotangentSpace_apply,
-        map_smul] }
-
 private lemma lift_rank_cotangentSpace_eq_of_ringEquiv.{u, v} {A : Type u} {B : Type v}
     [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B] (e : A ≃+* B) :
     Cardinal.lift.{v}
         (Module.rank (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace A)) =
       Cardinal.lift.{u}
         (Module.rank (IsLocalRing.ResidueField B) (IsLocalRing.CotangentSpace B)) := by
-  have : IsLocalHom e.toRingHom := inferInstanceAs (IsLocalHom (e : A →+* B))
-  have : IsLocalHom e.symm.toRingHom := inferInstanceAs (IsLocalHom (e.symm : B →+* A))
-  let f := cotangentMap e.toRingHom
-  let g := cotangentMap e.symm.toRingHom
-  let eAdd : IsLocalRing.CotangentSpace A ≃+ IsLocalRing.CotangentSpace B :=
-    { toFun := f, invFun := g, map_add' := f.map_add
-      left_inv := fun v ↦ by
-        obtain ⟨x, rfl⟩ := (IsLocalRing.maximalIdeal A).toCotangent_surjective v
-        change IsLocalRing.toCotangentSpace A ⟨e.symm (e x.1), _⟩ = IsLocalRing.toCotangentSpace A x
-        congr 1; ext; simp
-      right_inv := fun w ↦ by
-        obtain ⟨x, rfl⟩ := (IsLocalRing.maximalIdeal B).toCotangent_surjective w
-        change IsLocalRing.toCotangentSpace B ⟨e (e.symm x.1), _⟩ = IsLocalRing.toCotangentSpace B x
-        congr 1; ext; simp }
-  let σ := IsLocalRing.ResidueField.map e.toRingHom
-  have hσ_bij : Function.Bijective σ := ⟨σ.injective, fun y ↦ by
-    obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
-    exact ⟨IsLocalRing.residue A (e.symm b), by simp [σ, IsLocalRing.ResidueField.map_residue]⟩⟩
+  let f := IsLocalRing.cotangentSpaceEquiv e
   exact lift_rank_eq_of_equiv_equiv (R := IsLocalRing.ResidueField A)
     (R' := IsLocalRing.ResidueField B) (M := IsLocalRing.CotangentSpace A)
-    (M' := IsLocalRing.CotangentSpace B) σ eAdd hσ_bij (fun c v ↦ f.map_smulₛₗ c v)
+    (M' := IsLocalRing.CotangentSpace B) (IsLocalRing.ResidueField.mapEquiv e : _ →+* _)
+    f.toAddEquiv (IsLocalRing.ResidueField.mapEquiv e).bijective (fun c v ↦ f.map_smulₛₗ c v)
 
 private lemma lift_rank_cotangentSpace_le_of_surjective_localHom.{u, v} {A : Type u} {B : Type v}
     [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
@@ -961,13 +908,14 @@ private lemma lift_rank_cotangentSpace_le_of_surjective_localHom.{u, v} {A : Typ
     obtain ⟨b, rfl⟩ := IsLocalRing.residue_surjective y
     obtain ⟨a, rfl⟩ := hg b
     exact ⟨IsLocalRing.residue A a, IsLocalRing.ResidueField.map_residue g a⟩⟩
-  let φ := cotangentMap g
+  let φ := IsLocalRing.cotangentSpaceMap g
   have hφ_surj : Function.Surjective φ := fun w ↦ by
     obtain ⟨⟨b, hb⟩, rfl⟩ := (IsLocalRing.maximalIdeal B).toCotangent_surjective w
     obtain ⟨a, rfl⟩ := hg b
     have ha : a ∈ IsLocalRing.maximalIdeal A := by
       rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hb ⊢; exact fun hu ↦ hb (hu.map g)
-    exact ⟨IsLocalRing.toCotangentSpace A ⟨a, ha⟩, rfl⟩
+    exact ⟨(IsLocalRing.maximalIdeal A).toCotangent ⟨a, ha⟩,
+      IsLocalRing.cotangentSpaceMap_toCotangent g ⟨a, ha⟩⟩
   let instMod : Module (IsLocalRing.ResidueField A) (IsLocalRing.CotangentSpace B) :=
     Module.compHom (IsLocalRing.CotangentSpace B) σ
   let φlin : IsLocalRing.CotangentSpace A →ₗ[IsLocalRing.ResidueField A]
@@ -1039,7 +987,7 @@ theorem HasUniformLocalEmbeddingDim.of_isLocalization (S : Submonoid R) {A : Typ
             rw [← IsLocalization.mk'_spec' A tR u, htu, mul_assoc, hsub, mul_zero])
       obtain ⟨w, hw⟩ := (IsLocalization.map_eq_zero_iff S A _).mp hmulA
       rw [IsLocalization.mk'_eq_iff_eq', IsLocalization.eq_iff_exists p.primeCompl]
-      refine ⟨⟨(w : R) * tR, Submonoid.mul_mem _ (hS_le w.2) (hnot_q htu htA)⟩, ?_⟩
+      refine ⟨⟨(w : R) * tR, Submonoid.mul_mem _ (hS_le w.property) (hnot_q htu htA)⟩, ?_⟩
       have hw' : (w : R) * tR * ((s₂ : R) * r₁ - (s₁ : R) * r₂) = 0 := by rwa [mul_assoc]
       rw [mul_sub, sub_eq_zero] at hw'
       simpa only [mul_assoc, mul_comm, mul_left_comm] using hw'
@@ -1048,7 +996,7 @@ theorem HasUniformLocalEmbeddingDim.of_isLocalization (S : Submonoid R) {A : Typ
       obtain ⟨⟨r₂, u₂⟩, hr₂⟩ := IsLocalization.mk'_surjective S (t : A)
       dsimp only at hr₁ hr₂
       refine ⟨IsLocalization.mk' (Localization.AtPrime p) ((u₂ : R) * r₁)
-        ⟨(u₁ : R) * r₂, Submonoid.mul_mem _ (hS_le u₁.2) (hnot_q hr₂ t.2)⟩, ?_⟩
+        ⟨(u₁ : R) * r₂, Submonoid.mul_mem _ (hS_le u₁.property) (hnot_q hr₂ t.property)⟩, ?_⟩
       rw [Localization.localRingHom_mk', IsLocalization.mk'_eq_iff_eq']
       have hAeq : algebraMap R A ((u₂ : R) * r₁) * (t : A) =
           a * algebraMap R A ((u₁ : R) * r₂) := by
@@ -1075,9 +1023,9 @@ theorem HasUniformLocalEmbeddingDim.of_surjective {f : R →+* S}
   have hg_surj : Function.Surjective g := fun z ↦ by
     obtain ⟨⟨b, t⟩, rfl⟩ := IsLocalization.mk'_surjective q.primeCompl z
     obtain ⟨a, rfl⟩ := hf b
-    obtain ⟨s, hs⟩ := hf t.1
+    obtain ⟨s, hs⟩ := hf t.val
     refine ⟨IsLocalization.mk' (Localization.AtPrime p) a
-      ⟨s, show s ∈ p.primeCompl from fun hmem ↦ t.2 (hs ▸ hmem)⟩, ?_⟩
+      ⟨s, show s ∈ p.primeCompl from fun hmem ↦ t.property (hs ▸ hmem)⟩, ?_⟩
     rw [Localization.localRingHom_mk']; congr 1; exact Subtype.ext hs
   exact rank_le_natCast_of_lift_le
     (lift_rank_cotangentSpace_le_of_surjective_localHom g hg_surj) (hv p)
@@ -1136,7 +1084,7 @@ theorem hasUniformLocalEmbeddingDim_of_isPrincipalIdealRing [IsPrincipalIdealRin
           rw [Ideal.mem_comap, map_mul]
           exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton _))
       have hym : (y : A) ∈ p.map (algebraMap R A) := by
-        have hy2 : (y : A) ∈ IsLocalRing.maximalIdeal (Localization.AtPrime p) := y.2
+        have hy2 : (y : A) ∈ IsLocalRing.maximalIdeal (Localization.AtPrime p) := y.property
         generalize (y : A) = z at hy2 ⊢; rwa [Localization.AtPrime.map_eq_maximalIdeal]
       obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hle hym)
       have hyx : y = c • x := Subtype.ext (by rw [SetLike.val_smul, smul_eq_mul, mul_comm, hc])
@@ -1360,7 +1308,7 @@ theorem not_hasUniformLocalEmbeddingDim_pi_trivSqZeroExt :
   have : p.IsPrime := Ideal.IsPrime.comap π
   let instAlg : Algebra R (A n) := π.toAlgebra
   have hloc : IsLocalization p.primeCompl (A n) :=
-    { map_units := fun s ↦ IsLocalRing.notMem_maximalIdeal.mp s.2
+    { map_units := fun s ↦ IsLocalRing.notMem_maximalIdeal.mp s.property
       surj := fun y ↦ ⟨⟨Function.update 0 n y, 1⟩, by
         change y * π 1 = π (Function.update 0 n y)
         rw [map_one, mul_one, Pi.evalRingHom_apply, Function.update_self]⟩

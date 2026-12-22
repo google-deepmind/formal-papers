@@ -29,6 +29,11 @@ zero-dimensional Hausdorff separation via clopen indicators into `ZMod 2`, and c
 - `FreeBooleanTopologicalGroup`, `lift`, `liftEquiv`, `map`, `congr`, `basepointEquiv`.
 - `MarkovFreeBooleanTopologicalGroup`, `lift`, `liftEquiv`, `map`, `congr`, `markovEquivGraevSum`.
 - Zero-dimensional `isEmbedding_of`, `instT2Space`, and witnesses on `Bool` and `ℕ → Bool`.
+
+## References
+
+* Ol'ga V. Sipacheva, Mikhail G. Tkachenko, *The completeness of free Boolean topological
+  groups*, arXiv:2507.12289 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ instance {ι B : Type*} [AddGroup B] [IsBooleanAddGroup B] : IsBooleanAddGroup (
 
 /-- Every additive subgroup of a Boolean additive group is Boolean. -/
 instance {B : Type*} [AddGroup B] [IsBooleanAddGroup B] (S : AddSubgroup B) :
-    IsBooleanAddGroup S where add_self_eq_zero b := Subtype.ext (add_self b.1)
+    IsBooleanAddGroup S where add_self_eq_zero b := Subtype.ext (add_self b.val)
 
 /-- The product of two Boolean additive groups is Boolean. -/
 instance {B₁ B₂ : Type*} [AddGroup B₁] [AddGroup B₂]
@@ -278,17 +283,18 @@ instance instNontrivial [Nontrivial X] : Nontrivial (GraevFreeBooleanGroup X e) 
 
 /-- `GraevFreeBooleanGroup X e` is trivial when `X` is subsingleton. -/
 noncomputable instance instUnique [Subsingleton X] : Unique (GraevFreeBooleanGroup X e) := by
-  have : IsEmpty {x : X // x ≠ e} := ⟨fun x ↦ x.2 (Subsingleton.elim x.1 e)⟩
+  have : IsEmpty {x : X // x ≠ e} := ⟨fun x ↦ x.property (Subsingleton.elim x.val e)⟩
   exact inferInstanceAs (Unique ({x : X // x ≠ e} →₀ ZMod 2))
 
 /-- The canonical `ZMod 2`-basis of `GraevFreeBooleanGroup X e` indexed by `{x : X // x ≠ e}`. -/
 @[expose] noncomputable def basis (X : Type u) (e : X) :
     Module.Basis {x : X // x ≠ e} (ZMod 2) (GraevFreeBooleanGroup X e) := Finsupp.basisSingleOne
 
-@[simp] theorem basis_apply (x : {x : X // x ≠ e}) : basis X e x = of X e x.1 := by
+@[simp] theorem basis_apply (x : {x : X // x ≠ e}) : basis X e x = of X e x.val := by
   change toFinsupp ((Finsupp.basisSingleOne :
-    Module.Basis {z : X // z ≠ e} (ZMod 2) ({z : X // z ≠ e} →₀ ZMod 2)) x) = toFinsupp (of X e x.1)
-  rw [Finsupp.coe_basisSingleOne, toFinsupp_of_ne x.2]; rfl
+    Module.Basis {z : X // z ≠ e} (ZMod 2) ({z : X // z ≠ e} →₀ ZMod 2)) x) =
+      toFinsupp (of X e x.val)
+  rw [Finsupp.coe_basisSingleOne, toFinsupp_of_ne x.property]; rfl
 
 /-- The finite support in `X \ {e}` of an element `g : GraevFreeBooleanGroup X e`. -/
 @[expose] noncomputable def support {X : Type u} {e : X} (g : GraevFreeBooleanGroup X e) :
@@ -310,7 +316,7 @@ theorem ne_basepoint_of_mem_support {g : GraevFreeBooleanGroup X e} {x : X} (hx 
 
 /-- `support g` is nonempty if and only if `g ≠ 0`. -/
 theorem support_nonempty_iff {g : GraevFreeBooleanGroup X e} : (support g).Nonempty ↔ g ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, support_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, support_eq_empty_iff]
 
 /-- For `x ≠ e`, the support of `of X e x` is `{x}`. -/
 theorem support_of_ne {x : X} (hx : x ≠ e) : support (of X e x) = {x} := by
@@ -331,8 +337,8 @@ private lemma mem_support_iff_of_ne (g : GraevFreeBooleanGroup X e) {x : X} (hx 
 theorem sum_support_of (g : GraevFreeBooleanGroup X e) : ∑ x ∈ support g, of X e x = g := by
   apply toFinsupp.injective; rw [support, Finset.sum_map, map_sum]
   exact (Finset.sum_congr rfl fun y hy ↦ by
-    change toFinsupp (of X e y.1) = Finsupp.single y (toFinsupp g y)
-    rw [toFinsupp_of_ne y.2, zmod2_ne_zero_eq_one _ (Finsupp.mem_support_iff.mp hy)]).trans
+    change toFinsupp (of X e y.val) = Finsupp.single y (toFinsupp g y)
+    rw [toFinsupp_of_ne y.property, zmod2_ne_zero_eq_one _ (Finsupp.mem_support_iff.mp hy)]).trans
     (Finsupp.sum_single (toFinsupp g))
 
 /-- Membership in `support (g + h)` is the exclusive-or of `support g` and `support h`. -/
@@ -341,7 +347,7 @@ theorem mem_support_add_iff {g h : GraevFreeBooleanGroup X e} {x : X} :
   by_cases hx : x = e
   · subst hx; simp
   · rw [mem_support_iff_of_ne (g + h) hx, mem_support_iff_of_ne g hx, mem_support_iff_of_ne h hx,
-      map_add, Finsupp.add_apply]
+      map_add, add_apply]
     exact (by decide : ∀ a b : ZMod 2, (a + b ≠ 0) ↔ ¬ (a ≠ 0 ↔ b ≠ 0)) _ _
 
 /-- The support of a sum `g + h` is the symmetric difference of `support g` and `support h`. -/
@@ -356,7 +362,7 @@ theorem eq_support_of_sum_of {s : Finset X} (he : e ∉ s) : support (∑ x ∈ 
   by_cases hx : x = e
   · subst hx; simp [he]
   · have hsum : toFinsupp (∑ y ∈ s, of X e y) ⟨x, hx⟩ = if x ∈ s then (1 : ZMod 2) else 0 := by
-      rw [map_sum, Finset.sum_apply']
+      rw [map_sum, sum_apply]
       have hterm : ∀ y ∈ s, toFinsupp (of X e y) ⟨x, hx⟩ = if y = x then (1 : ZMod 2) else 0 :=
         fun y hy ↦ by
           by_cases hy_e : y = e
@@ -405,12 +411,12 @@ variable {X : Type u} {e : X} {H : Type v}
 variable [AddGroup H] [IsBooleanAddGroup H]
 /-- The unique additive homomorphism `GraevFreeBooleanGroup X e →+ H` extending a pointed map. -/
 noncomputable def lift (f : X → H) (_ : f e = 0) : GraevFreeBooleanGroup X e →+ H :=
-  (booleanFinsuppLift fun x : {x : X // x ≠ e} ↦ f x.1).comp toFinsupp.toAddMonoidHom
+  (booleanFinsuppLift fun x : {x : X // x ≠ e} ↦ f x.val).comp toFinsupp.toAddMonoidHom
 
 @[simp] theorem lift_of (f : X → H) (hf : f e = 0) (x : X) : lift f hf (of X e x) = f x := by
   by_cases hx : x = e
   · subst hx; rw [of_basepoint, map_zero, hf]
-  · change booleanFinsuppLift (fun y : {y : X // y ≠ e} ↦ f y.1) (toFinsupp (of X e x)) = f x
+  · change booleanFinsuppLift (fun y : {y : X // y ≠ e} ↦ f y.val) (toFinsupp (of X e x)) = f x
     rw [toFinsupp_of_ne hx, booleanFinsuppLift_single]
 
 /-- Uniqueness in the algebraic universal property of `GraevFreeBooleanGroup X e`. -/
@@ -421,15 +427,17 @@ theorem lift_unique (f : X → H) (hf : f e = 0) (φ : GraevFreeBooleanGroup X e
 /-- Natural bijection `{f : X → H // f e = 0} ≃ (GraevFreeBooleanGroup X e →+ H)`. -/
 @[expose] noncomputable def liftEquiv :
     {f : X → H // f e = 0} ≃ (GraevFreeBooleanGroup X e →+ H) where
-  toFun f := lift f.1 f.2
+  toFun f := lift f.val f.property
   invFun φ := ⟨fun x ↦ φ (of X e x), by simp⟩
-  left_inv f := Subtype.ext (funext (lift_of f.1 f.2))
+  left_inv f := Subtype.ext (funext (lift_of f.val f.property))
   right_inv φ := (lift_unique _ _ φ fun _ ↦ rfl).symm
 
-@[simp] theorem liftEquiv_apply (f : {f : X → H // f e = 0}) : liftEquiv f = lift f.1 f.2 := rfl
+@[simp] theorem liftEquiv_apply (f :
+  {f : X → H // f e = 0}) : liftEquiv f = lift f.val f.property :=
+  rfl
 
 @[simp] theorem liftEquiv_symm_apply (φ : GraevFreeBooleanGroup X e →+ H) (x : X) :
-    (liftEquiv.symm φ).1 x = φ (of X e x) := rfl
+    (liftEquiv.symm φ).val x = φ (of X e x) := rfl
 end UniversalProperty
 end GraevFreeBooleanGroup
 
@@ -631,16 +639,17 @@ theorem lift_unique (f : C(X, H)) (hf : f e = 0) (φ : FreeBooleanTopologicalGro
 /-- Natural bijection `{f : C(X, H) // f e = 0} ≃ (FreeBooleanTopologicalGroup X e →ₜ+ H)`. -/
 @[expose] noncomputable def liftEquiv :
     {f : C(X, H) // f e = 0} ≃ (FreeBooleanTopologicalGroup X e →ₜ+ H) where
-  toFun f := lift f.1 f.2
+  toFun f := lift f.val f.property
   invFun φ := ⟨⟨φ ∘ of X e, φ.continuous.comp continuous_of⟩, by
     change φ (of X e e) = 0; simp⟩
-  left_inv f := Subtype.ext (ContinuousMap.ext (lift_of f.1 f.2))
+  left_inv f := Subtype.ext (ContinuousMap.ext (lift_of f.val f.property))
   right_inv φ := (lift_unique _ _ φ fun _ ↦ rfl).symm
 
-@[simp] theorem liftEquiv_apply (f : {f : C(X, H) // f e = 0}) : liftEquiv f = lift f.1 f.2 := rfl
+@[simp] theorem liftEquiv_apply (f : {f : C(X, H) // f e = 0}) : liftEquiv f =
+  lift f.val f.property := rfl
 
 @[simp] theorem liftEquiv_symm_apply (φ : FreeBooleanTopologicalGroup X e →ₜ+ H) (x : X) :
-    (liftEquiv.symm φ).1 x = φ (of X e x) := rfl
+    (liftEquiv.symm φ).val x = φ (of X e x) := rfl
 
 /-- Naturality of `lift` under postcomposition with a continuous additive homomorphism. -/
 theorem comp_lift {K : Type w} [AddGroup K] [IsBooleanAddGroup K]
@@ -752,7 +761,7 @@ FreeBooleanTopologicalGroup X e₂` via `of X e₁ x ↦ of X e₂ x + of X e₂
 @[simp] theorem basepointEquiv_refl (X : Type u) [TopologicalSpace X] (e : X) :
     basepointEquiv X e e = ContinuousAddEquiv.refl (FreeBooleanTopologicalGroup X e) :=
   ContinuousAddEquiv.ext fun w ↦ DFunLike.congr_fun (hom_ext
-    (φ := (basepointEquiv X e e : FreeBooleanTopologicalGroup X e →ₜ+ _))
+    (φ := (basepointEquiv X e e).toContinuousAddMonoidHom)
     (ψ := ContinuousAddMonoidHom.id _) fun x ↦ by
       change basepointEquiv X e e (of X e x) = of X e x; simp) w
 
@@ -760,12 +769,9 @@ FreeBooleanTopologicalGroup X e₂` via `of X e₁ x ↦ of X e₂ x + of X e₂
 theorem basepointEquiv_trans (X : Type u) [TopologicalSpace X] (e₁ e₂ e₃ : X) :
     (basepointEquiv X e₁ e₂).trans (basepointEquiv X e₂ e₃) = basepointEquiv X e₁ e₃ := by
   refine ContinuousAddEquiv.ext fun w ↦ DFunLike.congr_fun (hom_ext
-    (φ := (basepointEquiv X e₂ e₃ : FreeBooleanTopologicalGroup X e₂ →ₜ+
-        FreeBooleanTopologicalGroup X e₃).comp
-      (basepointEquiv X e₁ e₂ : FreeBooleanTopologicalGroup X e₁ →ₜ+
-        FreeBooleanTopologicalGroup X e₂))
-    (ψ := (basepointEquiv X e₁ e₃ : FreeBooleanTopologicalGroup X e₁ →ₜ+
-        FreeBooleanTopologicalGroup X e₃)) fun x ↦ ?_) w
+    (φ := (basepointEquiv X e₂ e₃).toContinuousAddMonoidHom.comp
+      (basepointEquiv X e₁ e₂).toContinuousAddMonoidHom)
+    (ψ := (basepointEquiv X e₁ e₃).toContinuousAddMonoidHom) fun x ↦ ?_) w
   change basepointEquiv X e₂ e₃ (basepointEquiv X e₁ e₂ (of X e₁ x)) =
     basepointEquiv X e₁ e₃ (of X e₁ x)
   simp only [basepointEquiv_of, map_add]

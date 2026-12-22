@@ -133,11 +133,11 @@ theorem isTruncAreaWeakSol_iff_forall_testFunction (M : ℝ)
   let F : Lp (EuclideanSpace ℝ (Fin n)) 2
       (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))) :=
     (memLp_truncAreaGrad_gradient M u).toLp _
-  let L : W1p volume Omega 2 →L[ℝ] ℝ := (innerSL ℝ F).comp W1p.gradientL
+  let L : W1p volume Omega 2 →L[ℝ] ℝ := (innerSL ℝ F).comp W1p.gradient
   have hL (v : W1p volume Omega 2) :
       L v = ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin n))),
         ⟪truncAreaGrad M (W1p.gradient u x), W1p.gradient v x⟫_ℝ := by
-    simp only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.gradientL_apply]
+    simp only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
     rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [MemLp.coeFn_toLp (memLp_truncAreaGrad_gradient M u)] with x hx
@@ -179,7 +179,7 @@ theorem isTruncAreaWeakSol_iff_forall_testFunction (M : ℝ)
           filter_upwards [hgrad_φ] with x hx
           rw [hx]
         rw [h1, hφ φ]
-    exact hsub v.2
+    exact hsub v.property
 
 /-- Restricting a weak solution to a smaller open set preserves `IsTruncAreaWeakSol`. -/
 theorem IsTruncAreaWeakSol.restrictL {M : ℝ}

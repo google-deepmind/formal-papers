@@ -27,6 +27,11 @@ decompositions under free monoid morphisms, bridged to `PaperLib.InfiniteWord.Ha
    `internalOccCount_eq_sum_count`, `preimageIndex`, `preimageLength`, `preimageLength_le`,
    `lt_preimageLength_add`, `infSlice_preimageLength`, `wordOccurrenceCount_preimageLength_le`,
    `wordOccurrenceCount_lt_preimageLength_add`, and `tendsto_preimageIndex`.
+
+## References
+
+* Shuo Li, *Letter frequency vs factor frequency in pure morphic words*, arXiv:2405.18696 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

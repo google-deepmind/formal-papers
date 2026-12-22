@@ -124,11 +124,11 @@ theorem one_apply (x : G) : (1 : CarnotHom G H) x = 1 := rfl
 /-- Restriction of a Carnot homomorphism `L : CarnotHom G H` to the closed unit ball
 `closedBall (1 : G) 1` as a continuous map. -/
 def restrictClosedUnitBall (L : CarnotHom G H) : C(closedBall (1 : G) 1, H) :=
-  ⟨fun x ↦ L x.1, L.continuous_toFun.comp continuous_subtype_val⟩
+  ⟨fun x ↦ L x.val, L.continuous_toFun.comp continuous_subtypeVal⟩
 
 @[simp, grind =]
 theorem restrictClosedUnitBall_apply (L : CarnotHom G H) (x : closedBall (1 : G) 1) :
-    L.restrictClosedUnitBall x = L x.1 := rfl
+    L.restrictClosedUnitBall x = L x.val := rfl
 
 /-- The **operator norm** `‖L‖` of a Carnot homomorphism `L : CarnotHom G H`, defined as the
 supremum of `homNorm (L x)` over the closed unit ball `{x : G | homNorm x ≤ 1}`. -/
@@ -275,7 +275,7 @@ noncomputable instance instMetricSpace : MetricSpace (CarnotHom G H) :=
               CarnotGroup.homNorm_dilation (inv_pos.mpr hpos).le, inv_mul_cancel₀ hpos.ne']⟩
         have hu := congrArg (fun f : C(closedBall (1 : G) 1, H) ↦ f u) h
         dsimp [restrictClosedUnitBall, u] at hu
-        have hx_eq : x = HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.1 :=
+        have hx_eq : x = HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.val :=
           (HomogeneousGroup.dilation_dilation_inv hpos x).symm
         rw [hx_eq, L₁.map_dilation hpos.le, L₂.map_dilation hpos.le, hu])
     inferInstance
@@ -295,15 +295,15 @@ theorem dist_apply_le (L₁ L₂ : CarnotHom G H) (x : G) :
       ⟨HomogeneousGroup.dilation (CarnotGroup.homNorm x)⁻¹ x, by
         rw [mem_closedBall, CarnotGroup.dist_one_right,
           CarnotGroup.homNorm_dilation (inv_pos.mpr hpos).le, inv_mul_cancel₀ hpos.ne']⟩
-    have hu : dist (L₁ u.1) (L₂ u.1) ≤ dist L₁ L₂ :=
+    have hu : dist (L₁ u.val) (L₂ u.val) ≤ dist L₁ L₂ :=
       ContinuousMap.dist_apply_le_dist (f := L₁.restrictClosedUnitBall)
         (g := L₂.restrictClosedUnitBall) u
-    have hx_eq : x = HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.1 :=
+    have hx_eq : x = HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.val :=
       (HomogeneousGroup.dilation_dilation_inv hpos x).symm
     calc dist (L₁ x) (L₂ x)
-      _ = dist (L₁ (HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.1))
-            (L₂ (HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.1)) := by rw [← hx_eq]
-      _ = CarnotGroup.homNorm x * dist (L₁ u.1) (L₂ u.1) := by
+      _ = dist (L₁ (HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.val))
+            (L₂ (HomogeneousGroup.dilation (CarnotGroup.homNorm x) u.val)) := by rw [← hx_eq]
+      _ = CarnotGroup.homNorm x * dist (L₁ u.val) (L₂ u.val) := by
           rw [L₁.map_dilation hpos.le, L₂.map_dilation hpos.le, CarnotGroup.dist_dilation hpos.le]
       _ ≤ CarnotGroup.homNorm x * dist L₁ L₂ := mul_le_mul_of_nonneg_left hu hpos.le
       _ = dist L₁ L₂ * CarnotGroup.homNorm x := mul_comm _ _
@@ -314,7 +314,9 @@ theorem dist_le_iff {L₁ L₂ : CarnotHom G H} {C : ℝ} (hC : 0 ≤ C) :
   change dist L₁.restrictClosedUnitBall L₂.restrictClosedUnitBall ≤ C ↔ _
   rw [ContinuousMap.dist_le hC]
   exact ⟨fun h x hx ↦ h ⟨x, by rwa [mem_closedBall, CarnotGroup.dist_one_right]⟩,
-    fun h u ↦ h u.1 (by have hu := u.2; rwa [mem_closedBall, CarnotGroup.dist_one_right] at hu)⟩
+    fun h u ↦ h u.val (by
+      have hu := u.property
+      rwa [mem_closedBall, CarnotGroup.dist_one_right] at hu)⟩
 
 /-- Unit-sphere supremum formula `dist L₁ L₂ = sSup {dist (L₁ x) (L₂ x) | homNorm x = 1}`. -/
 theorem dist_eq_sSup_sphere (L₁ L₂ : CarnotHom G H) :
@@ -367,17 +369,17 @@ private theorem isClosed_range_restrictClosedUnitBall :
       simpa using ContinuousMap.dist_apply_le_dist u).continuous
   let e1 : B₁ := ⟨1, mem_closedBall_self zero_le_one⟩
   have hdil_in : ∀ {r : ℝ}, 0 < r → r ≤ 1 → ∀ u : B₁,
-      HomogeneousGroup.dilation r u.1 ∈ closedBall (1 : G) 1 := fun {r} hr _ u ↦ by
-    have hu1 : CarnotGroup.homNorm u.1 ≤ 1 := by
-      have h := u.2; rwa [mem_closedBall, CarnotGroup.dist_one_right] at h
+      HomogeneousGroup.dilation r u.val ∈ closedBall (1 : G) 1 := fun {r} hr _ u ↦ by
+    have hu1 : CarnotGroup.homNorm u.val ≤ 1 := by
+      have h := u.property; rwa [mem_closedBall, CarnotGroup.dist_one_right] at h
     rw [mem_closedBall, CarnotGroup.dist_one_right, CarnotGroup.homNorm_dilation hr.le]
-    nlinarith [CarnotGroup.homNorm_nonneg u.1]
+    nlinarith [CarnotGroup.homNorm_nonneg u.val]
   let S : Set C(B₁, H) := {f | f e1 = 1} ∩
     (⋂ (r : ℝ) (hr : 0 < r) (hr1 : r ≤ 1) (u : B₁),
-      {f | f ⟨HomogeneousGroup.dilation r u.1, hdil_in hr hr1 u⟩ =
+      {f | f ⟨HomogeneousGroup.dilation r u.val, hdil_in hr hr1 u⟩ =
         HomogeneousGroup.dilation r (f u)}) ∩
-    (⋂ (x : B₁) (y : B₁) (hxy : x.1 * y.1 ∈ closedBall (1 : G) 1),
-      {f | f ⟨x.1 * y.1, hxy⟩ = f x * f y})
+    (⋂ (x : B₁) (y : B₁) (hxy : x.val * y.val ∈ closedBall (1 : G) 1),
+      {f | f ⟨x.val * y.val, hxy⟩ = f x * f y})
   have hS_closed : IsClosed S :=
     ((isClosed_eq (hcont_ev e1) continuous_const).inter <|
       isClosed_iInter fun r ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
@@ -390,8 +392,8 @@ private theorem isClosed_range_restrictClosedUnitBall :
   · rintro ⟨L, rfl⟩
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · change L 1 = 1; exact map_one L
-    · simp only [mem_iInter, mem_ofPred_eq]; intro r hr _ u; exact L.map_dilation hr.le u.1
-    · simp only [mem_iInter, mem_ofPred_eq]; intro x y _; exact map_mul L x.1 y.1
+    · simp only [mem_iInter, mem_ofPred_eq]; intro r hr _ u; exact L.map_dilation hr.le u.val
+    · simp only [mem_iInter, mem_ofPred_eq]; intro x y _; exact map_mul L x.val y.val
   · rintro ⟨⟨hf1, hfdil⟩, hfmul⟩
     simp only [mem_iInter, mem_ofPred_eq] at hfdil hfmul
     have hscaled_mem : ∀ (x : G) {R : ℝ}, 0 < R → CarnotGroup.homNorm x ≤ R →
@@ -408,7 +410,7 @@ private theorem isClosed_range_restrictClosedUnitBall :
       let θ : ℝ := R₁ / R₂
       have hθ_pos : 0 < θ := div_pos hR₁ hR₂
       let u : B₁ := ⟨HomogeneousGroup.dilation R₁⁻¹ x, hscaled_mem x hR₁ hx₁⟩
-      have hd_eq : HomogeneousGroup.dilation θ u.1 = HomogeneousGroup.dilation R₂⁻¹ x := by
+      have hd_eq : HomogeneousGroup.dilation θ u.val = HomogeneousGroup.dilation R₂⁻¹ x := by
         dsimp [u]
         rw [HomogeneousGroup.dilation_dilation hθ_pos (inv_pos.mpr hR₁)]
         dsimp [θ]
@@ -429,9 +431,10 @@ private theorem isClosed_range_restrictClosedUnitBall :
       rcases le_total (R_of x) R with hle | hge
       · exact hle_case x (hR_pos x) (hR_ge x) hR hxR hle
       · exact (hle_case x hR hxR (hR_pos x) (hR_ge x) hge).symm
-    have hF_on_B : ∀ u : B₁, F u.1 = f u := fun u ↦ by
-      rw [hF_eq u.1 zero_lt_one (by have h := u.2; rwa [mem_closedBall, CarnotGroup.dist_one_right]
-        at h)]
+    have hF_on_B : ∀ u : B₁, F u.val = f u := fun u ↦ by
+      rw [hF_eq u.val zero_lt_one (by
+        have h := u.property
+        rwa [mem_closedBall, CarnotGroup.dist_one_right] at h)]
       dsimp [F_scale]; simp
     have hF_mul : ∀ x y : G, F (x * y) = F x * F y := fun x y ↦ by
       let R : ℝ := CarnotGroup.homNorm x + CarnotGroup.homNorm y + 1
@@ -444,12 +447,12 @@ private theorem isClosed_range_restrictClosedUnitBall :
       dsimp [F_scale]
       let ux : B₁ := ⟨HomogeneousGroup.dilation R⁻¹ x, hscaled_mem x hR hxR⟩
       let uy : B₁ := ⟨HomogeneousGroup.dilation R⁻¹ y, hscaled_mem y hR hyR⟩
-      have hprod_eq : HomogeneousGroup.dilation R⁻¹ (x * y) = ux.1 * uy.1 :=
+      have hprod_eq : HomogeneousGroup.dilation R⁻¹ (x * y) = ux.val * uy.val :=
         HomogeneousGroup.dilation_mul (inv_pos.mpr hR) x y
-      have hprod_mem : ux.1 * uy.1 ∈ closedBall (1 : G) 1 :=
+      have hprod_mem : ux.val * uy.val ∈ closedBall (1 : G) 1 :=
         hprod_eq ▸ hscaled_mem (x * y) hR hxyR
       rw [show (⟨HomogeneousGroup.dilation R⁻¹ (x * y), hscaled_mem (x * y) hR hxyR⟩ : B₁) =
-        ⟨ux.1 * uy.1, hprod_mem⟩ from Subtype.ext hprod_eq,
+        ⟨ux.val * uy.val, hprod_mem⟩ from Subtype.ext hprod_eq,
         hfmul ux uy hprod_mem, HomogeneousGroup.dilation_mul hR]
     have hF_dil : ∀ {r : ℝ}, 0 < r → ∀ x : G,
         F (HomogeneousGroup.dilation r x) = HomogeneousGroup.dilation r (F x) := fun {r} hr x ↦ by
@@ -474,16 +477,20 @@ private theorem isClosed_range_restrictClosedUnitBall :
       have hR : 0 < R := by linarith [CarnotGroup.homNorm_nonneg x₀]
       let U : Set G := ball (1 : G) R
       let G_loc : U → H := fun z ↦
-        HomogeneousGroup.dilation R (f ⟨HomogeneousGroup.dilation R⁻¹ z.1,
-          hscaled_mem z.1 hR (by
-            have hz := z.2; rw [mem_ball, CarnotGroup.dist_one_right] at hz; exact hz.le)⟩)
+        HomogeneousGroup.dilation R (f ⟨HomogeneousGroup.dilation R⁻¹ z.val,
+          hscaled_mem z.val hR (by
+            have hz := z.property
+            rw [mem_ball, CarnotGroup.dist_one_right] at hz
+            exact hz.le)⟩)
       have hG_cont : Continuous G_loc :=
         (HomogeneousGroup.continuous_dilation R).comp <| f.continuous.comp <|
           Continuous.subtype_mk
-            ((HomogeneousGroup.continuous_dilation R⁻¹).comp continuous_subtype_val) _
+            ((HomogeneousGroup.continuous_dilation R⁻¹).comp continuous_subtypeVal) _
       have hFrestr : U.domRestrict F = G_loc := by
-        ext z; exact hF_eq z.1 hR (by
-          have hz := z.2; rw [mem_ball, CarnotGroup.dist_one_right] at hz; exact hz.le)
+        ext z; exact hF_eq z.val hR (by
+          have hz := z.property
+          rw [mem_ball, CarnotGroup.dist_one_right] at hz
+          exact hz.le)
       exact (continuousOn_iff_continuous_domRestrict.mpr (hFrestr ▸ hG_cont)).continuousAt
         (isOpen_ball.mem_nhds (by rw [mem_ball, CarnotGroup.dist_one_right]; linarith))
     exact ⟨⟨⟨⟨F, (hF_on_B e1).trans hf1⟩, hF_mul⟩, hF_dil, hF_cont⟩, by ext u; exact hF_on_B u⟩

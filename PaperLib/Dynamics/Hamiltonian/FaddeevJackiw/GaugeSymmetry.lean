@@ -31,6 +31,12 @@ witnesses contrasting true gauge zero modes with constraint-extracting kernel fi
   `Dynamics.faddeevJackiwLagrangian_const_gauge_eq`.
 - **Gauge vs. kernel sharpness witnesses**: `Dynamics.isGaugeZeroMode_shiftInvariantThree`,
   `Dynamics.exists_isGaugeZeroMode_ne_zero`, `Dynamics.exists_isKernelField_not_isGaugeZeroMode`.
+
+## References
+
+* Jorge Mauricio Paulin Fuentes, Carlos Manuel López Arellano, Jaime Manuel Cabrera, *Singular
+  Lagrangians and the Faddeev-Jackiw Formalism in Classical Mechanics*, arXiv:2311.09407 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

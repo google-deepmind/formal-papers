@@ -21,6 +21,11 @@ inequalities on an arbitrary time scale `𝕋 : TimeScale`:
    that the iterated bound in `gronwall_timeScale` strictly improves on `gronwall_timeScale_exp` on
    `TimeScale.real`, and `TimeScale.exists_gronwall_counterexample_neg_weight_int` showing on
    `TimeScale.int` that positive regressivity alone cannot replace nonnegativity `h ≥ 0`.
+
+## References
+
+* Abdul Awal Hadi Ahmed, Bipan Hazarika, *On Abstract Nonlinear Integro-Dynamic Equations in
+  Time Scale*, arXiv:2404.11616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

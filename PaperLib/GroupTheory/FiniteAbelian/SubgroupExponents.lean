@@ -9,7 +9,9 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.GroupTheory.Torsion.Basic
+import TauCeti.GroupTheory.Torsion.Decomposition
 
 /-!
 # Subgroup Exponents, Minimal Generator Rank, and Torsion-Closure Bounds
@@ -42,6 +44,12 @@ closure–torsion product divisibility and cardinality inequality for finite add
   `AddCommGroup.natCard_closure_mul_card_ker_nsmul_eq_zmod_eight`,
   `AddCommGroup.natCard_closure_mul_card_ker_nsmul_lt_zmod_four_prod_zmod_two`: sharpness and
   strict-inequality witnesses.
+
+## References
+
+* Jasmin Katz, Xiaopan Lian, Alexandru Malekshahian, Andrey Shapiro, *A linear upper bound for
+  zero-sum Ramsey numbers of bounded degree graphs*, arXiv:2512.17790 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -77,28 +85,28 @@ private def piZModCongrLeft {ι κ : Type*} (e : ι ≃ κ) (w : κ → ℕ) :
 
 private def piZModPadRight {s t : ℕ} (hst : s ≤ t) {p : ℕ} (c : Fin s → ℕ) :
     (∀ j : Fin s, ZMod (p ^ c j)) ≃+
-      (∀ i : Fin t, ZMod (p ^ (if hi : i.1 < s then c ⟨i.1, hi⟩ else 0))) where
-  toFun f i := if hi : i.1 < s then
-    ZMod.ringEquivCongr (by simp [hi]) (f ⟨i.1, hi⟩) else 0
+      (∀ i : Fin t, ZMod (p ^ (if hi : i.val < s then c ⟨i.val, hi⟩ else 0))) where
+  toFun f i := if hi : i.val < s then
+    ZMod.ringEquivCongr (by simp [hi]) (f ⟨i.val, hi⟩) else 0
   invFun g j :=
-    ZMod.ringEquivCongr (by simp [j.2]) (g ⟨j.1, j.2.trans_le hst⟩)
+    ZMod.ringEquivCongr (by simp [j.isLt]) (g ⟨j.val, j.isLt.trans_le hst⟩)
   left_inv f := funext fun j ↦ by
     dsimp only
     split_ifs with h'
     · exact zmod_ringEquivCongr_symm_cancel (fun k : Fin s ↦ p ^ c k) f (Fin.eta j h') _ _
-    · exact absurd j.2 h'
+    · exact absurd j.isLt h'
   right_inv g := funext fun i ↦ by
     dsimp only
     split_ifs with hi
     · exact zmod_ringEquivCongr_symm_cancel
-        (fun k : Fin t ↦ p ^ (if hk : k.1 < s then c ⟨k.1, hk⟩ else 0)) g
+        (fun k : Fin t ↦ p ^ (if hk : k.val < s then c ⟨k.val, hk⟩ else 0)) g
         (Fin.ext rfl) _ _
-    · have h0 : p ^ (if h' : i.1 < s then c ⟨i.1, h'⟩ else 0) = 1 := by simp [hi]
-      have : Subsingleton (ZMod (p ^ (if h' : i.1 < s then c ⟨i.1, h'⟩ else 0))) :=
+    · have h0 : p ^ (if h' : i.val < s then c ⟨i.val, h'⟩ else 0) = 1 := by simp [hi]
+      have : Subsingleton (ZMod (p ^ (if h' : i.val < s then c ⟨i.val, h'⟩ else 0))) :=
         ZMod.subsingleton_iff.mpr h0
       exact Subsingleton.elim _ _
   map_add' f₁ f₂ := funext fun i ↦ by
-    by_cases hi : i.1 < s <;> simp [hi, map_add]
+    by_cases hi : i.val < s <;> simp [hi, map_add]
 
 private lemma prime_eq_of_pi_zmod_prime_pow_embed {κ ι : Type*} [Finite ι]
     {p : ℕ} (hp : p.Prime) {q c₀ : κ → ℕ} (hq : ∀ k, (q k).Prime) (hc₀ : ∀ k, 0 < c₀ k)
@@ -131,8 +139,8 @@ theorem yehRankCount_le_of_injective {G H : Type*} [AddCommGroup G] [AddCommGrou
     (hp : p.Prime) (he : 1 ≤ e) :
     yehRankCount H p e ≤ yehRankCount G p e := by
   let φ : ulmSubgroup H p (e - 1) → ulmSubgroup G p (e - 1) := fun x ↦
-    ⟨f x.1, mem_ulmSubgroup_iff.mpr <| by
-      rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+    ⟨f x.val, mem_ulmSubgroup_iff.mpr <| by
+      rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
       exact ⟨⟨f y, by rw [← map_nsmul, hy]⟩, by rw [← map_nsmul, hpx, map_zero]⟩⟩
   have hφ : Function.Injective φ := fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
   have hcard := Nat.card_le_card_of_injective φ hφ
@@ -207,7 +215,7 @@ theorem exists_antitone_addEquiv_pi_zmod_prime_pow_le {t p : ℕ} (hp : p.Prime)
     {a : Fin t → ℕ} (ha : Antitone a) (H : AddSubgroup (∀ i : Fin t, ZMod (p ^ a i))) :
     ∃ (s : ℕ) (hst : s ≤ t) (c : Fin s → ℕ),
       Antitone c ∧ (∀ j, 1 ≤ c j) ∧
-        (∀ j : Fin s, c j ≤ a ⟨j.1, j.2.trans_le hst⟩) ∧
+        (∀ j : Fin s, c j ≤ a ⟨j.val, j.isLt.trans_le hst⟩) ∧
         Nonempty (H ≃+ ∀ j : Fin s, ZMod (p ^ c j)) := by
   classical
   have : ∀ i, NeZero (p ^ a i) := fun i ↦ ⟨pow_ne_zero (a i) hp.ne_zero⟩
@@ -236,19 +244,19 @@ theorem exists_antitone_addEquiv_pi_zmod_prime_pow_le {t p : ℕ} (hp : p.Prime)
       rw [yehRankCount_pi_zmod_prime_pow hp a le_rfl]
       exact (Finset.card_filter_le _ _).trans (by simp)
     omega
-  have hle : ∀ j : Fin s, c j ≤ a ⟨j.1, j.2.trans_le hst⟩ := by
+  have hle : ∀ j : Fin s, c j ≤ a ⟨j.val, j.isLt.trans_le hst⟩ := by
     intro j
     by_contra hlt
     push Not at hlt
     set e : ℕ := c j
     have he : 1 ≤ e := hc_pos j
-    have hH_ge : j.1 + 1 ≤ yehRankCount H p e := by
+    have hH_ge : j.val + 1 ≤ yehRankCount H p e := by
       rw [yehRankCount_congr e₂, yehRankCount_pi_zmod_prime_pow hp c he]
       have hsub : Finset.Iic j ⊆ Finset.univ.filter (fun k : Fin s ↦ e ≤ c k) := fun k hk ↦
         Finset.mem_filter.mpr ⟨Finset.mem_univ k, hc_anti (Finset.mem_Iic.mp hk)⟩
       exact (Fin.card_Iic j).symm.trans_le (Finset.card_le_card hsub)
-    let j' : Fin t := ⟨j.1, j.2.trans_le hst⟩
-    have hG_le : yehRankCount (∀ i : Fin t, ZMod (p ^ a i)) p e ≤ j.1 := by
+    let j' : Fin t := ⟨j.val, j.isLt.trans_le hst⟩
+    have hG_le : yehRankCount (∀ i : Fin t, ZMod (p ^ a i)) p e ≤ j.val := by
       rw [yehRankCount_pi_zmod_prime_pow hp a he]
       have hsub : Finset.univ.filter (fun i : Fin t ↦ e ≤ a i) ⊆ Finset.Iio j' := fun i hi ↦ by
         refine Finset.mem_Iio.mpr ?_
@@ -282,22 +290,22 @@ theorem exists_addEquiv_pi_zmod_pow_le_of_le {ι : Type*} [Finite ι] {p : ℕ} 
   let H' : AddSubgroup (∀ j : Fin t, ZMod (p ^ a' j)) := H.map isoG.toAddMonoidHom
   obtain ⟨s, hst, c, _, _, hle, ⟨eH'⟩⟩ :=
     exists_antitone_addEquiv_pi_zmod_prime_pow_le hp ha' H'
-  let b' : Fin t → ℕ := fun j ↦ if hj : j.1 < s then c ⟨j.1, hj⟩ else 0
+  let b' : Fin t → ℕ := fun j ↦ if hj : j.val < s then c ⟨j.val, hj⟩ else 0
   have hb'_le : ∀ j : Fin t, b' j ≤ a' j := fun j ↦ by
     dsimp only [b']
     split_ifs with hj
-    · exact hle ⟨j.1, hj⟩
+    · exact hle ⟨j.val, hj⟩
     · exact Nat.zero_le _
   let eH : H ≃+ H' :=
-    { toFun := fun x ↦ ⟨isoG x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨isoG.symm y.1, by
-        rcases y.2 with ⟨x, hx, hxy⟩
-        change isoG x = y.1 at hxy
+    { toFun := fun x ↦ ⟨isoG x.val, x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨isoG.symm y.val, by
+        rcases y.property with ⟨x, hx, hxy⟩
+        change isoG x = y.val at hxy
         rw [← hxy, isoG.symm_apply_apply]
         exact hx⟩
-      left_inv := fun x ↦ Subtype.ext (isoG.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (isoG.apply_symm_apply y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add isoG x.1 y.1) }
+      left_inv := fun x ↦ Subtype.ext (isoG.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (isoG.apply_symm_apply y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add isoG x.val y.val) }
   let ePad : (∀ j : Fin s, ZMod (p ^ c j)) ≃+ ∀ j : Fin t, ZMod (p ^ b' j) :=
     piZModPadRight hst c
   let b : ι → ℕ := fun i ↦ b' (eIdx.symm i)
@@ -315,7 +323,7 @@ $|H| \le p^{\sum_{i < \min(m, t)} a_i}$. -/
 theorem natCard_addSubgroup_le_pow_sum_of_antitone_of_rank_le {t p m : ℕ} (hp : p.Prime)
     {a : Fin t → ℕ} (ha : Antitone a) (H : AddSubgroup (∀ i : Fin t, ZMod (p ^ a i)))
     [AddGroup.FG H] (hm : AddGroup.rank H ≤ m) :
-    Nat.card H ≤ p ^ (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < m), a i) := by
+    Nat.card H ≤ p ^ (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < m), a i) := by
   have : ∀ j, NeZero (p ^ a j) := fun j ↦ ⟨pow_ne_zero (a j) hp.ne_zero⟩
   obtain ⟨s, hst, c, _, hc_pos, hle, ⟨e⟩⟩ :=
     exists_antitone_addEquiv_pi_zmod_prime_pow_le hp ha H
@@ -329,15 +337,15 @@ theorem natCard_addSubgroup_le_pow_sum_of_antitone_of_rank_le {t p m : ℕ} (hp 
   rw [hcard]
   refine Nat.pow_le_pow_right hp.pos ?_
   calc ∑ j : Fin s, c j
-      ≤ ∑ j : Fin s, a ⟨j.1, j.2.trans_le hst⟩ := Finset.sum_le_sum fun j _ ↦ hle j
-    _ = ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < s), a i := by
-        refine (Finset.sum_nbij (fun j : Fin s ↦ (⟨j.1, j.2.trans_le hst⟩ : Fin t))
-          (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      ≤ ∑ j : Fin s, a ⟨j.val, j.isLt.trans_le hst⟩ := Finset.sum_le_sum fun j _ ↦ hle j
+    _ = ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < s), a i := by
+        refine (Finset.sum_nbij (fun j : Fin s ↦ (⟨j.val, j.isLt.trans_le hst⟩ : Fin t))
+          (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
           (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-          (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp hi).2⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
+          (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).2⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
             Fin.ext rfl⟩)
           (fun _ _ ↦ rfl))
-    _ ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < m), a i :=
+    _ ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < m), a i :=
         Finset.sum_le_sum_of_subset fun i hi ↦
           Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hs_le_m⟩
@@ -349,7 +357,7 @@ $|\langle X \rangle| \le p^{\sum_{i < \min(|X|, t)} a_i}$. -/
 theorem natCard_closure_pi_zmod_prime_pow_le {t p : ℕ} (hp : p.Prime) {a : Fin t → ℕ}
     (ha : Antitone a) (X : Finset (∀ i : Fin t, ZMod (p ^ a i))) :
     Nat.card (AddSubgroup.closure (X : Set (∀ i : Fin t, ZMod (p ^ a i)))) ≤
-      p ^ (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < X.card), a i) :=
+      p ^ (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < X.card), a i) :=
   natCard_addSubgroup_le_pow_sum_of_antitone_of_rank_le hp ha _
     (AddSubgroup.rank_closure_finset_le_card X)
 
@@ -362,13 +370,13 @@ section ClosureTorsionBound
 private def primaryComponentEquivPrimaryPart {G : Type*} [AddCommGroup G]
     (K : AddSubgroup G) (p : ℕ) :
     primaryComponent K p ≃+ K.primaryPart p where
-  toFun x := ⟨⟨x.1.1, mem_primaryComponent.mpr <|
-    (mem_primaryComponent.mp x.2).elim fun k hk ↦
+  toFun x := ⟨⟨x.val.val, mem_primaryComponent.mpr <|
+    (mem_primaryComponent.mp x.property).elim fun k hk ↦
       ⟨k, by simpa [Subtype.ext_iff] using congrArg Subtype.val hk⟩⟩,
-    (AddSubgroup.mem_primaryPart_iff K p _).mpr x.1.2⟩
-  invFun y := ⟨⟨y.1.1, (AddSubgroup.mem_primaryPart_iff K p y.1).mp y.2⟩,
+    (AddSubgroup.mem_primaryPart_iff K p _).mpr x.val.property⟩
+  invFun y := ⟨⟨y.val.val, (AddSubgroup.mem_primaryPart_iff K p y.val).mp y.property⟩,
     mem_primaryComponent.mpr <|
-      (mem_primaryComponent.mp y.1.2).elim fun k hk ↦ ⟨k, Subtype.ext hk⟩⟩
+      (mem_primaryComponent.mp y.val.property).elim fun k hk ↦ ⟨k, Subtype.ext hk⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -377,7 +385,7 @@ private lemma primaryPart_closure_eq_map {G : Type*} [AddCommGroup G] [Finite G]
     (K : AddSubgroup G) {p : ℕ} (hp : p.Prime) (hp_mem : p ∈ (Nat.card G).primeFactors) :
     let p' : (Nat.card G).primeFactors := ⟨p, hp_mem⟩
     let π : G →+ primaryComponent G p :=
-      (Pi.evalAddMonoidHom (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.1) p').comp
+      (Pi.evalAddMonoidHom (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.val) p').comp
         (TauCeti.AddCommGroup.primaryDecomposition G).symm.toAddMonoidHom
     K.primaryPart p = K.map π := by
   intro p' π
@@ -406,18 +414,18 @@ private lemma primaryPart_closure_eq_map {G : Type*} [AddCommGroup G] [Finite G]
     let coeff : ℤ := (m : ℤ) * Int.gcdB ((p ^ M : ℕ) : ℤ) m
     have hq_kill : ∀ q : (Nat.card G).primeFactors, q ≠ p' → coeff • (t q : G) = 0 := by
       intro q hqp
-      have hq_prime : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-      have hq_dvd_N : q.1 ^ (Nat.card G).factorization q.1 ∣ Nat.card G :=
-        Nat.ordProj_dvd (Nat.card G) q.1
-      have hq_cop : (q.1 ^ (Nat.card G).factorization q.1).Coprime (p ^ M) :=
+      have hq_prime : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+      have hq_dvd_N : q.val ^ (Nat.card G).factorization q.val ∣ Nat.card G :=
+        Nat.ordProj_dvd (Nat.card G) q.val
+      have hq_cop : (q.val ^ (Nat.card G).factorization q.val).Coprime (p ^ M) :=
         ((Nat.coprime_primes hq_prime hp).mpr fun heq ↦
-          hqp (Subtype.ext (heq.trans (rfl : p = p'.1)))).pow _ _
+          hqp (Subtype.ext (heq.trans (rfl : p = p'.val)))).pow _ _
       conv at hq_dvd_N => rhs; rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.card G) p]
-      have hq_dvd_m : q.1 ^ (Nat.card G).factorization q.1 ∣ m :=
+      have hq_dvd_m : q.val ^ (Nat.card G).factorization q.val ∣ m :=
         hq_cop.dvd_of_dvd_mul_left hq_dvd_N
-      have htk : q.1 ^ (Nat.card G).factorization q.1 • (t q : G) = 0 :=
+      have htk : q.val ^ (Nat.card G).factorization q.val • (t q : G) = 0 :=
         AddSubgroup.torsionBy.nsmul_iff.mp
-          ((primaryComponent_eq_torsionBy_pow_factorization hq_prime).le (t q).2)
+          ((primaryComponent_eq_torsionBy_pow_factorization hq_prime).le (t q).property)
       obtain ⟨r, hr⟩ := hq_dvd_m
       have hm_kill : m • (t q : G) = 0 := by
         rw [hr, mul_comm, mul_nsmul', htk, nsmul_zero]
@@ -427,7 +435,7 @@ private lemma primaryPart_closure_eq_map {G : Type*} [AddCommGroup G] [Finite G]
       have htp_kill : ((p ^ M : ℕ) : ℤ) • (t p' : G) = 0 := by
         have htp : p ^ M • (t p' : G) = 0 :=
           AddSubgroup.torsionBy.nsmul_iff.mp
-            ((primaryComponent_eq_torsionBy_pow_factorization hp).le (t p').2)
+            ((primaryComponent_eq_torsionBy_pow_factorization hp).le (t p').property)
         exact (natCast_zsmul (t p' : G) (p ^ M)).trans htp
       calc coeff • (t p' : G)
           = (1 - ((p ^ M : ℕ) : ℤ) * Int.gcdA ((p ^ M : ℕ) : ℤ) m) • (t p' : G) := by
@@ -461,7 +469,7 @@ theorem rank_primaryComponent_closure_le (G : Type*) [AddCommGroup G] [Finite G]
       Nat.mem_primeFactors.mpr ⟨hp, hp_dvd, Nat.card_pos.ne'⟩
     let p' : (Nat.card G).primeFactors := ⟨p, hp_mem⟩
     let π : G →+ primaryComponent G p :=
-      (Pi.evalAddMonoidHom (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.1) p').comp
+      (Pi.evalAddMonoidHom (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.val) p').comp
         (TauCeti.AddCommGroup.primaryDecomposition G).symm.toAddMonoidHom
     have hmap : K.primaryPart p = AddSubgroup.closure ((X.image π : Finset _) : Set _) := by
       rw [primaryPart_closure_eq_map K hp hp_mem, Finset.coe_image, ← AddMonoidHom.map_closure]
@@ -480,10 +488,10 @@ private lemma card_nsmulKerSubgroup_pi_zmod_prime_pow_local {ι : Type*} [Fintyp
   have : ∀ i, NeZero (p ^ a i) := fun i ↦ ⟨pow_ne_zero (a i) hp.ne_zero⟩
   let e : nsmulKerSubgroup (∀ i : ι, ZMod (p ^ a i)) (p ^ k) ≃+
       ∀ i : ι, nsmulKerSubgroup (ZMod (p ^ a i)) (p ^ k) :=
-    { toFun := fun x i ↦ ⟨x.1 i, mem_nsmulKerSubgroup_iff.mpr
-        (congrFun (mem_nsmulKerSubgroup_iff.mp x.2) i)⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f i).1, mem_nsmulKerSubgroup_iff.mpr
-        (funext fun i ↦ mem_nsmulKerSubgroup_iff.mp (f i).2)⟩
+    { toFun := fun x i ↦ ⟨x.val i, mem_nsmulKerSubgroup_iff.mpr
+        (congrFun (mem_nsmulKerSubgroup_iff.mp x.property) i)⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f i).val, mem_nsmulKerSubgroup_iff.mpr
+        (funext fun i ↦ mem_nsmulKerSubgroup_iff.mp (f i).property)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
@@ -505,7 +513,7 @@ private lemma exists_antitone_addEquiv_primaryComponent {G : Type*} [AddCommGrou
     have hqk := hq k
     have : NeZero (q k ^ c₀ k) := ⟨pow_ne_zero (c₀ k) hqk.ne_zero⟩
     let x : primaryComponent G p := e₁.symm (Pi.single (M := fun j : κ ↦ ZMod (q j ^ c₀ j)) k 1)
-    obtain ⟨m, hm⟩ := mem_primaryComponent.mp x.2
+    obtain ⟨m, hm⟩ := mem_primaryComponent.mp x.property
     have hpm : p ^ m • (Pi.single (M := fun j : κ ↦ ZMod (q j ^ c₀ j)) k 1) = 0 := by
       have h1 : p ^ m • x = 0 := Subtype.ext hm
       have h2 := congrArg e₁ h1
@@ -538,14 +546,17 @@ private lemma factorization_ker_nsmul_eq {G : Type*} [AddCommGroup G] [Finite G]
   let m : ℕ := κ / p ^ k
   have hcop : p.Coprime m := Nat.coprime_ordCompl hp hκ.ne'
   have heq₂ : Ker.primaryPart p ≃+ nsmulKerSubgroup (primaryComponent G p) (p ^ k) :=
-    { toFun := fun y ↦ ⟨y.1, mem_nsmulKerSubgroup_iff.mpr <| Subtype.ext <| by
-        have hyK : κ • (y.1 : G) = 0 := (AddSubgroup.mem_primaryPart_iff Ker p y.1).mp y.2
+    { toFun := fun y ↦ ⟨y.val, mem_nsmulKerSubgroup_iff.mpr <| Subtype.ext <| by
+        have hyK : κ • (y.val : G) = 0 :=
+          (AddSubgroup.mem_primaryPart_iff Ker p y.val).mp y.property
         rw [← Nat.ordProj_mul_ordCompl_eq_self κ p] at hyK
-        exact TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent hcop hyK y.1.2⟩
-      invFun := fun y ↦ ⟨y.1, by
+        exact TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent
+          hcop hyK y.val.property⟩
+      invFun := fun y ↦ ⟨y.val, by
         rw [AddSubgroup.mem_primaryPart_iff]
-        change κ • (y.1 : G) = 0
-        have hyk : p ^ k • (y.1 : G) = 0 := congrArg Subtype.val (mem_nsmulKerSubgroup_iff.mp y.2)
+        change κ • (y.val : G) = 0
+        have hyk : p ^ k • (y.val : G) = 0 :=
+          congrArg Subtype.val (mem_nsmulKerSubgroup_iff.mp y.property)
         rw [← Nat.ordProj_mul_ordCompl_eq_self κ p, mul_comm, mul_nsmul', hyk, nsmul_zero]⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
@@ -588,20 +599,20 @@ theorem natCard_closure_mul_card_ker_nsmul_dvd (G : Type*) [AddCommGroup G] [Fin
     have hvKer : (Nat.card Ker).factorization p = ∑ i : Fin t, min (κ.factorization p) (a i) :=
       factorization_ker_nsmul_eq hκ hp eG
     have hvK : (Nat.card K).factorization p ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < X.card), a i := by
+        ∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < X.card), a i := by
       let H : AddSubgroup (∀ i : Fin t, ZMod (p ^ a i)) :=
         (K.primaryPart p).map eG.toAddMonoidHom
       have heKH : primaryComponent K p ≃+ H :=
         (primaryComponentEquivPrimaryPart K p).trans
-          { toFun := fun y ↦ ⟨eG y.1, y.1, y.2, rfl⟩
-            invFun := fun z ↦ ⟨eG.symm z.1, by
-              rcases z.2 with ⟨y, hy, hyz⟩
-              change eG y = z.1 at hyz
+          { toFun := fun y ↦ ⟨eG y.val, y.val, y.property, rfl⟩
+            invFun := fun z ↦ ⟨eG.symm z.val, by
+              rcases z.property with ⟨y, hy, hyz⟩
+              change eG y = z.val at hyz
               rw [← hyz, eG.symm_apply_apply]
               exact hy⟩
-            left_inv := fun y ↦ Subtype.ext (eG.symm_apply_apply y.1)
-            right_inv := fun z ↦ Subtype.ext (eG.apply_symm_apply z.1)
-            map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add eG y₁.1 y₂.1) }
+            left_inv := fun y ↦ Subtype.ext (eG.symm_apply_apply y.val)
+            right_inv := fun z ↦ Subtype.ext (eG.apply_symm_apply z.val)
+            map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add eG y₁.val y₂.val) }
       have hrankH : AddGroup.rank H ≤ X.card := by
         rw [← AddGroup.rank_congr heKH]
         exact rank_primaryComponent_closure_le G X hp
@@ -609,14 +620,14 @@ theorem natCard_closure_mul_card_ker_nsmul_dvd (G : Type*) [AddCommGroup G] [Fin
       rw [← Nat.card_congr heKH.toEquiv,
         TauCeti.AddCommGroup.natCard_primaryComponent K hp] at hcardH
       exact (Nat.pow_le_pow_iff_right hp.one_lt).mp hcardH
-    have hsplit : (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.1 < X.card), a i) +
+    have hsplit : (∑ i ∈ Finset.univ.filter (fun i : Fin t ↦ i.val < X.card), a i) +
         ∑ i : Fin t, min (κ.factorization p) (a i) ≤
         (∑ i : Fin t, a i) + X.card * κ.factorization p := by
       rw [Finset.sum_filter]
       rw [← Finset.sum_add_distrib]
       have hpoint : ∀ i : Fin t,
-          (if i.1 < X.card then a i else 0) + min (κ.factorization p) (a i) ≤
-            a i + if i.1 < X.card then κ.factorization p else 0 := fun i ↦ by
+          (if i.val < X.card then a i else 0) + min (κ.factorization p) (a i) ≤
+            a i + if i.val < X.card then κ.factorization p else 0 := fun i ↦ by
         split_ifs
         · exact Nat.add_le_add_left (min_le_left _ _) _
         · rw [zero_add, add_zero]; exact min_le_right _ _
@@ -625,8 +636,8 @@ theorem natCard_closure_mul_card_ker_nsmul_dvd (G : Type*) [AddCommGroup G] [Fin
       refine Nat.add_le_add_left ?_ _
       rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
       refine Nat.mul_le_mul_right _ ?_
-      have hcard_le : (Finset.univ.filter fun i : Fin t ↦ i.1 < X.card).card ≤ X.card := by
-        calc (Finset.univ.filter fun i : Fin t ↦ i.1 < X.card).card
+      have hcard_le : (Finset.univ.filter fun i : Fin t ↦ i.val < X.card).card ≤ X.card := by
+        calc (Finset.univ.filter fun i : Fin t ↦ i.val < X.card).card
             ≤ (Finset.range X.card).card :=
               Finset.card_le_card_of_injOn Fin.val
                 (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
@@ -750,8 +761,9 @@ theorem natCard_closure_mul_card_ker_nsmul_lt_zmod_four_prod_zmod_two :
     decide
   have heq : (nsmulAddMonoidHom (α := ZMod 4 × ZMod 2) 2).ker ≃
       (nsmulAddMonoidHom (α := ZMod 4) 2).ker × (nsmulAddMonoidHom (α := ZMod 2) 2).ker :=
-    { toFun := fun x ↦ (⟨x.1.1, congrArg Prod.fst x.2⟩, ⟨x.1.2, congrArg Prod.snd x.2⟩)
-      invFun := fun p ↦ ⟨(p.1.1, p.2.1), Prod.ext p.1.2 p.2.2⟩
+    { toFun := fun x ↦
+        (⟨x.val.1, congrArg Prod.fst x.property⟩, ⟨x.val.2, congrArg Prod.snd x.property⟩)
+      invFun := fun p ↦ ⟨(p.1.val, p.2.val), Prod.ext p.1.property p.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hker : Nat.card (nsmulAddMonoidHom (α := ZMod 4 × ZMod 2) 2).ker = 4 := by

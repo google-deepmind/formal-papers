@@ -60,6 +60,11 @@ fractional-density upper bound on normalized additive energy:
   `Finset.normAddEnergy_lt_fractionalEnergyBound_pair_zero_one_zmod_three`,
   `Finset.normAddEnergy_lt_cube_pair_zero_one_zmod_three`: tightness on singletons and additive
   subgroups, together with the non-dividing strict-gap benchmark `{0, 1} ⊆ ZMod 3`.
+
+## References
+
+* Yaqiao Li, *Undecidability of Polynomial Inequalities in Subset Densities and Additive
+  Energies*, arXiv:2505.07378 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem subsetDensity_pos_iff {A : Finset G} : 0 < A.subsetDensity ↔ A.Nonempt
 theorem subsetDensity_eq_zero_iff {A : Finset G} : A.subsetDensity = 0 ↔ A = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ subsetDensity_empty⟩
   by_contra hne
-  exact (subsetDensity_pos_iff.mpr (nonempty_iff_ne_empty.mpr hne)).ne' h
+  exact (subsetDensity_pos_iff.mpr (ne_empty_iff_nonempty.mp hne)).ne' h
 
 /-- Subset density is monotone with respect to subset inclusion. -/
 @[gcongr]

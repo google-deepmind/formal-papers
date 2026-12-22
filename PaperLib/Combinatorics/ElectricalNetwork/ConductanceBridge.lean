@@ -64,12 +64,12 @@ theorem coe_toConductance (N : ResistorNetwork V) (x y : V) :
 /-- Symmetry of `N.toConductance`. -/
 theorem toConductance_symm (N : ResistorNetwork V) (x y : V) :
     N.toConductance x y = N.toConductance y x :=
-  Subtype.ext (N.conductance_symm x y)
+  NNReal.eq (N.conductance_symm x y)
 
 @[simp, grind =]
 theorem toConductance_self (N : ResistorNetwork V) (x : V) :
     N.toConductance x x = 0 :=
-  Subtype.ext (N.conductance_self x)
+  NNReal.eq (N.conductance_self x)
 
 /-- Every `ResistorNetwork` induces a symmetric `ProbabilityTheory.IsConductanceNetwork`. -/
 theorem isConductanceNetwork_toConductance (N : ResistorNetwork V) :

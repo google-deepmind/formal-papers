@@ -38,6 +38,11 @@ in `PaperLib.Computability.Complexity.PolynomialTime.SignedBinaryArithmetic`.
   `Computability.computableInPolyTime_mul_nat_binary`,
   `Computability.computableInPolyTime_div_nat_binary`,
   `Computability.computableInPolyTime_mod_nat_binary`.
+
+## References
+
+* Aras Bacho, Svetlana Selivanova, Martin Ziegler, *What is a POLYNOMIAL-TIME Computable
+  L2-Function?*, arXiv:2601.17078 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

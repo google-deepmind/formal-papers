@@ -47,6 +47,11 @@ on `(Fin (2 * n) → R) × R` with the standard symplectic central bracket:
   `LieAlgebra.SymplecticHeisenbergLie.center_eq_derivedSeries_one`.
 * `LieAlgebra.areIsoclinic_heisenberg_prod_rat`,
   `LieAlgebra.isEmpty_lieEquiv_heisenberg_prod_rat`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,9 +75,9 @@ section Instances
 
 variable {R : Type*} {n : ℕ} [CommRing R]
 
-private def evenIdx (k : Fin n) : Fin (2 * n) := ⟨2 * k.1, by omega⟩
+private def evenIdx (k : Fin n) : Fin (2 * n) := ⟨2 * k.val, by omega⟩
 
-private def oddIdx (k : Fin n) : Fin (2 * n) := ⟨2 * k.1 + 1, by omega⟩
+private def oddIdx (k : Fin n) : Fin (2 * n) := ⟨2 * k.val + 1, by omega⟩
 
 private lemma evenIdx_ne_oddIdx (k m : Fin n) : evenIdx k ≠ oddIdx m := by
   intro h
@@ -98,14 +103,14 @@ private lemma oddIdx_injective : Function.Injective (oddIdx (n := n)) := by
 `∑ i : Fin n, (u (2i) * v (2i + 1) - u (2i + 1) * v (2i))`. -/
 @[expose] def sympForm (u v : Fin (2 * n) → R) : R :=
   ∑ i : Fin n,
-    (u ⟨2 * i.1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ -
-      u ⟨2 * i.1 + 1, by omega⟩ * v ⟨2 * i.1, by omega⟩)
+    (u ⟨2 * i.val, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ -
+      u ⟨2 * i.val + 1, by omega⟩ * v ⟨2 * i.val, by omega⟩)
 
 /-- Definitional expansion of `SymplecticHeisenbergLie.sympForm`. -/
 theorem sympForm_def (u v : Fin (2 * n) → R) :
     sympForm u v = ∑ i : Fin n,
-      (u ⟨2 * i.1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ -
-        u ⟨2 * i.1 + 1, by omega⟩ * v ⟨2 * i.1, by omega⟩) := rfl
+      (u ⟨2 * i.val, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ -
+        u ⟨2 * i.val + 1, by omega⟩ * v ⟨2 * i.val, by omega⟩) := rfl
 
 @[simp, grind =]
 theorem sympForm_self (u : Fin (2 * n) → R) : sympForm u u = 0 := by
@@ -382,8 +387,8 @@ theorem center_eq_derivedSeries_one {n : ℕ} (hn : 0 < n) :
   constructor
   · intro hx
     ext j
-    let k : Fin n := ⟨j.1 / 2, by omega⟩
-    by_cases hev : j.1 % 2 = 0
+    let k : Fin n := ⟨j.val / 2, by omega⟩
+    by_cases hev : j.val % 2 = 0
     · let y : SymplecticHeisenbergLie R n := ⟨Pi.single (oddIdx k) 1, 0⟩
       have hj : j = evenIdx k := Fin.ext (by dsimp [evenIdx, k]; omega)
       have hbr := congrArg centerCoord (hx y)

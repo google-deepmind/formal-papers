@@ -63,6 +63,11 @@ arbitrary partially ordered sets:
   for order dimension.
 - `Order.posetDim_fin_one`, `Order.posetDim_fin_two`, `Order.posetDim_bool`,
   `Order.posetDim_sum_punit`, `Order.orderDim_nat`: concrete dimension benchmarks.
+
+## References
+
+* George M. Bergman, *Further thoughts on dimensions of posets*, arXiv:2607.13385 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,8 +242,8 @@ theorem exists_isRealizer_of_le {P : Type*} [PartialOrder P] {d d' : ℕ}
         · split_ifs with hj
           · exact hL.le_of_le ⟨j, hj⟩ hxy
           · exact hL.le_of_le ⟨0, hd0⟩ hxy
-        · have hj := hall ⟨i.1, lt_of_lt_of_le i.2 hle⟩
-          simpa only [i.2, ↓reduceDIte] using hj
+        · have hj := hall ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
+          simpa only [i.isLt, ↓reduceDIte] using hj
   · exact h
 
 /-- Single-pair extension relation on $(P, \le)$ for elements $a, b \in P$: $x \le' y$ holds if and
@@ -305,8 +310,8 @@ theorem exists_linearExtension_of_not_le {P : Type*} [PartialOrder P] {a b : P}
 /-- **Dushnik–Miller canonical realizer**: for any partial order $P$, the family of all linear
 extensions of $(P, \le)$ is a realizer of $P$. -/
 theorem isRealizer_linearExtensions (P : Type*) [PartialOrder P] :
-    IsRealizer (fun L : {L : P → P → Prop // IsLinearOrder P L ∧ (· ≤ ·) ≤ L} ↦ L.1) := by
-  refine ⟨fun L ↦ L.2, fun x y ↦ ⟨fun hxy L ↦ L.2.2 x y hxy, fun hall ↦ ?_⟩⟩
+    IsRealizer (fun L : {L : P → P → Prop // IsLinearOrder P L ∧ (· ≤ ·) ≤ L} ↦ L.val) := by
+  refine ⟨fun L ↦ L.property, fun x y ↦ ⟨fun hxy L ↦ L.property.2 x y hxy, fun hall ↦ ?_⟩⟩
   by_contra hxy
   obtain ⟨L, hlin, hle, _, hnot⟩ := exists_linearExtension_of_not_le hxy
   exact hnot (hall ⟨L, hlin, hle⟩)
@@ -529,7 +534,7 @@ noncomputable def posetDim (P : Type u) [PartialOrder P] [Finite P] : ℕ :=
 $P$, defined as the infimum of all $d \in \mathbb{N}$ for which $P$ admits a $d$-dimensional
 chain-product embedding (and $\top$ if no finite realizer exists). -/
 noncomputable def orderDim (P : Type u) [PartialOrder P] : ℕ∞ :=
-  ⨅ d : {d : ℕ // HasChainProductEmbedding P d}, (d.1 : ℕ∞)
+  ⨅ d : {d : ℕ // HasChainProductEmbedding P d}, (d.val : ℕ∞)
 
 /-- Definitional unfolding of `Order.posetDim`. -/
 lemma posetDim_def (P : Type u) [PartialOrder P] [Finite P] :
@@ -540,7 +545,7 @@ lemma posetDim_def (P : Type u) [PartialOrder P] [Finite P] :
 
 /-- Definitional unfolding of `Order.orderDim`. -/
 lemma orderDim_def (P : Type u) [PartialOrder P] :
-    orderDim P = ⨅ d : {d : ℕ // HasChainProductEmbedding P d}, (d.1 : ℕ∞) :=
+    orderDim P = ⨅ d : {d : ℕ // HasChainProductEmbedding P d}, (d.val : ℕ∞) :=
   rfl
 
 /-- Every finite partial order $P$ admits a chain-product embedding of dimension `posetDim P`. -/
@@ -592,11 +597,11 @@ $\mathbb{N}_\infty$ if and only if $P$ admits a $d$-dimensional chain-product em
 theorem orderDim_le_coe_iff {P : Type u} [PartialOrder P] {d : ℕ} :
     orderDim P ≤ d ↔ HasChainProductEmbedding P d := by
   refine ⟨fun hle ↦ ?_, fun hd ↦
-    iInf_le (fun k : {k : ℕ // HasChainProductEmbedding P k} ↦ (k.1 : ℕ∞)) ⟨d, hd⟩⟩
-  have hlt : (⨅ k : {k : ℕ // HasChainProductEmbedding P k}, (k.1 : ℕ∞)) < ((d + 1 : ℕ) : ℕ∞) :=
+    iInf_le (fun k : {k : ℕ // HasChainProductEmbedding P k} ↦ (k.val : ℕ∞)) ⟨d, hd⟩⟩
+  have hlt : (⨅ k : {k : ℕ // HasChainProductEmbedding P k}, (k.val : ℕ∞)) < ((d + 1 : ℕ) : ℕ∞) :=
     lt_of_le_of_lt hle (Nat.cast_lt.mpr (Nat.lt_succ_self d))
   obtain ⟨k, hkd⟩ := iInf_lt_iff.mp hlt
-  exact k.2.mono (Nat.lt_succ_iff.mp (Nat.cast_lt.mp hkd))
+  exact k.property.mono (Nat.lt_succ_iff.mp (Nat.cast_lt.mp hkd))
 
 /-- Realizer characterization of `Order.orderDim` at finite thresholds: $\dim(P) \le d$ in
 $\mathbb{N}_\infty$ if and only if $P$ admits a realizer indexed by `Fin d`. -/
@@ -608,7 +613,7 @@ theorem orderDim_le_coe_iff_exists_isRealizer {P : Type u} [PartialOrder P] {d :
 $P$ admits a finite-dimensional chain-product embedding. -/
 theorem orderDim_lt_top_iff {P : Type u} [PartialOrder P] :
     orderDim P < ⊤ ↔ ∃ d : ℕ, HasChainProductEmbedding P d :=
-  (ENat.iInf_natCast_lt_top (f := fun d : {d : ℕ // HasChainProductEmbedding P d} ↦ d.1)).trans
+  (ENat.iInf_natCast_lt_top (f := fun d : {d : ℕ // HasChainProductEmbedding P d} ↦ d.val)).trans
     nonempty_subtype
 
 /-- On a finite partial order $P$, the finite dimension `posetDim P` coerced to $\mathbb{N}_\infty$
@@ -616,7 +621,7 @@ agrees with `orderDim P`. -/
 theorem coe_posetDim_eq_orderDim (P : Type u) [PartialOrder P] [Finite P] :
     (posetDim P : ℕ∞) = orderDim P :=
   le_antisymm
-    (le_iInf fun d ↦ Nat.cast_le.mpr (posetDim_le_iff.mpr d.2))
+    (le_iInf fun d ↦ Nat.cast_le.mpr (posetDim_le_iff.mpr d.property))
     (orderDim_le_coe_iff.mpr (hasChainProductEmbedding_posetDim P))
 
 end Dimension
@@ -767,7 +772,7 @@ then $\dim(P) \le \dim(Q)$ in $\mathbb{N}_\infty$. -/
 theorem _root_.OrderEmbedding.orderDim_le {P : Type*} {Q : Type*}
     [PartialOrder P] [PartialOrder Q] (f : P ↪o Q) :
     orderDim P ≤ orderDim Q :=
-  le_iInf fun d ↦ orderDim_le_coe_iff.mpr (f.hasChainProductEmbedding d.2)
+  le_iInf fun d ↦ orderDim_le_coe_iff.mpr (f.hasChainProductEmbedding d.property)
 
 /-- Order-isomorphic partial orders have equal extended order dimension. -/
 theorem _root_.OrderIso.orderDim_eq {P : Type*} {Q : Type*}
@@ -798,9 +803,9 @@ theorem orderDim_orderDual (P : Type*) [PartialOrder P] :
     orderDim Pᵒᵈ = orderDim P :=
   le_antisymm
     (le_iInf fun d ↦ orderDim_le_coe_iff.mpr
-      (hasChainProductEmbedding_orderDual_iff.mpr d.2))
+      (hasChainProductEmbedding_orderDual_iff.mpr d.property))
     (le_iInf fun d ↦ orderDim_le_coe_iff.mpr
-      (hasChainProductEmbedding_orderDual_iff.mp d.2))
+      (hasChainProductEmbedding_orderDual_iff.mp d.property))
 
 end Functoriality
 
@@ -818,13 +823,13 @@ theorem orderDim_le_coe_iff_forall_finset {P : Type u} [PartialOrder P] {d : ℕ
       ((OrderEmbedding.subtype (· ∈ s)).orderDim_le.trans h))
   · classical
     let K : Finset P → Set (Fin d → P → P → Bool) :=
-      fun s ↦ {ω | IsRealizer (fun i (x y : s) ↦ ω i x.1 y.1 = true)}
+      fun s ↦ {ω | IsRealizer (fun i (x y : s) ↦ ω i x.val y.val = true)}
     have hK_closed : ∀ s : Finset P, IsClosed (K s) := fun s ↦ by
       let res : (Fin d → P → P → Bool) → (Fin d → s → s → Bool) :=
-        fun ω i x y ↦ ω i x.1 y.1
+        fun ω i x y ↦ ω i x.val y.val
       have hcont : Continuous res :=
         continuous_pi fun i ↦ continuous_pi fun x ↦ continuous_pi fun y ↦
-          (continuous_apply y.1).comp ((continuous_apply x.1).comp (continuous_apply i))
+          (continuous_apply y.val).comp ((continuous_apply x.val).comp (continuous_apply i))
       exact (isClosed_discrete {τ : Fin d → s → s → Bool |
         IsRealizer (fun i x y ↦ τ i x y = true)}).preimage hcont
     have hK_nonempty : ∀ s : Finset P, (K s).Nonempty := fun s ↦ by
@@ -832,16 +837,16 @@ theorem orderDim_le_coe_iff_forall_finset {P : Type u} [PartialOrder P] {d : ℕ
       let ω : Fin d → P → P → Bool :=
         fun i x y ↦ if hx : x ∈ s then if hy : y ∈ s then decide (L i ⟨x, hx⟩ ⟨y, hy⟩)
           else false else false
-      have heq : (fun i (x y : s) ↦ ω i x.1 y.1 = true) = L := by
+      have heq : (fun i (x y : s) ↦ ω i x.val y.val = true) = L := by
         ext i x y
-        simp only [ω, x.2, y.2, ↓reduceDIte, decide_eq_true_eq]
+        simp only [ω, x.property, y.property, ↓reduceDIte, decide_eq_true_eq]
       refine ⟨ω, ?_⟩
-      change IsRealizer (fun i (x y : s) ↦ ω i x.1 y.1 = true)
+      change IsRealizer (fun i (x y : s) ↦ ω i x.val y.val = true)
       rw [heq]
       exact hL
     have hK_anti : ∀ ⦃s t : Finset P⦄, s ⊆ t → K t ⊆ K s := fun _ _ hst _ hω ↦
       hω.comap
-        { toFun := fun x ↦ ⟨x.1, hst x.2⟩
+        { toFun := fun x ↦ ⟨x.val, hst x.property⟩
           inj' := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
           map_rel_iff' := Iff.rfl }
     have hinter : (Set.univ ∩ ⋂ s : Finset P, K s).Nonempty := by

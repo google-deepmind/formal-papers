@@ -37,6 +37,12 @@ asymptotics for weighted interior `L²` integrals of unnormalized Jacobi polynom
 * `Polynomial.tendsto_integral_legendre_orthonormal_sq`,
   `MeasureTheory.shifted_arcsine_integral_inv_one_add_sq_ne`: positive Legendre specialization and
   negative off-centered sharpness witness at `a₀ = 1 / 2`, `b₀ = 3`.
+
+## References
+
+* Leonardo Cunha, Gauthier Gidel, Fabian Pedregosa, Damien Scieur, Courtney Paquette, *Only
+  Tails Matter: Average-Case Universality and Robustness in the Convex Regime*, arXiv:2206.09901
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

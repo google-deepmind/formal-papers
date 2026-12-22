@@ -38,6 +38,12 @@ closure, and separating positive and negative witnesses.
   `Order.not_isPseudocomplemented_finiteOrUniv`, `Order.not_isHeytingLattice_finiteOrUniv`:
   positive non-Boolean witness on `Fin 3` and negative bounded distributive lattice witness on
   `{S : Set ℕ // S.Finite ∨ S = Set.univ}`.
+
+## References
+
+* Evgeny Kuznetsov, *The Algebra of compact-open subsets in the spectrum of the ring $C(T)$ for
+  an infinite compact Hausdorff space $T$*, arXiv:2608.08251 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -544,19 +550,19 @@ instance instBoundedOrder (α : Type*) : BoundedOrder (FiniteOrUniv α) :=
 
 /-- Union closes `FiniteOrUniv α` under binary joins. -/
 instance instMax (α : Type*) : Max (FiniteOrUniv α) :=
-  ⟨fun S T ↦ ⟨S.1 ⊔ T.1, by
-    rcases S.2 with hSf | hSu
-    · rcases T.2 with hTf | hTu
+  ⟨fun S T ↦ ⟨S.val ⊔ T.val, by
+    rcases S.property with hSf | hSu
+    · rcases T.property with hTf | hTu
       · exact Or.inl (hSf.union hTf)
-      · exact Or.inr (by rw [hTu]; exact Set.union_univ S.1)
-    · exact Or.inr (by rw [hSu]; exact Set.univ_union T.1)⟩⟩
+      · exact Or.inr (by rw [hTu]; exact Set.union_univ S.val)
+    · exact Or.inr (by rw [hSu]; exact Set.univ_union T.val)⟩⟩
 
 /-- Intersection closes `FiniteOrUniv α` under binary meets. -/
 instance instMin (α : Type*) : Min (FiniteOrUniv α) :=
-  ⟨fun S T ↦ ⟨S.1 ⊓ T.1, by
-    rcases S.2 with hSf | hSu
+  ⟨fun S T ↦ ⟨S.val ⊓ T.val, by
+    rcases S.property with hSf | hSu
     · exact Or.inl (hSf.subset Set.inter_subset_left)
-    · rcases T.2 with hTf | hTu
+    · rcases T.property with hTf | hTu
       · exact Or.inl (hTf.subset Set.inter_subset_right)
       · exact Or.inr (by rw [hSu, hTu]; exact Set.inter_self _)⟩⟩
 
@@ -600,7 +606,7 @@ theorem not_exists_pseudocompl_singleton_zero :
     rw [hc0, coe_bot] at hmem
     exact hmem
   have hfin : (c : Set ℕ).Finite := by
-    rcases c.2 with hf | huniv
+    rcases c.property with hf | huniv
     · exact hf
     · exfalso; exact hnot0 (huniv.symm ▸ Set.mem_univ 0)
   classical

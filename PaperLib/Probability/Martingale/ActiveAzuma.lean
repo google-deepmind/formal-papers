@@ -45,6 +45,12 @@ weights `(Z k)` with respect to an interleaved filtration pair `(ℱ, 𝒢)` sat
   `MeasureTheory.measureReal_activeSum_pos_ucb_upper_le`
 * `MeasureTheory.exists_nontrivial_activeAzuma_witness`,
   `MeasureTheory.exists_uncentered_violating_activeAzuma`
+
+## References
+
+* Ricardo Quinteiro, Francisco S. Melo, Pedro A. Santos, *Limited depth bandit-based strategy
+  for Monte Carlo planning in continuous action spaces*, arXiv:2106.15594 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,7 +293,7 @@ private lemma measureReal_exists_mem_finset_le_sum {α : Type*} (S : Finset α)
 private lemma exp_neg_four_mul_log {x : ℝ} (hx : 0 < x) :
     Real.exp (-(4 * Real.log x)) = 1 / x ^ 4 := by
   rw [Real.exp_neg, ← one_div, show (4 : ℝ) * Real.log x = ((4 : ℕ) : ℝ) * Real.log x by norm_num,
-    Real.exp_nat_mul, Real.exp_log hx]
+    Real.exp_natCast_mul, Real.exp_log hx]
 
 /-- **UCB lower-confidence active-sum union bound**: under the hypotheses of
 `MeasureTheory.integral_exp_mul_sub_activeSum_le`, for every `u : ℝ` with `1 ≤ u`,

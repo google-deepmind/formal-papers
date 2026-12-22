@@ -137,6 +137,9 @@ flow-rationing operators for discrete- and continuous-time compartmental dynamic
 - W. M. Haddad and V. Chellaboina, *Stability theory for nonnegative and compartmental dynamical
   systems with time delay*, Systems & Control Letters, 2003,
   DOI `10.1016/j.sysconle.2003.09.006`.
+* Oluwatosin Babasola, Olayemi Adeyemi, Ron Buckmire, Daozhou Gao, Maila Hallare, et al., *A
+  Discrete-Time Model of the Academic Pipeline in Mathematical Sciences with Constrained Hiring
+  in the United States*, arXiv:2602.12188 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

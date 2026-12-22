@@ -49,6 +49,12 @@ This module extends `PaperLib.Topology.FixedPoint.Nadler` in two directions:
   `ContractingWith.ostrowski_tendsto_fixedPoint`: discrete geometric convolution decay, exact
   Picard-orbit comparison, Ostrowski's stability inequality, and asymptotic convergence of
   approximate contractive iterations with positive and sharpness counterexamples on $\mathbb{R}$.
+
+## References
+
+* Elismar R. Oliveira, *The Hutchinson-Barnsley theory for generalized iterated function systems
+  by means of infinite iterated function systems*, arXiv:2204.00373 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,7 @@ def univIoc : ClosedBoundeds (Set.Ioc (0 : ℝ) 1) :=
   ⟨Set.univ, ⟨⟨⟨1, ⟨zero_lt_one, le_rfl⟩⟩, trivial⟩, isClosed_univ,
     Metric.isBounded_iff.mpr ⟨1, fun x _ y _ ↦ by
       rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-      exact ⟨by linarith [x.2.1, y.2.2], by linarith [x.2.2, y.2.1]⟩⟩⟩⟩
+      exact ⟨by linarith [x.property.1, y.property.2], by linarith [x.property.2, y.property.1]⟩⟩⟩⟩
 
 /-- Definitional unfolding of `Metric.ClosedBoundeds.univIoc`. -/
 lemma univIoc_def : (univIoc : Set (Set.Ioc (0 : ℝ) 1)) = Set.univ := rfl
@@ -97,7 +103,7 @@ lemma univIoc_def : (univIoc : Set (Set.Ioc (0 : ℝ) 1)) = Set.univ := rfl
 /-- The ambient set `Set.univ` is not compact in `Set.Ioc (0 : ℝ) 1`. -/
 theorem not_isCompact_univ_Ioc : ¬ IsCompact (Set.univ : Set (Set.Ioc (0 : ℝ) 1)) := by
   intro hcomp
-  have himg := hcomp.image continuous_subtype_val
+  have himg := hcomp.image continuous_subtypeVal
   rw [image_univ, Subtype.range_coe_subtype, ofPred_mem_eq] at himg
   have hcl : closure (Set.Ioc (0 : ℝ) 1) = Set.Ioc (0 : ℝ) 1 := himg.isClosed.closure_eq
   rw [closure_Ioc (zero_ne_one : (0 : ℝ) ≠ 1)] at hcl
@@ -150,8 +156,8 @@ theorem mem_closure_range_toClosedBoundeds_iff {B : Metric.ClosedBoundeds X} :
     classical
     let F : Finset X :=
       hC_fin.toFinset.filter fun c ↦ ((B : Set X) ∩ Metric.ball c (ε / 4)).Nonempty
-    have hchoose : ∀ c : F, ∃ y ∈ (B : Set X), dist y c.1 < ε / 4 := fun c ↦ by
-      obtain ⟨y, hyB, hyball⟩ := (Finset.mem_filter.mp c.2).2
+    have hchoose : ∀ c : F, ∃ y ∈ (B : Set X), dist y c.val < ε / 4 := fun c ↦ by
+      obtain ⟨y, hyB, hyball⟩ := (Finset.mem_filter.mp c.property).2
       exact ⟨y, hyB, Metric.mem_ball.mp hyball⟩
     choose f hfB hfdist using hchoose
     have : Nonempty F := by
@@ -216,10 +222,11 @@ noncomputable def iocApprox (n : ℕ) : NonemptyCompacts (Set.Ioc (0 : ℝ) 1) :
   have ha_pos : 0 < a := by positivity
   have ha_le : a ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
   let emb : Set.Icc a 1 → Set.Ioc (0 : ℝ) 1 :=
-    fun x ↦ ⟨x.1, ⟨lt_of_lt_of_le ha_pos x.2.1, x.2.2⟩⟩
-  have hemb_cont : Continuous emb := Continuous.subtype_mk continuous_subtype_val _
+    fun x ↦ ⟨x.val, ⟨lt_of_lt_of_le ha_pos x.property.1, x.property.2⟩⟩
+  have hemb_cont : Continuous emb := Continuous.subtype_mk continuous_subtypeVal _
   have hrange : Set.range emb = {y : Set.Ioc (0 : ℝ) 1 | a ≤ (y : ℝ)} := by
-    ext y; exact ⟨by rintro ⟨x, rfl⟩; exact x.2.1, fun hy ↦ ⟨⟨y.1, ⟨hy, y.2.2⟩⟩, rfl⟩⟩
+    ext y; exact ⟨by rintro ⟨x, rfl⟩; exact x.property.1, fun hy ↦ ⟨⟨y.val, ⟨hy, y.property.2⟩⟩,
+        rfl⟩⟩
   have : CompactSpace (Set.Icc a 1) := isCompact_iff_compactSpace.mp isCompact_Icc
   ⟨⟨{y : Set.Ioc (0 : ℝ) 1 | a ≤ (y : ℝ)}, hrange ▸ isCompact_range hemb_cont⟩,
     ⟨⟨1, ⟨zero_lt_one, le_rfl⟩⟩, ha_le⟩⟩
@@ -255,7 +262,7 @@ theorem dist_iocApprox_toClosedBoundeds_univIoc_le (n : ℕ) :
   · push Not at hy
     refine ⟨⟨a, ⟨ha_pos, ha_le⟩⟩, mem_iocApprox_iff.mpr le_rfl, ?_⟩
     rw [Subtype.dist_eq, Real.dist_eq, abs_of_neg (sub_neg.mpr hy)]
-    linarith [y.2.1]
+    linarith [y.property.1]
 
 /-- The compact intervals `iocApprox n` converge in Hausdorff distance on `Set.Ioc (0 : ℝ) 1` to
 `univIoc`. -/

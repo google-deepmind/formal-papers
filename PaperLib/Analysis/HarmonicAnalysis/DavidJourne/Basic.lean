@@ -39,19 +39,19 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- Canonical continuous real-linear embedding `𝓓(⊤, ℝ) →L[ℝ] Lp ℂ 2 volume`. -/
 @[expose] noncomputable def testFunctionToLpComplex :
     𝓓((⊤ : Opens V), ℝ) →L[ℝ] Lp ℂ 2 (volume : Measure V) :=
-  (TestFunction.ambientToLp (p := 2) (volume : Measure V)).comp
+  (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V)).comp
     (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM)
 
 /-- Definitional unfolding of `MeasureTheory.testFunctionToLpComplex`. -/
 theorem testFunctionToLpComplex_def :
     (testFunctionToLpComplex : 𝓓((⊤ : Opens V), ℝ) →L[ℝ] Lp ℂ 2 (volume : Measure V)) =
-      (TestFunction.ambientToLp (p := 2) (volume : Measure V)).comp
+      (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V)).comp
         (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM) := rfl
 
 /-- Almost-everywhere pointwise representative of `testFunctionToLpComplex φ`. -/
 theorem coeFn_testFunctionToLpComplex (φ : 𝓓((⊤ : Opens V), ℝ)) :
     (testFunctionToLpComplex φ : V → ℂ) =ᵐ[volume] fun x ↦ (φ x : ℂ) :=
-  (TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V))
+  (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V))
     (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)).mono fun _ hx ↦ hx
 
 /-- Complex `L²` inner product of `testFunctionToLpComplex ψ` with `u`. -/

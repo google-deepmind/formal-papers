@@ -36,6 +36,11 @@ balanced formulations of Ore's `f`-factor criterion for finite-edge bipartite mu
   `Graph.IsBipartition.hasFFactor_iff_ore_sub_right`,
   `Graph.IsBipartition.tfae_hasFFactor_ore`: all six balanced Ore characterizations and unified
   `List.TFAE` on `Graph.HasFFactor`.
+
+## References
+
+* Amin Bahmanian, *Ryser's Theorem for $\rho$-latin Rectangles*, arXiv:2201.04793 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,8 +57,8 @@ namespace Graph
 against `G.betweenEdgeCount {y.1} S`. -/
 theorem sum_min_add_sum_sub_betweenEdgeCount_eq {α : Type u} {β : Type v} (G : Graph α β)
     (f : V(G) → ℕ) (Y : Finset V(G)) (S : Set α) :
-    ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} S) +
-        ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.1} S) =
+    ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} S) +
+        ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.val} S) =
       ∑ y ∈ Y, f y := by
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun y _ ↦ by omega
@@ -74,31 +79,31 @@ theorem isLeast_sum_add_betweenEdgeCount_sdiff [Finite E(G)] [DecidableEq V(G)]
         ∑ y ∈ B, f y +
           G.betweenEdgeCount (Subtype.val '' (A : Set V(G)))
             (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) = n}
-      (∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))))) := by
+      (∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))))) := by
   have hcross : ∀ B ⊆ Y,
       G.betweenEdgeCount (Subtype.val '' (A : Set V(G)))
         (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G))) =
-      ∑ y ∈ Y \ B, G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) := by
+      ∑ y ∈ Y \ B, G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) := by
     intro B _
     rw [G.betweenEdgeCount_eq_sum_right (hXY.disjoint.mono hAX Finset.sdiff_subset)]
-    exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.1}
+    exact Finset.sum_congr rfl fun y _ ↦ G.betweenEdgeCount_symm _ {y.val}
   refine ⟨?_, ?_⟩
   · let B₀ : Finset V(G) :=
-      Y.filter fun y ↦ f y ≤ G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))
+      Y.filter fun y ↦ f y ≤ G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))
     have hB₀ : B₀ ⊆ Y := Finset.filter_subset _ Y
     refine ⟨B₀, hB₀, ?_⟩
     rw [hcross B₀ hB₀]
     have hsum1 :
         ∑ y ∈ B₀, f y =
-          ∑ y ∈ B₀, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+          ∑ y ∈ B₀, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
       refine Finset.sum_congr rfl fun y hy ↦ ?_
       exact (min_eq_left (Finset.mem_filter.mp hy).2).symm
     have hsum2 :
-        ∑ y ∈ Y \ B₀, G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) =
-          ∑ y ∈ Y \ B₀, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+        ∑ y ∈ Y \ B₀, G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) =
+          ∑ y ∈ Y \ B₀, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
       refine Finset.sum_congr rfl fun y hy ↦ ?_
       have hy' := Finset.mem_sdiff.mp hy
-      have hnot : ¬ f y ≤ G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))) := fun hle ↦
+      have hnot : ¬ f y ≤ G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))) := fun hle ↦
         hy'.2 (Finset.mem_filter.mpr ⟨hy'.1, hle⟩)
       exact (min_eq_right (Nat.le_of_not_ge hnot)).symm
     rw [hsum1, hsum2, add_comm, Finset.sum_sdiff hB₀]
@@ -117,7 +122,7 @@ theorem forall_subset_le_sum_add_betweenEdgeCount_iff [Finite E(G)] [DecidableEq
         k ≤ ∑ y ∈ B, f y +
           G.betweenEdgeCount (Subtype.val '' (A : Set V(G)))
             (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ↔
-      k ≤ ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))) := by
+      k ≤ ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))) := by
   have hleast := hXY.isLeast_sum_add_betweenEdgeCount_sdiff f hAX
   refine ⟨fun h ↦ ?_, fun h B hB ↦ h.trans (hleast.2 ⟨B, hB, rfl⟩)⟩
   obtain ⟨B₀, hB₀, hEq⟩ := hleast.1
@@ -160,9 +165,9 @@ theorem forall_subset_le_sum_min_iff_forall_subset_sum_sub_le {α : Type u} {β 
     (hbal : ∑ x ∈ X, f x = ∑ y ∈ Y, f y) :
     (∀ A ⊆ X,
         ∑ x ∈ A, f x ≤
-          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G))))) ↔
+          ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G))))) ↔
       (∀ A ⊆ X,
-        ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.1}
+        ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.val}
           (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G)))) ≤ ∑ x ∈ A, f x) := by
   constructor
   · intro h A hA
@@ -222,7 +227,7 @@ theorem hasFFactor_iff_ore_min_right [Finite E(G)]
     G.HasFFactor f ↔
       ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
         ∀ B ⊆ Y, ∑ y ∈ B, f y ≤
-          ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.1} (Subtype.val '' (B : Set V(G)))) := by
+          ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.val} (Subtype.val '' (B : Set V(G)))) := by
   rw [hXY.symm.hasFFactor_iff_ore f, eq_comm]
 
 /-- **Ore's `f`-Factor Theorem (Left Truncated-Difference Form)**: for a finite-edge multigraph `G`
@@ -234,7 +239,7 @@ theorem hasFFactor_iff_ore_sub_left [Finite E(G)] [DecidableEq V(G)]
     G.HasFFactor f ↔
       ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
         ∀ A ⊆ X,
-          ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.1}
+          ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.val}
             (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G)))) ≤ ∑ x ∈ A, f x := by
   rw [hXY.hasFFactor_iff_ore f]
   exact and_congr_right fun hbal ↦
@@ -249,7 +254,7 @@ theorem hasFFactor_iff_ore_sub_right [Finite E(G)] [DecidableEq V(G)]
     G.HasFFactor f ↔
       ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
         ∀ B ⊆ Y,
-          ∑ x ∈ X, (f x - G.betweenEdgeCount {x.1}
+          ∑ x ∈ X, (f x - G.betweenEdgeCount {x.val}
             (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤ ∑ y ∈ B, f y := by
   rw [hXY.hasFFactor_iff_ore_min_right f]
   exact and_congr_right fun hbal ↦
@@ -275,17 +280,17 @@ theorem tfae_hasFFactor_ore [Finite E(G)] [DecidableEq V(G)]
                (Subtype.val '' (B : Set V(G))),
        ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
          ∀ A ⊆ X, ∑ x ∈ A, f x ≤
-           ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.1} (Subtype.val '' (A : Set V(G)))),
+           ∑ y ∈ Y, min (f y) (G.betweenEdgeCount {y.val} (Subtype.val '' (A : Set V(G)))),
        ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
          ∀ B ⊆ Y, ∑ y ∈ B, f y ≤
-           ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.1} (Subtype.val '' (B : Set V(G)))),
+           ∑ x ∈ X, min (f x) (G.betweenEdgeCount {x.val} (Subtype.val '' (B : Set V(G)))),
        ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
          ∀ A ⊆ X,
-           ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.1}
+           ∑ y ∈ Y, (f y - G.betweenEdgeCount {y.val}
              (Subtype.val '' ((X \ A : Finset V(G)) : Set V(G)))) ≤ ∑ x ∈ A, f x,
        ∑ x ∈ X, f x = ∑ y ∈ Y, f y ∧
          ∀ B ⊆ Y,
-           ∑ x ∈ X, (f x - G.betweenEdgeCount {x.1}
+           ∑ x ∈ X, (f x - G.betweenEdgeCount {x.val}
              (Subtype.val '' ((Y \ B : Finset V(G)) : Set V(G)))) ≤ ∑ y ∈ B, f y] := by
   tfae_have 1 ↔ 2 := hXY.hasFFactor_iff_ore_cut_left f
   tfae_have 1 ↔ 3 := hXY.hasFFactor_iff_ore_cut_right f

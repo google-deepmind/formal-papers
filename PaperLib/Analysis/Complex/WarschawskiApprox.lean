@@ -57,6 +57,11 @@ their holomorphic inverses, all proved in Lean with standard axioms.
   `Complex.warschawski_arg_pos_counterexample`: joint non-vacuity witnesses and sharpness
   counterexample showing `0 < Complex.arg (deriv h 0)` cannot replace `(deriv h 0).im = 0` and
   `0 < (deriv h 0).re`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,8 +293,8 @@ private lemma isPathConnected_compl_ball {R : ℝ} (hR : 0 ≤ R) :
       rw [mem_compl_iff, mem_ball_zero_iff, not_lt]
       change R ≤ ‖(((1 - (t : ℝ)) * ‖z‖ + (t : ℝ) * R : ℝ) : ℂ)‖
       rw [Complex.norm_real, Real.norm_eq_abs]
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1
-      have ht1 : (t : ℝ) ≤ 1 := t.2.2
+      have ht0 : 0 ≤ (t : ℝ) := t.property.1
+      have ht1 : (t : ℝ) ≤ 1 := t.property.2
       have hval : R ≤ (1 - (t : ℝ)) * ‖z‖ + (t : ℝ) * R := by nlinarith
       exact hval.trans (le_abs_self _)⟩
   exact (hγ₁.trans hγ₂).symm

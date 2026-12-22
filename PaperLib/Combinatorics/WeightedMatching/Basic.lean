@@ -37,6 +37,8 @@ types over a commutative semiring `R`:
 * L. Lovász and M. D. Plummer, *Matching Theory*, North-Holland, 1986.
 * M. E. Fisher, *On the dimer solution of planar Ising models*, J. Math. Phys. 7 (1966),
   1776–1781.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,7 +138,7 @@ private def sumEquiv :
     PerfectMatching A × PerfectMatching B ≃
       {μ : PerfectMatching (A ⊕ B) // ∀ b, (μ.val (.inr b)).isRight} where
   toFun p := ⟨sum p.1 p.2, fun b ↦ by simp⟩
-  invFun μ := ⟨μ.1.restrictInl μ.2, restrictInr μ.1 μ.2⟩
+  invFun μ := ⟨μ.val.restrictInl μ.property, restrictInr μ.val μ.property⟩
   left_inv p := by
     refine Prod.ext (Subtype.ext (Equiv.ext fun a ↦ ?_)) (Subtype.ext (Equiv.ext fun b ↦ ?_))
     · exact Sum.inl.inj (((sum p.1 p.2).inl_restrictInl_val (fun a ↦ by simp) a).trans
@@ -146,10 +148,10 @@ private def sumEquiv :
   right_inv μ := by
     refine Subtype.ext (Subtype.ext (Equiv.ext fun x ↦ ?_))
     rcases x with a | b
-    · exact (sum_val_inl (μ.1.restrictInl μ.2) (restrictInr μ.1 μ.2) a).trans
-        (μ.1.inl_restrictInl_val μ.2 a)
-    · exact (sum_val_inr (μ.1.restrictInl μ.2) (restrictInr μ.1 μ.2) b).trans
-        (inr_restrictInr_val μ.1 μ.2 b)
+    · exact (sum_val_inl (μ.val.restrictInl μ.property) (restrictInr μ.val μ.property) a).trans
+        (μ.val.inl_restrictInl_val μ.property a)
+    · exact (sum_val_inr (μ.val.restrictInl μ.property) (restrictInr μ.val μ.property) b).trans
+        (inr_restrictInr_val μ.val μ.property b)
 
 end SumDecomposition
 
@@ -365,9 +367,9 @@ theorem restrictInrSubtype_weight {A B : Type*} (w : EdgeWeight (A ⊕ B) R)
 def splitVertex (w : EdgeWeight V R) (v₀ : V) (part : V → Bool) :
     EdgeWeight ({u : V // u ≠ v₀} ⊕ Bool ⊕ Unit) R where
   weight
-    | .inl u₁, .inl u₂ => w.weight u₁.1 u₂.1
-    | .inl u, .inr (.inl b) => if part u.1 = b then w.weight u.1 v₀ else 0
-    | .inr (.inl b), .inl u => if part u.1 = b then w.weight v₀ u.1 else 0
+    | .inl u₁, .inl u₂ => w.weight u₁.val u₂.val
+    | .inl u, .inr (.inl b) => if part u.val = b then w.weight u.val v₀ else 0
+    | .inr (.inl b), .inl u => if part u.val = b then w.weight v₀ u.val else 0
     | .inr (.inl _), .inr (.inr ()) => 1
     | .inr (.inr ()), .inr (.inl _) => 1
     | _, _ => 0
@@ -379,19 +381,19 @@ def splitVertex (w : EdgeWeight V R) (v₀ : V) (part : V → Bool) :
 @[simp]
 theorem splitVertex_weight_inl_inl (w : EdgeWeight V R) (v₀ : V) (part : V → Bool)
     (u₁ u₂ : {u : V // u ≠ v₀}) :
-    (w.splitVertex v₀ part).weight (.inl u₁) (.inl u₂) = w.weight u₁.1 u₂.1 := rfl
+    (w.splitVertex v₀ part).weight (.inl u₁) (.inl u₂) = w.weight u₁.val u₂.val := rfl
 
 @[simp]
 theorem splitVertex_weight_inl_bool (w : EdgeWeight V R) (v₀ : V) (part : V → Bool)
     (u : {u : V // u ≠ v₀}) (b : Bool) :
     (w.splitVertex v₀ part).weight (.inl u) (.inr (.inl b)) =
-      if part u.1 = b then w.weight u.1 v₀ else 0 := rfl
+      if part u.val = b then w.weight u.val v₀ else 0 := rfl
 
 @[simp]
 theorem splitVertex_weight_bool_inl (w : EdgeWeight V R) (v₀ : V) (part : V → Bool)
     (b : Bool) (u : {u : V // u ≠ v₀}) :
     (w.splitVertex v₀ part).weight (.inr (.inl b)) (.inl u) =
-      if part u.1 = b then w.weight v₀ u.1 else 0 := rfl
+      if part u.val = b then w.weight v₀ u.val else 0 := rfl
 
 @[simp]
 theorem splitVertex_weight_bool_unit (w : EdgeWeight V R) (v₀ : V) (part : V → Bool)
@@ -518,18 +520,18 @@ theorem matchingGenFun_sum [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [Dec
     (fun μ : TauCeti.PerfectMatching (V₁ ⊕ V₂) ↦ ∀ b, (μ.val (.inr b)).isRight)]
   have hzero : ∑ μ : {μ : TauCeti.PerfectMatching (V₁ ⊕ V₂) //
       ¬ ∀ b, (μ.val (.inr b)).isRight},
-      (w₁.sum w₂).matchingWeight μ.1 = 0 :=
-    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_sum_of_crossing w₁ w₂ μ.1 μ.2
+      (w₁.sum w₂).matchingWeight μ.val = 0 :=
+    Fintype.sum_eq_zero _ fun μ ↦ matchingWeight_sum_of_crossing w₁ w₂ μ.val μ.property
   rw [hzero, add_zero]
   have hsum : (∑ μ : {μ : TauCeti.PerfectMatching (V₁ ⊕ V₂) // ∀ b, (μ.val (.inr b)).isRight},
-      (w₁.sum w₂).matchingWeight μ.1) =
+      (w₁.sum w₂).matchingWeight μ.val) =
       ∑ p : TauCeti.PerfectMatching V₁ × TauCeti.PerfectMatching V₂,
         w₁.matchingWeight p.1 * w₂.matchingWeight p.2 := by
     refine Fintype.sum_equiv TauCeti.PerfectMatching.sumEquiv.symm _ _ fun μ ↦ ?_
-    have h1 := matchingWeight_sum_pair w₁ w₂ (μ.1.restrictInl μ.2)
-      (TauCeti.PerfectMatching.restrictInr μ.1 μ.2)
-    have h2 : TauCeti.PerfectMatching.sum (μ.1.restrictInl μ.2)
-        (TauCeti.PerfectMatching.restrictInr μ.1 μ.2) = μ.1 :=
+    have h1 := matchingWeight_sum_pair w₁ w₂ (μ.val.restrictInl μ.property)
+      (TauCeti.PerfectMatching.restrictInr μ.val μ.property)
+    have h2 : TauCeti.PerfectMatching.sum (μ.val.restrictInl μ.property)
+        (TauCeti.PerfectMatching.restrictInr μ.val μ.property) = μ.val :=
       congrArg Subtype.val (TauCeti.PerfectMatching.sumEquiv.right_inv μ)
     rwa [h2] at h1
   rw [hsum, Fintype.sum_prod_type]
@@ -728,11 +730,11 @@ private noncomputable def perfectMatchingOfEdgeMatching [Fintype V] [DecidableEq
     (G : SimpleGraph V) (heven : Even (Fintype.card V))
     (M : G.edgeMatchings (Fintype.card V / 2)) :
     {μ : TauCeti.PerfectMatching V // ∀ v, G.Adj v (μ.val v)} :=
-  let hMk : G.IsKMatching (2 * (Fintype.card V / 2)) M.1 :=
-    isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.2)
+  let hMk : G.IsKMatching (2 * (Fintype.card V / 2)) M.val :=
+    isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.property)
   let hex := existsUnique_mem_of_isKMatching hMk heven
   let f : V → V := fun v ↦ Sym2.Mem.other (hex v).choose_spec.1.2
-  have hf_mem : ∀ v : V, s(v, f v) ∈ M.1 := fun v ↦ by
+  have hf_mem : ∀ v : V, s(v, f v) ∈ M.val := fun v ↦ by
     rw [Sym2.other_spec (hex v).choose_spec.1.2]
     exact (hex v).choose_spec.1.1
   have hf_inv : Function.Involutive f := fun v ↦ by
@@ -752,10 +754,10 @@ private noncomputable def perfectMatchingOfEdgeMatching [Fintype V] [DecidableEq
 private lemma perfectMatchingOfEdgeMatching_val [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (heven : Even (Fintype.card V))
     (M : G.edgeMatchings (Fintype.card V / 2)) (u : V) :
-    (perfectMatchingOfEdgeMatching G heven M).1.val u =
+    (perfectMatchingOfEdgeMatching G heven M).val.val u =
       Sym2.Mem.other
         (existsUnique_mem_of_isKMatching
-          (isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.2))
+          (isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.property))
           heven u).choose_spec.1.2 :=
   TauCeti.PerfectMatching.ofInvolutive_apply _ _ u
 
@@ -763,12 +765,12 @@ private noncomputable def perfectMatchingSubtypeEquiv [Fintype V] [DecidableEq V
     (G : SimpleGraph V) (heven : Even (Fintype.card V)) :
     {μ : TauCeti.PerfectMatching V // ∀ v, G.Adj v (μ.val v)} ≃
       G.edgeMatchings (Fintype.card V / 2) where
-  toFun μ := ⟨μ.1.edgeFinset, by
+  toFun μ := ⟨μ.val.edgeFinset, by
     rw [mem_edgeMatchings_iff, isEdgeMatching_iff_card]
-    refine ⟨fun e he ↦ ?_, fun _ h₁ _ h₂ hne ↦ μ.1.pairwiseDisjoint_edgeFinset h₁ h₂ hne, ?_⟩
-    · obtain ⟨v, rfl⟩ := (μ.1.mem_edgeFinset_iff e).mp he
-      exact μ.2 v
-    · have htwo := μ.1.two_mul_card_edgeFinset
+    refine ⟨fun e he ↦ ?_, fun _ h₁ _ h₂ hne ↦ μ.val.pairwiseDisjoint_edgeFinset h₁ h₂ hne, ?_⟩
+    · obtain ⟨v, rfl⟩ := (μ.val.mem_edgeFinset_iff e).mp he
+      exact μ.property v
+    · have htwo := μ.val.two_mul_card_edgeFinset
       omega⟩
   invFun := perfectMatchingOfEdgeMatching G heven
   left_inv μ := by
@@ -778,22 +780,22 @@ private noncomputable def perfectMatchingSubtypeEquiv [Fintype V] [DecidableEq V
     | _ u v =>
       rw [TauCeti.PerfectMatching.mk_mem_edgeFinset_iff,
         perfectMatchingOfEdgeMatching_val]
-      have hMk : G.IsKMatching (2 * (Fintype.card V / 2)) μ.1.edgeFinset :=
+      have hMk : G.IsKMatching (2 * (Fintype.card V / 2)) μ.val.edgeFinset :=
         isEdgeMatching_iff_isKMatching.mp (isEdgeMatching_iff_card.mpr
-          ⟨fun e he ↦ by obtain ⟨w, rfl⟩ := (μ.1.mem_edgeFinset_iff e).mp he; exact μ.2 w,
-           fun _ h₁ _ h₂ hne ↦ μ.1.pairwiseDisjoint_edgeFinset h₁ h₂ hne,
-           by have := μ.1.two_mul_card_edgeFinset; omega⟩)
+          ⟨fun e he ↦ by obtain ⟨w, rfl⟩ := (μ.val.mem_edgeFinset_iff e).mp he; exact μ.property w,
+           fun _ h₁ _ h₂ hne ↦ μ.val.pairwiseDisjoint_edgeFinset h₁ h₂ hne,
+           by have := μ.val.two_mul_card_edgeFinset; omega⟩)
       have hex := existsUnique_mem_of_isKMatching hMk heven
-      have heq : (hex u).choose = s(u, μ.1.val u) :=
-        ((hex u).choose_spec.2 s(u, μ.1.val u)
-          ⟨μ.1.self_mem_edgeFinset u, Sym2.mem_mk_left u (μ.1.val u)⟩).symm
+      have heq : (hex u).choose = s(u, μ.val.val u) :=
+        ((hex u).choose_spec.2 s(u, μ.val.val u)
+          ⟨μ.val.self_mem_edgeFinset u, Sym2.mem_mk_left u (μ.val.val u)⟩).symm
       constructor
       · intro hother
         have hspec := Sym2.other_spec (hex u).choose_spec.1.2
         rw [hother] at hspec
         exact hspec ▸ (hex u).choose_spec.1.1
       · intro huv
-        have huv' := (μ.1.mk_mem_edgeFinset_iff u v).mp huv
+        have huv' := (μ.val.mk_mem_edgeFinset_iff u v).mp huv
         rw [← huv']
         exact Sym2.congr_right.mp ((Sym2.other_spec (hex u).choose_spec.1.2).trans heq)
   right_inv M := by
@@ -803,7 +805,7 @@ private noncomputable def perfectMatchingSubtypeEquiv [Fintype V] [DecidableEq V
     | _ u v =>
       rw [TauCeti.PerfectMatching.mk_mem_edgeFinset_iff,
         perfectMatchingOfEdgeMatching_val]
-      have hMk := isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.2)
+      have hMk := isEdgeMatching_iff_isKMatching.mp (mem_edgeMatchings_iff.mp M.property)
       have hex := existsUnique_mem_of_isKMatching hMk heven
       constructor
       · intro hother
@@ -831,7 +833,7 @@ theorem matchingGenFun_toEdgeWeight_eq_perfectMatchingCount
   · have : IsEmpty (TauCeti.PerfectMatching V) :=
       TauCeti.isEmpty_perfectMatching_of_not_even heven
     have : IsEmpty {μ : TauCeti.PerfectMatching V // ∀ v, G.Adj v (μ.val v)} :=
-      ⟨fun μ ↦ IsEmpty.false μ.1⟩
+      ⟨fun μ ↦ IsEmpty.false μ.val⟩
     simp
 
 end ToEdgeWeight

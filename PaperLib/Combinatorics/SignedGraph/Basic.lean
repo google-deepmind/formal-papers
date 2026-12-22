@@ -54,6 +54,11 @@ Davis's clustering theorem, and quantitative correlation-clustering invariants.
   `SignedGraph.balancedTriangle`, `SignedGraph.isClusterable_balancedTriangle`,
   `SignedGraph.balancedTriangle_invariants`, `SignedGraph.weaklyNegTriangle`,
   `SignedGraph.not_isClusterable_weaklyNegTriangle`, `SignedGraph.weaklyNegTriangle_invariants`.
+
+## References
+
+* Michael G. Gottstein, Leila Parsaei-Majd, Thomas Zaslavsky, *Weakly Negative Circles Versus
+  Best Clustering in Signed Graphs*, arXiv:2405.03114 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,23 +436,23 @@ theorem isClusterable_def (Sg : SignedGraph α β) :
 /-- The partition of `V(Sg.graph)` into the vertex sets of the connected components of
 `Sg.posGraph`. -/
 def posComponentPartition (Sg : SignedGraph α β) : Partition V(Sg.graph) where
-  parts := Set.range fun Ψ : Sg.posGraph.ConnectedComponent ↦ V(Ψ.1)
+  parts := Set.range fun Ψ : Sg.posGraph.ConnectedComponent ↦ V(Ψ.val)
   sSupIndep' := PairwiseDisjoint.sSupIndep <| by
     rintro _ ⟨Ψ₁, rfl⟩ _ ⟨Ψ₂, rfl⟩ hne
     exact disjoint_left.mpr fun z hz₁ hz₂ ↦
-      hne (congrArg (fun Ψ : Sg.posGraph.ConnectedComponent ↦ V(Ψ.1))
+      hne (congrArg (fun Ψ : Sg.posGraph.ConnectedComponent ↦ V(Ψ.val))
         (Graph.ConnectedComponent.eq_of_mem_of_mem hz₁ hz₂))
   bot_notMem' := by
     rintro ⟨Ψ, hΨ⟩
-    obtain ⟨z, hz⟩ := Ψ.2.nonempty
-    change V(Ψ.1) = ∅ at hΨ
+    obtain ⟨z, hz⟩ := Ψ.property.nonempty
+    change V(Ψ.val) = ∅ at hΨ
     rw [hΨ] at hz
     exact hz
   sSup_eq' := by
     rw [sSup_eq_sUnion, sUnion_range]
     ext z
     simp only [mem_iUnion]
-    exact ⟨fun ⟨Ψ, hz⟩ ↦ Sg.posGraph_le.vertexSet_mono (Ψ.2.le.vertexSet_mono hz),
+    exact ⟨fun ⟨Ψ, hz⟩ ↦ Sg.posGraph_le.vertexSet_mono (Ψ.property.le.vertexSet_mono hz),
       fun hz ↦ ⟨Sg.posGraph.connectedComponentOf z hz,
         Graph.mem_vertexSet_connectedComponentOf_self (G := Sg.posGraph) hz⟩⟩
 
@@ -458,9 +463,9 @@ theorem posComponentPartition_rel_iff {x y : α} :
     Sg.posComponentPartition.Rel x y ↔ Sg.posGraph.Reachable x y := by
   constructor
   · rintro ⟨t, ⟨Ψ, rfl⟩, hx, hy⟩
-    exact (Ψ.2.connected.reachable hx hy).mono Ψ.2.le
+    exact (Ψ.property.connected.reachable hx hy).mono Ψ.property.le
   · intro hxy
-    refine ⟨V((Sg.posGraph.connectedComponentOf x hxy.left_mem).1),
+    refine ⟨V((Sg.posGraph.connectedComponentOf x hxy.left_mem).val),
       ⟨Sg.posGraph.connectedComponentOf x hxy.left_mem, rfl⟩,
       Graph.mem_vertexSet_connectedComponentOf_self hxy.left_mem, ?_⟩
     exact (Graph.mem_vertexSet_connectedComponentOf_iff hxy.left_mem).mpr hxy
@@ -662,17 +667,17 @@ theorem weaklyNegPackingNum_le_inclusterabilityIndex [Finite E(Sg.graph)] :
   classical
   obtain ⟨F, hF, hdisj, hcard⟩ := Sg.exists_maximal_weaklyNegPacking
   obtain ⟨P, hP⟩ := Sg.exists_optimal_clustering
-  have hpick : ∀ C : F, ∃ e, e ∈ C.1 ∩ Sg.disagreeSet P :=
-    fun C ↦ (hF C.1 C.2).exists_mem_disagreeSet P
+  have hpick : ∀ C : F, ∃ e, e ∈ C.val ∩ Sg.disagreeSet P :=
+    fun C ↦ (hF C.val C.property).exists_mem_disagreeSet P
   let f : F → Sg.disagreeSet P := fun C ↦ ⟨(hpick C).choose, (hpick C).choose_spec.2⟩
   have hinj : Function.Injective f := by
     intro C₁ C₂ hfeq
-    have he₁ : (hpick C₁).choose ∈ C₁.1 := (hpick C₁).choose_spec.1
-    have he₂ : (hpick C₂).choose ∈ C₂.1 := (hpick C₂).choose_spec.1
+    have he₁ : (hpick C₁).choose ∈ C₁.val := (hpick C₁).choose_spec.1
+    have he₂ : (hpick C₂).choose ∈ C₂.val := (hpick C₂).choose_spec.1
     have hval : (hpick C₁).choose = (hpick C₂).choose := congrArg Subtype.val hfeq
     by_contra hne
-    have hne' : C₁.1 ≠ C₂.1 := fun h ↦ hne (Subtype.ext h)
-    exact disjoint_left.mp (hdisj C₁.2 C₂.2 hne') he₁ (hval ▸ he₂)
+    have hne' : C₁.val ≠ C₂.val := fun h ↦ hne (Subtype.ext h)
+    exact disjoint_left.mp (hdisj C₁.property C₂.property hne') he₁ (hval ▸ he₂)
   have _ : Finite (Sg.disagreeSet P) := (Sg.finite_disagreeSet P).to_subtype
   have hle : Nat.card F ≤ Nat.card (Sg.disagreeSet P) := Nat.card_le_card_of_injective f hinj
   rw [Nat.card_eq_fintype_card, Fintype.card_coe, Nat.card_coe_set_eq, hcard, hP] at hle
@@ -685,8 +690,8 @@ theorem inclusterabilityIndex_le_weaklyNegCircleCount [Finite E(Sg.graph)] :
   classical
   let W : Set (Set β) := {C : Set β | Sg.IsWeaklyNegCircle C}
   have hWfin : W.Finite := Sg.finite_weaklyNegCircleSet
-  let negEdge : W → β := fun C ↦ C.2.2.choose
-  have hneg_mem : ∀ C : W, negEdge C ∈ C.1 := fun C ↦ C.2.2.choose_spec.1.1
+  let negEdge : W → β := fun C ↦ C.property.2.choose
+  have hneg_mem : ∀ C : W, negEdge C ∈ C.val := fun C ↦ C.property.2.choose_spec.1.1
   let S : Set β := Set.range negEdge
   have hhit : ∀ C, Sg.IsWeaklyNegCircle C → (C ∩ S).Nonempty := fun C hC ↦
     ⟨negEdge ⟨C, hC⟩, hneg_mem ⟨C, hC⟩, ⟨⟨C, hC⟩, rfl⟩⟩
@@ -754,7 +759,7 @@ theorem inclusterabilityIndex_le_ncard_negEdgeSet :
     Sg.inclusterabilityIndex ≤ Sg.negEdgeSet.ncard := by
   have hrel : ∀ {x y : α}, x ∈ V(Sg.graph) → y ∈ V(Sg.graph) →
       (⊤ : Partition V(Sg.graph)).Rel x y := fun {x y} hx hy ↦
-    ⟨V(Sg.graph), (Partition.mem_top_iff).mpr ⟨rfl, Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩⟩, hx, hy⟩
+    ⟨V(Sg.graph), (Partition.mem_top_iff).mpr ⟨rfl, Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩⟩, hx, hy⟩
   have hdis : Sg.disagreeSet (⊤ : Partition V(Sg.graph)) = Sg.negEdgeSet := by
     ext e
     simp only [mem_disagreeSet_iff, disagrees_def, mem_negEdgeSet_iff]
@@ -776,7 +781,7 @@ theorem inclusterabilityIndex_le_ncard_posEdgeSet [Sg.graph.Loopless] :
     sSupIndep' := PairwiseDisjoint.sSupIndep <| by
       rintro _ ⟨x, -, rfl⟩ _ ⟨y, -, rfl⟩ hne
       exact disjoint_singleton.mpr fun hxy ↦ hne (congrArg singleton hxy)
-    bot_notMem' := by rintro ⟨x, -, hx⟩; exact singleton_ne_empty x hx
+    bot_notMem' := by rintro ⟨x, -, hx⟩; exact (singleton_nonempty x).ne_empty hx
     sSup_eq' := by rw [sSup_eq_sUnion, sUnion_image]; ext x; simp }
   have hrel : ∀ x y, P.Rel x y ↔ x ∈ V(Sg.graph) ∧ x = y := fun x y ↦ by
     simp only [Partition.Rel, P]

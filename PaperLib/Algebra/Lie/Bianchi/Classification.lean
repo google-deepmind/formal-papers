@@ -27,6 +27,12 @@ type (`LieAlgebra.existsUnique_bianchiType_lieEquiv`).
   as a real Lie algebra to `BianchiAlgebra T` for some `T : BianchiType`.
 * `LieAlgebra.existsUnique_bianchiType_lieEquiv`: every 3-dimensional real Lie algebra `L` is
   isomorphic as a real Lie algebra to `BianchiAlgebra T` for a unique `T : BianchiType`.
+
+## References
+
+* Robbert W. Scholtens, Marcello Seri, Holger Waalkens, Rien van de Weygaert, *Fundamental
+  Cosmic Anisotropy and its Ramifications I: Killing vector fields and constructing their
+  metric*, arXiv:2408.04938 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,8 +90,8 @@ private lemma linearIndependent_of_cols {L : Type*} [AddCommGroup L] [Module ℝ
     have hr := congrArg (fun x ↦ b.repr x r) hg
     simp only [map_smul, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, hu0, hu1, hu2, map_add, b.repr_self,
-      Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, Finsupp.single_apply,
-      smul_eq_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hr
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, Finsupp.single_apply,
+      smul_eq_mul, map_zero, FunLike.coe_zero, Pi.zero_apply] at hr
     fin_cases r <;>
       · simp at hr
         simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
@@ -189,9 +195,10 @@ private lemma exists_bianchiType_of_derivedDim_one {L : Type*} [LieRing L] [LieA
   have hf_li : LinearIndependent ℝ ![f₁, f₂, f₃] := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
-    have hmemD : g 0 • f₁ ∈ D := Submodule.smul_mem D (g 0) (bD 0).2
+    have hmemD : g 0 • f₁ ∈ D := Submodule.smul_mem D (g 0) (bD 0).property
     have hmemC : g 1 • f₂ + g 2 • f₃ ∈ C :=
-      add_mem (Submodule.smul_mem C (g 1) (bC 0).2) (Submodule.smul_mem C (g 2) (bC 1).2)
+      add_mem (Submodule.smul_mem C (g 1) (bC 0).property) (Submodule.smul_mem C (g 2)
+          (bC 1).property)
     have heq : g 0 • f₁ = -(g 1 • f₂ + g 2 • f₃) := eq_neg_of_add_eq_zero_left (by
       simpa [Fin.sum_univ_three, add_assoc] using hg)
     have h0D : g 0 • f₁ = 0 :=
@@ -271,14 +278,15 @@ private lemma exists_bianchiType_of_derivedDim_one {L : Type*} [LieRing L] [LieA
       have hc2 : c 2 = 0 := (smul_eq_zero.mp hbr).resolve_right
         (fun hf1 ↦ bD.ne_zero 0 (Subtype.ext hf1))
       rw [Fin.sum_univ_three, hc2, zero_smul, add_zero] at hc
-      have hmemD : (c 0 - c 1 * δ) • f₁ ∈ D := Submodule.smul_mem D _ (bD 0).2
+      have hmemD : (c 0 - c 1 * δ) • f₁ ∈ D := Submodule.smul_mem D _ (bD 0).property
       have hwC : w ∈ C := by
         have hu₃C : u₃ ∈ C := by
           rcases hswap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-            [exact Submodule.smul_mem C _ (bC 0).2; exact Submodule.smul_mem C _ (bC 1).2]
+            [exact Submodule.smul_mem C _ (bC 0).property; exact Submodule.smul_mem C _
+                (bC 1).property]
         rcases hswap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-          [exact sub_mem (bC 1).2 (Submodule.smul_mem C _ hu₃C);
-           exact sub_mem (bC 0).2 (Submodule.smul_mem C _ hu₃C)]
+          [exact sub_mem (bC 1).property (Submodule.smul_mem C _ hu₃C);
+           exact sub_mem (bC 0).property (Submodule.smul_mem C _ hu₃C)]
       have hmemC : c 1 • w ∈ C := Submodule.smul_mem C _ hwC
       have heq : c 1 • w = -((c 0 - c 1 * δ) • f₁) := by
         apply eq_neg_of_add_eq_zero_left
@@ -331,8 +339,9 @@ private lemma exists_bianchiType_of_derivedDim_two {L : Type*} [LieRing L] [LieA
     rw [Fintype.linearIndependent_iff]
     intro g hg
     have hmemD : g 0 • f₁ + g 1 • f₂ ∈ D :=
-      add_mem (Submodule.smul_mem D (g 0) (bD 0).2) (Submodule.smul_mem D (g 1) (bD 1).2)
-    have hmemC : g 2 • f₃ ∈ C := Submodule.smul_mem C (g 2) (bC 0).2
+      add_mem (Submodule.smul_mem D (g 0) (bD 0).property) (Submodule.smul_mem D (g 1)
+          (bD 1).property)
+    have hmemC : g 2 • f₃ ∈ C := Submodule.smul_mem C (g 2) (bC 0).property
     have heq : g 0 • f₁ + g 1 • f₂ = -(g 2 • f₃) := eq_neg_of_add_eq_zero_left (by
       simpa [Fin.sum_univ_three, add_assoc] using hg)
     have h0D : g 0 • f₁ + g 1 • f₂ = 0 :=
@@ -364,7 +373,7 @@ private lemma exists_bianchiType_of_derivedDim_two {L : Type*} [LieRing L] [LieA
       by_contra h0; push Not at h0
       exact hnz (by simpa [h0.1, h0.2] using hw12)
     have hu_ex : ∃ uD : D, LinearIndependent ℝ ![⟨w, hwD⟩, uD] ∧
-        ∃ κ : ℝ, κ ≠ 0 ∧ ⁅w, uD.1⁆ = κ • w := by
+        ∃ κ : ℝ, κ ≠ 0 ∧ ⁅w, uD.val⁆ = κ • w := by
       have hwu_br : ∀ x₁ x₂ y₁ y₂ : ℝ,
           ⁅x₁ • f₁ + x₂ • f₂, y₁ • f₁ + y₂ • f₂⁆ = (x₁ * y₂ - x₂ * y₁) • w := by
         intro x₁ x₂ y₁ y₂
@@ -422,7 +431,7 @@ private lemma exists_bianchiType_of_derivedDim_two {L : Type*} [LieRing L] [LieA
       coe_basisOfLinearIndependentOfCardEqFinrank huD_li (by simp [hD2]) ▸ rfl
     have hb2_1 : b2 1 = uD :=
       coe_basisOfLinearIndependentOfCardEqFinrank huD_li (by simp [hD2]) ▸ rfl
-    let u : L := uD.1
+    let u : L := uD.val
     have hD_coord : ∀ z : L, z ∈ D → ∃ p q : ℝ, z = p • w + q • u := fun z hz ↦ by
       refine ⟨b2.repr ⟨z, hz⟩ 0, b2.repr ⟨z, hz⟩ 1, ?_⟩
       have hs := b2.sum_repr ⟨z, hz⟩
@@ -454,8 +463,8 @@ private lemma exists_bianchiType_of_derivedDim_two {L : Type*} [LieRing L] [LieA
       simpa [Fin.sum_univ_two] using hsum0)
     have hq0 : q = 0 := (mul_eq_zero.mp (by simpa using hcoeff 1)).resolve_left hκ
     have hs0 : s = 0 := neg_eq_zero.mp ((mul_eq_zero.mp (by simpa using hcoeff 0)).resolve_left hκ)
-    obtain ⟨a₁, b₁, hf1_eq⟩ := hD_coord f₁ (bD 0).2
-    obtain ⟨a₂, b₂, hf2_eq⟩ := hD_coord f₂ (bD 1).2
+    obtain ⟨a₁, b₁, hf1_eq⟩ := hD_coord f₁ (bD 0).property
+    obtain ⟨a₂, b₂, hf2_eq⟩ := hD_coord f₂ (bD 1).property
     have h31 : ⁅f₃, f₁⁆ = (a₁ * p + b₁ * r) • w := by
       rw [hf1_eq, lie_add, lie_smul, lie_smul, h3w, h3u, hq0, hs0]; module
     have h32 : ⁅f₃, f₂⁆ = (a₂ * p + b₂ * r) • w := by
@@ -983,7 +992,7 @@ private lemma exists_bianchiType_of_derivedDim_three {L : Type*} [LieRing L] [Li
               linear_combination v.repr z 0 * h0 + v.repr z 1 * h1 + v.repr z 2 * h2
     apply v.repr.injective
     ext r
-    simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+    simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, hu_repr_coord]
     fin_cases r
     · simpa using (hcoord_eq 0 1 0 0 (by simpa using hQPt_entry 0 0)
@@ -1108,8 +1117,8 @@ private lemma exists_bianchiType_of_derivedDim_three {L : Type*} [LieRing L] [Li
     have h1' := congrArg (fun z ↦ bu.repr z 1) hjac_u
     have h2' := congrArg (fun z ↦ bu.repr z 2) hjac_u
     rw [← hbu0, ← hbu1, ← hbu2] at h0' h1' h2'
-    simp only [map_add, map_smul, bu.repr_self, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
-      Pi.smul_apply, Finsupp.single_apply, smul_eq_mul, map_zero, Finsupp.coe_zero,
+    simp only [map_add, map_smul, bu.repr_self, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
+      Pi.smul_apply, Finsupp.single_apply, smul_eq_mul, map_zero, FunLike.coe_zero,
       Pi.zero_apply] at h0' h1' h2'
     simp only [↓reduceIte, mul_one, Fin.reduceEq, mul_zero, add_zero, zero_add] at h0' h1' h2'
     exact ⟨mul_eq_zero.mpr ((mul_eq_zero.mp h0').imp (fun h ↦ (mul_eq_zero.mp h).resolve_left

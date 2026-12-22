@@ -38,6 +38,11 @@ Building directly on Mathlib's down-compression proof of Pajor's lemma
 - **Exact witnesses**: one-dimensional closed half-rays (`vcDim = 1`,
   `Statistics.VapnikChervonenkis.vcDim_halfspaces_oneDim`) and closed intervals (`vcDim = 2`,
   `Statistics.VapnikChervonenkis.vcDim_closedIntervals`).
+
+## References
+
+* Abhinandan Nath, *Coresets for $k$-median clustering under Fréchet and Hausdorff distances*,
+  arXiv:2104.12141 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +371,7 @@ theorem growthFunction_le_iff {ℱ : Set (Set α)} {n M : ℕ} :
     · refine csSup_le hne ?_
       rintro m ⟨X, hX, rfl⟩
       exact h X hX
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+    · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
       exact Nat.zero_le M
 
 /-- Trivial exponential upper bound $\Pi_{\mathcal{F}}(n) \le 2^n$. -/
@@ -565,7 +570,7 @@ theorem sum_choose_le_exp_mul_div_pow {d n : ℕ} (hd : 1 ≤ d) (hdn : d ≤ n)
       simpa [add_comm] using Real.add_one_le_exp x
     calc
       (1 + x) ^ n ≤ (Real.exp x) ^ n := pow_le_pow_left₀ (by positivity) hstep n
-      _ = Real.exp ((n : ℝ) * x) := (Real.exp_nat_mul x n).symm
+      _ = Real.exp ((n : ℝ) * x) := (Real.exp_natCast_mul n x).symm
       _ = Real.exp (d : ℝ) := by
         congr 1
         dsimp [x]
@@ -576,7 +581,7 @@ theorem sum_choose_le_exp_mul_div_pow {d n : ℕ} (hd : 1 ≤ d) (hdn : d ≤ n)
   have hdiv : ((∑ k ∈ Finset.range (d + 1), n.choose k : ℕ) : ℝ) ≤ Real.exp (d : ℝ) / x ^ d :=
     (le_div_iff₀' hxd_pos).mpr hprod
   refine hdiv.trans_eq ?_
-  rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by rw [← Real.exp_nat_mul, mul_one], ← div_pow]
+  rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by rw [← Real.exp_natCast_mul, mul_one], ← div_pow]
   congr 1
   dsimp [x]
   field_simp [hd_pos.ne', hn_pos.ne']
@@ -678,7 +683,7 @@ theorem vcDim_linearSignClass_le {α : Type*} (V : Submodule ℝ (α → ℝ))
   classical
   refine vcDim_le_iff_forall_card_succ.mpr fun X hX hshat ↦ ?_
   let evalDual : X → Module.Dual ℝ V := fun x ↦
-    { toFun := fun f ↦ f.1 x.1
+    { toFun := fun f ↦ f.val x.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hdep : ¬ LinearIndependent ℝ evalDual := by
@@ -708,32 +713,32 @@ theorem vcDim_linearSignClass_le {α : Type*} (V : Submodule ℝ (α → ℝ))
   have hTX : T ⊆ (X : Set α) := fun _ ⟨h, _⟩ ↦ h
   rcases hshat T hTX with ⟨S, hS_mem, hSX⟩
   rcases mem_linearSignClass_iff.mp hS_mem with ⟨f, hfV, rfl⟩
-  have heval_zero : ∑ x : X, c' x * f x.1 = 0 := by
+  have heval_zero : ∑ x : X, c' x * f x.val = 0 := by
     have h0 := congrArg (fun φ : Module.Dual ℝ V ↦ φ ⟨f, hfV⟩) hsum'
     simpa [evalDual, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using h0
-  have hterm_nonpos : ∀ x : X, c' x * f x.1 ≤ 0 := fun x ↦ by
+  have hterm_nonpos : ∀ x : X, c' x * f x.val ≤ 0 := fun x ↦ by
     by_cases hneg : c' x < 0
-    · have hxT : x.1 ∈ T := ⟨x.2, hneg⟩
+    · have hxT : x.val ∈ T := ⟨x.property, hneg⟩
       rw [← hSX] at hxT
-      have hf_nonneg : 0 ≤ f x.1 := hxT.1
+      have hf_nonneg : 0 ≤ f x.val := hxT.1
       exact mul_nonpos_of_nonpos_of_nonneg hneg.le hf_nonneg
     · have hcx_nonneg : 0 ≤ c' x := not_lt.mp hneg
-      have hx_not_T : x.1 ∉ T := fun ⟨_, hc⟩ ↦ hneg hc
+      have hx_not_T : x.val ∉ T := fun ⟨_, hc⟩ ↦ hneg hc
       rw [← hSX] at hx_not_T
-      have hf_neg : f x.1 < 0 := by
+      have hf_neg : f x.val < 0 := by
         by_contra hf_nonneg
-        exact hx_not_T ⟨not_lt.mp hf_nonneg, x.2⟩
+        exact hx_not_T ⟨not_lt.mp hf_nonneg, x.property⟩
       exact mul_nonpos_of_nonneg_of_nonpos hcx_nonneg hf_neg.le
-  have hx₀_neg : c' x₀ * f x₀.1 < 0 := by
-    have hx₀_not_T : x₀.1 ∉ T := fun ⟨_, hc⟩ ↦ not_lt.mpr hx₀_pos.le hc
+  have hx₀_neg : c' x₀ * f x₀.val < 0 := by
+    have hx₀_not_T : x₀.val ∉ T := fun ⟨_, hc⟩ ↦ not_lt.mpr hx₀_pos.le hc
     rw [← hSX] at hx₀_not_T
-    have hf_neg : f x₀.1 < 0 := by
+    have hf_neg : f x₀.val < 0 := by
       by_contra hf_nonneg
-      exact hx₀_not_T ⟨not_lt.mp hf_nonneg, x₀.2⟩
+      exact hx₀_not_T ⟨not_lt.mp hf_nonneg, x₀.property⟩
     exact mul_neg_of_pos_of_neg hx₀_pos hf_neg
-  have hsum_neg : ∑ x : X, c' x * f x.1 < 0 := by
+  have hsum_neg : ∑ x : X, c' x * f x.val < 0 := by
     calc
-      ∑ x : X, c' x * f x.1 < ∑ _x : X, (0 : ℝ) :=
+      ∑ x : X, c' x * f x.val < ∑ _x : X, (0 : ℝ) :=
         Finset.sum_lt_sum (fun x _ ↦ hterm_nonpos x) ⟨x₀, Finset.mem_univ x₀, hx₀_neg⟩
       _ = 0 := by simp
   linarith
@@ -748,7 +753,7 @@ theorem vcDim_of_convex_compl_le {E : Type*} [AddCommGroup E] [Module ℝ E]
   refine vcDim_le_iff_forall_card_succ.mpr fun X hX hshat ↦ ?_
   let e : Fin (Module.finrank ℝ E + 2) ≃ X :=
     (Fintype.equivFinOfCardEq (by simpa using hX)).symm
-  let f : Fin (Module.finrank ℝ E + 2) → E := fun i ↦ (e i).1
+  let f : Fin (Module.finrank ℝ E + 2) → E := fun i ↦ (e i).val
   have hinj : Function.Injective f := fun _ _ hij ↦ e.injective (Subtype.ext hij)
   have hfin_le : Module.finrank ℝ (vectorSpan ℝ (Set.range f)) ≤ Module.finrank ℝ E :=
     Submodule.finrank_le _
@@ -758,7 +763,7 @@ theorem vcDim_of_convex_compl_le {E : Type*} [AddCommGroup E] [Module ℝ E]
   let T : Set E := f '' I
   have hTX : T ⊆ (X : Set E) := by
     rintro _ ⟨i, _, rfl⟩
-    exact (e i).2
+    exact (e i).property
   rcases hshat T hTX with ⟨H, hH, hHX⟩
   have hI_sub : f '' I ⊆ H := by
     intro y hy
@@ -766,7 +771,7 @@ theorem vcDim_of_convex_compl_le {E : Type*} [AddCommGroup E] [Module ℝ E]
     exact hy'.1
   have hIc_sub : f '' Iᶜ ⊆ Hᶜ := by
     rintro y ⟨i, hiIc, rfl⟩ hiH
-    have hiT : f i ∈ T := hHX ▸ ⟨hiH, (e i).2⟩
+    have hiT : f i ∈ T := hHX ▸ ⟨hiH, (e i).property⟩
     rcases hiT with ⟨j, hjI, hEq⟩
     exact hiIc (hinj hEq ▸ hjI)
   have hzH : z ∈ H := convexHull_min hI_sub (hconv H hH).1 hzI
@@ -854,7 +859,7 @@ private lemma two_lt_three_mul_log_two : (2 : ℝ) < 3 * Real.log 2 := by
   have he : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hexp2 : Real.exp 2 < (2 : ℝ) ^ 3 := by
     have hsq : Real.exp 2 = (Real.exp 1) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
     rw [hsq]
     nlinarith [Real.exp_pos 1]

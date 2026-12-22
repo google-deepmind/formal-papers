@@ -145,8 +145,8 @@ theorem pow_le_factorial_mul_stirlingSecond_add (n r : ℕ) :
     intro b
     rw [← Fintype.card_subtype]
     let e : {f : Fin n → Fin r // ∀ x : Fin n, f x ≠ b} ≃ (Fin n → {y : Fin r // y ≠ b}) :=
-      { toFun := fun f x ↦ ⟨f.1 x, f.2 x⟩
-        invFun := fun g ↦ ⟨fun x ↦ (g x).1, fun x ↦ (g x).2⟩
+      { toFun := fun f x ↦ ⟨f.val x, f.property x⟩
+        invFun := fun g ↦ ⟨fun x ↦ (g x).val, fun x ↦ (g x).property⟩
         left_inv := fun f ↦ Subtype.ext rfl
         right_inv := fun g ↦ funext fun x ↦ Subtype.ext rfl }
     rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_subtype_compl,

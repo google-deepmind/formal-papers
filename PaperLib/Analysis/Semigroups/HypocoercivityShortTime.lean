@@ -36,6 +36,11 @@ Proves the short-time norm asymptotic characterization for bounded semi-dissipat
 * `ContinuousLinearMap.shortTime_asymptotic_one`,
   `ContinuousLinearMap.not_exists_shortTime_asymptotic_zero`,
   `ContinuousLinearMap.shortTime_asymptotic_fin2_hcIndex_one`
+
+## References
+
+* Anton Arnold, Stefan Egger, *Connection of hypocoercivity and hypocontractivity via the
+  $θ$-methods*, arXiv:2605.30197 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -527,7 +532,7 @@ private def hcPsiEps (B : H →L[ℂ] H) (m : ℕ) (ε : ℝ) : ℝ := sInf (hcP
 private def hcLeadingInf (B : H →L[ℂ] H) (m : ℕ) : ℝ :=
   match m with
   | 0 => sInf (hcZeroSet B)
-  | m' + 1 => sSup (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.1)
+  | m' + 1 => sSup (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.val)
 
 private lemma hcPsiSet_bddBelow (B : H →L[ℂ] H) (m : ℕ) (ε : ℝ) : BddBelow (hcPsiSet B m ε) :=
   ⟨0, by rintro _ ⟨_, _, _, rfl⟩; exact sq_nonneg _⟩
@@ -540,9 +545,9 @@ private lemma hcPsiSet_nonempty {B : H →L[ℂ] H} {m' : ℕ} (hm : B.HasHCInde
   exact ⟨_, x, hx_norm, hx_sum.le, rfl⟩
 
 private lemma hcPsiEps_range_bddAbove {B : H →L[ℂ] H} {m' : ℕ} (hm : B.HasHCIndex (m' + 1)) :
-    BddAbove (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.1) := by
+    BddAbove (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.val) := by
   refine ⟨‖CFC.sqrt B.hermitianPart ∘L (B ^ (m' + 1))‖ ^ 2, fun _ ⟨ε, h⟩ ↦ h ▸ ?_⟩
-  obtain ⟨_, x, hx_norm, hx_sum, rfl⟩ := hcPsiSet_nonempty hm ε.2
+  obtain ⟨_, x, hx_norm, hx_sum, rfl⟩ := hcPsiSet_nonempty hm ε.property
   refine (csInf_le (hcPsiSet_bddBelow _ _ _) ⟨x, hx_norm, hx_sum, rfl⟩).trans ?_
   exact pow_le_pow_left₀ (norm_nonneg _)
     (((CFC.sqrt B.hermitianPart ∘L (B ^ (m' + 1))).le_opNorm x).trans_eq
@@ -587,9 +592,9 @@ private lemma hcLeadingInf_exists_lower {B : H →L[ℂ] H} {m : ℕ}
       (sub_lt_self _ hδ).trans_le hle
   · obtain ⟨_, ⟨ε, rfl⟩, hlt⟩ := exists_lt_of_lt_csSup
       (⟨_, ⟨⟨1, zero_lt_one⟩, rfl⟩⟩ :
-        (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.1).Nonempty)
+        (Set.range fun ε : {ε : ℝ // 0 < ε} ↦ hcPsiEps B (m' + 1) ε.val).Nonempty)
       (sub_lt_self (hcLeadingInf B (m' + 1)) hδ)
-    exact ⟨ε.1, ε.2, fun x hx_norm hx_sum ↦
+    exact ⟨ε.val, ε.property, fun x hx_norm hx_sum ↦
       hlt.trans_le (csInf_le (hcPsiSet_bddBelow _ _ _) ⟨x, hx_norm, hx_sum, rfl⟩)⟩
 
 private lemma hcLeadingInf_exists_upper [Nontrivial H] {B : H →L[ℂ] H} {m : ℕ}

@@ -53,6 +53,12 @@ concrete separating proper submodules over $\mathbb{Z}$.
   $2\mathbb{Z} \times 2\mathbb{Z} \le \mathbb{Z} \times \mathbb{Z}$,
   $4\mathbb{Z} \le \mathbb{Z}$, $6\mathbb{Z} \le \mathbb{Z}$,
   $\bot \le \mathbb{Z} / 6\mathbb{Z}$, and $\bot \le \mathbb{Z} / 12\mathbb{Z}$).
+
+## References
+
+* Sabri Najafi, Shaban Ghalandarzadeh, Arezou Ranjbar Nejad Esfahani, Fateme Olia,
+  *$\phi$-$\delta$-$S$-primary submodule*, arXiv:2307.16175 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

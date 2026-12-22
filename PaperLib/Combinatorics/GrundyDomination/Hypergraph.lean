@@ -106,7 +106,7 @@ theorem Iso.finite_vertexSet_iff {G : Hypergraph V} {H : Hypergraph W} (φ : G.I
 theorem Iso.hasNonemptyEdges {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     (hG : G.HasNonemptyEdges) : H.HasNonemptyEdges := by
   intro f hf; rw [← φ.map_edgeSet] at hf; obtain ⟨e, he, rfl⟩ := hf; obtain ⟨x, hx⟩ := hG e he
-  exact ⟨(φ.toEquiv ⟨x, G.mem_vertexSet_of_mem_edgeSet he hx⟩).1,
+  exact ⟨(φ.toEquiv ⟨x, G.mem_vertexSet_of_mem_edgeSet he hx⟩).val,
     (val_mem_mapSet_iff φ.toEquiv ⟨x, G.mem_vertexSet_of_mem_edgeSet he hx⟩).mpr hx⟩
 
 /-- A hypergraph isomorphism preserves `Hypergraph.HasNonemptyEdges` in both directions. -/
@@ -117,9 +117,9 @@ theorem Iso.hasNonemptyEdges_iff {G : Hypergraph V} {H : Hypergraph W} (φ : G.I
 theorem Iso.isEdgeCovering {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     (hG : G.IsEdgeCovering) : H.IsEdgeCovering := by
   rw [isEdgeCovering_iff_forall_mem] at hG ⊢; intro y hy
-  let x := φ.toEquiv.symm ⟨y, hy⟩; obtain ⟨e, he, hxe⟩ := hG x.1 x.2
+  let x := φ.toEquiv.symm ⟨y, hy⟩; obtain ⟨e, he, hxe⟩ := hG x.val x.property
   refine ⟨mapSet φ.toEquiv e, φ.map_edgeSet ▸ Set.mem_image_of_mem _ he, ?_⟩
-  have hy' : (φ.toEquiv x).1 = y := congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨y, hy⟩)
+  have hy' : (φ.toEquiv x).val = y := congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨y, hy⟩)
   exact hy' ▸ (val_mem_mapSet_iff φ.toEquiv x).mpr hxe
 
 /-- A hypergraph isomorphism preserves `Hypergraph.IsEdgeCovering` in both directions. -/
@@ -177,7 +177,7 @@ theorem isGrundyEdgeSeq_iff_not_subset_iUnion (H : Hypergraph V) (S : List (Set 
   rw [isGrundyEdgeSeq_iff]
   refine and_congr_right fun hE ↦ forall_congr' fun i ↦ ?_
   rw [grundyEdgeFootprint_eq_sdiff_of_subset
-    (H.subset_vertexSet_of_mem_edgeSet (hE S[i] (List.getElem_mem i.2))), Set.sdiff_nonempty]
+    (H.subset_vertexSet_of_mem_edgeSet (hE S[i] (List.getElem_mem i.isLt))), Set.sdiff_nonempty]
 
 /-- The empty list `[]` is a Grundy edge-covering sequence of any hypergraph `H`. -/
 theorem isGrundyEdgeSeq_nil (H : Hypergraph V) : H.IsGrundyEdgeSeq [] := by simp
@@ -196,15 +196,15 @@ edge-covering sequence, `e ∈ E(H)`, and `e` is not covered by the union of the
 theorem isGrundyEdgeSeq_concat_iff (H : Hypergraph V) (S : List (Set V)) (e : Set V) :
     H.IsGrundyEdgeSeq (S ++ [e]) ↔ H.IsGrundyEdgeSeq S ∧ e ∈ E(H) ∧ ¬ e ⊆ ⋃ f ∈ S, f := by
   have hfoot_lt : ∀ (i : Fin S.length) (v : V),
-      v ∈ H.grundyEdgeFootprint (S ++ [e]) ⟨i.1, by simp [Nat.lt_succ_of_lt i.2]⟩ ↔
+      v ∈ H.grundyEdgeFootprint (S ++ [e]) ⟨i.val, by simp [Nat.lt_succ_of_lt i.isLt]⟩ ↔
         v ∈ H.grundyEdgeFootprint S i := by
     intro i v
-    simp only [mem_grundyEdgeFootprint_iff, Fin.getElem_fin, List.getElem_append_left i.2]
+    simp only [mem_grundyEdgeFootprint_iff, Fin.getElem_fin, List.getElem_append_left i.isLt]
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-    · simpa [List.getElem_append_left j.2] using
-        h ⟨j.1, by simp [Nat.lt_succ_of_lt j.2]⟩ (Fin.mk_lt_mk.mpr hj)
-    · have hjS : j.1 < S.length := lt_trans hj i.2
-      simpa [List.getElem_append_left hjS] using h ⟨j.1, hjS⟩ (Fin.mk_lt_mk.mpr hj)
+    · simpa [List.getElem_append_left j.isLt] using
+        h ⟨j.val, by simp [Nat.lt_succ_of_lt j.isLt]⟩ (Fin.mk_lt_mk.mpr hj)
+    · have hjS : j.val < S.length := lt_trans hj i.isLt
+      simpa [List.getElem_append_left hjS] using h ⟨j.val, hjS⟩ (Fin.mk_lt_mk.mpr hj)
   have hfoot_end : ∀ (v : V), v ∈ H.grundyEdgeFootprint (S ++ [e]) ⟨S.length, by simp⟩ ↔
       v ∈ e ∧ v ∈ V(H) ∧ v ∉ ⋃ f ∈ S, f := by
     intro v
@@ -214,20 +214,20 @@ theorem isGrundyEdgeSeq_concat_iff (H : Hypergraph V) (S : List (Set V)) (e : Se
     · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfS
       simpa [List.getElem_append_left hj] using
         h ⟨j, by simp [Nat.lt_succ_of_lt hj]⟩ (Fin.mk_lt_mk.mpr hj)
-    · have hjS : j.1 < S.length := hj
-      simpa [List.getElem_append_left hjS] using h S[j.1] (List.getElem_mem hjS)
+    · have hjS : j.val < S.length := hj
+      simpa [List.getElem_append_left hjS] using h S[j.val] (List.getElem_mem hjS)
   rw [isGrundyEdgeSeq_iff, isGrundyEdgeSeq_iff,
     show (∀ f ∈ S ++ [e], f ∈ E(H)) ↔ (∀ f ∈ S, f ∈ E(H)) ∧ e ∈ E(H) by simp [or_imp, forall_and]]
   constructor
   · rintro ⟨⟨hES, heE⟩, hF⟩
-    refine ⟨⟨hES, fun i ↦ let ⟨v, hv⟩ := hF ⟨i.1, by simp [Nat.lt_succ_of_lt i.2]⟩;
+    refine ⟨⟨hES, fun i ↦ let ⟨v, hv⟩ := hF ⟨i.val, by simp [Nat.lt_succ_of_lt i.isLt]⟩;
       ⟨v, (hfoot_lt i v).mp hv⟩⟩, heE, fun hsub ↦ ?_⟩
     obtain ⟨v, hv⟩ := hF ⟨S.length, by simp⟩
     obtain ⟨hve, -, hvnot⟩ := (hfoot_end v).mp hv; exact hvnot (hsub hve)
   · rintro ⟨⟨hES, hS⟩, heE, henot⟩
     refine ⟨⟨hES, heE⟩, fun i ↦ ?_⟩
-    rcases lt_or_eq_of_le (Nat.le_of_lt_succ (by simpa using i.2)) with hlt | heq
-    · obtain ⟨v, hv⟩ := hS ⟨i.1, hlt⟩; exact ⟨v, (hfoot_lt ⟨i.1, hlt⟩ v).mpr hv⟩
+    rcases lt_or_eq_of_le (Nat.le_of_lt_succ (by simpa using i.isLt)) with hlt | heq
+    · obtain ⟨v, hv⟩ := hS ⟨i.val, hlt⟩; exact ⟨v, (hfoot_lt ⟨i.val, hlt⟩ v).mpr hv⟩
     · obtain ⟨v, hve, hvnot⟩ := Set.not_subset.mp henot
       have hi_eq : i = ⟨S.length, by simp⟩ := Fin.ext heq
       exact ⟨v, hi_eq ▸ (hfoot_end v).mpr ⟨hve, H.mem_vertexSet_of_mem_edgeSet heE hve, hvnot⟩⟩
@@ -277,15 +277,15 @@ theorem Iso.isGrundyEdgeSeq_map {G : Hypergraph V} {H : Hypergraph W} (φ : G.Is
   refine ⟨fun f hf ↦ ?_, fun i ↦ ?_⟩
   · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hf
     exact φ.map_edgeSet ▸ Set.mem_image_of_mem _ (hS.1 e he)
-  · have hi : i.1 < S.length := by simpa using i.2
-    obtain ⟨v, hv⟩ := hS.2 ⟨i.1, hi⟩
-    obtain ⟨hvi, hvV, hall⟩ := (G.mem_grundyEdgeFootprint_iff S ⟨i.1, hi⟩ v).mp hv
-    refine ⟨(φ.toEquiv ⟨v, hvV⟩).1, (H.mem_grundyEdgeFootprint_iff _ i _).mpr
+  · have hi : i.val < S.length := by simpa using i.isLt
+    obtain ⟨v, hv⟩ := hS.2 ⟨i.val, hi⟩
+    obtain ⟨hvi, hvV, hall⟩ := (G.mem_grundyEdgeFootprint_iff S ⟨i.val, hi⟩ v).mp hv
+    refine ⟨(φ.toEquiv ⟨v, hvV⟩).val, (H.mem_grundyEdgeFootprint_iff _ i _).mpr
       ⟨by simpa [Fin.getElem_fin, List.getElem_map] using
           (val_mem_mapSet_iff φ.toEquiv ⟨v, hvV⟩).mpr hvi,
-        (φ.toEquiv ⟨v, hvV⟩).2, fun j hj ↦ ?_⟩⟩
-    have hj' : j.1 < S.length := by simpa using j.2
-    simpa [Fin.getElem_fin, List.getElem_map, val_mem_mapSet_iff] using hall ⟨j.1, hj'⟩ hj
+        (φ.toEquiv ⟨v, hvV⟩).property, fun j hj ↦ ?_⟩⟩
+    have hj' : j.val < S.length := by simpa using j.isLt
+    simpa [Fin.getElem_fin, List.getElem_map, val_mem_mapSet_iff] using hall ⟨j.val, hj'⟩ hj
 
 /-- Positive non-vacuity witness on the nontrivial carrier `Fin 2` for
 `Hypergraph.IsGrundyEdgeSeq`. -/
@@ -408,8 +408,8 @@ theorem IsEdgeCovering.prod {H₁ : Hypergraph V₁} {H₂ : Hypergraph V₂}
 /-- Canonical commutativity isomorphism `(H₁.prod H₂).Iso (H₂.prod H₁)`. -/
 def prodCommIso (H₁ : Hypergraph V₁) (H₂ : Hypergraph V₂) : (H₁.prod H₂).Iso (H₂.prod H₁) :=
   let e : V(H₁.prod H₂) ≃ V(H₂.prod H₁) :=
-    { toFun := fun x ↦ ⟨(x.1.2, x.1.1), x.2.2, x.2.1⟩
-      invFun := fun y ↦ ⟨(y.1.2, y.1.1), y.2.2, y.2.1⟩
+    { toFun := fun x ↦ ⟨(x.val.2, x.val.1), x.property.2, x.property.1⟩
+      invFun := fun y ↦ ⟨(y.val.2, y.val.1), y.property.2, y.property.1⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   { toEquiv := e
     map_edgeSet' := by
@@ -430,7 +430,7 @@ def prodCommIso (H₁ : Hypergraph V₁) (H₂ : Hypergraph V₂) : (H₁.prod H
 
 /-- Evaluating `prodCommIso` swaps the two vertex coordinates. -/
 theorem prodCommIso_toEquiv_apply (H₁ : Hypergraph V₁) (H₂ : Hypergraph V₂)
-    (x : V(H₁.prod H₂)) : ((prodCommIso H₁ H₂).toEquiv x).1 = (x.1.2, x.1.1) := rfl
+    (x : V(H₁.prod H₂)) : ((prodCommIso H₁ H₂).toEquiv x).val = (x.val.2, x.val.1) := rfl
 
 /-- Functoriality of `Hypergraph.prod` on hypergraph isomorphisms. -/
 def prodCongrIso {H₁ : Hypergraph V₁} {H₁' : Hypergraph W₁}
@@ -438,11 +438,14 @@ def prodCongrIso {H₁ : Hypergraph V₁} {H₁' : Hypergraph W₁}
     (φ₁ : H₁.Iso H₁') (φ₂ : H₂.Iso H₂') : (H₁.prod H₂).Iso (H₁'.prod H₂') :=
   let e : V(H₁.prod H₂) ≃ V(H₁'.prod H₂') :=
     { toFun := fun x ↦
-        ⟨((φ₁.toEquiv ⟨x.1.1, x.2.1⟩).1, (φ₂.toEquiv ⟨x.1.2, x.2.2⟩).1),
-          (φ₁.toEquiv ⟨x.1.1, x.2.1⟩).2, (φ₂.toEquiv ⟨x.1.2, x.2.2⟩).2⟩
+        ⟨((φ₁.toEquiv ⟨x.val.1, x.property.1⟩).val, (φ₂.toEquiv ⟨x.val.2, x.property.2⟩).val),
+          (φ₁.toEquiv ⟨x.val.1, x.property.1⟩).property,
+              (φ₂.toEquiv ⟨x.val.2, x.property.2⟩).property⟩
       invFun := fun y ↦
-        ⟨((φ₁.toEquiv.symm ⟨y.1.1, y.2.1⟩).1, (φ₂.toEquiv.symm ⟨y.1.2, y.2.2⟩).1),
-          (φ₁.toEquiv.symm ⟨y.1.1, y.2.1⟩).2, (φ₂.toEquiv.symm ⟨y.1.2, y.2.2⟩).2⟩
+        ⟨((φ₁.toEquiv.symm ⟨y.val.1, y.property.1⟩).val,
+            (φ₂.toEquiv.symm ⟨y.val.2, y.property.2⟩).val),
+          (φ₁.toEquiv.symm ⟨y.val.1, y.property.1⟩).property,
+              (φ₂.toEquiv.symm ⟨y.val.2, y.property.2⟩).property⟩
       left_inv := fun ⟨⟨x₁, x₂⟩, hx₁, hx₂⟩ ↦ Subtype.ext <| Prod.ext
         (congrArg Subtype.val (φ₁.toEquiv.symm_apply_apply ⟨x₁, hx₁⟩))
         (congrArg Subtype.val (φ₂.toEquiv.symm_apply_apply ⟨x₂, hx₂⟩))
@@ -473,8 +476,8 @@ def prodCongrIso {H₁ : Hypergraph V₁} {H₁' : Hypergraph W₁}
 theorem prodCongrIso_toEquiv_apply {H₁ : Hypergraph V₁} {H₁' : Hypergraph W₁}
     {H₂ : Hypergraph V₂} {H₂' : Hypergraph W₂} (φ₁ : H₁.Iso H₁') (φ₂ : H₂.Iso H₂')
     (x : V(H₁.prod H₂)) :
-    ((prodCongrIso φ₁ φ₂).toEquiv x).1 =
-      ((φ₁.toEquiv ⟨x.1.1, x.2.1⟩).1, (φ₂.toEquiv ⟨x.1.2, x.2.2⟩).1) := rfl
+    ((prodCongrIso φ₁ φ₂).toEquiv x).val =
+      ((φ₁.toEquiv ⟨x.val.1, x.property.1⟩).val, (φ₂.toEquiv ⟨x.val.2, x.property.2⟩).val) := rfl
 
 private lemma length_flatMap_map {α β γ : Type*} (l₁ : List α) (l₂ : List β) (f : α → β → γ) :
     (l₁.flatMap fun a ↦ l₂.map (f a)).length = l₁.length * l₂.length := by
@@ -520,33 +523,34 @@ theorem IsGrundyEdgeSeq.prod_flatMap {H₁ : Hypergraph V₁} {H₂ : Hypergraph
   · obtain ⟨e₁, he₁, he'⟩ := List.mem_flatMap.mp he
     obtain ⟨e₂, he₂, rfl⟩ := List.mem_map.mp he'
     exact ⟨e₁, hS₁.1 e₁ he₁, e₂, hS₂.1 e₂ he₂, rfl⟩
-  · have hi_mul : i.1 < S₁.length * S₂.length := hlen ▸ i.2
+  · have hi_mul : i.val < S₁.length * S₂.length := hlen ▸ i.isLt
     have hpos : 0 < S₂.length := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hi_mul
-    have hq : i.1 / S₂.length < S₁.length :=
+    have hq : i.val / S₂.length < S₁.length :=
       Nat.div_lt_of_lt_mul (Nat.mul_comm S₁.length S₂.length ▸ hi_mul)
-    have hr : i.1 % S₂.length < S₂.length := Nat.mod_lt _ hpos
-    obtain ⟨v₁, hv₁⟩ := hS₁.2 ⟨i.1 / S₂.length, hq⟩
-    obtain ⟨v₂, hv₂⟩ := hS₂.2 ⟨i.1 % S₂.length, hr⟩
+    have hr : i.val % S₂.length < S₂.length := Nat.mod_lt _ hpos
+    obtain ⟨v₁, hv₁⟩ := hS₁.2 ⟨i.val / S₂.length, hq⟩
+    obtain ⟨v₂, hv₂⟩ := hS₂.2 ⟨i.val % S₂.length, hr⟩
     obtain ⟨hv₁e, hv₁V, hv₁all⟩ :=
-      (H₁.mem_grundyEdgeFootprint_iff S₁ ⟨i.1 / S₂.length, hq⟩ v₁).mp hv₁
+      (H₁.mem_grundyEdgeFootprint_iff S₁ ⟨i.val / S₂.length, hq⟩ v₁).mp hv₁
     obtain ⟨hv₂e, hv₂V, hv₂all⟩ :=
-      (H₂.mem_grundyEdgeFootprint_iff S₂ ⟨i.1 % S₂.length, hr⟩ v₂).mp hv₂
+      (H₂.mem_grundyEdgeFootprint_iff S₂ ⟨i.val % S₂.length, hr⟩ v₂).mp hv₂
     refine ⟨(v₁, v₂), ((H₁.prod H₂).mem_grundyEdgeFootprint_iff S i (v₁, v₂)).mpr
       ⟨?_, ⟨hv₁V, hv₂V⟩, fun j hj ↦ ?_⟩⟩
-    · rw [Fin.getElem_fin, getElem_flatMap_map S₁ S₂ (· ×ˢ ·) i.1 i.2 hq hr]; exact ⟨hv₁e, hv₂e⟩
-    · have hj_mul : j.1 < S₁.length * S₂.length := hlen ▸ j.2
-      have hqj : j.1 / S₂.length < S₁.length :=
+    · rw [Fin.getElem_fin, getElem_flatMap_map S₁ S₂
+        (· ×ˢ ·) i.val i.isLt hq hr]; exact ⟨hv₁e, hv₂e⟩
+    · have hj_mul : j.val < S₁.length * S₂.length := hlen ▸ j.isLt
+      have hqj : j.val / S₂.length < S₁.length :=
         Nat.div_lt_of_lt_mul (Nat.mul_comm S₁.length S₂.length ▸ hj_mul)
-      have hrj : j.1 % S₂.length < S₂.length := Nat.mod_lt _ hpos
-      rw [Fin.getElem_fin, getElem_flatMap_map S₁ S₂ (· ×ˢ ·) j.1 j.2 hqj hrj]
+      have hrj : j.val % S₂.length < S₂.length := Nat.mod_lt _ hpos
+      rw [Fin.getElem_fin, getElem_flatMap_map S₁ S₂ (· ×ˢ ·) j.val j.isLt hqj hrj]
       rintro ⟨h1, h2⟩
       rcases lt_or_eq_of_le (Nat.div_le_div_right (le_of_lt hj)) with hdiv_lt | hdiv_eq
-      · exact hv₁all ⟨j.1 / S₂.length, hqj⟩ (Fin.mk_lt_mk.mpr hdiv_lt) h1
-      · have hmod_lt : j.1 % S₂.length < i.1 % S₂.length := by
-          have hj_eq := Nat.div_add_mod j.1 S₂.length
-          have hi_eq := Nat.div_add_mod i.1 S₂.length
-          rw [hdiv_eq] at hj_eq; have : j.1 < i.1 := hj; omega
-        exact hv₂all ⟨j.1 % S₂.length, hrj⟩ (Fin.mk_lt_mk.mpr hmod_lt) h2
+      · exact hv₁all ⟨j.val / S₂.length, hqj⟩ (Fin.mk_lt_mk.mpr hdiv_lt) h1
+      · have hmod_lt : j.val % S₂.length < i.val % S₂.length := by
+          have hj_eq := Nat.div_add_mod j.val S₂.length
+          have hi_eq := Nat.div_add_mod i.val S₂.length
+          rw [hdiv_eq] at hj_eq; have : j.val < i.val := hj; omega
+        exact hv₂all ⟨j.val % S₂.length, hrj⟩ (Fin.mk_lt_mk.mpr hmod_lt) h2
 
 /-- **Supermultiplicativity of the Grundy covering number under hypergraph direct products.** -/
 theorem grundyCoveringNumber_mul_le_prod {H₁ : Hypergraph V₁} {H₂ : Hypergraph V₂}
@@ -609,7 +613,7 @@ theorem isGrundyEdgeSeq_activeCore_iff (H : Hypergraph V) (S : List (Set V)) :
       exact ⟨hE S[i] he, fun h0 ↦ Set.notMem_empty v (Set.mem_singleton_iff.mp h0 ▸ hvi)⟩
     · obtain ⟨v, hv⟩ := hF i; obtain ⟨hvi, -, hall⟩ := (H.mem_grundyEdgeFootprint_iff S i v).mp hv
       exact ⟨v, (H.activeCore.mem_grundyEdgeFootprint_iff S i v).mpr
-        ⟨hvi, Set.mem_sUnion.mpr ⟨S[i], hE S[i] (List.getElem_mem i.2), hvi⟩, hall⟩⟩
+        ⟨hvi, Set.mem_sUnion.mpr ⟨S[i], hE S[i] (List.getElem_mem i.isLt), hvi⟩, hall⟩⟩
 
 /-- Passing to the active core preserves the Grundy covering number. -/
 @[simp] theorem grundyCoveringNumber_activeCore (H : Hypergraph V) :
@@ -633,8 +637,8 @@ theorem activeCore_prod (H₁ : Hypergraph V₁) (H₂ : Hypergraph V₂) :
         e₂, ⟨he₂, fun h2 ↦ hne (by simp [h2])⟩, rfl⟩
     · rintro ⟨e₁, ⟨he₁, hne₁⟩, e₂, ⟨he₂, hne₂⟩, rfl⟩
       exact ⟨⟨e₁, he₁, e₂, he₂, rfl⟩,
-        ((Set.nonempty_iff_ne_empty.mpr hne₁).prod
-          (Set.nonempty_iff_ne_empty.mpr hne₂)).ne_empty⟩
+        ((Set.ne_empty_iff_nonempty.mp hne₁).prod
+          (Set.ne_empty_iff_nonempty.mp hne₂)).ne_empty⟩
 
 /-- Multiplicativity of the Grundy covering number for `H₁.prod H₂` reduces to multiplicativity
 for `H₁.activeCore.prod H₂.activeCore`. -/

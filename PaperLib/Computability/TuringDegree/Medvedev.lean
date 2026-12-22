@@ -853,7 +853,7 @@ theorem exists_medvedevReducible_not_truthTableMedvedevReducible :
     have hev (n : ℕ) : Code.eval (boolOracle X) c n = Part.some (if K₀ n then 1 else 0) := by
       have hpr : Nat.pair (m + 1) n ∈ Code.eval (boolOracle X)
           (Code.pair (Code.comp Code.succ findTrue) (Code.pair Code.left Code.right)) n := by
-        refine Code.mem_eval_pair.2 ⟨m + 1, ?_, n, by simp [Code.eval_pair, Seq.seq], rfl⟩
+        refine Code.mem_eval_pair.2 ⟨m + 1, ?_, n, by simp, rfl⟩
         rw [Code.eval_comp, hfind n]
         change m + 1 ∈ (Part.some m).bind (fun y ↦ Code.eval (boolOracle X) Code.succ y)
         rw [Part.bind_some, Code.eval_succ]; exact Part.mem_some _

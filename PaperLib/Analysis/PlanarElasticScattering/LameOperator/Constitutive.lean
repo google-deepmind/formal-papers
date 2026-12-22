@@ -663,12 +663,12 @@ theorem complianceTensor_hookeTensor {lam mu : ℝ} {S : Matrix (Fin 2) (Fin 2) 
 noncomputable def hookeTensorSymmRestrict (lam mu : ℝ)
     (S : {S : Matrix (Fin 2) (Fin 2) ℂ // S.IsSymm}) :
     {S : Matrix (Fin 2) (Fin 2) ℂ // S.IsSymm} :=
-  ⟨hookeTensor lam mu S.1, isSymm_hookeTensor lam mu S.1⟩
+  ⟨hookeTensor lam mu S.val, isSymm_hookeTensor lam mu S.val⟩
 
 /-- Underlying matrix of `hookeTensorSymmRestrict lam mu S`. -/
 @[simp, grind =] lemma coe_hookeTensorSymmRestrict (lam mu : ℝ)
     (S : {S : Matrix (Fin 2) (Fin 2) ℂ // S.IsSymm}) :
-    (hookeTensorSymmRestrict lam mu S : Matrix (Fin 2) (Fin 2) ℂ) = hookeTensor lam mu S.1 := rfl
+    (hookeTensorSymmRestrict lam mu S : Matrix (Fin 2) (Fin 2) ℂ) = hookeTensor lam mu S.val := rfl
 
 /-- Sharp **iff** characterization of bijectivity of `hookeTensor` restricted to symmetric `2 × 2`
 complex matrices: `hookeTensorSymmRestrict lam mu` is bijective if and only if
@@ -701,9 +701,10 @@ theorem bijective_hookeTensor_restrict_isSymm_iff (lam mu : ℝ) :
       norm_num at h10
   · rintro ⟨hmu, hbulk⟩
     exact Function.bijective_iff_has_inverse.mpr
-      ⟨fun Sigma ↦ ⟨complianceTensor lam mu Sigma.1, isSymm_complianceTensor lam mu Sigma.2⟩,
-        fun S ↦ Subtype.ext (complianceTensor_hookeTensor S.2 hmu hbulk),
-        fun Sigma ↦ Subtype.ext (hookeTensor_complianceTensor Sigma.2 hmu hbulk)⟩
+      ⟨fun Sigma ↦ ⟨complianceTensor lam mu Sigma.val,
+        isSymm_complianceTensor lam mu Sigma.property⟩,
+        fun S ↦ Subtype.ext (complianceTensor_hookeTensor S.property hmu hbulk),
+        fun Sigma ↦ Subtype.ext (hookeTensor_complianceTensor Sigma.property hmu hbulk)⟩
 
 end ConstitutiveAlgebra
 

@@ -1,18 +1,18 @@
 module
 
 public import PaperLib.Algebra.EvolutionAlgebra.Basic
-public import PaperLib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.Finiteness.Nakayama
+import TauCeti.FieldTheory.RealClosure.FiniteExtension
 
 /-!
 # Idempotent Coordinate Ring, Upper Bound, and Existence of Nonzero Idempotents
@@ -52,9 +52,8 @@ an arbitrary field `K` (valid in every characteristic, including characteristic 
   `ncard_idempotents_le_two_pow`
 - **Odd-extension theorem and real/algebraically closed corollaries**:
   `exists_maximal_odd_finrank_of_odd_finrank`, `exists_isNonzeroIdempotent_of_no_odd_extension`,
-  `exists_isNonzeroIdempotent_of_no_odd_extension'`, `not_exists_odd_extension_of_isRealClosed`,
-  `exists_isNonzeroIdempotent_of_isRealClosed`, `two_le_ncard_idempotents_of_isRealClosed`,
-  `exists_isNonzeroIdempotent_of_isAlgClosed`
+  `exists_isNonzeroIdempotent_of_no_odd_extension'`, `exists_isNonzeroIdempotent_of_isRealClosed`,
+  `two_le_ncard_idempotents_of_isRealClosed`, `exists_isNonzeroIdempotent_of_isAlgClosed`
 -/
 
 @[expose] public section
@@ -109,7 +108,7 @@ private lemma mem_span_squarefree_of_monomial (B : Matrix (Fin n) (Fin n) K) :
       ext i
       have hi : m i ≤ ∑ j : Fin n, m j :=
         Finset.single_le_sum (f := fun j ↦ m j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-      simp only [Finsupp.zero_apply]; omega
+      simp only [zero_apply]; omega
     subst hm0
     rw [show Ideal.Quotient.mk (idempotentIdeal B) (MvPolynomial.monomial (0 : Fin n →₀ ℕ) (1 : K))
         = ∏ i ∈ (∅ : Finset (Fin n)), Ideal.Quotient.mk (idempotentIdeal B) (MvPolynomial.X i) by
@@ -132,14 +131,14 @@ private lemma mem_span_squarefree_of_monomial (B : Matrix (Fin n) (Fin n) K) :
     · push Not at hsqfree; obtain ⟨i₀, hi₀⟩ := hsqfree
       let m' : Fin n →₀ ℕ := m - Finsupp.single i₀ 2
       have hm_eq : m = m' + Finsupp.single i₀ 2 := by
-        ext i; simp only [m', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        ext i; simp only [m', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         by_cases hi : i = i₀
         · subst hi; rw [ite_eq_left rfl]; omega
-        · rw [ite_eq_right (Ne.symm hi), Nat.sub_zero, add_zero]
+        · rw [ite_eq_right hi, Nat.sub_zero, add_zero]
       have hsum_m' : ∑ i : Fin n, m' i + 2 = ∑ i : Fin n, m i := by
         conv_rhs => rw [hm_eq]
-        simp only [Finsupp.add_apply, Finset.sum_add_distrib, Finsupp.single_apply,
-          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+        simp only [add_apply, Finset.sum_add_distrib, Finsupp.single_apply,
+          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       have hmul : Ideal.Quotient.mk (idempotentIdeal B) (MvPolynomial.monomial m (1 : K)) =
           Ideal.Quotient.mk (idempotentIdeal B) (MvPolynomial.monomial m' (1 : K)) *
             Ideal.Quotient.mk (idempotentIdeal B) (MvPolynomial.X i₀) ^ 2 := by
@@ -155,8 +154,8 @@ private lemma mem_span_squarefree_of_monomial (B : Matrix (Fin n) (Fin n) K) :
         rw [← map_mul, MvPolynomial.X, MvPolynomial.monomial_mul_monomial, mul_one]]
       refine ih mj ?_
       have hsum_j : ∑ i : Fin n, mj i = (∑ i : Fin n, m' i) + 1 := by
-        simp only [mj, Finsupp.add_apply, Finset.sum_add_distrib, Finsupp.single_apply,
-          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+        simp only [mj, add_apply, Finset.sum_add_distrib, Finsupp.single_apply,
+          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       omega
 
 /-- The `2^n` squarefree monomials `∏ i ∈ S, mk (X i)` span `idempotentQuot B` over `K`. -/
@@ -375,9 +374,6 @@ theorem idempotentQuotEquiv_prod (B : Matrix (Fin n) (Fin n) K) (S : Finset (Fin
   rw [← idempotentQuotBasis_apply B S, idempotentQuotEquiv]; ext T
   rw [Module.Basis.equivFun_apply, (idempotentQuotBasis B).repr_self, Finsupp.single_apply,
     Pi.single_apply]
-  by_cases h : T = S
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 @[simp]
 theorem idempotentQuotEquiv_symm_single (B : Matrix (Fin n) (Fin n) K) (S : Finset (Fin n)) :
@@ -434,13 +430,13 @@ noncomputable def idempotentsEquivAlgHom (ω : Matrix (Fin n) (Fin n) K) (hdet :
     NonAssocAlgebra.idempotents (OfMatrix ω) ≃ (idempotentQuot ω.transpose⁻¹ →ₐ[K] K) where
   toFun x :=
     Ideal.Quotient.liftₐ (idempotentIdeal ω.transpose⁻¹)
-      (MvPolynomial.aeval fun i : Fin n ↦ x.1 i) <| fun p hp ↦ by
+      (MvPolynomial.aeval fun i : Fin n ↦ x.val i) <| fun p hp ↦ by
       rw [idempotentIdeal_def] at hp
       refine Submodule.span_induction ?_ (map_zero _)
         (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
         (fun a b _ hb ↦ by rw [smul_eq_mul, map_mul, hb, mul_zero]) hp
       rintro _ ⟨i, rfl⟩
-      have hsq := (mem_idempotents_ofMatrix_iff_sq_eq ω hdet x.1).mp x.2 i
+      have hsq := (mem_idempotents_ofMatrix_iff_sq_eq ω hdet x.val).mp x.property i
       simp [map_sub, map_pow, map_sum, map_mul, hsq]
   invFun φ :=
     ⟨fun i ↦ φ (Ideal.Quotient.mk (idempotentIdeal ω.transpose⁻¹) (MvPolynomial.X i)),
@@ -448,7 +444,7 @@ noncomputable def idempotentsEquivAlgHom (ω : Matrix (Fin n) (Fin n) K) (hdet :
         simpa [map_pow, map_sum, map_smul, smul_eq_mul] using
           congrArg φ (mk_X_sq ω.transpose⁻¹ i)⟩
   left_inv x := Subtype.ext <| funext fun i ↦ by
-    change MvPolynomial.aeval (fun j : Fin n ↦ x.1 j) (MvPolynomial.X i) = x.1 i; simp
+    change MvPolynomial.aeval (fun j : Fin n ↦ x.val j) (MvPolynomial.X i) = x.val i; simp
   right_inv φ := Ideal.Quotient.algHom_ext K <| MvPolynomial.algHom_ext fun i ↦ by
     change MvPolynomial.aeval
       (fun j : Fin n ↦ φ (Ideal.Quotient.mk (idempotentIdeal ω.transpose⁻¹) (MvPolynomial.X j)))
@@ -459,13 +455,13 @@ noncomputable def idempotentsEquivAlgHom (ω : Matrix (Fin n) (Fin n) K) (hdet :
 theorem idempotentsEquivAlgHom_apply_mk_X (ω : Matrix (Fin n) (Fin n) K) (hdet : ω.det ≠ 0)
     (x : NonAssocAlgebra.idempotents (OfMatrix ω)) (i : Fin n) :
     idempotentsEquivAlgHom ω hdet x
-      (Ideal.Quotient.mk (idempotentIdeal ω.transpose⁻¹) (MvPolynomial.X i)) = x.1 i := by
-  change MvPolynomial.aeval (fun j : Fin n ↦ x.1 j) (MvPolynomial.X i) = x.1 i; simp
+      (Ideal.Quotient.mk (idempotentIdeal ω.transpose⁻¹) (MvPolynomial.X i)) = x.val i := by
+  change MvPolynomial.aeval (fun j : Fin n ↦ x.val j) (MvPolynomial.X i) = x.val i; simp
 
 @[simp]
 theorem idempotentsEquivAlgHom_symm_apply (ω : Matrix (Fin n) (Fin n) K) (hdet : ω.det ≠ 0)
     (φ : idempotentQuot ω.transpose⁻¹ →ₐ[K] K) (i : Fin n) :
-    ((idempotentsEquivAlgHom ω hdet).symm φ).1 i =
+    ((idempotentsEquivAlgHom ω hdet).symm φ).val i =
       φ (Ideal.Quotient.mk (idempotentIdeal ω.transpose⁻¹) (MvPolynomial.X i)) := rfl
 
 /-- For an invertible structure matrix `ω : Matrix (Fin n) (Fin n) K`, `OfMatrix ω` has finitely
@@ -579,7 +575,7 @@ theorem exists_maximal_odd_finrank_of_odd_finrank {K : Type u} [Field K] {R : Ty
         exact ⟨J, lt_of_le_of_ne hIJ (fun h ↦ hxI (h ▸ hxJ)), fun htop ↦
           h1J (htop ▸ Submodule.mem_top)⟩
       obtain ⟨J, hIJ, hJne⟩ := hlt
-      obtain ⟨x, hxJ, hxI⟩ := IsConcreteLE.exists_of_lt hIJ
+      obtain ⟨x, hxJ, hxI⟩ := exists_mem_notMem_of_lt hIJ
       let J' : Ideal R := I ⊔ Ideal.span {x}
       have hIJ' : I ≤ J' := le_sup_left
       have hJ'J : J' ≤ J := sup_le hIJ.le (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hxJ))
@@ -757,7 +753,7 @@ private theorem exists_nonzero_idempotent_ofMatrix_of_no_odd_extension {n : ℕ}
     have h1 : ev₀ r = 1 := sub_eq_zero.mp (by simpa using hev₀_m _ hr_sub)
     rw [heq, h1] at hφ_r; exact one_ne_zero hφ_r
   let u := (idempotentsEquivAlgHom ω hdet).symm φ
-  refine ⟨u.1, fun hu0 ↦ hφ_ne ?_, u.2⟩
+  refine ⟨u.val, fun hu0 ↦ hφ_ne ?_, u.property⟩
   simpa [u, ev₀] using congrArg (idempotentsEquivAlgHom ω hdet)
     (Subtype.ext hu0 : u = ⟨0, NonAssocAlgebra.zero_mem_idempotents⟩)
 
@@ -799,42 +795,6 @@ end OddExtensionTheorems
 
 section RealClosedAndAlgClosed
 
-private lemma finrank_eq_one_of_forall_minpoly_root {K : Type u} {L : Type v} [Field K] [Field L]
-    [Algebra K L] [Module.Finite K L]
-    (hroot : ∀ α : L, ∃ r : K, (minpoly K α).IsRoot r) : Module.finrank K L = 1 := by
-  by_contra hne1
-  have hnotbij : ¬ Function.Bijective (algebraMap K L) :=
-    mt (Algebra.finrank_eq_one_iff_bijective_algebraMap (F := K) (E := L)).mpr hne1
-  have hnotsurj : ¬ Function.Surjective (algebraMap K L) :=
-    fun hsurj ↦ hnotbij ⟨(algebraMap K L).injective, hsurj⟩
-  rw [Function.Surjective] at hnotsurj; push Not at hnotsurj
-  obtain ⟨α, hα⟩ := hnotsurj
-  have hint : IsIntegral K α := Algebra.IsIntegral.isIntegral α
-  have hirr : Irreducible (minpoly K α) := minpoly.irreducible hint
-  obtain ⟨r, hr⟩ := hroot α
-  have hdeg1 : (minpoly K α).natDegree = 1 :=
-    Polynomial.natDegree_eq_of_degree_eq_some
-      (Polynomial.degree_eq_one_of_irreducible_of_root hirr hr)
-  let F : IntermediateField K L := IntermediateField.adjoin K {α}
-  have hbot : F = ⊥ :=
-    IntermediateField.finrank_eq_one_iff.mp (by rw [IntermediateField.adjoin.finrank hint, hdeg1])
-  have hmem : α ∈ (⊥ : IntermediateField K L) := by
-    rw [← hbot]; exact IntermediateField.mem_adjoin_simple_self K α
-  obtain ⟨c, hc⟩ := IntermediateField.mem_bot.mp hmem
-  exact hα c hc
-
-/-- Every field extension `L / R` of odd degree over a real closed field `R` has degree `1`. -/
-theorem not_exists_odd_extension_of_isRealClosed {R : Type u} [Field R] [IsRealClosed R]
-    (L : Type v) [Field L] [Algebra R L] (hodd : Odd (Module.finrank R L)) :
-    Module.finrank R L = 1 := by
-  have : Module.Finite R L := Module.finite_of_finrank_pos hodd.pos
-  refine finrank_eq_one_of_forall_minpoly_root fun α ↦ ?_
-  have hint : IsIntegral R α := Algebra.IsIntegral.isIntegral α
-  let F : IntermediateField R L := IntermediateField.adjoin R {α}
-  have hdvd : (minpoly R α).natDegree ∣ Module.finrank R L := by
-    rw [← IntermediateField.adjoin.finrank hint]; exact Module.finrank_dvd_finrank_right R F L
-  exact IsRealClosed.exists_isRoot_of_odd_natDegree (hodd.of_dvd_nat hdvd)
-
 /-- Every nonzero finite-dimensional perfect evolution algebra over a real closed field admits a
 nonzero idempotent. -/
 theorem exists_isNonzeroIdempotent_of_isRealClosed {ι : Type*} {R : Type u} {A : Type v}
@@ -842,8 +802,8 @@ theorem exists_isNonzeroIdempotent_of_isRealClosed {ι : Type*} {R : Type u} {A 
     [IsScalarTower R A A] [SMulCommClass R A A] (b : Module.Basis ι R A) (hb : IsNaturalBasis b)
     (hperf : NonAssocAlgebra.IsPerfect R A) :
     ∃ u : A, NonAssocAlgebra.IsNonzeroIdempotent u :=
-  exists_isNonzeroIdempotent_of_no_odd_extension' b hb hperf fun L _ _ hodd ↦
-    (not_exists_odd_extension_of_isRealClosed L hodd).le
+  exists_isNonzeroIdempotent_of_no_odd_extension' b hb hperf fun _ _ _ hodd ↦
+    (TauCeti.RealClosure.finrank_eq_one_of_odd hodd).le
 
 /-- Every nonzero finite-dimensional perfect evolution algebra over a real closed field has at
 least two idempotents (namely `0` and a nonzero idempotent); combined with
@@ -870,9 +830,8 @@ theorem exists_isNonzeroIdempotent_of_isAlgClosed {ι : Type*} {K : Type u} {A :
     ∃ u : A, NonAssocAlgebra.IsNonzeroIdempotent u := by
   refine exists_isNonzeroIdempotent_of_no_odd_extension' b hb hperf fun L _ _ hodd ↦ ?_
   have : Module.Finite K L := Module.finite_of_finrank_pos hodd.pos
-  refine (finrank_eq_one_of_forall_minpoly_root fun α ↦ ?_).le
-  have hirr : Irreducible (minpoly K α) := minpoly.irreducible (Algebra.IsIntegral.isIntegral α)
-  exact IsAlgClosed.exists_root (minpoly K α) (Polynomial.degree_pos_of_irreducible hirr).ne'
+  exact ((Algebra.finrank_eq_one_iff_bijective_algebraMap (F := K) (E := L)).mpr
+    IsAlgClosed.algebraMap_bijective_of_isIntegral).le
 
 end RealClosedAndAlgClosed
 end NonzeroIdempotentExistence

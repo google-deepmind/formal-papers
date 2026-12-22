@@ -77,6 +77,11 @@ finite ground set of size `n > k + 1`:
   `Finset.exists_odd_isCoverFree_two_counterexample_fin_four`,
   `Finset.exists_even_isCoverFree_two_counterexample_fin_five`: `[Nontrivial]` attainment and
   threshold-sharpness witnesses.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -221,7 +221,7 @@ theorem gaussianPeriod_eq_sum_pow_eq_one {R : Type*} [Semiring R] (ζ : R) {r k 
   rw [gaussianPeriod_eq_sum_zpowers ζ hk hm]
   exact Finset.sum_bij (fun u _ ↦ (u : (ZMod r)ˣ))
     (fun u _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (mem_zpowers_pow_iff_pow_div_eq_one hk hm u.1).mp u.2⟩)
+      (mem_zpowers_pow_iff_pow_div_eq_one hk hm u.val).mp u.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ⟨⟨u, (mem_zpowers_pow_iff_pow_div_eq_one hk hm u).mpr (Finset.mem_filter.mp hu).2⟩,
       Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
@@ -413,7 +413,7 @@ theorem algebraMap_trace_fixedField_zeta (hk : k ∣ r - 1) (hζ : IsPrimitiveRo
   refine Finset.sum_bij (fun τ _ ↦ e τ) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ e.injective h) (fun u _ ↦ ⟨e.symm u, Finset.mem_univ _, e.apply_symm_apply u⟩)
     fun τ _ ↦ ?_
-  have hτ := autEquivPow_apply_of_pow_eq_one K hirr (F.fixingSubgroupEquiv.symm τ).1 hζ.pow_eq_one
+  have hτ := autEquivPow_apply_of_pow_eq_one K hirr (F.fixingSubgroupEquiv.symm τ).val hζ.pow_eq_one
   rwa [IntermediateField.coe_fixingSubgroupEquiv_symm_apply] at hτ
 
 /-- **Relative trace from $K$ to `ZMod.gaussianPeriodField ζ r k m`**:

@@ -45,6 +45,9 @@ finitely many multiprojective zeros with exact cardinality `multihomogBezoutBoun
 * A. J. Sommese and C. W. Wampler, *The Numerical Solution of Systems of Polynomials Arising in
   Engineering and Science*, World Scientific, Hackensack, NJ, 2005, Chapter 8,
   ISBN `978-981-256-184-8`.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +85,7 @@ private def splitLinearEquiv {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin 
     (idx : MultiProjChart r) :
     ((Fin R → ℂ) × RestSystem d idx) ≃ₗ[ℂ] MultiHomogSystem r d where
   toFun p j e := if h : e = baseExp idx (d j) then p.1 j else p.2 j ⟨e, h⟩
-  invFun G := (fun j ↦ G j (baseExp idx (d j)), fun j e ↦ G j e.1)
+  invFun G := (fun j ↦ G j (baseExp idx (d j)), fun j e ↦ G j e.val)
   map_add' p q := by
     ext j e
     by_cases h : e = baseExp idx (d j) <;> simp [h]
@@ -93,7 +96,7 @@ private def splitLinearEquiv {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin 
     rcases p with ⟨c, g⟩
     ext j e
     · simp
-    · simp [e.2]
+    · simp [e.property]
   right_inv G := by
     ext j e
     by_cases h : e = baseExp idx (d j)
@@ -141,7 +144,7 @@ private lemma contDiff_chartMonomial {K : ℕ} {r w : Fin K → ℕ} (idx : Mult
 private def evalRest {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (idx : MultiProjChart r) (g : RestSystem d idx)
     (x : (Σ l : Fin K, Fin (r l)) → ℂ) (j : Fin R) : ℂ :=
-  ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.1 x
+  ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.val x
 
 private lemma chartEval_splitEquiv {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (idx : MultiProjChart r) (c : Fin R → ℂ) (g : RestSystem d idx)
@@ -162,8 +165,8 @@ private lemma chartEval_splitEquiv {K R : ℕ} {r : Fin K → ℕ} {d : Fin R �
       (fun e ↦ by simp)
       (fun e ↦ splitEquiv idx (c, g) j e * chartMonomial idx e x)).trans ?_
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    change splitLinearEquiv idx (c, g) j e.1 * chartMonomial idx e.1 x = _
-    simp [splitLinearEquiv, e.2]
+    change splitLinearEquiv idx (c, g) j e.val * chartMonomial idx e.val x = _
+    simp [splitLinearEquiv, e.property]
 
 private noncomputable def evalAtChartCLM {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
     (idx : MultiProjChart r) (x : (Σ l : Fin K, Fin (r l)) → ℂ) :
@@ -213,8 +216,8 @@ private lemma contDiff_evalRest_pair {K R : ℕ} {r : Fin K → ℕ} {d : Fin R 
         (ContinuousLinearMap.snd ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx)))).contDiff
   have h2 : ContDiff ℂ ∞
       (fun p : ((Σ l : Fin K, Fin (r l)) → ℂ) × RestSystem d idx ↦
-        chartMonomial idx e.1 p.1) :=
-    (contDiff_chartMonomial idx e.1).comp contDiff_fst
+        chartMonomial idx e.val p.1) :=
+    (contDiff_chartMonomial idx e.val).comp contDiff_fst
   exact h1.mul h2
 
 private lemma contDiff_graphMap {K R : ℕ} {r : Fin K → ℕ} {d : Fin R → Fin K → ℕ}
@@ -261,7 +264,7 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
       (fun p : ((Σ l : Fin K, Fin (r l)) → ℂ) × RestSystem d idx ↦
           evalAtChartCLM idx x (graphMap (d := d) idx p)) =
         fun p j ↦ ∑ e : RestExp idx (d j),
-          p.2 j e * (chartMonomial idx e.1 x - chartMonomial idx e.1 p.1) := by
+          p.2 j e * (chartMonomial idx e.val x - chartMonomial idx e.val p.1) := by
     ext p j
     rw [evalAtChartCLM_apply]
     unfold graphMap
@@ -272,7 +275,7 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
   have hchart_sub :
       (fun y : (Σ l : Fin K, Fin (r l)) → ℂ ↦ chartEval G idx y) =
         fun y j ↦ (-evalRest idx g x j) +
-          ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.1 y := by
+          ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.val y := by
     ext y j
     change chartEval (splitEquiv idx (-evalRest idx g x, g)) idx y j = _
     rw [chartEval_splitEquiv]
@@ -281,7 +284,7 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
       HasFDerivAt
         (fun p : ((Σ l : Fin K, Fin (r l)) → ℂ) × RestSystem d idx ↦
           fun j ↦ ∑ e : RestExp idx (d j),
-            p.2 j e * (chartMonomial idx e.1 x - chartMonomial idx e.1 p.1))
+            p.2 j e * (chartMonomial idx e.val x - chartMonomial idx e.val p.1))
         (-(fderiv ℂ (chartEval G idx) x).comp
           (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx)))
         (x, g) := by
@@ -290,22 +293,23 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
     have hcoord_G :
         HasFDerivAt (fun y ↦ chartEval G idx y j)
           (∑ e : RestExp idx (d j),
-            g j e • fderiv ℂ (chartMonomial idx e.1) x) x := by
+            g j e • fderiv ℂ (chartMonomial idx e.val) x) x := by
       have hfn : (fun y ↦ chartEval G idx y j) =
           fun y ↦ (-evalRest idx g x j) +
-            ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.1 y :=
+            ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.val y :=
         funext fun y ↦ congrFun (congrFun hchart_sub y) j
       rw [hfn]
       have hsum :
-          HasFDerivAt (fun y ↦ ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.1 y)
-            (∑ e : RestExp idx (d j), g j e • fderiv ℂ (chartMonomial idx e.1) x) x := by
+          HasFDerivAt (fun y ↦ ∑ e : RestExp idx (d j), g j e * chartMonomial idx e.val y)
+            (∑ e : RestExp idx (d j), g j e • fderiv ℂ (chartMonomial idx e.val) x) x := by
         refine HasFDerivAt.fun_sum fun e _ ↦ ?_
-        exact ((contDiff_chartMonomial idx e.1).differentiable (by simp) x).hasFDerivAt.const_mul _
+        exact ((contDiff_chartMonomial idx e.val).differentiable
+            (by simp) x).hasFDerivAt.const_mul _
       exact hsum.const_add (-evalRest idx g x j)
     have hproj_G :
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) j).comp
             (fderiv ℂ (chartEval G idx) x) =
-          ∑ e : RestExp idx (d j), g j e • fderiv ℂ (chartMonomial idx e.1) x := by
+          ∑ e : RestExp idx (d j), g j e • fderiv ℂ (chartMonomial idx e.val) x := by
       have hG_fd := ((contDiff_chartEval G idx).differentiable (by simp) x).hasFDerivAt
       have h1 : HasFDerivAt (fun y ↦ chartEval G idx y j)
           ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) j).comp
@@ -316,9 +320,9 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
         HasFDerivAt
           (fun p : ((Σ l : Fin K, Fin (r l)) → ℂ) × RestSystem d idx ↦
             ∑ e : RestExp idx (d j),
-              p.2 j e * (chartMonomial idx e.1 x - chartMonomial idx e.1 p.1))
+              p.2 j e * (chartMonomial idx e.val x - chartMonomial idx e.val p.1))
           (∑ e : RestExp idx (d j),
-            g j e • (-(fderiv ℂ (chartMonomial idx e.1) x).comp
+            g j e • (-(fderiv ℂ (chartMonomial idx e.val) x).comp
               (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx))))
           (x, g) := by
       refine HasFDerivAt.fun_sum fun e _ ↦ ?_
@@ -336,22 +340,22 @@ private lemma evalAtChartCLM_comp_fderiv_graphMap {K R : ℕ} {r : Fin K → ℕ
               (RestSystem d idx)))).hasFDerivAt
       have hsnd : HasFDerivAt
           (fun p : ((Σ l : Fin K, Fin (r l)) → ℂ) × RestSystem d idx ↦
-            chartMonomial idx e.1 x - chartMonomial idx e.1 p.1)
-          (-(fderiv ℂ (chartMonomial idx e.1) x).comp
+            chartMonomial idx e.val x - chartMonomial idx e.val p.1)
+          (-(fderiv ℂ (chartMonomial idx e.val) x).comp
             (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx)))
           (x, g) := by
-        have hm0 := ((contDiff_chartMonomial idx e.1).differentiable (by simp) x).hasFDerivAt
+        have hm0 := ((contDiff_chartMonomial idx e.val).differentiable (by simp) x).hasFDerivAt
         have hm := hm0.comp (x, g)
           (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ)
             (RestSystem d idx)).hasFDerivAt
-        exact hm.const_sub (chartMonomial idx e.1 x)
+        exact hm.const_sub (chartMonomial idx e.val x)
       simpa [Pi.mul_def, sub_self] using hfst.mul hsnd
     have hderiv_eq :
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) j).comp
             (-(fderiv ℂ (chartEval G idx) x).comp
               (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx))) =
           ∑ e : RestExp idx (d j),
-            g j e • (-(fderiv ℂ (chartMonomial idx e.1) x).comp
+            g j e • (-(fderiv ℂ (chartMonomial idx e.val) x).comp
               (ContinuousLinearMap.fst ℂ ((Σ l : Fin K, Fin (r l)) → ℂ) (RestSystem d idx))) := by
       apply ContinuousLinearMap.ext
       intro dp
@@ -627,31 +631,31 @@ private def sphereProj {K : ℕ} {r : Fin K → ℕ} (u : UnitSphereProd r) : Mu
 
 private def sphereChartOpen {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r) :
     Set (UnitSphereProd r) :=
-  {u | ∀ l : Fin K, (u l).1 (idx l) ≠ 0}
+  {u | ∀ l : Fin K, (u l).val (idx l) ≠ 0}
 
 private noncomputable def sphereToChart {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r)
     (u : UnitSphereProd r) : (Σ l : Fin K, Fin (r l)) → ℂ :=
-  fun ⟨l, v⟩ ↦ ((u l).1 (idx l))⁻¹ * (u l).1 ((idx l).succAbove v)
+  fun ⟨l, v⟩ ↦ ((u l).val (idx l))⁻¹ * (u l).val ((idx l).succAbove v)
 
 private lemma isOpen_sphereChartOpen {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r) :
     IsOpen (sphereChartOpen idx) := by
   have hEq : sphereChartOpen idx =
-      ⋂ l : Fin K, (fun u : UnitSphereProd r ↦ (u l).1 (idx l)) ⁻¹' {0}ᶜ := by
+      ⋂ l : Fin K, (fun u : UnitSphereProd r ↦ (u l).val (idx l)) ⁻¹' {0}ᶜ := by
     ext u; simp [sphereChartOpen]
   rw [hEq]
   exact isOpen_iInter_of_finite fun l ↦
     isOpen_compl_singleton.preimage
-      ((continuous_apply (idx l)).comp (continuous_subtype_val.comp (continuous_apply l)))
+      ((continuous_apply (idx l)).comp (continuous_subtypeVal.comp (continuous_apply l)))
 
 private lemma continuousAt_sphereToChart {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r)
     {u : UnitSphereProd r} (hu : u ∈ sphereChartOpen idx) :
     ContinuousAt (sphereToChart idx) u := by
   refine continuousAt_pi.mpr fun ⟨l, v⟩ ↦ ?_
-  have h1 : Continuous (fun w : UnitSphereProd r ↦ (w l).1 (idx l)) :=
-    (continuous_apply (idx l)).comp (continuous_subtype_val.comp (continuous_apply l))
-  have h2 : Continuous (fun w : UnitSphereProd r ↦ (w l).1 ((idx l).succAbove v)) :=
+  have h1 : Continuous (fun w : UnitSphereProd r ↦ (w l).val (idx l)) :=
+    (continuous_apply (idx l)).comp (continuous_subtypeVal.comp (continuous_apply l))
+  have h2 : Continuous (fun w : UnitSphereProd r ↦ (w l).val ((idx l).succAbove v)) :=
     (continuous_apply ((idx l).succAbove v)).comp
-      (continuous_subtype_val.comp (continuous_apply l))
+      (continuous_subtypeVal.comp (continuous_apply l))
   exact (h1.continuousAt.inv₀ (hu l)).mul h2.continuousAt
 
 private lemma chartPoint_sphereToChart {K : ℕ} {r : Fin K → ℕ} (idx : MultiProjChart r)
@@ -659,7 +663,7 @@ private lemma chartPoint_sphereToChart {K : ℕ} {r : Fin K → ℕ} (idx : Mult
     chartPoint idx (sphereToChart idx u) = sphereProj u := by
   rw [chartPoint_eq_toMultiProj, sphereProj, toMultiProj_eq_iff]
   intro l
-  refine ⟨(u l).1 (idx l), hu l, ?_⟩
+  refine ⟨(u l).val (idx l), hu l, ?_⟩
   ext i
   rw [sphereToNonzero_val, Pi.smul_apply, smul_eq_mul, chartNonzero_val]
   refine Fin.succAboveCases (idx l) ?_ ?_ i
@@ -674,7 +678,7 @@ private lemma preimage_sphereProj_image_chartPoint {K : ℕ} {r : Fin K → ℕ}
   ext u
   constructor
   · rintro ⟨x, hxB, hpt⟩
-    have hrel : ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (u l).1 = c • chartLift idx x l := by
+    have hrel : ∀ l : Fin K, ∃ c : ℂ, c ≠ 0 ∧ (u l).val = c • chartLift idx x l := by
       have h := (toMultiProj_eq_iff (chartNonzero idx x) (sphereToNonzero u)).mp
         (by simpa [chartPoint_eq_toMultiProj, sphereProj] using hpt)
       simpa [chartNonzero_val, sphereToNonzero_val] using h
@@ -1008,14 +1012,14 @@ private lemma finite_multiProjZeroSet_of_mem_regular {K R : ℕ} {r : Fin K → 
   have : CompactSpace (UnitSphereProd r) := compactSpace_unitSphereProd r
   let Z₀ : Set (UnitSphereProd r) := {u | IsMultiProjZero G₀ (sphereProj u)}
   have hZ₀_closed : IsClosed Z₀ := by
-    have hEq : Z₀ = (fun u : UnitSphereProd r ↦ evalMultiHomog G₀ (fun l ↦ (u l).1)) ⁻¹' {0} := by
+    have hEq : Z₀ = (fun u : UnitSphereProd r ↦ evalMultiHomog G₀ (fun l ↦ (u l).val)) ⁻¹' {0} := by
       ext u
       simp [Z₀, sphereProj, isMultiProjZero_toMultiProj_iff, sphereToNonzero_val, funext_iff]
     rw [hEq]
     refine isClosed_singleton.preimage ?_
-    have h2 : Continuous (fun u : UnitSphereProd r ↦ (G₀, fun l ↦ (u l).1)) :=
+    have h2 : Continuous (fun u : UnitSphereProd r ↦ (G₀, fun l ↦ (u l).val)) :=
       continuous_const.prodMk
-        (continuous_pi fun l ↦ continuous_subtype_val.comp (continuous_apply l))
+        (continuous_pi fun l ↦ continuous_subtypeVal.comp (continuous_apply l))
     exact continuous_evalMultiHomog_pair.comp h2
   have hZ₀_comp : IsCompact Z₀ := hZ₀_closed.isCompact
   have hloc : ∀ u ∈ Z₀, ∃ U : Set (UnitSphereProd r),
@@ -1034,10 +1038,10 @@ private lemma finite_multiProjZeroSet_of_mem_regular {K R : ℕ} {r : Fin K → 
       have hch0 : chartEval G₀ idx x = 0 := (isMultiProjZero_chartPoint_iff G₀ idx x).mp (hxv ▸ hvZ)
       have hx_eq : x = x₀ := (hx₁_uniq x ⟨hx_ball, hch0⟩).trans hx₁_eq.symm
       rw [← hxv, hx_eq, hx₀]
-  choose U hU_open hU_mem hU_uniq using fun u : Z₀ ↦ hloc u.1 u.2
+  choose U hU_open hU_mem hU_uniq using fun u : Z₀ ↦ hloc u.val u.property
   obtain ⟨s, hs⟩ := hZ₀_comp.elim_finite_subcover (fun u : Z₀ ↦ U u) hU_open fun u hu ↦
     Set.mem_iUnion.mpr ⟨⟨u, hu⟩, hU_mem ⟨u, hu⟩⟩
-  refine (s.image (fun u : Z₀ ↦ sphereProj u.1)).finite_toSet.subset ?_
+  refine (s.image (fun u : Z₀ ↦ sphereProj u.val)).finite_toSet.subset ?_
   intro p hp
   obtain ⟨u, rfl⟩ := exists_unitSphereProd_rep p
   have huZ : u ∈ Z₀ := (mem_multiProjZeroSet_iff G₀ _).mp hp
@@ -1149,7 +1153,7 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
         chartPoint (idx pq.1) y ≠ chartPoint (idx pq.2) z := fun pq hpq ↦ by
       have hm := Finset.mem_filter.mp hpq
       exact hsep_pair pq.1 (Finset.mem_product.mp hm.1).1 pq.2 (Finset.mem_product.mp hm.1).2 hm.2
-    choose ηf hηf_pos hηf_disj using fun pq : P ↦ hP pq.1 pq.2
+    choose ηf hηf_pos hηf_disj using fun pq : P ↦ hP pq.val pq.property
     by_cases hPe : P.Nonempty
     · let η := P.attach.inf' (Finset.attach_nonempty_iff.mpr hPe) ηf
       have hη_pos : 0 < η := (Finset.lt_inf'_iff _).mpr fun pq _ ↦ hηf_pos pq
@@ -1170,15 +1174,15 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
     have hreg := (isRegularMultiProjZero_chartPoint_iff G₀ (idx p) (x₀ p)).mp
       ((mem_regularMultiHomogSystems_iff G₀).mp hG₀ _ hp0')
     exact exists_unique_zero_near_regular hcard G₀ (idx p) (x₀ p) hreg.1 hreg.2 hη_pos
-  choose εp hεp_pos hεp_le δp hδp_pos hδp_uniq using fun p : S₀ ↦ hift p.1 p.2
+  choose εp hεp_pos hεp_le δp hδp_pos hδp_uniq using fun p : S₀ ↦ hift p.val p.property
   -- Cover `S₀` on `UnitSphereProd r` by preimages of the disjoint chart balls.
   let Ucov : Set (UnitSphereProd r) :=
-    ⋃ p : S₀, sphereProj ⁻¹' (chartPoint (idx p.1) '' Metric.ball (x₀ p.1) (εp p))
+    ⋃ p : S₀, sphereProj ⁻¹' (chartPoint (idx p.val) '' Metric.ball (x₀ p.val) (εp p))
   have hUcov_open : IsOpen Ucov :=
-    isOpen_iUnion fun p ↦ isOpen_preimage_sphereProj_image_chartPoint (idx p.1) Metric.isOpen_ball
+    isOpen_iUnion fun p ↦ isOpen_preimage_sphereProj_image_chartPoint (idx p.val) Metric.isOpen_ball
   let Krem : Set (UnitSphereProd r) := Ucovᶜ
   have hKrem_comp : IsCompact Krem := hUcov_open.isClosed_compl.isCompact
-  have hG₀_nz_Krem : ∀ u ∈ Krem, evalMultiHomog G₀ (fun l ↦ (u l).1) ≠ 0 := by
+  have hG₀_nz_Krem : ∀ u ∈ Krem, evalMultiHomog G₀ (fun l ↦ (u l).val) ≠ 0 := by
     intro u hu h0
     have hp0 : IsMultiProjZero G₀ (sphereProj u) := by
       rw [sphereProj, isMultiProjZero_toMultiProj_iff]
@@ -1191,65 +1195,66 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
     exact ⟨x₀ (sphereProj u), Metric.mem_ball_self (hεp_pos ⟨sphereProj u, hpS⟩), hpt _⟩
   -- Find `δrem > 0` such that no `G ∈ ball G₀ δrem` vanishes on `Krem`.
   have hδrem_ex : ∃ δrem > 0, ∀ G ∈ Metric.ball G₀ δrem, ∀ u ∈ Krem,
-      evalMultiHomog G (fun l ↦ (u l).1) ≠ 0 := by
+      evalMultiHomog G (fun l ↦ (u l).val) ≠ 0 := by
     by_cases hKne : Krem.Nonempty
-    · have hcont : Continuous (fun u : UnitSphereProd r ↦ ‖evalMultiHomog G₀ (fun l ↦ (u l).1)‖) :=
+    · have hcont : Continuous (fun u : UnitSphereProd r ↦ ‖evalMultiHomog G₀ (fun l ↦
+        (u l).val)‖) :=
         (continuous_evalMultiHomog_pair.comp (continuous_const.prodMk
-          (continuous_pi fun l ↦ continuous_subtype_val.comp (continuous_apply l)))).norm
+          (continuous_pi fun l ↦ continuous_subtypeVal.comp (continuous_apply l)))).norm
       obtain ⟨uₘ, huₘ, hmin⟩ := hKrem_comp.exists_isMinOn hKne hcont.continuousOn
-      set c₀ : ℝ := ‖evalMultiHomog G₀ (fun l ↦ (uₘ l).1)‖
+      set c₀ : ℝ := ‖evalMultiHomog G₀ (fun l ↦ (uₘ l).val)‖
       have hc₀_pos : 0 < c₀ := norm_pos_iff.mpr (hG₀_nz_Krem uₘ huₘ)
       let Ccard : ℝ :=
         (1 + Finset.univ.sup fun j : Fin R ↦ Fintype.card (MultiHomogExp r (d j)) : ℕ)
       have hCcard_pos : 0 < Ccard := by positivity
       refine ⟨c₀ / Ccard, div_pos hc₀_pos hCcard_pos, fun G hG u hu h0 ↦ ?_⟩
-      have hdiff_le : ‖evalMultiHomog G (fun l ↦ (u l).1) -
-          evalMultiHomog G₀ (fun l ↦ (u l).1)‖ < c₀ := by
+      have hdiff_le : ‖evalMultiHomog G (fun l ↦ (u l).val) -
+          evalMultiHomog G₀ (fun l ↦ (u l).val)‖ < c₀ := by
         rw [pi_norm_lt_iff hc₀_pos]
         intro j
-        have hsub : evalMultiHomog G (fun l ↦ (u l).1) j -
-            evalMultiHomog G₀ (fun l ↦ (u l).1) j =
+        have hsub : evalMultiHomog G (fun l ↦ (u l).val) j -
+            evalMultiHomog G₀ (fun l ↦ (u l).val) j =
             ∑ e : MultiHomogExp r (d j),
               (G j e - G₀ j e) * ∏ l : Fin K, ∏ v : Fin (r l + 1),
-                ((u l).1 v) ^ (e.exp l v : ℕ) := by
+                ((u l).val v) ^ (e.exp l v : ℕ) := by
           rw [evalMultiHomog_eq, evalMultiHomog_eq, evalMultiHomogPoly_eq_sum,
             evalMultiHomogPoly_eq_sum, ← Finset.sum_sub_distrib]
           refine Finset.sum_congr rfl fun e _ ↦ by ring
         rw [Pi.sub_apply, hsub]
         have hnorm_le : ‖∑ e : MultiHomogExp r (d j),
             (G j e - G₀ j e) * ∏ l : Fin K, ∏ v : Fin (r l + 1),
-              ((u l).1 v) ^ (e.exp l v : ℕ)‖ ≤
+              ((u l).val v) ^ (e.exp l v : ℕ)‖ ≤
             (Fintype.card (MultiHomogExp r (d j)) : ℝ) * ‖G - G₀‖ := by
           calc
             ‖∑ e : MultiHomogExp r (d j),
                 (G j e - G₀ j e) * ∏ l : Fin K, ∏ v : Fin (r l + 1),
-                  ((u l).1 v) ^ (e.exp l v : ℕ)‖
+                  ((u l).val v) ^ (e.exp l v : ℕ)‖
                 ≤ ∑ e : MultiHomogExp r (d j),
                   ‖(G j e - G₀ j e) * ∏ l : Fin K, ∏ v : Fin (r l + 1),
-                    ((u l).1 v) ^ (e.exp l v : ℕ)‖ := norm_sum_le _ _
+                    ((u l).val v) ^ (e.exp l v : ℕ)‖ := norm_sum_le _ _
             _ ≤ ∑ _e : MultiHomogExp r (d j), ‖G - G₀‖ := by
                 refine Finset.sum_le_sum fun e _ ↦ ?_
                 rw [norm_mul]
                 have hprod_le :
-                    ‖∏ l : Fin K, ∏ v : Fin (r l + 1), ((u l).1 v) ^ (e.exp l v : ℕ)‖ ≤ 1 := by
+                    ‖∏ l : Fin K, ∏ v : Fin (r l + 1), ((u l).val v) ^ (e.exp l v : ℕ)‖ ≤ 1 := by
                   rw [norm_prod]
                   calc
-                    ∏ l : Fin K, ‖∏ v : Fin (r l + 1), ((u l).1 v) ^ (e.exp l v : ℕ)‖
+                    ∏ l : Fin K, ‖∏ v : Fin (r l + 1), ((u l).val v) ^ (e.exp l v : ℕ)‖
                         ≤ ∏ _l : Fin K, (1 : ℝ) := by
                           refine real_prod_le_prod Finset.univ
                             (fun _ _ ↦ norm_nonneg _) fun l _ ↦ ?_
                           rw [norm_prod]
                           calc
-                            ∏ v : Fin (r l + 1), ‖((u l).1 v) ^ (e.exp l v : ℕ)‖
+                            ∏ v : Fin (r l + 1), ‖((u l).val v) ^ (e.exp l v : ℕ)‖
                                 ≤ ∏ _v : Fin (r l + 1), (1 : ℝ) := by
                                   refine real_prod_le_prod Finset.univ (fun _ _ ↦ norm_nonneg _)
                                     fun v _ ↦ ?_
                                   rw [norm_pow]
-                                  have hv_le : ‖(u l).1 v‖ ≤ 1 := by
-                                    have h1 := norm_le_pi_norm (u l).1 v
-                                    have h2 : ‖(u l).1‖ = 1 := by
+                                  have hv_le : ‖(u l).val v‖ ≤ 1 := by
+                                    have h1 := norm_le_pi_norm (u l).val v
+                                    have h2 : ‖(u l).val‖ = 1 := by
                                       rw [← dist_zero_right]
-                                      exact Metric.mem_sphere.mp (u l).2
+                                      exact Metric.mem_sphere.mp (u l).property
                                     linarith
                                   exact pow_le_one₀ (norm_nonneg _) hv_le
                             _ = 1 := Finset.prod_const_one
@@ -1260,7 +1265,7 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
                   exact h1.trans h2
                 calc
                   ‖G j e - G₀ j e‖ *
-                      ‖∏ l : Fin K, ∏ v : Fin (r l + 1), ((u l).1 v) ^ (e.exp l v : ℕ)‖
+                      ‖∏ l : Fin K, ∏ v : Fin (r l + 1), ((u l).val v) ^ (e.exp l v : ℕ)‖
                       ≤ ‖G - G₀‖ * 1 :=
                     mul_le_mul hcoeff_le hprod_le (norm_nonneg _) (norm_nonneg _)
                   _ = ‖G - G₀‖ := mul_one _
@@ -1280,7 +1285,7 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
         calc
           ‖∑ e : MultiHomogExp r (d j),
               (G j e - G₀ j e) * ∏ l : Fin K, ∏ v : Fin (r l + 1),
-                ((u l).1 v) ^ (e.exp l v : ℕ)‖
+                ((u l).val v) ^ (e.exp l v : ℕ)‖
               ≤ (Fintype.card (MultiHomogExp r (d j)) : ℝ) * ‖G - G₀‖ := hnorm_le
           _ ≤ (Fintype.card (MultiHomogExp r (d j)) : ℝ) * (c₀ / Ccard) :=
               mul_le_mul_of_nonneg_left hlt_G.le (Nat.cast_nonneg _)
@@ -1288,7 +1293,7 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
               mul_lt_mul_of_pos_right hcard_lt (div_pos hc₀_pos hCcard_pos)
           _ = c₀ := mul_div_cancel₀ c₀ hCcard_pos.ne'
       rw [h0, zero_sub, norm_neg] at hdiff_le
-      have hge : c₀ ≤ ‖evalMultiHomog G₀ (fun l ↦ (u l).1)‖ := hmin hu
+      have hge : c₀ ≤ ‖evalMultiHomog G₀ (fun l ↦ (u l).val)‖ := hmin hu
       linarith
     · rw [Set.not_nonempty_iff_eq_empty] at hKne
       exact ⟨1, zero_lt_one, fun _ _ u hu ↦ (hKne ▸ hu).elim⟩
@@ -1300,20 +1305,20 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
       have hδs_pos : 0 < δs := (Finset.lt_inf'_iff _).mpr fun p _ ↦ hδp_pos p
       refine ⟨min δrem δs, lt_min hδrem_pos hδs_pos, min_le_left _ _, fun p ↦ ?_⟩
       exact (min_le_right _ _).trans (Finset.inf'_le δp (Finset.mem_attach _ p))
-    · refine ⟨δrem, hδrem_pos, le_rfl, fun p ↦ (hSne ⟨p.1, p.2⟩).elim⟩
+    · refine ⟨δrem, hδrem_pos, le_rfl, fun p ↦ (hSne ⟨p.val, p.property⟩).elim⟩
   obtain ⟨δ, hδ_pos, hδ_rem, hδ_p⟩ := hδ_all
   refine ⟨δ, hδ_pos, fun G hG ↦ ?_⟩
   -- For each `p : S₀`, pick the unique zero `xG p ∈ ball (x₀ p.1) (εp p)` of `G`.
-  have hxG_ex : ∀ p : S₀, ∃! x, x ∈ Metric.ball (x₀ p.1) (εp p) ∧ chartEval G (idx p.1) x = 0 :=
+  have hxG_ex : ∀ p : S₀, ∃! x, x ∈ Metric.ball (x₀ p.val) (εp p) ∧ chartEval G (idx p.val) x = 0 :=
     fun p ↦ hδp_uniq p G (Metric.ball_subset_ball (hδ_p p) hG)
   choose xG hxG_spec hxG_uniq using hxG_ex
-  let φ : S₀ → MultiProj r := fun p ↦ chartPoint (idx p.1) (xG p)
+  let φ : S₀ → MultiProj r := fun p ↦ chartPoint (idx p.val) (xG p)
   have hφ_range : Set.range φ = multiProjZeroSet G := by
     ext q
     constructor
     · rintro ⟨p, rfl⟩
       exact (mem_multiProjZeroSet_iff G _).mpr
-        ((isMultiProjZero_chartPoint_iff G (idx p.1) (xG p)).mpr (hxG_spec p).2)
+        ((isMultiProjZero_chartPoint_iff G (idx p.val) (xG p)).mpr (hxG_spec p).2)
     · intro hq
       obtain ⟨u, rfl⟩ := exists_unitSphereProd_rep q
       have hq' : IsMultiProjZero G (sphereProj u) := (mem_multiProjZeroSet_iff G _).mp hq
@@ -1326,15 +1331,15 @@ private lemma locally_constant_ncard_multiProjZeroSet {K R : ℕ} {r : Fin K →
         simpa [sphereToNonzero_val] using hj
       obtain ⟨p, hp⟩ := Set.mem_iUnion.mp hu_in_Ucov
       obtain ⟨x, hx_ball, hxu⟩ := hp
-      have hx0 : chartEval G (idx p.1) x = 0 :=
-        (isMultiProjZero_chartPoint_iff G (idx p.1) x).mp (hxu ▸ hq')
+      have hx0 : chartEval G (idx p.val) x = 0 :=
+        (isMultiProjZero_chartPoint_iff G (idx p.val) x).mp (hxu ▸ hq')
       have hx_eq : x = xG p := hxG_uniq p x ⟨hx_ball, hx0⟩
-      exact ⟨p, by change chartPoint (idx p.1) (xG p) = sphereProj u; rw [← hxu, hx_eq]⟩
+      exact ⟨p, by change chartPoint (idx p.val) (xG p) = sphereProj u; rw [← hxu, hx_eq]⟩
   have hφ_inj : Function.Injective φ := by
     intro p₁ p₂ heq
     by_contra hne
-    have hpne : p₁.1 ≠ p₂.1 := fun h ↦ hne (Subtype.ext h)
-    exact hη_disj p₁.1 p₁.2 p₂.1 p₂.2 hpne (xG p₁)
+    have hpne : p₁.val ≠ p₂.val := fun h ↦ hne (Subtype.ext h)
+    exact hη_disj p₁.val p₁.property p₂.val p₂.property hpne (xG p₁)
       (Metric.ball_subset_ball (hεp_le p₁) (hxG_spec p₁).1) (xG p₂)
       (Metric.ball_subset_ball (hεp_le p₂) (hxG_spec p₂).1) heq
   rw [← hφ_range]
@@ -1347,15 +1352,15 @@ private lemma ncard_multiProjZeroSet_eq_along_segment {K R : ℕ} {r : Fin K →
     {G₀ G₁ : MultiHomogSystem r d}
     (hseg : ∀ t ∈ Set.Icc (0 : ℝ) 1, (1 - t) • G₀ + t • G₁ ∈ RegularMultiHomogSystems r d) :
     (multiProjZeroSet G₀).ncard = (multiProjZeroSet G₁).ncard := by
-  let γ : Set.Icc (0 : ℝ) 1 → MultiHomogSystem r d := fun t ↦ (1 - t.1) • G₀ + t.1 • G₁
+  let γ : Set.Icc (0 : ℝ) 1 → MultiHomogSystem r d := fun t ↦ (1 - t.val) • G₀ + t.val • G₁
   have hγ_cont : Continuous γ :=
-    ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-      (continuous_subtype_val.smul continuous_const)
+    ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+      (continuous_subtypeVal.smul continuous_const)
   let f : Set.Icc (0 : ℝ) 1 → ℕ := fun t ↦ (multiProjZeroSet (γ t)).ncard
   have hf_cont : Continuous f := by
     rw [continuous_iff_continuousAt]
     intro t₀
-    obtain ⟨δ, hδ, hloc⟩ := locally_constant_ncard_multiProjZeroSet hcard (hseg t₀.1 t₀.2)
+    obtain ⟨δ, hδ, hloc⟩ := locally_constant_ncard_multiProjZeroSet hcard (hseg t₀.val t₀.property)
     have hev : f =ᶠ[𝓝 t₀] fun _ ↦ f t₀ := by
       filter_upwards [hγ_cont.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds (γ t₀) hδ)]
         with t ht

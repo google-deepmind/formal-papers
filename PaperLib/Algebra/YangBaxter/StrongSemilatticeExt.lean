@@ -53,6 +53,12 @@ finite nontrivial skew left brace (Smoktunowicz--Vendramin).
   `YangBaxter.exists_nontrivial_involutive_strongSemilatticeSolution`,
   `YangBaxter.exists_nontrivial_not_isYBESolution_strongSemilatticeSolution`: concrete positive,
   sharpness, and negative witnesses on `Bool`, `ZMod 2`, and `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Francesco Catino, Marzia Mazzotta, Paola Stefanelli, *Solutions of the Yang-Baxter equation
+  and strong semilattices of skew braces*, arXiv:2307.03540 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -70,7 +76,7 @@ section SolutionBundleDefs
 $r_\alpha : X_\alpha \times X_\alpha \to X_\alpha \times X_\alpha$, and each order relation
 $\beta \le \alpha$ is equipped with a connecting solution homomorphism
 $\phi_{\alpha,\beta} : X_\alpha \to X_\beta$ satisfying functoriality. -/
-structure SolutionBundle (Y : Type u) [SemilatticeInf Y] (X : Y → Type v)
+@[ext] structure SolutionBundle (Y : Type u) [SemilatticeInf Y] (X : Y → Type v)
     (r : ∀ α : Y, X α × X α → X α × X α) where
   /-- Connecting map $\phi_{\alpha,\beta} : X_\alpha \to X_\beta$ for $\beta \le \alpha$. -/
   map : ∀ ⦃α β : Y⦄, β ≤ α → X α → X β
@@ -102,7 +108,7 @@ end
 
 /-- Constant strong semilattice bundle over $Y$ with fixed fiber $(X_0, r_0)$ and identity
 connecting maps. -/
-def const (Y : Type u) [SemilatticeInf Y] (X₀ : Type v) (r₀ : X₀ × X₀ → X₀ × X₀) :
+@[expose] def const (Y : Type u) [SemilatticeInf Y] (X₀ : Type v) (r₀ : X₀ × X₀ → X₀ × X₀) :
     SolutionBundle Y (fun _ ↦ X₀) (fun _ ↦ r₀) where
   map _ _ _ := id
   map_refl _ _ := rfl
@@ -124,7 +130,7 @@ $(\langle \alpha, x \rangle, \langle \beta, y \rangle)$ to
 $(\langle \alpha \sqcap \beta, p_1 \rangle, \langle \alpha \sqcap \beta, p_2 \rangle)$
 where $p = r_{\alpha \sqcap \beta}(\phi_{\alpha, \alpha \sqcap \beta}(x),
 \phi_{\beta, \alpha \sqcap \beta}(y))$. -/
-def StrongSemilatticeSolution (B : SolutionBundle Y X r) :
+@[expose] def StrongSemilatticeSolution (B : SolutionBundle Y X r) :
     (Σ α, X α) × (Σ α, X α) → (Σ α, X α) × (Σ α, X α) :=
   fun q ↦
     let p := r (q.1.1 ⊓ q.2.1) (B.map inf_le_left q.1.2, B.map inf_le_right q.2.2)
@@ -178,6 +184,33 @@ private lemma sigma_r_congr_eq (B : SolutionBundle Y X r) {δ η : Y} (h : η = 
       Sigma.mk η (r η (B.map h₁ x, B.map h₂ y)).2) =
       (Sigma.mk δ (r δ (x, y)).1, Sigma.mk δ (r δ (x, y)).2) := by
   rw [sigma_r_congr B h h₁ h₂ le_rfl le_rfl x y, B.map_refl, B.map_refl]
+
+/-- Evaluation of `YangBaxter.StrongSemilatticeSolution` when $\alpha \le \beta$. -/
+theorem of_le (B : SolutionBundle Y X r) {α β : Y} (h : α ≤ β) (x : X α) (y : X β) :
+    StrongSemilatticeSolution B (⟨α, x⟩, ⟨β, y⟩) =
+      (⟨α, (r α (x, B.map h y)).1⟩, ⟨α, (r α (x, B.map h y)).2⟩) := by
+  rw [strongSemilatticeSolution_apply,
+    sigma_r_congr B (inf_eq_left.mpr h) inf_le_left inf_le_right le_rfl h x y, B.map_refl]
+
+/-- Evaluation of `YangBaxter.StrongSemilatticeSolution` when $\beta \le \alpha$. -/
+theorem of_le_right (B : SolutionBundle Y X r) {α β : Y} (h : β ≤ α) (x : X α) (y : X β) :
+    StrongSemilatticeSolution B (⟨α, x⟩, ⟨β, y⟩) =
+      (⟨β, (r β (B.map h x, y)).1⟩, ⟨β, (r β (B.map h x, y)).2⟩) := by
+  rw [strongSemilatticeSolution_apply,
+    sigma_r_congr B (inf_eq_right.mpr h) inf_le_left inf_le_right h le_rfl x y, B.map_refl]
+
+/-- Evaluation of `YangBaxter.StrongSemilatticeSolution` on two elements in the same fiber
+$X_\alpha$. -/
+theorem mk_same (B : SolutionBundle Y X r) {α : Y} (x y : X α) :
+    StrongSemilatticeSolution B (⟨α, x⟩, ⟨α, y⟩) =
+      (⟨α, (r α (x, y)).1⟩, ⟨α, (r α (x, y)).2⟩) := by
+  rw [of_le B le_rfl x y, B.map_refl]
+
+/-- Each fiber inclusion $X_\alpha \hookrightarrow \Sigma_{\gamma \in Y} X_\gamma$ is a
+solution homomorphism into `YangBaxter.StrongSemilatticeSolution B`. -/
+theorem isSolHom_sigmaMk (B : SolutionBundle Y X r) (α : Y) :
+    IsSolHom (r α) (StrongSemilatticeSolution B) (Sigma.mk α) :=
+  fun x y ↦ mk_same B x y
 
 private lemma lhs_triple_eval (B : SolutionBundle Y X r) (α β γ : Y)
     (x : X α) (y : X β) (z : X γ) :

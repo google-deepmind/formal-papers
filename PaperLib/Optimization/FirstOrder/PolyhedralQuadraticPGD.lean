@@ -16,7 +16,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 Global Q-linear objective convergence and R-linear iterate convergence of constant-stepsize
 projected gradient descent for self-adjoint positive semidefinite quadratic programs
 `x ↦ (1 / 2) * ⟪Q x, x⟫ - ⟪r, x⟫` over convex polyhedra in finite-dimensional real inner product
-spaces:
+spaces, proved under standard Lean axioms:
 
 1. **Quadratic objective, projected gradient step, and iterates**:
    `Optimization.polyhedralQuadObj`, `Optimization.polyhedralQuadOptSet`,
@@ -33,8 +33,9 @@ spaces:
    R-linear convergence `Optimization.exists_mem_polyhedralQuadOptSet_rlinear` and
    `Optimization.exists_mem_polyhedralQuadOptSet_tendsto` to a constrained minimizer for every
    stepsize `0 < α` with `α * ‖Q‖ < 2` and every initial point `x₀ : E`.
-4. **Non-degenerate and stepsize-threshold witnesses**:
-   Rank-deficient orthant convergence witness and stepsize-threshold divergence witness.
+4. **Stepsize-threshold sharpness**:
+   Divergence `Optimization.not_tendsto_quadProjGradIter_of_two_lt_step` on
+   `EuclideanSpace ℝ (Fin 2)` for every stepsize `α > 2 / ‖Q‖`.
 
 ## Main declarations
 
@@ -52,8 +53,24 @@ spaces:
 - `Optimization.exists_polyhedralQuad_qlinear_obj`,
   `Optimization.exists_mem_polyhedralQuadOptSet_rlinear`,
   `Optimization.exists_mem_polyhedralQuadOptSet_tendsto`.
-- `Optimization.exists_orthant_psdQuad_rlinear_witness`,
-  `Optimization.not_tendsto_quadProjGradIter_of_two_lt_step`.
+- `Optimization.not_tendsto_quadProjGradIter_of_two_lt_step`.
+
+## References
+
+* Z.-Q. Luo and P. Tseng, *On the linear convergence of descent methods for convex essentially
+  smooth minimization*, SIAM Journal on Control and Optimization **30** (1992), no. 2, 408–425,
+  doi:10.1137/0330025.
+* I. Necoara, Yu. Nesterov, and F. Glineur, *Linear convergence of first order methods for
+  non-strongly convex optimization*, Mathematical Programming **175** (2019), 69–107,
+  doi:10.1007/s10107-018-1232-1.
+* A. Beck, *First-Order Methods in Optimization*, SIAM (2017), doi:10.1137/1.9781611974997.
+* S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press (2004),
+  doi:10.1017/cbo9780511804441.
+* M. S. Bazaraa, H. D. Sherali, and C. M. Shetty, *Nonlinear Programming*, John Wiley & Sons
+  (2005), doi:10.1002/0471787779.
+* Panagiotis D. Grontas, Anastasios Tsiamis, John Lygeros, *Operator Splitting for Convex
+  Constrained Markov Decision Processes*, arXiv:2412.14002 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1004,12 +1021,12 @@ private lemma norm_coordZeroProjCLM : ‖coordZeroProjCLM‖ = 1 := by
   · have h := coordZeroProjCLM.le_opNorm (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))
     simpa [coordZeroProjCLM_apply, PiLp.norm_single] using h
 
-/-- **Non-degenerate witness with rank-deficient `Q` and `r ∉ range Q`.** On the nonnegative
-orthant `P = Set.Ici (0 : EuclideanSpace ℝ (Fin 2))`, with `Q` projecting onto the first
-coordinate (`‖Q‖ = 1`) and `r = -e₁` (`r ∉ range Q`), `(0, 0)` is the unique minimizer
-(`h(x) = x₀²/2 + x₁`), yet `Q` is rank-deficient and `r` lies in `ker Q`; for every `x₀`, the
-iterates with `α = 1` converge R-linearly to a constrained minimizer. -/
-theorem exists_orthant_psdQuad_rlinear_witness :
+-- Non-degenerate witness with rank-deficient `Q` and `r ∉ range Q`. On the nonnegative orthant
+-- `P = Set.Ici (0 : EuclideanSpace ℝ (Fin 2))`, with `Q` projecting onto the first coordinate
+-- (`‖Q‖ = 1`) and `r = -e₁` (`r ∉ range Q`), `(0, 0)` is the unique minimizer
+-- (`h(x) = x₀²/2 + x₁`), yet `Q` is rank-deficient and `r` lies in `ker Q`; for every `x₀`, the
+-- iterates with `α = 1` converge R-linearly to a constrained minimizer.
+private theorem exists_orthant_psdQuad_rlinear_witness :
     let P : Set (EuclideanSpace ℝ (Fin 2)) := Set.Ici 0
     let Q : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
       ((EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).smulRight

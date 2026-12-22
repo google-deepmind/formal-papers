@@ -78,6 +78,12 @@ over a decision carrier `X` and a potentially infinite constraint index carrier 
   `PaperLib.Optimization.sipRealPosWitness_ofMinimax_isOptimal_iff`,
   `PaperLib.Optimization.sipRealUnbddWitness`,
   `PaperLib.Optimization.sipRealUnbddWitness_maxViolationOn_nonpos_not_feasible`.
+
+## References
+
+* Marta Zagorowska, Paola Falugi, Edward O'Dwyer, Eric C. Kerrigan, *Automatic scenario
+  generation for efficient solution of robust optimal control problems*, arXiv:2303.08540 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -522,7 +528,7 @@ theorem isCompact_feasibleOn {X I : Type*} [TopologicalSpace X] {P : SemiInfinit
     · rintro ⟨hxC, hxS⟩
       exact ⟨⟨x, hxC⟩, mem_iInter₂.2 fun u hu ↦ hxS u hu, rfl⟩
   rw [← himg]
-  exact hK_comp.image continuous_subtype_val
+  exact hK_comp.image continuous_subtypeVal
 
 /-- Compactness of `P.feasibleSet` when `P.baseSet` is compact and every constraint
 `x ↦ P.constraint x u` (`u ∈ P.indexSet`) is continuous on `P.baseSet`. -/

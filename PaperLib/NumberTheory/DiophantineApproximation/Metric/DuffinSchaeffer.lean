@@ -6,6 +6,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 import PaperLib.MeasureTheory.Geometric.MassTransference
 import PaperLib.NumberTheory.DiophantineApproximation.Metric.Hausdorff
+import Mathlib.Data.Nat.Prime.Int
 import Mathlib.MeasureTheory.Covering.LiminfLimsup
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.Primorial
@@ -441,14 +442,14 @@ private lemma equiv_fin_one_approx_set (τ : ℝ) :
     ext i; fin_cases i; rfl
 
 private lemma tendsto_denom_pair_atTop
-    (e : (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.1 + 1)) ≃ ℕ) :
-    Tendsto (fun i : ℕ ↦ (e.symm i).1.1) Filter.atTop Filter.atTop := by
+    (e : (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.val + 1)) ≃ ℕ) :
+    Tendsto (fun i : ℕ ↦ (e.symm i).1.val) Filter.atTop Filter.atTop := by
   classical
   rw [tendsto_atTop_atTop]
   intro Q
-  let F : Finset (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.1 + 1)) :=
+  let F : Finset (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.val + 1)) :=
     Finset.sigma ((Finset.Icc 1 Q).attach.map
-      ⟨fun q ↦ ⟨q.1, (Finset.mem_Icc.mp q.2).1⟩,
+      ⟨fun q ↦ ⟨q.val, (Finset.mem_Icc.mp q.property).1⟩,
         fun _ _ h ↦ Subtype.ext (by simpa using h)⟩)
       (fun _ ↦ Finset.univ)
   let S : Finset ℕ := F.image (fun p ↦ e p)
@@ -457,8 +458,8 @@ private lemma tendsto_denom_pair_atTop
   have hmemF : e.symm i ∈ F := by
     dsimp only [F]
     rw [Finset.mem_sigma]
-    refine ⟨Finset.mem_map.mpr ⟨⟨(e.symm i).1.1,
-      Finset.mem_Icc.mpr ⟨(e.symm i).1.2, hlt.le⟩⟩,
+    refine ⟨Finset.mem_map.mpr ⟨⟨(e.symm i).1.val,
+      Finset.mem_Icc.mpr ⟨(e.symm i).1.property, hlt.le⟩⟩,
       Finset.mem_attach _ _, rfl⟩, Finset.mem_univ _⟩
   have himemS : i ∈ S := Finset.mem_image.mpr ⟨e.symm i, hmemF, e.apply_symm_apply i⟩
   have hle := Finset.le_sup (f := id) himemS
@@ -466,17 +467,17 @@ private lemma tendsto_denom_pair_atTop
   omega
 
 private lemma dirichlet_irrational_mem_limsup_ball {τ : ℝ} (hτ1 : 0 < τ + 1)
-    (e : (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.1 + 1)) ≃ ℕ)
+    (e : (Σ q : {q : ℕ // 1 ≤ q}, Fin (q.val + 1)) ≃ ℕ)
     {y : ℝ} (hy_ioo : y ∈ Ioo (0 : ℝ) 1) (hy_irr : Irrational y) :
     y ∈ Filter.limsup (fun i : ℕ ↦
-      Metric.ball (((e.symm i).2.1 : ℝ) / ((e.symm i).1.1 : ℝ))
-        ((((e.symm i).1.1 : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)))) Filter.atTop := by
+      Metric.ball (((e.symm i).2.val : ℝ) / ((e.symm i).1.val : ℝ))
+        ((((e.symm i).1.val : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)))) Filter.atTop := by
   classical
-  let P := Σ q : {q : ℕ // 1 ≤ q}, Fin (q.1 + 1)
+  let P := Σ q : {q : ℕ // 1 ≤ q}, Fin (q.val + 1)
   have hr_rpow : ∀ i : ℕ,
-      (((e.symm i).1.1 : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)) =
-        ((e.symm i).1.1 : ℝ) ^ (-2 : ℝ) := fun i ↦ by
-    have hqR : (0 : ℝ) < (e.symm i).1.1 := Nat.cast_pos.mpr (e.symm i).1.2
+      (((e.symm i).1.val : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)) =
+        ((e.symm i).1.val : ℝ) ^ (-2 : ℝ) := fun i ↦ by
+    have hqR : (0 : ℝ) < (e.symm i).1.val := Nat.cast_pos.mpr (e.symm i).1.property
     rw [← Real.rpow_mul hqR.le]; congr 1; field_simp [hτ1.ne']
   have hinf := Real.infinite_rat_abs_sub_lt_one_div_den_sq_of_irrational hy_irr
   have hmin_pos : 0 < min y (1 - y) := lt_min hy_ioo.1 (sub_pos.mpr hy_ioo.2)
@@ -521,8 +522,8 @@ private lemma dirichlet_irrational_mem_limsup_ball {τ : ℝ} (hτ1 : 0 < τ + 1
       e ⟨⟨q.den, q.pos⟩, ⟨q.num.toNat, Nat.lt_succ_of_le h.2⟩⟩
     else 0
   have hinf_idx : {i : ℕ | y ∈
-      Metric.ball (((e.symm i).2.1 : ℝ) / ((e.symm i).1.1 : ℝ))
-        ((((e.symm i).1.1 : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)))}.Infinite := by
+      Metric.ball (((e.symm i).2.val : ℝ) / ((e.symm i).1.val : ℝ))
+        ((((e.symm i).1.val : ℝ) ^ (-(τ + 1))) ^ (2 / (τ + 1)))}.Infinite := by
     refine (hinf_good.image (f := f) ?_).mono ?_
     · intro q₁ hq₁ q₂ hq₂ heq
       have hb₁ := hq_bounds hq₁.1 hq₁.2
@@ -535,9 +536,9 @@ private lemma dirichlet_irrational_mem_limsup_ball {τ : ℝ} (hτ1 : 0 < τ + 1
         dsimp only [f]; rw [dite_eq_left_of_eq_true (eq_true hb₂)]
       rw [hf₁, hf₂] at heq
       have heq' := e.injective heq
-      have hden : q₁.den = q₂.den := congrArg (fun p : P ↦ p.1.1) heq'
+      have hden : q₁.den = q₂.den := congrArg (fun p : P ↦ p.1.val) heq'
       have hnum_nat : q₁.num.toNat = q₂.num.toNat := by
-        simpa using congrArg (fun p : P ↦ p.2.1) heq'
+        simpa using congrArg (fun p : P ↦ p.2.val) heq'
       have hnum : q₁.num = q₂.num := by omega
       exact Rat.ext hnum hden
     · rintro _ ⟨q, hq, rfl⟩
@@ -570,15 +571,15 @@ theorem hausdorffMeasure_psiApproximableSet_fin_one_rpow_neg_inter_Icc_eq_top {�
   have hτ1 : 0 < τ + 1 := by linarith
   have hs0 : 0 < s := div_pos two_pos hτ1
   have hs1 : s < 1 := (div_lt_one hτ1).mpr (by linarith)
-  let P := Σ q : {q : ℕ // 1 ≤ q}, Fin (q.1 + 1)
+  let P := Σ q : {q : ℕ // 1 ≤ q}, Fin (q.val + 1)
   have hP_inf : Infinite P :=
     Infinite.of_injective (fun q : ℕ ↦ (⟨⟨q + 1, Nat.succ_pos q⟩, 0⟩ : P))
-      (fun _ _ h ↦ by simpa using congrArg (fun p : P ↦ p.1.1) h)
+      (fun _ _ h ↦ by simpa using congrArg (fun p : P ↦ p.1.val) h)
   let e : P ≃ ℕ := Classical.arbitrary (P ≃ ℕ)
-  let q_of : ℕ → ℕ := fun i ↦ (e.symm i).1.1
-  let a_of : ℕ → ℕ := fun i ↦ (e.symm i).2.1
-  have hq_pos : ∀ i : ℕ, 1 ≤ q_of i := fun i ↦ (e.symm i).1.2
-  have ha_le : ∀ i : ℕ, a_of i ≤ q_of i := fun i ↦ Nat.lt_succ_iff.mp (e.symm i).2.2
+  let q_of : ℕ → ℕ := fun i ↦ (e.symm i).1.val
+  let a_of : ℕ → ℕ := fun i ↦ (e.symm i).2.val
+  have hq_pos : ∀ i : ℕ, 1 ≤ q_of i := fun i ↦ (e.symm i).1.property
+  have ha_le : ∀ i : ℕ, a_of i ≤ q_of i := fun i ↦ Nat.lt_succ_iff.mp (e.symm i).2.isLt
   let x : ℕ → ℝ := fun i ↦ (a_of i : ℝ) / (q_of i : ℝ)
   let r : ℕ → ℝ := fun i ↦ (q_of i : ℝ) ^ (-(τ + 1))
   have hx_cube : ∀ i : ℕ, x i ∈ Icc (0 : ℝ) 1 := fun i ↦ by
@@ -773,7 +774,7 @@ theorem exists_nonneg_not_summable_volume_coprimeApproximableSet_eq_zero :
         simpa [g, hψk, mul_one, Q] using hQ_le k
     have h_ind : Set.indicator (Set.range Q) g = g := Set.indicator_eq_self.mpr
       fun q hq ↦ by by_contra hmem; exact hq (hsupp q hmem)
-    have h_sub : Summable (fun x : Set.range Q ↦ g x.1) :=
+    have h_sub : Summable (fun x : Set.range Q ↦ g x.val) :=
       (Equiv.ofInjective Q hQ_strict.injective).summable_iff.mp hg_comp
     rw [← h_ind]
     exact (summable_subtype_iff_indicator (s := Set.range Q)).mp h_sub

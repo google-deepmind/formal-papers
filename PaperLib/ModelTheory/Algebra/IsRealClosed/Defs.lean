@@ -42,6 +42,11 @@ algebraic/order structure extraction (`fieldOfModelOrderedField`,
   `FirstOrder.OrderedRing.isStrictOrderedRing_of_model_orderedField`,
   `FirstOrder.OrderedRing.isRealClosed_of_model_RCF`,
   `FirstOrder.Language.Theory.models_linearOrderedCommRing_of_orderedField`.
+
+## References
+
+* Takuma Imamura, *Hallucination, abstention, and computable inseparability*, arXiv:2604.28067
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,7 +148,7 @@ polynomial over `R` of degree `2 * k + 1` has a root in `R`. -/
 theorem realize_oddMonicPolyHasRoot_iff {R : Type*} [Field R] [CompatibleRing R]
     [Language.order.Structure R] (k : ℕ) :
     R ⊨ oddMonicPolyHasRoot k ↔
-      ∀ p : {p : R[X] // p.Monic ∧ p.natDegree = 2 * k + 1}, ∃ x : R, p.1.eval x = 0 := by
+      ∀ p : {p : R[X] // p.Monic ∧ p.natDegree = 2 * k + 1}, ∃ x : R, p.val.eval x = 0 := by
   rw [oddMonicPolyHasRoot, LHom.realize_onSentence,
     FirstOrder.Field.realize_genericMonicPolyHasRoot]
 

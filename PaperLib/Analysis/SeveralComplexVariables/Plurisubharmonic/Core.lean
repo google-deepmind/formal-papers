@@ -43,6 +43,11 @@ boundedness (`Complex.IsLocallyBoundedOn`), and the core sets `Complex.pshCore`,
   `Complex.not_isStrictlyPlurisubharmonicOn_zero_unitDisc`,
   `Complex.pshCoreSmooth_top_unitDisc`, `Complex.pshCore_unitDisc`: non-vacuity and sharpness
   witnesses on the open unit disc in `ℂ`.
+
+## References
+
+* Tobias Harz, *On smoothing of plurisubharmonic functions on unbounded domains*,
+  arXiv:2104.14448 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -51,6 +51,8 @@ structures under standard Lean axioms.
 * T. Feder and M. Y. Vardi, *The computational structure of monotone monadic SNP and constraint
   satisfaction: A study through Datalog and group theory*, SIAM Journal on Computing 28(1):57--104,
   1998, doi:10.1137/S0097539794266766.
+* Alexey Barsukov, Mamadou Moustapha Kanté, *Generalisations of Matrix Partitions : Complexity
+  and Obstructions*, arXiv:2107.13809 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,18 +627,19 @@ theorem exists_core_induce [Finite V] (G : RelStruct ar P V) :
   rw [Surjective] at hnsurj
   push Not at hnsurj
   obtain ⟨y, hy⟩ := hnsurj
-  let T : Finset V := Finset.univ.image fun x : (S : Set V) ↦ (f x).1
+  let T : Finset V := Finset.univ.image fun x : (S : Set V) ↦ (f x).val
   have hTsub : T ⊆ S := fun z hz ↦ by
     rcases Finset.mem_image.mp hz with ⟨x, _, rfl⟩
-    exact Finset.mem_coe.mp (f x).2
-  have hyT : y.1 ∉ T := fun hmem ↦ by
+    exact Finset.mem_coe.mp (f x).property
+  have hyT : y.val ∉ T := fun hmem ↦ by
     rcases Finset.mem_image.mp hmem with ⟨x, _, hfx⟩
     exact hy x (Subtype.ext hfx)
   have hTssub : T ⊂ S := Finset.ssubset_iff_subset_ne.mpr
-    ⟨hTsub, fun heq ↦ hyT (heq.symm ▸ Finset.mem_coe.mp y.2)⟩
+    ⟨hTsub, fun heq ↦ hyT (heq.symm ▸ Finset.mem_coe.mp y.property)⟩
   have hTlt : T.card < Nat.find hex := (Finset.card_lt_card hTssub).trans_eq hScard
   let fT : (G.induce (S : Set V)).Hom (G.induce (T : Set V)) :=
-    { toFun := fun x ↦ ⟨(f x).1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ x))⟩
+    { toFun := fun x ↦ ⟨(f x).val,
+      Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ x))⟩
       map_rel' := fun r t ↦ f.map_rel r t }
   exact Nat.not_lt_of_ge (Nat.find_min' hex ⟨T, rfl, ⟨fT.comp hGS⟩⟩) hTlt
 

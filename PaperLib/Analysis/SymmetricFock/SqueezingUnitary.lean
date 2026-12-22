@@ -37,6 +37,11 @@ and its complex and Stone generators on `(numberOp (H := ℂ)).domain`.
   `SymmetricFock.squeezeGroup_stoneGenerator_apply`
 * `SymmetricFock.squeezeOp_symm_annihilOp_squeezeOp_polar`,
   `SymmetricFock.squeezeOp_symm_createOp_squeezeOp_polar`
+
+## References
+
+* Nick Laskin, *Stretched Coherent States*, arXiv:2302.07563 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -122,15 +127,15 @@ private theorem createOp_congr {X Y : SymFock ℂ}
 theorem squeezePolarOp_symm_annihilOp_squeezePolarOp (r φ : ℝ)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezePolarOp r φ).symm (annihilOp (1 : ℂ)
-      ⟨squeezePolarOp r φ Ψ, squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.2⟩) =
+      ⟨squeezePolarOp r φ Ψ, squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.property⟩) =
       (Real.cosh r : ℂ) • annihilOp (1 : ℂ) Ψ -
         ((Real.sinh r : ℂ) * Complex.exp (Complex.I * φ)) • createOp (1 : ℂ) Ψ := by
   let Ψ₁ : (numberOpSqrt (H := ℂ)).domain :=
-    ⟨phaseOp (-φ / 2) Ψ, phaseOp_mem_numberOpSqrt_domain _ Ψ.2⟩
+    ⟨phaseOp (-φ / 2) Ψ, phaseOp_mem_numberOpSqrt_domain _ Ψ.property⟩
   let Ψ₂ : (numberOpSqrt (H := ℂ)).domain :=
-    ⟨fockDilate r Ψ₁, fockDilate_mem_numberOpSqrt_domain r Ψ₁.2⟩
-  have h1 := annihilOp_congr (squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.2)
-    (phaseOp_mem_numberOpSqrt_domain _ Ψ₂.2) (squeezePolarOp_apply r φ Ψ)
+    ⟨fockDilate r Ψ₁, fockDilate_mem_numberOpSqrt_domain r Ψ₁.property⟩
+  have h1 := annihilOp_congr (squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.property)
+    (phaseOp_mem_numberOpSqrt_domain _ Ψ₂.property) (squeezePolarOp_apply r φ Ψ)
   have hfd : (fockDilate r).symm (annihilOp (1 : ℂ) Ψ₂) = _ :=
     fockDilate_symm_annihilOp_fockDilate r Ψ₁
   have hp1 : (phaseOp (-φ / 2)).symm (annihilOp (1 : ℂ) Ψ₁) = _ :=
@@ -151,15 +156,15 @@ theorem squeezePolarOp_symm_annihilOp_squeezePolarOp (r φ : ℝ)
 theorem squeezePolarOp_symm_createOp_squeezePolarOp (r φ : ℝ)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezePolarOp r φ).symm (createOp (1 : ℂ)
-      ⟨squeezePolarOp r φ Ψ, squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.2⟩) =
+      ⟨squeezePolarOp r φ Ψ, squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.property⟩) =
       (Real.cosh r : ℂ) • createOp (1 : ℂ) Ψ -
         ((Real.sinh r : ℂ) * Complex.exp (-Complex.I * φ)) • annihilOp (1 : ℂ) Ψ := by
   let Ψ₁ : (numberOpSqrt (H := ℂ)).domain :=
-    ⟨phaseOp (-φ / 2) Ψ, phaseOp_mem_numberOpSqrt_domain _ Ψ.2⟩
+    ⟨phaseOp (-φ / 2) Ψ, phaseOp_mem_numberOpSqrt_domain _ Ψ.property⟩
   let Ψ₂ : (numberOpSqrt (H := ℂ)).domain :=
-    ⟨fockDilate r Ψ₁, fockDilate_mem_numberOpSqrt_domain r Ψ₁.2⟩
-  have h1 := createOp_congr (squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.2)
-    (phaseOp_mem_numberOpSqrt_domain _ Ψ₂.2) (squeezePolarOp_apply r φ Ψ)
+    ⟨fockDilate r Ψ₁, fockDilate_mem_numberOpSqrt_domain r Ψ₁.property⟩
+  have h1 := createOp_congr (squeezePolarOp_mem_numberOpSqrt_domain r φ Ψ.property)
+    (phaseOp_mem_numberOpSqrt_domain _ Ψ₂.property) (squeezePolarOp_apply r φ Ψ)
   have hfd : (fockDilate r).symm (createOp (1 : ℂ) Ψ₂) = _ :=
     fockDilate_symm_createOp_fockDilate r Ψ₁
   have hp1 : (phaseOp (-φ / 2)).symm (createOp (1 : ℂ) Ψ₁) = _ :=
@@ -179,15 +184,15 @@ theorem squeezePolarOp_symm_createOp_squeezePolarOp (r φ : ℝ)
 
 private def annihilToNumSqrt :
     (numberOp (H := ℂ)).domain →ₗ[ℂ] (numberOpSqrt (H := ℂ)).domain where
-  toFun Ψ := ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-    annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩
+  toFun Ψ := ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+    annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩
   map_add' _ _ := Subtype.ext ((annihilOpLinear (1 : ℂ)).map_add ⟨_, _⟩ ⟨_, _⟩)
   map_smul' c _ := Subtype.ext ((annihilOpLinear (1 : ℂ)).map_smul c ⟨_, _⟩)
 
 private def createToNumSqrt :
     (numberOp (H := ℂ)).domain →ₗ[ℂ] (numberOpSqrt (H := ℂ)).domain where
-  toFun Ψ := ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-    createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩
+  toFun Ψ := ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+    createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩
   map_add' _ _ := Subtype.ext ((createOpLinear (1 : ℂ)).map_add ⟨_, _⟩ ⟨_, _⟩)
   map_smul' c _ := Subtype.ext ((createOpLinear (1 : ℂ)).map_smul c ⟨_, _⟩)
 
@@ -201,11 +206,11 @@ private def dilateGen : (numberOp (H := ℂ)).domain →ₗ[ℂ] SymFock ℂ :=
   (1 / 2 : ℂ) • (annihilSqLinear - createSqLinear)
 
 private def schwartzToL2 (f : SchwartzMap ℝ ℝ) : Lp ℂ 2 (volume : Measure ℝ) :=
-  ((f.memLp 2 volume).ofReal (K := ℂ)).toLp _
+  ((f.memLp 2 (by norm_num) volume).ofReal (K := ℂ)).toLp _
 
 private theorem schwartzToL2_apply_ae (f : SchwartzMap ℝ ℝ) :
     ⇑(schwartzToL2 f) =ᵐ[volume] fun x : ℝ ↦ (f x : ℂ) :=
-  MemLp.coeFn_toLp ((f.memLp 2 volume).ofReal (K := ℂ))
+  MemLp.coeFn_toLp ((f.memLp 2 (by norm_num) volume).ofReal (K := ℂ))
 
 private def schwartzToFock (f : SchwartzMap ℝ ℝ) : SymFock ℂ :=
   hermiteFockEquiv.symm (schwartzToL2 f)
@@ -344,9 +349,8 @@ private theorem hasDerivAt_fockDilate_schwartzToFock (f : SchwartzMap ℝ ℝ) :
       show t • schwartzToFock (dilateDerivSchwartz f) =
         (t : ℂ) • schwartzToFock (dilateDerivSchwartz f) from rfl,
       ← schwartzToFock_smul, ← schwartzToFock_sub]
-  have hint : Integrable (fun x : ℝ ↦ R x * R x) volume := by
-    simpa only [RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm] using
-      SchwartzMap.integrable_inner (μ := volume) R R
+  have hint : Integrable (fun x : ℝ ↦ R x * R x) volume :=
+    SchwartzMap.integrable_mul (μ := volume) R R
   have hns : ‖schwartzToFock R‖ ^ 2 = ∫ x : ℝ, (R x) ^ 2 := by
     have h : ⟪schwartzToL2 R, schwartzToL2 R⟫_ℂ = ((∫ x : ℝ, R x * R x : ℝ) : ℂ) := by
       rw [MeasureTheory.L2.inner_def, ← Complex.ofRealCLM_apply,
@@ -553,10 +557,11 @@ theorem continuous_fockDilate (Ψ : SymFock ℂ) : Continuous (fun t : ℝ ↦ f
 theorem hasDerivAt_fockDilate_zero (Ψ : (numberOp (H := ℂ)).domain) :
     HasDerivAt (fun t : ℝ ↦ fockDilate t (Ψ : SymFock ℂ))
       ((1 / 2 : ℂ) •
-        (annihilOp (1 : ℂ) ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-            annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩ -
-          createOp (1 : ℂ) ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-            createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩)) 0 := by
+        (annihilOp (1 : ℂ) ⟨annihilOp
+            (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+            annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩ -
+          createOp (1 : ℂ) ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+            createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩)) 0 := by
   let gTrunc : ℕ → SymFock ℂ := fun K ↦
     dilateGen ⟨fockTrunc K Ψ, fockTrunc_mem_numberOp_domain K Ψ⟩
   have hg_tendsto : Tendsto gTrunc atTop (𝓝 (dilateGen Ψ)) := by
@@ -570,11 +575,12 @@ theorem hasDerivAt_fockDilate_zero (Ψ : (numberOp (H := ℂ)).domain) :
         change numberOp ⟨fockTrunc K Ψ, fockTrunc_mem_numberOp_domain K Ψ⟩ - numberOp Ψ = _
         rw [numberOp_fockTrunc K Ψ]
       rw [(map_sub dilateGen _ Ψ).symm, ← hN]
-      have ha := norm_annihilOp_annihilOp_le δ.2; have hc := norm_createOp_createOp_le δ.2
+      have ha := norm_annihilOp_annihilOp_le δ.property; have hc :=
+          norm_createOp_createOp_le δ.property
       change ‖(1 / 2 : ℂ) • (annihilSqLinear δ - createSqLinear δ)‖ ≤ _
       rw [norm_smul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
       have hsub := (norm_sub_le (annihilSqLinear δ) (createSqLinear δ)).trans (add_le_add ha hc)
-      have hN1 : numberOp ⟨(δ : SymFock ℂ), δ.2⟩ = numberOp δ := rfl
+      have hN1 : numberOp ⟨(δ : SymFock ℂ), δ.property⟩ = numberOp δ := rfl
       have hδ1 : (δ : SymFock ℂ) = fockTrunc K Ψ - Ψ := rfl
       rw [hN1, hδ1] at hsub; linarith
     exact squeeze_zero (fun _ ↦ norm_nonneg _) hbound (by
@@ -634,7 +640,7 @@ private def squeezeGenVec (z : ℂ) (Ψ : (numberOp (H := ℂ)).domain) : SymFoc
 private theorem hasDerivAt_squeezePolarOp_zero (r φ : ℝ) (Ψ : (numberOp (H := ℂ)).domain) :
     HasDerivAt (fun t : ℝ ↦ squeezePolarOp (t * r) φ (Ψ : SymFock ℂ))
       (squeezeGenVec ((r : ℂ) * Complex.exp (Complex.I * φ)) Ψ) 0 := by
-  let Ψ₁ : (numberOp (H := ℂ)).domain := ⟨_, phaseOp_mem_numberOp_domain (-φ / 2) Ψ.2⟩
+  let Ψ₁ : (numberOp (H := ℂ)).domain := ⟨_, phaseOp_mem_numberOp_domain (-φ / 2) Ψ.property⟩
   have hd0 : HasDerivAt (fun u : ℝ ↦ fockDilate u (Ψ₁ : SymFock ℂ)) (dilateGen Ψ₁) 0 :=
     hasDerivAt_fockDilate_zero Ψ₁
   have hdu : HasDerivAt (fun t : ℝ ↦ fockDilate (t * r) (Ψ₁ : SymFock ℂ))
@@ -650,13 +656,14 @@ private theorem hasDerivAt_squeezePolarOp_zero (r φ : ℝ) (Ψ : (numberOp (H :
   have ha2 : phaseOp (φ / 2) (annihilSqLinear Ψ₁) =
       conj (Complex.exp (Complex.I * φ)) • annihilSqLinear Ψ := by
     let q : (numberOpSqrt (H := ℂ)).domain := ⟨phaseOp (-φ / 2)
-      (annihilToNumSqrt Ψ : SymFock ℂ), phaseOp_mem_numberOpSqrt_domain _ (annihilToNumSqrt Ψ).2⟩
+      (annihilToNumSqrt Ψ : SymFock ℂ), phaseOp_mem_numberOpSqrt_domain _
+          (annihilToNumSqrt Ψ).property⟩
     have h0 := congrArg (phaseOp (-φ / 2)) (phaseOp_symm_annihilOp_phaseOp (-φ / 2)
-      ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩)
+      ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩)
     rw [LinearIsometryEquiv.apply_symm_apply, map_smul] at h0
     have hann : (annihilOpLinear (1 : ℂ)) q =
         annihilOp (1 : ℂ) ⟨phaseOp (-φ / 2) (annihilToNumSqrt Ψ : SymFock ℂ),
-          phaseOp_mem_numberOpSqrt_domain _ (annihilToNumSqrt Ψ).2⟩ := rfl
+          phaseOp_mem_numberOpSqrt_domain _ (annihilToNumSqrt Ψ).property⟩ := rfl
     change phaseOp (φ / 2) (annihilOpLinear (1 : ℂ) (annihilToNumSqrt Ψ₁)) = _
     rw [show annihilToNumSqrt Ψ₁ = Complex.exp (Complex.I * ((-φ / 2 : ℝ) : ℂ)) • q from
         Subtype.ext h0, map_smul, map_smul, hann, hps,
@@ -666,13 +673,14 @@ private theorem hasDerivAt_squeezePolarOp_zero (r φ : ℝ) (Ψ : (numberOp (H :
   have hc2 : phaseOp (φ / 2) (createSqLinear Ψ₁) =
       Complex.exp (Complex.I * φ) • createSqLinear Ψ := by
     let q : (numberOpSqrt (H := ℂ)).domain := ⟨phaseOp (-φ / 2)
-      (createToNumSqrt Ψ : SymFock ℂ), phaseOp_mem_numberOpSqrt_domain _ (createToNumSqrt Ψ).2⟩
+      (createToNumSqrt Ψ : SymFock ℂ), phaseOp_mem_numberOpSqrt_domain _
+          (createToNumSqrt Ψ).property⟩
     have h0 := congrArg (phaseOp (-φ / 2)) (phaseOp_symm_createOp_phaseOp (-φ / 2)
-      ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩)
+      ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩)
     rw [LinearIsometryEquiv.apply_symm_apply, map_smul] at h0
     have hcr : (createOpLinear (1 : ℂ)) q =
         createOp (1 : ℂ) ⟨phaseOp (-φ / 2) (createToNumSqrt Ψ : SymFock ℂ),
-          phaseOp_mem_numberOpSqrt_domain _ (createToNumSqrt Ψ).2⟩ := rfl
+          phaseOp_mem_numberOpSqrt_domain _ (createToNumSqrt Ψ).property⟩ := rfl
     change phaseOp (φ / 2) (createOpLinear (1 : ℂ) (createToNumSqrt Ψ₁)) = _
     rw [show createToNumSqrt Ψ₁ = Complex.exp (-Complex.I * ((-φ / 2 : ℝ) : ℂ)) • q from
         Subtype.ext h0, map_smul, map_smul, hcr, hps,
@@ -731,17 +739,18 @@ theorem numberOp_domain_le_squeezePolarGroup_complexDomain (r φ : ℝ) :
 theorem squeezePolarGroup_complexGenerator_apply (r φ : ℝ) (Ψ : (numberOp (H := ℂ)).domain) :
     (squeezePolarGroup r φ).complexGenerator (isUnitary_squeezePolarGroup r φ)
         ⟨Ψ, by rw [(squeezePolarGroup r φ).complexGenerator_domain]
-               exact numberOp_domain_le_squeezePolarGroup_complexDomain r φ Ψ.2⟩ =
+               exact numberOp_domain_le_squeezePolarGroup_complexDomain r φ Ψ.property⟩ =
       (1 / 2 : ℂ) • (conj ((r : ℂ) * Complex.exp (Complex.I * φ)) •
-          annihilOp (1 : ℂ) ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-            annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩ -
+          annihilOp (1 : ℂ) ⟨annihilOp
+              (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+            annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩ -
         ((r : ℂ) * Complex.exp (Complex.I * φ)) •
-          createOp (1 : ℂ) ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-            createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩) := by
+          createOp (1 : ℂ) ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+            createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩) := by
   rw [(squeezePolarGroup r φ).complexGenerator_apply]
   exact (squeezePolarGroup r φ).generator_eq_of_tendsto
     (((squeezePolarGroup r φ).mem_complexDomain_iff _ _).mp
-      (numberOp_domain_le_squeezePolarGroup_complexDomain r φ Ψ.2))
+      (numberOp_domain_le_squeezePolarGroup_complexDomain r φ Ψ.property))
     (tendsto_slope_squeezePolarOp r φ Ψ)
 
 /-- Uniqueness of `squeezePolarOp r φ` as a function of the complex parameter $r e^{i\varphi}$. -/
@@ -794,7 +803,7 @@ theorem squeezePolarOp_eq_of_mul_exp_eq {r₁ φ₁ r₂ φ₂ : ℝ}
       squeezePolarOp ((1 - s) * r₁) φ₁ (squeezePolarOp (s * r₂) φ₂ (Ψ : SymFock ℂ))
     have hγ : ∀ s₀ : ℝ, HasDerivAt γ 0 s₀ := fun s₀ ↦ by
       let Φ₀ : (numberOp (H := ℂ)).domain :=
-        ⟨squeezePolarOp (s₀ * r₂) φ₂ Ψ, squeezePolarOp_mem_numberOp_domain _ _ Ψ.2⟩
+        ⟨squeezePolarOp (s₀ * r₂) φ₂ Ψ, squeezePolarOp_mem_numberOp_domain _ _ Ψ.property⟩
       let L := (squeezePolarOp ((1 - s₀) * r₁) φ₁).toContinuousLinearEquiv.toContinuousLinearMap
       have hL : ∀ X : SymFock ℂ, (L.restrictScalars ℝ) X = squeezePolarOp ((1 - s₀) * r₁) φ₁ X :=
         fun _ ↦ rfl
@@ -876,11 +885,11 @@ theorem numberOp_domain_le_squeezeGroup_complexDomain (z : ℂ) :
 theorem hasDerivAt_squeezeOp_line (z : ℂ) (Ψ : (numberOp (H := ℂ)).domain) (t₀ : ℝ) :
     HasDerivAt (fun t : ℝ ↦ squeezeOp ((t : ℂ) * z) (Ψ : SymFock ℂ))
       (squeezeOp ((t₀ : ℂ) * z) ((1 / 2 : ℂ) • (conj z • annihilOp (1 : ℂ)
-              ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-                annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩ -
+              ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+                annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩ -
             z • createOp (1 : ℂ)
-              ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-                createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩))) t₀ := by
+              ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+                createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩))) t₀ := by
   have h0 : HasDerivAt (fun h : ℝ ↦ squeezeOp ((h : ℂ) * z) (Ψ : SymFock ℂ))
       (squeezeGenVec z Ψ) 0 := by
     have hp := hasDerivAt_squeezePolarOp_zero ‖z‖ (Complex.arg z) Ψ; rw [polar_repr] at hp
@@ -899,13 +908,13 @@ theorem hasDerivAt_squeezeOp_line (z : ℂ) (Ψ : (numberOp (H := ℂ)).domain) 
 theorem squeezeGroup_complexGenerator_apply (z : ℂ) (Ψ : (numberOp (H := ℂ)).domain) :
     (squeezeGroup z).complexGenerator (isUnitary_squeezeGroup z)
         ⟨Ψ, by rw [(squeezeGroup z).complexGenerator_domain]
-               exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.2⟩ =
+               exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.property⟩ =
       (1 / 2 : ℂ) • (conj z • annihilOp (1 : ℂ)
-            ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-              annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩ -
+            ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+              annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩ -
           z • createOp (1 : ℂ)
-            ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-              createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩) := by
+            ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+              createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩) := by
   have hg := squeezePolarGroup_complexGenerator_apply ‖z‖ (Complex.arg z) Ψ; rwa [polar_repr] at hg
 
 /-- Stone generator of `squeezeGroup z` on `(numberOp (H := ℂ)).domain`:
@@ -913,20 +922,20 @@ theorem squeezeGroup_complexGenerator_apply (z : ℂ) (Ψ : (numberOp (H := ℂ)
 theorem squeezeGroup_stoneGenerator_apply (z : ℂ) (Ψ : (numberOp (H := ℂ)).domain) :
     (squeezeGroup z).stoneGenerator (isUnitary_squeezeGroup z)
         ⟨Ψ, by rw [(squeezeGroup z).stoneGenerator_domain]
-               exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.2⟩ =
+               exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.property⟩ =
       (Complex.I / 2 : ℂ) • (z • createOp (1 : ℂ)
-            ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-              createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩ -
+            ⟨createOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+              createOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩ -
           conj z • annihilOp (1 : ℂ)
-            ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.2⟩,
-              annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.2⟩) := by
+            ⟨annihilOp (1 : ℂ) ⟨Ψ, numberOp_domain_le_numberOpSqrt_domain Ψ.property⟩,
+              annihilOp_mem_numberOpSqrt_domain (1 : ℂ) Ψ.property⟩) := by
   rw [(squeezeGroup z).stoneGenerator_apply (isUnitary_squeezeGroup z)]
   have hsub : (⟨(Ψ : SymFock ℂ), by
       rw [(squeezeGroup z).complexGenerator_domain (isUnitary_squeezeGroup z)]
-      exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.2⟩ :
+      exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.property⟩ :
       ((squeezeGroup z).complexGenerator (isUnitary_squeezeGroup z)).domain) =
       ⟨Ψ, by rw [(squeezeGroup z).complexGenerator_domain]
-             exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.2⟩ := rfl
+             exact numberOp_domain_le_squeezeGroup_complexDomain z Ψ.property⟩ := rfl
   rw [hsub, squeezeGroup_complexGenerator_apply z Ψ, smul_smul,
     show (-Complex.I) * (1 / 2 : ℂ) = -(Complex.I / 2 : ℂ) by ring, neg_smul, ← smul_neg, neg_sub]
 
@@ -951,7 +960,7 @@ theorem squeezeOp_mem_numberOp_domain (z : ℂ) {Ψ : SymFock ℂ}
 `S(z)⁻¹ a S(z) = cosh ‖z‖ · a - sinh ‖z‖ · e^{i arg z} · a†`. -/
 theorem squeezeOp_symm_annihilOp_squeezeOp (z : ℂ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp z).symm (annihilOp (1 : ℂ)
-      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.2⟩) =
+      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.property⟩) =
       (Real.cosh ‖z‖ : ℂ) • annihilOp (1 : ℂ) Ψ -
         ((Real.sinh ‖z‖ : ℂ) * Complex.exp (Complex.I * Complex.arg z)) • createOp (1 : ℂ) Ψ :=
   squeezePolarOp_symm_annihilOp_squeezePolarOp ‖z‖ (Complex.arg z) Ψ
@@ -960,7 +969,7 @@ theorem squeezeOp_symm_annihilOp_squeezeOp (z : ℂ) (Ψ : (numberOpSqrt (H := �
 `S(z)⁻¹ a† S(z) = cosh ‖z‖ · a† - sinh ‖z‖ · e^{-i arg z} · a`. -/
 theorem squeezeOp_symm_createOp_squeezeOp (z : ℂ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp z).symm (createOp (1 : ℂ)
-      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.2⟩) =
+      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.property⟩) =
       (Real.cosh ‖z‖ : ℂ) • createOp (1 : ℂ) Ψ -
         ((Real.sinh ‖z‖ : ℂ) * Complex.exp (-Complex.I * Complex.arg z)) • annihilOp (1 : ℂ) Ψ :=
   squeezePolarOp_symm_createOp_squeezePolarOp ‖z‖ (Complex.arg z) Ψ
@@ -980,7 +989,7 @@ theorem squeezeOp_symm_annihilOp_squeezeOp_polar (r φ : ℝ)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp ((r : ℂ) * Complex.exp (Complex.I * φ))).symm
       (annihilOp (1 : ℂ) ⟨squeezeOp ((r : ℂ) * Complex.exp (Complex.I * φ)) Ψ,
-        squeezeOp_mem_numberOpSqrt_domain _ Ψ.2⟩) =
+        squeezeOp_mem_numberOpSqrt_domain _ Ψ.property⟩) =
       (Real.cosh r : ℂ) • annihilOp (1 : ℂ) Ψ -
         ((Real.sinh r : ℂ) * Complex.exp (Complex.I * φ)) • createOp (1 : ℂ) Ψ :=
   (annihilOp_eq_of_equiv Ψ (squeezeOp_polar r φ)).trans
@@ -991,7 +1000,7 @@ theorem squeezeOp_symm_createOp_squeezeOp_polar (r φ : ℝ)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp ((r : ℂ) * Complex.exp (Complex.I * φ))).symm
       (createOp (1 : ℂ) ⟨squeezeOp ((r : ℂ) * Complex.exp (Complex.I * φ)) Ψ,
-        squeezeOp_mem_numberOpSqrt_domain _ Ψ.2⟩) =
+        squeezeOp_mem_numberOpSqrt_domain _ Ψ.property⟩) =
       (Real.cosh r : ℂ) • createOp (1 : ℂ) Ψ -
         ((Real.sinh r : ℂ) * Complex.exp (-Complex.I * φ)) • annihilOp (1 : ℂ) Ψ :=
   (createOp_eq_of_equiv Ψ (squeezeOp_polar r φ)).trans
@@ -1002,7 +1011,7 @@ theorem squeezeOp_symm_createOp_squeezeOp_polar (r φ : ℝ)
 theorem squeezeOp_symm_annihilOp_squeezeOp_of_ne_zero {z : ℂ} (hz : z ≠ 0)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp z).symm (annihilOp (1 : ℂ)
-      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.2⟩) =
+      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.property⟩) =
       (Real.cosh ‖z‖ : ℂ) • annihilOp (1 : ℂ) Ψ -
         ((Real.sinh ‖z‖ : ℂ) * (z / (‖z‖ : ℂ))) • createOp (1 : ℂ) Ψ := by
   have hexp : Complex.exp (Complex.I * Complex.arg z) = z / (‖z‖ : ℂ) := by
@@ -1014,7 +1023,7 @@ theorem squeezeOp_symm_annihilOp_squeezeOp_of_ne_zero {z : ℂ} (hz : z ≠ 0)
 theorem squeezeOp_symm_createOp_squeezeOp_of_ne_zero {z : ℂ} (hz : z ≠ 0)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (squeezeOp z).symm (createOp (1 : ℂ)
-      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.2⟩) =
+      ⟨squeezeOp z Ψ, squeezeOp_mem_numberOpSqrt_domain z Ψ.property⟩) =
       (Real.cosh ‖z‖ : ℂ) • createOp (1 : ℂ) Ψ -
         ((Real.sinh ‖z‖ : ℂ) * (conj z / (‖z‖ : ℂ))) • annihilOp (1 : ℂ) Ψ := by
   have hexp : Complex.exp (-Complex.I * Complex.arg z) = conj z / (‖z‖ : ℂ) := by

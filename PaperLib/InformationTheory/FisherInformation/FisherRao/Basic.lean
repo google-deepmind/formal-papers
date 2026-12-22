@@ -59,6 +59,11 @@ second-order identity, and closed-form coordinate metric, inverse, and volume de
   `InformationTheory.fisherRaoCoordInvMatrix`, `InformationTheory.det_fisherRaoCoordMatrix`,
   `InformationTheory.sqrt_det_fisherRaoCoordMatrix`: Fisher–Rao metric, Fisher matrix, Bartlett's
   identity, coordinate formulas, and `Fin 3` witnesses.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,10 +206,11 @@ def simplexTangent (ι : Type*) [Fintype ι] : Submodule ℝ (ι → ℝ) where
     v ∈ simplexTangent ι ↔ ∑ i, v i = 0 := by rfl
 
 @[ext] theorem simplexTangent.ext {ι : Type*} [Fintype ι] {u v : simplexTangent ι}
-    (h : ∀ i, u.1 i = v.1 i) : u = v := Subtype.ext (funext h)
+    (h : ∀ i, u.val i = v.val i) : u = v := Subtype.ext (funext h)
 
 /-- Inclusion of coordinate indices `Fin (n - 1)` into `Fin n`. -/
-abbrev coordFin {n : ℕ} (a : Fin (n - 1)) : Fin n := ⟨a.1, Nat.lt_of_lt_of_le a.2 (Nat.sub_le n 1)⟩
+abbrev coordFin {n : ℕ} (a : Fin (n - 1)) : Fin n :=
+    ⟨a.val, Nat.lt_of_lt_of_le a.isLt (Nat.sub_le n 1)⟩
 
 /-- The last index `n - 1` of `Fin n` when `[NeZero n]`. -/
 abbrev lastFin (n : ℕ) [NeZero n] : Fin n := ⟨n - 1, Nat.sub_lt (NeZero.pos n) Nat.one_pos⟩
@@ -225,14 +231,14 @@ private lemma prod_fin_split {n : ℕ} [NeZero n] (f : Fin n → ℝ) :
 
 /-- The $a$-th standard coordinate tangent vector $e_a - e_{n-1} \in T_0 \Delta_n$. -/
 def tangentBasisVec (n : ℕ) (a : Fin (n - 1)) : simplexTangent (Fin n) :=
-  ⟨fun i ↦ (if i.1 = a.1 then (1 : ℝ) else 0) - (if i.1 = n - 1 then 1 else 0), by
-    have ha := a.2; have hn_pos : 0 < n := by omega
-    have h1 : (∑ i : Fin n, if i.1 = a.1 then (1 : ℝ) else 0) = 1 := by
-      rw [Finset.sum_eq_single ⟨a.1, by omega⟩]
+  ⟨fun i ↦ (if i.val = a.val then (1 : ℝ) else 0) - (if i.val = n - 1 then 1 else 0), by
+    have ha := a.isLt; have hn_pos : 0 < n := by omega
+    have h1 : (∑ i : Fin n, if i.val = a.val then (1 : ℝ) else 0) = 1 := by
+      rw [Finset.sum_eq_single ⟨a.val, by omega⟩]
       · simp
       · intro b _ hba; exact ite_eq_right_iff.2 fun h ↦ False.elim (hba (Fin.ext h))
       · intro hmem; exact False.elim (hmem (Finset.mem_univ _))
-    have h2 : (∑ i : Fin n, if i.1 = n - 1 then (1 : ℝ) else 0) = 1 := by
+    have h2 : (∑ i : Fin n, if i.val = n - 1 then (1 : ℝ) else 0) = 1 := by
       rw [Finset.sum_eq_single ⟨n - 1, Nat.sub_lt hn_pos Nat.one_pos⟩]
       · simp
       · intro b _ hbn; exact ite_eq_right_iff.2 fun h ↦ False.elim (hbn (Fin.ext h))
@@ -240,43 +246,44 @@ def tangentBasisVec (n : ℕ) (a : Fin (n - 1)) : simplexTangent (Fin n) :=
     simp [sum_sub_distrib, h1, h2]⟩
 
 @[simp, grind =] theorem tangentBasisVec_apply (n : ℕ) (a : Fin (n - 1)) (i : Fin n) :
-    (tangentBasisVec n a).1 i =
-      (if i.1 = a.1 then (1 : ℝ) else 0) - (if i.1 = n - 1 then 1 else 0) := by rfl
+    (tangentBasisVec n a).val i =
+      (if i.val = a.val then (1 : ℝ) else 0) - (if i.val = n - 1 then 1 else 0) := by rfl
 
 /-- Explicit basis $\{e_a - e_{n-1}\}_{a \in \mathrm{Fin}(n - 1)}$ of `simplexTangent (Fin n)`. -/
 noncomputable def tangentBasis (n : ℕ) : Module.Basis (Fin (n - 1)) ℝ (simplexTangent (Fin n)) :=
   Module.Basis.mk (v := tangentBasisVec n)
     (by
       rw [Fintype.linearIndependent_iff]; intro c hc a
-      have hne : a.1 ≠ n - 1 := by omega
-      have heval := congrArg (fun v : simplexTangent (Fin n) ↦ v.1 ⟨a.1, by omega⟩) hc
+      have hne : a.val ≠ n - 1 := by omega
+      have heval := congrArg (fun v : simplexTangent (Fin n) ↦ v.val ⟨a.val, by omega⟩) hc
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul, tangentBasisVec_apply, hne, ↓reduceIte, sub_zero, ZeroMemClass.coe_zero,
         Pi.zero_apply] at heval
       rw [Finset.sum_eq_single a] at heval
       · simpa using heval
-      · intro b _ hba; have hne' : a.1 ≠ b.1 := fun h ↦ hba.symm (Fin.ext h); simp [hne']
+      · intro b _ hba; have hne' : a.val ≠ b.val := fun h ↦ hba.symm (Fin.ext h); simp [hne']
       · simp)
     (by
       intro v _; rw [Submodule.mem_span_range_iff_exists_fun]
-      refine ⟨fun a ↦ v.1 (coordFin a), ?_⟩; ext i
+      refine ⟨fun a ↦ v.val (coordFin a), ?_⟩; ext i
       simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul, tangentBasisVec_apply]
       rcases eq_or_ne n 0 with rfl | hn0
       · exact Fin.elim0 i
       · have : NeZero n := ⟨hn0⟩
-        by_cases hi : i.1 < n - 1
-        · have hne : i.1 ≠ n - 1 := by omega
-          simp only [hne, ↓reduceIte, sub_zero]; rw [Finset.sum_eq_single ⟨i.1, hi⟩]
+        by_cases hi : i.val < n - 1
+        · have hne : i.val ≠ n - 1 := by omega
+          simp only [hne, ↓reduceIte, sub_zero]; rw [Finset.sum_eq_single ⟨i.val, hi⟩]
           · simp
-          · intro b _ hba; have hne' : i.1 ≠ b.1 := fun h ↦ hba.symm (Fin.ext h); simp [hne']
+          · intro b _ hba; have hne' : i.val ≠ b.val := fun h ↦ hba.symm (Fin.ext h); simp [hne']
           · simp
-        · have hi_eq : i.1 = n - 1 := by omega
-          have hsplit := sum_fin_split v.1; rw [mem_simplexTangent_sum_iff.mp v.2] at hsplit
+        · have hi_eq : i.val = n - 1 := by omega
+          have hsplit :=
+            sum_fin_split v.val; rw [mem_simplexTangent_sum_iff.mp v.property] at hsplit
           have hterm : ∀ a : Fin (n - 1),
-              v.1 (coordFin a) * ((if i.1 = a.1 then (1 : ℝ) else 0) -
-                (if i.1 = n - 1 then 1 else 0)) = -v.1 (coordFin a) := fun a ↦ by
-            have hne : n - 1 ≠ a.1 := by omega
+              v.val (coordFin a) * ((if i.val = a.val then (1 : ℝ) else 0) -
+                (if i.val = n - 1 then 1 else 0)) = -v.val (coordFin a) := fun a ↦ by
+            have hne : n - 1 ≠ a.val := by omega
             simp [hi_eq, hne]
           rw [Finset.sum_congr rfl fun a _ ↦ hterm a, Finset.sum_neg_distrib,
             show i = lastFin n from Fin.ext hi_eq]; linarith)
@@ -295,7 +302,7 @@ abbrev OpenChartDomain (n : ℕ) : Type :=
   { θ : Fin (n - 1) → ℝ // (∀ a, 0 < θ a) ∧ ∑ a, θ a < 1 }
 
 theorem OpenChartDomain.ext {n : ℕ} {θ₁ θ₂ : OpenChartDomain n}
-    (h : ∀ a, θ₁.1 a = θ₂.1 a) : θ₁ = θ₂ := Subtype.ext (funext h)
+    (h : ∀ a, θ₁.val a = θ₂.val a) : θ₁ = θ₂ := Subtype.ext (funext h)
 
 /-- The coordinate chart domain $U_{n-1} \subseteq \mathbb{R}^{n-1}$ is an open set. -/
 theorem isOpen_openChartDomain (n : ℕ) :
@@ -309,43 +316,43 @@ theorem isOpen_openChartDomain (n : ℕ) :
 
 /-- Coordinate map $\varphi(\theta) = (\theta_1, \dots, \theta_{n-1}, 1 - \sum_a \theta_a)$. -/
 noncomputable def simplexChartFun (n : ℕ) (θ : Fin (n - 1) → ℝ) : Fin n → ℝ :=
-  fun i ↦ if h : i.1 < n - 1 then θ ⟨i.1, h⟩ else 1 - ∑ a, θ a
+  fun i ↦ if h : i.val < n - 1 then θ ⟨i.val, h⟩ else 1 - ∑ a, θ a
 
 /-- Global coordinate bijection $\varphi : U_{n-1} \xrightarrow{\sim} \Delta_n^\circ$ for $n \ge 1$.
 -/
 noncomputable def simplexChart (n : ℕ) [NeZero n] :
     OpenChartDomain n ≃ OpenProbSimplex (Fin n) where
-  toFun θ := OpenProbSimplex.ofFun (simplexChartFun n θ.1)
+  toFun θ := OpenProbSimplex.ofFun (simplexChartFun n θ.val)
     (fun i ↦ by
       dsimp [simplexChartFun]; split_ifs with h
-      · exact θ.2.1 ⟨i.1, h⟩
-      · exact sub_pos.mpr θ.2.2)
+      · exact θ.property.1 ⟨i.val, h⟩
+      · exact sub_pos.mpr θ.property.2)
     (by
       rw [sum_fin_split]
-      have h1 : (∑ a : Fin (n - 1), simplexChartFun n θ.1 (coordFin a)) = ∑ a, θ.1 a :=
-        Finset.sum_congr rfl fun a _ ↦ by simp [simplexChartFun, a.2]
-      have h2 : simplexChartFun n θ.1 (lastFin n) = 1 - ∑ a, θ.1 a := by simp [simplexChartFun]
+      have h1 : (∑ a : Fin (n - 1), simplexChartFun n θ.val (coordFin a)) = ∑ a, θ.val a :=
+        Finset.sum_congr rfl fun a _ ↦ by simp [simplexChartFun, a.isLt]
+      have h2 : simplexChartFun n θ.val (lastFin n) = 1 - ∑ a, θ.val a := by simp [simplexChartFun]
       rw [h1, h2]; ring)
   invFun p := ⟨fun a ↦ p.toProbSimplex.weights (coordFin a),
     fun a ↦ openProbSimplex_pos p (coordFin a), by
     have hsum := openProbSimplex_sum_weights p; rw [sum_fin_split] at hsum
     linarith [openProbSimplex_pos p (lastFin n)]⟩
-  left_inv θ := OpenChartDomain.ext fun a ↦ by simp [simplexChartFun, a.2]
+  left_inv θ := OpenChartDomain.ext fun a ↦ by simp [simplexChartFun, a.isLt]
   right_inv p := OpenProbSimplex.ext fun i ↦ by
     simp only [OpenProbSimplex.ofFun_weights, simplexChartFun]; split_ifs with h
     · rfl
     · have hsum := openProbSimplex_sum_weights p; rw [sum_fin_split] at hsum
-      have hi_eq : i = lastFin n := Fin.ext (by change i.1 = n - 1; have := i.2; omega)
+      have hi_eq : i = lastFin n := Fin.ext (by change i.val = n - 1; have := i.isLt; omega)
       rw [hi_eq]; linarith
 
 @[simp] theorem simplexChart_apply_weights (n : ℕ) [NeZero n] (θ : OpenChartDomain n) (i : Fin n) :
-    (simplexChart n θ).toProbSimplex.weights i = simplexChartFun n θ.1 i := by
+    (simplexChart n θ).toProbSimplex.weights i = simplexChartFun n θ.val i := by
   simp [simplexChart]
 
 @[simp] theorem simplexChart_symm_apply (n : ℕ) [NeZero n] (p : OpenProbSimplex (Fin n))
     (a : Fin (n - 1)) :
-    ((simplexChart n).symm p).1 a =
-      p.toProbSimplex.weights ⟨a.1, Nat.lt_of_lt_of_le a.2 (Nat.sub_le n 1)⟩ := by rfl
+    ((simplexChart n).symm p).val a =
+      p.toProbSimplex.weights ⟨a.val, Nat.lt_of_lt_of_le a.isLt (Nat.sub_le n 1)⟩ := by rfl
 
 /-- Smoothness ($C^\infty$) of `simplexChartFun n` on `OpenChartDomain n`. -/
 theorem contDiffOn_simplexChart (n : ℕ) :
@@ -353,24 +360,24 @@ theorem contDiffOn_simplexChart (n : ℕ) :
       { θ : Fin (n - 1) → ℝ | (∀ a, 0 < θ a) ∧ ∑ a, θ a < 1 } := by
   rw [contDiffOn_pi]; intro i; dsimp [simplexChartFun]; split_ifs with h
   · exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n - 1) ↦ ℝ)
-      ⟨i.1, h⟩).contDiff.contDiffOn
+      ⟨i.val, h⟩).contDiff.contDiffOn
   · exact contDiffOn_const.sub (ContDiffOn.sum fun a _ ↦
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n - 1) ↦ ℝ) a).contDiff.contDiffOn)
 
 /-- Coordinate partial derivatives $\partial_{\theta_a} \varphi(\theta) = e_a - e_{n-1}$. -/
 theorem fderiv_simplexChartFun_single (n : ℕ) (θ : Fin (n - 1) → ℝ)
     (a : Fin (n - 1)) :
-    fderiv ℝ (simplexChartFun n) θ (Pi.single a 1) = (tangentBasisVec n a).1 := by
+    fderiv ℝ (simplexChartFun n) θ (Pi.single a 1) = (tangentBasisVec n a).val := by
   let L : (Fin (n - 1) → ℝ) →L[ℝ] (Fin n → ℝ) :=
-    { toFun := fun v i ↦ if h : i.1 < n - 1 then v ⟨i.1, h⟩ else -∑ b, v b
+    { toFun := fun v i ↦ if h : i.val < n - 1 then v ⟨i.val, h⟩ else -∑ b, v b
       map_add' := fun u v ↦ by
-        ext i; by_cases h : i.1 < n - 1
+        ext i; by_cases h : i.val < n - 1
         · simp [h]
         · simp [h, sum_add_distrib]; ring
-      map_smul' := fun c v ↦ by ext i; by_cases h : i.1 < n - 1 <;> simp [h, ← mul_sum]
+      map_smul' := fun c v ↦ by ext i; by_cases h : i.val < n - 1 <;> simp [h, ← mul_sum]
       cont := continuous_pi fun i ↦ by
-        by_cases h : i.1 < n - 1
-        · simp only [h, ↓reduceDIte]; exact continuous_apply (⟨i.1, h⟩ : Fin (n - 1))
+        by_cases h : i.val < n - 1
+        · simp only [h, ↓reduceDIte]; exact continuous_apply (⟨i.val, h⟩ : Fin (n - 1))
         · simp only [h, ↓reduceDIte]
           exact Continuous.neg (continuous_sum_univ fun b ↦ continuous_apply b) }
   have hhas : HasFDerivAt (simplexChartFun n) L θ := by
@@ -378,18 +385,18 @@ theorem fderiv_simplexChartFun_single (n : ℕ) (θ : Fin (n - 1) → ℝ)
     have hzero : (fun h : Fin (n - 1) → ℝ ↦
         simplexChartFun n (θ + h) - simplexChartFun n θ - L h) = 0 := by
       ext h i; dsimp [simplexChartFun, L]
-      by_cases hi : i.1 < n - 1 <;> simp [hi, Finset.sum_add_distrib]
+      by_cases hi : i.val < n - 1 <;> simp [hi, Finset.sum_add_distrib]
     rw [hzero]; exact Asymptotics.isLittleO_zero _ _
   rw [hhas.fderiv]; ext i; dsimp [L, tangentBasisVec]
-  by_cases hi : i.1 < n - 1
-  · have hne : i.1 ≠ n - 1 := by omega
+  by_cases hi : i.val < n - 1
+  · have hne : i.val ≠ n - 1 := by omega
     simp only [hi, ↓reduceDIte, hne, ↓reduceIte, sub_zero]
-    by_cases hia : i.1 = a.1
+    by_cases hia : i.val = a.val
     · simp [hia]
-    · have ha_ne : (⟨i.1, hi⟩ : Fin (n - 1)) ≠ a := fun h' ↦ hia (congrArg Fin.val h')
+    · have ha_ne : (⟨i.val, hi⟩ : Fin (n - 1)) ≠ a := fun h' ↦ hia (congrArg Fin.val h')
       simp [hia, ha_ne]
-  · have hi_eq : i.1 = n - 1 := by have := i.2; omega
-    have hne : n - 1 ≠ a.1 := by omega
+  · have hi_eq : i.val = n - 1 := by have := i.isLt; omega
+    have hne : n - 1 ≠ a.val := by omega
     simp [hi_eq, hne]
 
 /-! #### Smooth Manifold Structure on `OpenProbSimplex (Fin (k + 1))` -/
@@ -559,12 +566,12 @@ private noncomputable def openSimplexCoordTangentEquiv (k : ℕ) :
         ext i; refine Fin.lastCases ?_ (fun a ↦ ?_) i
         · simp [Finset.mul_sum]
         · simp
-      invFun := fun w ↦ WithLp.toLp 2 fun a : Fin k ↦ w.1 (Fin.castSucc a)
+      invFun := fun w ↦ WithLp.toLp 2 fun a : Fin k ↦ w.val (Fin.castSucc a)
       left_inv := fun u ↦ by ext a; simp
       right_inv := fun w ↦ by
         ext i; refine Fin.lastCases ?_ (fun a ↦ ?_) i
         · simp only [Fin.snoc_last]
-          have hw := mem_simplexTangent_sum_iff.mp w.2
+          have hw := mem_simplexTangent_sum_iff.mp w.property
           rw [Fin.sum_univ_castSucc] at hw
           exact (eq_neg_of_add_eq_zero_right hw).symm
         · simp }
@@ -582,7 +589,7 @@ theorem mvfderiv_openProbSimplex_weights_apply (k : ℕ) (p : OpenProbSimplex (F
     (u : TangentSpace (𝓡 k) p) :
     mvfderiv (𝓡 k)
       (fun q : OpenProbSimplex (Fin (k + 1)) ↦ (q.toProbSimplex.weights : Fin (k + 1) → ℝ)) p u =
-      (openSimplexTangentEquiv k p u).1 := by
+      (openSimplexTangentEquiv k p u).val := by
   have hmem := FiberBundle.mem_baseSet_trivializationAt' (F := EuclideanSpace ℝ (Fin k))
     (E := TangentSpace (𝓡 k)) p
   let tr := trivializationAt (EuclideanSpace ℝ (Fin k)) (TangentSpace (𝓡 k)) p
@@ -629,11 +636,11 @@ section FisherRaoMetric
 
 /-- Fisher–Rao Riemannian inner product $g^{\mathrm{FR}}_p(u, v) = \sum_i \frac{u_i v_i}{p_i}$. -/
 noncomputable def fisherRaoInner {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι)
-    (u v : simplexTangent ι) : ℝ := ∑ i : ι, u.1 i * v.1 i / p.toProbSimplex.weights i
+    (u v : simplexTangent ι) : ℝ := ∑ i : ι, u.val i * v.val i / p.toProbSimplex.weights i
 
 lemma fisherRaoInner_def {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι)
     (u v : simplexTangent ι) :
-    fisherRaoInner p u v = ∑ i : ι, u.1 i * v.1 i / p.toProbSimplex.weights i := by rfl
+    fisherRaoInner p u v = ∑ i : ι, u.val i * v.val i / p.toProbSimplex.weights i := by rfl
 
 theorem fisherRaoInner_comm {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι)
     (u v : simplexTangent ι) : fisherRaoInner p u v = fisherRaoInner p v u :=
@@ -703,28 +710,29 @@ instance instAddCommGroupFisherRaoTangent {ι : Type*} [Fintype ι] (p : OpenPro
   neg_add_cancel _ := by ext i; exact neg_add_cancel _
   add_comm _ _ := by ext i; exact add_comm _ _
   sub_eq_add_neg _ _ := by ext i; exact sub_eq_add_neg _ _
-  nsmul_zero u := by ext i; change (0 : ℕ) • u.val.1 i = 0; exact zero_smul ℕ _
-  nsmul_succ n u := by ext i; exact succ_nsmul (u.val.1 i) n
-  zsmul_zero' u := by ext i; change (0 : ℤ) • u.val.1 i = 0; exact zero_smul ℤ _
+  nsmul_zero u := by ext i; change (0 : ℕ) • u.val.val i = 0; exact zero_smul ℕ _
+  nsmul_succ n u := by ext i; exact succ_nsmul (u.val.val i) n
+  zsmul_zero' u := by ext i; change (0 : ℤ) • u.val.val i = 0; exact zero_smul ℤ _
   zsmul_succ' n u := by
-    ext i; change ((n.succ : ℕ) : ℤ) • u.val.1 i = (n : ℤ) • u.val.1 i + u.val.1 i
+    ext i; change ((n.succ : ℕ) : ℤ) • u.val.val i = (n : ℤ) • u.val.val i + u.val.val i
     rw [Nat.cast_succ, add_smul, one_smul]
   zsmul_neg' n u := by
-    ext i; change (Int.negSucc n) • u.val.1 i = -(((n + 1 : ℕ) : ℤ) • u.val.1 i)
+    ext i; change (Int.negSucc n) • u.val.val i = -(((n + 1 : ℕ) : ℤ) • u.val.val i)
     rw [Int.negSucc_eq, neg_smul]; norm_cast
 
 /-- Real module structure on `FisherRaoTangent p`. -/
 instance instModuleFisherRaoTangent {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι) :
     Module ℝ (FisherRaoTangent p) where
   smul c u := ⟨c • u.val⟩
-  one_smul u := by ext i; change (1 : ℝ) • u.val.1 i = u.val.1 i; simp
-  mul_smul a b u := by ext i; change (a * b) • u.val.1 i = a • (b • u.val.1 i); simp [mul_assoc]
+  one_smul u := by ext i; change (1 : ℝ) • u.val.val i = u.val.val i; simp
+  mul_smul a b u := by ext i; change (a * b) • u.val.val i = a • (b • u.val.val i); simp [mul_assoc]
   smul_zero a := by ext i; change a • (0 : ℝ) = 0; simp
   smul_add a u v := by
-    ext i; change a • (u.val.1 i + v.val.1 i) = a • u.val.1 i + a • v.val.1 i; simp [mul_add]
+    ext i; change a • (u.val.val i + v.val.val i) =
+      a • u.val.val i + a • v.val.val i; simp [mul_add]
   add_smul a b u := by
-    ext i; change (a + b) • u.val.1 i = a • u.val.1 i + b • u.val.1 i; simp [add_mul]
-  zero_smul u := by ext i; change (0 : ℝ) • u.val.1 i = 0; simp
+    ext i; change (a + b) • u.val.val i = a • u.val.val i + b • u.val.val i; simp [add_mul]
+  zero_smul u := by ext i; change (0 : ℝ) • u.val.val i = 0; simp
 
 /-- `InnerProductSpace.Core` instance on `FisherRaoTangent p` induced by `fisherRaoInner`. -/
 noncomputable instance instInnerProductSpaceCoreFisherRaoTangent
@@ -758,7 +766,7 @@ noncomputable instance instInnerProductSpaceFisherRaoTangent
 /-- Smoothness ($C^\infty$) of the Fisher–Rao metric tensor on $\{x \in \mathbb{R}^n : x_i > 0\}$.
 -/
 theorem contDiffOn_fisherRaoInner (n : ℕ) (u v : simplexTangent (Fin n)) :
-    ContDiffOn ℝ ∞ (fun x : Fin n → ℝ ↦ ∑ i : Fin n, u.1 i * v.1 i / x i)
+    ContDiffOn ℝ ∞ (fun x : Fin n → ℝ ↦ ∑ i : Fin n, u.val i * v.val i / x i)
       { x : Fin n → ℝ | ∀ i, 0 < x i } :=
   ContDiffOn.sum fun i _ ↦ ContDiffOn.div contDiffOn_const
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) i).contDiff.contDiffOn)
@@ -837,7 +845,7 @@ noncomputable def paramTangentVec {d n : ℕ} {Θ : Set (Fin d → ℝ)} (hΘ : 
     {p : (Fin d → ℝ) → Fin n → ℝ} {θ : Fin d → ℝ} (hθ : θ ∈ Θ)
     (hsum : ∀ θ' ∈ Θ, ∑ i, p θ' i = 1) (hp : DifferentiableAt ℝ p θ)
     (v : Fin d → ℝ) (i : Fin n) :
-    (paramTangentVec hΘ hθ hsum hp v).1 i = fderiv ℝ p θ v i := by rfl
+    (paramTangentVec hΘ hθ hsum hp v).val i = fderiv ℝ p θ v i := by rfl
 
 /-- Pullback identity $(p^* g^{\mathrm{FR}})_\theta(e_a, e_b) = I_{ab}(\theta)$. -/
 theorem fisherRaoInner_fderiv_eq_paramFisher {d n : ℕ} {Θ : Set (Fin d → ℝ)} (hΘ : IsOpen Θ)
@@ -908,7 +916,7 @@ theorem posDef_paramFisherMatrix_iff_injective {d n : ℕ} {Θ : Set (Fin d → 
     rw [hquad, show paramTangentVec hΘ hθ hsum hp ξ = 0 from by ext i; simp [hξ]] at h1
     simp [fisherRaoInner_def] at h1
   · rw [hquad]; refine fisherRaoInner_pos_of_ne_zero _ fun htan ↦ hξ (hinj ξ ?_)
-    ext i; exact congrArg (fun v : simplexTangent (Fin n) ↦ v.1 i) htan
+    ext i; exact congrArg (fun v : simplexTangent (Fin n) ↦ v.val i) htan
 
 /-- Bartlett's second-order identity:
 $-\sum_{i=1}^n p_i(\theta)\, \partial_{\theta_b}\partial_{\theta_a} \log p_i(\theta) =
@@ -984,26 +992,26 @@ theorem fisherRaoInner_tangentBasisVec {n : ℕ} [NeZero n] (p : OpenProbSimplex
     fisherRaoInner p (tangentBasisVec n a) (tangentBasisVec n b) = fisherRaoCoordMatrix p a b := by
   rw [fisherRaoInner_def, fisherRaoCoordMatrix_apply, sum_fin_split]
   have h1 : (∑ c : Fin (n - 1),
-      (tangentBasisVec n a).1 (coordFin c) * (tangentBasisVec n b).1 (coordFin c) /
+      (tangentBasisVec n a).val (coordFin c) * (tangentBasisVec n b).val (coordFin c) /
         p.toProbSimplex.weights (coordFin c)) =
       if a = b then (p.toProbSimplex.weights (coordFin a))⁻¹ else 0 := by
     have hterm : ∀ c : Fin (n - 1),
-        (tangentBasisVec n a).1 (coordFin c) * (tangentBasisVec n b).1 (coordFin c) /
+        (tangentBasisVec n a).val (coordFin c) * (tangentBasisVec n b).val (coordFin c) /
           p.toProbSimplex.weights (coordFin c) =
           if c = a then (if a = b then (p.toProbSimplex.weights (coordFin a))⁻¹ else 0) else 0 :=
         fun c ↦ by
-      have hcn : (coordFin c).1 ≠ n - 1 := by simp; omega
+      have hcn : (coordFin c).val ≠ n - 1 := by simp; omega
       simp only [tangentBasisVec_apply, hcn, ↓reduceIte, sub_zero]
       by_cases hca : c = a
       · subst hca; by_cases hcb : c = b
         · subst hcb; simp
-        · have hne : (coordFin c).1 ≠ b.1 := fun h ↦ hcb (Fin.ext h); simp [hcb, hne]
-      · have hne : (coordFin c).1 ≠ a.1 := fun h ↦ hca (Fin.ext h); simp [hca, hne]
+        · have hne : (coordFin c).val ≠ b.val := fun h ↦ hcb (Fin.ext h); simp [hcb, hne]
+      · have hne : (coordFin c).val ≠ a.val := fun h ↦ hca (Fin.ext h); simp [hca, hne]
     rw [Finset.sum_congr rfl fun c _ ↦ hterm c, Finset.sum_ite_eq']; simp
-  have h2 : (tangentBasisVec n a).1 (lastFin n) * (tangentBasisVec n b).1 (lastFin n) /
+  have h2 : (tangentBasisVec n a).val (lastFin n) * (tangentBasisVec n b).val (lastFin n) /
       p.toProbSimplex.weights (lastFin n) = (p.toProbSimplex.weights (lastFin n))⁻¹ := by
-    have hla : (lastFin n).1 ≠ a.1 := by simp; omega
-    have hlb : (lastFin n).1 ≠ b.1 := by simp; omega
+    have hla : (lastFin n).val ≠ a.val := by simp; omega
+    have hlb : (lastFin n).val ≠ b.val := by simp; omega
     simp [tangentBasisVec_apply, hla, hlb]
   rw [h1, h2]
 

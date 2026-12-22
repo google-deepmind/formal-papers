@@ -7,7 +7,8 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import Mathlib.Algebra.MonoidAlgebra.Module
@@ -56,6 +57,8 @@ $j \notin \{i, i + 1\}$.
 * I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, CUP (2003), Sections 4.2–4.3.
 * G. Lusztig, *Affine Hecke algebras and their graded version*, J. Amer. Math. Soc. 2 (1989),
   599–635.
+* Aritra Bhattacharya, *The monomial expansion formula for Hall-Littlewood $P$-polynomials*,
+  arXiv:2407.14652 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1417,7 +1420,7 @@ theorem laurentEquiv_apply (x : AffineGL R t n) :
     laurentEquiv t x = regularRep t x (single 0 1) := by
   have key : (laurentEquiv (R := R) (n := n) t).toLinearMap = evalOne :=
     (basisXpowTw t).ext fun ⟨μ, w⟩ ↦ by
-      rw [laurentEquiv, LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+      rw [laurentEquiv, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
       simp only [Equiv.sigmaEquivProd_symm_apply, Finsupp.coe_basis, FiniteGL.coe_basisTw,
         evalOne, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply,
         coe_basisXpowTw, regularRep_Xpow_mul_Tw_apply_one]
@@ -1434,10 +1437,10 @@ theorem regularRep_injective : Function.Injective (regularRep (R := R) (n := n) 
 variable (t) in
 /-- `R`-linear projection extracting the `FiniteGL R t n`-coefficient of $X^\mu$. -/
 noncomputable def laurentCoord (μ : Fin n → ℤ) : AffineGL R t n →ₗ[R] FiniteGL R t n :=
-  (Finsupp.lapply μ).comp (laurentEquiv t).toLinearMap
+  (FunLike.evalLinearMap R _ μ).comp (laurentEquiv t).toLinearMap
 @[simp, grind =] theorem laurentCoord_Xpow_mul_ofFinite (μ ν : Fin n → ℤ) (h : FiniteGL R t n) :
     laurentCoord t μ (Xpow t ν * ofFinite t h) = if ν = μ then h else 0 := by
-  simp [laurentCoord, Finsupp.single_apply]
+  simp [laurentCoord, Finsupp.single_apply, eq_comm]
 @[simp, grind =] theorem laurentCoord_ofFinite_zero (h : FiniteGL R t n) :
     laurentCoord t 0 (ofFinite t h) = h := by
   simpa [Xpow_zero] using laurentCoord_Xpow_mul_ofFinite (t := t) 0 0 h
@@ -1459,10 +1462,12 @@ theorem laurentCoord_ofLaurent (μ : Fin n → ℤ) (f : AddMonoidAlgebra R (Fin
   induction f using AddMonoidAlgebra.induction with
   | zero => simp
   | single_add ν r g _ _ ih =>
-    rw [map_add, map_add, ih, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add,
+    rw [map_add, map_add, ih, AddMonoidAlgebra.coeff_add, add_apply, map_add,
       ofLaurent_single, map_smul, ← mul_one (Xpow t ν), ← map_one (ofFinite t),
       laurentCoord_Xpow_mul_ofFinite, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
+    by_cases h : ν = μ
+    · subst h; simp [Algebra.algebraMap_eq_smul_one]
+    · simp [h, Ne.symm h]
 /-- The Laurent embedding `ofLaurent t : AddMonoidAlgebra R (Fin n → ℤ) →ₐ[R] AffineGL R t n` is
 injective. -/
 theorem ofLaurent_injective : Function.Injective (ofLaurent (R := R) (n := n) t) := fun f g h ↦ by

@@ -52,6 +52,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `doi:10.1007/978-1-4757-4015-8`, `doi:10.1007/978-3-030-61871-1`.
 - Ju. V. Linnik and I. V. Ostrovskiĭ, *Decomposition of Random Variables and Vectors*,
   AMS, 2008, `doi:10.1090/mmono/048`.
+* Kazuki Okamura, *Non-existence of measurable solutions of certain functional equations via
+  probabilistic approaches*, arXiv:2105.09804 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

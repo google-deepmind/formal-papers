@@ -38,6 +38,11 @@ Pollack--Pomerance prime-avoidance sieve bound (`u = 0`), and the exponential lo
   `Nat.natCard_Icc_two_not_dvd_ten`, `Nat.sum_Icc_half_pow_cardDistinctFactorsIn_two_ten`,
   `Nat.card_filter_Icc_cardDistinctFactorsIn_two_three_ten`,
   `Nat.not_sum_Icc_pow_cardDistinctFactorsIn_le_neg`.
+
+## References
+
+* Aimin Guo, *Exceptional sets for compositions involving Euler's function,the divisor-sum
+  function and Dedekind's function*, arXiv:2608.19972 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

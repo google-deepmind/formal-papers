@@ -57,6 +57,11 @@ of binary lexicographic (ordinal) sums `α ⊕ₗ β`:
   `OrderHom.exists_nonconst_surjective_sumLexDesc_int`,
   `OrderHom.injective_sumLexDesc_finTwo_int`,
   `OrderHom.exists_nonconst_injective_sumLexDesc_finTwo_int`
+
+## References
+
+* Joanna Boyland, William Gasarch, Nathan Hurtig, Robert Rust, *Big Ramsey Degrees of Countable
+  Ordinals*, arXiv:2305.07192 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -460,7 +465,7 @@ def sumLexDescOrderIso (S₁ S₂ T : Type*) [Preorder S₁] [Preorder S₂] [Pr
   toFun F :=
     ⟨(F.comp (sumLexInl S₁ S₂), F.comp (sumLexInr S₁ S₂)),
       fun s₁ s₂ ↦ F.monotone (Sum.Lex.inl_le_inr s₁ s₂)⟩
-  invFun p := sumLexDesc p.1.1 p.1.2 p.2
+  invFun p := sumLexDesc p.val.1 p.val.2 p.property
   left_inv F := ((eq_sumLexDesc_iff F _ _ _).2 ⟨rfl, rfl⟩).symm
   right_inv p := Subtype.ext (Prod.ext rfl rfl)
   map_rel_iff' {F G} :=
@@ -482,7 +487,7 @@ lemma sumLexDescOrderIso_apply (F : (S₁ ⊕ₗ S₂) →o T) :
 @[simp, grind =]
 lemma sumLexDescOrderIso_symm_apply
     (p : {p : (S₁ →o T) × (S₂ →o T) // ∀ (s₁ : S₁) (s₂ : S₂), p.1 s₁ ≤ p.2 s₂}) :
-    (sumLexDescOrderIso S₁ S₂ T).symm p = sumLexDesc p.1.1 p.1.2 p.2 :=
+    (sumLexDescOrderIso S₁ S₂ T).symm p = sumLexDesc p.val.1 p.val.2 p.property :=
   rfl
 
 end SumLexDescOrderIso

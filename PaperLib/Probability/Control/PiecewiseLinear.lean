@@ -87,6 +87,8 @@ constrained optimization, proved unconditionally under standard Lean axioms (`pr
   `doi:10.1287/opre.21.5.1071`.
 * M. Hauskrecht, *Value-function approximations for partially observable Markov decision processes*,
   J. Artificial Intelligence Research **13** (2000), 33–94, `doi:10.1613/jair.678`.
+* Xinyi Ni, Lifeng Lai, *Robust Risk-Sensitive Reinforcement Learning with Conditional
+  Value-at-Risk*, arXiv:2405.01718 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

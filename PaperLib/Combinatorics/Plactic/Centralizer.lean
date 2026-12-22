@@ -39,6 +39,8 @@ open conjectures, together with foundational characterizations from Sagan--Wilso
   (1970), 709--727.
 * B. E. Sagan and A. N. Wilson, *Centralizers in the plactic monoid*, Semigroup Forum 110(3)
   (2025), 724--744.
+* Bruce E. Sagan, Chenchen Zhao, *Properties of plactic monoid centralizers*, arXiv:2512.21401
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -974,7 +976,7 @@ section OneCentralizer
 @[expose] noncomputable def greeneIncEnding {α : Type*} [LinearOrder α] (w : List α) (a : α) : ℕ :=
   (@Finset.filter (Finset (Fin w.length))
     (fun S ↦ IsKIncreasingSubword w 1 S ∧
-      (S = ∅ ∨ ∃ m ∈ S, w[m.1] = a ∧ ∀ i ∈ S, i ≤ m))
+      (S = ∅ ∨ ∃ m ∈ S, w[m.val] = a ∧ ∀ i ∈ S, i ≤ m))
     (Classical.decPred _) Finset.univ).sup Finset.card
 
 /-- Definitional unfolding of `Plactic.greeneIncEnding`. -/
@@ -982,7 +984,7 @@ theorem greeneIncEnding_def {α : Type*} [LinearOrder α] (w : List α) (a : α)
     greeneIncEnding w a =
       (@Finset.filter (Finset (Fin w.length))
         (fun S ↦ IsKIncreasingSubword w 1 S ∧
-          (S = ∅ ∨ ∃ m ∈ S, w[m.1] = a ∧ ∀ i ∈ S, i ≤ m))
+          (S = ∅ ∨ ∃ m ∈ S, w[m.val] = a ∧ ∀ i ∈ S, i ≤ m))
         (Classical.decPred _) Finset.univ).sup Finset.card := rfl
 
 theorem greeneIncEnding_le_greeneInc_one {α : Type*} [LinearOrder α] (w : List α) (a : α) :
@@ -993,7 +995,7 @@ theorem greeneIncEnding_le_greeneInc_one {α : Type*} [LinearOrder α] (w : List
   exact card_le_greeneInc hS.2.1
 
 private theorem card_filter_fin_eq_count {α : Type*} [DecidableEq α] (w : List α) (a : α) :
-    (Finset.univ.filter (fun i : Fin w.length ↦ w[i.1] = a)).card = w.count a := by
+    (Finset.univ.filter (fun i : Fin w.length ↦ w[i.val] = a)).card = w.count a := by
   induction w with
   | nil => simp
   | cons x xs ih =>
@@ -1034,7 +1036,7 @@ private theorem greeneIncEnding_le_count_of_forall_le {α : Type*} [LinearOrder 
   · rw [← card_filter_fin_eq_count]
     refine Finset.card_le_card fun i hiS ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     have hle_m : i ≤ m := hmmax i hiS
-    have hw_le : w[i.1] ≤ a := by
+    have hw_le : w[i.val] ≤ a := by
       rcases eq_or_lt_of_le hle_m with rfl | hlt
       · exact hwm.le
       · exact (hc ⟨i, hiS⟩ ⟨m, hmS⟩ hlt (Subsingleton.elim _ _)).trans hwm.le
@@ -1042,13 +1044,13 @@ private theorem greeneIncEnding_le_count_of_forall_le {α : Type*} [LinearOrder 
 
 private theorem count_le_greeneIncEnding {α : Type*} [LinearOrder α] (w : List α) (a : α) :
     w.count a ≤ greeneIncEnding w a := by
-  let S : Finset (Fin w.length) := Finset.univ.filter fun i ↦ w[i.1] = a
+  let S : Finset (Fin w.length) := Finset.univ.filter fun i ↦ w[i.val] = a
   rw [← card_filter_fin_eq_count, greeneIncEnding]
   refine Finset.le_sup
     ((@Finset.mem_filter _ _ (Classical.decPred _)).mpr ⟨Finset.mem_univ S, ?_, ?_⟩)
   · refine (isKIncreasingSubword_iff w 1 S).mpr ⟨fun _ ↦ 0, fun i j _ _ ↦ ?_⟩
-    have hi := (Finset.mem_filter.mp i.2).2
-    have hj := (Finset.mem_filter.mp j.2).2
+    have hi := (Finset.mem_filter.mp i.property).2
+    have hj := (Finset.mem_filter.mp j.property).2
     exact hi ▸ hj ▸ le_rfl
   · by_cases hne : S.Nonempty
     · obtain ⟨m, hmS, hmmax⟩ := exists_max_of_nonempty hne

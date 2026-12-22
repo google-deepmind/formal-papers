@@ -68,6 +68,8 @@ modular recurrence and binary closed forms on `ℕ`:
   1994.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Shoei Takahashi, Hikaru Manabe, Ryohei Miyadera, *Maximum Nim and Josephus Problem algorithm*,
+  arXiv:2404.06112 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

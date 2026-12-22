@@ -92,7 +92,7 @@ noncomputable def graftSigmaEquiv (I : Type) (i₀ : I) (J : Type) :
 @[simp, grind =]
 lemma graftSigmaEquiv_inl {I : Type} (i₀ : I) (J : Type) (i : { i : I // i ≠ i₀ }) :
     graftSigmaEquiv I i₀ J (Sum.inl i) =
-      ⟨i.1, (partialCompSlotEquivOfNe i.2 J).symm PUnit.unit⟩ := rfl
+      ⟨i.val, (partialCompSlotEquivOfNe i.property J).symm PUnit.unit⟩ := rfl
 
 /-- Evaluation of `graftSigmaEquiv I i₀ J` on a grafted inner slot `j : J`. -/
 @[simp, grind =]
@@ -193,7 +193,7 @@ def graftReindexLeft {I I' : Type} (σ : I' ≃ I) (i₀' : I') (J : Type) :
 lemma graftReindexLeft_inl {I I' : Type} (σ : I' ≃ I) (i₀' : I') (J : Type)
     (i' : { i' : I' // i' ≠ i₀' }) :
     graftReindexLeft σ i₀' J (Sum.inl i') =
-      .inl ⟨σ i'.1, fun h ↦ i'.2 (σ.apply_eq_iff_eq.mp h)⟩ := rfl
+      .inl ⟨σ i'.val, fun h ↦ i'.property (σ.apply_eq_iff_eq.mp h)⟩ := rfl
 
 /-- Evaluation of `graftReindexLeft σ i₀' J` on an inner slot `j : J`. -/
 @[simp, grind =]
@@ -205,7 +205,7 @@ lemma graftReindexLeft_inr {I I' : Type} (σ : I' ≃ I) (i₀' : I') (J : Type)
 lemma graftReindexLeft_symm_inl {I I' : Type} (σ : I' ≃ I) (i₀' : I') (J : Type)
     (i : { i : I // i ≠ σ i₀' }) :
     (graftReindexLeft σ i₀' J).symm (Sum.inl i) =
-      .inl ⟨σ.symm i.1, fun h ↦ i.2 (σ.symm_apply_eq.mp h)⟩ := rfl
+      .inl ⟨σ.symm i.val, fun h ↦ i.property (σ.symm_apply_eq.mp h)⟩ := rfl
 
 /-- Evaluation of `(graftReindexLeft σ i₀' J).symm` on an inner slot `j : J`. -/
 @[simp, grind =]
@@ -314,7 +314,7 @@ def graftReindex {I I' : Type} (σ : I' ≃ I) {i₀' : I'} {i₀ : I} (hσ : σ
 lemma graftReindex_inl {I I' : Type} (σ : I' ≃ I) {i₀' : I'} {i₀ : I} (hσ : σ i₀' = i₀)
     {J J' : Type} (τ : J' ≃ J) (i' : { i' : I' // i' ≠ i₀' }) :
     graftReindex σ hσ τ (Sum.inl i') =
-      .inl ⟨σ i'.1, fun h ↦ i'.2 (σ.apply_eq_iff_eq.mp (h.trans hσ.symm))⟩ := rfl
+      .inl ⟨σ i'.val, fun h ↦ i'.property (σ.apply_eq_iff_eq.mp (h.trans hσ.symm))⟩ := rfl
 
 /-- Evaluation of `graftReindex σ hσ τ` on an inner slot `j' : J'`. -/
 @[simp, grind =]
@@ -370,7 +370,7 @@ theorem partialComp_reindex (O : Operad.{v}) {I I' J J' : Type} [Finite I] [Fini
 /-- Canonical bijection identifying `GraftIndex I i₀ PUnit` with `I`. -/
 noncomputable def graftPUnitEquiv (I : Type) (i₀ : I) : GraftIndex I i₀ PUnit ≃ I where
   toFun
-    | .inl i => i.1
+    | .inl i => i.val
     | .inr _ => i₀
   invFun i := by classical exact if h : i = i₀ then .inr PUnit.unit else .inl ⟨i, h⟩
   left_inv x := by classical rcases x with ⟨i, hi⟩ | u <;> simp [*]
@@ -379,7 +379,7 @@ noncomputable def graftPUnitEquiv (I : Type) (i₀ : I) : GraftIndex I i₀ PUni
 /-- Evaluation of `graftPUnitEquiv I i₀` on a remaining outer slot `i ≠ i₀`. -/
 @[simp, grind =]
 lemma graftPUnitEquiv_inl {I : Type} (i₀ : I) (i : { i : I // i ≠ i₀ }) :
-    graftPUnitEquiv I i₀ (Sum.inl i) = i.1 := rfl
+    graftPUnitEquiv I i₀ (Sum.inl i) = i.val := rfl
 
 /-- Evaluation of `graftPUnitEquiv I i₀` on the grafted `PUnit` slot. -/
 @[simp, grind =]
@@ -712,7 +712,7 @@ lemma graftAssocEquiv_symm_inl {I : Type} (i₀ : I) {J : Type} (j₀ : J) (K : 
 lemma graftAssocEquiv_symm_inr_inl {I : Type} (i₀ : I) {J : Type} (j₀ : J) (K : Type)
     (j : { j : J // j ≠ j₀ }) :
     (graftAssocEquiv I i₀ J j₀ K).symm (.inr (.inl j)) =
-      .inl ⟨.inr j.1, fun h ↦ j.2 (Sum.inr.inj h)⟩ := rfl
+      .inl ⟨.inr j.val, fun h ↦ j.property (Sum.inr.inj h)⟩ := rfl
 
 /-- Evaluation of `(graftAssocEquiv I i₀ J j₀ K).symm` on a deeply grafted slot `k : K`. -/
 @[simp, grind =]
@@ -800,8 +800,8 @@ lemma graftCommEquiv_inl_inl {I : Type} {i₁ i₂ : I} (hne : i₁ ≠ i₂) (J
     (i : { i : I // i ≠ i₁ })
     (hi₂ : (Sum.inl i : GraftIndex I i₁ J₁) ≠ .inl ⟨i₂, hne.symm⟩) :
     graftCommEquiv hne J₁ J₂ (Sum.inl ⟨Sum.inl i, hi₂⟩) =
-      .inl ⟨.inl ⟨i.1, fun h ↦ hi₂ (congrArg Sum.inl (Subtype.ext h))⟩,
-        fun h ↦ i.2 (Subtype.mk.inj (Sum.inl.inj h))⟩ := rfl
+      .inl ⟨.inl ⟨i.val, fun h ↦ hi₂ (congrArg Sum.inl (Subtype.ext h))⟩,
+        fun h ↦ i.property (Subtype.mk.inj (Sum.inl.inj h))⟩ := rfl
 
 /-- Evaluation of `graftCommEquiv` on a slot `j₁ : J₁` grafted at `i₁`. -/
 @[simp, grind =]

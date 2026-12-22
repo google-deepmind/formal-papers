@@ -46,6 +46,12 @@ axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Wenting Liu, Jinlong Lei, Peng Yi, Yiguang Hong, *No-regret learning for repeated
+  non-cooperative games with lossy bandits*, arXiv:2205.06968 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -489,7 +495,7 @@ private lemma stokes_interior_ball_eq {E : Type*} [NormedAddCommGroup E] [InnerP
         refine (isCompact_univ.prod isCompact_Icc).uniformContinuousOn_of_continuous ?_
         refine ((hclamp_cont.comp continuous_snd).pow k).continuousOn.mul (hφ_cont.comp
           ((hclamp_cont.comp continuous_snd).smul
-            (continuous_subtype_val.comp continuous_fst)).continuousOn ?_)
+            (continuous_subtypeVal.comp continuous_fst)).continuousOn ?_)
         rintro ⟨u, ρ⟩ -
         have hc := hclamp_mem ρ
         rw [mem_closedBall_zero_iff, norm_smul, norm_eq_of_mem_sphere u, mul_one,
@@ -563,8 +569,8 @@ private lemma stokes_interior_ball_eq {E : Type*} [NormedAddCommGroup E] [InnerP
       rw [hFp'0_eq]
       refine (continuous_const.mul (hφ_cont.comp_continuous
         (f := fun u : Metric.sphere (0 : E) 1 ↦ r • (u : E))
-        (continuous_const.smul continuous_subtype_val) fun u ↦ ?_)).mul
-        (continuous_subtype_val.inner continuous_const)
+        (continuous_const.smul continuous_subtypeVal) fun u ↦ ?_)).mul
+        (continuous_subtypeVal.inner continuous_const)
       rw [mem_closedBall_zero_iff, norm_smul, norm_eq_of_mem_sphere u, mul_one,
         Real.norm_of_nonneg hr0.le]
       exact hr1.le
@@ -647,7 +653,7 @@ theorem integral_sphericalGradEst_eq_integral_gradient
   have hf_sp_cont : Continuous (fun u : Metric.sphere (0 : E) 1 ↦ f (x + δ • (u : E))) := by
     refine hf_cont.comp_continuous
       (f := fun u : Metric.sphere (0 : E) 1 ↦ x + δ • (u : E))
-      (continuous_const.add (continuous_const.smul continuous_subtype_val)) fun u ↦ ?_
+      (continuous_const.add (continuous_const.smul continuous_subtypeVal)) fun u ↦ ?_
     rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_eq_of_mem_sphere u,
       mul_one, Real.norm_of_nonneg hδ.le]
   obtain ⟨Cf, hCf_raw⟩ :=
@@ -659,7 +665,7 @@ theorem integral_sphericalGradEst_eq_integral_gradient
   have hint_est : Integrable (sphericalGradEst E δ f x) (uniformSphereMeasure E) := by
     have hcont_est : Continuous (sphericalGradEst E δ f x) := by
       rw [sphericalGradEst_def]
-      exact (continuous_const.mul hf_sp_cont).smul continuous_subtype_val
+      exact (continuous_const.mul hf_sp_cont).smul continuous_subtypeVal
     refine Integrable.of_bound hcont_est.aestronglyMeasurable
       (|(Module.finrank ℝ E : ℝ) / δ| * C) ?_
     filter_upwards with u
@@ -793,8 +799,8 @@ theorem integral_sphericalGradEst_eq_integral_gradient
       · refine ((hf_cont.comp_continuous
           (f := fun u : Metric.sphere (0 : E) 1 ↦ x + δ • (rseq n • (u : E)))
           (continuous_const.add (continuous_const.smul
-            (continuous_const.smul continuous_subtype_val))) fun u ↦ ?_).mul
-          (continuous_subtype_val.inner continuous_const)).aestronglyMeasurable
+            (continuous_const.smul continuous_subtypeVal))) fun u ↦ ?_).mul
+          (continuous_subtypeVal.inner continuous_const)).aestronglyMeasurable
         rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, norm_smul,
           norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hδ.le,
           Real.norm_of_nonneg (hr_pos n).le]

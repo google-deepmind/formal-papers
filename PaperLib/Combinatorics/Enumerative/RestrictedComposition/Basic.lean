@@ -30,6 +30,11 @@ composition block lists.
   power series counting compositions satisfying a decidable block-list predicate, together with
   congruence, disjoint-union, single-block, concatenation-splitting, and `takeWhile`-splitting
   identities.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,14 +151,14 @@ which satisfy `Composition.IsHuangValidSmallIndex`. -/
 def huangRight (n m k : ℕ) : Finset (Composition (n + m - 1)) :=
   Finset.univ.filter fun c : Composition (n + m - 1) ↦
     c.blocks.countP (fun x ↦ decide (x < m)) = k ∧
-      ∀ i : Fin c.length, c.blocks[i.1] < m → IsHuangValidSmallIndex m c i.1
+      ∀ i : Fin c.length, c.blocks[i.val] < m → IsHuangValidSmallIndex m c i.val
 
 /-- Definitional unfolding of `Composition.huangRight`. -/
 theorem huangRight_def (n m k : ℕ) :
     huangRight n m k =
       Finset.univ.filter fun c : Composition (n + m - 1) ↦
         c.blocks.countP (fun x ↦ decide (x < m)) = k ∧
-          ∀ i : Fin c.length, c.blocks[i.1] < m → IsHuangValidSmallIndex m c i.1 := by rfl
+          ∀ i : Fin c.length, c.blocks[i.val] < m → IsHuangValidSmallIndex m c i.val := by rfl
 
 /-- Membership criterion for `Composition.huangRight`. -/
 @[simp]
@@ -163,7 +168,7 @@ theorem mem_huangRight {n m k : ℕ} {c : Composition (n + m - 1)} :
         ∀ i (hi : i < c.length), c.blocks[i] < m → IsHuangValidSmallIndex m c i := by
   simp only [huangRight, Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hi hlt ↦ hv ⟨i, hi⟩ hlt⟩,
-    fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.1 i.2 hlt⟩⟩
+    fun ⟨hc, hv⟩ ↦ ⟨hc, fun i hlt ↦ hv i.val i.isLt hlt⟩⟩
 
 /-- Membership criterion for `Composition.huangRight` phrased via
 `Composition.IsHuangSmallIndex`. -/

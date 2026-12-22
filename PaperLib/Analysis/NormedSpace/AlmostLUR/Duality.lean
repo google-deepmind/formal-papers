@@ -14,7 +14,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Norming
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Dual and Bidual Characterization Theorems for Almost LUR Points
@@ -37,6 +40,11 @@ and positive and sharpness witnesses on `ℝ`, `EuclideanSpace ℝ (Fin 2)`, `Wi
   and CWALUR points.
 * Positive and sharpness witnesses on `ℝ`, `EuclideanSpace ℝ (Fin 2)`, `WithLp ⊤ (ℝ × ℝ)`, and
   `StrongDual ℝ (WithLp 1 (ℝ × ℝ))`.
+
+## References
+
+* Constantin Zalinescu, *On the definition of "almost LUR (ALUR)" notion*, arXiv:2502.11637
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +68,7 @@ private lemma weakStar_cluster_bound {u' : ℕ → StrongDual ℝ F} {y' : Stron
     eventually_lt_of_lt_liminf (lt_of_lt_of_le (sub_lt_self a (half_pos hε)) hle) hb
   have hfreq_ball : ∃ᶠ n in atTop, u' n v < y' v + ε / 2 := by
     have hnhds : {φ : WeakDual ℝ F | φ v < y' v + ε / 2} ∈ 𝓝 (StrongDual.toWeakDual y') :=
-      (isOpen_lt (WeakDual.eval_continuous v) continuous_const).mem_nhds
+      (isOpen_lt (WeakDual.continuous_eval continuous_id v) continuous_const).mem_nhds
         (lt_add_of_pos_right _ (half_pos hε))
     exact (hcluster.frequently hnhds).mono fun _ hn ↦ hn
   obtain ⟨n, h1, h2⟩ := (hev.and_frequently hfreq_ball).exists
@@ -655,7 +663,7 @@ theorem tendsto_subseq_toWeakSpace_of_forall_weakStar_cluster
     obtain ⟨V, hV_nhds, hVy⟩ := hU
     exact (mapClusterPt_iff_frequently.1 hy₀ V hV_nhds).mono fun n hn ↦ hVy hn
   obtain ⟨σ, hσ, hlim_sub⟩ := hz_cluster.tendsto_subseq
-  exact ⟨σ, hσ, (continuous_subtype_val.tendsto z_sub).comp hlim_sub⟩
+  exact ⟨σ, hσ, (continuous_subtypeVal.tendsto z_sub).comp hlim_sub⟩
 
 private lemma norm_half_add_bidual_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (φ ψ : StrongDual ℝ (StrongDual ℝ F)) :

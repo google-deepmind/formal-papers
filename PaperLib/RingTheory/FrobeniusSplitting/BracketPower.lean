@@ -593,7 +593,7 @@ private lemma coeff_eq_zero_of_mem_span_X_pow {R σ : Type*} [CommSemiring R] {q
     rw [MvPolynomial.coeff_X_pow]
     split_ifs with heq
     · exfalso
-      have hdi : d i = q := by rw [← heq, Finsupp.single_eq_same]
+      have hdi : d i = q := by rw [heq, Finsupp.single_eq_same]
       exact (hd i).ne hdi
     · rfl
   | zero => intro _ _; simp
@@ -645,10 +645,10 @@ theorem X0_pow_sub_one_mul_X1_notMem_bracketPow :
   have hd : ∀ i : Fin 2, d i < p := by
     intro i
     fin_cases i
-    · simp only [d, Fin.zero_eta, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.zero_eta, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (1 : Fin 2) ≠ 0), add_zero]
       exact Nat.sub_lt hp.out.pos Nat.one_pos
-    · simp only [d, Fin.mk_one, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.mk_one, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (0 : Fin 2) ≠ 1), zero_add]
       exact hp.out.one_lt
   have h0 := mem_bracketPow_span_X_fin_two_imp_coeff_eq_zero p _ hmem hd
@@ -683,10 +683,10 @@ theorem X0_mul_X1_pow_sub_one_notMem_bracketPow :
   have hd : ∀ i : Fin 2, d i < p := by
     intro i
     fin_cases i
-    · simp only [d, Fin.zero_eta, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.zero_eta, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (1 : Fin 2) ≠ 0), add_zero]
       exact hp.out.one_lt
-    · simp only [d, Fin.mk_one, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.mk_one, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (0 : Fin 2) ≠ 1), zero_add]
       exact Nat.sub_lt hp.out.pos Nat.one_pos
   have h0 := mem_bracketPow_span_X_fin_two_imp_coeff_eq_zero p _ hmem hd
@@ -729,10 +729,10 @@ theorem X0_pow_sub_one_mul_X1_pow_sub_one_notMem_bracketPow :
   have hd : ∀ i : Fin 2, d i < p := by
     intro i
     fin_cases i
-    · simp only [d, Fin.zero_eta, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.zero_eta, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (1 : Fin 2) ≠ 0), add_zero]
       exact Nat.sub_lt hp.out.pos Nat.one_pos
-    · simp only [d, Fin.mk_one, Finsupp.add_apply, Finsupp.single_eq_same]
+    · simp only [d, Fin.mk_one, add_apply, Finsupp.single_eq_same]
       rw [Finsupp.single_eq_of_ne' (by decide : (0 : Fin 2) ≠ 1), zero_add]
       exact Nat.sub_lt hp.out.pos Nat.one_pos
   have h0 := mem_bracketPow_span_X_fin_two_imp_coeff_eq_zero p _ hmem hd

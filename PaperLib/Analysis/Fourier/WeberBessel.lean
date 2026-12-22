@@ -69,6 +69,8 @@ evaluates the convergent and improper Weber--Schafheitlin power integrals of $J_
   Press, 1944, Section 13.24.
 * S. G. Samko, A. A. Kilbas, and O. I. Marichev, *Fractional Integrals and Derivatives*, Gordon
   and Breach, 1993, Section 25.
+* Nelson Faustino, *On Fundamental Solutions of Higher-Order Space-Fractional Dirac equations*,
+  arXiv:2104.01500 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +191,7 @@ private lemma exists_orthonormalBasis_zero_eq {E : Type*} [NormedAddCommGroup E]
   let s : Set (Fin d) := {i₀}
   have horth : Orthonormal ℝ (s.domRestrict fun _ : Fin d ↦ v) := by
     rw [orthonormal_iff_ite]; intro x y
-    have hxy : x = y := Subtype.ext (x.2.trans y.2.symm)
+    have hxy : x = y := Subtype.ext (x.property.trans y.property.symm)
     subst hxy; simp [hv]
   obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
     (ι := Fin d) (by simp [hd]) horth
@@ -213,7 +215,7 @@ private lemma integral_toSphere_odd_pow_inner_eq_zero (v : E) (k : ℕ) :
     simpa [μ, negS, h2] using h1
   have hcont_negS : Continuous negS := continuous_neg.subtype_map fun y hy ↦ by simpa using hy
   have hcont_f : Continuous (fun u : Metric.sphere (0 : E) 1 ↦ ⟪v, (u : E)⟫_ℝ ^ (2 * k + 1)) :=
-    (continuous_const.inner continuous_subtype_val).pow (2 * k + 1)
+    (continuous_const.inner continuous_subtypeVal).pow (2 * k + 1)
   have heq : ∫ u, ⟪v, (u : E)⟫_ℝ ^ (2 * k + 1) ∂μ = -∫ u, ⟪v, (u : E)⟫_ℝ ^ (2 * k + 1) ∂μ := by
     conv_lhs => rw [← hmap]
     rw [integral_map hcont_negS.aemeasurable hcont_f.aestronglyMeasurable]

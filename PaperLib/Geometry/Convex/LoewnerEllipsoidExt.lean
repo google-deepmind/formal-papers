@@ -46,6 +46,11 @@ and one-dimensional sharpness witnesses.
   `Convex.isMinimalEllipsoid_symmUnitCube_two`,
   `Convex.dilateEllipsoid_inv_finrank_closedBall_euclideanSpace_one`,
   `Convex.dilateEllipsoid_finrank_closedBall_euclideanSpace_one`.
+
+## References
+
+* Raziel Gartsman, Nati Linial, *On the L\"owner-John Ellipsoids of the Metric Polytope*,
+  arXiv:2305.02113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

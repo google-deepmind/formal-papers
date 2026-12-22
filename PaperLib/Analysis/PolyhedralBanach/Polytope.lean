@@ -201,9 +201,9 @@ theorem isCompactPolyhedron_iff_exists_ne_zero_supportingHalfspace
     ⟨?_, fun ⟨r, l, c, _, _, hP⟩ ↦ ⟨r, l, c, hP⟩⟩
   rintro ⟨r, l, c, hP⟩
   let S : Finset (Fin r) := Finset.univ.filter (fun i ↦ l i ≠ 0)
-  have hPS : P = ⋂ i : S, (l i.1).supportingHalfspace (c i.1) := by
+  have hPS : P = ⋂ i : S, (l i.val).supportingHalfspace (c i.val) := by
     rw [hP]; ext x; simp only [mem_iInter, ContinuousLinearMap.mem_supportingHalfspace_iff]
-    refine ⟨fun hx i ↦ hx i.1, fun hx i ↦ if hi : l i = 0 then by
+    refine ⟨fun hx i ↦ hx i.val, fun hx i ↦ if hi : l i = 0 then by
       obtain ⟨x₀, hx₀⟩ := hne; rw [hP] at hx₀; simpa [hi] using mem_iInter.mp hx₀ i
     else hx ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩⟩
   have hSne : S.Nonempty := by
@@ -212,8 +212,8 @@ theorem isCompactPolyhedron_iff_exists_ne_zero_supportingHalfspace
     exact hv (eq_zero_of_ray_mem_isBounded ((show P = Set.univ by rw [hPS]; ext; simp [hS]) ▸
       hcomp.isBounded) (x₀ := 0) fun _ _ ↦ mem_univ _)
   let e := S.equivFin
-  refine ⟨S.card, fun j ↦ l (e.symm j).1, fun j ↦ c (e.symm j).1, hSne.card_pos,
-    fun j ↦ (Finset.mem_filter.mp (e.symm j).2).2, ?_⟩
+  refine ⟨S.card, fun j ↦ l (e.symm j).val, fun j ↦ c (e.symm j).val, hSne.card_pos,
+    fun j ↦ (Finset.mem_filter.mp (e.symm j).property).2, ?_⟩
   rw [hPS]; ext x; simp only [mem_iInter, ContinuousLinearMap.mem_supportingHalfspace_iff]
   exact ⟨fun h j ↦ h (e.symm j), fun h i ↦ by simpa using h (e i)⟩
 
@@ -318,7 +318,7 @@ private lemma isConvexPolyhedron_of_isPolytope {P : Set E} (hP : IsPolytope P) :
       rw [show p.1 = s from congrArg Prod.fst hsp.symm]
       exact subset_convexHull ℝ (S : Set E) (Finset.mem_coe.mpr hsS)
   rw [show convexHull ℝ (S : Set E) = {x : E | ∀ φ : F, strongDualSubConst
-      (-(φ.1.comp (LinearMap.inl ℝ E ℝ))).toContinuousLinearMap (φ.1 (0, 1)) x ≤ 0} from by
+      (-(φ.val.comp (LinearMap.inl ℝ E ℝ))).toContinuousLinearMap (φ.val (0, 1)) x ≤ 0} from by
     ext x; rw [hmem_iff, ← hF]
     simp only [PointedCone.mem_dual, LinearMap.id_apply, Finset.mem_coe, mem_ofPred_eq]
     have hdec (φ : Module.Dual ℝ (E × ℝ)) : φ (x, (1 : ℝ)) = φ (x, 0) + φ (0, 1) := by
@@ -694,14 +694,12 @@ theorem mem_intrinsicInterior_minimalFace {P : Set E} (hP : IsPolytope P) {x : E
   set M := minimalFace P x; have hMface : IsFace P M := isFace_minimalFace hP hx
   have hMcp : IsCompactPolyhedron M := isCompactPolyhedron_iff_nonempty_and_isPolytope.mpr
     ⟨minimalFace_nonempty P x, hP.of_isFace hMface⟩
-  obtain ⟨n, g, hMeq⟩ := TauCeti.isConvexPolyhedron_iff.mp hMcp.isConvexPolyhedron
   by_contra hxnot
   have hxfr : x ∈ intrinsicFrontier ℝ M :=
     (hMcp.isClosed.sdiff_intrinsicInterior (𝕜 := ℝ)).symm ▸ ⟨mem_minimalFace P x, hxnot⟩
-  rw [TauCeti.intrinsicFrontier_eq_iUnion_active g hMeq] at hxfr
-  obtain ⟨j, ⟨p, hpM, hgp_lt⟩, hxM, hgx0⟩ := mem_iUnion₂.mp hxfr
-  exact hgp_lt.ne (minimalFace_subset (hMface.trans hP
-    (isFace_active_row (g j) fun y hy ↦ by rw [hMeq] at hy; exact hy j)) ⟨hxM, hgx0⟩ hpM).2
+  obtain ⟨F, hF, hxF, hFne⟩ :=
+    hMcp.isConvexPolyhedron.exists_isExposed_ne_of_mem_intrinsicFrontier hxfr
+  exact hFne (Subset.antisymm hF.subset (minimalFace_subset (hMface.trans hP hF) hxF))
 
 /-- A face `F` of a polytope `P` equals `minimalFace P x` (`x ∈ P`) iff `x` lies in the
 intrinsic interior of `F`. -/
@@ -841,10 +839,13 @@ theorem exists_isFacet_superset {P F : Set E} (hP : IsPolytope P)
          rw [hPJ]; exact ⟨hxA, fun j hj ↦ if h : j = j₀ then h ▸ hall x hxA hxJ
            else hxJ j (Finset.mem_erase.mpr ⟨h, hj⟩)⟩⟩
     linarith [hJmin (J.erase j₀) hv, Finset.card_erase_lt_of_mem hj₀J]
+  have hPeq' : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0} :=
+    Set.ext fun x ↦ ⟨fun hx ↦ ⟨subset_affineSpan ℝ P hx, by rwa [hPeq] at hx⟩,
+      fun ⟨_, hx⟩ ↦ by rwa [hPeq]⟩
   obtain ⟨p₀, hp₀int⟩ := hPne.intrinsicInterior hP.convex
   exact ⟨{x ∈ P | g j₀ x = 0},
     facet_of_irredundant_row hj₀J hPJ ⟨p₀, intrinsicInterior_subset hp₀int, fun j hj ↦
-      ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hPeq).mp hp₀int).2 j
+      ((TauCeti.mem_intrinsicInterior_iff_forall_lt g hPeq').mp hp₀int).2 j
         (Finset.mem_filter.mp (hJI hj)).2⟩ hz_ex,
     fun y hy ↦ ⟨hF.subset hy, by
       simpa using TauCeti.eq_zero_of_nonneg_of_mem_intrinsicInterior (g := -(g j₀).toAffineMap)

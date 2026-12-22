@@ -33,6 +33,11 @@ estimates, convergence, and remainder product identities for Hurwitz continued f
    `tendsto_convergent_of_not_isGaussianRational`, `prod_rem_eq_inv`,
    `sum_neg_log_norm_rem_sub_log_norm_convDen`.
 7. **Nontrivial witnesses**: `convergent_{zero,one_third,two_fifths,sqrt_two_sub_one}_witness`.
+
+## References
+
+* Gerardo González Robert, *A Complex Borel-Bernstein Theorem*, arXiv:2104.05129 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,7 @@ theorem isCoprime_prefixNum_prefixDen (n : ℕ) (a : Fin n → GaussianInt) :
 /-- Transfer matrix $M([a_0(z), \dots, a_n(z)]) \in M_2(\mathbb{Z}[i])$ of the first `n + 1`
 Hurwitz digits of `z : ℂ`. -/
 noncomputable def convMatrix (z : ℂ) (n : ℕ) : Matrix (Fin 2) (Fin 2) GaussianInt :=
-  continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit z i.1)
+  continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit z i.val)
 
 /-- The `n`-th convergent numerator $p_n(z) \in \mathbb{Z}[i]$. -/
 noncomputable def convNum (z : ℂ) (n : ℕ) : GaussianInt := convMatrix z n 0 0
@@ -212,7 +217,7 @@ noncomputable def convPrevDen (z : ℂ) (n : ℕ) : GaussianInt := convMatrix z 
 noncomputable def convergent (z : ℂ) (n : ℕ) : ℂ := (convNum z n : ℂ) / (convDen z n : ℂ)
 
 theorem convMatrix_def (z : ℂ) (n : ℕ) :
-    convMatrix z n = continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit z i.1) := rfl
+    convMatrix z n = continuantMatrix (List.ofFn fun i : Fin (n + 1) ↦ digit z i.val) := rfl
 
 theorem convNum_def (z : ℂ) (n : ℕ) : convNum z n = convMatrix z n 0 0 := rfl
 
@@ -246,8 +251,8 @@ theorem convergent_zero (z : ℂ) : convergent z 0 = (digit z 0 : ℂ) := by
 /-- Multiplicative step recurrence `convMatrix z (n + 1) = convMatrix z n * S(aₙ₊₁)`. -/
 theorem convMatrix_succ (z : ℂ) (n : ℕ) :
     convMatrix z (n + 1) = convMatrix z n * simpStepMatrix (digit z (n + 1)) := by
-  have hsnoc : (fun i : Fin (n + 2) ↦ digit z i.1) =
-      Fin.snoc (fun i : Fin (n + 1) ↦ digit z i.1) (digit z (n + 1)) :=
+  have hsnoc : (fun i : Fin (n + 2) ↦ digit z i.val) =
+      Fin.snoc (fun i : Fin (n + 1) ↦ digit z i.val) (digit z (n + 1)) :=
     funext fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simp [Fin.snoc_castSucc]) i
   rw [convMatrix_def, convMatrix_def, hsnoc, list_ofFn_snoc, continuantMatrix_append,
     continuantMatrix_singleton]
@@ -275,24 +280,24 @@ theorem convMatrix_mulVec (z : ℂ) (n : ℕ) :
 
 /-- On `square`, `convMatrix z n` agrees with `prefixMatrix n` of the positive-index digits. -/
 theorem convMatrix_eq_prefixMatrix {z : ℂ} (hz : z ∈ square) (n : ℕ) :
-    convMatrix z n = prefixMatrix n (fun i : Fin n ↦ digit z (i.1 + 1)) := by
+    convMatrix z n = prefixMatrix n (fun i : Fin n ↦ digit z (i.val + 1)) := by
   rw [convMatrix_def, prefixMatrix_def, List.ofFn_succ]
   simp only [Fin.val_zero, Fin.val_succ, mem_square_iff_round_eq_zero.mp hz, digit_zero]
 
 theorem convNum_eq_prefixNum {z : ℂ} (hz : z ∈ square) (n : ℕ) :
-    convNum z n = prefixNum n (fun i : Fin n ↦ digit z (i.1 + 1)) := by
+    convNum z n = prefixNum n (fun i : Fin n ↦ digit z (i.val + 1)) := by
   rw [convNum_def, convMatrix_eq_prefixMatrix hz, ← prefixNum_def]
 
 theorem convPrevNum_eq_prefixPrevNum {z : ℂ} (hz : z ∈ square) (n : ℕ) :
-    convPrevNum z n = prefixPrevNum n (fun i : Fin n ↦ digit z (i.1 + 1)) := by
+    convPrevNum z n = prefixPrevNum n (fun i : Fin n ↦ digit z (i.val + 1)) := by
   rw [convPrevNum_def, convMatrix_eq_prefixMatrix hz, ← prefixPrevNum_def]
 
 theorem convDen_eq_prefixDen {z : ℂ} (hz : z ∈ square) (n : ℕ) :
-    convDen z n = prefixDen n (fun i : Fin n ↦ digit z (i.1 + 1)) := by
+    convDen z n = prefixDen n (fun i : Fin n ↦ digit z (i.val + 1)) := by
   rw [convDen_def, convMatrix_eq_prefixMatrix hz, ← prefixDen_def]
 
 theorem convPrevDen_eq_prefixPrevDen {z : ℂ} (hz : z ∈ square) (n : ℕ) :
-    convPrevDen z n = prefixPrevDen n (fun i : Fin n ↦ digit z (i.1 + 1)) := by
+    convPrevDen z n = prefixPrevDen n (fun i : Fin n ↦ digit z (i.val + 1)) := by
   rw [convPrevDen_def, convMatrix_eq_prefixMatrix hz, ← prefixPrevDen_def]
 
 private def shiftMatrix (a : GaussianInt) : Matrix (Fin 2) (Fin 2) GaussianInt :=
@@ -535,16 +540,16 @@ theorem tendsto_norm_convDen_atTop_of_not_isGaussianRational {z : ℂ}
 /-- If `a : Fin n → GaussianInt` is realized by `z ∈ square` without early termination, then
 `prefixDen n a ≠ 0`. -/
 theorem prefixDen_ne_zero_of_exists {n : ℕ} {a : Fin n → GaussianInt} {z : ℂ} (hz : z ∈ square)
-    (ha : ∀ i : Fin n, rem z i.1 ≠ 0 ∧ digit z (i.1 + 1) = a i) : prefixDen n a ≠ 0 := by
-  rw [← (funext fun i ↦ (ha i).2 : (fun i : Fin n ↦ digit z (i.1 + 1)) = a),
+    (ha : ∀ i : Fin n, rem z i.val ≠ 0 ∧ digit z (i.val + 1) = a i) : prefixDen n a ≠ 0 := by
+  rw [← (funext fun i ↦ (ha i).2 : (fun i : Fin n ↦ digit z (i.val + 1)) = a),
     ← convDen_eq_prefixDen hz]
   exact convDen_ne_zero fun k hk ↦ (ha ⟨k, hk⟩).1
 
 /-- Strict denominator inequality for admissible finite prefixes `a : Fin n → GaussianInt`. -/
 theorem norm_prefixPrevDen_lt_norm_prefixDen_of_exists {n : ℕ} {a : Fin n → GaussianInt} {z : ℂ}
-    (hz : z ∈ square) (ha : ∀ i : Fin n, rem z i.1 ≠ 0 ∧ digit z (i.1 + 1) = a i) :
+    (hz : z ∈ square) (ha : ∀ i : Fin n, rem z i.val ≠ 0 ∧ digit z (i.val + 1) = a i) :
     ‖(prefixPrevDen n a : ℂ)‖ < ‖(prefixDen n a : ℂ)‖ := by
-  rw [← (funext fun i ↦ (ha i).2 : (fun i : Fin n ↦ digit z (i.1 + 1)) = a),
+  rw [← (funext fun i ↦ (ha i).2 : (fun i : Fin n ↦ digit z (i.val + 1)) = a),
     ← convPrevDen_eq_prefixPrevDen hz, ← convDen_eq_prefixDen hz]
   exact norm_convPrevDen_lt_norm_convDen fun k hk ↦ (ha ⟨k, hk⟩).1
 
@@ -737,11 +742,11 @@ theorem convergent_eq_cfEval :
 theorem convergent_eq_ofSimpList_convs (z : ℂ) (n : ℕ) :
     convergent z n =
       (ofSimpList (digit z 0 : ℂ)
-        (List.ofFn fun i : Fin n ↦ (digit z (i.1 + 1) : ℂ))).convs n := by
-  let l : List GaussianInt := List.ofFn fun i : Fin n ↦ digit z (i.1 + 1)
+        (List.ofFn fun i : Fin n ↦ (digit z (i.val + 1) : ℂ))).convs n := by
+  let l : List GaussianInt := List.ofFn fun i : Fin n ↦ digit z (i.val + 1)
   have hl_map : l.map GaussianInt.toComplex =
-      List.ofFn fun i : Fin n ↦ (digit z (i.1 + 1) : ℂ) := by rw [List.map_ofFn]; rfl
-  have hlist : List.ofFn (fun i : Fin (n + 1) ↦ digit z i.1) = digit z 0 :: l := by
+      List.ofFn fun i : Fin n ↦ (digit z (i.val + 1) : ℂ) := by rw [List.map_ofFn]; rfl
+  have hlist : List.ofFn (fun i : Fin (n + 1) ↦ digit z i.val) = digit z 0 :: l := by
     rw [List.ofFn_succ]; rfl
   have hnum : (convNum z n : ℂ) = continuant ((digit z 0 : ℂ) :: l.map GaussianInt.toComplex) := by
     rw [convNum_def, convMatrix_def, hlist, continuantMatrix_zero_zero]

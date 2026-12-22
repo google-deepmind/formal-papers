@@ -123,7 +123,7 @@ def screwAct (a b : R) (q : unitary ℍ[R[ε],inl a,0,inl b])
     (v : LinearMap.ker (reₗ a (0 : R) b)) : LinearMap.ker (reₗ a (0 : R) b) :=
   ⟨(dualNumberEquivTwoParams a b q.val).fst * (v : ℍ[R,a,b]) *
       star (dualNumberEquivTwoParams a b q.val).fst + (screwTranslation a b q : ℍ[R,a,b]),
-    Submodule.add_mem _ (conj_mem_ker_reₗ _ v.2) (screwTranslation a b q).2⟩
+    Submodule.add_mem _ (conj_mem_ker_reₗ _ v.property) (screwTranslation a b q).property⟩
 
 /-- Underlying quaternion value of `QuaternionAlgebra.screwAct a b q v`. -/
 @[simp, grind =] theorem coe_screwAct {a b : R} (q : unitary ℍ[R[ε],inl a,0,inl b])
@@ -221,9 +221,9 @@ instance instMulActionUnitaryDualQuaternionKerReₗ (a b : R) :
 associated to `p ∈ unitary ℍ[R,a,b]`. -/
 def unitaryConjLinearEquiv (a b : R) (p : unitary ℍ[R,a,b]) :
     LinearMap.ker (reₗ a (0 : R) b) ≃ₗ[R] LinearMap.ker (reₗ a (0 : R) b) where
-  toFun v := ⟨p.val * v.val * star p.val, conj_mem_ker_reₗ p.val v.2⟩
+  toFun v := ⟨p.val * v.val * star p.val, conj_mem_ker_reₗ p.val v.property⟩
   invFun v := ⟨star p.val * v.val * p.val,
-    by simpa only [star_star] using conj_mem_ker_reₗ (star p.val) v.2⟩
+    by simpa only [star_star] using conj_mem_ker_reₗ (star p.val) v.property⟩
   left_inv v := by
     apply Subtype.ext
     have hp : star p.val * p.val = 1 := Unitary.star_mul_self_of_mem p.prop
@@ -319,15 +319,16 @@ def screwParamEquiv (a b : R) [Invertible (2 : R)] :
             ⅟(2 : R) • (pt.2.val * pt.1.val) := by simp
         have hp1 : pt.1.val * star pt.1.val = 1 := Unitary.mul_star_self_of_mem pt.1.prop
         rw [hf, hs]
-        refine ⟨pt.1.2, ?_⟩
+        refine ⟨pt.1.property, ?_⟩
         rw [Algebra.smul_mul_assoc, mul_assoc, hp1, mul_one, smul_smul, mul_invOf_self, one_smul]
-        exact pt.2.2⟩
+        exact pt.2.property⟩
   invFun q :=
     (⟨(dualNumberEquivTwoParams a b q.val).fst,
-        ((mem_unitary_dualQuaternionTwoParams_iff q.val).mp q.2).1⟩,
+        ((mem_unitary_dualQuaternionTwoParams_iff q.val).mp q.property).1⟩,
       ⟨(2 : R) • ((dualNumberEquivTwoParams a b q.val).snd *
           star (dualNumberEquivTwoParams a b q.val).fst),
-        ((mem_unitary_dualQuaternionTwoParams_iff_two_mul_snd_mul_star_mem_ker q.val).mp q.2).2⟩)
+        ((mem_unitary_dualQuaternionTwoParams_iff_two_mul_snd_mul_star_mem_ker q.val).mp
+            q.property).2⟩)
   left_inv pt := by
     rcases pt with ⟨p, t⟩
     have hp1 : p.val * star p.val = 1 := Unitary.mul_star_self_of_mem p.prop
@@ -349,7 +350,7 @@ def screwParamEquiv (a b : R) [Invertible (2 : R)] :
     apply (dualNumberEquivTwoParams a b).injective
     have hp : star (dualNumberEquivTwoParams a b q.val).fst *
         (dualNumberEquivTwoParams a b q.val).fst = 1 :=
-      Unitary.star_mul_self_of_mem ((mem_unitary_dualQuaternionTwoParams_iff q.val).mp q.2).1
+      Unitary.star_mul_self_of_mem ((mem_unitary_dualQuaternionTwoParams_iff q.val).mp q.property).1
     rw [AlgEquiv.apply_symm_apply]
     ext1
     · simp
@@ -402,7 +403,7 @@ theorem screwParamEquiv_def (a b : R) [Invertible (2 : R)]
     screwAct a b (screwParamEquiv a b (p, t)) v =
       unitaryConjLinearEquiv a b p v + t := by
   apply Subtype.ext
-  have ht : star t.val = -t.val := star_eq_neg_of_re_eq_zero t.2
+  have ht : star t.val = -t.val := star_eq_neg_of_re_eq_zero t.property
   have hp1 : p.val * star p.val = 1 := Unitary.mul_star_self_of_mem p.prop
   have hhalf : ⅟(2 : R) + ⅟(2 : R) = 1 := by rw [← mul_two, invOf_mul_self]
   rw [Submodule.coe_add, coe_screwAct, coe_screwTranslation, coe_unitaryConjLinearEquiv,

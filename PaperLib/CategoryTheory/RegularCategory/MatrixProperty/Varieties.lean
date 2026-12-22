@@ -80,6 +80,11 @@ $p(a, b, c) = a + b + c + (a + b)(b + c)$).
   `PaperLib.BoolAlg.isArithmeticalCategory`, `PaperLib.BoolAlg.isMaltsevCategory`,
   `PaperLib.BoolAlg.isMajorityCategory`: Stone's Boolean ring equivalence for `BoolAlg.{u}`
   and its regularity, Barr-exactness, non-thinness, and arithmeticality.
+
+## References
+
+* Michael Hoefnagel, Pierre-Alain Jacqmin, *A note on the atomicity of arithmeticity*,
+  arXiv:2401.06414 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +180,7 @@ theorem mono_iff_injective {L : Language.{u, v}} {Q : L.Quasivariety}
     let W : ModelCat.{u, v, w} Q := of Q S ((A.models.prod A.models).substructure S)
     let u : W ⟶ A := ofHom ((Language.Hom.fst L A A).comp S.subtype.toHom)
     let v : W ⟶ A := ofHom ((Language.Hom.snd L A A).comp S.subtype.toHom)
-    have huv : u = v := (cancel_mono f).mp (hom_ext fun p ↦ p.2)
+    have huv : u = v := (cancel_mono f).mp (hom_ext fun p ↦ p.property)
     exact congr_hom huv ⟨(x, y), hxy⟩
   · exact congr_hom hgh x
 
@@ -470,10 +475,10 @@ theorem not_isMaltsevCategory_majorityVarietyModelCat :
         exact _root_.FirstOrder.Language.Quasivariety.ModelCat.hom_ext fun _ ↦ rfl)
     hleft
   obtain ⟨u, hu⟩ := (factorsThrough_iff _ _).mp hout
-  have hunit : (u.hom PUnit.unit).1 = (ULift.up ⟨false⟩, ULift.up ⟨false⟩) :=
+  have hunit : (u.hom PUnit.unit).val = (ULift.up ⟨false⟩, ULift.up ⟨false⟩) :=
     _root_.FirstOrder.Language.Quasivariety.ModelCat.congr_hom hu PUnit.unit
-  have hmem : (u.hom PUnit.unit).1.1.down.toBool = true ∨
-      (u.hom PUnit.unit).1.2.down.toBool = true := (u.hom PUnit.unit).2
+  have hmem : (u.hom PUnit.unit).val.1.down.toBool = true ∨
+      (u.hom PUnit.unit).val.2.down.toBool = true := (u.hom PUnit.unit).property
   rw [hunit] at hmem
   rcases hmem with h | h <;> cases h
 
@@ -812,9 +817,9 @@ theorem not_isThin_booleanRingVarietyModelCat :
   rw [booleanRingClass_def, ← booleanRingVariety_equations] at hmem
   let Z : _root_.FirstOrder.Language.Variety.ModelCat.{0, 0, u} booleanRingVariety :=
     @_root_.FirstOrder.Language.Variety.ModelCat.of Language.ring booleanRingVariety
-      uliftZMod2Bundled.{u}.1 uliftZMod2Bundled.{u}.2
+      uliftZMod2Bundled.{u}.α uliftZMod2Bundled.{u}.str
       ((@_root_.FirstOrder.Language.Variety.models_iff_mem_modelsFinEquations Language.ring
-        booleanRingVariety uliftZMod2Bundled.{u}.1 uliftZMod2Bundled.{u}.2).mpr hmem)
+        booleanRingVariety uliftZMod2Bundled.{u}.α uliftZMod2Bundled.{u}.str).mpr hmem)
   obtain ⟨x, y, hxy⟩ := uliftZMod2Bundled_nontrivial.{u}
   exact hxy ((hSub Z).elim x y)
 

@@ -38,6 +38,11 @@ arbitrary commutative rings $R$, lifting the analytic identities from
   `slaterModSixteenOddSeries_mul_pentagonalSeries`.
 * Initial coefficients over `ℤ`:
   `slaterModSixteenEvenSeries_low_coeffs`, `slaterModSixteenOddSeries_low_coeffs`.
+
+## References
+
+* Darlison Nyirenda, Molatelo Rapudi, *Some consequences of Glaisher's map and a generalization
+  of Sylvester's theorem*, arXiv:2209.10274 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

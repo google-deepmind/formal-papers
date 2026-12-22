@@ -57,6 +57,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - Malcolm R. Leadbetter, Georg Lindgren, and Holger Rootzén, *Extremes and Related Properties of
   Random Sequences and Processes*, Springer-Verlag, New York, 1983,
   `doi:10.1007/978-1-4612-5449-2`.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -639,7 +641,7 @@ private lemma integral_garchScale_center_rpow_eq_one {P : Measure Ω}
   rw [heq]
   have hInd : iIndepFun (fun j : Fin m ↦ fun ω ↦ (A (-(m : ℤ) + j) ω) ^ α) P :=
     (hξ_ind.precomp (fun a b h ↦ by
-      have hab : (a.1 : ℤ) = (b.1 : ℤ) := by linarith
+      have hab : (a.val : ℤ) = (b.val : ℤ) := by linarith
       exact Fin.ext (Int.ofNat.inj hab))).comp
       (fun _ u ↦ (α₁ * u ^ 2 + β₁) ^ α) (fun _ ↦ hmA)
   have hmeas_j (j : Fin m) : AEStronglyMeasurable (fun ω ↦ (A (-(m : ℤ) + j) ω) ^ α) P :=

@@ -49,6 +49,11 @@ arrangements in `EuclideanSpace ℝ (Fin n)`:
   `HyperplaneArrangement.natCard_modComplement_twoPointOneArr_of_ringChar_two`,
   `HyperplaneArrangement.natCard_modComplement_twoPointOneArr_of_three_le_ringChar`,
   `HyperplaneArrangement.not_exists_card_threshold_charPolySet_eval`.
+
+## References
+
+* Ningxin Zhang, *Characteristic Polynomials of Deformations of Coxeter Arrangements via levels
+  of regions*, arXiv:2411.03756 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -519,21 +524,22 @@ private noncomputable def coordOmitAffineEquiv {n : ℕ}
     rw [hH₀.eq_mkOfIntEq, mkOfIntEq_def, AffineHyperplane.direction_mkOfDual, LinearMap.mem_ker,
       intLinearForm_apply]
   refine
-    { toFun := fun x ↦ WithLp.toLp 2 (fun j : Fin n ↦ x.1 (k.succAbove j))
+    { toFun := fun x ↦ WithLp.toLp 2 (fun j : Fin n ↦ x.val (k.succAbove j))
       invFun := fun y ↦ ⟨WithLp.toLp 2 (liftCoord a b k (fun j ↦ y j)),
         (hH₀.2 _).mpr (sum_liftCoord_eq a b k hakR (fun j ↦ y j))⟩
       left_inv := fun x ↦ Subtype.ext <| PiLp.ext fun i ↦
-        congrFun (liftCoord_removeNth_eq a b k hakR (fun j ↦ x.1 j) ((hH₀.2 x.1).mp x.2)) i
+        congrFun (liftCoord_removeNth_eq a b k hakR (fun j ↦ x.val j)
+            ((hH₀.2 x.val).mp x.property)) i
       right_inv := fun y ↦ PiLp.ext fun j ↦ by simp [liftCoord]
       linear :=
-        { toFun := fun v ↦ WithLp.toLp 2 (fun j : Fin n ↦ v.1 (k.succAbove j))
+        { toFun := fun v ↦ WithLp.toLp 2 (fun j : Fin n ↦ v.val (k.succAbove j))
           invFun := fun w ↦ ⟨WithLp.toLp 2 (liftCoord a 0 k (fun j ↦ w j)),
             (hdir_mem _).mpr (by simpa using sum_liftCoord_eq a 0 k hakR (fun j ↦ w j))⟩
           map_add' := fun _ _ ↦ PiLp.ext fun _ ↦ rfl
           map_smul' := fun _ _ ↦ PiLp.ext fun _ ↦ rfl
           left_inv := fun v ↦ Subtype.ext <| PiLp.ext fun i ↦ congrFun
-            (liftCoord_removeNth_eq a 0 k hakR (fun j ↦ v.1 j)
-              (by simpa using (hdir_mem v.1).mp v.2)) i
+            (liftCoord_removeNth_eq a 0 k hakR (fun j ↦ v.val j)
+              (by simpa using (hdir_mem v.val).mp v.property)) i
           right_inv := fun w ↦ PiLp.ext fun j ↦ by simp [liftCoord] }
       map_vadd' := fun _ _ ↦ PiLp.ext fun _ ↦ rfl }
 
@@ -541,11 +547,11 @@ private noncomputable def modCoordOmitEquiv {F : Type*} [Field F] {n : ℕ}
     {H₀ : AffineHyperplane ℝ (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : Fin (n + 1) → ℤ} {b : ℤ} (hH₀ : IsPrimitiveIntEq H₀ a b)
     (k : Fin (n + 1)) (hakF : (a k : F) ≠ 0) : ↥(modHyperplane F H₀) ≃ (Fin n → F) where
-  toFun x j := x.1 (k.succAbove j)
+  toFun x j := x.val (k.succAbove j)
   invFun y := ⟨liftCoord a b k y, (mem_modHyperplane_of_isPrimitiveIntEq F hH₀).mpr
     (sum_liftCoord_eq a b k hakF y)⟩
-  left_inv x := Subtype.ext <| liftCoord_removeNth_eq a b k hakF x.1
-    ((mem_modHyperplane_of_isPrimitiveIntEq F hH₀).mp x.2)
+  left_inv x := Subtype.ext <| liftCoord_removeNth_eq a b k hakF x.val
+    ((mem_modHyperplane_of_isPrimitiveIntEq F hH₀).mp x.property)
   right_inv y := funext fun j ↦ by simp [liftCoord]
 
 private lemma elimConst_ne_zero_and_inter_empty_of_elimCoeff_eq_zero {n : ℕ}
@@ -596,17 +602,17 @@ private lemma inter_nonempty_and_isIntDefiningEq_of_elimCoeff_ne_zero {n : ℕ}
   have hsymm_mem : ∀ y : EuclideanSpace ℝ (Fin n),
       (e.symm y : EuclideanSpace ℝ (Fin (n + 1))) ∈ H ↔
         ∑ j : Fin n, (elimCoeff a k c j : ℝ) * y j = (elimConst a b k c d : ℝ) := fun y ↦ by
-    have hy₀ : ∑ i : Fin (n + 1), (a i : ℝ) * (e.symm y).1 i = (b : ℝ) :=
-      (hH₀.2 (e.symm y).1).mp (e.symm y).2
-    have hproj : ∀ j : Fin n, (e.symm y).1 (k.succAbove j) = y j := fun j ↦ by
+    have hy₀ : ∑ i : Fin (n + 1), (a i : ℝ) * (e.symm y).val i = (b : ℝ) :=
+      (hH₀.2 (e.symm y).val).mp (e.symm y).property
+    have hproj : ∀ j : Fin n, (e.symm y).val (k.succAbove j) = y j := fun j ↦ by
       change (e (e.symm y)) j = y j; rw [e.apply_symm_apply]
     rw [hH.2, sum_eq_iff_elim_of_isUnit a b k (isUnit_iff_ne_zero.mpr hakR) c d
-      (fun i ↦ (e.symm y).1 i) hy₀]
+      (fun i ↦ (e.symm y).val i) hy₀]
     simp_rw [hproj]
   obtain ⟨y₀, hy₀⟩ := (mkOfIntEq hc' (elimConst a b k c d)).nonempty_set
   rw [SetLike.mem_coe, mem_mkOfIntEq_iff] at hy₀
   have hinter : ((H₀ : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ (H : Set _)).Nonempty :=
-    ⟨(e.symm y₀).1, (e.symm y₀).2, (hsymm_mem y₀).mpr hy₀⟩
+    ⟨(e.symm y₀).val, (e.symm y₀).property, (hsymm_mem y₀).mpr hy₀⟩
   refine ⟨hinter, hc', fun y ↦ ?_⟩
   rw [AffineHyperplane.mem_map_iff, mem_restrictHyperplane_iff, hsymm_mem]
 
@@ -641,14 +647,14 @@ private lemma mem_modHyperplane_iff_restrict_of_lt_ringChar {F : Type*} [Field F
     (hpair : max (elimConst a b k c d).natAbs
       (intEqGcd (elimCoeff a k c) (elimConst a b k c d)) < ringChar F)
     (x : ↥(modHyperplane F H₀)) :
-    x.1 ∈ modHyperplane F H ↔
+    x.val ∈ modHyperplane F H ↔
       ∃ hinter : ((H₀ : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ (H : Set _)).Nonempty,
         modCoordOmitEquiv hH₀ k hakF x ∈ modHyperplane F
           ((restrictHyperplane hne hinter).map (coordOmitAffineEquiv hH₀.1 k hak)) := by
-  have hx₀ : ∑ i : Fin (n + 1), (a i : F) * x.1 i = (b : F) :=
-    (mem_modHyperplane_of_isPrimitiveIntEq F hH₀).mp x.2
+  have hx₀ : ∑ i : Fin (n + 1), (a i : F) * x.val i = (b : F) :=
+    (mem_modHyperplane_of_isPrimitiveIntEq F hH₀).mp x.property
   rw [mem_modHyperplane_of_isPrimitiveIntEq F hH,
-    sum_eq_iff_elim_of_isUnit a b k (isUnit_iff_ne_zero.mpr hakF) c d x.1 hx₀]
+    sum_eq_iff_elim_of_isUnit a b k (isUnit_iff_ne_zero.mpr hakF) c d x.val hx₀]
   by_cases hc' : elimCoeff a k c = 0
   · obtain ⟨hd'_ne, hno_inter⟩ :=
       elimConst_ne_zero_and_inter_empty_of_elimCoeff_eq_zero hH₀.1 hH.1 hne hak hc'
@@ -699,9 +705,9 @@ theorem exists_charPolySet_eval_eq_natCard_modComplement_of_ringChar_ge.{u} {n :
         fun H hH ↦ Classical.choose_spec
           (Classical.choose_spec (hA'_rat H hH).exists_isPrimitiveIntEq)
       let pairBound : ↥A' → ℕ := fun H ↦
-        max (elimConst a b k (primC H.1 H.2) (primD H.1 H.2)).natAbs
-          (intEqGcd (elimCoeff a k (primC H.1 H.2))
-            (elimConst a b k (primC H.1 H.2) (primD H.1 H.2)))
+        max (elimConst a b k (primC H.val H.property) (primD H.val H.property)).natAbs
+          (intEqGcd (elimCoeff a k (primC H.val H.property))
+            (elimConst a b k (primC H.val H.property) (primD H.val H.property)))
       let M : ℕ := max (max P₁ P₂) (max (a k).natAbs (A'.attach.sup pairBound) + 1)
       refine ⟨M, fun F _ _ hch ↦ ?_⟩
       have hch₁ : P₁ ≤ ringChar F := le_trans (le_trans (le_max_left P₁ P₂) (le_max_left _ _)) hch
@@ -714,7 +720,7 @@ theorem exists_charPolySet_eval_eq_natCard_modComplement_of_ringChar_ge.{u} {n :
         (lt_of_le_of_lt (le_max_left _ _) hlt_bound)
       let eF := modCoordOmitEquiv hH₀ k hakF
       have hslice_iff : ∀ x : ↥(modHyperplane F H₀),
-          x.1 ∈ modComplement F A' ↔ eF x ∈ modComplement F R := fun x ↦ by
+          x.val ∈ modComplement F A' ↔ eF x ∈ modComplement F R := fun x ↦ by
         rw [mem_modComplement_iff, mem_modComplement_iff]
         constructor
         · intro hx K' hK'
@@ -742,21 +748,22 @@ theorem exists_charPolySet_eval_eq_natCard_modComplement_of_ringChar_ge.{u} {n :
           exact ⟨H, Finset.mem_insert_of_mem hHA', hne, hinter,
             by simp [← AffineHyperplane.map_symm]⟩
       let sliceEquiv : ↥(modComplement F A' ∩ modHyperplane F H₀) ≃ ↥(modComplement F R) :=
-        { toFun := fun z ↦ ⟨eF ⟨z.1, z.2.2⟩, (hslice_iff ⟨z.1, z.2.2⟩).mp z.2.1⟩
-          invFun := fun y ↦ ⟨(eF.symm y.1).1,
-            ⟨(hslice_iff (eF.symm y.1)).mpr (by simp), (eF.symm y.1).2⟩⟩
+        { toFun := fun z ↦ ⟨eF ⟨z.val, z.property.2⟩,
+            (hslice_iff ⟨z.val, z.property.2⟩).mp z.property.1⟩
+          invFun := fun y ↦ ⟨(eF.symm y.val).val,
+            ⟨(hslice_iff (eF.symm y.val)).mpr (by simp), (eF.symm y.val).property⟩⟩
           left_inv := fun z ↦ Subtype.ext <| by
-            change (eF.symm (eF ⟨z.1, z.2.2⟩)).1 = z.1; rw [eF.symm_apply_apply]
-          right_inv := fun y ↦ Subtype.ext <| eF.apply_symm_apply y.1 }
+            change (eF.symm (eF ⟨z.val, z.property.2⟩)).val = z.val; rw [eF.symm_apply_apply]
+          right_inv := fun y ↦ Subtype.ext <| eF.apply_symm_apply y.val }
       let splitEquiv :
           (↥(modComplement F A' \ modHyperplane F H₀) ⊕
             ↥(modComplement F A' ∩ modHyperplane F H₀)) ≃ ↥(modComplement F A') :=
-        { toFun := Sum.elim (fun z ↦ ⟨z.1, z.2.1⟩) (fun z ↦ ⟨z.1, z.2.1⟩)
+        { toFun := Sum.elim (fun z ↦ ⟨z.val, z.property.1⟩) (fun z ↦ ⟨z.val, z.property.1⟩)
           invFun := fun z ↦
-            if hz : z.1 ∈ modHyperplane F H₀ then Sum.inr ⟨z.1, z.2, hz⟩
-            else Sum.inl ⟨z.1, z.2, hz⟩
-          left_inv := fun z ↦ by rcases z with z | z <;> simp [z.2.2]
-          right_inv := fun z ↦ by by_cases hz : z.1 ∈ modHyperplane F H₀ <;> simp [hz] }
+            if hz : z.val ∈ modHyperplane F H₀ then Sum.inr ⟨z.val, z.property, hz⟩
+            else Sum.inl ⟨z.val, z.property, hz⟩
+          left_inv := fun z ↦ by rcases z with z | z <;> simp [z.property.2]
+          right_inv := fun z ↦ by by_cases hz : z.val ∈ modHyperplane F H₀ <;> simp [hz] }
       have hcard_slice : Nat.card ↥(modComplement F A' ∩ modHyperplane F H₀) =
           Nat.card ↥(modComplement F R) := Nat.card_congr sliceEquiv
       have hpart : Nat.card ↥(modComplement F (insert H₀ A')) +
@@ -887,9 +894,10 @@ theorem natCard_modComplement_twoPointOneArr_of_ringChar_two {F : Type*} [Field 
       Fin.sum_univ_one, Int.cast_one, one_mul, Int.cast_zero, h2F, and_self]
   let S : Finset F := Finset.univ.erase 0
   let e : ↥(modComplement F twoPointOneArr) ≃ ↥S :=
-    { toFun := fun x ↦ ⟨x.1 0, Finset.mem_erase.mpr ⟨(hmem_iff x.1).mp x.2, Finset.mem_univ _⟩⟩
-      invFun := fun y ↦ ⟨fun _ ↦ y.1, (hmem_iff _).mpr (Finset.mem_erase.mp y.2).1⟩
-      left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ congrArg x.1 (Subsingleton.elim 0 i)
+    { toFun := fun x ↦ ⟨x.val 0, Finset.mem_erase.mpr ⟨(hmem_iff x.val).mp x.property,
+        Finset.mem_univ _⟩⟩
+      invFun := fun y ↦ ⟨fun _ ↦ y.val, (hmem_iff _).mpr (Finset.mem_erase.mp y.property).1⟩
+      left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ congrArg x.val (Subsingleton.elim 0 i)
       right_inv := fun _ ↦ rfl }
   have hcard : Nat.card ↥(modComplement F twoPointOneArr) = Fintype.card F - 1 := by
     rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe,
@@ -921,13 +929,13 @@ theorem natCard_modComplement_twoPointOneArr_of_three_le_ringChar {F : Type*} [F
       Fin.sum_univ_one, Int.cast_one, one_mul, Int.cast_zero, Int.cast_ofNat]
   let S : Finset F := Finset.univ \ {0, 2}
   let e : ↥(modComplement F twoPointOneArr) ≃ ↥S :=
-    { toFun := fun x ↦ ⟨x.1 0, by have hx := (hmem_iff x.1).mp x.2; simp [S, hx.1, hx.2]⟩
-      invFun := fun y ↦ ⟨fun _ ↦ y.1, by
-        have hy : y.1 ∈ S := y.2
+    { toFun := fun x ↦ ⟨x.val 0, by have hx := (hmem_iff x.val).mp x.property; simp [S, hx.1, hx.2]⟩
+      invFun := fun y ↦ ⟨fun _ ↦ y.val, by
+        have hy : y.val ∈ S := y.property
         simp only [S, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton, not_or] at hy
         exact (hmem_iff _).mpr hy⟩
-      left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ congrArg x.1 (Subsingleton.elim 0 i)
+      left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ congrArg x.val (Subsingleton.elim 0 i)
       right_inv := fun _ ↦ rfl }
   have hpair_card : ({0, 2} : Finset F).card = 2 := Finset.card_pair h2_ne.symm
   have hScard : S.card = Fintype.card F - 2 := by

@@ -45,6 +45,11 @@ and the DeVore–Lorentz equivalence between `peetreK2Ici f δ` and
   `BoundedContinuousFunction.peetreK2Ici_invOneAddSqIci_pos`,
   `BoundedContinuousFunction.secondModulusIci_one`,
   `BoundedContinuousFunction.peetreK2Ici_one`.
+
+## References
+
+* Prashantkumar Patel, *Some Approximation Properties of New Families of Positive Linear
+  Operators*, arXiv:1904.08635 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -59,15 +64,15 @@ namespace Metric
 /-- Second-order forward-difference modulus of smoothness `ω₂(f, δ)` on `[0, ∞)`. -/
 noncomputable def secondModulusIci (f : Set.Ici (0 : ℝ) → ℝ) (δ : ℝ) : ℝ :=
   sSup {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-    r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-      2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x|}
+    r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+      2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x|}
 
 /-- Definitional equation for `Metric.secondModulusIci`. -/
 lemma secondModulusIci_def (f : Set.Ici (0 : ℝ) → ℝ) (δ : ℝ) :
     secondModulusIci f δ =
       sSup {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-        r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-          2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x|} := rfl
+        r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+          2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x|} := rfl
 
 /-- The second-order modulus of smoothness `secondModulusIci f δ` is always nonnegative. -/
 theorem secondModulusIci_nonneg (f : Set.Ici (0 : ℝ) → ℝ) (δ : ℝ) :
@@ -79,8 +84,8 @@ theorem secondModulusIci_nonneg (f : Set.Ici (0 : ℝ) → ℝ) (δ : ℝ) :
 theorem secondModulusIci_of_nonpos (f : Set.Ici (0 : ℝ) → ℝ) {δ : ℝ} (hδ : δ ≤ 0) :
     secondModulusIci f δ = 0 := by
   have hempty : {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-      r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-        2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x|} = ∅ := by
+      r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+        2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x|} = ∅ := by
     ext r; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
     rintro ⟨_, _, hh, hle, -⟩; linarith
   rw [secondModulusIci_def, hempty, Real.sSup_empty]
@@ -109,8 +114,8 @@ private lemma abs_secondDiff_tri (a b c : ℝ) :
 private lemma bddAbove_secondDiff_set {f : Set.Ici (0 : ℝ) → ℝ}
     (hf : Bornology.IsBounded (Set.range f)) (δ : ℝ) :
     BddAbove {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-      r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-        2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x|} := by
+      r = |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+        2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x|} := by
   obtain ⟨M, hM⟩ := hf.subset_closedBall 0
   refine ⟨4 * max 0 M, ?_⟩
   have hpt : ∀ y : Set.Ici (0 : ℝ), |f y| ≤ max 0 M := fun y ↦ by
@@ -119,17 +124,17 @@ private lemma bddAbove_secondDiff_set {f : Set.Ici (0 : ℝ) → ℝ}
     exact hy.trans (le_max_right 0 M)
   rintro _ ⟨x, h, hh, -, rfl⟩
   linarith [abs_secondDiff_tri
-      (f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩)
-      (f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩) (f x),
-    hpt ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩,
-    hpt ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩, hpt x]
+      (f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩)
+      (f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩) (f x),
+    hpt ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩,
+    hpt ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩, hpt x]
 
 /-- Pointwise second-difference domination by `secondModulusIci` for bounded `f`. -/
 theorem abs_secondDiff_le_secondModulusIci {f : Set.Ici (0 : ℝ) → ℝ}
     (hf : Bornology.IsBounded (Set.range f)) (x : Set.Ici (0 : ℝ)) {h δ : ℝ}
     (hh : 0 < h) (hδ : h ≤ δ) :
-    |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-      2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x| ≤ secondModulusIci f δ :=
+    |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+      2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x| ≤ secondModulusIci f δ :=
   le_csSup (bddAbove_secondDiff_set hf δ) ⟨x, h, hh, hδ, rfl⟩
 
 /-- Upper-bound characterization of `secondModulusIci f δ` for bounded `f` and `0 ≤ C`. -/
@@ -137,8 +142,8 @@ theorem secondModulusIci_le_iff {f : Set.Ici (0 : ℝ) → ℝ}
     (hf : Bornology.IsBounded (Set.range f)) {δ C : ℝ} (hC : 0 ≤ C) :
     secondModulusIci f δ ≤ C ↔
       ∀ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ →
-        |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-          2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x| ≤ C :=
+        |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+          2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x| ≤ C :=
   ⟨fun hle x h hh hδ ↦ (abs_secondDiff_le_secondModulusIci hf x hh hδ).trans hle,
     fun hle ↦ Real.sSup_le (by rintro _ ⟨x, h, hh, hδ, rfl⟩; exact hle x h hh hδ) hC⟩
 
@@ -155,12 +160,12 @@ theorem secondModulusIci_add_le {f g : Set.Ici (0 : ℝ) → ℝ}
     secondModulusIci (f + g) δ ≤ secondModulusIci f δ + secondModulusIci g δ := by
   refine Real.sSup_le ?_ (add_nonneg (secondModulusIci_nonneg f δ) (secondModulusIci_nonneg g δ))
   rintro _ ⟨x, h, hh, hle, rfl⟩
-  have hsplit : (f + g) ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-      2 * (f + g) ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + (f + g) x =
-      (f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-        2 * f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + f x) +
-      (g ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩ -
-        2 * g ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ + g x) := by
+  have hsplit : (f + g) ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+      2 * (f + g) ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + (f + g) x =
+      (f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+        2 * f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + f x) +
+      (g ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩ -
+        2 * g ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ + g x) := by
     simp only [Pi.add_apply]; ring
   rw [hsplit]
   exact (abs_add_le _ _).trans (add_le_add
@@ -172,15 +177,15 @@ theorem secondModulusIci_le_four_mul_norm (f : Set.Ici (0 : ℝ) →ᵇ ℝ) (δ
     secondModulusIci f δ ≤ 4 * ‖f‖ := by
   refine Real.sSup_le ?_ (mul_nonneg (by norm_num) (norm_nonneg f))
   rintro _ ⟨x, h, hh, -, rfl⟩
-  have h1 : |f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩| ≤ ‖f‖ := by
+  have h1 : |f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩| ≤ ‖f‖ := by
     simpa [Real.norm_eq_abs] using f.norm_coe_le_norm
-      ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩
-  have h2 : |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩| ≤ ‖f‖ := by
-    simpa [Real.norm_eq_abs] using f.norm_coe_le_norm ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩
+      ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩
+  have h2 : |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩| ≤ ‖f‖ := by
+    simpa [Real.norm_eq_abs] using f.norm_coe_le_norm ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩
   have h3 : |f x| ≤ ‖f‖ := by simpa [Real.norm_eq_abs] using f.norm_coe_le_norm x
   linarith [abs_secondDiff_tri
-    (f ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩)
-    (f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩) (f x)]
+    (f ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩)
+    (f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩) (f x)]
 
 /-- Nested supremum representation of `secondModulusIci f δ` over `h ∈ (0, δ]` and `x ∈ [0, ∞)`
 for bounded `f` and `0 < δ`. -/
@@ -189,28 +194,31 @@ theorem secondModulusIci_eq_sSup_sSup {f : Set.Ici (0 : ℝ) → ℝ}
     secondModulusIci f δ =
       sSup (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
         sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-          |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.2 (mul_nonneg zero_le_two h.2.1.le)⟩ -
-            2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ + f x|)) := by
+          |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.property
+              (mul_nonneg zero_le_two h.property.1.le)⟩ -
+            2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ + f x|)) := by
   have hb : ∀ h : Set.Ioc (0 : ℝ) δ,
       BddAbove (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.2 (mul_nonneg zero_le_two h.2.1.le)⟩ -
-          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ + f x|) := fun h ↦
+        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.property (mul_nonneg zero_le_two h.property.1.le)⟩ -
+          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ + f x|) := fun h ↦
     ⟨secondModulusIci f δ, by
       rintro _ ⟨x, rfl⟩
-      exact abs_secondDiff_le_secondModulusIci hf x h.2.1 h.2.2⟩
+      exact abs_secondDiff_le_secondModulusIci hf x h.property.1 h.property.2⟩
   have houter_bdd : BddAbove (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
       sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.2 (mul_nonneg zero_le_two h.2.1.le)⟩ -
-          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ + f x|)) :=
+        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.property (mul_nonneg zero_le_two h.property.1.le)⟩ -
+          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ + f x|)) :=
     ⟨secondModulusIci f δ, by
       rintro _ ⟨h, rfl⟩
       exact Real.sSup_le
-        (by rintro _ ⟨x, rfl⟩; exact abs_secondDiff_le_secondModulusIci hf x h.2.1 h.2.2)
+        (by
+          rintro _ ⟨x, rfl⟩
+          exact abs_secondDiff_le_secondModulusIci hf x h.property.1 h.property.2)
         (secondModulusIci_nonneg f δ)⟩
   have houter_nn : 0 ≤ sSup (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
       sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.2 (mul_nonneg zero_le_two h.2.1.le)⟩ -
-          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ + f x|)) :=
+        |f ⟨(x : ℝ) + 2 * (h : ℝ), add_nonneg x.property (mul_nonneg zero_le_two h.property.1.le)⟩ -
+          2 * f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ + f x|)) :=
     Real.sSup_nonneg <| by
       rintro _ ⟨h, rfl⟩
       exact Real.sSup_nonneg <| by rintro _ ⟨x, rfl⟩; exact abs_nonneg _
@@ -222,7 +230,9 @@ theorem secondModulusIci_eq_sSup_sSup {f : Set.Ici (0 : ℝ) → ℝ}
   · exact csSup_le ⟨_, ⟨⟨δ, hδ, le_rfl⟩, rfl⟩⟩ <| by
       rintro _ ⟨h, rfl⟩
       exact Real.sSup_le
-        (by rintro _ ⟨x, rfl⟩; exact abs_secondDiff_le_secondModulusIci hf x h.2.1 h.2.2)
+        (by
+          rintro _ ⟨x, rfl⟩
+          exact abs_secondDiff_le_secondModulusIci hf x h.property.1 h.property.2)
         (secondModulusIci_nonneg f δ)
 
 /-! ### First-order forward-difference bridge on `[0, ∞)` -/
@@ -237,11 +247,11 @@ forward-difference supremum over `x ∈ [0, ∞)` and `0 < h ≤ δ`. -/
 theorem modulusOfContinuity_Ici_eq_sSup_forward (f : Set.Ici (0 : ℝ) →ᵇ ℝ) (δ : ℝ) :
     modulusOfContinuity f δ =
       sSup {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-        r = |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ - f x|} := by
+        r = |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ - f x|} := by
   by_cases hδ : δ ≤ 0
   · rw [modulusOfContinuity_of_nonpos f hδ]
     have hempty : {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-        r = |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ - f x|} = ∅ := by
+        r = |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ - f x|} = ∅ := by
       ext r; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       rintro ⟨_, _, hh, hle, -⟩; linarith
     rw [hempty, Real.sSup_empty]
@@ -249,17 +259,17 @@ theorem modulusOfContinuity_Ici_eq_sSup_forward (f : Set.Ici (0 : ℝ) →ᵇ �
     have hf_bdd : Bornology.IsBounded (f '' Set.univ) := by
       simpa [image_univ] using isBounded_range_bcf f
     have hpt : ∀ (x : Set.Ici (0 : ℝ)) {h : ℝ} (hh : 0 < h), h ≤ δ →
-        |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ - f x| ≤ modulusOfContinuity f δ :=
+        |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ - f x| ≤ modulusOfContinuity f δ :=
       fun x h hh hle ↦ by
-        have hdist : dist (⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ : Set.Ici (0 : ℝ)) x ≤ δ := by
+        have hdist : dist (⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ : Set.Ici (0 : ℝ)) x ≤ δ := by
           rw [Subtype.dist_eq, Real.dist_eq]; simpa [abs_of_pos hh] using hle
         simpa [Real.norm_eq_abs, modulusOfContinuity_apply] using
           norm_sub_le_modulusOfContinuityOn hf_bdd (mem_univ _) (mem_univ _) hdist
     have hfwd_bdd : BddAbove {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-        r = |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ - f x|} :=
+        r = |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ - f x|} :=
       ⟨modulusOfContinuity f δ, by rintro _ ⟨x, h, hh, hle, rfl⟩; exact hpt x hh hle⟩
     have hfwd_nn : 0 ≤ sSup {r : ℝ | ∃ (x : Set.Ici (0 : ℝ)) (h : ℝ) (hh : 0 < h), h ≤ δ ∧
-        r = |f ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩ - f x|} :=
+        r = |f ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩ - f x|} :=
       Real.sSup_nonneg <| by rintro _ ⟨_, _, _, -, rfl⟩; exact abs_nonneg _
     refine le_antisymm ?_
       (Real.sSup_le (by rintro _ ⟨x, h, hh, hle, rfl⟩; exact hpt x hh hle)
@@ -272,14 +282,16 @@ theorem modulusOfContinuity_Ici_eq_sSup_forward (f : Set.Ici (0 : ℝ) →ᵇ �
     rcases lt_trichotomy (x : ℝ) (y : ℝ) with hlt | heq | hgt
     · have hh : 0 < (y : ℝ) - (x : ℝ) := sub_pos.mpr hlt
       have hle : (y : ℝ) - (x : ℝ) ≤ δ := by rwa [abs_sub_comm, abs_of_pos hh] at hxy
-      have hy_eq : (⟨(x : ℝ) + ((y : ℝ) - (x : ℝ)), add_nonneg x.2 hh.le⟩ : Set.Ici (0 : ℝ)) = y :=
+      have hy_eq : (⟨(x : ℝ) +
+          ((y : ℝ) - (x : ℝ)), add_nonneg x.property hh.le⟩ : Set.Ici (0 : ℝ)) = y :=
         Subtype.ext (by ring)
       rw [abs_sub_comm]
       exact le_csSup hfwd_bdd ⟨x, (y : ℝ) - (x : ℝ), hh, hle, by rw [hy_eq]⟩
     · rw [Subtype.ext heq, sub_self, abs_zero]; exact hfwd_nn
     · have hh : 0 < (x : ℝ) - (y : ℝ) := sub_pos.mpr hgt
       have hle : (x : ℝ) - (y : ℝ) ≤ δ := by rwa [abs_of_pos hh] at hxy
-      have hx_eq : (⟨(y : ℝ) + ((x : ℝ) - (y : ℝ)), add_nonneg y.2 hh.le⟩ : Set.Ici (0 : ℝ)) = x :=
+      have hx_eq : (⟨(y : ℝ) +
+          ((x : ℝ) - (y : ℝ)), add_nonneg y.property hh.le⟩ : Set.Ici (0 : ℝ)) = x :=
         Subtype.ext (by ring)
       exact le_csSup hfwd_bdd ⟨y, (x : ℝ) - (y : ℝ), hh, hle, by rw [hx_eq]⟩
 
@@ -289,29 +301,31 @@ theorem modulusOfContinuity_Ici_eq_sSup_sSup (f : Set.Ici (0 : ℝ) →ᵇ ℝ) 
     modulusOfContinuity f δ =
       sSup (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
         sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-          |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ - f x|)) := by
+          |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ - f x|)) := by
   have hf_bdd : Bornology.IsBounded (f '' Set.univ) := by
     simpa [image_univ] using isBounded_range_bcf f
   have hpt : ∀ (h : Set.Ioc (0 : ℝ) δ) (x : Set.Ici (0 : ℝ)),
-      |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ - f x| ≤ modulusOfContinuity f δ :=
+      |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ - f x| ≤
+          modulusOfContinuity f δ :=
     fun h x ↦ by
-      have hdist : dist (⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ : Set.Ici (0 : ℝ)) x ≤ δ := by
-        rw [Subtype.dist_eq, Real.dist_eq]; simpa [abs_of_pos h.2.1] using h.2.2
+      have hdist : dist (⟨(x : ℝ) +
+          (h : ℝ), add_nonneg x.property h.property.1.le⟩ : Set.Ici (0 : ℝ)) x ≤ δ := by
+        rw [Subtype.dist_eq, Real.dist_eq]; simpa [abs_of_pos h.property.1] using h.property.2
       simpa [Real.norm_eq_abs, modulusOfContinuity_apply] using
         norm_sub_le_modulusOfContinuityOn hf_bdd (mem_univ _) (mem_univ _) hdist
   have hb : ∀ h : Set.Ioc (0 : ℝ) δ,
       BddAbove (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ - f x|) := fun h ↦
+        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ - f x|) := fun h ↦
     ⟨modulusOfContinuity f δ, by rintro _ ⟨x, rfl⟩; exact hpt h x⟩
   have houter_bdd : BddAbove (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
       sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ - f x|)) :=
+        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ - f x|)) :=
     ⟨modulusOfContinuity f δ, by
       rintro _ ⟨h, rfl⟩
       exact Real.sSup_le (by rintro _ ⟨x, rfl⟩; exact hpt h x) (modulusOfContinuity_nonneg f δ)⟩
   have houter_nn : 0 ≤ sSup (Set.range fun h : Set.Ioc (0 : ℝ) δ ↦
       sSup (Set.range fun x : Set.Ici (0 : ℝ) ↦
-        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.2 h.2.1.le⟩ - f x|)) :=
+        |f ⟨(x : ℝ) + (h : ℝ), add_nonneg x.property h.property.1.le⟩ - f x|)) :=
     Real.sSup_nonneg <| by
       rintro _ ⟨h, rfl⟩
       exact Real.sSup_nonneg <| by rintro _ ⟨x, rfl⟩; exact abs_nonneg _
@@ -403,14 +417,14 @@ theorem isTwiceBoundedDiffIci_iff {g : Set.Ici (0 : ℝ) →ᵇ ℝ} :
 theorem derivIci_eq_of_hasDerivWithinAt {g : Set.Ici (0 : ℝ) →ᵇ ℝ} {x : Set.Ici (0 : ℝ)} {v : ℝ}
     (h : HasDerivWithinAt (fun t : ℝ ↦ g ⟨max t 0, le_max_right t 0⟩)
       v (Set.Ici (0 : ℝ)) (x : ℝ)) : g.derivIci x = v :=
-  h.derivWithin (uniqueDiffOn_Ici (0 : ℝ) (x : ℝ) x.2)
+  h.derivWithin (uniqueDiffOn_Ici (0 : ℝ) (x : ℝ) x.property)
 
 /-- If `g.derivIci` has derivative `v` within `Set.Ici (0 : ℝ)` at `x`, then
 `g.secondDerivIci x = v`. -/
 theorem secondDerivIci_eq_of_hasDerivWithinAt {g : Set.Ici (0 : ℝ) →ᵇ ℝ} {x : Set.Ici (0 : ℝ)}
     {v : ℝ} (h : HasDerivWithinAt (fun t : ℝ ↦ g.derivIci ⟨max t 0, le_max_right t 0⟩)
       v (Set.Ici (0 : ℝ)) (x : ℝ)) : g.secondDerivIci x = v :=
-  h.derivWithin (uniqueDiffOn_Ici (0 : ℝ) (x : ℝ) x.2)
+  h.derivWithin (uniqueDiffOn_Ici (0 : ℝ) (x : ℝ) x.property)
 
 /-- Every `g` satisfying `IsTwiceBoundedDiffIci` has first derivative `g.derivIci` along
 `Set.Ici (0 : ℝ)`. -/
@@ -661,7 +675,7 @@ theorem taylor_integral_remainder_of_isTwiceBoundedDiffIci {g : Set.Ici (0 : ℝ
   have hderiv : ∀ s ∈ Set.Ioo (min (x : ℝ) (t : ℝ)) (max (x : ℝ) (t : ℝ)),
       HasDerivWithinAt φ (((t : ℝ) - s) * extG'' s) (Set.Ioi s) s := by
     intro s hs
-    have hs0 : 0 ≤ s := le_trans (le_min x.2 t.2) hs.1.le
+    have hs0 : 0 ≤ s := le_trans (le_min x.property t.property) hs.1.le
     have hd1 : HasDerivWithinAt extG (extG' s) (Set.Ici (0 : ℝ)) s := by
       simpa [extG, extG', max_eq_left hs0] using hg.hasDerivWithinAt_derivIci ⟨s, hs0⟩
     have hd2 : HasDerivWithinAt extG' (extG'' s) (Set.Ici (0 : ℝ)) s := by
@@ -675,9 +689,9 @@ theorem taylor_integral_remainder_of_isTwiceBoundedDiffIci {g : Set.Ici (0 : ℝ
     exact hsum.mono (fun u hu ↦ le_trans hs0 (le_of_lt hu))
   have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right hcont_φ.continuousOn hderiv
     (hcont_integrand.intervalIntegrable (x : ℝ) (t : ℝ))
-  have hφt : φ (t : ℝ) = g t := by simp [φ, extG, max_eq_left t.2]
+  have hφt : φ (t : ℝ) = g t := by simp [φ, extG, max_eq_left t.property]
   have hφx : φ (x : ℝ) = g x + g.derivIci x * ((t : ℝ) - x) := by
-    simp [φ, extG, extG', max_eq_left x.2]
+    simp [φ, extG, extG', max_eq_left x.property]
   rw [hftc, hφt, hφx]; ring
 
 /-- Quadratic Taylor remainder bound on `[0, ∞)` for `g` in `W²[0, ∞)`. -/
@@ -753,8 +767,8 @@ theorem secondModulusIci_le_sq_mul_secondDerivSupNormIci {g : Set.Ici (0 : ℝ) 
   rw [Metric.secondModulusIci_le_iff (isBounded_range_coe g)
     (mul_nonneg (sq_nonneg δ) (secondDerivSupNormIci_nonneg g))]
   intro x h hh hle
-  let y : Set.Ici (0 : ℝ) := ⟨(x : ℝ) + h, add_nonneg x.2 hh.le⟩
-  let z : Set.Ici (0 : ℝ) := ⟨(x : ℝ) + 2 * h, add_nonneg x.2 (mul_nonneg zero_le_two hh.le)⟩
+  let y : Set.Ici (0 : ℝ) := ⟨(x : ℝ) + h, add_nonneg x.property hh.le⟩
+  let z : Set.Ici (0 : ℝ) := ⟨(x : ℝ) + 2 * h, add_nonneg x.property (mul_nonneg zero_le_two hh.le)⟩
   have h1 := taylor_sq_bound_of_isTwiceBoundedDiffIci hg y z
   have h2 := taylor_sq_bound_of_isTwiceBoundedDiffIci hg y x
   rw [show (z : ℝ) - (y : ℝ) = h by dsimp [y, z]; ring] at h1
@@ -773,27 +787,27 @@ theorem secondModulusIci_le_sq_mul_secondDerivSupNormIci {g : Set.Ici (0 : ℝ) 
 `K₂(f, δ) = inf_{g ∈ W²[0, ∞)} (‖f - g‖_∞ + δ ‖g''‖_∞)` on `Set.Ici (0 : ℝ) →ᵇ ℝ`. -/
 noncomputable def peetreK2Ici (f : Set.Ici (0 : ℝ) →ᵇ ℝ) (δ : ℝ) : ℝ :=
   sInf (Set.range fun g : {g : Set.Ici (0 : ℝ) →ᵇ ℝ // g.IsTwiceBoundedDiffIci} ↦
-    ‖f - g.1‖ + δ * g.1.secondDerivSupNormIci)
+    ‖f - g.val‖ + δ * g.val.secondDerivSupNormIci)
 
 /-- Definitional equation for `BoundedContinuousFunction.peetreK2Ici`. -/
 lemma peetreK2Ici_def (f : Set.Ici (0 : ℝ) →ᵇ ℝ) (δ : ℝ) :
     peetreK2Ici f δ =
       sInf (Set.range fun g : {g : Set.Ici (0 : ℝ) →ᵇ ℝ // g.IsTwiceBoundedDiffIci} ↦
-        ‖f - g.1‖ + δ * g.1.secondDerivSupNormIci) := rfl
+        ‖f - g.val‖ + δ * g.val.secondDerivSupNormIci) := rfl
 
 private lemma bddBelow_peetreK2Ici_set (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {δ : ℝ} (hδ : 0 ≤ δ) :
     BddBelow (Set.range fun g : {g : Set.Ici (0 : ℝ) →ᵇ ℝ // g.IsTwiceBoundedDiffIci} ↦
-      ‖f - g.1‖ + δ * g.1.secondDerivSupNormIci) :=
+      ‖f - g.val‖ + δ * g.val.secondDerivSupNormIci) :=
   ⟨0, by
     rintro _ ⟨g, rfl⟩
-    exact add_nonneg (norm_nonneg _) (mul_nonneg hδ (secondDerivSupNormIci_nonneg g.1))⟩
+    exact add_nonneg (norm_nonneg _) (mul_nonneg hδ (secondDerivSupNormIci_nonneg g.val))⟩
 
 /-- Nonnegativity of `peetreK2Ici f δ` for `0 ≤ δ`. -/
 theorem peetreK2Ici_nonneg (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {δ : ℝ} (hδ : 0 ≤ δ) :
     0 ≤ peetreK2Ici f δ :=
   Real.sInf_nonneg <| by
     rintro _ ⟨g, rfl⟩
-    exact add_nonneg (norm_nonneg _) (mul_nonneg hδ (secondDerivSupNormIci_nonneg g.1))
+    exact add_nonneg (norm_nonneg _) (mul_nonneg hδ (secondDerivSupNormIci_nonneg g.val))
 
 /-- Upper bound `peetreK2Ici f δ ≤ ‖f - g‖ + δ * g.secondDerivSupNormIci` for any `g` in
 `W²[0, ∞)` and `0 ≤ δ`. -/
@@ -981,14 +995,14 @@ private lemma hasDerivWithinAt_extend_of_hasDerivAt {g g' : Set.Ici (0 : ℝ) �
       (g' x) (Set.Ici (0 : ℝ)) (x : ℝ) :=
   (hd x).hasDerivWithinAt.congr
     (fun t ht ↦ by rw [hφ]; exact congrArg φ (max_eq_left ht))
-    (by rw [hφ]; exact congrArg φ (max_eq_left x.2))
+    (by rw [hφ]; exact congrArg φ (max_eq_left x.property))
 
 private noncomputable def steklovAvgBcf (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {r : ℝ} (hr : 0 < r) :
     Set.Ici (0 : ℝ) →ᵇ ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun x : Set.Ici (0 : ℝ) ↦ steklovAvgFun f r x)
     ((Differentiable.continuous fun x ↦ (hasDerivAt_steklovAvgFun f r x).differentiableAt).comp
-      continuous_subtype_val)
+      continuous_subtypeVal)
     ‖f‖
     (fun x ↦ by rw [Real.norm_eq_abs]; exact abs_steklovAvgFun_le f hr x)
 
@@ -998,7 +1012,7 @@ private lemma isTwiceBoundedDiffIci_steklovAvgBcf (f : Set.Ici (0 : ℝ) →ᵇ 
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun x : Set.Ici (0 : ℝ) ↦ steklovAvgDerivFun f r x)
       ((Differentiable.continuous fun x ↦
-        (hasDerivAt_steklovAvgDerivFun f r x).differentiableAt).comp continuous_subtype_val)
+        (hasDerivAt_steklovAvgDerivFun f r x).differentiableAt).comp continuous_subtypeVal)
       ((2 / r) * ‖f‖)
       (fun x ↦ by rw [Real.norm_eq_abs]; exact abs_steklovAvgDerivFun_le f hr x)
   let g'' : Set.Ici (0 : ℝ) →ᵇ ℝ :=
@@ -1007,7 +1021,7 @@ private lemma isTwiceBoundedDiffIci_steklovAvgBcf (f : Set.Ici (0 : ℝ) →ᵇ 
       ((((continuous_extendIci f).comp (continuous_id.add continuous_const)).sub
         (continuous_const.mul ((continuous_extendIci f).comp (continuous_id.add continuous_const)))
         |>.add (continuous_extendIci f)
-        |>.const_mul (r⁻¹ ^ 2)).comp continuous_subtype_val)
+        |>.const_mul (r⁻¹ ^ 2)).comp continuous_subtypeVal)
       ((4 / r ^ 2) * ‖f‖)
       (fun x ↦ by rw [Real.norm_eq_abs]; exact abs_steklovAvgSecondDerivFun_le f hr x)
   exact ⟨g', g'',
@@ -1024,7 +1038,7 @@ private lemma secondDerivIci_steklovAvgBcf (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {r
     derivIci_eq_of_hasDerivWithinAt
       ((hasDerivAt_steklovAvgFun f r y).hasDerivWithinAt.congr
         (fun t ht ↦ congrArg (steklovAvgFun f r) (max_eq_left ht))
-        (congrArg (steklovAvgFun f r) (max_eq_left y.2)))
+        (congrArg (steklovAvgFun f r) (max_eq_left y.property)))
   refine secondDerivIci_eq_of_hasDerivWithinAt ?_
   have hfun : (fun t : ℝ ↦ (steklovAvgBcf f hr).derivIci ⟨max t 0, le_max_right t 0⟩) =
       (fun t : ℝ ↦ steklovAvgDerivFun f r (max t 0)) := by
@@ -1032,7 +1046,7 @@ private lemma secondDerivIci_steklovAvgBcf (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {r
   rw [hfun]
   exact (hasDerivAt_steklovAvgDerivFun f r x).hasDerivWithinAt.congr
     (fun t ht ↦ congrArg (steklovAvgDerivFun f r) (max_eq_left ht))
-    (congrArg (steklovAvgDerivFun f r) (max_eq_left x.2))
+    (congrArg (steklovAvgDerivFun f r) (max_eq_left x.property))
 
 private lemma abs_secondDerivIci_steklovAvgBcf_le (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {r : ℝ} (hr : 0 < r)
     (x : Set.Ici (0 : ℝ)) :
@@ -1041,9 +1055,9 @@ private lemma abs_secondDerivIci_steklovAvgBcf_le (f : Set.Ici (0 : ℝ) →ᵇ 
     abs_of_nonneg (sq_nonneg r⁻¹)]
   have hdiff := Metric.abs_secondDiff_le_secondModulusIci (isBounded_range_coe f) x hr le_rfl
   have hx2 : max ((x : ℝ) + 2 * r) 0 = (x : ℝ) + 2 * r :=
-    max_eq_left (add_nonneg x.2 (mul_nonneg zero_le_two hr.le))
-  have hx1 : max ((x : ℝ) + r) 0 = (x : ℝ) + r := max_eq_left (add_nonneg x.2 hr.le)
-  have hx0 : max (x : ℝ) 0 = (x : ℝ) := max_eq_left x.2
+    max_eq_left (add_nonneg x.property (mul_nonneg zero_le_two hr.le))
+  have hx1 : max ((x : ℝ) + r) 0 = (x : ℝ) + r := max_eq_left (add_nonneg x.property hr.le)
+  have hx0 : max (x : ℝ) 0 = (x : ℝ) := max_eq_left x.property
   simp only [extendIci, hx2, hx1, hx0]
   exact mul_le_mul_of_nonneg_left hdiff (sq_nonneg r⁻¹)
 
@@ -1088,7 +1102,7 @@ private lemma abs_sub_steklovMean_le (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {h : ℝ
   have hconst_int : f x =
       (4 / h ^ 2) * ∫ _u in (0 : ℝ)..(h / 2), ∫ _v in (0 : ℝ)..(h / 2), extendIci f (x : ℝ) := by
     rw [intervalIntegral.integral_const, intervalIntegral.integral_const]
-    simp only [sub_zero, smul_eq_mul, extendIci, max_eq_left x.2]
+    simp only [sub_zero, smul_eq_mul, extendIci, max_eq_left x.property]
     field_simp; ring
   have hhalf_int : steklovAvgFun f (h / 2) x =
       (4 / h ^ 2) * ∫ u in (0 : ℝ)..(h / 2), ∫ v in (0 : ℝ)..(h / 2),
@@ -1173,10 +1187,10 @@ private lemma abs_sub_steklovMean_le (f : Set.Ici (0 : ℝ) →ᵇ ℝ) {h : ℝ
     have hs_pos : 0 < u + v := add_pos hu.1 hv.1
     have hs_le : u + v ≤ h := by linarith [hu.2, hv.2]
     have hx2 : max ((x : ℝ) + 2 * (u + v)) 0 = (x : ℝ) + 2 * (u + v) :=
-      max_eq_left (add_nonneg x.2 (mul_nonneg zero_le_two hs_pos.le))
+      max_eq_left (add_nonneg x.property (mul_nonneg zero_le_two hs_pos.le))
     have hx1 : max ((x : ℝ) + (u + v)) 0 = (x : ℝ) + (u + v) :=
-      max_eq_left (add_nonneg x.2 hs_pos.le)
-    have hx0 : max (x : ℝ) 0 = (x : ℝ) := max_eq_left x.2
+      max_eq_left (add_nonneg x.property hs_pos.le)
+    have hx0 : max (x : ℝ) 0 = (x : ℝ) := max_eq_left x.property
     rw [Real.norm_eq_abs]
     simpa only [extendIci, hx2, hx1, hx0] using
       Metric.abs_secondDiff_le_secondModulusIci (isBounded_range_coe f) x hs_pos hs_le
@@ -1279,7 +1293,7 @@ theorem secondModulusIci_le_four_mul_peetreK2Ici (f : Set.Ici (0 : ℝ) →ᵇ �
 noncomputable def invOneAddSqIci : Set.Ici (0 : ℝ) →ᵇ ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun x : Set.Ici (0 : ℝ) ↦ (1 + (x : ℝ) ^ 2)⁻¹)
-    ((continuous_const.add (continuous_subtype_val.pow 2)).inv₀ fun x ↦ by
+    ((continuous_const.add (continuous_subtypeVal.pow 2)).inv₀ fun x ↦ by
       change (1 : ℝ) + (x : ℝ) ^ 2 ≠ 0
       nlinarith [sq_nonneg (x : ℝ)])
     1
@@ -1298,15 +1312,15 @@ theorem isTwiceBoundedDiffIci_invOneAddSqIci : invOneAddSqIci.IsTwiceBoundedDiff
   let g' : Set.Ici (0 : ℝ) →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun x : Set.Ici (0 : ℝ) ↦ -(2 * (x : ℝ)) / (1 + (x : ℝ) ^ 2) ^ 2)
-      ((continuous_const.mul continuous_subtype_val).neg.div
-        ((continuous_const.add (continuous_subtype_val.pow 2)).pow 2)
+      ((continuous_const.mul continuous_subtypeVal).neg.div
+        ((continuous_const.add (continuous_subtypeVal.pow 2)).pow 2)
         fun x ↦ by
           change ((1 : ℝ) + (x : ℝ) ^ 2) ^ 2 ≠ 0
           have hpos : 0 < (1 : ℝ) + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg (x : ℝ)]
           positivity)
       1
       (fun x ↦ by
-        have hx0 : 0 ≤ (x : ℝ) := x.2
+        have hx0 : 0 ≤ (x : ℝ) := x.property
         have hden : 0 < (1 + (x : ℝ) ^ 2) ^ 2 := by
           have hpos : 0 < (1 : ℝ) + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg (x : ℝ)]
           positivity
@@ -1316,8 +1330,8 @@ theorem isTwiceBoundedDiffIci_invOneAddSqIci : invOneAddSqIci.IsTwiceBoundedDiff
   let g'' : Set.Ici (0 : ℝ) →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun x : Set.Ici (0 : ℝ) ↦ (6 * (x : ℝ) ^ 2 - 2) / (1 + (x : ℝ) ^ 2) ^ 3)
-      (((continuous_const.mul (continuous_subtype_val.pow 2)).sub continuous_const).div
-        ((continuous_const.add (continuous_subtype_val.pow 2)).pow 3)
+      (((continuous_const.mul (continuous_subtypeVal.pow 2)).sub continuous_const).div
+        ((continuous_const.add (continuous_subtypeVal.pow 2)).pow 3)
         fun x ↦ by
           change ((1 : ℝ) + (x : ℝ) ^ 2) ^ 3 ≠ 0
           have hpos : 0 < (1 : ℝ) + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg (x : ℝ)]

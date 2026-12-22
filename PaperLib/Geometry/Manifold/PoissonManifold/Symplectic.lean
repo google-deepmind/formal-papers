@@ -36,6 +36,12 @@ Building on `PaperLib.Geometry.Manifold.PoissonManifold.Basic`, this module deve
   `EuclideanSpace.so3QuadraticCasimir`,
   `EuclideanSpace.characteristicDist_so3LiePoissonBracket_zero`,
   `EuclideanSpace.exists_isPoissonSmoothMap_and_exists_not_isPoissonSmoothMap`.
+
+## References
+
+* Efstratios Stratoglou, Leonardo Colombo, Tomoki Ohsawa, *Optimal Control with Broken Symmetry
+  of Multi-Agent Systems on Lie Groups*, arXiv:2204.06050 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -199,8 +205,8 @@ theorem isPoissonBracket_symplecticPoissonBracket (σ : SmoothTwoForm I M)
       (g.contMDiff.of_le (by simp)) (h.contMDiff.of_le (by simp)) x
   · rw [ContMDiffMap.coe_add, ContMDiffMap.coe_mul, ContMDiffMap.coe_mul, Pi.add_apply,
       Pi.mul_apply, Pi.mul_apply, symplecticPoissonBracket_apply, symplecticPoissonBracket_apply,
-      symplecticPoissonBracket_apply, hσ_nondeg.poissonBracket_eq_neg_mvfderiv,
-      hσ_nondeg.poissonBracket_eq_neg_mvfderiv, hσ_nondeg.poissonBracket_eq_neg_mvfderiv,
+      symplecticPoissonBracket_apply, σ.poissonBracket_eq_neg_mvfderiv,
+      σ.poissonBracket_eq_neg_mvfderiv, σ.poissonBracket_eq_neg_mvfderiv,
       ContMDiffMap.coe_mul, mvfderiv_mul (g.contMDiff.mdifferentiableAt (by simp))
         (h.contMDiff.mdifferentiableAt (by simp)),
       add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]; ring
@@ -215,7 +221,7 @@ theorem hamiltonianVectorField_symplecticPoissonBracket [T2Space M] [Boundaryles
   apply tangentToPointDerivation_injective x; ext (g : C^∞⟮I, M; ℝ⟯)
   rw [tangentToPointDerivation_apply, tangentToPointDerivation_apply,
     LinearMap.IsPoissonBracket.mvfderiv_hamiltonianVectorField, map_neg,
-    symplecticPoissonBracket_apply, hσ_nondeg.poissonBracket_eq_neg_mvfderiv]
+    symplecticPoissonBracket_apply, σ.poissonBracket_eq_neg_mvfderiv]
 
 /-- Canonical Lie `ℝ`-algebra isomorphism between the algebraic Poisson Lie algebra of
 `symplecticPoissonBracket σ hσ.isNondegenerate` and `σ.PoissonLieAlgebra hσ`. -/

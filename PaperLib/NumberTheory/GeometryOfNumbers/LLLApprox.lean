@@ -32,6 +32,11 @@ sharpness witnesses at `δ = 3/4` and `δ = 1/4`.
   `Matrix.norm_colVec_zero_boundaryQuarterMatrix`,
   `Matrix.norm_two_mul_colVec_one_sub_zero_boundaryQuarterMatrix`,
   `Matrix.not_exists_approx_bound_at_quarter`.
+
+## References
+
+* Simon Kristensen, Oskar Mathiasen, *BBP-type formulas -- an elementary approach*,
+  arXiv:2208.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,14 +79,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {d : ℕ} 
 /-- Adjacent Gram–Schmidt norm-squared decay for a Lovász-reduced family with parameter `δ > 1/4`:
 `‖bᵢ*‖² ≤ (4 / (4δ - 1)) ‖b_{i+1}*‖²`. -/
 theorem IsLovaszReduced.gsoVec_norm_sq_le_mul_succ
-    (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) (i : Fin d) (hi : i.1 + 1 < d) :
-    ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ * ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2 := by
+    (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) (i : Fin d) (hi : i.val + 1 < d) :
+    ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ * ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2 := by
   obtain ⟨hsize, hlov⟩ := (isLovaszReduced_iff δ b).mp hred
-  have hmu : |gsoMu b ⟨i.1 + 1, hi⟩ i| ≤ 1 / 2 :=
-    (isSizeReduced_iff b).mp hsize ⟨i.1 + 1, hi⟩ i (Nat.lt_succ_self i.1)
-  have hmu_sq : gsoMu b ⟨i.1 + 1, hi⟩ i ^ 2 ≤ 1 / 4 := by
+  have hmu : |gsoMu b ⟨i.val + 1, hi⟩ i| ≤ 1 / 2 :=
+    (isSizeReduced_iff b).mp hsize ⟨i.val + 1, hi⟩ i (Nat.lt_succ_self i.val)
+  have hmu_sq : gsoMu b ⟨i.val + 1, hi⟩ i ^ 2 ≤ 1 / 4 := by
     simpa [sq_abs] using (pow_le_pow_left₀ (abs_nonneg _) hmu 2).trans (by norm_num)
-  have hstep : (δ - 1 / 4) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2 :=
+  have hstep : (δ - 1 / 4) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2 :=
     (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg ‖gsoVec b i‖)).trans (hlov i hi)
   have hpos : 0 < 4 * δ - 1 := by linarith
   have hmul := mul_le_mul_of_nonneg_left hstep (lovaszApproxBase_pos hδ).le
@@ -94,24 +99,24 @@ theorem IsLovaszReduced.gsoVec_norm_sq_le_mul_succ
 for all `i ≤ j`, `‖bᵢ*‖² ≤ (4 / (4δ - 1))^(j - i) ‖bⱼ*‖²`. -/
 theorem IsLovaszReduced.gsoVec_norm_sq_le_pow
     (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) {i j : Fin d} (hij : i ≤ j) :
-    ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ ^ (j.1 - i.1) * ‖gsoVec b j‖ ^ 2 := by
-  have haux : ∀ (m : ℕ) (hm : i.1 + m < d),
-      ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ ^ m * ‖gsoVec b ⟨i.1 + m, hm⟩‖ ^ 2 := by
+    ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ ^ (j.val - i.val) * ‖gsoVec b j‖ ^ 2 := by
+  have haux : ∀ (m : ℕ) (hm : i.val + m < d),
+      ‖gsoVec b i‖ ^ 2 ≤ lovaszApproxBase δ ^ m * ‖gsoVec b ⟨i.val + m, hm⟩‖ ^ 2 := by
     intro m; induction m with
     | zero => intro _; simp
     | succ m ih =>
       intro hm
-      have hm' : i.1 + m < d := Nat.lt_of_succ_lt hm
-      have hsucc := hred.gsoVec_norm_sq_le_mul_succ hδ ⟨i.1 + m, hm'⟩ hm
+      have hm' : i.val + m < d := Nat.lt_of_succ_lt hm
+      have hsucc := hred.gsoVec_norm_sq_le_mul_succ hδ ⟨i.val + m, hm'⟩ hm
       calc ‖gsoVec b i‖ ^ 2
-          ≤ lovaszApproxBase δ ^ m * ‖gsoVec b ⟨i.1 + m, hm'⟩‖ ^ 2 := ih hm'
+          ≤ lovaszApproxBase δ ^ m * ‖gsoVec b ⟨i.val + m, hm'⟩‖ ^ 2 := ih hm'
         _ ≤ lovaszApproxBase δ ^ m *
-              (lovaszApproxBase δ * ‖gsoVec b ⟨i.1 + m + 1, hm⟩‖ ^ 2) :=
+              (lovaszApproxBase δ * ‖gsoVec b ⟨i.val + m + 1, hm⟩‖ ^ 2) :=
             mul_le_mul_of_nonneg_left hsucc (pow_nonneg (lovaszApproxBase_pos hδ).le m)
-        _ = lovaszApproxBase δ ^ (m + 1) * ‖gsoVec b ⟨i.1 + m + 1, hm⟩‖ ^ 2 := by ring
-  have hm : i.1 + (j.1 - i.1) < d := by omega
-  have hfin : (⟨i.1 + (j.1 - i.1), hm⟩ : Fin d) = j := Fin.ext (Nat.add_sub_of_le hij)
-  simpa only [hfin] using haux (j.1 - i.1) hm
+        _ = lovaszApproxBase δ ^ (m + 1) * ‖gsoVec b ⟨i.val + m + 1, hm⟩‖ ^ 2 := by ring
+  have hm : i.val + (j.val - i.val) < d := by omega
+  have hfin : (⟨i.val + (j.val - i.val), hm⟩ : Fin d) = j := Fin.ext (Nat.add_sub_of_le hij)
+  simpa only [hfin] using haux (j.val - i.val) hm
 
 private lemma exists_gsoVec_norm_le_int_sum
     (hb : LinearIndependent ℝ b) {z : Fin d → ℤ} (hz : z ≠ 0) :
@@ -164,15 +169,15 @@ theorem IsLovaszReduced.first_norm_sq_le
     (hb : LinearIndependent ℝ b) (hd : 0 < d) {z : Fin d → ℤ} (hz : z ≠ 0) :
     ‖b ⟨0, hd⟩‖ ^ 2 ≤ lovaszApproxBase δ ^ (d - 1) * ‖∑ j : Fin d, (z j : ℝ) • b j‖ ^ 2 := by
   obtain ⟨k, hnorm_le⟩ := exists_gsoVec_norm_le_int_sum hb hz
-  have hdecay := hred.gsoVec_norm_sq_le_pow hδ (show (⟨0, hd⟩ : Fin d) ≤ k from Nat.zero_le k.1)
+  have hdecay := hred.gsoVec_norm_sq_le_pow hδ (show (⟨0, hd⟩ : Fin d) ≤ k from Nat.zero_le k.val)
   have hα1 : 1 ≤ lovaszApproxBase δ := one_le_lovaszApproxBase hδ hδ1
   have hα0 : 0 ≤ lovaszApproxBase δ := (lovaszApproxBase_pos hδ).le
   rw [← gsoVec_zero (b := b) hd]
   calc ‖gsoVec b ⟨0, hd⟩‖ ^ 2
-      ≤ lovaszApproxBase δ ^ (k.1 - 0) * ‖gsoVec b k‖ ^ 2 := hdecay
+      ≤ lovaszApproxBase δ ^ (k.val - 0) * ‖gsoVec b k‖ ^ 2 := hdecay
     _ ≤ lovaszApproxBase δ ^ (d - 1) * ‖∑ j : Fin d, (z j : ℝ) • b j‖ ^ 2 := by
         rw [Nat.sub_zero]
-        exact mul_le_mul (pow_le_pow_right₀ hα1 (Nat.le_sub_one_of_lt k.2))
+        exact mul_le_mul (pow_le_pow_right₀ hα1 (Nat.le_sub_one_of_lt k.isLt))
           (pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2) (sq_nonneg _) (pow_nonneg hα0 _)
 
 /-- General-parameter shortest-vector approximation bound: for a linearly independent

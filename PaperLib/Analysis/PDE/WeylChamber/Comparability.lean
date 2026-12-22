@@ -62,6 +62,11 @@ chambers.
   `WeylChamber.strictAntiOn_sinh_mul_div_sinh`,
   `WeylChamber.strictMonoOn_sinh_div_self`,
   `WeylChamber.sinh_div_mul_sinh_div_lt`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

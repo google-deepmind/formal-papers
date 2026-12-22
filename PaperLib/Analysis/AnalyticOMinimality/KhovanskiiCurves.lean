@@ -647,26 +647,27 @@ private lemma exists_global_integral_curve {n : ℕ}
     have ⟨b₀, hb₀S⟩ := hS_ne
     have hB_pos : 0 < B := lt_of_lt_of_le hb₀S.1 (le_csSup hbdd hb₀S)
     -- Glue all solutions on `Ioo (-b) b` for `b ∈ S` into `α` on `Ioo (-B) B`.
-    let pick (b : S) : ℝ → Fin (n + 1) → ℝ := Classical.choose b.2.2
-    have hpick0 (b : S) : pick b 0 = z₀ := (Classical.choose_spec b.2.2).1
-    have hpick (b : S) : ∀ t ∈ Ioo (-b.1) b.1,
+    let pick (b : S) : ℝ → Fin (n + 1) → ℝ := Classical.choose b.property.2
+    have hpick0 (b : S) : pick b 0 = z₀ := (Classical.choose_spec b.property.2).1
+    have hpick (b : S) : ∀ t ∈ Ioo (-b.val) b.val,
         g (pick b t) = ε ∧ HasDerivAt (pick b) (unitCofactorField J (pick b t)) t :=
-      (Classical.choose_spec b.2.2).2
-    have hex_b (t : ℝ) (ht : t ∈ Ioo (-B) B) : ∃ b : S, |t| < b.1 := by
+      (Classical.choose_spec b.property.2).2
+    have hex_b (t : ℝ) (ht : t ∈ Ioo (-B) B) : ∃ b : S, |t| < b.val := by
       have habs : |t| < B := abs_lt.2 ht
       obtain ⟨b, hbS, htb⟩ := exists_lt_of_lt_csSup hS_ne habs
       exact ⟨⟨b, hbS⟩, htb⟩
     let α : ℝ → Fin (n + 1) → ℝ := fun t ↦
       if ht : t ∈ Ioo (-B) B then pick (Classical.choose (hex_b t ht)) t else z₀
-    have hα_eq (b : S) (t : ℝ) (ht : |t| < b.1) : α t = pick b t := by
+    have hα_eq (b : S) (t : ℝ) (ht : |t| < b.val) : α t = pick b t := by
       have htB : t ∈ Ioo (-B) B := by
-        have hbB : b.1 ≤ B := le_csSup hbdd b.2
+        have hbB : b.val ≤ B := le_csSup hbdd b.property
         exact abs_lt.1 (lt_of_lt_of_le ht hbB)
       have hαt : α t = pick (Classical.choose (hex_b t htB)) t := dite_eq_left htB
       rw [hαt]
       let b' := Classical.choose (hex_b t htB)
-      have htb' : |t| < b'.1 := Classical.choose_spec (hex_b t htB)
-      exact huniq b'.2.1 b.2.1 (hpick0 b') (hpick0 b) (hpick b') (hpick b) t (lt_min htb' ht)
+      have htb' : |t| < b'.val := Classical.choose_spec (hex_b t htB)
+      exact huniq b'.property.1 b.property.1 (hpick0 b') (hpick0 b) (hpick b')
+        (hpick b) t (lt_min htb' ht)
     have hα0 : α 0 = z₀ := by
       rw [hα_eq ⟨b₀, hb₀S⟩ 0 (by simpa using hb₀S.1)]
       exact hpick0 ⟨b₀, hb₀S⟩
@@ -674,7 +675,7 @@ private lemma exists_global_integral_curve {n : ℕ}
         g (α t) = ε ∧ HasDerivAt α (unitCofactorField J (α t)) t := by
       intro t ht
       obtain ⟨b, htb⟩ := hex_b t ht
-      have hmem : t ∈ Ioo (-b.1) b.1 := abs_lt.1 htb
+      have hmem : t ∈ Ioo (-b.val) b.val := abs_lt.1 htb
       have hev : α =ᶠ[𝓝 t] pick b := by
         filter_upwards [isOpen_Ioo.mem_nhds hmem] with s hs
         exact hα_eq b s (abs_lt.2 hs)
@@ -995,19 +996,20 @@ private lemma exists_global_integral_curve {n : ℕ}
     have hle : B + η ≤ B := le_csSup hbdd hβ_good
     linarith
   -- Since `S` is unbounded above, glue all solutions on `Ioo (-b) b` into a global solution.
-  let pick (b : S) : ℝ → Fin (n + 1) → ℝ := Classical.choose b.2.2
-  have hpick0 (b : S) : pick b 0 = z₀ := (Classical.choose_spec b.2.2).1
-  have hpick (b : S) : ∀ t ∈ Ioo (-b.1) b.1,
+  let pick (b : S) : ℝ → Fin (n + 1) → ℝ := Classical.choose b.property.2
+  have hpick0 (b : S) : pick b 0 = z₀ := (Classical.choose_spec b.property.2).1
+  have hpick (b : S) : ∀ t ∈ Ioo (-b.val) b.val,
       g (pick b t) = ε ∧ HasDerivAt (pick b) (unitCofactorField J (pick b t)) t :=
-    (Classical.choose_spec b.2.2).2
-  have hex_all (t : ℝ) : ∃ b : S, |t| < b.1 := by
+    (Classical.choose_spec b.property.2).2
+  have hex_all (t : ℝ) : ∃ b : S, |t| < b.val := by
     obtain ⟨b, hbS, htb⟩ := not_bddAbove_iff.1 hS_unbdd |t|
     exact ⟨⟨b, hbS⟩, htb⟩
   let γ : ℝ → Fin (n + 1) → ℝ := fun t ↦ pick (Classical.choose (hex_all t)) t
-  have hγ_eq (b : S) (t : ℝ) (ht : |t| < b.1) : γ t = pick b t := by
+  have hγ_eq (b : S) (t : ℝ) (ht : |t| < b.val) : γ t = pick b t := by
     let b' := Classical.choose (hex_all t)
-    have htb' : |t| < b'.1 := Classical.choose_spec (hex_all t)
-    exact huniq b'.2.1 b.2.1 (hpick0 b') (hpick0 b) (hpick b') (hpick b) t (lt_min htb' ht)
+    have htb' : |t| < b'.val := Classical.choose_spec (hex_all t)
+    exact huniq b'.property.1 b.property.1 (hpick0 b') (hpick0 b) (hpick b')
+      (hpick b) t (lt_min htb' ht)
   obtain ⟨b₀, hb₀S⟩ := hS_ne
   refine ⟨γ, ?_, fun t ↦ ?_, fun t ↦ ?_⟩
   · rw [hγ_eq ⟨b₀, hb₀S⟩ 0 (by simpa using hb₀S.1)]
@@ -1016,7 +1018,7 @@ private lemma exists_global_integral_curve {n : ℕ}
     rw [hγ_eq b t htb]
     exact (hpick b t (abs_lt.1 htb)).1
   · obtain ⟨b, htb⟩ := hex_all t
-    have hmem : t ∈ Ioo (-b.1) b.1 := abs_lt.1 htb
+    have hmem : t ∈ Ioo (-b.val) b.val := abs_lt.1 htb
     have hev : γ =ᶠ[𝓝 t] pick b := by
       filter_upwards [isOpen_Ioo.mem_nhds hmem] with s hs
       exact hγ_eq b s (abs_lt.2 hs)
@@ -1267,7 +1269,7 @@ theorem exists_global_unit_curve {n : ℕ}
         ∃ W : Set (Fin (n + 1) → ℝ), IsOpen W ∧ M \ Set.range γ = W ∩ M := by
       have hloc_c : ∀ w : {w : Fin (n + 1) → ℝ // w ∈ M \ Set.range γ},
           ∃ Ww : Set (Fin (n + 1) → ℝ),
-            IsOpen Ww ∧ w.1 ∈ Ww ∧ Ww ∩ M ⊆ M \ Set.range γ := by
+            IsOpen Ww ∧ w.val ∈ Ww ∧ Ww ∩ M ⊆ M \ Set.range γ := by
         rintro ⟨w, hwM, hwnot⟩
         obtain ⟨α, hα0, hαM, hαd⟩ := exists_global_integral_curve hg hJ hJ_smooth hreg hwM
         obtain ⟨Ww, hWwopen, hWweq⟩ := hrange_open α hαM hαd

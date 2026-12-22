@@ -43,6 +43,11 @@ Schwartz and nuclear locally convex spaces.
 - Concrete positive and negative witnesses on `ℝ`, `ZMod 2`, and `lp (fun _ : ℕ ↦ ℝ) 2`:
   `isSchwartzGroup_real`, `isSchwartzGroup_zmod_two`, `not_isSchwartzGroup_lp_two`,
   `isNuclearGroup_real`, `isNuclearGroup_zmod_two`, `not_isNuclearGroup_lp_two`.
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,9 +210,10 @@ theorem of_continuousAddEquiv {G H : Type*} [AddCommGroup G] [TopologicalSpace G
   classical
   refine ⟨fun U hU ↦ ?_⟩
   have hU_H : e.symm ⁻¹' U ∈ 𝓝 (0 : H) :=
-    (e.symm : H →ₜ+ G).continuous.continuousAt (by change U ∈ 𝓝 (e.symm 0); rwa [map_zero])
+    e.symm.toContinuousAddMonoidHom.continuous.continuousAt
+      (by change U ∈ 𝓝 (e.symm 0); rwa [map_zero])
   obtain ⟨W, hW, hcov⟩ := hH.exists_nhds_subset_finset_add_nsmulShrink (e.symm ⁻¹' U) hU_H
-  refine ⟨e ⁻¹' W, (e : G →ₜ+ H).continuous.continuousAt
+  refine ⟨e ⁻¹' W, e.toContinuousAddMonoidHom.continuous.continuousAt
     (by change W ∈ 𝓝 (e 0); rwa [map_zero]), fun n ↦ ?_⟩
   obtain ⟨F, hF⟩ := hcov n
   refine ⟨F.image e.symm, fun x hx ↦ ?_⟩
@@ -255,11 +261,12 @@ theorem of_isInducing {G H : Type*} [AddCommGroup G] [TopologicalSpace G]
   let P : Set H :=
     {h ∈ (FH : Set H) | ((h +ᵥ AddCommGroup.nsmulShrink U₂ n) ∩ Set.range f).Nonempty}
   have hP_fin : P.Finite := (FH.finite_toSet.subset fun _ hh ↦ hh.1)
-  have hchoose : ∀ h : P, ∃ g : G, f g ∈ (h.1 +ᵥ AddCommGroup.nsmulShrink U₂ n) := by
+  have hchoose : ∀ h : P, ∃ g : G, f g ∈ (h.val +ᵥ AddCommGroup.nsmulShrink U₂ n) := by
     rintro ⟨h, _, ⟨y, hy1, g, rfl⟩⟩
     exact ⟨g, hy1⟩
   choose g hg using hchoose
-  let FG : Finset G := hP_fin.toFinset.attach.image fun h ↦ g ⟨h.1, hP_fin.mem_toFinset.mp h.2⟩
+  let FG : Finset G :=
+      hP_fin.toFinset.attach.image fun h ↦ g ⟨h.val, hP_fin.mem_toFinset.mp h.property⟩
   refine ⟨FG, fun x hx ↦ ?_⟩
   obtain ⟨h, hhFH, w, hw, hfx⟩ := hFH hx
   have hhP : h ∈ P := by
@@ -284,7 +291,7 @@ theorem of_isInducing {G H : Type*} [AddCommGroup G] [TopologicalSpace G]
 /-- Every additive subgroup of a Schwartz topological group is a Schwartz topological group. -/
 theorem addSubgroup {H : Type*} [AddCommGroup H] [TopologicalSpace H] [IsTopologicalAddGroup H]
     [IsSchwartzGroup H] (S : AddSubgroup H) : IsSchwartzGroup S :=
-  of_isInducing ⟨S.subtype, continuous_subtype_val⟩ Topology.IsInducing.subtypeVal
+  of_isInducing ⟨S.subtype, continuous_subtypeVal⟩ Topology.IsInducing.subtypeVal
 
 /-- The binary product of two Schwartz topological groups is a Schwartz topological group. -/
 theorem prod {G H : Type*} [AddCommGroup G] [TopologicalSpace G] [AddCommGroup H]
@@ -323,8 +330,8 @@ theorem pi {ι : Type*} {G : ι → Type*} [∀ i, AddCommGroup (G i)] [∀ i, T
     let extend : (∀ i : I, G i) → (∀ i, G i) := fun f i ↦ if hi : i ∈ I then f ⟨i, hi⟩ else 0
     let Fpi : Finset (∀ i, G i) := (Fintype.piFinset fun i : I ↦ F i).image extend
     refine ⟨Fpi, fun x hx ↦ ?_⟩
-    have hpick : ∀ i : I, ∃ f₀ ∈ F i.1, ∃ u₀ ∈ AddCommGroup.nsmulShrink (t i.1) n,
-        f₀ + u₀ = x i.1 := fun i ↦ hF i.1 (hx i.1 i.2)
+    have hpick : ∀ i : I, ∃ f₀ ∈ F i.val, ∃ u₀ ∈ AddCommGroup.nsmulShrink (t i.val) n,
+        f₀ + u₀ = x i.val := fun i ↦ hF i.val (hx i.val i.property)
     choose f₀ hf₀ u₀ hu₀ hsum₀ using hpick
     let f : ∀ i, G i := extend f₀
     let u : ∀ i, G i := fun i ↦ if hi : i ∈ I then u₀ ⟨i, hi⟩ else x i
@@ -363,8 +370,9 @@ theorem of_isSchwartzSpace {E : Type*} [AddCommGroup E] [Module ℝ E] [Topologi
   let r : ℝ := 1 / (n + 1 : ℝ)
   have hr : 0 < r := by positivity
   obtain ⟨t, ht_sub, ht_fin, hcover⟩ := Metric.finite_approx_of_totallyBounded htot r hr
-  choose g hgV hg_eq using fun z : t ↦ ht_sub z.2
-  let F : Finset E := ht_fin.toFinset.attach.image fun z ↦ g ⟨z.1, ht_fin.mem_toFinset.mp z.2⟩
+  choose g hgV hg_eq using fun z : t ↦ ht_sub z.property
+  let F : Finset E :=
+      ht_fin.toFinset.attach.image fun z ↦ g ⟨z.val, ht_fin.mem_toFinset.mp z.property⟩
   refine ⟨F, fun x hx ↦ ?_⟩
   obtain ⟨z, hzt, hxz⟩ := Set.mem_iUnion₂.mp (hcover ⟨x, hx, rfl⟩)
   let y : E := g ⟨z, hzt⟩
@@ -492,16 +500,16 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
     · exact ⟨0, h0X, fun h' ↦ absurd h' hh⟩
   choose e heX he_eq using he_ex
   have hL_ex : ∀ (k : {k : ℕ // 1 ≤ k}) (n : {n : ℕ // 1 ≤ n}),
-      ∃ L : Submodule ℝ E, FiniteDimensional ℝ L ∧ Module.finrank ℝ L < k.1 ∧
-        X ⊆ (L : Set E) + (c / (k.1 : ℝ) ^ m + (1 / (n.1 : ℝ))) • Y :=
-    fun k n ↦ hkol k.1 k.2 (1 / (n.1 : ℝ)) (by have := n.2; positivity)
+      ∃ L : Submodule ℝ E, FiniteDimensional ℝ L ∧ Module.finrank ℝ L < k.val ∧
+        X ⊆ (L : Set E) + (c / (k.val : ℝ) ^ m + (1 / (n.val : ℝ))) • Y :=
+    fun k n ↦ hkol k.val k.property (1 / (n.val : ℝ)) (by have := n.property; positivity)
   choose L hLfin hLrk hLX using hL_ex
   let b : ∀ k n, Module.Basis (Fin (Module.finrank ℝ (L k n))) ℝ (L k n) := fun k n ↦
     have := hLfin k n
     Module.finBasis ℝ (L k n)
   have hdec : ∀ (k : {k : ℕ // 1 ≤ k}) (n : {n : ℕ // 1 ≤ n}) (h : H),
       ∃ l ∈ (L k n : Set E), ∃ y ∈ Y,
-        (e h : E) = l + (c / (k.1 : ℝ) ^ m + 1 / (n.1 : ℝ)) • y := fun k n h ↦ by
+        (e h : E) = l + (c / (k.val : ℝ) ^ m + 1 / (n.val : ℝ)) • y := fun k n h ↦ by
     obtain ⟨l, hl, z, hz, hlz⟩ := hLX k n (heX h)
     obtain ⟨y, hy, rfl⟩ := Set.mem_smul_set.mp hz
     exact ⟨l, hl, y, hy, hlz.symm⟩
@@ -561,17 +569,17 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
           rw [map_neg, AddSubgroup.coe_neg, hk]
         · rw [map_neg, map_neg, hf, ← map_neg] }
   let ψ : K' →+ H :=
-    { toFun := fun p ↦ evalZ p.2.choose
+    { toFun := fun p ↦ evalZ p.property.choose
       map_zero' := by
-        have hj0 : j (0 : K').2.choose = j 0 := by
-          rw [← (0 : K').2.choose_spec.choose_spec.1, map_zero]
+        have hj0 : j (0 : K').property.choose = j 0 := by
+          rw [← (0 : K').property.choose_spec.choose_spec.1, map_zero]
           rfl
         rw [hj_inj hj0, map_zero]
       map_add' := fun p q ↦ by
-        obtain ⟨k1, hp1, -, hfp1⟩ := p.2.choose_spec
-        obtain ⟨k2, hq1, -, hfq2⟩ := q.2.choose_spec
-        obtain ⟨k12, hpq1, -, -⟩ := (p + q).2.choose_spec
-        have hsum : (p + q).2.choose = p.2.choose + q.2.choose := by
+        obtain ⟨k1, hp1, -, hfp1⟩ := p.property.choose_spec
+        obtain ⟨k2, hq1, -, hfq2⟩ := q.property.choose_spec
+        obtain ⟨k12, hpq1, -, -⟩ := (p + q).property.choose_spec
+        have hsum : (p + q).property.choose = p.property.choose + q.property.choose := by
           apply hj_inj
           rw [← hpq1, map_add, ← hp1, ← hq1]
           rfl
@@ -589,7 +597,7 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
     have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk1
     obtain ⟨n0, hn0⟩ := exists_nat_one_div_lt hε
     let n : {n : ℕ // 1 ≤ n} := ⟨n0 + 1, Nat.succ_pos n0⟩
-    have hn_le : (1 / (n.1 : ℝ)) ≤ ε := by
+    have hn_le : (1 / (n.val : ℝ)) ≤ ε := by
       simpa only [n, Nat.cast_succ, one_div] using hn0.le
     let kk : {k : ℕ // 1 ≤ k} := ⟨k, hk1⟩
     let L1 : Submodule ℝ E1 := (L kk n).comap ι1
@@ -597,7 +605,7 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
       intro x hx
       have hrepr := congrArg Subtype.val ((b kk n).sum_repr ⟨x, hx⟩)
       rw [Submodule.coe_sum] at hrepr
-      change (⟨x, hx⟩ : L kk n).1 ∈ LinearMap.range ι1
+      change (⟨x, hx⟩ : L kk n).val ∈ LinearMap.range ι1
       rw [← hrepr]
       refine Submodule.sum_mem _ fun i _ ↦ ?_
       change (((b kk n).repr ⟨x, hx⟩ i • b kk n i : L kk n) : E) ∈ LinearMap.range ι1
@@ -606,12 +614,12 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
       obtain ⟨z, hz⟩ := hgen_mem (Sum.inr ⟨kk, n, Sum.inl i⟩)
       exact ⟨z, hz⟩
     let eL : L1 ≃ₗ[ℝ] L kk n :=
-      { toFun := fun x ↦ ⟨ι1 x.1, x.2⟩
+      { toFun := fun x ↦ ⟨ι1 x.val, x.property⟩
         invFun := fun y ↦
-          let hy : (y : E) ∈ LinearMap.range ι1 := hL_le y.2
-          ⟨hy.choose, by simpa only [L1, Submodule.mem_comap, hy.choose_spec] using y.2⟩
-        left_inv := fun x ↦ Subtype.ext (hι1_inj (hL_le x.2).choose_spec)
-        right_inv := fun y ↦ Subtype.ext (hL_le y.2).choose_spec
+          let hy : (y : E) ∈ LinearMap.range ι1 := hL_le y.property
+          ⟨hy.choose, by simpa only [L1, Submodule.mem_comap, hy.choose_spec] using y.property⟩
+        left_inv := fun x ↦ Subtype.ext (hι1_inj (hL_le x.property).choose_spec)
+        right_inv := fun y ↦ Subtype.ext (hL_le y.property).choose_spec
         map_add' := fun _ _ ↦ Subtype.ext (map_add ι1 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul ι1 _ _) }
     have hL1_fin : FiniteDimensional ℝ L1 := Module.Finite.equiv eL.symm
@@ -638,11 +646,11 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
       rintro _ ⟨h, rfl⟩
       have hl_mem : l kk n h ∈ LinearMap.range ι1 := hL_le (hlL kk n h)
       obtain ⟨w, hw⟩ := hgen_mem (Sum.inr ⟨kk, n, Sum.inr h⟩)
-      have hv_decomp : v h = hl_mem.choose + (c / (k : ℝ) ^ m + 1 / (n.1 : ℝ)) • w := by
+      have hv_decomp : v h = hl_mem.choose + (c / (k : ℝ) ^ m + 1 / (n.val : ℝ)) • w := by
         apply hι1_inj
         rw [map_add, map_smul, hv_eq, hl_mem.choose_spec, hw]
         exact hdecomp kk n h
-      refine ⟨hl_mem.choose, ?_, (c / (k : ℝ) ^ m + 1 / (n.1 : ℝ)) • w, ?_, hv_decomp.symm⟩
+      refine ⟨hl_mem.choose, ?_, (c / (k : ℝ) ^ m + 1 / (n.val : ℝ)) • w, ?_, hv_decomp.symm⟩
       · change ι1 hl_mem.choose ∈ L kk n
         rw [hl_mem.choose_spec]
         exact hlL kk n h
@@ -677,8 +685,8 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
     rw [hg0_eq, heval]
   · rintro _ ⟨p, hpY, rfl⟩
     refine hUG_sub ?_
-    obtain ⟨k0, hg_eq, hk_eq, hf_eq⟩ := p.2.choose_spec
-    change f (evalZ p.2.choose) ∈ UG
+    obtain ⟨k0, hg_eq, hk_eq, hf_eq⟩ := p.property.choose_spec
+    change f (evalZ p.property.choose) ∈ UG
     rw [hf_eq]
     refine hY_sub ⟨k0, ?_, rfl⟩
     change (k0 : E) ∈ Y
@@ -688,13 +696,13 @@ theorem of_isInducing {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpa
 /-- Every additive subgroup of a Banaszczyk nuclear group is a Banaszczyk nuclear group. -/
 theorem addSubgroup {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsNuclearGroup G]
     (S : AddSubgroup G) : IsNuclearGroup S :=
-  of_isInducing ⟨S.subtype, continuous_subtype_val⟩ Topology.IsInducing.subtypeVal
+  of_isInducing ⟨S.subtype, continuous_subtypeVal⟩ Topology.IsInducing.subtypeVal
 
 /-- `IsNuclearGroup` transfers backwards along a continuous additive equivalence. -/
 theorem of_continuousAddEquiv {H : Type u} {G : Type v} [AddCommGroup H] [TopologicalSpace H]
     [AddCommGroup G] [TopologicalSpace G] [IsNuclearGroup G] (e : H ≃ₜ+ G) :
     IsNuclearGroup H :=
-  of_isInducing (e : H →ₜ+ G) e.isHomeomorph.isInducing
+  of_isInducing e.toContinuousAddMonoidHom e.isHomeomorph.isInducing
 
 end IsNuclearGroup
 
@@ -763,7 +771,7 @@ private theorem absorbent_preimage_span {E : Type*} [AddCommGroup E] [Module ℝ
   have hS_top : S = ⊤ := by
     rw [eq_top_iff]
     intro m _
-    have hmM : (m : E) ∈ Submodule.span ℝ ((L : Set E) ∩ Y) := m.2
+    have hmM : (m : E) ∈ Submodule.span ℝ ((L : Set E) ∩ Y) := m.property
     have hsub : Submodule.span ℝ ((L : Set E) ∩ Y) ≤ S.map M.subtype := by
       refine Submodule.span_le.mpr fun e ⟨heL, heY⟩ ↦ ?_
       have heM : e ∈ M := Submodule.subset_span ⟨heL, heY⟩
@@ -814,7 +822,7 @@ theorem toIsSchwartzGroup {G : Type u} [AddCommGroup G] [TopologicalSpace G]
   have hYM_abs : Absorbent ℝ YM := absorbent_preimage_span hY_conv hY_bal h0Y
   let p : Seminorm ℝ M := gaugeSeminorm hYM_bal hYM_conv hYM_abs
   have hdec : ∀ x : {x : K // (x : E) ∈ X},
-      ∃ l : M, ∃ y ∈ Y, (x.1 : E) = (l : E) + (1 / (3 * n : ℝ)) • y ∧ p l ≤ 2 := by
+      ∃ l : M, ∃ y ∈ Y, (x.val : E) = (l : E) + (1 / (3 * n : ℝ)) • y ∧ p l ≤ 2 := by
     intro ⟨x, hx⟩
     obtain ⟨l, hlL, _, ⟨y, hyY, rfl⟩, hlx⟩ := hXL hx
     have hl2Y : (1 / 2 : ℝ) • l ∈ Y := by
@@ -851,17 +859,17 @@ theorem toIsSchwartzGroup {G : Type u} [AddCommGroup G] [TopologicalSpace G]
   let r : ℝ := 1 / (3 * n : ℝ)
   have hr_pos : 0 < r := by positivity
   obtain ⟨t, ht_sub, ht_fin, hcover⟩ := Metric.finite_approx_of_totallyBounded hA_tot r hr_pos
-  choose g hg_eq using fun z : t ↦ ht_sub z.2
+  choose g hg_eq using fun z : t ↦ ht_sub z.property
   let F : Finset G := ht_fin.toFinset.attach.image fun z ↦
-    φ (g ⟨z.1, ht_fin.mem_toFinset.mp z.2⟩).1
+    φ (g ⟨z.val, ht_fin.mem_toFinset.mp z.property⟩).val
   refine ⟨F, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
   let x' : {x : K // (x : E) ∈ X} := ⟨x, hx⟩
   obtain ⟨z, hzt, hxz⟩ := Set.mem_iUnion₂.mp (hcover ⟨x', rfl⟩)
   let x_z : {x : K // (x : E) ∈ X} := g ⟨z, hzt⟩
-  have hxz_mem : φ x_z.1 ∈ F := Finset.mem_image.mpr
+  have hxz_mem : φ x_z.val ∈ F := Finset.mem_image.mpr
     ⟨⟨z, ht_fin.mem_toFinset.mpr hzt⟩, Finset.mem_attach _ _, rfl⟩
-  refine ⟨φ x_z.1, Finset.mem_coe.mpr hxz_mem, φ (x - x_z.1), ?_, ?_⟩
+  refine ⟨φ x_z.val, Finset.mem_coe.mpr hxz_mem, φ (x - x_z.val), ?_, ?_⟩
   · have hp_diff : p (l x' - l x_z) < r := by
       have hgz : p.toLocalQuotient (l x_z) = z := hg_eq ⟨z, hzt⟩
       rw [← Seminorm.norm_toLocalQuotient p, map_sub, hgz, ← dist_eq_norm]
@@ -873,13 +881,13 @@ theorem toIsSchwartzGroup {G : Type u} [AddCommGroup G] [TopologicalSpace G]
         (by rw [Real.norm_of_nonneg hb_pos.le, Real.norm_of_nonneg hr_pos.le]; exact hbr.le)
         (Set.smul_mem_smul_set hm')
     obtain ⟨u1, hu1Y, hu1_eq⟩ := Set.mem_smul_set.mp hdiff_l
-    have hdiff_E : (x - x_z.1 : E) ∈ (1 / (n : ℝ)) • Y := by
-      have hu_eq : (x - x_z.1 : E) =
+    have hdiff_E : (x - x_z.val : E) ∈ (1 / (n : ℝ)) • Y := by
+      have hu_eq : (x - x_z.val : E) =
           r • u1 + r • y x' + r • (-y x_z) := by
         have h1 := hdecomp x'
         have h2 := hdecomp x_z
         rw [smul_neg, ← sub_eq_add_neg, hu1_eq]
-        change (x : E) - (x_z.1 : E) = ((l x' : E) - (l x_z : E)) + r • y x' - r • y x_z
+        change (x : E) - (x_z.val : E) = ((l x' : E) - (l x_z : E)) + r • y x' - r • y x_z
         rw [h1, h2]
         abel
       rw [hu_eq]
@@ -899,13 +907,13 @@ theorem toIsSchwartzGroup {G : Type u} [AddCommGroup G] [TopologicalSpace G]
       rw [h13]
     intro k hk1 hkn
     rw [← map_nsmul]
-    refine hY_sub ⟨k • (x - x_z.1), ?_, rfl⟩
+    refine hY_sub ⟨k • (x - x_z.val), ?_, rfl⟩
     have hsmul_inv : ((n : ℝ)⁻¹ • Y) ⊆ AddCommGroup.nsmulShrink Y n :=
       AddCommGroup.inv_natCast_smul_subset_nsmulShrink hY_bal hn
-    have hmem_inv : (x - x_z.1 : E) ∈ (n : ℝ)⁻¹ • Y := by
+    have hmem_inv : (x - x_z.val : E) ∈ (n : ℝ)⁻¹ • Y := by
       simpa only [one_div] using hdiff_E
     exact hsmul_inv hmem_inv k hk1 hkn
-  · change φ x_z.1 + φ (x - x_z.1) = φ x
+  · change φ x_z.val + φ (x - x_z.val) = φ x
     rw [map_sub, add_sub_cancel]
 
 end IsNuclearGroup
@@ -1238,8 +1246,8 @@ theorem not_isSchwartzGroup_lp_two : ¬ IsSchwartzGroup (lp (fun _ : ℕ ↦ ℝ
       lp.norm_apply_le_norm (by norm_num) (x m₁ - x m₂) m₁
     have hval : (x m₁ - x m₂) m₁ = δ / 2 := by
       dsimp only [x]
-      rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, lp.coeFn_smul, Pi.smul_apply, Pi.smul_apply,
-        lp.single_apply_self, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 2 m₂ 1 hne,
+      rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, FunLike.coe_smul, Pi.smul_apply,
+        Pi.smul_apply, lp.single_apply_self, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 2 m₂ 1 hne,
         smul_eq_mul, smul_eq_mul, mul_one, mul_zero, sub_zero]
     rwa [hval, abs_of_pos (half_pos hδ_pos)] at hcoord
   linarith

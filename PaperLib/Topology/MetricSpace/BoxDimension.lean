@@ -43,6 +43,12 @@ $\overline{\dim}_{\mathrm{B}}([0, 1]) = 1$.
   upper box-counting dimension by $\alpha^{-1}$ for $0 < \alpha \le 1$.
 - `Metric.upperBoxDim_Icc_zero_one`: exact evaluation $\overline{\dim}_{\mathrm{B}}([0, 1]) = 1$
   on $\mathbb{R}$.
+
+## References
+
+* Theresa C. Anderson, Juha Lehrbäck, Carlos Mudarra, Antti V. Vähäkangas, *Weakly porous sets
+  and Muckenhoupt $A_p$ distance functions*, arXiv:2209.06284 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -245,7 +251,7 @@ theorem coveringNumber_le_image_of_antilipschitzOnWith {K₁ ε : ℝ≥0} {f : 
     coveringNumber (K₁ * ε) S ≤ coveringNumber ε (f '' S) := by
   refine le_iInf₂ fun E hEfS ↦ le_iInf fun hE_cov ↦ ?_
   classical
-  have hex : ∀ e : E, ∃ a ∈ S, f a = e.1 := fun e ↦ by simpa using hEfS e.2
+  have hex : ∀ e : E, ∃ a ∈ S, f a = e.val := fun e ↦ by simpa using hEfS e.property
   choose g hgS hfg using hex
   let D : Set X := range g
   have hDS : D ⊆ S := range_subset_iff.mpr hgS

@@ -54,6 +54,11 @@ sampling, and both positive (`K_t` on `ZMod t`) and negative (nonsymmetric/refle
   `DenseGraphLimits.bollobasTriangleBound_three_fourths`,
   `DenseGraphLimits.directed_triangle_density_fin_two_lt_bollobasTriangleBound`: Turán
   tightness on `ZMod t` and counterexample for nonsymmetric/reflexive binary relations.
+
+## References
+
+* Yaqiao Li, *Undecidability of Polynomial Inequalities in Subset Densities and Additive
+  Energies*, arXiv:2505.07378 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -777,8 +782,9 @@ private theorem homDensityFin_top_fin_two_eq_weightedEdge_unif {V : Type*} [Fint
       weightedEdge G (fun _ ↦ (Fintype.card V : ℝ)⁻¹) := by
   have hequiv : ((⊤ : SimpleGraph (Fin 2)) →g G) ≃ {p : V × V // G.Adj p.1 p.2} :=
     { toFun := fun φ ↦ ⟨(φ 0, φ 1), φ.map_rel (by decide)⟩
-      invFun := fun p ↦ ⟨![p.1.1, p.1.2], fun {i j} h ↦ by
-        fin_cases i <;> fin_cases j; exacts [(h rfl).elim, p.2, p.2.symm, (h rfl).elim]⟩
+      invFun := fun p ↦ ⟨![p.val.1, p.val.2], fun {i j} h ↦ by
+        fin_cases i <;> fin_cases j; exacts [(h rfl).elim, p.property, p.property.symm,
+          (h rfl).elim]⟩
       left_inv := fun φ ↦ by ext i; fin_cases i <;> rfl
       right_inv := fun _ ↦ rfl }
   rw [homDensityFin_def, Nat.card_congr hequiv, Fintype.card_fin, Nat.card_eq_fintype_card,
@@ -794,10 +800,11 @@ private theorem homDensityFin_top_fin_three_eq_weightedTriangle_unif {V : Type*}
       {p : V × V × V // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧ G.Adj p.2.2 p.1} :=
     { toFun := fun φ ↦
         ⟨(φ 0, φ 1, φ 2), φ.map_rel (by decide), φ.map_rel (by decide), φ.map_rel (by decide)⟩
-      invFun := fun p ↦ ⟨![p.1.1, p.1.2.1, p.1.2.2], fun {i j} h ↦ by
+      invFun := fun p ↦ ⟨![p.val.1, p.val.2.1, p.val.2.2], fun {i j} h ↦ by
         fin_cases i <;> fin_cases j
-        exacts [(h rfl).elim, p.2.1, p.2.2.2.symm, p.2.1.symm, (h rfl).elim, p.2.2.1,
-          p.2.2.2, p.2.2.1.symm, (h rfl).elim]⟩
+        exacts [(h rfl).elim, p.property.1, p.property.2.2.symm, p.property.1.symm, (h rfl).elim,
+          p.property.2.1,
+          p.property.2.2, p.property.2.1.symm, (h rfl).elim]⟩
       left_inv := fun φ ↦ by ext i; fin_cases i <;> rfl
       right_inv := fun _ ↦ rfl }
   rw [homDensityFin_def, Nat.card_congr hequiv, Fintype.card_fin, Nat.card_eq_fintype_card,
@@ -942,20 +949,20 @@ theorem bollobasTriangleBound_three_fourths : bollobasTriangleBound (3 / 4) = 3 
 /-- **Necessity of symmetry and irreflexivity in Bollobás's bound.** For `R i j := (j.1 ≤ i.1)` on
 `Fin 2`, pair density is `3 / 4` while directed `3`-cycle density is `1 / 4 < 3 / 8`. -/
 theorem directed_triangle_density_fin_two_lt_bollobasTriangleBound :
-    ((Nat.card {p : Fin 2 × Fin 2 // p.2.1 ≤ p.1.1} : ℝ) / (Fintype.card (Fin 2) ^ 2 : ℝ) =
+    ((Nat.card {p : Fin 2 × Fin 2 // p.2.val ≤ p.1.val} : ℝ) / (Fintype.card (Fin 2) ^ 2 : ℝ) =
         3 / 4) ∧
       ((Nat.card {p : Fin 2 × Fin 2 × Fin 2 //
-          p.2.1.1 ≤ p.1.1 ∧ p.2.2.1 ≤ p.2.1.1 ∧ p.1.1 ≤ p.2.2.1} : ℝ) /
+          p.2.1.val ≤ p.1.val ∧ p.2.2.val ≤ p.2.1.val ∧ p.1.val ≤ p.2.2.val} : ℝ) /
           (Fintype.card (Fin 2) ^ 3 : ℝ) = 1 / 4) ∧
       ((Nat.card {p : Fin 2 × Fin 2 × Fin 2 //
-          p.2.1.1 ≤ p.1.1 ∧ p.2.2.1 ≤ p.2.1.1 ∧ p.1.1 ≤ p.2.2.1} : ℝ) /
+          p.2.1.val ≤ p.1.val ∧ p.2.2.val ≤ p.2.1.val ∧ p.1.val ≤ p.2.2.val} : ℝ) /
           (Fintype.card (Fin 2) ^ 3 : ℝ) <
-        bollobasTriangleBound ((Nat.card {p : Fin 2 × Fin 2 // p.2.1 ≤ p.1.1} : ℝ) /
+        bollobasTriangleBound ((Nat.card {p : Fin 2 × Fin 2 // p.2.val ≤ p.1.val} : ℝ) /
           (Fintype.card (Fin 2) ^ 2 : ℝ))) := by
-  have h2 : Nat.card {p : Fin 2 × Fin 2 // p.2.1 ≤ p.1.1} = 3 :=
+  have h2 : Nat.card {p : Fin 2 × Fin 2 // p.2.val ≤ p.1.val} = 3 :=
     Nat.card_eq_fintype_card.trans (by decide)
   have h3 : Nat.card {p : Fin 2 × Fin 2 × Fin 2 //
-      p.2.1.1 ≤ p.1.1 ∧ p.2.2.1 ≤ p.2.1.1 ∧ p.1.1 ≤ p.2.2.1} = 2 :=
+      p.2.1.val ≤ p.1.val ∧ p.2.2.val ≤ p.2.1.val ∧ p.1.val ≤ p.2.2.val} = 2 :=
     Nat.card_eq_fintype_card.trans (by decide)
   rw [h2, h3, Fintype.card_fin]; refine ⟨by norm_num, by norm_num, ?_⟩
   have h34 : ((3 : ℕ) : ℝ) / ((2 : ℕ) ^ 2 : ℝ) = 3 / 4 := by norm_num

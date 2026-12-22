@@ -41,6 +41,11 @@ complementary-subspace dimension formula for nested divisors $d_1 \mid d_2 \mid 
 - `Module.End.finrank_ker_aeval_prodShift_X`,
   `Module.End.finrank_ker_aeval_one_prod_X_sub_one`: non-vacuity and sharpness separation witnesses
   on $F \times F$.
+
+## References
+
+* Omer Cantor, Urban Jezernik, Andoni Zozaya, *Two-generation of traceless matrices over finite
+  fields*, arXiv:2404.11240 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,12 +112,12 @@ theorem iSupIndep_ker_aeval_of_pairwise_isCoprime (A : End R M) {ι : Type*} (s 
   rw [iSupIndep_iff_supIndep_univ, Finset.supIndep_iff_disjoint_erase]
   intro i _
   have hsup := Finset.supIndep_iff_disjoint_erase.mp
-    (A.supIndep_ker_aeval_of_pairwise_isCoprime s f hcop) i.1 i.2
+    (A.supIndep_ker_aeval_of_pairwise_isCoprime s f hcop) i.val i.property
   have h_eq : (Finset.univ.erase i).sup (fun j : s ↦ LinearMap.ker (aeval A (f j))) =
-      (s.erase i.1).sup (fun j ↦ LinearMap.ker (aeval A (f j))) := by
+      (s.erase i.val).sup (fun j ↦ LinearMap.ker (aeval A (f j))) := by
     refine le_antisymm ?_ ?_
     · refine Finset.sup_le fun j hj ↦ Finset.le_sup (f := fun k ↦ LinearMap.ker (aeval A (f k))) ?_
-      exact Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.2⟩
+      exact Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.property⟩
     · refine Finset.sup_le fun k hk ↦ ?_
       have hks : k ∈ s := Finset.mem_of_mem_erase hk
       have hne : (⟨k, hks⟩ : s) ≠ i := fun h ↦ (Finset.ne_of_mem_erase hk) (congrArg Subtype.val h)
@@ -130,7 +135,7 @@ theorem exists_sum_mem_ker_aeval_of_mem_ker_aeval_prod (A : End R M) {ι : Type*
   rw [A.ker_aeval_prod_eq_biSup_of_pairwise_isCoprime s f hcop,
     Submodule.mem_iSup_finset_iff_exists_sum] at hx
   obtain ⟨μ, hμ⟩ := hx
-  exact ⟨fun i ↦ (μ i : M), fun i _ ↦ (μ i).2, hμ⟩
+  exact ⟨fun i ↦ (μ i : M), fun i _ ↦ (μ i).property, hμ⟩
 
 /-- Uniqueness of the primary kernel decomposition: for pairwise coprime polynomials
 $(f_i)_{i \in s}$, if $u_i, v_i \in \ker(f_i(A))$ satisfy $\sum_{i \in s} u_i = \sum_{i \in s}
@@ -144,11 +149,11 @@ theorem eq_of_sum_mem_ker_aeval_eq (A : End R M) {ι : Type*} (s : Finset ι) (f
   have hind := (iSupIndep_iff_finsetSum_eq_imp_eq
     (fun i : s ↦ LinearMap.ker (aeval A (f i)))).mp
     (A.iSupIndep_ker_aeval_of_pairwise_isCoprime s f hcop)
-  have hsum' : ∑ i : s, u i.1 = ∑ i : s, v i.1 := by
+  have hsum' : ∑ i : s, u i.val = ∑ i : s, v i.val := by
     rw [Finset.sum_coe_sort s u, Finset.sum_coe_sort s v, hsum]
   intro i hi
-  exact hind Finset.univ (fun j : s ↦ u j.1) (fun j : s ↦ v j.1)
-    (fun j _ ↦ ⟨hu j.1 j.2, hv j.1 j.2⟩) hsum' ⟨i, hi⟩ (Finset.mem_univ _)
+  exact hind Finset.univ (fun j : s ↦ u j.val) (fun j : s ↦ v j.val)
+    (fun j _ ↦ ⟨hu j.val j.property, hv j.val j.property⟩) hsum' ⟨i, hi⟩ (Finset.mem_univ _)
 
 private noncomputable def kerAevalProdSumMap (A : End R M) {ι : Type*} (s : Finset ι)
     (f : ι → R[X]) (hcop : (s : Set ι).Pairwise fun i j ↦ IsCoprime (f i) (f j)) :
@@ -158,7 +163,7 @@ private noncomputable def kerAevalProdSumMap (A : End R M) {ι : Type*} (s : Fin
     ⟨∑ i : s, (u i : M), by
       rw [A.ker_aeval_prod_eq_biSup_of_pairwise_isCoprime s f hcop]
       refine Submodule.sum_mem _ fun i _ ↦ ?_
-      exact Submodule.mem_iSup_of_mem i.1 (Submodule.mem_iSup_of_mem i.2 (u i).2)⟩
+      exact Submodule.mem_iSup_of_mem i.val (Submodule.mem_iSup_of_mem i.property (u i).property)⟩
   map_add' u v := by
     ext
     simp [Finset.sum_add_distrib]
@@ -178,20 +183,20 @@ private lemma bijective_kerAevalProdSumMap (A : End R M) {ι : Type*} (s : Finse
       have hu_eq : ∑ i ∈ s, u' i = ∑ i : s, (u i : M) := by
         rw [← Finset.sum_attach s u']
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [u', i.2]
+        simp [u', i.property]
       have hv_eq : ∑ i ∈ s, v' i = ∑ i : s, (v i : M) := by
         rw [← Finset.sum_attach s v']
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [v', i.2]
+        simp [v', i.property]
       rw [hu_eq, hv_eq, hval]
     have heq := A.eq_of_sum_mem_ker_aeval_eq s f hcop
       (fun i hi ↦ by simp [u', hi]) (fun i hi ↦ by simp [v', hi]) hsum'
     funext i
     apply Subtype.ext
-    simpa [u', v', i.2] using heq i.1 i.2
+    simpa [u', v', i.property] using heq i.val i.property
   · obtain ⟨u, hu, hsum⟩ := A.exists_sum_mem_ker_aeval_of_mem_ker_aeval_prod s f hcop hx
-    refine ⟨fun i : s ↦ ⟨u i.1, hu i.1 i.2⟩, Subtype.ext ?_⟩
-    change ∑ i : s, u i.1 = x
+    refine ⟨fun i : s ↦ ⟨u i.val, hu i.val i.property⟩, Subtype.ext ?_⟩
+    change ∑ i : s, u i.val = x
     rw [Finset.sum_coe_sort s u, hsum]
 
 /-- Canonical $R$-linear equivalence between $\ker\bigl(\bigl(\prod_{i \in s} f_i\bigr)(A)\bigr)$

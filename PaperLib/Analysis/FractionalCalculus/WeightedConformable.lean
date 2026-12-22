@@ -68,6 +68,12 @@ $t = 0$ for $f(t) = \sqrt{t}$ at order $\alpha = 1/2$.
   `FractionalCalculus.not_weightedConformableDerivAtZero_eq_zero_mul_deriv_sqrt`: boundary
   sharpness witness showing $T_{1/2}(\sqrt{\cdot})(0^+) = 1/2$ whereas
   $0^{1/2} (\sqrt{\cdot})'(0) = 0$.
+
+## References
+
+* Aziz El Ghazouani, Fouad Ibrahim Abdou Amir, Khoulane Mohamed, M'hamed Elomari, *Time
+  Reparametrization, Not Fractional Calculus: A Reassessment of the Conformable Derivative*,
+  arXiv:2512.22366 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

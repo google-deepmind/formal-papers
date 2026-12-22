@@ -51,6 +51,11 @@ inside $H_2 \times H_1$, canonical realizations (`PUnit`, `Prod`, `Pi`,
   `PaperLib.Subheap.instCompleteLattice`, `PaperLib.Subheap.closure`,
   `PaperLib.HeapHom.range`, `PaperLib.HeapHom.graph`, `PaperLib.HeapHom.graphEquiv`: subheaps,
   complete lattice, ranges, and graph subheaps inside $H_2 \times H_1$.
+
+## References
+
+* T. Chtioui, M. Elhamdadi, S. Mabrouk, A. Makhlouf, *Rota-Baxter type operators on trusses and
+  derived structures*, arXiv:2504.19293 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -784,11 +789,11 @@ theorem bracket_mem (S : Subheap H) {a b c : H} (ha : a ∈ S) (hb : b ∈ S) (h
 
 /-- Canonical abelian heap instance on the carrier subtype `↥S` of a subheap $S$. -/
 instance instAbelianHeap (S : Subheap H) : AbelianHeap S where
-  heapOp a b c := ⟨⦃a.1, b.1, c.1⦄, S.bracket_mem a.2 b.2 c.2⟩
-  heapOp_assoc a b c x y := Subtype.ext (AbelianHeap.heapOp_assoc a.1 b.1 c.1 x.1 y.1)
-  heapOp_self_left a b := Subtype.ext (AbelianHeap.heapOp_self_left a.1 b.1)
-  heapOp_self_right a b := Subtype.ext (AbelianHeap.heapOp_self_right a.1 b.1)
-  heapOp_comm a b c := Subtype.ext (AbelianHeap.heapOp_comm a.1 b.1 c.1)
+  heapOp a b c := ⟨⦃a.val, b.val, c.val⦄, S.bracket_mem a.property b.property c.property⟩
+  heapOp_assoc a b c x y := Subtype.ext (AbelianHeap.heapOp_assoc a.val b.val c.val x.val y.val)
+  heapOp_self_left a b := Subtype.ext (AbelianHeap.heapOp_self_left a.val b.val)
+  heapOp_self_right a b := Subtype.ext (AbelianHeap.heapOp_self_right a.val b.val)
+  heapOp_comm a b c := Subtype.ext (AbelianHeap.heapOp_comm a.val b.val c.val)
 
 @[simp, grind =] theorem coe_bracket (S : Subheap H) (a b c : S) :
     ((⦃a, b, c⦄ : S) : H) = ⦃(a : H), (b : H), (c : H)⦄ := rfl
@@ -797,7 +802,7 @@ instance instAbelianHeap (S : Subheap H) : AbelianHeap S where
 @[expose] def subtype (S : Subheap H) : HeapHom S H where
   toFun := Subtype.val; map_bracket' _ _ _ := rfl
 
-@[simp, grind =] theorem subtype_apply (S : Subheap H) (x : S) : S.subtype x = x.1 := rfl
+@[simp, grind =] theorem subtype_apply (S : Subheap H) (x : S) : S.subtype x = x.val := rfl
 
 /-- Top subheap $\top = \mathrm{Set.univ}$. -/
 instance instTop : Top (Subheap H) where top := ⟨Set.univ, fun _ _ _ ↦ trivial⟩
@@ -939,12 +944,12 @@ theorem apply_pair_mem_graph (f : HeapHom H₁ H₂) (x : H₁) : (f x, x) ∈ f
 /-- Canonical heap isomorphism between the graph subheap `f.graph` $\le H_2 \times H_1$ and the
 domain abelian heap $H_1$. -/
 @[expose] def graphEquiv (f : HeapHom H₁ H₂) : HeapEquiv f.graph H₁ where
-  toFun p := p.1.2; invFun x := ⟨(f x, x), rfl⟩
-  left_inv p := Subtype.ext (_root_.Prod.ext p.2.symm rfl)
+  toFun p := p.val.2; invFun x := ⟨(f x, x), rfl⟩
+  left_inv p := Subtype.ext (_root_.Prod.ext p.property.symm rfl)
   right_inv _ := rfl; map_bracket' _ _ _ := rfl
 
 @[simp, grind =] theorem graphEquiv_apply (f : HeapHom H₁ H₂) (p : f.graph) :
-    f.graphEquiv p = p.1.2 := rfl
+    f.graphEquiv p = p.val.2 := rfl
 
 @[simp, grind =] theorem graphEquiv_symm_apply (f : HeapHom H₁ H₂) (x : H₁) :
     f.graphEquiv.symm x = ⟨(f x, x), rfl⟩ := rfl

@@ -59,6 +59,11 @@ logarithmic derivative `MetricGraph.logSecular` for compact rayless metric multi
   `MetricGraph.logSecular_eq_totalLen_add_tsum_orbitMult`
 - `MetricGraph.norm_secularDet_le_of_abs_im_le`, `MetricGraph.norm_secularDet_ge_of_im_ge`,
   `MetricGraph.norm_logSecular_le_of_im_ge`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,15 +255,12 @@ theorem secularDet_ne_zero_of_im_pos [Nonempty BEdge] {G : MetricGraph V BEdge E
     have hsub : v - G.stepOp z *ᵥ v = 0 := by
       simpa [Matrix.sub_mulVec, Matrix.one_mulVec] using hv_eq
     exact (sub_eq_zero.mp hsub).symm
-  let x : EuclideanSpace ℂ (BEdge × Bool) := (EuclideanSpace.equiv _ ℂ).symm v
+  let x : EuclideanSpace ℂ (BEdge × Bool) := WithLp.toLp 2 v
   have hx_ne : x ≠ 0 := fun hx ↦ hv_ne (by
-    simpa [x] using congrArg (EuclideanSpace.equiv _ ℂ) hx)
+    simpa [x] using congrArg WithLp.ofLp hx)
   have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx_ne
-  have hnorm_le := (G.stepOp z).l2_opNorm_mulVec x
-  have hx_eq : (EuclideanSpace.equiv (BEdge × Bool) ℂ).symm (G.stepOp z *ᵥ x) = x := by
-    change (EuclideanSpace.equiv (BEdge × Bool) ℂ).symm (G.stepOp z *ᵥ v) = x
-    rw [hmul]
-  rw [hx_eq] at hnorm_le
+  have hnorm_le : ‖x‖ ≤ ‖G.stepOp z‖ * ‖x‖ := by
+    simpa [x, hmul] using (G.stepOp z).l2_opNorm_mulVec v
   have h1 : 1 ≤ ‖G.stepOp z‖ := by nlinarith
   exact not_lt_of_ge h1 hnorm_lt
 
@@ -476,8 +478,8 @@ open scoped Matrix.Norms.L2Operator
 private lemma finite_edgeMult_sum_eq (BEdge : Type*) [Fintype BEdge] (n : ℕ) :
     Finite { α : BEdge → ℕ // ∑ e : BEdge, α e = n } := by
   let f : { α : BEdge → ℕ // ∑ e : BEdge, α e = n } → (BEdge → Fin (n + 1)) :=
-    fun α e ↦ ⟨α.1 e, Nat.lt_succ_of_le
-      ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ e)).trans_eq α.2)⟩
+    fun α e ↦ ⟨α.val e, Nat.lt_succ_of_le
+      ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ e)).trans_eq α.property)⟩
   refine Finite.of_injective f fun a b h ↦ Subtype.ext (funext fun e ↦ ?_)
   exact congrArg Fin.val (congrFun h e)
 
@@ -605,7 +607,7 @@ theorem logSecular_eq_totalLen_add_tsum_orbitMult [Nonempty BEdge]
     push_cast
     rw [Finset.mul_sum, Complex.exp_sum]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   have hsumm_w (e : BEdge) : Summable (fun k : ℕ ↦ ‖w e ^ k‖) := by
@@ -631,9 +633,9 @@ theorem logSecular_eq_totalLen_add_tsum_orbitMult [Nonempty BEdge]
   have hfib_summ : Summable (fun n : ℕ ↦ ∑' α : g ⁻¹' {n}, f α) := hfib.summable
   have hzero : (∑' α : g ⁻¹' {0}, f α) = 0 := by
     have hpt (α : g ⁻¹' {0}) : f α = 0 := by
-      have hα0 : α.1 = 0 := by
+      have hα0 : α.val = 0 := by
         funext e
-        exact (Finset.sum_eq_zero_iff.mp α.2) e (Finset.mem_univ e)
+        exact (Finset.sum_eq_zero_iff.mp α.property) e (Finset.mem_univ e)
       simp [f, hα0, G.orbitMultWeight_zero]
     simp [hpt]
   have hslice (m : ℕ) :
@@ -642,17 +644,17 @@ theorem logSecular_eq_totalLen_add_tsum_orbitMult [Nonempty BEdge]
       @Fintype.ofFinite _ (finite_edgeMult_sum_eq BEdge (m + 1))
     let _ : Fintype { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } :=
       @Fintype.ofFinite _ (G.finite_periodicOrbit_stepCount (m + 1))
-    let _ (α : g ⁻¹' {m + 1}) : Fintype { p : G.PeriodicOrbit // p.edgeMult = α.1 } :=
-      @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq α.1)
+    let _ (α : g ⁻¹' {m + 1}) : Fintype { p : G.PeriodicOrbit // p.edgeMult = α.val } :=
+      @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq α.val)
     have hstep_eq : G.stepOp z = G.diagProp w * G.scatteringMatrix := by
       rw [stepOp_def, expProp_def]
     rw [hstep_eq, G.trace_lengthDiag_mul_diagProp_scatteringMatrix_pow w m, tsum_fintype,
       tsum_fintype]
     let eSig :
-        (Σ α : g ⁻¹' {m + 1}, { p : G.PeriodicOrbit // p.edgeMult = α.1 }) ≃
+        (Σ α : g ⁻¹' {m + 1}, { p : G.PeriodicOrbit // p.edgeMult = α.val }) ≃
           { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } :=
-      { toFun := fun x ↦ ⟨x.2.1, by rw [← x.2.1.sum_edgeMult, x.2.2]; exact x.1.2⟩
-        invFun := fun p ↦ ⟨⟨p.1.edgeMult, (p.1.sum_edgeMult).trans p.2⟩, ⟨p.1, rfl⟩⟩
+      { toFun := fun x ↦ ⟨x.2.val, by rw [← x.2.val.sum_edgeMult, x.2.property]; exact x.1.property⟩
+        invFun := fun p ↦ ⟨⟨p.val.edgeMult, (p.val.sum_edgeMult).trans p.property⟩, ⟨p.val, rfl⟩⟩
         left_inv := fun ⟨⟨α, hα⟩, ⟨p, hp⟩⟩ ↦ by
           have hp' : p.edgeMult = α := hp
           subst hp'
@@ -660,9 +662,9 @@ theorem logSecular_eq_totalLen_add_tsum_orbitMult [Nonempty BEdge]
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     have hexp_lhs :
         (∑ α : g ⁻¹' {m + 1}, f α) =
-          ∑ x : Σ α : g ⁻¹' {m + 1}, { p : G.PeriodicOrbit // p.edgeMult = α.1 },
-            ((G.primLength x.2.1 * G.scatteringWeight x.2.1 : ℝ) : ℂ) *
-              ∏ e : BEdge, w e ^ x.2.1.edgeMult e := by
+          ∑ x : Σ α : g ⁻¹' {m + 1}, { p : G.PeriodicOrbit // p.edgeMult = α.val },
+            ((G.primLength x.2.val * G.scatteringWeight x.2.val : ℝ) : ℂ) *
+              ∏ e : BEdge, w e ^ x.2.val.edgeMult e := by
       rw [Fintype.sum_sigma]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       dsimp [f]
@@ -671,10 +673,11 @@ theorem logSecular_eq_totalLen_add_tsum_orbitMult [Nonempty BEdge]
       rw [Finset.sum_mul]
       refine Fintype.sum_equiv (Equiv.refl _) _ _ fun p ↦ ?_
       dsimp only [Equiv.refl_apply]
-      rw [hexp_prod α.1, p.2]
+      rw [hexp_prod α.val, p.property]
     rw [hexp_lhs]
     exact Equiv.sum_comp eSig (fun p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } ↦
-      ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) * ∏ e : BEdge, w e ^ p.1.edgeMult e)
+      ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) * ∏ e : BEdge, w e ^
+          p.val.edgeMult e)
   rw [← hfib.tsum_eq, hfib_summ.tsum_eq_zero_add, hzero, zero_add]
   exact tsum_congr fun m ↦ (hslice m).symm
 

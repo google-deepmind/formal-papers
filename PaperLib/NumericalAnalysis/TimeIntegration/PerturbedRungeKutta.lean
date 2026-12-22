@@ -85,7 +85,7 @@ to `explicitStep`. -/
 equality, and pointwise agreement of both vector fields. -/
 theorem perturbedExplicitStep_congr {T₁ T₂ : ButcherTableau s}
     {f₁ f₂ fPert₁ fPert₂ : E → E} (h : ℝ) (y₀ : E)
-    (hA : ∀ i j : Fin s, j.1 < i.1 → T₁.matrix i j = T₂.matrix i j)
+    (hA : ∀ i j : Fin s, j.val < i.val → T₁.matrix i j = T₂.matrix i j)
     (hb : T₁.weights = T₂.weights)
     (hf : ∀ y : E, f₁ y = f₂ y) (hfPert : ∀ y : E, fPert₁ y = fPert₂ y) :
     T₁.perturbedExplicitStep f₁ fPert₁ h y₀ =
@@ -157,23 +157,23 @@ theorem norm_explicitStages_perturbed_sub_le (T : ButcherTableau s) {f fPert : E
     (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖)
     (hpert : ∀ y : E, ‖fPert y - f y‖ ≤ ε) (h : ℝ) (y₀ : E) (i : Fin s) :
     ‖T.explicitStages fPert h y₀ i - T.explicitStages f h y₀ i‖ ≤
-      |h| * T.rowSumNorm * ε * (1 + |h| * T.rowSumNorm * L) ^ i.1 := by
+      |h| * T.rowSumNorm * ε * (1 + |h| * T.rowSumNorm * L) ^ i.val := by
   let R : ℝ := |h| * T.rowSumNorm * L
   have hR : 0 ≤ R := mul_nonneg (mul_nonneg (abs_nonneg h) T.rowSumNorm_nonneg) hL
   have hbase : 0 ≤ |h| * T.rowSumNorm * ε :=
     mul_nonneg (mul_nonneg (abs_nonneg h) T.rowSumNorm_nonneg) hε
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
       ‖T.explicitStages fPert h y₀ m - T.explicitStages f h y₀ m‖ ≤
-        |h| * T.rowSumNorm * ε * (1 + R) ^ m.1 from hrec i.1 i rfl
+        |h| * T.rowSumNorm * ε * (1 + R) ^ m.val from hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
-    rcases Nat.eq_zero_or_pos m.1 with hm0 | hm_pos
+    rcases Nat.eq_zero_or_pos m.val with hm0 | hm_pos
     · rw [explicitStages_apply, explicitStages_apply, hm0, pow_zero, mul_one]
       simp [hbase]
     · have hsub : T.explicitStages fPert h y₀ m - T.explicitStages f h y₀ m =
-          h • ∑ j : Fin s, if j.1 < m.1 then
+          h • ∑ j : Fin s, if j.val < m.val then
             T.matrix m j • (fPert (T.explicitStages fPert h y₀ j) -
               f (T.explicitStages f h y₀ j))
           else 0 := by
@@ -181,15 +181,15 @@ theorem norm_explicitStages_perturbed_sub_le (T : ButcherTableau s) {f fPert : E
           ← Finset.sum_sub_distrib]
         congr 1
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 < m.1 <;> simp [hj, smul_sub]
+        by_cases hj : j.val < m.val <;> simp [hj, smul_sub]
       have hterm : ∀ j : Fin s,
-          ‖if j.1 < m.1 then
+          ‖if j.val < m.val then
               T.matrix m j • (fPert (T.explicitStages fPert h y₀ j) -
                 f (T.explicitStages f h y₀ j))
             else 0‖ ≤
             |T.matrix m j| *
-              (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1))) := fun j ↦ by
-        by_cases hj : j.1 < m.1
+              (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1))) := fun j ↦ by
+        by_cases hj : j.val < m.val
         · rw [ite_eq_left hj, norm_smul, Real.norm_eq_abs]
           refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
           have htri :
@@ -198,39 +198,39 @@ theorem norm_explicitStages_perturbed_sub_le (T : ButcherTableau s) {f fPert : E
                   f (T.explicitStages fPert h y₀ j)‖ +
                   ‖f (T.explicitStages fPert h y₀ j) - f (T.explicitStages f h y₀ j)‖ :=
             norm_sub_le_norm_sub_add_norm_sub _ _ _
-          have hpow : (1 + R) ^ j.1 ≤ (1 + R) ^ (m.1 - 1) :=
+          have hpow : (1 + R) ^ j.val ≤ (1 + R) ^ (m.val - 1) :=
             pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt hj)
-          have hstage := (ih j.1 (hm ▸ hj) j rfl).trans
+          have hstage := (ih j.val (hm ▸ hj) j rfl).trans
             (mul_le_mul_of_nonneg_left hpow hbase)
           have hlip := (hf _ _).trans (mul_le_mul_of_nonneg_left hstage hL)
           exact htri.trans (add_le_add (hpert _) hlip)
         · rw [ite_eq_right hj, norm_zero]
           exact mul_nonneg (abs_nonneg _) (by positivity)
       rw [hsub, norm_smul, Real.norm_eq_abs]
-      have hsum : ‖∑ j : Fin s, if j.1 < m.1 then
+      have hsum : ‖∑ j : Fin s, if j.val < m.val then
               T.matrix m j • (fPert (T.explicitStages fPert h y₀ j) -
                 f (T.explicitStages f h y₀ j))
             else 0‖ ≤
-          T.rowSumNorm * (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1))) := by
+          T.rowSumNorm * (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1))) := by
         refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ hterm j).trans ?_)
         rw [← Finset.sum_mul]
         exact mul_le_mul_of_nonneg_right (T.sum_abs_matrix_le_rowSumNorm m) (by positivity)
-      have hone_le : 1 ≤ (1 + R) ^ (m.1 - 1) := one_le_pow₀ (by linarith)
-      have hm_succ : (1 + R) ^ m.1 = (1 + R) ^ (m.1 - 1) * (1 + R) := by
+      have hone_le : 1 ≤ (1 + R) ^ (m.val - 1) := one_le_pow₀ (by linarith)
+      have hm_succ : (1 + R) ^ m.val = (1 + R) ^ (m.val - 1) * (1 + R) := by
         rw [← pow_succ, Nat.sub_add_cancel hm_pos]
       calc
-        |h| * ‖∑ j : Fin s, if j.1 < m.1 then
+        |h| * ‖∑ j : Fin s, if j.val < m.val then
             T.matrix m j • (fPert (T.explicitStages fPert h y₀ j) -
               f (T.explicitStages f h y₀ j))
           else 0‖
-            ≤ |h| * (T.rowSumNorm * (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1)))) :=
+            ≤ |h| * (T.rowSumNorm * (ε + L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1)))) :=
               mul_le_mul_of_nonneg_left hsum (abs_nonneg h)
-        _ = |h| * T.rowSumNorm * ε + |h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1) * R := by
+        _ = |h| * T.rowSumNorm * ε + |h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1) * R := by
               dsimp only [R]; ring
-        _ ≤ |h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1) +
-              |h| * T.rowSumNorm * ε * (1 + R) ^ (m.1 - 1) * R :=
+        _ ≤ |h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1) +
+              |h| * T.rowSumNorm * ε * (1 + R) ^ (m.val - 1) * R :=
               add_le_add (le_mul_of_one_le_right hbase hone_le) le_rfl
-        _ = |h| * T.rowSumNorm * ε * (1 + R) ^ m.1 := by rw [hm_succ]; ring
+        _ = |h| * T.rowSumNorm * ε * (1 + R) ^ m.val := by rw [hm_succ]; ring
 
 /-- Mixed-precision explicit Runge–Kutta one-step perturbation estimate (sharp exponent `s - 1`):
 the step difference scales quadratically in `h` and linearly in `ε` with no smoothness
@@ -268,8 +268,8 @@ theorem norm_perturbedExplicitStep_sub_explicitStep_le (T : ButcherTableau s) {f
           refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦
             mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)) (abs_nonneg h)
           refine (hf _ _).trans (mul_le_mul_of_nonneg_left ?_ hL)
-          have hpow : (1 + R) ^ i.1 ≤ (1 + R) ^ (s - 1) :=
-            pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt i.2)
+          have hpow : (1 + R) ^ i.val ≤ (1 + R) ^ (s - 1) :=
+            pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt i.isLt)
           exact (T.norm_explicitStages_perturbed_sub_le hL hε hf hpert h y₀ i).trans
             (mul_le_mul_of_nonneg_left hpow hbase)
     _ = |h| * (T.weightNorm * (L * (|h| * T.rowSumNorm * ε * (1 + R) ^ (s - 1)))) := by
@@ -511,13 +511,13 @@ theorem iterStageCoeff_one_eq_nodes {T : ButcherTableau s} (hT : T.IsNodeConsist
 /-- For an explicit Butcher tableau `T`, all coefficients `iterStageCoeff T i l` with `i.1 < l`
 vanish identically. -/
 theorem iterStageCoeff_eq_zero_of_lt {T : ButcherTableau s} (hT : T.IsExplicit) :
-    ∀ {l : ℕ} {i : Fin s}, i.1 < l → T.iterStageCoeff i l = 0
+    ∀ {l : ℕ} {i : Fin s}, i.val < l → T.iterStageCoeff i l = 0
   | 0, _, hi => absurd hi (Nat.not_lt_zero _)
   | l + 1, i, hi => by
     rw [iterStageCoeff_succ]
     refine Finset.sum_eq_zero fun m _ ↦ ?_
-    by_cases hmi : m.1 < i.1
-    · have hml : m.1 < l := Nat.lt_of_lt_of_le hmi (Nat.le_of_lt_succ hi)
+    by_cases hmi : m.val < i.val
+    · have hml : m.val < l := Nat.lt_of_lt_of_le hmi (Nat.le_of_lt_succ hi)
       rw [iterStageCoeff_eq_zero_of_lt hT hml, mul_zero]
     · have him : i ≤ m := Fin.le_def.mpr (Nat.le_of_not_lt hmi)
       rw [(isExplicit_iff.mp hT) i m him, zero_mul]
@@ -526,7 +526,7 @@ theorem iterStageCoeff_eq_zero_of_lt {T : ButcherTableau s} (hT : T.IsExplicit) 
 vanishes. -/
 theorem iterStageCoeff_eq_zero_of_le {T : ButcherTableau s} (hT : T.IsExplicit) {l : ℕ}
     (hl : s ≤ l) (i : Fin s) : T.iterStageCoeff i l = 0 :=
-  T.iterStageCoeff_eq_zero_of_lt hT (lt_of_lt_of_le i.2 hl)
+  T.iterStageCoeff_eq_zero_of_lt hT (lt_of_lt_of_le i.isLt hl)
 
 /-- Linear-autonomous order-$p$ condition for a Butcher tableau `T`:
 `∑ i, b_i * d_{i,l} = 1 / (l + 1)!` for all `l < p`. -/
@@ -577,10 +577,10 @@ theorem explicitStages_linearMap {T : ButcherTableau s} (hT : T.IsExplicit)
     (A : Module.End ℝ E) (h : ℝ) (y₀ : E) (i : Fin s) :
     T.explicitStages (fun y ↦ A y) h y₀ i =
       ∑ l ∈ Finset.range s, (T.iterStageCoeff i l * h ^ l) • (A ^ l) y₀ := by
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
       T.explicitStages (fun y ↦ A y) h y₀ m =
         ∑ l ∈ Finset.range s, (T.iterStageCoeff m l * h ^ l) • (A ^ l) y₀ from
-    hrec i.1 i rfl
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -592,15 +592,15 @@ theorem explicitStages_linearMap {T : ButcherTableau s} (hT : T.IsExplicit)
       rw [add_comm]
       congr 1
       have hstage_sum :
-          (∑ j : Fin (s' + 1), if j.1 < m.1 then
+          (∑ j : Fin (s' + 1), if j.val < m.val then
               T.matrix m j • A (T.explicitStages (fun y ↦ A y) h y₀ j)
             else 0) =
             ∑ j : Fin (s' + 1), T.matrix m j •
               ∑ l ∈ Finset.range (s' + 1),
                 (T.iterStageCoeff j l * h ^ l) • (A ^ (l + 1)) y₀ := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 < m.1
-        · rw [ite_eq_left hj, ih j.1 (hm ▸ hj) j rfl, map_sum]
+        by_cases hj : j.val < m.val
+        · rw [ite_eq_left hj, ih j.val (hm ▸ hj) j rfl, map_sum]
           congr 1
           refine Finset.sum_congr rfl fun l _ ↦ ?_
           rw [map_smul, pow_succ', mul_apply_eq_comp]
@@ -613,8 +613,8 @@ theorem explicitStages_linearMap {T : ButcherTableau s} (hT : T.IsExplicit)
           (∑ j : Fin (s' + 1), (h * (T.matrix m j * (T.iterStageCoeff j s' * h ^ s'))) •
               (A ^ (s' + 1)) y₀) = 0 := by
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        by_cases hjm : j.1 < m.1
-        · have hjs : j.1 < s' := by omega
+        by_cases hjm : j.val < m.val
+        · have hjs : j.val < s' := by omega
           rw [T.iterStageCoeff_eq_zero_of_lt hT hjs]
           simp
         · have hmj : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hjm)
@@ -725,37 +725,37 @@ and consistent nodes $c_i = \sum_j a_{ij}$. For every $p \ge 1$ it is explicit, 
 and achieves linear-autonomous order $p$. -/
 noncomputable def linearTaylorTableau (p : ℕ) : ButcherTableau p where
   matrix := Matrix.of fun i j ↦
-    if i.1 = j.1 + 1 then 1 / ((p - j.1 : ℕ) : ℝ) else 0
-  weights := fun i ↦ if i.1 + 1 = p then 1 else 0
-  nodes := fun i ↦ if 0 < i.1 then 1 / ((p - (i.1 - 1) : ℕ) : ℝ) else 0
+    if i.val = j.val + 1 then 1 / ((p - j.val : ℕ) : ℝ) else 0
+  weights := fun i ↦ if i.val + 1 = p then 1 else 0
+  nodes := fun i ↦ if 0 < i.val then 1 / ((p - (i.val - 1) : ℕ) : ℝ) else 0
 
 /-- Definitional unfolding of `linearTaylorTableau`. -/
 lemma linearTaylorTableau_def (p : ℕ) :
     linearTaylorTableau p =
-      ⟨Matrix.of fun i j ↦ if i.1 = j.1 + 1 then 1 / ((p - j.1 : ℕ) : ℝ) else 0,
-        fun i ↦ if i.1 + 1 = p then 1 else 0,
-        fun i ↦ if 0 < i.1 then 1 / ((p - (i.1 - 1) : ℕ) : ℝ) else 0⟩ := rfl
+      ⟨Matrix.of fun i j ↦ if i.val = j.val + 1 then 1 / ((p - j.val : ℕ) : ℝ) else 0,
+        fun i ↦ if i.val + 1 = p then 1 else 0,
+        fun i ↦ if 0 < i.val then 1 / ((p - (i.val - 1) : ℕ) : ℝ) else 0⟩ := rfl
 
 /-- Matrix entry formula for `linearTaylorTableau`. -/
 @[simp, grind =] lemma linearTaylorTableau_matrix_apply (p : ℕ) (i j : Fin p) :
     (linearTaylorTableau p).matrix i j =
-      if i.1 = j.1 + 1 then 1 / ((p - j.1 : ℕ) : ℝ) else 0 := rfl
+      if i.val = j.val + 1 then 1 / ((p - j.val : ℕ) : ℝ) else 0 := rfl
 
 /-- Quadrature weight formula for `linearTaylorTableau`. -/
 @[simp, grind =] lemma linearTaylorTableau_weights_apply (p : ℕ) (i : Fin p) :
-    (linearTaylorTableau p).weights i = if i.1 + 1 = p then 1 else 0 := rfl
+    (linearTaylorTableau p).weights i = if i.val + 1 = p then 1 else 0 := rfl
 
 /-- Stage node formula for `linearTaylorTableau`. -/
 @[simp, grind =] lemma linearTaylorTableau_nodes_apply (p : ℕ) (i : Fin p) :
     (linearTaylorTableau p).nodes i =
-      if 0 < i.1 then 1 / ((p - (i.1 - 1) : ℕ) : ℝ) else 0 := rfl
+      if 0 < i.val then 1 / ((p - (i.val - 1) : ℕ) : ℝ) else 0 := rfl
 
 /-- `linearTaylorTableau p` is explicit for every `p : ℕ`. -/
 theorem linearTaylorTableau_isExplicit (p : ℕ) : (linearTaylorTableau p).IsExplicit := by
   intro i j hij
   rw [linearTaylorTableau_matrix_apply, ite_eq_right]
   intro heq
-  have hle : i.1 ≤ j.1 := Fin.le_def.mp hij
+  have hle : i.val ≤ j.val := Fin.le_def.mp hij
   omega
 
 /-- `linearTaylorTableau p` is node-consistent for every `p : ℕ`. -/
@@ -763,13 +763,13 @@ theorem linearTaylorTableau_isNodeConsistent (p : ℕ) :
     (linearTaylorTableau p).IsNodeConsistent := by
   intro i
   rw [linearTaylorTableau_nodes_apply]
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hi_pos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hi_pos
   · rw [ite_eq_right (by omega)]
     symm
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rw [linearTaylorTableau_matrix_apply, ite_eq_right (by omega)]
   · rw [ite_eq_left hi_pos]
-    let j₀ : Fin p := ⟨i.1 - 1, by omega⟩
+    let j₀ : Fin p := ⟨i.val - 1, by omega⟩
     symm
     rw [Finset.sum_eq_single j₀]
     · rw [linearTaylorTableau_matrix_apply, ite_eq_left (by dsimp only [j₀]; omega)]
@@ -786,25 +786,25 @@ theorem linearTaylorTableau_isNodeConsistent (p : ℕ) :
 /-- Closed-form stage coefficients of `linearTaylorTableau p`: for `l ≤ i.1`,
 `iterStageCoeff (linearTaylorTableau p) i l = ((p - i.1)! : ℝ) / ((p - i.1 + l)! : ℝ)`. -/
 theorem iterStageCoeff_linearTaylorTableau (p : ℕ) :
-    ∀ (l : ℕ) (i : Fin p), l ≤ i.1 →
+    ∀ (l : ℕ) (i : Fin p), l ≤ i.val →
       (linearTaylorTableau p).iterStageCoeff i l =
-        (((p - i.1).factorial : ℝ)) / (((p - i.1 + l).factorial : ℝ))
+        (((p - i.val).factorial : ℝ)) / (((p - i.val + l).factorial : ℝ))
   | 0, i, _ => by
     rw [iterStageCoeff_zero, add_zero, div_self]
     exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   | l + 1, i, hli => by
     rw [iterStageCoeff_succ]
-    let j₀ : Fin p := ⟨i.1 - 1, by omega⟩
+    let j₀ : Fin p := ⟨i.val - 1, by omega⟩
     rw [Finset.sum_eq_single j₀]
-    · have hji : i.1 = j₀.1 + 1 := by dsimp only [j₀]; omega
-      have hlj : l ≤ j₀.1 := by dsimp only [j₀]; omega
+    · have hji : i.val = j₀.val + 1 := by dsimp only [j₀]; omega
+      have hlj : l ≤ j₀.val := by dsimp only [j₀]; omega
       rw [linearTaylorTableau_matrix_apply, ite_eq_left hji,
         iterStageCoeff_linearTaylorTableau p l j₀ hlj]
-      have hsub2 : p - j₀.1 + l = p - i.1 + (l + 1) := by dsimp only [j₀]; omega
-      have hsub1 : p - j₀.1 = p - i.1 + 1 := by dsimp only [j₀]; omega
-      rw [hsub2, hsub1, Nat.factorial_succ (p - i.1)]
-      have hnz1 : ((p - i.1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      have hnz2 : (((p - i.1 + (l + 1)).factorial : ℕ) : ℝ) ≠ 0 :=
+      have hsub2 : p - j₀.val + l = p - i.val + (l + 1) := by dsimp only [j₀]; omega
+      have hsub1 : p - j₀.val = p - i.val + 1 := by dsimp only [j₀]; omega
+      rw [hsub2, hsub1, Nat.factorial_succ (p - i.val)]
+      have hnz1 : ((p - i.val + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+      have hnz2 : (((p - i.val + (l + 1)).factorial : ℕ) : ℝ) ≠ 0 :=
         Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
       push_cast
       field_simp
@@ -826,11 +826,11 @@ theorem linearTaylorTableau_isLinearAutonomousOrder {p : ℕ} (hp : 1 ≤ p) :
   have hlp : l < p := Finset.mem_range.mp hl
   let iLast : Fin p := ⟨p - 1, by omega⟩
   rw [Finset.sum_eq_single iLast]
-  · have hlast : iLast.1 + 1 = p := by dsimp only [iLast]; omega
-    have hli : l ≤ iLast.1 := by dsimp only [iLast]; omega
+  · have hlast : iLast.val + 1 = p := by dsimp only [iLast]; omega
+    have hli : l ≤ iLast.val := by dsimp only [iLast]; omega
     rw [linearTaylorTableau_weights_apply, ite_eq_left hlast, one_mul,
       iterStageCoeff_linearTaylorTableau p l iLast hli]
-    have hpi : p - iLast.1 = 1 := by dsimp only [iLast]; omega
+    have hpi : p - iLast.val = 1 := by dsimp only [iLast]; omega
     rw [hpi, Nat.factorial_one, Nat.cast_one, add_comm 1 l]
   · intro i _ hne
     rw [linearTaylorTableau_weights_apply, ite_eq_right]

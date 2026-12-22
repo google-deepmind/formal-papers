@@ -1,16 +1,15 @@
 module
 
 public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.ColumnReflection
-
-import all TauCeti.LinearAlgebra.Matrix.Cartan.ColumnReflection
 
 /-!
 # Generalized Cartan Matrices, Cartan Schemes, Weyl Groupoids, and Root Families
 
-Foundations of Heckenberger's classification of Nichols algebras of diagonal type: generalized
-Cartan matrices (`Matrix.IsGeneralizedCartan`), Cuntz--Heckenberger Cartan schemes
-(`NicholsAlgebra.CartanScheme`), simple root reflections and the Weyl groupoid
+Foundations of Heckenberger's classification of Nichols algebras of diagonal type, building on
+Mathlib's generalized Cartan matrices (`Matrix.IsGeneralizedCartan`): Cuntz--Heckenberger Cartan
+schemes (`NicholsAlgebra.CartanScheme`), simple root reflections and the Weyl groupoid
 (`NicholsAlgebra.WeylObj`) with classical Weyl-group recovery (`constUnitHomMulEquiv`), generalized
 root families (`NicholsAlgebra.IsWeylRootFamily`) with positive-root bijections, and Heckenberger's
 connected $5$-chamber, $5$-positive-root rank-$2$ non-Cartan scheme (`nonCartanScheme`,
@@ -18,7 +17,8 @@ connected $5$-chamber, $5$-positive-root rank-$2$ non-Cartan scheme (`nonCartanS
 
 ## Main declarations
 
-- `Matrix.IsGeneralizedCartan`, `Matrix.IsFiniteCartan.isGeneralizedCartan`
+- `Matrix.isGeneralizedCartan_cartanMatrix_A`, `Matrix.isGeneralizedCartan_cartanMatrix_B`,
+  `Matrix.isGeneralizedCartan_cartanMatrix_C`, `Matrix.isGeneralizedCartan_cartanMatrix_G₂`
 - `NicholsAlgebra.CartanScheme`, `NicholsAlgebra.CartanScheme.const`,
   `NicholsAlgebra.CartanScheme.reflectSubgroup`, `NicholsAlgebra.CartanScheme.SameComponent`,
   `NicholsAlgebra.CartanScheme.IsConnected`, `NicholsAlgebra.CartanScheme.IsStandard`
@@ -37,26 +37,24 @@ connected $5$-chamber, $5$-positive-root rank-$2$ non-Cartan scheme (`nonCartanS
 
 ## Source correspondence
 
-- Subsection `\label{subsec:nac-cartan-scheme}`: `Matrix.IsGeneralizedCartan`,
-  `NicholsAlgebra.CartanScheme`, `NicholsAlgebra.WeylObj`, `NicholsAlgebra.IsWeylRootFamily`,
-  `NicholsAlgebra.nonCartanScheme`, `NicholsAlgebra.nonCartanRootFamily`.
-- Definition `\label{def:nac-cartan-scheme}`: `Matrix.IsGeneralizedCartan`,
-  `Matrix.isGeneralizedCartan_def`, `Matrix.isGeneralizedCartan_iff`,
-  `Matrix.IsFiniteCartan.isGeneralizedCartan`, `NicholsAlgebra.CartanScheme`,
+- Subsection: `NicholsAlgebra.CartanScheme`, `NicholsAlgebra.WeylObj`,
+  `NicholsAlgebra.IsWeylRootFamily`, `NicholsAlgebra.nonCartanScheme`,
+  `NicholsAlgebra.nonCartanRootFamily`.
+- Definition: `NicholsAlgebra.CartanScheme`,
   `NicholsAlgebra.CartanScheme.const`, `NicholsAlgebra.CartanScheme.reflectSubgroup`,
   `NicholsAlgebra.CartanScheme.SameComponent`, `NicholsAlgebra.CartanScheme.IsConnected`,
   `NicholsAlgebra.CartanScheme.IsStandard`,
   `NicholsAlgebra.rootBasis`, `NicholsAlgebra.CartanScheme.simpleReflection`.
-- Theorem `\label{thm:nac-weyl-groupoid}`:
+- Theorem:
   `NicholsAlgebra.CartanScheme.simpleReflection_rootBasis_self`,
   `NicholsAlgebra.CartanScheme.simpleReflection_reflectObj`,
   `NicholsAlgebra.CartanScheme.simpleReflection_simpleReflection`,
   `NicholsAlgebra.CartanScheme.simpleReflection_symm`, `NicholsAlgebra.IsWeylHom`,
   `NicholsAlgebra.WeylObj`, `NicholsAlgebra.instGroupoidWeylObj`, `NicholsAlgebra.simpleWeylHom`,
   `NicholsAlgebra.inv_simpleWeylHom`, `NicholsAlgebra.constUnitHomMulEquiv`.
-- Definition `\label{def:nac-root-system}`: `NicholsAlgebra.IsNonnegVec`,
+- Definition: `NicholsAlgebra.IsNonnegVec`,
   `NicholsAlgebra.posRoots`, `NicholsAlgebra.IsWeylRootFamily`.
-- Theorem `\label{thm:nac-root-system-properties}`:
+- Theorem:
   `NicholsAlgebra.IsWeylRootFamily.image_weylHom`,
   `NicholsAlgebra.IsWeylRootFamily.simpleReflection_mem_posRoots_of_ne`,
   `NicholsAlgebra.IsWeylRootFamily.posRootsDiffEquiv`,
@@ -83,57 +81,18 @@ namespace Matrix
 section GeneralizedCartan
 variable {I : Type*}
 
-/-- A square integer matrix $M \in \mathrm{Mat}_{I \times I}(\mathbb{Z})$ is a **generalized Cartan
-matrix** if $M_{i,i} = 2$ for all $i$, $M_{i,j} \le 0$ for $i \ne j$, and
-$M_{i,j} = 0 \iff M_{j,i} = 0$. -/
-def IsGeneralizedCartan (M : Matrix I I ℤ) : Prop :=
-  (∀ i, M i i = 2) ∧ (∀ i j, i ≠ j → M i j ≤ 0) ∧ ∀ i j, M i j = 0 ↔ M j i = 0
-
-/-- Unfolding equation for `Matrix.IsGeneralizedCartan`. -/
-theorem isGeneralizedCartan_def (M : Matrix I I ℤ) :
-    M.IsGeneralizedCartan =
-      ((∀ i, M i i = 2) ∧ (∀ i j, i ≠ j → M i j ≤ 0) ∧ ∀ i j, M i j = 0 ↔ M j i = 0) := rfl
-
-/-- Characterization of `Matrix.IsGeneralizedCartan` by its diagonal, off-diagonal, and
-zero-symmetry conditions. -/
-@[grind =]
-theorem isGeneralizedCartan_iff {M : Matrix I I ℤ} :
-    M.IsGeneralizedCartan ↔
-      (∀ i, M i i = 2) ∧ (∀ i j, i ≠ j → M i j ≤ 0) ∧ ∀ i j, M i j = 0 ↔ M j i = 0 := Iff.rfl
-
 namespace IsGeneralizedCartan
 variable {M : Matrix I I ℤ} (hM : M.IsGeneralizedCartan)
 include hM
 
-/-- Every diagonal entry of a generalized Cartan matrix `M` equals `2`. -/
-theorem diag (i : I) : M i i = 2 := hM.1 i
-
 /-- Every diagonal entry of the transpose `Mᵀ` of a generalized Cartan matrix `M` equals `2`. -/
-theorem transpose_diag (i : I) : Mᵀ i i = 2 := hM.1 i
-
-/-- Every off-diagonal entry of a generalized Cartan matrix `M` is nonpositive. -/
-theorem offDiag_nonpos {i j : I} (h : i ≠ j) : M i j ≤ 0 := hM.2.1 i j h
-
-theorem eq_zero_iff (i j : I) : M i j = 0 ↔ M j i = 0 := hM.2.2 i j
-
-/-- The transpose of a generalized Cartan matrix is a generalized Cartan matrix. -/
-protected theorem transpose : Mᵀ.IsGeneralizedCartan :=
-  ⟨fun i ↦ hM.diag i, fun _ _ h ↦ hM.offDiag_nonpos h.symm, fun i j ↦ hM.eq_zero_iff j i⟩
+theorem transpose_diag (i : I) : Mᵀ i i = 2 := hM.diag i
 
 /-- Reindexing a generalized Cartan matrix along an equivalence preserves `IsGeneralizedCartan`. -/
 theorem reindex {J : Type*} (e : I ≃ J) : (M.reindex e e).IsGeneralizedCartan :=
-  ⟨fun i ↦ hM.diag (e.symm i), fun _ _ h ↦ hM.offDiag_nonpos (e.symm.injective.ne h),
-    fun i j ↦ hM.eq_zero_iff (e.symm i) (e.symm j)⟩
+  hM.submatrix e.symm.injective
 
 end IsGeneralizedCartan
-
-@[simp] theorem isGeneralizedCartan_transpose_iff {M : Matrix I I ℤ} :
-    Mᵀ.IsGeneralizedCartan ↔ M.IsGeneralizedCartan :=
-  ⟨fun h ↦ h.transpose, IsGeneralizedCartan.transpose⟩
-
-/-- Every finite-type Cartan matrix (`Matrix.IsFiniteCartan`) is a generalized Cartan matrix. -/
-theorem IsFiniteCartan.isGeneralizedCartan [Fintype I] [DecidableEq I] {M : Matrix I I ℤ}
-    (hM : M.IsFiniteCartan) : M.IsGeneralizedCartan := ⟨hM.diag, hM.offDiag_nonpos, hM.zero_comm⟩
 
 /-- The classical Cartan matrix `CartanMatrix.A n` is a generalized Cartan matrix for every `n`. -/
 theorem isGeneralizedCartan_cartanMatrix_A (n : ℕ) : (CartanMatrix.A n).IsGeneralizedCartan :=
@@ -147,7 +106,7 @@ theorem isGeneralizedCartan_cartanMatrix_B (n : ℕ) : (CartanMatrix.B n).IsGene
 
 /-- The classical Cartan matrix `CartanMatrix.C n` is a generalized Cartan matrix for every `n`. -/
 theorem isGeneralizedCartan_cartanMatrix_C (n : ℕ) : (CartanMatrix.C n).IsGeneralizedCartan := by
-  rw [← CartanMatrix.B_transpose n, isGeneralizedCartan_transpose_iff]
+  rw [← CartanMatrix.B_transpose n, Matrix.IsGeneralizedCartan.transpose_iff]
   exact isGeneralizedCartan_cartanMatrix_B n
 
 /-- The exceptional Cartan matrix `CartanMatrix.G₂` is a generalized Cartan matrix. -/
@@ -177,7 +136,7 @@ having diagonal entries equal to `2`. -/
 theorem exists_not_isGeneralizedCartan_fin_two :
     ∃ M : Matrix (Fin 2) (Fin 2) ℤ, (∀ i, M i i = 2) ∧ ¬ M.IsGeneralizedCartan := by
   refine ⟨Matrix.of fun i j : Fin 2 ↦ if i = j then 2 else 1, fun i ↦ by simp, fun hM ↦ ?_⟩
-  have hoff := hM.offDiag_nonpos (by decide : (0 : Fin 2) ≠ 1); simp at hoff
+  have hoff := hM.offDiag_nonpos 0 1 (by decide : (0 : Fin 2) ≠ 1); simp at hoff
 
 end GeneralizedCartan
 end Matrix
@@ -217,10 +176,10 @@ theorem involutive_reflectObj (i : I) : Function.Involutive (C.reflectObj i) :=
 
 /-- Every off-diagonal entry `C.cartan a i j` (`i ≠ j`) in a Cartan scheme is nonpositive. -/
 theorem cartan_offDiag_nonpos (a : A) {i j : I} (h : i ≠ j) : C.cartan a i j ≤ 0 :=
-  (C.isGeneralizedCartan a).offDiag_nonpos h
+  (C.isGeneralizedCartan a).offDiag_nonpos i j h
 
 theorem cartan_eq_zero_iff (a : A) (i j : I) : C.cartan a i j = 0 ↔ C.cartan a j i = 0 :=
-  (C.isGeneralizedCartan a).eq_zero_iff i j
+  (C.isGeneralizedCartan a).zero_comm i j
 
 @[simp, grind =] theorem cartan_reflectObj_apply (a : A) (i j : I) :
     C.cartan (C.reflectObj i a) i j = C.cartan a i j := C.cartan_reflectObj_row a i j
@@ -492,25 +451,25 @@ structure WeylObj (C : CartanScheme I A) where
 instance instGroupoidWeylObj (C : CartanScheme I A) : Groupoid (WeylObj C) where
   Hom x y := { w : (I → ℤ) ≃ₗ[ℤ] (I → ℤ) // IsWeylHom C x.obj w y.obj }
   id x := ⟨.refl ℤ (I → ℤ), .id x.obj⟩
-  comp f g := ⟨f.1.trans g.1, f.2.trans g.2⟩
-  inv f := ⟨f.1.symm, f.2.symm⟩
+  comp f g := ⟨f.val.trans g.val, f.property.trans g.property⟩
+  inv f := ⟨f.val.symm, f.property.symm⟩
   id_comp _ := Subtype.ext (LinearEquiv.refl_trans _)
   comp_id _ := Subtype.ext (LinearEquiv.trans_refl _)
   assoc _ _ _ := Subtype.ext (LinearEquiv.trans_assoc _ _ _)
-  inv_comp f := Subtype.ext (LinearEquiv.symm_trans_self f.1)
-  comp_inv f := Subtype.ext (LinearEquiv.self_trans_symm f.1)
+  inv_comp f := Subtype.ext (LinearEquiv.symm_trans_self f.val)
+  comp_inv f := Subtype.ext (LinearEquiv.self_trans_symm f.val)
 
 @[simp, grind =] theorem weylObj_id_val {C : CartanScheme I A} (x : WeylObj C) :
     Subtype.val (𝟙 x) = LinearEquiv.refl ℤ (I → ℤ) := rfl
 
 @[simp, grind =] theorem weylObj_comp_val {C : CartanScheme I A} {x y z : WeylObj C}
-    (f : x ⟶ y) (g : y ⟶ z) : Subtype.val (f ≫ g) = f.1.trans g.1 := rfl
+    (f : x ⟶ y) (g : y ⟶ z) : Subtype.val (f ≫ g) = f.val.trans g.val := rfl
 
 @[simp, grind =] theorem weylObj_groupoidInv_val {C : CartanScheme I A} {x y : WeylObj C}
-    (f : x ⟶ y) : Subtype.val (Groupoid.inv f) = f.1.symm := rfl
+    (f : x ⟶ y) : Subtype.val (Groupoid.inv f) = f.val.symm := rfl
 
 @[simp, grind =] theorem weylObj_inv_val {C : CartanScheme I A} {x y : WeylObj C} (f : x ⟶ y) :
-    Subtype.val (CategoryTheory.inv f) = f.1.symm := by rw [← Groupoid.inv_eq_inv]; rfl
+    Subtype.val (CategoryTheory.inv f) = f.val.symm := by rw [← Groupoid.inv_eq_inv]; rfl
 
 /-- The generating morphism $s_i^a : a \to r_i(a)$ in the Weyl groupoid `WeylObj C`. -/
 noncomputable def simpleWeylHom (C : CartanScheme I A) (a : A) (i : I) :
@@ -564,7 +523,7 @@ theorem CartanScheme.sameComponent_iff_nonempty_hom {C : CartanScheme I A} {a b 
         hg
     exact hgen a
   · refine (show ∀ {x y : A} {w : (I → ℤ) ≃ₗ[ℤ] (I → ℤ)},
-        IsWeylHom C x w y → C.SameComponent x y from fun hw ↦ ?_) f.2
+        IsWeylHom C x w y → C.SameComponent x y from fun hw ↦ ?_) f.property
     induction hw with
     | id => exact CartanScheme.SameComponent.refl C _
     | @step y' _ i _ ih => exact ih.trans (C.sameComponent_reflectObj i y')
@@ -593,10 +552,10 @@ theorem weylObj_end_one_val {C : CartanScheme I A} (x : WeylObj C) :
     Subtype.val (1 : x ⟶ x) = 1 := rfl
 
 @[simp, grind =] theorem weylObj_end_mul_val {C : CartanScheme I A} {x : WeylObj C} (f g : x ⟶ x) :
-    Subtype.val (f * g) = f.1 * g.1 := rfl
+    Subtype.val (f * g) = f.val * g.val := rfl
 
 @[grind =] theorem weylObj_end_inv_val {C : CartanScheme I A} {x : WeylObj C} (f : x ⟶ x) :
-    Subtype.val (f⁻¹ : x ⟶ x) = f.1⁻¹ := rfl
+    Subtype.val (f⁻¹ : x ⟶ x) = f.val⁻¹ := rfl
 
 /-- On a constant Cartan scheme `CartanScheme.const A hM`, every simple reflection equals the
 column reflection of `Mᵀ`. -/
@@ -606,49 +565,68 @@ theorem simpleReflection_const_eq [DecidableEq I] (A : Type*) {M : Matrix I I �
       Mᵀ.columnReflection hM.transpose_diag i :=
   (CartanScheme.const A hM).simpleReflection_def a i
 
+/-- Every Weyl endomorphism on a one-object constant Cartan scheme belongs to
+`Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k)`. -/
+theorem mem_columnReflectionGroup_of_isWeylHom_const_unit [DecidableEq I] {M : Matrix I I ℤ}
+    (hM : M.IsGeneralizedCartan) {w : (I → ℤ) ≃ₗ[ℤ] (I → ℤ)}
+    (hw : IsWeylHom (CartanScheme.const Unit hM) () w ()) :
+    w ∈ Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k) := by
+  have hgen : ∀ a b : Unit, ∀ g : (I → ℤ) ≃ₗ[ℤ] (I → ℤ),
+      IsWeylHom (CartanScheme.const Unit hM) a g b →
+        g ∈ Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k) := by
+    intro a b g hg; induction hg with
+    | id => exact Subgroup.one_mem _
+    | @step b' w' i _ ih =>
+      rw [simpleReflection_const_eq Unit hM b' i]
+      exact Subgroup.mul_mem _ (Mᵀ.columnReflection_mem_columnReflectionGroup _ i) ih
+  exact hgen () () w hw
+
 /-- Characterization of Weyl endomorphisms on a one-object constant Cartan scheme: `w` is a
-morphism `() ⟶ ()` in `WeylObj (CartanScheme.const Unit hM)` iff `w` belongs to the classical Weyl
-group `Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k)`. -/
-theorem isWeylHom_const_unit_iff_mem_columnReflectionGroup [DecidableEq I] {M : Matrix I I ℤ}
+morphism `() ⟶ ()` in `WeylObj (CartanScheme.const Unit hM)` iff `w` belongs to the subgroup
+generated by the column reflections `Mᵀ.columnReflection hM.transpose_diag`. -/
+theorem isWeylHom_const_unit_iff_mem_closure_columnReflection [DecidableEq I] {M : Matrix I I ℤ}
     (hM : M.IsGeneralizedCartan) (w : (I → ℤ) ≃ₗ[ℤ] (I → ℤ)) :
     IsWeylHom (CartanScheme.const Unit hM) () w () ↔
-      w ∈ Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k) := by
+      w ∈ Subgroup.closure (Set.range (Mᵀ.columnReflection hM.transpose_diag)) := by
   refine ⟨fun hw ↦ ?_, fun hw ↦ Subgroup.closure_induction ?_ (IsWeylHom.id ())
     (fun _ _ _ _ hx hy ↦ hy.trans hx) (fun _ _ hx ↦ hx.symm) hw⟩
   · have hgen : ∀ a b : Unit, ∀ g : (I → ℤ) ≃ₗ[ℤ] (I → ℤ),
         IsWeylHom (CartanScheme.const Unit hM) a g b →
-          g ∈ Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k) := by
+          g ∈ Subgroup.closure (Set.range (Mᵀ.columnReflection hM.transpose_diag)) := by
       intro a b g hg; induction hg with
       | id => exact Subgroup.one_mem _
       | @step b' w' i _ ih =>
         rw [simpleReflection_const_eq Unit hM b' i]
-        exact Subgroup.mul_mem _ (Mᵀ.columnReflection_mem_columnReflectionGroup _ i) ih
+        exact Subgroup.mul_mem _ (Subgroup.subset_closure ⟨i, rfl⟩) ih
     exact hgen () () w hw
   · rintro g ⟨i, rfl⟩
-    have hsr : Mᵀ.columnReflection (fun k ↦ hM.diag k) i =
+    have hsr : Mᵀ.columnReflection hM.transpose_diag i =
         (CartanScheme.const Unit hM).simpleReflection () i :=
       (simpleReflection_const_eq Unit hM () i).symm
     rw [hsr]; exact IsWeylHom.simpleReflection (CartanScheme.const Unit hM) () i
 
 /-- **Classical Weyl-group recovery**: for any generalized Cartan matrix `M`, the vertex group at
-`()` of `CartanScheme.const Unit hM` is canonically isomorphic via a `MulEquiv` to
-`(Mᵀ).columnReflectionGroup (fun k ↦ hM.diag k)`. -/
+`()` of `CartanScheme.const Unit hM` is canonically isomorphic via a `MulEquiv` to the subgroup
+generated by the column reflections `Mᵀ.columnReflection hM.transpose_diag`. -/
 def constUnitHomMulEquiv [DecidableEq I] {M : Matrix I I ℤ} (hM : M.IsGeneralizedCartan) :
     ((⟨()⟩ : WeylObj (CartanScheme.const Unit hM)) ⟶ ⟨()⟩) ≃*
-      Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k) where
-  toFun f := ⟨f.1, (isWeylHom_const_unit_iff_mem_columnReflectionGroup hM f.1).mp f.2⟩
-  invFun g := ⟨g.1, (isWeylHom_const_unit_iff_mem_columnReflectionGroup hM g.1).mpr g.2⟩
+      Subgroup.closure (Set.range (Mᵀ.columnReflection hM.transpose_diag)) where
+  toFun f :=
+    ⟨f.val, (isWeylHom_const_unit_iff_mem_closure_columnReflection hM f.val).mp f.property⟩
+  invFun g :=
+    ⟨g.val, (isWeylHom_const_unit_iff_mem_closure_columnReflection hM g.val).mpr g.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext rfl
 
 @[simp, grind =] theorem constUnitHomMulEquiv_apply_val [DecidableEq I] {M : Matrix I I ℤ}
     (hM : M.IsGeneralizedCartan) (f : (⟨()⟩ : WeylObj (CartanScheme.const Unit hM)) ⟶ ⟨()⟩) :
-    (constUnitHomMulEquiv hM f).1 = f.1 := rfl
+    (constUnitHomMulEquiv hM f).val = f.val := rfl
 
 @[simp, grind =] theorem constUnitHomMulEquiv_symm_apply_val [DecidableEq I] {M : Matrix I I ℤ}
-    (hM : M.IsGeneralizedCartan) (g : Mᵀ.columnReflectionGroup (fun k ↦ hM.diag k)) :
-    ((constUnitHomMulEquiv hM).symm g).1 = g.1 := rfl
+    (hM : M.IsGeneralizedCartan)
+    (g : Subgroup.closure (Set.range (Mᵀ.columnReflection hM.transpose_diag))) :
+    ((constUnitHomMulEquiv hM).symm g).val = g.val := rfl
 
 end WeylGroupoid
 
@@ -791,7 +769,7 @@ private theorem image_of_isWeylHom {a b : A} {w : (I → ℤ) ≃ₗ[ℤ] (I →
 
 /-- Every morphism `f : x ⟶ y` in `WeylObj C` maps `Δ x.obj` onto `Δ y.obj`. -/
 theorem image_weylHom {x y : WeylObj C} (f : x ⟶ y) :
-    f.1 '' (Δ x.obj) = Δ y.obj := hΔ.image_of_isWeylHom f.2
+    f.val '' (Δ x.obj) = Δ y.obj := hΔ.image_of_isWeylHom f.property
 
 /-- If $\alpha \in \Delta^a_+ \setminus \{\alpha_i\}$, then $s_i^a(\alpha)$ remains in
 $\Delta^{r_i(a)}_+$ and satisfies $s_i^a(\alpha) \ne \alpha_i$. -/
@@ -825,22 +803,23 @@ theorem simpleReflection_mem_posRoots_of_ne {a : A} {i : I} {α : I → ℤ}
 `posRoots Δ (C.reflectObj i a) \ {rootBasis i}` induced by the simple reflection $s_i^a$. -/
 noncomputable def posRootsDiffEquiv (a : A) (i : I) :
     ↑(posRoots Δ a \ {rootBasis i}) ≃ ↑(posRoots Δ (C.reflectObj i a) \ {rootBasis i}) where
-  toFun α := ⟨C.simpleReflection a i α.1,
-    let h := hΔ.simpleReflection_mem_posRoots_of_ne α.2.1 α.2.2; ⟨h.1, h.2⟩⟩
-  invFun β := ⟨C.simpleReflection (C.reflectObj i a) i β.1, by
-    have h := hΔ.simpleReflection_mem_posRoots_of_ne (a := C.reflectObj i a) β.2.1 β.2.2
+  toFun α := ⟨C.simpleReflection a i α.val,
+    let h := hΔ.simpleReflection_mem_posRoots_of_ne α.property.1 α.property.2; ⟨h.1, h.2⟩⟩
+  invFun β := ⟨C.simpleReflection (C.reflectObj i a) i β.val, by
+    have h := hΔ.simpleReflection_mem_posRoots_of_ne (a :=
+      C.reflectObj i a) β.property.1 β.property.2
     rw [C.reflectObj_reflectObj i a] at h; exact ⟨h.1, h.2⟩⟩
   left_inv α := by ext; simp
   right_inv β := by ext; simp
 
 @[simp, grind =] theorem posRootsDiffEquiv_apply_coe (a : A) (i : I)
     (α : ↑(posRoots Δ a \ {rootBasis i})) :
-    (hΔ.posRootsDiffEquiv a i α : I → ℤ) = C.simpleReflection a i α.1 := rfl
+    (hΔ.posRootsDiffEquiv a i α : I → ℤ) = C.simpleReflection a i α.val := rfl
 
 @[simp, grind =] theorem posRootsDiffEquiv_symm_apply_coe (a : A) (i : I)
     (β : ↑(posRoots Δ (C.reflectObj i a) \ {rootBasis i})) :
-    ((hΔ.posRootsDiffEquiv a i).symm β : I → ℤ) = C.simpleReflection a i β.1 := by
-  change C.simpleReflection (C.reflectObj i a) i β.1 = _; rw [C.simpleReflection_reflectObj a i]
+    ((hΔ.posRootsDiffEquiv a i).symm β : I → ℤ) = C.simpleReflection a i β.val := by
+  change C.simpleReflection (C.reflectObj i a) i β.val = _; rw [C.simpleReflection_reflectObj a i]
 
 /-- Explicit bijection `posRoots Δ a ≃ posRoots Δ (C.reflectObj i a)` fixing `rootBasis i` and
 acting as `C.simpleReflection a i` on all other positive roots. -/
@@ -849,27 +828,28 @@ noncomputable def posRootsSimpleEquiv (a : A) (i : I) :
   classical
   exact
     { toFun := fun α ↦
-        if h : α.1 = rootBasis i then ⟨rootBasis i, hΔ.rootBasis_mem_posRoots (C.reflectObj i a) i⟩
-        else ⟨(hΔ.posRootsDiffEquiv a i ⟨α.1, α.2, h⟩).1,
-          (hΔ.posRootsDiffEquiv a i ⟨α.1, α.2, h⟩).2.1⟩
+        if h : α.val =
+          rootBasis i then ⟨rootBasis i, hΔ.rootBasis_mem_posRoots (C.reflectObj i a) i⟩
+        else ⟨(hΔ.posRootsDiffEquiv a i ⟨α.val, α.property, h⟩).val,
+          (hΔ.posRootsDiffEquiv a i ⟨α.val, α.property, h⟩).property.1⟩
       invFun := fun β ↦
-        if h : β.1 = rootBasis i then ⟨rootBasis i, hΔ.rootBasis_mem_posRoots a i⟩
-        else ⟨((hΔ.posRootsDiffEquiv a i).symm ⟨β.1, β.2, h⟩).1,
-          ((hΔ.posRootsDiffEquiv a i).symm ⟨β.1, β.2, h⟩).2.1⟩
+        if h : β.val = rootBasis i then ⟨rootBasis i, hΔ.rootBasis_mem_posRoots a i⟩
+        else ⟨((hΔ.posRootsDiffEquiv a i).symm ⟨β.val, β.property, h⟩).val,
+          ((hΔ.posRootsDiffEquiv a i).symm ⟨β.val, β.property, h⟩).property.1⟩
       left_inv := fun α ↦ by
-        apply Subtype.ext; by_cases h : α.1 = rootBasis i
+        apply Subtype.ext; by_cases h : α.val = rootBasis i
         · simp [h]
-        · have hne : (hΔ.posRootsDiffEquiv a i ⟨α.1, α.2, h⟩).1 ≠ rootBasis i :=
-            (hΔ.posRootsDiffEquiv a i ⟨α.1, α.2, h⟩).2.2
+        · have hne : (hΔ.posRootsDiffEquiv a i ⟨α.val, α.property, h⟩).val ≠ rootBasis i :=
+            (hΔ.posRootsDiffEquiv a i ⟨α.val, α.property, h⟩).property.2
           simp only [dite_eq_right h, dite_eq_right hne]
-          exact congrArg Subtype.val ((hΔ.posRootsDiffEquiv a i).left_inv ⟨α.1, α.2, h⟩)
+          exact congrArg Subtype.val ((hΔ.posRootsDiffEquiv a i).left_inv ⟨α.val, α.property, h⟩)
       right_inv := fun β ↦ by
-        apply Subtype.ext; by_cases h : β.1 = rootBasis i
+        apply Subtype.ext; by_cases h : β.val = rootBasis i
         · simp [h]
-        · have hne : ((hΔ.posRootsDiffEquiv a i).symm ⟨β.1, β.2, h⟩).1 ≠ rootBasis i :=
-            ((hΔ.posRootsDiffEquiv a i).symm ⟨β.1, β.2, h⟩).2.2
+        · have hne : ((hΔ.posRootsDiffEquiv a i).symm ⟨β.val, β.property, h⟩).val ≠ rootBasis i :=
+            ((hΔ.posRootsDiffEquiv a i).symm ⟨β.val, β.property, h⟩).property.2
           simp only [dite_eq_right h, dite_eq_right hne]
-          exact congrArg Subtype.val ((hΔ.posRootsDiffEquiv a i).right_inv ⟨β.1, β.2, h⟩) }
+          exact congrArg Subtype.val ((hΔ.posRootsDiffEquiv a i).right_inv ⟨β.val, β.property, h⟩) }
 
 @[simp] theorem posRootsSimpleEquiv_apply_rootBasis (a : A) (i : I) :
     (hΔ.posRootsSimpleEquiv a i ⟨rootBasis i, hΔ.rootBasis_mem_posRoots a i⟩ : I → ℤ) =
@@ -878,8 +858,8 @@ noncomputable def posRootsSimpleEquiv (a : A) (i : I) :
 /-- On any positive root `α ≠ rootBasis i`, `hΔ.posRootsSimpleEquiv a i` acts as
 `C.simpleReflection a i`. -/
 theorem posRootsSimpleEquiv_apply_of_ne (a : A) (i : I) (α : ↑(posRoots Δ a))
-    (hne : α.1 ≠ rootBasis i) :
-    (hΔ.posRootsSimpleEquiv a i α : I → ℤ) = C.simpleReflection a i α.1 := by
+    (hne : α.val ≠ rootBasis i) :
+    (hΔ.posRootsSimpleEquiv a i α : I → ℤ) = C.simpleReflection a i α.val := by
   classical simp [posRootsSimpleEquiv, hne]
 
 /-- Every Weyl morphism `IsWeylHom C a w b` witnesses a bijection between `posRoots Δ a` and
@@ -893,7 +873,7 @@ theorem nonempty_posRootsEquiv_of_isWeylHom {a b : A} {w : (I → ℤ) ≃ₗ[�
 /-- Every morphism `f : x ⟶ y` in `WeylObj C` induces `posRoots Δ x.obj ≃ posRoots Δ y.obj`. -/
 noncomputable def posRootsEquivOfHom {x y : WeylObj C} (f : x ⟶ y) :
     ↑(posRoots Δ x.obj) ≃ ↑(posRoots Δ y.obj) :=
-  Classical.choice (nonempty_posRootsEquiv_of_isWeylHom hΔ f.2)
+  Classical.choice (nonempty_posRootsEquiv_of_isWeylHom hΔ f.property)
 
 /-- The cardinality `Nat.card (posRoots Δ x.obj)` is constant along connected components of
 `WeylObj C`. -/

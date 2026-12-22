@@ -52,6 +52,11 @@ numeration on `[0, q_K)`, the sharp continued-fraction approximation inequality
   `Dynamics.ostrowskiBirkhoff_one_fifth_witness`, `Dynamics.ostrowskiBirkhoff_sqrt_two_witness`,
   `Dynamics.exists_isOstrowskiAdmissible_and_not_isOstrowskiAdmissible`: domain-authentic
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Bence Borda, *Limit laws of maximal Birkhoff sums for circle rotations via quantum modular
+  forms*, arXiv:2303.07796 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -950,28 +955,28 @@ noncomputable def ostrowskiEquiv {α : ℝ} {K : ℕ} (hK : (K : ℕ∞) ≤ cfL
     Fin (convDen α K) ≃ { b : ℕ → ℕ // IsOstrowskiAdmissible α K b ∧ ∀ ℓ, K ≤ ℓ → b ℓ = 0 } where
   toFun n := ⟨ostrowskiDigit α n.val, isOstrowskiAdmissible_ostrowskiDigit hK n.isLt,
     fun _ hℓ ↦ ostrowskiDigit_eq_zero_of_ge hK n.isLt hℓ⟩
-  invFun b := ⟨∑ ℓ ∈ Finset.range K, b.1 ℓ * convDen α ℓ,
-    sum_mul_convDen_lt_of_isOstrowskiAdmissible b.2.1 le_rfl⟩
+  invFun b := ⟨∑ ℓ ∈ Finset.range K, b.val ℓ * convDen α ℓ,
+    sum_mul_convDen_lt_of_isOstrowskiAdmissible b.property.1 le_rfl⟩
   left_inv n := Fin.ext (sum_ostrowskiDigit_mul_convDen_eq hK n.isLt)
   right_inv b := by
     apply Subtype.ext; funext ℓ
     by_cases hℓ : ℓ < K
-    · exact (ostrowskiDigit_unique hK b.2.1 rfl ℓ hℓ).symm
+    · exact (ostrowskiDigit_unique hK b.property.1 rfl ℓ hℓ).symm
     · have hge : K ≤ ℓ := Nat.le_of_not_lt hℓ
-      change ostrowskiDigit α (∑ j ∈ Finset.range K, b.1 j * convDen α j) ℓ = b.1 ℓ
+      change ostrowskiDigit α (∑ j ∈ Finset.range K, b.val j * convDen α j) ℓ = b.val ℓ
       rw [ostrowskiDigit_eq_zero_of_ge hK
-        (sum_mul_convDen_lt_of_isOstrowskiAdmissible b.2.1 le_rfl) hge, b.2.2 ℓ hge]
+        (sum_mul_convDen_lt_of_isOstrowskiAdmissible b.property.1 le_rfl) hge, b.property.2 ℓ hge]
 
 /-- Forward evaluation of `ostrowskiEquiv`. -/
 @[simp, grind =]
 theorem ostrowskiEquiv_apply {α : ℝ} {K : ℕ} (hK : (K : ℕ∞) ≤ cfLength α)
-    (n : Fin (convDen α K)) : (ostrowskiEquiv hK n).1 = ostrowskiDigit α n.val := rfl
+    (n : Fin (convDen α K)) : (ostrowskiEquiv hK n).val = ostrowskiDigit α n.val := rfl
 
 /-- Inverse evaluation of `ostrowskiEquiv`. -/
 @[simp, grind =]
 theorem ostrowskiEquiv_symm_apply {α : ℝ} {K : ℕ} (hK : (K : ℕ∞) ≤ cfLength α)
     (b : { b : ℕ → ℕ // IsOstrowskiAdmissible α K b ∧ ∀ ℓ, K ≤ ℓ → b ℓ = 0 }) :
-    ((ostrowskiEquiv hK).symm b).val = ∑ ℓ ∈ Finset.range K, b.1 ℓ * convDen α ℓ := rfl
+    ((ostrowskiEquiv hK).symm b).val = ∑ ℓ ∈ Finset.range K, b.val ℓ * convDen α ℓ := rfl
 
 end OstrowskiMultiDigit
 

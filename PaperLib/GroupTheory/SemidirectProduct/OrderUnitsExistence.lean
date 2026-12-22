@@ -797,7 +797,7 @@ private lemma exists_order_units_single {p : Polynomial ℤ} (hp : p.Monic)
         rfl
       have hplace_j : places[j] = zOfPlace ((e_fin.symm j).val) := by
         have hpl : places = tailPlaces.map zOfPlace := by rw [hplaces_eq, hall_eq]; rfl
-        have hidx : (tailPlaces.map zOfPlace)[(j : ℕ)]'(by rw [← hpl]; exact j.2) =
+        have hidx : (tailPlaces.map zOfPlace)[(j : ℕ)]'(by rw [← hpl]; exact j.isLt) =
             zOfPlace (tailPlaces[(j : ℕ)]'(by omega)) := List.getElem_map _
         rw [he_j_val]
         simpa only [Fin.getElem_fin, hpl] using hidx
@@ -1123,7 +1123,7 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
           (factors[j]).1 ∣ uvq.1 - 1) ∧
         (_root_.Matrix.of fun (r s : Fin (places_f i).length) ↦
           Real.log ‖Polynomial.eval ((places_f i)[s])
-            ((units_i'[r]'(by rw [hlen]; exact r.2)).1.map (Int.castRingHom ℂ))‖).det ≠ 0 := by
+            ((units_i'[r]'(by rw [hlen]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖).det ≠ 0 := by
     intro i
     let p := (factors[i]).1
     let g := (ps.eraseIdx i).prod
@@ -1187,12 +1187,12 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
       set A_new : _root_.Matrix (Fin (places_f i).length) (Fin (places_f i).length) ℝ :=
         _root_.Matrix.of fun r s ↦
           Real.log ‖Polynomial.eval ((places_f i)[s])
-            ((units_i'[r]'(by rw [hlen_u]; exact r.2)).1.map (Int.castRingHom ℂ))‖
+            ((units_i'[r]'(by rw [hlen_u]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖
       have hA_eq : A_new = _root_.Matrix.diagonal (fun r ↦ (M_r r : ℝ)) * A_old := by
         ext r s
         rw [_root_.Matrix.diagonal_mul]
         simp only [A_new, A_old, _root_.Matrix.of_apply]
-        have hu' : (units_i'[r]'(by rw [hlen_u]; exact r.2)).1 = U_r r := by simp [units_i']
+        have hu' : (units_i'[r]'(by rw [hlen_u]; exact r.isLt)).1 = U_r r := by simp [units_i']
         rw [hu']
         have hz_p : Polynomial.eval ((places_f i)[s]) (p.map (Int.castRingHom ℂ)) = 0 := by
           have hmem : (places_f i)[s] ∈ (reals_f i).map ((↑) : ℝ → ℂ) ++ cx_f i :=
@@ -1230,7 +1230,7 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
       ∃ hlu : us.length = pl.length,
         (_root_.Matrix.of fun (r s : Fin pl.length) ↦
           Real.log ‖Polynomial.eval (pl[s])
-            ((us[r]'(by rw [hlu]; exact r.2)).1.map (Int.castRingHom ℂ))‖).det ≠ 0 := by
+            ((us[r]'(by rw [hlu]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖).det ≠ 0 := by
     intro L
     induction L with
     | nil =>
@@ -1254,18 +1254,18 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
       set M_big : _root_.Matrix (Fin (pl₁ ++ pl₂).length) (Fin (pl₁ ++ pl₂).length) ℝ :=
         _root_.Matrix.of fun r s ↦
           Real.log ‖Polynomial.eval ((pl₁ ++ pl₂)[s])
-            (((us₁ ++ us₂)[r]'(by rw [hlu]; exact r.2)).1.map (Int.castRingHom ℂ))‖
+            (((us₁ ++ us₂)[r]'(by rw [hlu]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖
       set M_re : _root_.Matrix (Fin (pl₁.length + pl₂.length))
           (Fin (pl₁.length + pl₂.length)) ℝ :=
         _root_.Matrix.reindex eIdx eIdx M_big
       set A : _root_.Matrix (Fin pl₁.length) (Fin pl₁.length) ℝ :=
         _root_.Matrix.of fun r s ↦
           Real.log ‖Polynomial.eval (pl₁[s])
-            ((us₁[r]'(by rw [hlen₁]; exact r.2)).1.map (Int.castRingHom ℂ))‖
+            ((us₁[r]'(by rw [hlen₁]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖
       set B : _root_.Matrix (Fin pl₂.length) (Fin pl₂.length) ℝ :=
         _root_.Matrix.of fun r s ↦
           Real.log ‖Polynomial.eval (pl₂[s])
-            ((us₂[r]'(by rw [hlen₂]; exact r.2)).1.map (Int.castRingHom ℂ))‖
+            ((us₂[r]'(by rw [hlen₂]; exact r.isLt)).1.map (Int.castRingHom ℂ))‖
       have hdet_eq : M_re.det = A.det * B.det := by
         refine det_reindex_fromBlocks_zero₂₁ M_re A B ?_ ?_ ?_ ?_
         · intro r s
@@ -1273,7 +1273,7 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
             _root_.Matrix.submatrix_apply, _root_.Matrix.of_apply, finCongr_symm, finCongr_apply,
             Fin.getElem_fin, Fin.val_cast, Fin.val_castAdd,
             List.getElem_append_left (show (r : ℕ) < us₁.length by omega),
-            List.getElem_append_left s.2]
+            List.getElem_append_left s.isLt]
         · intro r s
           simp only [M_re, M_big, eIdx, _root_.Matrix.reindex_apply,
             _root_.Matrix.submatrix_apply, _root_.Matrix.of_apply, finCongr_symm, finCongr_apply,
@@ -1299,7 +1299,7 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
           simp only [M_re, M_big, eIdx, _root_.Matrix.reindex_apply,
             _root_.Matrix.submatrix_apply, _root_.Matrix.of_apply, finCongr_symm, finCongr_apply,
             Fin.getElem_fin, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd,
-            List.getElem_append_left s.2]
+            List.getElem_append_left s.isLt]
           have hus_idx : (us₁ ++ us₂)[pl₁.length + (r : ℕ)]'(by omega) =
               us₂[(r : ℕ)]'(by omega) := by
             rw [List.getElem_append_right (by omega)]
@@ -1340,7 +1340,7 @@ theorem exists_factorization_and_units {f : Polynomial ℤ} (hf : f.Monic) (hd :
   let usAll : List (Polynomial ℤ × Polynomial ℤ × Polynomial ℤ) :=
     (List.finRange factors.length).flatMap units_b
   let units : Fin nonOmitted.length → Polynomial ℤ × Polynomial ℤ × Polynomial ℤ :=
-    fun i ↦ usAll[i]'(by rw [hlu_all]; exact i.2)
+    fun i ↦ usAll[i]'(by rw [hlu_all]; exact i.isLt)
   refine ⟨factors, a, b, c, rootsData, units, hfac, hnodup, hf_prod, hc, hbez, ?_, ?_, hdet_all⟩
   · intro i
     exact ⟨hcx_pos i, hroots_nd i, hdeg_f i, hreals_r i, hcx_r i, hlen_f i⟩

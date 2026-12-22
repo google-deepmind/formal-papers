@@ -25,6 +25,11 @@ evaluation dualization (`BoolBilinearExpr` and `exists_boolBilinearExpr_of_rank`
 - `PaperLib.FirstOrder.Language.QFReductionDetail.exists_boolBilinearExpr_of_rank`: Gaussian
   rank-reduction
   decomposition of finite-rank Boolean kernels into finitely many univariate slices.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,15 +124,15 @@ lemma relabel {n : ℕ} {φ : L[[M]].Formula (Fin n)} (hφ : IsBCQFMA M φ) :
     let s : Finset (Fin k) := Finset.univ.image (f ∘ ι)
     let e : ↥s ≃ Fin s.card := s.equivFin
     let ι' : Fin s.card ↪ Fin k :=
-      ⟨fun j ↦ (e.symm j).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+      ⟨fun j ↦ (e.symm j).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
     let g : Fin m → Fin s.card :=
       fun i ↦ e ⟨f (ι i), Finset.mem_image_of_mem (f ∘ ι) (Finset.mem_univ i)⟩
     have hg_surj : Function.Surjective g := fun j ↦ by
-      have hj := (e.symm j).2; rw [Finset.mem_image] at hj; obtain ⟨i, _, hi⟩ := hj
+      have hj := (e.symm j).property; rw [Finset.mem_image] at hj; obtain ⟨i, _, hi⟩ := hj
       refine ⟨i, e.symm.injective (Subtype.ext ?_)⟩; dsimp [g]; simpa using hi
     have hcomp : f ∘ ι = ι' ∘ g := by
       funext i; dsimp only [Function.comp_apply, g]
-      change f (ι i) = (e.symm (e ⟨f (ι i), _⟩)).1; simp
+      change f (ι i) = (e.symm (e ⟨f (ι i), _⟩)).val; simp
     have hrel : (ψ.relabel ⇑ι).relabel f = (ψ.relabel g).relabel ⇑ι' := by
       rw [relabel_relabel, relabel_relabel, hcomp]
     rw [hrel]

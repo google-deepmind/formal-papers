@@ -61,6 +61,11 @@ sharpness:
   `NumericalAnalysis.CompGraph.projWitnessOpTilde`,
   `NumericalAnalysis.CompGraph.projWitnessGraph_map_snd_bound`,
   `NumericalAnalysis.CompGraph.projWitnessGraph_sharpness_lt_state_norm`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,11 +87,11 @@ containing both `G.hybridEval opTilde P p.1 p` and `G.hybridEval opTilde P (p.1 
 `‖φ (G.perturbedEval opTilde P q) - φ (G.eval q)‖` is bounded by
 `∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖`. -/
 theorem norm_map_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E] (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (φ : G.Space q → E) (L : Fin n → ℝ≥0)
     (U : (p : Fin n) → Set (G.Space p))
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip :
       ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ φ (G.downstreamEval opTilde P p z q)) (U p)) :
     ‖φ (G.perturbedEval opTilde P q) - φ (G.eval q)‖ ≤
@@ -113,18 +118,19 @@ theorem norm_map_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E] (G
         simp [term, hkn, p, hp]
       rw [hterm]
       have hsucc : G.hybridEval opTilde P (k + 1) q =
-          G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.1 + 1) p) q := by
+          G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.val + 1) p) q := by
         simpa [p] using congrFun (G.hybridEval_succ_eq_downstreamEval opTilde P p) q
       have hcur : G.hybridEval opTilde P k q =
-          G.downstreamEval opTilde P p (G.hybridEval opTilde P p.1 p) q := by
+          G.downstreamEval opTilde P p (G.hybridEval opTilde P p.val p) q := by
         simpa [p] using congrFun (G.hybridEval_eq_downstreamEval opTilde P p) q
       rw [hsucc, hcur, ← dist_eq_norm]
-      calc dist (φ (G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.1 + 1) p) q))
-            (φ (G.downstreamEval opTilde P p (G.hybridEval opTilde P p.1 p) q))
-          ≤ (L p : ℝ) * dist (G.hybridEval opTilde P (p.1 + 1) p)
-              (G.hybridEval opTilde P p.1 p) :=
+      calc dist (φ (G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.val + 1) p) q))
+            (φ (G.downstreamEval opTilde P p (G.hybridEval opTilde P p.val p) q))
+          ≤ (L p : ℝ) * dist (G.hybridEval opTilde P (p.val + 1) p)
+              (G.hybridEval opTilde P p.val p) :=
             (hLip p hp).dist_le_mul _ (hmem₁ p hp) _ (hmem₀ p hp)
-        _ = (L p : ℝ) * ‖G.hybridEval opTilde P (p.1 + 1) p - G.hybridEval opTilde P p.1 p‖ := by
+        _ = (L p : ℝ) * ‖G.hybridEval opTilde P (p.val +
+            1) p - G.hybridEval opTilde P p.val p‖ := by
             rw [dist_eq_norm]
         _ = (L p : ℝ) * ‖G.stepJump opTilde P p‖ := by
             rw [G.hybridEval_succ_apply_self_sub opTilde P hp]
@@ -143,7 +149,7 @@ theorem norm_map_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E] (G
           (if p ∈ P then (L p : ℝ) * ‖G.stepJump opTilde P p‖ else 0) := by
         rw [← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun p _ ↦ ?_
-        simp [term, p.2]
+        simp [term, p.isLt]
     _ = ∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖ := by
         rw [Finset.sum_ite_mem, Finset.univ_inter]
 
@@ -151,7 +157,7 @@ theorem norm_map_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E] (G
 -/
 theorem norm_map_perturbedEval_sub_eval_le_of_lipschitzWith {E : Type*} [NormedAddCommGroup E]
     (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (φ : G.Space q → E) (L : Fin n → ℝ≥0)
     (hLip : ∀ p ∈ P, LipschitzWith (L p) (fun z ↦ φ (G.downstreamEval opTilde P p z q))) :
     ‖φ (G.perturbedEval opTilde P q) - φ (G.eval q)‖ ≤
@@ -164,11 +170,11 @@ theorem norm_map_perturbedEval_sub_eval_le_of_lipschitzWith {E : Type*} [NormedA
 `‖G.stepJump opTilde P p‖ ≤ ε p`. -/
 theorem norm_map_perturbedEval_sub_eval_le_of_stepJump_le {E : Type*} [NormedAddCommGroup E]
     (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (φ : G.Space q → E) (L : Fin n → ℝ≥0) (ε : Fin n → ℝ)
     (U : (p : Fin n) → Set (G.Space p))
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip :
       ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ φ (G.downstreamEval opTilde P p z q)) (U p))
     (hjump : ∀ p ∈ P, ‖G.stepJump opTilde P p‖ ≤ ε p) :
@@ -181,13 +187,13 @@ theorem norm_map_perturbedEval_sub_eval_le_of_stepJump_le {E : Type*} [NormedAdd
 region `V` containing the downstream image of `U p` for every `p ∈ P`. -/
 theorem norm_comp_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E]
     (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (φ : G.Space q → E) (K : ℝ≥0) (V : Set (G.Space q))
     (L : Fin n → ℝ≥0) (U : (p : Fin n) → Set (G.Space p))
     (hφ : LipschitzOnWith K φ V)
     (hmaps : ∀ p ∈ P, Set.MapsTo (fun z ↦ G.downstreamEval opTilde P p z q) (U p) V)
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip : ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ G.downstreamEval opTilde P p z q) (U p)) :
     ‖φ (G.perturbedEval opTilde P q) - φ (G.eval q)‖ ≤
       (K : ℝ) * ∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖ := by
@@ -214,12 +220,12 @@ theorem norm_comp_perturbedEval_sub_eval_le {E : Type*} [NormedAddCommGroup E]
 /-- Factored telescoping bound for a globally `K`-Lipschitz readout map `φ : G.Space q → E`. -/
 theorem norm_comp_perturbedEval_sub_eval_le_of_lipschitzWith {E : Type*} [NormedAddCommGroup E]
     (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (φ : G.Space q → E) (K : ℝ≥0) (L : Fin n → ℝ≥0)
     (U : (p : Fin n) → Set (G.Space p))
     (hφ : LipschitzWith K φ)
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip : ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ G.downstreamEval opTilde P p z q) (U p)) :
     ‖φ (G.perturbedEval opTilde P q) - φ (G.eval q)‖ ≤
       (K : ℝ) * ∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖ := by
@@ -239,10 +245,10 @@ downstream continuation `z ↦ G.downstreamEval opTilde P p z q` is `L p`-Lipsch
 containing both `G.hybridEval opTilde P p.1 p` and `G.hybridEval opTilde P (p.1 + 1) p`, then
 `‖G.perturbedEval opTilde P q - G.eval q‖ ≤ ∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖`. -/
 theorem norm_perturbedEval_sub_eval_le (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (L : Fin n → ℝ≥0) (U : (p : Fin n) → Set (G.Space p))
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip : ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ G.downstreamEval opTilde P p z q) (U p)) :
     ‖G.perturbedEval opTilde P q - G.eval q‖ ≤
       ∑ p ∈ P, (L p : ℝ) * ‖G.stepJump opTilde P p‖ := by
@@ -250,7 +256,7 @@ theorem norm_perturbedEval_sub_eval_le (G : CompGraph n)
 
 /-- Global `LipschitzWith` specialization of `norm_perturbedEval_sub_eval_le` over `Set.univ`. -/
 theorem norm_perturbedEval_sub_eval_le_of_lipschitzWith (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (L : Fin n → ℝ≥0)
     (hLip : ∀ p ∈ P, LipschitzWith (L p) (fun z ↦ G.downstreamEval opTilde P p z q)) :
     ‖G.perturbedEval opTilde P q - G.eval q‖ ≤
@@ -260,11 +266,11 @@ theorem norm_perturbedEval_sub_eval_le_of_lipschitzWith (G : CompGraph n)
 /-- Identity-readout telescoping bound combined with vertexwise step-jump upper bounds
 `‖G.stepJump opTilde P p‖ ≤ ε p`. -/
 theorem norm_perturbedEval_sub_eval_le_of_stepJump_le (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (q : Fin n) (L : Fin n → ℝ≥0) (ε : Fin n → ℝ)
     (U : (p : Fin n) → Set (G.Space p))
-    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.1 p ∈ U p)
-    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.1 + 1) p ∈ U p)
+    (hmem₀ : ∀ p ∈ P, G.hybridEval opTilde P p.val p ∈ U p)
+    (hmem₁ : ∀ p ∈ P, G.hybridEval opTilde P (p.val + 1) p ∈ U p)
     (hLip : ∀ p ∈ P, LipschitzOnWith (L p) (fun z ↦ G.downstreamEval opTilde P p z q) (U p))
     (hjump : ∀ p ∈ P, ‖G.stepJump opTilde P p‖ ≤ ε p) :
     ‖G.perturbedEval opTilde P q - G.eval q‖ ≤
@@ -325,7 +331,7 @@ theorem mem_witnessPerturbedSet (v : Fin 3) : v ∈ witnessPerturbedSet ↔ v = 
 leaving the ReLU amplification node `1` exact. -/
 def witnessOpTilde :
     (v : Fin 3) →
-      ((u : {u : Fin 3 // u < v}) → witnessGraph.Space u.1) →
+      ((u : {u : Fin 3 // u < v}) → witnessGraph.Space u.val) →
       witnessGraph.State v → witnessGraph.Space v :=
   fun v ↦ match v with
     | ⟨0, _⟩ => fun _ θ ↦
@@ -384,13 +390,13 @@ theorem witnessGraph_eval :
     rfl
   have h1 : witnessGraph.eval 1 = (10 : ℝ) := by
     rw [eval_eq, witnessGraph_op_one]
-    rw [show witnessGraph.eval (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).1 = (2 : ℝ)
+    rw [show witnessGraph.eval (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).val = (2 : ℝ)
       from h0]
     norm_num
     rfl
   have h2 : witnessGraph.eval 2 = (11 : ℝ) := by
     rw [eval_eq, witnessGraph_op_two, witnessGraph_theta_two]
-    rw [show witnessGraph.eval (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).1 = (10 : ℝ)
+    rw [show witnessGraph.eval (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).val = (10 : ℝ)
       from h1]
     norm_num
     rfl
@@ -411,7 +417,7 @@ theorem witnessGraph_perturbedEval :
     have h1n : (1 : Fin 3) ∉ witnessPerturbedSet := by decide
     rw [witnessGraph.perturbedEval_of_not_mem witnessOpTilde h1n, witnessGraph_op_one]
     rw [show witnessGraph.perturbedEval witnessOpTilde witnessPerturbedSet
-      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).1 = (3 : ℝ) from h0]
+      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).val = (3 : ℝ) from h0]
     norm_num
     rfl
   have h2 : witnessGraph.perturbedEval witnessOpTilde witnessPerturbedSet 2 = (17 : ℝ) := by
@@ -419,7 +425,7 @@ theorem witnessGraph_perturbedEval :
     rw [witnessGraph.perturbedEval_of_mem witnessOpTilde h2m, witnessOpTilde_two,
       witnessGraph_theta_two]
     rw [show witnessGraph.perturbedEval witnessOpTilde witnessPerturbedSet
-      (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).1 = (15 : ℝ) from h1]
+      (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).val = (15 : ℝ) from h1]
     norm_num
     rfl
   exact ⟨h0, h1, h2⟩
@@ -436,7 +442,7 @@ theorem witnessGraph_stepJump :
   have h2 : witnessGraph.stepJump witnessOpTilde witnessPerturbedSet 2 = (1 : ℝ) := by
     rw [stepJump_eq_perturbedEval, witnessOpTilde_two, witnessGraph_op_two, witnessGraph_theta_two]
     rw [show witnessGraph.perturbedEval witnessOpTilde witnessPerturbedSet
-      (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).1 = (15 : ℝ)
+      (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).val = (15 : ℝ)
       from witnessGraph_perturbedEval.2.1]
     change ((15 : ℝ) + 1 + 1) - ((15 : ℝ) + 1) = 1
     norm_num
@@ -452,11 +458,11 @@ private lemma witnessGraph_downstream_zero (z : ℝ) :
     rw [witnessGraph.downstreamEval_of_gt witnessOpTilde witnessPerturbedSet 0 z (by decide)]
     rw [witnessGraph_op_one]
     rw [show witnessGraph.downstreamEval witnessOpTilde witnessPerturbedSet 0 z
-      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).1 = z from hz0]
+      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 3 // u < 1}).val = z from hz0]
   rw [witnessGraph.downstreamEval_of_gt witnessOpTilde witnessPerturbedSet 0 z (by decide)]
   rw [witnessGraph_op_two, witnessGraph_theta_two]
   rw [show witnessGraph.downstreamEval witnessOpTilde witnessPerturbedSet 0 z
-    (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).1 = max 0 (5 * z) from hz1]
+    (⟨1, Nat.lt_succ_self 1⟩ : {u : Fin 3 // u < 2}).val = max 0 (5 * z) from hz1]
 
 /-- Application of `norm_perturbedEval_sub_eval_le` on `witnessGraph` with downstream Lipschitz
 constants `L 0 = 5` and `L 2 = 1`. -/
@@ -588,7 +594,7 @@ def projWitnessGraph : CompGraph 2 where
 vertex `0` and jump `1` into the second coordinate at vertex `1`. -/
 def projWitnessOpTilde :
     (v : Fin 2) →
-      ((u : {u : Fin 2 // u < v}) → projWitnessGraph.Space u.1) →
+      ((u : {u : Fin 2 // u < v}) → projWitnessGraph.Space u.val) →
       projWitnessGraph.State v → projWitnessGraph.Space v :=
   fun v ↦ match v with
     | ⟨0, _⟩ => fun _ θ ↦
@@ -666,7 +672,7 @@ theorem projWitnessGraph_sharpness_lt_state_norm :
     rw [eval_eq, projWitnessGraph_op_zero, projWitnessGraph_theta_zero]
   have heval1 : projWitnessGraph.eval 1 = ((0 : ℝ), (0 : ℝ)) := by
     rw [eval_eq, projWitnessGraph_op_one, projWitnessGraph_theta_one]
-    rw [show projWitnessGraph.eval (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).1 = (0 : ℝ)
+    rw [show projWitnessGraph.eval (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).val = (0 : ℝ)
       from heval0]
   have hpert0 : projWitnessGraph.perturbedEval projWitnessOpTilde Finset.univ 0 = (10 : ℝ) := by
     rw [projWitnessGraph.perturbedEval_of_mem projWitnessOpTilde (Finset.mem_univ 0),
@@ -678,7 +684,7 @@ theorem projWitnessGraph_sharpness_lt_state_norm :
     rw [projWitnessGraph.perturbedEval_of_mem projWitnessOpTilde (Finset.mem_univ 1),
       projWitnessOpTilde_one, projWitnessGraph_theta_one]
     rw [show projWitnessGraph.perturbedEval projWitnessOpTilde Finset.univ
-      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).1 = (10 : ℝ) from hpert0]
+      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).val = (10 : ℝ) from hpert0]
     norm_num
     rfl
   have hj1 :
@@ -686,7 +692,7 @@ theorem projWitnessGraph_sharpness_lt_state_norm :
     rw [stepJump_eq_perturbedEval, projWitnessOpTilde_one, projWitnessGraph_op_one,
       projWitnessGraph_theta_one]
     rw [show projWitnessGraph.perturbedEval projWitnessOpTilde Finset.univ
-      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).1 = (10 : ℝ) from hpert0]
+      (⟨0, Nat.zero_lt_succ 0⟩ : {u : Fin 2 // u < 1}).val = (10 : ℝ) from hpert0]
     change (((10 : ℝ), (0 : ℝ) + 1) : ℝ × ℝ) - ((10 : ℝ), (0 : ℝ)) = ((0 : ℝ), (1 : ℝ))
     ext <;> norm_num
   constructor

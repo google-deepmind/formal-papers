@@ -59,6 +59,11 @@ in `CodimOneGauss`.
   `Manifold.isTotallyUmbilical_sphereIncl`,
   `Manifold.isNormalParallel_sphereOutwardUnitNormal`,
   `Manifold.not_totally_geodesic_sphereIncl`.
+
+## References
+
+* Muhittin Evren Aydin, Adela Mihai, Cihan Özgür, *Rectifying submanifolds of Riemannian
+  manifolds with anti-torqued axis*, arXiv:2404.16788 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -660,7 +665,7 @@ theorem pullback_leviCivitaConnection_of_tangential_add_normal [I.Boundaryless] 
       (contMDiffAt_extChartAt' (I := J) (n := 2) hmem_chart).comp x
         (φ.contMDiff.contMDiffAt.of_le (by simp))
     have hψV := TauCeti.mdifferentiableAt_mvfderiv_apply hψ (by simp) hV_tan
-    rw [mdifferentiableAt_section]
+    rw [mdifferentiableAt_section_iff]
     refine hψV.congr_of_eventuallyEq ?_
     filter_upwards [(φ.contMDiff.continuous.continuousAt).preimage_mem_nhds
       ((chartAt H' (φ x)).open_source.mem_nhds hmem_chart)] with y hy_ch
@@ -1191,14 +1196,14 @@ theorem isNormalSection_const_euclideanSpaceIncl {n N : ℕ} (h : n ≤ N)
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin N))
         (euclideanSpaceIncl n N) y u) =
       euclideanSpaceIncl n N (NormedSpace.fromTangentSpace (𝕜 := ℝ) y u) by
-      change mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (euclideanSpaceIncl n N) y u = _
-      rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_eq_fderiv,
+      rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_eq_fderiv,
+        ContinuousLinearMap.comp_apply,
         show euclideanSpaceIncl n N = euclideanSpaceInclCLM n N from rfl,
         ContinuousLinearMap.fderiv]; rfl,
     PiLp.inner_apply]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  by_cases hj : j.1 < n
-  · have h0 : ν j = 0 := by simpa using hν ⟨j.1, hj⟩
+  by_cases hj : j.val < n
+  · have h0 : ν j = 0 := by simpa using hν ⟨j.val, hj⟩
     simp [euclideanSpaceIncl_apply, hj, h0]
   · simp [euclideanSpaceIncl_apply, hj]
 
@@ -1276,7 +1281,7 @@ theorem sphereOutwardUnitNormal_def (n : ℕ)
   rw [sphereOutwardUnitNormal_def, norm_eq_sqrt_real_inner,
     TauCeti.Manifold.inner_tangentSpace_vectorSpace]
   simp only [ContinuousLinearEquiv.apply_symm_apply, ← norm_eq_sqrt_real_inner,
-    mem_sphere_zero_iff_norm.mp p.2]
+    mem_sphere_zero_iff_norm.mp p.property]
 
 theorem isIsometricImmersion_sphereIncl (n : ℕ) :
     IsIsometricImmersion (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) ∞ (sphereIncl n) :=

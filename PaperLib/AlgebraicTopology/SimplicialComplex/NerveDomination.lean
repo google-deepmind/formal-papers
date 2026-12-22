@@ -44,6 +44,8 @@ All declarations are proved using only standard Lean axioms.
 
 * R. S. Palais, *Homotopy theory of infinite dimensional manifolds*, Topology 5 (1966), 1–16.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 4.G.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,25 +62,25 @@ section Helpers
 
 private def nerveRadius {X : Type*} [NormedAddCommGroup X] (U : Set X)
     [Decidable Uᶜ.Nonempty] (x : U) : ℝ :=
-  if Uᶜ.Nonempty then min 1 (Metric.infDist x.1 Uᶜ / 4) else 1
+  if Uᶜ.Nonempty then min 1 (Metric.infDist x.val Uᶜ / 4) else 1
 
 private theorem nerveRadius_pos {X : Type*} [NormedAddCommGroup X] {U : Set X}
     [Decidable Uᶜ.Nonempty] (hU : IsOpen U) (x : U) : 0 < nerveRadius U x := by
   unfold nerveRadius
   split_ifs with hc
-  · have hpos : 0 < Metric.infDist x.1 Uᶜ :=
-      (hU.isClosed_compl.notMem_iff_infDist_pos hc).mp (Set.notMem_compl_iff.mpr x.2)
+  · have hpos : 0 < Metric.infDist x.val Uᶜ :=
+      (hU.isClosed_compl.notMem_iff_infDist_pos hc).mp (Set.notMem_compl_iff.mpr x.property)
     exact lt_min zero_lt_one (by positivity)
   · exact zero_lt_one
 
 private theorem ball_three_mul_nerveRadius_subset {X : Type*} [NormedAddCommGroup X]
     {U : Set X} [Decidable Uᶜ.Nonempty] (x : U) :
-    Metric.ball x.1 (3 * nerveRadius U x) ⊆ U := by
+    Metric.ball x.val (3 * nerveRadius U x) ⊆ U := by
   unfold nerveRadius
   split_ifs with hc
-  · have hle : 3 * min 1 (Metric.infDist x.1 Uᶜ / 4) ≤ Metric.infDist x.1 Uᶜ := by
-      linarith [min_le_right 1 (Metric.infDist x.1 Uᶜ / 4),
-        Metric.infDist_nonneg (x := x.1) (s := Uᶜ)]
+  · have hle : 3 * min 1 (Metric.infDist x.val Uᶜ / 4) ≤ Metric.infDist x.val Uᶜ := by
+      linarith [min_le_right 1 (Metric.infDist x.val Uᶜ / 4),
+        Metric.infDist_nonneg (x := x.val) (s := Uᶜ)]
     exact (Metric.ball_subset_ball hle).trans Metric.ball_infDist_compl_subset
   · intro y _
     by_contra hy
@@ -92,35 +94,35 @@ private def coverNerve {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) :
     AbstractSimplicialComplex (ActiveIndex f) where
   faces := { σ : Finset (ActiveIndex f) |
-    σ.Nonempty ∧ (⋂ v ∈ σ, Function.support (f v.1)).Nonempty }
+    σ.Nonempty ∧ (⋂ v ∈ σ, Function.support (f v.val)).Nonempty }
   isRelLowerSet_faces := fun {_} ⟨hσ, y, hy⟩ ↦
     ⟨hσ, fun _ hτσ hτ ↦
       ⟨hτ, y, Set.mem_iInter₂.mpr fun v hv ↦ Set.mem_iInter₂.mp hy v (hτσ hv)⟩⟩
   singleton_mem v :=
     ⟨Finset.singleton_nonempty v, by
-      simpa only [Finset.mem_singleton, Set.iInter_iInter_eq_left] using v.2⟩
+      simpa only [Finset.mem_singleton, Set.iInter_iInter_eq_left] using v.property⟩
 
 private theorem mem_coverNerve_iff {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) {σ : Finset (ActiveIndex f)} :
-    σ ∈ coverNerve f ↔ σ.Nonempty ∧ (⋂ v ∈ σ, Function.support (f v.1)).Nonempty :=
+    σ ∈ coverNerve f ↔ σ.Nonempty ∧ (⋂ v ∈ σ, Function.support (f v.val)).Nonempty :=
   Iff.rfl
 
 private def nerveMapFinsupp {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) (y : U) : ActiveIndex f →₀ ℝ :=
   Finsupp.onFinset
     ((f.finsupport y).preimage Subtype.val Subtype.val_injective.injOn)
-    (fun v ↦ f v.1 y)
+    (fun v ↦ f v.val y)
     (fun _ hv ↦ Finset.mem_preimage.mpr ((f.mem_finsupport y).mpr hv))
 
 @[simp]
 private theorem nerveMapFinsupp_apply {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) (y : U) (v : ActiveIndex f) :
-    nerveMapFinsupp f y v = f v.1 y :=
+    nerveMapFinsupp f y v = f v.val y :=
   Finsupp.onFinset_apply
 
 private theorem mem_support_nerveMapFinsupp_iff {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) (y : U) (v : ActiveIndex f) :
-    v ∈ (nerveMapFinsupp f y).support ↔ y ∈ Function.support (f v.1) := by
+    v ∈ (nerveMapFinsupp f y).support ↔ y ∈ Function.support (f v.val) := by
   rw [Finsupp.mem_support_iff, nerveMapFinsupp_apply, Function.mem_support]
 
 private theorem nerveMapFinsupp_sum_eq_one {X : Type u} [NormedAddCommGroup X] {U : Set X}
@@ -135,7 +137,7 @@ private theorem nerveMapFinsupp_sum_eq_one {X : Type u} [NormedAddCommGroup X] {
       exists_eq_right]
     refine ⟨fun ⟨_, hu⟩ ↦ hu, fun hu ↦ ?_⟩
     exact ⟨⟨y, by simpa [PartitionOfUnity.mem_finsupport] using hu⟩, hu⟩
-  have hsum : ∑ v ∈ s, f v.1 y = ∑ u ∈ f.finsupport y, f u y := by
+  have hsum : ∑ v ∈ s, f v.val y = ∑ u ∈ f.finsupport y, f u y := by
     rw [← himg, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
   rw [Finsupp.sum]
   calc
@@ -147,7 +149,7 @@ private theorem nerveMapFinsupp_sum_eq_one {X : Type u} [NormedAddCommGroup X] {
               ((f.mem_finsupport y).mpr ((mem_support_nerveMapFinsupp_iff f y v).mp hv))
           · intro v _ hv
             exact Finsupp.notMem_support_iff.mp hv
-    _ = ∑ v ∈ s, f v.1 y := Finset.sum_congr rfl fun v _ ↦ nerveMapFinsupp_apply f y v
+    _ = ∑ v ∈ s, f v.val y := Finset.sum_congr rfl fun v _ ↦ nerveMapFinsupp_apply f y v
     _ = ∑ u ∈ f.finsupport y, f u y := hsum
     _ = 1 := f.sum_finsupport (Set.mem_univ y)
 
@@ -171,7 +173,7 @@ private theorem nerveMapFinsupp_mem_space {X : Type u} [NormedAddCommGroup X] {U
   rw [Finset.coe_image, AbstractSimplicialComplex.mem_standardSimplex_iff]
   refine ⟨fun v ↦ ?_, nerveMapFinsupp_sum_eq_one f y, Finset.Subset.rfl⟩
   rw [nerveMapFinsupp_apply]
-  exact f.nonneg v.1 y
+  exact f.nonneg v.val y
 
 private def nerveMap {X : Type u} [NormedAddCommGroup X] {U : Set X}
     (f : PartitionOfUnity U U Set.univ) (y : U) : (coverNerve f).Realization :=
@@ -193,68 +195,69 @@ private theorem continuous_nerveMap {X : Type u} [NormedAddCommGroup X] {U : Set
   have hP_le : P ≤ (coverNerve f).toPreAbstractSimplicialComplex := fun _ h ↦ h.1
   have hP_fin : P.faces.Finite := J₀.powerset.finite_toSet.subset fun σ hσ ↦
     Finset.mem_powerset.mpr hσ.2
-  let S : Set (coverNerve f).Realization := { w | w.1.support ∈ P }
+  let S : Set (coverNerve f).Realization := { w | w.val.support ∈ P }
   have hS_compact : IsCompact S :=
     (coverNerve f).isCompact_setOf_support_mem hP_le hP_fin
-  have hEmb : Topology.IsClosedEmbedding (fun w : S ↦ (w.1.1 : ActiveIndex f → ℝ)) :=
+  have hEmb : Topology.IsClosedEmbedding (fun w : S ↦ (w.val.val : ActiveIndex f → ℝ)) :=
     (coverNerve f).isClosedEmbedding_realization_coe_restrict hS_compact
-  have hmemS : ∀ y : N, nerveMap f y.1 ∈ S := fun y ↦ by
-    refine ⟨support_nerveMapFinsupp_mem f y.1, fun v hv ↦ Finset.mem_preimage.mpr ?_⟩
-    exact (hN_sub y.1 y.2).2 ((mem_support_nerveMapFinsupp_iff f y.1 v).mp hv)
-  let φN : N → S := fun y ↦ ⟨nerveMap f y.1, hmemS y⟩
+  have hmemS : ∀ y : N, nerveMap f y.val ∈ S := fun y ↦ by
+    refine ⟨support_nerveMapFinsupp_mem f y.val, fun v hv ↦ Finset.mem_preimage.mpr ?_⟩
+    exact (hN_sub y.val y.property).2 ((mem_support_nerveMapFinsupp_iff f y.val v).mp hv)
+  let φN : N → S := fun y ↦ ⟨nerveMap f y.val, hmemS y⟩
   have hφN_cont : Continuous φN := by
     refine hEmb.isEmbedding.continuous_iff.mpr ?_
     refine continuous_pi fun v ↦ ?_
-    change Continuous fun y : N ↦ f v.1 y.1
-    exact (f v.1).continuous.comp continuous_subtype_val
+    change Continuous fun y : N ↦ f v.val y.val
+    exact (f v.val).continuous.comp continuous_subtypeVal
   have hOn : ContinuousOn (nerveMap f) N := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtype_val.comp hφN_cont
+    exact continuous_subtypeVal.comp hφN_cont
   exact hOn.continuousAt (hN_open.mem_nhds hy₀N)
 
 private def realizationToAmbient {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {U : Set X} (f : PartitionOfUnity U U Set.univ) (w : (coverNerve f).Realization) : X :=
-  w.1.sum (fun v t ↦ t • v.1.1)
+  w.val.sum (fun v t ↦ t • v.val.val)
 
 private theorem exists_common_ball_mem {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {U : Set X} [Decidable Uᶜ.Nonempty] (hU : IsOpen U) (f : PartitionOfUnity U U Set.univ)
     (hf : f.IsSubordinate (fun x : U ↦ Metric.ball x (nerveRadius U x)))
     (w : (coverNerve f).Realization) {y : U}
-    (hy : ∀ v ∈ w.1.support, y ∈ Function.support (f v.1)) :
+    (hy : ∀ v ∈ w.val.support, y ∈ Function.support (f v.val)) :
     ∃ v₀ : ActiveIndex f,
-      y.1 ∈ Metric.ball v₀.1.1 (2 * nerveRadius U v₀.1) ∧
-        realizationToAmbient f w ∈ Metric.ball v₀.1.1 (2 * nerveRadius U v₀.1) ∧
-        Metric.ball v₀.1.1 (2 * nerveRadius U v₀.1) ⊆ U := by
-  have hne : w.1.support.Nonempty :=
+      y.val ∈ Metric.ball v₀.val.val (2 * nerveRadius U v₀.val) ∧
+        realizationToAmbient f w ∈ Metric.ball v₀.val.val (2 * nerveRadius U v₀.val) ∧
+        Metric.ball v₀.val.val (2 * nerveRadius U v₀.val) ⊆ U := by
+  have hne : w.val.support.Nonempty :=
     ((coverNerve f).isRelLowerSet_faces (AbstractSimplicialComplex.support_mem _ w)).1
   obtain ⟨v₀, hv₀_mem, hv₀_max⟩ :=
-    w.1.support.exists_max_image (fun v ↦ nerveRadius U v.1) hne
-  have hy_ball : ∀ v ∈ w.1.support, dist y.1 v.1.1 < nerveRadius U v.1 := by
+    w.val.support.exists_max_image (fun v ↦ nerveRadius U v.val) hne
+  have hy_ball : ∀ v ∈ w.val.support, dist y.val v.val.val < nerveRadius U v.val := by
     intro v hv
-    have hy_mem : y ∈ tsupport (f v.1) := subset_closure (hy v hv)
-    exact hf v.1 hy_mem
+    have hy_mem : y ∈ tsupport (f v.val) := subset_closure (hy v hv)
+    exact hf v.val hy_mem
   refine ⟨v₀, ?_, ?_, ?_⟩
-  · have hr₀ : 0 < nerveRadius U v₀.1 := nerveRadius_pos hU v₀.1
+  · have hr₀ : 0 < nerveRadius U v₀.val := nerveRadius_pos hU v₀.val
     rw [Metric.mem_ball]
     linarith [hy_ball v₀ hv₀_mem]
   · rw [realizationToAmbient, Finsupp.sum]
-    refine (convex_ball v₀.1.1 (2 * nerveRadius U v₀.1)).sum_mem
+    refine (convex_ball v₀.val.val (2 * nerveRadius U v₀.val)).sum_mem
       (fun v _ ↦ AbstractSimplicialComplex.Realization.nonneg _ w v)
       (AbstractSimplicialComplex.Realization.sum_eq_one _ w)
       (fun v hv ↦ ?_)
     rw [Metric.mem_ball]
-    have hd1 : dist v.1.1 y.1 < nerveRadius U v.1 := by
+    have hd1 : dist v.val.val y.val < nerveRadius U v.val := by
       rw [dist_comm]
       exact hy_ball v hv
-    have hd2 : dist y.1 v₀.1.1 < nerveRadius U v₀.1 := hy_ball v₀ hv₀_mem
-    have hmax : nerveRadius U v.1 ≤ nerveRadius U v₀.1 := hv₀_max v hv
+    have hd2 : dist y.val v₀.val.val < nerveRadius U v₀.val := hy_ball v₀ hv₀_mem
+    have hmax : nerveRadius U v.val ≤ nerveRadius U v₀.val := hv₀_max v hv
     calc
-      dist v.1.1 v₀.1.1 ≤ dist v.1.1 y.1 + dist y.1 v₀.1.1 := dist_triangle _ _ _
-      _ < nerveRadius U v.1 + nerveRadius U v₀.1 := add_lt_add hd1 hd2
-      _ ≤ 2 * nerveRadius U v₀.1 := by linarith
-  · have hr₀ : 0 < nerveRadius U v₀.1 := nerveRadius_pos hU v₀.1
+      dist v.val.val v₀.val.val ≤ dist v.val.val y.val + dist y.val v₀.val.val :=
+        dist_triangle _ _ _
+      _ < nerveRadius U v.val + nerveRadius U v₀.val := add_lt_add hd1 hd2
+      _ ≤ 2 * nerveRadius U v₀.val := by linarith
+  · have hr₀ : 0 < nerveRadius U v₀.val := nerveRadius_pos hU v₀.val
     exact (Metric.ball_subset_ball (by linarith)).trans
-      (ball_three_mul_nerveRadius_subset v₀.1)
+      (ball_three_mul_nerveRadius_subset v₀.val)
 
 private theorem realizationToAmbient_mem {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {U : Set X} [Decidable Uᶜ.Nonempty] (hU : IsOpen U) (f : PartitionOfUnity U U Set.univ)
@@ -275,33 +278,33 @@ private theorem continuous_realizationToAmbient {X : Type u} [NormedAddCommGroup
   intro τ
   have hsum :
       (realizationToAmbient f ∘ AbstractSimplicialComplex.faceInclusion (coverNerve f) τ) =
-        fun x : AbstractSimplicialComplex.StandardSimplex τ.1 ↦
-          ∑ v ∈ τ.1, x.1 v • v.1.1 := by
+        fun x : AbstractSimplicialComplex.StandardSimplex τ.val ↦
+          ∑ v ∈ τ.val, x.val v • v.val.val := by
     funext x
     rw [Function.comp_apply, realizationToAmbient,
       AbstractSimplicialComplex.faceInclusion_val, Finsupp.sum]
     exact Finset.sum_subset (AbstractSimplicialComplex.StandardSimplex.support_subset x)
       fun v _ hv ↦ by rw [Finsupp.notMem_support_iff.mp hv, zero_smul]
   rw [hsum]
-  have hcoe : Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.1 ↦
-      (x.1 : ActiveIndex f → ℝ) :=
+  have hcoe : Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.val ↦
+      (x.val : ActiveIndex f → ℝ) :=
     ((AbstractSimplicialComplex.continuous_realization_coe (coverNerve f)).comp
       (AbstractSimplicialComplex.continuous_faceInclusion (coverNerve f) τ)).congr
         fun x ↦ congrArg (fun y : ActiveIndex f →₀ ℝ ↦ (y : ActiveIndex f → ℝ))
           (AbstractSimplicialComplex.faceInclusion_val (coverNerve f) τ x)
   have hcont_sum : ∀ s : Finset (ActiveIndex f),
-      Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.1 ↦
-        ∑ v ∈ s, x.1 v • v.1.1 := by
+      Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.val ↦
+        ∑ v ∈ s, x.val v • v.val.val := by
     intro s
     induction s using Finset.induction_on with
     | empty => simpa only [Finset.sum_empty] using continuous_const
     | @insert v s hvs ih =>
-      have hv : Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.1 ↦
-          x.1 v • v.1.1 :=
+      have hv : Continuous fun x : AbstractSimplicialComplex.StandardSimplex τ.val ↦
+          x.val v • v.val.val :=
         ((continuous_apply v).comp hcoe).smul continuous_const
       simp_rw [Finset.sum_insert hvs]
       exact hv.add ih
-  exact hcont_sum τ.1
+  exact hcont_sum τ.val
 
 private def nerveRetract {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {U : Set X} [Decidable Uᶜ.Nonempty] (hU : IsOpen U) (f : PartitionOfUnity U U Set.univ)
@@ -319,26 +322,26 @@ private theorem homotopic_nerveRetract_comp_nerveMap {X : Type u} [NormedAddComm
     (ψ.comp φ).Homotopic (ContinuousMap.id U) := by
   intro φ ψ
   have hmem : ∀ (t : unitInterval) (y : U),
-      (1 - (t : ℝ)) • (ψ (φ y)).1 + (t : ℝ) • y.1 ∈ U := by
+      (1 - (t : ℝ)) • (ψ (φ y)).val + (t : ℝ) • y.val ∈ U := by
     intro t y
-    have hy : ∀ v ∈ (φ y).1.support, y ∈ Function.support (f v.1) := fun v hv ↦
+    have hy : ∀ v ∈ (φ y).val.support, y ∈ Function.support (f v.val) := fun v hv ↦
       (mem_support_nerveMapFinsupp_iff f y v).mp hv
     obtain ⟨v₀, hy_ball, hψ_ball, hsub⟩ := exists_common_ball_mem hU f hf (φ y) hy
-    refine hsub ((convex_ball v₀.1.1 (2 * nerveRadius U v₀.1)) hψ_ball hy_ball ?_ ?_ ?_)
-    · exact sub_nonneg.mpr t.2.2
-    · exact t.2.1
+    refine hsub ((convex_ball v₀.val.val (2 * nerveRadius U v₀.val)) hψ_ball hy_ball ?_ ?_ ?_)
+    · exact sub_nonneg.mpr t.property.2
+    · exact t.property.1
     · ring
   have hcont : Continuous fun p : unitInterval × U ↦
-      (⟨(1 - (p.1 : ℝ)) • (ψ (φ p.2)).1 + (p.1 : ℝ) • p.2.1, hmem p.1 p.2⟩ : U) := by
+      (⟨(1 - (p.1 : ℝ)) • (ψ (φ p.2)).val + (p.1 : ℝ) • p.2.val, hmem p.1 p.2⟩ : U) := by
     refine Continuous.subtype_mk ?_ _
     have ht : Continuous fun p : unitInterval × U ↦ (p.1 : ℝ) :=
-      continuous_subtype_val.comp continuous_fst
-    have hψφ : Continuous fun p : unitInterval × U ↦ (ψ (φ p.2)).1 :=
-      continuous_subtype_val.comp ((ψ.comp φ).continuous.comp continuous_snd)
-    have hy : Continuous fun p : unitInterval × U ↦ p.2.1 :=
-      continuous_subtype_val.comp continuous_snd
+      continuous_subtypeVal.comp continuous_fst
+    have hψφ : Continuous fun p : unitInterval × U ↦ (ψ (φ p.2)).val :=
+      continuous_subtypeVal.comp ((ψ.comp φ).continuous.comp continuous_snd)
+    have hy : Continuous fun p : unitInterval × U ↦ p.2.val :=
+      continuous_subtypeVal.comp continuous_snd
     exact ((continuous_const.sub ht).smul hψφ).add (ht.smul hy)
-  refine ⟨⟨⟨fun p ↦ ⟨(1 - (p.1 : ℝ)) • (ψ (φ p.2)).1 + (p.1 : ℝ) • p.2.1, hmem p.1 p.2⟩,
+  refine ⟨⟨⟨fun p ↦ ⟨(1 - (p.1 : ℝ)) • (ψ (φ p.2)).val + (p.1 : ℝ) • p.2.val, hmem p.1 p.2⟩,
       hcont⟩, fun y ↦ Subtype.ext ?_, fun y ↦ Subtype.ext ?_⟩⟩
   · simp
   · simp
@@ -363,7 +366,7 @@ theorem exists_simplicialComplex_homotopyDomination_of_isOpen
     obtain ⟨f, hf⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ B hBo hcov
     refine ⟨ActiveIndex f, coverNerve f, ⟨nerveMap f, continuous_nerveMap f⟩,
       nerveRetract hU f hf, homotopic_nerveRetract_comp_nerveMap hU f hf⟩
-  · have : IsEmpty U := ⟨fun x ↦ hne ⟨x.1, x.2⟩⟩
+  · have : IsEmpty U := ⟨fun x ↦ hne ⟨x.val, x.property⟩⟩
     let K : AbstractSimplicialComplex PEmpty.{u + 1} := ⊥
     have : IsEmpty K.Realization := ⟨fun w ↦ by
       obtain ⟨v, _⟩ := K.isRelLowerSet_faces.prop_of_mem (AbstractSimplicialComplex.support_mem K w)

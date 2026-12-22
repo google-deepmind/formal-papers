@@ -30,6 +30,11 @@ non-commutation witnesses.
 - `Polymatroid.exists_dual_dual_ne`, `Polymatroid.exists_contract_dual_ne_dual_delete`,
   `Polymatroid.exists_dual_connected_and_not_connected`: `[Nontrivial α]` non-involutivity,
   contraction-dual non-equality, and connectedness non-vacuity/non-tautology witnesses.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, *Connectivity for slice-projections of connected polymatroids*,
+  arXiv:2606.22819 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -20,6 +20,11 @@ and open/closed real-set codes, and the second-order $\omega$-model projection
   `HenkinHierarchy.HasOpenSetCode`, `HenkinHierarchy.HasClosedSetCode`,
   `HenkinHierarchy.RepresentsNatSet`, `HenkinHierarchy.omegaModel`,
   `HenkinHierarchy.omegaModel_eq_image_seqs`.
+
+## References
+
+* Jeffry L. Hirst, Carl Mummert, *Banach's theorem in higher order reverse mathematics*,
+  arXiv:2303.05355 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

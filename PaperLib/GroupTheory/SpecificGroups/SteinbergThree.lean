@@ -58,6 +58,11 @@ Theorem.
   `PaperLib.Algebra.KTheory.UnstableSteinbergGroup.not_commute_gen_zero_one_one_two`,
   `Matrix.SpecialLinearGroup.upperUnitriangularSL3_ne_lowerUnitriangularSL3`:
   nontriviality, non-commutativity, and distinctness witnesses.
+
+## References
+
+* Izhar Oppenheim, *Banach property (T) for $\rm SL_n (\mathbb{Z})$ and its applications*,
+  arXiv:2207.04407 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,17 +473,17 @@ theorem lowerUnitriangularSL3_eq_heisenbergSubgroupSL3 :
 `p = ((i, j), hij)`. -/
 def elementarySubgroup (n : ℕ) (p : {p : Fin n × Fin n // p.1 ≠ p.2}) :
     Subgroup (SpecialLinearGroup (Fin n) ℤ) :=
-  (transvectionHom p.2).range
+  (transvectionHom p.property).range
 
 /-- Unfolding identity for `Matrix.SpecialLinearGroup.elementarySubgroup`. -/
 theorem elementarySubgroup_def (n : ℕ) (p : {p : Fin n × Fin n // p.1 ≠ p.2}) :
-    elementarySubgroup n p = (transvectionHom p.2).range := by
+    elementarySubgroup n p = (transvectionHom p.property).range := by
   rfl
 
 @[simp]
 theorem mem_elementarySubgroup_iff {n : ℕ} {p : {p : Fin n × Fin n // p.1 ≠ p.2}}
     {g : SpecialLinearGroup (Fin n) ℤ} :
-    g ∈ elementarySubgroup n p ↔ ∃ a : ℤ, transvection p.2 a = g := by
+    g ∈ elementarySubgroup n p ↔ ∃ a : ℤ, transvection p.property a = g := by
   simp only [elementarySubgroup_def, MonoidHom.mem_range, transvectionHom_apply]
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨Multiplicative.toAdd x, hx⟩,
     fun ⟨a, ha⟩ ↦ ⟨Multiplicative.ofAdd a, ha⟩⟩
@@ -488,24 +493,24 @@ theorem mem_elementarySubgroup_iff {n : ℕ} {p : {p : Fin n × Fin n // p.1 ≠
 theorem elementarySubgroup_fin_three_le_UT_or_LT (p : {p : Fin 3 × Fin 3 // p.1 ≠ p.2}) :
     elementarySubgroup 3 p ≤ upperUnitriangularSL3 ∨
       elementarySubgroup 3 p ≤ lowerUnitriangularSL3 := by
-  rcases lt_or_gt_of_ne p.2 with hlt | hgt
+  rcases lt_or_gt_of_ne p.property with hlt | hgt
   · left
     intro g hg
     obtain ⟨a, rfl⟩ := mem_elementarySubgroup_iff.mp hg
     rw [mem_upperUnitriangularSL3_iff]
     refine ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
-    · have hne : ¬ (p.1.1 = i ∧ p.1.2 = j) := by rintro ⟨rfl, rfl⟩; exact hlt.asymm hji
+    · have hne : ¬ (p.val.1 = i ∧ p.val.2 = j) := by rintro ⟨rfl, rfl⟩; exact hlt.asymm hji
       simp [transvection_coe, hji.ne', hne]
-    · have hne : ¬ (p.1.1 = i ∧ p.1.2 = i) := by rintro ⟨rfl, h⟩; exact p.2 h.symm
+    · have hne : ¬ (p.val.1 = i ∧ p.val.2 = i) := by rintro ⟨rfl, h⟩; exact p.property h.symm
       simp [transvection_coe, hne]
   · right
     intro g hg
     obtain ⟨a, rfl⟩ := mem_elementarySubgroup_iff.mp hg
     rw [mem_lowerUnitriangularSL3_iff]
     refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-    · have hne : ¬ (p.1.1 = i ∧ p.1.2 = j) := by rintro ⟨rfl, rfl⟩; exact hgt.asymm hij
+    · have hne : ¬ (p.val.1 = i ∧ p.val.2 = j) := by rintro ⟨rfl, rfl⟩; exact hgt.asymm hij
       simp [transvection_coe, hij.ne, hne]
-    · have hne : ¬ (p.1.1 = i ∧ p.1.2 = i) := by rintro ⟨rfl, h⟩; exact p.2 h.symm
+    · have hne : ¬ (p.val.1 = i ∧ p.val.2 = i) := by rintro ⟨rfl, h⟩; exact p.property h.symm
       simp [transvection_coe, hne]
 
 private def transvectionClosure (n : ℕ) (R : Type*) [CommRing R] :
@@ -568,11 +573,11 @@ private def blockEmbedMat {m : ℕ} {R : Type*} [CommRing R] (C : Matrix (Fin m)
 private def blockEmbed {m : ℕ} {R : Type*} [CommRing R] :
     SpecialLinearGroup (Fin m) R →* SpecialLinearGroup (Fin (m + 1)) R where
   toFun C :=
-    ⟨blockEmbedMat C.1, by
+    ⟨blockEmbedMat C.val, by
       rw [Matrix.det_succ_row_zero, Finset.sum_eq_single (0 : Fin (m + 1))]
-      · have hsub : (blockEmbedMat C.1).submatrix Fin.succ (Fin.succAbove 0) = C.1 := by
+      · have hsub : (blockEmbedMat C.val).submatrix Fin.succ (Fin.succAbove 0) = C.val := by
           ext i j; simp [blockEmbedMat, Fin.succAbove_zero]
-        rw [hsub, C.2]; simp [blockEmbedMat]
+        rw [hsub, C.property]; simp [blockEmbedMat]
       · intro j _ hj; obtain ⟨j', rfl⟩ := Fin.exists_succ_eq.mpr hj; simp [blockEmbedMat]
       · intro h; exact absurd (Finset.mem_univ _) h⟩
   map_one' := by
@@ -581,7 +586,7 @@ private def blockEmbed {m : ℕ} {R : Type*} [CommRing R] :
       simp [blockEmbedMat, Matrix.one_apply, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
   map_mul' C₁ C₂ := by
     apply Subtype.ext; ext a b
-    change blockEmbedMat (C₁.1 * C₂.1) a b = (blockEmbedMat C₁.1 * blockEmbedMat C₂.1) a b
+    change blockEmbedMat (C₁.val * C₂.val) a b = (blockEmbedMat C₁.val * blockEmbedMat C₂.val) a b
     rw [Matrix.mul_apply, Fin.sum_univ_succ]
     refine Fin.cases ?_ (fun i ↦ ?_) a <;> refine Fin.cases ?_ (fun j ↦ ?_) b <;>
       simp [blockEmbedMat, Matrix.mul_apply]
@@ -721,7 +726,7 @@ private lemma mem_transvectionClosure_of_map_eq_one {R K : Type*} [CommRing R] [
           have hB₂_one : B₂ = 1 := by
             ext a b
             rw [Fin.eq_zero a, Fin.eq_zero b]
-            simpa [Matrix.det_unique] using B₂.2
+            simpa [Matrix.det_unique] using B₂.property
           have hB_eq : B = L⁻¹ * B₂ * Rprod⁻¹ := by simp [B₂, mul_assoc]
           rw [hB_eq, hB₂_one, mul_one]
           exact (transvectionClosure 1 R).mul_mem
@@ -751,8 +756,8 @@ private lemma mem_transvectionClosure_of_map_eq_one {R K : Type*} [CommRing R] [
               (B₂ : Matrix (Fin (m' + 2)) (Fin (m' + 2)) R)) i.succ 0 = 0
             simp [D, Matrix.diagonal_mul, hRcol i]
           have hC_det : (Matrix.of fun i j : Fin (m' + 1) ↦ B₃ i.succ j.succ).det = 1 := by
-            change (B₃.1.submatrix Fin.succ Fin.succ).det = 1
-            have hdet := B₃.2
+            change (B₃.val.submatrix Fin.succ Fin.succ).det = 1
+            have hdet := B₃.property
             rw [Matrix.det_succ_row_zero, Finset.sum_eq_single (0 : Fin (m' + 2))] at hdet
             · simpa [Fin.succAbove_zero, hB₃_00] using hdet
             · intro j _ hj; obtain ⟨j', rfl⟩ := Fin.exists_succ_eq.mpr hj; simp [hB₃_0j j']
@@ -977,7 +982,7 @@ theorem transvection_zero_one_not_mem_lowerUnitriangularSL3 :
     transvection (by decide : (0 : Fin 3) ≠ 1) (1 : ℤ) ∉ lowerUnitriangularSL3 := by
   intro hmem
   have h01 := (mem_lowerUnitriangularSL3_iff.mp hmem).1 0 1 (by decide)
-  simp [transvection_coe] at h01
+  simp at h01
 
 /-- Witness that `transvection (1 ≠ 0) 1` lies in `lowerUnitriangularSL3`. -/
 theorem transvection_one_zero_mem_lowerUnitriangularSL3 :
@@ -992,7 +997,7 @@ theorem transvection_one_zero_not_mem_upperUnitriangularSL3 :
     transvection (by decide : (1 : Fin 3) ≠ 0) (1 : ℤ) ∉ upperUnitriangularSL3 := by
   intro hmem
   have h10 := (mem_upperUnitriangularSL3_iff.mp hmem).1 1 0 (by decide)
-  simp [transvection_coe] at h10
+  simp at h10
 
 /-- The upper and lower unitriangular subgroups of `SL(3, ℤ)` are distinct. -/
 theorem upperUnitriangularSL3_ne_lowerUnitriangularSL3 :
@@ -1012,7 +1017,7 @@ theorem nontrivial_unstableSteinbergGroup_three_int :
     congrArg toSL3 h
   rw [toSL3_gen, map_one] at hSL
   have h01 := congrFun (congrFun (congrArg Subtype.val hSL) 0) 1
-  simp [Matrix.SpecialLinearGroup.transvection_coe] at h01
+  simp at h01
 
 /-- `Nontrivial` typeclass instance for `UnstableSteinbergGroup 3 ℤ`. -/
 instance instNontrivialThreeInt : Nontrivial (UnstableSteinbergGroup 3 ℤ) :=
@@ -1033,7 +1038,7 @@ theorem not_commute_gen_zero_one_one_two :
     congrArg toSL3 h1
   rw [toSL3_gen, map_one] at hSL
   have h02 := congrFun (congrFun (congrArg Subtype.val hSL) 0) 2
-  simp [Matrix.SpecialLinearGroup.transvection_coe] at h02
+  simp at h02
 
 /-- Non-commutativity witness for `UnstableSteinbergGroup 3 ℤ`. -/
 theorem exists_mul_ne_mul_comm :

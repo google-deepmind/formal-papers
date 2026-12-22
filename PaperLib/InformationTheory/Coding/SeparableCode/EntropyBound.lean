@@ -35,6 +35,11 @@ collision entropy engine for bounding asymptotic rates of $q$-ary block codes.
   `PaperLib.InformationTheory.logb_card_le_of_samePrefix_injOn`,
   `PaperLib.InformationTheory.eventually_codeRate_le_of_samePrefix_injOn`,
   `PaperLib.InformationTheory.limsup_codeRate_le_of_samePrefix_injOn`.
+
+## References
+
+* Stefano Della Fiore, Marco Dalai, *A note on $\overline{2}$-separable codes and $B_2$ codes*,
+  arXiv:2106.13196 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +217,8 @@ theorem pmfShannonEntropyReal_pi_le_sum {ι : Type*} [Fintype ι] [DecidableEq �
   refine hsh.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [subsetEntropyReal_eq_shannonEntropyReal]
   let e : (∀ j : ↥({i} : Finset ι), X j) ≃ᵐ X i :=
-    ⟨⟨fun f ↦ f ⟨i, Finset.mem_singleton_self i⟩, fun x j ↦ (Finset.mem_singleton.mp j.2).symm ▸ x,
+    ⟨⟨fun f ↦ f ⟨i, Finset.mem_singleton_self i⟩, fun x j ↦
+        (Finset.mem_singleton.mp j.property).symm ▸ x,
       fun f ↦ by ext ⟨j, hj⟩; cases Finset.mem_singleton.mp hj; rfl, fun _ ↦ rfl⟩,
       Measurable.of_discrete, Measurable.of_discrete⟩
   have hmap : (p.toMeasure.map ({i} : Finset ι).restrict).map e =
@@ -484,38 +490,38 @@ section PrefixSuffix
 
 /-- Length-`e` prefix restriction of a word `c : Fin n → α` when `e ≤ n`. -/
 def prefixRestrict {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α) : Fin e → α :=
-  fun i ↦ c ⟨i.1, by omega⟩
+  fun i ↦ c ⟨i.val, by omega⟩
 
 /-- Definitional unfolding of `prefixRestrict`. -/
 lemma prefixRestrict_def {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α) :
-    prefixRestrict he c = fun i ↦ c ⟨i.1, by omega⟩ := by rfl
+    prefixRestrict he c = fun i ↦ c ⟨i.val, by omega⟩ := by rfl
 
 /-- Coordinate evaluation of `prefixRestrict`. -/
 @[simp, grind =] lemma prefixRestrict_apply {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α)
-    (i : Fin e) : prefixRestrict he c i = c ⟨i.1, by omega⟩ := by rfl
+    (i : Fin e) : prefixRestrict he c i = c ⟨i.val, by omega⟩ := by rfl
 
 /-- Length-`(n - e)` suffix restriction of a word `c : Fin n → α` when `e ≤ n`. -/
 def suffixRestrict {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α) : Fin (n - e) → α :=
-  fun j ↦ c ⟨e + j.1, by omega⟩
+  fun j ↦ c ⟨e + j.val, by omega⟩
 
 /-- Definitional unfolding of `suffixRestrict`. -/
 lemma suffixRestrict_def {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α) :
-    suffixRestrict he c = fun j ↦ c ⟨e + j.1, by omega⟩ := by rfl
+    suffixRestrict he c = fun j ↦ c ⟨e + j.val, by omega⟩ := by rfl
 
 /-- Coordinate evaluation of `suffixRestrict`. -/
 @[simp, grind =] lemma suffixRestrict_apply {n e : ℕ} (he : e ≤ n) {α : Type*} (c : Fin n → α)
-    (j : Fin (n - e)) : suffixRestrict he c j = c ⟨e + j.1, by omega⟩ := by rfl
+    (j : Fin (n - e)) : suffixRestrict he c j = c ⟨e + j.val, by omega⟩ := by rfl
 
 /-- Words `c₁, c₂ : Fin n → α` with equal `e`-prefixes and equal `(n - e)`-suffixes coincide. -/
 theorem eq_of_prefixRestrict_eq_of_suffixRestrict_eq {n e : ℕ} (he : e ≤ n) {α : Type*}
     {c₁ c₂ : Fin n → α} (hp : prefixRestrict he c₁ = prefixRestrict he c₂)
     (hs : suffixRestrict he c₁ = suffixRestrict he c₂) : c₁ = c₂ := by
   funext k
-  by_cases hk : k.1 < e
-  · simpa using congrFun hp ⟨k.1, hk⟩
-  · have hj := congrFun hs ⟨k.1 - e, by omega⟩
+  by_cases hk : k.val < e
+  · simpa using congrFun hp ⟨k.val, hk⟩
+  · have hj := congrFun hs ⟨k.val - e, by omega⟩
     simp only [suffixRestrict_apply] at hj
-    rwa [show (⟨e + (k.1 - e), by omega⟩ : Fin n) = k by ext; dsimp; omega] at hj
+    rwa [show (⟨e + (k.val - e), by omega⟩ : Fin n) = k by ext; dsimp; omega] at hj
 
 /-- Subcode of `C` consisting of codewords whose `e`-prefix equals `l : Fin e → α`. -/
 def prefixBucket {n e : ℕ} (he : e ≤ n) {α : Type*} [DecidableEq α]
@@ -619,7 +625,7 @@ theorem card_samePrefixPairs_le_card_mul_suffix_eq {α : Type*} [Fintype α] [De
       Fintype.card α *
         ((samePrefixPairs he C).filter
           fun p ↦ suffixRestrict he p.1 j = suffixRestrict he p.2 j).card := by
-  let idx : Fin n := ⟨e + j.1, by omega⟩
+  let idx : Fin n := ⟨e + j.val, by omega⟩
   rw [card_samePrefixPairs_eq_sum_sq]
   have hbucket : ∀ l : Fin e → α,
       (prefixBucket he C l).card ^ 2 ≤

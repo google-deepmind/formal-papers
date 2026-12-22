@@ -63,7 +63,7 @@ $(u + i(v-u)/m, u + (i+1)(v-u)/m]$ for $i \in \mathrm{Fin}\, m$. -/
 private lemma existsUnique_grid_index {u v : ℝ} (huv : u < v) {m : ℕ} (hm : 0 < m)
     {y : ℝ} (hy : y ∈ Ioc u v) :
     ∃! i : Fin m,
-      u + (i.1 : ℝ) * (v - u) / m < y ∧ y ≤ u + ((i.1 : ℝ) + 1) * (v - u) / m := by
+      u + (i.val : ℝ) * (v - u) / m < y ∧ y ≤ u + ((i.val : ℝ) + 1) * (v - u) / m := by
   have hlen : 0 < v - u := sub_pos.mpr huv
   have hmR : (0 : ℝ) < m := Nat.cast_pos.mpr hm
   have hstep : 0 < (v - u) / m := div_pos hlen hmR
@@ -127,7 +127,7 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
     {a R : ℝ} (ha : 0 < a) (haT : a < T) (hR : 0 < R)
     (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ)))
     (hZ_ad : ∀ (s : Ioc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y) :
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y) :
     IsLinePredictableWalshIntegrand μ ℱ T
       (fun z om ↦ if hz : z.1 ∈ Ioc a T ∧ z.2 ∈ Ioc (-R) R then
         max (-R) (min R (Z om ⟨z.1, ⟨ha.trans hz.1.1, hz.1.2⟩⟩ z.2)) else 0) := by
@@ -142,35 +142,35 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
   -- Uniform m × m grid points on (a, T] × (-R, R]
   let tPt : (M : ℕ) → ℕ → ℝ := fun M k ↦ a + (k : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ)
   let xPt : (M : ℕ) → ℕ → ℝ := fun M k ↦ -R + (k : ℝ) * (R - (-R)) / ((M + 1 : ℕ) : ℝ)
-  have htPt_mem : ∀ (M : ℕ) (i : Fin (M + 1)), tPt M i.1 ∈ Ioc (0 : ℝ) T := fun M i ↦ by
+  have htPt_mem : ∀ (M : ℕ) (i : Fin (M + 1)), tPt M i.val ∈ Ioc (0 : ℝ) T := fun M i ↦ by
     have hm : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
-    have hi_le : (i.1 : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr i.2.le
+    have hi_le : (i.val : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr i.isLt.le
     refine ⟨?_, ?_⟩
     · dsimp only [tPt]
-      have : 0 ≤ (i.1 : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) := by positivity
+      have : 0 ≤ (i.val : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) := by positivity
       linarith
     · dsimp only [tPt]
-      have : (i.1 : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) ≤ T - a := by
+      have : (i.val : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) ≤ T - a := by
         rw [div_le_iff₀ hm]; nlinarith
       linarith
   have htPt_le : ∀ (M : ℕ) (i : Fin (M + 1)),
-      0 ≤ tPt M i.1 ∧ tPt M i.1 ≤ tPt M (i.1 + 1) ∧ tPt M (i.1 + 1) ≤ T := fun M i ↦ by
+      0 ≤ tPt M i.val ∧ tPt M i.val ≤ tPt M (i.val + 1) ∧ tPt M (i.val + 1) ≤ T := fun M i ↦ by
     have hm : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
-    have hi1 : ((i.1 + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr i.2
+    have hi1 : ((i.val + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr i.isLt
     refine ⟨(htPt_mem M i).1.le, ?_, ?_⟩
     · dsimp only [tPt]
-      have h1 : (i.1 : ℝ) ≤ ((i.1 + 1 : ℕ) : ℝ) := by push_cast; linarith
+      have h1 : (i.val : ℝ) ≤ ((i.val + 1 : ℕ) : ℝ) := by push_cast; linarith
       have h2 := mul_le_mul_of_nonneg_right h1 hT_len.le
       linarith [div_le_div_of_nonneg_right h2 hm.le]
     · dsimp only [tPt]
-      have : ((i.1 + 1 : ℕ) : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) ≤ T - a := by
+      have : ((i.val + 1 : ℕ) : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) ≤ T - a := by
         rw [div_le_iff₀ hm]; nlinarith
       linarith
   -- Choose F_{tPt M i}-measurable representatives at every grid node and clamp to [-R, R]
   choose Yraw hYraw_m hYraw_eq using fun (M : ℕ) (p : Fin (M + 1) × Fin (M + 1)) ↦
-    hZ_ad ⟨tPt M p.1.1, htPt_mem M p.1⟩ (xPt M p.2.1)
+    hZ_ad ⟨tPt M p.1.val, htPt_mem M p.1⟩ (xPt M p.2.val)
   let Yc : (M : ℕ) → Fin (M + 1) × Fin (M + 1) → Ω → ℝ := fun M p om ↦ clamp (Yraw M p om)
-  have hYc_m : ∀ (M : ℕ) (p : Fin (M + 1) × Fin (M + 1)), Measurable[ℱ (tPt M p.1.1)] (Yc M p) :=
+  have hYc_m : ∀ (M : ℕ) (p : Fin (M + 1) × Fin (M + 1)), Measurable[ℱ (tPt M p.1.val)] (Yc M p) :=
     fun M p ↦ measurable_const.max (measurable_const.min (hYraw_m M p))
   have hYc_bound : ∀ (M : ℕ) (p : Fin (M + 1) × Fin (M + 1)) (om : Ω), |Yc M p om| ≤ R :=
     fun M p om ↦ (abs_clamp_le hR.le _).1
@@ -178,12 +178,12 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
     memLp_top_of_bound ((hYc_m M p).mono (ℱ.le _) le_rfl).aestronglyMeasurable R
       (.of_forall fun om ↦ by rw [Real.norm_eq_abs]; exact hYc_bound M p om)
   have hYc_ae : ∀ (M : ℕ) (p : Fin (M + 1) × Fin (M + 1)),
-      Yc M p =ᵐ[μ] fun om ↦ clamp (Z om ⟨tPt M p.1.1, htPt_mem M p.1⟩ (xPt M p.2.1)) :=
+      Yc M p =ᵐ[μ] fun om ↦ clamp (Z om ⟨tPt M p.1.val, htPt_mem M p.1⟩ (xPt M p.2.val)) :=
     fun M p ↦ (hYraw_eq M p).symm.mono fun om hom ↦ by simp [Yc, hom]
   -- Left-endpoint step-rectangle approximations G M
   let Gterm : (M : ℕ) → Fin (M + 1) × Fin (M + 1) → ℝ × ℝ → Ω → ℝ := fun M p z om ↦
-    if tPt M p.1.1 < z.1 ∧ z.1 ≤ tPt M (p.1.1 + 1) then
-      (Ioc (xPt M p.2.1) (xPt M (p.2.1 + 1))).indicator (fun _ ↦ (1 : ℝ)) z.2 * Yc M p om
+    if tPt M p.1.val < z.1 ∧ z.1 ≤ tPt M (p.1.val + 1) then
+      (Ioc (xPt M p.2.val) (xPt M (p.2.val + 1))).indicator (fun _ ↦ (1 : ℝ)) z.2 * Yc M p om
     else 0
   let G : ℕ → ℝ × ℝ → Ω → ℝ := fun M z om ↦ ∑ p : Fin (M + 1) × Fin (M + 1), Gterm M p z om
   have hG_pred : ∀ M : ℕ, IsLinePredictableWalshIntegrand μ ℱ T (G M) := fun M ↦ by
@@ -191,7 +191,7 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
       ext z om; simp [G, Finset.sum_apply]
     rw [hGeq]
     refine IsLinePredictableWalshIntegrand.finset_sum Finset.univ fun p _ ↦ ?_
-    have hφ : MemLp ((Ioc (xPt M p.2.1) (xPt M (p.2.1 + 1))).indicator fun _ ↦ (1 : ℝ)) 2
+    have hφ : MemLp ((Ioc (xPt M p.2.val) (xPt M (p.2.val + 1))).indicator fun _ ↦ (1 : ℝ)) 2
         (volume : Measure ℝ) :=
       memLp_indicator_const 2 measurableSet_Ioc.nullMeasurableSet 1
         (Or.inr (by simp [Real.volume_Ioc]))
@@ -200,15 +200,15 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
   -- Pointwise evaluation of G M z om using uniqueness of the grid cell
   have hG_eval_mem : ∀ (M : ℕ) (z : ℝ × ℝ) (hz : z.1 ∈ Ioc a T ∧ z.2 ∈ Ioc (-R) R) (om : Ω),
       ∃ p : Fin (M + 1) × Fin (M + 1),
-        (tPt M p.1.1 < z.1 ∧ z.1 ≤ tPt M (p.1.1 + 1)) ∧
-        (xPt M p.2.1 < z.2 ∧ z.2 ≤ xPt M (p.2.1 + 1)) ∧
+        (tPt M p.1.val < z.1 ∧ z.1 ≤ tPt M (p.1.val + 1)) ∧
+        (xPt M p.2.val < z.2 ∧ z.2 ≤ xPt M (p.2.val + 1)) ∧
         G M z om = Yc M p om := by
     intro M z hz om
     obtain ⟨i, hi, hi_uniq⟩ := existsUnique_grid_index haT (Nat.succ_pos M) hz.1
     obtain ⟨j, hj, hj_uniq⟩ := existsUnique_grid_index hR_len (Nat.succ_pos M) hz.2
-    have hi' : tPt M i.1 < z.1 ∧ z.1 ≤ tPt M (i.1 + 1) := by
+    have hi' : tPt M i.val < z.1 ∧ z.1 ≤ tPt M (i.val + 1) := by
       simpa [tPt, Nat.cast_add, Nat.cast_one] using hi
-    have hj' : xPt M j.1 < z.2 ∧ z.2 ≤ xPt M (j.1 + 1) := by
+    have hj' : xPt M j.val < z.2 ∧ z.2 ≤ xPt M (j.val + 1) := by
       simpa [xPt, Nat.cast_add, Nat.cast_one] using hj
     refine ⟨(i, j), hi', hj', ?_⟩
     dsimp only [G]
@@ -217,10 +217,10 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
       rw [ite_eq_left hi', indicator_of_mem hj', one_mul]
     · intro q _ hqne
       dsimp only [Gterm]
-      by_cases hq1 : tPt M q.1.1 < z.1 ∧ z.1 ≤ tPt M (q.1.1 + 1)
+      by_cases hq1 : tPt M q.1.val < z.1 ∧ z.1 ≤ tPt M (q.1.val + 1)
       · have hq1_eq : q.1 = i := hi_uniq q.1 (by simpa [tPt, Nat.cast_add, Nat.cast_one] using hq1)
         have hq2_ne : q.2 ≠ j := fun h ↦ hqne (Prod.ext hq1_eq h)
-        have hq2_not : ¬ (xPt M q.2.1 < z.2 ∧ z.2 ≤ xPt M (q.2.1 + 1)) := fun hq2 ↦
+        have hq2_not : ¬ (xPt M q.2.val < z.2 ∧ z.2 ≤ xPt M (q.2.val + 1)) := fun hq2 ↦
           hq2_ne (hj_uniq q.2 (by simpa [xPt, Nat.cast_add, Nat.cast_one] using hq2))
         rw [ite_eq_left hq1, indicator_of_notMem hq2_not, zero_mul]
       · exact ite_eq_right hq1
@@ -231,24 +231,24 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
     dsimp only [G]
     refine Finset.sum_eq_zero fun q _ ↦ ?_
     dsimp only [Gterm]
-    by_cases h1 : tPt M q.1.1 < z.1 ∧ z.1 ≤ tPt M (q.1.1 + 1)
+    by_cases h1 : tPt M q.1.val < z.1 ∧ z.1 ≤ tPt M (q.1.val + 1)
     · have hz1 : z.1 ∈ Ioc a T := by
         have hm : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
-        have hge : a ≤ tPt M q.1.1 := by
-          dsimp only [tPt]; have : 0 ≤ (q.1.1 : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) := by positivity
+        have hge : a ≤ tPt M q.1.val := by
+          dsimp only [tPt]; have : 0 ≤ (q.1.val : ℝ) * (T - a) / ((M + 1 : ℕ) : ℝ) := by positivity
           linarith
         exact ⟨lt_of_le_of_lt hge h1.1, h1.2.trans (htPt_le M q.1).2.2⟩
       have hz2 : z.2 ∉ Ioc (-R) R := fun h2 ↦ hz ⟨hz1, h2⟩
-      have hq2_not : z.2 ∉ Ioc (xPt M q.2.1) (xPt M (q.2.1 + 1)) := fun h2 ↦ by
+      have hq2_not : z.2 ∉ Ioc (xPt M q.2.val) (xPt M (q.2.val + 1)) := fun h2 ↦ by
         have hm : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
-        have hge : -R ≤ xPt M q.2.1 := by
+        have hge : -R ≤ xPt M q.2.val := by
           dsimp only [xPt]
-          have : 0 ≤ (q.2.1 : ℝ) * (R - (-R)) / ((M + 1 : ℕ) : ℝ) := by positivity
+          have : 0 ≤ (q.2.val : ℝ) * (R - (-R)) / ((M + 1 : ℕ) : ℝ) := by positivity
           linarith
-        have hle : xPt M (q.2.1 + 1) ≤ R := by
+        have hle : xPt M (q.2.val + 1) ≤ R := by
           dsimp only [xPt]
-          have hq1 : ((q.2.1 + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr q.2.2
-          have : ((q.2.1 + 1 : ℕ) : ℝ) * (R - (-R)) / ((M + 1 : ℕ) : ℝ) ≤ R - (-R) := by
+          have hq1 : ((q.2.val + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := Nat.cast_le.mpr q.2.isLt
+          have : ((q.2.val + 1 : ℕ) : ℝ) * (R - (-R)) / ((M + 1 : ℕ) : ℝ) ≤ R - (-R) := by
             rw [div_le_iff₀ hm]; nlinarith
           linarith
         exact hz2 ⟨lt_of_le_of_lt hge h2.1, h2.2.trans hle⟩
@@ -276,7 +276,7 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
       dsimp only [dom]; rw [indicator_of_notMem hp]
   -- Almost-everywhere convergence G M → Zc on ν × μ
   have hfull_om : ∀ᵐ om ∂μ, ∀ (M : ℕ) (q : Fin (M + 1) × Fin (M + 1)),
-      Yc M q om = clamp (Z om ⟨tPt M q.1.1, htPt_mem M q.1⟩ (xPt M q.2.1)) :=
+      Yc M q om = clamp (Z om ⟨tPt M q.1.val, htPt_mem M q.1⟩ (xPt M q.2.val)) :=
     ae_all_iff.mpr fun M ↦ ae_all_iff.mpr fun q ↦ hYc_ae M q
   have hG_tendsto_ae : ∀ᵐ p ∂(ν.prod μ),
       Tendsto (fun M ↦ Function.uncurry (G M) p) atTop (𝓝 (Function.uncurry Zc p)) := by
@@ -288,13 +288,13 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
         dite_eq_left hbox'
       rw [hZc_eq]
       choose qseq hq1 hq2 hqG using fun M ↦ hG_eval_mem M p.1 hbox p.2
-      have hconv_t : Tendsto (fun M ↦ tPt M (qseq M).1.1) atTop (𝓝 p.1.1) := by
+      have hconv_t : Tendsto (fun M ↦ tPt M (qseq M).1.val) atTop (𝓝 p.1.1) := by
         rw [Metric.tendsto_atTop]
         intro ε hε
         obtain ⟨N, hN⟩ := exists_nat_gt ((T - a) / ε)
         refine ⟨N, fun M hM ↦ ?_⟩
         rw [Real.dist_eq, abs_lt]
-        have hstep_le : tPt M ((qseq M).1.1 + 1) - tPt M (qseq M).1.1 =
+        have hstep_le : tPt M ((qseq M).1.val + 1) - tPt M (qseq M).1.val =
             (T - a) / ((M + 1 : ℕ) : ℝ) := by
           dsimp only [tPt]; push_cast; ring
         have hmR : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
@@ -308,13 +308,13 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
         have h1 := (hq1 M).1
         have h2 := (hq1 M).2
         constructor <;> linarith
-      have hconv_x : Tendsto (fun M ↦ xPt M (qseq M).2.1) atTop (𝓝 p.1.2) := by
+      have hconv_x : Tendsto (fun M ↦ xPt M (qseq M).2.val) atTop (𝓝 p.1.2) := by
         rw [Metric.tendsto_atTop]
         intro ε hε
         obtain ⟨N, hN⟩ := exists_nat_gt ((R - (-R)) / ε)
         refine ⟨N, fun M hM ↦ ?_⟩
         rw [Real.dist_eq, abs_lt]
-        have hstep_le : xPt M ((qseq M).2.1 + 1) - xPt M (qseq M).2.1 =
+        have hstep_le : xPt M ((qseq M).2.val + 1) - xPt M (qseq M).2.val =
             (R - (-R)) / ((M + 1 : ℕ) : ℝ) := by
           dsimp only [xPt]; push_cast; ring
         have hmR : (0 : ℝ) < ((M + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M)
@@ -328,8 +328,8 @@ private lemma isLinePredictableWalshIntegrand_clamp_Ioc [IsProbabilityMeasure μ
         have h1 := (hq2 M).1
         have h2 := (hq2 M).2
         constructor <;> linarith
-      have hconv_pair : Tendsto (fun M ↦ ((⟨tPt M (qseq M).1.1, htPt_mem M (qseq M).1⟩ :
-          Ioc (0 : ℝ) T), xPt M (qseq M).2.1)) atTop
+      have hconv_pair : Tendsto (fun M ↦ ((⟨tPt M (qseq M).1.val, htPt_mem M (qseq M).1⟩ :
+          Ioc (0 : ℝ) T), xPt M (qseq M).2.val)) atTop
           (𝓝 ((⟨p.1.1, ⟨ha.trans hbox'.1.1, hbox'.1.2⟩⟩ : Ioc (0 : ℝ) T), p.1.2)) :=
         (tendsto_subtype_rng.mpr hconv_t).prodMk_nhds hconv_x
       have hcont : Continuous (fun w : Ioc (0 : ℝ) T × ℝ ↦ clamp ((Z p.2).uncurry w)) :=
@@ -390,7 +390,7 @@ measurable and $Z : \Omega \to C((0, T], C(\mathbb{R}))$ is pointwise a.e.-adapt
 theorem isLinePredictableWalshIntegrand_of_continuous_Ioc_adapted [IsProbabilityMeasure μ]
     {Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_ad : ∀ (s : Ioc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
     {f : ℝ × ℝ → ℝ} (hf_meas : Measurable f)
     (hH_lp : MemLp (Function.uncurry fun (z : ℝ × ℝ) (om : Ω) ↦
       if hz : z.1 ∈ Ioc (0 : ℝ) T then f z * Z om ⟨z.1, hz⟩ z.2 else 0)
@@ -494,7 +494,7 @@ theorem isLinePredictableWalshIntegrand_of_continuous_Ioc_adapted [IsProbability
 theorem isLinePredictableWalshIntegrand_of_continuous_Icc_adapted [IsProbabilityMeasure μ]
     {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_ad : ∀ (s : Icc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
     {f : ℝ × ℝ → ℝ} (hf_meas : Measurable f)
     (hH_lp : MemLp (Function.uncurry fun (z : ℝ × ℝ) (om : Ω) ↦
       if hz : z.1 ∈ Ioc (0 : ℝ) T then f z * Z om ⟨z.1, ⟨hz.1.le, hz.2⟩⟩ z.2 else 0)
@@ -503,7 +503,7 @@ theorem isLinePredictableWalshIntegrand_of_continuous_Icc_adapted [IsProbability
       (fun z om ↦ if hz : z.1 ∈ Ioc (0 : ℝ) T then f z * Z om ⟨z.1, ⟨hz.1.le, hz.2⟩⟩ z.2 else 0) :=
   isLinePredictableWalshIntegrand_of_continuous_Ioc_adapted
     (Z := fun om ↦ restrictContinuousToPos T (Z om))
-    (fun s x ↦ hZ_ad ⟨s.1, ⟨s.2.1.le, s.2.2⟩⟩ x) hf_meas hH_lp
+    (fun s x ↦ hZ_ad ⟨s.val, ⟨s.property.1.le, s.property.2⟩⟩ x) hf_meas hH_lp
 
 /-- Joint Borel measurability of the whole-line heat kernel $(t, x) \mapsto G_\alpha(t, x)$. -/
 lemma measurable_lineHeatKernel (α : ℝ) :
@@ -528,13 +528,13 @@ $L^2(\nu \otimes \mu)$ and $Z$ is pointwise a.e.-adapted. -/
 theorem isLinePredictableWalshIntegrand_lineSheMildIntegrand [IsProbabilityMeasure μ]
     {α lam : ℝ} {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_ad : ∀ (s : Icc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
     {t : Icc (0 : ℝ) T} {x : ℝ}
     (h_lp : MemLp (Function.uncurry (lineSheMildIntegrand α lam Z t x)) 2
       (posHalfLineSpaceTimeMeasure.prod μ)) :
     IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) := by
   let f : ℝ × ℝ → ℝ := fun z ↦
-    if z.1 ≤ t.1 then lam * lineHeatKernel α (t.1 - z.1) (x - z.2) else 0
+    if z.1 ≤ t.val then lam * lineHeatKernel α (t.val - z.1) (x - z.2) else 0
   have hf_meas : Measurable f :=
     (measurable_const.mul ((measurable_lineHeatKernel α).comp
       ((measurable_const.sub measurable_fst).prodMk (measurable_const.sub measurable_snd)))).ite
@@ -544,13 +544,13 @@ theorem isLinePredictableWalshIntegrand_lineSheMildIntegrand [IsProbabilityMeasu
       lineSheMildIntegrand α lam Z t x := by
     ext z om
     rw [lineSheMildIntegrand_def]
-    by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.1
-    · have hz : z.1 ∈ Ioc (0 : ℝ) T := ⟨h1.1, h1.2.trans t.2.2⟩
+    by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.val
+    · have hz : z.1 ∈ Ioc (0 : ℝ) T := ⟨h1.1, h1.2.trans t.property.2⟩
       rw [dite_eq_left hz, dite_eq_left h1]
       dsimp only [f]; rw [ite_eq_left h1.2]
     · rw [dite_eq_right h1]
       by_cases hz : z.1 ∈ Ioc (0 : ℝ) T
-      · have hnot : ¬ z.1 ≤ t.1 := fun hle ↦ h1 ⟨hz.1, hle⟩
+      · have hnot : ¬ z.1 ≤ t.val := fun hle ↦ h1 ⟨hz.1, hle⟩
         rw [dite_eq_left hz]; dsimp only [f]; rw [ite_eq_right hnot, zero_mul]
       · exact dite_eq_right hz
   rw [← heq] at h_lp ⊢
@@ -561,13 +561,13 @@ whenever it lies in $L^2(\nu \otimes \mu)$ and $Z$ is pointwise a.e.-adapted. -/
 theorem isLinePredictableWalshIntegrand_lineNarrowWedgeMildIntegrand [IsProbabilityMeasure μ]
     {α lam : ℝ} {Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_ad : ∀ (s : Ioc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
     {t : Ioc (0 : ℝ) T} {x : ℝ}
     (h_lp : MemLp (Function.uncurry (lineNarrowWedgeMildIntegrand α lam Z t x)) 2
       (posHalfLineSpaceTimeMeasure.prod μ)) :
     IsLinePredictableWalshIntegrand μ ℱ T (lineNarrowWedgeMildIntegrand α lam Z t x) := by
   let f : ℝ × ℝ → ℝ := fun z ↦
-    if z.1 < t.1 then lam * lineHeatKernel α (t.1 - z.1) (x - z.2) else 0
+    if z.1 < t.val then lam * lineHeatKernel α (t.val - z.1) (x - z.2) else 0
   have hf_meas : Measurable f :=
     (measurable_const.mul ((measurable_lineHeatKernel α).comp
       ((measurable_const.sub measurable_fst).prodMk (measurable_const.sub measurable_snd)))).ite
@@ -576,13 +576,13 @@ theorem isLinePredictableWalshIntegrand_lineNarrowWedgeMildIntegrand [IsProbabil
       lineNarrowWedgeMildIntegrand α lam Z t x := by
     ext z om
     rw [lineNarrowWedgeMildIntegrand_def]
-    by_cases h1 : 0 < z.1 ∧ z.1 < t.1
-    · have hz : z.1 ∈ Ioc (0 : ℝ) T := ⟨h1.1, h1.2.le.trans t.2.2⟩
+    by_cases h1 : 0 < z.1 ∧ z.1 < t.val
+    · have hz : z.1 ∈ Ioc (0 : ℝ) T := ⟨h1.1, h1.2.le.trans t.property.2⟩
       rw [dite_eq_left hz, dite_eq_left h1]
       dsimp only [f]; rw [ite_eq_left h1.2]
     · rw [dite_eq_right h1]
       by_cases hz : z.1 ∈ Ioc (0 : ℝ) T
-      · have hnot : ¬ z.1 < t.1 := fun hlt ↦ h1 ⟨hz.1, hlt⟩
+      · have hnot : ¬ z.1 < t.val := fun hlt ↦ h1 ⟨hz.1, hlt⟩
         rw [dite_eq_left hz]; dsimp only [f]; rw [ite_eq_right hnot, zero_mul]
       · exact dite_eq_right hz
   rw [← heq] at h_lp ⊢
@@ -807,12 +807,28 @@ lemma eLpNorm_shiftSpaceTimeFn {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (p : ℝ≥0∞
 lemma memLp_shiftSpaceTimeFn_iff {t₀ : ℝ} (ht₀ : 0 ≤ t₀) {p : ℝ≥0∞} {ψ : ℝ × ℝ → ℝ} :
     MemLp (shiftSpaceTimeFn t₀ ψ) p posHalfLineSpaceTimeMeasure ↔
       MemLp ψ p posHalfLineSpaceTimeMeasure := by
-  constructor
-  · intro h
-    have hasm := (aestronglyMeasurable_shiftSpaceTimeFn_iff ht₀).mp h.aestronglyMeasurable
-    rw [memLp_iff, ← eLpNorm_shiftSpaceTimeFn ht₀ p hasm]; exact h.eLpNorm_lt_top
-  · intro h
-    rw [memLp_iff, eLpNorm_shiftSpaceTimeFn ht₀ p h.aestronglyMeasurable]; exact h.eLpNorm_lt_top
+  let ν := posHalfLineSpaceTimeMeasure
+  let s : Set (ℝ × ℝ) := {z : ℝ × ℝ | t₀ < z.1}
+  let fAdd : ℝ × ℝ ≃ᵐ ℝ × ℝ := (MeasurableEquiv.addRight t₀).prodCongr (MeasurableEquiv.refl ℝ)
+  have hm : MeasurableSet s := measurableSet_lt measurable_const measurable_fst
+  have hind : shiftSpaceTimeFn t₀ ψ = s.indicator (shiftSpaceTimeFn t₀ ψ) := by
+    ext z; by_cases hz : t₀ < z.1
+    · have hmem : z ∈ s := hz; simp [shiftSpaceTimeFn, hmem, hz]
+    · have hmem : z ∉ s := hz; simp [shiftSpaceTimeFn, hmem, hz]
+  calc MemLp (shiftSpaceTimeFn t₀ ψ) p ν
+      ↔ MemLp (s.indicator (shiftSpaceTimeFn t₀ ψ)) p ν := by rw [← hind]
+    _ ↔ MemLp (shiftSpaceTimeFn t₀ ψ) p (ν.restrict s) :=
+        memLp_indicator_iff_restrict hm.nullMeasurableSet
+    _ ↔ MemLp (shiftSpaceTimeFn t₀ ψ) p (Measure.map fAdd ν) := by
+        rw [show (fAdd : ℝ × ℝ → ℝ × ℝ) = fun z ↦ (z.1 + t₀, z.2) from rfl,
+          measure_map_add_fst_posHalfLine ht₀]
+    _ ↔ MemLp (shiftSpaceTimeFn t₀ ψ ∘ fAdd) p ν := fAdd.memLp_map_measure_iff
+    _ ↔ MemLp ψ p ν := by
+        refine memLp_congr_ae ?_
+        filter_upwards [ae_pos_fst_posHalfLine] with z hz
+        have hgt : t₀ < z.1 + t₀ := by linarith
+        change shiftSpaceTimeFn t₀ ψ (z.1 + t₀, z.2) = ψ z
+        simp [shiftSpaceTimeFn, hgt]
 
 /-- Time-shifting preserves the Bochner integral on `posHalfLineSpaceTimeMeasure`. -/
 lemma integral_shiftSpaceTimeFn {t₀ : ℝ} (ht₀ : 0 ≤ t₀) (ψ : ℝ × ℝ → ℝ) :
@@ -933,12 +949,35 @@ lemma memLp_shiftWalshIntegrand_iff {μ : Measure Ω} [SFinite μ] {t₀ : ℝ} 
     {p : ℝ≥0∞} {H : ℝ × ℝ → Ω → ℝ} :
     MemLp (Function.uncurry (shiftWalshIntegrand t₀ H)) p (posHalfLineSpaceTimeMeasure.prod μ) ↔
       MemLp (Function.uncurry H) p (posHalfLineSpaceTimeMeasure.prod μ) := by
-  constructor
-  · intro h
-    have hasm := (aestronglyMeasurable_shiftWalshIntegrand_iff ht₀).mp h.aestronglyMeasurable
-    rw [memLp_iff, ← eLpNorm_shiftWalshIntegrand ht₀ p hasm]; exact h.eLpNorm_lt_top
-  · intro h
-    rw [memLp_iff, eLpNorm_shiftWalshIntegrand ht₀ p h.aestronglyMeasurable]; exact h.eLpNorm_lt_top
+  let ν := posHalfLineSpaceTimeMeasure
+  let s : Set ((ℝ × ℝ) × Ω) := {q : (ℝ × ℝ) × Ω | t₀ < q.1.1}
+  let fAdd : (ℝ × ℝ) × Ω ≃ᵐ (ℝ × ℝ) × Ω :=
+    ((MeasurableEquiv.addRight t₀).prodCongr (MeasurableEquiv.refl ℝ)).prodCongr
+      (MeasurableEquiv.refl Ω)
+  have hm : MeasurableSet s :=
+    measurableSet_lt measurable_const (measurable_fst.comp measurable_fst)
+  have hind : Function.uncurry (shiftWalshIntegrand t₀ H) =
+      s.indicator (Function.uncurry (shiftWalshIntegrand t₀ H)) := by
+    ext q; by_cases hq : t₀ < q.1.1
+    · have hmem : q ∈ s := hq; simp [Function.uncurry, shiftWalshIntegrand, hmem, hq]
+    · have hmem : q ∉ s := hq; simp [Function.uncurry, shiftWalshIntegrand, hmem, hq]
+  calc MemLp (Function.uncurry (shiftWalshIntegrand t₀ H)) p (ν.prod μ)
+      ↔ MemLp (s.indicator (Function.uncurry (shiftWalshIntegrand t₀ H))) p (ν.prod μ) := by
+        rw [← hind]
+    _ ↔ MemLp (Function.uncurry (shiftWalshIntegrand t₀ H)) p ((ν.prod μ).restrict s) :=
+        memLp_indicator_iff_restrict hm.nullMeasurableSet
+    _ ↔ MemLp (Function.uncurry (shiftWalshIntegrand t₀ H)) p (Measure.map fAdd (ν.prod μ)) := by
+        rw [show (fAdd : (ℝ × ℝ) × Ω → (ℝ × ℝ) × Ω) =
+            Prod.map (fun z : ℝ × ℝ ↦ (z.1 + t₀, z.2)) id from rfl,
+          measure_map_add_fst_posHalfLine_prod ht₀]
+    _ ↔ MemLp (Function.uncurry (shiftWalshIntegrand t₀ H) ∘ fAdd) p (ν.prod μ) :=
+        fAdd.memLp_map_measure_iff
+    _ ↔ MemLp (Function.uncurry H) p (ν.prod μ) := by
+        refine memLp_congr_ae ?_
+        filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_pos_fst_posHalfLine] with q hq
+        have hgt : t₀ < q.1.1 + t₀ := by linarith
+        change shiftWalshIntegrand t₀ H (q.1.1 + t₀, q.1.2) q.2 = H q.1 q.2
+        simp [shiftWalshIntegrand, hgt]
 
 /-- Time-shifting preserves the $L^2(\nu \otimes \mu)$ energy integral of Walsh integrands. -/
 lemma integral_sq_shiftWalshIntegrand {μ : Measure Ω} [SFinite μ] {t₀ : ℝ} (ht₀ : 0 ≤ t₀)

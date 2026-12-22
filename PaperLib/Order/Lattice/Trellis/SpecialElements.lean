@@ -47,6 +47,8 @@ and pseudo-chains.
 - H. L. Skala, *Trellis theory*, Mem. Amer. Math. Soc. 121 (1972), `doi:10.1090/memo/0121`.
 - E. Fried and G. Grätzer, *Some examples of weakly associative lattices*, Colloq. Math. 27
   (1973), 215–221, `doi:10.4064/cm-27-2-215-221`.
+* Lemnaouar Zedam, Bernard De Baets, *Triangular norms on bounded trellises*, arXiv:2212.02655
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -568,8 +570,8 @@ theorem BoundedPsoset.subtype {α : Type*} [LE α] [Bot α] [Top α] [BoundedPso
     @BoundedPsoset s _ (BoundedPsoset.subtypeBot hbot) (BoundedPsoset.subtypeTop htop) :=
   let _ : Bot s := BoundedPsoset.subtypeBot hbot
   let _ : Top s := BoundedPsoset.subtypeTop htop
-  { bot_le := fun a ↦ BoundedPsoset.bot_le a.1
-    le_top := fun a ↦ BoundedPsoset.le_top a.1 }
+  { bot_le := fun a ↦ BoundedPsoset.bot_le a.val
+    le_top := fun a ↦ BoundedPsoset.le_top a.val }
 
 section BoundedMeet
 variable {α : Type*} [LE α] [LT α] [Min α] [MeetSemiTrellis α] [Bot α] [Top α] [BoundedPsoset α]

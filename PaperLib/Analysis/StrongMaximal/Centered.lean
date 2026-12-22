@@ -43,6 +43,12 @@ on `Fin d → ℝ` (`ℝ^d`) and establishes its canonical API:
   `MeasureTheory.strongMaximal_le_two_pow_mul_centeredStrongMaximal`,
   `MeasureTheory.centeredStrongMaximal_indicator_unitBox_const`,
   `MeasureTheory.centeredStrongMaximal_indicator_unitBox_one`.
+
+## References
+
+* Moyan Qin, Huoxiong Wu, Qingying Xue, *The limiting weak type behaviors and The lower bound
+  for a new weak $L\log L$ type norm of strong maximal operators*, arXiv:2104.03497 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

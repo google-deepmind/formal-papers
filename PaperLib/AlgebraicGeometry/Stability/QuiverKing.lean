@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Data.Int.Interval
 public import PaperLib.AlgebraicGeometry.Stability.HarderNarasimhan
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.Line
 public import TauCeti.RepresentationTheory.Quiver.Representation.Subrepresentation
@@ -31,6 +32,12 @@ wall-crossing chambers on `TauCeti.Quiver.Kronecker A`.
   `TauCeti.isKingSemistable_kroneckerPosWeight_iff_isKingStable`,
   `TauCeti.isKingStable_kroneckerPosWeight_kroneckerLineRep`,
   `TauCeti.isHarderNarasimhanFiltration_kroneckerNegWeight_iff`.
+
+## References
+
+* Davesh Maulik, Junliang Shen, *Cohomological $\chi$-independence for moduli of one-dimensional
+  sheaves and moduli of Higgs bundles*, arXiv:2012.06627 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -561,13 +568,13 @@ private theorem sum_Icc_mul_sub (g : ℤ → G) {a b : ℤ} (hab : a ≤ b) :
   induction n with
   | zero =>
     simp only [Nat.cast_zero, add_zero, Finset.Icc_self, Finset.sum_singleton,
-      Finset.Icc_eq_empty (by omega : ¬ a + 1 ≤ a), Finset.sum_empty]; ring
+      Finset.Icc_eq_empty (by omega : ¬a + 1 ≤ a), Finset.sum_empty]; ring
   | succ n ih =>
     have h1 : Finset.Icc a (a + ↑(n + 1)) = insert (a + ↑n + 1) (Finset.Icc a (a + ↑n)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      ext x; simp only [Finset.mem_insert, Finset.mem_Icc]; omega
     have h2 : Finset.Icc (a + 1) (a + ↑(n + 1)) =
         insert (a + ↑n + 1) (Finset.Icc (a + 1) (a + ↑n)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      ext x; simp only [Finset.mem_insert, Finset.mem_Icc]; omega
     rw [h1, Finset.sum_insert (by simp), ih (by omega), h2, Finset.sum_insert (by simp),
       show a + ↑(n + 1) + 1 = a + ↑n + 1 + 1 by omega]; push_cast; ring
 
@@ -588,7 +595,7 @@ theorem cocharacterWeight_eq_neg_sum_Icc (θ : Q → G) (F : QuiverCocharacterFi
     (fun _ ht ↦ twoStep_step_of_nonpos N ht) (fun _ ht ↦ twoStep_step_of_two_le N (by omega))]
   simp_rw [summand_eq_kingPairing_sub]
   rw [sum_Icc_mul_sub (fun t ↦ kingPairing θ ((twoStep N).step t)) (by decide)]
-  simp [twoStep_step_of_two_le N (le_rfl : (2 : ℤ) ≤ 2)]
+  simp [twoStep_step_of_two_le N le_rfl]
 end CocharacterWeight
 end QuiverCocharacterFiltration
 section KingCocharacterCriterion
@@ -690,14 +697,14 @@ successive intervals. -/
 theorem IsKingSemistable.exists_jordanHolder_compositionSeries [Fact (IsKingSemistable θ M)] :
     ∃ s : CompositionSeries
         (Order.sameSlopeSublattice QuiverSubrep.totalDim (kingPairing θ (M := M))),
-      s.head = ⊥ ∧ s.last = ⊤ ∧ (∀ j : Fin (s.length + 1), kingPairing θ (s j).1 = 0) ∧
+      s.head = ⊥ ∧ s.last = ⊤ ∧ (∀ j : Fin (s.length + 1), kingPairing θ (s j).val = 0) ∧
         ∀ i : Fin s.length,
           Order.IsIntervalStable QuiverSubrep.totalDim (kingPairing θ)
-            (s i.castSucc).1 (s i.succ).1 := by
+            (s i.castSucc).val (s i.succ).val := by
   have hss : IsKingSemistable θ M := Fact.out
   obtain ⟨s, hbot, htop, hst⟩ := Order.exists_compositionSeries_sameSlopeSublattice
     (rk := QuiverSubrep.totalDim (M := M)) (deg := kingPairing θ)
-  exact ⟨s, hbot, htop, fun j ↦ hss.mem_sameSlopeSet_iff.mp (s j).2, hst⟩
+  exact ⟨s, hbot, htop, fun j ↦ hss.mem_sameSlopeSet_iff.mp (s j).property, hst⟩
 
 /-- Ambient `LTSeries (QuiverSubrep M)` form of Jordan–Hölder filtration existence for any King
 `θ`-semistable representation `M`. -/
@@ -710,7 +717,7 @@ theorem IsKingSemistable.exists_jordanHolder_ltSeries (hss : IsKingSemistable θ
   have : Fact (IsKingSemistable θ M) := ⟨hss⟩
   obtain ⟨s, hbot, htop, hzero, hst⟩ :=
     IsKingSemistable.exists_jordanHolder_compositionSeries (M := M) (θ := θ)
-  exact ⟨⟨s.length, fun j ↦ (s j).1, fun i ↦ (s.step i).lt⟩,
+  exact ⟨⟨s.length, fun j ↦ (s j).val, fun i ↦ (s.step i).lt⟩,
     congrArg Subtype.val hbot, congrArg Subtype.val htop, hzero, hst⟩
 
 /-- **Jordan–Hölder S-Equivalence for King `θ`-Semistable Quiver Representations**: any two

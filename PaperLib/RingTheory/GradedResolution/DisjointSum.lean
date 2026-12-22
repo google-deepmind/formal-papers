@@ -276,8 +276,8 @@ private theorem subsingleton_ofIdealObj_iff {V : Type u} (J : Ideal (MvPolynomia
       congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : J) 0),
    fun h ↦ by
       subst h; exact ⟨fun x y ↦ Subtype.ext (by
-        rw [(Submodule.mem_bot (R := MvPolynomial V k)).mp x.2,
-          (Submodule.mem_bot (R := MvPolynomial V k)).mp y.2])⟩⟩
+        rw [(Submodule.mem_bot (R := MvPolynomial V k)).mp x.property,
+          (Submodule.mem_bot (R := MvPolynomial V k)).mp y.property])⟩⟩
 
 /-- **Disjoint-variable Künneth theorem (projective dimension of ideals)**: for nonzero proper
 homogeneous ideals `I₁`, `I₂`, `polyPd (I₁_ext ⊔ I₂_ext) = polyPd I₁ + polyPd I₂ + 1`. -/
@@ -331,12 +331,10 @@ private theorem polyBettiSeries_regular {V : Type u} [Finite V] :
   | ofNat n =>
       simp only [Int.ofNat_eq_natCast, Nat.cast_nonneg, ↓reduceIte, Int.toNat_natCast,
         polyBetti_regular, Prod.mk.injEq]
-      by_cases h : n = 0 ∧ j = 0 <;> simp [h, eq_comm]
+      by_cases h : n = 0 ∧ j = 0 <;> simp [h]
   | negSucc n =>
-      have hne : ((0 : ℤ), (0 : ℤ)) ≠ (Int.negSucc n, j) := fun h ↦ by
-        have := congrArg Prod.fst h; omega
       have hneg : ¬ (0 : ℤ) ≤ Int.negSucc n := by omega
-      simp [hneg, hne]
+      simp [hneg]
 
 private theorem isHomogeneous_bot {V : Type u} :
     (⊥ : Ideal (MvPolynomial V k)).IsHomogeneous (mvPolynomialGrade V k) := fun _ _ hx ↦ by
@@ -420,7 +418,7 @@ private noncomputable def ofIdealTopIsoRegular {V : Type u} :
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } fun p x ↦ by
     change x ∈ (ofIdealObj V k ⊤ isHomogeneous_top).grading.piece p ↔
-      x.1 ∈ (GradedModuleCat.regular (𝒜 := mvPolynomialGrade V k)).grading.piece p
+      x.val ∈ (GradedModuleCat.regular (𝒜 := mvPolynomialGrade V k)).grading.piece p
     rw [GradedModuleCat.mem_ofIdeal_piece_iff, InternalGrading.ofDecomposition_piece]
 
 /-- Flat polynomial extension along `Sum.inl` preserves `polyBetti` of `ofIdealObj`. -/
@@ -782,7 +780,7 @@ private noncomputable def optionSubtypeNeEquiv (v : V) : Option {u : V // u ≠ 
   exact
     { toFun := Option.elim' v Subtype.val
       invFun := fun u ↦ if h : u = v then none else some ⟨u, h⟩
-      left_inv := fun x ↦ by cases x with | none => simp | some u => simp [u.2]
+      left_inv := fun x ↦ by cases x with | none => simp | some u => simp [u.property]
       right_inv := fun u ↦ by by_cases h : u = v <;> simp [h] }
 
 private theorem map_rename_optionSubtypeNeEquiv (v : V)

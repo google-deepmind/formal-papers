@@ -40,6 +40,12 @@ the minimal second-order radial Bessel differential operator
   `MeasureTheory.unitaryConj_radialBesselPreOp`, `MeasureTheory.radialBesselPreOp_denseDomain`,
   `MeasureTheory.radialBesselPreOp_isFormalAdjoint`, and
   `MeasureTheory.radialBesselPreOp_isNonnegative`.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -157,7 +163,7 @@ theorem memLp_radialWeightMeasure_iff {f : ℝ → ℂ}
     Real.continuous_sqrt.aestronglyMeasurable.smul hf
   have hmem : MemLp f 2 radialWeightMeasure ↔
       MemLp (fun r : ℝ ↦ √r • f r) 2 (volume.restrict (Ioi (0 : ℝ))) := by
-    rw [memLp_iff, memLp_iff, heq]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero, heq]
   rw [hmem, memLp_two_iff_integrable_sq_norm hsqrt_m]
   refine integrable_congr ?_
   filter_upwards [ae_pos_radialWeightBase] with r (hr : 0 < r)
@@ -349,12 +355,12 @@ private lemma invSqrtMulTestMap_sqrtMulTestMap (φ : 𝓓(ioiOpen, ℂ)) :
 
 private lemma ambientToLp_radialWeight_injective :
     Function.Injective (TestFunction.ambientToLp (n := ⊤) (F := ℂ) (Ω := ioiOpen)
-      2 radialWeightMeasure) := by
+      ℂ 2 radialWeightMeasure) := by
   intro φ₁ φ₂ h
   have hae : (φ₁ : ℝ → ℂ) =ᵐ[radialWeightMeasure] (φ₂ : ℝ → ℂ) :=
-    (TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) φ₁).symm.trans <|
+    (TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := radialWeightMeasure) φ₁).symm.trans <|
       (Filter.EventuallyEq.of_eq (congrArg (fun u : Lp ℂ 2 radialWeightMeasure ↦ ⇑u) h)).trans
-        (TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) φ₂)
+        (TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := radialWeightMeasure) φ₂)
   have heq : EqOn (φ₁ : ℝ → ℂ) (φ₂ : ℝ → ℂ) (Ioi (0 : ℝ)) :=
     Measure.eqOn_open_of_ae_eq (ae_radialWeightMeasure_iff.mp hae) isOpen_Ioi
       φ₁.continuous.continuousOn φ₂.continuous.continuousOn
@@ -366,13 +372,14 @@ private lemma ambientToLp_radialWeight_injective :
 
 private lemma ambientToLp_Ioi_injective :
     Function.Injective (TestFunction.ambientToLp (n := ⊤) (F := ℂ) (Ω := ioiOpen)
-      2 (volume.restrict (Ioi (0 : ℝ)))) := by
+      ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) := by
   intro ψ₁ ψ₂ h
   have hae : (ψ₁ : ℝ → ℂ) =ᵐ[volume.restrict (Ioi (0 : ℝ))] (ψ₂ : ℝ → ℂ) :=
-    (TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ₁).symm.trans <|
+    (TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2)
+      (ν := volume.restrict (Ioi (0 : ℝ))) ψ₁).symm.trans <|
       (Filter.EventuallyEq.of_eq
         (congrArg (fun u : Lp ℂ 2 (volume.restrict (Ioi 0)) ↦ ⇑u) h)).trans
-        (TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ₂)
+        (TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ₂)
   have heq : EqOn (ψ₁ : ℝ → ℂ) (ψ₂ : ℝ → ℂ) (Ioi (0 : ℝ)) :=
     Measure.eqOn_open_of_ae_eq hae isOpen_Ioi
       ψ₁.continuous.continuousOn ψ₂.continuous.continuousOn
@@ -445,38 +452,20 @@ private lemma liouvilleBesselTestMap_smul (μ : ℝ) (c : ℂ) (ψ : 𝓓(ioiOpe
   ring
 
 private def ambientToLpRadial :
-    𝓓(ioiOpen, ℂ) →ₗ[ℂ] Lp ℂ 2 radialWeightMeasure where
-  toFun := TestFunction.ambientToLp 2 radialWeightMeasure
-  map_add' := map_add _
-  map_smul' c φ := by
-    rw [RingHom.id_apply]
-    apply Lp.ext
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) (c • φ),
-      Lp.coeFn_smul c (TestFunction.ambientToLp 2 radialWeightMeasure φ),
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) φ] with r h1 h2 h3
-    rw [h1, h2, Pi.smul_apply, h3]; rfl
+    𝓓(ioiOpen, ℂ) →ₗ[ℂ] Lp ℂ 2 radialWeightMeasure :=
+  (TestFunction.ambientToLp ℂ 2 radialWeightMeasure).toLinearMap
 
 private lemma coeFn_ambientToLpRadial (φ : 𝓓(ioiOpen, ℂ)) :
     (ambientToLpRadial φ : ℝ → ℂ) =ᵐ[radialWeightMeasure] φ :=
-  TestFunction.coeFn_ambientToLp (p := 2) (ν := radialWeightMeasure) φ
+  TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := radialWeightMeasure) φ
 
 private def ambientToLpIoi :
-    𝓓(ioiOpen, ℂ) →ₗ[ℂ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) where
-  toFun := TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-  map_add' := map_add _
-  map_smul' c ψ := by
-    rw [RingHom.id_apply]
-    apply Lp.ext
-    filter_upwards
-      [TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) (c • ψ),
-      Lp.coeFn_smul c (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) ψ),
-      TestFunction.coeFn_ambientToLp (p := 2)
-        (ν := volume.restrict (Ioi (0 : ℝ))) ψ] with r h1 h2 h3
-    rw [h1, h2, Pi.smul_apply, h3]; rfl
+    𝓓(ioiOpen, ℂ) →ₗ[ℂ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :=
+  (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))).toLinearMap
 
 private lemma coeFn_ambientToLpIoi (ψ : 𝓓(ioiOpen, ℂ)) :
     (ambientToLpIoi ψ : ℝ → ℂ) =ᵐ[volume.restrict (Ioi (0 : ℝ))] ψ :=
-  TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ
+  TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ
 
 /-- Domain of `MeasureTheory.radialBesselPreOp`: classes of `C_c^∞((0, ∞), ℂ)` test functions in
 `L²((0, ∞), r dr; ℂ)`. -/
@@ -488,13 +477,13 @@ def radialBesselPreOpDomain : Submodule ℂ (Lp ℂ 2 radialWeightMeasure) :=
 theorem mem_radialBesselPreOpDomain_iff (u : Lp ℂ 2 radialWeightMeasure) :
     u ∈ radialBesselPreOpDomain ↔
       ∃ φ : 𝓓(⟨Ioi (0 : ℝ), isOpen_Ioi⟩, ℂ),
-        TestFunction.ambientToLp 2 radialWeightMeasure φ = u := Iff.rfl
+        TestFunction.ambientToLp ℂ 2 radialWeightMeasure φ = u := Iff.rfl
 
 /-- Carrier equality for `MeasureTheory.radialBesselPreOpDomain`. -/
 theorem radialBesselPreOpDomain_def :
     (radialBesselPreOpDomain : Set (Lp ℂ 2 radialWeightMeasure)) =
       Set.range (TestFunction.ambientToLp (n := ⊤) (Ω := ⟨Ioi (0 : ℝ), isOpen_Ioi⟩) (F := ℂ)
-        2 radialWeightMeasure) :=
+        ℂ 2 radialWeightMeasure) :=
   Set.ext mem_radialBesselPreOpDomain_iff
 
 private def testEquivRadialDomain : 𝓓(ioiOpen, ℂ) ≃ₗ[ℂ] radialBesselPreOpDomain :=
@@ -535,7 +524,7 @@ private lemma radialBesselPreOp_apply_eq (σ : ℝ) (φ : 𝓓(ioiOpen, ℂ)) :
 /-- Almost-everywhere evaluation of `MeasureTheory.radialBesselPreOp σ` on a smooth test
 function. -/
 theorem radialBesselPreOp_apply_ae (σ : ℝ) (φ : 𝓓(⟨Ioi (0 : ℝ), isOpen_Ioi⟩, ℂ))
-    (hx : TestFunction.ambientToLp 2 radialWeightMeasure φ ∈ (radialBesselPreOp σ).domain) :
+    (hx : TestFunction.ambientToLp ℂ 2 radialWeightMeasure φ ∈ (radialBesselPreOp σ).domain) :
     ((radialBesselPreOp σ ⟨_, hx⟩ : Lp ℂ 2 radialWeightMeasure) : ℝ → ℂ) =ᵐ[radialWeightMeasure]
       radialBesselDiffExpr σ φ := by
   have h1 : (⟨_, hx⟩ : (radialBesselPreOp σ).domain) = ⟨ambientToLpRadial φ, ⟨φ, rfl⟩⟩ := rfl
@@ -567,7 +556,7 @@ private lemma liouvilleBesselPreOp_apply_eq (μ : ℝ) (ψ : 𝓓(ioiOpen, ℂ))
 /-- Almost-everywhere evaluation of `MeasureTheory.liouvilleBesselPreOp μ` on a smooth test
 function. -/
 theorem liouvilleBesselPreOp_apply_ae (μ : ℝ) (ψ : 𝓓(⟨Ioi (0 : ℝ), isOpen_Ioi⟩, ℂ))
-    (hx : (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) ψ) ∈
+    (hx : (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) ψ) ∈
       (liouvilleBesselPreOp μ).domain) :
     ((liouvilleBesselPreOp μ ⟨_, hx⟩ : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) : ℝ → ℂ)
       =ᵐ[volume.restrict (Ioi (0 : ℝ))] liouvilleBesselDiffExpr μ ψ := by
@@ -641,11 +630,11 @@ private lemma sqrtMul_radialBesselDiffExpr (σ : ℝ) (φ : 𝓓(ioiOpen, ℂ)) 
 weighted `L²` isometry `U f(r) = √r f(r)` yields `MeasureTheory.liouvilleBesselPreOp (σ - 1 / 4)`.
 -/
 theorem unitaryConj_radialBesselPreOp (σ : ℝ) :
-    LinearPMap.unitaryConj radialWeightL2Isometry (radialBesselPreOp σ) =
+    (radialBesselPreOp σ).conj radialWeightL2Isometry.toContinuousLinearEquiv.toLinearEquiv =
       liouvilleBesselPreOp (σ - 1 / 4) := by
   refine LinearPMap.ext ?_ ?_
   · ext u
-    rw [LinearPMap.mem_unitaryConj_domain_iff]
+    rw [LinearPMap.mem_conj_domain_iff]
     change radialWeightL2Isometry.symm u ∈ LinearMap.range ambientToLpRadial ↔
       u ∈ LinearMap.range ambientToLpIoi
     constructor
@@ -666,13 +655,12 @@ theorem unitaryConj_radialBesselPreOp (σ : ℝ) :
       rw [radialWeightL2Isometry.apply_symm_apply, radialWeightL2Isometry_ambientToLp,
         sqrtMulTestMap_invSqrtMulTestMap]
       exact hψ.symm
-    have hdom_eq : (⟨radialWeightL2Isometry.symm u,
-        (LinearPMap.mem_unitaryConj_domain_iff
-          (U := radialWeightL2Isometry) (A := radialBesselPreOp σ)).mp hu⟩ :
-        (radialBesselPreOp σ).domain) = ⟨ambientToLpRadial φ, ⟨φ, rfl⟩⟩ := Subtype.ext hu_eq
-    have hstep : LinearPMap.unitaryConj radialWeightL2Isometry (radialBesselPreOp σ) ⟨u, hu⟩ =
-        radialWeightL2Isometry (radialBesselPreOp σ ⟨ambientToLpRadial φ, ⟨φ, rfl⟩⟩) := by
-      rw [LinearPMap.unitaryConj_apply, hdom_eq]
+    have hstep :
+        (radialBesselPreOp σ).conj radialWeightL2Isometry.toContinuousLinearEquiv.toLinearEquiv
+            ⟨u, hu⟩ =
+          radialWeightL2Isometry (radialBesselPreOp σ ⟨ambientToLpRadial φ, ⟨φ, rfl⟩⟩) := by
+      rw [LinearPMap.conj_apply]
+      exact congrArg radialWeightL2Isometry (congrArg (radialBesselPreOp σ) (Subtype.ext hu_eq))
     have hv_eq : (⟨u, hv⟩ : (liouvilleBesselPreOp (σ - 1 / 4)).domain) =
         ⟨ambientToLpIoi (sqrtMulTestMap φ), ⟨sqrtMulTestMap φ, rfl⟩⟩ :=
       Subtype.ext (by dsimp only; rw [← hψ, sqrtMulTestMap_invSqrtMulTestMap])

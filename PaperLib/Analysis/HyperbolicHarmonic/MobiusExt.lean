@@ -40,6 +40,11 @@ at the origin.
   `InnerProductSpace.laplacian_comp_realBallMobius_zero`:
   sphere-inversion factorization, conformal Fréchet derivative, absolute Jacobian determinant, and
   second-order origin Laplacian identity.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -543,10 +548,11 @@ theorem abs_det_fderiv_realBallMobius [FiniteDimensional ℝ E] {x y : E}
 `x ∈ ball (0 : E) 1`. -/
 noncomputable def realBallMobiusSphere {x : E} (hx : x ∈ ball (0 : E) 1) :
     sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 where
-  toFun y := ⟨realBallMobius x y.1, mapsTo_sphere_realBallMobius hx y.2⟩
-  invFun y := ⟨realBallMobius x y.1, mapsTo_sphere_realBallMobius hx y.2⟩
-  left_inv y := Subtype.ext (realBallMobius_realBallMobius hx (sphere_subset_closedBall y.2))
-  right_inv y := Subtype.ext (realBallMobius_realBallMobius hx (sphere_subset_closedBall y.2))
+  toFun y := ⟨realBallMobius x y.val, mapsTo_sphere_realBallMobius hx y.property⟩
+  invFun y := ⟨realBallMobius x y.val, mapsTo_sphere_realBallMobius hx y.property⟩
+  left_inv y := Subtype.ext (realBallMobius_realBallMobius hx (sphere_subset_closedBall y.property))
+  right_inv y := Subtype.ext (realBallMobius_realBallMobius hx
+      (sphere_subset_closedBall y.property))
   continuous_toFun :=
     ((contDiffOn_realBallMobius_closedBall (k := 1) hx).continuousOn.mono
       sphere_subset_closedBall).domRestrict.subtype_mk _
@@ -556,16 +562,17 @@ noncomputable def realBallMobiusSphere {x : E} (hx : x ∈ ball (0 : E) 1) :
 
 /-- Explicit defining formula for `InnerProductSpace.realBallMobiusSphere`. -/
 theorem realBallMobiusSphere_def {x : E} (hx : x ∈ ball (0 : E) 1) (y : sphere (0 : E) 1) :
-    realBallMobiusSphere hx y = ⟨realBallMobius x y.1, mapsTo_sphere_realBallMobius hx y.2⟩ := rfl
+    realBallMobiusSphere hx y =
+        ⟨realBallMobius x y.val, mapsTo_sphere_realBallMobius hx y.property⟩ := rfl
 
 @[simp, grind =]
 theorem realBallMobiusSphere_apply {x : E} (hx : x ∈ ball (0 : E) 1) (y : sphere (0 : E) 1) :
-    (realBallMobiusSphere hx y : E) = realBallMobius x y.1 := rfl
+    (realBallMobiusSphere hx y : E) = realBallMobius x y.val := rfl
 
 @[simp, grind =]
 theorem realBallMobiusSphere_symm_apply {x : E} (hx : x ∈ ball (0 : E) 1)
     (y : sphere (0 : E) 1) :
-    ((realBallMobiusSphere hx).symm y : E) = realBallMobius x y.1 := rfl
+    ((realBallMobiusSphere hx).symm y : E) = realBallMobius x y.val := rfl
 
 /-- `realBallMobiusSphere hx` is involutive (equal to its own inverse homeomorphism). -/
 theorem realBallMobiusSphere_symm {x : E} (hx : x ∈ ball (0 : E) 1) :
@@ -591,39 +598,39 @@ private lemma chordalRatio_realBallMobius {x u v : E}
 involutive self-isometry of `Metric.PoincareBall E`. -/
 noncomputable def poincareBallMobiusIso {x : E} (hx : x ∈ ball (0 : E) 1) :
     PoincareBall E ≃ᵢ PoincareBall E where
-  toFun u := PoincareBall.ofBall ⟨realBallMobius x u.1, mapsTo_ball_realBallMobius hx u.2⟩
-  invFun u := PoincareBall.ofBall ⟨realBallMobius x u.1, mapsTo_ball_realBallMobius hx u.2⟩
-  left_inv u := Subtype.ext (realBallMobius_realBallMobius hx (ball_subset_closedBall u.2))
-  right_inv u := Subtype.ext (realBallMobius_realBallMobius hx (ball_subset_closedBall u.2))
+  toFun u := PoincareBall.ofBall ⟨realBallMobius x u.val, mapsTo_ball_realBallMobius hx u.property⟩
+  invFun u := PoincareBall.ofBall ⟨realBallMobius x u.val, mapsTo_ball_realBallMobius hx u.property⟩
+  left_inv u := Subtype.ext (realBallMobius_realBallMobius hx (ball_subset_closedBall u.property))
+  right_inv u := Subtype.ext (realBallMobius_realBallMobius hx (ball_subset_closedBall u.property))
   isometry_toFun := Isometry.of_dist_eq fun u v ↦ by
     rw [PoincareBall.dist_eq, PoincareBall.dist_eq, PoincareBall.val_ofBall,
       PoincareBall.val_ofBall, dist_eq_norm, dist_eq_norm]
     congr 1
     have hu_pos := u.one_sub_norm_sq_pos
     have hv_pos := v.one_sub_norm_sq_pos
-    have hφu : realBallMobius x u.1 ∈ ball (0 : E) 1 := mapsTo_ball_realBallMobius hx u.2
-    have hφv : realBallMobius x v.1 ∈ ball (0 : E) 1 := mapsTo_ball_realBallMobius hx v.2
-    have hφu_pos : 0 < 1 - ‖realBallMobius x u.1‖ ^ 2 := by
-      have h1 := mem_ball_zero_iff.mp hφu; nlinarith [norm_nonneg (realBallMobius x u.1)]
-    have hφv_pos : 0 < 1 - ‖realBallMobius x v.1‖ ^ 2 := by
-      have h1 := mem_ball_zero_iff.mp hφv; nlinarith [norm_nonneg (realBallMobius x v.1)]
+    have hφu : realBallMobius x u.val ∈ ball (0 : E) 1 := mapsTo_ball_realBallMobius hx u.property
+    have hφv : realBallMobius x v.val ∈ ball (0 : E) 1 := mapsTo_ball_realBallMobius hx v.property
+    have hφu_pos : 0 < 1 - ‖realBallMobius x u.val‖ ^ 2 := by
+      have h1 := mem_ball_zero_iff.mp hφu; nlinarith [norm_nonneg (realBallMobius x u.val)]
+    have hφv_pos : 0 < 1 - ‖realBallMobius x v.val‖ ^ 2 := by
+      have h1 := mem_ball_zero_iff.mp hφv; nlinarith [norm_nonneg (realBallMobius x v.val)]
     rw [← sq_eq_sq₀ (by positivity) (by positivity), div_pow, div_pow,
       Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
-    exact chordalRatio_realBallMobius hx u.2 v.2
+    exact chordalRatio_realBallMobius hx u.property v.property
 
 /-- Explicit defining formula for `InnerProductSpace.poincareBallMobiusIso`. -/
 theorem poincareBallMobiusIso_def {x : E} (hx : x ∈ ball (0 : E) 1) (u : PoincareBall E) :
     poincareBallMobiusIso hx u =
-      PoincareBall.ofBall ⟨realBallMobius x u.1, mapsTo_ball_realBallMobius hx u.2⟩ := rfl
+      PoincareBall.ofBall ⟨realBallMobius x u.val, mapsTo_ball_realBallMobius hx u.property⟩ := rfl
 
 @[simp, grind =]
 theorem val_poincareBallMobiusIso_apply {x : E} (hx : x ∈ ball (0 : E) 1) (u : PoincareBall E) :
-    (poincareBallMobiusIso hx u).1 = realBallMobius x u.1 := rfl
+    (poincareBallMobiusIso hx u).val = realBallMobius x u.val := rfl
 
 @[simp, grind =]
 theorem val_poincareBallMobiusIso_symm_apply {x : E} (hx : x ∈ ball (0 : E) 1)
     (u : PoincareBall E) :
-    ((poincareBallMobiusIso hx).symm u).1 = realBallMobius x u.1 := rfl
+    ((poincareBallMobiusIso hx).symm u).val = realBallMobius x u.val := rfl
 
 /-- `poincareBallMobiusIso hx` is involutive (equal to its own inverse isometric equivalence). -/
 theorem poincareBallMobiusIso_symm {x : E} (hx : x ∈ ball (0 : E) 1) :
@@ -935,7 +942,7 @@ private lemma laplacian_quad_form_zero (x : E) (c : ℝ) :
     rw [hfd]
     exact (((2 * c) • (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)).hasFDerivAt.sub_const
       ((2 : ℝ) • innerSL ℝ x)).fderiv
-  rw [TauCeti.laplacian_eq_traceL, hf2, TauCeti.traceL_apply]
+  rw [TauCeti.laplacian_eq_traceL, hf2, ContinuousLinearMap.traceL_apply]
   have hterm : ∀ i, (((2 * c) • (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ))
       (stdOrthonormalBasis ℝ E i)) (stdOrthonormalBasis ℝ E i) = 2 * c := by
     intro i
@@ -1019,7 +1026,7 @@ theorem laplacian_realBallMobius_zero (x : E) :
     simp
   have hΔN : Δ N 0 = (2 * n) • x := by
     let B : E →L[ℝ] E →L[ℝ] E :=
-      ((ContinuousLinearMap.smulRightL ℝ E E).flip x).comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).flip x).comp
         ((2 : ℝ) • (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ))
     let C : E →L[ℝ] E :=
       (-((2 : ℝ) • innerSL ℝ x)).smulRight x - (1 - ‖x‖ ^ 2) • ContinuousLinearMap.id ℝ E
@@ -1034,7 +1041,7 @@ theorem laplacian_realBallMobius_zero (x : E) :
     have hf2_N : fderiv ℝ (fderiv ℝ N) 0 = B := by
       rw [hfd_N]
       exact (B.hasFDerivAt.add_const C).fderiv
-    rw [TauCeti.laplacian_eq_traceL, hf2_N, TauCeti.traceL_apply]
+    rw [TauCeti.laplacian_eq_traceL, hf2_N, ContinuousLinearMap.traceL_apply]
     have hterm : ∀ i, B (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i) = (2 : ℝ) • x := by
       intro i
       simp [B, innerSL_apply_apply, (stdOrthonormalBasis ℝ E).orthonormal.norm_eq_one i]

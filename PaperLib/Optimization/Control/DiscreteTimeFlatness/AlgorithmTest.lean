@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Basic
 public import PaperLib.Optimization.Control.DiscreteTimeFlatness.Distributions
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 
+import PaperLib.Optimization.Control.DiscreteTimeFlatness.Decomposition
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
@@ -29,10 +29,10 @@ counterexamples.
   of `dim(E_{kbar - 1}) = n + m` together with constant-rank regularity of `ker(df) ⊓ E_k` for
   `k < kbar` and existence of a state-only forward-flat output `y = \varphi(x)`
   (`Kolar, Schöberl, and Diwold 2021`, Theorem 12; `Kolar, Diwold, and Schöberl 2023`, Theorem 1),
-  axiomatized as a `megatheorem`.
-- `Dynamics.DiscreteTime.isForwardFlatAt_iff_dimE_eq`: `@[megatheorem_corollary]` equivalence
+  proved under standard Lean axioms.
+- `Dynamics.DiscreteTime.isForwardFlatAt_iff_dimE_eq`: equivalence
   `IsForwardFlatAt E x₀ u₀ ↔ seq.dimE (kbar - 1) = n + m` under constant-rank regularity of
-  `ker(df) ⊓ E_k`.
+  `ker(df) ⊓ E_k`, proved under standard Lean axioms.
 
 ## Standard-Lean-axioms base cases and sharpness counterexamples
 
@@ -47,6 +47,11 @@ counterexamples.
   `Dynamics.DiscreteTime.decoupledSeq_valid`,
   `Dynamics.DiscreteTime.decoupledExtendedPlant_not_isFlatAt`: sharpness when `dimE = n + m`
   fails (`x¹^+ = x¹, x²^+ = u` has `dimE = 2 < 3` and is not flat at `(0, 0)`).
+
+## References
+
+* Johannes Schrotshamer, Bernd Kolar, Markus Schöberl, *Testing Backward-Flatness of Nonlinear
+  Discrete-Time Systems*, arXiv:2602.08385 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,8 +214,8 @@ theorem dimE_eq_of_isForwardFlatAt
   obtain ⟨Q₂, R₂, ⟨F⟩⟩ := (isForwardFlatAt_iff _ _ _).mp hfwd
   have hempty : IsEmpty (ShiftIndex m (fun j ↦ -((0 : Fin m → ℕ) j : ℤ)) (fun _ ↦ -1)) :=
     ⟨fun idx ↦ by
-      have h1 : (0 : ℤ) ≤ idx.2.1 := idx.2.2.1
-      have h2 : idx.2.1 ≤ -1 := idx.2.2.2; omega⟩
+      have h1 : (0 : ℤ) ≤ idx.2.val := idx.2.property.1
+      have h2 : idx.2.val ≤ -1 := idx.2.property.2; omega⟩
   let A0 : Fin m → ℤ := fun j ↦ -((0 : Fin m → ℕ) j : ℤ)
   let B0 : Fin m → ℤ := fun j ↦ (R₂ j : ℤ)
   let Bfx : Fin m → ℤ := fun j ↦ (R₂ j : ℤ) - 1
@@ -251,16 +256,16 @@ theorem dimE_eq_of_isForwardFlatAt
   have hsec0 : trajSection x₀ u₀_seq = y₀_fx := by
     ext ⟨j, s, hs⟩; simp [trajSection, y₀_fx, trajJet_apply, hiterY0]
   have hgood_all : ∀ᶠ p : (Fin n → ℝ) × (Fin N → Fin m → ℝ) in 𝓝 (x₀, u₀_seq),
-      ∀ t : Fin N, iterPlantState E.f u₀ p.1 p.2 t.1 ∈ F.stateNbhd ∧
-        uWindow u₀ p.2 (t.1 : ℤ) ∈ F.inputNbhd ∧
-        E.g (iterPlantState E.f u₀ p.1 p.2 t.1) (uWindow u₀ p.2 (t.1 : ℤ)) ∈ F.extNbhd :=
+      ∀ t : Fin N, iterPlantState E.f u₀ p.1 p.2 t.val ∈ F.stateNbhd ∧
+        uWindow u₀ p.2 (t.val : ℤ) ∈ F.inputNbhd ∧
+        E.g (iterPlantState E.f u₀ p.1 p.2 t.val) (uWindow u₀ p.2 (t.val : ℤ)) ∈ F.extNbhd :=
     eventually_all.mpr fun t ↦ by
-      have hst_cont := (contDiffAt_iterPlantState (N := N) E heq t.1).continuousAt
+      have hst_cont := (contDiffAt_iterPlantState (N := N) E heq t.val).continuousAt
       have hu_cont : ContinuousAt (fun p : (Fin n → ℝ) × (Fin N → Fin m → ℝ) ↦
-          uWindow u₀ p.2 (t.1 : ℤ)) (x₀, u₀_seq) :=
-        ((contDiff_uWindow u₀ (t.1 : ℤ)).comp contDiff_snd).continuous.continuousAt
-      have hst0 : iterPlantState E.f u₀ x₀ u₀_seq t.1 = x₀ := iterPlantState_eq hf0 t.1
-      have hval : (iterPlantState E.f u₀ x₀ u₀_seq t.1, uWindow u₀ u₀_seq (t.1 : ℤ)) =
+          uWindow u₀ p.2 (t.val : ℤ)) (x₀, u₀_seq) :=
+        ((contDiff_uWindow u₀ (t.val : ℤ)).comp contDiff_snd).continuous.continuousAt
+      have hst0 : iterPlantState E.f u₀ x₀ u₀_seq t.val = x₀ := iterPlantState_eq hf0 t.val
+      have hval : (iterPlantState E.f u₀ x₀ u₀_seq t.val, uWindow u₀ u₀_seq (t.val : ℤ)) =
           (x₀, u₀) := Prod.ext hst0 (hu₀_win _)
       have hg_cont : ContinuousAt E.g.uncurry (x₀, u₀) :=
         E.contDiffOn_g.continuousOn.continuousAt (E.isOpen_domain.mem_nhds h0_dom)
@@ -291,11 +296,11 @@ theorem dimE_eq_of_isForwardFlatAt
       contDiffOn_pi.mpr fun idx ↦ by
         rw [show (fun p : (Fin n → ℝ) × (Fin N → Fin m → ℝ) ↦
             trajJet (uWindow u₀ p.2) (fun _ ↦ 1) (fun j ↦ (Q₂ j : ℤ)) t idx) =
-            fun p ↦ uWindow u₀ p.2 (t + idx.2.1) idx.1 from
+            fun p ↦ uWindow u₀ p.2 (t + idx.2.val) idx.1 from
           funext fun p ↦ trajJet_apply _ _ _ _ _]
         exact ((ContinuousLinearMap.proj (R := ℝ) (ι := Fin m)
           (φ := fun _ ↦ ℝ) idx.1).contDiff.comp
-            ((contDiff_uWindow u₀ (t + idx.2.1)).comp contDiff_snd)).contDiffOn
+            ((contDiff_uWindow u₀ (t + idx.2.val)).comp contDiff_snd)).contDiffOn
     refine F.contDiffOn_φ.comp (contDiffOn_const.prodMk
       ((hst_cd.prodMk (((contDiff_uWindow u₀ t).comp contDiff_snd).contDiffOn)).prodMk hujet_cd))
       fun p hp ↦ ⟨(mem_jetCylinder_iff _ _).mpr fun idx ↦ hempty.elim idx,
@@ -303,12 +308,12 @@ theorem dimE_eq_of_isForwardFlatAt
           by simpa [Int.toNat_of_nonneg ht1] using (hdom_iter t.toNat (by omega) p hp).2.1⟩,
         (mem_jetCylinder_iff _ _).mpr fun idx ↦ ?_⟩
     have hleQ : Q₂ idx.1 ≤ Qmax := Finset.le_sup (f := Q₂) (Finset.mem_univ idx.1)
-    have h1 : (1 : ℤ) ≤ idx.2.1 := idx.2.2.1
-    have h2 : idx.2.1 ≤ (Q₂ idx.1 : ℤ) := idx.2.2.2
-    have hnn : 0 ≤ t + idx.2.1 := by omega
-    exact ⟨uWindow u₀ p.2 (t + idx.2.1),
+    have h1 : (1 : ℤ) ≤ idx.2.val := idx.2.property.1
+    have h2 : idx.2.val ≤ (Q₂ idx.1 : ℤ) := idx.2.property.2
+    have hnn : 0 ≤ t + idx.2.val := by omega
+    exact ⟨uWindow u₀ p.2 (t + idx.2.val),
       by simpa [Int.toNat_of_nonneg hnn] using
-        (hdom_iter (t + idx.2.1).toNat (by omega) p hp).2.1,
+        (hdom_iter (t + idx.2.val).toNat (by omega) p hp).2.1,
       (trajJet_apply _ _ _ _ _).symm⟩
   have hsec_cd : ContDiffOn ℝ ∞ (Function.uncurry trajSection) (V₁ ×ˢ W_u) :=
     contDiffOn_pi.mpr fun ⟨j, s, hs⟩ ↦ by
@@ -512,7 +517,7 @@ theorem dimE_eq_of_isForwardFlatAt
   let extY (w' : ShiftJet m A0 Bfx) (t : ℤ) (j : Fin m) : ℝ :=
     if h : A0 j ≤ t ∧ t ≤ Bfx j then w' ⟨j, t, h⟩ else y₀ j
   let extU (w' : ShiftJet m A0 Bfx) (t : Fin N) : Fin m → ℝ :=
-    F.Fu (trajJet (extY w') A0 B0 (t.1 : ℤ))
+    F.Fu (trajJet (extY w') A0 B0 (t.val : ℤ))
   have hextY0 : ∀ t, extY y₀_fx t = y₀ := fun t ↦ by
     ext j; dsimp only [extY, y₀_fx]; split_ifs <;> simp [trajJet_apply]
   have hext_jet0 : ∀ t : ℤ, trajJet (extY y₀_fx) A0 B0 t = y₀_jet := fun t ↦ by
@@ -531,7 +536,7 @@ theorem dimE_eq_of_isForwardFlatAt
   have hFu_cont0 : ContinuousAt F.Fu y₀_jet :=
     F.contDiffOn_Fu.continuousOn.continuousAt (F.isOpen_flatNbhd.mem_nhds hy₀_mem)
   have hextU_cont : ContinuousAt extU y₀_fx := continuousAt_pi.mpr fun t ↦
-    ContinuousAt.comp (by rw [hext_jet0]; exact hFu_cont0) (hext_jet_cont (t.1 : ℤ)).continuousAt
+    ContinuousAt.comp (by rw [hext_jet0]; exact hFu_cont0) (hext_jet_cont (t.val : ℤ)).continuousAt
   have hFx_cont0 : ContinuousAt F.Fx y₀_fx :=
     F.contDiffOn_Fx.continuousOn.continuousAt (F.isOpen_fxNbhd.mem_nhds hy₀_fx_mem)
   have hcomb_arg : ContinuousAt
@@ -550,8 +555,8 @@ theorem dimE_eq_of_isForwardFlatAt
       (projFx.continuous.continuousAt.comp hcomb_arg)).prodMk
     (ContinuousAt.comp (by rw [hextU0, hy₀_Fx, hcomb0]; exact hFu_cont0) hcomb_arg)
   have hext_mem_all : ∀ᶠ w' in 𝓝 y₀_fx,
-      ∀ t : Fin (N + 2), trajJet (extY w') A0 B0 (t.1 : ℤ) ∈ F.flatNbhd :=
-    eventually_all.mpr fun t ↦ (hext_jet_cont (t.1 : ℤ)).continuousAt.preimage_mem_nhds
+      ∀ t : Fin (N + 2), trajJet (extY w') A0 B0 (t.val : ℤ) ∈ F.flatNbhd :=
+    eventually_all.mpr fun t ↦ (hext_jet_cont (t.val : ℤ)).continuousAt.preimage_mem_nhds
       (by rw [hext_jet0]; exact F.isOpen_flatNbhd.mem_nhds hy₀_mem)
   obtain ⟨W_ext, hW_ext_sub, hW_ext_open, hy₀_Wext⟩ := mem_nhds_iff.mp
     (Filter.inter_mem (F.isOpen_fxNbhd.mem_nhds hy₀_fx_mem)
@@ -618,14 +623,14 @@ theorem dimE_eq_of_isForwardFlatAt
   have hInd : ∀ k : ℕ, ∃ W : Set (ShiftJet m A0 Bfx), IsOpen W ∧ y₀_fx ∈ W ∧
       ∀ w' ∈ W, F.Fx w' ∈ V ∧
         ∀ idx : ShiftIndex m A0 Bfx,
-          (R₂ idx.1 : ℤ) - (k : ℤ) ≤ idx.2.1 →
+          (R₂ idx.1 : ℤ) - (k : ℤ) ≤ idx.2.val →
             fderiv ℝ F.Fx w' (Pi.single idx 1) ∈ seq.Δ k (F.Fx w') := by
     intro k
     induction k with
     | zero =>
       refine ⟨W_ext, hW_ext_open, hy₀_Wext, fun w' hw' ↦
         ⟨hV₁_sub_V (hV'_sub (hW_ext_sub hw').2.1), fun idx hge ↦ ?_⟩⟩
-      have hle : idx.2.1 ≤ (R₂ idx.1 : ℤ) - 1 := idx.2.2.2; omega
+      have hle : idx.2.val ≤ (R₂ idx.1 : ℤ) - 1 := idx.2.property.2; omega
     | succ k ih =>
       obtain ⟨W_k, hWk_open, hy₀_Wk, hWk_prop⟩ := ih
       obtain ⟨W_k1, hWk1_sub, hWk1_open, hy₀_Wk1⟩ := mem_nhds_iff.mp
@@ -725,11 +730,11 @@ theorem dimE_eq_of_isForwardFlatAt
           · exfalso; apply h2
             have hi : i = j := congrArg Sigma.fst h1; subst hi
             have hrs : r = s := by
-              have h2 : r + 1 = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.1) h1; omega
+              have h2 : r + 1 = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.val) h1; omega
             subst hrs; rfl
           · exfalso; apply h1
             have hi : i = j := congrArg Sigma.fst h2; subst hi
-            have hrs : r = s := congrArg (fun x : ShiftIndex m A0 Bfx ↦ x.2.1) h2
+            have hrs : r = s := congrArg (fun x : ShiftIndex m A0 Bfx ↦ x.2.val) h2
             subst hrs; rfl
           · rfl
         have hv_fderiv : ∀ p ∈ U', fderiv ℝ E.f.uncurry p (v p) = wvf (E.f p.1 p.2) := by
@@ -778,7 +783,7 @@ theorem dimE_eq_of_isForwardFlatAt
               split_ifs with heq_idx
               · exfalso
                 have hi : i = j := congrArg Sigma.fst heq_idx; subst hi
-                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.1) heq_idx
+                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.val) heq_idx
                 have hle : r ≤ (R₂ i : ℤ) - 1 := hr.2; omega
               · rfl
             rw [hE0 p hp_cond.1, Submodule.mem_span_range_iff_exists_fun]
@@ -794,11 +799,11 @@ theorem dimE_eq_of_isForwardFlatAt
               · rfl
               · exfalso; apply h2
                 have hi : i = j := congrArg Sigma.fst h1; subst hi
-                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.1) h1
+                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 B0 ↦ x.2.val) h1
                 subst hr_eq; rfl
               · exfalso; apply h1
                 have hi : i = j := congrArg Sigma.fst h2; subst hi
-                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 Bfx ↦ x.2.1) h2
+                have hr_eq : r = s + 1 := congrArg (fun x : ShiftIndex m A0 Bfx ↦ x.2.val) h2
                 subst hr_eq; rfl
               · rfl
             rw [(hstep_seq k').2.2.2.2 p hp_cond.1]
@@ -824,7 +829,7 @@ theorem dimE_eq_of_isForwardFlatAt
     refine Submodule.sum_mem _ fun idx _ ↦ ?_
     rw [map_smul]; refine Submodule.smul_mem _ _ ?_
     have hleR : R₂ idx.1 ≤ Rmax := Finset.le_sup (f := R₂) (Finset.mem_univ idx.1)
-    have hidx0 : 0 ≤ idx.2.1 := by simpa [A0] using idx.2.2.1
+    have hidx0 : 0 ≤ idx.2.val := by simpa [A0] using idx.2.property.1
     have hmem := (hWR_prop y₀_fx hy₀_WR).2 idx (by omega)
     rwa [hy₀_Fx] at hmem
   have hRmax_eq : Rmax = (Rmax - 1) + 1 := by omega
@@ -850,7 +855,7 @@ Citations:
   discrete-time systems", *Automatica* 132, 109828, 2021, Theorem 12.
 - B. Kolar, J. Diwold, and M. Schöberl, "Necessary and Sufficient Conditions for Difference
   Flatness", *IEEE Transactions on Automatic Control* 68(3), 1715–1721, 2023, Theorem 1. -/
-megatheorem exists_state_forwardFlatRepresentation_of_algorithmSequence
+theorem exists_state_forwardFlatRepresentation_of_algorithmSequence
     {n m : ℕ} (E : ExtendedPlant n m)
     (x₀ : Fin n → ℝ) (u₀ : Fin m → ℝ)
     (heq : IsEquilibrium E.toDiscretePlant x₀ u₀)
@@ -866,13 +871,14 @@ megatheorem exists_state_forwardFlatRepresentation_of_algorithmSequence
     (hflat : seq.dimE (kbar - 1) = n + m) :
     ∃ (R₂ : Fin m → ℕ) (F : FlatRepresentation E x₀ u₀ 0 0 0 R₂)
       (φ_state : (Fin n → ℝ) → (Fin m → ℝ)),
-      ∀ ζ_jet x u u_jet, F.φ ζ_jet x u u_jet = φ_state x
+      ∀ ζ_jet x u u_jet, F.φ ζ_jet x u u_jet = φ_state x :=
+  PaperLib.Dynamics.DiscreteTime.exists_state_forwardFlatRepresentation_of_algorithmSequence_proved
+    E x₀ u₀ heq hU_sub h0_U hVf seq hseq hkbar hstop hker hflat
 
 /-- Necessary and sufficient geometric criterion for forward-flatness: under constant-rank
 regularity of the Algorithm 1 distribution sequence and of `ker(df_p) ⊓ E_k(p)` (`k < kbar`) around
 an equilibrium `(x₀, u₀)`, `E` is forward-flat around `(x₀, u₀)` if and only if
 `seq.dimE (kbar - 1) = n + m`. -/
-@[megatheorem_corollary]
 theorem isForwardFlatAt_iff_dimE_eq
     {n m : ℕ} (E : ExtendedPlant n m)
     (x₀ : Fin n → ℝ) (u₀ : Fin m → ℝ)

@@ -94,13 +94,17 @@ lemma boxProd_def (G : Hypergraph V) (H : Hypergraph W) :
       (G.Adj p.1 q.1 ∧ p.2 = q.2 ∧ p.2 ∈ V(H)) ∨
         (p.1 = q.1 ∧ p.1 ∈ V(G) ∧ H.Adj p.2 q.2) := by
   refine ⟨?_, ?_⟩
-  · rintro ⟨f, ⟨e, he, w, hw, rfl⟩ | ⟨v, hv, e', he', rfl⟩, hp, hq⟩ <;>
+  · rintro ⟨hpq, f, ⟨e, he, w, hw, rfl⟩ | ⟨v, hv, e', he', rfl⟩, hp, hq⟩ <;>
       simp only [Set.mem_prod, Set.mem_singleton_iff] at hp hq
-    · exact Or.inl ⟨⟨e, he, hp.1, hq.1⟩, hp.2.trans hq.2.symm, hp.2 ▸ hw⟩
-    · exact Or.inr ⟨hp.1.trans hq.1.symm, hp.1 ▸ hv, ⟨e', he', hp.2, hq.2⟩⟩
-  · rintro (⟨⟨e, he, hp1, hq1⟩, h2, hw⟩ | ⟨h1, hv, ⟨e', he', hp2, hq2⟩⟩)
-    · exact ⟨e ×ˢ {p.2}, Or.inl ⟨e, he, p.2, hw, rfl⟩, ⟨hp1, rfl⟩, hq1, h2.symm⟩
-    · exact ⟨{p.1} ×ˢ e', Or.inr ⟨p.1, hv, e', he', rfl⟩, ⟨rfl, hp2⟩, h1.symm, hq2⟩
+    · exact Or.inl ⟨⟨fun h ↦ hpq (Prod.ext h (hp.2.trans hq.2.symm)), e, he, hp.1, hq.1⟩,
+        hp.2.trans hq.2.symm, hp.2 ▸ hw⟩
+    · exact Or.inr ⟨hp.1.trans hq.1.symm, hp.1 ▸ hv,
+        ⟨fun h ↦ hpq (Prod.ext (hp.1.trans hq.1.symm) h), e', he', hp.2, hq.2⟩⟩
+  · rintro (⟨⟨h1, e, he, hp1, hq1⟩, h2, hw⟩ | ⟨h1, hv, ⟨h2, e', he', hp2, hq2⟩⟩)
+    · exact ⟨fun h ↦ h1 (congrArg Prod.fst h), e ×ˢ {p.2}, Or.inl ⟨e, he, p.2, hw, rfl⟩,
+        ⟨hp1, rfl⟩, hq1, h2.symm⟩
+    · exact ⟨fun h ↦ h2 (congrArg Prod.snd h), {p.1} ×ˢ e', Or.inr ⟨p.1, hv, e', he', rfl⟩,
+        ⟨rfl, hp2⟩, h1.symm, hq2⟩
 
 /-- The Cartesian product of two `k`-uniform hypergraphs is `k`-uniform. -/
 theorem IsUniform.boxProd {G : Hypergraph V} {H : Hypergraph W} {k : ℕ}
@@ -131,7 +135,7 @@ theorem IsLinear.boxProd {G : Hypergraph V} {H : Hypergraph W}
 
 private theorem iso_map_edge_of_equiv {A : Hypergraph V} {B : Hypergraph W}
     (e : V(A) ≃ V(B)) (s : Set V) (t : Set W)
-    (ht : t ⊆ V(B)) (hiff : ∀ b : V(B), b.1 ∈ t ↔ (e.symm b).1 ∈ s) :
+    (ht : t ⊆ V(B)) (hiff : ∀ b : V(B), b.val ∈ t ↔ (e.symm b).val ∈ s) :
     mapSet e s = t := by
   ext w; simp only [mapSet_def, Set.mem_image, Set.mem_preimage]
   exact ⟨fun ⟨_, ⟨a, ha, h1⟩, h2⟩ ↦ h2 ▸ h1 ▸ (hiff (e a)).mpr (by simpa using ha),
@@ -140,7 +144,7 @@ private theorem iso_map_edge_of_equiv {A : Hypergraph V} {B : Hypergraph W}
 
 private theorem boxProdComm_map_edge {G : Hypergraph V} {H : Hypergraph W}
     (eEquiv : V(G.boxProd H) ≃ V(H.boxProd G))
-    (hsymm : ∀ q : V(H.boxProd G), (eEquiv.symm q : V × W) = q.1.swap)
+    (hsymm : ∀ q : V(H.boxProd G), (eEquiv.symm q : V × W) = q.val.swap)
     (f : Set (V × W)) (hf : f ∈ E(G.boxProd H)) :
     mapSet eEquiv f ∈ E(H.boxProd G) := by
   have hprod : ∀ {a : Set V} {b : Set W}, a ⊆ V(G) → b ⊆ V(H) →
@@ -156,23 +160,24 @@ private theorem boxProdComm_map_edge {G : Hypergraph V} {H : Hypergraph W}
 /-- Canonical commutativity isomorphism `G.boxProd H ≃ H.boxProd G`. -/
 def boxProdComm (G : Hypergraph V) (H : Hypergraph W) : (G.boxProd H).Iso (H.boxProd G) :=
   Iso.ofBijectiveEdges
-    ⟨fun p ↦ ⟨p.1.swap, p.2.2, p.2.1⟩, fun q ↦ ⟨q.1.swap, q.2.2, q.2.1⟩,
+    ⟨fun p ↦ ⟨p.val.swap, p.property.2, p.property.1⟩, fun q ↦ ⟨q.val.swap, q.property.2,
+        q.property.1⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
     (by exact boxProdComm_map_edge _ (fun _ ↦ rfl))
     (by exact boxProdComm_map_edge _ (fun _ ↦ rfl))
 
 /-- Forward action of `boxProdComm G H` on underlying vertex pairs. -/
 @[simp] theorem boxProdComm_apply (G : Hypergraph V) (H : Hypergraph W) (p : V(G.boxProd H)) :
-    (boxProdComm G H).apply p = p.1.swap := rfl
+    (boxProdComm G H).apply p = p.val.swap := rfl
 
 /-- Inverse action of `boxProdComm G H` on underlying vertex pairs. -/
 @[simp] theorem boxProdComm_symm_apply (G : Hypergraph V) (H : Hypergraph W) (q : V(H.boxProd G)) :
-    (boxProdComm G H).symm.apply q = q.1.swap := rfl
+    (boxProdComm G H).symm.apply q = q.val.swap := rfl
 
 private theorem iso_map_prod_assoc_fwd {G : Hypergraph U} {H : Hypergraph V} {K : Hypergraph W}
     (eEquiv : V((G.boxProd H).boxProd K) ≃ V(G.boxProd (H.boxProd K)))
     (hsymm : ∀ q : V(G.boxProd (H.boxProd K)),
-      (eEquiv.symm q : (U × V) × W) = ((q.1.1, q.1.2.1), q.1.2.2))
+      (eEquiv.symm q : (U × V) × W) = ((q.val.1, q.val.2.1), q.val.2.2))
     {a : Set U} {b : Set V} {c : Set W} (ha : a ⊆ V(G)) (hb : b ⊆ V(H)) (hc : c ⊆ V(K)) :
     mapSet eEquiv ((a ×ˢ b) ×ˢ c) = a ×ˢ (b ×ˢ c) :=
   iso_map_edge_of_equiv eEquiv _ _ (Set.prod_mono ha (Set.prod_mono hb hc))
@@ -181,7 +186,7 @@ private theorem iso_map_prod_assoc_fwd {G : Hypergraph U} {H : Hypergraph V} {K 
 private theorem iso_map_prod_assoc_bwd {G : Hypergraph U} {H : Hypergraph V} {K : Hypergraph W}
     (eEquiv : V(G.boxProd (H.boxProd K)) ≃ V((G.boxProd H).boxProd K))
     (hsymm : ∀ p : V((G.boxProd H).boxProd K),
-      (eEquiv.symm p : U × V × W) = (p.1.1.1, (p.1.1.2, p.1.2)))
+      (eEquiv.symm p : U × V × W) = (p.val.1.1, (p.val.1.2, p.val.2)))
     {a : Set U} {b : Set V} {c : Set W} (ha : a ⊆ V(G)) (hb : b ⊆ V(H)) (hc : c ⊆ V(K)) :
     mapSet eEquiv (a ×ˢ (b ×ˢ c)) = (a ×ˢ b) ×ˢ c :=
   iso_map_edge_of_equiv eEquiv _ _ (Set.prod_mono (Set.prod_mono ha hb) hc)
@@ -191,8 +196,8 @@ private theorem iso_map_prod_assoc_bwd {G : Hypergraph U} {H : Hypergraph V} {K 
 def boxProdAssoc (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W) :
     ((G.boxProd H).boxProd K).Iso (G.boxProd (H.boxProd K)) :=
   Iso.ofBijectiveEdges
-    ⟨fun p ↦ ⟨(p.1.1.1, (p.1.1.2, p.1.2)), p.2.1.1, p.2.1.2, p.2.2⟩,
-      fun q ↦ ⟨((q.1.1, q.1.2.1), q.1.2.2), ⟨q.2.1, q.2.2.1⟩, q.2.2.2⟩,
+    ⟨fun p ↦ ⟨(p.val.1.1, (p.val.1.2, p.val.2)), p.property.1.1, p.property.1.2, p.property.2⟩,
+      fun q ↦ ⟨((q.val.1, q.val.2.1), q.val.2.2), ⟨q.property.1, q.property.2.1⟩, q.property.2.2⟩,
       fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, ⟨_, _⟩⟩, _⟩ ↦ rfl⟩
     (by
       rintro f (⟨_, (⟨e, he, v, hv, rfl⟩ | ⟨u, hu, e', he', rfl⟩), w, hw, rfl⟩ |
@@ -226,12 +231,12 @@ def boxProdAssoc (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W) :
 /-- Forward action of `boxProdAssoc G H K` on underlying vertex triples. -/
 @[simp] theorem boxProdAssoc_apply (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W)
     (p : V((G.boxProd H).boxProd K)) :
-    (boxProdAssoc G H K).apply p = (p.1.1.1, (p.1.1.2, p.1.2)) := rfl
+    (boxProdAssoc G H K).apply p = (p.val.1.1, (p.val.1.2, p.val.2)) := rfl
 
 /-- Inverse action of `boxProdAssoc G H K` on underlying vertex triples. -/
 @[simp] theorem boxProdAssoc_symm_apply (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W)
     (q : V(G.boxProd (H.boxProd K))) :
-    (boxProdAssoc G H K).symm.apply q = ((q.1.1, q.1.2.1), q.1.2.2) := rfl
+    (boxProdAssoc G H K).symm.apply q = ((q.val.1, q.val.2.1), q.val.2.2) := rfl
 
 private lemma equiv_val_eq_iff {s : Set V₁} {t : Set V₂} (e : s ≃ t) (a : s) (b : t) :
     (b : V₂) = (e a : V₂) ↔ (e.symm b : V₁) = (a : V₁) :=
@@ -242,21 +247,22 @@ private theorem boxProdCongr_map_edge {G₁ : Hypergraph V₁} {G₂ : Hypergrap
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (eEquiv : V(G₁.boxProd H₁) ≃ V(G₂.boxProd H₂))
     (hsymm : ∀ q : V(G₂.boxProd H₂), (eEquiv.symm q : V₁ × W₁) =
-      ((φ.toEquiv.symm ⟨q.1.1, q.2.1⟩ : V₁), (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩ : W₁)))
+      ((φ.toEquiv.symm ⟨q.val.1, q.property.1⟩ : V₁),
+          (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩ : W₁)))
     (f : Set (V₁ × W₁)) (hf : f ∈ E(G₁.boxProd H₁)) :
     Subtype.val '' (eEquiv '' (Subtype.val ⁻¹' f)) ∈ E(G₂.boxProd H₂) := by
   rcases hf with ⟨e, he, w, hw, rfl⟩ | ⟨v, hv, e', he', rfl⟩
   · refine Or.inl ⟨φ.mapSet e, φ.mapSet_mem_edgeSet he, (ψ.toEquiv ⟨w, hw⟩ : W₂),
-      (ψ.toEquiv ⟨w, hw⟩).2, iso_map_edge_of_equiv eEquiv _ _
+      (ψ.toEquiv ⟨w, hw⟩).property, iso_map_edge_of_equiv eEquiv _ _
         (Set.prod_mono (φ.mapSet_subset_vertexSet e)
-          (Set.singleton_subset_iff.mpr (ψ.toEquiv ⟨w, hw⟩).2))
+          (Set.singleton_subset_iff.mpr (ψ.toEquiv ⟨w, hw⟩).property))
         fun ⟨⟨_, y⟩, hx, hy⟩ ↦ ?_⟩
     simp only [Set.mem_prod, Set.mem_singleton_iff, Iso.mem_mapSet_iff, hsymm]
     exact and_congr ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨hx, h⟩⟩
       (equiv_val_eq_iff ψ.toEquiv ⟨w, hw⟩ ⟨y, hy⟩)
-  · refine Or.inr ⟨(φ.toEquiv ⟨v, hv⟩ : V₂), (φ.toEquiv ⟨v, hv⟩).2,
+  · refine Or.inr ⟨(φ.toEquiv ⟨v, hv⟩ : V₂), (φ.toEquiv ⟨v, hv⟩).property,
       ψ.mapSet e', ψ.mapSet_mem_edgeSet he', iso_map_edge_of_equiv eEquiv _ _
-        (Set.prod_mono (Set.singleton_subset_iff.mpr (φ.toEquiv ⟨v, hv⟩).2)
+        (Set.prod_mono (Set.singleton_subset_iff.mpr (φ.toEquiv ⟨v, hv⟩).property)
           (ψ.mapSet_subset_vertexSet e'))
         fun ⟨⟨x, _⟩, hx, hy⟩ ↦ ?_⟩
     simp only [Set.mem_prod, Set.mem_singleton_iff, Iso.mem_mapSet_iff, hsymm]
@@ -270,12 +276,14 @@ def Iso.boxProdCongr {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     (G₁.boxProd H₁).Iso (G₂.boxProd H₂) :=
   Iso.ofBijectiveEdges
     ⟨fun p ↦
-        ⟨((φ.toEquiv ⟨p.1.1, p.2.1⟩ : V₂), (ψ.toEquiv ⟨p.1.2, p.2.2⟩ : W₂)),
-          (φ.toEquiv ⟨p.1.1, p.2.1⟩).2, (ψ.toEquiv ⟨p.1.2, p.2.2⟩).2⟩,
+        ⟨((φ.toEquiv ⟨p.val.1, p.property.1⟩ : V₂), (ψ.toEquiv ⟨p.val.2, p.property.2⟩ : W₂)),
+          (φ.toEquiv ⟨p.val.1, p.property.1⟩).property,
+              (ψ.toEquiv ⟨p.val.2, p.property.2⟩).property⟩,
       fun q ↦
-        ⟨((φ.toEquiv.symm ⟨q.1.1, q.2.1⟩ : V₁),
-          (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩ : W₁)),
-          (φ.toEquiv.symm ⟨q.1.1, q.2.1⟩).2, (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩).2⟩,
+        ⟨((φ.toEquiv.symm ⟨q.val.1, q.property.1⟩ : V₁),
+          (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩ : W₁)),
+          (φ.toEquiv.symm ⟨q.val.1, q.property.1⟩).property,
+              (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩).property⟩,
       fun ⟨⟨_, _⟩, _, _⟩ ↦ by ext <;> simp,
       fun ⟨⟨_, _⟩, _, _⟩ ↦ by ext <;> simp⟩
     (by exact boxProdCongr_map_edge φ ψ _ (fun _ ↦ rfl))
@@ -286,14 +294,14 @@ def Iso.boxProdCongr {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (p : V(G₁.boxProd H₁)) :
     (φ.boxProdCongr ψ).apply p =
-      (φ.apply ⟨p.1.1, p.2.1⟩, ψ.apply ⟨p.1.2, p.2.2⟩) := rfl
+      (φ.apply ⟨p.val.1, p.property.1⟩, ψ.apply ⟨p.val.2, p.property.2⟩) := rfl
 
 /-- Inverse action of `φ.boxProdCongr ψ` on underlying vertex pairs. -/
 @[simp] theorem Iso.boxProdCongr_symm_apply {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (q : V(G₂.boxProd H₂)) :
     (φ.boxProdCongr ψ).symm.apply q =
-      (φ.symm.apply ⟨q.1.1, q.2.1⟩, ψ.symm.apply ⟨q.1.2, q.2.2⟩) := rfl
+      (φ.symm.apply ⟨q.val.1, q.property.1⟩, ψ.symm.apply ⟨q.val.2, q.property.2⟩) := rfl
 
 /-- Lift a Berge walk in `G` to a horizontal Berge walk in `G.boxProd H` at fixed `w ∈ V(H)`. -/
 def Walk.boxProdLeft {G : Hypergraph V} (H : Hypergraph W) {w : W} (hw : w ∈ V(H)) :
@@ -434,11 +442,15 @@ lemma piBoxProd_def (H : ∀ i, Hypergraph (β i)) :
     (piBoxProd H).Adj x y ↔
       ∃ i, (H i).Adj (x i) (y i) ∧ ∀ j, j ≠ i → x j = y j ∧ x j ∈ V(H j) := by
   refine ⟨?_, ?_⟩
-  · rintro ⟨f, ⟨i, z, e, hz, he, rfl⟩, ⟨hxi, hxj⟩, ⟨hyi, hyj⟩⟩
-    exact ⟨i, ⟨e, he, hxi, hyi⟩,
-      fun j hj ↦ ⟨(hxj j hj).trans (hyj j hj).symm, (hxj j hj) ▸ hz j hj⟩⟩
-  · rintro ⟨i, ⟨e, he, hxi, hyi⟩, hother⟩
-    exact ⟨{z | z i ∈ e ∧ ∀ j, j ≠ i → z j = x j},
+  · rintro ⟨hxy, f, ⟨i, z, e, hz, he, rfl⟩, ⟨hxi, hxj⟩, ⟨hyi, hyj⟩⟩
+    have hother : ∀ j, j ≠ i → x j = y j := fun j hj ↦ (hxj j hj).trans (hyj j hj).symm
+    refine ⟨i, ⟨fun h ↦ hxy (funext fun j ↦ ?_), e, he, hxi, hyi⟩,
+      fun j hj ↦ ⟨hother j hj, (hxj j hj) ▸ hz j hj⟩⟩
+    by_cases hji : j = i
+    · exact hji ▸ h
+    · exact hother j hji
+  · rintro ⟨i, ⟨hne, e, he, hxi, hyi⟩, hother⟩
+    exact ⟨fun h ↦ hne (congrFun h i), {z | z i ∈ e ∧ ∀ j, j ≠ i → z j = x j},
       ⟨i, x, e, fun j hj ↦ (hother j hj).2, he, rfl⟩,
       ⟨hxi, fun _ _ ↦ rfl⟩, hyi, fun j hj ↦ (hother j hj).1.symm⟩
 
@@ -512,8 +524,10 @@ private lemma piBoxProd_sum_dist_le_walk_length [Fintype ι] {H : ∀ i, Hypergr
     have ih := piBoxProd_sum_dist_le_walk_length hconn p
     have hstep : (H i).dist (x i) (z i) ≤ (H i).dist (y i) (z i) + 1 := by
       rw [(H i).dist_comm (x i), (H i).dist_comm (y i)]
-      exact dist_le_add_one_of_adj ((hconn i).2 (p.end_mem i (Set.mem_univ i))
-        ((H i).mem_vertexSet_of_mem_edgeSet he hy.1)) ⟨e, he, hy.1, hx.1⟩
+      by_cases hyx : y i = x i
+      · rw [hyx]; omega
+      · exact dist_le_add_one_of_adj ((hconn i).2 (p.end_mem i (Set.mem_univ i))
+          ((H i).mem_vertexSet_of_mem_edgeSet he hy.1)) ⟨hyx, e, he, hy.1, hx.1⟩
     have hrest : ∑ j ∈ Finset.univ.erase i, (H j).dist (x j) (z j) =
         ∑ j ∈ Finset.univ.erase i, (H j).dist (y j) (z j) :=
       Finset.sum_congr rfl fun j hj ↦ by
@@ -717,7 +731,7 @@ theorem cubeHypergraph_eq_piBoxProd {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
 /-- Canonical isomorphism `cubeHypergraph k 1 ≃ singleEdgeCube k`. -/
 def cubeHypergraphOneIso (k : ℕ) : (cubeHypergraph k 1).Iso (singleEdgeCube k) :=
   Iso.ofBijectiveEdges
-    ⟨fun x ↦ ⟨x.1 0, Set.mem_univ _⟩, fun a ↦ ⟨fun _ ↦ a.1, Set.mem_univ _⟩,
+    ⟨fun x ↦ ⟨x.val 0, Set.mem_univ _⟩, fun a ↦ ⟨fun _ ↦ a.val, Set.mem_univ _⟩,
       fun ⟨_, _⟩ ↦ Subtype.ext (funext fun j ↦ by rw [Fin.eq_zero j]),
       fun ⟨_, _⟩ ↦ rfl⟩
     (by
@@ -735,11 +749,11 @@ def cubeHypergraphOneIso (k : ℕ) : (cubeHypergraph k 1).Iso (singleEdgeCube k)
 
 /-- Forward action of `cubeHypergraphOneIso k` on vertices of `cubeHypergraph k 1`. -/
 @[simp] theorem cubeHypergraphOneIso_apply (k : ℕ) (x : V(cubeHypergraph k 1)) :
-    (cubeHypergraphOneIso k).apply x = x.1 0 := rfl
+    (cubeHypergraphOneIso k).apply x = x.val 0 := rfl
 
 /-- Inverse action of `cubeHypergraphOneIso k` on vertices of `singleEdgeCube k`. -/
 @[simp] theorem cubeHypergraphOneIso_symm_apply (k : ℕ) (a : V(singleEdgeCube k)) :
-    (cubeHypergraphOneIso k).symm.apply a = fun _ ↦ a.1 := rfl
+    (cubeHypergraphOneIso k).symm.apply a = fun _ ↦ a.val := rfl
 
 private lemma fin_snoc_mem_cubeLineEdge_last {k n : ℕ} {x y : Fin n → Fin k} {a b : Fin k} :
     y = x ↔ ∀ j : Fin (n + 1), j ≠ Fin.last n →
@@ -763,8 +777,8 @@ private lemma fin_snoc_mem_cubeLineEdge_castSucc {k n : ℕ} {i' : Fin n}
 def cubeHypergraphSuccIso (k n : ℕ) (hk : 1 ≤ k) :
     (cubeHypergraph k (n + 1)).Iso ((cubeHypergraph k n).boxProd (singleEdgeCube k)) :=
   Iso.ofBijectiveEdges
-    ⟨fun x ↦ ⟨(Fin.init x.1, x.1 (Fin.last n)), Set.mem_univ _, Set.mem_univ _⟩,
-      fun p ↦ ⟨Fin.snoc p.1.1 p.1.2, Set.mem_univ _⟩,
+    ⟨fun x ↦ ⟨(Fin.init x.val, x.val (Fin.last n)), Set.mem_univ _, Set.mem_univ _⟩,
+      fun p ↦ ⟨Fin.snoc p.val.1 p.val.2, Set.mem_univ _⟩,
       fun ⟨x, _⟩ ↦ Subtype.ext (Fin.snoc_init_self x),
       fun ⟨⟨_, _⟩, _⟩ ↦ by ext <;> simp⟩
     (by
@@ -809,12 +823,12 @@ def cubeHypergraphSuccIso (k n : ℕ) (hk : 1 ≤ k) :
 /-- Forward action of `cubeHypergraphSuccIso k n hk` on vertices of `cubeHypergraph k (n + 1)`. -/
 @[simp] theorem cubeHypergraphSuccIso_apply {k n : ℕ} (hk : 1 ≤ k)
     (x : V(cubeHypergraph k (n + 1))) :
-    (cubeHypergraphSuccIso k n hk).apply x = (Fin.init x.1, x.1 (Fin.last n)) := rfl
+    (cubeHypergraphSuccIso k n hk).apply x = (Fin.init x.val, x.val (Fin.last n)) := rfl
 
 /-- Inverse action of `cubeHypergraphSuccIso k n hk` on product vertices. -/
 @[simp] theorem cubeHypergraphSuccIso_symm_apply {k n : ℕ} (hk : 1 ≤ k)
     (p : V((cubeHypergraph k n).boxProd (singleEdgeCube k))) :
-    (cubeHypergraphSuccIso k n hk).symm.apply p = Fin.snoc p.1.1 p.1.2 := rfl
+    (cubeHypergraphSuccIso k n hk).symm.apply p = Fin.snoc p.val.1 p.val.2 := rfl
 
 /-- For `1 ≤ k`, `cubeHypergraph k n` is `k`-uniform. -/
 theorem isUniform_cubeHypergraph {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
@@ -864,14 +878,16 @@ theorem cubeHypergraph_size {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
 theorem primalGraph_cubeHypergraph {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
     (cubeHypergraph k n).primalGraph = SimpleGraph.uniformHammingGraph n k := by
   ext x y; simp only [primalGraph_adj, SimpleGraph.uniformHammingGraph_adj]
-  refine ⟨?_, fun ⟨i, hne, hother⟩ ↦ ⟨fun h ↦ hne (congrFun h i), cubeLineEdge k n i x,
-    mem_cubeHypergraph_edgeSet_iff.mpr ⟨hk, i, x, rfl⟩,
-    mem_cubeLineEdge_self k n i x, fun j hj ↦ (hother j hj).symm⟩⟩
-  rintro ⟨hne, e, he, hx, hy⟩
-  obtain ⟨-, i, z, rfl⟩ := mem_cubeHypergraph_edgeSet_iff.mp he
-  have hother : ∀ j, j ≠ i → x j = y j := fun j hj ↦ (hx j hj).trans (hy j hj).symm
-  exact ⟨i, fun h ↦ hne (funext fun j ↦
-    if hji : j = i then hji ▸ h else hother j hji), hother⟩
+  refine ⟨?_, fun ⟨i, hne, hother⟩ ↦ ?_⟩
+  · rintro ⟨hne, -, e, he, hx, hy⟩
+    obtain ⟨-, i, z, rfl⟩ := mem_cubeHypergraph_edgeSet_iff.mp he
+    have hother : ∀ j, j ≠ i → x j = y j := fun j hj ↦ (hx j hj).trans (hy j hj).symm
+    exact ⟨i, fun h ↦ hne (funext fun j ↦
+      if hji : j = i then hji ▸ h else hother j hji), hother⟩
+  · have hxy : x ≠ y := fun h ↦ hne (congrFun h i)
+    exact ⟨hxy, hxy, cubeLineEdge k n i x,
+      mem_cubeHypergraph_edgeSet_iff.mpr ⟨hk, i, x, rfl⟩,
+      mem_cubeLineEdge_self k n i x, fun j hj ↦ (hother j hj).symm⟩
 
 /-- For `1 ≤ k`, the cube-hypergraph `cubeHypergraph k n` is connected. -/
 theorem isConnected_cubeHypergraph {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :

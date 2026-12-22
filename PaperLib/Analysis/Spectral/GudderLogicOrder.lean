@@ -39,6 +39,11 @@ with $0 \notin \Delta$, $P^A(\Delta) \le P^B(\Delta)$.
 - `ContinuousLinearMap.exists_strict_logicLe_fin2`,
   `ContinuousLinearMap.exists_loewner_le_and_not_logicLe_fin2`: non-vacuity and separation
   witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Shen Jun, Wu Junde, *Spectral representation of infimum of bounded quantum observables*,
+  arXiv:0906.1028 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ def gudderPartialOrder (𝕜 H : Type*) [RCLike 𝕜] [NormedAddCommGroup H]
     PartialOrder (selfAdjoint (H →L[𝕜] H)) where
   le A B := LogicLe (A : H →L[𝕜] H) (B : H →L[𝕜] H)
   lt A B := LogicLe (A : H →L[𝕜] H) (B : H →L[𝕜] H) ∧ ¬ LogicLe (B : H →L[𝕜] H) (A : H →L[𝕜] H)
-  le_refl A := logicLe_refl (selfAdjoint.mem_iff.mp A.2)
+  le_refl A := logicLe_refl (selfAdjoint.mem_iff.mp A.property)
   le_trans _ _ _ hAB hBC := hAB.trans hBC
   lt_iff_le_not_ge _ _ := Iff.rfl
   le_antisymm _ _ hAB hBA := Subtype.ext (hAB.antisymm hBA)
@@ -327,8 +332,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 private lemma ae_realIdCutoff_pow_eq (μ : Measure ℝ) {R : ℝ} (hcompl : μ (Set.Icc (-R) R)ᶜ = 0)
     (n : ℕ) : (fun x : ℝ ↦ ((x ^ n : ℝ) : ℂ)) =ᵐ[μ] fun x ↦ (realIdCutoff R ^ n) x := by
   filter_upwards [ae_iff.mpr hcompl] with x hx
-  rw [TauCeti.BoundedBorelFunction.coe_pow, Pi.pow_apply, realIdCutoff_apply,
-    Set.indicator_of_mem hx, Complex.ofReal_pow]
+  rw [pow_apply, realIdCutoff_apply, Set.indicator_of_mem hx, Complex.ofReal_pow]
 
 private lemma realSpectralPVM_proj_sdiff (P : TauCeti.ProjValMeasure ℝ H) {B₁ B₂ : Set ℝ}
     (hsub : B₁ ⊆ B₂) (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) :
@@ -385,8 +389,8 @@ private lemma inv_sub_mul_realSpectralPVM_proj (A B : H →L[ℂ] H) (hA : IsSel
       TauCeti.BoundedBorelFunction.indicator (Δn n) (hΔn n) 1 := by
     intro n
     ext t
-    rw [TauCeti.BoundedBorelFunction.mul_apply, realIdCutoff_apply,
-      TauCeti.BoundedBorelFunction.indicator_apply, TauCeti.BoundedBorelFunction.coe_one]
+    rw [mul_apply, realIdCutoff_apply,
+      TauCeti.BoundedBorelFunction.indicator_apply, FunLike.coe_one]
     dsimp only [g]
     rw [TauCeti.BoundedBorelFunction.ofFunction_apply]
     by_cases ht : t ∈ Δn n
@@ -465,9 +469,8 @@ private lemma realSpectralPVM_mul_singleton_zero (A : H →L[ℂ] H) (hA : IsSel
   have hprod : realIdCutoff R *
       TauCeti.BoundedBorelFunction.indicator ({0} : Set ℝ) (measurableSet_singleton 0) 1 = 0 := by
     ext t
-    rw [TauCeti.BoundedBorelFunction.mul_apply, realIdCutoff_apply,
-      TauCeti.BoundedBorelFunction.indicator_apply, TauCeti.BoundedBorelFunction.coe_one,
-      TauCeti.BoundedBorelFunction.zero_apply]
+    rw [mul_apply, realIdCutoff_apply,
+      TauCeti.BoundedBorelFunction.indicator_apply, FunLike.coe_one, zero_apply]
     by_cases ht : t = 0
     · subst ht; simp
     · simp [ht]

@@ -40,6 +40,11 @@ and exhibit an order-`2` non-Cartier ray divisor on `divisorSingularFan`.
   `TauCeti.Toric.two_smul_divisorSingularPrimeDivisor_mem_range`,
   `TauCeti.Toric.divisorSingularClassQuotientPicardEquivZMod2`: degree criteria on `ℙ¹` and
   order-`2` Cartier-to-Weil cokernel `Cl(Φ_{σ₂}) ⧸ Pic(Φ_{σ₂}) ≃+ ZMod 2` on `σ₂`.
+
+## References
+
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,14 +82,14 @@ theorem convex_sectionPolytope (Φ : Fan i) (D : Φ.Ray →₀ ℤ) :
 above on `Φ.support`. -/
 theorem sectionPolytope_divisorOfSupportFunction_eq (Φ : Fan i) (ψ : SupportFunction Φ) :
     Φ.sectionPolytope (Φ.divisorOfSupportFunction ψ) =
-      {φ : Module.Dual ℝ V | ∀ x : Φ.support, ψ x ≤ φ x.1} := by
+      {φ : Module.Dual ℝ V | ∀ x : Φ.support, ψ x ≤ φ x.val} := by
   ext φ
   simp only [mem_sectionPolytope_iff, cast_divisorOfSupportFunction_apply, neg_neg,
     Set.mem_ofPred_eq]
   refine ⟨fun hφ x ↦ ?_, fun hφ ρ ↦ hφ ⟨i (Φ.rayGenerator ρ), Φ.rayGenerator_mem_support ρ⟩⟩
-  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.2
+  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.property
   obtain ⟨m, hm⟩ := ψ.exists_character σ hσ
-  have hx' : ψ x = Φ.lattice.realCharacter m x.1 := hm x.1 hxσ
+  have hx' : ψ x = Φ.lattice.realCharacter m x.val := hm x.val hxσ
   rw [hx', ← sub_nonneg, ← LinearMap.sub_apply]
   have hdual : φ - Φ.lattice.realCharacter m ∈
       PointedCone.dual (Module.Dual.eval ℝ V)
@@ -104,14 +109,14 @@ admits an integral character representative `m` bounding `ψ` from above on all 
 def IsUpperConvex (ψ : SupportFunction Φ) : Prop :=
   ∀ (σ : PointedCone ℝ V) (hσ : σ ∈ Φ.cones), ∃ m : N →+ ℤ,
     (∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ hx⟩ = Φ.lattice.realCharacter m x) ∧
-      ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.1
+      ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.val
 
 /-- Definitional characterization of `ψ.IsUpperConvex`. -/
 @[grind =]
 theorem isUpperConvex_iff {ψ : SupportFunction Φ} :
     ψ.IsUpperConvex ↔ ∀ (σ : PointedCone ℝ V) (hσ : σ ∈ Φ.cones), ∃ m : N →+ ℤ,
       (∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ hx⟩ = Φ.lattice.realCharacter m x) ∧
-        ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.1 := Iff.rfl
+        ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.val := Iff.rfl
 
 /-- An integral support function `ψ` on `Φ` is *strictly upper convex* when for every cone
 `σ ∈ Φ.cones` there exists an integral character `m` agreeing with `ψ` on `σ` and strictly greater
@@ -119,20 +124,20 @@ than `ψ` on `Φ.support \ σ`. -/
 def IsStrictlyUpperConvex (ψ : SupportFunction Φ) : Prop :=
   ∀ (σ : PointedCone ℝ V) (hσ : σ ∈ Φ.cones), ∃ m : N →+ ℤ,
     (∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ hx⟩ = Φ.lattice.realCharacter m x) ∧
-      ∀ y : Φ.support, y.1 ∉ σ → ψ y < Φ.lattice.realCharacter m y.1
+      ∀ y : Φ.support, y.val ∉ σ → ψ y < Φ.lattice.realCharacter m y.val
 
 /-- Definitional characterization of `ψ.IsStrictlyUpperConvex`. -/
 @[grind =]
 theorem isStrictlyUpperConvex_iff {ψ : SupportFunction Φ} :
     ψ.IsStrictlyUpperConvex ↔ ∀ (σ : PointedCone ℝ V) (hσ : σ ∈ Φ.cones), ∃ m : N →+ ℤ,
       (∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ hx⟩ = Φ.lattice.realCharacter m x) ∧
-        ∀ y : Φ.support, y.1 ∉ σ → ψ y < Φ.lattice.realCharacter m y.1 := Iff.rfl
+        ∀ y : Φ.support, y.val ∉ σ → ψ y < Φ.lattice.realCharacter m y.val := Iff.rfl
 
 /-- Strict upper convexity across all maximal cones of `Φ`. -/
 def IsStrictlyUpperConvexOnMaximal (ψ : SupportFunction Φ) : Prop :=
   ψ.IsUpperConvex ∧ ∀ (σ : PointedCone ℝ V) (hσ : Maximal (· ∈ Φ.cones) σ), ∃ m : N →+ ℤ,
     (∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ.prop hx⟩ = Φ.lattice.realCharacter m x) ∧
-      ∀ y : Φ.support, y.1 ∉ σ → ψ y < Φ.lattice.realCharacter m y.1
+      ∀ y : Φ.support, y.val ∉ σ → ψ y < Φ.lattice.realCharacter m y.val
 
 /-- Definitional characterization of `ψ.IsStrictlyUpperConvexOnMaximal`. -/
 @[grind =]
@@ -141,15 +146,15 @@ theorem isStrictlyUpperConvexOnMaximal_iff {ψ : SupportFunction Φ} :
       ψ.IsUpperConvex ∧ ∀ (σ : PointedCone ℝ V) (hσ : Maximal (· ∈ Φ.cones) σ), ∃ m : N →+ ℤ,
         (∀ (x : V) (hx : x ∈ σ),
           ψ ⟨x, Φ.subset_support hσ.prop hx⟩ = Φ.lattice.realCharacter m x) ∧
-          ∀ y : Φ.support, y.1 ∉ σ → ψ y < Φ.lattice.realCharacter m y.1 := Iff.rfl
+          ∀ y : Φ.support, y.val ∉ σ → ψ y < Φ.lattice.realCharacter m y.val := Iff.rfl
 
 /-- Every strictly upper convex support function is upper convex. -/
 theorem IsStrictlyUpperConvex.isUpperConvex {ψ : SupportFunction Φ}
     (hψ : ψ.IsStrictlyUpperConvex) : ψ.IsUpperConvex := fun σ hσ ↦ by
   obtain ⟨m, hm_eq, hm_lt⟩ := hψ σ hσ
   refine ⟨m, hm_eq, fun y ↦ ?_⟩
-  by_cases hy : y.1 ∈ σ
-  · exact (hm_eq y.1 hy).le
+  by_cases hy : y.val ∈ σ
+  · exact (hm_eq y.val hy).le
   · exact (hm_lt y hy).le
 
 /-- Every strictly upper convex support function is strictly upper convex on maximal cones. -/
@@ -205,7 +210,7 @@ theorem isUpperConvex_iff_forall_maximal (ψ : SupportFunction Φ) :
     ψ.IsUpperConvex ↔ ∀ (σ : PointedCone ℝ V) (hσ : Maximal (· ∈ Φ.cones) σ), ∃ m : N →+ ℤ,
       (∀ (x : V) (hx : x ∈ σ),
         ψ ⟨x, Φ.subset_support hσ.prop hx⟩ = Φ.lattice.realCharacter m x) ∧
-        ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.1 := by
+        ∀ y : Φ.support, ψ y ≤ Φ.lattice.realCharacter m y.val := by
   refine ⟨fun hψ σ hσ ↦ hψ σ hσ.prop, fun hmax τ hτ ↦ ?_⟩
   obtain ⟨σ, hτσ, hσmax⟩ := Φ.finite_cones.exists_le_maximal hτ
   obtain ⟨m, hmeq, hmle⟩ := hmax σ hσmax
@@ -214,16 +219,16 @@ theorem isUpperConvex_iff_forall_maximal (ψ : SupportFunction Φ) :
 /-- `ψ` is upper convex iff `ψ y` is the least value of `m_σ(y)` across cone representatives. -/
 theorem isUpperConvex_iff_exists_isLeast (ψ : SupportFunction Φ) :
     ψ.IsUpperConvex ↔ ∃ m : Φ.cones → (N →+ ℤ),
-      (∀ (σ : Φ.cones) (x : V) (hx : x ∈ σ.1),
-        ψ ⟨x, Φ.subset_support σ.2 hx⟩ = Φ.lattice.realCharacter (m σ) x) ∧
+      (∀ (σ : Φ.cones) (x : V) (hx : x ∈ σ.val),
+        ψ ⟨x, Φ.subset_support σ.property hx⟩ = Φ.lattice.realCharacter (m σ) x) ∧
         ∀ y : Φ.support,
-          IsLeast (Set.range fun σ : Φ.cones ↦ Φ.lattice.realCharacter (m σ) y.1) (ψ y) := by
+          IsLeast (Set.range fun σ : Φ.cones ↦ Φ.lattice.realCharacter (m σ) y.val) (ψ y) := by
   constructor
   · intro hψ
-    choose m hm using fun σ : Φ.cones ↦ hψ σ.1 σ.2
+    choose m hm using fun σ : Φ.cones ↦ hψ σ.val σ.property
     refine ⟨m, fun σ x hx ↦ (hm σ).1 x hx, fun y ↦ ⟨?_, fun _ ⟨σ, h⟩ ↦ h ▸ (hm σ).2 y⟩⟩
-    obtain ⟨σ, hσ, hyσ⟩ := Φ.mem_support.1 y.2
-    exact ⟨⟨σ, hσ⟩, ((hm ⟨σ, hσ⟩).1 y.1 hyσ).symm⟩
+    obtain ⟨σ, hσ, hyσ⟩ := Φ.mem_support.1 y.property
+    exact ⟨⟨σ, hσ⟩, ((hm ⟨σ, hσ⟩).1 y.val hyσ).symm⟩
   · rintro ⟨m, hmeq, hleast⟩ σ hσ
     exact ⟨m ⟨σ, hσ⟩, hmeq ⟨σ, hσ⟩, fun y ↦ (hleast y).2 ⟨⟨σ, hσ⟩, rfl⟩⟩
 
@@ -231,15 +236,15 @@ theorem isUpperConvex_iff_exists_isLeast (ψ : SupportFunction Φ) :
 convexity. -/
 theorem isUpperConvex_iff_exists_eq_sInf (ψ : SupportFunction Φ) :
     ψ.IsUpperConvex ↔ ∃ m : Φ.cones → (N →+ ℤ),
-      (∀ (σ : Φ.cones) (x : V) (hx : x ∈ σ.1),
-        ψ ⟨x, Φ.subset_support σ.2 hx⟩ = Φ.lattice.realCharacter (m σ) x) ∧
+      (∀ (σ : Φ.cones) (x : V) (hx : x ∈ σ.val),
+        ψ ⟨x, Φ.subset_support σ.property hx⟩ = Φ.lattice.realCharacter (m σ) x) ∧
         ∀ y : Φ.support,
-          ψ y = sInf (Set.range fun σ : Φ.cones ↦ Φ.lattice.realCharacter (m σ) y.1) := by
+          ψ y = sInf (Set.range fun σ : Φ.cones ↦ Φ.lattice.realCharacter (m σ) y.val) := by
   rw [isUpperConvex_iff_exists_isLeast]
   refine exists_congr fun m ↦ and_congr_right fun hmeq ↦ forall_congr' fun y ↦ ?_
   refine ⟨fun hleast ↦ hleast.csInf_eq.symm, fun hinf ↦ ⟨?_, fun _ ⟨σ, h⟩ ↦ ?_⟩⟩
-  · obtain ⟨σ, hσ, hyσ⟩ := Φ.mem_support.1 y.2
-    exact ⟨⟨σ, hσ⟩, (hmeq ⟨σ, hσ⟩ y.1 hyσ).symm⟩
+  · obtain ⟨σ, hσ, hyσ⟩ := Φ.mem_support.1 y.property
+    exact ⟨⟨σ, hσ⟩, (hmeq ⟨σ, hσ⟩ y.val hyσ).symm⟩
   · rw [← h, hinf]; exact csInf_le (Set.finite_range _).bddBelow ⟨σ, rfl⟩
 
 /-- Section-polytope characterization of upper convexity. -/
@@ -252,12 +257,13 @@ theorem isUpperConvex_iff_forall_cone_exists_mem_sectionPolytope (ψ : SupportFu
 /-- When `ψ` is upper convex, `ψ x` is the minimum value of `φ x.1` over `φ ∈ P_D`. -/
 theorem IsUpperConvex.isLeast_eval_sectionPolytope {ψ : SupportFunction Φ} (hψ : ψ.IsUpperConvex)
     (x : Φ.support) :
-    IsLeast ((fun φ : Module.Dual ℝ V ↦ φ x.1) '' Φ.sectionPolytope (Φ.divisorOfSupportFunction ψ))
+    IsLeast ((fun φ : Module.Dual ℝ V ↦ φ x.val) '' Φ.sectionPolytope
+        (Φ.divisorOfSupportFunction ψ))
       (ψ x) := by
-  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.2
+  obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 x.property
   obtain ⟨m, hmeq, hmP⟩ :=
     (isUpperConvex_iff_forall_cone_exists_mem_sectionPolytope ψ).1 hψ σ hσ
-  refine ⟨⟨Φ.lattice.realCharacter m, hmP, (hmeq x.1 hxσ).symm⟩, ?_⟩
+  refine ⟨⟨Φ.lattice.realCharacter m, hmP, (hmeq x.val hxσ).symm⟩, ?_⟩
   rintro _ ⟨φ, hφ, rfl⟩
   rw [sectionPolytope_divisorOfSupportFunction_eq] at hφ; exact hφ x
 
@@ -266,16 +272,16 @@ representative. -/
 theorem setOf_eq_realCharacter_eq_of_strict {ψ : SupportFunction Φ} {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ.cones) {m : N →+ ℤ}
     (hmeq : ∀ (x : V) (hx : x ∈ σ), ψ ⟨x, Φ.subset_support hσ hx⟩ = Φ.lattice.realCharacter m x)
-    (hmlt : ∀ y : Φ.support, y.1 ∉ σ → ψ y < Φ.lattice.realCharacter m y.1) :
-    {y : Φ.support | ψ y = Φ.lattice.realCharacter m y.1} = {y : Φ.support | y.1 ∈ σ} := by
+    (hmlt : ∀ y : Φ.support, y.val ∉ σ → ψ y < Φ.lattice.realCharacter m y.val) :
+    {y : Φ.support | ψ y = Φ.lattice.realCharacter m y.val} = {y : Φ.support | y.val ∈ σ} := by
   ext y; simp only [Set.mem_ofPred_eq]
-  exact ⟨fun h ↦ by_contra fun hy ↦ (hmlt y hy).ne h, fun hy ↦ hmeq y.1 hy⟩
+  exact ⟨fun h ↦ by_contra fun hy ↦ (hmlt y hy).ne h, fun hy ↦ hmeq y.val hy⟩
 
 /-- Under `IsStrictlyUpperConvex`, every cone `σ ∈ Φ.cones` is cut out as `{y | ψ y = m_ℝ(y)}`. -/
 theorem IsStrictlyUpperConvex.exists_character_setOf_eq {ψ : SupportFunction Φ}
     (hψ : ψ.IsStrictlyUpperConvex) {σ : PointedCone ℝ V} (hσ : σ ∈ Φ.cones) :
     ∃ m : N →+ ℤ,
-      {y : Φ.support | ψ y = Φ.lattice.realCharacter m y.1} = {y : Φ.support | y.1 ∈ σ} :=
+      {y : Φ.support | ψ y = Φ.lattice.realCharacter m y.val} = {y : Φ.support | y.val ∈ σ} :=
   let ⟨m, hmeq, hmlt⟩ := hψ σ hσ
   ⟨m, setOf_eq_realCharacter_eq_of_strict hσ hmeq hmlt⟩
 
@@ -326,18 +332,18 @@ private noncomputable def projLineOnePt : projectiveLineFan.support :=
   ⟨1, projectiveLineFan.subset_support affineRayCone_mem_projectiveLineFan
     ((mem_affineRayCone_iff 1).2 (by norm_num))⟩
 
-private lemma projLineOnePt_coe : projLineOnePt.1 = 1 := rfl
+private lemma projLineOnePt_coe : projLineOnePt.val = 1 := rfl
 
 private noncomputable def projLineNegOnePt : projectiveLineFan.support :=
   ⟨-1, projectiveLineFan.subset_support negativeRayCone_mem_projectiveLineFan
     ((mem_negativeRayCone_iff (-1)).2 (by norm_num))⟩
 
-private lemma projLineNegOnePt_coe : projLineNegOnePt.1 = -1 := rfl
+private lemma projLineNegOnePt_coe : projLineNegOnePt.val = -1 := rfl
 
 private lemma supportFunction_projectiveLineFan_pos (ψ : projectiveLineFan.SupportFunction)
-    (y : projectiveLineFan.support) (hy : 0 ≤ y.1 0) :
+    (y : projectiveLineFan.support) (hy : 0 ≤ y.val 0) :
     ψ y = -((projectiveLineFan.divisorOfSupportFunction ψ projectiveLinePosRay : ℤ) : ℝ) *
-      y.1 0 := by
+      y.val 0 := by
   obtain ⟨m, hm⟩ := ψ.exists_character affineRayCone affineRayCone_mem_projectiveLineFan
   have hm1 : (m 1 : ℝ) =
       -((projectiveLineFan.divisorOfSupportFunction ψ projectiveLinePosRay : ℤ) : ℝ) := by
@@ -349,14 +355,14 @@ private lemma supportFunction_projectiveLineFan_pos (ψ : projectiveLineFan.Supp
     change (1 : Fin 1 → ℝ) =
       ((Int.castAddHom ℝ).compLeft (Fin 1)) (projectiveLineFan.rayGenerator projectiveLinePosRay)
     rw [rayGenerator_projectiveLinePosRay, intCast_finOne_one]
-  have hy' := hm y.1 ((mem_affineRayCone_iff y.1).2 hy)
+  have hy' := hm y.val ((mem_affineRayCone_iff y.val).2 hy)
   simp only [Fan.SupportFunction.toFun_eq_coe, realCharacter_finOne_apply, hm1] at hy'
   exact hy'
 
 private lemma supportFunction_projectiveLineFan_neg (ψ : projectiveLineFan.SupportFunction)
-    (y : projectiveLineFan.support) (hy : y.1 0 ≤ 0) :
+    (y : projectiveLineFan.support) (hy : y.val 0 ≤ 0) :
     ψ y = ((projectiveLineFan.divisorOfSupportFunction ψ projectiveLineNegRay : ℤ) : ℝ) *
-      y.1 0 := by
+      y.val 0 := by
   obtain ⟨m, hm⟩ := ψ.exists_character negativeRayCone negativeRayCone_mem_projectiveLineFan
   have hm1 : (m 1 : ℝ) =
       ((projectiveLineFan.divisorOfSupportFunction ψ projectiveLineNegRay : ℤ) : ℝ) := by
@@ -369,7 +375,7 @@ private lemma supportFunction_projectiveLineFan_neg (ψ : projectiveLineFan.Supp
     change (-1 : Fin 1 → ℝ) =
       ((Int.castAddHom ℝ).compLeft (Fin 1)) (projectiveLineFan.rayGenerator projectiveLineNegRay)
     rw [rayGenerator_projectiveLineNegRay, map_neg, intCast_finOne_one]
-  have hy' := hm y.1 ((mem_negativeRayCone_iff y.1).2 hy)
+  have hy' := hm y.val ((mem_negativeRayCone_iff y.val).2 hy)
   simp only [Fan.SupportFunction.toFun_eq_coe, realCharacter_finOne_apply, hm1] at hy'
   exact hy'
 
@@ -417,9 +423,9 @@ theorem isUpperConvex_projectiveLineFan_iff (ψ : projectiveLineFan.SupportFunct
     have hcPos1 : cPos 1 = -aPos := by simp [cPos, Module.Basis.coord_apply]
     have hcNeg1 : cNeg 1 = aNeg := by simp [cNeg, Module.Basis.coord_apply]
     have hpos_bound : ∀ y : projectiveLineFan.support,
-        ψ y ≤ (isIntegralLattice_intCast 1).realCharacter cPos y.1 := fun y ↦ by
+        ψ y ≤ (isIntegralLattice_intCast 1).realCharacter cPos y.val := fun y ↦ by
       rw [realCharacter_finOne_apply, hcPos1, Int.cast_neg]
-      rcases le_total 0 (y.1 0) with hy | hy
+      rcases le_total 0 (y.val 0) with hy | hy
       · rw [supportFunction_projectiveLineFan_pos ψ y hy]
       · rw [supportFunction_projectiveLineFan_neg ψ y hy]
         exact mul_le_mul_of_nonpos_right hdegR hy
@@ -437,7 +443,7 @@ theorem isUpperConvex_projectiveLineFan_iff (ψ : projectiveLineFan.SupportFunct
       · rw [supportFunction_projectiveLineFan_neg ψ ⟨x, _⟩ ((mem_negativeRayCone_iff x).1 hx),
           realCharacter_finOne_apply, hcNeg1]
       · rw [realCharacter_finOne_apply, hcNeg1]
-        rcases le_total 0 (y.1 0) with hy | hy
+        rcases le_total 0 (y.val 0) with hy | hy
         · rw [supportFunction_projectiveLineFan_pos ψ y hy]
           exact mul_le_mul_of_nonneg_right hdegR hy
         · rw [supportFunction_projectiveLineFan_neg ψ y hy]
@@ -469,7 +475,7 @@ theorem isStrictlyUpperConvexOnMaximal_projectiveLineFan_iff
         hmeq 1 ((mem_affineRayCone_iff 1).2 (by norm_num))
       rw [supportFunction_projLineOnePt, realCharacter_finOne_apply, Pi.one_apply, mul_one] at h
       exact h.symm
-    have hnot : projLineNegOnePt.1 ∉ affineRayCone := by
+    have hnot : projLineNegOnePt.val ∉ affineRayCone := by
       rw [projLineNegOnePt_coe, mem_affineRayCone_iff]; norm_num
     have hlt := hmlt projLineNegOnePt hnot
     rw [supportFunction_projLineNegOnePt, realCharacter_finOne_apply, hm_val,
@@ -491,7 +497,7 @@ theorem isStrictlyUpperConvexOnMaximal_projectiveLineFan_iff
       refine ⟨cPos, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
       · rw [supportFunction_projectiveLineFan_pos ψ ⟨x, _⟩ ((mem_affineRayCone_iff x).1 hx),
           realCharacter_finOne_apply, hcPos1, Int.cast_neg]
-      · have hy0 : y.1 0 < 0 := not_le.1 ((mem_affineRayCone_iff y.1).not.1 hy)
+      · have hy0 : y.val 0 < 0 := not_le.1 ((mem_affineRayCone_iff y.val).not.1 hy)
         rw [supportFunction_projectiveLineFan_neg ψ y hy0.le, realCharacter_finOne_apply,
           hcPos1, Int.cast_neg]
         exact mul_lt_mul_of_neg_right hdegR hy0
@@ -500,7 +506,7 @@ theorem isStrictlyUpperConvexOnMaximal_projectiveLineFan_iff
       refine ⟨cNeg, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
       · rw [supportFunction_projectiveLineFan_neg ψ ⟨x, _⟩ ((mem_negativeRayCone_iff x).1 hx),
           realCharacter_finOne_apply, hcNeg1]
-      · have hy0 : 0 < y.1 0 := not_le.1 ((mem_negativeRayCone_iff y.1).not.1 hy)
+      · have hy0 : 0 < y.val 0 := not_le.1 ((mem_negativeRayCone_iff y.val).not.1 hy)
         rw [supportFunction_projectiveLineFan_pos ψ y hy0.le, realCharacter_finOne_apply, hcNeg1]
         exact mul_lt_mul_of_pos_right hdegR hy0
 
@@ -517,9 +523,9 @@ theorem isStrictlyUpperConvex_projectiveLineFan_iff (ψ : projectiveLineFan.Supp
   constructor
   · intro hψ
     obtain ⟨m, -, hmlt⟩ := hψ ⊥ hbot
-    have h1not : projLineOnePt.1 ∉ (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := by
+    have h1not : projLineOnePt.val ∉ (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := by
       rw [projLineOnePt_coe]; exact one_ne_zero
-    have hm1not : projLineNegOnePt.1 ∉ (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := by
+    have hm1not : projLineNegOnePt.val ∉ (⊥ : PointedCone ℝ (Fin 1 → ℝ)) := by
       rw [projLineNegOnePt_coe]; exact neg_ne_zero.2 one_ne_zero
     have hlt1 := hmlt projLineOnePt h1not
     have hltm1 := hmlt projLineNegOnePt hm1not
@@ -547,7 +553,7 @@ theorem isStrictlyUpperConvex_projectiveLineFan_iff (ψ : projectiveLineFan.Supp
       refine ⟨cMid, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
       · obtain rfl : x = 0 := hx
         simp [ψ.map_zero (projectiveLineFan.subset_support hσ (zero_mem _))]
-      · have hy0 : y.1 0 ≠ 0 := fun h0 ↦ hy (by ext j; simpa [Subsingleton.elim j 0] using h0)
+      · have hy0 : y.val 0 ≠ 0 := fun h0 ↦ hy (by ext j; simpa [Subsingleton.elim j 0] using h0)
         rcases lt_or_gt_of_ne hy0 with hneg | hpos
         · rw [supportFunction_projectiveLineFan_neg ψ y hneg.le, realCharacter_finOne_apply]
           exact mul_lt_mul_of_neg_right hlt_neg hneg
@@ -611,7 +617,7 @@ section SingularConeSupport
 theorem divisorSingularPrimeDivisor_notMem_range :
     divisorSingularPrimeDivisor ∉ divisorSingularFan.divisorOfSupportFunction.range := by
   rw [divisorSingularFan.mem_range_divisorOfSupportFunction_iff]; intro h
-  obtain ⟨m, hm⟩ := h divisorSingularCone divisorSingularTopCone.2
+  obtain ⟨m, hm⟩ := h divisorSingularCone divisorSingularTopCone.property
   have h1 := hm divisorSingularFstRay divisorSingularFstRay_le_topCone
   have h2 := hm divisorSingularSndRay divisorSingularSndRay_le_topCone
   rw [rayGenerator_divisorSingularFstRay, divisorSingularPrimeDivisor_def,

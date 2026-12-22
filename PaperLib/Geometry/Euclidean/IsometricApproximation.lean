@@ -54,6 +54,11 @@ Math. 125 (2001), 61–82) on finite-dimensional real inner product spaces:
   `EuclideanGeometry.exists_mem_planarHingeSet_half_sqrt_le_norm_sub`,
   `EuclideanGeometry.exists_roughIsometricOn_forall_isometryEquiv_half_sqrt_le`,
   `EuclideanGeometry.exists_roughIsometricOn_not_le_sqrt_mul_without_delta_le`.
+
+## References
+
+* Facundo Mémoli, Tom Needham, *Comparison Results for Gromov-Wasserstein and Gromov-Monge
+  Distances*, arXiv:2212.14123 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -448,7 +453,7 @@ private lemma exists_orthonormalBasis_extend_castLE {k d : ℕ} (hk : k ≤ d)
   let S : Set (Fin d) := {i : Fin d | i.val < k}
   let v : Fin d → E := fun i ↦ if hi : i.val < k then e ⟨i.val, hi⟩ else 0
   let eqv : S ≃ Fin k :=
-    { toFun := fun i ↦ ⟨i.1.val, i.2⟩
+    { toFun := fun i ↦ ⟨i.val.val, i.property⟩
       invFun := fun j ↦ ⟨Fin.castLE hk j, j.isLt⟩
       left_inv := fun i ↦ by ext; rfl
       right_inv := fun j ↦ by ext; rfl }

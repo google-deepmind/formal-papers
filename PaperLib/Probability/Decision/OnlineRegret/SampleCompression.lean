@@ -44,6 +44,11 @@ Johnson and Laskowski (2010), formalized independently of any particular upper b
   `ProbabilityTheory.exists_nontrivial_hasBoundedCompression_zero`,
   `ProbabilityTheory.exists_nontrivial_not_hasBoundedCompression_zero`,
   `ProbabilityTheory.exists_nontrivial_hasBoundedCompression_one`
+
+## References
+
+* Hunter Chase, James Freitag, Lev Reyzin, *Applications of Littlestone dimension to query
+  learning and to compression*, arXiv:2310.04812 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,17 +84,17 @@ lemma FinPartialConcept.eq_of_dom_eq {X : Type*} {f₁ f₂ : FinPartialConcept 
 /-- The set $\mathcal{C}_{\mathrm{fin}}$ of finite restrictions $g|_F$ of concepts
 $g \in \mathcal{C}$ to finite subsets $F \subseteq X$. -/
 def finRestrictions {X : Type*} (C : Set (X → Bool)) : Set (FinPartialConcept X) :=
-  {f : FinPartialConcept X | ∃ g ∈ C, ∀ x : f.dom, g x.1 = f.toFun x}
+  {f : FinPartialConcept X | ∃ g ∈ C, ∀ x : f.dom, g x.val = f.toFun x}
 
 /-- Unfolding formula for `ProbabilityTheory.finRestrictions`. -/
 lemma finRestrictions_def {X : Type*} (C : Set (X → Bool)) :
     finRestrictions C =
-      {f : FinPartialConcept X | ∃ g ∈ C, ∀ x : f.dom, g x.1 = f.toFun x} := by
+      {f : FinPartialConcept X | ∃ g ∈ C, ∀ x : f.dom, g x.val = f.toFun x} := by
   unfold finRestrictions; rfl
 
 /-- Membership characterization for `ProbabilityTheory.finRestrictions`. -/
 lemma mem_finRestrictions_iff {X : Type*} {C : Set (X → Bool)} {f : FinPartialConcept X} :
-    f ∈ finRestrictions C ↔ ∃ g ∈ C, ∀ x : f.dom, g x.1 = f.toFun x := by
+    f ∈ finRestrictions C ↔ ∃ g ∈ C, ∀ x : f.dom, g x.val = f.toFun x := by
   rw [finRestrictions_def]; rfl
 
 /-- `ProbabilityTheory.finRestrictions` is monotone with respect to concept-class inclusion. -/
@@ -108,7 +113,7 @@ lemma finRestrictions_empty {X : Type*} :
 a finite subset $F \subseteq X$. -/
 def restrictConcept {X : Type*} (g : X → Bool) (F : Finset X) : FinPartialConcept X where
   dom := F
-  toFun x := g x.1
+  toFun x := g x.val
 
 /-- The domain of `ProbabilityTheory.restrictConcept g F` is `F`. -/
 @[simp]
@@ -120,7 +125,7 @@ lemma restrictConcept_dom {X : Type*} (g : X → Bool) (F : Finset X) :
 @[simp]
 lemma restrictConcept_toFun {X : Type*} (g : X → Bool) (F : Finset X)
     (x : (restrictConcept g F).dom) :
-    (restrictConcept g F).toFun x = g x.1 := by
+    (restrictConcept g F).toFun x = g x.val := by
   unfold restrictConcept; rfl
 
 /-- Restricting any concept $g \in \mathcal{C}$ to a finite subset $F \subseteq X$ produces an
@@ -152,7 +157,7 @@ structure CompressionScheme {X : Type*} (C : Set (X → Bool)) (d : ℕ) where
   /-- For every $f \in \mathcal{C}_{\mathrm{fin}}$, some reconstruction function
   $\rho \in \mathcal{R}$ satisfies $\rho(\kappa(f))|_{\mathrm{dom}(f)} = f$. -/
   exists_reconstruct_eq : ∀ f ∈ finRestrictions C, ∃ ρ ∈ reconstruct,
-    ∀ x : f.dom, ρ (compress f) x.1 = f.toFun x
+    ∀ x : f.dom, ρ (compress f) x.val = f.toFun x
 
 /-- Predicate asserting that $\mathcal{C}$ admits an extended $d$-compression scheme. -/
 def HasCompression {X : Type*} (C : Set (X → Bool)) (d : ℕ) : Prop :=
@@ -218,11 +223,11 @@ private noncomputable def padCompress {X : Type*} [Nonempty X] {d₁ d₂ : ℕ}
     if hd : f.dom.Nonempty then fun _ ↦ Classical.choose hd else fun _ ↦ Classical.arbitrary X
   else
     let i0 : Fin d₁ := ⟨0, Nat.pos_of_ne_zero h0⟩
-    fun i ↦ if hi : i.1 < d₁ then compress f ⟨i.1, hi⟩ else compress f i0
+    fun i ↦ if hi : i.val < d₁ then compress f ⟨i.val, hi⟩ else compress f i0
 
 private def projReconstruct {X : Type*} {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
     (ρ : (Fin d₁ → X) → (X → Bool)) : (Fin d₂ → X) → (X → Bool) :=
-  fun t ↦ ρ (fun i ↦ t ⟨i.1, i.2.trans_le hd⟩)
+  fun t ↦ ρ (fun i ↦ t ⟨i.val, i.isLt.trans_le hd⟩)
 
 private lemma padCompress_mem_dom {X : Type*} [Nonempty X] {C : Set (X → Bool)} {d₁ d₂ : ℕ}
     (S : CompressionScheme C d₁) {f : FinPartialConcept X} (hf : f ∈ finRestrictions C)
@@ -234,9 +239,9 @@ private lemma padCompress_mem_dom {X : Type*} [Nonempty X] {C : Set (X → Bool)
   · simp only [h0, ↓reduceDIte, hdom]
     exact Classical.choose_spec hdom
   · simp only [h0, ↓reduceDIte]
-    by_cases hi : i.1 < d₁
+    by_cases hi : i.val < d₁
     · simp only [hi, ↓reduceDIte]
-      exact S.compress_mem_dom f hf hdom ⟨i.1, hi⟩
+      exact S.compress_mem_dom f hf hdom ⟨i.val, hi⟩
     · simp only [hi, ↓reduceDIte]
       exact S.compress_mem_dom f hf hdom ⟨0, Nat.pos_of_ne_zero h0⟩
 
@@ -247,8 +252,8 @@ private lemma projReconstruct_padCompress {X : Type*} [Nonempty X] {d₁ d₂ : 
   dsimp only [projReconstruct]
   congr 1
   funext i
-  have h0 : d₁ ≠ 0 := Nat.ne_zero_of_lt i.2
-  have hi : i.1 < d₁ := i.2
+  have h0 : d₁ ≠ 0 := Nat.ne_zero_of_lt i.isLt
+  have hi : i.val < d₁ := i.isLt
   unfold padCompress
   simp only [h0, ↓reduceDIte, hi]
 
@@ -352,7 +357,7 @@ theorem exists_nontrivial_hasBoundedCompression_one :
   let ρ₀ : (Fin 1 → Bool) → (Bool → Bool) := fun _ _ ↦ false
   let R : Finset ((Fin 1 → Bool) → (Bool → Bool)) := {ρ₁, ρ₀}
   let κ : FinPartialConcept Bool → (Fin 1 → Bool) := fun f _ ↦
-    if h : ∃ x : f.dom, f.toFun x = true then (Classical.choose h).1
+    if h : ∃ x : f.dom, f.toFun x = true then (Classical.choose h).val
     else if hne : f.dom.Nonempty then Classical.choose hne
     else false
   let S : CompressionScheme C 1 := by
@@ -361,7 +366,7 @@ theorem exists_nontrivial_hasBoundedCompression_one :
       dsimp only [κ]
       by_cases h1 : ∃ x : f.dom, f.toFun x = true
       · simp only [h1, ↓reduceDIte]
-        exact (Classical.choose h1).2
+        exact (Classical.choose h1).property
       · simp only [h1, ↓reduceDIte, hdom]
         exact Classical.choose_spec hdom
     · intro f hf
@@ -370,17 +375,17 @@ theorem exists_nontrivial_hasBoundedCompression_one :
       · refine ⟨ρ₁, Finset.mem_insert_self _ _, fun y ↦ ?_⟩
         let x₀ := Classical.choose h1
         have hx₀ : f.toFun x₀ = true := Classical.choose_spec h1
-        have hgx₀ : g x₀.1 = true := (hgf x₀).trans hx₀
-        have hκ : κ f 0 = x₀.1 := by dsimp only [κ]; simp only [h1, ↓reduceDIte, x₀]
+        have hgx₀ : g x₀.val = true := (hgf x₀).trans hx₀
+        have hκ : κ f 0 = x₀.val := by dsimp only [κ]; simp only [h1, ↓reduceDIte, x₀]
         rcases hgC with rfl | rfl | rfl
         · simp at hgx₀
         · simp only [ρ₁, hκ, ← hgf y, id_eq]
-          rw [show x₀.1 = true from hgx₀]
+          rw [show x₀.val = true from hgx₀]
           simp
         · simp only [ρ₁, hκ, ← hgf y]
-          have hx0_false : x₀.1 = false := by cases hx : x₀.1 <;> simp_all
+          have hx0_false : x₀.val = false := by cases hx : x₀.val <;> simp_all
           rw [hx0_false]
-          cases y.1 <;> rfl
+          cases y.val <;> rfl
       · push Not at h1
         refine ⟨ρ₀, Finset.mem_insert_of_mem (Finset.mem_singleton_self _), fun y ↦ ?_⟩
         have hyf : f.toFun y = false := Bool.eq_false_iff.mpr (h1 y)

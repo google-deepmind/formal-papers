@@ -78,6 +78,11 @@ restriction $\mathrm{Res}^{S_3}_{A_3} S_{\mathbb{C}}^{(2,1)}$.
   `TauCeti.not_simple_resAlternating_spechtModuleℂ_singletonSecondRow_one`, and
   `TauCeti.exists_splitting_resAlternating_spechtModuleℂ_singletonSecondRow_one`: concrete
   irreducible vs. reducible restriction witnesses on $S_3 \downarrow A_3$.
+
+## References
+
+* Aditya Khanna, *Enumeration of Odd-Dimensional Partitions modulo 4*, arXiv:2207.07513 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,8 @@ theorem finrank_spechtModuleℝ (lam : n.Partition) :
 instance instSimpleSpechtModuleℝ (lam : n.Partition) : Simple (spechtModuleℝ lam) := by
   have : NeZero (Nat.card (Equiv.Perm (Fin n)) : ℝ) :=
     ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-  apply CategoryTheory.simple_of_finrank_end_eq_one ℝ
+  apply CategoryTheory.simple_of_finrank_end_eq_one ℝ _
+    (fun _ f _ ↦ .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩)
   rw [← (End.linearEquiv (R := ℝ) (X := spechtModuleℝ lam)).finrank_eq,
     (spechtModuleℝ lam).endIntertwiningAlgEquiv.toLinearEquiv.finrank_eq,
     spechtModuleℝ_def,
@@ -499,7 +505,8 @@ theorem simple_resAlternating_spechtModuleℂ_iff (lam : n.Partition) :
     · intro hne
       have : NeZero (Nat.card (alternatingGroup (Fin n)) : ℂ) :=
         ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-      apply CategoryTheory.simple_of_finrank_end_eq_one ℂ
+      apply CategoryTheory.simple_of_finrank_end_eq_one ℂ _
+        (fun _ f _ ↦ .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩)
       rw [finrank_hom_resAlternating_spechtModuleℂ hn2 lam lam, ite_eq_left rfl, ite_eq_right hne]
 
 private theorem two_le_of_ne_conjugate {lam : n.Partition} (hlam : lam ≠ lam.conjugate) :
@@ -525,7 +532,8 @@ theorem simple_resAlternating_spechtModule_of_ne_conjugate {lam : n.Partition}
     Simple ((alternatingGroup (Fin n)).resFDRep (spechtModule (R := ℚ) lam)) := by
   have : NeZero (Nat.card (alternatingGroup (Fin n)) : ℚ) :=
     ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-  apply CategoryTheory.simple_of_finrank_end_eq_one ℚ
+  apply CategoryTheory.simple_of_finrank_end_eq_one ℚ _
+    (fun _ f _ ↦ .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩)
   rw [finrank_hom_resAlternating_spechtModule (two_le_of_ne_conjugate hlam) lam lam,
     ite_eq_left rfl, ite_eq_right hlam]
 
@@ -625,19 +633,19 @@ theorem exists_clifford_splitting_resAlternating_spechtModuleℂ (hn : 2 ≤ n)
   have hXdim : finrank ℂ (X ⟶ X) = 2 := by
     rw [finrank_hom_resAlternating_spechtModuleℂ hn lam lam, ite_eq_left rfl,
       ite_eq_left hlam.symm]
-  have hXchar : X.character = ∑ r : reps, e • (conjNormalFDRep r.1 V).character := by
+  have hXchar : X.character = ∑ r : reps, e • (conjNormalFDRep r.val V).character := by
     funext x
     change (spechtModuleℂ lam).character (x : Equiv.Perm (Fin n)) = _
     rw [hchar x, Finset.mul_sum, ← Finset.sum_coe_sort reps]
     simp [nsmul_eq_mul]
-  have hhom_r (r₀ : reps) : finrank ℂ (X ⟶ conjNormalFDRep r₀.1 V) = e := by
+  have hhom_r (r₀ : reps) : finrank ℂ (X ⟶ conjNormalFDRep r₀.val V) = e := by
     rw [FDRep.finrank_hom_comm,
-      FDRep.finrank_hom_eq_sum_of_character_eq (conjNormalFDRep r₀.1 V) hXchar,
+      FDRep.finrank_hom_eq_sum_of_character_eq (conjNormalFDRep r₀.val V) hXchar,
       Finset.sum_eq_single r₀]
     · rw [FDRep.finrank_hom_simple_simple, ite_eq_left ⟨Iso.refl _⟩, mul_one]
     · intro r _ hrr₀
-      have hne_val : r₀.1 ≠ r.1 := fun h ↦ hrr₀ (Subtype.ext h.symm)
-      have := hpairwise r₀.2 r.2 hne_val
+      have hne_val : r₀.val ≠ r.val := fun h ↦ hrr₀ (Subtype.ext h.symm)
+      have := hpairwise r₀.property r.property hne_val
       rw [FDRep.finrank_hom_simple_simple, ite_eq_right (not_nonempty_iff.mpr this), mul_zero]
     · intro hnr
       exact absurd (Finset.mem_univ r₀) hnr

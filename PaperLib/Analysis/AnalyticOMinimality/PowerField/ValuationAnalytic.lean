@@ -290,12 +290,12 @@ lemma exists_formula_graph_of_definableFun
     ψ.freeVarFinset.preimage Sum.inl fun _ _ _ _ h ↦ Sum.inl.inj h
   let m : ℕ := S.card
   let e : S ≃ Fin m := S.equivFin
-  let c : Fin m → N := fun i ↦ (e.symm i).1.1
+  let c : Fin m → N := fun i ↦ (e.symm i).val.val
   let mapVar : (B : Set N) ⊕ Fin 2 → Fin (m + 2) := fun z ↦
     match z with
     | Sum.inl a => if ha : a ∈ S then ((e ⟨a, ha⟩).castSucc).castSucc else 0
     | Sum.inr j => if j = 0 then (Fin.last m).castSucc else Fin.last (m + 1)
-  refine ⟨m, c, ψ.relabel mapVar, fun i ↦ (e.symm i).1.2, fun x y ↦ ?_⟩
+  refine ⟨m, c, ψ.relabel mapVar, fun i ↦ (e.symm i).val.property, fun x y ↦ ?_⟩
   have hmem : (![x, y] : Fin 2 → N) ∈ {v : Fin 2 → N | g (v 0) = v 1} ↔
       ψ.Realize (Sum.elim (↑) ![x, y]) := by
     rw [hψ]; rfl
@@ -303,7 +303,7 @@ lemma exists_formula_graph_of_definableFun
     hmem, Formula.realize_relabel]
   let w : Fin (m + 2) → N := Fin.snoc (Fin.snoc c x) y
   have hagree : ∀ z : ψ.freeVarFinset,
-      Sum.elim (fun a : (B : Set N) ↦ a.1) ![x, y] z.1 = (w ∘ mapVar) z.1 := by
+      Sum.elim (fun a : (B : Set N) ↦ a.val) ![x, y] z.val = (w ∘ mapVar) z.val := by
     rintro ⟨z, hz⟩
     cases z with
     | inl a =>
@@ -313,11 +313,11 @@ lemma exists_formula_graph_of_definableFun
     | inr j =>
       fin_cases j <;> simp [mapVar, w]
   have h1 := BoundedFormula.realize_restrictFreeVar (φ := ψ) (f := id)
-    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : (B : Set N) ↦ a.1) ![x, y] z.1)
-    (v' := Sum.elim (fun a : (B : Set N) ↦ a.1) ![x, y]) (xs := default)
+    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : (B : Set N) ↦ a.val) ![x, y] z.val)
+    (v' := Sum.elim (fun a : (B : Set N) ↦ a.val) ![x, y]) (xs := default)
     (fun _ ↦ rfl)
   have h2 := BoundedFormula.realize_restrictFreeVar (φ := ψ) (f := id)
-    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : (B : Set N) ↦ a.1) ![x, y] z.1)
+    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : (B : Set N) ↦ a.val) ![x, y] z.val)
     (v' := w ∘ mapVar) (xs := default)
     (fun z ↦ hagree z)
   exact h1.symm.trans h2

@@ -48,8 +48,8 @@ section SegmentAndConcat
 noncomputable def complexSegmentPath (a b : ℂ) : Path a b where
   toFun t := (1 - (t : ℝ)) • a + (t : ℝ) • b
   continuous_toFun :=
-    ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-      (continuous_subtype_val.smul continuous_const)
+    ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+      (continuous_subtypeVal.smul continuous_const)
   source' := by simp
   target' := by simp
 
@@ -63,7 +63,8 @@ theorem complexSegmentPath_apply (a b : ℂ) (t : I) :
 theorem range_segmentPath (a b : ℂ) : range (complexSegmentPath a b) = segment ℝ a b := by
   ext z
   simp only [mem_range, complexSegmentPath_apply, segment_eq_image]
-  exact ⟨by rintro ⟨t, rfl⟩; exact ⟨t.1, t.2, rfl⟩, by rintro ⟨t, ht, rfl⟩; exact ⟨⟨t, ht⟩, rfl⟩⟩
+  exact ⟨by rintro ⟨t, rfl⟩; exact ⟨t.val, t.property, rfl⟩, by rintro ⟨t, ht, rfl⟩; exact ⟨⟨t, ht⟩,
+    rfl⟩⟩
 
 private lemma isCompact_segment_complex (a b : ℂ) : IsCompact (segment ℝ a b) :=
   range_segmentPath a b ▸ isCompact_range (complexSegmentPath a b).continuous
@@ -89,8 +90,8 @@ theorem injective_path_trans_of_inter_singleton {X : Type*} [TopologicalSpace X]
   rw [Path.trans_apply, Path.trans_apply] at hst
   split_ifs at hst with hs ht ht
   · exact Subtype.ext (by linarith [congrArg Subtype.val (hα hst)])
-  · have hsI : 2 * (s : ℝ) ∈ I := ⟨by linarith [s.2.1], by linarith⟩
-    have htI : 2 * (t : ℝ) - 1 ∈ I := ⟨by linarith, by linarith [t.2.2]⟩
+  · have hsI : 2 * (s : ℝ) ∈ I := ⟨by linarith [s.property.1], by linarith⟩
+    have htI : 2 * (t : ℝ) - 1 ∈ I := ⟨by linarith, by linarith [t.property.2]⟩
     have hmem : α ⟨2 * s, hsI⟩ ∈ ({b} : Set X) := by
       rw [← hmeet]; exact ⟨mem_range_self _, hst ▸ mem_range_self (⟨2 * (t : ℝ) - 1, htI⟩ : I)⟩
     have h1 : (2 : ℝ) * s = 1 :=
@@ -98,8 +99,8 @@ theorem injective_path_trans_of_inter_singleton {X : Type*} [TopologicalSpace X]
     have h2 : 2 * (t : ℝ) - 1 = 0 :=
       congrArg Subtype.val (hβ ((hst.symm.trans (mem_singleton_iff.mp hmem)).trans β.source.symm))
     exact Subtype.ext (by linarith)
-  · have htI : 2 * (t : ℝ) ∈ I := ⟨by linarith [t.2.1], by linarith⟩
-    have hsI : 2 * (s : ℝ) - 1 ∈ I := ⟨by linarith, by linarith [s.2.2]⟩
+  · have htI : 2 * (t : ℝ) ∈ I := ⟨by linarith [t.property.1], by linarith⟩
+    have hsI : 2 * (s : ℝ) - 1 ∈ I := ⟨by linarith, by linarith [s.property.2]⟩
     have hmem : α ⟨2 * t, htI⟩ ∈ ({b} : Set X) := by
       rw [← hmeet]; exact ⟨mem_range_self _, hst.symm ▸ mem_range_self (⟨2 * (s : ℝ) - 1, hsI⟩ : I)⟩
     have h1 : (2 : ℝ) * t = 1 :=
@@ -243,18 +244,18 @@ abbrev finish (P : PolygonalPath) : ℂ :=
 
 /-- Every segment index `i : Fin P.numSegments` satisfies `i.1 + 1 < P.pts.length`. -/
 theorem lt_pts_length_succ (P : PolygonalPath) (i : Fin P.numSegments) :
-    i.1 + 1 < P.pts.length := by
-  have := i.2; dsimp only [numSegments] at this; omega
+    i.val + 1 < P.pts.length := by
+  have := i.isLt; dsimp only [numSegments] at this; omega
 
 /-- The `i`-th closed segment of a polygonal path. -/
 noncomputable def seg (P : PolygonalPath) (i : Fin P.numSegments) : Set ℂ :=
-  segment ℝ (P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
-    (P.pts[i.1 + 1]'(P.lt_pts_length_succ i))
+  segment ℝ (P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
+    (P.pts[i.val + 1]'(P.lt_pts_length_succ i))
 
 /-- Unfolding lemma for `PolygonalPath.seg`. -/
 theorem seg_def (P : PolygonalPath) (i : Fin P.numSegments) :
-    P.seg i = segment ℝ (P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
-      (P.pts[i.1 + 1]'(P.lt_pts_length_succ i)) := by rfl
+    P.seg i = segment ℝ (P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
+      (P.pts[i.val + 1]'(P.lt_pts_length_succ i)) := by rfl
 
 /-- The geometric trace of a polygonal path: the union of its closed segments. -/
 noncomputable def trace (P : PolygonalPath) : Set ℂ := ⋃ i : Fin P.numSegments, P.seg i
@@ -306,21 +307,21 @@ abbrev cons (a : ℂ) (P : PolygonalPath) : PolygonalPath :=
 at their shared vertex, and non-adjacent segments are disjoint. -/
 def IsSimple (P : PolygonalPath) : Prop :=
   (∀ i : Fin P.numSegments,
-    P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)) ≠
-    P.pts[i.1 + 1]'(P.lt_pts_length_succ i)) ∧
-  (∀ i j : Fin P.numSegments, i.1 + 1 = j.1 →
-    P.seg i ∩ P.seg j = {P.pts[j.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ j))}) ∧
-  (∀ i j : Fin P.numSegments, i.1 + 1 < j.1 → Disjoint (P.seg i) (P.seg j))
+    P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)) ≠
+    P.pts[i.val + 1]'(P.lt_pts_length_succ i)) ∧
+  (∀ i j : Fin P.numSegments, i.val + 1 = j.val →
+    P.seg i ∩ P.seg j = {P.pts[j.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ j))}) ∧
+  (∀ i j : Fin P.numSegments, i.val + 1 < j.val → Disjoint (P.seg i) (P.seg j))
 
 /-- Unfolding lemma for `TauCeti.PolygonalPath.IsSimple`. -/
 theorem isSimple_iff (P : PolygonalPath) :
     P.IsSimple ↔
       (∀ i : Fin P.numSegments,
-        P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)) ≠
-        P.pts[i.1 + 1]'(P.lt_pts_length_succ i)) ∧
-      (∀ i j : Fin P.numSegments, i.1 + 1 = j.1 →
-        P.seg i ∩ P.seg j = {P.pts[j.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ j))}) ∧
-      (∀ i j : Fin P.numSegments, i.1 + 1 < j.1 → Disjoint (P.seg i) (P.seg j)) := Iff.rfl
+        P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)) ≠
+        P.pts[i.val + 1]'(P.lt_pts_length_succ i)) ∧
+      (∀ i j : Fin P.numSegments, i.val + 1 = j.val →
+        P.seg i ∩ P.seg j = {P.pts[j.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ j))}) ∧
+      (∀ i j : Fin P.numSegments, i.val + 1 < j.val → Disjoint (P.seg i) (P.seg j)) := Iff.rfl
 
 /-- A single nondegenerate segment is a simple polygonal path. -/
 theorem isSimple_ofPair {a b : ℂ} (hab : a ≠ b) : (ofPair a b).IsSimple := by
@@ -502,7 +503,7 @@ private theorem trace_snoc (P : PolygonalPath) (c : ℂ) :
     · refine ⟨⟨P.pts.length - 1, by simp [numSegments]; omega⟩, by simpa [finish, h1, h2] using hz⟩
 
 private def dropFrom (P : PolygonalPath) (k : Fin P.numSegments) (p : ℂ) : PolygonalPath :=
-  ⟨p :: P.pts.drop (k.1 + 1), by have := P.lt_pts_length_succ k; simp; omega⟩
+  ⟨p :: P.pts.drop (k.val + 1), by have := P.lt_pts_length_succ k; simp; omega⟩
 
 private theorem start_dropFrom (P : PolygonalPath) (k : Fin P.numSegments) (p : ℂ) :
     (P.dropFrom k p).start = p := rfl
@@ -511,7 +512,7 @@ private theorem finish_dropFrom (P : PolygonalPath) (k : Fin P.numSegments) (p :
     (P.dropFrom k p).finish = P.finish := by
   have hk := P.lt_pts_length_succ k
   simp only [finish, dropFrom, List.length_cons, List.length_drop]
-  have h1 : P.pts.length - (k.1 + 1) + 1 - 1 = (P.pts.length - (k.1 + 1) - 1) + 1 := by omega
+  have h1 : P.pts.length - (k.val + 1) + 1 - 1 = (P.pts.length - (k.val + 1) - 1) + 1 := by omega
   simp only [h1, List.getElem_cons_succ, List.getElem_drop]
   congr 1; omega
 
@@ -565,13 +566,13 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
             let k : Fin Q'.numSegments := hit.max' hhit_ne
             have hk_mem : (Q'.seg k ∩ S₀).Nonempty :=
               (Finset.mem_filter.mp (Finset.max'_mem hit hhit_ne)).2
-            have hk_max : ∀ j : Fin Q'.numSegments, k.1 < j.1 → Disjoint (Q'.seg j) S₀ := by
+            have hk_max : ∀ j : Fin Q'.numSegments, k.val < j.val → Disjoint (Q'.seg j) S₀ := by
               intro j hkj; rw [Set.disjoint_iff_inter_eq_empty]; by_contra hne_inter
               have hj_hit : j ∈ hit :=
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, nonempty_iff_ne_empty.mpr hne_inter⟩
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, ne_empty_iff_nonempty.mp hne_inter⟩
               exact absurd hkj (not_lt.mpr (Finset.le_max' hit j hj_hit))
-            let w_k : ℂ := Q'.pts[k.1]'(Nat.lt_of_succ_lt (Q'.lt_pts_length_succ k))
-            let w_k1 : ℂ := Q'.pts[k.1 + 1]'(Q'.lt_pts_length_succ k)
+            let w_k : ℂ := Q'.pts[k.val]'(Nat.lt_of_succ_lt (Q'.lt_pts_length_succ k))
+            let w_k1 : ℂ := Q'.pts[k.val + 1]'(Q'.lt_pts_length_succ k)
             let Tk : Set I := {t : I | complexSegmentPath w_k w_k1 t ∈ S₀}
             have hTk_ne : Tk.Nonempty := by
               rcases hk_mem with ⟨z, hzseg, hzS₀⟩
@@ -581,28 +582,28 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
               ((isCompact_segment_complex a v₁).isClosed.preimage
                 (complexSegmentPath w_k w_k1).continuous).isCompact
             obtain ⟨t_max, ht_max, hmax⟩ :=
-              hTk_cpt.exists_isMaxOn hTk_ne continuous_subtype_val.continuousOn
+              hTk_cpt.exists_isMaxOn hTk_ne continuous_subtypeVal.continuousOn
             let p : ℂ := complexSegmentPath w_k w_k1 t_max
             have hpS₀ : p ∈ S₀ := ht_max
             have ht_lt_one : (t_max : ℝ) < 1 := by
-              refine lt_of_le_of_ne t_max.2.2 fun ht1 ↦ ?_
+              refine lt_of_le_of_ne t_max.property.2 fun ht1 ↦ ?_
               have hp_eq : p = w_k1 := by have ht1' : t_max = 1 := Subtype.ext ht1; simp [p, ht1']
-              by_cases hlast : k.1 + 1 < Q'.numSegments
-              · have hmem : w_k1 ∈ Q'.seg ⟨k.1 + 1, hlast⟩ := left_mem_segment ℝ _ _
-                exact disjoint_left.mp (hk_max ⟨k.1 + 1, hlast⟩ (Nat.lt_succ_self k.1))
+              by_cases hlast : k.val + 1 < Q'.numSegments
+              · have hmem : w_k1 ∈ Q'.seg ⟨k.val + 1, hlast⟩ := left_mem_segment ℝ _ _
+                exact disjoint_left.mp (hk_max ⟨k.val + 1, hlast⟩ (Nat.lt_succ_self k.val))
                   hmem (hp_eq ▸ hpS₀)
-              · have hk_end : k.1 + 1 = Q'.pts.length - 1 := by
-                  have := k.2; dsimp only [numSegments] at this hlast; omega
+              · have hk_end : k.val + 1 = Q'.pts.length - 1 := by
+                  have := k.isLt; dsimp only [numSegments] at this hlast; omega
                 have hfin : w_k1 = Q'.finish := by simp [w_k1, finish, hk_end]
                 exact hbS₀ (hQ'1 ▸ hfin ▸ hp_eq ▸ hpS₀)
             let Qtail : PolygonalPath := Q'.dropFrom k p
-            have hQtail_num : Qtail.numSegments = Q'.pts.length - (k.1 + 1) := by
+            have hQtail_num : Qtail.numSegments = Q'.pts.length - (k.val + 1) := by
               simp [Qtail, dropFrom, numSegments]
             have hQtail_seg0 : Qtail.seg ⟨0, Qtail.numSegments_pos⟩ = segment ℝ p w_k1 := by
               have := Q'.lt_pts_length_succ k; simp [seg_def, Qtail, dropFrom, w_k1]
             have hQtail_seg_succ (r : ℕ) (hr : r + 1 < Qtail.numSegments) :
                 Qtail.seg ⟨r + 1, hr⟩ =
-                  Q'.seg ⟨k.1 + 1 + r, by
+                  Q'.seg ⟨k.val + 1 + r, by
                     have := Q'.lt_pts_length_succ k
                     rw [hQtail_num] at hr; dsimp only [numSegments]; omega⟩ := by
               have := Q'.lt_pts_length_succ k; rw [hQtail_num] at hr
@@ -618,7 +619,7 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
               | zero => exact ⟨k, hseg0_sub (hQtail_seg0 ▸ hzi)⟩
               | succ r =>
                 have hk2 := Q'.lt_pts_length_succ k
-                refine ⟨⟨k.1 + 1 + r, by
+                refine ⟨⟨k.val + 1 + r, by
                   rw [hQtail_num] at hi; dsimp only [numSegments]; omega⟩, ?_⟩
                 rwa [hQtail_seg_succ r hi] at hzi
             have hp_ne_wk1 : p ≠ w_k1 := fun heq ↦
@@ -634,7 +635,7 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                 | succ r =>
                   rw [hQtail_num] at hi
                   simpa [Qtail, dropFrom, Nat.add_assoc] using
-                    hQ's.1 ⟨k.1 + 1 + r, by dsimp only [numSegments]; omega⟩
+                    hQ's.1 ⟨k.val + 1 + r, by dsimp only [numSegments]; omega⟩
               · rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
                 dsimp only at hij
                 cases i with
@@ -650,9 +651,9 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                       simp only [Qtail, dropFrom, List.getElem_cons_succ, List.getElem_drop]
                       exact left_mem_segment ℝ _ _)
                   intro z ⟨hz0, hz1⟩
-                  have hmem := hQ's.2.1 k ⟨k.1 + 1 + 0, by dsimp only [numSegments]; omega⟩ rfl
+                  have hmem := hQ's.2.1 k ⟨k.val + 1 + 0, by dsimp only [numSegments]; omega⟩ rfl
                   have hzk :
-                      z ∈ Q'.seg k ∩ Q'.seg ⟨k.1 + 1 + 0, by dsimp only [numSegments]; omega⟩ :=
+                      z ∈ Q'.seg k ∩ Q'.seg ⟨k.val + 1 + 0, by dsimp only [numSegments]; omega⟩ :=
                     ⟨hseg0_sub hz0, hz1⟩
                   rw [hmem] at hzk; simpa [Qtail, dropFrom] using hzk
                 | succ r =>
@@ -661,8 +662,8 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                   | succ s =>
                     rw [hQtail_seg_succ r hi, hQtail_seg_succ s hj]; rw [hQtail_num] at hi hj
                     simpa [Qtail, dropFrom, Nat.add_assoc] using
-                      hQ's.2.1 ⟨k.1 + 1 + r, by dsimp only [numSegments]; omega⟩
-                        ⟨k.1 + 1 + s, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega)
+                      hQ's.2.1 ⟨k.val + 1 + r, by dsimp only [numSegments]; omega⟩
+                        ⟨k.val + 1 + s, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega)
               · rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
                 dsimp only at hij
                 cases i with
@@ -671,15 +672,15 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                   | zero => omega
                   | succ s =>
                     rw [hQtail_seg0, hQtail_seg_succ s hj]; rw [hQtail_num] at hj
-                    exact (hQ's.2.2 k ⟨k.1 + 1 + s, by dsimp only [numSegments]; omega⟩
+                    exact (hQ's.2.2 k ⟨k.val + 1 + s, by dsimp only [numSegments]; omega⟩
                       (by dsimp only; omega)).mono_left hseg0_sub
                 | succ r =>
                   cases j with
                   | zero => omega
                   | succ s =>
                     rw [hQtail_seg_succ r hi, hQtail_seg_succ s hj]; rw [hQtail_num] at hi hj
-                    exact hQ's.2.2 ⟨k.1 + 1 + r, by dsimp only [numSegments]; omega⟩
-                      ⟨k.1 + 1 + s, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega)
+                    exact hQ's.2.2 ⟨k.val + 1 + r, by dsimp only [numSegments]; omega⟩
+                      ⟨k.val + 1 + s, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega)
             have hQtail_meet : S₀ ∩ Qtail.trace = {p} := by
               refine Subset.antisymm ?_ (by
                 rintro z hz; rw [mem_singleton_iff.mp hz]; exact ⟨hpS₀, Qtail.start_mem_trace⟩)
@@ -690,7 +691,8 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                 rw [hQtail_seg0, segment_eq_image] at hzi; rcases hzi with ⟨u, hu, rfl⟩
                 let sVal : ℝ := (1 - u) * (t_max : ℝ) + u
                 have hsI : sVal ∈ I :=
-                  ⟨by nlinarith [hu.1, hu.2, t_max.2.1], by nlinarith [hu.1, hu.2, t_max.2.2]⟩
+                  ⟨by nlinarith [hu.1, hu.2, t_max.property.1], by nlinarith [hu.1, hu.2,
+                    t_max.property.2]⟩
                 have hseg_eq : (1 - u) • p + u • w_k1 =
                   complexSegmentPath w_k w_k1 ⟨sVal, hsI⟩ := by
                   simp only [p, complexSegmentPath_apply, sVal, Complex.real_smul]; push_cast; ring
@@ -702,7 +704,8 @@ theorem exists_simple_subset (P : PolygonalPath) (hab : P.start ≠ P.finish) :
                 rw [hQtail_seg_succ r hi] at hzi
                 have hk2 := Q'.lt_pts_length_succ k; rw [hQtail_num] at hi
                 exact (disjoint_left.mp
-                  (hk_max ⟨k.1 + 1 + r, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega))
+                  (hk_max ⟨k.val + 1 +
+                    r, by dsimp only [numSegments]; omega⟩ (by dsimp only; omega))
                   hzi hzS₀).elim
             by_cases hpa : p = a
             · refine ⟨Qtail, hQtail_simp, hpa,
@@ -821,8 +824,8 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
       (∀ s ∈ L, s.1 ∉ P.trace ∧ s.2 ∉ P.trace) ∧
       (∀ s ∈ L, s.1 ≠ s.2 → ∀ i : Fin P.numSegments,
         cross2
-          (P.pts[i.1 + 1]'(P.lt_pts_length_succ i) -
-           P.pts[i.1]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
+          (P.pts[i.val + 1]'(P.lt_pts_length_succ i) -
+           P.pts[i.val]'(Nat.lt_of_succ_lt (P.lt_pts_length_succ i)))
           (s.2 - s.1) ≠ 0) ∧
       (∀ s ∈ L, (P.trace ∩ segment ℝ s.1 s.2).Finite) ∧
       (∀ s ∈ L, P.trace ∩ segment ℝ s.1 s.2 ⊆ openSegment ℝ s.1 s.2) := by
@@ -835,7 +838,7 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
   have hPtr : P.trace ⊆ U := hPtr_eq ▸ hP₀tr
   obtain ⟨δU, hδU_pos, hδU_sub⟩ := P.isCompact_trace.exists_thickening_subset_open hU hPtr
   let nonAdjPairs : Finset (Fin P.numSegments × Fin P.numSegments) :=
-    Finset.univ.filter fun ij ↦ ij.1.1 + 1 < ij.2.1
+    Finset.univ.filter fun ij ↦ ij.1.val + 1 < ij.2.val
   have hpair_gap : ∀ ij ∈ nonAdjPairs,
       ∃ r > (0 : ℝ), ∀ x ∈ P.seg ij.1, ∀ y ∈ P.seg ij.2, 2 * r ≤ dist x y := by
     intro ij hij
@@ -854,7 +857,7 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
         hmin (show (x, y) ∈ _ from ⟨P.seg_def ij.1 ▸ hx, P.seg_def ij.2 ▸ hy⟩)
       linarith⟩
   choose gap hgap_pos hgap_le using hpair_gap
-  let radii : Finset ℝ := insert δU (nonAdjPairs.attach.image fun p ↦ gap p.1 p.2)
+  let radii : Finset ℝ := insert δU (nonAdjPairs.attach.image fun p ↦ gap p.val p.property)
   have hradii_ne : radii.Nonempty := Finset.insert_nonempty _ _
   let ε : ℝ := radii.min' hradii_ne
   have hε_pos : 0 < ε := by
@@ -903,7 +906,7 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
   have hprefix : ∀ k : ℕ, ∀ hk : k ≤ n - 2,
       ∃ w : Fin (k + 1) → ℂ,
         w ⟨0, Nat.zero_lt_succ k⟩ = a ∧
-        (∀ i : Fin (k + 1), w i ∈ ball (P.pts[i.1]'(by have := i.2; omega)) ε) ∧
+        (∀ i : Fin (k + 1), w i ∈ ball (P.pts[i.val]'(by have := i.isLt; omega)) ε) ∧
         (∀ i : Fin (k + 1), w i ∉ badPts) ∧
         (∀ i : Fin (k + 1), w i ≠ b) ∧
         (∀ i : ℕ, ∀ hi : i + 1 ≤ k,
@@ -944,12 +947,12 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
       obtain ⟨z, hzball, hzavoid⟩ :=
         exists_mem_ball_notMem_finset_lines (P.pts[m + 1]'(by omega)) hε_pos lines hlines_ne
       let w' : Fin (m + 2) → ℂ := fun i ↦
-        if hi : i.1 ≤ m then w ⟨i.1, Nat.lt_succ_of_le hi⟩ else z
+        if hi : i.val ≤ m then w ⟨i.val, Nat.lt_succ_of_le hi⟩ else z
       have hw'_old (i : ℕ) (hi : i ≤ m) : w' ⟨i, by omega⟩ = w ⟨i, by omega⟩ := by simp [w', hi]
       have hw'_new : w' ⟨m + 1, by omega⟩ = z := by simp [w']
       have hw'_ind {Q : ∀ i : ℕ, i < m + 2 → ℂ → Prop}
-          (hold : ∀ j : Fin (m + 1), Q j.1 (Nat.lt_succ_of_lt j.2) (w j))
-          (hnew : Q (m + 1) (Nat.lt_succ_self _) z) : ∀ i : Fin (m + 2), Q i.1 i.2 (w' i) := by
+          (hold : ∀ j : Fin (m + 1), Q j.val (Nat.lt_succ_of_lt j.isLt) (w j))
+          (hnew : Q (m + 1) (Nat.lt_succ_self _) z) : ∀ i : Fin (m + 2), Q i.val i.isLt (w' i) := by
         rintro ⟨i, hi⟩
         by_cases him : i ≤ m
         · rw [hw'_old i him]; exact hold ⟨i, Nat.lt_succ_of_le him⟩
@@ -1024,8 +1027,8 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
   obtain ⟨zLast, hzLast_ball, hzLast_avoid⟩ :=
     exists_mem_ball_notMem_finset_lines (P.pts[n - 1]'(by omega)) hε_pos lastLines hlastLines_ne
   let W : Fin (n + 1) → ℂ := fun i ↦
-    if h1 : i.1 ≤ n - 2 then wPre ⟨i.1, by omega⟩
-    else if h2 : i.1 = n - 1 then zLast
+    if h1 : i.val ≤ n - 2 then wPre ⟨i.val, by omega⟩
+    else if h2 : i.val = n - 1 then zLast
     else b
   let Q : PolygonalPath := ⟨List.ofFn W, by rw [List.length_ofFn]; omega⟩
   have hQ_len : Q.pts.length = n + 1 := by simp [Q]
@@ -1033,14 +1036,14 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
   have hQ_numP : Q.numSegments = P.numSegments := hQ_num
   have hQ_get (i : ℕ) (hi : i < n + 1) :
       Q.pts[i]'(by rw [hQ_len]; exact hi) = W ⟨i, hi⟩ := by simp only [Q, List.getElem_ofFn]
-  have hW_ball (i : Fin (n + 1)) : W i ∈ ball (P.pts[i.1]'(by have := i.2; omega)) ε := by
+  have hW_ball (i : Fin (n + 1)) : W i ∈ ball (P.pts[i.val]'(by have := i.isLt; omega)) ε := by
     dsimp only [W]
     split_ifs with h1 h2
-    · exact hwball ⟨i.1, by omega⟩
-    · have hPi : P.pts[i.1]'(by have := i.2; omega) = P.pts[n - 1]'(by omega) := by congr 1
+    · exact hwball ⟨i.val, by omega⟩
+    · have hPi : P.pts[i.val]'(by have := i.isLt; omega) = P.pts[n - 1]'(by omega) := by congr 1
       rw [hPi]; exact hzLast_ball
-    · have hi_end : i.1 = P.pts.length - 1 := by have := i.2; omega
-      have hPb : P.pts[i.1]'(by have := i.2; omega) = b := by simpa [finish, hi_end] using hP1'
+    · have hi_end : i.val = P.pts.length - 1 := by have := i.isLt; omega
+      have hPb : P.pts[i.val]'(by have := i.isLt; omega) = b := by simpa [finish, hi_end] using hP1'
       rw [hPb]; exact mem_ball_self hε_pos
   have hzL_base : ∀ l ∈ baseLines uLast, cross2 (zLast - l.1) l.2 ≠ 0 :=
     fun l hl ↦ hzLast_avoid l (Finset.mem_union_left _ (Finset.mem_union_left _ hl))
@@ -1126,23 +1129,23 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
         exact hzLast_avoid (uLast, b - uLast)
           (Finset.mem_union_right _ (Finset.mem_insert_self _ _))
   have hQ_close : ∀ (i : Fin Q.numSegments), ∀ y ∈ Q.seg i,
-      ∃ x ∈ P.seg ⟨i.1, hQ_numP ▸ i.2⟩, dist y x < ε := by
-    intro i y hy; have hi : i.1 < n := hQ_num ▸ i.2
-    rw [Q.seg_def, hQ_get i.1 (by omega), hQ_get (i.1 + 1) (by omega), segment_eq_image] at hy
+      ∃ x ∈ P.seg ⟨i.val, hQ_numP ▸ i.isLt⟩, dist y x < ε := by
+    intro i y hy; have hi : i.val < n := hQ_num ▸ i.isLt
+    rw [Q.seg_def, hQ_get i.val (by omega), hQ_get (i.val + 1) (by omega), segment_eq_image] at hy
     rcases hy with ⟨t, ht, rfl⟩
-    let p₀ := P.pts[i.1]'(by omega); let p₁ := P.pts[i.1 + 1]'(by omega)
+    let p₀ := P.pts[i.val]'(by omega); let p₁ := P.pts[i.val + 1]'(by omega)
     refine ⟨(1 - t) • p₀ + t • p₁,
       ⟨1 - t, t, sub_nonneg.mpr ht.2, ht.1, sub_add_cancel 1 t, rfl⟩, ?_⟩
-    have hd0 : ‖W ⟨i.1, by omega⟩ - p₀‖ < ε := by
-      simpa [mem_ball, Complex.dist_eq] using hW_ball ⟨i.1, by omega⟩
-    have hd1 : ‖W ⟨i.1 + 1, by omega⟩ - p₁‖ < ε := by
-      simpa [mem_ball, Complex.dist_eq] using hW_ball ⟨i.1 + 1, by omega⟩
-    rw [Complex.dist_eq, show ((1 - t) • W ⟨i.1, by omega⟩ + t • W ⟨i.1 + 1, by omega⟩) -
+    have hd0 : ‖W ⟨i.val, by omega⟩ - p₀‖ < ε := by
+      simpa [mem_ball, Complex.dist_eq] using hW_ball ⟨i.val, by omega⟩
+    have hd1 : ‖W ⟨i.val + 1, by omega⟩ - p₁‖ < ε := by
+      simpa [mem_ball, Complex.dist_eq] using hW_ball ⟨i.val + 1, by omega⟩
+    rw [Complex.dist_eq, show ((1 - t) • W ⟨i.val, by omega⟩ + t • W ⟨i.val + 1, by omega⟩) -
         ((1 - t) • p₀ + t • p₁) =
-        (1 - t) • (W ⟨i.1, by omega⟩ - p₀) + t • (W ⟨i.1 + 1, by omega⟩ - p₁) by
+        (1 - t) • (W ⟨i.val, by omega⟩ - p₀) + t • (W ⟨i.val + 1, by omega⟩ - p₁) by
           simp only [Complex.real_smul]; push_cast; ring]
-    have htri := norm_add_le ((1 - t) • (W ⟨i.1, by omega⟩ - p₀))
-      (t • (W ⟨i.1 + 1, by omega⟩ - p₁))
+    have htri := norm_add_le ((1 - t) • (W ⟨i.val, by omega⟩ - p₀))
+      (t • (W ⟨i.val + 1, by omega⟩ - p₁))
     rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr ht.2),
       Real.norm_of_nonneg ht.1] at htri
     rcases eq_or_lt_of_le ht.1 with rfl | htpos
@@ -1151,19 +1154,19 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
         (mul_lt_mul_of_pos_left hd1 htpos)]
   have hQ_simp : Q.IsSimple := by
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
-    · have hi : i.1 < n := hQ_num ▸ i.2
-      rw [hQ_get i.1 (by omega), hQ_get (i.1 + 1) (by omega)]; exact (hW_edge i.1 hi).1
-    · have hj : j.1 < n := hQ_num ▸ j.2; have hi : i.1 + 1 < n := by omega
-      have h1 : W ⟨j.1, by omega⟩ = W ⟨i.1 + 1, by omega⟩ := by congr 1; exact Fin.ext hij.symm
-      have h2 : W ⟨j.1 + 1, by omega⟩ = W ⟨i.1 + 2, by omega⟩ := by
+    · have hi : i.val < n := hQ_num ▸ i.isLt
+      rw [hQ_get i.val (by omega), hQ_get (i.val + 1) (by omega)]; exact (hW_edge i.val hi).1
+    · have hj : j.val < n := hQ_num ▸ j.isLt; have hi : i.val + 1 < n := by omega
+      have h1 : W ⟨j.val, by omega⟩ = W ⟨i.val + 1, by omega⟩ := by congr 1; exact Fin.ext hij.symm
+      have h2 : W ⟨j.val + 1, by omega⟩ = W ⟨i.val + 2, by omega⟩ := by
         congr 1; exact Fin.ext (by dsimp only; omega)
-      rw [Q.seg_def, Q.seg_def, hQ_get i.1 (by omega), hQ_get (i.1 + 1) (by omega),
-        hQ_get j.1 (by omega), hQ_get (j.1 + 1) (by omega), h1, h2]
-      exact segment_inter_segment_eq_singleton_of_cross2_ne_zero (hW_trip i.1 hi)
+      rw [Q.seg_def, Q.seg_def, hQ_get i.val (by omega), hQ_get (i.val + 1) (by omega),
+        hQ_get j.val (by omega), hQ_get (j.val + 1) (by omega), h1, h2]
+      exact segment_inter_segment_eq_singleton_of_cross2_ne_zero (hW_trip i.val hi)
     · refine disjoint_left.mpr fun y hyi hyj ↦ ?_
       obtain ⟨x₁, hx₁, hd₁⟩ := hQ_close i y hyi; obtain ⟨x₂, hx₂, hd₂⟩ := hQ_close j y hyj
       let pair : Fin P.numSegments × Fin P.numSegments :=
-        (⟨i.1, hQ_numP ▸ i.2⟩, ⟨j.1, hQ_numP ▸ j.2⟩)
+        (⟨i.val, hQ_numP ▸ i.isLt⟩, ⟨j.val, hQ_numP ▸ j.isLt⟩)
       have hpair : pair ∈ nonAdjPairs := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij⟩
       have := hgap_le pair hpair x₁ hx₁ x₂ hx₂; have := hε_le_gap pair hpair
       have htri := dist_triangle x₁ y x₂; rw [dist_comm x₁ y] at htri; linarith
@@ -1177,19 +1180,19 @@ theorem exists_simple_polygonalPath_transverse {U : Set ℂ} (hU : IsOpen U) (hU
     rw [Q.trace_def, mem_iUnion] at hy; rcases hy with ⟨i, hyi⟩
     obtain ⟨x, hx, hdist⟩ := hQ_close i y hyi
     exact hδU_sub (mem_thickening_iff.mpr ⟨x, by
-      rw [P.trace_def]; exact mem_iUnion.mpr ⟨⟨i.1, hQ_numP ▸ i.2⟩, hx⟩,
+      rw [P.trace_def]; exact mem_iUnion.mpr ⟨⟨i.val, hQ_numP ▸ i.isLt⟩, hx⟩,
       lt_of_lt_of_le hdist hε_le_U⟩)
   have hQ_not_bad : ∀ p ∈ badPts, p ∉ Q.trace := fun p hp hptr ↦ by
     rw [Q.trace_def, mem_iUnion] at hptr; rcases hptr with ⟨i, hpi⟩
-    have hi : i.1 < n := hQ_num ▸ i.2
-    rw [Q.seg_def, hQ_get i.1 (by omega), hQ_get (i.1 + 1) (by omega)] at hpi
-    exact notMem_segment_of_cross2_ne_zero ((hW_edge i.1 hi).2.1 p hp) hpi
+    have hi : i.val < n := hQ_num ▸ i.isLt
+    rw [Q.seg_def, hQ_get i.val (by omega), hQ_get (i.val + 1) (by omega)] at hpi
+    exact notMem_segment_of_cross2_ne_zero ((hW_edge i.val hi).2.1 p hp) hpi
   have hQ_cross : ∀ s ∈ L, s.1 ≠ s.2 → ∀ i : Fin Q.numSegments,
-      cross2 (Q.pts[i.1 + 1]'(Q.lt_pts_length_succ i) -
-        Q.pts[i.1]'(Nat.lt_of_succ_lt (Q.lt_pts_length_succ i))) (s.2 - s.1) ≠ 0 := by
-    intro s hs hne i; have hi : i.1 < n := hQ_num ▸ i.2
-    rw [hQ_get (i.1 + 1) (by omega), hQ_get i.1 (by omega)]
-    exact (hW_edge i.1 hi).2.2 s (Finset.mem_filter.mpr ⟨hs, hne⟩)
+      cross2 (Q.pts[i.val + 1]'(Q.lt_pts_length_succ i) -
+        Q.pts[i.val]'(Nat.lt_of_succ_lt (Q.lt_pts_length_succ i))) (s.2 - s.1) ≠ 0 := by
+    intro s hs hne i; have hi : i.val < n := hQ_num ▸ i.isLt
+    rw [hQ_get (i.val + 1) (by omega), hQ_get i.val (by omega)]
+    exact (hW_edge i.val hi).2.2 s (Finset.mem_filter.mpr ⟨hs, hne⟩)
   refine ⟨Q, hQ_simp, hQ_start, hQ_finish, hQ_U,
     fun p hp ↦ hQ_not_bad p (Finset.mem_union_left _ (Finset.mem_union_left _ hp)),
     fun s hs ↦ ⟨hQ_not_bad s.1 (Finset.mem_union_left _ (Finset.mem_union_right _

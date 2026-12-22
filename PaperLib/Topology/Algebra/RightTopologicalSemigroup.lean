@@ -89,7 +89,7 @@ instance Subsemigroup.instIsRightTopologicalSemigroup {S : Type*} [Semigroup S]
     IsRightTopologicalSemigroup H where
   continuous_mul_right y :=
     Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-      (IsRightTopologicalSemigroup.continuous_mul_right (y : S)).comp continuous_subtype_val
+      (IsRightTopologicalSemigroup.continuous_mul_right (y : S)).comp continuous_subtypeVal
 
 /-- Any submonoid of a right topological monoid inherits the right topological semigroup property
 under the subspace topology. -/
@@ -97,7 +97,7 @@ instance Submonoid.instIsRightTopologicalSemigroup {M : Type*} [Monoid M] [Topol
     [IsRightTopologicalSemigroup M] (H : Submonoid M) : IsRightTopologicalSemigroup H where
   continuous_mul_right y :=
     Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-      (IsRightTopologicalSemigroup.continuous_mul_right (y : M)).comp continuous_subtype_val
+      (IsRightTopologicalSemigroup.continuous_mul_right (y : M)).comp continuous_subtypeVal
 
 /-- Binary Cartesian product of right topological semigroups. -/
 instance Prod.instIsRightTopologicalSemigroup {S T : Type*} [Semigroup S] [TopologicalSpace S]
@@ -202,7 +202,7 @@ theorem Subsemigroup.mem_topologicalCentre_iff_mem_topologicalCentreOn {S : Type
     x ∈ topologicalCentre H ↔ (x : S) ∈ topologicalCentreOn S H := by
   rw [mem_topologicalCentre_iff, mem_topologicalCentreOn_iff,
     Topology.IsInducing.subtypeVal.continuous_iff, continuousOn_iff_continuous_domRestrict]
-  exact ⟨fun h ↦ ⟨x.2, h⟩, fun h ↦ h.2⟩
+  exact ⟨fun h ↦ ⟨x.property, h⟩, fun h ↦ h.2⟩
 
 /-! ### Closures of subsemigroups inside the topological centre -/
 
@@ -301,14 +301,14 @@ theorem exists_fixedPoint_of_continuousOn_affine {E : Type*} [AddCommGroup E] [M
     (hfaff : ∀ x ∈ K, ∀ y ∈ K, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a + b = 1 →
       f (a • x + b • y) = a • f x + b • f y) :
     ∃ x ∈ K, f x = x := by
-  let τ : K → K := fun x ↦ ⟨f x.1, hfK x.2⟩
+  let τ : K → K := fun x ↦ ⟨f x.val, hfK x.property⟩
   have hτ_cont : Continuous τ :=
     Topology.IsInducing.subtypeVal.continuous_iff.2
       (continuousOn_iff_continuous_domRestrict.1 hfcont)
   let AffK := {h : C(K, ℝ) // ∀ (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-    h ⟨a • x.1 + b • y.1, hKconv x.2 y.2 ha hb hab⟩ = a * h x + b * h y}
-  let j : K → (AffK → ℝ) := fun x h ↦ h.1 x
-  have hj_cont : Continuous j := continuous_pi fun h ↦ h.1.continuous
+    h ⟨a • x.val + b • y.val, hKconv x.property y.property ha hb hab⟩ = a * h x + b * h y}
+  let j : K → (AffK → ℝ) := fun x h ↦ h.val x
+  have hj_cont : Continuous j := continuous_pi fun h ↦ h.val.continuous
   have hj_inj : Function.Injective j := fun x y hxy ↦ Subtype.ext <|
     SeparatingDual.eq_iff_forall_dual_eq (R := ℝ).2 fun ℓ ↦ by
       let hℓ : AffK := ⟨ℓ.restrictContinuousMap K, fun u v a b _ _ _ ↦ by
@@ -323,17 +323,18 @@ theorem exists_fixedPoint_of_continuousOn_affine {E : Type*} [AddCommGroup E] [M
     isCompact_range hj_cont
   have hM_conv : Convex ℝ M := by
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ a b ha hb hab
-    refine ⟨⟨a • x.1 + b • y.1, hKconv x.2 y.2 ha hb hab⟩, ?_⟩
+    refine ⟨⟨a • x.val + b • y.val, hKconv x.property y.property ha hb hab⟩, ?_⟩
     ext h
-    simpa only [j, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using h.2 x y a b ha hb hab
+    simpa only [j, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using h.property x y a b ha hb hab
   let τPull : AffK → AffK := fun h ↦
-    ⟨h.1.comp ⟨τ, hτ_cont⟩, fun x y a b ha hb hab ↦ by
-      have hτ_aff : τ ⟨a • x.1 + b • y.1, hKconv x.2 y.2 ha hb hab⟩ =
-          ⟨a • (τ x).1 + b • (τ y).1, hKconv (τ x).2 (τ y).2 ha hb hab⟩ :=
-        Subtype.ext (hfaff x.1 x.2 y.1 y.2 a b ha hb hab)
-      change h.1 (τ ⟨a • x.1 + b • y.1, hKconv x.2 y.2 ha hb hab⟩) = a * h.1 (τ x) + b * h.1 (τ y)
+    ⟨h.val.comp ⟨τ, hτ_cont⟩, fun x y a b ha hb hab ↦ by
+      have hτ_aff : τ ⟨a • x.val + b • y.val, hKconv x.property y.property ha hb hab⟩ =
+          ⟨a • (τ x).val + b • (τ y).val, hKconv (τ x).property (τ y).property ha hb hab⟩ :=
+        Subtype.ext (hfaff x.val x.property y.val y.property a b ha hb hab)
+      change h.val (τ ⟨a • x.val + b • y.val, hKconv x.property y.property ha hb hab⟩) =
+          a * h.val (τ x) + b * h.val (τ y)
       rw [hτ_aff]
-      exact h.2 (τ x) (τ y) a b ha hb hab⟩
+      exact h.property (τ x) (τ y) a b ha hb hab⟩
   let Tlin : (AffK → ℝ) →L[ℝ] (AffK → ℝ) :=
     { toFun := fun Φ h ↦ Φ (τPull h)
       map_add' := fun _ _ ↦ rfl
@@ -342,7 +343,7 @@ theorem exists_fixedPoint_of_continuousOn_affine {E : Type*} [AddCommGroup E] [M
   have hTM : MapsTo Tlin.toContinuousAffineMap M M := by rintro _ ⟨x, rfl⟩; exact ⟨τ x, rfl⟩
   obtain ⟨Φ₀, ⟨x₀, rfl⟩, hfix⟩ :=
     exists_fixedPoint_continuousAffineMap hM_ne hM_comp hM_conv Tlin.toContinuousAffineMap hTM
-  exact ⟨x₀.1, x₀.2, congr_arg Subtype.val (hj_inj hfix)⟩
+  exact ⟨x₀.val, x₀.property, congr_arg Subtype.val (hj_inj hfix)⟩
 
 /-! ### Compact convex power hulls and idempotent fixed points -/
 

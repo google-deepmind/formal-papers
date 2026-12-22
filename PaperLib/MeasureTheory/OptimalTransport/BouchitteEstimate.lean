@@ -64,6 +64,8 @@ $\Omega$, and $p$.
   and Modeling*, Birkhäuser, 2015, doi:10.1007/978-3-319-20828-2, ISBN 978-3-319-20827-5.
 * C. Villani, *Optimal Transport: Old and New*, Springer-Verlag, Berlin, 2009,
   doi:10.1007/978-3-540-71050-9, ISBN 978-3-540-71049-3.
+* Gennaro Auricchio, Marco Veneroni, *On the Structure of Optimal Transportation Plans between
+  Discrete Measures*, arXiv:2104.13106 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

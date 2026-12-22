@@ -145,7 +145,7 @@ theorem mvPolynomialResidueAlgEquiv_mk (f : MvPolynomial V k) :
       MvPolynomial.constantCoeff f := MvPolynomial.aeval_zero f
 /-- The degree-`0` subring `mvPolynomialGrade V k 0` is ring-isomorphic to `k`. -/
 noncomputable def mvPolynomialGradeZeroRingEquiv : (mvPolynomialGrade V k 0) ≃+* k where
-  toFun x := MvPolynomial.constantCoeff x.1
+  toFun x := MvPolynomial.constantCoeff x.val
   invFun c := ⟨MvPolynomial.C c, by
     rw [← Nat.cast_zero, mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule]
     exact MvPolynomial.isHomogeneous_C V c⟩
@@ -153,8 +153,8 @@ noncomputable def mvPolynomialGradeZeroRingEquiv : (mvPolynomialGrade V k 0) ≃
     have h0 : mvPolynomialGrade V k 0 = MvPolynomial.homogeneousSubmodule V k 0 := by
       simpa using mvPolynomialGrade_natCast V k 0
     exact (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
-      ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (p := x.1)).mpr
-        ((MvPolynomial.mem_homogeneousSubmodule 0 x.1).mp (h0 ▸ x.2)))).symm
+      ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (p := x.val)).mpr
+        ((MvPolynomial.mem_homogeneousSubmodule 0 x.val).mp (h0 ▸ x.property)))).symm
   right_inv c := MvPolynomial.constantCoeff_C V c
   map_mul' _ _ := map_mul _ _ _
   map_add' _ _ := map_add _ _ _
@@ -677,7 +677,7 @@ private theorem subsingleton_of_subsingleton_localizedModule_of_le_annihilator
     by_contra hne
     have hmem : (u : R) ∈ m ⊔ Ideal.span {(u : R)} :=
       Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
-    rw [← hm.eq_of_le hne le_sup_left] at hmem; exact u.2 hmem
+    rw [← hm.eq_of_le hne le_sup_left] at hmem; exact u.property hmem
   obtain ⟨a, ham, b, hbu, hab⟩ := Submodule.mem_sup.mp (htop ▸ Submodule.mem_top : (1 : R) ∈ _)
   obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hbu
   have hx1 : x = (a + c * (u : R)) • x := by rw [hab, one_smul]
@@ -860,7 +860,7 @@ theorem polyPd_X₁_add_one_le (hS : S.ShortExact) :
   | bot => simp
   | coe a =>
       have hs : (polyBettiSeries S.X₁).coeff.support.Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr fun he ↦
+        Finset.ne_empty_iff_nonempty.mp fun he ↦
           WithBot.coe_ne_bot (by rw [← h₁, polyPd, he, Finset.sup_empty])
       obtain ⟨p, hp, hpa⟩ := Finset.exists_mem_eq_sup _ hs fun q : ℤ × ℤ ↦ (q.1.toNat : WithBot ℕ)
       have rfl_ap : a = p.1.toNat := WithBot.coe_eq_coe.mp (h₁.symm.trans hpa)
@@ -1117,7 +1117,7 @@ noncomputable abbrev idealShortComplex (I : Ideal (MvPolynomial V k))
         rw [add_zero]; rw [InternalGrading.ofDecomposition_piece] at hx
         exact (mem_quotientIdealGrading_piece_iff V k hI).mpr ⟨x, hx, rfl⟩)
     (GradedModuleCat.hom_ext <| LinearMap.ext fun (x : I) ↦
-      (Submodule.Quotient.mk_eq_zero I).mpr x.2)
+      (Submodule.Quotient.mk_eq_zero I).mpr x.property)
 omit [Finite V] in
 /-- The canonical short complex `0 → I → R → R / I → 0` is short exact. -/
 theorem idealShortComplex_shortExact (I : Ideal (MvPolynomial V k))
@@ -1125,7 +1125,7 @@ theorem idealShortComplex_shortExact (I : Ideal (MvPolynomial V k))
   exact := GradedModuleCat.exact_iff.mpr fun (x : MvPolynomial V k) ↦ by
     change Submodule.Quotient.mk x = (0 : MvPolynomial V k ⧸ I) ↔ x ∈ Set.range I.subtype
     rw [Submodule.Quotient.mk_eq_zero]
-    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
   mono_f := (GradedModuleCat.mono_iff_injective _).mpr Subtype.val_injective
   epi_g := (GradedModuleCat.epi_iff_surjective _).mpr I.mkQ_surjective
 omit [Finite V] in
@@ -1145,7 +1145,7 @@ private theorem le_idealOfVars_of_isHomogeneous_ne_top {I : Ideal (MvPolynomial 
           (DirectSum.decompose (mvPolynomialGrade V k) f p : MvPolynomial V k) = 0 :=
         (Submodule.eq_bot_iff _).mp (mvPolynomialResidueObj_piece_eq_bot V k hp0) _
           ((mem_quotientIdealGrading_piece_iff V k (isHomogeneous_idealOfVars V k)).mpr
-            ⟨_, (DirectSum.decompose (mvPolynomialGrade V k) f p).2, rfl⟩)
+            ⟨_, (DirectSum.decompose (mvPolynomialGrade V k) f p).property, rfl⟩)
       exact RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := V) (R := k)).symm ▸
         Ideal.Quotient.eq_zero_iff_mem.mp hq0)
     · intro h0
@@ -1154,7 +1154,7 @@ private theorem le_idealOfVars_of_isHomogeneous_ne_top {I : Ideal (MvPolynomial 
       exact show MvPolynomial.constantCoeff f0 = 0 by simp [f0, hz]
   have hC : f0 = MvPolynomial.C (MvPolynomial.constantCoeff f) :=
     (congrArg Subtype.val ((mvPolynomialGradeZeroRingEquiv V k).left_inv
-      ⟨f0, (DirectSum.decompose (mvPolynomialGrade V k) f 0).2⟩)).symm.trans (by
+      ⟨f0, (DirectSum.decompose (mvPolynomialGrade V k) f 0).property⟩)).symm.trans (by
       change MvPolynomial.C (MvPolynomial.constantCoeff f0) = _; rw [hcc])
   exact by_contra fun hne ↦ hItop (Ideal.eq_top_of_isUnit_mem I (hC ▸ hI 0 hf)
     (IsUnit.map MvPolynomial.C (isUnit_iff_ne_zero.mpr hne)))
@@ -1171,11 +1171,12 @@ private theorem one_le_polyReg_ofIdealObj {I : Ideal (MvPolynomial V k)}
       have hxm := (GradedModuleCat.mem_ofIdeal_piece_iff hI).mp hx
       rcases lt_or_eq_of_le hp with hneg | rfl
       · exact (Submodule.mem_bot k).mp (mvPolynomialGrade_of_neg V k hneg ▸ hxm)
-      · have hcc : MvPolynomial.constantCoeff x.1 = 0 :=
-          RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := V) (R := k)).symm ▸ hle x.2)
+      · have hcc : MvPolynomial.constantCoeff x.val = 0 :=
+          RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := V) (R :=
+              k)).symm ▸ hle x.property)
         exact (congrArg Subtype.val ((mvPolynomialGradeZeroRingEquiv V k).left_inv
-          ⟨x.1, hxm⟩)).symm.trans (by
-            change MvPolynomial.C (MvPolynomial.constantCoeff x.1) = 0; rw [hcc, map_zero])
+          ⟨x.val, hxm⟩)).symm.trans (by
+            change MvPolynomial.C (MvPolynomial.constantCoeff x.val) = 0; rw [hcc, map_zero])
   have h0j : ∀ j ≤ (0 : ℤ), polyBetti (ofIdealObj V k I hI) 0 j = 0 := fun j hj ↦ by
     classical
     rw [polyBetti_eq_zero_iff]
@@ -1187,10 +1188,10 @@ private theorem one_le_polyReg_ofIdealObj {I : Ideal (MvPolynomial V k)}
         by_cases hpj : p = j
         · subst hpj
           rw [(Submodule.eq_bot_iff _).mp (hpiece p hj) _
-            (DirectSum.decompose (ofIdealObj V k I hI).grading.piece x p).2, map_zero]
+            (DirectSum.decompose (ofIdealObj V k I hI).grading.piece x p).property, map_zero]
         · exact (Submodule.eq_bot_iff _).mp (mvPolynomialResidueObj_piece_eq_bot V k
             (sub_ne_zero.mpr hpj)) _ ((GradedModuleCat.mem_shiftObj_piece_iff _ _ _ _).mp
-            (GradedModuleCat.map_mem f (DirectSum.decompose _ x p).2))
+            (GradedModuleCat.map_mem f (DirectSum.decompose _ x p).property))
     exact ((Ext.linearEquiv₀ (R := k)).trans
       (GradedModuleCat.homShiftPowEquiv _ _ _ j)).toEquiv.subsingleton
   obtain ⟨j, hjne⟩ : ∃ j, polyBetti (ofIdealObj V k I hI) 0 j ≠ 0 := by
@@ -1254,8 +1255,8 @@ noncomputable def mulSingletonIsoOfIdeal {d : ℤ} {u : MvPolynomial V k}
     (ofIdealObj V k I hI).shiftObj d ≅ ofIdealObj V k (Ideal.span {u} * I) huI := by
   let f : (ofIdealObj V k I hI).shiftObj d ⟶ ofIdealObj V k (Ideal.span {u} * I) huI :=
     GradedModuleCat.ofHom
-      { toFun := fun x ↦ ⟨u * x.1, Ideal.mul_mem_mul (Ideal.mem_span_singleton_self u) x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (mul_add u x.1 y.1)
+      { toFun := fun x ↦ ⟨u * x.val, Ideal.mul_mem_mul (Ideal.mem_span_singleton_self u) x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (mul_add u x.val y.val)
         map_smul' := fun r x ↦ Subtype.ext (by simp [mul_left_comm]) }
       (LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
         rw [add_zero, GradedModuleCat.mem_ofIdeal_piece_iff]

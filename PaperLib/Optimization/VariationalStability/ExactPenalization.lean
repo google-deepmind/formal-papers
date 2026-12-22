@@ -43,6 +43,11 @@ over general parameter, decision, and constraint spaces `(E₁, E₂, Q)`:
   `VariationalAnalysis.isCalmAtWith_of_lipschitzOnWith_errorBound`.
 - `VariationalAnalysis.isCalmAtWith_zero_const_sq_witness`,
   `VariationalAnalysis.not_isCalmAt_id_sq_witness`.
+
+## References
+
+* Johannes O. Royset, *On Stability in Optimistic Bilevel Optimization*, arXiv:2408.13323 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +124,7 @@ lemma pertValueFn_eq_top_iff {Y : Set E₂} {D : Set Q} {g : E₁ → E₂ → �
 lemma pertValueFn_lt_top_iff {Y : Set E₂} {D : Set Q} {g : E₁ → E₂ → ℝ} {H : E₁ → E₂ → Q}
     {x : E₁} {u : Q} :
     pertValueFn Y D g H x u < ⊤ ↔ ∃ y ∈ Y, H x y + u ∈ D := by
-  rw [lt_top_iff_ne_top, ne_eq, pertValueFn_eq_top_iff, ← ne_eq, ← nonempty_iff_ne_empty]
+  rw [lt_top_iff_ne_top, ne_eq, pertValueFn_eq_top_iff, ← ne_eq, ne_empty_iff_nonempty]
   rfl
 
 /-- `pertValueFn` is antitone in the domain `Y`. -/
@@ -436,7 +441,7 @@ theorem isCalmAtWith_of_lipschitzOn_errorBound [PseudoMetricSpace E₂]
     have hS_ne_top : Metric.infEDist y₀ S ≠ ⊤ :=
       ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hreg y₀ hy₀)
     have hS : S.Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr (Metric.infEDist_eq_top_iff.not.mp hS_ne_top)
+      Set.ne_empty_iff_nonempty.mp (Metric.infEDist_eq_top_iff.not.mp hS_ne_top)
     have ⟨z₀, _, hz₀D⟩ := hS
     have hD : D.Nonempty := ⟨H x z₀, hz₀D⟩
     refine (isCalmAtWith_iff_penaltyValueFn_eq hD (mul_nonneg hκ₁ hκ₂)).mpr

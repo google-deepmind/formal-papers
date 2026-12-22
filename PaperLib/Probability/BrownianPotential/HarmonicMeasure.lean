@@ -33,6 +33,11 @@ exit-time bounds, proved under standard Lean axioms.
   `ProbabilityTheory.integrable_stableExitTime_toReal_of_isBounded`,
   `ProbabilityTheory.integral_stableExitTime_le_of_subset_ball`,
   `ProbabilityTheory.integral_stableExitTime_le_sq_div_dim`: ball mean exit time and bounds.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,6 +45,7 @@ exit-time bounds, proved under standard Lean axioms.
 noncomputable section
 
 open Bornology Filter InnerProductSpace MeasureTheory Metric ProbabilityTheory Set
+  TauCeti.Probability
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory
@@ -49,7 +55,7 @@ lemma continuousOn_stablePathEval_two (d : ℕ) (ω : StablePathSpace d) :
     ContinuousOn (fun t : ℝ ↦ stablePathEval d 2 t ω) (Ici 0) :=
   (continuousOn_const.add ((continuous_brownianEval_time d ω.2.1).comp
     continuous_real_toNNReal).continuousOn).congr fun t ht ↦ by
-      have hnn : (⟨t, ht⟩ : ℝ≥0) = Real.toNNReal t := Subtype.ext (Real.coe_toNNReal t ht).symm
+      have hnn : (⟨t, ht⟩ : ℝ≥0) = Real.toNNReal t := NNReal.eq (Real.coe_toNNReal t ht).symm
       rw [stablePathEval_two_of_nonneg d ht ω, hnn]; rfl
 
 /-- Measurability of the stopped state $\omega \mapsto X_{\tau_D(\omega)}(\omega)$. -/
@@ -276,15 +282,10 @@ theorem abs_brownianHarmonicOp_le {d : ℕ} {D : Set (EuclideanSpace ℝ (Fin d)
 /-! ### 2. Canonical Wiener Path Bridge and Stopped Harmonic Reproduction -/
 private def wienerCoord (d : ℕ) (i : Fin d) (t : ℝ≥0) (w : Fin d → C(ℝ≥0, ℝ)) : ℝ := w i t
 
-private lemma isIndepBrownian_wienerCoord (d : ℕ) :
-    IsIndepBrownian (wienerCoord d) (wienerMeasureD d) := by
-  refine ⟨⟨inferInstance, fun i ↦ ?_, ?_⟩, fun i ↦ Eventually.of_forall fun w ↦ (w i).continuous⟩
-  · have hmp : MeasurePreserving (Function.eval i) (wienerMeasureD d) canonicalWienerMeasure := by
-      rw [wienerMeasureD_def]; exact measurePreserving_eval _ i
-    exact ⟨fun I ↦ (isPreBrownianReal_eval_canonicalWienerMeasure.hasLaw I).comp hmp.hasLaw⟩
-  · rw [wienerMeasureD_def]
-    exact (iIndepFun_pi fun _ ↦ aemeasurable_id).comp (fun _ (f : C(ℝ≥0, ℝ)) t ↦ f t)
-      (fun _ ↦ Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t)
+private lemma isBrownianVector_wienerCoord (d : ℕ) :
+    IsBrownianVector (wienerCoord d) (wienerMeasureD d) := by
+  rw [wienerMeasureD_def]
+  exact isBrownianVector_pi fun _ ↦ isBrownianReal_eval_canonicalWienerMeasure
 
 private def wienerEmbed (d : ℕ) (x : EuclideanSpace ℝ (Fin d))
     (w : Fin d → C(ℝ≥0, ℝ)) : StablePathSpace d := (x, (w, 0))
@@ -368,12 +369,12 @@ theorem brownianHarmonicOp_eq_self_of_harmonicOnNhd_closure {d : ℕ} (hd : 1 �
         dsimp only [u₀]; rw [Set.piecewise_eq_of_mem _ _ _ (frontier_subset_closure hmem), htr,
           trueExitTime_wienerEmbed_toReal, stablePathEval_wienerEmbed]
   rw [integral_congr_ae hae_eq]
-  exact (isIndepBrownian_wienerCoord d).integral_stopped_eq_of_harmonicOnNhd_closure hVo hVb hz hu
+  exact (isBrownianVector_wienerCoord d).integral_stopped_eq_of_harmonicOnNhd_closure hVo hVb hz hu
 
 /-! ### 3. Ball Mean Exit Time and Bounded-Domain Exit Bounds -/
 private lemma integral_firstExitTime_ball_eq {d : ℕ} (hd : 1 ≤ d)
     {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin d → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) {R : ℝ} (hR : 0 < R)
+    (hW : IsBrownianVector W P) {R : ℝ} (hR : 0 < R)
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin d)) R) :
     Integrable (fun ω ↦
       (((firstExitTime (euclideanDisplacedProcess x W) (ball 0 R) ω).untopD 0 : ℝ≥0) : ℝ)) P ∧
@@ -381,7 +382,7 @@ private lemma integral_firstExitTime_ball_eq {d : ℕ} (hd : 1 ≤ d)
       (R ^ 2 - ‖x‖ ^ 2) / (d : ℝ) := by
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
   have : Nontrivial (EuclideanSpace ℝ (Fin d)) := nontrivial_euclideanSpace_of_one_le hd
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_ind, hW'_filt, hW'_cont, hW'_zero, _, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := euclideanDisplacedProcess x W'
@@ -397,7 +398,7 @@ private lemma integral_firstExitTime_ball_eq {d : ℕ} (hd : 1 ≤ d)
   have hM : Martingale M ℱ P := by
     simpa [M, Fintype.card_fin] using hW'_filt.martingale_squaredBesselProcess_sub x
   have hMH_int_eq (K : ℝ≥0) : ∫ ω, M K ω ∂P = ‖x‖ ^ 2 := by
-    have h0K : (0 : ℝ≥0) ≤ K := K.2
+    have h0K : (0 : ℝ≥0) ≤ K := K.val_nonneg
     have h1 := hM.setIntegral_eq h0K MeasurableSet.univ
     have hM0 (ω : Ω) : M 0 ω = ‖x‖ ^ 2 := by
       simp only [M, NNReal.coe_zero, mul_zero, sub_zero, ← norm_sq_euclideanDisplacedProcess]
@@ -454,11 +455,12 @@ private lemma integral_firstExitTime_ball_eq {d : ℕ} (hd : 1 ≤ d)
       TauCeti.tendsto_stoppedValue_dyadicCeilTime M τH_wt ω
         (lt_of_le_of_lt (min_le_right _ _) (WithTop.coe_lt_top _)).ne
         (hM_cont ω).continuousWithinAt
-    have hgH_memLp : MemLp gH 1 P := hUI.memLp_of_ae_tendsto (Eventually.of_forall htend_pt)
+    have hgH_memLp : MemLp gH 1 P :=
+      hUI.memLp_of_ae_tendsto (Eventually.of_forall htend_pt) one_ne_zero
     have hgH_eq : ∫ ω, gH ω ∂P = ‖x‖ ^ 2 := tendsto_nhds_unique (tendsto_integral_of_L1' gH
-          (Eventually.of_forall fun m ↦ memLp_one_iff_integrable.mp (hUI.memLp m))
+          (Eventually.of_forall fun m ↦ memLp_one_iff_integrable.mp (hUI.memLp one_ne_zero m))
           (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hUI.aestronglyMeasurable
-            hgH_memLp hUI.1 (Eventually.of_forall htend_pt)))
+            hgH_memLp hUI.unifIntegrable (Eventually.of_forall htend_pt)))
         ((tendsto_const_nhds (x := ‖x‖ ^ 2)).congr fun m ↦ by
           rw [integral_congr_ae (hcond m), integral_condExp (hσm_st m).measurableSpace_le,
             hMH_int_eq K])
@@ -580,7 +582,7 @@ theorem integral_stableExitTime_ball {d : ℕ} (hd : 1 ≤ d) {R : ℝ} (hR : 0 
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin d)) R) :
     ∫ ω, (stableExitTime d 2 (ball 0 R) ω).toReal ∂(stablePathMeasure d 2 x) =
       (R ^ 2 - ‖x‖ ^ 2) / (d : ℝ) := by
-  obtain ⟨_, hint_eq⟩ := integral_firstExitTime_ball_eq hd (isIndepBrownian_wienerCoord d) hR hx
+  obtain ⟨_, hint_eq⟩ := integral_firstExitTime_ball_eq hd (isBrownianVector_wienerCoord d) hR hx
   rw [← map_wienerEmbed_eq_stablePathMeasure d x,
     integral_map (f := fun ω ↦ (stableExitTime d 2 (ball 0 R) ω).toReal)
       (measurable_wienerEmbed d x).aemeasurable
@@ -592,7 +594,7 @@ theorem integrable_stableExitTime_toReal_ball {d : ℕ} (hd : 1 ≤ d) {R : ℝ}
     (x : EuclideanSpace ℝ (Fin d)) :
     Integrable (fun ω ↦ (stableExitTime d 2 (ball 0 R) ω).toReal) (stablePathMeasure d 2 x) := by
   by_cases hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin d)) R
-  · obtain ⟨hint, _⟩ := integral_firstExitTime_ball_eq hd (isIndepBrownian_wienerCoord d) hR hx
+  · obtain ⟨hint, _⟩ := integral_firstExitTime_ball_eq hd (isBrownianVector_wienerCoord d) hR hx
     rw [← map_wienerEmbed_eq_stablePathMeasure d x,
       integrable_map_measure (g := fun ω ↦ (stableExitTime d 2 (ball 0 R) ω).toReal)
         (measurable_stableExitTime d 2 (ball 0 R)).ennreal_toReal.aestronglyMeasurable

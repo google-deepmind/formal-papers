@@ -1,9 +1,14 @@
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.Algebra.Polynomial.Basic
 public import PaperLib.RepresentationTheory.Lie.RestrictedCochain
+public import TauCeti.Algebra.Lie.Restricted.Basic
 
 import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 import Mathlib.Tactic.FinCases
+import PaperLib.RepresentationTheory.Lie.Restricted
 
 /-!
 # Restricted Chevalley--Eilenberg Differentials and `ζ`-Compatibility
@@ -35,6 +40,11 @@ Chevalley--Eilenberg differentials `d^1_* : C^1(L; R) → C^2_*(L; R)` and
   `LieAlgebra.RestrictedCohomology.d₂Star_comp_d₁Star`:
   induced degree-`2` companion map, degree-`2` restricted differential `d^2_*`, and the complex
   identity `d^2_* ∘ d^1_* = 0`.
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -968,24 +978,53 @@ private lemma iterRightBracket_poly_expand {R : Type u} [CommRing R] {L : Type v
 
 /-! #### Induced Maps `ind₁`, `ind₂`, and Restricted Differentials `d₁Star`, `d₂Star` -/
 
-variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  {L : Type v} [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+variable (p : ℕ) (R : Type u) [CommRing R]
+  {L : Type v} [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- Induced `p`-map functional `ind₁ ψ g = ψ(g^[p])` for a scalar `1`-cochain `ψ`. -/
 def ind₁ (ψ : ScalarOneCochain R L) (g : L) : R :=
-  toDual R L ψ (LieAlgebra.pMap p R g)
+  toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p g)
 
 /-- Explicit definition of `ind₁`. -/
 theorem ind₁_def (ψ : ScalarOneCochain R L) (g : L) :
-    ind₁ p R ψ g = toDual R L ψ (LieAlgebra.pMap p R g) := (rfl)
+    ind₁ p R ψ g = toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p g) := (rfl)
+
+/-- Induced companion map `ind₂ φ g h = φ(g, h^[p]) - φ([g, h, ..., h], h)` for a scalar
+`2`-cochain `φ`. -/
+def ind₂ (φ : ScalarTwoCochain R L) (g h : L) : R :=
+  eval₂ φ g (TauCeti.RestrictedLieAlgebra.pMap R p h) -
+    eval₂ φ (iterRightBracket g h (p - 1)) h
+
+/-- Explicit definition of `ind₂`. -/
+theorem ind₂_def (φ : ScalarTwoCochain R L) (g h : L) :
+    ind₂ p R φ g h =
+      eval₂ φ g (TauCeti.RestrictedLieAlgebra.pMap R p h) -
+        eval₂ φ (iterRightBracket g h (p - 1)) h := (rfl)
+
+@[simp]
+theorem ind₂_zero (g h : L) : ind₂ p R (0 : ScalarTwoCochain R L) g h = 0 := by
+  simp [ind₂_def]
+
+/-- Additivity of `ind₂` in `φ`. -/
+theorem ind₂_add (φ₁ φ₂ : ScalarTwoCochain R L) (g h : L) :
+    ind₂ p R (φ₁ + φ₂) g h = ind₂ p R φ₁ g h + ind₂ p R φ₂ g h := by
+  simp only [ind₂_def, eval₂_add]; ring
+
+/-- Homogeneity of `ind₂` in `φ`. -/
+theorem ind₂_smul (a : R) (φ : ScalarTwoCochain R L) (g h : L) :
+    ind₂ p R (a • φ) g h = a * ind₂ p R φ g h := by
+  simp only [ind₂_def, eval₂_smul]; ring
+
+variable [Fact p.Prime] [CharP R p]
 
 /-- `ind₁ p R ψ` is `(d₁Pos R L ψ)`-compatible for every scalar `1`-cochain `ψ`. -/
 theorem isPhiCompatible_ind₁ (ψ : ScalarOneCochain R L) :
     IsPhiCompatible p R (d₁Pos R L ψ) (ind₁ p R ψ) := by
   rw [isPhiCompatible_iff]
   refine ⟨fun a g ↦ ?_, fun g h ↦ ?_⟩
-  · rw [ind₁_def, ind₁_def, LieAlgebra.pMap_smul, map_smul, smul_eq_mul]
-  · rw [ind₁_def, ind₁_def, ind₁_def, LieAlgebra.pMap_add, map_add, map_add, phiCompatSum_d₁Pos]
+  · rw [ind₁_def, ind₁_def, TauCeti.RestrictedLieAlgebra.pMap_smul, map_smul, smul_eq_mul]
+  · rw [ind₁_def, ind₁_def, ind₁_def, TauCeti.RestrictedLieAlgebra.pMap_add, map_add, map_add,
+      phiCompatSum_d₁Pos]
 
 variable (L)
 
@@ -1012,38 +1051,17 @@ theorem d₁Star_cochain (ψ : ScalarOneCochain R L) :
 theorem d₁Star_map (ψ : ScalarOneCochain R L) :
     (d₁Star p R L ψ).map = ind₁ p R ψ := (rfl)
 
-/-- Induced companion map `ind₂ φ g h = φ(g, h^[p]) - φ([g, h, ..., h], h)` for a scalar
-`2`-cochain `φ`. -/
-def ind₂ (φ : ScalarTwoCochain R L) (g h : L) : R :=
-  eval₂ φ g (LieAlgebra.pMap p R h) - eval₂ φ (iterRightBracket g h (p - 1)) h
-
-/-- Explicit definition of `ind₂`. -/
-theorem ind₂_def (φ : ScalarTwoCochain R L) (g h : L) :
-    ind₂ p R φ g h =
-      eval₂ φ g (LieAlgebra.pMap p R h) - eval₂ φ (iterRightBracket g h (p - 1)) h := (rfl)
-
-@[simp]
-theorem ind₂_zero (g h : L) : ind₂ p R (0 : ScalarTwoCochain R L) g h = 0 := by
-  simp [ind₂_def]
-
-/-- Additivity of `ind₂` in `φ`. -/
-theorem ind₂_add (φ₁ φ₂ : ScalarTwoCochain R L) (g h : L) :
-    ind₂ p R (φ₁ + φ₂) g h = ind₂ p R φ₁ g h + ind₂ p R φ₂ g h := by
-  simp only [ind₂_def, eval₂_add]; ring
-
-/-- Homogeneity of `ind₂` in `φ`. -/
-theorem ind₂_smul (a : R) (φ : ScalarTwoCochain R L) (g h : L) :
-    ind₂ p R (a • φ) g h = a * ind₂ p R φ g h := by
-  simp only [ind₂_def, eval₂_smul]; ring
-
 /-- `ind₂` vanishes on every exact `2`-cochain `d₁Pos R L ψ`. -/
 @[simp]
 theorem ind₂_d₁Pos (ψ : ScalarOneCochain R L) (g h : L) :
     ind₂ p R (d₁Pos R L ψ) g h = 0 := by
   have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
+  have had : ((LieAlgebra.ad R L h) ^ p) g = ⁅TauCeti.RestrictedLieAlgebra.pMap R p h, g⁆ := by
+    simpa [LieAlgebra.ad_apply] using
+      (LinearMap.congr_fun (TauCeti.RestrictedLieAlgebra.ad_pMap (R := R) (p := p) h) g).symm
   rw [ind₂_def, eval₂_d₁Pos, eval₂_d₁Pos, ← iterRightBracket_succ, Nat.sub_add_cancel hp1,
     iterRightBracket_eq_neg_one_pow_ad_pow R g h p, neg_one_pow_prime (p := p) R, neg_one_smul,
-    ← LieAlgebra.ad_pMap_apply p R h g, ← lie_skew g (LieAlgebra.pMap p R h), sub_self]
+    had, ← lie_skew g (TauCeti.RestrictedLieAlgebra.pMap R p h), sub_self]
 
 /-- **Compatibility of `ind₂` with `d₂Pos`**: for every scalar `2`-cochain `φ`, the pair
 `(d₂Pos R L φ, ind₂ p R φ)` is `ζ`-compatible. -/
@@ -1054,8 +1072,8 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
   refine ⟨fun g₁ g₂ h ↦ ?_, fun a g h ↦ ?_, fun a g h ↦ ?_, fun g h₁ h₂ ↦ ?_⟩
   · simp only [ind₂_def, eval₂_add_left, iterRightBracket_add_left]; ring
   · simp only [ind₂_def, eval₂_smul_left, iterRightBracket_smul_left]; ring
-  · simp only [ind₂_def, LieAlgebra.pMap_smul, eval₂_smul_right, iterRightBracket_smul_right,
-      eval₂_smul_left]
+  · simp only [ind₂_def, TauCeti.RestrictedLieAlgebra.pMap_smul, eval₂_smul_right,
+      iterRightBracket_smul_right, eval₂_smul_left]
     rw [show a * (a ^ (p - 1) * eval₂ φ (iterRightBracket g h (p - 1)) h) =
         a ^ p * eval₂ φ (iterRightBracket g h (p - 1)) h by
       rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hp.one_lt.le]]
@@ -1125,9 +1143,9 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
         simp [T, Rpoly]
       rw [hTp, hT0]
       abel
-    -- Step 2: Coefficient of Rpoly at i - 1 is eval₂ φ g (jacobsonAdCoeff p h₁ h₂ (i - 1))
+    -- Step 2: Coefficient of Rpoly at k is eval₂ φ g (jacobsonCoeff h₁ h₂ (p - 1) k)
     have hRcoeff : ∀ k : ℕ,
-        Rpoly.coeff k = eval₂ φ g (LieAlgebra.jacobsonAdCoeff p h₁ h₂ k) := by
+        Rpoly.coeff k = eval₂ φ g (TauCeti.LieAlgebra.jacobsonCoeff h₁ h₂ (p - 1) k) := by
       intro k
       have hrad : iterRightBracket h₁₀ u (p - 1) =
           ((LieAlgebra.ad (Polynomial R) (Polynomial R ⊗[R] L) u) ^ (p - 1)) h₁₀ := by
@@ -1136,7 +1154,7 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
           rw [← map_one C, ← map_neg C, ← map_pow C, neg_one_pow_pred_prime (p := p) R, map_one]
         rw [h1, one_smul]
       rw [show Rpoly = polyLift₂ φ g₀ (iterRightBracket h₁₀ u (p - 1)) from rfl, hrad,
-        coeff_polyLift₂_one_tmul, LieAlgebra.lid_rTensor_lcoeff_ad_pow_pred]
+        coeff_polyLift₂_one_tmul, LieAlgebra.lid_rTensor_lcoeff_ad_pow]
     -- Step 3: Degree bound and boundary coefficients of P
     have hPexpand : P =
         ∑ j ∈ Finset.range p,
@@ -1184,12 +1202,23 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
     have hzeta_eq :
         zetaCompatSum p R (d₂Pos R L φ) g h₁ h₂ =
           (∑ i ∈ Finset.Icc 1 (p - 1), P.coeff i) -
-            eval₂ φ g (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R h₁ h₂ i) := by
+            eval₂ φ g (TauCeti.LieAlgebra.jacobson p h₁ h₂) := by
       rw [zetaCompatSum_def]
       change ∑ i ∈ Finset.Icc 1 (p - 1), (((i : ZMod p)⁻¹.val : ℕ) : R) * Q.coeff (i - 1) = _
-      have hsum_eval : eval₂ φ g (∑ i ∈ Finset.Icc 1 (p - 1), LieAlgebra.jacobsonPoly p R h₁ h₂ i) =
-          ∑ i ∈ Finset.Icc 1 (p - 1), eval₂ φ g (LieAlgebra.jacobsonPoly p R h₁ h₂ i) := by
-        simp [eval₂_def, map_sum]
+      have hjac_Icc : TauCeti.LieAlgebra.jacobson p h₁ h₂ =
+          ∑ i ∈ Finset.Icc 1 (p - 1),
+            ((i : ZMod p)⁻¹.val) • TauCeti.LieAlgebra.jacobsonCoeff h₁ h₂ (p - 1) (i - 1) := by
+        rw [TauCeti.LieAlgebra.jacobson_def,
+          show Finset.Icc 1 (p - 1) = Finset.Ico 1 p by ext; simp; omega,
+          Finset.sum_Ico_eq_sum_range]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [Nat.add_comm 1 j, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+      have hsum_eval : eval₂ φ g (TauCeti.LieAlgebra.jacobson p h₁ h₂) =
+          ∑ i ∈ Finset.Icc 1 (p - 1),
+            (((i : ZMod p)⁻¹.val : ℕ) : R) *
+              eval₂ φ g (TauCeti.LieAlgebra.jacobsonCoeff h₁ h₂ (p - 1) (i - 1)) := by
+        rw [hjac_Icc]
+        simp only [eval₂_def, map_sum, map_nsmul, nsmul_eq_mul]
       rw [hsum_eval, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
       rw [Finset.mem_Icc] at hi
@@ -1197,9 +1226,6 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
         Nat.sub_add_cancel hi.1, show ((i - 1 : ℕ) : R) + 1 = (i : R) by
           rw [← Nat.cast_succ, show (i - 1).succ = i by omega],
         mul_left_comm, zmod_inv_val_mul_natCast (p := p) R hi.1 hi.2, mul_one, hRcoeff (i - 1)]
-      congr 1
-      rw [LieAlgebra.jacobsonPoly_def]
-      simp only [hi.1, hi.2, and_self, ↓reduceIte, eval₂_smul_right]
     -- Step 5: Evaluate P(1) = P.coeff 0 + P.coeff p + ∑_{i=1}^{p-1} P.coeff i and finish
     have hPsum : P.eval 1 = P.coeff 0 + P.coeff p + ∑ i ∈ Finset.Icc 1 (p - 1), P.coeff i := by
       rw [Polynomial.eval_eq_sum_range'
@@ -1217,8 +1243,8 @@ theorem isZetaCompatible_ind₂ (φ : ScalarTwoCochain R L) :
         exact Finset.sum_congr rfl fun k _ ↦ by rw [Nat.add_comm]
       rw [hrange, hIcc]
       ring
-    rw [ind₂_def, ind₂_def, ind₂_def, LieAlgebra.pMap_add, eval₂_add_right, eval₂_add_right,
-      hzeta_eq, ← hPeval_1, hPsum, hPcoeff_0, hPcoeff_p]
+    rw [ind₂_def, ind₂_def, ind₂_def, TauCeti.RestrictedLieAlgebra.pMap_add, eval₂_add_right,
+      eval₂_add_right, hzeta_eq, ← hPeval_1, hPsum, hPcoeff_0, hPcoeff_p]
     ring
 
 variable (L)

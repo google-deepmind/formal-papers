@@ -1,18 +1,21 @@
 module
 
-public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import PaperLib.Analysis.SequenceSpace.JamesTree.Basic
+public import Mathlib.Analysis.Normed.Module.Dual
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # Ambient James Tree Space and Branch Functionals over an Arbitrary Alphabet
 
 This module constructs the ambient James tree Banach space `PaperLib.SequenceSpace.TreeAmbient α`,
 James's tree space `PaperLib.SequenceSpace.TreeSpace α` over `ℝ` for an arbitrary alphabet
-`α : Type*`, its normalized node basis vectors `PaperLib.SequenceSpace.treeBasisVec`, and its
-continuous branch functionals `PaperLib.SequenceSpace.treeBranchFunctional` under standard Lean
-axioms.
+`α : Type*`, its normalized node basis vectors `PaperLib.SequenceSpace.treeBasisVec`, its
+continuous branch functionals `PaperLib.SequenceSpace.treeBranchFunctional`, and the canonical
+linear isometric equivalence `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree` identifying the
+dyadic specialization `TreeSpace Bool` with `PaperLib.JamesTree` under standard Lean axioms.
 
 ## Main definitions
 
@@ -24,6 +27,8 @@ axioms.
   node point masses, James's tree Banach space over `α`, and normalized node basis vectors.
 - `PaperLib.SequenceSpace.treeBranchNode`, `PaperLib.SequenceSpace.treeBranchFunctional`: infinite
   tree branches and continuous branch functionals.
+- `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree`: canonical linear isometric equivalence
+  `TreeSpace Bool ≃ₗᵢ[ℝ] PaperLib.JamesTree`.
 
 ## Main results
 
@@ -35,6 +40,11 @@ axioms.
   `PaperLib.SequenceSpace.norm_treeBranchFunctional`,
   `PaperLib.SequenceSpace.one_le_norm_sub_treeBranchFunctional`: convergence, action on basis
   vectors, unit norm, and `1`-separation of distinct branch functionals.
+- `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree_apply`,
+  `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree_symm_apply`,
+  `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree_treeBasisVec`,
+  `PaperLib.SequenceSpace.treeSpaceBoolEquivJamesTree_symm_basisVec`: coordinate and basis
+  compatibility for `treeSpaceBoolEquivJamesTree`.
 
 ## References
 
@@ -159,37 +169,37 @@ private lemma treeSegmentSqSum_add_le (F : Finset (Finset (List α))) (x y : Lis
 def MemTreeAmbient (x : List α → ℝ) : Prop :=
   BddAbove (Set.range fun F : {F : Finset (Finset (List α)) //
     (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id} ↦
-    treeSegmentSqSum F.1 x)
+    treeSegmentSqSum F.val x)
 
 /-- Unapplied definitional characterization of `SequenceSpace.MemTreeAmbient`. -/
 theorem memTreeAmbient_def : (MemTreeAmbient : (List α → ℝ) → Prop) = fun x ↦
     BddAbove (Set.range fun F : {F : Finset (Finset (List α)) //
       (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id} ↦
-      treeSegmentSqSum F.1 x) := by rfl
+      treeSegmentSqSum F.val x) := by rfl
 
 /-- Definitional characterization of `PaperLib.SequenceSpace.MemTreeAmbient`. -/
 theorem memTreeAmbient_iff {x : List α → ℝ} : MemTreeAmbient x ↔
     BddAbove (Set.range fun F : {F : Finset (Finset (List α)) //
       (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id} ↦
-      treeSegmentSqSum F.1 x) := by rfl
+      treeSegmentSqSum F.val x) := by rfl
 
 /-- Ambient James tree supremum norm over finite pairwise-disjoint families of dyadic segments. -/
 def treeAmbientNorm (x : List α → ℝ) : ℝ :=
   ⨆ F : {F : Finset (Finset (List α)) //
     (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id},
-    treeSegmentSqSum F.1 x
+    treeSegmentSqSum F.val x
 
 /-- Unapplied definitional formula for `SequenceSpace.treeAmbientNorm`. -/
 theorem treeAmbientNorm_def : (treeAmbientNorm : (List α → ℝ) → ℝ) = fun x ↦
     ⨆ F : {F : Finset (Finset (List α)) //
       (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id},
-      treeSegmentSqSum F.1 x := by rfl
+      treeSegmentSqSum F.val x := by rfl
 
 /-- Evaluation formula for `SequenceSpace.treeAmbientNorm`. -/
 theorem treeAmbientNorm_apply (x : List α → ℝ) : treeAmbientNorm x =
     ⨆ F : {F : Finset (Finset (List α)) //
       (∀ S ∈ F, IsTreeSegment S) ∧ (F : Set (Finset (List α))).PairwiseDisjoint id},
-      treeSegmentSqSum F.1 x := by rfl
+      treeSegmentSqSum F.val x := by rfl
 
 private abbrev TreeAdmissible (α : Type*) :=
   {F : Finset (Finset (List α)) //
@@ -207,7 +217,7 @@ theorem memTreeAmbient_of_bound {x : List α → ℝ} {C : ℝ}
     (hC : ∀ F : Finset (Finset (List α)),
       (∀ S ∈ F, IsTreeSegment S) → (F : Set (Finset (List α))).PairwiseDisjoint id →
       treeSegmentSqSum F x ≤ C) : MemTreeAmbient x :=
-  ⟨C, by rintro _ ⟨F, rfl⟩; exact hC F.1 F.2.1 F.2.2⟩
+  ⟨C, by rintro _ ⟨F, rfl⟩; exact hC F.val F.property.1 F.property.2⟩
 
 /-- Any admissible family of dyadic segments bounds `treeSegmentSqSum` by `treeAmbientNorm`. -/
 theorem treeSegmentSqSum_le_treeAmbientNorm {x : List α → ℝ} (hx : MemTreeAmbient x)
@@ -220,7 +230,7 @@ private lemma memTreeAmbient_zero : MemTreeAmbient (0 : List α → ℝ) :=
   memTreeAmbient_of_bound (C := 0) fun _ _ _ ↦ by simp
 
 private lemma treeAmbientNorm_zero : treeAmbientNorm (0 : List α → ℝ) = 0 :=
-  le_antisymm (ciSup_le fun _ ↦ by simp) (Real.iSup_nonneg fun F ↦ treeSegmentSqSum_nonneg F.1 0)
+  le_antisymm (ciSup_le fun _ ↦ by simp) (Real.iSup_nonneg fun F ↦ treeSegmentSqSum_nonneg F.val 0)
 
 private lemma memTreeAmbient_add {x y : List α → ℝ} (hx : MemTreeAmbient x)
     (hy : MemTreeAmbient y) : MemTreeAmbient (x + y) :=
@@ -231,9 +241,9 @@ private lemma memTreeAmbient_add {x y : List α → ℝ} (hx : MemTreeAmbient x)
 
 private lemma treeAmbientNorm_add_le {x y : List α → ℝ} (hx : MemTreeAmbient x)
     (hy : MemTreeAmbient y) : treeAmbientNorm (x + y) ≤ treeAmbientNorm x + treeAmbientNorm y :=
-  ciSup_le fun F ↦ (treeSegmentSqSum_add_le F.1 x y).trans
-    (add_le_add (treeSegmentSqSum_le_treeAmbientNorm hx F.1 F.2.1 F.2.2)
-      (treeSegmentSqSum_le_treeAmbientNorm hy F.1 F.2.1 F.2.2))
+  ciSup_le fun F ↦ (treeSegmentSqSum_add_le F.val x y).trans
+    (add_le_add (treeSegmentSqSum_le_treeAmbientNorm hx F.val F.property.1 F.property.2)
+      (treeSegmentSqSum_le_treeAmbientNorm hy F.val F.property.1 F.property.2))
 
 private lemma memTreeAmbient_smul (c : ℝ) {x : List α → ℝ} (hx : MemTreeAmbient x) :
     MemTreeAmbient (c • x) :=
@@ -244,8 +254,9 @@ private lemma memTreeAmbient_smul (c : ℝ) {x : List α → ℝ} (hx : MemTreeA
 
 private lemma treeAmbientNorm_smul_le (c : ℝ) {x : List α → ℝ} (hx : MemTreeAmbient x) :
     treeAmbientNorm (c • x) ≤ |c| * treeAmbientNorm x :=
-  ciSup_le fun F ↦ (treeSegmentSqSum_smul F.1 c x).le.trans
-    (mul_le_mul_of_nonneg_left (treeSegmentSqSum_le_treeAmbientNorm hx F.1 F.2.1 F.2.2)
+  ciSup_le fun F ↦ (treeSegmentSqSum_smul F.val c x).le.trans
+    (mul_le_mul_of_nonneg_left
+        (treeSegmentSqSum_le_treeAmbientNorm hx F.val F.property.1 F.property.2)
       (abs_nonneg c))
 
 private lemma memTreeAmbient_neg {x : List α →
@@ -270,41 +281,41 @@ private lemma abs_apply_le_treeAmbientNorm {x : List α → ℝ} (hx : MemTreeAm
 
 /-- Function coercion viewing `x : TreeAmbient α` as a function `List α → ℝ`. -/
 instance instFunLikeTreeAmbient : FunLike (TreeAmbient α) (List α) ℝ where
-  coe x := x.1
+  coe x := x.val
   coe_injective _ _ h := Subtype.ext h
 
 instance instZeroTreeAmbient : Zero (TreeAmbient α) := ⟨⟨0, by exact memTreeAmbient_zero⟩⟩
 
 instance instAddTreeAmbient : Add (TreeAmbient α) :=
-  ⟨fun x y ↦ ⟨x.1 + y.1, by exact memTreeAmbient_add x.2 y.2⟩⟩
+  ⟨fun x y ↦ ⟨x.val + y.val, by exact memTreeAmbient_add x.property y.property⟩⟩
 
 instance instNegTreeAmbient : Neg (TreeAmbient α) :=
-  ⟨fun x ↦ ⟨-x.1, by exact memTreeAmbient_neg x.2⟩⟩
+  ⟨fun x ↦ ⟨-x.val, by exact memTreeAmbient_neg x.property⟩⟩
 
 instance instSubTreeAmbient : Sub (TreeAmbient α) :=
-  ⟨fun x y ↦ ⟨x.1 - y.1, by
-    simpa [sub_eq_add_neg] using memTreeAmbient_add x.2 (memTreeAmbient_neg y.2)⟩⟩
+  ⟨fun x y ↦ ⟨x.val - y.val, by
+    simpa [sub_eq_add_neg] using memTreeAmbient_add x.property (memTreeAmbient_neg y.property)⟩⟩
 
 instance instSMulTreeAmbient : SMul ℝ (TreeAmbient α) :=
-  ⟨fun c x ↦ ⟨c • x.1, by exact memTreeAmbient_smul c x.2⟩⟩
+  ⟨fun c x ↦ ⟨c • x.val, by exact memTreeAmbient_smul c x.property⟩⟩
 
 instance instAddCommGroupTreeAmbient : AddCommGroup (TreeAmbient α) where
-  add_assoc x y z := Subtype.ext (funext fun s ↦ add_assoc (x.1 s) (y.1 s) (z.1 s))
-  zero_add x := Subtype.ext (funext fun s ↦ zero_add (x.1 s))
-  add_zero x := Subtype.ext (funext fun s ↦ add_zero (x.1 s))
-  add_comm x y := Subtype.ext (funext fun s ↦ add_comm (x.1 s) (y.1 s))
-  neg_add_cancel x := Subtype.ext (funext fun s ↦ neg_add_cancel (x.1 s))
-  sub_eq_add_neg x y := Subtype.ext (funext fun s ↦ sub_eq_add_neg (x.1 s) (y.1 s))
+  add_assoc x y z := Subtype.ext (funext fun s ↦ add_assoc (x.val s) (y.val s) (z.val s))
+  zero_add x := Subtype.ext (funext fun s ↦ zero_add (x.val s))
+  add_zero x := Subtype.ext (funext fun s ↦ add_zero (x.val s))
+  add_comm x y := Subtype.ext (funext fun s ↦ add_comm (x.val s) (y.val s))
+  neg_add_cancel x := Subtype.ext (funext fun s ↦ neg_add_cancel (x.val s))
+  sub_eq_add_neg x y := Subtype.ext (funext fun s ↦ sub_eq_add_neg (x.val s) (y.val s))
   nsmul := nsmulRec
   zsmul := zsmulRec
 
 instance instModuleTreeAmbient : Module ℝ (TreeAmbient α) where
-  one_smul x := Subtype.ext (funext fun s ↦ one_mul (x.1 s))
-  mul_smul a b x := Subtype.ext (funext fun s ↦ mul_assoc a b (x.1 s))
+  one_smul x := Subtype.ext (funext fun s ↦ one_mul (x.val s))
+  mul_smul a b x := Subtype.ext (funext fun s ↦ mul_assoc a b (x.val s))
   smul_zero a := Subtype.ext (funext fun _ ↦ mul_zero a)
-  smul_add a x y := Subtype.ext (funext fun s ↦ mul_add a (x.1 s) (y.1 s))
-  add_smul a b x := Subtype.ext (funext fun s ↦ add_mul a b (x.1 s))
-  zero_smul x := Subtype.ext (funext fun s ↦ zero_mul (x.1 s))
+  smul_add a x y := Subtype.ext (funext fun s ↦ mul_add a (x.val s) (y.val s))
+  add_smul a b x := Subtype.ext (funext fun s ↦ add_mul a b (x.val s))
+  zero_smul x := Subtype.ext (funext fun s ↦ zero_mul (x.val s))
 
 /-- Coordinate evaluation of `0 : TreeAmbient α`. -/
 @[simp] theorem treeAmbient_zero_apply (s : List α) : (0 : TreeAmbient α) s = 0 := rfl
@@ -321,42 +332,31 @@ instance instModuleTreeAmbient : Module ℝ (TreeAmbient α) where
 @[simp] theorem treeAmbient_smul_apply (c : ℝ) (x : TreeAmbient α) (s : List α) :
     (c • x) s = c * x s := rfl
 
-instance instNormTreeAmbient : Norm (TreeAmbient α) := ⟨fun x ↦ treeAmbientNorm x.1⟩
+instance instNormTreeAmbient : Norm (TreeAmbient α) := ⟨fun x ↦ treeAmbientNorm x.val⟩
 
 /-- Norm formula for `TreeAmbient`. -/
-theorem norm_treeAmbient_eq (x : TreeAmbient α) : ‖x‖ = treeAmbientNorm x.1 := rfl
+theorem norm_treeAmbient_eq (x : TreeAmbient α) : ‖x‖ = treeAmbientNorm x.val := rfl
 
 /-- Normed additive commutative group structure on `TreeAmbient`. -/
 instance instNormedAddCommGroupTreeAmbient : NormedAddCommGroup (TreeAmbient α) :=
   AddGroupNorm.toNormedAddCommGroup
     { toFun := norm
       map_zero' := by exact treeAmbientNorm_zero
-      add_le' := fun x y ↦ by exact treeAmbientNorm_add_le x.2 y.2
-      neg' := fun x ↦ by exact treeAmbientNorm_neg x.2
+      add_le' := fun x y ↦ by exact treeAmbientNorm_add_le x.property y.property
+      neg' := fun x ↦ by exact treeAmbientNorm_neg x.property
       eq_zero_of_map_eq_zero' := fun x hx ↦ by
         exact Subtype.ext (funext fun s ↦
-          abs_nonpos_iff.mp ((abs_apply_le_treeAmbientNorm x.2 s).trans_eq hx)) }
+          abs_nonpos_iff.mp ((abs_apply_le_treeAmbientNorm x.property s).trans_eq hx)) }
 
 /-- Normed real vector space structure on `TreeAmbient`. -/
 instance instNormedSpaceTreeAmbient : NormedSpace ℝ (TreeAmbient α) where
   norm_smul_le c x := by
     rw [norm_treeAmbient_eq, norm_treeAmbient_eq, Real.norm_eq_abs]
-    exact treeAmbientNorm_smul_le c x.2
+    exact treeAmbientNorm_smul_le c x.property
 
 /-- Pointwise evaluation on `TreeAmbient` is bounded in modulus by the ambient norm. -/
 theorem abs_apply_le_norm_treeAmbient (x : TreeAmbient α) (s : List α) :
-    |x s| ≤ ‖x‖ := by rw [norm_treeAmbient_eq]; exact abs_apply_le_treeAmbientNorm x.2 s
-
-private lemma tendsto_sum_finset {ι : Type*} (s : Finset ι) {f : ι → ℕ → ℝ} {g : ι → ℝ}
-    (hf : ∀ i ∈ s, Tendsto (f i) atTop (𝓝 (g i))) :
-    Tendsto (fun n ↦ ∑ i ∈ s, f i n) atTop (𝓝 (∑ i ∈ s, g i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-      simp_rw [Finset.sum_insert ha]
-      exact (hf a (Finset.mem_insert_self a t)).add
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+    |x s| ≤ ‖x‖ := by rw [norm_treeAmbient_eq]; exact abs_apply_le_treeAmbientNorm x.property s
 
 /-- Completeness of `TreeAmbient` via pointwise Cauchy limits. -/
 instance instCompleteSpaceTreeAmbient : CompleteSpace (TreeAmbient α) := by
@@ -370,29 +370,30 @@ instance instCompleteSpaceTreeAmbient : CompleteSpace (TreeAmbient α) := by
       |>.uniformContinuous.comp_cauchySeq hu
   choose x hx using hcoord
   have htail (ε : ℝ) (hε : 0 < ε) :
-      ∃ A : ℕ, ∀ a ≥ A, ∀ F : TreeAdmissible α, treeSegmentSqSum F.1 (x - (u a).1) ≤ ε := by
+      ∃ A : ℕ, ∀ a ≥ A, ∀ F : TreeAdmissible α, treeSegmentSqSum F.val (x - (u a).val) ≤ ε := by
     obtain ⟨A, hA⟩ := Metric.cauchySeq_iff.mp hu ε hε
     refine ⟨A, fun a ha F ↦ ?_⟩
-    have htend : Tendsto (fun b ↦ treeSegmentSqSum F.1 ((u b - u a).1)) atTop
-        (𝓝 (treeSegmentSqSum F.1 (x - (u a).1))) :=
-      Real.continuous_sqrt.continuousAt.tendsto.comp <| tendsto_sum_finset F.1 fun S _ ↦
+    have htend : Tendsto (fun b ↦ treeSegmentSqSum F.val ((u b - u a).val)) atTop
+        (𝓝 (treeSegmentSqSum F.val (x - (u a).val))) :=
+      Real.continuous_sqrt.continuousAt.tendsto.comp <| tendsto_finsetSum F.val fun S _ ↦
         ((continuous_pow 2).continuousAt.tendsto).comp
-          (tendsto_sum_finset S fun s _ ↦ (hx s).sub tendsto_const_nhds)
+          (tendsto_finsetSum S fun s _ ↦ (hx s).sub tendsto_const_nhds)
     refine le_of_tendsto htend ?_
     filter_upwards [eventually_ge_atTop A] with b hb
-    have hnorm : treeAmbientNorm (u b - u a).1 ≤ ε := by
+    have hnorm : treeAmbientNorm (u b - u a).val ≤ ε := by
       rw [← norm_treeAmbient_eq, ← dist_eq_norm]; exact (hA b hb a ha).le
-    exact (treeSegmentSqSum_le_treeAmbientNorm (u b - u a).2 F.1 F.2.1 F.2.2).trans hnorm
+    exact (treeSegmentSqSum_le_treeAmbientNorm (u b -
+        u a).property F.val F.property.1 F.property.2).trans hnorm
   obtain ⟨A₀, hA₀⟩ := htail 1 zero_lt_one
   have hx_mem : MemTreeAmbient x := by
     simpa [sub_add_cancel] using memTreeAmbient_add
-      (memTreeAmbient_of_bound fun F hseg hdisj ↦ hA₀ A₀ le_rfl ⟨F, hseg, hdisj⟩) (u A₀).2
+      (memTreeAmbient_of_bound fun F hseg hdisj ↦ hA₀ A₀ le_rfl ⟨F, hseg, hdisj⟩) (u A₀).property
   let xAmb : TreeAmbient α := ⟨x, hx_mem⟩
   refine ⟨xAmb, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨A, hA⟩ := htail (ε / 2) (half_pos hε)
   refine ⟨A, fun a ha ↦ ?_⟩
   rw [dist_comm, dist_eq_norm, norm_treeAmbient_eq]
-  have hle : treeAmbientNorm (xAmb - u a).1 ≤ ε / 2 := ciSup_le (hA a ha)
+  have hle : treeAmbientNorm (xAmb - u a).val ≤ ε / 2 := ciSup_le (hA a ha)
   linarith
 
 section Decidable
@@ -428,7 +429,7 @@ private lemma single_sqSum_le (s : List α) (c : ℝ) (F : Finset (Finset (List 
 /-- Norm of a point mass `treeSingle s c` in `TreeAmbient`. -/
 @[simp] theorem norm_treeSingle (s : List α) (c : ℝ) : ‖treeSingle s c‖ = |c| :=
   le_antisymm
-    (norm_treeAmbient_eq _ ▸ ciSup_le fun F ↦ single_sqSum_le s c F.1 F.2.1 F.2.2)
+    (norm_treeAmbient_eq _ ▸ ciSup_le fun F ↦ single_sqSum_le s c F.val F.property.1 F.property.2)
     (by simpa using abs_apply_le_norm_treeAmbient (treeSingle s c) s)
 
 end Decidable
@@ -455,7 +456,7 @@ instance instCompleteSpaceTreeSpace : CompleteSpace (TreeSpace α) :=
 
 /-- Function coercion viewing `x : TreeSpace α` as a function `List α → ℝ`. -/
 instance instFunLikeTreeSpace : FunLike (TreeSpace α) (List α) ℝ where
-  coe x := x.1.1
+  coe x := x.val.val
   coe_injective _ _ h := Subtype.ext (Subtype.ext h)
 
 /-- Coordinate evaluation of `0 : TreeSpace α`. -/
@@ -498,7 +499,7 @@ theorem treeSegmentSqSum_le_norm (x : TreeSpace α) (F : Finset (Finset (List α
     (hseg : ∀ S ∈ F, IsTreeSegment S)
     (hdisj : (F : Set (Finset (List α))).PairwiseDisjoint id) :
     treeSegmentSqSum F x ≤ ‖x‖ :=
-  treeSegmentSqSum_le_treeAmbientNorm x.1.2 F hseg hdisj
+  treeSegmentSqSum_le_treeAmbientNorm x.val.property F hseg hdisj
 
 /-- Upper bound criterion for the norm on `TreeSpace`. -/
 theorem norm_treeSpace_le_iff {x : TreeSpace α} {C : ℝ} :
@@ -507,11 +508,11 @@ theorem norm_treeSpace_le_iff {x : TreeSpace α} {C : ℝ} :
       treeSegmentSqSum F x ≤ C := by
   refine ⟨fun h F hseg hdisj ↦ (treeSegmentSqSum_le_norm x F hseg hdisj).trans h, fun h ↦ ?_⟩
   rw [norm_treeSpace_eq, treeAmbientNorm_apply]
-  exact ciSup_le fun F ↦ h F.1 F.2.1 F.2.2
+  exact ciSup_le fun F ↦ h F.val F.property.1 F.property.2
 
 /-- Pointwise coordinate bound on `TreeSpace`. -/
 theorem abs_apply_le_norm_treeSpace (x : TreeSpace α) (s : List α) : |x s| ≤ ‖x‖ :=
-  abs_apply_le_norm_treeAmbient x.1 s
+  abs_apply_le_norm_treeAmbient x.val s
 
 /-- Every dyadic segment sum is bounded in modulus by the norm on `TreeSpace`. -/
 theorem abs_segmentSum_le_norm_treeSpace (x : TreeSpace α) {S : Finset (List α)}
@@ -557,7 +558,7 @@ theorem treeBranchNode_injective (γ : ℕ → α) : Function.Injective (treeBra
 theorem treeBranchNode_prefix_iff (γ : ℕ → α) {m n : ℕ} :
     treeBranchNode γ m <+: treeBranchNode γ n ↔ m ≤ n := by
   refine ⟨fun h ↦ by simpa using h.length_le, fun hmn ↦ ?_⟩
-  refine ⟨List.ofFn (fun j : Fin (n - m) ↦ γ (m + j.1)),
+  refine ⟨List.ofFn (fun j : Fin (n - m) ↦ γ (m + j.val)),
     List.ext_getElem (by simp [treeBranchNode, hmn]) fun k _ _ ↦ ?_⟩
   by_cases hkm : k < m
   · rw [List.getElem_append_left (by simpa [treeBranchNode] using hkm)]; simp [treeBranchNode]
@@ -634,10 +635,10 @@ private lemma cauchySeq_branchPartialSum (γ : ℕ → α) (x : TreeSpace α) :
     · rintro c u _ ⟨Nu, hNu⟩
       refine ⟨Nu, fun N hN ↦ ?_⟩
       simp only [treeAmbient_smul_apply, ← Finset.mul_sum, hNu N hN]
-  obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp x.2 (ε / 3) (by positivity)
+  obtain ⟨y, hy_span, hy_dist⟩ := Metric.mem_closure_iff.mp x.property (ε / 3) (by positivity)
   obtain ⟨N₀, hN₀⟩ := hspan_const y hy_span
   let yJT : TreeSpace α := ⟨y, Submodule.le_topologicalClosure _ hy_span⟩
-  have hxy : ‖x - yJT‖ < ε / 3 := by change ‖x.1 - y‖ < ε / 3; simpa [dist_eq_norm] using hy_dist
+  have hxy : ‖x - yJT‖ < ε / 3 := by change ‖x.val - y‖ < ε / 3; simpa [dist_eq_norm] using hy_dist
   refine ⟨N₀, fun a ha b hb ↦ ?_⟩; rw [Real.dist_eq]
   have hdiff_a := abs_branchPartialSum_le_norm γ a (x - yJT)
   have hdiff_b := abs_branchPartialSum_le_norm γ b (x - yJT)
@@ -689,6 +690,12 @@ def treeBranchFunctional (γ : ℕ → α) : StrongDual ℝ (TreeSpace α) :=
       exact le_of_tendsto (tendsto_limUnder_branchPartialSum γ x).abs
         (Filter.Eventually.of_forall fun N ↦ abs_branchPartialSum_le_norm γ N x))
 
+/-- Evaluation formula for `PaperLib.SequenceSpace.treeBranchFunctional`. -/
+theorem treeBranchFunctional_apply (γ : ℕ → α) (x : TreeSpace α) :
+    treeBranchFunctional γ x =
+      limUnder atTop fun N : ℕ ↦ ∑ n ∈ Finset.range N, x (List.ofFn fun i : Fin n ↦ γ i) :=
+  (tendsto_limUnder_branchPartialSum γ x).limUnder_eq.symm
+
 /-- Partial sums along the branch `γ` converge to `treeBranchFunctional γ x`. -/
 theorem tendsto_treeBranchFunctional (γ : ℕ → α) (x : TreeSpace α) :
     Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, x (List.ofFn fun i : Fin n ↦ γ i))
@@ -737,6 +744,382 @@ theorem one_le_norm_sub_treeBranchFunctional {γ₁ γ₂ : ℕ → α} (h : γ�
     sub_zero, norm_one, norm_treeBasisVec, mul_one] at hle
 
 end Decidable
+
+/-! ### Section 3: Canonical Identification with `PaperLib.JamesTree` -/
+
+private def finsuppToTreeSpace (f : PaperLib.DyadicTree →₀ ℝ) : TreeSpace Bool :=
+  ∑ u ∈ f.support, f u • treeBasisVec u.toList
+
+private lemma finsuppToTreeSpace_apply (f : PaperLib.DyadicTree →₀ ℝ) (s : List Bool) :
+    finsuppToTreeSpace f s = f ⟨s⟩ := by
+  rw [finsuppToTreeSpace, treeSpace_sum_apply]
+  simp only [treeSpace_smul_apply, treeBasisVec_apply]
+  by_cases hs : (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support
+  · rw [Finset.sum_eq_single ⟨s⟩]
+    · simp
+    · intro u _ hus
+      have hne : s ≠ u.toList := fun h ↦ hus (PaperLib.DyadicTree.ext h.symm)
+      simp [hne]
+    · exact fun h ↦ absurd hs h
+  · have hf0 : f ⟨s⟩ = 0 := Finsupp.notMem_support_iff.mp hs
+    rw [hf0, Finset.sum_eq_zero]
+    intro u _
+    have hne : s ≠ u.toList := fun h ↦ hs (PaperLib.DyadicTree.ext h ▸ ‹_›)
+    simp [hne]
+
+private lemma finsuppToTreeSpace_add (f g : PaperLib.DyadicTree →₀ ℝ) :
+    finsuppToTreeSpace (f + g) = finsuppToTreeSpace f + finsuppToTreeSpace g :=
+  treeSpace_ext fun s ↦ by simp [finsuppToTreeSpace_apply]
+
+private lemma finsuppToTreeSpace_smul (c : ℝ) (f : PaperLib.DyadicTree →₀ ℝ) :
+    finsuppToTreeSpace (c • f) = c • finsuppToTreeSpace f :=
+  treeSpace_ext fun s ↦ by simp [finsuppToTreeSpace_apply]
+
+private lemma finsuppSegmentSum_toDyadicSet (f : PaperLib.DyadicTree →₀ ℝ)
+    (S : Finset (List Bool)) :
+    PaperLib.finsuppSegmentSum f {u : PaperLib.DyadicTree | u.toList ∈ S} = ∑ s ∈ S, f ⟨s⟩ := by
+  classical
+  rw [PaperLib.finsuppSegmentSum_def]
+  change ∑ u ∈ f.support with u.toList ∈ S, f u = ∑ s ∈ S, f ⟨s⟩
+  have h1 : ∑ u ∈ f.support with u.toList ∈ S, f u =
+      ∑ u ∈ f.support, if u.toList ∈ S then f u else 0 := by
+    rw [Finset.sum_filter]
+  rw [h1]
+  have h2 : ∑ s ∈ S, f ⟨s⟩ =
+      ∑ s ∈ S, if (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support then f ⟨s⟩ else 0 := by
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    split_ifs with h
+    · rfl
+    · exact Finsupp.notMem_support_iff.mp h
+  rw [h2]
+  let A := f.support.filter (fun u : PaperLib.DyadicTree ↦ u.toList ∈ S)
+  let B := S.filter (fun s : List Bool ↦ (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support)
+  calc ∑ u ∈ f.support, (if u.toList ∈ S then f u else 0)
+      = ∑ u ∈ A, f u := (Finset.sum_filter _ _).symm
+    _ = ∑ s ∈ B, f ⟨s⟩ := by
+        refine Finset.sum_bij (fun u _ ↦ u.toList) ?_ ?_ ?_ ?_
+        · intro u hu
+          rcases Finset.mem_filter.mp hu with ⟨hu1, hu2⟩
+          exact Finset.mem_filter.mpr ⟨hu2, by simpa using hu1⟩
+        · intro u₁ _ u₂ _ h
+          exact PaperLib.DyadicTree.ext h
+        · intro s hs
+          rcases Finset.mem_filter.mp hs with ⟨hs1, hs2⟩
+          exact ⟨⟨s⟩, Finset.mem_filter.mpr ⟨hs2, hs1⟩, rfl⟩
+        · intro u _; rfl
+    _ = ∑ s ∈ S, if (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support then f ⟨s⟩ else 0 :=
+        Finset.sum_filter _ _
+
+private lemma treeSegmentSqSum_le_finsuppNormSq (f : PaperLib.DyadicTree →₀ ℝ)
+    (F : Finset (Finset (List Bool))) (hseg : ∀ S ∈ F, IsTreeSegment S)
+    (hdisj : (F : Set (Finset (List Bool))).PairwiseDisjoint id) :
+    treeSegmentSqSum F (fun s ↦ f ⟨s⟩) ≤ Real.sqrt (PaperLib.finsuppNormSq f) := by
+  classical
+  let toSeg : Finset (List Bool) → Set PaperLib.DyadicTree :=
+    fun S ↦ {u : PaperLib.DyadicTree | u.toList ∈ S}
+  have htoSeg_inj : Set.InjOn toSeg (F : Set (Finset (List Bool))) := by
+    intro S₁ hS₁ S₂ hS₂ heq
+    by_contra hne
+    have hd : Disjoint S₁ S₂ := hdisj hS₁ hS₂ hne
+    obtain ⟨s₀, hs₀⟩ := (hseg S₁ hS₁).1
+    have hmem2 : (⟨s₀⟩ : PaperLib.DyadicTree) ∈ toSeg S₂ := heq ▸ hs₀
+    exact (Finset.disjoint_left.mp hd) hs₀ hmem2
+  let P : PaperLib.TreePartition :=
+    { segments := (F.image toSeg : Set (Set PaperLib.DyadicTree))
+      isSegment_mem := by
+        intro T hT
+        rw [Finset.mem_coe, Finset.mem_image] at hT
+        rcases hT with ⟨S, hS, rfl⟩
+        obtain ⟨_, a, b, _, hmem⟩ := hseg S hS
+        refine ⟨fun u hu v hv ↦ ?_, fun u hu v hv w huw hwv ↦ ?_⟩
+        · have hub : u.toList <+: b := (hmem u.toList).mp hu |>.2
+          have hvb : v.toList <+: b := (hmem v.toList).mp hv |>.2
+          exact prefix_total_of_prefix_same hub hvb
+        · have hau : a <+: u.toList := (hmem u.toList).mp hu |>.1
+          have hvb : v.toList <+: b := (hmem v.toList).mp hv |>.2
+          exact (hmem w.toList).mpr ⟨hau.trans huw, hwv.trans hvb⟩
+      nonempty_mem := by
+        intro T hT
+        rw [Finset.mem_coe, Finset.mem_image] at hT
+        rcases hT with ⟨S, hS, rfl⟩
+        obtain ⟨s₀, hs₀⟩ := (hseg S hS).1
+        exact ⟨⟨s₀⟩, hs₀⟩
+      pairwiseDisjoint := by
+        intro T₁ hT₁ T₂ hT₂ hne
+        rw [Finset.mem_coe, Finset.mem_image] at hT₁ hT₂
+        rcases hT₁ with ⟨S₁, hS₁, rfl⟩
+        rcases hT₂ with ⟨S₂, hS₂, rfl⟩
+        have hneS : S₁ ≠ S₂ := fun h ↦ hne (congrArg toSeg h)
+        have hd := hdisj hS₁ hS₂ hneS
+        rw [Set.disjoint_left]
+        intro u hu₁ hu₂
+        exact (Finset.disjoint_left.mp hd) hu₁ hu₂ }
+  have hsum : ∑ S ∈ F, (∑ s ∈ S, f ⟨s⟩) ^ 2 = PaperLib.finsuppPartitionNormSq f P := by
+    rw [PaperLib.finsuppPartitionNormSq_def]
+    have hts : (∑' T : P.segments, (PaperLib.finsuppSegmentSum f T.val) ^ 2) =
+        ∑ T ∈ F.image toSeg, (PaperLib.finsuppSegmentSum f T) ^ 2 := by
+      have h1 : (∑' T : P.segments, (PaperLib.finsuppSegmentSum f T.val) ^ 2) =
+          ∑ T ∈ (F.image toSeg).attach, (PaperLib.finsuppSegmentSum f T.val) ^ 2 := by
+        simp [P]
+      exact h1.trans (Finset.sum_attach (F.image toSeg) fun T ↦
+        (PaperLib.finsuppSegmentSum f T) ^ 2)
+    rw [hts, Finset.sum_image (fun S₁ h₁ S₂ h₂ h ↦ htoSeg_inj h₁ h₂ h)]
+    refine Finset.sum_congr rfl fun S _ ↦ ?_
+    rw [finsuppSegmentSum_toDyadicSet]
+  rw [treeSegmentSqSum_apply, hsum]
+  exact Real.sqrt_le_sqrt (PaperLib.finsuppPartitionNormSq_le_finsuppNormSq f P)
+
+private lemma finsuppPartitionNormSq_le_norm_sq (f : PaperLib.DyadicTree →₀ ℝ)
+    (P : PaperLib.TreePartition) :
+    PaperLib.finsuppPartitionNormSq f P ≤ ‖finsuppToTreeSpace f‖ ^ 2 := by
+  classical
+  let A := PaperLib.activeSegFinset P f.support
+  have hseg_exists : ∀ S ∈ A, ∃ a b : PaperLib.DyadicTree, a ∈ S.val ∧ b ∈ S.val ∧ a ≤ b ∧
+      ∀ u, u ∈ f.support → u ∈ S.val → a ≤ u ∧ u ≤ b := by
+    intro S hS
+    have hne : (f.support.filter (· ∈ S.val)).Nonempty := by
+      obtain ⟨u, huS, huf⟩ := (PaperLib.mem_activeSegFinset.mp hS)
+      exact ⟨u, Finset.mem_filter.mpr ⟨huf, huS⟩⟩
+    obtain ⟨a, haF, ha_min⟩ :=
+      Finset.exists_min_image (f.support.filter (· ∈ S.val)) PaperLib.DyadicTree.depth hne
+    obtain ⟨b, hbF, hb_max⟩ :=
+      Finset.exists_max_image (f.support.filter (· ∈ S.val)) PaperLib.DyadicTree.depth hne
+    have haS : a ∈ S.val := (Finset.mem_filter.mp haF).2
+    have hbS : b ∈ S.val := (Finset.mem_filter.mp hbF).2
+    have hsegS := P.isSegment_mem S.val S.property
+    have hle : ∀ u v : PaperLib.DyadicTree, u ∈ S.val → v ∈ S.val →
+        u.depth ≤ v.depth → u ≤ v := fun u v hu hv hdep ↦ by
+      rw [PaperLib.DyadicTree.depth_def, PaperLib.DyadicTree.depth_def] at hdep
+      rcases hsegS.le_or_le hu hv with huv | hvu
+      · exact huv
+      · have hlen : v.toList.length ≤ u.toList.length := List.IsPrefix.length_le hvu
+        have heq : v.toList.length = u.toList.length := Nat.le_antisymm hlen hdep
+        have hveq : v = u :=
+          PaperLib.DyadicTree.ext (List.IsPrefix.eq_of_length hvu heq)
+        exact hveq ▸ le_rfl
+    refine ⟨a, b, haS, hbS, hle a b haS hbS (ha_min b hbF), fun u huf huS ↦ ?_⟩
+    have huF : u ∈ f.support.filter (· ∈ S.val) := Finset.mem_filter.mpr ⟨huf, huS⟩
+    exact ⟨hle a u haS huS (ha_min u huF), hle u b huS hbS (hb_max u huF)⟩
+  let seg (S : P.segments) : Finset (List Bool) :=
+    if hS : S ∈ A then
+      let a := (hseg_exists S hS).choose
+      let b := (hseg_exists S hS).choose_spec.choose
+      ((Finset.range (b.toList.length + 1)).image fun k ↦ b.toList.take k).filter
+        (fun u ↦ a.toList <+: u)
+    else ∅
+  have hseg_mem_iff : ∀ S (hS : S ∈ A) (u : List Bool),
+      u ∈ seg S ↔
+        (hseg_exists S hS).choose.toList <+: u ∧
+        u <+: (hseg_exists S hS).choose_spec.choose.toList := by
+    intro S hS u
+    simp only [seg, hS, ↓reduceDIte, Finset.mem_filter, Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro ⟨⟨k, _, rfl⟩, hau⟩
+      exact ⟨hau, List.take_prefix k _⟩
+    · rintro ⟨hau, hub⟩
+      refine ⟨⟨u.length, Nat.lt_succ_of_le (List.IsPrefix.length_le hub), ?_⟩, hau⟩
+      exact (prefix_iff_take_eq.mp hub).2
+  have hseg_isTree : ∀ S ∈ A, IsTreeSegment (seg S) := fun S hS ↦ by
+    have hspec := (hseg_exists S hS).choose_spec.choose_spec
+    let a := (hseg_exists S hS).choose
+    let b := (hseg_exists S hS).choose_spec.choose
+    refine ⟨⟨a.toList, (hseg_mem_iff S hS a.toList).mpr ⟨List.prefix_refl _, hspec.2.2.1⟩⟩,
+      a.toList, b.toList, hspec.2.2.1, fun u ↦ hseg_mem_iff S hS u⟩
+  have hseg_sub : ∀ S (hS : S ∈ A) (s : List Bool), s ∈ seg S →
+      (⟨s⟩ : PaperLib.DyadicTree) ∈ S.val := fun S hS s hs ↦ by
+    have hspec := (hseg_exists S hS).choose_spec.choose_spec
+    obtain ⟨hau, hub⟩ := (hseg_mem_iff S hS s).mp hs
+    exact (P.isSegment_mem S.val S.property).mem_of_le hspec.1 hspec.2.1 hau hub
+  have hseg_inj : Set.InjOn seg (A : Set P.segments) := fun S₁ h₁ S₂ h₂ heq ↦ by
+    by_contra hne
+    obtain ⟨s₀, hs₀⟩ := (hseg_isTree S₁ h₁).1
+    have hs1 : (⟨s₀⟩ : PaperLib.DyadicTree) ∈ S₁.val := hseg_sub S₁ h₁ s₀ hs₀
+    have hs2 : (⟨s₀⟩ : PaperLib.DyadicTree) ∈ S₂.val := hseg_sub S₂ h₂ s₀ (heq ▸ hs₀)
+    have hd := P.pairwiseDisjoint S₁.property S₂.property (fun h ↦ hne (Subtype.ext h))
+    exact Set.disjoint_left.mp hd hs1 hs2
+  have hseg_sum : ∀ S (hS : S ∈ A),
+      PaperLib.finsuppSegmentSum f S.val = ∑ s ∈ seg S, finsuppToTreeSpace f s := by
+    intro S hS
+    simp only [finsuppToTreeSpace_apply]
+    have hspec := (hseg_exists S hS).choose_spec.choose_spec
+    rw [PaperLib.finsuppSegmentSum_def]
+    let F2 := (seg S).filter (fun s : List Bool ↦ (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support)
+    have hF2_eq : ∑ s ∈ seg S, f ⟨s⟩ = ∑ s ∈ F2, f ⟨s⟩ := by
+      have : ∑ s ∈ seg S, f ⟨s⟩ =
+          ∑ s ∈ seg S, if (⟨s⟩ : PaperLib.DyadicTree) ∈ f.support then f ⟨s⟩ else 0 := by
+        refine Finset.sum_congr rfl fun s _ ↦ ?_
+        split_ifs with hs
+        · rfl
+        · exact Finsupp.notMem_support_iff.mp hs
+      rw [this, ← Finset.sum_filter]
+    rw [hF2_eq]
+    refine Finset.sum_bij (fun u _ ↦ u.toList) ?_ ?_ ?_ ?_
+    · intro u hu
+      rcases Finset.mem_filter.mp hu with ⟨huf, huS⟩
+      obtain ⟨hau, hub⟩ := hspec.2.2.2 u huf huS
+      exact Finset.mem_filter.mpr
+        ⟨(hseg_mem_iff S hS u.toList).mpr ⟨hau, hub⟩, by simpa using huf⟩
+    · intro u₁ _ u₂ _ h; exact PaperLib.DyadicTree.ext h
+    · intro s hs
+      rcases Finset.mem_filter.mp hs with ⟨hs_seg, hs_supp⟩
+      exact ⟨⟨s⟩, Finset.mem_filter.mpr ⟨hs_supp, hseg_sub S hS s hs_seg⟩, rfl⟩
+    · intro u _; rfl
+  have hbound : treeSegmentSqSum (A.image seg) (finsuppToTreeSpace f) ≤ ‖finsuppToTreeSpace f‖ := by
+    refine treeSegmentSqSum_le_norm (finsuppToTreeSpace f) (A.image seg) ?_ ?_
+    · intro T hT
+      rw [Finset.mem_image] at hT
+      rcases hT with ⟨S, hS, rfl⟩
+      exact hseg_isTree S hS
+    · intro T₁ hT₁ T₂ hT₂ hne
+      rw [Finset.mem_coe, Finset.mem_image] at hT₁ hT₂
+      rcases hT₁ with ⟨S₁, h₁, rfl⟩
+      rcases hT₂ with ⟨S₂, h₂, rfl⟩
+      have hneS : S₁ ≠ S₂ := fun h ↦ hne (congrArg seg h)
+      rw [Function.onFun, Function.id_def, Finset.disjoint_left]
+      intro s hs₁ hs₂
+      exact Set.disjoint_left.mp (P.pairwiseDisjoint S₁.property S₂.property (fun h ↦ hneS
+          (Subtype.ext h)))
+        (hseg_sub S₁ h₁ s hs₁) (hseg_sub S₂ h₂ s hs₂)
+  have hpart : PaperLib.finsuppPartitionNormSq f P =
+      ∑ T ∈ A.image seg, (∑ s ∈ T, finsuppToTreeSpace f s) ^ 2 := by
+    rw [PaperLib.finsuppPartitionNormSq_eq_sum,
+      Finset.sum_image (fun S₁ h₁ S₂ h₂ h ↦ hseg_inj h₁ h₂ h)]
+    exact Finset.sum_congr rfl fun S hS ↦ by rw [hseg_sum S hS]
+  have hsqrt : Real.sqrt (PaperLib.finsuppPartitionNormSq f P) ≤ ‖finsuppToTreeSpace f‖ := by
+    rw [hpart, ← treeSegmentSqSum_apply]; exact hbound
+  calc PaperLib.finsuppPartitionNormSq f P
+      = (Real.sqrt (PaperLib.finsuppPartitionNormSq f P)) ^ 2 :=
+        (Real.sq_sqrt (PaperLib.finsuppPartitionNormSq_nonneg f P)).symm
+    _ ≤ ‖finsuppToTreeSpace f‖ ^ 2 :=
+        pow_le_pow_left₀ (Real.sqrt_nonneg _) hsqrt 2
+
+private lemma norm_finsuppToTreeSpace (f : PaperLib.DyadicTree →₀ ℝ) :
+    ‖finsuppToTreeSpace f‖ = Real.sqrt (PaperLib.finsuppNormSq f) := by
+  refine le_antisymm ?_ ?_
+  · rw [norm_treeSpace_le_iff]
+    intro F hseg hdisj
+    have hfun : (finsuppToTreeSpace f : List Bool → ℝ) = fun s ↦ f ⟨s⟩ :=
+      funext (finsuppToTreeSpace_apply f)
+    rw [hfun]
+    exact treeSegmentSqSum_le_finsuppNormSq f F hseg hdisj
+  · refine Real.sqrt_le_iff.mpr ⟨norm_nonneg _, ?_⟩
+    rw [PaperLib.finsuppNormSq_def]
+    exact ciSup_le fun P ↦ finsuppPartitionNormSq_le_norm_sq f P
+
+private def preToTreeSpace : PaperLib.PreJamesTree →ₗᵢ[ℝ] TreeSpace Bool where
+  toFun x := finsuppToTreeSpace x.toFinsupp
+  map_add' x y := finsuppToTreeSpace_add x.toFinsupp y.toFinsupp
+  map_smul' c x := finsuppToTreeSpace_smul c x.toFinsupp
+  norm_map' x := by
+    rw [PaperLib.PreJamesTree.norm_def]
+    exact norm_finsuppToTreeSpace x.toFinsupp
+
+private def jamesTreeToTreeSpace : PaperLib.JamesTree →ₗᵢ[ℝ] TreeSpace Bool :=
+  preToTreeSpace.fromCompletion.comp PaperLib.JamesTree.toComplEquiv.toLinearIsometry
+
+private lemma jamesTreeToTreeSpace_ofFinsupp (f : PaperLib.DyadicTree →₀ ℝ) :
+    jamesTreeToTreeSpace (PaperLib.JamesTree.ofFinsupp f) = finsuppToTreeSpace f := by
+  dsimp [jamesTreeToTreeSpace]
+  rw [PaperLib.JamesTree.ofFinsupp_def]
+  exact LinearIsometry.fromCompletion_apply_coe preToTreeSpace ⟨f⟩
+
+private lemma jamesTreeToTreeSpace_surjective :
+    Function.Surjective jamesTreeToTreeSpace := by
+  have hclosed : IsClosed (Set.range jamesTreeToTreeSpace) :=
+    jamesTreeToTreeSpace.isometry.antilipschitzWith.isClosed_range
+      jamesTreeToTreeSpace.isometry.uniformContinuous
+  let R : Submodule ℝ (TreeSpace Bool) := LinearMap.range jamesTreeToTreeSpace.toLinearMap
+  have hR_closed : IsClosed (R : Set (TreeSpace Bool)) := hclosed
+  have hbasis_mem : ∀ s : List Bool, treeBasisVec s ∈ R := fun s ↦ by
+    refine ⟨PaperLib.JamesTree.basisVec ⟨s⟩, ?_⟩
+    change jamesTreeToTreeSpace (PaperLib.JamesTree.basisVec ⟨s⟩) = treeBasisVec s
+    rw [PaperLib.JamesTree.basisVec_def, jamesTreeToTreeSpace_ofFinsupp]
+    exact treeSpace_ext fun u ↦ by
+      rw [finsuppToTreeSpace_apply, treeBasisVec_apply, Finsupp.single_apply]
+      by_cases hus : u = s
+      · subst hus; simp
+      · simp [hus, PaperLib.DyadicTree.ext_iff]
+  have hspan_le : Submodule.span ℝ (Set.range (treeBasisVec : List Bool → TreeSpace Bool)) ≤ R :=
+    Submodule.span_le.mpr (by rintro _ ⟨s, rfl⟩; exact hbasis_mem s)
+  have hdense : Dense (Submodule.span ℝ
+      (Set.range (treeBasisVec : List Bool → TreeSpace Bool)) : Set (TreeSpace Bool)) := by
+    intro x
+    rw [Metric.mem_closure_iff]
+    intro ε hε
+    have hx : x.val ∈ ((Submodule.span ℝ
+        (Set.range fun s : List Bool ↦ treeSingle s 1)).topologicalClosure :
+          Set (TreeAmbient Bool)) := x.property
+    rw [Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hx
+    obtain ⟨y, hy_span, hy_dist⟩ := hx ε hε
+    let incl : TreeSpace Bool →ₗ[ℝ] TreeAmbient Bool := Submodule.subtype _
+    have hincl_span : y ∈ Submodule.map incl
+        (Submodule.span ℝ (Set.range (treeBasisVec : List Bool → TreeSpace Bool))) := by
+      rw [Submodule.map_span]
+      have himg : incl '' Set.range (treeBasisVec : List Bool → TreeSpace Bool) =
+          Set.range (fun s : List Bool ↦ treeSingle s 1) := by
+        ext z
+        simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
+        constructor <;> rintro ⟨s, rfl⟩ <;> exact ⟨s, rfl⟩
+      rwa [himg]
+    rcases hincl_span with ⟨y0, hy0_span, rfl⟩
+    exact ⟨y0, hy0_span, hy_dist⟩
+  have hR_top : R = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    exact hR_closed.closure_subset (closure_mono (show (Submodule.span ℝ
+      (Set.range (treeBasisVec : List Bool → TreeSpace Bool)) : Set (TreeSpace Bool)) ⊆ R from
+        hspan_le) (hdense x))
+  intro y
+  have hy : y ∈ R := hR_top.symm ▸ Submodule.mem_top
+  exact LinearMap.mem_range.mp hy
+
+/-- Canonical linear isometric equivalence identifying `TreeSpace Bool` with
+`PaperLib.JamesTree`. -/
+def treeSpaceBoolEquivJamesTree : TreeSpace Bool ≃ₗᵢ[ℝ] PaperLib.JamesTree :=
+  (LinearIsometryEquiv.ofSurjective jamesTreeToTreeSpace jamesTreeToTreeSpace_surjective).symm
+
+/-- Coordinate compatibility of `treeSpaceBoolEquivJamesTree` on `PaperLib.DyadicTree`. -/
+@[simp] theorem treeSpaceBoolEquivJamesTree_apply (x : TreeSpace Bool) (u : PaperLib.DyadicTree) :
+    treeSpaceBoolEquivJamesTree x u = x u.toList := by
+  obtain ⟨y, rfl⟩ := jamesTreeToTreeSpace_surjective x
+  have hleft : treeSpaceBoolEquivJamesTree (jamesTreeToTreeSpace y) = y :=
+    (LinearIsometryEquiv.ofSurjective jamesTreeToTreeSpace
+      jamesTreeToTreeSpace_surjective).symm_apply_apply y
+  rw [hleft]
+  refine PaperLib.JamesTree.induction_on y
+    (p := fun z ↦ z u = (jamesTreeToTreeSpace z) u.toList) ?_ fun f ↦ ?_
+  · have hc1 : Continuous (fun z : PaperLib.JamesTree ↦ z u) :=
+      (PaperLib.JamesTree.coordCLM u).continuous
+    have hc2 : Continuous (fun z : PaperLib.JamesTree ↦ (jamesTreeToTreeSpace z) u.toList) := by
+      have hlip : LipschitzWith 1 (fun z : TreeSpace Bool ↦ z u.toList) := fun a b ↦ by
+        simp only [ENNReal.coe_one, one_mul, edist_dist, dist_eq_norm, Real.norm_eq_abs]
+        exact ENNReal.ofReal_le_ofReal
+          (treeSpace_sub_apply a b u.toList ▸ abs_apply_le_norm_treeSpace (a - b) u.toList)
+      exact hlip.continuous.comp jamesTreeToTreeSpace.continuous
+    exact isClosed_eq hc1 hc2
+  · rw [jamesTreeToTreeSpace_ofFinsupp, finsuppToTreeSpace_apply,
+      PaperLib.JamesTree.ofFinsupp_apply]
+
+/-- Inverse coordinate compatibility of `treeSpaceBoolEquivJamesTree` on `List Bool`. -/
+@[simp] theorem treeSpaceBoolEquivJamesTree_symm_apply (x : PaperLib.JamesTree) (s : List Bool) :
+    treeSpaceBoolEquivJamesTree.symm x s = x ⟨s⟩ := by
+  have h := treeSpaceBoolEquivJamesTree_apply (treeSpaceBoolEquivJamesTree.symm x) ⟨s⟩
+  simpa using h.symm
+
+/-- Basis vector compatibility of `treeSpaceBoolEquivJamesTree`. -/
+@[simp] theorem treeSpaceBoolEquivJamesTree_treeBasisVec (s : List Bool) :
+    treeSpaceBoolEquivJamesTree (treeBasisVec s) = PaperLib.JamesTree.basisVec ⟨s⟩ := by
+  ext u
+  rw [treeSpaceBoolEquivJamesTree_apply, treeBasisVec_apply, PaperLib.JamesTree.basisVec_apply]
+  by_cases h : u.toList = s
+  · simp [h, PaperLib.DyadicTree.ext_iff]
+  · simp [h, PaperLib.DyadicTree.ext_iff]
+
+/-- Inverse basis vector compatibility of `treeSpaceBoolEquivJamesTree`. -/
+@[simp] theorem treeSpaceBoolEquivJamesTree_symm_basisVec (u : PaperLib.DyadicTree) :
+    treeSpaceBoolEquivJamesTree.symm (PaperLib.JamesTree.basisVec u) = treeBasisVec u.toList := by
+  rw [← treeSpaceBoolEquivJamesTree_treeBasisVec u.toList,
+    treeSpaceBoolEquivJamesTree.symm_apply_apply]
 
 end PaperLib.SequenceSpace
 

@@ -63,6 +63,11 @@ Canonical models of complex interval arithmetic enclosing `ℂ`:
   `NumericalAnalysis.RatComplexRect.sub`, `NumericalAnalysis.RatComplexRect.conj`,
   `NumericalAnalysis.RatComplexRect.mul`,
   `NumericalAnalysis.RatComplexRect.toComplexRectInterval`.
+
+## References
+
+* Jared L. Aurentz, Behnam Hashemi, *The Laurent-Horner method for validated evaluation of
+  Chebyshev expansions*, arXiv:2409.14952 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -20,6 +20,8 @@ of $M$-projections via the Krein–Šmulian separation theorem, yielding exact p
   Lecture Notes in Mathematics **1547**, Springer, 1993.
 - H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer, 1974.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,14 +116,14 @@ private noncomputable def compOfNonneg {v : StrongDual ℝ E} (hv : A.le 0 v) : 
   ⟨q, hq0, hqe, hdisj⟩
 
 private lemma compOfNonneg_disjoint_compl {v : StrongDual ℝ E} (hv : A.le 0 v) :
-    A.inf v (A.unit - (compOfNonneg A hv).1) = 0 := by
-  set q := (compOfNonneg A hv).1
+    A.inf v (A.unit - (compOfNonneg A hv).val) = 0 := by
+  set q := (compOfNonneg A hv).val
   have hq_ge : ∀ n : ℕ, A.le (A.inf A.unit ((n : ℝ) • v)) q :=
     (Classical.choose_spec (compOfNonneg_exists A hv)).1
   have hq_lub : ∀ w, (∀ n : ℕ, A.le (A.inf A.unit ((n : ℝ) • v)) w) → A.le q w :=
     (Classical.choose_spec (compOfNonneg_exists A hv)).2
   set w := A.inf v (A.unit - q)
-  have hw0 : A.le 0 w := A.le_inf hv (A.compCompl (compOfNonneg A hv)).2.1
+  have hw0 : A.le 0 w := A.le_inf hv (A.compCompl (compOfNonneg A hv)).property.1
   have hstep : ∀ n : ℕ, A.le (A.inf A.unit ((n : ℝ) • v)) (q - w) := by
     intro n
     set m := n + 1
@@ -162,12 +164,12 @@ private lemma compOfNonneg_disjoint_compl {v : StrongDual ℝ E} (hv : A.le 0 v)
 
 private lemma compOfNonneg_disjoint_of_inf_zero {u v : StrongDual ℝ E}
     (hu : A.le 0 u) (hv : A.le 0 v) (hdisj : A.inf u v = 0) :
-    A.inf u (compOfNonneg A hv).1 = 0 := by
-  set q := (compOfNonneg A hv).1
+    A.inf u (compOfNonneg A hv).val = 0 := by
+  set q := (compOfNonneg A hv).val
   have hq_lub : ∀ w, (∀ n : ℕ, A.le (A.inf A.unit ((n : ℝ) • v)) w) → A.le q w :=
     (Classical.choose_spec (compOfNonneg_exists A hv)).2
   set w := A.inf u q
-  have hw0 : A.le 0 w := A.le_inf hu (compOfNonneg A hv).2.1
+  have hw0 : A.le 0 w := A.le_inf hu (compOfNonneg A hv).property.1
   have hstep : ∀ n : ℕ, A.le (A.inf A.unit ((n : ℝ) • v)) (q - w) := by
     intro n
     have hdisj_n : A.inf (A.inf A.unit ((n : ℝ) • v)) w = 0 := by
@@ -191,14 +193,14 @@ private lemma compOfNonneg_disjoint_of_inf_zero {u v : StrongDual ℝ E}
 
 private lemma compOfNonneg_mono {v₁ v₂ : StrongDual ℝ E}
     (hv₁ : A.le 0 v₁) (hv₂ : A.le 0 v₂) (h12 : A.le v₁ v₂) :
-    A.le (compOfNonneg A hv₁).1 (compOfNonneg A hv₂).1 :=
+    A.le (compOfNonneg A hv₁).val (compOfNonneg A hv₂).val :=
   (Classical.choose_spec (compOfNonneg_exists A hv₁)).2 _ fun n ↦
     A.le_trans (A.inf_mono (A.le_refl A.unit) (A.le_smul (Nat.cast_nonneg n) h12))
       ((Classical.choose_spec (compOfNonneg_exists A hv₂)).1 n)
 
 private lemma mProj_spectral_ge (u : StrongDual ℝ E) (t : ℝ) :
     let p := compOfNonneg A (A.posPart_nonneg (u - t • A.unit))
-    A.le (t • p.1) (A.mProj p u) := by
+    A.le (t • p.val) (A.mProj p u) := by
   intro p
   set w := u - t • A.unit
   have hneg0 : A.mProj p (A.negPart w) = 0 :=
@@ -208,7 +210,7 @@ private lemma mProj_spectral_ge (u : StrongDual ℝ E) (t : ℝ) :
   have hpos : A.le 0 (A.mProj p w) := by
     rw [← A.posPart_sub_negPart w, map_sub, hneg0, sub_zero]
     exact A.mProj_nonneg p (A.posPart_nonneg w)
-  have heq : A.mProj p w = A.mProj p u - t • p.1 := by
+  have heq : A.mProj p w = A.mProj p u - t • p.val := by
     dsimp only [w]
     rw [map_sub, map_smul, A.mProj_unit]
   rw [heq] at hpos
@@ -216,7 +218,7 @@ private lemma mProj_spectral_ge (u : StrongDual ℝ E) (t : ℝ) :
 
 private lemma mProj_spectral_le (u : StrongDual ℝ E) (t : ℝ) :
     let p := compOfNonneg A (A.posPart_nonneg (u - t • A.unit))
-    A.le (A.mProj (A.compCompl p) u) (t • (A.compCompl p).1) := by
+    A.le (A.mProj (A.compCompl p) u) (t • (A.compCompl p).val) := by
   intro p
   set w := u - t • A.unit
   have hpos0 : A.mProj (A.compCompl p) (A.posPart w) = 0 :=
@@ -226,7 +228,7 @@ private lemma mProj_spectral_le (u : StrongDual ℝ E) (t : ℝ) :
     rw [← A.posPart_sub_negPart w, map_sub, hpos0, zero_sub]
     simpa only [neg_zero] using A.le_neg (A.mProj_nonneg (A.compCompl p) (A.negPart_nonneg w))
   have heq : A.mProj (A.compCompl p) w =
-      A.mProj (A.compCompl p) u - t • (A.compCompl p).1 := by
+      A.mProj (A.compCompl p) u - t • (A.compCompl p).val := by
     dsimp only [w]
     rw [map_sub, map_smul, A.mProj_unit]
   rw [heq] at hle0
@@ -245,9 +247,9 @@ theorem DualAMSpace.exists_comp_mProj_nonneg_nonpos (u : StrongDual ℝ E) :
 pairwise disjoint components of `A.unit`. -/
 theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε) :
     ∃ (n : ℕ) (c : Fin n → ℝ) (d : Fin n → A.Comp),
-      (∀ i j, i ≠ j → A.inf (d i).1 (d j).1 = 0) ∧
-      (∑ i, (d i).1 = A.unit) ∧
-      ‖u - ∑ i, c i • (d i).1‖ ≤ ε := by
+      (∀ i j, i ≠ j → A.inf (d i).val (d j).val = 0) ∧
+      (∑ i, (d i).val = A.unit) ∧
+      ‖u - ∑ i, c i • (d i).val‖ ≤ ε := by
   let M : ℝ := ‖u‖ + 1
   have hMpos : 0 < M := by positivity
   obtain ⟨N, hN⟩ := exists_nat_gt (2 * M / ε)
@@ -266,7 +268,7 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
     linarith
   let t (k : ℕ) : ℝ := -M + (k : ℝ) * step
   let p (k : ℕ) : A.Comp := compOfNonneg A (A.posPart_nonneg (u - t k • A.unit))
-  have hp_anti : ∀ k : ℕ, A.le (p (k + 1)).1 (p k).1 := fun k ↦ by
+  have hp_anti : ∀ k : ℕ, A.le (p (k + 1)).val (p k).val := fun k ↦ by
     refine compOfNonneg_mono A _ _ (A.sup_mono ?_ (A.le_refl 0))
     have ht_le : t k ≤ t (k + 1) := by
       dsimp only [t]; rw [Nat.cast_add, Nat.cast_one]; nlinarith
@@ -275,8 +277,8 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
       module
     rw [heq]
     simpa only [smul_zero] using A.le_smul (sub_nonneg.mpr ht_le) A.zero_le_unit
-  have hp0 : (p 0).1 = A.unit := by
-    refine A.le_antisymm (p 0).2.2.1 ?_
+  have hp0 : (p 0).val = A.unit := by
+    refine A.le_antisymm (p 0).property.2.1 ?_
     have h1 : A.le A.unit (u - t 0 • A.unit) := by
       have ht0 : t 0 = -M := by simp [t]
       rw [ht0, neg_smul, sub_neg_eq_add]
@@ -292,7 +294,7 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
       (A.posPart_nonneg (u - t 0 • A.unit)))).1 1
     rw [Nat.cast_one, one_smul, A.inf_eq_left h2] at h3
     exact h3
-  have hpN : (p N).1 = 0 := by
+  have hpN : (p N).val = 0 := by
     have htN : t N = M := by
       dsimp only [t, step]
       rw [mul_div_cancel₀ _ hNposR.ne']; ring
@@ -301,67 +303,70 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
       have hu_hi : A.le u (M • A.unit) :=
         ((A.norm_le_iff u hMpos.le).mp (by dsimp only [M]; linarith)).2
       exact A.sup_eq_right (A.sub_le_iff.mpr (by simpa only [zero_add] using hu_hi))
-    refine A.le_antisymm ?_ (p N).2.1
+    refine A.le_antisymm ?_ (p N).property.1
     refine (Classical.choose_spec (compOfNonneg_exists A
       (A.posPart_nonneg (u - t N • A.unit)))).2 0 fun n ↦ ?_
     rw [hpos0, smul_zero, A.inf_eq_right A.zero_le_unit]
     exact A.le_refl 0
   let d (i : Fin N) : A.Comp :=
-    ⟨(p i.1).1 - (p (i.1 + 1)).1, A.isComp_sub (p i.1).2 (p (i.1 + 1)).2 (hp_anti i.1)⟩
-  have hsum_d : ∑ i : Fin N, (d i).1 = A.unit := by
-    have hteles : ∀ m : ℕ, ∑ i ∈ Finset.range m, ((p i).1 - (p (i + 1)).1) = (p 0).1 - (p m).1 := by
+    ⟨(p i.val).val - (p (i.val + 1)).val,
+      A.isComp_sub (p i.val).property (p (i.val + 1)).property (hp_anti i.val)⟩
+  have hsum_d : ∑ i : Fin N, (d i).val = A.unit := by
+    have hteles : ∀ m : ℕ,
+        ∑ i ∈ Finset.range m, ((p i).val - (p (i + 1)).val) = (p 0).val - (p m).val := by
       intro m
       induction m with
       | zero => simp
       | succ m ih =>
         rw [Finset.sum_range_succ, ih]
         module
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ (p i).1 - (p (i + 1)).1) N, hteles N, hp0, hpN,
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ (p i).val - (p (i + 1)).val) N, hteles N, hp0, hpN,
       sub_zero]
-  have hd_disj : ∀ i j : Fin N, i ≠ j → A.inf (d i).1 (d j).1 = 0 := by
-    have hp_anti_le : ∀ {a b : ℕ}, a ≤ b → A.le (p b).1 (p a).1 := by
+  have hd_disj : ∀ i j : Fin N, i ≠ j → A.inf (d i).val (d j).val = 0 := by
+    have hp_anti_le : ∀ {a b : ℕ}, a ≤ b → A.le (p b).val (p a).val := by
       intro a b hab
       induction hab with
       | refl => exact A.le_refl _
       | @step m _ ih => exact A.le_trans (hp_anti m) ih
-    have haux : ∀ i j : Fin N, i.1 < j.1 → A.inf (d i).1 (d j).1 = 0 := by
+    have haux : ∀ i j : Fin N, i.val < j.val → A.inf (d i).val (d j).val = 0 := by
       intro i j hij
-      refine A.le_antisymm ?_ (A.le_inf (d i).2.1 (d j).2.1)
-      have hdi : A.le (d i).1 (A.unit - (p (i.1 + 1)).1) :=
-        A.le_add_right (p i.1).2.2.1 (-(p (i.1 + 1)).1)
-      have hdj : A.le (d j).1 (p (i.1 + 1)).1 := by
-        have h1 : A.le (d j).1 (p j.1).1 := by
+      refine A.le_antisymm ?_ (A.le_inf (d i).property.1 (d j).property.1)
+      have hdi : A.le (d i).val (A.unit - (p (i.val + 1)).val) :=
+        A.le_add_right (p i.val).property.2.1 (-(p (i.val + 1)).val)
+      have hdj : A.le (d j).val (p (i.val + 1)).val := by
+        have h1 : A.le (d j).val (p j.val).val := by
           dsimp only [d]
-          exact A.sub_le_iff.mpr (by simpa only [add_zero] using A.le_add_left (p (j.1 + 1)).2.1 _)
+          exact A.sub_le_iff.mpr
+            (by simpa only [add_zero] using A.le_add_left (p (j.val + 1)).property.1 _)
         exact A.le_trans h1 (hp_anti_le hij)
       exact A.le_trans (A.inf_mono hdi hdj)
-        (by rw [A.inf_comm, (p (i.1 + 1)).2.2.2]; exact A.le_refl 0)
+        (by rw [A.inf_comm, (p (i.val + 1)).property.2.2]; exact A.le_refl 0)
     intro i j hij
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
     · exact haux i j hlt
     · rw [A.inf_comm]; exact haux j i hgt
   have hsum_mProj : ∑ i : Fin N, A.mProj (d i) u = u := by
     have hsum_gen : ∀ m : ℕ,
-        ∑ i ∈ Finset.range m, A.mProj ⟨(p i).1 - (p (i + 1)).1,
-          A.isComp_sub (p i).2 (p (i + 1)).2 (hp_anti i)⟩ u =
+        ∑ i ∈ Finset.range m, A.mProj ⟨(p i).val - (p (i + 1)).val,
+          A.isComp_sub (p i).property (p (i + 1)).property (hp_anti i)⟩ u =
         A.mProj (p 0) u - A.mProj (p m) u := by
       intro m
       induction m with
       | zero => simp
       | succ m ih =>
         rw [Finset.sum_range_succ, ih]
-        set dm : A.Comp := ⟨(p m).1 - (p (m + 1)).1,
-          A.isComp_sub (p m).2 (p (m + 1)).2 (hp_anti m)⟩
-        have hdisj : A.inf dm.1 (p (m + 1)).1 = 0 := by
-          refine A.le_antisymm ?_ (A.le_inf dm.2.1 (p (m + 1)).2.1)
-          have h1 : A.le dm.1 (A.unit - (p (m + 1)).1) :=
-            A.le_add_right (p m).2.2.1 (-(p (m + 1)).1)
+        set dm : A.Comp := ⟨(p m).val - (p (m + 1)).val,
+          A.isComp_sub (p m).property (p (m + 1)).property (hp_anti m)⟩
+        have hdisj : A.inf dm.val (p (m + 1)).val = 0 := by
+          refine A.le_antisymm ?_ (A.le_inf dm.property.1 (p (m + 1)).property.1)
+          have h1 : A.le dm.val (A.unit - (p (m + 1)).val) :=
+            A.le_add_right (p m).property.2.1 (-(p (m + 1)).val)
           exact A.le_trans (A.inf_mono h1 (A.le_refl _))
-            (by rw [A.inf_comm, (p (m + 1)).2.2.2]; exact A.le_refl 0)
+            (by rw [A.inf_comm, (p (m + 1)).property.2.2]; exact A.le_refl 0)
         have hsup : A.compSup dm (p (m + 1)) = p m := by
           apply Subtype.ext
-          change A.sup dm.1 (p (m + 1)).1 = (p m).1
-          have h := A.sup_add_inf dm.1 (p (m + 1)).1
+          change A.sup dm.val (p (m + 1)).val = (p m).val
+          have h := A.sup_add_inf dm.val (p (m + 1)).val
           rw [hdisj, add_zero] at h
           rw [h]; dsimp only [dm]; module
         have hadd := A.mProj_add_of_disjoint hdisj u
@@ -374,44 +379,45 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
     have h0eq : p 0 = A.compUnit := Subtype.ext hp0
     have hNeq : p N = A.compZero := Subtype.ext hpN
     rw [h0eq, hNeq, A.mProj_unit_comp, A.mProj_zero, sub_zero] at hfin
-    exact (Fin.sum_univ_eq_sum_range (fun i ↦ A.mProj ⟨(p i).1 - (p (i + 1)).1,
-      A.isComp_sub (p i).2 (p (i + 1)).2 (hp_anti i)⟩ u) N).trans hfin
+    exact (Fin.sum_univ_eq_sum_range (fun i ↦ A.mProj ⟨(p i).val - (p (i + 1)).val,
+      A.isComp_sub (p i).property (p (i + 1)).property (hp_anti i)⟩ u) N).trans hfin
   have hbound_each : ∀ i : Fin N,
-      A.le 0 (A.mProj (d i) u - t i.1 • (d i).1) ∧
-      A.le (A.mProj (d i) u - t i.1 • (d i).1) (step • (d i).1) := by
+      A.le 0 (A.mProj (d i) u - t i.val • (d i).val) ∧
+      A.le (A.mProj (d i) u - t i.val • (d i).val) (step • (d i).val) := by
     intro i
-    have hdi_le_pi : A.compInf (d i) (p i.1) = d i := by
+    have hdi_le_pi : A.compInf (d i) (p i.val) = d i := by
       apply Subtype.ext
-      change A.inf (d i).1 (p i.1).1 = (d i).1
+      change A.inf (d i).val (p i.val).val = (d i).val
       refine A.inf_eq_left ?_
       dsimp only [d]
-      exact A.sub_le_iff.mpr (by simpa only [add_zero] using A.le_add_left (p (i.1 + 1)).2.1 _)
-    have hdi_le_compl : A.compInf (d i) (A.compCompl (p (i.1 + 1))) = d i := by
+      exact A.sub_le_iff.mpr
+        (by simpa only [add_zero] using A.le_add_left (p (i.val + 1)).property.1 _)
+    have hdi_le_compl : A.compInf (d i) (A.compCompl (p (i.val + 1))) = d i := by
       apply Subtype.ext
-      change A.inf (d i).1 (A.unit - (p (i.1 + 1)).1) = (d i).1
-      exact A.inf_eq_left (A.le_add_right (p i.1).2.2.1 (-(p (i.1 + 1)).1))
-    have hlo : A.le (t i.1 • (d i).1) (A.mProj (d i) u) := by
-      have h1 := A.mProj_mono (d i) (mProj_spectral_ge A u (t i.1))
+      change A.inf (d i).val (A.unit - (p (i.val + 1)).val) = (d i).val
+      exact A.inf_eq_left (A.le_add_right (p i.val).property.2.1 (-(p (i.val + 1)).val))
+    have hlo : A.le (t i.val • (d i).val) (A.mProj (d i) u) := by
+      have h1 := A.mProj_mono (d i) (mProj_spectral_ge A u (t i.val))
       rw [map_smul, A.mProj_apply_comp, A.mProj_comp] at h1
-      change A.le (t i.1 • (A.compInf (d i) (p i.1)).1)
-        (A.mProj (A.compInf (d i) (p i.1)) u) at h1
+      change A.le (t i.val • (A.compInf (d i) (p i.val)).val)
+        (A.mProj (A.compInf (d i) (p i.val)) u) at h1
       rwa [hdi_le_pi] at h1
-    have hhi : A.le (A.mProj (d i) u) (t (i.1 + 1) • (d i).1) := by
-      have h1 := A.mProj_mono (d i) (mProj_spectral_le A u (t (i.1 + 1)))
+    have hhi : A.le (A.mProj (d i) u) (t (i.val + 1) • (d i).val) := by
+      have h1 := A.mProj_mono (d i) (mProj_spectral_le A u (t (i.val + 1)))
       rw [map_smul, A.mProj_apply_comp, A.mProj_comp] at h1
-      change A.le (A.mProj (A.compInf (d i) (A.compCompl (p (i.1 + 1)))) u)
-        (t (i.1 + 1) • (A.compInf (d i) (A.compCompl (p (i.1 + 1)))).1) at h1
+      change A.le (A.mProj (A.compInf (d i) (A.compCompl (p (i.val + 1)))) u)
+        (t (i.val + 1) • (A.compInf (d i) (A.compCompl (p (i.val + 1)))).val) at h1
       rwa [hdi_le_compl] at h1
     refine ⟨A.le_iff_sub_nonneg.mp hlo, ?_⟩
-    have hstep_eq : t (i.1 + 1) - t i.1 = step := by
+    have hstep_eq : t (i.val + 1) - t i.val = step := by
       dsimp only [t]; rw [Nat.cast_add, Nat.cast_one]; ring
-    have hsub := A.le_add_right hhi (-(t i.1 • (d i).1))
-    have heq : t (i.1 + 1) • (d i).1 + -(t i.1 • (d i).1) = step • (d i).1 := by
+    have hsub := A.le_add_right hhi (-(t i.val • (d i).val))
+    have heq : t (i.val + 1) • (d i).val + -(t i.val • (d i).val) = step • (d i).val := by
       rw [← sub_eq_add_neg, ← sub_smul, hstep_eq]
     rwa [← sub_eq_add_neg, heq] at hsub
-  refine ⟨N, fun i ↦ t i.1, d, hd_disj, hsum_d, ?_⟩
-  have hdiff : u - ∑ i : Fin N, t i.1 • (d i).1 =
-      ∑ i : Fin N, (A.mProj (d i) u - t i.1 • (d i).1) := by
+  refine ⟨N, fun i ↦ t i.val, d, hd_disj, hsum_d, ?_⟩
+  have hdiff : u - ∑ i : Fin N, t i.val • (d i).val =
+      ∑ i : Fin N, (A.mProj (d i) u - t i.val • (d i).val) := by
     rw [Finset.sum_sub_distrib, hsum_mProj]
   have hsum_nonneg : ∀ (s : Finset (Fin N)) (f : Fin N → StrongDual ℝ E),
       (∀ i ∈ s, A.le 0 (f i)) → A.le 0 (∑ i ∈ s, f i) := by
@@ -434,12 +440,12 @@ theorem DualAMSpace.freudenthal (u : StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε)
       rw [Finset.sum_insert has, Finset.sum_insert has]
       exact A.le_add (hfg a (Finset.mem_insert_self a s))
         (ih fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi))
-  have hge0 : A.le 0 (u - ∑ i : Fin N, t i.1 • (d i).1) := by
+  have hge0 : A.le 0 (u - ∑ i : Fin N, t i.val • (d i).val) := by
     rw [hdiff]
     exact hsum_nonneg Finset.univ _ fun i _ ↦ (hbound_each i).1
-  have hle_eps : A.le (u - ∑ i : Fin N, t i.1 • (d i).1) (ε • A.unit) := by
+  have hle_eps : A.le (u - ∑ i : Fin N, t i.val • (d i).val) (ε • A.unit) := by
     rw [hdiff]
-    have h1 := hsum_le Finset.univ _ (fun i ↦ step • (d i).1) fun i _ ↦ (hbound_each i).2
+    have h1 := hsum_le Finset.univ _ (fun i ↦ step • (d i).val) fun i _ ↦ (hbound_each i).2
     rw [← Finset.smul_sum, hsum_d] at h1
     have h2 : A.le (step • A.unit) (ε • A.unit) := by
       rw [A.le_iff_sub_nonneg, ← sub_smul]
@@ -584,7 +590,7 @@ private lemma mProj_exists_preadjoint [CompleteSpace E] (p : A.Comp) (f : E) :
         { w | A.mProj p (toStrongDual w) = 0 } ∩ toStrongDual ⁻¹' closedBall 0 R
       have hA_closed : IsClosed Aset :=
         (mProj_range_inter_closedBall_isClosed A p R).inter
-          (isClosed_eq (WeakDual.eval_continuous f) continuous_const)
+          (isClosed_eq (WeakDual.continuous_eval continuous_id f) continuous_const)
       have hB_closed : IsClosed Bset := mProj_ker_inter_closedBall_isClosed A p R
       have hA_comp : IsCompact Aset :=
         (WeakDual.isCompact_closedBall 0 R).of_isClosed_subset hA_closed
@@ -714,13 +720,13 @@ lemma DualAMSpace.lProj_comp [CompleteSpace E] (p q : A.Comp) (f : E) :
     A.lProj p (A.lProj q f) = A.lProj (A.compInf p q) f := by
   refine eq_of_forall_dual_eq fun u ↦ ?_
   rw [← A.mProj_apply_eq, ← A.mProj_apply_eq, ← A.mProj_apply_eq, A.mProj_comp]
-  have hcomm : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.1 p.1)
+  have hcomm : A.compInf q p = A.compInf p q := Subtype.ext (A.inf_comm q.val p.val)
   rw [hcomm]
 
 lemma DualAMSpace.lProj_idem [CompleteSpace E] (p : A.Comp) (f : E) :
     A.lProj p (A.lProj p f) = A.lProj p f := by
   rw [A.lProj_comp]
-  have hpp : A.compInf p p = p := Subtype.ext (A.inf_self p.1)
+  have hpp : A.compInf p p = p := Subtype.ext (A.inf_self p.val)
   rw [hpp]
 
 lemma DualAMSpace.lProj_compl [CompleteSpace E] (p : A.Comp) (f : E) :
@@ -739,7 +745,7 @@ lemma DualAMSpace.lProj_unit [CompleteSpace E] (f : E) : A.lProj A.compUnit f = 
   rw [← A.mProj_apply_eq, A.mProj_unit_comp]
 
 lemma DualAMSpace.lProj_add_of_disjoint [CompleteSpace E] {p q : A.Comp}
-    (h : A.inf p.1 q.1 = 0) (f : E) :
+    (h : A.inf p.val q.val = 0) (f : E) :
     A.lProj (A.compSup p q) f = A.lProj p f + A.lProj q f := by
   refine eq_of_forall_dual_eq fun u ↦ ?_
   rw [map_add, ← A.mProj_apply_eq, ← A.mProj_apply_eq, ← A.mProj_apply_eq,
@@ -761,7 +767,7 @@ theorem DualAMSpace.norm_eq_lProj_add [CompleteSpace E] (p : A.Comp) (f : E) :
       rw [A.mProj_norm_eq p u]
       have hP : A.mProj p u = A.mProj p u₁ := by
         dsimp only [u]
-        rw [map_add, A.mProj_idem, A.mProj_of_disjoint p.2.2.2, add_zero]
+        rw [map_add, A.mProj_idem, A.mProj_of_disjoint p.property.2.2, add_zero]
       have hC : u - A.mProj p u = A.mProj (A.compCompl p) u₂ := by
         rw [hP]; dsimp only [u]; module
       rw [hC, hP]

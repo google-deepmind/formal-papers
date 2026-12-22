@@ -7,6 +7,7 @@ module
 public import PaperLib.Geometry.Convex.Epigraph.Recession
 public import PaperLib.Optimization.VariationalAnalysis.HilbertClarke
 public import PaperLib.Optimization.VariationalAnalysis.NormalConeCalculus
+public import PaperLib.Optimization.VariationalAnalysis.ProxRegularSet.Basic
 public import PaperLib.Optimization.VariationalAnalysis.TangentConeCalculus
 
 import PaperLib.Optimization.VariationalAnalysis.HorizonClarke
@@ -21,9 +22,10 @@ Variational geometry foundations in real normed and inner product spaces:
    Clarke cones along `Convex.linealitySpace`.
 2. **Polar cone calculus**: closure and convex-hull invariance of `Metric.polarCone`, Hilbert-space
    bipolarity for closed convex cones and general cones, and `(span A)ᗮ` lineality of polars.
-3. **Proximal normal cones**: `innerProximalNormalCone`, convexity, local ball equivalence,
-   nearest-point realization, inclusion in `innerFrechetNormalCone`, convex equality, and
-   translation/lineality invariance.
+3. **Proximal normal cones**: `innerProximalNormalCone` (factored onto
+   `PaperLib.Optimization.proximalNormalCone`), convexity, local ball equivalence, nearest-point
+   realization, inclusion in `innerFrechetNormalCone`, convex equality, and translation/lineality
+   invariance.
 4. **Cone normals and finite-dimensional polarity**: orthogonality and scaling along cones,
    `innerFrechetNormalCone S z = Metric.polarCone (posTangentConeAt S z)`, distance-gradient normal
    extraction via Lebourg's MVT on `Metric.infDist · S`, tangent–normal polarity
@@ -58,9 +60,15 @@ Variational geometry foundations in real normed and inner product spaces:
   `VariationalAnalysis.polarCone_innerLimitingNormalCone_eq_clarkeTangentCone`,
   `VariationalAnalysis.convex_clarkeTangentCone`.
 - `VariationalAnalysis.parallelLinesSet`, `VariationalAnalysis.cuspCurveSet`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology Pointwise InnerProductSpace
@@ -252,7 +260,7 @@ theorem polarCone_polarCone_of_isClosed_convex_cone [CompleteSpace H] {K : Set H
             have hmid : (1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b ∈ K :=
               hconv ha hb (by norm_num) (by norm_num) (by norm_num)
             simpa [smul_add, smul_smul] using hcone 2 (by norm_num) _ hmid
-          smul_mem' := fun c _ hx ↦ hcone c.1 c.2 _ hx }
+          smul_mem' := fun c _ hx ↦ hcone c.val c.val_nonneg _ hx }
       isClosed' := hclosed }
   have hpol (P : ProperCone ℝ H) : Metric.polarCone (P : Set H) = (P.polar : Set H) := by
     ext v; rw [Metric.mem_polarCone_iff, SetLike.mem_coe, ProperCone.mem_polar_iff]
@@ -301,118 +309,92 @@ end PolarConeCalculus
 section ProximalNormalCone
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- The proximal normal cone `\widehat{N}_S^p(z)` to `S : Set H` at `z : H`. -/
+/-- The proximal normal cone `\widehat{N}_S^p(z)` to `S : Set H` at `z : H`, factored onto
+`PaperLib.Optimization.proximalNormalCone`. -/
+@[expose]
 def innerProximalNormalCone (S : Set H) (z : H) : Set H :=
-  {v | z ∈ S ∧ ∃ γ > (0 : ℝ), ∀ y ∈ S, ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2}
+  PaperLib.Optimization.proximalNormalCone S z
 
 /-- Definitional unfolding of `VariationalAnalysis.innerProximalNormalCone`. -/
 theorem innerProximalNormalCone_def (S : Set H) (z : H) :
     innerProximalNormalCone S z =
-      {v | z ∈ S ∧ ∃ γ > (0 : ℝ), ∀ y ∈ S, ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2} := rfl
+      {v | z ∈ S ∧ ∃ γ > (0 : ℝ), ∀ y ∈ S, ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2} := by
+  ext v
+  exact PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_norm_sq
 
 /-- Membership characterization for `VariationalAnalysis.innerProximalNormalCone`. -/
-@[simp, grind =] theorem mem_innerProximalNormalCone_iff {S : Set H} {z v : H} :
+@[grind =] theorem mem_innerProximalNormalCone_iff {S : Set H} {z v : H} :
     v ∈ innerProximalNormalCone S z ↔
-      z ∈ S ∧ ∃ γ > (0 : ℝ), ∀ y ∈ S, ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2 := Iff.rfl
+      z ∈ S ∧ ∃ γ > (0 : ℝ), ∀ y ∈ S, ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2 :=
+  PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_norm_sq
 
 /-- Outside `S`, `innerProximalNormalCone S z` is empty. -/
 theorem innerProximalNormalCone_of_notMem {S : Set H} {z : H} (hz : z ∉ S) :
-    innerProximalNormalCone S z = ∅ := eq_empty_of_forall_notMem fun _ hv ↦ hz hv.1
+    innerProximalNormalCone S z = ∅ :=
+  PaperLib.Optimization.proximalNormalCone_of_notMem hz
 
 /-- Zero belongs to `innerProximalNormalCone S z` iff `z ∈ S`. -/
 @[grind =] theorem zero_mem_innerProximalNormalCone_iff {S : Set H} {z : H} :
     (0 : H) ∈ innerProximalNormalCone S z ↔ z ∈ S :=
-  ⟨fun h ↦ h.1, fun hz ↦ ⟨hz, 1, zero_lt_one, fun _ _ ↦ by simp⟩⟩
+  PaperLib.Optimization.zero_mem_proximalNormalCone_iff
 
 /-- `innerProximalNormalCone S z` is closed under addition. -/
 theorem add_mem_innerProximalNormalCone {S : Set H} {z v₁ v₂ : H}
     (h₁ : v₁ ∈ innerProximalNormalCone S z) (h₂ : v₂ ∈ innerProximalNormalCone S z) :
-    v₁ + v₂ ∈ innerProximalNormalCone S z := by
-  rcases h₁ with ⟨hz, γ₁, hγ₁, hb₁⟩; rcases h₂ with ⟨_, γ₂, hγ₂, hb₂⟩
-  exact ⟨hz, γ₁ + γ₂, add_pos hγ₁ hγ₂, fun y hy ↦ by
-    rw [inner_add_left, add_mul]; exact add_le_add (hb₁ y hy) (hb₂ y hy)⟩
+    v₁ + v₂ ∈ innerProximalNormalCone S z :=
+  PaperLib.Optimization.add_mem_proximalNormalCone h₁ h₂
 
 /-- `innerProximalNormalCone S z` is closed under nonnegative scalar multiplication. -/
 theorem smul_mem_innerProximalNormalCone {S : Set H} {z v : H} {c : ℝ} (hc : 0 ≤ c)
-    (hv : v ∈ innerProximalNormalCone S z) : c • v ∈ innerProximalNormalCone S z := by
-  rcases eq_or_lt_of_le hc with rfl | hc_pos
-  · simpa using zero_mem_innerProximalNormalCone_iff.mpr hv.1
-  · rcases hv with ⟨hz, γ, hγ, hb⟩
-    exact ⟨hz, c * γ, mul_pos hc_pos hγ, fun y hy ↦ by
-      rw [real_inner_smul_left, mul_assoc]; exact mul_le_mul_of_nonneg_left (hb y hy) hc⟩
+    (hv : v ∈ innerProximalNormalCone S z) : c • v ∈ innerProximalNormalCone S z :=
+  PaperLib.Optimization.smul_mem_proximalNormalCone hc hv
 
 /-- `innerProximalNormalCone S z` is convex. -/
 theorem convex_innerProximalNormalCone (S : Set H) (z : H) :
-    Convex ℝ (innerProximalNormalCone S z) := fun _ hv₁ _ hv₂ _ _ ha hb _ ↦
-  add_mem_innerProximalNormalCone (smul_mem_innerProximalNormalCone ha hv₁)
-    (smul_mem_innerProximalNormalCone hb hv₂)
+    Convex ℝ (innerProximalNormalCone S z) :=
+  PaperLib.Optimization.convex_proximalNormalCone S z
 
 /-- Local ball equivalence for `innerProximalNormalCone`. -/
 theorem mem_innerProximalNormalCone_iff_exists_pos {S : Set H} {z v : H} :
     v ∈ innerProximalNormalCone S z ↔
       z ∈ S ∧ ∃ δ > (0 : ℝ), ∃ γ > (0 : ℝ),
-        ∀ y ∈ S, ‖y - z‖ < δ → ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2 := by
-  refine ⟨fun ⟨hz, γ, hγ, hb⟩ ↦ ⟨hz, 1, zero_lt_one, γ, hγ, fun y hy _ ↦ hb y hy⟩, ?_⟩
-  rintro ⟨hz, δ, hδ, γ, hγ, hb⟩
-  refine ⟨hz, max γ (‖v‖ / δ), lt_max_of_lt_left hγ, fun y hy ↦ ?_⟩
-  rcases lt_or_ge ‖y - z‖ δ with hlt | hge
-  · exact (hb y hy hlt).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
-  · have hdiv : ‖v‖ ≤ (‖v‖ / δ) * ‖y - z‖ :=
-      (div_mul_cancel₀ _ hδ.ne').symm.trans_le (mul_le_mul_of_nonneg_left hge (by positivity))
-    have hquad : ‖v‖ * ‖y - z‖ ≤ (‖v‖ / δ) * ‖y - z‖ ^ 2 := by
-      rw [sq, ← mul_assoc]; exact mul_le_mul_of_nonneg_right hdiv (norm_nonneg _)
-    exact ((real_inner_le_norm v (y - z)).trans hquad).trans
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
+        ∀ y ∈ S, ‖y - z‖ < δ → ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2 :=
+  PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_ball
 
 /-- Nearest-point proximal normal inclusion. -/
 theorem sub_mem_innerProximalNormalCone_of_isMinOn_norm {S : Set H} {x z : H}
-    (hz : z ∈ S) (hmin : ∀ y ∈ S, ‖x - z‖ ≤ ‖x - y‖) : x - z ∈ innerProximalNormalCone S z := by
-  refine ⟨hz, 1 / 2, by norm_num, fun y hy ↦ ?_⟩
-  have hsq : ‖x - z‖ ^ 2 ≤ ‖x - y‖ ^ 2 :=
-    sq_le_sq' (by linarith [norm_nonneg (x - z), norm_nonneg (x - y)]) (hmin y hy)
-  rw [show x - y = (x - z) - (y - z) by abel, norm_sub_sq_real (x - z) (y - z)] at hsq; linarith
+    (hz : z ∈ S) (hmin : ∀ y ∈ S, ‖x - z‖ ≤ ‖x - y‖) : x - z ∈ innerProximalNormalCone S z :=
+  PaperLib.Optimization.sub_mem_proximalNormalCone_of_mem_metricProjSet
+    (Metric.mem_metricProjSet_iff.mpr ⟨hz, fun y hy ↦ by
+      simpa only [dist_eq_norm] using hmin y hy⟩)
 
 /-- Any proximal normal is realized by a nearest-point projection along `z + t • v`. -/
 theorem exists_pos_isMinOn_norm_of_mem_innerProximalNormalCone {S : Set H} {z v : H}
     (hv : v ∈ innerProximalNormalCone S z) :
     ∃ t > (0 : ℝ), ∀ y ∈ S, ‖(z + t • v) - z‖ ≤ ‖(z + t • v) - y‖ := by
-  rcases hv with ⟨_, γ, hγ, hb⟩; refine ⟨1 / (2 * γ), by positivity, fun y hy ↦ ?_⟩
-  set t : ℝ := 1 / (2 * γ)
-  have h1 : 2 * (t * ⟪v, y - z⟫_ℝ) ≤ 2 * (t * (γ * ‖y - z‖ ^ 2)) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hb y hy) (by positivity)) zero_le_two
-  have h2 : 2 * t * γ = 1 := by dsimp [t]; field_simp [hγ.ne']
-  have hsq : ‖(z + t • v) - z‖ ^ 2 ≤ ‖(z + t • v) - y‖ ^ 2 := by
-    rw [show (z + t • v) - y = t • v - (y - z) by abel, add_sub_cancel_left,
-      norm_sub_sq_real, real_inner_smul_left]; nlinarith [sq_nonneg ‖y - z‖]
-  exact le_of_sq_le_sq hsq (norm_nonneg _)
+  obtain ⟨t, ht, hproj⟩ :=
+    PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_metricProjSet.mp hv
+  exact ⟨t, ht, fun y hy ↦ by
+    simpa only [dist_eq_norm] using (Metric.mem_metricProjSet_iff.mp hproj).2 y hy⟩
 
 /-- Every proximal normal belongs to the primal Fréchet normal cone. -/
 theorem innerProximalNormalCone_subset_innerFrechetNormalCone (S : Set H) (z : H) :
-    innerProximalNormalCone S z ⊆ innerFrechetNormalCone S z := by
-  rintro v ⟨hz, γ, hγ, hb⟩; rw [mem_innerFrechetNormalCone_iff_exists_pos]
-  refine ⟨hz, fun ε hε ↦ ⟨ε / γ, div_pos hε hγ, fun y hy hnorm ↦ ?_⟩⟩
-  calc ⟪v, y - z⟫_ℝ ≤ γ * ‖y - z‖ ^ 2 := hb y hy
-    _ = (γ * ‖y - z‖) * ‖y - z‖ := by rw [sq]; ring
-    _ ≤ (γ * (ε / γ)) * ‖y - z‖ :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnorm.le hγ.le) (norm_nonneg _)
-    _ = ε * ‖y - z‖ := by rw [mul_div_cancel₀ _ hγ.ne']
+    innerProximalNormalCone S z ⊆ innerFrechetNormalCone S z :=
+  PaperLib.Optimization.proximalNormalCone_subset_innerFrechetNormalCone S z
 
 /-- For convex `S`, `innerProximalNormalCone S z = innerFrechetNormalCone S z`. -/
 theorem innerProximalNormalCone_eq_innerFrechetNormalCone_of_convex {S : Set H} (hS : Convex ℝ S)
     (z : H) : innerProximalNormalCone S z = innerFrechetNormalCone S z := by
   refine Subset.antisymm (innerProximalNormalCone_subset_innerFrechetNormalCone S z) fun v hv ↦ ?_
   rw [mem_innerFrechetNormalCone_iff] at hv
-  exact ⟨hv.1, 1, zero_lt_one, fun y hy ↦
-    ((mem_frechetNormalCone_iff_of_convex hS hv.1).mp hv y hy).trans (by simp)⟩
+  exact ⟨hv.1, 0, le_rfl, fun y hy ↦ by
+    simpa using (mem_frechetNormalCone_iff_of_convex hS hv.1).mp hv y hy⟩
 
 /-- Translation invariance of `innerProximalNormalCone`. -/
 theorem innerProximalNormalCone_translate (S : Set H) (z a : H) :
     innerProximalNormalCone ((· + a) '' S) (z + a) = innerProximalNormalCone S z := by
-  ext v; simp only [mem_innerProximalNormalCone_iff, mem_image]
-  refine and_congr ⟨fun ⟨x, hx, hxa⟩ ↦ add_right_cancel hxa ▸ hx, fun hz ↦ ⟨z, hz, rfl⟩⟩ ?_
-  refine exists_congr fun γ ↦ and_congr_right fun _ ↦
-    ⟨fun h y hy ↦ by simpa [add_sub_add_right_eq_sub] using h (y + a) ⟨y, hy, rfl⟩,
-     fun h _ ⟨y, hy, hy'⟩ ↦ by subst hy'; simpa [add_sub_add_right_eq_sub] using h y hy⟩
+  ext v
+  exact PaperLib.Optimization.proximalNormalCone_translate S z a v
 
 /-- Shifting by `l ∈ Convex.linealitySpace S` preserves `innerProximalNormalCone S`. -/
 theorem innerProximalNormalCone_add_mem_linealitySpace {S : Set H} {z l : H}
@@ -878,6 +860,7 @@ end PolarityFiniteDim
 section Witnesses
 
 /-- Nonconvex parallel vertical lines `{u | u 0 = 0 ∨ u 0 = 1}` in `EuclideanSpace ℝ (Fin 2)`. -/
+@[expose]
 def parallelLinesSet : Set (EuclideanSpace ℝ (Fin 2)) := {u | u 0 = 0 ∨ u 0 = 1}
 
 /-- Definitional unfolding of `VariationalAnalysis.parallelLinesSet`. -/
@@ -901,7 +884,7 @@ theorem single_zero_notMem_linealitySpace_parallelLinesSet :
 
 /-- Active basepoint-invariance witness for `posTangentConeAt` along the generalized lineality
 space of `parallelLinesSet`. -/
-theorem posTangentConeAt_parallelLinesSet_add_witness :
+example :
     posTangentConeAt parallelLinesSet (0 + EuclideanSpace.single 1 (1 : ℝ)) =
       posTangentConeAt parallelLinesSet 0 :=
   posTangentConeAt_add_mem_linealitySpace single_one_mem_linealitySpace_parallelLinesSet
@@ -909,13 +892,14 @@ theorem posTangentConeAt_parallelLinesSet_add_witness :
 /-- Positive witness for `innerProximalNormalCone` on `Set.Iic (0 : ℝ)`. -/
 theorem one_mem_innerProximalNormalCone_Iic_zero :
     (1 : ℝ) ∈ innerProximalNormalCone (Set.Iic (0 : ℝ)) 0 :=
-  ⟨le_rfl, 1, zero_lt_one, fun y hy ↦ by
+  ⟨le_rfl, 0, le_rfl, fun y hy ↦ by
     simp only [sub_zero, RCLike.inner_apply, conj_trivial]
-    nlinarith [Set.mem_Iic.mp hy, sq_nonneg y]⟩
+    nlinarith [Set.mem_Iic.mp hy]⟩
 
 /-- Negative witness for `innerProximalNormalCone` on `Set.Iic (0 : ℝ)`. -/
 theorem neg_one_notMem_innerProximalNormalCone_Iic_zero :
     (-1 : ℝ) ∉ innerProximalNormalCone (Set.Iic (0 : ℝ)) 0 := by
+  rw [mem_innerProximalNormalCone_iff]
   rintro ⟨_, γ, hγ, hb⟩
   have h1 := hb (-(1 / (2 * γ))) (by rw [Set.mem_Iic, neg_nonpos]; positivity)
   simp only [sub_zero, RCLike.inner_apply, conj_trivial, norm_neg,
@@ -925,14 +909,16 @@ theorem neg_one_notMem_innerProximalNormalCone_Iic_zero :
   linarith [show 1 / (2 * γ) = 2 * (1 / (4 * γ)) by ring]
 
 /-- Polynomial cusp curve `{(t^2, -t^3) | t ≥ 0}` separating proximal and Fréchet normals. -/
-def cuspCurveSet : Set (EuclideanSpace ℝ (Fin 2)) := {u | 0 ≤ u 0 ∧ u 1 ≤ 0 ∧ u 1 ^ 2 = u 0 ^ 3}
+@[expose]
+def cuspCurveSet : Set (EuclideanSpace ℝ (Fin 2)) :=
+  {u | 0 ≤ u 0 ∧ u 1 ≤ 0 ∧ u 1 ^ 2 = u 0 ^ 3}
 
 /-- Definitional unfolding of `VariationalAnalysis.cuspCurveSet`. -/
 theorem cuspCurveSet_def :
     cuspCurveSet = {u : EuclideanSpace ℝ (Fin 2) | 0 ≤ u 0 ∧ u 1 ≤ 0 ∧ u 1 ^ 2 = u 0 ^ 3} := rfl
 
 /-- Membership characterization for `VariationalAnalysis.cuspCurveSet`. -/
-@[simp, grind =] theorem mem_cuspCurveSet_iff {u : EuclideanSpace ℝ (Fin 2)} :
+@[grind =] theorem mem_cuspCurveSet_iff {u : EuclideanSpace ℝ (Fin 2)} :
     u ∈ cuspCurveSet ↔ 0 ≤ u 0 ∧ u 1 ≤ 0 ∧ u 1 ^ 2 = u 0 ^ 3 := Iff.rfl
 
 /-- Active Fréchet normal at the cusp origin: `-e₁ ∈ innerFrechetNormalCone cuspCurveSet 0`. -/
@@ -954,6 +940,7 @@ theorem neg_single_one_mem_innerFrechetNormalCone_cuspCurveSet :
 /-- Strict separation witness: `-e₁ ∉ innerProximalNormalCone cuspCurveSet 0`. -/
 theorem neg_single_one_notMem_innerProximalNormalCone_cuspCurveSet :
     -EuclideanSpace.single 1 (1 : ℝ) ∉ innerProximalNormalCone cuspCurveSet 0 := by
+  rw [mem_innerProximalNormalCone_iff]
   rintro ⟨_, γ, hγ, hb⟩
   let t : ℝ := 1 / (2 * (γ + 1)); have ht_pos : 0 < t := by positivity
   let y : EuclideanSpace ℝ (Fin 2) :=

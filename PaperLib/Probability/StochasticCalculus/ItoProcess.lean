@@ -11,7 +11,9 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Probability.BrownianMotion.QuadraticVariation
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 
 /-!
 # `L²` Brownian Itô Processes, Expectation Product Rules, and Increment Orthogonality
@@ -33,6 +35,11 @@ product rules, conditional `L²` contraction, and Brownian increment orthogonali
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_mul_brownian_sub_mul_itoIntegral_sub`
 * `ProbabilityTheory.exists_nontrivial_isBrownianItoProcess`,
   `ProbabilityTheory.exists_nontrivial_not_isBrownianItoProcess`
+
+## References
+
+* Manfen An, Rui Gao, Yanqing Wang, *Minimal norm control problems for linear mean-field control
+  systems*, arXiv:2610.17825 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,10 +466,10 @@ private lemma memLp_and_integral_sq_sSup_abs_Icc_le (hc : ∀ᵐ ω ∂P, Contin
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (Set.Icc (0 : ℝ≥0) T)
   have : Countable D := hDc.to_subtype
   have hSX_ae_meas : AEStronglyMeasurable S_X P :=
-    (Measurable.iSup fun d : D ↦ ((h.stronglyAdapted d.1.1).mono (ℱ.le _)).norm.measurable)
+    (Measurable.iSup fun d : D ↦ ((h.stronglyAdapted d.val.val).mono (ℱ.le _)).norm.measurable)
       |>.aestronglyMeasurable.congr (h.ae_continuous.mono fun ω hcX ↦ by
         dsimp only [S_X]; rw [Set.image_eq_range, sSup_range]
-        exact hDd.ciSup' (hcX.abs.comp continuous_subtype_val))
+        exact hDd.ciSup' (hcX.abs.comp continuous_subtypeVal))
   have hpoint : ∀ᵐ ω ∂P, 0 ≤ S_X ω ∧ S_X ω ≤ |X₀ ω| + B ω + S_M ω := by
     filter_upwards [h.indist_itoProcess hc, h.ae_continuous,
       hW.ae_continuous_itoIntegral hc h.brownianIntegrable_diffusion,

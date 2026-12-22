@@ -14,7 +14,10 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Conformal
@@ -75,6 +78,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   the Laplacian, I: Existence*, J. London Math. Soc. (2) 46 (1992), 557–565.
 * F. Hang, *On the higher order conformal covariant operators on the sphere*, Commun. Contemp.
   Math. 9 (2007), 279–299, Section 2.
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

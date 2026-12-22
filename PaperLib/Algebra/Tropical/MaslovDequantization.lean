@@ -98,6 +98,8 @@ standard Lean axioms:
   Graduate Studies in Mathematics, vol. 161, American Mathematical Society, ISBN 978-0-8218-5198-2.
 * [P. Butkovič, *Max-linear Systems: Theory and Algorithms*][butkovic2010] (2010),
   Springer Monographs in Mathematics, Springer-Verlag, doi:10.1007/978-1-84996-299-5.
+* Özgür Ceyhan, *Algorithmic Complexities in Backpropagation and Tropical Neural Networks*,
+  arXiv:2101.00717 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -335,10 +337,10 @@ noncomputable def maslovDequantize (h : ℝ) (hh : 1 < h) (y : ℝ≥0) : Maslov
 
 theorem maslovQuantize_maslovDequantize {h : ℝ} (hh : 1 < h) (y : ℝ≥0) :
     maslovQuantize h hh (maslovDequantize h hh y) = y := by
-  apply Subtype.ext
+  apply Nonneg.ext
   change maslovExp h (maslovLog h (y : ℝ)) = (y : ℝ)
   by_cases hy : (y : ℝ) ≤ 0
-  · have hy0 : (y : ℝ) = 0 := le_antisymm hy y.2
+  · have hy0 : (y : ℝ) = 0 := le_antisymm hy y.val_nonneg
     rw [maslovLog_of_nonpos hy, maslovExp_bot, hy0]
   · push Not at hy
     rw [maslovLog_of_pos hy, maslovExp_coe,
@@ -397,13 +399,13 @@ theorem MaslovSemiring.toWithBot_mul (h : ℝ) (hh : 1 < h) (a b : MaslovSemirin
 
 private lemma maslovQuantize_zero {h : ℝ} (hh : 1 < h) :
     maslovQuantize h hh 0 = 0 := by
-  apply Subtype.ext
+  apply Nonneg.ext
   change maslovExp h (0 : MaslovSemiring h hh).toWithBot = 0
   rw [MaslovSemiring.toWithBot_zero, maslovExp_bot]
 
 private lemma maslovQuantize_one {h : ℝ} (hh : 1 < h) :
     maslovQuantize h hh 1 = 1 := by
-  apply Subtype.ext
+  apply Nonneg.ext
   change maslovExp h (1 : MaslovSemiring h hh).toWithBot = 1
   rw [MaslovSemiring.toWithBot_one, maslovExp_coe, Real.rpow_zero]
 
@@ -416,7 +418,7 @@ private lemma maslovQuantize_add {h : ℝ} (hh : 1 < h) (a b : MaslovSemiring h 
 
 private lemma maslovQuantize_mul {h : ℝ} (hh : 1 < h) (a b : MaslovSemiring h hh) :
     maslovQuantize h hh (a * b) = maslovQuantize h hh a * maslovQuantize h hh b := by
-  apply Subtype.ext
+  apply Nonneg.ext
   change maslovExp h (a.toWithBot + b.toWithBot) =
     maslovExp h a.toWithBot * maslovExp h b.toWithBot
   cases ha : a.toWithBot with
@@ -611,22 +613,22 @@ def posOrthant (ι : Type*) : Set (ι → ℝ) :=
 `posOrthant ι` onto `ι → ℝ`, with inverse `u ↦ (i ↦ h ^ (u i))`. -/
 noncomputable def logBaseHomeomorph {ι : Type*} (h : ℝ) (hh : 1 < h) :
     posOrthant ι ≃ₜ (ι → ℝ) where
-  toFun x i := Real.logb h (x.1 i)
+  toFun x i := Real.logb h (x.val i)
   invFun u := ⟨fun i ↦ h ^ u i, fun i ↦ Real.rpow_pos_of_pos (zero_lt_one.trans hh) (u i)⟩
   left_inv x := by
     ext i
-    exact Real.rpow_logb (zero_lt_one.trans hh) hh.ne' (x.2 i)
+    exact Real.rpow_logb (zero_lt_one.trans hh) hh.ne' (x.property i)
   right_inv u := by
     ext i
     exact Real.logb_rpow (zero_lt_one.trans hh) hh.ne'
   continuous_toFun := by
     refine continuous_pi fun i ↦ ?_
-    have hcoord : Continuous (fun x : posOrthant ι ↦ x.1 i) :=
-      (continuous_apply i).comp continuous_subtype_val
-    have hlog : Continuous (fun x : posOrthant ι ↦ Real.log (x.1 i)) :=
-      hcoord.log fun x ↦ (x.2 i).ne'
-    have heq : (fun x : posOrthant ι ↦ Real.logb h (x.1 i)) =
-        fun x : posOrthant ι ↦ Real.log (x.1 i) * (Real.log h)⁻¹ := by
+    have hcoord : Continuous (fun x : posOrthant ι ↦ x.val i) :=
+      (continuous_apply i).comp continuous_subtypeVal
+    have hlog : Continuous (fun x : posOrthant ι ↦ Real.log (x.val i)) :=
+      hcoord.log fun x ↦ (x.property i).ne'
+    have heq : (fun x : posOrthant ι ↦ Real.logb h (x.val i)) =
+        fun x : posOrthant ι ↦ Real.log (x.val i) * (Real.log h)⁻¹ := by
       ext x
       rw [Real.logb, div_eq_mul_inv]
     rw [heq]
@@ -642,12 +644,12 @@ noncomputable def logBaseHomeomorph {ι : Type*} (h : ℝ) (hh : 1 < h) :
 
 @[simp]
 theorem logBaseHomeomorph_apply {ι : Type*} (h : ℝ) (hh : 1 < h) (x : posOrthant ι) (i : ι) :
-    logBaseHomeomorph h hh x i = Real.logb h (x.1 i) := by
+    logBaseHomeomorph h hh x i = Real.logb h (x.val i) := by
   rfl
 
 @[simp]
 theorem logBaseHomeomorph_symm_apply {ι : Type*} (h : ℝ) (hh : 1 < h) (u : ι → ℝ) (i : ι) :
-    ((logBaseHomeomorph h hh).symm u).1 i = h ^ u i := by
+    ((logBaseHomeomorph h hh).symm u).val i = h ^ u i := by
   rfl
 
 /-- Derivative of `b ↦ Real.logb b x` with respect to the base `b` at `h > 1`. -/
@@ -1145,12 +1147,12 @@ theorem exists_realTropicalPoly_sub_approx_on_compact {ι : Type*} [Fintype ι]
     {K : Set (ι → ℝ)} (hK : IsCompact K) (f : C(K, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (V₁ V₂ : Finset (ι → ℕ)) (hV₁ : V₁.Nonempty) (hV₂ : V₂.Nonempty)
       (a₁ a₂ : (ι → ℕ) → ℝ),
-      ∀ x : K, |evalRealTropicalPoly V₁ hV₁ a₁ x.1 -
-        evalRealTropicalPoly V₂ hV₂ a₂ x.1 - f x| < ε := by
+      ∀ x : K, |evalRealTropicalPoly V₁ hV₁ a₁ x.val -
+        evalRealTropicalPoly V₂ hV₂ a₂ x.val - f x| < ε := by
   have _instCompact : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let L : Set C(K, ℝ) :=
     {F | ∃ g₁ g₂ : (ι → ℝ) → ℝ, IsRealTropicalPolyFn g₁ ∧ IsRealTropicalPolyFn g₂ ∧
-      ∀ x : K, F x = g₁ x.1 - g₂ x.1}
+      ∀ x : K, F x = g₁ x.val - g₂ x.val}
   have hL_nonempty : L.Nonempty := by
     refine ⟨ContinuousMap.const K 0, fun _ ↦ 0, fun _ ↦ 0,
       isRealTropicalPolyFn_const 0, isRealTropicalPolyFn_const 0, fun _ ↦ by simp⟩
@@ -1160,15 +1162,15 @@ theorem exists_realTropicalPoly_sub_approx_on_compact {ι : Type*} [Fintype ι]
       (isRealTropicalPolyFn_add hp₁ hq₂) (isRealTropicalPolyFn_add hp₂ hq₁)
     refine ⟨evalRealTropicalPoly V hV a, fun x ↦ q₁ x + q₂ x, ⟨V, hV, a, rfl⟩,
       isRealTropicalPolyFn_add hq₁ hq₂, fun x ↦ ?_⟩
-    have hm : evalRealTropicalPoly V hV a x.1 = max (p₁ x.1 + q₂ x.1) (p₂ x.1 + q₁ x.1) :=
-      (congr_fun hmax x.1).symm
-    change max (F₁ x) (F₂ x) = evalRealTropicalPoly V hV a x.1 - (q₁ x.1 + q₂ x.1)
+    have hm : evalRealTropicalPoly V hV a x.val = max (p₁ x.val + q₂ x.val) (p₂ x.val + q₁ x.val) :=
+      (congr_fun hmax x.val).symm
+    change max (F₁ x) (F₂ x) = evalRealTropicalPoly V hV a x.val - (q₁ x.val + q₂ x.val)
     rw [hF₁ x, hF₂ x, hm]
-    rcases le_total (p₁ x.1 - q₁ x.1) (p₂ x.1 - q₂ x.1) with hle | hle
-    · have hle' : p₁ x.1 + q₂ x.1 ≤ p₂ x.1 + q₁ x.1 := by linarith
+    rcases le_total (p₁ x.val - q₁ x.val) (p₂ x.val - q₂ x.val) with hle | hle
+    · have hle' : p₁ x.val + q₂ x.val ≤ p₂ x.val + q₁ x.val := by linarith
       rw [max_eq_right hle, max_eq_right hle']
       ring
-    · have hle' : p₂ x.1 + q₁ x.1 ≤ p₁ x.1 + q₂ x.1 := by linarith
+    · have hle' : p₂ x.val + q₁ x.val ≤ p₁ x.val + q₂ x.val := by linarith
       rw [max_eq_left hle, max_eq_left hle']
       ring
   have hL_inf : ∀ F₁ ∈ L, ∀ F₂ ∈ L, F₁ ⊓ F₂ ∈ L := by
@@ -1177,15 +1179,15 @@ theorem exists_realTropicalPoly_sub_approx_on_compact {ι : Type*} [Fintype ι]
       (isRealTropicalPolyFn_add hq₁ hp₂) (isRealTropicalPolyFn_add hq₂ hp₁)
     refine ⟨fun x ↦ p₁ x + p₂ x, evalRealTropicalPoly V hV a,
       isRealTropicalPolyFn_add hp₁ hp₂, ⟨V, hV, a, rfl⟩, fun x ↦ ?_⟩
-    have hm : evalRealTropicalPoly V hV a x.1 = max (q₁ x.1 + p₂ x.1) (q₂ x.1 + p₁ x.1) :=
-      (congr_fun hmax x.1).symm
-    change min (F₁ x) (F₂ x) = (p₁ x.1 + p₂ x.1) - evalRealTropicalPoly V hV a x.1
+    have hm : evalRealTropicalPoly V hV a x.val = max (q₁ x.val + p₂ x.val) (q₂ x.val + p₁ x.val) :=
+      (congr_fun hmax x.val).symm
+    change min (F₁ x) (F₂ x) = (p₁ x.val + p₂ x.val) - evalRealTropicalPoly V hV a x.val
     rw [hF₁ x, hF₂ x, hm]
-    rcases le_total (p₁ x.1 - q₁ x.1) (p₂ x.1 - q₂ x.1) with hle | hle
-    · have hle' : q₂ x.1 + p₁ x.1 ≤ q₁ x.1 + p₂ x.1 := by linarith
+    rcases le_total (p₁ x.val - q₁ x.val) (p₂ x.val - q₂ x.val) with hle | hle
+    · have hle' : q₂ x.val + p₁ x.val ≤ q₁ x.val + p₂ x.val := by linarith
       rw [min_eq_left hle, max_eq_left hle']
       ring
-    · have hle' : q₁ x.1 + p₂ x.1 ≤ q₂ x.1 + p₁ x.1 := by linarith
+    · have hle' : q₁ x.val + p₂ x.val ≤ q₂ x.val + p₁ x.val := by linarith
       rw [min_eq_right hle, max_eq_right hle']
       ring
   have hL_sep : L.SeparatesPointsStrongly := by
@@ -1195,24 +1197,24 @@ theorem exists_realTropicalPoly_sub_approx_on_compact {ι : Type*} [Fintype ι]
       refine ⟨ContinuousMap.const K (v x), ⟨fun _ ↦ v x, fun _ ↦ 0,
         isRealTropicalPolyFn_const (v x), isRealTropicalPolyFn_const 0, fun _ ↦ by simp⟩,
         rfl, rfl⟩
-    · have hval_ne : x.1 ≠ y.1 := Subtype.coe_ne_coe.mpr hxy
-      have hex_i : ∃ i₀ : ι, x.1 i₀ ≠ y.1 i₀ := by
+    · have hval_ne : x.val ≠ y.val := Subtype.coe_ne_coe.mpr hxy
+      have hex_i : ∃ i₀ : ι, x.val i₀ ≠ y.val i₀ := by
         by_contra! hall
         exact hval_ne (funext hall)
       rcases hex_i with ⟨i₀, hi₀⟩
-      have construct_pair : ∀ (a b : K) (ua ub : ℝ), a.1 i₀ < b.1 i₀ →
+      have construct_pair : ∀ (a b : K) (ua ub : ℝ), a.val i₀ < b.val i₀ →
           ∃ F ∈ L, F a = ua ∧ F b = ub := by
         intro a b ua ub hab
         rcases le_total ua ub with hu | hu
         · obtain ⟨g, ⟨V, hV, coeff, rfl⟩, hga, hgb⟩ := isRealTropicalPolyFn_ramp_sep hab hu
-          let F : C(K, ℝ) := ⟨fun z ↦ evalRealTropicalPoly V hV coeff z.1,
-            (continuous_evalRealTropicalPoly V hV coeff).comp continuous_subtype_val⟩
+          let F : C(K, ℝ) := ⟨fun z ↦ evalRealTropicalPoly V hV coeff z.val,
+            (continuous_evalRealTropicalPoly V hV coeff).comp continuous_subtypeVal⟩
           exact ⟨F, ⟨evalRealTropicalPoly V hV coeff, fun _ ↦ 0, ⟨V, hV, coeff, rfl⟩,
             isRealTropicalPolyFn_const 0, fun z ↦ by simp [F]⟩, hga, hgb⟩
         · have hneg : -ua ≤ -ub := neg_le_neg hu
           obtain ⟨g, ⟨V, hV, coeff, rfl⟩, hga, hgb⟩ := isRealTropicalPolyFn_ramp_sep hab hneg
-          let F : C(K, ℝ) := ⟨fun z ↦ -evalRealTropicalPoly V hV coeff z.1,
-            ((continuous_evalRealTropicalPoly V hV coeff).comp continuous_subtype_val).neg⟩
+          let F : C(K, ℝ) := ⟨fun z ↦ -evalRealTropicalPoly V hV coeff z.val,
+            ((continuous_evalRealTropicalPoly V hV coeff).comp continuous_subtypeVal).neg⟩
           refine ⟨F, ⟨fun _ ↦ 0, evalRealTropicalPoly V hV coeff,
             isRealTropicalPolyFn_const 0, ⟨V, hV, coeff, rfl⟩, fun z ↦ by simp [F]⟩, ?_, ?_⟩
           · simp [F, hga]

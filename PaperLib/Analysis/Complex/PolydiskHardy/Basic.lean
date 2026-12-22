@@ -7,8 +7,11 @@ module
 
 public import PaperLib.Analysis.Complex.DiskSpace.RadialDensity
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -45,6 +48,12 @@ the Poisson / F. and M. Riesz boundary Fourier characterization of `Complex.Disk
   `Complex.DiskHardySpace.mem_range_boundaryLp_one_iff`,
   `Complex.DiskHardySpace.existsUnique_boundaryLp_one_eq`,
   `Complex.DiskHardySpace.eq_const_of_ae_im_eq_zero_of_mem_range_boundaryLp_one`.
+
+## References
+
+* Shunhua Sun, Anjian Xu, *Characterizations of functions in wandering subspaces of the Bergman
+  Shift via the Hardy space of the Bidisc*, arXiv:2209.08981 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -212,7 +221,7 @@ private theorem orthogonal_span_hardyMode_eq_bot (d : Type*) [Fintype d] :
   refine (mFourierBasis (d := d)).repr.injective ?_
   rw [map_zero]
   refine lp.ext (funext fun n ↦ ?_)
-  simp only [lp.coeFn_zero, Pi.zero_apply, mFourierBasis_repr_torus]
+  simp only [FunLike.coe_zero, Pi.zero_apply, mFourierBasis_repr_torus]
   by_cases hn : ∀ i, 0 ≤ n i
   · let α : d → ℕ := fun i ↦ (n i).toNat
     have hα : (fun i ↦ (α i : ℤ)) = n := funext fun i ↦ Int.toNat_of_nonneg (hn i)
@@ -443,19 +452,19 @@ theorem norm_diskFunction_le (f : PolydiskHardySpace d) {z : d → ℂ} (hz : �
       rw [LinearIsometryEquiv.norm_map, hknorm, mul_comm]
 
 @[simp] theorem diskFunction_zero (z : d → ℂ) : (0 : PolydiskHardySpace d).diskFunction z = 0 := by
-  simp only [diskFunction_def, map_zero, lp.coeFn_zero, Pi.zero_apply, zero_mul, tsum_zero]
+  simp only [diskFunction_def, map_zero, FunLike.coe_zero, Pi.zero_apply, zero_mul, tsum_zero]
 
 /-- On the open unit polydisk, `diskFunction` is additive in `f`. -/
 theorem diskFunction_add (f g : PolydiskHardySpace d) {z : d → ℂ} (hz : ∀ i, ‖z i‖ < 1) :
     (f + g).diskFunction z = f.diskFunction z + g.diskFunction z :=
   ((f + g).hasSum_diskFunction hz).unique <| by
-    simpa only [map_add, lp.coeFn_add, Pi.add_apply, add_mul] using
+    simpa only [map_add, FunLike.coe_add, Pi.add_apply, add_mul] using
       (f.hasSum_diskFunction hz).add (g.hasSum_diskFunction hz)
 
 /-- `diskFunction` commutes with complex scalar multiplication at every point. -/
 theorem diskFunction_smul (c : ℂ) (f : PolydiskHardySpace d) (z : d → ℂ) :
     (c • f).diskFunction z = c * f.diskFunction z := by
-  simp only [diskFunction_def, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
+  simp only [diskFunction_def, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
     tsum_mul_left]
 
 @[simp] theorem diskFunction_hardyBasis (α : d → ℕ) (z : d → ℂ) :
@@ -493,10 +502,10 @@ theorem norm_evalCLM_le {z : d → ℂ} (hz : ∀ i, ‖z i‖ < 1) :
     (Finset.prod_nonneg fun i _ ↦ Real.rpow_nonneg (by nlinarith [norm_nonneg (z i), hz i]) _) _
 
 private lemma fourier_one_pow (k : ℕ) (x : UnitAddCircle) :
-    (fourier (T := 1) (1 : ℤ) x : ℂ) ^ k = fourier (T := 1) (k : ℤ) x := by
+    (AddCircle.fourier (T := 1) (1 : ℤ) x : ℂ) ^ k = AddCircle.fourier (T := 1) (k : ℤ) x := by
   induction k with
   | zero => simp
-  | succ k ih => rw [pow_succ, ih, ← fourier_add]; congr 2
+  | succ k ih => rw [pow_succ, ih, ← AddCircle.fourier_add]; congr 2
 
 /-- **Interior uniqueness for `PolydiskHardySpace`**: if two boundary Hardy functions have the same
 interior `diskFunction` throughout the open unit polydisk, then they are equal in
@@ -518,12 +527,12 @@ theorem ext_of_diskFunction_eq {f g : PolydiskHardySpace d}
     Summable.of_norm_bounded (u.summable_norm_repr_mul_prod_pow hz₀) fun β ↦ by
       rw [norm_smul, mFourier_norm, mul_one]
   have hS_eq_zero : ∑' β : d → ℕ, S β = 0 := by
-    ext θ; rw [← ContinuousMap.tsum_apply hS_sum θ, ContinuousMap.zero_apply]
-    let zθ : d → ℂ := fun i ↦ (1 / 2 : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)
+    ext θ; rw [tsum_apply hS_sum θ, zero_apply]
+    let zθ : d → ℂ := fun i ↦ (1 / 2 : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)
     have hzθ : ∀ i : d, ‖zθ i‖ < 1 := fun i ↦ by
-      simp only [zθ, norm_mul, fourier_apply, Circle.norm_coe, mul_one]; norm_num
+      simp only [zθ, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]; norm_num
     rw [← hu zθ hzθ, diskFunction_def]; exact tsum_congr fun β ↦ by
-      simp only [S, zθ, ContinuousMap.smul_apply, smul_eq_mul, mFourier, ContinuousMap.coe_mk,
+      simp only [S, zθ, smul_apply, smul_eq_mul, mFourier, ContinuousMap.coe_mk,
         mul_pow, Finset.prod_mul_distrib, fourier_one_pow, mul_assoc]
   have hLp_sum : Summable (fun β : d → ℕ ↦
       ((hardyBasis d).repr u β * ∏ i : d, (1 / 2 : ℂ) ^ β i) •
@@ -536,7 +545,7 @@ theorem ext_of_diskFunction_eq {f g : PolydiskHardySpace d}
     rw [map_zero, ContinuousLinearMap.map_tsum _ hS_sum] at hmap
     exact Eq.trans (tsum_congr fun β ↦ by simp only [S, coe_mFourierBasis, map_smul]; rfl) hmap
   refine (hardyBasis d).repr.injective ?_
-  rw [map_zero]; refine lp.ext (funext fun α ↦ ?_); simp only [lp.coeFn_zero, Pi.zero_apply]
+  rw [map_zero]; refine lp.ext (funext fun α ↦ ?_); simp only [FunLike.coe_zero, Pi.zero_apply]
   have hpair := congrArg (innerSL ℂ (mFourierBasis (d := d) (fun i ↦ (α i : ℤ)))) hLp_zero
   rw [map_zero, ContinuousLinearMap.map_tsum _ hLp_sum, tsum_eq_single α (fun β hβ ↦ by
     have hne : (fun i ↦ (α i : ℤ)) ≠ (fun i ↦ (β i : ℤ)) := fun h ↦
@@ -566,21 +575,21 @@ section NegativeModes
 ($1 \le p < \infty$). -/
 theorem fourierCoeff_boundaryLp_neg (p : ℝ) [Fact (1 ≤ p)] {n : ℤ} (hn : n < 0)
     (f : DiskHardySpace p) :
-    fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) n = 0 := by
+    AddCircle.fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) n = 0 := by
   set μ := PolydiscHardyCore.unitCircleMeasure; set q : ℝ≥0∞ := ENNReal.ofReal p
   have hq1 : (1 : ℝ≥0∞) ≤ q := ENNReal.ofReal_one ▸ ENNReal.ofReal_le_ofReal (Fact.out : 1 ≤ p)
-  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ fourier (T := 1) (-n) θ
+  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ AddCircle.fourier (T := 1) (-n) θ
   have hχ_norm : ∀ θ : AddCircle (1 : ℝ), ‖χ θ‖ = 1 := fun θ ↦ by
-    simp only [χ, fourier_apply, Circle.norm_coe]
-  have hχ_cont : Continuous χ := (fourier (T := 1) (-n)).continuous
+    simp only [χ, AddCircle.fourier_apply, Circle.norm_coe]
+  have hχ_cont : Continuous χ := (AddCircle.fourier (T := 1) (-n)).continuous
   let uFn : ℝ → Lp ℂ q μ := fun r ↦
     if hr : r ∈ Set.Ico (0 : ℝ) 1 then radialSliceLp p r hr.1 hr.2 f else 0
   let bv : Lp ℂ q μ := boundaryLp p f
-  have hfc_eq : ∀ v : Lp ℂ q μ, fourierCoeff (v : AddCircle (1 : ℝ) → ℂ) n =
+  have hfc_eq : ∀ v : Lp ℂ q μ, AddCircle.fourierCoeff (v : AddCircle (1 : ℝ) → ℂ) n =
       ∫ θ, (v : AddCircle (1 : ℝ) → ℂ) θ * χ θ ∂μ := fun v ↦ by
     let vf : AddCircle (1 : ℝ) → ℂ := (v : AddCircle (1 : ℝ) → ℂ)
-    change fourierCoeff vf n = ∫ θ, vf θ * χ θ ∂PolydiscHardyCore.unitCircleMeasure
-    rw [fourierCoeff, PolydiscHardyCore.unitCircleMeasure_def]
+    change AddCircle.fourierCoeff vf n = ∫ θ, vf θ * χ θ ∂PolydiscHardyCore.unitCircleMeasure
+    rw [AddCircle.fourierCoeff, PolydiscHardyCore.unitCircleMeasure_def]
     exact congrArg (integral _) (funext fun θ ↦ by dsimp only [χ]; rw [smul_eq_mul, mul_comm])
   have hlim_lhs : Tendsto (fun r : ℝ ↦ ∫ θ, (uFn r : AddCircle (1 : ℝ) → ℂ) θ * χ θ ∂μ)
       (𝓝[<] (1 : ℝ)) (𝓝 (∫ θ, (bv : AddCircle (1 : ℝ) → ℂ) θ * χ θ ∂μ)) := by
@@ -641,15 +650,16 @@ theorem fourierCoeff_boundaryLp_neg (p : ℝ) [Fact (1 ≤ p)] {n : ℤ} (hn : n
       hχ_cont).aestronglyMeasurable) hsum_enorm]
   have hterm_zero : ∀ k : ℕ, ∫ θ, term k θ ∂μ = 0 := fun k ↦ by
     have heq : (fun θ : AddCircle (1 : ℝ) ↦ PolydiscHardyCore.circleChar θ ^ k * χ θ) =
-        fun θ ↦ (fourier (T := 1) ((k : ℤ) - n) θ : ℂ) := funext fun θ ↦ by
-      dsimp only [χ]; rw [PolydiscHardyCore.circleChar_pow, sub_eq_add_neg, fourier_add]
+        fun θ ↦ (AddCircle.fourier (T := 1) ((k : ℤ) - n) θ : ℂ) := funext fun θ ↦ by
+      dsimp only [χ]; rw [PolydiscHardyCore.circleChar_pow, sub_eq_add_neg, AddCircle.fourier_add]
     rw [show term k = fun θ ↦ (taylorCoeffCLM p k f * (r : ℂ) ^ k) *
           (PolydiscHardyCore.circleChar θ ^ k * χ θ) from funext fun _ ↦ mul_assoc _ _ _,
       integral_const_mul, heq]; dsimp only [μ]; rw [PolydiscHardyCore.unitCircleMeasure_def]
-    have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((k : ℤ) - n))
+    have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((k : ℤ) - n))
     rw [Pi.single_eq_of_ne (by omega)] at hc
-    rw [show ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) ((k : ℤ) - n) θ : ℂ)
-        ∂AddCircle.haarAddCircle = 0 by simpa [fourierCoeff, fourier_neg, smul_eq_mul] using hc,
+    rw [show ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) ((k : ℤ) - n) θ : ℂ)
+        ∂AddCircle.haarAddCircle =
+            0 by simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul] using hc,
       mul_zero]
   simp_rw [hterm_zero, tsum_zero]
 
@@ -678,58 +688,60 @@ private lemma integral_norm_eq_norm_of_lp_one
     ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
 
 private lemma norm_fourierCoeff_le_integral_norm {gf : AddCircle (1 : ℝ) → ℂ} (m : ℤ) :
-    ‖fourierCoeff gf m‖ ≤ ∫ ψ, ‖gf ψ‖ ∂PolydiscHardyCore.unitCircleMeasure := by
-  rw [fourierCoeff, ← PolydiscHardyCore.unitCircleMeasure_def]
+    ‖AddCircle.fourierCoeff gf m‖ ≤ ∫ ψ, ‖gf ψ‖ ∂PolydiscHardyCore.unitCircleMeasure := by
+  rw [AddCircle.fourierCoeff, ← PolydiscHardyCore.unitCircleMeasure_def]
   refine (norm_integral_le_integral_norm _).trans_eq (congrArg (integral _) (funext fun _ ↦ ?_))
-  rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+  rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 private lemma poisson_series_eq_of_neg_fourierCoeff_zero {gf : AddCircle (1 : ℝ) → ℂ}
     (hg_int : Integrable gf PolydiscHardyCore.unitCircleMeasure)
-    (hg_neg : ∀ n : ℤ, n < 0 → fourierCoeff gf n = 0)
+    (hg_neg : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff gf n = 0)
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : AddCircle (1 : ℝ)) :
-    (∑' k : ℕ, fourierCoeff gf (k : ℤ) * ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k) =
+    (∑' k : ℕ, AddCircle.fourierCoeff gf (k : ℤ) * ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k) =
       ∫ ψ, PolydiscHardyCore.poissonKernel r (θ - ψ) • gf ψ
         ∂PolydiscHardyCore.unitCircleMeasure := by
   let μ := PolydiscHardyCore.unitCircleMeasure
   have hpt_sum : ∀ ψ : AddCircle (1 : ℝ),
-      HasSum (fun m : ℤ ↦ (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (θ - ψ)) * gf ψ)
+      HasSum (fun m : ℤ ↦ (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (θ - ψ)) * gf ψ)
         (PolydiscHardyCore.poissonKernel r (θ - ψ) • gf ψ) := fun ψ ↦ by
     rw [Complex.real_smul]
     exact (PolydiscHardyCore.hasSum_poissonKernel hr0 hr1 (θ - ψ)).mul_right _
   have hint_sum : HasSum
-      (fun m : ℤ ↦ ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (θ - ψ)) * gf ψ ∂μ)
+      (fun m : ℤ ↦ ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (θ - ψ)) * gf ψ ∂μ)
       (∫ ψ, PolydiscHardyCore.poissonKernel r (θ - ψ) • gf ψ ∂μ) := by
     refine hasSum_integral_of_dominated_convergence (fun (m : ℤ) ψ ↦ r ^ m.natAbs * ‖gf ψ‖)
-      (fun m ↦ ((continuous_const.mul ((fourier (T := 1) m).continuous.comp
+      (fun m ↦ ((continuous_const.mul ((AddCircle.fourier (T := 1) m).continuous.comp
         (continuous_const.sub continuous_id))).aestronglyMeasurable).mul
         hg_int.aestronglyMeasurable)
       (fun m ↦ Eventually.of_forall fun _ ↦ by
         simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg hr0 _),
-          fourier_apply, Circle.norm_coe, mul_one, le_rfl])
+          AddCircle.fourier_apply, Circle.norm_coe, mul_one, le_rfl])
       (Eventually.of_forall fun _ ↦ (PolydiscHardyCore.summable_rpow_natAbs hr0 hr1).mul_right _)
       ?_ (Eventually.of_forall hpt_sum)
     rw [show (fun ψ : AddCircle (1 : ℝ) ↦ ∑' m : ℤ, r ^ m.natAbs * ‖gf ψ‖) =
       fun ψ ↦ (∑' m : ℤ, r ^ m.natAbs) * ‖gf ψ‖ from funext fun _ ↦ tsum_mul_right]
     exact hg_int.norm.const_mul _
   have hterm_int : ∀ m : ℤ,
-      ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (θ - ψ)) * gf ψ ∂μ =
-        (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m θ) * fourierCoeff gf m := fun m ↦ by
+      ∫ ψ, (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (θ - ψ)) * gf ψ ∂μ =
+        (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T :=
+            1) m θ) * AddCircle.fourierCoeff gf m := fun m ↦ by
     have hrew : ∀ ψ : AddCircle (1 : ℝ),
-        (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (θ - ψ)) * gf ψ =
-          (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m θ) *
-            (fourier (T := 1) (-m) ψ • gf ψ) := fun ψ ↦ by
-      have hfour : (fourier (T := 1) m (θ - ψ) : ℂ) =
-          fourier (T := 1) m θ * fourier (T := 1) (-m) ψ := by
+        (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (θ - ψ)) * gf ψ =
+          (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m θ) *
+            (AddCircle.fourier (T := 1) (-m) ψ • gf ψ) := fun ψ ↦ by
+      have hfour : (AddCircle.fourier (T := 1) m (θ - ψ) : ℂ) =
+          AddCircle.fourier (T := 1) m θ * AddCircle.fourier (T := 1) (-m) ψ := by
         rw [← PolydiscHardyCore.circleChar_zpow, ← PolydiscHardyCore.circleChar_zpow,
           ← PolydiscHardyCore.circleChar_zpow, sub_eq_add_neg, PolydiscHardyCore.circleChar_add,
           mul_zpow, PolydiscHardyCore.circleChar_neg, ← PolydiscHardyCore.circleChar_inv,
           inv_zpow, zpow_neg]
       rw [hfour, smul_eq_mul]; ring
-    simp_rw [hrew]; rw [integral_const_mul, fourierCoeff]
+    simp_rw [hrew]; rw [integral_const_mul, AddCircle.fourierCoeff]
     dsimp only [μ]; rw [PolydiscHardyCore.unitCircleMeasure_def]
   simp_rw [hterm_int] at hint_sum
   have hnat_sum : HasSum
-      (fun k : ℕ ↦ fourierCoeff gf (k : ℤ) * ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k)
+      (fun k : ℕ ↦ AddCircle.fourierCoeff gf (k : ℤ) *
+          ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k)
       (∫ ψ, PolydiscHardyCore.poissonKernel r (θ - ψ) • gf ψ ∂μ) := by
     have hcomp := (Function.Injective.hasSum_iff Int.ofNat_injective (fun m hm ↦ by
       have hm_neg : m < 0 := by
@@ -740,7 +752,7 @@ private lemma poisson_series_eq_of_neg_fourierCoeff_zero {gf : AddCircle (1 : �
     dsimp only [Function.comp_def, Int.ofNat_eq_natCast]
     rw [Int.natAbs_natCast, ← PolydiscHardyCore.circleChar_pow, mul_pow]; push_cast; ring
   have hsumm : Summable fun k : ℕ ↦
-      ‖fourierCoeff gf (k : ℤ) * ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k‖ :=
+      ‖AddCircle.fourierCoeff gf (k : ℤ) * ((r : ℂ) * PolydiscHardyCore.circleChar θ) ^ k‖ :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
       rw [norm_mul, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0,
         PolydiscHardyCore.norm_circleChar, mul_one]
@@ -811,13 +823,13 @@ if and only if all of its negative Fourier coefficients vanish. -/
 theorem mem_range_boundaryLp_one_iff
     (g : Lp ℂ (ENNReal.ofReal 1) PolydiscHardyCore.unitCircleMeasure) :
     g ∈ Set.range (boundaryLp 1) ↔
-      ∀ n : ℤ, n < 0 → fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) n = 0 := by
+      ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) n = 0 := by
   refine ⟨fun ⟨f, hf⟩ n hn ↦ hf ▸ fourierCoeff_boundaryLp_neg 1 hn f, fun hg_neg ↦ ?_⟩
   let gf : AddCircle (1 : ℝ) → ℂ := (g : AddCircle (1 : ℝ) → ℂ)
   have hg_haar : Integrable gf (AddCircle.haarAddCircle (T := 1)) := integrable_haar_of_lp_one g
   have hg_int : Integrable gf PolydiscHardyCore.unitCircleMeasure := by
     rwa [PolydiscHardyCore.unitCircleMeasure_def]
-  let a : ℕ → ℂ := fun k ↦ fourierCoeff gf (k : ℤ)
+  let a : ℕ → ℂ := fun k ↦ AddCircle.fourierCoeff gf (k : ℤ)
   let pSeries : FormalMultilinearSeries ℂ ℂ ℂ := FormalMultilinearSeries.ofScalars ℂ a
   have hrad : (1 : ℝ≥0∞) ≤ pSeries.radius := by
     simpa using pSeries.le_radius_of_bound ‖g‖ (r := 1) fun k ↦ by
@@ -856,7 +868,8 @@ theorem mem_range_boundaryLp_one_iff
               rw [div_one, Real.rpow_one,
                 show (1 + (1 / 2 : ℝ)) / (1 - (1 / 2 : ℝ)) = 3 by norm_num]; ring
           _ = 3 * ‖f‖ := by rw [h12, mul_one]
-    have hrpos : (0 : ℝ≥0∞) < r₀ := ENNReal.coe_pos.mpr (Subtype.mk_lt_mk.mpr (by norm_num))
+    have hrpos : (0 : ℝ≥0∞) < r₀ :=
+      ENNReal.coe_pos.mpr (NNReal.coe_pos.mp (by norm_num : (0 : ℝ) < 1 / 2))
     have hf_fp1 : HasFPowerSeriesAt f fSeries 0 :=
       (((fSeries.hasFPowerSeriesOnBall (hrpos.trans_le hfrad)).mono hrpos hfrad).hasFPowerSeriesAt
         ).congr <| by
@@ -871,7 +884,7 @@ theorem mem_range_boundaryLp_one_iff
       simpa [fSeries, pSeries, FormalMultilinearSeries.ofScalars_apply_eq] using
         congrArg (fun s : FormalMultilinearSeries ℂ ℂ ℂ ↦ s k (fun _ ↦ 1)) hser_eq
   let bvf : AddCircle (1 : ℝ) → ℂ := (boundaryLp 1 f : AddCircle (1 : ℝ) → ℂ)
-  have hfc_all : ∀ m : ℤ, fourierCoeff bvf m = fourierCoeff gf m := fun m ↦ by
+  have hfc_all : ∀ m : ℤ, AddCircle.fourierCoeff bvf m = AddCircle.fourierCoeff gf m := fun m ↦ by
     by_cases hm : 0 ≤ m
     · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hm
       exact (fourierCoeff_boundaryLp_nat 1 k f).trans (hf_taylor k)
@@ -887,7 +900,7 @@ theorem mem_range_boundaryLp_one_iff
 coefficients of `g` vanish, a unique `f : DiskHardySpace 1` satisfies `boundaryLp 1 f = g`. -/
 theorem existsUnique_boundaryLp_one_eq
     {g : Lp ℂ (ENNReal.ofReal 1) PolydiscHardyCore.unitCircleMeasure}
-    (hg : ∀ n : ℤ, n < 0 → fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) n = 0) :
+    (hg : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) n = 0) :
     ∃! f : DiskHardySpace 1, boundaryLp 1 f = g :=
   let ⟨f, hf⟩ := (mem_range_boundaryLp_one_iff g).mpr hg
   ⟨f, hf, fun _ hf' ↦ (boundaryLp 1).injective (hf'.trans hf.symm)⟩
@@ -899,26 +912,28 @@ theorem eq_const_of_ae_im_eq_zero_of_mem_range_boundaryLp_one
     (hg : g ∈ Set.range (boundaryLp 1))
     (him : ∀ᵐ θ ∂PolydiscHardyCore.unitCircleMeasure, (g θ).im = 0) :
     g = Lp.const (ENNReal.ofReal 1) PolydiscHardyCore.unitCircleMeasure
-      (fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) 0) := by
+      (AddCircle.fourierCoeff (g : AddCircle (1 : ℝ) → ℂ) 0) := by
   let gf : AddCircle (1 : ℝ) → ℂ := (g : AddCircle (1 : ℝ) → ℂ)
-  have hg_neg : ∀ n : ℤ, n < 0 → fourierCoeff gf n = 0 := (mem_range_boundaryLp_one_iff g).mp hg
+  have hg_neg : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff gf n = 0 :=
+      (mem_range_boundaryLp_one_iff g).mp hg
   have hconj_ae : ∀ᵐ θ ∂AddCircle.haarAddCircle (T := 1), starRingEnd ℂ (gf θ) = gf θ := by
     rw [← PolydiscHardyCore.unitCircleMeasure_def]
     filter_upwards [him] with θ hθ; apply Complex.ext <;> simp [gf, hθ]
-  have hg_pos : ∀ n : ℤ, 0 < n → fourierCoeff gf n = 0 := fun n hn ↦ by
-    have hconj_fc : fourierCoeff gf n = starRingEnd ℂ (fourierCoeff gf (-n)) := by
-      rw [fourierCoeff, fourierCoeff, ← integral_conj]
+  have hg_pos : ∀ n : ℤ, 0 < n → AddCircle.fourierCoeff gf n = 0 := fun n hn ↦ by
+    have hconj_fc : AddCircle.fourierCoeff gf n =
+        starRingEnd ℂ (AddCircle.fourierCoeff gf (-n)) := by
+      rw [AddCircle.fourierCoeff, AddCircle.fourierCoeff, ← integral_conj]
       refine integral_congr_ae (hconj_ae.mono fun θ hθ ↦ ?_)
-      dsimp only; rw [neg_neg, smul_eq_mul, smul_eq_mul, map_mul, fourier_neg, hθ]
+      dsimp only; rw [neg_neg, smul_eq_mul, smul_eq_mul, map_mul, AddCircle.fourier_neg, hθ]
     rw [hconj_fc, hg_neg (-n) (by omega), map_zero]
-  let c : ℂ := fourierCoeff gf 0
+  let c : ℂ := AddCircle.fourierCoeff gf 0
   let gc := Lp.const (ENNReal.ofReal 1) PolydiscHardyCore.unitCircleMeasure c
   let gcf : AddCircle (1 : ℝ) → ℂ := (gc : AddCircle (1 : ℝ) → ℂ)
   have hgc_ae : gcf =ᵐ[AddCircle.haarAddCircle (T := 1)] fun _ : AddCircle (1 : ℝ) ↦ c := by
     rw [← PolydiscHardyCore.unitCircleMeasure_def]
     exact Lp.coeFn_const (ENNReal.ofReal 1) PolydiscHardyCore.unitCircleMeasure c
-  have hfc_eq : ∀ n : ℤ, fourierCoeff gf n = fourierCoeff gcf n := fun n ↦ by
-    rw [congrFun (fourierCoeff_congr_ae hgc_ae) n, fourierCoeff_const]
+  have hfc_eq : ∀ n : ℤ, AddCircle.fourierCoeff gf n = AddCircle.fourierCoeff gcf n := fun n ↦ by
+    rw [congrFun (AddCircle.fourierCoeff_congr_ae hgc_ae) n, AddCircle.fourierCoeff_const]
     rcases lt_trichotomy n 0 with hn | rfl | hn
     · rw [hg_neg n hn, Pi.single_eq_of_ne (by omega)]
     · rw [Pi.single_eq_same]

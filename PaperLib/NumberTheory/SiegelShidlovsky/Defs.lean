@@ -11,24 +11,25 @@ import Mathlib.Analysis.Complex.IsIntegral
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.NumberTheory.Transcendental.AlgebraicLogs
-import TauCeti.NumberTheory.Transcendental.Lindemann.Theorem
+import Mathlib.NumberTheory.Transcendental.Lindemann.Basic
+import Mathlib.RingTheory.Localization.Integral
 
 /-!
 # Siegel $E$-Functions and Unconditional Arithmetic Closure
 
 This module formalizes Siegel's classical definition of an $E$-function over a finite-degree complex
 number field (`SiegelShidlovsky.IsSiegelEFunction`), establishes unconditional transcendence bridges
-from `TauCeti.linearIndependent_exp` (Hermite–Lindemann transcendence of $\exp(\alpha)$ at nonzero
+from `Complex.linearIndependent_exp` (Hermite–Lindemann transcendence of $\exp(\alpha)$ at nonzero
 algebraic points and transcendence of $\pi$), and develops the algebraic closure calculus of Siegel
 $E$-functions on `ℂ → ℂ`.
 
 ## Main declarations
 
 - `Complex.transcendental_rat_exp_of_isAlgebraic`, `Complex.transcendental_rat_exp_one`,
-  `Real.transcendental_rat_exp_of_isAlgebraic`, `Real.transcendental_rat_exp_one`,
-  `Complex.transcendental_rat_pi`, `Real.transcendental_rat_pi`: Hermite–Lindemann transcendence of
-  $\exp(\alpha)$ and $\exp(x)$ at nonzero algebraic points, transcendence of $e$, and transcendence
-  of $\pi$ over $\mathbb{Q}$.
+  `Complex.transcendental_rat_pi`, `Real.transcendental_rat_exp_of_isAlgebraic`,
+  `Real.transcendental_rat_exp_one`, `Real.transcendental_rat_pi`: Hermite–Lindemann
+  transcendence of $\exp(\alpha)$ and $\exp(x)$ at nonzero algebraic points, transcendence of $e$,
+  and transcendence of $\pi$ over $\mathbb{Q}$.
 - `SiegelShidlovsky.IsSiegelEFunction`, `SiegelShidlovsky.isSiegelEFunction_def`,
   `SiegelShidlovsky.isSiegelEFunction_iff`: Siegel's classical $E$-function predicate on entire
   functions $f : \mathbb{C} \to \mathbb{C}$.
@@ -53,6 +54,11 @@ $E$-functions on `ℂ → ℂ`.
   `SiegelShidlovsky.exists_isSiegelEFunction`,
   `SiegelShidlovsky.exists_not_isSiegelEFunction`: algebraicity of $f(0)$, transcendental constant
   obstructions, and non-vacuity / non-tautology witnesses.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,14 +72,16 @@ algebraic over $\mathbb{Q}$, $\exp(\alpha)$ is transcendental over $\mathbb{Q}$.
 theorem transcendental_rat_exp_of_isAlgebraic {α : ℂ} (hα0 : α ≠ 0) (hα : IsAlgebraic ℚ α) :
     Transcendental ℚ (Complex.exp α) := by
   intro hexp
-  let u : Bool → integralClosure ℚ ℂ := fun b ↦ if b then ⟨α, hα.isIntegral⟩ else 0
+  let u : Bool → ℂ := fun b ↦ if b then α else 0
+  have hu : ∀ b : Bool, IsAlgebraic ℚ (u b) := fun b ↦ by
+    cases b <;> simp [u, hα, isAlgebraic_zero]
   have hu_inj : Function.Injective u := by
     rintro (_ | _) (_ | _) hij
     · rfl
-    · exact False.elim (hα0 (congr_arg Subtype.val hij).symm)
-    · exact False.elim (hα0 (congr_arg Subtype.val hij))
+    · exact False.elim (hα0 hij.symm)
+    · exact False.elim (hα0 hij)
     · rfl
-  have hlin := TauCeti.linearIndependent_exp u hu_inj
+  have hlin := Complex.linearIndependent_exp u hu hu_inj
   let c : Bool → integralClosure ℚ ℂ :=
     fun b ↦ if b then -1 else ⟨Complex.exp α, hexp.isIntegral⟩
   have hrel : ∑ b : Bool, c b • Complex.exp (u b) = 0 := by

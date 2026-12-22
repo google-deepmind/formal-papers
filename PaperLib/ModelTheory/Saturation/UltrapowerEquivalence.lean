@@ -97,7 +97,7 @@ variable (M) in
 lemma nonempty_iff (U : Ultrafilter I) :
     Nonempty (Ultrapower U M) ↔ Nonempty M := by
   obtain ⟨i₀⟩ : Nonempty I := (U.nonempty_of_mem univ_mem).nonempty
-  exact ⟨fun ⟨x⟩ ↦ Quotient.inductionOn' x fun f ↦ ⟨f i₀⟩, fun ⟨m⟩ ↦ ⟨const U m⟩⟩
+  exact ⟨fun ⟨x⟩ ↦ Quotient.inductionOn x fun f ↦ ⟨f i₀⟩, fun ⟨m⟩ ↦ ⟨const U m⟩⟩
 
 variable (M) in
 /-- The ultrapower $M^{\mathcal{U}}$ is empty if and only if $M$ is empty. -/
@@ -168,12 +168,13 @@ theorem exists_realize_of_isSaturatedUltrapower [Nonempty M] {U : Ultrafilter I}
     (hfin : ∀ s : Finset (L.BoundedFormula α n), (s : Set (L.BoundedFormula α n)) ⊆ Φ →
       ∃ ys : Fin n → M, ∀ φ ∈ s, φ.Realize v ys) :
     ∃ xs : Fin n → Ultrapower U M, ∀ φ ∈ Φ, φ.Realize (const U ∘ v) xs := by
-  have hFIP : ∀ s : Finset Φ, (⋂ φ ∈ s, {ys : Fin n → M | φ.1.Realize v ys}).Nonempty := fun s ↦ by
+  have hFIP : ∀ s : Finset Φ, (⋂ φ ∈ s, {ys : Fin n → M | φ.val.Realize v ys}).Nonempty :=
+      fun s ↦ by
     obtain ⟨ys, hys⟩ := hfin (s.map ⟨Subtype.val, Subtype.val_injective⟩)
-      (by rw [Finset.coe_map]; rintro _ ⟨φ, -, rfl⟩; exact φ.2)
-    exact ⟨ys, Set.mem_iInter₂.mpr fun φ hφ ↦ hys φ.1 (Finset.mem_map_of_mem _ hφ)⟩
+      (by rw [Finset.coe_map]; rintro _ ⟨φ, -, rfl⟩; exact φ.property)
+    exact ⟨ys, Set.mem_iInter₂.mpr fun φ hφ ↦ hys φ.val (Finset.mem_map_of_mem _ hφ)⟩
   obtain ⟨g, hg⟩ := hU.iInter_starTupleSet_nonempty
-    (A := fun φ : Φ ↦ {ys : Fin n → M | φ.1.Realize v ys}) hFIP
+    (A := fun φ : Φ ↦ {ys : Fin n → M | φ.val.Realize v ys}) hFIP
   refine ⟨fun k ↦ (germEquiv M U).symm (g k), fun φ hφ ↦ ?_⟩
   rw [boundedFormula_realize_iff_mem_starTupleSet]
   simpa using Set.mem_iInter.mp hg ⟨φ, hφ⟩
@@ -232,9 +233,9 @@ def ultrapowerEquiv (U : Ultrafilter I) (e : G ≃[L] H) :
   toFun := Quotient.map' (fun f i ↦ e (f i)) fun _ _ h ↦ h.mono fun _ hi ↦ congrArg e hi
   invFun := Quotient.map' (fun f i ↦ e.symm (f i)) fun _ _ h ↦
     h.mono fun _ hi ↦ congrArg e.symm hi
-  left_inv x := Quotient.inductionOn' x fun f ↦ Quotient.sound' <|
+  left_inv x := Quotient.inductionOn x fun f ↦ Quotient.sound' <|
     Eventually.of_forall fun i ↦ e.symm_apply_apply (f i)
-  right_inv y := Quotient.inductionOn' y fun f ↦ Quotient.sound' <|
+  right_inv y := Quotient.inductionOn y fun f ↦ Quotient.sound' <|
     Eventually.of_forall fun i ↦ e.apply_symm_apply (f i)
   map_fun' {_} F xs := Quotient.induction_on_pi xs fun f ↦ by
     change Quotient.map' (fun g i ↦ e (g i)) _ (funMap F fun k ↦ (f k : Ultrapower U G)) =
@@ -274,7 +275,7 @@ identity isomorphism `Equiv.refl L (Ultrapower U G)`. -/
 lemma ultrapowerEquiv_refl (U : Ultrafilter I) :
     (Equiv.refl L G).ultrapowerEquiv U = Equiv.refl L (Ultrapower U G) := by
   ext x
-  exact Quotient.inductionOn' x fun _ ↦ rfl
+  exact Quotient.inductionOn x fun _ ↦ rfl
 
 /-- Lifting a composite of first-order isomorphisms `e₂.comp e₁` along $\mathcal{U}$ equals the
 composite `(e₂.ultrapowerEquiv U).comp (e₁.ultrapowerEquiv U)`. -/
@@ -283,7 +284,7 @@ lemma ultrapowerEquiv_comp {K : Type*} [L.Structure K] (U : Ultrafilter I)
     (e₂ : H ≃[L] K) (e₁ : G ≃[L] H) :
     (e₂.comp e₁).ultrapowerEquiv U = (e₂.ultrapowerEquiv U).comp (e₁.ultrapowerEquiv U) := by
   ext x
-  exact Quotient.inductionOn' x fun _ ↦ rfl
+  exact Quotient.inductionOn x fun _ ↦ rfl
 
 end Equiv
 

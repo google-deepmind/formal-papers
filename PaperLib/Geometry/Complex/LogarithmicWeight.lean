@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Topology.UniformSpace.Dini
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -49,7 +50,7 @@ unit-sphere minimal eigenvalue, positivity characterizations, flat vanishing, an
   `TauCeti.isGriffithsSemipositiveAt_iff_griffithsMinEigenvalue_nonneg`,
   `TauCeti.isGriffithsSemipositiveAt_iff_griffithsNegPart_eq_zero`,
   `TauCeti.isGriffithsPositiveAt_iff_griffithsMinEigenvalue_pos`,
-  `TauCeti.curvatureTensor_trivial_eq_zero`, `TauCeti.exists_nontrivial_griffiths_witnesses`.
+  `TauCeti.exists_nontrivial_griffiths_witnesses`.
 -/
 
 @[expose] public section
@@ -386,24 +387,25 @@ theorem hermMat_logWeightPotential_apply (z : U) (a b : Fin n) :
       (scaledLogCurvatureCoeff α ϑ (s z) : ℂ) *
           hermMat (realIDelDelBar (Fin n → ℂ) (negLogSmooth s hs)) z a b +
         (((4 * (α : ℝ)) / (Real.log (ϑ * s z)) ^ 2 : ℝ) : ℂ) *
-          star (wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.1 a) *
-          wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.1 b := by
+          star (wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.val a) *
+          wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.val b := by
   let φ := negLogSmooth s hs; let Ψ := logWeightPotential α ϑ s hs hϑ hϑs
   let f : (Fin n → ℂ) → ℝ := extZero (F := ℝ) (φ : U → ℝ)
   let g₁ : ℝ → ℝ := fun y ↦ y - 2 * (α : ℝ) * Real.log (y - Real.log ϑ)
   let g₂ : ℝ → ℝ := fun y ↦ 1 - 2 * (α : ℝ) / (y - Real.log ϑ)
-  have hf_s (w : U) : ContDiffAt ℝ ∞ f w.1 := contDiffAt_extZero_of_contMDiffAt (φ.contMDiff w)
-  have hsub (w : U) : f w.1 - Real.log ϑ = -Real.log (ϑ * s w) := by
-    have hfw : f w.1 = -Real.log (s w) := extZero_coe (φ : U → ℝ) w
+  have hf_s (w : U) : ContDiffAt ℝ ∞ f w.val := contDiffAt_extZero_of_contMDiffAt (φ.contMDiff w)
+  have hsub (w : U) : f w.val - Real.log ϑ = -Real.log (ϑ * s w) := by
+    have hfw : f w.val = -Real.log (s w) := extZero_coe (φ : U → ℝ) w
     linarith [Real.log_mul hϑ.ne' (hs w).ne']
-  have hpos (w : U) : 0 < f w.1 - Real.log ϑ :=
+  have hpos (w : U) : 0 < f w.val - Real.log ϑ :=
     hsub w ▸ neg_pos.mpr (Real.log_neg (mul_pos hϑ (hs w)) (hϑs w))
-  have hg₁ (w : U) : HasDerivAt g₁ (g₂ (f w.1)) (f w.1) :=
-    ((hasDerivAt_id (f w.1)).fun_sub ((((hasDerivAt_id (f w.1)).sub_const (Real.log ϑ)).log
+  have hg₁ (w : U) : HasDerivAt g₁ (g₂ (f w.val)) (f w.val) :=
+    ((hasDerivAt_id (f w.val)).fun_sub ((((hasDerivAt_id (f w.val)).sub_const (Real.log ϑ)).log
       (hpos w).ne').const_mul (2 * (α : ℝ)))).congr_deriv (by dsimp only [g₂, id_eq]; ring)
-  have hwirt_ev : (fun w ↦ wirtDel (fun u ↦ (extZero (F := ℝ) (Ψ : U → ℝ) u : ℂ)) w b) =ᶠ[nhds z.1]
+  have hwirt_ev : (fun w ↦ wirtDel (fun u ↦ (extZero (F :=
+      ℝ) (Ψ : U → ℝ) u : ℂ)) w b) =ᶠ[nhds z.val]
       fun w ↦ (g₂ (f w) : ℂ) * wirtDel (fun u ↦ (f u : ℂ)) w b := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with u hu
+    filter_upwards [U.isOpen.mem_nhds z.property] with u hu
     rw [wirtDel_congr_of_eventuallyEq (by
       filter_upwards [U.isOpen.mem_nhds hu] with v hv
       have h2 : f v = -Real.log (s ⟨v, hv⟩) := extZero_of_mem (φ : U → ℝ) hv
@@ -411,24 +413,25 @@ theorem hermMat_logWeightPotential_apply (z : U) (a b : Fin n) :
       rw [extZero_of_mem (Ψ : U → ℝ) hv, logWeightPotential_apply, ← hsub ⟨v, hv⟩, ← h2]) b]
     exact (wirtDel_and_bar_ofReal_comp_real (hg₁ ⟨u, hu⟩)
       ((hf_s ⟨u, hu⟩).differentiableAt (by simp)) b).1
-  have hg₂ : HasDerivAt g₂ ((2 * (α : ℝ)) / (f z.1 - Real.log ϑ) ^ 2) (f z.1) :=
-    ((hasDerivAt_const (f z.1) (1 : ℝ)).fun_sub ((hasDerivAt_const (f z.1) (2 * (α : ℝ))).fun_div
-      ((hasDerivAt_id (f z.1)).sub_const (Real.log ϑ)) (hpos z).ne')).congr_deriv
+  have hg₂ : HasDerivAt g₂ ((2 * (α : ℝ)) / (f z.val - Real.log ϑ) ^ 2) (f z.val) :=
+    ((hasDerivAt_const (f z.val) (1 : ℝ)).fun_sub ((hasDerivAt_const (f z.val) (2 *
+        (α : ℝ))).fun_div
+      ((hasDerivAt_id (f z.val)).sub_const (Real.log ϑ)) (hpos z).ne')).congr_deriv
         (by simp only [id_eq]; ring)
-  have hf_d : DifferentiableAt ℝ f z.1 := (hf_s z).differentiableAt (by simp)
-  have hg₂C : DifferentiableAt ℝ (fun w ↦ (g₂ (f w) : ℂ)) z.1 :=
-    Complex.ofRealCLM.differentiableAt.comp z.1 (hg₂.differentiableAt.comp z.1 hf_d)
-  have hdel : DifferentiableAt ℝ (fun w ↦ wirtDel (fun u ↦ (f u : ℂ)) w b) z.1 :=
-    (contDiffAt_wirtDel (k := 1) (Complex.ofRealCLM.contDiff.contDiffAt.comp z.1
+  have hf_d : DifferentiableAt ℝ f z.val := (hf_s z).differentiableAt (by simp)
+  have hg₂C : DifferentiableAt ℝ (fun w ↦ (g₂ (f w) : ℂ)) z.val :=
+    Complex.ofRealCLM.differentiableAt.comp z.val (hg₂.differentiableAt.comp z.val hf_d)
+  have hdel : DifferentiableAt ℝ (fun w ↦ wirtDel (fun u ↦ (f u : ℂ)) w b) z.val :=
+    (contDiffAt_wirtDel (k := 1) (Complex.ofRealCLM.contDiff.contDiffAt.comp z.val
       ((hf_s z).of_le (by simp))) b).differentiableAt (by simp)
   rw [hermMat_realIDelDelBar Ψ z a b, hermMat_realIDelDelBar φ z a b]
   change 2 * wirtDelBar (fun w ↦ wirtDel (fun u ↦ (extZero (F := ℝ) (Ψ : U → ℝ) u : ℂ)) w b)
-      z.1 a = _
+      z.val a = _
   rw [wirtDelBar_congr_of_eventuallyEq hwirt_ev a, wirtDelBar_mul hg₂C hdel a,
     (wirtDel_and_bar_ofReal_comp_real hg₂ hf_d a).2, wirtDelBar_ofReal_eq_star_wirtDel hf_d a,
-    show g₂ (f z.1) = scaledLogCurvatureCoeff α ϑ (s z) by
+    show g₂ (f z.val) = scaledLogCurvatureCoeff α ϑ (s z) by
       simp only [g₂, scaledLogCurvatureCoeff_def, hsub z, div_neg, sub_neg_eq_add],
-    show (f z.1 - Real.log ϑ) ^ 2 = (Real.log (ϑ * s z)) ^ 2 by rw [hsub z, neg_sq]]
+    show (f z.val - Real.log ϑ) ^ 2 = (Real.log (ϑ * s z)) ^ 2 by rw [hsub z, neg_sq]]
   push_cast; ring
 
 /-- **Hermitian Loewner positivity inequality for logarithmic barrier potentials**. -/
@@ -438,7 +441,7 @@ theorem hermMat_logWeightPotential_sub_posSemidef (z : U) :
         hermMat (realIDelDelBar (Fin n → ℂ) (negLogSmooth s hs)) z).PosSemidef := by
   let c : ℝ := (4 * (α : ℝ)) / (Real.log (ϑ * s z)) ^ 2
   let g : Fin n → ℂ := fun b ↦
-    wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.1 b
+    wirtDel (fun u ↦ (extZero (F := ℝ) (negLogSmooth s hs : U → ℝ) u : ℂ)) z.val b
   let D := hermMat (realIDelDelBar (Fin n → ℂ) (logWeightPotential α ϑ s hs hϑ hϑs)) z -
     (scaledLogCurvatureCoeff α ϑ (s z) : ℂ) •
       hermMat (realIDelDelBar (Fin n → ℂ) (negLogSmooth s hs)) z
@@ -458,21 +461,21 @@ theorem hermMat_logWeightPotential_sub_posSemidef (z : U) :
 
 /-- Smooth Gaussian weight `z ↦ exp (-|z 0|^2)` on `⊤ : Opens (Fin 1 → ℂ)`. -/
 def gaussianWeightSmooth : C^∞⟮𝓘(ℝ, Fin 1 → ℂ), (⊤ : Opens (Fin 1 → ℂ)); 𝓘(ℝ, ℝ), ℝ⟯ :=
-  ⟨fun z ↦ Real.exp (-Complex.normSq (z.1 0)), by
+  ⟨fun z ↦ Real.exp (-Complex.normSq (z.val 0)), by
     have he := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℂ) 0).contDiff (n := ∞)
     have hn : ContDiff ℝ ∞ (fun w : Fin 1 → ℂ ↦ Complex.normSq (w 0)) := by
       rw [show (fun w : Fin 1 → ℂ ↦ Complex.normSq (w 0)) = fun w ↦ (w 0).re * (w 0).re +
             (w 0).im * (w 0).im from funext fun w ↦ by simp [Complex.normSq_apply]]
       exact ((Complex.reCLM.contDiff.comp he).mul (Complex.reCLM.contDiff.comp he)).add
         ((Complex.imCLM.contDiff.comp he).mul (Complex.imCLM.contDiff.comp he))
-    exact (Real.contDiff_exp.comp hn.neg).contMDiff.comp contMDiff_subtype_val⟩
+    exact (Real.contDiff_exp.comp hn.neg).contMDiff.comp contMDiff_subtypeVal⟩
 
 /-- Definitional formula for `TauCeti.gaussianWeightSmooth`. -/
 theorem gaussianWeightSmooth_def : (gaussianWeightSmooth : (⊤ : Opens (Fin 1 → ℂ)) → ℝ) =
-    fun z ↦ Real.exp (-Complex.normSq (z.1 0)) := rfl
+    fun z ↦ Real.exp (-Complex.normSq (z.val 0)) := rfl
 
 @[simp, grind =] theorem gaussianWeightSmooth_apply (z : (⊤ : Opens (Fin 1 → ℂ))) :
-    gaussianWeightSmooth z = Real.exp (-Complex.normSq (z.1 0)) := rfl
+    gaussianWeightSmooth z = Real.exp (-Complex.normSq (z.val 0)) := rfl
 
 /-- **Nontrivial Gaussian witness for logarithmic barrier potentials on `ℂ`**. -/
 theorem exists_nontrivial_logWeightPotential_witness {α : ℕ} (hα : 1 ≤ α) :
@@ -492,7 +495,7 @@ theorem exists_nontrivial_logWeightPotential_witness {α : ℕ} (hα : 1 ≤ α)
   have hϑ : 0 < ϑ := Real.exp_pos _; have hs : ∀ z, 0 < s z := fun _ ↦ Real.exp_pos _
   have hbd (z : (⊤ : Opens (Fin 1 → ℂ))) : ϑ * s z < Real.exp (-2 * (α : ℝ)) := by
     rw [gaussianWeightSmooth_apply, ← Real.exp_add]
-    exact Real.exp_lt_exp.mpr (by linarith [Complex.normSq_nonneg (z.1 0)])
+    exact Real.exp_lt_exp.mpr (by linarith [Complex.normSq_nonneg (z.val 0)])
   have hαR : (1 : ℝ) ≤ α := by exact_mod_cast hα
   have hϑs (z : (⊤ : Opens (Fin 1 → ℂ))) : ϑ * s z < 1 :=
     (hbd z).trans_le (Real.exp_le_one_iff.mpr (by linarith))
@@ -505,16 +508,16 @@ theorem exists_nontrivial_logWeightPotential_witness {α : ℕ} (hα : 1 ≤ α)
     ext w; rw [extZero_of_mem _ (by trivial : w ∈ (⊤ : Opens (Fin 1 → ℂ)))]
     simp [s, negLogSmooth_apply, gaussianWeightSmooth_apply]
   have hwirt : wirtDel (fun u : Fin 1 → ℂ ↦
-      (extZero (F := ℝ) (negLogSmooth s hs : (⊤ : Opens (Fin 1 → ℂ)) → ℝ) u : ℂ)) z₁.1 0 = 1 := by
+      (extZero (F := ℝ) (negLogSmooth s hs : (⊤ : Opens (Fin 1 → ℂ)) → ℝ) u : ℂ)) z₁.val 0 = 1 := by
     rw [hf_eq]; dsimp only
     let p0 : (Fin 1 → ℂ) →L[ℝ] ℂ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 1 ↦ ℂ) 0
-    have hre := Complex.reCLM.hasFDerivAt.comp z₁.1 p0.hasFDerivAt
-    have him := Complex.imCLM.hasFDerivAt.comp z₁.1 p0.hasFDerivAt
+    have hre := Complex.reCLM.hasFDerivAt.comp z₁.val p0.hasFDerivAt
+    have him := Complex.imCLM.hasFDerivAt.comp z₁.val p0.hasFDerivAt
     have hns : HasFDerivAt (fun w : Fin 1 → ℂ ↦ Complex.normSq (w 0))
-        (((Complex.reCLM ∘ p0) z₁.1 • (Complex.reCLM.comp p0) +
-            (Complex.reCLM ∘ p0) z₁.1 • (Complex.reCLM.comp p0)) +
-          ((Complex.imCLM ∘ p0) z₁.1 • (Complex.imCLM.comp p0) +
-            (Complex.imCLM ∘ p0) z₁.1 • (Complex.imCLM.comp p0))) z₁.1 :=
+        (((Complex.reCLM ∘ p0) z₁.val • (Complex.reCLM.comp p0) +
+            (Complex.reCLM ∘ p0) z₁.val • (Complex.reCLM.comp p0)) +
+          ((Complex.imCLM ∘ p0) z₁.val • (Complex.imCLM.comp p0) +
+            (Complex.imCLM ∘ p0) z₁.val • (Complex.imCLM.comp p0))) z₁.val :=
       ((hre.fun_mul hre).fun_add (him.fun_mul him)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun w ↦ by simp [p0, Complex.normSq_apply])
     rw [wirtDel_def, fderiv_ofReal_apply hns.differentiableAt,
@@ -732,7 +735,8 @@ theorem griffithsCurvatureForm_complex_smul_right
       hc Y, hc X, hcov.complex_smul c ((cov.contMDiff_apply hY hσ).mdifferentiable (by simp) x),
       hcov.complex_smul c ((cov.contMDiff_apply hX hσ).mdifferentiable (by simp) x),
       hcov.complex_smul c (hσ.mdifferentiable (by simp) x)]; simp only [smul_apply, smul_sub]
-  rw [griffithsCurvatureForm, griffithsCurvatureForm, hcurv_c, smul_comm Complex.I c,
+  simp only [griffithsCurvatureForm]
+  rw [hcurv_c, smul_comm Complex.I c,
     inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', ← Complex.ofReal_pow]
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
 
@@ -908,29 +912,9 @@ end GriffithsCurvature
 
 section TrivialAndWitnesses
 
-/-- The canonical flat connection `CovariantDerivative.trivial` has vanishing curvature tensor. -/
-theorem curvatureTensor_trivial_eq_zero
-    {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] (x : M) :
-    (CovariantDerivative.trivial (I := I) (M := M) F).curvatureTensor x = 0 := by
-  ext u v w
-  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨σ, hσ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I F ∞ w
-  rw [curvatureTensor_apply _ x hX hY hσ, curvatureOperator_apply]
-  simp only [CovariantDerivative.trivial_apply, LinearMap.zero_apply]
-  have hσf : ContMDiff I 𝓘(ℝ, F) ∞ (σ : M → F) := fun y ↦ by
-    simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
-      Trivial.trivialization_apply] using hσ y
-  let _ : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  exact sub_eq_zero.mpr (mvfderiv_mlieBracket (𝕜 := ℝ) (I := I) (F := F) (n := ∞)
-    (hσf x) (by simp) (hX.mdifferentiable (by simp) x) (hY.mdifferentiable (by simp) x)).symm
-
 private def linearMagneticForm (c : ℝ) (z : ℂ) :
     Bundle.Trivial ℂ ℂ z →L[ℝ] TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] Bundle.Trivial ℂ ℂ z :=
-  (ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.imCLM).comp
+  (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ Complex.imCLM).comp
     ((ContinuousLinearMap.lsmul ℂ ℂ (((c * z.re : ℝ) : ℂ) * Complex.I)).restrictScalars ℝ)
 
 private theorem linearMagneticForm_apply (c : ℝ) (z ξ v : ℂ) :
@@ -990,7 +974,8 @@ private theorem griffithsCurvatureForm_magneticCov (c : ℝ) (z : ℂ)
       simpa only [contMDiffAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply] using contMDiffAt_const
     have htriv_curv : tr.curvatureOperator X Y σ z = 0 := by
-      rw [← tr.curvatureTensor_apply z (hvf u) (hvf w) hσ, curvatureTensor_trivial_eq_zero z]
+      rw [← tr.curvatureTensor_apply z (hvf u) (hvf w) hσ,
+        CovariantDerivative.curvatureTensor_trivial z]
       simp only [LinearMap.zero_apply]
     have htriv_c (Z : Π y : ℂ, TangentSpace 𝓘(ℝ, ℂ) y) (y : ℂ) : tr σ y (Z y) = 0 := by
       simp [tr, CovariantDerivative.trivial_apply, σ, mvfderiv_const]
@@ -1005,7 +990,7 @@ private theorem griffithsCurvatureForm_magneticCov (c : ℝ) (z : ℂ)
         z (Complex.ofRealCLM.hasFDerivAt.comp z Complex.reCLM.hasFDerivAt)
     have hA_d (a : ℂ) : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
         (T% (fun y : ℂ ↦ linearMagneticForm c y (σ y) (a : TangentSpace 𝓘(ℝ, ℂ) y))) z := by
-      simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+      simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply, hA_eq a] using (hdA a).differentiableAt.mdifferentiableAt
     have hd (a b : ℂ) : mvfderiv 𝓘(ℝ, ℂ)
         (fun y : ℂ ↦ linearMagneticForm c y (σ y) (a : TangentSpace 𝓘(ℝ, ℂ) y)) z
@@ -1013,7 +998,7 @@ private theorem griffithsCurvatureForm_magneticCov (c : ℝ) (z : ℂ)
       rw [hA_eq a, TauCeti.mvfderiv_eq_fderiv_apply (𝕜 := ℝ) (x := z) (v := b), (hdA a).fderiv]; rfl
     have ht0 (Z : Π y : ℂ, TangentSpace 𝓘(ℝ, ℂ) y) : MDifferentiableAt 𝓘(ℝ, ℂ)
         (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (T% (fun y : ℂ ↦ tr σ y (Z y))) z := by
-      simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+      simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
         Trivial.trivialization_apply, htriv_c Z] using mdifferentiableAt_const (c := (0 : ℂ))
     change (magneticCov c).curvatureTensor z (X z) (Y z) (σ z) = _
     rw [(magneticCov c).curvatureTensor_apply z (hvf u) (hvf w) hσ, magneticCov,
@@ -1058,7 +1043,7 @@ theorem exists_nontrivial_griffiths_witnesses :
   let cov₀ := CovariantDerivative.trivial (I := 𝓘(ℝ, ℂ)) (M := ℂ) ℂ
   have hz (z : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) z) (ξ : Bundle.Trivial ℂ ℂ z) :
       griffithsCurvatureForm cov₀ z v ξ = 0 := by
-    rw [griffithsCurvatureForm_def, curvatureTensor_trivial_eq_zero z]; simp
+    rw [griffithsCurvatureForm_def, CovariantDerivative.curvatureTensor_trivial z]; simp
   have hm₀ (z : ℂ) : griffithsMinEigenvalue cov₀ isKahler_complexPlaneKahlerForm z = 0 := by
     obtain ⟨p, -, hp⟩ :=
       exists_griffithsMinEigenvalue_attained cov₀ isKahler_complexPlaneKahlerForm z

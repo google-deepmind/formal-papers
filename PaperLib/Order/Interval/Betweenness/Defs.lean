@@ -24,6 +24,12 @@ isomorphism, and basic derived transitivity and single-line properties.
 - `Order.Betweenness.IsBetweenness`, `Order.Betweenness.IsPreBetweenness`,
   `Order.Betweenness.IsPseudometricBetweenness`, `Order.Betweenness.IsStrictCycleOrder`: composite
   betweenness and strict cycle order classes, plus `closedSegment`, `line`, and `HasUniqueLine`.
+
+## References
+
+* Guillermo Gamboa Quintero, Martín Matamala, Juan Pablo Peña, *A characterization of locally
+  ordered ternary relations in terms of digraphs*, arXiv:2509.11956 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace Order.Betweenness

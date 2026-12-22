@@ -49,6 +49,11 @@ proved under standard Lean axioms.
   `MeasureTheory.PaleyWienerSpace.norm_eval_le`,
   `MeasureTheory.PaleyWienerSpace.orthonormal_shannonKernel`,
   `MeasureTheory.PaleyWienerSpace.exists_two_orthonormal_paleyWienerSpace`
+
+## References
+
+* Pham Viet Hai, Waleed Noor, Osmar Reis Severiano, *Cyclicity of composition operators on the
+  Paley-Wiener spaces*, arXiv:2411.01339 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1430,7 +1435,7 @@ theorem memLp_two_exp_neg_sq : MemLp (fun x : ℝ ↦ Complex.exp (-(x : ℂ) ^ 
   refine (memLp_two_iff_integrable_sq_norm
     (Continuous.aestronglyMeasurable (by fun_prop))).mpr
     ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 2)).congr (.of_forall fun x ↦ ?_))
-  dsimp only; rw [Complex.norm_exp, ← Real.exp_nat_mul]; congr 1
+  dsimp only; rw [Complex.norm_exp, ← Real.exp_natCast_mul]; congr 1
   rw [show -(x : ℂ) ^ 2 = ((-(x ^ 2) : ℝ) : ℂ) by push_cast; ring, Complex.ofReal_re]
   push_cast; ring
 

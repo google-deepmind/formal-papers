@@ -47,6 +47,11 @@ Shen's distortion and $S$-curvature, and nonlinear parallel transport.
   `isNonlinearParallel_euclidean_const`), separating witnesses
   (`not_minkowskiEquiv_of_finrank_ne`, `not_minkowskiEquiv_matsumoto_norm`,
   `exists_cartanTensor_ne_zero_matsumoto`, `not_isNonlinearParallel_euclidean_linear`).
+
+## References
+
+* Alexandru Oana, *Ricci identities of the Liouville d-vector fields z^(1)alpha and z^(2)alpha*,
+  arXiv:1207.6510 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

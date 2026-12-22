@@ -87,7 +87,7 @@ theorem balancedComponentCount_empty (ψ : Γ.E → G) :
     Γ.balancedComponentCount ψ ∅ = Nat.card Γ.V := by
   have hbal : ∀ C : (Γ.toGraph.restrict ∅).ConnectedComponent, Γ.IsBalancedComponent ψ ∅ C :=
     fun C ↦ by
-      have hEmpty : {e ∈ Γ.edgePreimageDarts ∅ | Γ.src e ∈ V(C.1)} = ∅ := by ext; simp
+      have hEmpty : {e ∈ Γ.edgePreimageDarts ∅ | Γ.src e ∈ V(C.val)} = ∅ := by ext; simp
       rw [isBalancedComponent_def, hEmpty]
       exact Γ.isBalancedOn_empty ψ
   rw [balancedComponentCount_def, Nat.card_congr (Equiv.subtypeUnivEquiv hbal),
@@ -224,16 +224,17 @@ theorem edgeSet_connectedComponentOf_insert_eq (s : Set Γ.Edge) (e₀ : Γ.E) :
     let Ct := (Γ.toGraph.restrict s).connectedComponentOf (Γ.tgt e₀) (by simp)
     let Cst :=
       (Γ.toGraph.restrict (insert (Γ.edge e₀) s)).connectedComponentOf (Γ.src e₀) (by simp)
-    V(Cst.1) = V(Cs.1) ∪ V(Ct.1) ∧ E(Cst.1) = insert (Γ.edge e₀) (E(Cs.1) ∪ E(Ct.1)) := by
+    V(Cst.val) = V(Cs.val) ∪ V(Ct.val) ∧
+        E(Cst.val) = insert (Γ.edge e₀) (E(Cs.val) ∪ E(Ct.val)) := by
   intro Cs Ct Cst
-  have hVCst : V(Cst.1) = V(Cs.1) ∪ V(Ct.1) := by
+  have hVCst : V(Cst.val) = V(Cs.val) ∪ V(Ct.val) := by
     ext v; simp only [Cs, Ct, Cst, mem_union, Graph.mem_vertexSet_connectedComponentOf_iff,
       Γ.restrict_insert_reachable_iff]
     exact ⟨fun h ↦ h.elim Or.inl fun h' ↦ h'.elim (fun ⟨_, htv⟩ ↦ Or.inr htv)
       fun ⟨_, hsv⟩ ↦ Or.inl hsv,
       fun h ↦ h.elim Or.inl fun htv ↦ Or.inr (Or.inl ⟨Graph.Reachable.refl (by simp), htv⟩)⟩
   refine ⟨hVCst, Set.ext fun q ↦ ⟨fun hqCst ↦ ?_, ?_⟩⟩
-  · obtain ⟨x, y, hxy⟩ := Cst.1.exists_isLink_of_mem_edgeSet hqCst
+  · obtain ⟨x, y, hxy⟩ := Cst.val.exists_isLink_of_mem_edgeSet hqCst
     have hxyR := hxy.mono Cst.property.le
     refine (mem_insert_iff.mp hxyR.1).elim Or.inl fun hqs ↦ Or.inr ?_
     have hlink_s : (Γ.toGraph.restrict s).IsLink q x y := ⟨hqs, hxyR.2⟩
@@ -247,11 +248,11 @@ theorem edgeSet_connectedComponentOf_insert_eq (s : Set Γ.Edge) (e₀ : Γ.E) :
         ⟨mem_insert _ _, Γ.toGraph_isLink_edge_src_tgt e₀⟩
         (Graph.mem_vertexSet_connectedComponentOf_self (by simp))
         (hVCst.symm ▸ Or.inr (Graph.mem_vertexSet_connectedComponentOf_self (by simp)))).edge_mem
-    · obtain ⟨x, y, hxy⟩ := Cs.1.exists_isLink_of_mem_edgeSet hqCs
+    · obtain ⟨x, y, hxy⟩ := Cs.val.exists_isLink_of_mem_edgeSet hqCs
       exact (Cst.property.isInducedSubgraph.isLink_of_mem_mem
         ⟨Or.inr (hxy.mono Cs.property.le).1, (hxy.mono Cs.property.le).2⟩
         (hVCst.symm ▸ Or.inl hxy.left_mem) (hVCst.symm ▸ Or.inl hxy.right_mem)).edge_mem
-    · obtain ⟨x, y, hxy⟩ := Ct.1.exists_isLink_of_mem_edgeSet hqCt
+    · obtain ⟨x, y, hxy⟩ := Ct.val.exists_isLink_of_mem_edgeSet hqCt
       exact (Cst.property.isInducedSubgraph.isLink_of_mem_mem
         ⟨Or.inr (hxy.mono Ct.property.le).1, (hxy.mono Ct.property.le).2⟩
         (hVCst.symm ▸ Or.inr hxy.left_mem) (hVCst.symm ▸ Or.inr hxy.right_mem)).edge_mem
@@ -265,7 +266,7 @@ private theorem isBalancedComponent_insert_src_iff {ψ : Γ.E → G}
     (Cs = Ct →
       (Γ.IsBalancedComponent ψ (insert (Γ.edge e₀) F) Cst ↔
         ∃ η : Γ.V → G,
-          (∀ d ∈ Γ.edgePreimageDarts F, Γ.src d ∈ V(Cs.1) →
+          (∀ d ∈ Γ.edgePreimageDarts F, Γ.src d ∈ V(Cs.val) →
             ψ d = η (Γ.src d) * (η (Γ.tgt d))⁻¹) ∧
           ψ e₀ = η (Γ.src e₀) * (η (Γ.tgt e₀))⁻¹)) ∧
     (Cs ≠ Ct →
@@ -273,10 +274,11 @@ private theorem isBalancedComponent_insert_src_iff {ψ : Γ.E → G}
         Γ.IsBalancedComponent ψ F Cs ∧ Γ.IsBalancedComponent ψ F Ct)) := by
   classical
   intro Cs Ct Cst
-  have hVCst : V(Cst.1) = V(Cs.1) ∪ V(Ct.1) := (Γ.edgeSet_connectedComponentOf_insert_eq F e₀).1
+  have hVCst : V(Cst.val) = V(Cs.val) ∪ V(Ct.val) :=
+      (Γ.edgeSet_connectedComponentOf_insert_eq F e₀).1
   constructor
   · intro hEq
-    have hVeq : V(Cst.1) = V(Cs.1) := by rw [hVCst, show Ct = Cs from hEq.symm, union_self]
+    have hVeq : V(Cst.val) = V(Cs.val) := by rw [hVCst, show Ct = Cs from hEq.symm, union_self]
     rw [isBalancedComponent_iff_exists_potential hψ]
     refine ⟨fun ⟨η, hη⟩ ↦ ⟨η, fun d hdF hs ↦ hη d (Or.inr hdF) (hVeq.symm ▸ hs),
         hη e₀ (Or.inl rfl) (hVeq.symm ▸ Graph.mem_vertexSet_connectedComponentOf_self (by simp))⟩,
@@ -293,12 +295,12 @@ private theorem isBalancedComponent_insert_src_iff {ψ : Γ.E → G}
     refine ⟨fun ⟨η, hη⟩ ↦ ⟨⟨η, fun d hdF hs ↦ hη d (Or.inr hdF) (hVCst.symm ▸ Or.inl hs)⟩,
         ⟨η, fun d hdF hs ↦ hη d (Or.inr hdF) (hVCst.symm ▸ Or.inr hs)⟩⟩,
       fun ⟨⟨η₁, hη₁⟩, ⟨η₂, hη₂⟩⟩ ↦ ?_⟩
-    have hdisj : Disjoint V(Cs.1) V(Ct.1) := disjoint_left.mpr fun _ hvCs hvCt ↦
+    have hdisj : Disjoint V(Cs.val) V(Ct.val) := disjoint_left.mpr fun _ hvCs hvCt ↦
       hNe (Graph.ConnectedComponent.eq_of_mem_of_mem hvCs hvCt)
     let c₀ : G := (η₂ (Γ.tgt e₀))⁻¹ * (ψ e₀)⁻¹ * η₁ (Γ.src e₀)
-    let η : Γ.V → G := fun v ↦ if v ∈ V(Cs.1) then η₁ v else η₂ v * c₀
-    have hs_mem : Γ.src e₀ ∈ V(Cs.1) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
-    have ht_not_Cs : Γ.tgt e₀ ∉ V(Cs.1) :=
+    let η : Γ.V → G := fun v ↦ if v ∈ V(Cs.val) then η₁ v else η₂ v * c₀
+    have hs_mem : Γ.src e₀ ∈ V(Cs.val) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
+    have ht_not_Cs : Γ.tgt e₀ ∉ V(Cs.val) :=
       disjoint_right.mp hdisj (Graph.mem_vertexSet_connectedComponentOf_self (by simp))
     have h0 : ψ e₀ = η (Γ.src e₀) * (η (Γ.tgt e₀))⁻¹ := by
       simp only [η, hs_mem, ht_not_Cs, ↓reduceIte, c₀]; group
@@ -310,9 +312,9 @@ private theorem isBalancedComponent_insert_src_iff {ψ : Γ.E → G}
     · rcases hVCst ▸ hs with hsCs | hsCt
       · have htCs := (Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts Cs hdF).mp hsCs
         simp only [η, hsCs, htCs, ↓reduceIte]; exact hη₁ d hdF hsCs
-      · have hs_not : Γ.src d ∉ V(Cs.1) := disjoint_right.mp hdisj hsCt
+      · have hs_not : Γ.src d ∉ V(Cs.val) := disjoint_right.mp hdisj hsCt
         have htCt := (Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts Ct hdF).mp hsCt
-        have ht_not : Γ.tgt d ∉ V(Cs.1) := disjoint_right.mp hdisj htCt
+        have ht_not : Γ.tgt d ∉ V(Cs.val) := disjoint_right.mp hdisj htCt
         simp only [η, hs_not, ht_not, ↓reduceIte]; rw [hη₂ d hdF hsCt]; group
 
 /-- Single-edge insertion dichotomy for `balancedComponentCount`: inserting `Γ.edge e₀` into `F`
@@ -339,9 +341,10 @@ theorem balancedComponentCount_insert_step [Finite Γ.V] {ψ : Γ.E → G}
   have : Finite (Γ.toGraph.restrict F).ConnectedComponent := inferInstance
   have : Finite (Γ.toGraph.restrict (insert (Γ.edge e₀) F)).ConnectedComponent := inferInstance
   let hle := Γ.toGraph.restrict_mono_right (subset_insert (Γ.edge e₀) F)
-  have hVCst : V(Cst.1) = V(Cs.1) ∪ V(Ct.1) := (Γ.edgeSet_connectedComponentOf_insert_eq F e₀).1
+  have hVCst : V(Cst.val) = V(Cs.val) ∪ V(Ct.val) :=
+      (Γ.edgeSet_connectedComponentOf_insert_eq F e₀).1
   have hAwayV : ∀ C : (Γ.toGraph.restrict F).ConnectedComponent, C ≠ Cs → C ≠ Ct →
-      V((Graph.ConnectedComponent.mapOfLE hle C).1) = V(C.1) := fun C hCs hCt ↦ by
+      V((Graph.ConnectedComponent.mapOfLE hle C).val) = V(C.val) := fun C hCs hCt ↦ by
     obtain ⟨x, hx⟩ := C.property.nonempty
     have hCeq := C.eq_connectedComponentOf hx
     rw [hCeq, Graph.ConnectedComponent.mapOfLE_connectedComponentOf]
@@ -354,13 +357,13 @@ theorem balancedComponentCount_insert_step [Finite Γ.V] {ψ : Γ.E → G}
   have hAwayNe : ∀ C : (Γ.toGraph.restrict F).ConnectedComponent, C ≠ Cs → C ≠ Ct →
       Graph.ConnectedComponent.mapOfLE hle C ≠ Cst := fun C hCs hCt hEq ↦ by
     obtain ⟨x, hx⟩ := C.property.nonempty
-    exact (hVCst ▸ (hEq ▸ (hAwayV C hCs hCt).symm ▸ hx : x ∈ V(Cst.1))).elim
+    exact (hVCst ▸ (hEq ▸ (hAwayV C hCs hCt).symm ▸ hx : x ∈ V(Cst.val))).elim
       (fun hxCs ↦ hCs (Graph.ConnectedComponent.eq_of_mem_of_mem hx hxCs))
       (fun hxCt ↦ hCt (Graph.ConnectedComponent.eq_of_mem_of_mem hx hxCt))
   have hAwayDarts : ∀ C : (Γ.toGraph.restrict F).ConnectedComponent, C ≠ Cs → C ≠ Ct →
       {d ∈ Γ.edgePreimageDarts (insert (Γ.edge e₀) F) |
-        Γ.src d ∈ V((Graph.ConnectedComponent.mapOfLE hle C).1)} =
-      {d ∈ Γ.edgePreimageDarts F | Γ.src d ∈ V(C.1)} := fun C hCs hCt ↦ by
+        Γ.src d ∈ V((Graph.ConnectedComponent.mapOfLE hle C).val)} =
+      {d ∈ Γ.edgePreimageDarts F | Γ.src d ∈ V(C.val)} := fun C hCs hCt ↦ by
     rw [hAwayV C hCs hCt]; ext d
     simp only [mem_ofPred_eq, edgePreimageDarts_def, mem_preimage, mem_insert_iff]
     refine ⟨fun ⟨hd, hsC⟩ ↦ ⟨hd.resolve_left fun hd0 ↦ ?_, hsC⟩, fun ⟨hdF, hsC⟩ ↦ ⟨Or.inr hdF, hsC⟩⟩
@@ -384,7 +387,7 @@ theorem balancedComponentCount_insert_step [Finite Γ.V] {ψ : Γ.E → G}
     · obtain ⟨x, hx₁⟩ := C₁.property.nonempty
       have hmap_eq : Graph.ConnectedComponent.mapOfLE hle C₁ =
           Graph.ConnectedComponent.mapOfLE hle C₂ := congrArg Subtype.val h12
-      have hx₂ : x ∈ V(C₂.1) := by
+      have hx₂ : x ∈ V(C₂.val) := by
         rw [← hAwayV C₂ (fun h ↦ hn₂ (Or.inl h)) (fun h ↦ hn₂ (Or.inr h)), ← hmap_eq,
           hAwayV C₁ (fun h ↦ hn₁ (Or.inl h)) (fun h ↦ hn₁ (Or.inr h))]
         exact hx₁
@@ -480,10 +483,10 @@ private theorem frameRank_insert_eq_of_subset [Finite Γ.V] {ψ : Γ.E → G}
   let Cs₂ := (Γ.toGraph.restrict F₂).connectedComponentOf (Γ.src e₂) (by simp)
   let Ct₂ := (Γ.toGraph.restrict F₂).connectedComponentOf (Γ.tgt e₂) (by simp)
   have hle := Γ.toGraph.restrict_mono_right hsub
-  have hVCs : V(Cs₁.1) ⊆ V(Cs₂.1) := fun _ hw ↦
+  have hVCs : V(Cs₁.val) ⊆ V(Cs₂.val) := fun _ hw ↦
     (Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mpr
       (((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp hw).mono hle)
-  have hVCt : V(Ct₁.1) ⊆ V(Ct₂.1) := fun _ hw ↦
+  have hVCt : V(Ct₁.val) ⊆ V(Ct₂.val) := fun _ hw ↦
     (Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mpr
       (((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp hw).mono hle)
   have hunbal_s : ¬ Γ.IsBalancedComponent ψ F₁ Cs₁ → ¬ Γ.IsBalancedComponent ψ F₂ Cs₂ :=
@@ -512,7 +515,7 @@ private theorem frameRank_insert_eq_of_subset [Finite Γ.V] {ψ : Γ.E → G}
         obtain ⟨η₂, hη₂⟩ := (isBalancedComponent_iff_exists_potential hψ Cs₂).mp hCs₂_bal
         obtain ⟨g₀, hg₀⟩ := Γ.exists_eq_mul_const_of_component_potential Cs₁ hη₁
           fun d hdF hs ↦ hη₂ d (hsub hdF) (hVCs hs)
-        have ht_mem : Γ.tgt e₂ ∈ V(Cs₁.1) := by
+        have ht_mem : Γ.tgt e₂ ∈ V(Cs₁.val) := by
           rw [show Cs₁ = Ct₁ from hEq₁]
           exact Graph.mem_vertexSet_connectedComponentOf_self (by simp)
         refine ((Γ.isBalancedComponent_insert_src_iff hψ F₂ e₂).1 hEq₂).mpr ⟨η₂, hη₂, ?_⟩

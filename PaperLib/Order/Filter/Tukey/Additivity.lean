@@ -43,6 +43,11 @@ embeddings into bounded-cardinality subset posets (`PaperLib.Order.BoundedCardSu
   `PaperLib.Order.tukeyGe_subtype_card_lt_of_additivity_le_cof`,
   `PaperLib.Order.tukeyGe_finset_of_cof_le`: bounded-cardinality subset posets
   $[\kappa]^{<\tau}$ and universal Tukey reductions.
+
+## References
+
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ theorem aleph0_le_additivity_of_noTopOrder (P : Type u) [Preorder P] [Nonempty P
     [IsDirectedOrder P] [NoTopOrder P] : ℵ₀ ≤ additivity P := by
   by_contra! hlt
   rcases exists_not_bddAbove_cardinal_eq_additivity P with ⟨A, hA, hmk⟩
-  rw [← hmk, Cardinal.lt_aleph0_iff_set_finite] at hlt
+  rw [← hmk, mk_set_lt_aleph0_iff] at hlt
   exact hA hlt.bddAbove
 
 private lemma cardinalMk_Iio_toType_lt {κ : Cardinal.{u}} (α : κ.ord.ToType) :
@@ -177,9 +182,10 @@ theorem isRegular_additivity_of_noTopOrder (P : Type u) [Preorder P] [Nonempty P
   rcases he with ⟨e⟩
   rcases _root_.Order.exists_cof_eq κ.ord.ToType with ⟨S, hS_cof, hS_mk⟩
   rw [Ordinal.cof_toType] at hS_mk
-  have hbdd_S : ∀ s : S, BddAbove (Subtype.val '' (e '' {x : κ.ord.ToType | x ≤ s.1})) := fun s ↦
+  have hbdd_S : ∀ s : S, BddAbove (Subtype.val '' (e '' {x : κ.ord.ToType | x ≤ s.val})) := fun s ↦
     bddAbove_of_cardinal_lt_additivity <|
-      (Cardinal.mk_image_le.trans Cardinal.mk_image_le).trans_lt (cardinalMk_Iic_toType_lt hinf s.1)
+      (Cardinal.mk_image_le.trans Cardinal.mk_image_le).trans_lt
+          (cardinalMk_Iic_toType_lt hinf s.val)
   choose u hu using hbdd_S
   rcases bddAbove_of_cardinal_lt_additivity (Cardinal.mk_range_le.trans_lt (hS_mk ▸ hlt)) with
     ⟨U, hU⟩
@@ -212,7 +218,7 @@ theorem cof_eq_one_or_aleph0_le_of_isDirectedOrder (P : Type u) [Preorder P] [No
   · exact Or.inl hcof
   · right; by_contra! hlt
     rcases _root_.Order.exists_cof_eq P with ⟨C, hC_cof, hC_mk⟩
-    rw [← hC_mk, Cardinal.lt_aleph0_iff_set_finite] at hlt
+    rw [← hC_mk, mk_set_lt_aleph0_iff] at hlt
     rcases hlt.bddAbove with ⟨t, ht⟩
     exact hcof (_root_.Order.cof_eq_one_iff.mpr ⟨t, fun p ↦
       let ⟨c, hc, hpc⟩ := hC_cof p; hpc.trans (ht hc)⟩)
@@ -229,25 +235,25 @@ theorem tukeyGe_ord_toType_cof (P : Type u) [Preorder P] :
     have he : Nonempty ((_root_.Order.cof P).ord.ToType ≃ C) := by
       rw [← Cardinal.eq, Cardinal.mk_ord_toType, hC_mk]
     rcases he with ⟨e⟩
-    have hne_set : ∀ p : P, {α : (_root_.Order.cof P).ord.ToType | p ≤ (e α).1}.Nonempty :=
+    have hne_set : ∀ p : P, {α : (_root_.Order.cof P).ord.ToType | p ≤ (e α).val}.Nonempty :=
       fun p ↦ let ⟨c, hc, hpc⟩ := hC_cof p; ⟨e.symm ⟨c, hc⟩, by simpa using hpc⟩
     let φ : P → (_root_.Order.cof P).ord.ToType := fun p ↦
       (wellFounded_lt : WellFounded (α := (_root_.Order.cof P).ord.ToType) (· < ·)).min
-        {α | p ≤ (e α).1} (hne_set p)
+        {α | p ≤ (e α).val} (hne_set p)
     rw [tukeyGe_iff_exists_forall_exists_le]
     refine ⟨φ, fun α₀ ↦ ?_⟩
-    have hB_lt : #((fun β : Set.Iio α₀ ↦ (e β.1).1) '' Set.univ) < _root_.Order.cof P :=
+    have hB_lt : #((fun β : Set.Iio α₀ ↦ (e β.val).val) '' Set.univ) < _root_.Order.cof P :=
       (Cardinal.mk_image_le.trans (by simp)).trans_lt (cardinalMk_Iio_toType_lt α₀)
-    have hB_not_cof : ¬ IsCofinal ((fun β : Set.Iio α₀ ↦ (e β.1).1) '' Set.univ) :=
+    have hB_not_cof : ¬ IsCofinal ((fun β : Set.Iio α₀ ↦ (e β.val).val) '' Set.univ) :=
       fun hcof ↦ hB_lt.not_ge (_root_.Order.cof_le hcof)
     simp only [IsCofinal, not_forall, not_exists, not_and] at hB_not_cof
     rcases hB_not_cof with ⟨p₀, hp₀⟩
     refine ⟨p₀, fun p hp ↦ ?_⟩
     by_contra! hlt
-    have hmem : p ≤ (e (φ p)).1 :=
+    have hmem : p ≤ (e (φ p)).val :=
       (wellFounded_lt : WellFounded (α := (_root_.Order.cof P).ord.ToType) (· < ·)).min_mem
-        {α | p ≤ (e α).1} (hne_set p)
-    exact hp₀ (e (φ p)).1 ⟨⟨φ p, hlt⟩, Set.mem_univ _, rfl⟩ (hp.trans hmem)
+        {α | p ≤ (e α).val} (hne_set p)
+    exact hp₀ (e (φ p)).val ⟨⟨φ p, hlt⟩, Set.mem_univ _, rfl⟩ (hp.trans hmem)
 
 /-- Every ordinal of cardinality $\kappa$ is Tukey equivalent to its cofinality ordinal
 $\mathrm{cof}(\kappa.\mathrm{ord})$: $\kappa.\mathrm{ord}.\mathrm{ToType} \equiv_T
@@ -300,12 +306,12 @@ theorem cof_finset_of_infinite (α : Type u) [Infinite α] : _root_.Order.cof (F
         _ ≤ #C * ℵ₀ := by
           rw [Set.biUnion_eq_iUnion]
           refine Cardinal.mk_iUnion_le_sum_mk.trans ((Cardinal.sum_le_mk_mul_iSup _).trans ?_)
-          have hsub : ⨆ F : C, #((F.1 : Finset α) : Set α) ≤ ℵ₀ :=
-            ciSup_le' fun F ↦ F.1.finite_toSet.lt_aleph0.le
+          have hsub : ⨆ F : C, #((F.val : Finset α) : Set α) ≤ ℵ₀ :=
+            ciSup_le' fun F ↦ F.val.finite_toSet.mk_lt_aleph0.le
           simpa using mul_le_mul_of_nonneg_left hsub zero_le
         _ = #C := Cardinal.mul_aleph0_eq hC_inf
     · exfalso
-      have hC_fin : C.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (not_le.mp hC_inf)
+      have hC_fin : C.Finite := mk_set_lt_aleph0_iff.mp (not_le.mp hC_inf)
       exact Set.infinite_univ ((hC_fin.biUnion fun F _ ↦ F.finite_toSet).subset hcov)
 
 /-- Every nonempty upward-directed preorder Tukey dominates the initial ordinal of its additivity:
@@ -326,7 +332,7 @@ theorem tukeyGe_ord_toType_additivity (P : Type u) [Preorder P] [Nonempty P]
     let wf : WellFounded (α := (additivity P).ord.ToType) (· < ·) := wellFounded_lt
     let stepBdd : ∀ (α : (additivity P).ord.ToType)
         (ih : ∀ β : (additivity P).ord.ToType, β < α → P),
-        BddAbove (Set.range (fun β : Set.Iio α ↦ ih β.1 β.2) ∪ {(e α).1}) := fun α ih ↦
+        BddAbove (Set.range (fun β : Set.Iio α ↦ ih β.val β.property) ∪ {(e α).val}) := fun α ih ↦
       bddAbove_of_cardinal_lt_additivity <| (Cardinal.mk_union_le _ _).trans_lt <|
         Cardinal.add_lt_of_lt hinf
           ((Cardinal.mk_range_le.trans (by simp)).trans_lt (cardinalMk_Iio_toType_lt α))
@@ -334,13 +340,13 @@ theorem tukeyGe_ord_toType_additivity (P : Type u) [Preorder P] [Nonempty P]
     let step : ∀ α : (additivity P).ord.ToType,
         (∀ β : (additivity P).ord.ToType, β < α → P) → P := fun α ih ↦ (stepBdd α ih).choose
     let ψ : (additivity P).ord.ToType → P := wf.fix step
-    have hψ_spec : ∀ α, (∀ β < α, ψ β ≤ ψ α) ∧ (e α).1 ≤ ψ α := fun α ↦ by
+    have hψ_spec : ∀ α, (∀ β < α, ψ β ≤ ψ α) ∧ (e α).val ≤ ψ α := fun α ↦ by
       have hfix : ψ α = step α (fun β _ ↦ ψ β) := WellFounded.fix_eq wf step α
-      have hmem : ∀ x ∈ Set.range (fun β : Set.Iio α ↦ ψ β.1) ∪ {(e α).1}, x ≤ ψ α := by
+      have hmem : ∀ x ∈ Set.range (fun β : Set.Iio α ↦ ψ β.val) ∪ {(e α).val}, x ≤ ψ α := by
         rw [hfix]
         exact (stepBdd α (fun β _ ↦ ψ β)).choose_spec
       exact ⟨fun β hβα ↦ hmem (ψ β) (Or.inl ⟨⟨β, hβα⟩, rfl⟩),
-        hmem (e α).1 (Or.inr (Set.mem_singleton _))⟩
+        hmem (e α).val (Or.inr (Set.mem_singleton _))⟩
     have hψ_mono : Monotone ψ := fun α β hαβ ↦
       (eq_or_lt_of_le hαβ).elim (fun h ↦ h ▸ le_rfl) (fun h ↦ (hψ_spec β).1 α h)
     rw [tukeyGe_iff_exists_isTukeyMap]
@@ -348,7 +354,7 @@ theorem tukeyGe_ord_toType_additivity (P : Type u) [Preorder P] [Nonempty P]
     have hnot : ∃ α₀ : (additivity P).ord.ToType, ¬ ψ α₀ ≤ p := by
       by_contra! hle
       refine hA_unb ⟨p, fun a ha ↦ ?_⟩
-      have heq : (e (e.symm ⟨a, ha⟩)).1 = a := congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)
+      have heq : (e (e.symm ⟨a, ha⟩)).val = a := congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)
       exact le_of_eq heq.symm |>.trans ((hψ_spec (e.symm ⟨a, ha⟩)).2.trans (hle _))
     rcases hnot with ⟨α₀, hα₀⟩
     exact ⟨α₀, fun α hα ↦ by by_contra! hlt; exact hα₀ ((hψ_mono hlt.le).trans hα)⟩
@@ -409,12 +415,12 @@ private instance (P : Type u) [Preorder P] : PartialOrder (BoundedDownsets P) :=
 
 private instance (P : Type u) [Preorder P] : IsDedekindCompletePoset (BoundedDownsets P) where
   exists_isLUB_of_bddAbove A := fun ⟨U, hU⟩ ↦ by
-    have hbdd : BddAbove (⋃ S ∈ A, (S.1 : Set P)) := by
-      rcases U.2 with ⟨u, hu⟩
+    have hbdd : BddAbove (⋃ S ∈ A, (S.val : Set P)) := by
+      rcases U.property with ⟨u, hu⟩
       refine ⟨u, fun x hx ↦ ?_⟩
       rcases Set.mem_iUnion₂.mp hx with ⟨S, hSA, hxS⟩
       exact hu (hU hSA hxS)
-    refine ⟨⟨⋃ S ∈ A, S.1, hbdd⟩, fun S hSA x hx ↦ Set.mem_biUnion hSA hx, fun W hW x hx ↦ ?_⟩
+    refine ⟨⟨⋃ S ∈ A, S.val, hbdd⟩, fun S hSA x hx ↦ Set.mem_biUnion hSA hx, fun W hW x hx ↦ ?_⟩
     rcases Set.mem_iUnion₂.mp hx with ⟨S, hSA, hxS⟩
     exact hW hSA hxS
 
@@ -423,9 +429,9 @@ private theorem tukeyEquiv_boundedDownsets (P : Type u) [Preorder P] :
   rw [tukeyEquiv_iff_tukeyGe, tukeyGe_iff_exists_forall_exists_le,
     tukeyGe_iff_exists_forall_exists_le]
   refine ⟨⟨fun p ↦ ⟨Set.Iic p, ⟨p, fun _ h ↦ h⟩⟩,
-      fun S ↦ let ⟨u, hu⟩ := S.2; ⟨u, fun p hp x hx ↦ (hu hx).trans hp⟩⟩,
-    ⟨fun S ↦ S.2.choose, fun p ↦ ⟨⟨Set.Iic p, ⟨p, fun _ h ↦ h⟩⟩,
-      fun S hS ↦ S.2.choose_spec (hS (Set.mem_Iic.mpr le_rfl))⟩⟩⟩
+      fun S ↦ let ⟨u, hu⟩ := S.property; ⟨u, fun p hp x hx ↦ (hu hx).trans hp⟩⟩,
+    ⟨fun S ↦ S.property.choose, fun p ↦ ⟨⟨Set.Iic p, ⟨p, fun _ h ↦ h⟩⟩,
+      fun S hS ↦ S.property.choose_spec (hS (Set.mem_Iic.mpr le_rfl))⟩⟩⟩
 
 private structure IndiscreteTag (α : Type*) where
   val : α
@@ -440,9 +446,9 @@ private instance (α : Type*) : Preorder (IndiscreteTag α) where
 private instance (P : Type u) [Preorder P] [IsDirectedOrder P] :
     IsDirectedOrder (BoundedDownsets P) :=
   ⟨fun a b ↦ by
-    rcases a.2 with ⟨ua, hua⟩; rcases b.2 with ⟨ub, hub⟩
+    rcases a.property with ⟨ua, hua⟩; rcases b.property with ⟨ub, hub⟩
     rcases exists_ge_ge ua ub with ⟨u, hua', hub'⟩
-    exact ⟨⟨a.1 ∪ b.1, ⟨u, fun x hx ↦ hx.elim (fun h ↦ (hua h).trans hua')
+    exact ⟨⟨a.val ∪ b.val, ⟨u, fun x hx ↦ hx.elim (fun h ↦ (hua h).trans hua')
       (fun h ↦ (hub h).trans hub')⟩⟩, Set.subset_union_left, Set.subset_union_right⟩⟩
 
 private lemma tukeyEquiv_of_cofinal_emb {A : Type u} {R : Type v} [Preorder A] [Preorder R]
@@ -498,13 +504,13 @@ theorem tukeyEquiv_iff_exists_cofinal_orderEmbedding (P : Type u) (Q : Type v)
       refine ⟨R, inferInstance, hdirR, eP, eQ, ?_, ?_⟩
       · rintro ⟨A, B, _⟩
         rcases hf_cof B with ⟨_, ⟨A', rfl⟩, hB⟩
-        rcases A.2 with ⟨uA, huA⟩; rcases A'.2 with ⟨uA', huA'⟩
+        rcases A.property with ⟨uA, huA⟩; rcases A'.property with ⟨uA', huA'⟩
         rcases exists_ge_ge uA uA' with ⟨p, hp1, hp2⟩
         exact ⟨eP p, Set.mem_range_self p, fun _ hx ↦ (huA hx).trans hp1,
           hB.trans (hf_mono fun _ hx ↦ (huA' hx).trans hp2), trivial⟩
       · rintro ⟨A, B, _⟩
         rcases hg_cof A with ⟨_, ⟨B', rfl⟩, hA⟩
-        rcases B.2 with ⟨uB, huB⟩; rcases B'.2 with ⟨uB', huB'⟩
+        rcases B.property with ⟨uB, huB⟩; rcases B'.property with ⟨uB', huB'⟩
         rcases exists_ge_ge uB uB' with ⟨q, hq1, hq2⟩
         exact ⟨eQ q, Set.mem_range_self q, hA.trans (hg_mono fun _ hx ↦ (huB' hx).trans hq2),
           fun _ hy ↦ (huB hy).trans hq1, trivial⟩
@@ -648,7 +654,7 @@ theorem tukeyGe_fun_nat_modFiniteNatSeq : TukeyGe (ℕ → ℕ) ModFiniteNatSeq 
 theorem cof_fun_nat_eq_dominatingNumber : _root_.Order.cof (ℕ → ℕ) = dominatingNumber := by
   apply le_antisymm _ tukeyGe_fun_nat_modFiniteNatSeq.cof_le
   rcases _root_.Order.exists_cof_eq ModFiniteNatSeq with ⟨C, hC_cof, hC_mk⟩
-  have hD_cof : IsCofinal (Set.range fun p : C × ℕ × ℕ ↦ patchSeq p.1.1 p.2.1 p.2.2) := fun f ↦
+  have hD_cof : IsCofinal (Set.range fun p : C × ℕ × ℕ ↦ patchSeq p.1.val p.2.1 p.2.2) := fun f ↦
     let ⟨g, hgC, hfg⟩ := hC_cof (ModFiniteNatSeq.ofFun f)
     let ⟨m, n, hle⟩ := le_patchSeq_of_eventually hfg
     ⟨patchSeq g m n, ⟨(⟨g, hgC⟩, m, n), rfl⟩, hle⟩
@@ -656,7 +662,7 @@ theorem cof_fun_nat_eq_dominatingNumber : _root_.Order.cof (ℕ → ℕ) = domin
     rw [hC_mk, ← dominatingNumber_def]
     exact aleph0_lt_boundingNumber.le.trans boundingNumber_le_dominatingNumber
   calc _root_.Order.cof (ℕ → ℕ)
-        ≤ #(Set.range fun p : C × ℕ × ℕ ↦ patchSeq p.1.1 p.2.1 p.2.2) :=
+        ≤ #(Set.range fun p : C × ℕ × ℕ ↦ patchSeq p.1.val p.2.1 p.2.2) :=
           _root_.Order.cof_le hD_cof
     _ ≤ #(C × ℕ × ℕ) := Cardinal.mk_range_le
     _ = #C * (ℵ₀ * ℵ₀) := by simp [Cardinal.mk_prod]
@@ -711,16 +717,16 @@ noncomputable def BoundedCardSubsetPoset.aleph0OrderIsoFinset (κ : Cardinal.{u}
     BoundedCardSubsetPoset κ ℵ₀ ≃o Finset κ.ord.ToType := by
   classical
   exact
-    { toFun := fun s ↦ (Cardinal.lt_aleph0_iff_set_finite.mp s.card_lt').toFinset
-      invFun := fun F ↦ ⟨(F : Set κ.ord.ToType), F.finite_toSet.lt_aleph0⟩
+    { toFun := fun s ↦ (mk_set_lt_aleph0_iff.mp s.card_lt').toFinset
+      invFun := fun F ↦ ⟨(F : Set κ.ord.ToType), F.finite_toSet.mk_lt_aleph0⟩
       left_inv := fun s ↦ SetLike.ext'
-        (Set.Finite.coe_toFinset (Cardinal.lt_aleph0_iff_set_finite.mp s.card_lt'))
+        (Set.Finite.coe_toFinset (mk_set_lt_aleph0_iff.mp s.card_lt'))
       right_inv := fun F ↦ by ext x; simp
       map_rel_iff' := fun {s t} ↦
-        ⟨fun h x hx ↦ (Cardinal.lt_aleph0_iff_set_finite.mp t.card_lt').mem_toFinset.mp
-           (h ((Cardinal.lt_aleph0_iff_set_finite.mp s.card_lt').mem_toFinset.mpr hx)),
-         fun h x hx ↦ (Cardinal.lt_aleph0_iff_set_finite.mp t.card_lt').mem_toFinset.mpr
-           (h ((Cardinal.lt_aleph0_iff_set_finite.mp s.card_lt').mem_toFinset.mp hx))⟩ }
+        ⟨fun h x hx ↦ (mk_set_lt_aleph0_iff.mp t.card_lt').mem_toFinset.mp
+           (h ((mk_set_lt_aleph0_iff.mp s.card_lt').mem_toFinset.mpr hx)),
+         fun h x hx ↦ (mk_set_lt_aleph0_iff.mp t.card_lt').mem_toFinset.mpr
+           (h ((mk_set_lt_aleph0_iff.mp s.card_lt').mem_toFinset.mp hx))⟩ }
 
 @[simp]
 lemma BoundedCardSubsetPoset.aleph0OrderIsoFinset_symm_apply (κ : Cardinal.{u})
@@ -731,7 +737,7 @@ lemma BoundedCardSubsetPoset.aleph0OrderIsoFinset_symm_apply (κ : Cardinal.{u})
 lemma BoundedCardSubsetPoset.mem_aleph0OrderIsoFinset {κ : Cardinal.{u}}
     (s : BoundedCardSubsetPoset κ ℵ₀) (x : κ.ord.ToType) :
     x ∈ BoundedCardSubsetPoset.aleph0OrderIsoFinset κ s ↔ x ∈ s :=
-  (Cardinal.lt_aleph0_iff_set_finite.mp s.card_lt').mem_toFinset
+  (mk_set_lt_aleph0_iff.mp s.card_lt').mem_toFinset
 
 /-- Universal embedding into bounded-cardinality subset posets: for any preorder $P$ and
 infinite cardinals $\tau, \kappa$ with $\tau \le \mathrm{add}(P)$ and $\mathrm{cof}(P) \le
@@ -752,7 +758,7 @@ theorem tukeyGe_boundedCardSubsetPoset_of_additivity_le_cof {P : Type u} [Preord
       isTukeyMap_iff_forall_exists_le.mpr fun S ↦ ?_⟩
     have hA_lt : #(Subtype.val '' {c : C | φ c ∈ (S : Set κ.ord.ToType)}) < additivity P := by
       have hinj : Function.Injective (fun c : {c : C | φ c ∈ (S : Set κ.ord.ToType)} ↦
-          (⟨φ c.1, c.2⟩ : (S : Set κ.ord.ToType))) :=
+          (⟨φ c.val, c.property⟩ : (S : Set κ.ord.ToType))) :=
         fun _ _ h ↦ Subtype.ext (φ.injective (Subtype.ext_iff.mp h))
       calc #(Subtype.val '' {c : C | φ c ∈ (S : Set κ.ord.ToType)})
           ≤ #{c : C | φ c ∈ (S : Set κ.ord.ToType)} := Cardinal.mk_image_le
@@ -770,7 +776,7 @@ theorem tukeyGe_boundedCardSubsetPoset_of_additivity_le_cof {P : Type u} [Preord
 def BoundedCardSubsetPoset.orderIsoSubtype (κ τ : Cardinal.{u}) :
     BoundedCardSubsetPoset κ τ ≃o {s : Set κ.ord.ToType // #s < τ} where
   toFun s := ⟨s.carrier, s.card_lt'⟩
-  invFun s := ⟨s.1, s.2⟩
+  invFun s := ⟨s.val, s.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -778,12 +784,12 @@ def BoundedCardSubsetPoset.orderIsoSubtype (κ τ : Cardinal.{u}) :
 @[simp]
 lemma BoundedCardSubsetPoset.orderIsoSubtype_apply {κ τ : Cardinal.{u}}
     (s : BoundedCardSubsetPoset κ τ) :
-    (BoundedCardSubsetPoset.orderIsoSubtype κ τ s).1 = s := by rfl
+    (BoundedCardSubsetPoset.orderIsoSubtype κ τ s).val = s := by rfl
 
 @[simp]
 lemma BoundedCardSubsetPoset.orderIsoSubtype_symm_apply {κ τ : Cardinal.{u}}
     (s : {s : Set κ.ord.ToType // #s < τ}) :
-    ((BoundedCardSubsetPoset.orderIsoSubtype κ τ).symm s : Set κ.ord.ToType) = s.1 := by rfl
+    ((BoundedCardSubsetPoset.orderIsoSubtype κ τ).symm s : Set κ.ord.ToType) = s.val := by rfl
 
 /-- Subtype form of `tukeyGe_boundedCardSubsetPoset_of_additivity_le_cof`: for any preorder $P$
 and infinite cardinals $\tau, \kappa$ with $\tau \le \mathrm{add}(P)$ and
@@ -804,7 +810,7 @@ theorem tukeyGe_finset_of_cof_le {P : Type u} [Preorder P] [Nonempty P] [IsDirec
   have hle : #C ≤ #κ.ord.ToType := by rw [hC_mk, Cardinal.mk_ord_toType]; exact hcof
   have : Nonempty C := hC_cof.nonempty.to_subtype
   have : IsDirectedOrder C := ⟨fun a b ↦
-    let ⟨u, hua, hub⟩ := exists_ge_ge a.1 b.1
+    let ⟨u, hua, hub⟩ := exists_ge_ge a.val b.val
     let ⟨c, hcC, huc⟩ := hC_cof u
     ⟨⟨c, hcC⟩, hua.trans huc, hub.trans huc⟩⟩
   exact (_root_.Order.tukeyGe_finset_of_isDirected_of_cardinal_le hle).trans

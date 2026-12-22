@@ -33,6 +33,11 @@ upper-triangular Borel subalgebra.
 * `LieAlgebra.RelRotaBaxter.Derivation`: the Lie algebra of derivations of `(A, V, T)`.
 * `LieAlgebra.RelRotaBaxter.upperTriangularOp`: non-abelian relative Rota–Baxter witness on
   `TauCeti.upperTriangular R (Fin 2)` acting on `Fin 2 → R`.
+
+## References
+
+* Qinxiu Sun, Qianwen Zhu, *Non-abelian extensions of relative Rota-Baxter Lie algebras and
+  Wells type exact sequences*, arXiv:2404.02752 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

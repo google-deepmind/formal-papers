@@ -5,6 +5,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # Wardowski Functions and Wardowski's Fixed-Point Theorem
@@ -31,6 +32,12 @@ Picard convergence theorem on nonempty complete metric spaces.
   `IsFContraction.existsUnique_fixedPt`, `IsFContraction.fixedPoint`,
   `IsFContraction.tendsto_iterate`: Wardowski's fixed-point theorem, global Picard convergence, and
   nontrivial witnesses on $\mathbb{R}$.
+
+## References
+
+* Nabil Mlaiki, Nihal Ozgur, Nihal Tas, *New fixed-circle results related to Fc-contractive and
+  Fc-expanding mappings on metric spaces*, arXiv:2101.10770 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

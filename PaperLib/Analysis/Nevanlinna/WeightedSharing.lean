@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.Nevanlinna.TruncatedCounting
+public import PaperLib.Analysis.Nevanlinna.WeightedDeficiency
 public import Mathlib.Data.ENat.Basic
 
 import Mathlib.Analysis.Calculus.LogDeriv
@@ -19,20 +19,21 @@ import Mathlib.Topology.Compactness.Lindelof
 /-!
 # Lahiri Weighted Value Sharing and Yi's Auxiliary Functions `H` and `V`
 
-This module formalizes Lahiri's weighted value-sharing and set-sharing framework together with
-Banerjee's weighted-sharing multiplicity inequality and Yi's auxiliary functions `H` and `V` for
-meromorphic functions on `ℂ`.
+This module builds Banerjee's weighted-sharing multiplicity inequality, `n`-th power set-sharing
+reductions, and Yi's auxiliary functions `H` and `V` on top of the canonical weighted-sharing
+definitions `ValueDistribution.ShareValueWithWeight`, `ValueDistribution.ShareSetWithWeight`, and
+`ValueDistribution.sharedSimpleCounting` in `PaperLib.Analysis.Nevanlinna.WeightedDeficiency`.
 
 ## Main declarations
 
 - `ValueDistribution.truncatedWeight`: truncated multiplicity weight `m ↦ min m (k + 1)` for
   finite `k : ℕ` and the identity for `k = ⊤`.
 - `ValueDistribution.SharesValueWithWeight`, `ValueDistribution.SharesValueCM`,
-  `ValueDistribution.SharesValueIM`: Lahiri weighted value sharing `(a, k)`, counting-multiplicity
-  sharing (`CM`), and ignoring-multiplicity sharing (`IM`).
+  `ValueDistribution.SharesValueIM`: aliases for `ValueDistribution.ShareValueWithWeight` at
+  weight `k`, `⊤` (`CM`), and `0` (`IM`).
 - `ValueDistribution.valueMultiplicity_unique_at`, `ValueDistribution.setMultiplicity`,
-  `ValueDistribution.SharesSetWithWeight`: uniqueness of values taken at a point, finite-set
-  multiplicity, weighted set sharing `(S, k)`, and the `n`-th power reduction formulas
+  `ValueDistribution.SharesSetWithWeight`: finite-set multiplicity, finite-set specialization of
+  `ValueDistribution.ShareSetWithWeight`, and `n`-th power reduction formulas
   (`valueMultiplicity_pow_div_one`, `valueMultiplicity_pow_div_top`,
   `valueMultiplicity_pow_div_zero`, `sharesValueWithWeight_pow_div_one_iff`).
 - `ValueDistribution.sharedSimpleLogCounting`, `ValueDistribution.sharedHigherLogCounting`,
@@ -51,6 +52,11 @@ meromorphic functions on `ℂ`.
 - `ValueDistribution.exists_moebius_of_yiAuxH_eq_zero`,
   `ValueDistribution.exists_const_mul_of_yiAuxV_eq_zero`: Yi's integration theorems when `H ≡ 0`
   or `V ≡ 0` outside a discrete set.
+
+## References
+
+* Goutam Haldar, *Value distribution and uniqueness for q-difference of meromorphic functions
+  Sharing Two Sets*, arXiv:2103.03630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,55 +117,68 @@ theorem truncatedWeight_eq_of_le {m n : ℕ} {p k : ℕ∞} (hpk : p ≤ k)
     | coe p₀ =>
       have := ENat.natCast_le_natCast.mp hpk; simp only [truncatedWeight_coe] at h ⊢; omega
 
+private lemma truncatedWeight_coe_enat (m : ℕ) (k : ℕ∞) :
+    (truncatedWeight m k : ℕ∞) = min (m : ℕ∞) (k + 1) := by
+  cases k with
+  | top => simp
+  | coe k₀ => simp [truncatedWeight_coe]; rfl
+
 /-- Two functions `f, g : ℂ → ℂ` share a value `a : WithTop ℂ` with weight `k : ℕ∞` in Lahiri's
-sense if their `a`-point multiplicities agree after truncation by `truncatedWeight · k` at every
-point of `ℂ`. -/
-def SharesValueWithWeight (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Prop :=
-  ∀ z : ℂ, truncatedWeight (valueMultiplicity f a z) k =
-    truncatedWeight (valueMultiplicity g a z) k
+sense (`ValueDistribution.ShareValueWithWeight`). -/
+@[expose] def SharesValueWithWeight (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) : Prop :=
+  ShareValueWithWeight f g a k
 
 /-- Two functions `f, g : ℂ → ℂ` share a value `a : WithTop ℂ` counting multiplicities (`CM`),
 i.e., with weight `⊤`. -/
-def SharesValueCM (f g : ℂ → ℂ) (a : WithTop ℂ) : Prop := SharesValueWithWeight f g a ⊤
+@[expose] def SharesValueCM (f g : ℂ → ℂ) (a : WithTop ℂ) : Prop := ShareValueWithWeight f g a ⊤
 
 /-- Two functions `f, g : ℂ → ℂ` share a value `a : WithTop ℂ` ignoring multiplicities (`IM`),
 i.e., with weight `0`. -/
-def SharesValueIM (f g : ℂ → ℂ) (a : WithTop ℂ) : Prop := SharesValueWithWeight f g a 0
+@[expose] def SharesValueIM (f g : ℂ → ℂ) (a : WithTop ℂ) : Prop := ShareValueWithWeight f g a 0
 
 theorem sharesValueWithWeight_def (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) :
     SharesValueWithWeight f g a k ↔
       ∀ z : ℂ, truncatedWeight (valueMultiplicity f a z) k =
-        truncatedWeight (valueMultiplicity g a z) k := by rfl
+        truncatedWeight (valueMultiplicity g a z) k := by
+  rw [SharesValueWithWeight, shareValueWithWeight_iff]
+  simp_rw [← truncatedWeight_coe_enat, Nat.cast_inj]
 
 theorem sharesValueCM_iff (f g : ℂ → ℂ) (a : WithTop ℂ) :
     SharesValueCM f g a ↔ ∀ z : ℂ, valueMultiplicity f a z = valueMultiplicity g a z := by
-  simp [SharesValueCM, SharesValueWithWeight]
+  rw [SharesValueCM, shareValueWithWeight_iff]
+  simp
 
 theorem sharesValueIM_iff (f g : ℂ → ℂ) (a : WithTop ℂ) :
     SharesValueIM f g a ↔
       ∀ z : ℂ, 0 < valueMultiplicity f a z ↔ 0 < valueMultiplicity g a z := by
-  simp only [SharesValueIM, SharesValueWithWeight, truncatedWeight_zero_right]
+  have htr : ∀ m : ℕ, min (m : ℕ∞) (0 + 1) = (truncatedWeight m 0 : ℕ∞) := fun m ↦ by
+    simpa using (truncatedWeight_coe_enat m 0).symm
+  rw [SharesValueIM, shareValueWithWeight_iff]
+  simp_rw [htr, Nat.cast_inj, truncatedWeight_zero_right]
   exact forall_congr' fun _ ↦ by omega
 
 /-- Weighted value sharing is downward monotone in the weight parameter. -/
 theorem SharesValueWithWeight.mono {f g : ℂ → ℂ} {a : WithTop ℂ} {p k : ℕ∞} (hpk : p ≤ k)
     (h : SharesValueWithWeight f g a k) : SharesValueWithWeight f g a p :=
-  fun z ↦ truncatedWeight_eq_of_le hpk (h z)
+  shareValueWithWeight_mono h hpk
 
 theorem SharesValueWithWeight.refl (f : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) :
-    SharesValueWithWeight f f a k := fun _ ↦ rfl
+    SharesValueWithWeight f f a k := rfl
 
 theorem SharesValueWithWeight.symm {f g : ℂ → ℂ} {a : WithTop ℂ} {k : ℕ∞}
-    (h : SharesValueWithWeight f g a k) : SharesValueWithWeight g f a k := fun z ↦ (h z).symm
+    (h : SharesValueWithWeight f g a k) : SharesValueWithWeight g f a k :=
+  shareValueWithWeight_symm h
 
 theorem SharesValueWithWeight.trans {f g h : ℂ → ℂ} {a : WithTop ℂ} {k : ℕ∞}
     (h1 : SharesValueWithWeight f g a k) (h2 : SharesValueWithWeight g h a k) :
-    SharesValueWithWeight f h a k := fun z ↦ (h1 z).trans (h2 z)
+    SharesValueWithWeight f h a k := Eq.trans h1 h2
 
 /-- Weighted value sharing is invariant under codiscrete equality of functions. -/
 theorem SharesValueWithWeight.congr_codiscrete {f₁ f₂ g₁ g₂ : ℂ → ℂ} {a : WithTop ℂ} {k : ℕ∞}
     (hf : f₁ =ᶠ[codiscrete ℂ] f₂) (hg : g₁ =ᶠ[codiscrete ℂ] g₂)
-    (h : SharesValueWithWeight f₁ g₁ a k) : SharesValueWithWeight f₂ g₂ a k := fun z ↦ by
+    (h : SharesValueWithWeight f₁ g₁ a k) : SharesValueWithWeight f₂ g₂ a k := by
+  rw [SharesValueWithWeight, shareValueWithWeight_iff] at h ⊢
+  intro z
   rw [← valueMultiplicity_congr_codiscrete hf a z, ← valueMultiplicity_congr_codiscrete hg a z]
   exact h z
 
@@ -171,17 +190,13 @@ theorem SharesValueWithWeight.to_IM {f g : ℂ → ℂ} {a : WithTop ℂ} {k : �
 logarithmic counting functions `N̄(r, a; f) = N̄(r, a; g)`. -/
 theorem SharesValueWithWeight.truncatedLogCounting_eq {f g : ℂ → ℂ} {a : WithTop ℂ} {k : ℕ∞}
     (h : SharesValueWithWeight f g a k) :
-    truncatedLogCounting f a = truncatedLogCounting g a := by
-  rw [← logCounting_valueDivisor_truncate₁, ← logCounting_valueDivisor_truncate₁]
-  congr 1; ext z
-  have hIM := (sharesValueIM_iff f g a).mp h.to_IM z
-  have hf := natCast_valueMultiplicity f a z; have hg := natCast_valueMultiplicity g a z
-  simp only [truncate_apply]; omega
+    truncatedLogCounting f a = truncatedLogCounting g a :=
+  truncatedLogCounting_eq_of_shareValueWithWeight h
 
 /-- Functions sharing `a` ignoring multiplicities have equal truncated counting functions. -/
 theorem SharesValueIM.truncatedLogCounting_eq {f g : ℂ → ℂ} {a : WithTop ℂ}
     (h : SharesValueIM f g a) : truncatedLogCounting f a = truncatedLogCounting g a :=
-  SharesValueWithWeight.truncatedLogCounting_eq h
+  truncatedLogCounting_eq_of_shareValueWithWeight h
 
 /-- Functions sharing `a` counting multiplicities have equal logarithmic counting functions
 `N(r, a; f) = N(r, a; g)`. -/
@@ -198,7 +213,8 @@ theorem SharesValueWithWeight.eq_or_ge_succ {f g : ℂ → ℂ} {a : WithTop ℂ
     (h : SharesValueWithWeight f g a (k₀ : ℕ∞)) (z : ℂ) :
     valueMultiplicity f a z = valueMultiplicity g a z ∨
       (k₀ + 1 ≤ valueMultiplicity f a z ∧ k₀ + 1 ≤ valueMultiplicity g a z) := by
-  have hz := h z; simp only [truncatedWeight_coe] at hz; omega
+  have hz := (sharesValueWithWeight_def f g a k₀).mp h z
+  simp only [truncatedWeight_coe] at hz; omega
 
 /-! ### Uniqueness of Values, Set Sharing, and `n`-th Power Reductions -/
 
@@ -248,15 +264,6 @@ private lemma meromorphicOrderAt_sub_const_eq_of_pole {f : ℂ → ℂ} (hf : Me
   exact meromorphicOrderAt_add_eq_left_of_lt (MeromorphicAt.const (-c) z)
     ((meromorphicOrderAt_lt_zero_of_pole hf hp).trans_le analyticAt_const.meromorphicOrderAt_nonneg)
 
-private lemma meromorphicOrderAt_sub_eq_coe_mult {f : ℂ → ℂ} (hf : Meromorphic f) {a₀ z : ℂ}
-    (h : 0 < valueMultiplicity f a₀ z) :
-    meromorphicOrderAt (fun w ↦ f w - a₀) z = (valueMultiplicity f a₀ z : ℤ) := by
-  have hdiv := valueMultiplicity_coe f a₀ z
-  rw [divisor_apply (meromorphic_sub_const hf a₀).meromorphicOn (mem_univ z)] at hdiv
-  cases hord : meromorphicOrderAt (fun w ↦ f w - a₀) z with
-  | top => simp [hord] at hdiv; omega
-  | coe n => simp only [hord, WithTop.untop₀_coe] at hdiv; exact congrArg WithTop.some (by omega)
-
 private lemma meromorphicOrderAt_sub_one_eq_mult {f : ℂ → ℂ} (hf : Meromorphic f) {z : ℂ}
     (h : 0 < valueMultiplicity f 1 z) :
     meromorphicOrderAt (fun w ↦ f w - 1) z = (valueMultiplicity f 1 z : ℤ) := by
@@ -275,44 +282,11 @@ private lemma meromorphicOrderAt_eq_zero_mult {f : ℂ → ℂ} (hf : Meromorphi
   | top => simp [hord] at hdiv; omega
   | coe n => simp only [hord, WithTop.untop₀_coe] at hdiv; exact congrArg WithTop.some (by omega)
 
-private lemma valueMultiplicity_top_and_coe_contradiction {f : ℂ → ℂ} (hf : Meromorphic f)
-    {a₀ z : ℂ} (htop : 0 < valueMultiplicity f ⊤ z) (hcoe : 0 < valueMultiplicity f a₀ z) :
-    False := by
-  have hpos : (0 : WithTop ℤ) < meromorphicOrderAt (fun w ↦ f w - a₀) z := by
-    rw [meromorphicOrderAt_sub_eq_coe_mult hf hcoe]; exact WithTop.coe_lt_coe.mpr (by omega)
-  rw [meromorphicOrderAt_sub_const_eq_of_pole hf htop a₀] at hpos
-  exact not_lt_of_gt (meromorphicOrderAt_lt_zero_of_pole hf htop) hpos
-
 /-- At any point `z ∈ ℂ`, a meromorphic function `f` takes at most one value `a : WithTop ℂ` with
 positive multiplicity. -/
 theorem valueMultiplicity_unique_at {f : ℂ → ℂ} (hf : Meromorphic f) {a b : WithTop ℂ} {z : ℂ}
-    (ha : 0 < valueMultiplicity f a z) (hb : 0 < valueMultiplicity f b z) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe b₀ => exact (valueMultiplicity_top_and_coe_contradiction hf ha hb).elim
-  | coe a₀ =>
-    cases b with
-    | top => exact (valueMultiplicity_top_and_coe_contradiction hf hb ha).elim
-    | coe b₀ =>
-      by_contra hne
-      have hab : b₀ - a₀ ≠ 0 := sub_ne_zero.mpr (fun h ↦ hne (congrArg WithTop.some h.symm))
-      have ha' : (0 : WithTop ℤ) < meromorphicOrderAt (fun w ↦ f w - a₀) z := by
-        rw [meromorphicOrderAt_sub_eq_coe_mult hf ha]; exact WithTop.coe_lt_coe.mpr (by omega)
-      have hb' : (0 : WithTop ℤ) < meromorphicOrderAt (fun w ↦ -(f w - b₀)) z := by
-        rw [← meromorphicOrderAt_fun_neg, meromorphicOrderAt_sub_eq_coe_mult hf hb]
-        exact WithTop.coe_lt_coe.mpr (by omega)
-      have hpos : (0 : WithTop ℤ) < meromorphicOrderAt (fun _ : ℂ ↦ b₀ - a₀) z := by
-        rw [show (fun _ : ℂ ↦ b₀ - a₀) = (fun w ↦ f w - a₀) + (fun w ↦ -(f w - b₀)) by
-          ext w; simp]
-        exact lt_of_lt_of_le (lt_min ha' hb')
-          (meromorphicOrderAt_add (meromorphic_sub_const hf a₀ z)
-            (meromorphic_sub_const hf b₀ z).neg)
-      have hzero : meromorphicOrderAt (fun _ : ℂ ↦ b₀ - a₀) z = 0 := by
-        rw [(analyticAt_const (v := b₀ - a₀) (x := z)).meromorphicOrderAt_eq,
-          (analyticAt_const (v := b₀ - a₀) (x := z)).analyticOrderAt_eq_zero.mpr hab]; rfl
-      rw [hzero] at hpos; exact lt_irrefl 0 hpos
+    (ha : 0 < valueMultiplicity f a z) (hb : 0 < valueMultiplicity f b z) : a = b :=
+  valueMultiplicity_eq_of_pos_of_pos hf ha hb
 
 /-- If `f` is meromorphic and has positive `a`-point multiplicity at `z`, then its `b`-point
 multiplicity vanishes at `z` for every `b ≠ a`. -/
@@ -337,39 +311,43 @@ theorem setMultiplicity_congr_codiscrete {f g : ℂ → ℂ} (hfg : f =ᶠ[codis
   exact Finset.sum_congr rfl fun a _ ↦ valueMultiplicity_congr_codiscrete hfg a z
 
 /-- Two functions `f, g : ℂ → ℂ` share a finite set `S : Finset (WithTop ℂ)` with weight `k : ℕ∞`
-in Lahiri's sense if their combined `S`-point multiplicities agree after truncation by
-`truncatedWeight · k` at every point of `ℂ`. -/
-def SharesSetWithWeight (f g : ℂ → ℂ) (S : Finset (WithTop ℂ)) (k : ℕ∞) : Prop :=
-  ∀ z : ℂ, truncatedWeight (setMultiplicity f S z) k =
-    truncatedWeight (setMultiplicity g S z) k
+in Lahiri's sense (`ValueDistribution.ShareSetWithWeight`). -/
+@[expose] def SharesSetWithWeight (f g : ℂ → ℂ) (S : Finset (WithTop ℂ)) (k : ℕ∞) : Prop :=
+  ShareSetWithWeight f g (S : Set (WithTop ℂ)) k
 
 theorem sharesSetWithWeight_def (f g : ℂ → ℂ) (S : Finset (WithTop ℂ)) (k : ℕ∞) :
     SharesSetWithWeight f g S k ↔
       ∀ z : ℂ, truncatedWeight (∑ a ∈ S, valueMultiplicity f a z) k =
-        truncatedWeight (∑ a ∈ S, valueMultiplicity g a z) k := by rfl
+        truncatedWeight (∑ a ∈ S, valueMultiplicity g a z) k := by
+  rw [SharesSetWithWeight, shareSetWithWeight_finset_iff]
+  simp_rw [← truncatedWeight_coe_enat, Nat.cast_inj]
 
 @[simp] theorem sharesSetWithWeight_singleton_iff (f g : ℂ → ℂ) (a : WithTop ℂ) (k : ℕ∞) :
     SharesSetWithWeight f g {a} k ↔ SharesValueWithWeight f g a k := by
-  simp [SharesSetWithWeight, SharesValueWithWeight]
+  simpa [SharesSetWithWeight, SharesValueWithWeight] using shareSetWithWeight_singleton f g a k
 
 theorem SharesSetWithWeight.mono {f g : ℂ → ℂ} {S : Finset (WithTop ℂ)} {p k : ℕ∞}
     (hpk : p ≤ k) (h : SharesSetWithWeight f g S k) : SharesSetWithWeight f g S p :=
-  fun z ↦ truncatedWeight_eq_of_le hpk (h z)
+  shareSetWithWeight_mono h hpk
 
 theorem SharesSetWithWeight.refl (f : ℂ → ℂ) (S : Finset (WithTop ℂ)) (k : ℕ∞) :
-    SharesSetWithWeight f f S k := fun _ ↦ rfl
+    SharesSetWithWeight f f S k := rfl
 
 theorem SharesSetWithWeight.symm {f g : ℂ → ℂ} {S : Finset (WithTop ℂ)} {k : ℕ∞}
-    (h : SharesSetWithWeight f g S k) : SharesSetWithWeight g f S k := fun z ↦ (h z).symm
+    (h : SharesSetWithWeight f g S k) : SharesSetWithWeight g f S k :=
+  shareSetWithWeight_symm h
 
 theorem SharesSetWithWeight.trans {f g h : ℂ → ℂ} {S : Finset (WithTop ℂ)} {k : ℕ∞}
     (h1 : SharesSetWithWeight f g S k) (h2 : SharesSetWithWeight g h S k) :
-    SharesSetWithWeight f h S k := fun z ↦ (h1 z).trans (h2 z)
+    SharesSetWithWeight f h S k := Eq.trans h1 h2
 
 theorem SharesSetWithWeight.congr_codiscrete {f₁ f₂ g₁ g₂ : ℂ → ℂ} {S : Finset (WithTop ℂ)}
     {k : ℕ∞} (hf : f₁ =ᶠ[codiscrete ℂ] f₂) (hg : g₁ =ᶠ[codiscrete ℂ] g₂)
-    (h : SharesSetWithWeight f₁ g₁ S k) : SharesSetWithWeight f₂ g₂ S k := fun z ↦ by
-  rw [← setMultiplicity_congr_codiscrete hf S z, ← setMultiplicity_congr_codiscrete hg S z]
+    (h : SharesSetWithWeight f₁ g₁ S k) : SharesSetWithWeight f₂ g₂ S k := by
+  rw [sharesSetWithWeight_def] at h ⊢
+  intro z
+  simp_rw [← setMultiplicity_def, ← setMultiplicity_congr_codiscrete hf,
+    ← setMultiplicity_congr_codiscrete hg, setMultiplicity_def]
   exact h z
 
 private lemma meromorphicOrderAt_sub_const_ne_top {f : ℂ → ℂ} (hf : Meromorphic f)
@@ -474,8 +452,9 @@ theorem sharesValueWithWeight_pow_div_one_iff {f g : ℂ → ℂ} (hf : Meromorp
     (S₁ : Finset ℂ) (hS₁ : ∀ w : ℂ, w ∈ S₁ ↔ w ^ n = a ^ n) (k : ℕ∞) :
     SharesValueWithWeight (fun w ↦ (f w / a) ^ n) (fun w ↦ (g w / a) ^ n) 1 k ↔
       SharesSetWithWeight f g (S₁.image WithTop.some) k := by
-  simp only [SharesValueWithWeight, SharesSetWithWeight, setMultiplicity_def,
-    Finset.sum_image (fun _ _ _ _ h ↦ WithTop.coe_injective h)]
+  rw [SharesValueWithWeight, shareValueWithWeight_iff,
+    SharesSetWithWeight, shareSetWithWeight_finset_iff]
+  simp only [Finset.sum_image (fun _ _ _ _ h ↦ WithTop.coe_injective h)]
   exact forall_congr' fun z ↦ by
     rw [valueMultiplicity_pow_div_one hf hfnc ha hn S₁ hS₁ z,
       valueMultiplicity_pow_div_one hg hgnc ha hn S₁ hS₁ z]
@@ -486,16 +465,25 @@ end WeightedSharing
 
 section SharingCounting
 
-/-- The counting function `N_E^{1)}(r, a; f, g)` of common simple `a`-points of `f` and `g`. -/
-noncomputable def sharedSimpleLogCounting (f g : ℂ → ℂ) (a : WithTop ℂ) : ℝ → ℝ :=
-  (filterDivisor (valueDivisor f a)
-    (fun z _ ↦ valueMultiplicity f a z = 1 ∧ valueMultiplicity g a z = 1)).truncate₁.logCounting
+/-- The counting function `N_E^{1)}(r, a; f, g)` of common simple `a`-points of `f` and `g`,
+defined via `ValueDistribution.sharedSimpleCounting`. -/
+@[expose] noncomputable def sharedSimpleLogCounting (f g : ℂ → ℂ) (a : WithTop ℂ) : ℝ → ℝ :=
+  sharedSimpleCounting f g a
 
 theorem sharedSimpleLogCounting_def (f g : ℂ → ℂ) (a : WithTop ℂ) :
     sharedSimpleLogCounting f g a =
       (filterDivisor (valueDivisor f a)
         (fun z _ ↦ valueMultiplicity f a z = 1 ∧
-          valueMultiplicity g a z = 1)).truncate₁.logCounting := by rfl
+          valueMultiplicity g a z = 1)).truncate₁.logCounting := by
+  have hdiv : sharedSimpleDivisor f g a =
+      (filterDivisor (valueDivisor f a)
+        (fun z _ ↦ valueMultiplicity f a z = 1 ∧ valueMultiplicity g a z = 1)).truncate₁ := by
+    ext z; classical
+    have hf := natCast_valueMultiplicity f a z
+    simp only [sharedSimpleDivisor_apply, truncate_apply, filterDivisor_apply]
+    split_ifs <;> omega
+  ext r
+  rw [sharedSimpleLogCounting, sharedSimpleCounting_def, hdiv]
 
 /-- The reduced counting function `N̄_L(r, a; f, g)` of common `a`-points of `f` and `g` whose
 multiplicity in `f` is strictly greater than its multiplicity in `g`. -/
@@ -550,7 +538,7 @@ private lemma filter_truncate₁_symm {f g : ℂ → ℂ} {a : WithTop ℂ} {P Q
 
 theorem sharedSimpleLogCounting_symm (f g : ℂ → ℂ) (a : WithTop ℂ) :
     sharedSimpleLogCounting f g a = sharedSimpleLogCounting g f a :=
-  congrArg locallyFinsuppWithin.logCounting (filter_truncate₁_symm fun _ ↦ by omega)
+  funext fun r ↦ sharedSimpleCounting_symm f g a r
 
 theorem sharedEqualGeTwoLogCounting_symm (f g : ℂ → ℂ) (a : WithTop ℂ) :
     sharedEqualGeTwoLogCounting f g a = sharedEqualGeTwoLogCounting g f a :=
@@ -562,7 +550,7 @@ theorem sharedDiffLogCounting_symm (f g : ℂ → ℂ) (a : WithTop ℂ) :
 
 theorem sharedSimpleLogCounting_nonneg (f g : ℂ → ℂ) (a : WithTop ℂ) {r : ℝ} (hr : 1 ≤ r) :
     0 ≤ sharedSimpleLogCounting f g a r :=
-  logCounting_truncate_nonneg (filterDivisor_nonneg (valueDivisor_nonneg f a) _) hr
+  sharedSimpleCounting_nonneg f g a hr
 
 theorem sharedHigherLogCounting_nonneg (f g : ℂ → ℂ) (a : WithTop ℂ) {r : ℝ} (hr : 1 ≤ r) :
     0 ≤ sharedHigherLogCounting f g a r :=
@@ -584,8 +572,9 @@ private lemma filter_truncate₁_logCounting_le (f : ℂ → ℂ) (a : WithTop �
     (truncate_mono 1 zero_le_one (filterDivisor_le (valueDivisor_nonneg f a) _)) hr
 
 theorem sharedSimpleLogCounting_le_truncatedLogCounting (f g : ℂ → ℂ) (a : WithTop ℂ)
-    {r : ℝ} (hr : 1 ≤ r) : sharedSimpleLogCounting f g a r ≤ truncatedLogCounting f a r :=
-  filter_truncate₁_logCounting_le f a _ hr
+    {r : ℝ} (hr : 1 ≤ r) : sharedSimpleLogCounting f g a r ≤ truncatedLogCounting f a r := by
+  rw [sharedSimpleLogCounting_def]
+  exact filter_truncate₁_logCounting_le f a _ hr
 
 theorem sharedHigherLogCounting_le_truncatedLogCounting (f g : ℂ → ℂ) (a : WithTop ℂ)
     {r : ℝ} (hr : 1 ≤ r) : sharedHigherLogCounting f g a r ≤ truncatedLogCounting f a r :=
@@ -642,9 +631,8 @@ theorem truncatedLogCounting_eq_shared_add {f g : ℂ → ℂ} {a : WithTop ℂ}
 
 theorem sharedSimpleLogCounting_congr_codiscrete {f₁ f₂ g₁ g₂ : ℂ → ℂ}
     (hf : f₁ =ᶠ[codiscrete ℂ] f₂) (hg : g₁ =ᶠ[codiscrete ℂ] g₂) (a : WithTop ℂ) :
-    sharedSimpleLogCounting f₁ g₁ a = sharedSimpleLogCounting f₂ g₂ a := by
-  simp only [sharedSimpleLogCounting_def, valueDivisor_congr_codiscrete hf a,
-    valueMultiplicity_congr_codiscrete hf a, valueMultiplicity_congr_codiscrete hg a]
+    sharedSimpleLogCounting f₁ g₁ a = sharedSimpleLogCounting f₂ g₂ a :=
+  sharedSimpleCounting_congr_codiscrete hf hg a
 
 theorem sharedHigherLogCounting_congr_codiscrete {f₁ f₂ g₁ g₂ : ℂ → ℂ}
     (hf : f₁ =ᶠ[codiscrete ℂ] f₂) (hg : g₁ =ᶠ[codiscrete ℂ] g₂) (a : WithTop ℂ) :
@@ -704,7 +692,9 @@ theorem banerjee_weighted_sharing_ineq {F G : ℂ → ℂ} {a : WithTop ℂ} {m 
         (2 * (m : ℝ) - 1) * sharedDiffLogCounting F G a r := by
     simp only [map_add, map_sub, map_zsmul, Pi.add_apply, Pi.sub_apply, zsmul_eq_mul,
       Int.cast_ofNat, Int.cast_sub, Int.cast_mul, Int.cast_natCast, Int.cast_one]
-    rw [logCounting_valueDivisor_truncate₁, logCounting_valueDivisor_truncate₁]; rfl
+    rw [logCounting_valueDivisor_truncate₁, logCounting_valueDivisor_truncate₁,
+      sharedSimpleLogCounting_def]
+    rfl
   have hrhs : (DF + DG).logCounting r = logCounting F a r + logCounting G a r := by
     simp only [map_add, Pi.add_apply, DF, DG, logCounting_valueDivisor]
   rw [hmap, hrhs] at hlog; linarith

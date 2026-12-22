@@ -27,6 +27,11 @@ the moderate-deviation window for `ProbabilityTheory.smoothCondKernel` and
 * `ProbabilityTheory.sakhanenko_condQuantile_dev_le`: Sakhanenko conditional quantile inequality for
   both `condQuantileMap (smoothCondKernel ν₁ ν₂ α₁ α₂) B₀sq.toNNReal s v₀` and the corresponding
   upper quantile `(smoothCondKernel ν₁ ν₂ α₁ α₂ s).upperQuantile (cdf (gaussianReal 0 B₀sq) v₀)`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

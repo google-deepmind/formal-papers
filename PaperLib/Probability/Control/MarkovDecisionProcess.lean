@@ -3,6 +3,10 @@ module
 public import PaperLib.Probability.Control.CostLinearProgramming
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
+import PaperLib.Probability.Decision.MarkovDecisionProcess.Basic
+import PaperLib.Probability.Decision.MarkovDecisionProcess.ActionValue
+import TauCeti.Probability.ProbabilityMassFunction.Finite
+
 /-!
 # Finite Discounted Markov Decision Processes
 
@@ -10,9 +14,10 @@ Universe-polymorphic canonical formalization of finite-state, finite-action disc
 decision processes (MDPs) with probability-mass-function transition kernels and arbitrary
 real-valued rewards, substochastic extensions of the discounted occupancy resolvent
 `ProbabilityTheory.neumannSeriesMatrix`, Bellman consistency and reward-maximization optimality
-operators, exact reward/cost duality bridges to `PaperLib.Probability.Control.BellmanDuality`,
-reward sensitivity and monotonicity, strict-gap policy uniqueness, value/policy iteration bounds,
-and a concrete non-vacuity witness.
+operators factored onto `PaperLib.Probability.Decision.MarkovDecisionProcess.Basic` and
+`PaperLib.Probability.Decision.MarkovDecisionProcess.ActionValue`, exact reward/cost duality
+bridges to `PaperLib.Probability.Control.BellmanDuality`, reward sensitivity and monotonicity,
+strict-gap policy uniqueness, and value/policy iteration bounds.
 
 ## Main declarations
 
@@ -44,11 +49,15 @@ and a concrete non-vacuity witness.
   `ProbabilityTheory.MarkovDecisionProcess.optValueFn_eq_neg_mdpOptimalValue`,
   `ProbabilityTheory.MarkovDecisionProcess.optQFn_eq_neg_mdpOptimalQValue`: exact bridges to
   `PaperLib.Probability.Control.BellmanDuality` under negated cost `fun s a ↦ -r (s, a)`.
-- `ProbabilityTheory.MarkovDecisionProcess.exists_nontrivial_witness`: concrete signed-reward
-  witness.
+
+## References
+
+* Gen Li, Yuting Wei, Yuejie Chi, Yuxin Chen, *Breaking the Sample Size Barrier in Model-Based
+  Reinforcement Learning with a Generative Model*, arXiv:2005.12900 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 namespace ProbabilityTheory
@@ -83,7 +92,7 @@ section SubstochasticDefs
 variable {ι : Type*} [Fintype ι]
 
 /-- Entrywise row-substochasticity of a square real matrix: `0 ≤ T i j` and `∑ j, T i j ≤ 1`. -/
-def IsSubstochastic (T : Matrix ι ι ℝ) : Prop :=
+@[expose] def IsSubstochastic (T : Matrix ι ι ℝ) : Prop :=
   (∀ i j, 0 ≤ T i j) ∧ ∀ i, ∑ j, T i j ≤ 1
 
 /-- Definitional formula for `IsSubstochastic`. -/
@@ -329,16 +338,12 @@ section MDPDefinitions
 variable {S : Type u} {A : Type v}
 
 /-- Sum of real probabilities of a finite `PMF` equals `1`. -/
-lemma sum_pmf_toReal [Fintype S] (p : PMF S) : ∑ s : S, (p s).toReal = 1 := by
-  have htop : ∀ s ∈ (Finset.univ : Finset S), p s ≠ ⊤ := fun s _ ↦ PMF.apply_ne_top p s
-  rw [← ENNReal.toReal_sum htop]
-  have hsum : ∑ s : S, p s = 1 := by
-    simpa [tsum_fintype] using PMF.tsum_coe p
-  simp [hsum]
+lemma sum_pmf_toReal [Fintype S] (p : PMF S) : ∑ s : S, (p s).toReal = 1 :=
+  PMF.sum_toReal_eq_one p
 
 /-- Row-stochastic transition matrix `P : Matrix (S × A) S ℝ` associated with a transition kernel
 `kernel : S × A → PMF S`. -/
-def kernelMatrix (kernel : S × A → PMF S) : Matrix (S × A) S ℝ :=
+@[expose] def kernelMatrix (kernel : S × A → PMF S) : Matrix (S × A) S ℝ :=
   Matrix.of fun (s, a) s' ↦ (kernel (s, a) s').toReal
 
 @[simp]
@@ -355,7 +360,7 @@ lemma kernelMatrix_rowSum [Fintype S] (kernel : S × A → PMF S) (p : S × A) :
   sum_pmf_toReal (kernel p)
 
 /-- Binary policy projection matrix `Π^π : Matrix S (S × A) ℝ` sending state `s` to `(s, π s)`. -/
-def policyProj [DecidableEq S] [DecidableEq A] (π : S → A) : Matrix S (S × A) ℝ :=
+@[expose] def policyProj [DecidableEq S] [DecidableEq A] (π : S → A) : Matrix S (S × A) ℝ :=
   Matrix.of fun s (s', a') ↦ if s = s' ∧ a' = π s then 1 else 0
 
 @[simp]
@@ -364,7 +369,7 @@ lemma policyProj_apply [DecidableEq S] [DecidableEq A] (π : S → A) (s : S) (p
   rfl
 
 /-- State-to-state transition matrix `P_π : Matrix S S ℝ` induced by policy `π`. -/
-def stateMatrix (kernel : S × A → PMF S) (π : S → A) : Matrix S S ℝ :=
+@[expose] def stateMatrix (kernel : S × A → PMF S) (π : S → A) : Matrix S S ℝ :=
   Matrix.of fun s s' ↦ (kernel (s, π s) s').toReal
 
 @[simp]
@@ -393,7 +398,7 @@ lemma stateMatrix_eq_policyProj_mul [Fintype S] [Fintype A] [DecidableEq S] [Dec
   simp
 
 /-- State-action transition matrix `P^π : Matrix (S × A) (S × A) ℝ` induced by policy `π`. -/
-def stateActionMatrix [DecidableEq A] (kernel : S × A → PMF S) (π : S → A) :
+@[expose] def stateActionMatrix [DecidableEq A] (kernel : S × A → PMF S) (π : S → A) :
     Matrix (S × A) (S × A) ℝ :=
   Matrix.of fun (s, a) (s', a') ↦ if a' = π s' then (kernel (s, a) s').toReal else 0
 
@@ -434,7 +439,7 @@ lemma stateActionMatrix_eq_mul_policyProj [Fintype S] [DecidableEq S] [Decidable
   · simp [ha]
 
 /-- State reward vector `r_π : S → ℝ` restricted to actions selected by policy `π`. -/
-def policyReward (r : S × A → ℝ) (π : S → A) : S → ℝ :=
+@[expose] def policyReward (r : S × A → ℝ) (π : S → A) : S → ℝ :=
   fun s ↦ r (s, π s)
 
 @[simp]
@@ -461,13 +466,29 @@ lemma policyProj_mulVec [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
 reward `r`, discount `γ`, and policy `π`. -/
 def valueFn [Fintype S] [DecidableEq S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ)
     (π : S → A) : S → ℝ :=
-  neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ policyReward r π
+  if h : 0 ≤ γ ∧ γ < 1 then
+    policyValue (Function.curry kernel) (Function.curry r) h.1 h.2 π
+  else neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ policyReward r π
+
+private lemma valueFn_eq_policyValue [Fintype S] [DecidableEq S]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
+    (π : S → A) :
+    valueFn kernel r γ π = policyValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 π := by
+  rw [valueFn, dite_eq_left ⟨hγ0, hγ1⟩]
 
 /-- Action-value function `Q^π = (I - γ P^π)⁻¹ r` for transition kernel `kernel`,
 reward `r`, discount `γ`, and policy `π`. -/
 def qFn [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) (π : S → A) : S × A → ℝ :=
-  neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ r
+  if h : 0 ≤ γ ∧ γ < 1 then
+    detPolicyQValue (Function.curry kernel) (Function.curry r) h.1 h.2 π
+  else neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ r
+
+private lemma qFn_eq_detPolicyQValue [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
+    (π : S → A) :
+    qFn kernel r γ π = detPolicyQValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 π := by
+  rw [qFn, dite_eq_left ⟨hγ0, hγ1⟩]
 
 /-- Bellman consistency equation `V^π = r_π + γ P_π V^π` in matrix-vector form. -/
 lemma valueFn_eq_policyReward_add [Fintype S] [DecidableEq S]
@@ -475,12 +496,33 @@ lemma valueFn_eq_policyReward_add [Fintype S] [DecidableEq S]
     (π : S → A) :
     valueFn kernel r γ π =
       policyReward r π + γ • (stateMatrix kernel π *ᵥ valueFn kernel r γ π) := by
+  rw [valueFn_eq_policyValue kernel r hγ0 hγ1 π]
+  ext s
+  have hfp := congr_fun (policyBellmanOp_policyValue (Function.curry kernel)
+    (Function.curry r) hγ0 hγ1 π) s
+  rw [policyBellmanOp_apply, bellmanActionVal_def] at hfp
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, policyReward_apply, mulVec, dotProduct,
+    stateMatrix_apply, Function.curry_apply] at hfp ⊢
+  exact hfp.symm
+
+private lemma valueFn_eq_neumannSeriesMatrix [Fintype S] [DecidableEq S]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
+    (π : S → A) :
+    valueFn kernel r γ π = neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ policyReward r π := by
   have hst := isStochasticMatrix_stateMatrix kernel π
-  have hid := one_sub_smul_mul_neumannSeriesMatrix hst hγ0 hγ1
+  have hfp := valueFn_eq_policyReward_add kernel r hγ0 hγ1 π
   have hmul : (1 - γ • stateMatrix kernel π) *ᵥ valueFn kernel r γ π = policyReward r π := by
-    rw [valueFn, mulVec_mulVec, hid, one_mulVec]
-  rw [sub_mulVec, one_mulVec, smul_mulVec] at hmul
-  exact eq_add_of_sub_eq hmul
+    rw [sub_mulVec, one_mulVec, smul_mulVec]
+    exact sub_eq_of_eq_add hfp
+  calc
+    valueFn kernel r γ π
+      = (neumannSeriesMatrix (stateMatrix kernel π) γ *
+          (1 - γ • stateMatrix kernel π)) *ᵥ valueFn kernel r γ π := by
+          rw [neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1, one_mulVec]
+    _ = neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ
+          ((1 - γ • stateMatrix kernel π) *ᵥ valueFn kernel r γ π) :=
+          (mulVec_mulVec _ _ _).symm
+    _ = neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ policyReward r π := by rw [hmul]
 
 lemma valueFn_apply [Fintype S] [DecidableEq S]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
@@ -494,48 +536,48 @@ lemma qFn_eq_reward_add_qFn [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (π : S → A) :
     qFn kernel r γ π = r + γ • (stateActionMatrix kernel π *ᵥ qFn kernel r γ π) := by
-  have hst := isStochasticMatrix_stateActionMatrix kernel π
-  have hid := one_sub_smul_mul_neumannSeriesMatrix hst hγ0 hγ1
-  have hmul : (1 - γ • stateActionMatrix kernel π) *ᵥ qFn kernel r γ π = r := by
-    rw [qFn, mulVec_mulVec, hid, one_mulVec]
-  rw [sub_mulVec, one_mulVec, smul_mulVec] at hmul
-  exact eq_add_of_sub_eq hmul
+  rw [qFn_eq_detPolicyQValue kernel r hγ0 hγ1 π]
+  ext ⟨s, a⟩
+  have hfp := congr_fun (policyQBellmanOp_detPolicyQValue (Function.curry kernel)
+    (Function.curry r) hγ0 hγ1 π) (s, a)
+  rw [policyQBellmanOp_apply, bellmanActionVal_def] at hfp
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec, dotProduct, Fintype.sum_prod_type,
+    stateActionMatrix_apply, Function.curry_apply, ite_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte] at hfp ⊢
+  exact hfp.symm
 
 /-- Bellman action-value consistency equation `Q^π = r + γ P V^π`. -/
 lemma qFn_eq_reward_add_valueFn [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (π : S → A) :
     qFn kernel r γ π = r + γ • (kernelMatrix kernel *ᵥ valueFn kernel r γ π) := by
-  let Q₀ : S × A → ℝ := r + γ • (kernelMatrix kernel *ᵥ valueFn kernel r γ π)
-  have hQ₀_proj : policyProj π *ᵥ Q₀ = valueFn kernel r γ π := by
-    rw [mulVec_add, policyProj_mulVec, mulVec_smul, mulVec_mulVec,
-      ← stateMatrix_eq_policyProj_mul]
-    exact (valueFn_eq_policyReward_add kernel r hγ0 hγ1 π).symm
-  have hQ₀_fixed : (1 - γ • stateActionMatrix kernel π) *ᵥ Q₀ = r := by
-    rw [sub_mulVec, one_mulVec, smul_mulVec, stateActionMatrix_eq_mul_policyProj,
-      ← mulVec_mulVec, hQ₀_proj]
-    dsimp only [Q₀]
-    abel
+  rw [qFn_eq_detPolicyQValue kernel r hγ0 hγ1 π, valueFn_eq_policyValue kernel r hγ0 hγ1 π]
+  ext ⟨s, a⟩
+  have hq := detPolicyQValue_eq_bellmanActionVal (Function.curry kernel) (Function.curry r)
+    hγ0 hγ1 π (s, a)
+  rw [bellmanActionVal_def] at hq
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec, dotProduct, kernelMatrix_apply,
+    Function.curry_apply] at hq ⊢
+  exact hq
+
+private lemma qFn_eq_neumannSeriesMatrix [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
+    (π : S → A) :
+    qFn kernel r γ π = neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ r := by
   have hst := isStochasticMatrix_stateActionMatrix kernel π
+  have hfp := qFn_eq_reward_add_qFn kernel r hγ0 hγ1 π
+  have hmul : (1 - γ • stateActionMatrix kernel π) *ᵥ qFn kernel r γ π = r := by
+    rw [sub_mulVec, one_mulVec, smul_mulVec]
+    exact sub_eq_of_eq_add hfp
   calc
     qFn kernel r γ π
-      = 1 *ᵥ qFn kernel r γ π := (one_mulVec _).symm
-    _ = (neumannSeriesMatrix (stateActionMatrix kernel π) γ *
+      = (neumannSeriesMatrix (stateActionMatrix kernel π) γ *
           (1 - γ • stateActionMatrix kernel π)) *ᵥ qFn kernel r γ π := by
-          rw [neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1]
+          rw [neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1, one_mulVec]
     _ = neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ
           ((1 - γ • stateActionMatrix kernel π) *ᵥ qFn kernel r γ π) :=
           (mulVec_mulVec _ _ _).symm
-    _ = neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ
-          ((1 - γ • stateActionMatrix kernel π) *ᵥ Q₀) := by
-          have hid := one_sub_smul_mul_neumannSeriesMatrix hst hγ0 hγ1
-          have hq : (1 - γ • stateActionMatrix kernel π) *ᵥ qFn kernel r γ π = r := by
-            rw [qFn, mulVec_mulVec, hid, one_mulVec]
-          rw [hq, hQ₀_fixed]
-    _ = (neumannSeriesMatrix (stateActionMatrix kernel π) γ *
-          (1 - γ • stateActionMatrix kernel π)) *ᵥ Q₀ :=
-          mulVec_mulVec _ _ _
-    _ = Q₀ := by rw [neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1, one_mulVec]
+    _ = neumannSeriesMatrix (stateActionMatrix kernel π) γ *ᵥ r := by rw [hmul]
 
 lemma qFn_apply [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
@@ -550,29 +592,39 @@ lemma qFn_apply_policy [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (π : S → A) (s : S) :
     qFn kernel r γ π (s, π s) = valueFn kernel r γ π s := by
-  rw [qFn_apply kernel r hγ0 hγ1 π s (π s), valueFn_apply kernel r hγ0 hγ1 π s]
+  rw [qFn_eq_detPolicyQValue kernel r hγ0 hγ1 π, valueFn_eq_policyValue kernel r hγ0 hγ1 π]
+  exact detPolicyQValue_apply_self (Function.curry kernel) (Function.curry r) hγ0 hγ1 π s
 
 lemma valueFn_nonneg [Fintype S] [DecidableEq S]
     (kernel : S × A → PMF S) {r : S × A → ℝ} (hr : ∀ p, 0 ≤ r p)
     {γ : ℝ} (hγ0 : 0 ≤ γ) (π : S → A) (s : S) :
-    0 ≤ valueFn kernel r γ π s :=
-  neumannSeriesMatrix_mulVec_nonneg (isStochasticMatrix_stateMatrix kernel π).isSubstochastic
-    hγ0 (fun s' ↦ hr (s', π s')) s
+    0 ≤ valueFn kernel r γ π s := by
+  by_cases hγ1 : γ < 1
+  · rw [valueFn_eq_neumannSeriesMatrix kernel r hγ0 hγ1 π]
+    exact neumannSeriesMatrix_mulVec_nonneg
+      (isStochasticMatrix_stateMatrix kernel π).isSubstochastic
+      hγ0 (fun s' ↦ hr (s', π s')) s
+  · rw [valueFn, dite_eq_right (fun h ↦ hγ1 h.2)]
+    exact neumannSeriesMatrix_mulVec_nonneg
+      (isStochasticMatrix_stateMatrix kernel π).isSubstochastic
+      hγ0 (fun s' ↦ hr (s', π s')) s
 
 lemma abs_valueFn_le [Fintype S] [DecidableEq S]
     (kernel : S × A → PMF S) (r : S × A → ℝ)
     {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) {M : ℝ} (hM : 0 ≤ M) (hr : ∀ p, |r p| ≤ M)
     (π : S → A) (s : S) :
-    |valueFn kernel r γ π s| ≤ M / (1 - γ) :=
-  abs_neumannSeriesMatrix_mulVec_le (isStochasticMatrix_stateMatrix kernel π).isSubstochastic
+    |valueFn kernel r γ π s| ≤ M / (1 - γ) := by
+  rw [valueFn_eq_neumannSeriesMatrix kernel r hγ0 hγ1 π]
+  exact abs_neumannSeriesMatrix_mulVec_le (isStochasticMatrix_stateMatrix kernel π).isSubstochastic
     hγ0 hγ1 hM (fun s' ↦ hr (s', π s')) s
 
 lemma abs_qFn_le [Fintype S] [Fintype A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ)
     {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) {M : ℝ} (hM : 0 ≤ M) (hr : ∀ p, |r p| ≤ M)
     (π : S → A) (p : S × A) :
-    |qFn kernel r γ π p| ≤ M / (1 - γ) :=
-  abs_neumannSeriesMatrix_mulVec_le
+    |qFn kernel r γ π p| ≤ M / (1 - γ) := by
+  rw [qFn_eq_neumannSeriesMatrix kernel r hγ0 hγ1 π]
+  exact abs_neumannSeriesMatrix_mulVec_le
     (isStochasticMatrix_stateActionMatrix kernel π).isSubstochastic hγ0 hγ1 hM hr p
 
 lemma abs_valueFn_sub_reward_le [Fintype S] [DecidableEq S]
@@ -583,7 +635,8 @@ lemma abs_valueFn_sub_reward_le [Fintype S] [DecidableEq S]
   have hsub : valueFn kernel r₁ γ π - valueFn kernel r₂ γ π =
       neumannSeriesMatrix (stateMatrix kernel π) γ *ᵥ
         (policyReward r₁ π - policyReward r₂ π) := by
-    simp only [valueFn, mulVec_sub]
+    rw [valueFn_eq_neumannSeriesMatrix kernel r₁ hγ0 hγ1 π,
+      valueFn_eq_neumannSeriesMatrix kernel r₂ hγ0 hγ1 π, mulVec_sub]
   rw [← Pi.sub_apply, hsub]
   exact abs_neumannSeriesMatrix_mulVec_le
     (isStochasticMatrix_stateMatrix kernel π).isSubstochastic hγ0 hγ1 hM
@@ -595,67 +648,33 @@ section Optimality
 
 variable {S : Type u} {A : Type v}
 
+private lemma ciSup_eq_univ_sup' {ι : Type*} [Fintype ι] [Nonempty ι] (f : ι → ℝ) :
+    (⨆ i : ι, f i) = Finset.univ.sup' Finset.univ_nonempty f := by
+  refine le_antisymm (ciSup_le fun i ↦ Finset.le_sup' f (mem_univ i)) ?_
+  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty f
+  rw [hi]
+  exact le_ciSup (Finite.bddAbove_range f) i
+
 /-- Bellman optimality operator on state value vectors `V : S → ℝ`. -/
-def bellmanOptOp [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ)
+@[expose] def bellmanOptOp [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ)
     (V : S → ℝ) : S → ℝ :=
   fun s ↦ ⨆ a : A, r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V s'
+
+private lemma bellmanOptOp_eq_optBellmanOp [Fintype S] [Fintype A] [Nonempty A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) (V : S → ℝ) :
+    bellmanOptOp kernel r γ V =
+      optBellmanOp (Function.curry kernel) (Function.curry r) γ V := by
+  ext s
+  rw [bellmanOptOp, optBellmanOp_apply, ciSup_eq_univ_sup']
+  simp only [bellmanActionVal_def, Function.curry_apply]
 
 lemma dist_bellmanOptOp_le [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (V₁ V₂ : S → ℝ) :
     dist (bellmanOptOp kernel r γ V₁) (bellmanOptOp kernel r γ V₂) ≤ γ * dist V₁ V₂ := by
-  rw [dist_pi_le_iff (mul_nonneg hγ0 dist_nonneg)]
-  intro s
-  rw [Real.dist_eq, abs_le]
-  have hpoint : ∀ a : A,
-      |(r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₁ s') -
-        (r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₂ s')| ≤ γ * dist V₁ V₂ := by
-    intro a
-    have hdiff :
-        (r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₁ s') -
-          (r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₂ s') =
-          γ * ∑ s' : S, (kernel (s, a) s').toReal * (V₁ s' - V₂ s') := by
-      simp_rw [mul_sub, Finset.sum_sub_distrib]
-      ring
-    rw [hdiff, abs_mul, abs_of_nonneg hγ0]
-    refine mul_le_mul_of_nonneg_left ?_ hγ0
-    calc
-      |∑ s' : S, (kernel (s, a) s').toReal * (V₁ s' - V₂ s')|
-        ≤ ∑ s' : S, |(kernel (s, a) s').toReal * (V₁ s' - V₂ s')| := abs_sum_le_sum_abs _ _
-      _ = ∑ s' : S, (kernel (s, a) s').toReal * dist (V₁ s') (V₂ s') := by
-            refine Finset.sum_congr rfl fun s' _ ↦ ?_
-            rw [abs_mul, abs_of_nonneg ENNReal.toReal_nonneg, Real.dist_eq]
-      _ ≤ ∑ s' : S, (kernel (s, a) s').toReal * dist V₁ V₂ :=
-            Finset.sum_le_sum fun s' _ ↦
-              mul_le_mul_of_nonneg_left (dist_le_pi_dist V₁ V₂ s') ENNReal.toReal_nonneg
-      _ = (∑ s' : S, (kernel (s, a) s').toReal) * dist V₁ V₂ := (Finset.sum_mul _ _ _).symm
-      _ = dist V₁ V₂ := by rw [sum_pmf_toReal, one_mul]
-  constructor
-  · have hle : ∀ a : A,
-        r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₂ s' ≤
-          bellmanOptOp kernel r γ V₁ s + γ * dist V₁ V₂ := by
-      intro a
-      have hba := (abs_le.mp (hpoint a)).1
-      have hle_sup : r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₁ s' ≤
-          bellmanOptOp kernel r γ V₁ s :=
-        le_ciSup (Finite.bddAbove_range fun b : A ↦
-          r (s, b) + γ * ∑ s' : S, (kernel (s, b) s').toReal * V₁ s') a
-      linarith
-    have hsup_le : bellmanOptOp kernel r γ V₂ s ≤ bellmanOptOp kernel r γ V₁ s + γ * dist V₁ V₂ :=
-      ciSup_le hle
-    linarith
-  · have hle : ∀ a : A,
-        r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₁ s' ≤
-          bellmanOptOp kernel r γ V₂ s + γ * dist V₁ V₂ := by
-      intro a
-      have hba := (abs_le.mp (hpoint a)).2
-      have hle_sup : r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * V₂ s' ≤
-          bellmanOptOp kernel r γ V₂ s :=
-        le_ciSup (Finite.bddAbove_range fun b : A ↦
-          r (s, b) + γ * ∑ s' : S, (kernel (s, b) s').toReal * V₂ s') a
-      linarith
-    have hsup_le : bellmanOptOp kernel r γ V₁ s ≤ bellmanOptOp kernel r γ V₂ s + γ * dist V₁ V₂ :=
-      ciSup_le hle
-    linarith
+  classical
+  let _ := Fintype.ofFinite A
+  simpa only [bellmanOptOp_eq_optBellmanOp, dist_eq_norm] using
+    norm_optBellmanOp_sub_le (Function.curry kernel) (Function.curry r) hγ0 V₁ V₂
 
 /-- For `0 ≤ γ < 1`, `bellmanOptOp` is a `γ`-contraction on `(S → ℝ)` in the supremum metric. -/
 lemma contractingWith_bellmanOptOp [Fintype S] [Finite A] [Nonempty A]
@@ -667,34 +686,67 @@ lemma contractingWith_bellmanOptOp [Fintype S] [Finite A] [Nonempty A]
 def optValueFn [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) : S → ℝ :=
   if h : 0 ≤ γ ∧ γ < 1 then
-    (contractingWith_bellmanOptOp kernel r h.1 h.2).fixedPoint (bellmanOptOp kernel r γ)
+    let _ := Fintype.ofFinite A
+    optValue (Function.curry kernel) (Function.curry r) h.1 h.2
   else 0
+
+private lemma optValueFn_eq_optValue [Fintype S] [Fintype A] [Nonempty A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
+    optValueFn kernel r γ =
+      optValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 := by
+  rw [optValueFn, dite_eq_left ⟨hγ0, hγ1⟩]
+  exact congrArg (fun inst : Fintype A ↦
+    @optValue S A _ inst _ (Function.curry kernel) (Function.curry r) γ hγ0 hγ1)
+    (Subsingleton.elim _ _)
 
 /-- Optimal action-value function `Q⋆(s, a) = r(s, a) + γ ∑_{s'} P(s'|s,a) V⋆(s')`. -/
 def optQFn [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) : S × A → ℝ :=
-  fun (s, a) ↦ r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * optValueFn kernel r γ s'
+  if h : 0 ≤ γ ∧ γ < 1 then
+    let _ := Fintype.ofFinite A
+    optQValue (Function.curry kernel) (Function.curry r) h.1 h.2
+  else fun p ↦ r p
+
+private lemma optQFn_eq_optQValue [Fintype S] [Fintype A] [Nonempty A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
+    optQFn kernel r γ =
+      optQValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 := by
+  rw [optQFn, dite_eq_left ⟨hγ0, hγ1⟩]
+  exact congrArg (fun inst : Fintype A ↦
+    @optQValue S A _ inst _ (Function.curry kernel) (Function.curry r) γ hγ0 hγ1)
+    (Subsingleton.elim _ _)
 
 @[simp]
 lemma optQFn_apply [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) (s : S) (a : A) :
     optQFn kernel r γ (s, a) =
-      r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * optValueFn kernel r γ s' :=
-  rfl
+      r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * optValueFn kernel r γ s' := by
+  classical
+  let _ := Fintype.ofFinite A
+  by_cases h : 0 ≤ γ ∧ γ < 1
+  · rw [optQFn_eq_optQValue kernel r h.1 h.2, optValueFn_eq_optValue kernel r h.1 h.2]
+    simpa [bellmanActionVal_def] using
+      optQValue_eq_bellmanActionVal (Function.curry kernel) (Function.curry r) h.1 h.2 (s, a)
+  · rw [optQFn, dite_eq_right h, optValueFn, dite_eq_right h]
+    simp
 
 /-- Fixed-point equation `bellmanOptOp kernel r γ V⋆ = V⋆`. -/
 lemma optValueFn_fixedPoint [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
     bellmanOptOp kernel r γ (optValueFn kernel r γ) = optValueFn kernel r γ := by
-  have h : 0 ≤ γ ∧ γ < 1 := ⟨hγ0, hγ1⟩
-  simp only [optValueFn, h, and_self, ↓reduceDIte]
-  exact (contractingWith_bellmanOptOp kernel r h.1 h.2).fixedPoint_isFixedPt
+  classical
+  let _ := Fintype.ofFinite A
+  rw [optValueFn_eq_optValue kernel r hγ0 hγ1, bellmanOptOp_eq_optBellmanOp]
+  exact optBellmanOp_optValue (Function.curry kernel) (Function.curry r) hγ0 hγ1
 
 lemma optValueFn_eq_iSup_optQFn [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) (s : S) :
     optValueFn kernel r γ s = ⨆ a : A, optQFn kernel r γ (s, a) := by
-  conv_lhs => rw [← optValueFn_fixedPoint kernel r hγ0 hγ1]
-  rfl
+  classical
+  let _ := Fintype.ofFinite A
+  rw [optValueFn_eq_optValue kernel r hγ0 hγ1, ciSup_eq_univ_sup']
+  simp_rw [optQFn_eq_optQValue kernel r hγ0 hγ1]
+  exact (sup'_optQValue_eq_optValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 s).symm
 
 lemma optQFn_le_optValueFn [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
@@ -707,12 +759,14 @@ lemma eq_optValueFn_of_fixedPoint [Fintype S] [Finite A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     {V : S → ℝ} (hV : bellmanOptOp kernel r γ V = V) :
     V = optValueFn kernel r γ := by
-  have h : 0 ≤ γ ∧ γ < 1 := ⟨hγ0, hγ1⟩
-  simp only [optValueFn, h, and_self, ↓reduceDIte]
-  exact (contractingWith_bellmanOptOp kernel r h.1 h.2).fixedPoint_unique hV
+  classical
+  let _ := Fintype.ofFinite A
+  rw [optValueFn_eq_optValue kernel r hγ0 hγ1]
+  rw [bellmanOptOp_eq_optBellmanOp] at hV
+  exact optValue_unique (Function.curry kernel) (Function.curry r) hγ0 hγ1 hV
 
 /-- Greedy selector choosing an action maximizing `f s : A → ℝ` at each state `s`. -/
-def greedyPolicy [Fintype A] [Nonempty A] (f : S → A → ℝ) : S → A :=
+@[expose] def greedyPolicy [Fintype A] [Nonempty A] (f : S → A → ℝ) : S → A :=
   fun s ↦ Classical.choose (Finset.exists_max_image Finset.univ (f s) Finset.univ_nonempty)
 
 lemma greedyPolicy_spec [Fintype A] [Nonempty A] (f : S → A → ℝ) (s : S) (a : A) :
@@ -728,7 +782,7 @@ lemma iSup_eq_greedyPolicy [Fintype A] [Nonempty A] (f : S → A → ℝ) (s : S
   · exact le_ciSup (Finite.bddAbove_range fun a : A ↦ f s a) (greedyPolicy f s)
 
 /-- Deterministic optimal policy `π⋆` attaining the Bellman optimality maximum at every state. -/
-def optPolicy [Fintype S] [Fintype A] [Nonempty A]
+@[expose] def optPolicy [Fintype S] [Fintype A] [Nonempty A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) : S → A :=
   greedyPolicy fun s a ↦ optQFn kernel r γ (s, a)
 
@@ -742,16 +796,14 @@ lemma optValueFn_eq_optQFn_optPolicy [Fintype S] [Fintype A] [Nonempty A]
 lemma valueFn_optPolicy_eq_optValueFn [Fintype S] [Fintype A] [Nonempty A] [DecidableEq S]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
     valueFn kernel r γ (optPolicy kernel r γ) = optValueFn kernel r γ := by
-  have hfixed : (1 - γ • stateMatrix kernel (optPolicy kernel r γ)) *ᵥ optValueFn kernel r γ =
-      policyReward r (optPolicy kernel r γ) := by
-    ext s
-    rw [sub_mulVec, one_mulVec, smul_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    have hq := optValueFn_eq_optQFn_optPolicy kernel r hγ0 hγ1 s
-    simp only [optQFn_apply, policyReward_apply, mulVec, dotProduct, stateMatrix_apply] at hq ⊢
-    linarith
-  have hst := isStochasticMatrix_stateMatrix kernel (optPolicy kernel r γ)
-  rw [valueFn, ← hfixed, mulVec_mulVec, neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1,
-    one_mulVec]
+  classical
+  rw [valueFn_eq_policyValue kernel r hγ0 hγ1, optValueFn_eq_optValue kernel r hγ0 hγ1]
+  refine policyValue_eq_optValue_of_isGreedyPolicy (Function.curry kernel) (Function.curry r)
+    hγ0 hγ1 (isGreedyPolicy_iff_forall.mpr fun s a ↦ ?_)
+  have hspec : optQFn kernel r γ (s, a) ≤ optQFn kernel r γ (s, optPolicy kernel r γ s) :=
+    greedyPolicy_spec (fun s' a' ↦ optQFn kernel r γ (s', a')) s a
+  simpa only [optQFn_apply, optValueFn_eq_optValue kernel r hγ0 hγ1, bellmanActionVal_def,
+    Function.curry_apply] using hspec
 
 /-- The greedy optimal policy `optPolicy` achieves `Q^{π⋆} = Q⋆`. -/
 lemma qFn_optPolicy_eq_optQFn [Fintype S] [Fintype A] [Nonempty A] [DecidableEq S] [DecidableEq A]
@@ -766,33 +818,19 @@ lemma valueFn_le_optValueFn [Fintype S] [Finite A] [Nonempty A] [DecidableEq S]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (π : S → A) (s : S) :
     valueFn kernel r γ π s ≤ optValueFn kernel r γ s := by
-  have hnonneg : ∀ s' : S,
-      0 ≤ ((1 - γ • stateMatrix kernel π) *ᵥ
-        (optValueFn kernel r γ - valueFn kernel r γ π)) s' := by
-    intro s'
-    have hVstar := optQFn_le_optValueFn kernel r hγ0 hγ1 s' (π s')
-    have hVpi := valueFn_apply kernel r hγ0 hγ1 π s'
-    rw [optQFn_apply] at hVstar
-    rw [sub_mulVec, one_mulVec, smul_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      mulVec, dotProduct]
-    simp_rw [Pi.sub_apply, stateMatrix_apply, mul_sub, Finset.sum_sub_distrib]
-    linarith
-  have hst := isStochasticMatrix_stateMatrix kernel π
-  have hres := neumannSeriesMatrix_mulVec_nonneg hst.isSubstochastic hγ0 hnonneg s
-  rw [mulVec_mulVec, neumannSeriesMatrix_mul_one_sub_smul hst hγ0 hγ1, one_mulVec,
-    Pi.sub_apply] at hres
-  linarith
+  classical
+  let _ := Fintype.ofFinite A
+  rw [valueFn_eq_policyValue kernel r hγ0 hγ1 π, optValueFn_eq_optValue kernel r hγ0 hγ1]
+  exact policyValue_le_optValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 π s
 
 /-- Pointwise optimality bound `Q^π(p) ≤ Q⋆(p)` for every stationary policy `π`. -/
 lemma qFn_le_optQFn [Fintype S] [Fintype A] [Nonempty A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
     (π : S → A) (p : S × A) :
     qFn kernel r γ π p ≤ optQFn kernel r γ p := by
-  rcases p with ⟨s, a⟩
-  rw [qFn_apply kernel r hγ0 hγ1 π s a, optQFn_apply]
-  refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ hγ0) _
-  exact Finset.sum_le_sum fun s' _ ↦
-    mul_le_mul_of_nonneg_left (valueFn_le_optValueFn kernel r hγ0 hγ1 π s') ENNReal.toReal_nonneg
+  classical
+  rw [qFn_eq_detPolicyQValue kernel r hγ0 hγ1 π, optQFn_eq_optQValue kernel r hγ0 hγ1]
+  exact detPolicyQValue_le_optQValue (Function.curry kernel) (Function.curry r) hγ0 hγ1 π p
 
 /-- Reward sensitivity bound `|V⋆(r₁)(s) - V⋆(r₂)(s)| ≤ M / (1 - γ)` when `|r₁ - r₂| ≤ M`. -/
 lemma abs_optValueFn_sub_le [Fintype S] [Finite A] [Nonempty A]
@@ -884,10 +922,14 @@ lemma optValueFn_mono_reward [Fintype S] [Finite A] [Nonempty A]
   calc
     optValueFn kernel r₁ γ s
       = valueFn kernel r₁ γ π₁ s := hopt1
-    _ ≤ valueFn kernel r₂ γ π₁ s :=
-        neumannSeriesMatrix_mulVec_mono
-          (isStochasticMatrix_stateMatrix kernel π₁).isSubstochastic
-          hγ0 (fun s' ↦ hr (s', π₁ s')) s
+    _ = (neumannSeriesMatrix (stateMatrix kernel π₁) γ *ᵥ policyReward r₁ π₁) s := by
+          rw [valueFn_eq_neumannSeriesMatrix kernel r₁ hγ0 hγ1 π₁]
+    _ ≤ (neumannSeriesMatrix (stateMatrix kernel π₁) γ *ᵥ policyReward r₂ π₁) s :=
+          neumannSeriesMatrix_mulVec_mono
+            (isStochasticMatrix_stateMatrix kernel π₁).isSubstochastic
+            hγ0 (fun s' ↦ hr (s', π₁ s')) s
+    _ = valueFn kernel r₂ γ π₁ s := by
+          rw [valueFn_eq_neumannSeriesMatrix kernel r₂ hγ0 hγ1 π₁]
     _ ≤ optValueFn kernel r₂ γ s := valueFn_le_optValueFn kernel r₂ hγ0 hγ1 π₁ s
 
 /-- Pointwise monotonicity of `optQFn` with respect to the reward vector. -/
@@ -914,7 +956,7 @@ lemma eq_optPolicy_of_strict_gap [Fintype S] [Fintype A] [Nonempty A]
   linarith
 
 /-- Greedy policy induced by a Q-function estimate `Q : S × A → ℝ`. -/
-def greedyQPolicy [Fintype A] [Nonempty A] (Q : S × A → ℝ) : S → A :=
+@[expose] def greedyQPolicy [Fintype A] [Nonempty A] (Q : S × A → ℝ) : S → A :=
   greedyPolicy fun s a ↦ Q (s, a)
 
 /-- Any estimate `Q` within `ω / 2` in supremum norm of `Q⋆` under strict gap `ω` recovers
@@ -943,7 +985,7 @@ variable {S : Type u} {A : Type v}
 
 /-- Real-valued action-indexed transition family `P(s, a, s') = (kernel (s, a) s').toReal`
 bridging `PMF`-valued MDP kernels to `ProbabilityTheory.IsMDPTransitionKernel`. -/
-def pmfTransitionKernel (kernel : S × A → PMF S) : S → A → S → ℝ :=
+@[expose] def pmfTransitionKernel (kernel : S × A → PMF S) : S → A → S → ℝ :=
   fun s a s' ↦ (kernel (s, a) s').toReal
 
 /-- Definitional formula for `pmfTransitionKernel`. -/
@@ -985,6 +1027,14 @@ theorem valueFn_eq_neg_mdpPolicyValue [Fintype S] [Fintype A] [DecidableEq S]
   have heq := eq_mdpPolicyValue_of_fixedPt hP (fun s a ↦ -r (s, a)) hγ0 hγ1 hπ hfp
   exact neg_eq_iff_eq_neg.mp heq
 
+private lemma neg_inf'_eq_sup'_neg {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    -(s.inf' hs f) = s.sup' hs (fun a ↦ -f a) := by
+  refine le_antisymm ?_ ?_
+  · have hle : s.inf' hs f ≥ -(s.sup' hs (fun a ↦ -f a)) :=
+      (Finset.le_inf'_iff hs f).mpr fun a ha ↦ neg_le.mp (Finset.le_sup' (fun b ↦ -f b) ha)
+    linarith
+  · exact Finset.sup'_le hs _ fun a ha ↦ neg_le_neg (Finset.inf'_le f ha)
+
 /-- Exact optimal state-value duality between reward maximization (`optValueFn`) and cost
 minimization (`mdpOptimalValue`) under negated cost `fun s a ↦ -r (s, a)`. -/
 theorem optValueFn_eq_neg_mdpOptimalValue [Fintype S] [Fintype A] [Nonempty A]
@@ -995,31 +1045,14 @@ theorem optValueFn_eq_neg_mdpOptimalValue [Fintype S] [Fintype A] [Nonempty A]
   set Vmin := mdpOptimalValue (pmfTransitionKernel kernel) (fun s a ↦ -r (s, a)) γ
   have hfp : bellmanOptOp kernel r γ (-Vmin) = -Vmin := by
     ext s
-    have hB :
-        Finset.univ.inf' Finset.univ_nonempty
-          (fun a : A ↦ -r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * Vmin s') =
-        Vmin s := by
-      simpa [mdpBellmanValueOp_apply, pmfTransitionKernel_apply, Vmin] using
-        congr_fun (mdpBellmanValueOp_mdpOptimalValue hP (fun s a ↦ -r (s, a)) hγ0 hγ1) s
-    simp only [bellmanOptOp, Pi.neg_apply]
-    apply le_antisymm
-    · refine ciSup_le fun a ↦ ?_
-      have hle : Vmin s ≤ -r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * Vmin s' :=
-        hB ▸ Finset.inf'_le _ (mem_univ a)
-      simp only [mul_neg, Finset.sum_neg_distrib]
-      linarith
-    · obtain ⟨a, _, ha⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-        (fun a : A ↦ -r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * Vmin s')
-      have hV : Vmin s = -r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * Vmin s' :=
-        hB.symm.trans ha
-      have hsup :
-          r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * -Vmin s' ≤
-            ⨆ b : A, r (s, b) + γ * ∑ s' : S, (kernel (s, b) s').toReal * -Vmin s' :=
-        le_ciSup (Finite.bddAbove_range fun b : A ↦
-          r (s, b) + γ * ∑ s' : S, (kernel (s, b) s').toReal * -Vmin s') a
-      refine le_trans ?_ hsup
-      simp only [mul_neg, Finset.sum_neg_distrib]
-      linarith
+    have hB := congr_fun (mdpBellmanValueOp_mdpOptimalValue hP (fun s a ↦ -r (s, a)) hγ0 hγ1) s
+    rw [mdpBellmanValueOp_apply] at hB
+    dsimp only [Vmin]
+    rw [bellmanOptOp, ciSup_eq_univ_sup', Pi.neg_apply, ← hB,
+      neg_inf'_eq_sup'_neg Finset.univ Finset.univ_nonempty]
+    refine congrArg (Finset.univ.sup' Finset.univ_nonempty) (funext fun a ↦ ?_)
+    simp only [pmfTransitionKernel_apply, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
+    ring
   exact (eq_optValueFn_of_fixedPoint kernel r hγ0 hγ1 hfp).symm
 
 /-- Exact optimal action-value duality between reward maximization (`optQFn`) and cost
@@ -1042,18 +1075,26 @@ section Algorithms
 variable {S : Type u} {A : Type v}
 
 /-- One step of Q-value iteration on `(kernel, r, γ)`. -/
-def qBellmanOptOp [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ)
+@[expose] def qBellmanOptOp [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ)
     (Q : S × A → ℝ) : S × A → ℝ :=
   fun (s, a) ↦ r (s, a) + γ * ∑ s' : S, (kernel (s, a) s').toReal * ⨆ a' : A, Q (s', a')
 
+private lemma qBellmanOptOp_eq_optQBellmanOp [Fintype S] [Fintype A] [Nonempty A]
+    (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) (Q : S × A → ℝ) :
+    qBellmanOptOp kernel r γ Q =
+      optQBellmanOp (Function.curry kernel) (Function.curry r) γ Q := by
+  ext ⟨s, a⟩
+  rw [qBellmanOptOp, optQBellmanOp_apply, bellmanActionVal_def]
+  simp only [ciSup_eq_univ_sup', Function.curry_apply]
+
 /-- `k`-th iterate of Q-value iteration initialized at `0`. -/
-def qValueIter [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) :
+@[expose] def qValueIter [Fintype S] (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) :
     ℕ → S × A → ℝ
   | 0 => 0
   | k + 1 => qBellmanOptOp kernel r γ (qValueIter kernel r γ k)
 
 /-- `k`-th policy iteration iterate initialized at `greedyQPolicy 0`. -/
-def policyIter [Fintype S] [Fintype A] [Nonempty A] [DecidableEq S] [DecidableEq A]
+@[expose] def policyIter [Fintype S] [Fintype A] [Nonempty A] [DecidableEq S] [DecidableEq A]
     (kernel : S × A → PMF S) (r : S × A → ℝ) (γ : ℝ) : ℕ → S → A
   | 0 => greedyQPolicy 0
   | k + 1 => greedyQPolicy (qFn kernel r γ (policyIter kernel r γ k))
@@ -1066,6 +1107,7 @@ lemma optQFn_fixedPoint_qBellmanOptOp [Fintype S] [Finite A] [Nonempty A]
   congr 2
   refine Finset.sum_congr rfl fun s' _ ↦ ?_
   congr 1
+  simp_rw [← optQFn_apply]
   exact (optValueFn_eq_iSup_optQFn kernel r hγ0 hγ1 s').symm
 
 lemma abs_qBellmanOptOp_sub_optQFn_le [Fintype S] [Finite A] [Nonempty A]
@@ -1073,47 +1115,26 @@ lemma abs_qBellmanOptOp_sub_optQFn_le [Fintype S] [Finite A] [Nonempty A]
     (Q : S × A → ℝ) (p : S × A) :
     |qBellmanOptOp kernel r γ Q p - optQFn kernel r γ p| ≤
       γ * ⨆ q : S × A, |Q q - optQFn kernel r γ q| := by
-  rcases p with ⟨s, a⟩
+  classical
+  let _ := Fintype.ofFinite A
   conv_lhs => rhs; rw [← optQFn_fixedPoint_qBellmanOptOp kernel r hγ0 hγ1]
-  have hdiff :
-      qBellmanOptOp kernel r γ Q (s, a) -
-        qBellmanOptOp kernel r γ (optQFn kernel r γ) (s, a) =
-        γ * ∑ s' : S, (kernel (s, a) s').toReal *
-          ((⨆ a' : A, Q (s', a')) - ⨆ a' : A, optQFn kernel r γ (s', a')) := by
-    simp only [qBellmanOptOp, mul_sub, Finset.sum_sub_distrib]
-    ring
-  rw [hdiff, abs_mul, abs_of_nonneg hγ0]
+  have hnorm :
+      |qBellmanOptOp kernel r γ Q p - qBellmanOptOp kernel r γ (optQFn kernel r γ) p| ≤
+        ‖qBellmanOptOp kernel r γ Q - qBellmanOptOp kernel r γ (optQFn kernel r γ)‖ := by
+    simpa [Real.norm_eq_abs] using
+      norm_le_pi_norm (qBellmanOptOp kernel r γ Q - qBellmanOptOp kernel r γ (optQFn kernel r γ)) p
+  refine hnorm.trans ?_
+  rw [qBellmanOptOp_eq_optQBellmanOp, qBellmanOptOp_eq_optQBellmanOp]
+  refine (norm_optQBellmanOp_sub_le (Function.curry kernel) (Function.curry r)
+    hγ0 Q (optQFn kernel r γ)).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ hγ0
-  set D : ℝ := ⨆ q : S × A, |Q q - optQFn kernel r γ q|
-  have hsup : ∀ s' : S, |(⨆ a' : A, Q (s', a')) - ⨆ a' : A, optQFn kernel r γ (s', a')| ≤ D := by
-    intro s'
-    rw [abs_le]
-    have hpt : ∀ a' : A, |Q (s', a') - optQFn kernel r γ (s', a')| ≤ D := fun a' ↦
-      le_ciSup (Finite.bddAbove_range fun q : S × A ↦ |Q q - optQFn kernel r γ q|) (s', a')
-    constructor
-    · have h1 : ∀ a' : A, optQFn kernel r γ (s', a') ≤ (⨆ b : A, Q (s', b)) + D := fun a' ↦ by
-        have hba := (abs_le.mp (hpt a')).1
-        linarith [le_ciSup (Finite.bddAbove_range fun b : A ↦ Q (s', b)) a']
-      linarith [ciSup_le h1]
-    · have h2 : ∀ a' : A, Q (s', a') ≤ (⨆ b : A, optQFn kernel r γ (s', b)) + D := fun a' ↦ by
-        have hba := (abs_le.mp (hpt a')).2
-        linarith [le_ciSup (Finite.bddAbove_range fun b : A ↦ optQFn kernel r γ (s', b)) a']
-      linarith [ciSup_le h2]
-  calc
-    |∑ s' : S, (kernel (s, a) s').toReal *
-        ((⨆ a' : A, Q (s', a')) - ⨆ a' : A, optQFn kernel r γ (s', a'))|
-      ≤ ∑ s' : S, |(kernel (s, a) s').toReal *
-          ((⨆ a' : A, Q (s', a')) - ⨆ a' : A, optQFn kernel r γ (s', a'))| :=
-          abs_sum_le_sum_abs _ _
-    _ = ∑ s' : S, (kernel (s, a) s').toReal *
-          |(⨆ a' : A, Q (s', a')) - ⨆ a' : A, optQFn kernel r γ (s', a')| := by
-          refine Finset.sum_congr rfl fun s' _ ↦ ?_
-          rw [abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
-    _ ≤ ∑ s' : S, (kernel (s, a) s').toReal * D :=
-          Finset.sum_le_sum fun s' _ ↦
-            mul_le_mul_of_nonneg_left (hsup s') ENNReal.toReal_nonneg
-    _ = (∑ s' : S, (kernel (s, a) s').toReal) * D := (Finset.sum_mul _ _ _).symm
-    _ = D := by rw [sum_pmf_toReal, one_mul]
+  have hD : 0 ≤ ⨆ q : S × A, |Q q - optQFn kernel r γ q| := by
+    let : Nonempty S := ⟨p.1⟩
+    exact le_trans (abs_nonneg _)
+      (le_ciSup (Finite.bddAbove_range fun q : S × A ↦ |Q q - optQFn kernel r γ q|) p)
+  exact (pi_norm_le_iff_of_nonneg hD).mpr fun q ↦
+    Real.norm_eq_abs _ ▸
+      le_ciSup (Finite.bddAbove_range fun q : S × A ↦ |Q q - optQFn kernel r γ q|) q
 
 /-- Geometric convergence of Q-value iteration `|Q^(k)(p) - Q⋆(p)| ≤ γ^k M / (1 - γ)`. -/
 lemma abs_qValueIter_sub_optQFn_le [Fintype S] [Finite A] [Nonempty S] [Nonempty A]
@@ -1340,10 +1361,10 @@ end Algorithms
 
 section Witness
 
-/-- Concrete two-state, two-action discounted MDP witness with signed rewards (`1` and `-1`) and
+/- Concrete two-state, two-action discounted MDP witness with signed rewards (`1` and `-1`) and
 discount factor `1 / 2`, establishing joint non-vacuity and nontrivial optimal value separation
 under standard Lean axioms. -/
-theorem exists_nontrivial_witness :
+example :
     ∃ (M : MarkovDecisionProcess (Fin 2) (Fin 2)),
       Nontrivial (Fin 2) ∧ 0 < M.discount ∧ M.discount < 1 ∧ (∃ p, M.reward p < 0) ∧
       (optPolicy M.kernel M.reward M.discount 0 = 0) ∧

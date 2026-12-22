@@ -3,7 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Convex.Subdifferential
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # Regular and Limiting Normal Cones, Regular Subdifferentials, and Variational Regularity
@@ -12,15 +13,15 @@ This module develops local first-order variational geometry in real normed space
 (regular) normal cones, norm-limiting normal cones, normal regularity, and Fréchet (regular)
 subdifferentials of extended-real functionals:
 
-1. **Dual pairing, normal cones, and Fréchet subdifferentials**: `evalPairing`, `frechetNormalCone`,
-   `limitingNormalCone`, `IsNormallyRegularAt`, and `frechetSubdiff`.
+1. **Normal cones and Fréchet subdifferentials**: `frechetNormalCone`, `limitingNormalCone`,
+   `IsNormallyRegularAt`, and `frechetSubdiff`.
 2. **Structure, contingent polarity, and convex exactness**: closed convex cone structure of
    `frechetNormalCone`, closed cone and closure properties of `limitingNormalCone`, interior and
    open-set vanishing, polarity against `tangentConeAt ℝ≥0 S x`, and convex exactness.
 3. **Subdifferential calculus and epigraphical geometry**: norm-closedness and convexity of
    `frechetSubdiff`, unconstrained and smooth constrained Fermat rules, superadditivity, smooth
    perturbation invariance, epigraphical normal-cone equivalence via `epigraphLinear`, and
-   agreement with `TauCeti.subdifferential (evalPairing E)` under epigraphical convexity.
+   agreement with `TauCeti.subdifferential (topDualPairing ℝ E).flip` under epigraphical convexity.
 4. **Coordinate-axes nonregularity and nonconvex limiting normal cone witness**: on
    `EuclideanSpace ℝ (Fin 2)`, `coordAxesSet` has trivial Fréchet normal cone `{0}` at `0` and
    nonconvex cross limiting normal cone, witnessing failure of normal regularity alongside normal
@@ -28,10 +29,9 @@ subdifferentials of extended-real functionals:
 
 ## Main declarations
 
-- `VariationalAnalysis.evalPairing`, `VariationalAnalysis.frechetNormalCone`,
-  `VariationalAnalysis.limitingNormalCone`, `VariationalAnalysis.IsNormallyRegularAt`,
-  `VariationalAnalysis.frechetSubdiff`, `VariationalAnalysis.epigraphLinear`,
-  `VariationalAnalysis.coordAxesSet`.
+- `VariationalAnalysis.frechetNormalCone`, `VariationalAnalysis.limitingNormalCone`,
+  `VariationalAnalysis.IsNormallyRegularAt`, `VariationalAnalysis.frechetSubdiff`,
+  `VariationalAnalysis.epigraphLinear`, `VariationalAnalysis.coordAxesSet`.
 - `VariationalAnalysis.apply_nonpos_of_mem_frechetNormalCone_of_mem_tangentConeAt`,
   `VariationalAnalysis.mem_frechetNormalCone_iff_of_convex`,
   `VariationalAnalysis.limitingNormalCone_eq_frechetNormalCone_of_convex`,
@@ -53,27 +53,6 @@ open Filter Set
 open scoped Topology NNReal
 
 namespace VariationalAnalysis
-
-/-- The canonical bilinear evaluation pairing between a real seminormed space `E` and its
-continuous linear dual `E →L[ℝ] ℝ`, sending `x : E` and `ξ : E →L[ℝ] ℝ` to `ξ x`. -/
-def evalPairing (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
-    E →ₗ[ℝ] (E →L[ℝ] ℝ) →ₗ[ℝ] ℝ :=
-  { toFun := fun x ↦ ⟨⟨fun ξ ↦ ξ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-    map_add' := fun x y ↦ by ext ξ; exact ξ.map_add x y
-    map_smul' := fun c x ↦ by ext ξ; exact ξ.map_smul c x }
-
-/-- Definitional unfolding of `VariationalAnalysis.evalPairing`. -/
-theorem evalPairing_def (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
-    evalPairing E =
-      { toFun := fun x ↦ ⟨⟨fun ξ ↦ ξ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-        map_add' := fun x y ↦ by ext ξ; exact ξ.map_add x y
-        map_smul' := fun c x ↦ by ext ξ; exact ξ.map_smul c x } :=
-  rfl
-
-/-- Evaluating `VariationalAnalysis.evalPairing` at `x` and `ξ` yields `ξ x`. -/
-@[simp, grind =]
-theorem evalPairing_apply (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (x : E) (ξ : E →L[ℝ] ℝ) : evalPairing E x ξ = ξ x := rfl
 
 section Seminormed
 
@@ -439,17 +418,17 @@ theorem epigraphLinear_def (ξ : E →L[ℝ] ℝ) :
 theorem epigraphLinear_apply (ξ : E →L[ℝ] ℝ) (p : E × ℝ) :
     epigraphLinear ξ p = ξ p.1 - p.2 := rfl
 
-/-- Every global subgradient in `TauCeti.subdifferential (evalPairing E) f x` belongs to
+/-- Every global subgradient in `TauCeti.subdifferential (topDualPairing ℝ E).flip f x` belongs to
 `frechetSubdiff f x`. -/
 theorem subdifferential_subset_frechetSubdiff {f : E → EReal} {x : E} :
-    TauCeti.subdifferential (evalPairing E) f x ⊆ frechetSubdiff f x := by
+    TauCeti.subdifferential (topDualPairing ℝ E).flip f x ⊆ frechetSubdiff f x := by
   intro ξ hξ
   rw [TauCeti.mem_subdifferential_iff] at hξ
   rcases hξ with ⟨hbot, htop, hle⟩
   refine ⟨hbot, htop, fun ε hε ↦ Eventually.of_forall fun y ↦ ?_⟩
   refine le_trans ?_ (hle y)
   conv_rhs => rw [← EReal.coe_toReal htop hbot]
-  rw [evalPairing_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  rw [LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
   linarith [mul_nonneg hε.le (norm_nonneg (y - x))]
 
 end Seminormed
@@ -695,10 +674,10 @@ theorem mem_frechetSubdiff_iff_epigraphLinear_mem_frechetNormalCone {f : E → E
       linarith [hineq.trans hrhs, mul_pos hε hpos]
 
 /-- Convex subdifferential agreement: if `{p : E × ℝ | f p.1 ≤ p.2}` is convex, then
-`frechetSubdiff f x = TauCeti.subdifferential (evalPairing E) f x`. -/
+`frechetSubdiff f x = TauCeti.subdifferential (topDualPairing ℝ E).flip f x`. -/
 theorem frechetSubdiff_eq_subdifferential_of_convex_epigraph {f : E → EReal} {x : E}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ (p.2 : EReal)}) :
-    frechetSubdiff f x = TauCeti.subdifferential (evalPairing E) f x := by
+    frechetSubdiff f x = TauCeti.subdifferential (topDualPairing ℝ E).flip f x := by
   refine Subset.antisymm ?_ subdifferential_subset_frechetSubdiff
   intro ξ hξ
   have hbot : f x ≠ ⊥ := hξ.1
@@ -709,7 +688,7 @@ theorem frechetSubdiff_eq_subdifferential_of_convex_epigraph {f : E → EReal} {
   have hglob := (mem_frechetNormalCone_iff_of_convex hf (by simp [hr])).1 hepi
   rw [TauCeti.mem_subdifferential_iff]
   refine ⟨hbot, htop, fun y ↦ ?_⟩
-  rw [hr, evalPairing_apply, ← EReal.coe_add]
+  rw [hr, LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_add]
   generalize hfy : f y = z
   induction z with
   | bot =>

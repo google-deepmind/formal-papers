@@ -175,7 +175,7 @@ theorem CountableSupportCond.truncSeg_def {α : Type u} [LinearOrder α] {Q : α
 
 @[simp]
 theorem CountableSupportCond.coe_truncSeg {α : Type u} [LinearOrder α] {Q : α → Type v}
-    [∀ a, Top (Q a)] (b : α) (p : CountableSupportCond Q) : (p.truncSeg b).1 = p.trunc b := rfl
+    [∀ a, Top (Q a)] (b : α) (p : CountableSupportCond Q) : (p.truncSeg b).val = p.trunc b := rfl
 
 /-- Two coordinate conditions agreeing strictly below `a` have equal bundled truncations in
 `InitialSegCond Q a`. -/
@@ -197,7 +197,7 @@ structure CountableSupportIter (α : Type u) [LinearOrder α] (Q : α → Type v
     @LE.le (Q a) (stagePreorder a r).toLE x ⊤
   /-- Contravariant restriction monotonicity of `≤_{a, r}` along prefix strengthenings below `a`. -/
   stage_le_mono : ∀ {a : α} {r' r : InitialSegCond Q a},
-    (∀ b < a, @LE.le (Q b) (stagePreorder b (r'.1.truncSeg b)).toLE (r'.1 b) (r.1 b)) →
+    (∀ b < a, @LE.le (Q b) (stagePreorder b (r'.val.truncSeg b)).toLE (r'.val b) (r.val b)) →
     ∀ {y x : Q a}, @LE.le (Q a) (stagePreorder a r).toLE y x →
       @LE.le (Q a) (stagePreorder a r').toLE y x
 
@@ -230,7 +230,7 @@ theorem stageLe_top (a : α) (r : InitialSegCond Q a) (x : Q a) : I.StageLe a r 
 
 /-- Contravariant restriction monotonicity for `I.StageLe`. -/
 theorem stageLe_mono {a : α} {r' r : InitialSegCond Q a}
-    (hr : ∀ b < a, I.StageLe b (r'.1.truncSeg b) (r'.1 b) (r.1 b)) {y x : Q a}
+    (hr : ∀ b < a, I.StageLe b (r'.val.truncSeg b) (r'.val b) (r.val b)) {y x : Q a}
     (hyx : I.StageLe a r y x) : I.StageLe a r' y x := I.stage_le_mono hr hyx
 
 end Basic

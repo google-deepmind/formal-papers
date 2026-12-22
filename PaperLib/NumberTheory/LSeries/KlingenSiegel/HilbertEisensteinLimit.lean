@@ -38,6 +38,8 @@ coefficients, and proves the Klingen–Siegel rationality theorem for totally re
   Göttingen Math.-Phys. Kl. II (1969), no. 10, 87–102.
 * J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften 322,
   Springer-Verlag, Berlin, 1999, Chapter VII, §9, Theorem 9.9. ISBN: 978-3-540-65399-8.
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,8 +59,7 @@ variable (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
 private lemma summable_of_finite_real {α : Type*} [Finite α] (f : α → ℝ) : Summable f :=
   Summable.of_finite
 
-private lemma tsum_fintype_real {α : Type*} [Fintype α] (f : α → ℝ) :
-    ∑' x, f x = ∑ x, f x :=
+private lemma tsum_fintype_real {α : Type*} [Fintype α] (f : α → ℝ) : ∑' x, f x = ∑ x, f x :=
   tsum_fintype f
 
 private lemma nat_card_le_of_injective_finite {α β : Type*} [Finite β]
@@ -114,7 +115,7 @@ private lemma abs_norm_le_sum_abs_pow (x : K) :
 private lemma summable_exp_neg_mul_sum_abs_fractionalIdeal (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {α : ℝ} (hα : 0 < α) :
     Summable (fun x : ↥(J : FractionalIdeal (𝓞 K)⁰ K) ↦
-      Real.exp (-α * ∑ w : InfinitePlace K, |realPlaceHom K w x.1|)) := by
+      Real.exp (-α * ∑ w : InfinitePlace K, |realPlaceHom K w x.val|)) := by
   classical
   let NJ : ℝ := (FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
   have hNJ_pos : 0 < NJ := absNorm_fractionalIdeal_pos K J
@@ -122,14 +123,15 @@ private lemma summable_exp_neg_mul_sum_abs_fractionalIdeal (J : (FractionalIdeal
   refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun x ↦ ?_)
     (((summable_sum_abs_pow_mul_exp_fractionalIdeal K J hα).mul_left NJ⁻¹).add
       (hasSum_single (f := Pi.single z0 (1 : ℝ)) z0 fun _ h ↦ Pi.single_eq_of_ne h _).summable)
-  by_cases hx : x.1 = 0
+  by_cases hx : x.val = 0
   · obtain rfl : x = z0 := Subtype.ext hx
     simp only [Pi.single_eq_same, z0, map_zero, abs_zero, Finset.sum_const_zero,
       mul_zero, Real.exp_zero]
     linarith [show 0 ≤ NJ⁻¹ * ((0 : ℝ) ^ Module.finrank ℚ K * 1) by positivity]
-  · have h1 : 1 ≤ NJ⁻¹ * (∑ w : InfinitePlace K, |realPlaceHom K w x.1|) ^ Module.finrank ℚ K := by
-      have hNJ_le := le_trans (absNorm_le_abs_norm_of_mem_ne_zero K J x.2 hx)
-        (abs_norm_le_sum_abs_pow K x.1)
+  · have h1 : 1 ≤ NJ⁻¹ *
+        (∑ w : InfinitePlace K, |realPlaceHom K w x.val|) ^ Module.finrank ℚ K := by
+      have hNJ_le := le_trans (absNorm_le_abs_norm_of_mem_ne_zero K J x.property hx)
+        (abs_norm_le_sum_abs_pow K x.val)
       rw [← inv_mul_cancel₀ hNJ_pos.ne']
       exact mul_le_mul_of_nonneg_left hNJ_le (inv_nonneg.mpr hNJ_pos.le)
     simp only [Pi.single_eq_of_ne (fun h ↦ hx (congrArg Subtype.val h) : x ≠ z0), add_zero]
@@ -140,16 +142,16 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {m : ℕ} (hm : 1 ≤ m) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (τ : ℍ)
     {c : K} (hc0 : c ≠ 0) :
     Summable (fun μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) ↦
-        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-          ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im)) ∧
-      ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ c d.1 =
+        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+          ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im)) ∧
+      ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ c d.val =
         (((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
             Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
           ((|(Algebra.norm ℚ c : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s) *
             τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (Module.finrank ℚ K : ℝ)) : ℝ) : ℂ) *
           ∑' μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K),
-            cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-              ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im) := by
+            cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+              ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im) := by
   let g : InfinitePlace K → ℝ → ℂ := fun w t ↦
     ((realPlaceHom K w c : ℂ) * (τ : ℂ) + (t : ℂ)) ^ (-(2 * (m : ℤ))) *
       ((‖(realPlaceHom K w c : ℂ) * (τ : ℂ) + (t : ℂ)‖ ^ (-2 * s) : ℝ) : ℂ)
@@ -223,7 +225,7 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
   have hdom : ∀ R : ℝ, ∃ u : ↥(I : FractionalIdeal (𝓞 K)⁰ K) → ℝ, Summable u ∧
       ∀ d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), ∀ v : InfinitePlace K → ℝ,
         (∀ w : InfinitePlace K, |v w| ≤ R) →
-        ‖∏ w : InfinitePlace K, g w (v w + realPlaceHom K w d.1)‖ ≤ u d := fun R ↦ by
+        ‖∏ w : InfinitePlace K, g w (v w + realPlaceHom K w d.val)‖ ≤ u d := fun R ↦ by
     obtain ⟨u, hu_sum, hu_le⟩ :=
       exists_summable_bound_ideal_translates K I hm hs0 τ.re τ.im_pos hc0 R
     refine ⟨u, hu_sum, fun d v hv ↦ ?_⟩
@@ -231,24 +233,24 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     simpa only [hg_norm] using hu_le d v hv
   have hfourier : ∀ (μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K)),
       (∏ w : InfinitePlace K, ∫ t : ℝ,
-        g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ)))) =
+        g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ)))) =
       ((|(Algebra.norm ℚ c : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s) *
         τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (Module.finrank ℚ K : ℝ)) : ℝ) : ℂ) *
-      (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im)) := fun μ ↦ by
+      (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im)) := fun μ ↦ by
     have h1d : ∀ w : InfinitePlace K,
-        (∫ t : ℝ, g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ)))) =
+        (∫ t : ℝ, g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ)))) =
         ((|realPlaceHom K w c * τ.im| ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) *
-          (cexp (2 * π * Complex.I * (realPlaceHom K w (c * μ.1) : ℂ) * (τ.re : ℂ)) *
-            heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im)) := fun w ↦ by
+          (cexp (2 * π * Complex.I * (realPlaceHom K w (c * μ.val) : ℂ) * (τ.re : ℂ)) *
+            heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im)) := fun w ↦ by
       have heq_int : (fun t : ℝ ↦ g w t *
-          cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ)))) =
+          cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ)))) =
         fun t : ℝ ↦
           ((↑(realPlaceHom K w c * τ.re) + (t : ℂ)) +
             ↑(realPlaceHom K w c * τ.im) * Complex.I) ^ (-(2 * (m : ℤ))) *
           ((((realPlaceHom K w c * τ.re + t) ^ 2 +
             (realPlaceHom K w c * τ.im) ^ 2 : ℝ) ^ (-s) : ℝ) : ℂ) *
-          cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ))) := by
+          cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ))) := by
         ext t
         dsimp only [g]
         have hre_t : ((realPlaceHom K w c * τ.re : ℝ) : ℂ) + (t : ℂ) +
@@ -266,12 +268,12 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
         rw [hsq, ← Real.rpow_natCast ‖z‖ 2, ← Real.rpow_mul (norm_nonneg z)]
         congr 2; push_cast; ring
       rw [heq_int, fourier_shifted_heckeKernel m s (realPlaceHom K w c * τ.re) (hbw_ne w)
-        (realPlaceHom K w μ.1)]
-      have harg1 : (realPlaceHom K w μ.1 : ℂ) * ((realPlaceHom K w c * τ.re : ℝ) : ℂ) =
-          (realPlaceHom K w (c * μ.1) : ℂ) * (τ.re : ℂ) := by
+        (realPlaceHom K w μ.val)]
+      have harg1 : (realPlaceHom K w μ.val : ℂ) * ((realPlaceHom K w c * τ.re : ℝ) : ℂ) =
+          (realPlaceHom K w (c * μ.val) : ℂ) * (τ.re : ℂ) := by
         rw [map_mul]; push_cast; ring
-      have harg2 : realPlaceHom K w μ.1 * (realPlaceHom K w c * τ.im) =
-          realPlaceHom K w (c * μ.1) * τ.im := by
+      have harg2 : realPlaceHom K w μ.val * (realPlaceHom K w c * τ.im) =
+          realPlaceHom K w (c * μ.val) * τ.im := by
         rw [map_mul]; ring
       rw [mul_assoc (2 * π * Complex.I), harg1, ← mul_assoc (2 * π * Complex.I), harg2]
       ring
@@ -298,8 +300,8 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     · congr 1
       rw [← sum_realPlaceHom_eq_trace, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
   have hdual_inner : Summable (fun μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) ↦
-      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im)) := by
+      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im)) := by
     let cmin : ℝ := Finset.univ.inf' Finset.univ_nonempty (fun w : InfinitePlace K ↦
       |realPlaceHom K w c|)
     have hcmin_pos : 0 < cmin :=
@@ -309,44 +311,44 @@ private lemma inner_poisson_sum (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
       (((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ Module.finrank ℚ K)
     refine Summable.of_norm_bounded hdom_sum fun μ ↦ ?_
     have hexp_norm : ‖cexp (2 * π * Complex.I *
-        ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ))‖ = 1 := by
+        ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ))‖ = 1 := by
       rw [Complex.norm_exp]
-      have hre0 : (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)).re =
+      have hre0 : (2 * π * Complex.I * ((Algebra.trace ℚ K (c * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)).re =
           0 := by
         simp [mul_assoc]
       rw [hre0, Real.exp_zero]
     rw [norm_mul, hexp_norm, one_mul, norm_prod]
     calc
-      ∏ w : InfinitePlace K, ‖heckeKernel m s (realPlaceHom K w (c * μ.1) * τ.im)‖
+      ∏ w : InfinitePlace K, ‖heckeKernel m s (realPlaceHom K w (c * μ.val) * τ.im)‖
           ≤ ∏ w : InfinitePlace K, ((8 * π / 3) * (4 : ℝ) ^ (m - 1) *
-              Real.exp (-π * |realPlaceHom K w (c * μ.1) * τ.im|)) := by
+              Real.exp (-π * |realPlaceHom K w (c * μ.val) * τ.im|)) := by
             gcongr with w
             exact norm_heckeKernel_le_exp hm hs0 hs1 _
       _ = ((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ Module.finrank ℚ K *
-            Real.exp (∑ w : InfinitePlace K, (-π * |realPlaceHom K w (c * μ.1) * τ.im|)) := by
+            Real.exp (∑ w : InfinitePlace K, (-π * |realPlaceHom K w (c * μ.val) * τ.im|)) := by
             rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, card_infinitePlace,
               Real.exp_sum]
       _ ≤ ((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ Module.finrank ℚ K *
-            Real.exp (-(π * τ.im * cmin) * ∑ w : InfinitePlace K, |realPlaceHom K w μ.1|) := by
+            Real.exp (-(π * τ.im * cmin) * ∑ w : InfinitePlace K, |realPlaceHom K w μ.val|) := by
             gcongr
             rw [Finset.mul_sum]
             refine Finset.sum_le_sum fun w _ ↦ ?_
             have hle : cmin ≤ |realPlaceHom K w c| := Finset.inf'_le _ (Finset.mem_univ w)
             rw [map_mul, abs_mul, abs_mul, abs_of_pos τ.im_pos]
             have hmul := mul_le_mul_of_nonneg_left hle
-              (show 0 ≤ π * τ.im * |realPlaceHom K w μ.1| by positivity)
+              (show 0 ≤ π * τ.im * |realPlaceHom K w μ.val| by positivity)
             linarith
   have hdual : Summable fun μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) ↦
       ∏ w : InfinitePlace K, ∫ t : ℝ,
-        g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ))) := by
+        g w t * cexp (-(2 * π * Complex.I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ))) := by
     simp_rw [hfourier]
     exact hdual_inner.mul_left _
   refine ⟨hdual_inner, ?_⟩
   have hpois := tsum_ideal_prod_eq_tsum_dual K I g hg_cont hg_int hdom hdual
-  have hlhs : ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ c d.1 =
+  have hlhs : ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ c d.val =
       ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-        ∏ w : InfinitePlace K, g w (realPlaceHom K w d.1) := by
-    refine tsum_congr fun d ↦ eisensteinTerm_eq K m s τ c d.1
+        ∏ w : InfinitePlace K, g w (realPlaceHom K w d.val) := by
+    refine tsum_congr fun d ↦ eisensteinTerm_eq K m s τ c d.val
   rw [hlhs, hpois]
   simp_rw [hfourier]
   rw [tsum_mul_left, ← mul_assoc]
@@ -357,35 +359,36 @@ private def nonzeroDualReindexEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (rep : IdealClassSet K (ClassGroup.mk K I)⁻¹ → K)
     (hrep_mem : ∀ 𝔟, rep 𝔟 ∈ (I : FractionalIdeal (𝓞 K)⁰ K))
     (hrep_ne : ∀ 𝔟, rep 𝔟 ≠ 0)
-    (hrep_coe : ∀ 𝔟, (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) =
+    (hrep_coe : ∀ 𝔟, (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) =
       FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
         ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K)) :
     (IdealClassSet K (ClassGroup.mk K I)⁻¹ ×
-        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0}) ≃
+        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0}) ≃
       Σ ν : NonzeroInvDifferent K,
-        {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} := by
+        {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
+          𝔟.val.val ∣ (integralDifferentMul K ν).val} := by
   have hdual_val : (dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) =
       ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
         (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) := by
     rw [dualUnit_eq, mul_inv_rev, Units.val_mul, mul_comm]
   let toFun : (IdealClassSet K (ClassGroup.mk K I)⁻¹ ×
-        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0}) →
+        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0}) →
       Σ ν : NonzeroInvDifferent K,
-        {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} :=
+        {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.val.val ∣ (integralDifferentMul K ν).val} :=
     fun ⟨𝔟, μ⟩ ↦
-      have hν_mem : rep 𝔟 * μ.1.1 ∈
+      have hν_mem : rep 𝔟 * μ.val.val ∈
           (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) := by
         apply FractionalIdeal.spanSingleton_le_iff_mem.mp
         rw [map_mul (FractionalIdeal.spanSingleton (𝓞 K)⁰)]
         have hc_le := FractionalIdeal.spanSingleton_le_iff_mem.mpr (hrep_mem 𝔟)
-        have hμ_le : FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 ≤
+        have hμ_le : FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val ≤
             ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
               (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                 FractionalIdeal (𝓞 K)⁰ K) :=
-          (FractionalIdeal.spanSingleton_le_iff_mem.mpr μ.1.2).trans_eq hdual_val
+          (FractionalIdeal.spanSingleton_le_iff_mem.mpr μ.val.property).trans_eq hdual_val
         calc
           FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
-              FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1
+              FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val
               ≤ (I : FractionalIdeal (𝓞 K)⁰ K) *
                   (((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
                     (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
@@ -395,16 +398,17 @@ private def nonzeroDualReindexEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
                 rw [← mul_assoc, show (I : FractionalIdeal (𝓞 K)⁰ K) *
                   ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = 1 by
                   exact_mod_cast Units.mul_inv I, one_mul]
-      let ν : NonzeroInvDifferent K := ⟨⟨rep 𝔟 * μ.1.1, hν_mem⟩, mul_ne_zero (hrep_ne 𝔟) μ.2⟩
-      have hdvd : 𝔟.1.1 ∣ (integralDifferentMul K ν).1 := by
+      let ν : NonzeroInvDifferent K :=
+        ⟨⟨rep 𝔟 * μ.val.val, hν_mem⟩, mul_ne_zero (hrep_ne 𝔟) μ.property⟩
+      have hdvd : 𝔟.val.val ∣ (integralDifferentMul K ν).val := by
         rw [Ideal.dvd_iff_le, ← FractionalIdeal.coeIdeal_le_coeIdeal K,
           coeIdeal_integralDifferentMul, hrep_coe 𝔟]
-        have hμ_le := FractionalIdeal.spanSingleton_le_iff_mem.mpr μ.1.2
-        have hμ1 : FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 *
+        have hμ_le := FractionalIdeal.spanSingleton_le_iff_mem.mpr μ.val.property
+        have hμ1 : FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val *
             ((I : FractionalIdeal (𝓞 K)⁰ K) * (differentUnit K : FractionalIdeal (𝓞 K)⁰ K)) ≤
             1 := by
           calc
-            FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 *
+            FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val *
                 ((I : FractionalIdeal (𝓞 K)⁰ K) * (differentUnit K : FractionalIdeal (𝓞 K)⁰ K))
                 ≤ (dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) *
                     ((I * differentUnit K : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
@@ -413,22 +417,22 @@ private def nonzeroDualReindexEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
             _ = 1 := by
                   rw [dualUnit_eq]
                   exact_mod_cast Units.inv_mul (I * differentUnit K)
-        have hfac : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟 * μ.1.1) *
+        have hfac : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟 * μ.val.val) *
               (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) =
             (FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
               ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K)) *
-            (FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 *
+            (FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val *
               ((I : FractionalIdeal (𝓞 K)⁰ K) *
                 (differentUnit K : FractionalIdeal (𝓞 K)⁰ K))) := by
           rw [map_mul (FractionalIdeal.spanSingleton (𝓞 K)⁰)]
           calc
             FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
-                FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 *
+                FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val *
                 (differentUnit K : FractionalIdeal (𝓞 K)⁰ K)
                 = FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
                     (((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
                       (I : FractionalIdeal (𝓞 K)⁰ K)) *
-                    FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.1.1 *
+                    FractionalIdeal.spanSingleton (𝓞 K)⁰ μ.val.val *
                     (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) := by
                     rw [show ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
                       (I : FractionalIdeal (𝓞 K)⁰ K) = 1 by exact_mod_cast Units.inv_mul I,
@@ -441,47 +445,48 @@ private def nonzeroDualReindexEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
           _ = _ := mul_one _
       ⟨ν, ⟨𝔟, hdvd⟩⟩
   let invFun : (Σ ν : NonzeroInvDifferent K,
-      {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.1.1 ∣ (integralDifferentMul K ν).1}) →
+      {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.val.val ∣ (integralDifferentMul K ν).val}) →
       (IdealClassSet K (ClassGroup.mk K I)⁻¹ ×
-        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0}) :=
+        {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0}) :=
     fun ⟨ν, 𝔟⟩ ↦
-      have hμ_mem : ν.1.1 / rep 𝔟.1 ∈ (dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) := by
+      have hμ_mem : ν.val.val / rep 𝔟.val ∈ (dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) := by
         apply FractionalIdeal.spanSingleton_le_iff_mem.mp
-        have hle1 : ((integralDifferentMul K ν).1 : FractionalIdeal (𝓞 K)⁰ K) ≤
-            (𝔟.1.1.1 : FractionalIdeal (𝓞 K)⁰ K) :=
-          (FractionalIdeal.coeIdeal_le_coeIdeal K).mpr (Ideal.dvd_iff_le.mp 𝔟.2)
-        rw [coeIdeal_integralDifferentMul, hrep_coe 𝔟.1] at hle1
-        have hmul_le : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1)⁻¹ *
-              (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+        have hle1 : ((integralDifferentMul K ν).val : FractionalIdeal (𝓞 K)⁰ K) ≤
+            (𝔟.val.val.val : FractionalIdeal (𝓞 K)⁰ K) :=
+          (FractionalIdeal.coeIdeal_le_coeIdeal K).mpr (Ideal.dvd_iff_le.mp 𝔟.property)
+        rw [coeIdeal_integralDifferentMul, hrep_coe 𝔟.val] at hle1
+        have hmul_le : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val)⁻¹ *
+              (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
                 (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) *
                 (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                   FractionalIdeal (𝓞 K)⁰ K)) ≤
-            FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1)⁻¹ *
-              (FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1) *
+            FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val)⁻¹ *
+              (FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val) *
                 ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
                 (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                   FractionalIdeal (𝓞 K)⁰ K)) := by gcongr
-        have hlhs_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1)⁻¹ *
-            (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+        have hlhs_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val)⁻¹ *
+            (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
               (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) *
               (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                 FractionalIdeal (𝓞 K)⁰ K)) =
-            FractionalIdeal.spanSingleton (𝓞 K)⁰ (ν.1.1 / rep 𝔟.1) := by
-          rw [mul_assoc (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1),
+            FractionalIdeal.spanSingleton (𝓞 K)⁰ (ν.val.val / rep 𝔟.val) := by
+          rw [mul_assoc (FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val),
             show (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) *
               (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                 FractionalIdeal (𝓞 K)⁰ K) = 1 by exact_mod_cast Units.mul_inv (differentUnit K),
             mul_one, ← map_mul (FractionalIdeal.spanSingleton (𝓞 K)⁰), div_eq_inv_mul]
-        have hrhs_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1)⁻¹ *
-            (FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.1) *
+        have hrhs_eq : FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val)⁻¹ *
+            (FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟.val) *
               ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
               (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                 FractionalIdeal (𝓞 K)⁰ K)) =
             (dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) := by
           rw [hdual_val, ← mul_assoc, ← mul_assoc, ← map_mul (FractionalIdeal.spanSingleton (𝓞 K)⁰),
-            inv_mul_cancel₀ (hrep_ne 𝔟.1), map_one (FractionalIdeal.spanSingleton (𝓞 K)⁰), one_mul]
+            inv_mul_cancel₀ (hrep_ne 𝔟.val), map_one (FractionalIdeal.spanSingleton (𝓞 K)⁰),
+            one_mul]
         rwa [hlhs_eq, hrhs_eq] at hmul_le
-      (𝔟.1, ⟨⟨ν.1.1 / rep 𝔟.1, hμ_mem⟩, div_ne_zero ν.2 (hrep_ne 𝔟.1)⟩)
+      (𝔟.val, ⟨⟨ν.val.val / rep 𝔟.val, hμ_mem⟩, div_ne_zero ν.property (hrep_ne 𝔟.val)⟩)
   exact
     { toFun := toFun
       invFun := invFun
@@ -492,133 +497,126 @@ private def nonzeroDualReindexEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
       right_inv := fun ⟨ν, 𝔟⟩ ↦ by
         have hν_eq : (toFun (invFun ⟨ν, 𝔟⟩)).1 = ν := by
           apply Subtype.ext; apply Subtype.ext
-          exact mul_div_cancel₀ _ (hrep_ne 𝔟.1)
+          exact mul_div_cancel₀ _ (hrep_ne 𝔟.val)
         refine Sigma.ext hν_eq ?_
         have hheq : ∀ (ν' : NonzeroInvDifferent K) (_ : ν' = ν)
             (x : {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
-              𝔟.1.1 ∣ (integralDifferentMul K ν').1}), x.1 = 𝔟.1 → HEq x 𝔟 := by
+              𝔟.val.val ∣ (integralDifferentMul K ν').val}), x.val = 𝔟.val → HEq x 𝔟 := by
           rintro _ rfl x hx
           exact heq_of_eq (Subtype.ext hx)
         exact hheq _ hν_eq _ rfl }
 
 omit [IsTotallyReal K] in
 private lemma finite_idealClassSet_dvd (g : ClassGroup (𝓞 K)) (ν : NonzeroInvDifferent K) :
-    Finite {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} := by
+    Finite {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val} := by
   have hfa := (finite_and_card_ideal_dvd_le_absNorm K
-    (nonZeroDivisors.ne_zero (integralDifferentMul K ν).2)).1
+    (nonZeroDivisors.ne_zero (integralDifferentMul K ν).property)).1
   exact @Finite.of_injective _ _ hfa
-    (fun x ↦ (⟨x.1.1.1, x.2⟩ : {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ (integralDifferentMul K ν).1}))
+    (fun x ↦ (⟨x.val.val.val, x.property⟩ :
+      {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ (integralDifferentMul K ν).val}))
     (fun a b h ↦ Subtype.ext (Subtype.ext (Subtype.ext (by simpa using congr_arg Subtype.val h))))
 
 private lemma summable_of_finite_complex {ι : Type*} [Finite ι] (f : ι → ℂ) : Summable f :=
   Summable.of_finite
 
-private lemma tsum_fintype_rat {α : Type*} [Fintype α] (f : α → ℚ) :
-    ∑' x, f x = ∑ x, f x :=
+private lemma tsum_fintype_rat {α : Type*} [Fintype α] (f : α → ℚ) : ∑' x, f x = ∑ x, f x :=
   tsum_fintype f
 
-private lemma tsum_fintype_complex {α : Type*} [Fintype α] (f : α → ℂ) :
-    ∑' x, f x = ∑ x, f x :=
+private lemma tsum_fintype_complex {α : Type*} [Fintype α] (f : α → ℂ) : ∑' x, f x = ∑ x, f x :=
   tsum_fintype f
 
 private def muneTerm (g : ClassGroup (𝓞 K)) (m : ℕ) (s : ℝ) (τ : ℍ)
     (ν : NonzeroInvDifferent K) : ℂ :=
-  cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-    (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
-    ((∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-      (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
+  cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+    (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
+    ((∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+      (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
 
 private def muneBound (m : ℕ) (τ : ℍ) (ν : NonzeroInvDifferent K) : ℝ :=
   ((FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
     ((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ Module.finrank ℚ K) *
-  ((∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|) ^ Module.finrank ℚ K *
-    Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|))
+  ((∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|) ^ Module.finrank ℚ K *
+    Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|))
 
-private lemma summable_muneBound (m : ℕ) (τ : ℍ) :
-    Summable (muneBound K m τ) := by
-  have hα_pos : 0 < π * τ.im := mul_pos Real.pi_pos τ.im_pos
-  have hinj : Function.Injective (fun ν : NonzeroInvDifferent K ↦ ν.1) :=
-    fun _ _ h ↦ Subtype.ext h
-  exact ((summable_sum_abs_pow_mul_exp_fractionalIdeal K (differentUnit K)⁻¹
-    hα_pos).comp_injective hinj).mul_left _
+private lemma summable_muneBound (m : ℕ) (τ : ℍ) : Summable (muneBound K m τ) :=
+  ((summable_sum_abs_pow_mul_exp_fractionalIdeal K (differentUnit K)⁻¹
+    (mul_pos Real.pi_pos τ.im_pos)).comp_injective fun _ _ h ↦ Subtype.ext h).mul_left _
 
 private lemma sum_norm_sigma_fiber_le (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 1 ≤ m) {s : ℝ}
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (τ : ℍ) (ν : NonzeroInvDifferent K) :
-    ∑' x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
-          (((Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ ≤
+    ∑' x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
+          (((Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ ≤
       muneBound K m τ ν := by
   classical
   let dK := Module.finrank ℚ K
-  let ft : Fintype {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} :=
+  let ft : Fintype {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val} :=
     @Fintype.ofFinite _ (finite_idealClassSet_dvd K g ν)
   rw [@tsum_fintype_real _ ft]
-  have hterm_le : ∀ x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-      ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
-        (((Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ ≤
+  have hterm_le : ∀ x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+      ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
+        (((Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ ≤
       ((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ dK *
-        Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|) := fun x ↦ by
-    have hexp1 : ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ))‖ =
+        Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|) := fun x ↦ by
+    have hexp1 : ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ))‖ =
         1 := by
       rw [Complex.norm_exp]; simp [mul_assoc]
-    have hpow_le : (Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤ 1 := by
+    have hpow_le : (Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤ 1 := by
       have hm1 : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm
-      exact Real.rpow_le_one_of_one_le_of_nonpos (ideal_absNorm_ge_one K x.1.1) (by linarith)
+      exact Real.rpow_le_one_of_one_le_of_nonpos (ideal_absNorm_ge_one K x.val.val) (by linarith)
     rw [norm_mul, norm_mul, hexp1, one_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (by positivity), norm_prod]
     calc
-      (∏ w : InfinitePlace K, ‖heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)‖) *
-          (Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
+      (∏ w : InfinitePlace K, ‖heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)‖) *
+          (Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
           ≤ (∏ w : InfinitePlace K, ((8 * π / 3) * (4 : ℝ) ^ (m - 1) *
-              Real.exp (-π * |realPlaceHom K w ν.1.1 * τ.im|))) * 1 := by
-            gcongr with w
-            exact norm_heckeKernel_le_exp hm hs0 hs1 _
+              Real.exp (-π * |realPlaceHom K w ν.val.val * τ.im|))) * 1 := by
+            gcongr with w; exact norm_heckeKernel_le_exp hm hs0 hs1 _
       _ = ((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ dK *
-            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|) := by
+            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|) := by
             rw [mul_one, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
               card_infinitePlace, ← Real.exp_sum, Finset.mul_sum]
-            congr 2
-            refine Finset.sum_congr rfl fun w _ ↦ ?_
+            congr 2; refine Finset.sum_congr rfl fun w _ ↦ ?_
             rw [abs_mul, abs_of_pos τ.im_pos]; ring
   have hcard_le : (@Fintype.card _ ft : ℝ) ≤
-      |(Algebra.norm ℚ ν.1.1 : ℝ)| *
+      |(Algebra.norm ℚ ν.val.val : ℝ)| *
         (FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ) := by
     rw [← absNorm_integralDifferentMul]
-    have hle_nat : @Fintype.card _ ft ≤ Ideal.absNorm (integralDifferentMul K ν).1 := by
+    have hle_nat : @Fintype.card _ ft ≤ Ideal.absNorm (integralDifferentMul K ν).val := by
       rw [← @Nat.card_eq_fintype_card _ ft]
       have hfa := finite_and_card_ideal_dvd_le_absNorm K
-        (nonZeroDivisors.ne_zero (integralDifferentMul K ν).2)
+        (nonZeroDivisors.ne_zero (integralDifferentMul K ν).property)
       have h1 := @nat_card_le_of_injective_finite _ _ hfa.1
-        (fun x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} ↦
-          (⟨x.1.1.1, x.2⟩ : {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ (integralDifferentMul K ν).1}))
+        (fun x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val} ↦
+          (⟨x.val.val.val, x.property⟩ : {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ (integralDifferentMul K ν).val}))
         (fun a b h ↦ Subtype.ext (Subtype.ext (Subtype.ext
           (by simpa using congr_arg Subtype.val h))))
       exact le_trans h1 hfa.2
     exact_mod_cast hle_nat
   have hdiff_nn : 0 ≤ (FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ) :=
     (absNorm_fractionalIdeal_pos K _).le
-  have hnorm_le := abs_norm_le_sum_abs_pow K ν.1.1
+  have hnorm_le := abs_norm_le_sum_abs_pow K ν.val.val
   calc
-    ∑ x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
-          (((Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖
+    ∑ x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
+          (((Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖
         ≤ (@Fintype.card _ ft : ℝ) * (((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ dK *
-            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|)) := by
+            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|)) := by
           calc
-            _ ≤ ∑ _x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
+            _ ≤ ∑ _x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
                 (((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ dK *
-                  Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|)) :=
+                  Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|)) :=
                 Finset.sum_le_sum fun x _ ↦ hterm_le x
             _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ ≤ ((∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|) ^ dK *
+    _ ≤ ((∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|) ^ dK *
           (FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ)) *
           (((8 * π / 3) * (4 : ℝ) ^ (m - 1)) ^ dK *
-            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|)) := by
+            Real.exp (-(π * τ.im) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|)) := by
           have h1 : (@Fintype.card _ ft : ℝ) ≤
-              (∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1|) ^ dK *
+              (∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val|) ^ dK *
                 (FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ) :=
             hcard_le.trans (mul_le_mul_of_nonneg_right hnorm_le hdiff_nn)
           gcongr
@@ -627,10 +625,10 @@ private lemma sum_norm_sigma_fiber_le (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 
 private lemma summable_reindex_sigma_norm (g : ClassGroup (𝓞 K))
     {m : ℕ} (hm : 1 ≤ m) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (τ : ℍ) :
     Summable (fun p : (Σ ν : NonzeroInvDifferent K,
-        {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1}) ↦
-      ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K p.1.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w p.1.1.1 * τ.im)) *
-        (((Ideal.absNorm p.2.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖) := by
+        {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val}) ↦
+      ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K p.1.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w p.1.val.val * τ.im)) *
+        (((Ideal.absNorm p.2.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖) := by
   rw [summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)]
   refine ⟨fun ν ↦ @summable_of_finite_real _ (finite_idealClassSet_dvd K g ν) _, ?_⟩
   exact Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
@@ -647,19 +645,19 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
       ((τ.im ^ (s * (Module.finrank ℚ K : ℝ)) *
           (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) ^ (-2 * s) : ℝ) : ℂ) *
         ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) +
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) +
       ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
         ((τ.im ^ ((1 - 2 * (m : ℝ) - s) * (Module.finrank ℚ K : ℝ)) *
           (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) ^ (-2 * s) : ℝ) : ℂ) *
         (heckeKernel m s 0 ^ Module.finrank ℚ K *
           ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-            (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
+            (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
         ∑' ν : NonzeroInvDifferent K,
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
             ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
-                𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-              (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := by
+                𝔟.val.val ∣ (integralDifferentMul K ν).val},
+              (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := by
   classical
   let dK := Module.finrank ℚ K
   let NI : ℝ := (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
@@ -668,82 +666,89 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
   obtain ⟨rep, hrep_mem, hrep_ne, hrep_coe, hrep_norm, hsplit⟩ :=
     heckeEisensteinSeries_split_orbit K I hm hs0 τ
   have hinner_split : ∀ 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-      ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ (rep 𝔟) d.1 =
+      ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ (rep 𝔟) d.val =
         (((NI * Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
           ((NI ^ (1 - 2 * (m : ℝ) - 2 * s) *
             τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (dK : ℝ)) : ℝ) : ℂ)) *
         (heckeKernel m s 0 ^ dK *
-          (((Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
-        ∑' μ : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0},
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.1.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.1.1) * τ.im)) *
-            (((Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := fun 𝔟 ↦ by
+          (((Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
+        ∑' μ : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0},
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.val.val) : ℝ) : ℂ) *
+              (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.val.val) * τ.im)) *
+            (((Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := fun 𝔟 ↦ by
     obtain ⟨hμ_sum, hpois⟩ := inner_poisson_sum K I hm hs0.le hs1 τ (hrep_ne 𝔟)
     have hsplit0 : ∑' μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K),
-        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.1) * τ.im)) =
+        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.val) * τ.im)) =
         heckeKernel m s 0 ^ dK +
-        ∑' μ : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0},
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.1.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.1.1) * τ.im)) := by
+        ∑' μ : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0},
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.val.val) : ℝ) : ℂ) *
+              (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K,
+              heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.val.val) * τ.im)) := by
       let z0 : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) := ⟨0, Submodule.zero_mem _⟩
       have hts := hμ_sum.tsum_eq_add_tsum_ite z0
-      have hz0_val : cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * z0.1) : ℝ) : ℂ) *
+      have hz0_val : cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * z0.val) : ℝ) : ℂ) *
             (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * z0.1) * τ.im)) =
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * z0.val) * τ.im)) =
           heckeKernel m s 0 ^ dK := by
-        have htr : Algebra.trace ℚ K (rep 𝔟 * z0.1) = 0 := by simp [z0]
-        have hhom : ∀ w : InfinitePlace K, realPlaceHom K w (rep 𝔟 * z0.1) * τ.im = 0 := fun w ↦ by
+        have htr : Algebra.trace ℚ K (rep 𝔟 * z0.val) = 0 := by simp [z0]
+        have hhom : ∀ w : InfinitePlace K, realPlaceHom K w (rep 𝔟 * z0.val) * τ.im = 0 :=
+            fun w ↦ by
           change realPlaceHom K w (rep 𝔟 * 0) * τ.im = 0
           rw [mul_zero, map_zero, zero_mul]
         simp_rw [htr, hhom]
         simp [dK, card_infinitePlace]
       rw [hts, hz0_val]
       congr 1
-      let eNe : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0} ≃
+      let eNe : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0} ≃
           {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ ≠ z0} :=
         Equiv.subtypeEquivRight fun μ ↦ by simp [z0, Subtype.ext_iff]
-      have hbij : ∑' x : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0},
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * x.1.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * x.1.1) * τ.im)) =
+      have hbij : ∑' x : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0},
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * x.val.val) : ℝ) : ℂ) *
+              (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * x.val.val) * τ.im)) =
           ∑' μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K),
             if μ = z0 then 0 else
-              cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
+              cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.val) : ℝ) : ℂ) *
+                  (τ.re : ℂ)) *
                 (∏ w : InfinitePlace K,
-                  heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.1) * τ.im)) := by
+                  heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.val) * τ.im)) := by
         let f : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) → ℂ := fun μ ↦
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.1) * τ.im))
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep 𝔟 * μ.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep 𝔟 * μ.val) * τ.im))
         calc
-          ∑' x : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0}, f x.1
-              = ∑' y : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ ≠ z0}, f y.1 :=
-                eNe.tsum_eq (fun y ↦ f y.1)
+          ∑' x : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0}, f x.val
+              = ∑' y : {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ ≠ z0}, f y.val :=
+                eNe.tsum_eq (fun y ↦ f y.val)
           _ = ∑' μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K), if μ = z0 then 0 else f μ := by
-                refine tsum_eq_tsum_of_ne_zero_bij (i := fun x ↦ ⟨x.1, fun h ↦ x.2 (by simp [h])⟩)
-                  (fun _ _ h ↦ Subtype.ext (congrArg (fun z : {μ // μ ≠ z0} ↦ z.1) h))
-                  (fun y hy ↦ ⟨⟨y.1, by
-                    rw [Function.mem_support, ite_eq_right (fun h ↦ (y.2 h).elim)]
+                refine tsum_eq_tsum_of_ne_zero_bij
+                  (i := fun x ↦ ⟨x.val, fun h ↦ x.property (by simp [h])⟩)
+                  (fun _ _ h ↦ Subtype.ext (congrArg (fun z : {μ // μ ≠ z0} ↦ z.val) h))
+                  (fun y hy ↦ ⟨⟨y.val, by
+                    rw [Function.mem_support, ite_eq_right (fun h ↦ (y.property h).elim)]
                     exact hy⟩, Subtype.ext rfl⟩)
                   (fun x ↦ by
-                    have hne : x.1 ≠ z0 := fun h ↦ x.2 (by simp [h])
+                    have hne : x.val ≠ z0 := fun h ↦ x.property (by simp [h])
                     simp [hne])
       exact hbij.symm
     rw [hpois, hsplit0, hrep_norm 𝔟, Real.mul_rpow hNI_pos.le (Nat.cast_nonneg _)]
     have hmul_c : ((NI ^ (1 - 2 * (m : ℝ) - 2 * s) *
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) *
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) *
           τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (dK : ℝ)) : ℝ) =
         (NI ^ (1 - 2 * (m : ℝ) - 2 * s) * τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (dK : ℝ))) *
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) := by ring
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) := by ring
     rw [hmul_c, Complex.ofReal_mul
       (NI ^ (1 - 2 * (m : ℝ) - 2 * s) * τ.im ^ ((1 - 2 * (m : ℝ) - 2 * s) * (dK : ℝ))),
       tsum_mul_right]
     ring
   have hμ0_sum : Summable (fun 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ ↦
       heckeKernel m s 0 ^ dK *
-        (((Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := by
+        (((Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)) := by
     have hσ : 1 < 2 * (m : ℝ) + 2 * s - 1 := by linarith
     have h1 : Summable (fun 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ ↦
-        (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) :=
+        (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) :=
       (summable_idealClassSet K (g := (ClassGroup.mk K I)⁻¹) hσ).congr fun 𝔟 ↦ by
         congr 1; ring
     exact (Complex.summable_ofReal.mpr h1).mul_left _
@@ -751,16 +756,17 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
   have hsig_norm := summable_reindex_sigma_norm K (ClassGroup.mk K I)⁻¹ hm hs0.le hs1 τ
   have hsig_sum := hsig_norm.of_norm
   let Fprod : IdealClassSet K (ClassGroup.mk K I)⁻¹ ×
-      {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.1 ≠ 0} → ℂ := fun x ↦
-    cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep x.1 * x.2.1.1) : ℝ) : ℂ) * (τ.re : ℂ)) *
-      (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep x.1 * x.2.1.1) * τ.im)) *
-      (((Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
+      {μ : ↥(dualUnit K I : FractionalIdeal (𝓞 K)⁰ K) // μ.val ≠ 0} → ℂ := fun x ↦
+    cexp (2 * π * Complex.I * ((Algebra.trace ℚ K (rep x.1 * x.2.val.val) : ℝ) : ℂ) * (τ.re : ℂ)) *
+      (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w (rep x.1 * x.2.val.val) * τ.im)) *
+      (((Ideal.absNorm x.1.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
   let Fsig : (Σ ν : NonzeroInvDifferent K,
-      {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ // 𝔟.1.1 ∣ (integralDifferentMul K ν).1}) → ℂ :=
+      {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
+        𝔟.val.val ∣ (integralDifferentMul K ν).val}) → ℂ :=
     fun p ↦
-      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K p.1.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w p.1.1.1 * τ.im)) *
-        (((Ideal.absNorm p.2.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
+      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K p.1.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w p.1.val.val * τ.im)) *
+        (((Ideal.absNorm p.2.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
   have hF_comp : ∀ x, Fprod x = Fsig (eRe x) := fun ⟨_, _⟩ ↦ rfl
   have hprod_norm : Summable (fun x ↦ ‖Fprod x‖) :=
     (eRe.summable_iff (f := fun p ↦ ‖Fsig p‖)).mpr hsig_norm
@@ -771,11 +777,11 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
     exact norm_tsum_le_tsum_norm (hsplit_norm.1 𝔟)
   have htsum_μne : (∑' 𝔟, ∑' μ, Fprod (𝔟, μ)) =
       ∑' ν : NonzeroInvDifferent K,
-        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
+        cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
           ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
-              𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-            (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) := by
+              𝔟.val.val ∣ (integralDifferentMul K ν).val},
+            (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) := by
     rw [← hprod_sum.tsum_prod' (fun 𝔟 ↦ hprod_sum.comp_injective (Prod.mk_right_injective 𝔟)),
       show (∑' p, Fprod p) = ∑' p, Fsig (eRe p) from tsum_congr hF_comp, eRe.tsum_eq Fsig,
       hsig_sum.tsum_sigma' (fun ν ↦
@@ -817,16 +823,16 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
       ((τ.im ^ ((1 - 2 * (m : ℝ) - s) * (dK : ℝ)) * NI ^ (-2 * s) : ℝ) : ℂ) := by
     rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_mul, hNI_c1]
   set S1 : ℂ := ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-    (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ)
+    (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ)
   set S2 : ℂ := heckeKernel m s 0 ^ dK *
       ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-        (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
+        (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
     ∑' ν : NonzeroInvDifferent K,
-      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
+      cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+        (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
         ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹ //
-            𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-          (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
+            𝔟.val.val ∣ (integralDifferentMul K ν).val},
+          (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)
   linear_combination
     congrArg (· * S1) h1 +
     congrArg (fun z : ℂ ↦ ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ * z * S2) h2
@@ -835,26 +841,27 @@ theorem heckeEisensteinSeries_poisson_decomp (I : (FractionalIdeal (𝓞 K)⁰ K
 
 omit [IsTotallyReal K] in
 private lemma tsum_idealClassSet_congr {g₁ g₂ : ClassGroup (𝓞 K)} (hg : g₁ = g₂) (σ : ℝ) :
-    ∑' 𝔟 : IdealClassSet K g₁, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ σ =
-      ∑' 𝔟 : IdealClassSet K g₂, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ σ := by
+    ∑' 𝔟 : IdealClassSet K g₁, (Ideal.absNorm 𝔟.val.val : ℝ) ^ σ =
+      ∑' 𝔟 : IdealClassSet K g₂, (Ideal.absNorm 𝔟.val.val : ℝ) ^ σ := by
   subst hg; rfl
 
 omit [IsTotallyReal K] in
 private lemma tendsto_c0_part (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 1 ≤ m) :
     Tendsto (fun s : ℝ ↦ ∑' 𝔟 : IdealClassSet K g,
-        (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s))
+        (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s))
       (𝓝[>] (0 : ℝ))
-      (𝓝 (∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))))) := by
+      (𝓝 (∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))))) := by
   have h2m : (1 : ℝ) < 2 * (m : ℝ) := by
     have : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm; linarith
   refine tendsto_tsum_of_dominated_convergence (summable_idealClassSet K (g := g) h2m)
     (fun 𝔟 ↦ ?_) ?_
-  · have hpos : (0 : ℝ) < (Ideal.absNorm 𝔟.1.1 : ℝ) := by linarith [ideal_absNorm_ge_one K 𝔟.1]
+  · have hpos : (0 : ℝ) < (Ideal.absNorm 𝔟.val.val : ℝ) := by
+      linarith [ideal_absNorm_ge_one K 𝔟.val]
     have h0 : Tendsto (fun s : ℝ ↦ -(2 * (m : ℝ)) - 2 * s) (𝓝 (0 : ℝ))
         (𝓝 (-(2 * (m : ℝ)) - 2 * 0)) := tendsto_const_nhds.sub (tendsto_const_nhds.mul tendsto_id)
     exact tendsto_const_nhds.rpow (by simpa using h0.mono_left nhdsWithin_le_nhds) (Or.inl hpos.ne')
   · filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s) 𝔟
-    have h1 : (1 : ℝ) ≤ (Ideal.absNorm 𝔟.1.1 : ℝ) := ideal_absNorm_ge_one K 𝔟.1
+    have h1 : (1 : ℝ) ≤ (Ideal.absNorm 𝔟.val.val : ℝ) := ideal_absNorm_ge_one K 𝔟.val
     rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (by linarith) _)]
     exact Real.rpow_le_rpow_of_exponent_le h1 (by linarith)
 
@@ -863,7 +870,7 @@ private lemma tendsto_mu0_part (g : ClassGroup (𝓞 K))
     (hd : 2 ≤ Module.finrank ℚ K) {m : ℕ} (hm : 1 ≤ m) :
     Tendsto (fun s : ℝ ↦ heckeKernel m s 0 ^ Module.finrank ℚ K *
         ((∑' 𝔟 : IdealClassSet K g,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ))
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ))
       (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   let dK : ℕ := Module.finrank ℚ K
   have hmap : Tendsto (fun s : ℝ ↦ 1 + 2 * s) (𝓝[>] (0 : ℝ)) (𝓝[>] (1 : ℝ)) := by
@@ -891,28 +898,28 @@ private lemma tendsto_mu0_part (g : ClassGroup (𝓞 K))
   have hσ1 : (1 : ℝ) < 1 + 2 * s := by linarith
   have hσ2 : (1 : ℝ) < 2 * (m : ℝ) + 2 * s - 1 := by linarith
   have hsum_le : ∑' 𝔟 : IdealClassSet K g,
-        (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤
+        (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤
       ‖NumberField.dedekindZeta K ((1 + 2 * s : ℝ) : ℂ)‖ := by
     have hle1 : ∑' 𝔟 : IdealClassSet K g,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤
-        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(1 + 2 * s)) :=
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) ≤
+        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(1 + 2 * s)) :=
       ((summable_idealClassSet K (g := g) hσ2).congr fun 𝔟 ↦ by congr 1; ring).tsum_le_tsum
-        (fun 𝔟 ↦ Real.rpow_le_rpow_of_exponent_le (ideal_absNorm_ge_one K 𝔟.1) (by linarith))
+        (fun 𝔟 ↦ Real.rpow_le_rpow_of_exponent_le (ideal_absNorm_ge_one K 𝔟.val) (by linarith))
         (summable_idealClassSet K (g := g) hσ1)
     have hle2 := Finset.single_le_sum (f := fun g' : ClassGroup (𝓞 K) ↦
-          ∑' 𝔟 : IdealClassSet K g', (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(1 + 2 * s)))
+          ∑' 𝔟 : IdealClassSet K g', (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(1 + 2 * s)))
         (fun g' _ ↦ tsum_nonneg fun 𝔟 ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _) (Finset.mem_univ g)
-    have hnn : 0 ≤ ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-(1 + 2 * s)) :=
+    have hnn : 0 ≤ ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-(1 + 2 * s)) :=
       tsum_nonneg fun 𝔟 ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _
     calc
-      ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
-          ≤ ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-(1 + 2 * s)) := by
+      ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
+          ≤ ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-(1 + 2 * s)) := by
             rw [← sum_classGroup_tsum_idealClassSet K hσ1]; exact hle1.trans hle2
       _ = ‖NumberField.dedekindZeta K ((1 + 2 * s : ℝ) : ℂ)‖ := by
             rw [← (summable_and_tsum_ideals_eq_dedekindZeta K hσ1).2, Complex.norm_real,
               Real.norm_eq_abs, abs_of_nonneg hnn]
   have hsum_nn : 0 ≤ ∑' 𝔟 : IdealClassSet K g,
-      (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) :=
+      (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) :=
     tsum_nonneg fun 𝔟 ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _
   have hsub_norm : ‖(((1 + 2 * s : ℝ) : ℂ) - 1)‖ = 2 * s := by
     rw [show (((1 + 2 * s : ℝ) : ℂ) - 1) = ((2 * s : ℝ) : ℂ) by push_cast; ring,
@@ -921,7 +928,7 @@ private lemma tendsto_mu0_part (g : ClassGroup (𝓞 K))
     norm_mul, hsub_norm]
   calc
     ‖heckeKernel m s 0‖ ^ dK *
-        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
+        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)
         ≤ (2 * π * s) ^ dK * ‖NumberField.dedekindZeta K ((1 + 2 * s : ℝ) : ℂ)‖ :=
           mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (norm_heckeKernel_zero_le hm hs0.le) dK)
             hsum_le hsum_nn (by positivity)
@@ -934,14 +941,14 @@ private lemma tendsto_mu0_part (g : ClassGroup (𝓞 K))
 private lemma norm_muneTerm_le (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 1 ≤ m) {s : ℝ}
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (τ : ℍ) (ν : NonzeroInvDifferent K) :
     ‖muneTerm K g m s τ ν‖ ≤ muneBound K m τ ν := by
-  have hsum_nn : 0 ≤ ∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-      (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) :=
+  have hsum_nn : 0 ≤ ∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+      (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) :=
     tsum_nonneg fun _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _
   have heq : ‖muneTerm K g m s τ ν‖ =
-      ∑' x : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im)) *
-          (((Ideal.absNorm x.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ := by
+      ∑' x : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+        ‖cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+          (∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im)) *
+          (((Ideal.absNorm x.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ)‖ := by
     dsimp only [muneTerm]
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hsum_nn, ← tsum_mul_left]
     refine tsum_congr fun x ↦ ?_; symm
@@ -955,30 +962,30 @@ private lemma tendsto_mune_part (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 1 ≤ 
       (𝓝 (∑' ν : NonzeroInvDifferent K, muneTerm K g m 0 τ ν)) := by
   refine tendsto_tsum_of_dominated_convergence (summable_muneBound K m τ) (fun ν ↦ ?_) ?_
   · have hprod : Tendsto (fun s : ℝ ↦
-        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.1.1 * τ.im))
+        ∏ w : InfinitePlace K, heckeKernel m s (realPlaceHom K w ν.val.val * τ.im))
         (𝓝[>] (0 : ℝ))
-        (𝓝 (∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.1.1 * τ.im))) :=
+        (𝓝 (∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.val.val * τ.im))) :=
       tendsto_finsetProd _ fun w _ ↦
         (tendsto_heckeKernel_zero hm _).mono_left (nhdsWithin_mono _ Set.Ioi_subset_Ici_self)
-    let ft : Fintype {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1} :=
+    let ft : Fintype {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val} :=
       @Fintype.ofFinite _ (finite_idealClassSet_dvd K g ν)
     have hinner : Tendsto (fun s : ℝ ↦
-        ∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-          (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s))
+        ∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+          (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s))
         (𝓝[>] (0 : ℝ))
-        (𝓝 (∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-          (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ)))) := by
+        (𝓝 (∑' 𝔟 : {𝔟 : IdealClassSet K g // 𝔟.val.val ∣ (integralDifferentMul K ν).val},
+          (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ)))) := by
       simp_rw [@tsum_fintype_real _ ft]
       refine tendsto_finsetSum _ fun 𝔟 _ ↦ ?_
-      have hpos : (0 : ℝ) < (Ideal.absNorm 𝔟.1.1.1 : ℝ) := by
-        linarith [ideal_absNorm_ge_one K 𝔟.1.1]
+      have hpos : (0 : ℝ) < (Ideal.absNorm 𝔟.val.val.val : ℝ) := by
+        linarith [ideal_absNorm_ge_one K 𝔟.val.val]
       have h0 : Tendsto (fun s : ℝ ↦ 1 - 2 * (m : ℝ) - 2 * s) (𝓝 (0 : ℝ))
           (𝓝 (1 - 2 * (m : ℝ) - 2 * 0)) :=
         tendsto_const_nhds.sub (tendsto_const_nhds.mul tendsto_id)
       exact tendsto_const_nhds.rpow (by simpa using h0.mono_left nhdsWithin_le_nhds)
         (Or.inl hpos.ne')
     have hlim := (hprod.const_mul
-        (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)))).mul
+        (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)))).mul
       (Complex.continuous_ofReal.continuousAt.tendsto.comp hinner)
     change Tendsto (fun s ↦ muneTerm K g m s τ ν) (𝓝[>] 0) (𝓝 (muneTerm K g m 0 τ ν))
     dsimp only [muneTerm]; simp only [mul_zero, sub_zero]
@@ -989,37 +996,37 @@ private lemma tendsto_mune_part (g : ClassGroup (𝓞 K)) {m : ℕ} (hm : 1 ≤ 
 /-! ### Totally positive elements of `𝔡_K⁻¹`, trace integrality, and `q`-series grouping -/
 
 private abbrev TotPosInvDiff :=
-  {ν : NonzeroInvDifferent K // ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.1.1}
+  {ν : NonzeroInvDifferent K // ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.val.val}
 
 omit [IsTotallyReal K] in
 private lemma exists_int_trace_invDifferent (ν : NonzeroInvDifferent K) :
-    ∃ k : ℤ, (k : ℚ) = Algebra.trace ℚ K ν.1.1 := by
-  have hmem : ν.1.1 ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
+    ∃ k : ℤ, (k : ℚ) = Algebra.trace ℚ K ν.val.val := by
+  have hmem : ν.val.val ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
     have hcoe : ((dualUnit K 1 : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
         FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) := by
       simpa only [Units.val_one] using coe_dualUnit K 1
-    rw [← hcoe, dualUnit_eq, one_mul]; exact ν.1.2
+    rw [← hcoe, dualUnit_eq, one_mul]; exact ν.val.property
   obtain ⟨k, hk⟩ := (FractionalIdeal.mem_dual
     (one_ne_zero : (1 : FractionalIdeal (𝓞 K)⁰ K) ≠ 0)).mp hmem 1
     ((algebraMap (𝓞 K) K).map_one ▸ FractionalIdeal.coe_mem_one (𝓞 K)⁰ 1)
   exact ⟨k, by simpa [Algebra.traceForm_apply] using hk⟩
 
 private def trNat (ν : TotPosInvDiff K) : ℕ :=
-  (exists_int_trace_invDifferent K ν.1).choose.toNat
+  (exists_int_trace_invDifferent K ν.val).choose.toNat
 
 private lemma trace_pos_of_totPos (ν : TotPosInvDiff K) :
-    0 < (Algebra.trace ℚ K ν.1.1.1 : ℝ) := by
-  rw [← sum_realPlaceHom_eq_trace K ν.1.1.1]
-  exact Finset.sum_pos (fun w _ ↦ ν.2 w) (Finset.univ_nonempty_iff.mpr
+    0 < (Algebra.trace ℚ K ν.val.val.val : ℝ) := by
+  rw [← sum_realPlaceHom_eq_trace K ν.val.val.val]
+  exact Finset.sum_pos (fun w _ ↦ ν.property w) (Finset.univ_nonempty_iff.mpr
     (Fintype.card_pos_iff.mp (by rw [card_infinitePlace]; exact Module.finrank_pos)))
 
 private lemma trNat_cast (ν : TotPosInvDiff K) :
-    (trNat K ν : ℝ) = (Algebra.trace ℚ K ν.1.1.1 : ℝ) := by
+    (trNat K ν : ℝ) = (Algebra.trace ℚ K ν.val.val.val : ℝ) := by
   have hpos := trace_pos_of_totPos K ν
-  have hk_real : (((exists_int_trace_invDifferent K ν.1).choose : ℤ) : ℝ) =
-      (Algebra.trace ℚ K ν.1.1.1 : ℝ) := by
-    exact_mod_cast (exists_int_trace_invDifferent K ν.1).choose_spec
-  have hk_pos : 0 < (exists_int_trace_invDifferent K ν.1).choose := by
+  have hk_real : (((exists_int_trace_invDifferent K ν.val).choose : ℤ) : ℝ) =
+      (Algebra.trace ℚ K ν.val.val.val : ℝ) := by
+    exact_mod_cast (exists_int_trace_invDifferent K ν.val).choose_spec
+  have hk_pos : 0 < (exists_int_trace_invDifferent K ν.val).choose := by
     rw [← hk_real] at hpos; exact_mod_cast hpos
   rw [← hk_real]; exact_mod_cast Int.toNat_of_nonneg hk_pos.le
 
@@ -1031,20 +1038,21 @@ private lemma finite_totPosInvDiff_fiber (n : ℕ) :
   by_cases hn : n = 0
   · subst hn
     have hEmpty : IsEmpty {ν : TotPosInvDiff K // trNat K ν = 0} :=
-      ⟨fun ν ↦ by linarith [trNat_pos K ν.1, ν.2]⟩
+      ⟨fun ν ↦ by linarith [trNat_pos K ν.val, ν.property]⟩
     exact @Finite.of_subsingleton _ ⟨fun a _ ↦ (hEmpty.false a).elim⟩
   · have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
     have hsum : Summable (fun _ : {ν : TotPosInvDiff K // trNat K ν = n} ↦
         (n : ℝ) ^ Module.finrank ℚ K * Real.exp (-(n : ℝ))) := by
-      have hinj : Function.Injective (fun ν : {ν : TotPosInvDiff K // trNat K ν = n} ↦ ν.1.1.1) :=
+      have hinj : Function.Injective
+          (fun ν : {ν : TotPosInvDiff K // trNat K ν = n} ↦ ν.val.val.val) :=
         fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext h))
       refine ((summable_sum_abs_pow_mul_exp_fractionalIdeal K (differentUnit K)⁻¹
         one_pos).comp_injective hinj).congr fun ν ↦ ?_
-      have htr : ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1.1.1| = (n : ℝ) := by
-        rw [Finset.sum_congr rfl fun w _ ↦ abs_of_pos (ν.1.2 w), sum_realPlaceHom_eq_trace K _,
-          ← trNat_cast K ν.1, ν.2]
-      change (∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1.1.1|) ^ Module.finrank ℚ K *
-        Real.exp (-1 * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1.1.1.1|) = _
+      have htr : ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val.val.val| = (n : ℝ) := by
+        rw [Finset.sum_congr rfl fun w _ ↦ abs_of_pos (ν.val.property w),
+          sum_realPlaceHom_eq_trace K _, ← trNat_cast K ν.val, ν.property]
+      change (∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val.val.val|) ^ Module.finrank ℚ K *
+        Real.exp (-1 * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val.val.val.val|) = _
       rw [htr, neg_one_mul]
     have hc_pos : 0 < (n : ℝ) ^ Module.finrank ℚ K * Real.exp (-(n : ℝ)) := by positivity
     have hev := hsum.tendsto_cofinite_zero.eventually (gt_mem_nhds hc_pos)
@@ -1053,34 +1061,34 @@ private lemma finite_totPosInvDiff_fiber (n : ℕ) :
 
 private def qTerm (I : ClassGroup (𝓞 K) → (FractionalIdeal (𝓞 K)⁰ K)ˣ) (m : ℕ)
     (ν : TotPosInvDiff K) : ℚ :=
-  |Algebra.norm ℚ ν.1.1.1| ^ (2 * m - 1) *
+  |Algebra.norm ℚ ν.val.val.val| ^ (2 * m - 1) *
     ∑ g : ClassGroup (𝓞 K),
       ∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-          𝔟.1.1 ∣ (integralDifferentMul K ν.1).1},
-        (Ideal.absNorm 𝔟.1.1.1 : ℚ) ^ (1 - 2 * (m : ℤ))
+          𝔟.val.val ∣ (integralDifferentMul K ν.val).val},
+        (Ideal.absNorm 𝔟.val.val.val : ℚ) ^ (1 - 2 * (m : ℤ))
 
 private lemma qTerm_cast (I : ClassGroup (𝓞 K) → (FractionalIdeal (𝓞 K)⁰ K)ˣ) (m : ℕ)
     (ν : TotPosInvDiff K) :
     (qTerm K I m ν : ℂ) =
-      ((∏ w : InfinitePlace K, realPlaceHom K w ν.1.1.1 : ℝ) : ℂ) ^ (2 * m - 1) *
+      ((∏ w : InfinitePlace K, realPlaceHom K w ν.val.val.val : ℝ) : ℂ) ^ (2 * m - 1) *
         ∑ g : ClassGroup (𝓞 K),
           ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-              𝔟.1.1 ∣ (integralDifferentMul K ν.1).1},
-            (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ) := by
-  have hnorm : ((|Algebra.norm ℚ ν.1.1.1| : ℚ) : ℝ) =
-      ∏ w : InfinitePlace K, realPlaceHom K w ν.1.1.1 := by
+              𝔟.val.val ∣ (integralDifferentMul K ν.val).val},
+            (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ) := by
+  have hnorm : ((|Algebra.norm ℚ ν.val.val.val| : ℚ) : ℝ) =
+      ∏ w : InfinitePlace K, realPlaceHom K w ν.val.val.val := by
     rw [Rat.cast_abs, ← prod_abs_realPlaceHom_eq_abs_norm]
-    exact Finset.prod_congr rfl fun w _ ↦ abs_of_pos (ν.2 w)
+    exact Finset.prod_congr rfl fun w _ ↦ abs_of_pos (ν.property w)
   have hsum_cast : ∀ g : ClassGroup (𝓞 K),
       ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-          𝔟.1.1 ∣ (integralDifferentMul K ν.1).1},
-        (Ideal.absNorm 𝔟.1.1.1 : ℚ) ^ (1 - 2 * (m : ℤ)) : ℚ) : ℂ) =
+          𝔟.val.val ∣ (integralDifferentMul K ν.val).val},
+        (Ideal.absNorm 𝔟.val.val.val : ℚ) ^ (1 - 2 * (m : ℤ)) : ℚ) : ℂ) =
       ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-          𝔟.1.1 ∣ (integralDifferentMul K ν.1).1},
-        (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ) := fun g ↦ by
+          𝔟.val.val ∣ (integralDifferentMul K ν.val).val},
+        (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ) := fun g ↦ by
     let ft : Fintype {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-        𝔟.1.1 ∣ (integralDifferentMul K ν.1).1} :=
-      @Fintype.ofFinite _ (finite_idealClassSet_dvd K (ClassGroup.mk K (I g))⁻¹ ν.1)
+        𝔟.val.val ∣ (integralDifferentMul K ν.val).val} :=
+      @Fintype.ofFinite _ (finite_idealClassSet_dvd K (ClassGroup.mk K (I g))⁻¹ ν.val)
     rw [@tsum_fintype_rat _ ft, @tsum_fintype_real _ ft]; push_cast
     refine Finset.sum_congr rfl fun 𝔟 _ ↦ ?_
     rw [show (1 - 2 * (m : ℝ)) = ((1 - 2 * (m : ℤ) : ℤ) : ℝ) by push_cast; ring,
@@ -1147,7 +1155,7 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
   let α : ℂ := ((2 * π * Complex.I) ^ (2 * m) / ((2 * m - 1).factorial : ℂ)) ^ dK *
     ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹
   have hα_ne : α ≠ 0 := alpha_ne_zero K m
-  let cRat : ℕ → ℚ := fun n ↦ ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, qTerm K I m ν.1
+  let cRat : ℕ → ℚ := fun n ↦ ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, qTerm K I m ν.val
   let c : ℕ → ℂ := fun n ↦
     if n = 0 then α⁻¹ * NumberField.dedekindZeta K (2 * (m : ℂ)) else (cRat n : ℂ)
   refine ⟨c, by simp only [c, ↓reduceIte]; rfl, fun n hn ↦ ⟨cRat n, by simp [c, Nat.ne_of_gt hn]⟩,
@@ -1158,7 +1166,7 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
             heckeEisensteinSeries K (I g) m s τ)
         (𝓝[>] (0 : ℝ))
         (𝓝 (((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-              (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ) +
+              (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ) +
             ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
               ((τ.im ^ ((1 - 2 * (m : ℝ)) * (dK : ℝ)) : ℝ) : ℂ) *
               ∑' ν : NonzeroInvDifferent K, muneTerm K (ClassGroup.mk K (I g))⁻¹ m 0 τ ν)) :=
@@ -1184,10 +1192,10 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
       have hpart1 : Tendsto (fun s : ℝ ↦
           ((τ.im ^ (s * (dK : ℝ)) * NI ^ (-2 * s) : ℝ) : ℂ) *
             ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-              (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ))
+              (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ))
           (𝓝[>] (0 : ℝ))
           (𝓝 ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-            (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ)) := by
+            (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ)) := by
         have hcoef := Complex.continuous_ofReal.continuousAt.tendsto.comp (him1.mul hNI_lim)
         rw [mul_one, Complex.ofReal_one] at hcoef
         have h := hcoef.mul (Complex.continuous_ofReal.continuousAt.tendsto.comp
@@ -1198,7 +1206,7 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
             ((τ.im ^ ((1 - 2 * (m : ℝ) - s) * (dK : ℝ)) * NI ^ (-2 * s) : ℝ) : ℂ) *
             (heckeKernel m s 0 ^ dK *
               ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-                (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
+                (Ideal.absNorm 𝔟.val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) : ℝ) : ℂ) +
             ∑' ν : NonzeroInvDifferent K, muneTerm K (ClassGroup.mk K (I g))⁻¹ m s τ ν))
           (𝓝[>] (0 : ℝ))
           (𝓝 (((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
@@ -1215,14 +1223,14 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
   have hlim_all := (tendsto_finsetSum Finset.univ fun g _ ↦ hlim_g g).const_mul α⁻¹
   let L0 : ℂ := α⁻¹ * ∑ g : ClassGroup (𝓞 K),
     ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-        (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ)
+        (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ)
   let L1 : ℂ := α⁻¹ * ∑ g : ClassGroup (𝓞 K),
     ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
       ((τ.im ^ ((1 - 2 * (m : ℝ)) * (dK : ℝ)) : ℝ) : ℂ) *
       ∑' ν : NonzeroInvDifferent K, muneTerm K (ClassGroup.mk K (I g))⁻¹ m 0 τ ν
   have hL_split : α⁻¹ * ∑ g : ClassGroup (𝓞 K), (
       ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ) +
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))) : ℝ) : ℂ) +
       ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
         ((τ.im ^ ((1 - 2 * (m : ℝ)) * (dK : ℝ)) : ℝ) : ℂ) *
         ∑' ν : NonzeroInvDifferent K, muneTerm K (ClassGroup.mk K (I g))⁻¹ m 0 τ ν) = L0 + L1 := by
@@ -1232,8 +1240,8 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
       have : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm; linarith
     have hsum_g : ∑ g : ClassGroup (𝓞 K),
         ∑' 𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ))) =
-        ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-(2 * (m : ℝ))) := by
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ))) =
+        ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-(2 * (m : ℝ))) := by
       rw [← sum_classGroup_tsum_idealClassSet K h2m]
       exact Finset.sum_congr rfl fun g _ ↦ tsum_idealClassSet_congr K (by rw [hI g, inv_inv]) _
     dsimp only [L0, c]; simp only [↓reduceIte]
@@ -1258,46 +1266,46 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
     rw [← Finset.mul_sum, ← mul_assoc, ← mul_assoc,
       ← Summable.tsum_finsetSum (fun g _ ↦ (hterm_norm_sum g).of_norm), ← tsum_mul_left]
   have hFν_eval : ∀ ν : NonzeroInvDifferent K,
-      Fν ν = if h : ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.1.1 then
+      Fν ν = if h : ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.val.val then
           (qTerm K I m ⟨ν, h⟩ : ℂ) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ trNat K ⟨ν, h⟩
         else 0 := fun ν ↦ by
     have hFν_factor : Fν ν =
         α⁻¹ * ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
           ((τ.im ^ ((1 - 2 * (m : ℝ)) * (dK : ℝ)) : ℝ) : ℂ) *
-          (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-            (∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.1.1 * τ.im)) *
+          (cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+            (∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.val.val * τ.im)) *
             ∑ g : ClassGroup (𝓞 K),
               ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-                  𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-                (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ)) := by
+                  𝔟.val.val ∣ (integralDifferentMul K ν).val},
+                (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ)) := by
       dsimp only [Fν, muneTerm]; simp only [mul_zero, sub_zero]; rw [← Finset.mul_sum]
     rw [hFν_factor]
-    by_cases hpos : ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.1.1
+    by_cases hpos : ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.val.val
     · rw [dite_eq_left_of_eq_true (eq_true hpos)]
       have hprod_ker :
-          ∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.1.1 * τ.im) =
+          ∏ w : InfinitePlace K, heckeKernel m 0 (realPlaceHom K w ν.val.val * τ.im) =
             ((2 * π * Complex.I) ^ (2 * m) / ((2 * m - 1).factorial : ℂ)) ^ dK *
-              (((∏ w : InfinitePlace K, realPlaceHom K w ν.1.1 : ℝ) : ℂ) ^ (2 * m - 1)) *
+              (((∏ w : InfinitePlace K, realPlaceHom K w ν.val.val : ℝ) : ℂ) ^ (2 * m - 1)) *
               ((τ.im ^ ((2 * (m : ℝ) - 1) * (dK : ℝ)) : ℝ) : ℂ) *
-              cexp (-(2 * π * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.im : ℂ))) := by
+              cexp (-(2 * π * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.im : ℂ))) := by
         have hterm : ∀ w : InfinitePlace K,
-            heckeKernel m 0 (realPlaceHom K w ν.1.1 * τ.im) =
+            heckeKernel m 0 (realPlaceHom K w ν.val.val * τ.im) =
               ((2 * π * Complex.I) ^ (2 * m) / ((2 * m - 1).factorial : ℂ)) *
-                ((realPlaceHom K w ν.1.1 : ℂ) ^ (2 * m - 1) * (τ.im : ℂ) ^ (2 * m - 1)) *
-                cexp (-(2 * π * (realPlaceHom K w ν.1.1 : ℂ) * (τ.im : ℂ))) := fun w ↦ by
+                ((realPlaceHom K w ν.val.val : ℂ) ^ (2 * m - 1) * (τ.im : ℂ) ^ (2 * m - 1)) *
+                cexp (-(2 * π * (realPlaceHom K w ν.val.val : ℂ) * (τ.im : ℂ))) := fun w ↦ by
           rw [heckeKernel_zero_eq hm, ite_eq_left (mul_pos (hpos w) τ.im_pos), Complex.ofReal_mul,
-            mul_pow (realPlaceHom K w ν.1.1 : ℂ), ← mul_assoc (2 * (π : ℂ))]
+            mul_pow (realPlaceHom K w ν.val.val : ℂ), ← mul_assoc (2 * (π : ℂ))]
         simp_rw [hterm]
         rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
           Finset.prod_const, Finset.prod_const, Finset.card_univ, card_infinitePlace,
           ← Complex.exp_sum]
-        have hprod_pow : (∏ w : InfinitePlace K, (realPlaceHom K w ν.1.1 : ℂ) ^ (2 * m - 1)) =
-            ((∏ w : InfinitePlace K, realPlaceHom K w ν.1.1 : ℝ) : ℂ) ^ (2 * m - 1) := by
+        have hprod_pow : (∏ w : InfinitePlace K, (realPlaceHom K w ν.val.val : ℂ) ^ (2 * m - 1)) =
+            ((∏ w : InfinitePlace K, realPlaceHom K w ν.val.val : ℝ) : ℂ) ^ (2 * m - 1) := by
           simp [Finset.prod_pow]
         have hsum_exp : ∑ w : InfinitePlace K,
-              -(2 * π * (realPlaceHom K w ν.1.1 : ℂ) * (τ.im : ℂ)) =
-            -(2 * π * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.im : ℂ)) := by
-          rw [← sum_realPlaceHom_eq_trace K ν.1.1, Complex.ofReal_sum, Finset.mul_sum,
+              -(2 * π * (realPlaceHom K w ν.val.val : ℂ) * (τ.im : ℂ)) =
+            -(2 * π * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.im : ℂ)) := by
+          rw [← sum_realPlaceHom_eq_trace K ν.val.val, Complex.ofReal_sum, Finset.mul_sum,
             Finset.sum_mul, ← Finset.sum_neg_distrib]
         have him_pow : ((τ.im : ℂ) ^ (2 * m - 1)) ^ Module.finrank ℚ K =
             ((τ.im ^ ((2 * (m : ℝ) - 1) * (dK : ℝ)) : ℝ) : ℂ) := by
@@ -1310,11 +1318,11 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
           show (1 - 2 * (m : ℝ)) * (dK : ℝ) + (2 * (m : ℝ) - 1) * (dK : ℝ) = 0 by ring,
           Real.rpow_zero, Complex.ofReal_one]
       have hexp_comb :
-          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.re : ℂ)) *
-            cexp (-(2 * π * ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) * (τ.im : ℂ))) =
+          cexp (2 * π * Complex.I * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.re : ℂ)) *
+            cexp (-(2 * π * ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) * (τ.im : ℂ))) =
           cexp (2 * π * Complex.I * (τ : ℂ)) ^ trNat K ⟨ν, hpos⟩ := by
-        rw [← Complex.exp_add, ← Complex.exp_nat_mul]; congr 1
-        have htr : ((trNat K ⟨ν, hpos⟩ : ℕ) : ℂ) = ((Algebra.trace ℚ K ν.1.1 : ℝ) : ℂ) := by
+        rw [← Complex.exp_add, ← Complex.exp_natCast_mul]; congr 1
+        have htr : ((trNat K ⟨ν, hpos⟩ : ℕ) : ℂ) = ((Algebra.trace ℚ K ν.val.val : ℝ) : ℂ) := by
           rw [← Complex.ofReal_natCast, trNat_cast K ⟨ν, hpos⟩]
         have hτc : (τ : ℂ) = (τ.re : ℂ) + (τ.im : ℂ) * Complex.I := (Complex.re_add_im τ).symm
         rw [htr, hτc]; ring_nf; rw [Complex.I_sq]; ring
@@ -1324,11 +1332,11 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
             ((2 * π * Complex.I) ^ (2 * m) / ((2 * m - 1).factorial : ℂ)) ^ dK = α⁻¹ * α by
           dsimp only [α]; ring, inv_mul_cancel₀ hα_ne]
       rw [hprod_ker, qTerm_cast]
-      set A : ℂ := ((∏ w : InfinitePlace K, realPlaceHom K w ν.1.1 : ℝ) : ℂ) ^ (2 * m - 1)
+      set A : ℂ := ((∏ w : InfinitePlace K, realPlaceHom K w ν.val.val : ℝ) : ℂ) ^ (2 * m - 1)
       set B : ℂ := ∑ g : ClassGroup (𝓞 K),
         ((∑' 𝔟 : {𝔟 : IdealClassSet K (ClassGroup.mk K (I g))⁻¹ //
-            𝔟.1.1 ∣ (integralDifferentMul K ν).1},
-          (Ideal.absNorm 𝔟.1.1.1 : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ)
+            𝔟.val.val ∣ (integralDifferentMul K ν).val},
+          (Ideal.absNorm 𝔟.val.val.val : ℝ) ^ (1 - 2 * (m : ℝ)) : ℝ) : ℂ)
       linear_combination
         (A * B * cexp (2 * π * Complex.I * (τ : ℂ)) ^ trNat K ⟨ν, hpos⟩) * hα_cancel +
         (α⁻¹ * ((Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
@@ -1340,7 +1348,7 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
           ((τ.im ^ ((2 * (m : ℝ) - 1) * (dK : ℝ)) : ℝ) : ℂ) * A * B) * hexp_comb
     · rw [dite_eq_right_of_eq_false (eq_false hpos)]
       push Not at hpos; obtain ⟨w₀, hw₀⟩ := hpos
-      have hker0 : heckeKernel m 0 (realPlaceHom K w₀ ν.1.1 * τ.im) = 0 := by
+      have hker0 : heckeKernel m 0 (realPlaceHom K w₀ ν.val.val * τ.im) = 0 := by
         rw [heckeKernel_zero_eq hm, ite_eq_right fun h ↦ by
           have := mul_nonpos_of_nonpos_of_nonneg hw₀ τ.im_pos.le; linarith]
       rw [Finset.prod_eq_zero (Finset.mem_univ w₀) hker0, mul_zero, zero_mul, mul_zero]
@@ -1348,52 +1356,52 @@ theorem tendsto_sum_heckeEisensteinSeries_qSeries
     (qTerm K I m ν : ℂ) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ trNat K ν
   have hGtp_norm_sum : Summable (fun ν : TotPosInvDiff K ↦ ‖Gtp ν‖) := by
     refine (hFν_norm_sum.comp_injective (Subtype.val_injective (p := fun ν : NonzeroInvDifferent K ↦
-      ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.1.1))).congr fun ν ↦ ?_
-    change ‖Fν ν.1‖ = ‖Gtp ν‖; rw [hFν_eval ν.1, dite_eq_left_of_eq_true (eq_true ν.2)]
+      ∀ w : InfinitePlace K, 0 < realPlaceHom K w ν.val.val))).congr fun ν ↦ ?_
+    change ‖Fν ν.val‖ = ‖Gtp ν‖; rw [hFν_eval ν.val, dite_eq_left_of_eq_true (eq_true ν.property)]
   have hL1_tp : L1 = ∑' ν : TotPosInvDiff K, Gtp ν := by
     rw [hL1_eq]
-    refine tsum_eq_tsum_of_ne_zero_bij (i := fun x ↦ x.1.1)
+    refine tsum_eq_tsum_of_ne_zero_bij (i := fun x ↦ x.val.val)
       (fun _ _ h ↦ Subtype.ext (Subtype.ext h))
       (fun y hy ↦ by
-        have hpos : ∀ w : InfinitePlace K, 0 < realPlaceHom K w y.1.1 := by
+        have hpos : ∀ w : InfinitePlace K, 0 < realPlaceHom K w y.val.val := by
           by_contra hc; exact hy (by rw [hFν_eval y, dite_eq_right_of_eq_false (eq_false hc)])
         refine ⟨⟨⟨y, hpos⟩, ?_⟩, rfl⟩
         rw [Function.mem_support]; rwa [Function.mem_support, hFν_eval y,
           dite_eq_left_of_eq_true (eq_true hpos)] at hy)
-      (fun x ↦ by rw [hFν_eval x.1.1, dite_eq_left_of_eq_true (eq_true x.1.2)])
+      (fun x ↦ by rw [hFν_eval x.val.val, dite_eq_left_of_eq_true (eq_true x.val.property)])
   let eFib : (Σ n : ℕ, {ν : TotPosInvDiff K // trNat K ν = n}) ≃ TotPosInvDiff K :=
     Equiv.sigmaFiberEquiv (trNat K)
   have hsig_norm : Summable (fun p : Σ n : ℕ, {ν : TotPosInvDiff K // trNat K ν = n} ↦
       ‖Gtp (eFib p)‖) := (eFib.summable_iff (f := fun ν ↦ ‖Gtp ν‖)).mpr hGtp_norm_sum
   have hfib_sum : ∀ n : ℕ,
-      Summable (fun ν : {ν : TotPosInvDiff K // trNat K ν = n} ↦ Gtp ν.1) := fun n ↦
+      Summable (fun ν : {ν : TotPosInvDiff K // trNat K ν = n} ↦ Gtp ν.val) := fun n ↦
     @summable_of_finite_complex _ (finite_totPosInvDiff_fiber K n) _
   have hnat_sum : Summable (fun n : ℕ ↦
-      ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.1) :=
+      ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.val) :=
     Summable.of_norm_bounded (((summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)).mp hsig_norm).2)
       fun n ↦ norm_tsum_le_tsum_norm (hfib_sum n).norm
   have hfib_val : ∀ n : ℕ,
-      (∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.1) =
+      (∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.val) =
         if n = 0 then 0 else c n * cexp (2 * π * Complex.I * (τ : ℂ)) ^ n := fun n ↦ by
     by_cases hn : n = 0
     · subst hn; simp only [↓reduceIte]
       have : IsEmpty {ν : TotPosInvDiff K // trNat K ν = 0} :=
-        ⟨fun ν ↦ by linarith [trNat_pos K ν.1, ν.2]⟩
+        ⟨fun ν ↦ by linarith [trNat_pos K ν.val, ν.property]⟩
       exact tsum_empty
     · rw [ite_eq_right fun h ↦ (hn h).elim]
       let ft : Fintype {ν : TotPosInvDiff K // trNat K ν = n} :=
         @Fintype.ofFinite _ (finite_totPosInvDiff_fiber K n)
-      have hcongr : (∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.1) =
+      have hcongr : (∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.val) =
           ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n},
-            (qTerm K I m ν.1 : ℂ) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ n :=
-        tsum_congr fun ν ↦ by dsimp only [Gtp]; rw [ν.2]
+            (qTerm K I m ν.val : ℂ) * cexp (2 * π * Complex.I * (τ : ℂ)) ^ n :=
+        tsum_congr fun ν ↦ by dsimp only [Gtp]; rw [ν.property]
       rw [hcongr, tsum_mul_right, @tsum_fintype_complex _ ft]
       dsimp only [c, cRat]
       rw [ite_eq_right fun h ↦ (hn h).elim, @tsum_fintype_rat _ ft, Rat.cast_sum]
   have hL1_nat : HasSum (fun n : ℕ ↦
       if n = 0 then 0 else c n * cexp (2 * π * Complex.I * (τ : ℂ)) ^ n) L1 := by
     rw [show (fun n : ℕ ↦ if n = 0 then 0 else c n * cexp (2 * π * Complex.I * (τ : ℂ)) ^ n) =
-        (fun n : ℕ ↦ ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.1) from
+        (fun n : ℕ ↦ ∑' ν : {ν : TotPosInvDiff K // trNat K ν = n}, Gtp ν.val) from
       funext fun n ↦ (hfib_val n).symm, hL1_tp, ← eFib.tsum_eq Gtp,
       hsig_norm.of_norm.tsum_sigma' hfib_sum]
     exact hnat_sum.hasSum

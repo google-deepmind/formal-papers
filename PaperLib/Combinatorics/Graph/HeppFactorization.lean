@@ -18,6 +18,11 @@ This module proves additivity of component counts, cyclomatic numbers, and super
 `Graph.heppOmega` across edge-disjoint multigraph unions meeting in at most one vertex, together
 with multiplicative factorization of `Graph.heppBound`, invariance under adding isolated vertices,
 and invariance for spanning-edge subgraphs.
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private theorem reachable_of_isClosedSubgraph {H G : Graph α β} (hHG : H ≤c 
 private noncomputable def liftComponent {H G : Graph α β} (hHG : H ≤ G) :
     H.toSimpleGraph.ConnectedComponent → G.toSimpleGraph.ConnectedComponent :=
   SimpleGraph.ConnectedComponent.lift
-    (fun x ↦ G.toSimpleGraph.connectedComponentMk ⟨x.1, hHG.vertexSet_mono x.2⟩)
+    (fun x ↦ G.toSimpleGraph.connectedComponentMk ⟨x.val, hHG.vertexSet_mono x.property⟩)
     fun _ _ p _ ↦ toSimpleGraph_connectedComponentMk_eq_iff.mpr
       ((toSimpleGraph_connectedComponentMk_eq_iff.mp
         (SimpleGraph.ConnectedComponent.sound ⟨p⟩)).mono hHG)
@@ -78,16 +83,18 @@ theorem Compatible.componentCount_union_of_disjoint {G₁ G₂ : Graph α β} (h
           SimpleGraph.ConnectedComponent.lift_mk] at hab <;>
         have hr := toSimpleGraph_connectedComponentMk_eq_iff.mp hab
       · exact congrArg Sum.inl
-          (toSimpleGraph_connectedComponentMk_eq_iff.mpr (reachable_of_isClosedSubgraph hc₁ x.2 hr))
-      · exact (hV.le_bot ⟨hc₁.mem_vertexSet_of_reachable x.2 hr, y.2⟩).elim
-      · exact (hV.le_bot ⟨y.2, hc₂.mem_vertexSet_of_reachable x.2 hr⟩).elim
+          (toSimpleGraph_connectedComponentMk_eq_iff.mpr
+              (reachable_of_isClosedSubgraph hc₁ x.property hr))
+      · exact (hV.le_bot ⟨hc₁.mem_vertexSet_of_reachable x.property hr, y.property⟩).elim
+      · exact (hV.le_bot ⟨y.property, hc₂.mem_vertexSet_of_reachable x.property hr⟩).elim
       · exact congrArg Sum.inr
-          (toSimpleGraph_connectedComponentMk_eq_iff.mpr (reachable_of_isClosedSubgraph hc₂ x.2 hr))
+          (toSimpleGraph_connectedComponentMk_eq_iff.mpr
+              (reachable_of_isClosedSubgraph hc₂ x.property hr))
     · induction C using SimpleGraph.ConnectedComponent.ind with | h z => ?_
-      rcases h.vertexSet_union.subset z.2 with hz₁ | hz₂
-      · exact ⟨Sum.inl (G₁.toSimpleGraph.connectedComponentMk ⟨z.1, hz₁⟩),
+      rcases h.vertexSet_union.subset z.property with hz₁ | hz₂
+      · exact ⟨Sum.inl (G₁.toSimpleGraph.connectedComponentMk ⟨z.val, hz₁⟩),
           by simp [ψ, liftComponent]⟩
-      · exact ⟨Sum.inr (G₂.toSimpleGraph.connectedComponentMk ⟨z.1, hz₂⟩),
+      · exact ⟨Sum.inr (G₂.toSimpleGraph.connectedComponentMk ⟨z.val, hz₂⟩),
           by simp [ψ, liftComponent]⟩
   have : Finite G₁.toSimpleGraph.ConnectedComponent := Finite.of_equiv _ G₁.connectedComponentEquiv
   have : Finite G₂.toSimpleGraph.ConnectedComponent := Finite.of_equiv _ G₂.connectedComponentEquiv
@@ -170,21 +177,21 @@ theorem Compatible.componentCount_union_of_inter_eq_singleton {G₁ G₂ : Graph
     rcases (union_reachable_from_inter_iff h hv₀₁ hinter).mp
         (toSimpleGraph_connectedComponentMk_eq_iff.mp heq).symm with ⟨_, h₁⟩ | ⟨hx₂, _⟩
     · exact hne (toSimpleGraph_connectedComponentMk_eq_iff.mpr h₁.symm)
-    · have hx0 : x = ⟨v₀, hv₀₁⟩ := Subtype.ext (hinter.subset ⟨x.2, hx₂⟩)
+    · have hx0 : x = ⟨v₀, hv₀₁⟩ := Subtype.ext (hinter.subset ⟨x.property, hx₂⟩)
       rw [hx0] at hne; exact hne (Eq.refl _)
   have hR_ne : ∀ C₂ ≠ A₂, mapR C₂ ≠ A := fun C₂ hne heq ↦ by
     induction C₂ using SimpleGraph.ConnectedComponent.ind with | h x => ?_
     simp only [mapR, liftComponent, SimpleGraph.ConnectedComponent.lift_mk, A] at heq
     rcases (union_reachable_from_inter_iff h hv₀₁ hinter).mp
         (toSimpleGraph_connectedComponentMk_eq_iff.mp heq).symm with ⟨hx₁, _⟩ | ⟨_, h₂⟩
-    · have hx0 : x = ⟨v₀, hv₀₂⟩ := Subtype.ext (hinter.subset ⟨hx₁, x.2⟩)
+    · have hx0 : x = ⟨v₀, hv₀₂⟩ := Subtype.ext (hinter.subset ⟨hx₁, x.property⟩)
       rw [hx0] at hne; exact hne (Eq.refl _)
     · exact hne (toSimpleGraph_connectedComponentMk_eq_iff.mpr h₂.symm)
   let ψ : {C₁ // C₁ ≠ A₁} ⊕ {C₂ // C₂ ≠ A₂} → {C // C ≠ A} := Sum.elim
     (fun ⟨C₁, hne⟩ ↦ ⟨mapL C₁, hL_ne C₁ hne⟩) (fun ⟨C₂, hne⟩ ↦ ⟨mapR C₂, hR_ne C₂ hne⟩)
   have hbij : Function.Bijective ψ := by
     refine ⟨fun a b hab ↦ ?_, fun ⟨C, hne⟩ ↦ ?_⟩
-    · have hval : (ψ a).1 = (ψ b).1 := congrArg Subtype.val hab
+    · have hval : (ψ a).val = (ψ b).val := congrArg Subtype.val hab
       rcases a with ⟨C, hC⟩ | ⟨C, hC⟩ <;> rcases b with ⟨D, hD⟩ | ⟨D, hD⟩ <;>
         induction C using SimpleGraph.ConnectedComponent.ind with | h x => ?_ <;>
         induction D using SimpleGraph.ConnectedComponent.ind with | h y => ?_ <;>
@@ -192,28 +199,28 @@ theorem Compatible.componentCount_union_of_inter_eq_singleton {G₁ G₂ : Graph
           SimpleGraph.ConnectedComponent.lift_mk] at hval
       · have hnr := fun hr ↦ hC (toSimpleGraph_connectedComponentMk_eq_iff.mpr (Reachable.symm hr))
         exact congrArg Sum.inl (Subtype.ext (toSimpleGraph_connectedComponentMk_eq_iff.mpr
-          (union_reachable_not_inter_left h hinter x.2 hnr
+          (union_reachable_not_inter_left h hinter x.property hnr
             (toSimpleGraph_connectedComponentMk_eq_iff.mp hval)).2))
-      · exact (union_inter_disj_not_reachable h hv₀₂ hinter x.2 y.2
+      · exact (union_inter_disj_not_reachable h hv₀₂ hinter x.property y.property
           (fun hr ↦ hC (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr.symm))
           (fun hr ↦ hD (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr.symm))
           (toSimpleGraph_connectedComponentMk_eq_iff.mp hval)).elim
-      · exact (union_inter_disj_not_reachable h hv₀₂ hinter y.2 x.2
+      · exact (union_inter_disj_not_reachable h hv₀₂ hinter y.property x.property
           (fun hr ↦ hD (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr.symm))
           (fun hr ↦ hC (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr.symm))
           (toSimpleGraph_connectedComponentMk_eq_iff.mp hval.symm)).elim
       · have hnr := fun hr ↦ hC (toSimpleGraph_connectedComponentMk_eq_iff.mpr (Reachable.symm hr))
-        have hu : h.symm.union.Reachable x.1 y.1 := by
+        have hu : h.symm.union.Reachable x.val y.val := by
           rw [← h.union_comm]; exact toSimpleGraph_connectedComponentMk_eq_iff.mp hval
         exact congrArg Sum.inr (Subtype.ext (toSimpleGraph_connectedComponentMk_eq_iff.mpr
-          (union_reachable_not_inter_left h.symm (by rwa [Set.inter_comm]) x.2 hnr hu).2))
+          (union_reachable_not_inter_left h.symm (by rwa [Set.inter_comm]) x.property hnr hu).2))
     · induction C using SimpleGraph.ConnectedComponent.ind with | h z => ?_
-      rcases h.vertexSet_union.subset z.2 with hz₁ | hz₂
-      · refine ⟨Sum.inl ⟨G₁.toSimpleGraph.connectedComponentMk ⟨z.1, hz₁⟩, fun heq ↦ hne ?_⟩,
+      rcases h.vertexSet_union.subset z.property with hz₁ | hz₂
+      · refine ⟨Sum.inl ⟨G₁.toSimpleGraph.connectedComponentMk ⟨z.val, hz₁⟩, fun heq ↦ hne ?_⟩,
           Subtype.ext (by simp [ψ, mapL, liftComponent])⟩
         exact toSimpleGraph_connectedComponentMk_eq_iff.mpr
           ((toSimpleGraph_connectedComponentMk_eq_iff.mp heq).mono h.left_le_union)
-      · refine ⟨Sum.inr ⟨G₂.toSimpleGraph.connectedComponentMk ⟨z.1, hz₂⟩, fun heq ↦ hne ?_⟩,
+      · refine ⟨Sum.inr ⟨G₂.toSimpleGraph.connectedComponentMk ⟨z.val, hz₂⟩, fun heq ↦ hne ?_⟩,
           Subtype.ext (by simp [ψ, mapR, liftComponent])⟩
         exact toSimpleGraph_connectedComponentMk_eq_iff.mpr
           ((toSimpleGraph_connectedComponentMk_eq_iff.mp heq).mono h.right_le_union)

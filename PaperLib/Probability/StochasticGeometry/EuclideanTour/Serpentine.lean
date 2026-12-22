@@ -55,6 +55,11 @@ closed Euclidean traveling salesperson tours:
   almost-sure general-position and off-grid properties on `[0, 1]^2`.
 * `ProbabilityTheory.exists_nontrivial_generalPosition_unitSquare`:
   non-vacuity witness for planar configurations in general position inside `[0, 1]^2`.
+
+## References
+
+* Bodo Manthey, Jesse van Rhijn, *Approximation Ineffectiveness of a Tour-Untangling Heuristic*,
+  arXiv:2302.11264 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ private lemma cycleTourLength_eq_sum_fin_succ {k : ℕ}
     refine congr_arg (fun j ↦ dist (x (σ i.castSucc)) (x (σ j))) ?_
     ext
     simp only [Fin.val_castSucc]
-    exact Nat.mod_eq_of_lt (Nat.succ_lt_succ i.2)
+    exact Nat.mod_eq_of_lt (Nat.succ_lt_succ i.isLt)
   · refine congr_arg (fun j ↦ dist (x (σ (Fin.last k))) (x (σ j))) ?_
     ext
     simp [Fin.val_last]
@@ -804,11 +809,11 @@ theorem ae_planarCross_ne_zero_unitCubeMeasure_pi {n : ℕ} {i j k : Fin n}
     simp_rw [EuclideanGeometry.planarCross_def]
     exact (h0j.mul h1k).sub (h1j.mul h0k)
   have hbad : MeasurableSet bad := measurableSet_eq_fun hcross_meas measurable_const
-  have hpre : (Equiv.piSplitAt k fun _ : Fin n ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' bad =
+  have hpre : (MeasurableEquiv.piSplitAt k fun _ : Fin n ↦ EuclideanSpace ℝ (Fin 2)) ⁻¹' bad =
       {x : Fin n → EuclideanSpace ℝ (Fin 2) |
         ¬ EuclideanGeometry.planarCross (x j - x i) (x k - x i) ≠ 0} := by
     ext x
-    simp [bad, idxI, idxJ]
+    simp [bad, idxI, idxJ, MeasurableEquiv.piSplitAt_apply]
   have hsplit := TauCeti.measurePreserving_piSplitAt (fun _ : Fin n ↦ ν) k
   rw [← hpre, hsplit.measure_preimage hbad.nullMeasurableSet, Measure.prod_apply_symm hbad]
   refine (lintegral_eq_zero_iff (measurable_measure_prodMk_right hbad)).2 ?_

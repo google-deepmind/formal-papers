@@ -46,6 +46,11 @@ theorem, and Goebel--Kirk's separating witness on $\ell^2(\mathbb{N}; \mathbb{R}
   `mapsTo_goebelKirkMap_closedBall`, `isAsymptoticallyNonexpansiveOn_goebelKirkMap_closedBall`,
   `fixedPointsOn_goebelKirkMap_closedBall`, `not_isNonexpansiveOn_goebelKirkMap_closedBall`,
   `not_isAsymptoticallyRegularOn_goebelKirkMap_closedBall`
+
+## References
+
+* Asrifa Sultana, *Weak convergence of the iterations for asymptotically $G$-nonexpansive maps
+  on Banach spaces with a graph*, arXiv:2202.12728 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -833,9 +838,9 @@ theorem isAsymptoticallyNonexpansiveOn_goebelKirkMap_closedBall :
     obtain ⟨hy_lt, hy_eq, hy_gt⟩ := goebelKirkMap_iterate_succ_coord m y
     have h2am_ge1 : 1 ≤ 2 * goebelKirkAuxWeight m := by linarith [half_lt_goebelKirkAuxWeight m]
     refine norm_lp_two_le_of_shift_le (m + 1) (by positivity) (fun i hi ↦ ?_) (fun k ↦ ?_)
-    · simp only [lp.coeFn_sub, Pi.sub_apply, hx_lt i hi, hy_lt i hi, sub_self]
+    · simp only [FunLike.coe_sub, Pi.sub_apply, hx_lt i hi, hy_lt i hi, sub_self]
     · rcases k with _ | r
-      · simp only [Nat.add_zero, lp.coeFn_sub, Pi.sub_apply, hx_eq, hy_eq, Real.norm_eq_abs]
+      · simp only [Nat.add_zero, FunLike.coe_sub, Pi.sub_apply, hx_eq, hy_eq, Real.norm_eq_abs]
         have hfac : goebelKirkAuxWeight m * (x 0) ^ 2 - goebelKirkAuxWeight m * (y 0) ^ 2 =
             goebelKirkAuxWeight m * (x 0 + y 0) * (x 0 - y 0) := by ring
         have hsum_le : |x 0 + y 0| ≤ 2 := (abs_add_le _ _).trans (by linarith)
@@ -845,7 +850,7 @@ theorem isAsymptoticallyNonexpansiveOn_goebelKirkMap_closedBall :
                 (mul_le_mul_of_nonneg_left hsum_le (goebelKirkAuxWeight_pos m).le) (abs_nonneg _)
           _ = 2 * goebelKirkAuxWeight m * |x 0 - y 0| := by ring
       · rw [show m + 1 + (r + 1) = m + 2 + r by omega]
-        simp only [lp.coeFn_sub, Pi.sub_apply, hx_gt r, hy_gt r, ← mul_sub, norm_mul]
+        simp only [FunLike.coe_sub, Pi.sub_apply, hx_gt r, hy_gt r, ← mul_sub, norm_mul]
         have hrat_nonneg : 0 ≤ goebelKirkAuxWeight (r + m + 1) / goebelKirkAuxWeight r :=
           div_nonneg (goebelKirkAuxWeight_pos _).le (goebelKirkAuxWeight_pos _).le
         have hrat_le1 : goebelKirkAuxWeight (r + m + 1) / goebelKirkAuxWeight r ≤ 1 :=
@@ -888,7 +893,7 @@ theorem not_isNonexpansiveOn_goebelKirkMap_closedBall :
   have hcoord := lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0)
     (goebelKirkMap u - goebelKirkMap v) 1
   have hguv1 : ‖(goebelKirkMap u - goebelKirkMap v) 1‖ = 7 / 16 := by
-    simp only [lp.coeFn_sub, Pi.sub_apply, goebelKirkMap_apply_one, u, v, lp.single_apply,
+    simp only [FunLike.coe_sub, Pi.sub_apply, goebelKirkMap_apply_one, u, v, lp.single_apply,
       Pi.single_eq_same, Real.norm_eq_abs]; norm_num
   linarith [isNonexpansiveOn_iff.mp hne huB hvB]
 
@@ -917,7 +922,7 @@ theorem not_isAsymptoticallyRegularOn_goebelKirkMap_closedBall :
         simpa [e₀, lp.single_apply] using h_gt_m 0
       have hval : ‖(goebelKirkMap^[(m + 1) + 1] e₀ - goebelKirkMap^[m + 1] e₀) (m + 2)‖ =
           goebelKirkAuxWeight (m + 1) := by
-        rw [lp.coeFn_sub, Pi.sub_apply, h1, h2, sub_zero, Real.norm_eq_abs,
+        rw [FunLike.coe_sub, Pi.sub_apply, h1, h2, sub_zero, Real.norm_eq_abs,
           abs_of_pos (goebelKirkAuxWeight_pos (m + 1))]
       linarith [half_lt_goebelKirkAuxWeight (m + 1)]
   linarith [le_of_tendsto_of_tendsto tendsto_const_nhds

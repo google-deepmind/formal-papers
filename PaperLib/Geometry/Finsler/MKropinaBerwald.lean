@@ -10,13 +10,13 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.LinearAlgebra.Trace
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Berwald Characterization, Skew-Ricci Curvature, and Conformal Twist for $m$-Kropina Metrics
@@ -27,15 +27,19 @@ horizontal constancy, the $m$-Kropina Berwald $1$-form equation `IsMKropinaBerwa
 uniqueness, sufficiency and necessity via conformal twist shifts, the skew-symmetric affine Ricci
 identity, the exact logarithmic-norm formula in the nowhere-null regime, and three-dimensional
 Euclidean and conformal-rescaling witnesses.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Bundle CovariantDerivative FiberBundle Filter Manifold Module Set
 open PaperLib
-open TauCeti.Manifold (ContMDiffNondegenerateMetric christoffelMap christoffelMap_apply
-  christoffelMap_comm contMDiffOn_christoffelMap contMDiffOn_symm_baseSet
-  covariantDerivative_symm_apply_symm)
+open TauCeti.Manifold (ContMDiffNondegenerateMetric christoffelMap contMDiffOn_christoffelMap
+  contMDiffOn_symm_baseSet covariantDerivative_symm_apply_symm)
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -109,16 +113,16 @@ private lemma exists_mem_ker_quad_ne_zero
   have ⟨w₀, hw₀⟩ : ∃ w₀ : V, b w₀ ≠ 0 := by
     by_contra hall; push Not at hall; exact hb (LinearMap.ext hall)
   let T : LinearMap.ker b →ₗ[ℝ] ℝ :=
-    { toFun := fun v ↦ g v.1 w₀
+    { toFun := fun v ↦ g v.val w₀
       map_add' := fun u v ↦ by simp
       map_smul' := fun c v ↦ by simp }
   have hT_inj : Function.Injective T := fun u v huv ↦ Subtype.ext <|
-    sub_eq_zero.mp <| hg_nd.1 (u.1 - v.1) fun x ↦ by
+    sub_eq_zero.mp <| hg_nd.1 (u.val - v.val) fun x ↦ by
       have hkx : b (x - (b x / b w₀) • w₀) = 0 := by
         simp [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hw₀]
-      have hkuv : b (u.1 - v.1) = 0 := by rw [map_sub, u.2, v.2, sub_self]
-      have h1 : g (u.1 - v.1) (x - (b x / b w₀) • w₀) = 0 := hbilin _ _ hkuv hkx
-      have h2 : g (u.1 - v.1) w₀ = 0 := by
+      have hkuv : b (u.val - v.val) = 0 := by rw [map_sub, u.property, v.property, sub_self]
+      have h1 : g (u.val - v.val) (x - (b x / b w₀) • w₀) = 0 := hbilin _ _ hkuv hkx
+      have h2 : g (u.val - v.val) w₀ = 0 := by
         rw [map_sub, LinearMap.sub_apply, sub_eq_zero]; exact huv
       have hx_eq : x = (x - (b x / b w₀) • w₀) + (b x / b w₀) • w₀ := by abel
       conv_lhs => rw [hx_eq]
@@ -440,52 +444,6 @@ private lemma difference_addOneForm
     FiberBundle.extend_apply_self]
   simp
 
-private lemma symm_christoffelMap_sub
-    (cov' cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-    (x₀ : M) {x : M} (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) (y u : E) :
-    let e := trivializationAt E (TangentSpace I) x₀
-    e.symm x (christoffelMap (Module.finBasis ℝ E)
-        (cov'.isCovariantDerivativeOn (s := e.baseSet)) x y u -
-      christoffelMap (Module.finBasis ℝ E)
-        (cov.isCovariantDerivativeOn (s := e.baseSet)) x y u) =
-      cov'.difference cov x (e.symm x y) (e.symm x u) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  intro e
-  have hσ : MDiffAt (T% (fun p : M ↦ e.symm p y)) x :=
-    (((contMDiffOn_symm_baseSet (I := I) (n := 1) y).mdifferentiableOn
-      one_ne_zero).mdifferentiableAt (e.open_baseSet.mem_nhds hx))
-  have hdiff := congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L (e.symm x u))
-    (cov'.difference_apply cov hσ)
-  rw [sub_apply, covariantDerivative_symm_apply_symm (Module.finBasis ℝ E)
-      (cov'.isCovariantDerivativeOn (s := e.baseSet)) hx y u,
-    covariantDerivative_symm_apply_symm (Module.finBasis ℝ E)
-      (cov.isCovariantDerivativeOn (s := e.baseSet)) hx y u] at hdiff
-  rw [← e.symmL_apply (R := ℝ) hx, map_sub, e.symmL_apply hx, e.symmL_apply hx, hdiff]
-
-private lemma difference_comm_of_torsion_eq_zero
-    {cov' cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
-    (ht' : cov'.torsion = 0) (ht : cov.torsion = 0) (x : M) (u v : TangentSpace I x) :
-    cov'.difference cov x u v = cov'.difference cov x v u := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  let e := trivializationAt E (TangentSpace I) x
-  have hx : x ∈ (extChartAt I x).source := mem_extChartAt_source x
-  have hxb : x ∈ e.baseSet := by simp [e]
-  let uE : E := e.continuousLinearMapAt ℝ x u
-  let vE : E := e.continuousLinearMapAt ℝ x v
-  have hu : e.symm x uE = u := by
-    rw [← e.symmL_apply (R := ℝ) hxb]; exact e.symmL_continuousLinearMapAt hxb u
-  have hv : e.symm x vE = v := by
-    rw [← e.symmL_apply (R := ℝ) hxb]; exact e.symmL_continuousLinearMapAt hxb v
-  have hc' := christoffelMap_comm
-    ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov').2 ht')
-    (Module.finBasis ℝ E) x hx uE vE
-  have hc := christoffelMap_comm
-    ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov).2 ht)
-    (Module.finBasis ℝ E) x hx uE vE
-  rw [← hu, ← hv, ← symm_christoffelMap_sub cov' cov x hxb uE vE,
-    ← symm_christoffelMap_sub cov' cov x hxb vE uE, hc', hc]
-
 omit [FiniteDimensional ℝ E] in
 private theorem contDiffOn_inChartCovector_left {b : (x : M) → TangentSpace I x →L[ℝ] ℝ}
     (hb : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
@@ -533,8 +491,11 @@ private theorem fderiv_chartMetric_diag_sub_christoffelMap
     rw [h, two_mul]
   change fderiv ℝ (fun y' ↦ g.chartMetric x₀ z y' y') y (Γ y u) -
       fderiv ℝ (fun y' ↦ g.chartMetric x₀ z y' y') y (Γ' y u) = _
+  have hsub := TauCeti.Manifold.symmL_christoffelMap_sub_christoffelMap
+    (e := e) (Module.finBasis ℝ E) cov' cov hxb y u
+  simp only [e.symmL_apply hxb] at hsub
   rw [← map_sub, hdiag, show Γ y u - Γ' y u = -(Γ' y u - Γ y u) by abel, map_neg,
-    g.chartMetric_apply hz, symm_christoffelMap_sub cov' cov x₀ hxb y u]
+    g.chartMetric_apply hz, hsub]
   ring
 
 private theorem fderiv_inChartCovector_sub_christoffelMap
@@ -888,8 +849,10 @@ private lemma contMDiff_oneForm_of_trace_christoffel_sub [T2Space M]
       (cov'.difference cov x (e.symm x u) ((e.continuousLinearEquivAt ℝ x hx).symm w)) =
     (christoffelMap (Module.finBasis ℝ E) (cov'.isCovariantDerivativeOn (s := e.baseSet)) x -
       christoffelMap (Module.finBasis ℝ E) (cov.isCovariantDerivativeOn (s := e.baseSet)) x) u w
-  rw [e.continuousLinearEquivAt_symm_apply ℝ x hx, e.continuousLinearEquivAt_apply ℝ x hx,
-    ← symm_christoffelMap_sub cov' cov x₀ hx u w]
+  have hsub := TauCeti.Manifold.symmL_christoffelMap_sub_christoffelMap
+    (e := e) (Module.finBasis ℝ E) cov' cov hx u w
+  simp only [e.symmL_apply hx] at hsub
+  rw [e.continuousLinearEquivAt_symm_apply ℝ x hx, e.continuousLinearEquivAt_apply ℝ x hx, ← hsub]
   change (e ⟨x, e.symm x _⟩).2 = _
   rw [e.apply_mk_symm hx]
   simp only [sub_apply]
@@ -924,10 +887,12 @@ theorem existsUnique_isMKropinaBerwaldOneForm_of_isBerwaldConnection
       (∀ (σ : Π y : M, TangentSpace I y) (x : M), MDiffAt (T% σ) x →
         cov' σ x = (cov.addOneForm ((-m) • g.conformalTwistForm f)) σ x) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   let D := cov'.difference cov
   have hD_comm : ∀ (x : M) (u v : TangentSpace I x), D x u v = D x v u :=
-    fun x u v ↦ difference_comm_of_torsion_eq_zero ((isBerwaldConnection_iff I).1 hcov').1
-      hcov.torsion x u v
+    ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov').2
+      ((isBerwaldConnection_iff I).1 hcov').1).difference_apply_comm
+      ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero cov).2 hcov.torsion)
   have hpoint : ∀ x : M, ∃ fx : TangentSpace I x →L[ℝ] ℝ,
       (∀ u v : TangentSpace I x,
         cov'.hom (CovariantDerivative.trivial ℝ) b x u v = (1 + m) * fx u * b x v) ∧

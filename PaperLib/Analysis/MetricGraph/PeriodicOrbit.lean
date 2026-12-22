@@ -34,6 +34,11 @@ primitive-orbit decompositions on rayless metric multigraphs `G : MetricGraph V 
   `MetricGraph.takePrim`, `MetricGraph.repetitionCount`, `MetricGraph.primLength`,
   `MetricGraph.orbitIterate_takePrim_repetitionCount`,
   `MetricGraph.orbitLength_eq_repetitionCount_mul_primLength`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

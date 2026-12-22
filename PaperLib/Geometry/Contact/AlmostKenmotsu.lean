@@ -31,6 +31,11 @@ non-overlap results separating almost Kenmotsu geometry from contact metric, cos
 - `TauCeti.Manifold.AlmostContactMetricStructure.IsContactMetric.not_isAlmostKenmotsu`,
   `IsTransSasakian.eq_zero_one_of_isAlmostKenmotsu`, `IsCosymplectic.not_isAlmostKenmotsu`,
   `IsAlphaSasakian.not_isAlmostKenmotsu`, and negative witnesses on `ℝ³`, `S²ⁿ⁺³`, and `Nil`.
+
+## References
+
+* Dibakar Dey, *Almost Kenmotsu metric as Ricci-Yamabe soliton*, arXiv:2005.02322 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

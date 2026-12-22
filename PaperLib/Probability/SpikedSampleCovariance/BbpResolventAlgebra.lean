@@ -207,7 +207,7 @@ private lemma real_map_ofReal_eq_unitary_diagonal {p : ℕ} {A : Matrix (Fin p) 
     rw [Matrix.mem_unitaryGroup_iff']
     have h1 : U₀ᵀ * U₀ = 1 := by
       simpa [Matrix.star_eq_conjTranspose] using
-        Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+        Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
     rw [Matrix.star_eq_conjTranspose]
     dsimp only [Uℂ]
     rw [conjTranspose_map_ofReal, ← map_ofReal_transpose, ← map_ofReal_mul, h1]
@@ -233,12 +233,12 @@ private lemma real_map_ofReal_eq_unitary_diagonal {p : ℕ} {A : Matrix (Fin p) 
 
 private lemma unitary_conj_diag_inv {p : ℕ} (U : unitaryGroup (Fin p) ℂ) {d : Fin p → ℂ}
     (hd : ∀ i, d i ≠ 0) :
-    let Uℂ : Matrix (Fin p) (Fin p) ℂ := U.1
+    let Uℂ : Matrix (Fin p) (Fin p) ℂ := U.val
     IsUnit (Uℂ * Matrix.diagonal d * Uℂᴴ) ∧
       (Uℂ * Matrix.diagonal d * Uℂᴴ)⁻¹ = Uℂ * Matrix.diagonal (fun i ↦ (d i)⁻¹) * Uℂᴴ := by
   intro Uℂ
-  have hU1 : Uℂ * Uℂᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
-  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hU1 : Uℂ * Uℂᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
+  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
   have hmul (f g : Fin p → ℂ) (hfg : ∀ i, f i * g i = 1) :
       (Uℂ * Matrix.diagonal f * Uℂᴴ) * (Uℂ * Matrix.diagonal g * Uℂᴴ) = 1 := by
     calc (Uℂ * Matrix.diagonal f * Uℂᴴ) * (Uℂ * Matrix.diagonal g * Uℂᴴ)
@@ -265,17 +265,17 @@ private lemma real_inv_sub_smul_one_diag {p : ℕ} {A : Matrix (Fin p) (Fin p) �
           Matrix.diagonal (fun i ↦ ((hA.eigenvalues i : ℂ) - z)⁻¹) *
           (U : Matrix (Fin p) (Fin p) ℂ)ᴴ := by
   obtain ⟨U, hU⟩ := real_map_ofReal_eq_unitary_diagonal hA
-  have hU1 : U.1 * U.1ᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
+  have hU1 : U.val * U.valᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
   have hne (i : Fin p) : (hA.eigenvalues i : ℂ) - z ≠ 0 := fun h ↦ by
     have := congrArg Complex.im h; simp at this; linarith
   have hsub : A.map Complex.ofReal - z • 1 =
-      U.1 * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) - z) * U.1ᴴ := by
+      U.val * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) - z) * U.valᴴ := by
     rw [hU]
-    calc U.1 * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) * U.1ᴴ - z • 1
-        = U.1 * (Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) - z • 1) * U.1ᴴ := by
+    calc U.val * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) * U.valᴴ - z • 1
+        = U.val * (Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ)) - z • 1) * U.valᴴ := by
             simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
               Matrix.mul_one, hU1]
-      _ = U.1 * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) - z) * U.1ᴴ := by
+      _ = U.val * Matrix.diagonal (fun i ↦ (hA.eigenvalues i : ℂ) - z) * U.valᴴ := by
             congr 2; ext i j; by_cases hij : i = j <;> simp [hij]
   exact ⟨U, by rw [hsub]; exact (unitary_conj_diag_inv U hne).2⟩
 
@@ -813,7 +813,7 @@ theorem frobeniusSqC_unitary_conj {p : ℕ} (U : unitaryGroup (Fin p) ℂ)
     Matrix.frobeniusSqC ((U : Matrix (Fin p) (Fin p) ℂ) * M *
       (U : Matrix (Fin p) (Fin p) ℂ)ᴴ) = Matrix.frobeniusSqC M := by
   have hU1 : (U : Matrix (Fin p) (Fin p) ℂ)ᴴ * (U : Matrix (Fin p) (Fin p) ℂ) = 1 :=
-    (Matrix.mem_unitaryGroup_iff'.mp U.2)
+    (Matrix.mem_unitaryGroup_iff'.mp U.property)
   rw [frobeniusSqC_eq_trace_mul_conjTranspose, frobeniusSqC_eq_trace_mul_conjTranspose]
   congr 1
   calc ((U : Matrix (Fin p) (Fin p) ℂ) * M * (U : Matrix (Fin p) (Fin p) ℂ)ᴴ *
@@ -948,8 +948,8 @@ theorem frobeniusSqC_inv_sub_smul_one_sq_le_of_eigCountGt {p : ℕ} {A : Matrix 
         ((A.map Complex.ofReal - z • 1)⁻¹ * (A.map Complex.ofReal - z • 1)⁻¹) ≤
       (p : ℝ) / δ ^ 4 + (eigCountGt hA a : ℝ) / z.im ^ 4 := by
   obtain ⟨U, hR⟩ := real_inv_sub_smul_one_diag hA hz
-  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.1
-  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.2
+  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.val
+  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
   have hR2 : (A.map Complex.ofReal - z • 1)⁻¹ * (A.map Complex.ofReal - z • 1)⁻¹ =
       Uℂ * Matrix.diagonal (fun i ↦ ((hA.eigenvalues i : ℂ) - z)⁻¹ ^ 2) * Uℂᴴ := by
     rw [hR]
@@ -1087,8 +1087,8 @@ private lemma silversteinApprox_diag {p : ℕ} {B : Matrix (Fin p) (Fin p) ℝ} 
           Matrix.diagonal (fun i ↦ -z * (1 + m * (hB.isHermitian.eigenvalues i : ℂ))) *
           (U : Matrix (Fin p) (Fin p) ℂ)ᴴ := by
   obtain ⟨U, hU⟩ := real_map_ofReal_eq_unitary_diagonal hB.isHermitian
-  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.1
-  have hU1 : Uℂ * Uℂᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
+  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.val
+  have hU1 : Uℂ * Uℂᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
   refine ⟨U, ?_⟩
   rw [hU]
   calc -z • ((1 : Matrix (Fin p) (Fin p) ℂ) +
@@ -1182,8 +1182,8 @@ theorem silverstein_master_identity {p n : ℕ} [Nonempty (Fin p)] [Nonempty (Fi
   have hp0 : (p : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (by simpa using (Fintype.card_pos (α := Fin p)).ne')
   obtain ⟨U, hU⟩ := silversteinApprox_diag hB z m
-  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.1
-  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.2
+  set Uℂ : Matrix (Fin p) (Fin p) ℂ := U.val
+  have hU2 : Uℂᴴ * Uℂ = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
   have hne_eig (i : Fin p) : 1 + (hB.isHermitian.eigenvalues i : ℂ) * m ≠ 0 := fun h0 ↦ by
     have hdet : (-z • ((1 : Matrix (Fin p) (Fin p) ℂ) + m • B.map Complex.ofReal)).det = 0 := by
       rw [hU, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal]

@@ -75,6 +75,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   no. 1, 9–48, `doi:10.1017/s0080454100007305`.
 * P. Ney, *A refinement of the coupling method in renewal theory*, Stochastic Process. Appl. 11
   (1981), no. 1, 11–26, `doi:10.1016/0304-4149(81)90018-1`.
+* A. Puhalskii, *On tightness and exponential tightness in generalised Jackson networks*,
+  arXiv:2511.00873 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -109,7 +111,7 @@ private lemma ae_pos_equilibriumExcessLaw (F : Measure ℝ≥0) :
 private lemma lintegral_coe_eq_ofReal_integral {F : Measure ℝ≥0}
     (hmean_int : Integrable (fun u : ℝ≥0 ↦ (u : ℝ)) F) :
     (∫⁻ u, (u : ℝ≥0∞) ∂F) = ENNReal.ofReal (∫ u : ℝ≥0, (u : ℝ) ∂F) := by
-  have h := ofReal_integral_eq_lintegral_ofReal hmean_int (ae_of_all _ fun u ↦ u.2)
+  have h := ofReal_integral_eq_lintegral_ofReal hmean_int (ae_of_all _ fun u ↦ u.val_nonneg)
   have heq : (fun u : ℝ≥0 ↦ ENNReal.ofReal (u : ℝ)) = (fun u : ℝ≥0 ↦ (u : ℝ≥0∞)) := by
     ext u; simp [ENNReal.ofReal_coe_nnreal]
   exact h ▸ heq ▸ rfl
@@ -218,7 +220,8 @@ theorem integrable_rpow_equilibriumExcessLaw (F : Measure ℝ≥0) [IsProbabilit
     (hmom_int : Integrable (fun u : ℝ≥0 ↦ (u : ℝ) ^ (q + 1)) F) :
     Integrable (fun t : ℝ ↦ t ^ q) F.equilibriumExcessLaw := by
   have hm_ne0 := lintegral_coe_ne_zero_of_integral_pos hmean_pos hmean_int
-  have hmom_top := lintegral_ofReal_lt_top_of_integrable hmom_int fun u ↦ rpow_nonneg u.2 (q + 1)
+  have hmom_top :=
+    lintegral_ofReal_lt_top_of_integrable hmom_int fun u ↦ rpow_nonneg u.val_nonneg (q + 1)
   have hlt : ∫⁻ t, ENNReal.ofReal (t ^ q) ∂F.equilibriumExcessLaw < ⊤ := by
     rw [lintegral_rpow_equilibriumExcessLaw F hq]
     exact ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr hm_ne0))
@@ -244,7 +247,7 @@ theorem integral_rpow_equilibriumExcessLaw (F : Measure ℝ≥0) [IsProbabilityM
   have hmom_eq : ∫⁻ u : ℝ≥0, ENNReal.ofReal ((u : ℝ) ^ (q + 1)) ∂F =
       ENNReal.ofReal (∫ u : ℝ≥0, (u : ℝ) ^ (q + 1) ∂F) :=
     (ofReal_integral_eq_lintegral_ofReal hmom_int
-      (ae_of_all _ fun u ↦ rpow_nonneg u.2 (q + 1))).symm
+      (ae_of_all _ fun u ↦ rpow_nonneg u.val_nonneg (q + 1))).symm
   have h1 := ofReal_integral_eq_lintegral_ofReal hint hpos_ae
   rw [lintegral_rpow_equilibriumExcessLaw F hq, hmean_eq, hmom_eq,
     ← ENNReal.ofReal_inv_of_pos hmean_pos, ← ENNReal.ofReal_inv_of_pos (by linarith),
@@ -253,7 +256,8 @@ theorem integral_rpow_equilibriumExcessLaw (F : Measure ℝ≥0) [IsProbabilityM
   have hnonneg : 0 ≤ (∫ u : ℝ≥0, (u : ℝ) ∂F)⁻¹ *
       ((q + 1)⁻¹ * ∫ u : ℝ≥0, (u : ℝ) ^ (q + 1) ∂F) :=
     mul_nonneg (inv_nonneg.mpr hmean_pos.le)
-      (mul_nonneg (inv_nonneg.mpr (by linarith)) (integral_nonneg fun u ↦ rpow_nonneg u.2 _))
+      (mul_nonneg (inv_nonneg.mpr (by linarith))
+        (integral_nonneg fun u ↦ rpow_nonneg u.val_nonneg _))
   have heq := (ENNReal.ofReal_eq_ofReal_iff (integral_nonneg_of_ae hpos_ae) hnonneg).mp h1
   rw [heq, div_eq_mul_inv, mul_inv]
   ring
@@ -428,7 +432,7 @@ theorem lintegral_exp_mul_rpow_equilibriumExcessLaw_le (F : Measure ℝ≥0) [Is
             rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, mul_comm]
     refine hIoo.trans ?_
     rw [← ENNReal.ofReal_mul (stretchedExpConst_nonneg hα_lt β)]
-    exact ENNReal.ofReal_le_ofReal (real_mul_exp_le_const_mul_exp_rpow hα_lt hβ0 u.2)
+    exact ENNReal.ofReal_le_ofReal (real_mul_exp_le_const_mul_exp_rpow hα_lt hβ0 u.val_nonneg)
   calc ∫⁻ u : ℝ≥0, (∫⁻ t in Set.Ioo (0 : ℝ) (u : ℝ), ENNReal.ofReal (Real.exp (α' * t ^ β))) ∂F
       ≤ ∫⁻ u : ℝ≥0,
           ENNReal.ofReal (1 + (Nat.factorial (⌈1 / β⌉₊) : ℝ) / (α - α') ^ (⌈1 / β⌉₊)) *
@@ -566,9 +570,9 @@ theorem lintegral_rpow_le_of_tail_le_add_equilibriumExcessLaw
       ∫⁻ u, ENNReal.ofReal ((u : ℝ) ^ q) ∂F +
         ∫⁻ t, ENNReal.ofReal (t ^ q) ∂F.equilibriumExcessLaw := by
   have hP := lintegral_rpow_eq_lintegral_meas_lt_mul P (f := fun ω ↦ (X ω : ℝ))
-    (ae_of_all _ fun ω ↦ (X ω).2) (measurable_coe_nnreal_real.comp hX).aemeasurable hq
+    (ae_of_all _ fun ω ↦ (X ω).val_nonneg) (measurable_coe_nnreal_real.comp hX).aemeasurable hq
   have hF := lintegral_rpow_eq_lintegral_meas_lt_mul F (f := fun u : ℝ≥0 ↦ (u : ℝ))
-    (ae_of_all _ fun u ↦ u.2) measurable_coe_nnreal_real.aemeasurable hq
+    (ae_of_all _ fun u ↦ u.val_nonneg) measurable_coe_nnreal_real.aemeasurable hq
   have hFeq := lintegral_rpow_eq_lintegral_meas_lt_mul F.equilibriumExcessLaw (f := id)
     ((ae_pos_equilibriumExcessLaw F).mono fun _ ht ↦ ht.le) aemeasurable_id hq
   simp only [id_eq] at hFeq
@@ -598,8 +602,8 @@ theorem lintegral_exp_mul_le_of_tail_le_add_equilibriumExcessLaw
       P Set.univ + ∫⁻ u, ENNReal.ofReal (Real.exp (θ' * (u : ℝ))) ∂F +
         ∫⁻ t, ENNReal.ofReal (Real.exp (θ' * t)) ∂F.equilibriumExcessLaw :=
   lintegral_exp_mul_le_of_tail_le_add P F F.equilibriumExcessLaw
-    (ae_of_all _ fun ω ↦ (X ω).2) (measurable_coe_nnreal_real.comp hX).aemeasurable
-    (ae_of_all _ fun u ↦ u.2) measurable_coe_nnreal_real.aemeasurable
+    (ae_of_all _ fun ω ↦ (X ω).val_nonneg) (measurable_coe_nnreal_real.comp hX).aemeasurable
+    (ae_of_all _ fun u ↦ u.val_nonneg) measurable_coe_nnreal_real.aemeasurable
     ((ae_pos_equilibriumExcessLaw F).mono fun _ ht ↦ ht.le) aemeasurable_id hθ'
     fun x hx ↦ htail x hx.le
 
@@ -627,16 +631,16 @@ theorem lintegral_exp_mul_rpow_le_of_tail_le_add_equilibriumExcessLaw
           _ < y ^ β := Real.rpow_lt_rpow (Real.rpow_nonneg hx.le _) hxy hβ
   refine lintegral_exp_mul_le_of_tail_le_add P F F.equilibriumExcessLaw
     (f := fun ω ↦ (X ω : ℝ) ^ β) (g₁ := fun u : ℝ≥0 ↦ (u : ℝ) ^ β) (g₂ := fun t : ℝ ↦ t ^ β)
-    (ae_of_all _ fun ω ↦ Real.rpow_nonneg (X ω).2 β)
+    (ae_of_all _ fun ω ↦ Real.rpow_nonneg (X ω).val_nonneg β)
     ((measurable_coe_nnreal_real.comp hX).pow_const β).aemeasurable
-    (ae_of_all _ fun u ↦ Real.rpow_nonneg u.2 β)
+    (ae_of_all _ fun u ↦ Real.rpow_nonneg u.val_nonneg β)
     (measurable_coe_nnreal_real.pow_const β).aemeasurable
     ((ae_pos_equilibriumExcessLaw F).mono fun _ ht ↦ Real.rpow_nonneg ht.le β)
     (measurable_id.pow_const β).aemeasurable hα' fun x hx ↦ ?_
   have heqP : {ω | x < (X ω : ℝ) ^ β} = {ω | x ^ (1 / β) < (X ω : ℝ)} := by
-    ext ω; exact hrpow_iff hx (X ω).2
+    ext ω; exact hrpow_iff hx (X ω).val_nonneg
   have heqF : {u : ℝ≥0 | x < (u : ℝ) ^ β} = {u : ℝ≥0 | x ^ (1 / β) < (u : ℝ)} := by
-    ext u; exact hrpow_iff hx u.2
+    ext u; exact hrpow_iff hx u.val_nonneg
   have heqFeq : F.equilibriumExcessLaw {t : ℝ | x < t ^ β} =
       F.equilibriumExcessLaw (Set.Ioi (x ^ (1 / β))) := by
     refine measure_congr ?_
@@ -724,7 +728,7 @@ theorem exists_le_arrival_sub_of_count_sub_ge {T : ℕ → ℝ≥0} {lam : ℝ} 
     by_contra hk0
     have hkeq : k = 0 := by omega
     rw [hkeq, Nat.cast_zero] at hcount
-    have hmul : 0 ≤ lam * (s : ℝ) := mul_nonneg hlam s.2
+    have hmul : 0 ≤ lam * (s : ℝ) := mul_nonneg hlam s.val_nonneg
     linarith
   have hlim' : Tendsto (fun n ↦ arrival (fun n (_ : Unit) ↦ T n) n ()) atTop atTop := by
     simpa only [arrival_def] using hlim

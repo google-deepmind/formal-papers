@@ -66,6 +66,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * D. T. Luc, *Theory of Vector Optimization*, Springer, 1989,
   `doi:10.1007/978-3-642-50280-4`.
 * J. Jahn, *Vector Optimization*, Springer, 2004, `doi:10.1007/978-3-540-24828-6`.
+* Elisabeth Halser, Elisabeth Finhold, Neele Leithäuser, Jan Schwientek, Katrin Teichert, et
+  al., *Multicriteria Adjustable Robustness*, arXiv:2406.07959 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

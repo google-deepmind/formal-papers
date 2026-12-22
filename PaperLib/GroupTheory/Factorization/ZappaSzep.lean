@@ -90,6 +90,11 @@ nontrivial Zappa–Szép product in which neither factor is normal.
   `ZappaSzepProduct.not_normal_stabThree`, `ZappaSzepProduct.not_normal_cycleFourSubgroup`,
   `ZappaSzepProduct.exists_nonnormal_zappaSzepProduct`,
   `ZappaSzepProduct.exists_normal_zappaSzepProduct`.
+
+## References
+
+* Paola Stefanelli, *Affine structures on groups and semi-braces*, arXiv:2207.05000 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +113,7 @@ structure MatchedPair (H K : Type*) [Group H] [Group K] where
   /-- Acting on the left by $1 \in K$ fixes every element of $H$. -/
   one_actLeft : ∀ h : H, actLeft 1 h = h
   /-- Left associativity $(k_1 k_2) \triangleright h = k_1 \triangleright (k_2 \triangleright h)$.
-  -/
+-/
   mul_actLeft : ∀ (k₁ k₂ : K) (h : H), actLeft (k₁ * k₂) h = actLeft k₁ (actLeft k₂ h)
   /-- Acting on the right by $1 \in H$ fixes every element of $K$. -/
   actRight_one : ∀ k : K, actRight k 1 = k
@@ -654,7 +659,7 @@ def liftEquiv (M : MatchedPair H K) :
     { p : (H →* G) × (K →* G) //
       ∀ (k : K) (h : H), p.2 k * p.1 h = p.1 (M.actLeft k h) * p.2 (M.actRight k h) } ≃
       (ZappaSzepProduct M →* G) where
-  toFun p := lift M p.1.1 p.1.2 p.2
+  toFun p := lift M p.val.1 p.val.2 p.property
   invFun F :=
     ⟨(F.comp (inl M), F.comp (inr M)), fun k h ↦ by
       simp only [MonoidHom.comp_apply, ← map_mul, inr_mul_inl]⟩
@@ -664,7 +669,7 @@ def liftEquiv (M : MatchedPair H K) :
 @[simp] theorem liftEquiv_apply (M : MatchedPair H K)
     (p : { p : (H →* G) × (K →* G) //
       ∀ (k : K) (h : H), p.2 k * p.1 h = p.1 (M.actLeft k h) * p.2 (M.actRight k h) }) :
-    liftEquiv M p = lift M p.1.1 p.1.2 p.2 := by rfl
+    liftEquiv M p = lift M p.val.1 p.val.2 p.property := by rfl
 
 @[simp] theorem liftEquiv_symm_apply (M : MatchedPair H K) (F : ZappaSzepProduct M →* G) :
     ((liftEquiv M).symm F : (H →* G) × (K →* G)) = (F.comp (inl M), F.comp (inr M)) := by rfl
@@ -852,9 +857,9 @@ theorem normal_range_inl_matchedPair_iff (hHK : H.IsComplement' K) :
   · rcases hN.conj_mem _ ⟨⟨n, hn⟩, rfl⟩ (e.symm g) with ⟨h', hh'⟩
     have himg := congr_arg e hh'
     simp only [e, map_mul, map_inv, MulEquiv.apply_symm_apply, zappaSzepMulEquiv_inl] at himg
-    exact himg ▸ h'.2
+    exact himg ▸ h'.property
   · rcases hx with ⟨h, rfl⟩
-    refine ⟨⟨e g * (h : G) * (e g)⁻¹, hN.conj_mem h h.2 (e g)⟩, e.injective ?_⟩
+    refine ⟨⟨e g * (h : G) * (e g)⁻¹, hN.conj_mem h h.property (e g)⟩, e.injective ?_⟩
     rw [map_mul, map_mul, map_inv, zappaSzepMulEquiv_inl, zappaSzepMulEquiv_inl]
 
 /-- Under `hHK.zappaSzepMulEquiv`, the embedded right factor `(inr hHK.matchedPair).range` is normal
@@ -866,9 +871,9 @@ theorem normal_range_inr_matchedPair_iff (hHK : H.IsComplement' K) :
   · rcases hN.conj_mem _ ⟨⟨k, hk⟩, rfl⟩ (e.symm g) with ⟨k', hk'⟩
     have himg := congr_arg e hk'
     simp only [e, map_mul, map_inv, MulEquiv.apply_symm_apply, zappaSzepMulEquiv_inr] at himg
-    exact himg ▸ k'.2
+    exact himg ▸ k'.property
   · rcases hx with ⟨k, rfl⟩
-    refine ⟨⟨e g * (k : G) * (e g)⁻¹, hN.conj_mem k k.2 (e g)⟩, e.injective ?_⟩
+    refine ⟨⟨e g * (k : G) * (e g)⁻¹, hN.conj_mem k k.property (e g)⟩, e.injective ?_⟩
     rw [map_mul, map_mul, map_inv, zappaSzepMulEquiv_inr, zappaSzepMulEquiv_inr]
 
 end InternalStructure

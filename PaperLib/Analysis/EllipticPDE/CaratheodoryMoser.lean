@@ -54,6 +54,11 @@ inequalities across the full range $1 < p < \infty$:
 * `EllipticPDE.caratheodory_log_crossover`
 * `EllipticPDE.caratheodory_negMoser`
 * `EllipticPDE.caratheodory_posMoser_iter_of_le`
+
+## References
+
+* A. A. Kon'kov, A. E. Shishkov, *On global solutions of quasilinear second-order elliptic
+  inequalities*, arXiv:2401.07095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,25 +149,16 @@ private lemma memLp_top_of_restrict_eq_zero {N : ℕ} {F : Type*} [NormedAddComm
     memLp_indicator_iff_restrict V.isOpen.measurableSet.nullMeasurableSet]
   exact hfV
 
-private lemma exists_w1p_top_mul_comp {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p)
-    {Ω B : Opens ℝ^[N]} {u : ℝ^[N] → ℝ} {grad_u : ℝ^[N] → ℝ^[N]}
-    (hloc : IsLocW1pOn p Ω u grad_u)
-    {η : ℝ^[N] → ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηB : tsupport η ⊆ (B : Set ℝ^[N])) (hηΩ : tsupport η ⊆ (Ω : Set ℝ^[N]))
+private lemma memLp_and_hasWeakFDerivOn_comp {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p)
+    {Ω V : Opens ℝ^[N]} (hVc : IsCompact (closure (V : Set ℝ^[N])))
+    (hVΩ : closure (V : Set ℝ^[N]) ⊆ (Ω : Set ℝ^[N]))
+    {u : ℝ^[N] → ℝ} {grad_u : ℝ^[N] → ℝ^[N]} (hloc : IsLocW1pOn p Ω u grad_u)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) {L : ℝ} (hL : 0 ≤ L) (hΦ' : ∀ t, |deriv Φ t| ≤ L) :
-    have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp1⟩
-    ∃ w : W1p volume (⊤ : Opens ℝ^[N]) (ENNReal.ofReal p),
-      (W1p.value w : ℝ^[N] → ℝ) =ᵐ[volume] (fun x ↦ η x * Φ (u x)) ∧
-      (W1p.gradient w : ℝ^[N] → ℝ^[N]) =ᵐ[volume]
-        (fun x ↦ η x • (deriv Φ (u x) • grad_u x) + Φ (u x) • ∇ η x) ∧
-      (∀ x ∉ tsupport η, η x * Φ (u x) = 0) ∧
-      (∀ x ∉ tsupport η, η x • (deriv Φ (u x) • grad_u x) + Φ (u x) • ∇ η x = 0) := by
+    MemLp (fun x ↦ Φ (u x)) (ENNReal.ofReal p) (volume.restrict V) ∧
+    MemLp (fun x ↦ deriv Φ (u x) • grad_u x) (ENNReal.ofReal p) (volume.restrict V) ∧
+    HasWeakFDerivOn volume V (fun x ↦ Φ (u x)) (fun x ↦ innerSL ℝ (deriv Φ (u x) • grad_u x)) := by
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp1⟩
-  set K : Set ℝ^[N] := tsupport η
-  obtain ⟨V₀, hV₀_open, hKV₀, hV₀U, hV₀c⟩ :=
-    exists_open_between_and_isCompact_closure hηc (Ω.isOpen.inter B.isOpen) (subset_inter hηΩ hηB)
-  let V : Opens ℝ^[N] := ⟨V₀, hV₀_open⟩
-  obtain ⟨U, hUv, hUg⟩ := hloc.exists_w1p hp1 (V := V) hV₀c (hV₀U.trans inter_subset_left)
+  obtain ⟨U, hUv, hUg⟩ := hloc.exists_w1p hp1 (V := V) hVc hVΩ
   let Ψ : ℝ → ℝ := fun t ↦ Φ t - Φ 0
   have hΨ : ContDiff ℝ 1 Ψ := hΦ.sub contDiff_const
   have hΨ' : ∀ t, deriv Ψ t = deriv Φ t := fun t ↦ by
@@ -170,30 +166,45 @@ private lemma exists_w1p_top_mul_comp {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p)
   have hΨ_nn : ∀ t, ‖deriv Ψ t‖₊ ≤ Real.toNNReal L := fun t ↦ by
     rw [← NNReal.coe_le_coe, Real.coe_toNNReal L hL, coe_nnNorm, Real.norm_eq_abs, hΨ' t]
     exact hΦ' t
-  let W₁ := W1p.contDiffComp ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U
-  have hW₁_v : (W1p.value W₁ : ℝ^[N] → ℝ) =ᵐ[volume.restrict V] fun x ↦ Ψ (u x) :=
-    (W1p.value_contDiffComp_ae ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U).and hUv |>.mono
-      fun _ ⟨h1, h2⟩ ↦ h1.trans (congrArg Ψ h2)
-  have hW₁_g : (W1p.gradient W₁ : ℝ^[N] → ℝ^[N]) =ᵐ[volume.restrict V]
-      fun x ↦ deriv Φ (u x) • grad_u x :=
-    ((W1p.gradient_contDiffComp_ae ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U).and
-      (hUv.and hUg)).mono fun _ ⟨h1, h2, h3⟩ ↦ by rw [h1]; dsimp only; rw [h2, h3, hΨ']
   have hV_fin : IsFiniteMeasure (volume.restrict (V : Set ℝ^[N])) :=
     ⟨by rw [Measure.restrict_apply_univ]
-        exact (measure_mono subset_closure).trans_lt hV₀c.measure_lt_top⟩
-  have hΦu_lp : MemLp (fun x ↦ Φ (u x)) (ENNReal.ofReal p) (volume.restrict V) := by
-    rw [show (fun x ↦ Φ (u x)) = fun x ↦ Ψ (u x) + Φ 0 by ext x; dsimp only [Ψ]; ring]
-    exact ((Lp.memLp (W1p.value W₁)).ae_eq hW₁_v).add (memLp_const (Φ 0))
-  have hdΦg_lp : MemLp (fun x ↦ deriv Φ (u x) • grad_u x) (ENNReal.ofReal p)
-      (volume.restrict V) := (Lp.memLp (W1p.gradient W₁)).ae_eq hW₁_g
-  have hΦu_weak : HasWeakFDerivOn volume V (fun x ↦ Φ (u x))
-      (fun x ↦ innerSL ℝ (deriv Φ (u x) • grad_u x)) := by
-    have hconst : HasWeakFDerivOn volume V (fun _ : ℝ^[N] ↦ Φ 0) 0 :=
-      hasWeakFDerivOn_iff.mpr fun _ ↦ hasWeakLineDerivOn_const (Φ 0)
-    have hsum_w := ((W1p.hasWeakFDerivOn W₁).congr_ae hW₁_v).congr_ae_deriv
-      (hW₁_g.mono fun x hx ↦ congrArg (innerSL ℝ) hx) |>.add hconst
-    exact (hsum_w.congr_ae (Eventually.of_forall fun x ↦ by simp [Ψ])).congr_ae_deriv
-      (Eventually.of_forall fun x ↦ by simp)
+        exact (measure_mono subset_closure).trans_lt hVc.measure_lt_top⟩
+  let W₁ := W1p.contDiffComp ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U
+  let W : W1p volume V (ENNReal.ofReal p) := W₁ + W1p.const (Φ 0)
+  have hW_v : (W1p.value W : ℝ^[N] → ℝ) =ᵐ[volume.restrict V] fun x ↦ Φ (u x) := by
+    filter_upwards [W1p.value_add_const_ae W₁ (Φ 0),
+      W1p.value_contDiffComp_ae ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U, hUv]
+      with x h1 h2 h3
+    rw [h1, h2, h3]; dsimp only [Ψ]; ring
+  have hW_g : (W1p.gradient W : ℝ^[N] → ℝ^[N]) =ᵐ[volume.restrict V]
+      fun x ↦ deriv Φ (u x) • grad_u x := by
+    rw [show W1p.gradient W = W1p.gradient W₁ from W1p.gradient_add_const W₁ (Φ 0)]
+    filter_upwards [W1p.gradient_contDiffComp_ae ENNReal.ofReal_ne_top hΨ hΨ_nn (sub_self (Φ 0)) U,
+      hUv, hUg] with x h1 h2 h3
+    rw [h1, h2, h3, hΨ']
+  exact ⟨(Lp.memLp (W1p.value W)).ae_eq hW_v, (Lp.memLp (W1p.gradient W)).ae_eq hW_g,
+    ((W1p.hasWeakFDerivOn W).congr_ae hW_v).congr_ae_deriv
+      (hW_g.mono fun x hx ↦ congrArg (innerSL ℝ) hx)⟩
+
+private lemma exists_w1p_top_mul_comp {N : ℕ} {p : ℝ} (hp1 : 1 ≤ p)
+    [Fact (1 ≤ ENNReal.ofReal p)]
+    {Ω B : Opens ℝ^[N]} {u : ℝ^[N] → ℝ} {grad_u : ℝ^[N] → ℝ^[N]}
+    (hloc : IsLocW1pOn p Ω u grad_u)
+    {η : ℝ^[N] → ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    (hηB : tsupport η ⊆ (B : Set ℝ^[N])) (hηΩ : tsupport η ⊆ (Ω : Set ℝ^[N]))
+    {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) {L : ℝ} (hL : 0 ≤ L) (hΦ' : ∀ t, |deriv Φ t| ≤ L) :
+    ∃ w : W1p volume (⊤ : Opens ℝ^[N]) (ENNReal.ofReal p),
+      (W1p.value w : ℝ^[N] → ℝ) =ᵐ[volume] (fun x ↦ η x * Φ (u x)) ∧
+      (W1p.gradient w : ℝ^[N] → ℝ^[N]) =ᵐ[volume]
+        (fun x ↦ η x • (deriv Φ (u x) • grad_u x) + Φ (u x) • ∇ η x) ∧
+      (∀ x ∉ tsupport η, η x * Φ (u x) = 0) ∧
+      (∀ x ∉ tsupport η, η x • (deriv Φ (u x) • grad_u x) + Φ (u x) • ∇ η x = 0) := by
+  set K : Set ℝ^[N] := tsupport η
+  obtain ⟨V₀, hV₀_open, hKV₀, hV₀U, hV₀c⟩ :=
+    exists_open_between_and_isCompact_closure hηc (Ω.isOpen.inter B.isOpen) (subset_inter hηΩ hηB)
+  let V : Opens ℝ^[N] := ⟨V₀, hV₀_open⟩
+  obtain ⟨hΦu_lp, hdΦg_lp, hΦu_weak⟩ :=
+    memLp_and_hasWeakFDerivOn_comp hp1 (V := V) hV₀c (hV₀U.trans inter_subset_left) hloc hΦ hL hΦ'
   let f : ℝ^[N] → ℝ := fun x ↦ η x * Φ (u x)
   let gf : ℝ^[N] → ℝ^[N] := fun x ↦ η x • (deriv Φ (u x) • grad_u x) + Φ (u x) • ∇ η x
   have hf_supp : ∀ x ∉ K, f x = 0 := fun x hx ↦ by simp [f, image_eq_zero_of_notMem_tsupport hx]
@@ -305,7 +316,7 @@ theorem caratheodory_sobolev_ball_mul_comp {N : ℕ} [NeZero N] {p s : ℝ}
             (volume.restrict ((⊤ : Opens ℝ^[N]) : Set ℝ^[N]))] with x hx hz
         rw [hz, hx]; exact hf_supp x (by rw [h_emp]; exact notMem_empty x)
       have hw0 : w = 0 :=
-        W1p.ext_value (by simpa only [← W1p.valueL_apply, map_zero] using hw_val0)
+        W1p.ext_value (by simpa only [map_zero] using hw_val0)
       rw [show wB = 0 by dsimp only [wB]; rw [hw0, map_zero]]; exact Submodule.zero_mem _
     · have hp_ne_top : ENNReal.ofReal p ≠ (∞ : ℝ≥0∞) := ENNReal.ofReal_ne_top
       set K : Set ℝ^[N] := tsupport η
@@ -389,7 +400,7 @@ theorem caratheodory_sobolev_ball_mul_comp {N : ℕ} [NeZero N] {p s : ℝ}
       have := congrArg (fun v : ℝ^[N] ↦ v ⟨0, NeZero.pos N⟩) h; simp at this⟩⟩
   let sNN : ℝ≥0 := ⟨s, hs0.le⟩
   have hsob_raw := W1p.eLpNorm_value_le_mul_rpow_mul_enorm_gradient_of_eq_ball
-    (mu := volume) (Omega := B) (p := ENNReal.ofReal p) (q := sNN) ENNReal.ofReal_ne_top hr rfl
+    (mu := volume) (Omega := B) (p := ENNReal.ofReal p) (q := sNN) rfl
     (by rw [ENNReal.ofReal_eq_coe_nnreal hp0.le]; exact_mod_cast hps)
     (δ := δ) (by rw [ENNReal.toReal_ofReal hp0.le]; rfl)
     (by simpa [finrank_euclideanSpace_fin] using hδn) hwB_mem

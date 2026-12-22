@@ -50,6 +50,8 @@ Schinzel–Yamamoto square obstruction, all proved under standard Lean axioms.
 - C. Elsholtz and T. Tao, *Counting the Number of Solutions to the Erdős–Straus Equation on Unit
   Fractions*, J. Austral. Math. Soc. **94** (2013), no. 1, 50–105,
   DOI `10.1017/s1446788712000468`.
+* Miguel Angel Lopez, *A Complete Congruence System for the Erdos-Straus Conjecture*,
+  arXiv:2404.01508 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,12 @@ operational Gaussian derivative identities over `ℝ` and `ℂ`, and shifted Gau
 - `Polynomial.twoVarHermite_two_nat`, `Polynomial.twoVarHermite_three_int`,
   `Real.iteratedDeriv_exp_mul_sq_two_benchmark`, `Real.integral_sq_mul_exp_neg_sub_one_sq`,
   `Real.integral_pow_four_mul_exp_neg_half_sq`: concrete non-vacuity benchmarks.
+
+## References
+
+* A. Curcio, G. Dattoli, E. Di Palma, P. Natalini, P. E. Ricci, *Nearly cosine series and
+  generalized trigonometric functions*, arXiv:2410.22850 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -308,9 +314,9 @@ theorem twoVarHermite_eq_aeval_hermite {K : Type*} [Field K] [CharZero K]
   | zero => simp
   | one => simp
   | more n ih0 ih1 =>
-    rw [Polynomial.hermite_add_two, map_sub, map_mul, Polynomial.aeval_X, map_nsmul,
-      nsmul_eq_mul, ih1, ih0, twoVarHermite_add_two]
-    push_cast; ring
+    rw [Polynomial.hermite_add_two, map_sub, map_mul, Polynomial.aeval_X, map_mul, map_add,
+      map_natCast, map_one, ih1, ih0, twoVarHermite_add_two]
+    ring
 
 /-! ### 3. Partial derivatives and the forward heat equation -/
 
@@ -544,7 +550,8 @@ private lemma integrable_pow_mul_exp_neg_mul_sq_aux {α : ℝ} (hα : 0 < α) (n
 $\int_{\mathbb{R}} u^n e^{-\alpha u^2}\,\mathrm{d}u = 0$ whenever `Odd n`. -/
 theorem integral_pow_mul_exp_neg_mul_sq_odd (α : ℝ) {n : ℕ} (hn : Odd n) :
     ∫ u : ℝ, u ^ n * Real.exp (-α * u ^ 2) = 0 :=
-  MeasureTheory.integral_eq_zero_of_odd fun u ↦ by rw [hn.neg_pow, neg_sq, neg_mul]
+  MeasureTheory.integral_eq_zero_of_odd
+    (Filter.Eventually.of_forall fun u ↦ by rw [hn.neg_pow, neg_sq, neg_mul])
 
 /-- Even centered Gaussian moment in closed factorial form for `0 < α`:
 $\int_{\mathbb{R}} u^{2r} e^{-\alpha u^2}\,\mathrm{d}u =

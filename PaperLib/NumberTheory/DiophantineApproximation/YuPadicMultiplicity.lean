@@ -42,17 +42,17 @@ instance instIsPrimeMapCoordTranslate
   Ideal.map_isPrime_of_equiv (coordTranslate χ t).toRingEquiv
 
 private theorem factorial_mul_pow_le_prod_succ (j T' : ℕ) :
-    j.factorial * T' ^ j ≤ ∏ i : Fin j, ((j - i.1) * T' + 1) := by
+    j.factorial * T' ^ j ≤ ∏ i : Fin j, ((j - i.val) * T' + 1) := by
   induction j with
   | zero => simp
   | succ j ih =>
     rw [Fin.prod_univ_succ, Nat.factorial_succ, pow_succ']
-    have hsub : ∀ i : Fin j, j + 1 - i.succ.1 = j - i.1 := fun i ↦ by
+    have hsub : ∀ i : Fin j, j + 1 - i.succ.val = j - i.val := fun i ↦ by
       simp [Nat.succ_sub_succ]
     simp only [Fin.val_zero, Nat.sub_zero, hsub]
     calc (j + 1) * j.factorial * (T' * T' ^ j)
         = ((j + 1) * T') * (j.factorial * T' ^ j) := by ring
-      _ ≤ ((j + 1) * T' + 1) * ∏ i : Fin j, ((j - i.1) * T' + 1) :=
+      _ ≤ ((j + 1) * T' + 1) * ∏ i : Fin j, ((j - i.val) * T' + 1) :=
           Nat.mul_le_mul (Nat.le_succ _) ih
 
 private theorem tendsto_pow_linear_div (c d : ℝ) (k : ℕ) :
@@ -115,12 +115,12 @@ private theorem iSup_yuDegOneSubmodule_pow_eq_top_of_hcov
     (LinearEquiv.ofInjective (latRealizeMap hhpos Λ₀) (latRealizeMap_injective hhpos Λ₀)).trans
       (LinearEquiv.ofEq _ _ (range_latRealizeMap hhpos Λ₀))
   let eΛ : Module.Basis (Fin r) ℤ Λ₀ := e.map e_iso.symm
-  have hnorm_eΛ : ∀ i : Fin r, ‖weightedEmbed h (eΛ i).1‖ ≤ U := by
+  have hnorm_eΛ : ∀ i : Fin r, ‖weightedEmbed h (eΛ i).val‖ ≤ U := by
     intro i
-    have h1 : ‖weightedEmbed h (eΛ i).1‖ = ‖(e i : EuclideanSpace ℝ (Fin r))‖ := by
+    have h1 : ‖weightedEmbed h (eΛ i).val‖ = ‖(e i : EuclideanSpace ℝ (Fin r))‖ := by
       rw [← norm_latRealizeMap hhpos Λ₀]
       have happ : latRealizeMap hhpos Λ₀ (eΛ i) = (e i : EuclideanSpace ℝ (Fin r)) := by
-        change (e_iso (e_iso.symm (e i))).1 = (e i).1
+        change (e_iso (e_iso.symm (e i))).val = (e i).val
         rw [e_iso.apply_symm_apply]
       rw [happ]
     rw [h1]
@@ -132,9 +132,9 @@ private theorem iSup_yuDegOneSubmodule_pow_eq_top_of_hcov
   have h0 : (0 : Fin n → ℤ) ∈ weightedBox h Λ₀ U := zero_mem_weightedBox hU_nonneg
   exact iSup_yuDegOneSubmodule_pow_eq_top eΛ hL₀ h0
     (fun i ↦ weightedBall_subset_weightedBox h Λ₀ U
-      (mem_weightedBall.mpr ⟨(eΛ i).2, hnorm_eΛ i⟩))
+      (mem_weightedBall.mpr ⟨(eΛ i).property, hnorm_eΛ i⟩))
     (fun i ↦ weightedBall_subset_weightedBox h Λ₀ U
-      (mem_weightedBall.mpr ⟨Λ₀.neg_mem (eΛ i).2, by
+      (mem_weightedBall.mpr ⟨Λ₀.neg_mem (eΛ i).property, by
         rw [map_neg, norm_neg]; exact hnorm_eΛ i⟩))
 
 /-- Helper: counting disjoint filtered sublists of a list `L`. -/
@@ -194,11 +194,11 @@ private theorem finrank_quotientPiece_map_algEquiv
   let q_eqv : (R ⧸ I) ≃ₗ[k] (R ⧸ J) :=
     (AlgEquiv.ofAlgHom fwd bwd
       (AlgHom.ext fun x ↦ by
-        induction x using Quotient.inductionOn' with | h r =>
+        induction x using Quotient.inductionOn with | h r =>
         change Ideal.Quotient.mk J (τ (τ.symm r)) = Ideal.Quotient.mk J r
         rw [τ.apply_symm_apply])
       (AlgHom.ext fun x ↦ by
-        induction x using Quotient.inductionOn' with | h r =>
+        induction x using Quotient.inductionOn with | h r =>
         change Ideal.Quotient.mk I (τ.symm (τ r)) = Ideal.Quotient.mk I r
         rw [τ.symm_apply_apply])).toLinearEquiv
   have hmap_piece :
@@ -291,7 +291,7 @@ private theorem regseq_sum_choose_le
   let H : Ideal (YuGradedRing k Λ₀ L₀ Ω) :=
     homogenizeIdeal (L₀ := L₀) (Ω := Ω) (Ideal.ofList (List.ofFn g))
   let H_step : Fin (j + 1) → Ideal (YuGradedRing k Λ₀ L₀ Ω) := fun s ↦
-    homogenizeIdeal (L₀ := L₀) (Ω := Ω) (Ideal.ofList ((List.ofFn g).take s.1))
+    homogenizeIdeal (L₀ := L₀) (Ω := Ω) (Ideal.ofList ((List.ofFn g).take s.val))
   have hH0 : H_step 0 = ⊥ := by
     ext x
     simp only [H_step, Fin.val_zero, List.take_zero, Ideal.ofList_nil, mem_homogenizeIdeal,
@@ -313,12 +313,12 @@ private theorem regseq_sum_choose_le
       TauCeti.coeffSubalgebra.monomial_mem_grade 1 (g i)
         (by dsimp only [V]; rw [pow_one]; exact hgV i)
     have hreg_i : IsSMulRegular
-        (YuCoordRing k Λ₀ ⧸ Ideal.ofList ((List.ofFn g).take i.1)) (g i) := by
-      have h := hreg.regular_mod_prev i.1 (by simp)
+        (YuCoordRing k Λ₀ ⧸ Ideal.ofList ((List.ofFn g).take i.val)) (g i) := by
+      have h := hreg.regular_mod_prev i.val (by simp)
       rw [List.getElem_ofFn] at h
-      have heq : Ideal.ofList ((List.ofFn g).take i.1) •
+      have heq : Ideal.ofList ((List.ofFn g).take i.val) •
           (⊤ : Submodule (YuCoordRing k Λ₀) (YuCoordRing k Λ₀)) =
-          Ideal.ofList ((List.ofFn g).take i.1) := by
+          Ideal.ofList ((List.ofFn g).take i.val) := by
         rw [Ideal.smul_top_eq_map, Algebra.algebraMap_self, Ideal.map_id]; rfl
       rwa [heq] at h
     have hreg_hom : ∀ x : YuGradedRing k Λ₀ L₀ Ω,
@@ -327,20 +327,20 @@ private theorem regseq_sum_choose_le
     have hle : H_step i.castSucc ⊔ Ideal.span {f_i} ≤ H_step i.succ := by
       refine sup_le (homogenizeIdeal_mono (Ideal.span_mono ?_)) (Ideal.span_le.mpr ?_)
       · intro x hx
-        have htake : ((List.ofFn g).take i.1) ⊆ ((List.ofFn g).take (i.1 + 1)) := by
+        have htake : ((List.ofFn g).take i.val) ⊆ ((List.ofFn g).take (i.val + 1)) := by
           intro y hy
           rw [List.take_succ_eq_append_getElem (by simp)]
           exact List.mem_append_left _ hy
         exact htake hx
       · rintro _ rfl
         dsimp only [H_step]
-        change f_i ∈ homogenizeIdeal (Ideal.ofList ((List.ofFn g).take i.succ.1))
+        change f_i ∈ homogenizeIdeal (Ideal.ofList ((List.ofFn g).take i.succ.val))
         rw [mem_homogenizeIdeal]
         intro d
         rw [TauCeti.coeffSubalgebra.coe_monomial, Polynomial.coeff_monomial_apply]
         split_ifs
         · refine Ideal.subset_span ?_
-          change g i ∈ (List.ofFn g).take (i.1 + 1)
+          change g i ∈ (List.ofFn g).take (i.val + 1)
           rw [List.take_succ_eq_append_getElem (by simp), List.getElem_ofFn]
           exact List.mem_append_right _ (List.mem_singleton_self _)
         · exact Ideal.zero_mem _
@@ -363,12 +363,12 @@ private theorem filtration_orbit_lower_bound
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {N_orb μ : ℕ}
     (hPmin_s : ∀ s : Fin N_orb,
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom ∈ I.minimalPrimes)
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom ∈ I.minimalPrimes)
     (hdist : Function.Injective (fun s : Fin N_orb ↦
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom))
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom))
     (hμ : ∀ s : Fin N_orb,
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := Ω)
-        (P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+        (P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom)
       let H := homogenizeIdeal (L₀ := L₀) (Ω := Ω) I
       (μ : ℕ∞) ≤ localizedQuotLength p_s H) :
     let V := fun m : ℕ ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m
@@ -390,7 +390,7 @@ private theorem filtration_orbit_lower_bound
   obtain ⟨L, _, hL_sum, hL_mult⟩ :=
     exists_homogeneous_prime_filtration 𝒜 (homogenizeIdeal_isHomogeneous (L₀ := L₀) (Ω := Ω) I)
   let P_s : Fin N_orb → Ideal (YuCoordRing k Λ₀) := fun s ↦
-    P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom
+    P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom
   let p_s : Fin N_orb → Ideal (TauCeti.coeffSubalgebra V) :=
     fun s ↦ homogenizeIdeal (L₀ := L₀) (Ω := Ω) (P_s s)
   have hp_inj : Function.Injective p_s := by
@@ -415,21 +415,21 @@ private theorem filtration_orbit_lower_bound
       Module.finrank k (TauCeti.GradedAlgebra.quotientPiece 𝒜 (p_s s) m) =
         yuQuotientPieceDim L₀ Ω P m := by
     intro s m
-    let τ_g := gradedTranslate (L₀ := L₀) (Ω := Ω) χ (-(s.1 : ℤ))
+    let τ_g := gradedTranslate (L₀ := L₀) (Ω := Ω) χ (-(s.val : ℤ))
     have hmap_p : (homogenizeIdeal (L₀ := L₀) (Ω := Ω) P).map τ_g.toRingHom = p_s s :=
-      gradedTranslate_homogenizeIdeal χ (-(s.1 : ℤ)) P
-    have hsym_eq : τ_g.symm = gradedTranslate (L₀ := L₀) (Ω := Ω) χ (s.1 : ℤ) := by
+      gradedTranslate_homogenizeIdeal χ (-(s.val : ℤ)) P
+    have hsym_eq : τ_g.symm = gradedTranslate (L₀ := L₀) (Ω := Ω) χ (s.val : ℤ) := by
       refine AlgEquiv.ext fun f ↦ τ_g.injective ?_
       rw [τ_g.apply_symm_apply]
       refine Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun j ↦ ?_))
       rw [coe_gradedTranslate_coeff, coe_gradedTranslate_coeff]
       symm
-      change ((coordTranslate χ (s.1 : ℤ)).trans (coordTranslate χ (-(s.1 : ℤ)))) _ = _
+      change ((coordTranslate χ (s.val : ℤ)).trans (coordTranslate χ (-(s.val : ℤ)))) _ = _
       rw [coordTranslate_trans, add_neg_cancel, coordTranslate_zero]; rfl
     rw [← hmap_p]
     exact finrank_quotientPiece_map_algEquiv 𝒜 (homogenizeIdeal (L₀ := L₀) (Ω := Ω) P) τ_g m
-      (fun x hx ↦ gradedTranslate_mem_grade χ (-(s.1 : ℤ)) hx)
-      (fun x hx ↦ by rw [hsym_eq]; exact gradedTranslate_mem_grade χ (s.1 : ℤ) hx)
+      (fun x hx ↦ gradedTranslate_mem_grade χ (-(s.val : ℤ)) hx)
+      (fun x hx ↦ by rw [hsym_eq]; exact gradedTranslate_mem_grade χ (s.val : ℤ) hx)
   have hmono_P : Monotone (yuQuotientPieceDim L₀ Ω P) := by
     have h1V : (1 : YuCoordRing k Λ₀) ∈ V 1 := by
       dsimp only [V]; rw [pow_one]; exact one_mem_yuDegOneSubmodule hL₀ h0
@@ -481,11 +481,13 @@ private theorem master_filtration_bound
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {N_orb μ d₀ : ℕ} (hjd : j + d₀ = Module.finrank ℤ Λ₀ + 1)
     (hPmin_s : ∀ s : Fin N_orb,
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes)
-    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom ∈ (Ideal.ofList
+          (List.ofFn g)).minimalPrimes)
+    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ
+        (-(s.val : ℤ))).toRingHom)
     (hμ : ∀ s : Fin N_orb,
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U)
-        (P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+        (P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom)
       let H := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U) (Ideal.ofList (List.ofFn g))
       (μ : ℕ∞) ≤ localizedQuotLength p_s H)
     {C_P : ℝ} {v : ℕ → ℝ}
@@ -587,11 +589,13 @@ private theorem filtration_bound_transcX
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {N_orb μ dT : ℕ} (hjd : j + (dT + 1) = Module.finrank ℤ Λ₀ + 1)
     (hPmin_s : ∀ s : Fin N_orb,
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes)
-    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom ∈ (Ideal.ofList
+          (List.ofFn g)).minimalPrimes)
+    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ
+        (-(s.val : ℤ))).toRingHom)
     (hμ : ∀ s : Fin N_orb,
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U)
-        (P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+        (P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom)
       let H := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U) (Ideal.ofList (List.ofFn g))
       (μ : ℕ∞) ≤ localizedQuotLength p_s H)
     {C K_const : ℝ}
@@ -651,11 +655,13 @@ private theorem filtration_bound_algX
     (P : Ideal (YuCoordRing k Λ₀)) [P.IsPrime]
     {N_orb μ dT : ℕ} (hjd : j + dT = Module.finrank ℤ Λ₀ + 1)
     (hPmin_s : ∀ s : Fin N_orb,
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes)
-    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom ∈ (Ideal.ofList
+          (List.ofFn g)).minimalPrimes)
+    (hdist : Function.Injective fun s : Fin N_orb ↦ P.map (coordTranslate χ
+        (-(s.val : ℤ))).toRingHom)
     (hμ : ∀ s : Fin N_orb,
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U)
-        (P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom)
+        (P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom)
       let H := homogenizeIdeal (L₀ := L₀) (Ω := weightedBox h Λ₀ U) (Ideal.ofList (List.ofFn g))
       (μ : ℕ∞) ≤ localizedQuotLength p_s H)
     {C K_const : ℝ}
@@ -751,7 +757,7 @@ private theorem yu_multiplicity_dichotomyA
     (hPmin_s : ∀ s : ℕ, s ≤ S' →
       P.map (coordTranslate χ (-(s : ℤ))).toRingHom ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes)
     (hvan_Ps : ∀ s : ℕ, s ≤ S' → ∀ (i : Fin j) (α : Fin (m + 1) → ℕ),
-      (∑ u, α u) ≤ (j - i.1) * T' →
+      (∑ u, α u) ≤ (j - i.val) * T' →
       iterDeriv (yuDerivs w) α (g i) ∈ P.map (coordTranslate χ (-(s : ℤ))).toRingHom)
     (hctrans : Transcendental k (((IsScalarTower.toAlgHom k (YuCoordRing k Λ₀ ⧸ P)
       P.ResidueField).comp (Ideal.Quotient.mkₐ k P)) (coordExp c))) :
@@ -826,11 +832,11 @@ private theorem yu_multiplicity_dichotomyA
   have hrank := jacobian_rank_ge_of_derivs (P := P) (yuDerivs w) hD_indep (δ := 1) le_rfl
     (fun _ ↦ ⟨coordExp c, hD_c0, hctrans⟩)
   have hj_le_rank : j ≤ Module.finrank κ (Submodule.span κ (Set.range fun f : P ↦
-      fun i : Fin (m + 1) ↦ π (yuDerivs w i f.1))) := by
+      fun i : Fin (m + 1) ↦ π (yuDerivs w i f.val))) := by
     have : m + 1 - (d₀ - 1) = j := by omega
     exact this ▸ hrank
   obtain ⟨a, σ, haP, hdetP⟩ := exists_jacobian_submatrix P (yuDerivs w) hj_le_rank
-  let m_ord : Fin j → ℕ := fun i ↦ (j - i.1) * T' + 1
+  let m_ord : Fin j → ℕ := fun i ↦ (j - i.val) * T' + 1
   have hμ_s : ∀ s : ℕ, s ≤ S' →
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := Ω)
         (P.map (coordTranslate χ (-(s : ℤ))).toRingHom)
@@ -882,8 +888,8 @@ private theorem yu_multiplicity_dichotomyA
       linarith
     have hbound := filtration_bound_transcX hδ hh hL₀ hε0 hε1 hU_pos hr₀ hcov χ hj1 g hgV
       hreg P (N_orb := 1) (μ := j.factorial * T' ^ j) (dT := dT) (hd0_eq ▸ hjd)
-      (fun s ↦ hPmin_s s.1 (by omega)) (fun s₁ s₂ _ ↦ Subsingleton.elim s₁ s₂)
-      (fun s ↦ hμ_s s.1 (by omega)) hqlow'
+      (fun s ↦ hPmin_s s.val (by omega)) (fun s₁ s₂ _ ↦ Subsingleton.elim s₁ s₂)
+      (fun s ↦ hμ_s s.val (by omega)) hqlow'
     refine ⟨dT, hdT_pos, hdT_lt, ?_⟩
     rw [hj_eq] at hbound
     push_cast at hbound
@@ -921,10 +927,10 @@ private theorem yu_multiplicity_dichotomyA
     change d₀ = dT at hd0_eq
     have hj_eq : j = r + 1 - dT := by omega
     have hdist : Function.Injective fun s : Fin (S' + 1) ↦
-        P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom := by
+        P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom := by
       intro s₁ s₂ heq
       by_contra hne
-      exact translates_pairwise_ne_of_isAlgebraic_coordX χ hpolX (-(s₁.1 : ℤ)) (-(s₂.1 : ℤ))
+      exact translates_pairwise_ne_of_isAlgebraic_coordX χ hpolX (-(s₁.val : ℤ)) (-(s₂.val : ℤ))
         (by intro h; exact hne (Fin.ext (by omega))) heq
     have halgX' : IsAlgebraic
         (IntermediateField.adjoin k (Set.range fun x : Λ₀ ↦
@@ -943,8 +949,8 @@ private theorem yu_multiplicity_dichotomyA
       linarith
     have hbound := filtration_bound_algX hδ hh hL₀ hε0 hε1 hU_pos hr₀ hcov χ hj1 g hgV
       hreg P (N_orb := S' + 1) (μ := j.factorial * T' ^ j) (dT := dT) (hd0_eq ▸ hjd)
-      (fun s ↦ hPmin_s s.1 (Nat.lt_succ_iff.mp s.2)) hdist
-      (fun s ↦ hμ_s s.1 (Nat.lt_succ_iff.mp s.2)) hqlow'
+      (fun s ↦ hPmin_s s.val (Nat.lt_succ_iff.mp s.isLt)) hdist
+      (fun s ↦ hμ_s s.val (Nat.lt_succ_iff.mp s.isLt)) hqlow'
     refine ⟨dT, hdT_pos, hdT_le, ?_⟩
     rw [hj_eq] at hbound
     push_cast at hbound
@@ -990,7 +996,7 @@ private theorem yu_multiplicity_dichotomyB
         ((2 : ℝ) ^ Module.finrank ℤ Λ₀ / unitBallVol (Module.finrank ℤ Λ₀)) *
         latCovolume h Λ₀ / δ ^ (Module.finrank ℤ Λ₀ - 1) ≤ ε * U)
     (c : Λ₀) (hc0 : c ≠ 0)
-    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.1 ∈ K →
+    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.val ∈ K →
       A ^ (Module.finrank ℤ Λ₀ - Module.finrank ℤ K) * latCovolume h Λ₀ ≤ latCovolume h K)
     (χ : Multiplicative Λ₀ →* kˣ)
     (hχ_inf : ∀ s : ℤ, s ≠ 0 → χ (Multiplicative.ofAdd c) ^ s ≠ 1)
@@ -1004,7 +1010,7 @@ private theorem yu_multiplicity_dichotomyB
     (hPmin_s : ∀ s : ℕ, s ≤ S' →
       P.map (coordTranslate χ (-(s : ℤ))).toRingHom ∈ (Ideal.ofList (List.ofFn g)).minimalPrimes)
     (hvan_Ps : ∀ s : ℕ, s ≤ S' → ∀ (i : Fin j) (α : Fin (m + 1) → ℕ),
-      (∑ u, α u) ≤ (j - i.1) * T' →
+      (∑ u, α u) ≤ (j - i.val) * T' →
       iterDeriv (yuDerivs w) α (g i) ∈ P.map (coordTranslate χ (-(s : ℤ))).toRingHom)
     (hcalg : IsAlgebraic k (((IsScalarTower.toAlgHom k (YuCoordRing k Λ₀ ⧸ P)
       P.ResidueField).comp (Ideal.Quotient.mkₐ k P)) (coordExp c))) :
@@ -1057,12 +1063,12 @@ private theorem yu_multiplicity_dichotomyB
       ((map_eq_zero_iff _ (IsFractionRing.injective (B ⧸ P) κ)).mp h0)
   have hDa_last : ∀ i : Fin (m + 1), yuDerivs w i a_last = 0 := fun i ↦ by
     dsimp only [a_last]; rw [deriv_aeval, hD_c0 i, mul_zero]
-  have hci0 : ∃ i₀ : Fin n, c.1 i₀ ≠ 0 := by
+  have hci0 : ∃ i₀ : Fin n, c.val i₀ ≠ 0 := by
     by_contra hall; push Not at hall
     exact hc0 (Subtype.ext (funext hall))
   obtain ⟨i₀, hi₀⟩ := hci0
   let w_c : Λ₀ →+ k :=
-    { toFun := fun x ↦ (x.1 i₀ : k)
+    { toFun := fun x ↦ (x.val i₀ : k)
       map_zero' := by simp
       map_add' := fun x y ↦ by simp }
   let D_extra : Derivation k B B := coordDerivWeight w_c
@@ -1086,7 +1092,7 @@ private theorem yu_multiplicity_dichotomyB
       intro hd0; rw [hd0, mul_zero] at hev; exact zero_ne_one hev
     have hwc_ne : algebraMap k κ (w_c c) ≠ 0 :=
       (map_ne_zero_iff _ (algebraMap k κ).injective).mpr (by
-        change (c.1 i₀ : k) ≠ 0; exact_mod_cast hi₀)
+        change (c.val i₀ : k) ≠ 0; exact_mod_cast hi₀)
     have hexp_ne : π (coordExp c) ≠ 0 :=
       ((isUnit_coordExp (k := k) c).map π.toRingHom).ne_zero
     exact mul_ne_zero hderiv_ne (mul_ne_zero hwc_ne hexp_ne) h0
@@ -1095,7 +1101,7 @@ private theorem yu_multiplicity_dichotomyB
   have hrank := jacobian_rank_ge_of_derivs (P := P) (yuDerivs w) hD_indep (δ := 0) (by omega)
     (fun h ↦ by omega)
   have ht_le_rank : t ≤ Module.finrank κ (Submodule.span κ (Set.range fun f : P ↦
-      fun i : Fin (m + 1) ↦ π (yuDerivs w i f.1))) := by
+      fun i : Fin (m + 1) ↦ π (yuDerivs w i f.val))) := by
     have : m + 1 - (d₀ - 0) = t := by omega
     exact this ▸ hrank
   obtain ⟨a_sub, σ, ha_subP, hdetP⟩ := exists_jacobian_submatrix P (yuDerivs w) ht_le_rank
@@ -1104,11 +1110,11 @@ private theorem yu_multiplicity_dichotomyB
     Fin.lastCases (by simpa [a_full] using ha_last_P)
       (fun i ↦ by simpa [a_full] using ha_subP i) u
   have hdist : Function.Injective fun s : Fin (S' + 1) ↦
-      P.map (coordTranslate χ (-(s.1 : ℤ))).toRingHom := by
+      P.map (coordTranslate χ (-(s.val : ℤ))).toRingHom := by
     intro s₁ s₂ heq
     by_contra hne
-    exact translates_pairwise_ne_of_isAlgebraic_coordExp χ hχ_inf hcalg (-(s₁.1 : ℤ))
-      (-(s₂.1 : ℤ)) (by intro h; exact hne (Fin.ext (by omega))) heq
+    exact translates_pairwise_ne_of_isAlgebraic_coordExp χ hχ_inf hcalg (-(s₁.val : ℤ))
+      (-(s₂.val : ℤ)) (by intro h; exact hne (Fin.ext (by omega))) heq
   have hμ_s : ∀ s : ℕ, s ≤ S' →
       let p_s := homogenizeIdeal (L₀ := L₀) (Ω := Ω)
         (P.map (coordTranslate χ (-(s : ℤ))).toRingHom)
@@ -1118,7 +1124,7 @@ private theorem yu_multiplicity_dichotomyB
     set τ := coordTranslate χ (-(s : ℤ))
     set P_s := P.map τ.toRingHom
     let g_t : Fin (t + 1) → B := fun i ↦ g (Fin.cast hj_succ.symm i)
-    let m_ord : Fin (t + 1) → ℕ := fun i ↦ (t + 1 - i.1) * T' + 1
+    let m_ord : Fin (t + 1) → ℕ := fun i ↦ (t + 1 - i.val) * T' + 1
     have hm0 : ∀ i : Fin (t + 1), m_ord i ≤ m_ord 0 := fun i ↦ by
       dsimp only [m_ord]; simp only [Fin.val_zero, Nat.sub_zero]
       exact Nat.add_le_add_right (Nat.mul_le_mul_right T' (Nat.sub_le _ _)) 1
@@ -1128,7 +1134,7 @@ private theorem yu_multiplicity_dichotomyB
       obtain ⟨β, hβsum, hβeq⟩ :=
         iterDeriv_comp_embedding (yuDerivs w) (yuDerivs_comm w) σ α (g_t i)
       rw [hβeq]
-      have hsub : t + 1 - i.1 = j - i.1 := by rw [hj_succ]
+      have hsub : t + 1 - i.val = j - i.val := by rw [hj_succ]
       exact hvan_Ps s hs (Fin.cast hj_succ.symm i) β (by
         dsimp only [m_ord] at hα; rw [hsub] at hα; simp only [Fin.val_cast]; omega)
     have hdet_s := det_translate_ne_zero χ P (fun u ↦ yuDerivs w (σ u)) a_sub (-(s : ℤ))
@@ -1160,7 +1166,7 @@ private theorem yu_multiplicity_dichotomyB
       (by dsimp only [P_s, τ, a_full]; simpa only [Fin.snoc_castSucc] using hdet_s)
     rw [hofFn_eq] at hlen
     have hprod : t.factorial * T' ^ t ≤ ∏ i : Fin t, m_ord i.succ := by
-      have hsub : ∀ i : Fin t, m_ord i.succ = (t - i.1) * T' + 1 := fun i ↦ by
+      have hsub : ∀ i : Fin t, m_ord i.succ = (t - i.val) * T' + 1 := fun i ↦ by
         dsimp only [m_ord]; simp [Nat.succ_sub_succ]
       simp_rw [hsub]
       exact factorial_mul_pow_le_prod_succ t T'
@@ -1195,8 +1201,8 @@ private theorem yu_multiplicity_dichotomyB
       linarith
     have hbound := filtration_bound_transcX hδ hh hL₀ hε0 hε1 hU_pos hr₀ hcov χ hj1 g hgV
       hreg P (N_orb := S' + 1) (μ := t.factorial * T' ^ t) (dT := dT) (hd0_eq ▸ hjd)
-      (fun s ↦ hPmin_s s.1 (Nat.lt_succ_iff.mp s.2)) hdist
-      (fun s ↦ hμ_s s.1 (Nat.lt_succ_iff.mp s.2)) hqlow'
+      (fun s ↦ hPmin_s s.val (Nat.lt_succ_iff.mp s.isLt)) hdist
+      (fun s ↦ hμ_s s.val (Nat.lt_succ_iff.mp s.isLt)) hqlow'
     refine ⟨r', dT, hr'_le, hdT_le_r', ?_⟩
     rw [ht_eq] at hbound
     push_cast at hbound
@@ -1248,8 +1254,8 @@ private theorem yu_multiplicity_dichotomyB
       linarith
     have hbound := filtration_bound_algX hδ hh hL₀ hε0 hε1 hU_pos hr₀ hcov χ hj1 g hgV
       hreg P (N_orb := S' + 1) (μ := t.factorial * T' ^ t) (dT := dT) (hd0_eq ▸ hjd)
-      (fun s ↦ hPmin_s s.1 (Nat.lt_succ_iff.mp s.2)) hdist
-      (fun s ↦ hμ_s s.1 (Nat.lt_succ_iff.mp s.2)) hqlow'
+      (fun s ↦ hPmin_s s.val (Nat.lt_succ_iff.mp s.isLt)) hdist
+      (fun s ↦ hμ_s s.val (Nat.lt_succ_iff.mp s.isLt)) hqlow'
     refine ⟨r', dT, hr'_le, hdT_le_r', ?_⟩
     rw [ht_eq] at hbound
     push_cast at hbound
@@ -1294,7 +1300,7 @@ theorem yu_multiplicity_estimate
         ((2 : ℝ) ^ Module.finrank ℤ Λ₀ / unitBallVol (Module.finrank ℤ Λ₀)) *
         latCovolume h Λ₀ / δ ^ (Module.finrank ℤ Λ₀ - 1) ≤ ε * U)
     (c : Λ₀) (hc0 : c ≠ 0)
-    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.1 ∈ K →
+    (hopt : ∀ K : Submodule ℤ (Fin n → ℤ), K ≤ Λ₀ → c.val ∈ K →
       A ^ (Module.finrank ℤ Λ₀ - Module.finrank ℤ K) * latCovolume h Λ₀ ≤ latCovolume h K)
     (χ : Multiplicative Λ₀ →* kˣ)
     (hχ_inf : ∀ s : ℤ, s ≠ 0 → χ (Multiplicative.ofAdd c) ^ s ≠ 1)
@@ -1363,8 +1369,8 @@ theorem yu_multiplicity_estimate
       have h := (associatedPrimes_quotient_ofList_and_height (List.ofFn g) hreg).2 Q hQmin
       simpa only [List.length_ofFn] using h
     have hPsht : P_s.height = (j : ℕ∞) := by
-      change (Ideal.map τ.toRingEquiv P).height = _
-      rw [RingEquiv.height_map, hPht]
+      dsimp only [P_s]
+      rw [RingEquiv.toRingHom_eq_coe, RingEquiv.height_map, hPht]
     have hQeq : Q = P_s := by
       let _ : Q.IsPrime := hQmin.1.1
       let _ : Q.FiniteHeight := ⟨Or.inr (hQht ▸ WithTop.coe_ne_top)⟩

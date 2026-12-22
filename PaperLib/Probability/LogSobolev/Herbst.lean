@@ -1,19 +1,20 @@
 module
 
 public import PaperLib.InformationTheory.KullbackLeibler.Transport
-public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+public import TauCeti.Probability.Concentration.Poincare.Herbst
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 
 /-!
 # The Herbst Argument, Sub-Gaussian Tails, and Transportation–Entropy Inequalities
 
-This module formalizes the Herbst differential-inequality method for probability measures satisfying
-a logarithmic Sobolev inequality (`MeasureTheory.Measure.LogSobolevInequality`), establishing global
-exponential integrability, centered sub-Gaussian moment-generating function bounds, and
-Gaussian-type concentration tails, together with the Otto–Villani / Bobkov–Götze deduction of
-Marton's `L¹` transportation–entropy inequality (`InformationTheory.HasTransportEntropy`).
+This module complements `TauCeti.Probability.Concentration.Poincare.Herbst` (which establishes
+the Lipschitz Herbst theorem on finite-dimensional spaces for
+`MeasureTheory.Measure.LogSobolevInequality`) with infinite-dimensional smooth `K`-gradient Herbst
+bounds, the one-sided Lipschitz tail bound, the Otto–Villani / Bobkov–Götze deduction of Marton's
+`L¹` transportation–entropy inequality (`InformationTheory.HasTransportEntropy`), and separation
+witnesses on `ℝ`.
 
 1. **Bounded smooth Herbst differential inequality**: applying `μ.LogSobolevInequality C` to
    `x ↦ exp (s * g x / 2)` (`s > 0`) for bounded smooth `g` with `‖fderiv ℝ g x‖ ≤ K` bounds the
@@ -24,16 +25,15 @@ Marton's `L¹` transportation–entropy inequality (`InformationTheory.HasTransp
    `f : E → ℝ` with `‖fderiv ℝ f x‖ ≤ K` (without boundedness or integrability hypotheses) has
    finite exponential moments of all orders, is `μ`-integrable, and satisfies centered
    `(C * K ^ 2)`-sub-Gaussian MGF and tail bounds.
-3. **Full `K`-Lipschitz Herbst theorem on finite-dimensional Borel normed spaces**: smooth
-   `K`-Lipschitz uniform approximation (`LipschitzWith.exists_contDiff_lipschitzWith_dist_lt`) and
-   dominated convergence transfer exponential integrability, integrability, sub-Gaussian MGF bounds,
-   and concentration tails to arbitrary `K`-Lipschitz observables `f : E → ℝ`.
+3. **One-sided `K`-Lipschitz tail bound on finite-dimensional normed spaces**: derived directly
+   from `MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_of_lipschitzWith` in
+   `TauCeti.Probability.Concentration.Poincare.Herbst`.
 4. **Otto–Villani / Bobkov–Götze `L¹` transportation–entropy inequality**: Bobkov–Götze duality
    (`InformationTheory.hasTransportEntropy_iff_forall_lipschitzWith_hasSubgaussianMGF`) deduces
    `InformationTheory.HasTransportEntropy μ C` and `W₁(ν, μ)² ≤ 2 * C * klDiv ν μ`.
 5. **Domain-authentic witnesses and strict separation**: on `ℝ`, Dirac measures satisfy
    `LogSobolevInequality` and `HasTransportEntropy` at constant `0`, while
-   `InformationTheory.rademacherMeasure` satisfies `HasTransportEntropy 1` yet fails both
+   `TauCeti.Probability.rademacherMeasure` satisfies `HasTransportEntropy 1` yet fails both
    `PoincareInequality` and `LogSobolevInequality` for every real constant.
 
 ## Main declarations
@@ -45,11 +45,7 @@ Marton's `L¹` transportation–entropy inequality (`InformationTheory.HasTransp
   `MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_sub_integral_of_norm_fderiv_le`,
   `MeasureTheory.Measure.LogSobolevInequality.measureReal_sub_integral_ge_le_of_norm_fderiv_le`,
   `MeasureTheory.Measure.LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_norm_fderiv_le`
-* `MeasureTheory.Measure.LogSobolevInequality.integrable_exp_mul_of_lipschitzWith`,
-  `MeasureTheory.Measure.LogSobolevInequality.integrable_of_lipschitzWith`,
-  `MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_sub_integral_of_lipschitzWith`,
-  `MeasureTheory.Measure.LogSobolevInequality.measureReal_sub_integral_ge_le_of_lipschitzWith`,
-  `MeasureTheory.Measure.LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_lipschitzWith`
+* `MeasureTheory.Measure.LogSobolevInequality.measureReal_sub_integral_ge_le_of_lipschitzWith`
 * `MeasureTheory.Measure.LogSobolevInequality.hasTransportEntropy`,
   `MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv`,
   `MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv_of_pos`
@@ -58,6 +54,11 @@ Marton's `L¹` transportation–entropy inequality (`InformationTheory.HasTransp
   `MeasureTheory.Measure.not_poincareInequality_rademacherMeasure`,
   `MeasureTheory.Measure.not_logSobolevInequality_rademacherMeasure`,
   `MeasureTheory.Measure.exists_hasTransportEntropy_and_not_poincareInequality`
+
+## References
+
+* Shahar Mendelson, Grigoris Paouris, Roman Vershynin, *Can we spot a fake?*, arXiv:2410.18880
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -675,103 +676,24 @@ theorem LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_norm_fderiv_l
 
 end UnboundedSmooth
 
-/-! ### Part 3: Full `K`-Lipschitz Herbst theorem on finite-dimensional Borel normed spaces -/
+/-! ### Part 3: One-sided `K`-Lipschitz tail bound on finite-dimensional normed spaces -/
 
 section LipschitzHerbst
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure E} [IsProbabilityMeasure μ]
 
-/-- **Exponential integrability in Herbst's theorem (Lipschitz case).** On a finite-dimensional real
-Borel normed space `E`, if a probability measure `μ` satisfies `LogSobolevInequality μ C`
-(`C : ℝ≥0`), then every `K`-Lipschitz function `f : E → ℝ` (`K : ℝ≥0`) has finite exponential
-moments of every real order `t : ℝ`. -/
-theorem LogSobolevInequality.integrable_exp_mul_of_lipschitzWith
-    {C K : ℝ≥0} (hLSI : μ.LogSobolevInequality C) {f : E → ℝ} (hf : LipschitzWith K f) (t : ℝ) :
-    Integrable (fun x ↦ exp (t * f x)) μ := by
-  obtain ⟨g₀, hg₀s, hg₀K, hg₀f⟩ := hf.exists_contDiff_lipschitzWith_dist_lt zero_lt_one
-  have hg₀_exp : Integrable (fun x ↦ exp (t * g₀ x)) μ :=
-    hLSI.integrable_exp_mul_of_norm_fderiv_le hg₀s
-      (fun x ↦ norm_fderiv_le_of_lipschitz ℝ hg₀K) t
-  refine (hg₀_exp.const_mul (exp |t|)).mono'
-    ((hf.continuous.measurable.const_mul t).exp.aestronglyMeasurable) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), ← exp_add]
-  refine exp_le_exp.mpr ?_
-  have hd : |f x - g₀ x| ≤ 1 := by rw [← Real.dist_eq, dist_comm]; exact (hg₀f x).le
-  have hdiff : t * f x - t * g₀ x ≤ |t| := by
-    calc t * f x - t * g₀ x = t * (f x - g₀ x) := by ring
-      _ ≤ |t * (f x - g₀ x)| := le_abs_self _
-      _ = |t| * |f x - g₀ x| := abs_mul _ _
-      _ ≤ |t| * 1 := mul_le_mul_of_nonneg_left hd (abs_nonneg t)
-      _ = |t| := mul_one _
-  linarith
-
-/-- **Integrability in Herbst's theorem (Lipschitz case).** On a finite-dimensional real Borel
-normed space `E`, if a probability measure `μ` satisfies `LogSobolevInequality μ C` (`C : ℝ≥0`),
-then every `K`-Lipschitz function `f : E → ℝ` is `μ`-integrable. -/
-theorem LogSobolevInequality.integrable_of_lipschitzWith
-    {C K : ℝ≥0} (hLSI : μ.LogSobolevInequality C) {f : E → ℝ} (hf : LipschitzWith K f) :
-    Integrable f μ := by
-  have hset : integrableExpSet f μ = univ :=
-    eq_univ_of_forall (hLSI.integrable_exp_mul_of_lipschitzWith hf)
-  exact integrable_of_mem_interior_integrableExpSet (by simp [hset])
-
-/-- **Herbst's sub-Gaussian MGF theorem for `K`-Lipschitz observables.** On a finite-dimensional
-real Borel normed space `E`, if a probability measure `μ` satisfies `LogSobolevInequality μ C`
-(`C : ℝ≥0`), then every `K`-Lipschitz function `f : E → ℝ` (`K : ℝ≥0`) satisfies
-`HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂μ) (C * K ^ 2) μ`. -/
-theorem LogSobolevInequality.hasSubgaussianMGF_sub_integral_of_lipschitzWith
-    {C K : ℝ≥0} (hLSI : μ.LogSobolevInequality C) {f : E → ℝ} (hf : LipschitzWith K f) :
-    HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂μ) (C * K ^ 2) μ := by
-  have hε (n : ℕ) : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-  choose gn hgns hgnK hgnf using fun n ↦ hf.exists_contDiff_lipschitzWith_dist_lt (hε n)
-  have hsub_n (n : ℕ) : HasSubgaussianMGF (fun x ↦ gn n x - ∫ y, gn n y ∂μ) (C * K ^ 2) μ :=
-    hLSI.hasSubgaussianMGF_sub_integral_of_norm_fderiv_le (hgns n)
-      (fun x ↦ norm_fderiv_le_of_lipschitz ℝ (hgnK n))
-  have hinv : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-    tendsto_one_div_add_atTop_nhds_zero_nat
-  have hgn_tend (x : E) : Tendsto (fun n ↦ gn n x) atTop (𝓝 (f x)) :=
-    tendsto_iff_dist_tendsto_zero.mpr <|
-      squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hgnf n x).le) hinv
-  have hf_int : Integrable f μ := hLSI.integrable_of_lipschitzWith hf
-  have hint_tend : Tendsto (fun n ↦ ∫ y, gn n y ∂μ) atTop (𝓝 (∫ y, f y ∂μ)) := by
-    refine tendsto_iff_dist_tendsto_zero.mpr <|
-      squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hinv
-    have hgn_int : Integrable (gn n) μ := hLSI.integrable_of_lipschitzWith (hgnK n)
-    rw [Real.dist_eq, ← integral_sub hgn_int hf_int]
-    calc |∫ y, (gn n y - f y) ∂μ|
-        ≤ ∫ y, |gn n y - f y| ∂μ := abs_integral_le_integral_abs
-      _ ≤ ∫ _, (1 / ((n : ℝ) + 1)) ∂μ :=
-          integral_mono (hgn_int.sub hf_int).abs (integrable_const _)
-            (fun y ↦ by rw [← Real.dist_eq]; exact (hgnf n y).le)
-      _ = 1 / ((n : ℝ) + 1) := by simp
-  exact hasSubgaussianMGF_of_tendsto_ae
-    (hf.continuous.measurable.sub measurable_const)
-    (fun n ↦ (hgnK n).continuous.measurable.sub measurable_const)
-    hsub_n (fun x ↦ (hgn_tend x).sub hint_tend)
-
 /-- **One-sided Herbst tail bound for `K`-Lipschitz observables.** On a finite-dimensional real
-Borel normed space `E`, if a probability measure `μ` satisfies `LogSobolevInequality μ C`
-(`C : ℝ≥0`), then every `K`-Lipschitz function `f : E → ℝ` satisfies
+normed space `E` with measurable open sets, if a probability measure `μ` satisfies
+`LogSobolevInequality μ C` (`C : ℝ≥0`), then every `K`-Lipschitz function `f : E → ℝ` satisfies
 `μ.real {x | ε ≤ f x - ∫ y, f y ∂μ} ≤ exp (-ε ^ 2 / (2 * C * K ^ 2))` for all `ε ≥ 0`. -/
 theorem LogSobolevInequality.measureReal_sub_integral_ge_le_of_lipschitzWith
     {C K : ℝ≥0} (hLSI : μ.LogSobolevInequality C) {f : E → ℝ} (hf : LipschitzWith K f)
     {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {x | ε ≤ f x - ∫ y, f y ∂μ} ≤ exp (-ε ^ 2 / (2 * (C : ℝ) * (K : ℝ) ^ 2)) :=
   measureReal_ge_le_of_hasSubgaussianMGF
-    (hLSI.hasSubgaussianMGF_sub_integral_of_lipschitzWith hf) hε
-
-/-- **Two-sided Herbst tail bound for `K`-Lipschitz observables.** On a finite-dimensional real
-Borel normed space `E`, if a probability measure `μ` satisfies `LogSobolevInequality μ C`
-(`C : ℝ≥0`), then every `K`-Lipschitz function `f : E → ℝ` satisfies
-`μ.real {x | ε ≤ |f x - ∫ y, f y ∂μ|} ≤ 2 * exp (-ε ^ 2 / (2 * C * K ^ 2))` for all `ε ≥ 0`. -/
-theorem LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_lipschitzWith
-    {C K : ℝ≥0} (hLSI : μ.LogSobolevInequality C) {f : E → ℝ} (hf : LipschitzWith K f)
-    {ε : ℝ} (hε : 0 ≤ ε) :
-    μ.real {x | ε ≤ |f x - ∫ y, f y ∂μ|} ≤ 2 * exp (-ε ^ 2 / (2 * (C : ℝ) * (K : ℝ) ^ 2)) :=
-  measureReal_abs_ge_le_of_hasSubgaussianMGF
-    (hLSI.hasSubgaussianMGF_sub_integral_of_lipschitzWith hf) hε
+    (by simpa only [Real.toNNReal_coe] using hLSI.hasSubgaussianMGF_of_lipschitzWith hf) hε
 
 end LipschitzHerbst
 
@@ -794,7 +716,7 @@ theorem LogSobolevInequality.hasTransportEntropy {C : ℝ≥0} (hLSI : μ.LogSob
     exact hLSI.integrable_of_lipschitzWith (LipschitzWith.of_dist_le_mul fun x y ↦ by
       rw [Real.dist_eq, NNReal.coe_one, one_mul]; exact abs_dist_sub_le x y (0 : E))
   exact (InformationTheory.hasTransportEntropy_iff_forall_lipschitzWith_hasSubgaussianMGF
-    hmom).mpr fun _ hf ↦ by simpa using hLSI.hasSubgaussianMGF_sub_integral_of_lipschitzWith hf
+    hmom).mpr fun _ hf ↦ by simpa using hLSI.hasSubgaussianMGF_of_lipschitzWith hf
 
 /-- **Quadratic `W₁`–KL bound under a logarithmic Sobolev inequality.** If `μ` satisfies
 `LogSobolevInequality μ C` (`C : ℝ≥0`) on a finite-dimensional real Borel normed space `E`, then
@@ -839,25 +761,6 @@ theorem logSobolevInequality_dirac {E : Type*} [NormedAddCommGroup E] [NormedSpa
     (Measure.dirac x₀).LogSobolevInequality C :=
   (logSobolevInequality_dirac_zero x₀).mono hC
 
-private lemma integrable_rademacherMeasure (g : ℝ → ℝ) :
-    Integrable g InformationTheory.rademacherMeasure := by
-  have hd (a : ℝ) : Integrable g ((2⁻¹ : ℝ≥0) • Measure.dirac a) := by
-    rw [ENNReal.smul_def]
-    exact (integrable_dirac (a := a) (f := g) (by simp)).smul_measure ENNReal.coe_ne_top
-  rw [InformationTheory.rademacherMeasure_def]
-  exact (hd 1).add_measure (hd (-1))
-
-private lemma integral_rademacherMeasure_eq (g : ℝ → ℝ) :
-    ∫ x, g x ∂InformationTheory.rademacherMeasure = (g 1 + g (-1)) / 2 := by
-  have hd (a : ℝ) : Integrable g ((2⁻¹ : ℝ≥0) • Measure.dirac a) := by
-    rw [ENNReal.smul_def]
-    exact (integrable_dirac (a := a) (f := g) (by simp)).smul_measure ENNReal.coe_ne_top
-  rw [InformationTheory.rademacherMeasure_def, integral_add_measure (hd 1) (hd (-1)),
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure, integral_dirac, integral_dirac]
-  change (2⁻¹ : ℝ≥0) • g 1 + (2⁻¹ : ℝ≥0) • g (-1) = (g 1 + g (-1)) / 2
-  rw [NNReal.smul_def, NNReal.smul_def, smul_eq_mul, smul_eq_mul]
-  push_cast; ring
-
 private noncomputable def rademacherStep (x : ℝ) : ℝ :=
   Real.smoothTransition (x + 1 / 2)
 
@@ -874,7 +777,7 @@ private lemma rademacherStep_neg_one : rademacherStep (-1) = 0 :=
   Real.smoothTransition.zero_of_nonpos (by norm_num)
 
 private lemma ae_norm_fderiv_rademacherStep_eq_zero :
-    ∀ᵐ x ∂InformationTheory.rademacherMeasure, ‖fderiv ℝ rademacherStep x‖ = 0 := by
+    ∀ᵐ x ∂TauCeti.Probability.rademacherMeasure, ‖fderiv ℝ rademacherStep x‖ = 0 := by
   have hd_one : fderiv ℝ rademacherStep 1 = 0 := by
     have hev : rademacherStep =ᶠ[nhds 1] fun _ ↦ (1 : ℝ) := by
       filter_upwards [Ioi_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1)] with x hx
@@ -885,53 +788,58 @@ private lemma ae_norm_fderiv_rademacherStep_eq_zero :
       filter_upwards [Iio_mem_nhds (by norm_num : (-1 : ℝ) < -1 / 2)] with x hx
       exact Real.smoothTransition.zero_of_nonpos (by simp at hx; linarith)
     rw [hev.fderiv_eq]; simp
-  rw [InformationTheory.rademacherMeasure_def]
+  rw [TauCeti.Probability.rademacherMeasure_eq]
   refine ae_add_measure_iff.2 ⟨Measure.ae_smul_measure ?_ _, Measure.ae_smul_measure ?_ _⟩
-  · rw [ae_dirac_eq]; exact Filter.eventually_pure.2 (by simp [hd_one])
   · rw [ae_dirac_eq]; exact Filter.eventually_pure.2 (by simp [hd_neg])
+  · rw [ae_dirac_eq]; exact Filter.eventually_pure.2 (by simp [hd_one])
 
-/-- The symmetric Rademacher probability measure `(1 / 2) • δ₁ + (1 / 2) • δ₋₁` on `ℝ` satisfies
+/-- The symmetric Rademacher probability measure `(1 / 2) • δ₋₁ + (1 / 2) • δ₁` on `ℝ` satisfies
 no Poincaré inequality, for any real constant `C`. -/
 theorem not_poincareInequality_rademacherMeasure (C : ℝ) :
-    ¬ InformationTheory.rademacherMeasure.PoincareInequality C := by
+    ¬ TauCeti.Probability.rademacherMeasure.PoincareInequality C := by
   intro hP
-  have hmem : MemLp rademacherStep 2 InformationTheory.rademacherMeasure :=
+  have hmem : MemLp rademacherStep 2 TauCeti.Probability.rademacherMeasure :=
     MemLp.of_bound contDiff_rademacherStep.continuous.aestronglyMeasurable 1
       (.of_forall fun x ↦ by
         rw [rademacherStep_apply, Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.nonneg _)]
         exact Real.smoothTransition.le_one _)
-  have hdmem : MemLp (fun x ↦ ‖fderiv ℝ rademacherStep x‖) 2 InformationTheory.rademacherMeasure :=
+  have hdmem : MemLp (fun x ↦ ‖fderiv ℝ rademacherStep x‖) 2
+      TauCeti.Probability.rademacherMeasure :=
     MemLp.zero.ae_eq (ae_norm_fderiv_rademacherStep_eq_zero.mono fun _ hx ↦ hx.symm)
   have h0 := hP.apply rademacherStep contDiff_rademacherStep hmem hdmem
-  have hgrad0 : ∫ x, ‖fderiv ℝ rademacherStep x‖ ^ 2 ∂InformationTheory.rademacherMeasure = 0 :=
+  have hgrad0 : ∫ x, ‖fderiv ℝ rademacherStep x‖ ^ 2 ∂TauCeti.Probability.rademacherMeasure = 0 :=
     integral_eq_zero_of_ae (ae_norm_fderiv_rademacherStep_eq_zero.mono fun _ hx ↦ by simp [hx])
   rw [hgrad0, mul_zero, variance_eq_sub hmem,
-    integral_rademacherMeasure_eq (rademacherStep ^ 2),
-    integral_rademacherMeasure_eq rademacherStep] at h0
-  simp only [Pi.pow_apply, rademacherStep_one, rademacherStep_neg_one] at h0
+    TauCeti.Probability.integral_rademacherMeasure (rademacherStep ^ 2),
+    TauCeti.Probability.integral_rademacherMeasure rademacherStep] at h0
+  simp only [Pi.pow_apply, smul_eq_mul, rademacherStep_one, rademacherStep_neg_one] at h0
   norm_num at h0
 
-/-- The symmetric Rademacher probability measure `(1 / 2) • δ₁ + (1 / 2) • δ₋₁` on `ℝ` satisfies
+/-- The symmetric Rademacher probability measure `(1 / 2) • δ₋₁ + (1 / 2) • δ₁` on `ℝ` satisfies
 no logarithmic Sobolev inequality, for any real constant `C`. -/
 theorem not_logSobolevInequality_rademacherMeasure (C : ℝ) :
-    ¬ InformationTheory.rademacherMeasure.LogSobolevInequality C := by
+    ¬ TauCeti.Probability.rademacherMeasure.LogSobolevInequality C := by
   intro hL
-  have hdmem : MemLp (fun x ↦ ‖fderiv ℝ rademacherStep x‖) 2 InformationTheory.rademacherMeasure :=
+  have hdmem : MemLp (fun x ↦ ‖fderiv ℝ rademacherStep x‖) 2
+      TauCeti.Probability.rademacherMeasure :=
     MemLp.zero.ae_eq (ae_norm_fderiv_rademacherStep_eq_zero.mono fun _ hx ↦ hx.symm)
   have h0 := hL.apply rademacherStep contDiff_rademacherStep hdmem
-    (integrable_rademacherMeasure _) (integrable_rademacherMeasure _)
-  have hgrad0 : ∫ x, ‖fderiv ℝ rademacherStep x‖ ^ 2 ∂InformationTheory.rademacherMeasure = 0 :=
+    (TauCeti.Probability.integrable_rademacherMeasure _)
+    (TauCeti.Probability.integrable_rademacherMeasure _)
+  have hgrad0 : ∫ x, ‖fderiv ℝ rademacherStep x‖ ^ 2 ∂TauCeti.Probability.rademacherMeasure = 0 :=
     integral_eq_zero_of_ae (ae_norm_fderiv_rademacherStep_eq_zero.mono fun _ hx ↦ by simp [hx])
   rw [hgrad0, mul_zero, entropy_def,
-    integral_rademacherMeasure_eq (fun x ↦ rademacherStep x ^ 2 * Real.log (rademacherStep x ^ 2)),
-    integral_rademacherMeasure_eq (fun x ↦ rademacherStep x ^ 2)] at h0
-  simp only [rademacherStep_one, rademacherStep_neg_one, one_pow, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, Real.log_one, mul_zero, Real.log_zero, add_zero, zero_div] at h0
+    TauCeti.Probability.integral_rademacherMeasure
+      (fun x ↦ rademacherStep x ^ 2 * Real.log (rademacherStep x ^ 2)),
+    TauCeti.Probability.integral_rademacherMeasure (fun x ↦ rademacherStep x ^ 2)] at h0
+  simp only [smul_eq_mul, rademacherStep_one, rademacherStep_neg_one, one_pow, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Real.log_one, mul_zero, Real.log_zero,
+    zero_add, mul_one] at h0
   have hlog : Real.log (1 / 2 : ℝ) < 0 := Real.log_neg (by norm_num) (by norm_num)
   nlinarith
 
 /-- **Strict weakness of `HasTransportEntropy` relative to Poincaré and log-Sobolev inequalities.**
-On the nontrivial space `ℝ`, `InformationTheory.rademacherMeasure` satisfies
+On the nontrivial space `ℝ`, `TauCeti.Probability.rademacherMeasure` satisfies
 `InformationTheory.HasTransportEntropy μ 1` while failing both `PoincareInequality` and
 `LogSobolevInequality` for every real constant `C`, whereas `Measure.dirac (0 : ℝ)` satisfies both
 `LogSobolevInequality` and `HasTransportEntropy` with constant `0`. -/
@@ -942,7 +850,7 @@ theorem exists_hasTransportEntropy_and_not_poincareInequality :
       (∀ C : ℝ, ¬ PoincareInequality μ C) ∧ (∀ C : ℝ, ¬ LogSobolevInequality μ C) :=
   ⟨⟨logSobolevInequality_dirac_zero 0,
       (logSobolevInequality_dirac_zero 0).hasTransportEntropy⟩,
-    InformationTheory.rademacherMeasure, inferInstance,
+    TauCeti.Probability.rademacherMeasure, inferInstance,
     InformationTheory.hasTransportEntropy_rademacherMeasure,
     not_poincareInequality_rademacherMeasure,
     not_logSobolevInequality_rademacherMeasure⟩

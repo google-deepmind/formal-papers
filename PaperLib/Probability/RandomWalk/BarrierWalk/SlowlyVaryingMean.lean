@@ -14,18 +14,18 @@ import TauCeti.Probability.Independence.DisjointBlocks
 First-order expectation asymptotics and weak laws of large numbers for `walkExceedTime` and
 `barrierJumpCount` of a barrier random walk on `ℕ` driven by i.i.d. almost-surely positive steps
 with truncated mean `n ↦ ∑ j ∈ Finset.Icc 1 n, P.real {ω | j ≤ ξ 0 ω}` equivalent to a slowly
-varying function `ℓ : ℝ → ℝ` (without `Measurable ℓ`), proved under standard Lean axioms.
+varying function `ℓ: ℝ → ℝ` (without `Measurable ℓ`), proved under standard Lean axioms.
 
 ## Main declarations and
-* `\label{bw-svm:thm-exceed-asymptotics}`: `ProbabilityTheory.integral_walkExceedTime_isEquivalent`,
+* `ProbabilityTheory.integral_walkExceedTime_isEquivalent`,
   `ProbabilityTheory.tendsto_measureReal_abs_walkExceedTime_div_integral_sub_one`,
   `ProbabilityTheory.tendstoInMeasure_walkExceedTime_div_integral`.
-* `\label{bw-svm:thm-jump-decomp}`:
+*
   `ProbabilityTheory.integral_barrierJumpCount_eq_integral_walkExceedTime_sub_one_add`.
-* `\label{bw-svm:thm-jump-asymptotics}`: `ProbabilityTheory.integral_barrierJumpCount_isEquivalent`,
+* `ProbabilityTheory.integral_barrierJumpCount_isEquivalent`,
   `ProbabilityTheory.tendsto_measureReal_abs_barrierJumpCount_div_integral_sub_one`,
   `ProbabilityTheory.tendstoInMeasure_barrierJumpCount_div_integral`.
-* `\label{bw-svm:prop-svm-witnesses}`:
+*
   `ProbabilityTheory.exists_barrierJumpCount_slowlyVarying_const_two_witness`,
   `ProbabilityTheory.not_integral_barrierJumpCount_isEquivalent_without_tail_equiv_witness`,
   `ProbabilityTheory.not_integral_barrierJumpCount_isEquivalent_const_zero_witness`.
@@ -37,6 +37,8 @@ varying function `ℓ : ℝ → ℝ` (without `Measurable ℓ`), proved under st
 * W. Feller, *An Introduction to Probability Theory and Its Applications*, Vol. II, 2nd ed., 1971.
 * A. Iksanov and M. Möhle, *On the number of jumps of random walks with a barrier*, Advances in
   Applied Probability **40** (2008), 206–228.
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

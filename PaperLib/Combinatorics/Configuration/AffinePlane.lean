@@ -36,6 +36,12 @@ fields.
   `Configuration.CompletionLine`, `Configuration.AffinePlaneLine`,
   `Configuration.residualCoordPlaneIso`, `ProjectivePlane.exists_three_lines_mem`,
   `card_points_coord_zmodTwo`: projective deletion, completion, and `K × K` over fields.
+
+## References
+
+* Edyta Bartnicka, Metod Saniga, *Affine and Projective Planes Linked with Projective Lines over
+  Certain Rings of Lower Triangular Matrices*, arXiv:1903.04287 (2019) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -311,13 +317,13 @@ lemma eq_parallelThrough_iff {p : P} {d : Direction P L} {m : L} :
 
 /-- Bijection between the pencil of lines through `p` and `Direction P L`. -/
 noncomputable def linesThroughEquivDirection (p : P) : {l : L // p ∈ l} ≃ Direction P L :=
-  ⟨fun l ↦ directionOf P l.1, fun d ↦ ⟨parallelThrough p d, mem_parallelThrough p d⟩,
-   fun l ↦ Subtype.ext (eq_parallelThrough_iff.mpr ⟨l.2, rfl⟩).symm,
+  ⟨fun l ↦ directionOf P l.val, fun d ↦ ⟨parallelThrough p d, mem_parallelThrough p d⟩,
+   fun l ↦ Subtype.ext (eq_parallelThrough_iff.mpr ⟨l.property, rfl⟩).symm,
    fun d ↦ directionOf_parallelThrough p d⟩
 
 /-- Applying `Configuration.linesThroughEquivDirection` returns the direction of the line. -/
 @[simp, grind =] lemma linesThroughEquivDirection_apply (p : P) (l : {l : L // p ∈ l}) :
-    linesThroughEquivDirection p l = directionOf P l.1 := rfl
+    linesThroughEquivDirection p l = directionOf P l.val := rfl
 
 /-- Underlying line of `(Configuration.linesThroughEquivDirection p).symm d` is
 `parallelThrough p d`. -/
@@ -435,34 +441,34 @@ lemma mem_parallelThrough_parallelProjMap {l : L} {d : Direction P L}
 
 /-- Characterization of equality with `Configuration.parallelProjMap hd p`. -/
 lemma eq_parallelProjMap_iff {l : L} {d : Direction P L} (hd : d ≠ directionOf P l) {p : P}
-    {x : {q : P // q ∈ l}} : x = parallelProjMap hd p ↔ x.1 ∈ parallelThrough p d :=
+    {x : {q : P // q ∈ l}} : x = parallelProjMap hd p ↔ x.val ∈ parallelThrough p d :=
   ⟨by rintro rfl; exact mem_parallelThrough_parallelProjMap hd p,
    fun hx ↦ Subtype.ext <| (AffinePlane.existsUnique_inter_of_not_parallel
-     (not_parallel_parallelThrough hd p)).choose_spec.2 x.1 ⟨hx, x.2⟩⟩
+     (not_parallel_parallelThrough hd p)).choose_spec.2 x.val ⟨hx, x.property⟩⟩
 
 /-- Two-sided inverse property of `parallelProjMap` along a common direction `d`. -/
 lemma parallelProjMap_left_inv {l₁ l₂ : L} {d : Direction P L}
     (hd₁ : d ≠ directionOf P l₁) (hd₂ : d ≠ directionOf P l₂) (x : {p : P // p ∈ l₁}) :
-    parallelProjMap hd₁ (parallelProjMap hd₂ x.1).1 = x := by
-  ext1; have hline : parallelThrough (parallelProjMap hd₂ x.1 : P) d = parallelThrough x.1 d :=
+    parallelProjMap hd₁ (parallelProjMap hd₂ x.val).val = x := by
+  ext1; have hline : parallelThrough (parallelProjMap hd₂ x.val : P) d = parallelThrough x.val d :=
     (eq_parallelThrough_iff.mpr
-      ⟨mem_parallelThrough_parallelProjMap hd₂ x.1, directionOf_parallelThrough x.1 d⟩).symm
+      ⟨mem_parallelThrough_parallelProjMap hd₂ x.val, directionOf_parallelThrough x.val d⟩).symm
   exact ((AffinePlane.existsUnique_inter_of_not_parallel
-    (not_parallel_parallelThrough hd₁ (parallelProjMap hd₂ x.1).1)).choose_spec.2 x.1
-    ⟨hline ▸ mem_parallelThrough x.1 d, x.2⟩).symm
+    (not_parallel_parallelThrough hd₁ (parallelProjMap hd₂ x.val).val)).choose_spec.2 x.val
+    ⟨hline ▸ mem_parallelThrough x.val d, x.property⟩).symm
 
 /-- Parallel projection between `l₁` and `l₂` along `d` distinct from `[l₁]` and `[l₂]`. -/
 noncomputable def parallelProjEquiv {l₁ l₂ : L} {d : Direction P L}
     (hd₁ : d ≠ directionOf P l₁) (hd₂ : d ≠ directionOf P l₂) :
     {p : P // p ∈ l₁} ≃ {p : P // p ∈ l₂} :=
-  ⟨fun x ↦ parallelProjMap hd₂ x.1, fun y ↦ parallelProjMap hd₁ y.1,
+  ⟨fun x ↦ parallelProjMap hd₂ x.val, fun y ↦ parallelProjMap hd₁ y.val,
    parallelProjMap_left_inv hd₁ hd₂, parallelProjMap_left_inv hd₂ hd₁⟩
 
 /-- The image `(parallelProjEquiv hd₁ hd₂ x).1` lies on `parallelThrough x.1 d`. -/
 lemma mem_parallelThrough_parallelProjEquiv {l₁ l₂ : L} {d : Direction P L}
     (hd₁ : d ≠ directionOf P l₁) (hd₂ : d ≠ directionOf P l₂)
-    (x : {p : P // p ∈ l₁}) : (parallelProjEquiv hd₁ hd₂ x : P) ∈ parallelThrough x.1 d :=
-  mem_parallelThrough_parallelProjMap hd₂ x.1
+    (x : {p : P // p ∈ l₁}) : (parallelProjEquiv hd₁ hd₂ x : P) ∈ parallelThrough x.val d :=
+  mem_parallelThrough_parallelProjMap hd₂ x.val
 
 /-- The inverse of `parallelProjEquiv hd₁ hd₂` is `parallelProjEquiv hd₂ hd₁`. -/
 @[simp, grind =] lemma parallelProjEquiv_symm {l₁ l₂ : L} {d : Direction P L}
@@ -482,9 +488,9 @@ theorem AffinePlane.exists_pair_mem_line (l : L) : ∃ x y : P, x ≠ y ∧ x �
   obtain ⟨p₁, p₂, _, h₁₂, -⟩ := AffinePlane.exists_noncollinear (P := P) (L := L)
   obtain ⟨m, ⟨hp₁, hp₂⟩, -⟩ := AffinePlane.existsUnique_line (L := L) h₁₂
   let e := AffinePlane.pointsOnEquiv (P := P) m l
-  exact ⟨(e ⟨p₁, hp₁⟩).1, (e ⟨p₂, hp₂⟩).1,
+  exact ⟨(e ⟨p₁, hp₁⟩).val, (e ⟨p₂, hp₂⟩).val,
     Subtype.coe_ne_coe.mpr (e.injective.ne (Subtype.coe_ne_coe.mp h₁₂)),
-    (e ⟨p₁, hp₁⟩).2, (e ⟨p₂, hp₂⟩).2⟩
+    (e ⟨p₁, hp₁⟩).property, (e ⟨p₂, hp₂⟩).property⟩
 
 /-- In an affine plane, distinct lines have distinct point sets. -/
 theorem AffinePlane.lineSet_injective : Function.Injective (fun l : L ↦ {p : P | p ∈ l}) := by
@@ -498,36 +504,36 @@ line `t`. -/
 noncomputable def AffinePlane.parallelClassEquivPointsOn {m t : L} (hnp : ¬ Parallel P m t) :
     {m' : L // Parallel P m' m} ≃ {p : P // p ∈ t} where
   toFun m' :=
-    have hnp' : ¬ Parallel P m'.1 t := fun h ↦ hnp (m'.2.symm.trans h)
+    have hnp' : ¬ Parallel P m'.val t := fun h ↦ hnp (m'.property.symm.trans h)
     ⟨AffinePlane.interPoint hnp', AffinePlane.interPoint_mem_right hnp'⟩
   invFun p :=
-    ⟨parallelThrough p.1 (directionOf P m),
-      directionOf_eq_iff.mp (directionOf_parallelThrough p.1 (directionOf P m))⟩
+    ⟨parallelThrough p.val (directionOf P m),
+      directionOf_eq_iff.mp (directionOf_parallelThrough p.val (directionOf P m))⟩
   left_inv m' := by
-    have hnp' : ¬ Parallel P m'.1 t := fun h ↦ hnp (m'.2.symm.trans h)
+    have hnp' : ¬ Parallel P m'.val t := fun h ↦ hnp (m'.property.symm.trans h)
     exact Subtype.ext (eq_parallelThrough_iff.mpr
-      ⟨AffinePlane.interPoint_mem_left hnp', directionOf_eq_iff.mpr m'.2⟩).symm
+      ⟨AffinePlane.interPoint_mem_left hnp', directionOf_eq_iff.mpr m'.property⟩).symm
   right_inv p := by
-    have hpar : Parallel P (parallelThrough p.1 (directionOf P m)) m :=
-      directionOf_eq_iff.mp (directionOf_parallelThrough p.1 (directionOf P m))
-    have hnp' : ¬ Parallel P (parallelThrough p.1 (directionOf P m)) t :=
+    have hpar : Parallel P (parallelThrough p.val (directionOf P m)) m :=
+      directionOf_eq_iff.mp (directionOf_parallelThrough p.val (directionOf P m))
+    have hnp' : ¬ Parallel P (parallelThrough p.val (directionOf P m)) t :=
       fun h ↦ hnp (hpar.symm.trans h)
     exact Subtype.ext ((AffinePlane.eq_interPoint_iff hnp').mpr
-      ⟨mem_parallelThrough p.1 (directionOf P m), p.2⟩).symm
+      ⟨mem_parallelThrough p.val (directionOf P m), p.property⟩).symm
 
 /-- Underlying point of `AffinePlane.parallelClassEquivPointsOn hnp m'` is the intersection with
 the transversal `t`. -/
 @[simp, grind =] lemma AffinePlane.coe_parallelClassEquivPointsOn_apply {m t : L}
     (hnp : ¬ Parallel P m t) (m' : {m' : L // Parallel P m' m}) :
     (AffinePlane.parallelClassEquivPointsOn hnp m' : P) =
-      AffinePlane.interPoint (fun h ↦ hnp (m'.2.symm.trans h)) := rfl
+      AffinePlane.interPoint (fun h ↦ hnp (m'.property.symm.trans h)) := rfl
 
 /-- Underlying line of `(AffinePlane.parallelClassEquivPointsOn hnp).symm p` is the line through
 `p` in direction `directionOf P m`. -/
 @[simp, grind =] lemma AffinePlane.coe_parallelClassEquivPointsOn_symm_apply {m t : L}
     (hnp : ¬ Parallel P m t) (p : {p : P // p ∈ t}) :
     ((AffinePlane.parallelClassEquivPointsOn hnp).symm p : L) =
-      parallelThrough p.1 (directionOf P m) := rfl
+      parallelThrough p.val (directionOf P m) := rfl
 
 /-- Grid coordinatization of an affine plane along two non-parallel axes `l₁` and `l₂`, via
 parallel projection along `directionOf P l₂` onto `l₁` and along `directionOf P l₁` onto `l₂`. -/
@@ -539,7 +545,7 @@ noncomputable def AffinePlane.pointEquivProd {l₁ l₂ : L} (hnp : ¬ Parallel 
   invFun xy :=
     AffinePlane.interPoint
       (not_parallel_parallelThrough_parallelThrough
-        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) xy.1.1 xy.2.1)
+        (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) xy.1.val xy.2.val)
   left_inv p := by
     have hd₂ : directionOf P l₂ ≠ directionOf P l₁ := fun h ↦ hnp (directionOf_eq_iff.mp h).symm
     have hd₁ : directionOf P l₁ ≠ directionOf P l₂ := fun h ↦ hnp (directionOf_eq_iff.mp h)
@@ -557,17 +563,17 @@ noncomputable def AffinePlane.pointEquivProd {l₁ l₂ : L} (hnp : ¬ Parallel 
   right_inv := fun ⟨x, y⟩ ↦ by
     have hd₂ : directionOf P l₂ ≠ directionOf P l₁ := fun h ↦ hnp (directionOf_eq_iff.mp h).symm
     have hd₁ : directionOf P l₁ ≠ directionOf P l₂ := fun h ↦ hnp (directionOf_eq_iff.mp h)
-    have hnp' := not_parallel_parallelThrough_parallelThrough hd₂ x.1 y.1
+    have hnp' := not_parallel_parallelThrough_parallelThrough hd₂ x.val y.val
     set p := AffinePlane.interPoint hnp'
-    have hx : parallelThrough p (directionOf P l₂) = parallelThrough x.1 (directionOf P l₂) :=
+    have hx : parallelThrough p (directionOf P l₂) = parallelThrough x.val (directionOf P l₂) :=
       (eq_parallelThrough_iff.mpr
-        ⟨AffinePlane.interPoint_mem_left hnp', directionOf_parallelThrough x.1 _⟩).symm
-    have hy : parallelThrough p (directionOf P l₁) = parallelThrough y.1 (directionOf P l₁) :=
+        ⟨AffinePlane.interPoint_mem_left hnp', directionOf_parallelThrough x.val _⟩).symm
+    have hy : parallelThrough p (directionOf P l₁) = parallelThrough y.val (directionOf P l₁) :=
       (eq_parallelThrough_iff.mpr
-        ⟨AffinePlane.interPoint_mem_right hnp', directionOf_parallelThrough y.1 _⟩).symm
+        ⟨AffinePlane.interPoint_mem_right hnp', directionOf_parallelThrough y.val _⟩).symm
     exact Prod.ext
-      ((eq_parallelProjMap_iff hd₂).mpr (hx ▸ mem_parallelThrough x.1 _)).symm
-      ((eq_parallelProjMap_iff hd₁).mpr (hy ▸ mem_parallelThrough y.1 _)).symm
+      ((eq_parallelProjMap_iff hd₂).mpr (hx ▸ mem_parallelThrough x.val _)).symm
+      ((eq_parallelProjMap_iff hd₁).mpr (hy ▸ mem_parallelThrough y.val _)).symm
 
 /-- First coordinate of `AffinePlane.pointEquivProd hnp p` is parallel projection onto `l₁`. -/
 @[simp, grind =] lemma AffinePlane.fst_pointEquivProd_apply {l₁ l₂ : L}
@@ -588,35 +594,35 @@ projections. -/
     (AffinePlane.pointEquivProd hnp).symm xy =
       AffinePlane.interPoint
         (not_parallel_parallelThrough_parallelThrough
-          (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) xy.1.1 xy.2.1) := rfl
+          (fun h ↦ hnp (directionOf_eq_iff.mp h).symm) xy.1.val xy.2.val) := rfl
 
 private noncomputable def pointsOnEquivOtherDirections {p₀ : P} {l₀ : L} (hp₀ : p₀ ∉ l₀) :
     {p : P // p ∈ l₀} ≃ {d : Direction P L // d ≠ directionOf P l₀} where
   toFun x :=
-    have hne : p₀ ≠ x.1 := fun e ↦ hp₀ (e ▸ x.2)
+    have hne : p₀ ≠ x.val := fun e ↦ hp₀ (e ▸ x.property)
     let m := (AffinePlane.existsUnique_line (L := L) hne).choose
     have hm := (AffinePlane.existsUnique_line (L := L) hne).choose_spec.1
-    ⟨directionOf P m, fun hd ↦ hp₀ ((directionOf_eq_iff.mp hd |>.eq_of_mem hm.2 x.2) ▸ hm.1)⟩
-  invFun d := parallelProjMap d.2 p₀
+    ⟨directionOf P m, fun hd ↦ hp₀ ((directionOf_eq_iff.mp hd |>.eq_of_mem hm.2 x.property) ▸ hm.1)⟩
+  invFun d := parallelProjMap d.property p₀
   left_inv x := by
     ext1; dsimp
-    have hne : p₀ ≠ x.1 := fun e ↦ hp₀ (e ▸ x.2)
+    have hne : p₀ ≠ x.val := fun e ↦ hp₀ (e ▸ x.property)
     set m := (AffinePlane.existsUnique_line (L := L) hne).choose
-    have hm : p₀ ∈ m ∧ x.1 ∈ m := (AffinePlane.existsUnique_line (L := L) hne).choose_spec.1
+    have hm : p₀ ∈ m ∧ x.val ∈ m := (AffinePlane.existsUnique_line (L := L) hne).choose_spec.1
     have hpar_eq : parallelThrough p₀ (directionOf P m) = m :=
       (eq_parallelThrough_iff.mpr ⟨hm.1, rfl⟩).symm
     have hd : directionOf P m ≠ directionOf P l₀ :=
-      fun hd ↦ hp₀ ((directionOf_eq_iff.mp hd |>.eq_of_mem hm.2 x.2) ▸ hm.1)
+      fun hd ↦ hp₀ ((directionOf_eq_iff.mp hd |>.eq_of_mem hm.2 x.property) ▸ hm.1)
     exact ((AffinePlane.existsUnique_inter_of_not_parallel
-      (not_parallel_parallelThrough hd p₀)).choose_spec.2 x.1
-      ⟨by rw [hpar_eq]; exact hm.2, x.2⟩).symm
+      (not_parallel_parallelThrough hd p₀)).choose_spec.2 x.val
+      ⟨by rw [hpar_eq]; exact hm.2, x.property⟩).symm
   right_inv d := by
     ext1; dsimp
-    have hx := (parallelProjMap d.2 p₀).2
-    have hne : p₀ ≠ (parallelProjMap d.2 p₀).1 := fun e ↦ hp₀ (e ▸ hx)
-    have hm : (AffinePlane.existsUnique_line (L := L) hne).choose = parallelThrough p₀ d.1 :=
-      ((AffinePlane.existsUnique_line (L := L) hne).choose_spec.2 (parallelThrough p₀ d.1)
-        ⟨mem_parallelThrough p₀ d.1, mem_parallelThrough_parallelProjMap d.2 p₀⟩).symm
+    have hx := (parallelProjMap d.property p₀).property
+    have hne : p₀ ≠ (parallelProjMap d.property p₀).val := fun e ↦ hp₀ (e ▸ hx)
+    have hm : (AffinePlane.existsUnique_line (L := L) hne).choose = parallelThrough p₀ d.val :=
+      ((AffinePlane.existsUnique_line (L := L) hne).choose_spec.2 (parallelThrough p₀ d.val)
+        ⟨mem_parallelThrough p₀ d.val, mem_parallelThrough_parallelProjMap d.property p₀⟩).symm
     rw [hm, directionOf_parallelThrough]
 
 namespace AffinePlane
@@ -762,7 +768,7 @@ instance instIsSteinerTwoDesign [Finite (Direction P L)] :
   isSteinerTwoDesign_iff.mpr ⟨pointCount_eq, fun {p₁ p₂} hne ↦ by
     rw [pairLineCount_def, Nat.card_eq_one_iff_exists]
     obtain ⟨l, hl, huniq⟩ := existsUnique_line (P := P) (L := L) hne
-    exact ⟨⟨l, hl⟩, fun l' ↦ Subtype.ext (huniq l'.1 l'.2)⟩, two_le_order⟩
+    exact ⟨⟨l, hl⟩, fun l' ↦ Subtype.ext (huniq l'.val l'.property)⟩, two_le_order⟩
 end AffinePlane
 
 end DirectionsAndOrder
@@ -787,8 +793,8 @@ theorem ProjectivePlane.exists_three_points_mem {P L : Type*} [Membership P L]
     (ENat.one_le_card_iff_nonempty _).mp (le_trans (by decide : (1 : ℕ∞) ≤ 3) hc)
   obtain ⟨x₂, h₂₁, -⟩ := ENat.exists_ne_ne_of_three_le hc x₁ x₁
   obtain ⟨x₃, h₃₁, h₃₂⟩ := ENat.exists_ne_ne_of_three_le hc x₁ x₂
-  exact ⟨x₁.1, x₂.1, x₃.1, Subtype.coe_ne_coe.mpr h₂₁.symm, Subtype.coe_ne_coe.mpr h₃₁.symm,
-    Subtype.coe_ne_coe.mpr h₃₂.symm, x₁.2, x₂.2, x₃.2⟩
+  exact ⟨x₁.val, x₂.val, x₃.val, Subtype.coe_ne_coe.mpr h₂₁.symm, Subtype.coe_ne_coe.mpr h₃₁.symm,
+    Subtype.coe_ne_coe.mpr h₃₂.symm, x₁.property, x₂.property, x₃.property⟩
 
 /-- Every point in a projective plane lies on at least three pairwise distinct lines. -/
 theorem ProjectivePlane.exists_three_lines_mem {P L : Type*} [Membership P L]
@@ -805,18 +811,18 @@ abbrev ResidualLine (L : Type*) (l₀ : L) : Type _ := {l : L // l ≠ l₀}
 
 /-- Restricted point-line incidence on `(ResidualPoint P l₀, ResidualLine L l₀)`. -/
 instance instMembershipResidual (P L : Type*) [Membership P L] (l₀ : L) :
-    Membership (ResidualPoint P l₀) (ResidualLine L l₀) := ⟨fun l p ↦ p.1 ∈ l.1⟩
+    Membership (ResidualPoint P l₀) (ResidualLine L l₀) := ⟨fun l p ↦ p.val ∈ l.val⟩
 
 /-- Incidence in the residual affine plane reduces to incidence in the ambient projective plane. -/
 @[simp, grind =] lemma mem_residual_iff {P L : Type*} [Membership P L] {l₀ : L}
-    {p : ResidualPoint P l₀} {l : ResidualLine L l₀} : p ∈ l ↔ p.1 ∈ l.1 := Iff.rfl
+    {p : ResidualPoint P l₀} {l : ResidualLine L l₀} : p ∈ l ↔ p.val ∈ l.val := Iff.rfl
 
 /-- Distinct residual lines are parallel iff their projective intersection lies on `l₀`. -/
 theorem parallel_residual_iff_mkPoint_mem {P L : Type*} [Membership P L] [ProjectivePlane P L]
     {l₀ : L} {l₁ l₂ : ResidualLine L l₀} (hne : l₁ ≠ l₂) :
     Parallel (ResidualPoint P l₀) l₁ l₂ ↔
       HasPoints.mkPoint (P := P) (Subtype.coe_ne_coe.mpr hne) ∈ l₀ := by
-  have hne' : l₁.1 ≠ l₂.1 := Subtype.coe_ne_coe.mpr hne
+  have hne' : l₁.val ≠ l₂.val := Subtype.coe_ne_coe.mpr hne
   have hax := HasPoints.mkPoint_ax (P := P) hne'
   rw [parallel_iff]
   refine ⟨fun h ↦ h.elim (fun e ↦ False.elim (hne e)) fun hdisj ↦
@@ -874,16 +880,16 @@ instance instAffinePlaneResidual {P L : Type*} [Membership P L] [ProjectivePlane
     have hpq : p ≠ q := fun e ↦ hp₀ (e ▸ hq.2)
     let m : ResidualLine L l₀ :=
       ⟨HasLines.mkLine hpq, fun e ↦ hp₀ (e ▸ (HasLines.mkLine_ax (L := L) hpq).1)⟩
-    have hm : p ∈ m.1 ∧ q ∈ m.1 := HasLines.mkLine_ax hpq
+    have hm : p ∈ m.val ∧ q ∈ m.val := HasLines.mkLine_ax hpq
     refine ⟨m, ⟨hm.1, ?_⟩, ?_⟩
     · by_cases hlm : (⟨l, hl₀⟩ : ResidualLine L l₀) = m; · rw [hlm]
       rw [parallel_residual_iff_mkPoint_mem hlm]
-      have hlm' : l ≠ m.1 := Subtype.coe_ne_coe.mpr hlm
+      have hlm' : l ≠ m.val := Subtype.coe_ne_coe.mpr hlm
       have hax := HasPoints.mkPoint_ax (P := P) hlm'
       exact (PartialLinear.eq_of_ne_line hlm' hax.1 hq.1 hax.2 hm.2) ▸ hq.2
     · rintro m' ⟨hpm', hpar'⟩; ext1
       rcases eq_or_ne (⟨l, hl₀⟩ : ResidualLine L l₀) m' with hlm' | hlm'
-      · have hval : l = m'.1 := congrArg Subtype.val hlm'
+      · have hval : l = m'.val := congrArg Subtype.val hlm'
         exact hval.symm.trans (PartialLinear.eq_of_ne_point hpq (hval.symm ▸ hpm') hq.1 hm.1 hm.2)
       · have hq_mem := (parallel_residual_iff_mkPoint_mem hlm').mp hpar'
         have hax := HasPoints.mkPoint_ax (P := P) (Subtype.coe_ne_coe.mpr hlm')
@@ -898,7 +904,7 @@ theorem affineOrder_residual_eq {P L : Type*} [Membership P L] [Finite P] [Finit
   obtain ⟨p, hp₀⟩ := Nondegenerate.exists_point (P := P) l₀
   let p_aff : ResidualPoint P l₀ := ⟨p, hp₀⟩
   have hlc : lineCount (ResidualLine L l₀) p_aff = lineCount L p := Nat.card_congr
-    ⟨fun m ↦ ⟨m.1.1, m.2⟩, fun m ↦ ⟨⟨m.1, fun e ↦ hp₀ (e ▸ m.2)⟩, m.2⟩,
+    ⟨fun m ↦ ⟨m.val.val, m.property⟩, fun m ↦ ⟨⟨m.val, fun e ↦ hp₀ (e ▸ m.property)⟩, m.property⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [AffinePlane.lineCount_eq p_aff, ProjectivePlane.lineCount_eq L p] at hlc
   exact Nat.add_right_cancel hlc
@@ -1044,7 +1050,7 @@ theorem projectiveOrder_completion_eq {P L : Type*} [Membership P L] [Finite P] 
   obtain ⟨p, -⟩ := AffinePlane.exists_noncollinear (P := P) (L := L)
   have hlc : lineCount (CompletionLine L) (Sum.inl p : CompletionPoint P L) = lineCount L p :=
     Nat.card_congr
-      ⟨fun m ↦ match m with | ⟨some l, hl⟩ => ⟨l, hl⟩, fun l ↦ ⟨some l.1, l.2⟩,
+      ⟨fun m ↦ match m with | ⟨some l, hl⟩ => ⟨l, hl⟩, fun l ↦ ⟨some l.val, l.property⟩,
        fun m ↦ by rcases m with ⟨_ | l, hl⟩ <;> [cases hl; rfl], fun _ ↦ rfl⟩
   rw [ProjectivePlane.lineCount_eq (CompletionLine L) (Sum.inl p : CompletionPoint P L),
     AffinePlane.lineCount_eq p] at hlc
@@ -1079,7 +1085,7 @@ abbrev AffinePlaneLine (K : Type*) [Field K] : Type _ :=
 /-- Membership in an `AffinePlaneLine K` reduces to membership in its underlying affine
 subspace. -/
 @[simp, grind =] lemma mem_affinePlaneLine_iff {K : Type*} [Field K] {p : K × K}
-    {s : AffinePlaneLine K} : p ∈ s ↔ p ∈ s.1 := Iff.rfl
+    {s : AffinePlaneLine K} : p ∈ s ↔ p ∈ s.val := Iff.rfl
 
 section FieldHelpers
 
@@ -1110,7 +1116,7 @@ def coordToResidualPoint (p : K × K) :
 def residualToCoordPoint
     (q : ResidualPoint (ℙ K (Fin 3 → K)) (stdLineAtInfinity K)) : K × K :=
   Projectivization.lift
-    (fun v : {w : Fin 3 → K // w ≠ 0} ↦ ((v.1 2)⁻¹ * v.1 0, (v.1 2)⁻¹ * v.1 1))
+    (fun v : {w : Fin 3 → K // w ≠ 0} ↦ ((v.val 2)⁻¹ * v.val 0, (v.val 2)⁻¹ * v.val 1))
     (by
       rintro ⟨a, ha⟩ ⟨b, _⟩ t h
       have ht : t ≠ 0 := by rintro rfl; exact ha (by simpa using h)
@@ -1118,7 +1124,7 @@ def residualToCoordPoint
       have h1 : a 1 = t * b 1 := congr_fun h 1
       have h2 : a 2 = t * b 2 := congr_fun h 2
       ext <;> dsimp <;> [rw [h0, h2]; rw [h1, h2]] <;> field_simp [ht])
-    q.1
+    q.val
 
 /-- Bijection between residual points outside `[(0, 0, 1)]` and `K × K`. -/
 def residualCoordPointEquiv : ResidualPoint (ℙ K (Fin 3 → K)) (stdLineAtInfinity K) ≃ K × K :=
@@ -1140,7 +1146,7 @@ def residualCoordPointEquiv : ResidualPoint (ℙ K (Fin 3 → K)) (stdLineAtInfi
 
 /-- Affine subspace `{p : K × K | [(p.1, p.2, 1)] ∈ l}` cut out by a projective line `l`. -/
 def projToAffineSubspace (l : ℙ K (Fin 3 → K)) : AffineSubspace K (K × K) where
-  carrier := {p : K × K | (coordToResidualPoint p).1 ∈ l}
+  carrier := {p : K × K | (coordToResidualPoint p).val ∈ l}
   smul_vsub_vadd_mem' c p₁ p₂ p₃ hp₁ hp₂ hp₃ := by
     induction l with | h w hw =>
     simp only [Set.mem_ofPred_eq, coordToResidualPoint, ofField.mem_iff,
@@ -1151,7 +1157,7 @@ def projToAffineSubspace (l : ℙ K (Fin 3 → K)) : AffineSubspace K (K × K) w
 
 /-- Membership in `Configuration.projToAffineSubspace l` reduces to projective incidence. -/
 @[simp, grind =] lemma mem_projToAffineSubspace_iff {p : K × K} {l : ℙ K (Fin 3 → K)} :
-    p ∈ projToAffineSubspace l ↔ (coordToResidualPoint p).1 ∈ l := Iff.rfl
+    p ∈ projToAffineSubspace l ↔ (coordToResidualPoint p).val ∈ l := Iff.rfl
 
 private lemma mem_projToAffineSubspace_mk {p : K × K} {w : Fin 3 → K} (hw : w ≠ 0) :
     p ∈ projToAffineSubspace (Projectivization.mk K w hw) ↔ p.1 * w 0 + p.2 * w 1 + w 2 = 0 := by
@@ -1197,15 +1203,15 @@ theorem finrank_direction_projToAffineSubspace {l : ℙ K (Fin 3 → K)}
 `AffinePlaneLine K`. -/
 theorem projToAffineSubspace_bijective :
     Function.Bijective (fun l : ResidualLine (ℙ K (Fin 3 → K)) (stdLineAtInfinity K) ↦
-      (⟨projToAffineSubspace l.1, finrank_direction_projToAffineSubspace l.2⟩ :
+      (⟨projToAffineSubspace l.val, finrank_direction_projToAffineSubspace l.property⟩ :
         AffinePlaneLine K)) := by
   let _ := ofField.projectivePlane K
   constructor
   · intro l₁ l₂ h
-    have hsub : projToAffineSubspace l₁.1 = projToAffineSubspace l₂.1 := congrArg Subtype.val h
+    have hsub : projToAffineSubspace l₁.val = projToAffineSubspace l₂.val := congrArg Subtype.val h
     have hmem_eq : ∀ q : ResidualPoint (ℙ K (Fin 3 → K)) (stdLineAtInfinity K),
         q ∈ l₁ → q ∈ l₂ := fun q hq ↦ by
-      have h1 : residualCoordPointEquiv q ∈ projToAffineSubspace l₁.1 := by
+      have h1 : residualCoordPointEquiv q ∈ projToAffineSubspace l₁.val := by
         rw [mem_projToAffineSubspace_iff, ← residualCoordPointEquiv_symm_apply,
           Equiv.symm_apply_apply]; exact hq
       rw [hsub, mem_projToAffineSubspace_iff, ← residualCoordPointEquiv_symm_apply,
@@ -1214,15 +1220,15 @@ theorem projToAffineSubspace_bijective :
     obtain ⟨x, y, hxy, hx₁, hy₁⟩ := AffinePlane.exists_pair_mem_line l₁
     exact PartialLinear.eq_of_ne_point hxy hx₁ hy₁ (hmem_eq x hx₁) (hmem_eq y hy₁)
   · intro s
-    have hs_ne_bot : s.1 ≠ ⊥ := fun hbot ↦ by
-      have hd := s.2; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
+    have hs_ne_bot : s.val ≠ ⊥ := fun hbot ↦ by
+      have hd := s.property; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
       exact zero_ne_one hd
-    obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot s.1).mpr hs_ne_bot
-    obtain ⟨⟨v, hv_mem⟩, hv₀, hv_span⟩ := finrank_eq_one_iff'.mp s.2
-    have hdir : s.1.direction = Submodule.span K {v} := by
+    obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot s.val).mpr hs_ne_bot
+    obtain ⟨⟨v, hv_mem⟩, hv₀, hv_span⟩ := finrank_eq_one_iff'.mp s.property
+    have hdir : s.val.direction = Submodule.span K {v} := by
       ext x; rw [Submodule.mem_span_singleton]
       exact ⟨fun hx ↦ let ⟨c, hc⟩ := hv_span ⟨x, hx⟩; ⟨c, congrArg Subtype.val hc⟩,
-        fun ⟨c, hc⟩ ↦ hc ▸ s.1.direction.smul_mem c hv_mem⟩
+        fun ⟨c, hc⟩ ↦ hc ▸ s.val.direction.smul_mem c hv_mem⟩
     let w : Fin 3 → K := ![v.2, -v.1, -(p₀.1 * v.2 - p₀.2 * v.1)]
     have hw01 : w 0 ≠ 0 ∨ w 1 ≠ 0 := by_contra fun h01 ↦ by
       push Not at h01; apply Subtype.coe_ne_coe.mpr hv₀
@@ -1247,7 +1253,7 @@ noncomputable def residualCoordPlaneIso (K : Type*) [Field K] :
   pointEquiv := residualCoordPointEquiv
   lineEquiv := Equiv.ofBijective _ projToAffineSubspace_bijective
   mem_iff' {p l} := by
-    change residualCoordPointEquiv p ∈ projToAffineSubspace l.1 ↔ p.1 ∈ l.1
+    change residualCoordPointEquiv p ∈ projToAffineSubspace l.val ↔ p.val ∈ l.val
     rw [mem_projToAffineSubspace_iff, ← residualCoordPointEquiv_symm_apply, Equiv.symm_apply_apply]
 
 /-- The point bijection of `Configuration.residualCoordPlaneIso K` is `residualCoordPointEquiv`. -/
@@ -1258,7 +1264,7 @@ noncomputable def residualCoordPlaneIso (K : Type*) [Field K] :
 @[simp, grind =] lemma coe_residualCoordPlaneIso_lineEquiv (K : Type*) [Field K]
     (l : ResidualLine (ℙ K (Fin 3 → K)) (stdLineAtInfinity K)) :
     ((residualCoordPlaneIso K).lineEquiv l : AffineSubspace K (K × K)) =
-      projToAffineSubspace l.1 := rfl
+      projToAffineSubspace l.val := rfl
 
 /-- Over every field `K`, `(K × K, AffinePlaneLine K)` is a combinatorial affine plane. -/
 instance instAffinePlaneCoord (K : Type*) [Field K] :

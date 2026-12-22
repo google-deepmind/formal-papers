@@ -438,7 +438,7 @@ theorem dotProduct_mulVec_diagonal_cartanMatrix_pos [IsArtinianRing k[G]] [Decid
     ring
   rw [hquad]
   have hd_pos (r : Fin n) : 0 < (Module.finrank K (Module.End K[G] (V r)) : ℤ) := by
-    have : Module.Finite K[G] (V r) := (V r).2
+    have : Module.Finite K[G] (V r) := (V r).property
     have : Module.Finite K (V r) := .trans K[G] (V r)
     exact Nat.cast_pos.mpr (finrank_end_pos (k := K) (A := K[G]) (S := V r))
   exact Finset.sum_pos' (fun r _ ↦ mul_nonneg (hd_pos r).le (sq_nonneg _))
@@ -525,7 +525,7 @@ theorem det_cartanMatrix_pos [IsArtinianRing k[G]] [DecidableEq I]
   rw [Matrix.det_mul, Matrix.det_diagonal] at hpd
   have hd_pos : 0 < ∏ i : I, (Module.finrank k (Module.End k[G] (S i)) : ℤ) := by
     refine Finset.prod_pos fun i _ ↦ ?_
-    have : Module.Finite k[G] (S i) := (S i).2
+    have : Module.Finite k[G] (S i) := (S i).property
     have : Module.Finite k (S i) := .trans k[G] (S i)
     exact Nat.cast_pos.mpr (finrank_end_pos (k := k) (A := k[G]) (S := S i))
   exact pos_of_mul_pos_right hpd hd_pos.le

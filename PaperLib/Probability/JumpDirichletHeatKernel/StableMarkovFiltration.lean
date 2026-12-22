@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.JumpDirichletHeatKernel.StablePathProcess
+import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Right-Continuous Filtration and Skeleton Markov Property for Stable Paths
@@ -892,7 +893,7 @@ private lemma stablePathMeasure_markovPlus_finProd_mono {d : ℕ} {α : ℝ} (h�
                 g j.castSucc (stablePathEval d α (s + u j.castSucc) ω)) := by
             refine Finset.measurable_prod Finset.univ fun j _ ↦ (hg j.castSucc).comp ?_
             have hle_j : s + u j.castSucc ≤ s + u prevIdx.castSucc :=
-              add_le_add_right (hu_mono (by change j.1 ≤ k'; omega)) s
+              add_le_add_right (hu_mono (by change j.val ≤ k'; omega)) s
             exact (measurable_stablePathEval_filtration d α
               (add_nonneg hs (hu0 _)) hle_j).mono (stableFiltration_le_plus d α _) le_rfl
           exact hprod_m.indicator hE_p
@@ -939,7 +940,7 @@ private lemma stablePathMeasure_markovPlus_finProd_mono {d : ℕ} {α : ℝ} (h�
           have hH'_m : Measurable[stableFiltrationPlus d α (u prevIdx.castSucc)] H' := by
             refine Finset.measurable_prod Finset.univ fun j _ ↦ (hg j.castSucc).comp ?_
             have hle_j : u j.castSucc ≤ u prevIdx.castSucc :=
-              hu_mono (by change j.1 ≤ k'; omega)
+              hu_mono (by change j.val ≤ k'; omega)
             exact (measurable_stablePathEval_filtration d α (hu0 _) hle_j).mono
               (stableFiltration_le_plus d α _) le_rfl
           have hH'_b : ∀ ω', ‖H' ω'‖ ≤ CH := fun ω' ↦ by
@@ -1071,18 +1072,18 @@ theorem measurable_stablePathMeasure_real {d : ℕ} {α : ℝ}
 /-- Time index for the countable rational-plus-target skeleton map: `none ↦ t`, `some q ↦ q`. -/
 def skelTime (t : ℝ) : Option {q : ℚ // 0 ≤ q} → ℝ
   | none => t
-  | some q => (q.1 : ℝ)
+  | some q => (q.val : ℝ)
 
 @[simp]
 lemma skelTime_none (t : ℝ) : skelTime t none = t := rfl
 
 @[simp]
-lemma skelTime_some (t : ℝ) (q : {q : ℚ // 0 ≤ q}) : skelTime t (some q) = (q.1 : ℝ) := rfl
+lemma skelTime_some (t : ℝ) (q : {q : ℚ // 0 ≤ q}) : skelTime t (some q) = (q.val : ℝ) := rfl
 
 lemma skelTime_nonneg {t : ℝ} (ht : 0 ≤ t) (i : Option {q : ℚ // 0 ≤ q}) : 0 ≤ skelTime t i := by
   cases i with
   | none => exact ht
-  | some q => exact Rat.cast_nonneg.mpr q.2
+  | some q => exact Rat.cast_nonneg.mpr q.property
 
 /-- Countable-skeleton evaluation map starting at time `s` with distinguished increment `t`. -/
 noncomputable def stableSkelEval (d : ℕ) (α s t : ℝ) (ω : StablePathSpace d) :

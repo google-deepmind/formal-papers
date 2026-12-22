@@ -32,6 +32,12 @@ This module develops Stieltjes's 1894 continued-fraction characterization of mom
 * `PowerSeries.eq_of_sFraction_repr_eq`,
   `MeasureTheory.exists_representsStieltjesMoment_of_sFraction`,
   `MeasureTheory.exists_representsStieltjesMoment_iff_sFraction`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

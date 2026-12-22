@@ -50,6 +50,11 @@ This module develops two canonical one-dimensional discrete Laplacian operators:
   `Matrix.fvDirichletBoundaryFlux`, `Matrix.fvDirichletBoundaryFlux_eq_single_add_single`,
   `Matrix.fvDirichletLaplacian_mulVec_linearProfile`,
   `Matrix.fvDirichletLaplacian_mulVec_linearProfile_sub_eq_zero`.
+
+## References
+
+* Idan Versano, Eli Turkel, Semyon Tsynkov, *Fourth order accurate compact scheme for
+  first-order maxwell's equations*, arXiv:2306.17263 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,20 +456,20 @@ Dirichlet Laplacian on `Fin N`, weighting the two boundary faces (`f = 0` and `f
 to reflect half-cell distances `h / 2` uniformly for all `N : ℕ` (including `N = 0, 1, 2`). -/
 noncomputable def fvDirichletDiffMatrix (N : ℕ) : Matrix (Fin N) (Fin (N + 1)) ℝ :=
   Matrix.of fun i f ↦
-    (if f.1 = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) +
-    (if f.1 = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0)
+    (if f.val = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) +
+    (if f.val = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0)
 
 theorem fvDirichletDiffMatrix_def (N : ℕ) :
     fvDirichletDiffMatrix N =
       Matrix.of fun i f ↦
-        (if f.1 = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) +
-        (if f.1 = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0) := by rfl
+        (if f.val = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) +
+        (if f.val = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0) := by rfl
 
 @[simp, grind =]
 theorem fvDirichletDiffMatrix_apply (N : ℕ) (i : Fin N) (f : Fin (N + 1)) :
     fvDirichletDiffMatrix N i f =
-      (if f.1 = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) +
-      (if f.1 = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0) := by rfl
+      (if f.val = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) +
+      (if f.val = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0) := by rfl
 
 /-- The cell-centered 1D finite-volume Dirichlet Laplacian on `Fin N`, factored as `B_N * B_Nᵀ`. -/
 noncomputable def fvDirichletLaplacian (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
@@ -475,12 +480,12 @@ theorem fvDirichletLaplacian_def (N : ℕ) :
 
 private lemma sum_fvDirichletDiffMatrix_mul (N : ℕ) (i : Fin N) (g : Fin (N + 1) → ℝ) :
     (∑ f : Fin (N + 1), fvDirichletDiffMatrix N i f * g f) =
-      (if i.1 = 0 then -Real.sqrt 2 else -1) * g i.castSucc +
-      (if i.1 + 1 = N then Real.sqrt 2 else 1) * g i.succ := by
+      (if i.val = 0 then -Real.sqrt 2 else -1) * g i.castSucc +
+      (if i.val + 1 = N then Real.sqrt 2 else 1) * g i.succ := by
   simp_rw [fvDirichletDiffMatrix_apply, add_mul, Finset.sum_add_distrib]
-  have h1 : ∀ f : Fin (N + 1), (f.1 = i.1) ↔ (f = i.castSucc) := fun f ↦ by
+  have h1 : ∀ f : Fin (N + 1), (f.val = i.val) ↔ (f = i.castSucc) := fun f ↦ by
     rw [Fin.ext_iff, Fin.val_castSucc]
-  have h2 : ∀ f : Fin (N + 1), (f.1 = i.1 + 1) ↔ (f = i.succ) := fun f ↦ by
+  have h2 : ∀ f : Fin (N + 1), (f.val = i.val + 1) ↔ (f = i.succ) := fun f ↦ by
     rw [Fin.ext_iff, Fin.val_succ]
   simp_rw [h1, h2, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
@@ -488,12 +493,12 @@ private lemma fvDirichletDiffMatrix_transpose_mulVec_zero {N : ℕ} (hN : 0 < N)
     ((fvDirichletDiffMatrix N)ᵀ *ᵥ x) ⟨0, Nat.succ_pos N⟩ = -Real.sqrt 2 * x ⟨0, hN⟩ := by
   simp only [mulVec, dotProduct, transpose_apply, fvDirichletDiffMatrix_apply]
   have hsimp : ∀ i : Fin N,
-      ((if (0 : ℕ) = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) +
-       (if (0 : ℕ) = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0)) * x i =
+      ((if (0 : ℕ) = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) +
+       (if (0 : ℕ) = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0)) * x i =
       if i = ⟨0, hN⟩ then -Real.sqrt 2 * x i else 0 := fun i ↦ by
     by_cases hi : i = ⟨0, hN⟩
     · subst hi; simp
-    · have hi0 : ¬ ((0 : ℕ) = i.1) := fun h ↦ hi (Fin.ext h.symm)
+    · have hi0 : ¬ ((0 : ℕ) = i.val) := fun h ↦ hi (Fin.ext h.symm)
       simp [hi, hi0]
   simp_rw [hsimp, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
@@ -502,13 +507,13 @@ private lemma fvDirichletDiffMatrix_transpose_mulVec_last {N : ℕ} (hN : 0 < N)
       Real.sqrt 2 * x ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ := by
   simp only [mulVec, dotProduct, transpose_apply, fvDirichletDiffMatrix_apply]
   have hsimp : ∀ i : Fin N,
-      ((if N = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) +
-       (if N = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0)) * x i =
+      ((if N = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) +
+       (if N = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0)) * x i =
       if i = ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ then Real.sqrt 2 * x i else 0 := fun i ↦ by
-    have hlt : ¬ (N = i.1) := Nat.ne_of_gt i.isLt
+    have hlt : ¬ (N = i.val) := Nat.ne_of_gt i.isLt
     by_cases hi : i = ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩
     · subst hi; have hlast : N - 1 + 1 = N := Nat.sub_add_cancel hN; simp [hlt, hlast]
-    · have hne : ¬ (N = i.1 + 1) := fun h ↦ hi (Fin.ext (by dsimp; omega)); simp [hi, hlt, hne]
+    · have hne : ¬ (N = i.val + 1) := fun h ↦ hi (Fin.ext (by dsimp; omega)); simp [hi, hlt, hne]
   simp_rw [hsimp, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 private lemma fvDirichletDiffMatrix_transpose_mulVec_interior {N : ℕ} {k : ℕ} (hk : k + 1 < N)
@@ -518,19 +523,19 @@ private lemma fvDirichletDiffMatrix_transpose_mulVec_interior {N : ℕ} {k : ℕ
   simp only [mulVec, dotProduct, transpose_apply, fvDirichletDiffMatrix_apply, add_mul,
     Finset.sum_add_distrib]
   have h1 : ∀ i : Fin N,
-      (if k + 1 = i.1 then (if i.1 = 0 then -Real.sqrt 2 else -1) else 0) * x i =
+      (if k + 1 = i.val then (if i.val = 0 then -Real.sqrt 2 else -1) else 0) * x i =
       if i = ⟨k + 1, hk⟩ then -x i else 0 := fun i ↦ by
     by_cases hi : i = ⟨k + 1, hk⟩
     · subst hi; simp
-    · have hne : ¬ (k + 1 = i.1) := fun h ↦ hi (Fin.ext h.symm); simp [hi, hne]
+    · have hne : ¬ (k + 1 = i.val) := fun h ↦ hi (Fin.ext h.symm); simp [hi, hne]
   have h2 : ∀ i : Fin N,
-      (if k + 1 = i.1 + 1 then (if i.1 + 1 = N then Real.sqrt 2 else 1) else 0) * x i =
+      (if k + 1 = i.val + 1 then (if i.val + 1 = N then Real.sqrt 2 else 1) else 0) * x i =
       if i = ⟨k, by omega⟩ then x i else 0 := fun i ↦ by
     by_cases hi : i = ⟨k, by omega⟩
     · subst hi
       have hneN : ¬ (k + 1 = N) := by omega
       simp [hneN]
-    · have hne : ¬ (k = i.1) := fun h ↦ hi (Fin.ext h.symm); simp [hi, hne]
+    · have hne : ¬ (k = i.val) := fun h ↦ hi (Fin.ext h.symm); simp [hi, hne]
   simp_rw [h1, h2, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   ring
 
@@ -553,7 +558,7 @@ theorem fvDirichletDiffMatrix_transpose_mulVec_injective (N : ℕ) :
         ih (by omega), zero_sub, neg_eq_zero] at hrow
       exact hrow
   ext i
-  exact sub_eq_zero.mp (hz i.1 i.isLt)
+  exact sub_eq_zero.mp (hz i.val i.isLt)
 
 /-- `Matrix.fvDirichletLaplacian N` is symmetric for every `N : ℕ`. -/
 theorem isSymm_fvDirichletLaplacian (N : ℕ) : (fvDirichletLaplacian N).IsSymm := by
@@ -572,8 +577,8 @@ interior diagonals are `2`). -/
 @[simp, grind =]
 theorem fvDirichletLaplacian_apply (N : ℕ) (i j : Fin N) :
     fvDirichletLaplacian N i j =
-      if i = j then (if i.1 = 0 then (2 : ℝ) else 1) + (if i.1 + 1 = N then 2 else 1)
-      else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then -1
+      if i = j then (if i.val = 0 then (2 : ℝ) else 1) + (if i.val + 1 = N then 2 else 1)
+      else if i.val + 1 = j.val ∨ j.val + 1 = i.val then -1
       else 0 := by
   rw [fvDirichletLaplacian_def, Matrix.mul_apply]
   simp only [transpose_apply]
@@ -581,27 +586,27 @@ theorem fvDirichletLaplacian_apply (N : ℕ) (i j : Fin N) :
   simp only [fvDirichletDiffMatrix_apply, Fin.val_castSucc, Fin.val_succ]
   by_cases hij : i = j
   · subst hij
-    have hneq1 : ¬ (i.1 = i.1 + 1) := by omega
-    have hneq2 : ¬ (i.1 + 1 = i.1) := by omega
+    have hneq1 : ¬ (i.val = i.val + 1) := by omega
+    have hneq2 : ¬ (i.val + 1 = i.val) := by omega
     simp only [ite_true, hneq1, hneq2, ite_false, add_zero, zero_add]
     split_ifs <;> nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  · have hval_ne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-    have hval_ne' : i.1 + 1 ≠ j.1 + 1 := by omega
-    by_cases h1 : i.1 + 1 = j.1
-    · have h1a : ¬ (i.1 = j.1 + 1) := by omega
-      have h0 : ¬ (j.1 = 0) := by omega
-      have hN : ¬ (i.1 + 1 = N) := by omega
+  · have hval_ne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    have hval_ne' : i.val + 1 ≠ j.val + 1 := by omega
+    by_cases h1 : i.val + 1 = j.val
+    · have h1a : ¬ (i.val = j.val + 1) := by omega
+      have h0 : ¬ (j.val = 0) := by omega
+      have hN : ¬ (i.val + 1 = N) := by omega
       rw [ite_eq_right hij, ite_eq_left (Or.inl h1), ite_eq_right hval_ne, ite_eq_right h1a,
         ite_eq_left h1, ite_eq_right hval_ne', ite_eq_right hN, ite_eq_right h0]
       ring
-    · by_cases h2 : j.1 + 1 = i.1
-      · have h0 : ¬ (i.1 = 0) := by omega
-        have hN : ¬ (j.1 + 1 = N) := by omega
+    · by_cases h2 : j.val + 1 = i.val
+      · have h0 : ¬ (i.val = 0) := by omega
+        have hN : ¬ (j.val + 1 = N) := by omega
         rw [ite_eq_right hij, ite_eq_left (Or.inr h2), ite_eq_right hval_ne,
           ite_eq_left h2.symm, ite_eq_right h1, ite_eq_right hval_ne', ite_eq_right h0,
           ite_eq_right hN]
         ring
-      · have h1a : ¬ (i.1 = j.1 + 1) := fun h ↦ h2 h.symm
+      · have h1a : ¬ (i.val = j.val + 1) := fun h ↦ h2 h.symm
         rw [ite_eq_right hij, ite_eq_right (not_or.mpr ⟨h1, h2⟩), ite_eq_right hval_ne,
           ite_eq_right h1a, ite_eq_right h1, ite_eq_right hval_ne']
         ring
@@ -657,20 +662,20 @@ theorem fvDirichletLaplacian_mulVec_last {N : ℕ} (hN : 2 ≤ N) (x : Fin N →
 /-- Interior stencil of `Matrix.fvDirichletLaplacian N`: for every `i : Fin N` with
 `0 < i.1` and `i.1 + 1 < N`, `(L_N *ᵥ x) i = 2 * x i - x (i - 1) - x (i + 1)`. -/
 theorem fvDirichletLaplacian_mulVec_interior {N : ℕ} (x : Fin N → ℝ) (i : Fin N)
-    (hi0 : 0 < i.1) (hiN : i.1 + 1 < N) :
+    (hi0 : 0 < i.val) (hiN : i.val + 1 < N) :
     (fvDirichletLaplacian N *ᵥ x) i =
-      2 * x i - x ⟨i.1 - 1, by omega⟩ - x ⟨i.1 + 1, hiN⟩ := by
+      2 * x i - x ⟨i.val - 1, by omega⟩ - x ⟨i.val + 1, hiN⟩ := by
   rw [fvDirichletLaplacian_def, ← mulVec_mulVec, mulVec, dotProduct,
     sum_fvDirichletDiffMatrix_mul]
-  have hne0 : ¬ (i.1 = 0) := by omega
-  have hneN : ¬ (i.1 + 1 = N) := by omega
+  have hne0 : ¬ (i.val = 0) := by omega
+  have hneN : ¬ (i.val + 1 = N) := by omega
   simp only [hne0, hneN, ite_false]
-  have hcast : i.castSucc = ⟨(i.1 - 1) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
-  have hsucc : i.succ = ⟨i.1 + 1, by omega⟩ := Fin.ext (by dsimp)
-  rw [hcast, hsucc, fvDirichletDiffMatrix_transpose_mulVec_interior (k := i.1 - 1) (by omega),
-    fvDirichletDiffMatrix_transpose_mulVec_interior (k := i.1) hiN]
-  have hidx1 : (⟨(i.1 - 1) + 1, by omega⟩ : Fin N) = i := Fin.ext (by dsimp; omega)
-  have hidx2 : (⟨i.1, by omega⟩ : Fin N) = i := Fin.ext rfl
+  have hcast : i.castSucc = ⟨(i.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
+  have hsucc : i.succ = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp)
+  rw [hcast, hsucc, fvDirichletDiffMatrix_transpose_mulVec_interior (k := i.val - 1) (by omega),
+    fvDirichletDiffMatrix_transpose_mulVec_interior (k := i.val) hiN]
+  have hidx1 : (⟨(i.val - 1) + 1, by omega⟩ : Fin N) = i := Fin.ext (by dsimp; omega)
+  have hidx2 : (⟨i.val, by omega⟩ : Fin N) = i := Fin.ext rfl
   rw [hidx1, hidx2]
   ring
 
@@ -678,17 +683,18 @@ theorem fvDirichletLaplacian_mulVec_interior {N : ℕ} (x : Fin N → ℝ) (i : 
 the cell-centered 1D finite-volume Dirichlet Laplacian on `Fin N`, defined uniformly for all
 `N : ℕ` (including `N = 1`, where cell `0` receives `2 * T_L + 2 * T_R`). -/
 def fvDirichletBoundaryFlux (N : ℕ) (T_L T_R : ℝ) (i : Fin N) : ℝ :=
-  (if i.1 = 0 then 2 * T_L else 0) + (if i.1 + 1 = N then 2 * T_R else 0)
+  (if i.val = 0 then 2 * T_L else 0) + (if i.val + 1 = N then 2 * T_R else 0)
 
 theorem fvDirichletBoundaryFlux_def (N : ℕ) (T_L T_R : ℝ) :
     fvDirichletBoundaryFlux N T_L T_R =
-      fun i : Fin N ↦ (if i.1 = 0 then 2 * T_L else 0) + (if i.1 + 1 = N then 2 * T_R else 0) := by
+      fun i : Fin N ↦ (if i.val = 0 then 2 * T_L else 0) + (if i.val + 1 =
+        N then 2 * T_R else 0) := by
   rfl
 
 @[simp, grind =]
 theorem fvDirichletBoundaryFlux_apply (N : ℕ) (T_L T_R : ℝ) (i : Fin N) :
     fvDirichletBoundaryFlux N T_L T_R i =
-      (if i.1 = 0 then 2 * T_L else 0) + (if i.1 + 1 = N then 2 * T_R else 0) := by rfl
+      (if i.val = 0 then 2 * T_L else 0) + (if i.val + 1 = N then 2 * T_R else 0) := by rfl
 
 /-- Basis-vector representation of `Matrix.fvDirichletBoundaryFlux` for `[NeZero N]`:
 `b = (2 * T_L) • e_0 + (2 * T_R) • e_{N - 1}`. -/
@@ -700,8 +706,8 @@ theorem fvDirichletBoundaryFlux_eq_single_add_single (N : ℕ) [NeZero N] (T_L T
   rw [fvDirichletBoundaryFlux_apply, Pi.add_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
     smul_eq_mul, Pi.single_apply, Pi.single_apply]
   have hN : 0 < N := NeZero.pos N
-  have h1 : (i = ⟨0, hN⟩) ↔ (i.1 = 0) := by rw [Fin.ext_iff]
-  have h2 : (i = ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩) ↔ (i.1 + 1 = N) := by
+  have h1 : (i = ⟨0, hN⟩) ↔ (i.val = 0) := by rw [Fin.ext_iff]
+  have h2 : (i = ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩) ↔ (i.val + 1 = N) := by
     rw [Fin.ext_iff]; dsimp; omega
   simp only [h1, h2]
   split_ifs <;> ring
@@ -712,11 +718,11 @@ evaluating `fvDirichletLaplacian N` on the cell-centered affine profile
 for every `N : ℕ` (including `N = 1`). -/
 theorem fvDirichletLaplacian_mulVec_linearProfile (N : ℕ) (T_L T_R : ℝ) :
     fvDirichletLaplacian N *ᵥ
-      (fun i : Fin N ↦ T_L + (T_R - T_L) * ((i.1 : ℝ) + 1 / 2) / (N : ℝ)) =
+      (fun i : Fin N ↦ T_L + (T_R - T_L) * ((i.val : ℝ) + 1 / 2) / (N : ℝ)) =
       fvDirichletBoundaryFlux N T_L T_R := by
-  let x : Fin N → ℝ := fun i ↦ T_L + (T_R - T_L) * ((i.1 : ℝ) + 1 / 2) / (N : ℝ)
+  let x : Fin N → ℝ := fun i ↦ T_L + (T_R - T_L) * ((i.val : ℝ) + 1 / 2) / (N : ℝ)
   ext i
-  have hN_pos : 0 < N := Nat.lt_of_le_of_lt (Nat.zero_le i.1) i.isLt
+  have hN_pos : 0 < N := Nat.lt_of_le_of_lt (Nat.zero_le i.val) i.isLt
   have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN_pos.ne'
   by_cases h1 : N = 1
   · subst h1
@@ -726,13 +732,13 @@ theorem fvDirichletLaplacian_mulVec_linearProfile (N : ℕ) (T_L T_R : ℝ) :
     simp only [of_apply, fvDirichletBoundaryFlux_apply, Fin.val_zero, ite_true, Nat.zero_add, x]
     ring
   · have hN2 : 2 ≤ N := by omega
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hi_eq : i = ⟨0, by omega⟩ := Fin.ext hi0
       rw [hi_eq, fvDirichletLaplacian_mulVec_zero hN2 x, fvDirichletBoundaryFlux_apply]
       have hneN : ¬ ((0 : ℕ) + 1 = N) := by omega
       simp only [ite_true, hneN, ite_false, add_zero, x]
       push_cast; field_simp; ring
-    · by_cases hiN : i.1 + 1 = N
+    · by_cases hiN : i.val + 1 = N
       · have hi_eq : i = ⟨N - 1, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [hi_eq, fvDirichletLaplacian_mulVec_last hN2 x, fvDirichletBoundaryFlux_apply]
         have hne0 : ¬ (N - 1 = 0) := by omega
@@ -743,18 +749,18 @@ theorem fvDirichletLaplacian_mulVec_linearProfile (N : ℕ) (T_L T_R : ℝ) :
         have hcast2 : ((N - 2 : ℕ) : ℝ) = (N : ℝ) - 2 := by
           rw [Nat.cast_sub hN2, Nat.cast_ofNat]
         rw [hcast1, hcast2]; field_simp; ring
-      · have hi0' : 0 < i.1 := Nat.pos_of_ne_zero hi0
-        have hiN' : i.1 + 1 < N := by omega
+      · have hi0' : 0 < i.val := Nat.pos_of_ne_zero hi0
+        have hiN' : i.val + 1 < N := by omega
         rw [fvDirichletLaplacian_mulVec_interior x i hi0' hiN', fvDirichletBoundaryFlux_apply]
         simp only [hi0, hiN, ite_false, add_zero, x]
-        have hcast : ((i.1 - 1 : ℕ) : ℝ) = (i.1 : ℝ) - 1 := by
-          rw [Nat.cast_sub (by omega : 1 ≤ i.1), Nat.cast_one]
+        have hcast : ((i.val - 1 : ℕ) : ℝ) = (i.val : ℝ) - 1 := by
+          rw [Nat.cast_sub (by omega : 1 ≤ i.val), Nat.cast_one]
         rw [hcast]; push_cast; field_simp; ring
 
 /-- Residual form of exact linear-profile reproduction: `L_N *ᵥ x - b = 0`. -/
 theorem fvDirichletLaplacian_mulVec_linearProfile_sub_eq_zero (N : ℕ) (T_L T_R : ℝ) :
     fvDirichletLaplacian N *ᵥ
-      (fun i : Fin N ↦ T_L + (T_R - T_L) * ((i.1 : ℝ) + 1 / 2) / (N : ℝ)) -
+      (fun i : Fin N ↦ T_L + (T_R - T_L) * ((i.val : ℝ) + 1 / 2) / (N : ℝ)) -
       fvDirichletBoundaryFlux N T_L T_R = 0 :=
   sub_eq_zero.mpr (fvDirichletLaplacian_mulVec_linearProfile N T_L T_R)
 

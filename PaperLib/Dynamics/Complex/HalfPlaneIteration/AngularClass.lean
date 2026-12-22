@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Dynamics.Complex.HalfPlaneIteration.Herglotz
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
@@ -44,6 +45,11 @@ first-moment Herglotz condition, and the sharp converse counterexample `f(z) = z
 - `Complex.uhpToDiscConj_one_add_I_eq`, `Complex.isAngularClassAt_two_uhpToDiscConj_add_I`,
   `Complex.uhpHerglotz_add_I`, `Complex.not_integrable_abs_uhpHerglotzMeasure_add_I`,
   `Complex.isAngularClassAt_two_uhpToDiscConj_add_real`
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +70,7 @@ order `p` with holomorphic remainder `γ` satisfying `∠lim_{w→τ} γ w / (w 
   ‖τ‖ = 1 ∧ DifferentiableOn ℂ g (ball 0 1) ∧ HasNontangentialLimit g τ τ ∧
     ∃ (c : Fin p → ℂ) (γ : ℂ → ℂ), DifferentiableOn ℂ γ (ball 0 1) ∧
       (∀ w ∈ ball (0 : ℂ) 1, g w = τ +
-        (∑ k : Fin p, (c k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ w) ∧
+        (∑ k : Fin p, (c k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) + γ w) ∧
       HasNontangentialLimit (fun w ↦ γ w / (w - τ) ^ p) τ 0
 
 /-- Definitional formula for `Complex.IsAngularClassAt`. -/
@@ -72,7 +78,8 @@ theorem isAngularClassAt_def (p : ℕ) (g : ℂ → ℂ) (τ : ℂ) :
     IsAngularClassAt p g τ ↔ ‖τ‖ = 1 ∧ DifferentiableOn ℂ g (ball 0 1) ∧
       HasNontangentialLimit g τ τ ∧ ∃ (c : Fin p → ℂ) (γ : ℂ → ℂ),
         DifferentiableOn ℂ γ (ball 0 1) ∧ (∀ w ∈ ball (0 : ℂ) 1, g w = τ +
-          (∑ k : Fin p, (c k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ w) ∧
+          (∑ k : Fin p, (c k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) +
+          γ w) ∧
         HasNontangentialLimit (fun w ↦ γ w / (w - τ) ^ p) τ 0 := Iff.rfl
 
 /-- Characterization of `Complex.IsAngularClassAt`. -/
@@ -81,7 +88,8 @@ theorem isAngularClassAt_iff {p : ℕ} {g : ℂ → ℂ} {τ : ℂ} :
     IsAngularClassAt p g τ ↔ ‖τ‖ = 1 ∧ DifferentiableOn ℂ g (ball 0 1) ∧
       HasNontangentialLimit g τ τ ∧ ∃ (c : Fin p → ℂ) (γ : ℂ → ℂ),
         DifferentiableOn ℂ γ (ball 0 1) ∧ (∀ w ∈ ball (0 : ℂ) 1, g w = τ +
-          (∑ k : Fin p, (c k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ w) ∧
+          (∑ k : Fin p, (c k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) +
+          γ w) ∧
         HasNontangentialLimit (fun w ↦ γ w / (w - τ) ^ p) τ 0 := Iff.rfl
 
 private lemma sub_ne_zero_of_ball {τ w : ℂ} (hτ : ‖τ‖ = 1) (hw : w ∈ ball (0 : ℂ) 1) :
@@ -168,13 +176,13 @@ theorem isAngularClassAt_two_iff {g : ℂ → ℂ} {τ : ℂ} :
 private lemma sum_fin_castLE_add_filter {p q : ℕ} (hqp : q ≤ p) (a : Fin p → ℂ) :
     ∑ k : Fin p, a k =
       (∑ j : Fin q, a (Fin.castLE hqp j)) +
-      ∑ k ∈ Finset.univ.filter (fun k : Fin p ↦ q ≤ k.1), a k := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin p ↦ k.1 < q) a]
+      ∑ k ∈ Finset.univ.filter (fun k : Fin p ↦ q ≤ k.val), a k := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin p ↦ k.val < q) a]
   congr 1
   · refine (Finset.sum_bij (fun (j : Fin q) _ ↦ Fin.castLE hqp j)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.castLE_injective hqp h)
-      (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)).symm
   · refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext k; simp [not_lt]
 
@@ -193,23 +201,24 @@ private lemma tendsto_stolz_rem_div_pow {τ : ℂ} (hτ : ‖τ‖ = 1) {p m : �
   rw [hpow, div_mul_eq_div_div, div_mul_cancel₀ _ (pow_ne_zero _ hne)]
 
 private lemma tendsto_stolz_tail_sum {p : ℕ} {τ : ℂ} (hτ : ‖τ‖ = 1) (s : Finset (Fin p))
-    (a : Fin p → ℂ) {m : ℕ} (hm : ∀ k ∈ s, m < k.1 + 1) (M : ℝ) :
-    Tendsto (fun w ↦ (∑ k ∈ s, a k * (w - τ) ^ (k.1 + 1)) / (w - τ) ^ m)
+    (a : Fin p → ℂ) {m : ℕ} (hm : ∀ k ∈ s, m < k.val + 1) (M : ℝ) :
+    Tendsto (fun w ↦ (∑ k ∈ s, a k * (w - τ) ^ (k.val + 1)) / (w - τ) ^ m)
       (𝓝[stolzRegion τ M] τ) (𝓝 0) := by
-  have hsum_lim : Tendsto (fun w ↦ ∑ k ∈ s, a k * (w - τ) ^ (k.1 + 1 - m))
+  have hsum_lim : Tendsto (fun w ↦ ∑ k ∈ s, a k * (w - τ) ^ (k.val + 1 - m))
       (𝓝[stolzRegion τ M] τ) (𝓝 0) := by
     rw [← Finset.sum_const_zero (s := s)]
     refine tendsto_finsetSum _ fun k hk ↦ ?_
-    have hpos : 0 < k.1 + 1 - m := Nat.sub_pos_of_lt (hm k hk)
-    have hpow : Tendsto (fun w : ℂ ↦ (w - τ) ^ (k.1 + 1 - m)) (𝓝[stolzRegion τ M] τ) (𝓝 0) := by
-      simpa [zero_pow hpos.ne'] using (tendsto_stolz_sub_zero_left τ M).pow (k.1 + 1 - m)
+    have hpos : 0 < k.val + 1 - m := Nat.sub_pos_of_lt (hm k hk)
+    have hpow : Tendsto (fun w : ℂ ↦ (w - τ) ^ (k.val + 1 - m))
+        (𝓝[stolzRegion τ M] τ) (𝓝 0) := by
+      simpa [zero_pow hpos.ne'] using (tendsto_stolz_sub_zero_left τ M).pow (k.val + 1 - m)
     simpa using (tendsto_const_nhds (x := a k)).mul hpow
   refine hsum_lim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with w hw
   have hne := sub_ne_zero_of_ball hτ (mem_stolzRegion_iff.mp hw).1
   rw [Finset.sum_div]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hpow : (w - τ) ^ (k.1 + 1) = (w - τ) ^ m * (w - τ) ^ (k.1 + 1 - m) := by
+  have hpow : (w - τ) ^ (k.val + 1) = (w - τ) ^ m * (w - τ) ^ (k.val + 1 - m) := by
     rw [← pow_add, Nat.add_sub_of_le (hm k hk).le]
   rw [mul_div_assoc, hpow, mul_div_cancel_left₀ _ (pow_ne_zero _ hne)]
 
@@ -217,15 +226,15 @@ private lemma tendsto_stolz_tail_sum {p : ℕ} {τ : ℂ} (hτ : ‖τ‖ = 1) (
 theorem IsAngularClassAt.mono {p q : ℕ} {g : ℂ → ℂ} {τ : ℂ} (hqp : q ≤ p)
     (hp : IsAngularClassAt p g τ) : IsAngularClassAt q g τ := by
   obtain ⟨hτ, hg, hlim, c, γ, hγ, hrep, hγ_lim⟩ := isAngularClassAt_iff.mp hp
-  let s : Finset (Fin p) := Finset.univ.filter (fun k : Fin p ↦ q ≤ k.1)
-  let a : Fin p → ℂ := fun k ↦ c k / (Nat.factorial (k.1 + 1) : ℂ)
-  let tail : ℂ → ℂ := fun w ↦ ∑ k ∈ s, a k * (w - τ) ^ (k.1 + 1)
+  let s : Finset (Fin p) := Finset.univ.filter (fun k : Fin p ↦ q ≤ k.val)
+  let a : Fin p → ℂ := fun k ↦ c k / (Nat.factorial (k.val + 1) : ℂ)
+  let tail : ℂ → ℂ := fun w ↦ ∑ k ∈ s, a k * (w - τ) ^ (k.val + 1)
   have htail_diff : DifferentiableOn ℂ tail (ball 0 1) :=
     DifferentiableOn.fun_sum fun _ _ ↦ (differentiableOn_const _).mul
       ((differentiableOn_id.sub (differentiableOn_const τ)).pow _)
   refine isAngularClassAt_iff.mpr ⟨hτ, hg, hlim, fun j ↦ c (Fin.castLE hqp j),
     fun w ↦ tail w + γ w, htail_diff.add hγ, fun w hw ↦ ?_, ?_⟩
-  · have hsum := sum_fin_castLE_add_filter hqp (fun k : Fin p ↦ a k * (w - τ) ^ (k.1 + 1))
+  · have hsum := sum_fin_castLE_add_filter hqp (fun k : Fin p ↦ a k * (w - τ) ^ (k.val + 1))
     dsimp only [a] at hsum; simp only [Fin.val_castLE] at hsum
     rw [hrep w hw, hsum]; dsimp only [tail, a]; ring
   · rw [hasNontangentialLimit_iff]; intro M hM
@@ -235,46 +244,48 @@ theorem IsAngularClassAt.mono {p q : ℕ} {g : ℂ → ℂ} {τ : ℂ} (hqp : q 
 
 /-- Recursive nontangential limit formula for the Taylor coefficients of a `C_A^p(τ)` map:
 each coefficient `c k` equals
-`(k.1 + 1)! * ∠lim_{w → τ} (g w - τ - ∑ j < k, ...) / (w - τ) ^ (k.1 + 1)`. -/
+`(k.val + 1)! * ∠lim_{w → τ} (g w - τ - ∑ j < k, ...) / (w - τ) ^ (k.val + 1)`. -/
 theorem hasNontangentialLimit_coeff_of_isAngularClassAt {p : ℕ} {g : ℂ → ℂ} {τ : ℂ}
     (hτ : ‖τ‖ = 1) {c : Fin p → ℂ} {γ : ℂ → ℂ}
     (hrep : ∀ w ∈ ball (0 : ℂ) 1, g w = τ +
-      (∑ k : Fin p, (c k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ w)
+      (∑ k : Fin p, (c k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) + γ w)
     (hγ : HasNontangentialLimit (fun w ↦ γ w / (w - τ) ^ p) τ 0) (k : Fin p) :
     HasNontangentialLimit
-      (fun w ↦ (Nat.factorial (k.1 + 1) : ℂ) * ((g w - τ - ∑ j : Fin k.1,
-        (c ⟨j.1, lt_trans j.2 k.2⟩ / (Nat.factorial (j.1 + 1) : ℂ)) * (w - τ) ^ (j.1 + 1)) /
-        (w - τ) ^ (k.1 + 1))) τ (c k) := by
+      (fun w ↦ (Nat.factorial (k.val + 1) : ℂ) * ((g w - τ - ∑ j : Fin k.val,
+        (c ⟨j.val, lt_trans j.isLt k.isLt⟩ / (Nat.factorial (j.val + 1) : ℂ)) *
+          (w - τ) ^ (j.val + 1)) /
+        (w - τ) ^ (k.val + 1))) τ (c k) := by
   rw [hasNontangentialLimit_iff]; intro M hM
-  let s : Finset (Fin p) := Finset.univ.filter (fun j : Fin p ↦ k.1 + 1 ≤ j.1)
-  let a : Fin p → ℂ := fun j ↦ c j / (Nat.factorial (j.1 + 1) : ℂ)
-  have htail := tendsto_stolz_tail_sum hτ s a (m := k.1 + 1)
+  let s : Finset (Fin p) := Finset.univ.filter (fun j : Fin p ↦ k.val + 1 ≤ j.val)
+  let a : Fin p → ℂ := fun j ↦ c j / (Nat.factorial (j.val + 1) : ℂ)
+  have htail := tendsto_stolz_tail_sum hτ s a (m := k.val + 1)
     (fun j hj ↦ Nat.lt_succ_of_le (Finset.mem_filter.mp hj).2) M
   have hquot := (tendsto_const_nhds (x := a k)).add
-    (htail.add (tendsto_stolz_rem_div_pow hτ k.2 hγ hM))
+    (htail.add (tendsto_stolz_rem_div_pow hτ k.isLt hγ hM))
   rw [add_zero, add_zero] at hquot
-  have hmul := (tendsto_const_nhds (x := (Nat.factorial (k.1 + 1) : ℂ))).mul hquot
+  have hmul := (tendsto_const_nhds (x := (Nat.factorial (k.val + 1) : ℂ))).mul hquot
   dsimp only [a] at hmul
   rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_pos _).ne')] at hmul
   refine hmul.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with w hw
   have hw_ball := (mem_stolzRegion_iff.mp hw).1
-  have hsplit1 := sum_fin_castLE_add_filter (Nat.le_of_lt k.2)
-    (fun j : Fin p ↦ a j * (w - τ) ^ (j.1 + 1))
-  have hcast_eq : (∑ j : Fin k.1,
-      a (Fin.castLE k.2.le j) * (w - τ) ^ ((Fin.castLE k.2.le j).1 + 1)) =
-      ∑ j : Fin k.1, a ⟨j.1, lt_trans j.2 k.2⟩ * (w - τ) ^ (j.1 + 1) := rfl
-  have hk_mem : k ∈ Finset.univ.filter (fun j : Fin p ↦ k.1 ≤ j.1) :=
+  have hsplit1 := sum_fin_castLE_add_filter (Nat.le_of_lt k.isLt)
+    (fun j : Fin p ↦ a j * (w - τ) ^ (j.val + 1))
+  have hcast_eq : (∑ j : Fin k.val,
+      a (Fin.castLE k.isLt.le j) * (w - τ) ^ ((Fin.castLE k.isLt.le j).val + 1)) =
+      ∑ j : Fin k.val, a ⟨j.val, lt_trans j.isLt k.isLt⟩ * (w - τ) ^ (j.val + 1) := rfl
+  have hk_mem : k ∈ Finset.univ.filter (fun j : Fin p ↦ k.val ≤ j.val) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ k, le_rfl⟩
-  have hstep : (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ k.1 ≤ j.1),
-      a j * (w - τ) ^ (j.1 + 1)) =
-      a k * (w - τ) ^ (k.1 + 1) + ∑ j ∈ s, a j * (w - τ) ^ (j.1 + 1) := by
+  have hstep : (∑ j ∈ Finset.univ.filter (fun j : Fin p ↦ k.val ≤ j.val),
+      a j * (w - τ) ^ (j.val + 1)) =
+      a k * (w - τ) ^ (k.val + 1) + ∑ j ∈ s, a j * (w - τ) ^ (j.val + 1) := by
     rw [← Finset.add_sum_erase _ _ hk_mem]
-    refine congrArg (a k * (w - τ) ^ (k.1 + 1) + ·) (Finset.sum_congr ?_ fun _ _ ↦ rfl)
+    refine congrArg (a k * (w - τ) ^ (k.val + 1) + ·) (Finset.sum_congr ?_ fun _ _ ↦ rfl)
     ext j; simp only [s, Finset.mem_erase, ne_eq, Finset.mem_filter, Finset.mem_univ, true_and,
       Fin.ext_iff]; omega
-  have hsub : g w - τ - ∑ j : Fin k.1, a ⟨j.1, lt_trans j.2 k.2⟩ * (w - τ) ^ (j.1 + 1) =
-      a k * (w - τ) ^ (k.1 + 1) + ((∑ j ∈ s, a j * (w - τ) ^ (j.1 + 1)) + γ w) := by
+  have hsub : g w - τ - ∑ j : Fin k.val,
+        a ⟨j.val, lt_trans j.isLt k.isLt⟩ * (w - τ) ^ (j.val + 1) =
+      a k * (w - τ) ^ (k.val + 1) + ((∑ j ∈ s, a j * (w - τ) ^ (j.val + 1)) + γ w) := by
     rw [hrep w hw_ball, hsplit1, hcast_eq, hstep]; ring
   rw [hsub, add_div, add_div, mul_div_cancel_right₀ _
     (pow_ne_zero _ (sub_ne_zero_of_ball hτ hw_ball))]
@@ -285,10 +296,10 @@ theorem IsAngularClassAt.coeff_eq_of_eq {p : ℕ} {g₁ g₂ : ℂ → ℂ} {τ 
     (hg₁ : IsAngularClassAt p g₁ τ) (heq : EqOn g₁ g₂ (ball (0 : ℂ) 1))
     {c₁ c₂ : Fin p → ℂ} {γ₁ γ₂ : ℂ → ℂ}
     (h₁ : ∀ w ∈ ball (0 : ℂ) 1, g₁ w = τ +
-      (∑ k : Fin p, (c₁ k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ₁ w)
+      (∑ k : Fin p, (c₁ k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) + γ₁ w)
     (hγ₁ : HasNontangentialLimit (fun w ↦ γ₁ w / (w - τ) ^ p) τ 0)
     (h₂ : ∀ w ∈ ball (0 : ℂ) 1, g₂ w = τ +
-      (∑ k : Fin p, (c₂ k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ₂ w)
+      (∑ k : Fin p, (c₂ k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) + γ₂ w)
     (hγ₂ : HasNontangentialLimit (fun w ↦ γ₂ w / (w - τ) ^ p) τ 0) :
     c₁ = c₂ ∧ EqOn γ₁ γ₂ (ball (0 : ℂ) 1) := by
   have hτ : ‖τ‖ = 1 := (isAngularClassAt_iff.mp hg₁).1
@@ -300,19 +311,21 @@ theorem IsAngularClassAt.coeff_eq_of_eq {p : ℕ} {g₁ g₂ : ℂ → ℂ} {τ 
       have hl₂ := hasNontangentialLimit_coeff_of_isAngularClassAt hτ h₂ hγ₂ ⟨i, hi⟩
       have hl₁' : HasNontangentialLimit
           (fun w ↦ (Nat.factorial (i + 1) : ℂ) * ((g₂ w - τ - ∑ j : Fin i,
-            (c₂ ⟨j.1, lt_trans j.2 hi⟩ / (Nat.factorial (j.1 + 1) : ℂ)) * (w - τ) ^ (j.1 + 1)) /
+            (c₂ ⟨j.val, lt_trans j.isLt hi⟩ / (Nat.factorial (j.val + 1) : ℂ)) *
+              (w - τ) ^ (j.val + 1)) /
             (w - τ) ^ (i + 1))) τ (c₁ ⟨i, hi⟩) := by
         rw [hasNontangentialLimit_iff]; intro M hM
         refine (hasNontangentialLimit_iff.mp hl₁ M hM).congr' ?_
         filter_upwards [self_mem_nhdsWithin] with w hw
         have hsum_eq : (∑ j : Fin i,
-            (c₁ ⟨j.1, lt_trans j.2 hi⟩ / (Nat.factorial (j.1 + 1) : ℂ)) * (w - τ) ^ (j.1 + 1)) =
-            ∑ j : Fin i, (c₂ ⟨j.1, lt_trans j.2 hi⟩ / (Nat.factorial (j.1 + 1) : ℂ)) *
-              (w - τ) ^ (j.1 + 1) :=
-          Finset.sum_congr rfl fun j _ ↦ by rw [ih j.1 j.2 (lt_trans j.2 hi)]
+            (c₁ ⟨j.val, lt_trans j.isLt hi⟩ / (Nat.factorial (j.val + 1) : ℂ)) *
+              (w - τ) ^ (j.val + 1)) =
+            ∑ j : Fin i, (c₂ ⟨j.val, lt_trans j.isLt hi⟩ / (Nat.factorial (j.val + 1) : ℂ)) *
+              (w - τ) ^ (j.val + 1) :=
+          Finset.sum_congr rfl fun j _ ↦ by rw [ih j.val j.isLt (lt_trans j.isLt hi)]
         rw [heq (mem_stolzRegion_iff.mp hw).1, hsum_eq]
       exact hl₁'.unique hτ hl₂
-  have hc : c₁ = c₂ := funext fun k ↦ hcoeff k.1 k.2
+  have hc : c₁ = c₂ := funext fun k ↦ hcoeff k.val k.isLt
   refine ⟨hc, fun w hw ↦ ?_⟩
   have h1w := h₁ w hw; have h2w := h₂ w hw; rw [hc] at h1w
   linear_combination -h1w + h2w + heq hw
@@ -323,12 +336,13 @@ difference-quotient limits. -/
 theorem IsAngularClassAt.coeff_unique {p : ℕ} {g : ℂ → ℂ} {τ : ℂ} (hg : IsAngularClassAt p g τ) :
     ∃! c : Fin p → ℂ, ∃ γ : ℂ → ℂ, DifferentiableOn ℂ γ (ball 0 1) ∧
       (∀ w ∈ ball (0 : ℂ) 1, g w = τ +
-        (∑ k : Fin p, (c k / (Nat.factorial (k.1 + 1) : ℂ)) * (w - τ) ^ (k.1 + 1)) + γ w) ∧
+        (∑ k : Fin p, (c k / (Nat.factorial (k.val + 1) : ℂ)) * (w - τ) ^ (k.val + 1)) + γ w) ∧
       HasNontangentialLimit (fun w ↦ γ w / (w - τ) ^ p) τ 0 ∧
       ∀ k : Fin p, HasNontangentialLimit
-        (fun w ↦ (Nat.factorial (k.1 + 1) : ℂ) * ((g w - τ - ∑ j : Fin k.1,
-          (c ⟨j.1, lt_trans j.2 k.2⟩ / (Nat.factorial (j.1 + 1) : ℂ)) * (w - τ) ^ (j.1 + 1)) /
-          (w - τ) ^ (k.1 + 1))) τ (c k) := by
+        (fun w ↦ (Nat.factorial (k.val + 1) : ℂ) * ((g w - τ - ∑ j : Fin k.val,
+          (c ⟨j.val, lt_trans j.isLt k.isLt⟩ / (Nat.factorial (j.val + 1) : ℂ)) *
+            (w - τ) ^ (j.val + 1)) /
+          (w - τ) ^ (k.val + 1))) τ (c k) := by
   obtain ⟨hτ, _, _, c, γ, hγ, hrep, hγ_lim⟩ := isAngularClassAt_iff.mp hg
   refine ⟨c, ⟨γ, hγ, hrep, hγ_lim,
     hasNontangentialLimit_coeff_of_isAngularClassAt hτ hrep hγ_lim⟩, ?_⟩
@@ -519,8 +533,8 @@ theorem uhpHerglotz_sub_eq_add_tail {f : ℂ → ℂ} (hf : IsParabolicAtInf f)
         exact div_le_div_of_nonneg_left (by positivity) hzim htz_ge
     simpa only [integral_zero] using hdom
 
-/-- **First-moment `L^1` Herglotz criterion (`\label{thm:uhp-angular-class-first-moment}`)**:
-if `f` is parabolic at `∞` with `Integrable (fun t : ℝ ↦ |t|) (uhpHerglotzMeasure f)` and
+/-- **First-moment `L^1` Herglotz criterion**:
+if `f` is parabolic at `∞` with `Integrable (fun t: ℝ ↦ |t|) (uhpHerglotzMeasure f)` and
 `‖τ‖ = 1`, then `uhpToDiscConj τ f ∈ C_A^2(τ)` with coefficients `c₁ = 1` and
 `c₂ = -I * τ⁻¹ * (uhpHerglotzShift f - ∫ t, t ∂(uhpHerglotzMeasure f))`. -/
 theorem IsParabolicAtInf.isAngularClassAt_two_uhpToDiscConj {f : ℂ → ℂ}

@@ -27,6 +27,12 @@ axioms.
   `NumberTheory.Discrepancy.starDiscrepancy_le_of_koksma_hlawka`:
   exact Hardy--Krause variation of anchored-box indicators and sharpness of the Koksma--Hlawka
   inequality.
+
+## References
+
+* Jasmin Fiedler, Michael Gnewuch, Christian Weiß, *New Bounds for the Extreme and the Star
+  Discrepancy of Double-Infinite Matrices*, arXiv:2305.04686 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -106,23 +112,23 @@ private lemma existsUnique_mem_cellBox {d : ℕ} (G : Fin d → UnitGrid) {z : F
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [(G i).zero_eq]; exact hzi.1⟩
     let j₀ := S.max' ⟨0, h0S⟩
     have hj₀le : (G i).pts j₀ ≤ z i := (Finset.mem_filter.mp (S.max'_mem ⟨0, h0S⟩)).2
-    have hj₀lt : j₀.1 < (G i).len := by
+    have hj₀lt : j₀.val < (G i).len := by
       by_contra hge
       have heq : j₀ = Fin.last (G i).len :=
-        Fin.ext (by simp only [Fin.val_last]; have := j₀.2; omega)
+        Fin.ext (by simp only [Fin.val_last]; have := j₀.isLt; omega)
       rw [heq, (G i).last_eq] at hj₀le; linarith [hzi.2]
-    refine ⟨⟨j₀.1, hj₀lt⟩, hj₀le, ?_⟩
+    refine ⟨⟨j₀.val, hj₀lt⟩, hj₀le, ?_⟩
     by_contra hnot; push Not at hnot
-    have hmem : (⟨j₀.1, hj₀lt⟩ : Fin (G i).len).succ ∈ S :=
+    have hmem : (⟨j₀.val, hj₀lt⟩ : Fin (G i).len).succ ∈ S :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩
     have hle := S.le_max' _ hmem
-    change j₀.1 + 1 ≤ j₀.1 at hle; omega
+    change j₀.val + 1 ≤ j₀.val at hle; omega
   choose c hc using hex
   refine ⟨c, mem_axisBox.mpr fun i ↦ by rw [gridLo_apply, gridHi_apply]; exact hc i,
     fun c' hc' ↦ funext fun i ↦ Fin.ext ?_⟩
   have h1 := mem_axisBox.mp hc' i; rw [gridLo_apply, gridHi_apply] at h1; have h2 := hc i
-  have hlt1 : (c' i).1 < (c i).1 + 1 := (G i).strictMono.lt_iff_lt.mp (h1.1.trans_lt h2.2)
-  have hlt2 : (c i).1 < (c' i).1 + 1 := (G i).strictMono.lt_iff_lt.mp (h2.1.trans_lt h1.2)
+  have hlt1 : (c' i).val < (c i).val + 1 := (G i).strictMono.lt_iff_lt.mp (h1.1.trans_lt h2.2)
+  have hlt2 : (c i).val < (c' i).val + 1 := (G i).strictMono.lt_iff_lt.mp (h2.1.trans_lt h1.2)
   omega
 
 private noncomputable def gridStep {d : ℕ} (G : Fin d → UnitGrid)
@@ -181,9 +187,9 @@ private lemma stepLower_eq_abel_hlawka {d : ℕ} (G : Fin d → UnitGrid) (f : (
     gridStep G (fun c ↦ f (gridLo G c)) z =
       f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
         (-1 : ℝ) ^ u.card *
-          ∑ c : (i : u) → Fin (G i.1).len,
+          ∑ c : (i : u) → Fin (G i.val).len,
             alternatingDiff (faceRestrict f u)
-              (gridLo (fun i : u ↦ G i.1) c) (gridHi (fun i : u ↦ G i.1) c) *
+              (gridLo (fun i : u ↦ G i.val) c) (gridHi (fun i : u ↦ G i.val) c) *
               (BracketingCover.anchoredBox
                 (fun i : Fin d ↦ if h : i ∈ u then (G i).pts (c ⟨i, h⟩).succ else 1)).indicator
                 (1 : (Fin d → ℝ) → ℝ) z := by
@@ -191,23 +197,24 @@ private lemma stepLower_eq_abel_hlawka {d : ℕ} (G : Fin d → UnitGrid) (f : (
   rw [gridStep_of_mem_cellBox G (fun c ↦ f (gridLo G c)) hc₀,
     eq_one_add_sum_alternatingDiff_faceRestrict f (gridLo G c₀)]
   congr 1; refine Finset.sum_congr rfl fun u _ ↦ congrArg _ ?_
-  let p : ∀ i : u, Fin (((G i.1).len - (c₀ i.1).1) + 1) → ℝ := fun i r ↦
-    (G i.1).pts ⟨(c₀ i.1).1 + r.1, by have := (c₀ i.1).2; have := r.2; omega⟩
-  have h0 : ∀ i : u, p i 0 = gridLo G c₀ i.1 := fun i ↦ by rw [gridLo_apply]; rfl
-  have h1 : ∀ i : u, p i (Fin.last ((G i.1).len - (c₀ i.1).1)) = 1 := fun i ↦ by
-    rw [← (G i.1).last_eq]; dsimp only [p]; congr 1
-    exact Fin.ext (Nat.add_sub_cancel' (c₀ i.1).2.le)
-  rw [alternatingDiff_eq_sum_subgrid (faceRestrict f u) (fun i : u ↦ gridLo G c₀ i.1)
-    (fun _ : u ↦ 1) (fun i : u ↦ (G i.1).len - (c₀ i.1).1) p h0 h1]
-  have hmem : ∀ c : (i : u) → Fin (G i.1).len,
+  let p : ∀ i : u, Fin (((G i.val).len - (c₀ i.val).val) + 1) → ℝ := fun i r ↦
+    (G i.val).pts ⟨(c₀ i.val).val + r.val, by have := (c₀ i.val).isLt; have := r.isLt; omega⟩
+  have h0 : ∀ i : u, p i 0 = gridLo G c₀ i.val := fun i ↦ by rw [gridLo_apply]; rfl
+  have h1 : ∀ i : u, p i (Fin.last ((G i.val).len - (c₀ i.val).val)) = 1 := fun i ↦ by
+    rw [← (G i.val).last_eq]; dsimp only [p]; congr 1
+    exact Fin.ext (Nat.add_sub_cancel' (c₀ i.val).isLt.le)
+  rw [alternatingDiff_eq_sum_subgrid (faceRestrict f u) (fun i : u ↦ gridLo G c₀ i.val)
+    (fun _ : u ↦ 1) (fun i : u ↦ (G i.val).len - (c₀ i.val).val) p h0 h1]
+  have hmem : ∀ c : (i : u) → Fin (G i.val).len,
       z ∈ BracketingCover.anchoredBox
         (fun i : Fin d ↦ if h : i ∈ u then (G i).pts (c ⟨i, h⟩).succ else 1) ↔
-      ∀ i : u, (c₀ i.1).1 ≤ (c i).1 := fun c ↦ by
+      ∀ i : u, (c₀ i.val).val ≤ (c i).val := fun c ↦ by
     rw [BracketingCover.mem_anchoredBox_iff]
     refine ⟨fun h i ↦ ?_, fun h i ↦ ?_⟩
-    · have hi := (h i.1).2; simp only [i.2, ↓reduceDIte] at hi
-      have hlo := (mem_axisBox.mp hc₀ i.1).1; rw [gridLo_apply] at hlo
-      have hlt : (c₀ i.1).1 < (c i).1 + 1 := (G i.1).strictMono.lt_iff_lt.mp (hlo.trans_lt hi)
+    · have hi := (h i.val).2; simp only [i.property, ↓reduceDIte] at hi
+      have hlo := (mem_axisBox.mp hc₀ i.val).1; rw [gridLo_apply] at hlo
+      have hlt : (c₀ i.val).val < (c i).val + 1 :=
+          (G i.val).strictMono.lt_iff_lt.mp (hlo.trans_lt hi)
       omega
     · refine ⟨(mem_unitCube.mp hz i).1, ?_⟩
       by_cases hiu : i ∈ u
@@ -215,31 +222,32 @@ private lemma stepLower_eq_abel_hlawka {d : ℕ} (G : Fin d → UnitGrid) (f : (
         have hhi := (mem_axisBox.mp hc₀ i).2; rw [gridHi_apply] at hhi
         exact hhi.trans_le ((G i).strictMono.monotone (Nat.succ_le_succ (h ⟨i, hiu⟩)))
       · simp only [hiu, ↓reduceDIte]; exact (mem_unitCube.mp hz i).2
-  have hfilt : ∑ c : (i : u) → Fin (G i.1).len,
+  have hfilt : ∑ c : (i : u) → Fin (G i.val).len,
       alternatingDiff (faceRestrict f u)
-        (gridLo (fun i : u ↦ G i.1) c) (gridHi (fun i : u ↦ G i.1) c) *
+        (gridLo (fun i : u ↦ G i.val) c) (gridHi (fun i : u ↦ G i.val) c) *
         (BracketingCover.anchoredBox
           (fun i : Fin d ↦ if h : i ∈ u then (G i).pts (c ⟨i, h⟩).succ else 1)).indicator
           (1 : (Fin d → ℝ) → ℝ) z =
-      ∑ c ∈ Finset.univ.filter (fun c : (i : u) → Fin (G i.1).len ↦ ∀ i : u, (c₀ i.1).1 ≤ (c i).1),
+      ∑ c ∈ Finset.univ.filter (fun c : (i : u) →
+          Fin (G i.val).len ↦ ∀ i : u, (c₀ i.val).val ≤ (c i).val),
         alternatingDiff (faceRestrict f u)
-          (gridLo (fun i : u ↦ G i.1) c) (gridHi (fun i : u ↦ G i.1) c) := by
+          (gridLo (fun i : u ↦ G i.val) c) (gridHi (fun i : u ↦ G i.val) c) := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    by_cases h : ∀ i : u, (c₀ i.1).1 ≤ (c i).1
+    by_cases h : ∀ i : u, (c₀ i.val).val ≤ (c i).val
     · rw [Set.indicator_of_mem ((hmem c).mpr h), Pi.one_apply, mul_one,
         ite_eq_left_iff.mpr fun hn ↦ (hn h).elim]
     · rw [Set.indicator_of_notMem (mt (hmem c).mp h), mul_zero,
         ite_eq_right_iff.mpr fun hy ↦ (h hy).elim]
   rw [hfilt]
-  refine Finset.sum_bij (fun c _ i ↦ ⟨(c₀ i.1).1 + (c i).1, by
-      have := (c₀ i.1).2; have := (c i).2; omega⟩) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun c _ i ↦ ⟨(c₀ i.val).val + (c i).val, by
+      have := (c₀ i.val).isLt; have := (c i).isLt; omega⟩) ?_ ?_ ?_ ?_
   · intro c _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ by dsimp only; omega⟩
   · intro c₁ _ c₂ _ heq
     ext i; have hv := congrArg Fin.val (congrFun heq i); dsimp only at hv; omega
   · intro c hc
     have hle := (Finset.mem_filter.mp hc).2
-    refine ⟨fun i ↦ ⟨(c i).1 - (c₀ i.1).1, by have := (c i).2; have := hle i; omega⟩,
+    refine ⟨fun i ↦ ⟨(c i).val - (c₀ i.val).val, by have := (c i).isLt; have := hle i; omega⟩,
       Finset.mem_univ _, funext fun i ↦ Fin.ext (Nat.add_sub_cancel' (hle i))⟩
   · intro c _; simp only [gridLo_def, gridHi_def]; rfl
 
@@ -252,20 +260,20 @@ private lemma abs_avg_sub_integral_stepLower_le {d n : ℕ} (hn : 1 ≤ n) {f : 
   have hnr : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hstep_x : ∀ k : Fin n, gridStep G (fun c ↦ f (gridLo G c)) (x k) = f (x k) := fun k ↦ by
     choose j hj using hGx k
-    have hjlt : ∀ i, (j i).1 < (G i).len := fun i ↦ by
+    have hjlt : ∀ i, (j i).val < (G i).len := fun i ↦ by
       by_contra hge
       have heq : j i = Fin.last (G i).len :=
-        Fin.ext (by simp only [Fin.val_last]; have := (j i).2; omega)
+        Fin.ext (by simp only [Fin.val_last]; have := (j i).isLt; omega)
       have h1 := hj i; rw [heq, (G i).last_eq] at h1
       linarith [(mem_unitCube.mp (hx k) i).2]
-    let c : ∀ i : Fin d, Fin (G i).len := fun i ↦ ⟨(j i).1, hjlt i⟩
+    let c : ∀ i : Fin d, Fin (G i).len := fun i ↦ ⟨(j i).val, hjlt i⟩
     have hc : x k ∈ cellBox G c := mem_axisBox.mpr fun i ↦ by
       have hlo : (G i).pts (c i).castSucc = x k i := by rw [← hj i]; rfl
       rw [gridLo_apply, gridHi_apply, hlo]
       exact ⟨le_rfl, hlo ▸ (G i).castSucc_lt_succ (c i)⟩
     rw [gridStep_of_mem_cellBox G _ hc]
     congr 1; ext i; rw [gridLo_apply, ← hj i]; rfl
-  let B (u : Finset (Fin d)) (c : (i : u) → Fin (G i.1).len) : Set (Fin d → ℝ) :=
+  let B (u : Finset (Fin d)) (c : (i : u) → Fin (G i.val).len) : Set (Fin d → ℝ) :=
     BracketingCover.anchoredBox
       (fun i : Fin d ↦ if h : i ∈ u then (G i).pts (c ⟨i, h⟩).succ else 1)
   have hB_mem : ∀ u c, B u c ∈ BracketingCover.anchoredBoxes d := fun u c ↦
@@ -274,25 +282,25 @@ private lemma abs_avg_sub_integral_stepLower_le {d n : ℕ} (hn : 1 ≤ n) {f : 
         split_ifs with h
         · exact (G i).pts_mem_Icc _
         · exact ⟨zero_le_one, le_rfl⟩, rfl⟩
-  let Δ (u : Finset (Fin d)) (c : (i : u) → Fin (G i.1).len) : ℝ :=
+  let Δ (u : Finset (Fin d)) (c : (i : u) → Fin (G i.val).len) : ℝ :=
     alternatingDiff (faceRestrict f u)
-      (gridLo (fun i : u ↦ G i.1) c) (gridHi (fun i : u ↦ G i.1) c)
+      (gridLo (fun i : u ↦ G i.val) c) (gridHi (fun i : u ↦ G i.val) c)
   have havg : (1 / (n : ℝ)) * ∑ k : Fin n, f (x k) =
       f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
           Δ u c * ((pointCount x (B u c) : ℝ) / (n : ℝ)) := by
     have hsum : ∑ k : Fin n, f (x k) =
         (n : ℝ) * f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-          (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+          (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
             Δ u c * (pointCount x (B u c) : ℝ) := by
       calc ∑ k : Fin n, f (x k)
           = ∑ k : Fin n,
               (f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-              (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+              (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
                 Δ u c * (B u c).indicator (1 : (Fin d → ℝ) → ℝ) (x k)) :=
             Finset.sum_congr rfl fun k _ ↦ by rw [← hstep_x k, stepLower_eq_abel_hlawka G f (hx k)]
         _ = (n : ℝ) * f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-              (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+              (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
                 Δ u c * (pointCount x (B u c) : ℝ) := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
               nsmul_eq_mul, Finset.sum_comm]
@@ -306,12 +314,12 @@ private lemma abs_avg_sub_integral_stepLower_le {d n : ℕ} (hn : 1 ≤ n) {f : 
     refine Finset.sum_congr rfl fun c _ ↦ by ring
   have hint : ∫ z in BracketingCover.closedUnitCube d, gridStep G (fun c ↦ f (gridLo G c)) z =
       f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
           Δ u c * volume.real (B u c) := by
     have hcongr : ∫ z in BracketingCover.closedUnitCube d, gridStep G (fun c ↦ f (gridLo G c)) z =
         ∫ z in BracketingCover.closedUnitCube d,
           (f 1 + ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-            (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+            (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
               Δ u c * (B u c).indicator (1 : (Fin d → ℝ) → ℝ) z) := by
       rw [← setIntegral_congr_set (unitCube_ae_eq_closedUnitCube d),
         ← setIntegral_congr_set (unitCube_ae_eq_closedUnitCube d)]
@@ -337,7 +345,7 @@ private lemma abs_avg_sub_integral_stepLower_le {d n : ℕ} (hn : 1 ≤ n) {f : 
   have hdiff : (1 / (n : ℝ)) * ∑ k : Fin n, f (x k) -
       ∫ z in BracketingCover.closedUnitCube d, gridStep G (fun c ↦ f (gridLo G c)) z =
       ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
-        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.1).len,
+        (-1 : ℝ) ^ u.card * ∑ c : (i : u) → Fin (G i.val).len,
           Δ u c * (-BracketingCover.normLocalDiscrepancy x (B u c)) := by
     rw [havg, hint, add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -348,15 +356,16 @@ private lemma abs_avg_sub_integral_stepLower_le {d n : ℕ} (hn : 1 ≤ n) {f : 
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u hu ↦ ?_)
   rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  calc ∑ c : (i : u) → Fin (G i.1).len,
+  calc ∑ c : (i : u) → Fin (G i.val).len,
         |Δ u c * -BracketingCover.normLocalDiscrepancy x (B u c)|
-      ≤ ∑ c : (i : u) → Fin (G i.1).len, |Δ u c| * BracketingCover.starDiscrepancy x := by
+      ≤ ∑ c : (i : u) → Fin (G i.val).len, |Δ u c| * BracketingCover.starDiscrepancy x := by
         refine Finset.sum_le_sum fun c _ ↦ ?_
         rw [abs_mul, abs_neg]
         exact mul_le_mul_of_nonneg_left
-          (BracketingCover.abs_normLocalDiscrepancy_le_discrepancy x (hB_mem u c)
-            (BracketingCover.bddAbove_image_anchoredBoxes x)) (abs_nonneg _)
-    _ = gridVariation (faceRestrict f u) (fun i : u ↦ G i.1) *
+          ((BracketingCover.abs_normLocalDiscrepancy_le_discrepancy x (hB_mem u c)
+            (BracketingCover.bddAbove_image_anchoredBoxes x)).trans_eq
+            (BracketingCover.starDiscrepancy_def x).symm) (abs_nonneg _)
+    _ = gridVariation (faceRestrict f u) (fun i : u ↦ G i.val) *
           BracketingCover.starDiscrepancy x := by rw [← Finset.sum_mul, gridVariation_def]
     _ ≤ (vitaliVariation (faceRestrict f u)).toReal * BracketingCover.starDiscrepancy x :=
         mul_le_mul_of_nonneg_right
@@ -383,8 +392,8 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
       ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
         ∑ w ∈ (Finset.univ \ u).powerset,
           |alternatingDiff (faceRestrict f (u ∪ w))
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.1)
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.1 ∈ u then z c i.1 else 1)| := fun c ↦ by
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.val)
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.val ∈ u then z c i.val else 1)| := fun c ↦ by
     rw [sub_eq_sum_alternatingDiff_faceRestrict f (gridLo G c) (z c)]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ ↦ ?_)
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun w _ ↦ ?_)
@@ -393,73 +402,74 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
       ∑ c : ∀ i : Fin d, Fin (G i).len,
         (∑ w ∈ (Finset.univ \ u).powerset,
           |alternatingDiff (faceRestrict f (u ∪ w))
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.1)
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.1 ∈ u then z c i.1 else 1)|) *
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.val)
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.val ∈ u then z c i.val else 1)|) *
           volume.real (cellBox G c) ≤ gridMesh G * (hardyKrauseVariation f).toReal := by
     intro u hu
     have hu_ne : u.Nonempty := (Finset.mem_filter.mp hu).2
-    let eU : ((i : u) → Fin (G i.1).len) ×
-        ((i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.1).len)
+    let eU : ((i : u) → Fin (G i.val).len) ×
+        ((i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.val).len)
         ≃ (∀ i : Fin d, Fin (G i).len) :=
       { toFun := fun ⟨cu, cv⟩ i ↦
           if h : i ∈ u then cu ⟨i, h⟩ else cv ⟨i, Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, h⟩⟩
-        invFun := fun c ↦ (fun i ↦ c i.1, fun i ↦ c i.1)
+        invFun := fun c ↦ (fun i ↦ c i.val, fun i ↦ c i.val)
         left_inv := fun ⟨cu, cv⟩ ↦ by
           ext i
-          · simp [i.2]
-          · have hni : i.1 ∉ u := (Finset.mem_sdiff.mp i.2).2
+          · simp [i.property]
+          · have hni : i.val ∉ u := (Finset.mem_sdiff.mp i.property).2
             simp [hni]
         right_inv := fun c ↦ by ext i; by_cases h : i ∈ u <;> simp [h] }
     have hvol_split : ∀ cu cv, volume.real (cellBox G (eU (cu, cv))) =
-        (∏ i : u, ((G i.1).pts (cu i).succ - (G i.1).pts (cu i).castSucc)) *
+        (∏ i : u, ((G i.val).pts (cu i).succ - (G i.val).pts (cu i).castSucc)) *
         (∏ j : (Finset.univ \ u : Finset (Fin d)),
-          ((G j.1).pts (cv j).succ - (G j.1).pts (cv j).castSucc)) := fun cu cv ↦ by
+          ((G j.val).pts (cv j).succ - (G j.val).pts (cv j).castSucc)) := fun cu cv ↦ by
       rw [volume_real_cellBox, ← Finset.prod_filter_mul_prod_filter_not Finset.univ (· ∈ u)]
       congr 1
       · rw [show Finset.univ.filter (· ∈ u) = u by ext i; simp, ← Finset.prod_coe_sort u]
-        exact Finset.prod_congr rfl fun i _ ↦ by simp [eU, i.2]
+        exact Finset.prod_congr rfl fun i _ ↦ by simp [eU, i.property]
       · rw [show Finset.univ.filter (· ∉ u) = Finset.univ \ u by ext i; simp,
           ← Finset.prod_coe_sort (Finset.univ \ u)]
-        exact Finset.prod_congr rfl fun j _ ↦ by simp [eU, (Finset.mem_sdiff.mp j.2).2]
-    have hvol_u_le : ∀ cu : (i : u) → Fin (G i.1).len,
-        ∏ i : u, ((G i.1).pts (cu i).succ - (G i.1).pts (cu i).castSucc) ≤ gridMesh G := fun cu ↦ by
+        exact Finset.prod_congr rfl fun j _ ↦ by simp [eU, (Finset.mem_sdiff.mp j.property).2]
+    have hvol_u_le : ∀ cu : (i : u) → Fin (G i.val).len,
+        ∏ i : u, ((G i.val).pts (cu i).succ - (G i.val).pts (cu i).castSucc) ≤ gridMesh G :=
+            fun cu ↦ by
       rcases hu_ne with ⟨i₀, hi₀⟩
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (⟨i₀, hi₀⟩ : u))]
       have h1 : (G i₀).pts (cu ⟨i₀, hi₀⟩).succ - (G i₀).pts (cu ⟨i₀, hi₀⟩).castSucc ≤ gridMesh G :=
         sub_le_gridMesh G i₀ _
       have h2 : ∏ i ∈ Finset.univ.erase (⟨i₀, hi₀⟩ : u),
-          ((G i.1).pts (cu i).succ - (G i.1).pts (cu i).castSucc) ≤ 1 := by
+          ((G i.val).pts (cu i).succ - (G i.val).pts (cu i).castSucc) ≤ 1 := by
         refine Finset.induction_on (Finset.univ.erase (⟨i₀, hi₀⟩ : u)) (by simp) fun a s ha ih ↦ ?_
         rw [Finset.prod_insert ha]
-        exact (mul_le_mul ((G a.1).sub_le_one _) ih
-          (Finset.prod_nonneg fun i _ ↦ sub_nonneg.mpr ((G i.1).castSucc_lt_succ _).le)
+        exact (mul_le_mul ((G a.val).sub_le_one _) ih
+          (Finset.prod_nonneg fun i _ ↦ sub_nonneg.mpr ((G i.val).castSucc_lt_succ _).le)
           zero_le_one).trans_eq (mul_one 1)
       exact (mul_le_mul h1 h2
-        (Finset.prod_nonneg fun i _ ↦ sub_nonneg.mpr ((G i.1).castSucc_lt_succ _).le)
+        (Finset.prod_nonneg fun i _ ↦ sub_nonneg.mpr ((G i.val).castSucc_lt_succ _).le)
         (gridMesh_nonneg G)).trans_eq (mul_one _)
-    have hcv_bound : ∀ (cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.1).len)
+    have hcv_bound : ∀ (cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.val).len)
         (w : Finset (Fin d)), w ∈ (Finset.univ \ u).powerset →
-        ∑ cu : (i : u) → Fin (G i.1).len,
+        ∑ cu : (i : u) → Fin (G i.val).len,
           |alternatingDiff (faceRestrict f (u ∪ w))
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.1)
-            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.1 ∈ u then z (eU (cu, cv)) i.1 else 1)| ≤
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.val)
+            (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.val ∈ u then z (eU (cu, cv)) i.val else 1)| ≤
           (vitaliVariation (faceRestrict f (u ∪ w))).toReal := fun cv w _ ↦ by
       let S (i : (u ∪ w : Finset (Fin d))) : Finset ℝ :=
-        (Finset.univ.image (G i.1).pts) ∪
-          (Finset.univ.image fun cu : (j : u) → Fin (G j.1).len ↦ z (eU (cu, cv)) i.1)
+        (Finset.univ.image (G i.val).pts) ∪
+          (Finset.univ.image fun cu : (j : u) → Fin (G j.val).len ↦ z (eU (cu, cv)) i.val)
       have hS : ∀ i, ∀ t ∈ S i, t ∈ Set.Icc (0 : ℝ) 1 := fun i t ht ↦ by
         rcases Finset.mem_union.mp ht with ht1 | ht2
-        · rcases Finset.mem_image.mp ht1 with ⟨j, _, rfl⟩; exact (G i.1).pts_mem_Icc j
+        · rcases Finset.mem_image.mp ht1 with ⟨j, _, rfl⟩; exact (G i.val).pts_mem_Icc j
         · rcases Finset.mem_image.mp ht2 with ⟨cu, _, rfl⟩; exact hzIcc _ _
       let H : (u ∪ w : Finset (Fin d)) → UnitGrid := fun i ↦ UnitGrid.ofFinset (S i) (hS i)
       have hle := sum_abs_alternatingDiff_subboxes_le_gridVariation (faceRestrict f (u ∪ w)) H
         Finset.univ
-        (fun cu i ↦ gridLo G (eU (cu, cv)) i.1)
-        (fun cu i ↦ if i.1 ∈ u then z (eU (cu, cv)) i.1 else 1)
+        (fun cu i ↦ gridLo G (eU (cu, cv)) i.val)
+        (fun cu i ↦ if i.val ∈ u then z (eU (cu, cv)) i.val else 1)
         (fun cu _ i ↦ by
           split_ifs with hi
-          · exact (hz (eU (cu, cv))).1 i.1
-          · rw [gridLo_apply]; exact ((G i.1).pts_mem_Icc _).2)
+          · exact (hz (eU (cu, cv))).1 i.val
+          · rw [gridLo_apply]; exact ((G i.val).pts_mem_Icc _).2)
         (fun cu _ i ↦ by
           rw [gridLo_apply]
           exact UnitGrid.exists_pts_ofFinset_eq (hS i)
@@ -473,20 +483,20 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
           have hex : ∃ i : u, cu₁ i ≠ cu₂ i := by
             by_contra hall; push Not at hall; exact hne (funext hall)
           rcases hex with ⟨i, hi⟩
-          let i' : (u ∪ w : Finset (Fin d)) := ⟨i.1, Finset.mem_union_left w i.2⟩
+          let i' : (u ∪ w : Finset (Fin d)) := ⟨i.val, Finset.mem_union_left w i.property⟩
           have ha₁ := (h₁ i').1; have hb₁ := (h₁ i').2
           have ha₂ := (h₂ i').1; have hb₂ := (h₂ i').2
-          simp only [i', i.2, ↓reduceIte, gridLo_apply, gridHi_apply, eU, Equiv.coe_fn_mk,
+          simp only [i', i.property, ↓reduceIte, gridLo_apply, gridHi_apply, eU, Equiv.coe_fn_mk,
             ↓reduceDIte] at ha₁ hb₁ ha₂ hb₂
           have hltH := (H i').castSucc_lt_succ (cell i')
-          have hz₁ : z (eU (cu₁, cv)) i.1 ≤ (G i.1).pts (cu₁ i).succ := by
-            simpa [eU, i.2] using (hz (eU (cu₁, cv))).2 i.1
-          have hz₂ : z (eU (cu₂, cv)) i.1 ≤ (G i.1).pts (cu₂ i).succ := by
-            simpa [eU, i.2] using (hz (eU (cu₂, cv))).2 i.1
-          have h12 : (cu₁ i).1 < (cu₂ i).1 + 1 :=
-            (G i.1).strictMono.lt_iff_lt.mp (ha₁.trans_lt (hltH.trans_le (hb₂.trans hz₂)))
-          have h21 : (cu₂ i).1 < (cu₁ i).1 + 1 :=
-            (G i.1).strictMono.lt_iff_lt.mp (ha₂.trans_lt (hltH.trans_le (hb₁.trans hz₁)))
+          have hz₁ : z (eU (cu₁, cv)) i.val ≤ (G i.val).pts (cu₁ i).succ := by
+            simpa [eU, i.property] using (hz (eU (cu₁, cv))).2 i.val
+          have hz₂ : z (eU (cu₂, cv)) i.val ≤ (G i.val).pts (cu₂ i).succ := by
+            simpa [eU, i.property] using (hz (eU (cu₂, cv))).2 i.val
+          have h12 : (cu₁ i).val < (cu₂ i).val + 1 :=
+            (G i.val).strictMono.lt_iff_lt.mp (ha₁.trans_lt (hltH.trans_le (hb₂.trans hz₂)))
+          have h21 : (cu₂ i).val < (cu₁ i).val + 1 :=
+            (G i.val).strictMono.lt_iff_lt.mp (ha₂.trans_lt (hltH.trans_le (hb₁.trans hz₁)))
           exact hi (Fin.ext (by omega)))
       exact hle.trans (gridVariation_le_vitaliVariation_toReal
         (vitaliVariation_faceRestrict_ne_top hf (hu_ne.mono Finset.subset_union_left)) H)
@@ -510,40 +520,40 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
       rcases Finset.mem_image.mp hv with ⟨w, _, rfl⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu_ne.mono Finset.subset_union_left⟩
     rw [← eU.sum_comp, Fintype.sum_prod_type_right]
-    let pcv (cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.1).len) : ℝ :=
+    let pcv (cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.val).len) : ℝ :=
       ∏ j : (Finset.univ \ u : Finset (Fin d)),
-        ((G j.1).pts (cv j).succ - (G j.1).pts (cv j).castSucc)
+        ((G j.val).pts (cv j).succ - (G j.val).pts (cv j).castSucc)
     have hpcv_nonneg : ∀ cv, 0 ≤ pcv cv := fun cv ↦
-      Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr ((G j.1).castSucc_lt_succ _).le
+      Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr ((G j.val).castSucc_lt_succ _).le
     have hvol_cv : ∑ cv, pcv cv = 1 := by
       dsimp only [pcv]
       rw [← Fintype.prod_sum
-        (fun (j : (Finset.univ \ u : Finset (Fin d))) (k : Fin (G j.1).len) ↦
-          (G j.1).pts k.succ - (G j.1).pts k.castSucc)]
-      exact Finset.prod_eq_one fun j _ ↦ (G j.1).sum_sub_eq_one
-    calc ∑ cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.1).len,
-            ∑ cu : (i : u) → Fin (G i.1).len,
+        (fun (j : (Finset.univ \ u : Finset (Fin d))) (k : Fin (G j.val).len) ↦
+          (G j.val).pts k.succ - (G j.val).pts k.castSucc)]
+      exact Finset.prod_eq_one fun j _ ↦ (G j.val).sum_sub_eq_one
+    calc ∑ cv : (i : (Finset.univ \ u : Finset (Fin d))) → Fin (G i.val).len,
+            ∑ cu : (i : u) → Fin (G i.val).len,
               (∑ w ∈ (Finset.univ \ u).powerset,
                 |alternatingDiff (faceRestrict f (u ∪ w))
-                  (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.1)
+                  (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.val)
                   (fun i : (u ∪ w : Finset (Fin d)) ↦
-                    if i.1 ∈ u then z (eU (cu, cv)) i.1 else 1)|) *
+                    if i.val ∈ u then z (eU (cu, cv)) i.val else 1)|) *
                 volume.real (cellBox G (eU (cu, cv)))
         ≤ ∑ cv, (gridMesh G * pcv cv) * (hardyKrauseVariation f).toReal := by
           refine Finset.sum_le_sum fun cv _ ↦ ?_
-          have hstep1 : ∑ cu : (i : u) → Fin (G i.1).len,
+          have hstep1 : ∑ cu : (i : u) → Fin (G i.val).len,
                 (∑ w ∈ (Finset.univ \ u).powerset,
                   |alternatingDiff (faceRestrict f (u ∪ w))
-                    (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.1)
+                    (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.val)
                     (fun i : (u ∪ w : Finset (Fin d)) ↦
-                      if i.1 ∈ u then z (eU (cu, cv)) i.1 else 1)|) *
+                      if i.val ∈ u then z (eU (cu, cv)) i.val else 1)|) *
                   volume.real (cellBox G (eU (cu, cv))) ≤
               (gridMesh G * pcv cv) *
-                ∑ w ∈ (Finset.univ \ u).powerset, ∑ cu : (i : u) → Fin (G i.1).len,
+                ∑ w ∈ (Finset.univ \ u).powerset, ∑ cu : (i : u) → Fin (G i.val).len,
                   |alternatingDiff (faceRestrict f (u ∪ w))
-                    (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.1)
+                    (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G (eU (cu, cv)) i.val)
                     (fun i : (u ∪ w : Finset (Fin d)) ↦
-                      if i.1 ∈ u then z (eU (cu, cv)) i.1 else 1)| := by
+                      if i.val ∈ u then z (eU (cu, cv)) i.val else 1)| := by
             rw [Finset.sum_comm, Finset.mul_sum]
             refine Finset.sum_le_sum fun cu _ ↦ ?_
             rw [hvol_split cu cv, mul_comm]
@@ -559,15 +569,15 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
       ≤ ∑ c, (∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
           ∑ w ∈ (Finset.univ \ u).powerset,
             |alternatingDiff (faceRestrict f (u ∪ w))
-              (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.1)
-              (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.1 ∈ u then z c i.1 else 1)|) *
+              (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.val)
+              (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.val ∈ u then z c i.val else 1)|) *
           volume.real (cellBox G c) :=
         Finset.sum_le_sum fun c _ ↦ mul_le_mul_of_nonneg_right (hpoint c) measureReal_nonneg
     _ = ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
           ∑ c, (∑ w ∈ (Finset.univ \ u).powerset,
             |alternatingDiff (faceRestrict f (u ∪ w))
-              (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.1)
-              (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.1 ∈ u then z c i.1 else 1)|) *
+              (fun i : (u ∪ w : Finset (Fin d)) ↦ gridLo G c i.val)
+              (fun i : (u ∪ w : Finset (Fin d)) ↦ if i.val ∈ u then z c i.val else 1)|) *
             volume.real (cellBox G c) := by
         simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
     _ ≤ ∑ u ∈ (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty,
@@ -576,7 +586,7 @@ private lemma sum_abs_sub_gridLo_mul_vol_le {d : ℕ} {f : (Fin d → ℝ) → �
         rw [Finset.sum_const, nsmul_eq_mul, mul_assoc]
         congr 1; congr 1
         have hEq : (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty =
-            Finset.univ.erase ∅ := by ext u; simp [Finset.nonempty_iff_ne_empty]
+            Finset.univ.erase ∅ := by ext u; simp
         rw [hEq, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
           Fintype.card_finset, Fintype.card_fin]
 
@@ -614,7 +624,7 @@ private lemma exists_grid_mesh_le {d : ℕ} (m : ℕ) (S : Fin d → Finset ℝ)
     (fun t ht ↦ (Finset.mem_union.mp ht).elim (hS i t) (hU t)) (Finset.mem_union_right (S i) hmemU)
   have hkj : k.castSucc < j := (G i).strictMono.lt_iff_lt.mp (hj.symm ▸ hlt_q1)
   have hsucc_le : k.succ ≤ j := by
-    change k.1 + 1 ≤ j.1; change k.1 < j.1 at hkj; omega
+    change k.val + 1 ≤ j.val; change k.val < j.val at hkj; omega
   have hhi_le : (G i).pts k.succ ≤ ((q + 1 : ℕ) : ℝ) / ((m : ℝ) + 1) :=
     ((G i).strictMono.monotone hsucc_le).trans_eq hj
   have hsub : ((q + 1 : ℕ) : ℝ) / ((m : ℝ) + 1) - (q : ℝ) / ((m : ℝ) + 1) = 1 / ((m : ℝ) + 1) := by
@@ -1103,7 +1113,9 @@ theorem koksma_hlawka_sharp {d n : ℕ} (hn : 1 ≤ n) (hd : 1 ≤ d) (x : Fin n
   have hne : ((fun B ↦ |BracketingCover.normLocalDiscrepancy x B|) ''
       BracketingCover.anchoredBoxes d).Nonempty :=
     (BracketingCover.anchoredBoxes_nonempty d).image _
-  rcases exists_lt_of_lt_csSup hne (sub_lt_self (BracketingCover.starDiscrepancy x) hε) with
+  rcases exists_lt_of_lt_csSup hne (by
+    rw [← BracketingCover.discrepancy_def, ← BracketingCover.starDiscrepancy_def]
+    exact sub_lt_self (BracketingCover.starDiscrepancy x) hε) with
     ⟨_, ⟨B, hB, rfl⟩, hlt⟩
   rcases BracketingCover.mem_anchoredBoxes_iff.mp hB with ⟨y, hy, rfl⟩
   by_cases hy_pos : ∀ i, 0 < y i

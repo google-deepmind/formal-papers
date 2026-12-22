@@ -35,6 +35,11 @@ satisfiability, completeness, and Tarski transfer (`Theory.isSatisfiable_RCF`,
   `FirstOrder.OrderedRing.elementarilyEquivalent_ring_real_of_isRealClosed`,
   `IsRealClosed.hasSemialgebraicProjections`,
   `FirstOrder.OrderedRing.rat_models_orderedField_and_not_RCF`.
+
+## References
+
+* Manuel Bodirsky, Mario Kummer, Andreas Thom, *Spectrahedral Shadows and Completely Positive
+  Maps on Real Closed Fields*, arXiv:2206.06312 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,7 @@ private lemma map_formula_of_ringEmbedding_isRealClosed (f : R₁ ↪[Language.r
   have _ : IsStrictOrderedRing R₂ := IsRealClosed.isStrictOrderedRing R₂
   let _ : Language.order.Structure R₁ := Language.orderStructure R₁
   let _ : Language.order.Structure R₂ := Language.orderStructure R₂
-  let fh : R₁ →+* R₂ := (ringEmbeddingEquiv R₁ R₂ f).1
+  let fh : R₁ →+* R₂ := (ringEmbeddingEquiv R₁ R₂ f).val
   let f_or := orderedRingEmbeddingOfStrictMono fh (RingHom.strictMono_of_isRealClosed fh)
   let g_or : R₁ ↪ₑ[Language.ring.sum Language.order] R₂ :=
     Theory.isModelComplete_RCF.elementaryEmbeddingOfEmbedding f_or

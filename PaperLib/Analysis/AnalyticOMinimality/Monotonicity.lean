@@ -62,13 +62,13 @@ private lemma strictMono_extend_endpoints {M : Type*} [LinearOrder M] {a b : M} 
       ∀ i : Fin (F.card + 1), Disjoint (Set.Ioo (c i.castSucc) (c i.succ)) (F : Set M) := by
   let k := F.card
   let e : Fin k ≃o F := F.orderIsoOfFin rfl
-  let c : Fin (k + 2) → M := Fin.cases a (Fin.lastCases b fun j ↦ (e j).1)
+  let c : Fin (k + 2) → M := Fin.cases a (Fin.lastCases b fun j ↦ (e j).val)
   have hc0 : c 0 = a := Fin.cases_zero
   have hclast : c (Fin.last (k + 1)) = b := by
-    change Fin.cases a (Fin.lastCases b fun j ↦ (e j).1) (Fin.last k).succ = b
+    change Fin.cases a (Fin.lastCases b fun j ↦ (e j).val) (Fin.last k).succ = b
     rw [Fin.cases_succ, Fin.lastCases_last]
-  have hcmid : ∀ j : Fin k, c j.succ.castSucc = (e j).1 := fun j ↦ by
-    change Fin.cases a (Fin.lastCases b fun j ↦ (e j).1) j.castSucc.succ = (e j).1
+  have hcmid : ∀ j : Fin k, c j.succ.castSucc = (e j).val := fun j ↦ by
+    change Fin.cases a (Fin.lastCases b fun j ↦ (e j).val) j.castSucc.succ = (e j).val
     rw [Fin.cases_succ, Fin.lastCases_castSucc]
   have hc_mono : StrictMono c := Fin.strictMono_iff_lt_succ.mpr fun i ↦ Fin.cases (by
     rw [Fin.castSucc_zero, hc0]
@@ -77,13 +77,13 @@ private lemma strictMono_extend_endpoints {M : Type*} [LinearOrder M] {a b : M} 
       exact hab
     · rw [show Fin.succ (0 : Fin (k + 1)) = (⟨0, hkpos⟩ : Fin k).succ.castSucc from Fin.ext rfl,
         hcmid]
-      exact (hF _ (e ⟨0, hkpos⟩).2).1) (fun j ↦ by
+      exact (hF _ (e ⟨0, hkpos⟩).property).1) (fun j ↦ by
     rw [hcmid j]
-    by_cases hlast : j.1 + 1 = k
+    by_cases hlast : j.val + 1 = k
     · rw [show j.succ.succ = Fin.last (k + 1) from Fin.ext (by simp [hlast]), hclast]
-      exact (hF _ (e j).2).2
-    · rw [show j.succ.succ = (⟨j.1 + 1, by omega⟩ : Fin k).succ.castSucc from Fin.ext rfl, hcmid]
-      exact e.strictMono (Nat.lt_succ_self j.1)) i
+      exact (hF _ (e j).property).2
+    · rw [show j.succ.succ = (⟨j.val + 1, by omega⟩ : Fin k).succ.castSucc from Fin.ext rfl, hcmid]
+      exact e.strictMono (Nat.lt_succ_self j.val)) i
   refine ⟨c, hc_mono, hc0, hclast, Subset.antisymm (fun x hx ↦ ?_) ?_,
     fun i ↦ Set.disjoint_left.mpr fun x hx hxF ↦ ?_⟩
   · by_cases hxF : x ∈ F
@@ -95,18 +95,19 @@ private lemma strictMono_extend_endpoints {M : Type*} [LinearOrder M] {a b : M} 
       have h0S : (0 : Fin (k + 1)) ∈ S := by simp [S, hc0, hx.1]
       let i₀ : Fin (k + 1) := S.max' ⟨0, h0S⟩
       refine ⟨i₀, (Finset.mem_filter.mp (Finset.max'_mem S ⟨0, h0S⟩)).2, ?_⟩
-      by_cases hi₀_last : i₀.1 = k
+      by_cases hi₀_last : i₀.val = k
       · rw [show i₀.succ = Fin.last (k + 1) from Fin.ext (by simp [hi₀_last]), hclast]; exact hx.2
-      · let i₁ : Fin (k + 1) := ⟨i₀.1 + 1, by omega⟩
+      · let i₁ : Fin (k + 1) := ⟨i₀.val + 1, by omega⟩
         have hle_c : x ≤ c i₀.succ := by
           rw [show i₀.succ = i₁.castSucc from Fin.ext rfl]
           refine le_of_not_gt fun hlt ↦ ?_
           have hle := Finset.le_max' S i₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
-          change i₀.1 + 1 ≤ i₀.1 at hle; omega
+          change i₀.val + 1 ≤ i₀.val at hle; omega
         refine lt_of_le_of_ne hle_c fun heq ↦ hxF ?_
-        rw [heq, show i₀.succ = (⟨i₀.1, by omega⟩ : Fin k).succ.castSucc from Fin.ext rfl, hcmid]
-        exact (e _).2
-  · exact union_subset (iUnion_subset fun j ↦ singleton_subset_iff.mpr (hcmid j ▸ hF _ (e j).2))
+        rw [heq, show i₀.succ = (⟨i₀.val, by omega⟩ : Fin k).succ.castSucc from Fin.ext rfl, hcmid]
+        exact (e _).property
+  · exact union_subset (iUnion_subset fun j ↦ singleton_subset_iff.mpr (hcmid j ▸ hF _
+      (e j).property))
       (iUnion_subset fun i _ hx ↦ ⟨(hc0 ▸ hc_mono.monotone (Fin.zero_le i.castSucc)).trans_lt hx.1,
         hx.2.trans_le (hclast ▸ hc_mono.monotone (Fin.le_last i.succ))⟩)
   · let j : Fin k := e.symm ⟨x, hxF⟩
@@ -294,7 +295,7 @@ private lemma subset_single_open_definable₁_of_cover_Ioo {u v : M} {U₁ U₂ 
     intro x y A B hxy hsubAB hAdef hBdef hAo hBo hAB hxA; by_contra hy_notA
     have hpre : ∀ W : Set M,
         ((Subtype.val : Set.Icc x y → M) ⁻¹' (W ∩ Set.Icc x y)) = Subtype.val ⁻¹' W :=
-      fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.2⟩⟩
+      fun W ↦ Set.ext fun z ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, z.property⟩⟩
     exact not_exists_definable₁_open_partition_Icc (L := L) hxy
       ⟨A ∩ Set.Icc x y, B ∩ Set.Icc x y,
         hAdef.inter (definable₁_Icc (mem_univ x) (mem_univ y)),
@@ -304,8 +305,8 @@ private lemma subset_single_open_definable₁_of_cover_Ioo {u v : M} {U₁ U₂ 
         ⟨y, (hsubAB (right_mem_Icc.mpr hxy)).resolve_left hy_notA, right_mem_Icc.mpr hxy⟩,
         hAB.mono inter_subset_left inter_subset_left,
         by rw [← union_inter_distrib_right, inter_eq_self_of_subset_right hsubAB],
-        (hpre A).symm ▸ hAo.preimage continuous_subtype_val,
-        (hpre B).symm ▸ hBo.preimage continuous_subtype_val⟩
+        (hpre A).symm ▸ hAo.preimage continuous_subtypeVal,
+        (hpre B).symm ▸ hBo.preimage continuous_subtypeVal⟩
   rcases (Set.Ioo u v).eq_empty_or_nonempty with hemp | ⟨x₀, hx₀⟩
   · rw [hemp]; exact Or.inl (empty_subset _)
   · have hsame : ∀ {A B : Set M}, Set.Ioo u v ⊆ A ∪ B →

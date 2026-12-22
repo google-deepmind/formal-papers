@@ -4,7 +4,10 @@ public import PaperLib.Probability.RandomMatrixUniversality.WignerEnsemble
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.Resolvent.RankOne
 public import TauCeti.Analysis.Matrix.Resolvent.Stability
-public import TauCeti.Probability.Moments.Bernstein
+public import TauCeti.Probability.Moments.Bernstein.Basic
+public import TauCeti.Probability.Moments.Bernstein.Freedman
+public import TauCeti.Probability.Moments.Bernstein.Maximal
+public import TauCeti.Probability.Moments.Bernstein.Moment
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Gamma
@@ -250,9 +253,11 @@ private lemma measureReal_abs_linearForm_ge_le_aux {Ω ι : Type*} [MeasurableSp
   rcases ht.eq_or_lt with rfl | ht_pos
   · exact (measureReal_mono (subset_univ _)).trans (by simp [probReal_univ])
   rcases hVY_nn.eq_or_lt with hVY0 | hVY_pos
-  · have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero (s := Finset.univ)
-      (fun k hk ↦ MemLp.of_bound (hY_meas k hk).aestronglyMeasurable (A_inf * B)
-        (by simpa [Real.norm_eq_abs] using hY_bound k hk)) hVY0.symm
+  · have hzero : ∀ᵐ ω ∂P, ∑ k : ι, Y k ω = 0 :=
+      ((TauCeti.sum_integral_sq_eq_zero_iff (s := Finset.univ) fun k hk ↦
+        (MemLp.of_bound (hY_meas k hk).aestronglyMeasurable (A_inf * B)
+          (by simpa [Real.norm_eq_abs] using hY_bound k hk)).integrable_sq).mp hVY0.symm).mono
+        fun ω hω ↦ Finset.sum_eq_zero fun k hk ↦ hω k hk
     rw [measureReal_abs_ge_eq_zero_of_ae_zero hzero ht_pos]; positivity
   refine hbern.trans (mul_le_mul_of_nonneg_left
     (exp_neg_sq_div_mono (by positivity) (by linarith [show A_inf * B * t = B * A_inf * t by ring]))
@@ -468,7 +473,7 @@ private lemma integral_exp_mul_sum_predictable_le {Ω : Type*} [MeasurableSpace 
     {t : ℝ} (ht : 0 ≤ t) (htb : t * (B * L_max) < 3) :
     ∀ m : ℕ, m ≤ n →
       ∫ ω, Real.exp (t * ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < m),
-          X k ω * W_fun k (fun l ↦ X l.1 ω)) ∂P ≤
+          X k ω * W_fun k (fun l ↦ X l.val ω)) ∂P ≤
         Real.exp ((v * ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ k.val < m), L k ^ 2) *
           t ^ 2 / (2 * (1 - t * (B * L_max) / 3))) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
@@ -482,26 +487,28 @@ private lemma integral_exp_mul_sum_predictable_le {Ω : Type*} [MeasurableSpace 
     have hsm1_eq : sm1 = insert k₀ sm := by
       ext k; simp only [sm1, sm, k₀, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_insert, Fin.ext_iff]; omega
-    let W : Fin n → Ω → ℝ := fun k ω ↦ W_fun k (fun l ↦ X l.1 ω)
+    let W : Fin n → Ω → ℝ := fun k ω ↦ W_fun k (fun l ↦ X l.val ω)
     let Sm : Ω → ℝ := fun ω ↦ ∑ k ∈ sm, X k ω * W k ω
     let κ : ℝ := t ^ 2 / (2 * (1 - t * (B * L_max) / 3))
     have hden_pos : 0 < 1 - t * (B * L_max) / 3 := by linarith
     have hκ_nn : 0 ≤ κ := by positivity
     let res : ∀ k : Fin n, k.val ≤ m → (sm → ℝ) → ({l : Fin n // l < k} → ℝ) :=
-      fun k hk u l ↦ u ⟨l.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le l.2 hk⟩⟩
+      fun k hk u l ↦ u ⟨l.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le l.property
+          hk⟩⟩
     have hres_meas (k : Fin n) (hk : k.val ≤ m) : Measurable (res k hk) :=
       Measurable.of_eval fun _ ↦ measurable_pi_apply _
     let S_fun : (sm → ℝ) → ℝ := fun u ↦
-      ∑ k ∈ sm.attach, u k * W_fun k.1 (res k.1 (le_of_lt (Finset.mem_filter.mp k.2).2) u)
+      ∑ k ∈ sm.attach, u k * W_fun k.val (res k.val (le_of_lt
+          (Finset.mem_filter.mp k.property).2) u)
     have hS_fun_meas : Measurable S_fun := Finset.measurable_sum _ fun k _ ↦
       (measurable_pi_apply k).mul
-        ((hW_meas k.1).comp (hres_meas k.1 (le_of_lt (Finset.mem_filter.mp k.2).2)))
-    have hS_eq (ω : Ω) : Sm ω = S_fun (fun i : sm ↦ X i.1 ω) :=
-      (Finset.sum_attach sm (fun k ↦ X k ω * W_fun k (fun l ↦ X l.1 ω))).symm
-    have hSm_meas : AEMeasurable Sm P := (show Sm = S_fun ∘ (fun ω (i : sm) ↦ X i.1 ω) from
-      funext hS_eq) ▸ hS_fun_meas.comp_aemeasurable (AEMeasurable.of_eval fun i ↦ hmeas i.1)
+        ((hW_meas k.val).comp (hres_meas k.val (le_of_lt (Finset.mem_filter.mp k.property).2)))
+    have hS_eq (ω : Ω) : Sm ω = S_fun (fun i : sm ↦ X i.val ω) :=
+      (Finset.sum_attach sm (fun k ↦ X k ω * W_fun k (fun l ↦ X l.val ω))).symm
+    have hSm_meas : AEMeasurable Sm P := (show Sm = S_fun ∘ (fun ω (i : sm) ↦ X i.val ω) from
+      funext hS_eq) ▸ hS_fun_meas.comp_aemeasurable (AEMeasurable.of_eval fun i ↦ hmeas i.val)
     have hW0_meas : AEMeasurable (W k₀) P := ((hW_meas k₀).comp (hres_meas k₀ le_rfl))
-      |>.comp_aemeasurable (AEMeasurable.of_eval fun i ↦ hmeas i.1)
+      |>.comp_aemeasurable (AEMeasurable.of_eval fun i ↦ hmeas i.val)
     set MS : ℝ := ∑ k ∈ sm, B * L k
     have hL0_nn : 0 ≤ L k₀ := (abs_nonneg _).trans (hW_bound k₀ fun _ ↦ 0)
     have hWsq (ω : Ω) : W k₀ ω ^ 2 ≤ L k₀ ^ 2 :=
@@ -611,10 +618,10 @@ private lemma measureReal_sum_mul_predictable_ge_le {Ω : Type*} [MeasurableSpac
     {L : Fin n → ℝ} {L_max : ℝ} (hL_le : ∀ k, L k ≤ L_max) (hL_max : 0 ≤ L_max)
     (hW_bound : ∀ k (u : {l : Fin n // l < k} → ℝ), |W_fun k u| ≤ L k)
     {u : ℝ} (hu : 0 ≤ u) :
-    P.real {ω | u ≤ ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)} ≤
+    P.real {ω | u ≤ ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)} ≤
       Real.exp (-u ^ 2 / (2 * (v * (∑ k : Fin n, L k ^ 2) + B * L_max * u / 3))) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
-  let S : Ω → ℝ := fun ω ↦ ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)
+  let S : Ω → ℝ := fun ω ↦ ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)
   set V : ℝ := v * ∑ k : Fin n, L k ^ 2
   have hV_nn : 0 ≤ V := mul_nonneg hv (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
   rcases hu.eq_or_lt with rfl | hu_pos
@@ -638,7 +645,7 @@ private lemma measureReal_sum_mul_predictable_ge_le {Ω : Type*} [MeasurableSpac
   have htb : t * b < 3 := by
     rw [div_mul_eq_mul_div, div_lt_iff₀ hD]; nlinarith [mul_nonneg hB hL_max]
   have hS_meas : AEMeasurable S P := Finset.aemeasurable_fun_sum Finset.univ fun k _ ↦
-    (hmeas k).mul ((hW_meas k).comp_aemeasurable (AEMeasurable.of_eval fun l ↦ hmeas l.1))
+    (hmeas k).mul ((hW_meas k).comp_aemeasurable (AEMeasurable.of_eval fun l ↦ hmeas l.val))
   have hS_le : ∀ᵐ ω ∂P, S ω ≤ ∑ k : Fin n, B * L k := (Filter.eventually_all.2 hbound).mono
     fun ω hω ↦ (le_abs_self _).trans ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun k _ ↦ by
@@ -664,15 +671,15 @@ theorem measureReal_abs_sum_mul_predictable_ge_le {Ω : Type*} [MeasurableSpace 
     {L : Fin n → ℝ} {L_max : ℝ} (hL_le : ∀ k, L k ≤ L_max) (hL_max : 0 ≤ L_max)
     (hW_bound : ∀ k (u : {l : Fin n // l < k} → ℝ), |W_fun k u| ≤ L k)
     {u : ℝ} (hu : 0 ≤ u) :
-    P.real {ω | u ≤ |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)|} ≤
+    P.real {ω | u ≤ |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)|} ≤
       2 * Real.exp (-u ^ 2 / (2 * (v * (∑ k : Fin n, L k ^ 2) + B * L_max * u / 3))) := by
   have hup := measureReal_sum_mul_predictable_ge_le h_indep hmeas hmean hB hv hbound hvar hW_meas
     hL_le hL_max hW_bound hu
   have hlo := measureReal_sum_mul_predictable_ge_le h_indep hmeas hmean hB hv hbound hvar
     (W_fun := fun k f ↦ -W_fun k f) (fun k ↦ (hW_meas k).neg)
     hL_le hL_max (fun k f ↦ by simpa only [abs_neg] using hW_bound k f) hu
-  have hset : {ω | u ≤ -(∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω))} =
-      {ω | u ≤ ∑ k : Fin n, X k ω * -W_fun k (fun l ↦ X l.1 ω)} := by
+  have hset : {ω | u ≤ -(∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω))} =
+      {ω | u ≤ ∑ k : Fin n, X k ω * -W_fun k (fun l ↦ X l.val ω)} := by
     ext ω; simp [mul_neg, Finset.sum_neg_distrib]
   exact (TauCeti.measureReal_le_abs_le_add).trans
     (by rw [hset]; exact (add_le_add hup hlo).trans_eq (by ring))
@@ -771,7 +778,7 @@ theorem measureReal_abs_realOffDiagQuadForm_gt_le {Ω : Type*} [MeasurableSpace 
     add_le_add (Real.sqrt_le_sqrt (by nlinarith [hR_le k, mul_nonneg hv hr_pos.le])) le_rfl
   let Z : Fin n → Ω → ℝ := fun k ω ↦ ∑ l ∈ Finset.univ.filter (· < k), (A k l + A l k) * X l ω
   let W_fun : ∀ k : Fin n, ({l : Fin n // l < k} → ℝ) → ℝ := fun k f ↦
-    max (-L k) (min (L k) (∑ l : {l : Fin n // l < k}, (A k l.1 + A l.1 k) * f l))
+    max (-L k) (min (L k) (∑ l : {l : Fin n // l < k}, (A k l.val + A l.val k) * f l))
   have hW_meas (k : Fin n) : Measurable (W_fun k) := measurable_const.max (measurable_const.min
     (Finset.measurable_sum _ fun l _ ↦ (measurable_pi_apply l).const_mul _))
   have hW_bound (k : Fin n) (f : {l : Fin n // l < k} → ℝ) : |W_fun k f| ≤ L k :=
@@ -855,12 +862,12 @@ theorem measureReal_abs_realOffDiagQuadForm_gt_le {Ω : Type*} [MeasurableSpace 
           Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
           Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two], ← hr32]; ring
     dsimp only [u_f, T]; linarith
-  have hFreedman : P.real {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)|} ≤
+  have hFreedman : P.real {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)|} ≤
       2 * Real.exp (-r) := by
     by_cases hpos_f : 0 < V_tot ∨ 0 < B * L_max
     · refine ((measureReal_mono (show
-        {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)|} ⊆
-        {ω | u_f ≤ |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)|} from
+        {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)|} ⊆
+        {ω | u_f ≤ |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)|} from
         fun _ hω ↦ mem_ofPred_eq.mpr (le_of_lt (mem_ofPred_eq.mp hω)))).trans
         (measureReal_abs_sum_mul_predictable_ge_le h_indep hmeas hmean hB hv hbound hvar
           hW_meas hL_le hL_max_nn hW_bound hu_f_nn)).trans
@@ -869,21 +876,22 @@ theorem measureReal_abs_realOffDiagQuadForm_gt_le {Ω : Type*} [MeasurableSpace 
         zero_lt_one one_le_two hr_pos hpos_f
     · push Not at hpos_f
       have hBL0 : B * L_max = 0 := le_antisymm hpos_f.2 (mul_nonneg hB hL_max_nn)
-      have hS0 : ∀ᵐ ω ∂P, ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω) = 0 :=
+      have hS0 : ∀ᵐ ω ∂P, ∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω) = 0 :=
         (Filter.eventually_all.2 hbound).mono fun ω hω ↦ Finset.sum_eq_zero fun k _ ↦
           abs_nonpos_iff.mp (by rw [abs_mul]; exact (mul_le_mul (hω k)
             ((hW_bound k _).trans (hL_le k)) (abs_nonneg _) hB).trans_eq hBL0)
       rw [measureReal_abs_gt_eq_zero_of_ae_zero hS0 hu_f_nn]; positivity
   have hsub : {ω | T < |∑ k : Fin n, ∑ l ∈ Finset.univ.erase k, A k l * X k ω * X l ω|} ⊆
-      {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.1 ω)|} ∪
+      {ω | u_f < |∑ k : Fin n, X k ω * W_fun k (fun l ↦ X l.val ω)|} ∪
         ⋃ k : Fin n, {ω | L k < |Z k ω|} := by
     intro ω hω; simp only [mem_ofPred_eq, mem_union, mem_iUnion] at hω ⊢
     by_cases hgood : ∀ k : Fin n, |Z k ω| ≤ L k
     · left; rw [realOffDiag_eq_sum_lower_tri A (fun k ↦ X k ω)] at hω
       refine lt_of_le_of_lt hu_f_le_T (hω.trans_eq (congrArg abs (Finset.sum_congr rfl fun k _ ↦
         congrArg _ ?_)))
-      have hZ_sub : ∑ l : {l : Fin n // l < k}, (A k l.1 + A l.1 k) * X l.1 ω = Z k ω :=
-        Finset.sum_bij (fun l _ ↦ l.1) (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.2⟩)
+      have hZ_sub : ∑ l : {l : Fin n // l < k}, (A k l.val + A l.val k) * X l.val ω = Z k ω :=
+        Finset.sum_bij (fun l _ ↦ l.val)
+            (fun l _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun l hl ↦ ⟨⟨l, (Finset.mem_filter.mp hl).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
       dsimp only [W_fun]
@@ -1067,61 +1075,13 @@ theorem tw_int_norm_offDiagQF_sq_le₁ {Ω ι : Type*} [MeasurableSpace Ω] [Fin
     rw [integral_congr_ae hzero, integral_zero]; positivity
 end FreedmanAndOffDiag
 end ProbabilityTheory
-/-! ### Deterministic Hermitian resolvent identities and operator-norm bounds -/
+/-! ### Deterministic Hermitian resolvent identities and bounds -/
 section ResolventAlgebra
 open scoped Matrix.Norms.L2Operator
 namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
-/-- **Frobenius bound on the `ℓ²` operator norm:** `‖A‖ ≤ √(∑ i j, ‖A i j‖²)`. -/
-theorem tw_l2_opNorm_le_sqsum {m : Type*} [Fintype m] (A : Matrix m n ℂ) :
-    ‖A‖ ≤ Real.sqrt (∑ i : m, ∑ j : n, ‖A i j‖ ^ 2) := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦
-    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg x))).mp ?_
-  rw [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
-    EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Finset.sum_mul]
-  change ∑ i : m, ‖(A *ᵥ x.ofLp) i‖ ^ 2 ≤ _
-  exact Finset.sum_le_sum fun i _ ↦ (pow_le_pow_left₀ (norm_nonneg _)
-    (by simpa only [Matrix.mulVec, dotProduct, norm_mul] using
-      norm_sum_le Finset.univ fun j ↦ A i j * x.ofLp j) 2).trans
-    (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ ‖A i j‖) (fun j ↦ ‖x.ofLp j‖))
-/-- **Schur test for the `ℓ²` operator norm:** `‖A‖ ≤ √(M₁ * M₂)` from row/column `ℓ¹` bounds. -/
-theorem l2_opNorm_le_of_row_col_sum_le {m : Type*} [Fintype m] (A : Matrix m n ℂ)
-    {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hrow : ∀ i : m, ∑ j : n, ‖A i j‖ ≤ M₁) (hcol : ∀ j : n, ∑ i : m, ‖A i j‖ ≤ M₂) :
-    ‖A‖ ≤ Real.sqrt (M₁ * M₂) := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦
-    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg x))).mp ?_
-  rw [mul_pow, Real.sq_sqrt (mul_nonneg hM₁ hM₂), EuclideanSpace.norm_sq_eq,
-    EuclideanSpace.norm_sq_eq]; change ∑ i : m, ‖(A *ᵥ x.ofLp) i‖ ^ 2 ≤ _
-  have hrow_i (i : m) : ‖(A *ᵥ x.ofLp) i‖ ^ 2 ≤ M₁ * ∑ j : n, ‖A i j‖ * ‖x.ofLp j‖ ^ 2 := by
-    have htri : ‖(A *ᵥ x.ofLp) i‖ ≤
-        ∑ j : n, Real.sqrt ‖A i j‖ * (Real.sqrt ‖A i j‖ * ‖x.ofLp j‖) :=
-      (norm_sum_le Finset.univ fun j ↦ A i j * x.ofLp j).trans_eq (Finset.sum_congr rfl fun j _ ↦ by
-        rw [norm_mul, ← mul_assoc, Real.mul_self_sqrt (norm_nonneg _)])
-    refine ((pow_le_pow_left₀ (norm_nonneg _) htri 2).trans
-      (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)).trans ?_
-    simp_rw [mul_pow, Real.sq_sqrt (norm_nonneg _)]
-    exact mul_le_mul_of_nonneg_right (hrow i)
-      (Finset.sum_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) (sq_nonneg _))
-  calc ∑ i : m, ‖(A *ᵥ x.ofLp) i‖ ^ 2
-      ≤ ∑ i : m, M₁ * ∑ j : n, ‖A i j‖ * ‖x.ofLp j‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ hrow_i i
-    _ = M₁ * ∑ j : n, (∑ i : m, ‖A i j‖) * ‖x.ofLp j‖ ^ 2 := by
-        rw [← Finset.mul_sum, Finset.sum_comm]
-        congr 1; exact Finset.sum_congr rfl fun j _ ↦ by rw [Finset.sum_mul]
-    _ ≤ M₁ * ∑ j : n, M₂ * ‖x.ofLp j‖ ^ 2 := mul_le_mul_of_nonneg_left
-        (Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right (hcol j) (sq_nonneg _)) hM₁
-    _ = M₁ * M₂ * ∑ j : n, ‖x.ofLp j‖ ^ 2 := by rw [← Finset.mul_sum, mul_assoc]
 namespace IsHermitian
 variable {A : Matrix n n ℂ}
-/-- **Hermitian Schur test:** `‖A‖ ≤ M` if `A` is Hermitian with row `ℓ¹` norms at most `M`. -/
-theorem l2_opNorm_le_of_row_sum_le (hA : A.IsHermitian) {M : ℝ} (hM : 0 ≤ M)
-    (hrow : ∀ i : n, ∑ j : n, ‖A i j‖ ≤ M) : ‖A‖ ≤ M := by
-  have hcol (j : n) : ∑ i : n, ‖A i j‖ ≤ M :=
-    (Finset.sum_congr rfl fun i _ ↦ by rw [← hA.apply j i, Complex.star_def, Complex.norm_conj])
-      |>.trans_le (hrow j)
-  simpa only [← sq, Real.sqrt_sq hM] using l2_opNorm_le_of_row_col_sum_le A hM hM hrow hcol
 /-- **Transpose symmetry of the resolvent** for real symmetric Hermitian matrices. -/
 theorem transpose_inv_sub_smul_one_of_im_eq_zero (hA : A.IsHermitian)
     (hreal : ∀ i j : n, (A i j).im = 0) (z : ℂ) : (A - z • 1)⁻¹ᵀ = (A - z • 1)⁻¹ := by
@@ -1174,28 +1134,28 @@ theorem norm_inv_sub_smul_one_apply_sub_le_parameter (hA : A.IsHermitian) {z w :
 /-- **Leave-one-out off-diagonal row expansion:** `G_{ik} = -G_{ii} * (a_iᴴ G^{(i)})_k`. -/
 theorem inv_sub_smul_one_apply_row_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (k : {a // a ≠ i}) :
-    (A - z • 1)⁻¹ i k.1 = -(A - z • 1)⁻¹ i i *
-      (star (fun a : {a // a ≠ i} ↦ A a.1 i) ᵥ*
+    (A - z • 1)⁻¹ i k.val = -(A - z • 1)⁻¹ i i *
+      (star (fun a : {a // a ≠ i} ↦ A a.val i) ᵥ*
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) k := by
   let Ai : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := A.submatrix (↑) (↑)
   have hu := (isUnit_iff_isUnit_det _).mp
     (hA.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
   have hui := (isUnit_iff_isUnit_det _).mp
     ((hA.submatrix ((↑) : {a // a ≠ i} → n)).isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
-  have hmul : (fun m : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i m.1) ᵥ* (Ai - z • 1) =
-      -((A - z • 1)⁻¹ i i) • star (fun a : {a // a ≠ i} ↦ A a.1 i) := by
+  have hmul : (fun m : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i m.val) ᵥ* (Ai - z • 1) =
+      -((A - z • 1)⁻¹ i i) • star (fun a : {a // a ≠ i} ↦ A a.val i) := by
     ext m
-    have h0 : ((A - z • 1)⁻¹ * (A - z • 1)) i m.1 = 0 := by
-      rw [Matrix.nonsing_inv_mul _ hu, Matrix.one_apply_ne m.2.symm]
+    have h0 : ((A - z • 1)⁻¹ * (A - z • 1)) i m.val = 0 := by
+      rw [Matrix.nonsing_inv_mul _ hu, Matrix.one_apply_ne m.property.symm]
     rw [Matrix.mul_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-      show ∑ x ∈ Finset.univ.erase i, (A - z • 1)⁻¹ i x * (A - z • 1) x m.1 =
-          ((fun a : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i a.1) ᵥ* (Ai - z • 1)) m from
+      show ∑ x ∈ Finset.univ.erase i, (A - z • 1)⁻¹ i x * (A - z • 1) x m.val =
+          ((fun a : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i a.val) ᵥ* (Ai - z • 1)) m from
         Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩) (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun a _ ↦ ⟨a.1, Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun a _ ↦ ⟨a.val, Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩, rfl⟩)
           (fun _ _ ↦ by simp [Ai, Matrix.one_apply, Subtype.ext_iff]),
-      show (A - z • 1) i m.1 = star (A m.1 i) by
-        simp [Matrix.one_apply_ne m.2.symm, ← hA.apply i m.1]] at h0
+      show (A - z • 1) i m.val = star (A m.val i) by
+        simp [Matrix.one_apply_ne m.property.symm, ← hA.apply i m.val]] at h0
     simpa only [Pi.smul_apply, Pi.star_apply, smul_eq_mul, neg_mul] using
       eq_neg_of_add_eq_zero_right h0
   have hres := congrFun (congrArg (· ᵥ* (Ai - z • 1)⁻¹) hmul) k
@@ -1204,9 +1164,9 @@ theorem inv_sub_smul_one_apply_row_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im 
 /-- **Leave-one-out off-diagonal column expansion:** `G_{ji} = -G_{ii} * (G^{(i)} a_i)_j`. -/
 theorem inv_sub_smul_one_apply_col_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j : {a // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 i = -(A - z • 1)⁻¹ i i *
+    (A - z • 1)⁻¹ j.val i = -(A - z • 1)⁻¹ i i *
       (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-        fun a : {a // a ≠ i} ↦ A a.1 i) j := by
+        fun a : {a // a ≠ i} ↦ A a.val i) j := by
   have hconjA (a b : n) : conj ((A - conj z • 1)⁻¹ a b) = (A - z • 1)⁻¹ b a := by
     simpa [Matrix.conjTranspose_apply] using
       congrArg conj (congrFun (congrFun (hA.conjTranspose_inv_sub_smul_one z) a) b).symm
@@ -1217,7 +1177,7 @@ theorem inv_sub_smul_one_apply_col_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im 
       ((hA.submatrix ((↑) : {x // x ≠ i} → n)).conjTranspose_inv_sub_smul_one z) a) b).symm
   have hrow := congrArg conj
     (hA.inv_sub_smul_one_apply_row_eq (z := conj z) (by simpa using hz) i j)
-  rw [hconjA i j.1, map_mul, map_neg, hconjA i i] at hrow
+  rw [hconjA i j.val, map_mul, map_neg, hconjA i i] at hrow
   refine hrow.trans (congrArg _ ?_)
   simp only [Matrix.vecMul, Matrix.mulVec, dotProduct, map_sum, map_mul, Pi.star_apply,
     Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply]
@@ -1225,9 +1185,9 @@ theorem inv_sub_smul_one_apply_col_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im 
 /-- **Exact Schur minor-difference identity:** `G_{jk} - G^{(i)}_{jk} = G_{ji} G_{ik} / G_{ii}`. -/
 theorem inv_sub_smul_one_sub_minor_apply_eq (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j k : {a // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 k.1 -
+    (A - z • 1)⁻¹ j.val k.val -
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j k =
-      (A - z • 1)⁻¹ j.1 i * (A - z • 1)⁻¹ i k.1 / (A - z • 1)⁻¹ i i := by
+      (A - z • 1)⁻¹ j.val i * (A - z • 1)⁻¹ i k.val / (A - z • 1)⁻¹ i i := by
   have hne := hA.inv_sub_smul_one_apply_self_ne_zero hz i
   rw [hA.inv_sub_smul_one_apply_minor hz i j k, add_sub_cancel_left,
     hA.inv_sub_smul_one_apply_col_eq hz i j, hA.inv_sub_smul_one_apply_row_eq hz i k]
@@ -1411,21 +1371,22 @@ private lemma sum_symm_eq_upper_tri {N : ℕ} (f : Fin N → Fin N → ℝ)
     (hsym : ∀ i j : Fin N, f j i = f i j) :
     ∑ i : Fin N, ∑ j : Fin N, f i j =
       ∑ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        (if p.1.1 = p.1.2 then (1 : ℝ) else 2) * f p.1.1 p.1.2 := by
+        (if p.val.1 = p.val.2 then (1 : ℝ) else 2) * f p.val.1 p.val.2 := by
   rw [← Fintype.sum_prod_type',
     ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q : Fin N × Fin N ↦ q.1 ≤ q.2)]
   have h1 : ∑ q ∈ Finset.univ.filter (fun q : Fin N × Fin N ↦ q.1 ≤ q.2), f q.1 q.2 =
-      ∑ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}, f p.1.1 p.1.2 :=
+      ∑ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2}, f p.val.1 p.val.2 :=
     Finset.sum_bij (fun q hq ↦ ⟨q, (Finset.mem_filter.mp hq).2⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun p _ ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩, rfl⟩) (fun _ _ ↦ rfl)
+      (fun p _ ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩, rfl⟩)
+          (fun _ _ ↦ rfl)
   have h2 : ∑ q ∈ Finset.univ.filter (fun q : Fin N × Fin N ↦ ¬q.1 ≤ q.2), f q.1 q.2 =
       ∑ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        (if p.1.1 = p.1.2 then (0 : ℝ) else 1) * f p.1.1 p.1.2 := by
+        (if p.val.1 = p.val.2 then (0 : ℝ) else 1) * f p.val.1 p.val.2 := by
     rw [show ∑ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-          (if p.1.1 = p.1.2 then (0 : ℝ) else 1) * f p.1.1 p.1.2 =
-        ∑ p ∈ Finset.univ.filter (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 ≠ p.1.2),
-          f p.1.1 p.1.2 by
+          (if p.val.1 = p.val.2 then (0 : ℝ) else 1) * f p.val.1 p.val.2 =
+        ∑ p ∈ Finset.univ.filter (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 ≠ p.val.2),
+          f p.val.1 p.val.2 by
       rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> simp_all]
     refine Finset.sum_bij (fun q hq ↦
         ⟨(q.2, q.1), le_of_lt (not_le.mp (Finset.mem_filter.mp hq).2)⟩)
@@ -1433,8 +1394,8 @@ private lemma sum_symm_eq_upper_tri {N : ℕ} (f : Fin N → Fin N → ℝ)
         (not_le.mp (Finset.mem_filter.mp hq).2).ne⟩)
       (fun _ _ _ _ h ↦ Prod.ext (congrArg (Prod.snd ∘ Subtype.val) h)
         (congrArg (Prod.fst ∘ Subtype.val) h))
-      (fun p hp ↦ ⟨(p.1.2, p.1.1), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        not_le.mpr (lt_of_le_of_ne p.2 (Finset.mem_filter.mp hp).2)⟩, rfl⟩)
+      (fun p hp ↦ ⟨(p.val.2, p.val.1), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        not_le.mpr (lt_of_le_of_ne p.property (Finset.mem_filter.mp hp).2)⟩, rfl⟩)
       (fun q _ ↦ (hsym q.1 q.2).symm)
   rw [h1, h2, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
@@ -1443,39 +1404,39 @@ theorem measureReal_l2_opNorm_sq_ge_le_of_bounded_hermitian {Ω : Type*} [Measur
     {N : ℕ} {P : Measure Ω} {H : Ω → Matrix (Fin N) (Fin N) ℂ}
     (hherm : ∀ ω, (H ω).IsHermitian) (hmeas : ∀ i j : Fin N, AEMeasurable (fun ω ↦ H ω i j) P)
     (h_indep : iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun ω ↦ H ω p.1.1 p.1.2) P)
+      fun ω ↦ H ω p.val.1 p.val.2) P)
     {B v : ℝ} (hbound : ∀ i j : Fin N, ∀ᵐ ω ∂P, ‖H ω i j‖ ≤ B)
     (hvar : ∀ i j : Fin N, ∫ ω, ‖H ω i j‖ ^ 2 ∂P ≤ v) {t : ℝ} (ht : 0 ≤ t) :
     P.real {ω | (N : ℝ) ^ 2 * v + t ≤ ‖H ω‖ ^ 2} ≤
       2 * Real.exp (-t ^ 2 / (2 * (2 * (N : ℝ) ^ 2 * B ^ 2 * v + 2 * B ^ 2 * t / 3))) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   let U := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
-  let w : U → ℝ := fun p ↦ if p.1.1 = p.1.2 then 1 else 2
+  let w : U → ℝ := fun p ↦ if p.val.1 = p.val.2 then 1 else 2
   have hw_nn (p : U) : 0 ≤ w p := by dsimp only [w]; split_ifs <;> norm_num
   have hw_le (p : U) : w p ≤ 2 := by dsimp only [w]; split_ifs <;> norm_num
   have hsum_w : ∑ p : U, w p = (N : ℝ) ^ 2 := by
     simpa [w, sq] using (sum_symm_eq_upper_tri (N := N) (fun _ _ ↦ (1 : ℝ)) fun _ _ ↦ rfl).symm
-  let X : U → Ω → ℝ := fun p ω ↦ ‖H ω p.1.1 p.1.2‖ ^ 2 - ∫ ω', ‖H ω' p.1.1 p.1.2‖ ^ 2 ∂P
+  let X : U → Ω → ℝ := fun p ω ↦ ‖H ω p.val.1 p.val.2‖ ^ 2 - ∫ ω', ‖H ω' p.val.1 p.val.2‖ ^ 2 ∂P
   have hX_indep : iIndepFun X P := h_indep.comp
-    (fun p z ↦ ‖z‖ ^ 2 - ∫ ω', ‖H ω' p.1.1 p.1.2‖ ^ 2 ∂P)
+    (fun p z ↦ ‖z‖ ^ 2 - ∫ ω', ‖H ω' p.val.1 p.val.2‖ ^ 2 ∂P)
     fun _ ↦ (continuous_norm.measurable.pow_const 2).sub_const _
-  have hnb (p : U) : ∀ᵐ ω ∂P, |‖H ω p.1.1 p.1.2‖| ≤ B :=
-    (hbound p.1.1 p.1.2).mono fun _ h ↦ by rwa [abs_of_nonneg (norm_nonneg _)]
+  have hnb (p : U) : ∀ᵐ ω ∂P, |‖H ω p.val.1 p.val.2‖| ≤ B :=
+    (hbound p.val.1 p.val.2).mono fun _ h ↦ by rwa [abs_of_nonneg (norm_nonneg _)]
   have hX_mean (p : U) : ∫ ω, X p ω ∂P = 0 :=
-    integral_sq_sub_mean_eq_zero (hmeas p.1.1 p.1.2).norm (hnb p)
-  have hmean_tot : ∑ p : U, w p * ∫ ω', ‖H ω' p.1.1 p.1.2‖ ^ 2 ∂P ≤ (N : ℝ) ^ 2 * v :=
-    (Finset.sum_le_sum fun p _ ↦ mul_le_mul_of_nonneg_left (hvar p.1.1 p.1.2) (hw_nn p)).trans_eq
+    integral_sq_sub_mean_eq_zero (hmeas p.val.1 p.val.2).norm (hnb p)
+  have hmean_tot : ∑ p : U, w p * ∫ ω', ‖H ω' p.val.1 p.val.2‖ ^ 2 ∂P ≤ (N : ℝ) ^ 2 * v :=
+    (Finset.sum_le_sum fun p _ ↦ mul_le_mul_of_nonneg_left (hvar p.val.1 p.val.2)
+        (hw_nn p)).trans_eq
       (by rw [← Finset.sum_mul, hsum_w])
   have hsub : {ω | (N : ℝ) ^ 2 * v + t ≤ ‖H ω‖ ^ 2} ⊆ {ω | t ≤ |∑ p : U, w p * X p ω|} := by
     intro ω hω; simp only [mem_ofPred_eq] at hω ⊢
     have hfro : ‖H ω‖ ^ 2 ≤ ∑ i : Fin N, ∑ j : Fin N, ‖H ω i j‖ ^ 2 :=
-      (pow_le_pow_left₀ (norm_nonneg _) (Matrix.tw_l2_opNorm_le_sqsum (H ω)) 2).trans_eq
-        (Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-    have hup : ∑ i : Fin N, ∑ j : Fin N, ‖H ω i j‖ ^ 2 = ∑ p : U, w p * ‖H ω p.1.1 p.1.2‖ ^ 2 :=
+      Matrix.l2_opNorm_sq_le_sum_sum_norm_sq (H ω)
+    have hup : ∑ i : Fin N, ∑ j : Fin N, ‖H ω i j‖ ^ 2 = ∑ p : U, w p * ‖H ω p.val.1 p.val.2‖ ^ 2 :=
       sum_symm_eq_upper_tri (fun i j ↦ ‖H ω i j‖ ^ 2) fun i j ↦ by
         rw [← (hherm ω).apply i j, Complex.star_def, Complex.norm_conj]
-    have hsum_eq : ∑ p : U, w p * ‖H ω p.1.1 p.1.2‖ ^ 2 =
-        (∑ p : U, w p * X p ω) + ∑ p : U, w p * ∫ ω', ‖H ω' p.1.1 p.1.2‖ ^ 2 ∂P := by
+    have hsum_eq : ∑ p : U, w p * ‖H ω p.val.1 p.val.2‖ ^ 2 =
+        (∑ p : U, w p * X p ω) + ∑ p : U, w p * ∫ ω', ‖H ω' p.val.1 p.val.2‖ ^ 2 ∂P := by
       simp only [X, mul_sub, Finset.sum_sub_distrib]; ring
     linarith [le_abs_self (∑ p : U, w p * X p ω)]
   have hV_ub : (B ^ 2 * v) * ∑ p : U, w p ^ 2 ≤ 2 * (N : ℝ) ^ 2 * B ^ 2 * v := by
@@ -1488,9 +1449,11 @@ theorem measureReal_l2_opNorm_sq_ge_le_of_bounded_hermitian {Ω : Type*} [Measur
         (by ring)
   simpa only [show B ^ 2 * 2 * t = 2 * B ^ 2 * t by ring] using
     (measureReal_mono hsub).trans (measureReal_abs_linearForm_ge_le_aux hX_indep
-      (fun p ↦ ((hmeas p.1.1 p.1.2).norm.pow_const 2).sub_const _) hX_mean (sq_nonneg B) zero_le_two
-      (fun p ↦ abs_sq_sub_integral_le (hmeas p.1.1 p.1.2).norm (hnb p))
-      (fun p ↦ integral_sq_sub_mean_sq_le (hmeas p.1.1 p.1.2).norm (hnb p) (hvar p.1.1 p.1.2))
+      (fun p ↦ ((hmeas p.val.1 p.val.2).norm.pow_const 2).sub_const _) hX_mean
+          (sq_nonneg B) zero_le_two
+      (fun p ↦ abs_sq_sub_integral_le (hmeas p.val.1 p.val.2).norm (hnb p))
+      (fun p ↦ integral_sq_sub_mean_sq_le (hmeas p.val.1 p.val.2).norm (hnb p)
+          (hvar p.val.1 p.val.2))
       w (fun p ↦ by rw [abs_of_nonneg (hw_nn p)]; exact hw_le p) hV_ub ht)
 end ProbabilityTheory
 end VarianceMatrixAndCoarseOpNorm

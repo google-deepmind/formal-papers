@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Gessica Alecci, Ihsane Hadeg, Franziska
-   Jahnke, Margarete Ketelsen, Isabella Negrini, "Definability via the tilting correspondence",
-   arXiv:2605.23466, https://arxiv.org/abs/2605.23466. Original paper copyright (c) 2026 the
-   author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided
-   without warranties (see https://creativecommons.org/licenses/by/4.0/legalcode).
-   Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
-   endorsement by the original authors is implied.
--/
-
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.ModelTheory.Algebra.Field.Basic
@@ -46,6 +36,12 @@ All results are proved under standard Lean axioms.
   `FirstOrder.ValuedField.model_henselianValuedField_iff`,
   `FirstOrder.ValuedField.henselianLocalRing_of_valElemEquiv`,
   `FirstOrder.ValuedField.exists_valuationSubring_eq_valStructure`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -740,7 +736,7 @@ theorem mem_maximalIdeal_iff_not_exists_inv {K : Type u} [_root_.Field K]
     exact h (isUnit_iff_exists_inv.mpr ⟨⟨y, hy⟩, Subtype.ext hay⟩)
   · intro h hu
     obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp hu
-    exact h ⟨b.1, b.2, congrArg Subtype.val hb⟩
+    exact h ⟨b.val, b.property, congrArg Subtype.val hb⟩
 
 theorem isUnit_iff_exists_inv_mem {K : Type u} [_root_.Field K]
     (A : ValuationSubring K) (a : A) :
@@ -1181,13 +1177,13 @@ private lemma realize_henselSentence_iff {K : Type u} [_root_.Field K]
     have heval_eq : ∀ b : A,
         (Polynomial.X ^ n +
           ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).eval (b : K) =
-          (Polynomial.eval b f).1 := fun b ↦ by
+          (Polynomial.eval b f).val := fun b ↦ by
       rw [← hf_map]
       exact Polynomial.eval_map_apply (f := A.subtype) b
     have hderiv_eq :
         (Polynomial.X ^ n +
           ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).derivative.eval (a₀ : K) =
-          (Polynomial.eval a₀ f.derivative).1 := by
+          (Polynomial.eval a₀ f.derivative).val := by
       rw [← hf_map, Polynomial.derivative_map]
       exact Polynomial.eval_map_apply (f := A.subtype) a₀
     have hfev' : ¬ ∃ y : K, y ∈ A ∧
@@ -1201,7 +1197,7 @@ private lemma realize_henselSentence_iff {K : Type u} [_root_.Field K]
             = 1 := by
       rw [hderiv_eq]
       exact (isUnit_iff_exists_inv_mem A _).mp hderiv
-    obtain ⟨a, haA, hroot, hdiff⟩ := h c a₀ (fun i ↦ (f.coeff i).2) a₀.2 hfev' hderiv'
+    obtain ⟨a, haA, hroot, hdiff⟩ := h c a₀ (fun i ↦ (f.coeff i).property) a₀.property hfev' hderiv'
     refine ⟨⟨a, haA⟩, ?_, ?_⟩
     · change f.eval ⟨a, haA⟩ = 0
       apply Subtype.ext
@@ -1232,7 +1228,7 @@ private lemma realize_henselSentence_iff {K : Type u} [_root_.Field K]
       simp [f, Polynomial.map_sum]
     have hfevA : f.eval a₀A ∈ IsLocalRing.maximalIdeal A := by
       rw [mem_maximalIdeal_iff_not_exists_inv]
-      have hev : (Polynomial.eval a₀A f).1 =
+      have hev : (Polynomial.eval a₀A f).val =
           (Polynomial.X ^ n +
             ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).eval a₀ := by
         rw [← hf_map]
@@ -1240,17 +1236,17 @@ private lemma realize_henselSentence_iff {K : Type u} [_root_.Field K]
       rwa [hev]
     have hderivA : IsUnit (f.derivative.eval a₀A) := by
       rw [isUnit_iff_exists_inv_mem]
-      have hdv : (Polynomial.eval a₀A f.derivative).1 =
+      have hdv : (Polynomial.eval a₀A f.derivative).val =
           (Polynomial.X ^ n +
             ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).derivative.eval a₀ := by
         rw [← hf_map, Polynomial.derivative_map]
         exact (Polynomial.eval_map_apply (f := A.subtype) a₀A).symm
       rwa [hdv]
     obtain ⟨a, hroot, hdiff⟩ := h f hmon hdeg a₀A hfevA hderivA
-    refine ⟨a.1, a.2, ?_, ?_⟩
+    refine ⟨a.val, a.property, ?_, ?_⟩
     · have hev : (Polynomial.X ^ n +
-          ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).eval a.1 =
-          (Polynomial.eval a f).1 := by
+          ∑ i : Fin n, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)).eval a.val =
+          (Polynomial.eval a f).val := by
         rw [← hf_map]
         exact Polynomial.eval_map_apply (f := A.subtype) a
       rw [hev, hroot]; rfl

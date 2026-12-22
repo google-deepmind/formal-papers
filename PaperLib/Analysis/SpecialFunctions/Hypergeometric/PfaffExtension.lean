@@ -70,6 +70,12 @@ real half-line `Set.Iio (1 / 2 : ℝ)`, together with its differential equation,
   `Real.rpow_mul_ordinaryHypergeometricPfaff_sub_isBigO`.
 * `Real.ordinaryHypergeometricPfaff_witness`,
   `Real.ordinaryHypergeometricPfaff_pole_counterexample`.
+
+## References
+
+* J. Brian Conrey, David W. Farmer, Chung-Hang Kwan, Yongxiao Lin, Caroline L.
+  Turnage-Butterbaugh, *Short mollifiers of the Riemann zeta-function*, arXiv:2508.11108 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ sequence of slope $\beta > 1$ and the $k$-repetition locus into its Rayleigh com
   `Beatty.iterStepSlope_inv_sqrt_five_two`, `Beatty.iterCF_inv_sqrt_five_one`,
   `Beatty.multiplicity_zero_one_witness`, `Beatty.multiplicity_four_witness`: concrete
   non-vacuity and sharpness witnesses at $\alpha = 1 / \sqrt{5}$, $k = 2$.
+
+## References
+
+* Geremias Polanco, *Decomposition of Beatty and Complementary Sequences*, arXiv:2305.15361
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -850,7 +855,7 @@ theorem irrational_inv_sqrt_five : Irrational (1 / Real.sqrt 5) := by
   have hnsq : ¬ IsSquare 5 := by
     rintro ⟨m, hm⟩
     have hm_lt : m < 3 := by nlinarith
-    interval_cases m <;> omega
+    rcases (by omega : m = 0 ∨ m = 1 ∨ m = 2) with rfl | rfl | rfl <;> omega
   have hsqrt : Irrational (Real.sqrt 5) := by
     simpa using irrational_sqrt_natCast_iff.2 hnsq
   simpa [one_div] using hsqrt.inv

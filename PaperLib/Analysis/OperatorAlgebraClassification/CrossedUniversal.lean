@@ -55,7 +55,7 @@ noncomputable def cstarMatrixRep {H A : Type*}
     (π : A →⋆ₐ[ℂ] (H →L[ℂ] H)) (N : ℕ) :
     CStarMatrix (Fin N) (Fin N) A →⋆ₙₐ[ℂ] (HilbertSeq H →L[ℂ] HilbertSeq H) where
   toFun M := ∑ i : Fin N, ∑ j : Fin N,
-    (coordIncl H i.1).comp ((π (M i j)).comp (coordEval H j.1))
+    (coordIncl H i.val).comp ((π (M i j)).comp (coordEval H j.val))
   map_zero' := by
     simp only [CStarMatrix.zero_apply, map_zero, ContinuousLinearMap.zero_comp,
       ContinuousLinearMap.comp_zero, Finset.sum_const_zero]
@@ -67,23 +67,24 @@ noncomputable def cstarMatrixRep {H A : Type*}
       ContinuousLinearMap.comp_smul, Finset.smul_sum]; rfl
   map_mul' M₁ M₂ := by
     calc ∑ i : Fin N, ∑ j : Fin N,
-            (coordIncl H i.1).comp ((π ((M₁ * M₂) i j)).comp (coordEval H j.1))
+            (coordIncl H i.val).comp ((π ((M₁ * M₂) i j)).comp (coordEval H j.val))
         = ∑ i : Fin N, ∑ k : Fin N, ∑ l : Fin N, ∑ j : Fin N,
-            ((coordIncl H i.1).comp ((π (M₁ i k)).comp (coordEval H k.1))) *
-            ((coordIncl H l.1).comp ((π (M₂ l j)).comp (coordEval H j.1))) := by
+            ((coordIncl H i.val).comp ((π (M₁ i k)).comp (coordEval H k.val))) *
+            ((coordIncl H l.val).comp ((π (M₂ l j)).comp (coordEval H j.val))) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          calc ∑ j : Fin N, (coordIncl H i.1).comp ((π ((M₁ * M₂) i j)).comp (coordEval H j.1))
+          calc ∑ j : Fin N, (coordIncl H i.val).comp ((π ((M₁ * M₂) i j)).comp (coordEval H j.val))
               = ∑ j : Fin N, ∑ k : Fin N,
-                  (coordIncl H i.1).comp ((π (M₁ i k) * π (M₂ k j)).comp (coordEval H j.1)) := by
+                  (coordIncl H i.val).comp ((π (M₁ i k) * π (M₂ k j)).comp
+                      (coordEval H j.val)) := by
                 refine Finset.sum_congr rfl fun j _ ↦ ?_
                 rw [CStarMatrix.mul_apply, map_sum, clm_sum_comp', clm_comp_sum']
                 refine Finset.sum_congr rfl fun k _ ↦ by rw [map_mul]
             _ = ∑ k : Fin N, ∑ j : Fin N,
-                  (coordIncl H i.1).comp ((π (M₁ i k) * π (M₂ k j)).comp (coordEval H j.1)) :=
+                  (coordIncl H i.val).comp ((π (M₁ i k) * π (M₂ k j)).comp (coordEval H j.val)) :=
                 Finset.sum_comm
             _ = ∑ k : Fin N, ∑ l : Fin N, ∑ j : Fin N,
-                  ((coordIncl H i.1).comp ((π (M₁ i k)).comp (coordEval H k.1))) *
-                  ((coordIncl H l.1).comp ((π (M₂ l j)).comp (coordEval H j.1))) := by
+                  ((coordIncl H i.val).comp ((π (M₁ i k)).comp (coordEval H k.val))) *
+                  ((coordIncl H l.val).comp ((π (M₂ l j)).comp (coordEval H j.val))) := by
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
                 symm
                 rw [Finset.sum_eq_single k]
@@ -91,13 +92,13 @@ noncomputable def cstarMatrixRep {H A : Type*}
                   simp only [coordIncl_comp_coordEval_mul, ↓reduceIte]
                 · intro l _ hlk
                   refine Finset.sum_eq_zero fun j _ ↦ ?_
-                  have hne : k.1 ≠ l.1 := fun h ↦ hlk (Fin.ext h.symm)
+                  have hne : k.val ≠ l.val := fun h ↦ hlk (Fin.ext h.symm)
                   simp only [coordIncl_comp_coordEval_mul, hne, ↓reduceIte]
                 · intro hk; exact absurd (Finset.mem_univ k) hk
       _ = (∑ i : Fin N, ∑ k : Fin N,
-              (coordIncl H i.1).comp ((π (M₁ i k)).comp (coordEval H k.1))) *
+              (coordIncl H i.val).comp ((π (M₁ i k)).comp (coordEval H k.val))) *
             (∑ l : Fin N, ∑ j : Fin N,
-              (coordIncl H l.1).comp ((π (M₂ l j)).comp (coordEval H j.1))) := by
+              (coordIncl H l.val).comp ((π (M₂ l j)).comp (coordEval H j.val))) := by
           symm
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -118,19 +119,19 @@ lemma cstarMatrixRep_apply_coord {H A : Type*}
     (π : A →⋆ₐ[ℂ] (H →L[ℂ] H)) (N : ℕ) (M : CStarMatrix (Fin N) (Fin N) A)
     (ξ : HilbertSeq H) (n : ℕ) :
     cstarMatrixRep π N M ξ n =
-      if h : n < N then ∑ j : Fin N, π (M ⟨n, h⟩ j) (ξ j.1) else 0 := by
+      if h : n < N then ∑ j : Fin N, π (M ⟨n, h⟩ j) (ξ j.val) else 0 := by
   have h1 : cstarMatrixRep π N M ξ n =
       ∑ i : Fin N, ∑ j : Fin N,
-        (coordEval H n) ((coordIncl H i.1) (π (M i j) (ξ j.1))) := by
+        (coordEval H n) ((coordIncl H i.val) (π (M i j) (ξ j.val))) := by
     change (coordEval H n) ((∑ i : Fin N, ∑ j : Fin N,
-      (coordIncl H i.1).comp ((π (M i j)).comp (coordEval H j.1))) ξ) = _
+      (coordIncl H i.val).comp ((π (M i j)).comp (coordEval H j.val))) ξ) = _
     simp only [sum_apply, map_sum, ContinuousLinearMap.comp_apply,
       coordEval_apply]
   rw [h1]
   have hterm : ∀ (i j : Fin N),
-      (coordEval H n) ((coordIncl H i.1) (π (M i j) (ξ j.1))) =
-        if n = i.1 then π (M i j) (ξ j.1) else 0 := fun i j ↦ by
-    change ((coordEval H n).comp (coordIncl H i.1)) (π (M i j) (ξ j.1)) = _
+      (coordEval H n) ((coordIncl H i.val) (π (M i j) (ξ j.val))) =
+        if n = i.val then π (M i j) (ξ j.val) else 0 := fun i j ↦ by
+    change ((coordEval H n).comp (coordIncl H i.val)) (π (M i j) (ξ j.val)) = _
     rw [coordEval_comp_coordIncl]
     split_ifs <;> simp
   simp_rw [hterm]
@@ -139,12 +140,12 @@ lemma cstarMatrixRep_apply_coord {H A : Type*}
     rw [Finset.sum_eq_single ⟨n, h⟩]
     · simp
     · intro i _ hne
-      have hne' : n ≠ i.1 := fun heq ↦ hne (Fin.ext heq.symm)
+      have hne' : n ≠ i.val := fun heq ↦ hne (Fin.ext heq.symm)
       simp [hne']
     · intro hmem; exact absurd (Finset.mem_univ _) hmem
   · simp only [h, ↓reduceDIte]
     refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : n ≠ i.1 := fun heq ↦ h (heq ▸ i.2)
+    have hne : n ≠ i.val := fun heq ↦ h (heq ▸ i.isLt)
     simp [hne]
 
 /-- If $\pi$ is injective, then `cstarMatrixRep π N` is injective. -/
@@ -155,15 +156,15 @@ lemma cstarMatrixRep_injective {H A : Type*}
   intro M₁ M₂ hM
   refine CStarMatrix.ext fun i j ↦ hπ ?_
   ext v
-  have h := congrArg (fun T : HilbertSeq H →L[ℂ] HilbertSeq H ↦ T (coordIncl H j.1 v) i.1) hM
+  have h := congrArg (fun T : HilbertSeq H →L[ℂ] HilbertSeq H ↦ T (coordIncl H j.val v) i.val) hM
   rw [cstarMatrixRep_apply_coord, cstarMatrixRep_apply_coord] at h
-  simp only [i.2, ↓reduceDIte] at h
+  simp only [i.isLt, ↓reduceDIte] at h
   have hsimp : ∀ M : CStarMatrix (Fin N) (Fin N) A,
-      ∑ l : Fin N, π (M i l) (coordIncl H j.1 v l.1) = π (M i j) v := fun M ↦ by
+      ∑ l : Fin N, π (M i l) (coordIncl H j.val v l.val) = π (M i j) v := fun M ↦ by
     rw [Finset.sum_eq_single j]
     · simp [lp.single_apply]
     · intro l _ hlj
-      have hne : l.1 ≠ j.1 := fun heq ↦ hlj (Fin.ext heq)
+      have hne : l.val ≠ j.val := fun heq ↦ hlj (Fin.ext heq)
       simp [lp.single_apply, hne]
     · intro hj; exact absurd (Finset.mem_univ j) hj
   simpa only [hsimp] using h
@@ -197,7 +198,7 @@ private lemma norm_unitary_clm_apply {K : Type*}
   have hinner : ⟪(u : K →L[ℂ] K) v, (u : K →L[ℂ] K) v⟫_ℂ = ⟪v, v⟫_ℂ := by
     rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint]
     change ⟪(star (u : K →L[ℂ] K) * (u : K →L[ℂ] K)) v, v⟫_ℂ = ⟪v, v⟫_ℂ
-    rw [Unitary.star_mul_self_of_mem u.2]; rfl
+    rw [Unitary.star_mul_self_of_mem u.property]; rfl
   have hsq : ‖(u : K →L[ℂ] K) v‖ ^ 2 = ‖v‖ ^ 2 := by
     have hre := congrArg Complex.re hinner
     simpa only [inner_self_eq_norm_sq_to_K, Complex.coe_algebraMap, ← Complex.ofReal_pow,
@@ -211,8 +212,8 @@ private lemma covariant_zpow_mul {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
   have hcov_inv : ∀ x, (star (W : B)) * ρ x = ρ (α.symm x) * (star (W : B)) := fun x ↦ by
     have h := congrArg (fun z ↦ (star (W : B)) * z * (star (W : B))) (hcov (α.symm x))
     rw [α.apply_symm_apply] at h
-    simp only [mul_assoc, Unitary.mul_star_self_of_mem W.2, mul_one] at h
-    rw [← mul_assoc (star (W : B)) (W : B), Unitary.star_mul_self_of_mem W.2, one_mul] at h
+    simp only [mul_assoc, Unitary.mul_star_self_of_mem W.property, mul_one] at h
+    rw [← mul_assoc (star (W : B)) (W : B), Unitary.star_mul_self_of_mem W.property, one_mul] at h
     exact h.symm
   induction m using Int.induction_on generalizing a with
   | zero => simp
@@ -235,18 +236,18 @@ private lemma covariant_zpow_mul {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
 private noncomputable def windowEmbedZ (H : Type*)
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] (M : ℕ) :
     HilbertSeq H →L[ℂ] HilbertZ H :=
-  ∑ j : Fin M, (coordInclZ H (j.1 : ℤ)).comp (coordEval H j.1)
+  ∑ j : Fin M, (coordInclZ H (j.val : ℤ)).comp (coordEval H j.val)
 
 private lemma windowEmbedZ_apply (H : Type*)
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] (M : ℕ) (ξ : HilbertSeq H) (k : ℤ) :
     windowEmbedZ H M ξ k =
-      ∑ j : Fin M, if k = (j.1 : ℤ) then ξ j.1 else 0 := by
+      ∑ j : Fin M, if k = (j.val : ℤ) then ξ j.val else 0 := by
   change (coordEvalZ H k) ((∑ j : Fin M,
-    (coordInclZ H (j.1 : ℤ)).comp (coordEval H j.1)) ξ) = _
+    (coordInclZ H (j.val : ℤ)).comp (coordEval H j.val)) ξ) = _
   simp only [sum_apply, map_sum, ContinuousLinearMap.comp_apply,
     coordEval_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change ((coordEvalZ H k).comp (coordInclZ H (j.1 : ℤ))) (ξ j.1) = _
+  change ((coordEvalZ H k).comp (coordInclZ H (j.val : ℤ))) (ξ j.val) = _
   rw [coordEvalZ_comp_coordInclZ]
   split_ifs <;> simp
 
@@ -255,31 +256,31 @@ private lemma norm_windowEmbedZ_le (H : Type*)
     ‖windowEmbedZ H M‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun ξ ↦ ?_
   rw [one_mul]
-  let S : Finset ℤ := Finset.univ.image (fun j : Fin M ↦ (j.1 : ℤ))
+  let S : Finset ℤ := Finset.univ.image (fun j : Fin M ↦ (j.val : ℤ))
   have hzero : ∀ k : ℤ, k ∉ S → ‖windowEmbedZ H M ξ k‖ ^ 2 = 0 := fun k hk ↦ by
     rw [windowEmbedZ_apply]
-    have hsum0 : ∑ j : Fin M, (if k = (j.1 : ℤ) then ξ j.1 else 0) = 0 :=
+    have hsum0 : ∑ j : Fin M, (if k = (j.val : ℤ) then ξ j.val else 0) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
-        have hne : k ≠ (j.1 : ℤ) := fun heq ↦ hk (Finset.mem_image.mpr ⟨j, Finset.mem_univ _,
+        have hne : k ≠ (j.val : ℤ) := fun heq ↦ hk (Finset.mem_image.mpr ⟨j, Finset.mem_univ _,
           heq.symm⟩)
         simp [hne]
     rw [hsum0, norm_zero, zero_pow (by norm_num)]
-  have hsum_eq : ∑ k ∈ S, ‖windowEmbedZ H M ξ k‖ ^ 2 = ∑ j : Fin M, ‖ξ j.1‖ ^ 2 := by
+  have hsum_eq : ∑ k ∈ S, ‖windowEmbedZ H M ξ k‖ ^ 2 = ∑ j : Fin M, ‖ξ j.val‖ ^ 2 := by
     rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.ext (by exact_mod_cast hab))]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [windowEmbedZ_apply, Finset.sum_eq_single j]
     · simp
     · intro l _ hlj
-      have hne : (j.1 : ℤ) ≠ (l.1 : ℤ) := fun h ↦ hlj (Fin.ext (by exact_mod_cast h.symm))
+      have hne : (j.val : ℤ) ≠ (l.val : ℤ) := fun h ↦ hlj (Fin.ext (by exact_mod_cast h.symm))
       simp [hne]
     · intro hj; exact absurd (Finset.mem_univ j) hj
-  have hhas : HasSum (fun k : ℤ ↦ ‖windowEmbedZ H M ξ k‖ ^ 2) (∑ j : Fin M, ‖ξ j.1‖ ^ 2) := by
+  have hhas : HasSum (fun k : ℤ ↦ ‖windowEmbedZ H M ξ k‖ ^ 2) (∑ j : Fin M, ‖ξ j.val‖ ^ 2) := by
     rw [← hsum_eq]
     exact hasSum_sum_of_ne_finset_zero hzero
-  have hsq1 : ‖windowEmbedZ H M ξ‖ ^ 2 = ∑ j : Fin M, ‖ξ j.1‖ ^ 2 :=
+  have hsq1 : ‖windowEmbedZ H M ξ‖ ^ 2 = ∑ j : Fin M, ‖ξ j.val‖ ^ 2 :=
     (hasSum_norm_sq_hilbertZ (windowEmbedZ H M ξ)).unique hhas
-  have hsq2 : ∑ j : Fin M, ‖ξ j.1‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by
-    have hinj : ∑ n ∈ Finset.range M, ‖ξ n‖ ^ 2 = ∑ j : Fin M, ‖ξ j.1‖ ^ 2 :=
+  have hsq2 : ∑ j : Fin M, ‖ξ j.val‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by
+    have hinj : ∑ n ∈ Finset.range M, ‖ξ n‖ ^ 2 = ∑ j : Fin M, ‖ξ j.val‖ ^ 2 :=
       (Fin.sum_univ_eq_sum_range (fun n ↦ ‖ξ n‖ ^ 2) M).symm
     rw [← hinj]
     exact sum_le_hasSum (Finset.range M) (fun _ _ ↦ sq_nonneg _) (hasSum_norm_sq_hilbertSeq ξ)
@@ -290,19 +291,19 @@ private lemma adjoint_windowEmbedZ_apply (H : Type*)
     (η : HilbertZ H) (n : ℕ) :
     (windowEmbedZ H M).adjoint η n = if n < M then η (n : ℤ) else 0 := by
   have hadj : (windowEmbedZ H M).adjoint =
-      ∑ j : Fin M, (coordIncl H j.1).comp (coordEvalZ H (j.1 : ℤ)) := by
+      ∑ j : Fin M, (coordIncl H j.val).comp (coordEvalZ H (j.val : ℤ)) := by
     rw [windowEmbedZ, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [ContinuousLinearMap.adjoint_comp, adjoint_coordInclZ, adjoint_coordEval]
   rw [hadj]
   change (coordEval H n) ((∑ j : Fin M,
-    (coordIncl H j.1).comp (coordEvalZ H (j.1 : ℤ))) η) = _
+    (coordIncl H j.val).comp (coordEvalZ H (j.val : ℤ))) η) = _
   simp only [sum_apply, map_sum, ContinuousLinearMap.comp_apply,
     coordEvalZ_apply]
   have hterm : ∀ j : Fin M,
-      (coordEval H n) ((coordIncl H j.1) (η (j.1 : ℤ))) =
-        if n = j.1 then η (j.1 : ℤ) else 0 := fun j ↦ by
-    change ((coordEval H n).comp (coordIncl H j.1)) (η (j.1 : ℤ)) = _
+      (coordEval H n) ((coordIncl H j.val) (η (j.val : ℤ))) =
+        if n = j.val then η (j.val : ℤ) else 0 := fun j ↦ by
+    change ((coordEval H n).comp (coordIncl H j.val)) (η (j.val : ℤ)) = _
     rw [coordEval_comp_coordIncl]
     split_ifs <;> simp
   simp_rw [hterm]
@@ -311,12 +312,12 @@ private lemma adjoint_windowEmbedZ_apply (H : Type*)
     rw [Finset.sum_eq_single ⟨n, h⟩]
     · simp
     · intro j _ hj
-      have hne : n ≠ j.1 := fun heq ↦ hj (Fin.ext heq.symm)
+      have hne : n ≠ j.val := fun heq ↦ hj (Fin.ext heq.symm)
       simp [hne]
     · intro hm; exact absurd (Finset.mem_univ _) hm
   · simp only [h, ↓reduceIte]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : n ≠ j.1 := fun heq ↦ h (heq ▸ j.2)
+    have hne : n ≠ j.val := fun heq ↦ h (heq ▸ j.isLt)
     simp [hne]
 
 /-- Covariant Laurent polynomial $\sum_k W^k \rho(c_k)$ in a unital $C^*$-algebra $B$. -/
@@ -383,7 +384,7 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
     intro M hM
     let B : CStarMatrix (Fin M) (Fin M) A :=
       CStarMatrix.ofMatrix (Matrix.of fun i j : Fin M ↦
-        autZp α (-(j.1 : ℤ)) (c ((i.1 : ℤ) - (j.1 : ℤ))))
+        autZp α (-(j.val : ℤ)) (c ((i.val : ℤ) - (j.val : ℤ))))
     have hcomp_eq : (windowEmbedZ H M).adjoint.comp
         ((crossedPoly π α c).comp (windowEmbedZ H M)) = cstarMatrixRep π M B := by
       ext ξ n
@@ -396,8 +397,8 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
         have hstep : ∀ k ∈ c.support,
             (coordEvalZ H (n : ℤ)) ((bilatShiftPow H k * regularRep π α (c k))
               (windowEmbedZ H M ξ)) =
-            ∑ j : Fin M, if (n : ℤ) - k = (j.1 : ℤ) then
-              π (autZp α (-(j.1 : ℤ)) (c k)) (ξ j.1) else 0 := fun k _ ↦ by
+            ∑ j : Fin M, if (n : ℤ) - k = (j.val : ℤ) then
+              π (autZp α (-(j.val : ℤ)) (c k)) (ξ j.val) else 0 := fun k _ ↦ by
           change π (autZp α (-((n : ℤ) - k)) (c k)) (windowEmbedZ H M ξ ((n : ℤ) - k)) = _
           rw [windowEmbedZ_apply, map_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -406,24 +407,25 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
           · simp
         rw [Finset.sum_congr rfl hstep, Finset.sum_comm]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hmem : (n : ℤ) - (j.1 : ℤ) ∈ c.support
-        · rw [Finset.sum_eq_single ((n : ℤ) - (j.1 : ℤ))]
-          · have hcond : (n : ℤ) - ((n : ℤ) - (j.1 : ℤ)) = (j.1 : ℤ) := by omega
+        by_cases hmem : (n : ℤ) - (j.val : ℤ) ∈ c.support
+        · rw [Finset.sum_eq_single ((n : ℤ) - (j.val : ℤ))]
+          · have hcond : (n : ℤ) - ((n : ℤ) - (j.val : ℤ)) = (j.val : ℤ) := by omega
             simp only [hcond, ↓reduceIte]
             rfl
           · intro k _ hkne
-            have hne : (n : ℤ) - k ≠ (j.1 : ℤ) := by omega
+            have hne : (n : ℤ) - k ≠ (j.val : ℤ) := by omega
             simp [hne]
           · intro hnot; exact absurd hmem hnot
-        · have hc0 : c ((n : ℤ) - (j.1 : ℤ)) = 0 := Finsupp.notMem_support_iff.mp hmem
+        · have hc0 : c ((n : ℤ) - (j.val : ℤ)) = 0 := Finsupp.notMem_support_iff.mp hmem
           have hlhs : ∑ k ∈ c.support,
-              (if (n : ℤ) - k = (j.1 : ℤ) then π (autZp α (-(j.1 : ℤ)) (c k)) (ξ j.1) else 0) =
+              (if (n : ℤ) - k =
+                  (j.val : ℤ) then π (autZp α (-(j.val : ℤ)) (c k)) (ξ j.val) else 0) =
               0 := Finset.sum_eq_zero fun k hk ↦ by
-                have hne : (n : ℤ) - k ≠ (j.1 : ℤ) := fun heq ↦
-                  hmem (by rwa [show (n : ℤ) - (j.1 : ℤ) = k by omega])
+                have hne : (n : ℤ) - k ≠ (j.val : ℤ) := fun heq ↦
+                  hmem (by rwa [show (n : ℤ) - (j.val : ℤ) = k by omega])
                 simp [hne]
           rw [hlhs]
-          change 0 = π (autZp α (-(j.1 : ℤ)) (c ((n : ℤ) - (j.1 : ℤ)))) (ξ j.1)
+          change 0 = π (autZp α (-(j.val : ℤ)) (c ((n : ℤ) - (j.val : ℤ)))) (ξ j.val)
           rw [hc0, map_zero, map_zero, zero_apply]
       · simp only [hn, ↓reduceIte, ↓reduceDIte]
     have hnorm_rhoB : ‖cstarMatrixRep ρ M B‖ ≤ C := by
@@ -446,20 +448,20 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
           _ = C := by ring
       exact h12.trans h3
     let η : HilbertSeq K :=
-      ∑ j : Fin M, coordIncl K j.1 (((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)
+      ∑ j : Fin M, coordIncl K j.val (((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)
     have hη_coord : ∀ n : ℕ, η n =
         if h : n < M then
           ((W ^ (-(n : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v
         else 0 := fun n ↦ by
       change (coordEval K n) (∑ j : Fin M,
-        coordIncl K j.1 (((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)) = _
+        coordIncl K j.val (((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)) = _
       rw [map_sum]
       have hterm : ∀ j : Fin M,
-          (coordEval K n) (coordIncl K j.1
-            (((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)) =
-          if n = j.1 then ((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v else 0 :=
+          (coordEval K n) (coordIncl K j.val
+            (((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v)) =
+          if n = j.val then ((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) v else 0 :=
         fun j ↦ by
-          change ((coordEval K n).comp (coordIncl K j.1)) _ = _
+          change ((coordEval K n).comp (coordIncl K j.val)) _ = _
           rw [coordEval_comp_coordIncl]
           split_ifs <;> simp
       simp_rw [hterm]
@@ -468,12 +470,12 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
         rw [Finset.sum_eq_single ⟨n, h⟩]
         · simp
         · intro j _ hj
-          have hne : n ≠ j.1 := fun heq ↦ hj (Fin.ext heq.symm)
+          have hne : n ≠ j.val := fun heq ↦ hj (Fin.ext heq.symm)
           simp [hne]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       · simp only [h, ↓reduceDIte]
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hne : n ≠ j.1 := fun heq ↦ h (heq ▸ j.2)
+        have hne : n ≠ j.val := fun heq ↦ h (heq ▸ j.isLt)
         simp [hne]
     have hη_norm_sq : ‖η‖ ^ 2 = (M : ℝ) * ‖v‖ ^ 2 := by
       have hhas : HasSum (fun n : ℕ ↦ ‖η n‖ ^ 2) ((M : ℝ) * ‖v‖ ^ 2) := by
@@ -498,18 +500,18 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
         rw [cstarMatrixRep_apply_coord]
         simp only [hn_lt, ↓reduceDIte]
         have hstep : ∀ j : Fin M,
-            ρ (B ⟨n, hn_lt⟩ j) (η j.1) =
+            ρ (B ⟨n, hn_lt⟩ j) (η j.val) =
             ((W ^ (-(n : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K)
-              ((((W ^ ((n : ℤ) - (j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
-                ρ (c ((n : ℤ) - (j.1 : ℤ)))) v) := fun j ↦ by
-          rw [hη_coord j.1]
-          simp only [j.2, ↓reduceDIte]
-          change (ρ (autZp α (-(j.1 : ℤ)) (c ((n : ℤ) - (j.1 : ℤ)))) *
-            ((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K)) v = _
+              ((((W ^ ((n : ℤ) - (j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
+                ρ (c ((n : ℤ) - (j.val : ℤ)))) v) := fun j ↦ by
+          rw [hη_coord j.val]
+          simp only [j.isLt, ↓reduceDIte]
+          change (ρ (autZp α (-(j.val : ℤ)) (c ((n : ℤ) - (j.val : ℤ)))) *
+            ((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K)) v = _
           rw [← covariant_zpow_mul α ρ W hcov]
-          have hzpow : ((W ^ (-(j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) =
+          have hzpow : ((W ^ (-(j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) =
               ((W ^ (-(n : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
-              ((W ^ ((n : ℤ) - (j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) := by
+              ((W ^ ((n : ℤ) - (j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) := by
             rw [← Submonoid.coe_mul, ← zpow_add]
             congr 2; omega
           rw [hzpow, mul_assoc]; rfl
@@ -517,21 +519,21 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
         congr 1
         rw [covariantPoly, Finsupp.sum, sum_apply]
         let S_fin : Finset (Fin M) :=
-          Finset.univ.filter fun j : Fin M ↦ (n : ℤ) - (j.1 : ℤ) ∈ c.support
+          Finset.univ.filter fun j : Fin M ↦ (n : ℤ) - (j.val : ℤ) ∈ c.support
         have hsub :
             ∑ j : Fin M,
-                (((W ^ ((n : ℤ) - (j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
-                  ρ (c ((n : ℤ) - (j.1 : ℤ)))) v =
+                (((W ^ ((n : ℤ) - (j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
+                  ρ (c ((n : ℤ) - (j.val : ℤ)))) v =
               ∑ j ∈ S_fin,
-                (((W ^ ((n : ℤ) - (j.1 : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
-                  ρ (c ((n : ℤ) - (j.1 : ℤ)))) v := by
+                (((W ^ ((n : ℤ) - (j.val : ℤ)) : unitary (K →L[ℂ] K)) : K →L[ℂ] K) *
+                  ρ (c ((n : ℤ) - (j.val : ℤ)))) v := by
           symm
           refine Finset.sum_subset (Finset.subset_univ S_fin) fun j _ hj ↦ ?_
-          have hnot : (n : ℤ) - (j.1 : ℤ) ∉ c.support := by
+          have hnot : (n : ℤ) - (j.val : ℤ) ∉ c.support := by
             simpa only [S_fin, Finset.mem_filter, Finset.mem_univ, true_and] using hj
           rw [Finsupp.notMem_support_iff.mp hnot, map_zero, mul_zero, zero_apply]
         rw [hsub]
-        refine Finset.sum_nbij' (fun j : Fin M ↦ (n : ℤ) - (j.1 : ℤ))
+        refine Finset.sum_nbij' (fun j : Fin M ↦ (n : ℤ) - (j.val : ℤ))
           (fun k : ℤ ↦ if hk : 0 ≤ (n : ℤ) - k ∧ ((n : ℤ) - k).toNat < M then
             ⟨((n : ℤ) - k).toNat, hk.2⟩ else ⟨0, by omega⟩) ?_ ?_ ?_ ?_ ?_
         · intro j hj
@@ -542,12 +544,12 @@ theorem norm_covariantPoly_le_crossedPoly {H K A : Type*}
           simp only [S_fin, Finset.mem_filter, Finset.mem_univ, true_and, hcond, ↓reduceDIte]
           convert hk using 1; omega
         · intro j _
-          have hcond : 0 ≤ (n : ℤ) - ((n : ℤ) - (j.1 : ℤ)) ∧
-              ((n : ℤ) - ((n : ℤ) - (j.1 : ℤ))).toNat < M := by
+          have hcond : 0 ≤ (n : ℤ) - ((n : ℤ) - (j.val : ℤ)) ∧
+              ((n : ℤ) - ((n : ℤ) - (j.val : ℤ))).toNat < M := by
             constructor
             · omega
-            · have heq : ((n : ℤ) - ((n : ℤ) - (j.1 : ℤ))).toNat = j.1 := by omega
-              rw [heq]; exact j.2
+            · have heq : ((n : ℤ) - ((n : ℤ) - (j.val : ℤ))).toNat = j.val := by omega
+              rw [heq]; exact j.isLt
           simp only [hcond, and_self, ↓reduceDIte]
           apply Fin.ext; dsimp; omega
         · intro k hk

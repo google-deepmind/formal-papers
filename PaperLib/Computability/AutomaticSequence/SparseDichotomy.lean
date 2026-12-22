@@ -54,6 +54,11 @@ constructive decision procedure:
   `TauCeti.isBigO_log_natCount_powTwoSet`, `TauCeti.evenMsdDFAO`,
   `TauCeti.not_isSparse_evenMsdDFAO`, `TauCeti.isAutomatic_evenSet`,
   `TauCeti.frequently_rpow_le_natCount_evenSet`.
+
+## References
+
+* Jason P. Bell, Jeffrey Shallit, *Counterexamples to a Conjecture of Dombi in Additive Number
+  Theory*, arXiv:2212.12473 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -701,7 +706,7 @@ theorem exists_pow_le_card_accepts_length_eq [Fintype σ] [Finite α] {D : DFA �
       (List.append_right_inj pIn).mp h1
     have hlist := flatMap_ite_eq_inj (hw₁_len.trans hw₂_len.symm) hw₁_ne (by simp) hmid
     funext i
-    have hi := congrArg (fun l ↦ l[i.1]?) hlist
+    have hi := congrArg (fun l ↦ l[i.val]?) hlist
     simpa using hi
   have ht_fin : {w : List α | w.length = pIn.length + r * M + pOut.length ∧ w ∈ D.accepts}.Finite :=
     (finite_list_length_le (pIn.length + r * M + pOut.length)).subset fun _ hw ↦ le_of_eq hw.1
@@ -902,9 +907,9 @@ theorem length_le_log_add_one_of_mem_canonicalDigitsDFA {b : ℕ} (hb : 2 ≤ b)
 def canonicalDigitsEquiv (b : ℕ) [NeZero b] (hb : 2 ≤ b) :
     ℕ ≃ {w : List (Fin b) // w ∈ (canonicalDigitsDFA b).accepts} where
   toFun n := ⟨canonicalDigitsWord b n, canonicalDigitsWord_mem_accepts hb n⟩
-  invFun w := Nat.ofDigits b (w.1.map Fin.val).reverse
+  invFun w := Nat.ofDigits b (w.val.map Fin.val).reverse
   left_inv n := ofDigits_canonicalDigitsWord hb n
-  right_inv w := Subtype.ext (canonicalDigitsWord_ofDigits hb w.2)
+  right_inv w := Subtype.ext (canonicalDigitsWord_ofDigits hb w.property)
 
 /-- Evaluation of `canonicalDigitsEquiv` in the forward direction. -/
 @[simp, grind =]
@@ -916,7 +921,7 @@ theorem canonicalDigitsEquiv_apply (b : ℕ) [NeZero b] (hb : 2 ≤ b) (n : ℕ)
 @[simp, grind =]
 theorem canonicalDigitsEquiv_symm_apply (b : ℕ) [NeZero b] (hb : 2 ≤ b)
     (w : {w : List (Fin b) // w ∈ (canonicalDigitsDFA b).accepts}) :
-    (canonicalDigitsEquiv b hb).symm w = Nat.ofDigits b (w.1.map Fin.val).reverse :=
+    (canonicalDigitsEquiv b hb).symm w = Nat.ofDigits b (w.val.map Fin.val).reverse :=
   rfl
 
 end CanonicalDigitsDFA

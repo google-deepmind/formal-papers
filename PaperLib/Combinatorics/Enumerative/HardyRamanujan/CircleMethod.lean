@@ -86,7 +86,7 @@ private lemma tprod_one_sub_exp_neg_eq_inv_boltzmannZ {t : ℝ} (ht : 0 < t) :
       rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_lt_one_iff]; linarith)
   have heq : (fun k : ℕ ↦ 1 - Real.exp (-t * (k + 1))) =
       fun k : ℕ ↦ 1 - Real.exp (-t) ^ (k + 1) :=
-    funext fun k ↦ by rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+    funext fun k ↦ by rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
   have hne : ∏' k : ℕ, (1 - Real.exp (-t * (k + 1))) ≠ 0 := heq ▸ hne_q
   have hinv := (hm.hasProd.inv₀ hne).tprod_eq
   rw [← boltzmannZ_def] at hinv
@@ -102,7 +102,7 @@ theorem boltzmannZ_eq_inv_qPochhammerInf {t : ℝ} (ht : 0 < t) :
       ∏' k : ℕ, (1 - Real.exp (-t * (k + 1))) := by
     rw [qPochhammerInf_self_eq_tprod_succ hq]
     refine tprod_congr fun k ↦ ?_
-    rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
   rw [h1, tprod_one_sub_exp_neg_eq_inv_boltzmannZ ht, inv_inv]
 
 private lemma inv_qPochhammerInf_cexp_neg_eq_tprod {t : ℝ} (ht : 0 < t) (θ : ℝ) :
@@ -120,7 +120,7 @@ private lemma inv_qPochhammerInf_cexp_neg_eq_tprod {t : ℝ} (ht : 0 < t) (θ : 
   rw [qPochhammerInf_self_eq_tprod_succ hq, ← (hm.hasProd.inv₀ hne).tprod_eq]
   refine tprod_congr fun k ↦ ?_
   dsimp only [q]
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 2
   rw [Complex.ofReal_exp, ← Complex.exp_add]
   congr 1
@@ -157,7 +157,7 @@ private lemma boltzmannCharFun_eq_boltzmannZ_inv_mul {t : ℝ} (ht : 0 < t) (θ 
   have hm2 : Multipliable (fun k : ℕ ↦ (1 - (Real.exp (-t * (k + 1)) : ℂ) *
       Complex.exp (Complex.I * (((k + 1 : ℕ) : ℝ) * θ : ℝ)))⁻¹) := by
     refine (hm_q.hasProd.inv₀ hne).multipliable.congr fun k ↦ ?_
-    rw [← Complex.exp_nat_mul, Complex.ofReal_exp, ← Complex.exp_add]
+    rw [← exp_natCast_mul, Complex.ofReal_exp, ← Complex.exp_add]
     congr 3; push_cast; ring
   rw [hZ, inv_qPochhammerInf_cexp_neg_eq_tprod ht θ, ← hm1.tprod_mul hm2]
   refine tprod_congr fun k ↦ ?_
@@ -428,7 +428,7 @@ private lemma norm_boltzmannFactor_le_exp {t : ℝ} (ht : 0 < t) {k : ℕ}
     exact (mul_comm _ _).trans_le (h1.trans h2)
   have hsq_eq : (Real.exp (-(1 / 6 : ℝ) * (1 - Real.cos ang))) ^ 2 =
       Real.exp (-(1 / 3 : ℝ) * (1 - Real.cos ang)) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   rw [← hsq_eq] at hf_sq
   have hsub := le_of_sq_le_sq hf_sq (Real.exp_pos _).le
   simpa only [f, w, r, ang, Nat.cast_add, Nat.cast_one] using hsub

@@ -36,6 +36,11 @@ the `d = 1, k = 2` singular sharpness witness.
   `Matrix.integral_pow_four_orthogonalHaarProbMeasure`, `Matrix.pairingGram_one_two_det_zero`,
   `Matrix.orthWeingarten_one_two`, `Matrix.orthWeingartenPinv_one_two`,
   `Matrix.integral_pow_four_orthogonalHaarProbMeasure_one`
+
+## References
+
+* Rahul Trivedi, *Gradient descent globally solves average-case non-resonant physical design
+  problems*, arXiv:2111.02978 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +207,7 @@ theorem sum_pairingDelta_mul {d k : ℕ} (p₁ p₂ : TauCeti.PerfectMatching (F
   let e : (Q → Fin d) ≃ {i : Fin (2 * k) → Fin d // P i} :=
     { toFun := fun f ↦ ⟨fun r ↦ f (Quotient.mk S r),
         (forall_arc_eq_iff_eqvGen p₁ p₂ _).mpr fun a b hab ↦ congrArg f (Quotient.sound hab)⟩
-      invFun := fun i ↦ Quotient.lift i.1 ((forall_arc_eq_iff_eqvGen p₁ p₂ i.1).mp i.2)
+      invFun := fun i ↦ Quotient.lift i.val ((forall_arc_eq_iff_eqvGen p₁ p₂ i.val).mp i.property)
       left_inv := fun f ↦ funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   simp_rw [hterm]
@@ -235,11 +240,11 @@ private lemma min_arc_lt_apply {k : ℕ} (p : TauCeti.PerfectMatching (Fin (2 * 
 private lemma card_upperArcs {k : ℕ} (p : TauCeti.PerfectMatching (Fin (2 * k))) :
     Fintype.card {x : Fin (2 * k) // x < p.val x} = k := by
   let e : {x : Fin (2 * k) // x < p.val x} ≃ {x : Fin (2 * k) // ¬ x < p.val x} :=
-    { toFun := fun x ↦ ⟨p.val x.1, by rw [p.apply_apply]; exact not_lt.mpr x.2.le⟩
-      invFun := fun y ↦ ⟨p.val y.1, by
-        rw [p.apply_apply]; exact lt_of_le_of_ne (not_lt.mp y.2) (p.apply_ne y.1)⟩
-      left_inv := fun x ↦ Subtype.ext (p.apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (p.apply_apply y.1) }
+    { toFun := fun x ↦ ⟨p.val x.val, by rw [p.apply_apply]; exact not_lt.mpr x.property.le⟩
+      invFun := fun y ↦ ⟨p.val y.val, by
+        rw [p.apply_apply]; exact lt_of_le_of_ne (not_lt.mp y.property) (p.apply_ne y.val)⟩
+      left_inv := fun x ↦ Subtype.ext (p.apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (p.apply_apply y.val) }
   have hcompl := Fintype.card_subtype_compl (fun x : Fin (2 * k) ↦ x < p.val x)
   have heq := Fintype.card_congr e; rw [Fintype.card_fin] at hcompl; omega
 
@@ -322,7 +327,7 @@ private lemma continuous_prod_entry_orthogonalGroup {d m : ℕ} (i j : Fin m →
   | insert r s hr ih =>
     simp_rw [Finset.prod_insert hr]
     exact (((continuous_apply (j r)).comp ((continuous_apply (i r)).comp
-      (continuous_subtype_val : Continuous
+      (continuous_subtypeVal : Continuous
         (Subtype.val : Matrix.orthogonalGroup (Fin d) ℝ → Fin d → Fin d → ℝ)))).mul ih)
 
 private lemma integrable_prod_entry_orthogonalHaarProbMeasure {d m : ℕ} (i j : Fin m → Fin d) :
@@ -356,14 +361,14 @@ theorem integral_prod_odd_orthogonalHaarProbMeasure {d k : ℕ}
   simp_rw [hmul, integral_neg] at hinv; linarith
 
 private def stdAdjPerfectMatching (k : ℕ) : TauCeti.PerfectMatching (Fin (2 * k)) :=
-  let adj : Fin (2 * k) → Fin (2 * k) := fun x ↦ ⟨2 * (x.1 / 2) + (1 - x.1 % 2), by omega⟩
+  let adj : Fin (2 * k) → Fin (2 * k) := fun x ↦ ⟨2 * (x.val / 2) + (1 - x.val % 2), by omega⟩
   have hadj : ∀ x, adj (adj x) = x := fun x ↦ Fin.ext (by dsimp only [adj]; omega)
   ⟨{ toFun := adj, invFun := adj, left_inv := hadj, right_inv := hadj },
     TauCeti.isPerfectMatching_iff.mpr ⟨hadj, fun x hx ↦ by
-      have hv : (adj x).1 = x.1 := congrArg Fin.val hx; dsimp only [adj] at hv; omega⟩⟩
+      have hv : (adj x).val = x.val := congrArg Fin.val hx; dsimp only [adj] at hv; omega⟩⟩
 
 private lemma stdAdjPerfectMatching_val {k : ℕ} (x : Fin (2 * k)) :
-    ((stdAdjPerfectMatching k).val x).1 = 2 * (x.1 / 2) + (1 - x.1 % 2) := rfl
+    ((stdAdjPerfectMatching k).val x).val = 2 * (x.val / 2) + (1 - x.val % 2) := rfl
 
 private lemma pairingMultilinear_single_eq_pairingDelta {d k : ℕ}
     (σ : Equiv.Perm (Fin (2 * k))) (i : Fin (2 * k) → Fin d) :
@@ -374,22 +379,22 @@ private lemma pairingMultilinear_single_eq_pairingDelta {d k : ℕ}
       dotProduct (Pi.single a (1 : ℝ)) (Pi.single b (1 : ℝ)) = if a = b then 1 else 0 :=
     fun a b ↦ by simp [dotProduct, Pi.single_apply, eq_comm]
   have hp_even : ∀ r : Fin k,
-      p.val (σ ⟨2 * r.1, by omega⟩) = σ ⟨2 * r.1 + 1, by omega⟩ := fun r ↦ by
+      p.val (σ ⟨2 * r.val, by omega⟩) = σ ⟨2 * r.val + 1, by omega⟩ := fun r ↦ by
     rw [TauCeti.PerfectMatching.congr_val_apply_apply]
     exact congrArg σ (Fin.ext (by rw [stdAdjPerfectMatching_val]; dsimp only; omega))
   rw [pairingMultilinear_apply]; simp_rw [hdot]
   by_cases hall : ∀ s : Fin (2 * k), i (p.val s) = i s
   · rw [pairingDelta_of_forall hall]
     exact Finset.prod_eq_one fun r _ ↦
-      ite_eq_left (by rw [← hall (σ ⟨2 * r.1, by omega⟩), hp_even])
+      ite_eq_left (by rw [← hall (σ ⟨2 * r.val, by omega⟩), hp_even])
   · rw [pairingDelta_of_not_forall hall]
-    have hex : ∃ r : Fin k, i (σ ⟨2 * r.1, by omega⟩) ≠ i (σ ⟨2 * r.1 + 1, by omega⟩) := by
+    have hex : ∃ r : Fin k, i (σ ⟨2 * r.val, by omega⟩) ≠ i (σ ⟨2 * r.val + 1, by omega⟩) := by
       by_contra hno; push Not at hno; refine hall fun s ↦ ?_
       let t := σ.symm s; have hts : σ t = s := σ.apply_symm_apply s
-      let r : Fin k := ⟨t.1 / 2, by omega⟩
-      by_cases hmod : t.1 % 2 = 0
-      · rw [← hts, show t = ⟨2 * r.1, by omega⟩ from Fin.ext (by simp [r]; omega), hp_even, hno r]
-      · rw [← hts, show t = ⟨2 * r.1 + 1, by omega⟩ from Fin.ext (by simp [r]; omega),
+      let r : Fin k := ⟨t.val / 2, by omega⟩
+      by_cases hmod : t.val % 2 = 0
+      · rw [← hts, show t = ⟨2 * r.val, by omega⟩ from Fin.ext (by simp [r]; omega), hp_even, hno r]
+      · rw [← hts, show t = ⟨2 * r.val + 1, by omega⟩ from Fin.ext (by simp [r]; omega),
           p.apply_eq_of_apply_eq (hp_even r), hno r]
     obtain ⟨r₀, hr₀⟩ := hex
     exact Finset.prod_eq_zero (Finset.mem_univ r₀) (ite_eq_right hr₀)
@@ -404,7 +409,7 @@ private lemma kroneckerOrth_mul {d m : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) :
 
 private def splitArcEquiv {k : ℕ} (p : TauCeti.PerfectMatching (Fin (2 * k))) :
     {x : Fin (2 * k) // x < p.val x} ⊕ {x : Fin (2 * k) // x < p.val x} ≃ Fin (2 * k) where
-  toFun | Sum.inl x => x.1 | Sum.inr x => p.val x.1
+  toFun | Sum.inl x => x.val | Sum.inr x => p.val x.val
   invFun r := if hr : r < p.val r then Sum.inl ⟨r, hr⟩
     else Sum.inr ⟨p.val r, by
       rw [p.apply_apply]; exact lt_of_le_of_ne (not_lt.mp hr) (p.apply_ne r)⟩
@@ -412,12 +417,12 @@ private def splitArcEquiv {k : ℕ} (p : TauCeti.PerfectMatching (Fin (2 * k))) 
     | Sum.inl x => by
         dsimp only; split_ifs with hr
         · rfl
-        · exact absurd x.2 hr
+        · exact absurd x.property hr
     | Sum.inr x => by
         dsimp only
-        have hnot : ¬ p.val x.1 < p.val (p.val x.1) := by
-          rw [p.apply_apply]; exact not_lt.mpr x.2.le
-        split_ifs; exact congrArg Sum.inr (Subtype.ext (p.apply_apply x.1))
+        have hnot : ¬ p.val x.val < p.val (p.val x.val) := by
+          rw [p.apply_apply]; exact not_lt.mpr x.property.le
+        split_ifs; exact congrArg Sum.inr (Subtype.ext (p.apply_apply x.val))
   right_inv r := by
     dsimp only; split_ifs
     · rfl
@@ -435,54 +440,55 @@ private lemma kroneckerOrth_mul_pairingDelta {d k : ℕ}
     Subtype.ext (by dsimp only [canon]; rw [p.apply_apply, min_comm])
   let eu : (U → Fin d) ≃ {j : Fin (2 * k) → Fin d // ∀ r, j (p.val r) = j r} :=
     { toFun := fun u ↦ ⟨fun r ↦ u (canon r), fun r ↦ congrArg u (hcanon_inv r)⟩
-      invFun := fun j x ↦ j.1 x.1
-      left_inv := fun u ↦ funext fun x ↦ congrArg u (Subtype.ext (min_eq_left x.2.le))
+      invFun := fun j x ↦ j.val x.val
+      left_inv := fun u ↦ funext fun x ↦ congrArg u (Subtype.ext (min_eq_left x.property.le))
       right_inv := fun ⟨j, hj⟩ ↦ Subtype.ext (funext fun r ↦ by
         dsimp only [canon]; rcases min_choice r (p.val r) with h | h
         · rw [h]
         · rw [h]; exact hj r) }
   have hprod_split : ∀ u : U → Fin d,
       (∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (u (canon r))) =
-        ∏ x : U, ((g : Matrix (Fin d) (Fin d) ℝ) (i x.1) (u x) *
-          (g : Matrix (Fin d) (Fin d) ℝ) (i (p.val x.1)) (u x)) := fun u ↦ by
+        ∏ x : U, ((g : Matrix (Fin d) (Fin d) ℝ) (i x.val) (u x) *
+          (g : Matrix (Fin d) (Fin d) ℝ) (i (p.val x.val)) (u x)) := fun u ↦ by
     rw [← Fintype.prod_equiv (splitArcEquiv p)
       (fun z ↦ (g : Matrix (Fin d) (Fin d) ℝ) (i (splitArcEquiv p z))
         (u (canon (splitArcEquiv p z))))
       (fun r ↦ (g : Matrix (Fin d) (Fin d) ℝ) (i r) (u (canon r))) (fun _ ↦ rfl),
       Fintype.prod_sum_type, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun x _ ↦ ?_
-    have hc1 : canon x.1 = x := Subtype.ext (min_eq_left x.2.le)
-    have hc2 : canon (p.val x.1) = x := (hcanon_inv x.1).trans hc1
-    change (g : Matrix (Fin d) (Fin d) ℝ) (i x.1) (u (canon x.1)) *
-      (g : Matrix (Fin d) (Fin d) ℝ) (i (p.val x.1)) (u (canon (p.val x.1))) = _
+    have hc1 : canon x.val = x := Subtype.ext (min_eq_left x.property.le)
+    have hc2 : canon (p.val x.val) = x := (hcanon_inv x.val).trans hc1
+    change (g : Matrix (Fin d) (Fin d) ℝ) (i x.val) (u (canon x.val)) *
+      (g : Matrix (Fin d) (Fin d) ℝ) (i (p.val x.val)) (u (canon (p.val x.val))) = _
     rw [hc1, hc2]
   have hgg : (g : Matrix (Fin d) (Fin d) ℝ) * (g : Matrix (Fin d) (Fin d) ℝ)ᵀ = 1 :=
-    (mem_orthogonalGroup_iff (Fin d) ℝ).mp g.2
+    (mem_orthogonalGroup_iff (Fin d) ℝ).mp g.property
   have hsub_sum : ∑ j : Fin (2 * k) → Fin d,
         (∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j r)) * pairingDelta p j =
       ∑ j : {j : Fin (2 * k) → Fin d // ∀ r, j (p.val r) = j r},
-        ∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j.1 r) := by
+        ∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j.val r) := by
     simp_rw [pairingDelta_def, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
     exact Finset.sum_subtype _ (fun _ ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ _)))
       _
   have hsum : ∑ j : Fin (2 * k) → Fin d,
         (∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j r)) * pairingDelta p j =
-      ∏ x : U, (if i x.1 = i (p.val x.1) then (1 : ℝ) else 0) := by
+      ∏ x : U, (if i x.val = i (p.val x.val) then (1 : ℝ) else 0) := by
     rw [hsub_sum, ← Fintype.sum_equiv eu
       (fun u ↦ ∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (u (canon r)))
-      (fun j ↦ ∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j.1 r)) (fun _ ↦ rfl)]
+      (fun j ↦ ∏ r : Fin (2 * k), (g : Matrix (Fin d) (Fin d) ℝ) (i r) (j.val r)) (fun _ ↦ rfl)]
     simp_rw [hprod_split]
     rw [← Fintype.prod_sum (fun (x : U) (a : Fin d) ↦
-      (g : Matrix (Fin d) (Fin d) ℝ) (i x.1) a * (g : Matrix (Fin d) (Fin d) ℝ) (i (p.val x.1)) a)]
+      (g : Matrix (Fin d) (Fin d) ℝ) (i x.val) a * (g : Matrix (Fin d) (Fin d) ℝ) (i
+          (p.val x.val)) a)]
     refine Finset.prod_congr rfl fun x _ ↦ ?_
-    have hent := Matrix.ext_iff.mpr hgg (i x.1) (i (p.val x.1))
+    have hent := Matrix.ext_iff.mpr hgg (i x.val) (i (p.val x.val))
     rwa [Matrix.mul_apply, Matrix.one_apply] at hent
   rw [hsum]
   by_cases hall : ∀ r : Fin (2 * k), i (p.val r) = i r
   · rw [pairingDelta_of_forall hall]
-    exact Finset.prod_eq_one fun x _ ↦ ite_eq_left (hall x.1).symm
+    exact Finset.prod_eq_one fun x _ ↦ ite_eq_left (hall x.val).symm
   · rw [pairingDelta_of_not_forall hall]
-    have hex : ∃ x : U, i x.1 ≠ i (p.val x.1) := by
+    have hex : ∃ x : U, i x.val ≠ i (p.val x.val) := by
       by_contra hno; push Not at hno; refine hall fun r ↦ ?_
       rcases lt_or_gt_of_ne (p.apply_ne r) with hlt | hgt
       · simpa only [p.apply_apply] using hno ⟨p.val r, by rw [p.apply_apply]; exact hlt⟩
@@ -538,7 +544,7 @@ private lemma exists_delta_comb_of_kroneckerOrth_invariant {d k : ℕ}
       ∑ j, (∏ r, v r (j r)) * x j
     simp_rw [Fintype.prod_sum, Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hginv : (g⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).1 = (g : Matrix (Fin d) (Fin d) ℝ)ᵀ :=
+    have hginv : (g⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).val = (g : Matrix (Fin d) (Fin d) ℝ)ᵀ :=
       rfl
     have hgx := congrFun (hinv g⁻¹) j
     simp only [kroneckerOrth, mulVec, dotProduct, of_apply, hginv, transpose_apply] at hgx
@@ -908,9 +914,9 @@ theorem integral_pow_four_orthogonalHaarProbMeasure_one :
         ∂MeasureTheory.orthogonalHaarProbMeasure 1 = 1 := by
   have hentry : ∀ R : Matrix.orthogonalGroup (Fin 1) ℝ,
       ((R : Matrix (Fin 1) (Fin 1) ℝ) 0 0) ^ 4 = 1 := fun R ↦ by
-    let A : Matrix (Fin 1) (Fin 1) ℝ := R.1
+    let A : Matrix (Fin 1) (Fin 1) ℝ := R.val
     have horth := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℝ ↦ M 0 0)
-      ((mem_orthogonalGroup_iff (Fin 1) ℝ).mp R.2)
+      ((mem_orthogonalGroup_iff (Fin 1) ℝ).mp R.property)
     change (A * Aᵀ) 0 0 = (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 0 at horth
     simp only [Matrix.mul_apply, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
       transpose_apply, one_apply_eq] at horth

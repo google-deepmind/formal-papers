@@ -55,6 +55,11 @@ Lemma 6, Theorem 2, and Lemma 7):
   `exists_lipschitzWith_metricDifferentiableAt_and_not`,
   `LipschitzWith.ae_metricDifferentiableAt`,
   `LipschitzWith.hausdorffMeasure_image_singular_eq_zero`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,7 +105,8 @@ theorem addHaar_le_addHaar_closedBall_diam_div_two_normed (μ : Measure E) [μ.I
   have hfn : finrank ℝ F ≠ 0 := by simpa [F, n] using hn
   have hp : 0 < (finrank ℝ F : ℝ)⁻¹ := by positivity
   have hBM := TauCeti.volume_rpow_add_volume_rpow_le hfn (hKne.smul_set (a := (1 / 2 : ℝ)))
-    (hKne.smul_set (a := -(1 / 2 : ℝ))) (Measure.NullMeasurableSet.const_smul hKm (-(1 / 2 : ℝ)))
+    (hKne.smul_set (a :=
+      -(1 / 2 : ℝ))) (MeasureTheory.NullMeasurableSet.const_smul hKm (-(1 / 2 : ℝ)))
   have hhalf : |(1 / 2 : ℝ)| + |-(1 / 2 : ℝ)| = 1 := by norm_num
   rw [TauCeti.volume_smul_rpow hfn, TauCeti.volume_smul_rpow hfn, ← add_mul,
     ← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _), hhalf, ENNReal.ofReal_one,
@@ -191,7 +197,7 @@ theorem hausdorffMeasure_eq_smul_addHaar_normed (μ : Measure E) [μ.IsAddHaarMe
       simp only [c, u, div_eq_mul_inv, mul_pow, ENNReal.inv_pow]; ring
     rw [_root_.smul_apply, smul_eq_mul, ← ENNReal.inv_mul_le_iff hc0 hctop]; simpa using hle s
   · rw [_root_.smul_apply, smul_eq_mul]
-    refine mul_hausdorffMeasure_le_measure μ (Nat.cast_nonneg n) fun x _ ↦
+    refine mul_hausdorffMeasure_le_measure μ fun x _ ↦
       (eventually_mem_nhdsWithin.mono fun r (hr : 0 < r) ↦ ?_).frequently
     rw [addHaar_closedBall_eq_mul_closedBall_unit μ x hr.le, ENNReal.rpow_natCast,
       ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_pow]
@@ -730,7 +736,7 @@ private lemma kirchheim_lower_bound {X : Type*} [PseudoMetricSpace X] {f : E →
   have hr₀ : 0 < r₀ := by positivity
   let S₁ := sphere (0 : E) 1
   obtain ⟨F, hFcov⟩ := (isCompact_sphere (0 : E) 1).elim_finite_subcover
-    (fun s : S₁ ↦ ball s.1 r₀) (fun _ ↦ isOpen_ball)
+    (fun s : S₁ ↦ ball s.val r₀) (fun _ ↦ isOpen_ball)
     (fun s hs ↦ mem_iUnion.2 ⟨⟨s, hs⟩, mem_ball_self hr₀⟩)
   choose ks hks using fun s : E ↦ show ∃ k : ℕ,
       supFDerivSeminorm fk hfk x s - ε / 6 ≤ |fderiv ℝ (fk k) x s| by
@@ -738,7 +744,7 @@ private lemma kirchheim_lower_bound {X : Type*} [PseudoMetricSpace X] {f : E →
     have hle : supFDerivSeminorm fk hfk x s ≤ supFDerivSeminorm fk hfk x s - ε / 6 :=
       ciSup_le fun k ↦ (hno k).le
     linarith
-  let K : Finset ℕ := F.image (fun s : S₁ ↦ ks s.1) ∪ {0}
+  let K : Finset ℕ := F.image (fun s : S₁ ↦ ks s.val) ∪ {0}
   have hKne : K.Nonempty := ⟨0, Finset.mem_union_right _ (Finset.mem_singleton_self 0)⟩
   have happrox (v : E) : ∃ k ∈ K,
       supFDerivSeminorm fk hfk x v - (ε / 2) * ‖v‖ ≤ |fderiv ℝ (fk k) x v| := by
@@ -750,29 +756,29 @@ private lemma kirchheim_lower_bound {X : Type*} [PseudoMetricSpace X] {f : E →
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hv0.le),
         inv_mul_cancel₀ hv0.ne']
     obtain ⟨s, hsF, hus⟩ := mem_iUnion₂.1 (hFcov huS)
-    have hLr₀ : (L : ℝ) * ‖u - s.1‖ ≤ ε / 6 :=
+    have hLr₀ : (L : ℝ) * ‖u - s.val‖ ≤ ε / 6 :=
       (mul_le_mul_of_nonneg_left (mem_ball_iff_norm.1 hus).le (NNReal.coe_nonneg L)).trans
         ((mul_le_mul_of_nonneg_right (by linarith : (L : ℝ) ≤ (L : ℝ) + 1) hr₀.le).trans_eq (by
           dsimp [r₀]
           have : (L : ℝ) + 1 ≠ 0 := by positivity
           field_simp))
-    have h1 := abs_supFDerivSeminorm_sub_le fk hfk x u s.1
-    have h2 : |(|fderiv ℝ (fk (ks s.1)) x u| - |fderiv ℝ (fk (ks s.1)) x s.1|)| ≤
-        (L : ℝ) * ‖u - s.1‖ :=
-      (abs_abs_sub_abs_le _ _).trans (((map_sub (fderiv ℝ (fk (ks s.1)) x) u s.1).symm ▸
-        (fderiv ℝ (fk (ks s.1)) x).le_opNorm (u - s.1)).trans
+    have h1 := abs_supFDerivSeminorm_sub_le fk hfk x u s.val
+    have h2 : |(|fderiv ℝ (fk (ks s.val)) x u| - |fderiv ℝ (fk (ks s.val)) x s.val|)| ≤
+        (L : ℝ) * ‖u - s.val‖ :=
+      (abs_abs_sub_abs_le _ _).trans (((map_sub (fderiv ℝ (fk (ks s.val)) x) u s.val).symm ▸
+        (fderiv ℝ (fk (ks s.val)) x).le_opNorm (u - s.val)).trans
           (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitzWith (hfk _) x)
             (norm_nonneg _)))
-    have hu_le : supFDerivSeminorm fk hfk x u - ε / 2 ≤ |fderiv ℝ (fk (ks s.1)) x u| := by
-      linarith [(abs_le.1 h1).2, (abs_le.1 h2).1, hks s.1, hLr₀]
-    refine ⟨ks s.1, Finset.mem_union_left _ (Finset.mem_image.2 ⟨s, hsF, rfl⟩), ?_⟩
+    have hu_le : supFDerivSeminorm fk hfk x u - ε / 2 ≤ |fderiv ℝ (fk (ks s.val)) x u| := by
+      linarith [(abs_le.1 h1).2, (abs_le.1 h2).1, hks s.val, hLr₀]
+    refine ⟨ks s.val, Finset.mem_union_left _ (Finset.mem_image.2 ⟨s, hsF, rfl⟩), ?_⟩
     have hsc := mul_le_mul_of_nonneg_left hu_le hv0.le
     have hv_eq : ‖v‖ • u = v := smul_inv_smul₀ hv0.ne' v
     have hhom1 : ‖v‖ * supFDerivSeminorm fk hfk x u = supFDerivSeminorm fk hfk x v := by
       have h := congrArg (supFDerivSeminorm fk hfk x) hv_eq
       simpa [map_smul_eq_mul, Real.norm_of_nonneg hv0.le] using h
-    have hhom2 : ‖v‖ * |fderiv ℝ (fk (ks s.1)) x u| = |fderiv ℝ (fk (ks s.1)) x v| := by
-      have h := congrArg (fun w ↦ |fderiv ℝ (fk (ks s.1)) x w|) hv_eq
+    have hhom2 : ‖v‖ * |fderiv ℝ (fk (ks s.val)) x u| = |fderiv ℝ (fk (ks s.val)) x v| := by
+      have h := congrArg (fun w ↦ |fderiv ℝ (fk (ks s.val)) x w|) hv_eq
       simpa [map_smul, smul_eq_mul, abs_mul, abs_of_pos hv0] using h
     linarith
   choose δk hδk_pos hδk using fun k : ℕ ↦
@@ -836,9 +842,9 @@ private lemma kirchheim_upper_bound {X : Type*} [PseudoMetricSpace X] (μ : Meas
     Metric.mem_closure_range_iff.1 (hvm s) (η₀ / 2) (half_pos hη₀)
   let S₁ := sphere (0 : E) 1
   obtain ⟨F, hFcov⟩ := (isCompact_sphere (0 : E) 1).elim_finite_subcover
-    (fun s : S₁ ↦ ball (vm (ms s.1)) η₀) (fun _ ↦ isOpen_ball) (fun s hs ↦
+    (fun s : S₁ ↦ ball (vm (ms s.val)) η₀) (fun _ ↦ isOpen_ball) (fun s hs ↦
       mem_iUnion.2 ⟨⟨s, hs⟩, mem_ball.2 ((hms s).trans (half_lt_self hη₀))⟩)
-  let M : Finset ℕ := F.image (fun s : S₁ ↦ ms s.1) ∪ {0}
+  let M : Finset ℕ := F.image (fun s : S₁ ↦ ms s.val) ∪ {0}
   have hMne : M.Nonempty := ⟨0, Finset.mem_union_right _ (Finset.mem_singleton_self 0)⟩
   let η₁ : ℝ := min (1 / 2) η₀
   have hη₁ : 0 < η₁ := lt_min (by norm_num) hη₀
@@ -872,7 +878,7 @@ private lemma kirchheim_upper_bound {X : Type*} [PseudoMetricSpace X] (μ : Meas
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hzy_pos.le),
       inv_mul_cancel₀ hzy_pos.ne']
   obtain ⟨s, hsF, he₀s⟩ := mem_iUnion₂.1 (hFcov he₀S)
-  let m₀ : ℕ := ms s.1
+  let m₀ : ℕ := ms s.val
   have hm₀M : m₀ ∈ M := Finset.mem_union_left _ (Finset.mem_image.2 ⟨s, hsF, rfl⟩)
   have he₀_m : ‖e₀ - vm m₀‖ < η₀ := mem_ball_iff_norm.1 he₀s
   have hmd_diff (w : E) : supFDerivSeminorm fk hfk w (z - y) ≤
@@ -1167,11 +1173,13 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
   refine measure_iUnion_null fun R ↦ ?_
   let S₀ : Set E := S ∩ closedBall 0 R
   choose b hb0 using fun a : S₀ ↦ show ∃ b : OrthonormalBasis (Fin (d + 1)) ℝ E,
-      metricDeriv f a.1 (b 0) = 0 by
-    obtain ⟨v, hv_ne, hv0⟩ := a.2.1.2; let e : E := ‖v‖⁻¹ • v
+      metricDeriv f a.val (b 0) = 0 by
+    obtain ⟨v, hv_ne, hv0⟩ := a.property.1.2; let e : E := ‖v‖⁻¹ • v
     have he_norm : ‖e‖ = 1 := by simp [e, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hv_ne)]
     have hon : Orthonormal ℝ (({0} : Set (Fin (d + 1))).domRestrict fun _ ↦ e) := by
-      rw [orthonormal_iff_ite]; intro i j; simp only [Subtype.ext (i.2.trans j.2.symm), ↓reduceIte]
+      rw [orthonormal_iff_ite]; intro i j; simp only [Subtype.ext
+        (i.property.trans j.property.symm),
+        ↓reduceIte]
       change @inner ℝ E _ e e = 1; rw [real_inner_self_eq_norm_mul_norm, he_norm, mul_one]
     obtain ⟨b, hb⟩ := hon.exists_orthonormalBasis_extension_of_card_eq (by simp [E])
     exact ⟨b, by rw [hb 0 (mem_singleton 0), map_smul_eq_mul, hv0, mul_zero]⟩
@@ -1181,30 +1189,31 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
   have hD₁ : (d : ℝ) ≤ D₁ := by dsimp [D₁]; exact_mod_cast Nat.le_succ d
   let m (j : ℕ) : ℕ := ⌈10 * M * D₁ / η j⌉₊ + 1; have hm_pos (j : ℕ) : 0 < m j := Nat.succ_pos _
   choose δ hδ_pos hδ_md using fun (j : ℕ) (a : S₀) ↦
-    hasMetricDerivAt_iff.1 a.2.1.1.hasMetricDerivAt (η j) (hη_pos j)
+    hasMetricDerivAt_iff.1 a.property.1.1.hasMetricDerivAt (η j) (hη_pos j)
   let r (j : ℕ) (a : S₀) : ℝ := min 1 (δ j a / 6)
   have hr_pos (j : ℕ) (a : S₀) : 0 < r j a := lt_min one_pos (div_pos (hδ_pos j a) (by norm_num))
   have hr_le (j : ℕ) (a : S₀) : r j a ≤ 1 := min_le_left _ _
   choose u _ hu_disj hu_cov using fun j : ℕ ↦
     Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall (univ : Set S₀)
-      (fun a : S₀ ↦ a.1) (r j) 1 (fun a _ ↦ hr_le j a) 5 (by norm_num)
+      (fun a : S₀ ↦ a.val) (r j) 1 (fun a _ ↦ hr_le j a) 5 (by norm_num)
   have (j : ℕ) : Countable (u j) := ((hu_disj j).countable_of_nonempty_interior fun a _ ↦
-    ⟨a.1, mem_interior.2 ⟨ball a.1 (r j a), ball_subset_closedBall, isOpen_ball,
+    ⟨a.val, mem_interior.2 ⟨ball a.val (r j a), ball_subset_closedBall, isOpen_ball,
       mem_ball_self (hr_pos j a)⟩⟩).to_subtype
   let ι (j : ℕ) := Σ _ : u j, Fin d → Fin (m j); have (j : ℕ) : Countable (ι j) := inferInstance
-  let P (j : ℕ) (idx : ι j) : Set E := {y ∈ closedBall idx.1.1.1 (5 * r j idx.1.1) | ∀ i : Fin d,
-    (idx.2 i : ℝ) * (10 * r j idx.1.1 / m j) ≤
-      @inner ℝ E _ (b idx.1.1 i.succ) (y - idx.1.1.1) + 5 * r j idx.1.1 ∧
-    @inner ℝ E _ (b idx.1.1 i.succ) (y - idx.1.1.1) + 5 * r j idx.1.1 ≤
-      ((idx.2 i : ℝ) + 1) * (10 * r j idx.1.1 / m j)}
+  let P (j : ℕ) (idx : ι j) : Set E :=
+    {y ∈ closedBall idx.1.val.val (5 * r j idx.1.val) | ∀ i : Fin d,
+    (idx.2 i : ℝ) * (10 * r j idx.1.val / m j) ≤
+      @inner ℝ E _ (b idx.1.val i.succ) (y - idx.1.val.val) + 5 * r j idx.1.val ∧
+    @inner ℝ E _ (b idx.1.val i.succ) (y - idx.1.val.val) + 5 * r j idx.1.val ≤
+      ((idx.2 i : ℝ) + 1) * (10 * r j idx.1.val / m j)}
   let t (j : ℕ) (idx : ι j) : Set X := f '' P j idx
   have hdiam_piece (j : ℕ) (idx : ι j) :
-      ediam (t j idx) ≤ ENNReal.ofReal (11 * η j * r j idx.1.1) := by
+      ediam (t j idx) ≤ ENNReal.ofReal (11 * η j * r j idx.1.val) := by
     refine Metric.ediam_le_of_forall_dist_le fun fy hfy fz hfz ↦ ?_
     rcases hfy with ⟨y, hy, rfl⟩; rcases hfz with ⟨z, hz, rfl⟩
-    set a := idx.1.1; set r₀ := r j a; have hr₀ : 0 < r₀ := hr_pos j a
-    have hyB : ‖y - a.1‖ ≤ 5 * r₀ := mem_closedBall_iff_norm.1 hy.1
-    have hzB : ‖z - a.1‖ ≤ 5 * r₀ := mem_closedBall_iff_norm.1 hz.1
+    set a := idx.1.val; set r₀ := r j a; have hr₀ : 0 < r₀ := hr_pos j a
+    have hyB : ‖y - a.val‖ ≤ 5 * r₀ := mem_closedBall_iff_norm.1 hy.1
+    have hzB : ‖z - a.val‖ ≤ 5 * r₀ := mem_closedBall_iff_norm.1 hz.1
     have h5lt : 5 * r₀ < δ j a := by
       have : r₀ ≤ δ j a / 6 := min_le_right _ _; linarith [hδ_pos j a]
     have hmd_yz := hδ_md j a (hyB.trans_lt h5lt) (hzB.trans_lt h5lt)
@@ -1213,9 +1222,9 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
       refine (norm_sum_le _ _).trans ((Finset.sum_le_sum (g := fun _ ↦ 10 * r₀ / m j)
         fun i _ ↦ ?_).trans_eq (by simp [nsmul_eq_mul]))
       rw [norm_smul, (b a).orthonormal.1 i.succ, mul_one, Real.norm_eq_abs,
-        show @inner ℝ E _ (b a i.succ) (y - z) = (@inner ℝ E _ (b a i.succ) (y - a.1) + 5 * r₀) -
-            (@inner ℝ E _ (b a i.succ) (z - a.1) + 5 * r₀) by
-          rw [show y - z = (y - a.1) - (z - a.1) by abel, inner_sub_right]; ring]
+        show @inner ℝ E _ (b a i.succ) (y - z) = (@inner ℝ E _ (b a i.succ) (y - a.val) + 5 * r₀) -
+            (@inner ℝ E _ (b a i.succ) (z - a.val) + 5 * r₀) by
+          rw [show y - z = (y - a.val) - (z - a.val) by abel, inner_sub_right]; ring]
       exact abs_le.2 ⟨by linarith [(hy.2 i).1, (hz.2 i).2], by linarith [(hy.2 i).2, (hz.2 i).1]⟩
     have hLw : (L : ℝ) * ‖w‖ ≤ η j * r₀ := by
       have hm_ge : 10 * M * D₁ / η j ≤ m j :=
@@ -1227,25 +1236,26 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
         (norm_nonneg w) (by dsimp [M, D₁]; positivity)).trans_eq (by ring :
           M * (D₁ * (10 * r₀ / m j)) = (10 * M * D₁ * r₀) / m j)).trans
         ((div_le_iff₀ hm0).2 (by nlinarith [hr₀]))
-    have hmd_le : metricDeriv f a.1 (y - z) ≤ η j * r₀ := by
+    have hmd_le : metricDeriv f a.val (y - z) ≤ η j * r₀ := by
       rw [show y - z = (@inner ℝ E _ (b a 0) (y - z)) • b a 0 + w by
         conv_lhs => rw [← (b a).sum_repr' (y - z), Fin.sum_univ_succ]]
       exact ((map_add_le_add _ _ _).trans_eq (by rw [map_smul_eq_mul, hb0 a, mul_zero,
-        zero_add])).trans ((HasMetricDerivAt.le_mul_norm hf a.2.1.1.hasMetricDerivAt w).trans hLw)
+        zero_add])).trans
+          ((HasMetricDerivAt.le_mul_norm hf a.property.1.1.hasMetricDerivAt w).trans hLw)
     nlinarith [(abs_le.1 hmd_yz).2, hη_pos j]
   have hcover_j (j : ℕ) : f '' S₀ ⊆ ⋃ idx : ι j, t j idx := by
     rintro _ ⟨x, hxS₀, rfl⟩
     obtain ⟨a, ha_u, hx_sub⟩ := hu_cov j ⟨x, hxS₀⟩ (mem_univ _)
     have hx_ball := hx_sub (mem_closedBall_self (hr_pos j ⟨x, hxS₀⟩).le)
     choose q hq using fun i : Fin d ↦ show ∃ qi : Fin (m j),
-        (qi : ℝ) * (10 * r j a / m j) ≤ @inner ℝ E _ (b a i.succ) (x - a.1) + 5 * r j a ∧
-        @inner ℝ E _ (b a i.succ) (x - a.1) + 5 * r j a ≤ ((qi : ℝ) + 1) * (10 * r j a / m j) by
+        (qi : ℝ) * (10 * r j a / m j) ≤ @inner ℝ E _ (b a i.succ) (x - a.val) + 5 * r j a ∧
+        @inner ℝ E _ (b a i.succ) (x - a.val) + 5 * r j a ≤ ((qi : ℝ) + 1) * (10 * r j a / m j) by
       set step : ℝ := 10 * r j a / m j
       have hstep : 0 < step := div_pos (by linarith [hr_pos j a]) (by exact_mod_cast hm_pos j)
-      have hin : |@inner ℝ E _ (b a i.succ) (x - a.1)| ≤ 5 * r j a :=
+      have hin : |@inner ℝ E _ (b a i.succ) (x - a.val)| ≤ 5 * r j a :=
         (abs_real_inner_le_norm _ _).trans
           (by rw [(b a).orthonormal.1 i.succ, one_mul]; exact mem_closedBall_iff_norm.1 hx_ball)
-      set val : ℝ := @inner ℝ E _ (b a i.succ) (x - a.1) + 5 * r j a
+      set val : ℝ := @inner ℝ E _ (b a i.succ) (x - a.val) + 5 * r j a
       have hval_le : val ≤ (m j : ℝ) * step := by
         dsimp [val, step]
         rw [mul_div_cancel₀ _ (by exact_mod_cast (hm_pos j).ne')]; linarith [abs_le.1 hin]
@@ -1268,22 +1278,22 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
       exact ⟨⟨k, (min_le_right _ _).trans_lt (Nat.sub_lt (hm_pos j) zero_lt_one)⟩, hk1, hk2⟩
     exact mem_iUnion.2 ⟨⟨⟨a, ha_u⟩, q⟩, x, ⟨hx_ball, hq⟩, rfl⟩
   have hsum_balls (j : ℕ) :
-      ∑' p : u j, ENNReal.ofReal (2 * r j p.1) ^ (d + 1) ≤ (2 * (R + 1 : ℝ≥0∞)) ^ (d + 1) := by
-    let Bu (p : u j) : Set E := closedBall p.1.1 (r j p.1)
+      ∑' p : u j, ENNReal.ofReal (2 * r j p.val) ^ (d + 1) ≤ (2 * (R + 1 : ℝ≥0∞)) ^ (d + 1) := by
+    let Bu (p : u j) : Set E := closedBall p.val.val (r j p.val)
     have hdisj_sub : Pairwise (Disjoint on Bu) :=
-      fun p₁ p₂ hne ↦ hu_disj j p₁.2 p₂.2 (Subtype.coe_ne_coe.2 hne)
-    calc ∑' p : u j, ENNReal.ofReal (2 * r j p.1) ^ (d + 1)
+      fun p₁ p₂ hne ↦ hu_disj j p₁.property p₂.property (Subtype.coe_ne_coe.2 hne)
+    calc ∑' p : u j, ENNReal.ofReal (2 * r j p.val) ^ (d + 1)
         = ∑' p : u j, μH[D₁] (Bu p) := tsum_congr fun p ↦ by
           simpa [E, D₁, Bu, finrank_euclideanSpace_fin, ENNReal.ofReal_mul zero_le_two] using
-            (Measure.hausdorffMeasure_closedBall_normed p.1.1 (hr_pos j p.1).le).symm
+            (Measure.hausdorffMeasure_closedBall_normed p.val.val (hr_pos j p.val).le).symm
       _ = μH[D₁] (⋃ p : u j, Bu p) :=
           (measure_iUnion hdisj_sub fun _ ↦ measurableSet_closedBall).symm
       _ ≤ μH[D₁] (closedBall (0 : E) (R + 1)) := measure_mono <| iUnion_subset fun p y hy ↦ by
           rw [mem_closedBall_zero_iff]
-          have hpR : ‖p.1.1‖ ≤ R := mem_closedBall_zero_iff.1 p.1.2.2
-          have hy_p : ‖y - p.1.1‖ ≤ 1 := (mem_closedBall_iff_norm.1 hy).trans (hr_le j p.1)
-          have htri : ‖y‖ ≤ ‖y - p.1.1‖ + ‖p.1.1‖ := by
-            simpa [sub_add_cancel] using _root_.norm_add_le (y - p.1.1) p.1.1
+          have hpR : ‖p.val.val‖ ≤ R := mem_closedBall_zero_iff.1 p.val.property.2
+          have hy_p : ‖y - p.val.val‖ ≤ 1 := (mem_closedBall_iff_norm.1 hy).trans (hr_le j p.val)
+          have htri : ‖y‖ ≤ ‖y - p.val.val‖ + ‖p.val.val‖ := by
+            simpa [sub_add_cancel] using _root_.norm_add_le (y - p.val.val) p.val.val
           linarith
       _ = (2 * (R + 1 : ℝ≥0∞)) ^ (d + 1) := by
           simpa [E, D₁, finrank_euclideanSpace_fin, ENNReal.ofReal_add (Nat.cast_nonneg R)
@@ -1302,27 +1312,28 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
   have hsum_j (j : ℕ) : ∑' idx : ι j, ediam (t j idx) ^ D₁ ≤ B j := by
     rw [tsum_sigma']; refine (tsum_le_tsum fun p : u j ↦ ?_).trans
       (by rw [ENNReal.tsum_mul_left]; exact mul_le_mul_right (hsum_balls j) _)
-    have hr0 : 0 ≤ r j p.1 := (hr_pos j p.1).le
-    have hprod0 : 0 ≤ 11 * η j * r j p.1 := mul_nonneg (mul_nonneg (by norm_num) (hη_pos j).le) hr0
+    have hr0 : 0 ≤ r j p.val := (hr_pos j p.val).le
+    have hprod0 : 0 ≤ 11 * η j * r j p.val :=
+      mul_nonneg (mul_nonneg (by norm_num) (hη_pos j).le) hr0
     rw [tsum_fintype]
-    refine (Finset.sum_le_sum (g := fun _ ↦ ENNReal.ofReal (11 * η j * r j p.1) ^ (d + 1))
+    refine (Finset.sum_le_sum (g := fun _ ↦ ENNReal.ofReal (11 * η j * r j p.val) ^ (d + 1))
       fun q _ ↦ by
         dsimp [D₁]; rw [ENNReal.rpow_natCast]
-        exact pow_le_pow_left' (hdiam_piece j ⟨p, q⟩) (d + 1)).trans ?_
+        exact pow_le_pow_left (hdiam_piece j ⟨p, q⟩) (d + 1)).trans ?_
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_pi, Fintype.card_fin,
       Finset.prod_const, nsmul_eq_mul]
     rw [← ENNReal.ofReal_pow hprod0, ← ENNReal.ofReal_natCast (m j ^ d), Nat.cast_pow,
       ← ENNReal.ofReal_mul (pow_nonneg (Nat.cast_nonneg _) _),
-      ← ENNReal.ofReal_pow (by linarith : 0 ≤ 2 * r j p.1),
+      ← ENNReal.ofReal_pow (by linarith : 0 ≤ 2 * r j p.val),
       ← ENNReal.ofReal_mul (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hK₀_pos d))
         (hη_pos j).le)]
     refine ENNReal.ofReal_le_ofReal ?_
     have h2 : ((m j : ℝ) * η j) ^ d ≤ K₀ ^ d :=
       pow_le_pow_left₀ (mul_nonneg (Nat.cast_nonneg _) (hη_pos j).le) (hm_eta j) d
-    have h3 : (r j p.1) ^ (d + 1) ≤ (2 * r j p.1) ^ (d + 1) :=
+    have h3 : (r j p.val) ^ (d + 1) ≤ (2 * r j p.val) ^ (d + 1) :=
       pow_le_pow_left₀ hr0 (by linarith) (d + 1)
-    exact (by ring : (m j : ℝ) ^ d * (11 * η j * r j p.1) ^ (d + 1) =
-      (11 : ℝ) ^ (d + 1) * ((m j : ℝ) * η j) ^ d * η j * (r j p.1) ^ (d + 1)).trans_le (by gcongr)
+    exact (by ring : (m j : ℝ) ^ d * (11 * η j * r j p.val) ^ (d + 1) =
+      (11 : ℝ) ^ (d + 1) * ((m j : ℝ) * η j) ^ d * η j * (r j p.val) ^ (d + 1)).trans_le (by gcongr)
   have hη_tend : Tendsto η atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have hr_tend : Tendsto (fun j : ℕ ↦ ENNReal.ofReal (11 * η j)) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (hη_tend.const_mul 11)
@@ -1336,7 +1347,7 @@ theorem hausdorffMeasure_image_singular_eq_zero {n : ℕ} {X : Type*} [MetricSpa
   have hlim := hausdorffMeasure_le_liminf_tsum D₁ (f '' S₀)
     (fun j : ℕ ↦ ENNReal.ofReal (11 * η j)) hr_tend t
     (Eventually.of_forall fun j idx ↦ (hdiam_piece j idx).trans (ENNReal.ofReal_le_ofReal
-      (mul_le_of_le_one_right (mul_nonneg (by norm_num) (hη_pos j).le) (hr_le j idx.1.1))))
+      (mul_le_of_le_one_right (mul_nonneg (by norm_num) (hη_pos j).le) (hr_le j idx.1.val))))
     (Eventually.of_forall hcover_j)
   exact nonpos_iff_eq_zero.1 ((hlim.trans
     (liminf_le_liminf (Eventually.of_forall hsum_j))).trans_eq hB_tend.liminf_eq)

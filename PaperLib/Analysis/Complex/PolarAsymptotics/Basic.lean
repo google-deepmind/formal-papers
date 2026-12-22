@@ -5,6 +5,7 @@ public import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
 public import TauCeti.RingTheory.PowerSeries.Radius
 
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Contour.Residue.Quotient
@@ -36,6 +37,11 @@ asymptotics and subsequence convergence on the circle of convergence.
 * **Two simple poles**: `Complex.residue_ne_zero_of_meromorphicOrderAt_eq_neg_one`,
   `Complex.analyticOnNhd_sub_two_simplePoles`, `Complex.twoPoles_radius_hasSum_asymptotics`,
   `Complex.exists_strictMono_tendsto_taylorCoeff_div_twoPoles`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ theorem le_radius_taylorMk {h : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
   let H := mk fun n ↦ (n.factorial : ℂ)⁻¹ * iteratedDeriv n h 0
   refine ENNReal.le_of_forall_nnreal_lt fun s hs ↦ ?_
   have hs_mem : ((s : ℝ) : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg s.2] using
+    simpa [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg s.val_nonneg] using
       (ENNReal.ofReal_lt_ofReal_iff hR).mp (by simpa using hs)
   simpa using le_radius_of_isRestricted (by rw [isRestricted_iff']; simpa [H, norm_pow] using
     (hasSum_taylorMk hh hs_mem).summable.tendsto_atTop_zero.norm : H.IsRestricted (s : ℝ))
@@ -123,7 +129,8 @@ theorem hasFPowerSeriesOnBall_evalAt_of_onOpenDisc {f : ℂ⟦X⟧} {R : ℝ} (h
   r_le := by
     rw [← radius_eq_radius_ofScalars ℂ f]; exact ENNReal.le_of_forall_nnreal_lt fun s hs ↦ by
       simpa using le_radius_of_isRestricted (hf.isRestricted (r := (s : ℝ)) (by
-        simpa [abs_of_nonneg s.2] using (ENNReal.ofReal_lt_ofReal_iff hR).mp (by simpa using hs)))
+        simpa [abs_of_nonneg s.val_nonneg] using
+          (ENNReal.ofReal_lt_ofReal_iff hR).mp (by simpa using hs)))
   r_pos := ENNReal.ofReal_pos.mpr hR
   hasSum {z} hz := by
     rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal,

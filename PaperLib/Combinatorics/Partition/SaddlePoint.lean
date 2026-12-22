@@ -39,6 +39,11 @@ trigonometric lower bound on `∑_{k=1}^K (1 - cos(k θ))`.
   `Nat.Partition.isEquivalent_saddlePoint`: existence, uniqueness, and asymptotic of `t_n`.
 * `Nat.Partition.exists_pos_le_sum_one_sub_cos`: uniform trigonometric lower bound.
 * `Nat.Partition.saddlePoint_nonvacuity_witness`: non-vacuity witness for `saddlePoint 1`.
+
+## References
+
+* Asaf Cohen Antonir, Asaf Shapira, *Exact Limit Theorems for Restricted Integer Partitions*,
+  arXiv:2104.02692 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ private lemma summable_pow_mul_exp_neg {t : ℝ} (ht : 0 < t) (d : ℕ) :
   have hlt : ‖Real.exp (-t)‖ < 1 := by
     rw [Real.norm_of_nonneg (Real.exp_nonneg _)]; exact Real.exp_lt_one_iff.mpr (by linarith)
   exact ((summable_pow_mul_geometric_of_norm_lt_one d hlt).comp_injective Nat.succ_injective).congr
-    fun _ ↦ by simp only [Function.comp_apply, Nat.cast_succ, ← Real.exp_nat_mul]; congr 2; ring
+    fun _ ↦ by simp only [Function.comp_apply, Nat.cast_succ, ← Real.exp_natCast_mul]; congr 2; ring
 
 /-- Summability of the Boltzmann mean series for `t > 0`. -/
 theorem summable_boltzmannMean {t : ℝ} (ht : 0 < t) :
@@ -143,9 +148,8 @@ private lemma memLp_cast_multiplicity_two {t : ℝ} (ht : 0 < t) (k : ℕ) :
 private lemma integral_mul_multiplicity {t : ℝ} (ht : 0 < t) (k : ℕ) :
     ∫ p, ((k + 1 : ℝ) * (multiplicity (k + 1) p : ℝ)) ∂boltzmannMeasure t =
       ((k + 1 : ℝ)) / (Real.exp (t * (k + 1)) - 1) := by
-  rw [integral_const_mul,
-    TauCeti.Probability.integral_of_hasLaw_map_cast_geometricMeasure
-      (hasLaw_cast_multiplicity ht k)]
+  rw [integral_const_mul, (hasLaw_cast_multiplicity ht k).integral_eq,
+    TauCeti.Probability.integral_id_map_cast_geometricMeasure]
   simp only [Nat.cast_add, Nat.cast_one, sub_sub_cancel]
   have h0 := div_exp_sub_one_eq_exp_neg_div (x := t * ((k : ℝ) + 1)) (by positivity)
   rw [show -(t * ((k : ℝ) + 1)) = -t * ((k : ℝ) + 1) by ring] at h0; rw [← h0]; ring
@@ -219,8 +223,8 @@ theorem variance_size_boltzmannMeasure {t : ℝ} (ht : 0 < t) :
         (Measurable.of_discrete (f := fun n : ℕ ↦ ((j + 1 : ℝ) * (n : ℝ))))]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     dsimp only [X, μ]
-    rw [variance_const_mul, TauCeti.Probability.variance_of_hasLaw_map_cast_geometricMeasure
-      (hasLaw_cast_multiplicity ht k)]
+    rw [variance_const_mul, (hasLaw_cast_multiplicity ht k).variance_eq,
+      TauCeti.Probability.variance_id_map_cast_geometricMeasure]
     simp only [Nat.cast_add, Nat.cast_one, sub_sub_cancel]; ring
   have hS_mean : ∀ N, ∫ p, S N p ∂μ =
       ∑ k ∈ Finset.range N, ((k + 1 : ℝ)) / (Real.exp (t * (k + 1)) - 1) := fun N ↦ by
@@ -454,7 +458,7 @@ private lemma integral_momentKernel1 :
         div_exp_sub_one_eq_exp_neg_div (Set.mem_Ioi.mp hx)]; ring] at h0
     have hgeom : HasSum (fun l : ℕ ↦ x ^ 1 * Real.exp (-((l : ℝ) + 1) * x)) (momentKernel1 x) :=
       h0.congr_fun fun _ ↦ by
-        rw [pow_one, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; congr 2; ring
+        rw [pow_one, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]; congr 2; ring
     rw [← hgeom.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
       (fun _ ↦ mul_nonneg (pow_nonneg (le_of_lt hx) 1) (Real.exp_nonneg _)) hgeom.summable]
   have hlint : ∫⁻ x in Set.Ioi (0 : ℝ), ENNReal.ofReal (momentKernel1 x) =
@@ -492,7 +496,7 @@ private lemma integral_momentKernel2 :
     rw [show x ^ 2 * (Real.exp (-x) / (1 - Real.exp (-x)) ^ 2) = momentKernel2 x by
       simp only [momentKernel2, (Set.mem_Ioi.mp hx).ne', ↓reduceIte]; ring] at h2
     have hgeom : HasSum (fun l : ℕ ↦ ((l : ℝ) + 1) * (x ^ 2 * Real.exp (-((l : ℝ) + 1) * x)))
-        (momentKernel2 x) := h2.congr_fun fun _ ↦ by rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        (momentKernel2 x) := h2.congr_fun fun _ ↦ by rw [← Real.exp_natCast_mul]; push_cast; ring_nf
     rw [← hgeom.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hgeom.summable]
   have hlint : ∫⁻ x in Set.Ioi (0 : ℝ), ENNReal.ofReal (momentKernel2 x) =
       ENNReal.ofReal (Real.pi ^ 2 / 3) := by
@@ -776,7 +780,7 @@ private lemma norm_sum_exp_I_mul_le {θ : ℝ} (hθ0 : 0 < θ) (hθpi : θ ≤ R
       (fun _ ha _ hb hab ↦ by rw [Finset.mem_Icc] at ha hb; omega)
       (fun j hj ↦ ⟨j + 1, Finset.mem_Icc.mpr ⟨by omega, by rw [Finset.mem_range] at hj; omega⟩,
         by omega⟩) fun k hk ↦ ?_
-    simp only [z, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1
+    simp only [z, ← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1
     have hk1 : ((k - 1 : ℕ) : ℂ) + 1 = (k : ℂ) := by
       exact_mod_cast Nat.sub_add_cancel (Finset.mem_Icc.mp hk).1
     push_cast; linear_combination Complex.I * (θ : ℂ) * hk1.symm

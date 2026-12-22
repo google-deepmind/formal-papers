@@ -85,7 +85,7 @@ lemma measurable_posEvalZ (hZm : Measurable Z) : Measurable (posEvalZ T Z) := by
   · let clamp : ℝ → Ioc (0 : ℝ) T := fun r ↦
       if h : r ∈ Ioc (0 : ℝ) T then ⟨r, h⟩ else ⟨T, hT, le_rfl⟩
     have hclamp_m : Measurable clamp := by
-      refine (MeasurableEmbedding.subtype_coe measurableSet_Ioc).measurable_comp_iff.mp ?_
+      refine (MeasurableEmbedding.subtypeVal measurableSet_Ioc).measurable_comp_iff.mp ?_
       have hcoe : (Subtype.val ∘ clamp) = fun r ↦ if r ∈ Ioc (0 : ℝ) T then r else T := by
         ext r; dsimp only [Function.comp_apply, clamp]; split_ifs <;> rfl
       rw [hcoe]
@@ -362,8 +362,8 @@ theorem mem_closed_submodule_of_niceRect [IsProbabilityMeasure μ]
 
 private lemma existsUnique_grid_cell {a b : ℝ} (hab : a < b) (m : ℕ) {s : ℝ} (hs : s ∈ Ioc a b) :
     ∃! k : Fin (m + 1),
-      a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ) < s ∧
-      s ≤ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ) := by
+      a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ) < s ∧
+      s ≤ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ) := by
   have hm_pos : (0 : ℝ) < (m + 1 : ℝ) := by positivity
   have hba : 0 < b - a := sub_pos.mpr hab
   have hsa : 0 < s - a := sub_pos.mpr hs.1
@@ -377,12 +377,13 @@ private lemma existsUnique_grid_cell {a b : ℝ} (hab : a < b) (m : ℕ) {s : �
   have hq_le : q ≤ m + 1 := Nat.ceil_le.mpr (by exact_mod_cast hu_le)
   let k₀ : Fin (m + 1) := ⟨q - 1, by omega⟩
   have hiff : ∀ k : Fin (m + 1),
-      (a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ) < s ∧
-        s ≤ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ)) ↔
-      (k.1 : ℝ) < u ∧ u ≤ ((k.1 + 1 : ℕ) : ℝ) := fun k ↦ by
-    have h1 : a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ) < s ↔ (k.1 : ℝ) < u := by
+      (a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ) < s ∧
+        s ≤ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ)) ↔
+      (k.val : ℝ) < u ∧ u ≤ ((k.val + 1 : ℕ) : ℝ) := fun k ↦ by
+    have h1 : a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ) < s ↔ (k.val : ℝ) < u := by
       dsimp only [u]; rw [lt_div_iff₀ hba, ← lt_sub_iff_add_lt', div_lt_iff₀ hm_pos]
-    have h2 : s ≤ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ) ↔ u ≤ ((k.1 + 1 : ℕ) : ℝ) := by
+    have h2 : s ≤ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / (m + 1 : ℝ) ↔
+        u ≤ ((k.val + 1 : ℕ) : ℝ) := by
       dsimp only [u]; rw [div_le_iff₀ hba, ← sub_le_iff_le_add', le_div_iff₀ hm_pos]
     exact ⟨fun ⟨hl, hr⟩ ↦ ⟨h1.mp hl, h2.mp hr⟩, fun ⟨hl, hr⟩ ↦ ⟨h1.mpr hl, h2.mpr hr⟩⟩
   refine ⟨k₀, (hiff k₀).mpr ⟨?_, ?_⟩, fun k hk ↦ ?_⟩
@@ -391,10 +392,10 @@ private lemma existsUnique_grid_cell {a b : ℝ} (hab : a < b) (m : ℕ) {s : �
   · have h1 : q - 1 + 1 = q := Nat.sub_add_cancel hq_pos
     change u ≤ ((q - 1 + 1 : ℕ) : ℝ); rw [h1]; exact Nat.le_ceil u
   · obtain ⟨hl, hr⟩ := (hiff k).mp hk
-    have hq_le_k1 : q ≤ k.1 + 1 := Nat.ceil_le.mpr hr
-    have hk_lt_q : k.1 < q := by
+    have hq_le_k1 : q ≤ k.val + 1 := Nat.ceil_le.mpr hr
+    have hk_lt_q : k.val < q := by
       by_contra h; exact not_lt.mpr ((Nat.le_ceil u).trans (by exact_mod_cast not_lt.mp h)) hl
-    ext; change k.1 = q - 1; omega
+    ext; change k.val = q - 1; omega
 
 /-- Uniform grid point on $[a, b]$ lies at most $b$. -/
 lemma grid_pt_le_end {a b : ℝ} (hab : a ≤ b) {m : ℕ} {j : ℕ} (hj : j ≤ m + 1) :
@@ -423,11 +424,11 @@ theorem tendsto_grid_freeze_L2 (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
     {A : (ℝ × ℝ) × Ω → ℝ}
     (hF_lp : MemLp (fun p : (ℝ × ℝ) × Ω ↦ if p.1.1 ∈ Ioc a b then A p * φ p.1.2 * Y p.2 else 0)
       2 (posHalfLineSpaceTimeMeasure.prod μ)) :
-    let t : (m : ℕ) → Fin (m + 2) → ℝ := fun m k ↦ a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ)
-    let x : (m : ℕ) → Fin (m + 2) → ℝ := fun m j ↦ -R + (j.1 : ℝ) * (2 * R) / (m + 1 : ℝ)
+    let t : (m : ℕ) → Fin (m + 2) → ℝ := fun m k ↦ a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ)
+    let x : (m : ℕ) → Fin (m + 2) → ℝ := fun m j ↦ -R + (j.val : ℝ) * (2 * R) / (m + 1 : ℝ)
     let ht_mem : ∀ m (k : Fin (m + 1)), t m k.castSucc ∈ Ioc (0 : ℝ) T := fun m k ↦
-      ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.1),
-        (grid_pt_le_end hab.le k.2.le).trans hb⟩
+      ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.val),
+        (grid_pt_le_end hab.le k.isLt.le).trans hb⟩
     let G : ℕ → (ℝ × ℝ) × Ω → ℝ := fun m p ↦
       ∑ k : Fin (m + 1), ∑ j : Fin (m + 1),
         if p.1.1 ∈ Ioc (t m k.castSucc) (t m k.succ) ∧ p.1.2 ∈ Ioc (x m j.castSucc) (x m j.succ)
@@ -445,12 +446,12 @@ theorem tendsto_grid_freeze_L2 (hZ : IsPosTimeSheMartingale μ ℱ T α lam Z)
   have hMh_nn : 0 ≤ Mh := (abs_nonneg _).trans (hMh 0)
   have hsub_Ioc : ∀ m (k : Fin (m + 1)) {s : ℝ},
       s ∈ Ioc (t m k.castSucc) (t m k.succ) → s ∈ Ioc a b := fun m k _ hs ↦
-    ⟨lt_of_le_of_lt (grid_pt_ge_start hab.le m k.1) hs.1,
-      hs.2.trans (grid_pt_le_end hab.le k.2)⟩
+    ⟨lt_of_le_of_lt (grid_pt_ge_start hab.le m k.val) hs.1,
+      hs.2.trans (grid_pt_le_end hab.le k.isLt)⟩
   have hsub_x : ∀ m (j : Fin (m + 1)) {y : ℝ},
       y ∈ Ioc (x m j.castSucc) (x m j.succ) → y ∈ Ioc (-R) R := fun m j _ hy ↦ by
-    have h1 := grid_pt_ge_start (a := -R) (b := R) (by linarith) m j.1
-    have h2 := grid_pt_le_end (a := -R) (b := R) (by linarith) (j := j.1 + 1) j.2
+    have h1 := grid_pt_ge_start (a := -R) (b := R) (by linarith) m j.val
+    have h2 := grid_pt_le_end (a := -R) (b := R) (by linarith) (j := j.val + 1) j.isLt
     rw [sub_neg_eq_add, ← two_mul] at h1 h2
     exact ⟨lt_of_le_of_lt h1 hy.1, hy.2.trans h2⟩
   have hcell_eq : ∀ (m : ℕ) (p : (ℝ × ℝ) × Ω),
@@ -744,10 +745,11 @@ theorem walshMulBddL2_posIndNZ_mem_predictable (hZ : IsPosTimeSheMartingale μ �
     (A := fun _ ↦ (1 : ℝ)) (by simpa [F] using hF_lp)
   obtain ⟨m, hm⟩ := (Metric.tendsto_atTop.mp htend (ε ^ 2 / 4) (by positivity))
   specialize hm m le_rfl
-  let t : Fin (m + 2) → ℝ := fun k ↦ a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ)
-  let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.1 : ℝ) * (2 * R) / (m + 1 : ℝ)
+  let t : Fin (m + 2) → ℝ := fun k ↦ a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ)
+  let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.val : ℝ) * (2 * R) / (m + 1 : ℝ)
   have ht_mem : ∀ k : Fin (m + 1), t k.castSucc ∈ Ioc (0 : ℝ) T := fun k ↦
-    ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.1), (grid_pt_le_end hab.le k.2.le).trans hb⟩
+    ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.val),
+        (grid_pt_le_end hab.le k.isLt.le).trans hb⟩
   let cellFn : Fin (m + 1) → Fin (m + 1) → (ℝ × ℝ) × Ω → ℝ := fun k j p ↦
     if p.1.1 ∈ Ioc (t k.castSucc) (t k.succ) ∧ p.1.2 ∈ Ioc (x j.castSucc) (x j.succ)
     then hn (Z p.2 ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)) * (1 * φ p.1.2 * Y p.2) else 0
@@ -756,7 +758,7 @@ theorem walshMulBddL2_posIndNZ_mem_predictable (hZ : IsPosTimeSheMartingale μ �
     intro k j
     obtain ⟨U, hUm, hUae⟩ := hZ.adapted ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)
     let W : Ω → ℝ := fun om ↦ hn (U om) * Y om
-    have htk_ge : a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.1
+    have htk_ge : a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.val
     have hWm : Measurable[ℱ (t k.castSucc)] W :=
       (hhn_cont.measurable.comp hUm).mul (hYm.mono (ℱ.mono htk_ge) le_rfl)
     have hWinf : MemLp W ⊤ μ :=
@@ -770,11 +772,11 @@ theorem walshMulBddL2_posIndNZ_mem_predictable (hZ : IsPosTimeSheMartingale μ �
       (hφ.continuous.memLp_of_hasCompactSupport hsupp).indicator measurableSet_Ioc.nullMeasurableSet
     have htk_le : t k.castSucc ≤ t k.succ := by
       dsimp only [t, Fin.val_succ, Fin.val_castSucc]
-      have hle : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.1
+      have hle : (k.val : ℝ) ≤ ((k.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.val
       linarith [div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hab.le))
         (show (0 : ℝ) ≤ m + 1 by positivity)]
-    have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.2).trans hb
+    have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.isLt).trans hb
     have hrect_lp := memLp_two_rect_prod (a := t k.castSucc) (b := t k.succ) hψj_lp hWinf
     have hrect_P : hrect_lp.toLp _ ∈ P := by
       dsimp only [P]; rw [lineWalshPredictableSubspace_def]
@@ -997,7 +999,7 @@ theorem walshMulBddL2_posIndNZ_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ
       exists_smooth_compactSupport_support_sub_L2 hψ_lp hR.le hψ_supp
         (show 0 < ε ^ 2 / (4 * K_bd) by positivity)
     let gη : OrthoGen μ ℱ T α lam Z := ⟨c, d, hc, hcd, hd, η, hη_sm, hη_supp, W, hWm, hWinf⟩
-    refine ⟨gη.toLp hZ, (gη.toSub hZ).2, ?_⟩
+    refine ⟨gη.toLp hZ, (gη.toSub hZ).property, ?_⟩
     rw [dist_eq_norm]
     have hdiff_lp := hcell_lp (ψ - η)
       (hψ_lp.sub (hη_sm.continuous.memLp_of_hasCompactSupport hη_supp))
@@ -1152,10 +1154,11 @@ theorem walshMulBddL2_posIndNZ_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ
     hgn_cont (Mh := |lam⁻¹| * (n : ℝ)) hgn_bd (A := fun p ↦ lam * posEvalZ T Z p) hZF_lp
   obtain ⟨m, hm⟩ := (Metric.tendsto_atTop.mp htend (ε ^ 2 / 4) (by positivity))
   specialize hm m le_rfl
-  let t : Fin (m + 2) → ℝ := fun k ↦ a + (k.1 : ℝ) * (b - a) / (m + 1 : ℝ)
-  let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.1 : ℝ) * (2 * R) / (m + 1 : ℝ)
+  let t : Fin (m + 2) → ℝ := fun k ↦ a + (k.val : ℝ) * (b - a) / (m + 1 : ℝ)
+  let x : Fin (m + 2) → ℝ := fun j ↦ -R + (j.val : ℝ) * (2 * R) / (m + 1 : ℝ)
   have ht_mem : ∀ k : Fin (m + 1), t k.castSucc ∈ Ioc (0 : ℝ) T := fun k ↦
-    ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.1), (grid_pt_le_end hab.le k.2.le).trans hb⟩
+    ⟨lt_of_lt_of_le ha (grid_pt_ge_start hab.le m k.val),
+        (grid_pt_le_end hab.le k.isLt.le).trans hb⟩
   let cellFn : Fin (m + 1) → Fin (m + 1) → (ℝ × ℝ) × Ω → ℝ := fun k j p ↦
     if p.1.1 ∈ Ioc (t k.castSucc) (t k.succ) ∧ p.1.2 ∈ Ioc (x j.castSucc) (x j.succ)
     then gn (Z p.2 ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)) *
@@ -1165,7 +1168,7 @@ theorem walshMulBddL2_posIndNZ_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ
     intro k j
     obtain ⟨U, hUm, hUae⟩ := hZ.adapted ⟨t k.castSucc, ht_mem k⟩ (x j.castSucc)
     let W : Ω → ℝ := fun om ↦ gn (U om) * Y om
-    have htk_ge : a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.1
+    have htk_ge : a ≤ t k.castSucc := grid_pt_ge_start hab.le m k.val
     have hWm : Measurable[ℱ (t k.castSucc)] W :=
       (hgn_cont.measurable.comp hUm).mul (hYm.mono (ℱ.mono htk_ge) le_rfl)
     have hWinf : MemLp W ⊤ μ :=
@@ -1182,11 +1185,11 @@ theorem walshMulBddL2_posIndNZ_mem_orthoSubspace (hZ : IsPosTimeSheMartingale μ
       · exact indicator_of_notMem hmem φ
     have htk_le : t k.castSucc ≤ t k.succ := by
       dsimp only [t, Fin.val_succ, Fin.val_castSucc]
-      have hle : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.1
+      have hle : (k.val : ℝ) ≤ ((k.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.val
       linarith [div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hab.le))
         (show (0 : ℝ) ≤ m + 1 by positivity)]
-    have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.2).trans hb
+    have htk_T : t k.succ ≤ T := (grid_pt_le_end hab.le k.isLt).trans hb
     obtain ⟨hco_lp, hco_mem⟩ := hcell_in_ortho (t k.castSucc) (t k.succ)
       (ht_mem k).1 htk_le htk_T ψj hψj_lp hψj_supp W hWm hWinf
     have hae_eq : (fun p : (ℝ × ℝ) × Ω ↦

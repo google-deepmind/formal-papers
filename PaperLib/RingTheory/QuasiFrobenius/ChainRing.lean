@@ -61,6 +61,12 @@ modules over a two-sided chain ring.
   `Submodule.spanFinrank_eq_socle_length_of_isChainRing`,
   `Submodule.exists_free_hull_and_socle_eq_of_isChainRing`,
   `Submodule.exists_free_hull_of_isChainRing`.
+
+## References
+
+* Jianhua Zheng, Yang Xu, Yidan Chen, Haibin Kan, Guangyue Han, *Generalized Rank Weight and
+  Extended Generalized Poset Weight Defined For Codes Over Rings: A Galois Connection Approach*,
+  arXiv:2607.02377 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -771,7 +777,7 @@ private theorem length_sup_le_add {R : Type u} [Ring R] {Q : Type v} [AddCommGro
     Submodule.inclusion le_sup_left ∘ₗ LinearMap.fst R A B +
       Submodule.inclusion le_sup_right ∘ₗ LinearMap.snd R A B
   have hf : Function.Surjective f := fun z ↦ by
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.2
+    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.property
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext hab⟩
   exact (Module.length_le_of_surjective f hf).trans_eq (Module.length_prod R A B)
 
@@ -815,11 +821,11 @@ private theorem toNat_length_socle_le_spanFinrank [Nontrivial R]
       (LinearMap.toSpanSingleton R Q x).codRestrict (Submodule.span R {x})
         fun r ↦ Submodule.mem_span_singleton.mpr ⟨r, rfl⟩
     have hφ_surj : Function.Surjective φ := fun y ↦ by
-      obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.2
+      obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.property
       exact ⟨r, Subtype.ext hr⟩
     have hker : Ring.jacobson R ≤ LinearMap.ker φ := fun r hr ↦ by
       rw [LinearMap.mem_ker]
-      exact Subtype.ext (Subtype.ext (jacobson_smul_socle_eq_zero x.2 hr))
+      exact Subtype.ext (Subtype.ext (jacobson_smul_socle_eq_zero x.property hr))
     let ψ := (Ring.jacobson R).liftQ φ hker
     have hψ : Function.Surjective ψ := fun y ↦ by
       obtain ⟨r, hr⟩ := hφ_surj y
@@ -900,19 +906,19 @@ theorem Module.exists_fin_pi_linearEquiv_of_projective [Nontrivial R]
             rw [ρ.map_smul, ι.map_smul, smul_sub] }
       have hpK : p ∘ₗ K.subtype = LinearMap.id :=
         LinearMap.ext fun x ↦ Subtype.ext (by
-          have hx0 : ρ x.1 = 0 := x.2
+          have hx0 : ρ x.val = 0 := x.property
           simp [p, hx0])
       have : Module.Projective R K := Module.Projective.of_split K.subtype p hpK
       have hKlen : IsFiniteLength R K :=
         isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
       let e_split : H ≃ₗ[R] R × K :=
         { toFun := fun h ↦ (ρ h, p h)
-          invFun := fun q ↦ ι q.1 + q.2.1
+          invFun := fun q ↦ ι q.1 + q.2.val
           map_add' := fun x y ↦ by ext <;> simp
           map_smul' := fun r x ↦ by ext <;> simp
           left_inv := fun h ↦ by simp [p]
           right_inv := fun ⟨r, k⟩ ↦ by
-            have hk0 : ρ k.1 = 0 := k.2
+            have hk0 : ρ k.val = 0 := k.property
             exact Prod.ext (by simp [hρι_apply, hk0])
               (Subtype.ext (by simp [p, hρι_apply, hk0])) }
       have hlen_H : (Module.length R H).toNat =
@@ -948,8 +954,8 @@ private theorem length_socle_fin_pi [Nontrivial R] :
       Fin.consLinearEquiv R (fun _ : Fin (r + 1) ↦ R)
     let e_prod : ↥((TauCeti.socle R R).prod (TauCeti.socle R (Fin r → R))) ≃ₗ[R]
         TauCeti.socle R R × TauCeti.socle R (Fin r → R) :=
-      { toFun := fun x ↦ (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-        invFun := fun p ↦ ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩⟩
+      { toFun := fun x ↦ (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+        invFun := fun p ↦ ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have : IsSimpleModule R (TauCeti.socle R R) := isSimpleModule_socle_self
@@ -1032,7 +1038,7 @@ private theorem exists_free_hull_fin_pi [Nontrivial R] {m : ℕ}
     have hxy : (x : Fin m → R) = (y : Fin m → R) := congrArg Subtype.val hx
     change (y : Fin m → R) ∈ B
     rw [← hxy]
-    exact x.2
+    exact x.property
   have hsoc_len : ∀ D : Submodule R (Fin m → R),
       (Module.length R (TauCeti.socle R D)).toNat =
         (Module.length R ↥(D ⊓ TauCeti.socle R (Fin m → R))).toNat := fun D ↦ by

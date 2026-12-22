@@ -67,6 +67,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.7146/math.scand.a-12560.
 * J.-L. Loday, *Dialgebras*, in *Dialgebras and Related Operads*, Lecture Notes in Mathematics
   **1763**, Springer-Verlag, Berlin, 2001, doi:10.1007/3-540-45328-8_2.
+* David A. Towers, *Zinbiel algebras are nilpotent*, arXiv:2202.12026 (2022) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -796,6 +798,7 @@ theorem basisElem_def (R : Type*) [CommRing R] (m : ℕ) :
 @[grind =] theorem basisElem_apply (R : Type*) [CommRing R] (m k : ℕ) :
     (basisElem R m).toFinsupp k = if m = k then 1 else 0 := by
   rw [toFinsupp_basisElem, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The canonical `ℕ`-indexed `R`-basis `{basisElem R m | m : ℕ}` of `DividedPowerZinbiel R`. -/
 @[expose]
@@ -897,8 +900,8 @@ theorem not_isSolvable [CharZero R] :
   have hzero : c • basisElem R (2 ^ k - 1) = 0 := (Submodule.mem_bot R).mp (hbot ▸ hmem)
   have hcoeff := congrArg (fun x ↦ x.toFinsupp (2 ^ k - 1)) hzero
   change (c • (basisElem R (2 ^ k - 1)).toFinsupp) (2 ^ k - 1) = (0 : ℕ →₀ R) _ at hcoeff
-  rw [← Nat.cast_smul_eq_nsmul R c, toFinsupp_basisElem, Finsupp.smul_apply,
-    Finsupp.single_eq_same, smul_eq_mul, mul_one, Finsupp.zero_apply] at hcoeff
+  rw [← Nat.cast_smul_eq_nsmul R c, toFinsupp_basisElem, smul_apply,
+    Finsupp.single_eq_same, smul_eq_mul, mul_one, zero_apply] at hcoeff
   exact (Nat.cast_ne_zero.mpr (by omega) : (c : R) ≠ 0) hcoeff
 
 /-- Over any characteristic-zero commutative ring `R`, `DividedPowerZinbiel R` is not nilpotent. -/

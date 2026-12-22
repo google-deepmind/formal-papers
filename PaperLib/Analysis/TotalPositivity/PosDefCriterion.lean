@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.PrincipalMinorPower
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.List.TFAE
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -19,10 +18,9 @@ import TauCeti.Analysis.Matrix.GramFactorization
 
 Entrywise Hadamard powers (`Matrix.hadamardPow`), entrywise logarithms (`Matrix.entrywiseLog`),
 logarithmic cores (`Matrix.logCore`), Sylvester's leading-minor criterion, the all-principal-minors
-PSD criterion, adjugate PSD closure (re-exporting `Matrix.PosSemidef.trace_mul_nonneg` from
-`CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace`), Schur's strict Hadamard
-product theorem, the FitzGerald–Horn theorem (PSD and strict PD forms), conditionally PSD matrices,
-and the strict infinite divisibility TFAE, with `Fin 2` witnesses.
+PSD criterion, adjugate PSD closure, Schur's strict Hadamard product theorem, the FitzGerald–Horn
+theorem (PSD and strict PD forms), conditionally PSD matrices, and the strict infinite divisibility
+TFAE, with `Fin 2` witnesses.
 
 ## Main declarations
 
@@ -310,9 +308,9 @@ theorem IsHermitian.posSemidef_iff_principalMinor_nonneg {n : ℕ}
 
 end PrincipalMinorPSD
 
-/-! ### 4. Adjugate of a PSD matrix and trace inner product nonnegativity -/
+/-! ### 4. Adjugate of a PSD matrix -/
 
-section AdjugateAndTrace
+section Adjugate
 
 /-- The adjugate of a real positive-semidefinite matrix is positive semidefinite. -/
 theorem PosSemidef.adjugate {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ}
@@ -342,7 +340,7 @@ theorem PosSemidef.adjugate {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matr
       rw [inv_def, smul_smul, Ring.inverse_eq_inv', mul_inv_cancel₀ hAε.det_pos.ne', one_smul]
     exact (hadj_eq ▸ hAε.inv.smul hAε.det_pos).posSemidef.dotProduct_mulVec_nonneg x)
 
-end AdjugateAndTrace
+end Adjugate
 
 /-! ### 5. Schur strict Hadamard product and FitzGerald–Horn theorem -/
 

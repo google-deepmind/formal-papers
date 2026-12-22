@@ -73,6 +73,8 @@ lifts `GL(2, ℤ)`.
   DOI: `10.1007/978-3-642-61896-3`.
 - W. Magnus, A. Karrass, and D. Solitar, *Combinatorial Group Theory: Presentations of Groups in
   Terms of Generators and Relations*, Interscience Publishers, 1966.
+* Ethan Dlugie, *Braid groups and Burnside groups*, arXiv:2607.13316 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -85,22 +87,13 @@ namespace FreeGroup
 
 /-! ### 1. Abelianization of `FreeGroup (Fin n)` and the Action on `GL (Fin n) ℤ` -/
 
-private def abelToVec (n : ℕ) :
+private noncomputable def abelToVec (n : ℕ) :
     Group.Abelianization (FreeGroup (Fin n)) →* Multiplicative (Fin n → ℤ) :=
-  Group.Abelianization.lift (FreeGroup.lift fun i ↦ Multiplicative.ofAdd (Pi.single i (1 : ℤ)))
+  Group.Abelianization.lift FreeGroup.expSum
 
-private lemma toAdd_abelToVec_of (n : ℕ) (x : FreeGroup (Fin n)) (i : Fin n) :
-    Multiplicative.toAdd (abelToVec n (Group.Abelianization.of x)) i = expSum i x := by
-  induction x using FreeGroup.induction_on with
-  | one => simp [abelToVec]
-  | of j =>
-    simp only [abelToVec, Group.Abelianization.lift_apply_of, lift_apply_of, toAdd_ofAdd]
-    by_cases h : j = i
-    · subst h; simp
-    · rw [expSum_of_ne h, Pi.single_eq_of_ne (Ne.symm h)]
-  | inv_of j ih => rw [_root_.map_inv, _root_.map_inv, toAdd_inv, Pi.neg_apply, ih, expSum_inv]
-  | mul x y ihx ihy =>
-    rw [_root_.map_mul, _root_.map_mul, toAdd_mul, Pi.add_apply, ihx, ihy, expSum_mul]
+private lemma abelToVec_of (n : ℕ) (x : FreeGroup (Fin n)) :
+    abelToVec n (Group.Abelianization.of x) = FreeGroup.expSum x :=
+  Group.Abelianization.lift_apply_of _ _
 
 private def vecToAbel (n : ℕ) :
     Multiplicative (Fin n → ℤ) →* Group.Abelianization (FreeGroup (Fin n)) where
@@ -117,9 +110,8 @@ noncomputable def abelianizationEquiv (n : ℕ) :
     Group.Abelianization (FreeGroup (Fin n)) ≃* Multiplicative (Fin n → ℤ) :=
   MonoidHom.toMulEquiv (abelToVec n) (vecToAbel n)
     (Group.Abelianization.hom_ext _ _ <| FreeGroup.ext_hom _ _ fun j ↦ by
-      simp only [MonoidHom.comp_apply, MonoidHom.id_apply, abelToVec,
-        Group.Abelianization.lift_apply_of,
-        lift_apply_of, vecToAbel, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
+      simp only [MonoidHom.comp_apply, MonoidHom.id_apply, abelToVec_of, FreeGroup.expSum_of,
+        vecToAbel, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
       rw [Finset.prod_eq_single j]
       · simp
       · intro i _ hij; simp [Pi.single_eq_of_ne hij]
@@ -128,8 +120,11 @@ noncomputable def abelianizationEquiv (n : ℕ) :
       simp only [MonoidHom.comp_apply, MonoidHom.id_apply, vecToAbel, MonoidHom.coe_mk,
         OneHom.coe_mk]
       rw [map_prod (abelToVec n), toAdd_prod, Finset.sum_apply, Finset.sum_eq_single i]
-      · rw [← map_zpow, toAdd_abelToVec_of, expSum_zpow, expSum_of_self, mul_one]
-      · intro j _ hji; rw [← map_zpow, toAdd_abelToVec_of, expSum_zpow, expSum_of_ne hji, mul_zero]
+      · rw [← map_zpow, abelToVec_of, map_zpow, FreeGroup.expSum_of, toAdd_zpow, toAdd_ofAdd,
+          Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one]
+      · intro j _ hji
+        rw [← map_zpow, abelToVec_of, map_zpow, FreeGroup.expSum_of, toAdd_zpow, toAdd_ofAdd,
+          Pi.smul_apply, Pi.single_eq_of_ne (Ne.symm hji), smul_eq_mul, mul_zero]
       · intro hi; exact (hi (Finset.mem_univ i)).elim)
 
 /-- Evaluation of `FreeGroup.abelianizationEquiv` on `Abelianization.of (FreeGroup.of i)`. -/
@@ -137,14 +132,15 @@ noncomputable def abelianizationEquiv (n : ℕ) :
 theorem abelianizationEquiv_of_of (n : ℕ) (i : Fin n) :
     abelianizationEquiv n (Group.Abelianization.of (of i)) =
       Multiplicative.ofAdd (Pi.single i 1) := by
-  simp [abelianizationEquiv, abelToVec]
+  simp [abelianizationEquiv, abelToVec_of, FreeGroup.expSum_of]
 
 /-- Coordinate evaluation of `FreeGroup.abelianizationEquiv` on `Abelianization.of x` via
 `FreeGroup.expSum`. -/
 @[simp, grind =]
 theorem toAdd_abelianizationEquiv_of (n : ℕ) (x : FreeGroup (Fin n)) (i : Fin n) :
-    Multiplicative.toAdd (abelianizationEquiv n (Group.Abelianization.of x)) i = expSum i x :=
-  toAdd_abelToVec_of n x i
+    Multiplicative.toAdd (abelianizationEquiv n (Group.Abelianization.of x)) i =
+      Multiplicative.toAdd (expSum x) i := by
+  simp [abelianizationEquiv, abelToVec_of]
 
 /-- Evaluation of `(FreeGroup.abelianizationEquiv n).symm` on a standard basis vector. -/
 @[simp, grind =]
@@ -161,19 +157,23 @@ theorem abelianizationEquiv_symm_apply (n : ℕ) (v : Multiplicative (Fin n → 
       ∏ i : Fin n, Group.Abelianization.of (of i) ^ (Multiplicative.toAdd v i) := by rfl
 
 private noncomputable def endToMat (n : ℕ) (f : FreeGroup (Fin n) →* FreeGroup (Fin n)) :
-    Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j ↦ expSum i (f (of j))
+    Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j ↦ (expSum (f (of j))).toAdd i
 
 private lemma endToMat_id (n : ℕ) : endToMat n (MonoidHom.id (FreeGroup (Fin n))) = 1 := by
-  ext i j; simp only [endToMat, Matrix.of_apply, MonoidHom.id_apply, expSum_of, Matrix.one_apply]
-  by_cases h : j = i; · subst h; simp
-  · simp [h, Ne.symm h]
+  ext i j
+  simp only [endToMat, Matrix.of_apply, MonoidHom.id_apply, Matrix.one_apply, expSum_of,
+    toAdd_ofAdd]
+  by_cases h : j = i
+  · subst h; simp
+  · simp [Ne.symm h]
 
 private lemma endToMat_comp (n : ℕ) (f g : FreeGroup (Fin n) →* FreeGroup (Fin n)) :
     endToMat n (f.comp g) = endToMat n f * endToMat n g := by
   ext i j; exact expSum_map_end f i (g (of j))
 
 /-- The abelianization matrix homomorphism `MulAut (FreeGroup (Fin n)) →* GL (Fin n) ℤ`, sending
-`φ` to the invertible integer matrix whose `(i, j)` entry is `FreeGroup.expSum i (φ (of j))`. -/
+`φ` to the invertible integer matrix whose `(i, j)` entry is
+`(FreeGroup.expSum (φ (of j))).toAdd i`. -/
 noncomputable def autToGL (n : ℕ) :
     MulAut (FreeGroup (Fin n)) →* Matrix.GeneralLinearGroup (Fin n) ℤ where
   toFun φ :=
@@ -191,20 +191,22 @@ noncomputable def autToGL (n : ℕ) :
 /-- Underlying integer matrix of `FreeGroup.autToGL n φ`. -/
 @[simp, grind =]
 theorem autToGL_apply_matrix (n : ℕ) (φ : MulAut (FreeGroup (Fin n))) :
-    (autToGL n φ : Matrix (Fin n) (Fin n) ℤ) = Matrix.of fun i j ↦ expSum i (φ (of j)) := by rfl
+    (autToGL n φ : Matrix (Fin n) (Fin n) ℤ) =
+      Matrix.of fun i j ↦ (expSum (φ (of j))).toAdd i := by rfl
 
 /-- Entrywise formula for `FreeGroup.autToGL n φ`. -/
 theorem autToGL_apply_entry (n : ℕ) (φ : MulAut (FreeGroup (Fin n))) (i j : Fin n) :
-    (autToGL n φ : Matrix (Fin n) (Fin n) ℤ) i j = expSum i (φ (of j)) := by rfl
+    (autToGL n φ : Matrix (Fin n) (Fin n) ℤ) i j = (expSum (φ (of j))).toAdd i := by rfl
 
 /-- Inner conjugation `MulAut.conj g` maps to `1` under `FreeGroup.autToGL n`. -/
 @[simp, grind =]
 theorem autToGL_conj (n : ℕ) (g : FreeGroup (Fin n)) : autToGL n (MulAut.conj g) = 1 := by
   ext i j
-  simp only [autToGL_apply_matrix, Matrix.of_apply, MulAut.conj_apply, expSum_conj,
-    Units.val_one, Matrix.one_apply, expSum_of]
-  by_cases h : j = i; · subst h; simp
-  · simp [h, Ne.symm h]
+  simp only [autToGL_apply_matrix, Matrix.of_apply, MulAut.conj_apply, expSum_conj, Units.val_one,
+    Matrix.one_apply, expSum_of, toAdd_ofAdd]
+  by_cases h : j = i
+  · subst h; simp
+  · simp [Ne.symm h]
 
 /-- `MulAut.innerAut (FreeGroup (Fin n))` lies in the kernel of `FreeGroup.autToGL n`. -/
 theorem innerAut_le_ker_autToGL (n : ℕ) :
@@ -215,7 +217,7 @@ theorem innerAut_le_ker_autToGL (n : ℕ) :
 -/
 @[simp, grind =]
 theorem autToGL_innerAut (n : ℕ) (φ : MulAut.innerAut (FreeGroup (Fin n))) :
-    autToGL n (φ : MulAut (FreeGroup (Fin n))) = 1 := innerAut_le_ker_autToGL n φ.2
+    autToGL n (φ : MulAut (FreeGroup (Fin n))) = 1 := innerAut_le_ker_autToGL n φ.property
 
 /-- Compatibility of `FreeGroup.autToGL n` and `MulAut.abelianizationHom` along
 `FreeGroup.abelianizationEquiv n`: on coordinates, the induced automorphism of
@@ -584,18 +586,18 @@ private lemma outAut_fin_two_cases (ψ : MulAut.OutAut (FreeGroup (Fin 2))) :
 
 private lemma autToGL_elemAlpha_coe :
     (autToGL 2 elemAlpha : Matrix (Fin 2) (Fin 2) ℤ) = (T : Matrix (Fin 2) (Fin 2) ℤ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [autToGL_apply_matrix, ModularGroup.coe_T]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [ModularGroup.coe_T, FreeGroup.expSum_of]
 
 private lemma autToGL_elemBeta_coe :
     (autToGL 2 elemBeta : Matrix (Fin 2) (Fin 2) ℤ) =
       ((tPrime⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) := by
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [autToGL_apply_matrix, Matrix.SpecialLinearGroup.SL2_inv_expl, coe_tPrime]
+    simp [Matrix.SpecialLinearGroup.SL2_inv_expl, coe_tPrime, FreeGroup.expSum_of]
 
 private lemma det_autToGL_reflAut : (autToGL 2 reflAut : Matrix (Fin 2) (Fin 2) ℤ).det = -1 := by
   have hmat : (autToGL 2 reflAut : Matrix (Fin 2) (Fin 2) ℤ) =
       Matrix.of fun i j : Fin 2 ↦ if i = 0 ∧ j = 0 then 1 else if i = 1 ∧ j = 1 then -1 else 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [autToGL_apply_matrix]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [FreeGroup.expSum_of]
   rw [hmat, Matrix.det_fin_two]; decide
 
 private lemma det_autToGL_braid3ToAut (b : TauCeti.BraidGroup 3) :
@@ -607,10 +609,10 @@ private lemma det_autToGL_braid3ToAut (b : TauCeti.BraidGroup 3) :
     fin_cases i <;> ext
     · change (autToGL 2 (braid3ToAut (TauCeti.BraidGroup.sigma 0)) :
         Matrix (Fin 2) (Fin 2) ℤ).det = 1
-      rw [braid3ToAut_sigma_zero, autToGL_elemAlpha_coe]; exact T.2
+      rw [braid3ToAut_sigma_zero, autToGL_elemAlpha_coe]; exact T.property
     · change (autToGL 2 (braid3ToAut (TauCeti.BraidGroup.sigma 1)) :
         Matrix (Fin 2) (Fin 2) ℤ).det = 1
-      rw [braid3ToAut_sigma_one, autToGL_elemBeta_coe]; exact (tPrime⁻¹).2
+      rw [braid3ToAut_sigma_one, autToGL_elemBeta_coe]; exact (tPrime⁻¹).property
   rw [htriv]; rfl
 
 private noncomputable def braid3ToSL2Z : TauCeti.BraidGroup 3 →* SL(2, ℤ) where
@@ -655,7 +657,7 @@ private lemma braid3ToSL2Z_fullTwist :
     rw [← outAutToGL_outAutMk, ← outBraidHom_apply, TauCeti.BraidGroup.fullTwist_def,
       _root_.map_pow, outBraidHom_apply, outAutMk_braid3ToAut_halfTwist, ← _root_.map_pow,
       rotAut_sq_eq_generatorInversion, outAutToGL_outAutMk]
-  rw [hmat]; ext i j; fin_cases i <;> fin_cases j <;> simp [autToGL_apply_matrix]
+  rw [hmat]; ext i j; fin_cases i <;> fin_cases j <;> simp [FreeGroup.expSum_of]
 
 private lemma neg_one_sl2z_zpow_eq_one_iff_even (m : ℤ) :
     (-1 : SL(2, ℤ)) ^ m = 1 ↔ Even m := by

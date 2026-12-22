@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.OperatorSpace.Choi
 public import PaperLib.InformationTheory.QuantumEntropy.Bipartite
 
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -39,6 +39,11 @@ minimal Kraus families, building on `PaperLib.InformationTheory.QuantumEntropy.B
   `InformationTheory.complementaryOfIsometry`,
   `InformationTheory.QuantumChannel.exists_stinespringIsometry`,
   `InformationTheory.QuantumChannel.exists_kraus_linearIndependent`, and `Fin 2` witnesses.
+
+## References
+
+* Paula Belzig, Li Gao, Graeme Smith, Peixue Wu, *Reverse-Type Data Processing Inequality*,
+  arXiv:2411.19890 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +300,7 @@ private lemma isPureState_of_unique_eigenvalue [DecidableEq n] (hρ : ρ.IsDensi
   let ψ : n → ℂ := fun a ↦ U a i₀
   have hψ : star ψ ⬝ᵥ ψ = 1 := by
     have hunit : (Uᴴ * U) i₀ i₀ = 1 := by
-      rw [unitary_conjTranspose_mul_self hρ.isHermitian.eigenvectorUnitary.2]; simp
+      rw [unitary_conjTranspose_mul_self hρ.isHermitian.eigenvectorUnitary.property]; simp
     simpa [ψ, dotProduct, Matrix.mul_apply, conjTranspose_apply] using hunit
   refine ⟨hρ, ψ, hψ, ?_⟩; ext a b
   rw [hρ.isHermitian.apply_eq_sum_eigenvalues a b,
@@ -367,7 +372,7 @@ theorem isPureState_iff_finrank_range_eq_one (hρ : ρ.IsDensityMatrix) :
         show ρ *ᵥ (v i).ofLp = (lam i : ℂ) • (v i).ofLp by
           simpa [RCLike.real_smul_eq_coe_smul] using hρ.isHermitian.mulVec_eigenvectorBasis i,
         smul_smul, inv_mul_cancel₀ hpos, one_smul]
-    let f : S → LinearMap.range ρ.mulVecLin := fun i ↦ ⟨(v i.1).ofLp, hmem i.1 i.2⟩
+    let f : S → LinearMap.range ρ.mulVecLin := fun i ↦ ⟨(v i.val).ofLp, hmem i.val i.property⟩
     have hli : LinearIndependent ℂ f := Fintype.linearIndependent_iff.mpr fun g hg ↦
       Fintype.linearIndependent_iff.mp
         (v.toBasis.linearIndependent.comp Subtype.val Subtype.val_injective) g
@@ -1077,11 +1082,13 @@ theorem ofIsometry_def (V : Matrix n m ℂ) (hV : Vᴴ * V = 1) :
 /-- Unitary channel $X \mapsto U X U^{\mathrm{H}}$ induced by $U \in U(m)$. -/
 def ofUnitary (U : Matrix.unitaryGroup m ℂ) : QuantumChannel m m :=
   ofIsometry (U : Matrix m m ℂ)
-    (by simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2)
+    (by simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.property)
 
 theorem ofUnitary_def (U : Matrix.unitaryGroup m ℂ) :
     ofUnitary U = ofIsometry (U : Matrix m m ℂ)
-      (by simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2) := by
+      (by
+        simpa [Matrix.star_eq_conjTranspose] using
+          Matrix.mem_unitaryGroup_iff'.mp U.property) := by
   rfl
 
 @[simp, grind =] theorem ofUnitary_apply (U : Matrix.unitaryGroup m ℂ) (X : Matrix m m ℂ) :
@@ -1327,21 +1334,22 @@ theorem QuantumChannel.exists_kraus_linearIndependent (N : QuantumChannel m n) :
   set S : Finset (m × n) := Finset.univ.filter fun p ↦ 0 < lam p
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let K : Fin S.card → Matrix n m ℂ := fun s ↦
-    Matrix.of fun α i ↦ (Real.sqrt (lam (e s).1) : ℂ) * U (i, α) (e s).1
+    Matrix.of fun α i ↦ (Real.sqrt (lam (e s).val) : ℂ) * U (i, α) (e s).val
   have hNK (X : Matrix m m ℂ) : N X = ∑ s, K s * X * (K s)ᴴ := by
     have hsingle (i j : m) :
         N (Matrix.single i j (1 : ℂ)) = ∑ s, K s * Matrix.single i j (1 : ℂ) * (K s)ᴴ := by
       ext α β; rw [Matrix.sum_apply]
       have hterm (s : Fin S.card) :
           (K s * Matrix.single i j (1 : ℂ) * (K s)ᴴ) α β =
-            (lam (e s).1 : ℂ) * U (i, α) (e s).1 * star (U (j, β) (e s).1) := by
+            (lam (e s).val : ℂ) * U (i, α) (e s).val * star (U (j, β) (e s).val) := by
         rw [kraus_single_apply]
         simp only [K, Matrix.of_apply, star_mul', RCLike.star_def, Complex.conj_ofReal]
-        have hsq : (Real.sqrt (lam (e s).1) : ℂ) * (Real.sqrt (lam (e s).1) : ℂ) =
-            (lam (e s).1 : ℂ) := by exact_mod_cast Real.mul_self_sqrt (hC.eigenvalues_nonneg _)
-        linear_combination U (i, α) (e s).1 * (starRingEnd ℂ) (U (j, β) (e s).1) * hsq
+        have hsq : (Real.sqrt (lam (e s).val) : ℂ) * (Real.sqrt (lam (e s).val) : ℂ) =
+            (lam (e s).val : ℂ) := by exact_mod_cast Real.mul_self_sqrt (hC.eigenvalues_nonneg _)
+        linear_combination U (i, α) (e s).val * (starRingEnd ℂ) (U (j, β) (e s).val) * hsq
       simp_rw [hterm]
-      rw [show ∑ s : Fin S.card, (lam (e s).1 : ℂ) * U (i, α) (e s).1 * star (U (j, β) (e s).1) =
+      rw [show ∑ s : Fin S.card, (lam (e s).val : ℂ) * U (i, α) (e s).val * star (U (j, β)
+          (e s).val) =
             ∑ p ∈ S, (lam p : ℂ) * U (i, α) p * star (U (j, β) p) by
           rw [← Finset.sum_coe_sort S]; exact Fintype.sum_equiv e _ _ fun _ ↦ rfl,
         show ∑ p ∈ S, (lam p : ℂ) * U (i, α) p * star (U (j, β) p) =
@@ -1362,17 +1370,17 @@ theorem QuantumChannel.exists_kraus_linearIndependent (N : QuantumChannel m n) :
       _ = ∑ s : Fin S.card, ∑ i : m,
             ∑ j : m, X i j • (K s * Matrix.single i j (1 : ℂ) * (K s)ᴴ) := Finset.sum_comm
   have hli : LinearIndependent ℂ K := Fintype.linearIndependent_iff.mpr fun g hg s ↦ by
-    have hvec : ∑ r : Fin S.card, (g r * (Real.sqrt (lam (e r).1) : ℂ)) • u (e r).1 = 0 := by
+    have hvec : ∑ r : Fin S.card, (g r * (Real.sqrt (lam (e r).val) : ℂ)) • u (e r).val = 0 := by
       ext ⟨i, α⟩; have h0 := congrFun (congrFun hg α) i
       simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.of_apply, Matrix.zero_apply,
         smul_eq_mul, K] at h0
       simpa [Finset.sum_apply, mul_assoc, u, U, Matrix.IsHermitian.eigenvectorUnitary_apply]
         using h0
     have hcoeff := Fintype.linearIndependent_iff.mp
-      (u.toBasis.linearIndependent.comp (fun r ↦ (e r).1)
+      (u.toBasis.linearIndependent.comp (fun r ↦ (e r).val)
         (Subtype.val_injective.comp e.injective)) _ hvec s
     exact (mul_eq_zero.mp hcoeff).resolve_right
-      (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (Finset.mem_filter.mp (e s).2).2).ne')
+      (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (Finset.mem_filter.mp (e s).property).2).ne')
   exact ⟨S.card, K, hli, (isTracePreserving_kraus_iff hNK).mp N.isTracePreserving', hNK⟩
 end Stinespring
 

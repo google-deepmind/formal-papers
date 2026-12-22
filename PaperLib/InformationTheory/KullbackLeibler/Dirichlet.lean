@@ -49,6 +49,11 @@ from `PaperLib.Probability.Distributions.DirichletEntropy`, we prove:
   chart cross-entropy integral under a Dirichlet distribution.
 * `InformationTheory.dirichletKL_pos_witness`: exact evaluation
   `dirichletKL ![2, 1] ![1, 1] = Real.log 2 - 1 / 2` and strict positivity witness.
+
+## References
+
+* Samyajoy Pal, Christian Heumann, *Variational Approach for Efficient KL Divergence Estimation
+  in Dirichlet Mixture Models*, arXiv:2403.12158 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ theorem klDiv_map_dirichletChart {ι : Type*} [Fintype ι] [DecidableEq ι] (i�
   let proj : EuclideanSpace ℝ ι → ({i // i ≠ i₀} → ℝ) := fun x j ↦ x j
   have hproj : Measurable proj := by
     refine measurable_pi_iff.mpr fun j ↦ ?_
-    exact (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) j.1).measurable
+    exact (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) j.val).measurable
   have hinv : Function.LeftInverse proj (TauCeti.Probability.dirichletChart i₀) := fun x ↦ by
     ext j
     exact TauCeti.Probability.dirichletChart_apply_coe i₀ x j

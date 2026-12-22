@@ -45,6 +45,11 @@ This module extends the canonical matroid coloring and graph arboricity APIs in
    `SimpleGraph.arboricity_le_iff_edgeForestColorable`,
    `SimpleGraph.arboricity_le_iff_cycleMatroid_colorable`,
    `SimpleGraph.chromaticNumber_cycleMatroid_eq_arboricity`), plus concrete witnesses.
+
+## References
+
+* Tomasz Bartnicki, Sebastian Czerwiński, Jarosław Grytczuk, Zofia Miechowicz, *Cooperative
+  coloring of matroids*, arXiv:2303.08776 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,10 +166,10 @@ theorem chromaticNumber_eq_sSup_ceil_div_rk (M : Matroid α) [M.Finite] [M.Loopl
       simp only [S, mem_image, mem_ofPred_eq, hE, subset_empty_iff, mem_empty_iff_false, iff_false]
       rintro ⟨A, ⟨rfl, hne⟩, -⟩
       exact hne.ne_empty rfl
-    have hS_eq : sSup S = 0 := by rw [hS, csSup_empty, Nat.bot_eq_zero]
+    have hS_eq : sSup S = 0 := by rw [hS, sSup_empty, Nat.bot_eq_zero]
     change M.chromaticNumber = ((sSup S : ℕ) : ℕ∞)
     rw [(chromaticNumber_zero_iff M).mpr hE, hS_eq, Nat.cast_zero]
-  · have hEne : M.E.Nonempty := nonempty_iff_ne_empty.mpr hE
+  · have hEne : M.E.Nonempty := ne_empty_iff_nonempty.mp hE
     have hSne : S.Nonempty := ⟨_, M.E, ⟨Subset.rfl, hEne⟩, rfl⟩
     have hS_bdd : BddAbove S := by
       refine ⟨M.E.ncard, ?_⟩
@@ -234,22 +239,22 @@ variable {α : Type*}
 private lemma sum_filter_mem_fin_eq_card {t k : ℕ} {X : Finset α} {S : Finset ℕ}
     (eqv : S ≃ Fin t) {L : α → Finset ℕ}
     (hsub : ∀ e ∈ X, L e ⊆ S) (hL : ∀ e ∈ X, (L e).card = k) :
-    ∑ i : Fin t, ((X.filter (fun e ↦ (eqv.symm i).1 ∈ L e) : Finset α) : Set α).ncard =
+    ∑ i : Fin t, ((X.filter (fun e ↦ (eqv.symm i).val ∈ L e) : Finset α) : Set α).ncard =
       k * (X : Set α).ncard := by
   classical
   have h1 : ∀ i : Fin t,
-      ((X.filter (fun e ↦ (eqv.symm i).1 ∈ L e) : Finset α) : Set α).ncard =
-        ∑ e ∈ X, if (eqv.symm i).1 ∈ L e then 1 else 0 := fun i ↦ by
+      ((X.filter (fun e ↦ (eqv.symm i).val ∈ L e) : Finset α) : Set α).ncard =
+        ∑ e ∈ X, if (eqv.symm i).val ∈ L e then 1 else 0 := fun i ↦ by
     rw [Set.ncard_coe_finset, Finset.card_filter]
   simp_rw [h1]
   rw [Finset.sum_comm]
   calc
-    ∑ e ∈ X, ∑ i : Fin t, (if (eqv.symm i).1 ∈ L e then 1 else 0)
+    ∑ e ∈ X, ∑ i : Fin t, (if (eqv.symm i).val ∈ L e then 1 else 0)
         = ∑ e ∈ X, (L e).card := by
           refine Finset.sum_congr rfl fun e he ↦ ?_
           rw [← Finset.card_filter]
           refine Finset.card_bij
-            (fun i _ ↦ (eqv.symm i).1)
+            (fun i _ ↦ (eqv.symm i).val)
             (fun _ hi ↦ (Finset.mem_filter.mp hi).2)
             (fun i j _ _ hij ↦ eqv.symm.injective (Subtype.ext hij))
             (fun x hx ↦ ?_)
@@ -275,7 +280,7 @@ theorem Colorable.isChoosable {M : Matroid α} [M.Finite] {k : ℕ} (h : M.Color
     · exact (hEne (M.colorable_zero_iff.mp h)).elim
     · let S : Finset ℕ := M.ground_finite.toFinset.biUnion L
       let eqv : S ≃ Fin S.card := (Fintype.equivFin S).trans (finCongr (Fintype.card_coe S))
-      let Ei : Fin S.card → Set α := fun i ↦ {e ∈ M.E | (eqv.symm i).1 ∈ L e}
+      let Ei : Fin S.card → Set α := fun i ↦ {e ∈ M.E | (eqv.symm i).val ∈ L e}
       let Mi : Fin S.card → Matroid α := fun i ↦ M ↾ Ei i
       have _ : ∀ i, (Mi i).Finite := fun i ↦
         restrict_finite (M.ground_finite.subset fun _ hx ↦ hx.1)
@@ -293,7 +298,7 @@ theorem Colorable.isChoosable {M : Matroid α} [M.Finite] {k : ℕ} (h : M.Color
       let Xf : Finset α := hXfin.toFinset
       have hsum_card : ∑ i : Fin S.card, (X ∩ Ei i).ncard = k * X.ncard := by
         have heq1 : ∀ i : Fin S.card,
-            X ∩ Ei i = ((Xf.filter (fun e ↦ (eqv.symm i).1 ∈ L e) : Finset α) : Set α) := by
+            X ∩ Ei i = ((Xf.filter (fun e ↦ (eqv.symm i).val ∈ L e) : Finset α) : Set α) := by
           intro i; ext e
           simp only [Xf, Ei, Finset.mem_coe, Finset.mem_filter, Set.Finite.mem_toFinset,
             mem_inter_iff, mem_ofPred_eq]
@@ -325,7 +330,7 @@ theorem Colorable.isChoosable {M : Matroid α} [M.Finite] {k : ℕ} (h : M.Color
       have hU_indep : U.Indep M.E := hB_eq ▸ hB.indep
       obtain ⟨As, hAs, -, hUnion⟩ := (Matroid.finUnion_indep_iff_pairwiseDisjoint Mi).mp hU_indep
       let c : α → ℕ := fun e ↦
-        if he : e ∈ M.E then (eqv.symm (Classical.choose (mem_iUnion.mp (hUnion ▸ he)))).1 else 0
+        if he : e ∈ M.E then (eqv.symm (Classical.choose (mem_iUnion.mp (hUnion ▸ he)))).val else 0
       refine ⟨c, fun e he ↦ ?_, fun g ↦ ?_⟩
       · simp only [c, dite_eq_left he]
         let i := Classical.choose (mem_iUnion.mp (hUnion ▸ he))
@@ -345,7 +350,7 @@ theorem Colorable.isChoosable {M : Matroid α} [M.Finite] {k : ℕ} (h : M.Color
             simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
             rintro ⟨he, hce⟩
             simp only [c, dite_eq_left he] at hce
-            exact hg (hce ▸ (eqv.symm _).2)
+            exact hg (hce ▸ (eqv.symm _).property)
           rw [hemp]
           exact M.empty_indep
 
@@ -433,8 +438,8 @@ theorem hasCooperativeColoring_iff_finUnion_indep {t : ℕ} (M : Fin t → Matro
     simp only [mem_iUnion]
     exact ⟨fun h ↦ ⟨f ⟨e, h⟩, h, rfl⟩, fun ⟨_, h, _⟩ ↦ h⟩
   · rintro ⟨Is, hIs, hcov⟩
-    have hmem : ∀ e : E, ∃ i : Fin t, e.1 ∈ Is i := fun e ↦
-      mem_iUnion.mp (hcov ▸ e.2)
+    have hmem : ∀ e : E, ∃ i : Fin t, e.val ∈ Is i := fun e ↦
+      mem_iUnion.mp (hcov ▸ e.property)
     refine ⟨fun e ↦ Classical.choose (hmem e), fun i ↦ (hIs i).subset fun e ⟨he, hfe⟩ ↦ ?_⟩
     have heI : e ∈ Is (Classical.choose (hmem ⟨e, he⟩)) :=
       Classical.choose_spec (hmem ⟨e, he⟩)

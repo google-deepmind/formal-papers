@@ -33,6 +33,11 @@ representation theorem for continuous Archimedean t-conorms on `ℝ≥0∞` (iso
   `ProbabilityTheory.orderedOpIso_snormLukasiewicz_iff_exists_eq_top`,
   `ProbabilityTheory.orderedOpIso_tconormLukasiewicz_iff_exists_eq_top`: Ling–Mostert–Shields
   classification for continuous Archimedean t-conorms.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,27 +278,28 @@ private def lmsSqrtSeq {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     (hL : IsTConorm L) (hc : Continuous (Function.uncurry L)) : ℕ → {x : ℝ≥0∞ // 0 < x ∧ x < ⊤}
   | 0 => ⟨1, zero_lt_one, ENNReal.one_lt_top⟩
   | k + 1 =>
-    let hex := exists_sqrt_of_pos_lt_top hL hc (lmsSqrtSeq hL hc k).2.1 (lmsSqrtSeq hL hc k).2.2
+    let hex := exists_sqrt_of_pos_lt_top hL hc (lmsSqrtSeq hL hc k).property.1
+        (lmsSqrtSeq hL hc k).property.2
     ⟨hex.choose, hex.choose_spec.1, hex.choose_spec.2.1⟩
 
 private lemma lmsSqrtSeq_sq {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     (hL : IsTConorm L) (hc : Continuous (Function.uncurry L)) (k : ℕ) :
-    L (lmsSqrtSeq hL hc (k + 1)).1 (lmsSqrtSeq hL hc (k + 1)).1 = (lmsSqrtSeq hL hc k).1 :=
-  (exists_sqrt_of_pos_lt_top hL hc (lmsSqrtSeq hL hc k).2.1
-    (lmsSqrtSeq hL hc k).2.2).choose_spec.2.2
+    L (lmsSqrtSeq hL hc (k + 1)).val (lmsSqrtSeq hL hc (k + 1)).val = (lmsSqrtSeq hL hc k).val :=
+  (exists_sqrt_of_pos_lt_top hL hc (lmsSqrtSeq hL hc k).property.1
+    (lmsSqrtSeq hL hc k).property.2).choose_spec.2.2
 
 private lemma tendsto_lmsSqrtSeq_zero {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     (hL : IsTConorm L) (hc : Continuous (Function.uncurry L))
-    (hArch : IsArchimedeanTConorm L) : Tendsto (fun k ↦ (lmsSqrtSeq hL hc k).1) atTop (𝓝 0) := by
-  set e : ℝ≥0∞ := ⨅ k, (lmsSqrtSeq hL hc k).1
-  have hlim : Tendsto (fun k ↦ (lmsSqrtSeq hL hc k).1) atTop (𝓝 e) :=
+    (hArch : IsArchimedeanTConorm L) : Tendsto (fun k ↦ (lmsSqrtSeq hL hc k).val) atTop (𝓝 0) := by
+  set e : ℝ≥0∞ := ⨅ k, (lmsSqrtSeq hL hc k).val
+  have hlim : Tendsto (fun k ↦ (lmsSqrtSeq hL hc k).val) atTop (𝓝 e) :=
     tendsto_atTop_iInf (antitone_nat_of_succ_le fun k ↦
       (hL.le_left _ _).trans_eq (lmsSqrtSeq_sq hL hc k))
-  have hlimL : Tendsto (fun k ↦ L (lmsSqrtSeq hL hc (k + 1)).1 (lmsSqrtSeq hL hc (k + 1)).1)
+  have hlimL : Tendsto (fun k ↦ L (lmsSqrtSeq hL hc (k + 1)).val (lmsSqrtSeq hL hc (k + 1)).val)
       atTop (𝓝 (L e e)) := (hc.tendsto (e, e)).comp
     ((hlim.comp (tendsto_add_atTop_nat 1)).prodMk_nhds (hlim.comp (tendsto_add_atTop_nat 1)))
-  rw [show (fun k ↦ L (lmsSqrtSeq hL hc (k + 1)).1 (lmsSqrtSeq hL hc (k + 1)).1) =
-    (fun k ↦ (lmsSqrtSeq hL hc k).1) from funext (lmsSqrtSeq_sq hL hc)] at hlimL
+  rw [show (fun k ↦ L (lmsSqrtSeq hL hc (k + 1)).val (lmsSqrtSeq hL hc (k + 1)).val) =
+    (fun k ↦ (lmsSqrtSeq hL hc k).val) from funext (lmsSqrtSeq_sq hL hc)] at hlimL
   have hide : e ∈ idempotentSet L :=
     mem_idempotentSet_iff.mpr (isIdempotentElem_iff.mpr (tendsto_nhds_unique hlimL hlim))
   rcases ((isArchimedeanTConorm_iff_idempotentSet_eq hL hc).mp hArch ▸ hide :
@@ -305,7 +311,7 @@ private lemma tendsto_lmsSqrtSeq_zero {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0
 
 private def lmsDyadVal {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     (hL : IsTConorm L) (hc : Continuous (Function.uncurry L)) (k m : ℕ) : ℝ≥0∞ :=
-  tconormIter L m (lmsSqrtSeq hL hc k).1
+  tconormIter L m (lmsSqrtSeq hL hc k).val
 
 private lemma lmsDyadVal_pow_mul {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     (hL : IsTConorm L) (hc : Continuous (Function.uncurry L)) (k d m : ℕ) :
@@ -422,7 +428,7 @@ private lemma continuous_lmsMap {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
         rw [le_antisymm hm (not_lt.mp hlt), ENNReal.mul_div_cancel_right h2ne0 h2netop]
       set Hleft : ℝ≥0∞ := ⨆ (s : ℝ≥0∞) (_ : s < t), lmsMap hL hc s
       have hbound : ∀ j : ℕ, lmsDyadVal hL hc k m ≤
-          L Hleft (lmsSqrtSeq hL hc (j + (k + 1))).1 := fun j ↦ by
+          L Hleft (lmsSqrtSeq hL hc (j + (k + 1))).val := fun j ↦ by
         let d := j + 1
         have hpos : 0 < 2 ^ d * m := Nat.mul_pos (pow_pos (by decide) d) hmpos
         let s : ℝ≥0∞ := ((2 ^ d * m - 1 : ℕ) : ℝ≥0∞) / (2 : ℝ≥0∞) ^ (k + d)
@@ -441,7 +447,7 @@ private lemma continuous_lmsMap {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
         rw [tconormIter_succ, ← show lmsMap hL hc s = tconormIter L (2 ^ d * m - 1) _ from
           lmsMap_dyadic hL hc (k + d) (2 ^ d * m - 1)]
         exact hL.mono_left (by dsimp only [Hleft]; exact le_iSup₂_of_le s hs_lt le_rfl) _
-      have htendL : Tendsto (fun j : ℕ ↦ L Hleft (lmsSqrtSeq hL hc (j + (k + 1))).1)
+      have htendL : Tendsto (fun j : ℕ ↦ L Hleft (lmsSqrtSeq hL hc (j + (k + 1))).val)
           atTop (𝓝 Hleft) := by
         simpa only [Function.comp_def, Function.uncurry_apply_pair, hL.zero_right Hleft] using
           (hc.tendsto (Hleft, 0)).comp (tendsto_const_nhds.prodMk_nhds
@@ -451,7 +457,7 @@ private lemma continuous_lmsMap {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
       exact eventually_of_mem (Ioi_mem_nhds hst) fun u hu ↦ hys.trans_le (lmsMap_mono hL hc hu.le)
   · intro y hy; by_cases htop : t = ⊤
     · subst htop; rw [lmsMap_top hL hc hArch] at hy; exact False.elim (not_top_lt hy)
-    · have htend : Tendsto (fun k ↦ L (lmsMap hL hc t) (lmsSqrtSeq hL hc k).1)
+    · have htend : Tendsto (fun k ↦ L (lmsMap hL hc t) (lmsSqrtSeq hL hc k).val)
           atTop (𝓝 (lmsMap hL hc t)) := by
         simpa only [Function.comp_def, Function.uncurry_apply_pair, hL.zero_right] using
           (hc.tendsto (lmsMap hL hc t, 0)).comp (tendsto_const_nhds.prodMk_nhds hc_lim)
@@ -523,7 +529,7 @@ private lemma lmsMap_dichotomy {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
       have hHts_pos : 0 < lmsMap hL hc (t - s) := by
         have hkpos : 0 < lmsMap hL hc ((1 : ℝ≥0∞) / (2 : ℝ≥0∞) ^ k) := by
           rw [show (1 : ℝ≥0∞) = ((1 : ℕ) : ℝ≥0∞) by simp, lmsMap_dyadic]
-          dsimp only [lmsDyadVal]; rw [tconormIter_one hL]; exact (lmsSqrtSeq hL hc k).2.1
+          dsimp only [lmsDyadVal]; rw [tconormIter_one hL]; exact (lmsSqrtSeq hL hc k).property.1
         exact hkpos.trans_le (lmsMap_mono hL hc
           (by simpa only [one_div, ENNReal.inv_pow] using hk.le))
       have hH_fin : L (lmsMap hL hc s) (lmsMap hL hc (t - s)) < ⊤ := by
@@ -551,11 +557,11 @@ private lemma lmsMap_dichotomy {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     let scale : I → ℝ≥0∞ := fun u ↦ M * ENNReal.ofReal (u : ℝ)
     have hscale_mono : StrictMono scale := fun u v huv ↦
       (ENNReal.mul_lt_mul_iff_right hM_pos.ne' hMtop).mpr
-        ((ENNReal.ofReal_lt_ofReal_iff (u.2.1.trans_lt huv)).mpr huv)
+        ((ENNReal.ofReal_lt_ofReal_iff (u.property.1.trans_lt huv)).mpr huv)
     let Htilde : I → ℝ≥0∞ := fun u ↦ lmsMap hL hc (scale u)
     have hHtilde_mono : StrictMono Htilde := fun u v huv ↦
-      hH_strictMonoOn ⟨bot_le, mul_le_of_le_one_right' (ENNReal.ofReal_le_one.mpr u.2.2)⟩
-        ⟨bot_le, mul_le_of_le_one_right' (ENNReal.ofReal_le_one.mpr v.2.2)⟩ (hscale_mono huv)
+      hH_strictMonoOn ⟨bot_le, mul_le_of_le_one_right' (ENNReal.ofReal_le_one.mpr u.property.2)⟩
+        ⟨bot_le, mul_le_of_le_one_right' (ENNReal.ofReal_le_one.mpr v.property.2)⟩ (hscale_mono huv)
     have hHtilde_surj : Function.Surjective Htilde := fun y ↦ by
       obtain ⟨t, ht, hty⟩ := hH_surj y
       have ht_le : t ≤ M := (Set.mem_Icc.mp ht).2
@@ -571,7 +577,7 @@ private lemma lmsMap_dichotomy {L : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞}
     refine ⟨StrictMono.orderIsoOfSurjective Htilde hHtilde_mono hHtilde_surj, fun u v ↦ ?_⟩
     rw [StrictMono.coe_orderIsoOfSurjective Htilde hHtilde_mono hHtilde_surj]; dsimp only [Htilde]
     have hadd_scale : scale u + scale v = M * ENNReal.ofReal ((u : ℝ) + (v : ℝ)) := by
-      dsimp only [scale]; rw [← mul_add, ENNReal.ofReal_add u.2.1 v.2.1]
+      dsimp only [scale]; rw [← mul_add, ENNReal.ofReal_add u.property.1 v.property.1]
     rcases le_total ((u : ℝ) + (v : ℝ)) 1 with huv | huv
     · rw [← lmsMap_add hL hc hArch, hadd_scale]
       dsimp only [scale]; rw [SNorm.coe_lukasiewicz, min_eq_right huv]
@@ -614,7 +620,7 @@ theorem orderedOpIso_tconormAdd_iff_forall_lt_top {L : ℝ≥0∞ → ℝ≥0∞
     · exact hadd
     · exfalso
       let half : I := ⟨(1 : ℝ) / 2, by norm_num, by norm_num⟩
-      have he_top : e.symm 1 = ⊤ := e.symm.map_top' (fun x ↦ x.2.2) (fun _ ↦ le_top)
+      have he_top : e.symm 1 = ⊤ := e.symm.map_top' (fun x ↦ x.property.2) (fun _ ↦ le_top)
       have hx_lt : e.symm half < ⊤ :=
         he_top ▸ e.symm.strictMono (Subtype.coe_lt_coe.mp (by change (1 : ℝ) / 2 < 1; norm_num))
       have hLtop : L (e.symm half) (e.symm half) = ⊤ := by
@@ -632,7 +638,7 @@ theorem orderedOpIso_snormLukasiewicz_iff_exists_eq_top {L : ℝ≥0∞ → ℝ�
   constructor
   · rintro ⟨e, he⟩
     let half : I := ⟨(1 : ℝ) / 2, by norm_num, by norm_num⟩
-    have he_top : e.symm 1 = ⊤ := e.symm.map_top' (fun x ↦ x.2.2) (fun _ ↦ le_top)
+    have he_top : e.symm 1 = ⊤ := e.symm.map_top' (fun x ↦ x.property.2) (fun _ ↦ le_top)
     have h0 : (0 : ℝ≥0∞) < e.symm half :=
       (show e.symm 0 = (0 : ℝ≥0∞) from e.symm.map_bot' (fun _ ↦ unitInterval.nonneg')
         (fun _ ↦ bot_le)) ▸

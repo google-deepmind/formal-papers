@@ -15,6 +15,12 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 Exact complex Gaussian integration-by-parts (IBP) identities for bilinear (`α tr(M Q A Q)`) and
 channel-quadratic (`t α tr(A Q H D_T Hᴴ Q)`) resolvent traces of diagonal Kronecker-structured
 complex Gaussian channels. All results are proved under standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,12 @@ matrices and characteristic polynomials modulo `X ^ n - 1`.
 - `Finset.zmodCharPoly`, `Finset.isDirectSumTiling_iff_zmodCharPoly_modEq`: characteristic
   polynomial characterization `(p_A * p_B) %ₘ (X ^ n - 1) = ∑ k < n, X ^ k` of additive tilings
   in `ZMod n`.
+
+## References
+
+* Gennaro Auricchio, Luca Ferrarini, Stefano Gualandi, Greta Lanzarotto, Ludovico Pernazza, *A
+  SAT Encoding to Compute Aperiodic Tiling Rhythmic Canons*, arXiv:2112.05249 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +101,7 @@ theorem isDirectSum_iff {A B : Finset G} :
   refine ⟨fun h a₁ ha₁ b₁ hb₁ a₂ ha₂ b₂ hb₂ heq ↦ ?_, fun h p q hpq ↦ ?_⟩
   · have := @h (⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩) (⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩) heq
     exact ⟨congrArg Subtype.val (Prod.mk.inj this).1, congrArg Subtype.val (Prod.mk.inj this).2⟩
-  · obtain ⟨h1, h2⟩ := h p.1 p.1.2 p.2 p.2.2 q.1 q.1.2 q.2 q.2.2 hpq
+  · obtain ⟨h1, h2⟩ := h p.1 p.1.property p.2 p.2.property q.1 q.1.property q.2 q.2.property hpq
     exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
 
 /-- Two finite subsets `A, B : Finset G` form a direct sum tiling of an additive commutative
@@ -144,7 +150,7 @@ theorem isDirectSumTiling_iff_isDirectSum_and_sum_eq_univ [Fintype G] [Decidable
   · intro h
     refine ⟨h.1, Finset.eq_univ_of_forall fun g ↦ ?_⟩
     rcases h.2 g with ⟨⟨a, b⟩, rfl⟩
-    exact Finset.add_mem_add a.2 b.2
+    exact Finset.add_mem_add a.property b.property
   · rintro ⟨hinj, hsum⟩
     refine ⟨hinj, fun g ↦ ?_⟩
     have hg : g ∈ A + B := hsum ▸ Finset.mem_univ g
@@ -158,7 +164,7 @@ theorem IsDirectSumTiling.image_add_left [DecidableEq G] {A B : Finset G}
   rw [isDirectSumTiling_iff] at h ⊢
   intro g
   rcases h (g - z) with ⟨⟨a, b⟩, hab, huniq⟩
-  have ha' : (a : G) + z ∈ A.image (· + z) := Finset.mem_image_of_mem _ a.2
+  have ha' : (a : G) + z ∈ A.image (· + z) := Finset.mem_image_of_mem _ a.property
   refine ⟨⟨⟨(a : G) + z, ha'⟩, b⟩, ?_, ?_⟩
   · dsimp only
     rw [add_right_comm, hab, sub_add_cancel]
@@ -618,8 +624,8 @@ theorem isDirectSumTiling_iff_circulant_mulVec [NeZero n] {A B : Finset (ZMod n)
   refine ⟨fun h j ↦ ?_, fun h j ↦ ?_⟩
   · rw [hmul j, Finset.card_eq_one]
     rcases h j with ⟨⟨a, b⟩, hab, huniq⟩
-    refine ⟨(a.1, b.1), Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.2, b.2⟩, hab⟩
+    refine ⟨(a.val, b.val), Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.property, b.property⟩, hab⟩
     · rintro ⟨a', b'⟩ hp'
       rcases Finset.mem_filter.mp hp' with ⟨hmem', heq'⟩
       rcases Finset.mem_product.mp hmem' with ⟨ha', hb'⟩
@@ -636,8 +642,8 @@ theorem isDirectSumTiling_iff_circulant_mulVec [NeZero n] {A B : Finset (ZMod n)
     rcases Finset.mem_product.mp hab0 with ⟨ha0, hb0⟩
     refine ⟨⟨⟨a₀, ha0⟩, ⟨b₀, hb0⟩⟩, heq0, ?_⟩
     rintro ⟨a', b'⟩ heq'
-    have hmem' : (a'.1, b'.1) ∈ (A ×ˢ B).filter (fun p ↦ p.1 + p.2 = j) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a'.2, b'.2⟩, heq'⟩
+    have hmem' : (a'.val, b'.val) ∈ (A ×ˢ B).filter (fun p ↦ p.1 + p.2 = j) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a'.property, b'.property⟩, heq'⟩
     rw [hset, Finset.mem_singleton] at hmem'
     exact Prod.ext (Subtype.ext (Prod.mk.inj hmem').1) (Subtype.ext (Prod.mk.inj hmem').2)
 
@@ -810,8 +816,8 @@ theorem isDirectSumTiling_iff_zmodCharPoly_modEq [NeZero n] {A B : Finset (ZMod 
     rcases Finset.mem_product.mp hab0 with ⟨ha0, hb0⟩
     refine ⟨⟨⟨a₀, ha0⟩, ⟨b₀, hb0⟩⟩, heq0, ?_⟩
     rintro ⟨a', b'⟩ heq'
-    have hmem' : (a'.1, b'.1) ∈ (A ×ˢ B).filter (fun p ↦ p.1 + p.2 = j) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a'.2, b'.2⟩, heq'⟩
+    have hmem' : (a'.val, b'.val) ∈ (A ×ˢ B).filter (fun p ↦ p.1 + p.2 = j) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a'.property, b'.property⟩, heq'⟩
     rw [hset, Finset.mem_singleton] at hmem'
     exact Prod.ext (Subtype.ext (Prod.mk.inj hmem').1) (Subtype.ext (Prod.mk.inj hmem').2)
   · intro htiling
@@ -821,8 +827,8 @@ theorem isDirectSumTiling_iff_zmodCharPoly_modEq [NeZero n] {A B : Finset (ZMod 
       simp only [hk, ↓reduceIte, Nat.cast_eq_one]
       rw [Finset.card_eq_one]
       rcases isDirectSumTiling_iff.mp htiling (k : ZMod n) with ⟨⟨a, b⟩, hab, huniq⟩
-      refine ⟨(a.1, b.1), Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.2, b.2⟩, hab⟩
+      refine ⟨(a.val, b.val), Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.property, b.property⟩, hab⟩
       · rintro ⟨a', b'⟩ hp'
         rcases Finset.mem_filter.mp hp' with ⟨hmem', heq'⟩
         rcases Finset.mem_product.mp hmem' with ⟨ha', hb'⟩
@@ -840,8 +846,8 @@ theorem isDirectSumTiling_iff_zmodCharPoly_modEq [NeZero n] {A B : Finset (ZMod 
           have hcard0 : ((A ×ˢ B).filter fun p ↦ p.1 + p.2 = (0 : ZMod n)).card = 0 := by
             exact_mod_cast hc0
           rcases isDirectSumTiling_iff.mp htiling 0 with ⟨⟨a, b⟩, hab, _⟩
-          have hmem : (a.1, b.1) ∈ (A ×ˢ B).filter fun p ↦ p.1 + p.2 = (0 : ZMod n) :=
-            Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.2, b.2⟩, hab⟩
+          have hmem : (a.val, b.val) ∈ (A ×ˢ B).filter fun p ↦ p.1 + p.2 = (0 : ZMod n) :=
+            Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a.property, b.property⟩, hab⟩
           exact Finset.card_ne_zero_of_mem hmem hcard0
         have hnd := Polynomial.natDegree_lt_natDegree hne_zero hdeg_lhs
         have hdeg_rhs : (Polynomial.X ^ n - 1 : ℤ[X]).natDegree = n := by

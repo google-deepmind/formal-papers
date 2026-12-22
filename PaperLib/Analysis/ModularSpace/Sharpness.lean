@@ -41,6 +41,11 @@ hypothesis in Khamsi's modular quasi-contraction fixed-point theorem cannot be o
   `FunctionModular.exists_quasiContraction_not_fixedPt_without_fatou`: combined sharpness theorems
   showing that all non-Fatou hypotheses of `khamsi_quasiContraction_fixedPoint` hold on
   `jumpModular` while the Picard limit `0` is not a fixed point and `T` is fixed-point free on `C`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, *On the stability of radical functional equation in modular
+  space*, arXiv:2408.10225 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

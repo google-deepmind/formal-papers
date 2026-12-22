@@ -8,6 +8,7 @@ public import PaperLib.Probability.Cdf.Basic
 public import PaperLib.Statistics.Survival.Defs
 
 import PaperLib.Probability.Cdf.Distortion
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Exponentiated (Lehmann Alternative) Distributions and the Exponentiated Exponential Family
@@ -68,6 +69,11 @@ distribution:
   `ProbabilityTheory.pdf_eq_expExpPDF_of_hasLaw_expExpMeasure`,
   `ProbabilityTheory.expExpMeasure_one`, `ProbabilityTheory.expExpMeasure_natCast_eq_map_sup'`,
   `ProbabilityTheory.survivalFun_expExpMeasure_of_nonneg`.
+
+## References
+
+* Anass Nassabein, Therrar Kadri, Seifideen Kadry, Khaled Smaili, *The Exponentiated
+  Hypoexponential Disribution*, arXiv:2308.01209 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -385,8 +391,8 @@ private lemma eq_withDensity_of_hasDerivAt_Ioi_aux {F f : ℝ → ℝ} {a : ℝ}
   apply Measure.eq_of_cdf
   ext x
   rw [congrFun hF.cdf_measure x, cdf_eq_real,
-    TauCeti.Probability.measureReal_withDensity_ofReal (ae_of_all _ hf_nonneg) measurableSet_Iic
-      hf_meas.aemeasurable]
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ hf_nonneg)
+      measurableSet_Iic.nullMeasurableSet hf_meas.aemeasurable]
   by_cases hxa : x ≤ a
   · rw [hFa x hxa]
     symm
@@ -525,8 +531,8 @@ theorem hasPDF_of_hasLaw_exponentiatedMeasure {Ω : Type*} [MeasurableSpace Ω] 
     HasPDF X P volume := by
   rw [exponentiatedMeasure_eq_withDensity_of_continuousOn_Ioi μ hα hμ0 hcont hderiv hf_meas
     hf_nonneg] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_exponentiatedPDF (monotone_cdf μ).measurable hf_meas α).aemeasurable hX
+  exact hX.hasPDF
+    (measurable_exponentiatedPDF (monotone_cdf μ).measurable hf_meas α).aemeasurable
 
 /-- The canonical Lebesgue density of a random variable with law `exponentiatedMeasure μ α` agrees
 almost everywhere with `exponentiatedPDF (cdf μ) f α`. -/
@@ -538,8 +544,8 @@ theorem pdf_eq_exponentiatedPDF_of_hasLaw_exponentiatedMeasure {Ω : Type*} [Mea
     pdf X P volume =ᵐ[volume] exponentiatedPDF (cdf μ) f α := by
   rw [exponentiatedMeasure_eq_withDensity_of_continuousOn_Ioi μ hα hμ0 hcont hderiv hf_meas
     hf_nonneg] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_exponentiatedPDF (monotone_cdf μ).measurable hf_meas α).aemeasurable hX
+  exact hX.pdf_eq
+    (measurable_exponentiatedPDF (monotone_cdf μ).measurable hf_meas α).aemeasurable
 
 end ExponentiatedDensity
 
@@ -896,7 +902,7 @@ theorem integrable_expExpPDFReal (rate shape : ℝ) :
     have hwith : expExpMeasure rate shape =
         volume.withDensity fun x ↦ ENNReal.ofReal (expExpPDFReal rate shape x) :=
       expExpMeasure_eq_withDensity rate shape
-    exact TauCeti.Probability.integrable_of_eq_withDensity hwith hmeas.aemeasurable hnn
+    exact TauCeti.MeasureTheory.integrable_of_eq_withDensity hwith hmeas.aemeasurable hnn
   · have hzero : expExpPDFReal rate shape = fun _ ↦ 0 := by
       funext x
       by_cases hr : 0 < rate
@@ -927,8 +933,7 @@ theorem hasPDF_of_hasLaw_expExpMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Me
     {X : Ω → ℝ} {rate shape : ℝ} (hX : HasLaw X (expExpMeasure rate shape) P) :
     HasPDF X P volume := by
   rw [expExpMeasure_eq_withDensity rate shape] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_expExpPDF rate shape).aemeasurable hX
+  exact hX.hasPDF (measurable_expExpPDF rate shape).aemeasurable
 
 /-- The canonical Lebesgue density of a random variable with law `expExpMeasure rate shape` agrees
 almost everywhere with `expExpPDF rate shape`. -/
@@ -936,8 +941,7 @@ theorem pdf_eq_expExpPDF_of_hasLaw_expExpMeasure {Ω : Type*} [MeasurableSpace �
     {X : Ω → ℝ} {rate shape : ℝ} (hX : HasLaw X (expExpMeasure rate shape) P) :
     pdf X P volume =ᵐ[volume] expExpPDF rate shape := by
   rw [expExpMeasure_eq_withDensity rate shape] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_expExpPDF rate shape).aemeasurable hX
+  exact hX.pdf_eq (measurable_expExpPDF rate shape).aemeasurable
 
 /-- At shape `1`, `expExpMeasure rate 1` reduces to the exponential measure `expMeasure rate`. -/
 theorem expExpMeasure_one (rate : ℝ) : expExpMeasure rate 1 = expMeasure rate := by

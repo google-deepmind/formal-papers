@@ -43,6 +43,12 @@ bridges to pointed cones (`PointedCone.hull` and `PointedCone.latticePoints`).
 - `Convex.HalfOpenSimplicialCone.genMatrix`, `Convex.HalfOpenSimplicialCone.IsUnimodular`,
   `Convex.HalfOpenSimplicialCone.parLatticePoints_eq_singleton_of_isUnimodular`,
   `Convex.linearIndependent_of_det_ne_zero`.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

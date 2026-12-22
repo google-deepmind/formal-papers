@@ -114,6 +114,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1017/s1446788700007588`.
 * A. Bunse-Gerstner and W. B. Gragg, *Singular value decompositions of complex symmetric matrices*,
   J. Comput. Appl. Math. **21** (1988), no. 1, 41–54, `doi:10.1016/0377-0427(88)90386-x`.
+* Zehua Lai, Lek-Heng Lim, Ke Ye, *Euclidean distance degree in manifold optimization*,
+  arXiv:2502.10336 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -901,7 +903,7 @@ theorem IsSymm.exists_orthogonalGroup_diagonal_of_separable_charpoly {n : ℕ}
   obtain ⟨hr1, hμ_inj⟩ := gantmacherCanonicalForm_block_size_eq_one_of_separable hr hsep
   have hp : p = n := by simpa [hr1] using hsum
   have hdiag := sigmaBlockDiag_gantmacherBlock_eq_diagonal_of_eq_one hsum μ hr1
-  exact ⟨(Q : Matrix (Fin n) (Fin n) ℂ), Q.2, fun i ↦ μ (finCongr hp.symm i),
+  exact ⟨(Q : Matrix (Fin n) (Fin n) ℂ), Q.property, fun i ↦ μ (finCongr hp.symm i),
     hμ_inj.comp (finCongr hp.symm).injective, by rw [hAQ, hdiag]⟩
 
 end CanonicalForm
@@ -947,7 +949,7 @@ theorem not_exists_orthogonalGroup_diagonal_gantmacherNilpotentBlock_two :
           (Q : Matrix (Fin 2) (Fin 2) ℂ)ᵀ := by
   rintro ⟨Q, d, hQd⟩
   exact not_exists_isSimilar_diagonal_gantmacherNilpotentBlock_two
-    ⟨d, hQd ▸ isSimilar_of_mem_orthogonalGroup_conj Q.2⟩
+    ⟨d, hQd ▸ isSimilar_of_mem_orthogonalGroup_conj Q.property⟩
 
 /-- Non-vacuity witness: the non-diagonal `2 × 2` complex symmetric matrix
 `PaperLib.Matrix.reversal 2 ℂ` has separable characteristic polynomial `X ^ 2 - 1` and is complex

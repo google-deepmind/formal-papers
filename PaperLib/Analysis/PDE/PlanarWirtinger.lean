@@ -57,6 +57,8 @@ for Haar `L¹` norms and planar drift-diffusion operators.
   Chapter III, § 4.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer, 2001, Chapter 6.
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Topology

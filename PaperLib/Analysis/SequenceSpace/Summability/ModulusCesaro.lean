@@ -84,6 +84,8 @@ $S^{\ln(\cdot + 1)}(\mathbb{R}) \subsetneq S(\mathbb{R})$.
   convergence*, Quaest. Math. **37** (2014), no. 4, 525–530, `doi:10.2989/16073606.2014.894682`.
 * F. León-Saavedra, M. C. Listán-García, F. J. Pérez Fernández, and M. P. Romero de la Rosa,
   *On statistical convergence with respect to a modulus*, 2020.
+* María del Pilar Romero de la Rosa, *On lacunary statistical convergence and lacunary stron
+  Ces\`aro convergence by moduli*, arXiv:2302.10218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +349,7 @@ theorem modulusCesaroSpace_subset_modulusStatSpace {f : ℝ → ℝ} (hf : IsMod
 theorem TendstoModulusStat.tendstoStat {f : ℝ → ℝ} {x : ℕ → X} {L : X}
     (hf : IsModulusFunction f) (h : TendstoModulusStat f x L) :
     TendstoStat x L :=
-  fun ε hε ↦ tendsto_div_nat_zero_of_tendsto_modulus_div_zero hf
+  (tendstoStat_iff x L).mpr fun ε hε ↦ tendsto_div_nat_zero_of_tendsto_modulus_div_zero hf
     (fun _ ↦ Nat.cast_nonneg _) (h ε hε)
 
 /-- For every modulus function $f$, $S^f(X) \subseteq S(X)$. -/
@@ -434,7 +436,7 @@ theorem TendstoStat.tendstoModulusStat {f : ℝ → ℝ} {x : ℕ → X} {L : X}
     (hf : IsModulusFunction f) (hcomp : IsCompatibleModulus f) (h : TendstoStat x L) :
     TendstoModulusStat f x L :=
   fun ε hε ↦ tendsto_modulus_div_zero_of_tendsto_div_nat_zero hf hcomp
-    (fun _ ↦ Nat.cast_nonneg _) (h ε hε)
+    (fun _ ↦ Nat.cast_nonneg _) ((tendstoStat_iff x L).mp h ε hε)
 
 /-- For a compatible modulus function $f$, $f$-statistical convergence to $L$ is equivalent to
 statistical convergence to $L$. -/

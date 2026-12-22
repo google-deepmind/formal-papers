@@ -29,6 +29,11 @@ $C^2$-conormal little-$o$ spaces at the origin.
 * `PaperLib.MeasureTheory.HasConormalOrder` (`_def`, `mono`, `zero`, `neg`, `smul`, `add`, `sub`,
   `neg_arg`, `mul_abs_rpow`, `mul`, `sq`, `contDiffAt_one_of_one_lt`): $C^2$-conormal little-$o$
   remainders at `0`.
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

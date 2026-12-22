@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Volume
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.SuccessiveMinima
 
 import TauCeti.NumberTheory.Height.Subspace.Basic
-import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Ideal
 import PaperLib.NumberTheory.DiophantineApproximation.SchmidtDichotomy
 import PaperLib.NumberTheory.DiophantineApproximation.SchmidtEval
 import PaperLib.NumberTheory.DiophantineApproximation.SchmidtIndex
@@ -50,8 +51,8 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
     {n : ℕ} (hn : 2 ≤ n)
     (S₀ : Finset (FinitePlace K))
     {L : AbsoluteValue K ℝ → Fin n → Dual K (Fin n → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.1))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.1))
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
     {c : AbsoluteValue K ℝ → Fin n → ℝ} (hc0 : approxWeight S₀ c = 0)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ (Q₀ : ℝ) (T : Finset (Submodule K (Fin n → K))),
@@ -64,7 +65,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
           (∀ l, x l ∈ approxModule S₀ L c Q) →
           (∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
             (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) →
-          Submodule.span K (x '' {l : Fin n | l.1 < n - 1}) ∈ T := by
+          Submodule.span K (x '' {l : Fin n | l.val < n - 1}) ∈ T := by
   classical
   let D : ℕ := finrank ℚ K
   have hD_pos : (0 : ℝ) < D := Nat.cast_pos.mpr Module.finrank_pos
@@ -78,12 +79,12 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
     fun v ↦ Matrix.of fun a b ↦ L v a (Pi.single b 1)
   let Aκ : κ → Matrix (Fin n) (Fin n) K := fun u ↦
     match u with
-    | .inl v => A v.1
-    | .inr v => A v.1.1
+    | .inl v => A v.val
+    | .inr v => A v.val.val
   have hAκ : ∀ u : κ, IsUnit (Aκ u).det := fun u ↦ by
     cases u with
     | inl v => exact isUnit_det_formMatrix (hLinf v)
-    | inr v => exact isUnit_det_formMatrix (hLfin v.1 v.2)
+    | inr v => exact isUnit_det_formMatrix (hLfin v.val v.property)
   obtain ⟨C_P, hCP2, haux⟩ := exists_auxiliary_multihomogeneous_poly (by omega : 0 < n) Aκ hAκ
   -- Non-circular parameter selection.
   let W : ℝ := max 1 (approxAbsWeight S₀ c)
@@ -178,8 +179,8 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
       _ = (m : ℝ) * ε₀ / 4 := by ring
   -- Choose `Q_min ≥ max Q₀ (exp 1)` large enough for evaluation step and Roth height threshold.
   let C_inf (v : InfinitePlace K) : ℝ :=
-    (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i)) * ((n : ℝ) ^ 2 / ε₀)
-  let M_fin (v : FinitePlace K) : ℝ := max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.1)⁻¹ j i))
+    (4 : ℝ) ^ n * C_P * max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i)) * ((n : ℝ) ^ 2 / ε₀)
+  let M_fin (v : FinitePlace K) : ℝ := max 1 (∑ j : Fin n, ∑ i : Fin n, v ((A v.val)⁻¹ j i))
   let C_eval : ℝ := (∏ v : InfinitePlace K, C_inf v ^ v.mult) * ∏ v ∈ S₀, M_fin v
   let K_Roth : ℝ :=
     σ⁻¹ * ((D : ℝ) * Real.log C_P * m +
@@ -232,7 +233,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
     (∀ l, x l ∈ approxModule S₀ L c Q) ∧
     (∀ l : Fin n, (fun j ↦ mixedEmbedding K (x l j)) ∈
       (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q) l • approxBody L c Q) ∧
-    H = Submodule.span K (x '' {l : Fin n | l.1 < n - 1})
+    H = Submodule.span K (x '' {l : Fin n | l.val < n - 1})
   let S_bad : Set (Submodule K (Fin n → K)) :=
     {H | H ∉ T₁ ∧ ∃ Q x, IsWitness H Q x}
   -- Show `S_bad` is finite; otherwise construct `m` lacunary witnesses and get a contradiction.
@@ -252,7 +253,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
         dsimp only at hd_res
         rw [← hw.2.2.2.2.2] at hd_res
         calc H.relativeSubspaceLogHeight
-            = Height.logHeight (cofactorVec fun k : Fin (n - 1) ↦ x ⟨k.1, by omega⟩) := hd_res.1
+            = Height.logHeight (cofactorVec fun k : Fin (n - 1) ↦ x ⟨k.val, by omega⟩) := hd_res.1
           _ ≤ C_hi * Real.log Q + C₀ := hd_res.2.1
           _ ≤ C_hi * Real.log (max 1 R) + C₀ :=
               add_le_add (mul_le_mul_of_nonneg_left
@@ -301,20 +302,20 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
           _ ≤ Real.log (seq (k + 1)).2.1 := hseq_lac k
       exact (Real.log_le_log_iff hpos_k hpos_s).mp hle_log
     -- Restrict to `Fin m` and set degrees `d h := ⌊L₀ / log Q_h⌋₊`.
-    let Qv : Fin m → ℝ := fun h ↦ (seq h.1).2.1
-    let xv : Fin m → Fin n → Fin n → K := fun h ↦ (seq h.1).2.2
-    let Hv : Fin m → Submodule K (Fin n → K) := fun h ↦ (seq h.1).1
+    let Qv : Fin m → ℝ := fun h ↦ (seq h.val).2.1
+    let xv : Fin m → Fin n → Fin n → K := fun h ↦ (seq h.val).2.2
+    let Hv : Fin m → Submodule K (Fin n → K) := fun h ↦ (seq h.val).1
     let hlast : Fin m := ⟨m - 1, by omega⟩
     let L₀ : ℝ := max 1 ((2 / γ) * Real.log (Qv hlast))
     have hL₀1 : 1 ≤ L₀ := le_max_left _ _
     have hL₀_pos : 0 < L₀ := zero_lt_one.trans_le hL₀1
     let d : Fin m → ℕ := fun h ↦ ⌊L₀ / Real.log (Qv h)⌋₊
-    have hQv_ge (h : Fin m) : Q_min ≤ Qv h := (hseq_wit h.1).2.2
+    have hQv_ge (h : Fin m) : Q_min ≤ Qv h := (hseq_wit h.val).2.2
     have hQv_pos (h : Fin m) : 0 < Qv h := hQmin_pos.trans_le (hQv_ge h)
     have hlogQv_pos (h : Fin m) : 0 < Real.log (Qv h) :=
       hlogQmin_pos.trans_le (Real.log_le_log hQmin_pos (hQv_ge h))
     have hlogQv_le_last (h : Fin m) : Real.log (Qv h) ≤ Real.log (Qv hlast) :=
-      Real.log_le_log (hQv_pos h) (hseq_mono (by omega : h.1 ≤ m - 1))
+      Real.log_le_log (hQv_pos h) (hseq_mono (by omega : h.val ≤ m - 1))
     have hdiv_ge (h : Fin m) : 2 / γ ≤ L₀ / Real.log (Qv h) := by
       rw [le_div_iff₀ (hlogQv_pos h)]
       calc 2 / γ * Real.log (Qv h)
@@ -349,7 +350,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
     obtain ⟨P, hP_ne, hP_mh, hP_coeff, hP_ht, hP_van⟩ := haux hm_pos hη_pos.le hm_cond hd_pos
     let P_K : MvPolynomial (Fin m × Fin n) K := P.map (Int.castRingHom K)
     let M : Fin m → Fin n → K := fun h ↦
-      cofactorVec (fun a : Fin (n - 1) ↦ xv h ⟨a.1, by omega⟩)
+      cofactorVec (fun a : Fin (n - 1) ↦ xv h ⟨a.val, by omega⟩)
     -- Lower bound on `formIndex d M P_K` from the evaluation step.
     have hidx_ge : ENNReal.ofReal ((m : ℝ) * ε₀) ≤ MvPolynomial.formIndex d M P_K :=
       formIndex_ge_of_eval_step hn hm_pos S₀ hLinf hLfin hc0 hδ hCP2 hε₀_pos hε₀_le hγ_pos hγ_le
@@ -357,10 +358,10 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
         (fun v N i hN ↦ hP_van (.inl v) N i hN)
         (fun v hv N i hN ↦ hP_van (.inr ⟨v, hv⟩) N i hN)
         hQv_ge hdQ_lo hdQ_hi
-        (fun h ↦ (hseq_wit h.1).2.1.2.2.1)
-        (fun h ↦ (hseq_wit h.1).2.1.2.2.2.1)
-        (fun h ↦ (hseq_wit h.1).2.1.2.2.2.2.1)
-        (fun h ↦ (hseq_wit h.1).2.1.2.1)
+        (fun h ↦ (hseq_wit h.val).2.1.2.2.1)
+        (fun h ↦ (hseq_wit h.val).2.1.2.2.2.1)
+        (fun h ↦ (hseq_wit h.val).2.1.2.2.2.2.1)
+        (fun h ↦ (hseq_wit h.val).2.1.2.1)
     -- Upper bound on `formIndex d M P_K` from multihomogeneous Roth's lemma (`SchmidtIndex`).
     have hPK_ne : P_K ≠ 0 := fun h0 ↦
       hP_ne (map_injective _ Int.cast_injective (by simpa [P_K] using h0))
@@ -372,7 +373,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
       exact hPK_mh.degreeOf_le h i
     have hratio (h₁ h₂ : Fin m) (heq : (h₂ : ℕ) = h₁ + 1) : (d h₂ : ℝ) ≤ σ * (d h₁ : ℝ) := by
       have hlac : (2 / σ) * Real.log (Qv h₁) ≤ Real.log (Qv h₂) := by
-        have := hseq_lac h₁.1
+        have := hseq_lac h₁.val
         simpa only [Qv, heq] using this
       have h1 : (d h₂ : ℝ) ≤ (σ / 2) * (L₀ / Real.log (Qv h₁)) := by
         calc (d h₂ : ℝ)
@@ -388,7 +389,7 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
         linarith [hdQ_lo h₁]
       exact h1.trans ((mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq (by ring))
     have hM_ne (h : Fin m) : M h ≠ 0 :=
-      cofactorVec_ne_zero (by omega) (hseq_wit h.1).2.1.2.2.1
+      cofactorVec_ne_zero (by omega) (hseq_wit h.val).2.1.2.2.1
     have hd_le_ratio (h : Fin m) : (d h : ℝ) ≤ L₀ / Real.log Q_min := by
       rw [le_div_iff₀ hlogQmin_pos]
       exact (mul_le_mul_of_nonneg_left (Real.log_le_log hQmin_pos (hQv_ge h))
@@ -399,11 +400,11 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
             4 * m * d ⟨0, hm_pos⟩)) +
           (d h : ℝ) * (finrank ℚ K : ℝ) * Real.log (2 * (B + 1)) ≤
         (d h : ℝ) * Height.logHeight (M h) / (2 * (n - 1 : ℕ)) := by
-      have hw := (hseq_wit h.1).2.1
+      have hw := (hseq_wit h.val).2.1
       have hd_res := hdich hw.1 hw.2.1 hw.2.2.1 hw.2.2.2.1 hw.2.2.2.2.1
       dsimp only at hd_res
-      have hH_notT₁ : Submodule.span K (xv h '' {l : Fin n | l.1 < n - 1}) ∉ T₁ := by
-        rw [← hw.2.2.2.2.2]; exact (hseq_wit h.1).1.1
+      have hH_notT₁ : Submodule.span K (xv h '' {l : Fin n | l.val < n - 1}) ∉ T₁ := by
+        rw [← hw.2.2.2.2.2]; exact (hseq_wit h.val).1.1
       have hht_lo : c_lo * Real.log (Qv h) - C_lo ≤ Height.logHeight (M h) :=
         hd_res.2.2.resolve_left hH_notT₁
       have hht_half : (c_lo / 2) * Real.log (Qv h) ≤ Height.logHeight (M h) := by
@@ -514,14 +515,14 @@ theorem exists_finset_hyperplanes_of_weight_zero {K : Type*} [Field K] [NumberFi
     · exact hT₁_prop W hW₁
     · obtain ⟨_, Q, x, hw⟩ := hS_fin.mem_toFinset.mp hW₂
       intro htop
-      let Y : Fin (n - 1) → Fin n → K := fun k ↦ x ⟨k.1, by omega⟩
+      let Y : Fin (n - 1) → Fin n → K := fun k ↦ x ⟨k.val, by omega⟩
       have hdual := euclideanDual_span_init_eq hn hw.2.2.1
       rw [← hw.2.2.2.2.2, htop, Submodule.euclideanDual_top_eq_bot] at hdual
       have hmem : cofactorVec Y ∈ (⊥ : Submodule K (Fin n → K)) := by
         rw [hdual]; exact Submodule.mem_span_singleton_self _
       exact cofactorVec_ne_zero (by omega) hw.2.2.1 ((Submodule.mem_bot K).mp hmem)
   · intro Q hQ hμ x hx_li hx_mod hx_body
-    let H := Submodule.span K (x '' {l : Fin n | l.1 < n - 1})
+    let H := Submodule.span K (x '' {l : Fin n | l.val < n - 1})
     by_cases hH : H ∈ T₁
     · exact mem_union_left _ hH
     · exact mem_union_right _ (hS_fin.mem_toFinset.mpr

@@ -38,6 +38,11 @@ and the word-length grading and ideals used by the Bryant--Drensky trace calculu
 * `FreeAlgebra.wordGrade`, `FreeAlgebra.wordProj`, `FreeAlgebra.wordGeIdeal`,
   `FreeAlgebra.wordProj_leftFoxDeriv`, `FreeLieAlgebra.wordProj_toFreeAlgebra`,
   `FreeLieAlgebra.toFreeAlgebra_mem_wordGeIdeal`.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,7 +184,8 @@ theorem coeff_freeWord_eq {R X : Type*} [CommSemiring R] (u w : FreeMonoid X) :
     (equivMonoidAlgebraFreeMonoid (freeWord (R := R) u)).coeff w =
       @ite R (u = w) (Classical.propDecidable _) 1 0 := by
   classical
-  simp [freeWord, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [freeWord, AlgEquiv.apply_symm_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private def cyclicProject (R X : Type*) [CommSemiring R] :
     FreeAlgebra R X →ₗ[R] (Quotient (cyclicSetoid X) →₀ R) where
@@ -199,7 +205,7 @@ private lemma cyclicProject_apply {R X : Type*} [CommSemiring R]
   rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum]
   simp only [Finsupp.single_apply, ← Finset.sum_filter]
   congr 1; ext u; simp only [Finset.mem_filter]
-  exact and_congr_right fun _ ↦ Quotient.eq (r := cyclicSetoid X)
+  exact and_congr_right fun _ ↦ eq_comm.trans (Quotient.eq (r := cyclicSetoid X))
 
 private lemma cyclicProject_commutator_eq_zero {R X : Type*} [CommRing R]
     (f g : FreeAlgebra R X) : cyclicProject R X (f * g - g * f) = 0 := by
@@ -270,9 +276,9 @@ theorem mem_commutatorSubspace_iff {R X : Type*} [CommRing R] [DecidableEq X]
           (fun u ↦ (equivMonoidAlgebraFreeMonoid f).coeff u) = 0 := by
   rw [mem_commutatorSubspace_iff_cyclicProject, Finsupp.ext_iff]
   constructor
-  · intro h w; rw [← cyclicProject_apply, h, Finsupp.zero_apply]
+  · intro h w; rw [← cyclicProject_apply, h, zero_apply]
   · intro h c; obtain ⟨w, rfl⟩ := Quotient.exists_rep c
-    rw [cyclicProject_apply, h w, Finsupp.zero_apply]
+    rw [cyclicProject_apply, h w, zero_apply]
 
 end CyclicEquivalence
 
@@ -433,7 +439,7 @@ theorem coeff_freeWord_diff_not_mem {R X : Type*} [CommRing R] {w₁ w₂ : Free
       (equivMonoidAlgebraFreeMonoid f).coeff u =
         (if u = w₁ then c else 0) - (if u = w₂ then c else 0) := fun u ↦ by
     rw [hf, map_sub, map_smul, map_smul, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_smul,
-      MonoidAlgebra.coeff_smul, Finsupp.sub_apply, Finsupp.coe_smul, Finsupp.coe_smul,
+      MonoidAlgebra.coeff_smul, sub_apply, FunLike.coe_smul, FunLike.coe_smul,
       Pi.smul_apply, Pi.smul_apply, coeff_freeWord_eq, coeff_freeWord_eq, smul_eq_mul, smul_eq_mul]
     rw [eq_comm (a := w₁) (b := u), eq_comm (a := w₂) (b := u)]
     by_cases h1 : u = w₁ <;> by_cases h2 : u = w₂ <;> simp [h1, h2]
@@ -467,7 +473,7 @@ theorem ι_mul_ι_not_mem_commutatorSubspace {R X : Type*} [CommRing R]
   have hcoeff : ∀ u : FreeMonoid X,
       (equivMonoidAlgebraFreeMonoid (c • (ι R x₀ * ι R x₁))).coeff u =
         if u = w then c else 0 := fun u ↦ by
-    rw [hprod, map_smul, MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [hprod, map_smul, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       coeff_freeWord_eq, smul_eq_mul, eq_comm (a := w) (b := u)]
     by_cases h : u = w <;> simp [h]
   have hw_mem : w ∈ Finset.filter (fun u ↦ CyclicRel u w)
@@ -539,7 +545,7 @@ def wordGrade (R X : Type*) [CommSemiring R] (d : ℕ) : Submodule R (FreeAlgebr
   zero_mem' w _ := by simp
   add_mem' ha hb w hw := by simp [ha w hw, hb w hw]
   smul_mem' r f hf w hw := by
-    simp only [map_smul, MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    simp only [map_smul, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [hf w hw, mul_zero]
 
 theorem wordGrade_def (R X : Type*) [CommSemiring R] (d : ℕ) :
@@ -610,7 +616,7 @@ theorem wordProj_eq_zero_of_mem_ne {R X : Type*} [CommSemiring R] {d e : ℕ}
     {f : FreeAlgebra R X} (hf : f ∈ wordGrade R X e) (hne : e ≠ d) :
     wordProj R X d f = 0 := by
   apply equivMonoidAlgebraFreeMonoid.injective; ext w
-  rw [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with hw
   · exact hf w (hw ▸ hne.symm)
   · rfl
@@ -674,7 +680,7 @@ theorem coeff_leftFoxDeriv {R X : Type*} [CommSemiring R] [DecidableEq X] (i : X
         have := congrArg (List.length ∘ FreeMonoid.toList) h
         simp [FreeMonoid.toList_mul, FreeMonoid.toList_one] at this
       rw [freeWord_one, leftFoxDeriv_one, map_zero, MonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply, ← freeWord_one (R := R), coeff_freeWord_eq, ite_eq_right hne]
+        zero_apply, ← freeWord_one (R := R), coeff_freeWord_eq, ite_eq_right hne]
     · have hlist : v.toList = rest.reverse ++ [j] := by simpa using congrArg List.reverse hrev
       have hv_eq : freeWord (R := R) v =
           freeWord (R := R) (FreeMonoid.ofList rest.reverse) * ι R j := by
@@ -697,13 +703,13 @@ theorem coeff_leftFoxDeriv {R X : Type*} [CommSemiring R] [DecidableEq X] (i : X
         by_cases h1 : FreeMonoid.ofList rest.reverse = w
         · simp [h1, hiff.mpr ⟨h1, hij⟩]
         · simp [h1, mt (fun h ↦ (hiff.mp h).1) h1]
-      · rw [map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_freeWord_eq,
+      · rw [map_zero, MonoidAlgebra.coeff_zero, zero_apply, coeff_freeWord_eq,
           ite_eq_right (fun h ↦ hij (hiff.mp h).2)]
   | add a b ha hb =>
-    simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply] at ha hb ⊢
+    simp only [map_add, MonoidAlgebra.coeff_add, add_apply] at ha hb ⊢
     rw [ha, hb]
   | smul r a ha =>
-    simp only [map_smul, MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [map_smul, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul] at ha ⊢
     rw [ha]
 
@@ -770,7 +776,7 @@ theorem wordProj_eq_zero_of_mem_wordGeIdeal {R X : Type*} [CommSemiring R]
     {d n : ℕ} (hdn : d < n) {f : FreeAlgebra R X} (hf : f ∈ wordGeIdeal R X n) :
     wordProj R X d f = 0 := by
   apply equivMonoidAlgebraFreeMonoid.injective; ext w
-  rw [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with hw
   · exact hf w (hw ▸ hdn)
   · rfl
@@ -789,7 +795,7 @@ theorem algebraMapInv_eq_zero_iff_mem_wordGeIdeal_one {R X : Type*} [CommRing R]
           MonoidAlgebra.single (FreeMonoid.of x) (1 : R) := by
         simp [equivMonoidAlgebraFreeMonoid, MonoidAlgebra.of_apply]
       rw [algebraMapInv, lift_ι_apply, Pi.zero_apply, hx, MonoidAlgebra.coeff_single,
-        Finsupp.single_apply, ite_eq_right (FreeMonoid.one_ne_of x).symm]
+        Finsupp.single_apply, ite_eq_right (FreeMonoid.one_ne_of x)]
     | mul a b ha hb =>
       classical
       rw [map_mul, ha, hb, map_mul, MonoidAlgebra.coeff_mul, Finsupp.sum,
@@ -815,13 +821,13 @@ theorem algebraMapInv_eq_zero_iff_mem_wordGeIdeal_one {R X : Type*} [CommRing R]
 theorem sum_wordProj_mem_wordGeIdeal {R X : Type*} [CommRing R] (k : ℕ)
     (f : FreeAlgebra R X) : f - ∑ d ∈ Finset.range k, wordProj R X d f ∈ wordGeIdeal R X k := by
   intro w hw
-  rw [map_sub, map_sum, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sum, Finsupp.sub_apply]
+  rw [map_sub, map_sum, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sum, sub_apply]
   have hcoe : (∑ d ∈ Finset.range k,
       (equivMonoidAlgebraFreeMonoid (wordProj R X d f)).coeff) w =
       ∑ d ∈ Finset.range k, (equivMonoidAlgebraFreeMonoid (wordProj R X d f)).coeff w := by
     induction (Finset.range k) using Finset.induction_on with
     | empty => simp
-    | insert a s ha ih => simp [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    | insert a s ha ih => simp [Finset.sum_insert ha, add_apply, ih]
   rw [hcoe]
   have hsum : (∑ d ∈ Finset.range k,
       (equivMonoidAlgebraFreeMonoid (wordProj R X d f)).coeff w) =
@@ -839,7 +845,7 @@ theorem wordProj_sub_sum_wordProj_mem {R X : Type*} [CommRing R] (k : ℕ)
   have hzero : (∑ d ∈ Finset.range k, wordProj R X k (wordProj R X d f)) = 0 := by
     refine Finset.sum_eq_zero fun d hd ↦ ?_
     apply equivMonoidAlgebraFreeMonoid.injective; ext w
-    simp only [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [coeff_wordProj, map_zero, MonoidAlgebra.coeff_zero, zero_apply]
     split_ifs with h1 h2
     · exact False.elim ((Finset.mem_range.mp hd).ne (h2.symm.trans h1))
     · rfl
@@ -901,11 +907,11 @@ theorem wordProj_toFreeAlgebra {R X : Type*} [CommRing R] (d : ℕ)
   · rw [Finset.sum_eq_single d]
     · exact FreeAlgebra.wordProj_eq_self_of_mem
         (toFreeAlgebra_mem_wordGrade
-          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u d).2)
+          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u d).property)
     · intro e _ hed
       exact FreeAlgebra.wordProj_eq_zero_of_mem_ne
         (toFreeAlgebra_mem_wordGrade
-          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u e).2) hed
+          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u e).property) hed
     · intro hnot; exact False.elim (hnot hd)
   · rw [Finset.sum_eq_zero]
     · have h0 : (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u d :
@@ -918,7 +924,7 @@ theorem wordProj_toFreeAlgebra {R X : Type*} [CommRing R] (d : ℕ)
     · intro e he
       exact FreeAlgebra.wordProj_eq_zero_of_mem_ne
         (toFreeAlgebra_mem_wordGrade
-          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u e).2)
+          (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) u e).property)
         (fun h ↦ hd (h ▸ he))
 
 /-- Elements of `tailSubmodule R X k` map into `FreeAlgebra.wordGeIdeal R X (k + 1)`. -/
@@ -933,7 +939,7 @@ theorem toFreeAlgebra_mem_wordGeIdeal {R X : Type*} [CommRing R] {k : ℕ}
   have hgt : k < d := by_contra fun hle ↦
     DFinsupp.mem_support_iff.mp hd (Subtype.ext (hu d (not_lt.mp hle)))
   exact FreeAlgebra.wordGeIdeal_antitone hgt
-    (fun w hw ↦ toFreeAlgebra_mem_wordGrade (DirectSum.decompose _ u d).2 w hw.ne)
+    (fun w hw ↦ toFreeAlgebra_mem_wordGrade (DirectSum.decompose _ u d).property w hw.ne)
 
 end WordGradingCompat
 

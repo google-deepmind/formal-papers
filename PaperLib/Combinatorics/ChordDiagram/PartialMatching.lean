@@ -35,6 +35,12 @@ of `QCalculus.qDoubleFactorialOdd` ($[2b - 1]_q!!$), and unweighted cardinality 
   unweighted cardinality at $q = 1$.
 - `TauCeti.crossingWitnessPartialMatching`, `TauCeti.not_isPartialMatching_witness`:
   non-vacuity and non-tautology witnesses.
+
+## References
+
+* Sung-Soo Byun, Peter J. Forrester, Jaeseong Oh, *$q$-deformed Gaussian unitary ensemble:
+  spectral moments and genus-type expansions*, arXiv:2404.03400 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -83,18 +89,18 @@ variable {a b : ℕ}
 def equivSubtype (a b : ℕ) :
     PartialMatching a b ≃ {f : Equiv.Perm (Fin a) // IsPartialMatching a b f} where
   toFun M := ⟨M.val, M.involutive, M.card_openers⟩
-  invFun f := ⟨f.1, f.2.1, f.2.2⟩
+  invFun f := ⟨f.val, f.property.1, f.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem equivSubtype_apply_val (M : PartialMatching a b) :
-    ((equivSubtype a b M).1 : Equiv.Perm (Fin a)) = M.val := rfl
+    ((equivSubtype a b M).val : Equiv.Perm (Fin a)) = M.val := rfl
 
 @[simp, grind =]
 theorem equivSubtype_symm_apply_val
     (f : {f : Equiv.Perm (Fin a) // IsPartialMatching a b f}) :
-    ((equivSubtype a b).symm f).val = f.1 := rfl
+    ((equivSubtype a b).symm f).val = f.val := rfl
 
 instance instFintype (a b : ℕ) : Fintype (PartialMatching a b) :=
   Fintype.ofEquiv {f : Equiv.Perm (Fin a) // IsPartialMatching a b f} (equivSubtype a b).symm
@@ -453,12 +459,12 @@ theorem restrict_apply {a b m : ℕ} (M : PartialMatching m b) (e : Fin a ↪o F
 
 private noncomputable def isolatedComplementEquiv {a b m : ℕ} (e : Fin a ↪o Fin m) :
     {M : PartialMatching m b // ∀ y, y ∉ Set.range e → M.val y = y} ≃ PartialMatching a b where
-  toFun M := M.1.restrict e M.2
+  toFun M := M.val.restrict e M.property
   invFun M := ⟨M.embed e, fun y hy ↦ M.embed_apply_notMem e hy⟩
   left_inv M := Subtype.ext (PartialMatching.ext (Equiv.ext fun y ↦ by
     by_cases hy : y ∈ Set.range e
     · obtain ⟨x, rfl⟩ := hy; rw [embed_apply_mem, restrict_apply]
-    · rw [embed_apply_notMem _ _ hy, M.2 y hy]))
+    · rw [embed_apply_notMem _ _ hy, M.property y hy]))
   right_inv M := PartialMatching.ext (Equiv.ext fun x ↦ e.injective (by
     rw [restrict_apply, embed_apply_mem]))
 
@@ -610,7 +616,7 @@ noncomputable def insertArcZero {a b : ℕ} (M : PartialMatching a b) (k : Fin (
 /-- Action of `insertArcZero` on the complement of `{0, k.succ}`. -/
 theorem insertArcZero_val_apply_mem {a b : ℕ} (M : PartialMatching a b) (k : Fin (a + 1))
     (x : Fin a) :
-    (M.insertArcZero k).1.val (complZeroSuccOrderEmb k x) =
+    (M.insertArcZero k).val.val (complZeroSuccOrderEmb k x) =
       complZeroSuccOrderEmb k (M.val x) := by
   classical
   have hne := complZeroSuccOrderEmb_ne k (M.val x)
@@ -670,15 +676,17 @@ theorem deleteArcZero_apply {a b : ℕ} (M : PartialMatching (a + 2) (b + 1)) (k
 matchings on `Fin a` with one fewer arc. -/
 noncomputable def arcZeroEquiv {a b : ℕ} (k : Fin (a + 1)) :
     {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ} ≃ PartialMatching a b where
-  toFun M := M.1.deleteArcZero k M.2
+  toFun M := M.val.deleteArcZero k M.property
   invFun M := M.insertArcZero k
   left_inv M := Subtype.ext (PartialMatching.ext (Equiv.ext fun y ↦ by
-    by_cases hy0 : y = 0; · subst hy0; rw [((M.1.deleteArcZero k M.2).insertArcZero k).2, M.2]
+    by_cases hy0 : y =
+        0; · subst hy0; rw [((M.val.deleteArcZero k M.property).insertArcZero k).property,
+            M.property]
     · by_cases hyk : y = k.succ
       · subst hyk
-        rw [((M.1.deleteArcZero k M.2).insertArcZero k).1.apply_eq_of_apply_eq
-            ((M.1.deleteArcZero k M.2).insertArcZero k).2,
-          M.1.apply_eq_of_apply_eq M.2]
+        rw [((M.val.deleteArcZero k M.property).insertArcZero k).val.apply_eq_of_apply_eq
+            ((M.val.deleteArcZero k M.property).insertArcZero k).property,
+          M.val.apply_eq_of_apply_eq M.property]
       · obtain ⟨x, rfl⟩ := mem_range_complZeroSuccOrderEmb hy0 hyk
         rw [insertArcZero_val_apply_mem, deleteArcZero_apply]))
   right_inv M := PartialMatching.ext (Equiv.ext fun x ↦ (complZeroSuccOrderEmb k).injective (by
@@ -699,7 +707,7 @@ private noncomputable def isoZeroEquiv (a b : ℕ) :
   · exact absurd ⟨x, rfl⟩ hy
 
 private lemma isoZeroEquiv_symm_apply (a b : ℕ) (M : PartialMatching (a + 1) (b + 1)) :
-    ((isoZeroEquiv a b).symm M).1 = M.embed (Fin.succOrderEmb (a + 1)) := rfl
+    ((isoZeroEquiv a b).symm M).val = M.embed (Fin.succOrderEmb (a + 1)) := rfl
 
 private lemma stat_insertZeroIso {a b : ℕ} (M : PartialMatching a b) :
     (M.embed (Fin.succOrderEmb a)).stat = M.stat + 2 * b := by
@@ -775,9 +783,9 @@ private lemma card_insert_prod_filter_right {α : Type*} [DecidableEq α] (s : F
 
 /-- Statistic shift under inserting the arc `(0, k.succ)` into `M : PartialMatching a b`. -/
 theorem stat_insertArcZero {a b : ℕ} (M : PartialMatching a b) (k : Fin (a + 1)) :
-    (M.insertArcZero k).1.stat = M.stat + k.1 := by
+    (M.insertArcZero k).val.stat = M.stat + k.val := by
   classical
-  let M' := (M.insertArcZero k).1
+  let M' := (M.insertArcZero k).val
   let e := complZeroSuccOrderEmb k
   let embP := prodOrderEmb e
   let p₀ : Fin (a + 2) × Fin (a + 2) := (0, k.succ)
@@ -788,15 +796,15 @@ theorem stat_insertArcZero {a b : ℕ} (M : PartialMatching a b) (k : Fin (a + 1
     refine ⟨?_, ?_⟩
     · rintro ⟨huv, heq⟩
       by_cases hu0 : u = 0
-      · exact Or.inl ⟨hu0, by subst hu0; rw [(M.insertArcZero k).2] at heq; exact heq.symm⟩
+      · exact Or.inl ⟨hu0, by subst hu0; rw [(M.insertArcZero k).property] at heq; exact heq.symm⟩
       · have huk : u ≠ k.succ := fun h ↦ by
-          subst h; rw [M'.apply_eq_of_apply_eq (M.insertArcZero k).2] at heq
+          subst h; rw [M'.apply_eq_of_apply_eq (M.insertArcZero k).property] at heq
           rw [← heq] at huv; exact Nat.not_lt_zero _ huv
         obtain ⟨x, rfl⟩ := mem_range_complZeroSuccOrderEmb hu0 huk
         have hv : v = e (M.val x) := by rw [← heq, insertArcZero_val_apply_mem]
         subst hv; exact Or.inr ⟨(x, M.val x), ⟨e.lt_iff_lt.mp huv, rfl⟩, rfl, rfl⟩
     · rintro (⟨rfl, rfl⟩ | ⟨⟨x, y⟩, ⟨hxy, heq⟩, rfl, rfl⟩)
-      · exact ⟨Fin.succ_pos _, (M.insertArcZero k).2⟩
+      · exact ⟨Fin.succ_pos _, (M.insertArcZero k).property⟩
       · exact ⟨e.lt_iff_lt.mpr hxy,
           by change M'.val (e x) = e y; rw [insertArcZero_val_apply_mem, heq]⟩
   have hiso : M'.isolated = M.isolated.map e.toEmbedding := by
@@ -805,10 +813,11 @@ theorem stat_insertArcZero {a b : ℕ} (M : PartialMatching a b) (k : Fin (a + 1
     refine ⟨fun hy ↦ ?_, fun ⟨x, hx, h⟩ ↦ h ▸ by
       change M'.val (e x) = e x; rw [insertArcZero_val_apply_mem, hx]⟩
     have hy0 : y ≠ 0 := fun h ↦ by
-      subst h; exact Fin.succ_ne_zero k ((M.insertArcZero k).2.symm.trans hy)
+      subst h; exact Fin.succ_ne_zero k ((M.insertArcZero k).property.symm.trans hy)
     have hyk : y ≠ k.succ := fun h ↦ by
       subst h
-      exact Fin.succ_ne_zero k (hy.symm.trans (M'.apply_eq_of_apply_eq (M.insertArcZero k).2))
+      exact Fin.succ_ne_zero k (hy.symm.trans (M'.apply_eq_of_apply_eq
+          (M.insertArcZero k).property))
     obtain ⟨x, rfl⟩ := mem_range_complZeroSuccOrderEmb hy0 hyk
     rw [insertArcZero_val_apply_mem] at hy
     exact ⟨x, e.injective hy, rfl⟩
@@ -869,19 +878,19 @@ theorem stat_insertArcZero {a b : ℕ} (M : PartialMatching a b) (k : Fin (a + 1
   have hcount :
       (M.arcs.filter fun p ↦ e p.1 < k.succ ∧ k.succ < e p.2).card +
         (M.isolated.filter fun c ↦ e c < k.succ).card +
-        2 * (M.arcs.filter fun p ↦ e p.1 < k.succ ∧ e p.2 < k.succ).card = k.1 := by
+        2 * (M.arcs.filter fun p ↦ e p.1 < k.succ ∧ e p.2 < k.succ).card = k.val := by
     let w : Fin a → ℕ := fun x ↦ if e x < k.succ then 1 else 0
-    have hw_sum : ∑ x : Fin a, w x = k.1 := by
+    have hw_sum : ∑ x : Fin a, w x = k.val := by
       have hS : (Finset.univ.filter fun x : Fin a ↦ e x < k.succ) =
-          Finset.univ.filter fun x : Fin a ↦ x.1 < k.1 := by
+          Finset.univ.filter fun x : Fin a ↦ x.val < k.val := by
         ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, e,
           complZeroSuccOrderEmb_apply, Fin.succ_lt_succ_iff]
         by_cases hx : x.castSucc < k
         · rw [Fin.succAbove_of_castSucc_lt _ _ hx]; exact iff_of_true hx hx
         · rw [Fin.succAbove_of_le_castSucc _ _ (not_lt.mp hx)]
           exact iff_of_false (fun h ↦ hx (Nat.lt_of_succ_lt h)) hx
-      have hmap : (Finset.univ.filter fun x : Fin a ↦ x.1 < k.1).map
-          Fin.valEmbedding = Finset.range k.1 := by
+      have hmap : (Finset.univ.filter fun x : Fin a ↦ x.val < k.val).map
+          Fin.valEmbedding = Finset.range k.val := by
         ext n; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
           Fin.valEmbedding_apply, Finset.mem_range]
         exact ⟨fun ⟨_, hx, h⟩ ↦ h ▸ hx,
@@ -934,10 +943,10 @@ theorem _root_.TauCeti.sum_q_pow_stat_partialMatching {R : Type*} [CommRing R] (
         | succ a =>
           have hfib :
               ∑ M : PartialMatching (a + 2) (b + 1), q ^ M.stat =
-                (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = 0}, q ^ M.1.stat) +
+                (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = 0}, q ^ M.val.stat) +
                 ∑ k : Fin (a + 1),
                   ∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ},
-                    q ^ M.1.stat := by
+                    q ^ M.val.stat := by
             rw [← Finset.sum_fiberwise (Finset.univ : Finset (PartialMatching (a + 2) (b + 1)))
               (fun M ↦ M.val 0) (fun M ↦ q ^ M.stat), Fin.sum_univ_succ]
             congr 1
@@ -947,7 +956,7 @@ theorem _root_.TauCeti.sum_q_pow_stat_partialMatching {R : Type*} [CommRing R] (
               rw [← Finset.sum_coe_sort]
               exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ by simp) _ _ fun _ ↦ rfl
           have hiso :
-              (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = 0}, q ^ M.1.stat) =
+              (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = 0}, q ^ M.val.stat) =
                 q ^ (2 * (b + 1)) * (QAnalogue.qBinom q (a + 1) (2 * (b + 1)) *
                   QCalculus.qDoubleFactorialOdd q (b + 1)) := by
             rw [← Equiv.sum_comp (isoZeroEquiv a b).symm]
@@ -955,15 +964,15 @@ theorem _root_.TauCeti.sum_q_pow_stat_partialMatching {R : Type*} [CommRing R] (
               pow_add, ← Finset.mul_sum, ih (a + 1) (by omega) (b + 1)]
           have harc :
               (∑ k : Fin (a + 1),
-                ∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ}, q ^ M.1.stat) =
+                ∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ}, q ^ M.val.stat) =
                 QAnalogue.qInt q (a + 1) *
                   (QAnalogue.qBinom q a (2 * b) * QCalculus.qDoubleFactorialOdd q b) := by
             have hinner : ∀ k : Fin (a + 1),
-                (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ}, q ^ M.1.stat) =
-                  q ^ k.1 * (QAnalogue.qBinom q a (2 * b) *
+                (∑ M : {M : PartialMatching (a + 2) (b + 1) // M.val 0 = k.succ}, q ^ M.val.stat) =
+                  q ^ k.val * (QAnalogue.qBinom q a (2 * b) *
                     QCalculus.qDoubleFactorialOdd q b) := fun k ↦ by
               rw [← Equiv.sum_comp (arcZeroEquiv k).symm]
-              simp_rw [arcZeroEquiv_symm_apply, stat_insertArcZero, add_comm _ k.1, pow_add,
+              simp_rw [arcZeroEquiv_symm_apply, stat_insertArcZero, add_comm _ k.val, pow_add,
                 ← Finset.mul_sum, ih a (by omega) b]
             simp_rw [hinner, ← Finset.sum_mul, Fin.sum_univ_eq_sum_range, QAnalogue.qInt_def]
           have habs :

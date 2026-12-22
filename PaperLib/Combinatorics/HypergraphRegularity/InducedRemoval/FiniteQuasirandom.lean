@@ -53,7 +53,7 @@ private lemma exp_le_one_add_add_sq {x : ℝ} (hx : |x| ≤ 1) :
 private lemma two_pow_le_exp (k : ℕ) : ((2 : ℝ) ^ k) ≤ Real.exp (k : ℝ) := by
   have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   calc (2 : ℝ) ^ k ≤ (Real.exp 1) ^ k := pow_le_pow_left₀ (by norm_num) h2 k
-    _ = Real.exp (k : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+    _ = Real.exp (k : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
 
 private lemma poly5_le_pow4 (n : ℕ) : (n + 1) ^ 5 ≤ 32 * 4 ^ n := by
   induction n with
@@ -106,12 +106,12 @@ private lemma card_fin_lt (q b : ℕ) (hb : b ≤ q) :
     #(Finset.univ.filter fun c : Fin q ↦ (c : ℕ) < b) = b := by
   have hbij : #(Finset.univ.filter fun c : Fin q ↦ (c : ℕ) < b) =
       #(Finset.univ : Finset (Fin b)) := by
-    refine Finset.card_bij (fun c hc ↦ ⟨c.1, (Finset.mem_filter.mp hc).2⟩) ?_ ?_ ?_
+    refine Finset.card_bij (fun c hc ↦ ⟨c.val, (Finset.mem_filter.mp hc).2⟩) ?_ ?_ ?_
     · intro _ _; exact Finset.mem_univ _
     · intro c₁ _ c₂ _ h; exact Fin.ext (congrArg (Fin.val (n := b)) h)
     · intro d _
-      exact ⟨⟨d.1, lt_of_lt_of_le d.2 hb⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, d.2⟩, rfl⟩
+      exact ⟨⟨d.val, lt_of_lt_of_le d.isLt hb⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, d.isLt⟩, rfl⟩
   rw [hbij, Finset.card_univ, Fintype.card_fin]
 
 private lemma hoeffding_weighted_one_sided {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -302,7 +302,7 @@ private lemma card_not_injective_le (j M : ℕ) :
     intro ⟨i, l⟩ hil
     have hbij : #(Finset.univ.filter fun t : Fin j → Fin M ↦ t i = t l) =
         #(Finset.univ : Finset ({a : Fin j // a ≠ l} → Fin M)) := by
-      refine Finset.card_bij (fun t _ a ↦ t a.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+      refine Finset.card_bij (fun t _ a ↦ t a.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
       · intro t₁ ht₁ t₂ ht₂ h
         rw [Finset.mem_filter] at ht₁ ht₂
         funext a
@@ -479,13 +479,13 @@ private lemma exists_quasirandom_coloring_one {M k q : ℕ} (hM : 0 < M) (hq : 0
   let eAtom : ∀ τ : Fin k → Bool, atomFinset E τ ≃ Fin #(atomFinset E τ) :=
     fun τ ↦ (atomFinset E τ).equivFin
   let c : (Fin 1 → Fin M) → Fin q := fun t ↦
-    ⟨((eAtom (τOf t) ⟨t, mem_atomFinset.mpr fun _ ↦ rfl⟩).1) % q, Nat.mod_lt _ hq⟩
+    ⟨((eAtom (τOf t) ⟨t, mem_atomFinset.mpr fun _ ↦ rfl⟩).val) % q, Nat.mod_lt _ hq⟩
   have hc_atom : ∀ (τ : Fin k → Bool) (t : Fin 1 → Fin M) (ht : t ∈ atomFinset E τ),
-      (c t : ℕ) = (eAtom τ ⟨t, ht⟩).1 % q := by
+      (c t : ℕ) = (eAtom τ ⟨t, ht⟩).val % q := by
     intro τ t ht
     have hτ : τOf t = τ := funext fun m ↦ mem_atomFinset.mp ht m
-    change (eAtom (τOf t) ⟨t, mem_atomFinset.mpr fun _ ↦ rfl⟩).1 % q =
-      (eAtom τ ⟨t, ht⟩).1 % q
+    change (eAtom (τOf t) ⟨t, mem_atomFinset.mpr fun _ ↦ rfl⟩).val % q =
+      (eAtom τ ⟨t, ht⟩).val % q
     cases hτ
     rfl
   refine ⟨c, ?_, ?_⟩
@@ -519,12 +519,12 @@ private lemma exists_quasirandom_coloring_one {M k q : ℕ} (hM : 0 < M) (hq : 0
       have hcard_eq : #((atomFinset E τ).filter fun t ↦ (c t : ℕ) < b) =
           #((Finset.range #(atomFinset E τ)).filter fun r ↦ r % q < b) := by
         refine Finset.card_bij
-          (fun t ht ↦ (eAtom τ ⟨t, (Finset.mem_filter.mp ht).1⟩).1) ?_ ?_ ?_
+          (fun t ht ↦ (eAtom τ ⟨t, (Finset.mem_filter.mp ht).1⟩).val) ?_ ?_ ?_
         · intro t ht
           have hmem := (Finset.mem_filter.mp ht).1
           have hlt := (Finset.mem_filter.mp ht).2
           simp only [Finset.mem_filter, Finset.mem_range]
-          refine ⟨(eAtom τ ⟨t, hmem⟩).2, ?_⟩
+          refine ⟨(eAtom τ ⟨t, hmem⟩).isLt, ?_⟩
           rwa [← hc_atom τ t hmem]
         · intro t₁ ht₁ t₂ ht₂ h
           have h1 := (Finset.mem_filter.mp ht₁).1
@@ -534,9 +534,9 @@ private lemma exists_quasirandom_coloring_one {M k q : ℕ} (hM : 0 < M) (hq : 0
         · intro r hr
           simp only [Finset.mem_filter, Finset.mem_range] at hr
           let x := (eAtom τ).symm ⟨r, hr.1⟩
-          refine ⟨x.1, Finset.mem_filter.mpr ⟨x.2, ?_⟩, ?_⟩
-          · rw [hc_atom τ x.1 x.2]
-            have hx : eAtom τ ⟨x.1, x.2⟩ = ⟨r, hr.1⟩ := by simp [x]
+          refine ⟨x.val, Finset.mem_filter.mpr ⟨x.property, ?_⟩, ?_⟩
+          · rw [hc_atom τ x.val x.property]
+            have hx : eAtom τ ⟨x.val, x.property⟩ = ⟨r, hr.1⟩ := by simp [x]
             rw [hx]
             exact hr.2
           · simp [x]
@@ -571,7 +571,7 @@ private lemma exists_quasirandom_coloring_succ {j' M k q : ℕ}
     if h : Finset.univ.image t ∈ Eset then col ⟨Finset.univ.image t, h⟩ else ⟨0, hq⟩
   let badFor : Fin (q + 1) × (Fin k → Bool) × (Fin (j' + 1) → Finset (Fin j' → Fin M)) →
       Finset (Eset → Fin q) := fun p ↦
-    let b := p.1.1
+    let b := p.1.val
     let B := (atomFinset E p.2.1 ∩ faceInterFinset p.2.2).filter Function.Injective
     Finset.univ.filter fun col : Eset → Fin q ↦
       δ * (M : ℝ) ^ (j' + 1) ≤
@@ -584,7 +584,7 @@ private lemma exists_quasirandom_coloring_succ {j' M k q : ℕ}
     have hb : b ≤ q := Nat.lt_succ_iff.mp hb_lt
     let B := (atomFinset E τ ∩ faceInterFinset A).filter Function.Injective
     let w : Eset → ℝ := fun e ↦
-      (#(B.filter fun t ↦ Finset.univ.image t = e.1) : ℝ)
+      (#(B.filter fun t ↦ Finset.univ.image t = e.val) : ℝ)
     have hB_maps : ∀ t ∈ B, Finset.univ.image t ∈ Eset := by
       intro t ht
       rw [Finset.mem_powersetCard]
@@ -625,7 +625,7 @@ private lemma exists_quasirandom_coloring_succ {j' M k q : ℕ}
             simpa [cOf, hmem, heq] using hlt
         · simp only [hlt, ↓reduceIte, mul_zero]
           have hempty : ((B.filter fun t ↦ (cOf col t : ℕ) < b).filter
-              fun t ↦ Finset.univ.image t = e.1) = ∅ := by
+              fun t ↦ Finset.univ.image t = e.val) = ∅ := by
             ext t
             simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
             intro ⟨htB, hct⟩ himg
@@ -639,15 +639,15 @@ private lemma exists_quasirandom_coloring_succ {j' M k q : ℕ}
     have hw0 : ∀ e : Eset, 0 ≤ w e := fun _ ↦ Nat.cast_nonneg _
     have hwW : ∀ e : Eset, w e ≤ ((j' + 1).factorial : ℝ) := by
       intro e
-      have he : #e.1 = j' + 1 := (Finset.mem_powersetCard.mp e.2).2
-      have hsub : B.filter (fun t ↦ Finset.univ.image t = e.1) ⊆
-          Finset.univ.filter (fun t ↦ Function.Injective t ∧ Finset.univ.image t = e.1) := by
+      have he : #e.val = j' + 1 := (Finset.mem_powersetCard.mp e.property).2
+      have hsub : B.filter (fun t ↦ Finset.univ.image t = e.val) ⊆
+          Finset.univ.filter (fun t ↦ Function.Injective t ∧ Finset.univ.image t = e.val) := by
         intro t ht
         simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
         exact ⟨ht.1.2, ht.2⟩
       dsimp only [w]
       exact_mod_cast (Finset.card_le_card hsub).trans
-        (card_injective_image_eq_le (j' + 1) M e.1 he)
+        (card_injective_image_eq_le (j' + 1) M e.val he)
     have hVpos : (0 : ℝ) < ((j' + 1).factorial : ℝ) * (M : ℝ) ^ (j' + 1) := by
       have : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
       have : (0 : ℝ) < ((j' + 1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos (j' + 1)
@@ -818,11 +818,11 @@ theorem eventually_stage_quasirandom {N : ℕ → ℕ} {j' : ℕ} (hN_fast : ∀
       ∀ᶠ n : ℕ in atTop,
         ∀ (b : ℕ), b ≤ 2 ^ n → ∀ (τ : Fin (Nat.log 2 (n + 1)) → Bool)
           (A : Fin (j' + 1) → Finset (Fin j' → Fin (N n))),
-          |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+          |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                 faceInterFinset A).filter fun t ↦ (c n t : ℕ) < b) : ℝ) /
               (N n : ℝ) ^ (j' + 1) -
             ((b : ℝ) / ((2 : ℝ) ^ n)) *
-              (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+              (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                 faceInterFinset A) : ℝ) / (N n : ℝ) ^ (j' + 1)| ≤
             1 / ((n : ℝ) + 1) ^ 2 + ((j' + 1 : ℝ) ^ 2) / (N n : ℝ) := by
   classical
@@ -854,14 +854,14 @@ theorem eventually_stage_quasirandom {N : ℕ → ℕ} {j' : ℕ} (hN_fast : ∀
         (∀ (π : Equiv.Perm (Fin 1)) (t : Fin 1 → Fin (N n)), c (t ∘ π) = c t) ∧
         ∀ (b : ℕ), b ≤ 2 ^ n → ∀ (τ : Fin (Nat.log 2 (n + 1)) → Bool)
           (A : Fin 1 → Finset (Fin 0 → Fin (N n))),
-          |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+          |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                 faceInterFinset A).filter fun t ↦ (c t : ℕ) < b) : ℝ) / (N n : ℝ) -
             ((b : ℝ) / ((2 : ℝ) ^ n)) *
-              (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+              (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                 faceInterFinset A) : ℝ) / (N n : ℝ)| ≤
             ((2 : ℝ) ^ n) / (N n : ℝ) := fun n ↦ by
       simpa using exists_quasirandom_coloring_one (hN n) (by positivity : 0 < 2 ^ n)
-        (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n)
+        (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n)
     choose c hc_sym hc_disc using hstep
     refine ⟨c, hc_sym, Eventually.of_forall fun n b hb τ A ↦ ?_⟩
     have h1 := hc_disc n b hb τ A
@@ -964,11 +964,11 @@ theorem eventually_stage_quasirandom {N : ℕ → ℕ} {j' : ℕ} (hN_fast : ∀
         (C * (n + 1) ^ 5 < 8 ^ n →
           ∀ (b : ℕ), b ≤ 2 ^ n → ∀ (τ : Fin (Nat.log 2 (n + 1)) → Bool)
             (A : Fin (j' + 1) → Finset (Fin j' → Fin (N n))),
-            |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+            |(#((atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                   faceInterFinset A).filter fun t ↦ (c t : ℕ) < b) : ℝ) /
                 (N n : ℝ) ^ (j' + 1) -
               ((b : ℝ) / ((2 : ℝ) ^ n)) *
-                (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n) τ ∩
+                (#(atomFinset (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n) τ ∩
                   faceInterFinset A) : ℝ) / (N n : ℝ) ^ (j' + 1)| ≤
               1 / ((n : ℝ) + 1) ^ 2 + ((j' + 1 : ℝ) ^ 2) / (N n : ℝ)) := by
       intro n
@@ -977,7 +977,7 @@ theorem eventually_stage_quasirandom {N : ℕ → ℕ} {j' : ℕ} (hN_fast : ∀
         have hδ1 : 1 / ((n : ℝ) + 1) ^ 2 ≤ 1 := by
           rw [div_le_one (by positivity)]; nlinarith [Nat.cast_nonneg (α := ℝ) n]
         obtain ⟨c, hsym, hdisc⟩ := exists_quasirandom_coloring_succ (hN n)
-          (by positivity : 0 < 2 ^ n) (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.1 n)
+          (by positivity : 0 < 2 ^ n) (fun m : Fin (Nat.log 2 (n + 1)) ↦ E m.val n)
           hδ0 hδ1 (hgood n hn)
         exact ⟨c, hsym, fun _ ↦ by simpa using hdisc⟩
       · exact ⟨fun _ ↦ ⟨0, by positivity⟩, fun _ _ ↦ rfl, fun h ↦ absurd h hn⟩

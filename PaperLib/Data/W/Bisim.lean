@@ -37,6 +37,11 @@ of `WType (id : Type u → Type u)` with the cumulative ZFC universe `ZFSet.{u}`
   `WType.not_nonempty_iso_finStar1_finStar2`: multiplicity-collapse sharpness witness.
 - `WType.bisim_iff_psetEquiv`, `WType.quotientBisimEquivZFSet`: equivalence with ZFC pre-set
   extensionality and the cumulative ZFC set hierarchy `ZFSet.{u}`.
+
+## References
+
+* Håkon Robbestad Gylterud, *From Multisets to Sets in Homotopy Type Theory*, arXiv:1612.05468
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

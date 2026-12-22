@@ -93,21 +93,11 @@ theorem exists_smooth_radial_cutoff (N : ℕ) :
         tsupport η ⊆ Metric.ball x₀ R ∧
         ∀ x, ‖gradient η x‖ ≤ c / (R - r) := by
   obtain ⟨c₀, hc₀, hcut⟩ :=
-    TauCeti.exists_forall_contDiff_cutoff_closedBall (E := EuclideanSpace ℝ (Fin N))
-  refine ⟨2 * c₀ + 1, by positivity, fun x₀ r R hr hrR ↦ ?_⟩
-  set R' : ℝ := (r + R) / 2
-  have hrR' : r < R' := by dsimp only [R']; linarith
-  have hR'R : R' < R := by dsimp only [R']; linarith
-  obtain ⟨η, hη_cd, hη_rng, hη_one, hη_tsupp, hη_grad, -⟩ := hcut x₀ hr hrR'
-  have hη_cpt : HasCompactSupport η :=
-    (isCompact_closedBall x₀ R').of_isClosed_subset (isClosed_tsupport η) hη_tsupp
-  refine ⟨η, hη_cd, hη_cpt, fun x ↦ hη_rng (mem_range_self x), fun x hx ↦ hη_one hx,
-    hη_tsupp.trans (Metric.closedBall_subset_ball hR'R), fun x ↦ ?_⟩
-  have hgap : R' - r = (R - r) / 2 := by dsimp only [R']; ring
-  have hRr : 0 < R - r := sub_pos.mpr hrR
-  calc ‖gradient η x‖ ≤ c₀ / (R' - r) := hη_grad x
-    _ = 2 * c₀ / (R - r) := by rw [hgap]; field_simp
-    _ ≤ (2 * c₀ + 1) / (R - r) := by gcongr; linarith
+    TauCeti.exists_forall_contDiff_cutoff_ball (E := EuclideanSpace ℝ (Fin N))
+  refine ⟨c₀ + 1, by positivity, fun x₀ r R hr hrR ↦ ?_⟩
+  obtain ⟨η, hη_cd, hη_cpt, hη_rng, hη_one, hη_tsupp, hη_grad⟩ := hcut x₀ hr hrR
+  exact ⟨η, hη_cd, hη_cpt, fun x ↦ hη_rng (mem_range_self x), fun x hx ↦ hη_one hx, hη_tsupp,
+    fun x ↦ (hη_grad x).trans (by gcongr; linarith)⟩
 
 /-- Gradient formula for a natural power `η ^ m` of a `C¹` scalar function. -/
 theorem gradient_pow_apply {η : EuclideanSpace ℝ (Fin N) → ℝ} (hη : ContDiff ℝ 1 η)
@@ -980,14 +970,14 @@ theorem exists_sobolev_ball_const (N : ℕ) [NeZero N] {p : ℝ} (hp1 : 1 < p) (
   let pNN : ℝ≥0 := ⟨p, hp0.le⟩
   let qNN : ℝ≥0 := ⟨q, hq0.le⟩
   have hpNN0 : (pNN : ℝ≥0∞) ≠ 0 :=
-    ENNReal.coe_ne_zero.mpr (fun h ↦ hp0.ne' (congrArg Subtype.val h))
+    ENNReal.coe_ne_zero.mpr (NNReal.coe_ne_zero.mp hp0.ne')
   have hqNN0 : (qNN : ℝ≥0∞) ≠ 0 :=
-    ENNReal.coe_ne_zero.mpr (fun h ↦ hq0.ne' (congrArg Subtype.val h))
+    ENNReal.coe_ne_zero.mpr (NNReal.coe_ne_zero.mp hq0.ne')
   have hstep : ∀ j, eLpNorm (φSeq j) (qNN : ℝ≥0∞) (volume.restrict B) ≤
       ENNReal.ofReal C₀ * volume B ^ ((N : ℝ)⁻¹ - δ) *
         eLpNorm (gradient (φSeq j)) (pNN : ℝ≥0∞) (volume.restrict B) := fun j ↦ by
     have hsob := TauCeti.eLpNorm_le_mul_measure_rpow_mul_eLpNorm_fderiv_of_lt (μ := volume)
-      (hSeq j).1 (hSeq j).2.1 hBm (hSeq j).2.2.2 (p := pNN) (q := qNN)
+      (hSeq j).1 (hSeq j).2.1 (hSeq j).2.2.2 (p := pNN) (q := qNN)
       (by exact_mod_cast hp1.le) (by exact_mod_cast hpq) hδ_eq hδn
     simp only [finrank_euclideanSpace_fin] at hsob
     have hL_eq : eLpNorm (φSeq j) (qNN : ℝ≥0∞) (volume.restrict B) =

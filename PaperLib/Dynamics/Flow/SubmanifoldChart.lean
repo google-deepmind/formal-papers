@@ -64,9 +64,15 @@ equation:
 * `Dynamics.isCkInvariantSubmanifold_zero_fst`,
   `Dynamics.not_isCkInvariantSubmanifold_zero_constVertical`: positive and negative `[Nontrivial]`
   planar graph-invariance witnesses.
+* `Dynamics.SubspaceCkDiffeomorph`, `Dynamics.SubspaceCkDiffeomorph.refl`,
+  `Dynamics.SubspaceCkDiffeomorph.symm`, `Dynamics.SubspaceCkDiffeomorph.trans`,
+  `Dynamics.SubspaceCkDiffeomorph.ofLe`, `Dynamics.SubspaceCkDiffeomorph.ofContDiffOn`,
+  `Dynamics.SubspaceCkDiffeomorph.isCompact_right`,
+  `Dynamics.SubspaceCkDiffeomorph.isConnected_right`: bundled subspace $C^k$-diffeomorphisms
+  between subsets of real normed vector spaces.
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -81,7 +87,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- The local-germ $C^k$ curve-velocity tangent set of $N \subseteq V$ at $x \in V$, consisting
 of all velocities $\gamma'(0) \in V$ of $C^k$ curves $\gamma \colon \mathbb{R} \to V$ with
 $\gamma(0) = x$ and $\gamma(t) \in N$ for all $t$ near $0$. -/
-def curveVelocitySet (k : WithTop ℕ∞) (N : Set V) (x : V) : Set V :=
+@[expose] def curveVelocitySet (k : WithTop ℕ∞) (N : Set V) (x : V) : Set V :=
   {w : V | ∃ γ : ℝ → V, ContDiff ℝ k γ ∧ γ 0 = x ∧ (∀ᶠ t in 𝓝 0, γ t ∈ N) ∧ HasDerivAt γ w 0}
 
 /-- Definitional equality for `Dynamics.curveVelocitySet`. -/
@@ -126,7 +132,7 @@ theorem curveVelocitySet_inter_mem_nhds (k : WithTop ℕ∞) (N : Set V) {M : Se
 
 /-- The $C^k$ geometric tangent subspace $T_x^{(k)} N \le V$, defined as the $\mathbb{R}$-linear
 span of the local-germ $C^k$ curve-velocity set of $N$ at $x$. -/
-def geomTangentSubspace (k : WithTop ℕ∞) (N : Set V) (x : V) : Submodule ℝ V :=
+@[expose] def geomTangentSubspace (k : WithTop ℕ∞) (N : Set V) (x : V) : Submodule ℝ V :=
   Submodule.span ℝ (curveVelocitySet k N x)
 
 /-- Definitional equality for `Dynamics.geomTangentSubspace`. -/
@@ -195,7 +201,7 @@ structure SubmanifoldChart (k : ℕ∞) (M N : Set V) (d : ℕ) (x₀ : V) where
 /-- Predicate that $N \subseteq V$ is a $d$-dimensional $C^k$ submanifold of $M \subseteq V$:
 $1 \le k$, $N \subseteq M$, and every $x \in N$ admits a $d$-dimensional $C^k$ submanifold chart
 centered at $x$. -/
-def IsCkSubmanifold (k : ℕ∞) (M N : Set V) (d : ℕ) : Prop :=
+@[expose] def IsCkSubmanifold (k : ℕ∞) (M N : Set V) (d : ℕ) : Prop :=
   1 ≤ k ∧ N ⊆ M ∧ ∀ x ∈ N, Nonempty (SubmanifoldChart k M N d x)
 
 /-- Definitional equality for `Dynamics.IsCkSubmanifold`. -/
@@ -212,7 +218,7 @@ lemma isCkSubmanifold_iff {k : ℕ∞} {M N : Set V} {d : ℕ} :
 /-- Predicate that $N \subseteq V$ is a $d$-dimensional $C^k$-invariant submanifold in $M$ under
 a vector field $v \colon V \to V$: $N$ is a $d$-dimensional $C^k$ submanifold of $M$ and
 $v(y) \in T_y^{(1)} N$ for every $y \in N$. -/
-def IsCkInvariantSubmanifold (k : ℕ∞) (M N : Set V) (d : ℕ) (v : V → V) : Prop :=
+@[expose] def IsCkInvariantSubmanifold (k : ℕ∞) (M N : Set V) (d : ℕ) (v : V → V) : Prop :=
   IsCkSubmanifold k M N d ∧ ∀ y ∈ N, v y ∈ geomTangentSubspace (1 : WithTop ℕ∞) N y
 
 /-- Definitional equality for `Dynamics.IsCkInvariantSubmanifold`. -/
@@ -238,7 +244,7 @@ theorem center_mem {k : ℕ∞} {M N : Set V} {d : ℕ} {x₀ : V}
   exact hmem.1
 
 /-- Lowering the smoothness order from $k$ to any $k' \le k$ preserves submanifold charts. -/
-def ofLe {k' k : ℕ∞} {M N : Set V} {d : ℕ} {x₀ : V}
+@[expose] def ofLe {k' k : ℕ∞} {M N : Set V} {d : ℕ} {x₀ : V}
     (c : SubmanifoldChart k M N d x₀) (hk : k' ≤ k) :
     SubmanifoldChart k' M N d x₀ :=
   { c with
@@ -441,7 +447,7 @@ theorem IsCkSubmanifold.finrank_geomTangentSubspace {k : ℕ∞} {M N : Set V} {
 
 /-- Global affine-linear $C^k$ submanifold chart for a linear subspace $S \le V$ of a
 finite-dimensional real normed space $V$, centered at $x_0 \in S$. -/
-noncomputable def submoduleSubmanifoldChart [FiniteDimensional ℝ V]
+@[expose] noncomputable def submoduleSubmanifoldChart [FiniteDimensional ℝ V]
     (k : ℕ∞) (S : Submodule ℝ V) {x₀ : V} (hx₀ : x₀ ∈ S) :
     SubmanifoldChart k Set.univ (S : Set V) (Module.finrank ℝ S) x₀ :=
   let e : S ≃ₗ[ℝ] (Fin (Module.finrank ℝ S) → ℝ) := (Module.finBasis ℝ S).equivFun
@@ -470,7 +476,7 @@ noncomputable def submoduleSubmanifoldChart [FiniteDimensional ℝ V]
       simp only [mem_image, mem_univ, true_and, inter_univ, SetLike.mem_coe]
       constructor
       · rintro ⟨u, rfl⟩
-        exact S.add_mem hx₀ (e.symm u).2
+        exact S.add_mem hx₀ (e.symm u).property
       · intro hy
         refine ⟨e ⟨y - x₀, S.sub_mem hy hx₀⟩, ?_⟩
         simp [φ_lin]
@@ -543,7 +549,7 @@ section GraphSubmanifolds
 
 /-- The graph $\Gamma(h) = \{(x, y) \in E_1 \times E_2 \mid y = h(x)\}$ of a map
 $h \colon E_1 \to E_2$. -/
-def graphSet {E₁ E₂ : Type*} (h : E₁ → E₂) : Set (E₁ × E₂) :=
+@[expose] def graphSet {E₁ E₂ : Type*} (h : E₁ → E₂) : Set (E₁ × E₂) :=
   {p : E₁ × E₂ | p.2 = h p.1}
 
 /-- Definitional equality for `Dynamics.graphSet`. -/
@@ -568,7 +574,8 @@ variable {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [F
 
 /-- Global $C^k$ submanifold chart for the graph $\Gamma(h) \subseteq E_1 \times E_2$ of a $C^k$
 map $h \colon E_1 \to E_2$ over finite-dimensional $E_1$, centered at $(x, h(x))$. -/
-noncomputable def graphSubmanifoldChart {k : ℕ∞} {h : E₁ → E₂} (hh : ContDiff ℝ k h) (x : E₁) :
+@[expose] noncomputable def graphSubmanifoldChart {k : ℕ∞} {h : E₁ → E₂} (hh : ContDiff ℝ k h)
+    (x : E₁) :
     SubmanifoldChart k Set.univ (graphSet h) (Module.finrank ℝ E₁) (x, h x) :=
   let e : E₁ ≃L[ℝ] (Fin (Module.finrank ℝ E₁) → ℝ) :=
     (Module.finBasis ℝ E₁).equivFun.toContinuousLinearEquiv
@@ -744,5 +751,164 @@ theorem not_isCkInvariantSubmanifold_zero_constVertical :
   simp at h0
 
 end GraphSubmanifolds
+
+/-! ### Subspace $C^k$-diffeomorphisms -/
+
+section SubspaceCkDiffeomorph
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- A subspace $C^k$-diffeomorphism ($k \in \mathbb{N} \cup \{\infty\}$) between subsets
+$A \subseteq E$ and $B \subseteq F$ of real normed vector spaces: a homeomorphism $A \simeq_t B$
+admitting local ambient $C^k$ extensions in both directions. -/
+@[ext]
+structure SubspaceCkDiffeomorph (k : ℕ∞) (A : Set E) (B : Set F) where
+  /-- The underlying homeomorphism between the subspace topologies on $A$ and $B$. -/
+  toHomeomorph : A ≃ₜ B
+  /-- Local ambient $C^k$ extension in the forward direction around every point of $A$. -/
+  fwd_ext : ∀ x ∈ A, ∃ U : Set E, IsOpen U ∧ x ∈ U ∧
+    ∃ f : E → F, ContDiffOn ℝ k f U ∧
+      ∀ y (hy : y ∈ A), y ∈ U → f y = (toHomeomorph ⟨y, hy⟩ : F)
+  /-- Local ambient $C^k$ extension in the inverse direction around every point of $B$. -/
+  inv_ext : ∀ y ∈ B, ∃ V : Set F, IsOpen V ∧ y ∈ V ∧
+    ∃ g : F → E, ContDiffOn ℝ k g V ∧
+      ∀ z (hz : z ∈ B), z ∈ V → g z = (toHomeomorph.symm ⟨z, hz⟩ : E)
+
+namespace SubspaceCkDiffeomorph
+
+instance instCoeFunSubspaceCkDiffeomorph {k : ℕ∞} {A : Set E} {B : Set F} :
+    CoeFun (SubspaceCkDiffeomorph k A B) (fun _ ↦ A → B) :=
+  ⟨fun e ↦ e.toHomeomorph⟩
+
+/-- The identity subspace $C^k$-diffeomorphism on $A \subseteq E$. -/
+@[expose] def refl (k : ℕ∞) (A : Set E) : SubspaceCkDiffeomorph k A A where
+  toHomeomorph := Homeomorph.refl A
+  fwd_ext x _ := by exact ⟨univ, isOpen_univ, mem_univ x, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
+  inv_ext y _ := by exact ⟨univ, isOpen_univ, mem_univ y, id, contDiffOn_id, fun _ _ _ ↦ rfl⟩
+
+/-- The inverse of a subspace $C^k$-diffeomorphism. -/
+@[expose] def symm {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) :
+    SubspaceCkDiffeomorph k B A where
+  toHomeomorph := e.toHomeomorph.symm
+  fwd_ext := e.inv_ext
+  inv_ext := e.fwd_ext
+
+/-- Composition of two subspace $C^k$-diffeomorphisms. -/
+@[expose] def trans {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
+    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) :
+    SubspaceCkDiffeomorph k A C where
+  toHomeomorph := e₁.toHomeomorph.trans e₂.toHomeomorph
+  fwd_ext x hx := by
+    obtain ⟨U₁, hU₁, hxU₁, f₁, hf₁, ha₁⟩ := e₁.fwd_ext x hx
+    obtain ⟨U₂, hU₂, hbU₂, f₂, hf₂, ha₂⟩ :=
+      e₂.fwd_ext (e₁.toHomeomorph ⟨x, hx⟩).val (e₁.toHomeomorph ⟨x, hx⟩).property
+    refine ⟨U₁ ∩ f₁ ⁻¹' U₂, hf₁.continuousOn.isOpen_inter_preimage hU₁ hU₂,
+      ⟨hxU₁, by simpa [mem_preimage, ha₁ x hx hxU₁] using hbU₂⟩, f₂ ∘ f₁,
+      hf₂.comp (hf₁.mono inter_subset_left) fun _ hz ↦ hz.2, fun y hy hyU ↦ ?_⟩
+    have hyb : f₁ y = (e₁.toHomeomorph ⟨y, hy⟩ : F) := ha₁ y hy hyU.1
+    change f₂ (f₁ y) = (e₂.toHomeomorph (e₁.toHomeomorph ⟨y, hy⟩) : G)
+    rw [hyb]
+    exact ha₂ (e₁.toHomeomorph ⟨y, hy⟩).val (e₁.toHomeomorph ⟨y, hy⟩).property
+      (by simpa [mem_preimage, hyb] using hyU.2)
+  inv_ext z hz := by
+    obtain ⟨V₂, hV₂, hzV₂, g₂, hg₂, ha₂⟩ := e₂.inv_ext z hz
+    obtain ⟨V₁, hV₁, haV₁, g₁, hg₁, ha₁⟩ :=
+      e₁.inv_ext (e₂.toHomeomorph.symm ⟨z, hz⟩).val (e₂.toHomeomorph.symm ⟨z, hz⟩).property
+    refine ⟨V₂ ∩ g₂ ⁻¹' V₁, hg₂.continuousOn.isOpen_inter_preimage hV₂ hV₁,
+      ⟨hzV₂, by simpa [mem_preimage, ha₂ z hz hzV₂] using haV₁⟩, g₁ ∘ g₂,
+      hg₁.comp (hg₂.mono inter_subset_left) fun _ hw ↦ hw.2, fun w hw hwV ↦ ?_⟩
+    have hwa : g₂ w = (e₂.toHomeomorph.symm ⟨w, hw⟩ : F) := ha₂ w hw hwV.1
+    change g₁ (g₂ w) = (e₁.toHomeomorph.symm (e₂.toHomeomorph.symm ⟨w, hw⟩) : E)
+    rw [hwa]
+    exact ha₁ (e₂.toHomeomorph.symm ⟨w, hw⟩).val (e₂.toHomeomorph.symm ⟨w, hw⟩).property
+      (by simpa [mem_preimage, hwa] using hwV.2)
+
+/-- Lowering smoothness order $k' \le k$ on a subspace $C^k$-diffeomorphism. -/
+@[expose] def ofLe {k' k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) (hk : k' ≤ k) :
+    SubspaceCkDiffeomorph k' A B where
+  toHomeomorph := e.toHomeomorph
+  fwd_ext x hx := by
+    obtain ⟨U, hU, hxU, f, hf, hfa⟩ := e.fwd_ext x hx
+    exact ⟨U, hU, hxU, f, hf.of_le (by exact_mod_cast hk), hfa⟩
+  inv_ext y hy := by
+    obtain ⟨V, hV, hyV, g, hg, hga⟩ := e.inv_ext y hy
+    exact ⟨V, hV, hyV, g, hg.of_le (by exact_mod_cast hk), hga⟩
+
+/-- Constructor for a subspace $C^k$-diffeomorphism from globally defined $C^k$ maps on open
+neighborhoods `U ⊇ A` and `V ⊇ B`. -/
+@[expose] def ofContDiffOn {k : ℕ∞} {A : Set E} {B : Set F} (e : A ≃ₜ B)
+    {U : Set E} {V : Set F} (hU : IsOpen U) (hAU : A ⊆ U) (hV : IsOpen V) (hBV : B ⊆ V)
+    {f : E → F} {g : F → E} (hf : ContDiffOn ℝ k f U) (hg : ContDiffOn ℝ k g V)
+    (hfe : ∀ y (hy : y ∈ A), f y = (e ⟨y, hy⟩ : F))
+    (hge : ∀ z (hz : z ∈ B), g z = (e.symm ⟨z, hz⟩ : E)) :
+    SubspaceCkDiffeomorph k A B where
+  toHomeomorph := e
+  fwd_ext _ hx := ⟨U, hU, hAU hx, f, hf, fun y hy _ ↦ hfe y hy⟩
+  inv_ext _ hy := ⟨V, hV, hBV hy, g, hg, fun z hz _ ↦ hge z hz⟩
+
+@[simp] lemma toHomeomorph_refl (k : ℕ∞) (A : Set E) :
+    (refl k A).toHomeomorph = Homeomorph.refl A := rfl
+
+@[simp] lemma toHomeomorph_symm {k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) :
+    e.symm.toHomeomorph = e.toHomeomorph.symm := rfl
+
+@[simp] lemma toHomeomorph_trans {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
+    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) :
+    (e₁.trans e₂).toHomeomorph = e₁.toHomeomorph.trans e₂.toHomeomorph := rfl
+
+@[simp] lemma toHomeomorph_ofLe {k' k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) (hk : k' ≤ k) :
+    (e.ofLe hk).toHomeomorph = e.toHomeomorph := rfl
+
+lemma refl_apply {k : ℕ∞} {A : Set E} (x : A) : refl k A x = x := rfl
+
+lemma symm_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) (y : B) :
+    e.symm y = e.toHomeomorph.symm y := rfl
+
+lemma trans_apply {k : ℕ∞} {A : Set E} {B : Set F} {C : Set G}
+    (e₁ : SubspaceCkDiffeomorph k A B) (e₂ : SubspaceCkDiffeomorph k B C) (x : A) :
+    (e₁.trans e₂) x = e₂ (e₁ x) := rfl
+
+lemma ofLe_apply {k' k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
+    (hk : k' ≤ k) (x : A) : e.ofLe hk x = e x := rfl
+
+@[simp] lemma symm_symm {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B) :
+    e.symm.symm = e := rfl
+
+lemma symm_apply_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
+    (x : A) : e.symm (e x) = x := e.toHomeomorph.symm_apply_apply x
+
+lemma apply_symm_apply {k : ℕ∞} {A : Set E} {B : Set F} (e : SubspaceCkDiffeomorph k A B)
+    (y : B) : e (e.symm y) = y := e.toHomeomorph.apply_symm_apply y
+
+/-- A subspace $C^k$-diffeomorphism preserves compactness of the target set. -/
+theorem isCompact_right {k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) (hA : IsCompact A) : IsCompact B := by
+  have himg : (fun x : A ↦ (e x : F)) '' Set.univ = B := by
+    ext y
+    refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (e x).property, fun hy ↦ ?_⟩
+    exact ⟨e.symm ⟨y, hy⟩, mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)⟩
+  have hcompA : CompactSpace A := isCompact_iff_compactSpace.mp hA
+  rw [← himg]
+  exact isCompact_univ.image (continuous_subtypeVal.comp e.toHomeomorph.continuous)
+
+/-- A subspace $C^k$-diffeomorphism preserves connectedness of the target set. -/
+theorem isConnected_right {k : ℕ∞} {A : Set E} {B : Set F}
+    (e : SubspaceCkDiffeomorph k A B) (hA : IsConnected A) : IsConnected B := by
+  have himg : (fun x : A ↦ (e x : F)) '' Set.univ = B := by
+    ext y
+    refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (e x).property, fun hy ↦ ?_⟩
+    exact ⟨e.symm ⟨y, hy⟩, mem_univ _, congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)⟩
+  have hconnA : ConnectedSpace A := isConnected_iff_connectedSpace.mp hA
+  rw [← himg]
+  exact isConnected_univ.image _
+    (continuous_subtypeVal.comp e.toHomeomorph.continuous).continuousOn
+
+end SubspaceCkDiffeomorph
+
+end SubspaceCkDiffeomorph
 
 end Dynamics

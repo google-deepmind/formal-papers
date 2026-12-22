@@ -17,6 +17,11 @@ Upper bound `2` on the twin-width of finite trees (`SimpleGraph.IsTree`), finite
 (`SimpleGraph.IsUnicyclic`), cycle graphs (`SimpleGraph.cycleGraph`), and arbitrary (finite or
 infinite) pseudoforests (`SimpleGraph.IsPseudoforest`), together with tightness (`cycleGraph 5`) and
 sharpness (`completeGraph (Fin 3) □ completeGraph (Fin 3)`) witnesses under standard Lean axioms.
+
+## References
+
+* Kajal Das, *On Ahn-Hendrey-Kim-Oum question for twin-width of graphs with 6 vertices*,
+  arXiv:2309.05297 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,7 +54,7 @@ private def contractIsoOf {V W : Type*} {T₁ : Trigraph V} {T₂ : Trigraph W}
     (h_left : ∀ w : W, w ≠ w₀ → ((T₁.contract huv).Adj ⟨u, huv⟩ (e w) ↔ T₂.Adj w₀ w) ∧
       ((T₁.contract huv).Red ⟨u, huv⟩ (e w) ↔ T₂.Red w₀ w))
     (h_other : ∀ x y : W, x ≠ w₀ → y ≠ w₀ →
-      (T₁.Adj (e x).1 (e y).1 ↔ T₂.Adj x y) ∧ (T₁.Red (e x).1 (e y).1 ↔ T₂.Red x y)) :
+      (T₁.Adj (e x).val (e y).val ↔ T₂.Adj x y) ∧ (T₁.Red (e x).val (e y).val ↔ T₂.Red x y)) :
     T₁.contract huv ≃ₜ T₂ :=
   let aux (R₁ : {z : V // z ≠ v} → {z : V // z ≠ v} → Prop) (R₂ : W → W → Prop)
       (hs₁ : ∀ a b, R₁ a b ↔ R₁ b a) (hi₁ : ∀ a, ¬ R₁ a a) (hs₂ : ∀ a b, R₂ a b ↔ R₂ b a)
@@ -62,7 +67,7 @@ private def contractIsoOf {V W : Type*} {T₁ : Trigraph V} {T₂ : Trigraph W}
     · subst ha; rw [hw₀]; exact (hl b hb).symm
     · subst hb; rw [hw₀, hs₂, hs₁]; exact (hl a ha).symm
     · exact (ho a b ha hb).symm
-  let hne {z : W} (hz : z ≠ w₀) : (e z).1 ≠ u :=
+  let hne {z : W} (hz : z ≠ w₀) : (e z).val ≠ u :=
     fun h ↦ hz (e.injective ((Subtype.ext h).trans hw₀.symm))
   { equiv := e.symm
     map_adj_iff' {x y} := aux (T₁.contract huv).Adj T₂.Adj
@@ -83,22 +88,22 @@ private lemma isRedDegBounded_contract_pendant {V : Type*} [Finite V] (T : Trigr
     (T.contract huv).IsRedDegBounded 2 := by
   rw [Trigraph.isRedDegBounded_iff_ncard_le]; intro z
   rw [← Set.ncard_image_of_injective ((T.contract huv).redNeighborSet z) Subtype.val_injective]
-  by_cases hzu : z.1 = u
+  by_cases hzu : z.val = u
   · refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans hu_deg; rintro _ ⟨y, hy, rfl⟩
-    have hne : y.1 ≠ u := fun h ↦ (T.contract huv).red_ne hy (Subtype.ext (hzu.trans h.symm))
-    exact ⟨y.2, ((Trigraph.contract_union_left huv hzu hne).mp
-      ((T.contract huv).union_iff.mpr (.inr hy))).elim id fun h ↦ absurd ((hv y.1).mp h) hne⟩
-  · by_cases hadj : T.Adj u z.1
-    · refine (Set.ncard_le_ncard (t := insert u (T.redNeighborSet z.1)) ?_ (Set.toFinite _)).trans
-        ((Set.ncard_insert_le u _).trans (by have := h_adj_red z.1 hadj; omega))
+    have hne : y.val ≠ u := fun h ↦ (T.contract huv).red_ne hy (Subtype.ext (hzu.trans h.symm))
+    exact ⟨y.property, ((Trigraph.contract_union_left huv hzu hne).mp
+      ((T.contract huv).union_iff.mpr (.inr hy))).elim id fun h ↦ absurd ((hv y.val).mp h) hne⟩
+  · by_cases hadj : T.Adj u z.val
+    · refine (Set.ncard_le_ncard (t := insert u (T.redNeighborSet z.val)) ?_ (Set.toFinite _)).trans
+        ((Set.ncard_insert_le u _).trans (by have := h_adj_red z.val hadj; omega))
       rintro _ ⟨y, hy, rfl⟩; rw [Trigraph.mem_redNeighborSet] at hy
-      by_cases hyu : y.1 = u; · exact hyu ▸ Set.mem_insert _ _
+      by_cases hyu : y.val = u; · exact hyu ▸ Set.mem_insert _ _
       rw [Trigraph.contract_red_other huv hzu hyu] at hy; exact Set.mem_insert_of_mem _ hy
-    · refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans (hbd z.1).2
-      rintro _ ⟨y, hy, rfl⟩; rw [Trigraph.mem_redNeighborSet] at hy ⊢; by_cases hyu : y.1 = u
+    · refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans (hbd z.val).2
+      rintro _ ⟨y, hy, rfl⟩; rw [Trigraph.mem_redNeighborSet] at hy ⊢; by_cases hyu : y.val = u
       · rw [Trigraph.contract_red_right huv hzu hyu] at hy
         exact hy.1.elim (fun h ↦ hyu ▸ T.red_comm.mp ((T.union_iff.mp h).resolve_left hadj))
-          fun h ↦ absurd ((hv z.1).mp h) hzu
+          fun h ↦ absurd ((hv z.val).mp h) hzu
       · rwa [Trigraph.contract_red_other huv hzu hyu] at hy
 
 /-! ### 1. Partial Contraction Reductions and Rooted Forest Collapse -/
@@ -124,12 +129,12 @@ private lemma union_comm {V : Type u} (T : Trigraph V) {u v : V} : T.Union u v �
 
 private lemma contract_union_of_sub {V : Type u} (T : Trigraph V) {u v : V} (huv : u ≠ v)
     (hsub : ∀ y : V, y ≠ u → T.Union v y → T.Union u y) :
-    ∀ x y : {z : V // z ≠ v}, (T.contract huv).Union x y ↔ T.Union x.1 y.1 := fun x y ↦ by
-  by_cases hxu : x.1 = u <;> by_cases hyu : y.1 = u
+    ∀ x y : {z : V // z ≠ v}, (T.contract huv).Union x y ↔ T.Union x.val y.val := fun x y ↦ by
+  by_cases hxu : x.val = u <;> by_cases hyu : y.val = u
   · rw [Subtype.ext (hxu.trans hyu.symm)]; simp [Trigraph.union_iff]
-  · rw [Trigraph.contract_union_left huv hxu hyu, hxu]; exact ⟨(·.elim id (hsub y.1 hyu)), .inl⟩
+  · rw [Trigraph.contract_union_left huv hxu hyu, hxu]; exact ⟨(·.elim id (hsub y.val hyu)), .inl⟩
   · rw [union_comm (T.contract huv), Trigraph.contract_union_left huv hyu hxu, hyu,
-      union_comm T (u := x.1) (v := u)]; exact ⟨(·.elim id (hsub x.1 hxu)), .inl⟩
+      union_comm T (u := x.val) (v := u)]; exact ⟨(·.elim id (hsub x.val hxu)), .inl⟩
   · simp [Trigraph.union_iff, Trigraph.contract_adj_other huv hxu hyu,
       Trigraph.contract_red_other huv hxu hyu]
 
@@ -158,7 +163,8 @@ private lemma path_avoid_leaf {V : Type*} {F : SimpleGraph V} {v u : V}
       · exact ih hw.of_cons hxv hb hmem'
 
 private lemma reach_induce_of_not_mem_support {V : Type*} {v : V} {F : SimpleGraph V}
-    {F' : SimpleGraph {z : V // z ≠ v}} (hF' : ∀ x y : {z : V // z ≠ v}, F.Adj x.1 y.1 → F'.Adj x y)
+    {F' : SimpleGraph {z : V // z ≠ v}} (hF' : ∀ x y : {z : V // z ≠ v}, F.Adj x.val y.val →
+        F'.Adj x y)
     {a b : V} (w : F.Walk a b) (ha : a ≠ v) (hb : b ≠ v) (hw : v ∉ w.support) :
     F'.Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
   induction w with
@@ -168,9 +174,9 @@ private lemma reach_induce_of_not_mem_support {V : Type*} {v : V} {F : SimpleGra
     exact (hF' ⟨_, ha⟩ ⟨x, hx⟩ hax).reachable.trans (ih hx hb fun h ↦ hw (List.mem_cons_of_mem _ h))
 
 private lemma isAcyclic_dist_eq_path_length {V : Type*} {F : SimpleGraph V} (hAcyc : F.IsAcyclic)
-    {u v : V} (p : F.Path u v) : p.1.length = F.dist u v := by
-  obtain ⟨q, hq_path, hq_len⟩ := p.1.reachable.exists_path_of_dist
-  exact (congrArg (fun x : F.Path u v ↦ x.1.length)
+    {u v : V} (p : F.Path u v) : p.val.length = F.dist u v := by
+  obtain ⟨q, hq_path, hq_len⟩ := p.val.reachable.exists_path_of_dist
+  exact (congrArg (fun x : F.Path u v ↦ x.val.length)
     ((hAcyc.subsingleton_path u v).elim p ⟨q, hq_path⟩)).trans hq_len
 
 private lemma exists_stem_or_two_leaves_forest {V : Type*} [Finite V]
@@ -212,7 +218,7 @@ private lemma exists_stem_or_two_leaves_forest {V : Type*} [Finite V]
           let p₂ : F.Path q w := ⟨Walk.cons hsq.symm (.cons hsw .nil),
             (Walk.cons_isPath_iff hsq.symm _).mpr ⟨.cons .nil (by simp [F.ne_of_adj hsw]),
               by simp [hwq.symm, (F.ne_of_adj hsq).symm]⟩⟩
-          have hs2 : s ∈ p₂.1.support := by simp [p₂]
+          have hs2 : s ∈ p₂.val.support := by simp [p₂]
           rw [← congrArg Subtype.val ((hAcyc.subsingleton_path q w).elim
             ⟨p'.takeUntil w hwm, hp_rev_path.of_cons.takeUntil hwm⟩ p₂)] at hs2
           exact ((Walk.cons_isPath_iff hsq p').mp hp_rev_path).2
@@ -220,8 +226,8 @@ private lemma exists_stem_or_two_leaves_forest {V : Type*} [Finite V]
         let pw : F.Path rs w := ⟨_, ((Walk.cons_isPath_iff hsw.symm _).mpr
           ⟨hp_rev_path, by simp [F.ne_of_adj hsw.symm, hw_nmem]⟩).reverse⟩
         have hwr : w ∉ R := fun hwR ↦ by
-          obtain rfl : rs = w := hUniq rs (hrs_eq ▸ hroot_mem s) w hwR pw.1.reachable
-          simpa [pw] using congrArg (fun x : F.Path rs rs ↦ x.1.length)
+          obtain rfl : rs = w := hUniq rs (hrs_eq ▸ hroot_mem s) w hwR pw.val.reachable
+          simpa [pw] using congrArg (fun x : F.Path rs rs ↦ x.val.length)
             ((hAcyc.subsingleton_path rs rs).elim pw .nil)
         have hdw := isAcyclic_dist_eq_path_length hAcyc pw
         have hds := isAcyclic_dist_eq_path_length hAcyc ⟨p, hp⟩
@@ -230,7 +236,7 @@ private lemma exists_stem_or_two_leaves_forest {V : Type*} [Finite V]
         have hw_lt : F.degree w < 2 := by_contra fun hge ↦ by
           have hmx := hs_max w (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwr, by omega⟩)
           rw [hUniq _ (hroot_mem w) _ (hrs_eq ▸ hroot_mem s)
-            ((hroot_reach w).trans pw.1.reachable.symm), hrs] at hmx; omega
+            ((hroot_reach w).trans pw.val.reachable.symm), hrs] at hmx; omega
         obtain ⟨u, hu⟩ := (hleaf_iff w).mp (by have := hdeg_pos hsw.symm; omega)
         exact ⟨hwr, fun z ↦ ((hu s).mp hsw.symm).symm ▸ hu z⟩
       obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp
@@ -269,7 +275,7 @@ private def isLeafInF {V : Type u} (T : Trigraph V) (R : Finset V) (x : V) : Pro
 private abbrev ForestCollapsed {V : Type u} (T : Trigraph V) (R : Finset V) : Prop :=
   ∃ (W : Type u) (_ : Finite W) (T' : Trigraph W) (eR : R ↪ W),
     TrigraphReduces 2 T T' ∧ T'.IsRedDegBounded 2 ∧
-    (∀ x y : R, (T'.Adj (eR x) (eR y) ↔ T.Adj x.1 y.1) ∧ ¬ T'.Red (eR x) (eR y)) ∧
+    (∀ x y : R, (T'.Adj (eR x) (eR y) ↔ T.Adj x.val y.val) ∧ ¬ T'.Red (eR x) (eR y)) ∧
     (∀ w : W, w ∉ Set.range eR → ∃ r : R, (∀ y : W, T'.Union w y ↔ y = eR r) ∧
       (∀ w' : W, w' ∉ Set.range eR → T'.Union w' (eR r) → w' = w))
 
@@ -285,57 +291,60 @@ private lemma collapseForest_ind :
     classical
     let _ : Fintype V := Fintype.ofFinite V; let F := nonRootGraph T R
     have step {u v : V} (huR : u ∉ R) (hvR : v ∉ R) (huv : u ≠ v)
-        (hUnion : ∀ x y : {z : V // z ≠ v}, (T.contract huv).Union x y ↔ T.Union x.1 y.1)
+        (hUnion : ∀ x y : {z : V // z ≠ v}, (T.contract huv).Union x y ↔ T.Union x.val y.val)
         (hbd₁ : (T.contract huv).IsRedDegBounded 2) (hv_leaf : ∃ w, ∀ y : V, F.Adj v y ↔ y = w)
         (hu_leaf : isLeafInF (T.contract huv)
-          (Finset.univ.filter fun z : {z : V // z ≠ v} ↦ z.1 ∈ R) ⟨u, huv⟩)
-        (hw_ne : ∀ z : {w : V // w ≠ v}, z.1 ≠ u → isLeafInF T R z.1 →
-          ∀ w, (∀ y, F.Adj z.1 y ↔ y = w) → w ≠ v) : ForestCollapsed T R := by
-      let R' : Finset {z : V // z ≠ v} := Finset.univ.filter fun z ↦ z.1 ∈ R
-      have hR'_mem (z : {z : V // z ≠ v}) : z ∈ R' ↔ z.1 ∈ R := by simp [R']
+          (Finset.univ.filter fun z : {z : V // z ≠ v} ↦ z.val ∈ R) ⟨u, huv⟩)
+        (hw_ne : ∀ z : {w : V // w ≠ v}, z.val ≠ u → isLeafInF T R z.val →
+          ∀ w, (∀ y, F.Adj z.val y ↔ y = w) → w ≠ v) : ForestCollapsed T R := by
+      let R' : Finset {z : V // z ≠ v} := Finset.univ.filter fun z ↦ z.val ∈ R
+      have hR'_mem (z : {z : V // z ≠ v}) : z ∈ R' ↔ z.val ∈ R := by simp [R']
       have hS'_lt : Nat.card {z : {z : V // z ≠ v} // z ∉ R'} < n := hcard ▸ by
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
         exact Fintype.card_lt_of_injective_of_notMem (b := ⟨v, hvR⟩)
-          (fun z ↦ ⟨z.1.1, fun h ↦ z.2 ((hR'_mem _).mpr h)⟩)
+          (fun z ↦ ⟨z.val.val, fun h ↦ z.property ((hR'_mem _).mpr h)⟩)
           (fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
-          fun ⟨z, hz⟩ ↦ z.1.2 (Subtype.mk.inj hz)
+          fun ⟨z, hz⟩ ↦ z.val.property (Subtype.mk.inj hz)
       let F' := nonRootGraph (T.contract huv) R'
-      have hF'_adj (x y) : F'.Adj x y ↔ F.Adj x.1 y.1 :=
+      have hF'_adj (x y) : F'.Adj x y ↔ F.Adj x.val y.val :=
         by simp only [F', F, nonRootGraph, hUnion, hR'_mem]
       let embF : F' ↪g F := ⟨⟨Subtype.val, Subtype.val_injective⟩, (hF'_adj _ _).symm⟩
       have hReach' : ∀ x : {z : V // z ≠ v}, ∃ r ∈ R', F'.Reachable x r := fun x ↦ by
-        obtain ⟨r, hrR, hr_reach⟩ := hReach x.1; obtain ⟨p, hp⟩ := hr_reach.exists_isPath
+        obtain ⟨r, hrR, hr_reach⟩ := hReach x.val; obtain ⟨p, hp⟩ := hr_reach.exists_isPath
         obtain ⟨w, hw⟩ := hv_leaf; have hrv : r ≠ v := fun h ↦ hvR (h ▸ hrR)
         exact ⟨⟨r, hrv⟩, (hR'_mem _).mpr hrR, reach_induce_of_not_mem_support
-          (fun a b h ↦ (hF'_adj a b).mpr h) p x.2 hrv (path_avoid_leaf hw p hp x.2 hrv)⟩
-      have hlift (z : {w : V // w ≠ v}) (hz : isLeafInF T R z.1)
-          (hwne : ∀ w, (∀ y, F.Adj z.1 y ↔ y = w) → w ≠ v) : isLeafInF (T.contract huv) R' z :=
+          (fun a b h ↦ (hF'_adj a b).mpr h) p x.property hrv
+              (path_avoid_leaf hw p hp x.property hrv)⟩
+      have hlift (z : {w : V // w ≠ v}) (hz : isLeafInF T R z.val)
+          (hwne : ∀ w, (∀ y, F.Adj z.val y ↔ y = w) → w ≠ v) : isLeafInF (T.contract huv) R' z :=
         ⟨fun h ↦ hz.1 ((hR'_mem z).mp h), ⟨hz.2.choose, hwne _ hz.2.choose_spec⟩,
-          fun y ↦ by rw [hF'_adj, hz.2.choose_spec y.1, Subtype.ext_iff]⟩
+          fun y ↦ by rw [hF'_adj, hz.2.choose_spec y.val, Subtype.ext_iff]⟩
       obtain ⟨W, hWfin, T', eR', hRed', hbd', hPres', hLeaf'⟩ :=
         ih _ hS'_lt (T.contract huv) R' rfl hbd₁ (hAcyc.comap embF.toHom embF.injective) hReach'
-          (fun r₁ hr₁ r₂ hr₂ hr ↦ Subtype.ext (hUniq r₁.1 ((hR'_mem _).mp hr₁)
-            r₂.1 ((hR'_mem _).mp hr₂) (hr.map embF.toHom)))
+          (fun r₁ hr₁ r₂ hr₂ hr ↦ Subtype.ext (hUniq r₁.val ((hR'_mem _).mp hr₁)
+            r₂.val ((hR'_mem _).mp hr₂) (hr.map embF.toHom)))
           (fun x hx y hy hred ↦ by
             rw [Trigraph.contract_red_other huv (fun h ↦ huR (h ▸ (hR'_mem _).mp hx))
               (fun h ↦ huR (h ▸ (hR'_mem _).mp hy))] at hred
-            exact hNoRedR x.1 ((hR'_mem _).mp hx) y.1 ((hR'_mem _).mp hy) hred)
+            exact hNoRedR x.val ((hR'_mem _).mp hx) y.val ((hR'_mem _).mp hy) hred)
           fun x y hred ↦ by
-            by_cases hxu : x.1 = u; · exact .inl ((Subtype.ext hxu : x = ⟨u, huv⟩) ▸ hu_leaf)
-            by_cases hyu : y.1 = u; · exact .inr ((Subtype.ext hyu : y = ⟨u, huv⟩) ▸ hu_leaf)
+            by_cases hxu : x.val = u; · exact .inl ((Subtype.ext hxu : x = ⟨u, huv⟩) ▸ hu_leaf)
+            by_cases hyu : y.val = u; · exact .inr ((Subtype.ext hyu : y = ⟨u, huv⟩) ▸ hu_leaf)
             rw [Trigraph.contract_red_other huv hxu hyu] at hred
-            exact (hLeafRed x.1 y.1 hred).imp
+            exact (hLeafRed x.val y.val hred).imp
               (fun hx ↦ hlift x hx (hw_ne x hxu hx)) (fun hy ↦ hlift y hy (hw_ne y hyu hy))
-      let liftR : R ↪ R' := ⟨fun r ↦ ⟨⟨r.1, fun h ↦ hvR (h ▸ r.2)⟩, (hR'_mem _).mpr r.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun p : R' ↦ p.1.1) h)⟩
+      let liftR : R ↪ R' :=
+          ⟨fun r ↦ ⟨⟨r.val, fun h ↦ hvR (h ▸ r.property)⟩, (hR'_mem _).mpr r.property⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (fun p : R' ↦ p.val.val) h)⟩
       let eR : R ↪ W := liftR.trans eR'
       have hrange : Set.range eR = Set.range eR' := Set.ext fun w ↦
         ⟨fun ⟨r, hr⟩ ↦ ⟨liftR r, hr⟩, fun ⟨⟨⟨r, _⟩, hr⟩, hrw⟩ ↦ ⟨⟨r, (hR'_mem _).mp hr⟩, hrw⟩⟩
       refine ⟨W, hWfin, T', eR, .step hbd huv hRed', hbd', fun x y ↦
         ⟨(hPres' (liftR x) (liftR y)).1.trans (Trigraph.contract_adj_other huv
-          (fun h ↦ huR (h ▸ x.2)) (fun h ↦ huR (h ▸ y.2))), (hPres' (liftR x) (liftR y)).2⟩,
-        fun w hw ↦ by obtain ⟨r', hr1, hr2⟩ := hLeaf' w (hrange ▸ hw); exact ⟨⟨r'.1.1,
-          (hR'_mem _).mp r'.2⟩, hr1, fun w' hw' hu ↦ hr2 w' (hrange ▸ hw') hu⟩⟩
+          (fun h ↦ huR (h ▸ x.property)) (fun h ↦ huR (h ▸ y.property))), (hPres' (liftR x)
+              (liftR y)).2⟩,
+        fun w hw ↦ by obtain ⟨r', hr1, hr2⟩ := hLeaf' w (hrange ▸ hw); exact ⟨⟨r'.val.val,
+          (hR'_mem _).mp r'.property⟩, hr1, fun w' hw' hu ↦ hr2 w' (hrange ▸ hw') hu⟩⟩
     rcases exists_stem_or_two_leaves_forest hAcyc R hReach hUniq with
       ⟨u, a, haR, b, hbR, hab, ha_leaf, hb_leaf⟩ |
       ⟨s, hsR, q, a, haR, hsa, haq, hsq, ha_leaf, hs_adj, hq_uniq⟩ | ⟨hAllLeaf, hAtMostOne⟩
@@ -347,12 +356,12 @@ private lemma collapseForest_ind :
       let T₁ := T.contract hab
       have hUnion₁ := contract_union_of_sub T hab (fun y _ h ↦ (ha_u y).mpr ((hb_u y).mp h))
       have hbd₁ : T₁.IsRedDegBounded 2 := by
-        rw [Trigraph.isRedDegBounded_iff_ncard_le]; intro z; by_cases hza : z.1 = a
+        rw [Trigraph.isRedDegBounded_iff_ncard_le]; intro z; by_cases hza : z.val = a
         · exact (Set.ncard_le_ncard (t := {⟨u, hub⟩}) (fun y hy ↦ Set.mem_singleton_iff.mpr
-            (Subtype.ext ((ha_u y.1).mp (hza ▸ (hUnion₁ z y).mp (T₁.union_iff.mpr (.inr hy))))))
+            (Subtype.ext ((ha_u y.val).mp (hza ▸ (hUnion₁ z y).mp (T₁.union_iff.mpr (.inr hy))))))
             (Set.toFinite _)).trans ((Set.ncard_singleton _).le.trans (by omega))
         · let f : {v : V // v ≠ b} → V :=
-            fun y ↦ if y.1 = a then (if T.Red z.1 a then a else b) else y.1
+            fun y ↦ if y.val = a then (if T.Red z.val a then a else b) else y.val
           have hf_inj : Function.Injective f := fun ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ heq ↦ Subtype.ext (by
             by_cases h1 : y₁ = a <;> by_cases h2 : y₂ = a <;>
               simp only [f, h1, h2, ↓reduceIte] at heq
@@ -361,21 +370,21 @@ private lemma collapseForest_ind :
             · split_ifs at heq <;> [exact absurd heq h1; exact absurd heq hy₁]
             · exact heq)
           rw [← Set.ncard_image_of_injective _ hf_inj]
-          refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans (hbd z.1).2
+          refine (Set.ncard_le_ncard ?_ (Set.toFinite _)).trans (hbd z.val).2
           rintro _ ⟨y, hy, rfl⟩; rw [Trigraph.mem_redNeighborSet] at hy ⊢; dsimp [f]
-          by_cases hya : y.1 = a
+          by_cases hya : y.val = a
           · obtain rfl : y = ⟨a, hab⟩ := Subtype.ext hya
             rw [Trigraph.contract_red_right hab hza rfl] at hy
-            have hzu : z.1 = u := hy.1.elim (ha_u z.1).mp (hb_u z.1).mp
+            have hzu : z.val = u := hy.1.elim (ha_u z.val).mp (hb_u z.val).mp
             rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h]; split_ifs with hr; · exact hr
-            exact T.red_comm.mp ((T.union_iff.mp ((hb_u z.1).mpr hzu)).resolve_left fun h ↦
-              hy.2 ⟨(T.union_iff.mp ((ha_u z.1).mpr hzu)).resolve_right
+            exact T.red_comm.mp ((T.union_iff.mp ((hb_u z.val).mpr hzu)).resolve_left fun h ↦
+              hy.2 ⟨(T.union_iff.mp ((ha_u z.val).mpr hzu)).resolve_right
                 (fun hr' ↦ hr (T.red_comm.mp hr')), h⟩)
           · simp only [hya, ↓reduceIte]; rwa [Trigraph.contract_red_other hab hza hya] at hy
       exact step haR hbR hab hUnion₁ hbd₁ ⟨u, hb_leaf⟩ ⟨by simp [haR], ⟨u, hub⟩, fun w ↦ by
-        simp only [nonRootGraph, hUnion₁, ha_u w.1, Finset.mem_filter, Finset.mem_univ, true_and,
+        simp only [nonRootGraph, hUnion₁, ha_u w.val, Finset.mem_filter, Finset.mem_univ, true_and,
           haR, false_and, not_false_eq_true, and_true, Subtype.ext_iff]⟩
-        fun z _ _ w hw heq ↦ hab (((hw a).mp (((hb_leaf z.1).mp ((hw b).mpr heq.symm).symm) ▸
+        fun z _ _ w hw heq ↦ hab (((hw a).mp (((hb_leaf z.val).mp ((hw b).mpr heq.symm).symm) ▸
           ((ha_leaf u).mpr rfl).symm)).trans heq)
     · have ha_u (y : V) : T.Union a y ↔ y = s :=
         (nonRootGraph_adj_of_notMem haR).symm.trans (ha_leaf y)
@@ -410,12 +419,12 @@ private lemma collapseForest_ind :
           (Set.ncard_le_ncard (t := {s}) (fun w hw ↦ Set.mem_singleton_iff.mpr
             ((ha_u w).mp (h ▸ Or.inr hw))) (Set.toFinite _)).trans (Set.ncard_singleton s).le
       exact step hsR haR hsa hUnion₁ hbd₁ ⟨s, ha_leaf⟩ ⟨by simp [hsR], ⟨q, haq.symm⟩, fun w ↦ by
-        simp only [nonRootGraph, hUnion₁, hs_u w.1, Finset.mem_filter, Finset.mem_univ, true_and,
+        simp only [nonRootGraph, hUnion₁, hs_u w.val, Finset.mem_filter, Finset.mem_univ, true_and,
           hsR, false_and, not_false_eq_true, and_true, Subtype.ext_iff]
-        exact ⟨fun h ↦ h.resolve_right w.2, Or.inl⟩⟩
-        fun z hzs _ w hw heq ↦ hzs ((ha_leaf z.1).mp ((hw a).mpr heq.symm).symm)
+        exact ⟨fun h ↦ h.resolve_right w.property, Or.inl⟩⟩
+        fun z hzs _ w hw heq ↦ hzs ((ha_leaf z.val).mp ((hw a).mpr heq.symm).symm)
     · refine ⟨V, inferInstance, T, ⟨Subtype.val, Subtype.val_injective⟩, .iso (.refl T), hbd,
-        fun x y ↦ ⟨Iff.rfl, hNoRedR x.1 x.2 y.1 y.2⟩, fun w hw ↦ ?_⟩
+        fun x y ↦ ⟨Iff.rfl, hNoRedR x.val x.property y.val y.property⟩, fun w hw ↦ ?_⟩
       have hwR : w ∉ R := fun h ↦ hw ⟨⟨w, h⟩, rfl⟩; obtain ⟨r, hrR, hr_adj⟩ := hAllLeaf w hwR
       exact ⟨⟨r, hrR⟩, fun y ↦ (nonRootGraph_adj_of_notMem hwR).symm.trans (hr_adj y),
         fun w' hw' hu ↦ have hw'R : w' ∉ R := fun h ↦ hw' ⟨⟨w', h⟩, rfl⟩;
@@ -446,12 +455,13 @@ theorem IsTree.hasTrigraphTwwLe_two {V : Type*} [Finite V] {T : SimpleGraph V} (
   let r₀ : R := ⟨r, Finset.mem_singleton_self r⟩; let f : W → Bool := fun w ↦ decide (w = eR r₀)
   have hf_inj : Function.Injective f := fun w₁ w₂ heq ↦ by
     have hnot {w : W} (hw : w ≠ eR r₀) : w ∉ Set.range eR :=
-      fun ⟨s, hs⟩ ↦ hw (hs ▸ congrArg eR (Subtype.ext (Finset.mem_singleton.mp s.2)))
+      fun ⟨s, hs⟩ ↦ hw (hs ▸ congrArg eR (Subtype.ext (Finset.mem_singleton.mp s.property)))
     by_cases h1 : w₁ = eR r₀ <;> by_cases h2 : w₂ = eR r₀ <;>
       first | exact h1.trans h2.symm | (simp [f, h1, h2] at heq; done) |
         (obtain ⟨s₁, _, hu1⟩ := hLeaf w₁ (hnot h1); obtain ⟨s₂, hs2, _⟩ := hLeaf w₂ (hnot h2)
          exact (hu1 w₂ (hnot h2) ((hs2 (eR s₁)).mpr (congrArg eR (Subtype.ext
-           ((Finset.mem_singleton.mp s₁.2).trans (Finset.mem_singleton.mp s₂.2).symm))))).symm)
+           ((Finset.mem_singleton.mp s₁.property).trans
+               (Finset.mem_singleton.mp s₂.property).symm))))).symm)
   have hneW : Nonempty W := ⟨eR r₀⟩; exact trigraphReduces_hasContractionSeq hRed
     (Trigraph.hasContractionSeq_of_isRedDegBounded_of_card_le_add_two hbd'
       ((Nat.card_le_card_of_injective f hf_inj).trans (by simp)))
@@ -468,16 +478,16 @@ end TreeTwinWidth
 section UnicyclicTwinWidth
 
 private lemma cycleGraph_adj_zero {n : ℕ} (i : Fin (n + 2)) :
-    (cycleGraph (n + 3)).Adj 0 i.succ ↔ i.1 = 0 ∨ i.1 = n + 1 := by
-  rw [cycleGraph_adj', show (i.succ - 0).val = i.1 + 1 by simp,
+    (cycleGraph (n + 3)).Adj 0 i.succ ↔ i.val = 0 ∨ i.val = n + 1 := by
+  rw [cycleGraph_adj', show (i.succ - 0).val = i.val + 1 by simp,
     Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by simp)), or_comm]
-  have := i.2; simp only [Fin.val_zero, Fin.val_succ]; constructor <;> intro <;> omega
+  have := i.isLt; simp only [Fin.val_zero, Fin.val_succ]; constructor <;> intro <;> omega
 
 private lemma cycleGraph_succ_adj {n : ℕ} (i j : Fin (n + 2)) :
-    (cycleGraph (n + 3)).Adj i.succ j.succ ↔ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 := by
+    (cycleGraph (n + 3)).Adj i.succ j.succ ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
   have aux {a b : Fin (n + 2)} (h : a < b) :
-      (cycleGraph (n + 3)).Adj a.succ b.succ ↔ a.1 + 1 = b.1 ∨ b.1 + 1 = a.1 := by
-    have := a.2; have := b.2; have := Fin.lt_def.mp h
+      (cycleGraph (n + 3)).Adj a.succ b.succ ↔ a.val + 1 = b.val ∨ b.val + 1 = a.val := by
+    have := a.isLt; have := b.isLt; have := Fin.lt_def.mp h
     rw [cycleGraph_adj', Fin.coe_sub_iff_lt.mpr (Fin.succ_lt_succ_iff.mpr h),
       Fin.sub_val_of_le (Fin.succ_le_succ_iff.mpr h.le)]
     simp only [Fin.val_succ, Nat.reduceSubDiff]; constructor <;> intro <;> omega
@@ -502,9 +512,9 @@ private lemma cycleWithAllLeaves_isRedDegBounded (k : ℕ) :
 private abbrev SweptPathVert (n : ℕ) := Unit ⊕ Fin (n + 2) ⊕ Fin (n + 2)
 
 private def sweptPath (n : ℕ) : Trigraph (SweptPathVert n) where
-  Adj | .inr (.inl i), .inr (.inl j) => i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 | _, _ => False
-  Red | .inl (), .inr (.inl i) => i.1 = 0 ∨ i.1 = n + 1
-      | .inr (.inl i), .inl () => i.1 = 0 ∨ i.1 = n + 1
+  Adj | .inr (.inl i), .inr (.inl j) => i.val + 1 = j.val ∨ j.val + 1 = i.val | _, _ => False
+  Red | .inl (), .inr (.inl i) => i.val = 0 ∨ i.val = n + 1
+      | .inr (.inl i), .inl () => i.val = 0 ∨ i.val = n + 1
       | .inr (.inl i), .inr (.inr j) => i = j | .inr (.inr i), .inr (.inl j) => i = j
       | _, _ => False
   symm_adj := ⟨by rintro (_ | _ | _) (_ | _ | _) h <;> first | exact h.symm | exact h⟩
@@ -516,11 +526,11 @@ private def sweptPath (n : ℕ) : Trigraph (SweptPathVert n) where
 
 private lemma sweptPath_isRedDegBounded (n : ℕ) : (sweptPath n).IsRedDegBounded 2 := by
   rw [Trigraph.isRedDegBounded_iff_ncard_le]; rintro (_ | i | j)
-  · refine ncard_le_two_of_injOn_bool (fun | .inr (.inl i) => decide (i.1 = 0) | _ => false) ?_
+  · refine ncard_le_two_of_injOn_bool (fun | .inr (.inl i) => decide (i.val = 0) | _ => false) ?_
     rintro (_ | i₁ | _) h1 (_ | i₂ | _) h2 heq <;>
       first | exact False.elim h1 | exact False.elim h2 |
         exact congrArg Sum.inr (congrArg Sum.inl (Fin.ext (by
-          have : i₁.1 = 0 ↔ i₂.1 = 0 := by simpa [decide_eq_decide] using heq
+          have : i₁.val = 0 ↔ i₂.val = 0 := by simpa [decide_eq_decide] using heq
           rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega)))
   · refine ncard_le_two_of_injOn_bool (fun | .inl () => true | _ => false) ?_
     intro a ha b hb heq; rw [Trigraph.mem_redNeighborSet] at ha hb
@@ -568,14 +578,14 @@ private lemma sweptPath_hasContractionSeq (n : ℕ) : (sweptPath n).HasContracti
         rcases y with _ | i | _
         · exact .inl rfl
         · rcases hy.2 with h | h
-          · have hi1 : i.1 = 1 := by simp only [sweptPath, u₁, Fin.val_zero, zero_add] at h; omega
+          · have hi1 : i.val = 1 := by simp only [sweptPath, u₁, Fin.val_zero, zero_add] at h; omega
             exact .inr (Set.mem_singleton_iff.mpr (congrArg (Sum.inr ∘ Sum.inl) (Fin.ext hi1)))
           · exact False.elim h
         · exact hy.2.elim False.elim fun h ↦ absurd (congrArg (Sum.inr ∘ Sum.inr) h.symm) hy.1)
         (Set.toFinite _)).trans ((Set.ncard_insert_le _ _).trans (by rw [Set.ncard_singleton])))
       fun z hsz ↦ by
         rcases z with _ | i | _ <;> first | exact False.elim hsz |
-          (have hi1 : i.1 = 1 := by simp [sweptPath, u₁] at hsz; omega
+          (have hi1 : i.val = 1 := by simp [sweptPath, u₁] at hsz; omega
            exact (Set.ncard_le_ncard (t := {.inr (.inr i)}) (fun w hw ↦ by
              rcases w with _ | _ | j <;> first | exact False.elim hw |
                (simp only [sweptPath] at hw; rcases hw with hw | hw <;> omega) |
@@ -607,16 +617,17 @@ private lemma sweptPath_hasContractionSeq (n : ℕ) : (sweptPath n).HasContracti
     have hiso : T₁.contract huv₂ ≃ₜ sweptPath n := by
       refine contractIsoOf huv₂ e (.inl ()) rfl (fun w hw ↦ ⟨?_, ?_⟩) (fun x y hx hy ↦ ?_)
       · rw [Trigraph.contract_adj_left huv₂ rfl (fun h ↦ hw (e.injective (Subtype.ext h)))]
-        have hna0 := ha₀ _ (e w).2; dsimp [e] at hna0
+        have hna0 := ha₀ _ (e w).property; dsimp [e] at hna0
         rcases w with ⟨⟩ | _ | _ <;> first | exact absurd rfl hw | simp [sweptPath, e, hna0]
       · rw [Trigraph.contract_red_left huv₂ rfl (fun h ↦ hw (e.injective (Subtype.ext h)))]
-        have hna : ¬ (T₁.Adj u₀' (e w).1 ∧ T₁.Adj u₁' (e w).1) := fun ⟨h1, _⟩ ↦ ha₀ _ (e w).2 h1
+        have hna : ¬ (T₁.Adj u₀' (e w).val ∧ T₁.Adj u₁' (e w).val) :=
+            fun ⟨h1, _⟩ ↦ ha₀ _ (e w).property h1
         simp only [hna, not_false_eq_true, and_true]; dsimp only [T₁]; simp only [hUnion₁]
         rcases w with ⟨⟩ | i | j; · exact absurd rfl hw
         · dsimp [e]; simp [Trigraph.union_iff, sweptPath, u₀', u₁', u₁, or_comm]
         · dsimp [e]; simp [Trigraph.union_iff, sweptPath, u₀', u₁', u₁, (Fin.succ_ne_zero j).symm]
-      · have hx1 : (e x).1.1 ≠ u₁ := fun h ↦ (e x).2 (Subtype.ext h)
-        have hy1 : (e y).1.1 ≠ u₁ := fun h ↦ (e y).2 (Subtype.ext h)
+      · have hx1 : (e x).val.val ≠ u₁ := fun h ↦ (e x).property (Subtype.ext h)
+        have hy1 : (e y).val.val ≠ u₁ := fun h ↦ (e y).property (Subtype.ext h)
         dsimp only [T₁]; rw [Trigraph.contract_adj_other huv₁ hx1 hy1,
           Trigraph.contract_red_other huv₁ hx1 hy1]
         rcases x with ⟨⟩ | ix | jx <;> rcases y with ⟨⟩ | iy | jy <;> first
@@ -645,9 +656,9 @@ private lemma cycleWithAllLeaves_hasContractionSeq (k : ℕ) (hk : 3 ≤ k) :
     · rw [Trigraph.contract_adj_left huv rfl (fun h ↦ hw (e.injective (Subtype.ext h)))]
       rcases w with ⟨⟩ | i | j <;> simp [cycleWithAllLeaves, sweptPath, u, v, e]
     · rw [Trigraph.contract_red_left huv rfl (fun h ↦ hw (e.injective (Subtype.ext h)))]
-      have hna : ¬ ((cycleWithAllLeaves (n + 3)).Adj u (e w).1 ∧
-        (cycleWithAllLeaves (n + 3)).Adj v (e w).1) := fun ⟨_, h2⟩ ↦ by
-        rcases (e w).1 with _ | _ <;> exact h2
+      have hna : ¬ ((cycleWithAllLeaves (n + 3)).Adj u (e w).val ∧
+        (cycleWithAllLeaves (n + 3)).Adj v (e w).val) := fun ⟨_, h2⟩ ↦ by
+        rcases (e w).val with _ | _ <;> exact h2
       simp only [hna, not_false_eq_true, and_true]; rcases w with ⟨⟩ | i | j; · exact absurd rfl hw
       · have hadj := cycleGraph_adj_zero i; dsimp [e]; simp only [Trigraph.union_iff,
           cycleWithAllLeaves, sweptPath, u, v, false_or, or_false]
@@ -663,21 +674,22 @@ private lemma cycleWithAllLeaves_hasContractionSeq (k : ℕ) (hk : 3 ≤ k) :
 private lemma walk_mem_edges_iff_exists_getVert {V : Type*} {G : SimpleGraph V} {v₀ : V}
     (c : G.Walk v₀ v₀) (hc : 3 ≤ c.length) :
     (∀ i j : Fin c.length, (cycleGraph c.length).Adj i j →
-      s(c.getVert i.1, c.getVert j.1) ∈ c.edges) ∧
+      s(c.getVert i.val, c.getVert j.val) ∈ c.edges) ∧
     (∀ e ∈ c.edges, ∃ i j : Fin c.length, (cycleGraph c.length).Adj i j ∧
-      e = s(c.getVert i.1, c.getVert j.1)) := by
+      e = s(c.getVert i.val, c.getVert j.val)) := by
   let k := c.length
   have hget (m : ℕ) (hm : m < k) : c.getVert ((m + 1) % k) = c.getVert (m + 1) := by
     by_cases h1 : m + 1 < k; · rw [Nat.mod_eq_of_lt h1]
     · rw [show m + 1 = k by omega, Nat.mod_self, Walk.getVert_zero, Walk.getVert_length]
-  have hmem_succ (i : Fin k) : s(c.getVert i.1, c.getVert ((i.1 + 1) % k)) ∈ c.edges :=
-    (c.mk_mem_edges_iff_exists).mpr ⟨i.1, i.2, by rw [hget i.1 i.2]⟩
-  have hsub_one {a b : Fin k} (h : (b - a).val = 1) : (b : ℕ) = (a.1 + 1) % k := by
+  have hmem_succ (i : Fin k) : s(c.getVert i.val, c.getVert ((i.val + 1) % k)) ∈ c.edges :=
+    (c.mk_mem_edges_iff_exists).mpr ⟨i.val, i.isLt, by rw [hget i.val i.isLt]⟩
+  have hsub_one {a b : Fin k} (h : (b - a).val = 1) : (b : ℕ) = (a.val + 1) % k := by
     rcases lt_or_ge b a with hlt | hle
     · rw [Fin.coe_sub_iff_lt.mpr hlt] at h
-      rw [show b.1 = 0 by omega, show a.1 = k - 1 by omega, Nat.sub_add_cancel (by omega),
+      rw [show b.val = 0 by omega, show a.val = k - 1 by omega, Nat.sub_add_cancel (by omega),
         Nat.mod_self]
-    · rw [Fin.sub_val_of_le hle] at h; rw [show b.1 = a.1 + 1 by omega, Nat.mod_eq_of_lt (by omega)]
+    · rw [Fin.sub_val_of_le hle] at h; rw [show b.val =
+        a.val + 1 by omega, Nat.mod_eq_of_lt (by omega)]
   refine ⟨fun i j hij ↦ (cycleGraph_adj'.mp hij).elim
     (fun h1 ↦ by rw [hsub_one h1, Sym2.eq_swap]; exact hmem_succ j)
     (fun h1 ↦ by rw [hsub_one h1]; exact hmem_succ i), fun e he ↦ ?_⟩
@@ -698,7 +710,7 @@ theorem IsUnicyclic.hasTrigraphTwwLe_two {V : Type*} [Fintype V] {G : SimpleGrap
   cases c_raw with | nil => exact absurd rfl hc_raw.ne_nil | @cons _ v₁ _ hv₀₁ c' =>
     let c : G.Walk v₀ v₀ := Walk.cons hv₀₁ c'; have hc : c.IsCycle := hc_raw
     let k := c.length; have hk : 3 ≤ k := hc.three_le_length
-    let v : Fin k → V := fun i ↦ c.getVert i.1
+    let v : Fin k → V := fun i ↦ c.getVert i.val
     have hv_inj : Function.Injective v := fun i j h ↦
       Fin.ext (hc.getVert_injOn' (by simp; omega) (by simp; omega) h)
     obtain ⟨hc_edges_fwd, hc_edges_bwd⟩ := walk_mem_edges_iff_exists_getVert c hc.three_le_length
@@ -714,12 +726,12 @@ theorem IsUnicyclic.hasTrigraphTwwLe_two {V : Type*} [Fintype V] {G : SimpleGrap
       rw [edgeSet_deleteEdges]; exact ⟨c.edges_subset_edgeSet (hp₀_edges e he).1,
         fun h ↦ (hp₀_edges e he).2 (Set.mem_singleton_iff.mp h)⟩
     have hv_in_w₀ (i : Fin k) : v i ∈ w₀.support := by
-      rw [Walk.support_transfer]; rcases Nat.eq_zero_or_pos i.1 with hi0 | hpos
+      rw [Walk.support_transfer]; rcases Nat.eq_zero_or_pos i.val with hi0 | hpos
       · dsimp [v]; rw [hi0, Walk.getVert_zero]; exact Walk.end_mem_support c'
       · obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'; dsimp [v]; rw [hj]
-        exact Walk.getVert_mem_support c' (by have : i.1 < c'.length + 1 := i.2; omega)
+        exact Walk.getVert_mem_support c' (by have : i.val < c'.length + 1 := i.isLt; omega)
     have hex_path_in_cycle (i j : Fin k) :
-        ∃ p : T₀.Path (v i) (v j), ∀ e ∈ p.1.edges, e ∈ c.edges := by
+        ∃ p : T₀.Path (v i) (v j), ∀ e ∈ p.val.edges, e ∈ c.edges := by
       let q := (w₀.takeUntil (v i) (hv_in_w₀ i)).reverse.append (w₀.takeUntil (v j) (hv_in_w₀ j))
       refine ⟨q.toPath, fun e he ↦ (hp₀_edges e ?_).1⟩
       have hq := q.edges_toPath_subset_edges he
@@ -752,7 +764,7 @@ theorem IsUnicyclic.hasTrigraphTwwLe_two {V : Type*} [Fintype V] {G : SimpleGrap
         exact T₀.mem_edgeSet.mpr (hF_le_T₀ (F.mem_edgeSet.mp (w.edges_subset_edgeSet he)))
       obtain ⟨p, hp_edges⟩ := hex_path_in_cycle i j
       have heq := (hT₀.isAcyclic.subsingleton_path (v i) (v j)).elim wT.toPath p
-      have hnil : wT.toPath.1.edges = [] := by_contra fun hne ↦ by
+      have hnil : wT.toPath.val.edges = [] := by_contra fun hne ↦ by
         obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil _ hne
         have hw : e ∈ w.edges := by
           simpa [wT, Walk.edges_transfer] using Walk.edges_toPath_subset_edges wT he
@@ -783,7 +795,8 @@ theorem IsUnicyclic.hasTrigraphTwwLe_two {V : Type*} [Fintype V] {G : SimpleGrap
     have hLeaf' (w : W) (hw : w ∉ Set.range eR') :
         ∃ i : Fin k, (∀ y : W, T'.Union w y ↔ y = eR' i) ∧
           (∀ w' : W, w' ∉ Set.range eR' → T'.Union w' (eR' i) → w' = w) := by
-      obtain ⟨r, hr1, hr2⟩ := hLeaf w (hrg ▸ hw); obtain ⟨i, _, hi⟩ := Finset.mem_image.mp r.2
+      obtain ⟨r, hr1, hr2⟩ := hLeaf w (hrg ▸ hw); obtain ⟨i, _, hi⟩ :=
+          Finset.mem_image.mp r.property
       have her : eR r = eR' i := congrArg eR (Subtype.ext hi.symm)
       exact ⟨i, fun y ↦ (hr1 y).trans (by rw [her]),
         fun w' hw' ↦ by rw [← her]; exact hr2 w' (hrg ▸ hw')⟩
@@ -898,23 +911,25 @@ theorem isUnicyclic_and_trigraphTww_cycleGraph_five :
   ⟨cycleGraph_isUnicyclic (by omega), trigraphTww_cycleGraph_five⟩
 
 private def boxProdFin3 : SimpleGraph (Fin 9) where
-  Adj i j := i ≠ j ∧ (i.1 / 3 = j.1 / 3 ∨ i.1 % 3 = j.1 % 3)
+  Adj i j := i ≠ j ∧ (i.val / 3 = j.val / 3 ∨ i.val % 3 = j.val % 3)
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.imp Eq.symm Eq.symm⟩⟩; loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private local instance instDecidableRelBoxProdFin3Adj : DecidableRel boxProdFin3.Adj := fun i j ↦
-  inferInstanceAs (Decidable (i ≠ j ∧ (i.1 / 3 = j.1 / 3 ∨ i.1 % 3 = j.1 % 3)))
+  inferInstanceAs (Decidable (i ≠ j ∧ (i.val / 3 = j.val / 3 ∨ i.val % 3 = j.val % 3)))
 
 private def boxProdFin3Iso : (completeGraph (Fin 3) □ completeGraph (Fin 3)) ≃g boxProdFin3 where
-  toFun | (a, b) => ⟨3 * a.1 + b.1, by omega⟩
-  invFun i := (⟨i.1 / 3, by omega⟩, ⟨i.1 % 3, by omega⟩)
+  toFun | (a, b) => ⟨3 * a.val + b.val, by omega⟩
+  invFun i := (⟨i.val / 3, by omega⟩, ⟨i.val % 3, by omega⟩)
   left_inv := fun (a, b) ↦ by fin_cases a <;> fin_cases b <;> decide
   right_inv := fun i ↦ by fin_cases i <;> decide
   map_rel_iff' {x y} := by
     rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩
     simp only [boxProd_adj, completeGraph_eq_top, top_adj, ne_eq, boxProdFin3, Equiv.coe_fn_mk]
-    have hd (u v : Fin 3) : (⟨3 * u.1 + v.1, by omega⟩ : Fin 9).1 / 3 = u.1 ∧
-        (⟨3 * u.1 + v.1, by omega⟩ : Fin 9).1 % 3 = v.1 := by fin_cases u <;> fin_cases v <;> decide
-    have hval : (⟨3 * a.1 + b.1, by omega⟩ : Fin 9) = ⟨3 * c.1 + d.1, by omega⟩ ↔ a = c ∧ b = d :=
+    have hd (u v : Fin 3) : (⟨3 * u.val + v.val, by omega⟩ : Fin 9).val / 3 = u.val ∧
+        (⟨3 * u.val + v.val, by omega⟩ : Fin 9).val % 3 = v.val := by
+            fin_cases u <;> fin_cases v <;> decide
+    have hval : (⟨3 * a.val + b.val, by omega⟩ : Fin 9) = ⟨3 * c.val + d.val, by omega⟩ ↔
+        a = c ∧ b = d :=
       by rw [Fin.ext_iff, Fin.ext_iff, Fin.ext_iff]; dsimp only; omega
     rw [not_congr hval, (hd a b).1, (hd a b).2, (hd c d).1, (hd c d).2,
       ← Fin.ext_iff, ← Fin.ext_iff]; tauto

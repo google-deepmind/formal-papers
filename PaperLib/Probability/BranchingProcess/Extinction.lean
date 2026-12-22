@@ -9,7 +9,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 This module formalizes the extinction fixed-point, criticality dichotomy, skeletal
 generating-function, and binary Riccati semigroup theory
-(`\label{subsec:bp-gw-extinction-skeletal-riccati}`) of the reusable
+ of the reusable
 `PaperLib.Probability.BranchingProcess` development directly on canonical probability measures
 `MeasureTheory.Measure ℕ` and generating functions `TauCeti.Probability.pgf`:
 
@@ -64,6 +64,11 @@ generating-function, and binary Riccati semigroup theory
   `ProbabilityTheory.tendsto_binaryGWExtinctionProb_atTop`,
   `ProbabilityTheory.min_one_div_eq_gwExtinctionProb_embedded`: Riccati ODE, semigroup composition,
   and embedded jump-chain extinction limit.
+
+## References
+
+* Ivan Kryven, Rik Versendaal, *Giant component in the configuration model under geometric
+  constraints*, arXiv:2108.04112 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

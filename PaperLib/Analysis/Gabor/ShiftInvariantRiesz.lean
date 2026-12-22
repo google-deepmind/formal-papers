@@ -37,6 +37,12 @@ shift-invariant `L²` expansions, together with a concrete Gaussian shift-space 
   `inner_translateLp_dualGeneratorLp_eq_ite`, `hasSum_translateLp_dualGeneratorLp`,
   `hasSum_dualGeneratorLp_translateLp`.
 - Witness (`Gabor`): `exists_isRieszBasis_shiftBasisLp_gaussianWindowLp`.
+
+## References
+
+* Cheng Cheng, Baixiang Wu, Jun Xian, *Stable phase retrieval from short-time linear canonical
+  transforms of signals in Gaussian shift-invariant spaces*, arXiv:2605.07842 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +213,7 @@ private lemma quasiMeasurePreserving_sub_Ico (k : ℤ) (p : ℝ) :
 private lemma fourierTransform_translateLp_sum (s : Finset ℤ) (c : ℤ → ℂ) {β : ℝ}
     (hβ : 0 < β) (h : Lp ℂ 2 (volume : Measure ℝ)) :
     (⇑(Lp.fourierTransformₗᵢ ℝ ℂ (∑ n ∈ s, c n • translateLp (β * n) h)) : ℝ → ℂ) =ᵐ[volume]
-      fun γ ↦ (∑ n ∈ s, c n * fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β))) *
+      fun γ ↦ (∑ n ∈ s, c n * AddCircle.fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β))) *
         (Lp.fourierTransformₗᵢ ℝ ℂ h : ℝ → ℂ) γ := by
   let Φ := Lp.fourierTransformₗᵢ ℝ ℂ
   have hsum : Φ (∑ n ∈ s, c n • translateLp (β * n) h) =
@@ -215,15 +221,15 @@ private lemma fourierTransform_translateLp_sum (s : Finset ℤ) (c : ℤ → ℂ
   rw [hsum]
   have hterm : ∀ᵐ γ ∂volume, ∀ n ∈ s,
       (c n • Φ (translateLp (β * n) h)) γ =
-        c n * fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β)) * (Φ h : ℝ → ℂ) γ := by
+        c n * AddCircle.fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β)) * (Φ h : ℝ → ℂ) γ := by
     refine (ae_ball_iff s.countable_toSet).mpr fun n _ ↦ ?_
     have htr : Φ (translateLp (β * n) h) = modulateLp (-(β * n)) (Φ h) := by
-      simpa [timeFreqShiftLp_apply, modulateLp_zero] using
+      simpa [Φ, timeFreqShiftLp_apply, modulateLp_zero] using
         fourierTransform_timeFreqShiftLp (β * n) 0 h
     filter_upwards [Lp.coeFn_smul (c n) (Φ (translateLp (β * n) h)),
       coeFn_modulateLp (-(β * n)) (Φ h)] with γ h1 h2
     simp only [Pi.smul_apply, smul_eq_mul] at h1
-    rw [h1, htr, h2, modulateFun_apply, fourier_coe_apply]
+    rw [h1, htr, h2, modulateFun_apply, AddCircle.fourier_coe_apply]
     have hexp : 2 * Real.pi * Complex.I * ((-(β * n) : ℝ) : ℂ) * (γ : ℂ) =
         2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * (γ : ℂ) / ((1 / β : ℝ) : ℂ) := by
       push_cast; have hβ' : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hβ.ne'; field_simp [hβ']
@@ -261,7 +267,7 @@ private lemma lintegral_Ico_coe_eq_haarAddCircle {p : ℝ} [Fact (0 < p)] (φ : 
     (∫⁻ γ in Set.Ico 0 p, φ (γ : AddCircle p) ∂volume) =
       ENNReal.ofReal p * ∫⁻ θ : AddCircle p, φ θ ∂AddCircle.haarAddCircle := by
   have hemb : MeasurableEmbedding (fun θ : AddCircle p ↦ (AddCircle.equivIco p 0 θ : ℝ)) :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ico).comp
+    (MeasurableEmbedding.subtypeVal measurableSet_Ico).comp
       (AddCircle.measurableEquivIco p 0).measurableEmbedding
   have hm_map : (volume : Measure (AddCircle p)).map (fun θ ↦ (AddCircle.equivIco p 0 θ : ℝ)) =
       volume.restrict (Set.Ico 0 p) := by
@@ -330,7 +336,7 @@ private lemma ae_summable_lpPeriodizationPsi (h : Lp ℂ 2 (volume : Measure ℝ
 
 private lemma norm_finset_sum_translateLp_sq_eq (h : Lp ℂ 2 (volume : Measure ℝ))
     {β : ℝ} (hβ : 0 < β) (s : Finset ℤ) (c : ℤ → ℂ) :
-    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • fourier (T := 1 / β) (-n)
+    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • AddCircle.fourier (T := 1 / β) (-n)
     ENNReal.ofReal (‖∑ n ∈ s, c n • translateLp (β * n) h‖ ^ 2) =
       ∫⁻ γ in Set.Ico 0 (1 / β), ‖P (γ : AddCircle (1 / β))‖ₑ ^ 2 *
         (∑' k : ℤ, ‖(Lp.fourierTransformₗᵢ ℝ ℂ h : ℝ → ℂ) (γ + k / β)‖ₑ ^ 2) ∂volume := by
@@ -338,7 +344,7 @@ private lemma norm_finset_sum_translateLp_sq_eq (h : Lp ℂ 2 (volume : Measure 
   let F := ∑ n ∈ s, c n • translateLp (β * n) h
   have hF_hat : (⇑(Φ F) : ℝ → ℂ) =ᵐ[volume] fun γ ↦ P (γ : AddCircle (1 / β)) * hhat γ := by
     filter_upwards [fourierTransform_translateLp_sum s c hβ h] with γ hγ
-    simpa [F, Φ, P, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+    simpa [F, Φ, hhat, P, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul] using hγ
   have hP_cont : Continuous (fun γ : ℝ ↦ P (γ : AddCircle (1 / β))) :=
     P.continuous.comp (AddCircle.continuous_mk' (1 / β))
@@ -355,17 +361,18 @@ private lemma norm_finset_sum_translateLp_sq_eq (h : Lp ℂ 2 (volume : Measure 
     hnorm_F.trans hper_int
 
 private lemma trigPoly_norm_sq_Ico_eq {p : ℝ} [Fact (0 < p)] (s : Finset ℤ) (c : ℤ → ℂ) :
-    let P : C(AddCircle p, ℂ) := ∑ n ∈ s, c n • fourier (T := p) (-n)
+    let P : C(AddCircle p, ℂ) := ∑ n ∈ s, c n • AddCircle.fourier (T := p) (-n)
     ∫⁻ γ in Set.Ico 0 p, ‖P (γ : AddCircle p)‖ₑ ^ 2 ∂volume =
       ENNReal.ofReal (p * ∑ n ∈ s, ‖c n‖ ^ 2) := by
   intro P; have hp : 0 < p := Fact.out
   have hLp : ContinuousMap.toLp 2 (@AddCircle.haarAddCircle p _) ℂ P =
-      ∑ n ∈ s, c n • @fourierLp p _ 2 _ (-n) := by simp [P, map_sum, map_smul, fourierLp]
+      ∑ n ∈ s, c n • @AddCircle.fourierLp p _ 2 _ (-n) := by
+    simp [P, map_sum, map_smul, AddCircle.fourierLp]
   have hnorm_P : ‖ContinuousMap.toLp 2 (@AddCircle.haarAddCircle p _) ℂ P‖ ^ 2 =
       ∑ n ∈ s, ‖c n‖ ^ 2 := by
     rw [hLp]
-    have horth : Orthonormal ℂ (fun n : ℤ ↦ @fourierLp p _ 2 _ (-n)) :=
-      (orthonormal_fourier (T := p)).comp _ (Equiv.neg ℤ).injective
+    have horth : Orthonormal ℂ (fun n : ℤ ↦ @AddCircle.fourierLp p _ 2 _ (-n)) :=
+      (AddCircle.orthonormal_fourier (T := p)).comp _ (Equiv.neg ℤ).injective
     simpa [LinearIsometry.toSpanSingleton_apply] using horth.orthogonalFamily.norm_sum c s
   have hhaar : ∫⁻ θ : AddCircle p, ‖P θ‖ₑ ^ 2 ∂AddCircle.haarAddCircle =
       ENNReal.ofReal (∑ n ∈ s, ‖c n‖ ^ 2) := by
@@ -434,7 +441,7 @@ private lemma integral_continuousMap_periodization_bounds
       (∫ γ in Set.Ico 0 (1 / β),
           ‖f (γ : AddCircle (1 / β))‖ ^ 2 * lpPeriodizationPsi h β γ ∂volume) ≤
         (β * B) * (∫ γ in Set.Ico 0 (1 / β), ‖f (γ : AddCircle (1 / β))‖ ^ 2 ∂volume) := by
-  have hspan_bound : ∀ g ∈ Submodule.span ℂ (Set.range (fourier (T := 1 / β))),
+  have hspan_bound : ∀ g ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1 / β))),
       (β * A) * (∫ γ in Set.Ico 0 (1 / β), ‖g (γ : AddCircle (1 / β))‖ ^ 2 ∂volume) ≤
           (∫ γ in Set.Ico 0 (1 / β),
             ‖g (γ : AddCircle (1 / β))‖ ^ 2 * lpPeriodizationPsi h β γ ∂volume) ∧
@@ -442,13 +449,13 @@ private lemma integral_continuousMap_periodization_bounds
             ‖g (γ : AddCircle (1 / β))‖ ^ 2 * lpPeriodizationPsi h β γ ∂volume) ≤
           (β * B) * (∫ γ in Set.Ico 0 (1 / β), ‖g (γ : AddCircle (1 / β))‖ ^ 2 ∂volume) := by
     intro g hg
-    have hrng : Set.range (fourier (T := 1 / β)) =
-        Set.range (fun n : ℤ ↦ fourier (T := 1 / β) (-n)) :=
+    have hrng : Set.range (AddCircle.fourier (T := 1 / β)) =
+        Set.range (fun n : ℤ ↦ AddCircle.fourier (T := 1 / β) (-n)) :=
       Set.ext fun u ↦ ⟨fun ⟨n, hn⟩ ↦ ⟨-n, by simpa using hn⟩, fun ⟨n, hn⟩ ↦ ⟨-n, hn⟩⟩
     rw [hrng, Finsupp.mem_span_range_iff_exists_finsupp] at hg
     obtain ⟨c, rfl⟩ := hg
     let s := c.support
-    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • fourier (T := 1 / β) (-n)
+    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • AddCircle.fourier (T := 1 / β) (-n)
     change (β * A) * (∫ γ in Set.Ico 0 (1 / β), ‖P (γ : AddCircle (1 / β))‖ ^ 2 ∂volume) ≤ _ ∧ _
     have hF_bounds := (InnerProductSpace.isRieszSequence_iff_finset.mp hr).2.2 s c
     have hB : 0 < B := hA.trans_le hAB
@@ -497,10 +504,11 @@ private lemma integral_continuousMap_periodization_bounds
     exact ⟨(ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦
       mul_nonneg (sq_nonneg _) (lpPeriodizationPsi_nonneg h β _))).mp hRHS_enn.1,
       (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hRHS_enn.2⟩
-  have hf_mem : f ∈ (Submodule.span ℂ (Set.range (fourier (T := 1 / β)))).topologicalClosure :=
-    span_fourier_closure_eq_top (T := 1 / β) |>.symm ▸ Submodule.mem_top
+  have hf_mem :
+      f ∈ (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1 / β)))).topologicalClosure :=
+    AddCircle.span_fourier_closure_eq_top (T := 1 / β) |>.symm ▸ Submodule.mem_top
   have hseq : ∀ k : ℕ, ∃ g : C(AddCircle (1 / β), ℂ),
-      g ∈ Submodule.span ℂ (Set.range (fourier (T := 1 / β))) ∧
+      g ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1 / β))) ∧
         dist g f < min 1 (1 / ((k : ℝ) + 1)) := fun k ↦ by
     obtain ⟨g, hg_mem, hg_dist⟩ := Metric.mem_closure_iff.mp hf_mem
       (min 1 (1 / ((k : ℝ) + 1))) (lt_min one_pos (by positivity))
@@ -532,7 +540,7 @@ private lemma setIntegral_Ico_periodization_bounds
   let e := AddCircle.equivIco (1 / β) 0
   let E : Set (AddCircle (1 / β)) := e ⁻¹' {y : Set.Ico (0 : ℝ) (0 + 1 / β) | (y : ℝ) ∈ S}
   have hE : MeasurableSet E := (AddCircle.measurableEquivIco (1 / β) 0).measurable
-    (measurable_subtype_coe hS)
+    (measurable_subtypeVal hS)
   have hES : ∀ γ ∈ Set.Ico 0 (1 / β), ((γ : AddCircle (1 / β)) ∈ E ↔ γ ∈ S) := fun γ hγ ↦ by
     simp only [E, Set.mem_preimage, Set.mem_ofPred_eq, e]
     rw [AddCircle.equivIco_coe_of_mem (by simpa only [zero_add] using hγ)]
@@ -705,7 +713,7 @@ theorem isRieszSequence_translateLp_iff_periodization_bounds
     refine InnerProductSpace.isRieszSequence_iff_finset.mpr ⟨hA, hAB, fun s c ↦ ?_⟩
     have hnorm_F := norm_finset_sum_translateLp_sq_eq h hβ s c
     have hP_lint := trigPoly_norm_sq_Ico_eq (p := 1 / β) s c
-    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • fourier (T := 1 / β) (-n)
+    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ s, c n • AddCircle.fourier (T := 1 / β) (-n)
     have hae_ico : ∀ᵐ γ ∂(volume.restrict (Set.Ico 0 (1 / β))),
         ENNReal.ofReal (β * A) ≤ (∑' k : ℤ, ‖(hhat : ℝ → ℂ) (γ + k / β)‖ₑ ^ 2) ∧
         (∑' k : ℤ, ‖(hhat : ℝ → ℂ) (γ + k / β)‖ₑ ^ 2) ≤ ENNReal.ofReal (β * B) := by
@@ -736,7 +744,7 @@ private lemma dense_span_shiftBasisLp (β : ℝ) (h : Lp ℂ 2 (volume : Measure
       closure (Submodule.span ℂ (Set.range fun n : ℤ ↦ translateLp (β * n) h) :
         Set (Lp ℂ 2 (volume : Measure ℝ))) := by
     simpa only [shiftInvariantSubspaceLp_def, ← SetLike.mem_coe,
-      Submodule.topologicalClosure_coe] using x.2
+      Submodule.topologicalClosure_coe] using x.property
   have hy_sub : ∀ y ∈ Submodule.span ℂ (Set.range fun n : ℤ ↦ translateLp (β * n) h),
       ∃ z ∈ Submodule.span ℂ (Set.range (shiftBasisLp β h)),
         (z : Lp ℂ 2 (volume : Measure ℝ)) = y := by
@@ -955,7 +963,7 @@ private lemma dualWeightCirc_meas {h : Lp ℂ 2 (volume : Measure ℝ)} {β A B 
     rw [AddCircle.volume_eq_smul_haarAddCircle]
     exact Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.mpr hp).ne'
   have hemb_meas : Measurable fun θ : AddCircle (1 / β) ↦ (e θ : ℝ) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 / β) 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 / β) 0).measurable
   have hqmp_e : QuasiMeasurePreserving (fun θ : AddCircle (1 / β) ↦ (e θ : ℝ))
       AddCircle.haarAddCircle (volume.restrict (Set.Ico 0 (1 / β))) :=
     ⟨hemb_meas.aemeasurable, hm_map ▸ hvol_ac.map hemb_meas⟩
@@ -997,7 +1005,7 @@ private lemma norm_fourier_translate_sub_dualGeneratorLp_le
     (hbound : ∀ᵐ t ∂volume, β * A ≤ lpPeriodizationPsi h β t ∧ lpPeriodizationPsi h β t ≤ β * B)
     (hw_meas : AEStronglyMeasurable (dualWeightCirc h β) AddCircle.haarAddCircle)
     (hw_memLp : MemLp (dualWeightCirc h β) 2 AddCircle.haarAddCircle) (c : ℤ →₀ ℂ) :
-    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ c.support, c n • fourier (T := 1 / β) (-n)
+    let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ c.support, c n • AddCircle.fourier (T := 1 / β) (-n)
     let pLp : Lp ℂ 2 AddCircle.haarAddCircle := ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ P
     let u : Lp ℂ 2 (volume : Measure ℝ) := ∑ n ∈ c.support, c n • translateLp (β * n) h
     ‖Lp.fourierTransformₗᵢ ℝ ℂ u - Lp.fourierTransformₗᵢ ℝ ℂ (dualGeneratorLp β h)‖ ≤
@@ -1013,9 +1021,8 @@ private lemma norm_fourier_translate_sub_dualGeneratorLp_le
       fourierTransform_dualGeneratorLp hβ hA (hbound.mono fun _ hγ ↦ hγ.1)]
       with γ hsub h1 h2
     have hP_val : P (γ : AddCircle (1 / β)) =
-        ∑ n ∈ c.support, c n * fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β)) := by
-      simp [P, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul]
+        ∑ n ∈ c.support, c n * AddCircle.fourier (T := 1 / β) (-n) (γ : AddCircle (1 / β)) := by
+      simp [P, smul_eq_mul]
     have hw_val : dualWeightCirc h β (γ : AddCircle (1 / β)) * hhat γ = lpDualMultiplier β h γ := by
       dsimp only [dualWeightCirc, lpDualMultiplier]; rw [periodize_coe_eq_self h hβ γ]
       split_ifs with h0
@@ -1128,19 +1135,19 @@ theorem dualGeneratorLp_mem_shiftInvariantSubspaceLp
     Metric.mem_closure_iff]
   intro ε hε; let δ : ℝ := ε / (2 * Real.sqrt B); have hδ : 0 < δ := by positivity
   have hw_dense : wLp ∈
-      (Submodule.span ℂ (Set.range (@fourierLp (1 / β) _ 2 _))).topologicalClosure :=
-    span_fourierLp_closure_eq_top (T := 1 / β) (p := (2 : ℝ≥0∞)) (by norm_num) |>.symm ▸
+      (Submodule.span ℂ (Set.range (@AddCircle.fourierLp (1 / β) _ 2 _))).topologicalClosure :=
+    AddCircle.span_fourierLp_closure_eq_top (T := 1 / β) (p := (2 : ℝ≥0∞)) (by norm_num) |>.symm ▸
       Submodule.mem_top
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hw_dense
   obtain ⟨pLp, hpLp_mem, hpLp_dist⟩ := Metric.mem_closure_iff.mp hw_dense δ hδ
-  have hrng : Set.range (@fourierLp (1 / β) _ 2 _) =
-      Set.range (fun n : ℤ ↦ @fourierLp (1 / β) _ 2 _ (-n)) :=
+  have hrng : Set.range (@AddCircle.fourierLp (1 / β) _ 2 _) =
+      Set.range (fun n : ℤ ↦ @AddCircle.fourierLp (1 / β) _ 2 _ (-n)) :=
     Set.ext fun u ↦ ⟨fun ⟨n, hn⟩ ↦ ⟨-n, by simpa using hn⟩, fun ⟨n, hn⟩ ↦ ⟨-n, hn⟩⟩
   rw [SetLike.mem_coe, hrng, Finsupp.mem_span_range_iff_exists_finsupp] at hpLp_mem
   obtain ⟨c, hc⟩ := hpLp_mem
-  let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ c.support, c n • fourier (T := 1 / β) (-n)
+  let P : C(AddCircle (1 / β), ℂ) := ∑ n ∈ c.support, c n • AddCircle.fourier (T := 1 / β) (-n)
   have hpLp_eq : pLp = ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ P := by
-    rw [← hc]; simp [P, map_sum, map_smul, fourierLp, Finsupp.sum]
+    rw [← hc]; simp [P, map_sum, map_smul, AddCircle.fourierLp, Finsupp.sum]
   let u : Lp ℂ 2 (volume : Measure ℝ) := ∑ n ∈ c.support, c n • translateLp (β * n) h
   refine ⟨u,
     Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩), ?_⟩
@@ -1193,7 +1200,7 @@ private lemma inner_translateLp_dualGeneratorLp_integrand
   have hu_ft : (⇑(Φ (translateLp (β * j) h)) : ℝ → ℂ) =ᵐ[volume]
       fun γ ↦ Complex.exp (2 * Real.pi * Complex.I * (-(β * j : ℝ) : ℂ) * (γ : ℂ)) * hhat γ := by
     have htr : Φ (translateLp (β * j) h) = modulateLp (-(β * j)) hhat := by
-      simpa [timeFreqShiftLp_apply, modulateLp_zero] using
+      simpa [Φ, hhat, timeFreqShiftLp_apply, modulateLp_zero] using
         fourierTransform_timeFreqShiftLp (β * j) 0 h
     rw [htr]; filter_upwards [coeFn_modulateLp (-(β * j)) hhat] with γ hγ
     rw [hγ, modulateFun_apply]; push_cast; rfl
@@ -1202,7 +1209,7 @@ private lemma inner_translateLp_dualGeneratorLp_integrand
         lpDualMultiplier β h γ := by
     have htr : Φ (translateLp (β * k) (dualGeneratorLp β h)) =
         modulateLp (-(β * k)) (Φ (dualGeneratorLp β h)) := by
-      simpa [timeFreqShiftLp_apply, modulateLp_zero] using
+      simpa [Φ, timeFreqShiftLp_apply, modulateLp_zero] using
         fourierTransform_timeFreqShiftLp (β * k) 0 (dualGeneratorLp β h)
     rw [htr]; filter_upwards [coeFn_modulateLp (-(β * k)) (Φ (dualGeneratorLp β h)),
       fourierTransform_dualGeneratorLp hβ hA hbound] with γ h1 h2
@@ -1406,7 +1413,8 @@ theorem exists_isRieszBasis_shiftBasisLp_gaussianWindowLp :
       ← Complex.ofReal_neg, ← Complex.ofReal_exp, Complex.norm_real,
       Real.norm_of_nonneg (Real.rpow_nonneg zero_le_two _), Real.norm_of_nonneg (Real.exp_nonneg _),
       mul_pow, ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two,
-      show (1 / 4 : ℝ) * (2 : ℕ) = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, ← Real.exp_nat_mul]
+      show (1 / 4 : ℝ) * (2 : ℕ) = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow,
+      ← Real.exp_natCast_mul]
     congr 2; push_cast; ring
   let A : ℝ := Real.sqrt 2 * Real.exp (-2 * Real.pi)
   let B : ℝ := Real.sqrt 2 * ∑' n : ℤ, Real.exp (-Real.pi * |(n : ℝ)|) * Real.exp (2 * Real.pi)
@@ -1416,8 +1424,8 @@ theorem exists_isRieszBasis_shiftBasisLp_gaussianWindowLp :
       have hnat : Summable fun n : ℕ ↦ (Real.exp (-Real.pi)) ^ n :=
         summable_geometric_of_lt_one (Real.exp_nonneg _)
           (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr Real.pi_pos))
-      exact ⟨hnat.congr fun n ↦ by simp [← Real.exp_nat_mul, mul_comm],
-        hnat.congr fun n ↦ by simp [← Real.exp_nat_mul, mul_comm]⟩).mul_right
+      exact ⟨hnat.congr fun n ↦ by simp [← Real.exp_natCast_mul, mul_comm],
+        hnat.congr fun n ↦ by simp [← Real.exp_natCast_mul, mul_comm]⟩).mul_right
       (Real.exp (2 * Real.pi))
   have hdom_point (t : ℝ) (n : ℤ) : Real.exp (-2 * Real.pi * (t + n) ^ 2) ≤
       Real.exp (-Real.pi * |((⌊t⌋ + n : ℤ) : ℝ)|) * Real.exp (2 * Real.pi) := by

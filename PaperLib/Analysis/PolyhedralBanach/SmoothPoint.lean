@@ -45,6 +45,11 @@ unit-sphere, facet, and smooth-point characterizations built on
   `IsPolyhedral.isFacet_iff_existsUnique_absNormAttainmentSet`,
   `IsPolyhedral.mem_smoothPoints_iff_exists_isFacet_intrinsicInterior`, and concrete `Fin 2 → ℝ`
   smooth/non-smooth witnesses.
+
+## References
+
+* Saikat Roy, *Polyhedral norms and smooth Hahn-Banach extension*, arXiv:2606.03701 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,7 +318,7 @@ theorem exists_extremePoints_extension (Y : Submodule 𝕜 Z) {f : StrongDual �
       · simpa [ContinuousLinearMap.comp_apply] using h y
     rw [heq]
     exact isClosed_iInter fun y ↦
-      isClosed_eq (WeakDual.eval_continuous (𝕜 := 𝕜) (y : Z)) continuous_const
+      isClosed_eq (WeakDual.continuous_eval continuous_id (y : Z)) continuous_const
   have hK_cpt : IsCompact K :=
     (WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 Z) 1).inter_right hK_closed
   have hK_ne : K.Nonempty := by

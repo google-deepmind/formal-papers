@@ -37,6 +37,11 @@ $F / k$ over an exact finite constant field $k$ ($q = |k|$).
 * `TauCeti.coeff_clearedZetaSeries_eq_zero_of_gt`, `TauCeti.coe_zetaPolynomial`,
   `TauCeti.pow_mul_coeff_zetaPolynomial_sub`, `TauCeti.natDegree_zetaPolynomial`,
   `TauCeti.aeval_zetaPolynomial_functional_equation`, `TauCeti.eval_one_zetaPolynomial`.
+
+## References
+
+* Santiago Arango-Piñeros, Juan Diego Rojas, *Global Field Totients*, arXiv:2005.04521 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,7 +151,7 @@ and vanishes above. -/
 @[simp, grind =] theorem coeff_zetaPolynomial (i : ℕ) : (zetaPolynomial k F).coeff i =
     if i ≤ 2 * genus k F then (PowerSeries.coeff i) (clearedZetaSeries k F) else 0 := by
   rw [zetaPolynomial_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
 
 /-- Below degree $2g$, $[T^i] L_{F/k}(T)$ agrees with $[T^i] P_{F/k}(T)$. -/
 theorem coeff_zetaPolynomial_of_le {i : ℕ} (hi : i ≤ 2 * genus k F) :
@@ -242,10 +247,10 @@ noncomputable def projectivizationEquivCompleteLinearSystem
   Equiv.ofBijective
     (Projectivization.lift
       (fun v : {x : ↥(riemannRochSpace D) // x ≠ 0} ↦
-        (⟨principal hF (Units.mk0 (v.1 : F) (Subtype.coe_injective.ne v.2)) + D,
+        (⟨principal hF (Units.mk0 (v.val : F) (Subtype.coe_injective.ne v.property)) + D,
           ((Place.orderSystem hF).mem_completeLinearSystem).mpr
-            ⟨(mem_riemannRochSpace_units_iff hF).mp v.1.2, (linearlyEquivalent_iff hF).mpr
-              ⟨(Units.mk0 (v.1 : F) (Subtype.coe_injective.ne v.2))⁻¹,
+            ⟨(mem_riemannRochSpace_units_iff hF).mp v.val.property, (linearlyEquivalent_iff hF).mpr
+              ⟨(Units.mk0 (v.val : F) (Subtype.coe_injective.ne v.property))⁻¹,
                 by rw [principal_inv]; abel⟩⟩⟩ :
             ↥((Place.orderSystem hF).completeLinearSystem D)))
       fun ⟨v, hv⟩ ⟨w, hw⟩ t hvw ↦ by
@@ -361,11 +366,12 @@ theorem effectiveDivisorsOfDegree_zero (hF : IsFunctionField k F) :
 noncomputable def degreeZeroEquivDegreeFiber (hF : IsFunctionField k F)
     {D₁ : Divisor k F} (hD₁ : degree D₁ = 1) (m : ℤ) :
     ↥(degreeClass hF).ker ≃ {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = m} where
-  toFun c₀ := ⟨c₀.1 + m • (Place.orderSystem hF).divisorClass D₁, by
-    rw [map_add, AddMonoidHom.mem_ker.mp c₀.2, zero_add, map_zsmul, degreeClass_divisorClass, hD₁,
+  toFun c₀ := ⟨c₀.val + m • (Place.orderSystem hF).divisorClass D₁, by
+    rw [map_add, AddMonoidHom.mem_ker.mp c₀.property, zero_add, map_zsmul, degreeClass_divisorClass,
+      hD₁,
       smul_eq_mul, mul_one]⟩
-  invFun c := ⟨c.1 - m • (Place.orderSystem hF).divisorClass D₁, by
-    rw [AddMonoidHom.mem_ker, map_sub, c.2, map_zsmul, degreeClass_divisorClass, hD₁,
+  invFun c := ⟨c.val - m • (Place.orderSystem hF).divisorClass D₁, by
+    rw [AddMonoidHom.mem_ker, map_sub, c.property, map_zsmul, degreeClass_divisorClass, hD₁,
       smul_eq_mul, mul_one, sub_self]⟩
   left_inv c₀ := Subtype.ext (add_sub_cancel_right _ _)
   right_inv c := Subtype.ext (sub_add_cancel _ _)
@@ -374,14 +380,14 @@ noncomputable def degreeZeroEquivDegreeFiber (hF : IsFunctionField k F)
 @[simp] theorem coe_degreeZeroEquivDegreeFiber_apply (hF : IsFunctionField k F)
     {D₁ : Divisor k F} (hD₁ : degree D₁ = 1) (m : ℤ) (c₀ : ↥(degreeClass hF).ker) :
     (degreeZeroEquivDegreeFiber hF hD₁ m c₀ : (Place.orderSystem hF).ClassGroup) =
-      c₀.1 + m • (Place.orderSystem hF).divisorClass D₁ := rfl
+      c₀.val + m • (Place.orderSystem hF).divisorClass D₁ := rfl
 
 /-- Underlying divisor class of `(degreeZeroEquivDegreeFiber hF hD₁ m).symm c`. -/
 @[simp] theorem coe_degreeZeroEquivDegreeFiber_symm_apply (hF : IsFunctionField k F)
     {D₁ : Divisor k F} (hD₁ : degree D₁ = 1) (m : ℤ)
     (c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = m}) :
     ((degreeZeroEquivDegreeFiber hF hD₁ m).symm c : (Place.orderSystem hF).ClassGroup) =
-      c.1 - m • (Place.orderSystem hF).divisorClass D₁ := rfl
+      c.val - m • (Place.orderSystem hF).divisorClass D₁ := rfl
 
 /-- Over a finite constant field $k$, $\{c \in \mathrm{Cl}(F) \mid \deg(c) = m\}$ is finite. -/
 theorem finite_degreeClass_eq (hF : IsFunctionField k F) [Finite k] (m : ℤ) :
@@ -400,7 +406,7 @@ theorem card_sub_one_mul_effectiveDivisorCount_eq_finsum (hF : IsFunctionField k
     (hex : IsIntegrallyClosedIn k F) [Finite k] (n : ℕ) :
     (Nat.card k - 1) * effectiveDivisorCount k F n =
       ∑ᶠ c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)},
-        (Nat.card k ^ classDim hF c.1 - 1) := by
+        (Nat.card k ^ classDim hF c.val - 1) := by
   classical
   have _ := finite_degreeClass_eq hF (n : ℤ)
   let _ := Fintype.ofFinite {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}
@@ -408,28 +414,30 @@ theorem card_sub_one_mul_effectiveDivisorCount_eq_finsum (hF : IsFunctionField k
     (finite_effectiveDivisorsOfDegree hF n).fintype
   let f : ↥(effectiveDivisorsOfDegree k F n) →
       {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)} :=
-    fun D ↦ ⟨(Place.orderSystem hF).divisorClass D.1, by rw [degreeClass_divisorClass, D.2.2]⟩
+    fun D ↦ ⟨(Place.orderSystem hF).divisorClass D.val, by rw [degreeClass_divisorClass,
+      D.property.2]⟩
   have hpart : effectiveDivisorCount k F n =
       ∑ c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)},
-        Nat.card ↥(classCompleteLinearSystem hF c.1) := by
+        Nat.card ↥(classCompleteLinearSystem hF c.val) := by
     rw [effectiveDivisorCount_def, ← Fintype.card_eq_nat_card,
       Fintype.card_congr (Equiv.sigmaFiberEquiv f).symm, Fintype.card_sigma]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [Fintype.card_eq_nat_card]
     exact Nat.card_congr
-      { toFun := fun D ↦ ⟨D.1.1, D.1.2.1, congr_arg Subtype.val D.2⟩
-        invFun := fun E ↦ ⟨⟨E.1, E.2.1, by rw [← degreeClass_divisorClass hF E.1, E.2.2, c.2]⟩,
-          Subtype.ext E.2.2⟩
+      { toFun := fun D ↦ ⟨D.val.val, D.val.property.1, congr_arg Subtype.val D.property⟩
+        invFun := fun E ↦ ⟨⟨E.val, E.property.1, by rw [← degreeClass_divisorClass hF E.val,
+          E.property.2, c.property]⟩,
+          Subtype.ext E.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hpart, Finset.mul_sum, finsum_eq_sum_of_fintype]
-  exact Finset.sum_congr rfl fun c _ ↦ card_sub_one_mul_card_classCompleteLinearSystem hF hex c.1
+  exact Finset.sum_congr rfl fun c _ ↦ card_sub_one_mul_card_classCompleteLinearSystem hF hex c.val
 
 private lemma intCast_card_sub_one_mul_effectiveDivisorCount_eq_finsum (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) [Finite k] (n : ℕ) :
     ((Nat.card k : ℤ) - 1) * (effectiveDivisorCount k F n : ℤ) =
       ∑ᶠ c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)},
-        ((Nat.card k : ℤ) ^ classDim hF c.1 - 1) := by
+        ((Nat.card k : ℤ) ^ classDim hF c.val - 1) := by
   have hq : 1 ≤ Nat.card k := Nat.one_le_iff_ne_zero.mpr Nat.card_pos.ne'
   have _ := finite_degreeClass_eq hF (n : ℤ)
   let _ := Fintype.ofFinite {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}
@@ -456,9 +464,9 @@ theorem card_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
   let _ := Fintype.ofFinite {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}
   rw [card_sub_one_mul_effectiveDivisorCount_eq_finsum hF hex n, finsum_eq_sum_of_fintype]
   have hdim (c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}) :
-      classDim hF c.1 = n + 1 - genus k F := by
-    obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.1
-    have hdegD : degree D = (n : ℤ) := by rw [← degreeClass_divisorClass hF D, hD, c.2]
+      classDim hF c.val = n + 1 - genus k F := by
+    obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.val
+    have hdegD : degree D = (n : ℤ) := by rw [← degreeClass_divisorClass hF D, hD, c.property]
     have hRR := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
       (hdegD.symm ▸ hn)
     rw [← hD, classDim_divisorClass]; omega
@@ -483,10 +491,10 @@ noncomputable def canonicalInvolutionEquiv (hF : IsFunctionField k F)
     {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)} ≃
       {c : (Place.orderSystem hF).ClassGroup //
         degreeClass hF c = ((2 * genus k F - 2 - n : ℕ) : ℤ)} where
-  toFun c := ⟨canonicalClass hF hex - c.1, by
-    rw [map_sub, degreeClass_canonicalClass hF hex, c.2]; omega⟩
-  invFun c := ⟨canonicalClass hF hex - c.1, by
-    rw [map_sub, degreeClass_canonicalClass hF hex, c.2]; omega⟩
+  toFun c := ⟨canonicalClass hF hex - c.val, by
+    rw [map_sub, degreeClass_canonicalClass hF hex, c.property]; omega⟩
+  invFun c := ⟨canonicalClass hF hex - c.val, by
+    rw [map_sub, degreeClass_canonicalClass hF hex, c.property]; omega⟩
   left_inv c := Subtype.ext (sub_sub_self _ _)
   right_inv c := Subtype.ext (sub_sub_self _ _)
 
@@ -495,7 +503,7 @@ noncomputable def canonicalInvolutionEquiv (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) (hg : 1 ≤ genus k F) {n : ℕ} (hn : n ≤ 2 * genus k F - 2)
     (c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}) :
     (canonicalInvolutionEquiv hF hex hg hn c : (Place.orderSystem hF).ClassGroup) =
-      canonicalClass hF hex - c.1 := rfl
+      canonicalClass hF hex - c.val := rfl
 
 /-- Underlying divisor class of `(canonicalInvolutionEquiv hF hex hg hn).symm c`. -/
 @[simp] theorem coe_canonicalInvolutionEquiv_symm_apply (hF : IsFunctionField k F)
@@ -503,7 +511,7 @@ noncomputable def canonicalInvolutionEquiv (hF : IsFunctionField k F)
     (c : {c : (Place.orderSystem hF).ClassGroup //
       degreeClass hF c = ((2 * genus k F - 2 - n : ℕ) : ℤ)}) :
     ((canonicalInvolutionEquiv hF hex hg hn).symm c : (Place.orderSystem hF).ClassGroup) =
-      canonicalClass hF hex - c.1 := rfl
+      canonicalClass hF hex - c.val := rfl
 
 /-- **Division-free shell Riemann--Roch duality ($g \ge 1$)**: for $n \le 2g - 2$,
 $q^{g - 1} (q - 1) A_n(F/k) - q^n (q - 1) A_{2g - 2 - n}(F/k) = h_F (q^n - q^{g - 1})$. -/
@@ -530,19 +538,19 @@ theorem pow_mul_card_sub_one_mul_effectiveDivisorCount_sub (hF : IsFunctionField
   obtain ⟨W, hWclass⟩ := (Place.orderSystem hF).divisorClass_surjective (canonicalClass hF hex)
   have hW := isRiemannRochDivisor_of_divisorClass_eq_canonicalClass hF hex hWclass
   have hterm (c : {c : (Place.orderSystem hF).ClassGroup // degreeClass hF c = (n : ℤ)}) :
-      (Nat.card k : ℤ) ^ (genus k F - 1) * ((Nat.card k : ℤ) ^ classDim hF c.1 - 1) -
+      (Nat.card k : ℤ) ^ (genus k F - 1) * ((Nat.card k : ℤ) ^ classDim hF c.val - 1) -
         (Nat.card k : ℤ) ^ n *
-          ((Nat.card k : ℤ) ^ classDim hF (canonicalInvolutionEquiv hF hex hg hn c).1 - 1) =
+          ((Nat.card k : ℤ) ^ classDim hF (canonicalInvolutionEquiv hF hex hg hn c).val - 1) =
         (Nat.card k : ℤ) ^ n - (Nat.card k : ℤ) ^ (genus k F - 1) := by
-    obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.1
-    have hdegD : degree D = (n : ℤ) := by rw [← degreeClass_divisorClass hF D, hD, c.2]
-    have hinv : (canonicalInvolutionEquiv hF hex hg hn c).1 =
+    obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.val
+    have hdegD : degree D = (n : ℤ) := by rw [← degreeClass_divisorClass hF D, hD, c.property]
+    have hinv : (canonicalInvolutionEquiv hF hex hg hn c).val =
         (Place.orderSystem hF).divisorClass (W - D) := by
       rw [coe_canonicalInvolutionEquiv_apply, map_sub, hWclass, hD]
     have hRR := isRiemannRochDivisor_iff.mp hW D
-    have hpow_eq : (Nat.card k : ℤ) ^ (genus k F - 1) * (Nat.card k : ℤ) ^ classDim hF c.1 =
+    have hpow_eq : (Nat.card k : ℤ) ^ (genus k F - 1) * (Nat.card k : ℤ) ^ classDim hF c.val =
         (Nat.card k : ℤ) ^ n *
-          (Nat.card k : ℤ) ^ classDim hF (canonicalInvolutionEquiv hF hex hg hn c).1 := by
+          (Nat.card k : ℤ) ^ classDim hF (canonicalInvolutionEquiv hF hex hg hn c).val := by
       rw [← pow_add, ← pow_add, ← hD, classDim_divisorClass, hinv, classDim_divisorClass]
       exact congr_arg _ (by omega)
     linarith
@@ -771,7 +779,7 @@ theorem sum_coeff_sub_mul_pow_eq_pow_mul_zetaPolynomial (hF : IsFunctionField k 
       Polynomial.C ((Nat.card k : ℤ) ^ genus k F) * zetaPolynomial k F := by
   refine AddMonoidAlgebra.ext (Finsupp.ext fun i ↦ ?_)
   rw [finsetSum_coeff, coeff_C_mul]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
   split_ifs with hi
   · exact pow_mul_coeff_zetaPolynomial_sub hF hD₁ hi
   · rw [coeff_zetaPolynomial_of_gt k F (Nat.lt_of_not_ge hi), mul_zero]

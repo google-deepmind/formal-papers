@@ -9,7 +9,11 @@ public import PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity
 public import PaperLib.Analysis.Sobolev.GagliardoWsp
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.Analysis.Calculus.GraphFlattening
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.Trace.Kernel
@@ -36,6 +40,11 @@ $W^{s,2}(\Omega) \to W^{s,2}(\mathbb{R}^n)$ under standard Lean axioms:
 ## Main declarations
 
 * `MeasureTheory.exists_fractional_extension_of_isBoundedLipschitzDomain`
+
+## References
+
+* Joshua M. Siktar, *Existence of Solutions for Fractional Optimal Control Problems with
+  Superlinear-subcritical Controls*, arXiv:2408.09586 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1177,7 +1186,8 @@ theorem exists_fractional_extension_of_isBoundedLipschitzDomain
   have hEv_lt : ∫⁻ z, ‖Ev z‖ₑ ^ (2 : ℝ) ∂volume + TauCeti.gagliardoEnergy 2 s Set.univ Ev < ⊤ :=
     hEv_energy.trans_lt hRHS_lt
   have hEv_lp : MemLp Ev (ENNReal.ofReal 2) (volume.restrict Set.univ) := by
-    rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top
+    rw [memLp_iff_eLpNorm_of_pos (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top
       hEv_m.aestronglyMeasurable, ENNReal.toReal_ofReal zero_le_two, Measure.restrict_univ]
     exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) (lt_of_le_of_lt le_self_add hEv_lt).ne
   have hEv_mem : TauCeti.MemWsp 2 s Set.univ Ev :=

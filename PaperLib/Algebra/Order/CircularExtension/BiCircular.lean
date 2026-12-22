@@ -53,6 +53,11 @@ This file develops right-invariant and bi-invariant circular orderings on groups
 - `Order.Circular.isBiCircularlyOrderable_circle`, `Order.Circular.not_isLeftOrderable_circle`,
   `Order.Circular.not_isBiCircularlyOrderable_of_conj_inv`,
   `Order.Circular.exists_isCircularlyOrderable_and_not_isBiCircularlyOrderable`.
+
+## References
+
+* Idrissa Ba, Mohamed Elhamdadi, *Circular orderability and quandles*, arXiv:2204.09458 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -609,19 +614,20 @@ induced by projecting onto the first coordinate `Γ`. -/
 @[instance_reducible]
 def prodUnitAddCircleFiberLinearOrder (Γ : Type*) [LinearOrder Γ] (c : UnitAddCircle) :
     LinearOrder {p : Γ × Multiplicative UnitAddCircle // p.2.toAdd = c} :=
-  LinearOrder.lift' (fun u ↦ u.1.1) fun u v huv ↦
-    Subtype.ext (Prod.ext huv (Multiplicative.toAdd.injective (u.2.trans v.2.symm)))
+  LinearOrder.lift' (fun u ↦ u.val.1) fun u v huv ↦
+    Subtype.ext (Prod.ext huv (Multiplicative.toAdd.injective (u.property.trans v.property.symm)))
 
 /-- Definitional unfolding of `Order.Circular.prodUnitAddCircleFiberLinearOrder`. -/
 theorem prodUnitAddCircleFiberLinearOrder_def (Γ : Type*) [LinearOrder Γ] (c : UnitAddCircle) :
     prodUnitAddCircleFiberLinearOrder Γ c =
-      LinearOrder.lift' (fun u ↦ u.1.1) fun u v huv ↦
-        Subtype.ext (Prod.ext huv (Multiplicative.toAdd.injective (u.2.trans v.2.symm))) := rfl
+      LinearOrder.lift' (fun u ↦ u.val.1) fun u v huv ↦
+        Subtype.ext (Prod.ext huv (Multiplicative.toAdd.injective
+            (u.property.trans v.property.symm))) := rfl
 
 @[simp, grind =]
 theorem prodUnitAddCircleFiberLinearOrder_le_iff {Γ : Type*} [LinearOrder Γ] {c : UnitAddCircle}
     {u v : {p : Γ × Multiplicative UnitAddCircle // p.2.toAdd = c}} :
-    @LE.le _ (prodUnitAddCircleFiberLinearOrder Γ c).toLE u v ↔ u.1.1 ≤ v.1.1 := Iff.rfl
+    @LE.le _ (prodUnitAddCircleFiberLinearOrder Γ c).toLE u v ↔ u.val.1 ≤ v.val.1 := Iff.rfl
 
 /-- Canonical lexicographic `CircularOrder` on `Γ × Multiplicative UnitAddCircle` extending the
 standard circular order on `UnitAddCircle` by the linear order on `Γ` along `p ↦ p.2.toAdd`. -/

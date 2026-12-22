@@ -150,7 +150,7 @@ lemma idealOfSubset_def (Z : Set (BalmerSpectrum C)) :
 /-- `idealOfSubset Z` is the intersection $\bigcap_{\mathcal{P} \notin Z} \mathcal{P}$ of all
 prime thick tensor-ideals outside `Z`. -/
 theorem idealOfSubset_eq_iInf (Z : Set (BalmerSpectrum C)) :
-    idealOfSubset Z = ⨅ P : {P : BalmerSpectrum C // P ∉ Z}, P.1.carrier := by
+    idealOfSubset Z = ⨅ P : {P : BalmerSpectrum C // P ∉ Z}, P.val.carrier := by
   ext X; rw [mem_idealOfSubset_iff, iInf_apply, iInf_Prop_eq]
   exact ⟨fun h ⟨P, hPZ⟩ ↦ by_contra fun hPX ↦ hPZ (h hPX),
     fun h P hPX ↦ by_contra fun hPZ ↦ hPX (h ⟨P, hPZ⟩)⟩
@@ -209,7 +209,7 @@ lemma mem_openKernel_iff_subset_balmerOpen (U : Set (BalmerSpectrum C)) (X : C) 
 /-- `openKernel U` is the intersection $\bigcap_{\mathcal{P} \in U} \mathcal{P}$ of all primes in
 `U`. -/
 theorem openKernel_eq_iInf (U : Set (BalmerSpectrum C)) :
-    openKernel U = ⨅ P : {P : BalmerSpectrum C // P ∈ U}, P.1.carrier := by
+    openKernel U = ⨅ P : {P : BalmerSpectrum C // P ∈ U}, P.val.carrier := by
   ext X; rw [mem_openKernel_iff, iInf_apply, iInf_Prop_eq]
   exact ⟨fun h ⟨P, hPU⟩ ↦ h P hPU, fun h P hPU ↦ h ⟨P, hPU⟩⟩
 

@@ -824,7 +824,9 @@ theorem isKillingField_of_isTriholomorphic (hHK : H.IsHyperkahler) (hX : H.IsTri
   have hf : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ ⟪e0, μ y⟫) x :=
     (hμ.contMDiff_inner_dir e0 x).of_le (by simp)
   have hsymm := Manifold.hessian_symm x hf u (H.structI x u)
-  rw [Manifold.hessian_def, Manifold.hessian_def, hμ.leviCivita_mgradient_inner_dir hHK hX e0 x u,
+  rw [I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    hμ.leviCivita_mgradient_inner_dir hHK hX e0 x u,
     hμ.leviCivita_mgradient_inner_dir hHK hX e0 x (H.structI x u)] at hsymm
   have he0 (w : TangentSpace I x) : H.twistorSection e0 x w = H.structI x w := by
     simp [e0, twistorSection_apply]

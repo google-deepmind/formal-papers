@@ -401,7 +401,7 @@ theorem tendsto_measure_exists_lt_norm_ge_mul_sqrt {X : ℕ → Ω → E}
         hL2.aestronglyMeasurable]
     simp_rw [eNorm_norm]
   have hnorm_L2 : MemLp (fun ω ↦ ‖X 0 ω‖) 2 P := by
-    rw [MemLp]; exact hnorm_eLp.trans_lt hL2.eLpNorm_lt_top
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]; exact hnorm_eLp.trans_lt hL2.eLpNorm_lt_top
   have hsq_int : Integrable (fun ω ↦ ‖X 0 ω‖ ^ 2) P := hnorm_L2.integrable_sq
   let A (n : ℕ) : Set Ω := {ω | ε * √(n : ℝ) ≤ ‖X 0 ω‖}
   have hA_null (n : ℕ) : NullMeasurableSet (A n) P :=

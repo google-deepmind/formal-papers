@@ -41,7 +41,8 @@ two-step accelerated gossip protocols:
 * `Polynomial.liuMorsePoly`, `Polynomial.liuMorsePoly_zero`, `Polynomial.liuMorsePoly_one`,
   `Polynomial.liuMorsePoly_add_two`, `Polynomial.liuMorsePoly_zero_param`,
   `Polynomial.liuMorsePoly_eval_one`, `Polynomial.liuMorsePoly_eval_eq_chebyshevU`,
-  `Polynomial.abs_liuMorsePoly_eval_le`, `Polynomial.abs_liuMorsePoly_eval_sq_le_half`,
+  `Polynomial.abs_liuMorsePoly_eval_le`, `Polynomial.liuMorse_envelope_le_geometric`,
+  `Polynomial.abs_liuMorsePoly_eval_le_geometric`, `Polynomial.abs_liuMorsePoly_eval_sq_le_half`,
   `Polynomial.abs_liuMorsePoly_eval_sq_le_of_eps`.
 * `Polynomial.chebyshevGossipPoly`, `Polynomial.chebyshevGossipPoly_def`,
   `Polynomial.chebyshevGossipPoly_zero`, `Polynomial.chebyshevGossipPoly_one`,
@@ -49,9 +50,15 @@ two-step accelerated gossip protocols:
   `Polynomial.chebyshevGossipPoly_eval_one`, `Polynomial.abs_chebyshevGossipPoly_eval_le`,
   `Polynomial.abs_chebyshevGossipPoly_eval_sq_le_half`,
   `Polynomial.abs_chebyshevGossipPoly_eval_sq_le_of_eps`.
+
+## References
+
+* Yan Huang, Jinming Xu, Jiming Chen, Karl Henrik Johansson, *An Optimistic Gradient Tracking
+  Method for Distributed Minimax Optimization*, arXiv:2508.21431 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Polynomial
 
@@ -61,6 +68,7 @@ section MomentumParam
 
 /-- Liu–Morse accelerated gossip momentum parameter
 `η(ρ) = (1 - √(1 - ρ)) / (1 + √(1 - ρ))`. -/
+@[expose]
 noncomputable def chebyshevGossipMomentum (ρ : ℝ) : ℝ :=
   (1 - Real.sqrt (1 - ρ)) / (1 + Real.sqrt (1 - ρ))
 
@@ -191,6 +199,7 @@ section Polynomials
 
 /-- Polynomial sequence generating the Liu–Morse accelerated gossip iteration:
 `P_0(X) = 1`, `P_1(X) = (1 + η) X - η`, `P_{t+2}(X) = (1 + η) X P_{t+1}(X) - η P_t(X)`. -/
+@[expose]
 noncomputable def liuMorsePoly (η : ℝ) : ℕ → ℝ[X]
   | 0 => 1
   | 1 => (1 + η) • X - C η
@@ -415,6 +424,104 @@ theorem abs_liuMorsePoly_eval_le {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) (t : ℕ
   exact abs_chebyshevU_sub_mul_le hq0 hq1 t (div_nonneg hlam0 hr_pos.le)
     ((div_le_one hr_pos).mpr hlam1)
 
+/-- Pure geometric upper bound on the Liu–Morse scalar envelope: for `0 ≤ ρ < 1` and every `t : ℕ`,
+`((1 - √η(ρ)) * t + 2) * (√η(ρ)) ^ t ≤ 2 * (1 - (1 / √2) * √(1 - √ρ)) ^ t`. -/
+theorem liuMorse_envelope_le_geometric {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (t : ℕ) :
+    ((1 - Real.sqrt (chebyshevGossipMomentum ρ)) * t + 2) *
+        (Real.sqrt (chebyshevGossipMomentum ρ)) ^ t ≤
+      2 * (1 - (1 / Real.sqrt 2) * Real.sqrt (1 - Real.sqrt ρ)) ^ t := by
+  set r := Real.sqrt ρ
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg ρ
+  have hr1 : r < 1 := by simpa [r] using Real.sqrt_lt_sqrt h0 h1
+  have hsq2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have h1_le_sq2 : (1 : ℝ) ≤ Real.sqrt 2 := by
+    rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by norm_num)
+  have hrate_nn : 0 ≤ 1 - (1 / Real.sqrt 2) * Real.sqrt (1 - r) := by
+    have ha_le : Real.sqrt (1 - r) ≤ 1 := by
+      simpa using Real.sqrt_le_sqrt (show 1 - r ≤ 1 by linarith)
+    have hinv_le : 1 / Real.sqrt 2 ≤ 1 := (div_le_one hsq2_pos).mpr h1_le_sq2
+    nlinarith [Real.sqrt_nonneg (1 - r)]
+  rcases h0.eq_or_lt with rfl | hρ_pos
+  · simp only [chebyshevGossipMomentum_zero, Real.sqrt_zero, sub_zero, one_mul]
+    cases t with
+    | zero => simp
+    | succ k =>
+      simp only [zero_pow (Nat.succ_ne_zero k), mul_zero]
+      exact mul_nonneg zero_le_two (pow_nonneg hrate_nn _)
+  · set q := Real.sqrt (chebyshevGossipMomentum ρ)
+    have hq_pos : 0 < q := Real.sqrt_pos.mpr (chebyshevGossipMomentum_pos hρ_pos h1.le)
+    have hq_lt : q < 1 := by
+      simpa [q] using Real.sqrt_lt_sqrt (chebyshevGossipMomentum_nonneg hρ_pos.le)
+        (chebyshevGossipMomentum_lt_one h1)
+    have h1q_pos : 0 < 1 + q := by linarith
+    have hbern : 1 + (t : ℝ) * ((1 - q) / (1 + q)) ≤ (2 / (1 + q)) ^ t := by
+      have h2q : 2 / (1 + q) = 1 + (1 - q) / (1 + q) := by field_simp [h1q_pos.ne']; ring
+      have hge : (-2 : ℝ) ≤ (1 - q) / (1 + q) := by
+        have hpos : 0 ≤ (1 - q) / (1 + q) := div_nonneg (by linarith) h1q_pos.le
+        linarith
+      rw [h2q]; exact one_add_mul_le_pow hge t
+    have hlin : (1 - q) * t + 2 ≤ 2 * (2 / (1 + q)) ^ t := by
+      have hratio : (1 : ℝ) ≤ 2 / (1 + q) := (le_div_iff₀ h1q_pos).mpr (by linarith)
+      have ht1 : (1 - q) * t ≤ 2 * ((t : ℝ) * ((1 - q) / (1 + q))) := by
+        calc (1 - q) * t = (1 - q) * t * 1 := by ring
+          _ ≤ (1 - q) * t * (2 / (1 + q)) :=
+              mul_le_mul_of_nonneg_left hratio (mul_nonneg (by linarith) (Nat.cast_nonneg t))
+          _ = 2 * ((t : ℝ) * ((1 - q) / (1 + q))) := by ring
+      linarith
+    set s := Real.sqrt (1 - ρ)
+    have hs_pos : 0 < s := Real.sqrt_pos.mpr (by linarith)
+    have hr_pos : 0 < r := Real.sqrt_pos.mpr hρ_pos
+    have hr2 : r ^ 2 = ρ := Real.sq_sqrt hρ_pos.le
+    have hs2 : s ^ 2 = 1 - ρ := Real.sq_sqrt (by linarith)
+    have h1s_pos : 0 < 1 + s := by linarith
+    have hq_alt : q = r / (1 + s) := by
+      rw [show q = Real.sqrt (chebyshevGossipMomentum ρ) from rfl,
+        sqrt_chebyshevGossipMomentum hρ_pos h1.le]
+      change (1 - s) / r = r / (1 + s)
+      field_simp [hr_pos.ne', h1s_pos.ne']
+      nlinarith [hr2, hs2]
+    set a := Real.sqrt (1 - r)
+    set b := Real.sqrt (1 + r)
+    have ha_pos : 0 < a := Real.sqrt_pos.mpr (by linarith)
+    have hb_pos : 0 < b := Real.sqrt_pos.mpr (by linarith)
+    have ha2 : a ^ 2 = 1 - r := Real.sq_sqrt (by linarith)
+    have hb2 : b ^ 2 = 1 + r := Real.sq_sqrt (by linarith)
+    have hs_ab : s = a * b := by
+      dsimp only [s, a, b]
+      rw [← Real.sqrt_mul (by linarith)]
+      congr 1; nlinarith [hr2]
+    have hgap : (1 - q) / (1 + q) = a / b := by
+      have hab_pos : 0 < a + b := by linarith
+      have hnum : 1 + s - r = a * (a + b) := by rw [hs_ab]; nlinarith [ha2]
+      have hden : 1 + s + r = b * (a + b) := by rw [hs_ab]; nlinarith [hb2]
+      rw [hq_alt]
+      have hsub : 1 - r / (1 + s) = (1 + s - r) / (1 + s) := by field_simp [h1s_pos.ne']
+      have hadd : 1 + r / (1 + s) = (1 + s + r) / (1 + s) := by field_simp [h1s_pos.ne']
+      rw [hsub, hadd, div_div_div_cancel_right₀ h1s_pos.ne', hnum, hden,
+        mul_div_mul_right a b hab_pos.ne']
+    have hb_le : b ≤ Real.sqrt 2 := Real.sqrt_le_sqrt (by linarith)
+    have hlow : (1 / Real.sqrt 2) * a ≤ (1 - q) / (1 + q) := by
+      calc (1 / Real.sqrt 2) * a = a / Real.sqrt 2 := by ring
+        _ ≤ a / b := div_le_div_of_nonneg_left ha_pos.le hb_pos hb_le
+        _ = (1 - q) / (1 + q) := hgap.symm
+    have h2q_eq : 2 * q / (1 + q) = 1 - (1 - q) / (1 + q) := by field_simp [h1q_pos.ne']; ring
+    have hrate_le : 2 * q / (1 + q) ≤ 1 - (1 / Real.sqrt 2) * a := by linarith
+    calc ((1 - q) * t + 2) * q ^ t
+        ≤ (2 * (2 / (1 + q)) ^ t) * q ^ t :=
+          mul_le_mul_of_nonneg_right hlin (pow_nonneg hq_pos.le t)
+      _ = 2 * (2 * q / (1 + q)) ^ t := by rw [mul_assoc, ← mul_pow]; congr 2; ring
+      _ ≤ 2 * (1 - (1 / Real.sqrt 2) * a) ^ t :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hrate_le t) zero_le_two
+
+/-- Pure geometric uniform envelope for the Liu–Morse polynomial on `[0, √ρ]` when `0 < ρ < 1`:
+`|P_t(λ)| ≤ 2 * (1 - (1 / √2) * √(1 - √ρ)) ^ t`. -/
+theorem abs_liuMorsePoly_eval_le_geometric {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) (t : ℕ)
+    {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ Real.sqrt ρ) :
+    |(liuMorsePoly (chebyshevGossipMomentum ρ) t).eval lam| ≤
+      2 * (1 - (1 / Real.sqrt 2) * Real.sqrt (1 - Real.sqrt ρ)) ^ t :=
+  (abs_liuMorsePoly_eval_le h0 h1 t hlam0 hlam1).trans
+    (liuMorse_envelope_le_geometric h0.le h1 t)
+
 private lemma add_two_mul_exp_neg_le_four_mul_exp_neg_two {u : ℝ} (hu : 2 ≤ u) :
     (u + 2) * Real.exp (-u) ≤ 4 * Real.exp (-2) := by
   set δ := u - 2
@@ -438,7 +545,7 @@ private lemma sixteen_mul_exp_neg_four_lt_half : (16 : ℝ) * Real.exp (-4) < 1 
     have h4 : (32 : ℝ) < (2.7 : ℝ) ^ 4 := by norm_num
     have hpow : (2.7 : ℝ) ^ 4 < (Real.exp 1) ^ 4 :=
       pow_lt_pow_left₀ he (by norm_num) (by norm_num)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     simpa using lt_trans h4 hpow
   rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_div_iff₀ (Real.exp_pos 4) (by norm_num)]
   linarith
@@ -455,7 +562,7 @@ private lemma abs_liuMorsePoly_eval_sq_decay {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ <
     linarith
   have hpow : q ^ t ≤ Real.exp (-(1 - q) * t) := by
     calc q ^ t ≤ (Real.exp (-(1 - q))) ^ t := pow_le_pow_left₀ hq_pos.le hq_exp t
-      _ = Real.exp (t * -(1 - q)) := (Real.exp_nat_mul (-(1 - q)) t).symm
+      _ = Real.exp (t * -(1 - q)) := (Real.exp_natCast_mul t (-(1 - q))).symm
       _ = Real.exp (-(1 - q) * t) := by ring_nf
   have h1 : |(liuMorsePoly (chebyshevGossipMomentum ρ) t).eval lam| ≤
       ((1 - q) * t + 2) * Real.exp (-(1 - q) * t) := by
@@ -465,7 +572,7 @@ private lemma abs_liuMorsePoly_eval_sq_decay {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ <
       positivity
     exact ha.trans (mul_le_mul_of_nonneg_left hpow hcoeff)
   have hsq := pow_le_pow_left₀ (abs_nonneg _) h1 2
-  rw [mul_pow, ← Real.exp_nat_mul] at hsq
+  rw [mul_pow, ← Real.exp_natCast_mul] at hsq
   convert hsq using 2
   ring_nf
 
@@ -486,7 +593,7 @@ theorem abs_liuMorsePoly_eval_sq_le_half {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) 
   have hpow : q ^ t ≤ Real.exp (-((1 - q) * t)) := by
     calc q ^ t ≤ (Real.exp (-(1 - q))) ^ t :=
           pow_le_pow_left₀ (Real.sqrt_nonneg _) (by linarith [Real.add_one_le_exp (-(1 - q))]) t
-      _ = Real.exp (t * -(1 - q)) := (Real.exp_nat_mul (-(1 - q)) t).symm
+      _ = Real.exp (t * -(1 - q)) := (Real.exp_natCast_mul t (-(1 - q))).symm
       _ = Real.exp (-((1 - q) * t)) := by ring_nf
   have h1 : |(liuMorsePoly (chebyshevGossipMomentum ρ) t).eval lam| ≤
       4 * Real.exp (-2) := by
@@ -497,7 +604,7 @@ theorem abs_liuMorsePoly_eval_sq_le_half {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) 
   have hsq : |(liuMorsePoly (chebyshevGossipMomentum ρ) t).eval lam| ^ 2 ≤
       16 * Real.exp (-4) := by
     have hs := pow_le_pow_left₀ (abs_nonneg _) h1 2
-    rw [mul_pow, ← Real.exp_nat_mul] at hs
+    rw [mul_pow, ← Real.exp_natCast_mul] at hs
     convert hs using 1
     ring_nf
   exact hsq.trans sixteen_mul_exp_neg_four_lt_half.le
@@ -540,7 +647,7 @@ theorem abs_liuMorsePoly_eval_sq_le_of_eps {ρ ε : ℝ} (h0 : 0 < ρ) (h1 : ρ 
       have hpoly_sq : (u + 2) ^ 2 ≤ (4 * Real.exp (u / 2 - 1)) ^ 2 :=
         pow_le_pow_left₀ (by linarith) hpoly 2
       have hpoly_rw : (4 * Real.exp (u / 2 - 1)) ^ 2 = 16 * Real.exp (u - 2) := by
-        rw [mul_pow, ← Real.exp_nat_mul]
+        rw [mul_pow, ← Real.exp_natCast_mul]
         congr 1 <;> ring_nf
       rw [hpoly_rw] at hpoly_sq
       calc (u + 2) ^ 2 * Real.exp (-2 * u)
@@ -559,7 +666,7 @@ theorem abs_liuMorsePoly_eval_sq_le_of_eps {ρ ε : ℝ} (h0 : 0 < ρ) (h1 : ρ 
     have he2 : 16 * Real.exp (-2) ≤ 4 := by
       have he : (2 : ℝ) ^ 2 < (Real.exp 1) ^ 2 :=
         pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul] at he
+      rw [← Real.exp_natCast_mul] at he
       have hexp2 : (4 : ℝ) < Real.exp 2 := by norm_num at he; exact he
       rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos 2)]
       linarith
@@ -573,6 +680,7 @@ theorem abs_liuMorsePoly_eval_sq_le_of_eps {ρ ε : ℝ} (h0 : 0 < ρ) (h1 : ρ 
 
 /-- First-kind Chebyshev accelerated gossip polynomial `T_t(X / r) / T_t(1 / r)` for `0 < r < 1`
 (falling back to `1` at `t = 0` and `X` at `t ≥ 1` when `r ≤ 0`). -/
+@[expose]
 noncomputable def chebyshevGossipPoly (r : ℝ) (t : ℕ) : ℝ[X] :=
   if r ≤ 0 then (if t = 0 then 1 else X)
   else ((Chebyshev.T ℝ t).eval r⁻¹)⁻¹ • ((Chebyshev.T ℝ t).comp (r⁻¹ • X))
@@ -705,7 +813,7 @@ theorem abs_chebyshevGossipPoly_eval_le {r : ℝ} (h0 : 0 < r) (h1 : r < 1) (t :
     have hpow_ge : (1 - Real.sqrt (1 - r))⁻¹ ^ t ≤ Real.exp ((t : ℝ) * c) := by
       calc (1 - Real.sqrt (1 - r))⁻¹ ^ t ≤ (Real.exp c) ^ t :=
             pow_le_pow_left₀ (inv_pos.mpr h1r_pos).le hexp_c_ge t
-        _ = Real.exp (t * c) := (Real.exp_nat_mul c t).symm
+        _ = Real.exp (t * c) := (Real.exp_natCast_mul t c).symm
     have heneg_nonneg : 0 ≤ Real.exp (-((t : ℝ) * c)) := (Real.exp_pos _).le
     push_cast
     linarith
@@ -734,14 +842,14 @@ private lemma abs_chebyshevGossipPoly_eval_sq_le_of_exp {r c : ℝ} (h0 : 0 < r)
   have hpow : (1 - d) ^ t ≤ Real.exp (-d * t) := by
     have h1d : 1 - d ≤ Real.exp (-d) := by linarith [Real.add_one_le_exp (-d)]
     calc (1 - d) ^ t ≤ (Real.exp (-d)) ^ t := pow_le_pow_left₀ (by linarith) h1d t
-      _ = Real.exp (t * -d) := (Real.exp_nat_mul (-d) t).symm
+      _ = Real.exp (t * -d) := (Real.exp_natCast_mul t (-d)).symm
       _ = Real.exp (-d * t) := by ring_nf
   have h1 : |(chebyshevGossipPoly r t).eval lam| ≤ 2 * Real.exp (-d * t) :=
     (abs_chebyshevGossipPoly_eval_le h0 h1 t hlam).trans
       (mul_le_mul_of_nonneg_left hpow zero_le_two)
   have hsq : |(chebyshevGossipPoly r t).eval lam| ^ 2 ≤ 4 * Real.exp (-2 * (d * t)) := by
     have hs := pow_le_pow_left₀ (abs_nonneg _) h1 2
-    rw [mul_pow, ← Real.exp_nat_mul] at hs
+    rw [mul_pow, ← Real.exp_natCast_mul] at hs
     convert hs using 1
     ring_nf
   have hexp : Real.exp (-2 * (d * t)) ≤ Real.exp (-c) :=

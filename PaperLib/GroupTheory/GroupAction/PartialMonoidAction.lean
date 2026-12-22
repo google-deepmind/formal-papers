@@ -83,6 +83,8 @@ $\mathrm{PT}(X) = \mathrm{End}_{\mathbf{Par}}(X)$, proved unconditionally under 
   Monographs **224**, Amer. Math. Soc., 2017, `doi:10.1090/surv/224`.
 - S. Mac Lane, *Categories for the Working Mathematician*, 2nd ed., Springer-Verlag, New York,
   1998, `doi:10.1007/978-1-4757-4721-8`, ISBN `978-0-387-98403-2`, Zbl `0906.18001`.
+* Ramón H. Ruiz-Medina, *A note on simple actions of small monoids*, arXiv:2607.22946 (2026)
+  (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -350,7 +352,7 @@ def IsTotal.toMulAction {α : PartialMonoidAction M X} (hα : α.IsTotal) : MulA
 /-- Canonical equivalence between total partial monoid actions of $M$ on $X$ and `MulAction M X`. -/
 @[expose] def isTotalEquivMulAction :
     {α : PartialMonoidAction M X // α.IsTotal} ≃ MulAction M X where
-  toFun α := α.2.toMulAction
+  toFun α := α.property.toMulAction
   invFun inst := @Subtype.mk _ _ (@ofMulAction M X _ inst) (@isTotal_ofMulAction M X _ inst)
   left_inv := fun ⟨α, hα⟩ ↦ Subtype.ext <| ext_mem fun m x y ↦ by
     change y ∈ Part.some ((α.act m x).get (hα m x)) ↔ y ∈ α.act m x; rw [Part.some_get]
@@ -359,7 +361,7 @@ def IsTotal.toMulAction {α : PartialMonoidAction M X} (hα : α.IsTotal) : MulA
 /-- Forward evaluation of `isTotalEquivMulAction`. -/
 @[simp, grind =] theorem isTotalEquivMulAction_apply
     (α : {α : PartialMonoidAction M X // α.IsTotal}) :
-    isTotalEquivMulAction α = α.2.toMulAction := rfl
+    isTotalEquivMulAction α = α.property.toMulAction := rfl
 
 /-- Underlying partial action of `isTotalEquivMulAction.symm inst`. -/
 @[simp, grind =] theorem coe_isTotalEquivMulAction_symm_apply (inst : MulAction M X) :
@@ -676,56 +678,57 @@ theorem Equiv.isInvariant_image_iff {α : PartialMonoidAction M X} {β : Partial
 
 private lemma mem_restrict_part_iff (α : PartialMonoidAction M X) {S : Set X}
     (hS : α.IsInvariant S) (k : M) (a b : S) :
-    b ∈ (⟨(α.act k a.1).Dom,
-      fun hd ↦ ⟨(α.act k a.1).get hd, hS k a.1 a.2 _ (Part.get_mem hd)⟩⟩ : Part S) ↔
-      b.1 ∈ α.act k a.1 := by
+    b ∈ (⟨(α.act k a.val).Dom,
+      fun hd ↦ ⟨(α.act k a.val).get hd, hS k a.val a.property _ (Part.get_mem hd)⟩⟩ : Part S) ↔
+      b.val ∈ α.act k a.val := by
   simp only [Part.mem_mk_iff, Subtype.ext_iff]; rfl
 
 /-- Restrict a partial monoid action $\alpha$ on $X$ to an $\alpha$-invariant subset
 $S \subseteq X$. -/
 @[expose] def restrict (α : PartialMonoidAction M X) {S : Set X} (hS : α.IsInvariant S) :
     PartialMonoidAction M S where
-  act m s := ⟨(α.act m s.1).Dom, fun hd ↦ ⟨(α.act m s.1).get hd, hS m s.1 s.2 _ (Part.get_mem hd)⟩⟩
+  act m s := ⟨(α.act m s.val).Dom, fun hd ↦ ⟨(α.act m s.val).get hd,
+    hS m s.val s.property _ (Part.get_mem hd)⟩⟩
   act_one := funext fun s ↦ Part.ext fun t ↦ by
     simp only [Part.mem_mk_iff, Subtype.ext_iff, α.act_one_apply, Part.some_dom, Part.get_some,
       exists_const, PFun.id_apply, Part.mem_some_iff, eq_comm]
   act_mul m n := funext fun s ↦ Part.ext fun u ↦ by
-    change u ∈ (⟨(α.act (m * n) s.1).Dom, _⟩ : Part S) ↔
-      u ∈ (⟨(α.act n s.1).Dom, _⟩ : Part S).bind fun t ↦ ⟨(α.act m t.1).Dom, _⟩
+    change u ∈ (⟨(α.act (m * n) s.val).Dom, _⟩ : Part S) ↔
+      u ∈ (⟨(α.act n s.val).Dom, _⟩ : Part S).bind fun t ↦ ⟨(α.act m t.val).Dom, _⟩
     rw [mem_restrict_part_iff, α.mem_act_mul_iff, Part.mem_bind_iff]
-    exact ⟨fun ⟨y, hy, hu⟩ ↦ ⟨⟨y, hS n s.1 s.2 y hy⟩,
+    exact ⟨fun ⟨y, hy, hu⟩ ↦ ⟨⟨y, hS n s.val s.property y hy⟩,
         (mem_restrict_part_iff α hS n s _).mpr hy, (mem_restrict_part_iff α hS m _ u).mpr hu⟩,
-      fun ⟨t, ht, hu⟩ ↦ ⟨t.1,
+      fun ⟨t, ht, hu⟩ ↦ ⟨t.val,
         (mem_restrict_part_iff α hS n s t).mp ht, (mem_restrict_part_iff α hS m t u).mp hu⟩⟩
 
 /-- Domain characterization for the restricted action `α.restrict hS`. -/
 @[simp, grind =] theorem dom_act_restrict_iff (α : PartialMonoidAction M X) {S : Set X}
     (hS : α.IsInvariant S) (m : M) (s : S) :
-    ((α.restrict hS).act m s).Dom ↔ (α.act m s.1).Dom := Iff.rfl
+    ((α.restrict hS).act m s).Dom ↔ (α.act m s.val).Dom := Iff.rfl
 
 /-- Graph-membership characterization for the restricted action `α.restrict hS`. -/
 @[simp, grind =] theorem mem_act_restrict_iff (α : PartialMonoidAction M X) {S : Set X}
     (hS : α.IsInvariant S) {m : M} {s t : S} :
-    t ∈ (α.restrict hS).act m s ↔ t.1 ∈ α.act m s.1 :=
+    t ∈ (α.restrict hS).act m s ↔ t.val ∈ α.act m s.val :=
   mem_restrict_part_iff α hS m s t
 
 /-- Canonical inclusion morphism `(S, α.restrict hS) → (X, α)` along `Subtype.val`. -/
 @[expose] def subtypeHom (α : PartialMonoidAction M X) {S : Set X} (hS : α.IsInvariant S) :
-    Hom (α.restrict hS) α := ⟨Subtype.val, fun m s ↦ Part.eta (α.act m s.1)⟩
+    Hom (α.restrict hS) α := ⟨Subtype.val, fun m s ↦ Part.eta (α.act m s.val)⟩
 
 /-- Pointwise evaluation of the canonical inclusion morphism `α.subtypeHom hS`. -/
 @[simp] theorem subtypeHom_apply (α : PartialMonoidAction M X) {S : Set X}
-    (hS : α.IsInvariant S) (s : S) : α.subtypeHom hS s = s.1 := rfl
+    (hS : α.IsInvariant S) (s : S) : α.subtypeHom hS s = s.val := rfl
 
 /-- Universal subaction characterization: $\beta$ on $S \subseteq X$ makes `Subtype.val : S → X` a
 morphism `Hom β α` iff $S$ is $\alpha$-invariant and $\beta = \alpha.\mathrm{restrict}\;hS$. -/
 theorem exists_hom_subtypeVal_iff {α : PartialMonoidAction M X} {S : Set X}
     {β : PartialMonoidAction M S} :
-    (∃ f : Hom β α, ∀ s : S, f s = s.1) ↔ ∃ hS : α.IsInvariant S, β = α.restrict hS := by
+    (∃ f : Hom β α, ∀ s : S, f s = s.val) ↔ ∃ hS : α.IsInvariant S, β = α.restrict hS := by
   refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun ⟨hS, hβ⟩ ↦ ⟨hβ ▸ α.subtypeHom hS, fun s ↦ by subst hβ; rfl⟩⟩
   have hS : α.IsInvariant S := fun m x hx y hy ↦ by
     have hy' : y ∈ α.act m (f ⟨x, hx⟩) := by rwa [hf]
-    obtain ⟨t, -, rfl⟩ := f.mem_act_map_iff.mp hy'; rw [hf]; exact t.2
+    obtain ⟨t, -, rfl⟩ := f.mem_act_map_iff.mp hy'; rw [hf]; exact t.property
   refine ⟨hS, ext_mem fun m s t ↦ ?_⟩
   rw [α.mem_act_restrict_iff hS, ← hf s, ← hf t, f.mem_act_map_iff]
   exact ⟨fun h ↦ ⟨t, h, rfl⟩,

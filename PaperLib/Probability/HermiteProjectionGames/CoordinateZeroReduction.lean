@@ -25,6 +25,11 @@ strip `L²` concentration inequality for degree-3 Hermite chaos projections.
 * `ProbabilityTheory.integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le` and
   `ProbabilityTheory.norm_hermiteProj_three_sq_le_of_eq_zero_outside_strip`: strip concentration
   inequality for degree-3 Hermite chaos projections.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -278,21 +283,21 @@ private theorem div_factorial_hermite_le_one {d : ℕ} (hd : d ≤ 3) {t : ℝ} 
     linarith
 
 private def consDegreeThreeEquiv (m : ℕ) :
-    ((d : Fin 4) × ↥(degreeMultiIndexFinset m (3 - d.1))) ≃
+    ((d : Fin 4) × ↥(degreeMultiIndexFinset m (3 - d.val))) ≃
       ↥(degreeMultiIndexFinset (m + 1) 3) where
-  toFun p := ⟨Fin.cons (p.1.1 : ℕ) p.2.1, by
+  toFun p := ⟨Fin.cons (p.1.val : ℕ) p.2.val, by
     rw [mem_degreeMultiIndexFinset_iff, Fin.sum_cons]
-    have hp := mem_degreeMultiIndexFinset_iff.1 p.2.2
-    have hd : p.1.1 ≤ 3 := Nat.lt_succ_iff.1 p.1.2
+    have hp := mem_degreeMultiIndexFinset_iff.1 p.2.property
+    have hd : p.1.val ≤ 3 := Nat.lt_succ_iff.1 p.1.isLt
     omega⟩
   invFun α :=
-    have hα : α.1 0 ≤ 3 := by
-      have h := mem_degreeMultiIndexFinset_iff.1 α.2
+    have hα : α.val 0 ≤ 3 := by
+      have h := mem_degreeMultiIndexFinset_iff.1 α.property
       rw [Fin.sum_univ_succ] at h
       omega
-    ⟨⟨α.1 0, Nat.lt_succ_of_le hα⟩, ⟨Fin.tail α.1, by
+    ⟨⟨α.val 0, Nat.lt_succ_of_le hα⟩, ⟨Fin.tail α.val, by
       rw [mem_degreeMultiIndexFinset_iff]
-      have h := mem_degreeMultiIndexFinset_iff.1 α.2
+      have h := mem_degreeMultiIndexFinset_iff.1 α.property
       rw [Fin.sum_univ_succ] at h
       exact Nat.eq_sub_of_add_eq' h⟩⟩
   left_inv p := by
@@ -327,30 +332,30 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
       c α • stdGaussianHermiteBasis (m + 1) α :=
     hermiteProj_eq_sum (m + 1) 3 g
   let R : Fin 4 → EuclideanSpace ℝ (Fin m) → ℝ := fun d y ↦
-    ∑ β ∈ degreeMultiIndexFinset m (3 - d.1),
-      c (Fin.cons (d.1 : ℕ) β) * (∏ i : Fin m, aeval (y i) (hermite (β i)) /
+    ∑ β ∈ degreeMultiIndexFinset m (3 - d.val),
+      c (Fin.cons (d.val : ℕ) β) * (∏ i : Fin m, aeval (y i) (hermite (β i)) /
         Real.sqrt ((β i).factorial : ℝ))
   let R_Lp : Fin 4 → Lp ℝ 2 γm := fun d ↦
-    ∑ β ∈ degreeMultiIndexFinset m (3 - d.1),
-      c (Fin.cons (d.1 : ℕ) β) • stdGaussianHermiteBasis m β
+    ∑ β ∈ degreeMultiIndexFinset m (3 - d.val),
+      c (Fin.cons (d.val : ℕ) β) • stdGaussianHermiteBasis m β
   have hR_ae : ∀ d : Fin 4, ⇑(R_Lp d) =ᵐ[γm] R d := fun d ↦ by
-    have hsm : ∀ᵐ y ∂γm, ∀ β ∈ degreeMultiIndexFinset m (3 - d.1),
-        ((c (Fin.cons (d.1 : ℕ) β) • stdGaussianHermiteBasis m β : Lp ℝ 2 γm) y) =
-          c (Fin.cons (d.1 : ℕ) β) * (stdGaussianHermiteBasis m β y) :=
-      (ae_ball_iff (degreeMultiIndexFinset m (3 - d.1)).countable_toSet).2 fun β _ ↦
+    have hsm : ∀ᵐ y ∂γm, ∀ β ∈ degreeMultiIndexFinset m (3 - d.val),
+        ((c (Fin.cons (d.val : ℕ) β) • stdGaussianHermiteBasis m β : Lp ℝ 2 γm) y) =
+          c (Fin.cons (d.val : ℕ) β) * (stdGaussianHermiteBasis m β y) :=
+      (ae_ball_iff (degreeMultiIndexFinset m (3 - d.val)).countable_toSet).2 fun β _ ↦
         Lp.coeFn_smul _ _
-    have hbas : ∀ᵐ y ∂γm, ∀ β ∈ degreeMultiIndexFinset m (3 - d.1),
+    have hbas : ∀ᵐ y ∂γm, ∀ β ∈ degreeMultiIndexFinset m (3 - d.val),
         (stdGaussianHermiteBasis m β y) =
           ∏ i : Fin m, aeval (y i) (hermite (β i)) / Real.sqrt ((β i).factorial : ℝ) :=
-      (ae_ball_iff (degreeMultiIndexFinset m (3 - d.1)).countable_toSet).2 fun β _ ↦
+      (ae_ball_iff (degreeMultiIndexFinset m (3 - d.val)).countable_toSet).2 fun β _ ↦
         coeFn_stdGaussianHermiteBasis m β
-    filter_upwards [Lp.coeFn_fun_finsetSum (degreeMultiIndexFinset m (3 - d.1))
-        (fun β ↦ c (Fin.cons (d.1 : ℕ) β) • stdGaussianHermiteBasis m β), hsm, hbas]
+    filter_upwards [Lp.coeFn_fun_finsetSum (degreeMultiIndexFinset m (3 - d.val))
+        (fun β ↦ c (Fin.cons (d.val : ℕ) β) • stdGaussianHermiteBasis m β), hsm, hbas]
       with y h1 h2 h3
     rw [h1]
     refine Finset.sum_congr rfl fun β hβ ↦ ?_
     rw [h2 β hβ, h3 β hβ]
-  let H1 : Fin 4 → ℝ → ℝ := fun d t ↦ aeval t (hermite d.1) / Real.sqrt ((d.1).factorial : ℝ)
+  let H1 : Fin 4 → ℝ → ℝ := fun d t ↦ aeval t (hermite d.val) / Real.sqrt (d.val.factorial : ℝ)
   have hG_ae : ⇑G =ᵐ[γ] fun x ↦
       ∑ d : Fin 4, H1 d ((splitStdGaussianZero m x).1) * R d ((splitStdGaussianZero m x).2) := by
     rw [hG_eq]
@@ -369,20 +374,21 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
     rw [h1]
     have hsum1 : (∑ α ∈ degreeMultiIndexFinset (m + 1) 3,
         (c α • stdGaussianHermiteBasis (m + 1) α : Lp ℝ 2 γ) x) =
-        ∑ p : (d : Fin 4) × ↥(degreeMultiIndexFinset m (3 - d.1)),
-          c (Fin.cons (p.1.1 : ℕ) p.2.1) *
+        ∑ p : (d : Fin 4) × ↥(degreeMultiIndexFinset m (3 - d.val)),
+          c (Fin.cons (p.1.val : ℕ) p.2.val) *
             (∏ j : Fin (m + 1),
-              aeval (x j) (hermite (((Fin.cons (p.1.1 : ℕ) p.2.1 : Fin (m + 1) → ℕ)) j)) /
-              Real.sqrt (Nat.factorial ((Fin.cons (p.1.1 : ℕ) p.2.1 : Fin (m + 1) → ℕ) j))) := by
+              aeval (x j) (hermite (((Fin.cons (p.1.val : ℕ) p.2.val : Fin (m + 1) → ℕ)) j)) /
+              Real.sqrt
+                (Nat.factorial ((Fin.cons (p.1.val : ℕ) p.2.val : Fin (m + 1) → ℕ) j))) := by
       rw [← Finset.sum_coe_sort (degreeMultiIndexFinset (m + 1) 3)]
       refine (Fintype.sum_equiv (consDegreeThreeEquiv m) _ _ fun p ↦ ?_).symm
-      rw [h2 (consDegreeThreeEquiv m p).1 (consDegreeThreeEquiv m p).2,
-        h3 (consDegreeThreeEquiv m p).1 (consDegreeThreeEquiv m p).2]
+      rw [h2 (consDegreeThreeEquiv m p).val (consDegreeThreeEquiv m p).property,
+        h3 (consDegreeThreeEquiv m p).val (consDegreeThreeEquiv m p).property]
       rfl
     rw [hsum1, Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     dsimp only [H1, R]
-    rw [← Finset.sum_coe_sort (degreeMultiIndexFinset m (3 - d.1)), Finset.mul_sum]
+    rw [← Finset.sum_coe_sort (degreeMultiIndexFinset m (3 - d.val)), Finset.mul_sum]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
     rw [Fin.prod_univ_succ]
     simp only [Fin.cons_zero, Fin.cons_succ, splitStdGaussianZero_fst,
@@ -421,11 +427,11 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
         (I.indicator (fun t ↦ H1 d1 t * H1 d2 t) z.1) * (R d1 z.2 * R d2 z.2))
         (γ1.prod γm) := fun d1 d2 ↦ by
     have hH1_mem : ∀ d : Fin 4, MemLp (H1 d) 2 γ1 := fun d ↦ by
-      have hpol : H1 d = fun t ↦ (hermiteℝ d.1).eval t * (Real.sqrt ((d.1).factorial : ℝ))⁻¹ := by
+      have hpol : H1 d = fun t ↦ (hermiteℝ d.val).eval t * (Real.sqrt (d.val.factorial : ℝ))⁻¹ := by
         ext t
         simp [H1, div_eq_mul_inv, eval_hermiteℝ]
       rw [hpol]
-      exact (memLp_two_eval_gaussianReal 0 1 _).mul_const _
+      exact (memLp_eval_gaussianReal 0 1 _ ENNReal.ofNat_ne_top).mul_const _
     have hint1 : Integrable (fun t : ℝ ↦ I.indicator (fun t ↦ H1 d1 t * H1 d2 t) t) γ1 :=
       ((hH1_mem d1).integrable_mul (hH1_mem d2)).indicator hI_meas
     have hR_eq1 : R d1 =ᵐ[γm] ⇑(R_Lp d1) := (hR_ae d1).symm
@@ -442,17 +448,17 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
     filter_upwards [hR_ae d1, hR_ae d2] with y hy1 hy2
     simp [hy1, hy2, RCLike.inner_apply, conj_trivial, mul_comm]
   have hR_ortho : ∀ d1 d2 : Fin 4, d1 ≠ d2 → ⟪R_Lp d1, R_Lp d2⟫ = 0 := fun d1 d2 hne ↦ by
-    have hmem1 : R_Lp d1 ∈ hermiteChaosSubspace m (3 - d1.1) := by
+    have hmem1 : R_Lp d1 ∈ hermiteChaosSubspace m (3 - d1.val) := by
       refine Submodule.sum_mem _ fun β hβ ↦ Submodule.smul_mem _ _ ?_
       exact Submodule.subset_span ⟨β, hβ, rfl⟩
-    have hmem2 : R_Lp d2 ∈ hermiteChaosSubspace m (3 - d2.1) := by
+    have hmem2 : R_Lp d2 ∈ hermiteChaosSubspace m (3 - d2.val) := by
       refine Submodule.sum_mem _ fun β hβ ↦ Submodule.smul_mem _ _ ?_
       exact Submodule.subset_span ⟨β, hβ, rfl⟩
-    have h1eq : hermiteProj m (3 - d1.1) (R_Lp d1) = R_Lp d1 :=
-      (hermiteChaosSubspace m (3 - d1.1)).starProjection_eq_self_iff.2 hmem1
-    have h2eq : hermiteProj m (3 - d2.1) (R_Lp d2) = R_Lp d2 :=
-      (hermiteChaosSubspace m (3 - d2.1)).starProjection_eq_self_iff.2 hmem2
-    have hdeg_ne : 3 - d1.1 ≠ 3 - d2.1 := by omega
+    have h1eq : hermiteProj m (3 - d1.val) (R_Lp d1) = R_Lp d1 :=
+      (hermiteChaosSubspace m (3 - d1.val)).starProjection_eq_self_iff.2 hmem1
+    have h2eq : hermiteProj m (3 - d2.val) (R_Lp d2) = R_Lp d2 :=
+      (hermiteChaosSubspace m (3 - d2.val)).starProjection_eq_self_iff.2 hmem2
+    have hdeg_ne : 3 - d1.val ≠ 3 - d2.val := by omega
     rw [← h1eq, ← h2eq]
     exact inner_hermiteProj_eq_zero_of_ne m hdeg_ne (R_Lp d1) (R_Lp d2)
   have hF_sum : ∫ z : ℝ × EuclideanSpace ℝ (Fin m), F z ∂(γ1.prod γm) =
@@ -489,7 +495,7 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
       · intro hnmem
         exact absurd hα hnmem
     have hR_norm : ∀ d : Fin 4, ‖R_Lp d‖ ^ 2 =
-        ∑ β ∈ degreeMultiIndexFinset m (3 - d.1), c (Fin.cons (d.1 : ℕ) β) ^ 2 := fun d ↦ by
+        ∑ β ∈ degreeMultiIndexFinset m (3 - d.val), c (Fin.cons (d.val : ℕ) β) ^ 2 := fun d ↦ by
       rw [← real_inner_self_eq_norm_sq]
       simp only [R_Lp, sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right]
       refine Finset.sum_congr rfl fun β hβ ↦ ?_
@@ -503,19 +509,20 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
     simp_rw [hR_norm]
     rw [← Finset.sum_coe_sort (degreeMultiIndexFinset (m + 1) 3)]
     refine (Fintype.sum_equiv (consDegreeThreeEquiv m)
-      (fun p ↦ c (Fin.cons (p.1.1 : ℕ) p.2.1) ^ 2) _ fun p ↦ ?_).symm.trans ?_
-    · rw [hrepr (consDegreeThreeEquiv m p).1 (consDegreeThreeEquiv m p).2]
+      (fun p ↦ c (Fin.cons (p.1.val : ℕ) p.2.val) ^ 2) _ fun p ↦ ?_).symm.trans ?_
+    · rw [hrepr (consDegreeThreeEquiv m p).val (consDegreeThreeEquiv m p).property]
       rfl
     · rw [Fintype.sum_sigma]
       refine Finset.sum_congr rfl fun d _ ↦ ?_
-      rw [← Finset.sum_coe_sort (degreeMultiIndexFinset m (3 - d.1))]
+      rw [← Finset.sum_coe_sort (degreeMultiIndexFinset m (3 - d.val))]
   have hI_int : ∀ d : Fin 4,
       ∫ t : ℝ, I.indicator (fun t ↦ H1 d t ^ 2) t ∂γ1 ≤ γ1.real I := fun d ↦ by
     have hint1 : Integrable (fun t : ℝ ↦ I.indicator (fun t ↦ H1 d t ^ 2) t) γ1 := by
-      have hpol : H1 d = fun t ↦ (hermiteℝ d.1).eval t * (Real.sqrt ((d.1).factorial : ℝ))⁻¹ := by
+      have hpol : H1 d = fun t ↦ (hermiteℝ d.val).eval t * (Real.sqrt (d.val.factorial : ℝ))⁻¹ := by
         ext t
         simp [H1, div_eq_mul_inv, eval_hermiteℝ]
-      have hmem : MemLp (H1 d) 2 γ1 := hpol ▸ (memLp_two_eval_gaussianReal 0 1 _).mul_const _
+      have hmem : MemLp (H1 d) 2 γ1 :=
+        hpol ▸ (memLp_eval_gaussianReal 0 1 _ ENNReal.ofNat_ne_top).mul_const _
       have hsq : Integrable (fun t : ℝ ↦ H1 d t ^ 2) γ1 := by
         simpa [Real.norm_eq_abs, sq_abs] using
           (memLp_two_iff_integrable_sq_norm hmem.aestronglyMeasurable).1 hmem
@@ -526,7 +533,7 @@ theorem integral_indicator_abs_coord_zero_mul_hermiteProj_three_sq_le (m : ℕ)
         I.indicator (fun _ ↦ (1 : ℝ)) t := fun t ↦ by
       by_cases ht : t ∈ I
       · rw [Set.indicator_of_mem ht, Set.indicator_of_mem ht]
-        exact div_factorial_hermite_le_one (Nat.lt_succ_iff.1 d.2)
+        exact div_factorial_hermite_le_one (Nat.lt_succ_iff.1 d.isLt)
           ((show |t| < C from ht).le.trans hC1)
       · rw [Set.indicator_of_notMem ht, Set.indicator_of_notMem ht]
     refine (integral_mono hint1 hint2 hpt).trans_eq ?_

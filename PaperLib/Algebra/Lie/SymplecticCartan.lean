@@ -49,6 +49,11 @@ characterization, height functional, and rank-one symplectic matrix decompositio
 * `LieAlgebra.Symplectic.symplecticBar`, `LieAlgebra.Symplectic.rankOneSymp`,
   `LieAlgebra.Symplectic.rankOneSymp_eq_sum`: symplectic rank-one matrix `r (bar r)ᵀ` and its
   explicit root-vector expansion.
+
+## References
+
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,18 +122,18 @@ def cartanGenDiag (i : Fin n) : diagCartan n R :=
 instance instIsLieAbelianDiagCartan : IsLieAbelian (diagCartan n R) where
   trivial x y := Subtype.ext <| Subtype.ext <| by
     simpa using TauCeti.lie_eq_zero_of_isDiag
-      ((mem_diagCartan_iff n R).mp x.2) ((mem_diagCartan_iff n R).mp y.2)
+      ((mem_diagCartan_iff n R).mp x.property) ((mem_diagCartan_iff n R).mp y.property)
 
 /-- Lower-right diagonal entries of a symplectic matrix are opposite to its upper-left ones. -/
 theorem val_inr_inr_eq_neg_inl_inl (x : sp (Fin n) R) (i : Fin n) :
     (x : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) (.inr i) (.inr i) =
       -(x : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) (.inl i) (.inl i) :=
-  ((Matrix.mem_symplecticLieAlgebra_iff x.1).mp x.2).2.2 i i
+  ((Matrix.mem_symplecticLieAlgebra_iff x.val).mp x.property).2.2 i i
 
 private theorem val_mem_diagonalCartan (h : diagCartan n R) :
     ((h : sp (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) ∈
       TauCeti.diagonalCartan R (Fin n ⊕ Fin n) :=
-  TauCeti.mem_diagonalCartan_iff_isDiag.mpr ((mem_diagCartan_iff n R).mp h.2)
+  TauCeti.mem_diagonalCartan_iff_isDiag.mpr ((mem_diagCartan_iff n R).mp h.property)
 
 /-- Linear equivalence `(Fin n → R) ≃ₗ[R] diagCartan n R` sending `d` to `diag(d, -d)`. -/
 def diagCartanEquiv : (Fin n → R) ≃ₗ[R] diagCartan n R where
@@ -160,7 +165,7 @@ def diagCartanEquiv : (Fin n → R) ≃ₗ[R] diagCartan n R where
     by_cases hab : a = b
     · subst hab
       rcases a with i | i <;> simp [val_inr_inr_eq_neg_inl_inl]
-    · simp [hab, ((mem_diagCartan_iff n R).mp h.2) hab]
+    · simp [hab, ((mem_diagCartan_iff n R).mp h.property) hab]
 
 @[simp] theorem val_diagCartanEquiv (d : Fin n → R) :
     ((diagCartanEquiv n R d : sp (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) =
@@ -239,7 +244,7 @@ theorem val_lie_diagCartan_apply (h : diagCartan n R) (x : sp (Fin n) R) (a b : 
       (((h : sp (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) a a -
         ((h : sp (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) b b) *
         (x : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) a b :=
-  TauCeti.lie_apply_of_mem_diagonalCartan (val_mem_diagonalCartan n R h) x.1 a b
+  TauCeti.lie_apply_of_mem_diagonalCartan (val_mem_diagonalCartan n R h) x.val a b
 
 /-- Self-normalization of `diagCartan n R` whenever `2` is regular in `R`. -/
 theorem diagCartan_normalizer_eq_self (h2 : IsRegular (2 : R)) :
@@ -262,14 +267,14 @@ theorem diagCartan_normalizer_eq_self (h2 : IsRegular (2 : R)) :
     simpa [hij] using hentry i
   · by_cases hij : i = j
     · subst hij
-      have h2x : (2 : R) * (x.1 (.inl i) (.inr i)) = 0 := by
+      have h2x : (2 : R) * (x.val (.inl i) (.inr i)) = 0 := by
         simpa [sub_neg_eq_add, one_add_one_eq_two] using hentry i
       exact h2.left (by simpa using h2x)
     · simpa [hij] using hentry i
   · by_cases hij : i = j
     · subst hij
-      have h2x : (2 : R) * (x.1 (.inr i) (.inl i)) = 0 := by
-        have h' : (-1 - (1 : R)) * (x.1 (.inr i) (.inl i)) = 0 := by simpa using hentry i
+      have h2x : (2 : R) * (x.val (.inr i) (.inl i)) = 0 := by
+        have h' : (-1 - (1 : R)) * (x.val (.inr i) (.inl i)) = 0 := by simpa using hentry i
         linear_combination -h'
       exact h2.left (by simpa using h2x)
     · simpa [hij] using hentry i
@@ -507,32 +512,32 @@ theorem lie_rootVecPosSum_rootVecNegSum {i j : Fin n} (hij : i ≠ j) :
   abel
 
 theorem cartanGen_ne_zero [Nontrivial R] (i : Fin n) : cartanGen n R i ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inl i)) h; simp at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inl i)) h; simp at this
 
 theorem cartanGen_sub_ne_zero [Nontrivial R] {i j : Fin n} (hij : i ≠ j) :
     cartanGen n R i - cartanGen n R j ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inl i)) h; simp [hij.symm] at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inl i)) h; simp [hij.symm] at this
 
 theorem cartanGen_add_ne_zero [Nontrivial R] {i j : Fin n} (hij : i ≠ j) :
     cartanGen n R i + cartanGen n R j ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inl i)) h; simp [hij.symm] at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inl i)) h; simp [hij.symm] at this
 
 theorem rootVecDiff_ne_zero [Nontrivial R] (i j : Fin n) : rootVecDiff n R i j ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inl j)) h; simp at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inl j)) h; simp at this
 
 theorem rootVecPosLong_ne_zero [Nontrivial R] (i : Fin n) : rootVecPosLong n R i ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inr i)) h; simp at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inr i)) h; simp at this
 
 theorem rootVecNegLong_ne_zero [Nontrivial R] (i : Fin n) : rootVecNegLong n R i ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inr i) (.inl i)) h; simp at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inr i) (.inl i)) h; simp at this
 
 theorem rootVecPosSum_ne_zero_of_ne [Nontrivial R] {i j : Fin n} (hij : i ≠ j) :
     rootVecPosSum n R i j ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inl i) (.inr j)) h; simp [hij.symm] at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inl i) (.inr j)) h; simp [hij.symm] at this
 
 theorem rootVecNegSum_ne_zero_of_ne [Nontrivial R] {i j : Fin n} (hij : i ≠ j) :
     rootVecNegSum n R i j ≠ 0 := fun h ↦ by
-  have := congrArg (fun x : sp (Fin n) R ↦ x.1 (.inr i) (.inl j)) h; simp [hij.symm] at this
+  have := congrArg (fun x : sp (Fin n) R ↦ x.val (.inr i) (.inl j)) h; simp [hij.symm] at this
 
 /-- `(hᵢ, E_{inl i, inr i}, E_{inr i, inl i})` is an `sl₂`-triple in `sp (Fin n) R`. -/
 theorem isSl2Triple_rootVecPosLong [Nontrivial R] (i : Fin n) :
@@ -913,13 +918,13 @@ theorem rootSpace_negSum_eq_span (i j : Fin n) :
 /-- Every root of `diagCartan n K` in `sp (Fin n) K` is `εᵢ - εⱼ` (`i ≠ j`), `εᵢ + εⱼ`, or
 `-(εᵢ + εⱼ)`. -/
 theorem root_eq_diff_or_posSum_or_negSum (α : (diagCartan n K).root) :
-    (∃ i j : Fin n, i ≠ j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
-    (∃ i j : Fin n, (α.1 : Dual K (diagCartan n K)) = eps n K i + eps n K j) ∨
-    (∃ i j : Fin n, (α.1 : Dual K (diagCartan n K)) = -(eps n K i + eps n K j)) := by
+    (∃ i j : Fin n, i ≠ j ∧ (α.val : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
+    (∃ i j : Fin n, (α.val : Dual K (diagCartan n K)) = eps n K i + eps n K j) ∨
+    (∃ i j : Fin n, (α.val : Dual K (diagCartan n K)) = -(eps n K i + eps n K j)) := by
   obtain ⟨p, hp⟩ := ((TauCeti.LieAlgebra.Symplectic.rootEntryBasis (Fin n) K)
     |>.genWeightSpace_ne_bot_iff_of_weight_basis (lie_rootEntryBasis n K) _).mp
-    α.1.genWeightSpace_ne_bot
-  have hlin : (α.1 : Dual K (diagCartan n K)) = rootEntryWeight n K p :=
+    α.val.genWeightSpace_ne_bot
+  have hlin : (α.val : Dual K (diagCartan n K)) = rootEntryWeight n K p :=
     LinearMap.ext fun h ↦ (congrFun hp h).symm
   rcases p with ⟨i, j⟩ | (p | p)
   · by_cases hij : i = j
@@ -1222,22 +1227,22 @@ private theorem coroot_mem_closure_or_neg (α : (diagCartan n K).root) :
         ((IsKilling.rootSystem (diagCartan n K)).coroot '' (simpleRootSupport n K : Set _)) := by
   rcases root_eq_diff_or_posSum_or_negSum n K α with
     ⟨i, j, hij, hα⟩ | ⟨i, j, hα⟩ | ⟨i, j, hα⟩
-  · have hw : α.1 = diffWeight n K hij := Weight.ext fun h ↦ by
-      change (α.1 : Dual K (diagCartan n K)) h = (eps n K i - eps n K j) h; rw [hα]
+  · have hw : α.val = diffWeight n K hij := Weight.ext fun h ↦ by
+      change (α.val : Dual K (diagCartan n K)) h = (eps n K i - eps n K j) h; rw [hα]
     rw [IsKilling.rootSystem_coroot_apply, hw, coroot_diffWeight]
     rcases lt_or_gt_of_ne hij with h | h
     · exact .inl (cartanGenDiag_sub_mem_closure n K h.le)
     · exact .inr (by rw [neg_sub]; exact cartanGenDiag_sub_mem_closure n K h.le)
-  · have hw : α.1 = posSumWeight n K i j := Weight.ext fun h ↦ by
-      change (α.1 : Dual K (diagCartan n K)) h = (eps n K i + eps n K j) h; rw [hα]
+  · have hw : α.val = posSumWeight n K i j := Weight.ext fun h ↦ by
+      change (α.val : Dual K (diagCartan n K)) h = (eps n K i + eps n K j) h; rw [hα]
     rw [IsKilling.rootSystem_coroot_apply, hw]
     by_cases hij : i = j
     · subst hij; rw [coroot_posSumWeight_self]; exact .inl (cartanGenDiag_mem_closure n K i)
     · rw [coroot_posSumWeight_of_ne n K hij]
       exact .inl (AddSubmonoid.add_mem _ (cartanGenDiag_mem_closure n K i)
         (cartanGenDiag_mem_closure n K j))
-  · have hw : α.1 = negSumWeight n K i j := Weight.ext fun h ↦ by
-      change (α.1 : Dual K (diagCartan n K)) h = (-(eps n K i + eps n K j)) h; rw [hα]
+  · have hw : α.val = negSumWeight n K i j := Weight.ext fun h ↦ by
+      change (α.val : Dual K (diagCartan n K)) h = (-(eps n K i + eps n K j)) h; rw [hα]
     have hcor : (IsKilling.rootSystem (diagCartan n K)).coroot α =
         IsKilling.coroot (negSumWeight n K i j) := by
       rw [IsKilling.rootSystem_coroot_apply, hw]
@@ -1308,8 +1313,8 @@ private theorem neg_notMem_posRootCone_spBase {v : Dual K (diagCartan n K)}
 precisely `εᵢ - εⱼ` (`i < j`) and `εᵢ + εⱼ` (`i ≤ j`). -/
 theorem mem_posRoots_spBase_iff (α : (diagCartan n K).root) :
     α ∈ TauCeti.posRoots (IsKilling.rootSystem (diagCartan n K)) (spBase n K) ↔
-      (∃ i j : Fin n, i < j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
-      (∃ i j : Fin n, i ≤ j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K i + eps n K j) := by
+      (∃ i j : Fin n, i < j ∧ (α.val : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
+      (∃ i j : Fin n, i ≤ j ∧ (α.val : Dual K (diagCartan n K)) = eps n K i + eps n K j) := by
   rw [TauCeti.mem_posRoots_iff_root_mem_posRootCone]
   constructor
   · intro hpos
@@ -1334,13 +1339,13 @@ theorem mem_posRoots_spBase_iff (α : (diagCartan n K).root) :
 precisely `εⱼ - εᵢ` (`i < j`) and `-(εᵢ + εⱼ)` (`i ≤ j`). -/
 theorem mem_negRoots_spBase_iff (α : (diagCartan n K).root) :
     α ∈ TauCeti.negRoots (IsKilling.rootSystem (diagCartan n K)) (spBase n K) ↔
-      (∃ i j : Fin n, i < j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K j - eps n K i) ∨
-      (∃ i j : Fin n, i ≤ j ∧ (α.1 : Dual K (diagCartan n K)) = -(eps n K i + eps n K j)) := by
+      (∃ i j : Fin n, i < j ∧ (α.val : Dual K (diagCartan n K)) = eps n K j - eps n K i) ∨
+      (∃ i j : Fin n, i ≤ j ∧ (α.val : Dual K (diagCartan n K)) = -(eps n K i + eps n K j)) := by
   rw [TauCeti.mem_negRoots, ← TauCeti.mem_posRoots, mem_posRoots_spBase_iff]
   have hcone_of_pos :
-      ((∃ i j : Fin n, i < j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
-       (∃ i j : Fin n, i ≤ j ∧ (α.1 : Dual K (diagCartan n K)) = eps n K i + eps n K j)) →
-      (α.1 : Dual K (diagCartan n K)) ∈
+      ((∃ i j : Fin n, i < j ∧ (α.val : Dual K (diagCartan n K)) = eps n K i - eps n K j) ∨
+       (∃ i j : Fin n, i ≤ j ∧ (α.val : Dual K (diagCartan n K)) = eps n K i + eps n K j)) →
+      (α.val : Dual K (diagCartan n K)) ∈
         TauCeti.posRootCone (IsKilling.rootSystem (diagCartan n K)) (spBase n K) := by
     rintro (⟨a, b, hab, h⟩ | ⟨a, b, _, h⟩)
     · rw [h]; exact eps_sub_mem_posRootCone n K hab.le
@@ -1447,7 +1452,7 @@ theorem spHeight_eq_heightLinearMap :
       TauCeti.heightLinearMap (IsKilling.rootSystem (diagCartan n K)) (spBase n K) := by
   refine (spBase n K).toWeightBasis.ext fun α ↦ ?_
   rw [RootPairing.Base.toWeightBasis_apply, TauCeti.heightLinearMap_simpleRoot]
-  obtain ⟨i, hi⟩ := (mem_spBase_support_iff n K).mp α.2
+  obtain ⟨i, hi⟩ := (mem_spBase_support_iff n K).mp α.property
   rw [hi, rootSystem_root_simpleRootIdx, spHeight_simpleRoot]
 
 /-- On the positive root cone `Q⁺`, `spHeight n K` takes natural-number values, vanishing only at

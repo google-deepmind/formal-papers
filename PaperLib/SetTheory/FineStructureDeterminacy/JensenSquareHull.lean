@@ -122,16 +122,16 @@ private lemma strictHullA_elim_insert {ρ : Ordinal.{u}} {A Y : Set ZFSet.{u}} (
     (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let k : ℕ := S.card
   let gs : Fin (n + k) → ZFSet.{u} :=
-    Fin.addCases xs (fun j : Fin k ↦ ys (e j).1)
+    Fin.addCases xs (fun j : Fin k ↦ ys (e j).val)
   have hgs : ∀ i : Fin (n + k), gs i ∈ Y ∧ gs i ∈ jensen ρ := fun i ↦ by
     refine Fin.addCases (m := n) (n := k) (fun idx ↦ ?_) (fun idx ↦ ?_) i
     · simpa [gs] using hxs idx
-    · have hne : ys (e idx).1 ≠ a := (Finset.mem_filter.mp (e idx).2).2
-      have hY : ys (e idx).1 ∈ Y := by
-        rcases (hys (e idx).1).1 with hEq | hY
+    · have hne : ys (e idx).val ≠ a := (Finset.mem_filter.mp (e idx).property).2
+      have hY : ys (e idx).val ∈ Y := by
+        rcases (hys (e idx).val).1 with hEq | hY
         · exact (hne hEq).elim
         · exact hY
-      simpa [gs] using ⟨hY, (hys (e idx).1).2⟩
+      simpa [gs] using ⟨hY, (hys (e idx).val).2⟩
   let idxG (i : Fin (n + k)) : Fin (n + k + 5) :=
     i.castSucc.castSucc.castSucc.castSucc.castSucc
   let idxY : Fin (n + k + 5) := (Fin.last (n + k)).castSucc.castSucc.castSucc.castSucc
@@ -440,29 +440,32 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
   let HType : Type (u + 1) := ↥(Hset : ZFClass.{u})
   let r : HType → HType → Prop := Subrel (· ∈ ·) (· ∈ Hset)
   have hwf : WellFounded r :=
-    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.1) fun _ _ h ↦ h
+    wellFounded_of_rel_imp_mem (f := fun x : HType ↦ x.val) fun _ _ h ↦ h
   have hsmall : Small.{u} HType := ZFSet.small_coe Hset
   have hext : Relation.IsExtensional r := by
     refine Relation.isExtensional_iff.mpr fun a b hab ↦ ?_
     by_contra hne
-    have hneq : a.1 ≠ b.1 := fun h ↦ hne (Subtype.ext h)
-    have hdiff : ∃ z ∈ jensen ρ, (z ∈ a.1 ∧ z ∉ b.1) ∨ (z ∈ b.1 ∧ z ∉ a.1) := by
+    have hneq : a.val ≠ b.val := fun h ↦ hne (Subtype.ext h)
+    have hdiff : ∃ z ∈ jensen ρ, (z ∈ a.val ∧ z ∉ b.val) ∨ (z ∈ b.val ∧ z ∉ a.val) := by
       by_contra hno
       push Not at hno
       apply hneq
       ext z
       exact ⟨fun hza ↦
-          (hno z ((isTransitive_jensen ρ).mem_trans hza (hH.1 _ ((hmemH _).mp a.2)))).1 hza,
+          (hno z ((isTransitive_jensen ρ).mem_trans hza (hH.1 _ ((hmemH _).mp a.property)))).1 hza,
         fun hzb ↦
-          (hno z ((isTransitive_jensen ρ).mem_trans hzb (hH.1 _ ((hmemH _).mp b.2)))).2 hzb⟩
+          (hno z ((isTransitive_jensen ρ).mem_trans hzb (hH.1 _ ((hmemH _).mp b.property)))).2 hzb⟩
     let φDiff : Delta0A 3 :=
       ((Delta0A.mem 2 0).and (Delta0A.mem 2 1).not).or
         ((Delta0A.mem 2 1).and (Delta0A.mem 2 0).not)
-    have hJ : ∃ z ∈ jensen ρ, φDiff.Eval A (Fin.snoc ![a.1, b.1] z) := by
+    have hJ : ∃ z ∈ jensen ρ, φDiff.Eval A (Fin.snoc ![a.val, b.val] z) := by
       obtain ⟨z, hzJ, hz⟩ := hdiff
       exact ⟨z, hzJ, by simpa [φDiff] using hz⟩
-    obtain ⟨z, hzH, hz⟩ := hH.2 2 φDiff ![a.1, b.1]
-      (fun i ↦ by match i with | 0 => exact (hmemH _).mp a.2 | 1 => exact (hmemH _).mp b.2) hJ
+    obtain ⟨z, hzH, hz⟩ := hH.2 2 φDiff ![a.val, b.val]
+      (fun i ↦ by
+        match i with
+        | 0 => exact (hmemH _).mp a.property
+        | 1 => exact (hmemH _).mp b.property) hJ
     simp only [φDiff, Delta0A.eval_or, Delta0A.eval_and, Delta0A.eval_mem, Delta0A.eval_not] at hz
     have hiff := hab ⟨z, (hmemH z).mpr hzH⟩
     rcases hz with ⟨hza, hzb⟩ | ⟨hzb, hza⟩
@@ -472,11 +475,11 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
   have hMtr : M.IsTransitive := @isTransitive_mostowskiCollapseSet HType r hwf hsmall
   let iso := @mostowskiCollapseSetLanguageEquiv.{u, u + 1} HType r hwf hsmall hext
   let π : ZFSet.{u} → ZFSet.{u} := fun x ↦
-    if hx : x ∈ M then (iso.symm ⟨x, hx⟩).1 else ∅
+    if hx : x ∈ M then (iso.symm ⟨x, hx⟩).val else ∅
   let A0 : Set ZFSet.{u} := {x : ZFSet.{u} | x ∈ M ∧ π x ∈ A}
   have hπH : ∀ x ∈ M, π x ∈ H := fun x hx ↦ by
     simp only [π, hx, ↓reduceDIte]
-    exact (hmemH _).mp (iso.symm ⟨x, hx⟩).2
+    exact (hmemH _).mp (iso.symm ⟨x, hx⟩).property
   have hπJ : ∀ x ∈ M, π x ∈ jensen ρ := fun x hx ↦ hH.1 _ (hπH x hx)
   have hπ_surj : ∀ y : ZFSet.{u}, (∃ x ∈ M, π x = y) ↔ y ∈ H := by
     intro y
@@ -484,8 +487,8 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
     · rintro ⟨x, hx, rfl⟩; exact hπH x hx
     · intro hy
       let a : HType := ⟨y, (hmemH y).mpr hy⟩
-      have hia : (iso a).1 ∈ M := (iso a).2
-      refine ⟨(iso a).1, hia, ?_⟩
+      have hia : (iso a).val ∈ M := (iso a).property
+      refine ⟨(iso a).val, hia, ?_⟩
       simp only [π, hia, ↓reduceDIte]
       exact congrArg Subtype.val (iso.symm_apply_apply a)
   have hπ_inj : ∀ x₁ ∈ M, ∀ x₂ ∈ M, π x₁ = π x₂ → x₁ = x₂ := fun x₁ hx₁ x₂ hx₂ heq ↦ by
@@ -573,9 +576,9 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
         | cast j => simpa using hxs j).mpr hφ'⟩
   have hcond := jensen_condensation_of_strictSigma1 hρ hMtr hπJ (by
     intro k φ xs hcase
-    let vals : Fin k → ZFSet.{u} := fun i ↦ (xs i).1
-    have hvalsM : ∀ i, vals i ∈ M := fun i ↦ (xs i).2
-    let πxs : Fin k → (jensen ρ : ZFClass.{u}) := fun i ↦ ⟨π (xs i).1, hπJ _ (xs i).2⟩
+    let vals : Fin k → ZFSet.{u} := fun i ↦ (xs i).val
+    have hvalsM : ∀ i, vals i ∈ M := fun i ↦ (xs i).property
+    let πxs : Fin k → (jensen ρ : ZFClass.{u}) := fun i ↦ ⟨π (xs i).val, hπJ _ (xs i).property⟩
     rcases hcase with hD0 | ⟨ψ, hψD0, rfl⟩ | ⟨ψ, hψD0, rfl⟩
     · rw [← Delta0A.eval_ofIsDelta0 hMtr A0 hD0,
         ← Delta0A.eval_ofIsDelta0 (isTransitive_jensen ρ) A hD0]
@@ -585,16 +588,16 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           ∃ z ∈ M, (Delta0A.ofIsDelta0.{u} hψD0).Eval A0 (Fin.snoc vals z) := by
         constructor
         · rintro ⟨z, hz⟩
-          refine ⟨z.1, z.2, ?_⟩
-          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z i).1) =
-              Fin.snoc vals z.1 := by
+          refine ⟨z.val, z.property, ?_⟩
+          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z i).val) =
+              Fin.snoc vals z.val := by
             funext i; cases i using Fin.lastCases <;> simp [vals]
           rw [← hc]
           exact (Delta0A.eval_ofIsDelta0 hMtr A0 hψD0 (Fin.snoc xs z)).mpr hz
         · rintro ⟨z, hzM, hz⟩
           let zM : (M : ZFClass.{u}) := ⟨z, hzM⟩
           refine ⟨zM, (Delta0A.eval_ofIsDelta0 hMtr A0 hψD0 (Fin.snoc xs zM)).mp ?_⟩
-          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs zM i).1) =
+          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs zM i).val) =
               Fin.snoc vals z := by
             funext i; cases i using Fin.lastCases <;> simp [vals, zM]
           rwa [hc]
@@ -602,9 +605,9 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           ∃ z ∈ jensen ρ, (Delta0A.ofIsDelta0.{u} hψD0).Eval A (Fin.snoc (π ∘ vals) z) := by
         constructor
         · rintro ⟨z, hz⟩
-          refine ⟨z.1, z.2, ?_⟩
-          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z i).1) =
-              Fin.snoc (π ∘ vals) z.1 := by
+          refine ⟨z.val, z.property, ?_⟩
+          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z i).val) =
+              Fin.snoc (π ∘ vals) z.val := by
             funext i; cases i using Fin.lastCases <;> simp [πxs, vals]
           rw [← hc]
           exact (Delta0A.eval_ofIsDelta0 (isTransitive_jensen ρ) A hψD0 (Fin.snoc πxs z)).mpr hz
@@ -612,7 +615,7 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           let zJ : (jensen ρ : ZFClass.{u}) := ⟨z, hzJ⟩
           refine ⟨zJ,
             (Delta0A.eval_ofIsDelta0 (isTransitive_jensen ρ) A hψD0 (Fin.snoc πxs zJ)).mp ?_⟩
-          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs zJ i).1) =
+          have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs zJ i).val) =
               Fin.snoc (π ∘ vals) z := by
             funext i; cases i using Fin.lastCases <;> simp [πxs, vals, zJ]
           rwa [hc]
@@ -643,23 +646,23 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           ∃ w ∈ M, θ2.Eval A0 (Fin.snoc vals w) := by
         constructor
         · rintro ⟨z₁, z₂, hz⟩
-          have hwJ : ({π z₁.1, π z₂.1} : ZFSet.{u}) ∈ jensen ρ :=
-            (isRudClosedSet_jensen_of_pos hρ).insert_mem (hπJ _ z₁.2)
-              ((isRudClosedSet_jensen_of_pos hρ).singleton_mem (hπJ _ z₂.2))
+          have hwJ : ({π z₁.val, π z₂.val} : ZFSet.{u}) ∈ jensen ρ :=
+            (isRudClosedSet_jensen_of_pos hρ).insert_mem (hπJ _ z₁.property)
+              ((isRudClosedSet_jensen_of_pos hρ).singleton_mem (hπJ _ z₂.property))
           let φPair : Delta0A 3 := (Delta0A.mem (0 : Fin 2).castSucc (Fin.last 2)).and
             (Delta0A.mem (1 : Fin 2).castSucc (Fin.last 2))
-          have hPairJ : ∃ w ∈ jensen ρ, φPair.Eval A (Fin.snoc (π ∘ ![z₁.1, z₂.1]) w) := by
-            refine ⟨{π z₁.1, π z₂.1}, hwJ, ?_⟩
+          have hPairJ : ∃ w ∈ jensen ρ, φPair.Eval A (Fin.snoc (π ∘ ![z₁.val, z₂.val]) w) := by
+            refine ⟨{π z₁.val, π z₂.val}, hwJ, ?_⟩
             simp only [φPair, Delta0A.eval_and, Delta0A.eval_mem, Fin.snoc_castSucc, Fin.snoc_last]
             exact ⟨by simp, by simp⟩
-          obtain ⟨w, hwM, hPairM⟩ := (hπ_s1 φPair (xs := ![z₁.1, z₂.1])
-            (fun i ↦ by match i with | 0 => exact z₁.2 | 1 => exact z₂.2)).mpr hPairJ
+          obtain ⟨w, hwM, hPairM⟩ := (hπ_s1 φPair (xs := ![z₁.val, z₂.val])
+            (fun i ↦ by match i with | 0 => exact z₁.property | 1 => exact z₂.property)).mpr hPairJ
           simp only [φPair, Delta0A.eval_and, Delta0A.eval_mem, Fin.snoc_castSucc,
             Fin.snoc_last] at hPairM
-          refine ⟨w, hwM, (hθ2_eval A0 vals w).mpr ⟨z₁.1, hPairM.1, z₂.1, hPairM.2, ?_⟩⟩
+          refine ⟨w, hwM, (hθ2_eval A0 vals w).mpr ⟨z₁.val, hPairM.1, z₂.val, hPairM.2, ?_⟩⟩
           have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u}))
-              (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z₁) z₂ i).1) =
-              Fin.snoc (Fin.snoc vals z₁.1) z₂.1 := by
+              (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z₁) z₂ i).val) =
+              Fin.snoc (Fin.snoc vals z₁.val) z₂.val := by
             funext idx; cases idx using Fin.lastCases with
             | last => simp
             | cast idx1 => cases idx1 using Fin.lastCases <;> simp [vals]
@@ -673,7 +676,7 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           let z₂M : (M : ZFClass.{u}) := ⟨z₂, hz₂M⟩
           refine ⟨z₁M, z₂M, (Delta0A.eval_ofIsDelta0 hMtr A0 hψD0 _).mp ?_⟩
           have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u}))
-              (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z₁M) z₂M i).1) =
+              (Fin.snoc (α := fun _ ↦ (M : ZFClass.{u})) xs z₁M) z₂M i).val) =
               Fin.snoc (Fin.snoc vals z₁) z₂ := by
             funext idx; cases idx using Fin.lastCases with
             | last => simp [z₂M]
@@ -684,15 +687,15 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           ∃ w ∈ jensen ρ, θ2.Eval A (Fin.snoc (π ∘ vals) w) := by
         constructor
         · rintro ⟨z₁, z₂, hz⟩
-          let w : ZFSet.{u} := {z₁.1, z₂.1}
+          let w : ZFSet.{u} := {z₁.val, z₂.val}
           have hwJ : w ∈ jensen ρ :=
-            (isRudClosedSet_jensen_of_pos hρ).insert_mem z₁.2
-              ((isRudClosedSet_jensen_of_pos hρ).singleton_mem z₂.2)
+            (isRudClosedSet_jensen_of_pos hρ).insert_mem z₁.property
+              ((isRudClosedSet_jensen_of_pos hρ).singleton_mem z₂.property)
           refine ⟨w, hwJ, (hθ2_eval A (π ∘ vals) w).mpr
-            ⟨z₁.1, by simp [w], z₂.1, by simp [w], ?_⟩⟩
+            ⟨z₁.val, by simp [w], z₂.val, by simp [w], ?_⟩⟩
           have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u}))
-              (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z₁) z₂ i).1) =
-              Fin.snoc (Fin.snoc (π ∘ vals) z₁.1) z₂.1 := by
+              (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z₁) z₂ i).val) =
+              Fin.snoc (Fin.snoc (π ∘ vals) z₁.val) z₂.val := by
             funext idx; cases idx using Fin.lastCases with
             | last => simp
             | cast idx1 => cases idx1 using Fin.lastCases <;> simp [πxs, vals]
@@ -707,7 +710,7 @@ theorem exists_jensen_collapse_of_isSigma1SubA {ρ : Ordinal.{u}} {A H : Set ZFS
           refine ⟨z₁J, z₂J,
             (Delta0A.eval_ofIsDelta0 (isTransitive_jensen ρ) A hψD0 _).mp ?_⟩
           have hc : (fun i ↦ (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u}))
-              (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z₁J) z₂J i).1) =
+              (Fin.snoc (α := fun _ ↦ (jensen ρ : ZFClass.{u})) πxs z₁J) z₂J i).val) =
               Fin.snoc (Fin.snoc (π ∘ vals) z₁) z₂ := by
             funext idx; cases idx using Fin.lastCases with
             | last => simp [z₂J]

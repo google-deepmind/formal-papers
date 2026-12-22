@@ -44,6 +44,11 @@ unit vector $u \in H$ with $\|u\| = 1$:
   `ProbabilityTheory.prevision_lpUnit_eq_integral`,
   `ProbabilityTheory.covMatrix_lpUnit_eq_integral`:
   canonical $L^2(\Omega, \mathcal{F}, \mu)$ unit constant and integral identifications.
+
+## References
+
+* Cassandra Bird, Daniel Williamson, Sabina Leonelli, *On the meaning of uncertainty for ethical
+  AI: philosophy and practice*, arXiv:2309.05529 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

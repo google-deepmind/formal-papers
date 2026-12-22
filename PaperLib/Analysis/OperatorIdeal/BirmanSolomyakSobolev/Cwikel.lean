@@ -2,9 +2,15 @@ module
 
 public import PaperLib.Analysis.IntegralEquation.Compact
 public import PaperLib.Analysis.OperatorIdeal.BirmanSolomyakSobolev.TailBound
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -118,7 +124,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtIntegralCLM_eq_of_sigmaFinite
     simp [HilbertBasis.prod_apply, hilbertBasisStar,
       inner_hilbertSchmidtIntegralCLM_eq_inner_prodMul]
   simp_rw [hterm]
-  rw [tsum_comm, ← tsum_prod, (c.prod (hilbertBasisStar b)).tsum_enorm_sq_inner K]
+  rw [tsum_comm, ← tsum_prod, (c.prod (hilbertBasisStar b)).tsum_eNorm_inner_sq K]
 
 /-- **Exact Hilbert–Schmidt norm of $L^2$-kernel integral operators**: for $\sigma$-finite
 measures $\mu, \nu$ and $K \in L^2(\mu \otimes \nu)$,
@@ -147,20 +153,20 @@ variable {α F : Type*} [MeasurableSpace α] {μ : Measure α}
 /-- Multiplication operator $\mathbf{1}_S \colon L^2(\mu, F) \to L^2(\mu, F)$ by the indicator
 of a measurable set $S \subseteq \alpha$. -/
 def indicatorMulCLM (S : Set α) (hS : MeasurableSet S) : Lp F 2 μ →L[ℂ] Lp F 2 μ :=
-  multiplicationOperator (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ S hS))
+  multiplicationOperator (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ ℝ S hS))
 
 theorem indicatorMulCLM_def (S : Set α) (hS : MeasurableSet S) :
     indicatorMulCLM (μ := μ) (F := F) S hS =
-      multiplicationOperator (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ S hS)) := by
+      multiplicationOperator (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ ℝ S hS)) := by
   rw [indicatorMulCLM]
 
 theorem coeFn_indicatorMulCLM {S : Set α} (hS : MeasurableSet S) (f : Lp F 2 μ) :
     indicatorMulCLM S hS f =ᵐ[μ] S.indicator f := by
   rw [indicatorMulCLM_def]
   filter_upwards [multiplicationOperator_ae
-      (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ S hS)) f,
-    Complex.ofRealCLM.coeFn_compLp (TauCeti.linftyIndicator μ S hS),
-    TauCeti.coeFn_linftyIndicator (μ := μ) hS] with x hmul hre hind
+      (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator μ ℝ S hS)) f,
+    Complex.ofRealCLM.coeFn_compLp (TauCeti.linftyIndicator μ ℝ S hS),
+    TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) hS] with x hmul hre hind
   rw [hmul, hre, Complex.ofRealCLM_apply, hind]; by_cases hx : x ∈ S <;> simp [hx]
 
 theorem indicatorMulCLM_of_measure_eq_zero {S : Set α} (hS : MeasurableSet S) (h0 : μ S = 0) :
@@ -256,7 +262,7 @@ theorem besselSymbol_of_neg {s : ℝ} (hs : s < 0) : besselSymbol E s = 0 := by
 
 theorem norm_besselSymbol_le (s : ℝ) : ‖besselSymbol E s‖ ≤ 1 := by
   by_cases hs : 0 ≤ s
-  · refine Lp.norm_top_le_of_ae_bound zero_le_one
+  · refine Lp.norm_le_of_ae_bound_top zero_le_one
       ((coeFn_besselSymbol_of_nonneg hs).mono fun ξ hξ ↦ ?_)
     have hbase : (1 : ℝ) ≤ 1 + ‖ξ‖ ^ 2 := le_add_of_nonneg_right (sq_nonneg ‖ξ‖)
     rw [hξ, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hbase) _)]
@@ -321,7 +327,7 @@ private theorem eq_hilbertSchmidtIntegralCLM_indicator_fourierInv_mul
   set k : E × E → ℂ := fun p ↦ S.indicator (fun x ↦ (𝐞 ⟪x, p.2⟫ : ℂ) * m p.2) p.1
   have hk_meas : AEStronglyMeasurable k ((volume : Measure E).prod (volume : Measure E)) := by
     have hcont : Continuous fun p : E × E ↦ (𝐞 ⟪p.1, p.2⟫ : ℂ) :=
-      continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (continuous_fst.inner continuous_snd))
     have hm_snd := (Lp.aestronglyMeasurable m).comp_quasiMeasurePreserving
       (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure E)) (ν := (volume : Measure E)))
@@ -343,7 +349,8 @@ private theorem eq_hilbertSchmidtIntegralCLM_indicator_fourierInv_mul
     exact (ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < 1 / 2)).mp
       (by simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two] using h)
   have hk2 : MemLp k 2 ((volume : Measure E).prod (volume : Measure E)) := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hk_meas]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hk_meas]
     simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, hk_lint]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) (ENNReal.mul_ne_top hS_fin hm_lint_lt.ne)
   refine ⟨hk2.toLp k, eq_hilbertSchmidtIntegralCLM_of_ae_eq_integral hk2 fun f ↦ ?_, ?_⟩
@@ -436,12 +443,11 @@ theorem cwikelConstant_pos (s : ℝ) : 0 < cwikelConstant E s :=
 
 private theorem mul_linftyIndicator_ae {S : Set E} (hS : MeasurableSet S)
     (m : Lp ℂ ∞ (volume : Measure E)) :
-    (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator volume S hS) * m :
+    (TauCeti.linftyIndicator volume ℂ S hS * m :
       Lp ℂ ∞ (volume : Measure E)) =ᵐ[volume] S.indicator m := by
-  filter_upwards [Lp.coeFn_mul (Complex.ofRealCLM.compLp (TauCeti.linftyIndicator volume S hS)) m,
-    Complex.ofRealCLM.coeFn_compLp (TauCeti.linftyIndicator volume S hS),
-    TauCeti.coeFn_linftyIndicator (μ := volume) (s := S) hS] with ξ hmul hre hind
-  rw [hmul, Pi.mul_apply, hre, Complex.ofRealCLM_apply, hind]
+  filter_upwards [Lp.coeFn_mul (TauCeti.linftyIndicator volume ℂ S hS) m,
+    TauCeti.coeFn_linftyIndicator (μ := volume) (R := ℂ) (s := S) hS] with ξ hmul hind
+  rw [hmul, Pi.mul_apply, hind]
   by_cases hξ : ξ ∈ S <;> simp [hξ]
 
 /-- **Elementary Cwikel weak-Schatten singular value bound for homogeneous-decay symbols**:
@@ -471,11 +477,9 @@ theorem mul_singularValue_indicatorMulCLM_comp_fourierMultiplierCLM_le
   set Λ : ℝ := (((n : ℝ) + 1) / volume.real S) ^ (1 / d)
   have hΛ_pos : 0 < Λ := Real.rpow_pos_of_pos (div_pos hn1_pos hvol_pos) _
   set mLow : Lp ℂ ∞ (volume : Measure E) :=
-    Complex.ofRealCLM.compLp
-      (TauCeti.linftyIndicator volume (ball (0 : E) Λ) measurableSet_ball) * m
+    TauCeti.linftyIndicator volume ℂ (ball (0 : E) Λ) measurableSet_ball * m
   set mHigh : Lp ℂ ∞ (volume : Measure E) :=
-    Complex.ofRealCLM.compLp
-      (TauCeti.linftyIndicator volume (ball (0 : E) Λ)ᶜ measurableSet_ball.compl) * m
+    TauCeti.linftyIndicator volume ℂ (ball (0 : E) Λ)ᶜ measurableSet_ball.compl * m
   have hmLow_ae := mul_linftyIndicator_ae (S := ball (0 : E) Λ) measurableSet_ball m
   have hmHigh_ae := mul_linftyIndicator_ae (S := (ball (0 : E) Λ)ᶜ) measurableSet_ball.compl m
   have hm_split : m = mLow + mHigh := by
@@ -541,7 +545,7 @@ theorem mul_singularValue_indicatorMulCLM_comp_fourierMultiplierCLM_le
         show d + (-2 * s) = d - 2 * s by ring]; ring
     exact le_of_sq_le_sq (hTLow_HS_sq.trans_eq hsq_eq.symm) (by positivity)
   have hmHigh_norm : ‖mHigh‖ ≤ M * Λ ^ (-s) := by
-    refine Lp.norm_top_le_of_ae_bound (mul_nonneg hM (Real.rpow_nonneg hΛ_pos.le _)) ?_
+    refine Lp.norm_le_of_ae_bound_top (mul_nonneg hM (Real.rpow_nonneg hΛ_pos.le _)) ?_
     filter_upwards [hmHigh_ae, hm] with ξ hH hbound
     rw [hH]; by_cases hξ : ξ ∈ (ball (0 : E) Λ)ᶜ
     · rw [Set.indicator_of_mem hξ]

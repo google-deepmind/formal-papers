@@ -24,6 +24,12 @@ equation families `ℱ_r` and `ℱ_{ℤ/kℤ}` together with open containment co
 - `Combinatorics.ZeroSumThreeStrictSubfamilyConjecture`,
   `Combinatorics.ZeroSumStrictSuperfamilyConjecture`,
   `Combinatorics.ZeroSumSubfamilyPredColorConjecture`.
+
+## References
+
+* Mario Huicochea, Amanda Montejano, *Erd\H{o}s-Ginzburg-Ziv type generalizations for linear
+  equations and linear inequalities in three variables*, arXiv:2109.07539 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -51,25 +57,25 @@ theorem IsColorRegular.anti_right {ι : Type*} {S : Set (ι → ℕ+)} {r₁ r�
     (hr₁ : 1 ≤ r₁) (hr : r₁ ≤ r₂) (h : IsColorRegular S r₂) : IsColorRegular S r₁ := by
   rw [isColorRegular_iff] at h ⊢
   intro χ
-  obtain ⟨x, hxS, hxc⟩ := h fun n ↦ ⟨(χ n).1, lt_of_lt_of_le (χ n).2 hr⟩
+  obtain ⟨x, hxS, hxc⟩ := h fun n ↦ ⟨(χ n).val, lt_of_lt_of_le (χ n).isLt hr⟩
   rw [isMonoTuple_iff] at hxc
   obtain ⟨c, hxc⟩ := hxc
-  let c₀ : Fin r₁ := if hc : c.1 < r₁ then ⟨c.1, hc⟩ else ⟨0, hr₁⟩
+  let c₀ : Fin r₁ := if hc : c.val < r₁ then ⟨c.val, hc⟩ else ⟨0, hr₁⟩
   refine ⟨x, hxS, isMonoTuple_iff.mpr ⟨c₀, fun i ↦ ?_⟩⟩
-  have hci : (χ (x i)).1 = c.1 := congrArg Fin.val (hxc i)
-  have hlt : c.1 < r₁ := hci ▸ (χ (x i)).2
+  have hci : (χ (x i)).val = c.val := congrArg Fin.val (hxc i)
+  have hlt : c.val < r₁ := hci ▸ (χ (x i)).isLt
   apply Fin.ext
   simp [c₀, hlt, hci]
 
 private def monoAvoidanceSet {ι : Type*} (S : Set (ι → ℕ+)) (r n : ℕ) : Set (ℕ+ → Fin r) :=
   {χ | ∀ x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n},
-    toPNatVec x ∈ S → ¬ IsMonoTuple (fun m ↦ χ ⟨m.1, m.2.1⟩) x}
+    toPNatVec x ∈ S → ¬ IsMonoTuple (fun m ↦ χ ⟨m.val, m.property.1⟩) x}
 
 private lemma isClosed_monoAvoidanceSet {ι : Type*} [Finite ι] (S : Set (ι → ℕ+)) (r n : ℕ) :
     IsClosed (monoAvoidanceSet S r n) := by
   have heq : monoAvoidanceSet S r n =
       ⋂ (x : ι → {m : ℕ // 1 ≤ m ∧ m ≤ n}) (_ : toPNatVec x ∈ S) (c : Fin r),
-        ⋃ i : ι, {χ : ℕ+ → Fin r | χ ⟨(x i).1, (x i).2.1⟩ ≠ c} := by
+        ⋃ i : ι, {χ : ℕ+ → Fin r | χ ⟨(x i).val, (x i).property.1⟩ ≠ c} := by
     ext χ
     simp only [monoAvoidanceSet, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion,
       isMonoTuple_iff]
@@ -84,10 +90,10 @@ private lemma isClosed_monoAvoidanceSet {ι : Type*} [Finite ι] (S : Set (ι �
   rw [heq]
   refine isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun c ↦
     isClosed_iUnion_of_finite fun i ↦ ?_
-  have hpre : {χ : ℕ+ → Fin r | χ ⟨(x i).1, (x i).2.1⟩ ≠ c} =
-      (fun χ : ℕ+ → Fin r ↦ χ ⟨(x i).1, (x i).2.1⟩) ⁻¹' ({c}ᶜ) := rfl
+  have hpre : {χ : ℕ+ → Fin r | χ ⟨(x i).val, (x i).property.1⟩ ≠ c} =
+      (fun χ : ℕ+ → Fin r ↦ χ ⟨(x i).val, (x i).property.1⟩) ⁻¹' ({c}ᶜ) := rfl
   rw [hpre]
-  exact IsClosed.preimage (continuous_apply (⟨(x i).1, (x i).2.1⟩ : ℕ+))
+  exact IsClosed.preimage (continuous_apply (⟨(x i).val, (x i).property.1⟩ : ℕ+))
     (isClosed_discrete ({c}ᶜ : Set (Fin r)))
 
 /-- Tychonoff compactness equivalence: for a finite variable set `ι` and `1 ≤ r`, `S` is
@@ -106,7 +112,8 @@ theorem isColorRegular_iff_radoNumber_ne_top {ι : Type*} [Finite ι] {S : Set (
       rw [hasMonoSolAt_iff] at hk
       push Not at hk
       obtain ⟨χ₀, hχ₀⟩ := hk (Nat.le_add_left 1 k)
-      let f : ℕ+ → Fin r := fun p ↦ if hp : p.1 ≤ k + 1 then χ₀ ⟨p.1, p.2, hp⟩ else ⟨0, hr⟩
+      let f : ℕ+ → Fin r :=
+          fun p ↦ if hp : p.val ≤ k + 1 then χ₀ ⟨p.val, p.property, hp⟩ else ⟨0, hr⟩
       refine ⟨f, fun x hxS hmono ↦ hχ₀ x hxS ?_⟩
       rw [isMonoTuple_iff] at hmono ⊢
       obtain ⟨c, hc⟩ := hmono
@@ -116,11 +123,11 @@ theorem isColorRegular_iff_radoNumber_ne_top {ι : Type*} [Finite ι] {S : Set (
       rw [dite_eq_iff] at hci
       rcases hci with ⟨_, hval⟩ | ⟨hnot, _⟩
       · exact hval
-      · exact absurd (x i).2.2 hnot
+      · exact absurd (x i).property.2 hnot
     have hsub : ∀ k : ℕ, monoAvoidanceSet S r (k + 2) ⊆ monoAvoidanceSet S r (k + 1) := by
       intro k χ hχ x hxS hmono
       let x' : ι → {m : ℕ // 1 ≤ m ∧ m ≤ k + 2} :=
-        fun i ↦ ⟨(x i).1, (x i).2.1, (x i).2.2.trans (Nat.le_succ (k + 1))⟩
+        fun i ↦ ⟨(x i).val, (x i).property.1, (x i).property.2.trans (Nat.le_succ (k + 1))⟩
       have hx'S : toPNatVec x' ∈ S := by
         have : toPNatVec x' = toPNatVec x := by ext i; exact PNat.eq (by simp [x', toPNatVec_def])
         rwa [this]
@@ -134,28 +141,29 @@ theorem isColorRegular_iff_radoNumber_ne_top {ι : Type*} [Finite ι] {S : Set (
     cases nonempty_fintype ι
     let M : ℕ := Finset.univ.sup fun i : ι ↦ (x i : ℕ)
     have hxM : ∀ i : ι, 1 ≤ (x i : ℕ) ∧ (x i : ℕ) ≤ M + 1 := fun i ↦
-      ⟨(x i).2, (Finset.le_sup (f := fun j : ι ↦ (x j : ℕ)) (Finset.mem_univ i)).trans
+      ⟨(x i).property, (Finset.le_sup (f := fun j : ι ↦ (x j : ℕ)) (Finset.mem_univ i)).trans
         (Nat.le_succ M)⟩
     have hχM := Set.mem_iInter.mp hχ M
     let y : ι → {m : ℕ // 1 ≤ m ∧ m ≤ M + 1} := fun i ↦ ⟨(x i : ℕ), hxM i⟩
     have hyS : toPNatVec y ∈ S := by
       have : toPNatVec y = x := by ext i; exact PNat.eq (by simp [y, toPNatVec_def])
       rwa [this]
-    have hymono : IsMonoTuple (fun m : {m : ℕ // 1 ≤ m ∧ m ≤ M + 1} ↦ χ ⟨m.1, m.2.1⟩) y := by
+    have hymono : IsMonoTuple (fun m : {m : ℕ // 1 ≤ m ∧
+        m ≤ M + 1} ↦ χ ⟨m.val, m.property.1⟩) y := by
       rw [isMonoTuple_iff] at hmono ⊢
       obtain ⟨c, hc⟩ := hmono
       refine ⟨c, fun i ↦ ?_⟩
-      have : (⟨(y i).1, (y i).2.1⟩ : ℕ+) = x i := PNat.eq rfl
+      have : (⟨(y i).val, (y i).property.1⟩ : ℕ+) = x i := PNat.eq rfl
       rw [this]
       exact hc i
     exact hχM y hyS hymono
   · rintro ⟨n, hn⟩ χ
     rw [hasMonoSolAt_iff] at hn
-    obtain ⟨x, hxS, hxM⟩ := hn.2 fun m ↦ χ ⟨m.1, m.2.1⟩
+    obtain ⟨x, hxS, hxM⟩ := hn.2 fun m ↦ χ ⟨m.val, m.property.1⟩
     rw [isMonoTuple_iff] at hxM
     obtain ⟨c, hc⟩ := hxM
     refine ⟨toPNatVec x, hxS, isMonoTuple_iff.mpr ⟨c, fun i ↦ ?_⟩⟩
-    have : toPNatVec x i = ⟨(x i).1, (x i).2.1⟩ := PNat.eq (by simp)
+    have : toPNatVec x i = ⟨(x i).val, (x i).property.1⟩ := PNat.eq (by simp)
     rw [this]
     exact hc i
 
@@ -171,7 +179,7 @@ theorem forall_isColorRegular_linearEqSolSet_zero_iff_isPartitionRegular
     obtain ⟨r, ⟨e⟩⟩ := Finite.exists_equiv_fin κ
     have hr : 1 ≤ r := by
       obtain ⟨k₀⟩ := ‹Nonempty κ›
-      have hlt := (e k₀).2
+      have hlt := (e k₀).isLt
       omega
     obtain ⟨x, hxS, hxM⟩ := (isColorRegular_iff.mp (h r hr)) (e ∘ χ)
     rw [isMonoTuple_iff] at hxM

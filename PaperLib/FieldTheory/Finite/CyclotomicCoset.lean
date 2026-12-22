@@ -72,6 +72,11 @@ factorizations of $X^n - 1$, and Güneri's zero-trace criterion over finite fiel
   `FiniteField.forall_trace_mul_pow_eq_zero_iff_of_ne_zero`,
   `FiniteField.exists_ne_zero_forall_trace_mul_pow_eq_zero_galoisField_two_two`,
   `FiniteField.not_forall_trace_mul_pow_eq_zero_of_ne_zero_galoisField_two_two`.
+
+## References
+
+* Zohreh Aliabadi, Tekgül Kalaycı, *A note on the hull and linear complementary pair of cyclic
+  codes*, arXiv:2304.12229 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1152,19 +1157,19 @@ theorem forall_trace_mul_pow_eq_zero_iff {t : ℕ} (k : Fin t → ℕ) (hk : ∀
           (lam j * x ^ k j) ^ (q ^ (s + d j * u)) := by
       let e : Fin (d j) × Fin (m / d j) ≃ Fin m :=
         { toFun := fun ⟨s, u⟩ ↦ ⟨(s : ℕ) + d j * (u : ℕ), by
-            have hs := s.2
-            have hu := u.2
+            have hs := s.isLt
+            have hu := u.isLt
             have hmul : d j * (m / d j) = m := Nat.mul_div_cancel' (hd_dvd j)
             nlinarith⟩
           invFun := fun r ↦ ⟨⟨r % d j, Nat.mod_lt r (hd_pos j)⟩,
             ⟨r / d j, Nat.div_lt_of_lt_mul
-              (by rw [Nat.mul_div_cancel' (hd_dvd j)]; exact r.2)⟩⟩
+              (by rw [Nat.mul_div_cancel' (hd_dvd j)]; exact r.isLt)⟩⟩
           left_inv := fun ⟨s, u⟩ ↦ by
             ext
             · dsimp
-              rw [add_comm, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt s.2]
+              rw [add_comm, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt s.isLt]
             · dsimp
-              rw [add_comm, Nat.mul_add_div (hd_pos j), Nat.div_eq_of_lt s.2, add_zero]
+              rw [add_comm, Nat.mul_add_div (hd_pos j), Nat.div_eq_of_lt s.isLt, add_zero]
           right_inv := fun r ↦ by
             ext
             dsimp

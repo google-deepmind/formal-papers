@@ -6,7 +6,6 @@ module
 
 public import PaperLib.Analysis.Variational.ClarkeCalculus
 public import Mathlib.Analysis.Normed.Module.WeakDual
-public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -14,16 +13,15 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Semicontinuity.Sequences
 
 /-!
 # Weak-$^*$ Clarke Subdifferentials, Weak-Compact Semicontinuity, and Aubin–Clarke Functionals
 
 Foundational nonsmooth variational tools on normed spaces and Bochner $L^2$ spaces:
 global `LocallyLipschitz` calculus and weak-$^*$ compactness/upper hemicontinuity of
-`TauCeti.clarkeSubdiff`, Eberlein–Šmulian sequential-to-topological weak semicontinuity and
-compact-operator weak-to-norm continuity, and the Aubin–Clarke integral generalized-derivative
-inequality on `Lp E 2 μ`.
+`TauCeti.clarkeSubdiff`, sequential weak upper semicontinuity on weakly compact sets,
+and the Aubin–Clarke integral generalized-derivative inequality on `Lp E 2 μ`.
 
 ## Main declarations
 
@@ -38,10 +36,7 @@ inequality on `Lp E 2 μ`.
   `VariationalAnalysis.isClosed_graph_toWeakDual_clarkeSubdiff`,
   `VariationalAnalysis.mem_clarkeSubdiff_of_tendsto_weakDual`,
   `VariationalAnalysis.eventually_toWeakDual_clarkeSubdiff_subset_of_isOpen`,
-  `VariationalAnalysis.isClosed_toWeakSpace_image_of_seqClosed`,
-  `VariationalAnalysis.lowerSemicontinuousOn_toWeakSpace_iff_seq`,
   `VariationalAnalysis.upperSemicontinuousOn_toWeakSpace_iff_seq`,
-  `VariationalAnalysis.continuousOn_comp_toWeakSpace_symm_of_isCompactOperator`,
   `VariationalAnalysis.clarkeIntegralFunctional`,
   `VariationalAnalysis.clarkeIntegralFunctional_def`,
   `VariationalAnalysis.integrable_clarkeIntegral_apply`,
@@ -52,6 +47,12 @@ inequality on `Lp E 2 μ`.
   `VariationalAnalysis.clarkeDirDeriv_clarkeIntegralFunctional_le`,
   `VariationalAnalysis.clarkeDirDeriv_clarkeIntegralFunctional_le_of_le_mul`,
   `VariationalAnalysis.clarkeDirDeriv_clarkeIntegralFunctional_abs_Icc_zero_one`.
+
+## References
+
+* Yunru Bai, Nicușor Costea, Shengda Zeng, *Existence results for variational-hemivariational
+  inequality systems with nonlinear couplings*, arXiv:2207.07076 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +118,8 @@ theorem isClosed_preimage_toStrongDual_tauCetiClarkeSubdiff (Φ : X → ℝ) (x 
     IsClosed (WeakDual.toStrongDual ⁻¹' clarkeSubdiff Φ x) := by
   rw [show WeakDual.toStrongDual ⁻¹' clarkeSubdiff Φ x =
     ⋂ u : X, {w : WeakDual ℝ X | w u ≤ clarkeDirDeriv Φ x u} by ext; simp]
-  exact isClosed_iInter fun u ↦ isClosed_le (WeakDual.eval_continuous u) continuous_const
+  exact isClosed_iInter fun u ↦
+    isClosed_le (WeakDual.continuous_eval continuous_id u) continuous_const
 
 /-- Weak-$^*$ compactness of `StrongDual.toWeakDual '' clarkeSubdiff Φ x` when `Φ` is locally
 Lipschitz. -/
@@ -155,7 +157,8 @@ theorem isClosed_graph_toWeakDual_clarkeSubdiff {Φ : X → ℝ} (hΦ : LocallyL
       (eventually_clarkeDirDeriv_lt isOpen_univ (locallyLipschitzOn_univ.mpr hΦ) (mem_univ x₀)
         (by dsimp [m]; linarith))
   have hw_ev : ∀ᶠ w : WeakDual ℝ X in 𝓝 w₀, m < w u :=
-    (isOpen_lt continuous_const (WeakDual.eval_continuous u)).mem_nhds (by dsimp [m]; linarith)
+    (isOpen_lt continuous_const (WeakDual.continuous_eval continuous_id u)).mem_nhds
+      (by dsimp [m]; linarith)
   rw [nhds_prod_eq]
   filter_upwards [prod_mem_prod hx_ev hw_ev] with p ⟨hp₁, hp₂⟩ hp_mem
   exact (hp₁.trans hp₂).not_ge (hp_mem u)
@@ -212,72 +215,11 @@ theorem eventually_toWeakDual_clarkeSubdiff_subset_of_isOpen {Φ : X → ℝ}
 
 end WeakStarClarke
 
-/-! ### Weak-compact sequential-to-topological semicontinuity and compact operators -/
+/-! ### Weak-compact sequential-to-topological upper semicontinuity -/
 
 section WeakCompactSemicontinuity
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-
-/-- If `K ⊆ X` has weakly compact image in `WeakSpace ℝ X` and `A ⊆ K` is closed under weak limits
-of sequences in `A` whose limit lies in `K`, then `toWeakSpace ℝ X '' A` is weakly closed. -/
-theorem isClosed_toWeakSpace_image_of_seqClosed {K A : Set X}
-    (hK : IsCompact (toWeakSpace ℝ X '' K)) (hAK : A ⊆ K)
-    (hA : ∀ (u : ℕ → X) (a : X), a ∈ K → (∀ n, u n ∈ A) →
-      Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop (𝓝 (toWeakSpace ℝ X a)) → a ∈ A) :
-    IsClosed (toWeakSpace ℝ X '' A) := by
-  have hK_seq : IsSeqCompact (toWeakSpace ℝ X '' K) :=
-    TauCeti.isCompact_toWeakSpace_iff_isSeqCompact.mp hK
-  refine (TauCeti.isCompact_toWeakSpace_iff_isSeqCompact.mpr fun w hw ↦ ?_).isClosed
-  let u : ℕ → X := fun n ↦ (toWeakSpace ℝ X).symm (w n)
-  have huA : ∀ n, u n ∈ A := fun n ↦ by obtain ⟨x, hx, hwx⟩ := hw n; simpa [u, ← hwx] using hx
-  obtain ⟨_, ⟨a, haK, rfl⟩, σ, hσ, hlim⟩ :=
-    hK_seq fun n ↦ mem_image_of_mem (toWeakSpace ℝ X) (hAK (huA n))
-  have hlim' : Tendsto (fun k ↦ toWeakSpace ℝ X (u (σ k))) atTop (𝓝 (toWeakSpace ℝ X a)) := by
-    simpa only [Function.comp_def, u, LinearEquiv.apply_symm_apply] using hlim
-  exact ⟨toWeakSpace ℝ X a, mem_image_of_mem _ (hA (u ∘ σ) a haK (fun k ↦ huA (σ k)) hlim'),
-    σ, hσ, hlim⟩
-
-/-- On a weakly compact subset `K ⊆ X`, topological weak lower semicontinuity of `f : X → ℝ` is
-equivalent to sequential weak lower semicontinuity. -/
-theorem lowerSemicontinuousOn_toWeakSpace_iff_seq {K : Set X}
-    (hK : IsCompact (toWeakSpace ℝ X '' K)) (f : X → ℝ) :
-    LowerSemicontinuousOn (fun w : WeakSpace ℝ X ↦ f ((toWeakSpace ℝ X).symm w))
-        (toWeakSpace ℝ X '' K) ↔
-      ∀ (u : ℕ → X) (a : X), a ∈ K → (∀ n, u n ∈ K) →
-        Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop (𝓝 (toWeakSpace ℝ X a)) →
-        (f a : EReal) ≤ Filter.liminf (fun n ↦ (f (u n) : EReal)) atTop := by
-  let F : WeakSpace ℝ X → ℝ := fun w ↦ f ((toWeakSpace ℝ X).symm w)
-  refine ⟨fun hlsc u a ha huK hlim ↦ ?_, fun hseq ↦ ?_⟩
-  · have hlimW : Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop
-        (𝓝[toWeakSpace ℝ X '' K] (toWeakSpace ℝ X a)) :=
-      tendsto_nhdsWithin_iff.mpr ⟨hlim, Eventually.of_forall fun n ↦ mem_image_of_mem _ (huK n)⟩
-    have hforall_lt : ∀ r : ℝ, r < f a →
-        (r : EReal) ≤ Filter.liminf (fun n ↦ (f (u n) : EReal)) atTop := fun r hr ↦
-      Filter.le_liminf_of_le (by isBoundedDefault) <|
-        (hlimW.eventually (hlsc _ (mem_image_of_mem _ ha) r (by simpa [F] using hr))).mono
-          fun _ hn ↦ EReal.coe_le_coe_iff.mpr (by simpa [F] using hn.le)
-    generalize hL : Filter.liminf (fun n ↦ (f (u n) : EReal)) atTop = L
-    induction L using EReal.rec with
-    | bot =>
-      exact (not_le_of_gt (EReal.bot_lt_coe _) (hL ▸ hforall_lt (f a - 1) (by linarith))).elim
-    | coe c =>
-      exact EReal.coe_le_coe_iff.mpr <| le_of_forall_lt_imp_le_of_dense fun r hr ↦
-        EReal.coe_le_coe_iff.mp (hL ▸ hforall_lt r hr)
-    | top => exact le_top
-  · refine lowerSemicontinuousOn_iff_preimage_Iic.mpr fun r ↦ ?_
-    let Ar : Set X := {x ∈ K | f x ≤ r}
-    have hAr_eq : (toWeakSpace ℝ X '' K) ∩ F ⁻¹' Iic r = toWeakSpace ℝ X '' Ar := by
-      ext w; constructor
-      · rintro ⟨⟨x, hxK, rfl⟩, hwr⟩; exact ⟨x, ⟨hxK, by simpa [F] using hwr⟩, rfl⟩
-      · rintro ⟨x, ⟨hxK, hfx⟩, rfl⟩; exact ⟨mem_image_of_mem _ hxK, by simpa [F] using hfx⟩
-    have hclosed : IsClosed (toWeakSpace ℝ X '' Ar) :=
-      isClosed_toWeakSpace_image_of_seqClosed hK (fun _ hx ↦ hx.1) fun u a haK huAr hlim ↦
-        ⟨haK, EReal.coe_le_coe_iff.mp <| (hseq u a haK (fun n ↦ (huAr n).1) hlim).trans <|
-          Filter.liminf_le_of_frequently_le
-            ((Eventually.of_forall fun n ↦ EReal.coe_le_coe_iff.mpr (huAr n).2).frequently)
-            (by isBoundedDefault)⟩
-    exact ⟨toWeakSpace ℝ X '' Ar, hclosed, hAr_eq.trans
-      (inter_eq_right.mpr (image_mono (s := Ar) (t := K) fun _ hx ↦ hx.1)).symm⟩
 
 /-- On a weakly compact subset `K ⊆ X`, topological weak upper semicontinuity of `f : X → ℝ` is
 equivalent to sequential weak upper semicontinuity. -/
@@ -296,10 +238,30 @@ theorem upperSemicontinuousOn_toWeakSpace_iff_seq {K : Set X}
     ⟨fun h ↦ continuous_neg.comp_upperSemicontinuousOn_antitone h hneg_anti, fun h ↦ by
       simpa only [Function.comp_def, neg_neg, Pi.neg_apply] using
         continuous_neg.comp_lowerSemicontinuousOn_antitone h hneg_anti⟩
-  rw [hiff, lowerSemicontinuousOn_toWeakSpace_iff_seq hK (-f)]
+  rw [hiff, TauCeti.lowerSemicontinuousOn_weakSpace_iff_seqLowerSemicontinuousOn hK,
+    TauCeti.seqLowerSemicontinuousOn_real_iff_le_liminf_ereal]
+  have hseq_iff : (∀ w ∈ toWeakSpace ℝ X '' K, ∀ ⦃v : ℕ → WeakSpace ℝ X⦄,
+      (∀ n, v n ∈ toWeakSpace ℝ X '' K) → Tendsto v atTop (𝓝 w) →
+      (((-f) ((toWeakSpace ℝ X).symm w) : ℝ) : EReal) ≤
+        Filter.liminf (fun n ↦ (((-f) ((toWeakSpace ℝ X).symm (v n)) : ℝ) : EReal)) atTop) ↔
+      ∀ (u : ℕ → X) (a : X), a ∈ K → (∀ n, u n ∈ K) →
+        Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop (𝓝 (toWeakSpace ℝ X a)) →
+        ((-f a : ℝ) : EReal) ≤ Filter.liminf (fun n ↦ ((-f (u n) : ℝ) : EReal)) atTop := by
+    constructor
+    · intro h u a ha hu hlim
+      simpa only [LinearEquiv.symm_apply_apply, Pi.neg_apply] using
+        h _ (mem_image_of_mem _ ha) (fun n ↦ mem_image_of_mem _ (hu n)) hlim
+    · rintro h _ ⟨a, ha, rfl⟩ v hv hlim
+      let u : ℕ → X := fun n ↦ (toWeakSpace ℝ X).symm (v n)
+      have hu : ∀ n, u n ∈ K := fun n ↦ by
+        obtain ⟨x, hx, hwx⟩ := hv n; simpa [u, ← hwx] using hx
+      have hlim' : Tendsto (fun n ↦ toWeakSpace ℝ X (u n)) atTop (𝓝 (toWeakSpace ℝ X a)) := by
+        simpa only [u, LinearEquiv.apply_symm_apply] using hlim
+      simpa only [u, LinearEquiv.symm_apply_apply, Pi.neg_apply] using h u a ha hu hlim'
+  rw [hseq_iff]
   refine forall_congr' fun u ↦ forall_congr' fun a ↦ imp_congr_right fun _ ↦
     imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_
-  simp only [Pi.neg_apply, EReal.coe_neg]
+  simp only [EReal.coe_neg]
   refine ⟨fun hle ↦ le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_,
     fun hle ↦ le_of_forall_lt_imp_le_of_dense fun b hb ↦ ?_⟩
   · have hev := Filter.eventually_lt_of_lt_liminf
@@ -311,44 +273,6 @@ theorem upperSemicontinuousOn_toWeakSpace_iff_seq {K : Set X}
     refine Filter.le_liminf_of_le (by isBoundedDefault) (hev.mono fun _ hn ↦ ?_)
     exact (by simpa only [neg_neg] using EReal.neg_lt_neg_iff.mpr hn : b < _).le
 
-/-- Weak-to-norm continuity of a compact linear operator `γ : X →L[ℝ] Z` restricted to the weak
-image of any norm-bounded subset `K ⊆ X`. -/
-theorem continuousOn_comp_toWeakSpace_symm_of_isCompactOperator
-    {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {γ : X →L[ℝ] Z} (hγ : IsCompactOperator γ) {K : Set X} (hK : Bornology.IsBounded K) :
-    ContinuousOn (fun w : WeakSpace ℝ X ↦ γ ((toWeakSpace ℝ X).symm w))
-      (toWeakSpace ℝ X '' K) := by
-  obtain ⟨C, hC, hγK⟩ := hγ.image_subset_compact_of_bounded hK
-  rintro _ ⟨x₀, hx₀, rfl⟩
-  rw [ContinuousWithinAt, LinearEquiv.symm_apply_apply]
-  set l := 𝓝[toWeakSpace ℝ X '' K] (toWeakSpace ℝ X x₀)
-  set F : WeakSpace ℝ X → Z := fun w ↦ γ ((toWeakSpace ℝ X).symm w)
-  have hFC : ∀ᶠ w in l, F w ∈ C := by
-    filter_upwards [self_mem_nhdsWithin] with w hw
-    rcases hw with ⟨x, hx, rfl⟩; exact hγK ⟨x, hx, by simp [F]⟩
-  by_contra hnot; rw [Metric.tendsto_nhds] at hnot; push Not at hnot
-  obtain ⟨ε, hε, hfreq⟩ := hnot
-  let S : Set (WeakSpace ℝ X) := {w | F w ∈ C ∧ ε ≤ dist (F w) (γ x₀)}
-  have hlS : (l ⊓ 𝓟 S).NeBot := Filter.frequently_iff_neBot.mp <|
-    (hfreq.and_eventually hFC).mono fun _ ⟨h₁, h₂⟩ ↦ ⟨h₂, h₁⟩
-  obtain ⟨y, -, hcl⟩ := hC (f := Filter.map F (l ⊓ 𝓟 S)) <| by
-    rw [Filter.map_le_iff_le_comap, Filter.comap_principal, Filter.le_principal_iff]
-    exact Filter.mem_inf_of_right fun _ hw ↦ hw.1
-  let l' := (l ⊓ 𝓟 S) ⊓ Filter.comap F (𝓝 y)
-  have hl' : l'.NeBot := inf_comap_nhds_neBot_of_clusterPt_map hcl
-  have hFy : Tendsto F l' (𝓝 y) := tendsto_comap.mono_left inf_le_right
-  have hdist_ge : ε ≤ dist y (γ x₀) := ge_of_tendsto (hFy.dist tendsto_const_nhds)
-    (Filter.mem_inf_of_left (Filter.mem_inf_of_right fun _ hw ↦ hw.2))
-  obtain ⟨g, -, hg_eq⟩ := exists_dual_vector'' (𝕜 := ℝ) (y - γ x₀)
-  have hweak_cont : Continuous (fun w : WeakSpace ℝ X ↦ (g.comp γ) ((toWeakSpace ℝ X).symm w)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ X).flip (g.comp γ)
-  have hgx_lim : Tendsto (fun w ↦ g (F w)) l' (𝓝 (g (γ x₀))) :=
-    (by simpa [F] using hweak_cont.tendsto (toWeakSpace ℝ X x₀) :
-      Tendsto (fun w ↦ g (F w)) (𝓝 (toWeakSpace ℝ X x₀)) _).mono_left
-      ((inf_le_left.trans inf_le_left).trans nhdsWithin_le_nhds)
-  have hgeq : g y = g (γ x₀) := tendsto_nhds_unique ((g.continuous.tendsto y).comp hFy) hgx_lim
-  have hpos : 0 < g (y - γ x₀) := by rw [hg_eq, ← dist_eq_norm]; exact hε.trans_le hdist_ge
-  rw [map_sub, hgeq, sub_self] at hpos; exact lt_irrefl 0 hpos
 end WeakCompactSemicontinuity
 
 /-! ### Aubin–Clarke integral generalized-derivative inequality on `Lp E 2 μ` -/
@@ -494,17 +418,17 @@ private lemma clarkeDirDeriv_eq_iInf_iSup_dense {Φ : E → ℝ} {K : ℝ≥0}
     (hlip : LipschitzWith K Φ) (y₀ z₀ : E) :
     clarkeDirDeriv Φ y₀ z₀ =
       ⨅ n : ℕ, ⨆ idx : clarkeDenseIdx (E := E) n,
-        (Φ (y₀ + TopologicalSpace.denseSeq E idx.1.1 + (idx.1.2 : ℝ) • z₀) -
-          Φ (y₀ + TopologicalSpace.denseSeq E idx.1.1)) / (idx.1.2 : ℝ) := by
+        (Φ (y₀ + TopologicalSpace.denseSeq E idx.val.1 + (idx.val.2 : ℝ) • z₀) -
+          Φ (y₀ + TopologicalSpace.denseSeq E idx.val.1)) / (idx.val.2 : ℝ) := by
   set d := TopologicalSpace.denseSeq E
   let Q : ∀ n : ℕ, clarkeDenseIdx (E := E) n → ℝ := fun n idx ↦
-    (Φ (y₀ + d idx.1.1 + (idx.1.2 : ℝ) • z₀) - Φ (y₀ + d idx.1.1)) / (idx.1.2 : ℝ)
+    (Φ (y₀ + d idx.val.1 + (idx.val.2 : ℝ) • z₀) - Φ (y₀ + d idx.val.1)) / (idx.val.2 : ℝ)
   let S : ℕ → ℝ := fun n ↦ ⨆ idx : clarkeDenseIdx (E := E) n, Q n idx
   have hQ_abs : ∀ (n : ℕ) (idx : clarkeDenseIdx (E := E) n), |Q n idx| ≤ (K : ℝ) * ‖z₀‖ := by
     intro n idx
-    have ht : 0 < (idx.1.2 : ℝ) := idx.2.2.1
+    have ht : 0 < (idx.val.2 : ℝ) := idx.property.2.1
     rw [abs_div, abs_of_pos ht, div_le_iff₀ ht]
-    have hdist := hlip.dist_le_mul (y₀ + d idx.1.1 + (idx.1.2 : ℝ) • z₀) (y₀ + d idx.1.1)
+    have hdist := hlip.dist_le_mul (y₀ + d idx.val.1 + (idx.val.2 : ℝ) • z₀) (y₀ + d idx.val.1)
     rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul,
       Real.norm_of_nonneg ht.le] at hdist
     linarith
@@ -549,8 +473,8 @@ private lemma clarkeDirDeriv_eq_iInf_iSup_dense {Φ : E → ℝ} {K : ℝ≥0}
     have _ : Nonempty (clarkeDenseIdx (E := E) n) := nonempty_clarkeDenseIdx (E := E) n
     refine (ciInf_le hS_bddBelow n).trans (ciSup_le fun idx ↦ le_of_lt (hPR ?_ ?_))
     · refine hPball (mem_ball.mpr ?_); rw [dist_eq_norm, add_sub_cancel_left]
-      exact idx.2.1.trans (hn.trans_le (min_le_left _ _))
-    · exact hRball ⟨idx.2.2.1, idx.2.2.2.trans (hn.trans_le (min_le_right _ _))⟩
+      exact idx.property.1.trans (hn.trans_le (min_le_left _ _))
+    · exact hRball ⟨idx.property.2.1, idx.property.2.2.trans (hn.trans_le (min_le_right _ _))⟩
 
 private lemma integrable_clarkeDirDeriv_comp_lp_of_separableSpace {μ : Measure α} {j : α → E → ℝ}
     {p : Lp ℝ 2 μ} (hj_meas : ∀ t : E, Measurable (fun x ↦ j x t))
@@ -558,13 +482,13 @@ private lemma integrable_clarkeDirDeriv_comp_lp_of_separableSpace {μ : Measure 
     (y z : Lp E 2 μ) : Integrable (fun x ↦ clarkeDirDeriv (j x) (y x) (z x)) μ := by
   set d := TopologicalSpace.denseSeq E
   have hH_aem : AEMeasurable (fun x ↦ ⨅ n : ℕ, ⨆ idx : clarkeDenseIdx (E := E) n,
-      (j x (y x + d idx.1.1 + (idx.1.2 : ℝ) • z x) -
-        j x (y x + d idx.1.1)) / (idx.1.2 : ℝ)) μ :=
+      (j x (y x + d idx.val.1 + (idx.val.2 : ℝ) • z x) -
+        j x (y x + d idx.val.1)) / (idx.val.2 : ℝ)) μ :=
     AEMeasurable.iInf fun n ↦ AEMeasurable.iSup fun idx ↦ by
-      have hu₁ : AEStronglyMeasurable (fun x ↦ y x + d idx.1.1 + (idx.1.2 : ℝ) • z x) μ :=
+      have hu₁ : AEStronglyMeasurable (fun x ↦ y x + d idx.val.1 + (idx.val.2 : ℝ) • z x) μ :=
         ((Lp.aestronglyMeasurable y).add aestronglyMeasurable_const).add
-          ((Lp.aestronglyMeasurable z).const_smul (idx.1.2 : ℝ))
-      have hu₂ : AEStronglyMeasurable (fun x ↦ y x + d idx.1.1) μ :=
+          ((Lp.aestronglyMeasurable z).const_smul (idx.val.2 : ℝ))
+      have hu₂ : AEStronglyMeasurable (fun x ↦ y x + d idx.val.1) μ :=
         (Lp.aestronglyMeasurable y).add aestronglyMeasurable_const
       exact ((aestronglyMeasurable_caratheodory_lip hj_meas hj_lip hu₁).aemeasurable.sub
         (aestronglyMeasurable_caratheodory_lip hj_meas hj_lip hu₂).aemeasurable).div_const _
@@ -808,7 +732,7 @@ theorem clarkeDirDeriv_clarkeIntegralFunctional_abs_Icc_zero_one :
   have hμ₀_ne : μ₀ ≠ 0 := fun h0 ↦ by
     have h1 : μ₀ univ = 0 := by simp [h0]
     simp [μ₀, Real.volume_Icc] at h1
-  have hp₀_norm : ‖p₀‖₊ = 1 := Subtype.ext <| by
+  have hp₀_norm : ‖p₀‖₊ = 1 := NNReal.eq <| by
     change ‖p₀‖ = 1; rw [Lp.norm_toLp, eLpNorm_const (1 : ℝ) (by norm_num) hμ₀_ne]
     simp [μ₀, Real.volume_Icc]
   have hlip1 : LipschitzWith 1 (clarkeIntegralFunctional μ₀ (fun _ t : ℝ ↦ |t|)) :=

@@ -53,6 +53,12 @@ methods under the subdifferential Kurdyka–Łojasiewicz (`KL`) property:
 - `VariationalAnalysis.exists_nontrivial_isSubdiffKLFun_addAbsRpow`,
   `VariationalAnalysis.exists_nontrivial_summable_recInexactEnvelope`,
   `VariationalAnalysis.exists_nontrivial_not_summable_recInexactEnvelope_of_tau_one`.
+
+## References
+
+* Xiaoning Bai, Shangzhi Zeng, Jin Zhang, Lezhi Zhang, *Alternating Gradient-Type Algorithm for
+  Bilevel Optimization with Inexact Lower-Level Solutions via Moreau Envelope-based
+  Reformulation*, arXiv:2412.18929 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

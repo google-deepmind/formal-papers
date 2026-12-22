@@ -38,6 +38,11 @@ witnesses (`Loop.CommLoop6` and `PEmpty`) are included.
   `Quasigroup.not_exists_affine_pempty`: Toyoda abelian group construction around a basepoint,
   commuting automorphisms, the Bruck--Murdoch--Toyoda representation theorem, and emptiness
   sharpness witness.
+
+## References
+
+* Luc Ta, *On medial Latin quandles and affine modules*, arXiv:2602.08875 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

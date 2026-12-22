@@ -40,6 +40,12 @@ finite $q$-Chu--Vandermonde and Pfaff--Saalschütz convolutions in
 
 * Gasper and Rahman (2004), *Basic Hypergeometric Series*, 2nd ed., Cambridge University Press,
   Equations `(III.2)` and `(III.3)`.
+
+## References
+
+* Subhash Chand Bhoria, Pramod Eyyunni, Bibekananda Maji, *Generalization of five q-series
+  identities of Ramanujan and unexplored weighted partition identities*, arXiv:2011.07767 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

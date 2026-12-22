@@ -28,6 +28,11 @@ angle `π / m`, with Weyl group enumerations and sign characters for `I_2(3)` an
   `WeylChamber.dihedralFourSignN2`, `WeylChamber.dihedralFour_signChar_classification`,
   `WeylChamber.weylEtaHeatKernel_dihedralFourSignN1`,
   `WeylChamber.weylEtaHeatKernel_dihedralFourSignN2`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ private theorem weylGroup_hom_ext_of_generators {G : Type*} [Group G] {R S : Set
   have hle : weylGroup R ≤ K := by
     rw [← hgen, Subgroup.closure_le]
     rintro _ ⟨α, hα, rfl⟩; exact ⟨weylReflection_mem_weylGroup (hS hα), heq α hα⟩
-  exact MonoidHom.ext fun g ↦ (hle g.2).2
+  exact MonoidHom.ext fun g ↦ (hle g.property).2
 
 private theorem euclidean_norm_sq {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) :
     ‖x‖ ^ 2 = ∑ i : Fin n, (x i) ^ 2 := by
@@ -89,20 +94,20 @@ section OrthogonalRootSystem
 
 /-- The standard orthogonal root system `R_{d,k} ⊆ ℝ^d` consisting of `±e_j` (`d - k ≤ j.1`). -/
 def orthogonalRootSystem (d k : ℕ) : Set (EuclideanSpace ℝ (Fin d)) :=
-  {v | ∃ j : Fin d, d - k ≤ j.1 ∧
+  {v | ∃ j : Fin d, d - k ≤ j.val ∧
     (v = EuclideanSpace.single j (1 : ℝ) ∨ v = -EuclideanSpace.single j (1 : ℝ))}
 theorem orthogonalRootSystem_def (d k : ℕ) : orthogonalRootSystem d k = {v | ∃ j : Fin d,
-    d - k ≤ j.1 ∧ (v = EuclideanSpace.single j (1 : ℝ) ∨ v = -EuclideanSpace.single j (1 : ℝ))} :=
+    d - k ≤ j.val ∧ (v = EuclideanSpace.single j (1 : ℝ) ∨ v = -EuclideanSpace.single j (1 : ℝ))} :=
   rfl
 @[simp, grind =] theorem mem_orthogonalRootSystem_iff {d k : ℕ} {v : EuclideanSpace ℝ (Fin d)} :
-    v ∈ orthogonalRootSystem d k ↔ ∃ j : Fin d, d - k ≤ j.1 ∧
+    v ∈ orthogonalRootSystem d k ↔ ∃ j : Fin d, d - k ≤ j.val ∧
       (v = EuclideanSpace.single j (1 : ℝ) ∨ v = -EuclideanSpace.single j (1 : ℝ)) := Iff.rfl
 @[simp] theorem orthogonalRootSystem_zero_right (d : ℕ) : orthogonalRootSystem d 0 = ∅ := by
   ext v; simp only [mem_orthogonalRootSystem_iff, Set.mem_empty_iff_false, iff_false]
   rintro ⟨j, hj, _⟩; omega
-theorem single_mem_orthogonalRootSystem {d k : ℕ} {j : Fin d} (hj : d - k ≤ j.1) :
+theorem single_mem_orthogonalRootSystem {d k : ℕ} {j : Fin d} (hj : d - k ≤ j.val) :
     EuclideanSpace.single j (1 : ℝ) ∈ orthogonalRootSystem d k := ⟨j, hj, Or.inl rfl⟩
-theorem neg_single_mem_orthogonalRootSystem {d k : ℕ} {j : Fin d} (hj : d - k ≤ j.1) :
+theorem neg_single_mem_orthogonalRootSystem {d k : ℕ} {j : Fin d} (hj : d - k ≤ j.val) :
     -EuclideanSpace.single j (1 : ℝ) ∈ orthogonalRootSystem d k := ⟨j, hj, Or.inr rfl⟩
 private theorem single_coord_apply {d : ℕ} (j i : Fin d) (c : ℝ) :
     (EuclideanSpace.single j c) i = if i = j then c else 0 := by simp [EuclideanSpace.single]
@@ -149,14 +154,14 @@ theorem orthogonalSeparatingVec_notMem_weylWallUnion (d k : ℕ) :
 
 /-- The partial-orthant open Weyl chamber `{x ∈ ℝ^d | ∀ j, d - k ≤ j.1 → 0 < x j}`. -/
 def orthogonalChamber (d k : ℕ) : Set (EuclideanSpace ℝ (Fin d)) :=
-  {x | ∀ j : Fin d, d - k ≤ j.1 → 0 < x j}
+  {x | ∀ j : Fin d, d - k ≤ j.val → 0 < x j}
 theorem orthogonalChamber_def (d k : ℕ) :
-    orthogonalChamber d k = {x | ∀ j : Fin d, d - k ≤ j.1 → 0 < x j} := rfl
+    orthogonalChamber d k = {x | ∀ j : Fin d, d - k ≤ j.val → 0 < x j} := rfl
 @[simp, grind =] theorem mem_orthogonalChamber_iff {d k : ℕ} {x : EuclideanSpace ℝ (Fin d)} :
-    x ∈ orthogonalChamber d k ↔ ∀ j : Fin d, d - k ≤ j.1 → 0 < x j := Iff.rfl
+    x ∈ orthogonalChamber d k ↔ ∀ j : Fin d, d - k ≤ j.val → 0 < x j := Iff.rfl
 theorem posRoots_orthogonalRootSystem (d k : ℕ) :
     posRoots (orthogonalRootSystem d k) (orthogonalSeparatingVec d k) =
-      {v | ∃ j : Fin d, d - k ≤ j.1 ∧ v = EuclideanSpace.single j (1 : ℝ)} := by
+      {v | ∃ j : Fin d, d - k ≤ j.val ∧ v = EuclideanSpace.single j (1 : ℝ)} := by
   ext v; simp only [mem_posRoots_iff, mem_orthogonalRootSystem_iff, Set.mem_ofPred_eq]
   refine ⟨?_, fun ⟨j, hj, h⟩ ↦ ⟨⟨j, hj, Or.inl h⟩, by simp [h, EuclideanSpace.inner_single_left]⟩⟩
   rintro ⟨⟨j, hj, rfl | rfl⟩, hpos⟩
@@ -186,7 +191,7 @@ theorem weylChamber_orthogonalRootSystem (d k : ℕ) :
   exact ⟨fun hx j hj ↦ by simpa [EuclideanSpace.inner_single_right] using hx _ ⟨j, hj, rfl⟩,
     fun hx v ⟨j, hj, hv⟩ ↦ by subst hv; simpa [EuclideanSpace.inner_single_right] using hx j hj⟩
 theorem closure_orthogonalChamber (d k : ℕ) :
-    closure (orthogonalChamber d k) = {x | ∀ j : Fin d, d - k ≤ j.1 → 0 ≤ x j} := by
+    closure (orthogonalChamber d k) = {x | ∀ j : Fin d, d - k ≤ j.val → 0 ≤ x j} := by
   rw [← weylChamber_orthogonalRootSystem d k, closure_weylChamber_eq]
   ext x; simp only [posRoots_orthogonalRootSystem, Set.mem_ofPred_eq]
   exact ⟨fun hx j hj ↦ by simpa [EuclideanSpace.inner_single_right] using hx _ ⟨j, hj, rfl⟩,
@@ -197,9 +202,9 @@ theorem closure_orthogonalChamber (d k : ℕ) :
 def orthogonalSignFlip {d k : ℕ} (hk : k ≤ d) (ε : Fin k → ℤˣ) :
     EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) where
   toFun x := WithLp.toLp 2 fun j : Fin d ↦
-    if hj : d - k ≤ j.1 then ((ε ⟨j.1 - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
+    if hj : d - k ≤ j.val then ((ε ⟨j.val - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
   invFun x := WithLp.toLp 2 fun j : Fin d ↦
-    if hj : d - k ≤ j.1 then ((ε ⟨j.1 - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
+    if hj : d - k ≤ j.val then ((ε ⟨j.val - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
   map_add' x y := by ext j; simp only [PiLp.add_apply]; split_ifs <;> ring
   map_smul' c x := by
     ext j; simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring
@@ -209,18 +214,18 @@ def orthogonalSignFlip {d k : ℕ} (hk : k ≤ d) (ε : Fin k → ℤˣ) :
     ext j; dsimp only; split_ifs with hj <;> [rw [← mul_assoc, units_int_sq_coe, one_mul]; rfl]
   norm_map' x := by
     let y : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 fun j : Fin d ↦
-      if hj : d - k ≤ j.1 then ((ε ⟨j.1 - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
+      if hj : d - k ≤ j.val then ((ε ⟨j.val - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j
     change ‖y‖ = ‖x‖
     rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner, euclidean_inner_eq, euclidean_inner_eq]
     congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_; dsimp only [y]; split_ifs with hj
-    exacts [by linear_combination (x j * x j) * units_int_sq_coe (ε ⟨j.1 - (d - k), by omega⟩),
+    exacts [by linear_combination (x j * x j) * units_int_sq_coe (ε ⟨j.val - (d - k), by omega⟩),
       rfl]
 theorem orthogonalSignFlip_def {d k : ℕ} (hk : k ≤ d) (ε : Fin k → ℤˣ)
     (x : EuclideanSpace ℝ (Fin d)) : orthogonalSignFlip hk ε x = WithLp.toLp 2 fun j : Fin d ↦
-      if hj : d - k ≤ j.1 then ((ε ⟨j.1 - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j := rfl
+      if hj : d - k ≤ j.val then ((ε ⟨j.val - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j := rfl
 @[simp, grind =] theorem orthogonalSignFlip_apply {d k : ℕ} (hk : k ≤ d) (ε : Fin k → ℤˣ)
     (x : EuclideanSpace ℝ (Fin d)) (j : Fin d) : orthogonalSignFlip hk ε x j =
-      if hj : d - k ≤ j.1 then ((ε ⟨j.1 - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j := rfl
+      if hj : d - k ≤ j.val then ((ε ⟨j.val - (d - k), by omega⟩ : ℤ) : ℝ) * x j else x j := rfl
 @[simp] theorem orthogonalSignFlip_one {d k : ℕ} (hk : k ≤ d) :
     orthogonalSignFlip hk 1 = 1 := by ext x j; simp [orthogonalSignFlip_apply]
 theorem orthogonalSignFlip_mul {d k : ℕ} (hk : k ≤ d) (ε₁ ε₂ : Fin k → ℤˣ) :
@@ -232,21 +237,21 @@ theorem orthogonalSignFlip_mul {d k : ℕ} (hk : k ≤ d) (ε₁ ε₂ : Fin k �
 theorem orthogonalSignFlip_injective {d k : ℕ} (hk : k ≤ d) :
     Function.Injective (orthogonalSignFlip hk) := fun ε₁ ε₂ h ↦ funext fun i ↦ by
   have hj := congr_fun (congr_arg WithLp.ofLp
-    (DFunLike.congr_fun h (orthogonalSeparatingVec d k))) ⟨d - k + i.1, by omega⟩
-  have hge : d - k ≤ (⟨d - k + i.1, by omega⟩ : Fin d).1 := by dsimp; omega
-  have hsub : (⟨(⟨d - k + i.1, by omega⟩ : Fin d).1 - (d - k), by omega⟩ : Fin k) = i :=
+    (DFunLike.congr_fun h (orthogonalSeparatingVec d k))) ⟨d - k + i.val, by omega⟩
+  have hge : d - k ≤ (⟨d - k + i.val, by omega⟩ : Fin d).val := by dsimp; omega
+  have hsub : (⟨(⟨d - k + i.val, by omega⟩ : Fin d).val - (d - k), by omega⟩ : Fin k) = i :=
     Fin.ext (by dsimp; omega)
   simp only [orthogonalSignFlip_apply, hge, ↓reduceDIte, hsub, orthogonalSeparatingVec_apply,
     mul_one] at hj
   exact Units.ext (Int.cast_injective hj)
 theorem orthogonalSignFlip_update_neg_one {d k : ℕ} (hk : k ≤ d) (i : Fin k) :
     orthogonalSignFlip hk (Function.update 1 i (-1 : ℤˣ)) =
-      weylReflection (EuclideanSpace.single ⟨d - k + i.1, by omega⟩ (1 : ℝ)) := by
+      weylReflection (EuclideanSpace.single ⟨d - k + i.val, by omega⟩ (1 : ℝ)) := by
   ext x j; rw [orthogonalSignFlip_apply, weylReflection_single_apply]
-  by_cases hji : j = ⟨d - k + i.1, by omega⟩
-  · subst hji; simp [show d - k ≤ (⟨d - k + i.1, by omega⟩ : Fin d).1 by simp]
+  by_cases hji : j = ⟨d - k + i.val, by omega⟩
+  · subst hji; simp [show d - k ≤ (⟨d - k + i.val, by omega⟩ : Fin d).val by simp]
   · simp only [hji, ↓reduceIte]; split_ifs with hj <;> [skip; rfl]
-    simp [Function.update_of_ne (show (⟨j.1 - (d - k), by omega⟩ : Fin k) ≠ i from
+    simp [Function.update_of_ne (show (⟨j.val - (d - k), by omega⟩ : Fin k) ≠ i from
       fun heq ↦ hji (Fin.ext (by have := congr_arg Fin.val heq; dsimp at this ⊢; omega)))]
 theorem orthogonalSignFlip_mem_weylGroup {d k : ℕ} (hk : k ≤ d) (ε : Fin k → ℤˣ) :
     orthogonalSignFlip hk ε ∈ weylGroup (orthogonalRootSystem d k) := by
@@ -287,9 +292,9 @@ theorem orthogonalSignFlip_bijective {d k : ℕ} (hk : k ≤ d) :
     rw [weylGroup_def, Subgroup.closure_le]; rintro _ ⟨v, ⟨j, hj, hmem⟩, rfl⟩
     rw [show weylReflection v = weylReflection (EuclideanSpace.single j (1 : ℝ)) by
       rcases hmem with rfl | rfl <;> simp]
-    exact ⟨Function.update 1 ⟨j.1 - (d - k), by omega⟩ (-1), by
+    exact ⟨Function.update 1 ⟨j.val - (d - k), by omega⟩ (-1), by
       rw [orthogonalSignFlip_update_neg_one]; congr 2; ext; dsimp; omega⟩
-  rcases hle g.2 with ⟨ε, hε⟩; exact ⟨ε, Subtype.ext hε⟩
+  rcases hle g.property with ⟨ε, hε⟩; exact ⟨ε, Subtype.ext hε⟩
 /-- Group isomorphism `(Fin k → ℤˣ) ≃* weylGroup (orthogonalRootSystem d k)` for `k ≤ d`. -/
 def orthogonalWeylEquiv {d k : ℕ} (hk : k ≤ d) :
     (Fin k → ℤˣ) ≃* weylGroup (orthogonalRootSystem d k) :=
@@ -319,10 +324,10 @@ theorem orthogonalSignChar_def {d k : ℕ} (hk : k ≤ d) (η : Fin k → ZMod 2
 theorem orthogonalSignChar_weylReflection {d k : ℕ} (hk : k ≤ d)
     (η : Fin k → ZMod 2) (j : Fin k) :
     orthogonalSignChar hk η
-      ⟨weylReflection (EuclideanSpace.single ⟨d - k + j.1, by omega⟩ (1 : ℝ)),
+      ⟨weylReflection (EuclideanSpace.single ⟨d - k + j.val, by omega⟩ (1 : ℝ)),
         weylReflection_mem_weylGroup (single_mem_orthogonalRootSystem (by simp))⟩ =
       (-1 : ℤˣ) ^ (η j).val := by
-  rw [show (⟨weylReflection (EuclideanSpace.single ⟨d - k + j.1, by omega⟩ (1 : ℝ)),
+  rw [show (⟨weylReflection (EuclideanSpace.single ⟨d - k + j.val, by omega⟩ (1 : ℝ)),
       weylReflection_mem_weylGroup (single_mem_orthogonalRootSystem (by simp))⟩ :
       weylGroup (orthogonalRootSystem d k)) =
       orthogonalWeylEquiv hk (Function.update 1 j (-1 : ℤˣ)) from
@@ -340,22 +345,22 @@ theorem orthogonalSignChar_weylReflection {d k : ℕ} (hk : k ≤ d)
     fun α ⟨l, hl, hmem⟩ ↦ ?_
   rw [weylSignDet_weylReflection hR ⟨l, hl, hmem⟩, show (⟨weylReflection α,
       weylReflection_mem_weylGroup ⟨l, hl, hmem⟩⟩ : weylGroup (orthogonalRootSystem d k)) =
-      ⟨weylReflection (EuclideanSpace.single ⟨d - k + (l.1 - (d - k)), by omega⟩ (1 : ℝ)),
+      ⟨weylReflection (EuclideanSpace.single ⟨d - k + (l.val - (d - k)), by omega⟩ (1 : ℝ)),
         weylReflection_mem_weylGroup (single_mem_orthogonalRootSystem (by simp))⟩ from
     Subtype.ext (by
-      dsimp; rw [show (⟨d - k + (l.1 - (d - k)), by omega⟩ : Fin d) = l by ext; dsimp; omega]
+      dsimp; rw [show (⟨d - k + (l.val - (d - k)), by omega⟩ : Fin d) = l by ext; dsimp; omega]
       rcases hmem with rfl | rfl <;> simp),
-    orthogonalSignChar_weylReflection hk (fun _ ↦ (1 : ZMod 2)) ⟨l.1 - (d - k), by omega⟩]; decide
+    orthogonalSignChar_weylReflection hk (fun _ ↦ (1 : ZMod 2)) ⟨l.val - (d - k), by omega⟩]; decide
 theorem heatKernel_fin_one_single (t u : ℝ) :
     TauCeti.heatKernel t (EuclideanSpace.single (0 : Fin 1) u) =
       (4 * Real.pi * t) ^ (-(1 : ℝ) / 2) * Real.exp (-u ^ 2 / (4 * t)) := by
   rw [TauCeti.heatKernel_apply, finrank_euclideanSpace_fin]; simp
 private theorem fin_sum_split {d k : ℕ} (hk : k ≤ d) (f : Fin d → ℝ) : ∑ l : Fin d, f l =
-    (∑ i : Fin (d - k), f ⟨i.1, by omega⟩) + ∑ j : Fin k, f ⟨d - k + j.1, by omega⟩ := by
+    (∑ i : Fin (d - k), f ⟨i.val, by omega⟩) + ∑ j : Fin k, f ⟨d - k + j.val, by omega⟩ := by
   rw [← Equiv.sum_comp ((finSumFinEquiv (m := d - k) (n := k)).trans (finCongr (by omega))),
     Fintype.sum_sum_type]; rfl
 private theorem fin_prod_split {d k : ℕ} (hk : k ≤ d) (f : Fin d → ℝ) : ∏ l : Fin d, f l =
-    (∏ i : Fin (d - k), f ⟨i.1, by omega⟩) * ∏ j : Fin k, f ⟨d - k + j.1, by omega⟩ := by
+    (∏ i : Fin (d - k), f ⟨i.val, by omega⟩) * ∏ j : Fin k, f ⟨d - k + j.val, by omega⟩ := by
   rw [← Equiv.prod_comp ((finSumFinEquiv (m := d - k) (n := k)).trans (finCongr (by omega))),
     Fintype.prod_sum_type]; rfl
 /-- Factored Gaussian identity for `weylEtaHeatKernel` on `orthogonalRootSystem d k` (`0 < t`). -/
@@ -363,28 +368,28 @@ theorem weylEtaHeatKernel_orthogonal_eq_mul_heatKernel {d k : ℕ} (hk : k ≤ d
     (η : Fin k → ZMod 2) {t : ℝ} (ht : 0 < t) (x y : EuclideanSpace ℝ (Fin d)) :
     weylEtaHeatKernel (orthogonalRootSystem d k) (orthogonalSignChar hk η) t x y =
       TauCeti.heatKernel t (x - y) * ∏ j : Fin k, (1 + (-1 : ℝ) ^ (η j).val *
-        Real.exp (-(x ⟨d - k + j.1, by omega⟩ * y ⟨d - k + j.1, by omega⟩) / t)) := by
-  let c (j : Fin k) : ℝ := -(x ⟨d - k + j.1, by omega⟩ * y ⟨d - k + j.1, by omega⟩) / t
+        Real.exp (-(x ⟨d - k + j.val, by omega⟩ * y ⟨d - k + j.val, by omega⟩) / t)) := by
+  let c (j : Fin k) : ℝ := -(x ⟨d - k + j.val, by omega⟩ * y ⟨d - k + j.val, by omega⟩) / t
   change _ = TauCeti.heatKernel t (x - y) *
     ∏ j : Fin k, (1 + (-1 : ℝ) ^ (η j).val * Real.exp (c j))
   rw [weylEtaHeatKernel_def, ← (orthogonalWeylEquiv hk).toEquiv.tsum_eq, tsum_fintype]
   have hterm (ε : Fin k → ℤˣ) :
       ((orthogonalSignChar hk η (orthogonalWeylEquiv hk ε) : ℤ) : ℝ) *
-        TauCeti.heatKernel t ((orthogonalWeylEquiv hk ε).1 x - y) =
+        TauCeti.heatKernel t ((orthogonalWeylEquiv hk ε).val x - y) =
       TauCeti.heatKernel t (x - y) *
         ∏ j : Fin k, (((ε j : ℤ) : ℝ) ^ (η j).val * if ε j = 1 then 1 else Real.exp (c j)) := by
     rw [orthogonalSignChar_orthogonalWeylEquiv, coe_orthogonalWeylEquiv_apply,
       TauCeti.heatKernel_apply, TauCeti.heatKernel_apply]
     have hnorm : ‖orthogonalSignFlip hk ε x - y‖ ^ 2 - ‖x - y‖ ^ 2 = ∑ j : Fin k,
-        (if ε j = 1 then (0 : ℝ) else 4 * x ⟨d - k + j.1, by omega⟩ *
-          y ⟨d - k + j.1, by omega⟩) := by
+        (if ε j = 1 then (0 : ℝ) else 4 * x ⟨d - k + j.val, by omega⟩ *
+          y ⟨d - k + j.val, by omega⟩) := by
       rw [euclidean_norm_sq, euclidean_norm_sq, fin_sum_split hk, fin_sum_split hk,
         add_sub_add_comm, sub_eq_zero.mpr (Finset.sum_congr rfl fun i _ ↦ by
-          simp [orthogonalSignFlip_apply, show ¬ d - k ≤ i.1 by omega]), zero_add,
+          simp [orthogonalSignFlip_apply, show ¬ d - k ≤ i.val by omega]), zero_add,
         ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hge : d - k ≤ (⟨d - k + j.1, by omega⟩ : Fin d).1 := by dsimp; omega
-      have hsub : (⟨(⟨d - k + j.1, by omega⟩ : Fin d).1 - (d - k), by omega⟩ : Fin k) = j :=
+      have hge : d - k ≤ (⟨d - k + j.val, by omega⟩ : Fin d).val := by dsimp; omega
+      have hsub : (⟨(⟨d - k + j.val, by omega⟩ : Fin d).val - (d - k), by omega⟩ : Fin k) = j :=
         Fin.ext (by dsimp; omega)
       simp only [PiLp.sub_apply, orthogonalSignFlip_apply, hge, ↓reduceDIte, hsub]
       rcases Int.units_eq_one_or (ε j) with h | h <;>
@@ -410,7 +415,7 @@ theorem weylEtaHeatKernel_orthogonal_eq_mul_heatKernel {d k : ℕ} (hk : k ≤ d
       exact Finset.prod_congr rfl fun j _ ↦ by by_cases hε : ε j = 1 <;> simp [hε]
     rw [hsign, ← hprod_eq]; ring
   rw [show (∑ b : Fin k → ℤˣ, ((orthogonalSignChar hk η ((orthogonalWeylEquiv hk).toEquiv b) :
-        ℤ) : ℝ) * TauCeti.heatKernel t (((orthogonalWeylEquiv hk).toEquiv b).1 x - y)) =
+        ℤ) : ℝ) * TauCeti.heatKernel t (((orthogonalWeylEquiv hk).toEquiv b).val x - y)) =
       ∑ ε : Fin k → ℤˣ, TauCeti.heatKernel t (x - y) *
         ∏ j : Fin k, (((ε j : ℤ) : ℝ) ^ (η j).val * if ε j = 1 then 1 else Real.exp (c j)) from
     Finset.sum_congr rfl fun ε _ ↦ hterm ε, ← Finset.mul_sum]; congr 1
@@ -426,11 +431,11 @@ theorem weylEtaHeatKernel_orthogonal_eq_prod_gaussian {d k : ℕ} (hk : k ≤ d)
     (η : Fin k → ZMod 2) {t : ℝ} (ht : 0 < t) (x y : EuclideanSpace ℝ (Fin d)) :
     weylEtaHeatKernel (orthogonalRootSystem d k) (orthogonalSignChar hk η) t x y =
       (∏ i : Fin (d - k), (4 * Real.pi * t) ^ (-(1 : ℝ) / 2) *
-        Real.exp (-(x ⟨i.1, by omega⟩ - y ⟨i.1, by omega⟩) ^ 2 / (4 * t))) *
+        Real.exp (-(x ⟨i.val, by omega⟩ - y ⟨i.val, by omega⟩) ^ 2 / (4 * t))) *
       ∏ j : Fin k, ((4 * Real.pi * t) ^ (-(1 : ℝ) / 2) *
-        Real.exp (-(x ⟨d - k + j.1, by omega⟩ - y ⟨d - k + j.1, by omega⟩) ^ 2 / (4 * t)) +
+        Real.exp (-(x ⟨d - k + j.val, by omega⟩ - y ⟨d - k + j.val, by omega⟩) ^ 2 / (4 * t)) +
         (-1 : ℝ) ^ (η j).val * ((4 * Real.pi * t) ^ (-(1 : ℝ) / 2) * Real.exp
-          (-(x ⟨d - k + j.1, by omega⟩ + y ⟨d - k + j.1, by omega⟩) ^ 2 / (4 * t)))) := by
+          (-(x ⟨d - k + j.val, by omega⟩ + y ⟨d - k + j.val, by omega⟩) ^ 2 / (4 * t)))) := by
   rw [weylEtaHeatKernel_orthogonal_eq_mul_heatKernel hk η ht x y]
   have hfree : TauCeti.heatKernel t (x - y) = ∏ l : Fin d,
       (4 * Real.pi * t) ^ (-(1 : ℝ) / 2) * Real.exp (-((x - y) l) ^ 2 / (4 * t)) := by
@@ -441,7 +446,7 @@ theorem weylEtaHeatKernel_orthogonal_eq_prod_gaussian {d k : ℕ} (hk : k ≤ d)
     congr 2; rw [← Finset.sum_div, ← Finset.sum_neg_distrib]
   rw [hfree, fin_prod_split hk, mul_assoc]; congr 1
   rw [← Finset.prod_mul_distrib]; refine Finset.prod_congr rfl fun j _ ↦ ?_
-  set a := x ⟨d - k + j.1, by omega⟩; set b := y ⟨d - k + j.1, by omega⟩
+  set a := x ⟨d - k + j.val, by omega⟩; set b := y ⟨d - k + j.val, by omega⟩
   simp only [PiLp.sub_apply]
   rw [← show Real.exp (-(a - b) ^ 2 / (4 * t)) * Real.exp (-(a * b) / t) =
     Real.exp (-(a + b) ^ 2 / (4 * t)) by
@@ -452,11 +457,11 @@ theorem weylEtaHeatKernel_orthogonal_eq_prod {d k : ℕ} (hk : k ≤ d)
     (η : Fin k → ZMod 2) {t : ℝ} (ht : 0 < t) (x y : EuclideanSpace ℝ (Fin d)) :
     weylEtaHeatKernel (orthogonalRootSystem d k) (orthogonalSignChar hk η) t x y =
       (∏ i : Fin (d - k), TauCeti.heatKernel t
-        (EuclideanSpace.single (0 : Fin 1) (x ⟨i.1, by omega⟩ - y ⟨i.1, by omega⟩))) *
+        (EuclideanSpace.single (0 : Fin 1) (x ⟨i.val, by omega⟩ - y ⟨i.val, by omega⟩))) *
       ∏ j : Fin k, (TauCeti.heatKernel t (EuclideanSpace.single (0 : Fin 1)
-          (x ⟨d - k + j.1, by omega⟩ - y ⟨d - k + j.1, by omega⟩)) +
+          (x ⟨d - k + j.val, by omega⟩ - y ⟨d - k + j.val, by omega⟩)) +
         (-1 : ℝ) ^ (η j).val * TauCeti.heatKernel t (EuclideanSpace.single (0 : Fin 1)
-          (x ⟨d - k + j.1, by omega⟩ + y ⟨d - k + j.1, by omega⟩))) := by
+          (x ⟨d - k + j.val, by omega⟩ + y ⟨d - k + j.val, by omega⟩))) := by
   simp_rw [heatKernel_fin_one_single]
   exact weylEtaHeatKernel_orthogonal_eq_prod_gaussian hk η ht x y
 end OrthogonalRootSystem
@@ -631,7 +636,7 @@ theorem isFiniteEuclideanRootSystem_dihedralRootSystem {m : ℕ} (hm : 1 ≤ m) 
   have hm0 : (m : ℝ) ≠ 0 := by positivity
   refine isFiniteEuclideanRootSystem_of_unit_roots
     ((Set.finite_range fun j : Fin (2 * m) ↦
-      planarUnitVec (Real.pi * (j.1 : ℝ) / (m : ℝ))).subset fun v hv ↦ by
+      planarUnitVec (Real.pi * (j.val : ℝ) / (m : ℝ))).subset fun v hv ↦ by
         rcases mem_dihedralRootSystem_iff.mp hv with ⟨_, j, hj, rfl⟩; exact ⟨⟨j, hj⟩, rfl⟩)
     (fun v hv ↦ by rcases mem_dihedralRootSystem_iff.mp hv with ⟨_, _, _, rfl⟩; simp) ?_ ?_
   · intro v hv; rcases mem_dihedralRootSystem_iff.mp hv with ⟨_, j, _, rfl⟩
@@ -1020,34 +1025,34 @@ private def dihedralElem (m : ℕ) : Bool × Fin m → E₂ ≃ₗᵢ[ℝ] E₂
   | (true, k) => planarReflection (Real.pi * (k : ℝ) / (m : ℝ) + Real.pi / 2)
 private theorem dihedralElem_mul {m : ℕ} (hm : 1 ≤ m) (b₁ b₂ : Bool) (i j : Fin m) :
     dihedralElem m (b₁, i) * dihedralElem m (b₂, j) = dihedralElem m (bne b₁ b₂,
-      modFin hm (if b₁ then (i.1 : ℤ) - (j.1 : ℤ) else (i.1 : ℤ) + (j.1 : ℤ))) := by
+      modFin hm (if b₁ then (i.val : ℤ) - (j.val : ℤ) else (i.val : ℤ) + (j.val : ℤ))) := by
   have hm_ne : (m : ℝ) ≠ 0 := by positivity
   cases b₁ <;> cases b₂
   · change planarRotation _ * planarRotation _ = planarRotation _
     simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [← planarRotation_add, ← planarRotation_int_eq_modFin hm ((i.1 : ℤ) + (j.1 : ℤ))]
+    rw [← planarRotation_add, ← planarRotation_int_eq_modFin hm ((i.val : ℤ) + (j.val : ℤ))]
     congr 1; push_cast; ring
   · change planarRotation _ * planarReflection _ = planarReflection _
     simp only [Bool.false_eq_true, ↓reduceIte]
     rw [planarRotation_mul_planarReflection,
-      ← planarReflection_int_eq_modFin hm ((i.1 : ℤ) + (j.1 : ℤ))]
+      ← planarReflection_int_eq_modFin hm ((i.val : ℤ) + (j.val : ℤ))]
     congr 1; push_cast; ring
   · change planarReflection _ * planarRotation _ = planarReflection _
     simp only [↓reduceIte]
     rw [planarReflection_mul_planarRotation,
-      ← planarReflection_int_eq_modFin hm ((i.1 : ℤ) - (j.1 : ℤ))]
+      ← planarReflection_int_eq_modFin hm ((i.val : ℤ) - (j.val : ℤ))]
     congr 1; push_cast; ring
   · change planarReflection _ * planarReflection _ = planarRotation _
     simp only [↓reduceIte]
     rw [planarReflection_mul_planarReflection,
-      ← planarRotation_int_eq_modFin hm ((i.1 : ℤ) - (j.1 : ℤ))]
+      ← planarRotation_int_eq_modFin hm ((i.val : ℤ) - (j.val : ℤ))]
     congr 1; push_cast; ring
 theorem planarReflection_mem_weylGroup_dihedral {m : ℕ} (hm : 1 ≤ m) (k : Fin m) :
     planarReflection (Real.pi * (k : ℝ) / (m : ℝ) + Real.pi / 2) ∈
       weylGroup (dihedralRootSystem m) := by
   rw [← weylReflection_planarUnitVec_eq_planarReflection]
   exact weylReflection_mem_weylGroup
-    (mem_dihedralRootSystem_iff.mpr ⟨by omega, k.1, by omega, rfl⟩)
+    (mem_dihedralRootSystem_iff.mpr ⟨by omega, k.val, by omega, rfl⟩)
 theorem planarRotation_mem_weylGroup_dihedral {m : ℕ} (hm : 1 ≤ m) (k : Fin m) :
     planarRotation (2 * Real.pi * (k : ℝ) / (m : ℝ)) ∈ weylGroup (dihedralRootSystem m) := by
   rw [show planarRotation (2 * Real.pi * (k : ℝ) / (m : ℝ)) =
@@ -1074,8 +1079,8 @@ theorem weylGroup_dihedralRootSystem_eq {m : ℕ} (hm : 1 ≤ m) :
         rintro _ _ ⟨⟨b₁, i⟩, rfl⟩ ⟨⟨b₂, j⟩, rfl⟩; exact ⟨_, (dihedralElem_mul hm b₁ b₂ i j).symm⟩
       inv_mem' := by
         rintro _ ⟨⟨b, i⟩, rfl⟩; cases b <;> [skip; exact ⟨(true, i), planarReflection_inv _⟩]
-        refine ⟨(false, modFin hm (-(i.1 : ℤ))), ?_⟩; dsimp [dihedralElem]
-        rw [planarRotation_inv, ← planarRotation_int_eq_modFin hm (-(i.1 : ℤ))]
+        refine ⟨(false, modFin hm (-(i.val : ℤ))), ?_⟩; dsimp [dihedralElem]
+        rw [planarRotation_inv, ← planarRotation_int_eq_modFin hm (-(i.val : ℤ))]
         congr 1; push_cast; ring }
   have hle : weylGroup (dihedralRootSystem m) ≤ S := by
     rw [weylGroup_def, Subgroup.closure_le]; rintro _ ⟨v, hv, rfl⟩
@@ -1097,7 +1102,7 @@ theorem dihedralWeylFun_bijective {m : ℕ} (hm : 1 ≤ m) :
     have hcos : Real.cos (2 * Real.pi * (i : ℝ) / (m : ℝ) -
         2 * Real.pi * (j : ℝ) / (m : ℝ)) = 1 := by
       rw [← inner_planarUnitVec, hu, inner_planarUnitVec, sub_self, Real.cos_zero]
-    have hi_lt : (i : ℝ) < m := mod_cast i.2; have hj_lt : (j : ℝ) < m := mod_cast j.2
+    have hi_lt : (i : ℝ) < m := mod_cast i.isLt; have hj_lt : (j : ℝ) < m := mod_cast j.isLt
     have hm0 : (0 : ℝ) < m := by positivity
     have hfac : (2 * Real.pi / (m : ℝ)) * ((i : ℝ) - (j : ℝ)) = 0 := by
       linear_combination (Real.cos_eq_one_iff_of_lt_of_lt (by field_simp; nlinarith [Real.pi_pos])
@@ -1120,7 +1125,7 @@ theorem dihedralWeylFun_bijective {m : ℕ} (hm : 1 ≤ m) :
         show 2 * (Real.pi * (j : ℝ) / (m : ℝ) + Real.pi / 2 - Real.pi / 2) =
           2 * Real.pi * (j : ℝ) / (m : ℝ) by ring] at hmul
       exact Prod.ext rfl (hrot_inj hmul)
-  · have hg : (g.1 : E₂ ≃ₗᵢ[ℝ] E₂) ∈ (weylGroup (dihedralRootSystem m) : Set _) := g.2
+  · have hg : (g.val : E₂ ≃ₗᵢ[ℝ] E₂) ∈ (weylGroup (dihedralRootSystem m) : Set _) := g.property
     rw [weylGroup_dihedralRootSystem_eq hm] at hg; rcases hg with ⟨k, hk⟩ | ⟨k, hk⟩
     exacts [⟨(false, k), Subtype.ext hk⟩, ⟨(true, k), Subtype.ext hk⟩]
 /-- Explicit equivalence `Bool × Fin m ≃ weylGroup (dihedralRootSystem m)` (`1 ≤ m`). -/
@@ -1195,7 +1200,7 @@ theorem dihedralThree_signChar_eq_triv_or_det (η : weylGroup (dihedralRootSyste
     ⟨_, weylReflection_mem_weylGroup (dihedralSimpleRoot1_mem hm2)⟩
   let σ₂ : weylGroup (dihedralRootSystem 3) :=
     ⟨_, weylReflection_mem_weylGroup (dihedralSimpleRoot2_mem hm2)⟩
-  have hprod : σ₁.1 * σ₂.1 = planarRotation (4 * Real.pi / 3) := by
+  have hprod : σ₁.val * σ₂.val = planarRotation (4 * Real.pi / 3) := by
     have hang : Real.pi / (2 * 3) = Real.pi / 6 := by ring
     change weylReflection (dihedralSimpleRoot1 3) * weylReflection (dihedralSimpleRoot2 3) = _
     rw [show dihedralSimpleRoot1 3 = planarUnitVec (Real.pi / 3) from
@@ -1208,7 +1213,7 @@ theorem dihedralThree_signChar_eq_triv_or_det (η : weylGroup (dihedralRootSyste
       weylReflection_planarUnitVec_eq_planarReflection, planarReflection_mul_planarReflection]
     congr 1; ring
   have hpow3 : (σ₁ * σ₂) ^ 3 = 1 := Subtype.ext <| by
-    change (σ₁.1 * σ₂.1) ^ 3 = 1
+    change (σ₁.val * σ₂.val) ^ 3 = 1
     rw [hprod, pow_three, ← planarRotation_add, ← planarRotation_add,
       show 4 * Real.pi / 3 + (4 * Real.pi / 3 + 4 * Real.pi / 3) =
         0 + ((2 : ℤ) : ℝ) * (2 * Real.pi) by push_cast; ring,
@@ -1232,13 +1237,14 @@ private theorem coe_dihedralWeylEquiv_eq_dihedralElem {m : ℕ} (hm : 1 ≤ m) (
 private theorem dihedralFour_mul_parity (p₁ p₂ : Bool × Fin 4) :
     let hm : 1 ≤ 4 := by decide
     (-1 : ℤˣ) ^ ((dihedralWeylEquiv hm).symm
-      (dihedralWeylEquiv hm p₁ * dihedralWeylEquiv hm p₂)).2.1 =
-      (-1 : ℤˣ) ^ p₁.2.1 * (-1 : ℤˣ) ^ p₂.2.1 := by
+      (dihedralWeylEquiv hm p₁ * dihedralWeylEquiv hm p₂)).2.val =
+      (-1 : ℤˣ) ^ p₁.2.val * (-1 : ℤˣ) ^ p₂.2.val := by
   intro hm; rcases p₁ with ⟨b₁, i⟩; rcases p₂ with ⟨b₂, j⟩
   have hmul : dihedralWeylEquiv hm (b₁, i) * dihedralWeylEquiv hm (b₂, j) = dihedralWeylEquiv hm
-      (bne b₁ b₂, modFin hm (if b₁ then (i.1 : ℤ) - (j.1 : ℤ) else (i.1 : ℤ) + (j.1 : ℤ))) :=
+      (bne b₁ b₂, modFin hm (if b₁ then (i.val : ℤ) - (j.val : ℤ) else (i.val : ℤ) +
+          (j.val : ℤ))) :=
     Subtype.ext <| by
-      change (dihedralWeylEquiv hm (b₁, i) : E₂ ≃ₗᵢ[ℝ] E₂) * (dihedralWeylEquiv hm (b₂, j)).1 = _
+      change (dihedralWeylEquiv hm (b₁, i) : E₂ ≃ₗᵢ[ℝ] E₂) * (dihedralWeylEquiv hm (b₂, j)).val = _
       rw [coe_dihedralWeylEquiv_eq_dihedralElem, coe_dihedralWeylEquiv_eq_dihedralElem,
         coe_dihedralWeylEquiv_eq_dihedralElem, dihedralElem_mul hm]
   rw [hmul, Equiv.symm_apply_apply]; clear hmul; dsimp only
@@ -1246,7 +1252,7 @@ private theorem dihedralFour_mul_parity (p₁ p₂ : Bool × Fin 4) :
 /-- Mixed boundary sign character `η_{N1}` on `weylGroup (dihedralRootSystem 4)` (`+1` on
 `{x₁=0}`, `-1` on `{x₀=x₁}`). -/
 def dihedralFourSignN1 : W₄ →* ℤˣ where
-  toFun g := (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm g).2.1
+  toFun g := (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm g).2.val
   map_one' := by
     rw [show (1 : W₄) = dihedralWeylEquiv (by decide : 1 ≤ 4) (false, ⟨0, by decide⟩) from
       Subtype.ext (by simp [coe_dihedralWeylEquiv_false]), Equiv.symm_apply_apply]; rfl
@@ -1265,31 +1271,31 @@ theorem dihedralFourSignN2_apply (g : W₄) :
     dihedralFourSignN2 g = weylSignDet (dihedralRootSystem 4) g * dihedralFourSignN1 g := rfl
 @[simp] theorem dihedralFourSignN1_rotation (k : Fin 4)
     (hp : planarRotation (2 * Real.pi * (k : ℝ) / 4) ∈ weylGroup (dihedralRootSystem 4)) :
-    dihedralFourSignN1 ⟨planarRotation (2 * Real.pi * (k : ℝ) / 4), hp⟩ = (-1 : ℤˣ) ^ k.1 := by
+    dihedralFourSignN1 ⟨planarRotation (2 * Real.pi * (k : ℝ) / 4), hp⟩ = (-1 : ℤˣ) ^ k.val := by
   rw [show (⟨planarRotation (2 * Real.pi * (k : ℝ) / 4), hp⟩ : W₄) =
     ⟨planarRotation (2 * Real.pi * (k : ℝ) / ((4 : ℕ) : ℝ)),
       planarRotation_mem_weylGroup_dihedral (by decide) k⟩ from Subtype.ext (by norm_num)]
-  change (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm _).2.1 = _
+  change (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm _).2.val = _
   rw [dihedralWeylEquiv_symm_rotation]
 @[simp] theorem dihedralFourSignN1_reflection (k : Fin 4)
     (hp : planarReflection (Real.pi * (k : ℝ) / 4 + Real.pi / 2) ∈
       weylGroup (dihedralRootSystem 4)) :
     dihedralFourSignN1 ⟨planarReflection (Real.pi * (k : ℝ) / 4 + Real.pi / 2), hp⟩ =
-      (-1 : ℤˣ) ^ k.1 := by
+      (-1 : ℤˣ) ^ k.val := by
   rw [show (⟨planarReflection (Real.pi * (k : ℝ) / 4 + Real.pi / 2), hp⟩ : W₄) =
     ⟨planarReflection (Real.pi * (k : ℝ) / ((4 : ℕ) : ℝ) + Real.pi / 2),
       planarReflection_mem_weylGroup_dihedral (by decide) k⟩ from Subtype.ext (by norm_num)]
-  change (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm _).2.1 = _
+  change (-1 : ℤˣ) ^ ((dihedralWeylEquiv (by decide : 1 ≤ 4)).symm _).2.val = _
   rw [dihedralWeylEquiv_symm_reflection]
 @[simp] theorem dihedralFourSignN2_rotation (k : Fin 4)
     (hp : planarRotation (2 * Real.pi * (k : ℝ) / 4) ∈ weylGroup (dihedralRootSystem 4)) :
-    dihedralFourSignN2 ⟨planarRotation (2 * Real.pi * (k : ℝ) / 4), hp⟩ = (-1 : ℤˣ) ^ k.1 := by
+    dihedralFourSignN2 ⟨planarRotation (2 * Real.pi * (k : ℝ) / 4), hp⟩ = (-1 : ℤˣ) ^ k.val := by
   simp [dihedralFourSignN2_apply, weylSignDet_def]
 @[simp] theorem dihedralFourSignN2_reflection (k : Fin 4)
     (hp : planarReflection (Real.pi * (k : ℝ) / 4 + Real.pi / 2) ∈
       weylGroup (dihedralRootSystem 4)) :
     dihedralFourSignN2 ⟨planarReflection (Real.pi * (k : ℝ) / 4 + Real.pi / 2), hp⟩ =
-      -((-1 : ℤˣ) ^ k.1) := by
+      -((-1 : ℤˣ) ^ k.val) := by
   simp [dihedralFourSignN2_apply, weylSignDet_def, show (-1 : ℝ) ≠ 1 by norm_num]
 theorem dihedralSimpleRoot1_four_mem : dihedralSimpleRoot1 4 ∈ dihedralRootSystem 4 :=
   dihedralSimpleRoot1_mem (by decide)
@@ -1435,7 +1441,7 @@ theorem weylEtaHeatKernel_dihedralFourSignN1 (t : ℝ) (x y : E₂) :
   obtain ⟨hr0, hr1, hr2, hr3⟩ := dihedralFour_rot_eval x
   obtain ⟨hs0, hs1, hs2, hs3⟩ := dihedralFour_refl_eval x
   simp only [Fin.sum_univ_four, dihedralFourSignN1_rotation, dihedralFourSignN1_reflection,
-    Fin.val_zero, Fin.val_one, Fin.val_two, show (3 : Fin 4).1 = 3 from rfl,
+    Fin.val_zero, Fin.val_one, Fin.val_two, show (3 : Fin 4).val = 3 from rfl,
     Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, hr0, hr1, hr2, hr3, hs0, hs1, hs2, hs3]
   norm_num; ring
 /-- Explicit 8-term reflection-principle expansion of `weylEtaHeatKernel` for
@@ -1455,7 +1461,7 @@ theorem weylEtaHeatKernel_dihedralFourSignN2 (t : ℝ) (x y : E₂) :
   obtain ⟨hr0, hr1, hr2, hr3⟩ := dihedralFour_rot_eval x
   obtain ⟨hs0, hs1, hs2, hs3⟩ := dihedralFour_refl_eval x
   simp only [Fin.sum_univ_four, dihedralFourSignN2_rotation, dihedralFourSignN2_reflection,
-    Fin.val_zero, Fin.val_one, Fin.val_two, show (3 : Fin 4).1 = 3 from rfl,
+    Fin.val_zero, Fin.val_one, Fin.val_two, show (3 : Fin 4).val = 3 from rfl,
     Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, hr0, hr1, hr2, hr3, hs0, hs1, hs2, hs3]
   norm_num; ring
 end PlanarDihedral

@@ -37,6 +37,11 @@ exhibits concrete rectifiable geodesic, folded non-geodesic, and unrectifiable l
   variational optimality characterization of geodesic paths in `TauCeti.geodesicPaths X`.
 - `Path.quadraticPath`, `Path.foldedSegmentLoop`, `Path.dampedOscillationLoop`: concrete
   rectifiable minimal, rectifiable non-minimal, and unrectifiable continuous paths on `ℝ`.
+
+## References
+
+* Mart Hagedoorn, Irina Kostitsyna, *The Shortest Path with Increasing Chords in a Simple
+  Polygon*, arXiv:2202.12131 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ variable {X : Type*} [PseudoEMetricSpace X] {x y : X}
 `K`. -/
 theorem LipschitzWith.eVariationOn_path_le {γ : Path x y} {K : ℝ≥0}
     (hγ : LipschitzWith K γ) : eVariationOn γ univ ≤ K :=
-  hγ.eVariationOn_unitInterval_le
+  hγ.lipschitzOnWith.eVariationOn_unitInterval_le
 
 /-- Every `K`-Lipschitz bundled path `γ : Path x y` is rectifiable. -/
 theorem LipschitzWith.boundedVariationOn_path {γ : Path x y} {K : ℝ≥0}
@@ -285,8 +290,8 @@ theorem arclengthProgress_apply (γ : Path x y) (t : I) :
 `(eVariationOn γ.extend (Set.Icc 0 t)).toReal` of `γ.extend` on `[0, t]`. -/
 theorem arclengthProgress_eq_toReal_eVariationOn_Icc (γ : Path x y) (t : I) :
     γ.arclengthProgress t = (eVariationOn γ.extend (Icc 0 t)).toReal := by
-  rw [arclengthProgress_apply, variationOnFromTo.eq_of_le γ.extend (Icc 0 1) t.2.1,
-    inter_eq_right.mpr (Icc_subset_Icc_right t.2.2)]
+  rw [arclengthProgress_apply, variationOnFromTo.eq_of_le γ.extend (Icc 0 1) t.property.1,
+    inter_eq_right.mpr (Icc_subset_Icc_right t.property.2)]
 
 /-- At `t = 0`, cumulative arclength progress vanishes. -/
 @[simp, grind =]
@@ -295,7 +300,7 @@ theorem arclengthProgress_zero (γ : Path x y) : γ.arclengthProgress 0 = 0 := b
 
 /-- Cumulative arclength progress is nonnegative at every parameter `t : I`. -/
 theorem arclengthProgress_nonneg (γ : Path x y) (t : I) : 0 ≤ γ.arclengthProgress t :=
-  variationOnFromTo.nonneg_of_le γ.extend (Icc 0 1) t.2.1
+  variationOnFromTo.nonneg_of_le γ.extend (Icc 0 1) t.property.1
 
 /-- At `t = 1`, cumulative arclength progress equals `(eVariationOn γ Set.univ).toReal`. -/
 theorem arclengthProgress_one (γ : Path x y) :
@@ -314,14 +319,14 @@ theorem monotone_arclengthProgress {γ : Path x y} (hγ : BoundedVariationOn γ 
     Monotone γ.arclengthProgress := by
   have hγe : BoundedVariationOn γ.extend (Icc 0 1) := γ.boundedVariationOn_extend_Icc.mpr hγ
   exact fun a b hab ↦ variationOnFromTo.monotoneOn hγe.locallyBoundedVariationOn
-    (left_mem_Icc.mpr zero_le_one) a.2 b.2 hab
+    (left_mem_Icc.mpr zero_le_one) a.property b.property hab
 
 /-- For a rectifiable path `γ`, `γ.arclengthProgress` is bounded above by
 `(eVariationOn γ Set.univ).toReal`. -/
 theorem arclengthProgress_le_toReal_eVariationOn {γ : Path x y}
     (hγ : BoundedVariationOn γ univ) (t : I) :
     γ.arclengthProgress t ≤ (eVariationOn γ univ).toReal :=
-  (γ.monotone_arclengthProgress hγ t.2.2).trans_eq γ.arclengthProgress_one
+  (γ.monotone_arclengthProgress hγ t.property.2).trans_eq γ.arclengthProgress_one
 
 /-- For a rectifiable path `γ`, `γ.arclengthProgress` is continuous on `I`. -/
 theorem continuous_arclengthProgress {γ : Path x y} (hγ : BoundedVariationOn γ univ) :
@@ -330,7 +335,7 @@ theorem continuous_arclengthProgress {γ : Path x y} (hγ : BoundedVariationOn �
   have hcont : ContinuousOn (variationOnFromTo γ.extend (Icc 0 1) 0) (Icc 0 1) := fun t ht ↦
     (hγe.continuousWithinAt_variationOnFromTo_iff (left_mem_Icc.mpr zero_le_one) ht).mpr
       (γ.continuous_extend.continuousOn t ht)
-  exact hcont.comp_continuous continuous_subtype_val fun t ↦ t.2
+  exact hcont.comp_continuous continuous_subtypeVal fun t ↦ t.property
 
 private lemma lipschitzOnWith_naturalParameterization_extend {γ : Path x y}
     (hγ : BoundedVariationOn γ univ) :
@@ -363,8 +368,10 @@ private lemma lipschitzWith_constantSpeed_aux {γ : Path x y} (hγ : BoundedVari
   have hL : 0 ≤ L := ENNReal.toReal_nonneg
   have hη := lipschitzOnWith_naturalParameterization_extend hγ
   refine LipschitzWith.of_dist_le' fun u v ↦ ?_
-  have hu : L * (u : ℝ) ∈ Icc 0 L := ⟨mul_nonneg hL u.2.1, mul_le_of_le_one_right hL u.2.2⟩
-  have hv : L * (v : ℝ) ∈ Icc 0 L := ⟨mul_nonneg hL v.2.1, mul_le_of_le_one_right hL v.2.2⟩
+  have hu : L * (u : ℝ) ∈ Icc 0 L :=
+    ⟨mul_nonneg hL u.property.1, mul_le_of_le_one_right hL u.property.2⟩
+  have hv : L * (v : ℝ) ∈ Icc 0 L :=
+    ⟨mul_nonneg hL v.property.1, mul_le_of_le_one_right hL v.property.2⟩
   calc
     dist (naturalParameterization γ.extend (Icc 0 1) 0 (L * u))
         (naturalParameterization γ.extend (Icc 0 1) 0 (L * v))
@@ -431,7 +438,7 @@ theorem eVariationOn_constantSpeed_Icc (γ : Path x y) (hγ : BoundedVariationOn
     funext (γ.constantSpeed_apply hγ)
   have himg_coe : (Subtype.val : I → ℝ) '' Icc u v = Icc (u : ℝ) v := by
     refine Subset.antisymm (by rintro _ ⟨s, hs, rfl⟩; exact ⟨hs.1, hs.2⟩) fun r hr ↦
-      ⟨⟨r, ⟨u.2.1.trans hr.1, hr.2.trans v.2.2⟩⟩, ⟨hr.1, hr.2⟩, rfl⟩
+      ⟨⟨r, ⟨u.property.1.trans hr.1, hr.2.trans v.property.2⟩⟩, ⟨hr.1, hr.2⟩, rfl⟩
   have himg : φ '' Icc u v = Icc (L * u) (L * v) := by
     have hcomp : φ = (fun r : ℝ ↦ L * r) ∘ Subtype.val := rfl
     rw [hcomp, image_comp, himg_coe]
@@ -441,8 +448,10 @@ theorem eVariationOn_constantSpeed_Icc (γ : Path x y) (hγ : BoundedVariationOn
   have hunit := hγe.hasUnitSpeedOn_naturalParameterization γ.continuous_extend.continuousOn
     zero_le_one
   rw [γ.eVariationOn_extend] at hunit
-  have huL : L * (u : ℝ) ∈ Icc 0 L := ⟨mul_nonneg hL u.2.1, mul_le_of_le_one_right hL u.2.2⟩
-  have hvL : L * (v : ℝ) ∈ Icc 0 L := ⟨mul_nonneg hL v.2.1, mul_le_of_le_one_right hL v.2.2⟩
+  have huL : L * (u : ℝ) ∈ Icc 0 L :=
+    ⟨mul_nonneg hL u.property.1, mul_le_of_le_one_right hL u.property.2⟩
+  have hvL : L * (v : ℝ) ∈ Icc 0 L :=
+    ⟨mul_nonneg hL v.property.1, mul_le_of_le_one_right hL v.property.2⟩
   have hinter : Icc 0 L ∩ Icc (L * u) (L * v) = Icc (L * u) (L * v) :=
     inter_eq_right.mpr (Icc_subset_Icc huL.1 hvL.2)
   rw [hcoe, eVariationOn.comp_eq_of_monotoneOn _ φ (hφ_mono.monotoneOn (Icc u v)), himg,
@@ -559,7 +568,7 @@ theorem constantSpeed_reparam_normalizedArclength (γ : Path x y)
   by_cases hL : 0 < (eVariationOn γ univ).toReal
   · rw [γ.normalizedArclength_of_pos hγ hL, mul_div_cancel₀ _ hL.ne', arclengthProgress_apply,
       hγe.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
-        (left_mem_Icc.mpr zero_le_one) t.2,
+        (left_mem_Icc.mpr zero_le_one) t.property,
       γ.extend_extends' t]
   · have h0 : (eVariationOn γ univ).toReal = 0 :=
       le_antisymm (not_lt.mp hL) ENNReal.toReal_nonneg
@@ -614,7 +623,7 @@ theorem constantSpeed_homotopic (γ : Path x y) (hγ : BoundedVariationOn γ uni
 equals `dist x y`. -/
 theorem constantSpeed_mem_geodesicPaths_iff_toReal (γ : Path x y)
     (hγ : BoundedVariationOn γ univ) :
-    ((γ.constantSpeed hγ : Path x y) : C(I, X)) ∈ TauCeti.geodesicPaths X ↔
+    (γ.constantSpeed hγ).toContinuousMap ∈ TauCeti.geodesicPaths X ↔
       (eVariationOn γ univ).toReal = dist x y := by
   let c := γ.constantSpeed hγ
   rw [TauCeti.mem_geodesicPaths_iff]
@@ -648,9 +657,9 @@ theorem constantSpeed_mem_geodesicPaths_iff_toReal (γ : Path x y)
           rw [hL, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (Subtype.coe_le_coe.mpr hab)),
             mul_comm]
     have h0u : dist (c 0) (c u) ≤ (u : ℝ) * dist x y := by
-      simpa only [Icc.coe_zero, sub_zero] using hbound 0 u u.2.1
+      simpa only [Icc.coe_zero, sub_zero] using hbound 0 u u.property.1
     have huv' : dist (c u) (c v) ≤ ((v : ℝ) - u) * dist x y := hbound u v huv
-    have hv1 : dist (c v) (c 1) ≤ (1 - (v : ℝ)) * dist x y := hbound v 1 v.2.2
+    have hv1 : dist (c v) (c 1) ≤ (1 - (v : ℝ)) * dist x y := hbound v 1 v.property.2
     have htri : dist x y ≤ dist (c 0) (c u) + dist (c u) (c v) + dist (c v) (c 1) := by
       rw [c.source, c.target]
       exact dist_triangle4 x (c u) (c v) y
@@ -660,7 +669,7 @@ theorem constantSpeed_mem_geodesicPaths_iff_toReal (γ : Path x y)
 /-- For a rectifiable path `γ : Path x y` in a metric space, its constant-speed path lies in
 `TauCeti.geodesicPaths X` if and only if `eVariationOn γ Set.univ = edist x y`. -/
 theorem constantSpeed_mem_geodesicPaths_iff (γ : Path x y) (hγ : BoundedVariationOn γ univ) :
-    ((γ.constantSpeed hγ : Path x y) : C(I, X)) ∈ TauCeti.geodesicPaths X ↔
+    (γ.constantSpeed hγ).toContinuousMap ∈ TauCeti.geodesicPaths X ↔
       eVariationOn γ univ = edist x y := by
   rw [γ.constantSpeed_mem_geodesicPaths_iff_toReal hγ, edist_dist,
     ← ENNReal.toReal_eq_toReal_iff' hγ ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal dist_nonneg]
@@ -693,7 +702,7 @@ theorem quadraticPath_apply (t : I) : quadraticPath t = (t : ℝ) ^ 2 := by
 theorem eVariationOn_quadraticPath : eVariationOn quadraticPath univ = 1 := by
   have hmono : MonotoneOn quadraticPath univ := fun a _ b _ hab ↦ by
     simp only [quadraticPath_apply]
-    exact pow_le_pow_left₀ a.2.1 hab 2
+    exact pow_le_pow_left₀ a.property.1 hab 2
   have huniv : (univ : Set I) = univ ∩ Icc 0 1 := by rw [univ_inter, unitInterval.univ_eq_Icc]
   rw [huniv, hmono.eVariationOn_eq (mem_univ 0) (mem_univ 1)]
   norm_num
@@ -709,7 +718,7 @@ theorem eVariationOn_quadraticPath_eq_edist :
 
 /-- The constant-speed reparametrization of `Path.quadraticPath` is a geodesic path in `ℝ`. -/
 theorem constantSpeed_quadraticPath_mem_geodesicPaths :
-    ((quadraticPath.constantSpeed boundedVariationOn_quadraticPath : Path (0 : ℝ) 1) : C(I, ℝ)) ∈
+    (quadraticPath.constantSpeed boundedVariationOn_quadraticPath).toContinuousMap ∈
       TauCeti.geodesicPaths ℝ :=
   (quadraticPath.constantSpeed_mem_geodesicPaths_iff boundedVariationOn_quadraticPath).mpr
     eVariationOn_quadraticPath_eq_edist
@@ -726,18 +735,18 @@ theorem constantSpeed_quadraticPath :
   simp only [Path.segment_apply, AffineMap.lineMap_apply_ring, mul_zero, zero_add, mul_one]
   have h0 : |c u| = (u : ℝ) := by
     have h := hc u 0
-    rw [c.source, c.target, Icc.coe_zero, sub_zero, abs_of_nonneg u.2.1, Real.dist_eq,
+    rw [c.source, c.target, Icc.coe_zero, sub_zero, abs_of_nonneg u.property.1, Real.dist_eq,
       Real.dist_eq, sub_zero, zero_sub, abs_neg, abs_one, mul_one] at h
     exact h
   have h1 : |c u - 1| = 1 - (u : ℝ) := by
     have h := hc u 1
-    rw [c.source, c.target, Icc.coe_one, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr u.2.2),
+    rw [c.source, c.target, Icc.coe_one, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr u.property.2),
       Real.dist_eq, Real.dist_eq, zero_sub, abs_neg, abs_one, mul_one] at h
     exact h
   rcases le_or_gt 0 (c u) with hnonneg | hneg
   · rwa [abs_of_nonneg hnonneg] at h0
   · rw [abs_of_neg (by linarith : c u - 1 < 0)] at h1
-    linarith [u.2.1]
+    linarith [u.property.1]
 
 /-- The folded closed path concatenating `Path.segment (0 : ℝ) 1` with `Path.segment (1 : ℝ) 0`. -/
 noncomputable def foldedSegmentLoop : Path (0 : ℝ) 0 :=
@@ -770,8 +779,8 @@ theorem eVariationOn_foldedSegmentLoop_ne_edist :
 /-- Because `Path.foldedSegmentLoop` has non-minimal variation `2 ≠ 0`, its constant-speed
 arclength path does not lie in `TauCeti.geodesicPaths ℝ`. -/
 theorem constantSpeed_foldedSegmentLoop_not_mem_geodesicPaths :
-    ((foldedSegmentLoop.constantSpeed boundedVariationOn_foldedSegmentLoop : Path (0 : ℝ) 0) :
-        C(I, ℝ)) ∉ TauCeti.geodesicPaths ℝ :=
+    (foldedSegmentLoop.constantSpeed boundedVariationOn_foldedSegmentLoop).toContinuousMap ∉
+      TauCeti.geodesicPaths ℝ :=
   mt (foldedSegmentLoop.constantSpeed_mem_geodesicPaths_iff
     boundedVariationOn_foldedSegmentLoop).mp eVariationOn_foldedSegmentLoop_ne_edist
 
@@ -806,7 +815,7 @@ private lemma continuous_dampedOscillationReal :
 variation. -/
 noncomputable def dampedOscillationLoop : Path (0 : ℝ) 0 where
   toFun t := if (t : ℝ) = 0 then 0 else (t : ℝ) * Real.sin (Real.pi / t)
-  continuous_toFun := continuous_dampedOscillationReal.comp continuous_subtype_val
+  continuous_toFun := continuous_dampedOscillationReal.comp continuous_subtypeVal
   source' := by simp
   target' := by simp
 

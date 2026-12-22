@@ -54,12 +54,12 @@ and `Matrix.minPosSingularValue`, this module establishes:
 Following R. A. Horn and C. R. Johnson, *Matrix Analysis*,
 2nd ed., Cambridge University Press, 2013, Section 7.3, and G. H. Golub and C. F. Van Loan,
 *Matrix Computations*, 4th ed., Johns Hopkins University Press, 2013, Section 5.5.2:
-* `\label{thm:min-pos-sv-bridge}`: `Matrix.smallestNonzeroSingularValue_toEuclideanLin`,
+* `Matrix.smallestNonzeroSingularValue_toEuclideanLin`,
   `Matrix.minPosSingularValue_conjTranspose`.
-* `\label{thm:min-pos-sv-range-coercivity}`:
+*
   `ContinuousLinearMap.smallestNonzeroSingularValue_mul_norm_le_norm_adjoint_of_mem_range`,
   `Matrix.minPosSingularValue_mul_norm_le_norm_transpose_of_mem_range`.
-* `\label{thm:min-pos-sv-moore-penrose}`:
+*
   `ContinuousLinearMap.moorePenrose_adjoint_apply_of_mem_range`,
   `LinearMap.moorePenroseInverse_adjoint_apply_of_mem_range`,
   `Matrix.moorePenroseInverse_transpose_apply_of_mem_range`,
@@ -70,7 +70,12 @@ Following R. A. Horn and C. R. Johnson, *Matrix Analysis*,
   `Matrix.norm_moorePenroseInverse_toEuclideanLin_apply_le`,
   `Matrix.opNorm_moorePenroseInverse_toEuclideanLin`,
   `Matrix.norm_moorePenroseInverse_transpose_apply_le`.
-* `\label{prop:min-pos-sv-witness}`: `Matrix.exists_minPosSingularValue_fin_two_three_witness`.
+* `Matrix.exists_minPosSingularValue_fin_two_three_witness`.
+
+## References
+
+* Zhuoqing Zheng, Tao Liu, Xuyang Wu, *Primal-Dual Bundle Methods for Linear
+  Equality-Constrained Problems*, arXiv:2511.14069 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +101,7 @@ theorem smallestNonzeroSingularValue_toEuclideanLin (A : Matrix m n 𝕜) :
       rw [← LinearEquiv.map_eq_zero_iff Matrix.toEuclideanLin, ← LinearMap.range_eq_bot,
         ← Submodule.finrank_eq_zero, ← A.rank_eq_finrank_range_toEuclideanLin]
       exact hr
-    rw [hA0, map_zero, LinearMap.singularValues_zero, Finsupp.zero_apply]
+    rw [hA0, map_zero, LinearMap.singularValues_zero, zero_apply]
   · rfl
 
 end Bridge
@@ -353,7 +358,7 @@ section Witness
 
 private def rectSingularWitnessMatrix : Matrix (Fin 2) (Fin 3) ℝ :=
   Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-    if i.1 = 0 ∧ j.1 = 0 then 3 else if i.1 = 1 ∧ j.1 = 1 then 1 else 0
+    if i.val = 0 ∧ j.val = 0 then 3 else if i.val = 1 ∧ j.val = 1 then 1 else 0
 
 private theorem singularValues_rectSingularWitnessMatrix :
     rectSingularWitnessMatrix.toEuclideanLin.singularValues 0 = 3 ∧
@@ -361,7 +366,7 @@ private theorem singularValues_rectSingularWitnessMatrix :
       rectSingularWitnessMatrix.toEuclideanLin.singularValues 2 = 0 := by
   set A := rectSingularWitnessMatrix
   set e := EuclideanSpace.basisFun (Fin 3) ℝ
-  let μ : Fin 3 → ℝ := fun k ↦ if k.1 = 0 then 9 else if k.1 = 1 then 1 else 0
+  let μ : Fin 3 → ℝ := fun k ↦ if k.val = 0 then 9 else if k.val = 1 then 1 else 0
   have hμ : Antitone μ := by
     intro i j hij
     fin_cases i <;> fin_cases j
@@ -444,7 +449,7 @@ theorem exists_minPosSingularValue_fin_two_three_witness :
     rw [LinearMap.mem_ker]
     ext i
     fin_cases i <;>
-      simp [A, rectSingularWitnessMatrix, x, e, mulVec, dotProduct, Pi.single_apply]
+      simp [A, rectSingularWitnessMatrix, x, e, mulVec, dotProduct]
   have hx_not_orth : x ∉ (LinearMap.ker A.toEuclideanLin)ᗮ := by
     intro horth
     have h0 : inner ℝ x x = 0 :=

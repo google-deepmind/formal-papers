@@ -38,6 +38,11 @@ percolation number $m(G, r) = \text{SimpleGraph.neighborBootstrapNumber } G\ r$.
   `SimpleGraph.neighborBootstrapNumber_le_iff`, `SimpleGraph.neighborBootstrapNumber_zero`,
   `SimpleGraph.neighborBootstrapNumber_le_card`, `SimpleGraph.Iso.neighborBootstrapNumber_eq`.
 - `SimpleGraph.neighborBootstrapNumber_top_fin_four_two_le`: upper bound $m(K_4, 2) \le 2$.
+
+## References
+
+* Meysam Miralaei, Ali Mohammadian, Behruz Tayfeh-Rezaie, *Bootstrap percolation on the Hamming
+  graphs*, arXiv:2403.05927 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

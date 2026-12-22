@@ -419,8 +419,7 @@ def deRhamPushforwardHom (k : ℕ) :
       TauCeti.deRhamCohomology.equivOfDiffeomorph_apply,
       TauCeti.deRhamCohomology.equivOfDiffeomorph_apply]
     have hcomp : ((f * g).symm : M → M) = g.symm ∘ f.symm := rfl
-    simpa [hcomp] using LinearMap.congr_fun
-      (TauCeti.deRhamCohomology.map_comp f.symm g.symm f.symm.contMDiff g.symm.contMDiff k) c
+    simp [hcomp]
 
 /-- Explicit formula for `Diffeomorph.deRhamPushforwardHom`. -/
 theorem deRhamPushforwardHom_def (k : ℕ) (f : M ≃ₘ^∞⟮J, J⟯ M) :

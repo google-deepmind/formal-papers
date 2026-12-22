@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Geometry.DiscreteConformal.EuclideanTriangleEnergy
 public import PaperLib.Geometry.EuclideanConeSurface.EquilateralMetric
+import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
 # Marked Polyhedral Metrics and Geodesic Delaunay Triangulations
@@ -37,6 +39,8 @@ triangulations.
 
 - X. Gu, F. Luo, J. Sun, and T. Wu, *A discrete uniformization theorem for polyhedral surfaces*,
   J. Differential Geom. **109** (2018), no. 2, 223–256.
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (CC BY 4.0).
 -/
 
 public section
@@ -174,39 +178,26 @@ theorem sum_vertexCurvature_eq_totalCurvature [Fintype V] (g : PolyhedralMetric 
 
 /-! #### Positive Scalar Rescaling `PolyhedralMetric.scale` -/
 
-private def complexScaleHomeomorph (c : ℝ) (hc : 0 < c) : ℂ ≃ₜ ℂ where
-  toFun z := (c : ℂ) * z
-  invFun z := (c : ℂ)⁻¹ * z
-  left_inv z := by simp [hc.ne']
-  right_inv z := by simp [hc.ne']
-  continuous_toFun := continuous_const.mul continuous_id
-  continuous_invFun := continuous_const.mul continuous_id
-
-@[instance_reducible]
-private def scaleFlatChartedSpace {X : Type*} [TopologicalSpace X] (cs : ChartedSpace ℂ X)
-    (c : ℝ) (hc : 0 < c) : ChartedSpace ℂ X :=
-  let _ := cs
-  { atlas := (fun φ : OpenPartialHomeomorph X ℂ ↦
-      φ.trans (complexScaleHomeomorph c hc).toOpenPartialHomeomorph) '' atlas ℂ X
-    chartAt x := (chartAt ℂ x).trans (complexScaleHomeomorph c hc).toOpenPartialHomeomorph
-    mem_chart_source x := by simp [mem_chart_source ℂ x]
-    chart_mem_atlas x := ⟨chartAt ℂ x, chart_mem_atlas ℂ x, rfl⟩ }
-
 private theorem hasGroupoid_scaleFlatChartedSpace {X : Type*} [TopologicalSpace X]
     (cs : ChartedSpace ℂ X)
     (hgrp :
       let _ := cs
       HasGroupoid X (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ))
     (c : ℝ) (hc : 0 < c) :
-    let _ := scaleFlatChartedSpace cs c hc
+    let _ := @Homeomorph.chartedSpaceComp ℂ _ ℂ _
+      (Homeomorph.mulLeft₀ (c : ℂ) (Complex.ofReal_ne_zero.mpr hc.ne')) X _ cs
     HasGroupoid X (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ) := by
   have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc.ne'
   have hgrp' := (let _ := cs; TauCeti.hasGroupoid_smulGroupoid_iff.mp hgrp)
-  let _ := scaleFlatChartedSpace cs c hc
+  let Φ : ℂ ≃ₜ ℂ := Homeomorph.mulLeft₀ (c : ℂ) hc0
+  let _ := @Homeomorph.chartedSpaceComp ℂ _ ℂ _ Φ X _ cs
   refine TauCeti.hasGroupoid_smulGroupoid_iff.mpr ?_
-  rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ w hw
+  intro e₁' he₁' e₂' he₂' w hw
+  rw [@Homeomorph.atlas_chartedSpaceComp ℂ _ ℂ _ Φ X _ cs] at he₁' he₂'
+  rcases he₁' with ⟨e₁, he₁, rfl⟩
+  rcases he₂' with ⟨e₂, he₂, rfl⟩
   have hw_src : (c : ℂ)⁻¹ * w ∈ (e₁.symm.trans e₂).source := by
-    simpa [complexScaleHomeomorph] using hw
+    simpa [Φ, Homeomorph.mulLeft₀_symm_apply] using hw
   obtain ⟨m, hm⟩ := hgrp' e₁ he₁ e₂ he₂ ((c : ℂ)⁻¹ * w) hw_src
   let m' : TauCeti.EuclideanMotion2D := ⟨m.rot, (c : ℂ) * m.trans⟩
   refine ⟨m', ?_⟩
@@ -243,7 +234,9 @@ def scale (g : PolyhedralMetric S embed) (c : ℝ) (hc : 0 < c) : PolyhedralMetr
       coneAngle_pos := g.coneSurface.coneAngle_pos
       coneAngle_eq_two_pi_of_not_mem := g.coneSurface.coneAngle_eq_two_pi_of_not_mem
       coneAngle_ne_two_pi_of_mem := g.coneSurface.coneAngle_ne_two_pi_of_mem
-      flatAtlas := scaleFlatChartedSpace g.coneSurface.flatAtlas c hc
+      flatAtlas :=
+        @Homeomorph.chartedSpaceComp ℂ _ ℂ _ (Homeomorph.mulLeft₀ (c : ℂ) hc0)
+          {y : S // y ∉ g.coneSurface.coneSet} _ g.coneSurface.flatAtlas
       hasGroupoid_flat :=
         hasGroupoid_scaleFlatChartedSpace g.coneSurface.flatAtlas g.coneSurface.hasGroupoid_flat
           c hc
@@ -255,9 +248,15 @@ def scale (g : PolyhedralMetric S embed) (c : ℝ) (hc : 0 < c) : PolyhedralMetr
         let φ₀ : {y : S // y ∉ g.coneSurface.coneSet} → ℂ :=
           let _ := g.coneSurface.flatAtlas; chartAt ℂ x
         have hchart :
-            ((let _ := scaleFlatChartedSpace g.coneSurface.flatAtlas c hc; chartAt ℂ x) :
+            ((@chartAt ℂ _ {y : S // y ∉ g.coneSurface.coneSet} _
+                (@Homeomorph.chartedSpaceComp ℂ _ ℂ _ (Homeomorph.mulLeft₀ (c : ℂ) hc0)
+                  {y : S // y ∉ g.coneSurface.coneSet} _ g.coneSurface.flatAtlas) x) :
               {y : S // y ∉ g.coneSurface.coneSet} → ℂ) =
-            fun y ↦ (c : ℂ) * φ₀ y := rfl
+            fun y ↦ (c : ℂ) * φ₀ y := by
+          ext y
+          rw [@Homeomorph.chartAt_chartedSpaceComp ℂ _ ℂ _ (Homeomorph.mulLeft₀ (c : ℂ) hc0)
+            {y : S // y ∉ g.coneSurface.coneSet} _ g.coneSurface.flatAtlas x]
+          rfl
         refine ⟨fun hne ↦ ?_, fun heq ↦ ?_⟩
         · obtain ⟨c₀, logBranch, hc₀_ne, hev⟩ := h_ne hne
           refine ⟨(c : ℂ) * c₀, logBranch, mul_ne_zero hc0 hc₀_ne, ?_⟩
@@ -293,38 +292,19 @@ theorem flatChartAt_scale_apply (g : PolyhedralMetric S embed) (c : ℝ) (hc : 0
     (g.scale c hc).flatChartAt ⟨x, hx⟩ ⟨y, hy⟩ =
       (c : ℂ) * g.flatChartAt ⟨x, by rwa [coneSet_scale] at hx⟩
         ⟨y, by rwa [coneSet_scale] at hy⟩ := by
-  unfold flatChartAt flatAtlas scale; rfl
+  let _ := g.chartedSpace
+  have _ := g.isManifold
+  change (@chartAt ℂ _ {y : S // y ∉ g.coneSurface.coneSet} _
+      (@Homeomorph.chartedSpaceComp ℂ _ ℂ _
+        (Homeomorph.mulLeft₀ (c : ℂ) (Complex.ofReal_ne_zero.mpr hc.ne'))
+        {y : S // y ∉ g.coneSurface.coneSet} _ g.coneSurface.flatAtlas)
+      ⟨x, hx⟩) ⟨y, hy⟩ = _
+  rw [@Homeomorph.chartAt_chartedSpaceComp ℂ _ ℂ _
+    (Homeomorph.mulLeft₀ (c : ℂ) (Complex.ofReal_ne_zero.mpr hc.ne'))
+    {y : S // y ∉ g.coneSurface.coneSet} _ g.coneSurface.flatAtlas ⟨x, hx⟩]
+  rfl
 
 /-! #### Pullback of a Polyhedral Metric Along a Surface Homeomorphism -/
-
-@[instance_reducible]
-private def comapChartedSpace {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (h : X ≃ₜ Y) (cs : ChartedSpace ℂ Y) : ChartedSpace ℂ X :=
-  let _ := cs
-  { atlas := (fun φ : OpenPartialHomeomorph Y ℂ ↦ h.toOpenPartialHomeomorph.trans φ) '' atlas ℂ Y
-    chartAt x := h.toOpenPartialHomeomorph.trans (chartAt ℂ (h x))
-    mem_chart_source x := by simp [mem_chart_source ℂ (h x)]
-    chart_mem_atlas x := ⟨chartAt ℂ (h x), chart_mem_atlas ℂ (h x), rfl⟩ }
-
-private lemma trans_comapChartedSpace_eq {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (h : X ≃ₜ Y) (e₁ e₂ : OpenPartialHomeomorph Y ℂ) :
-    (h.toOpenPartialHomeomorph.trans e₁).symm.trans (h.toOpenPartialHomeomorph.trans e₂) =
-      e₁.symm.trans e₂ := by
-  ext z <;> simp
-
-private theorem hasGroupoid_comapChartedSpace {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (h : X ≃ₜ Y) (cs : ChartedSpace ℂ Y) (G : StructureGroupoid ℂ)
-    (hG : let _ := cs; HasGroupoid Y G) :
-    let _ := comapChartedSpace h cs; HasGroupoid X G := by
-  have hY : ∀ {e₁ e₂ : OpenPartialHomeomorph Y ℂ},
-      e₁ ∈ (let _ := cs; atlas ℂ Y) → e₂ ∈ (let _ := cs; atlas ℂ Y) → e₁.symm.trans e₂ ∈ G := by
-    let _ := cs
-    exact fun {e₁ e₂} he₁ he₂ ↦ hG.compatible he₁ he₂
-  let _ := comapChartedSpace h cs
-  refine ⟨?_⟩
-  rintro _ _ ⟨e₁, he₁, rfl⟩ ⟨e₂, he₂, rfl⟩
-  rw [trans_comapChartedSpace_eq h e₁ e₂]
-  exact hY he₁ he₂
 
 /-- Pullback of a polyhedral metric `g : PolyhedralMetric S₂ embed₂` along a homeomorphism
 `h : S₁ ≃ₜ S₂` mapping `g.coneSet` into `h '' Set.range embed₁`. -/
@@ -335,21 +315,17 @@ def comapHomeomorph {S₁ S₂ : Type} [TopologicalSpace S₁] [TopologicalSpace
     PolyhedralMetric S₁ embed₁ :=
   let _ := g.chartedSpace
   have _ := g.isManifold
-  let cs₁ : ChartedSpace ℂ S₁ := comapChartedSpace h g.chartedSpace
-  have hm₁ : let _ := cs₁; IsManifold 𝓘(ℂ) 1 S₁ :=
-    let _ := cs₁
-    have _ : HasGroupoid S₁ (contDiffGroupoid 1 𝓘(ℂ)) :=
-      hasGroupoid_comapChartedSpace h g.chartedSpace (contDiffGroupoid 1 𝓘(ℂ))
-        g.isManifold.toHasGroupoid
-    ⟨⟩
+  let cs₁ : ChartedSpace ℂ S₁ := h.pullbackChartedSpace
+  have hm₁ : let _ := cs₁; IsManifold 𝓘(ℂ) 1 S₁ := h.pullback_isManifold 𝓘(ℂ) 1
   let s₁ : Finset S₁ := g.coneSurface.coneSet.preimage h h.injective.injOn
   let hSmooth : {x : S₁ // x ∉ s₁} ≃ₜ {y : S₂ // y ∉ g.coneSurface.coneSet} :=
-    { toFun := fun x ↦ ⟨h x.1, fun hm ↦ x.2 (Finset.mem_preimage.mpr hm)⟩
-      invFun := fun y ↦ ⟨h.symm y.1, fun hm ↦ y.2 (by simpa [s₁] using Finset.mem_preimage.mp hm)⟩
-      left_inv := fun x ↦ Subtype.ext (h.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (h.apply_symm_apply y.1)
-      continuous_toFun := (h.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (h.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+    { toFun := fun x ↦ ⟨h x.val, fun hm ↦ x.property (Finset.mem_preimage.mpr hm)⟩
+      invFun := fun y ↦ ⟨h.symm y.val, fun hm ↦ y.property
+          (by simpa [s₁] using Finset.mem_preimage.mp hm)⟩
+      left_inv := fun x ↦ Subtype.ext (h.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (h.apply_symm_apply y.val)
+      continuous_toFun := (h.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (h.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   { chartedSpace := cs₁
     isManifold := hm₁
     coneSurface :=
@@ -363,29 +339,34 @@ def comapHomeomorph {S₁ S₂ : Type} [TopologicalSpace S₁] [TopologicalSpace
             (fun hm ↦ hp (Finset.mem_preimage.mpr hm))
         coneAngle_ne_two_pi_of_mem := fun p hp ↦
           g.coneSurface.coneAngle_ne_two_pi_of_mem (h p) (Finset.mem_preimage.mp hp)
-        flatAtlas := comapChartedSpace hSmooth g.coneSurface.flatAtlas
+        flatAtlas :=
+          let _ := g.coneSurface.flatAtlas
+          hSmooth.pullbackChartedSpace
         hasGroupoid_flat :=
-          hasGroupoid_comapChartedSpace hSmooth g.coneSurface.flatAtlas
-            (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ) g.coneSurface.hasGroupoid_flat
+          let _ := g.coneSurface.flatAtlas
+          have _ := g.coneSurface.hasGroupoid_flat
+          hSmooth.pullback_hasGroupoid (TauCeti.smulGroupoid TauCeti.EuclideanMotion2D ℂ)
         hasConeChart := fun p ↦ by
           obtain ⟨r, e, hr, he_max, hp_src, hep, he_tgt, h_iso, hderiv⟩ :=
             g.coneSurface.hasConeChart (h p)
-          let e₁ : OpenPartialHomeomorph S₁ ℂ := h.toOpenPartialHomeomorph.trans e
+          let e₁ : OpenPartialHomeomorph S₁ ℂ := h.transOpenPartialHomeomorph e
           have he₁_max : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 S₁ := by
             rw [IsManifold.mem_maximalAtlas_iff, mem_maximalAtlas_iff]
             rintro _ ⟨e', he', rfl⟩
-            rw [trans_comapChartedSpace_eq h e e', trans_comapChartedSpace_eq h e' e]
+            rw [h.transOpenPartialHomeomorph_symm_trans, h.transOpenPartialHomeomorph_symm_trans]
             exact (mem_maximalAtlas_iff.mp (IsManifold.mem_maximalAtlas_iff.mp he_max)) e' he'
-          have hp_src₁ : p ∈ e₁.source := by simp [e₁, hp_src]
-          have hep₁ : e₁ p = 0 := by simp [e₁, hep]
-          have he_tgt₁ : e₁.target = Metric.ball (0 : ℂ) r := by simp [e₁, he_tgt]
+          have hp_src₁ : p ∈ e₁.source := hp_src
+          have hep₁ : e₁ p = 0 := hep
+          have he_tgt₁ : e₁.target = Metric.ball (0 : ℂ) r := he_tgt
           have h_iso₁ : ∀ q ∈ e₁.source, q ∈ s₁ → q = p := fun q hq hqs ↦
-            h.injective (h_iso (h q) (by simpa [e₁] using hq) (Finset.mem_preimage.mp hqs))
+            h.injective (h_iso (h q) hq (Finset.mem_preimage.mp hqs))
           refine ⟨r, e₁, hr, he₁_max, hp_src₁, hep₁, he_tgt₁, h_iso₁, fun x hx ↦ ?_⟩
           let y : {y : S₂ // y ∉ g.coneSurface.coneSet} := hSmooth x
-          have hy_src : y.1 ∈ e.source := by simpa [e₁, y, hSmooth] using hx
+          have hy_src : y.val ∈ e.source := hx
           let φ₁ : OpenPartialHomeomorph {x : S₁ // x ∉ s₁} ℂ :=
-            let _ := comapChartedSpace hSmooth g.coneSurface.flatAtlas; chartAt ℂ x
+            let _ := g.coneSurface.flatAtlas
+            let _ := hSmooth.pullbackChartedSpace (H := ℂ)
+            chartAt ℂ x
           let φ₂ : OpenPartialHomeomorph {y : S₂ // y ∉ g.coneSurface.coneSet} ℂ :=
             let _ := g.coneSurface.flatAtlas; chartAt ℂ y
           have hpb_eq : TauCeti.pullbackChart s₁ e₁ φ₁ =
@@ -399,13 +380,13 @@ def comapHomeomorph {S₁ S₂ : Type} [TopologicalSpace S₁] [TopologicalSpace
             · rw [not_not] at hw
               rw [TauCeti.pullbackChart_apply_of_mem (hmem_iff.mpr hw),
                 TauCeti.pullbackChart_apply_of_mem hw]
-          have hex_eq : e₁ x.1 = e y.1 := rfl
+          have hex_eq : e₁ x.val = e y.val := rfl
           obtain ⟨h_ne, h_eq⟩ := hderiv y hy_src
           dsimp only
-          change (x.1 ≠ p → ∃ c logBranch, c ≠ 0 ∧ ∀ᶠ w in 𝓝 (e₁ x.1),
+          change (x.val ≠ p → ∃ c logBranch, c ≠ 0 ∧ ∀ᶠ w in 𝓝 (e₁ x.val),
               DifferentiableAt ℂ logBranch w ∧ Complex.exp (logBranch w) = w ∧
               HasDerivAt (TauCeti.pullbackChart s₁ e₁ φ₁) _ w) ∧
-            (x.1 = p → ∃ c, c ≠ 0 ∧ ∀ᶠ w in 𝓝 0, HasDerivAt (TauCeti.pullbackChart s₁ e₁ φ₁) c w)
+            (x.val = p → ∃ c, c ≠ 0 ∧ ∀ᶠ w in 𝓝 0, HasDerivAt (TauCeti.pullbackChart s₁ e₁ φ₁) c w)
           rw [hpb_eq, hex_eq]
           exact ⟨fun hne ↦ h_ne fun hy_eq ↦ hne (h.injective hy_eq),
             fun heq ↦ h_eq (congrArg h heq)⟩ }
@@ -445,10 +426,10 @@ def IsMarkedIsometric {S : Type} [TopologicalSpace S] {V : Type*} {embed : V ↪
     ContinuousMap.HomotopicRel ⟨φ, φ.continuous⟩ (ContinuousMap.id S) (Set.range embed) ∧
     (∀ p : S, g₂.coneAngle (φ p) = g₁.coneAngle p) ∧
     (∀ x : g₁.SmoothLocus,
-      let y : g₂.SmoothLocus := ⟨φ x.1, mt (hcone x.1).mpr x.2⟩
+      let y : g₂.SmoothLocus := ⟨φ x.val, mt (hcone x.val).mpr x.property⟩
       ∃ m : TauCeti.EuclideanMotion2D,
         ∀ᶠ z : g₁.SmoothLocus in 𝓝 x,
-          g₂.flatChartAt y ⟨φ z.1, mt (hcone z.1).mpr z.2⟩ =
+          g₂.flatChartAt y ⟨φ z.val, mt (hcone z.val).mpr z.property⟩ =
             m • g₁.flatChartAt x z)
 
 /-- Definitional unfolding of `IsMarkedIsometric`. -/
@@ -459,10 +440,10 @@ theorem isMarkedIsometric_def {S : Type} [TopologicalSpace S] {V : Type*} {embed
         ContinuousMap.HomotopicRel ⟨φ, φ.continuous⟩ (ContinuousMap.id S) (Set.range embed) ∧
         (∀ p : S, g₂.coneAngle (φ p) = g₁.coneAngle p) ∧
         (∀ x : g₁.SmoothLocus,
-          let y : g₂.SmoothLocus := ⟨φ x.1, mt (hcone x.1).mpr x.2⟩
+          let y : g₂.SmoothLocus := ⟨φ x.val, mt (hcone x.val).mpr x.property⟩
           ∃ m : TauCeti.EuclideanMotion2D,
             ∀ᶠ z : g₁.SmoothLocus in 𝓝 x,
-              g₂.flatChartAt y ⟨φ z.1, mt (hcone z.1).mpr z.2⟩ =
+              g₂.flatChartAt y ⟨φ z.val, mt (hcone z.val).mpr z.property⟩ =
                 m • g₁.flatChartAt x z) := by rfl
 
 namespace IsMarkedIsometric
@@ -490,19 +471,20 @@ theorem symm {g₁ g₂ : PolyhedralMetric S embed} (h : IsMarkedIsometric g₁ 
     rwa [hcomp2] at h1
   refine ⟨φ.symm, hcone', hhom',
     fun q ↦ by simpa [φ.apply_symm_apply] using (hang (φ.symm q)).symm, fun y ↦ ?_⟩
-  let x : g₁.SmoothLocus := ⟨φ.symm y.1, mt (hcone' y.1).mpr y.2⟩
-  have hy_eq : (⟨φ x.1, mt (hcone x.1).mpr x.2⟩ : g₂.SmoothLocus) = y :=
-    Subtype.ext (φ.apply_symm_apply y.1)
+  let x : g₁.SmoothLocus := ⟨φ.symm y.val, mt (hcone' y.val).mpr y.property⟩
+  have hy_eq : (⟨φ x.val, mt (hcone x.val).mpr x.property⟩ : g₂.SmoothLocus) = y :=
+    Subtype.ext (φ.apply_symm_apply y.val)
   obtain ⟨m, hm⟩ := hflat x
   have hcont : Continuous (fun w : g₂.SmoothLocus ↦
-      (⟨φ.symm w.1, mt (hcone' w.1).mpr w.2⟩ : g₁.SmoothLocus)) :=
-    (φ.symm.continuous.comp continuous_subtype_val).subtype_mk _
+      (⟨φ.symm w.val, mt (hcone' w.val).mpr w.property⟩ : g₁.SmoothLocus)) :=
+    (φ.symm.continuous.comp continuous_subtypeVal).subtype_mk _
   refine ⟨m⁻¹, ?_⟩
   filter_upwards [hcont.continuousAt.eventually hm] with w hw
-  have hw_sub : (⟨φ (φ.symm w.1), mt (hcone (φ.symm w.1)).mpr (mt (hcone' w.1).mpr w.2)⟩ :
-      g₂.SmoothLocus) = w := Subtype.ext (φ.apply_symm_apply w.1)
+  have hw_sub : (⟨φ (φ.symm w.val), mt (hcone (φ.symm w.val)).mpr (mt
+      (hcone' w.val).mpr w.property)⟩ :
+      g₂.SmoothLocus) = w := Subtype.ext (φ.apply_symm_apply w.val)
   have hw' : g₂.flatChartAt y w =
-      m • g₁.flatChartAt x ⟨φ.symm w.1, mt (hcone' w.1).mpr w.2⟩ := by
+      m • g₁.flatChartAt x ⟨φ.symm w.val, mt (hcone' w.val).mpr w.property⟩ := by
     simpa only [hy_eq, hw_sub] using hw
   rw [hw', inv_smul_smul]
 
@@ -518,15 +500,15 @@ theorem trans {g₁ g₂ g₃ : PolyhedralMetric S embed}
       (ContinuousMap.id S) (Set.range embed) :=
     (hhom₁.comp_continuousMap ⟨φ₂, φ₂.continuous⟩).trans hhom₂
   refine ⟨φ₁.trans φ₂, hcone₁₃, hhom₁₃, fun p ↦ by simp [hang₂ (φ₁ p), hang₁ p], fun x ↦ ?_⟩
-  let y : g₂.SmoothLocus := ⟨φ₁ x.1, mt (hcone₁ x.1).mpr x.2⟩
+  let y : g₂.SmoothLocus := ⟨φ₁ x.val, mt (hcone₁ x.val).mpr x.property⟩
   obtain ⟨m₁, hm₁⟩ := hflat₁ x
   obtain ⟨m₂, hm₂⟩ := hflat₂ y
   have hcont₁ : Continuous (fun z : g₁.SmoothLocus ↦
-      (⟨φ₁ z.1, mt (hcone₁ z.1).mpr z.2⟩ : g₂.SmoothLocus)) :=
-    (φ₁.continuous.comp continuous_subtype_val).subtype_mk _
+      (⟨φ₁ z.val, mt (hcone₁ z.val).mpr z.property⟩ : g₂.SmoothLocus)) :=
+    (φ₁.continuous.comp continuous_subtypeVal).subtype_mk _
   refine ⟨m₂ * m₁, ?_⟩
   filter_upwards [hm₁, hcont₁.continuousAt.eventually hm₂] with z hz₁ hz₂
-  change g₃.flatChartAt ⟨φ₂ y.1, _⟩ ⟨φ₂ (φ₁ z.1), _⟩ = _
+  change g₃.flatChartAt ⟨φ₂ y.val, _⟩ ⟨φ₂ (φ₁ z.val), _⟩ = _
   rw [hz₂, hz₁, mul_smul]
 
 /-- Setoid structure of `IsMarkedIsometric` on `PolyhedralMetric S embed`. -/
@@ -670,7 +652,7 @@ theorem triFaceDart_injective {G : PaperLib.RibbonGraph.{0}} (htri : G.IsTriangu
     rw [← G.faceDegree_faceOf_eq_minimalPeriod, G.isTriangulation_iff.mp htri]
   intro i j hij
   exact Fin.ext ((Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-    (hper.symm ▸ i.2) (hper.symm ▸ j.2)).mp hij)
+    (hper.symm ▸ i.isLt) (hper.symm ▸ j.isLt)).mp hij)
 
 /-- Every dart `d'` on `G.faceOf d` in a triangulation equals `triFaceDart G d k` for some
 `k : Fin 3`. -/
@@ -789,20 +771,23 @@ theorem mem_openFaceSimplex_iff (w : Fin 3 → ℝ) :
   Iff.rfl
 
 private lemma openFaceSimplex_sum_fin3 (k : Fin 3) (w : openFaceSimplex) :
-    w.1 k + w.1 (k + 1) + w.1 (k + 2) = 1 := by
-  have hs : w.1 0 + w.1 1 + w.1 2 = 1 := by simpa [Fin.sum_univ_three] using w.2.2
+    w.val k + w.val (k + 1) + w.val (k + 2) = 1 := by
+  have hs : w.val 0 + w.val 1 + w.val 2 = 1 := by simpa [Fin.sum_univ_three] using w.property.2
   fin_cases k
   · exact hs
-  · change w.1 1 + w.1 2 + w.1 0 = 1; linarith
-  · change w.1 2 + w.1 0 + w.1 1 = 1; linarith
+  · change w.val 1 + w.val 2 + w.val 0 = 1; linarith
+  · change w.val 2 + w.val 0 + w.val 1 = 1; linarith
 
-private lemma stdTriBary_comb0 {a b c : ℝ} (habc : a + b + c = 1) :
+/-- Barycentric coordinates of an affine combination of the three vertices of the standard
+equilateral triangle `stdTriangle`. -/
+theorem stdTriBary_comb0 {a b c : ℝ} (habc : a + b + c = 1) :
     let w := a • regularPolyVertex 3 0 + b • regularPolyVertex 3 1 + c • regularPolyVertex 3 2
     stdTriBary 0 w = a ∧ stdTriBary 1 w = b ∧ stdTriBary 2 w = c := by
   simpa only [show (0 : Fin 3) + 1 = 1 from rfl, show (0 : Fin 3) + 2 = 2 from rfl] using
     stdTriBary_comb 0 habc
 
-private def sectorStdTri (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+/-- Point of `stdTriangle` with nonnegative barycentric coordinates `(a, b, c)` summing to `1`. -/
+@[expose] def sectorStdTri (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hsum : a + b + c = 1) : stdTriangle :=
   ⟨a • regularPolyVertex 3 0 + b • regularPolyVertex 3 1 + c • regularPolyVertex 3 2,
     (mem_stdTriangle_iff _).mpr fun j ↦ by
@@ -823,14 +808,14 @@ private lemma sectorStdTri_side1_eq {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
   have hp1 : regularPolyParam 3 1 s ∈ stdTriangle := (mem_stdTriangle_iff _).mpr fun j ↦ by
     fin_cases j
     · change 0 ≤ stdTriBary 0 _; rw [hsb1.2.2]
-    · change 0 ≤ stdTriBary 1 _; rw [hsb1.1]; linarith [s.2.2]
-    · change 0 ≤ stdTriBary 2 _; rw [hsb1.2.1]; exact s.2.1
+    · change 0 ≤ stdTriBary 1 _; rw [hsb1.1]; linarith [s.property.2]
+    · change 0 ≤ stdTriBary 2 _; rw [hsb1.2.1]; exact s.property.1
   have hp2 : regularPolyParam 3 2 (unitInterval.symm s) ∈ stdTriangle :=
     (mem_stdTriangle_iff _).mpr fun j ↦ by
       fin_cases j
-      · change 0 ≤ stdTriBary 0 _; rw [hsb2.2.1]; exact (unitInterval.symm s).2.1
+      · change 0 ≤ stdTriBary 0 _; rw [hsb2.2.1]; exact (unitInterval.symm s).property.1
       · change 0 ≤ stdTriBary 1 _; rw [hsb2.2.2]
-      · change 0 ≤ stdTriBary 2 _; rw [hsb2.1]; linarith [(unitInterval.symm s).2.2]
+      · change 0 ≤ stdTriBary 2 _; rw [hsb2.1]; linarith [(unitInterval.symm s).property.2]
   have hl : sectorStdTri 0 x (3 * y) le_rfl hx (by positivity) (by linarith) =
       ⟨regularPolyParam 3 1 s, hp1⟩ := by
     apply TauCeti.stdTriangle_ext_bary <;> dsimp only [sectorStdTri]
@@ -851,25 +836,27 @@ private lemma sectorStdTri_side1_eq {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
   rw [hl, hr]
   exact TauCeti.equilateralQuotMk_side1 d s
 
-private def sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected) (d : G.D)
+/-- Sector-`k` barycentric representative of a point `w : openFaceSimplex` on
+`TauCeti.EquilateralSurface G hconn` when `w (k + 2)` is minimal among `{w 0, w 1, w 2}`. -/
+@[expose] def sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected) (d : G.D)
     (w : openFaceSimplex) (k : Fin 3)
-    (hk : w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)) :
+    (hk : w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)) :
     TauCeti.EquilateralSurface G hconn :=
   TauCeti.equilateralQuotMk (hconn := hconn) ((G.facePerm^[k.val]) d)
-    (sectorStdTri (w.1 k - w.1 (k + 2)) (w.1 (k + 1) - w.1 (k + 2)) (3 * w.1 (k + 2))
-      (sub_nonneg.mpr hk.1) (sub_nonneg.mpr hk.2) (by linarith [w.2.1 (k + 2)])
+    (sectorStdTri (w.val k - w.val (k + 2)) (w.val (k + 1) - w.val (k + 2)) (3 * w.val (k + 2))
+      (sub_nonneg.mpr hk.1) (sub_nonneg.mpr hk.2) (by linarith [w.property.1 (k + 2)])
       (by linarith [openFaceSimplex_sum_fin3 k w]))
 
 private lemma sectorPt_step {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (htri : G.IsTriangulation) (d : G.D) (w : openFaceSimplex) (k : Fin 3)
-    (hk1 : w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1))
-    (hk2 : w.1 k ≤ w.1 (k + 1) ∧ w.1 k ≤ w.1 (k + 2)) :
+    (hk1 : w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1))
+    (hk2 : w.val k ≤ w.val (k + 1) ∧ w.val k ≤ w.val (k + 2)) :
     sectorPt hconn d w k hk1 =
       sectorPt hconn d w (k + 1) (by
         have h12 : (k + 1 : Fin 3) + 2 = k := by fin_cases k <;> rfl
         have h11 : (k + 1 : Fin 3) + 1 = k + 2 := by fin_cases k <;> rfl
         rwa [h12, h11]) := by
-  have heq : w.1 (k + 2) = w.1 k := le_antisymm hk1.1 hk2.2
+  have heq : w.val (k + 2) = w.val k := le_antisymm hk1.1 hk2.2
   have h12 : (k + 1 : Fin 3) + 2 = k := by fin_cases k <;> rfl
   have h11 : (k + 1 : Fin 3) + 1 = k + 2 := by fin_cases k <;> rfl
   have hfp : G.facePerm ((G.facePerm^[k.val]) d) = (G.facePerm^[(k + 1).val]) d := by
@@ -878,7 +865,7 @@ private lemma sectorPt_step {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnecte
     · rfl
     · exact facePerm_iterate_three htri d
   have hs := sectorStdTri_side1_eq hconn ((G.facePerm^[k.val]) d)
-    (x := w.1 (k + 1) - w.1 k) (y := w.1 k) (sub_nonneg.mpr hk2.1) (w.2.1 k).le
+    (x := w.val (k + 1) - w.val k) (y := w.val k) (sub_nonneg.mpr hk2.1) (w.property.1 k).le
     (by linarith [openFaceSimplex_sum_fin3 k w])
   rw [hfp] at hs
   refine Eq.trans ?_ (Eq.trans hs ?_)
@@ -888,20 +875,21 @@ private lemma sectorPt_step {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnecte
 /-- Canonical barycentric parameterization of the open triangular face of dart `d` inside
 `TauCeti.EquilateralSurface G hconn`, gluing the three sub-wedges around
 `faceCenter (G.faceOf d)`. -/
-def triFacePoint {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
+@[expose] def triFacePoint {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (_htri : G.IsTriangulation) (d : G.D) (w : openFaceSimplex) :
     TauCeti.EquilateralSurface G hconn :=
-  if h0 : w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1 then sectorPt hconn d w 0 h0
-  else if h1 : w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2 then sectorPt hconn d w 1 h1
+  if h0 : w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1 then sectorPt hconn d w 0 h0
+  else if h1 : w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2 then sectorPt hconn d w 1 h1
   else sectorPt hconn d w 2
-    ⟨by change w.1 1 ≤ w.1 2
+    ⟨by change w.val 1 ≤ w.val 2
         rcases not_and_or.mp h0 with h | h <;> rcases not_and_or.mp h1 with h' | h' <;> linarith,
-      by change w.1 1 ≤ w.1 0
+      by change w.val 1 ≤ w.val 0
          rcases not_and_or.mp h0 with h | h <;> rcases not_and_or.mp h1 with h' | h' <;> linarith⟩
 
-private lemma triFacePoint_eq_sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
+/-- On sector `k : Fin 3` (where `w (k + 2)` is minimal), `triFacePoint` equals `sectorPt`. -/
+theorem triFacePoint_eq_sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (htri : G.IsTriangulation) (d : G.D) (w : openFaceSimplex) (k : Fin 3)
-    (hk : w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)) :
+    (hk : w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)) :
     triFacePoint hconn htri d w = sectorPt hconn d w k hk := by
   unfold triFacePoint
   split_ifs with h0 h1 <;> fin_cases k
@@ -926,37 +914,39 @@ theorem triFacePoint_ne_vertexPoint {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
   split_ifs at hch
   · rw [TauCeti.centerHeight_equilateralQuotMk,
       (stdTriBary_comb0 (by linarith [openFaceSimplex_sum_fin3 0 w])).2.2] at hch
-    change 3 * w.1 2 = 0 at hch; linarith [w.2.1 2]
+    change 3 * w.val 2 = 0 at hch; linarith [w.property.1 2]
   · rw [TauCeti.centerHeight_equilateralQuotMk,
       (stdTriBary_comb0 (by linarith [openFaceSimplex_sum_fin3 1 w])).2.2] at hch
-    change 3 * w.1 0 = 0 at hch; linarith [w.2.1 0]
+    change 3 * w.val 0 = 0 at hch; linarith [w.property.1 0]
   · rw [TauCeti.centerHeight_equilateralQuotMk,
       (stdTriBary_comb0 (by linarith [openFaceSimplex_sum_fin3 2 w])).2.2] at hch
-    change 3 * w.1 1 = 0 at hch; linarith [w.2.1 1]
+    change 3 * w.val 1 = 0 at hch; linarith [w.property.1 1]
 
 private lemma isClosed_sectorSet (k : Fin 3) :
-    IsClosed {w : openFaceSimplex | w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)} :=
-  (isClosed_le ((continuous_apply (k + 2)).comp continuous_subtype_val)
-    ((continuous_apply k).comp continuous_subtype_val)).inter
-    (isClosed_le ((continuous_apply (k + 2)).comp continuous_subtype_val)
-      ((continuous_apply (k + 1)).comp continuous_subtype_val))
+    IsClosed {w : openFaceSimplex | w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)} :=
+  (isClosed_le ((continuous_apply (k + 2)).comp continuous_subtypeVal)
+    ((continuous_apply k).comp continuous_subtypeVal)).inter
+    (isClosed_le ((continuous_apply (k + 2)).comp continuous_subtypeVal)
+      ((continuous_apply (k + 1)).comp continuous_subtypeVal))
 
 private lemma continuousOn_sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConnected)
     (htri : G.IsTriangulation) (d : G.D) (k : Fin 3) :
     ContinuousOn (triFacePoint hconn htri d)
-      {w : openFaceSimplex | w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)} := by
+      {w : openFaceSimplex | w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)} := by
   rw [continuousOn_iff_continuous_domRestrict]
-  let g : {w : openFaceSimplex | w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)} →
+  let g : {w : openFaceSimplex | w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)} →
       TauCeti.EquilateralSurface G hconn := fun w ↦
     TauCeti.equilateralQuotMk (hconn := hconn) ((G.facePerm^[k.val]) d)
-      ⟨(w.1.1 k - w.1.1 (k + 2)) • regularPolyVertex 3 0 +
-        (w.1.1 (k + 1) - w.1.1 (k + 2)) • regularPolyVertex 3 1 +
-        (3 * w.1.1 (k + 2)) • regularPolyVertex 3 2,
-        (sectorStdTri _ _ _ (sub_nonneg.mpr w.2.1) (sub_nonneg.mpr w.2.2)
-          (by linarith [w.1.2.1 (k + 2)]) (by linarith [openFaceSimplex_sum_fin3 k w.1])).2⟩
+      ⟨(w.val.val k - w.val.val (k + 2)) • regularPolyVertex 3 0 +
+        (w.val.val (k + 1) - w.val.val (k + 2)) • regularPolyVertex 3 1 +
+        (3 * w.val.val (k + 2)) • regularPolyVertex 3 2,
+        (sectorStdTri _ _ _ (sub_nonneg.mpr w.property.1) (sub_nonneg.mpr w.property.2)
+          (by linarith [w.val.property.1 (k +
+              2)]) (by linarith [openFaceSimplex_sum_fin3 k w.val])).property⟩
   have hc : ∀ j : Fin 3, Continuous fun w :
-      {w : openFaceSimplex | w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)} ↦ w.1.1 j :=
-    fun j ↦ (continuous_apply j).comp (continuous_subtype_val.comp continuous_subtype_val)
+      {w : openFaceSimplex | w.val (k + 2) ≤ w.val k ∧
+          w.val (k + 2) ≤ w.val (k + 1)} ↦ w.val.val j :=
+    fun j ↦ (continuous_apply j).comp (continuous_subtypeVal.comp continuous_subtypeVal)
   have hg : Continuous g :=
     (TauCeti.continuous_equilateralQuotMk ((G.facePerm^[k.val]) d)).comp
       (Continuous.subtype_mk
@@ -964,7 +954,7 @@ private lemma continuousOn_sectorPt {G : PaperLib.RibbonGraph.{0}} (hconn : G.Is
           (((hc (k + 1)).sub (hc (k + 2))).smul continuous_const)).add
           ((continuous_const.mul (hc (k + 2))).smul continuous_const)) _)
   exact hg.congr fun w ↦ by
-    rw [Set.domRestrict_apply, triFacePoint_eq_sectorPt hconn htri d w.1 k w.2]
+    rw [Set.domRestrict_apply, triFacePoint_eq_sectorPt hconn htri d w.val k w.property]
     unfold sectorPt sectorStdTri; rfl
 
 /-- `triFacePoint` is continuous on the open `2`-simplex `openFaceSimplex`. -/
@@ -972,15 +962,15 @@ theorem continuous_triFacePoint {G : PaperLib.RibbonGraph.{0}} (hconn : G.IsConn
     (htri : G.IsTriangulation) (d : G.D) :
     Continuous (triFacePoint hconn htri d) := by
   let S : Fin 3 → Set openFaceSimplex := fun k ↦
-    {w | w.1 (k + 2) ≤ w.1 k ∧ w.1 (k + 2) ≤ w.1 (k + 1)}
+    {w | w.val (k + 2) ≤ w.val k ∧ w.val (k + 2) ≤ w.val (k + 1)}
   have hcov : S 0 ∪ S 1 ∪ S 2 = Set.univ := by
     ext w
     simp only [Set.mem_union, Set.mem_univ, iff_true, S, Set.mem_ofPred_eq]
-    change (w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1 ∨ w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2) ∨
-      w.1 1 ≤ w.1 2 ∧ w.1 1 ≤ w.1 0
-    by_cases h0 : w.1 2 ≤ w.1 0 ∧ w.1 2 ≤ w.1 1
+    change (w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1 ∨ w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2) ∨
+      w.val 1 ≤ w.val 2 ∧ w.val 1 ≤ w.val 0
+    by_cases h0 : w.val 2 ≤ w.val 0 ∧ w.val 2 ≤ w.val 1
     · exact Or.inl (Or.inl h0)
-    · by_cases h1 : w.1 0 ≤ w.1 1 ∧ w.1 0 ≤ w.1 2
+    · by_cases h1 : w.val 0 ≤ w.val 1 ∧ w.val 0 ≤ w.val 2
       · exact Or.inl (Or.inr h1)
       · exact Or.inr
           ⟨by rcases not_and_or.mp h0 with h | h <;>
@@ -1061,9 +1051,9 @@ of a triangulation, either orientation-preserving (`conj = false`) or orientatio
             surfHomeomorph_triFacePoint_not_mem_coneSet g hconn htri vertEquiv surfHomeomorph
               hvert d w⟩ =
           m • (if conj then
-            starRingEnd ℂ (triEuclidPoint (edgeLen ∘ triOppEdge G d) w.1)
+            starRingEnd ℂ (triEuclidPoint (edgeLen ∘ triOppEdge G d) w.val)
           else
-            triEuclidPoint (edgeLen ∘ triOppEdge G d) w.1)
+            triEuclidPoint (edgeLen ∘ triOppEdge G d) w.val)
 
 /-- Scaling edge lengths and charts by `c > 0` preserves `OpenFaceFlatRealization`. -/
 theorem OpenFaceFlatRealization.scale {S : Type} [TopologicalSpace S] {V : Type*} {embed : V ↪ S}
@@ -1082,12 +1072,12 @@ theorem OpenFaceFlatRealization.scale {S : Type} [TopologicalSpace S] {V : Type*
   filter_upwards [hev] with w hw
   rw [PolyhedralMetric.flatChartAt_scale_apply, hw, TauCeti.EuclideanMotion2D.smul_def,
     TauCeti.EuclideanMotion2D.smul_def]
-  have hsc := triEuclidPoint_const_mul (edgeLen ∘ triOppEdge G d) hc w.1
+  have hsc := triEuclidPoint_const_mul (edgeLen ∘ triOppEdge G d) hc w.val
   cases conj
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [show triEuclidPoint ((fun e ↦ c * edgeLen e) ∘ triOppEdge G d) w.1 = _ from hsc]; ring
+    rw [show triEuclidPoint ((fun e ↦ c * edgeLen e) ∘ triOppEdge G d) w.val = _ from hsc]; ring
   · simp only [↓reduceIte]
-    rw [show triEuclidPoint ((fun e ↦ c * edgeLen e) ∘ triOppEdge G d) w.1 = _ from hsc,
+    rw [show triEuclidPoint ((fun e ↦ c * edgeLen e) ∘ triOppEdge G d) w.val = _ from hsc,
       map_mul, Complex.conj_ofReal]; ring
 
 /-- Transporting `OpenFaceFlatRealization` along a local `EuclideanMotion2D` isometry `φ`. -/
@@ -1104,9 +1094,9 @@ theorem OpenFaceFlatRealization.comp_flat_smul {S : Type} [TopologicalSpace S] {
     (h : OpenFaceFlatRealization g hconn htri vertEquiv surfHomeomorph hvert edgeLen conj)
     (hcone : ∀ p : S, p ∈ g.coneSet ↔ φ p ∈ g'.coneSet)
     (hflat : ∀ x : g.SmoothLocus,
-      let y : g'.SmoothLocus := ⟨φ x.1, mt (hcone x.1).mpr x.2⟩
+      let y : g'.SmoothLocus := ⟨φ x.val, mt (hcone x.val).mpr x.property⟩
       ∃ m : TauCeti.EuclideanMotion2D, ∀ᶠ z : g.SmoothLocus in 𝓝 x,
-        g'.flatChartAt y ⟨φ z.1, mt (hcone z.1).mpr z.2⟩ = m • g.flatChartAt x z) :
+        g'.flatChartAt y ⟨φ z.val, mt (hcone z.val).mpr z.property⟩ = m • g.flatChartAt x z) :
     OpenFaceFlatRealization g' hconn htri vertEquiv (surfHomeomorph.trans φ) hvert' edgeLen
       conj := fun d w₀ ↦ by
   let faceSmooth : openFaceSimplex → g.SmoothLocus := fun w ↦
@@ -1118,7 +1108,7 @@ theorem OpenFaceFlatRealization.comp_flat_smul {S : Type} [TopologicalSpace S] {
   obtain ⟨m₁, hev₁⟩ := hflat (faceSmooth w₀)
   refine ⟨m₁ * m₀, ?_⟩
   filter_upwards [hev₀, hcont.continuousAt.eventually hev₁] with w hw₀ hw₁
-  change g'.flatChartAt ⟨φ (faceSmooth w₀).1, _⟩ ⟨φ (faceSmooth w).1, _⟩ = _
+  change g'.flatChartAt ⟨φ (faceSmooth w₀).val, _⟩ ⟨φ (faceSmooth w).val, _⟩ = _
   rw [hw₁, hw₀, mul_smul]
 
 end PaperLib.DiscreteConformal
@@ -1431,9 +1421,9 @@ def mapMarkedIsometry {g' : PolyhedralMetric S embed} (T : GeodesicTriangulation
       rw [← hiso.vertexConeAngle_eq v, T.vertexConeAngle_eq_sum v]
     geodesic_edge d t₀ ht₀ := by
       let edgeSmooth : Set.Ioo (0 : ℝ) 1 → g.SmoothLocus := fun s ↦
-        ⟨T.surfHomeomorph (triEdgePoint T.hconn T.htri d s.2),
+        ⟨T.surfHomeomorph (triEdgePoint T.hconn T.htri d s.property),
           surfHomeomorph_triEdgePoint_not_mem_coneSet g T.hconn T.htri T.vertEquiv
-            T.surfHomeomorph T.surfHomeomorph_vertexPoint d s.2⟩
+            T.surfHomeomorph T.surfHomeomorph_vertexPoint d s.property⟩
       let x₀ : g.SmoothLocus := edgeSmooth ⟨t₀, ht₀⟩
       obtain ⟨u, z₀, hev_edge⟩ := T.geodesic_edge d t₀ ht₀
       obtain ⟨m, hev_m⟩ := hflat x₀
@@ -1441,17 +1431,17 @@ def mapMarkedIsometry {g' : PolyhedralMetric S embed} (T : GeodesicTriangulation
         (T.surfHomeomorph.continuous.comp
           ((TauCeti.continuous_equilateralEdgeEmbed T.hconn
             (faceDegree_ge_three_of_isTriangulation T.htri) d).comp
-            ((Complex.continuous_ofReal.comp continuous_subtype_val).subtype_mk _))).subtype_mk _
+            ((Complex.continuous_ofReal.comp continuous_subtypeVal).subtype_mk _))).subtype_mk _
       have hev_sub : ∀ᶠ s : Set.Ioo (0 : ℝ) 1 in 𝓝 ⟨t₀, ht₀⟩,
-          g'.flatChartAt ⟨φ x₀.1, mt (hcone x₀.1).mpr x₀.2⟩
-            ⟨φ (edgeSmooth s).1, mt (hcone (edgeSmooth s).1).mpr (edgeSmooth s).2⟩ =
+          g'.flatChartAt ⟨φ x₀.val, mt (hcone x₀.val).mpr x₀.property⟩
+            ⟨φ (edgeSmooth s).val, mt (hcone (edgeSmooth s).val).mpr (edgeSmooth s).property⟩ =
             m • g.flatChartAt x₀ (edgeSmooth s) :=
         hedge_cont.continuousAt.eventually hev_m
       rw [nhds_subtype, Filter.eventually_comap] at hev_sub
       refine ⟨m.rot * u, (m.rot : ℂ) * z₀ + m.trans, ?_⟩
       filter_upwards [hev_edge, hev_sub] with t ⟨ht, hchart⟩ ht_eq
       refine ⟨ht, ?_⟩
-      change g'.flatChartAt ⟨φ x₀.1, _⟩ ⟨φ (edgeSmooth ⟨t, ht⟩).1, _⟩ = _
+      change g'.flatChartAt ⟨φ x₀.val, _⟩ ⟨φ (edgeSmooth ⟨t, ht⟩).val, _⟩ = _
       rw [ht_eq ⟨t, ht⟩ rfl, hchart, TauCeti.EuclideanMotion2D.smul_def, Circle.coe_mul]
       ring
     flat_face :=

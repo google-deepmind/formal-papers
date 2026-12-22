@@ -39,6 +39,11 @@ exact equivalence with `KeyPolynomial.greedyMatch` under the Gale suffix-count c
   `KeyPolynomial.leftKeyStep_eq_greedyMatch`, `KeyPolynomial.greedyMatch_mono_left`,
   `KeyPolynomial.leftKeyStep_mono_right`: Gale order on `Finset ℕ`, Willis's column operation, and
   its greedy-matching bridge and monotonicity.
+
+## References
+
+* Jianping Pan, Tianyi Yu, *A bijection between $K$-Kohnert diagrams and reverse set-valued
+  tableaux*, arXiv:2206.08993 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,13 +264,13 @@ private lemma descGet_eq_orderEmbOfFin_aux :
       · have hi' : i < (rem.erase (rem.max' hne)).card := by omega
         rw [dite_eq_left hi', dite_eq_left hi]
         let m := rem.card - 1
-        let f : Fin m → ℕ := fun r ↦ rem.orderEmbOfFin rfl ⟨r.1, by omega⟩
+        let f : Fin m → ℕ := fun r ↦ rem.orderEmbOfFin rfl ⟨r.val, by omega⟩
         have hf_mem : ∀ r : Fin m, f r ∈ rem.erase (rem.max' hne) := fun r ↦ by
           refine Finset.mem_erase.mpr ⟨?_, Finset.orderEmbOfFin_mem rem rfl _⟩
           have hlast : rem.max' hne = rem.orderEmbOfFin rfl ⟨m, by omega⟩ :=
             (Finset.orderEmbOfFin_last rfl hne.card_pos).symm
           rw [hlast]
-          exact ((rem.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr r.2)).ne
+          exact ((rem.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr r.isLt)).ne
         have hf_mono : StrictMono f := fun _ _ hr ↦
           (rem.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr hr)
         let idx : Fin m := ⟨rem.card - 1 - (i + 1), by omega⟩
@@ -306,8 +311,8 @@ private lemma image_descGet_range (S : Finset ℕ) :
   refine ⟨fun ⟨i, hi, hx⟩ ↦ hx ▸ descGet_mem hi, fun hx ↦ ?_⟩
   have hmem : x ∈ Set.range (S.orderEmbOfFin rfl) := by rw [Finset.range_orderEmbOfFin]; exact hx
   rcases hmem with ⟨r, rfl⟩
-  have hi : S.card - 1 - r.1 < S.card := by omega
-  refine ⟨S.card - 1 - r.1, hi, ?_⟩
+  have hi : S.card - 1 - r.val < S.card := by omega
+  refine ⟨S.card - 1 - r.val, hi, ?_⟩
   rw [descGet_eq_orderEmbOfFin, dite_eq_left hi]
   congr 1; exact Fin.ext (by dsimp only; omega)
 
@@ -349,9 +354,9 @@ lemma entry_eq_descGet_colSet (T : ReverseSemistandardTableau) (i j : ℕ) :
   set m := T.shape.colLen j
   have hm : (T.colSet j).card = m := T.card_colSet j
   by_cases hi : i < m
-  · let f : Fin m → ℕ := fun r ↦ T.entry (m - 1 - r.1) j
+  · let f : Fin m → ℕ := fun r ↦ T.entry (m - 1 - r.val) j
     have hf_mem : ∀ r : Fin m, f r ∈ T.colSet j := fun r ↦
-      mem_colSet_iff_lt_colLen.mpr ⟨m - 1 - r.1, by omega, rfl⟩
+      mem_colSet_iff_lt_colLen.mpr ⟨m - 1 - r.val, by omega, rfl⟩
     have hf_mono : StrictMono f := fun _ _ hr ↦
       T.col_strict (by omega) (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
     have hcongr := congrFun (Finset.orderEmbOfFin_unique hm hf_mem hf_mono) ⟨m - 1 - i, by omega⟩
@@ -434,13 +439,13 @@ theorem weight_eq_card_filter_colSet (T : ReverseSemistandardTableau) (v : ℕ) 
 
 /-- The weak composition recording the multiplicities of `0, …, n - 1` in `T`. -/
 @[expose]
-def compWeight (T : ReverseSemistandardTableau) (n : ℕ) : Fin n → ℕ := fun r ↦ T.weight r.1
+def compWeight (T : ReverseSemistandardTableau) (n : ℕ) : Fin n → ℕ := fun r ↦ T.weight r.val
 
 theorem compWeight_def (T : ReverseSemistandardTableau) (n : ℕ) :
-    T.compWeight n = fun r ↦ T.weight r.1 := rfl
+    T.compWeight n = fun r ↦ T.weight r.val := rfl
 
 @[simp, grind =] lemma compWeight_apply (T : ReverseSemistandardTableau) (n : ℕ) (r : Fin n) :
-    T.compWeight n r = T.weight r.1 := rfl
+    T.compWeight n r = T.weight r.val := rfl
 
 /-- When all entries of `T` inside `T.shape` are `< n`, the components of `T.compWeight n` sum to
 `T.shape.card`. -/
@@ -628,13 +633,13 @@ theorem weight_def (T : ReverseSetValuedTableau) (v : ℕ) :
 
 /-- Weak composition weight of `T` recording appearances of `0, …, n - 1`. -/
 @[expose]
-def compWeight (T : ReverseSetValuedTableau) (n : ℕ) : Fin n → ℕ := fun r ↦ T.weight r.1
+def compWeight (T : ReverseSetValuedTableau) (n : ℕ) : Fin n → ℕ := fun r ↦ T.weight r.val
 
 theorem compWeight_def (T : ReverseSetValuedTableau) (n : ℕ) :
-    T.compWeight n = fun r ↦ T.weight r.1 := rfl
+    T.compWeight n = fun r ↦ T.weight r.val := rfl
 
 @[simp, grind =] lemma compWeight_apply (T : ReverseSetValuedTableau) (n : ℕ) (r : Fin n) :
-    T.compWeight n r = T.weight r.1 := rfl
+    T.compWeight n r = T.weight r.val := rfl
 
 /-- Number of extra (non-leading) entries across all cells of `T`. -/
 @[expose]
@@ -832,12 +837,12 @@ theorem leftKeyStep_subset (C₁ C₂ : Finset ℕ) : leftKeyStep C₁ C₂ ⊆ 
 private lemma leftKeyStepAux_drop_finRange {V S : Finset (Fin n)} (h : GaleSetLe V S) :
     ∀ (d k : ℕ) (_ : k + d = V.card) (rem : Finset ℕ),
       rem ⊆ S.map Fin.valEmbedding →
-      (∀ y ∈ S, y.1 ∈ rem ↔ ∀ r : Fin V.card, r.1 < k →
+      (∀ y ∈ S, y.val ∈ rem ↔ ∀ r : Fin V.card, r.val < k →
         (greedyMatch V S).orderEmbOfFin (card_greedyMatch h) r < y) →
       leftKeyStepAux rem (((List.finRange V.card).drop k).map
-        (fun r ↦ (V.orderEmbOfFin rfl r).1)) =
+        (fun r ↦ (V.orderEmbOfFin rfl r).val)) =
       ((List.finRange V.card).drop k).map
-        (fun r ↦ ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h) r).1) := by
+        (fun r ↦ ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h) r).val) := by
   intro d; induction d with
   | zero =>
     intro k hkd rem _ _
@@ -854,22 +859,22 @@ private lemma leftKeyStepAux_drop_finRange {V S : Finset (Fin n)} (h : GaleSetLe
     let idx : Fin V.card := ⟨k, hk_lt⟩
     let a : Fin n := V.orderEmbOfFin rfl idx
     let b : Fin n := (greedyMatch V S).orderEmbOfFin (card_greedyMatch h) idx
-    change leftKeyStepAux rem (a.1 :: ((List.finRange V.card).drop (k + 1)).map _) = b.1 :: _
+    change leftKeyStepAux rem (a.val :: ((List.finRange V.card).drop (k + 1)).map _) = b.val :: _
     simp only [leftKeyStepAux]
-    set cand := rem.filter (a.1 ≤ ·)
+    set cand := rem.filter (a.val ≤ ·)
     have hbS : b ∈ S :=
       greedyMatch_subset V S (Finset.orderEmbOfFin_mem (greedyMatch V S) (card_greedyMatch h) idx)
-    have hb_rem : b.1 ∈ rem := (hrem_iff b hbS).mpr fun r hr ↦
+    have hb_rem : b.val ∈ rem := (hrem_iff b hbS).mpr fun r hr ↦
       ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)).strictMono (Fin.mk_lt_mk.mpr hr)
-    have hb_cand : b.1 ∈ cand :=
+    have hb_cand : b.val ∈ cand :=
       Finset.mem_filter.mpr ⟨hb_rem, Fin.le_def.mp (greedyMatch_orderEmb_ge h idx)⟩
-    have hne : cand.Nonempty := ⟨b.1, hb_cand⟩
+    have hne : cand.Nonempty := ⟨b.val, hb_cand⟩
     rw [dite_eq_left hne]
-    have hmin_eq : cand.min' hne = b.1 := by
-      refine le_antisymm (Finset.min'_le cand b.1 hb_cand) (Finset.le_min' cand hne b.1 ?_)
+    have hmin_eq : cand.min' hne = b.val := by
+      refine le_antisymm (Finset.min'_le cand b.val hb_cand) (Finset.le_min' cand hne b.val ?_)
       intro z hz; rcases Finset.mem_filter.mp hz with ⟨hz_rem, haz⟩
       rcases Finset.mem_map.mp (hrem_sub hz_rem) with ⟨y, hyS, rfl⟩
-      change b.1 ≤ y.1; by_contra hlt; push Not at hlt
+      change b.val ≤ y.val; by_contra hlt; push Not at hlt
       have hyb : y < b := Fin.lt_def.mpr hlt
       by_cases hyM : y ∈ greedyMatch V S
       · have hrange : y ∈ Set.range ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)) := by
@@ -879,7 +884,7 @@ private lemma leftKeyStepAux_drop_finRange {V S : Finset (Fin n)} (h : GaleSetLe
           (((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)).lt_iff_lt.mp hyb)).false
       · exact greedyMatch_no_unmatched_between h hyS hyM idx ⟨Fin.le_def.mpr haz, hyb⟩
     rw [hmin_eq]; congr 1
-    refine ih (k + 1) (by omega) (rem.filter (b.1 < ·))
+    refine ih (k + 1) (by omega) (rem.filter (b.val < ·))
       ((Finset.filter_subset _ _).trans hrem_sub) fun y hyS ↦ ?_
     simp only [Finset.mem_filter, hrem_iff y hyS, ← Fin.lt_def]
     exact ⟨fun ⟨hprev, hby⟩ r hr ↦ (Nat.lt_succ_iff_lt_or_eq.mp hr).elim (hprev r)
@@ -892,7 +897,7 @@ theorem leftKeyStep_eq_greedyMatch {V S : Finset (Fin n)} (h : GaleSetLe V S) :
     leftKeyStep (S.map Fin.valEmbedding) (V.map Fin.valEmbedding) =
       (greedyMatch V S).map Fin.valEmbedding := by
   have hsortV : (V.map Fin.valEmbedding).sort (· ≤ ·) =
-      (List.finRange V.card).map (fun r ↦ (V.orderEmbOfFin rfl r).1) := by
+      (List.finRange V.card).map (fun r ↦ (V.orderEmbOfFin rfl r).val) := by
     have hmono : StrictMonoOn Fin.valEmbedding (V : Set (Fin n)) := fun _ _ _ _ hab ↦ hab
     rw [← hmono.map_finsetSort, ← Finset.listMap_orderEmbOfFin_finRange V rfl, List.map_map]; rfl
   have haux := leftKeyStepAux_drop_finRange h V.card 0 (Nat.zero_add _)
@@ -937,7 +942,7 @@ theorem greedyMatch_mono_left {V₁ V₂ S : Finset (Fin n)} (h : V₁ ⊆ V₂)
     greedyMatch V₁ S ⊆ greedyMatch V₂ S := by
   intro x hx
   rcases mem_greedyMatch_iff.mp hx with ⟨hxS, hpos⟩
-  have hd := greedyMatchDebt_mono_left (S := S) h x.1
+  have hd := greedyMatchDebt_mono_left (S := S) h x.val
   refine mem_greedyMatch_iff.mpr ⟨hxS, ?_⟩
   by_cases hxV₁ : x ∈ V₁
   · simp only [hxV₁, h hxV₁, ite_true] at hpos ⊢; omega
@@ -956,13 +961,13 @@ theorem greedyMatch_of_subset {V S : Finset (Fin n)} (h : V ⊆ S) :
         · simp [hxV, h hxV]
         · simp [hxV]
       · rw [greedyMatchDebt_step_of_le (Nat.le_of_not_lt hm), ih]
-  ext x; simp only [mem_greedyMatch_iff, hd0 x.1, Nat.zero_add]
+  ext x; simp only [mem_greedyMatch_iff, hd0 x.val, Nat.zero_add]
   by_cases hxV : x ∈ V
   · simp [hxV, h hxV]
   · simp [hxV]
 
 private def toFinSubset (N : ℕ) (A : Finset ℕ) : Finset (Fin N) :=
-  Finset.univ.filter fun r : Fin N ↦ r.1 ∈ A
+  Finset.univ.filter fun r : Fin N ↦ r.val ∈ A
 
 private lemma map_val_toFinSubset {N : ℕ} {A : Finset ℕ} (hA : ∀ x ∈ A, x < N) :
     (toFinSubset N A).map Fin.valEmbedding = A := by
@@ -979,13 +984,13 @@ private lemma galeSetLe_toFinSubset {N : ℕ} {V₀ S₀ : Finset ℕ}
     (hV : ∀ x ∈ V₀, x < N) (hS : ∀ x ∈ S₀, x < N) (hgale : GaleNatLe V₀ S₀) :
     GaleSetLe (toFinSubset N V₀) (toFinSubset N S₀) := by
   have hcard : ∀ (A : Finset ℕ), (∀ x ∈ A, x < N) → ∀ m : Fin N,
-      ((toFinSubset N A).filter (m ≤ ·)).card = (A.filter (m.1 ≤ ·)).card := fun A hAN m ↦ by
+      ((toFinSubset N A).filter (m ≤ ·)).card = (A.filter (m.val ≤ ·)).card := fun A hAN m ↦ by
     rw [← Finset.card_map Fin.valEmbedding]; congr 1; ext x
     simp only [toFinSubset, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Fin.le_def, Fin.valEmbedding_apply]
     exact ⟨fun ⟨_, ⟨hrA, hmr⟩, hrx⟩ ↦ hrx ▸ ⟨hrA, hmr⟩,
       fun ⟨hxA, hmx⟩ ↦ ⟨⟨x, hAN x hxA⟩, ⟨hxA, hmx⟩, rfl⟩⟩
-  rw [galeSetLe_def]; intro m; rw [hcard V₀ hV m, hcard S₀ hS m]; exact hgale m.1
+  rw [galeSetLe_def]; intro m; rw [hcard V₀ hV m, hcard S₀ hS m]; exact hgale m.val
 
 private lemma lt_sup_union_add_one {A B : Finset ℕ} {x : ℕ} (hx : x ∈ A ∪ B) :
     x < (A ∪ B).sup id + 1 := Nat.lt_succ_of_le (Finset.le_sup (f := id) hx)
@@ -1048,7 +1053,7 @@ theorem orderEmbOfFin_le_leftKeyStep {C₁ C₂ : Finset ℕ} (h : GaleNatLe C�
   have hM_card : (greedyMatch V S).card = C₂.card := (card_greedyMatch hgale).trans hV_card
   have hemb : ∀ (U : Finset (Fin N)) (U₀ : Finset ℕ) (_ : U.map Fin.valEmbedding = U₀)
       (hU : U.card = C₂.card) (hU₀ : U₀.card = C₂.card),
-      (fun j : Fin C₂.card ↦ (U.orderEmbOfFin hU j).1) = U₀.orderEmbOfFin hU₀ :=
+      (fun j : Fin C₂.card ↦ (U.orderEmbOfFin hU j).val) = U₀.orderEmbOfFin hU₀ :=
     fun U U₀ hmap hU hU₀ ↦ Finset.orderEmbOfFin_unique hU₀
       (fun j ↦ by
         rw [← hmap]; exact Finset.mem_map_of_mem Fin.valEmbedding (Finset.orderEmbOfFin_mem U hU j))
@@ -1057,7 +1062,7 @@ theorem orderEmbOfFin_le_leftKeyStep {C₁ C₂ : Finset ℕ} (h : GaleNatLe C�
   have h₂ := congrFun (hemb (greedyMatch V S) (leftKeyStep C₁ C₂) hM_eq hM_card
     (card_leftKeyStep h)) r
   rw [← h₁, ← h₂]
-  let rV : Fin V.card := ⟨r.1, by omega⟩
+  let rV : Fin V.card := ⟨r.val, by omega⟩
   have hge := Fin.le_def.mp (greedyMatch_orderEmb_ge hgale rV)
   have heq₁ : V.orderEmbOfFin hV_card r = V.orderEmbOfFin rfl rV :=
     Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr rfl

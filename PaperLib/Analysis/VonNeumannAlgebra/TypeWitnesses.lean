@@ -28,6 +28,11 @@ sharpness of the Murray--von Neumann type predicates defined in
 * `VonNeumannAlgebra.isTypeII1_of_isTypeII1Factor`
 * `VonNeumannAlgebra.not_isTypeII1_top_euclideanSpace`
 * `VonNeumannAlgebra.not_isProperlyInfinite_top_euclideanSpace`
+
+## References
+
+* B V Rajarama Bhat, Soumyashant Nayak, P Shankar, *On products of symmetries in von Neumann
+  algebras*, arXiv:2204.00009 (2022) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexOrder ENNReal InnerProductSpace Matrix
@@ -98,7 +103,7 @@ theorem isTypeIn_top_euclideanSpace {n : ℕ} (hn : 1 ≤ n) :
   have hne : (1 : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n)))) ≠ 0 := by
     intro h
     have h1 := congrArg (fun T : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) ↦
-      T.1 (PiLp.single 2 i0 (1 : ℂ)) i0) h
+      T.val (PiLp.single 2 i0 (1 : ℂ)) i0) h
     simp at h1
   let e : Fin n → (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) :=
     fun i ↦ ⟨euclideanUnitOp i i, mem_top⟩
@@ -121,11 +126,11 @@ theorem isTypeIn_top_euclideanSpace {n : ℕ} (hn : 1 ≤ n) :
       by_cases hk : k = i
       · subst hk; simp [hvec, mul_comm]
       · simp [hk]
-    change (euclideanUnitOp i i * x.1 * euclideanUnitOp i i) *
-        (euclideanUnitOp i i * y.1 * euclideanUnitOp i i) =
-      (euclideanUnitOp i i * y.1 * euclideanUnitOp i i) *
-        (euclideanUnitOp i i * x.1 * euclideanUnitOp i i)
-    rw [hcorner x.1, hcorner y.1, smul_mul_smul_comm, smul_mul_smul_comm, mul_comm]
+    change (euclideanUnitOp i i * x.val * euclideanUnitOp i i) *
+        (euclideanUnitOp i i * y.val * euclideanUnitOp i i) =
+      (euclideanUnitOp i i * y.val * euclideanUnitOp i i) *
+        (euclideanUnitOp i i * x.val * euclideanUnitOp i i)
+    rw [hcorner x.val, hcorner y.val, smul_mul_smul_comm, smul_mul_smul_comm, mul_comm]
   · intro i j hij
     exact Subtype.ext (by simpa [hij] using euclideanUnitOp_mul i i j j)
   · intro i j
@@ -144,7 +149,9 @@ theorem isTypeIn_top_euclideanSpace {n : ℕ} (hn : 1 ≤ n) :
 
 /-- For every $n \in \mathbb{N}$, $\mathcal{B}(\mathbb{C}^n) = \top$ is finite. -/
 theorem isFinite_top_euclideanSpace (n : ℕ) :
-    (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))).IsFinite := by
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ
+      (Fin n)))) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
     refine ⟨.one _, fun q _ _ _ ↦ Subtype.ext ?_⟩
@@ -158,13 +165,13 @@ theorem isTypeIn_one_diagVonNeumannAlgebra : IsTypeIn diagVonNeumannAlgebra 1 :=
   have hne : (1 : diagVonNeumannAlgebra) ≠ 0 := by
     intro h
     have h1 := congrArg (fun T : diagVonNeumannAlgebra ↦
-      T.1 (PiLp.single 2 (0 : Fin 2) (1 : ℂ)) 0) h
+      T.val (PiLp.single 2 (0 : Fin 2) (1 : ℂ)) 0) h
     simp at h1
   refine ⟨le_rfl, nontrivial_iff.mpr ⟨1, 0, hne⟩, fun _ ↦ 1, ?_, ?_, ?_, ?_⟩
   · intro _
     rw [StarProjection.isAbelianProjection_iff]
     refine ⟨.one _, fun x y ↦ Subtype.ext ?_⟩
-    simpa using mul_comm_of_mem_diagVonNeumannAlgebra x.2 y.2
+    simpa using mul_comm_of_mem_diagVonNeumannAlgebra x.property y.property
   · intro i j hij
     exact absurd (Subsingleton.elim i j) hij
   · intro _ _

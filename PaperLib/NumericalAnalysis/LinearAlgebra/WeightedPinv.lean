@@ -46,6 +46,11 @@ standard Lean axioms:
   Gram matrix algebra and Euclidean subspace calculus.
 - `Matrix.exists_weightedPinv_ne_pinv_fin_two`, `Matrix.exists_ker_jointGram_ne_bot_fin_two`:
   concrete `Fin 2` separation and joint-kernel witnesses.
+
+## References
+
+* Haibo Li, *Krylov iterative methods for linear least squares problems with linear equality
+  constraints*, arXiv:2501.01655 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -77,7 +77,8 @@ lemma mark_pos_iff [Finite X] :
 $X^H$ is empty. -/
 lemma mark_eq_zero_iff [Finite X] :
     mark H X = 0 ↔ fixedPoints H X = ∅ := by
-  rw [← not_iff_not, ← ne_eq, ← Nat.pos_iff_ne_zero, mark_pos_iff, Set.nonempty_iff_ne_empty]
+  rw [← not_iff_not, ← ne_eq, ← ne_eq, ← Nat.pos_iff_ne_zero, mark_pos_iff,
+    Set.ne_empty_iff_nonempty]
 
 /-- The mark of the trivial subgroup $\bot \le G$ on $X$ equals the cardinality of $X$. -/
 @[simp, grind =]
@@ -89,21 +90,21 @@ variable {X Y} in
 $H$-fixed points. -/
 def fixedPointsCongr (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x) :
     fixedPoints H X ≃ fixedPoints H Y where
-  toFun x := ⟨e x.1, fun h ↦ (he h.1 x.1).symm.trans (congrArg e (x.2 h))⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ e.injective <|
-    (he h.1 (e.symm y.1)).trans (by rw [e.apply_symm_apply]; exact y.2 h)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun h ↦ (he h.val x.val).symm.trans (congrArg e (x.property h))⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ e.injective <|
+    (he h.val (e.symm y.val)).trans (by rw [e.apply_symm_apply]; exact y.property h)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 variable {X Y} in
 /-- Explicit structure unfolding lemma for `MulAction.fixedPointsCongr`. -/
 lemma fixedPointsCongr_def (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x) :
     fixedPointsCongr H e he =
-      { toFun := fun x ↦ ⟨e x.1, fun h ↦ (he h.1 x.1).symm.trans (congrArg e (x.2 h))⟩
-        invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ e.injective <|
-          (he h.1 (e.symm y.1)).trans (by rw [e.apply_symm_apply]; exact y.2 h)⟩
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) } :=
+      { toFun := fun x ↦ ⟨e x.val, fun h ↦ (he h.val x.val).symm.trans (congrArg e (x.property h))⟩
+        invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ e.injective <|
+          (he h.val (e.symm y.val)).trans (by rw [e.apply_symm_apply]; exact y.property h)⟩
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) } :=
   rfl
 
 variable {X Y} in
@@ -111,7 +112,7 @@ variable {X Y} in
 @[simp, grind =]
 lemma coe_fixedPointsCongr_apply (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x)
     (x : fixedPoints H X) :
-    (fixedPointsCongr H e he x : Y) = e x.1 :=
+    (fixedPointsCongr H e he x : Y) = e x.val :=
   rfl
 
 variable {X Y} in
@@ -120,7 +121,7 @@ $y$. -/
 @[simp, grind =]
 lemma coe_fixedPointsCongr_symm_apply (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x)
     (y : fixedPoints H Y) :
-    ((fixedPointsCongr H e he).symm y : X) = e.symm y.1 :=
+    ((fixedPointsCongr H e he).symm y : X) = e.symm y.val :=
   rfl
 
 variable {X Y} in
@@ -192,14 +193,14 @@ lemma fixedPointsSumEquiv_inr (y : Y) (hy : (Sum.inr y : X ⊕ Y) ∈ fixedPoint
 $x \in X^H$. -/
 @[simp, grind =]
 lemma coe_fixedPointsSumEquiv_symm_inl (x : fixedPoints H X) :
-    ((fixedPointsSumEquiv H X Y).symm (Sum.inl x) : X ⊕ Y) = (Sum.inl x.1 : X ⊕ Y) :=
+    ((fixedPointsSumEquiv H X Y).symm (Sum.inl x) : X ⊕ Y) = (Sum.inl x.val : X ⊕ Y) :=
   rfl
 
 /-- Evaluating the inverse of `MulAction.fixedPointsSumEquiv` on $\mathrm{inr}(y)$ for
 $y \in Y^H$. -/
 @[simp, grind =]
 lemma coe_fixedPointsSumEquiv_symm_inr (y : fixedPoints H Y) :
-    ((fixedPointsSumEquiv H X Y).symm (Sum.inr y) : X ⊕ Y) = (Sum.inr y.1 : X ⊕ Y) :=
+    ((fixedPointsSumEquiv H X Y).symm (Sum.inr y) : X ⊕ Y) = (Sum.inr y.val : X ⊕ Y) :=
   rfl
 
 variable {H X Y} in
@@ -220,9 +221,9 @@ Cartesian products. -/
 def fixedPointsProdEquiv :
     fixedPoints H (X × Y) ≃ fixedPoints H X × fixedPoints H Y where
   toFun z :=
-    (⟨z.1.1, (prod_mk_mem_fixedPoints_iff.mp z.2).1⟩,
-     ⟨z.1.2, (prod_mk_mem_fixedPoints_iff.mp z.2).2⟩)
-  invFun p := ⟨(p.1.1, p.2.1), prod_mk_mem_fixedPoints_iff.mpr ⟨p.1.2, p.2.2⟩⟩
+    (⟨z.val.1, (prod_mk_mem_fixedPoints_iff.mp z.property).1⟩,
+     ⟨z.val.2, (prod_mk_mem_fixedPoints_iff.mp z.property).2⟩)
+  invFun p := ⟨(p.1.val, p.2.val), prod_mk_mem_fixedPoints_iff.mpr ⟨p.1.property, p.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -230,9 +231,10 @@ def fixedPointsProdEquiv :
 lemma fixedPointsProdEquiv_def :
     fixedPointsProdEquiv H X Y =
       { toFun := fun z ↦
-          (⟨z.1.1, (prod_mk_mem_fixedPoints_iff.mp z.2).1⟩,
-           ⟨z.1.2, (prod_mk_mem_fixedPoints_iff.mp z.2).2⟩)
-        invFun := fun p ↦ ⟨(p.1.1, p.2.1), prod_mk_mem_fixedPoints_iff.mpr ⟨p.1.2, p.2.2⟩⟩
+          (⟨z.val.1, (prod_mk_mem_fixedPoints_iff.mp z.property).1⟩,
+           ⟨z.val.2, (prod_mk_mem_fixedPoints_iff.mp z.property).2⟩)
+        invFun := fun p ↦ ⟨(p.1.val, p.2.val), prod_mk_mem_fixedPoints_iff.mpr ⟨p.1.property,
+          p.2.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } :=
   rfl
@@ -242,15 +244,15 @@ coordinates in $X^H \times Y^H$. -/
 @[simp, grind =]
 lemma fixedPointsProdEquiv_apply (z : fixedPoints H (X × Y)) :
     fixedPointsProdEquiv H X Y z =
-      (⟨z.1.1, (prod_mk_mem_fixedPoints_iff.mp z.2).1⟩,
-       ⟨z.1.2, (prod_mk_mem_fixedPoints_iff.mp z.2).2⟩) :=
+      (⟨z.val.1, (prod_mk_mem_fixedPoints_iff.mp z.property).1⟩,
+       ⟨z.val.2, (prod_mk_mem_fixedPoints_iff.mp z.property).2⟩) :=
   rfl
 
 /-- Evaluating the inverse of `MulAction.fixedPointsProdEquiv` on $(x, y) \in X^H \times Y^H$ forms
 the pair $(x, y) \in (X \times Y)^H$. -/
 @[simp, grind =]
 lemma coe_fixedPointsProdEquiv_symm_apply (p : fixedPoints H X × fixedPoints H Y) :
-    ((fixedPointsProdEquiv H X Y).symm p : X × Y) = (p.1.1, p.2.1) :=
+    ((fixedPointsProdEquiv H X Y).symm p : X × Y) = (p.1.val, p.2.val) :=
   rfl
 
 /-- Fixed points commute with indexed products: $(\prod_i X_i)^H = \prod_i X_i^H$. -/
@@ -265,16 +267,16 @@ lemma fixedPoints_pi {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)] 
 indexed products. -/
 def fixedPointsPiEquiv {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)] :
     fixedPoints H (∀ i, X i) ≃ ∀ i, fixedPoints H (X i) where
-  toFun f i := ⟨f.1 i, fun h ↦ congr_fun (f.2 h) i⟩
-  invFun g := ⟨fun i ↦ (g i).1, fun h ↦ funext fun i ↦ (g i).2 h⟩
+  toFun f i := ⟨f.val i, fun h ↦ congr_fun (f.property h) i⟩
+  invFun g := ⟨fun i ↦ (g i).val, fun h ↦ funext fun i ↦ (g i).property h⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Explicit structure unfolding lemma for `MulAction.fixedPointsPiEquiv`. -/
 lemma fixedPointsPiEquiv_def {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)] :
     fixedPointsPiEquiv H X =
-      { toFun := fun f i ↦ ⟨f.1 i, fun h ↦ congr_fun (f.2 h) i⟩
-        invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun h ↦ funext fun i ↦ (g i).2 h⟩
+      { toFun := fun f i ↦ ⟨f.val i, fun h ↦ congr_fun (f.property h) i⟩
+        invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun h ↦ funext fun i ↦ (g i).property h⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } :=
   rfl
@@ -284,7 +286,7 @@ $f(i)$. -/
 @[simp, grind =]
 lemma coe_fixedPointsPiEquiv_apply {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)]
     (f : fixedPoints H (∀ i, X i)) (i : ι) :
-    (fixedPointsPiEquiv H X f i : X i) = f.1 i :=
+    (fixedPointsPiEquiv H X f i : X i) = f.val i :=
   rfl
 
 /-- Evaluating the inverse of `MulAction.fixedPointsPiEquiv` on $g \in \prod_i X_i^H$ at index $i$
@@ -292,7 +294,7 @@ projects to $g(i)$. -/
 @[simp, grind =]
 lemma coe_fixedPointsPiEquiv_symm_apply {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)]
     (g : ∀ i, fixedPoints H (X i)) (i : ι) :
-    ((fixedPointsPiEquiv H X).symm g : ∀ i, X i) i = (g i).1 :=
+    ((fixedPointsPiEquiv H X).symm g : ∀ i, X i) i = (g i).val :=
   rfl
 
 /-- The mark of an empty $G$-set is zero: $\Phi_H(\emptyset) = 0$. -/
@@ -365,24 +367,24 @@ lemma smul_fixedPoints (g : G) :
 $X^H \xrightarrow{\sim} X^{g H g^{-1}}$ with inverse $y \mapsto g^{-1} \cdot y$. -/
 def fixedPointsConjEquiv (g : G) :
     fixedPoints H X ≃ fixedPoints (MulAut.conj g • H : Subgroup G) X where
-  toFun x := ⟨g • x.1, (smul_mem_fixedPoints_conj_iff g).mpr x.2⟩
-  invFun y := ⟨g⁻¹ • y.1, (mem_fixedPoints_conj_iff g).mp y.2⟩
-  left_inv x := Subtype.ext (inv_smul_smul g x.1)
-  right_inv y := Subtype.ext (smul_inv_smul g y.1)
+  toFun x := ⟨g • x.val, (smul_mem_fixedPoints_conj_iff g).mpr x.property⟩
+  invFun y := ⟨g⁻¹ • y.val, (mem_fixedPoints_conj_iff g).mp y.property⟩
+  left_inv x := Subtype.ext (inv_smul_smul g x.val)
+  right_inv y := Subtype.ext (smul_inv_smul g y.val)
 
 /-- Explicit structure unfolding lemma for `MulAction.fixedPointsConjEquiv`. -/
 lemma fixedPointsConjEquiv_def (g : G) :
     fixedPointsConjEquiv H X g =
-      { toFun := fun x ↦ ⟨g • x.1, (smul_mem_fixedPoints_conj_iff g).mpr x.2⟩
-        invFun := fun y ↦ ⟨g⁻¹ • y.1, (mem_fixedPoints_conj_iff g).mp y.2⟩
-        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.1)
-        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.1) } :=
+      { toFun := fun x ↦ ⟨g • x.val, (smul_mem_fixedPoints_conj_iff g).mpr x.property⟩
+        invFun := fun y ↦ ⟨g⁻¹ • y.val, (mem_fixedPoints_conj_iff g).mp y.property⟩
+        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.val)
+        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.val) } :=
   rfl
 
 /-- Evaluating `MulAction.fixedPointsConjEquiv` on $x \in X^H$ acts by $g$ on $x$. -/
 @[simp, grind =]
 lemma coe_fixedPointsConjEquiv_apply (g : G) (x : fixedPoints H X) :
-    (fixedPointsConjEquiv H X g x : X) = g • x.1 :=
+    (fixedPointsConjEquiv H X g x : X) = g • x.val :=
   rfl
 
 /-- Evaluating the inverse of `MulAction.fixedPointsConjEquiv` on $y \in X^{g H g^{-1}}$ acts by
@@ -390,7 +392,7 @@ $g^{-1}$ on $y$. -/
 @[simp, grind =]
 lemma coe_fixedPointsConjEquiv_symm_apply (g : G)
     (y : fixedPoints (MulAut.conj g • H : Subgroup G) X) :
-    ((fixedPointsConjEquiv H X g).symm y : X) = g⁻¹ • y.1 :=
+    ((fixedPointsConjEquiv H X g).symm y : X) = g⁻¹ • y.val :=
   rfl
 
 /-- Conjugacy invariance of the mark function: for any $g \in G$ and subgroup $H \le G$,

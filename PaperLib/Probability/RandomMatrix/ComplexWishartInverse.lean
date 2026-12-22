@@ -8,6 +8,7 @@ module
 public import PaperLib.Probability.RandomMatrix.ComplexGaussianMatrix
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Distributions.InverseGamma.Basic
+public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Matrix.Order
@@ -26,31 +27,45 @@ import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.InverseGamma.Moments
+import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
+import TauCeti.Probability.RandomMatrices.Ginibre.Rank
 
 /-!
 # Complex Wishart Laws, First-Moment Matching, and Inverse First Moments
 
-Noncentral and central complex Wishart laws `ProbabilityTheory.complexNoncentralWishartMeasure`,
-`ProbabilityTheory.complexCentralWishartMeasure`, and `ProbabilityTheory.stdComplexWishartMeasure`,
-their first moments, first-moment matching, congruence transport, standard complex Gaussian squared
-Euclidean norm gamma/inverse-gamma laws, and the inverse first moment
-`𝔼[W⁻¹] = ((M : ℂ) - K)⁻¹ • Sigma⁻¹` for `K < M` and `Sigma.PosDef`.
+Noncentral and central complex Wishart laws `ProbabilityTheory.complexNoncentralWishartMeasure` and
+`ProbabilityTheory.complexCentralWishartMeasure` (identifying the standard unit-scale case with
+`TauCeti.Probability.gaussianGramComplex`), their first moments, first-moment matching, congruence
+transport, standard complex Gaussian squared Euclidean norm gamma/inverse-gamma laws, and the
+inverse first moment `𝔼[W⁻¹] = ((M : ℂ) - K)⁻¹ • Sigma⁻¹` for `K < M` and `Sigma.PosDef`.
 
 ## Main declarations
 
 * `ProbabilityTheory.complexNoncentralWishartMeasure`,
-  `ProbabilityTheory.complexCentralWishartMeasure`, `ProbabilityTheory.stdComplexWishartMeasure`
+  `ProbabilityTheory.complexCentralWishartMeasure`,
+  `ProbabilityTheory.complexCentralWishartMeasure_fin_one`
 * `ProbabilityTheory.integral_id_complexNoncentralWishartMeasure`,
   `ProbabilityTheory.integral_id_complexCentralWishartMeasure`,
+  `ProbabilityTheory.integral_id_gaussianGramComplex`,
   `ProbabilityTheory.integral_id_complexCentralWishartMeasure_momentMatch`,
   `ProbabilityTheory.map_conjTranspose_mul_mul_complexCentralWishartMeasure`
 * `ProbabilityTheory.map_re_dotProduct_self_properComplexGaussianMeasure_one`,
   `ProbabilityTheory.map_inv_re_dotProduct_self_properComplexGaussianMeasure_one`,
+  `ProbabilityTheory.integrable_inv_re_dotProduct_self_properComplexGaussianMeasure_one`,
   `ProbabilityTheory.integral_inv_re_dotProduct_self_properComplexGaussianMeasure_one`
-* `ProbabilityTheory.ae_isUnit_det_complexCentralWishartMeasure`,
+* `ProbabilityTheory.ae_isUnit_det_conjTranspose_mul_ginibreComplex`,
+  `ProbabilityTheory.ae_isUnit_det_complexCentralWishartMeasure`,
+  `ProbabilityTheory.integrable_inv_gaussianGramComplex`,
+  `ProbabilityTheory.integral_inv_gaussianGramComplex`,
   `ProbabilityTheory.integrable_inv_complexCentralWishartMeasure`,
   `ProbabilityTheory.integral_inv_complexCentralWishartMeasure`,
   `ProbabilityTheory.integral_inv_apply_complexCentralWishartMeasure`
+
+## References
+
+* Kangda Zhi, Cunhua Pan, Hong Ren, Kezhi Wang, *Ergodic Rate Analysis of Reconfigurable
+  Intelligent Surface-Aided Massive MIMO Systems with ZF Detectors*, arXiv:2107.07925 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,10 +110,6 @@ noncomputable def complexCentralWishartMeasure (ι : Type*) [Fintype ι]
     Measure (Matrix κ κ ℂ) :=
   complexNoncentralWishartMeasure (0 : Matrix ι κ ℂ) Sigma
 
-/-- Standard central complex Wishart law `CW_K(M, I_K)` on `Matrix (Fin K) (Fin K) ℂ`. -/
-noncomputable def stdComplexWishartMeasure (M K : ℕ) : Measure (Matrix (Fin K) (Fin K) ℂ) :=
-  complexCentralWishartMeasure (Fin M) (1 : Matrix (Fin K) (Fin K) ℂ)
-
 private lemma measurable_add_star_rows {ι κ : Type*} (Mbar : Matrix ι κ ℂ) :
     Measurable (fun q : ι → κ → ℂ ↦ Mbar + Matrix.of fun r c ↦ star (q r c)) :=
   Measurable.of_eval_matrix _ fun r c ↦ measurable_const.add
@@ -117,10 +128,13 @@ instance isProbabilityMeasure_complexCentralWishartMeasure (ι : Type*) [Fintype
     IsProbabilityMeasure (complexCentralWishartMeasure ι Sigma) :=
   isProbabilityMeasure_complexNoncentralWishartMeasure (0 : Matrix ι κ ℂ) Sigma
 
-/-- Every standard complex Wishart law is a probability measure. -/
-instance isProbabilityMeasure_stdComplexWishartMeasure (M K : ℕ) :
-    IsProbabilityMeasure (stdComplexWishartMeasure M K) :=
-  isProbabilityMeasure_complexCentralWishartMeasure (Fin M) (1 : Matrix (Fin K) (Fin K) ℂ)
+/-- The standard central complex Wishart law `complexCentralWishartMeasure (Fin M) 1` coincides
+with `TauCeti.Probability.gaussianGramComplex K M`. -/
+theorem complexCentralWishartMeasure_fin_one (M K : ℕ) :
+    complexCentralWishartMeasure (Fin M) (1 : Matrix (Fin K) (Fin K) ℂ) =
+      gaussianGramComplex K M := by
+  change (complexGaussianMatrix M K 0 1).map (fun Q ↦ Qᴴ * Q) = gaussianGramComplex K M
+  rw [complexGaussianMatrix_zero_one, map_conjTranspose_mul_self_ginibreComplex]
 
 /-- Under `complexGaussianMatrix M K Mbar Sigma`, `Q ↦ Qᴴ * Q` has law
 `complexNoncentralWishartMeasure Mbar Sigma`. -/
@@ -288,13 +302,14 @@ theorem integral_id_complexCentralWishartMeasure (ι : Type*) [Fintype ι]
   simpa [complexCentralWishartMeasure] using
     integral_id_complexNoncentralWishartMeasure (0 : Matrix ι κ ℂ) hSigma
 
-/-- First matrix moment of `stdComplexWishartMeasure M K`: `∫ W, W = (M : ℂ) • 1`. -/
-@[simp] theorem integral_id_stdComplexWishartMeasure (M K : ℕ) :
-    ∫ W : Matrix (Fin K) (Fin K) ℂ, W ∂stdComplexWishartMeasure M K =
+/-- First matrix moment of `TauCeti.Probability.gaussianGramComplex K M`:
+`∫ W, W = (M : ℂ) • 1`. -/
+@[simp] theorem integral_id_gaussianGramComplex (K M : ℕ) :
+    ∫ W : Matrix (Fin K) (Fin K) ℂ, W ∂gaussianGramComplex K M =
       (M : ℂ) • (1 : Matrix (Fin K) (Fin K) ℂ) := by
-  simpa [stdComplexWishartMeasure] using
-    integral_id_complexCentralWishartMeasure (Fin M) (Matrix.PosDef.one :
-      (1 : Matrix (Fin K) (Fin K) ℂ).PosDef).posSemidef
+  rw [← complexCentralWishartMeasure_fin_one M K]
+  simpa using integral_id_complexCentralWishartMeasure (Fin M)
+    (Matrix.PosDef.one : (1 : Matrix (Fin K) (Fin K) ℂ).PosDef).posSemidef
 
 /-- First-moment matching between `complexNoncentralWishartMeasure Mbar Sigma` and
 `complexCentralWishartMeasure ι (Sigma + (Fintype.card ι : ℂ)⁻¹ • (Mbarᴴ * Mbar))`. -/
@@ -528,7 +543,7 @@ private lemma exists_isometry_orthProjCompl {M q : ℕ} (hqM : q ≤ M)
   have hinner_b (i : Fin (M - q)) (x : EuclideanSpace ℂ (Fin M)) :
       (U *ᵥ x.ofLp) i = ⟪(b i : LinearMap.range pL),
         (⟨pL x, LinearMap.mem_range_self pL x⟩ : LinearMap.range pL)⟫_ℂ := by
-    obtain ⟨y, hy⟩ := (b i).2
+    obtain ⟨y, hy⟩ := (b i).property
     have hbi : P *ᵥ ((b i : LinearMap.range pL) : EuclideanSpace ℂ (Fin M)).ofLp =
         ((b i : LinearMap.range pL) : EuclideanSpace ℂ (Fin M)).ofLp := by
       have : pL (b i : EuclideanSpace ℂ (Fin M)) = (b i : EuclideanSpace ℂ (Fin M)) := by
@@ -709,52 +724,28 @@ private lemma measurableSet_isUnit_det {K : ℕ} :
   rw [heq]
   exact continuous_id.matrix_det.measurable (measurableSet_singleton 0).compl
 
-/-- Almost surely under `stdComplexGaussianMatrix M K` with `K ≤ M`, `(Zᴴ * Z).det` is a unit. -/
-theorem ae_isUnit_det_conjTranspose_mul_stdComplexGaussianMatrix {M K : ℕ} (hKM : K ≤ M) :
-    ∀ᵐ Z ∂stdComplexGaussianMatrix M K, IsUnit (Zᴴ * Z).det := by
-  induction K with
-  | zero =>
-    exact Filter.Eventually.of_forall fun Z ↦ by simp
-  | succ q ih =>
-    have hqM : q < M := Nat.lt_of_succ_le hKM
-    have hsplit := map_splitLastCol_stdComplexGaussianMatrix M q
-    have hset : MeasurableSet
-        {p : Matrix (Fin M) (Fin q) ℂ × (Fin M → ℂ) |
-          IsUnit ((mergeLastCol p)ᴴ * mergeLastCol p).det} :=
-      measurableSet_isUnit_det.preimage (measurable_conjTranspose_mul.comp measurable_mergeLastCol)
-    have hprod : ∀ᵐ p ∂(stdComplexGaussianMatrix M q).prod
-        (properComplexGaussianMeasure (0 : Fin M → ℂ) 1),
-        IsUnit ((mergeLastCol p)ᴴ * mergeLastCol p).det := by
-      rw [Measure.ae_prod_iff_ae_ae hset]
-      filter_upwards [ih hqM.le] with Z₀ hZ₀
-      have hpos : ∀ᵐ x ∂gammaMeasure ((M - q : ℕ) : ℝ) 1, 0 < x :=
-        ae_pos_gammaMeasure ((M - q : ℕ) : ℝ) 1
-      rw [← map_re_dotProduct_orthProjCompl hqM hZ₀] at hpos
-      have hae_z : ∀ᵐ z ∂properComplexGaussianMeasure (0 : Fin M → ℂ) 1,
-          0 < (star z ⬝ᵥ (orthProjCompl Z₀ *ᵥ z)).re :=
-        ae_of_ae_map (by fun_prop :
-          Measurable fun z : Fin M → ℂ ↦ (star z ⬝ᵥ (orthProjCompl Z₀ *ᵥ z)).re).aemeasurable hpos
-      filter_upwards [hae_z] with z hz
-      have hs : star z ⬝ᵥ (orthProjCompl Z₀ *ᵥ z) ≠ 0 := fun h0 ↦ by simp [h0] at hz
-      exact (isUnit_det_and_inv_last_mergeLastCol hZ₀ hs).1
-    rw [← hsplit] at hprod
-    have hae := ae_of_ae_map (by fun_prop : Measurable fun Z : Matrix (Fin M) (Fin (q + 1)) ℂ ↦
-      (Matrix.of fun r (j : Fin q) ↦ Z r j.castSucc, fun r ↦ Z r (Fin.last q))).aemeasurable hprod
-    filter_upwards [hae] with Z hZ
-    simpa [mergeLastCol_splitLastCol] using hZ
+/-- Almost surely under `TauCeti.Probability.ginibreComplex M K` with `K ≤ M`, `(Zᴴ * Z).det`
+is a unit. -/
+theorem ae_isUnit_det_conjTranspose_mul_ginibreComplex {M K : ℕ} (hKM : K ≤ M) :
+    ∀ᵐ Z ∂ginibreComplex M K, IsUnit (Zᴴ * Z).det := by
+  have hgram : ∀ᵐ W ∂gaussianGramComplex K M, IsUnit W.det := by
+    filter_upwards [ae_det_eq_zero_iff_lt_gaussianGramComplex K M] with W hW
+    exact isUnit_iff_ne_zero.mpr fun h0 ↦ absurd (hW.mp h0) (by omega)
+  rw [← map_conjTranspose_mul_self_ginibreComplex M K] at hgram
+  exact (ae_map_iff measurable_conjTranspose_mul.aemeasurable measurableSet_isUnit_det).mp hgram
 
 private lemma sqrt_conjTranspose_mul_self_and_map {M K : ℕ}
     {Sigma : Matrix (Fin K) (Fin K) ℂ} (hSigma : Sigma.PosSemidef) :
     (CFC.sqrt Sigma)ᴴ = CFC.sqrt Sigma ∧
     (CFC.sqrt Sigma)ᴴ * CFC.sqrt Sigma = Sigma ∧
     complexCentralWishartMeasure (Fin M) Sigma =
-      (stdComplexWishartMeasure M K).map (fun W ↦ (CFC.sqrt Sigma)ᴴ * W * CFC.sqrt Sigma) := by
+      (gaussianGramComplex K M).map (fun W ↦ (CFC.sqrt Sigma)ᴴ * W * CFC.sqrt Sigma) := by
   have hR_herm : (CFC.sqrt Sigma)ᴴ = CFC.sqrt Sigma :=
     (Matrix.nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg Sigma)).isHermitian.eq
   have hR_sq : (CFC.sqrt Sigma)ᴴ * CFC.sqrt Sigma = Sigma := by
     rw [hR_herm]; exact CFC.sqrt_mul_sqrt_self Sigma hSigma.nonneg
   refine ⟨hR_herm, hR_sq, ?_⟩
-  rw [stdComplexWishartMeasure,
+  rw [← complexCentralWishartMeasure_fin_one M K,
     map_conjTranspose_mul_mul_complexCentralWishartMeasure (Fin M)
       Matrix.PosDef.one.posSemidef (CFC.sqrt Sigma), Matrix.mul_one, hR_sq]
 
@@ -770,9 +761,9 @@ theorem ae_isUnit_det_complexCentralWishartMeasure {M K : ℕ} (hKM : K ≤ M)
     rw [← hR_sq, Matrix.det_mul] at hunit
     exact isUnit_of_mul_isUnit_right hunit
   have hR_conj_det : IsUnit (Rᴴ).det := by rw [hR_herm]; exact hR_det
-  have hstd : ∀ᵐ W ∂stdComplexWishartMeasure M K, IsUnit W.det :=
-    (ae_map_iff measurable_conjTranspose_mul.aemeasurable measurableSet_isUnit_det).mpr
-      (ae_isUnit_det_conjTranspose_mul_stdComplexGaussianMatrix hKM)
+  have hstd : ∀ᵐ W ∂gaussianGramComplex K M, IsUnit W.det := by
+    filter_upwards [ae_det_eq_zero_iff_lt_gaussianGramComplex K M] with W hW
+    exact isUnit_iff_ne_zero.mpr fun h0 ↦ absurd (hW.mp h0) (by omega)
   rw [hmap]
   refine (ae_map_iff (measurable_conjTranspose_mul_mul R).aemeasurable
     measurableSet_isUnit_det).mpr ?_
@@ -780,13 +771,13 @@ theorem ae_isUnit_det_complexCentralWishartMeasure {M K : ℕ} (hKM : K ≤ M)
   rw [Matrix.det_mul, Matrix.det_mul]
   exact (hR_conj_det.mul hW).mul hR_det
 
-private lemma integrable_and_integral_inv_last_stdComplexWishartMeasure {M q : ℕ}
+private lemma integrable_and_integral_inv_last_gaussianGramComplex {M q : ℕ}
     (hqM : q + 1 < M) :
     Integrable (fun W : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ ↦ W⁻¹ (Fin.last q) (Fin.last q))
-      (stdComplexWishartMeasure M (q + 1)) ∧
+      (gaussianGramComplex (q + 1) M) ∧
     ∫ W : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ, W⁻¹ (Fin.last q) (Fin.last q)
-      ∂stdComplexWishartMeasure M (q + 1) = ((M : ℂ) - ((q + 1 : ℕ) : ℂ))⁻¹ := by
-  let μ := stdComplexGaussianMatrix M q
+      ∂gaussianGramComplex (q + 1) M = ((M : ℂ) - ((q + 1 : ℕ) : ℂ))⁻¹ := by
+  let μ := ginibreComplex M q
   let ν := properComplexGaussianMeasure (0 : Fin M → ℂ) 1
   let f : Matrix (Fin M) (Fin q) ℂ × (Fin M → ℂ) → ℂ :=
     fun p ↦ ((mergeLastCol p)ᴴ * mergeLastCol p)⁻¹ (Fin.last q) (Fin.last q)
@@ -859,7 +850,7 @@ private lemma integrable_and_integral_inv_last_stdComplexWishartMeasure {M q : �
       simp [one_div, hcast]
     exact ⟨hint_f, hint_norm, hint_val_c⟩
   have hae_Z₀ :=
-    ae_isUnit_det_conjTranspose_mul_stdComplexGaussianMatrix (M := M) (K := q) hqM_lt.le
+    ae_isUnit_det_conjTranspose_mul_ginibreComplex (M := M) (K := q) hqM_lt.le
   have hint_prod : Integrable f (μ.prod ν) := by
     rw [integrable_prod_iff hf_meas.aestronglyMeasurable]
     refine ⟨?_, ?_⟩
@@ -873,9 +864,15 @@ private lemma integrable_and_integral_inv_last_stdComplexWishartMeasure {M q : �
       filter_upwards [hae_Z₀] with Z₀ hZ₀; exact (hfiber Z₀ hZ₀).2.2
     rw [integral_congr_ae hae_int, integral_const]
     simp [probReal_univ]
-  have hsplit := map_splitLastCol_stdComplexGaussianMatrix M q
-  have hwish : stdComplexWishartMeasure M (q + 1) =
-      (stdComplexGaussianMatrix M (q + 1)).map (fun Z ↦ Zᴴ * Z) := rfl
+  have hsplit : (ginibreComplex M (q + 1)).map (fun Z : Matrix (Fin M) (Fin (q + 1)) ℂ ↦
+      (Matrix.of fun r (j : Fin q) ↦ Z r j.castSucc, fun r ↦ Z r (Fin.last q))) =
+      μ.prod ν := by
+    have h := map_splitLastCol_stdComplexGaussianMatrix M q
+    rwa [stdComplexGaussianMatrix_def, stdComplexGaussianMatrix_def,
+      complexGaussianMatrix_zero_one, complexGaussianMatrix_zero_one] at h
+  have hwish : gaussianGramComplex (q + 1) M =
+      (ginibreComplex M (q + 1)).map (fun Z ↦ Zᴴ * Z) :=
+    (map_conjTranspose_mul_self_ginibreComplex M (q + 1)).symm
   have hmeas_split : Measurable (fun Z : Matrix (Fin M) (Fin (q + 1)) ℂ ↦
       (Matrix.of fun r (j : Fin q) ↦ Z r j.castSucc, fun r ↦ Z r (Fin.last q))) :=
     (Measurable.of_eval_matrix _ fun _ _ ↦ Matrix.measurable_apply).prodMk
@@ -889,27 +886,22 @@ private lemma integrable_and_integral_inv_last_stdComplexWishartMeasure {M q : �
     funext Z; simp [f, g_last, mergeLastCol_splitLastCol]
   rw [← hsplit] at hint_prod hint_val_prod
   have hint_Z : Integrable (g_last ∘ fun Z : Matrix (Fin M) (Fin (q + 1)) ℂ ↦ Zᴴ * Z)
-      (stdComplexGaussianMatrix M (q + 1)) := by
+      (ginibreComplex M (q + 1)) := by
     rw [← hf_comp]
     exact (integrable_map_measure hf_meas.aestronglyMeasurable hmeas_split.aemeasurable).mp
       hint_prod
-  have hint_W : Integrable g_last (stdComplexWishartMeasure M (q + 1)) :=
-    (integrable_map_measure hg_meas.aestronglyMeasurable
+  have hint_W : Integrable g_last (gaussianGramComplex (q + 1) M) := by
+    rw [hwish]
+    exact (integrable_map_measure hg_meas.aestronglyMeasurable
       measurable_conjTranspose_mul.aemeasurable).mpr hint_Z
   refine ⟨hint_W, ?_⟩
   have hmap_W := integral_map measurable_conjTranspose_mul.aemeasurable
-    hg_meas.aestronglyMeasurable (μ := stdComplexGaussianMatrix M (q + 1))
+    hg_meas.aestronglyMeasurable (μ := ginibreComplex M (q + 1))
   have hmap_split := integral_map hmeas_split.aemeasurable hf_meas.aestronglyMeasurable
-    (μ := stdComplexGaussianMatrix M (q + 1))
+    (μ := ginibreComplex M (q + 1))
   rw [hwish]
-  exact hmap_W.trans ((congrArg (fun g ↦ ∫ Z, g Z ∂stdComplexGaussianMatrix M (q + 1))
+  exact hmap_W.trans ((congrArg (fun g ↦ ∫ Z, g Z ∂ginibreComplex M (q + 1))
     hf_comp).symm.trans (hmap_split.symm.trans hint_val_prod))
-
-private lemma map_unitary_conj_stdComplexWishartMeasure {M K : ℕ}
-    {V : Matrix (Fin K) (Fin K) ℂ} (hV : Vᴴ * V = 1) :
-    (stdComplexWishartMeasure M K).map (fun W ↦ Vᴴ * W * V) = stdComplexWishartMeasure M K := by
-  simpa [stdComplexWishartMeasure, hV] using
-    map_conjTranspose_mul_mul_complexCentralWishartMeasure (Fin M) Matrix.PosDef.one.posSemidef V
 
 private lemma unitary_conj_inv {K : ℕ} {V : Matrix (Fin K) (Fin K) ℂ}
     (hV : Vᴴ * V = 1) (W : Matrix (Fin K) (Fin K) ℂ) :
@@ -919,15 +911,19 @@ private lemma unitary_conj_inv {K : ℕ} {V : Matrix (Fin K) (Fin K) ℂ}
     rw [← Matrix.conjTranspose_nonsing_inv, hVi, Matrix.conjTranspose_conjTranspose]
   rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, hVi, hVhi, Matrix.mul_assoc]
 
-private lemma integrable_and_integral_inv_diag_stdComplexWishartMeasure {M K : ℕ}
+private lemma integrable_and_integral_inv_diag_gaussianGramComplex {M K : ℕ}
     (hKM : K < M) (i : Fin K) :
-    Integrable (fun W : Matrix (Fin K) (Fin K) ℂ ↦ W⁻¹ i i) (stdComplexWishartMeasure M K) ∧
-    ∫ W : Matrix (Fin K) (Fin K) ℂ, W⁻¹ i i ∂stdComplexWishartMeasure M K =
+    Integrable (fun W : Matrix (Fin K) (Fin K) ℂ ↦ W⁻¹ i i) (gaussianGramComplex K M) ∧
+    ∫ W : Matrix (Fin K) (Fin K) ℂ, W⁻¹ i i ∂gaussianGramComplex K M =
       ((M : ℂ) - (K : ℂ))⁻¹ := by
   obtain ⟨q, rfl⟩ : ∃ q, K = q + 1 := ⟨K - 1, by have := i.pos; omega⟩
   let V : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ := Matrix.swap ℂ i (Fin.last q)
   have hVh : Vᴴ = V := Matrix.conjTranspose_swap i (Fin.last q)
   have hVV : Vᴴ * V = 1 := by rw [hVh]; exact Matrix.swap_mul_self i (Fin.last q)
+  have hV_unit : Vᴴ ∈ Matrix.unitaryGroup (Fin (q + 1)) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose,
+      Matrix.conjTranspose_conjTranspose]
+    exact hVV
   have hV_last (A : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ) :
       (Vᴴ * A * V) (Fin.last q) (Fin.last q) = A i i := by
     dsimp [V]
@@ -938,35 +934,40 @@ private lemma integrable_and_integral_inv_diag_stdComplexWishartMeasure {M K : �
   have hfun : g_last ∘ (fun W ↦ Vᴴ * W * V) = fun W ↦ W⁻¹ i i := by
     funext W
     simp [g_last, Function.comp_apply, unitary_conj_inv hVV W, hV_last]
-  obtain ⟨hint_last, hval_last⟩ := integrable_and_integral_inv_last_stdComplexWishartMeasure hKM
-  change Integrable g_last (stdComplexWishartMeasure M (q + 1)) at hint_last
-  change ∫ W, g_last W ∂stdComplexWishartMeasure M (q + 1) = _ at hval_last
-  rw [← map_unitary_conj_stdComplexWishartMeasure (M := M) hVV] at hint_last hval_last
+  obtain ⟨hint_last, hval_last⟩ := integrable_and_integral_inv_last_gaussianGramComplex hKM
+  change Integrable g_last (gaussianGramComplex (q + 1) M) at hint_last
+  change ∫ W, g_last W ∂gaussianGramComplex (q + 1) M = _ at hval_last
+  have hconj := map_unitary_conj_gaussianGramComplex (q + 1) M Vᴴ hV_unit
+  simp only [Matrix.conjTranspose_conjTranspose] at hconj
+  rw [← hconj] at hint_last hval_last
   have hint_i : Integrable (fun W : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ ↦ W⁻¹ i i)
-      (stdComplexWishartMeasure M (q + 1)) := by
+      (gaussianGramComplex (q + 1) M) := by
     rw [← hfun]
     exact (integrable_map_measure hg_meas.aestronglyMeasurable
       (measurable_conjTranspose_mul_mul V).aemeasurable).mp hint_last
   have hval_i : ∫ W : Matrix (Fin (q + 1)) (Fin (q + 1)) ℂ, W⁻¹ i i
-      ∂stdComplexWishartMeasure M (q + 1) = ((M : ℂ) - ((q + 1 : ℕ) : ℂ))⁻¹ := by
+      ∂gaussianGramComplex (q + 1) M = ((M : ℂ) - ((q + 1 : ℕ) : ℂ))⁻¹ := by
     have hmap := integral_map (measurable_conjTranspose_mul_mul V).aemeasurable
-      hg_meas.aestronglyMeasurable (μ := stdComplexWishartMeasure M (q + 1))
-    exact (congrArg (fun g ↦ ∫ W, g W ∂stdComplexWishartMeasure M (q + 1)) hfun).symm.trans
+      hg_meas.aestronglyMeasurable (μ := gaussianGramComplex (q + 1) M)
+    exact (congrArg (fun g ↦ ∫ W, g W ∂gaussianGramComplex (q + 1) M) hfun).symm.trans
       (hmap.symm.trans hval_last)
   exact ⟨hint_i, hval_i⟩
 
-/-- For `K < M`, `W ↦ W⁻¹` is integrable under `stdComplexWishartMeasure M K`. -/
-theorem integrable_inv_stdComplexWishartMeasure {M K : ℕ} (hKM : K < M) :
-    Integrable (fun W : Matrix (Fin K) (Fin K) ℂ ↦ W⁻¹) (stdComplexWishartMeasure M K) := by
+/-- For `K < M`, `W ↦ W⁻¹` is integrable under `TauCeti.Probability.gaussianGramComplex K M`. -/
+theorem integrable_inv_gaussianGramComplex {M K : ℕ} (hKM : K < M) :
+    Integrable (fun W : Matrix (Fin K) (Fin K) ℂ ↦ W⁻¹) (gaussianGramComplex K M) := by
   refine integrable_matrix_of_apply _ fun i j ↦ ?_
+  have hwish : gaussianGramComplex K M = (ginibreComplex M K).map (fun Z ↦ Zᴴ * Z) :=
+    (map_conjTranspose_mul_self_ginibreComplex M K).symm
   have hdiag (k : Fin K) : Integrable (fun Z : Matrix (Fin M) (Fin K) ℂ ↦ (Zᴴ * Z)⁻¹ k k)
-      (stdComplexGaussianMatrix M K) :=
-    (integrable_map_measure
+      (ginibreComplex M K) := by
+    have hk := (integrable_and_integral_inv_diag_gaussianGramComplex hKM k).1
+    rw [hwish] at hk
+    exact (integrable_map_measure
       (Matrix.measurable_apply.comp measurable_matrix_inv).aestronglyMeasurable
-      measurable_conjTranspose_mul.aemeasurable).mp
-      (integrable_and_integral_inv_diag_stdComplexWishartMeasure hKM k).1
+      measurable_conjTranspose_mul.aemeasurable).mp hk
   have hij_Z : Integrable (fun Z : Matrix (Fin M) (Fin K) ℂ ↦ (Zᴴ * Z)⁻¹ i j)
-      (stdComplexGaussianMatrix M K) := by
+      (ginibreComplex M K) := by
     refine Integrable.mono' ((hdiag i).norm.add (hdiag j).norm)
       (Matrix.measurable_apply.comp
         (measurable_matrix_inv.comp measurable_conjTranspose_mul)).aestronglyMeasurable
@@ -982,22 +983,23 @@ theorem integrable_inv_stdComplexWishartMeasure {M K : ℕ} (hKM : K < M) :
       rw [← Complex.sq_norm] at hcs
       nlinarith [sq_nonneg ‖(Zᴴ * Z)⁻¹ i i‖, sq_nonneg ‖(Zᴴ * Z)⁻¹ j j‖]
     exact abs_le_of_sq_le_sq' hsq (by positivity) |>.2
+  rw [hwish]
   exact (integrable_map_measure
     (Matrix.measurable_apply.comp measurable_matrix_inv).aestronglyMeasurable
     measurable_conjTranspose_mul.aemeasurable).mpr hij_Z
 
-/-- Inverse first moment of `stdComplexWishartMeasure M K` for `K < M`:
+/-- Inverse first moment of `TauCeti.Probability.gaussianGramComplex K M` for `K < M`:
 `∫ W, W⁻¹ = ((M : ℂ) - K)⁻¹ • 1`. -/
-theorem integral_inv_stdComplexWishartMeasure {M K : ℕ} (hKM : K < M) :
-    ∫ W : Matrix (Fin K) (Fin K) ℂ, W⁻¹ ∂stdComplexWishartMeasure M K =
+theorem integral_inv_gaussianGramComplex {M K : ℕ} (hKM : K < M) :
+    ∫ W : Matrix (Fin K) (Fin K) ℂ, W⁻¹ ∂gaussianGramComplex K M =
       ((M : ℂ) - (K : ℂ))⁻¹ • (1 : Matrix (Fin K) (Fin K) ℂ) := by
-  have hint := integrable_inv_stdComplexWishartMeasure hKM
+  have hint := integrable_inv_gaussianGramComplex hKM
   refine integral_matrix_eq _ _ (fun i j ↦ (matrixEntryCLM i j).integrable_comp hint)
     fun i j ↦ ?_
   by_cases hij : i = j
   · subst hij
     rw [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
-    exact (integrable_and_integral_inv_diag_stdComplexWishartMeasure hKM i).2
+    exact (integrable_and_integral_inv_diag_gaussianGramComplex hKM i).2
   · rw [Matrix.smul_apply, Matrix.one_apply_ne hij, smul_eq_mul, mul_zero]
     let d : Fin K → ℂ := fun k ↦ if k = i then -1 else 1
     let V : Matrix (Fin K) (Fin K) ℂ := Matrix.diagonal d
@@ -1008,19 +1010,25 @@ theorem integral_inv_stdComplexWishartMeasure {M K : ℕ} (hKM : K < M) :
     have hVV : Vᴴ * V = 1 := by
       rw [hVh, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
       congr 1; funext k; by_cases hki : k = i <;> simp [d, hki]
+    have hV_unit : Vᴴ ∈ Matrix.unitaryGroup (Fin K) ℂ := by
+      rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose,
+        Matrix.conjTranspose_conjTranspose]
+      exact hVV
     let g_ij : Matrix (Fin K) (Fin K) ℂ → ℂ := fun W ↦ W⁻¹ i j
     have hg_meas : Measurable g_ij := Matrix.measurable_apply.comp measurable_matrix_inv
     have hmap := integral_map (measurable_conjTranspose_mul_mul V).aemeasurable
       hg_meas.aestronglyMeasurable
-      (μ := stdComplexWishartMeasure M K)
-    rw [map_unitary_conj_stdComplexWishartMeasure hVV] at hmap
+      (μ := gaussianGramComplex K M)
+    have hconj := map_unitary_conj_gaussianGramComplex K M Vᴴ hV_unit
+    simp only [Matrix.conjTranspose_conjTranspose] at hconj
+    rw [hconj] at hmap
     have hneg : (fun W : Matrix (Fin K) (Fin K) ℂ ↦ (Vᴴ * W * V)⁻¹ i j) =
         fun W ↦ -(W⁻¹ i j) := by
       funext W
       rw [unitary_conj_inv hVV W, hVh]
       simp [V, d, Matrix.mul_diagonal, Matrix.diagonal_mul, Ne.symm hij]
-    change ∫ W, g_ij W ∂stdComplexWishartMeasure M K =
-      ∫ W, (Vᴴ * W * V)⁻¹ i j ∂stdComplexWishartMeasure M K at hmap
+    change ∫ W, g_ij W ∂gaussianGramComplex K M =
+      ∫ W, (Vᴴ * W * V)⁻¹ i j ∂gaussianGramComplex K M at hmap
     rw [hneg, integral_neg] at hmap
     exact CharZero.eq_neg_self_iff.mp hmap
 
@@ -1043,7 +1051,7 @@ theorem integrable_inv_complexCentralWishartMeasure {M K : ℕ} (hKM : K < M)
       L ∘ fun W ↦ W⁻¹ := by
     funext W; simp [L, Matrix.mul_inv_rev, Matrix.mul_assoc]
   rw [hcomp]
-  exact L.integrable_comp (integrable_inv_stdComplexWishartMeasure hKM)
+  exact L.integrable_comp (integrable_inv_gaussianGramComplex hKM)
 
 /-- Inverse first moment of `complexCentralWishartMeasure (Fin M) Sigma` for `K < M` and
 `Sigma.PosDef`: `∫ W, W⁻¹ = ((M : ℂ) - K)⁻¹ • Sigma⁻¹`. -/
@@ -1063,8 +1071,8 @@ theorem integral_inv_complexCentralWishartMeasure {M K : ℕ} (hKM : K < M)
     funext W; simp [L, Matrix.mul_inv_rev, Matrix.mul_assoc]
   rw [hmap, integral_map (measurable_conjTranspose_mul_mul R).aemeasurable
     measurable_matrix_inv.aestronglyMeasurable, hcomp,
-    L.integral_comp_comm (integrable_inv_stdComplexWishartMeasure hKM),
-    integral_inv_stdComplexWishartMeasure hKM, map_smul]
+    L.integral_comp_comm (integrable_inv_gaussianGramComplex hKM),
+    integral_inv_gaussianGramComplex hKM, map_smul]
   have hL1 : L 1 = Sigma⁻¹ := by
     change R⁻¹ * 1 * (Rᴴ)⁻¹ = Sigma⁻¹
     rw [Matrix.mul_one, ← Matrix.mul_inv_rev, hR_sq]

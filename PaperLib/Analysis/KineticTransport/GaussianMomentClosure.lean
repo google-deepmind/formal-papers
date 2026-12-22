@@ -30,31 +30,31 @@ Foundational outline
 *Computational Models for Polydisperse Particulate and Multiphase Systems*, Cambridge University
 Press, 2013; Yuan, Laurent, and Fox, *J. Aerosol Sci.* 51 (2012), 1--23):
 
-- `\label{sec:kt-gmc}`: module overview.
-- `\label{def:kt-gmc-param}`: `KineticTransport.IsGaussianEqmomParam`,
+- module overview.
+- `KineticTransport.IsGaussianEqmomParam`,
   `KineticTransport.isGaussianEqmomParam_def`, `KineticTransport.isGaussianEqmomParam_iff`,
   `KineticTransport.gaussianEqmomDensity`, `KineticTransport.gaussianEqmomDensity_def`,
   `KineticTransport.gaussianEqmomDensity_apply`.
-- `\label{prop:kt-gmc-density-moments}`:
+-
   `KineticTransport.integrable_pow_mul_gaussianEqmomDensity`,
   `KineticTransport.integral_pow_mul_gaussianEqmomDensity`.
-- `\label{def:kt-gmc-moment-map}`: `KineticTransport.gaussianEqmomPack`,
+- `KineticTransport.gaussianEqmomPack`,
   `KineticTransport.gaussianEqmomParamEquiv`, `KineticTransport.gaussianEqmomParamEquiv_apply`,
   `KineticTransport.gaussianEqmomParamEquiv_symm_apply`, `KineticTransport.gaussianEqmomMap`,
   `KineticTransport.gaussianEqmomMap_def`, `KineticTransport.gaussianEqmomMap_apply`,
   `KineticTransport.gaussianEqmomNextMoment`, `KineticTransport.gaussianEqmomNextMoment_def`,
   `KineticTransport.gaussianEqmomJacobian`, `KineticTransport.gaussianEqmomJacobian_def`.
-- `\label{thm:kt-gmc-jacobian-invertible}`: `KineticTransport.hasStrictFDerivAt_gaussianEqmomMap`,
+- `KineticTransport.hasStrictFDerivAt_gaussianEqmomMap`,
   `KineticTransport.isUnit_det_gaussianEqmomJacobian`,
   `KineticTransport.gaussianEqmomJacobianCLE`,
   `KineticTransport.hasStrictFDerivAt_gaussianEqmomMap_equiv`.
-- `\label{thm:kt-gmc-closure-ift}`: `KineticTransport.gaussianEqmomNextMomentGrad`,
+- `KineticTransport.gaussianEqmomNextMomentGrad`,
   `KineticTransport.gaussianEqmomNextMomentGrad_def`,
   `KineticTransport.hasStrictFDerivAt_gaussianEqmomNextMoment`,
   `KineticTransport.gaussianEqmomClosureCoeff`, `KineticTransport.gaussianEqmomClosureCoeff_def`,
   `KineticTransport.gaussianEqmomClosureCoeff_vecMul_jacobian`,
   `KineticTransport.exists_localInverse_gaussianEqmomClosure`.
-- `\label{thm:kt-gmc-hyperbolicity}`: `KineticTransport.gaussianEqmomCharPoly`,
+- `KineticTransport.gaussianEqmomCharPoly`,
   `KineticTransport.gaussianEqmomCharPoly_def`, `KineticTransport.monic_gaussianEqmomCharPoly`,
   `KineticTransport.degree_gaussianEqmomCharPoly`,
   `KineticTransport.natDegree_gaussianEqmomCharPoly`, `KineticTransport.gaussianEqmomFluxMatrix`,
@@ -67,10 +67,15 @@ Press, 2013; Yuan, Laurent, and Fox, *J. Aerosol Sci.* 51 (2012), 1--23):
   `KineticTransport.separable_gaussianEqmomCharPoly`,
   `KineticTransport.isDiagonalizable_gaussianEqmomFluxMatrix`,
   `KineticTransport.exists_strictMono_eigenvalues_gaussianEqmomFluxMatrix`.
-- `\label{prop:kt-gmc-witnesses}`: `KineticTransport.isGaussianEqmomParam_fin_one`,
+- `KineticTransport.isGaussianEqmomParam_fin_one`,
   `KineticTransport.isGaussianEqmomParam_fin_two`,
   `KineticTransport.det_gaussianEqmomJacobian_eq_zero_of_eq`,
   `KineticTransport.det_gaussianEqmomJacobian_eq_zero_of_not_injective`.
+
+## References
+
+* Huang Qian, Chen Yihong, Yong Wen-An, *Discrete-velocity-direction models of BGK-type with
+  minimum entropy: I. Basic idea*, arXiv:2206.00572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,26 +159,26 @@ theorem integral_pow_mul_gaussianEqmomDensity {n : ℕ} (w v : Fin n → ℝ)
 noncomputable def gaussianEqmomPack (n : ℕ) :
     ((Fin n → ℝ) × (Fin n → ℝ) × ℝ) ≃ₗ[ℝ] (Fin (2 * n + 1) → ℝ) where
   toFun p k :=
-    if h1 : k.1 < n then p.1 ⟨k.1, h1⟩
-    else if h2 : k.1 < 2 * n then p.2.1 ⟨k.1 - n, by omega⟩
+    if h1 : k.val < n then p.1 ⟨k.val, h1⟩
+    else if h2 : k.val < 2 * n then p.2.1 ⟨k.val - n, by omega⟩
     else p.2.2
   map_add' p q := by
-    ext k; by_cases h1 : k.1 < n <;> [simp [h1]; by_cases h2 : k.1 < 2 * n <;> simp [h1, h2]]
+    ext k; by_cases h1 : k.val < n <;> [simp [h1]; by_cases h2 : k.val < 2 * n <;> simp [h1, h2]]
   map_smul' c p := by
-    ext k; by_cases h1 : k.1 < n <;> [simp [h1]; by_cases h2 : k.1 < 2 * n <;> simp [h1, h2]]
+    ext k; by_cases h1 : k.val < n <;> [simp [h1]; by_cases h2 : k.val < 2 * n <;> simp [h1, h2]]
   invFun y :=
-    (fun i : Fin n ↦ y ⟨i.1, by omega⟩, fun i : Fin n ↦ y ⟨n + i.1, by omega⟩,
+    (fun i : Fin n ↦ y ⟨i.val, by omega⟩, fun i : Fin n ↦ y ⟨n + i.val, by omega⟩,
       y ⟨2 * n, by omega⟩)
   left_inv p := by
     rcases p with ⟨w, v, ϑ⟩
-    refine Prod.ext (funext fun i ↦ by simp [i.2]) (Prod.ext (funext fun i ↦ ?_) ?_)
-    · simp [show ¬ n + i.1 < n by omega, show n + i.1 < 2 * n by omega]
+    refine Prod.ext (funext fun i ↦ by simp [i.isLt]) (Prod.ext (funext fun i ↦ ?_) ?_)
+    · simp [show ¬ n + i.val < n by omega, show n + i.val < 2 * n by omega]
     · simp [show ¬ 2 * n < n by omega]
   right_inv y := by
-    ext k; by_cases h1 : k.1 < n
+    ext k; by_cases h1 : k.val < n
     · simp [h1]
-    · by_cases h2 : k.1 < 2 * n
-      · simp [h1, h2, show (⟨n + (k.1 - n), by omega⟩ : Fin (2 * n + 1)) = k from
+    · by_cases h2 : k.val < 2 * n
+      · simp [h1, h2, show (⟨n + (k.val - n), by omega⟩ : Fin (2 * n + 1)) = k from
           Fin.ext (by dsimp; omega)]
       · simp [h1, h2, show (⟨2 * n, by omega⟩ : Fin (2 * n + 1)) = k from
           Fin.ext (by dsimp; omega)]
@@ -189,15 +194,15 @@ noncomputable def gaussianEqmomParamEquiv (n : ℕ) :
 theorem gaussianEqmomParamEquiv_apply (n : ℕ)
     (p : (Fin n → ℝ) × (Fin n → ℝ) × ℝ) (k : Fin (2 * n + 1)) :
     gaussianEqmomParamEquiv n p k =
-      if h1 : k.1 < n then p.1 ⟨k.1, h1⟩
-      else if h2 : k.1 < 2 * n then p.2.1 ⟨k.1 - n, by omega⟩
+      if h1 : k.val < n then p.1 ⟨k.val, h1⟩
+      else if h2 : k.val < 2 * n then p.2.1 ⟨k.val - n, by omega⟩
       else p.2.2 := by rfl
 
 /-- Inverse coordinate extraction of `gaussianEqmomParamEquiv`. -/
 @[simp]
 theorem gaussianEqmomParamEquiv_symm_apply (n : ℕ) (y : Fin (2 * n + 1) → ℝ) :
     (gaussianEqmomParamEquiv n).symm y =
-      (fun i : Fin n ↦ y ⟨i.1, by omega⟩, fun i : Fin n ↦ y ⟨n + i.1, by omega⟩,
+      (fun i : Fin n ↦ y ⟨i.val, by omega⟩, fun i : Fin n ↦ y ⟨n + i.val, by omega⟩,
         y ⟨2 * n, by omega⟩) := by rfl
 
 /-- The univariate $n$-node Gaussian-EQMOM moment map
@@ -205,18 +210,18 @@ $(w, v, \vartheta) \mapsto \bigl(\sum_{i=1}^n w_i \Delta_k(v_i, \vartheta)\bigr)
 -/
 noncomputable def gaussianEqmomMap (n : ℕ) :
     (Fin n → ℝ) × (Fin n → ℝ) × ℝ → (Fin (2 * n + 1) → ℝ) :=
-  fun p k ↦ ∑ i : Fin n, p.1 i * gaussianMoment k.1 (p.2.1 i) p.2.2
+  fun p k ↦ ∑ i : Fin n, p.1 i * gaussianMoment k.val (p.2.1 i) p.2.2
 
 /-- Unapplied functional definition of `gaussianEqmomMap`. -/
 theorem gaussianEqmomMap_def (n : ℕ) :
     gaussianEqmomMap n =
-      fun p k ↦ ∑ i : Fin n, p.1 i * gaussianMoment k.1 (p.2.1 i) p.2.2 := by rfl
+      fun p k ↦ ∑ i : Fin n, p.1 i * gaussianMoment k.val (p.2.1 i) p.2.2 := by rfl
 
 /-- Coordinatewise evaluation of `gaussianEqmomMap`. -/
 @[simp]
 theorem gaussianEqmomMap_apply (n : ℕ) (p : (Fin n → ℝ) × (Fin n → ℝ) × ℝ)
     (k : Fin (2 * n + 1)) :
-    gaussianEqmomMap n p k = ∑ i : Fin n, p.1 i * gaussianMoment k.1 (p.2.1 i) p.2.2 := by rfl
+    gaussianEqmomMap n p k = ∑ i : Fin n, p.1 i * gaussianMoment k.val (p.2.1 i) p.2.2 := by rfl
 
 /-- The next-order unclosed Gaussian moment
 $M_{2n+1}(w, v, \vartheta) = \sum_{i=1}^n w_i \Delta_{2n+1}(v_i, \vartheta)$. -/
@@ -233,23 +238,23 @@ packed coordinates $(w, v, \vartheta)$ at `(w, v, ϑ)`. -/
 noncomputable def gaussianEqmomJacobian {n : ℕ} (w v : Fin n → ℝ) (ϑ : ℝ) :
     Matrix (Fin (2 * n + 1)) (Fin (2 * n + 1)) ℝ :=
   Matrix.of fun k j ↦
-    if h1 : j.1 < n then gaussianMoment k.1 (v ⟨j.1, h1⟩) ϑ
-    else if h2 : j.1 < 2 * n then
-      w ⟨j.1 - n, by omega⟩ * (k.1 : ℝ) *
-        gaussianMoment (k.1 - 1) (v ⟨j.1 - n, by omega⟩) ϑ
+    if h1 : j.val < n then gaussianMoment k.val (v ⟨j.val, h1⟩) ϑ
+    else if h2 : j.val < 2 * n then
+      w ⟨j.val - n, by omega⟩ * (k.val : ℝ) *
+        gaussianMoment (k.val - 1) (v ⟨j.val - n, by omega⟩) ϑ
     else
       ∑ i : Fin n,
-        w i * (((k.1 : ℝ) * ((k.1 : ℝ) - 1) / 2) * gaussianMoment (k.1 - 2) (v i) ϑ)
+        w i * (((k.val : ℝ) * ((k.val : ℝ) - 1) / 2) * gaussianMoment (k.val - 2) (v i) ϑ)
 
 /-- Definitional expansion of `gaussianEqmomJacobian`. -/
 theorem gaussianEqmomJacobian_def {n : ℕ} (w v : Fin n → ℝ) (ϑ : ℝ) :
     gaussianEqmomJacobian w v ϑ = Matrix.of fun k j ↦
-      if h1 : j.1 < n then gaussianMoment k.1 (v ⟨j.1, h1⟩) ϑ
-      else if h2 : j.1 < 2 * n then
-        w ⟨j.1 - n, by omega⟩ * (k.1 : ℝ) *
-          gaussianMoment (k.1 - 1) (v ⟨j.1 - n, by omega⟩) ϑ
+      if h1 : j.val < n then gaussianMoment k.val (v ⟨j.val, h1⟩) ϑ
+      else if h2 : j.val < 2 * n then
+        w ⟨j.val - n, by omega⟩ * (k.val : ℝ) *
+          gaussianMoment (k.val - 1) (v ⟨j.val - n, by omega⟩) ϑ
       else ∑ i : Fin n,
-        w i * (((k.1 : ℝ) * ((k.1 : ℝ) - 1) / 2) * gaussianMoment (k.1 - 2) (v i) ϑ) := by rfl
+        w i * (((k.val : ℝ) * ((k.val : ℝ) - 1) / 2) * gaussianMoment (k.val - 2) (v i) ϑ) := by rfl
 
 private lemma contDiff_weighted_gaussianMoment (n m : ℕ) :
     ContDiff ℝ ⊤
@@ -283,9 +288,9 @@ private lemma hasDerivAt_weighted_gaussianMoment (n m : ℕ) (w v : Fin n → �
       (fun t : ℝ ↦
         let p := (w, v, ϑ) + t • (gaussianEqmomParamEquiv n).symm (Pi.single j (1 : ℝ))
         ∑ i : Fin n, p.1 i * gaussianMoment m (p.2.1 i) p.2.2)
-      (if h1 : j.1 < n then gaussianMoment m (v ⟨j.1, h1⟩) ϑ
-      else if h2 : j.1 < 2 * n then
-        w ⟨j.1 - n, by omega⟩ * (m : ℝ) * gaussianMoment (m - 1) (v ⟨j.1 - n, by omega⟩) ϑ
+      (if h1 : j.val < n then gaussianMoment m (v ⟨j.val, h1⟩) ϑ
+      else if h2 : j.val < 2 * n then
+        w ⟨j.val - n, by omega⟩ * (m : ℝ) * gaussianMoment (m - 1) (v ⟨j.val - n, by omega⟩) ϑ
       else
         ∑ i : Fin n, w i * (((m : ℝ) * ((m : ℝ) - 1) / 2) * gaussianMoment (m - 2) (v i) ϑ))
       0 := by
@@ -294,20 +299,20 @@ private lemma hasDerivAt_weighted_gaussianMoment (n m : ℕ) (w v : Fin n → �
       (fun t : ℝ ↦
         let p := (w, v, ϑ) + t • (gaussianEqmomParamEquiv n).symm s
         ∑ i : Fin n, p.1 i * gaussianMoment m (p.2.1 i) p.2.2) =
-      fun t : ℝ ↦ ∑ i : Fin n, (w i + t * s ⟨i.1, by omega⟩) *
-        gaussianMoment m (v i + t * s ⟨n + i.1, by omega⟩) (ϑ + t * s ⟨2 * n, by omega⟩) :=
+      fun t : ℝ ↦ ∑ i : Fin n, (w i + t * s ⟨i.val, by omega⟩) *
+        gaussianMoment m (v i + t * s ⟨n + i.val, by omega⟩) (ϑ + t * s ⟨2 * n, by omega⟩) :=
     funext fun t ↦ Finset.sum_congr rfl fun i _ ↦ by
       simp [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  have hs0 : ∀ (a : ℕ) (ha : a < 2 * n + 1), a ≠ j.1 → s ⟨a, ha⟩ = 0 := fun a ha hne ↦ by
+  have hs0 : ∀ (a : ℕ) (ha : a < 2 * n + 1), a ≠ j.val → s ⟨a, ha⟩ = 0 := fun a ha hne ↦ by
     simp [s, Fin.ext_iff, hne]
   rw [hfun]
-  by_cases h1 : j.1 < n
-  · rw [dite_eq_left h1]; let i₀ : Fin n := ⟨j.1, h1⟩
-    have hsi (i : Fin n) : s ⟨i.1, by omega⟩ = if i = i₀ then 1 else 0 := by
+  by_cases h1 : j.val < n
+  · rw [dite_eq_left h1]; let i₀ : Fin n := ⟨j.val, h1⟩
+    have hsi (i : Fin n) : s ⟨i.val, by omega⟩ = if i = i₀ then 1 else 0 := by
       by_cases hi : i = i₀
-      · rw [hi]; simp [s, show (⟨i₀.1, by omega⟩ : Fin (2 * n + 1)) = j from Fin.ext rfl]
-      · simp [hi, hs0 i.1 (by omega) fun h ↦ hi (Fin.ext h)]
-    have hsv (i : Fin n) : s ⟨n + i.1, by omega⟩ = 0 := hs0 (n + i.1) (by omega) (by omega)
+      · rw [hi]; simp [s, show (⟨i₀.val, by omega⟩ : Fin (2 * n + 1)) = j from Fin.ext rfl]
+      · simp [hi, hs0 i.val (by omega) fun h ↦ hi (Fin.ext h)]
+    have hsv (i : Fin n) : s ⟨n + i.val, by omega⟩ = 0 := hs0 (n + i.val) (by omega) (by omega)
     have hsϑ : s ⟨2 * n, by omega⟩ = 0 := hs0 (2 * n) (by omega) (by omega)
     simp_rw [hsi, hsv, hsϑ, mul_zero, add_zero]
     simpa [i₀] using HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦
@@ -317,15 +322,15 @@ private lemma hasDerivAt_weighted_gaussianMoment (n m : ℕ) (w v : Fin n → �
           (if i = i₀ then (1 : ℝ) else 0)).const_add (w i)).mul_const
         (gaussianMoment m (v i) ϑ)
   · rw [dite_eq_right h1]
-    by_cases h2 : j.1 < 2 * n
-    · rw [dite_eq_left h2]; let i₀ : Fin n := ⟨j.1 - n, by omega⟩
-      have hsw (i : Fin n) : s ⟨i.1, by omega⟩ = 0 := hs0 i.1 (by omega) (by omega)
-      have hsv (i : Fin n) : s ⟨n + i.1, by omega⟩ = if i = i₀ then 1 else 0 := by
+    by_cases h2 : j.val < 2 * n
+    · rw [dite_eq_left h2]; let i₀ : Fin n := ⟨j.val - n, by omega⟩
+      have hsw (i : Fin n) : s ⟨i.val, by omega⟩ = 0 := hs0 i.val (by omega) (by omega)
+      have hsv (i : Fin n) : s ⟨n + i.val, by omega⟩ = if i = i₀ then 1 else 0 := by
         by_cases hi : i = i₀
         · rw [hi]
-          simp [s, show (⟨n + i₀.1, by omega⟩ : Fin (2 * n + 1)) = j from
+          simp [s, show (⟨n + i₀.val, by omega⟩ : Fin (2 * n + 1)) = j from
             Fin.ext (by dsimp [i₀]; omega)]
-        · simp [hi, hs0 (n + i.1) (by omega) fun h ↦ hi (Fin.ext (by dsimp [i₀]; omega))]
+        · simp [hi, hs0 (n + i.val) (by omega) fun h ↦ hi (Fin.ext (by dsimp [i₀]; omega))]
       have hsϑ : s ⟨2 * n, by omega⟩ = 0 := hs0 (2 * n) (by omega) (by omega)
       simp_rw [hsw, hsv, hsϑ, mul_zero, add_zero]
       have hd : HasDerivAt
@@ -344,8 +349,8 @@ private lemma hasDerivAt_weighted_gaussianMoment (n m : ℕ) (w v : Fin n → �
       simpa [i₀, mul_assoc] using hd
     · rw [dite_eq_right h2]
       have hj : (⟨2 * n, by omega⟩ : Fin (2 * n + 1)) = j := Fin.ext (by dsimp; omega)
-      have hsw (i : Fin n) : s ⟨i.1, by omega⟩ = 0 := hs0 i.1 (by omega) (by omega)
-      have hsv (i : Fin n) : s ⟨n + i.1, by omega⟩ = 0 := hs0 (n + i.1) (by omega) (by omega)
+      have hsw (i : Fin n) : s ⟨i.val, by omega⟩ = 0 := hs0 i.val (by omega) (by omega)
+      have hsv (i : Fin n) : s ⟨n + i.val, by omega⟩ = 0 := hs0 (n + i.val) (by omega) (by omega)
       simp_rw [hsw, hsv, mul_zero, add_zero, show s ⟨2 * n, by omega⟩ = 1 by simp [s, hj],
         mul_one]
       refine HasDerivAt.fun_sum fun i _ ↦ ?_
@@ -394,10 +399,10 @@ theorem hasStrictFDerivAt_gaussianEqmomMap {n : ℕ} (w v : Fin n → ℝ) (ϑ :
         (gaussianEqmomParamEquiv n).toContinuousLinearMap)
       (w, v, ϑ) := by
   refine hasStrictFDerivAt_of_basis_eq
-    (contDiff_pi.mpr fun (k : Fin (2 * n + 1)) ↦ contDiff_weighted_gaussianMoment n k.1) _
+    (contDiff_pi.mpr fun (k : Fin (2 * n + 1)) ↦ contDiff_weighted_gaussianMoment n k.val) _
     fun j ↦ hasDerivAt_pi.mpr fun k ↦ ?_
-  simpa [Matrix.toLin'_apply, Matrix.mulVec_single, gaussianEqmomJacobian_def] using
-    hasDerivAt_weighted_gaussianMoment n k.1 w v ϑ j
+  simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single, gaussianEqmomJacobian_def] using
+    hasDerivAt_weighted_gaussianMoment n k.val w v ϑ j
 
 private lemma prod_X_sub_C_sq_dvd_of_eval_zero {n : ℕ} {R : ℝ[X]} {v : Fin n → ℝ}
     (hv : Function.Injective v)
@@ -418,20 +423,20 @@ private lemma prod_X_sub_C_sq_dvd_of_eval_zero {n : ℕ} {R : ℝ[X]} {v : Fin n
     exact ⟨S, by rw [hQ, hS]; ring⟩
 
 private lemma eval_heatPolyOp_sum_fin {m : ℕ} (c : Fin m → ℝ) (v ϑ : ℝ) :
-    (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.1)).eval v =
-      ∑ k : Fin m, c k * gaussianMoment k.1 v ϑ := by
+    (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.val)).eval v =
+      ∑ k : Fin m, c k * gaussianMoment k.val v ϑ := by
   rw [map_sum, Polynomial.eval_finsetSum]
   exact Finset.sum_congr rfl fun k _ ↦ by
     rw [← Polynomial.smul_eq_C_mul, LinearMap.map_smul, Polynomial.smul_eq_C_mul,
       Polynomial.eval_mul, Polynomial.eval_C, gaussianMoment_def]
 
 private lemma eval_derivative_heatPolyOp_sum_fin {m : ℕ} (c : Fin m → ℝ) (v ϑ : ℝ) :
-    (Polynomial.derivative (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.1))).eval v =
-      ∑ k : Fin m, c k * ((k.1 : ℝ) * gaussianMoment (k.1 - 1) v ϑ) := by
+    (Polynomial.derivative (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.val))).eval v =
+      ∑ k : Fin m, c k * ((k.val : ℝ) * gaussianMoment (k.val - 1) v ϑ) := by
   rw [← heatPolyOp_derivative, map_sum, map_sum, Polynomial.eval_finsetSum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.derivative_C_mul, Polynomial.derivative_X_pow]
-  rcases hk : k.1 with _ | k'
+  rcases hk : k.val with _ | k'
   · simp
   · rw [show k' + 1 - 1 = k' by omega, ← mul_assoc, ← map_mul, ← Polynomial.smul_eq_C_mul,
       LinearMap.map_smul, Polynomial.smul_eq_C_mul, Polynomial.eval_mul, Polynomial.eval_C,
@@ -439,13 +444,13 @@ private lemma eval_derivative_heatPolyOp_sum_fin {m : ℕ} (c : Fin m → ℝ) (
 
 private lemma eval_derivative_two_heatPolyOp_sum_fin {m : ℕ} (c : Fin m → ℝ) (v ϑ : ℝ) :
     (Polynomial.derivative
-        (Polynomial.derivative (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.1)))).eval v =
-      ∑ k : Fin m, c k * ((k.1 : ℝ) * ((k.1 : ℝ) - 1) * gaussianMoment (k.1 - 2) v ϑ) := by
+        (Polynomial.derivative (heatPolyOp ϑ (∑ k : Fin m, C (c k) * X ^ k.val)))).eval v =
+      ∑ k : Fin m, c k * ((k.val : ℝ) * ((k.val : ℝ) - 1) * gaussianMoment (k.val - 2) v ϑ) := by
   rw [← heatPolyOp_derivative, ← heatPolyOp_derivative, map_sum, map_sum, map_sum,
     Polynomial.eval_finsetSum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.derivative_C_mul, Polynomial.derivative_X_pow]
-  rcases hk : k.1 with _ | _ | k'
+  rcases hk : k.val with _ | _ | k'
   · simp
   · simp
   · rw [show k' + 1 + 1 - 1 = k' + 1 by omega, ← mul_assoc, ← map_mul,
@@ -469,36 +474,36 @@ theorem isUnit_det_gaussianEqmomJacobian {n : ℕ} {w v : Fin n → ℝ} {ϑ : �
   rcases h with ⟨hn, hw, hv, _⟩
   rw [isUnit_iff_ne_zero]; intro hdet
   obtain ⟨c, hc0, hc⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
-  let P : ℝ[X] := ∑ k : Fin (2 * n + 1), C (c k) * X ^ k.1
+  let P : ℝ[X] := ∑ k : Fin (2 * n + 1), C (c k) * X ^ k.val
   let R : ℝ[X] := heatPolyOp ϑ P
   have hR_deg : R.natDegree ≤ 2 * n := (natDegree_heatPolyOp ϑ P).le.trans <|
     Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ ↦
       (Polynomial.natDegree_C_mul_le _ _).trans (by rw [Polynomial.natDegree_X_pow]; omega)
   have hR0 : ∀ i : Fin n, R.eval (v i) = 0 := fun i ↦ by
-    have hcol := congrFun hc ⟨i.1, by omega⟩
+    have hcol := congrFun hc ⟨i.val, by omega⟩
     rw [Pi.zero_apply, Matrix.vecMul, dotProduct] at hcol
-    rw [eval_heatPolyOp_sum_fin]; simpa [gaussianEqmomJacobian_def, i.2] using hcol
+    rw [eval_heatPolyOp_sum_fin]; simpa [gaussianEqmomJacobian_def, i.isLt] using hcol
   have hR1 : ∀ i : Fin n, (Polynomial.derivative R).eval (v i) = 0 := fun i ↦ by
-    have hcol := congrFun hc ⟨n + i.1, by omega⟩
+    have hcol := congrFun hc ⟨n + i.val, by omega⟩
     rw [Pi.zero_apply, Matrix.vecMul, dotProduct] at hcol
     have hwi : w i * (Polynomial.derivative R).eval (v i) = 0 := by
       rw [eval_derivative_heatPolyOp_sum_fin, Finset.mul_sum]; convert hcol using 1
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [gaussianEqmomJacobian_def, Matrix.of_apply, dite_eq_right (show ¬ n + i.1 < n by omega),
-        dite_eq_left (show n + i.1 < 2 * n by omega),
-        show (⟨n + i.1 - n, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)]; ring
+      rw [gaussianEqmomJacobian_def, Matrix.of_apply, dite_eq_right (show ¬ n + i.val < n by omega),
+        dite_eq_left (show n + i.val < 2 * n by omega),
+        show (⟨n + i.val - n, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)]; ring
     exact (mul_eq_zero.mp hwi).resolve_left (hw i).ne'
   have hR2_sum :
       ∑ i : Fin n, w i * (Polynomial.derivative (Polynomial.derivative R)).eval (v i) = 0 := by
     have hcol := congrFun hc ⟨2 * n, by omega⟩
     rw [Pi.zero_apply, Matrix.vecMul, dotProduct] at hcol
     have hsum : ∑ k : Fin (2 * n + 1), c k * (∑ i : Fin n, w i *
-        (((k.1 : ℝ) * ((k.1 : ℝ) - 1) / 2) * gaussianMoment (k.1 - 2) (v i) ϑ)) = 0 := by
+        (((k.val : ℝ) * ((k.val : ℝ) - 1) / 2) * gaussianMoment (k.val - 2) (v i) ϑ)) = 0 := by
       simpa [gaussianEqmomJacobian_def, show ¬ 2 * n < n by omega, Nat.lt_irrefl (2 * n)]
         using hcol
     have hswap : ∑ i : Fin n, w i * (Polynomial.derivative (Polynomial.derivative R)).eval (v i) =
         2 * ∑ k : Fin (2 * n + 1), c k * (∑ i : Fin n, w i *
-          (((k.1 : ℝ) * ((k.1 : ℝ) - 1) / 2) * gaussianMoment (k.1 - 2) (v i) ϑ)) := by
+          (((k.val : ℝ) * ((k.val : ℝ) - 1) / 2) * gaussianMoment (k.val - 2) (v i) ϑ)) := by
       dsimp only [R, P]; simp_rw [eval_derivative_two_heatPolyOp_sum_fin, Finset.mul_sum]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
@@ -542,8 +547,8 @@ theorem isUnit_det_gaussianEqmomJacobian {n : ℕ} {w v : Fin n → ℝ} {ϑ : �
     exact ((heatPolyOp_ne_zero_iff ϑ P).mpr hPne)
       (by change R = 0; rw [hQq, hq0, map_zero, zero_mul])
   apply hc0; ext k
-  have hk := congrArg (fun f : ℝ[X] ↦ f.coeff k.1) hP_zero
-  rw [Matrix.coeff_sum_fin_C_mul_X_pow, dite_eq_left k.2] at hk; simpa using hk
+  have hk := congrArg (fun f : ℝ[X] ↦ f.coeff k.val) hP_zero
+  rw [Matrix.coeff_sum_fin_C_mul_X_pow, dite_eq_left k.isLt] at hk; simpa using hk
 
 /-- Invertible continuous linear equivalence induced by the Jacobian of `gaussianEqmomMap n` at
 an admissible parameter tuple `(w, v, ϑ)`. -/
@@ -577,11 +582,11 @@ theorem hasStrictFDerivAt_gaussianEqmomMap_equiv {n : ℕ} {w v : Fin n → ℝ}
 noncomputable def gaussianEqmomNextMomentGrad {n : ℕ} (w v : Fin n → ℝ) (ϑ : ℝ) :
     Fin (2 * n + 1) → ℝ :=
   fun j ↦
-    if h1 : j.1 < n then
-      gaussianMoment (2 * n + 1) (v ⟨j.1, h1⟩) ϑ
-    else if h2 : j.1 < 2 * n then
-      w ⟨j.1 - n, by omega⟩ * ((2 * n + 1 : ℕ) : ℝ) *
-        gaussianMoment (2 * n) (v ⟨j.1 - n, by omega⟩) ϑ
+    if h1 : j.val < n then
+      gaussianMoment (2 * n + 1) (v ⟨j.val, h1⟩) ϑ
+    else if h2 : j.val < 2 * n then
+      w ⟨j.val - n, by omega⟩ * ((2 * n + 1 : ℕ) : ℝ) *
+        gaussianMoment (2 * n) (v ⟨j.val - n, by omega⟩) ϑ
     else
       ∑ i : Fin n,
         w i * ((((2 * n + 1 : ℕ) : ℝ) * ((2 * n : ℕ) : ℝ) / 2) *
@@ -591,11 +596,11 @@ noncomputable def gaussianEqmomNextMomentGrad {n : ℕ} (w v : Fin n → ℝ) (�
 theorem gaussianEqmomNextMomentGrad_def {n : ℕ} (w v : Fin n → ℝ) (ϑ : ℝ) :
     gaussianEqmomNextMomentGrad w v ϑ =
       fun j ↦
-        if h1 : j.1 < n then
-          gaussianMoment (2 * n + 1) (v ⟨j.1, h1⟩) ϑ
-        else if h2 : j.1 < 2 * n then
-          w ⟨j.1 - n, by omega⟩ * ((2 * n + 1 : ℕ) : ℝ) *
-            gaussianMoment (2 * n) (v ⟨j.1 - n, by omega⟩) ϑ
+        if h1 : j.val < n then
+          gaussianMoment (2 * n + 1) (v ⟨j.val, h1⟩) ϑ
+        else if h2 : j.val < 2 * n then
+          w ⟨j.val - n, by omega⟩ * ((2 * n + 1 : ℕ) : ℝ) *
+            gaussianMoment (2 * n) (v ⟨j.val - n, by omega⟩) ϑ
         else
           ∑ i : Fin n,
             w i * ((((2 * n + 1 : ℕ) : ℝ) * ((2 * n : ℕ) : ℝ) / 2) *
@@ -618,9 +623,9 @@ theorem hasStrictFDerivAt_gaussianEqmomNextMoment {n : ℕ} (w v : Fin n → ℝ
   rw [sum_apply, Finset.sum_eq_single j]
   · simp only [smul_apply, ContinuousLinearMap.proj_apply, Pi.single_eq_same, smul_eq_mul,
       mul_one, gaussianEqmomNextMomentGrad_def]
-    by_cases h1 : j.1 < n
+    by_cases h1 : j.val < n
     · simp [h1]
-    · by_cases h2' : j.1 < 2 * n
+    · by_cases h2' : j.val < 2 * n
       · simp [h1, h2']
       · simp only [h1, ↓reduceDIte, h2', hsub2]
         exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
@@ -688,18 +693,18 @@ theorem exists_localInverse_gaussianEqmomClosure {n : ℕ}
 /-- Characteristic polynomial $P_a(X) = X^{2n+1} - \sum_{k=0}^{2n} a_k X^k$ of the $(2n+1) \times
 (2n+1)$ EQMOM companion flux matrix. -/
 noncomputable def gaussianEqmomCharPoly {n : ℕ} (a : Fin (2 * n + 1) → ℝ) : ℝ[X] :=
-  X ^ (2 * n + 1) - ∑ k : Fin (2 * n + 1), C (a k) * X ^ k.1
+  X ^ (2 * n + 1) - ∑ k : Fin (2 * n + 1), C (a k) * X ^ k.val
 
 /-- Definitional expansion of `gaussianEqmomCharPoly`. -/
 theorem gaussianEqmomCharPoly_def {n : ℕ} (a : Fin (2 * n + 1) → ℝ) :
     gaussianEqmomCharPoly a =
-      X ^ (2 * n + 1) - ∑ k : Fin (2 * n + 1), C (a k) * X ^ k.1 := by rfl
+      X ^ (2 * n + 1) - ∑ k : Fin (2 * n + 1), C (a k) * X ^ k.val := by rfl
 
 private lemma degree_sum_fin_lt {n : ℕ} (a : Fin (2 * n + 1) → ℝ) :
-    (∑ k : Fin (2 * n + 1), C (a k) * X ^ k.1).degree < ((2 * n + 1 : ℕ) : WithBot ℕ) :=
+    (∑ k : Fin (2 * n + 1), C (a k) * X ^ k.val).degree < ((2 * n + 1 : ℕ) : WithBot ℕ) :=
   (Polynomial.degree_sum_le _ _).trans_lt <|
     (Finset.sup_lt_iff (WithBot.bot_lt_coe (2 * n + 1))).mpr fun k _ ↦
-      (Polynomial.degree_C_mul_X_pow_le k.1 (a k)).trans_lt (WithBot.coe_lt_coe.mpr k.2)
+      (Polynomial.degree_C_mul_X_pow_le k.val (a k)).trans_lt (WithBot.coe_lt_coe.mpr k.isLt)
 
 /-- `gaussianEqmomCharPoly a` is monic. -/
 theorem monic_gaussianEqmomCharPoly {n : ℕ} (a : Fin (2 * n + 1) → ℝ) :
@@ -741,8 +746,8 @@ theorem gaussianEqmomFluxMatrix_last_apply {n : ℕ} (a : Fin (2 * n + 1) → �
     (j : Fin (2 * n + 1)) : gaussianEqmomFluxMatrix a (Fin.last (2 * n)) j = a j := by
   rw [gaussianEqmomFluxMatrix_def, Matrix.transpose_apply, Matrix.companion_last_apply,
     gaussianEqmomCharPoly_def, Polynomial.coeff_sub, Polynomial.coeff_X_pow,
-    ite_eq_right (Nat.ne_of_lt j.2), zero_sub, neg_neg, Matrix.coeff_sum_fin_C_mul_X_pow,
-    dite_eq_left j.2]
+    ite_eq_right (Nat.ne_of_lt j.isLt), zero_sub, neg_neg, Matrix.coeff_sum_fin_C_mul_X_pow,
+    dite_eq_left j.isLt]
 
 /-- The characteristic polynomial of `gaussianEqmomFluxMatrix a` equals `gaussianEqmomCharPoly a`.
 -/
@@ -766,28 +771,28 @@ theorem splits_heatPolyOp_gaussianEqmomCharPoly {n : ℕ} {w v : Fin n → ℝ} 
   have hRdeg : R.natDegree = 2 * n + 1 := by
     rw [natDegree_heatPolyOp, natDegree_gaussianEqmomCharPoly]
   have hR0 : ∀ i : Fin n, R.eval (v i) = 0 := fun i ↦ by
-    have hj := congrFun hcol ⟨i.1, by omega⟩
+    have hj := congrFun hcol ⟨i.val, by omega⟩
     rw [Matrix.vecMul, dotProduct] at hj
-    have hsum : ∑ k : Fin (2 * n + 1), a k * gaussianMoment k.1 (v i) ϑ =
+    have hsum : ∑ k : Fin (2 * n + 1), a k * gaussianMoment k.val (v i) ϑ =
         gaussianMoment (2 * n + 1) (v i) ϑ := by
-      simpa [a, gaussianEqmomJacobian_def, gaussianEqmomNextMomentGrad_def, i.2] using hj
+      simpa [a, gaussianEqmomJacobian_def, gaussianEqmomNextMomentGrad_def, i.isLt] using hj
     dsimp only [R, P]; rw [gaussianEqmomCharPoly_def, map_sub, Polynomial.eval_sub,
       ← gaussianMoment_def, eval_heatPolyOp_sum_fin, hsum, sub_self]
   have hR1 : ∀ i : Fin n, (Polynomial.derivative R).eval (v i) = 0 := fun i ↦ by
-    have hj := congrFun hcol ⟨n + i.1, by omega⟩
+    have hj := congrFun hcol ⟨n + i.val, by omega⟩
     rw [Matrix.vecMul, dotProduct] at hj
-    have hidx : (⟨n + i.1 - n, by omega⟩ : Fin n) = i := Fin.ext (by dsimp; omega)
+    have hidx : (⟨n + i.val - n, by omega⟩ : Fin n) = i := Fin.ext (by dsimp; omega)
     have hsum : w i *
-        ∑ k : Fin (2 * n + 1), a k * ((k.1 : ℝ) * gaussianMoment (k.1 - 1) (v i) ϑ) =
+        ∑ k : Fin (2 * n + 1), a k * ((k.val : ℝ) * gaussianMoment (k.val - 1) (v i) ϑ) =
         w i * (((2 * n + 1 : ℕ) : ℝ) * gaussianMoment (2 * n) (v i) ϑ) := by
       rw [Finset.mul_sum]; convert hj using 1
       · refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [gaussianEqmomJacobian_def, Matrix.of_apply,
-          dite_eq_right (show ¬ n + i.1 < n by omega),
-          dite_eq_left (show n + i.1 < 2 * n by omega), hidx]; ring
+          dite_eq_right (show ¬ n + i.val < n by omega),
+          dite_eq_left (show n + i.val < 2 * n by omega), hidx]; ring
       · rw [gaussianEqmomNextMomentGrad_def]; dsimp only
-        rw [dite_eq_right (show ¬ n + i.1 < n by omega),
-          dite_eq_left (show n + i.1 < 2 * n by omega), hidx]; ring
+        rw [dite_eq_right (show ¬ n + i.val < n by omega),
+          dite_eq_left (show n + i.val < 2 * n by omega), hidx]; ring
     have hcancel := mul_left_cancel₀ (hw i).ne' hsum
     have hder_pow : (heatPolyOp ϑ (Polynomial.derivative (X ^ (2 * n + 1) : ℝ[X]))).eval (v i) =
         ((2 * n + 1 : ℕ) : ℝ) * gaussianMoment (2 * n) (v i) ϑ := by
@@ -856,7 +861,7 @@ theorem exists_strictMono_eigenvalues_gaussianEqmomFluxMatrix {n : ℕ}
       StrictMono e ∧
         (∀ k, (gaussianEqmomCharPoly (gaussianEqmomClosureCoeff w v ϑ)).eval (e k) = 0) ∧
         (∀ k, gaussianEqmomFluxMatrix (gaussianEqmomClosureCoeff w v ϑ) *ᵥ
-            (fun j ↦ e k ^ j.1) = e k • (fun j ↦ e k ^ j.1)) ∧
+            (fun j ↦ e k ^ j.val) = e k • (fun j ↦ e k ^ j.val)) ∧
         ((u⁻¹ : GL (Fin (2 * n + 1)) ℝ) : Matrix (Fin (2 * n + 1)) (Fin (2 * n + 1)) ℝ) *
           gaussianEqmomFluxMatrix (gaussianEqmomClosureCoeff w v ϑ) *
           (u : Matrix (Fin (2 * n + 1)) (Fin (2 * n + 1)) ℝ) = Matrix.diagonal e ∧
@@ -882,8 +887,8 @@ theorem exists_strictMono_eigenvalues_gaussianEqmomFluxMatrix {n : ℕ}
   have he_root : ∀ j : Fin (2 * n + 1), p.eval (e j) = 0 := fun j ↦ by
     rw [hp_prod, Polynomial.eval_prod]
     exact Finset.prod_eq_zero (Finset.mem_univ (Fin.cast hk_eq.symm j)) (by simp [e])
-  have he_vec : ∀ j : Fin (2 * n + 1), A *ᵥ (fun i : Fin (2 * n + 1) ↦ e j ^ i.1) =
-      e j • (fun i : Fin (2 * n + 1) ↦ e j ^ i.1) := fun j ↦ by
+  have he_vec : ∀ j : Fin (2 * n + 1), A *ᵥ (fun i : Fin (2 * n + 1) ↦ e j ^ i.val) =
+      e j • (fun i : Fin (2 * n + 1) ↦ e j ^ i.val) := fun j ↦ by
     ext i; refine Fin.lastCases ?_ (fun i' ↦ ?_) i
     · have hev := he_root j; dsimp only [p] at hev
       rw [gaussianEqmomCharPoly_def, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
@@ -923,7 +928,7 @@ theorem exists_strictMono_eigenvalues_gaussianEqmomFluxMatrix {n : ℕ}
         right_inv := fun M ↦ by simp only [mul_assoc, h2, mul_one]; rw [← mul_assoc, h2, one_mul]
         map_mul' := fun M N ↦ by simp only [mul_assoc]; rw [← mul_assoc U U', h1, one_mul]
         map_add' := fun M N ↦ by simp [mul_add, add_mul]
-        commutes' := fun r ↦ by simp [Algebra.algebraMap_eq_smul_one, h2] }
+        map_smul' := fun r M ↦ by simp [Algebra.mul_smul_comm, Algebra.smul_mul_assoc] }
     have hφ := AlgEquiv.spectrum_eq φ A
     change spectrum ℝ (U' * A * U) = spectrum ℝ A at hφ
     rw [show U' * A * U = Matrix.diagonal e from hu_conj, spectrum_diagonal] at hφ
@@ -967,16 +972,16 @@ theorem det_gaussianEqmomJacobian_eq_zero_of_eq {n : ℕ} (w v : Fin n → ℝ) 
     {i j : Fin n} (hij : i ≠ j) (hv : v i = v j) :
     (gaussianEqmomJacobian w v ϑ).det = 0 := by
   let x : Fin (2 * n + 1) → ℝ :=
-    Pi.single (⟨i.1, by omega⟩ : Fin (2 * n + 1)) 1 -
-      Pi.single (⟨j.1, by omega⟩ : Fin (2 * n + 1)) 1
+    Pi.single (⟨i.val, by omega⟩ : Fin (2 * n + 1)) 1 -
+      Pi.single (⟨j.val, by omega⟩ : Fin (2 * n + 1)) 1
   have hx0 : x ≠ 0 := fun h ↦ by
-    have hi := congrFun h ⟨i.1, by omega⟩
-    have hne : (⟨i.1, by omega⟩ : Fin (2 * n + 1)) ≠ ⟨j.1, by omega⟩ :=
+    have hi := congrFun h ⟨i.val, by omega⟩
+    have hne : (⟨i.val, by omega⟩ : Fin (2 * n + 1)) ≠ ⟨j.val, by omega⟩ :=
       fun heq ↦ hij (Fin.ext (congrArg (Fin.val : Fin (2 * n + 1) → ℕ) heq))
     simp [x, Pi.single_eq_same, Pi.single_eq_of_ne hne] at hi
   exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨x, hx0, by
     ext k; simp only [x, Matrix.mulVec_sub, Matrix.mulVec_single, Pi.sub_apply, Pi.zero_apply]
-    simp [gaussianEqmomJacobian_def, i.2, j.2, hv]⟩
+    simp [gaussianEqmomJacobian_def, i.isLt, j.isLt, hv]⟩
 
 /-- Node-collision sharpness witness for $n = 2$: taking $w = ![1, 1]$, $v = ![0, 0]$, and
 $\vartheta = 1$ violates only node injectivity and causes `gaussianEqmomJacobian` to be singular

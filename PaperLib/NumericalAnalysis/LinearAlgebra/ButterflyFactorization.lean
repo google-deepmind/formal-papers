@@ -48,6 +48,11 @@ witnesses).
 `Matrix.butterflyParamCount_isBigO`, `Matrix.butterflyMatVecFlops_isBigO`,
 `Matrix.butterflyMatMatFlops_isBigO`, `Matrix.exists_butterflyFactors_ne_zero_fin_four`,
 `Matrix.not_exists_butterflyFactors_one_fin_four`.
+
+## References
+
+* Borong Zhang, Leonardo Zepeda-Núñez, Qin Li, *Solving the Wide-band Inverse Scattering Problem
+  via Equivariant Neural Networks*, arXiv:2212.06068 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,9 +312,9 @@ theorem separablePhaseApprox_eq_mul {m n : ℕ} (ω x₀ y₀ : ℝ) (a b : ℝ 
     ∃ (U : Matrix (Fin m) (Fin r) ℂ) (V : Matrix (Fin r) (Fin n) ℂ),
       separablePhaseApprox ω x₀ y₀ a b r x y = U * V := by
   refine ⟨Matrix.of fun i k ↦ Complex.exp (Complex.I * ω * (a (x i) * b y₀)) *
-      ((Complex.I * ω) ^ k.1 / (k.1.factorial : ℂ)) * ((a (x i) - a x₀ : ℝ) : ℂ) ^ k.1,
+      ((Complex.I * ω) ^ k.val / (k.val.factorial : ℂ)) * ((a (x i) - a x₀ : ℝ) : ℂ) ^ k.val,
     Matrix.of fun k j ↦ Complex.exp (Complex.I * ω * (a x₀ * (b (y j) - b y₀))) *
-      ((b (y j) - b y₀ : ℝ) : ℂ) ^ k.1, ?_⟩
+      ((b (y j) - b y₀ : ℝ) : ℂ) ^ k.val, ?_⟩
   ext i j; rw [separablePhaseApprox_apply, Matrix.mul_apply]; simp only [Matrix.of_apply]
   rw [Fin.sum_univ_eq_sum_range (fun k ↦
       (Complex.exp (Complex.I * ω * (a (x i) * b y₀)) *
@@ -413,9 +418,9 @@ def levelColEquiv {k t : ℕ} (ht : t ≤ k) (r : ℕ) :
   (levelRowEquiv ht r).trans (Equiv.prodCongr (Equiv.refl _) finProdFinEquiv.symm)
 
 theorem levelColEquiv_vals {k t : ℕ} (ht : t ≤ k) (r : ℕ) (q : Fin (2 ^ (2 * k) * r)) :
-    (levelColEquiv ht r q).1.1 = q.1 / (2 ^ (k - t) * r) ∧
-      (levelColEquiv ht r q).2.1.1 = (q.1 % (2 ^ (k - t) * r)) / r ∧
-      (levelColEquiv ht r q).2.2.1 = (q.1 % (2 ^ (k - t) * r)) % r := by
+    (levelColEquiv ht r q).1.val = q.val / (2 ^ (k - t) * r) ∧
+      (levelColEquiv ht r q).2.1.val = (q.val % (2 ^ (k - t) * r)) / r ∧
+      (levelColEquiv ht r q).2.2.val = (q.val % (2 ^ (k - t) * r)) % r := by
   exact ⟨rfl, rfl, rfl⟩
 
 private lemma div_eq_mod_mul_two_div (p B : ℕ) :
@@ -427,28 +432,28 @@ private lemma div_eq_mod_mul_two_div (p B : ℕ) :
     rw [Nat.mul_add_div hB, add_comm]
 
 private lemma levelRowEquiv_succ_fst {k t : ℕ} (ht : t < k) (d : ℕ) (p : Fin (2 ^ (2 * k) * d)) :
-    (levelRowEquiv ht d p).1.1 = (finProdFinEquiv ((levelRowEquiv ht.le d p).1,
+    (levelRowEquiv ht d p).1.val = (finProdFinEquiv ((levelRowEquiv ht.le d p).1,
       ((finProdFinEquiv (m := 2) (n := 2 ^ (k - (t + 1)) * d)).symm (finCongr
         (by rw [show k - t = (k - (t + 1)) + 1 by omega, Nat.pow_succ', mul_assoc])
-        (levelRowEquiv ht.le d p).2)).1)).1 := by
+        (levelRowEquiv ht.le d p).2)).1)).val := by
   simp only [levelRowEquiv, Equiv.trans_apply, finProdFinEquiv_symm_apply, finCongr_apply,
     Fin.divNat, Fin.modNat, Fin.val_cast, show k - Nat.succ t = k - (t + 1) from rfl]
-  change p.1 / (2 ^ (k - (t + 1)) * d) =
-    (p.1 % (2 ^ (k - t) * d)) / (2 ^ (k - (t + 1)) * d) + 2 * (p.1 / (2 ^ (k - t) * d))
+  change p.val / (2 ^ (k - (t + 1)) * d) =
+    (p.val % (2 ^ (k - t) * d)) / (2 ^ (k - (t + 1)) * d) + 2 * (p.val / (2 ^ (k - t) * d))
   rw [show 2 ^ (k - t) * d = 2 * (2 ^ (k - (t + 1)) * d) by
     rw [show k - t = (k - (t + 1)) + 1 by omega, Nat.pow_succ', mul_assoc]]
-  exact div_eq_mod_mul_two_div p.1 (2 ^ (k - (t + 1)) * d)
+  exact div_eq_mod_mul_two_div p.val (2 ^ (k - (t + 1)) * d)
 
 private lemma levelRowEquiv_succ_snd {k t : ℕ} (ht : t < k) (d : ℕ) (p : Fin (2 ^ (2 * k) * d)) :
-    (levelRowEquiv ht d p).2.1 =
+    (levelRowEquiv ht d p).2.val =
       ((finProdFinEquiv (m := 2) (n := 2 ^ (k - (t + 1)) * d)).symm (finCongr
         (by rw [show k - t = (k - (t + 1)) + 1 by omega, Nat.pow_succ', mul_assoc])
-        (levelRowEquiv ht.le d p).2)).2.1 := by
+        (levelRowEquiv ht.le d p).2)).2.val := by
   simp only [levelRowEquiv, Equiv.trans_apply, finCongr_apply, finProdFinEquiv_symm_apply,
     Fin.modNat, Fin.val_cast, show k - Nat.succ t = k - (t + 1) from rfl]
   rw [show 2 ^ (k - t) * d = 2 * (2 ^ (k - (t + 1)) * d) by
     rw [show k - t = (k - (t + 1)) + 1 by omega, Nat.pow_succ', mul_assoc]]
-  exact (Nat.mod_mod_of_dvd p.1 (dvd_mul_left _ 2)).symm
+  exact (Nat.mod_mod_of_dvd p.val (dvd_mul_left _ 2)).symm
 
 /-- Multilevel butterfly factorization storing leaf factors `leafLeft`/`leafRight`, `k` levels of
 transfer blocks `transferLeft`/`transferRight`, and middle switch blocks `switchBlocks` (`M^k`). -/
@@ -458,10 +463,10 @@ transfer blocks `transferLeft`/`transferRight`, and middle switch blocks `switch
   /-- Leaf right factor blocks (`s × r`) for each of the `2 ^ (2 * k)` column clusters. -/
   leafRight : Fin (2 ^ (2 * k)) → Matrix (Fin s) (Fin r) R
   /-- Left transfer blocks (`r × 2r`) at level `t : Fin k`. -/
-  transferLeft : (t : Fin k) → Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) →
+  transferLeft : (t : Fin k) → Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) →
     Matrix (Fin r) (Fin (2 * r)) R
   /-- Right transfer blocks (`r × 2r`) at level `t : Fin k`. -/
-  transferRight : (t : Fin k) → Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) →
+  transferRight : (t : Fin k) → Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) →
     Matrix (Fin r) (Fin (2 * r)) R
   /-- Middle switch blocks (`r × r`) indexed by `(rowBlk, colBlk) : Fin (2 ^ k) × Fin (2 ^ k)`. -/
   switchBlocks : Fin (2 ^ k) → Fin (2 ^ k) → Matrix (Fin r) (Fin r) R
@@ -472,15 +477,15 @@ variable {k s r : ℕ} {R : Type*}
 
 /-- Assemble one sparse `(2^(2k) * r) × (2^(2k) * r)` transfer matrix at level `t : Fin k`. -/
 def assembleTransferMat [Zero R] (t : Fin k)
-    (G : Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) → Matrix (Fin r) (Fin (2 * r)) R) :
+    (G : Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) → Matrix (Fin r) (Fin (2 * r)) R) :
     Matrix (Fin (2 ^ (2 * k) * r)) (Fin (2 ^ (2 * k) * r)) R :=
   Matrix.of fun p q ↦
-    let p' := levelColEquiv (show t.1 + 1 ≤ k from t.2) r p
-    let q' := levelColEquiv (show t.1 ≤ k from t.2.le) r q
-    let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.1)) (n := 2)).symm
-      (finCongr (Nat.pow_succ 2 (k + t.1)) p'.1)).1
-    let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.1 + 1))) (n := 2)).symm
-      (finCongr (by rw [show k - t.1 = (k - (t.1 + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
+    let p' := levelColEquiv (show t.val + 1 ≤ k from t.isLt) r p
+    let q' := levelColEquiv (show t.val ≤ k from t.isLt.le) r q
+    let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.val)) (n := 2)).symm
+      (finCongr (Nat.pow_succ 2 (k + t.val)) p'.1)).1
+    let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.val + 1))) (n := 2)).symm
+      (finCongr (by rw [show k - t.val = (k - (t.val + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
     if i_row = q'.1 ∧ p'.2.1 = j_col.1 then
       G p'.1 p'.2.1 p'.2.2 (finProdFinEquiv (j_col.2, q'.2.2)) else 0
 
@@ -503,12 +508,12 @@ theorem transferRightMat_def [Zero R] (F : ButterflyFactors R k s r) (t : Fin k)
 theorem transferLeftMat_apply [Zero R] (F : ButterflyFactors R k s r) (t : Fin k)
     (p q : Fin (2 ^ (2 * k) * r)) :
     F.transferLeftMat t p q =
-      let p' := levelColEquiv (show t.1 + 1 ≤ k from t.2) r p
-      let q' := levelColEquiv (show t.1 ≤ k from t.2.le) r q
-      let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.1)) (n := 2)).symm
-        (finCongr (Nat.pow_succ 2 (k + t.1)) p'.1)).1
-      let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.1 + 1))) (n := 2)).symm
-        (finCongr (by rw [show k - t.1 = (k - (t.1 + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
+      let p' := levelColEquiv (show t.val + 1 ≤ k from t.isLt) r p
+      let q' := levelColEquiv (show t.val ≤ k from t.isLt.le) r q
+      let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.val)) (n := 2)).symm
+        (finCongr (Nat.pow_succ 2 (k + t.val)) p'.1)).1
+      let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.val + 1))) (n := 2)).symm
+        (finCongr (by rw [show k - t.val = (k - (t.val + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
       if i_row = q'.1 ∧ p'.2.1 = j_col.1 then
         F.transferLeft t p'.1 p'.2.1 p'.2.2 (finProdFinEquiv (j_col.2, q'.2.2))
       else 0 := by rfl
@@ -516,12 +521,12 @@ theorem transferLeftMat_apply [Zero R] (F : ButterflyFactors R k s r) (t : Fin k
 theorem transferRightMat_apply [Zero R] (F : ButterflyFactors R k s r) (t : Fin k)
     (p q : Fin (2 ^ (2 * k) * r)) :
     F.transferRightMat t p q =
-      let p' := levelColEquiv (show t.1 + 1 ≤ k from t.2) r p
-      let q' := levelColEquiv (show t.1 ≤ k from t.2.le) r q
-      let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.1)) (n := 2)).symm
-        (finCongr (Nat.pow_succ 2 (k + t.1)) p'.1)).1
-      let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.1 + 1))) (n := 2)).symm
-        (finCongr (by rw [show k - t.1 = (k - (t.1 + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
+      let p' := levelColEquiv (show t.val + 1 ≤ k from t.isLt) r p
+      let q' := levelColEquiv (show t.val ≤ k from t.isLt.le) r q
+      let i_row := ((finProdFinEquiv (m := 2 ^ (k + t.val)) (n := 2)).symm
+        (finCongr (Nat.pow_succ 2 (k + t.val)) p'.1)).1
+      let j_col := (finProdFinEquiv (m := 2 ^ (k - (t.val + 1))) (n := 2)).symm
+        (finCongr (by rw [show k - t.val = (k - (t.val + 1)) + 1 by omega, Nat.pow_succ]) q'.2.1)
       if i_row = q'.1 ∧ p'.2.1 = j_col.1 then
         F.transferRight t p'.1 p'.2.1 p'.2.2 (finProdFinEquiv (j_col.2, q'.2.2))
       else 0 := by rfl
@@ -561,8 +566,8 @@ private theorem transferChain_self [Semiring R]
 
 private theorem transferChain_step [Semiring R]
     (T : Fin k → Matrix (Fin (2 ^ (2 * k) * r)) (Fin (2 ^ (2 * k) * r)) R) (t : Fin k) :
-    transferChain T t.1 t.2.le = transferChain T (t.1 + 1) t.2 * T t := by
-  conv_lhs => rw [transferChain, dite_eq_left t.2]
+    transferChain T t.val t.isLt.le = transferChain T (t.val + 1) t.isLt * T t := by
+  conv_lhs => rw [transferChain, dite_eq_left t.isLt]
 
 /-- Assembled `(2 * k + 3)`-factor butterfly operator `U^L * G^{L-1} * ⋯ * M^k * ⋯ * (V^L)ᴴ`. -/
 def toMatrix [Semiring R] [StarRing R] (F : ButterflyFactors R k s r) :
@@ -579,7 +584,7 @@ theorem toMatrix_def [Semiring R] [StarRing R] (F : ButterflyFactors R k s r) :
 /-- Recursive block family `U_{i, j}^{k + t}` (`t ≤ k`) from leaf (`t = k`) to middle (`t = 0`). -/
 def factorBlocksAux [Semiring R]
     (leaf : Fin (2 ^ (2 * k)) → Matrix (Fin s) (Fin r) R)
-    (transfer : (t : Fin k) → Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) →
+    (transfer : (t : Fin k) → Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) →
       Matrix (Fin r) (Fin (2 * r)) R) :
     (t : ℕ) → t ≤ k →
       Fin (2 ^ (k + t)) → Fin (2 ^ (k - t)) → Matrix (Fin (2 ^ (k - t) * s)) (Fin r) R
@@ -604,13 +609,13 @@ termination_by t _ => k - t
 
 /-- Intermediate left blocks `U_{i, j}^{k + t}` for `t : Fin (k + 1)`. -/
 def leftBlockAt [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
-    Fin (2 ^ (k + t.1)) → Fin (2 ^ (k - t.1)) → Matrix (Fin (2 ^ (k - t.1) * s)) (Fin r) R :=
-  factorBlocksAux F.leafLeft F.transferLeft t.1 (Nat.lt_succ_iff.mp t.2)
+    Fin (2 ^ (k + t.val)) → Fin (2 ^ (k - t.val)) → Matrix (Fin (2 ^ (k - t.val) * s)) (Fin r) R :=
+  factorBlocksAux F.leafLeft F.transferLeft t.val (Nat.lt_succ_iff.mp t.isLt)
 
 /-- Intermediate right blocks `V_{i, j}^{k + t}` for `t : Fin (k + 1)`. -/
 def rightBlockAt [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
-    Fin (2 ^ (k + t.1)) → Fin (2 ^ (k - t.1)) → Matrix (Fin (2 ^ (k - t.1) * s)) (Fin r) R :=
-  factorBlocksAux F.leafRight F.transferRight t.1 (Nat.lt_succ_iff.mp t.2)
+    Fin (2 ^ (k + t.val)) → Fin (2 ^ (k - t.val)) → Matrix (Fin (2 ^ (k - t.val) * s)) (Fin r) R :=
+  factorBlocksAux F.leafRight F.transferRight t.val (Nat.lt_succ_iff.mp t.isLt)
 
 /-- Assemble block family `U` at level `k + t` (`t ≤ k`) into a `(2^(2k)*s) × (2^(2k)*r)` matrix. -/
 def assembleFactorMat [Zero R] {t : ℕ} (ht : t ≤ k)
@@ -623,24 +628,24 @@ def assembleFactorMat [Zero R] {t : ℕ} (ht : t ≤ k)
 /-- Assembled intermediate left factor `U^{k + t}` at level `t : Fin (k + 1)`. -/
 def leftFactorAt [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
     Matrix (Fin (2 ^ (2 * k) * s)) (Fin (2 ^ (2 * k) * r)) R :=
-  assembleFactorMat (Nat.lt_succ_iff.mp t.2) (F.leftBlockAt t)
+  assembleFactorMat (Nat.lt_succ_iff.mp t.isLt) (F.leftBlockAt t)
 
 /-- Assembled intermediate right factor `V^{k + t}` at level `t : Fin (k + 1)`. -/
 def rightFactorAt [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
     Matrix (Fin (2 ^ (2 * k) * s)) (Fin (2 ^ (2 * k) * r)) R :=
-  assembleFactorMat (Nat.lt_succ_iff.mp t.2) (F.rightBlockAt t)
+  assembleFactorMat (Nat.lt_succ_iff.mp t.isLt) (F.rightBlockAt t)
 
 theorem leftFactorAt_def [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
     F.leftFactorAt t =
-      assembleFactorMat (Nat.lt_succ_iff.mp t.2) (F.leftBlockAt t) := by rfl
+      assembleFactorMat (Nat.lt_succ_iff.mp t.isLt) (F.leftBlockAt t) := by rfl
 
 theorem rightFactorAt_def [Semiring R] (F : ButterflyFactors R k s r) (t : Fin (k + 1)) :
     F.rightFactorAt t =
-      assembleFactorMat (Nat.lt_succ_iff.mp t.2) (F.rightBlockAt t) := by rfl
+      assembleFactorMat (Nat.lt_succ_iff.mp t.isLt) (F.rightBlockAt t) := by rfl
 
 private lemma assembleFactorMat_last [Semiring R]
     (leaf : Fin (2 ^ (2 * k)) → Matrix (Fin s) (Fin r) R)
-    (transfer : (t : Fin k) → Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) →
+    (transfer : (t : Fin k) → Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) →
       Matrix (Fin r) (Fin (2 * r)) R) :
     assembleFactorMat (le_refl k) (factorBlocksAux leaf transfer k le_rfl) =
       blockDiagonalFin leaf := by
@@ -656,32 +661,32 @@ private lemma assembleFactorMat_last [Semiring R]
 
 private lemma assembleFactorMat_step [Semiring R]
     (leaf : Fin (2 ^ (2 * k)) → Matrix (Fin s) (Fin r) R)
-    (transfer : (t : Fin k) → Fin (2 ^ (k + t.1 + 1)) → Fin (2 ^ (k - (t.1 + 1))) →
+    (transfer : (t : Fin k) → Fin (2 ^ (k + t.val + 1)) → Fin (2 ^ (k - (t.val + 1))) →
       Matrix (Fin r) (Fin (2 * r)) R) (t : Fin k) :
-    assembleFactorMat t.2.le (factorBlocksAux leaf transfer t.1 t.2.le) =
-      assembleFactorMat t.2 (factorBlocksAux leaf transfer (t.1 + 1) t.2) *
+    assembleFactorMat t.isLt.le (factorBlocksAux leaf transfer t.val t.isLt.le) =
+      assembleFactorMat t.isLt (factorBlocksAux leaf transfer (t.val + 1) t.isLt) *
         assembleTransferMat t (transfer t) := by
   ext p q
-  rw [Matrix.mul_apply, Fintype.sum_equiv (levelColEquiv t.2 r) _
-    (fun z ↦ assembleFactorMat t.2 (factorBlocksAux leaf transfer (t.1 + 1) t.2) p
-        ((levelColEquiv t.2 r).symm z) *
-      assembleTransferMat t (transfer t) ((levelColEquiv t.2 r).symm z) q) (fun _ ↦ by simp)]
+  rw [Matrix.mul_apply, Fintype.sum_equiv (levelColEquiv t.isLt r) _
+    (fun z ↦ assembleFactorMat t.isLt (factorBlocksAux leaf transfer (t.val + 1) t.isLt) p
+        ((levelColEquiv t.isLt r).symm z) *
+      assembleTransferMat t (transfer t) ((levelColEquiv t.isLt r).symm z) q) (fun _ ↦ by simp)]
   simp_rw [Fintype.sum_prod_type]
-  let p_t := levelRowEquiv t.2.le s p; let p_s := levelRowEquiv t.2 s p
-  let q_t := levelColEquiv t.2.le r q
-  have hkt : k - t.1 = (k - (t.1 + 1)) + 1 := by omega
-  let bx := (finProdFinEquiv (m := 2) (n := 2 ^ (k - (t.1 + 1)) * s)).symm
+  let p_t := levelRowEquiv t.isLt.le s p; let p_s := levelRowEquiv t.isLt s p
+  let q_t := levelColEquiv t.isLt.le r q
+  have hkt : k - t.val = (k - (t.val + 1)) + 1 := by omega
+  let bx := (finProdFinEquiv (m := 2) (n := 2 ^ (k - (t.val + 1)) * s)).symm
     (finCongr (by rw [hkt, Nat.pow_succ', mul_assoc]) p_t.2)
-  let j'c := (finProdFinEquiv (m := 2 ^ (k - (t.1 + 1))) (n := 2)).symm
+  let j'c := (finProdFinEquiv (m := 2 ^ (k - (t.val + 1))) (n := 2)).symm
     (finCongr (by rw [hkt, Nat.pow_succ]) q_t.2.1)
-  have hpi : p_s.1 = finCongr (Nat.pow_succ 2 (k + t.1)) (finProdFinEquiv (p_t.1, bx.1)) :=
-    Fin.ext (levelRowEquiv_succ_fst t.2 s p)
-  have hpx : p_s.2 = bx.2 := Fin.ext (levelRowEquiv_succ_snd t.2 s p)
-  have hi_div : ((finProdFinEquiv (m := 2 ^ (k + t.1)) (n := 2)).symm
-      (finCongr (Nat.pow_succ 2 (k + t.1)) p_s.1)).1 = p_t.1 := by
+  have hpi : p_s.1 = finCongr (Nat.pow_succ 2 (k + t.val)) (finProdFinEquiv (p_t.1, bx.1)) :=
+    Fin.ext (levelRowEquiv_succ_fst t.isLt s p)
+  have hpx : p_s.2 = bx.2 := Fin.ext (levelRowEquiv_succ_snd t.isLt s p)
+  have hi_div : ((finProdFinEquiv (m := 2 ^ (k + t.val)) (n := 2)).symm
+      (finCongr (Nat.pow_succ 2 (k + t.val)) p_s.1)).1 = p_t.1 := by
     ext; simp only [finProdFinEquiv_symm_apply, Fin.divNat, hpi]
-    change (bx.1.1 + 2 * p_t.1.1) / 2 = p_t.1.1
-    rw [Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt bx.1.2, Nat.zero_add]
+    change (bx.1.val + 2 * p_t.1.val) / 2 = p_t.1.val
+    rw [Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt bx.1.isLt, Nat.zero_add]
   rw [Fintype.sum_eq_single p_s.1 (fun i' hi' ↦ Finset.sum_eq_zero fun _ _ ↦
     Finset.sum_eq_zero fun _ _ ↦ by
       simp only [assembleFactorMat, Matrix.of_apply, Equiv.apply_symm_apply]
@@ -691,12 +696,12 @@ private lemma assembleFactorMat_step [Semiring R]
       rw [ite_eq_right (fun ⟨_, h2⟩ ↦ hj' h2), mul_zero])]
   simp only [assembleFactorMat, assembleTransferMat, Matrix.of_apply, Equiv.apply_symm_apply]
   by_cases hpq : p_t.1 = q_t.1
-  · rw [ite_eq_left hpq]; conv_lhs => rw [factorBlocksAux, dite_eq_left t.2]
+  · rw [ite_eq_left hpq]; conv_lhs => rw [factorBlocksAux, dite_eq_left t.isLt]
     simp only [Matrix.of_apply]; refine Finset.sum_congr rfl fun β _ ↦ ?_
     rw [ite_eq_left (rfl : p_s.1 = p_s.1), ite_eq_left ⟨hi_div.trans hpq, rfl⟩, hpi, hpx]
   · rw [ite_eq_right hpq, Finset.sum_eq_zero]; intro β _
-    have hneg : ¬ (((finProdFinEquiv (m := 2 ^ (k + t.1)) (n := 2)).symm
-        (finCongr (Nat.pow_succ 2 (k + t.1)) p_s.1)).1 = q_t.1 ∧ j'c.1 = j'c.1) :=
+    have hneg : ¬ (((finProdFinEquiv (m := 2 ^ (k + t.val)) (n := 2)).symm
+        (finCongr (Nat.pow_succ 2 (k + t.val)) p_s.1)).1 = q_t.1 ∧ j'c.1 = j'c.1) :=
       fun ⟨h1, _⟩ ↦ hpq (hi_div.symm.trans h1)
     rw [ite_eq_right hneg, mul_zero]
 
@@ -897,7 +902,7 @@ namespace ButterflyFactors
 /-- Canonical scalar parameter index type for `Matrix.ButterflyFactors R k s r`. -/
 abbrev ParamIndex (k s r : ℕ) : Type :=
   (Fin 2 × Fin (2 ^ (2 * k)) × Fin s × Fin r) ⊕
-    ((Fin 2 × Σ t : Fin k, Fin (2 ^ (k + t.1 + 1)) × Fin (2 ^ (k - (t.1 + 1))) ×
+    ((Fin 2 × Σ t : Fin k, Fin (2 ^ (k + t.val + 1)) × Fin (2 ^ (k - (t.val + 1))) ×
         Fin r × Fin (2 * r)) ⊕
       (Fin (2 ^ k) × Fin (2 ^ k) × Fin r × Fin r))
 
@@ -928,12 +933,12 @@ def coordEquiv (R : Type*) (k s r : ℕ) : ButterflyFactors R k s r ≃ (ParamIn
 theorem card_paramIndex_eq (k s r : ℕ) :
     Fintype.card (ParamIndex k s r) = butterflyParamCount k s r := by
   simp only [ParamIndex, Fintype.card_sum, Fintype.card_prod, Fintype.card_sigma, Fintype.card_fin]
-  have hlev : ∀ t : Fin k, 2 ^ (k + t.1 + 1) * (2 ^ (k - (t.1 + 1)) * (r * (2 * r))) =
+  have hlev : ∀ t : Fin k, 2 ^ (k + t.val + 1) * (2 ^ (k - (t.val + 1)) * (r * (2 * r))) =
       2 * r ^ 2 * 2 ^ (2 * k) := fun t ↦ by
-    have hpow : 2 ^ (k + t.1 + 1) * 2 ^ (k - (t.1 + 1)) = 2 ^ (2 * k) := by
+    have hpow : 2 ^ (k + t.val + 1) * 2 ^ (k - (t.val + 1)) = 2 ^ (2 * k) := by
       rw [← pow_add]; congr 1; omega
-    calc 2 ^ (k + t.1 + 1) * (2 ^ (k - (t.1 + 1)) * (r * (2 * r)))
-        = (2 ^ (k + t.1 + 1) * 2 ^ (k - (t.1 + 1))) * (2 * r ^ 2) := by ring
+    calc 2 ^ (k + t.val + 1) * (2 ^ (k - (t.val + 1)) * (r * (2 * r)))
+        = (2 ^ (k + t.val + 1) * 2 ^ (k - (t.val + 1))) * (2 * r ^ 2) := by ring
       _ = 2 ^ (2 * k) * (2 * r ^ 2) := by rw [hpow]
       _ = 2 * r ^ 2 * 2 ^ (2 * k) := by ring
   simp_rw [hlev, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,

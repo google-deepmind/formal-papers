@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Basic
 
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Winding
 
@@ -483,7 +484,7 @@ holomorphic on `U \ S` and meromorphic at each `s ∈ S`,
 theorem leftSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : Set ℂ}
     (hU : IsOpen U) (hsub : closedLeftHalfDisc c R ⊆ U) {S : Finset ℂ}
     (hS : ∀ s ∈ S, s ∈ openLeftHalfDisc c R) {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hmero : ∀ s ∈ S, MeromorphicAt f s) :
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (_hmero : ∀ s ∈ S, MeromorphicAt f s) :
     verticalSegmentIntegral c R f + leftSemicircleIntegral c R f =
       2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, residue f s := by
   have hpi := Real.pi_pos
@@ -500,11 +501,11 @@ theorem leftSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : S
     intervalIntegral.integral_congr (g := fun t ↦
       deriv (leftHalfDiscBoundary c R) t • f (leftHalfDiscBoundary c R t))
       (fun _ _ ↦ by dsimp only; rw [smul_eq_mul, mul_comm]),
-    classicalResidueTheorem_nullHomologous hU hf (fun s hs _ ↦ hmero s hs)
-      (isPwC1ImmersionOn_leftHalfDiscBoundary hR).isPiecewiseC1On hγU
-      (leftHalfDiscBoundary_closed hR.le) hoff (isNullHomologous_leftHalfDiscBoundary hR hsub)]
+    classicalResidueTheorem_nullHomologous hU hf
+      (isPwC1ImmersionOn_leftHalfDiscBoundary hR).isPiecewiseC1On.absolutelyContinuousOnInterval
+      hγU (leftHalfDiscBoundary_closed hR.le) hoff (isNullHomologous_leftHalfDiscBoundary hR hsub)]
   exact congrArg _ (Finset.sum_congr rfl fun s hs ↦ by
-    rw [windingNumber_leftHalfDiscBoundary_eq_one (hS s hs), one_mul])
+    rw [windingNumber_leftHalfDiscBoundary_eq_one (hS s hs), one_smul])
 
 /-- **Normalized left-semicircular contour residue theorem.** Dividing both sides of
 `leftSemicircular_contour_residue_theorem` by `2 * π * i` recovers `∑ s ∈ S, residue f s`. -/

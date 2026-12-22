@@ -359,17 +359,17 @@ theorem friendshipGraph_isContained_iff {V : Type*} {G : SimpleGraph V} {l : ℕ
   · rintro ⟨v, ⟨g⟩⟩
     let f : Fin 1 ⊕ (Σ _ : Fin l, Fin 2) → V
       | .inl _ => v
-      | .inr u => (g u).1
+      | .inr u => (g u).val
     refine ⟨⟨⟨f, ?_⟩, ?_⟩⟩
     · rintro (u | u) (w | w) hadj
       · simp at hadj
-      · exact (g w).2
-      · exact ((g u).2).symm
+      · exact (g w).property
+      · exact ((g u).property).symm
       · exact g.toHom.map_adj hadj
     · rintro (u | u) (w | w) heq
       · exact congrArg Sum.inl (Subsingleton.elim u w)
-      · exact ((g w).2.ne heq).elim
-      · exact ((g u).2.ne heq.symm).elim
+      · exact ((g w).property.ne heq).elim
+      · exact ((g u).property.ne heq.symm).elim
       · exact congrArg Sum.inr (g.injective (Subtype.ext heq))
 
 /-- Finite-graph form of `SimpleGraph.friendshipGraph_isContained_iff`, stated using
@@ -398,9 +398,9 @@ theorem friendshipGraph_isContained_of_isClique {V : Type*} {G : SimpleGraph V} 
     rw [card_friendshipGraph_verts, Fintype.card_coe]
     exact hcard
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hle
-  refine ⟨⟨⟨fun x ↦ (e x).1, fun {x y} hxy ↦ ?_⟩,
+  refine ⟨⟨⟨fun x ↦ (e x).val, fun {x y} hxy ↦ ?_⟩,
     fun x y hxy ↦ e.injective (Subtype.ext hxy)⟩⟩
-  exact hs (e x).2 (e y).2 (fun heq ↦ hxy.ne (e.injective (Subtype.ext heq)))
+  exact hs (e x).property (e y).property (fun heq ↦ hxy.ne (e.injective (Subtype.ext heq)))
 
 /-- An `F_l`-free graph is `(2 * l + 1)`-clique-free. -/
 theorem cliqueFree_two_mul_add_one_of_not_friendshipGraph {V : Type*} {G : SimpleGraph V} {l : ℕ}

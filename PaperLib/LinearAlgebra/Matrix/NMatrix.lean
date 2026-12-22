@@ -80,6 +80,11 @@ non-reversal and linear complementarity characterizations:
 - `Matrix.exists_isNMatrix_entry_neg_twoByTwo`,
   `Matrix.exists_isNMatrix_entry_pos_not_snr_twoByTwo`,
   `Matrix.exists_entry_neg_not_isNMatrix_twoByTwo`.
+
+## References
+
+* Projesh Nath Choudhury, *Total negativity: Characterizations and single-vector tests*,
+  arXiv:2103.13384 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,12 +327,13 @@ theorem principalMinor_schurComplementEntry {m : ℕ} {K : Type*} [Field K]
   let S : Finset (Fin (m + 1)) := insert k (T.map emb)
   let f : Unit ⊕ T → S := fun x ↦ match x with
     | Sum.inl () => ⟨k, Finset.mem_insert_self k _⟩
-    | Sum.inr u => ⟨k.succAbove u.1, Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩)⟩
+    | Sum.inr u => ⟨k.succAbove u.val, Finset.mem_insert_of_mem
+        (Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩)⟩
   have hf_inj : Function.Injective f := by
     rintro (⟨⟩ | u) (⟨⟩ | v) h
     · rfl
-    · exact absurd (Subtype.ext_iff.mp h).symm (Fin.succAbove_ne k v.1)
-    · exact absurd (Subtype.ext_iff.mp h) (Fin.succAbove_ne k u.1)
+    · exact absurd (Subtype.ext_iff.mp h).symm (Fin.succAbove_ne k v.val)
+    · exact absurd (Subtype.ext_iff.mp h) (Fin.succAbove_ne k u.val)
     · exact congrArg Sum.inr (Subtype.ext (Fin.succAbove_right_injective (Subtype.ext_iff.mp h)))
   have hf_surj : Function.Surjective f := by
     rintro ⟨y, hy⟩
@@ -338,9 +344,9 @@ theorem principalMinor_schurComplementEntry {m : ℕ} {K : Type*} [Field K]
   let e : Unit ⊕ T ≃ S := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
   let A₁₁ : Matrix Unit Unit K := of fun _ _ ↦ B k k
   let G : Matrix Unit Unit K := of fun _ _ ↦ (B k k)⁻¹
-  let B₁₂ : Matrix Unit T K := of fun _ v ↦ B k (k.succAbove v.1)
-  let C₂₁ : Matrix T Unit K := of fun u _ ↦ B (k.succAbove u.1) k
-  let D₂₂ : Matrix T T K := of fun u v ↦ B (k.succAbove u.1) (k.succAbove v.1)
+  let B₁₂ : Matrix Unit T K := of fun _ v ↦ B k (k.succAbove v.val)
+  let C₂₁ : Matrix T Unit K := of fun u _ ↦ B (k.succAbove u.val) k
+  let D₂₂ : Matrix T T K := of fun u v ↦ B (k.succAbove u.val) (k.succAbove v.val)
   have hblocks : (B.submatrix (Subtype.val : S → Fin (m + 1)) Subtype.val).submatrix e e =
       fromBlocks A₁₁ B₁₂ C₂₁ D₂₂ := by
     ext (⟨⟩ | u) (⟨⟩ | v) <;> rfl
@@ -350,7 +356,7 @@ theorem principalMinor_schurComplementEntry {m : ℕ} {K : Type*} [Field K]
   have hschur : D₂₂ - C₂₁ * G * B₁₂ =
       (B.schurComplementEntry k).submatrix (Subtype.val : T → Fin m) Subtype.val := by
     ext u v
-    change D₂₂ u v - (C₂₁ * G * B₁₂) u v = B.schurComplementEntry k u.1 v.1
+    change D₂₂ u v - (C₂₁ * G * B₁₂) u v = B.schurComplementEntry k u.val v.val
     rw [Matrix.mul_apply, Fintype.univ_punit, Finset.sum_singleton, Matrix.mul_apply,
       Fintype.univ_punit, Finset.sum_singleton, schurComplementEntry_apply, div_eq_mul_inv]
     dsimp only [D₂₂, C₂₁, G, B₁₂, of_apply]
@@ -640,7 +646,7 @@ theorem isNMatrix_of_forall_exists_mul_mulVec_pos {ι R : Type*} [Fintype ι] [D
         intro y ⟨up, hup⟩ ⟨vm, hvm⟩
         let x : ι → R := fun i ↦ if hi : i ∈ s then y (e.symm ⟨i, hi⟩) else 0
         have hx_emb : ∀ u, x (emb u) = y u := fun u ↦ by
-          simp [x, emb, (e u).2]
+          simp [x, emb, (e u).property]
         obtain ⟨i, hi⟩ := hsnr x ⟨emb up, by rw [hx_emb]; exact hup⟩
           ⟨emb vm, by rw [hx_emb]; exact hvm⟩
         have his : i ∈ s := by
@@ -653,9 +659,9 @@ theorem isNMatrix_of_forall_exists_mul_mulVec_pos {ι R : Type*} [Fintype ι] [D
         have hBy : (B *ᵥ y) u = (A *ᵥ x) i := by
           simp only [mulVec, dotProduct, B, submatrix_apply]
           have h1 : ∑ v : Fin (m + 2), A (emb u) (emb v) * y v =
-              ∑ v : Fin (m + 2), A (emb u) (e v).1 * x (e v).1 :=
+              ∑ v : Fin (m + 2), A (emb u) (e v).val * x (e v).val :=
             Finset.sum_congr rfl fun v _ ↦ by rw [← hx_emb v]; rfl
-          rw [h1, Equiv.sum_comp e (fun k : s ↦ A (emb u) k.1 * x k.1), heu,
+          rw [h1, Equiv.sum_comp e (fun k : s ↦ A (emb u) k.val * x k.val), heu,
             Finset.sum_coe_sort s (fun k ↦ A i k * x k)]
           exact Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [x, hk]
         exact ⟨u, by rw [hBy, ← hx_emb u, heu]; exact hi⟩

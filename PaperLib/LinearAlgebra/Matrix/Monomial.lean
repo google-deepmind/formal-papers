@@ -37,6 +37,11 @@ preservation of all `PiLp` norms (`0 ≤ p ≤ ∞`), and `[Nontrivial]` positiv
   `Matrix.normalizedHadamardTwoMatrix_def`, `Matrix.normalizedHadamardTwoMatrix_apply`,
   `Matrix.normalizedHadamardTwoMatrix_mem_unitaryGroup`,
   `Matrix.not_isGeneralizedPermutation_normalizedHadamardTwoMatrix`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,7 +227,7 @@ theorem isGeneralizedPermutation_iff_exists_monomialEquiv {U : Matrix d d 𝕜} 
     let u : d → 𝕜ˣ := fun j ↦ Units.mk0 (w (σ j)) (hw_ne (σ j))
     refine ⟨u, σ, fun j ↦ hw (σ j), ?_⟩
     apply LinearMap.toMatrix'.injective
-    rw [LinearMap.toMatrix'_toLin']
+    rw [Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
     ext i j
     rw [hU i j, TauCeti.toMatrix'_monomialEquiv]
     by_cases h : σ j = i
@@ -232,7 +237,7 @@ theorem isGeneralizedPermutation_iff_exists_monomialEquiv {U : Matrix d d 𝕜} 
         ite_eq_right_iff.mpr (fun h' ↦ (h h').elim)]
   · rintro ⟨u, σ, hu, hlin⟩
     have hmat : U = LinearMap.toMatrix' (TauCeti.monomialEquiv u σ : (d → 𝕜) →ₗ[𝕜] d → 𝕜) := by
-      rw [← LinearMap.toMatrix'_toLin' U, hlin]
+      rw [← Matrix.toMatrix'_mulVecLin U, ← Matrix.toLin'_apply', hlin]
     rw [hmat]
     exact toMatrix'_monomialEquiv_isGeneralizedPermutation u σ hu
 
@@ -256,7 +261,7 @@ theorem isGeneralizedPermutation_iff_mem_monomialGroup_and_mem_unitaryGroup {U :
   obtain ⟨u, σ, rfl⟩ := TauCeti.mem_monomialGroup.mp hf
   let M : Matrix d d 𝕜 :=
     LinearMap.toMatrix' (TauCeti.monomialEquiv u σ : (d → 𝕜) →ₗ[𝕜] d → 𝕜)
-  have hmat : U = M := by rw [← LinearMap.toMatrix'_toLin' U, hlin]
+  have hmat : U = M := by rw [← Matrix.toMatrix'_mulVecLin U, ← Matrix.toLin'_apply', hlin]
   have hM (i k : d) : M i k = if σ k = i then (u k : 𝕜) else 0 :=
     TauCeti.toMatrix'_monomialEquiv u σ i k
   have hu : ∀ j : d, ‖(u j : 𝕜)‖ = 1 := fun j ↦ by

@@ -42,6 +42,12 @@ all signed vectors, and proves the exact Boolean-hypercube epigraph convex-hull 
   `Optimization.Combinatorial.lovaszExtension_finsetSum`.
 * `Optimization.Combinatorial.exists_extendedEnvelope_eq_lovaszExtension_witness_fin_two`,
   `Optimization.Combinatorial.exists_mem_epigraph_lovaszExtension_notMem_convexHull_fin_two`.
+
+## References
+
+* Soumya Ranjan Pathy, Hamed Rahimian, *An Intersection Cutting Plane Algorithm for
+  Chance-Constrained Programs with Finite Support*, arXiv:2609.33946 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

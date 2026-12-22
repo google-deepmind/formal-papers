@@ -19,6 +19,11 @@ together with the universal enveloping embedding `FreeLieAlgebra.toFreeAlgebra`:
 * `FreeAlgebra.leftFoxDeriv_comp`, `FreeAlgebra.jacobian`, `FreeAlgebra.jacobian_comp`: chain rule
   and Fox Jacobian composition formula.
 * `FreeLieAlgebra.toFreeAlgebra` and `FreeLieAlgebra.leftFoxDeriv_toFreeAlgebra_lie`.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

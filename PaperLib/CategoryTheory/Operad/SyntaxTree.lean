@@ -556,9 +556,9 @@ noncomputable def quotientHomEquiv {O : Operad.{v}} (R : OperadCon O) (P : Opera
     (O.quotient R ⟶ P) ≃ { f : O ⟶ P // R ≤ OperadCon.ker f } where
   toFun g := ⟨O.quotientMk R ≫ g, fun {I} [Finite I] _ _ hxy ↦
     congrArg g.app (Quotient.sound (s := R.setoid I) hxy)⟩
-  invFun f := O.quotientDesc R f.1 f.2
+  invFun f := O.quotientDesc R f.val f.property
   left_inv _ := quotient_hom_ext (quotientMk_comp_quotientDesc R _ _)
-  right_inv f := Subtype.ext (quotientMk_comp_quotientDesc R f.1 f.2)
+  right_inv f := Subtype.ext (quotientMk_comp_quotientDesc R f.val f.property)
 
 /-- Definitional expansion of `Operad.quotientHomEquiv`. -/
 lemma quotientHomEquiv_def {O : Operad.{v}} (R : OperadCon O) (P : Operad.{v}) :
@@ -574,7 +574,7 @@ lemma quotientHomEquiv_def {O : Operad.{v}} (R : OperadCon O) (P : Operad.{v}) :
 /-- Inverse application of `Operad.quotientHomEquiv`. -/
 @[simp, grind =] lemma quotientHomEquiv_symm_apply {O : Operad.{v}} (R : OperadCon O)
     (P : Operad.{v}) (f : { f : O ⟶ P // R ≤ OperadCon.ker f }) :
-    (O.quotientHomEquiv R P).symm f = O.quotientDesc R f.1 f.2 := rfl
+    (O.quotientHomEquiv R P).symm f = O.quotientDesc R f.val f.property := rfl
 
 /-- Naturality of `Operad.quotientHomEquiv` in the target operad `P` under postcomposition. -/
 theorem quotientHomEquiv_naturality {O : Operad.{v}} (R : OperadCon O) {P Q : Operad.{v}}

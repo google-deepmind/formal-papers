@@ -78,6 +78,11 @@ group of units of special monoids alongside the computable Lallement overlap alg
 ## Formalization notes
 
 None.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +97,7 @@ section MakaninPresentation
 coincide. -/
 @[expose] def unitPieceSetoid {α : Type u} (R : Set (FreeMonoid α)) :
     Setoid (relatorMinimalPieces R) where
-  r u v := mk R u.1 = mk R v.1
+  r u v := mk R u.val = mk R v.val
   iseqv :=
     { refl := fun _ ↦ rfl
       symm := fun h ↦ h.symm
@@ -115,7 +120,7 @@ equivalence class in `UnitPieceClass R`. -/
     (r : FreeMonoid α) (hr : r ∈ R) : FreeGroup (UnitPieceClass R) :=
   let hw : IsUnit (mk R r) := by rw [mk_eq_one_of_mem hr]; exact isUnit_one
   let L := FreeMonoid.minInvertiblePieces (mk R) r hw
-  (L.attach.map fun u ↦ FreeGroup.of ⟦⟨u.1, ⟨r, hr, u.2⟩⟩⟧).prod
+  (L.attach.map fun u ↦ FreeGroup.of ⟦⟨u.val, ⟨r, hr, u.property⟩⟩⟧).prod
 
 /-- Defining relator set of Makanin's group presentation `MakaninGroup R`. -/
 @[expose] noncomputable def makaninRelators {α : Type u} (R : Set (FreeMonoid α)) :
@@ -130,7 +135,7 @@ noncomputable abbrev MakaninGroup {α : Type u} (R : Set (FreeMonoid α)) : Type
 
 private noncomputable def unitPieceGenMap {α : Type u} (R : Set (FreeMonoid α)) :
     UnitPieceClass R → (SpecialMonoid R)ˣ :=
-  Quotient.lift (fun u ↦ (isUnit_of_mem_relatorMinimalPieces u.2).unit)
+  Quotient.lift (fun u ↦ (isUnit_of_mem_relatorMinimalPieces u.property).unit)
     fun _ _ huv ↦ Units.ext huv
 
 private lemma coe_lift_unitPieceGenMap {α : Type u} (R : Set (FreeMonoid α)) (r : FreeMonoid α)
@@ -149,7 +154,7 @@ private lemma coe_lift_unitPieceGenMap {α : Type u} (R : Set (FreeMonoid α)) (
       rw [Quotient.lift_mk, IsUnit.unit_spec, List.map_cons, List.prod_cons, map_mul]
   let hw : IsUnit (mk R r) := by rw [mk_eq_one_of_mem hr]; exact isUnit_one
   let L := FreeMonoid.minInvertiblePieces (mk R) r hw
-  let Ls : List (relatorMinimalPieces R) := L.attach.map fun u ↦ ⟨u.1, ⟨r, hr, u.2⟩⟩
+  let Ls : List (relatorMinimalPieces R) := L.attach.map fun u ↦ ⟨u.val, ⟨r, hr, u.property⟩⟩
   have hmap1 : makaninWordRelator R r hr = (Ls.map fun u ↦ FreeGroup.of ⟦u⟧).prod := by
     simp only [makaninWordRelator, Ls, List.map_map]
     rfl
@@ -171,7 +176,7 @@ noncomputable def makaninGroupHom {α : Type u} (R : Set (FreeMonoid α)) :
 @[simp] theorem makaninGroupHom_of {α : Type u} (R : Set (FreeMonoid α))
     (u : relatorMinimalPieces R) :
     ((makaninGroupHom R (PresentedGroup.of ⟦u⟧) : (SpecialMonoid R)ˣ) : SpecialMonoid R) =
-      mk R u.1 := by
+      mk R u.val := by
   dsimp only [makaninGroupHom]
   rw [PresentedGroup.toGroup.of]
   rfl
@@ -217,7 +222,7 @@ theorem bijective_makaninGroupHom {α : Type u} (R : Set (FreeMonoid α)) :
   have hrel_eq : ∀ (r : FreeMonoid α) (hr : r ∈ R),
       ((FreeMonoid.minInvertiblePieces (mk R) r
         (by rw [mk_eq_one_of_mem hr]; exact isUnit_one)).attach.map
-        fun u ↦ p_of ⟨u.1, ⟨r, hr, u.2⟩⟩).prod = 1 := by
+        fun u ↦ p_of ⟨u.val, ⟨r, hr, u.property⟩⟩).prod = 1 := by
     intro r hr
     have hmk : PresentedGroup.mk (makaninRelators R) (makaninWordRelator R r hr) = 1 :=
       (QuotientGroup.eq_one_iff (N := Subgroup.normalClosure (makaninRelators R)) _).mpr
@@ -227,13 +232,13 @@ theorem bijective_makaninGroupHom {α : Type u} (R : Set (FreeMonoid α)) :
   have hinv_rep : ∀ u : relatorMinimalPieces R,
       ∃ L : List (relatorMinimalPieces R), (p_of u)⁻¹ = (L.map p_of).prod := by
     intro u
-    rcases u.2 with ⟨r, hr, hu⟩
+    rcases u.property with ⟨r, hr, hu⟩
     let hw : IsUnit (mk R r) := by rw [mk_eq_one_of_mem hr]; exact isUnit_one
     let L := FreeMonoid.minInvertiblePieces (mk R) r hw
-    let Ls : List (relatorMinimalPieces R) := L.attach.map fun v ↦ ⟨v.1, ⟨r, hr, v.2⟩⟩
+    let Ls : List (relatorMinimalPieces R) := L.attach.map fun v ↦ ⟨v.val, ⟨r, hr, v.property⟩⟩
     have hu_mem : u ∈ Ls := by
       rw [List.mem_map]
-      exact ⟨⟨u.1, hu⟩, List.mem_attach L ⟨u.1, hu⟩, Subtype.ext rfl⟩
+      exact ⟨⟨u.val, hu⟩, List.mem_attach L ⟨u.val, hu⟩, Subtype.ext rfl⟩
     obtain ⟨L₁, L₂, hsplit⟩ := List.append_of_mem hu_mem
     have hprod1 : (Ls.map p_of).prod = 1 := by
       simpa only [Ls, List.map_map, Function.comp_def] using hrel_eq r hr
@@ -294,13 +299,13 @@ noncomputable def makaninGroupEquiv {α : Type u} (R : Set (FreeMonoid α)) :
 theorem makaninGroupEquiv_of {α : Type u} (R : Set (FreeMonoid α))
     (u : relatorMinimalPieces R) :
     ((makaninGroupEquiv R (PresentedGroup.of ⟦u⟧) : (SpecialMonoid R)ˣ) : SpecialMonoid R) =
-      mk R u.1 := by
+      mk R u.val := by
   rw [makaninGroupEquiv_apply, makaninGroupHom_of]
 
 /-- Inverse evaluation of `(makaninGroupEquiv R).symm` on a unit representing `mk R u.1`. -/
 theorem makaninGroupEquiv_symm_of {α : Type u} (R : Set (FreeMonoid α))
     (u : relatorMinimalPieces R) {x : (SpecialMonoid R)ˣ}
-    (hx : (x : SpecialMonoid R) = mk R u.1) :
+    (hx : (x : SpecialMonoid R) = mk R u.val) :
     (makaninGroupEquiv R).symm x = PresentedGroup.of ⟦u⟧ := by
   rw [(makaninGroupEquiv R).symm_apply_eq]
   apply Units.ext
@@ -345,14 +350,14 @@ unique minimal invertible piece decomposition of `r`. -/
   let hw : IsUnit (mk ({r} : Set (FreeMonoid α)) r) := by
     rw [mk_eq_one_of_mem (Set.mem_singleton r)]; exact isUnit_one
   let L := FreeMonoid.minInvertiblePieces (mk ({r} : Set (FreeMonoid α))) r hw
-  (L.attach.map fun u ↦ FreeGroup.of ⟨u.1, ⟨r, Set.mem_singleton r, u.2⟩⟩).prod
+  (L.attach.map fun u ↦ FreeGroup.of ⟨u.val, ⟨r, Set.mem_singleton r, u.property⟩⟩).prod
 
 /-- Definitional unfolding of `SpecialMonoid.adjanOneRelatorWord`. -/
 theorem adjanOneRelatorWord_def {α : Type u} (r : FreeMonoid α) :
     adjanOneRelatorWord r =
       ((FreeMonoid.minInvertiblePieces (mk ({r} : Set (FreeMonoid α))) r
           (by rw [mk_eq_one_of_mem (Set.mem_singleton r)]; exact isUnit_one)).attach.map
-        fun u ↦ FreeGroup.of ⟨u.1, ⟨r, Set.mem_singleton r, u.2⟩⟩).prod :=
+        fun u ↦ FreeGroup.of ⟨u.val, ⟨r, Set.mem_singleton r, u.property⟩⟩).prod :=
   rfl
 
 /-- Unquotiented one-relator group presentation on `relatorMinimalPieces {r}` associated with a
@@ -364,7 +369,7 @@ noncomputable abbrev AdjanOneRelatorGroup {α : Type u} (r : FreeMonoid α) : Ty
 private noncomputable def adjanOneRelatorGenMap {α : Type u} (r : FreeMonoid α) :
     relatorMinimalPieces ({r} : Set (FreeMonoid α)) →
       (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ :=
-  fun u ↦ (isUnit_of_mem_relatorMinimalPieces u.2).unit
+  fun u ↦ (isUnit_of_mem_relatorMinimalPieces u.property).unit
 
 /-- Canonical homomorphism `AdjanOneRelatorGroup r →* (SpecialMonoid {r})ˣ` mapping each
 minimal invertible piece `u ∈ relatorMinimalPieces {r}` to `mk {r} u.1`. -/
@@ -377,7 +382,7 @@ noncomputable def adjanOneRelatorHom {α : Type u} (r : FreeMonoid α) :
     let hw' : IsUnit (mk R₁ r) := by rw [mk_eq_one_of_mem (Set.mem_singleton r)]; exact isUnit_one
     let L := FreeMonoid.minInvertiblePieces (mk R₁) r hw'
     let Ls : List (relatorMinimalPieces R₁) :=
-      L.attach.map fun u ↦ ⟨u.1, ⟨r, Set.mem_singleton r, u.2⟩⟩
+      L.attach.map fun u ↦ ⟨u.val, ⟨r, Set.mem_singleton r, u.property⟩⟩
     have hword : adjanOneRelatorWord r = (Ls.map FreeGroup.of).prod := by
       simp only [adjanOneRelatorWord, Ls, List.map_map]; rfl
     have hprod : ∀ K : List (relatorMinimalPieces R₁),
@@ -401,7 +406,7 @@ noncomputable def adjanOneRelatorHom {α : Type u} (r : FreeMonoid α) :
     ((adjanOneRelatorHom r (PresentedGroup.of u) :
         (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ) :
       SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1 := by
+      mk ({r} : Set (FreeMonoid α)) u.val := by
   dsimp only [adjanOneRelatorHom]
   rw [PresentedGroup.toGroup.of]
   rfl
@@ -426,7 +431,7 @@ theorem bijective_adjanOneRelatorHom {α : Type u} (r : FreeMonoid α) :
   let hw : IsUnit (mk R₁ r) := by rw [mk_eq_one_of_mem (Set.mem_singleton r)]; exact isUnit_one
   let L := FreeMonoid.minInvertiblePieces (mk R₁) r hw
   let Ls : List (relatorMinimalPieces R₁) :=
-    L.attach.map fun u ↦ ⟨u.1, ⟨r, Set.mem_singleton r, u.2⟩⟩
+    L.attach.map fun u ↦ ⟨u.val, ⟨r, Set.mem_singleton r, u.property⟩⟩
   have hword : adjanOneRelatorWord r = (Ls.map FreeGroup.of).prod := by
     simp only [adjanOneRelatorWord, Ls, List.map_map]; rfl
   have hmakanin : makaninWordRelator R₁ r (Set.mem_singleton r) =
@@ -445,7 +450,8 @@ theorem bijective_adjanOneRelatorHom {α : Type u} (r : FreeMonoid α) :
     Quotient.lift (fun u ↦ PresentedGroup.of u) fun u v huv ↦
       congrArg PresentedGroup.of
         (Subtype.ext
-          (PaperLib.GroupTheory.Semigroup.injOn_mk_relatorMinimalPieces_singleton r u.2 v.2 huv))
+          (PaperLib.GroupTheory.Semigroup.injOn_mk_relatorMinimalPieces_singleton r u.property
+              v.property huv))
   let fromMak : MakaninGroup R₁ →* AdjanOneRelatorGroup r :=
     PresentedGroup.toGroup (f := qInv) fun w hw' ↦ by
       rcases hw' with ⟨q, hq', rfl⟩
@@ -516,7 +522,7 @@ theorem adjanOneRelatorEquiv_of {α : Type u} (r : FreeMonoid α)
     ((adjanOneRelatorEquiv r (PresentedGroup.of u) :
         (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ) :
       SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1 := by
+      mk ({r} : Set (FreeMonoid α)) u.val := by
   rw [adjanOneRelatorEquiv_apply, adjanOneRelatorHom_of]
 
 /-- Inverse evaluation of `(adjanOneRelatorEquiv r).symm` on a unit representing `mk {r} u.1`. -/
@@ -524,7 +530,7 @@ theorem adjanOneRelatorEquiv_symm_of {α : Type u} (r : FreeMonoid α)
     (u : relatorMinimalPieces ({r} : Set (FreeMonoid α)))
     {x : (SpecialMonoid ({r} : Set (FreeMonoid α)))ˣ}
     (hx : (x : SpecialMonoid ({r} : Set (FreeMonoid α))) =
-      mk ({r} : Set (FreeMonoid α)) u.1) :
+      mk ({r} : Set (FreeMonoid α)) u.val) :
     (adjanOneRelatorEquiv r).symm x = PresentedGroup.of u := by
   rw [(adjanOneRelatorEquiv r).symm_apply_eq]
   apply Units.ext
@@ -1297,7 +1303,7 @@ theorem makaninGroupHom_singleton_one_bijective (α : Type u) :
   have hempty : IsEmpty (UnitPieceClass R) := by
     refine ⟨fun q ↦ Quotient.inductionOn q fun u ↦ ?_⟩
     rw [hmin] at u
-    exact u.2
+    exact u.property
   have hsub : Subsingleton (MakaninGroup R) := by
     refine ⟨fun x y ↦ ?_⟩
     obtain ⟨wx, rfl⟩ := PresentedGroup.mk_surjective _ x

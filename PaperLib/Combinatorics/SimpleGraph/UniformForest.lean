@@ -7,7 +7,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 
 import Mathlib.Basic.Real.Basic
 import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
@@ -64,6 +65,11 @@ triangle (`cycleGraph 3`) under standard Lean axioms.
   `Graph.KahnWinklerMultigraphConjecture.kahnWinklerConjecture`: multigraph uniform forest
   correlation, universe-polymorphic characterization, agreement on `Graph.ofSimpleGraph`, and
   implication from the multigraph conjecture to `SimpleGraph.KahnWinklerConjecture`.
+
+## References
+
+* Anish Gupta, *Edges of the uniform random forest of $K_n$ are pairwise negatively correlated
+  for every $n$*, arXiv:2609.26134 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +213,7 @@ theorem forestPairCount_eq_zero_of_notMem_left [Fintype V] {G : SimpleGraph V} {
 
 private lemma mem_edgeSet_comap_symm {e : V ≃ W} {F : SimpleGraph V} {a : Sym2 V} :
     Sym2.map e a ∈ (F.comap e.symm).edgeSet ↔ a ∈ F.edgeSet := by
-  induction a with | h u v => simp [mem_edgeSet]
+  induction a with | mk u v => simp [mem_edgeSet]
 
 private lemma comap_symm_comap_eq (e : V ≃ W) (K : SimpleGraph W) :
     (K.comap e).comap e.symm = K := by ext u v; simp
@@ -581,7 +587,7 @@ theorem forestStrictPairwiseNegCorrAt_iff_mul_lt [Fintype V] (G : SimpleGraph V)
 
 private lemma map_mem_edgeSet_iff {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     {e : Sym2 V} : Sym2.map φ e ∈ H.edgeSet ↔ e ∈ G.edgeSet := by
-  induction e with | h u v => exact φ.map_rel_iff
+  induction e with | mk u v => exact φ.map_rel_iff
 
 private lemma iso_rel_edgePair_iff [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (φ : G ≃g H) (R : ℝ → ℝ → Prop) :
@@ -1101,32 +1107,32 @@ private def isoRestrict {G : Graph α β} {H : Graph α' β'} (φ : Iso G H) {F 
       (φ.vertexEquiv.trans (Equiv.subtypeEquivRight fun _ ↦ by rw [H.vertexSet_restrict]))
   edgeEquiv :=
     { toFun := fun e ↦
-        ⟨(φ.edgeEquiv ⟨e.1, e.2.1⟩ : β'), by
+        ⟨(φ.edgeEquiv ⟨e.val, e.property.1⟩ : β'), by
           rw [H.edgeSet_restrict]
-          refine ⟨(φ.edgeEquiv ⟨e.1, e.2.1⟩).2, ?_⟩
-          rw [φ.mem_mapEdgeSet_iff F (φ.edgeEquiv ⟨e.1, e.2.1⟩)]
-          simpa using e.2.2⟩
+          refine ⟨(φ.edgeEquiv ⟨e.val, e.property.1⟩).property, ?_⟩
+          rw [φ.mem_mapEdgeSet_iff F (φ.edgeEquiv ⟨e.val, e.property.1⟩)]
+          simpa using e.property.2⟩
       invFun := fun e' ↦
-        ⟨(φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩ : β), by
+        ⟨(φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩ : β), by
           rw [G.edgeSet_restrict]
-          exact ⟨(φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).2,
-            (φ.mem_mapEdgeSet_iff F ⟨e'.1, e'.2.1⟩).mp e'.2.2⟩⟩
+          exact ⟨(φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).property,
+            (φ.mem_mapEdgeSet_iff F ⟨e'.val, e'.property.1⟩).mp e'.property.2⟩⟩
       left_inv := fun e ↦ by ext; simp
       right_inv := fun e' ↦ by ext; simp }
   map_isLink_iff := by
     intro e x y
-    have heF : e.1 ∈ F := e.2.2
-    have heG : e.1 ∈ E(G) := hF heF
-    let xv : α := x.1
-    let yv : α := y.1
+    have heF : e.val ∈ F := e.property.2
+    have heG : e.val ∈ E(G) := hF heF
+    let xv : α := x.val
+    let yv : α := y.val
     have hx : xv ∈ V(G) := by
-      have h : xv ∈ V(G.restrict F) := x.2; rwa [G.vertexSet_restrict] at h
+      have h : xv ∈ V(G.restrict F) := x.property; rwa [G.vertexSet_restrict] at h
     have hy : yv ∈ V(G) := by
-      have h : yv ∈ V(G.restrict F) := y.2; rwa [G.vertexSet_restrict] at h
+      have h : yv ∈ V(G.restrict F) := y.property; rwa [G.vertexSet_restrict] at h
     rw [restrict_isLink, restrict_isLink]
-    have hmap := φ.map_isLink_iff ⟨e.1, heG⟩ ⟨xv, hx⟩ ⟨yv, hy⟩
-    have hmem : (φ.edgeEquiv ⟨e.1, heG⟩ : β') ∈ φ.mapEdgeSet F := by
-      rw [φ.mem_mapEdgeSet_iff F (φ.edgeEquiv ⟨e.1, heG⟩)]; simpa using heF
+    have hmap := φ.map_isLink_iff ⟨e.val, heG⟩ ⟨xv, hx⟩ ⟨yv, hy⟩
+    have hmem : (φ.edgeEquiv ⟨e.val, heG⟩ : β') ∈ φ.mapEdgeSet F := by
+      rw [φ.mem_mapEdgeSet_iff F (φ.edgeEquiv ⟨e.val, heG⟩)]; simpa using heF
     exact ⟨fun ⟨_, hl⟩ ↦ ⟨heF, hmap.mp hl⟩, fun ⟨_, hl⟩ ↦ ⟨hmem, hmap.mpr hl⟩⟩
 
 private lemma mapEdgeSet_mem_forestSets_iff {G : Graph α β} {H : Graph α' β'} (φ : Iso G H)
@@ -1193,9 +1199,9 @@ theorem Iso.forestPairwiseNegCorrAt_iff {G : Graph α β} {H : Graph α' β'} (�
     have hef : (e : β) ≠ (f : β) := fun hEq ↦ hef' (by
       have hsub : e = f := Subtype.ext hEq; rw [← he_eq, ← hf_eq, hsub])
     rw [← he_eq, ← hf_eq, ← φ.forestJointProb_eq e f, ← φ.forestProb_eq e, ← φ.forestProb_eq f]
-    exact h e.2 f.2 hef
+    exact h e.property f.property hef
   · rw [φ.forestJointProb_eq ⟨e, he⟩ ⟨f, hf⟩, φ.forestProb_eq ⟨e, he⟩, φ.forestProb_eq ⟨f, hf⟩]
-    exact h (φ.edgeEquiv ⟨e, he⟩).2 (φ.edgeEquiv ⟨f, hf⟩).2
+    exact h (φ.edgeEquiv ⟨e, he⟩).property (φ.edgeEquiv ⟨f, hf⟩).property
       fun hEq ↦ hef (congrArg Subtype.val (φ.edgeEquiv.injective (Subtype.ext hEq)))
 
 /-- **Multigraph Kahn--Winkler Conjecture** (Grimmett--Winkler, *Combin. Probab. Comput.* 13
@@ -1226,7 +1232,7 @@ private noncomputable def reindexGraph {G₀ V₀ E₀ : Type*} (G : Graph G₀ 
       (fun h ↦ ev.symm.injective (Subtype.ext h))
   edge_mem_iff_exists_isLink b := by
     simp only [Set.mem_univ, true_iff]
-    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm b).2
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm b).property
     exact ⟨ev ⟨x, hxy.left_mem⟩, ev ⟨y, hxy.right_mem⟩, by simpa using hxy⟩
 
 private noncomputable def isoReindexGraph {V₀ E₀ : Type*} (G : Graph α β)

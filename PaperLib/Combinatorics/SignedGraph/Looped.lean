@@ -81,6 +81,12 @@ types, the frustration and antibalancing indices, the quadratic antibalancing ob
   `SimpleGraph.LoopedSignedGraph.frustratedFourCycle`,
   `SimpleGraph.LoopedSignedGraph.antibalancedTriangle`,
   and `SimpleGraph.LoopedSignedGraph.mixedLoopMatrixGraph`.
+
+## References
+
+* Eric Goles, Pedro Montealegre, Martín Ríos-Wilson, Sylvain Sené, *Dynamical Stability of
+  Threshold Networks over Undirected Signed Graphs*, arXiv:2309.01854 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -297,7 +303,7 @@ def ofMatrix (W : Matrix V V ℤ) (hsym : W.IsSymm)
       (if h1 : W i j = 1 then ⟨some 1, by simp [h1]⟩
        else if h2 : W i j = -1 then ⟨some (-1), by simp [h2]⟩
        else ⟨none, by rcases hval i j with h | h | h <;> simp_all⟩ :
-         { o : Option ℤˣ // weightInt o = W i j }).1,
+         { o : Option ℤˣ // weightInt o = W i j }).val,
      fun i j ↦ by
        dsimp only
        have hij := hsym.apply i j
@@ -506,11 +512,11 @@ theorem toSimpleGraph_induce (G : LoopedSignedGraph V) (S : Set V) :
 
 @[simp, grind =]
 theorem matrixWeight_induce (G : LoopedSignedGraph V) (S : Set V) (i j : S) :
-    (G.induce S).matrixWeight i j = G.matrixWeight i.1 j.1 := rfl
+    (G.induce S).matrixWeight i j = G.matrixWeight i.val j.val := rfl
 
 @[simp, grind =]
 theorem loopWeight_induce (G : LoopedSignedGraph V) (S : Set V) (v : S) :
-    (G.induce S).loopWeight v = G.loopWeight v.1 := rfl
+    (G.induce S).loopWeight v = G.loopWeight v.val := rfl
 
 @[simp, grind =]
 theorem edgeSign_induce (G : LoopedSignedGraph V) (S : Set V) (e : Sym2 S) :

@@ -34,6 +34,9 @@ second time derivatives of `γ_ε` and `O(ε²)` bounds on `H (γ_ε t) - H p₀
 * N. Malhotra and S. Wiggins, *Geometric structures, lobe dynamics, and Lagrangian transport in
   flows with aperiodic time-dependence, with applications to Rossby wave flow*, J. Nonlinear Sci.
   8 (1998), 401–456.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

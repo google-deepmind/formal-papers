@@ -352,11 +352,11 @@ def strongNonDivergenceOpL {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p →L[ℝ]
       Lp ℝ p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))) :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ strongNonDivergenceOpWkpL ha_cont ha_ell hb hbβ hc hcγ u.1
-      map_add' := fun u v ↦ map_add _ u.1 v.1
-      map_smul' := fun r u ↦ map_smul _ r u.1 }
+    { toFun := fun u ↦ strongNonDivergenceOpWkpL ha_cont ha_ell hb hbβ hc hcγ u.val
+      map_add' := fun u v ↦ map_add _ u.val v.val
+      map_smul' := fun r u ↦ map_smul _ r u.val }
     ‖strongNonDivergenceOpWkpL ha_cont ha_ell hb hbβ hc hcγ‖
-    fun u ↦ (strongNonDivergenceOpWkpL ha_cont ha_ell hb hbβ hc hcγ).le_opNorm u.1
+    fun u ↦ (strongNonDivergenceOpWkpL ha_cont ha_ell hb hbβ hc hcγ).le_opNorm u.val
 
 theorem strongNonDivergenceOpL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {Omega : Opens (EuclideanSpace ℝ (Fin n))}
@@ -371,8 +371,8 @@ theorem strongNonDivergenceOpL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ 
     (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))), |c x| ≤ γ)
     (u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p) :
     (strongNonDivergenceOpL ha_cont ha_ell hb hbβ hc hcγ u : EuclideanSpace ℝ (Fin n) → ℝ)
-      =ᵐ[volume.restrict Omega] strongNonDivergenceOp a b c u.1 :=
-  strongNonDivergenceOpWkpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ u.1
+      =ᵐ[volume.restrict Omega] strongNonDivergenceOp a b c u.val :=
+  strongNonDivergenceOpWkpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ u.val
 
 /-- The strong Laplacian `Δ = strongNonDivergenceOp (fun _ ↦ 1) 0 0` as a bounded linear operator
 on `ZeroTraceW2p volume Omega p`. -/
@@ -390,7 +390,7 @@ theorem laplacianZeroTraceL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (Omega : Opens (EuclideanSpace ℝ (Fin n)))
     (u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p) :
     (laplacianZeroTraceL Omega u : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict Omega]
-      strongNonDivergenceOp (fun _ ↦ 1) 0 0 u.1 :=
+      strongNonDivergenceOp (fun _ ↦ 1) 0 0 u.val :=
   strongNonDivergenceOpL_apply_ae _ _ _ _ _ _ u
 
 end StrongOpCLM
@@ -560,7 +560,7 @@ theorem lineMap_strongNonDivergenceOpL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact
         (strongNonDivergenceOpL ha_cont ha_ell hb hbβ hc hcγ) t u :
         Lp ℝ p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))))) :
         EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[volume.restrict Omega]
-      strongNonDivergenceOp (homotopyA a t) (homotopyB b t) (homotopyC c t) u.1 := by
+      strongNonDivergenceOp (homotopyA a t) (homotopyB b t) (homotopyC c t) u.val := by
   let L₀ := laplacianZeroTraceL (p := p) Omega
   let L₁ := strongNonDivergenceOpL (p := p) ha_cont ha_ell hb hbβ hc hcγ
   have hlm : AffineMap.lineMap L₀ L₁ t u = (1 - t) • L₀ u + t • L₁ u := by
@@ -578,19 +578,19 @@ theorem lineMap_strongNonDivergenceOpL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact
   have hsum :
       (1 - t) * ∑ i : Fin n, ∑ j : Fin n,
           (1 : Matrix (Fin n) (Fin n) ℝ) i j *
-            ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+            ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ +
         t * ∑ i : Fin n, ∑ j : Fin n,
           a x i j *
-            ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+            ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ =
       ∑ i : Fin n, ∑ j : Fin n,
           ((1 - t) * (1 : Matrix (Fin n) (Fin n) ℝ) i j) *
-            ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+            ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ +
         ∑ i : Fin n, ∑ j : Fin n,
           (t * a x i j) *
-            ⟪Wkp.iteratedGradient 1 u.1 x (EuclideanSpace.single i 1),
+            ⟪Wkp.iteratedGradient 1 u.val x (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ := by
     simp only [Finset.mul_sum, mul_assoc]
   linarith
@@ -630,12 +630,12 @@ def homotopyOpL {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
           (lam := 1) (Lam := 1) (β := 0) (γ := 0) continuousOn_const
           (uniformlyEllipticOn_const_one_one (Omega : Set (EuclideanSpace ℝ (Fin n))))
           aestronglyMeasurable_const (Filter.Eventually.of_forall fun _ ↦ by simp)
-          aestronglyMeasurable_const (Filter.Eventually.of_forall fun _ ↦ by simp) u.1).2
+          aestronglyMeasurable_const (Filter.Eventually.of_forall fun _ ↦ by simp) u.val).2
       have hL1 : ‖strongNonDivergenceOpL (p := p) ha_cont ha_ell hb hbβ hc hcγ u‖ ≤
           ((n : ℝ) ^ 2 * Lam + max β 0 + max γ 0) * ‖u‖ := by
         rw [Lp.norm_eq_lpNorm_of_ae_eq
           (strongNonDivergenceOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ u)]
-        exact (memLp_strongNonDivergenceOp ha_cont ha_ell hb hbβ hc hcγ u.1).2
+        exact (memLp_strongNonDivergenceOp ha_cont ha_ell hb hbβ hc hcγ u.val).2
       have h1 : ‖(1 - t) • laplacianZeroTraceL (p := p) Omega u‖ ≤
           |1 - t| * ((n : ℝ) ^ 2 * 1 + max (0 : ℝ) 0 + max (0 : ℝ) 0) * ‖u‖ := by
         rw [norm_smul, Real.norm_eq_abs, mul_assoc]
@@ -734,7 +734,7 @@ theorem homotopyOpL_apply_ae {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (t : ℝ) (u : ZeroTraceW2p (volume : Measure (EuclideanSpace ℝ (Fin n))) Omega p) :
     (homotopyOpL ha_cont ha_ell hb hbβ hc hcγ t u : EuclideanSpace ℝ (Fin n) → ℝ)
       =ᵐ[volume.restrict Omega]
-        strongNonDivergenceOp (homotopyA a t) (homotopyB b t) (homotopyC c t) u.1 := by
+        strongNonDivergenceOp (homotopyA a t) (homotopyB b t) (homotopyC c t) u.val := by
   rw [homotopyOpL_eq_lineMap]
   exact lineMap_strongNonDivergenceOpL_apply_ae ha_cont ha_ell hb hbβ hc hcγ t u
 
@@ -908,7 +908,7 @@ theorem exists_flat_wkp2_cutoff_zeroTrace {n : ℕ} {hn : 0 < n}
     by_cases hy : y ∈ (ch.flatSlice : Set (EuclideanSpace ℝ (Fin n)))
     · simp only [indicator_of_mem hy, h3 hy, Wkp.value_firstOrder]
     · simp only [indicator_of_notMem hy]
-  exact ⟨w, hw_eq ▸ w_ext.2, hw_val⟩
+  exact ⟨w, hw_eq ▸ w_ext.property, hw_val⟩
 
 /-- Uniform bounds on `|ζ|`, `‖∇ζ‖`, and `‖D²ζ‖` for a smooth compactly supported `[0, 1]`-valued
 cutoff function `ζ`. -/

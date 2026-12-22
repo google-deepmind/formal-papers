@@ -32,6 +32,11 @@ infinite-product polynomial envelope on $[-1, 1]$ and endpoint second derivative
   `Real.deriv_jacobiTheta₂Cos_right_bounds_small_of_sin_nonpos`,
   `Real.deriv_jacobiTheta₂Cos_right_bounds_small_of_sin_neg`: small-$X$ two-sided bounds on
   $\frac{\partial}{\partial Y}\vartheta(X; Y)$ for $0 < X < \pi / (\pi + 2)$.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On minima of difference of theta functions and application to
+  hexagonal crystallization*, arXiv:2203.00264 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem jacobiThetaMu_le_add_div {X : ℝ} (hX : 0 < X) (hr : 2 * Real.exp (-6 *
     (by rw [tsum_mul_left, tsum_geometric_of_lt_one hq0 hr, div_eq_mul_inv])
   have hexp_le : Real.exp (-Real.pi * (((k + 1 + 2 : ℕ) : ℝ) ^ 2 - 1) * X) ≤
       Real.exp (-8 * Real.pi * X) * (Real.exp (-6 * Real.pi * X)) ^ k := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]
+    rw [← exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]
     have hk : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
     have hdeg : (8 : ℝ) + 6 * (k : ℝ) ≤ ((k + 1 + 2 : ℕ) : ℝ) ^ 2 - 1 := by push_cast; nlinarith
     linarith [mul_le_mul_of_nonneg_right hdeg (mul_pos Real.pi_pos hX).le]
@@ -518,7 +523,7 @@ private lemma two_pi_mul_deriv_thetaProdAux_bounds {X : ℝ} (hX₀ : 0 < X)
       (summable_poisson_deriv2_term hX₀ 0); simp only [two_smul] at hsplit₀
     have hf₀_tail : 0 ≤ ∑' n : ℕ+, f₀ n := tsum_nonneg fun n ↦ by
       simp only [f₀, sub_zero]; refine mul_nonneg ?_ (Real.exp_pos _).le
-      have hpos : (1 : ℝ) ≤ ((n : ℤ) : ℝ) := by exact_mod_cast n.2
+      have hpos : (1 : ℝ) ≤ ((n : ℤ) : ℝ) := by exact_mod_cast n.property
       have h2pi : 1 * X ≤ 2 * Real.pi * ((n : ℤ) : ℝ) ^ 2 := by nlinarith [Real.pi_gt_three]
       rwa [sub_nonneg, le_div_iff₀ hX₀]
     have hge : (-1 : ℝ) ≤ ∑' n : ℤ, f₀ n := by

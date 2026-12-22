@@ -187,7 +187,7 @@ private lemma exp_neg_half_mul_sq_le_brezis {φ w g : ℝ → ℝ} {a b c r : �
   have hFr : Real.exp (-W r) * (φ r ^ 2 / 2) ≤ F r :=
     mul_le_mul_of_nonneg_left hle_r (Real.exp_nonneg _)
   have hlhs : (Real.exp (-(1 / 2) * W r) * φ r) ^ 2 / 2 = Real.exp (-W r) * (φ r ^ 2 / 2) := by
-    rw [mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-(1 / 2 : ℝ) * W r) = -W r by
+    rw [mul_pow, ← exp_natCast_mul, show (2 : ℕ) * (-(1 / 2 : ℝ) * W r) = -W r by
       push_cast; ring]; ring
   change (Real.exp (-(1 / 2) * W r) * φ r) ^ 2 / 2 ≤
     c ^ 2 / 2 + ∫ s in a..r,
@@ -607,7 +607,7 @@ theorem sq_add_dissip_le_of_l2_forcing {φ D w f : ℝ → ℝ} {a b c α : ℝ}
       simpa only [zero_mul, intervalIntegral.integral_zero, add_zero, hC0_sq] using
         hφ_int_bound r hr) t ⟨ht.1, le_rfl⟩
   refine hres.2.trans_eq ?_
-  rw [intervalIntegral.integral_zero, add_zero, mul_pow, ← Real.exp_nat_mul,
+  rw [intervalIntegral.integral_zero, add_zero, mul_pow, ← exp_natCast_mul,
     show (2 : ℕ) * ((1 / 2 : ℝ) * ∫ s in a..t, (w s + α)) = ∫ s in a..t, (w s + α) by
       push_cast; ring, mul_div_right_comm, hC0_sq]
 

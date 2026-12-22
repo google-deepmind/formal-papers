@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Combinatorics.Graph.Maps
-public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut
+public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
+public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Restriction
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Isomorphism
 public import TauCeti.Combinatorics.Graph.Orientation.Indegree
 
@@ -44,6 +45,11 @@ parity (cycle--cut orthogonality) on arbitrary multigraphs.
   `Graph.Walk.IsCycle.even_ncard_setOf_mem_edges_inter_edgeCut`,
   `Graph.Walk.IsCycle.ncard_setOf_mem_edges_inter_edgeCut_ne_one`: walk--edge-cut crossing parity
   and cycle--cut orthogonality on arbitrary multigraphs.
+
+## References
+
+* Per Austrin, Kilian Risse, *Perfect Matching in Random Graphs is as Hard as Tseitin*,
+  arXiv:2201.10835 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ structure Hom (G : Graph α β) (H : Graph α' β') where
 namespace Hom
 
 /-- Subtype-indexed form of link preservation along a multigraph homomorphism. -/
-theorem map_isLink_coe (φ : G.Hom H) {e : E(G)} {x y : V(G)} (h : G.IsLink e.1 x.1 y.1) :
+theorem map_isLink_coe (φ : G.Hom H) {e : E(G)} {x y : V(G)} (h : G.IsLink e.val x.val y.val) :
     H.IsLink (φ.edgeFun e) (φ.vertexFun x) (φ.vertexFun y) := by
   simpa only [Subtype.coe_eta] using φ.map_isLink h
 
@@ -123,8 +129,8 @@ theorem comp_assoc (χ : K.Hom L) (ψ : H.Hom K) (φ : G.Hom H) :
 
 /-- The canonical inclusion homomorphism associated to a subgraph `G ≤ G'`. -/
 def ofLE (h : G ≤ G') : G.Hom G' where
-  vertexFun x := ⟨x.1, h.vertexSet_mono x.2⟩
-  edgeFun e := ⟨e.1, h.edgeSet_mono e.2⟩
+  vertexFun x := ⟨x.val, h.vertexSet_mono x.property⟩
+  edgeFun e := ⟨e.val, h.edgeSet_mono e.property⟩
   map_isLink _ _ _ he := he.mono h
 
 /-- The subgraph inclusion homomorphism `Hom.ofLE h` acts as the inclusion on vertices. -/
@@ -145,8 +151,8 @@ theorem ofLE_comp_ofLE {G₁ G₂ G₃ : Graph α β} (h₁₂ : G₁ ≤ G₂) 
 
 /-- The canonical vertex-quotient homomorphism `G → G.map f` induced by `f : α → α'`. -/
 def ofMap (G : Graph α β) (f : α → α') : G.Hom (G.map f) where
-  vertexFun x := ⟨f x.1, mem_image_of_mem f x.2⟩
-  edgeFun e := ⟨e.1, e.2⟩
+  vertexFun x := ⟨f x.val, mem_image_of_mem f x.property⟩
+  edgeFun e := ⟨e.val, e.property⟩
   map_isLink _ _ _ he := he.map f
 
 /-- The vertex-quotient homomorphism `Hom.ofMap G f` applies `f` on underlying vertices. -/
@@ -163,7 +169,7 @@ theorem map_inc (φ : G.Hom H) {e : β} {x : α} (h : G.Inc e x) :
   let ⟨_, hy⟩ := h; (φ.map_isLink hy).inc_left
 
 /-- Subtype-indexed form of incidence preservation along a multigraph homomorphism. -/
-theorem map_inc_coe (φ : G.Hom H) {e : E(G)} {x : V(G)} (h : G.Inc e.1 x.1) :
+theorem map_inc_coe (φ : G.Hom H) {e : E(G)} {x : V(G)} (h : G.Inc e.val x.val) :
     H.Inc (φ.edgeFun e) (φ.vertexFun x) := by
   simpa only [Subtype.coe_eta] using φ.map_inc h
 
@@ -173,7 +179,7 @@ theorem map_isLoopAt (φ : G.Hom H) {e : β} {x : α} (h : G.IsLoopAt e x) :
   φ.map_isLink h
 
 /-- Subtype-indexed form of loop preservation along a multigraph homomorphism. -/
-theorem map_isLoopAt_coe (φ : G.Hom H) {e : E(G)} {x : V(G)} (h : G.IsLoopAt e.1 x.1) :
+theorem map_isLoopAt_coe (φ : G.Hom H) {e : E(G)} {x : V(G)} (h : G.IsLoopAt e.val x.val) :
     H.IsLoopAt (φ.edgeFun e) (φ.vertexFun x) := by
   simpa only [Subtype.coe_eta] using φ.map_isLoopAt h
 
@@ -183,7 +189,7 @@ theorem map_adj (φ : G.Hom H) {x y : α} (h : G.Adj x y) :
   let ⟨_, he⟩ := h; (φ.map_isLink he).adj
 
 /-- Subtype-indexed form of adjacency preservation along a multigraph homomorphism. -/
-theorem map_adj_coe (φ : G.Hom H) {x y : V(G)} (h : G.Adj x.1 y.1) :
+theorem map_adj_coe (φ : G.Hom H) {x y : V(G)} (h : G.Adj x.val y.val) :
     H.Adj (φ.vertexFun x) (φ.vertexFun y) := by
   simpa only [Subtype.coe_eta] using φ.map_adj h
 
@@ -240,12 +246,12 @@ def mapWalk (φ : G.Hom H) :
 /-- Push forward a walk between subtype-indexed actual vertices along `φ : G.Hom H`. -/
 def mapWalkSubtype (φ : G.Hom H) {x y : V(G)} (p : G.Walk x y) :
     H.Walk (φ.vertexFun x) (φ.vertexFun y) :=
-  φ.mapWalk p x.2
+  φ.mapWalk p x.property
 
 /-- `Hom.mapWalkSubtype` evaluates via `Hom.mapWalk` using `x.2`. -/
 @[simp]
 theorem mapWalkSubtype_eq_mapWalk (φ : G.Hom H) {x y : V(G)} (p : G.Walk x y) :
-    φ.mapWalkSubtype p = φ.mapWalk p x.2 := (rfl)
+    φ.mapWalkSubtype p = φ.mapWalk p x.property := (rfl)
 
 /-- Pushing forward the trivial nil walk along a multigraph homomorphism yields the nil walk. -/
 @[simp, grind =] theorem mapWalk_nil (φ : G.Hom H) {x : α} (hx : x ∈ V(G)) :
@@ -319,7 +325,7 @@ theorem mapWalk_comp (ψ : H.Hom K) (φ : G.Hom H) {x y : α} (p : G.Walk x y) (
     ((ψ.comp φ).mapWalk p hx).copy
       (congrArg Subtype.val (comp_vertexFun ψ φ ⟨x, hx⟩))
       (congrArg Subtype.val (comp_vertexFun ψ φ ⟨y, p.end_mem_vertexSet hx⟩)) =
-        ψ.mapWalk (φ.mapWalk p hx) (φ.vertexFun ⟨x, hx⟩).2 := by
+        ψ.mapWalk (φ.mapWalk p hx) (φ.vertexFun ⟨x, hx⟩).property := by
   induction p with
   | nil => rw [mapWalk_nil, mapWalk_nil, mapWalk_nil, Walk.copy_nil]
   | cons _ h p ih => rw [mapWalk_cons, Walk.copy_cons, mapWalk_cons, mapWalk_cons, ← ih _]; rfl
@@ -352,16 +358,16 @@ private theorem toHom_mapWalk_aux (Φ : G.Iso H) {x y : α} (p : G.Walk x y)
 /-- Pushing forward a walk along `Φ.toHom` agrees with `Iso.mapWalk Φ`. -/
 @[simp]
 theorem _root_.Graph.Iso.toHom_mapWalk (Φ : G.Iso H) {x y : V(G)} (p : G.Walk x y) :
-    (Φ.toHom.mapWalk p x.2).copy
+    (Φ.toHom.mapWalk p x.property).copy
       (congrArg Subtype.val (Iso.toHom_vertexFun Φ x))
       (congrArg Subtype.val (Iso.toHom_vertexFun Φ y)) = Φ.mapWalk p :=
-  toHom_mapWalk_aux Φ p x.2 y.2
+  toHom_mapWalk_aux Φ p x.property y.property
 
 /-- Multigraph homomorphisms preserve reachability from actual vertices. -/
 theorem map_reachable (φ : G.Hom H) {x y : α} (hxy : G.Reachable x y) :
     H.Reachable (φ.vertexFun ⟨x, hxy.left_mem⟩) (φ.vertexFun ⟨y, hxy.right_mem⟩) :=
   let ⟨hx, ⟨p⟩⟩ := reachable_def.mp hxy
-  (φ.mapWalk p hx).reachable (φ.vertexFun ⟨x, hx⟩).2
+  (φ.mapWalk p hx).reachable (φ.vertexFun ⟨x, hx⟩).property
 
 /-- Multigraph homomorphisms preserve reachability with explicit initial vertex membership. -/
 theorem map_reachable_of_mem (φ : G.Hom H) {x y : α} (hxy : G.Reachable x y) (hx : x ∈ V(G)) :
@@ -583,14 +589,14 @@ theorem Iso.map_isLoopAt_iff_degree (Φ : G.Iso H) (e : E(G)) (x : V(G)) :
 /-- Equivalence between incidence sets of corresponding actual vertices under `Φ : G.Iso H`. -/
 def Iso.incidenceSetEquiv (Φ : G.Iso H) (x : V(G)) :
     G.incidenceSet x ≃ H.incidenceSet (Φ.vertexEquiv x) where
-  toFun e := ⟨Φ.edgeEquiv ⟨e.1, G.incidenceSet_subset_edgeSet x e.2⟩,
-    (Φ.map_inc_iff ⟨e.1, G.incidenceSet_subset_edgeSet x e.2⟩ x).mpr e.2⟩
+  toFun e := ⟨Φ.edgeEquiv ⟨e.val, G.incidenceSet_subset_edgeSet x e.property⟩,
+    (Φ.map_inc_iff ⟨e.val, G.incidenceSet_subset_edgeSet x e.property⟩ x).mpr e.property⟩
   invFun e :=
-    have heE : e.1 ∈ E(H) := H.incidenceSet_subset_edgeSet _ e.2
-    ⟨Φ.edgeEquiv.symm ⟨e.1, heE⟩, by
-      have h1 := Φ.symm.map_inc_iff ⟨e.1, heE⟩ (Φ.vertexEquiv x)
+    have heE : e.val ∈ E(H) := H.incidenceSet_subset_edgeSet _ e.property
+    ⟨Φ.edgeEquiv.symm ⟨e.val, heE⟩, by
+      have h1 := Φ.symm.map_inc_iff ⟨e.val, heE⟩ (Φ.vertexEquiv x)
       rw [Φ.symm_edgeEquiv, Φ.symm_vertexEquiv_apply_vertexEquiv] at h1
-      exact h1.mpr e.2⟩
+      exact h1.mpr e.property⟩
   left_inv e := by ext; simp
   right_inv e := by ext; simp
 
@@ -598,16 +604,16 @@ def Iso.incidenceSetEquiv (Φ : G.Iso H) (x : V(G)) :
 def Iso.loopSetEquiv (Φ : G.Iso H) (x : V(G)) :
     G.loopSet x ≃ H.loopSet (Φ.vertexEquiv x) where
   toFun e :=
-    have heE : e.1 ∈ E(G) :=
-      G.incidenceSet_subset_edgeSet x (G.loopSet_subset_incidenceSet x e.2)
-    ⟨Φ.edgeEquiv ⟨e.1, heE⟩, (Φ.map_isLoopAt_iff_degree ⟨e.1, heE⟩ x).mpr e.2⟩
+    have heE : e.val ∈ E(G) :=
+      G.incidenceSet_subset_edgeSet x (G.loopSet_subset_incidenceSet x e.property)
+    ⟨Φ.edgeEquiv ⟨e.val, heE⟩, (Φ.map_isLoopAt_iff_degree ⟨e.val, heE⟩ x).mpr e.property⟩
   invFun e :=
-    have heE : e.1 ∈ E(H) :=
-      H.incidenceSet_subset_edgeSet _ (H.loopSet_subset_incidenceSet _ e.2)
-    ⟨Φ.edgeEquiv.symm ⟨e.1, heE⟩, by
-      have h1 := Φ.symm.map_isLoopAt_iff_degree ⟨e.1, heE⟩ (Φ.vertexEquiv x)
+    have heE : e.val ∈ E(H) :=
+      H.incidenceSet_subset_edgeSet _ (H.loopSet_subset_incidenceSet _ e.property)
+    ⟨Φ.edgeEquiv.symm ⟨e.val, heE⟩, by
+      have h1 := Φ.symm.map_isLoopAt_iff_degree ⟨e.val, heE⟩ (Φ.vertexEquiv x)
       rw [Φ.symm_edgeEquiv, Φ.symm_vertexEquiv_apply_vertexEquiv] at h1
-      exact h1.mpr e.2⟩
+      exact h1.mpr e.property⟩
   left_inv e := by ext; simp
   right_inv e := by ext; simp
 
@@ -683,7 +689,7 @@ theorem Orientation.indegree_add_outdegree_eq_degree [Fintype E(G)] (o : G.Orien
     exact ⟨(o.head_inc e).eq_or_eq_of_isLink hlink |>.elim Subtype.ext Subtype.ext,
       (o.tail_inc e).eq_or_eq_of_isLink hlink |>.elim Subtype.ext Subtype.ext⟩
   rw [hunion, hinter, G.card_incidentEdges_singleton v, G.card_internalEdges_singleton v,
-    G.degree_eq_incidenceCount_add_ncard_loopSet (G.finite_incidenceSet v.1)]
+    G.degree_eq_incidenceCount_add_ncard_loopSet (G.finite_incidenceSet v.val)]
 
 end Degree
 
@@ -706,7 +712,7 @@ theorem card_internalEdges_subtype_eq_ncard_induce [Fintype E(G)]
   rw [← Set.ncard_coe_finset]
   calc
     (↑(G.internalEdges (S.subtype (· ∈ V(G)))) : Set E(G)).ncard =
-        {e : E(G) | e.1 ∈ E(G.induce (S : Set α))}.ncard := by
+        {e : E(G) | e.val ∈ E(G.induce (S : Set α))}.ncard := by
       refine congrArg Set.ncard ?_; ext e
       simp only [Finset.mem_coe, mem_internalEdges, Finset.mem_subtype, Set.mem_ofPred_eq,
         edgeSet_induce, Subtype.exists]
@@ -728,7 +734,7 @@ private theorem card_cut_filter_eq_ncard_edgeCut [Fintype E(G)] [DecidableEq V(G
     (↑(Finset.univ.filter fun e : E(G) ↦
         (o.head e ∈ S.subtype (· ∈ V(G)) ∧ o.tail e ∉ S.subtype (· ∈ V(G))) ∨
           (o.tail e ∈ S.subtype (· ∈ V(G)) ∧ o.head e ∉ S.subtype (· ∈ V(G)))) : Set E(G)).ncard =
-        {e : E(G) | e.1 ∈ G.edgeCut (S : Set α)}.ncard := by
+        {e : E(G) | e.val ∈ G.edgeCut (S : Set α)}.ncard := by
       refine congrArg Set.ncard ?_; ext e
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_subtype, Set.mem_ofPred_eq, (o.isLink e).mem_edgeCut_iff]
@@ -746,10 +752,10 @@ theorem sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut [Finite E(G)] {S : 
   classical
   cases nonempty_fintype E(G)
   let S' : Finset V(G) := S.subtype (· ∈ V(G))
-  have hsum : ∑ x ∈ S, G.degree x = ∑ v ∈ S', G.degree v.1 := by
+  have hsum : ∑ x ∈ S, G.degree x = ∑ v ∈ S', G.degree v.val := by
     rw [Finset.sum_subtype_of_mem G.degree (fun x hx ↦ hS hx)]
   let o := Orientation.ofEdgeEnds G
-  have hdeg : ∀ v ∈ S', G.degree v.1 = o.indegree v + o.outdegree v :=
+  have hdeg : ∀ v ∈ S', G.degree v.val = o.indegree v + o.outdegree v :=
     fun v _ ↦ (o.indegree_add_outdegree_eq_degree v).symm
   rw [hsum, Finset.sum_congr rfl hdeg, Finset.sum_add_distrib,
     o.sum_indegree_eq_card_filter S', o.sum_outdegree_eq_card_filter S',
@@ -835,7 +841,7 @@ theorem sum_degree_eq_two_mul_ncard_edgeSet [Fintype V(G)] [Finite E(G)] :
     ∑ x : V(G), G.degree x = 2 * E(G).ncard := by
   classical
   rw [← G.sum_degree_toFinset_vertexSet_eq_two_mul_ncard_edgeSet]
-  refine Finset.sum_bij (fun (x : V(G)) _ ↦ x.1) (fun x _ ↦ by simp [x.2])
+  refine Finset.sum_bij (fun (x : V(G)) _ ↦ x.val) (fun x _ ↦ by simp [x.property])
     (fun _ _ _ _ hxy ↦ Subtype.ext hxy)
     (fun x hx ↦ ⟨⟨x, by simpa using hx⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -901,11 +907,11 @@ theorem even_ncard_odd_degree [Finite V(G)] [Finite E(G)] :
 /-- **Even Number of Odd-Degree Vertices (`Finset` form)**: for `[Fintype V(G)] [Finite E(G)]`,
 the number of odd-degree actual vertices of `G` is even. -/
 theorem even_card_odd_degree [Fintype V(G)] [Finite E(G)] :
-    Even (Finset.univ.filter fun x : V(G) ↦ Odd (G.degree x.1)).card := by
+    Even (Finset.univ.filter fun x : V(G) ↦ Odd (G.degree x.val)).card := by
   classical
   have hsum := G.sum_degree_eq_two_mul_ncard_edgeSet
   have hmod := sum_mod_two_eq_card_filter_odd (Finset.univ : Finset V(G))
-    (fun x : V(G) ↦ G.degree x.1)
+    (fun x : V(G) ↦ G.degree x.val)
   rw [hsum, Nat.mul_mod_right] at hmod
   exact Nat.even_iff.mpr hmod.symm
 

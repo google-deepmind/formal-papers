@@ -73,6 +73,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `doi:10.1017/cbo9780511619823`.
 * C. W. Curtis and I. Reiner, *Methods of Representation Theory, Vol. I*, Wiley, 1981,
   `ISBN 0-471-18994-4`, `Zbl 0469.20001`.
+* Yang Chen, Xuanrui Hu, *Spectra and eigenspaces of non-normal Cayley graphs*, arXiv:2504.04134
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

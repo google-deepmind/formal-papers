@@ -58,6 +58,11 @@ indexed uncountable $\Delta$-system lemma (`Finset.exists_uncountable_pairwise_i
   `TopologicalSpace.not_hasSuslinProperty_nat_pi_bot_set_nat`: positive and negative sharpness
   witnesses on $\mathbb{R}^{\mathbb{R}}$, $\mathbb{R}^{\mathcal{P}(\mathcal{P}(\mathbb{N}))}$, and
   discrete $\mathcal{P}(\mathbb{N})$ powers.
+
+## References
+
+* Serhii Bardyla, Branislav Novotný, Jaroslav Šupina, *Local and global properties of spaces of
+  minimal usco maps*, arXiv:2408.07409 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,9 +121,9 @@ theorem HasSuslinProperty.pi_of_forall_finset {ι : Type u} {Z : ι → Type v}
   by_contra h𝒞_unc
   classical
   have hex : ∀ W : 𝒞, ∃ (x : ∀ i, Z i) (F : Finset ι) (U : ∀ i, Set (Z i)),
-      (∀ i ∈ F, IsOpen (U i) ∧ x i ∈ U i) ∧ (F : Set ι).pi U ⊆ W.1 := fun W ↦ by
-    obtain ⟨x, hx⟩ := h𝒞.nonempty W.2
-    obtain ⟨F, U, hFU, hsub⟩ := isOpen_pi_iff.mp (h𝒞.isOpen W.2) x hx
+      (∀ i ∈ F, IsOpen (U i) ∧ x i ∈ U i) ∧ (F : Set ι).pi U ⊆ W.val := fun W ↦ by
+    obtain ⟨x, hx⟩ := h𝒞.nonempty W.property
+    obtain ⟨F, U, hFU, hsub⟩ := isOpen_pi_iff.mp (h𝒞.isOpen W.property) x hx
     exact ⟨x, F, U, hFU, hsub⟩
   choose x F U hFU hsub using hex
   have huniv_unc : ¬ (univ : Set 𝒞).Countable :=
@@ -132,24 +137,24 @@ theorem HasSuslinProperty.pi_of_forall_finset {ι : Type u} {Z : ι → Type v}
     by_cases hWW₁ : W = W₁
     · exact (hS_pw hW hW₂ (hWW₁ ▸ h₁₂)) ▸ Finset.inter_subset_left
     · exact (hS_pw hW hW₁ hWW₁) ▸ Finset.inter_subset_left
-  let cyl : 𝒞 → Set (∀ i : R, Z i) := fun W ↦ univ.pi fun i : R ↦ U W i.1
+  let cyl : 𝒞 → Set (∀ i : R, Z i) := fun W ↦ univ.pi fun i : R ↦ U W i.val
   have hcyl_open : ∀ W ∈ S, IsOpen (cyl W) := fun W hW ↦
-    isOpen_set_pi finite_univ fun i _ ↦ (hFU W i.1 (hR_sub W hW i.2)).1
+    isOpen_set_pi finite_univ fun i _ ↦ (hFU W i.val (hR_sub W hW i.property)).1
   have hcyl_ne : ∀ W ∈ S, (cyl W).Nonempty := fun W hW ↦
-    ⟨fun i : R ↦ x W i.1, fun i _ ↦ (hFU W i.1 (hR_sub W hW i.2)).2⟩
+    ⟨fun i : R ↦ x W i.val, fun i _ ↦ (hFU W i.val (hR_sub W hW i.property)).2⟩
   have hcyl_disj : S.Pairwise fun W₁ W₂ ↦ Disjoint (cyl W₁) (cyl W₂) :=
     fun W₁ hW₁ W₂ hW₂ hW₁₂ ↦ disjoint_left.mpr fun g hg₁ hg₂ ↦ by
       let z : ∀ i, Z i := fun i ↦
         if hiR : i ∈ R then g ⟨i, hiR⟩
         else if i ∈ F W₁ then x W₁ i
         else x W₂ i
-      have hz₁ : z ∈ W₁.1 := hsub W₁ fun i hi₁ ↦ by
+      have hz₁ : z ∈ W₁.val := hsub W₁ fun i hi₁ ↦ by
         have hi₁' : i ∈ F W₁ := hi₁
         dsimp only [z]
         split_ifs with hiR
         · exact hg₁ ⟨i, hiR⟩ trivial
         · exact (hFU W₁ i hi₁').2
-      have hz₂ : z ∈ W₂.1 := hsub W₂ fun i hi₂ ↦ by
+      have hz₂ : z ∈ W₂.val := hsub W₂ fun i hi₂ ↦ by
         have hi₂' : i ∈ F W₂ := hi₂
         dsimp only [z]
         split_ifs with hiR hi₁
@@ -157,7 +162,7 @@ theorem HasSuslinProperty.pi_of_forall_finset {ι : Type u} {Z : ι → Type v}
         · exact False.elim (hiR ((hS_pw hW₁ hW₂ hW₁₂) ▸ Finset.mem_inter.mpr ⟨hi₁, hi₂'⟩))
         · exact (hFU W₂ i hi₂').2
       exact disjoint_left.mp
-        (h𝒞.pairwiseDisjoint W₁.2 W₂.2 fun hEq ↦ hW₁₂ (Subtype.ext hEq)) hz₁ hz₂
+        (h𝒞.pairwiseDisjoint W₁.property W₂.property fun hEq ↦ hW₁₂ (Subtype.ext hEq)) hz₁ hz₂
   have hcyl_inj : InjOn cyl S := fun W₁ hW₁ W₂ hW₂ heq ↦ by
     by_contra hne
     obtain ⟨g, hg⟩ := hcyl_ne W₁ hW₁
@@ -197,7 +202,7 @@ theorem hasSuslinProperty_pi_iff_forall_finset {ι : Type u} {Z : ι → Type v}
   refine ⟨fun h s ↦ ?_, HasSuslinProperty.pi_of_forall_finset⟩
   classical
   refine h.of_continuous_surjective
-    (continuous_pi fun i : s ↦ continuous_apply i.1) fun g ↦ ?_
+    (continuous_pi fun i : s ↦ continuous_apply i.val) fun g ↦ ?_
   refine ⟨fun i ↦ if hi : i ∈ s then g ⟨i, hi⟩ else Classical.choice inferInstance, ?_⟩
   ext ⟨i, hi⟩
   exact dite_eq_left hi

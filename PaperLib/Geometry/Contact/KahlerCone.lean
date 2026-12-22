@@ -21,7 +21,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Warp
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.WarpedProd.Vertical
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
@@ -69,19 +72,19 @@ theorem posRealOpens_def : posRealOpens = ⟨Set.Ioi (0 : ℝ), isOpen_Ioi⟩ :=
 abbrev PosReal : Type := posRealOpens
 
 /-- The smooth radial warping function `r ↦ (r : ℝ)` on `PosReal`. -/
-@[expose] def coneWarp (r : PosReal) : ℝ := r.1
+@[expose] def coneWarp (r : PosReal) : ℝ := r.val
 
-theorem coneWarp_def (r : PosReal) : coneWarp r = r.1 := rfl
+theorem coneWarp_def (r : PosReal) : coneWarp r = r.val := rfl
 
 /-- Strict positivity `0 < coneWarp r` of the radial coordinate on `(0, ∞)`. -/
-theorem coneWarp_pos (r : PosReal) : 0 < coneWarp r := r.2
+theorem coneWarp_pos (r : PosReal) : 0 < coneWarp r := r.property
 
 /-- Nonvanishing `coneWarp r ≠ 0` of the radial coordinate on `(0, ∞)`. -/
 theorem coneWarp_ne_zero (r : PosReal) : coneWarp r ≠ 0 := (coneWarp_pos r).ne'
 
 /-- Smoothness of `coneWarp : PosReal → ℝ`. -/
 theorem contMDiff_coneWarp : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ coneWarp :=
-  contMDiff_subtype_val (I := 𝓘(ℝ)) (U := posRealOpens)
+  contMDiff_subtypeVal (I := 𝓘(ℝ)) (U := posRealOpens)
 
 /-- Canonical identification `T_r (0, ∞) ≃L[ℝ] ℝ` via the open-submanifold inclusion. -/
 def posRealTangentEquiv (r : PosReal) : TangentSpace 𝓘(ℝ) r ≃L[ℝ] ℝ :=
@@ -147,8 +150,8 @@ private theorem isLocalRiemannianIsometry_coneWarp :
 /-- The differential `d(coneWarp)_r` equals `posRealTangentEquiv r`. -/
 @[grind =] theorem mvfderiv_coneWarp_apply (r : PosReal) (u : TangentSpace 𝓘(ℝ) r) :
     mvfderiv 𝓘(ℝ) coneWarp r u = posRealTangentEquiv r u := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, posRealTangentEquiv_def]
-  change NormedSpace.fromTangentSpace r.1 (mfderiv 𝓘(ℝ) 𝓘(ℝ) (Subtype.val : PosReal → ℝ) r u) = _
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, posRealTangentEquiv_def]
+  change NormedSpace.fromTangentSpace r.val (mfderiv 𝓘(ℝ) 𝓘(ℝ) (Subtype.val : PosReal → ℝ) r u) = _
   rw [mfderiv_subtype_val]; rfl
 
 /-- The Riemannian gradient of `coneWarp` is `posRealUnitVec`. -/
@@ -170,10 +173,10 @@ private theorem mpullback_oneR_eq_posRealUnitVec :
   funext r
   apply isLocalRiemannianIsometry_coneWarp.mfderiv_injective r
   rw [isLocalRiemannianIsometry_coneWarp.mfderiv_apply_mpullback]
-  apply (NormedSpace.fromTangentSpace r.1).injective
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_coneWarp_apply,
+  apply (NormedSpace.fromTangentSpace (coneWarp r)).injective
+  rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mvfderiv_coneWarp_apply,
     posRealTangentEquiv_posRealUnitVec]
-  exact ((NormedSpace.fromTangentSpace r.1).apply_symm_apply 1).symm
+  exact (NormedSpace.fromTangentSpace (coneWarp r)).apply_symm_apply 1
 
 /-- Smoothness of the unit radial field `posRealUnitVec` on `PosReal`. -/
 theorem contMDiff_posRealUnitVec : ContMDiff 𝓘(ℝ) 𝓘(ℝ).tangent ∞ (T% posRealUnitVec) := by
@@ -185,17 +188,17 @@ theorem contMDiff_posRealUnitVec : ContMDiff 𝓘(ℝ) 𝓘(ℝ).tangent ∞ (T%
 theorem leviCivitaConnection_posRealUnitVec (r : PosReal) (u : TangentSpace 𝓘(ℝ) r) :
     leviCivitaConnection 𝓘(ℝ) PosReal posRealUnitVec r u = 0 := by
   let oneR : Π x : ℝ, TangentSpace 𝓘(ℝ) x := fun x ↦ (NormedSpace.fromTangentSpace x).symm 1
-  have h1 : MDiffAt (T% oneR) r.1 :=
+  have h1 : MDiffAt (T% oneR) r.val :=
     ((contMDiff_vectorSpace_iff_contDiff (𝕜 := ℝ) (n := ∞) (V := oneR)).2
       contDiff_const).contMDiffAt.mdifferentiableAt (by simp)
   have hlc :=
     isLocalRiemannianIsometry_coneWarp.mfderiv_leviCivitaConnection_mpullback (x := r) h1 u
   rw [mpullback_oneR_eq_posRealUnitVec] at hlc
-  let w : TangentSpace 𝓘(ℝ) r.1 := mfderiv 𝓘(ℝ) 𝓘(ℝ) coneWarp r u
+  let w : TangentSpace 𝓘(ℝ) r.val := mfderiv 𝓘(ℝ) 𝓘(ℝ) coneWarp r u
   have hflat := leviCivitaConnection_eq_fderiv_model_space (F := ℝ) (x := (r : ℝ)) (V := oneR)
-    (differentiableAt_const (1 : ℝ)) (tangentSpaceCastModel 𝓘(ℝ) r.1 w)
-  have h0 : leviCivitaConnection 𝓘(ℝ) ℝ oneR r.1 w = 0 := by
-    apply (tangentSpaceCastModel 𝓘(ℝ) r.1).injective
+    (differentiableAt_const (1 : ℝ)) (tangentSpaceCastModel 𝓘(ℝ) r.val w)
+  have h0 : leviCivitaConnection 𝓘(ℝ) ℝ oneR r.val w = 0 := by
+    apply (tangentSpaceCastModel 𝓘(ℝ) r.val).injective
     rw [ContinuousLinearEquiv.symm_apply_apply] at hflat
     rw [hflat, show (oneR : ℝ → ℝ) = Function.const ℝ (1 : ℝ) from rfl, fderiv_const,
       Pi.zero_apply, map_zero]; rfl
@@ -205,7 +208,8 @@ theorem leviCivitaConnection_posRealUnitVec (r : PosReal) (u : TangentSpace 𝓘
 /-- The Riemannian Hessian of `coneWarp` vanishes identically on `PosReal`. -/
 @[simp, grind =] theorem hessian_coneWarp (r : PosReal) (u v : TangentSpace 𝓘(ℝ) r) :
     hessian 𝓘(ℝ) coneWarp r u v = 0 := by
-  rw [hessian_def, show mgradient 𝓘(ℝ) coneWarp = posRealUnitVec from funext mgradient_coneWarp,
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+    show mgradient 𝓘(ℝ) coneWarp = posRealUnitVec from funext mgradient_coneWarp,
     leviCivitaConnection_posRealUnitVec, inner_zero_left]
 
 end PosRealSection

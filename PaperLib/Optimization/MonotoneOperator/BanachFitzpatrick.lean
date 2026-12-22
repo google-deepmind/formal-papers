@@ -1,16 +1,17 @@
 module
 
+public import PaperLib.Optimization.MonotoneOperator.Basic
 public import PaperLib.Optimization.MonotoneOperator.Fitzpatrick
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
 # Banach-Space Monotone Operators, Fitzpatrick Functions, and Quadratic Minorants
 
-Banach-space monotone and maximally monotone set-valued operators `T : X → Set (StrongDual ℝ X)` on
-real seminormed and normed spaces, the Fitzpatrick function `fitzpatrickDual` on `X × X*` together
-with its extended-real infimum representation, epigraphical and effective-domain convexity,
-norm-by-weak-star and norm-by-norm lower semicontinuity, and Fitzpatrick's variational graph
-characterization; the Fréchet–Riesz pushforward `toDualOp` bridging self-dual Hilbert-space
+Monotone and maximally monotone set-valued operators `T : X → Set (StrongDual ℝ X)` on real
+topological vector, seminormed, and normed spaces; the Fitzpatrick function `fitzpatrickDual` on
+`X × X*` together with its extended-real infimum representation, epigraphical and effective-domain
+convexity, norm-by-weak-star and norm-by-norm lower semicontinuity, and Fitzpatrick's variational
+graph characterization; the Fréchet–Riesz pushforward `toDualOp` bridging self-dual Hilbert-space
 operators `A : H → Set H` with dual operators; the Bauschke–Combettes quadratic minorant theorem via
 Moreau's unit-step envelope decomposition; and infinite-dimensional non-vacuity and sharpness
 witnesses on `lp (fun _ : ℕ ↦ ℝ) 2`.
@@ -20,8 +21,12 @@ witnesses on `lp (fun _ : ℕ ↦ ℝ) 2`.
 - **Dual monotone & maximal monotone operators**: `MonotoneOperator.IsDualMonotone`,
   `MonotoneOperator.IsMaximalDualMonotone`, `MonotoneOperator.isMaximalDualMonotone_iff_forall_mem`,
   `MonotoneOperator.IsMaximalDualMonotone.mem_of_monotone`,
+  `MonotoneOperator.IsMaximalDualMonotone.eq_of_subset`,
   `MonotoneOperator.IsMaximalDualMonotone.graph_nonempty`,
-  `MonotoneOperator.IsDualMonotone.exists_isMaximalDualMonotone_extension`.
+  `MonotoneOperator.IsDualMonotone.exists_isMaximalDualMonotone_extension`,
+  `MonotoneOperator.isDualMonotone_ofFun_iff_isMonotone`,
+  `MonotoneOperator.isMaximalDualMonotone_ofFun_iff`,
+  `MonotoneOperator.IsMaximalDualMonotone.eq_of_forall_nonneg_ofFun`.
 - **Banach-space Fitzpatrick function**: `MonotoneOperator.fitzpatrickDual`,
   `MonotoneOperator.fitzpatrickDual_le_iff`, `MonotoneOperator.le_fitzpatrickDual`,
   `MonotoneOperator.fitzpatrickDual_mono`, `MonotoneOperator.fitzpatrickDual_eq_bot_iff`,
@@ -49,9 +54,14 @@ witnesses on `lp (fun _ : ℕ ↦ ℝ) 2`.
   `MonotoneOperator.exists_infiniteDimensional_half_norm_add_sq_le`,
   `MonotoneOperator.exists_isDualMonotone_not_apply_le_fitzpatrickDual`,
   `MonotoneOperator.exists_isProperPotential_not_exists_half_norm_add_sq_le`.
+
+## References
+
+* Mohammad Hossein Alizadeh, *Fitzpatrick function for generalized monotone operators*,
+  arXiv:1801.04519 (2018) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open ContinuousLinearMap Filter Set Topology
 open scoped InnerProductSpace NNReal
@@ -62,12 +72,12 @@ namespace MonotoneOperator
 
 section DualMonotone
 
-variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
+variable {X : Type*} [TopologicalSpace X] [AddCommGroup X] [Module ℝ X]
 
-/-- A set-valued dual operator $T : X \to \mathcal{P}(X^*)$ on a real seminormed space is
+/-- A set-valued dual operator $T : X \to \mathcal{P}(X^*)$ on a real topological vector space is
 *monotone* if $\langle x^* - y^*, x - y \rangle \ge 0$ for all $(x, x^*), (y, y^*) \in
 \mathrm{gra}(T)$. -/
-def IsDualMonotone (T : X → Set (StrongDual ℝ X)) : Prop :=
+@[expose] def IsDualMonotone (T : X → Set (StrongDual ℝ X)) : Prop :=
   ∀ ⦃x : X⦄ ⦃x' : StrongDual ℝ X⦄, x' ∈ T x →
     ∀ ⦃y : X⦄ ⦃y' : StrongDual ℝ X⦄, y' ∈ T y → 0 ≤ (x' - y') (x - y)
 
@@ -85,7 +95,7 @@ theorem isDualMonotone_def (T : X → Set (StrongDual ℝ X)) :
 
 /-- A set-valued dual operator $T : X \to \mathcal{P}(X^*)$ is *maximally monotone* if it is
 monotone and admits no proper monotone graph extension. -/
-def IsMaximalDualMonotone (T : X → Set (StrongDual ℝ X)) : Prop :=
+@[expose] def IsMaximalDualMonotone (T : X → Set (StrongDual ℝ X)) : Prop :=
   IsDualMonotone T ∧
     ∀ ⦃T' : X → Set (StrongDual ℝ X)⦄, graph T ⊆ graph T' → IsDualMonotone T' → T' = T
 
@@ -145,6 +155,15 @@ theorem IsMaximalDualMonotone.mem_of_monotone {T : X → Set (StrongDual ℝ X)}
     (h : ∀ ⦃y : X⦄ ⦃y' : StrongDual ℝ X⦄, y' ∈ T y → 0 ≤ (x' - y') (x - y)) : x' ∈ T x :=
   (isMaximalDualMonotone_iff_forall_mem.mp hT).2 h
 
+/-- A maximally monotone dual operator $T_1 : X \to \mathcal{P}(X^*)$ cannot be strictly extended by
+any monotone dual operator $T_2$: if $T_1(x) \subseteq T_2(x)$ for every $x \in X$, then
+$T_1 = T_2$. -/
+theorem IsMaximalDualMonotone.eq_of_subset {T₁ T₂ : X → Set (StrongDual ℝ X)}
+    (hT₁ : IsMaximalDualMonotone T₁) (hT₂ : IsDualMonotone T₂)
+    (hsub : ∀ x, T₁ x ⊆ T₂ x) : T₁ = T₂ := by
+  funext x; ext p
+  exact ⟨fun hp ↦ hsub x hp, fun hp ↦ hT₁.mem_of_monotone fun _ _ hq ↦ hT₂ hp (hsub _ hq)⟩
+
 /-- Every maximally monotone dual operator $T : X \to \mathcal{P}(X^*)$ has a nonempty graph. -/
 theorem IsMaximalDualMonotone.graph_nonempty {T : X → Set (StrongDual ℝ X)}
     (hT : IsMaximalDualMonotone T) : (graph T).Nonempty := by
@@ -183,7 +202,45 @@ theorem IsDualMonotone.exists_isMaximalDualMonotone_extension {T : X → Set (St
   exact ⟨fun hx'' ↦ by change (x, x') ∈ M; rw [heq]; exact mem_graph_iff.mpr hx'',
     fun hx' ↦ mem_graph_iff.mp (hsub (mem_graph_iff (p := (x, x')).mpr hx'))⟩
 
+/-- Single-valued maximal monotonicity criterion: `ofFun A` is maximally dual monotone iff `ofFun A`
+is dual monotone and any `(v, w)` satisfying `0 ≤ (A u - w) (u - v)` for all `u` has `w = A v`. -/
+theorem isMaximalDualMonotone_ofFun_iff {A : X → StrongDual ℝ X} :
+    IsMaximalDualMonotone (ofFun A) ↔
+      IsDualMonotone (ofFun A) ∧
+        ∀ ⦃v : X⦄ ⦃w : StrongDual ℝ X⦄, (∀ u : X, 0 ≤ (A u - w) (u - v)) → w = A v := by
+  rw [isMaximalDualMonotone_iff_forall_mem]
+  refine and_congr_right fun _ ↦ ⟨fun h v w hvw ↦ ?_, fun h v w hvw ↦ ?_⟩
+  · refine mem_ofFun_iff.mp (h fun u y hy ↦ ?_)
+    rw [mem_ofFun_iff.mp hy]
+    have hsym : (w - A u) (v - u) = (A u - w) (u - v) := by
+      simp only [sub_apply, map_sub]; ring
+    rw [hsym]; exact hvw u
+  · rw [mem_ofFun_iff]
+    refine h fun u ↦ ?_
+    have hsym : (A u - w) (u - v) = (w - A u) (v - u) := by
+      simp only [sub_apply, map_sub]; ring
+    rw [hsym]; exact hvw (mem_ofFun_iff.mpr rfl)
+
+/-- Maximality extraction for a maximally dual monotone single-valued operator `ofFun A`. -/
+theorem IsMaximalDualMonotone.eq_of_forall_nonneg_ofFun {A : X → StrongDual ℝ X}
+    (hA : IsMaximalDualMonotone (ofFun A)) {v : X} {w : StrongDual ℝ X}
+    (h : ∀ u : X, 0 ≤ (A u - w) (u - v)) : w = A v :=
+  (isMaximalDualMonotone_ofFun_iff.mp hA).2 h
+
 end DualMonotone
+
+section SingleValuedDualBridge
+
+variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- Monotonicity of `ofFun A : X → Set (StrongDual ℝ X)` agrees with
+`MonotoneOperator.IsMonotone A`. -/
+theorem isDualMonotone_ofFun_iff_isMonotone {A : X → StrongDual ℝ X} :
+    IsDualMonotone (ofFun A) ↔ IsMonotone A := by
+  simp only [isDualMonotone_iff, isMonotone_iff, mem_ofFun_iff]
+  exact ⟨fun h x y ↦ h rfl rfl, fun h _ _ ha _ _ hc ↦ ha ▸ hc ▸ h _ _⟩
+
+end SingleValuedDualBridge
 
 /-! ### Banach-Space Fitzpatrick Function -/
 
@@ -212,7 +269,7 @@ variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 /-- The **Banach-space Fitzpatrick function**
 $F_T(x, x^*) = \sup_{(y, y^*) \in \mathrm{gra}(T)} (\langle x^*, y \rangle + \langle y^*, x \rangle
 - \langle y^*, y \rangle)$ of a set-valued dual operator $T : X \to \mathcal{P}(X^*)$. -/
-noncomputable def fitzpatrickDual (T : X → Set (StrongDual ℝ X))
+@[expose] noncomputable def fitzpatrickDual (T : X → Set (StrongDual ℝ X))
     (x : X) (x' : StrongDual ℝ X) : EReal :=
   ⨆ (p : X × StrongDual ℝ X) (_ : p ∈ graph T), ((x' p.1 + p.2 x - p.2 p.1 : ℝ) : EReal)
 
@@ -322,38 +379,38 @@ theorem lowerSemicontinuous_fitzpatrickDual_weakDual (T : X → Set (StrongDual 
     LowerSemicontinuous
       (fun p : X × WeakDual ℝ X ↦ fitzpatrickDual T p.1 (WeakDual.toStrongDual p.2)) := by
   let g : graph T → X × WeakDual ℝ X → EReal := fun q p ↦
-    (((WeakDual.toStrongDual p.2) q.1.1 + q.1.2 p.1 - q.1.2 q.1.1 : ℝ) : EReal)
+    (((WeakDual.toStrongDual p.2) q.val.1 + q.val.2 p.1 - q.val.2 q.val.1 : ℝ) : EReal)
   have heq : (fun p : X × WeakDual ℝ X ↦ fitzpatrickDual T p.1 (WeakDual.toStrongDual p.2)) =
       fun p ↦ ⨆ q : graph T, g q p := by
     funext p
     exact le_antisymm
       (fitzpatrickDual_le_iff.mpr fun y y' hy ↦
         le_iSup (fun q : graph T ↦ g q p) ⟨(y, y'), mem_graph_iff.mpr hy⟩)
-      (iSup_le fun q ↦ le_fitzpatrickDual (mem_graph_iff.mp q.2))
+      (iSup_le fun q ↦ le_fitzpatrickDual (mem_graph_iff.mp q.property))
   rw [heq]
   refine lowerSemicontinuous_iSup fun q ↦ (EReal.continuous_coe_iff.mpr ?_).lowerSemicontinuous
-  have heval : Continuous (fun p : X × WeakDual ℝ X ↦ (WeakDual.toStrongDual p.2) q.1.1) :=
-    (WeakDual.eval_continuous (𝕜 := ℝ) (E := X) q.1.1).comp continuous_snd
-  exact (heval.add (q.1.2.continuous.comp continuous_fst)).sub continuous_const
+  have heval : Continuous (fun p : X × WeakDual ℝ X ↦ (WeakDual.toStrongDual p.2) q.val.1) :=
+    WeakDual.continuous_eval continuous_snd q.val.1
+  exact (heval.add (q.val.2.continuous.comp continuous_fst)).sub continuous_const
 
 /-- $F_T : X \times X^* \to \overline{\mathbb{R}}$ is lower semicontinuous with respect to the
 product norm topology on $X \times X^*$. -/
 theorem lowerSemicontinuous_fitzpatrickDual (T : X → Set (StrongDual ℝ X)) :
     LowerSemicontinuous (fun p : X × StrongDual ℝ X ↦ fitzpatrickDual T p.1 p.2) := by
   let g : graph T → X × StrongDual ℝ X → EReal := fun q p ↦
-    ((p.2 q.1.1 + q.1.2 p.1 - q.1.2 q.1.1 : ℝ) : EReal)
+    ((p.2 q.val.1 + q.val.2 p.1 - q.val.2 q.val.1 : ℝ) : EReal)
   have heq : (fun p : X × StrongDual ℝ X ↦ fitzpatrickDual T p.1 p.2) =
       fun p ↦ ⨆ q : graph T, g q p := by
     funext p
     exact le_antisymm
       (fitzpatrickDual_le_iff.mpr fun y y' hy ↦
         le_iSup (fun q : graph T ↦ g q p) ⟨(y, y'), mem_graph_iff.mpr hy⟩)
-      (iSup_le fun q ↦ le_fitzpatrickDual (mem_graph_iff.mp q.2))
+      (iSup_le fun q ↦ le_fitzpatrickDual (mem_graph_iff.mp q.property))
   rw [heq]
   refine lowerSemicontinuous_iSup fun q ↦ (EReal.continuous_coe_iff.mpr ?_).lowerSemicontinuous
-  have heval : Continuous (fun p : X × StrongDual ℝ X ↦ p.2 q.1.1) :=
-    (ContinuousLinearMap.apply ℝ ℝ q.1.1).continuous.comp continuous_snd
-  exact (heval.add (q.1.2.continuous.comp continuous_fst)).sub continuous_const
+  have heval : Continuous (fun p : X × StrongDual ℝ X ↦ p.2 q.val.1) :=
+    (ContinuousLinearMap.apply ℝ ℝ q.val.1).continuous.comp continuous_snd
+  exact (heval.add (q.val.2.continuous.comp continuous_fst)).sub continuous_const
 
 /-- $F_T(x, x^*) \le \langle x^*, x \rangle$ if and only if $(x, x^*)$ is monotonically related to
 every pair in $\mathrm{gra}(T)$. -/
@@ -439,7 +496,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 /-- Pushforward $A^\flat(x) = \Phi(A(x)) \subseteq H^*$ of a set-valued operator $A : H \to
 \mathcal{P}(H)$ on a real Hilbert space along the Fréchet–Riesz isometric isomorphism
 $\Phi = \mathrm{toDual}\,\mathbb{R}\,H$. -/
-noncomputable def toDualOp (A : H → Set H) (x : H) : Set (StrongDual ℝ H) :=
+@[expose] noncomputable def toDualOp (A : H → Set H) (x : H) : Set (StrongDual ℝ H) :=
   (InnerProductSpace.toDual ℝ H) '' A x
 
 /-- Definitional unfolding of `MonotoneOperator.toDualOp`. -/

@@ -61,7 +61,7 @@ lemma step_hcont_jet4 {τ : ℝ} {hτ : 0 < τ}
     refine ⟨(ε / (K + 1)) ^ (2 : ℕ), by positivity, fun y' hy' ↦ ?_⟩
     rw [dist_eq_norm] at hy' ⊢
     have h1 := holder_jet4Of_le_of_parabolicC2 u y' y t t
-    have hpd : parabolicDist (y', t.1) (y, t.1) = ‖y' - y‖ := by
+    have hpd : parabolicDist (y', t.val) (y, t.val) = ‖y' - y‖ := by
       rw [parabolicDist_def, sub_self, abs_zero, Real.sqrt_zero, add_zero]
     rw [hpd, ← Real.sqrt_eq_rpow] at h1
     have hsq : Real.sqrt ‖y' - y‖ < ε / (K + 1) :=
@@ -238,18 +238,18 @@ lemma step_hftc_jet4 (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
       rw [zero_add]
       exact hdist_le ε hε)
 
-/-- Basis decomposition of `(0, jet4Of u z t)` in `BootJetSpace n`. -/
+/-- Basis decomposition of `(0, jet4Of u z t)` in `EuclideanSpace ℝ (Fin n) × BootJet4 n`. -/
 lemma step_hdecomp_jet4 {τ : ℝ} {hτ : 0 < τ}
     (u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (z : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
     ((0 : EuclideanSpace ℝ (Fin n)), jet4Of u z t) =
-      u (slabMk z t) • ((0, 1, 0, 0) : BootJetSpace n) +
+      u (slabMk z t) • ((0, 1, 0, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n) +
       ∑ i : Fin n, spatialFDerivL u (slabMk z t) (EuclideanSpace.single i 1) •
-        ((0, 0, EuclideanSpace.single i 1, 0) : BootJetSpace n) +
+        ((0, 0, EuclideanSpace.single i 1, 0) : EuclideanSpace ℝ (Fin n) × BootJet4 n) +
       ∑ i : Fin n, ∑ j : Fin n,
         spatialSecondFDerivL u (slabMk z t) (EuclideanSpace.single i 1)
           (EuclideanSpace.single j 1) •
-          ((0, 0, 0, Matrix.single i j 1) : BootJetSpace n) := by
+          ((0, 0, 0, Matrix.single i j 1) : EuclideanSpace ℝ (Fin n) × BootJet4 n) := by
   have hgrad : gradient (fun z' ↦ u (slabMk z' t)) z =
       ∑ i : Fin n, spatialFDerivL u (slabMk z t) (EuclideanSpace.single i 1) •
         EuclideanSpace.single i (1 : ℝ) := by
@@ -303,23 +303,23 @@ lemma step_hG_loc_ex (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ)
     (hRx_ge : r_cut + 1 + h₀ ≤ R_x)
     (χs_hs : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (χ_s : EuclideanSpace ℝ (Fin n) → ℝ)
-    (hχshs_eq : ∀ p, χs_hs p = χ_s p.1.space)
+    (hχshs_eq : ∀ p, χs_hs p = χ_s p.val.space)
     (hχs_01 : ∀ x, 0 ≤ χ_s x ∧ χ_s x ≤ 1)
     (hχs_supp : tsupport χ_s ⊆ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_cut)
     (W : List (Fin n) → ℕ →
       ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (k : ℕ) (L : List (Fin n))
-    (hW_mem_le_A : ∀ (l : Fin (L.length + 1)) (σ : Fin l.1 → Fin n) (j : Fin k),
-      ‖W (List.ofFn σ) j.1‖ ≤ M_norm_W)
-    (hW_mem_le_B : ∀ (l : Fin L.length) (σ : Fin l.1 → Fin n),
+    (hW_mem_le_A : ∀ (l : Fin (L.length + 1)) (σ : Fin l.val → Fin n) (j : Fin k),
+      ‖W (List.ofFn σ) j.val‖ ≤ M_norm_W)
+    (hW_mem_le_B : ∀ (l : Fin L.length) (σ : Fin l.val → Fin n),
       ‖W (List.ofFn σ) k‖ ≤ M_norm_W)
     {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ ≤ h₀) :
-    (∀ p, ‖χ_s p.1.space • evalTangLowerGrid hn W L.length k
-      (hsEvenAbs hn p.1.space + v) (slabTime p)‖ ≤ R_x + ((n : ℝ) + 2) * M_norm_W) ∧
-    (∀ p q, ‖χ_s p.1.space • evalTangLowerGrid hn W L.length k
-          (hsEvenAbs hn p.1.space + v) (slabTime p) -
-        χ_s q.1.space • evalTangLowerGrid hn W L.length k
-          (hsEvenAbs hn q.1.space + v) (slabTime q)‖ ≤
+    (∀ p, ‖χ_s p.val.space • evalTangLowerGrid hn W L.length k
+      (hsEvenAbs hn p.val.space + v) (slabTime p)‖ ≤ R_x + ((n : ℝ) + 2) * M_norm_W) ∧
+    (∀ p q, ‖χ_s p.val.space • evalTangLowerGrid hn W L.length k
+          (hsEvenAbs hn p.val.space + v) (slabTime p) -
+        χ_s q.val.space • evalTangLowerGrid hn W L.length k
+          (hsEvenAbs hn q.val.space + v) (slabTime q)‖ ≤
       (2 * (R_x + ((n : ℝ) + 2) * M_norm_W) + ‖χs_hs‖ * (R_x + ((n : ℝ) + 2) * M_norm_W) +
         (1 + ((n : ℝ) + 6) * M_norm_W)) * dist p q ^ (1 / 2 : ℝ)) := by
   let R_G : ℝ := R_x + ((n : ℝ) + 2) * M_norm_W
@@ -329,15 +329,15 @@ lemma step_hG_loc_ex (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ)
   have hhs_lip : ∀ y₁ y₂ : EuclideanSpace ℝ (Fin n),
       ‖hsEvenAbs hn y₁ - hsEvenAbs hn y₂‖ ≤ ‖y₁ - y₂‖ := fun y₁ y₂ ↦ by
     simpa [dist_eq_norm] using (lipschitzWith_hsEvenAbs hn).dist_le_mul y₁ y₂
-  have hbd : ∀ p, p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
-      ‖evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.1.space + v) (slabTime p)‖ ≤ R_G :=
+  have hbd : ∀ p, p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+      ‖evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.val.space + v) (slabTime p)‖ ≤ R_G :=
     fun p hp ↦ by
     rw [evalTangLowerGrid_apply, Prod.norm_def]
-    have hx1 : ‖hsEvenAbs hn p.1.space + v‖ ≤ R_x := by
+    have hx1 : ‖hsEvenAbs hn p.val.space + v‖ ≤ R_x := by
       rw [mem_closedBall, dist_zero_right] at hp
-      calc ‖hsEvenAbs hn p.1.space + v‖
-          ≤ ‖hsEvenAbs hn p.1.space‖ + ‖v‖ := norm_add_le _ _
-        _ = ‖p.1.space‖ + ‖v‖ := by rw [hsEvenAbs_norm_eq]
+      calc ‖hsEvenAbs hn p.val.space + v‖
+          ≤ ‖hsEvenAbs hn p.val.space‖ + ‖v‖ := norm_add_le _ _
+        _ = ‖p.val.space‖ + ‖v‖ := by rw [hsEvenAbs_norm_eq]
         _ ≤ (r_cut + 1) + h₀ := by linarith
         _ ≤ R_x := hRx_ge
     refine max_le (hx1.trans (by dsimp only [R_G]; nlinarith)) ?_
@@ -358,20 +358,20 @@ lemma step_hG_loc_ex (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ)
           (by dsimp only [R_G]; nlinarith [hW_mem_le_B l σ, hRx_nn])
       · simpa using hRG_nn
   have hhold : ∀ p q, dist p q < 1 →
-      p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
-      q.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
-      ‖evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.1.space + v) (slabTime p) -
-        evalTangLowerGrid hn W L.length k (hsEvenAbs hn q.1.space + v) (slabTime q)‖ ≤
+      p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+      q.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+      ‖evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.val.space + v) (slabTime p) -
+        evalTangLowerGrid hn W L.length k (hsEvenAbs hn q.val.space + v) (slabTime q)‖ ≤
         H_G_raw * dist p q ^ ((1 / 2 : ℝ≥0) : ℝ) := fun p q h1 _ _ ↦ by
     rw [show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num]
     have hle_rpow : dist p q ≤ dist p q ^ (1 / 2 : ℝ) := by
       calc dist p q = dist p q ^ (1 : ℝ) := (Real.rpow_one _).symm
         _ ≤ dist p q ^ (1 / 2 : ℝ) :=
             Real.rpow_le_rpow_of_exponent_ge' dist_nonneg h1.le (by norm_num) (by norm_num)
-    have hdx : ‖(hsEvenAbs hn p.1.space + v) - (hsEvenAbs hn q.1.space + v)‖ ≤ dist p q := by
-      rw [show (hsEvenAbs hn p.1.space + v) - (hsEvenAbs hn q.1.space + v) =
-          hsEvenAbs hn p.1.space - hsEvenAbs hn q.1.space by abel]
-      refine (hhs_lip p.1.space q.1.space).trans ?_
+    have hdx : ‖(hsEvenAbs hn p.val.space + v) - (hsEvenAbs hn q.val.space + v)‖ ≤ dist p q := by
+      rw [show (hsEvenAbs hn p.val.space + v) - (hsEvenAbs hn q.val.space + v) =
+          hsEvenAbs hn p.val.space - hsEvenAbs hn q.val.space by abel]
+      refine (hhs_lip p.val.space q.val.space).trans ?_
       rw [dist_slab_eq_parabolicDist, parabolicDist_def]
       exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
     rw [evalTangLowerGrid_apply, evalTangLowerGrid_apply, Prod.norm_def]
@@ -380,18 +380,18 @@ lemma step_hG_loc_ex (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ)
       exact le_mul_of_one_le_left (Real.rpow_nonneg dist_nonneg _) (by nlinarith))) ?_
     rw [Prod.norm_def]
     have hpd : ∀ u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ,
-        ‖jet4Of u (hsEvenAbs hn p.1.space + v) (slabTime p) -
-          jet4Of u (hsEvenAbs hn q.1.space + v) (slabTime q)‖ ≤
+        ‖jet4Of u (hsEvenAbs hn p.val.space + v) (slabTime p) -
+          jet4Of u (hsEvenAbs hn q.val.space + v) (slabTime q)‖ ≤
           ((n : ℝ) + 6) * ‖u‖ * dist p q ^ (1 / 2 : ℝ) := fun u ↦ by
-      have hj := holder_jet4Of_le_of_parabolicC2 u (hsEvenAbs hn p.1.space + v)
-        (hsEvenAbs hn q.1.space + v) (slabTime p) (slabTime q)
-      have hpd0 : parabolicDist (hsEvenAbs hn p.1.space + v, (slabTime p).1)
-            (hsEvenAbs hn q.1.space + v, (slabTime q).1) ≤ dist p q := by
+      have hj := holder_jet4Of_le_of_parabolicC2 u (hsEvenAbs hn p.val.space + v)
+        (hsEvenAbs hn q.val.space + v) (slabTime p) (slabTime q)
+      have hpd0 : parabolicDist (hsEvenAbs hn p.val.space + v, (slabTime p).val)
+            (hsEvenAbs hn q.val.space + v, (slabTime q).val) ≤ dist p q := by
         rw [dist_slab_eq_parabolicDist, parabolicDist_def, parabolicDist_def]
         simp only [coe_slabTime,
-          show (hsEvenAbs hn p.1.space + v) - (hsEvenAbs hn q.1.space + v) =
-            hsEvenAbs hn p.1.space - hsEvenAbs hn q.1.space by abel]
-        linarith [hhs_lip p.1.space q.1.space]
+          show (hsEvenAbs hn p.val.space + v) - (hsEvenAbs hn q.val.space + v) =
+            hsEvenAbs hn p.val.space - hsEvenAbs hn q.val.space by abel]
+        linarith [hhs_lip p.val.space q.val.space]
       exact hj.trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (parabolicDist_nonneg _ _) hpd0 (by norm_num))
         (by positivity))
@@ -415,7 +415,7 @@ lemma step_hG_loc_ex (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ)
   simpa only [Real.one_rpow, div_one, show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num] using
     holder_cutoff_smul_of_bound (hπ := lipschitzWith_slabSpace) 0 r_cut (hδ := zero_lt_one)
       hRG_nn hHG_raw_nn χs_hs χ_s (fun p ↦ hχshs_eq p) hχs_01 hχs_supp
-      (fun p ↦ evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.1.space + v) (slabTime p))
+      (fun p ↦ evalTangLowerGrid hn W L.length k (hsEvenAbs hn p.val.space + v) (slabTime p))
       hbd hhold
 
 private lemma step_symm_doubleSum_eq (A S : Fin n → Fin n → ℝ) (hS : ∀ i j, S j i = S i j) :
@@ -434,7 +434,7 @@ private lemma step_symm_doubleSum_eq (A S : Fin n → Fin n → ℝ) (hS : ∀ i
 
 /-- Pointwise linearized PDE identity for the localized tangential difference quotient `u_h` on
 `(closedBall 0 r_out ∩ {y | 0 ≤ y (lastIdx hn)}) × [0, τ]`. -/
-lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
+lemma step_hpde_eq (hn : 0 < n) {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
     {τ : ℝ} (hτ : 0 < τ) {r_out r_cut r_mid r_hi h₀ : ℝ}
     (hrc1 : r_out < r_cut) (hrc2 : r_cut < r_mid) (hrc3 : r_mid < r_hi)
     (hh₀_3 : h₀ ≤ (r_mid - r_cut) / 2)
@@ -452,33 +452,34 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
     (χ χ_s : EuclideanSpace ℝ (Fin n) → ℝ)
     (hχs_1 : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out, χ_s x = 1)
     (w_χ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space) (hwχ_dt : timeDerivL w_χ = 0)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space) (hwχ_dt : timeDerivL w_χ = 0)
     (χ_hs : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hχhs_eq : ∀ p, χ_hs p = χ p.1.space)
+    (hχhs_eq : ∀ p, χ_hs p = χ p.val.space)
     (dχ_hs : Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdχ_hs : ∀ i p, dχ_hs i p = spatialFDerivL w_χ p (EuclideanSpace.single i 1))
     (ddχ_hs : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hddχ_hs : ∀ i j p, ddχ_hs i j p =
       spatialSecondFDerivL w_χ p (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))
-    (Y₀_loc Y₀_h_loc : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ → BootJetSpace n)
-    (hY₀_loc_def : ∀ p, Y₀_loc p = χ_s p.1.space • bootJetOf (W [] 0) (hsEvenAbs hn p.1.space)
+    (Y₀_loc Y₀_h_loc : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →
+      EuclideanSpace ℝ (Fin n) × BootJet4 n)
+    (hY₀_loc_def : ∀ p, Y₀_loc p = χ_s p.val.space • bootJetOf (W [] 0) (hsEvenAbs hn p.val.space)
       (slabTime p))
-    (hY₀_h_loc_def : ∀ p, Y₀_h_loc p =
-      χ_s p.1.space • bootJetOf (W [] 0) (hsEvenAbs hn p.1.space + h • EuclideanSpace.single s 1)
+    (hY₀_h_loc_def : ∀ p, Y₀_h_loc p = χ_s p.val.space •
+      bootJetOf (W [] 0) (hsEvenAbs hn p.val.space + h • EuclideanSpace.single s 1)
         (slabTime p))
     (G_loc_1 G_loc_2 : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ → LowerGrid n L.length k)
-    (hG1_def : ∀ p, G_loc_1 p = χ_s p.1.space • evalTangLowerGrid hn W L.length k
-      (hsEvenAbs hn p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
-    (hG2_def : ∀ p, G_loc_2 p = χ_s p.1.space • evalTangLowerGrid hn W L.length k
-      (hsEvenAbs hn p.1.space) (slabTime p))
+    (hG1_def : ∀ p, G_loc_1 p = χ_s p.val.space • evalTangLowerGrid hn W L.length k
+      (hsEvenAbs hn p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
+    (hG2_def : ∀ p, G_loc_2 p = χ_s p.val.space • evalTangLowerGrid hn W L.length k
+      (hsEvenAbs hn p.val.space) (slabTime p))
     (B₁ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (B₂ : Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (A_hs a : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hB₁_eq : ∀ p, B₁ p = fderiv ℝ F_ext (Y₀_loc p) (0, 1, 0, 0))
     (hB₂_eq : ∀ i p, B₂ i p = fderiv ℝ F_ext (Y₀_loc p) (0, 0, EuclideanSpace.single i 1, 0))
-    (hA_eq : ∀ i j p, A_hs i j p = fderiv ℝ F_ext (bootJetOf (W [] 0) p.1.space (slabTime p))
+    (hA_eq : ∀ i j p, A_hs i j p = fderiv ℝ F_ext (bootJetOf (W [] 0) p.val.space (slabTime p))
       (0, 0, 0, Matrix.single i j 1))
     (ha_def : ∀ i j, a i j = (1 / 2 : ℝ) • (A_hs i j + A_hs j i))
     (dF₁ : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -497,7 +498,8 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
     (hdG_eval : ∀ p, dG p = h⁻¹ * (lowerPDEForcing F_ext k L hk (G_loc_1 p) -
       lowerPDEForcing F_ext k L hk (G_loc_2 p)))
     (dw : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hdw_def : dw = diffQuotSpatial s h (W L k))
+    (hdw_def : dw = h⁻¹ •
+      (translateLIE (1 / 2 : ℝ≥0) ℝ hτ (h • EuclideanSpace.single s 1) (W L k) - W L k))
     (dw_val : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdw_val_def : dw_val = valueHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) dw)
     (dw_dx : Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -506,16 +508,16 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
         (spatialFDerivHolderL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1) dw))
     (w_sh_val : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hw_sh_val_eq : ∀ p, w_sh_val p =
-      W L k (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)))
+      W L k (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)))
     (w_sh_dx : Fin n → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hw_sh_dx_eq : ∀ i p, w_sh_dx i p =
-      spatialFDerivL (W L k) (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+      spatialFDerivL (W L k) (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (EuclideanSpace.single i 1))
     (w_sh_dxx : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hw_sh_dxx_eq : ∀ i j p, w_sh_dxx i j p =
       spatialSecondFDerivL (W L k)
-        (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+        (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))
     (u_h : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (hu_def : u_h = ContinuousLinearMap.compParabolicC2Holder₂
@@ -538,9 +540,11 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
   let p := slabMk y t
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   have he_norm : ‖e_s‖ = 1 := by simp [e_s]
-  let B₁_v : BootJetSpace n := (0, 1, 0, 0)
-  let B₂_v : Fin n → BootJetSpace n := fun i ↦ (0, 0, EuclideanSpace.single i 1, 0)
-  let v_R : Fin n → Fin n → BootJetSpace n := fun i j ↦ (0, 0, 0, Matrix.single i j 1)
+  let B₁_v : EuclideanSpace ℝ (Fin n) × BootJet4 n := (0, 1, 0, 0)
+  let B₂_v : Fin n → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun i ↦ (0, 0, EuclideanSpace.single i 1, 0)
+  let v_R : Fin n → Fin n → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun i j ↦ (0, 0, 0, Matrix.single i j 1)
   let commTerm : Fin n → Fin n → HolderSpace (1 / 2 : ℝ≥0)
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ := fun i j ↦
     dχ_hs i * dw_dx j + dχ_hs j * dw_dx i + ddχ_hs i j * dw_val
@@ -611,7 +615,10 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
   have hdt_dw : timeDerivL dw p =
       h⁻¹ * (fderiv ℝ F_ext (bootJetOf w₀ (y + h • e_s) t) (0, jet4Of w (y + h • e_s) t) -
         fderiv ℝ F_ext (bootJetOf w₀ y t) (0, jet4Of w y t)) + dG p := by
-    rw [hdw_def, timeDerivL_diffQuotSpatial, space_slabMk, slabTime_slabMk]
+    have hdt : timeDerivL dw p =
+        h⁻¹ * (timeDerivL (W L k) (slabMk (y + h • e_s) t) - timeDerivL (W L k) (slabMk y t)) := by
+      simp [hdw_def, p, e_s, HolderSpace.smul_apply, HolderSpace.sub_apply,
+        timeDerivL_translateLIE, slabSpaceMap_slabMk, smul_eq_mul]
     have h1 : timeDerivL (W L k) (slabMk (y + h • e_s) t) =
         fderiv ℝ F_ext (bootJetOf w₀ (y + h • e_s) t) (0, jet4Of w (y + h • e_s) t) +
         lowerPDEForcing F_ext k L hk (evalTangLowerGrid hn W L.length k (y + h • e_s) t) := by
@@ -620,8 +627,7 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
         fderiv ℝ F_ext (bootJetOf w₀ y t) (0, jet4Of w y t) +
         lowerPDEForcing F_ext k L hk (evalTangLowerGrid hn W L.length k y t) := by
       rw [← hw_dt _ hy_hi hy_last t, hw_pde _ hy_hi hy_last t]
-    change h⁻¹ * (timeDerivL (W L k) (slabMk (y + h • e_s) t) - timeDerivL (W L k) (slabMk y t)) = _
-    rw [h1, h2, hdG_eval, hG1_p, hG2_p]
+    rw [hdt, h1, h2, hdG_eval, hG1_p, hG2_p]
     ring
   have hdw_jet4 : ((0 : EuclideanSpace ℝ (Fin n)), jet4Of dw y t) =
       dw_val p • B₁_v + ∑ i : Fin n, dw_dx i p • B₂_v i +
@@ -635,10 +641,14 @@ lemma step_hpde_eq (hn : 0 < n) {F_ext : BootJetSpace n → ℝ}
   have hdiff_jet : h⁻¹ • (((0 : EuclideanSpace ℝ (Fin n)), jet4Of w (y + h • e_s) t) -
       (0, jet4Of w y t)) = (0, jet4Of dw y t) := by
     rw [step_hdecomp_jet4 w (y + h • e_s) t, step_hdecomp_jet4 w y t, hdw_jet4]
-    simp only [hdw_val_p, hdw_dx_p, D_v, p, hdw_def, diffQuotSpatial_apply,
-      spatialFDerivL_diffQuotSpatial, spatialSecondFDerivL_diffQuotSpatial,
-      space_slabMk, slabTime_slabMk, add_sub_add_comm, ← Finset.sum_sub_distrib, ← sub_smul,
-      smul_add, Finset.smul_sum, smul_smul, B₁_v, B₂_v, v_R, e_s, w]
+    simp only [hdw_val_p, hdw_dx_p, D_v, p, hdw_def, add_sub_add_comm, ← Finset.sum_sub_distrib,
+      ← sub_smul, smul_add, Finset.smul_sum, smul_smul, B₁_v, B₂_v, v_R, e_s, w]
+    refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg (· • _) ?_)
+      (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
+      (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg (· • _) ?_)
+    · simp [translateLIE_apply, slabSpaceMap_slabMk, smul_eq_mul]
+    · simp [spatialFDerivL_translateLIE, slabSpaceMap_slabMk, smul_eq_mul]
+    · simp [spatialSecondFDerivL_translateLIE, slabSpaceMap_slabMk, smul_eq_mul]
   have hlin_split : h⁻¹ * (fderiv ℝ F_ext (bootJetOf w₀ (y + h • e_s) t)
         (0, jet4Of w (y + h • e_s) t) -
         fderiv ℝ F_ext (bootJetOf w₀ y t) (0, jet4Of w y t)) =
@@ -797,7 +807,7 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
     {r_cut h : ℝ}
     (χs_hs : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (χ_s : EuclideanSpace ℝ (Fin n) → ℝ)
-    (hχshs_eq : ∀ p, χs_hs p = χ_s p.1.space)
+    (hχshs_eq : ∀ p, χs_hs p = χ_s p.val.space)
     (hχs_01 : ∀ x, 0 ≤ χ_s x ∧ χ_s x ≤ 1)
     (hχs_supp : tsupport χ_s ⊆ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_cut)
     (u_s : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
@@ -805,10 +815,11 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
     let M_d0 : ℝ := 1 + ((n : ℝ) + 2) * ‖u_s‖
     let H_d0_raw : ℝ := ((n : ℝ) + 6) * ‖u_s‖
     let H_d0 : ℝ := 2 * M_d0 + ‖χs_hs‖ * M_d0 + H_d0_raw
-    let dJ₀_raw : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ → BootJetSpace n := fun p ↦
-      (e_s, ∫ θ in (0 : ℝ)..1, jet4Of u_s (hsEvenAbs hn p.1.space + (θ * h) • e_s) (slabTime p))
-    (∀ p, ‖χ_s p.1.space • dJ₀_raw p‖ ≤ M_d0) ∧
-      (∀ p q, ‖χ_s p.1.space • dJ₀_raw p - χ_s q.1.space • dJ₀_raw q‖ ≤
+    let dJ₀_raw : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →
+        EuclideanSpace ℝ (Fin n) × BootJet4 n := fun p ↦
+      (e_s, ∫ θ in (0 : ℝ)..1, jet4Of u_s (hsEvenAbs hn p.val.space + (θ * h) • e_s) (slabTime p))
+    (∀ p, ‖χ_s p.val.space • dJ₀_raw p‖ ≤ M_d0) ∧
+      (∀ p q, ‖χ_s p.val.space • dJ₀_raw p - χ_s q.val.space • dJ₀_raw q‖ ≤
         H_d0 * dist p q ^ (1 / 2 : ℝ)) := by
   intro M_d0 H_d0_raw H_d0 dJ₀_raw
   have hMd0_r : 0 ≤ ((n : ℝ) + 2) * ‖u_s‖ :=
@@ -819,7 +830,7 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
   have hhs_lip : ∀ y₁ y₂ : EuclideanSpace ℝ (Fin n),
       ‖hsEvenAbs hn y₁ - hsEvenAbs hn y₂‖ ≤ ‖y₁ - y₂‖ := fun y₁ y₂ ↦ by
     simpa [dist_eq_norm] using (lipschitzWith_hsEvenAbs hn).dist_le_mul y₁ y₂
-  have hbd : ∀ p, p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+  have hbd : ∀ p, p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
       ‖dJ₀_raw p‖ ≤ M_d0 := fun p _ ↦ by
     dsimp only [dJ₀_raw]
     rw [Prod.norm_def]
@@ -827,12 +838,12 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
     have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
       (C := ((n : ℝ) + 2) * ‖u_s‖)
       (fun θ _ ↦ norm_jet4Of_le_of_parabolicC2 u_s
-        (hsEvenAbs hn p.1.space + (θ * h) • e_s) (slabTime p))
+        (hsEvenAbs hn p.val.space + (θ * h) • e_s) (slabTime p))
     simp only [sub_zero, abs_one, mul_one] at hle
     exact hle.trans (le_add_of_nonneg_left zero_le_one)
   have hhold : ∀ p q, dist p q < 1 →
-      p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
-      q.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+      p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
+      q.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (r_cut + 1) →
       ‖dJ₀_raw p - dJ₀_raw q‖ ≤ H_d0_raw * dist p q ^ ((1 / 2 : ℝ≥0) : ℝ) :=
     fun p q _ _ _ ↦ by
     rw [show ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num]
@@ -840,12 +851,12 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
     rw [Prod.norm_def, Prod.fst_sub, sub_self, norm_zero]
     have hcont1 : @Continuous ℝ (BootJet4 n) _
         PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-        (fun θ : ℝ ↦ jet4Of u_s (hsEvenAbs hn p.1.space + (θ * h) • e_s) (slabTime p)) :=
+        (fun θ : ℝ ↦ jet4Of u_s (hsEvenAbs hn p.val.space + (θ * h) • e_s) (slabTime p)) :=
       (step_hcont_jet4 u_s (slabTime p)).comp (continuous_const.add
         ((continuous_id.mul continuous_const).smul continuous_const))
     have hcont2 : @Continuous ℝ (BootJet4 n) _
         PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-        (fun θ : ℝ ↦ jet4Of u_s (hsEvenAbs hn q.1.space + (θ * h) • e_s) (slabTime q)) :=
+        (fun θ : ℝ ↦ jet4Of u_s (hsEvenAbs hn q.val.space + (θ * h) • e_s) (slabTime q)) :=
       (step_hcont_jet4 u_s (slabTime q)).comp (continuous_const.add
         ((continuous_id.mul continuous_const).smul continuous_const))
     have hi1 := @Continuous.intervalIntegrable (BootJet4 n) _ MeasureTheory.volume _ _ hcont1 0 1
@@ -854,16 +865,16 @@ lemma step_hdJ0_loc (hn : 0 < n) {τ : ℝ} {hτ : 0 < τ}
     have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
       (C := H_d0_raw * dist p q ^ (1 / 2 : ℝ)) fun θ _ ↦ by
       have hj := holder_jet4Of_le_of_parabolicC2 u_s
-        (hsEvenAbs hn p.1.space + (θ * h) • e_s)
-        (hsEvenAbs hn q.1.space + (θ * h) • e_s) (slabTime p) (slabTime q)
-      have hpd : parabolicDist (hsEvenAbs hn p.1.space + (θ * h) • e_s, (slabTime p).1)
-          (hsEvenAbs hn q.1.space + (θ * h) • e_s, (slabTime q).1) ≤ dist p q := by
+        (hsEvenAbs hn p.val.space + (θ * h) • e_s)
+        (hsEvenAbs hn q.val.space + (θ * h) • e_s) (slabTime p) (slabTime q)
+      have hpd : parabolicDist (hsEvenAbs hn p.val.space + (θ * h) • e_s, (slabTime p).val)
+          (hsEvenAbs hn q.val.space + (θ * h) • e_s, (slabTime q).val) ≤ dist p q := by
         rw [dist_slab_eq_parabolicDist, parabolicDist_def, parabolicDist_def]
         simp only [coe_slabTime,
-          show (hsEvenAbs hn p.1.space + (θ * h) • e_s) -
-            (hsEvenAbs hn q.1.space + (θ * h) • e_s) =
-            hsEvenAbs hn p.1.space - hsEvenAbs hn q.1.space by abel]
-        linarith [hhs_lip p.1.space q.1.space]
+          show (hsEvenAbs hn p.val.space + (θ * h) • e_s) -
+            (hsEvenAbs hn q.val.space + (θ * h) • e_s) =
+            hsEvenAbs hn p.val.space - hsEvenAbs hn q.val.space by abel]
+        linarith [hhs_lip p.val.space q.val.space]
       exact hj.trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (parabolicDist_nonneg _ _) hpd (by norm_num)) hHd0_raw_nn)
     simp only [sub_zero, abs_one, mul_one] at hle

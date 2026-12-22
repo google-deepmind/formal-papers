@@ -61,6 +61,11 @@ non-vacuity and sharpness witnesses on exponential, uniform, Weibull, and Lomax 
   `ProbabilityTheory.neg_log_cdf_mul_le_of_relReversedHazardRateLe`,
   `ProbabilityTheory.monotoneOn_neg_log_cdf_div_of_relReversedHazardRateLe`: Hazra--Misra (2021)
   reversed cumulative hazard ratio comparison.
+
+## References
+
+* Mohamed Kayid, *Stochastic comparisons of record values based on their relative aging*,
+  arXiv:2406.15196 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -851,7 +856,7 @@ private lemma reversedHazardRate_exp_two_div_one {u : ℝ} (hu : 0 < u) :
       2 / (Real.exp u + 1) := by
   rw [reversedHazardRate_expMeasure two_pos hu, reversedHazardRate_expMeasure one_pos hu]
   have hsq : Real.exp (-2 * u) = Real.exp (-u) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   have h1 : 1 - Real.exp (-u) ≠ 0 :=
     (sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))).ne'
   have h2 : (1 - Real.exp (-u)) * (1 + Real.exp (-u)) ≠ 0 := by

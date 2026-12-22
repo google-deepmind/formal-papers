@@ -38,6 +38,12 @@ positive and infinite witnesses.
 * `MeasureTheory.exists_nonconst_hasOneLipGrad`, `MeasureTheory.not_hasOneLipGrad_norm_sq`,
   `MeasureTheory.exists_ne_zolotarev2Dist_pos`, `MeasureTheory.zolotarev2EDist_dirac_ne_eq_top`:
   non-vacuity and sharpness witnesses on nontrivial spaces.
+
+## References
+
+* Bihan Chatterjee, Siva Theja Maguluri, Debankur Mukherjee, *Higher-Order Approximations of
+  Sojourn Times in M/G/1 Queues via Stein's Method*, arXiv:2601.12197 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -726,11 +732,11 @@ theorem exists_hasOneLipGrad_zolotarev2Dist_eq {μ ν : Measure E}
   have : ∀ k, CompactSpace (K k) := fun k ↦
     isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : E) ((k : ℝ) + 1))
   let fu : ∀ k : ℕ, ℕ → (K k →ᵇ ℝ) := fun k n ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : K k ↦ u n x.1, (hu n).1.continuous.comp continuous_subtype_val⟩
+    ⟨fun x : K k ↦ u n x.val, (hu n).1.continuous.comp continuous_subtypeVal⟩
   let fg : ∀ k : ℕ, ℕ → (K k →ᵇ E) := fun k n ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : K k ↦ gradient (u n) x.1, (hu n).2.continuous.comp continuous_subtype_val⟩
-  have hmem_K : ∀ {k : ℕ} (x : K k), ‖x.1‖ ≤ (k : ℝ) + 1 := fun x ↦ by
-    have hx := x.2
+    ⟨fun x : K k ↦ gradient (u n) x.val, (hu n).2.continuous.comp continuous_subtypeVal⟩
+  have hmem_K : ∀ {k : ℕ} (x : K k), ‖x.val‖ ≤ (k : ℝ) + 1 := fun x ↦ by
+    have hx := x.property
     rwa [Metric.mem_closedBall, dist_zero_right] at hx
   have hAu_comp : ∀ k, IsCompact (closure (Set.range (fu k))) := fun k ↦ by
     let R : ℝ := (k : ℝ) + 1
@@ -738,22 +744,24 @@ theorem exists_hasOneLipGrad_zolotarev2Dist_eq {μ ν : Measure E}
       (isCompact_closedBall (0 : ℝ) (R ^ 2 / 2)) _ ?_ ?_
     · rintro _ x ⟨n, rfl⟩
       rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]
-      exact (hu_abs n x.1).trans
+      exact (hu_abs n x.val).trans
         (div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hmem_K x) 2) two_pos.le)
     · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ 2 * R * t)
         (by simpa using (by fun_prop : Continuous fun t : ℝ ↦ 2 * R * t).tendsto (0 : ℝ)) _
         fun x y ⟨f, n, hf⟩ ↦ ?_
       subst hf
-      change dist (u n x.1) (u n y.1) ≤ 2 * R * dist x y
+      change dist (u n x.val) (u n y.val) ≤ 2 * R * dist x y
       rw [Real.dist_eq, Subtype.dist_eq, dist_eq_norm]
-      have hxy : ‖x.1 - y.1‖ ≤ 2 * R := (norm_sub_le _ _).trans (by linarith [hmem_K x, hmem_K y])
-      have hin : |⟪gradient (u n) y.1, x.1 - y.1⟫| ≤ R * ‖x.1 - y.1‖ :=
+      have hxy : ‖x.val - y.val‖ ≤ 2 * R :=
+          (norm_sub_le _ _).trans (by linarith [hmem_K x, hmem_K y])
+      have hin : |⟪gradient (u n) y.val, x.val - y.val⟫| ≤ R * ‖x.val - y.val‖ :=
         (abs_real_inner_le_norm _ _).trans
-          (mul_le_mul_of_nonneg_right ((hgu_norm n y.1).trans (hmem_K y)) (norm_nonneg _))
-      have hsq : ‖x.1 - y.1‖ ^ 2 / 2 ≤ R * ‖x.1 - y.1‖ := by nlinarith [norm_nonneg (x.1 - y.1)]
-      rw [show u n x.1 - u n y.1 = ⟪gradient (u n) y.1, x.1 - y.1⟫ +
-        (u n x.1 - u n y.1 - ⟪gradient (u n) y.1, x.1 - y.1⟫) by ring]
-      exact (abs_add_le _ _).trans (by linarith [(hu n).abs_sub_gradient_le y.1 x.1])
+          (mul_le_mul_of_nonneg_right ((hgu_norm n y.val).trans (hmem_K y)) (norm_nonneg _))
+      have hsq : ‖x.val - y.val‖ ^ 2 / 2 ≤ R * ‖x.val - y.val‖ := by
+          nlinarith [norm_nonneg (x.val - y.val)]
+      rw [show u n x.val - u n y.val = ⟪gradient (u n) y.val, x.val - y.val⟫ +
+        (u n x.val - u n y.val - ⟪gradient (u n) y.val, x.val - y.val⟫) by ring]
+      exact (abs_add_le _ _).trans (by linarith [(hu n).abs_sub_gradient_le y.val x.val])
   have hAg_comp : ∀ k, IsCompact (closure (Set.range (fg k))) := fun k ↦ by
     let R : ℝ := (k : ℝ) + 1
     refine BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : E) R)
@@ -761,13 +769,13 @@ theorem exists_hasOneLipGrad_zolotarev2Dist_eq {μ ν : Measure E}
       (by
         rintro _ x ⟨n, rfl⟩
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact (hgu_norm n x.1).trans (hmem_K x))
+        exact (hgu_norm n x.val).trans (hmem_K x))
       (Metric.equicontinuous_of_continuity_modulus id (continuous_id.tendsto (0 : ℝ)) _
         fun x y ⟨f, n, hf⟩ ↦ by
           subst hf
-          change dist (gradient (u n) x.1) (gradient (u n) y.1) ≤ dist x y
+          change dist (gradient (u n) x.val) (gradient (u n) y.val) ≤ dist x y
           rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-          exact (hu n).norm_gradient_sub_le x.1 y.1)
+          exact (hu n).norm_gradient_sub_le x.val y.val)
   let CU : ℕ → Type _ := fun k ↦ ↥(closure (Set.range (fu k)))
   let CG : ℕ → Type _ := fun k ↦ ↥(closure (Set.range (fg k)))
   have : ∀ k, CompactSpace (CU k) := fun k ↦ isCompact_iff_compactSpace.mp (hAu_comp k)
@@ -775,25 +783,26 @@ theorem exists_hasOneLipGrad_zolotarev2Dist_eq {μ ν : Measure E}
   obtain ⟨⟨U_lim, G_lim⟩, φ, hφ_mono, hφ_tend⟩ := CompactSpace.tendsto_subseq
     (fun n : ℕ ↦ (fun k ↦ (⟨fu k n, subset_closure ⟨n, rfl⟩⟩ : CU k),
       fun k ↦ (⟨fg k n, subset_closure ⟨n, rfl⟩⟩ : CG k)))
-  have hfu_tend : ∀ k, Tendsto (fun m ↦ fu k (φ m)) atTop (𝓝 (U_lim k).1) := fun k ↦
-    (((continuous_subtype_val.comp ((continuous_apply k).comp continuous_fst) :
-      Continuous fun p : (∀ j, CU j) × (∀ j, CG j) ↦ (p.1 k).1).tendsto
+  have hfu_tend : ∀ k, Tendsto (fun m ↦ fu k (φ m)) atTop (𝓝 (U_lim k).val) := fun k ↦
+    (((continuous_subtypeVal.comp ((continuous_apply k).comp continuous_fst) :
+      Continuous fun p : (∀ j, CU j) × (∀ j, CG j) ↦ (p.1 k).val).tendsto
         (U_lim, G_lim)).comp hφ_tend).congr fun _ ↦ rfl
-  have hfg_tend : ∀ k, Tendsto (fun m ↦ fg k (φ m)) atTop (𝓝 (G_lim k).1) := fun k ↦
-    (((continuous_subtype_val.comp ((continuous_apply k).comp continuous_snd) :
-      Continuous fun p : (∀ j, CU j) × (∀ j, CG j) ↦ (p.2 k).1).tendsto
+  have hfg_tend : ∀ k, Tendsto (fun m ↦ fg k (φ m)) atTop (𝓝 (G_lim k).val) := fun k ↦
+    (((continuous_subtypeVal.comp ((continuous_apply k).comp continuous_snd) :
+      Continuous fun p : (∀ j, CU j) × (∀ j, CG j) ↦ (p.2 k).val).tendsto
         (U_lim, G_lim)).comp hφ_tend).congr fun _ ↦ rfl
   have hmem_floor : ∀ x : E, x ∈ K ⌊‖x‖⌋₊ := fun x ↦ by
     rw [Metric.mem_closedBall, dist_zero_right]
     exact (Nat.lt_floor_add_one ‖x‖).le
-  let u_bar : E → ℝ := fun x ↦ (U_lim ⌊‖x‖⌋₊).1 ⟨x, hmem_floor x⟩
-  let g_bar : E → E := fun x ↦ (G_lim ⌊‖x‖⌋₊).1 ⟨x, hmem_floor x⟩
-  have hg_pt : ∀ k (x : K k), Tendsto (fun m ↦ gradient (u (φ m)) x.1) atTop (𝓝 ((G_lim k).1 x)) :=
-    fun k x ↦ (((BoundedContinuousFunction.evalCLM ℝ x).continuous.tendsto (G_lim k).1).comp
+  let u_bar : E → ℝ := fun x ↦ (U_lim ⌊‖x‖⌋₊).val ⟨x, hmem_floor x⟩
+  let g_bar : E → E := fun x ↦ (G_lim ⌊‖x‖⌋₊).val ⟨x, hmem_floor x⟩
+  have hg_pt : ∀ k (x : K k), Tendsto (fun m ↦ gradient (u (φ m)) x.val) atTop (𝓝
+      ((G_lim k).val x)) :=
+    fun k x ↦ (((BoundedContinuousFunction.evalCLM ℝ x).continuous.tendsto (G_lim k).val).comp
       (hfg_tend k)).congr fun _ ↦ rfl
   have hu_bar_pt : ∀ x : E, Tendsto (fun m ↦ u (φ m) x) atTop (𝓝 (u_bar x)) := fun x ↦
     (((BoundedContinuousFunction.evalCLM ℝ (⟨x, hmem_floor x⟩ : K ⌊‖x‖⌋₊)).continuous.tendsto
-      (U_lim ⌊‖x‖⌋₊).1).comp (hfu_tend ⌊‖x‖⌋₊)).congr fun _ ↦ rfl
+      (U_lim ⌊‖x‖⌋₊).val).comp (hfu_tend ⌊‖x‖⌋₊)).congr fun _ ↦ rfl
   have hg_bar_pt : ∀ x : E, Tendsto (fun m ↦ gradient (u (φ m)) x) atTop (𝓝 (g_bar x)) :=
     fun x ↦ hg_pt ⌊‖x‖⌋₊ ⟨x, hmem_floor x⟩
   have hfderiv_loc : TendstoLocallyUniformlyOn (fun m x ↦ fderiv ℝ (u (φ m)) x)
@@ -810,7 +819,7 @@ theorem exists_hasOneLipGrad_zolotarev2Dist_eq {μ ν : Measure E}
       rw [← toDual_gradient, (toDual ℝ E).isometry.dist_eq,
         ← tendsto_nhds_unique (hg_pt k xK) (hg_bar_pt x), dist_comm]
       exact lt_of_le_of_lt
-        (BoundedContinuousFunction.dist_coe_le_dist (f := fg k (φ m)) (g := (G_lim k).1) xK) hm
+        (BoundedContinuousFunction.dist_coe_le_dist (f := fg k (φ m)) (g := (G_lim k).val) xK) hm
   have hhas_fd : ∀ x : E, HasFDerivAt u_bar (toDual ℝ E (g_bar x)) x := fun x ↦
     hasFDerivAt_of_tendstoLocallyUniformlyOn isOpen_univ hfderiv_loc
       (fun m z _ ↦ ((hu (φ m)).differentiable z).hasFDerivAt) (fun z _ ↦ hu_bar_pt z) (mem_univ x)

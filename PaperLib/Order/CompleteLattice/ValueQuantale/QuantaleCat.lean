@@ -65,6 +65,8 @@ quantale functors, and concrete witnesses over the Boolean quantale
 - Gerhard Gierz, Karl Heinrich Hofmann, Klaus Keimel, Jimmie D. Lawson, Michael W. Mislove, and
   Dana S. Scott, *A Compendium of Continuous Lattices*, Springer-Verlag, Berlin–New York (1980).
   ISBN 3-540-10111-X, MR614752, doi:10.1007/978-3-642-67678-9
+* César López-Pastor, Tatiana Pedraza, Jesús Rodríguez-López, *Quasi-pseudometric modular spaces
+  as $\mathscr{Q}$-categories*, arXiv:2604.27588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

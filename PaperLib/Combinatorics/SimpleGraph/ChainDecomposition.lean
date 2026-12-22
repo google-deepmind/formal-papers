@@ -39,6 +39,11 @@ a subdivided multigraph whose branch vertices are precisely its vertices of degr
 * `SimpleGraph.connected_chainGraph_iff`
 * `SimpleGraph.exists_iso_chainGraph`
 * `SimpleGraph.thetaChainGraph_witness`, `SimpleGraph.not_isSimpleSubdivision_loop_len_two`
+
+## References
+
+* Xiaoxia Fan, Yanfeng Luo, *Tricyclic graphs with exactly two main eigenvalues*,
+  arXiv:1012.0963 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -81,9 +86,9 @@ def chainGraph (src dst : E → B) (len : E → ℕ) :
     SimpleGraph (B ⊕ Σ e : E, Fin (len e - 1)) where
   Adj
     | Sum.inl u, Sum.inl v => u ≠ v ∧ ∃ e : E, len e = 1 ∧ s(src e, dst e) = s(u, v)
-    | Sum.inl u, Sum.inr ⟨e, i⟩ => (u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)
-    | Sum.inr ⟨e, i⟩, Sum.inl u => (u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)
-    | Sum.inr ⟨e₁, i⟩, Sum.inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)
+    | Sum.inl u, Sum.inr ⟨e, i⟩ => (u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)
+    | Sum.inr ⟨e, i⟩, Sum.inl u => (u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)
+    | Sum.inr ⟨e₁, i⟩, Sum.inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.val + 1 = j.val ∨ j.val + 1 = i.val)
   symm := ⟨by
     rintro (u | ⟨e₁, i₁⟩) (v | ⟨e₂, i₂⟩) h
     · exact ⟨h.1.symm, h.2.imp fun e he ↦ ⟨he.1, he.2.trans Sym2.eq_swap⟩⟩
@@ -98,9 +103,9 @@ def chainGraph (src dst : E → B) (len : E → ℕ) :
 theorem chainGraph_def (src dst : E → B) (len : E → ℕ) :
     (chainGraph src dst len).Adj = fun x y ↦ match x, y with
       | Sum.inl u, Sum.inl v => u ≠ v ∧ ∃ e : E, len e = 1 ∧ s(src e, dst e) = s(u, v)
-      | Sum.inl u, Sum.inr ⟨e, i⟩ => (u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)
-      | Sum.inr ⟨e, i⟩, Sum.inl u => (u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)
-      | Sum.inr ⟨e₁, i⟩, Sum.inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) := rfl
+      | Sum.inl u, Sum.inr ⟨e, i⟩ => (u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)
+      | Sum.inr ⟨e, i⟩, Sum.inl u => (u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)
+      | Sum.inr ⟨e₁, i⟩, Sum.inr ⟨e₂, j⟩ => e₁ = e₂ ∧ (i.val + 1 = j.val ∨ j.val + 1 = i.val) := rfl
 
 @[simp, grind =]
 theorem chainGraph_adj_inl_inl (src dst : E → B) (len : E → ℕ) (u v : B) :
@@ -111,19 +116,19 @@ theorem chainGraph_adj_inl_inl (src dst : E → B) (len : E → ℕ) (u v : B) :
 theorem chainGraph_adj_inl_inr (src dst : E → B) (len : E → ℕ)
     (u : B) (p : Σ e : E, Fin (len e - 1)) :
     (chainGraph src dst len).Adj (Sum.inl u) (Sum.inr p) ↔
-      (u = src p.1 ∧ p.2.1 = 0) ∨ (u = dst p.1 ∧ p.2.1 + 1 = len p.1 - 1) := Iff.rfl
+      (u = src p.1 ∧ p.2.val = 0) ∨ (u = dst p.1 ∧ p.2.val + 1 = len p.1 - 1) := Iff.rfl
 
 @[simp, grind =]
 theorem chainGraph_adj_inr_inl (src dst : E → B) (len : E → ℕ)
     (p : Σ e : E, Fin (len e - 1)) (u : B) :
     (chainGraph src dst len).Adj (Sum.inr p) (Sum.inl u) ↔
-      (u = src p.1 ∧ p.2.1 = 0) ∨ (u = dst p.1 ∧ p.2.1 + 1 = len p.1 - 1) := Iff.rfl
+      (u = src p.1 ∧ p.2.val = 0) ∨ (u = dst p.1 ∧ p.2.val + 1 = len p.1 - 1) := Iff.rfl
 
 @[simp, grind =]
 theorem chainGraph_adj_inr_inr (src dst : E → B) (len : E → ℕ)
     (p q : Σ e : E, Fin (len e - 1)) :
     (chainGraph src dst len).Adj (Sum.inr p) (Sum.inr q) ↔
-      p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1) := Iff.rfl
+      p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val) := Iff.rfl
 
 /-- Decidable adjacency on `chainGraph src dst len` for finite `E` and decidable equality on `B`
 and `E`. -/
@@ -133,11 +138,11 @@ instance instDecidableRelChainGraph [DecidableEq B] [DecidableEq E] [Fintype E]
   | Sum.inl u, Sum.inl v =>
       inferInstanceAs (Decidable (u ≠ v ∧ ∃ e : E, len e = 1 ∧ s(src e, dst e) = s(u, v)))
   | Sum.inl u, Sum.inr ⟨e, i⟩ =>
-      inferInstanceAs (Decidable ((u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)))
+      inferInstanceAs (Decidable ((u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)))
   | Sum.inr ⟨e, i⟩, Sum.inl u =>
-      inferInstanceAs (Decidable ((u = src e ∧ i.1 = 0) ∨ (u = dst e ∧ i.1 + 1 = len e - 1)))
+      inferInstanceAs (Decidable ((u = src e ∧ i.val = 0) ∨ (u = dst e ∧ i.val + 1 = len e - 1)))
   | Sum.inr ⟨e₁, i⟩, Sum.inr ⟨e₂, j⟩ =>
-      inferInstanceAs (Decidable (e₁ = e₂ ∧ (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1)))
+      inferInstanceAs (Decidable (e₁ = e₂ ∧ (i.val + 1 = j.val ∨ j.val + 1 = i.val)))
 
 /-- Every internal vertex of `chainGraph src dst len` has degree `2` under
 `IsSimpleSubdivision src dst len`. -/
@@ -148,12 +153,12 @@ theorem degree_chainGraph_inr [Fintype B] [Fintype E] [DecidableEq B] [Decidable
   classical
   rw [← card_neighborFinset_eq_degree]
   let leftV : B ⊕ Σ e' : E, Fin (len e' - 1) :=
-    if h0 : i.1 = 0 then Sum.inl (src e) else Sum.inr ⟨e, ⟨i.1 - 1, by omega⟩⟩
+    if h0 : i.val = 0 then Sum.inl (src e) else Sum.inr ⟨e, ⟨i.val - 1, by omega⟩⟩
   let rightV : B ⊕ Σ e' : E, Fin (len e' - 1) :=
-    if h1 : i.1 + 1 = len e - 1 then Sum.inl (dst e) else Sum.inr ⟨e, ⟨i.1 + 1, by omega⟩⟩
+    if h1 : i.val + 1 = len e - 1 then Sum.inl (dst e) else Sum.inr ⟨e, ⟨i.val + 1, by omega⟩⟩
   have hne : leftV ≠ rightV := by
     dsimp only [leftV, rightV]
-    by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = len e - 1
+    by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = len e - 1
     · rw [dite_eq_left h0, dite_eq_left h1]
       intro heq; have h3 := hValid.2.1 e (Sum.inl.inj heq); omega
     · rw [dite_eq_left h0, dite_eq_right h1]; intro h; cases h
@@ -168,7 +173,7 @@ theorem degree_chainGraph_inr [Fintype B] [Fintype E] [DecidableEq B] [Decidable
     rcases x with u | ⟨e', j⟩
     · rw [chainGraph_adj_inr_inl]
       dsimp only [leftV, rightV]
-      by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = len e - 1
+      by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = len e - 1
       · rw [dite_eq_left h0, dite_eq_left h1]
         have hlen1 : 0 + 1 = len e - 1 := by omega
         simp [h0, hlen1]
@@ -181,10 +186,10 @@ theorem degree_chainGraph_inr [Fintype B] [Fintype E] [DecidableEq B] [Decidable
         simp [h0, h1]
     · rw [chainGraph_adj_inr_inr]
       dsimp only [leftV, rightV]
-      by_cases h0 : i.1 = 0 <;> by_cases h1 : i.1 + 1 = len e - 1
+      by_cases h0 : i.val = 0 <;> by_cases h1 : i.val + 1 = len e - 1
       · rw [dite_eq_left h0, dite_eq_left h1]
         simp only [reduceCtorEq, or_self, iff_false, not_and]
-        intro heq; subst heq; have := j.2; omega
+        intro heq; subst heq; have := j.isLt; omega
       · rw [dite_eq_left h0, dite_eq_right h1]
         simp only [reduceCtorEq, false_or, Sum.inr.injEq]
         constructor
@@ -193,17 +198,17 @@ theorem degree_chainGraph_inr [Fintype B] [Fintype E] [DecidableEq B] [Decidable
           · omega
         · intro heq
           obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.mp heq
-          have hval : j.1 = i.1 + 1 := congrArg Fin.val (eq_of_heq h2)
+          have hval : j.val = i.val + 1 := congrArg Fin.val (eq_of_heq h2)
           exact ⟨rfl, Or.inl hval.symm⟩
       · rw [dite_eq_right h0, dite_eq_left h1]
         simp only [Sum.inr.injEq, reduceCtorEq, or_false]
         constructor
         · rintro ⟨rfl, h | h⟩
-          · have := j.2; omega
+          · have := j.isLt; omega
           · exact Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only; omega)))
         · intro heq
           obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.mp heq
-          have hval : j.1 = i.1 - 1 := congrArg Fin.val (eq_of_heq h2)
+          have hval : j.val = i.val - 1 := congrArg Fin.val (eq_of_heq h2)
           exact ⟨rfl, Or.inr (by omega)⟩
       · rw [dite_eq_right h0, dite_eq_right h1]
         simp only [Sum.inr.injEq]
@@ -213,10 +218,10 @@ theorem degree_chainGraph_inr [Fintype B] [Fintype E] [DecidableEq B] [Decidable
           · left; exact Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only; omega)))
         · rintro (heq | heq)
           · obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.mp heq
-            have hval : j.1 = i.1 - 1 := congrArg Fin.val (eq_of_heq h2)
+            have hval : j.val = i.val - 1 := congrArg Fin.val (eq_of_heq h2)
             exact ⟨rfl, Or.inr (by omega)⟩
           · obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.mp heq
-            have hval : j.1 = i.1 + 1 := congrArg Fin.val (eq_of_heq h2)
+            have hval : j.val = i.val + 1 := congrArg Fin.val (eq_of_heq h2)
             exact ⟨rfl, Or.inl hval.symm⟩
   rw [hset, Finset.card_pair hne]
 
@@ -336,7 +341,7 @@ theorem degree_chainGraph_inl [Fintype B] [Fintype E] [DecidableEq B] [Decidable
       · exact ⟨(e, false), by simp [incFin, hs], by simp [f, hlen, hd]⟩
       · exact ⟨(e, true), by simp [incFin, hd], by simp [f, hlen, hs]⟩
     · rw [mem_neighborFinset, chainGraph_adj_inl_inr] at hv
-      have hi2 : i.1 < len e - 1 := i.2
+      have hi2 : i.val < len e - 1 := i.isLt
       have hlen : len e ≠ 1 := by omega
       rcases hv with ⟨hs, hi0⟩ | ⟨hd, hi1⟩
       · refine ⟨(e, false), by simp [incFin, hs.symm], ?_⟩
@@ -344,7 +349,7 @@ theorem degree_chainGraph_inl [Fintype B] [Fintype E] [DecidableEq B] [Decidable
         exact Sigma.ext rfl (heq_of_eq (Fin.ext hi0.symm))
       · refine ⟨(e, true), by simp [incFin, hd.symm], ?_⟩
         simp only [f, dite_eq_right hlen, ↓reduceIte, Sum.inr.injEq]
-        have hi1' : i.1 + 1 = len e - 1 := hi1
+        have hi1' : i.val + 1 = len e - 1 := hi1
         exact Sigma.ext rfl (heq_of_eq (Fin.ext (by dsimp only; omega)))
 
 /-- Edge count of `chainGraph src dst len`: `#E(chainGraph) = ∑ e, len e`. -/
@@ -600,7 +605,7 @@ theorem connected_chainGraph_iff [Nonempty B] {src dst : E → B} {len : E → �
     fun x y ↦ ∃ e : E, (src e = x ∧ dst e = y) ∨ (dst e = x ∧ src e = y)
   have hinr_reach_dst : ∀ (e : E) (i : Fin (len e - 1)),
       (chainGraph src dst len).Reachable (Sum.inr ⟨e, i⟩) (Sum.inl (dst e)) := fun e i ↦
-    ⟨chainTailWalk e (len e - 1 - i.1) i.1 (by omega) i.2⟩
+    ⟨chainTailWalk e (len e - 1 - i.val) i.val (by omega) i.isLt⟩
   constructor
   · intro hConn u v
     obtain ⟨p⟩ := hConn (Sum.inl u) (Sum.inl v)
@@ -739,28 +744,29 @@ private theorem exists_hit_branch {H : SimpleGraph V} [DecidableRel H.Adj]
   by_contra hno; push Not at hno
   have hneg : ∀ k : ℕ, ¬3 ≤ H.degree (iterDart hMin k d).snd := fun k ↦ Nat.not_le.mpr (hno k)
   have hnotinj : ¬Function.Injective (fun i : Fin (Fintype.card H.Dart + 1) ↦
-      iterDart hMin i.1 d) := by
+      iterDart hMin i.val d) := by
     intro hinj; have := Fintype.card_le_of_injective _ hinj; simp at this
   rw [Function.Injective] at hnotinj; push Not at hnotinj
   obtain ⟨i, j, heq, hne⟩ := hnotinj
-  wlog hij : i.1 < j.1 generalizing i j
+  wlog hij : i.val < j.val generalizing i j
   · exact this j i heq.symm hne.symm (by omega)
-  have hback : iterDart hMin (j.1 - i.1) d = d := by
-    have hshift : iterDart hMin j.1 d = iterDart hMin i.1 (iterDart hMin (j.1 - i.1) d) := by
+  have hback : iterDart hMin (j.val - i.val) d = d := by
+    have hshift : iterDart hMin j.val d =
+        iterDart hMin i.val (iterDart hMin (j.val - i.val) d) := by
       dsimp only [iterDart]; rw [← Function.iterate_add_apply, Nat.add_sub_cancel' (le_of_lt hij)]
-    have hsym_eq : (iterDart hMin i.1 d).symm =
-        (iterDart hMin i.1 (iterDart hMin (j.1 - i.1) d)).symm := by rw [← hshift, heq]
-    have hrev1 := iterDart_rev hMin d i.1 (fun m _ ↦ hneg m)
-    have hrev2 : iterDart hMin i.1 (iterDart hMin i.1 (iterDart hMin (j.1 - i.1) d)).symm =
-        (iterDart hMin (j.1 - i.1) d).symm :=
-      iterDart_rev hMin (iterDart hMin (j.1 - i.1) d) i.1 fun m _ ↦ by
-        have hadd : iterDart hMin m (iterDart hMin (j.1 - i.1) d) =
-            iterDart hMin (m + (j.1 - i.1)) d := by
+    have hsym_eq : (iterDart hMin i.val d).symm =
+        (iterDart hMin i.val (iterDart hMin (j.val - i.val) d)).symm := by rw [← hshift, heq]
+    have hrev1 := iterDart_rev hMin d i.val (fun m _ ↦ hneg m)
+    have hrev2 : iterDart hMin i.val (iterDart hMin i.val (iterDart hMin (j.val - i.val) d)).symm =
+        (iterDart hMin (j.val - i.val) d).symm :=
+      iterDart_rev hMin (iterDart hMin (j.val - i.val) d) i.val fun m _ ↦ by
+        have hadd : iterDart hMin m (iterDart hMin (j.val - i.val) d) =
+            iterDart hMin (m + (j.val - i.val)) d := by
           dsimp only [iterDart]; rw [← Function.iterate_add_apply]
         rw [hadd]; exact hneg _
-    have hsym_d : d.symm = (iterDart hMin (j.1 - i.1) d).symm := by rw [← hrev1, hsym_eq, hrev2]
+    have hsym_d : d.symm = (iterDart hMin (j.val - i.val) d).symm := by rw [← hrev1, hsym_eq, hrev2]
     exact (Dart.symm_symm _).symm.trans ((congrArg Dart.symm hsym_d.symm).trans (Dart.symm_symm _))
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show j.1 - i.1 ≠ 0 by omega)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show j.val - i.val ≠ 0 by omega)
   have h1 : stepDart hMin (iterDart hMin m d) = d := by
     rw [← iterDart_succ, ← Nat.succ_eq_add_one, ← hm, hback]
   have hfst_eq : d.fst = (iterDart hMin m d).snd :=
@@ -781,59 +787,63 @@ private theorem chainSteps_spec {H : SimpleGraph V} [DecidableRel H.Adj]
 private noncomputable def mateDart {H : SimpleGraph V} [DecidableRel H.Adj]
     (hMin : ∀ v : V, 2 ≤ H.degree v) (d : {d : H.Dart // 3 ≤ H.degree d.fst}) :
     {d : H.Dart // 3 ≤ H.degree d.fst} :=
-  ⟨(iterDart hMin (chainSteps hMin d.1 d.2) d.1).symm, (chainSteps_spec hMin d.1 d.2).1⟩
+  ⟨(iterDart hMin (chainSteps hMin d.val d.property) d.val).symm,
+      (chainSteps_spec hMin d.val d.property).1⟩
 
 private theorem mateDart_involutive {H : SimpleGraph V} [DecidableRel H.Adj]
     (hMin : ∀ v : V, 2 ≤ H.degree v) (d : {d : H.Dart // 3 ≤ H.degree d.fst}) :
     mateDart hMin (mateDart hMin d) = d ∧
-      chainSteps hMin (mateDart hMin d).1 (mateDart hMin d).2 = chainSteps hMin d.1 d.2 := by
-  set k := chainSteps hMin d.1 d.2
-  have hk_spec := chainSteps_spec hMin d.1 d.2
-  set d' := (iterDart hMin k d.1).symm
-  have hrev_j : ∀ j ≤ k, iterDart hMin j d' = (iterDart hMin (k - j) d.1).symm := by
+      chainSteps hMin (mateDart hMin d).val (mateDart hMin d).property =
+          chainSteps hMin d.val d.property := by
+  set k := chainSteps hMin d.val d.property
+  have hk_spec := chainSteps_spec hMin d.val d.property
+  set d' := (iterDart hMin k d.val).symm
+  have hrev_j : ∀ j ≤ k, iterDart hMin j d' = (iterDart hMin (k - j) d.val).symm := by
     intro j hj
     induction j with
     | zero => simp [d', iterDart]
     | succ j ih =>
-      have hstep : iterDart hMin (k - j) d.1 = stepDart hMin (iterDart hMin (k - (j + 1)) d.1) := by
+      have hstep : iterDart hMin (k - j) d.val =
+          stepDart hMin (iterDart hMin (k - (j + 1)) d.val) := by
         rw [show k - j = (k - (j + 1)) + 1 by omega, iterDart_succ]
       rw [iterDart_succ, ih (by omega), hstep,
         stepDart_symm_stepDart hMin (hk_spec.2 (k - (j + 1)) (by omega))]
   have hlt_deg : ∀ j < k, ¬3 ≤ H.degree (iterDart hMin j d').snd := by
     intro j hj
     rw [hrev_j j (by omega)]
-    have hstep : iterDart hMin (k - j) d.1 = stepDart hMin (iterDart hMin (k - j - 1) d.1) := by
+    have hstep : iterDart hMin (k - j) d.val = stepDart hMin (iterDart hMin (k - j - 1) d.val) := by
       have heq : k - j = (k - j - 1) + 1 := by omega
       conv_lhs => rw [heq]
-      exact iterDart_succ hMin (k - j - 1) d.1
-    change ¬3 ≤ H.degree (iterDart hMin (k - j) d.1).fst
+      exact iterDart_succ hMin (k - j - 1) d.val
+    change ¬3 ≤ H.degree (iterDart hMin (k - j) d.val).fst
     rw [hstep, (stepDart_of_deg2 hMin (hk_spec.2 (k - j - 1) (by omega))).1]
     exact hk_spec.2 (k - j - 1) (by omega)
   have hhit_k : 3 ≤ H.degree (iterDart hMin k d').snd := by
     rw [hrev_j k le_rfl, Nat.sub_self]
-    exact d.2
-  have hk'_eq : chainSteps hMin d' (mateDart hMin d).2 = k := by
+    exact d.property
+  have hk'_eq : chainSteps hMin d' (mateDart hMin d).property = k := by
     apply le_antisymm
     · exact Nat.find_min' _ hhit_k
     · by_contra hlt; push Not at hlt
-      exact hlt_deg _ hlt (Nat.find_spec (exists_hit_branch hMin d' (mateDart hMin d).2))
+      exact hlt_deg _ hlt (Nat.find_spec (exists_hit_branch hMin d' (mateDart hMin d).property))
   refine ⟨Subtype.ext ?_, hk'_eq⟩
-  change (iterDart hMin (chainSteps hMin d' (mateDart hMin d).2) d').symm = d.1
+  change (iterDart hMin (chainSteps hMin d' (mateDart hMin d).property) d').symm = d.val
   rw [hk'_eq, hrev_j k le_rfl, Nat.sub_self]; simp [iterDart]
 
 private theorem mateDart_ne_self {H : SimpleGraph V} [DecidableRel H.Adj]
     (hMin : ∀ v : V, 2 ≤ H.degree v) (d : {d : H.Dart // 3 ≤ H.degree d.fst}) :
     mateDart hMin d ≠ d := by
   intro heq
-  set k := chainSteps hMin d.1 d.2
-  have hk_spec := chainSteps_spec hMin d.1 d.2
-  have hrev_j : ∀ j ≤ k, iterDart hMin j d.1 = (iterDart hMin (k - j) d.1).symm := by
-    have hbase : (iterDart hMin k d.1).symm = d.1 := congrArg Subtype.val heq
+  set k := chainSteps hMin d.val d.property
+  have hk_spec := chainSteps_spec hMin d.val d.property
+  have hrev_j : ∀ j ≤ k, iterDart hMin j d.val = (iterDart hMin (k - j) d.val).symm := by
+    have hbase : (iterDart hMin k d.val).symm = d.val := congrArg Subtype.val heq
     intro j hj
     induction j with
     | zero => simpa [iterDart] using hbase.symm
     | succ j ih =>
-      have hstep : iterDart hMin (k - j) d.1 = stepDart hMin (iterDart hMin (k - (j + 1)) d.1) := by
+      have hstep : iterDart hMin (k - j) d.val =
+          stepDart hMin (iterDart hMin (k - (j + 1)) d.val) := by
         rw [show k - j = (k - (j + 1)) + 1 by omega, iterDart_succ]
       rw [iterDart_succ, ih (by omega), hstep,
         stepDart_symm_stepDart hMin (hk_spec.2 (k - (j + 1)) (by omega))]
@@ -857,28 +867,28 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
       IsSimpleSubdivision src dst len ∧
       (∀ b : {v : V // 3 ≤ H.degree v},
         (Finset.univ.filter fun e : Fin m ↦ src e = b).card +
-          (Finset.univ.filter fun e : Fin m ↦ dst e = b).card = H.degree b.1) ∧
+          (Finset.univ.filter fun e : Fin m ↦ dst e = b).card = H.degree b.val) ∧
       (chainGraph src dst len).Connected ∧
       Nonempty (H ≃g chainGraph src dst len) := by
   classical
   let B := {v : V // 3 ≤ H.degree v}
   let DB := {d : H.Dart // 3 ≤ H.degree d.fst}
   let idx : DB ≃ Fin (Fintype.card DB) := Fintype.equivFin DB
-  let ESub := {d : DB // (idx d).1 < (idx (mateDart hMin d)).1}
+  let ESub := {d : DB // (idx d).val < (idx (mateDart hMin d)).val}
   let eFin : ESub ≃ Fin (Fintype.card ESub) := Fintype.equivFin ESub
   let m : ℕ := Fintype.card ESub
-  let rep : Fin m → DB := fun e ↦ (eFin.symm e).1
-  let kLen : Fin m → ℕ := fun e ↦ chainSteps hMin (rep e).1 (rep e).2
-  let src : Fin m → B := fun e ↦ ⟨(rep e).1.fst, (rep e).2⟩
-  let dst : Fin m → B := fun e ↦ ⟨(mateDart hMin (rep e)).1.fst, (mateDart hMin (rep e)).2⟩
+  let rep : Fin m → DB := fun e ↦ (eFin.symm e).val
+  let kLen : Fin m → ℕ := fun e ↦ chainSteps hMin (rep e).val (rep e).property
+  let src : Fin m → B := fun e ↦ ⟨(rep e).val.fst, (rep e).property⟩
+  let dst : Fin m → B := fun e ↦ ⟨(mateDart hMin (rep e)).val.fst, (mateDart hMin (rep e)).property⟩
   let len : Fin m → ℕ := fun e ↦ kLen e + 1
   let chainVert : ∀ (e : Fin m), Fin (kLen e) → V := fun e i ↦
-    (iterDart hMin i.1 (rep e).1).snd
+    (iterDart hMin i.val (rep e).val).snd
   have hrep_inj : Function.Injective rep := fun e₁ e₂ h ↦ eFin.symm.injective (Subtype.ext h)
   have hrep_ne_mate : ∀ e₁ e₂ : Fin m, rep e₁ ≠ mateDart hMin (rep e₂) := by
     intro e₁ e₂ heq
-    have h1 : (idx (rep e₁)).1 < (idx (mateDart hMin (rep e₁))).1 := (eFin.symm e₁).2
-    have h2 : (idx (rep e₂)).1 < (idx (mateDart hMin (rep e₂))).1 := (eFin.symm e₂).2
+    have h1 : (idx (rep e₁)).val < (idx (mateDart hMin (rep e₁))).val := (eFin.symm e₁).property
+    have h2 : (idx (rep e₂)).val < (idx (mateDart hMin (rep e₂))).val := (eFin.symm e₂).property
     rw [heq, (mateDart_involutive hMin (rep e₂)).1] at h1; omega
   have horbit : ∀ d : DB, (∃ e : Fin m, rep e = d) ∨ (∃ e : Fin m, mateDart hMin (rep e) = d) := by
     intro d
@@ -887,46 +897,46 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
     rcases Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · left; exact ⟨eFin ⟨d, hlt⟩, by simp [rep]⟩
     · right
-      have hlt' : (idx (mateDart hMin d)).1 < (idx (mateDart hMin (mateDart hMin d))).1 := by
+      have hlt' : (idx (mateDart hMin d)).val < (idx (mateDart hMin (mateDart hMin d))).val := by
         rw [(mateDart_involutive hMin d).1]; exact hgt
       exact ⟨eFin ⟨mateDart hMin d, hlt'⟩, by simp [rep, (mateDart_involutive hMin d).1]⟩
   have hValid : IsSimpleSubdivision src dst len := by
     refine ⟨fun e ↦ by dsimp only [len]; omega, fun e heq ↦ ?_, fun e₁ e₂ hne hl1 hl2 hsym ↦ ?_⟩
     · have hk0 : kLen e ≠ 0 := by
         intro h0
-        have hdst_eq : (dst e).1 = (rep e).1.snd := by
-          change (iterDart hMin (kLen e) (rep e).1).snd = _; rw [h0]; rfl
-        exact (rep e).1.fst_ne_snd ((congrArg Subtype.val heq).trans hdst_eq)
+        have hdst_eq : (dst e).val = (rep e).val.snd := by
+          change (iterDart hMin (kLen e) (rep e).val).snd = _; rw [h0]; rfl
+        exact (rep e).val.fst_ne_snd ((congrArg Subtype.val heq).trans hdst_eq)
       have hk1 : kLen e ≠ 1 := by
         intro h1
-        have h2 := (chainSteps_spec hMin (rep e).1 (rep e).2).2 0
+        have h2 := (chainSteps_spec hMin (rep e).val (rep e).property).2 0
           (by dsimp only [kLen] at h1; omega)
-        have hdst_ne : (dst e).1 ≠ (src e).1 := by
-          change (iterDart hMin (kLen e) (rep e).1).snd ≠ (rep e).1.fst
+        have hdst_ne : (dst e).val ≠ (src e).val := by
+          change (iterDart hMin (kLen e) (rep e).val).snd ≠ (rep e).val.fst
           rw [h1]; exact (stepDart_of_deg2 hMin h2).2.1
         exact hdst_ne (congrArg Subtype.val heq.symm)
       dsimp only [len]; omega
     · have hk1 : kLen e₁ = 0 := by dsimp only [len] at hl1; omega
       have hk2 : kLen e₂ = 0 := by dsimp only [len] at hl2; omega
-      have hd1 : (dst e₁).1 = (rep e₁).1.snd := by
-        change (iterDart hMin (kLen e₁) (rep e₁).1).snd = _; rw [hk1]; rfl
-      have hd2 : (dst e₂).1 = (rep e₂).1.snd := by
-        change (iterDart hMin (kLen e₂) (rep e₂).1).snd = _; rw [hk2]; rfl
+      have hd1 : (dst e₁).val = (rep e₁).val.snd := by
+        change (iterDart hMin (kLen e₁) (rep e₁).val).snd = _; rw [hk1]; rfl
+      have hd2 : (dst e₂).val = (rep e₂).val.snd := by
+        change (iterDart hMin (kLen e₂) (rep e₂).val).snd = _; rw [hk2]; rfl
       rw [Sym2.eq_iff] at hsym
       rcases hsym with ⟨hs, hd⟩ | ⟨hs, hd⟩
-      · have hdeq : (rep e₁).1 = (rep e₂).1 := Dart.ext _ _ (Prod.ext
+      · have hdeq : (rep e₁).val = (rep e₂).val := Dart.ext _ _ (Prod.ext
           (congrArg Subtype.val hs) (hd1.symm.trans ((congrArg Subtype.val hd).trans hd2)))
         exact hne (hrep_inj (Subtype.ext hdeq))
-      · have hdeq : (rep e₁).1 = (mateDart hMin (rep e₂)).1 := by
+      · have hdeq : (rep e₁).val = (mateDart hMin (rep e₂)).val := by
           apply Dart.ext; apply Prod.ext
           · exact congrArg Subtype.val hs
           · exact hd1.symm.trans ((congrArg Subtype.val hd).trans (by
-              change (rep e₂).1.fst = (iterDart hMin (kLen e₂) (rep e₂).1).fst
+              change (rep e₂).val.fst = (iterDart hMin (kLen e₂) (rep e₂).val).fst
               rw [hk2]; rfl))
         exact hrep_ne_mate e₁ e₂ (Subtype.ext hdeq)
   have hdeg_eq : ∀ b : B,
       (Finset.univ.filter fun e : Fin m ↦ src e = b).card +
-        (Finset.univ.filter fun e : Fin m ↦ dst e = b).card = H.degree b.1 := by
+        (Finset.univ.filter fun e : Fin m ↦ dst e = b).card = H.degree b.val := by
     intro b
     rw [← card_neighborFinset_eq_degree]
     let incB : Finset (Fin m × Bool) :=
@@ -966,7 +976,7 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
       rw [hsplit, Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map]
     rw [← hcard_incB]
     let g : Fin m × Bool → V := fun ⟨e, s⟩ ↦
-      if s then (mateDart hMin (rep e)).1.snd else (rep e).1.snd
+      if s then (mateDart hMin (rep e)).val.snd else (rep e).val.snd
     refine Finset.card_bij (fun p _ ↦ g p) ?_ ?_ ?_
     · rintro ⟨e, s⟩ hp
       simp only [incB, Finset.mem_filter, Finset.mem_univ, true_and] at hp
@@ -974,10 +984,10 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
       cases s with
       | false =>
         simp only [Bool.false_eq_true, ↓reduceIte, g] at hp ⊢
-        rw [← congrArg Subtype.val hp]; exact (rep e).1.adj
+        rw [← congrArg Subtype.val hp]; exact (rep e).val.adj
       | true =>
         simp only [↓reduceIte, g] at hp ⊢
-        rw [← congrArg Subtype.val hp]; exact (mateDart hMin (rep e)).1.adj
+        rw [← congrArg Subtype.val hp]; exact (mateDart hMin (rep e)).val.adj
     · rintro ⟨e₁, s₁⟩ hp₁ ⟨e₂, s₂⟩ hp₂ hgeq
       simp only [incB, Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
       cases s₁ <;> cases s₂ <;> simp only [Bool.false_eq_true, ↓reduceIte, g] at hp₁ hp₂ hgeq
@@ -997,46 +1007,46 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
         exact Prod.ext (hrep_inj hd) rfl
     · intro w hw
       rw [mem_neighborFinset] at hw
-      let d : DB := ⟨⟨(b.1, w), hw⟩, b.2⟩
+      let d : DB := ⟨⟨(b.val, w), hw⟩, b.property⟩
       rcases horbit d with ⟨e, he⟩ | ⟨e, he⟩
       · refine ⟨(e, false), ?_, by simp only [g, Bool.false_eq_true, ↓reduceIte]; rw [he]⟩
         simp only [incB, Finset.mem_filter, Finset.mem_univ, true_and, Bool.false_eq_true,
           ↓reduceIte]
-        exact Subtype.ext (by change (rep e).1.fst = b.1; rw [he])
+        exact Subtype.ext (by change (rep e).val.fst = b.val; rw [he])
       · refine ⟨(e, true), ?_, by simp only [g, ↓reduceIte]; rw [he]⟩
         simp only [incB, Finset.mem_filter, Finset.mem_univ, true_and, ↓reduceIte]
-        exact Subtype.ext (by change (mateDart hMin (rep e)).1.fst = b.1; rw [he])
+        exact Subtype.ext (by change (mateDart hMin (rep e)).val.fst = b.val; rw [he])
   let φ : (B ⊕ Σ e : Fin m, Fin (len e - 1)) → V := fun
-    | Sum.inl b => b.1
+    | Sum.inl b => b.val
     | Sum.inr ⟨e, i⟩ => chainVert e (Fin.cast (by dsimp only [len]; omega) i)
   have hcv_deg2 : ∀ (e : Fin m) (i : Fin (kLen e)), ¬3 ≤ H.degree (chainVert e i) :=
-    fun e i ↦ (chainSteps_spec hMin (rep e).1 (rep e).2).2 i.1 i.2
+    fun e i ↦ (chainSteps_spec hMin (rep e).val (rep e).property).2 i.val i.isLt
   have hcv_back : ∀ (e : Fin m) (i : Fin (kLen e)),
-      iterDart hMin i.1 (iterDart hMin i.1 (rep e).1).symm = (rep e).1.symm :=
-    fun e i ↦ iterDart_rev hMin (rep e).1 i.1 fun j hj ↦
-      (chainSteps_spec hMin (rep e).1 (rep e).2).2 j (lt_trans hj i.2)
+      iterDart hMin i.val (iterDart hMin i.val (rep e).val).symm = (rep e).val.symm :=
+    fun e i ↦ iterDart_rev hMin (rep e).val i.val fun j hj ↦
+      (chainSteps_spec hMin (rep e).val (rep e).property).2 j (lt_trans hj i.isLt)
   have hcv_prev : ∀ (e : Fin m) (i : Fin (kLen e)),
-      (iterDart hMin i.1 (rep e).1).fst =
-        if h0 : i.1 = 0 then (src e).1 else chainVert e ⟨i.1 - 1, by omega⟩ := by
+      (iterDart hMin i.val (rep e).val).fst =
+        if h0 : i.val = 0 then (src e).val else chainVert e ⟨i.val - 1, by omega⟩ := by
     intro e i
-    by_cases h0 : i.1 = 0
+    by_cases h0 : i.val = 0
     · rw [dite_eq_left h0, h0]; rfl
     · rw [dite_eq_right h0]
       obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero h0
-      have hst : iterDart hMin i.1 (rep e).1 = stepDart hMin (iterDart hMin j (rep e).1) := by
+      have hst : iterDart hMin i.val (rep e).val = stepDart hMin (iterDart hMin j (rep e).val) := by
         rw [hj, iterDart_succ]
       rw [hst]
-      have hj_lt : j < chainSteps hMin (rep e).1 (rep e).2 := by
-        have := i.2; dsimp only [kLen] at this; omega
-      rw [(stepDart_of_deg2 hMin ((chainSteps_spec hMin (rep e).1 (rep e).2).2 j hj_lt)).1]
+      have hj_lt : j < chainSteps hMin (rep e).val (rep e).property := by
+        have := i.isLt; dsimp only [kLen] at this; omega
+      rw [(stepDart_of_deg2 hMin ((chainSteps_spec hMin (rep e).val (rep e).property).2 j hj_lt)).1]
       dsimp only [chainVert]
-      have hj_eq : j = i.1 - 1 := by omega
+      have hj_eq : j = i.val - 1 := by omega
       rw [hj_eq]
   have hcv_next : ∀ (e : Fin m) (i : Fin (kLen e)),
-      (iterDart hMin (i.1 + 1) (rep e).1).snd =
-        if h1 : i.1 + 1 = kLen e then (dst e).1 else chainVert e ⟨i.1 + 1, by omega⟩ := by
+      (iterDart hMin (i.val + 1) (rep e).val).snd =
+        if h1 : i.val + 1 = kLen e then (dst e).val else chainVert e ⟨i.val + 1, by omega⟩ := by
     intro e i
-    by_cases h1 : i.1 + 1 = kLen e
+    by_cases h1 : i.val + 1 = kLen e
     · rw [dite_eq_left h1, h1]; rfl
     · rw [dite_eq_right h1]
   have hφ_inj : Function.Injective φ := by
@@ -1044,71 +1054,72 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
     · exact congrArg Sum.inl (Subtype.ext heq)
     · exfalso
       have h := hcv_deg2 e₂ (Fin.cast (by dsimp only [len]; omega) i₂)
-      have heq' : b₁.1 = chainVert e₂ (Fin.cast (by dsimp only [len]; omega) i₂) := heq
-      rw [← heq'] at h; exact h b₁.2
+      have heq' : b₁.val = chainVert e₂ (Fin.cast (by dsimp only [len]; omega) i₂) := heq
+      rw [← heq'] at h; exact h b₁.property
     · exfalso
       have h := hcv_deg2 e₁ (Fin.cast (by dsimp only [len]; omega) i₁)
-      have heq' : chainVert e₁ (Fin.cast (by dsimp only [len]; omega) i₁) = b₂.1 := heq
-      rw [heq'] at h; exact h b₂.2
+      have heq' : chainVert e₁ (Fin.cast (by dsimp only [len]; omega) i₁) = b₂.val := heq
+      rw [heq'] at h; exact h b₂.property
     · set j₁ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₁
       set j₂ : Fin (kLen e₂) := Fin.cast (by dsimp only [len]; omega) i₂
       have hv : chainVert e₁ j₁ = chainVert e₂ j₂ := heq
-      let d₁a : H.Dart := (iterDart hMin j₁.1 (rep e₁).1).symm
-      let d₁b : H.Dart := iterDart hMin (j₁.1 + 1) (rep e₁).1
-      let d₂a : H.Dart := (iterDart hMin j₂.1 (rep e₂).1).symm
-      have hd₁b_eq : d₁b = stepDart hMin (iterDart hMin j₁.1 (rep e₁).1) :=
-        iterDart_succ hMin j₁.1 (rep e₁).1
+      let d₁a : H.Dart := (iterDart hMin j₁.val (rep e₁).val).symm
+      let d₁b : H.Dart := iterDart hMin (j₁.val + 1) (rep e₁).val
+      let d₂a : H.Dart := (iterDart hMin j₂.val (rep e₂).val).symm
+      have hd₁b_eq : d₁b = stepDart hMin (iterDart hMin j₁.val (rep e₁).val) :=
+        iterDart_succ hMin j₁.val (rep e₁).val
       have hstep_d₁ : d₁b.fst = chainVert e₁ j₁ ∧ d₁b.snd ≠ d₁a.snd ∧
           ∀ w, H.Adj (chainVert e₁ j₁) w → w ≠ d₁a.snd → w = d₁b.snd := by
         rw [hd₁b_eq]; exact stepDart_of_deg2 hMin (hcv_deg2 e₁ j₁)
       have hd₂a_fst : d₂a.fst = chainVert e₁ j₁ := hv.symm
       have hd₂a_adj : H.Adj (chainVert e₁ j₁) d₂a.snd := hd₂a_fst ▸ d₂a.adj
       have hhit_back : ∀ (e : Fin m) (j : Fin (kLen e)),
-          (∀ t < j.1, ¬3 ≤ H.degree (iterDart hMin t (iterDart hMin j.1 (rep e).1).symm).snd) ∧
-          3 ≤ H.degree (iterDart hMin j.1 (iterDart hMin j.1 (rep e).1).symm).snd := by
+          (∀ t < j.val, ¬3 ≤
+              H.degree (iterDart hMin t (iterDart hMin j.val (rep e).val).symm).snd) ∧
+          3 ≤ H.degree (iterDart hMin j.val (iterDart hMin j.val (rep e).val).symm).snd := by
         intro e j
-        refine ⟨fun t ht ↦ ?_, by rw [hcv_back e j]; exact (rep e).2⟩
-        have hstep_rev : ∀ s ≤ j.1,
-            iterDart hMin s (iterDart hMin j.1 (rep e).1).symm =
-              (iterDart hMin (j.1 - s) (rep e).1).symm := by
+        refine ⟨fun t ht ↦ ?_, by rw [hcv_back e j]; exact (rep e).property⟩
+        have hstep_rev : ∀ s ≤ j.val,
+            iterDart hMin s (iterDart hMin j.val (rep e).val).symm =
+              (iterDart hMin (j.val - s) (rep e).val).symm := by
           intro s hs
           induction s with
           | zero => simp [iterDart]
           | succ s ih =>
-            have hst : iterDart hMin (j.1 - s) (rep e).1 =
-                stepDart hMin (iterDart hMin (j.1 - (s + 1)) (rep e).1) := by
-              rw [show j.1 - s = (j.1 - (s + 1)) + 1 by omega, iterDart_succ]
+            have hst : iterDart hMin (j.val - s) (rep e).val =
+                stepDart hMin (iterDart hMin (j.val - (s + 1)) (rep e).val) := by
+              rw [show j.val - s = (j.val - (s + 1)) + 1 by omega, iterDart_succ]
             rw [iterDart_succ, ih (by omega), hst,
               stepDart_symm_stepDart hMin
-                ((chainSteps_spec hMin (rep e).1 (rep e).2).2 _
-                  (by have := j.2; dsimp only [kLen] at this; omega))]
+                ((chainSteps_spec hMin (rep e).val (rep e).property).2 _
+                  (by have := j.isLt; dsimp only [kLen] at this; omega))]
         rw [hstep_rev t (le_of_lt ht)]
-        have hst : iterDart hMin (j.1 - t) (rep e).1 =
-            stepDart hMin (iterDart hMin (j.1 - t - 1) (rep e).1) := by
-          have heq' : j.1 - t = (j.1 - t - 1) + 1 := by omega
+        have hst : iterDart hMin (j.val - t) (rep e).val =
+            stepDart hMin (iterDart hMin (j.val - t - 1) (rep e).val) := by
+          have heq' : j.val - t = (j.val - t - 1) + 1 := by omega
           conv_lhs => rw [heq']
-          exact iterDart_succ hMin (j.1 - t - 1) (rep e).1
-        change ¬3 ≤ H.degree (iterDart hMin (j.1 - t) (rep e).1).fst
-        have hlt_k : j.1 - t - 1 < chainSteps hMin (rep e).1 (rep e).2 := by
-          have := j.2; dsimp only [kLen] at this; omega
-        have h2 := (chainSteps_spec hMin (rep e).1 (rep e).2).2 (j.1 - t - 1) hlt_k
+          exact iterDart_succ hMin (j.val - t - 1) (rep e).val
+        change ¬3 ≤ H.degree (iterDart hMin (j.val - t) (rep e).val).fst
+        have hlt_k : j.val - t - 1 < chainSteps hMin (rep e).val (rep e).property := by
+          have := j.isLt; dsimp only [kLen] at this; omega
+        have h2 := (chainSteps_spec hMin (rep e).val (rep e).property).2 (j.val - t - 1) hlt_k
         rw [hst, (stepDart_of_deg2 hMin h2).1]
         exact h2
       by_cases hsame : d₂a.snd = d₁a.snd
       · have hd_eq : d₂a = d₁a := Dart.ext _ _ (Prod.ext hd₂a_fst hsame)
-        have hj_eq : j₁.1 = j₂.1 := by
+        have hj_eq : j₁.val = j₂.val := by
           by_contra hne
           rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-          · have h3 : 3 ≤ H.degree (iterDart hMin j₁.1 d₁a).snd := (hhit_back e₁ j₁).2
+          · have h3 : 3 ≤ H.degree (iterDart hMin j₁.val d₁a).snd := (hhit_back e₁ j₁).2
             rw [← hd_eq] at h3
-            exact (hhit_back e₂ j₂).1 j₁.1 hlt h3
-          · have h3 : 3 ≤ H.degree (iterDart hMin j₂.1 d₂a).snd := (hhit_back e₂ j₂).2
+            exact (hhit_back e₂ j₂).1 j₁.val hlt h3
+          · have h3 : 3 ≤ H.degree (iterDart hMin j₂.val d₂a).snd := (hhit_back e₂ j₂).2
             rw [hd_eq] at h3
-            exact (hhit_back e₁ j₁).1 j₂.1 hgt h3
-        have hrep_eq : (rep e₁).1 = (rep e₂).1 := by
-          have hs : (rep e₁).1.symm = (rep e₂).1.symm := by
+            exact (hhit_back e₁ j₁).1 j₂.val hgt h3
+        have hrep_eq : (rep e₁).val = (rep e₂).val := by
+          have hs : (rep e₁).val.symm = (rep e₂).val.symm := by
             rw [← hcv_back e₁ j₁, ← hcv_back e₂ j₂]
-            change iterDart hMin j₁.1 d₁a = iterDart hMin j₂.1 d₂a
+            change iterDart hMin j₁.val d₁a = iterDart hMin j₂.val d₂a
             rw [hj_eq, hd_eq]
           exact (Dart.symm_symm _).symm.trans ((congrArg Dart.symm hs).trans (Dart.symm_symm _))
         have he : e₁ = e₂ := hrep_inj (Subtype.ext hrep_eq)
@@ -1117,30 +1128,30 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
       · exfalso
         have hsnd : d₂a.snd = d₁b.snd := hstep_d₁.2.2 d₂a.snd hd₂a_adj hsame
         have hd_eq : d₂a = d₁b := Dart.ext _ _ (Prod.ext (hd₂a_fst.trans hstep_d₁.1.symm) hsnd)
-        have hfwd : ∀ t, iterDart hMin t d₁b = iterDart hMin (t + (j₁.1 + 1)) (rep e₁).1 := by
+        have hfwd : ∀ t, iterDart hMin t d₁b = iterDart hMin (t + (j₁.val + 1)) (rep e₁).val := by
           intro t; dsimp only [d₁b, iterDart]; rw [← Function.iterate_add_apply]
-        have hrem_lt : ∀ t < kLen e₁ - 1 - j₁.1, ¬3 ≤ H.degree (iterDart hMin t d₁b).snd := by
+        have hrem_lt : ∀ t < kLen e₁ - 1 - j₁.val, ¬3 ≤ H.degree (iterDart hMin t d₁b).snd := by
           intro t ht; rw [hfwd t]
-          exact (chainSteps_spec hMin (rep e₁).1 (rep e₁).2).2 _
-            (by have := j₁.2; dsimp only [kLen] at ht this; omega)
-        have hrem_hit : 3 ≤ H.degree (iterDart hMin (kLen e₁ - 1 - j₁.1) d₁b).snd := by
-          rw [hfwd, show kLen e₁ - 1 - j₁.1 + (j₁.1 + 1) = kLen e₁ by omega]
-          exact (chainSteps_spec hMin (rep e₁).1 (rep e₁).2).1
-        have hj₂_eq : j₂.1 = kLen e₁ - 1 - j₁.1 := by
+          exact (chainSteps_spec hMin (rep e₁).val (rep e₁).property).2 _
+            (by have := j₁.isLt; dsimp only [kLen] at ht this; omega)
+        have hrem_hit : 3 ≤ H.degree (iterDart hMin (kLen e₁ - 1 - j₁.val) d₁b).snd := by
+          rw [hfwd, show kLen e₁ - 1 - j₁.val + (j₁.val + 1) = kLen e₁ by omega]
+          exact (chainSteps_spec hMin (rep e₁).val (rep e₁).property).1
+        have hj₂_eq : j₂.val = kLen e₁ - 1 - j₁.val := by
           by_contra hne
           rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-          · have h3 : 3 ≤ H.degree (iterDart hMin j₂.1 d₂a).snd := (hhit_back e₂ j₂).2
+          · have h3 : 3 ≤ H.degree (iterDart hMin j₂.val d₂a).snd := (hhit_back e₂ j₂).2
             rw [hd_eq] at h3
-            exact hrem_lt j₂.1 hlt h3
+            exact hrem_lt j₂.val hlt h3
           · rw [← hd_eq] at hrem_hit
-            exact (hhit_back e₂ j₂).1 (kLen e₁ - 1 - j₁.1) hgt hrem_hit
+            exact (hhit_back e₂ j₂).1 (kLen e₁ - 1 - j₁.val) hgt hrem_hit
         have hmate : rep e₂ = mateDart hMin (rep e₁) := by
           apply Subtype.ext
-          have hs : (rep e₂).1.symm = (mateDart hMin (rep e₁)).1.symm := by
+          have hs : (rep e₂).val.symm = (mateDart hMin (rep e₁)).val.symm := by
             rw [← hcv_back e₂ j₂]
-            change iterDart hMin j₂.1 d₂a = (iterDart hMin (kLen e₁) (rep e₁).1).symm.symm
+            change iterDart hMin j₂.val d₂a = (iterDart hMin (kLen e₁) (rep e₁).val).symm.symm
             rw [Dart.symm_symm, hj₂_eq, hd_eq, hfwd,
-              show kLen e₁ - 1 - j₁.1 + (j₁.1 + 1) = kLen e₁ by omega]
+              show kLen e₁ - 1 - j₁.val + (j₁.val + 1) = kLen e₁ by omega]
           exact (Dart.symm_symm _).symm.trans ((congrArg Dart.symm hs).trans (Dart.symm_symm _))
         exact hrep_ne_mate e₂ e₁ hmate
   have hφ_surj : Function.Surjective φ := by
@@ -1149,160 +1160,160 @@ theorem exists_iso_chainGraph {H : SimpleGraph V} [DecidableRel H.Adj]
     · exact ⟨Sum.inl ⟨v, hv3⟩, rfl⟩
     · obtain ⟨b₀, hb₀⟩ := hBranch
       obtain ⟨p, hp⟩ := (hConn b₀ v).exists_isPath
-      have hS_ne : (Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.1))
+      have hS_ne : (Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.val))
           Finset.univ).Nonempty :=
         ⟨⟨0, Nat.zero_lt_succ _⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [Walk.getVert_zero]; exact hb₀⟩⟩
       let kMax : Fin (p.length + 1) :=
-        (Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.1))
+        (Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.val))
           Finset.univ).max' hS_ne
-      have hkMax_deg : 3 ≤ H.degree (p.getVert kMax.1) :=
+      have hkMax_deg : 3 ≤ H.degree (p.getVert kMax.val) :=
         (Finset.mem_filter.mp (Finset.max'_mem _ hS_ne)).2
-      have hkMax_lt : kMax.1 < p.length := by
+      have hkMax_lt : kMax.val < p.length := by
         by_contra hge
-        have heq : kMax.1 = p.length := by omega
+        have heq : kMax.val = p.length := by omega
         rw [heq, Walk.getVert_length] at hkMax_deg; exact hv3 hkMax_deg
-      have hafter_deg2 : ∀ t, kMax.1 < t → t ≤ p.length → ¬3 ≤ H.degree (p.getVert t) := by
+      have hafter_deg2 : ∀ t, kMax.val < t → t ≤ p.length → ¬3 ≤ H.degree (p.getVert t) := by
         intro t ht hle h3
         have hmem : (⟨t, by omega⟩ : Fin (p.length + 1)) ∈
-            Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.1))
+            Finset.filter (fun k : Fin (p.length + 1) ↦ 3 ≤ H.degree (p.getVert k.val))
               Finset.univ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h3⟩
-        have : t ≤ kMax.1 := Finset.le_max' _ _ hmem
+        have : t ≤ kMax.val := Finset.le_max' _ _ hmem
         omega
-      let d₀ : DB := ⟨⟨(p.getVert kMax.1, p.getVert (kMax.1 + 1)),
+      let d₀ : DB := ⟨⟨(p.getVert kMax.val, p.getVert (kMax.val + 1)),
         p.adj_getVert_succ hkMax_lt⟩, hkMax_deg⟩
-      have hwalk_eq : ∀ r, r < p.length - kMax.1 →
-          (iterDart hMin r d₀.1).fst = p.getVert (kMax.1 + r) ∧
-          (iterDart hMin r d₀.1).snd = p.getVert (kMax.1 + r + 1) := by
+      have hwalk_eq : ∀ r, r < p.length - kMax.val →
+          (iterDart hMin r d₀.val).fst = p.getVert (kMax.val + r) ∧
+          (iterDart hMin r d₀.val).snd = p.getVert (kMax.val + r + 1) := by
         intro r
         induction r with
         | zero => intro _; exact ⟨rfl, rfl⟩
         | succ r ih =>
           intro hr; obtain ⟨ih1, ih2⟩ := ih (by omega)
-          have hst : iterDart hMin (r + 1) d₀.1 = stepDart hMin (iterDart hMin r d₀.1) :=
-            iterDart_succ hMin r d₀.1
-          have hdeg2 : ¬3 ≤ H.degree (iterDart hMin r d₀.1).snd := by
-            rw [ih2]; exact hafter_deg2 (kMax.1 + r + 1) (by omega) (by omega)
+          have hst : iterDart hMin (r + 1) d₀.val = stepDart hMin (iterDart hMin r d₀.val) :=
+            iterDart_succ hMin r d₀.val
+          have hdeg2 : ¬3 ≤ H.degree (iterDart hMin r d₀.val).snd := by
+            rw [ih2]; exact hafter_deg2 (kMax.val + r + 1) (by omega) (by omega)
           obtain ⟨hfst, _, huniq⟩ := stepDart_of_deg2 hMin hdeg2
           refine ⟨by rw [hst, hfst, ih2, Nat.add_assoc], ?_⟩
-          have hadj : H.Adj (iterDart hMin r d₀.1).snd (p.getVert (kMax.1 + (r + 1) + 1)) := by
-            rw [ih2, show kMax.1 + (r + 1) + 1 = (kMax.1 + r + 1) + 1 by omega]
+          have hadj : H.Adj (iterDart hMin r d₀.val).snd (p.getVert (kMax.val + (r + 1) + 1)) := by
+            rw [ih2, show kMax.val + (r + 1) + 1 = (kMax.val + r + 1) + 1 by omega]
             exact p.adj_getVert_succ (by omega)
-          have hne : p.getVert (kMax.1 + (r + 1) + 1) ≠ (iterDart hMin r d₀.1).fst := by
+          have hne : p.getVert (kMax.val + (r + 1) + 1) ≠ (iterDart hMin r d₀.val).fst := by
             rw [ih1]; intro heq
-            have := hp.getVert_injOn (by omega : kMax.1 + (r + 1) + 1 ≤ p.length)
-              (by omega : kMax.1 + r ≤ p.length) heq
+            have := hp.getVert_injOn (by omega : kMax.val + (r + 1) + 1 ≤ p.length)
+              (by omega : kMax.val + r ≤ p.length) heq
             omega
           rw [hst]; exact (huniq _ hadj hne).symm
-      let r₀ : ℕ := p.length - kMax.1 - 1
-      have hr₀_lt_k : r₀ < chainSteps hMin d₀.1 d₀.2 := by
+      let r₀ : ℕ := p.length - kMax.val - 1
+      have hr₀_lt_k : r₀ < chainSteps hMin d₀.val d₀.property := by
         by_contra hge; push Not at hge
-        have hspec := (chainSteps_spec hMin d₀.1 d₀.2).1
-        rw [(hwalk_eq (chainSteps hMin d₀.1 d₀.2) (by omega)).2] at hspec
+        have hspec := (chainSteps_spec hMin d₀.val d₀.property).1
+        rw [(hwalk_eq (chainSteps hMin d₀.val d₀.property) (by omega)).2] at hspec
         exact hafter_deg2 _ (by omega) (by omega) hspec
-      have hv_eq : (iterDart hMin r₀ d₀.1).snd = v := by
-        rw [(hwalk_eq r₀ (by omega)).2, show kMax.1 + r₀ + 1 = p.length by omega,
+      have hv_eq : (iterDart hMin r₀ d₀.val).snd = v := by
+        rw [(hwalk_eq r₀ (by omega)).2, show kMax.val + r₀ + 1 = p.length by omega,
           Walk.getVert_length]
       rcases horbit d₀ with ⟨e, he⟩ | ⟨e, he⟩
       · refine ⟨Sum.inr ⟨e, ⟨r₀, by
-          have : kLen e = chainSteps hMin d₀.1 d₀.2 := by dsimp only [kLen]; rw [he]
+          have : kLen e = chainSteps hMin d₀.val d₀.property := by dsimp only [kLen]; rw [he]
           dsimp only [len]; omega⟩⟩, ?_⟩
-        change (iterDart hMin r₀ (rep e).1).snd = v
+        change (iterDart hMin r₀ (rep e).val).snd = v
         rw [he]; exact hv_eq
-      · have hk_eq : kLen e = chainSteps hMin d₀.1 d₀.2 := by
+      · have hk_eq : kLen e = chainSteps hMin d₀.val d₀.property := by
           rw [← he]; exact (mateDart_involutive hMin (rep e)).2.symm
-        have hrev_r₀ : iterDart hMin r₀ d₀.1 =
-            (iterDart hMin (kLen e - r₀) (rep e).1).symm := by
+        have hrev_r₀ : iterDart hMin r₀ d₀.val =
+            (iterDart hMin (kLen e - r₀) (rep e).val).symm := by
           rw [← he]
           have hrev_j : ∀ j ≤ kLen e,
-              iterDart hMin j (mateDart hMin (rep e)).1 =
-                (iterDart hMin (kLen e - j) (rep e).1).symm := by
+              iterDart hMin j (mateDart hMin (rep e)).val =
+                (iterDart hMin (kLen e - j) (rep e).val).symm := by
             intro j hj
             induction j with
             | zero => simp [mateDart, kLen, iterDart]
             | succ j ih =>
-              have hst : iterDart hMin (kLen e - j) (rep e).1 =
-                  stepDart hMin (iterDart hMin (kLen e - (j + 1)) (rep e).1) := by
+              have hst : iterDart hMin (kLen e - j) (rep e).val =
+                  stepDart hMin (iterDart hMin (kLen e - (j + 1)) (rep e).val) := by
                 rw [show kLen e - j = (kLen e - (j + 1)) + 1 by omega, iterDart_succ]
               rw [iterDart_succ, ih (by omega), hst,
                 stepDart_symm_stepDart hMin
-                  ((chainSteps_spec hMin (rep e).1 (rep e).2).2 _
+                  ((chainSteps_spec hMin (rep e).val (rep e).property).2 _
                     (by dsimp only [kLen] at hj ⊢; omega))]
           exact hrev_j r₀ (by omega)
         refine ⟨Sum.inr ⟨e, ⟨kLen e - 1 - r₀, by dsimp only [len]; omega⟩⟩, ?_⟩
-        change (iterDart hMin (kLen e - 1 - r₀) (rep e).1).snd = v
-        have hst : iterDart hMin (kLen e - r₀) (rep e).1 =
-            stepDart hMin (iterDart hMin (kLen e - 1 - r₀) (rep e).1) := by
+        change (iterDart hMin (kLen e - 1 - r₀) (rep e).val).snd = v
+        have hst : iterDart hMin (kLen e - r₀) (rep e).val =
+            stepDart hMin (iterDart hMin (kLen e - 1 - r₀) (rep e).val) := by
           rw [show kLen e - r₀ = (kLen e - 1 - r₀) + 1 by omega, iterDart_succ]
-        have hlt_e : kLen e - 1 - r₀ < chainSteps hMin (rep e).1 (rep e).2 := by
+        have hlt_e : kLen e - 1 - r₀ < chainSteps hMin (rep e).val (rep e).property := by
           change kLen e - 1 - r₀ < kLen e; omega
         have hfst := (stepDart_of_deg2 hMin
-          ((chainSteps_spec hMin (rep e).1 (rep e).2).2 (kLen e - 1 - r₀) hlt_e)).1
+          ((chainSteps_spec hMin (rep e).val (rep e).property).2 (kLen e - 1 - r₀) hlt_e)).1
         rw [← hv_eq, hrev_r₀, hst]; exact hfst.symm
   have hφ_map : ∀ {x y}, (chainGraph src dst len).Adj x y → H.Adj (φ x) (φ y) := by
     rintro (u | ⟨e₁, i₁⟩) (v | ⟨e₂, i₂⟩) hadj
     · obtain ⟨_, e, hl1, hsym⟩ := hadj
       have hk0 : kLen e = 0 := by dsimp only [len] at hl1; omega
-      have hsd : (dst e).1 = (rep e).1.snd := by
-        change (iterDart hMin (kLen e) (rep e).1).snd = _; rw [hk0]; rfl
+      have hsd : (dst e).val = (rep e).val.snd := by
+        change (iterDart hMin (kLen e) (rep e).val).snd = _; rw [hk0]; rfl
       rw [Sym2.eq_iff] at hsym
       rcases hsym with ⟨hs, hd⟩ | ⟨hs, hd⟩
-      · have hu : u.1 = (rep e).1.fst := (congrArg Subtype.val hs).symm
-        have hv : v.1 = (rep e).1.snd := (congrArg Subtype.val hd).symm.trans hsd
-        change H.Adj u.1 v.1; rw [hu, hv]; exact (rep e).1.adj
-      · have hv : v.1 = (rep e).1.fst := (congrArg Subtype.val hs).symm
-        have hu : u.1 = (rep e).1.snd := (congrArg Subtype.val hd).symm.trans hsd
-        change H.Adj u.1 v.1; rw [hu, hv]; exact (rep e).1.adj.symm
+      · have hu : u.val = (rep e).val.fst := (congrArg Subtype.val hs).symm
+        have hv : v.val = (rep e).val.snd := (congrArg Subtype.val hd).symm.trans hsd
+        change H.Adj u.val v.val; rw [hu, hv]; exact (rep e).val.adj
+      · have hv : v.val = (rep e).val.fst := (congrArg Subtype.val hs).symm
+        have hu : u.val = (rep e).val.snd := (congrArg Subtype.val hd).symm.trans hsd
+        change H.Adj u.val v.val; rw [hu, hv]; exact (rep e).val.adj.symm
     · set j₂ : Fin (kLen e₂) := Fin.cast (by dsimp only [len]; omega) i₂
       rcases hadj with ⟨rfl, hi0⟩ | ⟨rfl, hi1⟩
-      · have hj0 : j₂.1 = 0 := hi0
-        have hadj' := (iterDart hMin j₂.1 (rep e₂).1).adj
+      · have hj0 : j₂.val = 0 := hi0
+        have hadj' := (iterDart hMin j₂.val (rep e₂).val).adj
         rw [hcv_prev e₂ j₂, dite_eq_left hj0] at hadj'
         exact hadj'
-      · have hj1 : j₂.1 + 1 = kLen e₂ := by
-          have hi1' : i₂.1 + 1 = len e₂ - 1 := hi1
-          have hjval : j₂.1 = i₂.1 := rfl
+      · have hj1 : j₂.val + 1 = kLen e₂ := by
+          have hi1' : i₂.val + 1 = len e₂ - 1 := hi1
+          have hjval : j₂.val = i₂.val := rfl
           dsimp only [len] at hi1'; omega
-        have hadj' := (iterDart hMin (j₂.1 + 1) (rep e₂).1).adj
-        have hst : iterDart hMin (j₂.1 + 1) (rep e₂).1 =
-            stepDart hMin (iterDart hMin j₂.1 (rep e₂).1) :=
-          iterDart_succ hMin j₂.1 (rep e₂).1
-        have hfst : (iterDart hMin (j₂.1 + 1) (rep e₂).1).fst = chainVert e₂ j₂ := by
+        have hadj' := (iterDart hMin (j₂.val + 1) (rep e₂).val).adj
+        have hst : iterDart hMin (j₂.val + 1) (rep e₂).val =
+            stepDart hMin (iterDart hMin j₂.val (rep e₂).val) :=
+          iterDart_succ hMin j₂.val (rep e₂).val
+        have hfst : (iterDart hMin (j₂.val + 1) (rep e₂).val).fst = chainVert e₂ j₂ := by
           rw [hst]; exact (stepDart_of_deg2 hMin (hcv_deg2 e₂ j₂)).1
         rw [hfst, hcv_next e₂ j₂, dite_eq_left hj1] at hadj'
         exact hadj'.symm
     · set j₁ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₁
       rcases hadj with ⟨rfl, hi0⟩ | ⟨rfl, hi1⟩
-      · have hj0 : j₁.1 = 0 := hi0
-        have hadj' := (iterDart hMin j₁.1 (rep e₁).1).adj
+      · have hj0 : j₁.val = 0 := hi0
+        have hadj' := (iterDart hMin j₁.val (rep e₁).val).adj
         rw [hcv_prev e₁ j₁, dite_eq_left hj0] at hadj'
         exact hadj'.symm
-      · have hj1 : j₁.1 + 1 = kLen e₁ := by
-          have hi1' : i₁.1 + 1 = len e₁ - 1 := hi1
-          have hjval : j₁.1 = i₁.1 := rfl
+      · have hj1 : j₁.val + 1 = kLen e₁ := by
+          have hi1' : i₁.val + 1 = len e₁ - 1 := hi1
+          have hjval : j₁.val = i₁.val := rfl
           dsimp only [len] at hi1'; omega
-        have hadj' := (iterDart hMin (j₁.1 + 1) (rep e₁).1).adj
-        have hst : iterDart hMin (j₁.1 + 1) (rep e₁).1 =
-            stepDart hMin (iterDart hMin j₁.1 (rep e₁).1) :=
-          iterDart_succ hMin j₁.1 (rep e₁).1
-        have hfst : (iterDart hMin (j₁.1 + 1) (rep e₁).1).fst = chainVert e₁ j₁ := by
+        have hadj' := (iterDart hMin (j₁.val + 1) (rep e₁).val).adj
+        have hst : iterDart hMin (j₁.val + 1) (rep e₁).val =
+            stepDart hMin (iterDart hMin j₁.val (rep e₁).val) :=
+          iterDart_succ hMin j₁.val (rep e₁).val
+        have hfst : (iterDart hMin (j₁.val + 1) (rep e₁).val).fst = chainVert e₁ j₁ := by
           rw [hst]; exact (stepDart_of_deg2 hMin (hcv_deg2 e₁ j₁)).1
         rw [hfst, hcv_next e₁ j₁, dite_eq_left hj1] at hadj'
         exact hadj'
     · obtain ⟨rfl, hij | hij⟩ := hadj
       · set j₁ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₁
         set j₂ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₂
-        have hj1 : j₁.1 + 1 = j₂.1 := hij
-        have hadj' := (iterDart hMin j₂.1 (rep e₁).1).adj
+        have hj1 : j₁.val + 1 = j₂.val := hij
+        have hadj' := (iterDart hMin j₂.val (rep e₁).val).adj
         rw [hcv_prev e₁ j₂, dite_eq_right (by omega)] at hadj'
-        have hidx : (⟨j₂.1 - 1, by omega⟩ : Fin (kLen e₁)) = j₁ := Fin.ext (by dsimp only; omega)
+        have hidx : (⟨j₂.val - 1, by omega⟩ : Fin (kLen e₁)) = j₁ := Fin.ext (by dsimp only; omega)
         rw [hidx] at hadj'; exact hadj'
       · set j₁ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₁
         set j₂ : Fin (kLen e₁) := Fin.cast (by dsimp only [len]; omega) i₂
-        have hj2 : j₂.1 + 1 = j₁.1 := hij
-        have hadj' := (iterDart hMin j₁.1 (rep e₁).1).adj
+        have hj2 : j₂.val + 1 = j₁.val := hij
+        have hadj' := (iterDart hMin j₁.val (rep e₁).val).adj
         rw [hcv_prev e₁ j₁, dite_eq_right (by omega)] at hadj'
-        have hidx : (⟨j₁.1 - 1, by omega⟩ : Fin (kLen e₁)) = j₂ := Fin.ext (by dsimp only; omega)
+        have hidx : (⟨j₁.val - 1, by omega⟩ : Fin (kLen e₁)) = j₂ := Fin.ext (by dsimp only; omega)
         rw [hidx] at hadj'; exact hadj'.symm
   let eqv : (B ⊕ Σ e : Fin m, Fin (len e - 1)) ≃ V := Equiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩
   have hdeg_φ : ∀ x, (chainGraph src dst len).degree x = H.degree (φ x) := by

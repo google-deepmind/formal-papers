@@ -1,10 +1,15 @@
 module
 
+public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 public import PaperLib.NumberTheory.ModularForms.WeierstrassZeta
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
+import PaperLib.Analysis.QCalculus.QGauss
 import PaperLib.NumberTheory.QSeries.ThetaAsymptotics
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
@@ -14,8 +19,9 @@ This module develops Mumford's classical Jacobi theta functions with characteris
 $\theta_{a, b}(\tau, z)$ on the Poincaré upper half-plane $\mathbb{H}$, together with the four
 half-integer characteristic specializations $\theta_{00}, \theta_{01}, \theta_{10}, \theta_{11}$,
 their half-period and lattice transformation laws, modular transformations under the generators
-$S, T \in \mathrm{SL}_2(\mathbb{Z})$, Dedekind-eta quotient formulas for the theta constants at
-$z = 0$, and Jacobi's derivative formula $\theta_{11}'(\tau, 0) = -2\pi\,\eta(\tau)^3$.
+$S, T \in \mathrm{SL}_2(\mathbb{Z})$, general and specialized two-variable Jacobi triple product
+expansions, Dedekind-eta quotient formulas for the theta constants at $z = 0$, and Jacobi's
+derivative formula $\theta_{11}'(\tau, 0) = -2\pi\,\eta(\tau)^3$.
 
 ## Main declarations
 
@@ -34,22 +40,34 @@ $z = 0$, and Jacobi's derivative formula $\theta_{11}'(\tau, 0) = -2\pi\,\eta(\t
   elliptic shift laws (`PaperLib.UpperHalfPlane.jacobiThetaChar_add_one`,
   `PaperLib.UpperHalfPlane.jacobiThetaChar_add_tau`), zero locus
   (`PaperLib.UpperHalfPlane.jacobiThetaChar_eq_zero_iff`),
-  and modular $S$-transformation (`PaperLib.UpperHalfPlane.jacobiThetaChar_S`).
+  modular $S$-transformation (`PaperLib.UpperHalfPlane.jacobiThetaChar_S`), and general Jacobi
+  triple product (`PaperLib.UpperHalfPlane.jacobiThetaChar_eq_qPochhammerInf`).
 - `PaperLib.UpperHalfPlane.theta00`, `PaperLib.UpperHalfPlane.theta01`,
   `PaperLib.UpperHalfPlane.theta10`, `PaperLib.UpperHalfPlane.theta11`: Mumford's four classical
   theta functions, their bridges to Mathlib's `jacobiTheta₂` and `UpperHalfPlane.jacobiOddTheta`,
-  half-period shifts by $1/2$ and $\tau/2$, full lattice shifts, and $S$- and $T$-transformations.
+  half-period shifts by $1/2$ and $\tau/2$, full lattice shifts, $S$- and $T$-transformations, and
+  two-variable Jacobi triple products (`PaperLib.UpperHalfPlane.theta00_eq_tprod`,
+  `PaperLib.UpperHalfPlane.theta01_eq_tprod`, `PaperLib.UpperHalfPlane.theta10_eq_tprod`,
+  `PaperLib.UpperHalfPlane.theta11_eq_tprod`, `PaperLib.UpperHalfPlane.theta11_eq_tprod_alt`,
+  `PaperLib.UpperHalfPlane.theta11_eq_exp_mul_eta_mul_qTheta`).
 - `PaperLib.UpperHalfPlane.theta00_zero_eq_eta`, `PaperLib.UpperHalfPlane.theta01_zero_eq_eta`,
   `PaperLib.UpperHalfPlane.theta10_zero_eq_eta`, `PaperLib.UpperHalfPlane.theta00_zero_ne_zero`,
   `PaperLib.UpperHalfPlane.theta01_zero_ne_zero`,
   `PaperLib.UpperHalfPlane.theta10_zero_ne_zero`: Dedekind-eta quotient evaluations and
   nonvanishing of the three even theta constants at $z = 0$.
 - `PaperLib.UpperHalfPlane.deriv_theta11_zero_eq`,
+  `PaperLib.UpperHalfPlane.hasDerivAt_theta11_zero`,
   `PaperLib.UpperHalfPlane.deriv_theta11_zero_ne_zero`: Jacobi's derivative formula
   $\theta_{11}'(\tau, 0) = -2\pi\,\eta(\tau)^3$ and its nonvanishing.
 - `PaperLib.UpperHalfPlane.theta00_I_zero_ne_zero`,
   `PaperLib.UpperHalfPlane.theta11_I_add_half_ne_zero`: concrete nonvanishing witnesses at
   $\tau = i$.
+
+## References
+
+* Minoru Wakimoto, *A note on Appell's functions related to the denominators of affine Lie
+  superalgebras $\widehat{sl}(2|1)$ and $\widehat{osp}(3|2)$*, arXiv:2305.08618 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -547,7 +565,7 @@ theorem theta01_add_int_mul_tau_add_int (τ : ℍ) (z : ℂ) (m n : ℤ) :
         cexp (-π * Complex.I * (m : ℂ) ^ 2 * (τ : ℂ) - 2 * π * Complex.I * m * z) *
         theta01 τ z := by
   rw [theta01_def, theta01_def, jacobiThetaChar_add_int_mul_tau_add_int,
-    ← Complex.exp_neg_pi_mul_I, ← Complex.exp_int_mul, ← Complex.exp_add]
+    ← Complex.exp_neg_pi_mul_I, ← exp_intCast_mul, ← Complex.exp_add]
   congr 2; ring
 
 /-- Full elliptic transformation law of $\theta_{10}$ under $z \mapsto z + m\tau + n$. -/
@@ -557,7 +575,7 @@ theorem theta10_add_int_mul_tau_add_int (τ : ℍ) (z : ℂ) (m n : ℤ) :
         cexp (-π * Complex.I * (m : ℂ) ^ 2 * (τ : ℂ) - 2 * π * Complex.I * m * z) *
         theta10 τ z := by
   rw [theta10_def, theta10_def, jacobiThetaChar_add_int_mul_tau_add_int,
-    ← Complex.exp_pi_mul_I, ← Complex.exp_int_mul, ← Complex.exp_add]
+    ← Complex.exp_pi_mul_I, ← exp_intCast_mul, ← Complex.exp_add]
   congr 2; ring
 
 /-- Full elliptic transformation law of $\theta_{11}$ under $z \mapsto z + m\tau + n$. -/
@@ -682,7 +700,7 @@ theorem theta11_T (τ : ℍ) (z : ℂ) :
 private lemma exp_pi_I_natAbs_sq (τ : ℍ) (n : ℤ) :
     cexp (π * Complex.I * (τ : ℂ)) ^ n.natAbs ^ 2 =
       cexp (π * Complex.I * (n : ℂ) ^ 2 * (τ : ℂ)) := by
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   have hsq : ((n.natAbs ^ 2 : ℕ) : ℂ) = (n : ℂ) ^ 2 := by
     rw [← Int.cast_natCast, Nat.cast_pow, Int.natAbs_sq]; push_cast; ring
   rw [hsq]; congr 1; ring
@@ -696,7 +714,7 @@ private lemma neg_exp_pi_I_natAbs_sq (τ : ℍ) (n : ℤ) :
     rw [← zpow_natCast, Nat.cast_pow, Int.natAbs_sq, show n ^ 2 = 2 * m + n by linarith,
       zpow_add₀ (by norm_num), zpow_mul, zpow_two, neg_mul_neg, one_mul, one_zpow, one_mul]
   have hneg : (-1 : ℂ) ^ n = cexp (2 * π * Complex.I * (n : ℂ) * (0 + 1 / 2)) := by
-    rw [← Complex.exp_pi_mul_I, ← Complex.exp_int_mul]; congr 1; ring
+    rw [← Complex.exp_pi_mul_I, ← exp_intCast_mul]; congr 1; ring
   rw [neg_eq_neg_one_mul, mul_pow, hparity, hneg, exp_pi_I_natAbs_sq, ← Complex.exp_add]
   congr 1; ring
 
@@ -705,7 +723,7 @@ private lemma qPochhammerInf_s_eq_tprod (τ : ℍ) :
       ∏' n : ℕ, (1 - cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1)) := by
   rw [QSeries.qPochhammerInf_eq_tprod _ (norm_exp_two_pi_I_lt_one τ)]
   refine tprod_congr fun n ↦ ?_
-  rw [TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]; ring
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq]; ring
 
 private lemma qPochhammerInf_neg_s_eq_tprod (τ : ℍ) :
     TauCeti.qPochhammerInf (-cexp (π * Complex.I * (τ : ℂ)))
@@ -713,7 +731,7 @@ private lemma qPochhammerInf_neg_s_eq_tprod (τ : ℍ) :
       ∏' n : ℕ, (1 + cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1)) := by
   rw [QSeries.qPochhammerInf_eq_tprod _ (norm_exp_two_pi_I_lt_one τ)]
   refine tprod_congr fun n ↦ ?_
-  rw [TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]; ring
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq]; ring
 
 /-- Infinite-product formula for $\theta_{00}(\tau, 0)$. -/
 theorem theta00_zero_eq_tprod (τ : ℍ) :
@@ -721,11 +739,11 @@ theorem theta00_zero_eq_tprod (τ : ℍ) :
       (∏' n : ℕ, (1 + cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1))) ^ 2 *
         ∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) := by
   have hs : ‖cexp (π * Complex.I * (τ : ℂ))‖ < 1 :=
-    TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
+    TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos
   have hsum := (hasSum_theta00 τ 0).tsum_eq
   simp_rw [mul_zero, add_zero, ← exp_pi_I_natAbs_sq] at hsum
   rw [← hsum, QSeries.tsum_pow_natAbs_sq_eq_qPochhammerInf hs,
-    ← TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, qPochhammerInf_neg_s_eq_tprod,
+    ← Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, qPochhammerInf_neg_s_eq_tprod,
     QSeries.qPochhammerInf_self_eq_tprod (norm_exp_two_pi_I_lt_one τ)]
 
 /-- Infinite-product formula for $\theta_{01}(\tau, 0)$. -/
@@ -734,11 +752,11 @@ theorem theta01_zero_eq_tprod (τ : ℍ) :
       (∏' n : ℕ, (1 - cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1))) ^ 2 *
         ∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) := by
   have hs : ‖-cexp (π * Complex.I * (τ : ℂ))‖ < 1 := by
-    rw [norm_neg]; exact TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
+    rw [norm_neg]; exact TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos
   have hsum := (hasSum_theta01 τ 0).tsum_eq
   simp_rw [← neg_exp_pi_I_natAbs_sq] at hsum
   rw [← hsum, QSeries.tsum_pow_natAbs_sq_eq_qPochhammerInf hs, neg_neg, neg_sq,
-    ← TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq,
+    ← Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
     qPochhammerInf_s_eq_tprod, QSeries.qPochhammerInf_self_eq_tprod (norm_exp_two_pi_I_lt_one τ)]
 
 private lemma exp_tri_eq_q_pow (τ : ℍ) (n : ℕ) :
@@ -747,7 +765,7 @@ private lemma exp_tri_eq_q_pow (τ : ℍ) (n : ℕ) :
         cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n * (n + 1) / 2) := by
   have htri : 2 * (n * (n + 1) / 2) = n * (n + 1) :=
     Nat.mul_div_cancel' (even_iff_two_dvd.mp (Nat.even_mul_succ_self n))
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [← exp_natCast_mul, ← Complex.exp_add]
   congr 1
   have htri' : ((n * (n + 1) / 2 : ℕ) : ℂ) * 2 = (n : ℂ) * ((n : ℂ) + 1) := by
     exact_mod_cast (mul_comm (n * (n + 1) / 2) 2).trans htri
@@ -771,7 +789,7 @@ theorem theta10_zero_eq_tprod (τ : ℍ) :
   rw [tsum_mul_left, QSeries.tsum_pow_tri_eq_qPochhammerInf hq] at hsum
   have hq2_exp : cexp (2 * π * Complex.I * (2 * (τ : ℂ))) =
       cexp (2 * π * Complex.I * (τ : ℂ)) ^ 2 := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [← hsum, QSeries.qPochhammerInf_eq_tprod _ hq, QSeries.qPochhammerInf_self_eq_tprod hq2,
     hq2_exp]
   simp only [neg_mul, sub_neg_eq_add, ← pow_succ']; ring
@@ -788,7 +806,7 @@ theorem theta01_zero_eq_eta (τ : ℍ) :
     field_simp [hη]
   have hexp : cexp (-(π * Complex.I * (τ : ℂ) / 24)) ^ 2 *
       cexp (2 * π * Complex.I * (τ : ℂ) / 24) = 1 := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_zero]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_zero]; congr 1; push_cast; ring
   rw [theta01_zero_eq_tprod, h1, TauCeti.ModularForm.eta_eq_exp_mul_tprod (τ : ℂ)]
   linear_combination -((∏' n : ℕ, (1 - cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1))) ^ 2 *
     ∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1))) * hexp
@@ -817,7 +835,7 @@ $\theta_{00}(\tau, 0) = \eta(\tau)^5 / (\eta(\tau/2)^2\,\eta(2\tau)^2)$. -/
 theorem theta00_zero_eq_eta (τ : ℍ) :
     theta00 τ 0 = η (τ : ℂ) ^ 5 / (η ((τ : ℂ) / 2) ^ 2 * η (2 * (τ : ℂ)) ^ 2) := by
   have hs : ‖cexp (π * Complex.I * (τ : ℂ))‖ < 1 :=
-    TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
+    TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos
   have hq : ‖cexp (2 * π * Complex.I * (τ : ℂ))‖ < 1 := norm_exp_two_pi_I_lt_one τ
   have hη_half : η ((τ : ℂ) / 2) ≠ 0 := ModularForm.eta_ne_zero (by simpa using τ.im_pos)
   have hη_two : η (2 * (τ : ℂ)) ≠ 0 := ModularForm.eta_ne_zero (by simpa using τ.im_pos)
@@ -828,9 +846,9 @@ theorem theta00_zero_eq_eta (τ : ℍ) :
     have hneg_sq : TauCeti.qPochhammerInf (-cexp (π * Complex.I * (τ : ℂ)) ^ 2)
         (cexp (π * Complex.I * (τ : ℂ)) ^ 2) ≠ 0 :=
       TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one
-        (by rwa [← TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq])
-        (by rw [norm_neg, ← TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]; exact hq)
-    rw [eq_div_iff hneg_sq, ← TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq] at hq_odd
+        (by rwa [← Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq])
+        (by rw [norm_neg, ← Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq]; exact hq)
+    rw [eq_div_iff hneg_sq, ← Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq] at hq_odd
     rw [qPochhammerInf_neg_s_eq_tprod, QSeries.qPochhammerInf_eq_tprod _ hq,
       QSeries.qPochhammerInf_eq_tprod _ hs] at hq_odd
     simpa only [neg_mul, sub_neg_eq_add, ← pow_succ'] using hq_odd.symm
@@ -861,7 +879,7 @@ theorem theta00_zero_eq_eta (τ : ℍ) :
       neg_add_cancel, Complex.exp_zero, one_mul]
   have hexp0 : cexp (π * Complex.I * (τ : ℂ) / 24) ^ 2 *
       cexp (-(π * Complex.I * (τ : ℂ) * 2 / 24)) = 1 := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_zero]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_zero]; congr 1; push_cast; ring
   rw [theta00_zero_eq_tprod, hodd, htprod]
   field_simp [hη_half, hη_two]
   rw [mul_right_comm _ (η (τ : ℂ) ^ 5), hexp0, one_mul]
@@ -889,7 +907,7 @@ private lemma exp_pi_I_add_half_sq_mul_exp_add_half (τ : ℍ) (n : ℤ) :
       Complex.I * (-1 : ℂ) ^ n * cexp (π * Complex.I * ((n : ℂ) + 1 / 2) ^ 2 * (τ : ℂ)) := by
   rw [Complex.exp_add, show 2 * π * Complex.I * ((n : ℂ) + 1 / 2) * (1 / 2) =
       π / 2 * Complex.I + (n : ℂ) * (π * Complex.I) by ring,
-    Complex.exp_add, Complex.exp_pi_div_two_mul_I, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_add, Complex.exp_pi_div_two_mul_I, exp_intCast_mul, Complex.exp_pi_mul_I]
   ring
 
 /-- **Jacobi's derivative formula**: for every $\tau \in \mathbb{H}$,
@@ -949,14 +967,267 @@ theorem deriv_theta11_zero_eq (τ : ℍ) :
   have heta_cube : η (τ : ℂ) ^ 3 =
       cexp (π * Complex.I * (τ : ℂ) / 4) *
         (∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1))) ^ 3 := by
-    rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, mul_pow, ← Complex.exp_nat_mul]
+    rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, mul_pow, ← exp_natCast_mul]
     congr 2; push_cast; ring
   rw [← hsum_nat, heta_cube]; ring
+
+/-- Derivative of $z \mapsto \theta_{11}(\tau, z)$ at $z = 0$:
+$\theta_{11}'(\tau, 0) = -2\pi\,\eta(\tau)^3$. -/
+theorem hasDerivAt_theta11_zero (τ : ℍ) :
+    HasDerivAt (theta11 τ) (-2 * π * η (τ : ℂ) ^ 3) 0 := by
+  rw [← deriv_theta11_zero_eq τ]
+  exact (differentiable_theta11 τ 0).hasDerivAt
 
 /-- Nonvanishing of $\theta_{11}'(\tau, 0)$ for every $\tau \in \mathbb{H}$. -/
 theorem deriv_theta11_zero_ne_zero (τ : ℍ) : deriv (theta11 τ) 0 ≠ 0 := by
   rw [deriv_theta11_zero_eq]
   exact mul_ne_zero (by simp [Real.pi_ne_zero]) (pow_ne_zero 3 (ModularForm.eta_ne_zero τ.im_pos))
+
+/-! ### Two-Variable Jacobi Triple Product Formulas -/
+
+/-- **General Jacobi triple product** for $\theta_{a, b}(\tau, z)$ with arbitrary complex
+characteristics $(a, b) \in \mathbb{C}^2$ in terms of `TauCeti.qPochhammerInf`. -/
+theorem jacobiThetaChar_eq_qPochhammerInf (a b : ℂ) (τ : ℍ) (z : ℂ) :
+    let q := cexp (2 * π * Complex.I * (τ : ℂ))
+    let w := cexp (2 * π * Complex.I * (z + b) + 2 * π * Complex.I * (τ : ℂ) * (a + 1 / 2))
+    jacobiThetaChar a b τ z =
+      cexp (π * Complex.I * a ^ 2 * (τ : ℂ) + 2 * π * Complex.I * a * (z + b)) *
+        (TauCeti.qPochhammerInf q q * TauCeti.qPochhammerInf (-w) q *
+          TauCeti.qPochhammerInf (-q / w) q) := by
+  intro q w
+  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_lt_one τ
+  have hw : w ≠ 0 := Complex.exp_ne_zero _
+  rw [← (hasSum_jacobiThetaChar a b τ z).tsum_eq,
+    ← QCalculus.tsum_jacobi_triple_product_pos hq hw, ← tsum_mul_left]
+  refine tsum_congr fun k ↦ ?_
+  have hdvd : (2 : ℤ) ∣ k * (k - 1) := by
+    rcases Int.even_or_odd k with ⟨r, rfl⟩ | ⟨r, rfl⟩
+    · exact ⟨r * (r + r - 1), by ring⟩
+    · exact ⟨(2 * r + 1) * r, by ring⟩
+  have hdiv2 : ((k * (k - 1) / 2 : ℤ) : ℂ) = (k : ℂ) * ((k : ℂ) - 1) / 2 := by
+    have hmulC : (2 : ℂ) * ((k * (k - 1) / 2 : ℤ) : ℂ) = (k : ℂ) * ((k : ℂ) - 1) := by
+      exact_mod_cast Int.mul_ediv_cancel' hdvd
+    linear_combination hmulC / 2
+  rw [show q ^ (k * (k - 1) / 2) =
+      cexp (((k * (k - 1) / 2 : ℤ) : ℂ) * (2 * π * Complex.I * (τ : ℂ))) from
+        (exp_intCast_mul _ _).symm,
+    hdiv2, show w ^ k = cexp ((k : ℂ) *
+      (2 * π * Complex.I * (z + b) + 2 * π * Complex.I * (τ : ℂ) * (a + 1 / 2))) from
+        (exp_intCast_mul _ _).symm,
+    ← Complex.exp_add, ← Complex.exp_add]
+  congr 1; ring
+
+/-- **Two-variable Jacobi triple product formula for $\theta_{00}(\tau, z)$**. -/
+theorem theta00_eq_tprod (τ : ℍ) (z : ℂ) :
+    theta00 τ z =
+      ∏' n : ℕ,
+        (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+          (1 + cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1) * cexp (2 * π * Complex.I * z)) *
+          (1 + cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1) *
+            (cexp (2 * π * Complex.I * z))⁻¹) := by
+  set q := cexp (2 * π * Complex.I * (τ : ℂ))
+  set s := cexp (π * Complex.I * (τ : ℂ))
+  set u := cexp (2 * π * Complex.I * z)
+  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_lt_one τ
+  have hqs : q = s ^ 2 := Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (τ : ℂ)
+  have h := jacobiThetaChar_eq_qPochhammerInf 0 0 τ z
+  have hw : cexp (2 * π * Complex.I * (z + 0) + 2 * π * Complex.I * (τ : ℂ) * (0 + 1 / 2)) =
+      s * u := by
+    rw [← Complex.exp_add]; congr 1; ring
+  have hqw : -q / (s * u) = -(s * u⁻¹) := by
+    rw [hqs, sq]; field_simp [Complex.exp_ne_zero]
+  rw [theta00_def, h, hw, hqw]
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul, add_zero,
+    Complex.exp_zero, one_mul]
+  rw [QSeries.qPochhammerInf_eq_tprod _ hq, QSeries.qPochhammerInf_eq_tprod _ hq,
+    QSeries.qPochhammerInf_eq_tprod _ hq]
+  have hm1 := TauCeti.multipliable_one_sub_mul_pow hq q
+  have hm2 := TauCeti.multipliable_one_sub_mul_pow hq (-(s * u))
+  have hm3 := TauCeti.multipliable_one_sub_mul_pow hq (-(s * u⁻¹))
+  rw [← hm1.tprod_mul hm2, ← (hm1.mul hm2).tprod_mul hm3]
+  refine tprod_congr fun n ↦ ?_
+  rw [show 1 - q * q ^ n = 1 - q ^ (n + 1) by rw [pow_succ'],
+    show 1 - -(s * u) * q ^ n = 1 + s ^ (2 * n + 1) * u by rw [hqs]; ring,
+    show 1 - -(s * u⁻¹) * q ^ n = 1 + s ^ (2 * n + 1) * u⁻¹ by rw [hqs]; ring]
+
+/-- **Two-variable Jacobi triple product formula for $\theta_{01}(\tau, z)$**. -/
+theorem theta01_eq_tprod (τ : ℍ) (z : ℂ) :
+    theta01 τ z =
+      ∏' n : ℕ,
+        (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+          (1 - cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1) * cexp (2 * π * Complex.I * z)) *
+          (1 - cexp (π * Complex.I * (τ : ℂ)) ^ (2 * n + 1) *
+            (cexp (2 * π * Complex.I * z))⁻¹) := by
+  have hexp : cexp (2 * π * Complex.I * (z + 1 / 2)) = -cexp (2 * π * Complex.I * z) := by
+    rw [show 2 * π * Complex.I * (z + 1 / 2) = 2 * π * Complex.I * z + π * Complex.I by ring,
+      Complex.exp_add, Complex.exp_pi_mul_I]; ring
+  rw [← theta00_add_half, theta00_eq_tprod]
+  refine tprod_congr fun n ↦ ?_
+  rw [hexp, inv_neg]; ring
+
+/-- **Jacobi triple product formula for $\theta_{11}(\tau, z)$** in terms of Dedekind's $\eta$
+and `TauCeti.qTheta`. -/
+theorem theta11_eq_exp_mul_eta_mul_qTheta (τ : ℍ) (z : ℂ) :
+    theta11 τ z =
+      -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 6 - π * Complex.I * z) * η (τ : ℂ) *
+        TauCeti.qTheta (cexp (2 * π * Complex.I * (τ : ℂ))) (cexp (2 * π * Complex.I * z)) := by
+  set q := cexp (2 * π * Complex.I * (τ : ℂ))
+  set u := cexp (2 * π * Complex.I * z)
+  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_lt_one τ
+  have hshift : theta11 τ z = jacobiThetaChar (-(1 / 2 : ℂ)) (1 / 2) τ z := by
+    rw [theta11_def, ← jacobiThetaChar_add_one_left (-(1 / 2 : ℂ)) (1 / 2) τ z]
+    congr 1; ring
+  have hw : cexp (2 * π * Complex.I * (z + 1 / 2) +
+      2 * π * Complex.I * (τ : ℂ) * (-(1 / 2 : ℂ) + 1 / 2)) = -u := by
+    rw [show 2 * π * Complex.I * (z + 1 / 2) +
+        2 * π * Complex.I * (τ : ℂ) * (-(1 / 2 : ℂ) + 1 / 2) =
+        2 * π * Complex.I * z + π * Complex.I by ring,
+      Complex.exp_add, Complex.exp_pi_mul_I]; ring
+  have hneg_w : -(-u) = u := neg_neg u
+  have hqw : -q / (-u) = q * u⁻¹ := by rw [neg_div_neg_eq, div_eq_mul_inv]
+  have hpre : cexp (π * Complex.I * (-(1 / 2 : ℂ)) ^ 2 * (τ : ℂ) +
+      2 * π * Complex.I * (-(1 / 2 : ℂ)) * (z + 1 / 2)) =
+      -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 6 - π * Complex.I * z) *
+        cexp (2 * π * Complex.I * (τ : ℂ) / 24) := by
+    have hI : cexp (-(π / 2 * Complex.I)) = -Complex.I := by
+      rw [Complex.exp_neg, Complex.exp_pi_div_two_mul_I, inv_I]
+    rw [← hI, ← Complex.exp_add, ← Complex.exp_add]; congr 1; ring
+  have hq1 : TauCeti.qPochhammerInf u q =
+      (1 - u) * ∏' n : ℕ, (1 - q ^ (n + 1) * u) := by
+    rw [TauCeti.qPochhammerInf_def]
+  have hq2 : TauCeti.qPochhammerInf (q * u⁻¹) q = ∏' n : ℕ, (1 - q ^ (n + 1) * u⁻¹) := by
+    rw [QSeries.qPochhammerInf_eq_tprod _ hq]
+    refine tprod_congr fun n ↦ ?_; rw [pow_succ']; ring
+  rw [hshift, jacobiThetaChar_eq_qPochhammerInf (-(1 / 2 : ℂ)) (1 / 2) τ z]
+  rw [hw, hneg_w, hqw, hpre, QSeries.qPochhammerInf_self_eq_tprod hq, hq1, hq2,
+    TauCeti.ModularForm.eta_eq_exp_mul_tprod, TauCeti.qTheta_eq_mul_tprod_mul_tprod hq u]
+  ring
+
+/-- **Two-variable Jacobi triple product formula for $\theta_{11}(\tau, z)$** as a single
+infinite product. -/
+theorem theta11_eq_tprod (τ : ℍ) (z : ℂ) :
+    theta11 τ z =
+      -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) *
+        (1 - cexp (2 * π * Complex.I * z)) *
+        ∏' n : ℕ,
+          (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+            (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * cexp (2 * π * Complex.I * z)) *
+            (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) *
+              (cexp (2 * π * Complex.I * z))⁻¹) := by
+  set q := cexp (2 * π * Complex.I * (τ : ℂ))
+  set u := cexp (2 * π * Complex.I * z)
+  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_lt_one τ
+  have hm1 : Multipliable fun n : ℕ ↦ 1 - q ^ (n + 1) := by
+    simpa using TauCeti.multipliable_one_sub_pow_mul hq 1
+  have hm2 : Multipliable fun n : ℕ ↦ (1 - q ^ (n + 1) * u) * (1 - q ^ (n + 1) * u⁻¹) :=
+    TauCeti.multipliable_qTheta hq u
+  have hexp : cexp (π * Complex.I * (τ : ℂ) / 6 - π * Complex.I * z) *
+      cexp (2 * π * Complex.I * (τ : ℂ) / 24) =
+      cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) := by
+    rw [← Complex.exp_add]; congr 1; ring
+  rw [theta11_eq_exp_mul_eta_mul_qTheta, TauCeti.ModularForm.eta_eq_exp_mul_tprod,
+    TauCeti.qTheta_def]
+  calc
+    -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 6 - π * Complex.I * z) *
+        (cexp (2 * π * Complex.I * (τ : ℂ) / 24) * ∏' n : ℕ, (1 - q ^ (n + 1))) *
+        ((1 - u) * ∏' n : ℕ, (1 - q ^ (n + 1) * u) * (1 - q ^ (n + 1) * u⁻¹))
+      = -Complex.I * (cexp (π * Complex.I * (τ : ℂ) / 6 - π * Complex.I * z) *
+          cexp (2 * π * Complex.I * (τ : ℂ) / 24)) * (1 - u) *
+          ((∏' n : ℕ, (1 - q ^ (n + 1))) *
+            ∏' n : ℕ, (1 - q ^ (n + 1) * u) * (1 - q ^ (n + 1) * u⁻¹)) := by ring
+    _ = -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) * (1 - u) *
+          ∏' n : ℕ, (1 - q ^ (n + 1)) * (1 - q ^ (n + 1) * u) * (1 - q ^ (n + 1) * u⁻¹) := by
+        rw [hexp, ← hm1.tprod_mul hm2]
+        congr 1; exact tprod_congr fun n ↦ by ring
+
+/-- **Two-variable Jacobi triple product formula for $\theta_{10}(\tau, z)$** as a single
+infinite product. -/
+theorem theta10_eq_tprod (τ : ℍ) (z : ℂ) :
+    theta10 τ z =
+      cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) *
+        (1 + cexp (2 * π * Complex.I * z)) *
+        ∏' n : ℕ,
+          (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+            (1 + cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * cexp (2 * π * Complex.I * z)) *
+            (1 + cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) *
+              (cexp (2 * π * Complex.I * z))⁻¹) := by
+  have hstep : theta10 τ z = -theta11 τ (z + 1 / 2) := by rw [theta11_add_half, neg_neg]
+  have hexp1 : cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * (z + 1 / 2)) =
+      -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) := by
+    have hI : cexp (-(π / 2 * Complex.I)) = -Complex.I := by
+      rw [Complex.exp_neg, Complex.exp_pi_div_two_mul_I, inv_I]
+    rw [← hI, ← Complex.exp_add]; congr 1; ring
+  have hexp2 : cexp (2 * π * Complex.I * (z + 1 / 2)) = -cexp (2 * π * Complex.I * z) := by
+    rw [show 2 * π * Complex.I * (z + 1 / 2) = 2 * π * Complex.I * z + π * Complex.I by ring,
+      Complex.exp_add, Complex.exp_pi_mul_I]; ring
+  rw [hstep, theta11_eq_tprod, hexp1, hexp2]
+  have hprod :
+      (∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+        (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * -cexp (2 * π * Complex.I * z)) *
+        (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * (-cexp (2 * π * Complex.I * z))⁻¹)) =
+      ∏' n : ℕ, (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+        (1 + cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * cexp (2 * π * Complex.I * z)) *
+        (1 + cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * (cexp (2 * π * Complex.I * z))⁻¹) :=
+    tprod_congr fun n ↦ by rw [inv_neg]; ring
+  rw [hprod]; ring_nf; rw [Complex.I_sq]; ring
+
+/-- **Trigonometric Jacobi triple product formula for $\theta_{11}(\tau, z)$**. -/
+theorem theta11_eq_tprod_alt (τ : ℍ) (z : ℂ) :
+    theta11 τ z =
+      -2 * Complex.sin (π * z) * cexp (π * Complex.I * (τ : ℂ) / 4) *
+        ∏' n : ℕ,
+          (1 - cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)) *
+            (1 - 2 * cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) * Complex.cos (2 * π * z) +
+              cexp (2 * π * Complex.I * (τ : ℂ)) ^ (2 * (n + 1))) := by
+  have hpre : -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4 - π * Complex.I * z) *
+      (1 - cexp (2 * π * Complex.I * z)) =
+      -2 * Complex.sin (π * z) * cexp (π * Complex.I * (τ : ℂ) / 4) := by
+    rw [Complex.sin, sub_eq_add_neg (π * Complex.I * (τ : ℂ) / 4), Complex.exp_add]
+    have h1 : cexp (-(π * Complex.I * z)) * cexp (2 * π * Complex.I * z) =
+        cexp (π * Complex.I * z) := by
+      rw [← Complex.exp_add]; congr 1; ring
+    have h2 : cexp (-(π * Complex.I * z)) = cexp (-(π * z) * Complex.I) := by congr 1; ring
+    have h3 : cexp (π * Complex.I * z) = cexp (π * z * Complex.I) := by congr 1; ring
+    calc
+      -Complex.I * (cexp (π * Complex.I * (τ : ℂ) / 4) * cexp (-(π * Complex.I * z))) *
+          (1 - cexp (2 * π * Complex.I * z))
+        = -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4) *
+            (cexp (-(π * Complex.I * z)) -
+              cexp (-(π * Complex.I * z)) * cexp (2 * π * Complex.I * z)) := by ring
+      _ = -Complex.I * cexp (π * Complex.I * (τ : ℂ) / 4) *
+            (cexp (-(π * z) * Complex.I) - cexp (π * z * Complex.I)) := by rw [h1, h2, h3]
+      _ = -2 * ((cexp (-(π * z) * Complex.I) - cexp (π * z * Complex.I)) * Complex.I / 2) *
+            cexp (π * Complex.I * (τ : ℂ) / 4) := by ring
+  rw [theta11_eq_tprod, hpre]
+  congr 1
+  refine tprod_congr fun n ↦ ?_
+  have hcos : cexp (2 * π * Complex.I * z) + (cexp (2 * π * Complex.I * z))⁻¹ =
+      2 * Complex.cos (2 * π * z) := by
+    rw [Complex.cos, ← Complex.exp_neg]
+    have h1 : cexp (2 * π * Complex.I * z) = cexp (2 * π * z * Complex.I) := by congr 1; ring
+    have h2 : cexp (-(2 * π * Complex.I * z)) = cexp (-(2 * π * z * Complex.I)) := by
+      congr 1; ring
+    rw [h1, h2]; ring
+  have hqmul : cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) *
+      cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1) =
+      cexp (2 * π * Complex.I * (τ : ℂ)) ^ (2 * (n + 1)) := by
+    rw [← pow_add, ← two_mul]
+  have hinv : cexp (2 * π * Complex.I * z) * (cexp (2 * π * Complex.I * z))⁻¹ = 1 :=
+    mul_inv_cancel₀ (Complex.exp_ne_zero _)
+  set qn := cexp (2 * π * Complex.I * (τ : ℂ)) ^ (n + 1)
+  set w := cexp (2 * π * Complex.I * z)
+  have hfac : (1 - qn * w) * (1 - qn * w⁻¹) =
+      1 - 2 * qn * Complex.cos (2 * π * z) +
+        cexp (2 * π * Complex.I * (τ : ℂ)) ^ (2 * (n + 1)) := by
+    calc
+      (1 - qn * w) * (1 - qn * w⁻¹)
+        = 1 - qn * (w + w⁻¹) + (qn * qn) * (w * w⁻¹) := by ring
+      _ = 1 - qn * (2 * Complex.cos (2 * π * z)) +
+            cexp (2 * π * Complex.I * (τ : ℂ)) ^ (2 * (n + 1)) * 1 := by
+          rw [hcos, hqmul, hinv]
+      _ = 1 - 2 * qn * Complex.cos (2 * π * z) +
+            cexp (2 * π * Complex.I * (τ : ℂ)) ^ (2 * (n + 1)) := by ring
+  rw [mul_assoc, hfac]
 
 /-! ### Concrete Non-Vacuity Witnesses at $\tau = i$ -/
 

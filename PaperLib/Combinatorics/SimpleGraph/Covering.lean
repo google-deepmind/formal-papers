@@ -247,13 +247,13 @@ lemma isSubgraphLift_iff {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
 @[expose] noncomputable def IsSubgraphLift.iso {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
     {T : H.Subgraph} {T' : G.Subgraph} (h : IsSubgraphLift G H π T T') : T'.coe ≃g T.coe where
   toEquiv := h.1.equiv π
-  map_rel_iff' := fun {a b} ↦ (h.2 a.2 b.2).symm
+  map_rel_iff' := fun {a b} ↦ (h.2 a.property b.property).symm
 
 /-- Evaluation of `IsSubgraphLift.iso` on underlying vertices. -/
 @[simp, grind =]
 lemma IsSubgraphLift.iso_apply {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
     {T : H.Subgraph} {T' : G.Subgraph} (h : IsSubgraphLift G H π T T') (a : T'.verts) :
-    (h.iso a).1 = π a.1 := rfl
+    (h.iso a).val = π a.val := rfl
 
 /-- A lift of a subtree is a subtree. -/
 lemma IsSubgraphLift.isTree {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
@@ -381,7 +381,7 @@ private lemma penultimate_concat {G : SimpleGraph V} {r u v : V} (p : G.Walk r u
 private noncomputable def treeLiftAux {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
     (hπ : IsWeakCovering G H π) (T : H.Subgraph) (hT : T.coe.IsTree) (x : V)
     (hx : π x ∈ T.verts) :
-    (n : ℕ) → ∀ w : T.verts, (treePath hT ⟨π x, hx⟩ w).length = n → {y : V // π y = w.1}
+    (n : ℕ) → ∀ w : T.verts, (treePath hT ⟨π x, hx⟩ w).length = n → {y : V // π y = w.val}
   | 0, w, hw => ⟨x, (Walk.eq_of_length_eq_zero hw).symm ▸ rfl⟩
   | n + 1, w, hw =>
     let p := treePath hT ⟨π x, hx⟩ w
@@ -395,12 +395,12 @@ private noncomputable def treeLiftAux {G : SimpleGraph V} {H : SimpleGraph W} {�
       change p.length = n + 1 at hw
       rw [hdl_eq]; omega
     let fv := treeLiftAux hπ T hT x hx n v hv_len
-    let hy := hπ.2 fv.1 w.1 (fv.2.symm ▸ T.adj_sub (p.adj_penultimate hnp))
+    let hy := hπ.2 fv.val w.val (fv.property.symm ▸ T.adj_sub (p.adj_penultimate hnp))
     ⟨hy.choose, hy.choose_spec.2⟩
 
 private noncomputable def treeLiftFn {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
     (hπ : IsWeakCovering G H π) (T : H.Subgraph) (hT : T.coe.IsTree) (x : V)
-    (hx : π x ∈ T.verts) (w : T.verts) : {y : V // π y = w.1} :=
+    (hx : π x ∈ T.verts) (w : T.verts) : {y : V // π y = w.val} :=
   treeLiftAux hπ T hT x hx (treePath hT ⟨π x, hx⟩ w).length w rfl
 
 private lemma treeLiftAux_irrel {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
@@ -413,7 +413,7 @@ private lemma treeLiftAux_irrel {G : SimpleGraph V} {H : SimpleGraph W} {π : V 
 
 private lemma treeLiftFn_root {G : SimpleGraph V} {H : SimpleGraph W} {π : V → W}
     (hπ : IsWeakCovering G H π) (T : H.Subgraph) (hT : T.coe.IsTree) (x : V)
-    (hx : π x ∈ T.verts) : (treeLiftFn hπ T hT x hx ⟨π x, hx⟩).1 = x := by
+    (hx : π x ∈ T.verts) : (treeLiftFn hπ T hT x hx ⟨π x, hx⟩).val = x := by
   have h0 : (treePath hT ⟨π x, hx⟩ ⟨π x, hx⟩).length = 0 := by simp [treePath_self]
   unfold treeLiftFn; rw [treeLiftAux_irrel hπ T hT x hx _ h0]; rfl
 
@@ -421,7 +421,7 @@ private lemma treeLiftFn_step {G : SimpleGraph V} {H : SimpleGraph W} {π : V �
     (hπ : IsWeakCovering G H π) (T : H.Subgraph) (hT : T.coe.IsTree) (x : V)
     (hx : π x ∈ T.verts) {u v : T.verts} (h : T.coe.Adj u v)
     (hconcat : treePath hT ⟨π x, hx⟩ v = (treePath hT ⟨π x, hx⟩ u).concat h) :
-    G.Adj (treeLiftFn hπ T hT x hx u).1 (treeLiftFn hπ T hT x hx v).1 := by
+    G.Adj (treeLiftFn hπ T hT x hx u).val (treeLiftFn hπ T hT x hx v).val := by
   set n := (treePath hT ⟨π x, hx⟩ u).length
   have hv_len : (treePath hT ⟨π x, hx⟩ v).length = n + 1 := by rw [hconcat, Walk.length_concat]
   have hpen : (treePath hT ⟨π x, hx⟩ v).penultimate = u := by rw [hconcat, penultimate_concat]
@@ -431,11 +431,11 @@ private lemma treeLiftFn_step {G : SimpleGraph V} {H : SimpleGraph W} {π : V �
     dsimp only [treeLiftAux]
   generalize_proofs hv_len' hadj
   have hspec := hadj.choose_spec.1
-  have hrec : (treeLiftAux hπ T hT x hx n (treePath hT ⟨π x, hx⟩ v).penultimate hv_len').1 =
-      (treeLiftFn hπ T hT x hx u).1 := by
+  have hrec : (treeLiftAux hπ T hT x hx n (treePath hT ⟨π x, hx⟩ v).penultimate hv_len').val =
+      (treeLiftFn hπ T hT x hx u).val := by
     have heq : ∀ {w : T.verts} (hw : w = u)
         (h1 : (treePath hT ⟨π x, hx⟩ w).length = n),
-        (treeLiftAux hπ T hT x hx n w h1).1 = (treeLiftFn hπ T hT x hx u).1 := by
+        (treeLiftAux hπ T hT x hx n w h1).val = (treeLiftFn hπ T hT x hx u).val := by
       rintro _ rfl h1; unfold treeLiftFn; rw [treeLiftAux_irrel hπ T hT x hx h1 rfl]
     exact heq hpen hv_len'
   rw [← hrec]
@@ -449,8 +449,8 @@ theorem IsWeakCovering.exists_subtreeLift {G : SimpleGraph V} {H : SimpleGraph W
     ∃ T' : G.Subgraph, IsSubgraphLift G H π T T' ∧ x ∈ T'.verts := by
   classical
   let r : T.verts := ⟨π x, hx⟩
-  let f : T.verts → V := fun u ↦ (treeLiftFn hπ T hT x hx u).1
-  have hf_pi : ∀ u : T.verts, π (f u) = u.1 := fun u ↦ (treeLiftFn hπ T hT x hx u).2
+  let f : T.verts → V := fun u ↦ (treeLiftFn hπ T hT x hx u).val
+  have hf_pi : ∀ u : T.verts, π (f u) = u.val := fun u ↦ (treeLiftFn hπ T hT x hx u).property
   have hf_inj : Function.Injective f := fun u v huv ↦
     Subtype.ext ((hf_pi u).symm.trans (congrArg π huv |>.trans (hf_pi v)))
   have hf_adj : ∀ {u v : T.verts}, T.coe.Adj u v → G.Adj (f u) (f v) := fun h ↦ by
@@ -459,12 +459,12 @@ theorem IsWeakCovering.exists_subtreeLift {G : SimpleGraph V} {H : SimpleGraph W
     · exact (treeLiftFn_step hπ T hT x hx h.symm h2).symm
   let T' : G.Subgraph :=
     { verts := Set.range f
-      Adj := fun a b ↦ ∃ u v : T.verts, a = f u ∧ b = f v ∧ T.Adj u.1 v.1
+      Adj := fun a b ↦ ∃ u v : T.verts, a = f u ∧ b = f v ∧ T.Adj u.val v.val
       adj_sub := by rintro a b ⟨u, v, rfl, rfl, huv⟩; exact hf_adj huv
       edge_vert := by rintro a b ⟨u, v, rfl, rfl, _⟩; exact ⟨u, rfl⟩
       symm := ⟨by rintro a b ⟨u, v, rfl, rfl, huv⟩; exact ⟨v, u, rfl, rfl, huv.symm⟩⟩ }
   refine ⟨T', ⟨⟨?_, ?_, ?_⟩, ?_⟩, ⟨r, treeLiftFn_root hπ T hT x hx⟩⟩
-  · rintro _ ⟨u, rfl⟩; rw [hf_pi]; exact u.2
+  · rintro _ ⟨u, rfl⟩; rw [hf_pi]; exact u.property
   · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩ hEq; rw [hf_pi, hf_pi] at hEq; exact congrArg f (Subtype.ext hEq)
   · rintro w hw; exact ⟨f ⟨w, hw⟩, ⟨⟨w, hw⟩, rfl⟩, hf_pi ⟨w, hw⟩⟩
   · rintro _ _ ⟨u, rfl⟩ ⟨v, rfl⟩; simp only [T', hf_pi]
@@ -493,7 +493,7 @@ theorem IsStrongCovering.hasDisjointTreeLifting {G : SimpleGraph V} {H : SimpleG
     {π : V → W} (hπ : IsStrongCovering G H π) : HasDisjointTreeLifting G H π := by
   intro T hT x y hne hxy hxT
   let r : T.verts := ⟨π x, hxT⟩
-  let buildLift : ∀ (z : V) (hz : π z = r.1),
+  let buildLift : ∀ (z : V) (hz : π z = r.val),
       ∃ T' : G.Subgraph, IsSubgraphLift G H π T T' ∧ z ∈ T'.verts ∧
         ∀ a ∈ T'.verts, ∃ (u : T.verts) (q : G.Walk z a),
           q.support.map π = ((treePath hT r u).map T.hom).support := fun z hz ↦ by
@@ -505,12 +505,12 @@ theorem IsStrongCovering.hasDisjointTreeLifting {G : SimpleGraph V} {H : SimpleG
         (⟨a, q⟩ : Σ a, G.Walk z a) = g u :=
       fun u a q hq ↦ (hπ.existsUnique_walk_lift ((treePath hT r u).map T.hom) hz).choose_spec.2
         ⟨a, q⟩ hq
-    have hg_pi : ∀ u, π (g u).1 = u.1 := fun u ↦ eq_of_map_support_eq (hg_supp u)
+    have hg_pi : ∀ u, π (g u).1 = u.val := fun u ↦ eq_of_map_support_eq (hg_supp u)
     have hg_root : (g r).1 = z :=
       congrArg Sigma.fst (hg_uniq r z .nil (by simp [treePath_self, hz])).symm
     have hg_step : ∀ {u v : T.verts} (h : T.coe.Adj u v),
         treePath hT r v = (treePath hT r u).concat h → G.Adj (g u).1 (g v).1 := fun {u v} h hc ↦ by
-      obtain ⟨b, ⟨hab, hbv⟩, _⟩ := hπ.2 (g u).1 v.1 (by rw [hg_pi u]; exact T.adj_sub h)
+      obtain ⟨b, ⟨hab, hbv⟩, _⟩ := hπ.2 (g u).1 v.val (by rw [hg_pi u]; exact T.adj_sub h)
       have hq_supp : ((g u).2.concat hab).support.map π =
           ((treePath hT r v).map T.hom).support := by
         rw [hc, Walk.support_concat, List.map_append, List.map_singleton, hbv, hg_supp u,
@@ -526,12 +526,12 @@ theorem IsStrongCovering.hasDisjointTreeLifting {G : SimpleGraph V} {H : SimpleG
       Subtype.ext ((hg_pi u).symm.trans (congrArg π huv |>.trans (hg_pi v)))
     let Tz : G.Subgraph :=
       { verts := Set.range fun u ↦ (g u).1
-        Adj := fun a b ↦ ∃ u v : T.verts, a = (g u).1 ∧ b = (g v).1 ∧ T.Adj u.1 v.1
+        Adj := fun a b ↦ ∃ u v : T.verts, a = (g u).1 ∧ b = (g v).1 ∧ T.Adj u.val v.val
         adj_sub := by rintro a b ⟨u, v, rfl, rfl, huv⟩; exact hg_adj huv
         edge_vert := by rintro a b ⟨u, v, rfl, rfl, _⟩; exact ⟨u, rfl⟩
         symm := ⟨by rintro a b ⟨u, v, rfl, rfl, huv⟩; exact ⟨v, u, rfl, rfl, huv.symm⟩⟩ }
     refine ⟨Tz, ⟨⟨?_, ?_, ?_⟩, ?_⟩, ⟨r, hg_root⟩, fun _ ⟨u, hu⟩ ↦ hu ▸ ⟨u, (g u).2, hg_supp u⟩⟩
-    · rintro _ ⟨u, rfl⟩; rw [hg_pi]; exact u.2
+    · rintro _ ⟨u, rfl⟩; rw [hg_pi]; exact u.property
     · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩ hEq; rw [hg_pi, hg_pi] at hEq
       exact congrArg (fun t ↦ (g t).1) (Subtype.ext hEq)
     · rintro w hw; exact ⟨(g ⟨w, hw⟩).1, ⟨⟨w, hw⟩, rfl⟩, hg_pi ⟨w, hw⟩⟩
@@ -545,7 +545,7 @@ theorem IsStrongCovering.hasDisjointTreeLifting {G : SimpleGraph V} {H : SimpleG
   obtain ⟨u₂, q₂, hq₂⟩ := hwalk₂ z hz₂
   obtain rfl : u₁ = u₂ :=
     Subtype.ext ((eq_of_map_support_eq hq₁).symm.trans (eq_of_map_support_eq hq₂))
-  have hzπ : π z = u₁.1 := eq_of_map_support_eq hq₁
+  have hzπ : π z = u₁.val := eq_of_map_support_eq hq₁
   have hrev₁ : q₁.reverse.support.map π = ((treePath hT r u₁).map T.hom).reverse.support := by
     rw [Walk.support_reverse, Walk.support_reverse, List.map_reverse, hq₁]
   have hrev₂ : q₂.reverse.support.map π = ((treePath hT r u₁).map T.hom).reverse.support := by
@@ -711,11 +711,11 @@ private lemma isTree_toSubgraph_of_isPath {G : SimpleGraph V} {u v : V}
       refine ⟨qInd.transfer p.toSubgraph.coe fun e he ↦ ?_⟩
       induction e using Sym2.ind with
       | _ a b =>
-        have he' : s(a.1, b.1) ∈ (qInd.map (Embedding.induce _).toHom).edges := by
+        have he' : s(a.val, b.val) ∈ (qInd.map (Embedding.induce _).toHom).edges := by
           rw [Walk.edges_map]; exact List.mem_map_of_mem he
         rw [Walk.map_induce] at he'
         exact (p.mem_edges_toSubgraph).mpr (Walk.edges_takeUntil_subset_edges p hw' he')
-    exact (hreach_u a.1 a.2).symm.trans (hreach_u b.1 b.2)
+    exact (hreach_u a.val a.property).symm.trans (hreach_u b.val b.property)
   refine ⟨hconn, ?_⟩
   have hidx_adj : ∀ {a b : V}, p.toSubgraph.Adj a b →
       p.support.idxOf a + 1 = p.support.idxOf b ∨
@@ -752,21 +752,21 @@ private lemma isTree_toSubgraph_of_isPath {G : SimpleGraph V} {u v : V}
             rw [Walk.support_cons, List.tail_cons, ← q'.cons_tail_support, List.zip_cons_cons]
             exact List.mem_cons_of_mem _ (by simpa [q'.cons_tail_support] using h2)
     exact (hmem_zip p ((p.mem_edges_toSubgraph).mp hab)).imp hstep hstep
-  refine isAcyclic_of_forall_adj_le_eq (fun w : p.toSubgraph.verts ↦ p.support.idxOf w.1)
+  refine isAcyclic_of_forall_adj_le_eq (fun w : p.toSubgraph.verts ↦ p.support.idxOf w.val)
       fun a b c hab hac hba hca ↦ ?_
-  have hb_eq : p.support.idxOf b.1 + 1 = p.support.idxOf a.1 := by
+  have hb_eq : p.support.idxOf b.val + 1 = p.support.idxOf a.val := by
     rcases hidx_adj hab with h | h <;> omega
-  have hc_eq : p.support.idxOf c.1 + 1 = p.support.idxOf a.1 := by
+  have hc_eq : p.support.idxOf c.val + 1 = p.support.idxOf a.val := by
     rcases hidx_adj hac with h | h <;> omega
-  have hb_lt : p.support.idxOf b.1 < p.support.length :=
-    List.idxOf_lt_length_iff.mpr ((p.mem_verts_toSubgraph).mp b.2)
-  have hc_lt : p.support.idxOf c.1 < p.support.length :=
-    List.idxOf_lt_length_iff.mpr ((p.mem_verts_toSubgraph).mp c.2)
-  have hidx_eq : p.support.idxOf b.1 = p.support.idxOf c.1 := by omega
+  have hb_lt : p.support.idxOf b.val < p.support.length :=
+    List.idxOf_lt_length_iff.mpr ((p.mem_verts_toSubgraph).mp b.property)
+  have hc_lt : p.support.idxOf c.val < p.support.length :=
+    List.idxOf_lt_length_iff.mpr ((p.mem_verts_toSubgraph).mp c.property)
+  have hidx_eq : p.support.idxOf b.val = p.support.idxOf c.val := by omega
   apply Subtype.ext
-  calc b.1 = p.support[p.support.idxOf b.1]'hb_lt := (List.getElem_idxOf hb_lt).symm
-    _ = p.support[p.support.idxOf c.1]'hc_lt := by simp [hidx_eq]
-    _ = c.1 := List.getElem_idxOf hc_lt
+  calc b.val = p.support[p.support.idxOf b.val]'hb_lt := (List.getElem_idxOf hb_lt).symm
+    _ = p.support[p.support.idxOf c.val]'hc_lt := by simp [hidx_eq]
+    _ = c.val := List.getElem_idxOf hc_lt
 
 private lemma injOn_metricBall_of_no_fibre_mate {G : SimpleGraph V} {H : SimpleGraph W}
     {π : V → W} (hπ : IsWeakCovering G H π) (hdtl : HasDisjointTreeLifting G H π)
@@ -821,20 +821,20 @@ private lemma iso_induce_metricBall_of_injOn {G : SimpleGraph V} {H : SimpleGrap
     (hπ : IsWeakCovering G H π) {x : V} {m : ℕ}
     (hinj : Set.InjOn π (G.metricBall x (m + 1))) :
     ∃ e : G.induce (G.metricBall x m) ≃g H.induce (H.metricBall (π x) m),
-      (e ⟨x, G.self_mem_metricBall x m⟩).1 = π x := by
+      (e ⟨x, G.self_mem_metricBall x m⟩).val = π x := by
   have hbij : Set.BijOn π (G.metricBall x m) (H.metricBall (π x) m) :=
     ⟨fun y hy ↦ (hπ.edist_le x y).trans hy, hinj.mono (G.metricBall_mono (Nat.le_succ m)),
       by rw [← hπ.image_metricBall x m]; exact Set.surjOn_image π _⟩
   refine ⟨{ toEquiv := hbij.equiv π, map_rel_iff' := fun {a b} ↦ ?_ }, rfl⟩
-  change H.Adj (π a.1) (π b.1) ↔ G.Adj a.1 b.1
+  change H.Adj (π a.val) (π b.val) ↔ G.Adj a.val b.val
   refine ⟨fun hadjH ↦ ?_, fun hadjG ↦ ?_⟩
-  · obtain ⟨b', hab', hb'π⟩ := hπ.2 a.1 (π b.1) hadjH
-    have hEq := hinj (G.adj_mem_metricBall_succ a.2 hab')
-      (G.metricBall_mono (Nat.le_succ m) b.2) hb'π
+  · obtain ⟨b', hab', hb'π⟩ := hπ.2 a.val (π b.val) hadjH
+    have hEq := hinj (G.adj_mem_metricBall_succ a.property hab')
+      (G.metricBall_mono (Nat.le_succ m) b.property) hb'π
     exact hEq ▸ hab'
   · rcases hπ.1 hadjG with heq | hadjH
-    · exact absurd (hinj (G.metricBall_mono (Nat.le_succ m) a.2)
-        (G.metricBall_mono (Nat.le_succ m) b.2) heq) hadjG.ne
+    · exact absurd (hinj (G.metricBall_mono (Nat.le_succ m) a.property)
+        (G.metricBall_mono (Nat.le_succ m) b.property) heq) hadjG.ne
     · exact hadjH
 
 private lemma walk_in_metricBall {G : SimpleGraph V} {x₀ v : V} {m : ℕ}
@@ -852,9 +852,9 @@ private lemma walk_in_metricBall {G : SimpleGraph V} {x₀ v : V} {m : ℕ}
 private lemma ballIso_maps_smaller_ball {G : SimpleGraph V} {H : SimpleGraph W}
     {x₀ : V} {u₀ : W} {m k : ℕ} (hmk : m ≤ k)
     (e : G.induce (G.metricBall x₀ k) ≃g H.induce (H.metricBall u₀ k))
-    (he0 : (e ⟨x₀, G.self_mem_metricBall x₀ k⟩).1 = u₀)
+    (he0 : (e ⟨x₀, G.self_mem_metricBall x₀ k⟩).val = u₀)
     {v : V} (hv : v ∈ G.metricBall x₀ m) :
-    (e ⟨v, G.metricBall_mono hmk hv⟩).1 ∈ H.metricBall u₀ m := by
+    (e ⟨v, G.metricBall_mono hmk hv⟩).val ∈ H.metricBall u₀ m := by
   obtain ⟨p, hp⟩ := mem_metricBall_iff_exists_walk.mp hv
   obtain ⟨q, hq_len⟩ := walk_in_metricBall p (hp.trans hmk)
   let qH := q.map e.toHom
@@ -869,29 +869,30 @@ private lemma ballIso_maps_smaller_ball {G : SimpleGraph V} {H : SimpleGraph W}
 
 private def ballIso_restrict {G : SimpleGraph V} {H : SimpleGraph W} {x₀ : V} {u₀ : W}
     {m k : ℕ} (hmk : m ≤ k) (e : G.induce (G.metricBall x₀ k) ≃g H.induce (H.metricBall u₀ k))
-    (he0 : (e ⟨x₀, G.self_mem_metricBall x₀ k⟩).1 = u₀)
-    (he0_symm : ((e.symm) ⟨u₀, H.self_mem_metricBall u₀ k⟩).1 = x₀) :
+    (he0 : (e ⟨x₀, G.self_mem_metricBall x₀ k⟩).val = u₀)
+    (he0_symm : ((e.symm) ⟨u₀, H.self_mem_metricBall u₀ k⟩).val = x₀) :
     G.induce (G.metricBall x₀ m) ≃g H.induce (H.metricBall u₀ m) where
-  toFun a := ⟨(e ⟨a.1, G.metricBall_mono hmk a.2⟩).1,
-    ballIso_maps_smaller_ball hmk e he0 a.2⟩
-  invFun b := ⟨(e.symm ⟨b.1, H.metricBall_mono hmk b.2⟩).1,
-    ballIso_maps_smaller_ball hmk e.symm he0_symm b.2⟩
+  toFun a := ⟨(e ⟨a.val, G.metricBall_mono hmk a.property⟩).val,
+    ballIso_maps_smaller_ball hmk e he0 a.property⟩
+  invFun b := ⟨(e.symm ⟨b.val, H.metricBall_mono hmk b.property⟩).val,
+    ballIso_maps_smaller_ball hmk e.symm he0_symm b.property⟩
   left_inv a := by apply Subtype.ext; simp
   right_inv b := by apply Subtype.ext; simp
   map_rel_iff' {a b} :=
-    e.map_rel_iff (a := ⟨a.1, G.metricBall_mono hmk a.2⟩) (b := ⟨b.1, G.metricBall_mono hmk b.2⟩)
+    e.map_rel_iff (a := ⟨a.val, G.metricBall_mono hmk a.property⟩) (b :=
+        ⟨b.val, G.metricBall_mono hmk b.property⟩)
 
 private lemma exists_iso_of_forall_metricBall_iso {G : SimpleGraph V} {H : SimpleGraph W}
     [G.LocallyFinite] [H.LocallyFinite] (hG : G.Connected) (hH : H.Connected)
     (x₀ : V) (u₀ : W)
     (hball : ∀ m : ℕ, ∃ e : G.induce (G.metricBall x₀ m) ≃g H.induce (H.metricBall u₀ m),
-      (e ⟨x₀, G.self_mem_metricBall x₀ m⟩).1 = u₀) :
+      (e ⟨x₀, G.self_mem_metricBall x₀ m⟩).val = u₀) :
     Nonempty (G ≃g H) := by
   classical
   let e := fun k ↦ (hball k).choose
-  have he0 : ∀ k, (e k ⟨x₀, G.self_mem_metricBall x₀ k⟩).1 = u₀ := fun k ↦ (hball k).choose_spec
-  have he0_symm : ∀ k, ((e k).symm ⟨u₀, H.self_mem_metricBall u₀ k⟩).1 = x₀ := fun k ↦ by
-    have h := congrArg (fun a ↦ ((e k).symm a).1) (Subtype.ext (he0 k) :
+  have he0 : ∀ k, (e k ⟨x₀, G.self_mem_metricBall x₀ k⟩).val = u₀ := fun k ↦ (hball k).choose_spec
+  have he0_symm : ∀ k, ((e k).symm ⟨u₀, H.self_mem_metricBall u₀ k⟩).val = x₀ := fun k ↦ by
+    have h := congrArg (fun a ↦ ((e k).symm a).val) (Subtype.ext (he0 k) :
       e k ⟨x₀, G.self_mem_metricBall x₀ k⟩ = ⟨u₀, H.self_mem_metricBall u₀ k⟩)
     simpa using h.symm
   let P (m : ℕ) :=
@@ -901,101 +902,102 @@ private lemma exists_iso_of_forall_metricBall_iso {G : SimpleGraph V} {H : Simpl
     have _ : Finite (H.metricBall u₀ m) := (H.finite_metricBall u₀ m).to_subtype
     infer_instance
   let restrictPair (m k : ℕ) (hmk : m ≤ k) : P m :=
-    (fun v ↦ ⟨(e k ⟨v.1, G.metricBall_mono hmk v.2⟩).1,
-        ballIso_maps_smaller_ball hmk (e k) (he0 k) v.2⟩,
-     fun w ↦ ⟨((e k).symm ⟨w.1, H.metricBall_mono hmk w.2⟩).1,
-        ballIso_maps_smaller_ball hmk (e k).symm (he0_symm k) w.2⟩)
+    (fun v ↦ ⟨(e k ⟨v.val, G.metricBall_mono hmk v.property⟩).val,
+        ballIso_maps_smaller_ball hmk (e k) (he0 k) v.property⟩,
+     fun w ↦ ⟨((e k).symm ⟨w.val, H.metricBall_mono hmk w.property⟩).val,
+        ballIso_maps_smaller_ball hmk (e k).symm (he0_symm k) w.property⟩)
   let seq : ∀ m : ℕ, {S : Set ℕ // S.Infinite ∧ (∀ k ∈ S, m ≤ k) ∧
       ∃ p : P m, ∀ (k : ℕ) (hk : k ∈ S) (hmk : m ≤ k), restrictPair m k hmk = p} :=
     Nat.rec
       ⟨Set.univ, Set.infinite_univ, fun _ _ ↦ Nat.zero_le _,
         ⟨restrictPair 0 0 le_rfl, fun k _ _ ↦ by
           ext v
-          · have hv : v.1 = x₀ := by simpa [metricBall_zero] using v.2
+          · have hv : v.val = x₀ := by simpa [metricBall_zero] using v.property
             simp [restrictPair, hv, he0]
-          · have hv : v.1 = u₀ := by simpa [metricBall_zero] using v.2
+          · have hv : v.val = u₀ := by simpa [metricBall_zero] using v.property
             simp [restrictPair, hv, he0_symm]⟩⟩
       fun m ih ↦ by
-        let S' : Set ℕ := ih.1 \ {m}
-        have hS'_inf : S'.Infinite := ih.2.1.sdiff (Set.finite_singleton m)
+        let S' : Set ℕ := ih.val \ {m}
+        have hS'_inf : S'.Infinite := ih.property.1.sdiff (Set.finite_singleton m)
         have hS'_ge : ∀ k ∈ S', m + 1 ≤ k := fun k ⟨hk, hne⟩ ↦ by
-          have := ih.2.2.1 k hk
+          have := ih.property.2.1 k hk
           have : k ≠ m := by simpa using hne
           omega
         have _ : Finite (P (m + 1)) := hP_fin (m + 1)
         have _ : Infinite S' := hS'_inf.to_subtype
         have hex : ∃ p : P (m + 1),
-            ((fun k : S' ↦ restrictPair (m + 1) k.1 (hS'_ge k.1 k.2)) ⁻¹' {p}).Infinite := by
+            ((fun k : S' ↦ restrictPair (m +
+                1) k.val (hS'_ge k.val k.property)) ⁻¹' {p}).Infinite := by
           obtain ⟨p, hp⟩ := Finite.exists_infinite_fiber
-            (fun k : S' ↦ restrictPair (m + 1) k.1 (hS'_ge k.1 k.2))
+            (fun k : S' ↦ restrictPair (m + 1) k.val (hS'_ge k.val k.property))
           exact ⟨p, Set.infinite_coe_iff.mp hp⟩
         let T : Set ℕ := Subtype.val ''
-          ((fun k : S' ↦ restrictPair (m + 1) k.1 (hS'_ge k.1 k.2)) ⁻¹' {hex.choose})
+          ((fun k : S' ↦ restrictPair (m + 1) k.val (hS'_ge k.val k.property)) ⁻¹' {hex.choose})
         exact ⟨T, hex.choose_spec.image Subtype.val_injective.injOn,
           (by rintro k ⟨⟨k', hk'⟩, _, rfl⟩; exact hS'_ge k' hk'),
           ⟨hex.choose, by rintro k ⟨⟨k', hk'⟩, hk'p, rfl⟩ _; exact hk'p⟩⟩
-  have hS_sub : ∀ m : ℕ, (seq (m + 1)).1 ⊆ (seq m).1 := fun m k ⟨⟨_, hk', _⟩, _, hk⟩ ↦
+  have hS_sub : ∀ m : ℕ, (seq (m + 1)).val ⊆ (seq m).val := fun m k ⟨⟨_, hk', _⟩, _, hk⟩ ↦
     hk ▸ hk'
-  have hS_mono : ∀ {m₁ m₂ : ℕ}, m₁ ≤ m₂ → (seq m₂).1 ⊆ (seq m₁).1 := by
+  have hS_mono : ∀ {m₁ m₂ : ℕ}, m₁ ≤ m₂ → (seq m₂).val ⊆ (seq m₁).val := by
     intro m₁ m₂ h
     induction h with
     | refl => exact Set.Subset.rfl
     | step _ ih => exact (hS_sub _).trans ih
-  let p_at (m : ℕ) : P m := (seq m).2.2.2.choose
-  have hp_spec : ∀ (m k : ℕ) (hk : k ∈ (seq m).1),
-      restrictPair m k ((seq m).2.2.1 k hk) = p_at m :=
-    fun m k hk ↦ (seq m).2.2.2.choose_spec k hk ((seq m).2.2.1 k hk)
+  let p_at (m : ℕ) : P m := (seq m).property.2.2.choose
+  have hp_spec : ∀ (m k : ℕ) (hk : k ∈ (seq m).val),
+      restrictPair m k ((seq m).property.2.1 k hk) = p_at m :=
+    fun m k hk ↦ (seq m).property.2.2.choose_spec k hk ((seq m).property.2.1 k hk)
   let F : V → W := fun v ↦
     ((p_at (G.dist x₀ v)).1 ⟨v, by
-      rw [mem_metricBall_iff, ← (hG x₀ v).coe_dist_eq_edist]⟩).1
+      rw [mem_metricBall_iff, ← (hG x₀ v).coe_dist_eq_edist]⟩).val
   let Finv : W → V := fun w ↦
     ((p_at (H.dist u₀ w)).2 ⟨w, by
-      rw [mem_metricBall_iff, ← (hH u₀ w).coe_dist_eq_edist]⟩).1
-  have hF_eq : ∀ {m k : ℕ} (hk : k ∈ (seq m).1) {v : V} (hv : G.dist x₀ v ≤ m),
-      F v = (e k ⟨v, G.metricBall_mono ((seq m).2.2.1 k hk)
+      rw [mem_metricBall_iff, ← (hH u₀ w).coe_dist_eq_edist]⟩).val
+  have hF_eq : ∀ {m k : ℕ} (hk : k ∈ (seq m).val) {v : V} (hv : G.dist x₀ v ≤ m),
+      F v = (e k ⟨v, G.metricBall_mono ((seq m).property.2.1 k hk)
         (by rw [mem_metricBall_iff, ← (hG x₀ v).coe_dist_eq_edist]
-            exact Nat.cast_le.mpr hv)⟩).1 := by
+            exact Nat.cast_le.mpr hv)⟩).val := by
     intro m k hk v hv
     have hv_ball : v ∈ G.metricBall x₀ (G.dist x₀ v) := by
       rw [mem_metricBall_iff, ← (hG x₀ v).coe_dist_eq_edist]
-    exact (congrArg (fun pr : P _ ↦ (pr.1 ⟨v, hv_ball⟩).1)
+    exact (congrArg (fun pr : P _ ↦ (pr.1 ⟨v, hv_ball⟩).val)
       (hp_spec (G.dist x₀ v) k (hS_mono hv hk))).symm
-  have hFinv_eq : ∀ {m k : ℕ} (hk : k ∈ (seq m).1) {w : W} (hw : H.dist u₀ w ≤ m),
-      Finv w = ((e k).symm ⟨w, H.metricBall_mono ((seq m).2.2.1 k hk)
+  have hFinv_eq : ∀ {m k : ℕ} (hk : k ∈ (seq m).val) {w : W} (hw : H.dist u₀ w ≤ m),
+      Finv w = ((e k).symm ⟨w, H.metricBall_mono ((seq m).property.2.1 k hk)
         (by rw [mem_metricBall_iff, ← (hH u₀ w).coe_dist_eq_edist]
-            exact Nat.cast_le.mpr hw)⟩).1 := by
+            exact Nat.cast_le.mpr hw)⟩).val := by
     intro m k hk w hw
     have hw_ball : w ∈ H.metricBall u₀ (H.dist u₀ w) := by
       rw [mem_metricBall_iff, ← (hH u₀ w).coe_dist_eq_edist]
-    exact (congrArg (fun pr : P _ ↦ (pr.2 ⟨w, hw_ball⟩).1)
+    exact (congrArg (fun pr : P _ ↦ (pr.2 ⟨w, hw_ball⟩).val)
       (hp_spec (H.dist u₀ w) k (hS_mono hw hk))).symm
   refine ⟨{ toFun := F, invFun := Finv, left_inv := ?_, right_inv := ?_, map_rel_iff' := ?_ }⟩
   · intro v
-    obtain ⟨k, hk⟩ := (seq (max (G.dist x₀ v) (H.dist u₀ (F v)))).2.1.nonempty
+    obtain ⟨k, hk⟩ := (seq (max (G.dist x₀ v) (H.dist u₀ (F v)))).property.1.nonempty
     have h1 := hF_eq hk (le_max_left _ _)
     have h2 := hFinv_eq hk (le_max_right _ _)
-    have hv_mem : v ∈ G.metricBall x₀ k := G.metricBall_mono ((seq _).2.2.1 k hk)
+    have hv_mem : v ∈ G.metricBall x₀ k := G.metricBall_mono ((seq _).property.2.1 k hk)
       (by rw [mem_metricBall_iff, ← (hG x₀ v).coe_dist_eq_edist]
           exact Nat.cast_le.mpr (le_max_left _ _))
-    have hFv_mem : F v ∈ H.metricBall u₀ k := H.metricBall_mono ((seq _).2.2.1 k hk)
+    have hFv_mem : F v ∈ H.metricBall u₀ k := H.metricBall_mono ((seq _).property.2.1 k hk)
       (by rw [mem_metricBall_iff, ← (hH u₀ (F v)).coe_dist_eq_edist]
           exact Nat.cast_le.mpr (le_max_right _ _))
     have hsub : (⟨F v, hFv_mem⟩ : H.metricBall u₀ k) = e k ⟨v, hv_mem⟩ := Subtype.ext h1
     rw [h2]; simp [hsub]
   · intro w
-    obtain ⟨k, hk⟩ := (seq (max (H.dist u₀ w) (G.dist x₀ (Finv w)))).2.1.nonempty
+    obtain ⟨k, hk⟩ := (seq (max (H.dist u₀ w) (G.dist x₀ (Finv w)))).property.1.nonempty
     have h1 := hFinv_eq hk (le_max_left _ _)
     have h2 := hF_eq hk (le_max_right _ _)
-    have hw_mem : w ∈ H.metricBall u₀ k := H.metricBall_mono ((seq _).2.2.1 k hk)
+    have hw_mem : w ∈ H.metricBall u₀ k := H.metricBall_mono ((seq _).property.2.1 k hk)
       (by rw [mem_metricBall_iff, ← (hH u₀ w).coe_dist_eq_edist]
           exact Nat.cast_le.mpr (le_max_left _ _))
-    have hFw_mem : Finv w ∈ G.metricBall x₀ k := G.metricBall_mono ((seq _).2.2.1 k hk)
+    have hFw_mem : Finv w ∈ G.metricBall x₀ k := G.metricBall_mono ((seq _).property.2.1 k hk)
       (by rw [mem_metricBall_iff, ← (hG x₀ (Finv w)).coe_dist_eq_edist]
           exact Nat.cast_le.mpr (le_max_right _ _))
     have hsub : (⟨Finv w, hFw_mem⟩ : G.metricBall x₀ k) = (e k).symm ⟨w, hw_mem⟩ := Subtype.ext h1
     rw [h2]; simp [hsub]
   · intro a b
-    obtain ⟨k, hk⟩ := (seq (max (G.dist x₀ a) (G.dist x₀ b))).2.1.nonempty
+    obtain ⟨k, hk⟩ := (seq (max (G.dist x₀ a) (G.dist x₀ b))).property.1.nonempty
     change H.Adj (F a) (F b) ↔ G.Adj a b
     rw [hF_eq hk (le_max_left _ _), hF_eq hk (le_max_right _ _)]
     exact (e k).map_rel_iff
@@ -1039,12 +1041,12 @@ theorem IsWeakCovering.injective_of_iso {G : SimpleGraph V} {H : SimpleGraph W} 
 
 private def ballIso_of_iso {G : SimpleGraph V} {x₀ y₀ : V} (m : ℕ) (φ : G ≃g G)
     (hφ : φ x₀ = y₀) : G.induce (G.metricBall x₀ m) ≃g G.induce (G.metricBall y₀ m) where
-  toFun a := ⟨φ a.1, by rw [← hφ, ← φ.image_metricBall]; exact ⟨a.1, a.2, rfl⟩⟩
-  invFun b := ⟨φ.symm b.1, by
-    have hb : b.1 ∈ φ '' G.metricBall x₀ m := by rw [φ.image_metricBall, hφ]; exact b.2
+  toFun a := ⟨φ a.val, by rw [← hφ, ← φ.image_metricBall]; exact ⟨a.val, a.property, rfl⟩⟩
+  invFun b := ⟨φ.symm b.val, by
+    have hb : b.val ∈ φ '' G.metricBall x₀ m := by rw [φ.image_metricBall, hφ]; exact b.property
     rcases hb with ⟨a, ha, hab⟩; simpa [← hab] using ha⟩
-  left_inv a := Subtype.ext (φ.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (φ.apply_symm_apply b.1)
+  left_inv a := Subtype.ext (φ.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (φ.apply_symm_apply b.val)
   map_rel_iff' := φ.map_rel_iff
 
 /-- Automatic tameness (Martineau--Severo): every non-injective weak covering map with the
@@ -1062,13 +1064,13 @@ theorem IsWeakCovering.hasTameFibres_of_isQuasiTransitive {G : SimpleGraph V} {H
   push Not at hnot
   have hx_ex : ∀ m : ℕ, ∃ x : V,
       ∃ e : G.induce (G.metricBall x m) ≃g H.induce (H.metricBall (π x) m),
-        (e ⟨x, G.self_mem_metricBall x m⟩).1 = π x := fun m ↦ by
+        (e ⟨x, G.self_mem_metricBall x m⟩).val = π x := fun m ↦ by
     obtain ⟨x, hx⟩ := hnot (2 * (m + 1))
     exact ⟨x, iso_induce_metricBall_of_injOn hπ (injOn_metricBall_of_no_fibre_mate hπ hdtl hx)⟩
   let xm : ℕ → V := fun m ↦ (hx_ex m).choose
   let em : ∀ m : ℕ, G.induce (G.metricBall (xm m) m) ≃g H.induce (H.metricBall (π (xm m)) m) :=
     fun m ↦ (hx_ex m).choose_spec.choose
-  have hem0 : ∀ m : ℕ, (em m ⟨xm m, G.self_mem_metricBall (xm m) m⟩).1 = π (xm m) :=
+  have hem0 : ∀ m : ℕ, (em m ⟨xm m, G.self_mem_metricBall (xm m) m⟩).val = π (xm m) :=
     fun m ↦ (hx_ex m).choose_spec.choose_spec
   have _ : Finite (MulAction.orbitRel.Quotient (G ≃g G) V) := hGqt
   have _ : Finite (MulAction.orbitRel.Quotient (H ≃g H) W) := hHqt
@@ -1081,14 +1083,14 @@ theorem IsWeakCovering.hasTameFibres_of_isQuasiTransitive {G : SimpleGraph V} {H
     | _ u₀ =>
       have hballs : ∀ m : ℕ,
           ∃ e : G.induce (G.metricBall x₀ m) ≃g H.induce (H.metricBall u₀ m),
-            (e ⟨x₀, G.self_mem_metricBall x₀ m⟩).1 = u₀ := fun m ↦ by
+            (e ⟨x₀, G.self_mem_metricBall x₀ m⟩).val = u₀ := fun m ↦ by
         obtain ⟨k, hk_mem, hmk⟩ := (Set.infinite_coe_iff.mp hinf).exists_gt m
         obtain ⟨φ, hφ⟩ := Quotient.exact (congrArg Prod.fst (hk_mem : pair k = _))
         obtain ⟨ψ, hψ⟩ := Quotient.exact (congrArg Prod.snd (hk_mem : pair k = _))
         change φ x₀ = xm k at hφ
         change ψ u₀ = π (xm k) at hψ
-        have hsymm0 : ((em k).symm ⟨π (xm k), H.self_mem_metricBall (π (xm k)) k⟩).1 = xm k := by
-          have h := congrArg (fun a ↦ ((em k).symm a).1) (Subtype.ext (hem0 k) :
+        have hsymm0 : ((em k).symm ⟨π (xm k), H.self_mem_metricBall (π (xm k)) k⟩).val = xm k := by
+          have h := congrArg (fun a ↦ ((em k).symm a).val) (Subtype.ext (hem0 k) :
             em k ⟨xm k, G.self_mem_metricBall (xm k) k⟩ =
               ⟨π (xm k), H.self_mem_metricBall (π (xm k)) k⟩)
           simpa using h.symm
@@ -1097,9 +1099,9 @@ theorem IsWeakCovering.hasTameFibres_of_isQuasiTransitive {G : SimpleGraph V} {H
         have h1 : ballIso_of_iso m φ hφ ⟨x₀, G.self_mem_metricBall x₀ m⟩ =
             ⟨xm k, G.self_mem_metricBall (xm k) m⟩ := Subtype.ext hφ
         change ((ballIso_of_iso m ψ hψ).symm
-          (eRestr (ballIso_of_iso m φ hφ ⟨x₀, G.self_mem_metricBall x₀ m⟩))).1 = u₀
+          (eRestr (ballIso_of_iso m φ hφ ⟨x₀, G.self_mem_metricBall x₀ m⟩))).val = u₀
         rw [h1]
-        change ψ.symm ((em k ⟨xm k, G.self_mem_metricBall (xm k) k⟩).1) = u₀
+        change ψ.symm ((em k ⟨xm k, G.self_mem_metricBall (xm k) k⟩).val) = u₀
         rw [hem0 k, ← hψ, ψ.symm_apply_apply]
       obtain ⟨iso⟩ := exists_iso_of_forall_metricBall_iso hG hH x₀ u₀ hballs
       exact hni (hπ.injective_of_iso hG hH hGqt iso)
@@ -1214,7 +1216,7 @@ theorem IsWeakCovering.exists_duplicated_exits {G : SimpleGraph V} {H : SimpleGr
       symm := ⟨fun _ _ ⟨⟨ha, hb⟩, h⟩ ↦ ⟨⟨hb, ha⟩, h.symm⟩⟩ }
   have hT_dist_path : ∀ d : ℕ, ∀ w (hw : w ∈ B), H.dist u w = d →
       ∃ q : T.coe.Walk ⟨u, H.self_mem_metricBall u (r + 1)⟩ ⟨w, hw⟩,
-        q.length = d ∧ ∀ z ∈ q.support, H.dist u z.1 ≤ d := fun d ↦ by
+        q.length = d ∧ ∀ z ∈ q.support, H.dist u z.val ≤ d := fun d ↦ by
     induction d with
     | zero =>
       intro w hw hd; obtain rfl : u = w := (hB_reach w hw).dist_eq_zero_iff.mp hd
@@ -1231,15 +1233,15 @@ theorem IsWeakCovering.exists_duplicated_exits {G : SimpleGraph V} {H : SimpleGr
       · exact le_of_eq hd
   have hT_tree : T.coe.IsTree := by
     refine ⟨(connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨u, H.self_mem_metricBall u (r + 1)⟩⟩⟩, ?_⟩
-    · obtain ⟨qa, _⟩ := hT_dist_path (H.dist u a.1) a.1 a.2 rfl
-      obtain ⟨qb, _⟩ := hT_dist_path (H.dist u b.1) b.1 b.2 rfl
+    · obtain ⟨qa, _⟩ := hT_dist_path (H.dist u a.val) a.val a.property rfl
+      obtain ⟨qb, _⟩ := hT_dist_path (H.dist u b.val) b.val b.property rfl
       exact qa.reachable.symm.trans qb.reachable
-    · refine isAcyclic_of_forall_adj_le_eq (fun w : T.verts ↦ H.dist u w.1)
+    · refine isAcyclic_of_forall_adj_le_eq (fun w : T.verts ↦ H.dist u w.val)
           fun a b c hab hac hba hca ↦ ?_
-      have hmust : ∀ {z : T.verts}, T.coe.Adj a z → H.dist u z.1 ≤ H.dist u a.1 →
-          z.1 = parent a.1 := fun {z} haz _ ↦ by
+      have hmust : ∀ {z : T.verts}, T.coe.Adj a z → H.dist u z.val ≤ H.dist u a.val →
+          z.val = parent a.val := fun {z} haz _ ↦ by
         rcases haz.2 with ⟨hne, heq⟩ | ⟨_, heq⟩
-        · have := (hparent_spec z.2 hne).2.1; rw [← heq] at this; omega
+        · have := (hparent_spec z.property hne).2.1; rw [← heq] at this; omega
         · exact heq
       exact Subtype.ext ((hmust hab hba).trans (hmust hac hca).symm)
   obtain ⟨T₁, T₂, hT₁, hT₂, hx₁, hy₂, hdisj⟩ :=
@@ -1294,9 +1296,10 @@ theorem IsWeakCovering.exists_duplicated_exits {G : SimpleGraph V} {H : SimpleGr
         rw [Walk.support_map, Walk.support_map, List.mem_map] at hz'
         rcases hz' with ⟨t, ht, rfl⟩
         rcases List.mem_map.mp ht with ⟨s, hs, rfl⟩
-        have hsπ : π (hT'.iso.symm s).1 = s.1 := congrArg Subtype.val (hT'.iso.apply_symm_apply s)
-        change H.edist u (π (hT'.iso.symm s).1) ≤ r
-        rw [hsπ, ← (hB_reach s.1 s.2).coe_dist_eq_edist]
+        have hsπ : π (hT'.iso.symm s).val = s.val :=
+            congrArg Subtype.val (hT'.iso.apply_symm_apply s)
+        change H.edist u (π (hT'.iso.symm s).val) ≤ r
+        rw [hsπ, ← (hB_reach s.val s.property).coe_dist_eq_edist]
         exact Nat.cast_le.mpr ((hqT_dist s hs).trans hw_dist)
       have hz_dist : G.edist x z ≤ ((3 * r : ℕ) : ℕ∞) := by
         have htake : G.edist a z ≤ r := (qG.takeUntil z hz).edist_le.trans
@@ -1338,7 +1341,7 @@ end DuplicatedExits
 
 section Witnesses
 
-private def fin6ToFin3 (i : Fin 6) : Fin 3 := ⟨i.1 % 3, Nat.mod_lt _ (by omega)⟩
+private def fin6ToFin3 (i : Fin 6) : Fin 3 := ⟨i.val % 3, Nat.mod_lt _ (by omega)⟩
 
 private def fin3ToFin2 (i : Fin 3) : Fin 2 := if i = 0 then 0 else 1
 
@@ -1426,11 +1429,11 @@ private theorem exists_nontrivial_tame_not_bounded_witness :
     · rcases (hadjZ x y).mp hxy with rfl | rfl
       · exact Or.inr (hpar_succ x).symm
       · exact Or.inr (hpar_succ y)
-    · have h1 := (intParity (x + 1)).2
-      have h2 := (intParity x).2
-      have h3 := u.2
-      have h1' : (intParity (x + 1)).1 ≠ (intParity x).1 := Fin.val_ne_of_ne (hpar_succ x)
-      have h2' : u.1 ≠ (intParity x).1 := Fin.val_ne_of_ne hxu.symm
+    · have h1 := (intParity (x + 1)).isLt
+      have h2 := (intParity x).isLt
+      have h3 := u.isLt
+      have h1' : (intParity (x + 1)).val ≠ (intParity x).val := Fin.val_ne_of_ne (hpar_succ x)
+      have h2' : u.val ≠ (intParity x).val := Fin.val_ne_of_ne hxu.symm
       exact Fin.ext (by omega)
   · refine ⟨2, fun x ↦ ⟨x + 2, hpar_add2 x, by omega, ?_⟩⟩
     exact ((Walk.cons ((hadjZ x (x + 1)).mpr (Or.inl rfl))

@@ -37,6 +37,11 @@ variables, under standard Lean axioms.
 
 - V. V. Petrov, *Limit Theorems of Probability Theory*, Oxford University Press (1995),
   Lemmas 7.1 and 7.2 (with uniform exponential tilting for bounded i.i.d. sums).
+
+## References
+
+* Kazuki Okamura, *Asymptotics of the maximum likelihood estimator of the location parameter of
+  Pearson Type VII distribution*, arXiv:2511.03535 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ theorem petrov_upper_tail_bounded_iid₀ {Ω : Type*} [MeasurableSpace Ω] {P : 
   have h_exp_int_i : ∀ i ∈ Finset.range n, Integrable (fun ω ↦ Real.exp (t * Z i ω)) P :=
     fun i _ ↦ ((h_ident i).symm.comp (measurable_const_mul t).exp).integrable_iff.mp h_exp_int0
   have h_sum_int : Integrable (fun ω ↦ Real.exp (t * ∑ i ∈ Finset.range n, Z i ω)) P :=
-    h_indep.integrable_exp_mul_sum_of_aemeasurable (fun i _ ↦ hZ_meas i) h_exp_int_i
+    h_indep.integrable_exp_mul_fun_sum h_exp_int_i
   have h_chern := measure_ge_le_exp_mul_mgf (μ := P) (X := fun ω ↦ ∑ i ∈ Finset.range n, Z i ω)
     ((n : ℝ) * x) ht0 h_sum_int
   have h_mgf_sum : mgf (fun ω ↦ ∑ i ∈ Finset.range n, Z i ω) P t = mgf (Z 0) P t ^ n := by
@@ -212,7 +217,7 @@ theorem petrov_upper_tail_bounded_iid₀ {Ω : Type*} [MeasurableSpace Ω] {P : 
     simp [Finset.prod_const, Finset.card_range]
   have h_pow_le : mgf (Z 0) P t ^ n ≤
       Real.exp ((n : ℝ) * (t ^ 2 * σ2 / 2 * (1 + t * M / 2))) := by
-    have h1 := pow_le_pow_left₀ mgf_nonneg h_mgf0_le n; rwa [← Real.exp_nat_mul] at h1
+    have h1 := pow_le_pow_left₀ mgf_nonneg h_mgf0_le n; rwa [← exp_natCast_mul] at h1
   refine h_chern.trans ?_; rw [h_mgf_sum]
   refine (mul_le_mul_of_nonneg_left h_pow_le (Real.exp_pos _).le).trans_eq ?_
   rw [← Real.exp_add]; congr 1; dsimp [t]; field_simp [h_var_pos.ne']; ring
@@ -500,7 +505,7 @@ private lemma pi_sum_ge_lower_of_tilted {μ : Measure ℝ} [IsProbabilityMeasure
         ← Real.exp_sum]
       congr 2; simp only [neg_mul, Finset.sum_neg_distrib, ← Finset.mul_sum, S]
     have h_rhs_eq : (M0 * Real.exp (-h * b)) ^ n = M0 ^ n * Real.exp (-h * ((n : ℝ) * b)) := by
-      rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+      rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
     rw [h_prod_eq, h_rhs_eq]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (pow_nonneg hM0_pos.le n)
     have hy_ub : S y ≤ (n : ℝ) * b := (h_B_bounds y hy).2; nlinarith [hh0]
@@ -524,7 +529,7 @@ private lemma pi_sum_ge_lower_of_tilted {μ : Measure ℝ} [IsProbabilityMeasure
   have h_half_exp : (1 / 2 : ℝ) = Real.exp (-Real.log 2) := by
     rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
   have h_pow_exp : (M0 * Real.exp (-h * b)) ^ n = Real.exp ((n : ℝ) * (Real.log M0 - h * b)) := by
-    conv_lhs => rw [← Real.exp_log hM0_pos, ← Real.exp_add, ← Real.exp_nat_mul]
+    conv_lhs => rw [← Real.exp_log hM0_pos, ← Real.exp_add, ← exp_natCast_mul]
     congr 1; ring
   rw [h_half_exp, h_pow_exp, ← Real.exp_add]
 

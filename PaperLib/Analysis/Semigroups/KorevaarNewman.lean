@@ -45,7 +45,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
 /-- `S(t)` commutes with `R(z, A)` for every `t : ℝ` and `z ∈ ρ(A)`. -/
 theorem realOperator_resolvent_comm (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) (t : ℝ) (x : X) :
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) (t : ℝ) (x : X) :
     S.realOperator t (LinearPMap.resolvent (S.complexGenerator hS) z x) =
       LinearPMap.resolvent (S.complexGenerator hS) z (S.realOperator t x) := by
   let A := S.complexGenerator hS
@@ -293,7 +293,7 @@ private lemma differentiable_finiteLaplace (S : StronglyContinuousSemigroup X) {
 /-- For every `z ∈ ρ(A)` and `T ≥ 0`,
 `e^{z T} (R(z, A) x - ∫₀ᵀ e^{-z t} S(t) x dt) = R(z, A) (S(T) x)`. -/
 private lemma exp_smul_resolvent_sub_finiteLaplace_eq (S : StronglyContinuousSemigroup X)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet)
+    (hS : S.IsComplexLinear) {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet)
     {T : ℝ} (hT : 0 ≤ T) (x : X) :
     Complex.exp (z * T) • (LinearPMap.resolvent (S.complexGenerator hS) z x -
         ∫ t in (0 : ℝ)..T, Complex.exp (-(z * t)) • S.realOperator t x) =
@@ -434,16 +434,16 @@ private lemma norm_exp_smul_finiteLaplace_le {S : StronglyContinuousSemigroup X}
 /-- Neumann extension of the resolvent from `[-R, R] i` to the left strip `[-δ, 0] × [-R, R]`. -/
 private lemma resolvent_left_strip_bound {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     {R M_R : ℝ} (hMR : 1 ≤ M_R)
     (hbound : ∀ ω ∈ Icc (-R) R,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ M_R)
     {z : ℂ} (hz1 : -(1 / (2 * M_R)) ≤ z.re) (hz2 : z.re ≤ 0) (hzim : |z.im| ≤ R) :
-    z ∈ (S.complexGenerator hS).resolventSet ∧
+    z ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤ 2 * M_R := by
   let A := S.complexGenerator hS
   have hMR_pos : 0 < M_R := zero_lt_one.trans_le hMR
-  have him : (z.im : ℂ) * I ∈ A.resolventSet := h_imag z.im
+  have him : (z.im : ℂ) * I ∈ A.continuousResolventSet := h_imag z.im
   have hRim : ‖LinearPMap.resolvent A ((z.im : ℂ) * I)‖ ≤ M_R := hbound z.im (abs_le.mp hzim)
   have hsub : ‖z - (z.im : ℂ) * I‖ = |z.re| := by
     rw [show z - (z.im : ℂ) * I = (z.re : ℂ) by apply Complex.ext <;> simp,
@@ -456,7 +456,7 @@ private lemma resolvent_left_strip_bound {S : StronglyContinuousSemigroup X}
       _ = 1 / 2 := by field_simp [hMR_pos.ne']
   have hlt : ‖z - (z.im : ℂ) * I‖ * ‖LinearPMap.resolvent A ((z.im : ℂ) * I)‖ < 1 :=
     hsmall.trans_lt (by norm_num)
-  refine ⟨TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one him hlt, ?_⟩
+  refine ⟨TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one him hlt, ?_⟩
   have h0 := LinearPMap.norm_resolvent_sub_sum_le him hlt 0
   simp only [Finset.range_zero, Finset.sum_empty, sub_zero, pow_zero, mul_one] at h0
   calc ‖LinearPMap.resolvent A z‖
@@ -468,7 +468,7 @@ private lemma resolvent_left_strip_bound {S : StronglyContinuousSemigroup X}
 /-- Rectangle contour representation of `2πi S(T) R(0, A) x` as 9 outer boundary integrals. -/
 private lemma two_pi_I_smul_realOperator_resolvent_zero_eq {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     {R M_R : ℝ} (hR : 1 ≤ R) (hMR : 1 ≤ M_R)
     (hbound : ∀ ω ∈ Icc (-R) R,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ M_R)
@@ -497,15 +497,15 @@ private lemma two_pi_I_smul_realOperator_resolvent_zero_eq {S : StronglyContinuo
   have hδ_le_R : δ ≤ R := by
     have : δ ≤ 1 / 2 := by dsimp [δ]; rw [div_le_div_iff₀ (by positivity) two_pos]; linarith
     linarith
-  have hrect_mem : ∀ z ∈ Icc (-δ) R ×ℂ Icc (-R) R, z ∈ A.resolventSet := fun z hz ↦ by
+  have hrect_mem : ∀ z ∈ Icc (-δ) R ×ℂ Icc (-R) R, z ∈ A.continuousResolventSet := fun z hz ↦ by
     rcases le_or_gt z.re 0 with hle | hgt
     · exact (resolvent_left_strip_bound hS h_imag hMR hbound hz.1.1 hle (abs_le.mpr hz.2)).1
-    · exact S.mem_resolventSet_complexGenerator hS hb hgt
+    · exact S.mem_continuousResolventSet_complexGenerator hS hb hgt
   let F : ℂ → X := fun z ↦ p z • LinearPMap.resolvent A z (S.realOperator T x)
   let F₁ : ℂ → X := fun z ↦ (p z * Complex.exp (z * T)) • LinearPMap.resolvent A z x
   let F₂ : ℂ → X := fun z ↦ (p z * Complex.exp (z * T)) •
       ∫ t in (0 : ℝ)..T, Complex.exp (-(z * t)) • S.realOperator t x
-  have hH_split : ∀ z ∈ A.resolventSet, H z = H₁ z - H₂ z := fun z hz ↦ by
+  have hH_split : ∀ z ∈ A.continuousResolventSet, H z = H₁ z - H₂ z := fun z hz ↦ by
     dsimp only [H, H₁, H₂]
     have h1 := exp_smul_resolvent_sub_finiteLaplace_eq S hS hz hT.le x
     rw [← h1, smul_sub, smul_sub, smul_smul, smul_smul, smul_sub]
@@ -515,7 +515,7 @@ private lemma two_pi_I_smul_realOperator_resolvent_zero_eq {S : StronglyContinuo
         (LinearPMap.analyticOnNhd_resolvent A z (hrect_mem z hz)).differentiableAt
     exact ((show DifferentiableAt ℂ p z by dsimp [p]; fun_prop).smul h1).differentiableWithinAt
   have hF₁_cont : ContinuousOn F₁ (Icc (-δ) 0 ×ℂ Icc (-R) R) := fun z hz ↦ by
-    have hz_mem : z ∈ A.resolventSet :=
+    have hz_mem : z ∈ A.continuousResolventSet :=
       (resolvent_left_strip_bound hS h_imag hMR hbound hz.1.1 hz.1.2 (abs_le.mpr hz.2)).1
     have h1 : ContinuousAt (fun w ↦ LinearPMap.resolvent A w x) z :=
       (ContinuousLinearMap.apply ℂ X x).continuous.continuousAt.comp
@@ -645,7 +645,7 @@ private lemma two_pi_I_smul_realOperator_resolvent_zero_eq {S : StronglyContinuo
       (hint_H_vert (-δ) (Or.inl rfl)) (hint_inv_vert (-δ) (neg_ne_zero.mpr hδ_pos.ne'))]
     at hcauchy_Q
   have hF0_eq : F 0 = S.realOperator T (LinearPMap.resolvent A 0 x) := by
-    have h0_mem : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+    have h0_mem : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
     simpa [F, p] using (S.realOperator_resolvent_comm hS h0_mem T x).symm
   have hB : (2 * (Real.pi : ℂ) * I) • S.realOperator T (LinearPMap.resolvent A 0 x) =
       (∫ t in (-δ)..R, H ((t : ℂ) + (-R : ℝ) * I)) -
@@ -724,7 +724,7 @@ for a uniformly bounded complex-linear `C₀`-semigroup `S` on a complex Banach 
 `‖S(T) R(0, A) x‖ ≤ (4 M^2 / R + 2 M_R / (R^2 T^2) + 2 R M_R e^{-δ T} / δ) ‖x‖`. -/
 theorem norm_realOperator_resolvent_zero_le_contour {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     {R M_R : ℝ} (hR : 1 ≤ R) (hMR : 1 ≤ M_R)
     (hbound : ∀ ω ∈ Icc (-R) R,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ M_R)

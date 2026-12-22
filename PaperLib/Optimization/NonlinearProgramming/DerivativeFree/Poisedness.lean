@@ -62,6 +62,11 @@ value error bounds.
   `PaperLib.Optimization.norm_grad_sub_grad_model_le_kappaEg`,
   `PaperLib.Optimization.abs_sub_quadraticModel_le_kappaEf`,
   `PaperLib.Optimization.abs_sub_quadraticModel_le_kappaEf_of_mem_center`.
+
+## References
+
+* Donghan Wu, Pengcheng Xie, *Parallel Model-Based Derivative-Free Optimization via Rank-Two KKT
+  Updates*, arXiv:2607.24813 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -31,6 +31,11 @@ $\mathrm{Div}_N(A)$ and $\mathrm{Div}(A)$.
 * `ZMod.divSetAt`, `ZMod.divSet`, `ZMod.gcd_val_sub_comm`, `ZMod.divSetAt_vadd`,
   `ZMod.divSet_subset_divisors`: scale-$N$ and full-period divisor sets and their symmetry,
   divisibility, and translation-invariance properties.
+
+## References
+
+* Weiqi Zhou, *On Tiling and Spectral Sets in $\mathbb Z_{p^2}\times\mathbb Z_{p^2}$*,
+  arXiv:2412.18132 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,7 +360,7 @@ private lemma cyclotomic_prime_pow_dvd_maskPoly_self_iff {p m : ℕ} (hp : p.Pri
           ite_eq_left_iff.mpr (fun h ↦ absurd (Nat.le_add_left _ _) h), Nat.add_sub_cancel,
           finsetSum_coeff]
         simp_rw [coeff_monomial_apply]
-        rw [Finset.sum_ite_eq', ite_eq_left_iff.mpr (fun h ↦ absurd (Finset.mem_range.mpr hr) h)]
+        rw [Finset.sum_ite_eq, ite_eq_left_iff.mpr (fun h ↦ absurd (Finset.mem_range.mpr hr) h)]
       · intro i _ hik
         rw [← pow_mul, coeff_X_pow_mul']
         split_ifs with hle
@@ -540,6 +545,7 @@ theorem IsTiling.card_inter_plane_le [NeZero M] {A B : Finset (ZMod M)} (h : IsT
       have hq : s.minFac.Prime :=
         Nat.minFac_prime (mem_primePowCyclotomicDivisors_iff.mp hs).2.1.ne_one
       rw [hq.factorization, Finsupp.single_apply]
+      exact if_congr eq_comm rfl rfl
     rw [Finset.sum_congr rfl hterm, Finset.sum_boole, Nat.cast_id]
     refine Finset.card_bij (fun s _ ↦ s.factorization p) ?_ ?_ ?_
     · intro s hs

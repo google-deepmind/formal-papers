@@ -43,7 +43,7 @@ positive witnesses on $\mathbb{R}$.
 
 ## Source correspondence
 
-- Definition (`\label{def:pi_bases_and_sigma_disjoint}`):
+- Definition:
   `Set.IsSigmaDisjointFamily`, `Set.isSigmaDisjointFamily_iff`,
   `TopologicalSpace.IsPiBase`, `TopologicalSpace.isPiBase_iff`,
   `TopologicalSpace.IsPiBase.isOpen`, `TopologicalSpace.IsPiBase.nonempty`,
@@ -60,7 +60,7 @@ positive witnesses on $\mathbb{R}$.
   `TopologicalSpace.isPiBase_open_nonempty_real`,
   `TopologicalSpace.isSigmaDisjointFamily_countableBasis_sdiff_empty_real`,
   `TopologicalSpace.isSigmaDisjointPiBase_countableBasis_sdiff_empty_real`
-- Lemma (`\label{lem:pi_base_basic_and_homeomorph}`):
+- Lemma:
   `Set.isSigmaDisjointFamily_empty`, `Set.Countable.isSigmaDisjointFamily`,
   `Function.Injective.isSigmaDisjointFamily_image`,
   `TopologicalSpace.IsTopologicalBasis.isPiBase_sdiff_empty`,
@@ -71,11 +71,11 @@ positive witnesses on $\mathbb{R}$.
   `Homeomorph.isSigmaDisjointPiBase_image`, `Homeomorph.isSigmaDisjointPiBase_image_iff`,
   `Homeomorph.hasSigmaDisjointPiBase_iff`,
   `TopologicalSpace.HasSigmaDisjointPiBase.of_secondCountableTopology`
-- Theorem (`\label{thm:metrizable_has_sigma_disjoint_pi_base}`):
+- Theorem:
   `Metric.exists_maximal_disjoint_smallBall_family`, `Metric.hasSigmaDisjointPiBase`,
   `TopologicalSpace.PseudoMetrizableSpace.hasSigmaDisjointPiBase`,
   `TopologicalSpace.MetrizableSpace.hasSigmaDisjointPiBase`
-- Proposition (`\label{prop:cocountable_set_nat_non_tautology}`):
+- Proposition:
   `TopologicalSpace.CocountableSetNat`, `TopologicalSpace.CocountableSetNat.val_mk`,
   `TopologicalSpace.CocountableSetNat.mk_val`,
   `TopologicalSpace.instNontrivialCocountableSetNat`,
@@ -224,10 +224,10 @@ lemma hasSigmaDisjointPiBase_iff :
 $X$ produces a $\pi$-base for $X$. -/
 theorem IsTopologicalBasis.isPiBase_sdiff_empty {B : Set (Set X)}
     (hB : IsTopologicalBasis B) : IsPiBase (B \ {∅}) :=
-  ⟨fun U hU ↦ ⟨hB.isOpen hU.1, Set.nonempty_iff_ne_empty.mpr hU.2⟩,
+  ⟨fun U hU ↦ ⟨hB.isOpen hU.1, Set.ne_empty_iff_nonempty.mp hU.2⟩,
     fun V hV ⟨x, hx⟩ ↦ by
       obtain ⟨U, hUB, hxU, hUV⟩ := hB.exists_subset_of_mem_open hx hV
-      exact ⟨U, ⟨hUB, Set.nonempty_iff_ne_empty.mp ⟨x, hxU⟩⟩, hUV⟩⟩
+      exact ⟨U, ⟨hUB, Set.ne_empty_iff_nonempty.mpr ⟨x, hxU⟩⟩, hUV⟩⟩
 
 /-- In a topological space $X$, every topological basis $\mathcal{B}$ not containing $\emptyset$
 is a $\pi$-base for $X$. -/
@@ -555,7 +555,7 @@ theorem not_hasSigmaDisjointPiBase_cocountableSetNat :
   have hPcount : (⋃ n : ℕ, F n).Countable :=
     countable_iUnion fun n ↦ (hFsub n).countable
   have : Countable (⋃ n : ℕ, F n) := hPcount.to_subtype
-  choose f hf using fun U : (⋃ n : ℕ, F n) ↦ hPpi.nonempty U.2
+  choose f hf using fun U : (⋃ n : ℕ, F n) ↦ hPpi.nonempty U.property
   have hrange : (range f).Countable := countable_range f
   have hVopen : IsOpen (range f)ᶜ :=
     isOpen_cocountableSetNat_iff.mpr (Or.inr (by simpa using hrange))

@@ -48,6 +48,11 @@ bijective equivalence and cyclic-flat / flat order isomorphisms, and gives witne
   `QMatroid.ofPartialTwoSpread_exists_flat_orderIso`.
 - `QMatroid.zmod_two_pair_isPartialSpread`, `QMatroid.ofPartialTwoSpread_zmod_two_pair_witness`,
   `QMatroid.exists_isSpread_two_zmod_two_fin_four`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ theorem IsSpread.exists_le_of_finrank_three {𝒱 : Set (Submodule F E)}
       rw [h𝒱.1.inf_eq_bot hV hW (fun h ↦ hne (h ▸ rfl)), Submodule.mem_bot] at hmem
       exact Subtype.ext hmem
     · obtain ⟨V, hV, hzV⟩ := h𝒱.2 z (fun h0 ↦ hz (Subtype.ext h0))
-      exact ⟨(V ⊓ Z).comap Z.subtype, ⟨V, hV, rfl⟩, ⟨hzV, z.2⟩⟩
+      exact ⟨(V ⊓ Z).comap Z.subtype, ⟨V, hV, rfl⟩, ⟨hzV, z.property⟩⟩
   have hcardZ := ((isSpread_iff_ncard_mul_eq 𝒱Z).mp hspreadZ).2; rw [hZ, pow_one] at hcardZ
   have : Finite E := Module.finite_of_finite F
   have hle : 𝒱Z.ncard ≤ Fintype.card F ^ 2 + 1 :=
@@ -466,7 +471,7 @@ theorem ofPartialTwoSpread_isFlat_iff {𝒱 : Set (Submodule F E)}
     · exact Or.inl (finrank_eq_zero.mp h0)
     · by_cases h1 : Module.finrank F Z = 1
       · refine Or.inr (Or.inr (Or.inr ⟨h1, fun V hV hZV ↦ ?_⟩))
-        obtain ⟨x, hxV, hxZ⟩ := IsConcreteLE.not_le_iff_exists.mp fun hVZ : V ≤ Z ↦ by
+        obtain ⟨x, hxV, hxZ⟩ := not_le_iff_exists_mem_notMem.mp fun hVZ : V ≤ Z ↦ by
           have := Submodule.finrank_mono hVZ; have := h𝒱.finrank_eq hV; omega
         have hsup := Submodule.sup_span_singleton_eq_of_le_of_finrank_eq
           hZV hxV hxZ (by rw [h𝒱.finrank_eq hV, h1])
@@ -478,7 +483,7 @@ theorem ofPartialTwoSpread_isFlat_iff {𝒱 : Set (Submodule F E)}
         · by_cases hZ : Z ∈ 𝒱
           · exact Or.inr (Or.inr (Or.inl hZ))
           · exfalso
-            obtain ⟨x, -, hxZ⟩ := IsConcreteLE.not_le_iff_exists.mp fun htop : ⊤ ≤ Z ↦
+            obtain ⟨x, -, hxZ⟩ := not_le_iff_exists_mem_notMem.mp fun htop : ⊤ ≤ Z ↦
               h4 (by have := Submodule.finrank_mono htop; rw [finrank_top, hdim] at this; omega)
             have hlt := hflat x hxZ
             have hle := (ofPartialTwoSpread hdim h𝒱).rk_le_rank (Z ⊔ F ∙ x)
@@ -780,11 +785,11 @@ private lemma exists_equiv_of_ncard_eq {S T : Set (Submodule F E)}
 omit [Finite F] [FiniteDimensional F E] in
 private noncomputable def spreadExtFun {𝒱 𝒲 : Set (Submodule F E)} (e : 𝒱 ≃ 𝒲)
     (Z : Submodule F E) : Submodule F E :=
-  @dite _ (Z ∈ 𝒱) (Classical.propDecidable _) (fun h ↦ (e ⟨Z, h⟩).1) (fun _ ↦ Z)
+  @dite _ (Z ∈ 𝒱) (Classical.propDecidable _) (fun h ↦ (e ⟨Z, h⟩).val) (fun _ ↦ Z)
 
 omit [Finite F] [FiniteDimensional F E] in
 private lemma spreadExtFun_mem {𝒱 𝒲 : Set (Submodule F E)} (e : 𝒱 ≃ 𝒲)
-    {Z : Submodule F E} (hZ : Z ∈ 𝒱) : spreadExtFun e Z = (e ⟨Z, hZ⟩).1 := dite_eq_left hZ
+    {Z : Submodule F E} (hZ : Z ∈ 𝒱) : spreadExtFun e Z = (e ⟨Z, hZ⟩).val := dite_eq_left hZ
 
 omit [Finite F] [FiniteDimensional F E] in
 private lemma spreadExtFun_not_mem {𝒱 𝒲 : Set (Submodule F E)} (e : 𝒱 ≃ 𝒲)
@@ -795,8 +800,9 @@ private lemma exists_spreadSublattice_orderIso {𝒱 𝒲 : Set (Submodule F E)}
     (hcard : 𝒱.ncard = 𝒲.ncard) :
     ∃ ψ : {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒱} ≃o
         {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒲},
-      (∀ Z, Module.finrank F (ψ Z).1 = Module.finrank F Z.1) ∧
-        ∀ Z, (ofPartialTwoSpread hdim h𝒲).rk (ψ Z).1 = (ofPartialTwoSpread hdim h𝒱).rk Z.1 := by
+      (∀ Z, Module.finrank F (ψ Z).val = Module.finrank F Z.val) ∧
+        ∀ Z, (ofPartialTwoSpread hdim h𝒲).rk (ψ Z).val =
+          (ofPartialTwoSpread hdim h𝒱).rk Z.val := by
   obtain ⟨e⟩ := exists_equiv_of_ncard_eq (F := F) (E := E) hcard
   have hbot : ∀ {𝒮 : Set (Submodule F E)}, IsPartialSpread 2 𝒮 → (⊥ : Submodule F E) ∉ 𝒮 :=
     fun h𝒮 h ↦ by have := h𝒮.finrank_eq h; rw [finrank_bot] at this; omega
@@ -811,77 +817,82 @@ private lemma exists_spreadSublattice_orderIso {𝒱 𝒲 : Set (Submodule F E)}
         rcases hZ with rfl | rfl | h
         · exact Or.inl hfb
         · exact Or.inr (Or.inl hft)
-        · exact Or.inr (Or.inr (spreadExtFun_mem e h ▸ (e ⟨_, h⟩).2))⟩
+        · exact Or.inr (Or.inr (spreadExtFun_mem e h ▸ (e ⟨_, h⟩).property))⟩
       invFun := fun ⟨Z, hZ⟩ ↦ ⟨spreadExtFun e.symm Z, by
         rcases hZ with rfl | rfl | h
         · exact Or.inl hgb
         · exact Or.inr (Or.inl hgt)
-        · exact Or.inr (Or.inr (spreadExtFun_mem e.symm h ▸ (e.symm ⟨_, h⟩).2))⟩
+        · exact Or.inr (Or.inr (spreadExtFun_mem e.symm h ▸ (e.symm ⟨_, h⟩).property))⟩
       left_inv := fun ⟨Z, hZ⟩ ↦ Subtype.ext <| by
         change spreadExtFun e.symm (spreadExtFun e Z) = Z; rcases hZ with rfl | rfl | h
         · rw [hfb, hgb]
         · rw [hft, hgt]
-        · rw [spreadExtFun_mem e h, spreadExtFun_mem e.symm (e ⟨Z, h⟩).2]
+        · rw [spreadExtFun_mem e h, spreadExtFun_mem e.symm (e ⟨Z, h⟩).property]
           exact congrArg Subtype.val (e.symm_apply_apply _)
       right_inv := fun ⟨Z, hZ⟩ ↦ Subtype.ext <| by
         change spreadExtFun e (spreadExtFun e.symm Z) = Z; rcases hZ with rfl | rfl | h
         · rw [hgb, hfb]
         · rw [hgt, hft]
-        · rw [spreadExtFun_mem e.symm h, spreadExtFun_mem e (e.symm ⟨Z, h⟩).2]
+        · rw [spreadExtFun_mem e.symm h, spreadExtFun_mem e (e.symm ⟨Z, h⟩).property]
           exact congrArg Subtype.val (e.apply_symm_apply _)
       map_rel_iff' := fun {Z₁ Z₂} ↦ by
-        change spreadExtFun e Z₁.1 ≤ spreadExtFun e Z₂.1 ↔ Z₁.1 ≤ Z₂.1
+        change spreadExtFun e Z₁.val ≤ spreadExtFun e Z₂.val ↔ Z₁.val ≤ Z₂.val
         rcases Z₁ with ⟨Z₁, rfl | rfl | h₁⟩
         · simp [hfb]
         · rcases Z₂ with ⟨Z₂, rfl | rfl | h₂⟩
           · simp [hft, hfb]
           · simp [hft]
           · rw [hft, spreadExtFun_mem e h₂, top_le_iff, top_le_iff]
-            exact iff_of_false (fun h ↦ htop h𝒲 (h ▸ (e ⟨Z₂, h₂⟩).2)) (fun h ↦ htop h𝒱 (h ▸ h₂))
+            exact iff_of_false (fun h ↦ htop h𝒲 (h ▸ (e ⟨Z₂, h₂⟩).property))
+              (fun h ↦ htop h𝒱 (h ▸ h₂))
         · rcases Z₂ with ⟨Z₂, rfl | rfl | h₂⟩
           · rw [spreadExtFun_mem e h₁, hfb, le_bot_iff, le_bot_iff]
-            exact iff_of_false (fun h ↦ hbot h𝒲 (h ▸ (e ⟨Z₁, h₁⟩).2)) (fun h ↦ hbot h𝒱 (h ▸ h₁))
+            exact iff_of_false (fun h ↦ hbot h𝒲 (h ▸ (e ⟨Z₁, h₁⟩).property))
+              (fun h ↦ hbot h𝒱 (h ▸ h₁))
           · simp [hft]
           · rw [spreadExtFun_mem e h₁, spreadExtFun_mem e h₂]
             have h𝒱eq : Z₁ ≤ Z₂ ↔ Z₁ = Z₂ := ⟨fun h ↦ Submodule.eq_of_le_of_finrank_eq h
               ((h𝒱.finrank_eq h₁).trans (h𝒱.finrank_eq h₂).symm), fun h ↦ h ▸ le_rfl⟩
-            have h𝒲eq : (e ⟨Z₁, h₁⟩).1 ≤ (e ⟨Z₂, h₂⟩).1 ↔ (e ⟨Z₁, h₁⟩).1 = (e ⟨Z₂, h₂⟩).1 :=
+            have h𝒲eq : (e ⟨Z₁, h₁⟩).val ≤ (e ⟨Z₂, h₂⟩).val ↔
+                (e ⟨Z₁, h₁⟩).val = (e ⟨Z₂, h₂⟩).val :=
               ⟨fun h ↦ Submodule.eq_of_le_of_finrank_eq h
-                ((h𝒲.finrank_eq (e ⟨Z₁, h₁⟩).2).trans (h𝒲.finrank_eq (e ⟨Z₂, h₂⟩).2).symm),
+                ((h𝒲.finrank_eq (e ⟨Z₁, h₁⟩).property).trans
+                  (h𝒲.finrank_eq (e ⟨Z₂, h₂⟩).property).symm),
                 fun h ↦ h ▸ le_rfl⟩
             rw [h𝒱eq, h𝒲eq, ← Subtype.ext_iff, e.apply_eq_iff_eq, Subtype.ext_iff] }
   refine ⟨ψ, fun ⟨Z, hZ⟩ ↦ ?_, fun ⟨Z, hZ⟩ ↦ ?_⟩
   · change Module.finrank F (spreadExtFun e Z) = Module.finrank F Z; rcases hZ with rfl | rfl | h
     · rw [hfb]
     · rw [hft]
-    · rw [spreadExtFun_mem e h, h𝒲.finrank_eq (e ⟨Z, h⟩).2, h𝒱.finrank_eq h]
+    · rw [spreadExtFun_mem e h, h𝒲.finrank_eq (e ⟨Z, h⟩).property, h𝒱.finrank_eq h]
   · change (ofPartialTwoSpread hdim h𝒲).rk (spreadExtFun e Z) = (ofPartialTwoSpread hdim h𝒱).rk Z
     rcases hZ with rfl | rfl | h
     · rw [hfb, rk_bot, rk_bot]
     · rw [hft, rk_top, rk_top, ofPartialTwoSpread_rank, ofPartialTwoSpread_rank]
-    · rw [spreadExtFun_mem e h, ofPartialTwoSpread_rk_of_mem hdim h𝒲 (e ⟨Z, h⟩).2,
+    · rw [spreadExtFun_mem e h, ofPartialTwoSpread_rk_of_mem hdim h𝒲 (e ⟨Z, h⟩).property,
         ofPartialTwoSpread_rk_of_mem hdim h𝒱 h]
 
 omit [Finite F] [FiniteDimensional F E] in
 private noncomputable def twoPieceFun {A B S : Set (Submodule F E)}
     (e₁ : A ≃ B) (e₂ : ↥(S \ A) ≃ ↥(S \ B)) (V : Submodule F E) : Submodule F E :=
-  @dite _ (V ∈ A) (Classical.propDecidable _) (fun h1 ↦ (e₁ ⟨V, h1⟩).1) fun h1 ↦
-    @dite _ (V ∈ S) (Classical.propDecidable _) (fun h2 ↦ (e₂ ⟨V, h2, h1⟩).1) (fun _ ↦ V)
+  @dite _ (V ∈ A) (Classical.propDecidable _) (fun h1 ↦ (e₁ ⟨V, h1⟩).val) fun h1 ↦
+    @dite _ (V ∈ S) (Classical.propDecidable _) (fun h2 ↦ (e₂ ⟨V, h2, h1⟩).val) (fun _ ↦ V)
 
 omit [Finite F] [FiniteDimensional F E] in
 private lemma twoPieceFun_left_inv {A B S : Set (Submodule F E)} (hBS : B ⊆ S)
     (e₁ : A ≃ B) (e₂ : ↥(S \ A) ≃ ↥(S \ B)) (V : Submodule F E) :
     twoPieceFun e₁.symm e₂.symm (twoPieceFun e₁ e₂ V) = V := by
   by_cases h1 : V ∈ A
-  · have hv : twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).1 := dite_eq_left h1
-    rw [hv, show twoPieceFun e₁.symm e₂.symm (e₁ ⟨V, h1⟩).1 = _ from dite_eq_left (e₁ ⟨V, h1⟩).2]
+  · have hv : twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).val := dite_eq_left h1
+    rw [hv, show twoPieceFun e₁.symm e₂.symm (e₁ ⟨V, h1⟩).val = _ from
+      dite_eq_left (e₁ ⟨V, h1⟩).property]
     exact congrArg Subtype.val (e₁.symm_apply_apply _)
   · by_cases h2 : V ∈ S
-    · have hv : twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).1 := by
+    · have hv : twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).val := by
         dsimp only [twoPieceFun]; rw [dite_eq_right h1, dite_eq_left h2]
-      have hm := (e₂ ⟨V, h2, h1⟩).2
-      have hback : twoPieceFun e₁.symm e₂.symm (e₂ ⟨V, h2, h1⟩).1 =
-          (e₂.symm ⟨(e₂ ⟨V, h2, h1⟩).1, hm.1, hm.2⟩).1 := by
+      have hm := (e₂ ⟨V, h2, h1⟩).property
+      have hback : twoPieceFun e₁.symm e₂.symm (e₂ ⟨V, h2, h1⟩).val =
+          (e₂.symm ⟨(e₂ ⟨V, h2, h1⟩).val, hm.1, hm.2⟩).val := by
         dsimp only [twoPieceFun]; rw [dite_eq_right hm.2, dite_eq_left hm.1]
       rw [hv, hback]; exact congrArg Subtype.val (e₂.symm_apply_apply _)
     · have hv : twoPieceFun e₁ e₂ V = V := by
@@ -914,23 +925,23 @@ theorem ofPartialTwoSpread_exists_equiv_rk {𝒱 𝒲 : Set (Submodule F E)}
   have hdimα : ∀ V : Submodule F E, Module.finrank F (α V) = Module.finrank F V := fun V ↦ by
     change Module.finrank F (twoPieceFun e₁ e₂ V) = Module.finrank F V
     by_cases h1 : V ∈ 𝒱
-    · rw [show twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).1 from dite_eq_left h1,
-        h𝒲.finrank_eq (e₁ ⟨V, h1⟩).2, h𝒱.finrank_eq h1]
+    · rw [show twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).val from dite_eq_left h1,
+        h𝒲.finrank_eq (e₁ ⟨V, h1⟩).property, h𝒱.finrank_eq h1]
     · by_cases h2 : V ∈ S₂
-      · rw [show twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).1 from by
+      · rw [show twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).val from by
           dsimp only [twoPieceFun]; rw [dite_eq_right h1, dite_eq_left h2],
-          (e₂ ⟨V, h2, h1⟩).2.1, h2]
+          (e₂ ⟨V, h2, h1⟩).property.1, h2]
       · rw [show twoPieceFun e₁ e₂ V = V from by
           dsimp only [twoPieceFun]; rw [dite_eq_right h1, dite_eq_right h2]]
   have hmemα : ∀ V : Submodule F E, α V ∈ 𝒲 ↔ V ∈ 𝒱 := fun V ↦ by
     change twoPieceFun e₁ e₂ V ∈ 𝒲 ↔ V ∈ 𝒱
     by_cases h1 : V ∈ 𝒱
-    · rw [show twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).1 from dite_eq_left h1]
-      exact iff_of_true (e₁ ⟨V, h1⟩).2 h1
+    · rw [show twoPieceFun e₁ e₂ V = (e₁ ⟨V, h1⟩).val from dite_eq_left h1]
+      exact iff_of_true (e₁ ⟨V, h1⟩).property h1
     · by_cases h2 : V ∈ S₂
-      · rw [show twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).1 from by
+      · rw [show twoPieceFun e₁ e₂ V = (e₂ ⟨V, h2, h1⟩).val from by
           dsimp only [twoPieceFun]; rw [dite_eq_right h1, dite_eq_left h2]]
-        exact iff_of_false (e₂ ⟨V, h2, h1⟩).2.2 h1
+        exact iff_of_false (e₂ ⟨V, h2, h1⟩).property.2 h1
       · rw [show twoPieceFun e₁ e₂ V = V from by
           dsimp only [twoPieceFun]; rw [dite_eq_right h1, dite_eq_right h2]]
         exact iff_of_false (fun h ↦ h2 (h𝒲S h)) h1
@@ -957,11 +968,11 @@ theorem ofPartialTwoSpread_exists_flat_orderIso {𝒱 𝒲 : Set (Submodule F E)
   let i₁ : (ofPartialTwoSpread hdim h𝒱.isPartialSpread).Flat ≃o
       {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒱} :=
     ⟨⟨fun Z ↦ ⟨Z.carrier, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒱 _).mp Z.isFlat⟩,
-      fun Z ↦ ⟨Z.1, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒱 _).mpr Z.2⟩,
+      fun Z ↦ ⟨Z.val, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒱 _).mpr Z.property⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩, Iff.rfl⟩
   let i₂ : {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒲} ≃o
       (ofPartialTwoSpread hdim h𝒲.isPartialSpread).Flat :=
-    ⟨⟨fun Z ↦ ⟨Z.1, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒲 _).mpr Z.2⟩,
+    ⟨⟨fun Z ↦ ⟨Z.val, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒲 _).mpr Z.property⟩,
       fun Z ↦ ⟨Z.carrier, (ofPartialTwoSpread_isFlat_iff_of_isSpread hdim h𝒲 _).mp Z.isFlat⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩, Iff.rfl⟩
   exact ⟨(i₁.trans ψ).trans i₂, fun Z ↦ hψdim (i₁ Z), fun Z ↦ hψrk (i₁ Z)⟩
@@ -987,11 +998,11 @@ theorem ofPartialTwoSpread_exists_cyclicFlat_orderIso {𝒱 𝒲 : Set (Submodul
   let i₁ : (ofPartialTwoSpread hdim h𝒱).CyclicFlat ≃o
       {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒱} :=
     ⟨⟨fun Z ↦ ⟨Z.carrier, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒱 _).mp Z.isCyclicFlat⟩,
-      fun Z ↦ ⟨Z.1, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒱 _).mpr Z.2⟩,
+      fun Z ↦ ⟨Z.val, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒱 _).mpr Z.property⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩, Iff.rfl⟩
   let i₂ : {Z : Submodule F E // Z = ⊥ ∨ Z = ⊤ ∨ Z ∈ 𝒲} ≃o
       (ofPartialTwoSpread hdim h𝒲).CyclicFlat :=
-    ⟨⟨fun Z ↦ ⟨Z.1, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒲 _).mpr Z.2⟩,
+    ⟨⟨fun Z ↦ ⟨Z.val, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒲 _).mpr Z.property⟩,
       fun Z ↦ ⟨Z.carrier, (ofPartialTwoSpread_isCyclicFlat_iff hdim h𝒲 _).mp Z.isCyclicFlat⟩,
       fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩, Iff.rfl⟩
   exact ⟨(i₁.trans ψ).trans i₂, fun Z ↦ hψdim (i₁ Z), fun Z ↦ hψrk (i₁ Z)⟩

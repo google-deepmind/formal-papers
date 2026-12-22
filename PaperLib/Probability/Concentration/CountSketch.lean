@@ -2,14 +2,16 @@ module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.SubspaceEmbedding
 public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 import PaperLib.Analysis.Matrix.CompactSVD
 import PaperLib.NumericalAnalysis.LinearAlgebra.GaussianHutchinson
 import Mathlib.Probability.Independence.Integration
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Moments.Chebyshev
+import TauCeti.Probability.UniformSampling
 
 /-!
 # CountSketch Subspace Embeddings and Approximate Matrix Multiplication
@@ -37,7 +39,7 @@ random projection `S : Matrix (Fin s) (Fin m) ℝ` (Clarkson–Woodruff 2013):
 ## Main declarations
 - `Matrix.countSketchMatrix`, `Matrix.countSketchMatrix_def`, `Matrix.countSketchMatrix_apply`,
   `Matrix.countSketchMatrix_zero_sign`, `Matrix.transpose_countSketchMatrix_mul_self_apply`
-- `Matrix.countSketchHashPMF`, `Matrix.countSketchHashMeasure`, `Matrix.countSketchSignMeasure`,
+- `Matrix.countSketchHashMeasure`, `Matrix.countSketchSignMeasure`,
   `Matrix.countSketchProdMeasure`, `Matrix.countSketchMatrixOf`, `Matrix.countSketchMatrixMeasure`
 - `Matrix.integrable_frobenius_norm_sq_countSketch_amm`,
   `Matrix.integral_frobenius_norm_sq_countSketch_amm_le`, `Matrix.probReal_countSketch_amm_gt_le`,
@@ -48,6 +50,11 @@ random projection `S : Matrix (Fin s) (Fin m) ℝ` (Clarkson–Woodruff 2013):
   `Matrix.probReal_countSketch_subspaceEmbedding`
 - `Matrix.countSketch_subspaceEmbedding_witness_fin_two`,
   `Matrix.countSketch_rankOne_collapse_witness_fin_two`
+
+## References
+
+* Haishan Ye, Qiaoming Ye, Zhihua Zhang, *Tighter bound of Sketched Generalized Matrix
+  Approximation*, arXiv:1609.02258 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,31 +96,18 @@ theorem transpose_countSketchMatrix_mul_self_apply {s m : ℕ} (h : Fin m → Fi
   · intro r _ hr; simp [Ne.symm hr]
   · intro hmem; exact absurd (Finset.mem_univ (h i)) hmem
 
-/-- Uniform probability mass function on `Fin s` for `0 < s`. -/
-noncomputable def countSketchHashPMF (s : ℕ) (hs : 0 < s) : PMF (Fin s) :=
-  PMF.ofFintype (fun _ : Fin s ↦ (s : ℝ≥0∞)⁻¹) (by
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hs.ne') (ENNReal.natCast_ne_top s))
-
-theorem countSketchHashPMF_def (s : ℕ) (hs : 0 < s) :
-    countSketchHashPMF s hs = PMF.ofFintype (fun _ : Fin s ↦ (s : ℝ≥0∞)⁻¹) (by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hs.ne') (ENNReal.natCast_ne_top s)) := rfl
-
-@[simp, grind =] theorem countSketchHashPMF_apply (s : ℕ) (hs : 0 < s) (r : Fin s) :
-    countSketchHashPMF s hs r = (s : ℝ≥0∞)⁻¹ := rfl
-
 /-- Product uniform probability measure on hash maps `Fin m → Fin s` for `0 < s`. -/
-noncomputable def countSketchHashMeasure (s m : ℕ) (hs : 0 < s) : Measure (Fin m → Fin s) :=
-  Measure.pi fun _ : Fin m ↦ (countSketchHashPMF s hs).toMeasure
+noncomputable def countSketchHashMeasure (s m : ℕ) (_hs : 0 < s) : Measure (Fin m → Fin s) :=
+  Measure.pi fun _ : Fin m ↦ uniformOn (Set.univ : Set (Fin s))
 
 theorem countSketchHashMeasure_def (s m : ℕ) (hs : 0 < s) :
     countSketchHashMeasure s m hs =
-      Measure.pi fun _ : Fin m ↦ (countSketchHashPMF s hs).toMeasure := rfl
+      Measure.pi fun _ : Fin m ↦ uniformOn (Set.univ : Set (Fin s)) := rfl
 
 /-- `Matrix.countSketchHashMeasure s m hs` is a probability measure. -/
 instance instIsProbabilityMeasureCountSketchHashMeasure (s m : ℕ) (hs : 0 < s) :
     IsProbabilityMeasure (countSketchHashMeasure s m hs) := by
+  have : Nonempty (Fin s) := ⟨⟨0, hs⟩⟩
   rw [countSketchHashMeasure_def]; infer_instance
 
 /-- Product Rademacher probability measure on sign vectors `Fin m → ℝ`. -/
@@ -186,54 +180,30 @@ private lemma frobenius_norm_sq_eq_sum_sq {a b : Type*} [Fintype a] [Fintype b]
     (M : Matrix a b ℝ) :
     (open scoped Matrix.Norms.Frobenius in ‖M‖ ^ 2) = ∑ i : a, ∑ j : b, M i j ^ 2 := by
   open scoped Matrix.Norms.Frobenius in
-  rw [← real_inner_self_eq_norm_sq, Matrix.frobenius_real_inner_eq_sum_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ (sq (M i j)).symm
+  simp [Matrix.frobenius_norm_sq_eq_sum_norm_sq]
+
+private lemma hasKWiseIndepSigns_countSketchSignMeasure (m k : ℕ) :
+    TauCeti.Probability.HasKWiseIndepSigns (countSketchSignMeasure m) id k where
+  hasLaw j := by
+    rw [countSketchSignMeasure_def]
+    exact ⟨(measurable_pi_apply j).aemeasurable, (measurePreserving_eval _ j).map_eq⟩
+  iIndepFun s _ := by
+    rw [countSketchSignMeasure_def]
+    exact (iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ))
+      fun _ ↦ aemeasurable_id).precomp Subtype.val_injective
 
 private lemma rademacher_four_factor_integral {m : ℕ} {i j i' j' : Fin m} (hij : i ≠ j) :
     ∫ σ : Fin m → ℝ, (σ i * σ j) * (σ i' * σ j') ∂(countSketchSignMeasure m) =
       if (i = i' ∧ j = j') ∨ (i = j' ∧ j = i') then 1 else 0 := by
-  have hind : iIndepFun (fun (k : Fin m) (σ : Fin m → ℝ) ↦ σ k) (countSketchSignMeasure m) := by
-    rw [countSketchSignMeasure_def]
-    exact iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
-  have hε (k : Fin m) :
-      HasLaw (fun σ : Fin m → ℝ ↦ σ k) TauCeti.Probability.rademacherMeasure
-        (countSketchSignMeasure m) := by
-    rw [countSketchSignMeasure_def]
-    exact ⟨(measurable_pi_apply k).aemeasurable, (measurePreserving_eval _ k).map_eq⟩
-  have hsq (k : Fin m) : ∀ᵐ σ ∂(countSketchSignMeasure m), σ k * σ k = 1 :=
-    (TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-      (hε k).map_eq).mono fun _ hσ ↦ by rcases hσ with h | h <;> simp [h]
-  have hmean (k : Fin m) : ∫ σ : Fin m → ℝ, σ k ∂(countSketchSignMeasure m) = 0 := by
-    rw [(hε k).integral_eq, TauCeti.Probability.integral_id_rademacherMeasure]
-  have hcancel {a b : Fin m} (hab : a ≠ b) :
-      ∫ σ : Fin m → ℝ, (σ i * σ i) * (σ a * σ b) ∂(countSketchSignMeasure m) = 0 := by
-    rw [integral_congr_ae ((hsq i).mono fun _ hi ↦ by rw [hi, one_mul]),
-      IndepFun.integral_fun_mul_eq_mul_integral (hind.indepFun hab)
-        (hε a).aemeasurable.aestronglyMeasurable (hε b).aemeasurable.aestronglyMeasurable,
-      hmean a, zero_mul]
-  split_ifs with hmatch
-  · rw [integral_congr_ae ((hsq i).and (hsq j) |>.mono fun σ ⟨hi, hj⟩ ↦ by
-        rw [show (σ i * σ j) * (σ i' * σ j') = (σ i * σ i) * (σ j * σ j) by
-          rcases hmatch with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> ring, hi, hj, mul_one]),
-      integral_const, probReal_univ, one_smul]
-  · push Not at hmatch
-    by_cases hii' : i = i'
-    · subst hii'; simpa [mul_assoc, mul_left_comm, mul_comm] using hcancel (hmatch.1 rfl)
-    · by_cases hij' : i = j'
-      · subst hij'; simpa [mul_assoc, mul_left_comm, mul_comm] using hcancel (hmatch.2 rfl)
-      · let S : Finset (Fin m) := {i}; let T : Finset (Fin m) := {j, i', j'}
-        have hindST : IndepFun (fun σ : Fin m → ℝ ↦ σ i)
-            (fun σ : Fin m → ℝ ↦ σ j * (σ i' * σ j')) (countSketchSignMeasure m) :=
-          (hind.indepFun_finset₀ S T (by simp [S, T, hij, hii', hij'])
-            fun k ↦ (hε k).aemeasurable).comp (measurable_pi_apply (⟨i, by simp [S]⟩ : S))
-            ((measurable_pi_apply (⟨j, by simp [T]⟩ : T)).mul
-              ((measurable_pi_apply (⟨i', by simp [T]⟩ : T)).mul
-                (measurable_pi_apply (⟨j', by simp [T]⟩ : T))))
-        have hsm (k : Fin m) := (hε k).aemeasurable.aestronglyMeasurable
-        rw [show (fun σ : Fin m → ℝ ↦ (σ i * σ j) * (σ i' * σ j')) =
-            fun σ ↦ σ i * (σ j * (σ i' * σ j')) by funext σ; ring,
-          IndepFun.integral_fun_mul_eq_mul_integral hindST (hsm i)
-            ((hsm j).mul ((hsm i').mul (hsm j'))), hmean i, zero_mul]
+  have h := (hasKWiseIndepSigns_countSketchSignMeasure m 4).integral_multiset_prod
+    (M := {i, j, i', j'}) (by simp)
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton, id_eq] at h
+  simp only [mul_assoc]
+  rw [h]
+  by_cases hii' : i = i' <;> by_cases hij' : i = j' <;> by_cases hji' : j = i' <;>
+    by_cases hjj' : j = j'
+  all_goals subst_vars; simp_all [Multiset.count_cons]
 
 private lemma ae_sign_eq_one_or_neg_one (m : ℕ) :
     ∀ᵐ σ ∂(countSketchSignMeasure m), ∀ k : Fin m, σ k = 1 ∨ σ k = -1 :=
@@ -248,40 +218,13 @@ private lemma ae_prod_sign_eq_one_or_neg_one {s m : ℕ} (hs : 0 < s) :
 private lemma integral_hash_eq_indicator {s m : ℕ} (hs : 0 < s) {i j : Fin m} (hij : i ≠ j) :
     ∫ h : Fin m → Fin s, (if h i = h j then (1 : ℝ) else 0) ∂(countSketchHashMeasure s m hs) =
       (s : ℝ)⁻¹ := by
+  have : Nonempty (Fin s) := ⟨⟨0, hs⟩⟩
   have hind_eq : (fun h : Fin m → Fin s ↦ if h i = h j then (1 : ℝ) else 0) =
       Set.indicator {h : Fin m → Fin s | h i = h j} 1 := by ext h; simp [Set.indicator]
-  rw [hind_eq, integral_indicator_one .of_discrete, measureReal_def]
-  have hind :
-      iIndepFun (fun (k : Fin m) (h : Fin m → Fin s) ↦ h k) (countSketchHashMeasure s m hs) := by
-    rw [countSketchHashMeasure_def]
-    exact iIndepFun_pi (X := fun _ ↦ (id : Fin s → Fin s)) fun _ ↦ aemeasurable_id
-  have hunion : {h : Fin m → Fin s | h i = h j} =
-      ⋃ c ∈ (Finset.univ : Finset (Fin s)),
-        ((fun h ↦ h i) ⁻¹' {c} ∩ (fun h ↦ h j) ⁻¹' {c}) := by
-    ext h
-    exact ⟨fun hh ↦ Set.mem_iUnion₂.mpr ⟨h i, Finset.mem_univ _, rfl, hh.symm⟩,
-      fun hh ↦ by obtain ⟨_, _, h1, h2⟩ := Set.mem_iUnion₂.mp hh; exact h1.trans h2.symm⟩
-  have hdisj : ((Finset.univ : Finset (Fin s)) : Set (Fin s)).PairwiseDisjoint
-      (fun c ↦ (fun h : Fin m → Fin s ↦ h i) ⁻¹' {c} ∩ (fun h ↦ h j) ⁻¹' {c}) :=
-    fun _ _ _ _ hne ↦ Set.disjoint_left.mpr fun _ hh₁ hh₂ ↦ hne (hh₁.1.symm.trans hh₂.1)
-  have hsingle (k : Fin m) (c : Fin s) :
-      countSketchHashMeasure s m hs ((fun h : Fin m → Fin s ↦ h k) ⁻¹' {c}) = (s : ℝ≥0∞)⁻¹ := by
-    have hmap : (countSketchHashMeasure s m hs).map (fun h : Fin m → Fin s ↦ h k) =
-        (countSketchHashPMF s hs).toMeasure := by
-      rw [countSketchHashMeasure_def]; exact (measurePreserving_eval _ k).map_eq
-    rw [← Measure.map_apply (measurable_pi_apply k) (measurableSet_singleton c), hmap,
-      PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton c), countSketchHashPMF_apply]
-  have hP_eq : countSketchHashMeasure s m hs {h : Fin m → Fin s | h i = h j} = (s : ℝ≥0∞)⁻¹ := by
-    rw [hunion, measure_biUnion_finset hdisj (fun _ _ ↦ .of_discrete)]
-    have hterm (c : Fin s) :
-        countSketchHashMeasure s m hs ((fun h : Fin m → Fin s ↦ h i) ⁻¹' {c} ∩
-          (fun h ↦ h j) ⁻¹' {c}) = (s : ℝ≥0∞)⁻¹ * (s : ℝ≥0∞)⁻¹ := by
-      rw [(hind.indepFun hij).measure_inter_preimage_eq_mul {c} {c} (measurableSet_singleton c)
-        (measurableSet_singleton c), hsingle i c, hsingle j c]
-    simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      ← mul_assoc, ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hs.ne') (ENNReal.natCast_ne_top s),
-      one_mul]
-  rw [hP_eq, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  rw [hind_eq, integral_indicator_one .of_discrete, measureReal_def, countSketchHashMeasure_def,
+    ← TauCeti.Probability.uniformOn_univ_pi,
+    TauCeti.Probability.uniformOn_apply_eq_apply i j hij]
+  simp
 
 private lemma integrable_and_integral_sq_offDiag_countSketchProdMeasure {s m : ℕ} (hs : 0 < s)
     (c : Fin m → Fin m → ℝ) :
@@ -583,7 +526,7 @@ theorem probReal_countSketch_amm_ge_le {s m p q : ℕ} (hs : 0 < s)
       2 / ((s : ℝ) * ε ^ 2) := by
   have hA_pos : 0 < ‖A‖ := norm_pos_iff.mpr hA
   have hB_pos : 0 < ‖B‖ := norm_pos_iff.mpr hB
-  have hcheb := TauCeti.meas_ge_le_integral_norm_sq_div_sq
+  have hcheb := TauCeti.meas_ge_le_integral_sq_div_sq
     (integrable_frobenius_norm_sq_countSketch_amm hs A B) (by positivity : 0 < ε * ‖A‖ * ‖B‖)
   rw [measureReal_def]
   refine (ENNReal.toReal_mono ENNReal.ofReal_ne_top hcheb).trans ?_
@@ -735,7 +678,7 @@ theorem probReal_countSketch_frobenius_norm_sq_ge {s m p : ℕ} (hs : 0 < s)
   have hint_norm : Integrable (fun S : Matrix (Fin s) (Fin m) ℝ ↦ ‖‖S * A‖ ^ 2 - ‖A‖ ^ 2‖ ^ 2)
       (countSketchMatrixMeasure s m hs) := by
     simpa only [Real.norm_eq_abs, sq_abs] using integrable_sq_frobenius_norm_sq_countSketch_sub hs A
-  have hcheb := TauCeti.meas_ge_le_integral_norm_sq_div_sq hint_norm
+  have hcheb := TauCeti.meas_ge_le_integral_sq_div_sq hint_norm
     (mul_pos hε (sq_pos_of_pos hA_pos))
   have hreal :
       (countSketchMatrixMeasure s m hs).real
@@ -873,7 +816,7 @@ theorem probReal_countSketch_subspaceEmbedding {s m d : ℕ} (hs : 0 < s)
       Finset.sum_subset (Finset.subset_univ _)]
     intro k _ hk
     have hk_ge : ¬ (k : ℕ) < A.rank := fun hlt ↦
-      hk (Finset.mem_map.mpr ⟨⟨k.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      hk (Finset.mem_map.mpr ⟨⟨k.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     have hsk0 : D.s k = 0 := le_antisymm
       (not_lt.mp fun hpos ↦ hk_ge ((hD.singularValues_pos_iff_lt_rank k).mp hpos)) (hD.1.2.2.1 k)
     simp [hsk0]
@@ -967,9 +910,8 @@ theorem countSketch_rankOne_collapse_witness_fin_two (ε : ℝ) :
         Measure.prod_prod]
       have hh : countSketchHashMeasure 1 2 (by decide) {h₀} = 1 := by
         rw [countSketchHashMeasure_def, Measure.pi_singleton]
-        have h1 (k : Fin 2) : (countSketchHashPMF 1 (by decide)).toMeasure {h₀ k} = 1 := by
-          rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
-            countSketchHashPMF_apply]; norm_num
+        have h1 (k : Fin 2) : uniformOn (Set.univ : Set (Fin 1)) {h₀ k} = 1 := by
+          rw [uniformOn_univ, Measure.count_singleton]; norm_num
         simp [h1]
       have hσ : countSketchSignMeasure 2 {σ₀} = (2⁻¹ : ℝ≥0∞) * 2⁻¹ := by
         rw [countSketchSignMeasure_def, Measure.pi_singleton, Fin.prod_univ_two]

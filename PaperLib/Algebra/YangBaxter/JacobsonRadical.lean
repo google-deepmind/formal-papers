@@ -47,6 +47,12 @@ are proved under standard Lean axioms.
   `PaperLib.NonUnitalRing.strictUpperTri3Rat_noncommutative`,
   `PaperLib.NonUnitalRing.not_isJacobsonRadicalRing_int`: finite, non-commutative nil matrix, and
   unital separation witnesses.
+
+## References
+
+* Pravin Bhandari, Miguel Córdoba, Jamie Henderson, Scott Warrander, *On the extraordinary
+  construction of cycle sets by Wolfgang Rump*, arXiv:2106.05149 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -638,11 +644,11 @@ theorem isNil_strictUpperTri3Rat : IsNil strictUpperTri3Rat := by
   simp only [Matrix.mul_apply, Finset.mul_sum]
   refine Finset.sum_eq_zero fun k _ ↦ Finset.sum_eq_zero fun l _ ↦ ?_
   by_cases hki : k ≤ i
-  · rw [A.2 i k hki, zero_mul]
+  · rw [A.property i k hki, zero_mul]
   · by_cases hlk : l ≤ k
-    · rw [A.2 k l hlk, zero_mul, mul_zero]
+    · rw [A.property k l hlk, zero_mul, mul_zero]
     · have hjl : j ≤ l := by omega
-      rw [A.2 l j hjl, mul_zero, mul_zero]
+      rw [A.property l j hjl, mul_zero, mul_zero]
 
 /-- `PaperLib.NonUnitalRing.strictUpperTri3Rat` is a Jacobson radical ring. -/
 theorem isJacobsonRadicalRing_strictUpperTri3Rat : IsJacobsonRadicalRing strictUpperTri3Rat :=
@@ -677,7 +683,7 @@ theorem strictUpperTri3Rat_noncommutative :
   have h02 := congrArg (fun M : strictUpperTri3Rat ↦ (M : Matrix (Fin 3) (Fin 3) ℚ) 0 2) h
   have hL : ((strictUpperE01 * strictUpperE12 : strictUpperTri3Rat) :
       Matrix (Fin 3) (Fin 3) ℚ) 0 2 = 1 := by
-    change (strictUpperE01.1 * strictUpperE12.1) 0 2 = 1
+    change (strictUpperE01.val * strictUpperE12.val) 0 2 = 1
     rw [Matrix.mul_apply, Finset.sum_eq_single 1]
     · simp [strictUpperE01, strictUpperE12]
     · intro k _ hk
@@ -685,7 +691,7 @@ theorem strictUpperTri3Rat_noncommutative :
     · intro h1; exact absurd (Finset.mem_univ 1) h1
   have hR : ((strictUpperE12 * strictUpperE01 : strictUpperTri3Rat) :
       Matrix (Fin 3) (Fin 3) ℚ) 0 2 = 0 := by
-    change (strictUpperE12.1 * strictUpperE01.1) 0 2 = 0
+    change (strictUpperE12.val * strictUpperE01.val) 0 2 = 0
     rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     fin_cases k <;> simp [strictUpperE01, strictUpperE12]

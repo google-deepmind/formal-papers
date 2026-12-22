@@ -22,6 +22,12 @@ $T^d = [0, 2\pi]^d$ using canonical Mathlib types:
   `CVMulti`, `partialVariation`, `PBVMulti`, their isotropic specializations (`BVLambda`,
   `CVLambda`, `PBVLambda`, `BVH`, `CVH`, `PBVH`, `BVHardy`, `PBVHardy`), and
   `partialModulusOfVariation`.
+
+## References
+
+* Ushangi Goginava, Artur Sahakian, *On the convergence of multiple Fourier series of functions
+  of bounded partial generalized variation*, arXiv:1210.4440 (2012) (source licensed under CC BY
+  3.0).
 -/
 
 public section
@@ -411,7 +417,8 @@ theorem card_nonemptyIndexSets_eq (d : ℕ) :
   have h : nonemptyIndexSets d =
       (Finset.univ : Finset (Fin d)).powerset.erase ∅ := by
     ext α
-    simp [nonemptyIndexSets, Finset.nonempty_iff_ne_empty]
+    simp only [mem_nonemptyIndexSets_iff, Finset.mem_erase, ne_eq, Finset.mem_powerset,
+      Finset.subset_univ, and_true, Finset.ne_empty_iff_nonempty]
   rw [h, Finset.card_erase_of_mem (Finset.empty_mem_powerset _),
     Finset.card_powerset, Finset.card_univ, Fintype.card_fin]
 
@@ -724,6 +731,521 @@ theorem partialModulusOfVariation_mono {d : ℕ} (i : Fin d) {m n : ℕ}
   rw [partialModulusOfVariation_def, partialModulusOfVariation_def]
   refine iSup₂_mono fun x _ ↦ iSup_mono fun k ↦ ?_
   exact iSup_le fun hkm ↦ le_iSup_of_le (hkm.trans hmn) le_rfl
+
+/-! ## Periodicity Shifts, Interval Length Bounds, and Mixed-Difference Linearity -/
+
+theorem IsCoordPeriodic.periodic_update {d : ℕ} {f : (Fin d → ℝ) → ℝ}
+    (hf : IsCoordPeriodic f) (i : Fin d) (x : Fin d → ℝ) :
+    Function.Periodic (fun t ↦ f (Function.update x i t)) (2 * Real.pi) := fun t ↦ by
+  simpa only [Function.update_self, Function.update_idem] using hf i (Function.update x i t)
+
+theorem IsCoordPeriodic.update_add_zsmul {d : ℕ} {f : (Fin d → ℝ) → ℝ}
+    (hf : IsCoordPeriodic f) (i : Fin d) (x : Fin d → ℝ) (k : ℤ) :
+    f (Function.update x i (x i + k • (2 * Real.pi))) = f x := by
+  simpa only [Function.update_eq_self] using (hf.periodic_update i x).zsmul k (x i)
+
+theorem IsCoordPeriodic.update_add_int_mul {d : ℕ} {f : (Fin d → ℝ) → ℝ}
+    (hf : IsCoordPeriodic f) (i : Fin d) (x : Fin d → ℝ) (k : ℤ) :
+    f (Function.update x i (x i + (k : ℝ) * (2 * Real.pi))) = f x := by
+  simpa only [zsmul_eq_mul] using hf.update_add_zsmul i x k
+
+theorem IsCoordPeriodic.add_int_mul {d : ℕ} {f : (Fin d → ℝ) → ℝ}
+    (hf : IsCoordPeriodic f) (x : Fin d → ℝ) (k : Fin d → ℤ) :
+    f (fun i ↦ x i + (k i : ℝ) * (2 * Real.pi)) = f x := by
+  have hstep : ∀ n : ℕ, n ≤ d →
+      f (fun i ↦ if i.val < n then x i + (k i : ℝ) * (2 * Real.pi) else x i) = f x := by
+    intro n hn
+    induction n with
+    | zero => simp
+    | succ m ih =>
+      let i₀ : Fin d := ⟨m, hn⟩
+      let y : Fin d → ℝ :=
+        fun i ↦ if i.val < m then x i + (k i : ℝ) * (2 * Real.pi) else x i
+      have hupd :
+          (fun i ↦ if i.val < m + 1 then x i + (k i : ℝ) * (2 * Real.pi) else x i) =
+            Function.update y i₀ (y i₀ + (k i₀ : ℝ) * (2 * Real.pi)) := by
+        ext j; by_cases hj : j = i₀
+        · subst hj; simp [y, i₀]
+        · have hj' : j.val ≠ m := fun h ↦ hj (Fin.ext h)
+          simp [y, hj, show (j.val < m + 1) ↔ (j.val < m) by omega]
+      rw [hupd, hf.update_add_int_mul i₀ y (k i₀)]
+      exact ih (Nat.le_of_succ_le hn)
+  simpa using hstep d le_rfl
+
+theorem isTorusIntervalFamily_two {x₁ y₁ x₂ y₂ : ℝ}
+    (hx₁ : 0 ≤ x₁) (h₁ : x₁ < y₁) (h₁₂ : y₁ ≤ x₂) (h₂ : x₂ < y₂) (hy₂ : y₂ ≤ 2 * Real.pi) :
+    IsTorusIntervalFamily 2 ![x₁, x₂] ![y₁, y₂] := by
+  refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · fin_cases i
+    · exact ⟨hx₁, h₁, le_trans h₁₂ (le_trans h₂.le hy₂)⟩
+    · exact ⟨le_trans hx₁ (le_trans h₁.le h₁₂), h₂, hy₂⟩
+  · dsimp only; rw [Set.disjoint_left]; intro z hz₁ hz₂
+    fin_cases i <;> fin_cases j <;> simp_all <;> linarith
+
+theorem isTorusIntervalFamily_ofOrdered {m : ℕ} {a b : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (hlt : ∀ i, a i < b i) (hb : ∀ i, b i ≤ 2 * Real.pi)
+    (hord : ∀ i j : Fin m, i < j → b i ≤ a j) :
+    IsTorusIntervalFamily m a b := by
+  refine ⟨fun k ↦ ⟨ha k, hlt k, hb k⟩, fun i j hij ↦ ?_⟩
+  dsimp only; rw [Set.disjoint_left]; intro z hz₁ hz₂
+  rcases lt_or_gt_of_ne hij with h | h
+  · linarith [hord i j h, hz₁.2, hz₂.1]
+  · linarith [hord j i h, hz₁.1, hz₂.2]
+
+theorem IsTorusIntervalFamily.sum_length_le {m : ℕ} {a b : Fin m → ℝ}
+    (hab : IsTorusIntervalFamily m a b) (s : Finset (Fin m)) {L R : ℝ} (hLR : L ≤ R)
+    (hL : ∀ i ∈ s, L ≤ a i) (hR : ∀ i ∈ s, b i ≤ R) :
+    ∑ i ∈ s, (b i - a i) ≤ R - L := by
+  classical
+  have main : ∀ n : ℕ, ∀ s : Finset (Fin m), s.card = n →
+      ∀ {L R : ℝ}, L ≤ R → (∀ i ∈ s, L ≤ a i) → (∀ i ∈ s, b i ≤ R) →
+        ∑ i ∈ s, (b i - a i) ≤ R - L := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      intro s hcard L R hLR hL hR
+      rcases s.eq_empty_or_nonempty with rfl | hne
+      · simp; linarith
+      · obtain ⟨i₀, hi₀, hmax⟩ := s.exists_max_image b hne
+        have hdisj : ∀ j ∈ s.erase i₀, b j ≤ a i₀ := by
+          intro j hj; by_contra hlt; push Not at hlt
+          have hmem : (max (a i₀) (a j) + b j) / 2 ∈
+              Set.Ioo (a i₀) (b i₀) ∩ Set.Ioo (a j) (b j) := by
+            have h1 : max (a i₀) (a j) < b j := max_lt hlt (hab.1 j).2.1
+            have h2 : b j ≤ b i₀ := hmax j (Finset.mem_of_mem_erase hj)
+            refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
+              linarith [le_max_left (a i₀) (a j), le_max_right (a i₀) (a j)]
+          exact Set.disjoint_left.mp (hab.2 (Finset.ne_of_mem_erase hj)) hmem.2 hmem.1
+        have hlt_c : (s.erase i₀).card < n := by
+          rw [Finset.card_erase_of_mem hi₀, hcard]
+          exact Nat.sub_lt (hcard ▸ Finset.card_pos.mpr hne) Nat.zero_lt_one
+        have ih_b := ih _ hlt_c _ rfl (hL i₀ hi₀)
+          (fun j hj ↦ hL j (Finset.mem_of_mem_erase hj)) hdisj
+        rw [← Finset.add_sum_erase s (fun i ↦ b i - a i) hi₀]
+        linarith [hR i₀ hi₀]
+  exact main s.card s rfl hLR hL hR
+
+theorem IsTorusIntervalFamily.sum_length_le_two_pi {m : ℕ} {a b : Fin m → ℝ}
+    (hab : IsTorusIntervalFamily m a b) : ∑ i : Fin m, (b i - a i) ≤ 2 * Real.pi := by
+  simpa only [sub_zero] using hab.sum_length_le Finset.univ Real.two_pi_pos.le
+    (fun i _ ↦ (hab.1 i).1) (fun i _ ↦ (hab.1 i).2.2)
+
+@[simp] theorem mixedDiff_zero {d : ℕ} (α : Finset (Fin d)) (a b x : Fin d → ℝ) :
+    mixedDiff (0 : (Fin d → ℝ) → ℝ) α a b x = 0 := by simp [mixedDiff]
+
+@[simp] theorem mixedDiff_neg {d : ℕ} (f : (Fin d → ℝ) → ℝ) (α : Finset (Fin d))
+    (a b x : Fin d → ℝ) :
+    mixedDiff (-f) α a b x = -mixedDiff f α a b x := by simp [mixedDiff, Finset.sum_neg_distrib]
+
+@[simp] theorem mixedDiff_add {d : ℕ} (f g : (Fin d → ℝ) → ℝ) (α : Finset (Fin d))
+    (a b x : Fin d → ℝ) :
+    mixedDiff (f + g) α a b x = mixedDiff f α a b x + mixedDiff g α a b x := by
+  simp only [mixedDiff_def, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+
+@[simp] theorem mixedDiff_sub {d : ℕ} (f g : (Fin d → ℝ) → ℝ) (α : Finset (Fin d))
+    (a b x : Fin d → ℝ) :
+    mixedDiff (f - g) α a b x = mixedDiff f α a b x - mixedDiff g α a b x := by
+  simp only [sub_eq_add_neg, mixedDiff_add, mixedDiff_neg]
+
+@[simp] theorem mixedDiff_smul {d : ℕ} (c : ℝ) (f : (Fin d → ℝ) → ℝ) (α : Finset (Fin d))
+    (a b x : Fin d → ℝ) :
+    mixedDiff (fun y ↦ c * f y) α a b x = c * mixedDiff f α a b x := by
+  simp only [mixedDiff_def, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+theorem shiftSeq_apply_one (Λ : ℕ → ℝ) {k : ℕ} (_ : 1 ≤ k) : shiftSeq Λ k 1 = Λ k := by
+  simp [shiftSeq]
+
+theorem shiftSeq_shiftSeq (Λ : ℕ → ℝ) {k j : ℕ} (hk : 1 ≤ k) (hj : 1 ≤ j) (n : ℕ) :
+    shiftSeq (shiftSeq Λ k) j n = shiftSeq Λ (k + j - 1) n := by
+  simp only [shiftSeq_apply]; congr 1; omega
+
+theorem IsProperLambdaSeq.mono {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
+    {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) : Λ a ≤ Λ b :=
+  hΛ.2.1 (Set.mem_Ici.mpr ha) (Set.mem_Ici.mpr (ha.trans hab)) hab
+
+theorem IsProperLambdaSeq.shiftSeq {Λ : ℕ → ℝ} (hΛ : IsProperLambdaSeq Λ)
+    {k : ℕ} (hk : 1 ≤ k) : IsProperLambdaSeq (shiftSeq Λ k) := by
+  refine ⟨(shiftSeq_apply_one Λ hk) ▸ hΛ.one_lt hk, fun a ha b _ hab ↦ ?_, ?_⟩
+  · exact hΛ.mono (by have : 1 ≤ a := ha; omega) (by omega)
+  · exact hΛ.2.2.comp (tendsto_atTop_atTop.mpr fun N ↦ ⟨N + 1, fun n hn ↦ by omega⟩)
+
+/-! ## Coordinate Projections, Uniform Oscillation Bounds, and Weight Operations -/
+
+theorem indexSetVariation_comp_proj_eq_zero {d : ℕ} (Λ : Fin d → ℕ → ℝ)
+    {α : Finset (Fin d)} (hα : α.Nonempty) (i₀ : Fin d) (hne : α ≠ {i₀}) (g : ℝ → ℝ) :
+    indexSetVariation Λ α (fun x ↦ g (x i₀)) = 0 := by
+  have hk : ∃ k ∈ α, k ≠ i₀ := by
+    by_contra hcon; push Not at hcon
+    exact hne (Finset.eq_singleton_iff_nonempty_unique_mem.mpr ⟨hα, hcon⟩)
+  rcases hk with ⟨k, hkα, hki⟩
+  have hzero : ∀ a' b' x' : Fin d → ℝ, mixedDiff (fun y ↦ g (y i₀)) α a' b' x' = 0 := by
+    intro a' b' x'; rw [mixedDiff_eq_sum_singleton_erase _ hkα]
+    exact Finset.sum_eq_zero fun β _ ↦ by
+      rw [mixedDiff_singleton, Function.update_of_ne hki.symm, Function.update_of_ne hki.symm,
+        sub_self, mul_zero]
+  simp [indexSetVariation_def, sliceVariation_def, variationFiniteSum_def, hzero]
+
+theorem totalVariationIso_comp_proj {d : ℕ} (Λ : ℕ → ℝ) (i₀ : Fin d) (g : ℝ → ℝ) :
+    totalVariationIso d Λ (fun x ↦ g (x i₀)) =
+      indexSetVariation (fun _ ↦ Λ) {i₀} (fun x ↦ g (x i₀)) := by
+  rw [totalVariationIso_def, totalVariation_def, Finset.sum_eq_single {i₀}]
+  · exact fun α hα hne ↦
+      indexSetVariation_comp_proj_eq_zero _ (mem_nonemptyIndexSets_iff.mp hα) i₀ hne g
+  · exact fun h ↦ False.elim (h (mem_nonemptyIndexSets_iff.mpr (Finset.singleton_nonempty i₀)))
+
+theorem partialVariationIso_comp_proj {d : ℕ} (Λ : ℕ → ℝ) (i₀ : Fin d) (g : ℝ → ℝ) :
+    partialVariationIso d Λ (fun x ↦ g (x i₀)) =
+      indexSetVariation (fun _ ↦ Λ) {i₀} (fun x ↦ g (x i₀)) := by
+  rw [partialVariationIso_def, partialVariation_def, Finset.sum_eq_single i₀]
+  · exact fun i _ hi ↦ indexSetVariation_comp_proj_eq_zero _ (Finset.singleton_nonempty i) i₀
+      (fun h ↦ hi (Finset.singleton_injective h)) g
+  · exact fun h ↦ False.elim (h (Finset.mem_univ i₀))
+
+private lemma abs_sub_update_le_of_lt {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f : (Fin d → ℝ) → ℝ}
+    {i : Fin d} (hfin : indexSetVariation Λ {i} f < ⊤) (hΛ : Λ i 1 ≠ 0)
+    {x : Fin d → ℝ} (hx : x ∈ torusCube d) {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
+    (hb : b ≤ 2 * Real.pi) :
+    |f (Function.update x i b) - f (Function.update x i a)| ≤
+      |Λ i 1| * (indexSetVariation Λ {i} f).toReal := by
+  let m : Fin d → ℕ := fun j ↦ if j = i then 1 else 0
+  let famA : ∀ j : Fin d, Fin (m j) → ℝ :=
+    fun j ↦ if h : j = i then fun _ ↦ a else fun k ↦ Fin.elim0 (k.cast (by simp [m, h]))
+  let famB : ∀ j : Fin d, Fin (m j) → ℝ :=
+    fun j ↦ if h : j = i then fun _ ↦ b else fun k ↦ Fin.elim0 (k.cast (by simp [m, h]))
+  have hfam : ∀ j, IsTorusIntervalFamily (m j) (famA j) (famB j) := fun j ↦ by
+    by_cases hj : j = i
+    · subst hj
+      have hm : m j = 1 := by simp [m]
+      refine ⟨fun k ↦ ?_, fun k₁ k₂ hne ↦ (hne (Fin.ext (by
+        have := k₁.isLt; have := k₂.isLt; omega))).elim⟩
+      simp only [m, famA, famB, ↓reduceDIte]; exact ⟨ha, hab, hb⟩
+    · have hm : m j = 0 := by simp [m, hj]
+      refine ⟨fun k ↦ False.elim (by have := k.isLt; omega),
+        fun k₁ ↦ False.elim (by have := k₁.isLt; omega)⟩
+  let g0 : Fin d → ℕ := fun _ ↦ 0
+  have hg0 : g0 ∈ boxIndexFinset {i} m :=
+    mem_boxIndexFinset_iff.mpr ⟨fun j hj ↦ by rw [Finset.mem_singleton.mp hj]; simp [m, g0],
+      fun _ _ ↦ rfl⟩
+  have hsingle := (Finset.single_le_sum (f := fun g ↦ ENNReal.ofReal
+    (|mixedDiff f {i} (selectEndpoint famA g) (selectEndpoint famB g) x| /
+      ∏ j ∈ ({i} : Finset (Fin d)), |Λ j (g j + 1)|)) (fun _ _ ↦ bot_le) hg0).trans
+    (variationFiniteSum_le_indexSetVariation Λ {i} f hfam hx)
+  have ha_sel : selectEndpoint famA g0 i = a := by
+    rw [selectEndpoint_apply_of_lt _ _ (by simp [m, g0])]; simp [famA]
+  have hb_sel : selectEndpoint famB g0 i = b := by
+    rw [selectEndpoint_apply_of_lt _ _ (by simp [m, g0])]; simp [famB]
+  rw [mixedDiff_singleton, ha_sel, hb_sel, Finset.prod_singleton] at hsingle
+  simp only [g0, zero_add] at hsingle
+  exact ((div_le_iff₀ (abs_pos.mpr hΛ)).mp
+    ((ENNReal.ofReal_le_iff_le_toReal hfin.ne).mp hsingle)).trans_eq (mul_comm _ _)
+
+theorem abs_sub_update_le_indexSetVariation {d : ℕ} {Λ : Fin d → ℕ → ℝ}
+    {f : (Fin d → ℝ) → ℝ} {i : Fin d} (hfin : indexSetVariation Λ {i} f < ⊤) (hΛ : Λ i 1 ≠ 0)
+    {x : Fin d → ℝ} (hx : x ∈ torusCube d) {a b : ℝ} (ha : a ∈ torusInterval)
+    (hb : b ∈ torusInterval) :
+    |f (Function.update x i b) - f (Function.update x i a)| ≤
+      |Λ i 1| * (indexSetVariation Λ {i} f).toReal := by
+  rcases lt_trichotomy a b with hab | rfl | hba
+  · exact abs_sub_update_le_of_lt hfin hΛ hx ha.1 hab hb.2
+  · simp only [sub_self, abs_zero]; positivity
+  · rw [abs_sub_comm]; exact abs_sub_update_le_of_lt hfin hΛ hx hb.1 hba ha.2
+
+theorem PBVMulti.abs_sub_le_torusCube {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVMulti Λ) (hΛ : ∀ i : Fin d, Λ i 1 ≠ 0) {x y : Fin d → ℝ}
+    (hx : x ∈ torusCube d) (hy : y ∈ torusCube d) :
+    |f x - f y| ≤ ∑ i : Fin d, |Λ i 1| * (indexSetVariation Λ {i} f).toReal := by
+  have hfin := mem_pbvMulti_iff_forall.mp hf
+  let z : ℕ → Fin d → ℝ := fun n j ↦ if j.val < n then x j else y j
+  have hz_mem : ∀ n : ℕ, z n ∈ torusCube d := fun n ↦ mem_torusCube_iff.mpr fun j ↦ by
+    by_cases hj : j.val < n <;> simp [z, hj, mem_torusCube_iff.mp hx j, mem_torusCube_iff.mp hy j]
+  have hstep : ∀ n : ℕ, n ≤ d →
+      |f (z n) - f y| ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < n),
+        |Λ i 1| * (indexSetVariation Λ {i} f).toReal := by
+    intro n hn; induction n with
+    | zero => simp [show z 0 = y from by ext j; simp [z]]
+    | succ m ih =>
+      let i₀ : Fin d := ⟨m, hn⟩
+      have hfilt : Finset.univ.filter (fun i : Fin d ↦ i.val < m + 1) =
+          insert i₀ (Finset.univ.filter (fun i : Fin d ↦ i.val < m)) := by
+        ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+          Fin.ext_iff, i₀]; omega
+      have hz_succ : z (m + 1) = Function.update (z m) i₀ (x i₀) := by
+        ext j; by_cases hj : j = i₀
+        · subst hj; simp [z, i₀]
+        · have hj' : j.val ≠ m := fun h ↦ hj (Fin.ext h)
+          simp [z, hj, show (j.val < m + 1) ↔ (j.val < m) by omega]
+      have hz_prev : z m = Function.update (z m) i₀ (y i₀) := by
+        ext j; by_cases hj : j = i₀ <;> simp [z, hj, i₀]
+      have hdiff : |f (z (m + 1)) - f (z m)| ≤
+          |Λ i₀ 1| * (indexSetVariation Λ {i₀} f).toReal := by
+        rw [hz_succ]; nth_rw 2 [hz_prev]
+        exact abs_sub_update_le_indexSetVariation (hfin i₀) (hΛ i₀) (hz_mem m)
+          (mem_torusCube_iff.mp hy i₀) (mem_torusCube_iff.mp hx i₀)
+      rw [hfilt, Finset.sum_insert (by simp [i₀] : i₀ ∉ _)]
+      linarith [abs_sub_le (f (z (m + 1))) (f (z m)) (f y), ih (Nat.le_of_succ_le hn)]
+  have hfd : Finset.univ.filter (fun i : Fin d ↦ i.val < d) = Finset.univ := by ext j; simp
+  simpa [show z d = x from by ext j; simp [z, j.isLt], hfd] using hstep d le_rfl
+
+theorem PBVLambda.abs_sub_le_torusCube {d : ℕ} {Λ : ℕ → ℝ} {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVLambda d Λ) (hΛ : Λ 1 ≠ 0) {x y : Fin d → ℝ}
+    (hx : x ∈ torusCube d) (hy : y ∈ torusCube d) :
+    |f x - f y| ≤ |Λ 1| * (partialVariationIso d Λ f).toReal := by
+  refine (PBVMulti.abs_sub_le_torusCube hf (fun _ ↦ hΛ) hx hy).trans_eq ?_
+  rw [← Finset.mul_sum, partialVariationIso_def, partialVariation_def,
+    ENNReal.toReal_sum (fun i _ ↦ (mem_pbvLambda_iff_forall.mp hf i).ne)]
+
+theorem PBVLambda.abs_sub_le_of_isCoordPeriodic {d : ℕ} {Λ : ℕ → ℝ} {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVLambda d Λ) (hper : IsCoordPeriodic f) (hΛ : Λ 1 ≠ 0) (x y : Fin d → ℝ) :
+    |f x - f y| ≤ |Λ 1| * (partialVariationIso d Λ f).toReal := by
+  have mod_ex : ∀ u : Fin d → ℝ, ∃ u' ∈ torusCube d, f u' = f u := fun u ↦ by
+    let k : Fin d → ℤ := fun i ↦ -⌊u i / (2 * Real.pi)⌋
+    refine ⟨fun i ↦ u i + (k i : ℝ) * (2 * Real.pi), mem_torusCube_iff.mpr fun i ↦ ?_,
+      hper.add_int_mul u k⟩
+    have h2pi : 0 < 2 * Real.pi := by positivity
+    have h1 := (le_div_iff₀ h2pi).mp (Int.floor_le (u i / (2 * Real.pi)))
+    have h2 := (div_lt_iff₀ h2pi).mp (Int.lt_floor_add_one (u i / (2 * Real.pi)))
+    dsimp [k]; push_cast; exact ⟨by linarith, by linarith⟩
+  rcases mod_ex x with ⟨x', hx', hfx⟩; rcases mod_ex y with ⟨y', hy', hfy⟩
+  rw [← hfx, ← hfy]; exact PBVLambda.abs_sub_le_torusCube hf hΛ hx' hy'
+
+theorem PBVLambda.abs_le_of_isCoordPeriodic {d : ℕ} {Λ : ℕ → ℝ} {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVLambda d Λ) (hper : IsCoordPeriodic f) (hΛ : Λ 1 ≠ 0) (x : Fin d → ℝ) :
+    |f x| ≤ |f 0| + |Λ 1| * (partialVariationIso d Λ f).toReal := by
+  have hsub := PBVLambda.abs_sub_le_of_isCoordPeriodic hf hper hΛ x 0
+  calc |f x| = |f x - f 0 + f 0| := by ring_nf
+    _ ≤ |f x - f 0| + |f 0| := abs_add_le _ _
+    _ ≤ |f 0| + |Λ 1| * (partialVariationIso d Λ f).toReal := by linarith [hsub]
+
+theorem variationFiniteSum_le_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) (m : Fin d → ℕ) (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum Λ₂ α f m a b x ≤ variationFiniteSum Λ₁ α f m a b x := by
+  rw [variationFiniteSum_def, variationFiniteSum_def]
+  exact Finset.sum_le_sum fun g _ ↦ ENNReal.ofReal_le_ofReal <| div_le_div_of_nonneg_left
+    (abs_nonneg _) (Finset.prod_pos fun j _ ↦ abs_pos.mpr (hΛ j (g j + 1) (by omega)).1)
+    (Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ (hΛ j (g j + 1) (by omega)).2)
+
+theorem indexSetVariation_le_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) :
+    indexSetVariation Λ₂ α f ≤ indexSetVariation Λ₁ α f :=
+  iSup₂_mono fun x _ ↦ iSup_mono fun m ↦ iSup_mono fun a ↦ iSup_mono fun b ↦
+    iSup_mono fun _ ↦ variationFiniteSum_le_of_abs_le hΛ α f m a b x
+
+theorem totalVariation_le_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) (f : (Fin d → ℝ) → ℝ) :
+    totalVariation Λ₂ f ≤ totalVariation Λ₁ f :=
+  Finset.sum_le_sum fun α _ ↦ indexSetVariation_le_of_abs_le hΛ α f
+
+theorem partialVariation_le_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) (f : (Fin d → ℝ) → ℝ) :
+    partialVariation Λ₂ f ≤ partialVariation Λ₁ f :=
+  Finset.sum_le_sum fun i _ ↦ indexSetVariation_le_of_abs_le hΛ {i} f
+
+theorem bvMulti_subset_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) :
+    BVMulti Λ₁ ⊆ BVMulti Λ₂ := fun _ hf ↦ (totalVariation_le_of_abs_le hΛ _).trans_lt hf
+
+theorem pbvMulti_subset_of_abs_le {d : ℕ} {Λ₁ Λ₂ : Fin d → ℕ → ℝ}
+    (hΛ : ∀ j : Fin d, ∀ k ≥ 1, Λ₁ j k ≠ 0 ∧ |Λ₁ j k| ≤ |Λ₂ j k|) :
+    PBVMulti Λ₁ ⊆ PBVMulti Λ₂ := fun _ hf ↦ (partialVariation_le_of_abs_le hΛ _).trans_lt hf
+
+theorem variationFiniteSum_const_mul {d : ℕ} {c : ℝ} (hc : c ≠ 0) (Λ : ℕ → ℝ)
+    (α : Finset (Fin d)) (f : (Fin d → ℝ) → ℝ) (m : Fin d → ℕ)
+    (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum (fun _ k ↦ c * Λ k) α f m a b x =
+      (ENNReal.ofReal |c|)⁻¹ ^ α.card * variationFiniteSum (fun _ ↦ Λ) α f m a b x := by
+  rw [variationFiniteSum_def, variationFiniteSum_def, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  have hprod : (∏ j ∈ α, |c * Λ (g j + 1)|) = |c| ^ α.card * ∏ j ∈ α, |Λ (g j + 1)| := by
+    simp only [abs_mul, Finset.prod_mul_distrib, Finset.prod_const]
+  have hrew : |mixedDiff f α (selectEndpoint a g) (selectEndpoint b g) x| /
+        (|c| ^ α.card * ∏ j ∈ α, |Λ (g j + 1)|) =
+      (|c| ^ α.card)⁻¹ *
+        (|mixedDiff f α (selectEndpoint a g) (selectEndpoint b g) x| / ∏ j ∈ α, |Λ (g j + 1)|) := by
+    ring
+  rw [hprod, hrew, ENNReal.ofReal_mul (inv_nonneg.mpr (pow_nonneg (abs_nonneg c) _)),
+    ← inv_pow |c| α.card, ENNReal.ofReal_pow (inv_nonneg.mpr (abs_nonneg c)),
+    ENNReal.ofReal_inv_of_pos (abs_pos.mpr hc)]
+
+theorem indexSetVariation_const_mul {d : ℕ} {c : ℝ} (hc : c ≠ 0) (Λ : ℕ → ℝ)
+    (α : Finset (Fin d)) (f : (Fin d → ℝ) → ℝ) :
+    indexSetVariation (fun _ k ↦ c * Λ k) α f =
+      (ENNReal.ofReal |c|)⁻¹ ^ α.card * indexSetVariation (fun _ ↦ Λ) α f := by
+  simp only [indexSetVariation_def, sliceVariation_def, variationFiniteSum_const_mul hc,
+    ← ENNReal.mul_iSup]
+
+theorem partialVariationIso_const_mul {d : ℕ} {c : ℝ} (hc : c ≠ 0) (Λ : ℕ → ℝ)
+    (f : (Fin d → ℝ) → ℝ) :
+    partialVariationIso d (fun k ↦ c * Λ k) f =
+      (ENNReal.ofReal |c|)⁻¹ * partialVariationIso d Λ f := by
+  simp only [partialVariationIso_def, partialVariation_def, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by simpa using indexSetVariation_const_mul hc Λ {i} f
+
+theorem bvLambda_eq_bvHardy_of_bounds (d : ℕ) {Λ : ℕ → ℝ} {c C : ℝ}
+    (hc : 0 < c) (hlow : ∀ k ≥ 1, c ≤ |Λ k|) (hhigh : ∀ k ≥ 1, |Λ k| ≤ C) :
+    BVLambda d Λ = BVHardy d := by
+  have hC_pos : 0 < C := lt_of_lt_of_le hc ((hlow 1 le_rfl).trans (hhigh 1 le_rfl))
+  have hconst : ∀ r : ℝ, r ≠ 0 → BVLambda d (fun k ↦ r * hardySeq k) = BVHardy d := fun r hr ↦ by
+    ext f; simp only [mem_bvLambda_iff, mem_bvHardy_iff, totalVariationIso_def, totalVariation_def,
+      ENNReal.sum_lt_top, mem_nonemptyIndexSets_iff]
+    refine ⟨fun h α hα ↦ ?_, fun h α hα ↦ ?_⟩
+    · have hpos : (ENNReal.ofReal |r|)⁻¹ ^ α.card ≠ 0 :=
+        pow_ne_zero _ (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)
+      exact (ENNReal.mul_lt_top_iff.mp (indexSetVariation_const_mul hr hardySeq α f ▸ h α hα)).elim
+        (fun ⟨_, ht⟩ ↦ ht) fun h0 ↦ h0.elim (fun h1 ↦ absurd h1 hpos) (· ▸ ENNReal.zero_lt_top)
+    · rw [indexSetVariation_const_mul hr hardySeq α f]
+      exact ENNReal.mul_lt_top
+        (ENNReal.pow_lt_top (ENNReal.inv_lt_top.mpr (ENNReal.ofReal_pos.mpr (abs_pos.mpr hr))))
+        (h α hα)
+  ext f; refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · rw [← hconst C hC_pos.ne']
+    exact bvMulti_subset_of_abs_le (fun _ k hk ↦ ⟨abs_pos.mp (hc.trans_le (hlow k hk)),
+      by simpa [hardySeq_apply, abs_of_pos hC_pos] using hhigh k hk⟩) hf
+  · rw [← hconst c hc.ne'] at hf
+    exact bvMulti_subset_of_abs_le (fun _ k hk ↦ ⟨by simp [hardySeq_apply, hc.ne'],
+      by simpa [hardySeq_apply, abs_of_pos hc] using hlow k hk⟩) hf
+
+theorem pbvLambda_eq_pbvHardy_of_bounds (d : ℕ) {Λ : ℕ → ℝ} {c C : ℝ}
+    (hc : 0 < c) (hlow : ∀ k ≥ 1, c ≤ |Λ k|) (hhigh : ∀ k ≥ 1, |Λ k| ≤ C) :
+    PBVLambda d Λ = PBVHardy d := by
+  have hC_pos : 0 < C := lt_of_lt_of_le hc ((hlow 1 le_rfl).trans (hhigh 1 le_rfl))
+  have hconst : ∀ r : ℝ, r ≠ 0 → PBVLambda d (fun k ↦ r * hardySeq k) = PBVHardy d := fun r hr ↦ by
+    ext f; simp only [mem_pbvLambda_iff, mem_pbvHardy_iff, partialVariationIso_const_mul hr]
+    refine ⟨fun h ↦ (ENNReal.mul_lt_top_iff.mp h).elim (fun ⟨_, ht⟩ ↦ ht) fun h0 ↦ h0.elim
+        (fun h1 ↦ absurd h1 (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top))
+        (· ▸ ENNReal.zero_lt_top),
+      fun h ↦ ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr (ENNReal.ofReal_pos.mpr (abs_pos.mpr hr)))
+        h⟩
+  ext f; refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · rw [← hconst C hC_pos.ne']
+    exact pbvMulti_subset_of_abs_le (fun _ k hk ↦ ⟨abs_pos.mp (hc.trans_le (hlow k hk)),
+      by simpa [hardySeq_apply, abs_of_pos hC_pos] using hhigh k hk⟩) hf
+  · rw [← hconst c hc.ne'] at hf
+    exact pbvMulti_subset_of_abs_le (fun _ k hk ↦ ⟨by simp [hardySeq_apply, hc.ne'],
+      by simpa [hardySeq_apply, abs_of_pos hc] using hlow k hk⟩) hf
+
+/-! ## Seminorm Properties and Linear Structure -/
+
+@[simp] theorem variationFiniteSum_zero {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (m : Fin d → ℕ) (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum Λ α 0 m a b x = 0 := by simp [variationFiniteSum]
+
+@[simp] theorem indexSetVariation_zero {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d)) :
+    indexSetVariation Λ α 0 = 0 := by simp [indexSetVariation, sliceVariation]
+
+@[simp] theorem totalVariation_zero {d : ℕ} (Λ : Fin d → ℕ → ℝ) :
+    totalVariation Λ 0 = 0 := by simp [totalVariation]
+
+@[simp] theorem partialVariation_zero {d : ℕ} (Λ : Fin d → ℕ → ℝ) :
+    partialVariation Λ 0 = 0 := by simp [partialVariation]
+
+@[simp] theorem variationFiniteSum_neg {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) (m : Fin d → ℕ) (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum Λ α (-f) m a b x = variationFiniteSum Λ α f m a b x := by
+  simp [variationFiniteSum]
+
+@[simp] theorem indexSetVariation_neg {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) :
+    indexSetVariation Λ α (-f) = indexSetVariation Λ α f := by
+  simp [indexSetVariation, sliceVariation]
+
+@[simp] theorem totalVariation_neg {d : ℕ} (Λ : Fin d → ℕ → ℝ) (f : (Fin d → ℝ) → ℝ) :
+    totalVariation Λ (-f) = totalVariation Λ f := by simp [totalVariation]
+
+@[simp] theorem partialVariation_neg {d : ℕ} (Λ : Fin d → ℕ → ℝ) (f : (Fin d → ℝ) → ℝ) :
+    partialVariation Λ (-f) = partialVariation Λ f := by simp [partialVariation]
+
+@[simp] theorem variationFiniteSum_smul {d : ℕ} (c : ℝ) (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) (m : Fin d → ℕ) (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum Λ α (fun y ↦ c * f y) m a b x =
+      ENNReal.ofReal |c| * variationFiniteSum Λ α f m a b x := by
+  simp only [variationFiniteSum_def, mixedDiff_smul, abs_mul, mul_div_assoc,
+    ENNReal.ofReal_mul (abs_nonneg c), Finset.mul_sum]
+
+@[simp] theorem indexSetVariation_smul {d : ℕ} (c : ℝ) (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f : (Fin d → ℝ) → ℝ) :
+    indexSetVariation Λ α (fun y ↦ c * f y) = ENNReal.ofReal |c| * indexSetVariation Λ α f := by
+  simp only [indexSetVariation_def, sliceVariation_def, variationFiniteSum_smul, ← ENNReal.mul_iSup]
+
+@[simp] theorem totalVariation_smul {d : ℕ} (c : ℝ) (Λ : Fin d → ℕ → ℝ) (f : (Fin d → ℝ) → ℝ) :
+    totalVariation Λ (fun y ↦ c * f y) = ENNReal.ofReal |c| * totalVariation Λ f := by
+  simp [totalVariation_def, Finset.mul_sum]
+
+@[simp] theorem partialVariation_smul {d : ℕ} (c : ℝ) (Λ : Fin d → ℕ → ℝ) (f : (Fin d → ℝ) → ℝ) :
+    partialVariation Λ (fun y ↦ c * f y) = ENNReal.ofReal |c| * partialVariation Λ f := by
+  simp [partialVariation_def, Finset.mul_sum]
+
+theorem variationFiniteSum_add_le {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f g : (Fin d → ℝ) → ℝ) (m : Fin d → ℕ) (a b : ∀ j : Fin d, Fin (m j) → ℝ) (x : Fin d → ℝ) :
+    variationFiniteSum Λ α (f + g) m a b x ≤
+      variationFiniteSum Λ α f m a b x + variationFiniteSum Λ α g m a b x := by
+  simp only [variationFiniteSum_def, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun gidx _ ↦ ?_
+  rw [mixedDiff_add]
+  refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
+  rw [← add_div]
+  exact div_le_div_of_nonneg_right (abs_add_le _ _) (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
+
+theorem indexSetVariation_add_le {d : ℕ} (Λ : Fin d → ℕ → ℝ) (α : Finset (Fin d))
+    (f g : (Fin d → ℝ) → ℝ) :
+    indexSetVariation Λ α (f + g) ≤ indexSetVariation Λ α f + indexSetVariation Λ α g :=
+  iSup₂_le fun x hx ↦ iSup_le fun m ↦ iSup_le fun a ↦ iSup_le fun b ↦ iSup_le fun hab ↦
+    (variationFiniteSum_add_le Λ α f g m a b x).trans (add_le_add
+      (variationFiniteSum_le_indexSetVariation Λ α f hab hx)
+      (variationFiniteSum_le_indexSetVariation Λ α g hab hx))
+
+theorem totalVariation_add_le {d : ℕ} (Λ : Fin d → ℕ → ℝ) (f g : (Fin d → ℝ) → ℝ) :
+    totalVariation Λ (f + g) ≤ totalVariation Λ f + totalVariation Λ g := by
+  simp only [totalVariation_def, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun α _ ↦ indexSetVariation_add_le Λ α f g
+
+theorem partialVariation_add_le {d : ℕ} (Λ : Fin d → ℕ → ℝ) (f g : (Fin d → ℝ) → ℝ) :
+    partialVariation Λ (f + g) ≤ partialVariation Λ f + partialVariation Λ g := by
+  simp only [partialVariation_def, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ ↦ indexSetVariation_add_le Λ {i} f g
+
+theorem partialVariation_sub_le {d : ℕ} (Λ : Fin d → ℕ → ℝ) (f g : (Fin d → ℝ) → ℝ) :
+    partialVariation Λ (f - g) ≤ partialVariation Λ f + partialVariation Λ g := by
+  simpa only [sub_eq_add_neg, partialVariation_neg] using partialVariation_add_le Λ f (-g)
+
+theorem zero_mem_bvMulti {d : ℕ} (Λ : Fin d → ℕ → ℝ) :
+    (0 : (Fin d → ℝ) → ℝ) ∈ BVMulti Λ := by simp
+
+theorem BVMulti.neg {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f : (Fin d → ℝ) → ℝ} (hf : f ∈ BVMulti Λ) :
+    -f ∈ BVMulti Λ := by simpa using hf
+
+theorem BVMulti.add {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f g : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ BVMulti Λ) (hg : g ∈ BVMulti Λ) : f + g ∈ BVMulti Λ :=
+  (totalVariation_add_le Λ f g).trans_lt (ENNReal.add_lt_top.mpr ⟨hf, hg⟩)
+
+theorem BVMulti.sub {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f g : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ BVMulti Λ) (hg : g ∈ BVMulti Λ) : f - g ∈ BVMulti Λ := by
+  rw [sub_eq_add_neg]; exact BVMulti.add hf (BVMulti.neg hg)
+
+theorem BVMulti.smul {d : ℕ} {Λ : Fin d → ℕ → ℝ} (c : ℝ) {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ BVMulti Λ) : (fun y ↦ c * f y) ∈ BVMulti Λ := by
+  rw [mem_bvMulti_iff, totalVariation_smul]; exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf
+
+theorem zero_mem_pbvMulti {d : ℕ} (Λ : Fin d → ℕ → ℝ) :
+    (0 : (Fin d → ℝ) → ℝ) ∈ PBVMulti Λ := by simp
+
+theorem PBVMulti.neg {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f : (Fin d → ℝ) → ℝ} (hf : f ∈ PBVMulti Λ) :
+    -f ∈ PBVMulti Λ := by simpa using hf
+
+theorem PBVMulti.add {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f g : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVMulti Λ) (hg : g ∈ PBVMulti Λ) : f + g ∈ PBVMulti Λ :=
+  (partialVariation_add_le Λ f g).trans_lt (ENNReal.add_lt_top.mpr ⟨hf, hg⟩)
+
+theorem PBVMulti.sub {d : ℕ} {Λ : Fin d → ℕ → ℝ} {f g : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVMulti Λ) (hg : g ∈ PBVMulti Λ) : f - g ∈ PBVMulti Λ := by
+  rw [sub_eq_add_neg]; exact PBVMulti.add hf (PBVMulti.neg hg)
+
+theorem PBVMulti.smul {d : ℕ} {Λ : Fin d → ℕ → ℝ} (c : ℝ) {f : (Fin d → ℝ) → ℝ}
+    (hf : f ∈ PBVMulti Λ) : (fun y ↦ c * f y) ∈ PBVMulti Λ := by
+  rw [mem_pbvMulti_iff, partialVariation_smul]; exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf
+
 
 /-! ## Non-Degenerate and Negative Carrier Witnesses -/
 

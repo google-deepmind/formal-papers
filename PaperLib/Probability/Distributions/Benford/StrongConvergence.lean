@@ -35,6 +35,11 @@ the unit circle, leading-digit frequencies, and positive scale invariance.
   convergence under positive rescaling.
 * `PaperLib.ProbabilityTheory.isStrongBenford_const_benfordMeasure`,
   `PaperLib.ProbabilityTheory.not_isStrongBenford_const`: non-vacuity and separation witnesses.
+
+## References
+
+* Bruce Fang, Ava Irons, Ella Lippelman, Steven J. Miller, *Benford Behavior in Stick
+  Fragmentation Problems*, arXiv:2508.17360 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

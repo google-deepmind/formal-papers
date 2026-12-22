@@ -67,11 +67,11 @@ $A \mapsto E_A(B)$ at eigenvalue coalescence.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-eigenspace-proj}`: `PaperLib.Matrix.eigenspaceProj`,
+- `PaperLib.Matrix.eigenspaceProj`,
   `PaperLib.Matrix.eigenspaceProj_def`, `PaperLib.Matrix.pinch`, `PaperLib.Matrix.pinch_def`,
   `PaperLib.Matrix.pinchLinearMap`, `PaperLib.Matrix.pinchLinearMap_def`,
   `PaperLib.Matrix.pinchLinearMap_apply`.
-- `\label{prop:an-matrix-eigenspace-proj-api}`:
+-
   `PaperLib.Matrix.eigenspaceProj_eq_zero_of_notMem_spectrum`,
   `PaperLib.Matrix.isStarProjection_eigenspaceProj`,
   `PaperLib.Matrix.isHermitian_eigenspaceProj`,
@@ -88,7 +88,7 @@ $A \mapsto E_A(B)$ at eigenvalue coalescence.
   `PaperLib.Matrix.IsHermitian.eigenspaceProj_unitary_conj`,
   `PaperLib.Matrix.IsHermitian.eigenspaceProj_map_ofReal`,
   `PaperLib.Matrix.eigenspaceProj_diagonal`.
-- `\label{thm:an-matrix-pinching-conditional-expectation}`:
+-
   `PaperLib.Matrix.pinch_eq_sum_of_subset_spectrum`, `PaperLib.Matrix.pinch_zero_right`,
   `PaperLib.Matrix.pinch_add`, `PaperLib.Matrix.pinch_sub`, `PaperLib.Matrix.pinch_neg`,
   `PaperLib.Matrix.pinch_smul`, `PaperLib.Matrix.conjTranspose_pinch`,
@@ -105,9 +105,14 @@ $A \mapsto E_A(B)$ at eigenvalue coalescence.
   `PaperLib.Matrix.IsHermitian.pinch_star_unitary_conj`,
   `PaperLib.Matrix.pinch_diagonal_apply_of_eq`, `PaperLib.Matrix.pinch_diagonal_apply_of_ne`,
   `PaperLib.Matrix.pinch_diagonal_of_injective`.
-- `\label{prop:an-matrix-pinching-witnesses}`:
+-
   `PaperLib.Matrix.pinching_posDef_offDiag_elimination_fin_two`,
   `PaperLib.Matrix.pinching_eigenvalue_coalescence_jump_fin_three`.
+
+## References
+
+* Trung Hoa Dinh, *On the Failure of the Upper Bound in the Refined BMV Conjecture and a
+  Pinching Correction*, arXiv:2605.17782 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -317,7 +322,8 @@ theorem IsHermitian.eigenspaceProj_unitary_conj {A : Matrix d d 𝕜} (hA : A.Is
   have hcfc := hUAU.cfc_mul_eq_mul_cfc hA hinter (Set.indicator {μ} 1)
   rw [← eigenspaceProj_def, ← eigenspaceProj_def] at hcfc
   have hmul := congr($hcfc * star (U : Matrix d d 𝕜))
-  have hUU' : (U : Matrix d d 𝕜) * star (U : Matrix d d 𝕜) = 1 := Unitary.mul_star_self_of_mem U.2
+  have hUU' : (U : Matrix d d 𝕜) * star (U : Matrix d d 𝕜) = 1 :=
+    Unitary.mul_star_self_of_mem U.property
   rwa [mul_assoc, hUU', mul_one] at hmul
 
 /-- Scalar-extension compatibility of `PaperLib.Matrix.eigenspaceProj` along `algebraMap ℝ 𝕜` for a

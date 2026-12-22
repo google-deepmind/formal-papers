@@ -13,7 +13,13 @@ import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 
 /-!
@@ -63,32 +69,11 @@ variable {d : ℕ}
     (ballOpens z r : Set (EuclideanSpace ℝ (Fin d))) = ball z r :=
   rfl
 
-private theorem w1p_value_sum_ae {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-    {ι : Type*} [Fintype ι] (w : ι → W1p volume Ω 2) :
-    ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
-      W1p.value (∑ i : ι, w i) x = ∑ i : ι, W1p.value (w i) x := by
-  have h : W1p.value (∑ i : ι, w i) = ∑ i : ι, W1p.value (w i) := by
-    simp only [← W1p.valueL_apply, map_sum]
-  rw [h]
-  exact Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ W1p.value (w i))
-
-private theorem w1p_value_add_ae {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-    (w₁ w₂ : W1p volume Ω 2) :
-    ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
-      W1p.value (w₁ + w₂) x = W1p.value w₁ x + W1p.value w₂ x := by
-  have h : W1p.value (w₁ + w₂) = W1p.value w₁ + W1p.value w₂ := by
-    rw [← W1p.valueL_apply, ← W1p.valueL_apply, ← W1p.valueL_apply, map_add]
-  rw [h]
-  exact Lp.coeFn_add (W1p.value w₁) (W1p.value w₂)
-
 theorem wkp_value_sum_ae {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     {ι : Type*} [Fintype ι] (w : ι → Wkp volume Ω 2 n) :
     ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),
-      Wkp.value n (∑ i : ι, w i) x = ∑ i : ι, Wkp.value n (w i) x := by
-  have h : Wkp.value n (∑ i : ι, w i) = ∑ i : ι, Wkp.value n (w i) := by
-    simp only [← Wkp.valueL_apply, map_sum]
-  rw [h]
-  exact Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ Wkp.value n (w i))
+      Wkp.value n (∑ i : ι, w i) x = ∑ i : ι, Wkp.value n (w i) x :=
+  Wkp.value_finsetSum_ae n Finset.univ w
 
 /-- Inclusion of test functions `𝓓(U, ℝ)` into `𝓓(V, ℝ)` along `U ≤ V`. -/
 @[expose] def testFunctionMono {U V : Opens (EuclideanSpace ℝ (Fin d))} (hUV : U ≤ V)
@@ -205,7 +190,7 @@ private theorem model_local_pde_rhs_cont {H : Opens (EuclideanSpace ℝ (Fin d))
       ∫ x in (H : Set (EuclideanSpace ℝ (Fin d))),
         (g a x * W1p.value z x +
           ∑ α : Fin d, W1p.value (G a α) x * w1pPartialDerivL α z x)) := by
-  let T : W1p volume H 2 →L[ℝ] ℝ := (innerSL ℝ (g a)).comp W1p.valueL +
+  let T : W1p volume H 2 →L[ℝ] ℝ := (innerSL ℝ (g a)).comp W1p.value +
     ∑ α : Fin d, (innerSL ℝ (W1p.value (G a α))).comp (w1pPartialDerivL α)
   refine T.continuous.congr fun z ↦ ?_
   have hg_i : Integrable (fun x ↦ g a x * W1p.value z x) (volume.restrict (H : Set _)) :=
@@ -220,7 +205,7 @@ private theorem model_local_pde_rhs_cont {H : Opens (EuclideanSpace ℝ (Fin d))
   congr 1
   · refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     dsimp only
-    rw [RCLike.inner_apply, conj_trivial, W1p.valueL_apply, mul_comm]
+    rw [RCLike.inner_apply, conj_trivial, mul_comm]
   · refine Finset.sum_congr rfl fun α _ ↦ ?_
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     dsimp only
@@ -357,17 +342,18 @@ private theorem model_local_forcing (isHalf : Bool) {R r_s M_A L_A Mη : ℝ}
     by_cases hxU : x ∈ (U : Set _)
     · rw [indicator_of_mem hxU, indicator_of_mem hxU, hx2 hxU]
     · rw [indicator_of_notMem hxU, indicator_of_notMem hxU]
-  · filter_upwards [w1p_value_add_ae
+  · filter_upwards [W1p.value_add_ae
         (W1p.localizeL (inf_le_left : U ≤ H) η hη hMη
           (fun x _ ↦ hηM x) (fun x _ ↦ hηgM x) hηs (Wkp.firstOrder 0 (F a α)))
         (∑ b : Fin d, ∑ β : Fin d, Gpart a α b β),
       W1p.value_localizeL_ae (inf_le_left : U ≤ H) hη hMη
         (fun x _ ↦ hηM x) (fun x _ ↦ hηgM x) hηs (Wkp.firstOrder 0 (F a α)),
-      w1p_value_sum_ae (fun b : Fin d ↦ ∑ β : Fin d, Gpart a α b β),
-      ae_all_iff.2 fun b ↦ w1p_value_sum_ae (fun β : Fin d ↦ Gpart a α b β),
+      W1p.value_finsetSum_ae Finset.univ (fun b : Fin d ↦ ∑ β : Fin d, Gpart a α b β),
+      ae_all_iff.2 fun b ↦
+        W1p.value_finsetSum_ae Finset.univ (fun β : Fin d ↦ Gpart a α b β),
       ae_all_iff.2 fun b ↦ ae_all_iff.2 fun β ↦ hGpart a α b β]
       with x hadd hloc hsum1 hsum2 hp
-    rw [hadd, hloc, hsum1, Wkp.value_firstOrder]
+    rw [hadd, Pi.add_apply, hloc, hsum1, Wkp.value_firstOrder]
     by_cases hxU : x ∈ (U : Set _)
     · rw [indicator_of_mem hxU, indicator_of_mem hxU, smul_eq_mul]
       congr 1

@@ -27,6 +27,11 @@ relationships with $\Phi$-dimensions:
 - **Examples**: `Metric.hausdorffDimMeasure_dirac`,
   `Metric.upperMinkowskiDimMeasure_dirac`, `Metric.hausdorffDimMeasure_volume_restrict_Icc`, and
   `Metric.upperMinkowskiDimMeasure_volume_restrict_Icc`.
+
+## References
+
+* Kathryn E. Hare, Franklin Mendivil, *The attainable almost sure large dimensions*,
+  arXiv:2604.09899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,8 +193,8 @@ private lemma exists_finset_ball_centers_totallyBounded {X : Type*} [PseudoMetri
   classical
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp hE (ρ / 2) (half_pos hρ)
   let t' : Finset X := ht_fin.toFinset.filter fun y ↦ (E ∩ ball y (ρ / 2)).Nonempty
-  have hchoose : ∀ y : t', ∃ z : X, z ∈ E ∩ ball y.1 (ρ / 2) := fun y ↦
-    (Finset.mem_filter.mp y.2).2
+  have hchoose : ∀ y : t', ∃ z : X, z ∈ E ∩ ball y.val (ρ / 2) := fun y ↦
+    (Finset.mem_filter.mp y.property).2
   choose g hg using hchoose
   refine ⟨t'.attach.image g, ?_, ?_⟩
   · intro x hx

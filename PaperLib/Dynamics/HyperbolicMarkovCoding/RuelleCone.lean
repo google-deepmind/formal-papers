@@ -149,18 +149,18 @@ private lemma coneMem_bddAbove [Finite ι] [Nonempty ι] {T : ι → ι → Prop
   classical
   have := Fintype.ofFinite ι
   let z : ι → OneSidedMarkovSpace T := fun b ↦ (exists_oneSided_val_zero hirr b).choose
-  have hz : ∀ b, (z b).1 0 = b := fun b ↦ (exists_oneSided_val_zero hirr b).choose_spec
+  have hz : ∀ b, (z b).val 0 = b := fun b ↦ (exists_oneSided_val_zero hirr b).choose_spec
   let M : ℝ := Real.exp (a * ρ) * Finset.univ.sup' Finset.univ_nonempty (fun b : ι ↦ u (z b))
   have hM_bdd : ∀ x, |u x| ≤ M := fun x ↦ by
     rw [abs_of_nonneg (hu.1 x)]
-    have hagr : OneSidedAgreesUpTo 1 x (z (x.1 0)) := fun k hk ↦ by
+    have hagr : OneSidedAgreesUpTo 1 x (z (x.val 0)) := fun k hk ↦ by
       have hk0 : k = 0 := by omega
-      subst hk0; exact (hz (x.1 0)).symm
-    calc u x ≤ Real.exp (a * ρ ^ 1) * u (z (x.1 0)) := hu.2 1 le_rfl x (z (x.1 0)) hagr
+      subst hk0; exact (hz (x.val 0)).symm
+    calc u x ≤ Real.exp (a * ρ ^ 1) * u (z (x.val 0)) := hu.2 1 le_rfl x (z (x.val 0)) hagr
       _ ≤ M := by
           rw [pow_one]
           exact mul_le_mul_of_nonneg_left
-            (Finset.le_sup' (fun b : ι ↦ u (z b)) (Finset.mem_univ (x.1 0))) (Real.exp_pos _).le
+            (Finset.le_sup' (fun b : ι ↦ u (z b)) (Finset.mem_univ (x.val 0))) (Real.exp_pos _).le
   have hsup_bdd : BddAbove (range fun x ↦ |u x|) := ⟨M, by rintro _ ⟨x, rfl⟩; exact hM_bdd x⟩
   have habs_le : ∀ x, |u x| ≤ oneSidedSupNorm u := fun x ↦ by
     rw [oneSidedSupNorm_def]; exact le_csSup hsup_bdd ⟨x, rfl⟩
@@ -396,7 +396,7 @@ private lemma posConeMem_sftBranchTransferOp [Fintype ι] [DecidableEq ι] {T : 
     PosConeMem T ρ (((1 + ρ) / 2) * coneParam ρ ψ)
       (sftBranchTransferOp T (fun y ↦ Real.exp (ψ y)) f) := by
   refine ⟨fun x ↦ ?_, coneMem_sftBranchTransferOp hρ0 hρ1 hψ hf.2⟩
-  obtain ⟨b, hb⟩ := exists_predecessor_of_isPrimitive hprim (x.1 0)
+  obtain ⟨b, hb⟩ := exists_predecessor_of_isPrimitive hprim (x.val 0)
   rw [sftBranchTransferOp_def]
   refine Finset.sum_pos' (fun a _ ↦
       mul_nonneg (branchWeight_nonneg (fun _ ↦ (Real.exp_pos _).le) a x) (hf.1 _).le)
@@ -487,25 +487,25 @@ private lemma exists_ratio_bound_iterate_N [Fintype ι] [DecidableEq ι] [Nonemp
   refine ⟨N, K₀, hN_pos, hK₀, fun f hf x y ↦ ?_⟩
   let z : ι → OneSidedMarkovSpace T := fun b ↦
     (exists_oneSided_val_zero hprim.isIrreducible b).choose
-  have hz : ∀ b, (z b).1 0 = b := fun b ↦
+  have hz : ∀ b, (z b).val 0 = b := fun b ↦
     (exists_oneSided_val_zero hprim.isIrreducible b).choose_spec
   let vlo : ι → ℝ := fun b ↦ Real.exp (-(a * ρ)) * f (z b)
   let vhi : ι → ℝ := fun b ↦ Real.exp (a * ρ) * f (z b)
-  have hlo : ∀ w, vlo (w.1 0) ≤ f w := fun w ↦ by
+  have hlo : ∀ w, vlo (w.val 0) ≤ f w := fun w ↦ by
     dsimp [vlo]
-    have hagr : OneSidedAgreesUpTo 1 (z (w.1 0)) w := fun k hk ↦ by
+    have hagr : OneSidedAgreesUpTo 1 (z (w.val 0)) w := fun k hk ↦ by
       have hk0 : k = 0 := by omega
-      subst hk0; exact hz (w.1 0)
-    have h1 := hf.2.2 1 le_rfl (z (w.1 0)) w hagr
+      subst hk0; exact hz (w.val 0)
+    have h1 := hf.2.2 1 le_rfl (z (w.val 0)) w hagr
     rw [pow_one] at h1
     have h2 := mul_le_mul_of_nonneg_left h1 (Real.exp_pos (-(a * ρ))).le
     rwa [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at h2
-  have hhi : ∀ w, f w ≤ vhi (w.1 0) := fun w ↦ by
+  have hhi : ∀ w, f w ≤ vhi (w.val 0) := fun w ↦ by
     dsimp [vhi]
-    have hagr : OneSidedAgreesUpTo 1 w (z (w.1 0)) := fun k hk ↦ by
+    have hagr : OneSidedAgreesUpTo 1 w (z (w.val 0)) := fun k hk ↦ by
       have hk0 : k = 0 := by omega
-      subst hk0; exact (hz (w.1 0)).symm
-    simpa [pow_one] using hf.2.2 1 le_rfl w (z (w.1 0)) hagr
+      subst hk0; exact (hz (w.val 0)).symm
+    simpa [pow_one] using hf.2.2 1 le_rfl w (z (w.val 0)) hagr
   have hbx := (sftBranchTransferOp_iterate_vecMul_bounds (abs_apply_le_oneSidedSupNorm hψ)
     (fun b ↦ mul_nonneg (Real.exp_pos _).le (hf.1 _).le)
     (fun b ↦ mul_nonneg (Real.exp_pos _).le (hf.1 _).le) hlo hhi N x).2
@@ -514,18 +514,19 @@ private lemma exists_ratio_bound_iterate_N [Fintype ι] [DecidableEq ι] [Nonemp
     (fun b ↦ mul_nonneg (Real.exp_pos _).le (hf.1 _).le) hlo hhi N y).1
   let S : ℝ := ∑ b : ι, f (z b)
   have hS_nn : 0 ≤ S := Finset.sum_nonneg fun b _ ↦ (hf.1 _).le
-  have hvhi_le : (vhi ᵥ* MN) (x.1 0) ≤ Real.exp (a * ρ) * cmax * S := by
-    rw [show (vhi ᵥ* MN) (x.1 0) = ∑ b : ι, Real.exp (a * ρ) * f (z b) * MN b (x.1 0) from rfl,
+  have hvhi_le : (vhi ᵥ* MN) (x.val 0) ≤ Real.exp (a * ρ) * cmax * S := by
+    rw [show (vhi ᵥ* MN) (x.val 0) = ∑ b : ι, Real.exp (a * ρ) * f (z b) * MN b (x.val 0) from rfl,
       Finset.mul_sum]
     refine Finset.sum_le_sum fun b _ ↦ ?_
-    have h1 := mul_le_mul_of_nonneg_left (hcmax_ge b (x.1 0))
+    have h1 := mul_le_mul_of_nonneg_left (hcmax_ge b (x.val 0))
       (mul_nonneg (Real.exp_pos (a * ρ)).le (hf.1 (z b)).le)
     linarith
-  have hvlo_ge : Real.exp (-(a * ρ)) * cmin * S ≤ (vlo ᵥ* MN) (y.1 0) := by
-    rw [show (vlo ᵥ* MN) (y.1 0) = ∑ b : ι, Real.exp (-(a * ρ)) * f (z b) * MN b (y.1 0) from rfl,
+  have hvlo_ge : Real.exp (-(a * ρ)) * cmin * S ≤ (vlo ᵥ* MN) (y.val 0) := by
+    rw [show (vlo ᵥ* MN) (y.val 0) =
+        ∑ b : ι, Real.exp (-(a * ρ)) * f (z b) * MN b (y.val 0) from rfl,
       Finset.mul_sum]
     refine Finset.sum_le_sum fun b _ ↦ ?_
-    have h1 := mul_le_mul_of_nonneg_left (hcmin_le b (y.1 0))
+    have h1 := mul_le_mul_of_nonneg_left (hcmin_le b (y.val 0))
       (mul_nonneg (Real.exp_pos (-(a * ρ))).le (hf.1 (z b)).le)
     linarith
   have hK₀_exp : Real.exp K₀ =
@@ -534,7 +535,7 @@ private lemma exists_ratio_bound_iterate_N [Fintype ι] [DecidableEq ι] [Nonemp
     rw [Real.exp_add, Real.exp_add,
       Real.exp_log (div_pos (hcmin_pos.trans_le hcmin_le_cmax) hcmin_pos)]
   calc (sftBranchTransferOp T (fun z ↦ Real.exp (ψ z)))^[N] f x
-      ≤ Real.exp ((N : ℝ) * Bψ) * (vhi ᵥ* MN) (x.1 0) := hbx
+      ≤ Real.exp ((N : ℝ) * Bψ) * (vhi ᵥ* MN) (x.val 0) := hbx
     _ ≤ Real.exp ((N : ℝ) * Bψ) * (Real.exp (a * ρ) * cmax * S) :=
         mul_le_mul_of_nonneg_left hvhi_le (Real.exp_pos _).le
     _ = Real.exp K₀ * (Real.exp (-(N : ℝ) * Bψ) * (Real.exp (-(a * ρ)) * cmin * S)) := by
@@ -551,7 +552,7 @@ private lemma exists_ratio_bound_iterate_N [Fintype ι] [DecidableEq ι] [Nonemp
               rw [h1, h2, h3]
           _ = (cmax / cmin) * Real.exp (2 * (N : ℝ) * Bψ) * Real.exp (2 * a * ρ) *
                 (Real.exp (-(N : ℝ) * Bψ) * (Real.exp (-(a * ρ)) * cmin * S)) := by ring
-    _ ≤ Real.exp K₀ * (Real.exp (-(N : ℝ) * Bψ) * (vlo ᵥ* MN) (y.1 0)) :=
+    _ ≤ Real.exp K₀ * (Real.exp (-(N : ℝ) * Bψ) * (vlo ᵥ* MN) (y.val 0)) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hvlo_ge (Real.exp_pos _).le)
           (Real.exp_pos _).le
     _ ≤ Real.exp K₀ * (sftBranchTransferOp T (fun z ↦ Real.exp (ψ z)))^[N] f y :=

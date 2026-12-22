@@ -7,7 +7,10 @@ import PaperLib.Optimization.GameTheory.InverseVariationalInequality
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak Regularity and Generalized Opial Convergence
@@ -62,6 +65,9 @@ strong convergence in finite-dimensional Hilbert spaces.
   1990. DOI: 10.1017/cbo9780511526152.
 - V. Berinde, *Iterative Approximation of Fixed Points*, Springer, 2007.
   DOI: 10.1007/978-3-540-72234-2.
+* Kay Barshad, Aviv Gibali, Simeon Reich, *Unrestricted Douglas-Rachford algorithms for solving
+  convex feasibility problems in Hilbert space*, arXiv:2204.00275 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -127,7 +133,7 @@ theorem lipschitzWith_one_isWeaklyRegularOn [CompleteSpace E] {C : Set E}
     IsWeaklyRegularOn C S := by
   intro x z hx_weak hres
   have hz_mem : z ∈ C :=
-    hconv.mem_of_tendsto_weak hcl (fun n ↦ (x n).2) hx_weak
+    hconv.mem_of_tendsto_weak hcl (fun n ↦ (x n).property) hx_weak
   let P : E → E := GameTheory.hilbertProjection C hne hcl.isComplete hconv
   let S' : E → E := fun y ↦ S ⟨P y, GameTheory.hilbertProjection_mem C hne hcl.isComplete hconv y⟩
   have hP : LipschitzWith 1 P :=
@@ -144,7 +150,7 @@ theorem lipschitzWith_one_isWeaklyRegularOn [CompleteSpace E] {C : Set E}
   have hres' : Tendsto (fun n ↦ (x n : E) - S' (x n : E)) atTop (𝓝 0) := by
     have hcongr : ∀ n : ℕ, (x n : E) - S' (x n : E) = -(S (x n) - (x n : E)) := fun n ↦ by
       have hPx : P (x n : E) = (x n : E) :=
-        GameTheory.hilbertProjection_eq_self hne hcl.isComplete hconv (x n).2
+        GameTheory.hilbertProjection_eq_self hne hcl.isComplete hconv (x n).property
       have hsub :
           (⟨P (x n : E),
             GameTheory.hilbertProjection_mem C hne hcl.isComplete hconv (x n : E)⟩ : ↥C) = x n :=
@@ -207,25 +213,25 @@ theorem genOpial_tendsto_toWeakSpace [CompleteSpace E] {C : Set E}
       ∀ x z : ↥C, z ∈ Function.fixedPoints (T n) → ‖(T n x : E) - (z : E)‖ ≤ ‖(x : E) - (z : E)‖)
     (hfix_sub : ∀ z : ↥C, S z = (z : E) → ∀ n : ℕ, T n z = z)
     (x₀ : ↥C)
-    (hres : Tendsto (fun n ↦ ‖S (stepSeq x₀ T n) - (stepSeq x₀ T n).1‖) atTop (𝓝 0)) :
+    (hres : Tendsto (fun n ↦ ‖S (stepSeq x₀ T n) - (stepSeq x₀ T n).val‖) atTop (𝓝 0)) :
     ∃! x_star : ↥C, S x_star = (x_star : E) ∧
-      Tendsto (fun n ↦ toWeakSpace ℝ E (stepSeq x₀ T n).1) atTop
+      Tendsto (fun n ↦ toWeakSpace ℝ E (stepSeq x₀ T n).val) atTop
         (𝓝 (toWeakSpace ℝ E (x_star : E))) := by
   let x : ℕ → ↥C := stepSeq x₀ T
   let F : Set E := Subtype.val '' {z : ↥C | S z = (z : E)}
   have hF_ne : F.Nonempty := by
     obtain ⟨z, hz⟩ := hS_fix
     exact ⟨(z : E), z, hz, rfl⟩
-  have hfejer : Metric.IsFejerMonotone F (fun n ↦ (x n).1) := by
+  have hfejer : Metric.IsFejerMonotone F (fun n ↦ (x n).val) := by
     rw [Metric.isFejerMonotone_iff]
     rintro w ⟨z, hz, rfl⟩ n
     rw [dist_eq_norm, dist_eq_norm]
     exact (hT_qne n).2 (x n) z (hfix_sub z hz n)
   have hcluster : ∀ φ : ℕ → ℕ, StrictMono φ → ∀ w : E,
-      Tendsto (fun k ↦ toWeakSpace ℝ E (x (φ k)).1) atTop (𝓝 (toWeakSpace ℝ E w)) →
+      Tendsto (fun k ↦ toWeakSpace ℝ E (x (φ k)).val) atTop (𝓝 (toWeakSpace ℝ E w)) →
       w ∈ F := by
     intro φ hφ w hw
-    have hres_sub : Tendsto (fun k ↦ S (x (φ k)) - (x (φ k)).1) atTop (𝓝 0) :=
+    have hres_sub : Tendsto (fun k ↦ S (x (φ k)) - (x (φ k)).val) atTop (𝓝 0) :=
       tendsto_zero_iff_norm_tendsto_zero.mpr (hres.comp hφ.tendsto_atTop)
     obtain ⟨hwC, hSw⟩ := hS (fun k ↦ x (φ k)) w hw hres_sub
     exact ⟨⟨w, hwC⟩, hSw, rfl⟩
@@ -267,12 +273,12 @@ theorem genOpial_tendsto_toWeakSpace_univ [CompleteSpace E]
     have hz' : (z : E) ∈ ⋂ k : ℕ, Function.fixedPoints (T k) := hfix_sub hz
     exact Subtype.ext (Set.mem_iInter.mp hz' n).eq
   let x₀u : ↥(Set.univ : Set E) := ⟨x₀, Set.mem_univ _⟩
-  have hrec : ∀ n : ℕ, (stepSeq x₀u Tu n).1 = stepSeq x₀ T n := fun n ↦ by
+  have hrec : ∀ n : ℕ, (stepSeq x₀u Tu n).val = stepSeq x₀ T n := fun n ↦ by
     induction n with
     | zero => rfl
     | succ n ih => exact congrArg (T n) ih
   have hres' : Tendsto
-      (fun n ↦ ‖Su (stepSeq x₀u Tu n) - (stepSeq x₀u Tu n).1‖)
+      (fun n ↦ ‖Su (stepSeq x₀u Tu n) - (stepSeq x₀u Tu n).val‖)
       atTop (𝓝 0) := by
     refine hres.congr fun n ↦ ?_
     dsimp only [Su]
@@ -313,7 +319,7 @@ theorem opial_tendsto_toWeakSpace [CompleteSpace E] {C : Set E}
     | zero => rfl
     | succ n ih =>
       rw [stepSeq_succ, ih, Function.iterate_succ_apply']
-  have hres : Tendsto (fun n ↦ ‖S (stepSeq x₀ (fun _ ↦ T) n) - (stepSeq x₀ (fun _ ↦ T) n).1‖)
+  have hres : Tendsto (fun n ↦ ‖S (stepSeq x₀ (fun _ ↦ T) n) - (stepSeq x₀ (fun _ ↦ T) n).val‖)
       atTop (𝓝 0) := by
     refine (hT_areg x₀).congr fun n ↦ ?_
     dsimp only [S]

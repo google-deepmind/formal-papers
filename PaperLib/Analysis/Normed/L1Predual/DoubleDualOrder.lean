@@ -23,10 +23,10 @@ characterization of real $L_1$-preduals:
 
 ## Source correspondence
 
-* `\label{sec:l1predual_double_dual_order}` — `PaperLib.Analysis.Normed.L1Predual`.
-* `\label{thm:almost_four_ball_bidual}` —
+* — `PaperLib.Analysis.Normed.L1Predual`.
+* —
   `PaperLib.Analysis.Normed.L1Predual.hasAlmostFourBallIntersectionProperty_doubleDual_fourBall`.
-* `\label{thm:dual_am_space}` — `PaperLib.Analysis.Normed.L1Predual.DualAMSpace`,
+* — `PaperLib.Analysis.Normed.L1Predual.DualAMSpace`,
   `PaperLib.Analysis.Normed.L1Predual.DualAMSpace.ofHasFourBall`.
 
 ## References
@@ -35,6 +35,8 @@ characterization of real $L_1$-preduals:
   Theorem 6.1, DOI: `10.1090/memo/0048`.
 * H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer (1974), Chapter 7, DOI: `10.1007/978-3-642-65762-7`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,16 +73,16 @@ theorem hasAlmostFourBallIntersectionProperty_doubleDual_fourBall
     FiniteDimensional ℝ p.1 ∧ 0 < p.2 ∧ p.2 < 1 / 2 }
   let K (p : Idx) : Set (WeakDual ℝ (StrongDual ℝ X)) :=
     (toStrongDual ⁻¹' closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) M) ∩
-      ⋂ (i : Fin 4) (g : p.1.1),
+      ⋂ (i : Fin 4) (g : p.val.1),
         { w : WeakDual ℝ (StrongDual ℝ X) |
-          |w g.1 - u i g.1| ≤ (1 + 2 * p.1.2) * r i * ‖g.1‖ }
+          |w g.val - u i g.val| ≤ (1 + 2 * p.val.2) * r i * ‖g.val‖ }
   have hK_closed : ∀ p : Idx, IsClosed (K p) := by
     intro p
     refine (WeakDual.isCompact_closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) M).isClosed.inter
       ?_
     refine isClosed_iInter fun i ↦ isClosed_iInter fun g ↦ ?_
     exact isClosed_le
-      (continuous_abs.comp ((WeakDual.eval_continuous g.1).sub continuous_const))
+      (continuous_abs.comp ((WeakDual.continuous_eval continuous_id g.val).sub continuous_const))
       continuous_const
   have hK_compact : ∀ p : Idx, IsCompact (K p) := fun p ↦
     (WeakDual.isCompact_closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) M).of_isClosed_subset
@@ -150,16 +152,16 @@ theorem hasAlmostFourBallIntersectionProperty_doubleDual_fourBall
       dsimp only [M]
       nlinarith [norm_nonneg (u 0), hr 0]
     · refine mem_iInter.mpr fun i ↦ mem_iInter.mpr fun g ↦ ?_
-      change |jz g.1 - u i g.1| ≤ (1 + 2 * δ) * r i * ‖g.1‖
-      have hgu : g.1 (x i) = u i g.1 := hTdual (uV i) g.1 g.2
-      have heq : jz g.1 - u i g.1 = g.1 (z - x i) := by
+      change |jz g.val - u i g.val| ≤ (1 + 2 * δ) * r i * ‖g.val‖
+      have hgu : g.val (x i) = u i g.val := hTdual (uV i) g.val g.property
+      have heq : jz g.val - u i g.val = g.val (z - x i) := by
         rw [map_sub, hgu]; rfl
       rw [heq]
-      calc |g.1 (z - x i)|
-        _ = ‖g.1 (z - x i)‖ := (Real.norm_eq_abs _).symm
-        _ ≤ ‖g.1‖ * ‖z - x i‖ := g.1.le_opNorm _
-        _ ≤ ‖g.1‖ * ((1 + 2 * δ) * r i) := mul_le_mul_of_nonneg_left (hzx i) (norm_nonneg _)
-        _ = (1 + 2 * δ) * r i * ‖g.1‖ := by ring
+      calc |g.val (z - x i)|
+        _ = ‖g.val (z - x i)‖ := (Real.norm_eq_abs _).symm
+        _ ≤ ‖g.val‖ * ‖z - x i‖ := g.val.le_opNorm _
+        _ ≤ ‖g.val‖ * ((1 + 2 * δ) * r i) := mul_le_mul_of_nonneg_left (hzx i) (norm_nonneg _)
+        _ = (1 + 2 * δ) * r i * ‖g.val‖ := by ring
   have hK_dir : Directed (· ⊇ ·) K := by
     rintro ⟨⟨G₁, δ₁⟩, hG₁, hδ₁p, hδ₁h⟩ ⟨⟨G₂, δ₂⟩, hG₂, hδ₂p, hδ₂h⟩
     have _ : FiniteDimensional ℝ G₁ := hG₁
@@ -169,20 +171,20 @@ theorem hasAlmostFourBallIntersectionProperty_doubleDual_fourBall
     refine ⟨p, ?_, ?_⟩
     · rintro w ⟨hwM, hwI⟩
       refine ⟨hwM, mem_iInter.mpr fun i ↦ mem_iInter.mpr fun g ↦ ?_⟩
-      have hmem : |w g.1 - u i g.1| ≤ (1 + 2 * min δ₁ δ₂) * r i * ‖g.1‖ :=
-        mem_iInter.mp (mem_iInter.mp hwI i) ⟨g.1, Submodule.mem_sup_left g.2⟩
+      have hmem : |w g.val - u i g.val| ≤ (1 + 2 * min δ₁ δ₂) * r i * ‖g.val‖ :=
+        mem_iInter.mp (mem_iInter.mp hwI i) ⟨g.val, Submodule.mem_sup_left g.property⟩
       have hle : min δ₁ δ₂ ≤ δ₁ := min_le_left _ _
-      change |w g.1 - u i g.1| ≤ (1 + 2 * δ₁) * r i * ‖g.1‖
+      change |w g.val - u i g.val| ≤ (1 + 2 * δ₁) * r i * ‖g.val‖
       exact hmem.trans (mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right (by linarith) (hr i).le) (norm_nonneg g.1))
+        (mul_le_mul_of_nonneg_right (by linarith) (hr i).le) (norm_nonneg g.val))
     · rintro w ⟨hwM, hwI⟩
       refine ⟨hwM, mem_iInter.mpr fun i ↦ mem_iInter.mpr fun g ↦ ?_⟩
-      have hmem : |w g.1 - u i g.1| ≤ (1 + 2 * min δ₁ δ₂) * r i * ‖g.1‖ :=
-        mem_iInter.mp (mem_iInter.mp hwI i) ⟨g.1, Submodule.mem_sup_right g.2⟩
+      have hmem : |w g.val - u i g.val| ≤ (1 + 2 * min δ₁ δ₂) * r i * ‖g.val‖ :=
+        mem_iInter.mp (mem_iInter.mp hwI i) ⟨g.val, Submodule.mem_sup_right g.property⟩
       have hle : min δ₁ δ₂ ≤ δ₂ := min_le_right _ _
-      change |w g.1 - u i g.1| ≤ (1 + 2 * δ₂) * r i * ‖g.1‖
+      change |w g.val - u i g.val| ≤ (1 + 2 * δ₂) * r i * ‖g.val‖
       exact hmem.trans (mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right (by linarith) (hr i).le) (norm_nonneg g.1))
+        (mul_le_mul_of_nonneg_right (by linarith) (hr i).le) (norm_nonneg g.val))
   have hIdx_ne : Nonempty Idx := ⟨⟨(⊥, 1 / 4), inferInstance, by norm_num, by norm_num⟩⟩
   obtain ⟨w, hw⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     K hK_dir hK_ne hK_compact hK_closed
@@ -716,21 +718,21 @@ private lemma exists_sup_coneLe {e : StrongDual ℝ E}
   let K (v : U) : Set (WeakDual ℝ E) :=
     (toStrongDual ⁻¹' closedBall (u₁ + R • e) R) ∩
       (toStrongDual ⁻¹' closedBall (u₂ + R • e) R) ∩
-      (toStrongDual ⁻¹' closedBall (v.1 - R • e) R)
+      (toStrongDual ⁻¹' closedBall (v.val - R • e) R)
   have hK_mem : ∀ (v : U) (w : StrongDual ℝ E),
-      StrongDual.toWeakDual w ∈ K v ↔ coneLe e u₁ w ∧ coneLe e u₂ w ∧ coneLe e w v.1 := by
+      StrongDual.toWeakDual w ∈ K v ↔ coneLe e u₁ w ∧ coneLe e u₂ w ∧ coneLe e w v.val := by
     intro v w
     change (w ∈ closedBall (u₁ + R • e) R ∧ w ∈ closedBall (u₂ + R • e) R) ∧
-      w ∈ closedBall (v.1 - R • e) R ↔ _
+      w ∈ closedBall (v.val - R • e) R ↔ _
     simp only [mem_closedBall_add_iff_coneLe he_ext he1 h4 _ _ hRnn,
       mem_closedBall_sub_iff_coneLe he_ext he1 h4 _ _ hRnn]
     constructor
     · rintro ⟨⟨⟨h1, -⟩, ⟨h2, -⟩⟩, ⟨-, h3⟩⟩; exact ⟨h1, h2, h3⟩
     · rintro ⟨h1, h2, h3⟩
-      have hwM : coneLe e w (M • e) := coneLe_trans h3 v.2.2.2
+      have hwM : coneLe e w (M • e) := coneLe_trans h3 v.property.2.2
       have h1' := (hball_sub u₁ w h1 hu1_lo hwM).1
       have h2' := (hball_sub u₂ w h2 hu2_lo hwM).1
-      have h3' := (hball_sub w v.1 h3 (coneLe_trans hu1_lo h1) v.2.2.2).2
+      have h3' := (hball_sub w v.val h3 (coneLe_trans hu1_lo h1) v.property.2.2).2
       exact ⟨⟨⟨h1, h1'⟩, ⟨h2, h2'⟩⟩, ⟨h3', h3⟩⟩
   have hK_closed : ∀ v : U, IsClosed (K v) := fun v ↦
     ((WeakDual.isCompact_closedBall _ R).isClosed.inter
@@ -740,22 +742,23 @@ private lemma exists_sup_coneLe {e : StrongDual ℝ E}
     (WeakDual.isCompact_closedBall (u₁ + R • e) R).of_isClosed_subset (hK_closed v)
       (inter_subset_left.trans inter_subset_left)
   have hK_ne : ∀ v : U, (K v).Nonempty := fun v ↦
-    ⟨StrongDual.toWeakDual v.1, (hK_mem v v.1).mpr ⟨v.2.1, v.2.2.1, coneLe_refl e v.1⟩⟩
+    ⟨StrongDual.toWeakDual v.val,
+        (hK_mem v v.val).mpr ⟨v.property.1, v.property.2.1, coneLe_refl e v.val⟩⟩
   have hK_dir : Directed (· ⊇ ·) K := by
     intro v₁ v₂
     obtain ⟨z, hz1, hz2, hzv1, hzv2⟩ :=
-      coneLe_riesz_interp he_ext he1 h4 v₁.2.1 v₂.2.1 v₁.2.2.1 v₂.2.2.1
-    refine ⟨⟨z, hz1, hz2, coneLe_trans hzv1 v₁.2.2.2⟩, ?_, ?_⟩
+      coneLe_riesz_interp he_ext he1 h4 v₁.property.1 v₂.property.1 v₁.property.2.1 v₂.property.2.1
+    refine ⟨⟨z, hz1, hz2, coneLe_trans hzv1 v₁.property.2.2⟩, ?_, ?_⟩
     · intro w hw
-      have h := (hK_mem ⟨z, hz1, hz2, coneLe_trans hzv1 v₁.2.2.2⟩ (toStrongDual w)).mp hw
+      have h := (hK_mem ⟨z, hz1, hz2, coneLe_trans hzv1 v₁.property.2.2⟩ (toStrongDual w)).mp hw
       exact (hK_mem v₁ (toStrongDual w)).mpr ⟨h.1, h.2.1, coneLe_trans h.2.2 hzv1⟩
     · intro w hw
-      have h := (hK_mem ⟨z, hz1, hz2, coneLe_trans hzv1 v₁.2.2.2⟩ (toStrongDual w)).mp hw
+      have h := (hK_mem ⟨z, hz1, hz2, coneLe_trans hzv1 v₁.property.2.2⟩ (toStrongDual w)).mp hw
       exact (hK_mem v₂ (toStrongDual w)).mpr ⟨h.1, h.2.1, coneLe_trans h.2.2 hzv2⟩
   obtain ⟨sW, hsW⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     K hK_dir hK_ne hK_compact hK_closed
   let s : StrongDual ℝ E := toStrongDual sW
-  have hs_all : ∀ v : U, coneLe e u₁ s ∧ coneLe e u₂ s ∧ coneLe e s v.1 := fun v ↦
+  have hs_all : ∀ v : U, coneLe e u₁ s ∧ coneLe e u₂ s ∧ coneLe e s v.val := fun v ↦
     (hK_mem v s).mp (mem_iInter.mp hsW v)
   have hs0 := hs_all ⟨M • e, hu1_le, hu2_le, coneLe_refl e _⟩
   refine ⟨s, hs0.1, hs0.2.1, fun v hv1 hv2 ↦ ?_⟩
@@ -812,37 +815,37 @@ private lemma exists_sSup_coneLe {e : StrongDual ℝ E}
   have hIdx_ne : Nonempty Idx :=
     ⟨⟨(a₀, u₀), coneLe_refl e a₀, fun _ hv ↦ hv a₀ ha₀, hu₀, coneLe_refl e u₀⟩⟩
   let K (p : Idx) : Set (WeakDual ℝ E) :=
-    (toStrongDual ⁻¹' closedBall (p.1.1 + R • e) R) ∩
-      (toStrongDual ⁻¹' closedBall (p.1.2 - R • e) R)
+    (toStrongDual ⁻¹' closedBall (p.val.1 + R • e) R) ∩
+      (toStrongDual ⁻¹' closedBall (p.val.2 - R • e) R)
   have hK_mem : ∀ (p : Idx) (w : StrongDual ℝ E),
-      StrongDual.toWeakDual w ∈ K p ↔ coneLe e p.1.1 w ∧ coneLe e w p.1.2 := by
+      StrongDual.toWeakDual w ∈ K p ↔ coneLe e p.val.1 w ∧ coneLe e w p.val.2 := by
     intro p w
-    change w ∈ closedBall (p.1.1 + R • e) R ∧ w ∈ closedBall (p.1.2 - R • e) R ↔ _
+    change w ∈ closedBall (p.val.1 + R • e) R ∧ w ∈ closedBall (p.val.2 - R • e) R ↔ _
     simp only [mem_closedBall_add_iff_coneLe he_ext he1 h4 _ _ hRnn,
       mem_closedBall_sub_iff_coneLe he_ext he1 h4 _ _ hRnn]
     constructor
     · rintro ⟨⟨h1, -⟩, ⟨-, h2⟩⟩; exact ⟨h1, h2⟩
     · rintro ⟨h1, h2⟩
-      have hp1_lo : coneLe e ((-M) • e) p.1.1 := coneLe_trans ha0_lo p.2.1
-      have hp2_hi : coneLe e p.1.2 (M • e) := coneLe_trans p.2.2.2.2 hu0_hi
+      have hp1_lo : coneLe e ((-M) • e) p.val.1 := coneLe_trans ha0_lo p.property.1
+      have hp2_hi : coneLe e p.val.2 (M • e) := coneLe_trans p.property.2.2.2 hu0_hi
       have hw_hi : coneLe e w (M • e) := coneLe_trans h2 hp2_hi
       have hw_lo : coneLe e ((-M) • e) w := coneLe_trans hp1_lo h1
-      exact ⟨⟨h1, (hball_sub p.1.1 w h1 hp1_lo hw_hi).1⟩,
-        ⟨(hball_sub w p.1.2 h2 hw_lo hp2_hi).2, h2⟩⟩
+      exact ⟨⟨h1, (hball_sub p.val.1 w h1 hp1_lo hw_hi).1⟩,
+        ⟨(hball_sub w p.val.2 h2 hw_lo hp2_hi).2, h2⟩⟩
   have hK_closed : ∀ p : Idx, IsClosed (K p) := fun p ↦
     (WeakDual.isCompact_closedBall _ R).isClosed.inter (WeakDual.isCompact_closedBall _ R).isClosed
   have hK_compact : ∀ p : Idx, IsCompact (K p) := fun p ↦
     (WeakDual.isCompact_closedBall _ R).of_isClosed_subset (hK_closed p) inter_subset_left
   have hK_ne : ∀ p : Idx, (K p).Nonempty := fun p ↦
-    ⟨StrongDual.toWeakDual p.1.1,
-      (hK_mem p p.1.1).mpr ⟨coneLe_refl e _, p.2.2.1 p.1.2 p.2.2.2.1⟩⟩
+    ⟨StrongDual.toWeakDual p.val.1,
+      (hK_mem p p.val.1).mpr ⟨coneLe_refl e _, p.property.2.1 p.val.2 p.property.2.2.1⟩⟩
   have hK_dir : Directed (· ⊇ ·) K := by
     intro p₁ p₂
-    let p : Idx := ⟨(sup p₁.1.1 p₂.1.1, inf p₁.1.2 p₂.1.2),
-      coneLe_trans p₁.2.1 (hsup_l _ _),
-      fun v hv ↦ hsup_le (p₁.2.2.1 v hv) (p₂.2.2.1 v hv),
-      fun a ha ↦ hle_inf (p₁.2.2.2.1 a ha) (p₂.2.2.2.1 a ha),
-      coneLe_trans (hinf_l _ _) p₁.2.2.2.2⟩
+    let p : Idx := ⟨(sup p₁.val.1 p₂.val.1, inf p₁.val.2 p₂.val.2),
+      coneLe_trans p₁.property.1 (hsup_l _ _),
+      fun v hv ↦ hsup_le (p₁.property.2.1 v hv) (p₂.property.2.1 v hv),
+      fun a ha ↦ hle_inf (p₁.property.2.2.1 a ha) (p₂.property.2.2.1 a ha),
+      coneLe_trans (hinf_l _ _) p₁.property.2.2.2⟩
     refine ⟨p, ?_, ?_⟩
     · intro w hw
       have h := (hK_mem p (toStrongDual w)).mp hw
@@ -855,7 +858,7 @@ private lemma exists_sSup_coneLe {e : StrongDual ℝ E}
   obtain ⟨sW, hsW⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     K hK_dir hK_ne hK_compact hK_closed
   let s : StrongDual ℝ E := toStrongDual sW
-  have hs_all : ∀ p : Idx, coneLe e p.1.1 s ∧ coneLe e s p.1.2 := fun p ↦
+  have hs_all : ∀ p : Idx, coneLe e p.val.1 s ∧ coneLe e s p.val.2 := fun p ↦
     (hK_mem p s).mp (mem_iInter.mp hsW p)
   refine ⟨s, ?_, ?_⟩
   · intro a ha

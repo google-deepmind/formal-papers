@@ -66,17 +66,19 @@ section MulZeroAPI
 variable {R : Type*} [Mul R] [Zero R]
 /-- Characterization of `Ring.IsSymmetric R`: `a * b * c = 0` implies `a * c * b = 0`. -/
 @[grind =] theorem isSymmetric_iff :
-    Ring.IsSymmetric R ↔ ∀ ⦃a b c : R⦄, a * b * c = 0 → a * c * b = 0 := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    Ring.IsSymmetric R ↔ ∀ ⦃a b c : R⦄, a * b * c = 0 → a * c * b = 0 :=
+        ⟨fun h ↦ h.mul_zero_symm, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `Ring.IsReversible R`: `a * b = 0` implies `b * a = 0`. -/
 @[grind =] theorem isReversible_iff :
-    Ring.IsReversible R ↔ ∀ ⦃a b : R⦄, a * b = 0 → b * a = 0 := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    Ring.IsReversible R ↔ ∀ ⦃a b : R⦄, a * b = 0 → b * a = 0 :=
+        ⟨fun h ↦ h.mul_zero_comm, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `Ring.IsSemicommutative R`: `a * b = 0` implies `a * r * b = 0` for all
 `r : R`. -/
 @[grind =] theorem isSemicommutative_iff :
     Ring.IsSemicommutative R ↔ ∀ ⦃a b : R⦄, a * b = 0 → ∀ r : R, a * r * b = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_zero_insert, fun h ↦ ⟨h⟩⟩
 
 /-- In a reversible magma with zero, `a * b = 0` and `b * a = 0` are equivalent. -/
 theorem mul_eq_zero_comm [Ring.IsReversible R] {a b : R} : a * b = 0 ↔ b * a = 0 :=
@@ -111,7 +113,7 @@ variable {R : Type*} [Semiring R]
 `Ring.primeRadical R`. -/
 @[grind =] theorem isTwoPrimal_iff :
     Ring.IsTwoPrimal R ↔ ∀ ⦃a : R⦄, IsNilpotent a → a ∈ Ring.primeRadical R :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mem_primeRadical_of_isNilpotent, fun h ↦ ⟨h⟩⟩
 
 /-- In a `2`-primal semiring `R`, an element belongs to `Ring.primeRadical R` if and only if it is
 nilpotent. -/
@@ -136,7 +138,7 @@ theorem isTwoPrimal_iff_setOf_isNilpotent_eq :
 /-- Characterization of `Ring.IsNI R`: every nilpotent element lies in `Ring.upperNilradical R`. -/
 @[grind =] theorem isNI_iff :
     Ring.IsNI R ↔ ∀ ⦃a : R⦄, IsNilpotent a → a ∈ Ring.upperNilradical R :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mem_upperNilradical_of_isNilpotent, fun h ↦ ⟨h⟩⟩
 
 /-- In an NI semiring `R`, an element belongs to `Ring.upperNilradical R` if and only if it is
 nilpotent. -/
@@ -765,42 +767,46 @@ theorem nontrivial_blockTriangularSubalgebra_fin_two_rat : Nontrivial T₂ℚ :=
 
 /-- An upper-triangular `2 × 2` matrix `A : T₂ℚ` is nilpotent iff `A.1 0 0 = 0 ∧ A.1 1 1 = 0`. -/
 theorem isNilpotent_blockTriangularSubalgebra_fin_two_rat_iff {A : T₂ℚ} :
-    IsNilpotent A ↔ A.1 0 0 = 0 ∧ A.1 1 1 = 0 := by
-  have hval : IsNilpotent A ↔ IsNilpotent A.1 :=
+    IsNilpotent A ↔ A.val 0 0 = 0 ∧ A.val 1 1 = 0 := by
+  have hval : IsNilpotent A ↔ IsNilpotent A.val :=
     (IsNilpotent.map_iff (f := (T₂ℚ).val) Subtype.val_injective).symm
-  rw [hval, (Matrix.mem_blockTriangularSubalgebra.mp A.2).isNilpotent_iff_forall_diag,
+  rw [hval, (Matrix.mem_blockTriangularSubalgebra.mp A.property).isNilpotent_iff_forall_diag,
     Fin.forall_fin_two, isNilpotent_iff_eq_zero, isNilpotent_iff_eq_zero]
 
 /-- The ideal of strictly upper-triangular matrices (`A.1 0 0 = 0 ∧ A.1 1 1 = 0`) in `T₂ℚ`. -/
 def strictUpperTriangularIdealRat : Ideal T₂ℚ where
-  carrier := {A | A.1 0 0 = 0 ∧ A.1 1 1 = 0}
+  carrier := {A | A.val 0 0 = 0 ∧ A.val 1 1 = 0}
   zero_mem' := ⟨rfl, rfl⟩
   add_mem' {A B} hA hB := ⟨by simp [hA.1, hB.1], by simp [hA.2, hB.2]⟩
   smul_mem' X {A} hA := smul_eq_mul X A ▸
-    ⟨by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular X.2 A.2 0, hA.1, mul_zero],
-     by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular X.2 A.2 1, hA.2, mul_zero]⟩
+    ⟨by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular X.property A.property 0, hA.1,
+        mul_zero],
+     by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular X.property A.property 1, hA.2,
+         mul_zero]⟩
 
 /-- Definitional carrier equality for `Matrix.strictUpperTriangularIdealRat`. -/
 theorem strictUpperTriangularIdealRat_def :
-    (strictUpperTriangularIdealRat : Set T₂ℚ) = {A | A.1 0 0 = 0 ∧ A.1 1 1 = 0} := rfl
+    (strictUpperTriangularIdealRat : Set T₂ℚ) = {A | A.val 0 0 = 0 ∧ A.val 1 1 = 0} := rfl
 
 /-- An element `A : T₂ℚ` lies in `Matrix.strictUpperTriangularIdealRat` iff its diagonal entries
 vanish. -/
 @[simp, grind =] theorem mem_strictUpperTriangularIdealRat_iff {A : T₂ℚ} :
-    A ∈ strictUpperTriangularIdealRat ↔ A.1 0 0 = 0 ∧ A.1 1 1 = 0 := Iff.rfl
+    A ∈ strictUpperTriangularIdealRat ↔ A.val 0 0 = 0 ∧ A.val 1 1 = 0 := Iff.rfl
 
 /-- `Matrix.strictUpperTriangularIdealRat` is a two-sided ideal of `T₂ℚ`. -/
 instance instIsTwoSidedStrictUpperTriangularIdealRat :
     strictUpperTriangularIdealRat.IsTwoSided :=
   ⟨fun {A} X hA ↦
-    ⟨by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular A.2 X.2 0, hA.1, zero_mul],
-     by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular A.2 X.2 1, hA.2, zero_mul]⟩⟩
+    ⟨by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular A.property X.property 0, hA.1,
+        zero_mul],
+     by rw [Subalgebra.coe_mul, mul_apply_diag_of_isUpperTriangular A.property X.property 1, hA.2,
+         zero_mul]⟩⟩
 
 private theorem mul_eq_zero_of_mem_strictUpperTriangularIdealRat {A B : T₂ℚ}
     (hA : A ∈ strictUpperTriangularIdealRat) (hB : B ∈ strictUpperTriangularIdealRat) :
     A * B = 0 := by
-  have hA10 : A.1 1 0 = 0 := A.2 (by decide : id (0 : Fin 2) < id 1)
-  have hB10 : B.1 1 0 = 0 := B.2 (by decide : id (0 : Fin 2) < id 1)
+  have hA10 : A.val 1 0 = 0 := A.property (by decide : id (0 : Fin 2) < id 1)
+  have hB10 : B.val 1 0 = 0 := B.property (by decide : id (0 : Fin 2) < id 1)
   ext i j; rw [Subalgebra.coe_mul, Subalgebra.coe_zero, Matrix.zero_apply, Matrix.mul_apply,
     Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;> simp [hA.1, hA.2, hB.1, hB.2, hA10, hB10]
@@ -826,7 +832,7 @@ theorem isNilpotent_strictUpperTriangularIdealRat : IsNilpotent strictUpperTrian
 
 /-- Explicit underlying set of the prime radical of `T₂ℚ`. -/
 theorem coe_primeRadical_blockTriangularSubalgebra_fin_two_rat :
-    (Ring.primeRadical T₂ℚ : Set T₂ℚ) = {A | A.1 0 0 = 0 ∧ A.1 1 1 = 0} := by
+    (Ring.primeRadical T₂ℚ : Set T₂ℚ) = {A | A.val 0 0 = 0 ∧ A.val 1 1 = 0} := by
   rw [primeRadical_blockTriangularSubalgebra_fin_two_rat, strictUpperTriangularIdealRat_def]
 
 /-- `Matrix.blockTriangularSubalgebra ℚ ℚ (id : Fin 2 → Fin 2)` is `2`-primal. -/

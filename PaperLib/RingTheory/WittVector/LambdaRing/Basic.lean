@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.AlgebraicGeometry.Prismatization.DeltaRing
+public import TauCeti.RingTheory.DeltaRing.Basic
 public import PaperLib.RepresentationTheory.RepresentationRing.PreLambdaRing
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.Polynomial.Dickson
@@ -9,22 +9,24 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 
 /-!
 # $\Lambda$-Rings, Wilkerson $\delta$-Ring Bridge, Toric & Chebyshev $\Lambda$-Rings, and Perfection
 
 This module develops foundational ring-theoretic infrastructure on top of
 `PaperLib.RepresentationTheory.RepresentationRing.PreLambdaRing` and
-`PaperLib.AlgebraicGeometry.Prismatization.DeltaRing`:
+`TauCeti.RingTheory.DeltaRing.Basic`:
 
 1. **Pre-$\lambda$-ring Frobenius congruence, Wilkerson $\delta$-ring bridge, and torsion-free
    uniqueness**:
    - In any `PreLambdaRing R` and for every prime $p$, `PaperLib.LambdaRing.dvd_adamsOp_sub_pow`
      proves the unconditional Frobenius congruence $p \mid \psi^p(x) - x^p$ for all $x \in R$ via
      Newton's identities and Freshman's dream on the symmetric polynomial ring over $\mathbb{Z}$.
-   - On any $p$-torsion-free Adams $\lambda$-ring $R$ (`IsSMulRegular R (p : R)`),
-     `PaperLib.DeltaRing.ofAdamsLambdaRing` constructs the unique `DeltaRing p R` whose Frobenius
-     lift is `PreLambdaRing.adamsRingHom` at $p$, with uniqueness
+   - On any $p$-torsion-free Adams $\lambda$-ring $R$ (`IsRegular (p : R)`),
+     `PaperLib.DeltaRing.ofAdamsLambdaRing` constructs the unique `TauCeti.DeltaRing p R` whose
+     Frobenius lift is `PreLambdaRing.adamsRingHom` at $p$, with uniqueness
      `PaperLib.DeltaRing.eq_ofAdamsLambdaRing`.
    - Over any commutative ring $R$ in which every positive integer $n \ge 1$ is regular
      (`∀ n : ℕ, 1 ≤ n → IsSMulRegular R (n : R)`), `PaperLib.LambdaRing.eq_of_adamsOp_eq` shows
@@ -50,7 +52,7 @@ This module develops foundational ring-theoretic infrastructure on top of
      (`PaperLib.LambdaRing.toricLaurentPreLambdaRing`,
      `PaperLib.LambdaRing.toricLaurentIsAdamsLambdaRing`).
 3. **Chebyshev $\Lambda$-ring**:
-   - The $C_2$-involution `PaperLib.LambdaRing.laurentInv` ($T_n \mapsto T_{-n}$) on
+   - The $C_2$-involution `LaurentPolynomial.invert` ($T_n \mapsto T_{-n}$) on
      `LaurentPolynomial ℤ` preserves all toric $\lambda^n$ and commutes with every $\psi^m$,
      equipping its fixed subring `PaperLib.LambdaRing.laurentInvFixed` with `PreLambdaRing` and
      `IsAdamsLambdaRing`.
@@ -59,7 +61,7 @@ This module develops foundational ring-theoretic infrastructure on top of
      structure to `PaperLib.LambdaRing.chebyshevPreLambdaRing` and
      `PaperLib.LambdaRing.chebyshevIsAdamsLambdaRing` on `Polynomial ℤ`, satisfying
      `PaperLib.LambdaRing.chebyshev_adamsOp_X` ($\psi^m(X) = D_m(X, 1)$ via
-     `PaperLib.LambdaRing.dickson_one_eval_add`).
+     `Polynomial.dickson_one_one_eval_add_inv`).
    - Over any commutative ring $R$ with `Invertible (2 : R)`,
      `PaperLib.LambdaRing.dickson_one_one_eval_two_mul` relates $D_m(2 z, 1) = 2 T_m(z)$ to
      Mathlib's `Polynomial.Chebyshev.T`.
@@ -75,7 +77,7 @@ This module develops foundational ring-theoretic infrastructure on top of
 ## Main declarations
 
 - `PaperLib.LambdaRing.dvd_adamsOp_sub_pow`, `PaperLib.DeltaRing.ofAdamsLambdaRing`,
-  `PaperLib.DeltaRing.frobeniusLift_ofAdamsLambdaRing`, `PaperLib.DeltaRing.eq_ofAdamsLambdaRing`
+  `PaperLib.DeltaRing.frobenius_ofAdamsLambdaRing`, `PaperLib.DeltaRing.eq_ofAdamsLambdaRing`
 - `PaperLib.LambdaRing.eq_of_adamsOp_eq`,
   `PaperLib.LambdaRing.eq_of_adamsOp_eq_of_isAddTorsionFree`,
   `PaperLib.LambdaRing.eq_of_adamsOp_eq_of_noZeroSMulDivisors`,
@@ -89,8 +91,7 @@ This module develops foundational ring-theoretic infrastructure on top of
   `PaperLib.LambdaRing.toricPolynomialIsAdamsLambdaRing`,
   `PaperLib.LambdaRing.toricLaurentPreLambdaRing`,
   `PaperLib.LambdaRing.toricLaurentIsAdamsLambdaRing`
-- `PaperLib.LambdaRing.dickson_one_eval_add`, `PaperLib.LambdaRing.laurentInv`,
-  `PaperLib.LambdaRing.laurentInvFixed`, `PaperLib.LambdaRing.chebyshevFixedEquiv`,
+- `PaperLib.LambdaRing.laurentInvFixed`, `PaperLib.LambdaRing.chebyshevFixedEquiv`,
   `PaperLib.LambdaRing.chebyshevPreLambdaRing`, `PaperLib.LambdaRing.chebyshevIsAdamsLambdaRing`,
   `PaperLib.LambdaRing.chebyshev_adamsOp_X`, `PaperLib.LambdaRing.dickson_one_one_eval_two_mul`
 - `PaperLib.LambdaRing.IsPerfectLambdaRing`, `PaperLib.LambdaRing.IsPerfectlyCoveredLambdaRing`,
@@ -123,7 +124,7 @@ section FrobeniusCongruence
 private noncomputable def evalLambdaSym (N : ℕ) {R : Type*} [CommRing R] [PreLambdaRing R]
     (x : R) : MvPolynomial.symmetricSubalgebra (Fin N) ℤ →+* R :=
   (MvPolynomial.eval₂Hom (Int.castRingHom R) fun i : Fin N ↦
-    PreLambdaRing.lambda (i.1 + 1) x).comp
+    PreLambdaRing.lambda (i.val + 1) x).comp
     (MvPolynomial.esymmAlgEquiv (Fin N) ℤ (Fintype.card_fin N)).symm.toAlgHom.toRingHom
 
 private lemma evalLambdaSym_esymm (N : ℕ) {R : Type*} [CommRing R] [PreLambdaRing R]
@@ -132,12 +133,12 @@ private lemma evalLambdaSym_esymm (N : ℕ) {R : Type*} [CommRing R] [PreLambdaR
         ⟨MvPolynomial.esymm (Fin N) ℤ k, MvPolynomial.esymm_isSymmetric (Fin N) ℤ k⟩ =
       PreLambdaRing.lambda k x := by
   let i : Fin N := ⟨k - 1, by omega⟩
-  have hi : i.1 + 1 = k := by dsimp [i]; omega
+  have hi : i.val + 1 = k := by dsimp [i]; omega
   have heq :
       (⟨MvPolynomial.esymm (Fin N) ℤ k, MvPolynomial.esymm_isSymmetric (Fin N) ℤ k⟩ :
         MvPolynomial.symmetricSubalgebra (Fin N) ℤ) =
-      ⟨MvPolynomial.esymm (Fin N) ℤ (i.1 + 1),
-        MvPolynomial.esymm_isSymmetric (Fin N) ℤ (i.1 + 1)⟩ := by
+      ⟨MvPolynomial.esymm (Fin N) ℤ (i.val + 1),
+        MvPolynomial.esymm_isSymmetric (Fin N) ℤ (i.val + 1)⟩ := by
     ext; rw [hi]
   rw [heq, evalLambdaSym, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toAlgHom, MvPolynomial.esymmAlgEquiv_symm_apply, MvPolynomial.eval₂Hom_X', hi]
@@ -252,7 +253,7 @@ theorem dvd_adamsOp_sub_pow (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [P
     rw [hps_map, hsum_pow, sub_self]
   have hdvd : ∀ d : Fin p →₀ ℕ, (p : ℤ) ∣ f.coeff d := fun d ↦ by
     have hc := congrArg (fun g : MvPolynomial (Fin p) (ZMod p) ↦ g.coeff d) hf_mod
-    rw [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+    rw [MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hc
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd (f.coeff d) p).mp hc
   let q : MvPolynomial (Fin p) ℤ :=
     ∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d / p)
@@ -260,7 +261,7 @@ theorem dvd_adamsOp_sub_pow (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [P
     apply MvPolynomial.ext
     intro d
     rw [← MvPolynomial.C_eq_natCast, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum]
-    simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq', MvPolynomial.mem_support_iff]
+    simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq, MvPolynomial.mem_support_iff]
     split_ifs with h
     · exact (Int.mul_ediv_cancel' (hdvd d)).symm
     · rw [not_not] at h
@@ -269,7 +270,7 @@ theorem dvd_adamsOp_sub_pow (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [P
     intro hpz
     have hc := congrArg (fun g : MvPolynomial (Fin p) ℤ ↦ g.coeff 0) hpz
     rw [← MvPolynomial.C_eq_natCast, MvPolynomial.coeff_C, ite_eq_left rfl,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hc
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hc
     exact hp.ne_zero (Int.natCast_eq_zero.mp hc)
   have hq_sym : MvPolynomial.IsSymmetric q := fun σ ↦ by
     apply mul_left_cancel₀ hp0
@@ -304,34 +305,33 @@ section WilkersonBridge
 variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [PreLambdaRing R] [IsAdamsLambdaRing R]
 
 /-- Wilkerson $\Lambda$-to-$\delta$ bridge: on any $p$-torsion-free Adams $\lambda$-ring $R$,
-there is a canonical `DeltaRing p R` structure whose Frobenius lift is `PreLambdaRing.adamsRingHom`
-at $p$. -/
+there is a canonical `TauCeti.DeltaRing p R` structure whose Frobenius lift is
+`PreLambdaRing.adamsRingHom` at $p$. -/
 @[instance_reducible]
-noncomputable def ofAdamsLambdaRing (hp : IsSMulRegular R (p : R)) : _root_.DeltaRing p R :=
-  _root_.DeltaRing.ofFrobeniusLiftExists p hp
-    (PreLambdaRing.adamsRingHom (R := R) (Fact.out : p.Prime).one_lt.le) fun x ↦ by
-      obtain ⟨y, hy⟩ := LambdaRing.dvd_adamsOp_sub_pow p x
-      exact ⟨y, by
-        rw [PreLambdaRing.adamsRingHom_apply]
-        linear_combination hy⟩
+noncomputable def ofAdamsLambdaRing (hp : IsRegular (p : R)) : TauCeti.DeltaRing p R :=
+  TauCeti.DeltaRing.ofFrobeniusLift hp
+    (PreLambdaRing.adamsRingHom (R := R) (Fact.out : p.Prime).one_lt.le)
+    ((TauCeti.DeltaRing.isFrobeniusLift_iff _).mpr fun x ↦ by
+      rw [PreLambdaRing.adamsRingHom_apply]
+      exact LambdaRing.dvd_adamsOp_sub_pow p x)
 
 /-- The Frobenius lift of `PaperLib.DeltaRing.ofAdamsLambdaRing p R hp` equals
 `PreLambdaRing.adamsRingHom` at $p$. -/
 @[simp]
-theorem frobeniusLift_ofAdamsLambdaRing (hp : IsSMulRegular R (p : R)) :
-    @_root_.DeltaRing.frobeniusLift p _ R _ (ofAdamsLambdaRing p R hp) =
+theorem frobenius_ofAdamsLambdaRing (hp : IsRegular (p : R)) :
+    @TauCeti.DeltaRing.frobenius p R _ _ (ofAdamsLambdaRing p R hp) =
       PreLambdaRing.adamsRingHom (R := R) (Fact.out : p.Prime).one_lt.le :=
-  _root_.DeltaRing.frobeniusLift_ofFrobeniusLiftExists hp _ _
+  TauCeti.DeltaRing.frobenius_ofFrobeniusLift hp _ _
 
-/-- On a $p$-torsion-free Adams $\lambda$-ring $R$, any `DeltaRing p R` whose Frobenius lift is
-`PreLambdaRing.adamsRingHom` at $p$ equals `PaperLib.DeltaRing.ofAdamsLambdaRing p R hp`. -/
-theorem eq_ofAdamsLambdaRing (hp : IsSMulRegular R (p : R))
-    (inst : _root_.DeltaRing p R)
-    (hφ : @_root_.DeltaRing.frobeniusLift p _ R _ inst =
+/-- On a $p$-torsion-free Adams $\lambda$-ring $R$, any `TauCeti.DeltaRing p R` whose Frobenius
+lift is `PreLambdaRing.adamsRingHom` at $p$ equals `PaperLib.DeltaRing.ofAdamsLambdaRing p R hp`. -/
+theorem eq_ofAdamsLambdaRing (hp : IsRegular (p : R))
+    (inst : TauCeti.DeltaRing p R)
+    (hφ : @TauCeti.DeltaRing.frobenius p R _ _ inst =
       PreLambdaRing.adamsRingHom (R := R) (Fact.out : p.Prime).one_lt.le) :
     inst = ofAdamsLambdaRing p R hp :=
-  _root_.DeltaRing.ext_of_isSMulRegular hp <|
-    hφ.trans (frobeniusLift_ofAdamsLambdaRing p R hp).symm
+  TauCeti.DeltaRing.ext_of_frobenius hp fun x ↦ by
+    rw [hφ, frobenius_ofAdamsLambdaRing]
 
 end WilkersonBridge
 
@@ -477,14 +477,14 @@ variable {R : Type*} [CommRing R]
 @[expose, instance_reducible]
 def subringPreLambdaRing [PreLambdaRing R] (A : Subring R)
     (hA : ∀ (n : ℕ) {x : R}, x ∈ A → PreLambdaRing.lambda n x ∈ A) : PreLambdaRing A where
-  lambda n x := ⟨PreLambdaRing.lambda n x.1, hA n x.2⟩
-  lambda_zero x := Subtype.ext (PreLambdaRing.lambda_zero x.1)
-  lambda_one x := Subtype.ext (PreLambdaRing.lambda_one x.1)
+  lambda n x := ⟨PreLambdaRing.lambda n x.val, hA n x.property⟩
+  lambda_zero x := Subtype.ext (PreLambdaRing.lambda_zero x.val)
+  lambda_one x := Subtype.ext (PreLambdaRing.lambda_one x.val)
   lambda_add n x y := Subtype.ext <| by
-    change PreLambdaRing.lambda n (x.1 + y.1) =
+    change PreLambdaRing.lambda n (x.val + y.val) =
       A.subtype (∑ p ∈ Finset.antidiagonal n,
-        (⟨PreLambdaRing.lambda p.1 x.1, hA p.1 x.2⟩ : A) *
-          ⟨PreLambdaRing.lambda p.2 y.1, hA p.2 y.2⟩)
+        (⟨PreLambdaRing.lambda p.1 x.val, hA p.1 x.property⟩ : A) *
+          ⟨PreLambdaRing.lambda p.2 y.val, hA p.2 y.property⟩)
     rw [PreLambdaRing.lambda_add, map_sum]
     rfl
 
@@ -493,14 +493,14 @@ def subringPreLambdaRing [PreLambdaRing R] (A : Subring R)
 theorem coe_subringPreLambdaRing_lambda [PreLambdaRing R] (A : Subring R)
     (hA : ∀ (n : ℕ) {x : R}, x ∈ A → PreLambdaRing.lambda n x ∈ A) (n : ℕ) (x : A) :
     ((@PreLambdaRing.lambda A _ (subringPreLambdaRing A hA) n x : A) : R) =
-      PreLambdaRing.lambda n x.1 := rfl
+      PreLambdaRing.lambda n x.val := rfl
 
 /-- Coercion of $\psi^n$ on a $\lambda$-stable subring `A`. -/
 @[simp]
 theorem coe_subringPreLambdaRing_adamsOp [PreLambdaRing R] (A : Subring R)
     (hA : ∀ (n : ℕ) {x : R}, x ∈ A → PreLambdaRing.lambda n x ∈ A) (n : ℕ) (x : A) :
     ((@PreLambdaRing.adamsOp A _ (subringPreLambdaRing A hA) n x : A) : R) =
-      PreLambdaRing.adamsOp n x.1 :=
+      PreLambdaRing.adamsOp n x.val :=
   @PreLambdaRing.map_adamsOp_of_map_lambda A _ (subringPreLambdaRing A hA) R _ _ A.subtype
     (fun _ _ ↦ rfl) n x
 
@@ -853,48 +853,28 @@ end Toric
 
 section Specializations
 
-/-- Ring equivalence `AddMonoidAlgebra ℤ Unit ≃+* ℤ`. -/
-@[expose]
-noncomputable def unitAddMonoidAlgebraEquivInt : AddMonoidAlgebra ℤ Unit ≃+* ℤ where
-  toFun x := x.coeff ()
-  invFun m := AddMonoidAlgebra.single () m
-  left_inv x := AddMonoidAlgebra.ext <| Finsupp.ext fun u ↦ by
-    cases u
-    simp
-  right_inv m := by simp
-  map_mul' x y := by
-    have hx : x = AddMonoidAlgebra.single () (x.coeff ()) :=
-      AddMonoidAlgebra.ext <| Finsupp.ext fun u ↦ by cases u; simp
-    have hy : y = AddMonoidAlgebra.single () (y.coeff ()) :=
-      AddMonoidAlgebra.ext <| Finsupp.ext fun u ↦ by cases u; simp
-    conv_lhs => rw [hx, hy, AddMonoidAlgebra.single_mul_single]
-    simp
-  map_add' _ _ := rfl
-
 /-- Canonical binomial `PreLambdaRing` structure on `ℤ`, transported from
 `AddMonoidAlgebra ℤ Unit`. -/
 @[expose, instance_reducible]
 noncomputable def intPreLambdaRing : PreLambdaRing ℤ :=
   @transport (AddMonoidAlgebra ℤ Unit) ℤ _ _ (toricPreLambdaRing Unit)
-    unitAddMonoidAlgebraEquivInt
+    (AddMonoidAlgebra.uniqueRingEquiv Unit)
 
 /-- The canonical binomial `PreLambdaRing ℤ` is an Adams $\lambda$-ring. -/
 theorem intIsAdamsLambdaRing : @IsAdamsLambdaRing ℤ _ intPreLambdaRing :=
   @transportIsAdamsLambdaRing _ _ _ _ (toricPreLambdaRing Unit)
-    (toricIsAdamsLambdaRing Unit) unitAddMonoidAlgebraEquivInt
+    (toricIsAdamsLambdaRing Unit) (AddMonoidAlgebra.uniqueRingEquiv Unit)
 
 /-- On `ℤ`, every positive-index Adams operation is the identity: $\psi^k(m) = m$. -/
 theorem int_adamsOp (k : ℕ) (hk : 1 ≤ k) (m : ℤ) :
     @PreLambdaRing.adamsOp ℤ _ intPreLambdaRing k m = m := by
   rw [show intPreLambdaRing = @transport (AddMonoidAlgebra ℤ Unit) ℤ _ _
-      (toricPreLambdaRing Unit) unitAddMonoidAlgebraEquivInt from rfl,
+      (toricPreLambdaRing Unit) (AddMonoidAlgebra.uniqueRingEquiv Unit) from rfl,
     @transport_adamsOp (AddMonoidAlgebra ℤ Unit) ℤ _ _ (toricPreLambdaRing Unit)
-      unitAddMonoidAlgebraEquivInt k m]
-  change unitAddMonoidAlgebraEquivInt
-      (@PreLambdaRing.adamsOp (AddMonoidAlgebra ℤ Unit) _ (toricPreLambdaRing Unit) k
-        (AddMonoidAlgebra.single () m)) = m
-  rw [toric_adamsOp_single_coeff k hk () m]
-  exact unitAddMonoidAlgebraEquivInt.right_inv m
+      (AddMonoidAlgebra.uniqueRingEquiv Unit) k m,
+    AddMonoidAlgebra.uniqueRingEquiv_symm_apply, toric_adamsOp_single_coeff k hk (0 : Unit) m]
+  simpa only [smul_zero, ← AddMonoidAlgebra.uniqueRingEquiv_symm_apply] using
+    (AddMonoidAlgebra.uniqueRingEquiv (R := ℤ) Unit).apply_symm_apply m
 
 /-- Canonical toric `PreLambdaRing` structure on `Polynomial ℤ`, transported from
 `AddMonoidAlgebra ℤ ℕ`. -/
@@ -958,81 +938,48 @@ end Specializations
 
 section Chebyshev
 
-/-- The $C_2$-involution on `LaurentPolynomial ℤ` sending $T_n \mapsto T_{-n}$ ($x \mapsto x^{-1}$).
--/
-noncomputable def laurentInv : LaurentPolynomial ℤ ≃+* LaurentPolynomial ℤ :=
-  AddMonoidAlgebra.mapDomainRingEquiv ℤ (AddEquiv.neg ℤ)
-
-/-- `laurentInv` maps `T n` to `T (-n)`. -/
-@[simp, grind =]
-theorem laurentInv_T (n : ℤ) : laurentInv (LaurentPolynomial.T n) = LaurentPolynomial.T (-n) := by
-  change AddMonoidAlgebra.mapDomainRingEquiv ℤ (AddEquiv.neg ℤ) (AddMonoidAlgebra.single n 1) =
-    AddMonoidAlgebra.single (-n) 1
-  rw [AddMonoidAlgebra.mapDomainRingEquiv_single]
-  rfl
-
-/-- `laurentInv` fixes constants `C r`. -/
-@[grind =]
-theorem laurentInv_C (r : ℤ) : laurentInv (LaurentPolynomial.C r) = LaurentPolynomial.C r := by
-  change AddMonoidAlgebra.mapDomainRingEquiv ℤ (AddEquiv.neg ℤ) (AddMonoidAlgebra.single 0 r) =
-    AddMonoidAlgebra.single 0 r
-  rw [AddMonoidAlgebra.mapDomainRingEquiv_single]
-  simp
-
-/-- `laurentInv` is an involution: `laurentInv (laurentInv f) = f`. -/
-@[simp, grind =]
-theorem laurentInv_laurentInv (f : LaurentPolynomial ℤ) : laurentInv (laurentInv f) = f := by
-  change (AddMonoidAlgebra.mapDomainRingEquiv ℤ (AddEquiv.neg ℤ))
-      ((AddMonoidAlgebra.mapDomainRingEquiv ℤ (AddEquiv.neg ℤ)) f) = f
-  rw [← RingEquiv.trans_apply, ← AddMonoidAlgebra.mapDomainRingEquiv_trans]
-  have hneg : (AddEquiv.neg ℤ).trans (AddEquiv.neg ℤ) = AddEquiv.refl ℤ :=
-    AddEquiv.ext fun n ↦ neg_neg n
-  rw [hneg]
-  apply LaurentPolynomial.ext
-  intro n
-  simp [AddMonoidAlgebra.mapDomainRingEquiv]
-
-/-- Coefficient formula for `laurentInv`: `(laurentInv f).coeff n = f.coeff (-n)`. -/
-@[simp, grind =]
-theorem coeff_laurentInv (f : LaurentPolynomial ℤ) (n : ℤ) :
-    (laurentInv f).coeff n = f.coeff (-n) := by
-  simp [laurentInv]
-
-/-- `laurentInv` preserves every toric $\lambda^n$ on `LaurentPolynomial ℤ`. -/
+/-- `LaurentPolynomial.invert` preserves every toric $\lambda^n$ on `LaurentPolynomial ℤ`. -/
 theorem laurentInv_lambda (n : ℕ) (f : LaurentPolynomial ℤ) :
-    laurentInv (@PreLambdaRing.lambda (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing n f) =
-      @PreLambdaRing.lambda (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing n (laurentInv f) :=
+    LaurentPolynomial.invert
+        (@PreLambdaRing.lambda (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing n f) =
+      @PreLambdaRing.lambda (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing n
+        (LaurentPolynomial.invert f) :=
   mapDomainRingHom_toric_lambda (AddEquiv.neg ℤ).toAddMonoidHom n f
 
-/-- `laurentInv` commutes with every toric Adams operation $\psi^m$ on `LaurentPolynomial ℤ`. -/
+/-- `LaurentPolynomial.invert` commutes with every toric Adams operation $\psi^m$ on
+`LaurentPolynomial ℤ`. -/
 theorem laurentInv_adamsOp (m : ℕ) (f : LaurentPolynomial ℤ) :
-    laurentInv (@PreLambdaRing.adamsOp (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing m f) =
-      @PreLambdaRing.adamsOp (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing m (laurentInv f) :=
+    LaurentPolynomial.invert
+        (@PreLambdaRing.adamsOp (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing m f) =
+      @PreLambdaRing.adamsOp (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing m
+        (LaurentPolynomial.invert f) :=
   @PreLambdaRing.map_adamsOp_of_map_lambda (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing
-    (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing laurentInv.toRingHom laurentInv_lambda m f
+    (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing
+    (LaurentPolynomial.invert (R := ℤ)).toRingHom laurentInv_lambda m f
 
-/-- `laurentInv` commutes with every toric Adams ring endomorphism `adamsRingHom`. -/
+/-- `LaurentPolynomial.invert` commutes with every toric Adams ring endomorphism `adamsRingHom`. -/
 theorem laurentInv_adamsRingHom (m : ℕ) (hm : 1 ≤ m) (f : LaurentPolynomial ℤ) :
-    laurentInv (@PreLambdaRing.adamsRingHom (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing
-      toricLaurentIsAdamsLambdaRing m hm f) =
+    LaurentPolynomial.invert
+        (@PreLambdaRing.adamsRingHom (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing
+          toricLaurentIsAdamsLambdaRing m hm f) =
       @PreLambdaRing.adamsRingHom (LaurentPolynomial ℤ) _ toricLaurentPreLambdaRing
-        toricLaurentIsAdamsLambdaRing m hm (laurentInv f) := by
+        toricLaurentIsAdamsLambdaRing m hm (LaurentPolynomial.invert f) := by
   let _ : PreLambdaRing (LaurentPolynomial ℤ) := toricLaurentPreLambdaRing
   let _ : IsAdamsLambdaRing (LaurentPolynomial ℤ) := toricLaurentIsAdamsLambdaRing
   rw [PreLambdaRing.adamsRingHom_apply, PreLambdaRing.adamsRingHom_apply]
   exact laurentInv_adamsOp m f
 
-/-- The fixed subring of `laurentInv` on `LaurentPolynomial ℤ`, consisting of palindromic Laurent
-polynomials $f(x) = f(x^{-1})$. -/
+/-- The fixed subring of `LaurentPolynomial.invert` on `LaurentPolynomial ℤ`, consisting of
+palindromic Laurent polynomials $f(x) = f(x^{-1})$. -/
 @[expose]
 noncomputable def laurentInvFixed : Subring (LaurentPolynomial ℤ) :=
-  RingHom.eqLocus laurentInv.toRingHom (RingHom.id (LaurentPolynomial ℤ))
+  RingHom.eqLocus (LaurentPolynomial.invert (R := ℤ)).toRingHom (RingHom.id (LaurentPolynomial ℤ))
 
 /-- Membership criterion for `laurentInvFixed`: $f \in \mathbb{Z}[T, T^{-1}]^{C_2}$ iff
-`laurentInv f = f`. -/
+`LaurentPolynomial.invert f = f`. -/
 @[simp, grind =]
 theorem mem_laurentInvFixed_iff {f : LaurentPolynomial ℤ} :
-    f ∈ laurentInvFixed ↔ laurentInv f = f := Iff.rfl
+    f ∈ laurentInvFixed ↔ LaurentPolynomial.invert f = f := Iff.rfl
 
 /-- `laurentInvFixed` is closed under all toric $\lambda^n$. -/
 theorem laurentInvFixed_lambda_mem (n : ℕ) {f : LaurentPolynomial ℤ} (hf : f ∈ laurentInvFixed) :
@@ -1056,7 +1003,8 @@ theorem laurentInvFixedIsAdamsLambdaRing :
 @[expose]
 noncomputable def chebyshevGen : laurentInvFixed :=
   ⟨LaurentPolynomial.T 1 + LaurentPolynomial.T (-1), by
-    rw [mem_laurentInvFixed_iff, map_add, laurentInv_T, laurentInv_T, neg_neg, add_comm]⟩
+    rw [mem_laurentInvFixed_iff, map_add, LaurentPolynomial.invert_T, LaurentPolynomial.invert_T,
+      neg_neg, add_comm]⟩
 
 /-- Underlying Laurent polynomial of `chebyshevGen` is $T_1 + T_{-1}$. -/
 @[simp, grind =]
@@ -1086,22 +1034,6 @@ private lemma coe_chebyshevFixedHom_eq_eval (p : Polynomial ℤ) :
     · simp [chebyshevFixedHom]
   exact RingHom.congr_fun hsub p
 
-/-- Power-sum evaluation identity for first-kind Dickson polynomials: over any commutative ring
-$R$, if $x y = a$, then $D_n(x + y, a) = x^n + y^n$ for all $n \in \mathbb{N}$. -/
-theorem dickson_one_eval_add {R : Type*} [CommRing R] {x y a : R} (h : x * y = a) (n : ℕ) :
-    (Polynomial.dickson 1 a n).eval (x + y) = x ^ n + y ^ n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | _ | m
-    · rw [Polynomial.dickson_zero, pow_zero, pow_zero]
-      simp only [Polynomial.eval_sub, Polynomial.eval_ofNat, Polynomial.eval_natCast]
-      ring
-    · rw [Polynomial.dickson_one, Polynomial.eval_X, pow_one, pow_one]
-    · rw [Polynomial.dickson_add_two, Polynomial.eval_sub, Polynomial.eval_mul,
-        Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C,
-        ih (m + 1) (by omega), ih m (by omega), ← h]
-      ring
-
 /-- Action of `chebyshevFixedHom` on a Dickson polynomial $D_n(X, 1)$ gives $T_n + T_{-n}$. -/
 theorem coe_chebyshevFixedHom_dickson (n : ℕ) :
     (chebyshevFixedHom (Polynomial.dickson 1 (1 : ℤ) n) : LaurentPolynomial ℤ) =
@@ -1109,24 +1041,8 @@ theorem coe_chebyshevFixedHom_dickson (n : ℕ) :
   rw [coe_chebyshevFixedHom_eq_eval, ← Polynomial.eval_map, Polynomial.map_dickson, map_one]
   have hmul : (LaurentPolynomial.T 1 : LaurentPolynomial ℤ) * LaurentPolynomial.T (-1) = 1 := by
     rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero]
-  rw [dickson_one_eval_add hmul n, LaurentPolynomial.T_pow, LaurentPolynomial.T_pow,
-    mul_one, mul_neg_one]
-
-private lemma coeff_mul_T (f : LaurentPolynomial ℤ) (s j : ℤ) :
-    (f * LaurentPolynomial.T s).coeff j = f.coeff (j - s) := by
-  induction f using LaurentPolynomial.induction_on' with
-  | add f g hf hg =>
-    rw [add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, hf, hg]
-  | C_mul_T n a =>
-    rw [LaurentPolynomial.mul_T_assoc, ← LaurentPolynomial.single_eq_C_mul_T,
-      ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    by_cases h : n + s = j
-    · have h' : n = j - s := by omega
-      simp [h']
-    · have h' : n ≠ j - s := by omega
-      simp [h, h']
+  rw [Polynomial.dickson_one_one_eval_add_inv _ _ hmul n, LaurentPolynomial.T_pow,
+    LaurentPolynomial.T_pow, mul_one, mul_neg_one]
 
 private lemma coeff_laurent_pow_eq_zero_of_gt (k : ℕ) {j : ℤ} (hj : (k : ℤ) < j) :
     ((LaurentPolynomial.T 1 + LaurentPolynomial.T (-1) : LaurentPolynomial ℤ) ^ k).coeff j = 0 := by
@@ -1135,8 +1051,8 @@ private lemma coeff_laurent_pow_eq_zero_of_gt (k : ℕ) {j : ℤ} (hj : (k : ℤ
     simp only [pow_zero, ← LaurentPolynomial.T_zero, LaurentPolynomial.T_apply]
     exact ite_eq_right (by omega)
   | succ m ihm =>
-    rw [pow_succ, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_mul_T, coeff_mul_T,
-      ihm (by omega), ihm (by omega), add_zero]
+    rw [pow_succ, mul_add, AddMonoidAlgebra.coeff_add, add_apply, LaurentPolynomial.coeff_mul_T,
+      LaurentPolynomial.coeff_mul_T, ihm (by omega), ihm (by omega), add_zero]
 
 private lemma coeff_laurent_pow_top (k : ℕ) :
     ((LaurentPolynomial.T 1 + LaurentPolynomial.T (-1) : LaurentPolynomial ℤ) ^ k).coeff (k : ℤ) =
@@ -1144,26 +1060,26 @@ private lemma coeff_laurent_pow_top (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_mul_T, coeff_mul_T,
-      show ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) by omega, ih,
+    rw [pow_succ, mul_add, AddMonoidAlgebra.coeff_add, add_apply, LaurentPolynomial.coeff_mul_T,
+      LaurentPolynomial.coeff_mul_T, show ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) by omega, ih,
       coeff_laurent_pow_eq_zero_of_gt k (by omega), add_zero]
 
 private lemma coeff_eval_chebyshevGen_top (p : Polynomial ℤ) :
     ((chebyshevFixedHom p : LaurentPolynomial ℤ)).coeff (p.natDegree : ℤ) = p.leadingCoeff := by
   rw [coe_chebyshevFixedHom_eq_eval, Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_sum]
+    AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_sum]
   have hsum :
       (∑ i ∈ Finset.range p.natDegree,
         ((Int.castRingHom (LaurentPolynomial ℤ) (p.coeff i)) *
           (LaurentPolynomial.T 1 + LaurentPolynomial.T (-1)) ^ i).coeff) (p.natDegree : ℤ) = 0 := by
-    rw [Finset.sum_apply']
+    rw [sum_apply]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have him : i < p.natDegree := Finset.mem_range.mp hi
     have hcast : Int.castRingHom (LaurentPolynomial ℤ) (p.coeff i) =
         LaurentPolynomial.C (p.coeff i) := by
       simp [LaurentPolynomial.C, AddMonoidAlgebra.singleZeroRingHom]
     rw [hcast, ← LaurentPolynomial.smul_eq_C_mul, AddMonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, coeff_laurent_pow_eq_zero_of_gt i (by omega), smul_zero]
+      smul_apply, coeff_laurent_pow_eq_zero_of_gt i (by omega), smul_zero]
   have htop :
       ((Int.castRingHom (LaurentPolynomial ℤ) (p.coeff p.natDegree)) *
         (LaurentPolynomial.T 1 + LaurentPolynomial.T (-1)) ^ p.natDegree).coeff
@@ -1172,7 +1088,7 @@ private lemma coeff_eval_chebyshevGen_top (p : Polynomial ℤ) :
         LaurentPolynomial.C (p.coeff p.natDegree) := by
       simp [LaurentPolynomial.C, AddMonoidAlgebra.singleZeroRingHom]
     rw [hcast, ← LaurentPolynomial.smul_eq_C_mul, AddMonoidAlgebra.coeff_smul,
-      Finsupp.smul_apply, coeff_laurent_pow_top, smul_eq_mul, mul_one, Polynomial.leadingCoeff]
+      smul_apply, coeff_laurent_pow_top, smul_eq_mul, mul_one, Polynomial.leadingCoeff]
   rw [hsum, zero_add, htop]
 
 /-- `chebyshevFixedHom : Polynomial ℤ →+* laurentInvFixed` is injective. -/
@@ -1181,76 +1097,17 @@ theorem chebyshevFixedHom_injective : Function.Injective chebyshevFixedHom := by
   intro p hp
   by_contra hp0
   have htop := coeff_eval_chebyshevGen_top p
-  rw [hp, ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+  rw [hp, ZeroMemClass.coe_zero, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
     Pi.zero_apply] at htop
   exact Polynomial.leadingCoeff_ne_zero.mpr hp0 htop.symm
-
-private lemma laurentInvFixed_mem_range_of_support_bound :
-    ∀ (N : ℕ) (f : laurentInvFixed),
-      (∀ k : ℤ, (N : ℤ) < k → f.1.coeff k = 0) → f ∈ chebyshevFixedHom.range
-  | 0, f, hf => by
-    have hconst : f.1 = LaurentPolynomial.C (f.1.coeff 0) := by
-      ext k
-      rw [LaurentPolynomial.C_apply]
-      split_ifs with hk
-      · rw [hk]
-      · rcases lt_or_gt_of_ne hk with hlt | hgt
-        · have hsym : f.1.coeff k = f.1.coeff (-k) := by
-            have hinv := congrArg (fun g : LaurentPolynomial ℤ ↦ g.coeff k)
-              (mem_laurentInvFixed_iff.mp f.2)
-            simpa only [coeff_laurentInv] using hinv.symm
-          rw [hsym]
-          exact hf (-k) (by omega)
-        · exact hf k (by omega)
-    refine ⟨Polynomial.C (f.1.coeff 0), Subtype.ext ?_⟩
-    rw [coe_chebyshevFixedHom_eq_eval, Polynomial.eval₂_C]
-    have hcast : Int.castRingHom (LaurentPolynomial ℤ) (f.1.coeff 0) =
-        LaurentPolynomial.C (f.1.coeff 0) := by
-      simp [LaurentPolynomial.C, AddMonoidAlgebra.singleZeroRingHom]
-    rw [hcast, ← hconst]
-  | N + 1, f, hf => by
-    let c : ℤ := f.1.coeff ((N + 1 : ℕ) : ℤ)
-    let q : Polynomial ℤ := Polynomial.C c * Polynomial.dickson 1 (1 : ℤ) (N + 1)
-    let g : laurentInvFixed := f - chebyshevFixedHom q
-    have hg_bound : ∀ k : ℤ, (N : ℤ) < k → g.1.coeff k = 0 := by
-      intro k hk
-      have hq : (chebyshevFixedHom q : LaurentPolynomial ℤ) =
-          LaurentPolynomial.C c *
-            (LaurentPolynomial.T ((N + 1 : ℕ) : ℤ) +
-              LaurentPolynomial.T (-((N + 1 : ℕ) : ℤ))) := by
-        simp only [q, map_mul, Subring.coe_mul, coe_chebyshevFixedHom_dickson]
-        congr 1
-        rw [coe_chebyshevFixedHom_eq_eval, Polynomial.eval₂_C]
-        simp [LaurentPolynomial.C, AddMonoidAlgebra.singleZeroRingHom]
-      change (f.1 - (chebyshevFixedHom q : LaurentPolynomial ℤ)).coeff k = 0
-      rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, hq, ← LaurentPolynomial.smul_eq_C_mul,
-        AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, AddMonoidAlgebra.coeff_add,
-        Finsupp.add_apply, LaurentPolynomial.T_apply, LaurentPolynomial.T_apply,
-        ite_eq_right (by omega : -((N + 1 : ℕ) : ℤ) = k → False), add_zero]
-      by_cases hkN : k = ((N + 1 : ℕ) : ℤ)
-      · subst hkN
-        simp [c]
-      · rw [ite_eq_right (fun hc ↦ hkN hc.symm), smul_zero, sub_zero]
-        exact hf k (by omega)
-    obtain ⟨p, hp⟩ := laurentInvFixed_mem_range_of_support_bound N g hg_bound
-    refine ⟨p + q, ?_⟩
-    rw [map_add, hp]
-    exact sub_add_cancel f (chebyshevFixedHom q)
 
 /-- `chebyshevFixedHom : Polynomial ℤ →+* laurentInvFixed` is surjective. -/
 theorem chebyshevFixedHom_surjective : Function.Surjective chebyshevFixedHom := by
   intro f
-  classical
-  let s : Finset ℕ := f.1.coeff.support.image Int.natAbs
-  let N : ℕ := s.sup id
-  have hbound : ∀ k : ℤ, (N : ℤ) < k → f.1.coeff k = 0 := by
-    intro k hk
-    by_contra hk0
-    have hmem : k ∈ f.1.coeff.support := Finsupp.mem_support_iff.mpr hk0
-    have hle : k.natAbs ≤ N :=
-      Finset.le_sup (f := id) (Finset.mem_image.mpr ⟨k, hmem, rfl⟩)
-    omega
-  exact laurentInvFixed_mem_range_of_support_bound N f hbound
+  obtain ⟨q, hq⟩ := (LaurentPolynomial.invert_eq_self_iff_exists_eval₂ f.val).mp f.property
+  refine ⟨q, Subtype.ext ?_⟩
+  rw [coe_chebyshevFixedHom_eq_eval,
+    RingHom.ext_int (Int.castRingHom (LaurentPolynomial ℤ)) LaurentPolynomial.C, hq]
 
 /-- Explicit ring isomorphism `Polynomial ℤ ≃+* laurentInvFixed` sending $X \mapsto T_1 + T_{-1}$.
 -/

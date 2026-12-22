@@ -43,7 +43,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Lie
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical
+import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UpperTriangular
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
@@ -359,11 +359,11 @@ private noncomputable def kerLocalizationAlgEquiv {k A : Type*} [CommRing k] [Co
     dsimp only [φ] at hmap
     rw [IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq a₀ hu_ι a₀,
       IsLocalization.Away.lift_eq a₀ hu_ι c] at hmap
-    change φ y * j a ^ m = j c.1 at hmap
+    change φ y * j a ^ m = j c.val at hmap
     have hD_map := congrArg Dₐ hmap
     rw [Dₐ.leibniz, localization_away_pow_eq_zero D hDa m, smul_zero, zero_add, smul_eq_mul,
-      show Dₐ (j c.1) = j (D c.1) from D.localization_algebraMap _ _ c.1,
-      (D.mem_kerSubalgebra_iff _).mp c.2, map_zero] at hD_map
+      show Dₐ (j c.val) = j (D c.val) from D.localization_algebraMap _ _ c.val,
+      (D.mem_kerSubalgebra_iff _).mp c.property, map_zero] at hD_map
     exact (hu.pow m).mul_right_eq_zero.mp hD_map
   let φ' : Kₐ →ₐ[k] Dₐ.kerSubalgebra :=
     { toFun := fun y ↦ ⟨φ y, hφ_ker y⟩
@@ -382,7 +382,7 @@ private noncomputable def kerLocalizationAlgEquiv {k A : Type*} [CommRing k] [Co
     rw [map_mul, h0, zero_mul] at hmap
     dsimp only [φ] at hmap
     rw [IsLocalization.Away.coe_liftAlgHom, IsLocalization.Away.lift_eq a₀ hu_ι c] at hmap
-    change 0 = j c.1 at hmap
+    change 0 = j c.val at hmap
     have hc0 : c = 0 := Subtype.ext (hj_inj (hmap.symm.trans (map_zero j).symm))
     rw [hc0, map_zero] at hmul
     exact ((IsLocalization.Away.algebraMap_isUnit a₀).pow m).mul_left_eq_zero.mp hmul
@@ -407,6 +407,20 @@ private noncomputable def kerLocalizationAlgEquiv {k A : Type*} [CommRing k] [Co
       IsLocalization.Away.lift_eq a₀ hu_ι ⟨z, hDz⟩] at hmap
     change φ y * j a ^ m = j z at hmap
     exact (hu.pow m).mul_right_cancel (hmap.trans hmul.symm)
+
+private noncomputable def fractionRingOfAwaySliceEquiv {k A R : Type*} [CommSemiring k]
+    [CommRing A] [IsDomain A] [Algebra k A] [CommRing R] [IsDomain R] [Algebra k R]
+    {a : A} (ha : a ≠ 0) {r : R} (hr : r ≠ 0)
+    (e : Localization.Away a ≃ₐ[k] Polynomial (Localization.Away r)) :
+    FractionRing A ≃ₐ[k] FractionRing (Polynomial R) := by
+  have hleA : Submonoid.powers a ≤ nonZeroDivisors A := fun _ ⟨n, hn⟩ ↦
+    mem_nonZeroDivisors_iff_ne_zero.mpr (hn ▸ pow_ne_zero n ha)
+  have : IsDomain (Localization.Away a) := IsLocalization.isDomain_of_le_nonZeroDivisors _ hleA
+  have hleR : Submonoid.powers r ≤ nonZeroDivisors R := fun _ ⟨n, hn⟩ ↦
+    mem_nonZeroDivisors_iff_ne_zero.mpr (hn ▸ pow_ne_zero n hr)
+  have : IsDomain (Localization.Away r) := IsLocalization.isDomain_of_le_nonZeroDivisors _ hleR
+  exact ((fractionRingAwayAlgEquiv (k := k) ha).trans
+    (IsFractionRing.algEquivOfAlgEquiv e)).trans (fractionRingPolyAway hr).symm
 
 /-- **Local slice rationality**: if $D$ is a nonzero locally nilpotent $k$-derivation on an
 integral domain $A$ over a field $k$ of characteristic zero, then $\mathrm{Frac}(A)$ is
@@ -433,30 +447,10 @@ theorem fractionRing_algEquiv_polynomial_kerSubalgebra_of_isLocallyNilpotent
     rw [Dₐ.leibniz, hD_inv, smul_zero, add_zero, smul_eq_mul,
       show Dₐ (algebraMap A Aₐ y) = algebraMap A Aₐ (D y) from D.localization_algebraMap _ _ y,
       hDy, mul_comm, IsLocalization.Away.mul_invSelf]
-  have hleA : Submonoid.powers a ≤ nonZeroDivisors A := fun _ ⟨n, hn⟩ ↦
-    mem_nonZeroDivisors_iff_ne_zero.mpr (hn ▸ pow_ne_zero n ha)
-  have : IsDomain Aₐ := IsLocalization.isDomain_of_le_nonZeroDivisors _ hleA
-  have hleK : Submonoid.powers a₀ ≤ nonZeroDivisors D.kerSubalgebra := fun _ ⟨n, hn⟩ ↦
-    mem_nonZeroDivisors_iff_ne_zero.mpr (hn ▸ pow_ne_zero n ha₀)
-  have : IsDomain (Localization.Away a₀) := IsLocalization.isDomain_of_le_nonZeroDivisors _ hleK
-  let e_away := fractionRingAwayAlgEquiv (k := k) ha
   let e_slice : Aₐ ≃ₐ[k] Polynomial Dₐ.kerSubalgebra :=
     ((Derivation.slicePolyAlgEquiv hDₐ hs).symm).restrictScalars k
-  let e_slice_frac : FractionRing Aₐ ≃ₐ[k] FractionRing (Polynomial Dₐ.kerSubalgebra) :=
-    IsFractionRing.algEquivOfAlgEquiv (R := k) (A := Aₐ) (B := Polynomial Dₐ.kerSubalgebra)
-      { toFun := e_slice, invFun := e_slice.symm, left_inv := e_slice.left_inv,
-        right_inv := e_slice.right_inv, map_mul' := map_mul e_slice, map_add' := map_add e_slice,
-        commutes' := e_slice.commutes }
   let e_ker0 := Polynomial.mapAlgEquiv (kerLocalizationAlgEquiv D ha hDa).symm
-  let e_ker_frac :
-      FractionRing (Polynomial Dₐ.kerSubalgebra) ≃ₐ[k]
-        FractionRing (Polynomial (Localization.Away a₀)) :=
-    IsFractionRing.algEquivOfAlgEquiv (R := k) (A := Polynomial Dₐ.kerSubalgebra)
-      (B := Polynomial (Localization.Away a₀))
-      { toFun := e_ker0, invFun := e_ker0.symm, left_inv := e_ker0.left_inv,
-        right_inv := e_ker0.right_inv, map_mul' := map_mul e_ker0, map_add' := map_add e_ker0,
-        commutes' := e_ker0.commutes }
-  exact ⟨((e_away.trans e_slice_frac).trans e_ker_frac).trans (fractionRingPolyAway ha₀).symm⟩
+  exact ⟨fractionRingOfAwaySliceEquiv ha ha₀ (e_slice.trans e_ker0)⟩
 
 end SliceRationality
 
@@ -490,11 +484,11 @@ private noncomputable def tangentLieEquivOfBialgEquiv {C : Type u} [CommRing C]
   map_smul' := map_smul _
   map_lie' := fun {x y} ↦ LieHom.map_lie _ x y
   left_inv d := by
-    rw [← LieHom.comp_apply, ← derivationCompLieHom_comp]
-    simp [BialgEquiv.toBialgHom_eq_coe]
+    rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, BialgEquiv.symm_comp,
+      derivationCompLieHom_id, LieHom.id_apply]
   right_inv d := by
-    rw [← LieHom.comp_apply, ← derivationCompLieHom_comp]
-    simp [BialgEquiv.toBialgHom_eq_coe]
+    rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, BialgEquiv.comp_symm,
+      derivationCompLieHom_id, LieHom.id_apply]
 
 private noncomputable def torusGen {C : Type u} [CommRing C] (r : ℕ) (i : Fin r) :
     MonoidAlgebra C (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
@@ -568,20 +562,20 @@ private lemma aeval_torusGen_injective {C : Type u} [CommRing C] (r : ℕ) :
     induction S using Finset.induction with
     | empty => simp
     | insert a S ha ih =>
-      rw [Finset.sum_insert ha, MonoidAlgebra.coeff_add, Finsupp.add_apply, ih,
+      rw [Finset.sum_insert ha, MonoidAlgebra.coeff_add, add_apply, ih,
         Finset.sum_insert ha]
   conv_lhs at hval => rw [s.as_sum, map_sum, hcoeff_sum]
   simp only [aeval_torusGen_monomial, MonoidAlgebra.coeff_single, Finsupp.single_apply] at hval
   have heq : ∀ n ∈ s.support,
-      (if Multiplicative.ofAdd (torusExpEmb.{u} r n) =
-          Multiplicative.ofAdd (torusExpEmb.{u} r m) then s.coeff n else 0) =
-        if n = m then s.coeff n else 0 := fun n _ ↦ by
-    by_cases hnm : n = m
-    · simp [hnm]
-    · have hne : Multiplicative.ofAdd (torusExpEmb.{u} r n) ≠
-          Multiplicative.ofAdd (torusExpEmb.{u} r m) :=
-        (Multiplicative.ofAdd.injective.comp (torusExpEmb_injective.{u} r)).ne hnm
-      rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim, ite_eq_right_iff.mpr fun h ↦ (hnm h).elim]
+      (if Multiplicative.ofAdd (torusExpEmb.{u} r m) =
+          Multiplicative.ofAdd (torusExpEmb.{u} r n) then s.coeff n else 0) =
+        if m = n then s.coeff n else 0 := fun n _ ↦ by
+    by_cases hmn : m = n
+    · simp [hmn]
+    · have hne : Multiplicative.ofAdd (torusExpEmb.{u} r m) ≠
+          Multiplicative.ofAdd (torusExpEmb.{u} r n) :=
+        (Multiplicative.ofAdd.injective.comp (torusExpEmb_injective.{u} r)).ne hmn
+      rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim, ite_eq_right_iff.mpr fun h ↦ (hmn h).elim]
   rw [Finset.sum_congr rfl heq] at hval
   by_cases hm : m ∈ s.support
   · simpa [hm] using hval
@@ -632,7 +626,7 @@ private lemma clearNegPowers_monoidAlgebra {C : Type u} [CommRing C] (r : ℕ) :
       let z : ℤ := g' ⟨i⟩
       have hm1 : m₁ i = (-z).toNat := by rw [h_dom, Finsupp.mapRange_apply]
       have hf' : f' ⟨i⟩ = (m₁ i : ℤ) + z := by
-        rw [Finsupp.coe_add, Pi.add_apply, h_emb, Finsupp.mapRange_apply]
+        rw [FunLike.coe_add, Pi.add_apply, h_emb, Finsupp.mapRange_apply]
       have hm2 : m₂ i = (f' ⟨i⟩).toNat := by rw [h_dom, Finsupp.mapRange_apply]
       change (torusExpEmb.{u} r m₁) ⟨i⟩ + z = (torusExpEmb.{u} r m₂) ⟨i⟩
       rw [htor m₁, htor m₂, hm1, hm2, hf']
@@ -914,15 +908,15 @@ private lemma lieSubalgebra_unipotentRadical_isNilpotent_and_locallyNilpotent
     let ψ : I_u.lieSubalgebra (B := C) →ₗ⁅C⁆ TauCeti.strictUpperTriangular C (Fin m) :=
       { toFun := fun e ↦
           ⟨GeneralLinear.tangentLieEquivMatrix (R := C) (B := C) m
-              (derivationCompLieHom (B := C) φ.hom e.1),
-            by simpa [GeneralLinear.tangentLieEquivMatrix_apply] using hmatrix e.1 e.2⟩
+              (derivationCompLieHom (B := C) φ.hom e.val),
+            by simpa [GeneralLinear.tangentLieEquivMatrix_apply] using hmatrix e.val e.property⟩
         map_add' := fun x y ↦ Subtype.ext (by simp [map_add])
         map_smul' := fun c x ↦ Subtype.ext (by
           change GeneralLinear.tangentLieEquivMatrix (R := C) (B := C) m
-              (derivationCompLieHom (B := C) φ.hom (c • x).1) =
+              (derivationCompLieHom (B := C) φ.hom (c • x).val) =
             c • GeneralLinear.tangentLieEquivMatrix (R := C) (B := C) m
-              (derivationCompLieHom (B := C) φ.hom x.1)
-          rw [show (c • x : I_u.lieSubalgebra).1 = c • x.1 from rfl, map_smul, map_smul])
+              (derivationCompLieHom (B := C) φ.hom x.val)
+          rw [show (c • x : I_u.lieSubalgebra).val = c • x.val from rfl, map_smul, map_smul])
         map_lie' := fun {x y} ↦ Subtype.ext (by
           simp only [LieSubalgebra.coe_bracket, LieHom.map_lie, LieEquiv.map_lie]) }
     have hψ_inj : Function.Injective ψ := by
@@ -988,9 +982,9 @@ private theorem exists_weight_vector_in_unipotentRadical_lie
     exact congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule C J J _).mp hz_triv ⟨y, hy⟩)
   obtain ⟨χ, hχ⟩ := LieModule.exists_nontrivial_weightSpace_of_isSolvable C L Z
   obtain ⟨⟨v, hvZ⟩, hv0⟩ := exists_ne (0 : LieModule.weightSpace Z χ)
-  have hv_in : v.1 ∈ I_u.lieSubalgebra (B := C) := by
-    have hmem : v.1 ∈ LieIdeal.toLieSubalgebra C L J := v.2.1; rwa [hJ_sub] at hmem
-  refine ⟨v.1, χ, fun h0 ↦ hv0 (Subtype.ext (Subtype.ext h0)), hv_in, fun d ↦ ?_⟩
+  have hv_in : v.val ∈ I_u.lieSubalgebra (B := C) := by
+    have hmem : v.val ∈ LieIdeal.toLieSubalgebra C L J := v.property.1; rwa [hJ_sub] at hmem
+  refine ⟨v.val, χ, fun h0 ↦ hv0 (Subtype.ext (Subtype.ext h0)), hv_in, fun d ↦ ?_⟩
   exact congrArg Subtype.val ((LieModule.mem_weightSpace χ v).mp hvZ d)
 
 private noncomputable def polyEquivSymm (C : Type u) [CommRing C] :
@@ -1218,8 +1212,7 @@ private theorem isNormal_ker_expPointBialgHom {C : Type u} [Field C] [IsAlgClose
     (polyEquivSymm C).injective ((hx : polyEquivSymm C _ = 0).trans (map_zero _).symm)
   have hpt : (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom x =
       HopfAlgebra.pointConjugationAlgHom g x := by
-    rw [BialgEquiv.toBialgHom_eq_coe, ← BialgHom.coe_toAlgHom,
-      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+    rw [← BialgHom.coe_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
   have hpx := AlgHom.congr_fun hcomp_exp x
   rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, hpt] at hpx
   change φ (HopfAlgebra.pointConjugationAlgHom g x) = 0
@@ -1385,16 +1378,8 @@ private theorem solvable_fractionRing_aux {C : Type u} [Field C] [IsAlgClosed C]
       have : IsDomain Q :=
         Function.Injective.isDomain (CommHopfAlgCat.coinvariantsι hI_v_norm).hom.toAlgHom
           (CommHopfAlgCat.hopfSubalgebraι_injective _)
-      let e_coinv_poly0 := Polynomial.mapAlgEquiv e_coinv
-      let e_coinv_poly :
-          @AlgEquiv C (Polynomial D_v.kerSubalgebra) (Polynomial Q) _
-            CommRing.toCommSemiring.toSemiring CommRing.toCommSemiring.toSemiring _ _ :=
-        { toFun := e_coinv_poly0, invFun := e_coinv_poly0.symm
-          left_inv := e_coinv_poly0.left_inv, right_inv := e_coinv_poly0.right_inv
-          map_mul' := map_mul e_coinv_poly0, map_add' := map_add e_coinv_poly0
-          commutes' := e_coinv_poly0.commutes }
       let e_HQ : FractionRing H ≃ₐ[C] FractionRing (Polynomial Q) :=
-        e_slice.trans (IsFractionRing.algEquivOfAlgEquiv e_coinv_poly)
+        e_slice.trans (IsFractionRing.algEquivOfAlgEquiv (Polynomial.mapAlgEquiv e_coinv))
       have hQ_irr : IrreducibleSpace (PrimeSpectrum Q) := inferInstance
       have hQ_conn : ConnectedSpace (PrimeSpectrum Q) := inferInstance
       have : Algebra.Smooth C H := (smoothCommHopfAlgProperty_iff _).mp
@@ -1480,7 +1465,7 @@ theorem exists_nonabelian_connected_solvable_rational
         left_inv := fun M ↦ by
           ext i j; fin_cases i <;> fin_cases j <;> first
             | rfl
-            | exact (M.2 (i := 1) (j := 0) (by
+            | exact (M.property (i := 1) (j := 0) (by
                 simp only [Function.comp_apply, OrderDual.toDual_lt_toDual,
                   weights_lt_weights_iff]; decide)).symm
         right_inv := fun v ↦ by ext k; fin_cases k <;> rfl }

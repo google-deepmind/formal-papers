@@ -55,6 +55,11 @@ Complements `PaperLib.Combinatorics.IntervalEdgeColoring.Basic` with:
   `SimpleGraph.IsIntervalEdgeColoring.mod_isNormalizedIntervalEdgeColoring_of_isRegularOfDegree`,
   `SimpleGraph.IsIntervalColorable.minIntervalColors_eq_of_isRegularOfDegree`,
   `SimpleGraph.IsIntervalColorable.even_card_of_isRegularOfDegree`.
+
+## References
+
+* Petros A. Petrosyan, *On interval edge-colorings of outerplanar graphs*, arXiv:1303.1039
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -320,7 +325,7 @@ theorem IsNormalizedIntervalEdgeColoring.ofSym2 {t : ℕ} {f : Sym2 V → ℕ}
   isNormalizedIntervalEdgeColoring_ofSym2_iff.mpr ⟨hproper, hmem, hsurj, hord⟩
 
 private lemma range_neighbor_color_eq_incidentColorSet (c : G.EdgeLabeling α) (v : V) :
-    Set.range (fun u : G.neighborSet v ↦ c.get v u.1 u.2) = c.incidentColorSet v := by
+    Set.range (fun u : G.neighborSet v ↦ c.get v u.val u.property) = c.incidentColorSet v := by
   ext k
   simp only [Set.mem_range, Subtype.exists, mem_neighborSet, EdgeLabeling.mem_incidentColorSet_iff]
 

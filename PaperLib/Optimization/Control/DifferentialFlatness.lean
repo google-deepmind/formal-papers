@@ -66,6 +66,12 @@ and `TauCeti` carriers:
 - `Matrix.IsStructurallySolvable`, `Matrix.isStructurallySolvable_iff_exists_perm`,
   `Matrix.isStructurallySolvable_offDiag_fin2`,
   `Matrix.not_isStructurallySolvable_zeroRow_fin2`.
+
+## References
+
+* Florian Joseph Baader, Philipp Althaus, André Bardow, Manuel Dahmen, *Demand Response for Flat
+  Nonlinear MIMO Processes using Dynamic Ramping Constraints*, arXiv:2205.14598 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,41 +145,41 @@ section IntegratorChains
 /-- The `d`-th order **integrator chain state** `(y t, y' t, ..., y^{(d - 1)} t) : Fin d → ℝ`
 of a scalar curve `y : ℝ → ℝ` at time `t`. -/
 noncomputable def integratorChainState (d : ℕ) (y : ℝ → ℝ) (t : ℝ) : Fin d → ℝ :=
-  fun i ↦ iteratedDeriv i.1 y t
+  fun i ↦ iteratedDeriv i.val y t
 
 theorem integratorChainState_def (d : ℕ) (y : ℝ → ℝ) (t : ℝ) :
-    integratorChainState d y t = fun i ↦ iteratedDeriv i.1 y t := by
+    integratorChainState d y t = fun i ↦ iteratedDeriv i.val y t := by
   rfl
 
 @[simp, grind =]
 theorem integratorChainState_apply (d : ℕ) (y : ℝ → ℝ) (t : ℝ) (i : Fin d) :
-    integratorChainState d y t i = iteratedDeriv i.1 y t := by
+    integratorChainState d y t i = iteratedDeriv i.val y t := by
   rfl
 
 /-- A trajectory `z : ℝ → Fin d → ℝ` is an **integrator chain trajectory** driven by `v : ℝ → ℝ`
 on `s` if `z_i'(t) = z_{i+1}(t)` for `i + 1 < d` and `z_{d-1}'(t) = v(t)` at every `t ∈ s`. -/
 def IsIntegratorChainTrajOn (d : ℕ) (z : ℝ → Fin d → ℝ) (v : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ t ∈ s, ∀ i : Fin d,
-    HasDerivAt (fun τ ↦ z τ i) (if h : i.1 + 1 < d then z t ⟨i.1 + 1, h⟩ else v t) t
+    HasDerivAt (fun τ ↦ z τ i) (if h : i.val + 1 < d then z t ⟨i.val + 1, h⟩ else v t) t
 
 theorem isIntegratorChainTrajOn_def (d : ℕ) (z : ℝ → Fin d → ℝ) (v : ℝ → ℝ) (s : Set ℝ) :
     IsIntegratorChainTrajOn d z v s =
       (∀ t ∈ s, ∀ i : Fin d,
-        HasDerivAt (fun τ ↦ z τ i) (if h : i.1 + 1 < d then z t ⟨i.1 + 1, h⟩ else v t) t) := by
+        HasDerivAt (fun τ ↦ z τ i) (if h : i.val + 1 < d then z t ⟨i.val + 1, h⟩ else v t) t) := by
   rfl
 
 @[simp, grind =]
 theorem isIntegratorChainTrajOn_iff {d : ℕ} {z : ℝ → Fin d → ℝ} {v : ℝ → ℝ} {s : Set ℝ} :
     IsIntegratorChainTrajOn d z v s ↔
       ∀ t ∈ s, ∀ i : Fin d,
-        HasDerivAt (fun τ ↦ z τ i) (if h : i.1 + 1 < d then z t ⟨i.1 + 1, h⟩ else v t) t :=
+        HasDerivAt (fun τ ↦ z τ i) (if h : i.val + 1 < d then z t ⟨i.val + 1, h⟩ else v t) t :=
   Iff.rfl
 
 /-- Vector-valued `HasDerivAt` characterization of `Dynamics.IsIntegratorChainTrajOn`. -/
 theorem isIntegratorChainTrajOn_iff_hasDerivAt {d : ℕ} {z : ℝ → Fin d → ℝ} {v : ℝ → ℝ}
     {s : Set ℝ} :
     IsIntegratorChainTrajOn d z v s ↔
-      ∀ t ∈ s, HasDerivAt z (fun i : Fin d ↦ if h : i.1 + 1 < d then z t ⟨i.1 + 1, h⟩ else v t)
+      ∀ t ∈ s, HasDerivAt z (fun i : Fin d ↦ if h : i.val + 1 < d then z t ⟨i.val + 1, h⟩ else v t)
         t :=
   forall₂_congr fun _ _ ↦ hasDerivAt_pi.symm
 
@@ -200,8 +206,8 @@ theorem isIntegratorChainTrajOn_integratorChainState {d : ℕ} {y v : ℝ → �
   have hd := hasDerivAt_iteratedDeriv_of_contDiffAt (hy t ht) i.isLt
   split_ifs with hi
   · simpa only [integratorChainState_apply] using hd
-  · have hid : i.1 + 1 = d := by omega
-    have hval : iteratedDeriv (i.1 + 1) y t = v t := by rw [hid, hv t ht]
+  · have hid : i.val + 1 = d := by omega
+    have hval : iteratedDeriv (i.val + 1) y t = v t := by rw [hid, hv t ht]
     simpa only [integratorChainState_apply, hval] using hd
 
 /-- The **MIMO integrator chain state** collecting `integratorChainState (r j) (y j) t` across
@@ -218,7 +224,7 @@ theorem mimoIntegratorState_def {m : ℕ} (r : Fin m → ℕ) (y : Fin m → ℝ
 @[simp, grind =]
 theorem mimoIntegratorState_apply {m : ℕ} (r : Fin m → ℕ) (y : Fin m → ℝ → ℝ)
     (t : ℝ) (j : Fin m) (i : Fin (r j)) :
-    mimoIntegratorState r y t j i = iteratedDeriv i.1 (y j) t := by
+    mimoIntegratorState r y t j i = iteratedDeriv i.val (y j) t := by
   rfl
 
 /-- Each channel `j` of a smooth multi-output `y` with `y_j^{(r j)} = v_j` on `s` solves the
@@ -241,17 +247,17 @@ section FaaDiBrunoAndFlatness
 `t`. -/
 noncomputable def jetVector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (k : ℕ) (f : ℝ → E) (t : ℝ) : Fin (k + 1) → E :=
-  fun j ↦ iteratedDeriv j.1 f t
+  fun j ↦ iteratedDeriv j.val f t
 
 theorem jetVector_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (k : ℕ) (f : ℝ → E) (t : ℝ) :
-    jetVector k f t = fun j ↦ iteratedDeriv j.1 f t := by
+    jetVector k f t = fun j ↦ iteratedDeriv j.val f t := by
   rfl
 
 @[simp, grind =]
 theorem jetVector_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (k : ℕ) (f : ℝ → E) (t : ℝ) (j : Fin (k + 1)) :
-    jetVector k f t j = iteratedDeriv j.1 f t := by
+    jetVector k f t j = iteratedDeriv j.val f t := by
   rfl
 
 /-- Evaluation of `Dynamics.jetVector` at order `0` recovers `f t`. -/
@@ -394,31 +400,32 @@ theorem iteratedDeriv_comp_eq_faaDiBrunoJet {g f : ℝ → ℝ} {x : ℝ} {i : �
 
 /-- Prefix truncation of a `(b + 1)`-jet to an `(a + 1)`-jet for `a ≤ b`. -/
 def jetTrunc {a b : ℕ} (hab : a ≤ b) (r : Fin (b + 1) → ℝ) : Fin (a + 1) → ℝ :=
-  fun i ↦ r ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hab)⟩
+  fun i ↦ r ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hab)⟩
 
 theorem jetTrunc_def {a b : ℕ} (hab : a ≤ b) (r : Fin (b + 1) → ℝ) :
-    jetTrunc hab r = fun i ↦ r ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hab)⟩ := by
+    jetTrunc hab r = fun i ↦ r ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hab)⟩ := by
   rfl
 
 @[simp, grind =]
 theorem jetTrunc_apply {a b : ℕ} (hab : a ≤ b) (r : Fin (b + 1) → ℝ) (i : Fin (a + 1)) :
-    jetTrunc hab r i = r ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hab)⟩ := by
+    jetTrunc hab r i = r ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hab)⟩ := by
   rfl
 
 /-- Time-derivative shift of a `(b + 1)`-jet to orders `1 .. a + 1` for `a + 1 ≤ b`. -/
 def jetShift {a b : ℕ} (hab : a + 1 ≤ b) (r : Fin (b + 1) → ℝ) : Fin (a + 1) → ℝ :=
-  fun i ↦ r ⟨i.1 + 1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.2) (Nat.succ_le_succ hab)⟩
+  fun i ↦ r ⟨i.val + 1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.isLt) (Nat.succ_le_succ hab)⟩
 
 theorem jetShift_def {a b : ℕ} (hab : a + 1 ≤ b) (r : Fin (b + 1) → ℝ) :
     jetShift hab r =
-      fun i ↦ r ⟨i.1 + 1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.2) (Nat.succ_le_succ hab)⟩ := by
+      fun i ↦ r ⟨i.val +
+        1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.isLt) (Nat.succ_le_succ hab)⟩ := by
   rfl
 
 @[simp, grind =]
 theorem jetShift_apply {a b : ℕ} (hab : a + 1 ≤ b) (r : Fin (b + 1) → ℝ)
     (i : Fin (a + 1)) :
     jetShift hab r i =
-      r ⟨i.1 + 1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.2) (Nat.succ_le_succ hab)⟩ := by
+      r ⟨i.val + 1, Nat.lt_of_lt_of_le (Nat.succ_lt_succ i.isLt) (Nat.succ_le_succ hab)⟩ := by
   rfl
 
 /-- A pair of maps `(ψx, ψu)` of derivative orders `(β, ζ)` is a **flat backtransformation** for

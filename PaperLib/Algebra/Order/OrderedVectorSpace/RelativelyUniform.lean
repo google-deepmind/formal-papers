@@ -76,6 +76,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   (`doi:10.1515/9783110476293`).
 - D. H. Fremlin, *Topological Riesz Spaces and Measure Theory*, Cambridge University Press, 1974
   (`doi:10.1017/cbo9780511897207`).
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Relatively uniformly continuous
+  semigroups on ordered vector spaces*, arXiv:2412.21074 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

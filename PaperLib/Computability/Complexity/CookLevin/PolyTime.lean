@@ -93,7 +93,7 @@ private lemma flatMap_const_length_zipIdx_flatMap {α β : Type*} {n c : ℕ}
     (f : Fin n → List α) (hlen : ∀ t : Fin n, (f t).length = c)
     (k : ℕ) (F : α × ℕ → List β) :
     (((List.finRange n).flatMap f).zipIdx k).flatMap F =
-      (List.finRange n).flatMap fun t ↦ ((f t).zipIdx (k + t.1 * c)).flatMap F := by
+      (List.finRange n).flatMap fun t ↦ ((f t).zipIdx (k + t.val * c)).flatMap F := by
   have hgen : ∀ (L : List (Fin n)) (k₀ : ℕ),
       ((L.flatMap f).zipIdx k₀).flatMap F =
         (L.zipIdx 0).flatMap fun p ↦ ((f p.1).zipIdx (k₀ + p.2 * c)).flatMap F := by
@@ -118,7 +118,7 @@ private lemma flatMap_const_length_zipIdx_flatMap {α β : Type*} {n c : ℕ}
           rw [this]
       exact (hshift xs 0).symm
   rw [hgen (List.finRange n) k]
-  have hfin : (List.finRange n).zipIdx 0 = (List.finRange n).map fun t ↦ (t, t.1) :=
+  have hfin : (List.finRange n).zipIdx 0 = (List.finRange n).map fun t ↦ (t, t.val) :=
     List.ext_getElem (by simp) fun i _ _ ↦ by simp
   rw [hfin, List.flatMap_map]
 
@@ -298,14 +298,14 @@ private def finCascade {C : ℕ} (pred : Fin C → α → Bool) (branch : Fin C 
 
 private lemma finCascade_eq {C : ℕ} (pred : Fin C → α → Bool) (branch : Fin C → α → List Bool) :
     ∀ (r : ℕ) (hr : r ≤ C) (x : α) (c : Fin C),
-      c.1 < r → (∀ c' : Fin C, pred c' x = decide (c = c')) →
+      c.val < r → (∀ c' : Fin C, pred c' x = decide (c = c')) →
       finCascade pred branch r hr x = branch c x
   | 0, _, _, _, hc, _ => absurd hc (Nat.not_lt_zero _)
   | r + 1, hr, x, c, hc, hpred => by
     dsimp only [finCascade]; rw [hpred ⟨r, hr⟩]
     by_cases hcr : c = ⟨r, hr⟩
     · subst hcr; simp
-    · have hne : c.1 ≠ r := fun hv ↦ hcr (Fin.ext hv)
+    · have hne : c.val ≠ r := fun hv ↦ hcr (Fin.ext hv)
       rw [ite_eq_right (by simp [hcr])]
       exact finCascade_eq pred branch r (Nat.le_of_lt hr) x c (by omega) hpred
 
@@ -330,8 +330,8 @@ private lemma tableauGadgets_length_eq {tm : FinTM2} (P : TableauParams tm) :
     P.tableauGadgets.length =
       1 + P.M.nK * P.S + (P.Q - 1) + P.T * (1 + P.M.nK + P.M.nK * P.S) + 1 := by
   have hcell : ∀ k : Fin P.M.nK,
-      ((List.finRange P.S).map fun j ↦ P.initCellGadget k j.1 j.2).length = P.S := by simp
-  have hstep : ∀ t : Fin P.T, (P.stepGadgets t.1 t.2).length = 1 + P.M.nK + P.M.nK * P.S := by
+      ((List.finRange P.S).map fun j ↦ P.initCellGadget k j.val j.isLt).length = P.S := by simp
+  have hstep : ∀ t : Fin P.T, (P.stepGadgets t.val t.isLt).length = 1 + P.M.nK + P.M.nK * P.S := by
     intro t
     rw [TableauParams.stepGadgets_def, List.cons_append, List.length_cons, List.length_append,
       List.length_map, List.length_finRange,
@@ -345,7 +345,7 @@ private lemma tableauGadgets_length_eq {tm : FinTM2} (P : TableauParams tm) :
     List.length_finRange]
 
 private noncomputable def encSlot {N₀ : ℕ} (B : ℕ) (p : GSpec N₀ × ℕ) : List Bool :=
-  encodeGadget (compiledClauses p.1.2.1) (fun i ↦ (p.1.2.2 i).1) (N₀ + p.2 * B)
+  encodeGadget (compiledClauses p.1.2.1) (fun i ↦ (p.1.2.2 i).val) (N₀ + p.2 * B)
 
 variable {α αΓ : Type} [Finite αΓ] (ea : α → List αΓ) {tm : FinTM2}
   (M : MicroCompiled tm) (inL : αΓ → Fin M.C) (inR : Bool → Fin M.C)
@@ -428,7 +428,8 @@ private lemma polyTime_block1 :
     ComputableInPolyTime ea (id : List Bool → List Bool) fun x ↦
       ((((List.finRange M.nK).flatMap fun k ↦
         (List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-          (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.1 j.2).zipIdx 1).flatMap
+          (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.val j.isLt).zipIdx
+              1).flatMap
         (encSlot (microAuxBound M inR isAcceptSym))) := by
   let B := microAuxBound M inR isAcceptSym
   have hn : ComputableInPolyTime ea unaryUnit (fun x ↦ (ea x).length) :=
@@ -438,32 +439,32 @@ private lemma polyTime_block1 :
   have hN0 := polyTime_vP_numBaseVars ea M inL inR hinR isAcceptSym q pTime
   refine (pfinFlatMap (m := M.nK)
     (fun k x ↦ (((List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-      (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.1 j.2).zipIdx
-      (1 + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime x).S)).flatMap (encSlot B))
+      (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.val j.isLt).zipIdx
+      (1 + k.val * (vP ea M inL inR hinR isAcceptSym q pTime x).S)).flatMap (encSlot B))
     fun k ↦ ?_).of_eq fun x ↦
     (flatMap_const_length_zipIdx_flatMap (n := M.nK)
       (c := (vP ea M inL inR hinR isAcceptSym q pTime x).S)
       (fun k : Fin M.nK ↦ (List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-        (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.1 j.2)
+        (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.val j.isLt)
       (fun _ ↦ by rw [List.length_map, List.length_finRange]) 1 (encSlot B)).symm
   let eaJ := encodeProdList ea unaryUnit
   have hx : ComputableInPolyTime eaJ ea Prod.fst := pfst'
   have hj : ComputableInPolyTime eaJ unaryUnit Prod.snd := psnd'
   let cellWire (p : α × ℕ) (i : Fin (microBSym M)) : ℕ :=
-    (vP ea M inL inR hinR isAcceptSym q pTime p.1).cellVar 0 k.1 p.2 i.1
+    (vP ea M inL inR hinR isAcceptSym q pTime p.1).cellVar 0 k.val p.2 i.val
   have hwCell (i : Fin (microBSym M)) :
       ComputableInPolyTime eaJ unaryUnit (fun p : α × ℕ ↦ cellWire p i) :=
     (padd' (pconst' (microBCtrl M + microBSym M))
-      (padd' (pmul' (padd' (pmul' (pconst' k.1) (hx.comp hS)) hj)
-        (pconst' (microBSym M))) (pconst' i.1))).of_eq fun ⟨x, j⟩ ↦ by
+      (padd' (pmul' (padd' (pmul' (pconst' k.val) (hx.comp hS)) hj)
+        (pconst' (microBSym M))) (pconst' i.val))).of_eq fun ⟨x, j⟩ ↦ by
           dsimp only [cellWire]
           rw [TableauParams.cellVar_def]; simp [vP]; omega
   let auxSlot (p : α × ℕ) : ℕ :=
     (vP ea M inL inR hinR isAcceptSym q pTime p.1).numBaseVars +
-      (1 + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime p.1).S + p.2) * B
+      (1 + k.val * (vP ea M inL inR hinR isAcceptSym q pTime p.1).S + p.2) * B
   have haux : ComputableInPolyTime eaJ unaryUnit auxSlot :=
     padd' (hx.comp hN0)
-      (pmul' (padd' (padd' (pconst' 1) (pmul' (pconst' k.1) (hx.comp hS))) hj) (pconst' B))
+      (pmul' (padd' (padd' (pconst' 1) (pmul' (pconst' k.val) (hx.comp hS))) hj) (pconst' B))
   have hNone := pencodeRel (microRelFixSym M none) (fun i p ↦ cellWire p i) auxSlot hwCell haux
   have hWit := pencodeRel (microRelWitnessCell M inR) (fun i p ↦ cellWire p i) auxSlot hwCell haux
   have hInputSym : ComputableInPolyTime eaJ (id : List Bool → List Bool)
@@ -488,10 +489,10 @@ private lemma polyTime_block1 :
   symm
   refine map_finRange_zipIdx_flatMap
     (fun j : Fin (vP ea M inL inR hinR isAcceptSym q pTime x).S ↦
-      (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.1 j.2)
-    (1 + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime x).S) (encSlot B) _ fun j hj_lt ↦ ?_
+      (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.val j.isLt)
+    (1 + k.val * (vP ea M inL inR hinR isAcceptSym q pTime x).S) (encSlot B) _ fun j hj_lt ↦ ?_
   let P := vP ea M inL inR hinR isAcceptSym q pTime x
-  let kP : Fin P.M.nK := ⟨k.1, k.2⟩
+  let kP : Fin P.M.nK := ⟨k.val, k.isLt⟩
   change encSlot B (P.initCellGadget kP j hj_lt, _) = _
   by_cases hk : k = M.eK tm.k₀
   · have hk' : kP = P.M.eK tm.k₀ := hk
@@ -501,7 +502,7 @@ private lemma polyTime_block1 :
       dsimp only [encSlot, cellWire, auxSlot, Function.comp_apply]
       rw [ite_eq_left (decide_eq_true hk), ite_eq_left (decide_eq_true hj1)]
       symm
-      refine (finCascade_eq _ _ M.C le_rfl (x, j) (inL ((ea x)[j]'hj1)) (inL ((ea x)[j]'hj1)).2
+      refine (finCascade_eq _ _ M.C le_rfl (x, j) (inL ((ea x)[j]'hj1)) (inL ((ea x)[j]'hj1)).isLt
         fun c' ↦ ?_).trans ?_
       · simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj1, eq_comm]
       · have hsym : P.inSyms[j]'hj1' = inL ((ea x)[j]'hj1) := by simp [P, vP]
@@ -544,19 +545,19 @@ private def stepCellWireVal (k : Fin M.nK) (q0 : (α × ℕ) × ℕ)
   let P := vP ea M inL inR hinR isAcceptSym q pTime q0.1.1
   let t := q0.1.2; let j := q0.2
   let jRight := if decide (j + 1 < P.S) then j + 1 else j
-  if i.1 < microBCtrl M then P.ctrlVar t i.1
-  else if i.1 < microBCtrl M + microBSym M then P.cellVar t k.1 (j - 1) (i.1 - microBCtrl M)
-  else if i.1 < microBCtrl M + 2 * microBSym M then
-    P.cellVar t k.1 j (i.1 - (microBCtrl M + microBSym M))
-  else if i.1 < microBCtrl M + 3 * microBSym M then
-    P.cellVar t k.1 jRight (i.1 - (microBCtrl M + 2 * microBSym M))
-  else P.cellVar (t + 1) k.1 j (i.1 - (microBCtrl M + 3 * microBSym M))
+  if i.val < microBCtrl M then P.ctrlVar t i.val
+  else if i.val < microBCtrl M + microBSym M then P.cellVar t k.val (j - 1) (i.val - microBCtrl M)
+  else if i.val < microBCtrl M + 2 * microBSym M then
+    P.cellVar t k.val j (i.val - (microBCtrl M + microBSym M))
+  else if i.val < microBCtrl M + 3 * microBSym M then
+    P.cellVar t k.val jRight (i.val - (microBCtrl M + 2 * microBSym M))
+  else P.cellVar (t + 1) k.val j (i.val - (microBCtrl M + 3 * microBSym M))
 
 private noncomputable def stepCellEncItem (k : Fin M.nK) (p : α × ℕ) (j : ℕ) : List Bool :=
   let P := vP ea M inL inR hinR isAcceptSym q pTime p.1
   let aux := P.numBaseVars +
     (stepStartIdx ea M inL inR hinR isAcceptSym q pTime p.1 +
-      p.2 * (1 + M.nK + M.nK * P.S) + 1 + M.nK + k.1 * P.S + j) *
+      p.2 * (1 + M.nK + M.nK * P.S) + 1 + M.nK + k.val * P.S + j) *
       microAuxBound M inR isAcceptSym
   let w := fun i ↦ stepCellWireVal ea M inL inR hinR isAcceptSym q pTime k (p, j) i
   if decide (j = 0) then
@@ -621,15 +622,15 @@ private lemma polyTime_stepCellPart :
           (hjF : ComputableInPolyTime eaTJ unaryUnit jF) (b : ℕ) :
           ComputableInPolyTime eaTJ unaryUnit
             (fun q0 ↦
-              (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).cellVar (tF q0) k.1 (jF q0) b) :=
+              (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).cellVar (tF q0) k.val (jF q0) b) :=
         (padd' (padd' (pmul' htF hRS') (pconst' (microBCtrl M + microBSym M)))
-          (padd' (pmul' (padd' (pmul' (pconst' k.1) hS') hjF) (pconst' (microBSym M)))
+          (padd' (pmul' (padd' (pmul' (pconst' k.val) hS') hjF) (pconst' (microBSym M)))
             (pconst' b))).of_eq fun _ ↦ by
               rw [TableauParams.cellVar_def]
               dsimp only [vP, verifierTableauParams]
               omega
       split_ifs
-      · exact (padd' (pmul' ht' hRS') (pconst' i.1)).of_eq fun _ ↦ by
+      · exact (padd' (pmul' ht' hRS') (pconst' i.val)).of_eq fun _ ↦ by
           rw [TableauParams.ctrlVar_def]
       · exact mkCell _ _ ht' (psub' hj (pconst' 1)) _
       · exact mkCell _ _ ht' hj _
@@ -640,10 +641,10 @@ private lemma polyTime_stepCellPart :
           (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).numBaseVars +
             (stepStartIdx ea M inL inR hinR isAcceptSym q pTime q0.1.1 +
               q0.1.2 * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).S) +
-              1 + M.nK + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).S + q0.2) * B) :=
+              1 + M.nK + k.val * (vP ea M inL inR hinR isAcceptSym q pTime q0.1.1).S + q0.2) * B) :=
       padd' (hx'.comp hN0)
         (pmul' (padd' (padd' (padd' (padd' (hp.comp hSlotT) (pconst' 1)) (pconst' M.nK))
-          (pmul' (pconst' k.1) hS')) hj) (pconst' B))
+          (pmul' (pconst' k.val) hS')) hj) (pconst' B))
     let encG (z l : Bool) :=
       pencodeRel (microRelCell M k z l)
         (fun i q0 ↦ stepCellWireVal ea M inL inR hinR isAcceptSym q pTime k q0 i) _ hw haux
@@ -659,7 +660,7 @@ private lemma polyTime_stepCellPart :
 private lemma polyTime_block3 :
     ComputableInPolyTime ea (id : List Bool → List Bool) fun x ↦
       ((((List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).T).flatMap fun t ↦
-        (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.1 t.2).zipIdx
+        (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.val t.isLt).zipIdx
         (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x)).flatMap
         (encSlot (microAuxBound M inR isAcceptSym))) := by
   let B := microAuxBound M inR isAcceptSym
@@ -683,20 +684,20 @@ private lemma polyTime_block3 :
     padd' (hxT.comp hs3) (pmul' htT (hxT.comp hStepLen))
   let wCtrlStepVal (p : α × ℕ) (i : Fin (2 * microBCtrl M + microBSym M)) : ℕ :=
     let P := vP ea M inL inR hinR isAcceptSym q pTime p.1
-    if i.1 < microBCtrl M then P.ctrlVar p.2 i.1
-    else if i.1 < microBCtrl M + microBSym M then P.headVar p.2 (i.1 - microBCtrl M)
-    else P.ctrlVar (p.2 + 1) (i.1 - (microBCtrl M + microBSym M))
+    if i.val < microBCtrl M then P.ctrlVar p.2 i.val
+    else if i.val < microBCtrl M + microBSym M then P.headVar p.2 (i.val - microBCtrl M)
+    else P.ctrlVar (p.2 + 1) (i.val - (microBCtrl M + microBSym M))
   have hwCtrlStep (i : Fin (2 * microBCtrl M + microBSym M)) :
       ComputableInPolyTime eaT unaryUnit (fun p ↦ wCtrlStepVal p i) := by
     dsimp only [wCtrlStepVal]
     split_ifs
-    · exact (padd' (pmul' htT (hxT.comp hRS)) (pconst' i.1)).of_eq fun _ ↦ by
+    · exact (padd' (pmul' htT (hxT.comp hRS)) (pconst' i.val)).of_eq fun _ ↦ by
         rw [TableauParams.ctrlVar_def]; rfl
     · exact (padd' (padd' (pmul' htT (hxT.comp hRS)) (pconst' (microBCtrl M)))
-        (pconst' (i.1 - microBCtrl M))).of_eq fun _ ↦ by
+        (pconst' (i.val - microBCtrl M))).of_eq fun _ ↦ by
         rw [TableauParams.headVar_def]; rfl
     · exact (padd' (pmul' (padd' htT (pconst' 1)) (hxT.comp hRS))
-        (pconst' (i.1 - (microBCtrl M + microBSym M)))).of_eq fun _ ↦ by
+        (pconst' (i.val - (microBCtrl M + microBSym M)))).of_eq fun _ ↦ by
         rw [TableauParams.ctrlVar_def]; rfl
   have hCtrlPart := pencodeRel (microRelCtrl M) (fun i p ↦ wCtrlStepVal p i)
     (fun p ↦ (vP ea M inL inR hinR isAcceptSym q pTime p.1).numBaseVars +
@@ -705,36 +706,36 @@ private lemma polyTime_block3 :
     hwCtrlStep (padd' (hxT.comp hN0) (pmul' hSlotT (pconst' B)))
   let wHeadVal (k : Fin M.nK) (p : α × ℕ) (i : Fin (microBCtrl M + 2 * microBSym M)) : ℕ :=
     let P := vP ea M inL inR hinR isAcceptSym q pTime p.1
-    if i.1 < microBCtrl M then P.ctrlVar p.2 i.1
-    else if i.1 < microBCtrl M + microBSym M then P.headVar p.2 (i.1 - microBCtrl M)
-    else P.cellVar p.2 k.1 0 (i.1 - (microBCtrl M + microBSym M))
+    if i.val < microBCtrl M then P.ctrlVar p.2 i.val
+    else if i.val < microBCtrl M + microBSym M then P.headVar p.2 (i.val - microBCtrl M)
+    else P.cellVar p.2 k.val 0 (i.val - (microBCtrl M + microBSym M))
   have hHeadPart : ComputableInPolyTime eaT (id : List Bool → List Bool)
       (fun p : α × ℕ ↦ (List.finRange M.nK).flatMap fun k ↦
         encodeGadget (compiledClauses (microRelHead M k)) (fun i ↦ wHeadVal k p i)
           ((vP ea M inL inR hinR isAcceptSym q pTime p.1).numBaseVars +
             (stepStartIdx ea M inL inR hinR isAcceptSym q pTime p.1 +
               p.2 * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime p.1).S) +
-              1 + k.1) * B)) := by
+              1 + k.val) * B)) := by
     refine pfinFlatMap _ fun k ↦ pencodeRel (microRelHead M k)
       (fun i p ↦ wHeadVal k p i) _ (fun i ↦ ?_)
-      (padd' (hxT.comp hN0) (pmul' (padd' (padd' hSlotT (pconst' 1)) (pconst' k.1)) (pconst' B)))
+      (padd' (hxT.comp hN0) (pmul' (padd' (padd' hSlotT (pconst' 1)) (pconst' k.val)) (pconst' B)))
     dsimp only [wHeadVal]
     split_ifs
-    · exact (padd' (pmul' htT (hxT.comp hRS)) (pconst' i.1)).of_eq fun _ ↦ by
+    · exact (padd' (pmul' htT (hxT.comp hRS)) (pconst' i.val)).of_eq fun _ ↦ by
         rw [TableauParams.ctrlVar_def]; rfl
     · exact (padd' (padd' (pmul' htT (hxT.comp hRS)) (pconst' (microBCtrl M)))
-        (pconst' (i.1 - microBCtrl M))).of_eq fun _ ↦ by
+        (pconst' (i.val - microBCtrl M))).of_eq fun _ ↦ by
         rw [TableauParams.headVar_def]; rfl
     · exact (padd' (padd' (pmul' htT (hxT.comp hRS))
         (pconst' (microBCtrl M + microBSym M)))
-        (padd' (pmul' (pmul' (pconst' k.1) (hxT.comp hS)) (pconst' (microBSym M)))
-          (pconst' (i.1 - (microBCtrl M + microBSym M))))).of_eq fun _ ↦ by
+        (padd' (pmul' (pmul' (pconst' k.val) (hxT.comp hS)) (pconst' (microBSym M)))
+          (pconst' (i.val - (microBCtrl M + microBSym M))))).of_eq fun _ ↦ by
         rw [TableauParams.cellVar_def]; simp [vP]; omega
   have hCellPart := polyTime_stepCellPart ea M inL inR hinR isAcceptSym q pTime
   refine (hT.build_flatMap_bool (papp' (papp' hCtrlPart hHeadPart) hCellPart)).of_eq fun x ↦ ?_
   symm
   have hstep_len : ∀ t : Fin (vP ea M inL inR hinR isAcceptSym q pTime x).T,
-      ((vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.1 t.2).length =
+      ((vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.val t.isLt).length =
         1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S := by
     intro t
     rw [TableauParams.stepGadgets_def, List.cons_append, List.length_cons, List.length_append,
@@ -745,7 +746,7 @@ private lemma polyTime_block3 :
     omega
   refine flatMap_const_length_zipIdx_range
     (fun t : Fin (vP ea M inL inR hinR isAcceptSym q pTime x).T ↦
-      (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.1 t.2) hstep_len
+      (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.val t.isLt) hstep_len
     (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x) (encSlot B) _ fun t ht ↦ ?_
   have hsplit : (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t ht =
       [⟨2 * microBCtrl M + microBSym M, microRelCtrl M,
@@ -756,9 +757,9 @@ private lemma polyTime_block3 :
             GSpec (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars)) ++
       ((List.finRange M.nK).flatMap fun k ↦
         (List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-          (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.1 == 0)
-            (j.1 + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
-            (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.1 j.2⟩ :
+          (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.val == 0)
+            (j.val + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
+            (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.val j.isLt⟩ :
               GSpec (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars)) := by
     rw [TableauParams.stepGadgets_def]; rfl
   rw [hsplit, zipIdx_append_flatMap, zipIdx_append_flatMap]
@@ -770,10 +771,10 @@ private lemma polyTime_block3 :
       refine (TableauParams.wiresCtrlStep_val (vP ea M inL inR hinR isAcceptSym q pTime x)
         t ht i).trans ?_
       dsimp only [wCtrlStepVal, vP, verifierTableauParams]
-      by_cases h1 : i.1 < microBCtrl M
+      by_cases h1 : i.val < microBCtrl M
       · simp only [h1, ↓reduceIte]
       · simp only [h1, ↓reduceIte]
-        by_cases h2 : i.1 < microBCtrl M + microBSym M <;> simp only [h2, ↓reduceIte]
+        by_cases h2 : i.val < microBCtrl M + microBSym M <;> simp only [h2, ↓reduceIte]
     · have hhd := map_finRange_zipIdx_flatMap
         (fun k : Fin M.nK ↦ (⟨microBCtrl M + 2 * microBSym M, microRelHead M k,
           (vP ea M inL inR hinR isAcceptSym q pTime x).wiresHeadCheck t (Nat.le_of_lt ht) k⟩ :
@@ -793,25 +794,25 @@ private lemma polyTime_block3 :
           refine (TableauParams.wiresHeadCheck_val (vP ea M inL inR hinR isAcceptSym q pTime x)
             t (Nat.le_of_lt ht) ⟨k, hk⟩ i).trans ?_
           dsimp only [wHeadVal, vP, verifierTableauParams]
-          by_cases h1 : i.1 < microBCtrl M
+          by_cases h1 : i.val < microBCtrl M
           · simp only [h1, ↓reduceIte]
           · simp only [h1, ↓reduceIte]
-            by_cases h2 : i.1 < microBCtrl M + microBSym M <;> simp only [h2, ↓reduceIte]
+            by_cases h2 : i.val < microBCtrl M + microBSym M <;> simp only [h2, ↓reduceIte]
       rw [hhd]
-      have hz : (List.finRange M.nK).zipIdx 0 = (List.finRange M.nK).map fun k ↦ (k, k.1) :=
+      have hz : (List.finRange M.nK).zipIdx 0 = (List.finRange M.nK).map fun k ↦ (k, k.val) :=
         List.ext_getElem (by simp) fun i _ _ ↦ by simp
       have hfin : (List.finRange M.nK).flatMap (fun k ↦
           encodeGadget (compiledClauses (microRelHead M k)) (fun i ↦ wHeadVal k (x, t) i)
             ((vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars +
               (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
                 t * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) +
-                1 + k.1) * B)) =
+                1 + k.val) * B)) =
           (((List.finRange M.nK).map id).zipIdx 0).flatMap fun q0 ↦
             encodeGadget (compiledClauses (microRelHead M q0.1)) (fun i ↦ wHeadVal q0.1 (x, t) i)
               ((vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars +
                 (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
                   t * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) +
-                  1 + q0.1.1) * B) := by
+                  1 + q0.1.val) * B) := by
         rw [List.map_id, hz, List.flatMap_map]
       rw [hfin]
       symm
@@ -820,9 +821,9 @@ private lemma polyTime_block3 :
       (c := (vP ea M inL inR hinR isAcceptSym q pTime x).S)
       (fun k : Fin M.nK ↦
         (List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-          (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.1 == 0)
-            (j.1 + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
-            (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.1 j.2⟩ :
+          (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.val == 0)
+            (j.val + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
+            (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.val j.isLt⟩ :
               GSpec (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars))
       (fun _ ↦ by rw [List.length_map, List.length_finRange])
       (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
@@ -831,28 +832,28 @@ private lemma polyTime_block3 :
     refine List.flatMap_congr fun k _ ↦ ?_
     refine map_finRange_zipIdx_flatMap
       (fun j : Fin (vP ea M inL inR hinR isAcceptSym q pTime x).S ↦
-        (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.1 == 0)
-          (j.1 + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
-          (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.1 j.2⟩ :
+        (⟨microBCtrl M + 4 * microBSym M, microRelCell M k (j.val == 0)
+          (j.val + 1 == (vP ea M inL inR hinR isAcceptSym q pTime x).S),
+          (vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j.val j.isLt⟩ :
             GSpec (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars))
       (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
         t * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) +
-        (1 + M.nK) + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime x).S)
+        (1 + M.nK) + k.val * (vP ea M inL inR hinR isAcceptSym q pTime x).S)
       (encSlot B) _ fun j hj ↦ ?_
     dsimp only [encSlot, stepCellEncItem]
     have haux_eq :
         (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars +
           (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
               t * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) +
-              (1 + M.nK) + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime x).S + j) * B =
+              (1 + M.nK) + k.val * (vP ea M inL inR hinR isAcceptSym q pTime x).S + j) * B =
         (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars +
           (stepStartIdx ea M inL inR hinR isAcceptSym q pTime x +
               t * (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) +
-              1 + M.nK + k.1 * (vP ea M inL inR hinR isAcceptSym q pTime x).S + j) *
+              1 + M.nK + k.val * (vP ea M inL inR hinR isAcceptSym q pTime x).S + j) *
             microAuxBound M inR isAcceptSym := by
       dsimp only [B]; congr 2; omega
     have hw_eq :
-        (fun i ↦ (((vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j hj) i).1) =
+        (fun i ↦ (((vP ea M inL inR hinR isAcceptSym q pTime x).wiresCellStep t ht k j hj) i).val) =
         fun i ↦ stepCellWireVal ea M inL inR hinR isAcceptSym q pTime k ((x, t), j) i := by
       funext i
       refine (TableauParams.wiresCellStep_val (vP ea M inL inR hinR isAcceptSym q pTime x)
@@ -923,39 +924,39 @@ theorem computableInPolyTime_verifierTableauInstance :
     (padd' hN0 (pmul' hLenGs (pconst' B))).comp computableInPolyTime_encodeUnaryNat
   have hBlk0 : ComputableInPolyTime ea (id : List Bool → List Bool)
       (fun x ↦ encodeGadget (compiledClauses (microRelInitCtrl M))
-        (fun i ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).ctrlVar 0 i.1)
+        (fun i ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).ctrlVar 0 i.val)
         ((vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars + 0 * B)) :=
     pencodeRel (microRelInitCtrl M)
-      (fun i x ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).ctrlVar 0 i.1) _
-      (fun i ↦ (pconst' i.1).of_eq fun _ ↦ by simp [TableauParams.ctrlVar_def])
+      (fun i x ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).ctrlVar 0 i.val) _
+      (fun i ↦ (pconst' i.val).of_eq fun _ ↦ by simp [TableauParams.ctrlVar_def])
       (hN0.of_eq fun _ ↦ by simp)
   have hBlk1 := polyTime_block1 ea M inL inR hinR isAcceptSym q pTime
   have hBlk2 : ComputableInPolyTime ea (id : List Bool → List Bool) fun x ↦
       ((((List.finRange ((vP ea M inL inR hinR isAcceptSym q pTime x).Q - 1)).pmap
-        (fun r hr ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).witnessBlankGadget r.1 hr)
-        fun r _ ↦ by have := r.2; omega).zipIdx
+        (fun r hr ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).witnessBlankGadget r.val hr)
+        fun r _ ↦ by have := r.isLt; omega).zipIdx
         (1 + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S)).flatMap (encSlot B)) := by
     let eaR := encodeProdList ea unaryUnit
     have hxR : ComputableInPolyTime eaR ea Prod.fst := pfst'
     have hrR : ComputableInPolyTime eaR unaryUnit Prod.snd := psnd'
     let wWB (p : α × ℕ) (i : Fin (microBSym M + microBSym M)) : ℕ :=
       let P := vP ea M inL inR hinR isAcceptSym q pTime p.1
-      if i.1 < microBSym M then P.cellVar 0 (M.eK tm.k₀).1 ((ea p.1).length + p.2) i.1
-      else P.cellVar 0 (M.eK tm.k₀).1 ((ea p.1).length + (p.2 + 1)) (i.1 - microBSym M)
+      if i.val < microBSym M then P.cellVar 0 (M.eK tm.k₀).val ((ea p.1).length + p.2) i.val
+      else P.cellVar 0 (M.eK tm.k₀).val ((ea p.1).length + (p.2 + 1)) (i.val - microBSym M)
     have hwWB (i : Fin (microBSym M + microBSym M)) :
         ComputableInPolyTime eaR unaryUnit (fun p ↦ wWB p i) := by
       dsimp only [wWB]
       have mkC (jF : α × ℕ → ℕ) (hjF : ComputableInPolyTime eaR unaryUnit jF) (b : ℕ) :
           ComputableInPolyTime eaR unaryUnit
-            (fun p ↦ (vP ea M inL inR hinR isAcceptSym q pTime p.1).cellVar 0 (M.eK tm.k₀).1
+            (fun p ↦ (vP ea M inL inR hinR isAcceptSym q pTime p.1).cellVar 0 (M.eK tm.k₀).val
               (jF p) b) :=
         (padd' (pconst' (microBCtrl M + microBSym M))
-          (padd' (pmul' (padd' (pmul' (pconst' (M.eK tm.k₀).1) (hxR.comp hS)) hjF)
+          (padd' (pmul' (padd' (pmul' (pconst' (M.eK tm.k₀).val) (hxR.comp hS)) hjF)
             (pconst' (microBSym M))) (pconst' b))).of_eq fun _ ↦ by
           rw [TableauParams.cellVar_def]; simp [vP]; omega
       split_ifs
-      · exact mkC _ (padd' (hxR.comp hn) hrR) i.1
-      · exact mkC _ (padd' (hxR.comp hn) (padd' hrR (pconst' 1))) (i.1 - microBSym M)
+      · exact mkC _ (padd' (hxR.comp hn) hrR) i.val
+      · exact mkC _ (padd' (hxR.comp hn) (padd' hrR (pconst' 1))) (i.val - microBSym M)
     have hauxWB : ComputableInPolyTime eaR unaryUnit
         (fun p : α × ℕ ↦ (vP ea M inL inR hinR isAcceptSym q pTime p.1).numBaseVars +
           (1 + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime p.1).S + p.2) * B) :=
@@ -965,20 +966,20 @@ theorem computableInPolyTime_verifierTableauInstance :
       (pencodeRel (microRelWitnessBlank M) (fun i p ↦ wWB p i) _ hwWB hauxWB)).of_eq fun x ↦ ?_
     symm
     refine pmap_finRange_zipIdx_flatMap
-      (fun r hr ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).witnessBlankGadget r.1 hr)
-      (fun r _ ↦ by have := r.2; omega)
+      (fun r hr ↦ (vP ea M inL inR hinR isAcceptSym q pTime x).witnessBlankGadget r.val hr)
+      (fun r _ ↦ by have := r.isLt; omega)
       (1 + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) (encSlot B) _ fun r hr ↦ ?_
     dsimp only [encSlot]; rw [TableauParams.witnessBlankGadget_def]; dsimp only
     congr 2; funext i
     rw [TableauParams.appendWires_def]
     dsimp only [wWB]
-    by_cases hi : i.1 < microBSym M
-    · have hi' : i.1 < microBSym (vP ea M inL inR hinR isAcceptSym q pTime x).M := hi
+    by_cases hi : i.val < microBSym M
+    · have hi' : i.val < microBSym (vP ea M inL inR hinR isAcceptSym q pTime x).M := hi
       rw [dite_eq_left hi', ite_eq_left hi]
       refine (TableauParams.wiresCell_val (vP ea M inL inR hinR isAcceptSym q pTime x)
         0 (Nat.zero_le _) _ _ _ _).trans ?_
       simp only [vP, verifierTableauParams_M, verifierTableauParams_inSyms, List.length_map]; rfl
-    · have hi' : ¬ (i.1 < microBSym (vP ea M inL inR hinR isAcceptSym q pTime x).M) := hi
+    · have hi' : ¬ (i.val < microBSym (vP ea M inL inR hinR isAcceptSym q pTime x).M) := hi
       rw [dite_eq_right hi', ite_eq_right hi]
       refine (TableauParams.wiresCell_val (vP ea M inL inR hinR isAcceptSym q pTime x)
         0 (Nat.zero_le _) _ _ _ _).trans ?_
@@ -992,8 +993,8 @@ theorem computableInPolyTime_verifierTableauInstance :
       (pmul' hT (padd' (pconst' (1 + M.nK)) (pmul' (pconst' M.nK) hS)))
   let wAcc (x : α) (i : Fin (microBCtrl M + microBSym M)) : ℕ :=
     let P := vP ea M inL inR hinR isAcceptSym q pTime x
-    if i.1 < microBCtrl M then P.ctrlVar P.T i.1
-    else P.cellVar P.T (M.eK tm.k₁).1 0 (i.1 - microBCtrl M)
+    if i.val < microBCtrl M then P.ctrlVar P.T i.val
+    else P.cellVar P.T (M.eK tm.k₁).val 0 (i.val - microBCtrl M)
   have hBlk4 : ComputableInPolyTime ea (id : List Bool → List Bool)
       (fun x ↦ encodeGadget (compiledClauses (microRelAccept M isAcceptSym))
         (wAcc x) ((vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars + s4 x * B)) := by
@@ -1001,11 +1002,11 @@ theorem computableInPolyTime_verifierTableauInstance :
       (fun i x ↦ wAcc x i) _ (fun i ↦ ?_) (padd' hN0 (pmul' hs4 (pconst' B)))
     dsimp only [wAcc]
     split_ifs
-    · exact (padd' (pmul' hT hRS) (pconst' i.1)).of_eq fun _ ↦ by
+    · exact (padd' (pmul' hT hRS) (pconst' i.val)).of_eq fun _ ↦ by
         rw [TableauParams.ctrlVar_def]
     · exact (padd' (padd' (pmul' hT hRS) (pconst' (microBCtrl M + microBSym M)))
-        (padd' (pmul' (pmul' (pconst' (M.eK tm.k₁).1) hS) (pconst' (microBSym M)))
-          (pconst' (i.1 - microBCtrl M)))).of_eq fun _ ↦ by
+        (padd' (pmul' (pmul' (pconst' (M.eK tm.k₁).val) hS) (pconst' (microBSym M)))
+          (pconst' (i.val - microBCtrl M)))).of_eq fun _ ↦ by
         rw [TableauParams.cellVar_def]; simp [vP]; omega
   have hAll := papp' hHeader (papp' (papp' (papp' (papp' hBlk0 hBlk1) hBlk2) hBlk3) hBlk4)
   refine hAll.of_encode_eq fun x ↦ ?_
@@ -1013,7 +1014,7 @@ theorem computableInPolyTime_verifierTableauInstance :
   rw [TableauParams.tableauInstance_def, encode_instGadgetList]
   congr 1
   have hslot_fn : (fun p : GSpec (vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars × ℕ ↦
-      encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).1)
+      encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).val)
         ((vP ea M inL inR hinR isAcceptSym q pTime x).numBaseVars +
           p.2 * microAuxBound (vP ea M inL inR hinR isAcceptSym q pTime x).M
             (vP ea M inL inR hinR isAcceptSym q pTime x).inR
@@ -1023,12 +1024,12 @@ theorem computableInPolyTime_verifierTableauInstance :
     zipIdx_append_flatMap, zipIdx_append_flatMap]
   have hcell_len : ((List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).M.nK).flatMap
       fun k ↦ (List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).S).map fun j ↦
-        (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.1 j.2).length =
+        (vP ea M inL inR hinR isAcceptSym q pTime x).initCellGadget k j.val j.isLt).length =
       M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S := by
     rw [length_flatMap_const _ _ (vP ea M inL inR hinR isAcceptSym q pTime x).S (fun _ _ ↦ by simp),
       List.length_finRange]; rfl
   have hstep_len : ((List.finRange (vP ea M inL inR hinR isAcceptSym q pTime x).T).flatMap fun t ↦
-      (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.1 t.2).length =
+      (vP ea M inL inR hinR isAcceptSym q pTime x).stepGadgets t.val t.isLt).length =
       (vP ea M inL inR hinR isAcceptSym q pTime x).T *
         (1 + M.nK + M.nK * (vP ea M inL inR hinR isAcceptSym q pTime x).S) := by
     refine (length_flatMap_const _ _
@@ -1052,12 +1053,12 @@ theorem computableInPolyTime_verifierTableauInstance :
     funext i
     rw [TableauParams.appendWires_def]
     dsimp only [wAcc]
-    by_cases hi : i.1 < microBCtrl M
-    · have hi' : i.1 < microBCtrl (vP ea M inL inR hinR isAcceptSym q pTime x).M := hi
+    by_cases hi : i.val < microBCtrl M
+    · have hi' : i.val < microBCtrl (vP ea M inL inR hinR isAcceptSym q pTime x).M := hi
       rw [dite_eq_left hi', ite_eq_left hi]
       exact TableauParams.wiresCtrl_val (vP ea M inL inR hinR isAcceptSym q pTime x)
-        (vP ea M inL inR hinR isAcceptSym q pTime x).T le_rfl ⟨i.1, hi'⟩
-    · have hi' : ¬ (i.1 < microBCtrl (vP ea M inL inR hinR isAcceptSym q pTime x).M) := hi
+        (vP ea M inL inR hinR isAcceptSym q pTime x).T le_rfl ⟨i.val, hi'⟩
+    · have hi' : ¬ (i.val < microBCtrl (vP ea M inL inR hinR isAcceptSym q pTime x).M) := hi
       rw [dite_eq_right hi', ite_eq_right hi]
       exact TableauParams.wiresCell_val (vP ea M inL inR hinR isAcceptSym q pTime x)
         (vP ea M inL inR hinR isAcceptSym q pTime x).T le_rfl _ 0 _ _

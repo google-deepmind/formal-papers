@@ -67,8 +67,8 @@ its unique remainder modulo the monic polynomial `P`. -/
 `P : R[X]`, sending `X ^ j.1` to `Pi.single j 1`. -/
 @[expose] noncomputable def quotientSpanEquivFin {P : R[X]} (hP : P.Monic) :
     (R[X] ⧸ Ideal.span {P}) ≃ₗ[R] (Fin P.natDegree → R) where
-  toFun x i := (quotientModByMonicLinearMap hP x).coeff i.1
-  invFun v := Ideal.Quotient.mk (Ideal.span {P}) (∑ i : Fin P.natDegree, C (v i) * X ^ i.1)
+  toFun x i := (quotientModByMonicLinearMap hP x).coeff i.val
+  invFun v := Ideal.Quotient.mk (Ideal.span {P}) (∑ i : Fin P.natDegree, C (v i) * X ^ i.val)
   map_add' x y := _root_.funext fun i ↦ by rw [map_add, coeff_add, Pi.add_apply]
   map_smul' r x := _root_.funext fun i ↦ by
     rw [map_smul, AddMonoidAlgebra.coeff_smul_apply, Pi.smul_apply]; rfl
@@ -76,34 +76,34 @@ its unique remainder modulo the monic polynomial `P`. -/
     obtain ⟨Q, rfl⟩ := Ideal.Quotient.mk_surjective x; nontriviality R
     have hdeg : (Q %ₘ P).degree < (P.natDegree : WithBot ℕ) :=
       (degree_eq_natDegree hP.ne_zero) ▸ degree_modByMonic_lt Q hP
-    have hsum : (∑ i : Fin P.natDegree, C ((Q %ₘ P).coeff i.1) * X ^ i.1) = Q %ₘ P := by
+    have hsum : (∑ i : Fin P.natDegree, C ((Q %ₘ P).coeff i.val) * X ^ i.val) = Q %ₘ P := by
       ext m; rw [Matrix.coeff_sum_fin_C_mul_X_pow]; split_ifs with hm
       · rfl
       · exact (coeff_eq_zero_of_degree_lt
           (lt_of_lt_of_le hdeg (WithBot.coe_le_coe.mpr (Nat.not_lt.mp hm)))).symm
     change Ideal.Quotient.mk (Ideal.span {P})
-      (∑ i : Fin P.natDegree, C ((Q %ₘ P).coeff i.1) * X ^ i.1) = _
+      (∑ i : Fin P.natDegree, C ((Q %ₘ P).coeff i.val) * X ^ i.val) = _
     rw [hsum, Ideal.Quotient.eq]
     exact Ideal.mem_span_singleton.mpr ⟨-(Q /ₘ P), by linear_combination modByMonic_add_div Q P⟩
   right_inv v := _root_.funext fun i ↦ by
     nontriviality R
-    change ((∑ j : Fin P.natDegree, C (v j) * X ^ j.1) %ₘ P).coeff i.1 = v i
-    have hdeg : (∑ j : Fin P.natDegree, C (v j) * X ^ j.1).degree < P.degree :=
+    change ((∑ j : Fin P.natDegree, C (v j) * X ^ j.val) %ₘ P).coeff i.val = v i
+    have hdeg : (∑ j : Fin P.natDegree, C (v j) * X ^ j.val).degree < P.degree :=
       (degree_eq_natDegree hP.ne_zero) ▸ degree_sum_fin_lt v
-    rw [(modByMonic_eq_self_iff hP).mpr hdeg, Matrix.coeff_sum_fin_C_mul_X_pow, dite_eq_left i.2]
+    rw [(modByMonic_eq_self_iff hP).mpr hdeg, Matrix.coeff_sum_fin_C_mul_X_pow, dite_eq_left i.isLt]
 
 @[simp, grind =] lemma quotientSpanEquivFin_mk_apply {P : R[X]} (hP : P.Monic) (Q : R[X])
     (i : Fin P.natDegree) :
-    quotientSpanEquivFin hP (Ideal.Quotient.mk (Ideal.span {P}) Q) i = (Q %ₘ P).coeff i.1 := rfl
+    quotientSpanEquivFin hP (Ideal.Quotient.mk (Ideal.span {P}) Q) i = (Q %ₘ P).coeff i.val := rfl
 
 @[simp, grind =] lemma quotientSpanEquivFin_symm_apply {P : R[X]} (hP : P.Monic)
     (v : Fin P.natDegree → R) : (quotientSpanEquivFin hP).symm v =
-      Ideal.Quotient.mk (Ideal.span {P}) (∑ i : Fin P.natDegree, C (v i) * X ^ i.1) := rfl
+      Ideal.Quotient.mk (Ideal.span {P}) (∑ i : Fin P.natDegree, C (v i) * X ^ i.val) := rfl
 
 /-- `(quotientSpanEquivFin hP).symm` sends `Pi.single j 1` to the residue class of `X ^ j.1`. -/
 theorem quotientSpanEquivFin_symm_single_one {P : R[X]} (hP : P.Monic)
     (j : Fin P.natDegree) : (quotientSpanEquivFin hP).symm (Pi.single j 1) =
-      Ideal.Quotient.mk (Ideal.span {P}) (X ^ j.1) := by
+      Ideal.Quotient.mk (Ideal.span {P}) (X ^ j.val) := by
   rw [quotientSpanEquivFin_symm_apply, Finset.sum_eq_single j]
   · rw [Pi.single_eq_same, map_one, one_mul]
   · intro k _ hkj; rw [Pi.single_eq_of_ne hkj, map_zero, zero_mul]
@@ -111,7 +111,7 @@ theorem quotientSpanEquivFin_symm_single_one {P : R[X]} (hP : P.Monic)
 
 /-- `quotientSpanEquivFin hP` maps `X ^ j.1` (`j : Fin P.natDegree`) to `Pi.single j 1`. -/
 theorem quotientSpanEquivFin_mk_X_pow {P : R[X]} (hP : P.Monic) (j : Fin P.natDegree) :
-    quotientSpanEquivFin hP (Ideal.Quotient.mk (Ideal.span {P}) (X ^ j.1)) = Pi.single j 1 := by
+    quotientSpanEquivFin hP (Ideal.Quotient.mk (Ideal.span {P}) (X ^ j.val)) = Pi.single j 1 := by
   rw [← quotientSpanEquivFin_symm_single_one hP j, LinearEquiv.apply_symm_apply]
 
 /-- Multiplication by `X` as an `R`-linear endomorphism of `R[X] ⧸ Ideal.span {P}`. -/
@@ -145,13 +145,13 @@ lemma mulXLinearMap_pow_apply (P : R[X]) (n : ℕ) (x : R[X] ⧸ Ideal.span {P})
   ext i j; nontriviality R
   rw [LinearMap.toMatrixAlgEquiv'_apply, LinearEquiv.conj_apply_apply,
     quotientSpanEquivFin_symm_single_one, mulXLinearMap_mk, ← pow_succ']
-  by_cases hj : j.1 + 1 < P.natDegree
+  by_cases hj : j.val + 1 < P.natDegree
   · change quotientSpanEquivFin hP
-        (Ideal.Quotient.mk (Ideal.span {P}) (X ^ (⟨j.1 + 1, hj⟩ : Fin P.natDegree).1)) i = _
+        (Ideal.Quotient.mk (Ideal.span {P}) (X ^ (⟨j.val + 1, hj⟩ : Fin P.natDegree).val)) i = _
     rw [quotientSpanEquivFin_mk_X_pow, Matrix.companion_apply, ite_eq_left hj, Pi.single_apply]
     simp only [Fin.ext_iff]
-  · have hj_eq : j.1 + 1 = P.natDegree := by have := j.2; omega
-    have hP_sum : X ^ P.natDegree = P + ∑ k : Fin P.natDegree, C (-P.coeff k.1) * X ^ k.1 := by
+  · have hj_eq : j.val + 1 = P.natDegree := by have := j.isLt; omega
+    have hP_sum : X ^ P.natDegree = P + ∑ k : Fin P.natDegree, C (-P.coeff k.val) * X ^ k.val := by
       ext m; rw [coeff_add, Matrix.coeff_sum_fin_C_mul_X_pow, coeff_X_pow]
       rcases lt_trichotomy m P.natDegree with hm | heq | hm
       · rw [ite_eq_right hm.ne, dite_eq_left hm, add_neg_cancel]
@@ -161,7 +161,7 @@ lemma mulXLinearMap_pow_apply (P : R[X]) (n : ℕ) (x : R[X] ⧸ Ideal.span {P})
         exact (coeff_eq_zero_of_natDegree_lt hm).symm
     rw [hj_eq, hP_sum, map_add,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self P), zero_add,
-      ← quotientSpanEquivFin_symm_apply hP (fun k ↦ -P.coeff k.1), LinearEquiv.apply_symm_apply,
+      ← quotientSpanEquivFin_symm_apply hP (fun k ↦ -P.coeff k.val), LinearEquiv.apply_symm_apply,
       Matrix.companion_apply, ite_eq_right hj]
 
 /-- Scalar multiplication by `X` on `R[X] ⧸ Ideal.span {P}` intertwines with `Matrix.companion`. -/
@@ -515,15 +515,15 @@ theorem exists_isPrimaryFrobeniusDecomp [FiniteDimensional K V] (φ : _root_.Mod
       ⟨((hu i).pow (exp i)).unit, by simp only [IsUnit.unit_spec, q, mul_pow]⟩
   let ιPos := {i : ι // 0 < exp i}
   let eFin : Fin (Fintype.card ιPos) ≃ ιPos := (Fintype.equivFin ιPos).symm
-  let P : Fin (Fintype.card ιPos) → K[X] := fun j ↦ q (eFin j).1
-  let e : Fin (Fintype.card ιPos) → ℕ := fun j ↦ exp (eFin j).1
+  let P : Fin (Fintype.card ιPos) → K[X] := fun j ↦ q (eFin j).val
+  let e : Fin (Fintype.card ιPos) → ℕ := fun j ↦ exp (eFin j).val
   have hsymm : ∀ (i : ι) (hi : 0 < exp i), Ideal.span ({p i ^ exp i} : Set K[X]) =
       Ideal.span {P (eFin.symm ⟨i, hi⟩) ^ e (eFin.symm ⟨i, hi⟩)} := fun i hi ↦ by
     dsimp only [P, e]; rw [eFin.apply_symm_apply, hspan i]
   let e1 : (⨁ i : ι, K[X] ⧸ Ideal.span {p i ^ exp i}) ≃ₗ[K[X]]
       ∀ j : Fin (Fintype.card ιPos), K[X] ⧸ Ideal.span {P j ^ e j} :=
     (DFinsupp.linearEquivFunOnFintype (R := K[X])).trans
-      { toFun := fun f j ↦ Submodule.quotEquivOfEq _ _ (hspan (eFin j).1) (f (eFin j).1)
+      { toFun := fun f j ↦ Submodule.quotEquivOfEq _ _ (hspan (eFin j).val) (f (eFin j).val)
         invFun := fun g i ↦ if hi : 0 < exp i then
           (Submodule.quotEquivOfEq _ _ (hsymm i hi)).symm (g (eFin.symm ⟨i, hi⟩)) else 0
         map_add' := fun _ _ ↦ funext fun _ ↦ map_add _ _ _
@@ -533,9 +533,9 @@ theorem exists_isPrimaryFrobeniusDecomp [FiniteDimensional K V] (φ : _root_.Mod
           by_cases hi : 0 < exp i
           · dsimp only; rw [dite_eq_left hi]
             have hc : ∀ (x : ιPos) (_ : x = ⟨i, hi⟩)
-                (h1 : Ideal.span ({p i ^ exp i} : Set K[X]) = Ideal.span {q x.1 ^ exp x.1}),
+                (h1 : Ideal.span ({p i ^ exp i} : Set K[X]) = Ideal.span {q x.val ^ exp x.val}),
                 (Submodule.quotEquivOfEq _ _ h1).symm
-                  (Submodule.quotEquivOfEq _ _ (hspan x.1) (f x.1)) = f i := by
+                  (Submodule.quotEquivOfEq _ _ (hspan x.val) (f x.val)) = f i := by
               rintro ⟨i', hi'⟩ ⟨rfl⟩ h1; simp
             exact hc (eFin (eFin.symm ⟨i, hi⟩)) (eFin.apply_symm_apply ⟨i, hi⟩) (hsymm i hi)
           · simp only [hi, ↓reduceDIte]
@@ -544,17 +544,17 @@ theorem exists_isPrimaryFrobeniusDecomp [FiniteDimensional K V] (φ : _root_.Mod
             obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (f i); rw [← hg]
             exact (Ideal.Quotient.eq_zero_iff_mem.mpr (htop ▸ Submodule.mem_top)).symm
         right_inv := fun g ↦ funext fun j ↦ by
-          dsimp only; rw [dite_eq_left (eFin j).2]
+          dsimp only; rw [dite_eq_left (eFin j).property]
           have hc : ∀ (k : Fin (Fintype.card ιPos)) (_ : k = j)
-              (h1 : Ideal.span ({p (eFin j).1 ^ exp (eFin j).1} : Set K[X]) =
+              (h1 : Ideal.span ({p (eFin j).val ^ exp (eFin j).val} : Set K[X]) =
                 Ideal.span {P k ^ e k}),
-              Submodule.quotEquivOfEq _ _ (hspan (eFin j).1)
+              Submodule.quotEquivOfEq _ _ (hspan (eFin j).val)
                 ((Submodule.quotEquivOfEq _ _ h1).symm (g k)) = g j := by
             rintro k rfl h1; simp [P, e]
-          exact hc (eFin.symm ⟨(eFin j).1, (eFin j).2⟩) (eFin.symm_apply_apply j) _ }
-  exact ⟨Fintype.card ιPos, P, e, fun j ↦ monic_mul_leadingCoeff_inv (hp (eFin j).1).ne_zero,
-    fun j ↦ (associated_mul_unit_right _ _ (hu (eFin j).1)).irreducible_iff.mp (hp (eFin j).1),
-    fun j ↦ (eFin j).2, ⟨eDS.trans e1⟩⟩
+          exact hc (eFin.symm ⟨(eFin j).val, (eFin j).property⟩) (eFin.symm_apply_apply j) _ }
+  exact ⟨Fintype.card ιPos, P, e, fun j ↦ monic_mul_leadingCoeff_inv (hp (eFin j).val).ne_zero,
+    fun j ↦ (associated_mul_unit_right _ _ (hu (eFin j).val)).irreducible_iff.mp (hp (eFin j).val),
+    fun j ↦ (eFin j).property, ⟨eDS.trans e1⟩⟩
 
 private lemma finrank_ker_aeval_mulX_pow_self {P : K[X]} (hPm : P.Monic) (e k : ℕ) :
     _root_.Module.finrank K (LinearMap.ker (aeval (Polynomial.mulXLinearMap (P ^ e)) (P ^ k))) =
@@ -607,14 +607,15 @@ private def kerIntertwineEquivPi {ι : Type*} {M : ι → Type*} [∀ i, AddComm
     [∀ i, Module K (M i)] (E : V ≃ₗ[K] ∀ i, M i) (T : _root_.Module.End K V)
     (S : ∀ i, _root_.Module.End K (M i)) (hinter : ∀ v i, E (T v) i = S i (E v i)) :
     LinearMap.ker T ≃ₗ[K] ∀ i, LinearMap.ker (S i) where
-  toFun v i := ⟨E v.1 i, by
-    rw [LinearMap.mem_ker, ← hinter v.1 i, LinearMap.mem_ker.mp v.2, map_zero, Pi.zero_apply]⟩
-  invFun w := ⟨E.symm fun i ↦ (w i).1, by
+  toFun v i := ⟨E v.val i, by
+    rw [LinearMap.mem_ker, ← hinter v.val i, LinearMap.mem_ker.mp v.property, map_zero,
+        Pi.zero_apply]⟩
+  invFun w := ⟨E.symm fun i ↦ (w i).val, by
     rw [LinearMap.mem_ker]; apply E.injective; ext i
-    rw [map_zero, Pi.zero_apply, hinter, E.apply_symm_apply, LinearMap.mem_ker.mp (w i).2]⟩
+    rw [map_zero, Pi.zero_apply, hinter, E.apply_symm_apply, LinearMap.mem_ker.mp (w i).property]⟩
   map_add' _ _ := funext fun _ ↦ Subtype.ext (by simp)
   map_smul' _ _ := funext fun _ ↦ Subtype.ext (by simp)
-  left_inv v := Subtype.ext (E.symm_apply_apply v.1)
+  left_inv v := Subtype.ext (E.symm_apply_apply v.val)
   right_inv w := funext fun i ↦ Subtype.ext (congrFun (E.apply_symm_apply _) i)
 
 /-- Any two primary Frobenius decompositions of `φ` yield the same multiset of `(P i, e i)`
@@ -855,9 +856,10 @@ theorem IsPrimaryFrobeniusDecomp.natCard_fixedPoints (α : V ≃ₗ[K] V)
     rw [_root_.Module.natCard_eq_pow_finrank (K := K), h.finrank_ker_sub_id]
   rw [← hker]
   exact Nat.card_congr
-    { toFun := fun v ↦ ⟨v.1, by
-        rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]; exact v.2⟩
-      invFun := fun v ↦ ⟨v.1, sub_eq_zero.mp (LinearMap.mem_ker.mp v.2)⟩
+    { toFun := fun v ↦ ⟨v.val, by
+        rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]; exact
+            v.property⟩
+      invFun := fun v ↦ ⟨v.val, sub_eq_zero.mp (LinearMap.mem_ker.mp v.property)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 end Consequences
@@ -911,7 +913,7 @@ variable {S : Type*} [CommRing S]
         { __ := Φ, map_smul' := fun a x ↦ by
             obtain ⟨T, rfl⟩ := _root_.Ideal.Quotient.mk_surjective a; exact Φ.map_smul T x }
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   eScal.symm.trans ((AlgEquiv.moduleEndSelf (R := S) (A := S[X] ⧸ Ideal.span {f})).symm.trans
     (AlgEquiv.toOpposite S (S[X] ⧸ Ideal.span {f})).symm)
 
@@ -973,14 +975,15 @@ variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
 @[expose] noncomputable def centralizerAlgEquivAEval (φ : _root_.Module.End R V) :
     Subalgebra.centralizer R ({φ} : Set (_root_.Module.End R V)) ≃ₐ[R]
       _root_.Module.End R[X] (_root_.Module.AEval R V φ) where
-  toFun ψ := LinearMap.ofAEval φ ((_root_.Module.AEval.of R V φ).toLinearMap.comp ψ.1) fun v ↦ by
-    have hc := congrArg (fun f : _root_.Module.End R V ↦ f v) (ψ.2 φ (Set.mem_singleton φ))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]; rw [_root_.Module.AEval.X_smul_of]
+  toFun ψ := LinearMap.ofAEval φ ((_root_.Module.AEval.of R V φ).toLinearMap.comp ψ.val) fun v ↦ by
+    have hc := congrArg (fun f : _root_.Module.End R V ↦ f v) (ψ.property φ (Set.mem_singleton φ))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; rw
+        [_root_.Module.AEval.X_smul_of]
     exact congrArg (_root_.Module.AEval.of R V φ) hc.symm
   invFun Ψ := ⟨(_root_.Module.AEval.of R V φ).symm.toLinearMap.comp
       ((Ψ.restrictScalars R).comp (_root_.Module.AEval.of R V φ).toLinearMap), fun g hg ↦ by
       rw [Set.mem_singleton_iff.mp hg]; ext v
-      simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.restrictScalars_apply]
       have hX := Ψ.map_smul (X : R[X]) (_root_.Module.AEval.of R V φ v)
       rw [_root_.Module.AEval.X_smul_of] at hX
@@ -990,27 +993,27 @@ variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
   right_inv _ := LinearMap.ext fun _ ↦ rfl
   map_mul' _ _ := LinearMap.ext fun _ ↦ rfl
   map_add' _ _ := LinearMap.ext fun _ ↦ rfl
-  commutes' _ := LinearMap.ext fun _ ↦ rfl
+  map_smul' _ _ := LinearMap.ext fun _ ↦ rfl
 
 @[simp] lemma centralizerAlgEquivAEval_apply_of (φ : _root_.Module.End R V)
     (ψ : Subalgebra.centralizer R ({φ} : Set (_root_.Module.End R V))) (v : V) :
     centralizerAlgEquivAEval φ ψ (_root_.Module.AEval.of R V φ v) =
-      _root_.Module.AEval.of R V φ (ψ.1 v) := rfl
+      _root_.Module.AEval.of R V φ (ψ.val v) := rfl
 
 /-- Bijection `{ψ : Module.End R V // Commute ψ φ} ≃ Module.End R[X] (Module.AEval R V φ)`. -/
 @[expose] noncomputable def centralizerSubtypeEquivAEval (φ : _root_.Module.End R V) :
     {ψ : _root_.Module.End R V // Commute ψ φ} ≃
       _root_.Module.End R[X] (_root_.Module.AEval R V φ) where
-  toFun ψ := centralizerAlgEquivAEval φ ⟨ψ.1, mem_centralizer_singleton_iff.mpr ψ.2⟩
-  invFun Ψ := ⟨((centralizerAlgEquivAEval φ).symm Ψ).1,
-    mem_centralizer_singleton_iff.mp ((centralizerAlgEquivAEval φ).symm Ψ).2⟩
+  toFun ψ := centralizerAlgEquivAEval φ ⟨ψ.val, mem_centralizer_singleton_iff.mpr ψ.property⟩
+  invFun Ψ := ⟨((centralizerAlgEquivAEval φ).symm Ψ).val,
+    mem_centralizer_singleton_iff.mp ((centralizerAlgEquivAEval φ).symm Ψ).property⟩
   left_inv _ := rfl
   right_inv Ψ := (centralizerAlgEquivAEval φ).apply_symm_apply Ψ
 
 @[simp] lemma centralizerSubtypeEquivAEval_apply_of (φ : _root_.Module.End R V)
     (ψ : {ψ : _root_.Module.End R V // Commute ψ φ}) (v : V) :
     centralizerSubtypeEquivAEval φ ψ (_root_.Module.AEval.of R V φ v) =
-      _root_.Module.AEval.of R V φ (ψ.1 v) := rfl
+      _root_.Module.AEval.of R V φ (ψ.val v) := rfl
 
 /-- Multiplicative isomorphism between `Subgroup.centralizer {α}` and `R[X]`-automorphisms of
 `Module.AEval R V α.toLinearMap`. -/
@@ -1018,8 +1021,8 @@ noncomputable def autCentralizerMulEquivAEval (α : V ≃ₗ[R] V) :
     Subgroup.centralizer ({α} : Set (V ≃ₗ[R] V)) ≃*
       (_root_.Module.AEval R V α.toLinearMap ≃ₗ[R[X]] _root_.Module.AEval R V α.toLinearMap) where
   toFun β := LinearEquiv.ofAEval α.toLinearMap
-    (β.1.trans (_root_.Module.AEval.of R V α.toLinearMap)) fun v ↦ by
-      have hc := LinearEquiv.congr_fun (β.2 α (Set.mem_singleton α)) v
+    (β.val.trans (_root_.Module.AEval.of R V α.toLinearMap)) fun v ↦ by
+      have hc := LinearEquiv.congr_fun (β.property α (Set.mem_singleton α)) v
       simp only [LinearEquiv.trans_apply]; rw [_root_.Module.AEval.X_smul_of]
       exact congrArg (_root_.Module.AEval.of R V α.toLinearMap) hc.symm
   invFun E := ⟨(_root_.Module.AEval.of R V α.toLinearMap).trans
@@ -1038,7 +1041,7 @@ noncomputable def autCentralizerMulEquivAEval (α : V ≃ₗ[R] V) :
 @[simp] lemma autCentralizerMulEquivAEval_apply_of (α : V ≃ₗ[R] V)
     (β : Subgroup.centralizer ({α} : Set (V ≃ₗ[R] V))) (v : V) :
     autCentralizerMulEquivAEval α β (_root_.Module.AEval.of R V α.toLinearMap v) =
-      _root_.Module.AEval.of R V α.toLinearMap (β.1 v) := by rfl
+      _root_.Module.AEval.of R V α.toLinearMap (β.val v) := by rfl
 
 section PiMatrix
 
@@ -1093,13 +1096,13 @@ theorem commute_iff_exists_hom_matrix {φ ψ : _root_.Module.End R V}
   · rintro ⟨π, hπ⟩
     let Ψ : _root_.Module.End R[X] (∀ i : Fin s, U i) := (endPiLinearEquivMatrix (R := R)).symm π
     let ψ' := (centralizerSubtypeEquivAEval φ).symm (e.symm.conj Ψ)
-    have heq : ψ = ψ'.1 := LinearMap.ext fun v ↦ by
+    have heq : ψ = ψ'.val := LinearMap.ext fun v ↦ by
       apply (_root_.Module.AEval.of R V φ).injective; apply e.injective; ext i; rw [hπ v i]
-      have hψ' : _root_.Module.AEval.of R V φ (ψ'.1 v) =
+      have hψ' : _root_.Module.AEval.of R V φ (ψ'.val v) =
           e.symm (Ψ (e (_root_.Module.AEval.of R V φ v))) :=
         (_root_.Module.AEval.of R V φ).apply_symm_apply _
       rw [hψ', e.apply_symm_apply, endPiLinearEquivMatrix_symm_apply]
-    rw [heq]; exact ψ'.2
+    rw [heq]; exact ψ'.property
 
 /-- When off-diagonal `U j →ₗ[R[X]] U i` (`i ≠ j`) are subsingletons,
 `Module.End R[X] (∀ i, U i) ≃ₐ[R] ∀ i, Module.End R[X] (U i)`. -/
@@ -1128,10 +1131,7 @@ noncomputable def endPiAlgEquivOfSubsingleton
           ((h0 k i hki).elim (endPiLinearEquivMatrix (R := R) Ψ₂ k i) 0)
     exact congrArg (fun x ↦ Ψ₁ x i) hsingle
   map_add' _ _ := rfl
-  commutes' r := funext fun i ↦ LinearMap.ext fun u ↦ by
-    change (algebraMap R (_root_.Module.End R[X] (∀ j : Fin s, U j)) r) (Pi.single i u) i =
-      ((algebraMap R (∀ j : Fin s, _root_.Module.End R[X] (U j)) r) i) u
-    simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' _ _ := rfl
 
 @[simp] lemma endPiAlgEquivOfSubsingleton_apply
     (h0 : ∀ i j : Fin s, i ≠ j → Subsingleton (U j →ₗ[R[X]] U i))
@@ -1171,7 +1171,7 @@ noncomputable def IsPrimaryFrobeniusDecomp.endCentralizerAlgEquiv {φ : _root_.M
     (hP_inj : Function.Injective P)
     (ψ : Subalgebra.centralizer K ({φ} : Set (_root_.Module.End K V))) (i : Fin s) :
     h.endCentralizerAlgEquiv hP_inj ψ i =
-      h.linearEquivPi (ψ.1 (h.linearEquivPi.symm (Pi.single i 1))) i := by
+      h.linearEquivPi (ψ.val (h.linearEquivPi.symm (Pi.single i 1))) i := by
   change (h.equiv.conj (centralizerAlgEquivAEval φ ψ)) (Pi.single i 1) i = _
   rw [LinearEquiv.conj_apply_apply]
   have hv : h.equiv.symm (Pi.single i 1) =
@@ -1200,7 +1200,7 @@ noncomputable def IsPrimaryFrobeniusDecomp.autCentralizerMulEquiv (α : V ≃ₗ
     (hP_inj : Function.Injective P) (β : Subgroup.centralizer ({α} : Set (V ≃ₗ[K] V)))
     (i : Fin s) :
     (h.autCentralizerMulEquiv α hP_inj β i : K[X] ⧸ Ideal.span {P i ^ e i}) =
-      h.linearEquivPi (β.1 (h.linearEquivPi.symm (Pi.single i 1))) i := by
+      h.linearEquivPi (β.val (h.linearEquivPi.symm (Pi.single i 1))) i := by
   change h.endCentralizerAlgEquiv hP_inj
     ((centralizerAlgEquivAEval α.toLinearMap).symm
       (autCentralizerMulEquivAEval α β).toLinearMap) i = _

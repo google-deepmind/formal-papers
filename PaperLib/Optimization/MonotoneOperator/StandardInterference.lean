@@ -43,9 +43,8 @@ convergence:
      subinvariant feasibility under an antitone side constraint `P` with fixed-point feasibility.
 4. **Canonical Constructors and `Fin 2` Witnesses**:
    - `Optimization.affineInterference` and `Optimization.supInterference` preserve the standard
-     interference axioms; `exists_standardInterference_witness_fin2` and
-     `exists_not_fixedPoint_unique_of_zero_noise_fin2` provide concrete `Fin 2` witnesses and
-     sharpness against zero noise.
+     interference axioms; `exists_not_fixedPoint_unique_of_zero_noise_fin2` provides sharpness
+     against zero noise (alongside a private `Fin 2` convergence witness).
 
 ## Main declarations
 
@@ -64,11 +63,16 @@ convergence:
   `Optimization.affineInterference_apply`, `Optimization.isStandardInterference_affineInterference`,
   `Optimization.supInterference`, `Optimization.supInterference_def`,
   `Optimization.supInterference_apply`, `Optimization.isStandardInterference_supInterference`,
-  `Optimization.exists_standardInterference_witness_fin2`,
   `Optimization.exists_not_fixedPoint_unique_of_zero_noise_fin2`.
+
+## References
+
+* Zhaohui Yang, Cunhua Pan, Wei Xu, Yijin Pan, Ming Chen, et al., *Power Control for Multi-Cell
+  Networks with Non-Orthogonal Multiple Access*, arXiv:1707.08204 (2017) (source licensed under
+  CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped BigOperators Topology
@@ -91,7 +95,7 @@ structure IsStandardInterference {ι : Type*} [Fintype ι] [Nonempty ι]
 
 /-- Characterization of `IsStandardInterference` in terms of positivity, monotonicity, and
 strict scalability. -/
-@[simp, grind =]
+@[grind =]
 theorem isStandardInterference_iff {ι : Type*} [Fintype ι] [Nonempty ι]
     (D : (ι → ℝ) → (ι → ℝ)) :
     IsStandardInterference D ↔
@@ -431,7 +435,7 @@ theorem IsStandardInterference.feasible_iff_exists_fixedPoint
 
 /-- Affine interference function `(A * q + σ)_i = (∑ j, A i j * q j) + σ i` induced by a
 nonnegative coupling matrix `A` and background noise vector `σ`. -/
-def affineInterference {ι : Type*} [Fintype ι]
+@[expose] def affineInterference {ι : Type*} [Fintype ι]
     (A : ι → ι → ℝ) (σ : ι → ℝ) (q : ι → ℝ) (i : ι) : ℝ :=
   (∑ j, A i j * q j) + σ i
 
@@ -481,7 +485,7 @@ theorem isStandardInterference_affineInterference {ι : Type*} [Fintype ι] [Non
 
 /-- Pointwise supremum `q ↦ i ↦ sup_{k ∈ s} D k q i` of a nonempty finite family of interference
 functions `D : κ → (ι → ℝ) → (ι → ℝ)`. -/
-def supInterference {κ ι : Type*} (s : Finset κ) (hs : s.Nonempty)
+@[expose] def supInterference {κ ι : Type*} (s : Finset κ) (hs : s.Nonempty)
     (D : κ → (ι → ℝ) → (ι → ℝ)) (q : ι → ℝ) (i : ι) : ℝ :=
   s.sup' hs (fun k ↦ D k q i)
 
@@ -523,7 +527,7 @@ theorem isStandardInterference_supInterference {κ ι : Type*} [Fintype ι] [Non
 /-- Concrete `Fin 2` witness of a standard interference function
 (`D q = [[0, 1/2], [1/2, 0]] q + 1`) with unique fixed point `(2, 2)` and global iterative
 convergence from every nonnegative initial vector. -/
-theorem exists_standardInterference_witness_fin2 :
+private theorem exists_standardInterference_witness_fin2 :
     ∃ (D : (Fin 2 → ℝ) → (Fin 2 → ℝ)) (qStar : Fin 2 → ℝ),
       IsStandardInterference D ∧ (∀ i, 0 < qStar i) ∧ D qStar = qStar ∧
       ∀ q₀, (∀ i, 0 ≤ q₀ i) → Filter.Tendsto (fun t ↦ D^[t] q₀) Filter.atTop (nhds qStar) := by

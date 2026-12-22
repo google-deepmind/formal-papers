@@ -16,8 +16,8 @@ functoriality of topological full groups under continuous orbit equivalence.
 - `LocallyConstant.bind`: monadic dependent evaluation `x ↦ f (c x) x` of locally constant maps.
 - `LocallyConstant.pairwiseDisjoint_fiberClopens`: clopen fibers of a locally constant map are
   pairwise disjoint.
-- `LocallyConstant.sup_toFinset_range_fiberClopens`: on a compact space, the finitely many
-  nonempty clopen fibers of a locally constant map form a partition of `⊤ : Clopens X`.
+- `LocallyConstant.biUnion_toFinset_range_fiberClopens`: on a compact space, the finitely many
+  nonempty clopen fibers of a locally constant map cover `Set.univ`.
 - `MulAction.IsTopologicallyFree`: topological freeness of a group action (`interior (fixedBy X g)`
   is empty for all `g ≠ 1`).
 - `MulAction.IsOrbitCocycle`: predicate that `c : LocallyConstant X G` witnesses `φ x = c x • x`.
@@ -77,28 +77,18 @@ variable {X α : Type*} [TopologicalSpace X]
 
 /-- The clopen fibers `c.fiberClopens a` of a locally constant map are pairwise disjoint. -/
 theorem pairwiseDisjoint_fiberClopens (c : LocallyConstant X α) :
-    (Set.univ : Set α).PairwiseDisjoint c.fiberClopens := fun _ _ _ _ hab ↦
-  Clopens.coe_disjoint.mp <| Set.disjoint_left.mpr fun _ hxa hxb ↦
-    hab ((mem_fiberClopens.mp hxa).symm.trans (mem_fiberClopens.mp hxb))
+    (Set.univ : Set α).PairwiseDisjoint c.fiberClopens :=
+  c.pairwise_disjoint_fiberClopens.set_pairwise Set.univ
 
 /-- The underlying sets of the clopen fibers `c.fiberClopens a` are pairwise disjoint. -/
 theorem pairwiseDisjoint_coe_fiberClopens (c : LocallyConstant X α) :
     (Set.univ : Set α).PairwiseDisjoint fun a ↦ (c.fiberClopens a : Set X) := fun _ ha _ hb hab ↦
   Clopens.coe_disjoint.mpr (c.pairwiseDisjoint_fiberClopens ha hb hab)
 
-/-- On a compact space, the clopen fibers over `c.range_finite.toFinset` have supremum `⊤` in
-`Clopens X`. -/
-theorem sup_toFinset_range_fiberClopens [CompactSpace X] (c : LocallyConstant X α) :
-    c.range_finite.toFinset.sup c.fiberClopens = ⊤ := by
-  ext x
-  simp only [Clopens.coe_finset_sup, SetLike.mem_coe, Set.mem_iUnion, Set.Finite.mem_toFinset,
-    Set.mem_range, mem_fiberClopens, Clopens.coe_top, Set.mem_univ, iff_true]
-  exact ⟨c x, ⟨x, rfl⟩, rfl⟩
-
 /-- On a compact space, the clopen fibers over `c.range_finite.toFinset` cover `Set.univ`. -/
 theorem biUnion_toFinset_range_fiberClopens [CompactSpace X] (c : LocallyConstant X α) :
     (⋃ a ∈ c.range_finite.toFinset, (c.fiberClopens a : Set X)) = Set.univ := by
-  rw [← Clopens.coe_finset_sup, c.sup_toFinset_range_fiberClopens, Clopens.coe_top]
+  rw [← Clopens.coe_finset_sup, c.finset_sup_fiberClopens, Clopens.coe_top]
 
 end FiberPartition
 
@@ -198,23 +188,23 @@ theorem IsOrbitCocycle.one : IsOrbitCocycle (1 : LocallyConstant X G) (1 : X ≃
 /-- The cocycle product `c.comap ψ * d` is an orbit cocycle for the composition `φ * ψ`. -/
 theorem IsOrbitCocycle.mul {c d : LocallyConstant X G} {φ ψ : X ≃ₜ X}
     (hc : IsOrbitCocycle c φ) (hd : IsOrbitCocycle d ψ) :
-    IsOrbitCocycle (c.comap ψ * d) (φ * ψ) := fun x ↦ by
+    IsOrbitCocycle (c.comap ψ.toContinuousMap * d) (φ * ψ) := fun x ↦ by
   calc
     (φ * ψ) x = φ (ψ x) := rfl
     _ = c (ψ x) • (d x • x) := by rw [hc (ψ x), hd x]
     _ = (c (ψ x) * d x) • x := (mul_smul (c (ψ x)) (d x) x).symm
-    _ = ((c.comap (ψ : C(X, X)) * d) x) • x := rfl
+    _ = ((c.comap ψ.toContinuousMap * d) x) • x := rfl
 
-/-- The pulled-back inverse `(c.comap φ.symm)⁻¹` is an orbit cocycle for `φ⁻¹`. -/
+/-- The pulled-back inverse `(c.comap φ.symm.toContinuousMap)⁻¹` is an orbit cocycle for `φ⁻¹`. -/
 theorem IsOrbitCocycle.inv {c : LocallyConstant X G} {φ : X ≃ₜ X}
     (hc : IsOrbitCocycle c φ) :
-    IsOrbitCocycle (c.comap φ.symm)⁻¹ φ⁻¹ := fun x ↦ by
+    IsOrbitCocycle (c.comap φ.symm.toContinuousMap)⁻¹ φ⁻¹ := fun x ↦ by
   have hx : φ (φ.symm x) = c (φ.symm x) • φ.symm x := hc (φ.symm x)
   rw [φ.apply_symm_apply] at hx
   calc
     (φ⁻¹ : X ≃ₜ X) x = φ.symm x := rfl
     _ = (c (φ.symm x))⁻¹ • (c (φ.symm x) • φ.symm x) := (inv_smul_smul _ _).symm
-    _ = ((c.comap φ.symm)⁻¹ x) • x := by rw [← hx]; rfl
+    _ = ((c.comap φ.symm.toContinuousMap)⁻¹ x) • x := by rw [← hx]; rfl
 
 /-- Constant cocycle `LocallyConstant.const X g` witnesses `Homeomorph.smul g`. -/
 theorem IsOrbitCocycle.smul [ContinuousConstSMul G X] (g : G) :
@@ -356,7 +346,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X] [IsTopolog
 under a topologically free action. -/
 theorem existsUnique_isOrbitCocycle (φ : topologicalFullGroup G X) :
     ∃! c : LocallyConstant X G, IsOrbitCocycle c (φ : X ≃ₜ X) :=
-  existsUnique_of_exists_of_unique φ.2 fun _ _ ↦ IsOrbitCocycle.eq_of_isTopologicallyFree
+  existsUnique_of_exists_of_unique φ.property fun _ _ ↦ IsOrbitCocycle.eq_of_isTopologicallyFree
 
 /-- The unique locally constant orbit cocycle associated to an element of
 `MulAction.topologicalFullGroup G X` when the action of `G` on `X` is topologically free. -/
@@ -386,7 +376,8 @@ theorem orbitCocycle_one : orbitCocycle (1 : topologicalFullGroup G X) = 1 :=
 
 /-- Point-free `1`-cocycle identity for `MulAction.orbitCocycle` on a product. -/
 theorem orbitCocycle_mul_eq (φ ψ : topologicalFullGroup G X) :
-    orbitCocycle (φ * ψ) = (orbitCocycle φ).comap (ψ : X ≃ₜ X) * orbitCocycle ψ :=
+    orbitCocycle (φ * ψ) =
+      (orbitCocycle φ).comap (ψ : X ≃ₜ X).toContinuousMap * orbitCocycle ψ :=
   orbitCocycle_eq_iff.mpr ((orbitCocycle_spec φ).mul (orbitCocycle_spec ψ))
 
 /-- Pointwise `1`-cocycle identity for `MulAction.orbitCocycle` on a product. -/
@@ -397,7 +388,7 @@ theorem orbitCocycle_mul (φ ψ : topologicalFullGroup G X) (x : X) :
 
 /-- Point-free inversion identity for `MulAction.orbitCocycle`. -/
 theorem orbitCocycle_inv_eq (φ : topologicalFullGroup G X) :
-    orbitCocycle φ⁻¹ = ((orbitCocycle φ).comap (φ : X ≃ₜ X).symm)⁻¹ :=
+    orbitCocycle φ⁻¹ = ((orbitCocycle φ).comap (φ : X ≃ₜ X).symm.toContinuousMap)⁻¹ :=
   orbitCocycle_eq_iff.mpr (orbitCocycle_spec φ).inv
 
 /-- Pointwise inversion identity for `MulAction.orbitCocycle`. -/
@@ -523,7 +514,7 @@ instance instSMulInvariantMeasureTopologicalFullGroup {G X : Type*} [Group G]
     [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     [MulAction G X] {μ : MeasureTheory.Measure X} [MeasureTheory.SMulInvariantMeasure G X μ] :
     MeasureTheory.SMulInvariantMeasure (topologicalFullGroup G X) X μ where
-  measure_preimage_smul φ B _ := measure_preimage_of_mem_topologicalFullGroup φ.2 B
+  measure_preimage_smul φ B _ := measure_preimage_of_mem_topologicalFullGroup φ.property B
 
 /-- Any homeomorphism admitting a locally constant orbit cocycle on a compact Borel space is
 measure-preserving for every `G`-invariant measure. -/
@@ -807,15 +798,16 @@ protected def trans (e₁ : ContinuousOrbitEquiv G X H Y) (e₂ : ContinuousOrbi
     ContinuousOrbitEquiv G X K Z where
   toHomeomorph := e₁.toHomeomorph.trans e₂.toHomeomorph
   forwardCocycle g :=
-    (e₁.forwardCocycle g).bind fun h ↦ (e₂.forwardCocycle h).comap e₁.toHomeomorph
+    (e₁.forwardCocycle g).bind fun h ↦ (e₂.forwardCocycle h).comap e₁.toHomeomorph.toContinuousMap
   map_smul' g x := by
     simp only [Homeomorph.trans_apply, map_smul, LocallyConstant.bind_apply,
-      LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass]
+      LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap]
   backwardCocycle κ :=
-    (e₂.backwardCocycle κ).bind fun h ↦ (e₁.backwardCocycle h).comap e₂.toHomeomorph.symm
+    (e₂.backwardCocycle κ).bind fun h ↦
+      (e₁.backwardCocycle h).comap e₂.toHomeomorph.symm.toContinuousMap
   symm_map_smul' κ z := by
     simp only [Homeomorph.symm_trans_apply, symm_map_smul, LocallyConstant.bind_apply,
-      LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_ofClass]
+      LocallyConstant.coe_comap, Function.comp_apply, Homeomorph.coe_toContinuousMap]
 
 /-- Underlying homeomorphism of the composition `e₁.trans e₂`. -/
 @[simp, grind =]
@@ -874,14 +866,16 @@ variable {G X H Y K Z : Type*}
   [Group K] [TopologicalSpace Z] [MulAction K Z]
 
 /-- Conjugating a homeomorphism `φ` with orbit cocycle `c` by `e : ContinuousOrbitEquiv G X H Y`
-yields a homeomorphism with orbit cocycle `(c.bind e.forwardCocycle).comap e.toHomeomorph.symm`. -/
+yields a homeomorphism with orbit cocycle
+`(c.bind e.forwardCocycle).comap e.toHomeomorph.symm.toContinuousMap`. -/
 theorem isOrbitCocycle_conj (e : ContinuousOrbitEquiv G X H Y) {c : LocallyConstant X G}
     {φ : X ≃ₜ X} (hc : MulAction.IsOrbitCocycle c φ) :
-    MulAction.IsOrbitCocycle ((c.bind e.forwardCocycle).comap e.toHomeomorph.symm)
+    MulAction.IsOrbitCocycle
+      ((c.bind e.forwardCocycle).comap e.toHomeomorph.symm.toContinuousMap)
       (e.toHomeomorph.symm.trans (φ.trans e.toHomeomorph)) := fun y ↦ by
   simp only [Homeomorph.trans_apply, hc (e.toHomeomorph.symm y), map_smul,
     e.toHomeomorph.apply_symm_apply, LocallyConstant.coe_comap, Function.comp_apply,
-    LocallyConstant.bind_apply, ContinuousMap.coe_ofClass]
+    LocallyConstant.bind_apply, Homeomorph.coe_toContinuousMap]
 
 /-- Conjugation by `e.toHomeomorph` restricts to a group isomorphism between the topological full
 groups `MulAction.topologicalFullGroup G X` and `MulAction.topologicalFullGroup H Y`. -/
@@ -889,12 +883,14 @@ def topologicalFullGroupMulEquiv (e : ContinuousOrbitEquiv G X H Y) :
     MulAction.topologicalFullGroup G X ≃* MulAction.topologicalFullGroup H Y where
   toFun φ :=
     ⟨e.toHomeomorph.symm.trans ((φ : X ≃ₜ X).trans e.toHomeomorph),
-      let ⟨c, hc⟩ := φ.2
-      ⟨(c.bind e.forwardCocycle).comap e.toHomeomorph.symm, e.isOrbitCocycle_conj hc⟩⟩
+      let ⟨c, hc⟩ := φ.property
+      ⟨(c.bind e.forwardCocycle).comap e.toHomeomorph.symm.toContinuousMap,
+        e.isOrbitCocycle_conj hc⟩⟩
   invFun ψ :=
     ⟨e.toHomeomorph.trans ((ψ : Y ≃ₜ Y).trans e.toHomeomorph.symm),
-      let ⟨d, hd⟩ := ψ.2
-      ⟨(d.bind e.backwardCocycle).comap e.toHomeomorph, e.symm.isOrbitCocycle_conj hd⟩⟩
+      let ⟨d, hd⟩ := ψ.property
+      ⟨(d.bind e.backwardCocycle).comap e.toHomeomorph.toContinuousMap,
+        e.symm.isOrbitCocycle_conj hd⟩⟩
   left_inv φ := Subtype.ext <| Homeomorph.ext fun x ↦ by simp
   right_inv ψ := Subtype.ext <| Homeomorph.ext fun y ↦ by simp
   map_mul' φ₁ φ₂ := Subtype.ext <| Homeomorph.ext fun y ↦ by simp
@@ -949,7 +945,8 @@ theorem orbitCocycle_topologicalFullGroupMulEquiv [MulAction.IsTopologicallyFree
       e.forwardCocycle (MulAction.orbitCocycle φ (e.toHomeomorph.symm y))
         (e.toHomeomorph.symm y) := by
   have h : MulAction.orbitCocycle (e.topologicalFullGroupMulEquiv φ) =
-      ((MulAction.orbitCocycle φ).bind e.forwardCocycle).comap e.toHomeomorph.symm :=
+      ((MulAction.orbitCocycle φ).bind e.forwardCocycle).comap
+        e.toHomeomorph.symm.toContinuousMap :=
     MulAction.orbitCocycle_eq_iff.mpr (e.isOrbitCocycle_conj (MulAction.orbitCocycle_spec φ))
   exact congr($h y)
 

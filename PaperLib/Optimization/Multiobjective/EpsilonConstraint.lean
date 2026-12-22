@@ -54,6 +54,12 @@ All declarations below reside in `namespace PaperLib.Optimization.Multiobjective
 - `nonconvex_pareto_recovered_by_epsilonConstraintSet`,
   `exists_isMinOn_epsilonConstraintSet_isWeaklyEfficient_not_isEfficient`,
   `exists_isEfficient_not_isMinOn_epsilonConstraintSet_partialOrder`.
+
+## References
+
+* Misato Kato, Taisei Kii, Kentaro Yaji, Kikuo Fujita, *Maximum stress minimization via
+  data-driven multifidelity topology design*, arXiv:2407.06746 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

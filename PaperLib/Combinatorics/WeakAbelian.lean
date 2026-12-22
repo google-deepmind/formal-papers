@@ -44,6 +44,11 @@ weak-abelian-square-free infinite words over alphabets of size $k < 4$.
   `InfiniteWord.isWeakAbelianSquareFree_iff_not_collinear`,
   `InfiniteWord.isWeakAbelianSquareFree_iff_not_collinear_pi`, and
   `InfiniteWord.not_isWeakAbelianSquareFree_of_lt_four`.
+
+## References
+
+* Jeffrey Shallit, *An infinite walk in $\mathbb{N}^{16}$, using only unit steps, with no three
+  collinear points*, arXiv:2609.05780 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ theorem weakAbelianEquiv_iff_abelianVector [DecidableEq α] {x y : List α} :
       x ≠ [] ∧ y ≠ [] ∧ y.length • x.abelianVector = x.length • y.abelianVector := by
   rw [weakAbelianEquiv_iff_mul]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
-  simp only [DFunLike.ext_iff, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, abelianVector_apply]
+  simp only [DFunLike.ext_iff, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, abelianVector_apply]
 
 /-- Reflexivity of `List.WeakAbelianEquiv` on nonempty words. -/
 theorem WeakAbelianEquiv.refl [DecidableEq α] {x : List α} (hx : x ≠ []) :
@@ -648,8 +653,8 @@ private lemma not_isWeakAbelianSquareFree_fin3_normalized {w : ℕ → Fin 3}
     (h0 : w 0 = 0) (h1 : w 1 = 1) : ¬ IsWeakAbelianSquareFree w := by
   intro hw
   have hit : ∀ (a b c : ℕ), a < b → b < c →
-      ¬ (List.ofFn (fun i : Fin (b - a) ↦ w (a + i.1))).Perm
-        (List.ofFn (fun i : Fin (c - b) ↦ w (b + i.1))) := by
+      ¬ (List.ofFn (fun i : Fin (b - a) ↦ w (a + i.val))).Perm
+        (List.ofFn (fun i : Fin (c - b) ↦ w (b + i.val))) := by
     intro a b c hab hbc hperm
     have hperm' : (List.infSlice w a (b - a)).Perm (List.infSlice w b (c - b)) := by
       rwa [List.infSlice_eq_ofFn, List.infSlice_eq_ofFn]

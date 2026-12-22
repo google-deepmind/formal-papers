@@ -4,7 +4,8 @@ public import PaperLib.Analysis.NonlinearKineticDecoupling.ContinuityTransportPr
 
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Spatial $L^{p'}$ Bounds, Spatial Mollification, and Flux Integrability
@@ -26,7 +27,7 @@ namespace MeasureTheory.ContinuityTransportProof
 
 section LpMollification
 
-lemma ae_slice_memLp_and_eLpNorm_le {d : ℕ} {T : ℝ} {p' : ℝ≥0∞}
+lemma ae_slice_memLp_and_eLpNorm_le {d : ℕ} {T : ℝ} {p' : ℝ≥0∞} (hp' : p' ≠ 0)
     {u : ℝ → EuclideanSpace ℝ (Fin d) → ℝ}
     (hM : ∃ M : ℝ, 0 ≤ M ∧ ∀ᵐ t ∂volume.restrict (Set.Ioo 0 T),
       eLpNorm (u t) p' volume ≤ ENNReal.ofReal M) :
@@ -34,14 +35,14 @@ lemma ae_slice_memLp_and_eLpNorm_le {d : ℕ} {T : ℝ} {p' : ℝ≥0∞}
       MemLp (u t) p' volume ∧ eLpNorm (u t) p' volume ≤ ENNReal.ofReal M := by
   obtain ⟨M, hM0, hMt⟩ := hM
   refine ⟨M, hM0, hMt.mono fun t ht ↦ ?_⟩
-  exact ⟨ht.trans_lt ENNReal.ofReal_lt_top, ht⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp').mpr (ht.trans_lt ENNReal.ofReal_lt_top), ht⟩
 
 lemma ae_slice_locallyIntegrable_of_memLp {d : ℕ} {T : ℝ} {p' : ℝ≥0∞} (hp' : 1 ≤ p')
     {u : ℝ → EuclideanSpace ℝ (Fin d) → ℝ}
     (hM : ∃ M : ℝ, 0 ≤ M ∧ ∀ᵐ t ∂volume.restrict (Set.Ioo 0 T),
       eLpNorm (u t) p' volume ≤ ENNReal.ofReal M) :
     ∀ᵐ t ∂volume.restrict (Set.Ioo 0 T), LocallyIntegrable (u t) volume := by
-  obtain ⟨_, _, hmem⟩ := ae_slice_memLp_and_eLpNorm_le hM
+  obtain ⟨_, _, hmem⟩ := ae_slice_memLp_and_eLpNorm_le (zero_lt_one.trans_le hp').ne' hM
   exact hmem.mono fun t ht ↦ ht.1.locallyIntegrable hp'
 
 lemma mollifySpace_eLpNorm_le {d : ℕ} (ε : ℝ) (hε : 0 < ε) (q : ℝ≥0∞) (hq : 1 ≤ q)
@@ -80,7 +81,8 @@ lemma mollifySpace_eLpNorm_le {d : ℕ} (ε : ℝ) (hε : 0 < ε) (q : ℝ≥0�
 lemma mollifySpace_memLp {d : ℕ} (ε : ℝ) (hε : 0 < ε) (q : ℝ≥0∞) (hq : 1 ≤ q)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : MemLp f q volume) :
     MemLp (mollifySpace (volume : Measure (EuclideanSpace ℝ (Fin d))) ε hε f) q volume :=
-  (mollifySpace_eLpNorm_le ε hε q hq hf.aestronglyMeasurable).trans_lt hf
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq)).mpr <|
+    (mollifySpace_eLpNorm_le ε hε q hq hf.aestronglyMeasurable).trans_lt hf.eLpNorm_lt_top
 
 lemma tendsto_mollifySpace_eLpNorm_sub {d : ℕ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ⊤)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : MemLp f q volume) :

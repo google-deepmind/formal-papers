@@ -25,6 +25,12 @@ enumeration bounded by $L \cdot 4^{L - 1}$.
   `Combinatorics.Grid.map_planarDualConfigEquiv_bernoulliHomMeasure`.
 - `Combinatorics.Grid.dualRayPos`, `Combinatorics.Grid.dualBoundary`,
   `Combinatorics.Grid.oddWindingDualCycles`, `Combinatorics.Grid.ncard_oddWindingDualCycles_le`.
+
+## References
+
+* Noam Benson-Tilsen, Samuel Brock, Brandon Faunce, Monish Kumar, Noah Dokko Stein, et al.,
+  *Total Difference Labeling of Regular Infinite Graphs*, arXiv:2107.11706 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,12 +181,12 @@ $F$. -/
 theorem exists_cycle_decomposition_of_isEvenDegreeEdgeSet {V : Type*} {H : SimpleGraph V}
     {F : Set (Sym2 V)} (hF : H.IsEvenDegreeEdgeSet F) :
     ∃ cycles : List ((u : V) × {c : H.Walk u u // c.IsCycle}),
-      (cycles.Pairwise fun a b ↦ Disjoint a.2.1.edgeSet b.2.1.edgeSet) ∧
-      (⋃ x ∈ cycles, x.2.1.edgeSet) = F := by
+      (cycles.Pairwise fun a b ↦ Disjoint a.2.val.edgeSet b.2.val.edgeSet) ∧
+      (⋃ x ∈ cycles, x.2.val.edgeSet) = F := by
   have hmain : ∀ n : ℕ, ∀ {F : Set (Sym2 V)}, H.IsEvenDegreeEdgeSet F → F.ncard = n →
       ∃ cycles : List ((u : V) × {c : H.Walk u u // c.IsCycle}),
-        (cycles.Pairwise fun a b ↦ Disjoint a.2.1.edgeSet b.2.1.edgeSet) ∧
-        (⋃ x ∈ cycles, x.2.1.edgeSet) = F := by
+        (cycles.Pairwise fun a b ↦ Disjoint a.2.val.edgeSet b.2.val.edgeSet) ∧
+        (⋃ x ∈ cycles, x.2.val.edgeSet) = F := by
     intro n; induction n using Nat.strongRecOn with
     | ind n ih =>
       intro F hF hn
@@ -193,17 +199,17 @@ theorem exists_cycle_decomposition_of_isEvenDegreeEdgeSet {V : Type*} {H : Simpl
         rw [hc.edgeSet_ncard, hn] at hadd
         obtain ⟨rest, hpair, hunion⟩ := ih (F \ c.edgeSet).ncard (by omega) hF' rfl
         refine ⟨⟨u, ⟨c, hc⟩⟩ :: rest, List.pairwise_cons.mpr ⟨fun y hy ↦ ?_, hpair⟩, ?_⟩
-        · have hy_sub : y.2.1.edgeSet ⊆ F \ c.edgeSet := by
+        · have hy_sub : y.2.val.edgeSet ⊆ F \ c.edgeSet := by
             rw [← hunion]; exact fun e he ↦ Set.mem_iUnion₂.mpr ⟨y, hy, he⟩
           exact disjoint_sdiff_self_right.mono_right hy_sub
         · ext e; simp only [List.mem_cons, Set.mem_iUnion, exists_prop]
           refine ⟨fun ⟨x, hx, he⟩ ↦ hx.elim (fun h ↦ by subst h; exact hcF he) fun hxr ↦ ?_,
             fun heF ↦ ?_⟩
-          · have he' : e ∈ ⋃ z ∈ rest, z.2.1.edgeSet := Set.mem_iUnion₂.mpr ⟨x, hxr, he⟩
+          · have he' : e ∈ ⋃ z ∈ rest, z.2.val.edgeSet := Set.mem_iUnion₂.mpr ⟨x, hxr, he⟩
             rw [hunion] at he'; exact he'.1
           · by_cases hec : e ∈ c.edgeSet
             · exact ⟨⟨u, ⟨c, hc⟩⟩, Or.inl rfl, hec⟩
-            · have he' : e ∈ ⋃ z ∈ rest, z.2.1.edgeSet := by rw [hunion]; exact ⟨heF, hec⟩
+            · have he' : e ∈ ⋃ z ∈ rest, z.2.val.edgeSet := by rw [hunion]; exact ⟨heF, hec⟩
               obtain ⟨x, hx, he_x⟩ := Set.mem_iUnion₂.mp he'
               exact ⟨x, Or.inr hx, he_x⟩
   exact hmain F.ncard hF rfl
@@ -217,26 +223,26 @@ theorem exists_odd_inter_isCycle_of_isEvenDegreeEdgeSet {V : Type*} {H : SimpleG
     ∃ (u : V) (c : H.Walk u u),
       c.IsCycle ∧ 3 ≤ c.length ∧ c.edgeSet ⊆ F ∧ Odd (c.edgeSet ∩ T).ncard := by
   obtain ⟨cycles, hpair, hunion⟩ := exists_cycle_decomposition_of_isEvenDegreeEdgeSet hF
-  suffices ∃ x ∈ cycles, Odd (x.2.1.edgeSet ∩ T).ncard by
+  suffices ∃ x ∈ cycles, Odd (x.2.val.edgeSet ∩ T).ncard by
     obtain ⟨⟨u, ⟨c, hc⟩⟩, hmem, hcodd⟩ := this
     refine ⟨u, c, hc, hc.three_le_length, ?_, hcodd⟩
     rw [← hunion]; exact fun e he ↦ Set.mem_iUnion₂.mpr ⟨⟨u, ⟨c, hc⟩⟩, hmem, he⟩
   by_contra! hall
-  suffices Even ((⋃ x ∈ cycles, x.2.1.edgeSet) ∩ T).ncard by
+  suffices Even ((⋃ x ∈ cycles, x.2.val.edgeSet) ∩ T).ncard by
     rw [hunion] at this; exact Nat.not_even_iff_odd.mpr hodd this
   clear hunion hodd
   induction cycles with
   | nil => simp
   | cons a rest ih =>
     obtain ⟨hd, hp⟩ := List.pairwise_cons.mp hpair
-    have hdisj : Disjoint (a.2.1.edgeSet ∩ T) ((⋃ x ∈ rest, x.2.1.edgeSet) ∩ T) :=
+    have hdisj : Disjoint (a.2.val.edgeSet ∩ T) ((⋃ x ∈ rest, x.2.val.edgeSet) ∩ T) :=
       Set.disjoint_left.mpr fun _ ⟨ha, _⟩ ⟨hr, _⟩ ↦
         let ⟨y, hy, hey⟩ := Set.mem_iUnion₂.mp hr; Set.disjoint_left.mp (hd y hy) ha hey
-    have hfa : (a.2.1.edgeSet ∩ T).Finite := a.2.1.edges.finite_toSet.inter_of_left T
-    have hfr : ((⋃ x ∈ rest, x.2.1.edgeSet) ∩ T).Finite :=
-      (rest.finite_toSet.biUnion fun x _ ↦ x.2.1.edges.finite_toSet).inter_of_left T
-    have hu : (⋃ x ∈ a :: rest, x.2.1.edgeSet) ∩ T =
-        (a.2.1.edgeSet ∩ T) ∪ ((⋃ x ∈ rest, x.2.1.edgeSet) ∩ T) := by ext; simp [or_and_right]
+    have hfa : (a.2.val.edgeSet ∩ T).Finite := a.2.val.edges.finite_toSet.inter_of_left T
+    have hfr : ((⋃ x ∈ rest, x.2.val.edgeSet) ∩ T).Finite :=
+      (rest.finite_toSet.biUnion fun x _ ↦ x.2.val.edges.finite_toSet).inter_of_left T
+    have hu : (⋃ x ∈ a :: rest, x.2.val.edgeSet) ∩ T =
+        (a.2.val.edgeSet ∩ T) ∪ ((⋃ x ∈ rest, x.2.val.edgeSet) ∩ T) := by ext; simp [or_and_right]
     rw [hu, Set.ncard_union_eq hdisj hfa hfr]
     exact (hall a List.mem_cons_self).add
       (ih hp fun x hx ↦ hall x (List.mem_cons_of_mem a hx))
@@ -337,7 +343,7 @@ noncomputable def gridEdgeSumEquiv : ((ℤ × ℤ) ⊕ (ℤ × ℤ)) ≃ gridGra
   invFun e := Sym2.lift ⟨fun (u v : ℤ × ℤ) ↦
     if decide (u.2 = v.2) then Sum.inl (min u.1 v.1, min u.2 v.2)
     else Sum.inr (min u.1 v.1, min u.2 v.2),
-    fun u v ↦ by by_cases h : u.2 = v.2 <;> simp [h, Ne.symm, min_comm]⟩ e.1
+    fun u v ↦ by by_cases h : u.2 = v.2 <;> simp [h, Ne.symm, min_comm]⟩ e.val
   left_inv
     | .inl (x, y) => by simp [horizGridEdge]
     | .inr (x, y) => by simp [vertGridEdge]
@@ -487,15 +493,15 @@ theorem disjoint_dualRayPos_dualRayNeg : Disjoint dualRayPos dualRayNeg := by
 
 /-- Primal edge boundary $\partial_E S \subseteq E(\mathbb{Z}^2)$ of $S \subseteq \mathbb{Z}^2$. -/
 def primalEdgeBoundary (S : Set (ℤ × ℤ)) : Set gridGraphZ2.edgeSet :=
-  {e | ∃ u w : ℤ × ℤ, e.1 = s(u, w) ∧ u ∈ S ∧ w ∉ S}
+  {e | ∃ u w : ℤ × ℤ, e.val = s(u, w) ∧ u ∈ S ∧ w ∉ S}
 
 /-- Definitional expansion of `primalEdgeBoundary`. -/
 theorem primalEdgeBoundary_def (S : Set (ℤ × ℤ)) :
-    primalEdgeBoundary S = {e | ∃ u w : ℤ × ℤ, e.1 = s(u, w) ∧ u ∈ S ∧ w ∉ S} := rfl
+    primalEdgeBoundary S = {e | ∃ u w : ℤ × ℤ, e.val = s(u, w) ∧ u ∈ S ∧ w ∉ S} := rfl
 
 /-- Membership characterization of the primal edge boundary `primalEdgeBoundary S`. -/
 @[simp, grind =] theorem mem_primalEdgeBoundary {S : Set (ℤ × ℤ)} {e : gridGraphZ2.edgeSet} :
-    e ∈ primalEdgeBoundary S ↔ ∃ u w : ℤ × ℤ, e.1 = s(u, w) ∧ u ∈ S ∧ w ∉ S := Iff.rfl
+    e ∈ primalEdgeBoundary S ↔ ∃ u w : ℤ × ℤ, e.val = s(u, w) ∧ u ∈ S ∧ w ∉ S := Iff.rfl
 
 /-- Dual edge boundary $\partial^* S \subseteq E(\mathbb{Z}^2)$ of $S \subseteq \mathbb{Z}^2$. -/
 noncomputable def dualBoundary (S : Set (ℤ × ℤ)) : Set (Sym2 (ℤ × ℤ)) :=

@@ -3,29 +3,35 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
-import PaperLib.NumberTheory.ExplicitPrimeAbundancy.RosserZetaLog
-import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBounds
-import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaPartialFraction
-import PaperLib.NumberTheory.ZetaMoments.PerronLogShift
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Contour.Residue.LogDeriv
+import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBounds
+import PaperLib.NumberTheory.ZetaMoments.PerronLogShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Hadamard
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 
 /-!
 # Hadamard Partial Fraction and Smoothed Perron Integration
 
-Establishes the real-variable Taylor inequality `exp(-λ) - λ - λ^2 / 2 ≤ 0` for `λ ≥ 0.492`,
-conditional nonvanishing of `riemannZeta` on `Re s > 1 / 2` under `RiemannHypothesis`, and the
-combined `[σ₀, 2]` smoothed Perron + `[1 / 2, σ₀]` Hadamard-digamma upper bound for
+Establishes the real-variable Taylor inequality `exp(-λ) - λ - λ^2 / 2 ≤ 0` for `λ ≥ 0.492`
+and the combined `[σ₀, 2]` smoothed Perron + `[1 / 2, σ₀]` Hadamard-digamma upper bound for
 `Real.log ‖riemannZeta (1 / 2 + t * I)‖` in terms of the smoothed von Mangoldt prime-power sum.
 
 ## Main declarations
 
 - `RiemannZeta.exp_neg_sub_sub_half_sq_nonpos`: Taylor comparison `exp(-λ) - λ - λ^2 / 2 ≤ 0` for
   `492 / 1000 ≤ λ`.
-- `RiemannZeta.riemannZeta_ne_zero_of_one_half_lt_re_of_rh`: nonvanishing of `riemannZeta` on
-  `1 / 2 < s.re` (`s ≠ 1`) under `RiemannHypothesis`.
 - `RiemannZeta.log_norm_riemannZeta_le_vonMangoldt_sum_of_rh`: conditional upper bound on
   `Real.log ‖riemannZeta (1 / 2 + t * I)‖` via the smoothed von Mangoldt sum up to `x`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -159,548 +165,138 @@ end RealHelpers
 
 section HadamardRH
 
-private lemma not_exists_neg_two_mul_of_re_pos {z : ℂ} (hz : 0 < z.re) :
-    ¬ ∃ n : ℕ, z = -2 * (n + 1) := by
-  rintro ⟨n, hn⟩
-  have hre := congrArg Complex.re hn
-  simp only [neg_re, mul_re, re_ofNat, add_re, natCast_re, one_re, add_im,
-    natCast_im, one_im, add_zero, mul_zero, sub_zero] at hre
-  linarith [Nat.cast_nonneg (α := ℝ) n]
+private lemma not_trivial_zero_of_re_pos {s : ℂ} (hs : 0 < s.re) :
+    ¬∃ n : ℕ, s = -2 * (n + 1) := by
+  rintro ⟨n, rfl⟩; simp at hs; linarith
 
 private lemma re_eq_half_of_mem_zetaZerosInBox_of_rh (hRH : RiemannHypothesis) {H : ℝ}
     {ρ : ℂ} (hρ : ρ ∈ zetaZerosInBox 0 H) : ρ.re = 1 / 2 := by
   obtain ⟨h0, h1⟩ := re_mem_Ioo_of_mem_zetaZerosInBox le_rfl hρ
-  exact hRH ρ (mem_zetaZerosInBox.mp hρ).1 (not_exists_neg_two_mul_of_re_pos h0)
-    (fun h ↦ by rw [h, one_re] at h1; linarith)
+  exact hRH ρ (mem_zetaZerosInBox.mp hρ).1 (not_trivial_zero_of_re_pos h0)
+    fun h ↦ by rw [h, one_re] at h1; linarith
 
-private lemma analyticAt_Gammaℝ {s : ℂ} (hs : 0 < s.re) :
-    AnalyticAt ℂ Complex.Gammaℝ s := by
-  have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
-  have hdiff : DifferentiableOn ℂ Complex.Gammaℝ {z : ℂ | 0 < z.re} := by
-    intro z hz
-    have hne : ∀ m : ℕ, z / 2 ≠ -(m : ℂ) := fun m hm ↦ by
-      have hre := congrArg Complex.re hm
-      simp only [div_ofNat_re, neg_re, natCast_re] at hre
-      have hz' : 0 < z.re := hz
-      linarith [Nat.cast_nonneg (α := ℝ) m]
-    have hG := (Complex.differentiableAt_Gamma _ hne).comp z (by fun_prop :
-      DifferentiableAt ℂ (fun w : ℂ ↦ w / 2) z)
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
-    have hpow : DifferentiableAt ℂ (fun w : ℂ ↦ (Real.pi : ℂ) ^ (-w / 2)) z := by
-      fun_prop (disch := exact Or.inl hpi)
-    rw [show Complex.Gammaℝ = fun w : ℂ ↦ (Real.pi : ℂ) ^ (-w / 2) * Complex.Gamma (w / 2) from
-      funext Complex.Gammaℝ_def]
-    exact (hpow.fun_mul hG).differentiableWithinAt
-  exact hdiff.analyticAt (hopen.mem_nhds hs)
-
-private lemma riemannZeta_eq_zero_of_mem_zetaZeroSupport
-    (ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport) :
-    0 < (ρ : ℂ).re ∧ (ρ : ℂ).re < 1 ∧ riemannZeta (ρ : ℂ) = 0 := by
-  have hxi : TauCeti.LFunctions.zetaEntireCompletion (ρ : ℂ) = 0 :=
-    Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2
-  obtain ⟨h0, h1⟩ :=
-    Nat.ExplicitPrimeAbundancy.re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero hxi
-  have hne0 : (ρ : ℂ) ≠ 0 := fun h ↦ by rw [h, zero_re] at h0; linarith
-  have hne1 : (ρ : ℂ) ≠ 1 := fun h ↦ by rw [h, one_re] at h1; linarith
-  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hne0 hne1] at hxi
-  have hcomp : completedRiemannZeta (ρ : ℂ) = 0 :=
-    (mul_eq_zero.mp hxi).resolve_left (mul_ne_zero hne0 (sub_ne_zero.mpr hne1))
-  exact ⟨h0, h1, by rw [riemannZeta_def_of_ne_zero hne0, hcomp, zero_div]⟩
-
-private lemma re_eq_half_of_mem_zetaZeroSupport_of_rh (hRH : RiemannHypothesis)
-    (ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport) : (ρ : ℂ).re = 1 / 2 := by
-  obtain ⟨h0, h1, hζ⟩ := riemannZeta_eq_zero_of_mem_zetaZeroSupport ρ
-  exact hRH (ρ : ℂ) hζ (not_exists_neg_two_mul_of_re_pos h0)
-    (fun h ↦ by rw [h, one_re] at h1; linarith)
-
-/-- Under `RiemannHypothesis`, `riemannZeta` does not vanish on `1 / 2 < s.re` (`s ≠ 1`). -/
-theorem riemannZeta_ne_zero_of_one_half_lt_re_of_rh (hRH : RiemannHypothesis)
-    {s : ℂ} (hs : 1 / 2 < s.re) (hs1 : s ≠ 1) : riemannZeta s ≠ 0 := fun hζ ↦ by
-  have hre := hRH s hζ (not_exists_neg_two_mul_of_re_pos (by linarith)) hs1
-  linarith
-
-private lemma eventually_cofinite_zetaZeroSupport_norm_gt (R : ℝ) :
-    ∀ᶠ ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport in Filter.cofinite, R < ‖(ρ : ℂ)‖ := by
-  have htend := Nat.ExplicitPrimeAbundancy.summable_zetaZeroMult_div_norm_sq.tendsto_cofinite_zero
-  set R₁ : ℝ := max R 1
-  have hR₁_pos : 0 < R₁ := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  filter_upwards [htend.eventually (gt_mem_nhds (by positivity : 0 < 1 / R₁ ^ 2))] with ρ hρ
-  have hmult : (1 : ℝ) ≤ (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) := by
-    exact_mod_cast Nat.ExplicitPrimeAbundancy.zetaZeroMult_pos_iff.mpr
-      (Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2)
-  have hsq : 1 / ‖(ρ : ℂ)‖ ^ 2 < 1 / R₁ ^ 2 :=
-    (div_le_div_of_nonneg_right hmult (sq_nonneg _)).trans_lt hρ
-  have hρ_pos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr fun h ↦ by
-    have hre := (riemannZeta_eq_zero_of_mem_zetaZeroSupport ρ).1
-    rw [h, zero_re] at hre; linarith
-  have hsq' : R₁ ^ 2 < ‖(ρ : ℂ)‖ ^ 2 := by
-    rwa [one_div_lt_one_div (sq_pos_of_pos hρ_pos) (sq_pos_of_pos hR₁_pos)] at hsq
-  exact lt_of_le_of_lt (le_max_left _ _) (by nlinarith)
-
-private noncomputable def reflEquivZetaZeros :
-    Nat.ExplicitPrimeAbundancy.zetaZeroSupport ≃
-      Nat.ExplicitPrimeAbundancy.zetaZeroSupport where
-  toFun ρ := ⟨1 - (ρ : ℂ), by
-    rw [Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff,
-      TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-    exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2⟩
-  invFun ρ := ⟨1 - (ρ : ℂ), by
-    rw [Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff,
-      TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-    exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2⟩
-  left_inv _ := Subtype.ext (by ring)
-  right_inv _ := Subtype.ext (by ring)
-
-private lemma summable_paired_term_of_zeta_ne_zero {s : ℂ}
-    (hs : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0) :
-    Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-        ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)) := by
-  refine Summable.of_norm ?_
-  have hbase := Nat.ExplicitPrimeAbundancy.summable_zetaZeroMult_div_norm_sq.mul_left
-    (4 * ‖2 * s - 1‖)
-  refine Summable.of_norm_bounded_eventually
-    (g := fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      4 * ‖2 * s - 1‖ * ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2))
-    hbase ?_
-  filter_upwards [eventually_cofinite_zetaZeroSupport_norm_gt (2 * ‖s‖ + 2)] with ρ hρ
-  have hsρ : s - (ρ : ℂ) ≠ 0 := fun h0 ↦ by
-    apply hs; rw [sub_eq_zero.mp h0]
-    exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2
-  have hs1ρ : s - (1 - (ρ : ℂ)) ≠ 0 := fun h0 ↦ by
-    apply hs; rw [sub_eq_zero.mp h0, TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-    exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp ρ.2
-  have hid : (s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹ =
-      (2 * s - 1) / ((s - (ρ : ℂ)) * (s - (1 - (ρ : ℂ)))) := by field_simp [hsρ, hs1ρ]; ring
-  have hd1 : ‖(ρ : ℂ)‖ / 2 ≤ ‖s - (ρ : ℂ)‖ := by
-    have h := norm_sub_norm_le (ρ : ℂ) s; rw [norm_sub_rev] at h; linarith
-  have hd2 : ‖(ρ : ℂ)‖ / 2 ≤ ‖s - (1 - (ρ : ℂ))‖ := by
-    rw [show s - (1 - (ρ : ℂ)) = (ρ : ℂ) - (1 - s) by ring]
-    have h := norm_sub_norm_le (ρ : ℂ) (1 - s)
-    have h3 : ‖(1 : ℂ) - s‖ ≤ 1 + ‖s‖ := by simpa using norm_sub_le (1 : ℂ) s
-    linarith
-  have hρ_pos : 0 < ‖(ρ : ℂ)‖ := by linarith [norm_nonneg s]
-  rw [hid, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), norm_mul, Complex.norm_natCast,
-    norm_div, norm_mul]
-  have hden : (‖(ρ : ℂ)‖ / 2) ^ 2 ≤ ‖s - (ρ : ℂ)‖ * ‖s - (1 - (ρ : ℂ))‖ := by nlinarith
-  calc (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-        (‖2 * s - 1‖ / (‖s - (ρ : ℂ)‖ * ‖s - (1 - (ρ : ℂ))‖))
-      ≤ (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-          (‖2 * s - 1‖ / (‖(ρ : ℂ)‖ / 2) ^ 2) := by gcongr
-    _ = 4 * ‖2 * s - 1‖ *
-          ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) := by
-        field_simp [hρ_pos.ne']; ring
-
-private lemma zetaZeroMult_eq_zetaZeroOrder {ρ : ℂ} (hρ0 : 0 < ρ.re) (hρ1 : ρ.re < 1) :
-    Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ = zetaZeroOrder ρ := by
-  have hρ_ne0 : ρ ≠ 0 := fun h ↦ by rw [h, zero_re] at hρ0; linarith
+private lemma analyticOrderNatAt_zetaEntireCompletion_eq_zetaZeroOrder {ρ : ℂ}
+    (hρ0 : 0 < ρ.re) (hρ1 : ρ.re < 1) :
+    analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ = zetaZeroOrder ρ := by
   have hρ_ne1 : ρ ≠ 1 := fun h ↦ by rw [h, one_re] at hρ1; linarith
-  have hev : TauCeti.LFunctions.zetaEntireCompletion =ᶠ[𝓝 ρ]
-      (fun z : ℂ ↦ z * Complex.Gammaℝ z) * riemannZeta₁ := by
-    have hopen : IsOpen {z : ℂ | 0 < z.re ∧ z ≠ 1} :=
-      (isOpen_lt continuous_const Complex.continuous_re).inter isOpen_ne
-    filter_upwards [hopen.mem_nhds ⟨hρ0, hρ_ne1⟩] with z ⟨hzre, hz1⟩
-    have hz0 : z ≠ 0 := fun h ↦ by rw [h, zero_re] at hzre; linarith
-    have hζ1 : riemannZeta₁ z = (z - 1) * (completedRiemannZeta z / Complex.Gammaℝ z) := by
-      rw [← riemannZeta_def_of_ne_zero hz0, riemannZeta_eq_inv_sub_mul hz1]
-      field_simp [sub_ne_zero.mpr hz1]
-    rw [Pi.mul_apply, TauCeti.LFunctions.zetaEntireCompletion_eq_mul hz0 hz1, hζ1]
-    field_simp [Complex.Gammaℝ_ne_zero_of_re_pos hzre]
-  have hφ_an : AnalyticAt ℂ (fun z : ℂ ↦ z * Complex.Gammaℝ z) ρ :=
-    analyticAt_id.mul (analyticAt_Gammaℝ hρ0)
-  have hφ_ne : ρ * Complex.Gammaℝ ρ ≠ 0 :=
-    mul_ne_zero hρ_ne0 (Complex.Gammaℝ_ne_zero_of_re_pos hρ0)
-  by_cases hξ0 : TauCeti.LFunctions.zetaEntireCompletion ρ = 0
-  · have hlim_order :
-        Tendsto (fun z : ℂ ↦ (z - ρ) * logDeriv TauCeti.LFunctions.zetaEntireCompletion z)
-          (𝓝[≠] ρ) (𝓝 (zetaZeroOrder ρ : ℂ)) := by
-      obtain ⟨g, hg_an, hg_ne, hgerm⟩ := TauCeti.Contour.logDeriv_eventuallyEq_principalPart
-        (analyticAt_riemannZeta₁ ρ).meromorphicAt (meromorphicOrderAt_riemannZeta₁_eq ρ)
-      have hlogg_an := AnalyticAt.logDeriv hg_an hg_ne
-      have hlogφ_an := AnalyticAt.logDeriv hφ_an hφ_ne
-      have hζ₁_ne_ev : ∀ᶠ z in 𝓝[≠] ρ, riemannZeta₁ z ≠ 0 :=
-        (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
-          (analyticAt_riemannZeta₁ ρ).meromorphicAt).mp
-          (by rw [meromorphicOrderAt_riemannZeta₁_eq]; exact WithTop.coe_ne_top)
-      have hφ_ne_ev : ∀ᶠ z in 𝓝[≠] ρ, z * Complex.Gammaℝ z ≠ 0 :=
-        nhdsWithin_le_nhds (hφ_an.continuousAt.eventually_ne hφ_ne)
-      have hφ_diff_ev : ∀ᶠ z in 𝓝[≠] ρ,
-          DifferentiableAt ℂ (fun w : ℂ ↦ w * Complex.Gammaℝ w) z := by
-        have hopen : IsOpen {w : ℂ | 0 < w.re} :=
-          isOpen_lt continuous_const Complex.continuous_re
-        filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hρ0)] with z hz
-        exact (analyticAt_id.mul (analyticAt_Gammaℝ hz)).differentiableAt
-      have hev_nhds : ∀ᶠ z in 𝓝[≠] ρ, TauCeti.LFunctions.zetaEntireCompletion =ᶠ[𝓝 z]
-          (fun w : ℂ ↦ w * Complex.Gammaℝ w) * riemannZeta₁ :=
-        nhdsWithin_le_nhds (eventually_eventually_nhds.mpr hev)
-      have hld_ev : (fun z : ℂ ↦ (z - ρ) * logDeriv TauCeti.LFunctions.zetaEntireCompletion z)
-          =ᶠ[𝓝[≠] ρ] fun z : ℂ ↦ (zetaZeroOrder ρ : ℂ) +
-            (z - ρ) * (logDeriv (fun w : ℂ ↦ w * Complex.Gammaℝ w) z + logDeriv g z) := by
-        filter_upwards [hev_nhds, hζ₁_ne_ev, hφ_ne_ev, hφ_diff_ev, hgerm,
-          self_mem_nhdsWithin] with z hzeq hζ₁ hφz hφd hgz hzne
-        have hξ_ld : logDeriv TauCeti.LFunctions.zetaEntireCompletion z =
-            logDeriv ((fun w : ℂ ↦ w * Complex.Gammaℝ w) * riemannZeta₁) z := by
-          rw [logDeriv_apply, logDeriv_apply, hzeq.deriv_eq, hzeq.eq_of_nhds]
-        have hmul_ld := logDeriv_fun_mul (f := fun w : ℂ ↦ w * Complex.Gammaℝ w)
-          (g := riemannZeta₁) z hφz hζ₁ hφd (differentiable_riemannZeta₁ z)
-        rw [hξ_ld, show ((fun w : ℂ ↦ w * Complex.Gammaℝ w) * riemannZeta₁) =
-            fun i : ℂ ↦ i * Complex.Gammaℝ i * riemannZeta₁ i from rfl, hmul_ld, hgz]
-        have hzne' : z - ρ ≠ 0 := sub_ne_zero.mpr hzne
-        field_simp [hzne']; push_cast; ring
-      have hlim_rhs : Tendsto (fun z : ℂ ↦ (zetaZeroOrder ρ : ℂ) +
-            (z - ρ) * (logDeriv (fun w : ℂ ↦ w * Complex.Gammaℝ w) z + logDeriv g z))
-          (𝓝[≠] ρ) (𝓝 (zetaZeroOrder ρ : ℂ)) := by
-        have h0 : Tendsto (fun z : ℂ ↦ (zetaZeroOrder ρ : ℂ) +
-              (z - ρ) * (logDeriv (fun w : ℂ ↦ w * Complex.Gammaℝ w) z + logDeriv g z))
-            (𝓝 ρ) (𝓝 ((zetaZeroOrder ρ : ℂ) +
-              (ρ - ρ) * (logDeriv (fun w : ℂ ↦ w * Complex.Gammaℝ w) ρ + logDeriv g ρ))) :=
-          tendsto_const_nhds.add ((continuousAt_id.tendsto.sub tendsto_const_nhds).mul
-            (hlogφ_an.continuousAt.tendsto.add hlogg_an.continuousAt))
-        simpa only [sub_self, zero_mul, add_zero] using h0.mono_left nhdsWithin_le_nhds
-      exact hlim_rhs.congr' hld_ev.symm
-    have hlim_mult :
-        Tendsto (fun z : ℂ ↦ (z - ρ) * logDeriv TauCeti.LFunctions.zetaEntireCompletion z)
-          (𝓝[≠] ρ) (𝓝 (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ)) := by
-      let ρ₀ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport :=
-        ⟨ρ, Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mpr hξ0⟩
-      let ρ₁ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport := reflEquivZetaZeros ρ₀
-      have him_ne : ρ.im ≠ 0 :=
-        Nat.ExplicitPrimeAbundancy.im_ne_zero_of_zetaEntireCompletion_eq_zero hξ0
-      have hρ01 : ρ₁ ≠ ρ₀ := fun h ↦ him_ne <| by
-        have him := congrArg (fun u : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦ (u : ℂ).im) h
-        dsimp [ρ₁, ρ₀, reflEquivZetaZeros] at him
-        simp only [zero_sub] at him
-        linarith
-      have hB_fin : {τ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport |
-          ‖(τ : ℂ)‖ ≤ 2 * (‖ρ‖ + 1) + 2}.Finite := by
-        have hcov := eventually_cofinite_zetaZeroSupport_norm_gt (2 * (‖ρ‖ + 1) + 2)
-        rw [Filter.eventually_cofinite] at hcov
-        exact hcov.subset fun τ hτ ↦ by simpa using hτ
-      let S_bad : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport :=
-        (hB_fin.toFinset.erase ρ₀).erase ρ₁
-      let r_fin : ℝ := if hS : S_bad.Nonempty then
-        S_bad.inf' hS (fun τ ↦ min ‖ρ - (τ : ℂ)‖ ‖ρ - (1 - (τ : ℂ))‖) else 1
-      have hr_fin : 0 < r_fin := by
-        dsimp [r_fin]
-        split_ifs with hS
-        · rw [Finset.lt_inf'_iff]
-          intro τ hτ
-          have hne0 : τ ≠ ρ₀ := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hτ)
-          have hne1 : τ ≠ ρ₁ := Finset.ne_of_mem_erase hτ
-          have h1 : ρ - (τ : ℂ) ≠ 0 := fun h ↦ hne0 (Subtype.ext (sub_eq_zero.mp h).symm)
-          have h2 : ρ - (1 - (τ : ℂ)) ≠ 0 := fun h ↦ hne1 (Subtype.ext (by
-            have h' : 1 - (τ : ℂ) = ρ := (sub_eq_zero.mp h).symm
-            change (τ : ℂ) = 1 - ρ
-            linear_combination -h'))
-          exact lt_min (norm_pos_iff.mpr h1) (norm_pos_iff.mpr h2)
-        · exact zero_lt_one
-      let r : ℝ := min (1 / 2) (min |ρ.im| (r_fin / 2))
-      have hr_pos : 0 < r := lt_min (by norm_num) (lt_min (abs_pos.mpr him_ne) (by linarith))
-      let M : Nat.ExplicitPrimeAbundancy.zetaZeroSupport → ℝ := fun τ ↦
-        if τ = ρ₀ ∨ τ = ρ₁ then 0
-        else if τ ∈ S_bad then (Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℝ) * (2 / (r_fin / 2))
-        else 4 * (2 * (‖ρ‖ + 1) + 1) *
-          ((Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℝ) / ‖(τ : ℂ)‖ ^ 2)
-      have hM_summ : Summable M := by
-        have hbase := Nat.ExplicitPrimeAbundancy.summable_zetaZeroMult_div_norm_sq.mul_left
-          (4 * (2 * (‖ρ‖ + 1) + 1))
-        refine hbase.congr_cofinite ?_
-        have hfin_set :=
-          (insert ρ₀ (insert ρ₁ hB_fin.toFinset)).finite_toSet.eventually_cofinite_notMem
-        filter_upwards [hfin_set] with τ hτ
-        simp only [Finset.mem_coe, Finset.mem_insert, not_or] at hτ
-        have hnot_bad : τ ∉ S_bad := fun h ↦ hτ.2.2 (Finset.mem_of_mem_erase
-          (Finset.mem_of_mem_erase h))
-        simp [M, hτ.1, hτ.2.1, hnot_bad]
-      have hM_nn : ∀ τ, 0 ≤ M τ := fun τ ↦ by
-        dsimp [M]; split_ifs <;> positivity
-      have hξ_ne_ev : ∀ᶠ z in 𝓝[≠] ρ, TauCeti.LFunctions.zetaEntireCompletion z ≠ 0 := by
-        have hζ₁_ne_ev : ∀ᶠ z in 𝓝[≠] ρ, riemannZeta₁ z ≠ 0 :=
-          (meromorphicOrderAt_ne_top_iff_eventually_ne_zero
-            (analyticAt_riemannZeta₁ ρ).meromorphicAt).mp
-            (by rw [meromorphicOrderAt_riemannZeta₁_eq]; exact WithTop.coe_ne_top)
-        have hφ_ne_ev : ∀ᶠ z in 𝓝[≠] ρ, z * Complex.Gammaℝ z ≠ 0 :=
-          nhdsWithin_le_nhds (hφ_an.continuousAt.eventually_ne hφ_ne)
-        filter_upwards [nhdsWithin_le_nhds hev, hζ₁_ne_ev, hφ_ne_ev] with z hzeq hζ₁ hφz
-        rw [hzeq, Pi.mul_apply]
-        exact mul_ne_zero hφz hζ₁
-      have hball_ev : ∀ᶠ z in 𝓝[≠] ρ, z ∈ Metric.ball ρ r :=
-        nhdsWithin_le_nhds (Metric.ball_mem_nhds ρ hr_pos)
-      have hbd_ev : ∀ᶠ z in 𝓝[≠] ρ,
-          ‖(z - ρ) * logDeriv TauCeti.LFunctions.zetaEntireCompletion z -
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ)‖ ≤
-            ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / |ρ.im| +
-              (1 / 2 : ℝ) * ∑' τ, M τ) * ‖z - ρ‖ := by
-        filter_upwards [hξ_ne_ev, hball_ev, self_mem_nhdsWithin] with z hξz hzb hzne
-        have hz_dist : ‖z - ρ‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hzb
-        have hz_norm : ‖z‖ ≤ ‖ρ‖ + 1 := by
-          have := norm_add_le (z - ρ) ρ; rw [sub_add_cancel] at this
-          linarith [show r ≤ 1 / 2 by dsimp [r]; exact min_le_left _ _]
-        let f : Nat.ExplicitPrimeAbundancy.zetaZeroSupport → ℂ := fun τ ↦
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℂ) *
-            ((z - (τ : ℂ))⁻¹ + (z - (1 - (τ : ℂ)))⁻¹)
-        let g : Nat.ExplicitPrimeAbundancy.zetaZeroSupport → ℂ := fun τ ↦
-          if τ = ρ₀ ∨ τ = ρ₁ then 0 else f τ
-        have hsumm_f : Summable f := summable_paired_term_of_zeta_ne_zero hξz
-        have hfg_supp : ∀ τ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            τ ∉ ({ρ₀, ρ₁} : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport) →
-              f τ - g τ = 0 := fun τ hτ ↦ by
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hτ
-          simp [g, hτ.1, hτ.2]
-        have hsumm_fg : Summable (fun τ ↦ f τ - g τ) := summable_of_ne_finset_zero hfg_supp
-        have hsumm_g : Summable g := (hsumm_f.sub hsumm_fg).congr fun τ ↦ by simp
-        have hsplit_sum : ∑' τ, f τ = f ρ₀ + f ρ₁ + ∑' τ, g τ := by
-          have h1 : ∑' τ, (f τ - g τ) = f ρ₀ + f ρ₁ := by
-            rw [tsum_eq_sum hfg_supp, Finset.sum_pair hρ01.symm]
-            simp [g, hρ01, hρ01.symm]
-          have h2 := hsumm_f.tsum_sub hsumm_g
-          linear_combination h2.symm.trans h1
-        have hg_bd : ∀ τ, ‖g τ‖ ≤ M τ := fun τ ↦ by
-          dsimp [g, M]
-          split_ifs with h01 hbad
-          · simp
-          · have hmin : r_fin ≤ min ‖ρ - (τ : ℂ)‖ ‖ρ - (1 - (τ : ℂ))‖ := by
-              dsimp [r_fin]
-              split_ifs with hS
-              · exact Finset.inf'_le _ hbad
-              · exact absurd ⟨τ, hbad⟩ hS
-            have hr_half : r ≤ r_fin / 2 :=
-              (min_le_right _ _).trans (min_le_right _ _)
-            have hd1 : r_fin / 2 ≤ ‖z - (τ : ℂ)‖ := by
-              have htri := norm_add_le (z - (τ : ℂ)) (ρ - z)
-              rw [show (z - (τ : ℂ)) + (ρ - z) = ρ - (τ : ℂ) by ring,
-                norm_sub_rev ρ z] at htri
-              linarith [min_le_left ‖ρ - (τ : ℂ)‖ ‖ρ - (1 - (τ : ℂ))‖]
-            have hd2 : r_fin / 2 ≤ ‖z - (1 - (τ : ℂ))‖ := by
-              have htri := norm_add_le (z - (1 - (τ : ℂ))) (ρ - z)
-              rw [show (z - (1 - (τ : ℂ))) + (ρ - z) = ρ - (1 - (τ : ℂ)) by ring,
-                norm_sub_rev ρ z] at htri
-              linarith [min_le_right ‖ρ - (τ : ℂ)‖ ‖ρ - (1 - (τ : ℂ))‖]
-            dsimp [f]; rw [norm_mul, Complex.norm_natCast]
-            refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans ?_) (Nat.cast_nonneg _)
-            rw [norm_inv, norm_inv]
-            have h1 : ‖z - (τ : ℂ)‖⁻¹ ≤ (r_fin / 2)⁻¹ :=
-              inv_anti₀ (by linarith) hd1
-            have h2 : ‖z - (1 - (τ : ℂ))‖⁻¹ ≤ (r_fin / 2)⁻¹ :=
-              inv_anti₀ (by linarith) hd2
-            linarith [show (2 : ℝ) / (r_fin / 2) = (r_fin / 2)⁻¹ + (r_fin / 2)⁻¹ by ring]
-          · have hnot_in : τ ∉ hB_fin.toFinset := fun hmem ↦ hbad <| by
-              push Not at h01
-              exact Finset.mem_erase.mpr ⟨h01.2, Finset.mem_erase.mpr ⟨h01.1, hmem⟩⟩
-            have hgt : 2 * (‖ρ‖ + 1) + 2 < ‖(τ : ℂ)‖ := by
-              by_contra hle; push Not at hle
-              exact hnot_in (hB_fin.mem_toFinset.mpr hle)
-            have hzτ : z - (τ : ℂ) ≠ 0 := fun h ↦ by
-              apply hξz; rw [sub_eq_zero.mp h]
-              exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp τ.2
-            have hz1τ : z - (1 - (τ : ℂ)) ≠ 0 := fun h ↦ by
-              apply hξz; rw [sub_eq_zero.mp h, TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-              exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mp τ.2
-            have hid : (z - (τ : ℂ))⁻¹ + (z - (1 - (τ : ℂ)))⁻¹ =
-                (2 * z - 1) / ((z - (τ : ℂ)) * (z - (1 - (τ : ℂ)))) := by
-              field_simp [hzτ, hz1τ]; ring
-            have hd1 : ‖(τ : ℂ)‖ / 2 ≤ ‖z - (τ : ℂ)‖ := by
-              have h := norm_sub_norm_le (τ : ℂ) z; rw [norm_sub_rev] at h; linarith
-            have hd2 : ‖(τ : ℂ)‖ / 2 ≤ ‖z - (1 - (τ : ℂ))‖ := by
-              rw [show z - (1 - (τ : ℂ)) = (τ : ℂ) - (1 - z) by ring]
-              have h := norm_sub_norm_le (τ : ℂ) (1 - z)
-              have h3 : ‖(1 : ℂ) - z‖ ≤ 1 + ‖z‖ := by simpa using norm_sub_le (1 : ℂ) z
-              linarith
-            have h2z1 : ‖2 * z - 1‖ ≤ 2 * (‖ρ‖ + 1) + 1 := by
-              have h := norm_sub_le (2 * z) (1 : ℂ)
-              rw [norm_mul, Complex.norm_ofNat, norm_one] at h; linarith
-            have hτ_pos : 0 < ‖(τ : ℂ)‖ := by linarith [norm_nonneg ρ]
-            dsimp [f]
-            rw [hid, norm_mul, Complex.norm_natCast, norm_div, norm_mul]
-            have hden : (‖(τ : ℂ)‖ / 2) ^ 2 ≤ ‖z - (τ : ℂ)‖ * ‖z - (1 - (τ : ℂ))‖ := by nlinarith
-            calc (Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℝ) *
-                  (‖2 * z - 1‖ / (‖z - (τ : ℂ)‖ * ‖z - (1 - (τ : ℂ))‖))
-                ≤ (Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℝ) *
-                    ((2 * (‖ρ‖ + 1) + 1) / (‖(τ : ℂ)‖ / 2) ^ 2) := by
-                  gcongr
-              _ = 4 * (2 * (‖ρ‖ + 1) + 1) *
-                    ((Nat.ExplicitPrimeAbundancy.zetaZeroMult τ : ℝ) / ‖(τ : ℂ)‖ ^ 2) := by
-                  field_simp [hτ_pos.ne']; ring
-        have hT_bd : ‖∑' τ, g τ‖ ≤ ∑' τ, M τ :=
-          (norm_tsum_le_tsum_norm hsumm_g.norm).trans
-            (hsumm_g.norm.tsum_le_tsum hg_bd hM_summ)
-        have hmain_term : (z - ρ) * ((1 / 2 : ℂ) * (f ρ₀ + f ρ₁)) -
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) =
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) * ((z - ρ) / (z - (1 - ρ))) := by
-          have hm1 : Nat.ExplicitPrimeAbundancy.zetaZeroMult (1 - ρ) =
-              Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ :=
-            Nat.ExplicitPrimeAbundancy.zetaZeroMult_one_sub ρ
-          have hsum01 : f ρ₀ + f ρ₁ = 2 * (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-              ((z - ρ)⁻¹ + (z - (1 - ρ))⁻¹) := by
-            dsimp [f, ρ₀, ρ₁, reflEquivZetaZeros]; rw [hm1]; ring
-          have hzr : z - ρ ≠ 0 := sub_ne_zero.mpr hzne
-          have hz1r : z - (1 - ρ) ≠ 0 := fun h0 ↦ by
-            apply hξz; rw [sub_eq_zero.mp h0, TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-            exact hξ0
-          rw [hsum01]
-          field_simp [hzr, hz1r]; ring
-        have hz1r_ge : |ρ.im| ≤ ‖z - (1 - ρ)‖ := by
-          have htri := norm_add_le (z - (1 - ρ)) (ρ - z)
-          rw [show (z - (1 - ρ)) + (ρ - z) = ρ - (1 - ρ) by ring, norm_sub_rev ρ z] at htri
-          have h2im : 2 * |ρ.im| ≤ ‖ρ - (1 - ρ)‖ := by
-            have h1 := Complex.abs_im_le_norm (ρ - (1 - ρ))
-            rw [show (ρ - (1 - ρ)).im = 2 * ρ.im by simp; ring, abs_mul,
-              abs_of_pos (by norm_num : (0 : ℝ) < 2)] at h1
-            exact h1
-          have hr_im : r ≤ |ρ.im| := (min_le_right _ _).trans (min_le_left _ _)
-          linarith
-        have hterm1_bd : ‖(Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-              ((z - ρ) / (z - (1 - ρ)))‖ ≤
-            ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / |ρ.im|) * ‖z - ρ‖ := by
-          rw [norm_mul, Complex.norm_natCast, norm_div]
-          have h1 : ‖z - ρ‖ / ‖z - (1 - ρ)‖ ≤ ‖z - ρ‖ / |ρ.im| :=
-            div_le_div_of_nonneg_left (norm_nonneg _) (abs_pos.mpr him_ne) hz1r_ge
-          calc (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * (‖z - ρ‖ / ‖z - (1 - ρ)‖)
-              ≤ (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * (‖z - ρ‖ / |ρ.im|) :=
-                mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg _)
-            _ = _ := by ring
-        rw [Nat.ExplicitPrimeAbundancy.logDeriv_zetaEntireCompletion_eq hξz, hsplit_sum]
-        have hdiff_eq : (z - ρ) * ((1 / 2 : ℂ) * (f ρ₀ + f ρ₁ + ∑' τ, g τ)) -
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) =
-            ((z - ρ) * ((1 / 2 : ℂ) * (f ρ₀ + f ρ₁)) -
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ)) +
-            (1 / 2 : ℂ) * (z - ρ) * (∑' τ, g τ) := by ring
-        rw [hdiff_eq, hmain_term]
-        have htail_bd : ‖(1 / 2 : ℂ) * (z - ρ) * (∑' τ, g τ)‖ ≤
-            (1 / 2 : ℝ) * (∑' τ, M τ) * ‖z - ρ‖ := by
-          rw [norm_mul, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
-          calc (1 / 2 : ℝ) * ‖z - ρ‖ * ‖∑' τ, g τ‖
-              ≤ (1 / 2 : ℝ) * ‖z - ρ‖ * (∑' τ, M τ) :=
-                mul_le_mul_of_nonneg_left hT_bd (by positivity)
-            _ = (1 / 2 : ℝ) * (∑' τ, M τ) * ‖z - ρ‖ := by ring
-        exact (norm_add_le _ _).trans (by linarith)
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) hbd_ev ?_
-      have h0 : Tendsto (fun z : ℂ ↦ ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / |ρ.im| +
-            (1 / 2 : ℝ) * ∑' τ, M τ) * ‖z - ρ‖) (𝓝[≠] ρ)
-          (𝓝 (((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / |ρ.im| +
-            (1 / 2 : ℝ) * ∑' τ, M τ) * ‖ρ - ρ‖)) :=
-        tendsto_const_nhds.mul
-          (((continuousAt_id.tendsto.sub tendsto_const_nhds).norm).mono_left nhdsWithin_le_nhds)
-      simpa only [sub_self, norm_zero, mul_zero] using h0
-    exact Nat.cast_injective (tendsto_nhds_unique hlim_mult hlim_order)
-  · have hm0 : Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ = 0 := by
-      by_contra hne
-      exact hξ0 (Nat.ExplicitPrimeAbundancy.zetaZeroMult_pos_iff.mp (Nat.pos_of_ne_zero hne))
-    have hζ₁_ne : riemannZeta₁ ρ ≠ 0 := by
-      intro h0; apply hξ0
-      rw [hev.eq_of_nhds, Pi.mul_apply, h0, mul_zero]
-    rw [hm0, (zetaZeroOrder_eq_zero_iff).mpr hζ₁_ne]
+  rw [zetaZeroOrder, analyticOrderNatAt, analyticOrderNatAt,
+    TauCeti.LFunctions.analyticOrderAt_zetaEntireCompletion_eq_riemannZeta hρ0]
+  congr 1
+  have hev : riemannZeta₁ =ᶠ[𝓝 ρ] fun z : ℂ ↦ (z - 1) * riemannZeta z := by
+    filter_upwards [isOpen_ne.mem_nhds hρ_ne1] with z hz
+    rw [riemannZeta_eq_inv_sub_mul hz, mul_inv_cancel_left₀ (sub_ne_zero.mpr hz)]
+  have hsub_an : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := analyticAt_id.sub analyticAt_const
+  rw [analyticOrderAt_congr hev, analyticOrderAt_fun_mul hsub_an (analyticOn_riemannZeta ρ hρ_ne1),
+    hsub_an.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ_ne1), zero_add]
 
-private lemma summable_zetaZeroMult_mul_inv_sub_re_of_rh (hRH : RiemannHypothesis)
-    {s : ℂ} (hs : 1 / 2 < s.re) :
-    Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-        ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - (ρ : ℂ).im) ^ 2))) := by
-  have hbase := Nat.ExplicitPrimeAbundancy.summable_zetaZeroMult_div_norm_sq.mul_left
-    (4 * (s.re - 1 / 2))
-  refine Summable.of_norm_bounded_eventually
-    (g := fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      4 * (s.re - 1 / 2) *
-        ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2)) hbase ?_
-  filter_upwards [eventually_cofinite_zetaZeroSupport_norm_gt (2 * |s.im| + 2)] with ρ hρ
-  have hnorm_im : ‖(ρ : ℂ)‖ ≤ 1 / 2 + |(ρ : ℂ).im| := by
-    have h1 := Complex.norm_le_abs_re_add_abs_im (ρ : ℂ)
-    rwa [re_eq_half_of_mem_zetaZeroSupport_of_rh hRH ρ,
-      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at h1
-  have him_diff : ‖(ρ : ℂ)‖ / 2 ≤ |s.im - (ρ : ℂ).im| := by
-    have htri := abs_sub_abs_le_abs_sub (ρ : ℂ).im s.im
-    rw [abs_sub_comm] at htri; linarith
-  have hρ_pos : 0 < ‖(ρ : ℂ)‖ := by linarith [abs_nonneg s.im]
-  have hden : (‖(ρ : ℂ)‖ / 2) ^ 2 ≤ (s.re - 1 / 2) ^ 2 + (s.im - (ρ : ℂ).im) ^ 2 := by
-    have hsq : (‖(ρ : ℂ)‖ / 2) ^ 2 ≤ (s.im - (ρ : ℂ).im) ^ 2 := by
-      nlinarith [sq_abs (s.im - (ρ : ℂ).im)]
-    linarith [sq_nonneg (s.re - 1 / 2)]
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  calc (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-        ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - (ρ : ℂ).im) ^ 2))
-      ≤ (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-          ((s.re - 1 / 2) / (‖(ρ : ℂ)‖ / 2) ^ 2) := by gcongr
-    _ = 4 * (s.re - 1 / 2) *
-          ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ ^ 2) := by
-        field_simp [hρ_pos.ne']; ring
+open TauCeti.LFunctions in
+private lemma isBounded_re_divisor_support_zetaEntireCompletion :
+    Bornology.IsBounded (Complex.re ''
+      (MeromorphicOn.divisor riemannZetaData.entireCompletion Set.univ).support) :=
+  riemannZetaData_hasFunctionalEquation.isBounded_re_divisor_support_entireCompletion
+    riemannZetaData_hasMeromorphicContinuation (B := 1) fun ρ hρ ↦ by
+      rw [riemannZetaData_entireCompletion] at hρ
+      exact (re_mem_Ioo_of_zetaEntireCompletion_eq_zero hρ).2.le
 
-private lemma summable_paired_term_of_one_half_lt_re (hRH : RiemannHypothesis)
-    {s : ℂ} (hs : 1 / 2 < s.re) :
-    Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-        ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)) := by
-  refine summable_paired_term_of_zeta_ne_zero ?_
-  by_cases hs1 : s = 1
-  · subst hs1; simp
-  · have hs0 : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs; linarith
-    have hζ := riemannZeta_ne_zero_of_one_half_lt_re_of_rh hRH hs hs1
-    rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs0 hs1]
-    have hcomp : completedRiemannZeta s ≠ 0 := fun h ↦
-      hζ (by rw [riemannZeta_def_of_ne_zero hs0, h, zero_div])
-    exact mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) hcomp
+open TauCeti.LFunctions in
+private lemma re_eq_half_of_analyticOrderNatAt_ne_zero (hRH : RiemannHypothesis) {ρ : ℂ}
+    (hρ : analyticOrderNatAt zetaEntireCompletion ρ ≠ 0) : ρ.re = 1 / 2 := by
+  have hord_ne : analyticOrderAt zetaEntireCompletion ρ ≠ 0 := by
+    intro h0; exact hρ (by simp [analyticOrderNatAt, h0])
+  have hξ0 : zetaEntireCompletion ρ = 0 :=
+    ((differentiable_zetaEntireCompletion.analyticAt ρ).analyticOrderAt_ne_zero).mp hord_ne
+  obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hξ0
+  exact hRH ρ (zetaEntireCompletion_eq_zero_iff.mp hξ0).1
+    (not_trivial_zero_of_re_pos h0) fun h ↦ by rw [h, one_re] at h1; linarith
+
+open TauCeti.LFunctions
+  TauCeti.LFunctions.AnalyticLFunctionData.HasMeromorphicContinuation in
+private lemma summable_zetaZeroMult_div_sq (hRH : RiemannHypothesis)
+    {a : ℝ} (ha : 0 < a) (t : ℝ) :
+    Summable (fun ρ : ℂ ↦
+      (analyticOrderNatAt zetaEntireCompletion ρ : ℝ) /
+        (a ^ 2 + (t - ρ.im) ^ 2)) := by
+  let z : ℂ := ((1 / 2 + a : ℝ) : ℂ) + (t : ℂ) * Complex.I
+  have hs :=
+    summable_analyticOrderNatAt_entireCompletion_mul_re_one_div_sub
+      riemannZetaData_hasMeromorphicContinuation
+      (by rw [riemannZetaData_entireCompletion]; exact orderLE_zetaEntireCompletion)
+      one_lt_two isBounded_re_divisor_support_zetaEntireCompletion z
+  rw [riemannZetaData_entireCompletion] at hs
+  refine (hs.mul_left a⁻¹).congr fun ρ ↦ ?_
+  by_cases hρ : analyticOrderNatAt zetaEntireCompletion ρ = 0
+  · simp [hρ]
+  · have hre := re_eq_half_of_analyticOrderNatAt_ne_zero hRH hρ
+    rw [one_div, Complex.inv_re, Complex.normSq_apply, sub_re, sub_im,
+      show z.re = 1 / 2 + a by simp [z], show z.im = t by simp [z], hre,
+      show (1 / 2 + a) - 1 / 2 = a by ring, ← sq, ← sq]
+    field_simp [ha.ne']
 
 private lemma neg_re_logDeriv_riemannZeta_eq_of_rh (hRH : RiemannHypothesis)
     {s : ℂ} (hs : 1 / 2 < s.re) (hs1 : s ≠ 1) :
     -(logDeriv riemannZeta s).re =
       ((s - 1)⁻¹).re + (s⁻¹).re + (Complex.digamma (s / 2)).re / 2 - Real.log Real.pi / 2 -
-        ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-            ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - (ρ : ℂ).im) ^ 2)) := by
-  have hζ := riemannZeta_ne_zero_of_one_half_lt_re_of_rh hRH hs hs1
-  have hre := congrArg Complex.re
-    (Nat.ExplicitPrimeAbundancy.logDeriv_riemannZeta_eq_of_re_pos (by linarith) hs1 hζ)
-  have htsum_re : ((1 / 2 : ℂ) * ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-          ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re =
-      (1 / 2 : ℝ) * ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-          ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re := by
-    have h1 : ((1 / 2 : ℂ) * ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-            ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re =
-        (1 / 2 : ℝ) * (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-            ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re := by simp [div_eq_mul_inv]
-    rw [h1, ← Complex.reCLM_apply,
-      Complex.reCLM.map_tsum (summable_paired_term_of_one_half_lt_re hRH hs)]
-    rfl
-  have hterm_eq : ∀ ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re =
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-          ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - (ρ : ℂ).im) ^ 2)) := fun ρ ↦ by
-    rw [Complex.inv_re, Complex.normSq_apply, sub_re, sub_im,
-      re_eq_half_of_mem_zetaZeroSupport_of_rh hRH ρ, ← sq, ← sq]
-  have hsum1 : Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re) :=
-    (summable_zetaZeroMult_mul_inv_sub_re_of_rh hRH hs).congr fun ρ ↦ (hterm_eq ρ).symm
-  have hsum2 : Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (1 - (ρ : ℂ)))⁻¹).re) := by
-    refine (hsum1.comp_injective reflEquivZetaZeros.injective).congr fun ρ ↦ ?_
-    simp [reflEquivZetaZeros, Nat.ExplicitPrimeAbundancy.zetaZeroMult_one_sub]
-  have hrefl : (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (1 - (ρ : ℂ)))⁻¹).re) =
-      ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re := by
-    rw [← reflEquivZetaZeros.tsum_eq (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re)]
-    exact tsum_congr fun ρ ↦ by
-      simp [reflEquivZetaZeros, Nat.ExplicitPrimeAbundancy.zetaZeroMult_one_sub]
-  have hsplit : (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-          ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re) =
-      2 * ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re := by
-    have hfun : (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-          ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℂ) *
-            ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re) =
-        fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re +
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * ((s - (1 - (ρ : ℂ)))⁻¹).re := by
-      funext ρ; simp [mul_add]
-    rw [hfun, hsum1.tsum_add hsum2, hrefl]; ring
-  simp only [add_re, sub_re, neg_re, div_ofNat_re, ofReal_re] at hre
-  rw [htsum_re, hsplit, tsum_congr hterm_eq] at hre
+        ∑' ρ : ℂ, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+          ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - ρ.im) ^ 2)) := by
+  have hs0 : s ≠ 0 := fun h ↦ by rw [h, zero_re] at hs; linarith
+  have hζ : riemannZeta s ≠ 0 := fun h0 ↦ by
+    linarith [hRH s h0 (not_trivial_zero_of_re_pos (by linarith)) hs1]
+  have hΓ : Complex.Gammaℝ s ≠ 0 := Complex.Gammaℝ_ne_zero_of_re_pos (by linarith)
+  have hξ_ne : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 := fun h0 ↦
+    hζ (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mp h0).1
+  have hξ_ev : TauCeti.LFunctions.zetaEntireCompletion =ᶠ[𝓝 s]
+      fun z ↦ (z * (z - 1)) * (Complex.Gammaℝ z * riemannZeta z) := by
+    have hopen : {z : ℂ | 0 < z.re ∧ z ≠ 1} ∈ 𝓝 s :=
+      ((isOpen_lt continuous_const continuous_re).inter isOpen_ne).mem_nhds
+        ⟨show 0 < s.re by linarith, hs1⟩
+    filter_upwards [hopen] with z ⟨hzre, hz1⟩
+    have hz0 : z ≠ 0 := fun h ↦ by rw [h, zero_re] at hzre; linarith
+    rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hz0 hz1,
+      riemannZeta_def_of_ne_zero hz0, mul_div_cancel₀ _ (Complex.Gammaℝ_ne_zero_of_re_pos hzre)]
+  have hld_ξ : logDeriv TauCeti.LFunctions.zetaEntireCompletion s =
+      s⁻¹ + (s - 1)⁻¹ + logDeriv Complex.Gammaℝ s + logDeriv riemannZeta s := by
+    have h1 := logDeriv_fun_mul (f := fun z : ℂ ↦ z * (z - 1))
+      (g := fun z : ℂ ↦ Complex.Gammaℝ z * riemannZeta z) s
+      (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) (mul_ne_zero hΓ hζ) (by fun_prop)
+      ((Complex.differentiableAt_Gammaℝ hΓ).fun_mul (differentiableAt_riemannZeta hs1))
+    have h2 := logDeriv_fun_mul (f := fun z : ℂ ↦ z) (g := fun z : ℂ ↦ z - 1) s
+      hs0 (sub_ne_zero.mpr hs1) (by fun_prop) (by fun_prop)
+    have h3 := logDeriv_fun_mul (f := Complex.Gammaℝ) (g := riemannZeta) s
+      hΓ hζ (Complex.differentiableAt_Gammaℝ hΓ) (differentiableAt_riemannZeta hs1)
+    have hsub : logDeriv (fun z : ℂ ↦ z - 1) s = (s - 1)⁻¹ := by
+      rw [logDeriv_apply, ((hasDerivAt_id' s).sub_const 1).deriv, one_div]
+    rw [logDeriv_apply, hξ_ev.deriv_eq, hξ_ev.eq_of_nhds, ← logDeriv_apply, h1, h2, h3,
+      logDeriv_id' s, hsub]
+    ring
+  have hld_Γ : logDeriv Complex.Gammaℝ s =
+      Complex.digamma (s / 2) / 2 - (Real.log Real.pi : ℂ) / 2 :=
+    Complex.logDeriv_Gammaℝ fun n hn ↦ by
+      have hre := congrArg Complex.re hn
+      simp at hre
+      linarith [Nat.cast_nonneg (α := ℝ) n]
+  have htsum_eq : (logDeriv TauCeti.LFunctions.zetaEntireCompletion s).re =
+      ∑' ρ : ℂ, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+        ((s.re - 1 / 2) / ((s.re - 1 / 2) ^ 2 + (s.im - ρ.im) ^ 2)) := by
+    have hhad :=
+      TauCeti.LFunctions.riemannZetaData_hasFunctionalEquation.re_logDeriv_entireCompletion
+        TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation
+        (by rw [TauCeti.LFunctions.riemannZetaData_entireCompletion]
+            exact TauCeti.LFunctions.orderLE_zetaEntireCompletion)
+        (by rw [TauCeti.LFunctions.riemannZetaData_entireCompletion,
+              TauCeti.LFunctions.zetaEntireCompletion_zero]
+            exact one_ne_zero)
+        isBounded_re_divisor_support_zetaEntireCompletion
+        (by rw [TauCeti.LFunctions.riemannZetaData_entireCompletion]; exact hξ_ne)
+    rw [TauCeti.LFunctions.riemannZetaData_entireCompletion] at hhad
+    rw [hhad]
+    refine tsum_congr fun ρ ↦ ?_
+    by_cases hρ : analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ = 0
+    · simp [hρ]
+    · have hre := re_eq_half_of_analyticOrderNatAt_ne_zero hRH hρ
+      rw [one_div, Complex.inv_re, Complex.normSq_apply, sub_re, sub_im, hre, ← sq, ← sq]
+  have hre := congrArg Complex.re hld_ξ
+  rw [hld_Γ, htsum_eq] at hre
+  simp only [add_re, sub_re, div_ofNat_re, ofReal_re] at hre
   linarith
 
 private lemma digamma_archimedean_re_le {T : ℝ} (hT : 10 ≤ T) {s : ℂ}
@@ -754,49 +350,25 @@ end HadamardRH
 
 section ContourIntegration
 
-private lemma zero_sum_le_tsum_zetaZeroSupport {H σ₀ t : ℝ} (hσ₀ : 1 / 2 < σ₀)
-    (hRH : RiemannHypothesis) :
+private lemma zero_sum_le_tsum_zetaZeroMult (hRH : RiemannHypothesis) {H σ₀ t : ℝ}
+    (hσ₀ : 1 / 2 < σ₀) :
     ∑ ρ ∈ zetaZerosInBox 0 H,
         (zetaZeroOrder ρ : ℝ) / ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) ≤
-      ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-        (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-          ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
-  have hmem : ∀ ρ ∈ zetaZerosInBox 0 H, ρ ∈ Nat.ExplicitPrimeAbundancy.zetaZeroSupport := by
-    intro ρ hρ
-    obtain ⟨h0, h1⟩ := re_mem_Ioo_of_mem_zetaZerosInBox le_rfl hρ
-    have hz : zetaZeroOrder ρ ≠ 0 := (zetaZeroOrder_pos_of_eq_zero (mem_zetaZerosInBox.mp hρ).1
-      (fun h ↦ by rw [h, one_re] at h1; linarith)).ne'
-    rw [← zetaZeroMult_eq_zetaZeroOrder h0 h1] at hz
-    exact Nat.ExplicitPrimeAbundancy.mem_zetaZeroSupport_iff.mpr
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult_pos_iff.mp (Nat.pos_of_ne_zero hz))
-  let φ : {x : ℂ // x ∈ zetaZerosInBox 0 H} → Nat.ExplicitPrimeAbundancy.zetaZeroSupport :=
-    fun x ↦ ⟨x.1, hmem x.1 x.2⟩
-  have hinj : Set.InjOn φ ((zetaZerosInBox 0 H).attach : Set _) := fun _ _ _ _ h ↦
-    Subtype.ext (congrArg (fun u : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦ (u : ℂ)) h)
-  let F : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport := (zetaZerosInBox 0 H).attach.image φ
+      ∑' ρ : ℂ,
+        (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+          ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
   have hsum_eq :
       ∑ ρ ∈ zetaZerosInBox 0 H,
           (zetaZeroOrder ρ : ℝ) / ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) =
-        ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-          ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
-    rw [Finset.sum_image hinj, ← Finset.sum_attach (zetaZerosInBox 0 H) (fun ρ ↦
-      (zetaZeroOrder ρ : ℝ) / ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2))]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    obtain ⟨h0, h1⟩ := re_mem_Ioo_of_mem_zetaZerosInBox le_rfl x.2
-    dsimp [φ]; rw [zetaZeroMult_eq_zetaZeroOrder h0 h1]
+        ∑ ρ ∈ zetaZerosInBox 0 H,
+          (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+            ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
+    refine Finset.sum_congr rfl fun ρ hρ ↦ ?_
+    obtain ⟨h0, h1⟩ := re_mem_Ioo_of_mem_zetaZerosInBox le_rfl hρ
+    rw [analyticOrderNatAt_zetaEntireCompletion_eq_zetaZeroOrder h0 h1]
   rw [hsum_eq]
-  have hsumm : Summable (fun ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
-      (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-        ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) := by
-    have hs := (summable_zetaZeroMult_mul_inv_sub_re_of_rh hRH
-      (s := (σ₀ : ℂ) + (t : ℂ) * Complex.I) (by simp; linarith)).mul_left (σ₀ - 1 / 2)⁻¹
-    refine hs.congr fun ρ ↦ ?_
-    have h2 : σ₀ * 2 - 1 ≠ 0 := by linarith
-    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im, Complex.ofReal_im,
-      Complex.mul_im, zero_add]
-    field_simp [h2]
-  exact hsumm.sum_le_tsum F fun _ _ ↦ by positivity
+  exact (summable_zetaZeroMult_div_sq hRH (sub_pos.mpr hσ₀) t).sum_le_tsum _
+    fun _ _ ↦ by positivity
 
 private lemma integral_vonMangoldt_kernel_eq_and_bound {x σ₀ t : ℝ} (hx2 : 2 ≤ x) :
     let s : ℝ → ℂ := fun σ ↦ (σ : ℂ) + (t : ℂ) * Complex.I
@@ -927,9 +499,9 @@ private lemma integral_perron_zero_sum_le (hRH : RiemannHypothesis) {x lam t H :
     ContinuousOn (fun σ : ℝ ↦ (S_zero σ).re) (Set.Icc σ₀ 2) ∧
       (∫ σ in σ₀..2, (S_zero σ).re) ≤
         Real.exp (-lam) / Real.log x *
-          ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
+          ∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
   intro σ₀ s S_zero
   have hx_pos : 0 < x := by linarith
   have hlogx_pos : 0 < Real.log x := Real.log_pos (by linarith)
@@ -995,7 +567,7 @@ private lemma integral_perron_zero_sum_le (hRH : RiemannHypothesis) {x lam t H :
   rw [intervalIntegral.integral_mul_const] at hint1
   exact (hint1.trans (mul_le_mul_of_nonneg_right hpow_eval
     (Finset.sum_nonneg fun _ _ ↦ by positivity))).trans
-    (mul_le_mul_of_nonneg_left (zero_sum_le_tsum_zetaZeroSupport (H := H) hσ₀_gt hRH)
+    (mul_le_mul_of_nonneg_left (zero_sum_le_tsum_zetaZeroMult hRH (H := H) hσ₀_gt)
       (by positivity))
 
 private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
@@ -1010,15 +582,15 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
               (Real.log (x / (n : ℝ)) : ℂ) / (Real.log x : ℂ)).re +
             (1 / 2 : ℝ) * (Real.log T / Real.log x) +
             (Real.exp (-lam) - lam) / Real.log x ^ 2 *
-              (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-                (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-                  ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) + C₁ := by
+              (∑' ρ : ℂ,
+                (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+                  ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) + C₁ := by
   obtain ⟨C_p, hC_p, hperron⟩ := exists_smoothed_perron_logDeriv_formula
   set C_two : ℝ := (-logDeriv riemannZeta 2).re
   set C₁ : ℝ := 2 / Real.log 2 + (2 * C_p + C_two) / Real.log 2 + Real.log 2 + 1
-  have hC_two_nn : 0 ≤ C_two := le_trans (norm_nonneg _)
-    ((_root_.norm_neg (logDeriv riemannZeta 2)) ▸
-      Complex.norm_neg_logDeriv_riemannZeta_le_of_two_le_re (s := 2) le_rfl)
+  have hC_two_nn : 0 ≤ C_two := by
+    have h := TauCeti.norm_logDeriv_riemannZeta_le_of_le_re (s := 2) (σ := 2) one_lt_two (by simp)
+    simpa [C_two] using (norm_nonneg _).trans h
   refine ⟨C₁, by positivity, fun T x lam t hT ⟨hx2, hxT2⟩ hlam hσ₀_le ⟨ht_lo, ht_hi⟩ ↦ ?_⟩
   intro σ₀
   have hlogx : Real.log 2 ≤ Real.log x := Real.log_le_log (by norm_num) hx2
@@ -1032,8 +604,9 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
     (zetaZeroOrder ρ : ℂ) * (x : ℂ) ^ (ρ - s σ) / (ρ - s σ) ^ 2
   have hs_ne1 : ∀ σ : ℝ, s σ ≠ 1 := fun σ h ↦ by
     have him := congrArg Complex.im h; simp [s] at him; linarith
-  have hs_nz : ∀ σ : ℝ, 1 / 2 < σ → riemannZeta (s σ) ≠ 0 := fun σ hσ ↦
-    riemannZeta_ne_zero_of_one_half_lt_re_of_rh hRH (by simp [s]; linarith) (hs_ne1 σ)
+  have hs_nz : ∀ σ : ℝ, 1 / 2 < σ → riemannZeta (s σ) ≠ 0 := fun σ hσ h0 ↦ by
+    have hre := hRH (s σ) h0 (not_trivial_zero_of_re_pos (by simp [s]; linarith)) (hs_ne1 σ)
+    simp [s] at hre; linarith
   have hpt : ∀ σ ∈ Set.Icc σ₀ 2,
       (-logDeriv riemannZeta (s σ)).re * Real.log x + (deriv (-logDeriv riemannZeta) (s σ)).re ≤
         (S_vm σ).re + (S_zero σ).re + C_p := fun σ hσ ↦ by
@@ -1068,7 +641,8 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
       have hζz := analyticOn_riemannZeta z hz.2
       rw [show (-logDeriv riemannZeta) = fun w ↦ -(deriv riemannZeta w / riemannZeta w) from
         funext fun w ↦ by simp [logDeriv_apply]]
-      exact (hζz.deriv.div hζz (riemannZeta_ne_zero_of_one_half_lt_re_of_rh hRH hz.1 hz.2)).neg
+      exact (hζz.deriv.div hζz fun h0 ↦ by
+        linarith [hRH z h0 (not_trivial_zero_of_re_pos (by linarith [hz.1])) hz.2, hz.1]).neg
     have hmem : s σ ∈ {z : ℂ | 1 / 2 < z.re ∧ z ≠ 1} :=
       ⟨by simp [s]; linarith [hσ.1, hσ₀_gt'], hs_ne1 σ⟩
     have hc1 := Complex.continuous_re.continuousAt.comp ((han (s σ) hmem).continuousAt.comp
@@ -1103,16 +677,16 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
     rw [show (s 2).re = 2 by simp [s]] at h1
     exact Real.log_le_log (by linarith) (by linarith)
   have hF2_le : -(-logDeriv riemannZeta (s 2)).re ≤ C_two := by
-    have h1 := Complex.norm_neg_logDeriv_riemannZeta_le_of_two_le_re (s := s 2) (by simp [s])
+    have h1 := TauCeti.norm_logDeriv_riemannZeta_le_of_le_re (s := s 2) (σ := 2) one_lt_two
+      (by simp [s])
     have h3 := Complex.re_le_norm (logDeriv riemannZeta (s 2))
-    rw [_root_.norm_neg] at h1
     rw [Complex.neg_re, neg_neg]
-    exact h3.trans h1
+    simpa [C_two] using h3.trans h1
   have hFσ₀_le : (-logDeriv riemannZeta (s σ₀)).re ≤ (1 / 2 : ℝ) * Real.log T + 2 -
       (lam / Real.log x) *
-        ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-            ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
+        ∑' ρ : ℂ,
+          (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+            ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
     have hhad := neg_re_logDeriv_riemannZeta_eq_of_rh hRH (s := s σ₀) (by simp [s]; linarith)
       (hs_ne1 σ₀)
     have hσ₀_le' : σ₀ ≤ 2 := hσ₀_le
@@ -1121,12 +695,13 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
     rw [Complex.neg_re, hhad, show (s σ₀).re - 1 / 2 = lam / Real.log x by simp [s, σ₀],
       show (s σ₀).im = t by simp [s],
       show (lam / Real.log x) ^ 2 = (σ₀ - 1 / 2) ^ 2 by simp [σ₀], ← tsum_mul_left,
-      show (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (lam / Real.log x) * ((Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-            ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2))) =
-        ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-          (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-            ((lam / Real.log x) / ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) from
+      show (∑' ρ : ℂ,
+          (lam / Real.log x) *
+            ((analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2))) =
+        ∑' ρ : ℂ,
+          (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+            ((lam / Real.log x) / ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) from
       tsum_congr fun _ ↦ by ring]
     linarith
   have hcomb_mul :
@@ -1135,9 +710,9 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
           (ArithmeticFunction.vonMangoldt n : ℂ) /
             ((n : ℂ) ^ s σ₀ * (Real.log (n : ℝ) : ℂ)) * (Real.log (x / (n : ℝ)) : ℂ)).re +
           (Real.exp (-lam) - lam) / Real.log x *
-            (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-                ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) +
+            (∑' ρ : ℂ,
+              (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+                ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) +
           (1 / 2 : ℝ) * Real.log T +
           (2 + 2 * C_p + C_two + Real.log 2 * Real.log x + Real.log x) := by
     rw [hRHS_split] at hint_mono
@@ -1148,22 +723,22 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
             (Real.log (x / (n : ℝ)) : ℂ)).re + Real.log x := hvm_bd
     have hzero_bd' : ∫ σ in σ₀..2, (S_zero σ).re ≤
         Real.exp (-lam) / Real.log x *
-          ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := hzero_bd
+          ∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := hzero_bd
     have hZ_comb :
         Real.exp (-lam) / Real.log x *
-            (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-                ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) -
+            (∑' ρ : ℂ,
+              (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+                ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) -
           (lam / Real.log x) *
-            (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-                ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) =
+            (∑' ρ : ℂ,
+              (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+                ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) =
           (Real.exp (-lam) - lam) / Real.log x *
-            (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-              (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-                ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) := by ring
+            (∑' ρ : ℂ,
+              (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+                ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) := by ring
     have hCp_le : (2 - σ₀) * C_p ≤ 2 * C_p := by nlinarith [hC_p, hσ₀_gt]
     have hlog2_mul := mul_le_mul_of_nonneg_right hlog2_zeta hlogx_pos.le
     linarith
@@ -1192,9 +767,9 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
           (ArithmeticFunction.vonMangoldt n : ℂ) /
             ((n : ℂ) ^ s σ₀ * (Real.log (n : ℝ) : ℂ)) * (Real.log (x / (n : ℝ)) : ℂ)).re +
         (Real.exp (-lam) - lam) / Real.log x *
-          (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2))) +
+          (∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2))) +
         (1 / 2 : ℝ) * Real.log T +
         (2 + 2 * C_p + C_two + Real.log 2 * Real.log x + Real.log x)) / Real.log x =
       (∑ n ∈ Finset.Icc 2 ⌊x⌋₊,
@@ -1203,19 +778,19 @@ private lemma log_norm_riemannZeta_sigma0_le_of_rh (hRH : RiemannHypothesis) :
           (Real.log (x / (n : ℝ)) : ℂ)).re / Real.log x +
         (1 / 2 : ℝ) * (Real.log T / Real.log x) +
         (Real.exp (-lam) - lam) / Real.log x ^ 2 *
-          (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) +
+          (∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) +
         (2 + 2 * C_p + C_two + Real.log 2 * Real.log x + Real.log x) / Real.log x := by
     simp only [add_div]
     have hZ_eq : (Real.exp (-lam) - lam) / Real.log x *
-          (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) / Real.log x =
+          (∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) / Real.log x =
         (Real.exp (-lam) - lam) / Real.log x ^ 2 *
-          (∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) := by
+          (∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) := by
       rw [mul_div_right_comm, div_div, ← sq]
     rw [hZ_eq, show (1 / 2 : ℝ) * Real.log T / Real.log x = (1 / 2 : ℝ) * (Real.log T / Real.log x)
       by ring]
@@ -1234,9 +809,9 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
         Real.log ‖riemannZeta ((σ₀ : ℂ) + (t : ℂ) * Complex.I)‖ ≤
       (lam / 2) * (Real.log T / Real.log x) + 2 * (lam / Real.log x) -
         (lam ^ 2 / (2 * Real.log x ^ 2)) *
-          ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
+          ∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
   intro σ₀
   have hlogx_pos : 0 < Real.log x := Real.log_pos (by linarith)
   have hσ₀_gt : 1 / 2 < σ₀ := by dsimp [σ₀]; linarith [div_pos hlam hlogx_pos]
@@ -1246,18 +821,20 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
   have hs_nz_ge : ∀ σ : ℝ, 1 / 2 ≤ σ → riemannZeta (s σ) ≠ 0 := fun σ hσ ↦ by
     rcases eq_or_lt_of_le hσ with rfl | hlt
     · simpa [s] using hζ_half
-    · exact riemannZeta_ne_zero_of_one_half_lt_re_of_rh hRH (by simp [s]; linarith) (hs_ne1 σ)
-  have hstep_fin : ∀ F : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
+    · intro h0
+      have hre := hRH (s σ) h0 (not_trivial_zero_of_re_pos (by simp [s]; linarith)) (hs_ne1 σ)
+      simp [s] at hre; linarith
+  have hstep_fin : ∀ F : Finset ℂ,
       ∀ δ : ℝ, 0 < δ → δ < σ₀ - 1 / 2 →
       Real.log ‖riemannZeta (s (1 / 2 + δ))‖ - Real.log ‖riemannZeta (s σ₀)‖ ≤
         ((1 / 2 : ℝ) * Real.log T + 2) * (σ₀ - (1 / 2 + δ)) -
           (((σ₀ - 1 / 2) ^ 2 - δ ^ 2) / 2) *
-            ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := by
+            ∑ ρ ∈ F, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := by
     intro F δ hδ_pos hδ_lt
     have hδ_le : 1 / 2 + δ ≤ σ₀ := by linarith
-    let Z_F : ℝ := ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-      ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)
+    let Z_F : ℝ := ∑ ρ ∈ F, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+      ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)
     have hpt : ∀ σ ∈ Set.Icc (1 / 2 + δ) σ₀,
         (-logDeriv riemannZeta (s σ)).re ≤
           ((1 / 2 : ℝ) * Real.log T + 2) - (σ - 1 / 2) * Z_F := fun σ hσ ↦ by
@@ -1267,14 +844,18 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
       have hdig := digamma_archimedean_re_le hT (s := s σ) (by simp [s]; linarith [hσ.1])
         (by simp [s]; linarith [hσ.2, hσ₀_le'])
         (by simpa [s] using ht_lo) (by simpa [s] using ht_hi)
-      have hsumm := summable_zetaZeroMult_mul_inv_sub_re_of_rh hRH (s := s σ)
-        (by simp [s]; linarith [hσ.1])
+      have hsumm : Summable fun ρ : ℂ ↦
+          (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+            (((s σ).re - 1 / 2) / (((s σ).re - 1 / 2) ^ 2 + ((s σ).im - ρ.im) ^ 2)) :=
+        ((summable_zetaZeroMult_div_sq hRH (a := σ - 1 / 2) (by linarith [hσ.1, hδ_pos]) t).mul_left
+          (σ - 1 / 2)).congr fun ρ ↦ by simp [s]; ring
       have htsum_ge : (σ - 1 / 2) * Z_F ≤
-          ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-            (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) * (((s σ).re - 1 / 2) /
-              (((s σ).re - 1 / 2) ^ 2 + ((s σ).im - (ρ : ℂ).im) ^ 2)) := by
-        rw [show (σ - 1 / 2) * Z_F = ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) *
-            ((σ - 1 / 2) / ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)) by
+          ∑' ρ : ℂ,
+            (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+              (((s σ).re - 1 / 2) / (((s σ).re - 1 / 2) ^ 2 + ((s σ).im - ρ.im) ^ 2)) := by
+        rw [show (σ - 1 / 2) * Z_F =
+            ∑ ρ ∈ F, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) *
+              ((σ - 1 / 2) / ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)) by
           dsimp [Z_F]; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun ρ _ ↦ by ring]
         have hσ_pos : 0 < σ - 1 / 2 := by linarith [hσ.1]
         have hsσ_nn : 0 ≤ (s σ).re - 1 / 2 := by simp [s]; linarith [hσ.1]
@@ -1282,7 +863,7 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
           (hsumm.sum_le_tsum F fun _ _ ↦ by positivity)
         rw [show (s σ).re = σ by simp [s], show (s σ).im = t by simp [s]]
         have hsq_le : (σ - 1 / 2) ^ 2 ≤ (σ₀ - 1 / 2) ^ 2 := by nlinarith [hσ.1, hσ.2]
-        have hpos_d : 0 < (σ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2 := by positivity
+        have hpos_d : 0 < (σ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2 := by positivity
         gcongr
       simp only [s, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
         Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im, Complex.ofReal_im,
@@ -1328,13 +909,13 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
         ((1 / 2 : ℝ) * Real.log T + 2) * (σ₀ - (1 / 2 + δ)) -
           (((σ₀ - 1 / 2) ^ 2 - δ ^ 2) / 2) * Z_F := by ring
     linarith
-  have hstep_lim : ∀ F : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
+  have hstep_lim : ∀ F : Finset ℂ,
       Real.log ‖riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * Complex.I)‖ -
           Real.log ‖riemannZeta (s σ₀)‖ ≤
         (lam / 2) * (Real.log T / Real.log x) + 2 * (lam / Real.log x) -
           (lam ^ 2 / (2 * Real.log x ^ 2)) *
-            ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-              ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2) := fun F ↦ by
+            ∑ ρ ∈ F, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+              ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2) := fun F ↦ by
     have hlhs_tend : Tendsto (fun δ : ℝ ↦ Real.log ‖riemannZeta (s (1 / 2 + δ))‖ -
         Real.log ‖riemannZeta (s σ₀)‖) (𝓝[>] (0 : ℝ))
         (𝓝 (Real.log ‖riemannZeta ((1 / 2 : ℂ) + (t : ℂ) * Complex.I)‖ -
@@ -1347,8 +928,8 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
         have hc : Continuous (fun δ : ℝ ↦ (1 / 2 : ℝ) + δ) := continuous_const.add continuous_id
         simpa using (hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
       simpa [s] using (hcont_zeta.tendsto.comp hadd).sub_const (Real.log ‖riemannZeta (s σ₀)‖)
-    let Z_F : ℝ := ∑ ρ ∈ F, (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) /
-      ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)
+    let Z_F : ℝ := ∑ ρ ∈ F, (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+      ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)
     have hrhs_tend : Tendsto (fun δ : ℝ ↦ ((1 / 2 : ℝ) * Real.log T + 2) * (σ₀ - (1 / 2 + δ)) -
           (((σ₀ - 1 / 2) ^ 2 - δ ^ 2) / 2) * Z_F) (𝓝[>] (0 : ℝ))
         (𝓝 ((lam / 2) * (Real.log T / Real.log x) + 2 * (lam / Real.log x) -
@@ -1364,19 +945,12 @@ private lemma log_norm_riemannZeta_half_sub_sigma0_le_of_rh (hRH : RiemannHypoth
     refine le_of_tendsto_of_tendsto hlhs_tend hrhs_tend ?_
     filter_upwards [Ioo_mem_nhdsGT (by linarith : (0 : ℝ) < σ₀ - 1 / 2)] with δ hδ
     exact hstep_fin F δ hδ.1 hδ.2
-  let f : Nat.ExplicitPrimeAbundancy.zetaZeroSupport → ℝ := fun ρ ↦
-    (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)
-  have hsumm : Summable f := by
-    have hs := (summable_zetaZeroMult_mul_inv_sub_re_of_rh hRH
-      (s := s σ₀) (by simp [s]; linarith)).mul_left (σ₀ - 1 / 2)⁻¹
-    refine hs.congr fun ρ ↦ ?_
-    have h2 : σ₀ * 2 - 1 ≠ 0 := by linarith
-    simp only [s, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im, Complex.ofReal_im,
-      Complex.mul_im, zero_add]
-    dsimp [f]; field_simp [h2]
+  let f : ℂ → ℝ := fun ρ ↦
+    (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+      ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)
+  have hsumm : Summable f := summable_zetaZeroMult_div_sq hRH (sub_pos.mpr hσ₀_gt) t
   have htend :
-      Tendsto (fun F : Finset Nat.ExplicitPrimeAbundancy.zetaZeroSupport ↦
+      Tendsto (fun F : Finset ℂ ↦
           (lam / 2) * (Real.log T / Real.log x) + 2 * (lam / Real.log x) -
             (lam ^ 2 / (2 * Real.log x ^ 2)) * ∑ ρ ∈ F, f ρ)
         atTop
@@ -1408,8 +982,9 @@ theorem log_norm_riemannZeta_le_vonMangoldt_sum_of_rh (hRH : RiemannHypothesis) 
   have h1 := hσ₀ T x lam t hT hx hlam_pos hσ₀_le ht
   have h2 := log_norm_riemannZeta_half_sub_sigma0_le_of_rh hRH hT hx.1 hlam_pos hσ₀_le
     ht.1 ht.2 hζ_half
-  let Z : ℝ := ∑' ρ : Nat.ExplicitPrimeAbundancy.zetaZeroSupport,
-    (Nat.ExplicitPrimeAbundancy.zetaZeroMult ρ : ℝ) / ((σ₀ - 1 / 2) ^ 2 + (t - (ρ : ℂ).im) ^ 2)
+  let Z : ℝ := ∑' ρ : ℂ,
+    (analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℝ) /
+      ((σ₀ - 1 / 2) ^ 2 + (t - ρ.im) ^ 2)
   have hzero_le :
       (Real.exp (-lam) - lam) / Real.log x ^ 2 * Z - (lam ^ 2 / (2 * Real.log x ^ 2)) * Z ≤ 0 := by
     rw [show (Real.exp (-lam) - lam) / Real.log x ^ 2 * Z - (lam ^ 2 / (2 * Real.log x ^ 2)) * Z =

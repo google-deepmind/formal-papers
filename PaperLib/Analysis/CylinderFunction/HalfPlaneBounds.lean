@@ -39,6 +39,11 @@ complex derivatives, and the leading cosine asymptotic remainder of `Complex.bes
 * `Complex.exists_norm_besselJ_le_of_re_pos`
 * `Complex.exists_norm_deriv_besselJ_le_of_re_pos`
 * `Complex.exists_norm_besselJ_sub_cos_le_rpow_five_fourths`
+
+## References
+
+* Peter Schlosser, *Time evolution of superoscillations for the Schr\"odinger equation in
+  $\mathbb{R}\setminus\{0\}$*, arXiv:2203.10055 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

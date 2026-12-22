@@ -107,14 +107,14 @@ private lemma exists_subset_of_finrank_one {k m : ℕ} (hm : 1 ≤ m) {F : Type*
 private lemma iSup_ker_coord_eq_top {m : ℕ} {F : Type*} [Field F]
     {W : Submodule F (Fin m → F)} [Module.Finite F W]
     (hd2 : 2 ≤ Module.finrank F W)
-    (hnocoloop : ∀ j : Fin m, ∃ w : W, w.1 j ≠ 0) :
+    (hnocoloop : ∀ j : Fin m, ∃ w : W, w.val j ≠ 0) :
     (⨆ j : Fin m, LinearMap.ker ((LinearMap.proj j).comp W.subtype)) = ⊤ := by
   let coord : Fin m → W →ₗ[F] F := fun j ↦ (LinearMap.proj j).comp W.subtype
   let Wj : Fin m → Submodule F W := fun j ↦ LinearMap.ker (coord j)
   have hsurj : ∀ j : Fin m, Function.Surjective (coord j) := by
     intro j a
     obtain ⟨w, hw⟩ := hnocoloop j
-    refine ⟨(a * (w.1 j)⁻¹) • w, ?_⟩
+    refine ⟨(a * (w.val j)⁻¹) • w, ?_⟩
     simp [coord, hw]
   have hfin_Wj : ∀ j : Fin m, Module.finrank F (Wj j) = Module.finrank F W - 1 := by
     intro j
@@ -162,27 +162,27 @@ private noncomputable def finEquivErase {m : ℕ} (hm : 1 ≤ m) :
   have hcard_erase : ∀ j : Fin m, (Finset.univ.erase j).card = m - 1 := fun j ↦ by
     rw [Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]
   have hex_miss : ∀ e : {e : Finset (Fin m) // e.card = m - 1},
-      ∃! j : Fin m, Finset.univ.erase j = e.1 := by
+      ∃! j : Fin m, Finset.univ.erase j = e.val := by
     intro e
-    have hcard_sdiff : (Finset.univ \ e.1).card = 1 := by
-      rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, e.2]
+    have hcard_sdiff : (Finset.univ \ e.val).card = 1 := by
+      rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin, e.property]
       omega
     obtain ⟨j, hj⟩ := Finset.card_eq_one.mp hcard_sdiff
     refine ⟨j, ?_, ?_⟩
     · ext i
-      have hi : i ∉ e.1 ↔ i = j := by
-        have h1 : i ∈ Finset.univ \ e.1 ↔ i = j := by rw [hj, Finset.mem_singleton]
+      have hi : i ∉ e.val ↔ i = j := by
+        have h1 : i ∈ Finset.univ \ e.val ↔ i = j := by rw [hj, Finset.mem_singleton]
         simpa [Finset.mem_sdiff] using h1
       simp only [Finset.mem_erase, Finset.mem_univ, and_true]
       by_cases hij : i = j
       · subst hij
         simp [hi.mpr rfl]
-      · have hmem : i ∈ e.1 := by
+      · have hmem : i ∈ e.val := by
           by_contra hnot
           exact hij (hi.mp hnot)
         simp [hij, hmem]
     · intro j' hj'
-      have h1 : j' ∈ Finset.univ \ e.1 := by
+      have h1 : j' ∈ Finset.univ \ e.val := by
         rw [Finset.mem_sdiff, ← hj']
         simp
       rw [hj, Finset.mem_singleton] at h1
@@ -202,15 +202,15 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
     {ε δ_s : ℝ} (hε : 0 < ε)
     (A : Matrix (Fin k) (Fin m) F) (X : Fin m → Finset F)
     (hd2 : 2 ≤ Module.finrank F (LinearMap.ker A.mulVecLin))
-    (hcoloop : ∀ j : Fin m, ∃ w : LinearMap.ker A.mulVecLin, w.1 j ≠ 0)
+    (hcoloop : ∀ j : Fin m, ∃ w : LinearMap.ker A.mulVecLin, w.val j ≠ 0)
     (hsol_d : (#{x ∈ Fintype.piFinset X | A.mulVec x = 0} : ℝ) ≤
       δ_s * (Fintype.card F : ℝ) ^ Module.finrank F (LinearMap.ker A.mulVecLin))
     (hsimplex : ∀ {V : Type u} [Fintype V] [Nonempty V]
       (E : {e : Finset (Fin m) // e.card = m - 1} → Set (Fin m → V)),
-      (∀ e, IsDep e.1 (E e)) →
+      (∀ e, IsDep e.val (E e)) →
       (((⋂ e, E e).ncard : ℝ) ≤ δ_s * (Fintype.card V : ℝ) ^ m) →
       ∃ E' : {e : Finset (Fin m) // e.card = m - 1} → Set (Fin m → V),
-        (∀ e, IsDep e.1 (E' e)) ∧
+        (∀ e, IsDep e.val (E' e)) ∧
         (∀ e, E' e ⊆ E e) ∧
         (∀ e, (((E e \ E' e).ncard : ℝ) ≤ (ε / (m : ℝ)) * (Fintype.card V : ℝ) ^ m)) ∧
         (⋂ e, E' e) = ∅) :
@@ -233,7 +233,7 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
   have hsurj_coord : ∀ j : Fin m, Function.Surjective (coord j) := by
     intro j a
     obtain ⟨w, hw⟩ := hcoloop j
-    refine ⟨(a * (w.1 j)⁻¹) • w, ?_⟩
+    refine ⟨(a * (w.val j)⁻¹) • w, ?_⟩
     simp [coord, hw]
   have hfin_Wj : ∀ j : Fin m, Module.finrank F (Wj j) = d - 1 := by
     intro j
@@ -270,7 +270,7 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
   -- Section and product equivalence `W × ker M ≃ (Fin m → V)` giving uniform fiber sizes.
   choose sec hsec using hM_surj
   let eProd : W × LinearMap.ker M ≃ (Fin m → V) :=
-    { toFun := fun p ↦ sec p.1 + p.2.1
+    { toFun := fun p ↦ sec p.1 + p.2.val
       invFun := fun v ↦ (M v, ⟨v - sec (M v), by simp [map_sub, hsec]⟩)
       left_inv := fun ⟨w, ⟨z, hz⟩⟩ ↦ by
         have hMz : M z = 0 := LinearMap.mem_ker.mp hz
@@ -290,10 +290,11 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
   have hFw_ncard : ∀ w : W, (Fw w).ncard = Kcard := by
     intro w
     let eF : LinearMap.ker M ≃ ↥(Fw w) :=
-      { toFun := fun z ↦ ⟨sec w + z.1, by simp [Fw, map_add, hsec, LinearMap.mem_ker.mp z.2]⟩
+      { toFun := fun z ↦ ⟨sec w +
+          z.val, by simp [Fw, map_add, hsec, LinearMap.mem_ker.mp z.property]⟩
         invFun := fun v ↦
-          ⟨v.1 - sec w, by
-            have hv : M v.1 = w := v.2
+          ⟨v.val - sec w, by
+            have hv : M v.val = w := v.property
             simp [LinearMap.mem_ker, map_sub, hv, hsec]⟩
         left_inv := fun z ↦ by ext; simp
         right_inv := fun v ↦ by ext; simp }
@@ -303,13 +304,13 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
     rw [h1]
     exact (Fintype.card_congr eF).symm
   -- Coordinate function `f j v = (M v).1 j` depends only on `Finset.univ.erase j`.
-  let f : Fin m → (Fin m → V) → F := fun j v ↦ (M v).1 j
-  have hf_eq_erase : ∀ j v, f j v = ∑ i ∈ Finset.univ.erase j, ((φ i (v i) : W).1 j) := by
+  let f : Fin m → (Fin m → V) → F := fun j v ↦ (M v).val j
+  have hf_eq_erase : ∀ j v, f j v = ∑ i ∈ Finset.univ.erase j, ((φ i (v i) : W).val j) := by
     intro j v
-    have hsum : (M v).1 j = ∑ i : Fin m, ((φ i (v i) : W).1 j) := by
-      change (∑ i : Fin m, (φ i (v i) : W)).1 j = _
+    have hsum : (M v).val j = ∑ i : Fin m, ((φ i (v i) : W).val j) := by
+      change (∑ i : Fin m, (φ i (v i) : W)).val j = _
       rw [Submodule.coe_sum, Finset.sum_apply]
-    have hzero : ((φ j (v j) : W).1 j) = 0 := LinearMap.mem_ker.mp (φ j (v j)).2
+    have hzero : ((φ j (v j) : W).val j) = 0 := LinearMap.mem_ker.mp (φ j (v j)).property
     dsimp only [f]
     rw [hsum, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j), hzero, zero_add]
   have hf_dep : ∀ j (v₁ v₂ : Fin m → V),
@@ -321,20 +322,20 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
   -- Define the `(m - 1)`-uniform hypergraph `E` and count its `m`-simplices `⋂ e, E e`.
   let E : {e : Finset (Fin m) // e.card = m - 1} → Set (Fin m → V) :=
     fun e ↦ {v | f (eEquiv.symm e) v ∈ X (eEquiv.symm e)}
-  have hE_dep : ∀ e, IsDep e.1 (E e) := by
+  have hE_dep : ∀ e, IsDep e.val (E e) := by
     intro e v₁ v₂ hv
-    have he1 : e.1 = Finset.univ.erase (eEquiv.symm e) := by
+    have he1 : e.val = Finset.univ.erase (eEquiv.symm e) := by
       have h1 := eEquiv.apply_symm_apply e
       exact (congrArg Subtype.val h1).symm
     rw [he1] at hv
     simp only [E, Set.mem_ofPred, hf_dep (eEquiv.symm e) v₁ v₂ hv]
   let S_sol : Finset (Fin m → F) := {x ∈ Fintype.piFinset X | A.mulVec x = 0}
   have hInterE_ncard : (⋂ e, E e).ncard = #S_sol * Kcard := by
-    let SW : Finset W := Finset.univ.filter (fun w : W ↦ w.1 ∈ Fintype.piFinset X)
+    let SW : Finset W := Finset.univ.filter (fun w : W ↦ w.val ∈ Fintype.piFinset X)
     have hSW_card : #SW = #S_sol := by
-      refine Finset.card_bij (fun (w : W) _ ↦ w.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun (w : W) _ ↦ w.val) ?_ ?_ ?_
       · intro w hw
-        exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hw).2, LinearMap.mem_ker.mp w.2⟩
+        exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hw).2, LinearMap.mem_ker.mp w.property⟩
       · intro w₁ _ w₂ _ h; exact Subtype.ext h
       · intro x hx
         have hx' := Finset.mem_filter.mp hx
@@ -356,10 +357,10 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
       · rintro ⟨⟨w, z⟩, hp, rfl⟩
         simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_univ,
           and_true] at hp
-        have hwX : w.1 ∈ Fintype.piFinset X := (Finset.mem_filter.mp hp).2
+        have hwX : w.val ∈ Fintype.piFinset X := (Finset.mem_filter.mp hp).2
         refine Set.mem_iInter.mpr fun e ↦ ?_
         have hMe : M (eProd (w, z)) = w := by
-          simp [eProd, map_add, hsec, LinearMap.mem_ker.mp z.2]
+          simp [eProd, map_add, hsec, LinearMap.mem_ker.mp z.property]
         simp only [E, Set.mem_ofPred, f, hMe]
         exact Fintype.mem_piFinset.mp hwX (eEquiv.symm e)
     rw [hInter_eq, Set.ncard_image_of_injective _ eProd.injective, Set.ncard_coe_finset,
@@ -455,9 +456,9 @@ private theorem exists_subset_of_no_coloop.{u} {k m : ℕ}
         have hrem_mem : ∀ v ∈ B, rem v ∈ Wj j := by
           intro v hv
           rw [LinearMap.mem_ker]
-          change (rem v).1 j = 0
-          have hsub : (rem v).1 j =
-              w.1 j - ∑ i ∈ Finset.univ.erase j, ((φ i (v i) : W).1 j) := by
+          change (rem v).val j = 0
+          have hsub : (rem v).val j =
+              w.val j - ∑ i ∈ Finset.univ.erase j, ((φ i (v i) : W).val j) := by
             simp [rem, Finset.sum_apply]
           rw [hsub, ← hf_eq_erase j v, hv.2]
           exact sub_self (x j)
@@ -627,10 +628,10 @@ theorem uniform_finiteField_linear_removal_proof.{u} {k m : ℕ} (hk : 1 ≤ k) 
       (2 ≤ m →
         ∀ {V : Type u} [Fintype V] [Nonempty V]
           (E : {e : Finset (Fin m) // e.card = m - 1} → Set (Fin m → V)),
-          (∀ e, IsDep e.1 (E e)) →
+          (∀ e, IsDep e.val (E e)) →
           (((⋂ e, E e).ncard : ℝ) ≤ δ_s * (Fintype.card V : ℝ) ^ m) →
           ∃ E' : {e : Finset (Fin m) // e.card = m - 1} → Set (Fin m → V),
-            (∀ e, IsDep e.1 (E' e)) ∧
+            (∀ e, IsDep e.val (E' e)) ∧
             (∀ e, E' e ⊆ E e) ∧
             (∀ e, (((E e \ E' e).ncard : ℝ) ≤ (ε / (m : ℝ)) * (Fintype.card V : ℝ) ^ m)) ∧
             (⋂ e, E' e) = ∅) := by
@@ -682,7 +683,7 @@ theorem uniform_finiteField_linear_removal_proof.{u} {k m : ℕ} (hk : 1 ≤ k) 
   have hd2 : 2 ≤ d := by omega
   have hm2 : 2 ≤ m := hd2.trans hd_le_m
   -- Case 3: there exists a coloop `j₀` where every `w ∈ W` vanishes.
-  by_cases hcoloop : ∃ j₀ : Fin m, ∀ w : W, w.1 j₀ = 0
+  by_cases hcoloop : ∃ j₀ : Fin m, ∀ w : W, w.val j₀ = 0
   · obtain ⟨j₀, hj₀⟩ := hcoloop
     by_cases hsmall : ε₁ * (q : ℝ) < 1
     · have hpow_le : ε₁ ^ m ≤ ε₁ ^ d :=

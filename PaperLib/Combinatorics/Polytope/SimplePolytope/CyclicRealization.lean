@@ -8,7 +8,6 @@ public import PaperLib.Combinatorics.Polytope.SimplePolytope.CyclicDual
 public import PaperLib.Combinatorics.SimplePolytope.FaceVector
 public import PaperLib.Combinatorics.SimplePolytope.Homeomorph
 
-import PaperLib.Combinatorics.Polytope.ContainersGTheoremCore.PolytopeAlgebraBridge
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
@@ -34,13 +33,15 @@ both having lower-half $h$-vector $h_i = \sum_{r = 0}^i g_r$ for all $0 \le i \l
 
 * L. J. Billera and C. W. Lee, *A proof of the sufficiency of McMullen's conditions for
   $f$-vectors of simplicial convex polytopes*, J. Combin. Theory Ser. A **31** (1981), 237--255.
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.SimplePolytope
 
-open Finset _root_.CombPolytope _root_.GeomHPolytope PaperLib.GeomHPolytope
+open Finset _root_.CombPolytope _root_.GeomHPolytope
 open scoped Matrix
 
 private lemma exists_mem_blFacet_even {k : ℕ} (hk : 1 ≤ k) {g : ℕ → ℕ}
@@ -84,7 +85,7 @@ private lemma exists_mem_blFacet_even {k : ℕ} (hk : 1 ≤ k) {g : ℕ → ℕ}
           rw [Finsupp.single_apply]
           split_ifs with hcb
           · subst hcb; omega
-          · exact Finset.sum_eq_zero_iff.mp hrest c (mem_erase.mpr ⟨Ne.symm hcb, mem_univ c⟩)
+          · exact Finset.sum_eq_zero_iff.mp hrest c (mem_erase.mpr ⟨hcb, mem_univ c⟩)
         exact mem_image.mpr ⟨b, mem_univ b, hu_eq.symm⟩
       have hUcard : U.card = m := by
         rw [Finset.card_image_of_injective _ (fun b₁ b₂ h ↦ by
@@ -354,6 +355,406 @@ private lemma hPoly_blBall_even {k : ℕ} {g : ℕ → ℕ} (hg : IsMacaulaySeq 
   · rw [Finset.sum_const, card_filter_degree_macaulayOrderIdeal hg hr_le, nsmul_eq_mul,
       Polynomial.C_eq_natCast]
 
+private lemma exists_dotProduct_ne_zero {d : ℕ} (S : Finset (Fin d → ℝ))
+    (hS : ∀ w ∈ S, w ≠ 0) : ∃ c : Fin d → ℝ, ∀ w ∈ S, c ⬝ᵥ w ≠ 0 := by
+  classical
+  let pw : (Fin d → ℝ) → Polynomial ℝ := fun w ↦
+    ∑ j : Fin d, Polynomial.C (w j) * Polynomial.X ^ (j : ℕ)
+  have hpw_eval : ∀ (w : Fin d → ℝ) (t : ℝ),
+      (pw w).eval t = (fun j : Fin d ↦ t ^ (j : ℕ)) ⬝ᵥ w := fun w t ↦ by
+    change Polynomial.evalRingHom t (∑ j : Fin d, Polynomial.C (w j) * Polynomial.X ^ (j : ℕ)) = _
+    rw [map_sum]
+    simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_pow, Polynomial.eval_X, dotProduct]
+    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  have hpw_ne : ∀ w ∈ S, pw w ≠ 0 := fun w hw h0 ↦ by
+    have hne : w ≠ 0 := hS w hw
+    have hex : ∃ j : Fin d, w j ≠ 0 := by
+      by_contra h; push Not at h; exact hne (funext h)
+    obtain ⟨j, hj⟩ := hex
+    have hcoeff := congrArg (fun p : Polynomial ℝ ↦ p.coeff (j : ℕ)) h0
+    simp only [pw, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow,
+      Polynomial.coeff_zero] at hcoeff
+    have hsum : (∑ x : Fin d, if (j : ℕ) = (x : ℕ) then w x else 0) = w j := by
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro k _ hkj
+        exact ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h.symm) hkj
+      · intro h; exact absurd (mem_univ j) h
+    exact hj (hsum ▸ hcoeff)
+  let Ppoly : Polynomial ℝ := ∏ w ∈ S, pw w
+  have hPne : Ppoly ≠ 0 := Finset.prod_ne_zero_iff.mpr hpw_ne
+  obtain ⟨t, ht⟩ := Set.Infinite.exists_notMem_finset Set.infinite_univ Ppoly.roots.toFinset
+  have hPeval : Ppoly.eval t ≠ 0 := fun h0 ↦
+    ht.2 (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hPne).mpr h0))
+  refine ⟨fun j : Fin d ↦ t ^ (j : ℕ), fun w hw hdot ↦ hPeval ?_⟩
+  change Polynomial.evalRingHom t (∏ u ∈ S, pw u) = 0
+  rw [map_prod]
+  exact Finset.prod_eq_zero hw (by simp only [Polynomial.coe_evalRingHom, hpw_eval, hdot])
+
+private lemma hPoly_eq_sum_posSet {F : Type*} [Fintype F] [DecidableEq F]
+    {d : ℕ} {P : GeomHPolytope F d} (hP : P.IsCompactSimpleHPolytope)
+    (u : (Fin d → ℝ) → F → (Fin d → ℝ))
+    (hu_dual : ∀ v ∈ P.vertices, ∀ f ∈ P.activeFacets v, ∀ g ∈ P.activeFacets v,
+      P.normal g ⬝ᵥ u v f = if g = f then 1 else 0)
+    (c : Fin d → ℝ)
+    (hc_inj : ∀ v₁ ∈ P.vertices, ∀ v₂ ∈ P.vertices, v₁ ≠ v₂ → c ⬝ᵥ v₁ ≠ c ⬝ᵥ v₂)
+    (hc_dual : ∀ v ∈ P.vertices, ∀ f ∈ P.activeFacets v, c ⬝ᵥ u v f ≠ 0) :
+    let V := hP.finite_vertices.toFinset
+    let negSet (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ c ⬝ᵥ u v f < 0
+    let posSet (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ 0 < c ⬝ᵥ u v f
+    (CombPolytope.mk d P.geomNerve).hPoly =
+      ∑ v ∈ V, (Polynomial.X : Polynomial ℤ) ^ (posSet v).card ∧
+      (∃! v ∈ V, negSet v = ∅) := by
+  classical
+  intro V negSet posSet
+  let I : (Fin d → ℝ) → Finset (Finset F) := fun v ↦
+    (P.activeFacets v).powerset.filter (negSet v ⊆ ·)
+  have hc_expand : ∀ v ∈ V,
+      c = ∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) • P.normal f := fun v hv ↦ by
+    have hvV : v ∈ P.vertices := hP.finite_vertices.mem_toFinset.mp hv
+    obtain ⟨hvC, hv_card⟩ := mem_vertices_iff.mp hvV
+    have hli := hP.geomSimple (P.activeFacets v)
+      ⟨v, (subset_activeFacets_iff_mem_faceSet hvC).mp Subset.rfl⟩
+    let L : (P.activeFacets v → ℝ) →ₗ[ℝ] (Fin d → ℝ) :=
+      { toFun := fun α ↦ ∑ f : P.activeFacets v, α f • P.normal f.val
+        map_add' := fun a b ↦ by simp [add_smul, Finset.sum_add_distrib]
+        map_smul' := fun r a ↦ by simp [Finset.smul_sum, mul_smul] }
+    have hL_inj : Function.Injective L := by
+      rw [injective_iff_map_eq_zero]; intro α hα; ext f
+      exact Fintype.linearIndependent_iff.mp hli α hα f
+    have hfr : Module.finrank ℝ (P.activeFacets v → ℝ) = Module.finrank ℝ (Fin d → ℝ) := by
+      rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fin_fun, Fintype.card_coe, hv_card]
+    obtain ⟨α, hα⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr).mp hL_inj c
+    have hα_eq : ∀ f : P.activeFacets v, α f = c ⬝ᵥ u v f.val := fun f ↦ by
+      have hdot : (∑ g : P.activeFacets v, α g • P.normal g.val) ⬝ᵥ u v f.val =
+          c ⬝ᵥ u v f.val := by rw [← hα]; rfl
+      rw [← hdot]
+      calc α f
+          = ∑ g : P.activeFacets v, α g * (if g.val = f.val then 1 else 0) := by
+            rw [Finset.sum_eq_single f]
+            · simp
+            · intro g _ hgf
+              exact mul_eq_zero_of_right _ (ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h) hgf)
+            · intro h; exact absurd (mem_univ f) h
+        _ = ∑ g : P.activeFacets v, α g * (P.normal g.val ⬝ᵥ u v f.val) :=
+            Finset.sum_congr rfl fun g _ ↦ by rw [hu_dual v hvV f.val f.property g.val g.property]
+        _ = (∑ g : P.activeFacets v, α g • P.normal g.val) ⬝ᵥ u v f.val := by
+            simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+              Finset.sum_mul, Finset.mul_sum, mul_assoc]
+            rw [Finset.sum_comm]
+    conv_lhs => rw [← hα]
+    change ∑ f : P.activeFacets v, α f • P.normal f.val =
+      ∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) • P.normal f
+    rw [← Finset.sum_coe_sort (P.activeFacets v)]
+    exact Finset.sum_congr rfl fun f _ ↦ by rw [hα_eq f]
+  have hI_iff : ∀ v ∈ V, ∀ σ : Finset F,
+      σ ∈ I v ↔ v ∈ P.faceSet σ ∧ ∀ x ∈ P.faceSet σ, c ⬝ᵥ x ≤ c ⬝ᵥ v := fun v hv σ ↦ by
+    have hvV : v ∈ P.vertices := hP.finite_vertices.mem_toFinset.mp hv
+    obtain ⟨hvC, _⟩ := mem_vertices_iff.mp hvV
+    constructor
+    · intro hσI
+      obtain ⟨hσsub, hneg⟩ := mem_filter.mp hσI
+      have hσF : σ ⊆ P.activeFacets v := mem_powerset.mp hσsub
+      refine ⟨(subset_activeFacets_iff_mem_faceSet hvC).mp hσF, fun x hx ↦ ?_⟩
+      obtain ⟨hxC, hxσ⟩ := mem_faceSet_iff.mp hx
+      have hdiff : c ⬝ᵥ x - c ⬝ᵥ v =
+          ∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) * (P.normal f ⬝ᵥ x - P.normal f ⬝ᵥ v) := by
+        rw [← dotProduct_sub]
+        conv_lhs => rw [hc_expand v hv]
+        calc (∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) • P.normal f) ⬝ᵥ (x - v)
+            = ∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) * (P.normal f ⬝ᵥ (x - v)) := by
+              simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+                Finset.sum_mul, Finset.mul_sum, mul_assoc]
+              rw [Finset.sum_comm]
+          _ = ∑ f ∈ P.activeFacets v, (c ⬝ᵥ u v f) * (P.normal f ⬝ᵥ x - P.normal f ⬝ᵥ v) :=
+              Finset.sum_congr rfl fun f _ ↦ by rw [dotProduct_sub]
+      have hnonpos : c ⬝ᵥ x - c ⬝ᵥ v ≤ 0 := by
+        rw [hdiff]
+        refine Finset.sum_nonpos fun f hf ↦ ?_
+        have hfv : P.normal f ⬝ᵥ v = P.bound f := mem_activeFacets_iff.mp hf
+        by_cases hfσ : f ∈ σ
+        · rw [hxσ f hfσ, hfv, sub_self, mul_zero]
+        · have hfnotneg : f ∉ negSet v := fun h ↦ hfσ (hneg h)
+          have hpos : 0 ≤ c ⬝ᵥ u v f := not_lt.mp fun hlt ↦
+            hfnotneg (mem_filter.mpr ⟨hf, hlt⟩)
+          have hle : P.normal f ⬝ᵥ x ≤ P.bound f := mem_carrier_iff.mp hxC f
+          exact mul_nonpos_of_nonneg_of_nonpos hpos (by linarith)
+      linarith
+    · rintro ⟨hvσ, hmax⟩
+      have hσF : σ ⊆ P.activeFacets v := (subset_activeFacets_iff_mem_faceSet hvC).mpr hvσ
+      refine mem_filter.mpr ⟨mem_powerset.mpr hσF, fun f hfneg ↦ ?_⟩
+      obtain ⟨hfA, hflt⟩ := mem_filter.mp hfneg
+      by_contra hfσ
+      let U : Finset F := Finset.univ.filter (· ∉ P.activeFacets v)
+      let Spos : Finset ℝ := insert 1 (U.image fun g ↦
+        (P.bound g - P.normal g ⬝ᵥ v) / (|P.normal g ⬝ᵥ u v f| + 1))
+      let ε : ℝ := Spos.min' (Finset.insert_nonempty _ _)
+      have hε_pos : 0 < ε := by
+        rw [Finset.lt_min'_iff]
+        intro r hr
+        rcases mem_insert.mp hr with rfl | hrimg
+        · exact zero_lt_one
+        · obtain ⟨g, hgU, rfl⟩ := mem_image.mp hrimg
+          have hgnotA : g ∉ P.activeFacets v := (mem_filter.mp hgU).2
+          have hgle : P.normal g ⬝ᵥ v ≤ P.bound g := mem_carrier_iff.mp hvC g
+          have hgne : P.normal g ⬝ᵥ v ≠ P.bound g := fun h ↦ hgnotA (mem_activeFacets_iff.mpr h)
+          have hnum : 0 < P.bound g - P.normal g ⬝ᵥ v := sub_pos.mpr (lt_of_le_of_ne hgle hgne)
+          have hden : 0 < |P.normal g ⬝ᵥ u v f| + 1 := by positivity
+          exact div_pos hnum hden
+      let xε : Fin d → ℝ := v - ε • u v f
+      have hxε_C : xε ∈ P.carrier := by
+        rw [mem_carrier_iff]; intro g
+        dsimp only [xε]
+        rw [dotProduct_sub, dotProduct_smul, smul_eq_mul]
+        by_cases hgA : g ∈ P.activeFacets v
+        · rw [mem_activeFacets_iff.mp hgA, hu_dual v hvV f hfA g hgA]
+          split_ifs <;> linarith
+        · have hgU : g ∈ U := mem_filter.mpr ⟨mem_univ g, hgA⟩
+          have hε_le : ε ≤ (P.bound g - P.normal g ⬝ᵥ v) / (|P.normal g ⬝ᵥ u v f| + 1) :=
+            Finset.min'_le _ _ (mem_insert_of_mem (mem_image.mpr ⟨g, hgU, rfl⟩))
+          have hden : 0 < |P.normal g ⬝ᵥ u v f| + 1 := by positivity
+          have hmul : ε * (|P.normal g ⬝ᵥ u v f| + 1) ≤ P.bound g - P.normal g ⬝ᵥ v :=
+            (le_div_iff₀ hden).mp hε_le
+          have habs : -(P.normal g ⬝ᵥ u v f) ≤ |P.normal g ⬝ᵥ u v f| + 1 := by
+            linarith [neg_le_abs (P.normal g ⬝ᵥ u v f)]
+          have hstep : ε * (-(P.normal g ⬝ᵥ u v f)) ≤ ε * (|P.normal g ⬝ᵥ u v f| + 1) :=
+            mul_le_mul_of_nonneg_left habs hε_pos.le
+          linarith
+      have hxε_face : xε ∈ P.faceSet σ := by
+        refine mem_faceSet_iff.mpr ⟨hxε_C, fun g hgσ ↦ ?_⟩
+        have hgA : g ∈ P.activeFacets v := hσF hgσ
+        have hgf : g ≠ f := fun h ↦ hfσ (h ▸ hgσ)
+        dsimp only [xε]
+        rw [dotProduct_sub, dotProduct_smul, smul_eq_mul, mem_activeFacets_iff.mp hgA,
+          hu_dual v hvV f hfA g hgA, ite_eq_right_iff.mpr (fun h ↦ absurd h hgf),
+          mul_zero, sub_zero]
+      have hle := hmax xε hxε_face
+      dsimp only [xε] at hle
+      rw [dotProduct_sub, dotProduct_smul, smul_eq_mul] at hle
+      have hneg_mul : ε * (c ⬝ᵥ u v f) < 0 := mul_neg_of_pos_of_neg hε_pos hflt
+      linarith
+  have hpart : P.geomNerve = V.biUnion I := by
+    ext σ
+    rw [mem_geomNerve_iff, mem_biUnion]
+    constructor
+    · intro hne
+      let Vσ := V.filter (· ∈ P.faceSet σ)
+      have hVσ_ne : Vσ.Nonempty := by
+        obtain ⟨w, hwV, hwσ, _⟩ := hP.exists_vertex_superset hne
+        exact ⟨w, mem_filter.mpr ⟨hP.finite_vertices.mem_toFinset.mpr hwV, hwσ⟩⟩
+      obtain ⟨v, hvσ, hvmax⟩ := Finset.exists_max_image Vσ (fun w ↦ c ⬝ᵥ w) hVσ_ne
+      obtain ⟨hv, hv_face⟩ := mem_filter.mp hvσ
+      refine ⟨v, hv, (hI_iff v hv σ).mpr ⟨hv_face, fun x hx ↦ ?_⟩⟩
+      rw [hP.faceSet_eq_convexHull_vertices hne] at hx
+      have hconv : Convex ℝ {y : Fin d → ℝ | c ⬝ᵥ y ≤ c ⬝ᵥ v} := by
+        intro y₁ hy₁ y₂ hy₂ a b ha hb hab
+        change c ⬝ᵥ (a • y₁ + b • y₂) ≤ c ⬝ᵥ v
+        rw [dotProduct_add, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+        have h1 : a * (c ⬝ᵥ y₁) ≤ a * (c ⬝ᵥ v) :=
+          mul_le_mul_of_nonneg_left (show c ⬝ᵥ y₁ ≤ c ⬝ᵥ v from hy₁) ha
+        have h2 : b * (c ⬝ᵥ y₂) ≤ b * (c ⬝ᵥ v) :=
+          mul_le_mul_of_nonneg_left (show c ⬝ᵥ y₂ ≤ c ⬝ᵥ v from hy₂) hb
+        have h3 : a * (c ⬝ᵥ v) + b * (c ⬝ᵥ v) = c ⬝ᵥ v := by rw [← add_mul, hab, one_mul]
+        linarith
+      have hsub : P.vertices ∩ P.faceSet σ ⊆ {y : Fin d → ℝ | c ⬝ᵥ y ≤ c ⬝ᵥ v} := by
+        intro w ⟨hwV, hw_face⟩
+        exact hvmax w (mem_filter.mpr ⟨hP.finite_vertices.mem_toFinset.mpr hwV, hw_face⟩)
+      exact convexHull_min hsub hconv hx
+    · rintro ⟨v, hv, hσI⟩
+      exact ⟨v, ((hI_iff v hv σ).mp hσI).1⟩
+  have hdisj : (V : Set (Fin d → ℝ)).PairwiseDisjoint I := by
+    intro v₁ hv₁ v₂ hv₂ hne
+    dsimp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro σ hσ₁ hσ₂
+    obtain ⟨hv₁σ, hmax₁⟩ := (hI_iff v₁ hv₁ σ).mp hσ₁
+    obtain ⟨hv₂σ, hmax₂⟩ := (hI_iff v₂ hv₂ σ).mp hσ₂
+    have heq : c ⬝ᵥ v₁ = c ⬝ᵥ v₂ := le_antisymm (hmax₂ v₁ hv₁σ) (hmax₁ v₂ hv₂σ)
+    exact hc_inj v₁ (hP.finite_vertices.mem_toFinset.mp hv₁)
+      v₂ (hP.finite_vertices.mem_toFinset.mp hv₂) hne heq
+  have hI_sum : ∀ v ∈ V,
+      ∑ σ ∈ I v, (Polynomial.X - 1 : Polynomial ℤ) ^ (d - σ.card) =
+        (Polynomial.X : Polynomial ℤ) ^ (posSet v).card := fun v hv ↦ by
+    have hvV : v ∈ P.vertices := hP.finite_vertices.mem_toFinset.mp hv
+    obtain ⟨_, hv_card⟩ := mem_vertices_iff.mp hvV
+    let A := P.activeFacets v
+    let R := negSet v
+    let S := A \ R
+    have hRA : R ⊆ A := Finset.filter_subset _ A
+    have hS_eq : S = posSet v := by
+      ext f
+      simp only [S, A, R, negSet, posSet, mem_sdiff, mem_filter]
+      constructor
+      · rintro ⟨hfA, hfnot⟩
+        have hne : c ⬝ᵥ u v f ≠ 0 := hc_dual v hvV f hfA
+        have hnlt : ¬ c ⬝ᵥ u v f < 0 := fun hlt ↦ hfnot ⟨hfA, hlt⟩
+        exact ⟨hfA, lt_of_le_of_ne (not_lt.mp hnlt) hne.symm⟩
+      · rintro ⟨hfA, hfpos⟩
+        exact ⟨hfA, fun h ↦ not_lt.mpr hfpos.le h.2⟩
+    have hScard : S.card = d - R.card := by
+      rw [Finset.card_sdiff_of_subset hRA, hv_card]
+    have hbij : ∑ σ ∈ I v, (Polynomial.X - 1 : Polynomial ℤ) ^ (d - σ.card) =
+        ∑ τ ∈ S.powerset, (Polynomial.X - 1 : Polynomial ℤ) ^ (S.card - τ.card) := by
+      refine Finset.sum_bij (fun σ _ ↦ σ \ R) ?_ ?_ ?_ ?_
+      · intro σ hσ
+        obtain ⟨hσA, _⟩ := mem_filter.mp hσ
+        exact mem_powerset.mpr (Finset.sdiff_subset_sdiff (mem_powerset.mp hσA) Subset.rfl)
+      · intro σ₁ hσ₁ σ₂ hσ₂ heq
+        rw [← Finset.sdiff_union_of_subset (mem_filter.mp hσ₁).2, heq,
+          Finset.sdiff_union_of_subset (mem_filter.mp hσ₂).2]
+      · intro τ hτ
+        have hτS := mem_powerset.mp hτ
+        have hdisj' : Disjoint τ R := Disjoint.mono_left hτS Finset.sdiff_disjoint
+        exact ⟨τ ∪ R, mem_filter.mpr ⟨mem_powerset.mpr (union_subset (hτS.trans sdiff_subset) hRA),
+          subset_union_right⟩, Finset.union_sdiff_cancel_right hdisj'⟩
+      · intro σ hσ
+        obtain ⟨hσA, hRσ⟩ := mem_filter.mp hσ
+        have h1 := Finset.card_le_card (mem_powerset.mp hσA)
+        have h2 := Finset.card_sdiff_of_subset hRσ
+        have h3 := Finset.card_le_card hRσ
+        congr 1; rw [hScard, h2]; dsimp only [A, R] at *; omega
+    rw [hbij, ← hS_eq]
+    have hgrp := Finset.sum_fiberwise_of_maps_to (s := S.powerset) (t := range (S.card + 1))
+      (g := Finset.card) (f := fun τ ↦ (Polynomial.X - 1 : Polynomial ℤ) ^ (S.card - τ.card))
+      fun τ hτ ↦ mem_range.mpr (Nat.lt_succ_of_le (Finset.card_le_card (mem_powerset.mp hτ)))
+    rw [← hgrp]
+    have hbin := (Commute.all (1 : Polynomial ℤ) (Polynomial.X - 1)).add_pow S.card
+    simp only [one_pow, one_mul, add_sub_cancel] at hbin
+    rw [hbin]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have hc' : (S.powerset.filter fun τ ↦ τ.card = j).card = S.card.choose j := by
+      rw [← Finset.powersetCard_eq_filter, Finset.card_powersetCard]
+    trans ∑ _τ ∈ S.powerset.filter (fun τ ↦ τ.card = j),
+        (Polynomial.X - 1 : Polynomial ℤ) ^ (S.card - j)
+    · exact Finset.sum_congr rfl fun τ hτ ↦ by rw [(mem_filter.mp hτ).2]
+    · rw [Finset.sum_const, hc', nsmul_eq_mul]; ring
+  have hhPoly : (CombPolytope.mk d P.geomNerve).hPoly =
+      ∑ v ∈ V, (Polynomial.X : Polynomial ℤ) ^ (posSet v).card := by
+    rw [CombPolytope.hPoly_eq_sum_nerve (fun σ hσ ↦ hP.card_le_of_nonempty_faceSet
+      (mem_geomNerve_iff.mp hσ))]
+    dsimp only
+    rw [hpart, Finset.sum_biUnion hdisj, Finset.sum_congr rfl hI_sum]
+  have huniq : ∃! v ∈ V, negSet v = ∅ := by
+    have hemp_mem : (∅ : Finset F) ∈ P.geomNerve := by
+      rw [mem_geomNerve_iff, faceSet_empty]
+      exact hP.nonempty
+    rw [hpart, mem_biUnion] at hemp_mem
+    obtain ⟨v₀, hv₀V, hv₀I⟩ := hemp_mem
+    have hv₀_neg : negSet v₀ = ∅ := Finset.subset_empty.mp (mem_filter.mp hv₀I).2
+    refine ⟨v₀, ⟨hv₀V, hv₀_neg⟩, fun v ⟨hvV, hv_neg⟩ ↦ ?_⟩
+    by_contra hne
+    have hvI : (∅ : Finset F) ∈ I v :=
+      mem_filter.mpr ⟨mem_powerset.mpr (Finset.empty_subset _), hv_neg ▸ Subset.rfl⟩
+    exact Finset.disjoint_left.mp (hdisj hvV hv₀V hne) hvI hv₀I
+  exact ⟨hhPoly, huniq⟩
+
+private lemma hVector_dehnSommerville_of_isCompactSimpleHPolytope {F : Type*} [Fintype F]
+    {d : ℕ} {P : GeomHPolytope F d} (hP : P.IsCompactSimpleHPolytope) :
+    (CombPolytope.mk d P.geomNerve).hVector 0 = 1 ∧
+      ∀ i ≤ d, (CombPolytope.mk d P.geomNerve).hVector (d - i) =
+        (CombPolytope.mk d P.geomNerve).hVector i := by
+  classical
+  let V := hP.finite_vertices.toFinset
+  have hex_u : ∀ v : Fin d → ℝ, ∃ u_v : F → (Fin d → ℝ),
+      v ∈ P.vertices → ∀ f ∈ P.activeFacets v, ∀ g ∈ P.activeFacets v,
+        P.normal g ⬝ᵥ u_v f = if g = f then 1 else 0 := fun v ↦ by
+    by_cases hv : v ∈ P.vertices
+    · obtain ⟨hvC, hv_card⟩ := mem_vertices_iff.mp hv
+      obtain ⟨u_sub, hu_sub⟩ := hP.exists_dual_vectors_of_card_eq
+        ⟨v, (subset_activeFacets_iff_mem_faceSet hvC).mp Subset.rfl⟩ hv_card
+      refine ⟨fun f ↦ if hf : f ∈ P.activeFacets v then u_sub ⟨f, hf⟩ else 0, fun _ f hf g hg ↦ ?_⟩
+      have hdite : (if hf' : f ∈ P.activeFacets v then u_sub ⟨f, hf'⟩ else 0) = u_sub ⟨f, hf⟩ := by
+        simp only [hf, ↓reduceDIte]
+      dsimp only
+      rw [hdite]
+      simpa only [Subtype.mk.injEq] using hu_sub ⟨f, hf⟩ ⟨g, hg⟩
+    · exact ⟨fun _ ↦ 0, fun h ↦ absurd h hv⟩
+  choose u hu_dual using hex_u
+  let S₁ : Finset (Fin d → ℝ) :=
+    ((V ×ˢ V).filter fun p ↦ p.1 ≠ p.2).image fun p ↦ p.1 - p.2
+  let S₂ : Finset (Fin d → ℝ) :=
+    V.biUnion fun v ↦ (P.activeFacets v).image (u v)
+  have hS_ne : ∀ w ∈ S₁ ∪ S₂, w ≠ 0 := by
+    intro w hw
+    rcases mem_union.mp hw with hw₁ | hw₂
+    · obtain ⟨p, hp, rfl⟩ := mem_image.mp hw₁
+      exact sub_ne_zero.mpr (mem_filter.mp hp).2
+    · obtain ⟨v, hv, hwv⟩ := mem_biUnion.mp hw₂
+      obtain ⟨f, hf, rfl⟩ := mem_image.mp hwv
+      intro h0
+      have hvV := hP.finite_vertices.mem_toFinset.mp hv
+      have h1 := hu_dual v hvV f hf f hf
+      rw [h0, dotProduct_zero, ite_eq_left_iff.mpr fun h ↦ absurd rfl h] at h1
+      exact zero_ne_one h1
+  obtain ⟨c, hc⟩ := exists_dotProduct_ne_zero (S₁ ∪ S₂) hS_ne
+  have hc_inj : ∀ v₁ ∈ P.vertices, ∀ v₂ ∈ P.vertices, v₁ ≠ v₂ → c ⬝ᵥ v₁ ≠ c ⬝ᵥ v₂ :=
+    fun v₁ hv₁ v₂ hv₂ hne hEq ↦
+      hc (v₁ - v₂) (mem_union_left _ (mem_image.mpr ⟨(v₁, v₂), mem_filter.mpr
+        ⟨mem_product.mpr ⟨hP.finite_vertices.mem_toFinset.mpr hv₁,
+          hP.finite_vertices.mem_toFinset.mpr hv₂⟩, hne⟩, rfl⟩))
+        (by rw [dotProduct_sub, hEq, sub_self])
+  have hc_dual : ∀ v ∈ P.vertices, ∀ f ∈ P.activeFacets v, c ⬝ᵥ u v f ≠ 0 :=
+    fun v hv f hf ↦ hc (u v f) (mem_union_right _ (mem_biUnion.mpr
+      ⟨v, hP.finite_vertices.mem_toFinset.mpr hv, mem_image.mpr ⟨f, hf, rfl⟩⟩))
+  have hnc_inj : ∀ v₁ ∈ P.vertices, ∀ v₂ ∈ P.vertices, v₁ ≠ v₂ → (-c) ⬝ᵥ v₁ ≠ (-c) ⬝ᵥ v₂ :=
+    fun v₁ hv₁ v₂ hv₂ hne hEq ↦ hc_inj v₁ hv₁ v₂ hv₂ hne (by
+      rw [neg_dotProduct, neg_dotProduct] at hEq; linarith)
+  have hnc_dual : ∀ v ∈ P.vertices, ∀ f ∈ P.activeFacets v, (-c) ⬝ᵥ u v f ≠ 0 :=
+    fun v hv f hf h0 ↦ hc_dual v hv f hf (by rw [neg_dotProduct] at h0; linarith)
+  obtain ⟨hhPoly_c, _⟩ := hPoly_eq_sum_posSet hP u hu_dual c hc_inj hc_dual
+  obtain ⟨hhPoly_nc, huniq_nc⟩ := hPoly_eq_sum_posSet hP u hu_dual (-c) hnc_inj hnc_dual
+  let posC (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ 0 < c ⬝ᵥ u v f
+  let negC (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ c ⬝ᵥ u v f < 0
+  let posNC (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ 0 < (-c) ⬝ᵥ u v f
+  let negNC (v : Fin d → ℝ) := (P.activeFacets v).filter fun f ↦ (-c) ⬝ᵥ u v f < 0
+  have hposNC_eq : ∀ v, posNC v = negC v := fun v ↦ by
+    ext f; simp only [posNC, negC, mem_filter, neg_dotProduct]; constructor <;> rintro ⟨h1, h2⟩ <;>
+      exact ⟨h1, by linarith⟩
+  have hnegNC_eq : ∀ v, negNC v = posC v := fun v ↦ by
+    ext f; simp only [negNC, posC, mem_filter, neg_dotProduct]; constructor <;> rintro ⟨h1, h2⟩ <;>
+      exact ⟨h1, by linarith⟩
+  have hsum_card : ∀ v ∈ V, (posC v).card + (negC v).card = d := fun v hv ↦ by
+    have hvV := hP.finite_vertices.mem_toFinset.mp hv
+    have hdisj_pn : Disjoint (posC v) (negC v) :=
+      Finset.disjoint_left.mpr fun _ h1 h2 ↦ lt_asymm (mem_filter.mp h1).2 (mem_filter.mp h2).2
+    have hunion : posC v ∪ negC v = P.activeFacets v := by
+      ext f; simp only [posC, negC, mem_union, mem_filter]
+      constructor
+      · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+      · intro hf
+        rcases lt_or_gt_of_ne (hc_dual v hvV f hf) with hlt | hgt
+        · exact Or.inr ⟨hf, hlt⟩
+        · exact Or.inl ⟨hf, hgt⟩
+    rw [← Finset.card_union_of_disjoint hdisj_pn, hunion, (mem_vertices_iff.mp hvV).2]
+  constructor
+  · rw [CombPolytope.hVector_def, hhPoly_c, Polynomial.finsetSum_coeff]
+    simp only [Polynomial.coeff_X_pow]
+    obtain ⟨v₀, ⟨hv₀V, hv₀_negNC⟩, hv₀_uniq⟩ := huniq_nc
+    have hv₀_posC : posC v₀ = ∅ := (hnegNC_eq v₀).symm.trans hv₀_negNC
+    rw [Finset.sum_eq_single v₀]
+    · simp [posC, hv₀_posC]
+    · intro v hvV hne
+      exact ite_eq_right_iff.mpr fun h0 ↦ absurd
+        (hv₀_uniq v ⟨hvV, (hnegNC_eq v).trans (Finset.card_eq_zero.mp h0.symm)⟩) hne
+    · intro h; exact absurd hv₀V h
+  · intro i hi
+    rw [CombPolytope.hVector_def, hhPoly_c, Polynomial.finsetSum_coeff,
+      CombPolytope.hVector_def, hhPoly_nc, Polynomial.finsetSum_coeff]
+    refine Finset.sum_congr rfl fun v hv ↦ ?_
+    simp only [Polynomial.coeff_X_pow]
+    have hcard_nc : (posNC v).card = d - (posC v).card := by
+      rw [hposNC_eq v]; have := hsum_card v hv; omega
+    have hcard_le : (posC v).card ≤ d := by have := hsum_card v hv; omega
+    change (if d - i = (posC v).card then (1 : ℤ) else 0) =
+      if i = (posNC v).card then 1 else 0
+    rw [hcard_nc]
+    by_cases h : d - i = (posC v).card
+    · rw [ite_eq_left_iff.mpr fun hc' ↦ absurd h hc',
+        ite_eq_left_iff.mpr fun hc' ↦ absurd (by omega) hc']
+    · rw [ite_eq_right_iff.mpr fun hc' ↦ absurd hc' h,
+        ite_eq_right_iff.mpr fun hc' ↦ absurd (by omega) h]
+
 /-- **Simultaneous slice-and-cap realization of a Macaulay $M$-sequence**: for every `k ≥ 1` and
 every `g : ℕ → ℕ` satisfying `IsMacaulaySeq k g` with `1 ≤ g 1`, setting `D = 2 * k + 1`,
 `m = g 1`, and `n = m + 2 * k + 1`, there exist a compact simple $H$-polytope
@@ -411,13 +812,13 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
   let φ : (Fin (2 * k) → ℝ) ≃ₗ[ℝ] LinearMap.ker zLin :=
     LinearEquiv.ofFinrankEq _ _ (by rw [Module.finrank_fin_fun, hker_rank])
   let P_even : GeomHPolytope (Fin n) (2 * k) :=
-    { normal := fun i a ↦ (mcDual (D := D) t).normal i ⬝ᵥ (φ (Pi.single a 1)).1
+    { normal := fun i a ↦ (mcDual (D := D) t).normal i ⬝ᵥ (φ (Pi.single a 1)).val
       bound := fun i ↦ 1 - (mcDual (D := D) t).normal i ⬝ᵥ y₀ }
   let P_odd : GeomHPolytope (Fin (n + 1)) D :=
     { normal := Fin.cases (-z') (mcDual (D := D) t).normal
       bound := Fin.cases (-1) (fun _ ↦ 1) }
   have hPe_dot : ∀ (i : Fin n) (x : Fin (2 * k) → ℝ),
-      P_even.normal i ⬝ᵥ x = (mcDual (D := D) t).normal i ⬝ᵥ (φ x).1 := fun i x ↦ by
+      P_even.normal i ⬝ᵥ x = (mcDual (D := D) t).normal i ⬝ᵥ (φ x).val := fun i x ↦ by
     have hx_eq : x = ∑ a : Fin (2 * k), x a • Pi.single a (1 : ℝ) := by
       ext b; simp [Finset.sum_apply, Pi.single_apply]
     conv_rhs => rw [hx_eq, map_sum]
@@ -425,28 +826,28 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_smul, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hψ_z : ∀ x : Fin (2 * k) → ℝ, z' ⬝ᵥ (y₀ + (φ x).1) = 1 := fun x ↦ by
-    have h0 : z' ⬝ᵥ (φ x).1 = 0 := LinearMap.mem_ker.mp (φ x).2
+  have hψ_z : ∀ x : Fin (2 * k) → ℝ, z' ⬝ᵥ (y₀ + (φ x).val) = 1 := fun x ↦ by
+    have h0 : z' ⬝ᵥ (φ x).val = 0 := LinearMap.mem_ker.mp (φ x).property
     rw [dotProduct_add, hy₀_z, h0, add_zero]
   have hψ_carrier : ∀ x : Fin (2 * k) → ℝ,
-      x ∈ P_even.carrier ↔ y₀ + (φ x).1 ∈ (mcDual (D := D) t).carrier := fun x ↦ by
+      x ∈ P_even.carrier ↔ y₀ + (φ x).val ∈ (mcDual (D := D) t).carrier := fun x ↦ by
     simp only [mem_carrier_iff, mcDual_bound]
     refine forall_congr' fun i ↦ ?_
     rw [hPe_dot i x, dotProduct_add]; dsimp only [P_even]
     constructor <;> intro h <;> linarith
   have hψ_faceSet : ∀ (σ : Finset (Fin n)) (x : Fin (2 * k) → ℝ),
-      x ∈ P_even.faceSet σ ↔ y₀ + (φ x).1 ∈ (mcDual (D := D) t).faceSet σ := fun σ x ↦ by
+      x ∈ P_even.faceSet σ ↔ y₀ + (φ x).val ∈ (mcDual (D := D) t).faceSet σ := fun σ x ↦ by
     simp only [mem_faceSet_iff, hψ_carrier, mcDual_bound]
     refine and_congr_right fun _ ↦ forall₂_congr fun i _ ↦ ?_
     rw [hPe_dot i x, dotProduct_add]; dsimp only [P_even]
     constructor <;> intro h <;> linarith
-  have hψ_surj : ∀ y : Fin D → ℝ, z' ⬝ᵥ y = 1 → ∃ x : Fin (2 * k) → ℝ, y₀ + (φ x).1 = y := by
+  have hψ_surj : ∀ y : Fin D → ℝ, z' ⬝ᵥ y = 1 → ∃ x : Fin (2 * k) → ℝ, y₀ + (φ x).val = y := by
     intro y hyz
     have hmem : y - y₀ ∈ LinearMap.ker zLin := by
       rw [LinearMap.mem_ker]; change z' ⬝ᵥ (y - y₀) = 0
       rw [dotProduct_sub, hyz, hy₀_z, sub_self]
     refine ⟨φ.symm ⟨y - y₀, hmem⟩, ?_⟩
-    have h2 : (φ (φ.symm ⟨y - y₀, hmem⟩)).1 = y - y₀ :=
+    have h2 : (φ (φ.symm ⟨y - y₀, hmem⟩)).val = y - y₀ :=
       congrArg Subtype.val (φ.apply_symm_apply ⟨y - y₀, hmem⟩)
     rw [h2]; abel
   have hPo_carrier : ∀ y : Fin D → ℝ,
@@ -481,17 +882,17 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
           (fun ⟨a, ha, h'⟩ ↦ Fin.succ_injective _ h' ▸ ha)⟩) j
   have halpha_zero : ∀ {S : Finset (Fin n)} {y : Fin D → ℝ} {c : S → ℝ} {α : ℝ},
       y ∈ (mcDual (D := D) t).faceSet S → z' ⬝ᵥ y = 1 →
-      (∑ i : S, c i • (mcDual (D := D) t).normal i.1) = α • z' → α = 0 := by
+      (∑ i : S, c i • (mcDual (D := D) t).normal i.val) = α • z' → α = 0 := by
     intro S y c α hyS hyz hw_eq
     have hdot_S : ∀ x ∈ (mcDual (D := D) t).faceSet S,
-        (∑ i : S, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ x = ∑ i : S, c i := fun x hx ↦ by
-      calc (∑ i : S, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ x
-          = ∑ i : S, c i * ((mcDual (D := D) t).normal i.1 ⬝ᵥ x) := by
+        (∑ i : S, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ x = ∑ i : S, c i := fun x hx ↦ by
+      calc (∑ i : S, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ x
+          = ∑ i : S, c i * ((mcDual (D := D) t).normal i.val ⬝ᵥ x) := by
             simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
               Finset.sum_mul, Finset.mul_sum, mul_assoc]
             rw [Finset.sum_comm]
         _ = ∑ i : S, c i := Finset.sum_congr rfl fun i _ ↦ by
-            rw [(mem_faceSet_iff.mp hx).2 i.1 i.2, mcDual_bound, mul_one]
+            rw [(mem_faceSet_iff.mp hx).2 i.val i.property, mcDual_bound, mul_one]
     have hsum_y : ∑ i : S, c i = α := by
       have h1 := hdot_S y hyS; rw [hw_eq, smul_dotProduct, hyz, smul_eq_mul,
         mul_one] at h1; exact h1.symm
@@ -520,12 +921,12 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
       (isBounded_mcDual hn ht)
     rw [Metric.isBounded_iff_subset_closedBall (0 : Fin (2 * k) → ℝ)]
     refine ⟨‖φ_inv‖ * (R + ‖y₀‖), fun x hx ↦ ?_⟩
-    have hy_norm : ‖y₀ + (φ x).1‖ ≤ R := by
+    have hy_norm : ‖y₀ + (φ x).val‖ ≤ R := by
       simpa [Metric.mem_closedBall, dist_zero_right] using hR ((hψ_carrier x).mp hx)
     have hφ_norm : ‖φ x‖ ≤ R + ‖y₀‖ := by
-      have h1 : ‖(φ x).1‖ ≤ ‖y₀ + (φ x).1‖ + ‖y₀‖ := by
-        simpa using norm_sub_le (y₀ + (φ x).1) y₀
-      change ‖(φ x).1‖ ≤ R + ‖y₀‖
+      have h1 : ‖(φ x).val‖ ≤ ‖y₀ + (φ x).val‖ + ‖y₀‖ := by
+        simpa using norm_sub_le (y₀ + (φ x).val) y₀
+      change ‖(φ x).val‖ ≤ R + ‖y₀‖
       linarith
     rw [Metric.mem_closedBall, dist_zero_right]
     have hx_eq : x = φ_inv (φ x) := by simp [φ_inv]
@@ -536,25 +937,25 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
       rw [hPe_dot i 0, map_zero]; simp only [ZeroMemClass.coe_zero, dotProduct_zero, P_even]
       linarith [hy₀_int i]⟩
   have hPe_simple : ∀ σ : Finset (Fin n), (P_even.faceSet σ).Nonempty →
-      LinearIndependent ℝ (fun i : σ ↦ P_even.normal i.1) := by
+      LinearIndependent ℝ (fun i : σ ↦ P_even.normal i.val) := by
     intro σ ⟨x, hx⟩
     have hy_face := (hψ_faceSet σ x).mp hx
     have hli_mc := linearIndependent_mcDual_of_faceSet ht ⟨_, hy_face⟩
     rw [Fintype.linearIndependent_iff]; intro c hc
-    let w : Fin D → ℝ := ∑ i : σ, c i • (mcDual (D := D) t).normal i.1
+    let w : Fin D → ℝ := ∑ i : σ, c i • (mcDual (D := D) t).normal i.val
     have hw_ker : ∀ u : Fin D → ℝ, z' ⬝ᵥ u = 0 → w ⬝ᵥ u = 0 := by
       intro u huz
       let x' := φ.symm ⟨u, huz⟩
-      have hx' : (φ x').1 = u := congrArg Subtype.val (φ.apply_symm_apply ⟨u, huz⟩)
-      have hdot : (∑ i : σ, c i • P_even.normal i.1) ⬝ᵥ x' = 0 := by rw [hc]; simp
-      calc w ⬝ᵥ u = (∑ i : σ, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ (φ x').1 := by rw [hx']
-        _ = ∑ i : σ, c i * ((mcDual (D := D) t).normal i.1 ⬝ᵥ (φ x').1) := by
+      have hx' : (φ x').val = u := congrArg Subtype.val (φ.apply_symm_apply ⟨u, huz⟩)
+      have hdot : (∑ i : σ, c i • P_even.normal i.val) ⬝ᵥ x' = 0 := by rw [hc]; simp
+      calc w ⬝ᵥ u = (∑ i : σ, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ (φ x').val := by rw [hx']
+        _ = ∑ i : σ, c i * ((mcDual (D := D) t).normal i.val ⬝ᵥ (φ x').val) := by
             simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
               Finset.sum_mul, Finset.mul_sum, mul_assoc]
             rw [Finset.sum_comm]
-        _ = ∑ i : σ, c i * (P_even.normal i.1 ⬝ᵥ x') :=
-            Finset.sum_congr rfl fun i _ ↦ by rw [hPe_dot i.1 x']
-        _ = (∑ i : σ, c i • P_even.normal i.1) ⬝ᵥ x' := by
+        _ = ∑ i : σ, c i * (P_even.normal i.val ⬝ᵥ x') :=
+            Finset.sum_congr rfl fun i _ ↦ by rw [hPe_dot i.val x']
+        _ = (∑ i : σ, c i • P_even.normal i.val) ⬝ᵥ x' := by
             simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
               Finset.sum_mul, Finset.mul_sum, mul_assoc]
             rw [Finset.sum_comm]
@@ -618,12 +1019,12 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
         simpa using mem_carrier_iff.mp hw₀P i
       nlinarith
   have hPo_simple : ∀ τ : Finset (Fin (n + 1)), (P_odd.faceSet τ).Nonempty →
-      LinearIndependent ℝ (fun j : τ ↦ P_odd.normal j.1) := by
+      LinearIndependent ℝ (fun j : τ ↦ P_odd.normal j.val) := by
     intro τ ⟨y, hy⟩
     obtain ⟨hyP, hyτ⟩ := mem_faceSet_iff.mp hy
     have hyC : y ∈ (mcDual (D := D) t).carrier := ((hPo_carrier y).mp hyP).1
     let S := succPart τ
-    have hi_mem : ∀ i : S, i.1.succ ∈ τ := fun i ↦ (mem_filter.mp i.2).2
+    have hi_mem : ∀ i : S, i.val.succ ∈ τ := fun i ↦ (mem_filter.mp i.property).2
     have hyS : y ∈ (mcDual (D := D) t).faceSet S :=
       mem_faceSet_iff.mpr ⟨hyC, fun i hi ↦ by
         have h := hyτ i.succ (mem_filter.mp hi).2; simpa [P_odd] using h⟩
@@ -632,50 +1033,50 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
     by_cases h0 : (0 : Fin (n + 1)) ∈ τ
     · have hyz : z' ⬝ᵥ y = 1 := (hPo_act0 y).mp (mem_activeFacets_iff.mpr (hyτ 0 h0))
       let c₀ : ℝ := c ⟨0, h0⟩
-      let cS : S → ℝ := fun i ↦ c ⟨i.1.succ, hi_mem i⟩
-      have hsplit_sum : ∑ j : τ, c j • P_odd.normal j.1 =
-          c₀ • (-z') + ∑ i : S, cS i • (mcDual (D := D) t).normal i.1 := by
+      let cS : S → ℝ := fun i ↦ c ⟨i.val.succ, hi_mem i⟩
+      have hsplit_sum : ∑ j : τ, c j • P_odd.normal j.val =
+          c₀ • (-z') + ∑ i : S, cS i • (mcDual (D := D) t).normal i.val := by
         rw [← Finset.add_sum_erase _ _ (mem_univ (⟨0, h0⟩ : τ))]
         congr 1
-        refine (Finset.sum_bij (fun i _ ↦ (⟨i.1.succ, hi_mem i⟩ : τ))
-          (fun i _ ↦ mem_erase.mpr ⟨fun h ↦ Fin.succ_ne_zero i.1 (congrArg Subtype.val h),
+        refine (Finset.sum_bij (fun i _ ↦ (⟨i.val.succ, hi_mem i⟩ : τ))
+          (fun i _ ↦ mem_erase.mpr ⟨fun h ↦ Fin.succ_ne_zero i.val (congrArg Subtype.val h),
             mem_univ _⟩)
           (fun _ _ _ _ h ↦ Subtype.ext (Fin.succ_injective _ (congrArg Subtype.val h)))
           (fun j hj ↦ by
-            have hj0 : j.1 ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Subtype.ext h)
+            have hj0 : j.val ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Subtype.ext h)
             obtain ⟨i, hi⟩ := Fin.exists_succ_eq.mpr hj0
-            exact ⟨⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.2⟩⟩, mem_univ _, Subtype.ext hi⟩)
+            exact ⟨⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.property⟩⟩, mem_univ _, Subtype.ext hi⟩)
           (fun i _ ↦ by simp [P_odd, cS])).symm
-      have hw_eq : (∑ i : S, cS i • (mcDual (D := D) t).normal i.1) = c₀ • z' := by
+      have hw_eq : (∑ i : S, cS i • (mcDual (D := D) t).normal i.val) = c₀ • z' := by
         rw [hsplit_sum, smul_neg] at hc
         exact eq_of_sub_eq_zero (by rw [sub_eq_add_neg, add_comm]; exact hc)
       have hc₀0 : c₀ = 0 := halpha_zero hyS hyz hw_eq
       rw [hc₀0, zero_smul] at hw_eq
       have hcS0 := Fintype.linearIndependent_iff.mp hli_S cS hw_eq
       intro j
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · have hj_eq : j = ⟨0, h0⟩ := Subtype.ext hj0; rw [hj_eq]; exact hc₀0
       · obtain ⟨i, hi⟩ := Fin.exists_succ_eq.mpr hj0
-        have hj_eq : j = ⟨i.succ, hi ▸ j.2⟩ := Subtype.ext hi.symm
-        rw [hj_eq]; exact hcS0 ⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.2⟩⟩
-    · have hsum_eq : ∑ i : S, c ⟨i.1.succ, hi_mem i⟩ •
-          (mcDual (D := D) t).normal i.1 = 0 := by
+        have hj_eq : j = ⟨i.succ, hi ▸ j.property⟩ := Subtype.ext hi.symm
+        rw [hj_eq]; exact hcS0 ⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.property⟩⟩
+    · have hsum_eq : ∑ i : S, c ⟨i.val.succ, hi_mem i⟩ •
+          (mcDual (D := D) t).normal i.val = 0 := by
         rw [← hc]
-        refine Finset.sum_bij (fun i _ ↦ (⟨i.1.succ, hi_mem i⟩ : τ))
+        refine Finset.sum_bij (fun i _ ↦ (⟨i.val.succ, hi_mem i⟩ : τ))
           (fun _ _ ↦ mem_univ _)
           (fun _ _ _ _ h ↦ Subtype.ext (Fin.succ_injective _ (congrArg Subtype.val h)))
           (fun j _ ↦ by
-            have hj0 : j.1 ≠ 0 := fun h ↦ h0 (h ▸ j.2)
+            have hj0 : j.val ≠ 0 := fun h ↦ h0 (h ▸ j.property)
             obtain ⟨i, hi⟩ := Fin.exists_succ_eq.mpr hj0
-            exact ⟨⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.2⟩⟩, mem_univ _, Subtype.ext hi⟩)
+            exact ⟨⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.property⟩⟩, mem_univ _, Subtype.ext hi⟩)
           (fun i _ ↦ by simp [P_odd])
       have hcS0 := Fintype.linearIndependent_iff.mp hli_S
-        (fun i : S ↦ c ⟨i.1.succ, hi_mem i⟩) hsum_eq
+        (fun i : S ↦ c ⟨i.val.succ, hi_mem i⟩) hsum_eq
       intro j
-      have hj0 : j.1 ≠ 0 := fun h ↦ h0 (h ▸ j.2)
+      have hj0 : j.val ≠ 0 := fun h ↦ h0 (h ▸ j.property)
       obtain ⟨i, hi⟩ := Fin.exists_succ_eq.mpr hj0
-      have hj_eq : j = ⟨i.succ, hi ▸ j.2⟩ := Subtype.ext hi.symm
-      rw [hj_eq]; exact hcS0 ⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.2⟩⟩
+      have hj_eq : j = ⟨i.succ, hi ▸ j.property⟩ := Subtype.ext hi.symm
+      rw [hj_eq]; exact hcS0 ⟨i, mem_filter.mpr ⟨mem_univ i, hi ▸ j.property⟩⟩
   have hPo_irred : ∀ j : Fin (n + 1), ∃ y ∈ P_odd.carrier, P_odd.activeFacets y = {j} := by
     intro j
     refine exists_activeFacets_eq_singleton_of_geomSimple hPo_simple ?_
@@ -725,7 +1126,7 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
         have hy_vactC : (mcDual (D := D) t).activeFacets y_v = G₀ := by
           ext i; simp only [G₀, succPart, mem_filter, mem_univ, true_and, G, hPo_actS]
         let L_G : (Fin D → ℝ) →ₗ[ℝ] (G₀ → ℝ) :=
-          { toFun := fun u i ↦ (mcDual (D := D) t).normal i.1 ⬝ᵥ u
+          { toFun := fun u i ↦ (mcDual (D := D) t).normal i.val ⬝ᵥ u
             map_add' := fun u₁ u₂ ↦ by ext i; exact dotProduct_add _ u₁ u₂
             map_smul' := fun r u ↦ by ext i; simp [dotProduct_smul] }
         have hker_ne : LinearMap.ker L_G ≠ ⊥ := by
@@ -743,7 +1144,7 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
           intro h0
           have hli := hPo_simple G ⟨y_v, (subset_activeFacets_iff_mem_faceSet hy_vP).mp Subset.rfl⟩
           let M' : (G → ℝ) →ₗ[ℝ] (Fin D → ℝ) :=
-            { toFun := fun c ↦ ∑ j : G, c j • P_odd.normal j.1
+            { toFun := fun c ↦ ∑ j : G, c j • P_odd.normal j.val
               map_add' := fun c₁ c₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
               map_smul' := fun r c ↦ by simp [Finset.smul_sum, mul_smul] }
           have hM'_inj : Function.Injective M' := by
@@ -755,8 +1156,8 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
           obtain ⟨c, hc⟩ :=
             (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr).mp hM'_inj u₀
           have hu0_sq : u₀ ⬝ᵥ u₀ = 0 := by
-            calc u₀ ⬝ᵥ u₀ = (∑ j : G, c j • P_odd.normal j.1) ⬝ᵥ u₀ := by rw [← hc]; rfl
-              _ = ∑ j : G, c j * (P_odd.normal j.1 ⬝ᵥ u₀) := by
+            calc u₀ ⬝ᵥ u₀ = (∑ j : G, c j • P_odd.normal j.val) ⬝ᵥ u₀ := by rw [← hc]; rfl
+              _ = ∑ j : G, c j * (P_odd.normal j.val ⬝ᵥ u₀) := by
                   simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
                     Finset.sum_mul, Finset.mul_sum, mul_assoc]
                   rw [Finset.sum_comm]
@@ -843,7 +1244,7 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
       exact ⟨x, (hψ_faceSet σ x).mpr (hx.symm ▸ hyS)⟩
     · rintro ⟨x, hx⟩
       have hyS := (hψ_faceSet σ x).mp hx
-      refine ⟨y₀ + (φ x).1, mem_faceSet_iff.mpr
+      refine ⟨y₀ + (φ x).val, mem_faceSet_iff.mpr
         ⟨(hPo_carrier _).mpr ⟨(mem_faceSet_iff.mp hyS).1, (hψ_z x).ge⟩, fun j hj ↦ ?_⟩⟩
       rcases mem_insert.mp hj with rfl | hmap
       · exact mem_activeFacets_iff.mp ((hPo_act0 _).mpr (hψ_z x))
@@ -910,15 +1311,17 @@ theorem exists_slice_and_cap_of_isMacaulaySeq {k : ℕ} (hk : 1 ≤ k) {g : ℕ 
     intro i hi
     induction i with
     | zero =>
-      rw [(IsCompactSimpleHPolytope.hVector_zero_eq_one hP_even), Finset.sum_range_one, hg.zero_eq]
+      rw [(hVector_dehnSommerville_of_isCompactSimpleHPolytope hP_even).1,
+        Finset.sum_range_one, hg.zero_eq]
       simp
     | succ j ih =>
       have hj_lt : j < k := by omega
       have hds_odd : C_odd.hVector (D - (j + 1)) = C_odd.hVector (j + 1) :=
-        (IsCompactSimpleHPolytope.hVector_sub_eq hP_odd) (by dsimp only [D]; omega)
+        (hVector_dehnSommerville_of_isCompactSimpleHPolytope hP_odd).2 (j + 1)
+          (by dsimp only [D]; omega)
       have hds_even : C_even.hVector (D - (j + 1)) = C_even.hVector j := by
         rw [show D - (j + 1) = 2 * k - j by dsimp only [D]; omega]
-        exact (IsCompactSimpleHPolytope.hVector_sub_eq hP_even) (by omega)
+        exact (hVector_dehnSommerville_of_isCompactSimpleHPolytope hP_even).2 j (by omega)
       have hstep := hh_coeff (D - (j + 1))
       have hsum_single :
           (∑ r ∈ range (k + 1), if D - (j + 1) = D - r then (g r : ℤ) else 0) =

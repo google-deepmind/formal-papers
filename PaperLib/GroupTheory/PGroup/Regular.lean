@@ -83,6 +83,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer, Berlin, 1967, Ch. III, §10, doi:10.1007/978-3-642-64981-3.
 * G. A. Fernández-Alcober, *An introduction to finite $p$-groups: regular $p$-groups and groups
   of maximal class*, Mat. Contemp. **20** (2001), 155–226.
+* Elena Maini, *Multi-EGS-groups: exponent of congruence quotients*, arXiv:2403.13715 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -344,7 +346,7 @@ private lemma commutator_closure_pair_eq_closure_conj {G : Type*} [Group G] (a b
   ext x
   constructor
   · rintro ⟨_, ⟨g, rfl⟩, rfl⟩
-    exact ⟨g.1, g.2, rfl⟩
+    exact ⟨g.val, g.property, rfl⟩
   · rintro ⟨g, hg, rfl⟩
     exact ⟨⟨g, hg⟩ * ⁅aL, bL⁆ * ⟨g, hg⟩⁻¹, ⟨⟨g, hg⟩, rfl⟩, rfl⟩
 

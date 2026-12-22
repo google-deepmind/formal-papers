@@ -84,6 +84,12 @@ Chiang (2005); Boyd, Kim, Vandenberghe, and Hassibi (2007)):
   `Optimization.condensationWeight_twoCoordMonomial_ones`,
   `Optimization.condensedApprox_twoCoordMonomial_ones_self`,
   `Optimization.condensedApprox_twoCoordMonomial_ones_four_one`.
+
+## References
+
+* Ali Kariminezhad, Soheil Gherekhloo, Aydin Sezgin, *Contact-less Material Probing with
+  Distributed Sensors: Joint Sensing and Communication Optimization*, arXiv:2205.08263 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

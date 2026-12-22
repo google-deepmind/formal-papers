@@ -18,19 +18,19 @@ nonuniform spacings `hL, hR > 0`, their Fornberg identification, sharp Taylor tr
 bounds, and the weighted symmetric positive definite factorization of 1D and 2D variable-grid
 interior Dirichlet operators:
 
-1. **Three-point uneven stencil weights and operators** (`\label{def:equidist-var-stencil}`,
-   `\label{thm:equidist-stencil-moments}`): `varDiff1Left`, `varDiff1Center`, `varDiff1Right`,
+1. **Three-point uneven stencil weights and operators** (
+ ): `varDiff1Left`, `varDiff1Center`, `varDiff1Right`,
    `varDiff2Left`, `varDiff2Center`, `varDiff2Right`, `varCentralDiff1`, `varCentralDiff2`,
    multidimensional coordinate variants `varCoordDiff1`, `varCoordDiff2`, exact Taylor moment
    uniqueness, middle-row identification with `NumericalAnalysis.fornbergDiffMatrix`, quadratic
    polynomial exactness, and uniform specialization (`hL = hR = h`).
-2. **Sharp Taylor truncation error estimates** (`\label{thm:equidist-truncation}`):
+2. **Sharp Taylor truncation error estimates**:
    `O(hL * hR)` first-derivative error bound for `C³` functions, `O(max hL hR)` second-derivative
    bound for `C³` functions, `C⁴` skew-expanded bound isolating the `(hR - hL) / 3 * f'''(x)`
    leading term, and multidimensional partial-derivative error bounds via
    `Curvilinear.partialDeriv`.
 3. **1D and 2D variable-grid Dirichlet matrices & weighted positivity**
-   (`\label{def:equidist-dirichlet-matrix}`, `\label{thm:equidist-dirichlet-posdef}`):
+:
    `gridStepVec`, `varGridWeight`, `varGridDiff1Matrix`, `varGridDiff2Matrix`,
    `varGridStiffnessMatrix`, exact bidiagonal factorization
    `-W_x * D_{2,x} = R_m * diagonal (h⁻¹) * R_mᵀ`, `Matrix.PosDef` of `varGridStiffnessMatrix` and
@@ -80,6 +80,8 @@ interior Dirichlet operators:
   SIAM, 2007. DOI: `10.1137/1.9780898717839`.
 * Weizhang Huang and Robert D. Russell, *Adaptive Moving Mesh Methods*, Applied Mathematical
   Sciences 174, Springer, 2010. DOI: `10.1007/978-1-4419-7916-2`.
+* Mário B. Amaro, *A practical recipe for variable-step finite differences via
+  equidistribution*, arXiv:2412.05598 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,7 +395,7 @@ theorem fornbergDiffMatrix_nonuniform3_one_row1 (x : ℝ) {hL hR : ℝ}
   ext j
   have hcol : (Lagrange.basis Finset.univ (nonuniform3Nodes x hL hR) j).degree <
       Fintype.card (Fin 3) := by
-    have hp := (lagrangeInterpLinearMap (nonuniform3Nodes x hL hR) (Pi.single j 1)).2
+    have hp := (lagrangeInterpLinearMap (nonuniform3Nodes x hL hR) (Pi.single j 1)).property
     rw [lagrangeInterpLinearMap_single] at hp
     exact Polynomial.mem_degreeLT.mp hp
   set p := Lagrange.basis Finset.univ (nonuniform3Nodes x hL hR) j
@@ -475,7 +477,7 @@ theorem fornbergDiffMatrix_nonuniform3_two_row1 (x : ℝ) {hL hR : ℝ}
   ext j
   have hcol : (Lagrange.basis Finset.univ (nonuniform3Nodes x hL hR) j).degree <
       Fintype.card (Fin 3) := by
-    have hp := (lagrangeInterpLinearMap (nonuniform3Nodes x hL hR) (Pi.single j 1)).2
+    have hp := (lagrangeInterpLinearMap (nonuniform3Nodes x hL hR) (Pi.single j 1)).property
     rw [lagrangeInterpLinearMap_single] at hp
     exact Polynomial.mem_degreeLT.mp hp
   set p := Lagrange.basis Finset.univ (nonuniform3Nodes x hL hR) j
@@ -928,9 +930,9 @@ nonuniform grid `x : Fin (m + 2) → ℝ` with homogeneous Dirichlet boundary va
   Matrix.of fun i j ↦
     let hL := gridStepVec x i.castSucc
     let hR := gridStepVec x i.succ
-    if i.1 = j.1 then varDiff1Center hL hR
-    else if j.1 + 1 = i.1 then varDiff1Left hL hR
-    else if i.1 + 1 = j.1 then varDiff1Right hL hR
+    if i.val = j.val then varDiff1Center hL hR
+    else if j.val + 1 = i.val then varDiff1Left hL hR
+    else if i.val + 1 = j.val then varDiff1Right hL hR
     else 0
 
 theorem varGridDiff1Matrix_def {m : ℕ} (x : Fin (m + 2) → ℝ) :
@@ -938,17 +940,17 @@ theorem varGridDiff1Matrix_def {m : ℕ} (x : Fin (m + 2) → ℝ) :
       Matrix.of fun i j ↦
         let hL := gridStepVec x i.castSucc
         let hR := gridStepVec x i.succ
-        if i.1 = j.1 then varDiff1Center hL hR
-        else if j.1 + 1 = i.1 then varDiff1Left hL hR
-        else if i.1 + 1 = j.1 then varDiff1Right hL hR
+        if i.val = j.val then varDiff1Center hL hR
+        else if j.val + 1 = i.val then varDiff1Left hL hR
+        else if i.val + 1 = j.val then varDiff1Right hL hR
         else 0 := rfl
 
 @[simp, grind =]
 theorem varGridDiff1Matrix_apply {m : ℕ} (x : Fin (m + 2) → ℝ) (i j : Fin m) :
     varGridDiff1Matrix x i j =
-      if i.1 = j.1 then varDiff1Center (gridStepVec x i.castSucc) (gridStepVec x i.succ)
-      else if j.1 + 1 = i.1 then varDiff1Left (gridStepVec x i.castSucc) (gridStepVec x i.succ)
-      else if i.1 + 1 = j.1 then varDiff1Right (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      if i.val = j.val then varDiff1Center (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      else if j.val + 1 = i.val then varDiff1Left (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      else if i.val + 1 = j.val then varDiff1Right (gridStepVec x i.castSucc) (gridStepVec x i.succ)
       else 0 := rfl
 
 /-- Interior Dirichlet second-derivative finite-difference matrix `D_{2,x} ∈ ℝ^{m × m}` on a
@@ -959,9 +961,9 @@ nonuniform grid `x : Fin (m + 2) → ℝ` with homogeneous Dirichlet boundary va
   Matrix.of fun i j ↦
     let hL := gridStepVec x i.castSucc
     let hR := gridStepVec x i.succ
-    if i.1 = j.1 then varDiff2Center hL hR
-    else if j.1 + 1 = i.1 then varDiff2Left hL hR
-    else if i.1 + 1 = j.1 then varDiff2Right hL hR
+    if i.val = j.val then varDiff2Center hL hR
+    else if j.val + 1 = i.val then varDiff2Left hL hR
+    else if i.val + 1 = j.val then varDiff2Right hL hR
     else 0
 
 theorem varGridDiff2Matrix_def {m : ℕ} (x : Fin (m + 2) → ℝ) :
@@ -969,17 +971,17 @@ theorem varGridDiff2Matrix_def {m : ℕ} (x : Fin (m + 2) → ℝ) :
       Matrix.of fun i j ↦
         let hL := gridStepVec x i.castSucc
         let hR := gridStepVec x i.succ
-        if i.1 = j.1 then varDiff2Center hL hR
-        else if j.1 + 1 = i.1 then varDiff2Left hL hR
-        else if i.1 + 1 = j.1 then varDiff2Right hL hR
+        if i.val = j.val then varDiff2Center hL hR
+        else if j.val + 1 = i.val then varDiff2Left hL hR
+        else if i.val + 1 = j.val then varDiff2Right hL hR
         else 0 := rfl
 
 @[simp, grind =]
 theorem varGridDiff2Matrix_apply {m : ℕ} (x : Fin (m + 2) → ℝ) (i j : Fin m) :
     varGridDiff2Matrix x i j =
-      if i.1 = j.1 then varDiff2Center (gridStepVec x i.castSucc) (gridStepVec x i.succ)
-      else if j.1 + 1 = i.1 then varDiff2Left (gridStepVec x i.castSucc) (gridStepVec x i.succ)
-      else if i.1 + 1 = j.1 then varDiff2Right (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      if i.val = j.val then varDiff2Center (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      else if j.val + 1 = i.val then varDiff2Left (gridStepVec x i.castSucc) (gridStepVec x i.succ)
+      else if i.val + 1 = j.val then varDiff2Right (gridStepVec x i.castSucc) (gridStepVec x i.succ)
       else 0 := rfl
 
 /-- Zero-extended nodal vector for homogeneous Dirichlet boundary conditions on `Fin m`. -/
@@ -995,77 +997,77 @@ Dirichlet padding at the boundary. -/
 theorem varGridDiff2Matrix_mulVec {m : ℕ} (x : Fin (m + 2) → ℝ) (u : Fin m → ℝ) (i : Fin m) :
     (varGridDiff2Matrix x *ᵥ u) i =
       varDiff2Left (gridStepVec x i.castSucc) (gridStepVec x i.succ) *
-          zeroPadDirichlet u i.1 +
+          zeroPadDirichlet u i.val +
         varDiff2Center (gridStepVec x i.castSucc) (gridStepVec x i.succ) * u i +
         varDiff2Right (gridStepVec x i.castSucc) (gridStepVec x i.succ) *
-          zeroPadDirichlet u (i.1 + 2) := by
+          zeroPadDirichlet u (i.val + 2) := by
   rw [Matrix.mulVec, dotProduct]
   let wL := varDiff2Left (gridStepVec x i.castSucc) (gridStepVec x i.succ)
   let wC := varDiff2Center (gridStepVec x i.castSucc) (gridStepVec x i.succ)
   let wR := varDiff2Right (gridStepVec x i.castSucc) (gridStepVec x i.succ)
   have hsum : (∑ j : Fin m, varGridDiff2Matrix x i j * u j) =
-      (if h : 0 < i.1 then wL * u ⟨i.1 - 1, by omega⟩ else 0) + wC * u i +
-        (if h : i.1 + 1 < m then wR * u ⟨i.1 + 1, h⟩ else 0) := by
+      (if h : 0 < i.val then wL * u ⟨i.val - 1, by omega⟩ else 0) + wC * u i +
+        (if h : i.val + 1 < m then wR * u ⟨i.val + 1, h⟩ else 0) := by
     have hsplit : ∀ j : Fin m,
         varGridDiff2Matrix x i j * u j =
           (if j = i then wC * u j else 0) +
-            (if j.1 + 1 = i.1 then wL * u j else 0) +
-            (if i.1 + 1 = j.1 then wR * u j else 0) := fun j ↦ by
+            (if j.val + 1 = i.val then wL * u j else 0) +
+            (if i.val + 1 = j.val then wR * u j else 0) := fun j ↦ by
       simp only [varGridDiff2Matrix_apply]
-      by_cases hij : i.1 = j.1
+      by_cases hij : i.val = j.val
       · have heq : j = i := Fin.ext hij.symm
         simp [hij, heq, wC]
       · have hne : j ≠ i := fun h ↦ hij (congrArg Fin.val h).symm
-        by_cases h1 : j.1 + 1 = i.1
-        · have h2 : ¬ i.1 + 1 = j.1 := by omega
+        by_cases h1 : j.val + 1 = i.val
+        · have h2 : ¬ i.val + 1 = j.val := by omega
           simp [hij, hne, h1, h2, wL]
-        · by_cases h2 : i.1 + 1 = j.1
+        · by_cases h2 : i.val + 1 = j.val
           · simp [hij, hne, h1, h2, wR]
           · simp [hij, hne, h1, h2]
     simp_rw [hsplit, Finset.sum_add_distrib]
     have hc : (∑ j : Fin m, if j = i then wC * u j else 0) = wC * u i := by simp
-    have hl : (∑ j : Fin m, if j.1 + 1 = i.1 then wL * u j else 0) =
-        if h : 0 < i.1 then wL * u ⟨i.1 - 1, by omega⟩ else 0 := by
+    have hl : (∑ j : Fin m, if j.val + 1 = i.val then wL * u j else 0) =
+        if h : 0 < i.val then wL * u ⟨i.val - 1, by omega⟩ else 0 := by
       split_ifs with hi0
-      · have hmem : (⟨i.1 - 1, by omega⟩ : Fin m) ∈ Finset.univ := Finset.mem_univ _
-        rw [Finset.sum_eq_single ⟨i.1 - 1, by omega⟩]
+      · have hmem : (⟨i.val - 1, by omega⟩ : Fin m) ∈ Finset.univ := Finset.mem_univ _
+        rw [Finset.sum_eq_single ⟨i.val - 1, by omega⟩]
         · simp [Nat.sub_add_cancel hi0]
         · intro b _ hb
-          have hne : b.1 + 1 ≠ i.1 := fun heq ↦ hb (Fin.ext (by simp; omega))
+          have hne : b.val + 1 ≠ i.val := fun heq ↦ hb (Fin.ext (by simp; omega))
           simp [hne]
         · intro h
           exact absurd hmem h
       · exact Finset.sum_eq_zero fun b _ ↦ by
-          have hne : b.1 + 1 ≠ i.1 := by omega
+          have hne : b.val + 1 ≠ i.val := by omega
           simp [hne]
-    have hr : (∑ j : Fin m, if i.1 + 1 = j.1 then wR * u j else 0) =
-        if h : i.1 + 1 < m then wR * u ⟨i.1 + 1, h⟩ else 0 := by
+    have hr : (∑ j : Fin m, if i.val + 1 = j.val then wR * u j else 0) =
+        if h : i.val + 1 < m then wR * u ⟨i.val + 1, h⟩ else 0 := by
       split_ifs with him
-      · have hmem : (⟨i.1 + 1, him⟩ : Fin m) ∈ Finset.univ := Finset.mem_univ _
-        rw [Finset.sum_eq_single ⟨i.1 + 1, him⟩]
+      · have hmem : (⟨i.val + 1, him⟩ : Fin m) ∈ Finset.univ := Finset.mem_univ _
+        rw [Finset.sum_eq_single ⟨i.val + 1, him⟩]
         · simp
         · intro b _ hb
-          have hne : i.1 + 1 ≠ b.1 := fun heq ↦ hb (Fin.ext heq.symm)
+          have hne : i.val + 1 ≠ b.val := fun heq ↦ hb (Fin.ext heq.symm)
           simp [hne]
         · intro h
           exact absurd hmem h
       · exact Finset.sum_eq_zero fun b _ ↦ by
-          have hne : i.1 + 1 ≠ b.1 := by omega
+          have hne : i.val + 1 ≠ b.val := by omega
           simp [hne]
     rw [hc, hl, hr]
     ring
   rw [hsum]
-  have hpadL : zeroPadDirichlet u i.1 = if h : 0 < i.1 then u ⟨i.1 - 1, by omega⟩ else 0 := by
+  have hpadL : zeroPadDirichlet u i.val = if h : 0 < i.val then u ⟨i.val - 1, by omega⟩ else 0 := by
     rw [zeroPadDirichlet_def]
-    by_cases hi0 : 0 < i.1
-    · have hlt : i.1 - 1 < m := by omega
+    by_cases hi0 : 0 < i.val
+    · have hlt : i.val - 1 < m := by omega
       simp [hi0.ne', hlt]
-    · have heq0 : i.1 = 0 := by omega
+    · have heq0 : i.val = 0 := by omega
       simp [heq0]
-  have hpadR : zeroPadDirichlet u (i.1 + 2) =
-      if h : i.1 + 1 < m then u ⟨i.1 + 1, h⟩ else 0 := by
+  have hpadR : zeroPadDirichlet u (i.val + 2) =
+      if h : i.val + 1 < m then u ⟨i.val + 1, h⟩ else 0 := by
     rw [zeroPadDirichlet_def]
-    by_cases hlt : i.1 + 1 < m <;> simp [hlt]
+    by_cases hlt : i.val + 1 < m <;> simp [hlt]
   rw [hpadL, hpadR]
   split_ifs <;> ring
 
@@ -1092,12 +1094,12 @@ theorem varGridStiffnessMatrix_eq_bidiag {m : ℕ} {x : Fin (m + 2) → ℝ} (hx
     have hpt : ∀ j : Fin (m + 1), Matrix.diffBidiagMatrix m i j * f j =
         (if j = i.castSucc then f j else 0) - (if j = i.succ then f j else 0) := fun j ↦ by
       rw [Matrix.diffBidiagMatrix_apply]
-      have hjc : j = i.castSucc ↔ i.1 = j.1 := by simp [Fin.ext_iff, eq_comm]
-      have hjs : j = i.succ ↔ i.1 + 1 = j.1 := by simp [Fin.ext_iff, eq_comm]
+      have hjc : j = i.castSucc ↔ i.val = j.val := by simp [Fin.ext_iff, eq_comm]
+      have hjs : j = i.succ ↔ i.val + 1 = j.val := by simp [Fin.ext_iff, eq_comm]
       simp_rw [hjc, hjs]
-      by_cases h1 : i.1 = j.1
+      by_cases h1 : i.val = j.val
       · simp [h1]
-      · by_cases h2 : i.1 + 1 = j.1 <;> simp [h1, h2]
+      · by_cases h2 : i.val + 1 = j.val <;> simp [h1, h2]
     simp_rw [hpt, Finset.sum_sub_distrib]
     simp
   rw [hrow fun j ↦ (Matrix.diagonal (fun j ↦ (gridStepVec x j)⁻¹) *
@@ -1109,14 +1111,14 @@ theorem varGridStiffnessMatrix_eq_bidiag {m : ℕ} {x : Fin (m + 2) → ℝ} (hx
   have hLpos := gridStepVec_pos hx i.castSucc
   have hRpos := gridStepVec_pos hx i.succ
   have hsum : gridStepVec x i.castSucc + gridStepVec x i.succ ≠ 0 := by linarith
-  by_cases hik : i.1 = k.1
+  by_cases hik : i.val = k.val
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hik h,
       ite_eq_left_iff.mpr fun h ↦ absurd hik.symm h,
       ite_eq_right_iff.mpr fun h ↦ absurd h (by omega),
-      ite_eq_left_iff.mpr fun h ↦ absurd (by omega : k.1 + 1 = i.1 + 1) h]
+      ite_eq_left_iff.mpr fun h ↦ absurd (by omega : k.val + 1 = i.val + 1) h]
     field_simp [hLpos.ne', hRpos.ne']
     ring
-  · by_cases h1 : k.1 + 1 = i.1
+  · by_cases h1 : k.val + 1 = i.val
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hik,
         ite_eq_left_iff.mpr fun h ↦ absurd h1 h,
         ite_eq_right_iff.mpr fun h ↦ absurd h (by omega),
@@ -1125,7 +1127,7 @@ theorem varGridStiffnessMatrix_eq_bidiag {m : ℕ} {x : Fin (m + 2) → ℝ} (hx
         ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)]
       field_simp [hLpos.ne', hRpos.ne', hsum]
       ring
-    · by_cases h2 : i.1 + 1 = k.1
+    · by_cases h2 : i.val + 1 = k.val
       · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hik,
           ite_eq_right_iff.mpr fun h ↦ absurd h h1,
           ite_eq_left_iff.mpr fun h ↦ absurd h2 h,

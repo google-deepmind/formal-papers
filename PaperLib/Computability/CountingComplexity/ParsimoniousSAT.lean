@@ -21,6 +21,12 @@ De Morgan gate (`gateOneInThreeClauses`), together with the concrete counterexam
   `countOneInThreeSAT_circuitSATToOneInThreeSAT`, `computableInPolyTime_circuitSATToOneInThreeSAT`.
 - **Non-parsimoniousness of Schaefer's gadget**: `schaeferGadgetClauses`,
   `schaeferGadget_not_parsimonious`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

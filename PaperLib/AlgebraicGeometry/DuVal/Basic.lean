@@ -49,6 +49,11 @@ Algebraic and combinatorial foundations of ADE Du Val surface singularities dire
   `AlgebraicGeometry.exists_ne_zero_eval_duValPoly_A_of_even`,
   `AlgebraicGeometry.exists_ne_zero_eval_duValPoly_complex`,
   `AlgebraicGeometry.exists_nontrivial_duVal_witnesses`.
+
+## References
+
+* Yoshinori Watanabe, *Log canonical threshold of du Val singularities*, arXiv:2312.16187 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -26,6 +26,11 @@ trees, and the edge--non-root bijection on rooted forests.
 - `SimpleGraph.IsRootedForest.rootOf`, `SimpleGraph.IsRootedForest.forestParent`,
   `SimpleGraph.IsRootedForest.forestParent_eq_iff`,
   `SimpleGraph.IsRootedForest.edgeEquivNonRoot`
+
+## References
+
+* Kenneth Levasseur, *"Pass the Buck" on a Rooted Tree*, arXiv:2101.02572 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,10 +171,10 @@ theorem isRootedForest_of_optionTree {T : SimpleGraph (Option V)} (hT : T.IsTree
   let ec := (optionComplIso T).connectedComponentEquiv
   let eqv := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT none
   let x := eqv.symm (ec c)
-  obtain ⟨r, hr_eq⟩ : ∃ r : V, x.1 = some r :=
-    match hx : x.1 with | none => absurd hx (T.ne_of_adj x.2).symm | some r => ⟨r, rfl⟩
+  obtain ⟨r, hr_eq⟩ : ∃ r : V, x.val = some r :=
+    match hx : x.val with | none => absurd hx (T.ne_of_adj x.property).symm | some r => ⟨r, rfl⟩
   have hr_mem : r ∈ {r : V | T.Adj none (some r)} := by
-    change T.Adj none (some r); rw [← hr_eq]; exact x.2
+    change T.Adj none (some r); rw [← hr_eq]; exact x.property
   have hcomp_eq : ec (F.connectedComponentMk r) = ec c := by
     have h2 :=
       TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT none ⟨some r, hr_mem⟩
@@ -187,32 +192,32 @@ theorem isRootedForest_of_optionTree {T : SimpleGraph (Option V)} (hT : T.IsTree
 noncomputable def rootedForestEquivTreeOption :
     {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2} ≃
       {T : SimpleGraph (Option V) // T.IsTree} where
-  toFun p := ⟨optionTreeOfForest p.1.1 p.1.2, isTree_optionTreeOfForest p.2⟩
-  invFun T := ⟨(T.1.comap Option.some, {r : V | T.1.Adj none (some r)}),
-    isRootedForest_of_optionTree T.2⟩
+  toFun p := ⟨optionTreeOfForest p.val.1 p.val.2, isTree_optionTreeOfForest p.property⟩
+  invFun T := ⟨(T.val.comap Option.some, {r : V | T.val.Adj none (some r)}),
+    isRootedForest_of_optionTree T.property⟩
   left_inv _ := Subtype.ext (Prod.ext (by ext u v; rfl) (by ext r; rfl))
   right_inv T := Subtype.ext <| by
     ext (_ | u) (_ | v)
-    · exact iff_of_false (optionTreeOfForest_adj_none _ _) (T.1.loopless.irrefl none)
+    · exact iff_of_false (optionTreeOfForest_adj_none _ _) (T.val.loopless.irrefl none)
     · rfl
     · rw [optionTreeOfForest_adj_some_none, Set.mem_ofPred_eq, adj_comm]
     · rfl
 
 @[simp, grind =] theorem rootedForestEquivTreeOption_apply_adj_some
     (p : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) (u v : V) :
-    (rootedForestEquivTreeOption p).1.Adj (some u) (some v) ↔ p.1.1.Adj u v := Iff.rfl
+    (rootedForestEquivTreeOption p).val.Adj (some u) (some v) ↔ p.val.1.Adj u v := Iff.rfl
 
 @[simp, grind =] theorem rootedForestEquivTreeOption_apply_adj_none_some
     (p : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) (r : V) :
-    (rootedForestEquivTreeOption p).1.Adj none (some r) ↔ r ∈ p.1.2 := Iff.rfl
+    (rootedForestEquivTreeOption p).val.Adj none (some r) ↔ r ∈ p.val.2 := Iff.rfl
 
 @[simp, grind =] theorem rootedForestEquivTreeOption_symm_apply_adj
     (T : {T : SimpleGraph (Option V) // T.IsTree}) (u v : V) :
-    (rootedForestEquivTreeOption.symm T).1.1.Adj u v ↔ T.1.Adj (some u) (some v) := Iff.rfl
+    (rootedForestEquivTreeOption.symm T).val.1.Adj u v ↔ T.val.Adj (some u) (some v) := Iff.rfl
 
 @[simp, grind =] theorem rootedForestEquivTreeOption_symm_apply_mem_roots
     (T : {T : SimpleGraph (Option V) // T.IsTree}) (r : V) :
-    r ∈ (rootedForestEquivTreeOption.symm T).1.2 ↔ T.1.Adj none (some r) := Iff.rfl
+    r ∈ (rootedForestEquivTreeOption.symm T).val.2 ↔ T.val.Adj none (some r) := Iff.rfl
 
 end RootedForestOption
 
@@ -421,43 +426,47 @@ theorem isTree_graphOfParentMap {r : V} {p : V → V}
 /-- Explicit bijection between trees on `V` and rooted parent maps fixing `r`. -/
 noncomputable def rootedTreeEquivParentMap (r : V) :
     {T : SimpleGraph V // T.IsTree} ≃ {p : V → V // p r = r ∧ ∀ v, ∃ k, p^[k] v = r} where
-  toFun T := ⟨T.2.rootParent r, T.2.rootParent_self r,
-    fun v ↦ ⟨T.1.dist v r, T.2.iterate_rootParent_dist r v⟩⟩
-  invFun p := ⟨graphOfParentMap p.1, isTree_graphOfParentMap p.2.1 p.2.2⟩
-  left_inv T := Subtype.ext <| by ext u v; exact (T.2.adj_iff_rootParent r u v).symm
+  toFun T := ⟨T.property.rootParent r, T.property.rootParent_self r,
+    fun v ↦ ⟨T.val.dist v r, T.property.iterate_rootParent_dist r v⟩⟩
+  invFun p := ⟨graphOfParentMap p.val, isTree_graphOfParentMap p.property.1 p.property.2⟩
+  left_inv T := Subtype.ext <| by ext u v; exact (T.property.adj_iff_rootParent r u v).symm
   right_inv p := by
     classical
-    refine Subtype.ext (funext fun v ↦ ?_); have hT := isTree_graphOfParentMap p.2.1 p.2.2
+    refine Subtype.ext (funext fun v ↦ ?_); have hT :=
+      isTree_graphOfParentMap p.property.1 p.property.2
     rcases eq_or_ne v r with rfl | hne
-    · exact (hT.rootParent_self v).trans p.2.1.symm
-    · have hp_ne : p.1 v ≠ v := fun hEq ↦ by
-        obtain ⟨k, hk⟩ := p.2.2 v
-        have hfix : ∀ m, p.1^[m] v = v := fun m ↦ by
+    · exact (hT.rootParent_self v).trans p.property.1.symm
+    · have hp_ne : p.val v ≠ v := fun hEq ↦ by
+        obtain ⟨k, hk⟩ := p.property.2 v
+        have hfix : ∀ m, p.val^[m] v = v := fun m ↦ by
           induction m with | zero => rfl | succ m ihm => rw [Function.iterate_succ_apply, hEq, ihm]
         exact hne ((hfix k).symm.trans hk)
       rw [hT.rootParent_eq_iff]; refine Or.inr ⟨hne, ⟨hp_ne.symm, Or.inl rfl⟩, ?_⟩
-      have hwalk : ∀ k u, p.1^[k] u = r → ∃ w : (graphOfParentMap p.1).Walk u r, w.length ≤ k :=
+      have hwalk : ∀ k u, p.val^[k] u = r → ∃ w : (graphOfParentMap p.val).Walk u r, w.length ≤ k :=
         fun k ↦ by
           induction k with
           | zero => intro u hu; change u = r at hu; exact ⟨Walk.nil.copy hu.symm rfl, by simp⟩
           | succ k ih =>
-            intro u hu; rw [Function.iterate_succ_apply] at hu; obtain ⟨w, hw⟩ := ih (p.1 u) hu
-            by_cases hup : u = p.1 u
+            intro u hu; rw [Function.iterate_succ_apply] at hu; obtain ⟨w, hw⟩ := ih (p.val u) hu
+            by_cases hup : u = p.val u
             · exact ⟨w.copy hup.symm rfl, by rw [Walk.length_copy]; omega⟩
-            · exact ⟨Walk.cons ((graphOfParentMap_adj p.1 u (p.1 u)).mpr ⟨hup, Or.inl rfl⟩) w,
+            · exact ⟨Walk.cons ((graphOfParentMap_adj p.val u (p.val u)).mpr ⟨hup, Or.inl rfl⟩) w,
                 by rw [Walk.length_cons]; omega⟩
-      obtain ⟨w1, hw1⟩ := hwalk (parentDepth p.2.2 (p.1 v)) (p.1 v) (Nat.find_spec (p.2.2 (p.1 v)))
+      obtain ⟨w1, hw1⟩ :=
+        hwalk (parentDepth p.property.2 (p.val v)) (p.val v)
+          (Nat.find_spec (p.property.2 (p.val v)))
       obtain ⟨w2, _, hw2⟩ := (hT.connected v r).exists_path_of_dist
-      have hle_v := walk_parentDepth_le p.2.1 p.2.2 w2; rw [parentDepth_r, hw2] at hle_v
-      have hv_step := parentDepth_succ_step p.2.2 v hne; have := dist_le w1; omega
+      have hle_v := walk_parentDepth_le p.property.1 p.property.2 w2; rw [parentDepth_r,
+        hw2] at hle_v
+      have hv_step := parentDepth_succ_step p.property.2 v hne; have := dist_le w1; omega
 
 @[simp, grind =] theorem rootedTreeEquivParentMap_apply (r : V)
     (T : {T : SimpleGraph V // T.IsTree}) :
-    (rootedTreeEquivParentMap r T).1 = T.2.rootParent r := rfl
+    (rootedTreeEquivParentMap r T).val = T.property.rootParent r := rfl
 
 @[simp, grind =] theorem rootedTreeEquivParentMap_symm_apply (r : V)
     (p : {p : V → V // p r = r ∧ ∀ v, ∃ k, p^[k] v = r}) :
-    ((rootedTreeEquivParentMap r).symm p).1 = graphOfParentMap p.1 := rfl
+    ((rootedTreeEquivParentMap r).symm p).val = graphOfParentMap p.val := rfl
 
 /-- The unique root in the connected component of `v` in a rooted forest `(F, roots)`. -/
 noncomputable def IsRootedForest.rootOf {F : SimpleGraph V} {roots : Set V}
@@ -526,7 +535,7 @@ noncomputable def IsRootedForest.edgeEquivNonRoot {F : SimpleGraph V} {roots : S
     (hF : F.IsRootedForest roots) : F.edgeSet ≃ {v : V // v ∉ roots} := by
   classical
   let inv : {v : V // v ∉ roots} → F.edgeSet :=
-    fun v ↦ ⟨s(v.1, hF.forestParent v.1), hF.adj_forestParent_of_notMem_roots v.2⟩
+    fun v ↦ ⟨s(v.val, hF.forestParent v.val), hF.adj_forestParent_of_notMem_roots v.property⟩
   refine (Equiv.ofBijective inv ⟨?_, ?_⟩).symm
   · intro ⟨u, hu⟩ ⟨v, hv⟩ heq
     rcases Sym2.eq_iff.mp (congrArg Subtype.val heq) with ⟨huv, _⟩ | ⟨huv1, huv2⟩
@@ -556,7 +565,7 @@ noncomputable def IsRootedForest.edgeEquivNonRoot {F : SimpleGraph V} {roots : S
 
 @[simp] theorem IsRootedForest.edgeEquivNonRoot_symm_apply {F : SimpleGraph V} {roots : Set V}
     (hF : F.IsRootedForest roots) (v : {v : V // v ∉ roots}) :
-    (hF.edgeEquivNonRoot.symm v : Sym2 V) = s(v.1, hF.forestParent v.1) := rfl
+    (hF.edgeEquivNonRoot.symm v : Sym2 V) = s(v.val, hF.forestParent v.val) := rfl
 
 end ParentMaps
 

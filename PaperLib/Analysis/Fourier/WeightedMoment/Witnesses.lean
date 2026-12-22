@@ -39,6 +39,11 @@ moment spaces and $H^2 \cap L^2$ integrability:
   `MeasureTheory.integrable_norm_pow_four_mul_ikehataCriticalFun_sq`,
   `MeasureTheory.memLp_two_ikehataCriticalFun`,
   `MeasureTheory.not_integrable_ikehataCriticalFun`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

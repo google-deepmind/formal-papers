@@ -28,6 +28,12 @@ theory satisfiability and bounded-formula semantic consequence.
   compactness theorem for theory satisfiability (allowing empty sorts and empty structures).
 - `FirstOrder.MSLanguage.MSTheory.modelsBoundedFormula_iff_exists_finset`: compactness of semantic
   entailment `T ⊨ᵇ φ` for arbitrary multi-sorted bounded formulas.
+
+## References
+
+* Sean Cox, Jonathan Feigert, Mark Kamsma, Marcos Mazari-Armida, Jiří Rosický, *Cofibrant
+  generation of pure monomorphisms in presheaf categories*, arXiv:2506.20278 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +190,7 @@ private def UltraGerm {I : Type w₁} (U : Ultrafilter I) (M : I → S → Type 
 
 private def ultraSetoid {I : Type w₁} (U : Ultrafilter I) (M : I → S → Type w₁) (s : S) :
     Setoid (UltraGerm U M s) where
-  r f g := ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), f.1 i h = g.1 i h
+  r f g := ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s), f.val i h = g.val i h
   iseqv :=
     ⟨fun _ ↦ Eventually.of_forall fun _ _ ↦ rfl,
      fun h ↦ h.mono fun _ hi hne ↦ (hi hne).symm,
@@ -201,13 +207,13 @@ private noncomputable def ultraChoice {I : Type w₁} {U : Ultrafilter I} {M : I
 private lemma ultra_out_mk_eventually {I : Type w₁} {U : Ultrafilter I} {M : I → S → Type w₁}
     {s : S} (g : UltraGerm U M s) :
     ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s),
-      (ultraChoice (Quotient.mk (ultraSetoid U M s) g)).1 i h = g.1 i h :=
+      (ultraChoice (Quotient.mk (ultraSetoid U M s) g)).val i h = g.val i h :=
   Quotient.exact (Quotient.out_eq (Quotient.mk (ultraSetoid U M s) g))
 
 private lemma ultra_eq_iff {I : Type w₁} {U : Ultrafilter I} {M : I → S → Type w₁}
     {s : S} (x y : UltraCarrier U M s) :
     x = y ↔ ∀ᶠ i in (U : Filter I), ∀ h : Nonempty (M i s),
-      (ultraChoice x).1 i h = (ultraChoice y).1 i h := by
+      (ultraChoice x).val i h = (ultraChoice y).val i h := by
   refine ⟨fun h ↦ by subst h; exact Eventually.of_forall fun _ _ ↦ rfl, fun h ↦ ?_⟩
   rw [← Quotient.out_eq x, ← Quotient.out_eq y]
   exact Quotient.sound h
@@ -220,24 +226,24 @@ private noncomputable def ultraStructure {I : Type w₁} (U : Ultrafilter I)
     classical
     have hmem : {i | Nonempty (M i s)} ∈ (U : Filter I) := by
       have hall : ∀ᶠ i in (U : Filter I), ∀ j : Fin n, Nonempty (M i (σ j)) :=
-        eventually_all.mpr fun j ↦ (ultraChoice (xs j)).2
-      exact hall.mono fun i hi ↦ ⟨(str i).funMap f fun j ↦ (ultraChoice (xs j)).1 i (hi j)⟩
+        eventually_all.mpr fun j ↦ (ultraChoice (xs j)).property
+      exact hall.mono fun i hi ↦ ⟨(str i).funMap f fun j ↦ (ultraChoice (xs j)).val i (hi j)⟩
     exact Quotient.mk (ultraSetoid U M s)
       ⟨fun i hne ↦
         if hi : ∀ j : Fin n, Nonempty (M i (σ j)) then
-          (str i).funMap f fun j ↦ (ultraChoice (xs j)).1 i (hi j)
+          (str i).funMap f fun j ↦ (ultraChoice (xs j)).val i (hi j)
         else
           Classical.choice hne, hmem⟩
   relMap {n σ} R :=
     { xs | ∀ᶠ i in (U : Filter I), ∃ hi : ∀ j : Fin n, Nonempty (M i (σ j)),
-        (fun j ↦ (ultraChoice (xs j)).1 i (hi j)) ∈ (str i).relMap R }
+        (fun j ↦ (ultraChoice (xs j)).val i (hi j)) ∈ (str i).relMap R }
 
 private lemma ultra_bvar_nonempty {I : Type w₁} (U : Ultrafilter I)
     (M : I → S → Type w₁) {Γ : List S} (xs : ∀ ⦃s⦄, BVar Γ s → UltraCarrier U M s) :
     ∀ᶠ i in (U : Filter I), ∀ r, BVar Γ r → Nonempty (M i r) := by
   have : Finite (Σ r, BVar Γ r) := BVar.instFiniteSigma Γ
   cases nonempty_fintype (Σ r, BVar Γ r)
-  exact (eventually_all.mpr fun p : Σ r, BVar Γ r ↦ (ultraChoice (xs p.2)).2).mono
+  exact (eventually_all.mpr fun p : Σ r, BVar Γ r ↦ (ultraChoice (xs p.2)).property).mono
     fun _ hi r u ↦ hi ⟨r, u⟩
 
 private lemma ultra_term_realize_bvar {I : Type w₁} (U : Ultrafilter I)
@@ -246,9 +252,9 @@ private lemma ultra_term_realize_bvar {I : Type w₁} (U : Ultrafilter I)
     {s : S} (t : L.MSTerm (fun r ↦ Empty ⊕ BVar Γ r) s) :
     ∀ᶠ i in (U : Filter I), ∀ (hΓ : ∀ r, BVar Γ r → Nonempty (M i r)) (hs : Nonempty (M i s)),
       (ultraChoice (@MSTerm.realize S L (UltraCarrier U M) (ultraStructure U M str)
-        (fun r ↦ Empty ⊕ BVar Γ r) (fun r ↦ Sum.elim Empty.elim (@xs r)) s t)).1 i hs =
+        (fun r ↦ Empty ⊕ BVar Γ r) (fun r ↦ Sum.elim Empty.elim (@xs r)) s t)).val i hs =
       @MSTerm.realize S L (M i) (str i) (fun r ↦ Empty ⊕ BVar Γ r)
-        (fun r ↦ Sum.elim Empty.elim (fun u ↦ (ultraChoice (xs u)).1 i (hΓ r u))) s t := by
+        (fun r ↦ Sum.elim Empty.elim (fun u ↦ (ultraChoice (xs u)).val i (hΓ r u))) s t := by
   induction t with
   | var x =>
     rcases x with e | u
@@ -260,19 +266,19 @@ private lemma ultra_term_realize_bvar {I : Type w₁} (U : Ultrafilter I)
       fun j ↦ @MSTerm.realize S L (UltraCarrier U M) (ultraStructure U M str)
         (fun r ↦ Empty ⊕ BVar Γ r) (fun r ↦ Sum.elim Empty.elim (@xs r)) (σ j) (ts j)
     have hall_ne : ∀ᶠ i in (U : Filter I), ∀ j : Fin n, Nonempty (M i (σ j)) :=
-      eventually_all.mpr fun j ↦ (ultraChoice (ys j)).2
+      eventually_all.mpr fun j ↦ (ultraChoice (ys j)).property
     have hmem : {i | Nonempty (M i s₀)} ∈ (U : Filter I) :=
-      hall_ne.mono fun i hi ↦ ⟨(str i).funMap f fun j ↦ (ultraChoice (ys j)).1 i (hi j)⟩
+      hall_ne.mono fun i hi ↦ ⟨(str i).funMap f fun j ↦ (ultraChoice (ys j)).val i (hi j)⟩
     let g : UltraGerm U M s₀ := by
       classical
       exact ⟨fun i hne ↦
         if hi : ∀ j : Fin n, Nonempty (M i (σ j)) then
-          (str i).funMap f fun j ↦ (ultraChoice (ys j)).1 i (hi j)
+          (str i).funMap f fun j ↦ (ultraChoice (ys j)).val i (hi j)
         else
           Classical.choice hne, hmem⟩
     have hout := ultra_out_mk_eventually (U := U) (M := M) g
     refine (hout.and (hall_ne.and hall_ih)).mono fun i ⟨ho, hne, heq⟩ hΓ hs ↦ ?_
-    change (ultraChoice (Quotient.mk (ultraSetoid U M s₀) g)).1 i hs = _
+    change (ultraChoice (Quotient.mk (ultraSetoid U M s₀) g)).val i hs = _
     rw [ho hs]
     dsimp only [g]
     rw [dite_eq_left_of_eq_true (eq_true hne)]
@@ -292,21 +298,21 @@ private lemma ultra_all_realize_step {I : Type w₁} (U : Ultrafilter I)
         (fun _ ↦ Empty) (s₀ :: Γ₀) θ (fun _ ↦ Empty.elim) xs ↔
       ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar (s₀ :: Γ₀) r → Nonempty (M i r),
         @MSBoundedFormula.Realize S L (M i) (str i) (fun _ ↦ Empty) (s₀ :: Γ₀) θ
-          (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)))
+          (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)))
     (xs : ∀ ⦃s⦄, BVar Γ₀ s → UltraCarrier U M s) :
     @MSBoundedFormula.Realize S L (UltraCarrier U M) (ultraStructure U M str)
       (fun _ ↦ Empty) Γ₀ (θ.all s₀) (fun _ ↦ Empty.elim) xs ↔
     ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r),
       @MSBoundedFormula.Realize S L (M i) (str i) (fun _ ↦ Empty) Γ₀ (θ.all s₀)
-        (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)) := by
+        (fun _ ↦ Empty.elim) (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)) := by
   have hmem := ultra_bvar_nonempty U M xs
   let _ := ultraStructure U M str
   rw [MSBoundedFormula.realize_all]
   simp_rw [show ∀ i (hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r)),
       @MSBoundedFormula.Realize S L (M i) (str i) _ _ (θ.all s₀) (fun _ ↦ Empty.elim)
-        (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)) ↔
+        (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)) ↔
       ∀ a : M i s₀, @MSBoundedFormula.Realize S L (M i) (str i) _ _ θ (fun _ ↦ Empty.elim)
-        (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)) from
+        (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)) from
     fun i _ ↦ @MSBoundedFormula.realize_all S L (M i) (str i) _ _ _ _ _ _]
   by_cases hs₀ : {i | Nonempty (M i s₀)} ∈ (U : Filter I)
   · refine ⟨fun hall ↦ ?_, fun hev a ↦ ?_⟩
@@ -316,10 +322,10 @@ private lemma ultra_all_realize_step {I : Type w₁} (U : Ultrafilter I)
           (¬ ∃ hΓ' : ∀ r, BVar Γ₀ r → Nonempty (M i r),
             ∀ a : M i s₀, @MSBoundedFormula.Realize S L (M i) (str i) _ _ θ
               (fun _ ↦ Empty.elim)
-              (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ' r u))) →
+              (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ' r u))) →
           ∃ a : M i s₀, ¬ @MSBoundedFormula.Realize S L (M i) (str i) _ _ θ
             (fun _ ↦ Empty.elim)
-            (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)) := by
+            (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)) := by
         intro i _ hΓ hn
         by_contra hall_a
         exact hn ⟨hΓ, fun a ↦ Classical.not_not.mp fun hna ↦ hall_a ⟨a, hna⟩⟩
@@ -330,7 +336,7 @@ private lemma ultra_all_realize_step {I : Type w₁} (U : Ultrafilter I)
               ¬ ∃ hΓ' : ∀ r, BVar Γ₀ r → Nonempty (M i r),
                 ∀ a : M i s₀, @MSBoundedFormula.Realize S L (M i) (str i) _ _ θ
                   (fun _ ↦ Empty.elim)
-                  (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ' r u)) then
+                  (BVar.cons a fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ' r u)) then
             Classical.choose (hex i hne hc.choose hc.choose_spec)
           else
             Classical.choice hne, hs₀⟩
@@ -347,25 +353,25 @@ private lemma ultra_all_realize_step {I : Type w₁} (U : Ultrafilter I)
         funext r u
         cases u with
         | zero =>
-          change Classical.choose _ = (ultraChoice aU).1 i (hΓ₁ s₀ BVar.zero)
+          change Classical.choose _ = (ultraChoice aU).val i (hΓ₁ s₀ BVar.zero)
           rw [ho (hΓ₁ s₀ BVar.zero)]
           dsimp only [g]
           rw [dite_eq_left_of_eq_true (eq_true hc)]
         | succ w => rfl
       exact ultra_not_eventually_false U hbad
     · rw [ih (BVar.cons a xs)]
-      have ha_ne : ∀ᶠ i in (U : Filter I), Nonempty (M i s₀) := (ultraChoice a).2
+      have ha_ne : ∀ᶠ i in (U : Filter I), Nonempty (M i s₀) := (ultraChoice a).property
       refine (hev.and ha_ne).mono fun i ⟨⟨hΓ, hall_i⟩, hne⟩ ↦ ?_
       have hΓ₁ : ∀ r, BVar (s₀ :: Γ₀) r → Nonempty (M i r) := fun r u ↦ by
         cases u with
         | zero => exact hne
         | succ w => exact hΓ r w
       refine ⟨hΓ₁, ?_⟩
-      convert hall_i ((ultraChoice a).1 i hne) using 1
+      convert hall_i ((ultraChoice a).val i hne) using 1
       funext r u
       cases u <;> rfl
   · have hEmptyU : IsEmpty (UltraCarrier U M s₀) :=
-      ⟨fun x ↦ hs₀ (ultraChoice x).2⟩
+      ⟨fun x ↦ hs₀ (ultraChoice x).property⟩
     have hEmptyEv : ∀ᶠ i in (U : Filter I), IsEmpty (M i s₀) := by
       have hc : ∀ᶠ i in (U : Filter I), i ∈ {i | Nonempty (M i s₀)}ᶜ :=
         (Ultrafilter.mem_or_compl_mem U _).resolve_left hs₀
@@ -381,7 +387,7 @@ private lemma ultra_boundedFormula_realize_empty {I : Type w₁} (U : Ultrafilte
         (fun _ ↦ Empty) Γ φ (fun _ ↦ Empty.elim) xs ↔
       ∀ᶠ i in (U : Filter I), ∃ hΓ : ∀ r, BVar Γ r → Nonempty (M i r),
         @MSBoundedFormula.Realize S L (M i) (str i) (fun _ ↦ Empty) Γ φ (fun _ ↦ Empty.elim)
-          (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).1 i (hΓ r u)) := by
+          (fun ⦃r⦄ u ↦ (ultraChoice (xs u)).val i (hΓ r u)) := by
   intro Γ φ
   induction φ with
   | falsum =>
@@ -394,7 +400,7 @@ private lemma ultra_boundedFormula_realize_empty {I : Type w₁} (U : Ultrafilte
     have ht₂ := ultra_term_realize_bvar U M str xs t₂
     let y₁ := @MSTerm.realize S L (UltraCarrier U M) (ultraStructure U M str) _
       (fun r ↦ Sum.elim Empty.elim (@xs r)) s₀ t₁
-    have hs₀ : ∀ᶠ i in (U : Filter I), Nonempty (M i s₀) := (ultraChoice y₁).2
+    have hs₀ : ∀ᶠ i in (U : Filter I), Nonempty (M i s₀) := (ultraChoice y₁).property
     let _ := ultraStructure U M str
     rw [MSBoundedFormula.realize_equal, ultra_eq_iff]
     refine ⟨fun heq ↦ ?_, fun hev ↦ ?_⟩
@@ -412,18 +418,18 @@ private lemma ultra_boundedFormula_realize_empty {I : Type w₁} (U : Ultrafilte
     have hts : ∀ᶠ i in (U : Filter I), ∀ j : Fin n,
         ∀ (hΓ : ∀ r, BVar Γ₀ r → Nonempty (M i r)) (hj : Nonempty (M i (σ j))),
           (ultraChoice (@MSTerm.realize S L (UltraCarrier U M) (ultraStructure U M str) _
-            (fun r ↦ Sum.elim Empty.elim (@xs r)) (σ j) (ts j))).1 i hj =
+            (fun r ↦ Sum.elim Empty.elim (@xs r)) (σ j) (ts j))).val i hj =
           @MSTerm.realize S L (M i) (str i) _
-            (fun r ↦ Sum.elim Empty.elim (fun u ↦ (ultraChoice (xs u)).1 i (hΓ r u)))
+            (fun r ↦ Sum.elim Empty.elim (fun u ↦ (ultraChoice (xs u)).val i (hΓ r u)))
             (σ j) (ts j) :=
       eventually_all.mpr fun j ↦ ultra_term_realize_bvar U M str xs (ts j)
     let ys : ∀ j : Fin n, UltraCarrier U M (σ j) :=
       fun j ↦ @MSTerm.realize S L (UltraCarrier U M) (ultraStructure U M str) _
         (fun r ↦ Sum.elim Empty.elim (@xs r)) (σ j) (ts j)
     have hne : ∀ᶠ i in (U : Filter I), ∀ j : Fin n, Nonempty (M i (σ j)) :=
-      eventually_all.mpr fun j ↦ (ultraChoice (ys j)).2
+      eventually_all.mpr fun j ↦ (ultraChoice (ys j)).property
     change (∀ᶠ i in (U : Filter I), ∃ hi : ∀ j : Fin n, Nonempty (M i (σ j)),
-      (fun j ↦ (ultraChoice (ys j)).1 i (hi j)) ∈ (str i).relMap R) ↔ _
+      (fun j ↦ (ultraChoice (ys j)).val i (hi j)) ∈ (str i).relMap R) ↔ _
     refine ⟨fun hr ↦ ?_, fun hr ↦ ?_⟩
     · refine (hr.and (hmem.and hts)).mono fun i ⟨⟨hi, hrm⟩, hΓ, heq⟩ ↦ ⟨hΓ, ?_⟩
       let _ := str i
@@ -458,7 +464,7 @@ private lemma ultra_sentence_realize {I : Type w₁} (U : Ultrafilter I)
   refine eventually_congr (Eventually.of_forall fun i ↦ ?_)
   change (∃ hΓ : ∀ r, BVar [] r → Nonempty (M i r),
     @MSBoundedFormula.Realize S L (M i) (str i) (fun _ ↦ Empty) [] φ (fun _ ↦ Empty.elim)
-      (fun ⦃r⦄ u ↦ (ultraChoice (BVar.elimNil u)).1 i (hΓ r u))) ↔
+      (fun ⦃r⦄ u ↦ (ultraChoice (BVar.elimNil u)).val i (hΓ r u))) ↔
     @MSBoundedFormula.Realize S L (M i) (str i) (fun _ ↦ Empty) [] φ (fun _ ↦ Empty.elim)
       BVar.elimNil
   refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ Exists.intro (fun _ u ↦ by cases u) ?_⟩
@@ -473,8 +479,9 @@ theorem MSTheory.isSatisfiable_iff_isFinitelySatisfiable {T : L.MSTheory} :
   classical
   let I : Type (max u v w) := { F : Finset L.MSSentence // (F : Set L.MSSentence) ⊆ T }
   let _ : SemilatticeSup I :=
-    { sup := fun a b ↦ ⟨a.1 ∪ b.1, by rw [Finset.coe_union]; exact Set.union_subset a.2 b.2⟩
-      le := fun a b ↦ a.1 ⊆ b.1
+    { sup := fun a b ↦ ⟨a.val ∪ b.val, by
+        rw [Finset.coe_union]; exact Set.union_subset a.property b.property⟩
+      le := fun a b ↦ a.val ⊆ b.val
       le_refl := fun _ ↦ Finset.Subset.refl _
       le_trans := fun _ _ _ ↦ Finset.Subset.trans
       le_antisymm := fun _ _ h₁ h₂ ↦ Subtype.ext (Finset.Subset.antisymm h₁ h₂)
@@ -484,7 +491,8 @@ theorem MSTheory.isSatisfiable_iff_isFinitelySatisfiable {T : L.MSTheory} :
   have _ : Nonempty I := ⟨⟨∅, by simp⟩⟩
   let U : Ultrafilter I := Ultrafilter.of (Filter.atTop : Filter I)
   have hle : (U : Filter I) ≤ Filter.atTop := Ultrafilter.of_le Filter.atTop
-  have hI : ∀ i : I, MSTheory.IsSatisfiable (i.1 : Set L.MSSentence) := fun i ↦ hfin i.1 i.2
+  have hI : ∀ i : I, MSTheory.IsSatisfiable (i.val : Set L.MSSentence) :=
+      fun i ↦ hfin i.val i.property
   choose M str hM using hI
   refine ⟨UltraCarrier U M, ultraStructure U M str, fun φ hφ ↦ ?_⟩
   rw [ultra_sentence_realize U M str φ]
@@ -547,8 +555,8 @@ theorem MSTheory.modelsBoundedFormula_iff_exists_finset {T : L.MSTheory}
     fun χ hχ ↦ hFsub hχ
   let F₁ : Finset L[[β]].MSSentence := F.filter fun χ ↦ ∃ ψ ∈ T,
     (L.lhomWithConstants β).onSentence ψ = χ
-  have hchoose : ∀ χ : ↥F₁, ∃ ψ ∈ T, (L.lhomWithConstants β).onSentence ψ = χ.1 :=
-    fun χ ↦ (Finset.mem_filter.mp χ.2).2
+  have hchoose : ∀ χ : ↥F₁, ∃ ψ ∈ T, (L.lhomWithConstants β).onSentence ψ = χ.val :=
+    fun χ ↦ (Finset.mem_filter.mp χ.property).2
   choose g hgT hgeq using hchoose
   let T₀ : Finset L.MSSentence := F₁.attach.image g
   have hT₀_sub : (T₀ : Set L.MSSentence) ⊆ T := by

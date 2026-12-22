@@ -36,6 +36,12 @@ monotonicity predicates on finite tuples, fixed-endpoint strict-monotone sum bri
 - `MultipleZeta.mixedMonoSum_cast`: width-cast congruence for `MultipleZeta.mixedMonoSum`
 - `MultipleZeta.mixedMonoSum_one_two_witness`: concrete evaluation witness for `[1, 2]` over
   $\mathbb{Q}$
+
+## References
+
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +150,7 @@ theorem mixedMono_iff_forall_succ (I : Finset ℕ) {w : ℕ} {α : Type*} [Preor
   | succ w =>
     rw [mixedMono_def, Fin.monotone_iff_le_succ]
     exact ⟨fun ⟨hm, hs⟩ i hi ↦ ⟨hm ⟨i, Nat.lt_of_succ_lt_succ hi⟩, hs i hi⟩,
-      fun h ↦ ⟨fun i ↦ (h i (Nat.succ_lt_succ i.2)).1, fun i hi ↦ (h i hi).2⟩⟩
+      fun h ↦ ⟨fun i ↦ (h i (Nat.succ_lt_succ i.isLt)).1, fun i hi ↦ (h i hi).2⟩⟩
 
 /-- Decidability of `MultipleZeta.MixedMono` over preorders with decidable `≤` and `<`. -/
 instance instDecidableMixedMono (I : Finset ℕ) {w : ℕ} {α : Type*} [Preorder α]
@@ -162,7 +168,7 @@ instance instDecidableMixedMono (I : Finset ℕ) {w : ℕ} {α : Type*} [Preorde
       (by
         rw [mixedMono_iff_forall_succ]
         exact ⟨fun h i hi ↦ h ⟨i, Nat.lt_of_succ_lt_succ hi⟩,
-          fun h i ↦ h i (Nat.succ_lt_succ i.2)⟩)
+          fun h i ↦ h i (Nat.succ_lt_succ i.isLt)⟩)
 
 /-- With an empty strict-step set, `MixedMono ∅ j` reduces to `Monotone j`. -/
 @[simp, grind =] theorem mixedMono_empty_iff {w : ℕ} {α : Type*} [Preorder α] (j : Fin w → α) :
@@ -181,7 +187,7 @@ theorem mixedMono_prefixSumSet_replicate_one_iff {r : ℕ} {α : Type*} [Preorde
   | succ r =>
     rw [prefixSumSet_replicate_one, mixedMono_iff_forall_succ, Fin.strictMono_iff_lt_succ]
     constructor
-    · intro h i; have hi : (i : ℕ) + 1 < r + 1 := Nat.succ_lt_succ i.2
+    · intro h i; have hi : (i : ℕ) + 1 < r + 1 := Nat.succ_lt_succ i.isLt
       exact (h i hi).2 (Finset.mem_Ico.mpr ⟨Nat.succ_pos _, hi⟩)
     · intro h i hi; have hlt := h ⟨i, Nat.lt_of_succ_lt_succ hi⟩; exact ⟨hlt.le, fun _ ↦ hlt⟩
 
@@ -203,15 +209,16 @@ private def strictMonoLastSplitEquiv (n k r : ℕ) (hk1 : 1 ≤ k) (hkn : k ≤ 
     {u : Fin (r + 1) → Fin n // StrictMono u ∧ (u (Fin.last r) : ℕ) + 1 = k} ≃
       {u' : Fin r → Fin (k - 1) // StrictMono u'} where
   toFun u :=
-    ⟨fun i ↦ ⟨(u.1 i.castSucc : ℕ), by
-        have hlt := Fin.lt_def.mp (u.2.1 (Fin.castSucc_lt_last i)); have hlast := u.2.2; omega⟩,
-      fun _ _ hij ↦ u.2.1 (Fin.castSucc_lt_castSucc_iff.mpr hij)⟩
+    ⟨fun i ↦ ⟨(u.val i.castSucc : ℕ), by
+        have hlt := Fin.lt_def.mp (u.property.1 (Fin.castSucc_lt_last i)); have hlast :=
+            u.property.2; omega⟩,
+      fun _ _ hij ↦ u.property.1 (Fin.castSucc_lt_castSucc_iff.mpr hij)⟩
   invFun u' :=
-    ⟨Fin.snoc (fun i ↦ ⟨(u'.1 i : ℕ), by have := (u'.1 i).2; omega⟩) ⟨k - 1, by omega⟩,
-      strictMono_snoc_aux (fun _ _ hij ↦ u'.2 hij) (fun i ↦ (u'.1 i).2),
+    ⟨Fin.snoc (fun i ↦ ⟨(u'.val i : ℕ), by have := (u'.val i).isLt; omega⟩) ⟨k - 1, by omega⟩,
+      strictMono_snoc_aux (fun _ _ hij ↦ u'.property hij) (fun i ↦ (u'.val i).isLt),
       by simp only [Fin.snoc_last]; omega⟩
   left_inv u := Subtype.ext (funext fun i ↦ Fin.lastCases
-    (by simp only [Fin.snoc_last]; have hlast := u.2.2; exact Fin.ext (by dsimp; omega))
+    (by simp only [Fin.snoc_last]; have hlast := u.property.2; exact Fin.ext (by dsimp; omega))
     (fun i' ↦ by simp) i)
   right_inv u' := Subtype.ext (funext fun i ↦ by simp)
 
@@ -224,7 +231,7 @@ theorem sum_strictMono_last_eq_mul_qHarmonicSum {K : Type*} [Field K] (q : K) (n
         (u ⟨s.length - 1, Nat.sub_lt (List.length_pos_of_ne_nil hs_ne) Nat.one_pos⟩ : ℕ) + 1
           = k},
       ∏ i : Fin s.length,
-        q ^ (((u.1 i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.1 i : ℕ) + 1) ^ s[i] =
+        q ^ (((u.val i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.val i : ℕ) + 1) ^ s[i] =
     (q ^ (k * (s.getLast hs_ne - 1)) / QAnalogue.qInt q k ^ s.getLast hs_ne) *
       qHarmonicSum q (k - 1) s.dropLast (s.dropLast.map fun (si : ℕ) ↦ (si : ℤ) - 1) := by
   have hlen_pos : 0 < s.length := List.length_pos_of_ne_nil hs_ne
@@ -234,38 +241,38 @@ theorem sum_strictMono_last_eq_mul_qHarmonicSum {K : Type*} [Field K] (q : K) (n
   let eCast : {u : Fin s.length → Fin n //
       StrictMono u ∧ (u ⟨s.length - 1, Nat.sub_lt hlen_pos Nat.one_pos⟩ : ℕ) + 1 = k} ≃
       {u : Fin (r + 1) → Fin n // StrictMono u ∧ (u (Fin.last r) : ℕ) + 1 = k} :=
-    ⟨fun u ↦ ⟨u.1 ∘ Fin.cast hr.symm, u.2.1.comp (Fin.cast_strictMono hr.symm),
-        by simpa [Fin.last, r, hdrop_len] using u.2.2⟩,
-      fun u ↦ ⟨u.1 ∘ Fin.cast hr, u.2.1.comp (Fin.cast_strictMono hr),
-        by simpa [Fin.last, r, hdrop_len] using u.2.2⟩,
+    ⟨fun u ↦ ⟨u.val ∘ Fin.cast hr.symm, u.property.1.comp (Fin.cast_strictMono hr.symm),
+        by simpa [Fin.last, r, hdrop_len] using u.property.2⟩,
+      fun u ↦ ⟨u.val ∘ Fin.cast hr, u.property.1.comp (Fin.cast_strictMono hr),
+        by simpa [Fin.last, r, hdrop_len] using u.property.2⟩,
       fun _ ↦ Subtype.ext (funext fun _ ↦ by simp),
       fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)⟩
   let e := eCast.trans (strictMonoLastSplitEquiv n k r hk1 hkn)
   rw [← e.symm.sum_comp]
   have hterm : ∀ u' : {u' : Fin r → Fin (k - 1) // StrictMono u'},
       (∏ i : Fin s.length,
-          q ^ ((((e.symm u').1 i : ℕ) + 1) * (s[i] - 1)) /
-            QAnalogue.qInt q (((e.symm u').1 i : ℕ) + 1) ^ s[i]) =
+          q ^ ((((e.symm u').val i : ℕ) + 1) * (s[i] - 1)) /
+            QAnalogue.qInt q (((e.symm u').val i : ℕ) + 1) ^ s[i]) =
         (q ^ (k * (s.getLast hs_ne - 1)) / QAnalogue.qInt q k ^ s.getLast hs_ne) *
           ∏ i : Fin s.dropLast.length,
-            q ^ ((((u'.1 i : ℕ) + 1 : ℕ) : ℤ) * ((s.dropLast[i] : ℤ) - 1)) /
-              QAnalogue.qInt q ((u'.1 i : ℕ) + 1) ^ s.dropLast[i] := by
+            q ^ ((((u'.val i : ℕ) + 1 : ℕ) : ℤ) * ((s.dropLast[i] : ℤ) - 1)) /
+              QAnalogue.qInt q ((u'.val i : ℕ) + 1) ^ s.dropLast[i] := by
     intro u'
     let eIdx : Fin (r + 1) ≃ Fin s.length :=
       ⟨Fin.cast hr.symm, Fin.cast hr, fun _ ↦ by simp, fun _ ↦ by simp⟩
     rw [← Fintype.prod_equiv eIdx _
-        (fun i ↦ q ^ ((((e.symm u').1 i : ℕ) + 1) * (s[i] - 1)) /
-          QAnalogue.qInt q (((e.symm u').1 i : ℕ) + 1) ^ s[i]) (fun _ ↦ rfl),
+        (fun i ↦ q ^ ((((e.symm u').val i : ℕ) + 1) * (s[i] - 1)) /
+          QAnalogue.qInt q (((e.symm u').val i : ℕ) + 1) ^ s[i]) (fun _ ↦ rfl),
       Fin.prod_univ_castSucc, mul_comm]
     congr 1
-    · have hval : ((e.symm u').1 (eIdx (Fin.last r)) : ℕ) + 1 = k := by
-        have h : ((e.symm u').1 (eIdx (Fin.last r)) : ℕ) = k - 1 := by
+    · have hval : ((e.symm u').val (eIdx (Fin.last r)) : ℕ) + 1 = k := by
+        have h : ((e.symm u').val (eIdx (Fin.last r)) : ℕ) = k - 1 := by
           dsimp [e, eCast, eIdx, strictMonoLastSplitEquiv]; rw [Fin.snoc_last]
         omega
       rw [hval, show s[eIdx (Fin.last r)] = s.getLast hs_ne from by
         rw [List.getLast_eq_getElem]; simp [eIdx, r, hdrop_len]]
     · refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hval : ((e.symm u').1 (eIdx i.castSucc) : ℕ) = (u'.1 i : ℕ) := by
+      have hval : ((e.symm u').val (eIdx i.castSucc) : ℕ) = (u'.val i : ℕ) := by
         dsimp [e, eCast, eIdx, strictMonoLastSplitEquiv]; rw [Fin.snoc_castSucc]
       have hs_get : s[eIdx i.castSucc] = s.dropLast[i] :=
         (List.getElem_dropLast (i := (i : ℕ)) (h := by omega)).symm
@@ -285,14 +292,14 @@ theorem sum_Icc_strictMono_last_eq_qHarmonicSum {K : Type*} [Field K] (q : K) (n
           (u ⟨s.length - 1, Nat.sub_lt (List.length_pos_of_ne_nil hs_ne) Nat.one_pos⟩ : ℕ) + 1
             = k},
         ∏ i : Fin s.length,
-          q ^ (((u.1 i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.1 i : ℕ) + 1) ^ s[i] =
+          q ^ (((u.val i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.val i : ℕ) + 1) ^ s[i] =
     qHarmonicSum q n s (s.map fun (si : ℕ) ↦ (si : ℤ) - 1) := by
   have hcongr : ∀ k ∈ Finset.Icc 1 n,
       (∑ u : {u : Fin s.length → Fin n // StrictMono u ∧
           (u ⟨s.length - 1, Nat.sub_lt (List.length_pos_of_ne_nil hs_ne) Nat.one_pos⟩ : ℕ) + 1
             = k},
         ∏ i : Fin s.length,
-          q ^ (((u.1 i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.1 i : ℕ) + 1) ^ s[i]) =
+          q ^ (((u.val i : ℕ) + 1) * (s[i] - 1)) / QAnalogue.qInt q ((u.val i : ℕ) + 1) ^ s[i]) =
       (q ^ (k * (s.getLast hs_ne - 1)) / QAnalogue.qInt q k ^ s.getLast hs_ne) *
         qHarmonicSum q (k - 1) s.dropLast (s.dropLast.map fun (si : ℕ) ↦ (si : ℤ) - 1) :=
     fun k hk ↦ sum_strictMono_last_eq_mul_qHarmonicSum q n
@@ -326,19 +333,19 @@ private lemma monotone_snoc_aux {α : Type*} [Preorder α] {r : ℕ} {init : Fin
 $\sum_{j : \mathrm{MixedMono}\,I\,j} \prod_{i=1}^w f(j_i + 1)$ over a commutative semiring `K`,
 summing over tuples `j : Fin w → Fin n` satisfying `MixedMono I j`. -/
 def mixedMonoSum {K : Type*} [CommSemiring K] (I : Finset ℕ) (w n : ℕ) (f : ℕ → K) : K :=
-  ∑ j : {j : Fin w → Fin n // MixedMono I j}, ∏ i : Fin w, f ((j.1 i : ℕ) + 1)
+  ∑ j : {j : Fin w → Fin n // MixedMono I j}, ∏ i : Fin w, f ((j.val i : ℕ) + 1)
 
 /-- Explicit definition of `MultipleZeta.mixedMonoSum`. -/
 theorem mixedMonoSum_def {K : Type*} [CommSemiring K] (I : Finset ℕ) (w n : ℕ) (f : ℕ → K) :
     mixedMonoSum I w n f =
-      ∑ j : {j : Fin w → Fin n // MixedMono I j}, ∏ i : Fin w, f ((j.1 i : ℕ) + 1) := by
+      ∑ j : {j : Fin w → Fin n // MixedMono I j}, ∏ i : Fin w, f ((j.val i : ℕ) + 1) := by
   unfold mixedMonoSum; rfl
 
 /-- When the width is `w + 1 ≥ 1` and the upper bound is `n = 0`, `mixedMonoSum` vanishes. -/
 theorem mixedMonoSum_succ_zero {K : Type*} [CommSemiring K] (I : Finset ℕ) (w : ℕ)
     (f : ℕ → K) : mixedMonoSum I (w + 1) 0 f = 0 := by
   have : IsEmpty {j : Fin (w + 1) → Fin 0 // MixedMono I j} :=
-    ⟨fun j ↦ Fin.elim0 (j.1 ⟨0, Nat.succ_pos w⟩)⟩
+    ⟨fun j ↦ Fin.elim0 (j.val ⟨0, Nat.succ_pos w⟩)⟩
   simp [mixedMonoSum_def]
 
 /-- When the tuple length is `w = 0`, `mixedMonoSum` evaluates to `1`. -/
@@ -357,25 +364,25 @@ private def mixedMonoFinSuccSplitNotMem (I I' : Finset ℕ) (w₀ n : ℕ) (hw :
       {j : Fin (w₀ + 1) → Fin n // MixedMono I j} ⊕
         {j' : Fin w₀ → Fin (n + 1) // MixedMono I' j'} where
   toFun j :=
-    if h : (j.1 (Fin.last w₀) : ℕ) < n then
-      have hj := (mixedMono_def I j.1).mp j.2
-      Sum.inl ⟨fun i ↦ ⟨(j.1 i : ℕ), lt_of_le_of_lt (hj.1 (Fin.le_last i)) h⟩,
+    if h : (j.val (Fin.last w₀) : ℕ) < n then
+      have hj := (mixedMono_def I j.val).mp j.property
+      Sum.inl ⟨fun i ↦ ⟨(j.val i : ℕ), lt_of_le_of_lt (hj.1 (Fin.le_last i)) h⟩,
         (mixedMono_def I _).mpr ⟨hj.1, fun i hi hiI ↦ hj.2 i hi hiI⟩⟩
     else
-      have hj := (mixedMono_def I j.1).mp j.2
-      Sum.inr ⟨Fin.init j.1, (mixedMono_def I' _).mpr
+      have hj := (mixedMono_def I j.val).mp j.property
+      Sum.inr ⟨Fin.init j.val, (mixedMono_def I' _).mpr
         ⟨fun _ _ hij ↦ hj.1 (Fin.castSucc_le_castSucc_iff.mpr hij),
           fun i hi hiI' ↦ hj.2 i (Nat.lt_succ_of_lt hi) ((hI (i + 1) hi).mpr hiI')⟩⟩
   invFun
     | Sum.inl j =>
-      have hj := (mixedMono_def I j.1).mp j.2
-      ⟨fun i ↦ ⟨(j.1 i : ℕ), Nat.lt_succ_of_lt (j.1 i).2⟩,
+      have hj := (mixedMono_def I j.val).mp j.property
+      ⟨fun i ↦ ⟨(j.val i : ℕ), Nat.lt_succ_of_lt (j.val i).isLt⟩,
         (mixedMono_def I _).mpr ⟨hj.1, fun i hi hiI ↦ hj.2 i hi hiI⟩⟩
     | Sum.inr j' =>
-      have hj' := (mixedMono_def I' j'.1).mp j'.2
-      ⟨Fin.snoc j'.1 ⟨n, Nat.lt_succ_self n⟩,
+      have hj' := (mixedMono_def I' j'.val).mp j'.property
+      ⟨Fin.snoc j'.val ⟨n, Nat.lt_succ_self n⟩,
         (mixedMono_def I _).mpr
-          ⟨monotone_snoc_aux hj'.1 (fun i ↦ Nat.le_of_lt_succ (j'.1 i).2),
+          ⟨monotone_snoc_aux hj'.1 (fun i ↦ Nat.le_of_lt_succ (j'.val i).isLt),
             fun i hi hiI ↦ by
               have hi_lt : i + 1 < w₀ := (Nat.lt_succ_iff_lt_or_eq.mp hi).resolve_right
                 fun heq ↦ absurd (heq ▸ hiI) hw
@@ -388,16 +395,16 @@ private def mixedMonoFinSuccSplitNotMem (I I' : Finset ℕ) (w₀ n : ℕ) (hw :
     dsimp only; split_ifs with h
     · rfl
     · refine Subtype.ext ?_
-      have hlast : j.1 (Fin.last w₀) = ⟨n, Nat.lt_succ_self n⟩ :=
-        Fin.ext (by have hlt := (j.1 (Fin.last w₀)).2; dsimp; omega)
-      calc Fin.snoc (Fin.init j.1) ⟨n, Nat.lt_succ_self n⟩
-        _ = Fin.snoc (Fin.init j.1) (j.1 (Fin.last w₀)) := by rw [hlast]
-        _ = j.1 := Fin.snoc_init_self j.1
+      have hlast : j.val (Fin.last w₀) = ⟨n, Nat.lt_succ_self n⟩ :=
+        Fin.ext (by have hlt := (j.val (Fin.last w₀)).isLt; dsimp; omega)
+      calc Fin.snoc (Fin.init j.val) ⟨n, Nat.lt_succ_self n⟩
+        _ = Fin.snoc (Fin.init j.val) (j.val (Fin.last w₀)) := by rw [hlast]
+        _ = j.val := Fin.snoc_init_self j.val
   right_inv
     | Sum.inl j => by
       dsimp only; split_ifs with h
       · rfl
-      · exact absurd (j.1 (Fin.last w₀)).2 h
+      · exact absurd (j.val (Fin.last w₀)).isLt h
     | Sum.inr j' => by simp
 
 private def mixedMonoFinSuccSplitMem (I I' : Finset ℕ) (w₀ n : ℕ) (hw_pos : 1 ≤ w₀)
@@ -406,40 +413,41 @@ private def mixedMonoFinSuccSplitMem (I I' : Finset ℕ) (w₀ n : ℕ) (hw_pos 
       {j : Fin (w₀ + 1) → Fin n // MixedMono I j} ⊕
         {j' : Fin w₀ → Fin n // MixedMono I' j'} where
   toFun j :=
-    if h : (j.1 (Fin.last w₀) : ℕ) < n then
-      have hj := (mixedMono_def I j.1).mp j.2
-      Sum.inl ⟨fun i ↦ ⟨(j.1 i : ℕ), lt_of_le_of_lt (hj.1 (Fin.le_last i)) h⟩,
+    if h : (j.val (Fin.last w₀) : ℕ) < n then
+      have hj := (mixedMono_def I j.val).mp j.property
+      Sum.inl ⟨fun i ↦ ⟨(j.val i : ℕ), lt_of_le_of_lt (hj.1 (Fin.le_last i)) h⟩,
         (mixedMono_def I _).mpr ⟨hj.1, fun i hi hiI ↦ hj.2 i hi hiI⟩⟩
     else
-      have hj := (mixedMono_def I j.1).mp j.2
-      have hlast_eq : (j.1 (Fin.last w₀) : ℕ) = n := by
-        have hlt := (j.1 (Fin.last w₀)).2; omega
+      have hj := (mixedMono_def I j.val).mp j.property
+      have hlast_eq : (j.val (Fin.last w₀) : ℕ) = n := by
+        have hlt := (j.val (Fin.last w₀)).isLt; omega
       have hpred :
-          (j.1 ⟨w₀ - 1, Nat.lt_succ_of_lt (Nat.sub_lt hw_pos Nat.one_pos)⟩ : ℕ) < n := by
+          (j.val ⟨w₀ - 1, Nat.lt_succ_of_lt (Nat.sub_lt hw_pos Nat.one_pos)⟩ : ℕ) < n := by
         have hlt :
-            (j.1 ⟨w₀ - 1, Nat.lt_succ_of_lt (Nat.sub_lt hw_pos Nat.one_pos)⟩ : ℕ) <
-              (j.1 ⟨w₀ - 1 + 1, by omega⟩ : ℕ) :=
+            (j.val ⟨w₀ - 1, Nat.lt_succ_of_lt (Nat.sub_lt hw_pos Nat.one_pos)⟩ : ℕ) <
+              (j.val ⟨w₀ - 1 + 1, by omega⟩ : ℕ) :=
           Fin.lt_def.mp
             (hj.2 (w₀ - 1) (by omega) (by simpa [Nat.sub_add_cancel hw_pos] using hw))
         have hfin : (⟨w₀ - 1 + 1, by omega⟩ : Fin (w₀ + 1)) = Fin.last w₀ :=
           Fin.ext (Nat.sub_add_cancel hw_pos)
         rw [hfin] at hlt; omega
-      Sum.inr ⟨fun i ↦ ⟨(j.1 i.castSucc : ℕ), lt_of_le_of_lt (Fin.le_def.mp (hj.1
+      Sum.inr ⟨fun i ↦ ⟨(j.val i.castSucc : ℕ), lt_of_le_of_lt (Fin.le_def.mp (hj.1
           (Fin.le_def.mpr (by dsimp; omega)))) hpred⟩,
         (mixedMono_def I' _).mpr
           ⟨fun _ _ hij ↦ hj.1 (Fin.castSucc_le_castSucc_iff.mpr hij),
             fun i hi hiI' ↦ hj.2 i (Nat.lt_succ_of_lt hi) ((hI (i + 1) hi).mpr hiI')⟩⟩
   invFun
     | Sum.inl j =>
-      have hj := (mixedMono_def I j.1).mp j.2
-      ⟨fun i ↦ ⟨(j.1 i : ℕ), Nat.lt_succ_of_lt (j.1 i).2⟩,
+      have hj := (mixedMono_def I j.val).mp j.property
+      ⟨fun i ↦ ⟨(j.val i : ℕ), Nat.lt_succ_of_lt (j.val i).isLt⟩,
         (mixedMono_def I _).mpr ⟨hj.1, fun i hi hiI ↦ hj.2 i hi hiI⟩⟩
     | Sum.inr j' =>
-      have hj' := (mixedMono_def I' j'.1).mp j'.2
-      ⟨Fin.snoc (fun i ↦ ⟨(j'.1 i : ℕ), Nat.lt_succ_of_lt (j'.1 i).2⟩) ⟨n, Nat.lt_succ_self n⟩,
+      have hj' := (mixedMono_def I' j'.val).mp j'.property
+      ⟨Fin.snoc (fun i ↦ ⟨(j'.val i : ℕ), Nat.lt_succ_of_lt
+          (j'.val i).isLt⟩) ⟨n, Nat.lt_succ_self n⟩,
         (mixedMono_def I _).mpr
           ⟨monotone_snoc_aux (fun _ _ hij ↦ hj'.1 hij)
-              (fun i ↦ Fin.mk_le_mk.mpr (Nat.le_of_lt (j'.1 i).2)),
+              (fun i ↦ Fin.mk_le_mk.mpr (Nat.le_of_lt (j'.val i).isLt)),
             fun i hi hiI ↦ by
               rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi_lt | heq
               · have h1 : (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin (w₀ + 1)) =
@@ -452,19 +460,19 @@ private def mixedMonoFinSuccSplitMem (I I' : Finset ℕ) (w₀ n : ℕ) (hw_pos 
                 have h1 : (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin (w₀ + 1)) =
                     (⟨i, hiw⟩ : Fin w₀).castSucc := rfl
                 have h2 : (⟨i + 1, hi⟩ : Fin (w₀ + 1)) = Fin.last w₀ := Fin.ext heq
-                rw [h1, h2, Fin.snoc_castSucc, Fin.snoc_last]; exact (j'.1 ⟨i, hiw⟩).2⟩⟩
+                rw [h1, h2, Fin.snoc_castSucc, Fin.snoc_last]; exact (j'.val ⟨i, hiw⟩).isLt⟩⟩
   left_inv j := by
     dsimp only; split_ifs with h
     · rfl
     · refine Subtype.ext (funext fun i ↦ Fin.lastCases ?_ (fun i' ↦ by simp) i)
-      have hlast : j.1 (Fin.last w₀) = ⟨n, Nat.lt_succ_self n⟩ :=
-        Fin.ext (by have hlt := (j.1 (Fin.last w₀)).2; dsimp; omega)
+      have hlast : j.val (Fin.last w₀) = ⟨n, Nat.lt_succ_self n⟩ :=
+        Fin.ext (by have hlt := (j.val (Fin.last w₀)).isLt; dsimp; omega)
       simp [hlast]
   right_inv
     | Sum.inl j => by
       dsimp only; split_ifs with h
       · rfl
-      · exact absurd (j.1 (Fin.last w₀)).2 h
+      · exact absurd (j.val (Fin.last w₀)).isLt h
     | Sum.inr j' => by
       dsimp only; split_ifs with h
       · exfalso; simp only [Fin.snoc_last, Fin.val_mk, lt_self_iff_false] at h

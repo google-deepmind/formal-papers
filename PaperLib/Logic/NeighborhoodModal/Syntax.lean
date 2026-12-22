@@ -40,6 +40,13 @@ unimodal $\mathbf{K}, \mathbf{T}, \mathbf{D}, \mathbf{K4}, \mathbf{S4}$).
   `MultiModal.IsNormalLogic.mem_axiomMix_of_axiomSub_axiomFour`,
   `MultiModal.logicFusion_S4_add_axiomSub_eq_add_axiomMix`: equivalence with single-variable
   substitution over infinite $P$ and syntactic comparison of $(\mathrm{sub})$ and $(\mathrm{mix})$.
+
+## References
+
+* Rajab Aghamov, Andrey Kudinov, Maik Thanh Nguyen, Jakob Piribauer (2026), On Modal Logics of
+  Full Products of Neighborhood Frames, arXiv:2606.31852 (CC-BY-4.0) — originating paper
+  introducing the (mix) interaction axiom, (sub)/(mix) equivalence over S4^3, mix-augmented
+  filtrations, and FMP for trimodal K/D/T + (mix)
 -/
 
 @[expose] public section

@@ -26,6 +26,11 @@ $[Z, \overline{Z}] = -2 i T$, $[T, Z] = 0$, and $[T, \overline{Z}] = 0$ on $C^2$
 - `CRHeisenberg.leftXC_leftYC_sub_leftYC_leftXC`, `CRHeisenberg.vertTC_leftXC`,
   `CRHeisenberg.vertTC_leftYC`, `CRHeisenberg.crZ1_crZBar1_sub_crZBar1_crZ1`,
   `CRHeisenberg.vertTC_crZ1`, `CRHeisenberg.vertTC_crZBar1`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

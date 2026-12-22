@@ -43,6 +43,11 @@ and ratios of $\Gamma_2$.
   `Complex.exp_mul_selbergPhaseIntegral_eq_normSineTwo`,
   `Complex.exp_mul_selbergPhaseIntegral_eq_normGammaTwo_ratio`: the Selberg phase integral and its
   exponential double-sine and double-gamma identities on $0 < \mathrm{Re}(s) < 1$.
+
+## References
+
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -866,7 +871,7 @@ theorem exp_mul_selbergPhaseIntegral_eq_normSineTwo (n : ℤ) {s : ℂ}
       (normSineTwo s * normSineTwo (s + 1)) ^ (-n) := by
   rw [show (-2 * (n : ℂ)) * selbergPhaseIntegral s = (n : ℂ) * (-2 * selbergPhaseIntegral s) by
       ring,
-    exp_int_mul, exp_neg_two_mul_selbergPhaseIntegral h0 h1, inv_zpow', zpow_neg]
+    exp_intCast_mul, exp_neg_two_mul_selbergPhaseIntegral h0 h1, inv_zpow', zpow_neg]
 
 /-- Exponential Selberg phase identity in terms of `Complex.normGammaTwo`:
 for every $n \in \mathbb{Z}$ and $0 < \mathrm{Re}(s) < 1$,

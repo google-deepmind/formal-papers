@@ -4,8 +4,9 @@ public import PaperLib.Geometry.RealAnalytic.AnalyticZeroMeasure
 public import PaperLib.Topology.SurfaceMappingClass.ComplementaryRegions
 public import PaperLib.Topology.SurfaceMappingClass.TeichmullerInvariants
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.GroupTheory.ProperPower
+public import TauCeti.Algebra.Group.ProperPower
 
+import Mathlib.Topology.Baire.CompleteMetrizable
 import PaperLib.Analysis.Complex.Fuchsian.LengthSpectrum
 import PaperLib.Analysis.Complex.Fuchsian.NonElementary
 import PaperLib.LowDimTopology.MappingClassGroup.SimpleCurveIntersection
@@ -91,6 +92,8 @@ real-analytic Fenchel–Nielsen coordinate theorem for arbitrary simple multicur
   Tokyo, Ch. 3. DOI: `10.1007/978-4-431-68174-8`.
 * S. A. Wolpert (1982), *The Fenchel–Nielsen deformation*, Ann. of Math. (2) 115(3), 501–528.
   DOI: `10.2307/2007011`.
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,29 +167,30 @@ theorem two_mul_arsinh_one_le_lengthFn_of_not_isSimpleElt {g : ℕ} {hg : 2 ≤ 
     {a : Orientable g 0} (ha : a ≠ 1) (hnots : ¬ IsSimpleElt hg a) (X : TeichmullerSpace hg) :
     2 * Real.arsinh 1 ≤ lengthFn X a := by
   induction X using ind with | _ r =>
-  have hnot_ax : ¬ UpperHalfPlane.IsSimpleAxis r.1.range (r.2.isHyperbolic_of_ne_one ha) :=
+  have hnot_ax : ¬ UpperHalfPlane.IsSimpleAxis r.val.range (r.property.isHyperbolic_of_ne_one ha) :=
     fun hs ↦ hnots ((isSimpleElt_iff_simpleAxis_rep r a).mpr ⟨ha, hs⟩)
   rw [UpperHalfPlane.isSimpleAxis_iff] at hnot_ax; push Not at hnot_ax
   obtain ⟨δ, ⟨c, rfl⟩, hne_ax, hnot_disj⟩ := hnot_ax
   obtain ⟨z, hzδ, hza⟩ := Set.not_disjoint_iff.mp hnot_disj
-  have h1 : IsHyperbolic (r.1 a) := r.2.isHyperbolic_of_ne_one ha
+  have h1 : IsHyperbolic (r.val a) := r.property.isHyperbolic_of_ne_one ha
   have hcac : c * a * c⁻¹ ≠ 1 :=
     fun h ↦ ha (by simpa [mul_assoc] using congrArg (fun x ↦ c⁻¹ * x * c) h)
-  have h2 : IsHyperbolic (r.1 (c * a * c⁻¹)) := r.2.isHyperbolic_of_ne_one hcac
+  have h2 : IsHyperbolic (r.val (c * a * c⁻¹)) := r.property.isHyperbolic_of_ne_one hcac
   have hconj : Set.range (geodesicLine (hyperbolicAxis h2)) =
-      r.1 c • Set.range (geodesicLine (hyperbolicAxis h1)) := by
-    rw [← range_geodesicLine_hyperbolicAxis_conj (r.1 c) h1]; congr 3; simp [map_mul, map_inv]
+      r.val c • Set.range (geodesicLine (hyperbolicAxis h1)) := by
+    rw [← range_geodesicLine_hyperbolicAxis_conj (r.val c) h1]; congr 3; simp [map_mul, map_inv]
   rw [← hconj] at hzδ hne_ax
   obtain ⟨t₁, ht₁⟩ := hza; obtain ⟨t₂, ht₂⟩ := hzδ
-  have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-  have htf : ∀ u ∈ r.1.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
+  have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+  have htf : ∀ u ∈ r.val.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
     rintro u ⟨x, rfl⟩ n hn hpow
     by_cases hx : x = 1
     · subst hx; simp
     · exact absurd (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩)
-        (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic (r.2.isHyperbolic_of_ne_one hx))
+        (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic
+            (r.property.isHyperbolic_of_ne_one hx))
   have hcollar := UpperHalfPlane.one_le_sinh_half_mul_sinh_half_mul_sin_of_axes_inter
-    r.1.range htf ⟨a, rfl⟩ ⟨c * a * c⁻¹, rfl⟩ h1 h2 (ht₁.trans ht₂.symm) hne_ax.symm
+    r.val.range htf ⟨a, rfl⟩ ⟨c * a * c⁻¹, rfl⟩ h1 h2 (ht₁.trans ht₂.symm) hne_ax.symm
   rw [← lengthFn_mk_eq_pslTranslationLength r a,
     ← lengthFn_mk_eq_pslTranslationLength r (c * a * c⁻¹), lengthFn_conj] at hcollar
   have hpos : 0 < Real.sinh (lengthFn (mk r) a / 2) :=
@@ -437,7 +441,7 @@ private lemma circle_exp_fnCayleyAngle (x : ℝ) :
       (π : ℂ) * Complex.I + 2 * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
     Complex.exp_add, Complex.exp_pi_mul_I, show 2 * ((Real.arctan x : ℂ) * Complex.I) =
       (2 : ℕ) * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
-    Complex.exp_nat_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+    Complex.exp_natCast_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Real.cos_arctan, Real.sin_arctan]
   have h1xR : (0 : ℝ) < 1 + x ^ 2 := by positivity
   have hrt : (√(1 + x ^ 2) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.mpr h1xR).ne'
@@ -455,23 +459,23 @@ private lemma onePoint_homeomorph_pos_of_fix_zero_infty {H : OnePoint ℝ ≃ₜ
     (hH_orient : IsOrientationPreservingBoundary H)
     (hH0 : H ((0 : ℝ) : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) (hHinf : H ∞ = ∞)
     {x y : ℝ} (hxy : H (x : OnePoint ℝ) = (y : OnePoint ℝ)) (hx : 0 < x) : 0 < y := by
-  obtain ⟨L₀, hL₀⟩ := (boundaryToCircle H : C(Circle, Circle)).exists_isCircleLift
+  obtain ⟨L₀, hL₀⟩ := (boundaryToCircle H).toContinuousMap.exists_isCircleLift
   have hL₀_exp0 : Circle.exp (L₀ 0) = 1 := by
-    rw [hL₀.exp_eq, Circle.exp_zero, ContinuousMap.coe_ofClass, boundaryToCircle_def,
+    rw [hL₀.exp_eq, Circle.exp_zero, Homeomorph.coe_toContinuousMap, boundaryToCircle_def,
       Homeomorph.trans_apply, Homeomorph.trans_apply, ← cayleyBoundary_infty,
       Homeomorph.symm_apply_apply, hHinf, cayleyBoundary_infty]
   obtain ⟨k, hk⟩ := exists_int_of_circle_exp_eq_one hL₀_exp0
   let L : ℝ → ℝ := fun t ↦ L₀ t + (-k : ℤ) * (2 * π)
-  have hL : (boundaryToCircle H : C(Circle, Circle)).IsCircleLift L := hL₀.add_int_mul_const (-k)
+  have hL : (boundaryToCircle H).toContinuousMap.IsCircleLift L := hL₀.add_int_mul_const (-k)
   have hL_mono : StrictMono L :=
     ((boundaryToCircle H).circleOrientationHom_eq_one_iff_strictMono hL).1
       ((isOrientationPreservingBoundary_def H).mp hH_orient)
   have hL_zero : L 0 = 0 := by dsimp only [L]; push_cast; linarith
   have hL_two_pi : L (2 * π) = 2 * π := by
     have hper := hL.add_two_pi 0
-    have hdeg : ((boundaryToCircle H : C(Circle, Circle)).circleDegree : ℝ) = 1 := by
+    have hdeg : ((boundaryToCircle H).toContinuousMap.circleDegree : ℝ) = 1 := by
       have hval : (Homeomorph.circleOrientationHom (boundaryToCircle H) : ℤ) =
-          (boundaryToCircle H : C(Circle, Circle)).circleDegree :=
+          (boundaryToCircle H).toContinuousMap.circleDegree :=
         Homeomorph.val_circleOrientationHom _
       rw [(isOrientationPreservingBoundary_def H).mp hH_orient, Units.val_one] at hval
       exact_mod_cast hval.symm
@@ -482,7 +486,7 @@ private lemma onePoint_homeomorph_pos_of_fix_zero_infty {H : OnePoint ℝ ≃ₜ
       rw [hL.exp_eq]
       have hc0 : Circle.exp π = cayleyBoundary ((0 : ℝ) : OnePoint ℝ) := by
         simpa [fnCayleyAngle] using circle_exp_fnCayleyAngle 0
-      rw [hc0, ContinuousMap.coe_ofClass, boundaryToCircle_def, Homeomorph.trans_apply,
+      rw [hc0, Homeomorph.coe_toContinuousMap, boundaryToCircle_def, Homeomorph.trans_apply,
         Homeomorph.trans_apply, Homeomorph.symm_apply_apply, hH0]
     have h1 : Circle.exp (L π - π) = 1 := by rw [Circle.exp_sub, hexp_pi, div_self']
     obtain ⟨m, hm⟩ := exists_int_of_circle_exp_eq_one h1
@@ -508,7 +512,7 @@ private lemma onePoint_homeomorph_pos_of_fix_zero_infty {H : OnePoint ℝ ≃ₜ
     have hang : fnCayleyAngle (Real.tan θ) = L (fnCayleyAngle x) := by
       change π + 2 * Real.arctan (Real.tan θ) = L (fnCayleyAngle x)
       rw [Real.arctan_tan (by linarith) hθ_lt]; dsimp only [θ]; ring
-    rw [hang, hL.exp_eq, circle_exp_fnCayleyAngle, ContinuousMap.coe_ofClass,
+    rw [hang, hL.exp_eq, circle_exp_fnCayleyAngle, Homeomorph.coe_toContinuousMap,
       boundaryToCircle_def, Homeomorph.trans_apply, Homeomorph.trans_apply,
       cayleyBoundary.symm_apply_apply]
   have hcoe : ((Real.tan θ : ℝ) : OnePoint ℝ) = (y : OnePoint ℝ) := hy_eq.symm.trans hxy
@@ -576,20 +580,20 @@ private lemma angleFn_lt_pi_iff_basepointRep {g : ℕ} {hg : 2 ≤ g} (X : Teich
   induction X using ind with | _ r =>
   have ha₁ : a₁ ≠ 1 := axesIntersect_ne_one_left h
   have ha₂ : a₂ ≠ 1 := axesIntersect_ne_one_right h
-  have hρ₁ := r.2.isHyperbolic_of_ne_one ha₁
-  have hρ₂ := r.2.isHyperbolic_of_ne_one ha₂
+  have hρ₁ := r.property.isHyperbolic_of_ne_one ha₁
+  have hρ₂ := r.property.isHyperbolic_of_ne_one ha₂
   have hγ₁ := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one ha₁
   have hγ₂ := (isFuchsianSurfaceRep_basepoint hg).isHyperbolic_of_ne_one ha₂
-  have hIρ : AxesIntersect (r.1 a₁) (r.1 a₂) := (axesIntersect_mk r a₁ a₂).mp h
+  have hIρ : AxesIntersect (r.val a₁) (r.val a₂) := (axesIntersect_mk r a₁ a₂).mp h
   have hIγ : AxesIntersect (basepointRep hg a₁) (basepointRep hg a₂) :=
     (axesIntersect_iff_basepoint (mk r) a₁ a₂).mp h
   obtain ⟨σ₀, φ₀, hσ00, hσ0i, hσ0r0, _, hang₀, hsin₀⟩ :=
     exists_conj_dilation_rotation_fixedPoints hγ₁ hγ₂ hIγ
   obtain ⟨σ₁, φ₁, hσ10, hσ1i, hσ1r0, _, hang₁, hsin₁⟩ :=
     exists_conj_dilation_rotation_fixedPoints hρ₁ hρ₂ hIρ
-  obtain ⟨F, hForient, hFeq⟩ := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.2.2.2
+  obtain ⟨F, hForient, hFeq⟩ := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.2.2.2
   have hrep : ∀ {x : Orientable g 0} (hxγ : IsHyperbolic (basepointRep hg x))
-      (hxρ : IsHyperbolic (r.1 x)), F (repellingFixedPoint hxγ) = repellingFixedPoint hxρ ∧
+      (hxρ : IsHyperbolic (r.val x)), F (repellingFixedPoint hxγ) = repellingFixedPoint hxρ ∧
         F (attractingFixedPoint hxγ) = attractingFixedPoint hxρ := fun {x} hxγ hxρ ↦ by
     have hxγ' : IsHyperbolic ((hyperbolicSurfaceGroupMulEquiv hg).symm x : PSL(2, ℝ)) := by
       simpa [basepointRep_apply] using hxγ
@@ -680,7 +684,7 @@ a family `c : Fin m → Orientable g 0` of primitive simple closed geodesic elem
 lift-axis sets at `basepoint hg` are pairwise disjoint (equivalently, pairwise disjoint and
 pairwise non-isotopic unoriented primitive simple closed geodesics). -/
 def IsSimpleMulticurve {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (c : Fin m → Orientable g 0) : Prop :=
-  (∀ i, IsSimpleElt hg (c i) ∧ ¬ Group.IsProperPower (c i)) ∧
+  (∀ i, IsSimpleElt hg (c i) ∧ ¬ TauCeti.IsProperPower (c i)) ∧
     Pairwise fun i j ↦
       Disjoint (liftAxesSet ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩ (c i))
         (liftAxesSet ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩ (c j))
@@ -688,7 +692,7 @@ def IsSimpleMulticurve {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (c : Fin m → Orienta
 /-- Definitional unfolding of `IsSimpleMulticurve`. -/
 theorem isSimpleMulticurve_def {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (c : Fin m → Orientable g 0) :
     IsSimpleMulticurve hg c ↔
-      (∀ i, IsSimpleElt hg (c i) ∧ ¬ Group.IsProperPower (c i)) ∧
+      (∀ i, IsSimpleElt hg (c i) ∧ ¬ TauCeti.IsProperPower (c i)) ∧
         Pairwise fun i j ↦
           Disjoint (liftAxesSet ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩ (c i))
             (liftAxesSet ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩ (c j)) := Iff.rfl
@@ -701,7 +705,7 @@ theorem isSimpleMulticurve_empty {g : ℕ} (hg : 2 ≤ g) (c : Fin 0 → Orienta
 /-- Base case (`m = 1`): any single primitive simple closed geodesic element forms a simple
 multicurve of cardinality `1`. -/
 theorem isSimpleMulticurve_singleton {g : ℕ} (hg : 2 ≤ g) {u : Orientable g 0}
-    (hu : IsSimpleElt hg u) (hp : ¬ Group.IsProperPower u) :
+    (hu : IsSimpleElt hg u) (hp : ¬ TauCeti.IsProperPower u) :
     IsSimpleMulticurve hg (fun _ : Fin 1 ↦ u) :=
   ⟨fun _ ↦ ⟨hu, hp⟩, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
 
@@ -725,7 +729,7 @@ theorem isSimpleMulticurve_standardCuff {g : ℕ} (hg : 2 ≤ g) :
     IsSimpleMulticurve hg (fun i : Fin (3 * g - 3) ↦
       hyperbolicSurfaceGroupMulEquiv hg (standardCuff hg i)) := by
   refine ⟨fun i ↦ ⟨isSimpleElt_standardCuff hg i, fun hp ↦ ?_⟩, fun i j hij ↦ ?_⟩
-  · obtain ⟨w, k, hk, hwk⟩ := Group.isProperPower_iff.mp hp
+  · obtain ⟨w, k, hk, hwk⟩ := TauCeti.isProperPower_iff.mp hp
     let γ : hyperbolicSurfaceGroup hg := (hyperbolicSurfaceGroupMulEquiv hg).symm w
     have hγk : standardCuff hg i = γ ^ k :=
       (hyperbolicSurfaceGroupMulEquiv hg).injective (by simpa [γ, map_pow] using hwk)
@@ -785,27 +789,27 @@ theorem lengthFn_pow {g : ℕ} {hg : 2 ≤ g} (X : TeichmullerSpace hg)
 
 /-- **Primitive power factorization in closed surface groups**: every nontrivial element
 `a : Orientable g 0` (`g ≥ 2`) factors as `a = u ^ k` with `1 ≤ k` and `u` primitive
-(`¬ Group.IsProperPower u`); moreover, if `a` is simple then `u` is simple. -/
+(`¬ TauCeti.IsProperPower u`); moreover, if `a` is simple then `u` is simple. -/
 theorem exists_primitive_pow_eq {g : ℕ} (hg : 2 ≤ g) {a : Orientable g 0} (ha : a ≠ 1) :
-    ∃ (u : Orientable g 0) (k : ℕ), 1 ≤ k ∧ ¬ Group.IsProperPower u ∧ a = u ^ k ∧
+    ∃ (u : Orientable g 0) (k : ℕ), 1 ≤ k ∧ ¬ TauCeti.IsProperPower u ∧ a = u ^ k ∧
       (IsSimpleElt hg a → IsSimpleElt hg u) := by
   let r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } :=
     ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩
-  have hha := r.2.isHyperbolic_of_ne_one ha; let ξ₀ : OnePoint ℝ := attractingFixedPoint hha
+  have hha := r.property.isHyperbolic_of_ne_one ha; let ξ₀ : OnePoint ℝ := attractingFixedPoint hha
   let H : Subgroup PSL(2, ℝ) :=
-    { carrier := {x ∈ r.1.range | x • ξ₀ = ξ₀}
+    { carrier := {x ∈ r.val.range | x • ξ₀ = ξ₀}
       mul_mem' := fun ⟨hm1, hs1⟩ ⟨hm2, hs2⟩ ↦
-        ⟨r.1.range.mul_mem hm1 hm2, by rw [mul_smul, hs2, hs1]⟩
-      one_mem' := ⟨r.1.range.one_mem, one_smul _ _⟩
-      inv_mem' := fun ⟨hm, hs⟩ ↦ ⟨r.1.range.inv_mem hm, by rw [inv_smul_eq_iff, hs]⟩ }
+        ⟨r.val.range.mul_mem hm1 hm2, by rw [mul_smul, hs2, hs1]⟩
+      one_mem' := ⟨r.val.range.one_mem, one_smul _ _⟩
+      inv_mem' := fun ⟨hm, hs⟩ ↦ ⟨r.val.range.inv_mem hm, by rw [inv_smul_eq_iff, hs]⟩ }
   have hH_disc : DiscreteTopology H := by
-    have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-    exact DiscreteTopology.of_subset (inferInstance : DiscreteTopology r.1.range)
-      (show (H : Set PSL(2, ℝ)) ⊆ (r.1.range : Set PSL(2, ℝ)) from fun _ h ↦ h.1)
+    have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+    exact DiscreteTopology.of_subset (inferInstance : DiscreteTopology r.val.range)
+      (show (H : Set PSL(2, ℝ)) ⊆ (r.val.range : Set PSL(2, ℝ)) from fun _ h ↦ h.1)
   have hcyc : IsCyclic H := isCyclic_of_discrete_smul_onePoint_eq_self H fun x hx ↦ hx.2
-  obtain ⟨gen, hgen⟩ := hcyc.exists_generator; obtain ⟨⟨u_pre, hu_pre⟩, -⟩ := gen.2
-  have hinj : Function.Injective r.1 := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
-  obtain ⟨ma, hma⟩ := hgen ⟨r.1 a, ⟨a, rfl⟩, smul_attractingFixedPoint hha⟩
+  obtain ⟨gen, hgen⟩ := hcyc.exists_generator; obtain ⟨⟨u_pre, hu_pre⟩, -⟩ := gen.property
+  have hinj : Function.Injective r.val := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
+  obtain ⟨ma, hma⟩ := hgen ⟨r.val a, ⟨a, rfl⟩, smul_attractingFixedPoint hha⟩
   have hpa : u_pre ^ ma = a :=
     hinj (by simpa [hu_pre, Subgroup.coe_zpow] using congrArg Subtype.val hma)
   have hma_ne : ma ≠ 0 := fun h0 ↦ ha (by rw [← hpa, h0, zpow_zero])
@@ -819,36 +823,36 @@ theorem exists_primitive_pow_eq {g : ℕ} (hg : 2 ≤ g) {a : Orientable g 0} (h
         Int.ofNat_natAbs_of_nonpos (Int.lt_of_not_ge hpos).le, neg_neg]
   have hu_ne : u ≠ 1 := fun h1 ↦ ha (by rw [hau, h1, one_pow])
   have hupre_ne : u_pre ≠ 1 := fun h1 ↦ ha (by rw [← hpa, h1, one_zpow])
-  have hhu := r.2.isHyperbolic_of_ne_one hu_ne
-  have hupre_hyp := r.2.isHyperbolic_of_ne_one hupre_ne
+  have hhu := r.property.isHyperbolic_of_ne_one hu_ne
+  have hupre_hyp := r.property.isHyperbolic_of_ne_one hupre_ne
   have hax_au := range_geodesicLine_hyperbolicAxis_pow hhu
-    (show (r.1 u) ^ k = r.1 a by rw [← map_pow, ← hau]) hha
-  have hu_prim : ¬ Group.IsProperPower u := fun hp ↦ by
-    obtain ⟨w, d, hd, hwd⟩ := Group.isProperPower_iff.mp hp
+    (show (r.val u) ^ k = r.val a by rw [← map_pow, ← hau]) hha
+  have hu_prim : ¬ TauCeti.IsProperPower u := fun hp ↦ by
+    obtain ⟨w, d, hd, hwd⟩ := TauCeti.isProperPower_iff.mp hp
     have hw_ne : w ≠ 1 := fun h1 ↦ hu_ne (by rw [hwd, h1, one_pow])
-    have hhw := r.2.isHyperbolic_of_ne_one hw_ne
-    have hwd_fix : r.1 w • ξ₀ = ξ₀ := by
-      have ha_eq : r.1 a = (r.1 w) ^ (d * k) := by rw [hau, hwd, ← pow_mul, map_pow]
+    have hhw := r.property.isHyperbolic_of_ne_one hw_ne
+    have hwd_fix : r.val w • ξ₀ = ξ₀ := by
+      have ha_eq : r.val a = (r.val w) ^ (d * k) := by rw [hau, hwd, ← pow_mul, map_pow]
       have ha_r := ha_eq.symm ▸ pow_smul_eq_of_smul_eq (smul_repellingFixedPoint hhw) (d * k)
       have ha_a := ha_eq.symm ▸ pow_smul_eq_of_smul_eq (smul_attractingFixedPoint hhw) (d * k)
       rcases (smul_eq_self_iff_of_isHyperbolic hha _).mp ha_r with h1 | h1 <;>
         rcases (smul_eq_self_iff_of_isHyperbolic hha _).mp ha_a with h2 | h2
       · exact (attractingFixedPoint_ne_repellingFixedPoint hhw (h2.trans h1.symm)).elim
-      · change r.1 w • attractingFixedPoint hha = attractingFixedPoint hha
+      · change r.val w • attractingFixedPoint hha = attractingFixedPoint hha
         rw [← h2]; exact smul_attractingFixedPoint hhw
-      · change r.1 w • attractingFixedPoint hha = attractingFixedPoint hha
+      · change r.val w • attractingFixedPoint hha = attractingFixedPoint hha
         rw [← h1]; exact smul_repellingFixedPoint hhw
       · exact (attractingFixedPoint_ne_repellingFixedPoint hhw (h2.trans h1.symm)).elim
-    obtain ⟨q, hq⟩ := hgen ⟨r.1 w, ⟨w, rfl⟩, hwd_fix⟩
+    obtain ⟨q, hq⟩ := hgen ⟨r.val w, ⟨w, rfl⟩, hwd_fix⟩
     have hpw : u_pre ^ q = w :=
       hinj (by simpa [hu_pre, Subgroup.coe_zpow] using congrArg Subtype.val hq)
     let s : ℤ := if 0 ≤ ma then 1 else -1
     have h1 : u_pre ^ (q * (d : ℤ)) = u_pre ^ s := by
       rw [zpow_mul, hpw, zpow_natCast, ← hwd]; by_cases hpos : 0 ≤ ma <;> simp [u, s, hpos]
-    have hdiff : (r.1 u_pre) ^ (q * (d : ℤ) - s) = 1 := by
+    have hdiff : (r.val u_pre) ^ (q * (d : ℤ) - s) = 1 := by
       have h2 : u_pre ^ (q * (d : ℤ) - s) = 1 := by
         rw [sub_eq_add_neg, zpow_add, h1, zpow_neg, mul_inv_cancel]
-      simpa [map_zpow] using congrArg r.1 h2
+      simpa [map_zpow] using congrArg r.val h2
     have hqd_abs : (q * (d : ℤ)).natAbs = 1 := by
       rw [sub_eq_zero.mp ((zpow_eq_one_iff_of_isHyperbolic hupre_hyp _).mp hdiff)]
       by_cases hpos : 0 ≤ ma <;> simp [s, hpos]
@@ -861,7 +865,8 @@ theorem exists_primitive_pow_eq {g : ℕ} (hg : 2 ≤ g) {a : Orientable g 0} (h
   have hcast : ∀ {x : Orientable g 0} (hx : x ≠ 1),
       Set.range (geodesicLine (hyperbolicAxis (isHyperbolic_hyperbolicSurfaceGroup hg
         ((map_ne_one_iff _ (hyperbolicSurfaceGroupMulEquiv hg).symm.injective).mpr hx)))) =
-      Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hx))) := fun {x} hx ↦ by
+      Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hx))) :=
+          fun {x} hx ↦ by
     congr 3; exact (basepointRep_apply hg x).symm
   rw [hcast hu_ne, ← hax_au, ← hcast ha]; exact hax_s
 
@@ -879,7 +884,7 @@ theorem not_isSimpleMulticurve_duplicate_standardCuff {g : ℕ} (hg : 2 ≤ g) :
   have hne := (isSimpleElt_standardCuff hg ⟨0, by omega⟩).ne_one
   let r₀ : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } :=
     ⟨basepointRep hg, isFuchsianSurfaceRep_basepoint hg⟩
-  have hmem : geodesicLine (hyperbolicAxis (r₀.2.isHyperbolic_of_ne_one hne)) 0 ∈
+  have hmem : geodesicLine (hyperbolicAxis (r₀.property.isHyperbolic_of_ne_one hne)) 0 ∈
       liftAxesSet r₀ (hyperbolicSurfaceGroupMulEquiv hg (standardCuff hg ⟨0, by omega⟩)) := by
     refine mem_liftAxesSet_iff.mpr ⟨hne, 1, ?_⟩; rw [map_one, one_smul]; exact ⟨0, rfl⟩
   exact Set.disjoint_left.mp hdisj hmem hmem
@@ -892,7 +897,7 @@ theorem not_exists_fnHomeomorph_length_one {g : ℕ} (hg : 2 ≤ g) :
       ((Phi X : EuclideanSpace ℝ (Fin (6 * g - 6))) ⟨0, by omega⟩) = lengthFn X 1 := by
   rintro ⟨Phi, hlen⟩
   have hpos : 0 < (Phi (basepoint hg) : EuclideanSpace ℝ (Fin (6 * g - 6))) ⟨0, by omega⟩ :=
-    (Phi (basepoint hg)).2 ⟨0, by omega⟩
+    (Phi (basepoint hg)).property ⟨0, by omega⟩
   rw [hlen (basepoint hg), lengthFn_one] at hpos; exact lt_irrefl 0 hpos
 
 /-- Hypothesis sharpness for `wolpert_abikoff_fenchelNielsen_multicurve`: for any nontrivial
@@ -1268,7 +1273,7 @@ theorem teichmullerMeasure_apply {g : ℕ} (hg : 2 ≤ g) (s : Set (TeichmullerS
         ((fnChart hg).symm ⁻¹' s) :=
     (fnChart hg).symm.toMeasurableEquiv.map_apply s
   rw [h1]
-  exact (MeasurableEmbedding.subtype_coe (isOpen_fnDomain g).measurableSet).comap_apply volume _
+  exact (MeasurableEmbedding.subtypeVal (isOpen_fnDomain g).measurableSet).comap_apply volume _
 
 /-- Pushing forward `teichmullerMeasure hg` via `Subtype.val ∘ fnChart hg` yields Lebesgue measure
 restricted to `fnDomain g`. -/
@@ -1278,7 +1283,7 @@ theorem teichmullerMeasure_map_fnChart {g : ℕ} (hg : 2 ≤ g) :
       (volume : Measure (EuclideanSpace ℝ (Fin (6 * g - 6)))).restrict (fnDomain g) := by
   rw [teichmullerMeasure_def]
   have hm1 : Measurable (Subtype.val : fnDomain g → EuclideanSpace ℝ (Fin (6 * g - 6))) :=
-    continuous_subtype_val.measurable
+    continuous_subtypeVal.measurable
   have hm2 : Measurable (fnChart hg : TeichmullerSpace hg → fnDomain g) :=
     (fnChart hg).continuous.measurable
   have hm3 : Measurable ((fnChart hg).symm : fnDomain g → TeichmullerSpace hg) :=
@@ -1287,7 +1292,7 @@ theorem teichmullerMeasure_map_fnChart {g : ℕ} (hg : 2 ≤ g) :
     show (fnChart hg ∘ (fnChart hg).symm) = id from funext (fnChart hg).apply_symm_apply,
     Measure.map_id]
   simpa only [Subtype.range_coe_subtype, Set.ofPred_mem_eq] using
-    (MeasurableEmbedding.subtype_coe (isOpen_fnDomain g).measurableSet).map_comap volume
+    (MeasurableEmbedding.subtypeVal (isOpen_fnDomain g).measurableSet).map_comap volume
 
 /-- Every nonempty open subset of `TeichmullerSpace hg` has strictly positive
 `teichmullerMeasure hg`. -/
@@ -1337,8 +1342,8 @@ theorem teichmullerMeasure_setOf_eq_zero_of_analyticOnNhd_fnChart {g : ℕ} (hg 
       refine ⟨⟨x, hx⟩, ?_, rfl⟩; dsimp only at hfx; rw [dite_eq_left hx] at hfx; exact hfx
   rw [himg]; obtain ⟨X₀, hX₀⟩ := hne
   refine hf.volume_setOf_eq_zero_euclidean (isPreconnected_fnDomain g)
-    ⟨(fnChart hg X₀ : _), (fnChart hg X₀).2, ?_⟩
-  rw [dite_eq_left (fnChart hg X₀).2]; simpa using hX₀
+    ⟨(fnChart hg X₀ : _), (fnChart hg X₀).property, ?_⟩
+  rw [dite_eq_left (fnChart hg X₀).property]; simpa using hX₀
 
 /-- A function real-analytic and not identically zero in `fnChart` coordinates is nonzero
 `teichmullerMeasure hg`-almost everywhere. -/
@@ -1401,8 +1406,8 @@ theorem dense_sdiff_iUnion_eq_zero_of_analyticOnNhd_fnChart {g : ℕ} (hg : 2 �
     classical exact if hx : x ∈ fnDomain g then f k ((fnChart hg).symm ⟨x, hx⟩) else 0
   have hg_ne : ∀ k, ∃ x₀ ∈ fnDomain g, g_fn k x₀ ≠ 0 := fun k ↦
     let ⟨X₀, hX₀⟩ := hne k
-    ⟨(fnChart hg X₀ : _), (fnChart hg X₀).2, by
-      dsimp only [g_fn]; rw [dite_eq_left (fnChart hg X₀).2]; simpa using hX₀⟩
+    ⟨(fnChart hg X₀ : _), (fnChart hg X₀).property, by
+      dsimp only [g_fn]; rw [dite_eq_left (fnChart hg X₀).property]; simpa using hX₀⟩
   have hsub := AnalyticOnNhd.subset_closure_sdiff_iUnion_setOf_eq_zero
     (isOpen_fnDomain g) (isPreconnected_fnDomain g) hf hg_ne
   rw [dense_iff_closure_eq]; ext X
@@ -1412,7 +1417,8 @@ theorem dense_sdiff_iUnion_eq_zero_of_analyticOnNhd_fnChart {g : ℕ} (hg : 2 �
       (hUo.preimage (fnChart hg).symm.continuous)
   have hxV : (fnChart hg X : EuclideanSpace ℝ (Fin (6 * g - 6))) ∈
       Subtype.val '' ((fnChart hg).symm ⁻¹' U) := ⟨fnChart hg X, by simpa using hXU, rfl⟩
-  obtain ⟨y, hyV, hy_dom, hy_nzero⟩ := mem_closure_iff.mp (hsub (fnChart hg X).2) _ hV_open hxV
+  obtain ⟨y, hyV, hy_dom, hy_nzero⟩ :=
+      mem_closure_iff.mp (hsub (fnChart hg X).property) _ hV_open hxV
   obtain ⟨⟨y', hy'⟩, hy'U, rfl⟩ := hyV
   refine ⟨(fnChart hg).symm ⟨y', hy'⟩, by simpa using hy'U, mem_univ _, fun hy_mem ↦ hy_nzero ?_⟩
   obtain ⟨k, hk⟩ := mem_iUnion.mp hy_mem

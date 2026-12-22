@@ -55,6 +55,11 @@ capacities on non-free targets, and optional uncapacitated ("free" / catch-all) 
   `Optimization.exists_greedy_succeeds_naive_fails_fin_two`,
   `Optimization.not_exists_isAssignFeasible_fin_two_of_joint_deficit`: positive non-vacuity and
   negative sharpness witnesses on `Fin 3`.
+
+## References
+
+* Thi Minh Thu Nguyen, Loic Genest, Alain Zemkoho, *Box Allocation Optimization in Meal Kit
+  Delivery*, arXiv:2509.06157 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

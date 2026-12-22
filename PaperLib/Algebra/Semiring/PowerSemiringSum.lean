@@ -73,6 +73,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   **71** (2005), no. 1, 27–48, doi:10.1007/s00233-004-0176-3.
 * [P. M. Cohn, *Basic algebra. Groups, rings and fields*][cohn_2003] (2003), London: Springer,
   Ch. 2–3, ISBN 1-85233-587-4, Zbl 1003.00001.
+* Lili Wang, Qingrui Yin, Aifa Wang, *The strong nonfinite basis property of $S_7$*,
+  arXiv:2610.13980 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -182,18 +184,18 @@ variable {S : Type u} {T : Type v} {U : Type w} [Semigroup S] [Semigroup T] [Sem
 homomorphism `f : S →ₙ* T`. -/
 @[expose]
 def mapHom (f : S →ₙ* T) : NonemptyPowerSemiring S →[addIdempSemiring] NonemptyPowerSemiring T :=
-  AddIdempSemiring.mkHom (fun X ↦ ⟨PowerSemiring.mapHom f X.1, X.coe_nonempty.image f⟩)
-    (fun X Y ↦ Subtype.ext ((PowerSemiring.mapHom f).map_fun addIdempAddFunc ![X.1, Y.1]))
-    (fun X Y ↦ Subtype.ext ((PowerSemiring.mapHom f).map_fun addIdempMulFunc ![X.1, Y.1]))
+  AddIdempSemiring.mkHom (fun X ↦ ⟨PowerSemiring.mapHom f X.val, X.coe_nonempty.image f⟩)
+    (fun X Y ↦ Subtype.ext ((PowerSemiring.mapHom f).map_fun addIdempAddFunc ![X.val, Y.val]))
+    (fun X Y ↦ Subtype.ext ((PowerSemiring.mapHom f).map_fun addIdempMulFunc ![X.val, Y.val]))
 
 /-- Definitional unfolding of `NonemptyPowerSemiring.mapHom`. -/
 theorem mapHom_def (f : S →ₙ* T) (X : NonemptyPowerSemiring S) :
-    mapHom f X = ⟨PowerSemiring.mapHom f X.1, X.coe_nonempty.image f⟩ := rfl
+    mapHom f X = ⟨PowerSemiring.mapHom f X.val, X.coe_nonempty.image f⟩ := rfl
 
 /-- Underlying `PowerSemiring` value of `NonemptyPowerSemiring.mapHom f X`. -/
 @[simp, grind =]
 theorem val_mapHom (f : S →ₙ* T) (X : NonemptyPowerSemiring S) :
-    (mapHom f X).1 = PowerSemiring.mapHom f X.1 := rfl
+    (mapHom f X).val = PowerSemiring.mapHom f X.val := rfl
 
 /-- The underlying set of `NonemptyPowerSemiring.mapHom f X` is `f '' (X : Set S)`. -/
 @[simp, grind =]

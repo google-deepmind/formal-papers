@@ -2,6 +2,9 @@ module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
 public import PaperLib.Combinatorics.Enumerative.ColoredPartition
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # D'Arcais Polynomials, Colored Partitions, and Associated Laguerre Bounds
@@ -76,6 +79,11 @@ associated Laguerre lower bounds, and the Bessenrodt--Ono and Turán difference 
   `Polynomial.HeimNeuhauserConjecture`, `Polynomial.dArcaisTuranDelta_two_zero_eval_two`,
   `Polynomial.dArcaisTuranDelta_six_four_eval_two`, `Polynomial.exists_dArcais_witness`:
   Bessenrodt--Ono and Turán difference polynomials, canonical conjecture predicate, and witnesses.
+
+## References
+
+* Bernhard Heim, Markus Neuhauseer, *Proof of the Bessenrodt--Ono inequality by Induction*,
+  arXiv:2108.00191 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,8 +249,8 @@ noncomputable def dArcais (n : ℕ) : K[X] :=
     else
       C (algebraMap ℚ K (1 / (m : ℚ))) * X *
         ∑ k ∈ (Finset.Icc 1 m).attach,
-          C (ArithmeticFunction.sigma 1 k.1 : K) *
-            ih (m - k.1) (by have := Finset.mem_Icc.mp k.2; omega)
+          C (ArithmeticFunction.sigma 1 k.val : K) *
+            ih (m - k.val) (by have := Finset.mem_Icc.mp k.property; omega)
 
 /-- The `0`-th D'Arcais polynomial is `1`. -/
 @[simp, grind =]

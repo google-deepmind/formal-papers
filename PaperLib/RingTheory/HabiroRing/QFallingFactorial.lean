@@ -36,6 +36,11 @@ addition formula, and product linearization.
   `QAnalogue.qFallingFactorial_pow_mul_self`, `QAnalogue.qFallingFactorial_mul_qFallingFactorial`:
   the three-term Gaussian $q$-binomial identity, Cauchy's twisted $q$-Vandermonde addition
   formula, shifted diagonal evaluation, and product linearization.
+
+## References
+
+* Luis Verde-Star, *A linear algebra approach to monomiality and operational methods*,
+  arXiv:2403.06395 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

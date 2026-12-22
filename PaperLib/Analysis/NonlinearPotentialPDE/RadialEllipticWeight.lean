@@ -5,6 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
@@ -422,8 +425,8 @@ theorem hasFDerivAt_energy (ξ : E) :
   have hderiv : innerSL ℝ (w.flux ξ) =
       ((1 / 2 : ℝ) * w.μ (‖ξ‖ ^ 2)) • ((2 : ℕ) • innerSL ℝ ξ) := by
     ext η
-    simp only [innerSL_apply_apply, flux, inner_smul_left, RCLike.conj_to_real, smul_apply,
-      smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+    simp only [flux, innerSL_apply_apply, real_inner_smul_left, smul_apply, smul_eq_mul,
+      nsmul_eq_mul, Nat.cast_ofNat]
     ring
   rw [hderiv]
   exact show HasFDerivAt ((fun t : ℝ ↦ (1 / 2 : ℝ) * ∫ s in (0 : ℝ)..t, w.μ s) ∘
@@ -1194,7 +1197,7 @@ theorem contDiff_matrixBilinearForm_diffMatrix :
       fun ξ : EuclideanSpace ℝ (Fin (n + 1)) ↦
         w.μ (‖ξ‖ ^ 2) • innerBilin +
           (2 * deriv w.μ (‖ξ‖ ^ 2)) •
-            (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+            (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (n + 1)))
               (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) (innerSL ℝ ξ) (innerSL ℝ ξ)) := by
     ext ξ η ζ
     rw [w.matrixBilinearForm_diffMatrix, fluxDeriv_apply, inner_add_right, inner_smul_right,
@@ -1213,9 +1216,9 @@ theorem contDiff_matrixBilinearForm_diffMatrix :
   have hinner : ContDiff ℝ ∞ (fun ξ : EuclideanSpace ℝ (Fin (n + 1)) ↦ innerSL ℝ ξ) :=
     (innerSL ℝ (E := EuclideanSpace ℝ (Fin (n + 1)))).contDiff
   have hrank1 : ContDiff ℝ ∞ (fun ξ : EuclideanSpace ℝ (Fin (n + 1)) ↦
-      ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+      ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (n + 1)))
         (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) (innerSL ℝ ξ) (innerSL ℝ ξ)) :=
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (n + 1)))
       (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ)).contDiff.comp hinner).clm_apply hinner
   exact (w.contDiff_μ_norm_sq.smul contDiff_const).add
     ((contDiff_const.mul hdcomp).smul hrank1)

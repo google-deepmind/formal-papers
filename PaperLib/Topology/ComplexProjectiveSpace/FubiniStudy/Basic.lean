@@ -39,6 +39,11 @@ standard Hermitian inner product on the unit sphere of `EuclideanSpace ℂ (Fin 
   `two_div_pi_mul_fubiniStudyDist_le_chordalDist`, `chordalDist_eq_fubiniStudyDist_iff`,
   `two_div_pi_mul_fubiniStudyDist_eq_chordalDist_iff`: chordal and Fubini–Study metrics and sharp
   bi-Lipschitz bounds.
+
+## References
+
+* Joseph Samuel, *Born-Oppenheimer and the Geometry of Ray Space*, arXiv:2208.03001 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,13 +185,13 @@ private lemma unitSphere_rep_of_mk_eq_affineParam {k : Fin (n + 1)} {z : Fin n �
     {v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1} (hv : mk n v = affineParam k z) :
     let z' : EuclideanSpace ℂ (Fin (n + 1)) :=
       WithLp.toLp 2 (Fin.insertNth (α := fun _ ↦ ℂ) k 1 z)
-    (v : EuclideanSpace ℂ (Fin (n + 1))) = v.1 k • z' ∧ ‖v.1 k‖ = ‖z'‖⁻¹ := by
+    (v : EuclideanSpace ℂ (Fin (n + 1))) = v.val k • z' ∧ ‖v.val k‖ = ‖z'‖⁻¹ := by
   intro z'
-  have hkk : v.1 k / v.1 k = 1 := by
+  have hkk : v.val k / v.val k = 1 := by
     simpa only [ratio_mk, ratio_affineParam, Fin.insertNth_apply_same, div_one] using
       congrArg (ratio k k) hv
-  have hvk : v.1 k ≠ 0 := fun h0 ↦ by simp [h0] at hkk
-  have hvec : (v : EuclideanSpace ℂ (Fin (n + 1))) = v.1 k • z' := by
+  have hvk : v.val k ≠ 0 := fun h0 ↦ by simp [h0] at hkk
+  have hvec : (v : EuclideanSpace ℂ (Fin (n + 1))) = v.val k • z' := by
     ext j
     have hj := congrArg (ratio k j) hv
     rw [ratio_mk, ratio_affineParam, Fin.insertNth_apply_same, div_one] at hj

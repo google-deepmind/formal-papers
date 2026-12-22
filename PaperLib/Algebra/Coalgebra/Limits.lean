@@ -67,6 +67,11 @@ space and explicit non-vacuity and separation witnesses over `ℚ`:
 - Witnesses: `Coalgebra.nontrivial_cofree_rat`, `Coalgebra.not_finiteDimensional_cofree_rat`,
   `Coalgebra.productFinTwoRatEquiv`, `Coalgebra.nontrivial_product_fin_two_setLike_rat`,
   `Coalgebra.equalizerSubcoalgebra_lt_eqLocus_witness_rat`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ theorem equalizerSubcoalgebra_def (f g : C →ₗc[K] D) :
 theorem equalizerSubcoalgebra_le_eqLocus (f g : C →ₗc[K] D) :
     (equalizerSubcoalgebra f g).toSubmodule ≤ LinearMap.eqLocus f.toLinearMap g.toLinearMap := by
   rw [equalizerSubcoalgebra_def, TauCeti.Subcoalgebra.sSup_toSubmodule]
-  exact iSup_le fun S ↦ S.2
+  exact iSup_le fun S ↦ S.property
 
 /-- A subcoalgebra `S ≤ C` lies in `equalizerSubcoalgebra f g` iff `f` and `g` agree on `S`. -/
 theorem le_equalizerSubcoalgebra_iff (f g : C →ₗc[K] D) {S : TauCeti.Subcoalgebra K C} :
@@ -132,7 +137,7 @@ theorem equalizer_condition (f g : C →ₗc[K] D) :
     f.comp (equalizerIncl f g) = g.comp (equalizerIncl f g) :=
   CoalgHom.ext fun x ↦ by
     rw [CoalgHom.comp_apply, CoalgHom.comp_apply, equalizerIncl_apply]
-    exact equalizerSubcoalgebra_le_eqLocus f g x.2
+    exact equalizerSubcoalgebra_le_eqLocus f g x.property
 
 /-- Universal lift into `equalizerSubcoalgebra f g` for a coalgebra morphism `h : E →ₗc[K] C`
 satisfying `f.comp h = g.comp h`. -/
@@ -174,16 +179,16 @@ theorem equalizerLift_unique {E : Type x} [AddCommGroup E] [Module K E] [Coalgeb
 noncomputable def equalizerLiftEquiv {E : Type x} [AddCommGroup E] [Module K E] [Coalgebra K E]
     (f g : C →ₗc[K] D) :
     { h : E →ₗc[K] C // f.comp h = g.comp h } ≃ (E →ₗc[K] equalizerSubcoalgebra f g) where
-  toFun h := equalizerLift f g h.1 h.2
+  toFun h := equalizerLift f g h.val h.property
   invFun k := ⟨(equalizerIncl f g).comp k, by
     rw [← CoalgHom.comp_assoc, equalizer_condition, CoalgHom.comp_assoc]⟩
-  left_inv h := Subtype.ext (equalizerIncl_comp_equalizerLift f g h.1 h.2)
+  left_inv h := Subtype.ext (equalizerIncl_comp_equalizerLift f g h.val h.property)
   right_inv k := (equalizerLift_unique f g ((equalizerIncl f g).comp k) _ k rfl).symm
 
 @[simp, grind =] theorem equalizerLiftEquiv_apply {E : Type x}
     [AddCommGroup E] [Module K E] [Coalgebra K E]
     (f g : C →ₗc[K] D) (h : { h : E →ₗc[K] C // f.comp h = g.comp h }) :
-    equalizerLiftEquiv f g h = equalizerLift f g h.1 h.2 :=
+    equalizerLiftEquiv f g h = equalizerLift f g h.val h.property :=
   (rfl)
 
 @[simp, grind =] theorem equalizerLiftEquiv_symm_apply {E : Type x}
@@ -313,7 +318,7 @@ theorem cofreeSubcoalgebra_def :
 theorem cofreeSubcoalgebra_le_cofreeSubmodule :
     (cofreeSubcoalgebra K V).toSubmodule ≤ cofreeSubmodule K V := by
   rw [cofreeSubcoalgebra_def, TauCeti.Subcoalgebra.sSup_toSubmodule]
-  exact iSup_le fun S ↦ S.2
+  exact iSup_le fun S ↦ S.property
 
 /-- Sweedler's cofree coalgebra `Coalgebra.Cofree K V` on a `K`-vector space `V`. -/
 abbrev Cofree : Type (max u v) :=
@@ -324,7 +329,7 @@ vector in `V`. -/
 theorem existsUnique_eval_of_mem_cofreeSubcoalgebra (x : Cofree K V) :
     ∃! v : V, ∀ φ : Module.Dual K V,
       (x : Algebra.FiniteDual K (FreeAlgebra K (Module.Dual K V))) (FreeAlgebra.ι K φ) = φ v := by
-  obtain ⟨v, hv⟩ := cofreeSubcoalgebra_le_cofreeSubmodule K V x.2
+  obtain ⟨v, hv⟩ := cofreeSubcoalgebra_le_cofreeSubmodule K V x.property
   refine ⟨v, hv, fun w hw ↦ ?_⟩
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff K]
   intro φ
@@ -340,8 +345,8 @@ noncomputable def cofreeCounit : Cofree K V →ₗ[K] V where
     have hy := (existsUnique_eval_of_mem_cofreeSubcoalgebra K V y).choose_spec.1 φ
     have hxy := (existsUnique_eval_of_mem_cofreeSubcoalgebra K V (x + y)).choose_spec.1 φ
     rw [map_sub, map_add, ← hx, ← hy, ← hxy]
-    change (x.1 : Algebra.FiniteDual K _) _ + (y.1 : Algebra.FiniteDual K _) _ -
-      ((x.1 : Algebra.FiniteDual K _) _ + (y.1 : Algebra.FiniteDual K _) _) = 0
+    change (x.val : Algebra.FiniteDual K _) _ + (y.val : Algebra.FiniteDual K _) _ -
+      ((x.val : Algebra.FiniteDual K _) _ + (y.val : Algebra.FiniteDual K _) _) = 0
     ring
   map_smul' c x := by
     rw [RingHom.id_apply, ← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff K]
@@ -349,7 +354,7 @@ noncomputable def cofreeCounit : Cofree K V →ₗ[K] V where
     have hx := (existsUnique_eval_of_mem_cofreeSubcoalgebra K V x).choose_spec.1 φ
     have hcx := (existsUnique_eval_of_mem_cofreeSubcoalgebra K V (c • x)).choose_spec.1 φ
     rw [map_sub, map_smul, smul_eq_mul, ← hx, ← hcx]
-    change c * (x.1 : Algebra.FiniteDual K _) _ - c * (x.1 : Algebra.FiniteDual K _) _ = 0
+    change c * (x.val : Algebra.FiniteDual K _) _ - c * (x.val : Algebra.FiniteDual K _) _ = 0
     ring
 
 /-- Characteristic property of `cofreeCounit K V`: applying `φ : Module.Dual K V` to
@@ -615,15 +620,15 @@ theorem productSubcoalgebra_eq_sSup :
   rw [productSubcoalgebra_def]
   congr 1
   ext S
-  simp only [Set.mem_ofPred_eq, IsConcreteLE.le_iff, mem_productLocus_iff, LinearMap.ext_iff,
+  simp only [Set.mem_ofPred_eq, le_iff_mem_imp_mem, mem_productLocus_iff, LinearMap.ext_iff,
     LinearMap.comp_apply, LinearMap.proj_apply]
   constructor
   · intro h i
     refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩
-    · have hx := (h x.2 i).1
+    · have hx := (h x.property i).1
       simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using hx
     · simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using
-        (tensorMap_cofreeCounit_subtype K C S i x).trans (h x.2 i).2
+        (tensorMap_cofreeCounit_subtype K C S i x).trans (h x.property i).2
   · intro h x hx i
     refine ⟨?_, ?_⟩
     · simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using (h i).1 ⟨x, hx⟩
@@ -633,7 +638,7 @@ theorem productSubcoalgebra_eq_sSup :
 private theorem productSubcoalgebra_le_productLocus :
     (productSubcoalgebra K C).toSubmodule ≤ productLocus K C := by
   rw [productSubcoalgebra_def, TauCeti.Subcoalgebra.sSup_toSubmodule]
-  exact iSup_le fun S ↦ S.2
+  exact iSup_le fun S ↦ S.property
 
 /-- Categorical product coalgebra `Coalgebra.Product K C` of a family `C : ι → Type v`. -/
 abbrev Product : Type (max u v w) :=
@@ -647,10 +652,12 @@ noncomputable def productProj (i : ι) : Product K C →ₗc[K] C i where
     LinearMap.proj i ∘ₗ cofreeCounit K (∀ j, C j) ∘ₗ
       (PaperLib.Subcoalgebra.subtypeCoalgHom (productSubcoalgebra K C)).toLinearMap
   counit_comp := LinearMap.ext fun x ↦ by
-    have hx := ((mem_productLocus_iff K C).mp (productSubcoalgebra_le_productLocus K C x.2) i).1
+    have hx := ((mem_productLocus_iff K C).mp
+        (productSubcoalgebra_le_productLocus K C x.property) i).1
     simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using hx
   map_comp_comul := LinearMap.ext fun x ↦ by
-    have hx := ((mem_productLocus_iff K C).mp (productSubcoalgebra_le_productLocus K C x.2) i).2
+    have hx := ((mem_productLocus_iff K C).mp
+        (productSubcoalgebra_le_productLocus K C x.property) i).2
     simpa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using
       (tensorMap_cofreeCounit_subtype K C (productSubcoalgebra K C) i x).trans hx
 
@@ -965,16 +972,16 @@ theorem coequalizerDesc_unique {E : Type x} [AddCommGroup E] [Module R E] [Coalg
 def coequalizerDescEquiv {E : Type x} [AddCommGroup E] [Module R E] [Coalgebra R E]
     (f g : C →ₗc[R] D) :
     { h : D →ₗc[R] E // h.comp f = h.comp g } ≃ ((D ⧸ coequalizerCoideal f g) →ₗc[R] E) where
-  toFun h := coequalizerDesc f g h.1 h.2
+  toFun h := coequalizerDesc f g h.val h.property
   invFun k := ⟨k.comp (coequalizerProj f g), by
     rw [CoalgHom.comp_assoc, coequalizer_condition, ← CoalgHom.comp_assoc]⟩
-  left_inv h := Subtype.ext (coequalizerDesc_comp_coequalizerProj f g h.1 h.2)
+  left_inv h := Subtype.ext (coequalizerDesc_comp_coequalizerProj f g h.val h.property)
   right_inv k := (coequalizerDesc_unique f g (k.comp (coequalizerProj f g)) _ k rfl).symm
 
 @[simp, grind =] theorem coequalizerDescEquiv_apply {E : Type x}
     [AddCommGroup E] [Module R E] [Coalgebra R E]
     (f g : C →ₗc[R] D) (h : { h : D →ₗc[R] E // h.comp f = h.comp g }) :
-    coequalizerDescEquiv f g h = coequalizerDesc f g h.1 h.2 :=
+    coequalizerDescEquiv f g h = coequalizerDesc f g h.val h.property :=
   (rfl)
 
 @[simp, grind =] theorem coequalizerDescEquiv_symm_apply {E : Type x}
@@ -1063,7 +1070,7 @@ private noncomputable def linearEquivCoalgEquiv {A : Type*} {B : Type*}
     counit_comp := rfl
     map_comp_comul := by
       ext x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.comul,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.comul,
         _root_.TensorProduct.map_map]
       have hid : e.toLinearMap ∘ₗ e.symm.toLinearMap = LinearMap.id :=
         LinearMap.ext fun y ↦ e.apply_symm_apply y
@@ -1195,14 +1202,13 @@ noncomputable scoped instance instHasCoproducts [UnivLE.{w, v}] :
     HasCoproducts.{w} (CoalgCat.{v, u} K) := by
   have hbase : HasCoproducts.{v} (CoalgCat.{v, u} K) :=
     hasCoproducts_of_colimit_cofans (coproductCofan K) (isColimitCoproductCofan K)
-  intro J
-  exact ⟨fun F ↦ by
-    have h1 : HasCoproduct (fun j : Shrink.{v} J ↦ F.obj ⟨(equivShrink.{v} J).symm j⟩) :=
-      (hbase (Shrink.{v} J)).has_colimit _
-    have h2 : HasCoproduct (fun j : J ↦ F.obj ⟨j⟩) :=
-      @hasCoproduct_of_equiv_of_iso _ _ _ _ _ _ h1 (equivShrink.{v} J) fun j ↦
-        eqToIso (by simp)
-    exact @hasColimit_of_iso _ _ _ _ _ _ h2 Discrete.natIsoFunctor⟩
+  refine ⟨fun J ↦ ⟨fun F ↦ ?_⟩⟩
+  have h1 : HasCoproduct (fun j : Shrink.{v} J ↦ F.obj ⟨(equivShrink.{v} J).symm j⟩) :=
+    (hbase.hasColimitsOfShape_discrete (Shrink.{v} J)).has_colimit _
+  have h2 : HasCoproduct (fun j : J ↦ F.obj ⟨j⟩) :=
+    @hasCoproduct_of_equiv_of_iso _ _ _ _ _ _ h1 (equivShrink.{v} J) fun j ↦
+      eqToIso (by simp)
+  exact @hasColimit_of_iso _ _ _ _ _ _ h2 Discrete.natIsoFunctor
 
 /-- `CoalgCat.{v, u} K` has all small colimits. -/
 noncomputable scoped instance instHasColimits : HasColimits (CoalgCat.{v, u} K) :=
@@ -1352,7 +1358,7 @@ theorem equalizerSubcoalgebra_lt_eqLocus_witness_rat :
   have he0_mem : Finsupp.single (0 : Fin 3) (1 : ℚ) ∈ equalizerSubcoalgebra f g := by
     let h : ℚ →ₗc[ℚ] (Fin 3 →₀ ℚ) := (Finsupp.singleGroupLike ℚ (0 : Fin 3)).toCoalgHom
     have hh : f.comp h = g.comp h := CoalgHom.ext_of_ring (by simp [f, g, h])
-    have hmem := (equalizerLift f g h hh 1).2
+    have hmem := (equalizerLift f g h hh 1).property
     simpa [h] using hmem
   have hnontriv : Nontrivial (equalizerSubcoalgebra f g) :=
     ⟨⟨⟨_, he0_mem⟩, 0, fun h ↦ by
@@ -1371,7 +1377,7 @@ theorem equalizerSubcoalgebra_lt_eqLocus_witness_rat :
         (equalizerSubcoalgebra f g).carrier.subtype t) = 0 := by
       have hsub : (f.toLinearMap - g.toLinearMap) ∘ₗ
           (equalizerSubcoalgebra f g).carrier.subtype = 0 :=
-        LinearMap.ext fun x ↦ sub_eq_zero.mpr (equalizerSubcoalgebra_le_eqLocus f g x.2)
+        LinearMap.ext fun x ↦ sub_eq_zero.mpr (equalizerSubcoalgebra_le_eqLocus f g x.property)
       change π (_root_.TensorProduct.map (equalizerSubcoalgebra f g).carrier.subtype
         (equalizerSubcoalgebra f g).carrier.subtype t) = 0
       dsimp only [π]
@@ -1385,7 +1391,8 @@ theorem equalizerSubcoalgebra_lt_eqLocus_witness_rat :
     rw [hcom] at hπt
     let ev : (Fin 2 →₀ ℚ) ⊗[ℚ] (Fin 3 →₀ ℚ) →ₗ[ℚ] ℚ :=
       LinearMap.mul' ℚ ℚ ∘ₗ _root_.TensorProduct.map
-        (Finsupp.lapply (0 : Fin 2)) (Finsupp.lapply (1 : Fin 3))
+        (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2))
+        (FunLike.evalLinearMap ℚ (Fin 3 →₀ ℚ) (1 : Fin 3))
     have heval := congrArg ev hπt
     simp [ev, π, f, g] at heval
   exact ⟨f, g, hnontriv, lt_of_le_not_ge (equalizerSubcoalgebra_le_eqLocus f g)

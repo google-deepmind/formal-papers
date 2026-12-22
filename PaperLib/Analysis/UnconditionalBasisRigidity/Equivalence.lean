@@ -494,8 +494,7 @@ theorem isEquivalent_iff_exists_norm_sum_bounds [CompleteSpace X] [CompleteSpace
     have hTS : T.comp S = ContinuousLinearMap.id 𝕜 Y :=
       ContinuousLinearMap.ext_on b₂.dense_span
         (by rintro _ ⟨i, rfl⟩; simp [T, S, mapOfNormSumLe_apply_basis])
-    exact ⟨ContinuousLinearEquiv.equivOfInverse T S
-      (fun x ↦ DFunLike.congr_fun hST x) (fun y ↦ DFunLike.congr_fun hTS y),
+    exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap T S hTS hST,
       fun i ↦ mapOfNormSumLe_apply_basis b₁ b₂ hC hupp i⟩
 
 /-- Two unconditional Schauder bases `b₁` (indexed by `β`) and `b₂` (indexed by `γ`) are
@@ -690,18 +689,20 @@ theorem isEquivalent_normalize_iff_isSeminormalized [CompleteSpace X]
       ext i; exact inv_mul_cancel₀ (RCLike.ofReal_ne_zero.mpr (b.norm_pos i).ne')
     have hvu : v * u = 1 := by
       ext i; exact mul_inv_cancel₀ (RCLike.ofReal_ne_zero.mpr (b.norm_pos i).ne')
-    have hcomp_vu : (b.multiplier v).comp (b.multiplier u) = ContinuousLinearMap.id 𝕜 X := by
-      rw [← b.multiplier_mul, hvu, b.multiplier_one]
-    have hcomp_uv : (b.multiplier u).comp (b.multiplier v) = ContinuousLinearMap.id 𝕜 X := by
-      rw [← b.multiplier_mul, huv, b.multiplier_one]
-    have hleft : Function.LeftInverse (b.multiplier v) (b.multiplier u) := fun x ↦ by
-      simpa using DFunLike.congr_fun hcomp_vu x
-    have hright : Function.RightInverse (b.multiplier v) (b.multiplier u) := fun x ↦ by
-      simpa using DFunLike.congr_fun hcomp_uv x
-    refine ⟨ContinuousLinearEquiv.equivOfInverse (b.multiplier u) (b.multiplier v) hleft hright,
-      fun i ↦ ?_⟩
-    rw [ContinuousLinearEquiv.equivOfInverse_apply, b.multiplier_apply_basis,
+    have hcomp_vu : (b.unconditional_toProjectionFamily.multiplier v).comp
+        (b.unconditional_toProjectionFamily.multiplier u) = ContinuousLinearMap.id 𝕜 X := by
+      rw [← b.unconditional_toProjectionFamily.multiplier_mul, hvu,
+        b.unconditional_toProjectionFamily.multiplier_one]
+    have hcomp_uv : (b.unconditional_toProjectionFamily.multiplier u).comp
+        (b.unconditional_toProjectionFamily.multiplier v) = ContinuousLinearMap.id 𝕜 X := by
+      rw [← b.unconditional_toProjectionFamily.multiplier_mul, huv,
+        b.unconditional_toProjectionFamily.multiplier_one]
+    refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap
+      (b.unconditional_toProjectionFamily.multiplier u)
+      (b.unconditional_toProjectionFamily.multiplier v) hcomp_uv hcomp_vu, fun i ↦ ?_⟩
+    rw [ContinuousLinearEquiv.coe_ofContinuousLinearMap, b.multiplier_apply_basis,
       GeneralSchauderBasis.normalize_apply]
+    rfl
 
 end RCLike
 

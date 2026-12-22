@@ -59,6 +59,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 - V. Nekrashevych, *Self-Similar Groups*, Mathematical Surveys and Monographs **117**, American
   Mathematical Society, Providence, RI, 2005, `doi:10.1090/surv/117`.
+* Sagar Saha, K. V. Krishna, *A Branch Group in a Class of Non-Contracting Weakly Regular Branch
+  Groups*, arXiv:2311.06393 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -193,23 +195,23 @@ theorem not_isContracting_of_restrict_eq_self {G : Subgroup (TreeAut X)} {g : Tr
     have hmem := hk (iterWord u k) hlen
     rwa [restrict_iterWord_eq hpow.2 k] at hmem
   let F := hS_fin.toFinset
-  let f : Fin (F.card + 1) → F := fun m ↦ ⟨g ^ m.1, hS_fin.mem_toFinset.mpr (hpow_mem m.1)⟩
+  let f : Fin (F.card + 1) → F := fun m ↦ ⟨g ^ m.val, hS_fin.mem_toFinset.mpr (hpow_mem m.val)⟩
   have hnot_inj : ¬ Function.Injective f := fun hinj ↦ by
     have hcard := Fintype.card_le_of_injective f hinj
     simp [F] at hcard
   rw [Function.Injective] at hnot_inj
   push Not at hnot_inj
   obtain ⟨i, j, heq, hij⟩ := hnot_inj
-  have heq_val : g ^ i.1 = g ^ j.1 := congrArg Subtype.val heq
-  have hij_val : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+  have heq_val : g ^ i.val = g ^ j.val := congrArg Subtype.val heq
+  have hij_val : i.val ≠ j.val := Fin.val_ne_of_ne hij
   apply hinf
   rw [isOfFinOrder_iff_pow_eq_one]
   rcases Nat.lt_or_gt_of_ne hij_val with hlt | hgt
-  · refine ⟨j.1 - i.1, by omega, ?_⟩
-    apply mul_right_cancel (b := g ^ i.1)
+  · refine ⟨j.val - i.val, by omega, ?_⟩
+    apply mul_right_cancel (b := g ^ i.val)
     rw [one_mul, ← pow_add, Nat.sub_add_cancel hlt.le, heq_val]
-  · refine ⟨i.1 - j.1, by omega, ?_⟩
-    apply mul_right_cancel (b := g ^ j.1)
+  · refine ⟨i.val - j.val, by omega, ?_⟩
+    apply mul_right_cancel (b := g ^ j.val)
     rw [one_mul, ← pow_add, Nat.sub_add_cancel hgt.le, heq_val]
 
 /-- Vertex-stabilizer formulation of `not_isContracting_of_restrict_eq_self`: if

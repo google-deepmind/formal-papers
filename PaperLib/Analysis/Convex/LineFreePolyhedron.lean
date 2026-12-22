@@ -57,6 +57,11 @@ principle for finite-intersection polyhedra `TauCeti.polyhedron f c` in real vec
 * `Convex.nonnegQuadrant_fin2_decomposition`
 * `Convex.polyhedron_univ_real_not_decomp`
 * `Convex.neg_sq_not_min_at_extremePoint_Ici`
+
+## References
+
+* Bai Cui, Ahmed Zamzam, Andrey Bernstein, *Enabling Grid-Aware Market Participation of
+  Aggregate Flexible Resources*, arXiv:2207.12685 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

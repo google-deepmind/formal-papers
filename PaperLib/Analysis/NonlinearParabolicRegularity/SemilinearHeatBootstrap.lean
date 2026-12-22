@@ -35,6 +35,11 @@ assuming only standard Cauchy-problem hypotheses (`IsClassicalSemilinearHeatSol`
   `PDE.exists_uniform_deriv_bounds_of_isClassicalSemilinearHeatSol`,
   `PDE.exists_global_deriv_bounds_of_isClassicalSemilinearHeatSol`: spatial `C³` upgrade,
   `∂_t (∇ u) = ∇ (∂_t u)`, and uniform global derivative bounds and joint continuity.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -51,9 +56,9 @@ open scoped ContDiff Convolution Interval NNReal RealInnerProductSpace
 
 section ReactionAndSolution
 
-/-- A scalar reaction `F : ℝ → ℝ` has a locally `α`-Hölder derivative when `F` is `C¹` on `ℝ` and
+/-- A scalar reaction `F: ℝ → ℝ` has a locally `α`-Hölder derivative when `F` is `C¹` on `ℝ` and
 `deriv F` is `α`-Hölder on `[-M, M]` for every `M ≥ 0`
-(`\label{def:npr-semilinear-heat-classical}`). -/
+. -/
 def HasLocallyHolderDeriv (α : ℝ≥0) (F : ℝ → ℝ) : Prop :=
   ContDiff ℝ 1 F ∧ ∀ M ≥ 0, ∃ H : ℝ≥0, HolderOnWith H α (deriv F) (Icc (-M) M)
 
@@ -85,7 +90,7 @@ theorem HasLocallyHolderDeriv.exists_holderOnWith {α : ℝ≥0} {F : ℝ → �
     ∃ H : ℝ≥0, HolderOnWith H α (deriv F) (Icc (-M) M) := hF.2 M hM
 
 /-- Every `C²` scalar reaction has a locally `α`-Hölder derivative for every `α ≤ 1`
-(`\label{prop:npr-holder-deriv-criteria}`). -/
+. -/
 theorem HasLocallyHolderDeriv.of_contDiff_two {α : ℝ≥0} {F : ℝ → ℝ}
     (hα : α ≤ 1) (hF : ContDiff ℝ 2 F) : HasLocallyHolderDeriv α F := by
   refine ⟨hF.of_le one_le_two, fun M _ ↦ ?_⟩
@@ -125,9 +130,9 @@ private lemma hasDerivAt_mul_abs_rpow {β : ℝ} (hβ : 0 < β) (s : ℝ) :
       simpa [add_sub_cancel_left] using (hasDerivAt_id s).rpow_const (p := 1 + β) (Or.inl hs.ne')
     rw [abs_of_pos hs]; exact hd.congr_of_eventuallyEq heq
 
-/-- The signed subquadratic power nonlinearity `s ↦ s * |s| ^ (α : ℝ)` (`0 < α ≤ 1`) is `C¹` with
+/-- The signed subquadratic power nonlinearity `s ↦ s * |s| ^ (α: ℝ)` (`0 < α ≤ 1`) is `C¹` with
 globally `α`-Hölder derivative, hence satisfies `HasLocallyHolderDeriv α`
-(`\label{prop:npr-holder-deriv-criteria}`). -/
+. -/
 theorem hasLocallyHolderDeriv_mul_abs_rpow {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α ≤ 1) :
     HasLocallyHolderDeriv α (fun s : ℝ ↦ s * |s| ^ (α : ℝ)) := by
   have hderiv_eq : deriv (fun s : ℝ ↦ s * |s| ^ (α : ℝ)) =
@@ -162,11 +167,11 @@ private lemma exists_bounds_on_Icc_of_contDiff_one {Φ : ℝ → ℝ} (hΦ : Con
 
 variable {N : ℕ}
 
-/-- A function `u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ` is a classical solution of the semilinear
+/-- A function `u: ℝ → EuclideanSpace ℝ (Fin N) → ℝ` is a classical solution of the semilinear
 heat equation `∂_t u = Δ u + F(u)` on `(0, T) × ℝ^N` when `0 < T`, `u` is jointly continuous on
 `(0, T) × ℝ^N`, each spatial slice `u t` is `C²`, `u` is uniformly bounded on every compact
 interior time subslab `[t₁, t₂] × ℝ^N` (`0 < t₁ ≤ t₂ < T`), and `∂_t u = Δ u + F(u)` holds
-pointwise on `(0, T) × ℝ^N` (`\label{def:npr-semilinear-heat-classical}`). -/
+pointwise on `(0, T) × ℝ^N`. -/
 def IsClassicalSemilinearHeatSol (F : ℝ → ℝ) (T : ℝ)
     (u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ) : Prop :=
   0 < T ∧
@@ -307,7 +312,7 @@ private lemma sum_sum_one_mul_fderiv_fderiv_eq_laplacian
   · intro hi; exact absurd (Finset.mem_univ i) hi
 
 /-- **Closed-subslab uniqueness for classical semilinear heat solutions** without spatial
-derivative growth assumptions (`\label{prop:npr-semilinear-heat-uniqueness-duhamel}`). -/
+derivative growth assumptions. -/
 theorem eqOn_of_isClassicalSemilinearHeatSol_of_eqOn
     {F : ℝ → ℝ} {T : ℝ} {u v : ℝ → EuclideanSpace ℝ (Fin N) → ℝ}
     (hF : ContDiff ℝ 1 F) (hu : IsClassicalSemilinearHeatSol F T u)
@@ -382,7 +387,7 @@ theorem eqOn_of_isClassicalSemilinearHeatSol_of_eqOn
 /-- **Short-time classical Cauchy existence on `ℝ^N`** for `∂_t u = Δ u + F(u)` from any bounded
 continuous initial datum `u₀`, proved via reaction clamping, Banach contraction on bounded
 continuous slab functions, and mild-to-classical smoothing
-(`\label{prop:npr-semilinear-heat-uniqueness-duhamel}`). -/
+. -/
 theorem exists_shortTime_isClassicalSemilinearHeatSol
     {F : ℝ → ℝ} (hF : ContDiff ℝ 1 F)
     {u₀ : EuclideanSpace ℝ (Fin N) → ℝ} (hu₀_cont : Continuous u₀)
@@ -437,11 +442,11 @@ theorem exists_shortTime_isClassicalSemilinearHeatSol
   have hrawΦ_cont : ∀ w : X, Continuous (rawΦ w) := fun w ↦
     ((TauCeti.continuous_heatCauchyPotential hu₀_cont
       (fun y ↦ by rw [Real.norm_eq_abs]; exact hu₀_bd y)).comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)).add
+      ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)).add
       ((continuousOn_heatDuhamelPotential_of_continuous hη_pos.le (hextU_cont w)
         (hextU_bd w)).comp_continuous
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-        fun q ↦ ⟨q.1.2, mem_univ q.2⟩)
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+        fun q ↦ ⟨q.1.property, mem_univ q.2⟩)
   have hrawΦ_bd : ∀ w : X, ∀ q, |rawΦ w q| ≤ R := fun w q ↦ by
     have h1 : |TauCeti.heatCauchyPotential u₀ (q.1 : ℝ) q.2| ≤ M₀ := by
       rw [← Real.norm_eq_abs]
@@ -449,11 +454,11 @@ theorem exists_shortTime_isClassicalSemilinearHeatSol
         (fun y ↦ by rw [Real.norm_eq_abs]; exact hu₀_bd y) (q.1 : ℝ) q.2
     have h2 : |TauCeti.heatDuhamelPotential (extU w) (q.1 : ℝ) q.2| ≤ M_F * (q.1 : ℝ) := by
       rw [← Real.norm_eq_abs]
-      exact TauCeti.norm_heatDuhamelPotential_le q.1.2.1
+      exact TauCeti.norm_heatDuhamelPotential_le q.1.property.1
         (ae_of_all _ fun r ↦ ae_of_all _ fun y ↦ by
           rw [Real.norm_eq_abs]; exact hextU_bd w r y) q.2
     exact (abs_add_le _ _).trans
-      (by nlinarith [mul_le_mul_of_nonneg_left q.1.2.2 hMF_nn, hη_MF, h1, h2])
+      (by nlinarith [mul_le_mul_of_nonneg_left q.1.property.2 hMF_nn, hη_MF, h1, h2])
   let Φ : X → X := fun w ↦ BoundedContinuousFunction.ofNormedAddCommGroup (rawΦ w)
     (hrawΦ_cont w) R (fun q ↦ by rw [Real.norm_eq_abs]; exact hrawΦ_bd w q)
   have hcontr : ContractingWith (1 / 2 : ℝ≥0) Φ := by
@@ -461,13 +466,13 @@ theorem exists_shortTime_isClassicalSemilinearHeatSol
     rw [BoundedContinuousFunction.dist_le (by positivity)]; intro q; rw [Real.dist_eq]
     have hΦ_eval : ∀ w : X, Φ w q = rawΦ w q := fun _ ↦ rfl
     rw [hΦ_eval w₁, hΦ_eval w₂]; dsimp only [rawΦ]; rw [add_sub_add_left_eq_sub]
-    have ht0 : 0 ≤ (q.1 : ℝ) := q.1.2.1
+    have ht0 : 0 ≤ (q.1 : ℝ) := q.1.property.1
     have hi1 := TauCeti.intervalIntegrable_heatDuhamelPotential_integrand (T := η) (M := M_F)
       (hextU_cont w₁).stronglyMeasurable
-      (fun r _ y ↦ by rw [Real.norm_eq_abs]; exact hextU_bd w₁ r y) q.1.2 (q.1 : ℝ) q.2
+      (fun r _ y ↦ by rw [Real.norm_eq_abs]; exact hextU_bd w₁ r y) q.1.property (q.1 : ℝ) q.2
     have hi2 := TauCeti.intervalIntegrable_heatDuhamelPotential_integrand (T := η) (M := M_F)
       (hextU_cont w₂).stronglyMeasurable
-      (fun r _ y ↦ by rw [Real.norm_eq_abs]; exact hextU_bd w₂ r y) q.1.2 (q.1 : ℝ) q.2
+      (fun r _ y ↦ by rw [Real.norm_eq_abs]; exact hextU_bd w₂ r y) q.1.property (q.1 : ℝ) q.2
     rw [TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential ht0 q.2,
       TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential ht0 q.2,
       ← intervalIntegral.integral_sub hi1 hi2, ← Real.norm_eq_abs]
@@ -500,7 +505,7 @@ theorem exists_shortTime_isClassicalSemilinearHeatSol
       (intervalIntegrable_const (μ := volume))
     rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hint_le
     have hqη : (q.1 : ℝ) * (L_F : ℝ) ≤ (L_F : ℝ) * η := by
-      linarith [mul_le_mul_of_nonneg_right q.1.2.2 L_F.coe_nonneg]
+      linarith [mul_le_mul_of_nonneg_right q.1.property.2 L_F.coe_nonneg]
     refine hint_le.trans ((show (q.1 : ℝ) * ((L_F : ℝ) * dist w₁ w₂) ≤
         ((L_F : ℝ) * η) * dist w₁ w₂ by
       simpa only [mul_assoc] using mul_le_mul_of_nonneg_right hqη dist_nonneg).trans ?_)
@@ -539,7 +544,7 @@ theorem exists_shortTime_isClassicalSemilinearHeatSol
 /-- **Exact subslab Duhamel representation** for any classical semilinear heat solution on
 `(0, T) × ℝ^N`: for `0 < t₁ ≤ t < T`, `u t` decomposes into the Cauchy potential of `u t₁` plus
 the Duhamel potential of `r ↦ F (u (t₁ + r) ·)`
-(`\label{prop:npr-semilinear-heat-uniqueness-duhamel}`). -/
+. -/
 theorem eq_heatCauchyPotential_add_heatDuhamelPotential_of_isClassicalSemilinearHeatSol
     {F : ℝ → ℝ} {T : ℝ} {u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ}
     (hF : Continuous F) (hu : IsClassicalSemilinearHeatSol F T u)
@@ -580,7 +585,7 @@ theorem eq_heatCauchyPotential_add_heatDuhamelPotential_of_isClassicalSemilinear
 
 end UniquenessExistenceDuhamel
 
-/-! ### Duhamel spatial derivative, Laplacian commutation, and Schauder subslab engine -/
+/-! ### Duhamel spatial derivative and Schauder subslab engine -/
 
 section BootstrapHelpers
 
@@ -589,7 +594,7 @@ variable {E V : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- Spatial Fréchet derivative of a Duhamel potential passes onto the spatial Fréchet derivative of
 the forcing when each positive slice is `C¹` with uniformly bounded derivative
-(`\label{lem:npr-duhamel-spatial-fderiv}`). -/
+. -/
 theorem fderiv_heatDuhamelPotential_eq_fderiv
     {f : ℝ → E → ℝ} {M₀ M₁ τ : ℝ} (hτ : 0 ≤ τ)
     (hf : StronglyMeasurable (Function.uncurry f))
@@ -619,52 +624,6 @@ theorem fderiv_heatDuhamelPotential_eq_fderiv
     ← TauCeti.heatCauchyPotential_eq_convolution_fun (f r) hpos,
     ← TauCeti.heatCauchyPotential_eq_convolution (fun y ↦ fderiv ℝ (f r) y) hpos x,
     congrFun (TauCeti.fderiv_heatCauchyPotential (hf_cd r hr) (hfM₁ r hr) (τ - r)) x]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Directional second-derivative evaluation `fderiv (y ↦ fderiv Ψ y u w) x z = D²Ψ x z u w`. -/
-private lemma fderiv_apply_apply_const {Ψ : E → E →L[ℝ] ℝ} {x : E}
-    (hΨ : DifferentiableAt ℝ (fderiv ℝ Ψ) x) (u w z : E) :
-    fderiv ℝ (fun y ↦ fderiv ℝ Ψ y u w) x z = fderiv ℝ (fderiv ℝ Ψ) x z u w := by
-  have hd1 : HasFDerivAt (fun y ↦ fderiv ℝ Ψ y u) ((fderiv ℝ (fderiv ℝ Ψ) x).flip u) x := by
-    simpa using hΨ.hasFDerivAt.clm_apply (hasFDerivAt_const u x)
-  have hd2 : HasFDerivAt (fun y ↦ fderiv ℝ Ψ y u w)
-      (((fderiv ℝ (fderiv ℝ Ψ) x).flip u).flip w) x := by
-    simpa using hd1.clm_apply (hasFDerivAt_const w x)
-  simpa using congrArg (fun L : E →L[ℝ] ℝ ↦ L z) hd2.fderiv
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- For a `C³` scalar function `g : E → ℝ` on a finite-dimensional real inner product space, the
-Fréchet derivative commutes with the Laplacian: `Δ (fderiv ℝ g) x = fderiv ℝ (Δ g) x`
-(`\label{lem:npr-duhamel-spatial-fderiv}`). -/
-theorem laplacian_fderiv_eq_fderiv_laplacian {g : E → ℝ} (hg : ContDiff ℝ 3 g) (x : E) :
-    Δ (fderiv ℝ g) x = fderiv ℝ (Δ g) x := by
-  set b := stdOrthonormalBasis ℝ E
-  set Ψ : E → E →L[ℝ] ℝ := fderiv ℝ g
-  have hΨ2 : ContDiff ℝ 2 Ψ := hg.fderiv_right (by norm_num)
-  have hΨ1_diff : Differentiable ℝ (fderiv ℝ Ψ) :=
-    (hΨ2.fderiv_right (by norm_num)).differentiable one_ne_zero
-  have hΔ_eq : Δ g = ∑ i, fun y ↦ fderiv ℝ Ψ y (b i) (b i) := funext fun y ↦ by
-    rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply, Finset.sum_apply]
-  have hfderiv_sum : fderiv ℝ (Δ g) x =
-      ∑ i, fderiv ℝ (fun y ↦ fderiv ℝ Ψ y (b i) (b i)) x := by
-    rw [hΔ_eq]
-    have hdiff_i : ∀ i, DifferentiableAt ℝ (fun y ↦ fderiv ℝ Ψ y (b i) (b i)) x := fun i ↦
-      ((hΨ1_diff x).clm_apply (differentiableAt_const _)).clm_apply (differentiableAt_const _)
-    exact (HasFDerivAt.sum fun i _ ↦ (hdiff_i i).hasFDerivAt).fderiv
-  ext v
-  rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply, hfderiv_sum,
-    FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hsymΨ : fderiv ℝ (fderiv ℝ Ψ) x v (b i) = fderiv ℝ (fderiv ℝ Ψ) x (b i) v :=
-    hΨ2.contDiffAt.isSymmSndFDerivAt (by simp) v (b i)
-  have hg2 : ContDiff ℝ 2 g := hg.of_le (by norm_num)
-  have hfun_sym : (fun y ↦ fderiv ℝ Ψ y v (b i)) = (fun y ↦ fderiv ℝ Ψ y (b i) v) :=
-    funext fun y ↦ hg2.contDiffAt.isSymmSndFDerivAt (by simp) v (b i)
-  change fderiv ℝ (fderiv ℝ Ψ) x (b i) (b i) v = _
-  rw [← fderiv_apply_apply_const (hΨ1_diff x) (b i) v (b i), ← hfun_sym,
-    fderiv_apply_apply_const (hΨ1_diff x) v (b i) (b i),
-    ← congrArg (fun L : E →L[ℝ] ℝ ↦ L (b i)) hsymΨ,
-    fderiv_apply_apply_const (hΨ1_diff x) (b i) (b i) v]
 
 omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace V] in
 /-- Joint continuity of `Δ (w p.1) p.2` from that of `iteratedFDeriv ℝ 2 (w p.1) p.2`. -/
@@ -905,11 +864,12 @@ private lemma exists_c2_duhamel_subslab {α H : ℝ≥0} (hα₀ : 0 < α) (hα�
     have hslab := h_hol_s (T := (L_nn : ℝ)) (M := M_g) (H := H) hg_cont.stronglyMeasurable
       hae_bd_L hae_hol_L
     let ψ : (Icc t₁ t₂ ×ˢ (univ : Set E)) → TauCeti.ParabolicSpaceTime.slab (E := E) 0 L_nn :=
-      fun p ↦ TauCeti.ParabolicSpaceTime.slabMk p.1.2
-        ⟨p.1.1 - t₀, sub_nonneg.mpr (ht₀₁.le.trans p.2.1.1), sub_le_sub_right p.2.1.2 t₀⟩
+      fun p ↦ TauCeti.ParabolicSpaceTime.slabMk p.val.2
+        ⟨p.val.1 - t₀, sub_nonneg.mpr
+            (ht₀₁.le.trans p.property.1.1), sub_le_sub_right p.property.1.2 t₀⟩
     have hψ : Continuous ψ := TauCeti.ParabolicSpaceTime.continuous_slabMk.comp
-      ((continuous_snd.comp continuous_subtype_val).prodMk
-        (Continuous.subtype_mk ((continuous_fst.comp continuous_subtype_val).sub continuous_const)
+      ((continuous_snd.comp continuous_subtypeVal).prodMk
+        (Continuous.subtype_mk ((continuous_fst.comp continuous_subtypeVal).sub continuous_const)
           _))
     have hc2 : ContinuousOn
         (fun p : ℝ × E ↦ iteratedFDeriv ℝ 2 (TauCeti.heatDuhamelPotential g (p.1 - t₀)) p.2)
@@ -951,7 +911,7 @@ Given `0 < α < 1`, `HasLocallyHolderDeriv α F`, `IsClassicalSemilinearHeatSol 
 **only** on `(N, α, F, t_a, t_b, M)` such that on `[t_a, t_b]`, `u t` is `C³`,
 `∂_t (∇ u) = ∇ (∂_t u)` on `(t_a, t_b) × ℝ^N`, all derivatives up to `D³ u` and `∇(∂_t u)` are
 bounded by `B`, and `u`, `∇u`, `Δu`, `∂_t u`, `∇(∂_t u)` are jointly continuous on
-`Icc t_a t_b ×ˢ univ` (`\label{thm:npr-semilinear-heat-bootstrap}`). -/
+`Icc t_a t_b ×ˢ univ`. -/
 theorem exists_uniform_deriv_bounds_of_isClassicalSemilinearHeatSol
     (N : ℕ) {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1)
     {F : ℝ → ℝ} (hF : HasLocallyHolderDeriv α F)
@@ -1208,8 +1168,7 @@ theorem exists_uniform_deriv_bounds_of_isClassicalSemilinearHeatSol
     have hF_fd : fderiv ℝ (fun y ↦ F (u t y)) x = deriv F (u t x) • fderiv ℝ (u t) x :=
       ((hF.contDiff.differentiable one_ne_zero _).hasDerivAt.comp_hasFDerivAt x
         ((hcd3_t.of_le (by norm_num)).differentiable one_ne_zero x).hasFDerivAt).fderiv
-    rw [hpde_slice, fderiv_fun_add hd_lap hd_F, ← laplacian_fderiv_eq_fderiv_laplacian hcd3_t x,
-      hF_fd]
+    rw [hpde_slice, fderiv_fun_add hd_lap hd_F, ← hcd3_t.contDiffAt.laplacian_fderiv, hF_fd]
   have hgrad_deriv : ∀ t ∈ Ioo t_a t_b, ∀ x : EuclideanSpace ℝ (Fin N),
       HasDerivAt (fun s ↦ ∇ (u s) x) (∇ (fun y ↦ deriv (fun s ↦ u s y) t) x) t := fun t ht x ↦ by
     have hd_fd := hStep3_dt_fd t ht x
@@ -1276,7 +1235,7 @@ theorem exists_uniform_deriv_bounds_of_isClassicalSemilinearHeatSol
 
 /-- **Spatial `C³` bootstrap regularity** at every positive time `t ∈ (0, T)` for any classical
 semilinear heat solution with `HasLocallyHolderDeriv α F` (`0 < α < 1`)
-(`\label{thm:npr-semilinear-heat-bootstrap}`). -/
+. -/
 theorem contDiff_three_of_isClassicalSemilinearHeatSol
     {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1) {F : ℝ → ℝ} (hF : HasLocallyHolderDeriv α F)
     {T : ℝ} {u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ}
@@ -1290,7 +1249,7 @@ theorem contDiff_three_of_isClassicalSemilinearHeatSol
 /-- **Commutation of temporal differentiation and spatial gradient**
 `∂_t (∇ u)(t, x) = ∇ (∂_t u)(t, x)` at every `(t, x) ∈ (0, T) × ℝ^N` for any classical semilinear
 heat solution with `HasLocallyHolderDeriv α F` (`0 < α < 1`)
-(`\label{thm:npr-semilinear-heat-bootstrap}`). -/
+. -/
 theorem hasDerivAt_gradient_of_isClassicalSemilinearHeatSol
     {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1) {F : ℝ → ℝ} (hF : HasLocallyHolderDeriv α F)
     {T : ℝ} {u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ}
@@ -1312,7 +1271,7 @@ For any `IsClassicalSemilinearHeatSol F T u` with `HasLocallyHolderDeriv α F` (
 `0 < t_a ≤ t_b < T`, there exists `B > 0` uniformly bounding `|u|`, `‖∇u‖`, `‖D²u‖`, `|Δu|`,
 `‖D³u‖`, `|∂_t u|`, and `‖∇(∂_t u)‖` over `[t_a, t_b] × ℝ^N`, with `u`, `∇u`, `Δu`, `∂_t u`, and
 `∇(∂_t u)` jointly continuous on `Icc t_a t_b ×ˢ univ`
-(`\label{thm:npr-semilinear-heat-bootstrap}`). -/
+. -/
 theorem exists_global_deriv_bounds_of_isClassicalSemilinearHeatSol
     {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1) {F : ℝ → ℝ} (hF : HasLocallyHolderDeriv α F)
     {T : ℝ} {u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ} (hu : IsClassicalSemilinearHeatSol F T u)
@@ -1345,7 +1304,7 @@ variable {N : ℕ}
 
 /-- **Gaussian heat-kernel non-vacuity witness:** for `0 < T`, the shifted Gauss–Weierstrass kernel
 `u(t, x) = K_{t + 1}(x)` is a strictly positive classical solution of `∂_t u = Δ u` on
-`(0, T) × ℝ^N` (`\label{prop:npr-semilinear-heat-sharpness}`). -/
+`(0, T) × ℝ^N`. -/
 theorem isClassicalSemilinearHeatSol_heatKernel_shift {T : ℝ} (hT : 0 < T) :
     IsClassicalSemilinearHeatSol (fun _ ↦ 0) T
       (fun t (x : EuclideanSpace ℝ (Fin N)) ↦ TauCeti.heatKernel (t + 1) x) ∧
@@ -1386,7 +1345,7 @@ theorem isClassicalSemilinearHeatSol_heatKernel_shift {T : ℝ} (hT : 0 < T) :
 problem `∂_t u = Δ u + u |u|^α` starting from the nonconstant Gaussian `x ↦ exp(-‖x‖²)` admits a
 spatially nonconstant classical solution on `(0, η) × ℝ^N` (`η > 0`) satisfying both
 `HasLocallyHolderDeriv α` and `IsClassicalSemilinearHeatSol`
-(`\label{prop:npr-semilinear-heat-sharpness}`). -/
+. -/
 theorem exists_inhomogeneous_power_isClassicalSemilinearHeatSol
     {N : ℕ} (hN : 1 ≤ N) {α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α < 1) :
     HasLocallyHolderDeriv α (fun s : ℝ ↦ s * |s| ^ (α : ℝ)) ∧
@@ -1409,7 +1368,7 @@ theorem exists_inhomogeneous_power_isClassicalSemilinearHeatSol
 /-- **Sharpness of the subslab `L^∞` hypothesis:** for `N ≥ 1` and `0 < T`, `u(t, x) = ‖x‖² + 2 N t`
 solves `∂_t u = Δ u` classically on `(0, T) × ℝ^N` (satisfying all clauses of
 `IsClassicalSemilinearHeatSol (fun _ ↦ 0) T u` except the subslab `L^∞` bound), yet `∇(u t)(x) = 2x`
-is globally unbounded at every `t ∈ (0, T)` (`\label{prop:npr-semilinear-heat-sharpness}`). -/
+is globally unbounded at every `t ∈ (0, T)`. -/
 theorem unbounded_gradient_quadratic_heat_without_slab_bound
     {N : ℕ} (hN : 1 ≤ N) {T : ℝ} (hT : 0 < T) :
     let u : ℝ → EuclideanSpace ℝ (Fin N) → ℝ := fun t x ↦ ‖x‖ ^ 2 + 2 * (N : ℝ) * t

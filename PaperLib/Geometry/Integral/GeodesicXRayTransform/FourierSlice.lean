@@ -147,7 +147,8 @@ theorem exists_unit_orthogonal_of_two_le_finrank [FiniteDimensional ℝ E]
   obtain ⟨w, hw⟩ := exists_ne (0 : (ℝ ∙ ξ)ᗮ)
   have hwE : (w : E) ≠ 0 := by simpa using hw
   refine ⟨‖(w : E)‖⁻¹ • (w : E), norm_smul_inv_norm hwE, ?_⟩
-  exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp ((ℝ ∙ ξ)ᗮ.smul_mem ‖(w : E)‖⁻¹ w.2)
+  exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+    ((ℝ ∙ ξ)ᗮ.smul_mem ‖(w : E)‖⁻¹ w.property)
 
 end OrthogonalHyperplaneProj
 
@@ -262,7 +263,7 @@ theorem fourier_parallelXRayProj_eq {f : E → F} (hf : Integrable f volume) {v 
     (ξ : (ℝ ∙ v)ᗮ) :
     ∫ y : (ℝ ∙ v)ᗮ, Real.fourierChar (-⟪(y : E), (ξ : E)⟫_ℝ) • parallelXRayProj v f y =
       𝓕 f (ξ : E) := by
-  have hξ : ⟪v, (ξ : E)⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp ξ.2
+  have hξ : ⟪v, (ξ : E)⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp ξ.property
   have hg : Integrable (fun x : E ↦ Real.fourierChar (-⟪x, (ξ : E)⟫_ℝ) • f x) volume :=
     (Real.fourierIntegral_convergent_iff (ξ : E)).mpr hf
   rw [Real.fourier_eq, ← integral_parallelXRayProj hv hg]
@@ -320,10 +321,10 @@ theorem ae_eq_zero_of_parallelXRayProj_ae_eq_zero (hd : 2 ≤ Module.finrank ℝ
   let g : Metric.sphere (0 : E) 1 → F := fun v ↦ 𝓕 f (orthogonalHyperplaneProj (v : E) ξ)
   have hg_cont : Continuous g :=
     hf.continuous_fourier.comp
-      (continuous_orthogonalHyperplaneProj.comp (continuous_subtype_val.prodMk continuous_const))
+      (continuous_orthogonalHyperplaneProj.comp (continuous_subtypeVal.prodMk continuous_const))
   have hg_ae : g =ᵐ[Measure.toSphere (volume : Measure E)] 0 := by
     filter_upwards [hproj] with v hv_ae
-    have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+    have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
     let η : (ℝ ∙ (v : E))ᗮ :=
       ⟨orthogonalHyperplaneProj (v : E) ξ, orthogonalHyperplaneProj_mem_orthogonal hv ξ⟩
     change 𝓕 f (η : E) = 0
@@ -439,7 +440,7 @@ theorem exists_integrable_parallelXRayProj_eq_zero_and_not_ae_eq_zero :
         (y : EuclideanSpace ℝ (Fin 2)) + t • e₀ ∈ B := by
       simp only [B, Metric.mem_ball, dist_zero_right, hnorm]
     have hy0 : ⟪(y : EuclideanSpace ℝ (Fin 2)), e₀⟫_ℝ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     by_cases htB : (y : EuclideanSpace ℝ (Fin 2)) + t • e₀ ∈ B
     · have hntB : (y : EuclideanSpace ℝ (Fin 2)) + (-t) • e₀ ∈ B := hmem.mpr htB
       dsimp only [f]

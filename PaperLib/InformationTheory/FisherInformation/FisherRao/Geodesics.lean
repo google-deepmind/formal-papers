@@ -66,6 +66,11 @@ $\Delta_{k+1}^\circ$ inside the sphere via the square-root map $p \mapsto (\sqrt
   `InformationTheory.mixed_hessian_finiteJSDBase2_eq_jsdBase2RiemannianMetric`: metric speed and
   mixed Hessian compatibility between `jsdBase2RiemannianMetric` and `finiteJSDistBase2` /
   `finiteJSDBase2`.
+
+## References
+
+* Brian Keith-Norambuena, *An Information-Geometric Justification for Composite Coherence in
+  Event-Based Narrative Extraction*, arXiv:2606.29118 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,7 +292,7 @@ theorem openSqrtRadiusTwoEmbed_apply (k : ℕ) (p : OpenProbSimplex (Fin (k + 1)
 theorem norm_openSqrtRadiusTwoEmbed (k : ℕ) (p : OpenProbSimplex (Fin (k + 1))) :
     ‖openSqrtRadiusTwoEmbed k p‖ = 2 := by
   rw [openSqrtRadiusTwoEmbed_def, norm_smul, Real.norm_eq_abs, abs_of_pos two_pos,
-    mem_sphere_zero_iff_norm.mp (openSqrtUnitEmbed k p).2, mul_one]
+    mem_sphere_zero_iff_norm.mp (openSqrtUnitEmbed k p).property, mul_one]
 
 /-- Strictly positive orthant of the unit $k$-sphere in `EuclideanSpace ℝ (Fin (k + 1))`. -/
 abbrev PositiveOrthantSphere (k : ℕ) : Type :=
@@ -305,7 +310,7 @@ theorem isOpen_positiveOrthantSphere (k : ℕ) :
     ext x; simp
   rw [hset]
   exact isOpen_iInter_of_finite fun i ↦
-    isOpen_Ioi.preimage ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_subtype_val)
+    isOpen_Ioi.preimage ((EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp continuous_subtypeVal)
 
 /-- Canonical bijection between $\Delta_{k+1}^\circ$ and `PositiveOrthantSphere k` with inverse
 $x \mapsto (x_i^2)$. -/
@@ -313,11 +318,11 @@ def openProbSimplexEquivPositiveOrthant (k : ℕ) :
     OpenProbSimplex (Fin (k + 1)) ≃ PositiveOrthantSphere k where
   toFun p := ⟨openSqrtUnitEmbed k p, forall_pos_of_openProbSimplex p⟩
   invFun x := OpenProbSimplex.ofFun
-    (fun i ↦ (x.1 : EuclideanSpace ℝ (Fin (k + 1))) i ^ 2)
-    (fun i ↦ sq_pos_of_pos (x.2 i))
+    (fun i ↦ (x.val : EuclideanSpace ℝ (Fin (k + 1))) i ^ 2)
+    (fun i ↦ sq_pos_of_pos (x.property i))
     (by
-      have hn := mem_sphere_zero_iff_norm.mp x.1.2
-      have hsq : ‖(x.1 : EuclideanSpace ℝ (Fin (k + 1)))‖ ^ 2 = 1 := by rw [hn, one_pow]
+      have hn := mem_sphere_zero_iff_norm.mp x.val.property
+      have hsq : ‖(x.val : EuclideanSpace ℝ (Fin (k + 1)))‖ ^ 2 = 1 := by rw [hn, one_pow]
       rw [EuclideanSpace.norm_sq_eq] at hsq
       simpa [Real.norm_eq_abs, sq_abs] using hsq)
   left_inv p := OpenProbSimplex.ext fun i ↦ by
@@ -326,18 +331,18 @@ def openProbSimplexEquivPositiveOrthant (k : ℕ) :
   right_inv x := Subtype.ext <| Subtype.ext <| by
     ext i
     simp only [openSqrtUnitEmbed_apply, OpenProbSimplex.ofFun_weights]
-    exact Real.sqrt_sq (x.2 i).le
+    exact Real.sqrt_sq (x.property i).le
 
 @[simp, grind =]
 theorem openProbSimplexEquivPositiveOrthant_apply (k : ℕ) (p : OpenProbSimplex (Fin (k + 1))) :
-    ((openProbSimplexEquivPositiveOrthant k p).1 : EuclideanSpace ℝ (Fin (k + 1))) =
+    ((openProbSimplexEquivPositiveOrthant k p).val : EuclideanSpace ℝ (Fin (k + 1))) =
       (openSqrtUnitEmbed k p : EuclideanSpace ℝ (Fin (k + 1))) := by rfl
 
 @[simp, grind =]
 theorem openProbSimplexEquivPositiveOrthant_symm_weights (k : ℕ) (x : PositiveOrthantSphere k)
     (i : Fin (k + 1)) :
     ((openProbSimplexEquivPositiveOrthant k).symm x).toProbSimplex.weights i =
-      (x.1 : EuclideanSpace ℝ (Fin (k + 1))) i ^ 2 := by
+      (x.val : EuclideanSpace ℝ (Fin (k + 1))) i ^ 2 := by
   simp [openProbSimplexEquivPositiveOrthant]
 
 /-- Homeomorphism between $\Delta_{k+1}^\circ$ and `PositiveOrthantSphere k`. -/
@@ -350,14 +355,14 @@ def openProbSimplexHomeomorphPositiveOrthant (k : ℕ) :
     rw [(isOpenEmbedding_openSimplexCoordProj k).isEmbedding.continuous_iff]
     change Continuous (openSimplexCoordProj k ∘ (openProbSimplexEquivPositiveOrthant k).symm)
     have hpi : Continuous (fun x : PositiveOrthantSphere k ↦
-        fun a : Fin k ↦ ((x.1 : EuclideanSpace ℝ (Fin (k + 1))) (Fin.castSucc a)) ^ 2) :=
+        fun a : Fin k ↦ ((x.val : EuclideanSpace ℝ (Fin (k + 1))) (Fin.castSucc a)) ^ 2) :=
       continuous_pi fun a ↦
         ((EuclideanSpace.proj (𝕜 := ℝ) (Fin.castSucc a)).continuous.comp
-          (continuous_subtype_val.comp continuous_subtype_val)).pow 2
+          (continuous_subtypeVal.comp continuous_subtypeVal)).pow 2
     have hcomp : openSimplexCoordProj k ∘ (openProbSimplexEquivPositiveOrthant k).symm =
         (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin k ↦ ℝ)).symm ∘
           fun x : PositiveOrthantSphere k ↦
-            fun a : Fin k ↦ ((x.1 : EuclideanSpace ℝ (Fin (k + 1))) (Fin.castSucc a)) ^ 2 := by
+            fun a : Fin k ↦ ((x.val : EuclideanSpace ℝ (Fin (k + 1))) (Fin.castSucc a)) ^ 2 := by
       ext x a
       simp only [Function.comp_apply, openSimplexCoordProj_apply,
         openProbSimplexEquivPositiveOrthant_symm_weights,
@@ -395,7 +400,8 @@ theorem contMDiff_openSqrtUnitEmbed (k : ℕ) {m : ℕ∞ω} :
     ContMDiff (𝓡 k) (𝓡 k) m (openSqrtUnitEmbed k) := by
   have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (k + 1))) = k + 1) :=
     ⟨finrank_euclideanSpace_fin⟩
-  exact (contMDiff_coe_openSqrtUnitEmbed k).codRestrict_sphere fun p ↦ (openSqrtUnitEmbed k p).2
+  exact (contMDiff_coe_openSqrtUnitEmbed k).codRestrict_sphere fun p ↦
+      (openSqrtUnitEmbed k p).property
 
 /-- Analyticity of the radius-$2$ embedding `openSqrtRadiusTwoEmbed k`. -/
 theorem contMDiff_openSqrtRadiusTwoEmbed (k : ℕ) {m : ℕ∞ω} :
@@ -413,17 +419,17 @@ theorem contMDiff_openSqrtRadiusTwoEmbed (k : ℕ) {m : ℕ∞ω} :
 `simplexTangent ι` to `EuclideanSpace ℝ ι`. -/
 def sqrtTangentMap {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι) :
     simplexTangent ι →ₗ[ℝ] EuclideanSpace ℝ ι where
-  toFun v := WithLp.toLp 2 (fun i ↦ v.1 i / √(p.toProbSimplex.weights i))
+  toFun v := WithLp.toLp 2 (fun i ↦ v.val i / √(p.toProbSimplex.weights i))
   map_add' u v := by ext i; simp [add_div]
   map_smul' c v := by ext i; simp [mul_div_assoc]
 
 lemma sqrtTangentMap_def {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι) (v : simplexTangent ι) :
-    sqrtTangentMap p v = WithLp.toLp 2 (fun i ↦ v.1 i / √(p.toProbSimplex.weights i)) := by rfl
+    sqrtTangentMap p v = WithLp.toLp 2 (fun i ↦ v.val i / √(p.toProbSimplex.weights i)) := by rfl
 
 @[simp, grind =]
 theorem sqrtTangentMap_apply {ι : Type*} [Fintype ι] (p : OpenProbSimplex ι)
     (v : simplexTangent ι) (i : ι) :
-    sqrtTangentMap p v i = v.1 i / √(p.toProbSimplex.weights i) := by rfl
+    sqrtTangentMap p v i = v.val i / √(p.toProbSimplex.weights i) := by rfl
 
 /-- `sqrtTangentMap p` is an isometric embedding from `(simplexTangent ι, fisherRaoInner p)` into
 `EuclideanSpace ℝ ι`. -/
@@ -482,7 +488,7 @@ theorem mvfderiv_openSqrtRadiusTwoEmbed_apply (k : ℕ) (p : OpenProbSimplex (Fi
   have hproj := TauCeti.mvfderiv_apply hdiff_pi i
   have hmvf : mvfderiv (𝓡 k)
       (fun q : OpenProbSimplex (Fin (k + 1)) ↦ 2 * √(q.toProbSimplex.weights i)) p u =
-      (openSimplexTangentEquiv k p u).1 i / √(p.toProbSimplex.weights i) := by
+      (openSimplexTangentEquiv k p u).val i / √(p.toProbSimplex.weights i) := by
     have houter : DifferentiableAt ℝ (fun x : ℝ ↦ 2 * √x) (p.toProbSimplex.weights i) :=
       (differentiableAt_const (2 : ℝ)).mul
         ((Real.contDiffAt_sqrt (openProbSimplex_ne_zero p i)).differentiableAt one_ne_zero)
@@ -584,7 +590,7 @@ theorem injective_mfderiv_openSqrtUnitEmbed (k : ℕ) (p : OpenProbSimplex (Fin 
 /-- Invertibility of the differential of `openSqrtUnitEmbed k` at every point `p`. -/
 theorem isInvertible_mfderiv_openSqrtUnitEmbed (k : ℕ) (p : OpenProbSimplex (Fin (k + 1))) :
     (mfderiv (𝓡 k) (𝓡 k) (openSqrtUnitEmbed k) p).IsInvertible :=
-  TauCeti.isInvertible_mfderiv_of_injective rfl (injective_mfderiv_openSqrtUnitEmbed k p)
+  (TauCeti.isInvertible_mfderiv_iff_injective rfl).mpr (injective_mfderiv_openSqrtUnitEmbed k p)
 
 /-- Smooth Fisher–Rao Riemannian metric on `OpenProbSimplex (Fin (k + 1))`, induced by the
 radius-$2$ sphere immersion `openSqrtRadiusTwoEmbed k`. -/
@@ -790,7 +796,7 @@ $\sqrt{g^{\mathrm{JS}, 2}_p(u, u)}$. -/
 theorem tendsto_finiteJSDistBase2_div_abs_eq_norm {k : ℕ} (p : OpenProbSimplex (Fin (k + 1)))
     (u : TangentSpace (𝓡 k) p) {γ : ℝ → ProbSimplex (Fin (k + 1))} (hγ0 : γ 0 = p.toProbSimplex)
     (hγu : ∀ i : Fin (k + 1),
-      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).1 i) 0) :
+      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).val i) 0) :
     Tendsto (fun t : ℝ ↦ finiteJSDistBase2 p.toProbSimplex (γ t) / |t|) (𝓝[≠] 0)
       (𝓝 (√((jsdBase2RiemannianMetric k).inner p u u))) := by
   have h := tendsto_finiteJSDistBase2_div_abs p.pos hγ0 hγu
@@ -802,7 +808,7 @@ $\lim_{t \to 0} d_{\mathrm{JS}, 2}(p, \gamma(t))^2 / t^2 = g^{\mathrm{JS}, 2}_p(
 theorem tendsto_finiteJSDistBase2_sq_div_sq {k : ℕ} (p : OpenProbSimplex (Fin (k + 1)))
     (u : TangentSpace (𝓡 k) p) {γ : ℝ → ProbSimplex (Fin (k + 1))} (hγ0 : γ 0 = p.toProbSimplex)
     (hγu : ∀ i : Fin (k + 1),
-      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).1 i) 0) :
+      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).val i) 0) :
     Tendsto (fun t : ℝ ↦ finiteJSDistBase2 p.toProbSimplex (γ t) ^ 2 / t ^ 2) (𝓝[≠] 0)
       (𝓝 ((jsdBase2RiemannianMetric k).inner p u u)) := by
   have hsp := (tendsto_finiteJSDistBase2_div_abs_eq_norm p u hγ0 hγu).pow 2
@@ -825,7 +831,7 @@ theorem tendsto_finiteJSDistBase2_sq_div_sq_manifold {k : ℕ} (p : OpenProbSimp
   subst hγ0
   have hγu : ∀ i : Fin (k + 1),
       HasDerivAt (fun t : ℝ ↦ (γ t).toProbSimplex.weights i)
-        ((openSimplexTangentEquiv k (γ 0) (mfderiv 𝓘(ℝ) (𝓡 k) γ 0 1)).1 i) 0 := by
+        ((openSimplexTangentEquiv k (γ 0) (mfderiv 𝓘(ℝ) (𝓡 k) γ 0 1)).val i) 0 := by
     intro i
     have hw : MDifferentiableAt (𝓡 k) 𝓘(ℝ)
         (fun q : OpenProbSimplex (Fin (k + 1)) ↦ q.toProbSimplex.weights i) (γ 0) :=
@@ -838,7 +844,7 @@ theorem tendsto_finiteJSDistBase2_sq_div_sq_manifold {k : ℕ} (p : OpenProbSimp
     have hcomp := (hw.comp (0 : ℝ) hγ).differentiableAt.hasDerivAt
     have hderiv_val :
         deriv (fun t : ℝ ↦ (γ t).toProbSimplex.weights i) 0 =
-          (openSimplexTangentEquiv k (γ 0) (mfderiv 𝓘(ℝ) (𝓡 k) γ 0 1)).1 i := by
+          (openSimplexTangentEquiv k (γ 0) (mfderiv 𝓘(ℝ) (𝓡 k) γ 0 1)).val i := by
       have hmvf : mvfderiv 𝓘(ℝ) (fun t : ℝ ↦ (γ t).toProbSimplex.weights i) 0 1 =
           deriv (fun t : ℝ ↦ (γ t).toProbSimplex.weights i) 0 := by
         rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply, fderiv_eq_smul_deriv]
@@ -861,9 +867,9 @@ theorem mixed_hessian_finiteJSDBase2_eq_jsdBase2RiemannianMetric {k : ℕ}
     {γ₁ γ₂ : ℝ → ProbSimplex (Fin (k + 1))}
     (hγ₁0 : γ₁ 0 = p.toProbSimplex) (hγ₂0 : γ₂ 0 = p.toProbSimplex)
     (hγ₁u : ∀ i : Fin (k + 1),
-      HasDerivAt (fun s : ℝ ↦ (γ₁ s).weights i) ((openSimplexTangentEquiv k p u).1 i) 0)
+      HasDerivAt (fun s : ℝ ↦ (γ₁ s).weights i) ((openSimplexTangentEquiv k p u).val i) 0)
     (hγ₂v : ∀ i : Fin (k + 1),
-      HasDerivAt (fun t : ℝ ↦ (γ₂ t).weights i) ((openSimplexTangentEquiv k p v).1 i) 0) :
+      HasDerivAt (fun t : ℝ ↦ (γ₂ t).weights i) ((openSimplexTangentEquiv k p v).val i) 0) :
     -(1 / 2) * deriv (fun s : ℝ ↦ deriv (fun t : ℝ ↦ finiteJSDBase2 (γ₁ s) (γ₂ t)) 0) 0 =
       (jsdBase2RiemannianMetric k).inner p u v := by
   have hm := mixed_hessian_finiteJSDBase2_at_zero p.pos hγ₁0 hγ₂0 hγ₁u hγ₂v
@@ -876,7 +882,7 @@ $d_{\mathrm{FR}}(p, \gamma(t)) / |t| \to \sqrt{g^{\mathrm{FR}}_p(u, u)}$. -/
 theorem tendsto_fisherRaoDist_div_abs_eq_norm {k : ℕ} (p : OpenProbSimplex (Fin (k + 1)))
     (u : TangentSpace (𝓡 k) p) {γ : ℝ → ProbSimplex (Fin (k + 1))} (hγ0 : γ 0 = p.toProbSimplex)
     (hγu : ∀ i : Fin (k + 1),
-      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).1 i) 0) :
+      HasDerivAt (fun t : ℝ ↦ (γ t).weights i) ((openSimplexTangentEquiv k p u).val i) 0) :
     Tendsto (fun t : ℝ ↦ fisherRaoDist p.toProbSimplex (γ t) / |t|) (𝓝[≠] 0)
       (𝓝 (√((fisherRaoRiemannianMetric k).inner p u u))) := by
   have h := (tendsto_arccos_simplexBhattacharyya_div_abs p.pos hγ0 hγu).const_mul 2

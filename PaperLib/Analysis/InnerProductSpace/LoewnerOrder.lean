@@ -5,6 +5,7 @@ public import PaperLib.Analysis.InnerProductSpace.PositivePerturbation
 public import PaperLib.Analysis.OperatorIdeal.NuclearTraceClass
 public import PaperLib.Analysis.PositiveDefinite.HilbertKernelRidge
 
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
 
 /-!
@@ -48,6 +49,11 @@ inequalities, trace-class monotonicity with diagonal resolvent trace formulas, a
 * `ex:loewner-fin-two-witnesses`:
   `ContinuousLinearMap.exists_noncommuting_strictlyPositive_ringInverse_le_finTwo`,
   `ContinuousLinearMap.exists_strictlyPositive_le_not_sq_le_finTwo`.
+
+## References
+
+* Cong Ma, Reese Pathak, Martin J. Wainwright, *Optimally tackling covariate shift in RKHS-based
+  nonparametric regression*, arXiv:2205.02986 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +547,7 @@ theorem opNorm_comp_posAddSmulEquiv_symm_sq_le (T : H →L[ℝ] H) (hT : T.IsPos
   rw [hlhs_A, hrhs_A] at hconjA
   have hnn_lhs : 0 ≤ (A ∘L R) ∘L (A ∘L R).adjoint :=
     nonneg_iff_isPositive.mpr (isPositive_self_comp_adjoint (A ∘L R))
-  have hnorm_le := norm_le_norm_of_nonneg_le hnn_lhs hconjA
+  have hnorm_le := norm_le_norm_of_nonneg_of_le hnn_lhs hconjA
   have hsq : ‖(A ∘L R) ∘L (A ∘L R).adjoint‖ = ‖A ∘L R‖ ^ 2 := by
     have h := norm_adjoint_comp_self (A ∘L R).adjoint
     rw [adjoint_adjoint, adjoint.norm_map, ← sq] at h
@@ -773,7 +779,7 @@ private lemma cfcSqrt_apply_of_diag {ι : Type*} {M : H →L[ℝ] H} (b : Hilber
   have hS_diag (i : ι) : S (b i) = (Real.sqrt (μ i)) • b i := by
     apply b.repr.injective
     ext j
-    rw [hS_coord (b i) j, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, b.repr_self]
+    rw [hS_coord (b i) j, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, b.repr_self]
     by_cases hji : j = i
     · subst hji; simp
     · simp [lp.single_apply, Pi.single_eq_of_ne hji]

@@ -59,6 +59,11 @@ together with vertex-cloning invariance on arbitrary vertex types.
   `SimpleGraph.IsCograph.hasTwinPair`, `SimpleGraph.isCograph_iff_forall_induce_hasTwinPair`
 * `SimpleGraph.hasTwinPair_cycleGraph_four`, `SimpleGraph.isTrueTwin_cycleGraph_three_zero_one`,
   `SimpleGraph.not_hasTwinPair_pathGraph_four`, `SimpleGraph.not_hasTwinPair_cycleGraph_five`
+
+## References
+
+* Mahesh Ramani, *Cographs and Minimum Diamond-Generating Edge Sets in Boolean Lattices*,
+  arXiv:2607.19048 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -493,21 +498,21 @@ theorem AreTwins.induce {S : Set V} (hu : u ∈ S) (hv : v ∈ S) (h : G.AreTwin
 
 /-- Twins inside a graph module `M` lift back to twins of the ambient graph `G`. -/
 theorem IsModule.areTwins_of_induce {M : Set V} (hM : G.IsModule M) {u v : M}
-    (h : (G.induce M).AreTwins u v) : G.AreTwins u.1 v.1 := by
+    (h : (G.induce M).AreTwins u v) : G.AreTwins u.val v.val := by
   refine ⟨Subtype.coe_ne_coe.mpr h.ne, fun w hwu hwv ↦ ?_⟩
   by_cases hw : w ∈ M
   · exact h.adj_iff (w := ⟨w, hw⟩) (fun he ↦ hwu (congrArg Subtype.val he))
       (fun he ↦ hwv (congrArg Subtype.val he))
-  · exact hM.adj_iff_left hw u.2 v.2
+  · exact hM.adj_iff_left hw u.property v.property
 
 /-- False twins inside a graph module `M` lift back to false twins of the ambient graph `G`. -/
 theorem IsModule.isFalseTwin_of_induce {M : Set V} (hM : G.IsModule M) {u v : M}
-    (h : (G.induce M).IsFalseTwin u v) : G.IsFalseTwin u.1 v.1 :=
+    (h : (G.induce M).IsFalseTwin u v) : G.IsFalseTwin u.val v.val :=
   ⟨Subtype.coe_ne_coe.mpr h.ne, h.not_adj, (hM.areTwins_of_induce h.areTwins).2⟩
 
 /-- True twins inside a graph module `M` lift back to true twins of the ambient graph `G`. -/
 theorem IsModule.isTrueTwin_of_induce {M : Set V} (hM : G.IsModule M) {u v : M}
-    (h : (G.induce M).IsTrueTwin u v) : G.IsTrueTwin u.1 v.1 :=
+    (h : (G.induce M).IsTrueTwin u v) : G.IsTrueTwin u.val v.val :=
   ⟨h.adj, (hM.areTwins_of_induce h.areTwins).2⟩
 
 /-- If an induced subgraph `G.induce M` on a module `M` of `G` has a twin pair, then `G` has a
@@ -515,7 +520,7 @@ twin pair. -/
 theorem IsModule.hasTwinPair_of_induce {M : Set V} (hM : G.IsModule M)
     (h : (G.induce M).HasTwinPair) : G.HasTwinPair := by
   obtain ⟨u, v, huv⟩ := h
-  exact ⟨u.1, v.1, hM.areTwins_of_induce huv⟩
+  exact ⟨u.val, v.val, hM.areTwins_of_induce huv⟩
 
 /-- Twins in `G` map to twins in the left summand of a disjoint union `G ⊕g H`. -/
 theorem AreTwins.sum_inl (h : G.AreTwins u v) :
@@ -595,13 +600,13 @@ private lemma hasTwinPair_of_isCograph_aux :
       · have hltA : Fintype.card A < n := by
           subst hcard
           exact Fintype.card_lt_of_injective_of_notMem (Subtype.val : A → W)
-            Subtype.coe_injective (b := v₀) fun ⟨x, hxv⟩ ↦ hnr (hxv ▸ x.2)
+            Subtype.coe_injective (b := v₀) fun ⟨x, hxv⟩ ↦ hnr (hxv ▸ x.property)
         exact hMA.hasTwinPair_of_induce (@ih _ hltA A _ rfl hNA (H.induce A) (hH.induce A))
       · by_cases hNAc : Nontrivial ↥Aᶜ
         · have hltAc : Fintype.card ↥Aᶜ < n := by
             subst hcard
             exact Fintype.card_lt_of_injective_of_notMem (Subtype.val : ↥Aᶜ → W)
-              Subtype.coe_injective (b := u₀) fun ⟨x, hxu⟩ ↦ x.2 (hxu ▸ Reachable.rfl)
+              Subtype.coe_injective (b := u₀) fun ⟨x, hxu⟩ ↦ x.property (hxu ▸ Reachable.rfl)
           exact hMAc.hasTwinPair_of_induce
             (@ih _ hltAc (↥Aᶜ) _ rfl hNAc (H.induce Aᶜ) (hH.induce Aᶜ))
         · exact hboth_sub (not_nontrivial_iff_subsingleton.mp hNA)

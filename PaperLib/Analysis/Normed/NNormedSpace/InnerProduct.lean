@@ -82,6 +82,8 @@ vectors. Concrete `NNormedSpace` realizations are provided on `EuclideanSpace â„
   no. 10, 631â€“639.
 - F. Deutsch, *Best Approximation in Inner Product Spaces*, CMS Books in Mathematics, Springer,
   2001.
+* Sibel Ersan, *A variation of continuity in $n$-normed spaces*, arXiv:2211.16026 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

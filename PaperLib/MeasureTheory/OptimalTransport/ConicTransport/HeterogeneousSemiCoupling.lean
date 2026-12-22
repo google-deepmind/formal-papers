@@ -1,14 +1,12 @@
 module
 
-public import PaperLib.MeasureTheory.OptimalTransport.WassersteinFisherRao.Triangle
-public import TauCeti.MeasureTheory.Function.Lusin
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
-public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.Prokhorov
-public import Mathlib.Topology.TietzeExtension
 
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.Topology.TietzeExtension
+import TauCeti.MeasureTheory.Function.Lusin
 
 /-!
 # Heterogeneous Semi-Couplings, Weighted Hellinger Affinity, and Weak Compactness
@@ -37,9 +35,15 @@ spaces `X` and `Y`:
   `MeasureTheory.hellingerPairing_const_one_eq_sqrt_iff`,
   `MeasureTheory.upperSemicontinuous_hellingerPairing`.
 - `MeasureTheory.isCompact_isHeteroSemiCoupling`.
+
+## References
+
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -56,6 +60,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- `IsHeteroSemiCoupling γ₀ γ₁ μ ν` states that `(γ₀, γ₁)` is a semi-coupling between `μ` on
 `X` and `ν` on `Y`: `γ₀` has first marginal `μ` and `γ₁` has second marginal `ν`. -/
+@[expose]
 def IsHeteroSemiCoupling (γ₀ γ₁ : Measure (X × Y)) (μ : Measure X) (ν : Measure Y) : Prop :=
   γ₀.map Prod.fst = μ ∧ γ₁.map Prod.snd = ν
 
@@ -185,6 +190,7 @@ section HellingerPairing
 
 /-- Dominating-measure-invariant weighted Hellinger affinity on `Z`:
 `∫ z, Φ z * √(dμ/d(μ+ν)) * √(dν/d(μ+ν)) ∂(μ + ν)`. -/
+@[expose]
 def hellingerPairing {Z : Type*} [MeasurableSpace Z]
     (Φ : Z → ℝ) (μ ν : Measure Z) : ℝ :=
   ∫ z, Φ z * Real.sqrt (μ.rnDeriv (μ + ν) z).toReal *
@@ -711,12 +717,12 @@ private lemma exists_boundedContinuous_hellingerPairing_lt {Z : Type*} [PseudoMe
       BoundedContinuousFunction.exists_extension_forall_mem_Icc_of_isClosedEmbedding
         (BoundedContinuousFunction.mkOfCompact ⟨F.domRestrict r,
           continuousOn_iff_continuous_domRestrict.1 (continuous_fst.comp_continuousOn hcont)⟩)
-        (fun x ↦ hr_mem x.1) zero_le_one hF_closed.isClosedEmbedding_subtypeVal
+        (fun x ↦ hr_mem x.val) zero_le_one hF_closed.isClosedEmbedding_subtypeVal
     obtain ⟨s_ext, hs_ext_Icc, hs_ext_eq⟩ :=
       BoundedContinuousFunction.exists_extension_forall_mem_Icc_of_isClosedEmbedding
         (BoundedContinuousFunction.mkOfCompact ⟨F.domRestrict s,
           continuousOn_iff_continuous_domRestrict.1 (continuous_snd.comp_continuousOn hcont)⟩)
-        (fun x ↦ hs_mem x.1) zero_le_one hF_closed.isClosedEmbedding_subtypeVal
+        (fun x ↦ hs_mem x.val) zero_le_one hF_closed.isClosedEmbedding_subtypeVal
     have hμσ : (μ : Measure Z) ≪ σ := (Measure.le_add_right le_rfl).absolutelyContinuous
     have hνσ : (ν : Measure Z) ≪ σ := (Measure.le_add_left le_rfl).absolutelyContinuous
     have hr_ae : (fun z ↦ ((μ : Measure Z).rnDeriv σ z).toReal) =ᵐ[σ] r := by

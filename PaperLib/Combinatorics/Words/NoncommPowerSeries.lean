@@ -32,6 +32,8 @@ multivariate formal power series under standard Lean axioms:
   Cambridge University Press, 2011.
 - Christophe Reutenauer, *Free Lie Algebras*, Oxford University Press, 1993.
 - Israel M. Gelfand et al., *Noncommutative symmetric functions*, Adv. Math. 112 (1995), 218–348.
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 
 ## Main declarations
 
@@ -65,8 +67,8 @@ theorem coeff_mul_eq_sum_fin {ι R : Type*} [Semiring R] (w : FreeMonoid ι)
     (f g : WordSeries ι R) :
     coeff w (f * g) =
       ∑ i : Fin (w.toList.length + 1),
-        coeff (FreeMonoid.ofList (w.toList.take i.1)) f *
-          coeff (FreeMonoid.ofList (w.toList.drop i.1)) g := by
+        coeff (FreeMonoid.ofList (w.toList.take i.val)) f *
+          coeff (FreeMonoid.ofList (w.toList.drop i.val)) g := by
   rw [coeff_mul, FreeMonoid.sum_mulAntidiagonal, ← Fin.sum_univ_eq_sum_range]
 
 /-- Prefix–suffix cut expansion of `coeff (FreeMonoid.ofList w) (f * g)` for `w : List ι`. -/
@@ -74,8 +76,8 @@ theorem coeff_mul_eq_sum_fin {ι R : Type*} [Semiring R] (w : FreeMonoid ι)
     (f g : WordSeries ι R) :
     coeff (FreeMonoid.ofList w) (f * g) =
       ∑ i : Fin (w.length + 1),
-        coeff (FreeMonoid.ofList (w.take i.1)) f *
-          coeff (FreeMonoid.ofList (w.drop i.1)) g := by
+        coeff (FreeMonoid.ofList (w.take i.val)) f *
+          coeff (FreeMonoid.ofList (w.drop i.val)) g := by
   simpa [FreeMonoid.toList_ofList] using coeff_mul_eq_sum_fin (FreeMonoid.ofList w) f g
 
 /-- Over any nontrivial semiring `R`, distinct single-letter generators `X a` and `X b` do not
@@ -174,8 +176,8 @@ scoped instance instIsTopologicalSemiringWordSeries [Semiring R] [IsTopologicalS
   continuous_mul := continuous_iff.mpr fun w ↦ by
     simp only [TauCeti.WordSeries.coeff_mul_eq_sum_fin]
     exact continuous_finsetSum _ fun i _ ↦ continuous_mul.comp
-      (((continuous_coeff (FreeMonoid.ofList (w.toList.take i.1))).comp continuous_fst).prodMk
-        ((continuous_coeff (FreeMonoid.ofList (w.toList.drop i.1))).comp continuous_snd))
+      (((continuous_coeff (FreeMonoid.ofList (w.toList.take i.val))).comp continuous_fst).prodMk
+        ((continuous_coeff (FreeMonoid.ofList (w.toList.drop i.val))).comp continuous_snd))
 
 /-- `TauCeti.WordSeries σ R` is a topological ring whenever `R` is a topological ring. -/
 scoped instance instIsTopologicalRingWordSeries [Ring R] [IsTopologicalRing R] :
@@ -227,8 +229,8 @@ noncomputable def bddSubalgebra (σ R : Type*) [CommSemiring R] :
     refine ⟨Nf + Ng, fun w hw ↦ ?_⟩
     rw [TauCeti.WordSeries.coeff_mul_eq_sum_fin]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    by_cases hi : Nf < i.1
-    · rw [hNf _ (by rw [FreeMonoid.toList_ofList, List.length_take]; have := i.2; omega),
+    by_cases hi : Nf < i.val
+    · rw [hNf _ (by rw [FreeMonoid.toList_ofList, List.length_take]; have := i.isLt; omega),
         zero_mul]
     · rw [hNg _ (by rw [FreeMonoid.toList_ofList, List.length_drop]; omega), mul_zero]
   one_mem' := ⟨0, fun w hw ↦ by
@@ -385,8 +387,8 @@ noncomputable def abelianize (R : Type*) [CommSemiring R] :
       ← Finset.sum_product']
     rw [Finset.sum_sigma', Finset.sum_sigma']
     refine Finset.sum_bij
-      (fun p _ ↦ ⟨((p.1.take p.2.1).abelianVector, (p.1.drop p.2.1).abelianVector),
-        (p.1.take p.2.1, p.1.drop p.2.1)⟩)
+      (fun p _ ↦ ⟨((p.1.take p.2.val).abelianVector, (p.1.drop p.2.val).abelianVector),
+        (p.1.take p.2.val, p.1.drop p.2.val)⟩)
       (fun ⟨w, i⟩ hp ↦ by
         simp only [Finset.mem_sigma, mem_wordsWithAbelianVector, Finset.mem_univ, and_true] at hp
         simp only [Finset.mem_sigma, Finset.mem_antidiagonal, Finset.mem_product,
@@ -396,11 +398,11 @@ noncomputable def abelianize (R : Type*) [CommSemiring R] :
         simp only [Sigma.ext_iff, Prod.ext_iff, heq_eq_eq] at heq
         rcases heq with ⟨_, htake, hdrop⟩
         have hw : w₁ = w₂ := by
-          rw [← List.take_append_drop i₁.1 w₁, htake, hdrop, List.take_append_drop]
+          rw [← List.take_append_drop i₁.val w₁, htake, hdrop, List.take_append_drop]
         subst hw
         have hlen := congrArg List.length htake
-        simp only [List.length_take, Nat.min_eq_left (Nat.le_of_lt_succ i₁.2),
-          Nat.min_eq_left (Nat.le_of_lt_succ i₂.2)] at hlen
+        simp only [List.length_take, Nat.min_eq_left (Nat.le_of_lt_succ i₁.isLt),
+          Nat.min_eq_left (Nat.le_of_lt_succ i₂.isLt)] at hlen
         exact Sigma.ext rfl (heq_of_eq (Fin.ext hlen)))
       (fun ⟨pq, uv⟩ hpquv ↦ by
         simp only [Finset.mem_sigma, Finset.mem_antidiagonal, Finset.mem_product,

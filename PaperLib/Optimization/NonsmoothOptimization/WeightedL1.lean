@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Statistics.HighDimensional.SparseRegression
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # Diagonal-Weighted $\ell^1$ Seminorms and Convex Subdifferentials
@@ -27,6 +27,12 @@ weighted $\ell^1$ functionals $\Phi_{w, S}(x) = \sum_{i \in S} w_i |x_i|$ on `Eu
 - `Optimization.exists_mem_subdifferential_diagWeightedL1_fin2`,
   `Optimization.exists_not_mem_subdifferential_diagWeightedL1_fin2`: concrete positive and
   negative subdifferential witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Ole Løseth Elvetun, Bjørn Fredrik Nielsen, *Box constraints and weighted sparsity
+  regularization for identifying sources in elliptic PDEs*, arXiv:2206.06069 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

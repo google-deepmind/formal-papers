@@ -46,6 +46,11 @@ vector fields.
   `Fourier.squareLattice2D`, `Fourier.squareLatticeTrigField`,
   `Fourier.squareLatticeTrigField_helmholtz_nonvacuous`: 2D torus Helmholtz--Hodge decomposition
   and non-degenerate trigonometric witness on the unit square lattice.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,7 +381,7 @@ private lemma exists_pow_le_exp_mul {δ : ℝ} (hδ : 0 < δ) (r : ℕ) :
     have hpow : (x * (δ / r)) ^ r ≤ Real.exp (δ * x) :=
       (pow_le_pow_left₀ (by positivity)
         ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)) r).trans_eq
-        ((Real.exp_nat_mul _ r).symm.trans (by congr 1; field_simp))
+        ((Real.exp_natCast_mul r _).symm.trans (by congr 1; field_simp))
     have hrew : x ^ r = (r / δ) ^ r * (x * (δ / r)) ^ r := by rw [← mul_pow]; congr 1; field_simp
     rw [hrew]; exact mul_le_mul_of_nonneg_left hpow (by positivity)
 
@@ -391,10 +396,10 @@ private lemma summable_pow_norm_vec_mul_exp (L : Lattice2D) {β : ℝ} (hβ : 0 
   have h1d : Summable (fun n : ℤ ↦ Real.exp (-γ * |(n : ℝ)|)) :=
     Summable.of_nat_of_neg
       (hgeom.of_nonneg_of_le (fun _ ↦ Real.exp_nonneg _) fun n ↦ le_of_eq (by
-        rw [← Real.exp_nat_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℤ))]
+        rw [← Real.exp_natCast_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℤ))]
         congr 1; push_cast; ring))
       (hgeom.of_nonneg_of_le (fun _ ↦ Real.exp_nonneg _) fun n ↦ le_of_eq (by
-        rw [← Real.exp_nat_mul, Int.cast_neg, abs_neg,
+        rw [← Real.exp_natCast_mul, Int.cast_neg, abs_neg,
           abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℤ))]
         congr 1; push_cast; ring))
   have h2d : Summable (fun m : Fin 2 → ℤ ↦ Real.exp (-(β / 2) * ‖L.vec m‖)) := by

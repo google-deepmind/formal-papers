@@ -264,7 +264,7 @@ private lemma card_le_of_isThreeSunflowerFree_prod_finTwo {m : ℕ} {C c : ℝ}
     let eK : Fin (m - J.card) ≃ {j : Fin m // j ∈ K} :=
       (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hK_card])).symm
     let encode : Finset (Fin m × Fin 2) → Fin (m - J.card) → ZMod 3 :=
-      fun S t ↦ encodePair S (eK t).1
+      fun S t ↦ encodePair S (eK t).val
     have hmem_full : ∀ S ∈ ℱJ, ∀ j ∈ J, (j, 0) ∈ S ∧ (j, 1) ∈ S := by
       intro S hS j hj
       have hj' : j ∈ fullPairs S := by rwa [(Finset.mem_filter.mp hS).2]
@@ -286,7 +286,7 @@ private lemma card_le_of_isThreeSunflowerFree_prod_finTwo {m : ℕ} {C c : ℝ}
         fin_cases b <;> simp [hm₁, hm₂]
       · have hjK : j ∈ K := Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩
         let t : Fin (m - J.card) := eK.symm ⟨j, hjK⟩
-        have ht : (eK t).1 = j := congrArg Subtype.val (eK.apply_symm_apply ⟨j, hjK⟩)
+        have ht : (eK t).val = j := congrArg Subtype.val (eK.apply_symm_apply ⟨j, hjK⟩)
         have heq_j : encodePair S₁ j = encodePair S₂ j := by
           simpa [encode, ht] using congrFun hEq t
         obtain ⟨h0, h1⟩ :=
@@ -318,7 +318,7 @@ private lemma card_le_of_isThreeSunflowerFree_prod_finTwo {m : ℕ} {C c : ℝ}
                 fin_cases b <;> simp [hmA, hmB, hmC]
               · have hjK : j ∈ K := Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩
                 let t : Fin (m - J.card) := eK.symm ⟨j, hjK⟩
-                have ht : (eK t).1 = j := congrArg Subtype.val (eK.apply_symm_apply ⟨j, hjK⟩)
+                have ht : (eK t).val = j := congrArg Subtype.val (eK.apply_symm_apply ⟨j, hjK⟩)
                 have hsumj : encodePair A j + encodePair B j + encodePair C' j = 0 := by
                   simpa [encode, ht] using congrFun hxyz t
                 obtain ⟨h01, h02, h11, h12⟩ := pairCode_sum_zero_inter
@@ -560,7 +560,7 @@ theorem sunflowerMonomialCount_eq_sum_choose (n : ℕ) :
       invFun := fun S i ↦ if i ∈ S then 1 else 0
       left_inv := fun α ↦ by
         ext i
-        have hi := (α i).2
+        have hi := (α i).isLt
         by_cases h : α i = 1 <;> simp [h]
         omega
       right_inv := fun S ↦ by
@@ -570,7 +570,7 @@ theorem sunflowerMonomialCount_eq_sum_choose (n : ℕ) :
     intro α
     have hterm : ∀ i : Fin n, (α i : ℕ) = if α i = 1 then 1 else 0 := by
       intro i
-      have hi := (α i).2
+      have hi := (α i).isLt
       rcases (by omega : (α i : ℕ) = 0 ∨ (α i : ℕ) = 1) with h0 | h1
       · have hne : α i ≠ 1 := fun he ↦ by simp [he] at h0
         simp [h0, hne]
@@ -712,8 +712,8 @@ private lemma sunflowerTensor_hasSliceRankLe {n : ℕ} (ℱ : Finset (Finset (Fi
     HasSliceRankLe
       (fun A B C : {S : Finset (Fin n) // S ∈ ℱ} ↦
         ∏ i : Fin n,
-          ((2 : ℚ) - (if i ∈ A.1 then 1 else 0) -
-            (if i ∈ B.1 then 1 else 0) - (if i ∈ C.1 then 1 else 0)))
+          ((2 : ℚ) - (if i ∈ A.val then 1 else 0) -
+            (if i ∈ B.val then 1 else 0) - (if i ∈ C.val then 1 else 0)))
       (3 * sunflowerMonomialCount n) := by
   classical
   let I := {S : Finset (Fin n) // S ∈ ℱ}
@@ -750,13 +750,13 @@ private lemma sunflowerTensor_hasSliceRankLe {n : ℕ} (ℱ : Finset (Finset (Fi
   let eM : Fin (sunflowerMonomialCount n) ≃ {μ // μ ∈ Mlow} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; rfl)).symm
   let mon : (Fin n → Fin 2) → I → ℚ :=
-    fun μ S ↦ ∏ i : Fin n, (if i ∈ S.1 then (1 : ℚ) else 0) ^ (μ i : ℕ)
+    fun μ S ↦ ∏ i : Fin n, (if i ∈ S.val then (1 : ℚ) else 0) ^ (μ i : ℕ)
   let cProd : (Fin n → Fin 4) → ℚ := fun φ ↦ ∏ i : Fin n, sfCoeff4 (φ i)
   have hfiber : ∀ (S : Finset (Fin n → Fin 4)) (p : (Fin n → Fin 4) → Fin n → Fin 2)
       (hp : ∀ φ ∈ S, p φ ∈ Mlow) (u : I) (r : (Fin n → Fin 4) → ℚ),
       ∑ φ ∈ S, mon (p φ) u * r φ =
         ∑ a : Fin (sunflowerMonomialCount n),
-          mon (eM a).1 u * ∑ φ ∈ S.filter (fun φ ↦ p φ = (eM a).1), r φ := by
+          mon (eM a).val u * ∑ φ ∈ S.filter (fun φ ↦ p φ = (eM a).val), r φ := by
     intro S p hp u r
     rw [← Finset.sum_fiberwise_of_maps_to hp, ← Finset.sum_coe_sort Mlow, ← Equiv.sum_comp eM]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -765,20 +765,20 @@ private lemma sunflowerTensor_hasSliceRankLe {n : ℕ} (ℱ : Finset (Finset (Fi
   rw [hasSliceRankLe_def]
   refine ⟨sunflowerMonomialCount n, sunflowerMonomialCount n, sunflowerMonomialCount n,
     by omega,
-    (fun a A ↦ mon (eM a).1 A),
-    (fun a B C ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).1),
+    (fun a A ↦ mon (eM a).val A),
+    (fun a B C ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).val),
       cProd φ * mon (proj₂ φ) B * mon (proj₃ φ) C),
-    (fun b B ↦ mon (eM b).1 B),
-    (fun b A C ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).1),
+    (fun b B ↦ mon (eM b).val B),
+    (fun b A C ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).val),
       cProd φ * mon (proj₁ φ) A * mon (proj₃ φ) C),
-    (fun c C ↦ mon (eM c).1 C),
-    (fun c A B ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).1),
+    (fun c C ↦ mon (eM c).val C),
+    (fun c A B ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).val),
       cProd φ * mon (proj₁ φ) A * mon (proj₂ φ) B), ?_⟩
   intro A B C
   dsimp only
   have hT_expand :
-      (∏ i : Fin n, ((2 : ℚ) - (if i ∈ A.1 then 1 else 0) -
-        (if i ∈ B.1 then 1 else 0) - (if i ∈ C.1 then 1 else 0))) =
+      (∏ i : Fin n, ((2 : ℚ) - (if i ∈ A.val then 1 else 0) -
+        (if i ∈ B.val then 1 else 0) - (if i ∈ C.val then 1 else 0))) =
       ∑ φ ∈ Ω, cProd φ * mon (proj₁ φ) A * mon (proj₂ φ) B * mon (proj₃ φ) C := by
     simp only [two_sub_add_eq_sum_fin4, sfTerm_eq]
     rw [Fintype.prod_sum]
@@ -815,31 +815,31 @@ theorem IsThreeSunflowerFree.card_le_three_mul_sunflowerMonomialCount_of_sized {
   classical
   let I := {S : Finset (Fin n) // S ∈ ℱ}
   let T : I → I → I → ℚ := fun A B C ↦
-    ∏ i : Fin n, ((2 : ℚ) - (if i ∈ A.1 then 1 else 0) -
-      (if i ∈ B.1 then 1 else 0) - (if i ∈ C.1 then 1 else 0))
+    ∏ i : Fin n, ((2 : ℚ) - (if i ∈ A.val then 1 else 0) -
+      (if i ∈ B.val then 1 else 0) - (if i ∈ C.val then 1 else 0))
   have hdiag : ∀ A : I, T A A A ≠ 0 := fun A ↦
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ by split_ifs <;> norm_num
   have hoff : ∀ A B C : I, T A B C ≠ 0 → A = B ∧ B = C := by
     intro A B C hne
     have hcoord : ∀ i : Fin n,
-        ((2 : ℚ) - (if i ∈ A.1 then 1 else 0) -
-          (if i ∈ B.1 then 1 else 0) - (if i ∈ C.1 then 1 else 0)) ≠ 0 :=
+        ((2 : ℚ) - (if i ∈ A.val then 1 else 0) -
+          (if i ∈ B.val then 1 else 0) - (if i ∈ C.val then 1 else 0)) ≠ 0 :=
       fun i hi ↦ hne (Finset.prod_eq_zero (Finset.mem_univ i) hi)
     have hmem_all : ∀ i : Fin n,
-        (i ∈ A.1 ∧ i ∈ B.1 → i ∈ C.1) ∧
-        (i ∈ A.1 ∧ i ∈ C.1 → i ∈ B.1) ∧
-        (i ∈ B.1 ∧ i ∈ C.1 → i ∈ A.1) := by
+        (i ∈ A.val ∧ i ∈ B.val → i ∈ C.val) ∧
+        (i ∈ A.val ∧ i ∈ C.val → i ∈ B.val) ∧
+        (i ∈ B.val ∧ i ∈ C.val → i ∈ A.val) := by
       intro i
       have hi := hcoord i
-      by_cases ha : i ∈ A.1 <;> by_cases hb : i ∈ B.1 <;> by_cases hc : i ∈ C.1
+      by_cases ha : i ∈ A.val <;> by_cases hb : i ∈ B.val <;> by_cases hc : i ∈ C.val
       all_goals simp only [ha, hb, hc, ↓reduceIte, sub_zero] at hi
       all_goals (first | (norm_num at hi; done) | simp [ha, hb, hc])
-    have h1 : A.1 ∩ B.1 = A.1 ∩ C.1 := by
+    have h1 : A.val ∩ B.val = A.val ∩ C.val := by
       ext i
       simp only [Finset.mem_inter]
       have hi := hmem_all i
       tauto
-    have h2 : A.1 ∩ B.1 = B.1 ∩ C.1 := by
+    have h2 : A.val ∩ B.val = B.val ∩ C.val := by
       ext i
       simp only [Finset.mem_inter]
       have hi := hmem_all i
@@ -848,18 +848,18 @@ theorem IsThreeSunflowerFree.card_le_three_mul_sunflowerMonomialCount_of_sized {
       intro X hX Y hY hXY
       have hsub : X ⊆ Y := fun i hi ↦ (Finset.mem_inter.mp (hXY ▸ hi)).2
       exact Finset.eq_of_subset_of_card_le hsub (by rw [hk hX, hk hY])
-    by_cases hAB : A.1 = B.1
-    · have hAC_inter : A.1 ∩ C.1 = A.1 := by rw [← h1, hAB, Finset.inter_self]
-      have hAC : A.1 = C.1 := hsub_eq A.1 A.2 C.1 C.2 hAC_inter
+    by_cases hAB : A.val = B.val
+    · have hAC_inter : A.val ∩ C.val = A.val := by rw [← h1, hAB, Finset.inter_self]
+      have hAC : A.val = C.val := hsub_eq A.val A.property C.val C.property hAC_inter
       exact ⟨Subtype.ext hAB, Subtype.ext (hAB.symm.trans hAC)⟩
-    · by_cases hBC : B.1 = C.1
-      · have hAB_inter : B.1 ∩ A.1 = B.1 := by
+    · by_cases hBC : B.val = C.val
+      · have hAB_inter : B.val ∩ A.val = B.val := by
           rw [Finset.inter_comm, h2, hBC, Finset.inter_self]
-        exact absurd (hsub_eq B.1 B.2 A.1 A.2 hAB_inter).symm hAB
-      · by_cases hAC : A.1 = C.1
-        · have hAB_inter : A.1 ∩ B.1 = A.1 := by rw [h1, hAC, Finset.inter_self]
-          exact absurd (hsub_eq A.1 A.2 B.1 B.2 hAB_inter) hAB
-        · exact absurd (hℱ A.1 A.2 B.1 B.2 C.1 C.2 hAB hBC hAC h1 h2) id
+        exact absurd (hsub_eq B.val B.property A.val A.property hAB_inter).symm hAB
+      · by_cases hAC : A.val = C.val
+        · have hAB_inter : A.val ∩ B.val = A.val := by rw [h1, hAC, Finset.inter_self]
+          exact absurd (hsub_eq A.val A.property B.val B.property hAB_inter) hAB
+        · exact absurd (hℱ A.val A.property B.val B.property C.val C.property hAB hBC hAC h1 h2) id
   simpa only [I, Fintype.card_coe] using
     (sunflowerTensor_hasSliceRankLe ℱ).diag_card_le hdiag hoff
 
@@ -1006,7 +1006,7 @@ theorem exists_erdos_szemeredi_of_isThreeSunflowerFree :
   have hexp_le : (39 / 40 : ℝ) ^ n ≤ Real.exp (-(1 / 40 : ℝ) * Real.sqrt (n : ℝ)) := by
     calc (39 / 40 : ℝ) ^ n
         ≤ (Real.exp (-(1 / 40 : ℝ))) ^ n := pow_le_pow_left₀ (by norm_num) hexp_step n
-      _ = Real.exp ((n : ℝ) * -(1 / 40 : ℝ)) := (Real.exp_nat_mul _ n).symm
+      _ = Real.exp ((n : ℝ) * -(1 / 40 : ℝ)) := (Real.exp_natCast_mul n _).symm
       _ ≤ Real.exp (-(1 / 40 : ℝ) * Real.sqrt (n : ℝ)) := by
           refine Real.exp_le_exp.mpr ?_
           linarith

@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Analysis.Calculus.Morse.Linearization
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 
 /-!
@@ -336,18 +337,18 @@ theorem det_schur_complement_bound {n : ℕ} (hn : 2 ≤ n)
       C_g / c_star ^ (n - 1) + ((n - 1 : ℕ) : ℝ) * C_m ^ 2 / c_star := by
   have hn0 : 0 < n := by omega
   let i₀ : Fin n := ⟨0, hn0⟩
-  let emb : Fin (n - 1) → Fin n := fun k ↦ ⟨k.1 + 1, by omega⟩
+  let emb : Fin (n - 1) → Fin n := fun k ↦ ⟨k.val + 1, by omega⟩
   have hemb_ne : ∀ k : Fin (n - 1), emb k ≠ i₀ := fun k h ↦ by
     have := congr_arg Fin.val h; dsimp [emb, i₀] at this; omega
   let e : Unit ⊕ Fin (n - 1) ≃ Fin n :=
     { toFun := fun s ↦ match s with | Sum.inl _ => i₀ | Sum.inr k => emb k
-      invFun := fun i ↦ if h : i.1 = 0 then Sum.inl () else Sum.inr ⟨i.1 - 1, by omega⟩
+      invFun := fun i ↦ if h : i.val = 0 then Sum.inl () else Sum.inr ⟨i.val - 1, by omega⟩
       left_inv := fun s ↦ by
         cases s with
         | inl u => cases u; simp [i₀]
         | inr k => simp [emb]
       right_inv := fun i ↦ by
-        by_cases h : i.1 = 0
+        by_cases h : i.val = 0
         · simp [h, i₀, Fin.ext_iff]
         · simp only [h, ↓reduceDIte, emb]
           ext; dsimp; omega }
@@ -359,7 +360,7 @@ theorem det_schur_complement_bound {n : ℕ} (hn : 2 ≤ n)
     simpa [D, Matrix.transpose_apply] using congr_fun (congr_fun hH_symm.eq (emb j)) (emb k)
   have hD_coerc : ∀ x : Fin (n - 1) → ℝ, c_star * (x ⬝ᵥ x) ≤ x ⬝ᵥ (D *ᵥ x) := fun x ↦ by
     let w : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun i : Fin n ↦
-      if h : i.1 = 0 then 0 else x ⟨i.1 - 1, by omega⟩
+      if h : i.val = 0 then 0 else x ⟨i.val - 1, by omega⟩
     have hw0 : w i₀ = 0 := by simp [w, i₀]
     have hnorm_sq : ‖w‖ ^ 2 = x ⬝ᵥ x := by
       rw [EuclideanSpace.norm_sq_eq]

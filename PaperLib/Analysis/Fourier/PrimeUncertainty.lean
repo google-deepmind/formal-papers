@@ -288,7 +288,7 @@ private lemma card_perm_sigma_fst_eq {n : ℕ} (f : Fin n → ℕ) :
     · intro g₁ g₂ h
       funext i
       refine Equiv.ext fun j ↦ ?_
-      have h' := congrArg (fun p ↦ p.1 ⟨i, j⟩) h
+      have h' := congrArg (fun p ↦ p.val ⟨i, j⟩) h
       simpa [ψ] using h'
     · rintro ⟨π, hπ⟩
       have hπ_symm : ∀ x, (π.symm x).1 = x.1 := fun x ↦ by
@@ -712,7 +712,7 @@ theorem tao_uncertainty_prime {p : ℕ} [Fact (Nat.Prime p)]
         simpa [A, Function.mem_support] using ha
       simp [hfa]
     have hr_zero : 𝓕 f (r i) = 0 := by
-      have hmem : r i ∈ Bc := (eB (Fin.castLE hle i)).2
+      have hmem : r i ∈ Bc := (eB (Fin.castLE hle i)).property
       simpa [Bc, B, Finset.mem_compl, Function.mem_support] using hmem
     rw [hsumA, hsum_all]
     simpa [ZMod.dft_apply, smul_eq_mul] using hr_zero

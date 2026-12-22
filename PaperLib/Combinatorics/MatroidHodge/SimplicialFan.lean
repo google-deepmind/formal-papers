@@ -11,7 +11,12 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Simplicial Fans, Chow Rings, Isomorphisms, and Stars
@@ -273,7 +278,7 @@ lemma constantCoeff_eq_zero_of_mem_chowIdeal {p : MvPolynomial V ℝ} (hp : p �
   obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hp
   have hu0 : MvPolynomial.constantCoeff u = 0 := Submodule.span_induction
     (fun _ ⟨τ, hτ, hEq⟩ ↦ by
-      have hne : τ.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hτ (h ▸ S.empty_mem)
+      have hne : τ.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hτ (h ▸ S.empty_mem)
       have hhom :
           (∏ w ∈ τ, (MvPolynomial.X w : MvPolynomial V ℝ)).IsHomogeneous τ.card := by
         simpa using MvPolynomial.IsHomogeneous.prod τ _ (fun _ ↦ 1)
@@ -324,7 +329,7 @@ lemma mk_monomial_eq_zero_of_notMem_cones {a : V →₀ ℕ} (ha : a.support ∉
     Ideal.Quotient.mk S.chowIdeal (MvPolynomial.monomial a c) = 0 := by
   let b : V →₀ ℕ := a - Finsupp.indicator a.support (fun _ _ ↦ 1)
   have hab : a = Finsupp.indicator a.support (fun _ _ ↦ 1) + b := by
-    ext v; simp only [b, Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+    ext v; simp only [b, FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     by_cases hv : v ∈ a.support
     · rw [Finsupp.indicator_of_mem hv]
       have hpos : 1 ≤ a v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hv)
@@ -392,7 +397,7 @@ private lemma mk_monomial_mem_span_coneMonomial (k : ℕ) :
           exact eq_neg_of_add_eq_zero_left hsum
         let a' : V →₀ ℕ := a - Finsupp.single v₀ 1
         have ha_eq : a = Finsupp.single v₀ 1 + a' := by
-          ext v; simp only [a', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+          ext v; simp only [a', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
           by_cases hv : v = v₀
           · subst hv; rw [Finsupp.single_eq_same]; omega
           · rw [Finsupp.single_eq_of_ne hv]; omega
@@ -420,7 +425,7 @@ private lemma mk_monomial_mem_span_coneMonomial (k : ℕ) :
         by_cases hmem : (Finsupp.single w 1 + a').support ∈ S.cones
         · have hsub : insert w a.support ⊆ (Finsupp.single w 1 + a').support := by
             intro x hx
-            rw [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+            rw [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply]
             rcases Finset.mem_insert.mp hx with rfl | hx'
             · rw [Finsupp.single_eq_same]; omega
             · have : a' x ≠ 0 := Finsupp.mem_support_iff.mp (ha'_supp ▸ hx')
@@ -499,7 +504,7 @@ theorem exists_rayClass_sum_of_mem_piece_one {x : S.ChowRing} (hx : x ∈ S.piec
       rw [hd_eq, Finset.sum_eq_single v₀]
       · simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
       · intro w _ hne
-        have hsing : Finsupp.single w (1 : ℕ) ≠ Finsupp.single v₀ 1 := fun h ↦
+        have hsing : Finsupp.single v₀ (1 : ℕ) ≠ Finsupp.single w 1 := fun h ↦
           hne (by
             have := congrArg (fun f : V →₀ ℕ ↦ f w) h
             simp [Finsupp.single_eq_of_ne hne] at this)
@@ -511,7 +516,7 @@ theorem exists_rayClass_sum_of_mem_piece_one {x : S.ChowRing} (hx : x ∈ S.piec
         rw [Finsupp.degree_eq_weight_one] at hd; exact hd this
       rw [h0, Eq.comm]
       refine Finset.sum_eq_zero fun v _ ↦ ?_
-      have hne : Finsupp.single v 1 ≠ d := fun h ↦ hd (by rw [← h, Finsupp.degree_single])
+      have hne : d ≠ Finsupp.single v 1 := fun h ↦ hd (by rw [h, Finsupp.degree_single])
       simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, hne]
   conv_lhs => rw [hp_eq]
   simp [rayClass, map_sum, S.mk_C_mul]
@@ -666,16 +671,16 @@ lemma chowEquiv_mem_piece {S₁ : SimplicialFan V₁} {S₂ : SimplicialFan V₂
 /-- Induced degree-`k` linear equivalence `S₁.piece k ≃ₗ[ℝ] S₂.piece k`. -/
 noncomputable def pieceEquiv {S₁ : SimplicialFan V₁} {S₂ : SimplicialFan V₂}
     (e : FanIso S₁ S₂) (k : ℕ) : S₁.piece k ≃ₗ[ℝ] S₂.piece k where
-  toFun x := ⟨e.chowEquiv x.1, e.chowEquiv_mem_piece x.2⟩
-  map_add' x y := by ext; exact map_add e.chowEquiv x.1 y.1
-  map_smul' c x := by ext; exact map_smul e.chowEquiv c x.1
-  invFun y := ⟨e.chowEquiv.symm y.1, e.symm.chowEquiv_mem_piece y.2⟩
-  left_inv x := by ext; exact e.chowEquiv.symm_apply_apply x.1
-  right_inv y := by ext; exact e.chowEquiv.apply_symm_apply y.1
+  toFun x := ⟨e.chowEquiv x.val, e.chowEquiv_mem_piece x.property⟩
+  map_add' x y := by ext; exact map_add e.chowEquiv x.val y.val
+  map_smul' c x := by ext; exact map_smul e.chowEquiv c x.val
+  invFun y := ⟨e.chowEquiv.symm y.val, e.symm.chowEquiv_mem_piece y.property⟩
+  left_inv x := by ext; exact e.chowEquiv.symm_apply_apply x.val
+  right_inv y := by ext; exact e.chowEquiv.apply_symm_apply y.val
 
 @[simp] lemma coe_pieceEquiv_apply {S₁ : SimplicialFan V₁} {S₂ : SimplicialFan V₂}
     (e : FanIso S₁ S₂) (k : ℕ) (x : S₁.piece k) :
-    (e.pieceEquiv k x : S₂.ChowRing) = e.chowEquiv x.1 := rfl
+    (e.pieceEquiv k x : S₂.ChowRing) = e.chowEquiv x.val := rfl
 
 end FanIso
 
@@ -692,7 +697,7 @@ def starLift (v : V) (σ : Finset (S.StarVert v)) : Finset V :=
   σ.map ⟨Subtype.val, Subtype.val_injective⟩
 
 @[simp] lemma mem_starLift_iff (v : V) (σ : Finset (S.StarVert v)) (x : V) :
-    x ∈ S.starLift v σ ↔ ∃ w ∈ σ, w.1 = x := by
+    x ∈ S.starLift v σ ↔ ∃ w ∈ σ, w.val = x := by
   simp [starLift]
 
 @[simp] lemma card_starLift (v : V) (σ : Finset (S.StarVert v)) :
@@ -700,7 +705,7 @@ def starLift (v : V) (σ : Finset (S.StarVert v)) : Finset V :=
   simp [starLift]
 
 lemma insert_starLift_pair (v : V) (a b : S.StarVert v) :
-    insert v (S.starLift v ({a, b} : Finset (S.StarVert v))) = {a.1, v, b.1} := by
+    insert v (S.starLift v ({a, b} : Finset (S.StarVert v))) = {a.val, v, b.val} := by
   ext x
   simp only [Finset.mem_insert, Finset.mem_singleton, mem_starLift_iff]
   constructor
@@ -712,7 +717,7 @@ lemma insert_starLift_pair (v : V) (a b : S.StarVert v) :
 
 lemma notMem_starLift (v : V) (σ : Finset (S.StarVert v)) : v ∉ S.starLift v σ := by
   simp only [mem_starLift_iff, not_exists, not_and]
-  intro w _ hw; exact w.2.1 hw
+  intro w _ hw; exact w.property.1 hw
 
 /-- The star fan `S.star v` of a ray `v : V`, of dimension `S.dim - 1`. -/
 def star (v : V) : SimplicialFan (S.StarVert v) where
@@ -723,7 +728,7 @@ def star (v : V) : SimplicialFan (S.StarVert v) where
     simpa [starLift] using S.singleton_mem v
   singleton_mem w := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    simpa [starLift] using w.2.2
+    simpa [starLift] using w.property.2
   down_closed {σ τ} hσ hτσ := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
     exact S.down_closed hσ (Finset.insert_subset_insert v (Finset.map_subset_map.mpr hτσ))
@@ -742,8 +747,8 @@ def star (v : V) : SimplicialFan (S.StarVert v) where
         · exact hvτ
         · rw [Finset.mem_singleton.mp hx']; exact Finset.mem_of_mem_erase hw)⟩
     let emb : {x : V // x ∈ τ.erase v} ↪ S.StarVert v :=
-      ⟨fun x ↦ ⟨x.1, hpair x.1 x.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.1) h)⟩
+      ⟨fun x ↦ ⟨x.val, hpair x.val x.property⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.val) h)⟩
     let τ' : Finset (S.StarVert v) := (τ.erase v).attach.map emb
     have hlift : insert v (S.starLift v τ') = τ := by
       ext x
@@ -752,23 +757,23 @@ def star (v : V) : SimplicialFan (S.StarVert v) where
       constructor
       · rintro (rfl | ⟨w, ⟨a, rfl⟩, rfl⟩)
         · exact hvτ
-        · exact Finset.mem_of_mem_erase a.2
+        · exact Finset.mem_of_mem_erase a.property
       · intro hx; by_cases hxv : x = v
         · exact Or.inl hxv
         · refine Or.inr ⟨emb ⟨x, Finset.mem_erase.mpr ⟨hxv, hx⟩⟩,
             ⟨⟨x, Finset.mem_erase.mpr ⟨hxv, hx⟩⟩, rfl⟩, rfl⟩
     refine ⟨τ', Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlift ▸ hτ⟩, ?_, ?_⟩
     · intro w hw
-      have hwτ : w.1 ∈ τ :=
+      have hwτ : w.val ∈ τ :=
         hsub (Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨w, hw, rfl⟩))
       refine Finset.mem_map.mpr
-        ⟨⟨w.1, Finset.mem_erase.mpr ⟨w.2.1, hwτ⟩⟩,
+        ⟨⟨w.val, Finset.mem_erase.mpr ⟨w.property.1, hwτ⟩⟩,
           Finset.mem_attach _ _, Subtype.ext rfl⟩
     · have h1 : (insert v (S.starLift v τ')).card = τ.card := congrArg Finset.card hlift
       rw [Finset.card_insert_of_notMem (S.notMem_starLift v τ'), starLift, Finset.card_map] at h1
       omega
   linForms :=
-    { carrier := {g | ∃ f ∈ S.linForms, f v = 0 ∧ ∀ w, g w = f w.1}
+    { carrier := {g | ∃ f ∈ S.linForms, f v = 0 ∧ ∀ w, g w = f w.val}
       add_mem' := by
         rintro g₁ g₂ ⟨f₁, hf₁, hv₁, hg₁⟩ ⟨f₂, hf₂, hv₂, hg₂⟩
         exact ⟨f₁ + f₂, S.linForms.add_mem hf₁ hf₂, by simp [hv₁, hv₂],
@@ -782,11 +787,11 @@ def star (v : V) : SimplicialFan (S.StarVert v) where
     let c' : V → ℝ := fun x ↦
       if hx : x ≠ v ∧ ({v, x} : Finset V) ∈ S.cones then c ⟨x, hx⟩ else 0
     obtain ⟨f, hf, hfeq⟩ := S.simplicial hσ c'
-    refine ⟨fun w ↦ f w.1, ⟨f, hf, ?_, fun _ ↦ rfl⟩, fun w hw ↦ ?_⟩
+    refine ⟨fun w ↦ f w.val, ⟨f, hf, ?_, fun _ ↦ rfl⟩, fun w hw ↦ ?_⟩
     · have := hfeq v (Finset.mem_insert_self v _)
       simpa [c'] using this
-    · have := hfeq w.1 (Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨w, hw, rfl⟩))
-      simpa [c', w.2] using this
+    · have := hfeq w.val (Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨w, hw, rfl⟩))
+      simpa [c', w.property] using this
 
 @[simp] lemma star_dim (v : V) : (S.star v).dim = S.dim - 1 := rfl
 
@@ -795,7 +800,7 @@ def star (v : V) : SimplicialFan (S.StarVert v) where
   simp [star]
 
 lemma mem_star_linForms_iff (v : V) {g : S.StarVert v → ℝ} :
-    g ∈ (S.star v).linForms ↔ ∃ f ∈ S.linForms, f v = 0 ∧ ∀ w, g w = f w.1 := Iff.rfl
+    g ∈ (S.star v).linForms ↔ ∃ f ∈ S.linForms, f v = 0 ∧ ∀ w, g w = f w.val := Iff.rfl
 
 /-- Helper constructing the star restriction algebra homomorphism from a linear form `fv`
 with `fv v = 1`. -/
@@ -803,7 +808,7 @@ noncomputable def starPullAux (v : V) (fv : V → ℝ) (hfv : fv ∈ S.linForms)
     (hfv1 : fv v = 1) : S.ChowRing →ₐ[ℝ] (S.star v).ChowRing :=
   let φ : V → (S.star v).ChowRing := fun x ↦
     if hx : x ≠ v ∧ ({v, x} : Finset V) ∈ S.cones then (S.star v).rayClass ⟨x, hx⟩
-    else if x = v then -∑ w : S.StarVert v, fv w.1 • (S.star v).rayClass w
+    else if x = v then -∑ w : S.StarVert v, fv w.val • (S.star v).rayClass w
     else 0
   Ideal.Quotient.liftₐ S.chowIdeal (MvPolynomial.aeval φ) fun p hp ↦ by
     obtain ⟨u, hu, q, hq, rfl⟩ := Submodule.mem_sup.mp hp
@@ -819,9 +824,9 @@ noncomputable def starPullAux (v : V) (fv : V → ℝ) (hfv : fv ∈ S.linForms)
         simp [φ, hxv, hnot]
       · push Not at hbad
         let emb : {x : V // x ∈ τ.erase v} ↪ S.StarVert v :=
-          ⟨fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1,
-              hbad x.1 (Finset.mem_of_mem_erase x.2) (Finset.mem_erase.mp x.2).1⟩,
-            fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.1) h)⟩
+          ⟨fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1,
+              hbad x.val (Finset.mem_of_mem_erase x.property) (Finset.mem_erase.mp x.property).1⟩,
+            fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.val) h)⟩
         let τ' : Finset (S.StarVert v) := (τ.erase v).attach.map emb
         have hnot_star : τ' ∉ (S.star v).cones := by
           rw [mem_star_cones_iff]
@@ -840,8 +845,8 @@ noncomputable def starPullAux (v : V) (fv : V → ℝ) (hfv : fv ∈ S.linForms)
               (S.star v).coneMonomial τ' := by
           rw [coneMonomial, Finset.prod_map, ← Finset.prod_attach (τ.erase v)]
           refine Finset.prod_congr rfl fun x _ ↦ ?_
-          have hx1 := (Finset.mem_erase.mp x.2).1
-          have hx2 := hbad x.1 (Finset.mem_of_mem_erase x.2) hx1
+          have hx1 := (Finset.mem_erase.mp x.property).1
+          have hx2 := hbad x.val (Finset.mem_of_mem_erase x.property) hx1
           rw [MvPolynomial.aeval_X]; dsimp only [φ]
           split_ifs with h
           · rfl
@@ -860,16 +865,16 @@ noncomputable def starPullAux (v : V) (fv : V → ℝ) (hfv : fv ∈ S.linForms)
       let h : V → ℝ := g - g v • fv
       have hh_mem : h ∈ S.linForms := S.linForms.sub_mem hg (S.linForms.smul_mem _ hfv)
       have hhv : h v = 0 := by simp [h, hfv1]
-      have hstar_mem : (fun w : S.StarVert v ↦ h w.1) ∈ (S.star v).linForms :=
+      have hstar_mem : (fun w : S.StarVert v ↦ h w.val) ∈ (S.star v).linForms :=
         ⟨h, hh_mem, hhv, fun _ ↦ rfl⟩
       have hsum_eq : ∑ x : V, MvPolynomial.aeval φ (MvPolynomial.C (g x) * MvPolynomial.X x) =
-          ∑ w : S.StarVert v, h w.1 • (S.star v).rayClass w := by
+          ∑ w : S.StarVert v, h w.val • (S.star v).rayClass w := by
         have h0 : ∑ x : V, MvPolynomial.aeval φ (MvPolynomial.C (g x) * MvPolynomial.X x) =
             ∑ x : V, g x • φ x := by
           refine Finset.sum_congr rfl fun x _ ↦ ?_
           simp [Algebra.smul_def]
         have hsplit : ∑ x : V, g x • φ x =
-            g v • φ v + ∑ w : S.StarVert v, g w.1 • (S.star v).rayClass w := by
+            g v • φ v + ∑ w : S.StarVert v, g w.val • (S.star v).rayClass w := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v)]
           congr 1
           rw [← Finset.sum_subset
@@ -877,17 +882,17 @@ noncomputable def starPullAux (v : V) (fv : V → ℝ) (hfv : fv ∈ S.linForms)
             (s₂ := Finset.univ.erase v)
             (fun x hx ↦ Finset.mem_erase.mpr
               ⟨(Finset.mem_filter.mp hx).2.1, Finset.mem_univ x⟩)]
-          · refine (Finset.sum_nbij (fun w : S.StarVert v ↦ w.1)
-              (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2⟩)
+          · refine (Finset.sum_nbij (fun w : S.StarVert v ↦ w.val)
+              (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property⟩)
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
-              (fun w _ ↦ by simp [φ, w.2])).symm
+              (fun w _ ↦ by simp [φ, w.property])).symm
           · intro x hx hnot
             have hxv : x ≠ v := (Finset.mem_erase.mp hx).1
             have hnc : ({v, x} : Finset V) ∉ S.cones := fun hc ↦
               hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ x, hxv, hc⟩)
             simp [φ, hxv, hnc]
-        have hφv : φ v = -∑ w : S.StarVert v, fv w.1 • (S.star v).rayClass w := by simp [φ]
+        have hφv : φ v = -∑ w : S.StarVert v, fv w.val • (S.star v).rayClass w := by simp [φ]
         rw [h0, hsplit, hφv, smul_neg, Finset.smul_sum, ← sub_eq_neg_add,
           ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -902,9 +907,9 @@ noncomputable def starPull (v : V) : S.ChowRing →ₐ[ℝ] (S.star v).ChowRing 
   S.starPullAux v h.choose h.choose_spec.1 (h.choose_spec.2 v (Finset.mem_singleton_self v))
 
 lemma starPull_rayClass_of_mem (v : V) (w : S.StarVert v) :
-    S.starPull v (S.rayClass w.1) = (S.star v).rayClass w := by
-  change MvPolynomial.aeval _ (MvPolynomial.X w.1) = _
-  simp [w.2]
+    S.starPull v (S.rayClass w.val) = (S.star v).rayClass w := by
+  change MvPolynomial.aeval _ (MvPolynomial.X w.val) = _
+  simp [w.property]
 
 lemma starPull_rayClass_of_notMem (v x : V) (hxv : x ≠ v)
     (hnot : ({v, x} : Finset V) ∉ S.cones) :
@@ -915,12 +920,12 @@ lemma starPull_rayClass_of_notMem (v x : V) (hxv : x ≠ v)
 /-- Pulling back a linear combination `∑ c_x x_x` vanishing at `v` keeps only `StarVert v`. -/
 lemma sum_starPull_smul (v : V) (c : V → ℝ) (hcv : c v = 0) :
     ∑ x : V, S.starPull v (c x • S.rayClass x) =
-      ∑ w : S.StarVert v, c w.1 • (S.star v).rayClass w := by
+      ∑ w : S.StarVert v, c w.val • (S.star v).rayClass w := by
   rw [← Finset.sum_subset
     (s₁ := Finset.univ.filter fun x ↦ x ≠ v ∧ ({v, x} : Finset V) ∈ S.cones)
     (s₂ := Finset.univ) (Finset.subset_univ _)]
-  · refine (Finset.sum_nbij (fun w : S.StarVert v ↦ w.1)
-      (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2⟩)
+  · refine (Finset.sum_nbij (fun w : S.StarVert v ↦ w.val)
+      (fun w _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
       (fun w _ ↦ by rw [map_smul, S.starPull_rayClass_of_mem])).symm
@@ -933,11 +938,11 @@ lemma sum_starPull_smul (v : V) (c : V → ℝ) (hcv : c v = 0) :
 
 /-- Evaluation of `starPull v (rayClass v)` via any `f ∈ S.linForms` with `f v = 1`. -/
 lemma starPull_rayClass_self_eq (v : V) {f : V → ℝ} (hf : f ∈ S.linForms) (hf1 : f v = 1) :
-    S.starPull v (S.rayClass v) = -∑ w : S.StarVert v, f w.1 • (S.star v).rayClass w := by
+    S.starPull v (S.rayClass v) = -∑ w : S.StarVert v, f w.val • (S.star v).rayClass w := by
   have h0 := congrArg (S.starPull v) (S.sum_smul_rayClass_eq_zero hf)
   rw [map_sum, map_zero] at h0
   have hsplit : ∑ x : V, S.starPull v (f x • S.rayClass x) =
-      S.starPull v (S.rayClass v) + ∑ w : S.StarVert v, f w.1 • (S.star v).rayClass w := by
+      S.starPull v (S.rayClass v) + ∑ w : S.StarVert v, f w.val • (S.star v).rayClass w := by
     let g : V → ℝ := fun x ↦ if x = v then 0 else f x
     have hsplit1 : ∑ x : V, S.starPull v (f x • S.rayClass x) =
         S.starPull v (S.rayClass v) + ∑ x : V, S.starPull v (g x • S.rayClass x) := by
@@ -951,7 +956,7 @@ lemma starPull_rayClass_self_eq (v : V) {f : V → ℝ} (hf : f ∈ S.linForms) 
     rw [hsplit1, S.sum_starPull_smul v g (by simp [g])]
     congr 1
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    simp [g, w.2.1]
+    simp [g, w.property.1]
   rw [hsplit] at h0
   exact eq_neg_of_add_eq_zero_left h0
 
@@ -987,12 +992,12 @@ lemma starPull_mem_piece (v : V) {k : ℕ} {x : S.ChowRing} (hx : x ∈ S.piece 
 
 /-- Restricted degree-`k` linear map `S.piece k →ₗ[ℝ] (S.star v).piece k`. -/
 noncomputable def starPullPiece (v : V) (k : ℕ) : S.piece k →ₗ[ℝ] (S.star v).piece k where
-  toFun x := ⟨S.starPull v x.1, S.starPull_mem_piece v x.2⟩
-  map_add' x y := by ext; exact map_add (S.starPull v) x.1 y.1
-  map_smul' c x := by ext; exact map_smul (S.starPull v) c x.1
+  toFun x := ⟨S.starPull v x.val, S.starPull_mem_piece v x.property⟩
+  map_add' x y := by ext; exact map_add (S.starPull v) x.val y.val
+  map_smul' c x := by ext; exact map_smul (S.starPull v) c x.val
 
 @[simp] lemma coe_starPullPiece_apply (v : V) (k : ℕ) (x : S.piece k) :
-    (S.starPullPiece v k x : (S.star v).ChowRing) = S.starPull v x.1 := rfl
+    (S.starPullPiece v k x : (S.star v).ChowRing) = S.starPull v x.val := rfl
 
 lemma starPull_coneMonomial_starLift (v : V) (σ : Finset (S.StarVert v)) :
     S.starPull v (S.coneMonomial (S.starLift v σ)) = (S.star v).coneMonomial σ := by
@@ -1008,8 +1013,8 @@ lemma starPull_coneMonomial_erase_eq_zero_of_notMem {v : V} {τ : Finset V}
     exact S.starPull_rayClass_of_notMem v w (Finset.mem_erase.mp hw).1 hnot
   · push Not at hbad
     let emb : {x : V // x ∈ τ.erase v} ↪ S.StarVert v :=
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1, hbad x.1 x.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.1) h)⟩
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1, hbad x.val x.property⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.val) h)⟩
     let τ' : Finset (S.StarVert v) := (τ.erase v).attach.map emb
     have hlift : insert v (S.starLift v τ') = τ := by
       ext x
@@ -1018,7 +1023,7 @@ lemma starPull_coneMonomial_erase_eq_zero_of_notMem {v : V} {τ : Finset V}
       constructor
       · rintro (rfl | ⟨w, ⟨a, rfl⟩, rfl⟩)
         · exact hv
-        · exact Finset.mem_of_mem_erase a.2
+        · exact Finset.mem_of_mem_erase a.property
       · intro hx; by_cases hxv : x = v
         · exact Or.inl hxv
         · refine Or.inr ⟨emb ⟨x, Finset.mem_erase.mpr ⟨hxv, hx⟩⟩,
@@ -1029,7 +1034,8 @@ lemma starPull_coneMonomial_erase_eq_zero_of_notMem {v : V} {τ : Finset V}
         (S.star v).coneMonomial τ' := by
       rw [coneMonomial, Finset.prod_map, ← Finset.prod_attach (τ.erase v)]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      exact S.starPull_rayClass_of_mem v ⟨w.1, (Finset.mem_erase.mp w.2).1, hbad w.1 w.2⟩
+      exact S.starPull_rayClass_of_mem v ⟨w.val,
+          (Finset.mem_erase.mp w.property).1, hbad w.val w.property⟩
     rw [hprod, (S.star v).coneMonomial_eq_zero_of_notMem hnot_star]
 
 /-- Fan isomorphism `S₁.star v₁ ≃ S₂.star (e v₁)` induced by a `FanIso`. -/
@@ -1037,12 +1043,12 @@ def FanIso.star {V₁ V₂ : Type} [Fintype V₁] [DecidableEq V₁] [Fintype V�
     [DecidableEq V₂] {S₁ : SimplicialFan V₁} {S₂ : SimplicialFan V₂}
     (e : FanIso S₁ S₂) (v : V₁) : FanIso (S₁.star v) (S₂.star (e.toEquiv v)) := by
   let starEqv : S₁.StarVert v ≃ S₂.StarVert (e.toEquiv v) :=
-    { toFun := fun w ↦ ⟨e.toEquiv w.1, e.toEquiv.injective.ne w.2.1, by
-        have h := (e.cones_iff {v, w.1}).mp w.2.2
+    { toFun := fun w ↦ ⟨e.toEquiv w.val, e.toEquiv.injective.ne w.property.1, by
+        have h := (e.cones_iff {v, w.val}).mp w.property.2
         simpa [Finset.map_insert] using h⟩
-      invFun := fun w ↦ ⟨e.toEquiv.symm w.1,
-        fun h ↦ w.2.1 ((e.toEquiv.symm_apply_eq).mp h), by
-        have h := (e.symm.cones_iff {e.toEquiv v, w.1}).mp w.2.2
+      invFun := fun w ↦ ⟨e.toEquiv.symm w.val,
+        fun h ↦ w.property.1 ((e.toEquiv.symm_apply_eq).mp h), by
+        have h := (e.symm.cones_iff {e.toEquiv v, w.val}).mp w.property.2
         simpa [FanIso.symm, Finset.map_insert] using h⟩
       left_inv := fun w ↦ by ext; simp
       right_inv := fun w ↦ by ext; simp }
@@ -1062,7 +1068,7 @@ def FanIso.star {V₁ V₂ : Type} [Fintype V₁] [DecidableEq V₁] [Fintype V�
             · exact Or.inr ⟨starEqv w, ⟨w, hw, rfl⟩, rfl⟩
           · rintro (rfl | ⟨y, ⟨w, hw, rfl⟩, rfl⟩)
             · exact ⟨v, Or.inl rfl, rfl⟩
-            · exact ⟨w.1, Or.inr ⟨w, hw, rfl⟩, rfl⟩
+            · exact ⟨w.val, Or.inr ⟨w, hw, rfl⟩, rfl⟩
         rw [hEq]
       linForms_iff := fun g ↦ by
         rw [mem_star_linForms_iff, mem_star_linForms_iff]
@@ -1125,13 +1131,13 @@ def doubleStarIso {u v : V} (huv : ({u, v} : Finset V) ∈ S.cones) (hne : u ≠
   let u' : S.StarVert v := ⟨u, hne, by rwa [Finset.pair_comm]⟩
   let v' : S.StarVert u := ⟨v, hne.symm, huv⟩
   have hmem3 : ∀ w : (S.star v).StarVert u',
-      ({u, v, w.1.1} : Finset V) ∈ S.cones := fun w ↦ by
-    have h := (S.mem_star_cones_iff v).mp w.2.2
-    rwa [S.insert_starLift_pair v u' w.1] at h
+      ({u, v, w.val.val} : Finset V) ∈ S.cones := fun w ↦ by
+    have h := (S.mem_star_cones_iff v).mp w.property.2
+    rwa [S.insert_starLift_pair v u' w.val] at h
   have hmem3' : ∀ w : (S.star u).StarVert v',
-      ({u, v, w.1.1} : Finset V) ∈ S.cones := fun w ↦ by
-    have h := (S.mem_star_cones_iff u).mp w.2.2
-    rw [S.insert_starLift_pair u v' w.1] at h
+      ({u, v, w.val.val} : Finset V) ∈ S.cones := fun w ↦ by
+    have h := (S.mem_star_cones_iff u).mp w.property.2
+    rw [S.insert_starLift_pair u v' w.val] at h
     simpa [Finset.insert_comm u v] using h
   have hsub_u : ∀ x : V, ({u, x} : Finset V) ⊆ {u, v, x} := fun x y hy ↦ by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hy ⊢; tauto
@@ -1139,14 +1145,14 @@ def doubleStarIso {u v : V} (huv : ({u, v} : Finset V) ∈ S.cones) (hne : u ≠
     simp only [Finset.mem_insert, Finset.mem_singleton] at hy ⊢; tauto
   let fwd : (S.star v).StarVert u' → (S.star u).StarVert v' := fun w ↦
     let wu : S.StarVert u :=
-      ⟨w.1.1, fun h ↦ w.2.1 (Subtype.ext h), S.down_closed (hmem3 w) (hsub_u w.1.1)⟩
-    ⟨wu, fun h ↦ w.1.2.1 (congrArg Subtype.val h), by
+      ⟨w.val.val, fun h ↦ w.property.1 (Subtype.ext h), S.down_closed (hmem3 w) (hsub_u w.val.val)⟩
+    ⟨wu, fun h ↦ w.val.property.1 (congrArg Subtype.val h), by
       rw [mem_star_cones_iff, S.insert_starLift_pair u v' wu]
       simpa [Finset.insert_comm u v, wu, v'] using hmem3 w⟩
   let bwd : (S.star u).StarVert v' → (S.star v).StarVert u' := fun w ↦
     let wv : S.StarVert v :=
-      ⟨w.1.1, fun h ↦ w.2.1 (Subtype.ext h), S.down_closed (hmem3' w) (hsub_v w.1.1)⟩
-    ⟨wv, fun h ↦ w.1.2.1 (congrArg Subtype.val h), by
+      ⟨w.val.val, fun h ↦ w.property.1 (Subtype.ext h), S.down_closed (hmem3' w) (hsub_v w.val.val)⟩
+    ⟨wv, fun h ↦ w.val.property.1 (congrArg Subtype.val h), by
       rw [mem_star_cones_iff, S.insert_starLift_pair v u' wv]
       exact hmem3' w⟩
   let eqv : (S.star v).StarVert u' ≃ (S.star u).StarVert v' :=
@@ -1167,26 +1173,26 @@ def doubleStarIso {u v : V} (huv : ({u, v} : Finset V) ∈ S.cones) (hne : u ≠
           · rintro (rfl | ⟨a, (rfl | ⟨w, hw, rfl⟩), rfl⟩)
             · exact Or.inr ⟨v', Or.inl rfl, rfl⟩
             · exact Or.inl rfl
-            · exact Or.inr ⟨(eqv w).1, Or.inr ⟨eqv w, ⟨w, hw, rfl⟩, rfl⟩, rfl⟩
+            · exact Or.inr ⟨(eqv w).val, Or.inr ⟨eqv w, ⟨w, hw, rfl⟩, rfl⟩, rfl⟩
           · rintro (rfl | ⟨a, (rfl | ⟨y, ⟨w, hw, rfl⟩, rfl⟩), rfl⟩)
             · exact Or.inr ⟨u', Or.inl rfl, rfl⟩
             · exact Or.inl rfl
-            · exact Or.inr ⟨w.1, Or.inr ⟨w, hw, rfl⟩, rfl⟩
+            · exact Or.inr ⟨w.val, Or.inr ⟨w, hw, rfl⟩, rfl⟩
         rw [hEq]
       linForms_iff := fun g ↦ by
         rw [mem_star_linForms_iff, mem_star_linForms_iff]
         constructor
         · rintro ⟨f', ⟨f, hf, hfu, hf'⟩, hfv, hgf⟩
-          refine ⟨fun w ↦ f w.1, ⟨f, hf, ?_, fun _ ↦ rfl⟩, hfu, fun w ↦ ?_⟩
+          refine ⟨fun w ↦ f w.val, ⟨f, hf, ?_, fun _ ↦ rfl⟩, hfu, fun w ↦ ?_⟩
           · have := hf' v'; simpa [v', hfv] using this.symm
-          · exact (hgf (eqv w)).trans (hf' (eqv w).1)
+          · exact (hgf (eqv w)).trans (hf' (eqv w).val)
         · rintro ⟨f', ⟨f, hf, hfv, hf'⟩, hfu, hgf⟩
-          refine ⟨fun w ↦ f w.1, ⟨f, hf, ?_, fun _ ↦ rfl⟩, hfv, fun w ↦ ?_⟩
+          refine ⟨fun w ↦ f w.val, ⟨f, hf, ?_, fun _ ↦ rfl⟩, hfv, fun w ↦ ?_⟩
           · have := hf' u'; simpa [u', hfu] using this.symm
           · have h1 : g w = f' (eqv.symm w) := by
               have := hgf (eqv.symm w)
               simpa [Function.comp_def, eqv.apply_symm_apply w] using this
-            exact h1.trans (hf' (eqv.symm w).1) }
+            exact h1.trans (hf' (eqv.symm w).val) }
 
 /-- Functoriality of `starPull`: restricting along `v` then `u` matches `u` then `v`. -/
 theorem doubleStarIso_chowEquiv_starPull {u v : V} (huv : ({u, v} : Finset V) ∈ S.cones)
@@ -1214,12 +1220,12 @@ theorem doubleStarIso_chowEquiv_starPull {u v : V} (huv : ({u, v} : Finset V) �
       have hfa : f a = 1 := by simpa using hfeq a (Finset.mem_insert_self a _)
       have hfv : f v = 0 := by
         simpa [hne.symm] using hfeq v (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
-      have hfst : (fun w : S.StarVert v ↦ f w.1) ∈ (S.star v).linForms :=
+      have hfst : (fun w : S.StarVert v ↦ f w.val) ∈ (S.star v).linForms :=
         ⟨f, hf, hfv, fun _ ↦ rfl⟩
       rw [S.starPull_rayClass_of_mem v u', (S.star v).starPull_rayClass_self_eq u' hfst hfa,
         map_neg, map_sum, S.starPull_rayClass_self_eq a hf hfa, map_neg, map_sum]
       congr 1
-      rw [(S.star a).sum_starPull_smul v' (fun w ↦ f w.1) hfv]
+      rw [(S.star a).sum_starPull_smul v' (fun w ↦ f w.val) hfv]
       refine Fintype.sum_equiv (S.doubleStarIso huv hne).toEquiv _ _ fun w ↦ ?_
       rw [map_smul, (S.doubleStarIso huv hne).chowEquiv_rayClass]; rfl
     · by_cases hav : a = v
@@ -1228,12 +1234,12 @@ theorem doubleStarIso_chowEquiv_starPull {u v : V} (huv : ({u, v} : Finset V) �
         have hfa : f a = 1 := by
           simpa using hfeq a (Finset.mem_insert_of_mem (Finset.mem_singleton_self a))
         have hfu : f u = 0 := by simpa [hne] using hfeq u (Finset.mem_insert_self u _)
-        have hfst : (fun w : S.StarVert u ↦ f w.1) ∈ (S.star u).linForms :=
+        have hfst : (fun w : S.StarVert u ↦ f w.val) ∈ (S.star u).linForms :=
           ⟨f, hf, hfu, fun _ ↦ rfl⟩
         rw [S.starPull_rayClass_self_eq a hf hfa, map_neg, map_sum, map_neg, map_sum,
           S.starPull_rayClass_of_mem u v', (S.star u).starPull_rayClass_self_eq v' hfst hfa]
         congr 1
-        rw [← map_sum, (S.star a).sum_starPull_smul u' (fun w ↦ f w.1) hfu, map_sum]
+        rw [← map_sum, (S.star a).sum_starPull_smul u' (fun w ↦ f w.val) hfu, map_sum]
         refine Fintype.sum_equiv (S.doubleStarIso huv hne).toEquiv _ _ fun w ↦ ?_
         rw [map_smul, (S.doubleStarIso huv hne).chowEquiv_rayClass]; rfl
       · by_cases h3 : ({u, v, a} : Finset V) ∈ S.cones

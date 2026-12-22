@@ -51,7 +51,7 @@ theorem kwong_value_scaleSol_ae {N : ℕ} {p lam : ℝ} (hlam : 0 < lam) (u : H�
     have hsm : (W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ)
         =ᵐ[volume.restrict ⊤Ω[N]] fun x ↦ c * W1p.value (v : H¹(⊤Ω[N])) x := by
       have hval : W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-          c • W1p.value (v : H¹(⊤Ω[N])) := W1p.value_smul c (v : H¹(⊤Ω[N]))
+          c • W1p.value (v : H¹(⊤Ω[N])) := map_smul W1p.value c (v : H¹(⊤Ω[N]))
       exact hval.symm ▸ (Lp.coeFn_smul c (W1p.value (v : H¹(⊤Ω[N])))).mono fun _ hx ↦ hx
     exact hsm.filter_mono (ae_mono (by rw [Opens.coe_top, Measure.restrict_univ]))
   have h2 := W1p0.value_dilateUniv_ae (N := N) (√lam) (Real.sqrt_pos.mpr hlam) u
@@ -68,7 +68,7 @@ theorem kwong_gradient_scaleSol_ae {N : ℕ} {p lam : ℝ} (hlam : 0 < lam) (u :
     have hsm : (W1p.gradient ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ^[N])
         =ᵐ[volume.restrict ⊤Ω[N]] fun x ↦ c • W1p.gradient (v : H¹(⊤Ω[N])) x := by
       have hgrad : W1p.gradient ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-          c • W1p.gradient (v : H¹(⊤Ω[N])) := W1p.gradient_smul c (v : H¹(⊤Ω[N]))
+          c • W1p.gradient (v : H¹(⊤Ω[N])) := map_smul W1p.gradient c (v : H¹(⊤Ω[N]))
       exact hgrad.symm ▸ (Lp.coeFn_smul c (W1p.gradient (v : H¹(⊤Ω[N])))).mono fun _ hx ↦ hx
     exact hsm.filter_mono (ae_mono (by rw [Opens.coe_top, Measure.restrict_univ]))
   have h2 := W1p0.gradient_dilateUniv_ae (N := N) (√lam) (Real.sqrt_pos.mpr hlam) u
@@ -197,7 +197,7 @@ private lemma scale_norm_identities {N : ℕ} {p lam : ℝ} (hp2 : 2 < p) (hlam 
   have hc_pos : 0 < c := Real.rpow_pos_of_pos hlam _
   have hv : W1p.value (kwongScaleSol p lam hlam u : H¹(⊤Ω[N])) =
       c • W1p.value (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N])) :=
-    W1p.value_smul c (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N]))
+    map_smul W1p.value c (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N]))
   have hval : ‖W1p.value (kwongScaleSol p lam hlam u : H¹(⊤Ω[N]))‖ =
       c * ((√lam) ^ (-(N : ℝ) / 2) * ‖W1p.value (u : H¹(⊤Ω[N]))‖) :=
     (congrArg norm hv).trans <|
@@ -206,7 +206,7 @@ private lemma scale_norm_identities {N : ℕ} {p lam : ℝ} (hp2 : 2 < p) (hlam 
           (W1p0.norm_value_dilateUniv (N := N) (√lam) ht u)
   have hg : W1p.gradient (kwongScaleSol p lam hlam u : H¹(⊤Ω[N])) =
       c • W1p.gradient (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N])) :=
-    W1p.gradient_smul c (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N]))
+    map_smul W1p.gradient c (W1p0.dilateUniv (N := N) (√lam) ht u : H¹(⊤Ω[N]))
   have hgrad : ‖W1p.gradient (kwongScaleSol p lam hlam u : H¹(⊤Ω[N]))‖ =
       c * ((√lam) ^ (1 - (N : ℝ) / 2) * ‖W1p.gradient (u : H¹(⊤Ω[N]))‖) :=
     (congrArg norm hg).trans <|

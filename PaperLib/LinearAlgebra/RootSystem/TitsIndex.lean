@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLace
 import Mathlib.Data.Nat.Factors
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
 
 /-!
 # Tits Indices, Diagram Symmetries, Serre Torsion Primes, and $p$-Special Elimination
@@ -165,11 +166,11 @@ def torsionByMulEquiv (A : Type*) [AddCommGroup A] {m c : ℕ} (hcop : m.Coprime
   let lift (k : ℕ) (hk : k ∣ m * c) :
       AddSubgroup.torsionBy (AddSubgroup.torsionBy A ((m * c : ℕ) : ℤ)) (k : ℤ) ≃+
         AddSubgroup.torsionBy A (k : ℤ) :=
-    { toFun := fun x ↦ ⟨x.1.1, torsionBy.nsmul_iff.mpr <| by
-        simpa using congrArg Subtype.val (torsionBy.nsmul_iff.mp x.2)⟩
-      invFun := fun x ↦ ⟨⟨x.1, torsionBy.nsmul_iff.mpr <| by
-        obtain ⟨q, hq⟩ := hk; rw [hq, mul_nsmul, torsionBy.nsmul_iff.mp x.2, smul_zero]⟩,
-        torsionBy.nsmul_iff.mpr <| Subtype.ext (torsionBy.nsmul_iff.mp x.2)⟩
+    { toFun := fun x ↦ ⟨x.val.val, torsionBy.nsmul_iff.mpr <| by
+        simpa using congrArg Subtype.val (torsionBy.nsmul_iff.mp x.property)⟩
+      invFun := fun x ↦ ⟨⟨x.val, torsionBy.nsmul_iff.mpr <| by
+        obtain ⟨q, hq⟩ := hk; rw [hq, mul_nsmul, torsionBy.nsmul_iff.mp x.property, smul_zero]⟩,
+        torsionBy.nsmul_iff.mpr <| Subtype.ext (torsionBy.nsmul_iff.mp x.property)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   (torsionByProdEquiv hcop (A := AddSubgroup.torsionBy A ((m * c : ℕ) : ℤ))
     (fun x ↦ torsionBy.nsmul x)).trans
@@ -186,16 +187,6 @@ end AddSubgroup
 
 namespace TauCeti.DynkinType
 
-theorem graphPermA_mem_diagramSymmetry (n : ℕ) : graphPermA n ∈ (A n).diagramSymmetry :=
-  mem_diagramSymmetry_iff.mpr (cartanMatrix_A_graphPermA n)
-theorem graphPermD_mem_diagramSymmetry {n : ℕ} (hn : 4 ≤ n) :
-    graphPermD n (by omega) ∈ (D n).diagramSymmetry :=
-  mem_diagramSymmetry_iff.mpr (cartanMatrix_D_graphPermD n hn)
-theorem graphPermE6_mem_diagramSymmetry : graphPermE6 ∈ E6.diagramSymmetry :=
-  mem_diagramSymmetry_iff.mpr cartanMatrix_E6_graphPermE6
-theorem trialityPermD4_mem_diagramSymmetry : trialityPermD4 ∈ (D 4).diagramSymmetry :=
-  mem_diagramSymmetry_iff.mpr cartanMatrix_D4_trialityPermD4
-
 open _root_.Matrix in
 private lemma mulVec_comp_eq_of_mem_diagramSymmetry {t : DynkinType} {σ : Equiv.Perm (Fin t.rank)}
     (hσ : σ ∈ t.diagramSymmetry) (v : Fin t.rank → ℤ) (hv : v ∘ σ = v) :
@@ -207,28 +198,6 @@ private lemma eq_of_involution_mul_eq_one {G : Type*} [Group G] {g σ : G}
     (hg : g ^ 2 = 1) (hmul : g * σ = 1) : σ = g := by
   calc σ = g * (g * σ) := by rw [← mul_assoc, ← pow_two, hg, one_mul]
     _ = g := by rw [hmul, mul_one]
-
-private lemma fix_down_of_adj {n a : ℕ} (ha : a < n) {σ : Equiv.Perm (Fin n)}
-    (h0 : (σ ⟨a, ha⟩ : ℕ) = a) (h1 : ∀ h : 1 ≤ a, (σ ⟨a - 1, by omega⟩ : ℕ) = a - 1)
-    (hadj : ∀ k (hk : k + 1 ≤ a), (σ ⟨k, by omega⟩ : ℕ) + 1 = (σ ⟨k + 1, by omega⟩ : ℕ) ∨
-      (σ ⟨k + 1, by omega⟩ : ℕ) + 1 = (σ ⟨k, by omega⟩ : ℕ)) :
-    ∀ i : Fin n, (i : ℕ) ≤ a → σ i = i := by
-  have hind : ∀ d (hd : d ≤ a), (σ ⟨a - d, by omega⟩ : ℕ) = a - d := fun d ↦ by
-    induction d using Nat.strong_induction_on with | ind d ih =>
-      intro hd; rcases d with _ | _ | m
-      · simpa using h0
-      · exact h1 (by omega)
-      · have h2 := hadj (a - (m + 1 + 1)) (by omega)
-        have hm1 : (⟨a - (m + 1 + 1) + 1, by omega⟩ : Fin n) = ⟨a - (m + 1), by omega⟩ :=
-          Fin.ext (by dsimp; omega)
-        rw [hm1, ih (m + 1) (by omega) (by omega)] at h2; rcases h2 with h2 | h2
-        · omega
-        · have hEq : (σ ⟨a - (m + 1 + 1), by omega⟩ : ℕ) = (σ ⟨a - m, by omega⟩ : ℕ) := by
-            rw [ih m (by omega) (by omega)]; omega
-          have := congrArg Fin.val (σ.injective (Fin.ext hEq)); dsimp at this; omega
-  intro i hi; have h := hind (a - i.val) (by omega)
-  rw [show (⟨a - (a - i.val), by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at h
-  exact Fin.ext (by omega)
 
 private lemma cartanMatrix_A_neg_one_iff {n : ℕ} (i j : Fin n) :
     CartanMatrix.A n i j = -1 ↔ (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) := by
@@ -295,29 +264,26 @@ theorem card_diagramSymmetry_B (n : ℕ) :
 theorem card_diagramSymmetry_C (n : ℕ) :
     Nat.card (C n).diagramSymmetry = 1 := by rw [diagramSymmetry_C_eq_bot]; exact Nat.card_unique
 
-private lemma cartanMatrix_D_neg_one_iff {n : ℕ} (hn : 4 ≤ n) (i j : Fin n) :
-    CartanMatrix.D n i j = -1 ↔
-      ((i : ℕ) + 1 = (j : ℕ) ∧ (j : ℕ) + 2 < n) ∨ ((j : ℕ) + 1 = (i : ℕ) ∧ (i : ℕ) + 2 < n) ∨
-      ((i : ℕ) + 3 = n ∧ ((j : ℕ) + 2 = n ∨ (j : ℕ) + 1 = n)) ∨
-      ((j : ℕ) + 3 = n ∧ ((i : ℕ) + 2 = n ∨ (i : ℕ) + 1 = n)) := by
-  have hi := i.isLt; have hj := j.isLt
-  simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]; split_ifs <;> simp_all <;> omega
-
 private lemma eq_one_of_D_fix_stem_fork {n : ℕ} (hn : 5 ≤ n) {σ : Equiv.Perm (Fin n)}
-    (hstem : ∀ i : Fin n, (i : ℕ) ≤ n - 3 → σ i = i)
-    (hfork : (σ ⟨n - 2, by omega⟩ : ℕ) = n - 2) : σ = 1 := by
+    (hstem : ∀ i : Fin n, 2 ≤ (i : ℕ) → σ i = i)
+    (hfork : (σ ⟨0, by omega⟩ : ℕ) = 0) : σ = 1 := by
   ext i; simp only [Equiv.Perm.one_apply]
-  by_cases hi : (i : ℕ) ≤ n - 3
-  · simp [hstem i hi]
-  · by_cases hi2 : (i : ℕ) = n - 2
-    · exact (congrArg (fun x : Fin n ↦ (σ x : ℕ)) (Fin.ext hi2 : i = ⟨n - 2, by omega⟩)).trans
-        (by rw [hfork]; omega)
-    · have hlt := (σ i).isLt
-      have hne1 : (σ i : ℕ) ≠ n - 2 := fun h ↦ by
-        rw [← hfork] at h; have := congrArg Fin.val (σ.injective (Fin.ext h)); dsimp at this; omega
-      have hne2 (j : Fin n) (hj : (j : ℕ) ≤ n - 3) (h : (σ i : ℕ) = j.val) : False := by
-        rw [← hstem j hj] at h; have := congrArg Fin.val (σ.injective (Fin.ext h)); omega
-      by_contra hne3; exact hne2 (σ i) (by omega) rfl
+  by_cases hi : 2 ≤ (i : ℕ)
+  · exact congrArg Fin.val (hstem i hi)
+  · by_cases hi0 : (i : ℕ) = 0
+    · have hi0' : i = ⟨0, by omega⟩ := Fin.ext hi0
+      rw [hi0', hfork]
+    · have hi1 : i = ⟨1, by omega⟩ := Fin.ext (by dsimp; omega)
+      have hlt := (σ i).isLt
+      have hne0 : (σ i : ℕ) ≠ 0 := fun h ↦ by
+        rw [← hfork] at h
+        have := congrArg Fin.val (σ.injective (Fin.ext h)); simp [hi1] at this
+      have hne2 : ¬ 2 ≤ (σ i : ℕ) := fun h ↦ by
+        have hEq := congrArg Fin.val (σ.injective (hstem (σ i) h))
+        have hi1_val : (i : ℕ) = 1 := by omega
+        rw [hi1_val] at hEq; omega
+      have : (i : ℕ) = 1 := by omega
+      omega
 
 /-- For `5 ≤ n`, the diagram symmetry group of `Dₙ` is generated by `graphPermD n` of order `2`. -/
 theorem diagramSymmetry_D_eq {n : ℕ} (hn : 5 ≤ n) :
@@ -326,54 +292,52 @@ theorem diagramSymmetry_D_eq {n : ℕ} (hn : 5 ≤ n) :
   intro σ hσ; change Equiv.Perm (Fin n) at σ
   have hent (i j : Fin n) : CartanMatrix.D n (σ i) (σ j) = CartanMatrix.D n i j := by
     have h := mem_diagramSymmetry_iff.mp hσ i j; rwa [cartanMatrix_D] at h
-  have hD := cartanMatrix_D_neg_one_iff (n := n) (by omega)
+  have hD := @CartanMatrix.D_apply_eq_neg_one_iff n
   have hadj (a b : Fin n) (h : CartanMatrix.D n a b = -1) :=
     (hD (σ a) (σ b)).mp ((hent a b).trans h)
   have hne (a b : Fin n) (hab : (a : ℕ) ≠ (b : ℕ)) : (σ a : ℕ) ≠ (σ b : ℕ) := fun h ↦
     hab (congrArg Fin.val (σ.injective (Fin.ext h)))
-  have hbranch : (σ ⟨n - 3, by omega⟩ : ℕ) = n - 3 := by
-    have h1 := hadj ⟨n - 3, by omega⟩ ⟨n - 4, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inl ⟨by dsimp; omega, by dsimp; omega⟩)))
-    have h2 := hadj ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨by dsimp; omega, Or.inl (by dsimp; omega)⟩))))
-    have h3 := hadj ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨by dsimp; omega, Or.inr (by dsimp; omega)⟩))))
-    have := hne ⟨n - 4, by omega⟩ ⟨n - 2, by omega⟩ (by dsimp; omega)
-    have := hne ⟨n - 4, by omega⟩ ⟨n - 1, by omega⟩ (by dsimp; omega)
-    have := hne ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩ (by dsimp; omega); omega
-  have hprev : (σ ⟨n - 4, by omega⟩ : ℕ) = n - 4 := by
-    have h1 := hadj ⟨n - 3, by omega⟩ ⟨n - 4, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inl ⟨by dsimp; omega, by dsimp; omega⟩)))
+  have hbranch : (σ ⟨2, by omega⟩ : ℕ) = 2 := by
+    have h0 := hadj ⟨2, by omega⟩ ⟨0, by omega⟩ ((hD _ _).mpr (Or.inl ⟨rfl, by dsimp; omega⟩))
+    have h1 := hadj ⟨2, by omega⟩ ⟨1, by omega⟩ ((hD _ _).mpr (Or.inl ⟨rfl, by dsimp; omega⟩))
+    have h3 := hadj ⟨2, by omega⟩ ⟨3, by omega⟩
+      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨rfl, by dsimp; omega⟩))))
+    have := hne ⟨0, by omega⟩ ⟨1, by omega⟩ (by dsimp; omega)
+    have := hne ⟨0, by omega⟩ ⟨3, by omega⟩ (by dsimp; omega)
+    have := hne ⟨1, by omega⟩ ⟨3, by omega⟩ (by dsimp; omega); omega
+  have hnext : (σ ⟨3, by omega⟩ : ℕ) = 3 := by
+    have h1 := hadj ⟨2, by omega⟩ ⟨3, by omega⟩
+      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨rfl, by dsimp; omega⟩))))
     rw [hbranch] at h1
-    have h2 := hadj ⟨n - 4, by omega⟩ ⟨n - 5, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inl ⟨by dsimp; omega, by dsimp; omega⟩)))
-    have := hne ⟨n - 5, by omega⟩ ⟨n - 3, by omega⟩ (by dsimp; omega); omega
-  have hstem : ∀ i : Fin n, (i : ℕ) ≤ n - 3 → σ i = i := fix_down_of_adj (a := n - 3) (by omega)
-    hbranch (fun _ ↦ by simpa [show n - 3 - 1 = n - 4 by omega] using hprev) fun k hk ↦ by
-      have h1 := hadj ⟨k, by omega⟩ ⟨k + 1, by omega⟩ ((hD _ _).mpr (Or.inl ⟨rfl, by dsimp; omega⟩))
-      have hneB (c : Fin n) (hc : (c : ℕ) < n - 3) : (σ c : ℕ) ≠ n - 3 := fun h ↦ by
-        rw [← hbranch] at h; have := congrArg Fin.val (σ.injective (Fin.ext h)); dsimp at this
-        omega
-      have := hneB ⟨k, by omega⟩ (by dsimp; omega)
-      rcases h1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, h'⟩
-      · exact Or.inl h
-      · exact Or.inr h
-      · omega
-      · have hk1 : k + 1 = n - 3 := by
-          have := congrArg Fin.val (σ.injective (Fin.ext (by rw [hbranch]; omega) :
-            σ ⟨k + 1, by omega⟩ = σ ⟨n - 3, by omega⟩)); dsimp at this; omega
-        rw [show (⟨k, by omega⟩ : Fin n) = ⟨n - 4, by omega⟩ from Fin.ext (by dsimp; omega),
-          hprev] at h'; omega
-  have hfork : (σ ⟨n - 2, by omega⟩ : ℕ) = n - 2 ∨ (σ ⟨n - 2, by omega⟩ : ℕ) = n - 1 := by
-    have h := hadj ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
-      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨by dsimp; omega, Or.inl (by dsimp; omega)⟩))))
-    rw [hbranch] at h; have := hne ⟨n - 2, by omega⟩ ⟨n - 4, by omega⟩ (by dsimp; omega); omega
+    have h2 := hadj ⟨3, by omega⟩ ⟨4, by omega⟩
+      ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨rfl, by dsimp; omega⟩))))
+    have := hne ⟨4, by omega⟩ ⟨2, by omega⟩ (by dsimp; omega); omega
+  have hstem_k : ∀ k (hk : k < n), 2 ≤ k → (σ ⟨k, hk⟩ : ℕ) = k := fun k ↦ by
+    induction k using Nat.strong_induction_on with | ind k ih =>
+      intro hk hk2
+      by_cases hk2' : k = 2
+      · subst hk2'; exact hbranch
+      · by_cases hk3 : k = 3
+        · subst hk3; exact hnext
+        · have hk4 : 4 ≤ k := by omega
+          have h1 := hadj ⟨k - 1, by omega⟩ ⟨k, hk⟩
+            ((hD _ _).mpr (Or.inr (Or.inr (Or.inl ⟨by dsimp; omega, by dsimp; omega⟩))))
+          rw [ih (k - 1) (by omega) (by omega) (by omega)] at h1
+          have h2 := hne ⟨k - 2, by omega⟩ ⟨k, hk⟩ (by dsimp; omega)
+          rw [ih (k - 2) (by omega) (by omega) (by omega)] at h2
+          dsimp at h1 h2 ⊢; omega
+  have hstem : ∀ i : Fin n, 2 ≤ (i : ℕ) → σ i = i := fun i hi ↦
+    Fin.ext (hstem_k i.val i.isLt hi)
+  have hfork : (σ ⟨0, by omega⟩ : ℕ) = 0 ∨ (σ ⟨0, by omega⟩ : ℕ) = 1 := by
+    have h := hadj ⟨2, by omega⟩ ⟨0, by omega⟩ ((hD _ _).mpr (Or.inl ⟨rfl, by dsimp; omega⟩))
+    rw [hbranch] at h; have := hne ⟨0, by omega⟩ ⟨3, by omega⟩ (by dsimp; omega)
+    rw [hnext] at this; omega
   rcases hfork with hf | hf
   · rw [eq_one_of_D_fix_stem_fork hn hstem hf]; exact Subgroup.one_mem _
   · have hmul : graphPermD n (by omega) * σ = 1 := eq_one_of_D_fix_stem_fork hn (fun i hi ↦ by
         rw [Equiv.Perm.mul_apply, hstem i hi,
           graphPermD_apply_of_ne_of_ne n (by omega) i (by omega) (by omega)])
-      (by rw [Equiv.Perm.mul_apply, (Fin.ext hf : σ ⟨n - 2, by omega⟩ = ⟨n - 1, by omega⟩),
+      (by rw [Equiv.Perm.mul_apply, (Fin.ext hf : σ ⟨0, by omega⟩ = ⟨1, by omega⟩),
           graphPermD_apply_right])
     rw [eq_of_involution_mul_eq_one (graphPermD_sq n (by omega)) hmul]; exact Subgroup.mem_zpowers _
 
@@ -383,48 +347,48 @@ theorem card_diagramSymmetry_D {n : ℕ} (hn : 5 ≤ n) :
   rw [Nat.card_zpowers, orderOf_graphPermD n (by omega)] at h; exact h
 
 open _root_.Matrix in
-/-- A permutation of `Fin 4` is a `D₄` diagram symmetry if and only if it fixes node `1`. -/
+/-- A permutation of `Fin 4` is a `D₄` diagram symmetry if and only if it fixes central node `2`. -/
 theorem mem_diagramSymmetry_D4_iff (σ : Equiv.Perm (Fin 4)) :
-    σ ∈ (D 4).diagramSymmetry ↔ σ 1 = 1 := by
-  refine ⟨fun hσ ↦ ?_, fun h1 ↦ ?_⟩
-  · have h1 := congrFun (mulVec_comp_eq_of_mem_diagramSymmetry hσ (fun _ ↦ (1 : ℤ)) rfl)
-      ⟨1, by decide⟩
-    rw [Function.comp_apply, cartanMatrix_D] at h1
-    change (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) (σ 1) =
-      (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) 1 at h1
-    rw [show (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) = ![1, -1, 1, 1] by decide] at h1
-    generalize hk : σ 1 = k at h1 ⊢; fin_cases k <;> simp_all
+    σ ∈ (D 4).diagramSymmetry ↔ σ 2 = 2 := by
+  refine ⟨fun hσ ↦ ?_, fun h2 ↦ ?_⟩
+  · have h2 := congrFun (mulVec_comp_eq_of_mem_diagramSymmetry hσ (fun _ ↦ (1 : ℤ)) rfl)
+      ⟨2, by decide⟩
+    rw [Function.comp_apply, cartanMatrix_D] at h2
+    change (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) (σ 2) =
+      (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) 2 at h2
+    rw [show (CartanMatrix.D 4 *ᵥ fun _ ↦ (1 : ℤ)) = ![1, 1, -1, 1] by decide] at h2
+    generalize hk : σ 2 = k at h2 ⊢; fin_cases k <;> simp_all
   · let σ' : Equiv.Perm (Fin (D 4).rank) := σ; change σ' ∈ (D 4).diagramSymmetry
     rw [mem_diagramSymmetry_iff]; intro i j; change Fin 4 at i j; rw [cartanMatrix_D]
     change CartanMatrix.D 4 (σ i) (σ j) = CartanMatrix.D 4 i j
     have hD4 (a b : Fin 4) : CartanMatrix.D 4 a b =
-        if a = b then 2 else if a = 1 ∨ b = 1 then -1 else 0 := by
+        if a = b then 2 else if a = 2 ∨ b = 2 then -1 else 0 := by
       fin_cases a <;> fin_cases b <;> decide
-    have h1_iff (a : Fin 4) : σ a = 1 ↔ a = 1 :=
-      ⟨fun h ↦ σ.injective (h.trans h1.symm), fun h ↦ h ▸ h1⟩
-    rw [hD4, hD4]; simp only [σ.injective.eq_iff, h1_iff]
+    have h2_iff (a : Fin 4) : σ a = 2 ↔ a = 2 :=
+      ⟨fun h ↦ σ.injective (h.trans h2.symm), fun h ↦ h ▸ h2⟩
+    rw [hD4, hD4]; simp only [σ.injective.eq_iff, h2_iff]
 
-private lemma gD4_2 : graphPermD 4 (by omega) 2 = 3 := graphPermD_apply_left 4 (by omega)
-private lemma gD4_3 : graphPermD 4 (by omega) 3 = 2 := graphPermD_apply_right 4 (by omega)
+private lemma gD4_0 : graphPermD 4 (by omega) 0 = 1 := graphPermD_apply_left 4 (by omega)
+private lemma gD4_1 : graphPermD 4 (by omega) 1 = 0 := graphPermD_apply_right 4 (by omega)
 private lemma mem_diagramSymmetry_D4_iff_mem_list (σ : Equiv.Perm (Fin 4)) :
     let s : Equiv.Perm (Fin 4) := graphPermD 4 (by omega); let t := trialityPermD4
     σ ∈ (D 4).diagramSymmetry ↔ σ ∈ ([1, t, t * t, s, t * s, t * t * s] : List _) := by
   intro s t; simp only [List.mem_cons, List.not_mem_nil, or_false]; constructor
-  · intro hσ; have h1 : σ 1 = 1 := (mem_diagramSymmetry_D4_iff σ).mp hσ
-    have hne1 (x : Fin 4) (hx : x ≠ 1) : σ x = 0 ∨ σ x = 2 ∨ σ x = 3 := by
-      have h : σ x ≠ 1 := fun h ↦ hx (σ.injective (h.trans h1.symm))
+  · intro hσ; have h2 : σ 2 = 2 := (mem_diagramSymmetry_D4_iff σ).mp hσ
+    have hne2 (x : Fin 4) (hx : x ≠ 2) : σ x = 0 ∨ σ x = 1 ∨ σ x = 3 := by
+      have h : σ x ≠ 2 := fun h ↦ hx (σ.injective (h.trans h2.symm))
       generalize hy : σ x = y at h ⊢; fin_cases y <;> simp_all
-    have := σ.injective.ne (by decide : (0 : Fin 4) ≠ 2)
+    have := σ.injective.ne (by decide : (0 : Fin 4) ≠ 1)
     have := σ.injective.ne (by decide : (0 : Fin 4) ≠ 3)
-    have := σ.injective.ne (by decide : (2 : Fin 4) ≠ 3)
-    rcases hne1 0 (by decide) with h0 | h0 | h0 <;> rcases hne1 2 (by decide) with h2 | h2 | h2 <;>
-      rcases hne1 3 (by decide) with h3 | h3 | h3 <;> try (exfalso; simp_all; done)
+    have := σ.injective.ne (by decide : (1 : Fin 4) ≠ 3)
+    rcases hne2 0 (by decide) with h0 | h0 | h0 <;> rcases hne2 1 (by decide) with h1 | h1 | h1 <;>
+      rcases hne2 3 (by decide) with h3 | h3 | h3 <;> try (exfalso; simp_all; done)
     · left; ext i; fin_cases i <;> simp_all
-    · right; right; right; left; ext i; fin_cases i <;> simp_all [s, gD4_2, gD4_3]
-    · right; right; right; right; left; ext i; fin_cases i <;> simp_all [s, t, gD4_2, gD4_3]
-    · right; left; ext i; fin_cases i <;> simp_all [t]
+    · right; right; right; right; left; ext i; fin_cases i <;> simp_all [s, t, gD4_0, gD4_1]
+    · right; right; right; left; ext i; fin_cases i <;> simp_all [s, gD4_0, gD4_1]
     · right; right; left; ext i; fin_cases i <;> simp_all [t]
-    · right; right; right; right; right; ext i; fin_cases i <;> simp_all [s, t, gD4_2, gD4_3]
+    · right; left; ext i; fin_cases i <;> simp_all [t]
+    · right; right; right; right; right; ext i; fin_cases i <;> simp_all [s, t, gD4_0, gD4_1]
   · intro h; have hs : s ∈ (D 4).diagramSymmetry := graphPermD_mem_diagramSymmetry (by omega)
     have ht : t ∈ (D 4).diagramSymmetry := trialityPermD4_mem_diagramSymmetry
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl
@@ -465,8 +429,9 @@ theorem card_diagramSymmetry_D4 : Nat.card (D 4).diagramSymmetry = 6 := by
       not_false_eq_true, and_true, not_or]
     refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;>
       intro h <;> first
-      | (have := congrArg (fun f : Equiv.Perm (Fin 4) ↦ f 0) h; simp [s, t] at this; done)
-      | (have := congrArg (fun f : Equiv.Perm (Fin 4) ↦ f 2) h; simp [s, t, gD4_2] at this)
+      | (have := congrArg (fun f : Equiv.Perm (Fin 4) ↦ f 0) h
+         simp [s, t, gD4_0] at this; done)
+      | (have := congrArg (fun f : Equiv.Perm (Fin 4) ↦ f 1) h; simp [s, t, gD4_1] at this)
   have hmem (σ : Equiv.Perm (Fin 4)) : σ ∈ (D 4).diagramSymmetry ↔ σ ∈ l.toFinset := by
     rw [List.mem_toFinset]; exact mem_diagramSymmetry_D4_iff_mem_list σ
   rw [show Nat.card (D 4).diagramSymmetry = Nat.card {σ : Equiv.Perm (Fin 4) // σ ∈ l.toFinset} from
@@ -570,7 +535,7 @@ structure TitsIndex (t : DynkinType) where
   /-- The set of distinguished (circled) vertices in Bourbaki numbering `Fin t.rank`. -/
   distinguished : Finset (Fin t.rank)
   /-- Invariance of `distinguished` under `starAction`. -/
-  distinguished_invariant : ∀ g ∈ starAction, ∀ v ∈ distinguished, g.1 v ∈ distinguished
+  distinguished_invariant : ∀ g ∈ starAction, ∀ v ∈ distinguished, g.val v ∈ distinguished
 
 /-- Constructor for an inner Tits index (`starAction = ⊥`) with distinguished set `s`. -/
 @[expose] def innerTitsIndex (t : DynkinType) (s : Finset (Fin t.rank)) : TitsIndex t :=
@@ -586,7 +551,7 @@ variable {t : DynkinType}
     v ∈ I.anisotropicKernel ↔ v ∉ I.distinguished := by simp [anisotropicKernel]
 theorem anisotropicKernel_invariant (I : TitsIndex t) {g : t.diagramSymmetry}
     (hg : g ∈ I.starAction) {v : Fin t.rank} (hv : v ∈ I.anisotropicKernel) :
-    g.1 v ∈ I.anisotropicKernel := by
+    g.val v ∈ I.anisotropicKernel := by
   rw [mem_anisotropicKernel_iff] at hv ⊢
   exact fun hm ↦ hv (by simpa using I.distinguished_invariant g⁻¹ (I.starAction.inv_mem hg) _ hm)
 
@@ -616,15 +581,15 @@ def IsSplit (I : TitsIndex t) : Prop := I.IsInner ∧ I.IsQuasiSplit
 @[simp] lemma isSplit_iff (I : TitsIndex t) :
     I.IsSplit ↔ I.starAction = ⊥ ∧ I.distinguished = Finset.univ := Iff.rfl
 lemma isIsotropic_iff_not_isAnisotropic (I : TitsIndex t) :
-    I.IsIsotropic ↔ ¬ I.IsAnisotropic := Finset.nonempty_iff_ne_empty
+    I.IsIsotropic ↔ ¬ I.IsAnisotropic := Finset.ne_empty_iff_nonempty.symm
 lemma isInner_iff_outerDegree_eq_one (I : TitsIndex t) :
     I.IsInner ↔ I.outerDegree = 1 := by rw [isInner_iff, outerDegree, Subgroup.card_eq_one]
 
 /-- The `I.starAction`-orbit of a vertex `v : Fin t.rank`. -/
 noncomputable def starOrbit (I : TitsIndex t) (v : Fin t.rank) : Finset (Fin t.rank) := by
-  classical exact Finset.univ.filter fun w ↦ ∃ g : I.starAction, g.1.1 v = w
+  classical exact Finset.univ.filter fun w ↦ ∃ g : I.starAction, g.val.val v = w
 lemma mem_starOrbit_iff (I : TitsIndex t) (v w : Fin t.rank) :
-    w ∈ I.starOrbit v ↔ ∃ g : I.starAction, g.1.1 v = w := by classical simp [starOrbit]
+    w ∈ I.starOrbit v ↔ ∃ g : I.starAction, g.val.val v = w := by classical simp [starOrbit]
 lemma self_mem_starOrbit (I : TitsIndex t) (v : Fin t.rank) : v ∈ I.starOrbit v :=
   (I.mem_starOrbit_iff v v).mpr ⟨1, rfl⟩
 lemma starOrbit_eq_of_mem (I : TitsIndex t) {v w : Fin t.rank} (hw : w ∈ I.starOrbit v) :
@@ -692,7 +657,7 @@ structure Iso (I₁ I₂ : TitsIndex t) where
   /-- Conjugation carries `I₁.starAction` onto `I₂.starAction`. -/
   starAction_eq : Subgroup.map (MulAut.conj perm).toMonoidHom I₁.starAction = I₂.starAction
   /-- `perm` carries `I₁.distinguished` onto `I₂.distinguished`. -/
-  distinguished_eq : I₁.distinguished.image perm.1 = I₂.distinguished
+  distinguished_eq : I₁.distinguished.image perm.val = I₂.distinguished
 /-- The identity Tits-index isomorphism. -/
 def Iso.refl (I : TitsIndex t) : Iso I I := ⟨1, by ext; simp, by ext; simp⟩
 /-- The inverse of a Tits-index isomorphism. -/
@@ -718,21 +683,21 @@ theorem Iso.outerDegree_eq {I₁ I₂ : TitsIndex t} (e : Iso I₁ I₂) :
 theorem Iso.relativeRank_eq {I₁ I₂ : TitsIndex t} (e : Iso I₁ I₂) :
     I₁.relativeRank = I₂.relativeRank := by
   classical
-  have horb (v : Fin t.rank) : I₂.starOrbit (e.perm.1 v) = (I₁.starOrbit v).image e.perm.1 := by
+  have horb (v : Fin t.rank) : I₂.starOrbit (e.perm.val v) = (I₁.starOrbit v).image e.perm.val := by
     ext w; simp only [mem_starOrbit_iff, Finset.mem_image]
     refine ⟨?_, fun ⟨u, ⟨⟨h, hh⟩, hu⟩, hwu⟩ ↦ ⟨⟨(MulAut.conj e.perm) h,
         e.starAction_eq ▸ Subgroup.mem_map_of_mem _ hh⟩, by simp [MulAut.conj_apply, hu, hwu]⟩⟩
     rintro ⟨⟨g, hg⟩, rfl⟩; rw [← e.starAction_eq, Subgroup.mem_map] at hg
-    obtain ⟨h, hh, rfl⟩ := hg; exact ⟨h.1 v, ⟨⟨h, hh⟩, rfl⟩, by simp [MulAut.conj_apply]⟩
+    obtain ⟨h, hh, rfl⟩ := hg; exact ⟨h.val v, ⟨⟨h, hh⟩, rfl⟩, by simp [MulAut.conj_apply]⟩
   have himg : I₂.distinguishedOrbits =
-      I₁.distinguishedOrbits.image (fun O : Finset (Fin t.rank) ↦ O.image e.perm.1) := by
+      I₁.distinguishedOrbits.image (fun O : Finset (Fin t.rank) ↦ O.image e.perm.val) := by
     rw [distinguishedOrbits, distinguishedOrbits, ← e.distinguished_eq, Finset.image_image,
       Finset.image_image]; exact Finset.image_congr fun v _ ↦ horb v
   rw [relativeRank, relativeRank, himg]
-  refine (Finset.card_image_of_injective _ (f := fun O : Finset (Fin t.rank) ↦ O.image e.perm.1)
+  refine (Finset.card_image_of_injective _ (f := fun O : Finset (Fin t.rank) ↦ O.image e.perm.val)
     fun O₁ O₂ hEq ↦ ?_).symm
-  ext v; simpa [Finset.mem_image, e.perm.1.injective.eq_iff] using
-    Finset.ext_iff.mp hEq (e.perm.1 v)
+  ext v; simpa [Finset.mem_image, e.perm.val.injective.eq_iff] using
+    Finset.ext_iff.mp hEq (e.perm.val v)
 
 end TitsIndex
 
@@ -993,7 +958,7 @@ private def outerElemA (n : ℕ) : (A n).diagramSymmetry :=
   ⟨graphPermA n, graphPermA_mem_diagramSymmetry n⟩
 private lemma outerElemA_sq (n : ℕ) : outerElemA n ^ 2 = 1 := Subtype.ext (graphPermA_sq n)
 private lemma outerElemA_val (n : ℕ) (v : Fin (A n).rank) :
-    ((outerElemA n).1 v).val = n - 1 - v.val := by
+    ((outerElemA n).val v).val = n - 1 - v.val := by
   let v' : Fin n := ⟨v.val, v.isLt⟩; have hlt : v.val < n := v.isLt
   exact (congrArg Fin.val (graphPermA_apply n v')).trans (by simp [v', Fin.val_rev]; omega)
 private def outerElemD (n : ℕ) (hn : 4 ≤ n) : (D n).diagramSymmetry :=
@@ -1001,15 +966,15 @@ private def outerElemD (n : ℕ) (hn : 4 ≤ n) : (D n).diagramSymmetry :=
 private lemma outerElemD_sq (n : ℕ) (hn : 4 ≤ n) : outerElemD n hn ^ 2 = 1 :=
   Subtype.ext (graphPermD_sq n (by omega))
 private lemma outerElemD_val {n : ℕ} (hn : 4 ≤ n) (v : Fin (D n).rank) :
-    ((outerElemD n hn).1 v).val =
-      if v.val = n - 2 then n - 1 else if v.val = n - 1 then n - 2 else v.val := by
+    ((outerElemD n hn).val v).val =
+      if v.val = 0 then 1 else if v.val = 1 then 0 else v.val := by
   let v' : Fin n := ⟨v.val, v.isLt⟩; change (graphPermD n (by omega) v').val = _
-  by_cases h1 : v.val = n - 2
-  · rw [ite_eq_left h1, (Fin.ext h1 : v' = ⟨n - 2, by omega⟩), graphPermD_apply_left]
-  · by_cases h2 : v.val = n - 1
-    · rw [ite_eq_right h1, ite_eq_left h2, (Fin.ext h2 : v' = ⟨n - 1, by omega⟩),
+  by_cases h0 : v.val = 0
+  · rw [ite_eq_left h0, (Fin.ext h0 : v' = ⟨0, by omega⟩), graphPermD_apply_left]
+  · by_cases h1 : v.val = 1
+    · rw [ite_eq_right h0, ite_eq_left h1, (Fin.ext h1 : v' = ⟨1, by omega⟩),
         graphPermD_apply_right]
-    · rw [ite_eq_right h1, ite_eq_right h2, graphPermD_apply_of_ne_of_ne n (by omega) v' h1 h2]
+    · rw [ite_eq_right h0, ite_eq_right h1, graphPermD_apply_of_ne_of_ne n (by omega) v' h0 h1]
 
 /-- Classical inner Tits index `¹Aₙ,ᵣ^(d)` circling every `d`-th Bourbaki vertex. -/
 def titsIndexInnerA (n d : ℕ) : TitsIndex (.A n) :=
@@ -1040,8 +1005,8 @@ def titsIndexOuterA (n d r : ℕ) : TitsIndex (.A n) where
     · rw [h1]; exact hv
     · rw [h1]; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
       have hval := outerElemA_val n v; have hlt : v.val < n := v.isLt
-      rw [show ((outerElemA n).1 v).val + 1 = n - v.val by omega,
-        show n - ((outerElemA n).1 v).val = v.val + 1 by omega]; exact hv.symm
+      rw [show ((outerElemA n).val v).val + 1 = n - v.val by omega,
+        show n - ((outerElemA n).val v).val = v.val + 1 by omega]; exact hv.symm
 theorem relativeRank_titsIndexOuterA {n d r : ℕ} (hd : 0 < d) (hr : 2 * r * d ≤ n + 1) :
     (titsIndexOuterA n d r).relativeRank = r := by
   have hle : r * d ≤ n := by
@@ -1057,17 +1022,17 @@ theorem relativeRank_titsIndexOuterA {n d r : ℕ} (hd : 0 < d) (hr : 2 * r * d 
     rcases hv with hv | hv
     · exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩,
         (titsIndexOuterA n d r).self_mem_starOrbit v⟩
-    · refine ⟨(outerElemA n).1 v, ?_, (TitsIndex.mem_starOrbit_iff _ _ _).mpr
+    · refine ⟨(outerElemA n).val v, ?_, (TitsIndex.mem_starOrbit_iff _ _ _).mpr
         ⟨⟨outerElemA n, Subgroup.mem_zpowers _⟩, Fin.ext ?_⟩⟩
       · have hval := outerElemA_val n v; have hlt : v.val < n := v.isLt
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          rw [show ((outerElemA n).1 v).val + 1 = n - v.val by omega]; exact hv⟩
-      · change ((outerElemA n).1 ((outerElemA n).1 v)).val = v.val
+          rw [show ((outerElemA n).val v).val + 1 = n - v.val by omega]; exact hv⟩
+      · change ((outerElemA n).val ((outerElemA n).val v)).val = v.val
         rw [outerElemA_val, outerElemA_val]; have hlt : v.val < n := v.isLt; omega
   · intro r₁ hr₁ r₂ hr₂ hmem
     simp only [stepSet, Finset.mem_filter, Finset.mem_univ, true_and] at hr₁ hr₂
     obtain ⟨⟨g, hg⟩, hgr⟩ := ((titsIndexOuterA n d r).mem_starOrbit_iff r₂ r₁).mp hmem
-    change g.1 r₂ = r₁ at hgr; obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
+    change g.val r₂ = r₁ at hgr; obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
     rcases zpow_involution_cases (outerElemA_sq n) m with h1 | h1 <;> rw [h1] at hgr
     · exact hgr.symm
     · have hval := (congrArg Fin.val hgr).symm.trans (outerElemA_val n r₂)
@@ -1098,21 +1063,34 @@ theorem relativeRank_titsIndexInnerD {n d r : ℕ} (hd : 0 < d) (hr : r * d ≤ 
 /-- The order-`2` outer `*`-action subgroup on `Dₙ` (`4 ≤ n`). -/
 def outerStarActionD (n : ℕ) (hn : 4 ≤ n) : Subgroup (D n).diagramSymmetry :=
   Subgroup.zpowers (outerElemD n hn)
-/-- Classical outer Tits index `²Dₙ,ᵣ^(d)` pairing the two end nodes when `r * d = n - 1`. -/
+private def revStepSet (n d r : ℕ) : Finset (Fin n) :=
+  Finset.univ.filter fun i : Fin n ↦ d ∣ n - i.val ∧ n - i.val ≤ r * d
+private lemma card_revStepSet {n d r : ℕ} (hd : 0 < d) (hr : r * d ≤ n) :
+    (revStepSet n d r).card = r := by
+  have heq : revStepSet n d r = (stepSet n d r).map Fin.revPerm.toEmbedding := by
+    ext i; simp only [revStepSet, stepSet, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
+      true_and, Equiv.coe_toEmbedding, Fin.revPerm_apply]
+    refine ⟨fun h ↦ ⟨Fin.rev i, ?_, Fin.rev_rev i⟩, ?_⟩
+    · have hlt := i.isLt
+      rw [Fin.val_rev, show n - (i.val + 1) + 1 = n - i.val by omega]; exact h
+    · rintro ⟨j, hj, rfl⟩; have hlt := j.isLt
+      rw [Fin.val_rev, show n - (n - (j.val + 1)) = j.val + 1 by omega]; exact hj
+  rw [heq, Finset.card_map, card_stepSet hd hr]
+/-- Classical outer Tits index `²Dₙ,ᵣ^(d)` pairing the two fork nodes when `r * d = n - 1`. -/
 def titsIndexOuterD (n d r : ℕ) (hn : 4 ≤ n) (hr : r * d ≤ n - 1) : TitsIndex (.D n) where
   starAction := outerStarActionD n hn
   distinguished := Finset.univ.filter fun i : Fin (D n).rank ↦
-    (d ∣ i.val + 1 ∧ i.val + 1 ≤ r * d) ∨ (r * d = n - 1 ∧ i.val = n - 1)
+    (d ∣ n - i.val ∧ n - i.val ≤ r * d) ∨ (r * d = n - 1 ∧ i.val = 0)
   distinguished_invariant g hg v hv := by
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
     rcases zpow_involution_cases (outerElemD_sq n hn) m with h1 | h1
     · rw [h1]; exact hv
     · rw [h1]; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
-      rw [outerElemD_val hn v]; split_ifs with hv1 hv2
-      · right; rcases hv with ⟨_, _⟩ | ⟨heq, _⟩ <;> exact ⟨by omega, rfl⟩
-      · left; rcases hv with ⟨_, _⟩ | ⟨heq, _⟩
+      rw [outerElemD_val hn v]; split_ifs with hv0 hv1
+      · left; rcases hv with ⟨_, hle⟩ | ⟨heq, _⟩
         · omega
-        · rw [show n - 2 + 1 = r * d by omega]; exact ⟨dvd_mul_left d r, le_rfl⟩
+        · rw [show n - 1 = r * d by omega]; exact ⟨dvd_mul_left d r, le_rfl⟩
+      · right; rcases hv with ⟨_, _⟩ | ⟨heq, _⟩ <;> exact ⟨by omega, rfl⟩
       · exact hv
 lemma mem_distinguished_titsIndexInnerA (n d : ℕ) (i : Fin (A n).rank) :
     i ∈ (titsIndexInnerA n d).distinguished ↔ d ∣ i.val + 1 := by
@@ -1132,33 +1110,39 @@ lemma mem_distinguished_titsIndexInnerD (n d r : ℕ) (i : Fin (D n).rank) :
   simp only [titsIndexInnerD, innerTitsIndex, stepSet, Finset.mem_filter, Finset.mem_univ, true_and]
 lemma mem_distinguished_titsIndexOuterD (n d r : ℕ) (hn : 4 ≤ n) (hr : r * d ≤ n - 1)
     (i : Fin (D n).rank) : i ∈ (titsIndexOuterD n d r hn hr).distinguished ↔
-      (d ∣ i.val + 1 ∧ i.val + 1 ≤ r * d) ∨ (r * d = n - 1 ∧ i.val = n - 1) := by
+      (d ∣ n - i.val ∧ n - i.val ≤ r * d) ∨ (r * d = n - 1 ∧ i.val = 0) := by
   simp only [titsIndexOuterD, Finset.mem_filter, Finset.mem_univ, true_and]
 theorem relativeRank_titsIndexOuterD {n d r : ℕ} (hn : 4 ≤ n) (hd : 0 < d) (hr : r * d ≤ n - 1) :
     (titsIndexOuterD n d r hn hr).relativeRank = r := by
-  rw [TitsIndex.relativeRank_eq_card_of_reps (titsIndexOuterD n d r hn hr) (stepSet (D n).rank d r)]
-  · exact card_stepSet hd (show r * d ≤ (D n).rank by change r * d ≤ n; omega)
-  · intro i hi; simp only [stepSet, titsIndexOuterD, Finset.mem_filter, Finset.mem_univ,
+  rw [TitsIndex.relativeRank_eq_card_of_reps (titsIndexOuterD n d r hn hr)
+    (revStepSet (D n).rank d r)]
+  · exact card_revStepSet hd (show r * d ≤ (D n).rank by change r * d ≤ n; omega)
+  · intro i hi; simp only [revStepSet, titsIndexOuterD, Finset.mem_filter, Finset.mem_univ,
       true_and] at hi ⊢; exact Or.inl hi
   · intro v hv; simp only [titsIndexOuterD, Finset.mem_filter, Finset.mem_univ, true_and] at hv
     rcases hv with hv | ⟨heq, hvlast⟩
     · exact ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩,
         (titsIndexOuterD n d r hn hr).self_mem_starOrbit v⟩
-    · let u : Fin (D n).rank := ⟨n - 2, by change n - 2 < n; omega⟩
+    · let u : Fin (D n).rank := ⟨1, by change 1 < n; omega⟩
       refine ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-      · rw [show u.val + 1 = r * d by dsimp [u]; omega]; exact ⟨dvd_mul_left d r, le_rfl⟩
-      · refine (TitsIndex.mem_starOrbit_iff _ _ _).mpr
-          ⟨⟨outerElemD n hn, Subgroup.mem_zpowers _⟩, Fin.ext ?_⟩
-        have hval := outerElemD_val hn u; dsimp [u] at hval; simp only [↓reduceIte] at hval
+      · rw [show (D n).rank - u.val = r * d by dsimp [u]; omega]
+        exact ⟨dvd_mul_left d r, le_rfl⟩
+      · have hmem : outerElemD n hn ∈ (titsIndexOuterD n d r hn hr).starAction :=
+          Subgroup.mem_zpowers _
+        refine (TitsIndex.mem_starOrbit_iff _ _ _).mpr ⟨⟨outerElemD n hn, hmem⟩, Fin.ext ?_⟩
+        have hval := outerElemD_val hn u
+        rw [ite_eq_right (by dsimp [u]; omega), ite_eq_left (by dsimp [u])] at hval
         exact hval.trans hvlast.symm
   · intro r₁ hr₁ r₂ hr₂ hmem
-    simp only [stepSet, Finset.mem_filter, Finset.mem_univ, true_and] at hr₁ hr₂
+    simp only [revStepSet, Finset.mem_filter, Finset.mem_univ, true_and] at hr₁ hr₂
     obtain ⟨⟨g, hg⟩, hgr⟩ := ((titsIndexOuterD n d r hn hr).mem_starOrbit_iff r₂ r₁).mp hmem
-    change g.1 r₂ = r₁ at hgr; obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
+    change g.val r₂ = r₁ at hgr; obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
     rcases zpow_involution_cases (outerElemD_sq n hn) m with h1 | h1 <;> rw [h1] at hgr
     · exact hgr.symm
     · have hval := (congrArg Fin.val hgr).symm.trans (outerElemD_val hn r₂)
-      split_ifs at hval <;> omega
+      change _ ∧ n - r₁.val ≤ r * d at hr₁
+      change _ ∧ n - r₂.val ≤ r * d at hr₂
+      exact Fin.ext (by split_ifs at hval <;> omega)
 
 /-! ### Exceptional admissible Tits-index tables and `p`-special elimination -/
 
@@ -1176,7 +1160,7 @@ private lemma card_outerStarActionE6 : Nat.card outerStarActionE6 = 2 := by
   rw [outerStarActionE6, Nat.card_zpowers, ← Subgroup.orderOf_coe]; exact orderOf_graphPermE6
 
 private def mkTrialityD4Index (s : Finset (Fin (D 4).rank))
-    (hs : ∀ v ∈ s, trialityElemD4.1 v ∈ s) : TitsIndex (.D 4) :=
+    (hs : ∀ v ∈ s, trialityElemD4.val v ∈ s) : TitsIndex (.D 4) :=
   ⟨trialityStarActionD4, s, fun _ hg v hv ↦ by
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
     have hpow : trialityElemD4 ^ m = trialityElemD4 ^ (m % 3) := by
@@ -1187,7 +1171,7 @@ private def mkTrialityD4Index (s : Finset (Fin (D 4).rank))
     · exact hv
     · exact hs v hv
     · exact hs _ (hs v hv)⟩
-private def mkOuterE6Index (s : Finset (Fin E6.rank)) (hs : ∀ v ∈ s, outerElemE6.1 v ∈ s) :
+private def mkOuterE6Index (s : Finset (Fin E6.rank)) (hs : ∀ v ∈ s, outerElemE6.val v ∈ s) :
     TitsIndex .E6 :=
   ⟨outerStarActionE6, s, fun _ hg v hv ↦ by
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg
@@ -1196,13 +1180,13 @@ private def mkOuterE6Index (s : Finset (Fin E6.rank)) (hs : ∀ v ∈ s, outerEl
     · exact hv
     · exact hs v hv⟩
 
-private lemma trialityElemD4_one : trialityElemD4.1 (vtx (.D 4) 1) = vtx (.D 4) 1 :=
-  Fin.ext (congrArg Fin.val trialityPermD4_apply_one)
-private lemma outerElemE6_zero : outerElemE6.1 (vtx .E6 0) = vtx .E6 5 :=
+private lemma trialityElemD4_two : trialityElemD4.val (vtx (.D 4) 2) = vtx (.D 4) 2 :=
+  Fin.ext (congrArg Fin.val trialityPermD4_apply_two)
+private lemma outerElemE6_zero : outerElemE6.val (vtx .E6 0) = vtx .E6 5 :=
   Fin.ext (congrArg Fin.val graphPermE6_apply_zero)
-private lemma outerElemE6_one : outerElemE6.1 (vtx .E6 1) = vtx .E6 1 :=
+private lemma outerElemE6_one : outerElemE6.val (vtx .E6 1) = vtx .E6 1 :=
   Fin.ext (congrArg Fin.val graphPermE6_apply_one)
-private lemma outerElemE6_five : outerElemE6.1 (vtx .E6 5) = vtx .E6 0 :=
+private lemma outerElemE6_five : outerElemE6.val (vtx .E6 5) = vtx .E6 0 :=
   Fin.ext (congrArg Fin.val graphPermE6_apply_five)
 
 /-- A Tits index `I` with semisimple anisotropic kernel factors `kernel` survives over a
@@ -1227,8 +1211,8 @@ def admissibleIndicesG2 : List (TitsIndex .G2 × List (DynkinType × ℕ)) :=
 /-- Admissible Tits indices of triality type `³D₄` with semisimple anisotropic kernel factors. -/
 def admissibleIndicesTrialityD4 : List (TitsIndex (.D 4) × List (DynkinType × ℕ)) :=
   [(mkTrialityD4Index Finset.univ (fun _ _ ↦ Finset.mem_univ _), []),
-   (mkTrialityD4Index {vtx (.D 4) 1} (fun _ hv ↦ by
-      simp only [Finset.mem_singleton] at hv ⊢; exact hv ▸ trialityElemD4_one),
+   (mkTrialityD4Index {vtx (.D 4) 2} (fun _ hv ↦ by
+      simp only [Finset.mem_singleton] at hv ⊢; exact hv ▸ trialityElemD4_two),
     [(.A 1, 1), (.A 1, 1), (.A 1, 1)]),
    (mkTrialityD4Index ∅ (fun _ hv ↦ absurd hv (Finset.notMem_empty _)), [(.D 4, 3)])]
 /-- Admissible Tits indices of type `F₄` with semisimple anisotropic kernel factors. -/
@@ -1288,12 +1272,12 @@ private lemma surviving_inner_iff {p : ℕ} (hp : p.Prime) {t : DynkinType}
     ⟨hp, ⟨0, (TitsIndex.isInner_iff_outerDegree_eq_one _).mp ((TitsIndex.isInner_iff _).mpr rfl)⟩,
       h⟩⟩
 private lemma surviving_trialityD4_three_iff (s : Finset (Fin (D 4).rank))
-    (hs : ∀ v ∈ s, trialityElemD4.1 v ∈ s) (kernel : List (DynkinType × ℕ)) :
+    (hs : ∀ v ∈ s, trialityElemD4.val v ∈ s) (kernel : List (DynkinType × ℕ)) :
     IsPrimeSpecialSurviving 3 (mkTrialityD4Index s hs) kernel ↔
       ∀ f ∈ kernel, 3 ∈ f.1.anisotropicPrimes f.2 :=
   ⟨fun h ↦ h.2.2, fun h ↦ ⟨by decide, ⟨1, card_trialityStarActionD4⟩, h⟩⟩
 private lemma surviving_outerE6_two_iff (s : Finset (Fin E6.rank))
-    (hs : ∀ v ∈ s, outerElemE6.1 v ∈ s) (kernel : List (DynkinType × ℕ)) :
+    (hs : ∀ v ∈ s, outerElemE6.val v ∈ s) (kernel : List (DynkinType × ℕ)) :
     IsPrimeSpecialSurviving 2 (mkOuterE6Index s hs) kernel ↔
       ∀ f ∈ kernel, 2 ∈ f.1.anisotropicPrimes f.2 :=
   ⟨fun h ↦ h.2.2, fun h ↦ ⟨Nat.prime_two, ⟨1, card_outerStarActionE6⟩, h⟩⟩

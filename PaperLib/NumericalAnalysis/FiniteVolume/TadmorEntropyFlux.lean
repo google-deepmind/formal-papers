@@ -57,6 +57,11 @@ conservative flux combinations.
   `isLMROrderCoeffs_lmrCoeffs3`, `isLMROrderCoeffs_lmrCoeffs4`,
   `exists_neg_of_isLMROrderCoeffs`, `lmrFlux_entropy_conservation`,
   `sum_Icc_lmrFlux_entropy_conservation`.
+
+## References
+
+* Simon-Christian Klein, *Using the Dafermos Entropy Rate Criterion in Numerical Schemes*,
+  arXiv:2202.13999 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -723,11 +728,11 @@ variable {α E : Type*} [AddCommMonoid E] [Module ℝ E]
 /-- LeFloch–Mercier–Rohde (2002) $2p$-point numerical flux combination at interface `k + 1/2`. -/
 def lmrFlux (p : ℕ) (c : Fin p → ℝ) (fTwo : α → α → E) (u : ℤ → α) (k : ℤ) : E :=
   ∑ r : Fin p, c r •
-    ∑ s ∈ Finset.range (r.1 + 1), fTwo (u (k - (s : ℤ))) (u (k - (s : ℤ) + ((r.1 : ℤ) + 1)))
+    ∑ s ∈ Finset.range (r.val + 1), fTwo (u (k - (s : ℤ))) (u (k - (s : ℤ) + ((r.val : ℤ) + 1)))
 
 theorem lmrFlux_def (p : ℕ) (c : Fin p → ℝ) (fTwo : α → α → E) (u : ℤ → α) (k : ℤ) :
-    lmrFlux p c fTwo u k = ∑ r : Fin p, c r • ∑ s ∈ Finset.range (r.1 + 1),
-      fTwo (u (k - (s : ℤ))) (u (k - (s : ℤ) + ((r.1 : ℤ) + 1))) := rfl
+    lmrFlux p c fTwo u k = ∑ r : Fin p, c r • ∑ s ∈ Finset.range (r.val + 1),
+      fTwo (u (k - (s : ℤ))) (u (k - (s : ℤ) + ((r.val : ℤ) + 1))) := rfl
 
 @[simp, grind =]
 theorem lmrFlux_zero (c : Fin 0 → ℝ) (fTwo : α → α → E) (u : ℤ → α) (k : ℤ) :
@@ -736,19 +741,19 @@ theorem lmrFlux_zero (c : Fin 0 → ℝ) (fTwo : α → α → E) (u : ℤ → �
 /-- Evaluation of `lmrFlux` on a constant discrete state `fun _ ↦ a`. -/
 theorem lmrFlux_const_eq (p : ℕ) (c : Fin p → ℝ) (fTwo : α → α → E) (a : α) (k : ℤ) :
     lmrFlux p c fTwo (fun _ ↦ a) k =
-      (∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r) • fTwo a a := by
+      (∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r) • fTwo a a := by
   rw [lmrFlux_def, Finset.sum_smul]; refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_comm]
 
 /-- Whenever `∑ r, (r + 1) * c r = 1`, `lmrFlux` on a constant state `a` equals `fTwo a a`. -/
 theorem lmrFlux_const {p : ℕ} {c : Fin p → ℝ}
-    (hc : ∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1) (fTwo : α → α → E) (a : α) (k : ℤ) :
+    (hc : ∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1) (fTwo : α → α → E) (a : α) (k : ℤ) :
     lmrFlux p c fTwo (fun _ ↦ a) k = fTwo a a := by rw [lmrFlux_const_eq, hc, one_smul]
 
 /-- Consistency of `lmrFlux` on constant states `a ∈ Ω` under `∑ r, (r + 1) * c r = 1`. -/
 theorem lmrFlux_const_of_isConsistentFlux {Ω : Set α} {f : α → E} {fTwo : α → α → E}
     (hcons : SummationByParts.IsConsistentFlux Ω f fTwo) {p : ℕ} {c : Fin p → ℝ}
-    (hc : ∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1) {a : α} (ha : a ∈ Ω) (k : ℤ) :
+    (hc : ∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1) {a : α} (ha : a ∈ Ω) (k : ℤ) :
     lmrFlux p c fTwo (fun _ ↦ a) k = f a := by rw [lmrFlux_const hc, hcons.apply ha]
 end AddCommMonoid
 
@@ -768,42 +773,44 @@ variable {α E : Type*} [AddCommGroup E] [Module ℝ E]
 /-- Exact flux-difference telescoping of LeFloch–Mercier–Rohde's $2p$-point flux. -/
 theorem lmrFlux_sub_pred_eq (p : ℕ) (c : Fin p → ℝ) (fTwo : α → α → E) (u : ℤ → α) (k : ℤ) :
     lmrFlux p c fTwo u (k - 1) - lmrFlux p c fTwo u k = ∑ r : Fin p, c r •
-      (fTwo (u (k - ((r.1 : ℤ) + 1))) (u k) - fTwo (u k) (u (k + ((r.1 : ℤ) + 1)))) := by
+      (fTwo (u (k - ((r.val : ℤ) + 1))) (u k) - fTwo (u k) (u (k + ((r.val : ℤ) + 1)))) := by
   rw [lmrFlux_def, lmrFlux_def, ← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [← smul_sub]; congr 1
-  have htele := sum_range_shift_sub (fun j : ℤ ↦ fTwo (u j) (u (j + ((r.1 : ℤ) + 1)))) k r.1
-  rwa [show k - ((r.1 : ℤ) + 1) + ((r.1 : ℤ) + 1) = k by ring] at htele
+  have htele := sum_range_shift_sub (fun j : ℤ ↦ fTwo (u j) (u (j + ((r.val : ℤ) + 1)))) k r.val
+  rwa [show k - ((r.val : ℤ) + 1) + ((r.val : ℤ) + 1) = k by ring] at htele
 
 /-- Forward flux-difference form of `lmrFlux_sub_pred_eq`. -/
 theorem lmrFlux_sub_lmrFlux_pred (p : ℕ) (c : Fin p → ℝ) (fTwo : α → α → E) (u : ℤ → α) (k : ℤ) :
     lmrFlux p c fTwo u k - lmrFlux p c fTwo u (k - 1) = ∑ r : Fin p, c r •
-      (fTwo (u k) (u (k + ((r.1 : ℤ) + 1))) - fTwo (u (k - ((r.1 : ℤ) + 1))) (u k)) := by
+      (fTwo (u k) (u (k + ((r.val : ℤ) + 1))) - fTwo (u (k - ((r.val : ℤ) + 1))) (u k)) := by
   rw [← neg_sub, lmrFlux_sub_pred_eq, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun r _ ↦ by rw [← smul_neg, neg_sub]
 end AddCommGroup
 
 /-- Order-$2p$ accuracy moment conditions for LeFloch–Mercier–Rohde weights `c : Fin p → ℝ`. -/
 def IsLMROrderCoeffs (p : ℕ) (c : Fin p → ℝ) : Prop :=
-  (∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1) ∧
-    ∀ q : Fin p, 0 < q.1 → ∑ r : Fin p, (((r.1 + 1 : ℕ) : ℝ) ^ (2 * q.1 + 1)) * c r = 0
+  (∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1) ∧
+    ∀ q : Fin p, 0 < q.val → ∑ r : Fin p, (((r.val + 1 : ℕ) : ℝ) ^ (2 * q.val + 1)) * c r = 0
 
 theorem isLMROrderCoeffs_def (p : ℕ) (c : Fin p → ℝ) :
-    IsLMROrderCoeffs p c = ((∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1) ∧
-      ∀ q : Fin p, 0 < q.1 → ∑ r : Fin p, (((r.1 + 1 : ℕ) : ℝ) ^ (2 * q.1 + 1)) * c r = 0) := rfl
+    IsLMROrderCoeffs p c = ((∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1) ∧
+      ∀ q : Fin p, 0 < q.val →
+          ∑ r : Fin p, (((r.val + 1 : ℕ) : ℝ) ^ (2 * q.val + 1)) * c r = 0) := rfl
 
 @[simp, grind =]
 theorem isLMROrderCoeffs_iff (p : ℕ) (c : Fin p → ℝ) :
-    IsLMROrderCoeffs p c ↔ (∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1) ∧
-      ∀ q : Fin p, 0 < q.1 → ∑ r : Fin p, (((r.1 + 1 : ℕ) : ℝ) ^ (2 * q.1 + 1)) * c r = 0 := Iff.rfl
+    IsLMROrderCoeffs p c ↔ (∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1) ∧
+      ∀ q : Fin p, 0 < q.val →
+          ∑ r : Fin p, (((r.val + 1 : ℕ) : ℝ) ^ (2 * q.val + 1)) * c r = 0 := Iff.rfl
 
 /-- First-order consistency moment `∑ r, (r + 1) * c r = 1`. -/
 theorem IsLMROrderCoeffs.sum_mul_eq_one {p : ℕ} {c : Fin p → ℝ} (h : IsLMROrderCoeffs p c) :
-    ∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r = 1 := h.1
+    ∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r = 1 := h.1
 
 /-- Higher odd-power vanishing moment `∑ r, (r + 1) ^ (2 * q + 1) * c r = 0` for `0 < q`. -/
 theorem IsLMROrderCoeffs.sum_odd_pow_eq_zero {p : ℕ} {c : Fin p → ℝ} (h : IsLMROrderCoeffs p c)
-    (q : Fin p) (hq : 0 < q.1) :
-    ∑ r : Fin p, (((r.1 + 1 : ℕ) : ℝ) ^ (2 * q.1 + 1)) * c r = 0 := h.2 q hq
+    (q : Fin p) (hq : 0 < q.val) :
+    ∑ r : Fin p, (((r.val + 1 : ℕ) : ℝ) ^ (2 * q.val + 1)) * c r = 0 := h.2 q hq
 
 /-- Fourth-order ($p = 2$) LeFloch–Mercier–Rohde weights `(4 / 3, -1 / 6)`. -/
 noncomputable def lmrCoeffs2 : Fin 2 → ℝ := ![4 / 3, -1 / 6]
@@ -847,10 +854,10 @@ theorem exists_neg_of_isLMROrderCoeffs {p : ℕ} (hp : 2 ≤ p) {c : Fin p → �
     (hc : IsLMROrderCoeffs p c) : ∃ r : Fin p, c r < 0 := by
   by_contra! hnonneg
   have hq₁ := hc.sum_odd_pow_eq_zero ⟨1, by omega⟩ zero_lt_one
-  have hle : ∑ r : Fin p, ((r.1 + 1 : ℕ) : ℝ) * c r ≤
-      ∑ r : Fin p, (((r.1 + 1 : ℕ) : ℝ) ^ (2 * 1 + 1)) * c r :=
+  have hle : ∑ r : Fin p, ((r.val + 1 : ℕ) : ℝ) * c r ≤
+      ∑ r : Fin p, (((r.val + 1 : ℕ) : ℝ) ^ (2 * 1 + 1)) * c r :=
     Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_right
-      (le_self_pow₀ (by exact_mod_cast Nat.succ_pos r.1) (by omega)) (hnonneg r)
+      (le_self_pow₀ (by exact_mod_cast Nat.succ_pos r.val) (by omega)) (hnonneg r)
   linarith [hc.sum_mul_eq_one]
 
 section LMREntropyConservation

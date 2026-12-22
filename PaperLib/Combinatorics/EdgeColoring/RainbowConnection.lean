@@ -414,7 +414,7 @@ theorem IsRainbowConnectedColoring.exists_of_le (h : G ≤ H) {c : G.EdgeLabelin
     ∃ c' : H.EdgeLabeling α, H.IsRainbowConnectedColoring c' := by
   classical
   obtain ⟨a₀⟩ := (inferInstance : Nonempty α)
-  let c' : H.EdgeLabeling α := fun e ↦ if he : e.1 ∈ G.edgeSet then c ⟨e.1, he⟩ else a₀
+  let c' : H.EdgeLabeling α := fun e ↦ if he : e.val ∈ G.edgeSet then c ⟨e.val, he⟩ else a₀
   refine ⟨c', IsRainbowConnectedColoring.mono h ?_⟩
   have hpb : c'.pullback (.ofLE h) = c := by
     funext ⟨e, he⟩

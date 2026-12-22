@@ -40,6 +40,12 @@ conjugation graph isomorphisms (`LinearIsometryEquiv.numRadiusOrthographIso`,
   `Matrix.numRadiusOrthographHermitianIso`, `Matrix.strongNumRadiusOrthographHermitianIso`,
   `Matrix.bijOn_nonInvertibleProjSet`, `Matrix.bijOn_nonInvertibleHermitianProjSet`: matrix and
   Hermitian projective orthographs and isomorphisms onto Euclidean operator orthographs.
+
+## References
+
+* Shaoxing Sun, Jinchuan Hou, Xiaofei Qi, *Orthograph related to mutual (strong) numerical
+  radius orthogonality on operator algebra*, arXiv:2610.33422 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -67,19 +73,19 @@ private def projMutualAdj {K V : Type*} [DivisionRing K] [AddCommGroup V] [Modul
     ℙ K V → ℙ K V → Prop :=
   Projectivization.lift
     (fun A ↦ Projectivization.lift
-      (fun B ↦ R A.1 B.1 ∧ R B.1 A.1)
+      (fun B ↦ R A.val B.val ∧ R B.val A.val)
       (fun b₁ b₂ t ht ↦ propext <| by
-        have ht0 : t ≠ 0 := fun h ↦ b₁.2 (by simpa [h] using ht)
-        have h1 := (hscale t A.1 b₂.1 ht0).2
-        have h2 := (hscale t b₂.1 A.1 ht0).1
+        have ht0 : t ≠ 0 := fun h ↦ b₁.property (by simpa [h] using ht)
+        have h1 := (hscale t A.val b₂.val ht0).2
+        have h2 := (hscale t b₂.val A.val ht0).1
         rw [← ht] at h1 h2
         exact and_congr h1 h2))
     (fun a₁ a₂ t ht ↦ funext fun p ↦ propext <| by
       induction p using Projectivization.ind with | h B hB =>
       simp only [Projectivization.lift_mk]
-      have ht0 : t ≠ 0 := fun h ↦ a₁.2 (by simpa [h] using ht)
-      have h1 := (hscale t a₂.1 B ht0).1
-      have h2 := (hscale t B a₂.1 ht0).2
+      have ht0 : t ≠ 0 := fun h ↦ a₁.property (by simpa [h] using ht)
+      have h1 := (hscale t a₂.val B ht0).1
+      have h2 := (hscale t B a₂.val ht0).2
       rw [← ht] at h1 h2
       exact and_congr h1 h2)
 
@@ -102,10 +108,10 @@ private lemma projMutualAdj_symm {K V : Type*} [DivisionRing K] [AddCommGroup V]
 
 private def projNonUnitSet {K R : Type*} [DivisionRing K] [Ring R] [Module K R]
     [SMulCommClass K R R] [IsScalarTower K R R] : Set (ℙ K R) :=
-  {p | Projectivization.lift (fun A : {x : R // x ≠ 0} ↦ ¬ IsUnit A.1)
+  {p | Projectivization.lift (fun A : {x : R // x ≠ 0} ↦ ¬ IsUnit A.val)
     (fun a₁ a₂ t ht ↦ propext <| by
-      have ht0 : t ≠ 0 := fun h ↦ a₁.2 (by simpa [h] using ht)
-      have h1 := proj_isUnit_smul_iff ht0 (a := a₂.1)
+      have ht0 : t ≠ 0 := fun h ↦ a₁.property (by simpa [h] using ht)
+      have h1 := proj_isUnit_smul_iff ht0 (a := a₂.val)
       rw [← ht] at h1
       exact not_congr h1) p}
 
@@ -235,11 +241,11 @@ noncomputable def strongNumRadiusOrthographSelfAdjoint :
 `ℙ ℝ (selfAdjoint (H →L[ℂ] H))`. -/
 noncomputable def nonInvertibleSelfAdjointProjSet : Set (ℙ ℝ (selfAdjoint (H →L[ℂ] H))) :=
   {p | Projectivization.lift
-    (fun A : {x : selfAdjoint (H →L[ℂ] H) // x ≠ 0} ↦ ¬ IsUnit (A.1 : H →L[ℂ] H))
+    (fun A : {x : selfAdjoint (H →L[ℂ] H) // x ≠ 0} ↦ ¬ IsUnit (A.val : H →L[ℂ] H))
     (fun a₁ a₂ t ht ↦ propext <| by
-      have ht0 : t ≠ 0 := fun h ↦ a₁.2 (by simpa [h] using ht)
-      have h1 : IsUnit ((t • a₂.1 : selfAdjoint (H →L[ℂ] H)) : H →L[ℂ] H) ↔
-          IsUnit (a₂.1 : H →L[ℂ] H) := by
+      have ht0 : t ≠ 0 := fun h ↦ a₁.property (by simpa [h] using ht)
+      have h1 : IsUnit ((t • a₂.val : selfAdjoint (H →L[ℂ] H)) : H →L[ℂ] H) ↔
+          IsUnit (a₂.val : H →L[ℂ] H) := by
         rw [selfAdjoint.val_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
         exact proj_isUnit_smul_iff (Complex.ofReal_ne_zero.mpr ht0)
       rw [← ht] at h1
@@ -480,12 +486,12 @@ private lemma adjoint_conjOpLinearEquiv (U : F ≃ₗᵢ[ℂ] E) (T : E →L[ℂ
 /-- Unitary conjugation restricts to an `ℝ`-linear equivalence on self-adjoint operators. -/
 noncomputable def conjSelfAdjointLinearEquiv (U : F ≃ₗᵢ[ℂ] E) :
     selfAdjoint (E →L[ℂ] E) ≃ₗ[ℝ] selfAdjoint (F →L[ℂ] F) where
-  toFun A := ⟨U.conjOpLinearEquiv A.1, by
+  toFun A := ⟨U.conjOpLinearEquiv A.val, by
     rw [selfAdjoint.mem_iff, ContinuousLinearMap.star_eq_adjoint,
-      adjoint_conjOpLinearEquiv, ← ContinuousLinearMap.star_eq_adjoint, A.2.star_eq]⟩
-  invFun B := ⟨U.symm.conjOpLinearEquiv B.1, by
+      adjoint_conjOpLinearEquiv, ← ContinuousLinearMap.star_eq_adjoint, A.property.star_eq]⟩
+  invFun B := ⟨U.symm.conjOpLinearEquiv B.val, by
     rw [selfAdjoint.mem_iff, ContinuousLinearMap.star_eq_adjoint,
-      adjoint_conjOpLinearEquiv, ← ContinuousLinearMap.star_eq_adjoint, B.2.star_eq]⟩
+      adjoint_conjOpLinearEquiv, ← ContinuousLinearMap.star_eq_adjoint, B.property.star_eq]⟩
   left_inv A := by ext x; simp [conjOpLinearEquiv_apply]
   right_inv B := by ext x; simp [conjOpLinearEquiv_apply]
   map_add' A B := by ext x; simp [conjOpLinearEquiv_apply]
@@ -497,7 +503,7 @@ noncomputable def conjSelfAdjointLinearEquiv (U : F ≃ₗᵢ[ℂ] E) :
 
 @[simp]
 theorem conjSelfAdjointLinearEquiv_val (U : F ≃ₗᵢ[ℂ] E) (A : selfAdjoint (E →L[ℂ] E)) :
-    (U.conjSelfAdjointLinearEquiv A : F →L[ℂ] F) = U.conjOpLinearEquiv A.1 := by
+    (U.conjSelfAdjointLinearEquiv A : F →L[ℂ] F) = U.conjOpLinearEquiv A.val := by
   rfl
 
 /-- Unitary conjugation induces a graph isomorphism of self-adjoint numerical radius orthographs. -/
@@ -607,7 +613,7 @@ theorem bijOn_nonInvertibleSelfAdjointProjSet (U : F ≃ₗᵢ[ℂ] E) :
     rw [ContinuousLinearMap.mem_nonInvertibleSelfAdjointProjSet_mk] at hp
     rw [Projectivization.map_mk, ContinuousLinearMap.mem_nonInvertibleSelfAdjointProjSet_mk,
       LinearEquiv.coe_toLinearMap, conjSelfAdjointLinearEquiv_val, conjOpLinearEquiv_apply]
-    exact mt (proj_mulEquiv_isUnit_iff U.conjOpRingEquiv.toMulEquiv (x := A.1)).mp hp
+    exact mt (proj_mulEquiv_isUnit_iff U.conjOpRingEquiv.toMulEquiv (x := A.val)).mp hp
   · induction q using Projectivization.ind with | h B hB =>
     change Projectivization.mk ℝ B hB ∈
       ContinuousLinearMap.nonInvertibleSelfAdjointProjSet F at hq
@@ -617,11 +623,11 @@ theorem bijOn_nonInvertibleSelfAdjointProjSet (U : F ≃ₗᵢ[ℂ] E) :
     refine ⟨Projectivization.mk ℝ (U.conjSelfAdjointLinearEquiv.symm B) hB', ?_, ?_⟩
     · rw [ContinuousLinearMap.mem_nonInvertibleSelfAdjointProjSet_mk]
       have hval : ((U.conjSelfAdjointLinearEquiv.symm B : selfAdjoint (E →L[ℂ] E)) :
-          E →L[ℂ] E) = U.conjOpRingEquiv.symm B.1 := by
+          E →L[ℂ] E) = U.conjOpRingEquiv.symm B.val := by
         ext x
         simp [conjSelfAdjointLinearEquiv, conjOpRingEquiv, conjOpLinearEquiv_apply]
       rw [hval]
-      exact mt (proj_mulEquiv_isUnit_iff U.conjOpRingEquiv.symm.toMulEquiv (x := B.1)).mp hq
+      exact mt (proj_mulEquiv_isUnit_iff U.conjOpRingEquiv.symm.toMulEquiv (x := B.val)).mp hq
     · change Projectivization.map U.conjSelfAdjointLinearEquiv.toLinearMap
           U.conjSelfAdjointLinearEquiv.injective
           (Projectivization.mk ℝ (U.conjSelfAdjointLinearEquiv.symm B) hB') =
@@ -803,10 +809,10 @@ variable (n) in
 `EuclideanSpace ℂ n`. -/
 noncomputable def toEuclideanCLMSelfAdjointEquiv :
     selfAdjoint (Matrix n n ℂ) ≃ₗ[ℝ] selfAdjoint (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) where
-  toFun A := ⟨toEuclideanCLM (𝕜 := ℂ) A.1, by
-    rw [selfAdjoint.mem_iff, ← map_star, A.2.star_eq]⟩
-  invFun B := ⟨(toEuclideanCLM (𝕜 := ℂ)).symm B.1, by
-    rw [selfAdjoint.mem_iff, ← map_star, B.2.star_eq]⟩
+  toFun A := ⟨toEuclideanCLM (𝕜 := ℂ) A.val, by
+    rw [selfAdjoint.mem_iff, ← map_star, A.property.star_eq]⟩
+  invFun B := ⟨(toEuclideanCLM (𝕜 := ℂ)).symm B.val, by
+    rw [selfAdjoint.mem_iff, ← map_star, B.property.star_eq]⟩
   left_inv A := by ext i j; simp
   right_inv B := by ext x; simp
   map_add' A B := by ext i j; simp
@@ -819,7 +825,7 @@ noncomputable def toEuclideanCLMSelfAdjointEquiv :
 @[simp]
 theorem toEuclideanCLMSelfAdjointEquiv_val (A : selfAdjoint (Matrix n n ℂ)) :
     (toEuclideanCLMSelfAdjointEquiv n A : EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) =
-      toEuclideanCLM (𝕜 := ℂ) A.1 := by
+      toEuclideanCLM (𝕜 := ℂ) A.val := by
   rfl
 
 variable (n)
@@ -854,7 +860,7 @@ theorem numRadiusOrthographHermitian_adj_mk {A B : selfAdjoint (Matrix n n ℂ)}
     (numRadiusOrthographHermitian n).Adj
         (Projectivization.mk ℝ A hA) (Projectivization.mk ℝ B hB) ↔
       Projectivization.mk ℝ A hA ≠ Projectivization.mk ℝ B hB ∧
-        IsNumericalRadiusOrthogonal A.1 B.1 ∧ IsNumericalRadiusOrthogonal B.1 A.1 := by
+        IsNumericalRadiusOrthogonal A.val B.val ∧ IsNumericalRadiusOrthogonal B.val A.val := by
   have hinj := Projectivization.map_injective
     (toEuclideanCLMSelfAdjointEquiv n).toLinearMap (toEuclideanCLMSelfAdjointEquiv n).injective
   have hne : Projectivization.mk ℝ ((toEuclideanCLMSelfAdjointEquiv n).toLinearMap A) _ ≠
@@ -871,7 +877,8 @@ theorem strongNumRadiusOrthographHermitian_adj_mk {A B : selfAdjoint (Matrix n n
     (strongNumRadiusOrthographHermitian n).Adj
         (Projectivization.mk ℝ A hA) (Projectivization.mk ℝ B hB) ↔
       Projectivization.mk ℝ A hA ≠ Projectivization.mk ℝ B hB ∧
-        IsStrongNumericalRadiusOrthogonal A.1 B.1 ∧ IsStrongNumericalRadiusOrthogonal B.1 A.1 := by
+        IsStrongNumericalRadiusOrthogonal A.val B.val ∧
+            IsStrongNumericalRadiusOrthogonal B.val A.val := by
   have hinj := Projectivization.map_injective
     (toEuclideanCLMSelfAdjointEquiv n).toLinearMap (toEuclideanCLMSelfAdjointEquiv n).injective
   have hne : Projectivization.mk ℝ ((toEuclideanCLMSelfAdjointEquiv n).toLinearMap A) _ ≠
@@ -884,7 +891,7 @@ theorem strongNumRadiusOrthographHermitian_adj_mk {A B : selfAdjoint (Matrix n n
 
 @[simp]
 theorem mem_nonInvertibleHermitianProjSet_mk {A : selfAdjoint (Matrix n n ℂ)} (hA : A ≠ 0) :
-    Projectivization.mk ℝ A hA ∈ nonInvertibleHermitianProjSet n ↔ ¬ IsUnit A.1 := by
+    Projectivization.mk ℝ A hA ∈ nonInvertibleHermitianProjSet n ↔ ¬ IsUnit A.val := by
   rw [nonInvertibleHermitianProjSet, Set.mem_preimage, Projectivization.map_mk,
     ContinuousLinearMap.mem_nonInvertibleSelfAdjointProjSet_mk, LinearEquiv.coe_toLinearMap,
     toEuclideanCLMSelfAdjointEquiv_val]

@@ -176,7 +176,7 @@ theorem isReduced_tensorProduct_self_of_charZero {L R : Type*} [Field L] [CharZe
     { toEquiv := (freshCopyEquiv F).symm
       map_mul' := fun _ _ => rfl
       map_add' := fun _ _ => rfl
-      commutes' := fun _ => rfl }
+      map_smul' := fun _ _ => rfl }
   let F' := FractionRing (MvPolynomial s Fcopy)
   let eE : FractionRing (MvPolynomial s L) ≃ₐ[L] E := hs_tb.1.aevalEquivField
   let mLF : MvPolynomial s L →ₐ[L] MvPolynomial s Fcopy :=
@@ -191,9 +191,8 @@ theorem isReduced_tensorProduct_self_of_charZero {L R : Type*} [Field L] [CharZe
     { toRingHom := MvPolynomial.C, commutes' := fun _ => rfl }).comp eCopy.toAlgHom
   let jEF : E ⊗[L] F →ₐ[L] F' := Algebra.TensorProduct.lift jE jF (fun _ _ => Commute.all _ _)
   have hjEF_inj : Function.Injective jEF := by
-    rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+    rw [injective_iff_map_eq_zero]
     intro z hz
-    rw [RingHom.mem_ker] at hz; rw [Submodule.mem_bot]
     let eSwap : E ⊗[L] F ≃ₐ[L] Fcopy ⊗[L] FractionRing (MvPolynomial s L) :=
       (Algebra.TensorProduct.comm L E F).trans (Algebra.TensorProduct.congr eCopy eE.symm)
     let jFcopy : Fcopy →ₐ[L] F' := (IsScalarTower.toAlgHom L (MvPolynomial s Fcopy) F').comp
@@ -547,7 +546,7 @@ private lemma abstractTorsorHom_tmul {R : Type*} [CommRing R] [Algebra L R] [Alg
     [IsScalarTower K L R] (D : Derivation K L L) (DR : Derivation K R R)
     (hDR_alg : ∀ l : L, DR (algebraMap L R l) = algebraMap L R (D l))
     (r : R) (h : hopfSubalg D DR hDR_alg) :
-    abstractTorsorHom D DR hDR_alg (r ⊗ₜ[K] h) = (r ⊗ₜ[L] 1) * h.1 :=
+    abstractTorsorHom D DR hDR_alg (r ⊗ₜ[K] h) = (r ⊗ₜ[L] 1) * h.val :=
   Algebra.TensorProduct.lift_tmul _ _ _ r h
 
 private lemma abstractTorsorHom_injective {R : Type*} [CommRing R] [Algebra L R]
@@ -572,18 +571,17 @@ private lemma abstractTorsorHom_injective {R : Type*} [CommRing R] [Algebra L R]
       (DR r ⊗ₜ[L] 1) * z + (r ⊗ₜ[L] 1) * tensorDeriv D DR hDR_alg z
     rw [(tensorDeriv D DR hDR_alg).leibniz, tensorDeriv_tmul, DR.map_one_eq_zero,
       TensorProduct.tmul_zero, add_zero, smul_eq_mul, smul_eq_mul, mul_comm z, add_comm]
-  have hindep_K : LinearIndependent K (fun i => (b i).1) :=
+  have hindep_K : LinearIndependent K (fun i => (b i).val) :=
     b.linearIndependent.map' H.toSubmodule.subtype (Submodule.ker_subtype _)
-  have hindep_R : LinearIndependent R (fun i => (b i).1) :=
+  have hindep_R : LinearIndependent R (fun i => (b i).val) :=
     wronskian_linearIndep DR hsimple hconstR (tensorDeriv D DR hDR_alg).toAddMonoidHom
-      hleib (fun i => (b i).2) hindep_K
-  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+      hleib (fun i => (b i).property) hindep_K
+  rw [injective_iff_map_eq_zero]
   intro t ht
-  rw [RingHom.mem_ker] at ht; rw [Submodule.mem_bot]
   have hrepr : t = ∑ i ∈ (bR.repr t).support, bR.repr t i • bR i := by
     conv_lhs => rw [← bR.linearCombination_repr t]
     rfl
-  have hsum : ∑ i ∈ (bR.repr t).support, bR.repr t i • (b i).1 = 0 := by
+  have hsum : ∑ i ∈ (bR.repr t).support, bR.repr t i • (b i).val = 0 := by
     have h0 := ht
     rw [hrepr, map_sum] at h0
     refine (Finset.sum_congr rfl fun i _ => ?_).symm.trans h0
@@ -648,9 +646,9 @@ private lemma abstractTorsorHom_surjective_adjoin {n : ℕ} {R : Type*} [CommRin
           let MZi : Matrix (Fin n) (Fin n) H₀ :=
             Matrix.of fun i j => ⟨ZInv i j, Algebra.subset_adjoin (Or.inr ⟨(i, j), rfl⟩)⟩
           refine ⟨detInv ⊗ₜ[K] MZi.det, ?_⟩
-          have hdet_val : (MZi.det.1 : hopfSubalg D DR hDR_alg).1 = Φ.det ⊗ₜ[L] detInv := by
-            have h1 : (MZi.det.1 : hopfSubalg D DR hDR_alg).1 =
-                (Matrix.of fun i j => (ZInv i j).1).det :=
+          have hdet_val : (MZi.det.val : hopfSubalg D DR hDR_alg).val = Φ.det ⊗ₜ[L] detInv := by
+            have h1 : (MZi.det.val : hopfSubalg D DR hDR_alg).val =
+                (Matrix.of fun i j => (ZInv i j).val).det :=
               RingHom.map_det ((hopfSubalg D DR hDR_alg).val.comp H₀.val).toRingHom MZi
             rw [h1]
             let Φ₁ : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
@@ -658,7 +656,7 @@ private lemma abstractTorsorHom_surjective_adjoin {n : ℕ} {R : Type*} [CommRin
                 (A := R) (B := R)).toRingHom
             let Φ₂i : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
               ΦInv.map (Algebra.TensorProduct.includeRight (R := L) (A := R) (B := R)).toRingHom
-            have hZi : Matrix.of (fun i j => (ZInv i j).1) = Φ₂i * Φ₁ := by
+            have hZi : Matrix.of (fun i j => (ZInv i j).val) = Φ₂i * Φ₁ := by
               ext i j; simp [ZInv, hopfZInv, Φ₂i, Φ₁, Matrix.mul_apply,
                 Algebra.TensorProduct.tmul_mul_tmul]
             rw [hZi, Matrix.det_mul]
@@ -676,7 +674,7 @@ private lemma abstractTorsorHom_surjective_adjoin {n : ℕ} {R : Type*} [CommRin
                 _ = detInv := by rw [hdm, mul_one]
             rw [hdetInv]
             simp [Algebra.TensorProduct.tmul_mul_tmul]
-          change abstractTorsorHom D DR hDR_alg (detInv ⊗ₜ[K] MZi.det.1) = _
+          change abstractTorsorHom D DR hDR_alg (detInv ⊗ₜ[K] MZi.det.val) = _
           rw [abstractTorsorHom_tmul, hdet_val, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
             mul_comm detInv, hdet]
       | algebraMap l =>
@@ -716,7 +714,7 @@ private lemma abstract_hopf_finiteType {n : ℕ} {R : Type*} [CommRing R] [IsDom
     rw [eq_top_iff]
     intro h _
     obtain ⟨t, ht⟩ := abstractTorsorHom_surjective_adjoin D A DR hDR_alg Φ ΦInv detInv hdet hmul1
-      hΦ hΦInv hgen h.1
+      hΦ hΦInv hgen h.val
     have ht' : (Algebra.TensorProduct.map (AlgHom.id K R) H₀.val) t = (1 : R) ⊗ₜ[K] h := by
       apply abstractTorsorHom_injective D DR hDR_alg hsimple hconstR
       rw [abstractTorsorHom_tmul, ← Algebra.TensorProduct.one_def, one_mul]
@@ -733,9 +731,9 @@ private lemma abstract_hopf_finiteType {n : ℕ} {R : Type*} [CommRing R] [IsDom
       induction u using TensorProduct.inductionOn with
       | tmul r x =>
         simp only [ev, LinearMap.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.coe_id,
-          id_eq, Subalgebra.coe_val, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+          id_eq, Subalgebra.coe_val, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
           TensorProduct.lid_tmul]
-        exact H₀.smul_mem x.2 (φ r)
+        exact H₀.smul_mem x.property (φ r)
       | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
     have hh : ev ((1 : R) ⊗ₜ[K] h) = h := by simp [ev, hφ1]
     rw [← hh, ← ht']
@@ -787,7 +785,7 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
         rw [h1, AlgEquiv.symm_apply_apply]
         simp }
   let swapH : H →ₐ[K] H :=
-    { toFun := fun h => ⟨Algebra.TensorProduct.comm L R R h.1, by
+    { toFun := fun h => ⟨Algebra.TensorProduct.comm L R R h.val, by
         change tensorDeriv D DR hDR_alg _ = 0
         have hcomm : ∀ z : R ⊗[L] R,
             tensorDeriv D DR hDR_alg (Algebra.TensorProduct.comm L R R z) =
@@ -797,11 +795,11 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
             rw [Algebra.TensorProduct.comm_tmul, tensorDeriv_tmul, tensorDeriv_tmul, map_add,
               Algebra.TensorProduct.comm_tmul, Algebra.TensorProduct.comm_tmul, add_comm]
           | add x y hx hy => simp only [map_add, hx, hy]
-        rw [hcomm, h.2, map_zero]⟩
+        rw [hcomm, h.property, map_zero]⟩
       map_one' := Subtype.ext (map_one _)
-      map_mul' := fun x y => Subtype.ext (map_mul _ x.1 y.1)
+      map_mul' := fun x y => Subtype.ext (map_mul _ x.val y.val)
       map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun x y => Subtype.ext (map_add _ x.1 y.1)
+      map_add' := fun x y => Subtype.ext (map_add _ x.val y.val)
       commutes' := fun c => Subtype.ext (by
         change Algebra.TensorProduct.comm L R R (algebraMap K (R ⊗[L] R) c) =
           algebraMap K (R ⊗[L] R) c
@@ -841,8 +839,9 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
     rw [map_sum]
     exact Finset.sum_congr rfl fun k _ => rfl
   have hZZInv : ∀ i j : Fin n,
-      (∑ k : Fin n, (Z i k).1 * (ZInv k j).1) = (1 : Matrix (Fin n) (Fin n) (R ⊗[L] R)) i j ∧
-      (∑ k : Fin n, (ZInv i k).1 * (Z k j).1) = (1 : Matrix (Fin n) (Fin n) (R ⊗[L] R)) i j := by
+      (∑ k : Fin n, (Z i k).val * (ZInv k j).val) = (1 : Matrix (Fin n) (Fin n) (R ⊗[L] R)) i j ∧
+      (∑ k : Fin n, (ZInv i k).val * (Z k j).val) =
+          (1 : Matrix (Fin n) (Fin n) (R ⊗[L] R)) i j := by
     let Φ₁ : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
       Φ.map (Algebra.TensorProduct.includeLeft (R := L) (S := L) (A := R) (B := R)).toRingHom
     let Φ₁i : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
@@ -851,9 +850,9 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
       Φ.map (Algebra.TensorProduct.includeRight (R := L) (A := R) (B := R)).toRingHom
     let Φ₂i : Matrix (Fin n) (Fin n) (R ⊗[L] R) :=
       ΦInv.map (Algebra.TensorProduct.includeRight (R := L) (A := R) (B := R)).toRingHom
-    have hZ : Matrix.of (fun a b => (Z a b).1) = Φ₁i * Φ₂ := by
+    have hZ : Matrix.of (fun a b => (Z a b).val) = Φ₁i * Φ₂ := by
       ext a b; simp [Z, hopfZ, Φ₁i, Φ₂, Matrix.mul_apply, Algebra.TensorProduct.tmul_mul_tmul]
-    have hZi : Matrix.of (fun a b => (ZInv a b).1) = Φ₂i * Φ₁ := by
+    have hZi : Matrix.of (fun a b => (ZInv a b).val) = Φ₂i * Φ₁ := by
       ext a b; simp [ZInv, hopfZInv, Φ₂i, Φ₁, Matrix.mul_apply, Algebra.TensorProduct.tmul_mul_tmul]
     have h1a : Φ₁ * Φ₁i = 1 := by
       rw [← Matrix.map_mul, hmul1, Matrix.map_one _ (map_zero _) (map_one _)]
@@ -863,9 +862,9 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
       rw [← Matrix.map_mul, hmul1, Matrix.map_one _ (map_zero _) (map_one _)]
     have h2b : Φ₂i * Φ₂ = 1 := by
       rw [← Matrix.map_mul, hmul2, Matrix.map_one _ (map_zero _) (map_one _)]
-    have hp1 : Matrix.of (fun a b => (Z a b).1) * Matrix.of (fun a b => (ZInv a b).1) = 1 := by
+    have hp1 : Matrix.of (fun a b => (Z a b).val) * Matrix.of (fun a b => (ZInv a b).val) = 1 := by
       rw [hZ, hZi, Matrix.mul_assoc, ← Matrix.mul_assoc Φ₂, h2a, Matrix.one_mul, h1b]
-    have hp2 : Matrix.of (fun a b => (ZInv a b).1) * Matrix.of (fun a b => (Z a b).1) = 1 := by
+    have hp2 : Matrix.of (fun a b => (ZInv a b).val) * Matrix.of (fun a b => (Z a b).val) = 1 := by
       rw [hZi, hZ, Matrix.mul_assoc, ← Matrix.mul_assoc Φ₁, h1a, Matrix.one_mul, h2b]
     intro i j
     exact ⟨by simpa [Matrix.mul_apply] using congrFun (congrFun hp1 i) j,
@@ -932,7 +931,8 @@ private lemma abstract_galOfPoint {n : ℕ} {R : Type*} [CommRing R] [Algebra L 
         change tensorDeriv D DR hDR_alg (abstractTorsorHom D DR hDR_alg (a ⊗ₜ[K] h)) =
           abstractTorsorHom D DR hDR_alg (DR a ⊗ₜ[K] h)
         rw [abstractTorsorHom_tmul, abstractTorsorHom_tmul, (tensorDeriv D DR hDR_alg).leibniz,
-          h.2, smul_zero, zero_add, tensorDeriv_tmul, DR.map_one_eq_zero, TensorProduct.tmul_zero,
+          h.property, smul_zero, zero_add, tensorDeriv_tmul, DR.map_one_eq_zero,
+              TensorProduct.tmul_zero,
           add_zero, smul_eq_mul, mul_comm]
       rw [hdt, AlgEquiv.symm_apply_apply]
       simp [g, Algebra.smul_def, DR.leibniz, DR.map_algebraMap]
@@ -980,7 +980,7 @@ private lemma abstract_pv_fixed_rel [CharZero K] [IsAlgClosed K] {n : ℕ}
     rw [map_zero]
     apply Finsupp.ext
     intro i
-    rw [Finsupp.zero_apply]
+    rw [zero_apply]
     by_contra hhi
     obtain ⟨χ, hχ⟩ := exists_algHom_ne_zero_of_isReduced (K := K) hhi
     obtain ⟨σ, hσ_comm, hσ_eq⟩ := abstract_galOfPoint D A DR hDR_alg hsimple hconstR
@@ -1009,7 +1009,7 @@ private lemma abstract_pv_fixed_rel [CharZero K] [IsAlgClosed K] {n : ℕ}
               conv_lhs => rw [← bR.linearCombination_repr r]
               rfl
             conv_lhs => rw [hr, TensorProduct.tmul_sum, map_sum]
-            change (Finsupp.applyAddHom i) (∑ j ∈ (bR.repr r).support,
+            change (FunLike.evalAddMonoidHom _ i) (∑ j ∈ (bR.repr r).support,
               bRH.repr (h ⊗ₜ[K] (bR.repr r j • bR j))) = _
             rw [map_sum]
             change ∑ j ∈ (bR.repr r).support, bRH.repr (h ⊗ₜ[K] (bR.repr r j • bR j)) i = _
@@ -1018,9 +1018,11 @@ private lemma abstract_pv_fixed_rel [CharZero K] [IsAlgClosed K] {n : ℕ}
               have : h ⊗ₜ[K] (bR.repr r j • bR j) = (bR.repr r j • h) • bRH j := by
                 rw [Module.Basis.baseChange_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
                   TensorProduct.smul_tmul]
-              rw [this, map_smul, bRH.repr_self, Finsupp.smul_apply, Finsupp.single_apply,
+              rw [this, map_smul, bRH.repr_self, smul_apply, Finsupp.single_apply,
                 smul_eq_mul]
-              split_ifs <;> simp
+              by_cases hij : j = i
+              · subst hij; simp
+              · simp [hij, Ne.symm hij]
             simp_rw [hterm]
             by_cases hi' : i ∈ (bR.repr r).support
             · rw [Finset.sum_eq_single i (fun j _ hji => by simp [hji]) (fun h => absurd hi' h)]
@@ -1028,9 +1030,9 @@ private lemma abstract_pv_fixed_rel [CharZero K] [IsAlgClosed K] {n : ℕ}
             · rw [Finset.sum_eq_zero fun j hj => by simp [show j ≠ i from fun h => hi' (h ▸ hj)],
                 Finsupp.notMem_support_iff.mp hi', zero_smul]
           rw [h1, h2, map_smul, smul_eq_mul, mul_comm]
-        | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+        | add x y hx hy => simp only [map_add, add_apply, hx, hy]
       exact hcomm (eT.symm w)
-    rw [hgw, map_zero, Finsupp.zero_apply] at hcoord
+    rw [hgw, map_zero, zero_apply] at hcoord
     exact hχ hcoord.symm
   let bL := Module.Basis.ofVectorSpace L R
   have hne : bL.repr b ≠ 0 := fun h0 => hb (bL.repr.injective (by rwa [map_zero]))
@@ -1040,7 +1042,7 @@ private lemma abstract_pv_fixed_rel [CharZero K] [IsAlgClosed K] {n : ℕ}
   let evR : R ⊗[L] R →ₗ[L] R := (TensorProduct.rid L R).toLinearMap.comp (LinearMap.lTensor R φ)
   have hev0 := congrArg evR hw0
   simp only [w, map_sub, map_zero, evR, LinearMap.comp_apply, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_coe, TensorProduct.rid_tmul, hφb, one_smul] at hev0
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, hφb, one_smul] at hev0
   exact ⟨φ a, by rw [← Algebra.smul_def, ← sub_eq_zero]; exact hev0⟩
 
 end AbstractHopf
@@ -1204,7 +1206,8 @@ lemma pvGalToGL_spec [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (σ : PVGal D A) (i j : Fin n) :
     σ.toAlgEquiv (pvFundMat D A i j) =
-      ∑ k : Fin n, pvFundMat D A i k * algebraMap K (PVRing D A) ((pvGalToGL D hconst A σ).1 k j) :=
+      ∑ k : Fin n, pvFundMat D A i k * algebraMap K (PVRing D A)
+          ((pvGalToGL D hconst A σ).val k j) :=
   pvGalMat_spec D hconst A σ i j
 
 theorem pvGalToGL_injective [CharZero K] [IsAlgClosed K] {n : ℕ}
@@ -1311,7 +1314,7 @@ noncomputable def pvTorsorEquiv [CharZero K] [IsAlgClosed K] {n : ℕ}
 lemma pvTorsorEquiv_tmul [CharZero K] [IsAlgClosed K] {n : ℕ}
     (D : Derivation K L L) (hconst : IsConstField K L D) (A : Matrix (Fin n) (Fin n) L)
     (r : PVRing D A) (h : pvHopfAlg D A) :
-    pvTorsorEquiv D hconst A (r ⊗ₜ[K] h) = (r ⊗ₜ[L] 1) * h.1 :=
+    pvTorsorEquiv D hconst A (r ⊗ₜ[K] h) = (r ⊗ₜ[L] 1) * h.val :=
   abstractTorsorHom_tmul D (pvDeriv D A) (pvDeriv_algebraMap D A) r h
 
 theorem pvHopfAlg_finiteType [CharZero K] [IsAlgClosed K] {n : ℕ}
@@ -1328,7 +1331,7 @@ theorem pvHopfAlg_isReduced [CharZero K] {n : ℕ}
     IsReduced (pvHopfAlg D A) := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   have hred : IsReduced (PVRing D A ⊗[L] PVRing D A) := isReduced_tensorProduct_self_of_charZero
-  exact ⟨fun x hx => Subtype.ext (IsReduced.eq_zero x.1 (by
+  exact ⟨fun x hx => Subtype.ext (IsReduced.eq_zero x.val (by
     rcases hx with ⟨m, hm⟩
     exact ⟨m, by simpa using congrArg Subtype.val hm⟩))⟩
 

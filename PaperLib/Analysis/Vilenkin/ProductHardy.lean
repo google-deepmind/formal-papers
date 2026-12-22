@@ -36,6 +36,11 @@ Analysis* (1990).
 - `Vilenkin.IsPAtom2D`, `Vilenkin.IsPAtom2D.memHardy2D_of_bounded`,
   `Vilenkin.exists_atomicDecomp_of_memHardy2D`, `Vilenkin.exists_atomicDecomp2D_one`:
   two-dimensional $p$-atoms and Weisz's atomic decomposition for $H_p(G_m \times G_m)$.
+
+## References
+
+* George Tephnadze, *A note on the strong convergence of two-dimensional Walsh-Fourier series*,
+  arXiv:1410.7634 (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -169,16 +174,15 @@ theorem measurePreserving_prodGroupEquiv (m : ℕ → ℕ) (hm : ∀ k, 2 ≤ m 
   refine ⟨(prodGroupEquiv m hm).measurable, ?_⟩
   rw [haarMeasure_def]
   refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  rw [Measure.map_apply (prodGroupEquiv m hm).measurable
-    (MeasurableSet.pi s.countable_toSet fun k _ ↦ ht k)]
-  let P : (k : s) → Finset (ZMod (m k.1) × ZMod (m k.1)) := fun k ↦
-    Finset.univ.filter fun ab ↦ coordPairEquiv m hm k.1 ab ∈ t k.1
-  let W : Finset (∀ k : s, ZMod (m k.1) × ZMod (m k.1)) := Fintype.piFinset P
-  let f1 (w : ∀ k : s, ZMod (m k.1) × ZMod (m k.1)) (k : ℕ) : Set (ZMod (m k)) :=
+  rw [Measure.map_apply (prodGroupEquiv m hm).measurable (MeasurableSet.pi s.countable_toSet ht)]
+  let P : (k : s) → Finset (ZMod (m k.val) × ZMod (m k.val)) := fun k ↦
+    Finset.univ.filter fun ab ↦ coordPairEquiv m hm k.val ab ∈ t k.val
+  let W : Finset (∀ k : s, ZMod (m k.val) × ZMod (m k.val)) := Fintype.piFinset P
+  let f1 (w : ∀ k : s, ZMod (m k.val) × ZMod (m k.val)) (k : ℕ) : Set (ZMod (m k)) :=
     if hk : k ∈ s then {(w ⟨k, hk⟩).1} else Set.univ
-  let f2 (w : ∀ k : s, ZMod (m k.1) × ZMod (m k.1)) (k : ℕ) : Set (ZMod (m k)) :=
+  let f2 (w : ∀ k : s, ZMod (m k.val) × ZMod (m k.val)) (k : ℕ) : Set (ZMod (m k)) :=
     if hk : k ∈ s then {(w ⟨k, hk⟩).2} else Set.univ
-  let R (w : ∀ k : s, ZMod (m k.1) × ZMod (m k.1)) : Set (Group m × Group m) :=
+  let R (w : ∀ k : s, ZMod (m k.val) × ZMod (m k.val)) : Set (Group m × Group m) :=
     ((s : Set ℕ).pi (f1 w)) ×ˢ ((s : Set ℕ).pi (f2 w))
   have hunion : prodGroupEquiv m hm ⁻¹' ((s : Set ℕ).pi t) = ⋃ w ∈ W, R w := by
     ext p
@@ -186,7 +190,8 @@ theorem measurePreserving_prodGroupEquiv (m : ℕ → ℕ) (hm : ∀ k, 2 ≤ m 
       Fintype.mem_piFinset, P, Finset.mem_filter, Finset.mem_univ, true_and, R, Set.mem_prod]
     constructor
     · intro hp
-      refine ⟨fun k ↦ (p.1 k.1, p.2 k.1), fun k ↦ hp k.1 k.2, ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩⟩
+      refine ⟨fun k ↦ (p.1 k.val, p.2 k.val), fun k ↦ hp k.val k.property,
+        ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩⟩
       · simp [f1, hk]
       · simp [f2, hk]
     · rintro ⟨w, hw, hp1, hp2⟩ k hk
@@ -199,12 +204,12 @@ theorem measurePreserving_prodGroupEquiv (m : ℕ → ℕ) (hm : ∀ k, 2 ≤ m 
     (MeasurableSet.pi s.countable_toSet fun _ _ ↦ .of_discrete).prod
       (MeasurableSet.pi s.countable_toSet fun _ _ ↦ .of_discrete)
   have hdisj : (W : Set _).PairwiseDisjoint R := fun w₁ _ w₂ _ hne ↦
-    Set.disjoint_left.2 fun p hp₁ hp₂ ↦ hne <| funext fun k ↦ by
+    Set.disjoint_left.2 fun p hp₁ hp₂ ↦ hne <| funext fun ⟨k, hk⟩ ↦ by
       rcases hp₁ with ⟨h11, h12⟩; rcases hp₂ with ⟨h21, h22⟩
-      have a1 : p.1 k.1 = (w₁ k).1 := by simpa [f1, k.2] using h11 k.1 k.2
-      have a2 : p.1 k.1 = (w₂ k).1 := by simpa [f1, k.2] using h21 k.1 k.2
-      have b1 : p.2 k.1 = (w₁ k).2 := by simpa [f2, k.2] using h12 k.1 k.2
-      have b2 : p.2 k.1 = (w₂ k).2 := by simpa [f2, k.2] using h22 k.1 k.2
+      have a1 : p.1 k = (w₁ ⟨k, hk⟩).1 := by simpa [f1, hk] using h11 k hk
+      have a2 : p.1 k = (w₂ ⟨k, hk⟩).1 := by simpa [f1, hk] using h21 k hk
+      have b1 : p.2 k = (w₁ ⟨k, hk⟩).2 := by simpa [f2, hk] using h12 k hk
+      have b2 : p.2 k = (w₂ ⟨k, hk⟩).2 := by simpa [f2, hk] using h22 k hk
       exact Prod.ext (a1.symm.trans a2) (b1.symm.trans b2)
   have hmeas_one : ∀ w, haarProd m hm (R w) = ∏ k ∈ s, (prodBase m k : ℝ≥0∞)⁻¹ := fun w ↦ by
     rw [haarProd_def, Measure.prod_prod, haarMeasure_def,
@@ -1425,7 +1430,7 @@ theorem exists_atomicDecomp_of_memHardy2D {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m
       rw [← sum_add_tsum_compl hs_fin.toFinset (fun k ↦ ‖μ k‖ₑ)]
       exact ENNReal.add_ne_top.2 ⟨(ENNReal.sum_lt_top.2 fun _ _ ↦ eNorm_lt_top).ne,
         ne_top_of_le_ne_top htsum_lt'.ne ((tsum_le_tsum fun k ↦ not_not.1 fun hnot ↦
-          k.2 (hs_fin.mem_toFinset.2 hnot)).trans
+          k.property (hs_fin.mem_toFinset.2 hnot)).trans
             (tsum_comp_le_tsum_of_injective Subtype.coe_injective _))⟩
     change Summable fun k ↦ (‖μ k‖₊ : ℝ)
     exact NNReal.summable_coe.2 (ENNReal.tsum_coe_ne_top_iff_summable.1

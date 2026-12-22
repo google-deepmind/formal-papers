@@ -36,6 +36,11 @@ double sine function `S_b(z)`, and irrational-lattice monotone dense-extension l
 * `dense_add_nat_smul_sub_nat_smul_of_irrational`, `dense_inter_Iio_of_dense`,
   `eqOn_Iio_of_monotoneOn_of_continuousOn_of_dense`: irrational-lattice density on `ℝ` and
   `(-∞, M)`, and uniqueness of monotone extensions from dense subsets.
+
+## References
+
+* Morris Ang, Nina Holden, Xin Sun, *Integrability of SLE via conformal welding of random
+  surfaces*, arXiv:2104.09477 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

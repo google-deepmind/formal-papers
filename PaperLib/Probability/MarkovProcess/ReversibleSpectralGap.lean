@@ -39,6 +39,11 @@ and reversibility / spectral-gap witnesses.
 * `Matrix.isStochasticMatrix_lieTrotter_pow`, `Matrix.vecMul_exp_smul_add_eq_self`,
   `Matrix.vecMul_lieTrotter_pow_eq_self`, `Matrix.linfty_opNorm_lieTrotter_pow_sub_le`,
   `Matrix.tvDistVec_lieTrotter_pow_le`, `Matrix.ctmcSpectralGap_flipGeneratorFinTwo`.
+
+## References
+
+* Justin Salez, *Universality of cutoff for exclusion with reservoirs*, arXiv:2201.03463 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -679,7 +684,7 @@ theorem l2DivVec_exp_add_smul_le [DecidableEq S] (h : Q.IsReversibleGenerator π
       NormedSpace.exp (s • Q) *ᵥ (fun z ↦ NormedSpace.exp (t • Q) x z / π z - 1) from
         funext fun y ↦ (exp_smul_mulVec_div_sub_one h hπ_pos t s x y).symm]
     refine (ctmcVar_exp_smul_mulVec_le h hs _).trans_eq ?_
-    rw [← hvar t, mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+    rw [← hvar t, mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   exact le_of_sq_le_sq hsq (mul_nonneg (Real.exp_nonneg _) (l2DivVec_nonneg _ _))
 
 /-- Point-source $\ell^2(\pi)$ decay bound from state $x$ for $t \ge 0$. -/
@@ -822,7 +827,7 @@ theorem linfDivVec_exp_two_mul_le_div_mul_exp [Nonempty S] (h : Q.IsReversibleGe
   have hsq : l2DivVec (NormedSpace.exp (t • Q) z) π ^ 2 ≤
       Real.exp (-2 * Q.ctmcSpectralGap π * t) * (1 / π z - 1) := by
     refine (pow_le_pow_left₀ (l2DivVec_nonneg _ _) hle 2).trans_eq ?_
-    rw [mul_pow, Real.sq_sqrt h1, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+    rw [mul_pow, Real.sq_sqrt h1, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   have hdiv : 1 / π z - 1 ≤ 1 / π_min :=
     (sub_le_self _ zero_le_one).trans (one_div_le_one_div_of_le hπ_min_pos (hπ_min z))
   exact hsq.trans ((mul_le_mul_of_nonneg_left hdiv (Real.exp_nonneg _)).trans_eq (mul_comm _ _))

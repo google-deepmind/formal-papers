@@ -49,7 +49,7 @@ two-sided Petrov–Galerkin projections, and Koch–Lubich dynamical low-rank fa
 
 ## Main declarations
 
-- `Matrix.singularValues_toEuclideanLin_nonneg`, `Matrix.singularValues_add_le_of_rank_le`,
+- `Matrix.singularValues_add_le_of_rank_le`,
   `Matrix.truncatedSVD_eq_self_of_min_le`, `Matrix.frobenius_norm_truncatedSVD_sq_add_sub_sq`,
   `Matrix.frobenius_norm_add_sub_truncatedSVD_le`,
   `Matrix.frobenius_norm_add_sub_truncatedSVD_sq_le_sum_singularValues`,
@@ -62,8 +62,6 @@ two-sided Petrov–Galerkin projections, and Koch–Lubich dynamical low-rank fa
   `Matrix.orthoCols_mul_transpose`, `Matrix.rangeProjector_mul_of_range_le`,
   `Matrix.mul_rangeProjector_of_range_transpose_le`, `Matrix.IsUnitaryCols.mul_transpose_self`,
   `Matrix.IsUnitaryCols.range_transpose_mul_mulVecLin_eq`,
-  `Matrix.frobenius_norm_mul_le_of_isSymm_idempotent`,
-  `Matrix.frobenius_norm_mul_right_le_of_isSymm_idempotent`,
   `Matrix.frobenius_norm_mul_mul_le_of_isSymm_idempotent`.
 - `Matrix.lowRankManifold`, `Matrix.lowRankClosure`, `Matrix.factorTangentProj`,
   `Matrix.colProj_eq_rangeProjector`, `Matrix.rowProj_eq_rangeProjector_transpose`,
@@ -79,6 +77,11 @@ two-sided Petrov–Galerkin projections, and Koch–Lubich dynamical low-rank fa
   `Matrix.frobenius_norm_sub_twoSidedProj_le_sub_factorTangentProj`,
   `Matrix.hasDerivAt_kochLubich_mul`,
   `Matrix.exists_strict_galerkin_lt_lowRankTangentProj_fin_two`.
+
+## References
+
+* Fabio Nobile, Sébastien Riffaud, *High-order BUG dynamical low-rank integrators based on
+  explicit Runge--Kutta methods*, arXiv:2502.07040 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,11 +95,6 @@ namespace Matrix
 section WeylAndTruncatedSVD
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
-
-/-- Nonnegativity of Euclidean singular values: `0 ≤ (toEuclideanLin A).singularValues i`. -/
-theorem singularValues_toEuclideanLin_nonneg (A : Matrix m n 𝕜) (i : ℕ) :
-    0 ≤ (toEuclideanLin A).singularValues i :=
-  LinearMap.singularValues_nonneg _ i
 
 /-- **Low-rank Weyl singular-value shift.** If `Y.rank ≤ r`, then for every perturbation `E` and
 index `j : ℕ`, `(toEuclideanLin (Y + E)).singularValues (r + j) ≤
@@ -413,37 +411,42 @@ theorem isOrthonormalRangeBasis_iff [DecidableEq q] {X : Matrix m p ℝ} {Q : Ma
 theorem IsOrthonormalRangeBasis.card_eq_rank [DecidableEq q] {X : Matrix m p ℝ}
     {Q : Matrix m q ℝ} (h : IsOrthonormalRangeBasis X Q) :
     Fintype.card q = X.rank := by
-  rw [← h.1.rank_eq_card, Matrix.rank, Matrix.rank, h.2]
+  rw [← h.1.rank_eq_card, ← finrank_range_mulVecLin, ← finrank_range_mulVecLin, h.2]
 
+omit [Fintype p] in
 /-- Canonical orthonormal column-range basis `X.orthoCols : Matrix m (Fin X.rank) ℝ` of
 `X : Matrix m p ℝ`, constructed from the standard orthonormal basis of the Euclidean column space
 of `X`. -/
 noncomputable def orthoCols (X : Matrix m p ℝ) : Matrix m (Fin X.rank) ℝ :=
   let W : Submodule ℝ (EuclideanSpace ℝ m) :=
-    Submodule.map (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap (LinearMap.range X.mulVecLin)
+    Submodule.map (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap
+      (Submodule.span ℝ (Set.range X.col))
   let b : OrthonormalBasis (Fin X.rank) ℝ W :=
     (stdOrthonormalBasis ℝ W).reindex
-      (finCongr (LinearEquiv.finrank_map_eq _ (LinearMap.range X.mulVecLin)))
+      (finCongr (LinearEquiv.finrank_map_eq _ (Submodule.span ℝ (Set.range X.col))))
   Matrix.of fun i k ↦ (b k : EuclideanSpace ℝ m) i
 
+omit [Fintype p] in
 /-- Definitional formula for `Matrix.orthoCols`. -/
 theorem orthoCols_def (X : Matrix m p ℝ) :
     X.orthoCols =
       let W : Submodule ℝ (EuclideanSpace ℝ m) :=
         Submodule.map (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap
-          (LinearMap.range X.mulVecLin)
+          (Submodule.span ℝ (Set.range X.col))
       let b : OrthonormalBasis (Fin X.rank) ℝ W :=
         (stdOrthonormalBasis ℝ W).reindex
-          (finCongr (LinearEquiv.finrank_map_eq _ (LinearMap.range X.mulVecLin)))
+          (finCongr (LinearEquiv.finrank_map_eq _ (Submodule.span ℝ (Set.range X.col))))
       Matrix.of fun i k ↦ (b k : EuclideanSpace ℝ m) i := rfl
 
+omit [Fintype p] in
 /-- `X.orthoCols` has orthonormal columns (`X.orthoCols.IsUnitaryCols`). -/
 theorem isUnitaryCols_orthoCols (X : Matrix m p ℝ) : X.orthoCols.IsUnitaryCols := by
   let W : Submodule ℝ (EuclideanSpace ℝ m) :=
-    Submodule.map (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap (LinearMap.range X.mulVecLin)
+    Submodule.map (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm.toLinearMap
+      (Submodule.span ℝ (Set.range X.col))
   let b : OrthonormalBasis (Fin X.rank) ℝ W :=
     (stdOrthonormalBasis ℝ W).reindex
-      (finCongr (LinearEquiv.finrank_map_eq _ (LinearMap.range X.mulVecLin)))
+      (finCongr (LinearEquiv.finrank_map_eq _ (Submodule.span ℝ (Set.range X.col))))
   exact isUnitaryCols_of_orthonormal (orthonormal_iff_ite.mpr fun k₁ k₂ ↦ by
     simpa only [Submodule.coe_inner] using orthonormal_iff_ite.mp b.orthonormal k₁ k₂)
 
@@ -451,11 +454,12 @@ theorem isUnitaryCols_orthoCols (X : Matrix m p ℝ) : X.orthoCols.IsUnitaryCols
 theorem isOrthonormalRangeBasis_orthoCols (X : Matrix m p ℝ) :
     IsOrthonormalRangeBasis X X.orthoCols := by
   refine ⟨X.isUnitaryCols_orthoCols, ?_⟩
+  rw [X.range_mulVecLin]
   let e := WithLp.linearEquiv 2 ℝ (m → ℝ)
-  let W := Submodule.map e.symm.toLinearMap (LinearMap.range X.mulVecLin)
+  let W := Submodule.map e.symm.toLinearMap (Submodule.span ℝ (Set.range X.col))
   let b : OrthonormalBasis (Fin X.rank) ℝ W :=
     (stdOrthonormalBasis ℝ W).reindex
-      (finCongr (LinearEquiv.finrank_map_eq _ (LinearMap.range X.mulVecLin)))
+      (finCongr (LinearEquiv.finrank_map_eq _ (Submodule.span ℝ (Set.range X.col))))
   have hmul (c : Fin X.rank → ℝ) :
       X.orthoCols.mulVecLin c = e (∑ k : Fin X.rank, c k • (b k : EuclideanSpace ℝ m)) := by
     ext i; simp [orthoCols, W, b, e, mulVec, dotProduct, Finset.sum_apply, mul_comm]
@@ -464,13 +468,13 @@ theorem isOrthonormalRangeBasis_orthoCols (X : Matrix m p ℝ) :
   · rintro ⟨c, rfl⟩
     rw [hmul c]
     rcases (Submodule.coe_mem (∑ k : Fin X.rank, c k • b k : W)) with ⟨z, hz, hzeq⟩
-    have hcoe : (∑ k : Fin X.rank, c k • b k : W).1 =
+    have hcoe : (∑ k : Fin X.rank, c k • b k : W).val =
         ∑ k : Fin X.rank, c k • (b k : EuclideanSpace ℝ m) := by simp
     rw [← hcoe, ← hzeq]; simpa [e] using hz
-  · rintro ⟨u, rfl⟩
-    let w : W := ⟨e.symm (X.mulVecLin u), ⟨X.mulVecLin u, ⟨u, rfl⟩, rfl⟩⟩
+  · intro hy
+    let w : W := ⟨e.symm y, ⟨y, hy, rfl⟩⟩
     refine ⟨b.toBasis.repr w, ?_⟩
-    rw [hmul]; simpa [w, e] using congrArg (fun v : W ↦ e v.1) (b.toBasis.sum_repr w)
+    rw [hmul]; simpa [w, e] using congrArg (fun v : W ↦ e v.val) (b.toBasis.sum_repr w)
 
 /-- Subspace-inclusion fixed-point identity on the left: if
 `LinearMap.range B.mulVecLin ≤ LinearMap.range X.mulVecLin`, then `X.rangeProjector * B = B`. -/
@@ -524,42 +528,19 @@ theorem orthoCols_mul_transpose (X : Matrix m p ℝ) :
   (isOrthonormalRangeBasis_orthoCols X).mul_transpose_eq_rangeProjector
 
 open scoped Matrix.Norms.Frobenius in
-/-- Left Frobenius non-expansiveness for a symmetric idempotent projector `P`:
-if `P.IsSymm` and `P * P = P`, then `‖P * Z‖ ≤ ‖Z‖`. -/
-theorem frobenius_norm_mul_le_of_isSymm_idempotent {P : Matrix m m ℝ}
-    (hPs : P.IsSymm) (hPi : P * P = P) (Z : Matrix m n ℝ) :
-    ‖P * Z‖ ≤ ‖Z‖ := by
-  have horth : ⟪P * Z, Z - P * Z⟫_ℝ = 0 := by
-    rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_left, hPs.eq,
-      Matrix.mul_sub, ← Matrix.mul_assoc, hPi, sub_self, inner_zero_right]
-  have hpyth : ‖Z‖ ^ 2 = ‖P * Z‖ ^ 2 + ‖Z - P * Z‖ ^ 2 := by
-    conv_lhs => rw [show Z = P * Z + (Z - P * Z) by abel]
-    rw [norm_add_sq_real, horth, mul_zero, add_zero]
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by linarith [sq_nonneg ‖Z - P * Z‖])
-
-open scoped Matrix.Norms.Frobenius in
-/-- Right Frobenius non-expansiveness for a symmetric idempotent projector `Q`:
-if `Q.IsSymm` and `Q * Q = Q`, then `‖Z * Q‖ ≤ ‖Z‖`. -/
-theorem frobenius_norm_mul_right_le_of_isSymm_idempotent {Q : Matrix n n ℝ}
-    (hQs : Q.IsSymm) (hQi : Q * Q = Q) (Z : Matrix m n ℝ) :
-    ‖Z * Q‖ ≤ ‖Z‖ := by
-  have horth : ⟪Z * Q, Z - Z * Q⟫_ℝ = 0 := by
-    rw [PaperLib.NumericalAnalysis.LinearAlgebra.frobenius_real_inner_mul_right, hQs.eq,
-      Matrix.sub_mul, Matrix.mul_assoc, hQi, sub_self, inner_zero_right]
-  have hpyth : ‖Z‖ ^ 2 = ‖Z * Q‖ ^ 2 + ‖Z - Z * Q‖ ^ 2 := by
-    conv_lhs => rw [show Z = Z * Q + (Z - Z * Q) by abel]
-    rw [norm_add_sq_real, horth, mul_zero, add_zero]
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by linarith [sq_nonneg ‖Z - Z * Q‖])
-
-open scoped Matrix.Norms.Frobenius in
 /-- Two-sided Frobenius non-expansiveness for symmetric idempotent projectors `P` and `Q`:
 `‖P * Z * Q‖ ≤ ‖Z‖`. -/
 theorem frobenius_norm_mul_mul_le_of_isSymm_idempotent {P : Matrix m m ℝ} {Q : Matrix n n ℝ}
     (hPs : P.IsSymm) (hPi : P * P = P) (hQs : Q.IsSymm) (hQi : Q * Q = Q)
     (Z : Matrix m n ℝ) :
     ‖P * Z * Q‖ ≤ ‖Z‖ :=
-  (frobenius_norm_mul_right_le_of_isSymm_idempotent hQs hQi (P * Z)).trans
-    (frobenius_norm_mul_le_of_isSymm_idempotent hPs hPi Z)
+  have hP : IsStarProjection P :=
+    ⟨hPi, by
+      rw [isSelfAdjoint_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hPs.eq]⟩
+  have hQ : IsStarProjection Q :=
+    ⟨hQi, by
+      rw [isSelfAdjoint_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hQs.eq]⟩
+  (hQ.frobenius_norm_mul_le_right (P * Z)).trans (hP.frobenius_norm_mul_le_left Z)
 
 end OrthoRangeBasis
 
@@ -905,7 +886,7 @@ private lemma rangeProjector_eq_one_of_rank_eq_card [DecidableEq m] {Y : Matrix 
     (hY : Y.rank = Fintype.card m) : Y.rangeProjector = 1 := by
   have htop : LinearMap.range Y.mulVecLin = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [← Matrix.rank, hY, Module.finrank_fintype_fun_eq_card]
+    rw [Y.finrank_range_mulVecLin, hY, Module.finrank_fintype_fun_eq_card]
   have hone : LinearMap.range (1 : Matrix m m ℝ).mulVecLin = ⊤ := by
     rw [mulVecLin_one, LinearMap.range_id]
   rw [rangeProjector_eq_of_range_eq (htop.trans hone.symm), rangeProjector_one]

@@ -554,7 +554,7 @@ theorem IsTree.isTightGeodesicFamily {V : Type*} {G : SimpleGraph V} (hT : G.IsT
     fun x y ↦ ⟨hT.connected.geodesicWalk x y, hT.connected.isGeodesic_geodesicWalk x y⟩,
     fun _ _ _ hp ↦ hp, fun _ _ _ hp ↦ hp.reverse, fun _ _ _ _ _ _ hp hq ↦ hp.subwalk hq,
     fun {x y z p₁ p₂ p₃} hp₁ _ _ w hw ↦ ?_, fun x y z r d hzx hzy ↦ ?_⟩
-  · have hp₁_eq : p₁ = (p₂.append p₃).toPath.1 := congrArg Subtype.val
+  · have hp₁_eq : p₁ = (p₂.append p₃).toPath.val := congrArg Subtype.val
       ((hT.isAcyclic.subsingleton_path x y).elim ⟨p₁, hp₁.isPath⟩ (p₂.append p₃).toPath)
     have hw_app := Walk.support_toPath_subset_support _ (hp₁_eq ▸ hw)
     rw [Walk.support_append] at hw_app
@@ -570,7 +570,7 @@ theorem IsTree.isTightGeodesicFamily {V : Type*} {G : SimpleGraph V} (hT : G.IsT
     · rintro ⟨x', y', hxx', hyy', p', hp', hv⟩
       let qx := hT.connected.geodesicWalk x x'; let qy := hT.connected.geodesicWalk y y'
       let W : G.Walk x' y' := qx.reverse.append (p₀.append qy)
-      have hp'_eq : p' = W.toPath.1 :=
+      have hp'_eq : p' = W.toPath.val :=
         congrArg Subtype.val ((hT.isAcyclic.subsingleton_path x' y').elim ⟨p', hp'.isPath⟩ W.toPath)
       have hvW : v ∈ W.support := Walk.support_toPath_subset_support W (hp'_eq ▸ hv)
       rw [Walk.support_append] at hvW

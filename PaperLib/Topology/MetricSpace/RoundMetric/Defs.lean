@@ -40,6 +40,11 @@ Foundational definitions, isometric and homeomorphic invariance, and canonical i
   `Metric.IsStrictlyBallConvexLinearMetric.toIsBallConvexLinearMetric`,
   `Metric.instIsStrictlyConvexLinearMetricOfStrictConvexSpace`,
   `Metric.instIsStrictlyBallConvexLinearMetricOfStrictConvexSpace`.
+
+## References
+
+* Jitender Singh, T. D. Narang, *Round and sleek subspaces of linear metric spaces and metric
+  spaces*, arXiv:2209.03101 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

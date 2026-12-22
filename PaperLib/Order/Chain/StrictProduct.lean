@@ -96,6 +96,8 @@ below `s`.
   Cambridge University Press.
 - R. P. Stanley, *Enumerative Combinatorics, Volume 1* (2012), 2nd ed., Cambridge Studies in
   Advanced Mathematics **49**, Cambridge University Press, ISBN 978-1-107-60262-5.
+* Shen-Fu Tsai, *Saturation of multidimensional 0-1 matrices*, arXiv:2208.12682 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,20 +403,20 @@ subtype of canonical origins `diagOrigins n`. -/
   toFun :=
     Quotient.lift (fun x ↦ ⟨diagOrigin x, diagOrigin_mem_diagOrigins x⟩)
       (fun _ _ h ↦ Subtype.ext (sameDiagonal_iff_diagOrigin_eq.mp h))
-  invFun v := Quotient.mk (sameDiagonalSetoid (n := n)) v.1
+  invFun v := Quotient.mk (sameDiagonalSetoid (n := n)) v.val
   left_inv := Quotient.ind fun x ↦ Quotient.sound (sameDiagonal_diagOrigin x).symm
   right_inv := fun ⟨_, hv⟩ ↦ Subtype.ext (diagOrigin_eq_self_of_mem_diagOrigins hv)
 
 @[simp]
 theorem diagonalQuotEquivDiagOrigins_apply_mk [Nonempty ι] {n : ι → ℕ}
     (x : ∀ i : ι, Fin (n i)) :
-    (diagonalQuotEquivDiagOrigins (Quotient.mk (sameDiagonalSetoid (n := n)) x)).1 =
+    (diagonalQuotEquivDiagOrigins (Quotient.mk (sameDiagonalSetoid (n := n)) x)).val =
       diagOrigin x := rfl
 
 @[simp]
 theorem diagonalQuotEquivDiagOrigins_symm_apply [Nonempty ι] {n : ι → ℕ}
     (v : {v // v ∈ diagOrigins n}) :
-    diagonalQuotEquivDiagOrigins.symm v = Quotient.mk (sameDiagonalSetoid (n := n)) v.1 := rfl
+    diagonalQuotEquivDiagOrigins.symm v = Quotient.mk (sameDiagonalSetoid (n := n)) v.val := rfl
 
 /-- Exact cardinality `(∏ i, n i) - ∏ i, (n i - 1)` of the diagonal quotient
 `Quotient (sameDiagonalSetoid (n := n))`. -/

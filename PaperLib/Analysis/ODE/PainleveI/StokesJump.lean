@@ -78,7 +78,7 @@ lemma rotOmega_ne_zero : rotOmega ≠ 0 := by
   rw [rotOmega_def]; exact Complex.exp_ne_zero _
 
 @[simp] lemma rotOmega_pow_five : rotOmega ^ 5 = 1 := by
-  rw [rotOmega_def, ← Complex.exp_nat_mul]
+  rw [rotOmega_def, ← exp_natCast_mul]
   have h : (5 : ℕ) * (((2 * Real.pi / 5 : ℝ) : ℂ) * Complex.I) =
       (2 * Real.pi : ℂ) * Complex.I := by push_cast; ring
   rw [h, Complex.exp_two_pi_mul_I]
@@ -166,7 +166,7 @@ lemma rotOmega_sq_mul_complexBranchTerm_neg (k : ℕ) {x : ℝ} (hx : 0 < x) :
     congr 2; push_cast; ring
   have hphase : rotOmega ^ 2 * Complex.exp (((2 * Real.pi / 5 * r : ℝ) : ℂ) * Complex.I) =
       ((-1 : ℂ) ^ (k + 1)) := by
-    rw [rotOmega_def, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [rotOmega_def, ← exp_natCast_mul, ← Complex.exp_add]
     have harg : (2 : ℕ) * (((2 * Real.pi / 5 : ℝ) : ℂ) * Complex.I) +
         (((2 * Real.pi / 5 * r : ℝ) : ℂ) * Complex.I) =
         (((1 - (k : ℝ)) * Real.pi : ℝ) : ℂ) * Complex.I := by
@@ -176,7 +176,7 @@ lemma rotOmega_sq_mul_complexBranchTerm_neg (k : ℕ) {x : ℝ} (hx : 0 < x) :
         (Real.pi : ℂ) * Complex.I + -((k : ℂ) * ((Real.pi : ℂ) * Complex.I)) := by
       push_cast; ring
     rw [hsplit, Complex.exp_add, Complex.exp_pi_mul_I, Complex.exp_neg,
-      Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+      exp_natCast_mul, Complex.exp_pi_mul_I]
     have hinv : ((-1 : ℂ) ^ k)⁻¹ = (-1 : ℂ) ^ k := by
       rw [← inv_pow, inv_neg, inv_one]
     rw [hinv, pow_succ]; ring

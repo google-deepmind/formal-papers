@@ -39,6 +39,11 @@ parameter subsets in first-order model theory:
   an element $a \in M$ over $X \subseteq M$ and its equivalence with `Set.Definable₁` on $\{a\}$.
 - `FirstOrder.Language.SameTypeOver`, `FirstOrder.Language.sameTypeOverSetoid`: equality of complete
   types over $X \subseteq M$ and the induced setoid on $M$.
+
+## References
+
+* Sergey V. Sudoplatov, *Variations of rigidity*, arXiv:2307.13228 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -595,7 +600,7 @@ theorem exists_nontrivial_not_isStronglyElementarilyHomogeneous :
     (insert x₀ (S : Set (Set ℕ))) ℵ₀ le_rfl hins hcardL hleM
   simp only [Cardinal.lift_id] at hT
   let incl : S ↪ₑ[Language.empty] T :=
-    { toFun := fun z ↦ ⟨z.1, hST (Set.mem_insert_of_mem x₀ z.2)⟩
+    { toFun := fun z ↦ ⟨z.val, hST (Set.mem_insert_of_mem x₀ z.property)⟩
       map_formula' := fun n φ x ↦ by
         rw [← T.subtype.map_formula, ← S.subtype.map_formula]
         rfl }
@@ -614,7 +619,7 @@ theorem exists_nontrivial_not_isStronglyElementarilyHomogeneous :
   have hze : σ z = φ (incl z) := congr_fun hσ z
   rw [hz] at hze
   have hincl : (incl z : Set ℕ) = x₀ := congr_arg Subtype.val (φ.injective hze.symm)
-  exact hx₀ (hincl ▸ z.2)
+  exact hx₀ (hincl ▸ z.property)
 
 /-- Non-tautology witness: there exists a nontrivial structure that is not $\lambda$-homogeneous
 for $\lambda = (\aleph_0)^+$. -/
@@ -645,7 +650,7 @@ theorem sameTypeOver_empty_fin_two_empty_zero_one :
       Sum.elim (Subtype.val : ↥(∅ : Set (Fin 2)) → Fin 2) (fun _ : Unit ↦ (0 : Fin 2)) =
       Sum.elim (Subtype.val : ↥(∅ : Set (Fin 2)) → Fin 2) (fun _ : Unit ↦ (1 : Fin 2)) := by
     ext (x | _)
-    · exact x.2.elim
+    · exact x.property.elim
     · rfl
   rw [sameTypeOver_iff, ← hcomp]
   exact (ElementarilyEquivalentOnTuples.of_elementaryEmbedding sw.toElementaryEmbedding _).symm

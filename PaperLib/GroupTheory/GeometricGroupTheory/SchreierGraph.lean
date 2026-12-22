@@ -197,10 +197,11 @@ theorem endCount_eq_of_toSimpleGraph_eq {M₁ : Graph α β} {M₂ : Graph α β
   let e : M₁.toSimpleGraph ≃g M₂.toSimpleGraph :=
     { toEquiv := f
       map_rel_iff' := fun {u v} ↦ by
-        change (f u ≠ f v ∧ M₂.Adj u.1 v.1) ↔ (u ≠ v ∧ M₁.Adj u.1 v.1)
+        change (f u ≠ f v ∧ M₂.Adj u.val v.val) ↔ (u ≠ v ∧ M₁.Adj u.val v.val)
         by_cases huv : u = v
         · subst huv; simp
-        · simp [f.injective.ne_iff, huv, hadj u.1 v.1 u.2 v.2 (Subtype.coe_ne_coe.mpr huv)] }
+        · simp [f.injective.ne_iff, huv, hadj u.val v.val u.property v.property
+            (Subtype.coe_ne_coe.mpr huv)] }
   exact e.endCount_eq
 
 /-- For any simple graph $G$, `Graph.ofSimpleGraph G` has the same combinatorial end count as
@@ -312,8 +313,8 @@ theorem endCount_eq_enatCard_end (G : SimpleGraph V) [LocallyFinite G] [Fact G.P
       refine lt_of_lt_of_le hnc ?_
       obtain ⟨ι, hι⟩ := Infinite.exists_subset_card_eq G.end (c + 1)
       obtain ⟨K₀, -, hinjOn⟩ := exists_finset_injOn_endEval G ι ∅
-      have hinj : Function.Injective (fun x : ι ↦ G.endEval K₀ x.1) :=
-        fun x y h ↦ Subtype.ext (hinjOn x.2 y.2 h)
+      have hinj : Function.Injective (fun x : ι ↦ G.endEval K₀ x.val) :=
+        fun x y h ↦ Subtype.ext (hinjOn x.property y.property h)
       calc ((c + 1 : ℕ) : ℕ∞) = (Fintype.card ι : ℕ∞) := by rw [Fintype.card_coe, hι]
         _ = ENat.card ι := (ENat.card_eq_coe_fintype_card).symm
         _ ≤ ENat.card {C : G.ComponentCompl (K₀ : Set V) // (C : Set V).Infinite} :=
@@ -386,37 +387,38 @@ are pairwise disjoint, partition $V \setminus K_0$, and have no edges between di
 `G.endCount = Fintype.card I`. -/
 theorem endCount_eq_of_ray_decomposition (G : SimpleGraph V) [LocallyFinite G]
     [Fact G.Preconnected] {I : Type*} [Fintype I] (K₀ : Finset V) (r : I → G.Ray)
-    (hdisj : Pairwise fun i j ↦ Disjoint (Set.range (r i).1) (Set.range (r j).1))
-    (hpart : (K₀ : Set V)ᶜ = ⋃ i : I, Set.range (r i).1)
-    (hnoedge : ∀ i j : I, i ≠ j → ∀ u ∈ Set.range (r i).1, ∀ v ∈ Set.range (r j).1, ¬ G.Adj u v) :
+    (hdisj : Pairwise fun i j ↦ Disjoint (Set.range (r i).val) (Set.range (r j).val))
+    (hpart : (K₀ : Set V)ᶜ = ⋃ i : I, Set.range (r i).val)
+    (hnoedge : ∀ i j : I, i ≠ j →
+        ∀ u ∈ Set.range (r i).val, ∀ v ∈ Set.range (r j).val, ¬ G.Adj u v) :
     G.endCount = Fintype.card I := by
   classical
-  have hr_notK₀ : ∀ (i : I) (n : ℕ), (r i).1 n ∉ (K₀ : Set V) := fun i n hmem ↦
-    (hpart ▸ Set.mem_iUnion.mpr ⟨i, n, rfl⟩ : (r i).1 n ∈ (K₀ : Set V)ᶜ) hmem
+  have hr_notK₀ : ∀ (i : I) (n : ℕ), (r i).val n ∉ (K₀ : Set V) := fun i n hmem ↦
+    (hpart ▸ Set.mem_iUnion.mpr ⟨i, n, rfl⟩ : (r i).val n ∈ (K₀ : Set V)ᶜ) hmem
   have hrange_eq_comp : ∀ i : I,
       (((r i).endComponent K₀.finite_toSet : G.ComponentCompl (K₀ : Set V)) : Set V) =
-        Set.range (r i).1 := by
+        Set.range (r i).val := by
     intro i
-    have hback : ∀ d m : ℕ, (r i).1 (m + d) ∈ (r i).endComponent K₀.finite_toSet →
-        (r i).1 m ∈ (r i).endComponent K₀.finite_toSet := by
+    have hback : ∀ d m : ℕ, (r i).val (m + d) ∈ (r i).endComponent K₀.finite_toSet →
+        (r i).val m ∈ (r i).endComponent K₀.finite_toSet := by
       intro d
       induction d with
       | zero => intro m hm; simpa using hm
       | succ d ih =>
         intro m hm
-        have h1 : (r i).1 (m + 1) ∈ (r i).endComponent K₀.finite_toSet :=
+        have h1 : (r i).val (m + 1) ∈ (r i).endComponent K₀.finite_toSet :=
           ih (m + 1) (by simpa [Nat.add_assoc, Nat.add_comm 1 d] using hm)
-        exact ComponentCompl.mem_of_adj ((r i).1 (m + 1)) ((r i).1 m) h1 (hr_notK₀ i m)
+        exact ComponentCompl.mem_of_adj ((r i).val (m + 1)) ((r i).val m) h1 (hr_notK₀ i m)
           ((r i).adj m).symm
-    have hall_mem : ∀ n : ℕ, (r i).1 n ∈ (r i).endComponent K₀.finite_toSet := by
+    have hall_mem : ∀ n : ℕ, (r i).val n ∈ (r i).endComponent K₀.finite_toSet := by
       obtain ⟨N, hN⟩ := (r i).eventually_mem_endComponent K₀.finite_toSet
-      have h0 : (r i).1 0 ∈ (r i).endComponent K₀.finite_toSet :=
+      have h0 : (r i).val 0 ∈ (r i).endComponent K₀.finite_toSet :=
         hback N 0 (by simpa using hN N le_rfl)
       intro n
       induction n with
       | zero => exact h0
       | succ k ih =>
-        exact ComponentCompl.mem_of_adj ((r i).1 k) ((r i).1 (k + 1)) ih (hr_notK₀ i (k + 1))
+        exact ComponentCompl.mem_of_adj ((r i).val k) ((r i).val (k + 1)) ih (hr_notK₀ i (k + 1))
           ((r i).adj k)
     ext v
     constructor
@@ -428,7 +430,8 @@ theorem endCount_eq_of_ray_decomposition (G : SimpleGraph V) [LocallyFinite G]
       · exact hij ▸ hj
       · exfalso
         obtain ⟨p, hp⟩ := ((r i).endComponent K₀.finite_toSet).exists_walk_mem (hall_mem 0) hv
-        obtain ⟨e, he_darts, he_fst, he_snd⟩ := p.exists_boundary_dart (Set.range (r i).1) ⟨0, rfl⟩
+        obtain ⟨e, he_darts, he_fst, he_snd⟩ :=
+            p.exists_boundary_dart (Set.range (r i).val) ⟨0, rfl⟩
           (fun hvi ↦ Set.disjoint_left.mp (hdisj hij) hj hvi)
         have he_snd_compl : e.snd ∈ (K₀ : Set V)ᶜ :=
           ((r i).endComponent K₀.finite_toSet).notMem_of_mem
@@ -455,13 +458,13 @@ theorem endCount_eq_of_ray_decomposition (G : SimpleGraph V) [LocallyFinite G]
         ComponentCompl.pairwise_disjoint.eq
           (Set.not_disjoint_iff.mpr ⟨v, hv, (hrange_eq_comp i).symm ▸ hi⟩)
       let M : Finset V := K₀ ∪ X
-      have hω_M_sub : («end».component ω.toEnd M : Set V) ⊆ Set.range (r i).1 := by
+      have hω_M_sub : («end».component ω.toEnd M : Set V) ⊆ Set.range (r i).val := by
         rw [← hrange_eq_comp i, ← hω_K₀, ← GraphEnd.toEnd_component]
         exact «end».component_subset_of_subset ω.toEnd Finset.subset_union_left
       obtain ⟨N, hN⟩ := (r i).eventually_mem_endComponent M.finite_toSet
       have htail_cofin :
-          (Set.range (r i).1 \ («end».component (r i).toEnd.toEnd M : Set V)).Finite := by
-        refine ((Finset.range N).finite_toSet.image (r i).1).subset ?_
+          (Set.range (r i).val \ («end».component (r i).toEnd.toEnd M : Set V)).Finite := by
+        refine ((Finset.range N).finite_toSet.image (r i).val).subset ?_
         rintro _ ⟨⟨n, rfl⟩, hnot⟩
         refine ⟨n, ?_, rfl⟩
         by_contra hge
@@ -470,7 +473,7 @@ theorem endCount_eq_of_ray_decomposition (G : SimpleGraph V) [LocallyFinite G]
       have hω_inf : («end».component ω.toEnd M : Set V).Infinite :=
         «end».component_infinite ω.toEnd M
       have hnot_sub : ¬ («end».component ω.toEnd M : Set V) ⊆
-          Set.range (r i).1 \ («end».component (r i).toEnd.toEnd M : Set V) :=
+          Set.range (r i).val \ («end».component (r i).toEnd.toEnd M : Set V) :=
         fun hsub ↦ hω_inf (htail_cofin.subset hsub)
       obtain ⟨x, hxω, hx_not⟩ := Set.not_subset.mp hnot_sub
       have hxr : x ∈ «end».component (r i).toEnd.toEnd M := by
@@ -676,13 +679,13 @@ and `SimpleGraph.rightSchreier Γ S`. -/
       SimpleGraph.rightSchreier Γ (X := X) S where
   toEquiv := Equiv.Set.univ X
   map_rel_iff' {u v} := by
-    change (SimpleGraph.rightSchreier Γ S).Adj u.1 v.1 ↔
-      u ≠ v ∧ (Graph.rightSchreier Γ S).Adj u.1 v.1
+    change (SimpleGraph.rightSchreier Γ S).Adj u.val v.val ↔
+      u ≠ v ∧ (Graph.rightSchreier Γ S).Adj u.val v.val
     rw [SimpleGraph.rightSchreier_adj, Graph.rightSchreier_adj_iff, Subtype.coe_ne_coe]
 
 @[grind =] lemma rightSchreierToSimpleGraphIso_apply (Γ : Type*) [Group Γ] {X : Type*}
     [MulAction Γᵐᵒᵖ X] (S : Set Γ) (x : V(Graph.rightSchreier Γ (X := X) S)) :
-    rightSchreierToSimpleGraphIso Γ S x = x.1 := rfl
+    rightSchreierToSimpleGraphIso Γ S x = x.val := rfl
 
 /-- The multigraph Schreier graph and simple Schreier graph have identical combinatorial end
 counts. -/
@@ -1125,13 +1128,13 @@ to `SimpleGraph.endCount (SimpleGraph.cosetSchreier H S)` for any finite generat
 $\Gamma$ (and `0` if $\Gamma$ is not finitely generated). -/
 @[expose] noncomputable def pairEndCount (Γ : Type*) [Group Γ] (H : Subgroup Γ) : ℕ∞ :=
   ⨆ S : {S : Set Γ // S.Finite ∧ Subgroup.closure S = ⊤},
-    (SimpleGraph.cosetSchreier H S.1).endCount
+    (SimpleGraph.cosetSchreier H S.val).endCount
 
 /-- Definitional expansion of `Group.pairEndCount`. -/
 lemma pairEndCount_def (Γ : Type*) [Group Γ] (H : Subgroup Γ) :
     pairEndCount Γ H =
       ⨆ S : {S : Set Γ // S.Finite ∧ Subgroup.closure S = ⊤},
-        (SimpleGraph.cosetSchreier H S.1).endCount := rfl
+        (SimpleGraph.cosetSchreier H S.val).endCount := rfl
 
 /-- For any finite generating set $S$ of $\Gamma$, `Group.pairEndCount Γ H` equals the
 combinatorial end count of `SimpleGraph.cosetSchreier H S`. -/
@@ -1140,16 +1143,17 @@ theorem pairEndCount_eq_endCount_cosetSchreier {Γ : Type*} [Group Γ] (H : Subg
     pairEndCount Γ H = (SimpleGraph.cosetSchreier H S).endCount := by
   rw [pairEndCount_def]
   apply le_antisymm
-  · refine iSup_le fun T ↦ le_of_eq (SimpleGraph.endCount_cosetSchreier_eq H T.2.1 hFin T.2.2 hGen)
+  · refine iSup_le fun T ↦ le_of_eq
+      (SimpleGraph.endCount_cosetSchreier_eq H T.property.1 hFin T.property.2 hGen)
   · exact le_iSup (fun T : {S : Set Γ // S.Finite ∧ Subgroup.closure S = ⊤} ↦
-      (SimpleGraph.cosetSchreier H T.1).endCount) ⟨S, hFin, hGen⟩
+      (SimpleGraph.cosetSchreier H T.val).endCount) ⟨S, hFin, hGen⟩
 
 /-- When $\Gamma$ is not finitely generated, `Group.pairEndCount Γ H = 0`. -/
 theorem pairEndCount_eq_zero_of_not_fg {Γ : Type*} [Group Γ] (H : Subgroup Γ)
     (hnot : ¬ Group.FG Γ) : pairEndCount Γ H = 0 := by
   rw [pairEndCount_def]
   refine le_antisymm (iSup_le fun T ↦ ?_) bot_le
-  exact (hnot (Group.fg_iff.mpr ⟨T.1, T.2.2, T.2.1⟩)).elim
+  exact (hnot (Group.fg_iff.mpr ⟨T.val, T.property.2, T.property.1⟩)).elim
 
 end Group
 
@@ -1177,7 +1181,7 @@ theorem endCount_hasse_int : (hasse ℤ).endCount = 2 := by
         fun n ↦ adj_hasse_int_iff.mpr (Or.inl (by push_cast; omega))⟩,
       ⟨fun n ↦ -((n : ℤ) + 1), fun m n (h : -((m : ℤ) + 1) = -((n : ℤ) + 1)) ↦ by omega,
         fun n ↦ adj_hasse_int_iff.mpr (Or.inr (by push_cast; omega))⟩]
-  have hdisj : Pairwise fun i j : Fin 2 ↦ Disjoint (Set.range (r i).1) (Set.range (r j).1) := by
+  have hdisj : Pairwise fun i j : Fin 2 ↦ Disjoint (Set.range (r i).val) (Set.range (r j).val) := by
     intro i j hij
     rw [Set.disjoint_left]
     fin_cases i <;> fin_cases j
@@ -1185,7 +1189,7 @@ theorem endCount_hasse_int : (hasse ℤ).endCount = 2 := by
     · rintro z ⟨n, rfl⟩ ⟨m, hm⟩; dsimp [r] at hm; omega
     · rintro z ⟨n, rfl⟩ ⟨m, hm⟩; dsimp [r] at hm; omega
     · exact absurd rfl hij
-  have hpart : (({(0 : ℤ)} : Finset ℤ) : Set ℤ)ᶜ = ⋃ i : Fin 2, Set.range (r i).1 := by
+  have hpart : (({(0 : ℤ)} : Finset ℤ) : Set ℤ)ᶜ = ⋃ i : Fin 2, Set.range (r i).val := by
     ext z
     simp only [Finset.coe_singleton, Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_iUnion,
       Set.mem_range]
@@ -1196,7 +1200,7 @@ theorem endCount_hasse_int : (hasse ℤ).endCount = 2 := by
       · exact ⟨0, (z - 1).toNat, by dsimp [r]; omega⟩
     · rintro ⟨i, n, rfl⟩
       fin_cases i <;> dsimp [r] <;> omega
-  have hnoedge : ∀ i j : Fin 2, i ≠ j → ∀ u ∈ Set.range (r i).1, ∀ v ∈ Set.range (r j).1,
+  have hnoedge : ∀ i j : Fin 2, i ≠ j → ∀ u ∈ Set.range (r i).val, ∀ v ∈ Set.range (r j).val,
       ¬ (hasse ℤ).Adj u v := by
     intro i j hij u hu v hv hadj
     rw [adj_hasse_int_iff] at hadj

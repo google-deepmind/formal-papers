@@ -377,11 +377,11 @@ private theorem subsetLoopComplex_one (S : Set ℕ) : subsetLoopComplex S 1 = 0 
 
 private theorem subsetLoopComplex_mem_hawaiianEarringSet (S : Set ℕ) (t : I) :
     subsetLoopComplex S t ∈ hawaiianEarringSet := by
-  rcases eq_or_lt_of_le (t.2.2 : (t : ℝ) ≤ 1) with ht1 | ht1
+  rcases eq_or_lt_of_le (t.property.2 : (t : ℝ) ≤ 1) with ht1 | ht1
   · have ht_eq : t = 1 := Subtype.ext ht1
     rw [ht_eq, subsetLoopComplex_one]
     exact mem_hawaiianEarringSet_iff.mpr ⟨0, zero_mem_hawaiianPetalSet 0⟩
-  · obtain ⟨n, htn⟩ := exists_dyadic_interval t.2.1 ht1
+  · obtain ⟨n, htn⟩ := exists_dyadic_interval t.property.1 ht1
     rw [subsetLoopComplex_eq_of_mem_Icc S htn]
     exact mem_hawaiianEarringSet_iff.mpr ⟨n, dyadicTerm_mem_hawaiianPetalSet S n t⟩
 
@@ -394,10 +394,10 @@ private theorem tendstoUniformly_subsetLoopComplex (S : Set ℕ) :
   have hbound : 2 / ((N : ℝ) + 1) < ε := by
     rw [div_lt_iff₀ (by positivity)]
     have := (div_lt_iff₀ hε).mp hN₀; have := Nat.cast_le (α := ℝ).mpr hN; nlinarith
-  rcases eq_or_lt_of_le (t.2.2 : (t : ℝ) ≤ 1) with ht1 | ht1
+  rcases eq_or_lt_of_le (t.property.2 : (t : ℝ) ≤ 1) with ht1 | ht1
   · have ht_eq : t = 1 := Subtype.ext ht1
     rw [ht_eq]; simpa [subsetLoopComplex_one, dyadicTerm_one] using hε
-  · obtain ⟨n, htn⟩ := exists_dyadic_interval t.2.1 ht1
+  · obtain ⟨n, htn⟩ := exists_dyadic_interval t.property.1 ht1
     have htsum := subsetLoopComplex_eq_of_mem_Icc S htn
     rcases lt_or_ge n N with hnN | hnN
     · have hsum : ∑ m ∈ Finset.range N, dyadicTerm S m t = dyadicTerm S n t :=
@@ -452,9 +452,9 @@ theorem subsetLoop_apply_of_mem_dyadic_of_notMem {S : Set ℕ} {n : ℕ} (hn : n
 
 private theorem pinchRetract_subsetLoop_of_notMem {S : Set ℕ} {n : ℕ} (hn : n ∉ S) (t : I) :
     pinchRetract n (subsetLoop S t) = 1 := by
-  rcases eq_or_lt_of_le (t.2.2 : (t : ℝ) ≤ 1) with ht1 | ht1
+  rcases eq_or_lt_of_le (t.property.2 : (t : ℝ) ≤ 1) with ht1 | ht1
   · have ht_eq : t = 1 := Subtype.ext ht1; rw [ht_eq, Path.target, pinchRetract_zero]
-  · obtain ⟨m, htm⟩ := exists_dyadic_interval t.2.1 ht1
+  · obtain ⟨m, htm⟩ := exists_dyadic_interval t.property.1 ht1
     rcases eq_or_ne m n with rfl | hmn
     · rw [subsetLoop_apply_of_mem_dyadic_of_notMem hn htm.1 htm.2, pinchRetract_zero]
     · refine pinchRetract_of_mem_hawaiianPetalSet_ne hmn ?_
@@ -463,12 +463,12 @@ private theorem pinchRetract_subsetLoop_of_notMem {S : Set ℕ} {n : ℕ} (hn : 
 
 private theorem pinchRetract_subsetLoop_of_mem {S : Set ℕ} {n : ℕ} (hn : n ∈ S) (t : I) :
     pinchRetract n (subsetLoop S t) = Circle.exp (2 * Real.pi * clampedAffine n (t : ℝ)) := by
-  rcases eq_or_lt_of_le (t.2.2 : (t : ℝ) ≤ 1) with ht1 | ht1
+  rcases eq_or_lt_of_le (t.property.2 : (t : ℝ) ≤ 1) with ht1 | ht1
   · have ht_eq : t = 1 := Subtype.ext ht1
     have h1 : clampedAffine n ((1 : I) : ℝ) = 1 :=
       clampedAffine_of_right_le (dyadicRight_lt_one n).le
     rw [ht_eq, Path.target, pinchRetract_zero, h1, mul_one, Circle.exp_two_pi]
-  · obtain ⟨m, htm⟩ := exists_dyadic_interval t.2.1 ht1
+  · obtain ⟨m, htm⟩ := exists_dyadic_interval t.property.1 ht1
     rcases eq_or_ne m n with rfl | hmn
     · have heq : subsetLoop S t =
           petalIncl m (Circle.exp (2 * Real.pi * clampedAffine m (t : ℝ))) := by

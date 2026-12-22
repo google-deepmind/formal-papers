@@ -64,7 +64,7 @@ private theorem vertexOf_rot_pow (M : RibbonGraph.{0}) (j : ℕ) (d : M.D) :
 
 /-- The `j`-th dart incident to vertex `v : M.Vertex` in cyclic `M.rot` order. -/
 def vertCycleDart (M : RibbonGraph.{0}) (v : M.Vertex) (j : Fin (M.vertexDegree v)) : M.D :=
-  (M.rot ^ j.1) (vertBaseDart M v)
+  (M.rot ^ j.val) (vertBaseDart M v)
 
 @[simp]
 theorem vertexOf_vertCycleDart (M : RibbonGraph.{0}) (v : M.Vertex) (j : Fin (M.vertexDegree v)) :
@@ -76,10 +76,10 @@ theorem vertCycleDart_injective (M : RibbonGraph.{0}) (v : M.Vertex) :
   intro j₁ j₂ h
   have hper : Function.minimalPeriod M.rot (vertBaseDart M v) = M.vertexDegree v := by
     rw [← M.vertexDegree_vertexOf_eq_minimalPeriod, vertexOf_vertBaseDart]
-  have hiter : M.rot^[j₁.1] (vertBaseDart M v) = M.rot^[j₂.1] (vertBaseDart M v) := by
+  have hiter : M.rot^[j₁.val] (vertBaseDart M v) = M.rot^[j₂.val] (vertBaseDart M v) := by
     simpa only [vertCycleDart, Equiv.Perm.coe_pow] using h
   exact Fin.ext ((Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-    (hper.symm ▸ j₁.2) (hper.symm ▸ j₂.2)).mp hiter)
+    (hper.symm ▸ j₁.isLt) (hper.symm ▸ j₂.isLt)).mp hiter)
 
 private theorem exists_lt_minimalPeriod_of_sameCycle_rot {α : Type*} {g : Equiv.Perm α} {x y : α}
     (hp : 0 < Function.minimalPeriod g x) (hsc : g.SameCycle x y) :
@@ -112,10 +112,10 @@ theorem existsUnique_vertCycleDart (M : RibbonGraph.{0}) (d : M.D) :
   exact ⟨⟨m, hper ▸ hm_lt⟩, hm_eq, fun j hj ↦
     vertCycleDart_injective M (M.vertexOf d) (hj.trans hm_eq.symm)⟩
 private theorem finRotate_val_eq' {m : ℕ} (hm : 0 < m) (j : Fin m) :
-    (finRotate m j).1 = if j.1 + 1 < m then j.1 + 1 else 0 := by
+    (finRotate m j).val = if j.val + 1 < m then j.val + 1 else 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
   split_ifs with h
-  · exact congrArg Fin.val (finRotate_of_lt (show j.1 < n by omega))
+  · exact congrArg Fin.val (finRotate_of_lt (show j.val < n by omega))
   · rw [show j = Fin.last n from Fin.ext (by simp [Fin.val_last]; omega), finRotate_last]; rfl
 theorem rot_vertCycleDart (M : RibbonGraph.{0}) (v : M.Vertex) (j : Fin (M.vertexDegree v)) :
     M.rot (vertCycleDart M v j) = vertCycleDart M v (finRotate (M.vertexDegree v) j) := by
@@ -125,7 +125,7 @@ theorem rot_vertCycleDart (M : RibbonGraph.{0}) (v : M.Vertex) (j : Fin (M.verte
     finRotate_val_eq' (M.vertexDegree_pos v)]
   split_ifs with hlt
   · rfl
-  · rw [pow_zero, Equiv.Perm.one_apply, show j.1 + 1 = M.vertexDegree v by omega, ← hper]
+  · rw [pow_zero, Equiv.Perm.one_apply, show j.val + 1 = M.vertexDegree v by omega, ← hper]
     exact Function.iterate_minimalPeriod
 
 /-- Ribbon-graph identity `M.edgeRev (M.facePerm⁻¹ d) = M.rot d`. -/
@@ -166,29 +166,29 @@ theorem sum_vertSectorAngle (M : RibbonGraph.{0}) (v : M.Vertex) :
 
 /-- Cumulative Euclidean angle offset `Θ_j = ∑_{i < j} vertSectorAngle M v i` for `j ≤ m`. -/
 def vertAngularOffset (M : RibbonGraph.{0}) (v : M.Vertex) (j : ℕ) : ℝ :=
-  ∑ i : Fin (M.vertexDegree v), if i.1 < j then vertSectorAngle M v i else 0
+  ∑ i : Fin (M.vertexDegree v), if i.val < j then vertSectorAngle M v i else 0
 @[simp]
 theorem vertAngularOffset_zero (M : RibbonGraph.{0}) (v : M.Vertex) :
     vertAngularOffset M v 0 = 0 := by simp [vertAngularOffset]
 theorem vertAngularOffset_succ (M : RibbonGraph.{0}) (v : M.Vertex) (j : Fin (M.vertexDegree v)) :
-    vertAngularOffset M v (j.1 + 1) = vertAngularOffset M v j.1 + vertSectorAngle M v j := by
+    vertAngularOffset M v (j.val + 1) = vertAngularOffset M v j.val + vertSectorAngle M v j := by
   rw [show vertSectorAngle M v j =
       ∑ i : Fin (M.vertexDegree v), if i = j then vertSectorAngle M v i else 0 by simp,
     vertAngularOffset, vertAngularOffset, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases hij : i = j
   · subst hij; simp
-  · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-    have heq : (i.1 < j.1 + 1) ↔ (i.1 < j.1) := by omega
-    by_cases hlt : i.1 < j.1
+  · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+    have heq : (i.val < j.val + 1) ↔ (i.val < j.val) := by omega
+    by_cases hlt : i.val < j.val
     · simp [hlt, heq.mpr hlt, hij]
     · simp [hlt, mt heq.mp hlt, hij]
 theorem vertAngularOffset_full (M : RibbonGraph.{0}) (v : M.Vertex) :
     vertAngularOffset M v (M.vertexDegree v) = equilateralVertexAngle M v := by
   simp only [vertAngularOffset]
   have h : ∀ i : Fin (M.vertexDegree v),
-      (if i.1 < M.vertexDegree v then vertSectorAngle M v i else 0) = vertSectorAngle M v i :=
-    fun i ↦ by simp [i.2]
+      (if i.val < M.vertexDegree v then vertSectorAngle M v i else 0) = vertSectorAngle M v i :=
+    fun i ↦ by simp [i.isLt]
   simp_rw [h]; exact sum_vertSectorAngle M v
 theorem vertAngularOffset_strictMono (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f) (v : M.Vertex) :
     StrictMonoOn (vertAngularOffset M v) (Set.Iic (M.vertexDegree v)) := by
@@ -438,11 +438,11 @@ theorem vertUnfoldedAngle_bounds (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
 theorem existsUnique_vertSector (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (v : M.Vertex) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ_lt : θ < equilateralVertexAngle M v) :
     ∃! j : Fin (M.vertexDegree v),
-      vertAngularOffset M v j.1 ≤ θ ∧ θ < vertAngularOffset M v (j.1 + 1) := by
+      vertAngularOffset M v j.val ≤ θ ∧ θ < vertAngularOffset M v (j.val + 1) := by
   have hmono := vertAngularOffset_strictMono hface v
   have hfull : θ < vertAngularOffset M v (M.vertexDegree v) := by rwa [vertAngularOffset_full]
   have hex : ∃ j : Fin (M.vertexDegree v),
-      vertAngularOffset M v j.1 ≤ θ ∧ θ < vertAngularOffset M v (j.1 + 1) := by
+      vertAngularOffset M v j.val ≤ θ ∧ θ < vertAngularOffset M v (j.val + 1) := by
     by_contra hno; push Not at hno
     have hall : ∀ n ≤ M.vertexDegree v, vertAngularOffset M v n ≤ θ := fun n hn ↦ by
       induction n with
@@ -451,12 +451,12 @@ theorem existsUnique_vertSector (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     linarith [hall (M.vertexDegree v) le_rfl]
   obtain ⟨j, hj⟩ := hex
   refine ⟨j, hj, fun j' hj' ↦ ?_⟩; dsimp only at hj'
-  have hle_step : ∀ {a b : Fin (M.vertexDegree v)}, a.1 < b.1 →
-      vertAngularOffset M v (a.1 + 1) ≤ vertAngularOffset M v b.1 := fun {a b} hlt ↦ by
-    rcases eq_or_lt_of_le (by omega : a.1 + 1 ≤ b.1) with heq' | hlt'
+  have hle_step : ∀ {a b : Fin (M.vertexDegree v)}, a.val < b.val →
+      vertAngularOffset M v (a.val + 1) ≤ vertAngularOffset M v b.val := fun {a b} hlt ↦ by
+    rcases eq_or_lt_of_le (by omega : a.val + 1 ≤ b.val) with heq' | hlt'
     · rw [heq']
     · exact (hmono (by simp only [mem_Iic]; omega) (by simp only [mem_Iic]; omega) hlt').le
-  rcases lt_trichotomy j'.1 j.1 with hlt | heq | hgt
+  rcases lt_trichotomy j'.val j.val with hlt | heq | hgt
   · linarith [hj.1, hj'.2, hle_step hlt]
   · exact Fin.ext heq
   · linarith [hj'.1, hj.2, hle_step hgt]
@@ -516,15 +516,16 @@ vertex `v : M.Vertex`. Sends `0` to `vertexPoint v` and `z ≠ 0` to `equilatera
 the unique sector containing `vertUnfoldedAngle M v z.1`. -/
 def equilateralVertEmbed (hconn : M.IsConnected) (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (v : M.Vertex) (z : vertConeBall M v) : EquilateralSurface M hconn :=
-  if hz : z.1 = 0 then vertexPoint (hconn := hconn) v
+  if hz : z.val = 0 then vertexPoint (hconn := hconn) v
   else
-    let hθ := vertUnfoldedAngle_bounds hface v z.1
+    let hθ := vertUnfoldedAngle_bounds hface v z.val
     let j : Fin (M.vertexDegree v) := (existsUnique_vertSector hface v hθ.1 hθ.2).choose
     let hj := (existsUnique_vertSector hface v hθ.1 hθ.2).choose_spec.1
-    have hφ_lt : vertUnfoldedAngle M v z.1 - vertAngularOffset M v j.1 < vertSectorAngle M v j := by
+    have hφ_lt : vertUnfoldedAngle M v z.val -
+        vertAngularOffset M v j.val < vertSectorAngle M v j := by
       have hsucc := vertAngularOffset_succ M v j; linarith [hj.2]
     equilateralVertSectorEval hconn hface v j (Real.rpow_pos_of_pos (norm_pos_iff.mpr hz) _)
-      (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2) (sub_nonneg.mpr hj.1) hφ_lt
+      (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property) (sub_nonneg.mpr hj.1) hφ_lt
 @[simp]
 theorem equilateralVertEmbed_zero (v : M.Vertex) :
     equilateralVertEmbed hconn hface v ⟨0, zero_mem_vertConeBall M v⟩ =
@@ -534,15 +535,15 @@ theorem equilateralVertEmbed_zero (v : M.Vertex) :
 `vertUnfoldedAngle M v z.1 = vertAngularOffset M v j.1 + φ` with `φ ∈ [0, vertSectorAngle M v j)`,
 `equilateralVertEmbed` evaluates via `equilateralVertSectorEval` at `(j, r, φ)`. -/
 theorem equilateralVertEmbed_eq_of_unfoldedAngle (v : M.Vertex) (z : vertConeBall M v)
-    (hz : z.1 ≠ 0) (j : Fin (M.vertexDegree v)) {φ : ℝ} (hφ0 : 0 ≤ φ)
+    (hz : z.val ≠ 0) (j : Fin (M.vertexDegree v)) {φ : ℝ} (hφ0 : 0 ≤ φ)
     (hφ_lt : φ < vertSectorAngle M v j)
-    (hθ : vertUnfoldedAngle M v z.1 = vertAngularOffset M v j.1 + φ) :
+    (hθ : vertUnfoldedAngle M v z.val = vertAngularOffset M v j.val + φ) :
     equilateralVertEmbed hconn hface v z =
       equilateralVertSectorEval hconn hface v j (Real.rpow_pos_of_pos (norm_pos_iff.mpr hz) _)
-        (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2) hφ0 hφ_lt := by
-  have hb := vertUnfoldedAngle_bounds hface v z.1
-  have hj_mem : vertAngularOffset M v j.1 ≤ vertUnfoldedAngle M v z.1 ∧
-      vertUnfoldedAngle M v z.1 < vertAngularOffset M v (j.1 + 1) := by
+        (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property) hφ0 hφ_lt := by
+  have hb := vertUnfoldedAngle_bounds hface v z.val
+  have hj_mem : vertAngularOffset M v j.val ≤ vertUnfoldedAngle M v z.val ∧
+      vertUnfoldedAngle M v z.val < vertAngularOffset M v (j.val + 1) := by
     rw [hθ, vertAngularOffset_succ]; exact ⟨by linarith, by linarith⟩
   have hj_eq : (existsUnique_vertSector hface v hb.1 hb.2).choose = j :=
     (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.2 j hj_mem |>.symm
@@ -644,16 +645,16 @@ private theorem eq_norm_mul_exp_unfoldedAngle (hface : ∀ f : M.Face, 3 ≤ M.f
         (z.arg : ℂ) * Complex.I + 2 * Real.pi * Complex.I by push_cast; ring,
       Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
     exact (Complex.norm_mul_exp_arg_mul_I z).symm
-private theorem eventually_polar_near_ray {v : M.Vertex} {z₀ : vertConeBall M v} (hz₀ : z₀.1 ≠ 0)
+private theorem eventually_polar_near_ray {v : M.Vertex} {z₀ : vertConeBall M v} (hz₀ : z₀.val ≠ 0)
     {β ε : ℝ} (hε : 0 < ε)
-    (hz₀_rot : z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.1‖ : ℂ)) :
+    (hz₀_rot : z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.val‖ : ℂ)) :
     ∀ᶠ z : vertConeBall M v in 𝓝 z₀,
-      z.1 ≠ 0 ∧ ∃ δ : ℝ, |δ| < ε ∧
-        z.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) =
-          (‖z.1‖ : ℂ) * Complex.exp ((δ : ℂ) * Complex.I) ∧
-        z.1 = (‖z.1‖ : ℂ) * Complex.exp (((β + δ : ℝ) : ℂ) * Complex.I) := by
-  let g : vertConeBall M v → ℂ := fun z ↦ z.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I)
-  have hg_cont : Continuous g := continuous_subtype_val.mul continuous_const
+      z.val ≠ 0 ∧ ∃ δ : ℝ, |δ| < ε ∧
+        z.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) =
+          (‖z.val‖ : ℂ) * Complex.exp ((δ : ℂ) * Complex.I) ∧
+        z.val = (‖z.val‖ : ℂ) * Complex.exp (((β + δ : ℝ) : ℂ) * Complex.I) := by
+  let g : vertConeBall M v → ℂ := fun z ↦ z.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I)
+  have hg_cont : Continuous g := continuous_subtypeVal.mul continuous_const
   have hg_z₀_re : 0 < (g z₀).re := by dsimp only [g]; rw [hz₀_rot]; simp [norm_pos_iff.mpr hz₀]
   have hg_z₀_arg : (g z₀).arg = 0 := by
     dsimp only [g]; rw [hz₀_rot]; exact Complex.arg_ofReal_of_nonneg (norm_nonneg _)
@@ -667,17 +668,17 @@ private theorem eventually_polar_near_ray {v : M.Vertex} {z₀ : vertConeBall M 
     exact abs_lt.mpr hz
   filter_upwards [hnear_re, hnear_arg] with z hz_re hz_arg
   have hgz_ne : g z ≠ 0 := fun h ↦ by rw [h, Complex.zero_re] at hz_re; exact lt_irrefl 0 hz_re
-  have hnorm_g : ‖g z‖ = ‖z.1‖ := by
+  have hnorm_g : ‖g z‖ = ‖z.val‖ := by
     dsimp only [g]; rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-  have hgz_pol : z.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) =
-      (‖z.1‖ : ℂ) * Complex.exp (((g z).arg : ℂ) * Complex.I) := by
+  have hgz_pol : z.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) =
+      (‖z.val‖ : ℂ) * Complex.exp (((g z).arg : ℂ) * Complex.I) := by
     have h1 := (Complex.norm_mul_exp_arg_mul_I (g z)).symm; rwa [hnorm_g] at h1
-  have hz_pol : z.1 = (‖z.1‖ : ℂ) * Complex.exp (((β + (g z).arg : ℝ) : ℂ) * Complex.I) := by
+  have hz_pol : z.val = (‖z.val‖ : ℂ) * Complex.exp (((β + (g z).arg : ℝ) : ℂ) * Complex.I) := by
     have h1 := congrArg (· * Complex.exp ((β : ℂ) * Complex.I)) hgz_pol
     rw [mul_assoc, ← Complex.exp_add,
       show ((-β : ℝ) : ℂ) * Complex.I + (β : ℂ) * Complex.I = 0 by push_cast; ring,
       Complex.exp_zero, mul_one, mul_assoc, ← Complex.exp_add] at h1
-    refine h1.trans (congrArg ((‖z.1‖ : ℂ) * Complex.exp ·) ?_)
+    refine h1.trans (congrArg ((‖z.val‖ : ℂ) * Complex.exp ·) ?_)
     push_cast; ring
   exact ⟨fun h ↦ hgz_ne (by simp [g, h]), (g z).arg, hz_arg, hgz_pol, hz_pol⟩
 
@@ -687,39 +688,39 @@ neighborhood of `z₀`, `equilateralVertEmbed` agrees with
 `equilateralSpokeEmbed (M.facePerm⁻¹ d_j) ∘ spokeRotFromNext k_j ∘ (exp(i φ₀) * vertBranchPower β)`
 with `z₀ * exp(-i β) ∈ slitPlane`. -/
 theorem equilateralVertEmbed_eventuallyEq_spoke (v : M.Vertex) (z₀ : vertConeBall M v)
-    (hz₀ : z₀.1 ≠ 0) (j : Fin (M.vertexDegree v))
-    (hgt : vertAngularOffset M v j.1 < vertUnfoldedAngle M v z₀.1)
-    (hlt : vertUnfoldedAngle M v z₀.1 < vertAngularOffset M v (j.1 + 1)) :
+    (hz₀ : z₀.val ≠ 0) (j : Fin (M.vertexDegree v))
+    (hgt : vertAngularOffset M v j.val < vertUnfoldedAngle M v z₀.val)
+    (hlt : vertUnfoldedAngle M v z₀.val < vertAngularOffset M v (j.val + 1)) :
     let ω := equilateralVertexAngle M v
-    let β := 2 * Real.pi / ω * vertUnfoldedAngle M v z₀.1
-    let φ₀ := vertUnfoldedAngle M v z₀.1 - vertAngularOffset M v j.1
+    let β := 2 * Real.pi / ω * vertUnfoldedAngle M v z₀.val
+    let φ₀ := vertUnfoldedAngle M v z₀.val - vertAngularOffset M v j.val
     let d := vertCycleDart M v j
     (∀ᶠ z : vertConeBall M v in 𝓝 z₀,
       ∃ hsp : spokeRotFromNext (M.faceDegree (M.faceOf d))
-          (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.1) ∈
+          (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.val) ∈
           spokeDiamond (M.faceDegree (M.faceOf (M.facePerm⁻¹ d))),
         equilateralVertEmbed hconn hface v z =
           equilateralSpokeEmbed hconn hface (M.facePerm⁻¹ d) ⟨_, hsp⟩) ∧
-    (z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane) := by
+    (z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane) := by
   intro ω β φ₀ d
   have hω : 0 < ω := equilateralVertexAngle_pos M hface v
   have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
   have hφ₀_pos : 0 < φ₀ := sub_pos.mpr hgt
   have hφ₀_lt : φ₀ < vertSectorAngle M v j := by
     have hs := vertAngularOffset_succ M v j; dsimp only [φ₀]; linarith
-  have hz₀_rot : z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.1‖ : ℂ) := by
-    conv_lhs => rw [eq_norm_mul_exp_unfoldedAngle hface v z₀.1]
+  have hz₀_rot : z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.val‖ : ℂ) := by
+    conv_lhs => rw [eq_norm_mul_exp_unfoldedAngle hface v z₀.val]
     rw [mul_assoc, ← Complex.exp_add,
-      show ((2 * Real.pi / ω * vertUnfoldedAngle M v z₀.1 : ℝ) : ℂ) * Complex.I +
+      show ((2 * Real.pi / ω * vertUnfoldedAngle M v z₀.val : ℝ) : ℂ) * Complex.I +
         ((-β : ℝ) : ℂ) * Complex.I = 0 by dsimp only [β, ω]; push_cast; ring,
       Complex.exp_zero, mul_one]
   refine ⟨?_, by rw [hz₀_rot]; exact Or.inl (by simp [norm_pos_iff.mpr hz₀])⟩
   have hβ_pos : 0 < β := mul_pos (div_pos h2pi hω)
-    (lt_of_le_of_lt (vertAngularOffset_nonneg hface v (Nat.le_of_lt j.2)) hgt)
+    (lt_of_le_of_lt (vertAngularOffset_nonneg hface v (Nat.le_of_lt j.isLt)) hgt)
   have hβ_lt : β < 2 * Real.pi := by
-    calc β = 2 * Real.pi / ω * vertUnfoldedAngle M v z₀.1 := rfl
+    calc β = 2 * Real.pi / ω * vertUnfoldedAngle M v z₀.val := rfl
       _ < 2 * Real.pi / ω * ω :=
-        mul_lt_mul_of_pos_left (vertUnfoldedAngle_bounds hface v z₀.1).2 (div_pos h2pi hω)
+        mul_lt_mul_of_pos_left (vertUnfoldedAngle_bounds hface v z₀.val).2 (div_pos h2pi hω)
       _ = 2 * Real.pi := div_mul_cancel₀ _ hω.ne'
   set ε : ℝ := min (min (Real.pi / 2) (min β (2 * Real.pi - β)))
     (min (2 * Real.pi / ω * φ₀) (2 * Real.pi / ω * (vertSectorAngle M v j - φ₀)))
@@ -738,9 +739,9 @@ theorem equilateralVertEmbed_eventuallyEq_spoke (v : M.Vertex) (z₀ : vertConeB
       (le_trans (min_le_left _ _) (le_trans (min_le_right _ _) (min_le_right _ _)))
     linarith [(abs_lt.mp h1).2]
   set φ := φ₀ + ω / (2 * Real.pi) * δ
-  have hθ_z : vertUnfoldedAngle M v z.1 = vertAngularOffset M v j.1 + φ := by
+  have hθ_z : vertUnfoldedAngle M v z.val = vertAngularOffset M v j.val + φ := by
     rw [vertUnfoldedAngle_of_polar_Ico M v hz_ne hβδ_pos.le hβδ_lt hz_pol]
-    have hβ_mul : ω / (2 * Real.pi) * β = vertUnfoldedAngle M v z₀.1 := by
+    have hβ_mul : ω / (2 * Real.pi) * β = vertUnfoldedAngle M v z₀.val := by
       dsimp only [β]; field_simp [hω.ne', h2pi.ne']
     dsimp only [φ, φ₀, ω] at hβ_mul ⊢
     linarith [mul_add (equilateralVertexAngle M v / (2 * Real.pi)) β δ]
@@ -758,19 +759,19 @@ theorem equilateralVertEmbed_eventuallyEq_spoke (v : M.Vertex) (z₀ : vertConeB
     have hcan : ω / (2 * Real.pi) * (2 * Real.pi / ω * (vertSectorAngle M v j - φ₀)) =
         vertSectorAngle M v j - φ₀ := by field_simp [hω.ne', h2pi.ne']
     dsimp only [φ]; linarith
-  have hpow : Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.1 =
-      ((‖z.1‖ ^ (ω / (2 * Real.pi)) : ℝ) : ℂ) * Complex.exp ((φ : ℂ) * Complex.I) := by
+  have hpow : Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.val =
+      ((‖z.val‖ ^ (ω / (2 * Real.pi)) : ℝ) : ℂ) * Complex.exp ((φ : ℂ) * Complex.I) := by
     rw [vertBranchPower_eq_polar M v β hz_ne (by linarith [(abs_lt.mp hδ_lt_pi2).1, Real.pi_pos])
       (by linarith [(abs_lt.mp hδ_lt_pi2).2, Real.pi_pos]) hgz_pol,
       mul_left_comm, ← Complex.exp_add]
     congr 2; dsimp only [φ, ω]; push_cast; ring
   have hsp : spokeRotFromNext (M.faceDegree (M.faceOf d))
-      (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.1) ∈
+      (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β z.val) ∈
       spokeDiamond (M.faceDegree (M.faceOf (M.facePerm⁻¹ d))) := by
     rw [hpow, faceOf_facePerm_inv]
     exact spokeRotFromNext_mem_spokeDiamond_of_polar (hface _)
       (Real.rpow_pos_of_pos (norm_pos_iff.mpr hz_ne) _)
-      (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2) hφ_pos hφ_lt
+      (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property) hφ_pos hφ_lt
   refine ⟨hsp, ?_⟩
   rw [equilateralVertEmbed_eq_of_unfoldedAngle hconn hface v z hz_ne j hφ_pos.le hφ_lt hθ_z]
   unfold equilateralVertSectorEval; simp only [hφ_pos.ne', ↓reduceDIte]
@@ -782,16 +783,16 @@ neighborhood of `z₀`, `equilateralVertEmbed` agrees with
 `equilateralEdgeEmbed (vertCycleDart M v j) ∘ vertBranchPower M v β` where
 `β = (2π / ω_v) * vertAngularOffset M v j.1` (and `z₀ * exp(-i β) ∈ slitPlane`). -/
 theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBall M v)
-    (hz₀ : z₀.1 ≠ 0) (j : Fin (M.vertexDegree v))
-    (hray : vertUnfoldedAngle M v z₀.1 = vertAngularOffset M v j.1) :
+    (hz₀ : z₀.val ≠ 0) (j : Fin (M.vertexDegree v))
+    (hray : vertUnfoldedAngle M v z₀.val = vertAngularOffset M v j.val) :
     let ω := equilateralVertexAngle M v
-    let β := 2 * Real.pi / ω * vertAngularOffset M v j.1
+    let β := 2 * Real.pi / ω * vertAngularOffset M v j.val
     let d := vertCycleDart M v j
     (∀ᶠ z : vertConeBall M v in 𝓝 z₀,
-      ∃ hed : vertBranchPower M v β z.1 ∈ edgeDiamond M d,
+      ∃ hed : vertBranchPower M v β z.val ∈ edgeDiamond M d,
         equilateralVertEmbed hconn hface v z =
           equilateralEdgeEmbed hconn hface d ⟨_, hed⟩) ∧
-    (z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane) := by
+    (z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) ∈ Complex.slitPlane) := by
   intro ω β d
   have hω : 0 < ω := equilateralVertexAngle_pos M hface v
   have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
@@ -799,10 +800,10 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
   let j_prev : Fin (M.vertexDegree v) := (finRotate (M.vertexDegree v)).symm j
   have hrot_prev : M.rot (vertCycleDart M v j_prev) = d := by
     rw [rot_vertCycleDart]; dsimp only [j_prev, d]; rw [Equiv.apply_symm_apply]
-  have hz₀_rot : z₀.1 * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.1‖ : ℂ) := by
-    conv_lhs => rw [eq_norm_mul_exp_unfoldedAngle hface v z₀.1, hray]
+  have hz₀_rot : z₀.val * Complex.exp (((-β : ℝ) : ℂ) * Complex.I) = (‖z₀.val‖ : ℂ) := by
+    conv_lhs => rw [eq_norm_mul_exp_unfoldedAngle hface v z₀.val, hray]
     rw [mul_assoc, ← Complex.exp_add,
-      show ((2 * Real.pi / ω * vertAngularOffset M v j.1 : ℝ) : ℂ) * Complex.I +
+      show ((2 * Real.pi / ω * vertAngularOffset M v j.val : ℝ) : ℂ) * Complex.I +
         ((-β : ℝ) : ℂ) * Complex.I = 0 by dsimp only [β, ω]; push_cast; ring,
       Complex.exp_zero, mul_one]
   refine ⟨?_, by rw [hz₀_rot]; exact Or.inl (by simp [norm_pos_iff.mpr hz₀])⟩
@@ -814,9 +815,9 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
   filter_upwards [eventually_polar_near_ray hz₀ hε_pos hz₀_rot] with z
     ⟨hz_ne, δ, hδ_abs, hgz_pol, hz_pol⟩
   have hδ_lt_pi2 : |δ| < Real.pi / 2 := lt_of_lt_of_le hδ_abs (min_le_left _ _)
-  set r : ℝ := ‖z.1‖ ^ (ω / (2 * Real.pi))
+  set r : ℝ := ‖z.val‖ ^ (ω / (2 * Real.pi))
   have hr_pos : 0 < r := Real.rpow_pos_of_pos (norm_pos_iff.mpr hz_ne) _
-  have hr_lt : r < 1 / 4 := rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2
+  have hr_lt : r < 1 / 4 := rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property
   set ψ : ℝ := ω / (2 * Real.pi) * δ
   have hψ_abs : |ψ| < θ_min := by
     have h1 : |δ| < 2 * Real.pi / ω * θ_min := lt_of_lt_of_le hδ_abs (min_le_right _ _)
@@ -830,7 +831,7 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
     lt_of_lt_of_le hψ_abs (le_trans (min_le_right _ _) (min_le_left _ _))
   have hψ_sec_prev : |ψ| < vertSectorAngle M v j_prev :=
     lt_of_lt_of_le hψ_abs (le_trans (min_le_right _ _) (min_le_right _ _))
-  set ζ := vertBranchPower M v β z.1
+  set ζ := vertBranchPower M v β z.val
   have hζ_pol : ζ = (r : ℂ) * Complex.exp ((ψ : ℂ) * Complex.I) :=
     vertBranchPower_eq_polar M v β hz_ne (by linarith [(abs_lt.mp hδ_lt_pi2).1, Real.pi_pos])
       (by linarith [(abs_lt.mp hδ_lt_pi2).2, Real.pi_pos]) hgz_pol
@@ -871,23 +872,23 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
       rw [hζ_pol, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_im,
         zero_mul, add_zero]
     refine mem_edgeDiamond_of_small_cone hface d
-      (by rw [norm_vertBranchPower hface v β z.1]; exact hr_lt)
+      (by rw [norm_vertBranchPower hface v β z.val]; exact hr_lt)
       (by rw [hre]; exact mul_pos hr_pos (by linarith)) ?_
     rw [him, hre, abs_mul, abs_of_pos hr_pos]; nlinarith
   refine ⟨hed, ?_⟩
   have hβ_nn : 0 ≤ β := mul_nonneg (div_nonneg h2pi.le hω.le)
-    (vertAngularOffset_nonneg hface v (Nat.le_of_lt j.2))
+    (vertAngularOffset_nonneg hface v (Nat.le_of_lt j.isLt))
   have hβ_lt_2pi : β < 2 * Real.pi := by
-    have hlt_ω : vertAngularOffset M v j.1 < ω := by
+    have hlt_ω : vertAngularOffset M v j.val < ω := by
       have h1 := vertAngularOffset_strictMono hface v (by simp only [mem_Iic]; omega)
-        (by simp only [mem_Iic, le_rfl]) j.2
+        (by simp only [mem_Iic, le_rfl]) j.isLt
       rwa [vertAngularOffset_full] at h1
-    calc β = 2 * Real.pi / ω * vertAngularOffset M v j.1 := rfl
+    calc β = 2 * Real.pi / ω * vertAngularOffset M v j.val := rfl
       _ < 2 * Real.pi / ω * ω := mul_lt_mul_of_pos_left hlt_ω (div_pos h2pi hω)
       _ = 2 * Real.pi := div_mul_cancel₀ _ hω.ne'
-  have hβ_eq_ω : ω / (2 * Real.pi) * β = vertAngularOffset M v j.1 := by
+  have hβ_eq_ω : ω / (2 * Real.pi) * β = vertAngularOffset M v j.val := by
     dsimp only [β]; field_simp [hω.ne', h2pi.ne']
-  have hlin_βδ : 2 * Real.pi / ω * (vertAngularOffset M v j.1 + ψ) = β + δ := by
+  have hlin_βδ : 2 * Real.pi / ω * (vertAngularOffset M v j.val + ψ) = β + δ := by
     dsimp only [β, ψ]; field_simp [hω.ne', h2pi.ne']
   rcases lt_trichotomy ψ 0 with hψ_neg | hψ_zero | hψ_pos
   · set φ' := vertSectorAngle M v j_prev + ψ
@@ -895,15 +896,15 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
     have hφ'_lt : φ' < vertSectorAngle M v j_prev := by dsimp only [φ']; linarith
     have hδ_neg : δ < 0 := by
       by_contra hge; push Not at hge; linarith [mul_nonneg (div_nonneg hω.le h2pi.le) hge]
-    have hθ_z : vertUnfoldedAngle M v z.1 = vertAngularOffset M v j_prev.1 + φ' := by
-      by_cases hj0 : j.1 = 0
-      · have hjp_last : j_prev.1 + 1 = M.vertexDegree v := by
+    have hθ_z : vertUnfoldedAngle M v z.val = vertAngularOffset M v j_prev.val + φ' := by
+      by_cases hj0 : j.val = 0
+      · have hjp_last : j_prev.val + 1 = M.vertexDegree v := by
           have hfr := finRotate_val_eq' hm_pos j_prev
           rw [show finRotate (M.vertexDegree v) j_prev = j from Equiv.apply_symm_apply _ _,
             hj0] at hfr
           split_ifs at hfr; omega
         have hβ0 : β = 0 := by dsimp only [β]; rw [hj0, vertAngularOffset_zero, mul_zero]
-        have hpol_2pi : z.1 = (‖z.1‖ : ℂ) *
+        have hpol_2pi : z.val = (‖z.val‖ : ℂ) *
             Complex.exp (((δ + 2 * Real.pi : ℝ) : ℂ) * Complex.I) := by
           conv_lhs => rw [hz_pol, hβ0, zero_add]
           congr 1
@@ -917,14 +918,14 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
         have hcan : ω / (2 * Real.pi) * (δ + 2 * Real.pi) = ψ + ω := by
           dsimp only [ψ]; field_simp [h2pi.ne']
         dsimp only [φ', ω] at hcan ⊢; linarith
-      · have hjp_pred : j_prev.1 + 1 = j.1 := by
+      · have hjp_pred : j_prev.val + 1 = j.val := by
           have hfr := finRotate_val_eq' hm_pos j_prev
           rw [show finRotate (M.vertexDegree v) j_prev = j from Equiv.apply_symm_apply _ _] at hfr
           split_ifs at hfr <;> omega
         have hsucc := vertAngularOffset_succ M v j_prev; rw [hjp_pred] at hsucc
         have hβδ_pos : 0 < β + δ := by
-          have hpos_sum : 0 < vertAngularOffset M v j.1 + ψ := by
-            linarith [vertAngularOffset_nonneg hface v (Nat.le_of_lt j_prev.2), hφ'_pos]
+          have hpos_sum : 0 < vertAngularOffset M v j.val + ψ := by
+            linarith [vertAngularOffset_nonneg hface v (Nat.le_of_lt j_prev.isLt), hφ'_pos]
           linarith [mul_pos (div_pos h2pi hω) hpos_sum, hlin_βδ]
         rw [vertUnfoldedAngle_of_polar_Ico M v hz_ne hβδ_pos.le (by linarith) hz_pol]
         dsimp only [φ', ψ, ω] at hβ_eq_ω ⊢
@@ -962,7 +963,7 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
           equilateralEdgeEmbed hconn hface d₂ ⟨w₂, h2⟩ := by rintro d₁ _ rfl w₁ _ rfl _ _; rfl
     exact hcast (M.rot d_prev) d hrot_prev _ ζ hrot_ζ hed_prev hed
   · have hδ0 : δ = 0 := (mul_eq_zero.mp hψ_zero).resolve_left (div_pos hω h2pi).ne'
-    have hθ_z : vertUnfoldedAngle M v z.1 = vertAngularOffset M v j.1 + 0 := by
+    have hθ_z : vertUnfoldedAngle M v z.val = vertAngularOffset M v j.val + 0 := by
       rw [hδ0, add_zero] at hz_pol
       rw [vertUnfoldedAngle_of_polar_Ico M v hz_ne hβ_nn hβ_lt_2pi hz_pol, add_zero]
       exact hβ_eq_ω
@@ -976,17 +977,17 @@ theorem equilateralVertEmbed_eventuallyEq_edge (v : M.Vertex) (z₀ : vertConeBa
       linarith [mul_nonpos_of_nonneg_of_nonpos (div_nonneg hω.le h2pi.le) hle]
     have hβδ_lt : β + δ < 2 * Real.pi := by
       have hsucc := vertAngularOffset_succ M v j
-      have hle_ω : vertAngularOffset M v (j.1 + 1) ≤ ω := by
-        rcases eq_or_lt_of_le (by omega : j.1 + 1 ≤ M.vertexDegree v) with heq | hlt
+      have hle_ω : vertAngularOffset M v (j.val + 1) ≤ ω := by
+        rcases eq_or_lt_of_le (by omega : j.val + 1 ≤ M.vertexDegree v) with heq | hlt
         · rw [heq, vertAngularOffset_full]
         · have h1 := vertAngularOffset_strictMono hface v (by simp only [mem_Iic]; omega)
             (by simp only [mem_Iic, le_rfl]) hlt
           rw [vertAngularOffset_full] at h1; exact h1.le
-      have hlt_ω : vertAngularOffset M v j.1 + ψ < ω := by linarith
+      have hlt_ω : vertAngularOffset M v j.val + ψ < ω := by linarith
       have := mul_lt_mul_of_pos_left hlt_ω (div_pos h2pi hω)
       have h2 : 2 * Real.pi / ω * ω = 2 * Real.pi := div_mul_cancel₀ _ hω.ne'
       linarith [hlin_βδ]
-    have hθ_z : vertUnfoldedAngle M v z.1 = vertAngularOffset M v j.1 + ψ := by
+    have hθ_z : vertUnfoldedAngle M v z.val = vertAngularOffset M v j.val + ψ := by
       rw [vertUnfoldedAngle_of_polar_Ico M v hz_ne (by linarith) hβδ_lt hz_pol]
       dsimp only [ψ, ω] at hβ_eq_ω ⊢
       linarith [mul_add (equilateralVertexAngle M v / (2 * Real.pi)) β δ]
@@ -1016,13 +1017,13 @@ private theorem continuousAt_of_eventuallyEq_subtype {α β γ : Type*} [Topolog
   exact Filter.mem_map.mpr (by
     filter_upwards [hev, hψ.eventually hW_nhds] with a ⟨_, ha⟩ hWa
     rw [Set.mem_preimage, ha]; exact hW_sub hWa)
-private theorem wedgeToStd_zero_eq {k : ℕ} (hk : 3 ≤ k) : wedgeToStd k 0 = stdTriV0.1 := by
+private theorem wedgeToStd_zero_eq {k : ℕ} (hk : 3 ≤ k) : wedgeToStd k 0 = stdTriV0.val := by
   have hb := stdTriBary_wedgeToStd k 0; have hv := stdTriBary_v0
   exact congrArg Subtype.val (stdTriangle_ext_bary
     (z := ⟨wedgeToStd k 0, (wedgeToStd_mem_stdTriangle_iff hk 0).mpr
       (by simp [(equilateralApothem_pos hk).le])⟩) (w := stdTriV0)
     (by simpa [hv.1] using hb.1) (by simpa [hv.2.1] using hb.2.1) (by simpa [hv.2.2] using hb.2.2))
-private theorem wedgeToStd_one_eq {k : ℕ} (hk : 3 ≤ k) : wedgeToStd k 1 = stdTriV1.1 := by
+private theorem wedgeToStd_one_eq {k : ℕ} (hk : 3 ≤ k) : wedgeToStd k 1 = stdTriV1.val := by
   have hb := stdTriBary_wedgeToStd k 1; have hv := stdTriBary_v1
   exact congrArg Subtype.val (stdTriangle_ext_bary
     (z := ⟨wedgeToStd k 1, (wedgeToStd_mem_stdTriangle_iff hk 1).mpr
@@ -1033,7 +1034,7 @@ private theorem wedgeToStd_one_eq {k : ℕ} (hk : 3 ≤ k) : wedgeToStd k 1 = st
 theorem continuous_equilateralVertEmbed (v : M.Vertex) :
     Continuous (equilateralVertEmbed hconn hface v) := by
   rw [continuous_iff_continuousAt]; intro z₀
-  by_cases hz₀ : z₀.1 = 0
+  by_cases hz₀ : z₀.val = 0
   · have hz₀_eq : z₀ = ⟨0, zero_mem_vertConeBall M v⟩ := Subtype.ext hz₀
     subst hz₀_eq; rw [ContinuousAt, equilateralVertEmbed_zero]
     intro U hU; obtain ⟨V, hVU, hVopen, hvV⟩ := _root_.mem_nhds_iff.mp hU
@@ -1051,10 +1052,10 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
         (hVopen.preimage (continuous_equilateralQuotMk (hconn := hconn) d))
       obtain ⟨W₁, hW₁_open, hW₁_eq⟩ := isOpen_induced_iff.mp
         (hVopen.preimage (continuous_equilateralQuotMk (hconn := hconn) (M.facePerm⁻¹ d)))
-      have hv0_W₀ : stdTriV0.1 ∈ W₀ := show stdTriV0 ∈ Subtype.val ⁻¹' W₀ by
+      have hv0_W₀ : stdTriV0.val ∈ W₀ := show stdTriV0 ∈ Subtype.val ⁻¹' W₀ by
         rw [hW₀_eq, Set.mem_preimage, ← vertexPoint_vertexOf (hconn := hconn) d,
           vertexOf_vertCycleDart]; exact hvV
-      have hv1_W₁ : stdTriV1.1 ∈ W₁ := show stdTriV1 ∈ Subtype.val ⁻¹' W₁ by
+      have hv1_W₁ : stdTriV1.val ∈ W₁ := show stdTriV1 ∈ Subtype.val ⁻¹' W₁ by
         rw [hW₁_eq, Set.mem_preimage, equilateralQuotMk_stdTriV1, edgeRev_facePerm_inv,
           M.vertexOf_rot, vertexOf_vertCycleDart]; exact hvV
       obtain ⟨δ₀, hδ₀_pos, hδ₀_sub⟩ := Metric.isOpen_iff.mp
@@ -1085,14 +1086,14 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
     filter_upwards [Metric.ball_mem_nhds (⟨0, zero_mem_vertConeBall M v⟩ : vertConeBall M v) hρ_pos]
       with z hz
     apply hVU
-    by_cases hz0 : z.1 = 0
+    by_cases hz0 : z.val = 0
     · rw [show z = ⟨0, zero_mem_vertConeBall M v⟩ from Subtype.ext hz0, equilateralVertEmbed_zero]
       exact hvV
-    · have hz_norm_lt : ‖z.1‖ < ρ := by
+    · have hz_norm_lt : ‖z.val‖ < ρ := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Complex.dist_eq] using hz
-      have hr_lt_δ : ‖z.1‖ ^ (equilateralVertexAngle M v / (2 * Real.pi)) < δ := by
-        have hlt : ‖z.1‖ ^ (equilateralVertexAngle M v / (2 * Real.pi)) < min δ (1 / 4) := by
-          calc ‖z.1‖ ^ (equilateralVertexAngle M v / (2 * Real.pi))
+      have hr_lt_δ : ‖z.val‖ ^ (equilateralVertexAngle M v / (2 * Real.pi)) < δ := by
+        have hlt : ‖z.val‖ ^ (equilateralVertexAngle M v / (2 * Real.pi)) < min δ (1 / 4) := by
+          calc ‖z.val‖ ^ (equilateralVertexAngle M v / (2 * Real.pi))
               < ρ ^ (equilateralVertexAngle M v / (2 * Real.pi)) :=
                 Real.rpow_lt_rpow (norm_nonneg _) hz_norm_lt (div_pos hω h2pi)
             _ = min δ (1 / 4) := by
@@ -1103,18 +1104,19 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
                       field_simp [hω.ne', h2pi.ne'],
                   Real.rpow_one]
         exact lt_of_lt_of_le hlt (min_le_left _ _)
-      have hθ := vertUnfoldedAngle_bounds hface v z.1
+      have hθ := vertUnfoldedAngle_bounds hface v z.val
       set j := (existsUnique_vertSector hface v hθ.1 hθ.2).choose
       have hj := (existsUnique_vertSector hface v hθ.1 hθ.2).choose_spec.1
-      have hφ_lt : vertUnfoldedAngle M v z.1 - vertAngularOffset M v j.1 <
+      have hφ_lt : vertUnfoldedAngle M v z.val - vertAngularOffset M v j.val <
           vertSectorAngle M v j := by have := vertAngularOffset_succ M v j; linarith [hj.2]
       rw [equilateralVertEmbed_eq_of_unfoldedAngle hconn hface v z hz0 j (sub_nonneg.mpr hj.1) hφ_lt
         (by ring)]
-      set d := vertCycleDart M v j; set r := ‖z.1‖ ^ (equilateralVertexAngle M v / (2 * Real.pi))
+      set d := vertCycleDart M v j; set r := ‖z.val‖ ^ (equilateralVertexAngle M v / (2 * Real.pi))
       have hr_pos : 0 < r := Real.rpow_pos_of_pos (norm_pos_iff.mpr hz0) _
-      set φ := vertUnfoldedAngle M v z.1 - vertAngularOffset M v j.1
+      set φ := vertUnfoldedAngle M v z.val - vertAngularOffset M v j.val
       change equilateralVertSectorEval hconn hface v j (r := r) (φ := φ) hr_pos
-        (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2) (sub_nonneg.mpr hj.1) hφ_lt ∈ V
+        (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property)
+            (sub_nonneg.mpr hj.1) hφ_lt ∈ V
       unfold equilateralVertSectorEval
       by_cases h0 : φ = 0
       · rw [dite_eq_left h0, equilateralEdgeEmbed_of_im_nonneg hconn hface _ _ (by simp)]
@@ -1139,7 +1141,7 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
           have hsp_mem : spokeRotFromNext k ζ ∈
               spokeDiamond (M.faceDegree (M.faceOf (M.facePerm⁻¹ d))) := by
             rw [hfk]; exact spokeRotFromNext_mem_spokeDiamond_of_polar (hface _) hr_pos
-              (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.2)
+              (rpow_norm_lt_quarter_of_mem_vertConeBall hface v z.property)
               (lt_of_le_of_ne (sub_nonneg.mpr hj.1) (Ne.symm h0)) hφ_lt
           have hmem_lhs := wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) hsp_mem
             (le_of_lt (not_le.mp hleft))
@@ -1153,7 +1155,7 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
               (Subtype.ext hz_eq)
           rw [hval]
           exact hδfun_0 j ζ _ (by rw [hζ_norm]; exact lt_of_lt_of_le hr_lt_δ (hδ_le j))
-  · have hb := vertUnfoldedAngle_bounds hface v z₀.1
+  · have hb := vertUnfoldedAngle_bounds hface v z₀.val
     set j := (existsUnique_vertSector hface v hb.1 hb.2).choose
     have hj := (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.1
     rcases eq_or_lt_of_le hj.1 with hray | hgt
@@ -1161,13 +1163,13 @@ theorem continuous_equilateralVertEmbed (v : M.Vertex) :
       exact continuousAt_of_eventuallyEq_subtype
         (continuous_equilateralEdgeEmbed hconn hface (vertCycleDart M v j))
         ((analyticAt_vertBranchPower M v _ hslit).continuousAt.comp
-          continuous_subtype_val.continuousAt) hev
+          continuous_subtypeVal.continuousAt) hev
     · obtain ⟨hev, hslit⟩ := equilateralVertEmbed_eventuallyEq_spoke hconn hface v z₀ hz₀ j hgt hj.2
       exact continuousAt_of_eventuallyEq_subtype
         (continuous_equilateralSpokeEmbed hconn hface (M.facePerm⁻¹ (vertCycleDart M v j)))
         ((continuous_spokeRotFromNext _).continuousAt.comp
           (continuousAt_const.mul ((analyticAt_vertBranchPower M v _ hslit).continuousAt.comp
-            continuous_subtype_val.continuousAt))) hev
+            continuous_subtypeVal.continuousAt))) hev
 private theorem centerHeight_vertSectorEval_pos (v : M.Vertex)
     (j : Fin (M.vertexDegree v)) {r φ : ℝ} (hr_pos : 0 < r) (hr_lt : r < 1 / 4)
     (hφ_pos : 0 < φ) (hφ_lt : φ < vertSectorAngle M v j) :
@@ -1212,7 +1214,7 @@ private theorem equilateralVertSectorEval_ne_vertexPoint (v : M.Vertex)
     · linarith
     · rcases hv with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> linarith
     · rcases hcase with ⟨_, hz⟩ | ⟨_, h0', _⟩
-      · have := congrArg (fun x : stdTriangle ↦ stdTriBary 0 x.1) hz; linarith
+      · have := congrArg (fun x : stdTriangle ↦ stdTriBary 0 x.val) hz; linarith
       · linarith
     · linarith
     · linarith
@@ -1260,8 +1262,8 @@ private theorem not_spokeRotFromNext_eq_small {k : ℕ} (hk : 3 ≤ k) {ζ₁ ζ
 
 /-- Interior-dart equality from `baryEqv` whenever the first point has `0 < b0, b1, b2 < 1`. -/
 private theorem eq_of_baryEqv_interior {x y : M.D × stdTriangle}
-    (ha : 0 < stdTriBary 0 x.2.1) (hb : 0 < stdTriBary 1 x.2.1)
-    (hc0 : 0 < stdTriBary 2 x.2.1) (hc1 : stdTriBary 2 x.2.1 < 1)
+    (ha : 0 < stdTriBary 0 x.2.val) (hb : 0 < stdTriBary 1 x.2.val)
+    (hc0 : 0 < stdTriBary 2 x.2.val) (hc1 : stdTriBary 2 x.2.val < 1)
     (h : baryEqv M x y) : x = y := by
   rcases h with ⟨h1, _, _⟩ | ⟨h0, _, _⟩ | ⟨h0, _, _⟩ | ⟨_, _, _, hsp⟩ | ⟨_, _, _, heq⟩
   · linarith
@@ -1281,7 +1283,7 @@ private theorem spokeRight_eq_quot (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f
           (spokeRotFromNext (M.faceDegree (M.faceOf d)) ζ)) ∈ stdTriangle}
     (heq : equilateralQuotMk (hconn := hconn) (M.facePerm (M.facePerm⁻¹ d)) ⟨_, hz⟩ =
       equilateralQuotMk (hconn := hconn) d' y) :
-    d = d' ∧ wedgeToStd (M.faceDegree (M.faceOf d)) ζ = y.1 := by
+    d = d' ∧ wedgeToStd (M.faceDegree (M.faceOf d)) ζ = y.val := by
   set k := M.faceDegree (M.faceOf d)
   have hf : M.faceDegree (M.faceOf (M.facePerm⁻¹ d)) = k := by rw [faceOf_facePerm_inv]
   have hw_eq : wedgeToStd (M.faceDegree (M.faceOf (M.facePerm⁻¹ d)))
@@ -1307,7 +1309,7 @@ private theorem spokeRight_eq_quot (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f
     (by dsimp only; rw [hw_eq]; exact hb.2.1) (by dsimp only; rw [hw_eq]; exact hb.2.2.1)
     ((equilateralQuotMk_eq_iff (hconn := hconn)).mp heq)
   exact ⟨(M.facePerm.apply_symm_apply d).symm.trans (congrArg Prod.fst hprod),
-    by have := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) hprod; dsimp only at this
+    by have := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) hprod; dsimp only at this
        rwa [hw_eq] at this⟩
 private theorem equilateralVertSectorEval_injective (v : M.Vertex)
     {j₁ j₂ : Fin (M.vertexDegree v)} {r₁ r₂ φ₁ φ₂ : ℝ}
@@ -1336,7 +1338,7 @@ private theorem equilateralVertSectorEval_injective (v : M.Vertex)
     · rcases hv with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> linarith
     · rcases hcase with ⟨hd, hz⟩ | ⟨_, h0', _⟩
       · exact ⟨vertCycleDart_injective M v hd,
-          by have := congrArg (fun x : stdTriangle ↦ stdTriBary 1 x.1) hz; linarith,
+          by have := congrArg (fun x : stdTriangle ↦ stdTriBary 1 x.val) hz; linarith,
           h01.trans h02.symm⟩
       · linarith
     · linarith
@@ -1445,7 +1447,7 @@ private theorem equilateralVertSectorEval_injective (v : M.Vertex)
       rw [← harg1, ← harg2, hexp]
     exact ⟨rfl, hr_eq, hφ_eq⟩
 theorem equilateralVertEmbed_ne_vertexPoint_of_ne_zero (v w : M.Vertex)
-    (z : vertConeBall M v) (hz : z.1 ≠ 0) :
+    (z : vertConeBall M v) (hz : z.val ≠ 0) :
     equilateralVertEmbed hconn hface v z ≠ vertexPoint (hconn := hconn) w := by
   unfold equilateralVertEmbed; simp only [hz, ↓reduceDIte]
   exact equilateralVertSectorEval_ne_vertexPoint hconn hface v _ _ _ _ _ w
@@ -1454,7 +1456,7 @@ theorem equilateralVertEmbed_ne_vertexPoint_of_ne_zero (v w : M.Vertex)
 theorem equilateralVertEmbed_injective (v : M.Vertex) :
     Function.Injective (equilateralVertEmbed hconn hface v) := by
   intro z₁ z₂ heq
-  by_cases hz1 : z₁.1 = 0 <;> by_cases hz2 : z₂.1 = 0
+  by_cases hz1 : z₁.val = 0 <;> by_cases hz2 : z₂.val = 0
   · exact Subtype.ext (hz1.trans hz2.symm)
   · rw [show z₁ = ⟨0, zero_mem_vertConeBall M v⟩ from Subtype.ext hz1,
       equilateralVertEmbed_zero] at heq
@@ -1465,15 +1467,15 @@ theorem equilateralVertEmbed_injective (v : M.Vertex) :
   · unfold equilateralVertEmbed at heq; simp only [hz1, hz2, ↓reduceDIte] at heq
     obtain ⟨hj, hr, hφ⟩ := equilateralVertSectorEval_injective hconn hface v _ _ _ _ _ _ _ _ heq
     have hω := (equilateralVertexAngle_pos M hface v).ne'
-    have hnorm_eq : ‖z₁.1‖ = ‖z₂.1‖ := by
+    have hnorm_eq : ‖z₁.val‖ = ‖z₂.val‖ := by
       have h1 := congrArg (fun t : ℝ ↦ t ^ (2 * Real.pi / equilateralVertexAngle M v)) hr
       rwa [← Real.rpow_mul (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
         show (equilateralVertexAngle M v / (2 * Real.pi)) *
           (2 * Real.pi / equilateralVertexAngle M v) = 1 by field_simp [hω, Real.pi_ne_zero],
         Real.rpow_one, Real.rpow_one] at h1
-    have hθ_eq : vertUnfoldedAngle M v z₁.1 = vertUnfoldedAngle M v z₂.1 := by
+    have hθ_eq : vertUnfoldedAngle M v z₁.val = vertUnfoldedAngle M v z₂.val := by
       rw [hj] at hφ; linarith
-    exact Subtype.ext (by rw [eq_norm_mul_exp_unfoldedAngle hface v z₁.1,
-      eq_norm_mul_exp_unfoldedAngle hface v z₂.1, hnorm_eq, hθ_eq])
+    exact Subtype.ext (by rw [eq_norm_mul_exp_unfoldedAngle hface v z₁.val,
+      eq_norm_mul_exp_unfoldedAngle hface v z₂.val, hnorm_eq, hθ_eq])
 end VertConeEmbed
 end TauCeti

@@ -41,6 +41,11 @@ S^{m+n-1}` (with `S^{-1} = ∅`) for Euclidean unit spheres, and develops iterat
   `TopJoin.iterSuspensionJoinRightHomeomorph`: iterated unreduced suspensions, sphere
   identification `Σ^r X ≃ₜ X * S^{r-1}`, join commutation, and a `[Nontrivial]` witness
   `S¹ * S¹ ≃ₜ S³ ≃ₜ Σ² S¹`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,10 +66,10 @@ section Associativity
 
 private def assocWeight (s t : I) : I :=
   ⟨(1 - (s : ℝ)) * (t : ℝ) + (s : ℝ),
-    add_nonneg (mul_nonneg (sub_nonneg.mpr s.2.2) t.2.1) s.2.1,
+    add_nonneg (mul_nonneg (sub_nonneg.mpr s.property.2) t.property.1) s.property.1,
     by
       have h : (1 - (s : ℝ)) * (1 - (t : ℝ)) ≥ 0 :=
-        mul_nonneg (sub_nonneg.mpr s.2.2) (sub_nonneg.mpr t.2.2)
+        mul_nonneg (sub_nonneg.mpr s.property.2) (sub_nonneg.mpr t.property.2)
       linarith⟩
 
 private lemma assocWeight_zero_left (t : I) : assocWeight 0 t = t := by
@@ -83,8 +88,8 @@ private lemma assocWeight_eq_zero_iff {s t : I} : assocWeight s t = 0 ↔ s = 0 
   constructor
   · intro h
     have hval : (1 - (s : ℝ)) * (t : ℝ) + (s : ℝ) = 0 := congrArg Subtype.val h
-    have hmul : (1 - (s : ℝ)) * (t : ℝ) ≥ 0 := mul_nonneg (sub_nonneg.mpr s.2.2) t.2.1
-    have hs0 : (s : ℝ) = 0 := by linarith [s.2.1]
+    have hmul : (1 - (s : ℝ)) * (t : ℝ) ≥ 0 := mul_nonneg (sub_nonneg.mpr s.property.2) t.property.1
+    have hs0 : (s : ℝ) = 0 := by linarith [s.property.1]
     have hs : s = 0 := Subtype.ext hs0
     subst hs
     rw [assocWeight_zero_left] at h
@@ -93,16 +98,17 @@ private lemma assocWeight_eq_zero_iff {s t : I} : assocWeight s t = 0 ↔ s = 0 
 
 private lemma continuous_assocWeight : Continuous (fun p : I × I ↦ assocWeight p.1 p.2) :=
   Continuous.subtype_mk
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-      (continuous_subtype_val.comp continuous_snd)).add
-        (continuous_subtype_val.comp continuous_fst)) _
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp continuous_snd)).add
+        (continuous_subtypeVal.comp continuous_fst)) _
 
 private def assocRatio (s t : I) : I :=
   if h : (assocWeight s t : ℝ) = 0 then 0 else
     ⟨(s : ℝ) / (assocWeight s t : ℝ),
-      div_nonneg s.2.1 (assocWeight s t).2.1,
-      (div_le_one (lt_of_le_of_ne (assocWeight s t).2.1 (Ne.symm h))).mpr (by
-        have hmul : (1 - (s : ℝ)) * (t : ℝ) ≥ 0 := mul_nonneg (sub_nonneg.mpr s.2.2) t.2.1
+      div_nonneg s.property.1 (assocWeight s t).property.1,
+      (div_le_one (lt_of_le_of_ne (assocWeight s t).property.1 (Ne.symm h))).mpr (by
+        have hmul : (1 - (s : ℝ)) * (t : ℝ) ≥ 0 :=
+            mul_nonneg (sub_nonneg.mpr s.property.2) t.property.1
         change (s : ℝ) ≤ (1 - (s : ℝ)) * (t : ℝ) + (s : ℝ)
         linarith)⟩
 
@@ -136,11 +142,11 @@ private lemma continuousAt_assocRatio {s t : I} (hst : assocWeight s t ≠ 0) :
     ContinuousAt (fun p : I × I ↦ assocRatio p.1 p.2) (s, t) := by
   have hne : (assocWeight s t : ℝ) ≠ 0 := fun h ↦ hst (Subtype.ext h)
   have hev : ∀ᶠ p : I × I in nhds (s, t), (assocWeight p.1 p.2 : ℝ) ≠ 0 :=
-    (continuous_subtype_val.comp continuous_assocWeight).continuousAt.eventually_ne hne
+    (continuous_subtypeVal.comp continuous_assocWeight).continuousAt.eventually_ne hne
   have hcont : ContinuousAt
       (fun p : I × I ↦ (p.1 : ℝ) / (assocWeight p.1 p.2 : ℝ)) (s, t) :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt.div
-      (continuous_subtype_val.comp continuous_assocWeight).continuousAt hne
+    (continuous_subtypeVal.comp continuous_fst).continuousAt.div
+      (continuous_subtypeVal.comp continuous_assocWeight).continuousAt hne
   rw [IsInducing.subtypeVal.continuousAt_iff]
   refine hcont.congr_of_eventuallyEq (hev.mono fun p hp ↦ ?_)
   exact assocRatio_coe_of_ne_zero hp
@@ -320,7 +326,7 @@ private lemma isQuotientMap_assocQuotMap (X Y Z : Type u) [TopologicalSpace X] [
 
 private def assocSwapRaw (X Y Z : Type u) [TopologicalSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] : C((Raw X Y × Z) × I, I × Raw X Y × Z) :=
-  (Homeomorph.prodComm (Raw X Y × Z) I : C((Raw X Y × Z) × I, I × Raw X Y × Z))
+  (Homeomorph.prodComm (Raw X Y × Z) I).toContinuousMap
 
 private lemma assocStepRaw_factors (X Y Z : Type u) [TopologicalSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] :
@@ -351,7 +357,7 @@ private def assocStep {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] [CoreCompactSpace Z] :
     C(I × TopJoin X Y × Z, TopJoin X (TopJoin Y Z)) :=
   let swap : (TopJoin X Y × Z) × I ≃ₜ I × TopJoin X Y × Z := Homeomorph.prodComm _ _
-  assocLiftAux.comp (swap.symm : C(I × TopJoin X Y × Z, (TopJoin X Y × Z) × I))
+  assocLiftAux.comp swap.symm.toContinuousMap
 
 private lemma assocStep_apply_inl {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] [CoreCompactSpace Z] (s : I) (x : X) (z : Z) :
@@ -488,9 +494,9 @@ private lemma revInner_seg_seg {A B C : Type u} [TopologicalSpace A] [Topologica
 private def assocBackward {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [TopologicalSpace Z] [CoreCompactSpace X] :
     C(TopJoin X (TopJoin Y Z), TopJoin (TopJoin X Y) Z) :=
-  (revInner (A := Z) (B := Y) (C := X) : C(_, _)).comp
+  (revInner (A := Z) (B := Y) (C := X)).toContinuousMap.comp
     ((assocForward (X := Z) (Y := Y) (Z := X)).comp
-      (revInner (A := X) (B := Y) (C := Z) : C(_, _)))
+      (revInner (A := X) (B := Y) (C := Z)).toContinuousMap)
 
 private lemma assocWeight_rev {s t : I} :
     assocWeight (σ (assocWeight s t)) (σ (assocRatio s t)) = σ s := by
@@ -544,7 +550,7 @@ private lemma assocBackward_assocForward {X Y Z : Type u} [TopologicalSpace X] [
       by_cases hs : s = 1
       · subst hs; simp [assocBackward, revInner_inr_inr, revInner_inl]
       · simp only [assocForward_seg_seg, assocBackward, ContinuousMap.comp_apply,
-          ContinuousMap.coe_ofClass, revInner_seg_seg]
+          Homeomorph.coe_toContinuousMap, revInner_seg_seg]
         rw [assocWeight_rev, assocRatio_rev hs, symm_symm, symm_symm]
 
 /-- **Associativity homeomorphism** `(X * Y) * Z ≃ₜ X * (Y * Z)` for topological joins whenever
@@ -654,18 +660,20 @@ section UnreducedSuspensionBridge
 private def halfI : I := ⟨1 / 2, by norm_num, by norm_num⟩
 
 private def suspUpperHalf (t : I) : I :=
-  ⟨(1 - (t : ℝ)) / 2, by linarith [t.2.1, t.2.2], by linarith [t.2.1, t.2.2]⟩
+  ⟨(1 - (t : ℝ)) / 2, by linarith [t.property.1, t.property.2], by linarith [t.property.1,
+      t.property.2]⟩
 
 private def suspLowerHalf (t : I) : I :=
-  ⟨(1 + (t : ℝ)) / 2, by linarith [t.2.1, t.2.2], by linarith [t.2.1, t.2.2]⟩
+  ⟨(1 + (t : ℝ)) / 2, by linarith [t.property.1, t.property.2], by linarith [t.property.1,
+      t.property.2]⟩
 
 private lemma continuous_suspUpperHalf : Continuous suspUpperHalf :=
   Continuous.subtype_mk
-    ((continuous_const.sub continuous_subtype_val).div_const 2) _
+    ((continuous_const.sub continuous_subtypeVal).div_const 2) _
 
 private lemma continuous_suspLowerHalf : Continuous suspLowerHalf :=
   Continuous.subtype_mk
-    ((continuous_const.add continuous_subtype_val).div_const 2) _
+    ((continuous_const.add continuous_subtypeVal).div_const 2) _
 
 private def suspToFun {X : Type u} [TopologicalSpace X] :
     C(TopJoin X (ULift.{u} Bool), TauCeti.UnreducedSuspension X) :=
@@ -737,15 +745,15 @@ private def suspInvCyl {X : Type u} [TopologicalSpace X] :
     have h₁ : Continuous (fun p : I × X ↦
         Set.projIcc (0 : ℝ) 1 zero_le_one (1 - 2 * (p.1 : ℝ))) :=
       continuous_projIcc.comp
-        (continuous_const.sub (continuous_const.mul (continuous_subtype_val.comp continuous_fst)))
+        (continuous_const.sub (continuous_const.mul (continuous_subtypeVal.comp continuous_fst)))
     have h₂ : Continuous (fun p : I × X ↦
         Set.projIcc (0 : ℝ) 1 zero_le_one (2 * (p.1 : ℝ) - 1)) :=
       continuous_projIcc.comp
-        ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub continuous_const)
+        ((continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).sub continuous_const)
     refine Continuous.if_le
       (continuous_seg.comp (h₁.prodMk (continuous_snd.prodMk continuous_const)))
       (continuous_seg.comp (h₂.prodMk (continuous_snd.prodMk continuous_const)))
-      (continuous_subtype_val.comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_fst)
       (continuous_const : Continuous fun _ : I × X ↦ (1 / 2 : ℝ))
       fun p hp ↦ ?_
     have hz₁ : Set.projIcc (0 : ℝ) 1 zero_le_one (1 - 2 * (p.1 : ℝ)) = 0 := by ext; simp; linarith
@@ -818,18 +826,19 @@ def homeomorphUnreducedSuspension {X : Type u} [TopologicalSpace X] :
           have h0 : Set.projIcc (0 : ℝ) 1 zero_le_one (1 - 2 * (suspLowerHalf 0 : ℝ)) = 0 := by
             ext; norm_num [suspLowerHalf]
           simp only [hle, ↓reduceIte, h0, seg_zero]
-        · have htpos : (0 : ℝ) < t := lt_of_le_of_ne t.2.1 (fun h ↦ ht0 (Subtype.ext h.symm))
+        · have htpos : (0 : ℝ) < t := lt_of_le_of_ne t.property.1 (fun h ↦ ht0 (Subtype.ext h.symm))
           have hle : ¬ (suspLowerHalf t : ℝ) ≤ 1 / 2 := by dsimp [suspLowerHalf]; linarith
           have htval : 2 * (suspLowerHalf t : ℝ) - 1 = t := by dsimp [suspLowerHalf]; ring
           have hp : Set.projIcc 0 1 zero_le_one (2 * (suspLowerHalf t : ℝ) - 1) = t := by
-            ext; rw [htval, Set.coe_projIcc, min_eq_right t.2.2, max_eq_right t.2.1]
+            ext; rw [htval, Set.coe_projIcc, min_eq_right t.property.2, max_eq_right t.property.1]
           simp only [hle, ↓reduceIte, hp]
       · rw [suspToFun_seg]; dsimp
         rw [suspInvFun_mk, suspInvCyl_apply]
-        have hle : (suspUpperHalf t : ℝ) ≤ 1 / 2 := by dsimp [suspUpperHalf]; linarith [t.2.1]
+        have hle : (suspUpperHalf t : ℝ) ≤ 1 / 2 := by
+            dsimp [suspUpperHalf]; linarith [t.property.1]
         have htval : 1 - 2 * (suspUpperHalf t : ℝ) = t := by dsimp [suspUpperHalf]; ring
         have hp : Set.projIcc 0 1 zero_le_one (1 - 2 * (suspUpperHalf t : ℝ)) = t := by
-          ext; rw [htval, Set.coe_projIcc, min_eq_right t.2.2, max_eq_right t.2.1]
+          ext; rw [htval, Set.coe_projIcc, min_eq_right t.property.2, max_eq_right t.property.1]
         simp only [hle, ↓reduceIte, hp]
   right_inv z := by
     induction z using TauCeti.UnreducedSuspension.inductionOn with
@@ -841,7 +850,7 @@ def homeomorphUnreducedSuspension {X : Type u} [TopologicalSpace X] :
       split_ifs with hs
       · rw [suspToFun_seg]; dsimp
         have hs0 : (0 : ℝ) ≤ 1 - 2 * (s : ℝ) := by linarith
-        have hs1 : 1 - 2 * (s : ℝ) ≤ 1 := by linarith [s.2.1]
+        have hs1 : 1 - 2 * (s : ℝ) ≤ 1 := by linarith [s.property.1]
         have hproj : (Set.projIcc 0 1 zero_le_one (1 - 2 * (s : ℝ)) : ℝ) = 1 - 2 * (s : ℝ) := by
           rw [Set.coe_projIcc, min_eq_right hs1, max_eq_right hs0]
         have heq : suspUpperHalf (Set.projIcc 0 1 zero_le_one (1 - 2 * (s : ℝ))) = s := by
@@ -849,7 +858,7 @@ def homeomorphUnreducedSuspension {X : Type u} [TopologicalSpace X] :
         rw [heq]
       · rw [suspToFun_seg]; dsimp
         have hs0 : (0 : ℝ) ≤ 2 * (s : ℝ) - 1 := by linarith
-        have hs1 : 2 * (s : ℝ) - 1 ≤ 1 := by linarith [s.2.2]
+        have hs1 : 2 * (s : ℝ) - 1 ≤ 1 := by linarith [s.property.2]
         have hproj : (Set.projIcc 0 1 zero_le_one (2 * (s : ℝ) - 1) : ℝ) = 2 * (s : ℝ) - 1 := by
           rw [Set.coe_projIcc, min_eq_right hs1, max_eq_right hs0]
         have heq : suspLowerHalf (Set.projIcc 0 1 zero_le_one (2 * (s : ℝ) - 1)) = s := by
@@ -929,7 +938,7 @@ namespace Metric
 /-- The `(-1)`-sphere `sphere (0 : EuclideanSpace ℝ (Fin 0)) 1` is empty. -/
 theorem isEmpty_sphere_fin_zero : IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) := by
   refine ⟨fun x ↦ ?_⟩
-  have hx : ‖(x : EuclideanSpace ℝ (Fin 0))‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  have hx : ‖(x : EuclideanSpace ℝ (Fin 0))‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
   rw [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0, norm_zero] at hx
   norm_num at hx
 

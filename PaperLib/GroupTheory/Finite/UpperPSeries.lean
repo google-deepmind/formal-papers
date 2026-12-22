@@ -141,14 +141,15 @@ variable (π G) in
 /-- In a finite group $G$, the quotient $G / O^\pi(G)$ by the $\pi$-residual is a $\pi$-group. -/
 theorem isPiGroup_quotient_piResidual : IsPiGroup π (G ⧸ piResidual π G) := by
   let S : Set (Subgroup G) := {N : Subgroup G | ∃ (_ : N.Normal), IsPiGroup π (G ⧸ N)}
-  let Q : S → Type _ := fun N ↦ @HasQuotient.Quotient G (Subgroup G) _ N.1
-  let instGrp : ∀ N : S, Group (Q N) := fun N ↦ @QuotientGroup.Quotient.group G _ N.1 N.2.choose
-  let δ : G →* ∀ N : S, Q N := MonoidHom.pi fun N ↦ @QuotientGroup.mk' G _ N.1 N.2.choose
+  let Q : S → Type _ := fun N ↦ @HasQuotient.Quotient G (Subgroup G) _ N.val
+  let instGrp : ∀ N : S, Group (Q N) :=
+      fun N ↦ @QuotientGroup.Quotient.group G _ N.val N.property.choose
+  let δ : G →* ∀ N : S, Q N := MonoidHom.pi fun N ↦ @QuotientGroup.mk' G _ N.val N.property.choose
   have hker : δ.ker = piResidual π G := by
     ext g; rw [MonoidHom.mem_ker, piResidual_def, mem_sInf]
     exact ⟨fun hg N hN ↦ (@QuotientGroup.eq_one_iff G _ N hN.choose g).mp (congrFun hg ⟨N, hN⟩),
       fun hg ↦ funext fun ⟨N, hN⟩ ↦ (@QuotientGroup.eq_one_iff G _ N hN.choose g).mpr (hg N hN)⟩
-  have hprod : IsPiGroup π (∀ N : S, Q N) := IsPiGroup.pi fun N ↦ N.2.choose_spec
+  have hprod : IsPiGroup π (∀ N : S, Q N) := IsPiGroup.pi fun N ↦ N.property.choose_spec
   exact ((hprod.of_injective δ.range.subtype δ.range.subtype_injective).of_equiv
     (QuotientGroup.quotientKerEquivRange δ).symm).of_equiv (QuotientGroup.quotientMulEquivOfEq hker)
 
@@ -210,17 +211,17 @@ end PiResidual
 private def upperPSeriesAux (p : ℕ) (G : Type*) [Group G] : ℕ → {H : Subgroup G // H.Normal}
   | 0 => ⟨⊥, inferInstance⟩
   | n + 1 =>
-    let prev := upperPSeriesAux p G n; have : prev.1.Normal := prev.2
-    let q := QuotientGroup.mk' prev.1
-    if n % 2 = 0 then ⟨(piCore ({p}ᶜ : Set ℕ) (G ⧸ prev.1)).comap q, inferInstance⟩
-    else ⟨(pCore p (G ⧸ prev.1)).comap q, inferInstance⟩
+    let prev := upperPSeriesAux p G n; have : prev.val.Normal := prev.property
+    let q := QuotientGroup.mk' prev.val
+    if n % 2 = 0 then ⟨(piCore ({p}ᶜ : Set ℕ) (G ⧸ prev.val)).comap q, inferInstance⟩
+    else ⟨(pCore p (G ⧸ prev.val)).comap q, inferInstance⟩
 
 /-- The *upper $p$-series* $O_n^{(p)}(G)$, alternating $O_{p'}$ and $O_p$ in quotients. -/
-def upperPSeries (p : ℕ) (G : Type*) [Group G] (n : ℕ) : Subgroup G := (upperPSeriesAux p G n).1
+def upperPSeries (p : ℕ) (G : Type*) [Group G] (n : ℕ) : Subgroup G := (upperPSeriesAux p G n).val
 
 /-- Every term $O_n^{(p)}(G)$ of the upper $p$-series is a normal subgroup of $G$. -/
 instance instNormalUpperPSeries (p : ℕ) (G : Type*) [Group G] (n : ℕ) :
-    (upperPSeries p G n).Normal := (upperPSeriesAux p G n).2
+    (upperPSeries p G n).Normal := (upperPSeriesAux p G n).property
 
 /-- Zeroth term of the upper $p$-series: $O_0^{(p)}(G) = \bot$. -/
 @[simp, grind =]
@@ -234,7 +235,7 @@ theorem upperPSeries_succ (p : ℕ) (G : Type*) [Group G] (n : ℕ) :
           (QuotientGroup.mk' (upperPSeries p G n))
       else
         (pCore p (G ⧸ upperPSeries p G n)).comap (QuotientGroup.mk' (upperPSeries p G n)) := by
-  change (upperPSeriesAux p G (n + 1)).1 = _; rw [upperPSeriesAux]; split_ifs <;> rfl
+  by_cases h : n % 2 = 0 <;> (simp only [upperPSeries, upperPSeriesAux, h, ↓reduceIte]; rfl)
 
 /-- First term of the upper $p$-series: $O_1^{(p)}(G) = O_{p'}(G)$. -/
 @[simp, grind =]
@@ -418,7 +419,7 @@ variable {p : ℕ} {G : Type*} [Group G] [Finite G]
 theorem IsPNilpotent.subgroup (hG : IsPNilpotent p G) (K : Subgroup G) : IsPNilpotent p K := by
   rw [isPNilpotent_iff_isPGroup_quotient_piCore] at hG ⊢
   let O := Subgroup.piCore ({p}ᶜ : Set ℕ) G; let OK := Subgroup.piCore ({p}ᶜ : Set ℕ) K
-  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+  let ι : ↥(O.subgroupOf K) →* O := ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hle : O.subgroupOf K ≤ OK := Subgroup.le_piCore_of_isPiGroup
     ((Subgroup.isPiGroup_piCore ({p}ᶜ : Set ℕ) G).of_injective ι fun _ _ h ↦
       Subtype.ext (Subtype.ext (congrArg (fun z : O ↦ (z : G)) h)))
@@ -559,7 +560,7 @@ theorem isPNilpotent_and_forall_sylow_isMulCommutative_iff_commutator_le_piCore 
     have hφ_inj : Function.Injective φ := fun a b hab ↦ by
       have hφ1 : φ (a * b⁻¹) = 1 := by rw [map_mul, map_inv, hab, mul_inv_cancel]
       have hmem : ((a * b⁻¹ : P) : G) ∈ O := (QuotientGroup.eq_one_iff _).mp hφ1
-      exact mul_inv_eq_one.mp (Subtype.ext (Subgroup.disjoint_def.mp hdisj hmem (a * b⁻¹).2))
+      exact mul_inv_eq_one.mp (Subtype.ext (Subgroup.disjoint_def.mp hdisj hmem (a * b⁻¹).property))
     exact ⟨⟨fun a b ↦ hφ_inj (by rw [map_mul, mul_comm' (φ a) (φ b), map_mul])⟩⟩
 
 /-- Existential Sylow variant of the commutator criterion $[G, G] \le O_{p'}(G)$. -/
@@ -783,7 +784,7 @@ theorem Group.isPNilpotent_two_and_not_sylow_isMulCommutative_quaternionGroup_tw
   obtain ⟨P⟩ : Nonempty (Sylow 2 (QuaternionGroup 2)) := inferInstance
   have hP_card : Nat.card P = Nat.card (QuaternionGroup 2) := by
     rw [P.card_eq_multiplicity, hcardQ8, Nat.factorization_pow,
-      Finsupp.smul_apply, Nat.Prime.factorization_self Nat.prime_two]; rfl
+      smul_apply, Nat.Prime.factorization_self Nat.prime_two]; rfl
   have hP_top : (P : Subgroup (QuaternionGroup 2)) = ⊤ := Subgroup.eq_top_of_card_eq _ hP_card
   have ha : QuaternionGroup.a 1 ∈ (P : Subgroup (QuaternionGroup 2)) := hP_top ▸ Subgroup.mem_top _
   have hx : QuaternionGroup.xa 0 ∈ (P : Subgroup (QuaternionGroup 2)) := hP_top ▸ Subgroup.mem_top _

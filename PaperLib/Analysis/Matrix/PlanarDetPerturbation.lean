@@ -69,6 +69,12 @@ This module develops three matrix-analytic tools on finite real (and commutative
   `Matrix.finTwoJordanUpper`, `Matrix.finTwoJordanUpper_def`, `Matrix.finTwoJordanUpper_apply`,
   `Matrix.isEntrywiseNonneg_finTwoJordanUpper`, `Matrix.perronRoot_finTwoJordanUpper`,
   `Matrix.finTwoJordanUpper_weighted_ratio_gt`.
+
+## References
+
+* Dongdong Liu, Ting Hu, Xifu Liu, *Restarted Nonnegativity Preserving Tensor Splitting Methods
+  via Relaxed Anderson Acceleration for Solving Multi-linear Systems*, arXiv:2211.10857 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

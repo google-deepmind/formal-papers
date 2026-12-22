@@ -5,6 +5,8 @@ public import Mathlib.Analysis.Complex.ValueDistribution.CharacteristicFunction
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
+import Mathlib.Analysis.Polynomial.Basic
 import TauCeti.Analysis.Meromorphic.Multiset
 
 /-!
@@ -41,6 +43,11 @@ for meromorphic functions on the complex plane.
   `ValueDistribution.isBigO_characteristic_polynomial_div_comp_sub_of_coprime`: Valiron--Mohon'ko
   rational characteristic theorem `T(r, (P ∘ f)/(Q ∘ f)) - max (deg P) (deg Q) * T(r, f) = O(1)`
   for nonzero coprime polynomials `P, Q`.
+
+## References
+
+* Molla Basir Ahamed, *On uniqueness of two meromorphic functions sharing three sets with finite
+  weights*, arXiv:2005.05780 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

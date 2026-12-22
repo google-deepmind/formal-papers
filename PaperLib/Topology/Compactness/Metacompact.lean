@@ -398,7 +398,7 @@ instance (priority := 200) instMetacompactSpaceProdOfCompactSpaceLeft {Y : Type 
     have hW : ∀ y, y ∈ W y := fun y ↦ mem_iInter₂.mpr fun x _ ↦ hyV x y
     rcases MetacompactSpace.precise_refinement W hWo (iUnion_eq_univ_iff.mpr fun y ↦ ⟨y, hW y⟩)
       with ⟨E, hEo, hE, hEf, hEW⟩
-    refine ⟨Σ y : Y, T y, fun z ↦ U z.2.1 z.1 ×ˢ E z.1, fun z ↦ (hUo _ _).prod (hEo _),
+    refine ⟨Σ y : Y, T y, fun z ↦ U z.2.val z.1 ×ˢ E z.1, fun z ↦ (hUo _ _).prod (hEo _),
       iUnion_eq_univ_iff.mpr fun ⟨x, y⟩ ↦ ?_, fun ⟨x, y⟩ ↦ ?_, fun ⟨y, x, hx⟩ ↦ ?_⟩
     · rcases iUnion_eq_univ_iff.mp hE y with ⟨b, hb⟩
       rcases iUnion₂_eq_univ_iff.mp (hT b) x with ⟨x', hx', hxU'⟩
@@ -439,11 +439,11 @@ theorem compactSpace_of_countablyCompactSpace_metacompactSpace [CountablyCompact
     have hS_infinite : S.Infinite := hS_inf
     let γ : ℕ ↪ S := hS_infinite.natEmbedding
     let R : Set β := range (Subtype.val ∘ γ)
-    let W : ℕ → Set X := fun | 0 => ⋃ k ∈ S \ R, V k | n + 1 => V (γ n).1
+    let W : ℕ → Set X := fun | 0 => ⋃ k ∈ S \ R, V k | n + 1 => V (γ n).val
     have hWo : ∀ m, IsOpen (W m) := by
       rintro (_ | n)
       · exact isOpen_biUnion fun k _ ↦ hVo k
-      · exact hVo (γ n).1
+      · exact hVo (γ n).val
     have hWcov : (univ : Set X) ⊆ ⋃ m, W m := by
       intro x _
       rcases mem_iUnion₂.mp (hScov ▸ mem_univ x) with ⟨k, hkS, hxk⟩
@@ -454,19 +454,19 @@ theorem compactSpace_of_countablyCompactSpace_metacompactSpace [CountablyCompact
     rcases CountablyCompactSpace.isCountablyCompact_univ.elim_finite_subcover hWo hWcov with
       ⟨F, hFcov⟩
     let N : ℕ := F.sup id + 1
-    rcases hSuniq (γ N).1 (γ N).2 with ⟨xN, -, hxN_uniq⟩
+    rcases hSuniq (γ N).val (γ N).property with ⟨xN, -, hxN_uniq⟩
     rcases mem_iUnion₂.mp (hFcov (mem_univ xN)) with ⟨m, hmF, hxm⟩
     cases m with
     | zero =>
       rcases mem_iUnion₂.mp hxm with ⟨k, ⟨hkS, hkR⟩, hxk⟩
-      have hk_ne : k ≠ (γ N).1 := fun h ↦ hkR (h ▸ mem_range_self N)
+      have hk_ne : k ≠ (γ N).val := fun h ↦ hkR (h ▸ mem_range_self N)
       exact hxN_uniq k hkS hk_ne hxk
     | succ n =>
       have hn_lt : n < N := by
         have hle : n + 1 ≤ F.sup id := Finset.le_sup (f := id) hmF
         omega
-      have hγ_ne : (γ n).1 ≠ (γ N).1 := fun h ↦ hn_lt.ne (γ.injective (Subtype.ext h))
-      exact hxN_uniq (γ n).1 (γ n).2 hγ_ne hxm
+      have hγ_ne : (γ n).val ≠ (γ N).val := fun h ↦ hn_lt.ne (γ.injective (Subtype.ext h))
+      exact hxN_uniq (γ n).val (γ n).property hγ_ne hxm
   classical
   refine ⟨hS_fin.toFinset.image σ, fun x _ ↦ ?_⟩
   rcases mem_iUnion₂.mp (hScov ▸ mem_univ x) with ⟨b, hbS, hxb⟩
@@ -545,11 +545,11 @@ private lemma paracompactSpace_realK_nonzero :
       Set (WithTopology ℝ realKTopology)) := by
   let e : ↥({WithTopology.toTopology realKTopology 0}ᶜ :
       Set (WithTopology ℝ realKTopology)) ≃ₜ ↥({(0 : ℝ)}ᶜ : Set ℝ) :=
-    { toFun := fun z ↦ ⟨z.1.ofTopology, fun h0 ↦ z.2 (by
-        rw [mem_singleton_iff, ← z.1.toTopology_ofTopology, h0])⟩
-      invFun := fun y ↦ ⟨WithTopology.toTopology realKTopology y.1, fun h0 ↦ y.2
+    { toFun := fun z ↦ ⟨z.val.ofTopology, fun h0 ↦ z.property (by
+        rw [mem_singleton_iff, ← z.val.toTopology_ofTopology, h0])⟩
+      invFun := fun y ↦ ⟨WithTopology.toTopology realKTopology y.val, fun h0 ↦ y.property
         ((WithTopology.toTopology_inj realKTopology).mp h0)⟩
-      left_inv := fun z ↦ Subtype.ext z.1.toTopology_ofTopology
+      left_inv := fun z ↦ Subtype.ext z.val.toTopology_ofTopology
       right_inv := fun _ ↦ Subtype.ext rfl
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
@@ -558,7 +558,7 @@ private lemma paracompactSpace_realK_nonzero :
           intro U hUo
           rw [WithTopology.isOpen_iff, isOpen_realKTopology_iff]
           exact ⟨U, ∅, hUo, isOpen_empty, by ext; simp⟩
-        exact hcont.comp continuous_subtype_val
+        exact hcont.comp continuous_subtypeVal
       continuous_invFun := by
         rw [continuous_def]
         intro O hOo
@@ -567,7 +567,7 @@ private lemma paracompactSpace_realK_nonzero :
         rcases hWo with ⟨U, V, hUo, hVo, hWeq⟩
         have hopen_eucl : IsOpen (U ∪ (V \ (realKSeq ∪ {0}))) :=
           hUo.union (hVo.sdiff isClosed_realKSeq_union_zero)
-        convert hopen_eucl.preimage (continuous_subtype_val :
+        convert hopen_eucl.preimage (continuous_subtypeVal :
           Continuous (Subtype.val : ↥({(0 : ℝ)}ᶜ : Set ℝ) → ℝ)) using 1
         ext ⟨y, hy⟩
         have hy0 : y ≠ 0 := hy
@@ -624,14 +624,14 @@ theorem metacompactSpace_realK :
     rcases iUnion_eq_univ_iff.mp hu z₀ with ⟨a₀, hz₀⟩
     have hcovY : (⋃ a : α, (Subtype.val : ↥Yset → _) ⁻¹' s a) = univ :=
       eq_univ_iff_forall.mpr fun y ↦ by
-        rcases iUnion_eq_univ_iff.mp hu y.1 with ⟨a, ha⟩
+        rcases iUnion_eq_univ_iff.mp hu y.val with ⟨a, ha⟩
         exact mem_iUnion.mpr ⟨a, ha⟩
     rcases ParacompactSpace.locallyFinite_refinement α
         (fun a ↦ (Subtype.val : ↥Yset → _) ⁻¹' s a)
-        (fun a ↦ (ho a).preimage continuous_subtype_val) hcovY with
+        (fun a ↦ (ho a).preimage continuous_subtypeVal) hcovY with
       ⟨β, W, hWo, hWc, hWlf, hWs⟩
     refine ⟨Option β, Option.elim' (s a₀) (fun b ↦ Subtype.val '' W b), ?_, ?_, ?_, ?_⟩
-    · exact Option.forall.mpr ⟨ho a₀, fun b ↦ hY_open.isOpenMap_subtype_val _ (hWo b)⟩
+    · exact Option.forall.mpr ⟨ho a₀, fun b ↦ hY_open.isOpenMap_subtypeVal _ (hWo b)⟩
     · refine eq_univ_iff_forall.mpr fun x ↦ ?_
       by_cases hxz₀ : x = z₀
       · subst hxz₀
@@ -645,7 +645,7 @@ theorem metacompactSpace_realK :
         rintro (_ | b) hxmem
         · rfl
         · rcases hxmem with ⟨y, -, hyeq⟩
-          exact False.elim (y.2 hyeq)
+          exact False.elim (y.property hyeq)
       · refine ((finite_singleton (none : Option β)).union
           ((hWlf.pointFinite ⟨x, hxz₀⟩).image some)).subset ?_
         rintro (_ | b) hxmem
@@ -779,12 +779,12 @@ theorem not_lindelofSpace_firstUncountableOrdinal :
     exact mem_iUnion.mpr ⟨⟨Order.succ x, hsucc⟩, Order.lt_succ x⟩
   rcases hL.isLindelof_univ.elim_countable_subcover U hUo hcov with ⟨r, hrc, hr_cov⟩
   have : Countable r := hrc.to_subtype
-  let b : Ordinal.{0} := ⨆ i : r, (i.1 : Ordinal.{0})
+  let b : Ordinal.{0} := ⨆ i : r, (i.val : Ordinal.{0})
   have hb_lt : b < (Cardinal.aleph 1 : Cardinal.{0}).ord := by
     rw [Cardinal.ord_aleph]
     refine Ordinal.iSup_lt_omega_one fun i ↦ ?_
     rw [← Cardinal.ord_aleph]
-    exact i.1.2
+    exact i.val.property
   rcases mem_iUnion₂.mp (hr_cov (mem_univ (⟨b, hb_lt⟩ : FirstUncountableOrdinal))) with
     ⟨a, har, hba⟩
   have hle : (a : Ordinal.{0}) ≤ b :=

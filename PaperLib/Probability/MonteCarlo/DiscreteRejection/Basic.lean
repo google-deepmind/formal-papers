@@ -61,6 +61,12 @@ This module develops exact discrete rejection-sampling primitives in the `PMF` a
   `ProbabilityTheory.map_fst_radixCompareLoopPMF_dyadicFractDigit`.
 - `PMF.exists_biased_retryPMF_witness`, `ProbabilityTheory.exists_radixCompareLoopPMF_four_witness`,
   `ProbabilityTheory.exists_dyadicFract_neg_witness`, `PMF.exists_rejection_radix_witness`.
+
+## References
+
+* Lilith Orion Hafner, Adriano Meligrana, *Exact and Efficient Sampling from Dynamic Discrete
+  Distributions with Finite-Precision Weights*, arXiv:2506.14062 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1166,7 +1172,7 @@ lemma dyadicFractDigit_eq_toNat_mod (b : ℕ) {m : ℤ} (hm : 0 ≤ m) (g : ℤ)
   set z := Int.floor ((m : ℝ) * (2 : ℝ) ^ (g + (((k.val + 1) * b : ℕ) : ℤ)))
   have hmod : z % ((2 ^ b : ℕ) : ℤ) = ((z.toNat % 2 ^ b : ℕ) : ℤ) := by
     conv_lhs => rw [← Int.toNat_of_nonneg hnonneg]
-    exact Int.natCast_mod z.toNat (2 ^ b)
+    exact Int.natCast_emod z.toNat (2 ^ b)
   rw [hmod, Int.toNat_natCast]
 
 /-- Minimal positive number of radix-`2 ^ b` digits required to represent `Int.fract (m * 2 ^ g)`
@@ -1261,7 +1267,7 @@ theorem radixFracEval_dyadicFractDigit (b : ℕ) (m g : ℤ) (D : ℕ)
       rw [pow_succ']; push_cast; ring
     have hmod_z : Int.floor ((m : ℝ) * (2 : ℝ) ^ (g + (((k.val + 1) * b : ℕ) : ℤ))) %
         ((B : ℕ) : ℤ) = (((h / B ^ (D - 1 - k.val)) % B : ℕ) : ℤ) := by
-      rw [hfl_k, hpow_eq, add_comm, Int.add_mul_emod_self_left, Int.natCast_mod]
+      rw [hfl_k, hpow_eq, add_comm, Int.add_mul_emod_self_left, Int.natCast_emod]
     rw [hmod_z, Int.toNat_natCast]
   rw [radixFracEval_def, hdig, radixDigitVal_radixDigits B hB1 D h hh_lt, hfract_eq]
 

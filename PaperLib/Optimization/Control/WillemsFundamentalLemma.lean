@@ -726,7 +726,7 @@ theorem surjective_mulVec_fromRows_hankelWindow {K n m : Type*} [Field K] [Finty
   let W₀ := Matrix.fromRows (hankelWindowNat u 0 T) (hankelWindowNat x 0 T)
   have hrank : Module.finrank K (LinearMap.range W₀.mulVecLin) =
       Module.finrank K (m ⊕ n → K) := by
-    rw [← Matrix.rank, willems_fundamental_lemma_rank hCtrl hx hPE,
+    rw [Matrix.finrank_range_mulVecLin, willems_fundamental_lemma_rank hCtrl hx hPE,
       Module.finrank_fintype_fun_eq_card, Fintype.card_sum, add_comm]
   have htop : LinearMap.range W₀.mulVecLin = ⊤ :=
     Submodule.eq_top_of_finrank_eq hrank

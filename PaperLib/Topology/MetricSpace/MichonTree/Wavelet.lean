@@ -61,6 +61,8 @@ an equity Borel probability measure $\mu$:
   ultrametric Cantor sets*, J. Noncommut. Geom. 3, 447–480, doi:10.4171/jncg/43.
 * A. S. Kechris (1995), *Classical Descriptive Set Theory*, Springer, doi:10.1007/978-1-4612-4190-4.
 * K. Falconer (2003), *Fractal Geometry* (2nd ed.), Wiley, doi:10.1002/0470013850.
+* Patrick Erik Bradley, *Vladimirov-Pearson Operators on $ζ$-regular Ultrametric Cantor Sets*,
+  arXiv:2504.20753 (2025) (CC BY 4.0).
 -/
 public section
 open Filter MeasureTheory Set Topology
@@ -74,8 +76,7 @@ namespace MeasureTheory
 every Michon vertex disc has strictly positive measure and every immediate child disc has measure
 `1 / v.branching` times the parent disc measure. -/
 class IsEquityMeasure {C : Type*} [MetricSpace C] [IsUltrametricDist C]
-    [Nonempty C] [CompactSpace C] [PerfectSpace C] [MeasurableSpace C]
-    (μ : Measure C) : Prop where
+    [Nonempty C] [CompactSpace C] [PerfectSpace C] [MeasurableSpace C] (μ : Measure C) : Prop where
   /-- `μ` is a probability measure. -/
   toIsProbabilityMeasure : IsProbabilityMeasure μ
   /-- Every Michon vertex disc has strictly positive measure. -/
@@ -385,7 +386,7 @@ private theorem vertexWeight_pos (v : MichonVertex C) : 0 < vertexWeight v := by
   | zero => intro w hn; rw [MichonVertex.eq_root_of_card_Ioi_eq_zero (Nat.eq_zero_of_le_zero hn),
       vertexWeight_root]; exact zero_lt_one
   | succ n ih =>
-    intro w hn; rw [vertexWeight]; split_ifs with hw
+    intro w hn; rw [vertexWeight]; dsimp only; split_ifs with hw
     · exact zero_lt_one
     · have hp_lt := MichonVertex.card_Ioi_lt_of_lt (w.lt_parent hw)
       have hbr : (0 : ℝ) < ((w.parent hw).branching : ℝ) := by
@@ -491,7 +492,7 @@ private noncomputable def equityLinearLC : LocallyConstant C ℝ →ₗ[ℝ] ℝ
     have hcn : MichonVertex.IsConstOnDepthCut n (c • f) := fun u hu x hx y hy ↦ by
       simp [hn u hu x hx y hy]
     rw [equityFunctionalLC_eq_of_isConst hcn, equityFunctionalLC_eq_of_isConst hn]
-    simp only [depthCutSum, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum,
+    simp only [depthCutSum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum,
       RingHom.id_apply]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -531,14 +532,14 @@ private theorem equityFunctionalLC_dist_le (f₁ f₂ : LocallyConstant C ℝ) :
 
 private noncomputable def equityContFn : C(C, ℝ) → ℝ :=
   Dense.extend locallyConstant_denseRange_toContinuousMap
-    fun g ↦ equityFunctionalLC (Classical.choose g.2)
+    fun g ↦ equityFunctionalLC (Classical.choose g.property)
 
 private theorem uniformContinuous_equityOnRange :
     UniformContinuous (fun g : Set.range (LocallyConstant.toContinuousMap :
-      LocallyConstant C ℝ → C(C, ℝ)) ↦ equityFunctionalLC (Classical.choose g.2)) :=
+      LocallyConstant C ℝ → C(C, ℝ)) ↦ equityFunctionalLC (Classical.choose g.property)) :=
   Metric.uniformContinuous_iff.mpr fun ε hε ↦ ⟨ε, hε, fun {g₁ g₂} hdist ↦
     (equityFunctionalLC_dist_le _ _).trans_lt
-      (by rwa [Classical.choose_spec g₁.2, Classical.choose_spec g₂.2])⟩
+      (by rwa [Classical.choose_spec g₁.property, Classical.choose_spec g₂.property])⟩
 
 private theorem equityContFn_continuous : Continuous (equityContFn (C := C)) :=
   (Dense.uniformContinuous_extend locallyConstant_denseRange_toContinuousMap
@@ -548,9 +549,10 @@ private theorem equityContFn_toContinuousMap (f : LocallyConstant C ℝ) :
     equityContFn f.toContinuousMap = equityFunctionalLC f := by
   let g : Set.range (LocallyConstant.toContinuousMap : LocallyConstant C ℝ → C(C, ℝ)) :=
     ⟨f.toContinuousMap, ⟨f, rfl⟩⟩
-  have hdist : dist (equityFunctionalLC (Classical.choose g.2)) (equityFunctionalLC f) ≤ 0 := by
-    have h1 := equityFunctionalLC_dist_le (Classical.choose g.2) f
-    rwa [Classical.choose_spec g.2, dist_self] at h1
+  have hdist : dist (equityFunctionalLC (Classical.choose g.property)) (equityFunctionalLC f) ≤
+      0 := by
+    have h1 := equityFunctionalLC_dist_le (Classical.choose g.property) f
+    rwa [Classical.choose_spec g.property, dist_self] at h1
   exact (Dense.extend_of_ind locallyConstant_denseRange_toContinuousMap
     uniformContinuous_equityOnRange g).trans (dist_le_zero.mp hdist)
 
@@ -611,8 +613,8 @@ private theorem equityContFn_nonneg {g : C(C, ℝ)} (hg : ∀ x, 0 ≤ g x) : 0 
       (f := f n + (1 / ((n : ℝ) + 1)) • (1 : LocallyConstant C ℝ)) fun x ↦ by
         have hd : |f n x - g x| ≤ 1 / ((n : ℝ) + 1) := by
           rw [← Real.dist_eq]; exact (ContinuousMap.dist_apply_le_dist x).trans (hf n).le
-        simp only [LocallyConstant.coe_add, Pi.add_apply, LocallyConstant.coe_smul, Pi.smul_apply,
-          LocallyConstant.coe_one, Pi.one_apply, smul_eq_mul, mul_one]
+        simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
+          FunLike.coe_one, Pi.one_apply, smul_eq_mul, mul_one]
         linarith [(abs_le.mp hd).1, hg x]
     change 0 ≤ equityLinearLC _ at h1; rw [map_add, map_smul] at h1
     change 0 ≤ equityFunctionalLC (f n) + (1 / ((n : ℝ) + 1)) * equityFunctionalLC 1 at h1
@@ -696,45 +698,46 @@ vertex `w` and frequency index `j : Fin (w.branching - 1)`. -/
 @[expose] noncomputable def michonWavelet (μ : Measure C) (w : MichonVertex C)
     (j : Fin (w.branching - 1)) (x : C) : ℂ :=
   ((μ.real w.disc)⁻¹.sqrt : ℂ) * ∑ k : Fin w.branching,
-    Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) * (k.1 : ℂ) /
-      (w.branching : ℂ)) * (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x
+    Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) * (k.val : ℂ) /
+      (w.branching : ℂ)) * (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x
 
 /-- Explicit equational unfolding of `michonWavelet`. -/
 theorem michonWavelet_def (μ : Measure C) (w : MichonVertex C)
     (j : Fin (w.branching - 1)) (x : C) :
     michonWavelet μ w j x =
       ((μ.real w.disc)⁻¹.sqrt : ℂ) * ∑ k : Fin w.branching,
-        Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) * (k.1 : ℂ) /
-          (w.branching : ℂ)) * (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x := rfl
+        Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) * (k.val : ℂ) /
+          (w.branching : ℂ)) * (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x := rfl
 
 private noncomputable def fourierPhase (m k p : ℤ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (k : ℂ) / (p : ℂ))
 
 omit [MeasurableSpace C] in
 private theorem sum_child_indicator_eq (w : MichonVertex C) {k : Fin w.branching} {x : C}
-    (hx : x ∈ (w.childEnum k).1.disc) (g : Fin w.branching → ℂ) :
-    ∑ k' : Fin w.branching, g k' * (w.childEnum k').1.disc.indicator (fun _ ↦ (1 : ℂ)) x = g k := by
+    (hx : x ∈ (w.childEnum k).val.disc) (g : Fin w.branching → ℂ) :
+    ∑ k' : Fin w.branching, g k' * (w.childEnum k').val.disc.indicator (fun _ ↦ (1 : ℂ)) x =
+        g k := by
   rw [← Finset.add_sum_erase Finset.univ
-    (fun k' : Fin w.branching ↦ g k' * (w.childEnum k').1.disc.indicator (fun _ ↦ (1 : ℂ)) x)
+    (fun k' : Fin w.branching ↦ g k' * (w.childEnum k').val.disc.indicator (fun _ ↦ (1 : ℂ)) x)
     (Finset.mem_univ k)]
   have hrest : ∑ k' ∈ Finset.univ.erase k,
-      g k' * (w.childEnum k').1.disc.indicator (fun _ ↦ (1 : ℂ)) x = 0 :=
+      g k' * (w.childEnum k').val.disc.indicator (fun _ ↦ (1 : ℂ)) x = 0 :=
     Finset.sum_eq_zero fun k' hk' ↦ by
-      have hne : (w.childEnum k').1 ≠ (w.childEnum k).1 :=
+      have hne : (w.childEnum k').val ≠ (w.childEnum k).val :=
         fun heq ↦ (Finset.ne_of_mem_erase hk') (w.childEnum.injective (Subtype.ext heq))
-      have hnot : x ∉ (w.childEnum k').1.disc := Set.disjoint_right.mp
-        (w.pairwiseDisjoint_children_disc (Finset.mem_coe.mpr (w.childEnum k').2)
-          (Finset.mem_coe.mpr (w.childEnum k).2) hne) hx
+      have hnot : x ∉ (w.childEnum k').val.disc := Set.disjoint_right.mp
+        (w.pairwiseDisjoint_children_disc (Finset.mem_coe.mpr (w.childEnum k').property)
+          (Finset.mem_coe.mpr (w.childEnum k).property) hne) hx
       simp [hnot]
   rw [hrest, add_zero, Set.indicator_of_mem hx, mul_one]
 
 omit [MeasurableSpace C] in
 private theorem sum_child_indicator_eq_zero_of_notMem (w : MichonVertex C) {x : C}
     (hx : x ∉ w.disc) (g : Fin w.branching → ℂ) :
-    ∑ k : Fin w.branching, g k * (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x = 0 :=
+    ∑ k : Fin w.branching, g k * (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x = 0 :=
   Finset.sum_eq_zero fun k _ ↦ by
-    have hnot : x ∉ (w.childEnum k).1.disc :=
-      fun hxk ↦ hx ((MichonVertex.mem_children_iff.mp (w.childEnum k).2).1.le hxk)
+    have hnot : x ∉ (w.childEnum k).val.disc :=
+      fun hxk ↦ hx ((MichonVertex.mem_children_iff.mp (w.childEnum k).property).1.le hxk)
     simp [hnot]
 
 /-- The Khrennikov--Kozyrev wavelet `michonWavelet μ w j` vanishes outside `w.disc`. -/
@@ -744,23 +747,23 @@ theorem michonWavelet_eq_zero_of_notMem (μ : Measure C) (w : MichonVertex C)
   rw [michonWavelet_def, sum_child_indicator_eq_zero_of_notMem w hx, mul_zero]
 
 private theorem michonWavelet_eq_of_mem_child (μ : Measure C) (w : MichonVertex C)
-    (j : Fin (w.branching - 1)) {k : Fin w.branching} {x : C} (hx : x ∈ (w.childEnum k).1.disc) :
+    (j : Fin (w.branching - 1)) {k : Fin w.branching} {x : C} (hx : x ∈ (w.childEnum k).val.disc) :
     michonWavelet μ w j x =
-      ((μ.real w.disc)⁻¹.sqrt : ℂ) * fourierPhase (j.1 + 1 : ℕ) k.1 w.branching := by
+      ((μ.real w.disc)⁻¹.sqrt : ℂ) * fourierPhase (j.val + 1 : ℕ) k.val w.branching := by
   rw [michonWavelet_def, sum_child_indicator_eq w hx]; rfl
 
 /-- The Khrennikov--Kozyrev wavelet bundled as a locally constant function `LocallyConstant C ℂ`. -/
 noncomputable def michonWaveletLC (μ : Measure C) (w : MichonVertex C)
     (j : Fin (w.branching - 1)) : LocallyConstant C ℂ :=
   ((μ.real w.disc)⁻¹.sqrt : ℂ) • ∑ k : Fin w.branching,
-    Complex.exp (2 * Real.pi * Complex.I * ((j.1 + 1 : ℕ) : ℂ) * (k.1 : ℂ) /
-      (w.branching : ℂ)) • LocallyConstant.charFn ℂ (w.childEnum k).1.isClopen_disc
+    Complex.exp (2 * Real.pi * Complex.I * ((j.val + 1 : ℕ) : ℂ) * (k.val : ℂ) /
+      (w.branching : ℂ)) • LocallyConstant.charFn ℂ (w.childEnum k).val.isClopen_disc
 
 /-- Pointwise evaluation of `michonWaveletLC` coincides with `michonWavelet`. -/
 @[simp]
 theorem coe_michonWaveletLC (μ : Measure C) (w : MichonVertex C) (j : Fin (w.branching - 1)) :
     ⇑(michonWaveletLC μ w j) = michonWavelet μ w j := by
-  ext x; simp only [michonWaveletLC, michonWavelet_def, LocallyConstant.coe_smul, Pi.smul_apply,
+  ext x; simp only [michonWaveletLC, michonWavelet_def, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, coe_finset_sum_lc, LocallyConstant.coe_charFn]; rfl
 
 /-- The Khrennikov--Kozyrev wavelet as an element of `Lp ℂ 2 μ`. -/
@@ -777,15 +780,15 @@ noncomputable def michonWaveletLp [BorelSpace C] (μ : Measure C) [IsFiniteMeasu
 
 private theorem fourierPhase_eq_pow (m : ℤ) (k : ℕ) (p : ℤ) :
     fourierPhase m k p = (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (p : ℂ))) ^ k := by
-  dsimp [fourierPhase]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  dsimp [fourierPhase]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 private theorem sum_fourierPhase_eq_zero {p : ℕ} (hp : 2 ≤ p) {m : ℤ}
     (hm_ne : m ≠ 0) (hm_low : -(p : ℤ) < m) (hm_high : m < (p : ℤ)) :
-    ∑ k : Fin p, fourierPhase m k.1 p = 0 := by
+    ∑ k : Fin p, fourierPhase m k.val p = 0 := by
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (p : ℂ))
   have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have h2pi_ne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
   have hζp : ζ ^ p = 1 := by
-    rw [← Complex.exp_nat_mul, show (p : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (p : ℂ)) =
+    rw [← Complex.exp_natCast_mul, show (p : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (p : ℂ)) =
       (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hp_ne]]
     exact Complex.exp_int_mul_two_pi_mul_I m
   have hζ_ne : ζ ≠ 1 := by
@@ -800,35 +803,36 @@ private theorem sum_fourierPhase_eq_zero {p : ℕ} (hp : 2 ≤ p) {m : ℤ}
     · have := Int.mul_le_mul_of_nonneg_right (a := n) (b := -1) (by omega) hp_pos.le; omega
     · rw [zero_mul] at hint; exact hm_ne hint
     · have := Int.mul_le_mul_of_nonneg_right (a := 1) (b := n) (by omega) hp_pos.le; omega
-  calc ∑ k : Fin p, fourierPhase m k.1 p
+  calc ∑ k : Fin p, fourierPhase m k.val p
       = ∑ k ∈ Finset.range p, ζ ^ k := by
         simp_rw [fourierPhase_eq_pow]; exact Fin.sum_univ_eq_sum_range (fun k ↦ ζ ^ k) p
     _ = (ζ ^ p - 1) / (ζ - 1) := geom_sum_eq hζ_ne p
     _ = 0 := by rw [hζp, sub_self, zero_div]
 private theorem integral_sum_child_fourierPhase [Nonempty C] [OpensMeasurableSpace C]
     (μ : Measure C) [IsEquityMeasure μ] (w : MichonVertex C) (m : ℤ) :
-    (∫ x, ∑ k : Fin w.branching,
-      fourierPhase m k.1 w.branching * (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x ∂μ) =
-    (∑ k : Fin w.branching, fourierPhase m k.1 w.branching) *
+    (∫ x, ∑ k : Fin w.branching, fourierPhase m k.val w.branching *
+      (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x ∂μ) =
+    (∑ k : Fin w.branching, fourierPhase m k.val w.branching) *
       (((w.branching : ℝ)⁻¹ * μ.real w.disc : ℝ) : ℂ) := by
-  have hchild : ∀ k : Fin w.branching,
-      (∫ x, fourierPhase m k.1 w.branching *
-        (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x ∂μ) =
-      fourierPhase m k.1 w.branching * (((w.branching : ℝ)⁻¹ * μ.real w.disc : ℝ) : ℂ) := fun k ↦ by
-    rw [integral_const_mul,
-      integral_indicator_const _ (w.childEnum k).1.isClopen_disc.isOpen.measurableSet,
-      IsEquityMeasure.measure_child w (w.childEnum k).2, Complex.real_smul, mul_one, mul_comm]
+  have hchild (k : Fin w.branching) :
+      (∫ x, fourierPhase m k.val w.branching *
+        (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x ∂μ) =
+      fourierPhase m k.val w.branching * (((w.branching : ℝ)⁻¹ * μ.real w.disc : ℝ) : ℂ) := by
+    rw [integral_const_mul, integral_indicator_const _
+      (w.childEnum k).val.isClopen_disc.isOpen.measurableSet,
+      IsEquityMeasure.measure_child w (w.childEnum k).property, Complex.real_smul, mul_one,
+      mul_comm]
   rw [integral_finsetSum]
   · simp_rw [hchild, ← Finset.sum_mul]
   · exact fun k _ ↦ ((integrableOn_const (hs := measure_ne_top μ _)).integrable_indicator
-      (w.childEnum k).1.isClopen_disc.isOpen.measurableSet).const_mul _
+      (w.childEnum k).val.isClopen_disc.isOpen.measurableSet).const_mul _
 /-- Every Khrennikov--Kozyrev wavelet has zero integral with respect to an equity measure `μ`. -/
 theorem integral_michonWavelet [Nonempty C] [OpensMeasurableSpace C] (μ : Measure C)
     [IsEquityMeasure μ] (w : MichonVertex C) (j : Fin (w.branching - 1)) :
     ∫ x, michonWavelet μ w j x ∂μ = 0 := by
   have heq : michonWavelet μ w j = fun x ↦ ((μ.real w.disc)⁻¹.sqrt : ℂ) *
-      ∑ k : Fin w.branching, fourierPhase (j.1 + 1 : ℕ) k.1 w.branching *
-        (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x := rfl
+      ∑ k : Fin w.branching, fourierPhase (j.val + 1 : ℕ) k.val w.branching *
+        (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x := rfl
   have h2 := w.two_le_branching
   rw [heq, integral_const_mul, integral_sum_child_fourierPhase,
     sum_fourierPhase_eq_zero h2 (by omega) (by omega) (by omega), zero_mul, mul_zero]
@@ -877,17 +881,17 @@ private theorem fourierPhase_add_left (m₁ m₂ k p : ℤ) :
 private theorem inner_michonWaveletLp_same_vertex [Nonempty C] [BorelSpace C] (μ : Measure C)
     [IsEquityMeasure μ] (w : MichonVertex C) (j j' : Fin (w.branching - 1)) :
     ⟪michonWaveletLp μ w j, michonWaveletLp μ w j'⟫_ℂ = if j = j' then 1 else 0 := by
-  rw [L2.inner_def]; let m : ℤ := (j'.1 : ℤ) - (j.1 : ℤ)
-  have hae :
-      (fun x ↦ ⟪(michonWaveletLp μ w j : C → ℂ) x, (michonWaveletLp μ w j' : C → ℂ) x⟫_ℂ) =ᵐ[μ]
-      fun x ↦ ((μ.real w.disc)⁻¹ : ℂ) * ∑ k : Fin w.branching,
-        fourierPhase m k.1 w.branching * (w.childEnum k).1.disc.indicator (fun _ ↦ (1 : ℂ)) x := by
+  rw [L2.inner_def]; let m : ℤ := (j'.val : ℤ) - (j.val : ℤ)
+  have hae : (fun x ↦ ⟪(michonWaveletLp μ w j : C → ℂ) x, (michonWaveletLp μ w j' : C → ℂ) x⟫_ℂ)
+      =ᵐ[μ] fun x ↦ ((μ.real w.disc)⁻¹ : ℂ) * ∑ k : Fin w.branching,
+        fourierPhase m k.val w.branching *
+          (w.childEnum k).val.disc.indicator (fun _ ↦ (1 : ℂ)) x := by
     filter_upwards [coeFn_michonWaveletLp μ w j, coeFn_michonWaveletLp μ w j'] with x hxj hxj'
     rw [hxj, hxj', RCLike.inner_apply]
     by_cases hxw : x ∈ w.disc
     · obtain ⟨u, hu, hxu'⟩ := Set.mem_iUnion₂.mp (by rw [w.biUnion_children_disc]; exact hxw)
       let k := w.childEnum.symm ⟨u, hu⟩
-      have hxk : x ∈ (w.childEnum k).1.disc := by simpa [k] using hxu'
+      have hxk : x ∈ (w.childEnum k).val.disc := by simpa [k] using hxu'
       have hsq : (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) =
           ((μ.real w.disc)⁻¹ : ℂ) := by
         exact_mod_cast Real.mul_self_sqrt (inv_nonneg.mpr measureReal_nonneg)
@@ -908,7 +912,7 @@ private theorem inner_michonWaveletLp_same_vertex [Nonempty C] [BorelSpace C] (�
     push_cast; field_simp [hbr_ne, hdisc_ne]
   · simp only [hj, ↓reduceIte]
     have hm_ne : m ≠ 0 := sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_ne_of_ne (Ne.symm hj)))
-    have h2 := w.two_le_branching; have hj1 := j.2; have hj2 := j'.2
+    have h2 := w.two_le_branching; have hj1 := j.isLt; have hj2 := j'.isLt
     rw [sum_fourierPhase_eq_zero h2 hm_ne (by omega) (by omega), zero_mul, mul_zero]
 
 private theorem inner_michonWaveletLp_lt_vertex [Nonempty C] [BorelSpace C] (μ : Measure C)
@@ -925,7 +929,7 @@ private theorem inner_michonWaveletLp_lt_vertex [Nonempty C] [BorelSpace C] (μ 
       · exact le_rfl
       · exact absurd ((MichonVertex.mem_children_iff.mp hu).2 w' hlt2) hlt.not_ge
   let k := w.childEnum.symm ⟨u, hu⟩
-  let c : ℂ := ((μ.real w.disc)⁻¹.sqrt : ℂ) * fourierPhase (j.1 + 1 : ℕ) k.1 w.branching
+  let c : ℂ := ((μ.real w.disc)⁻¹.sqrt : ℂ) * fourierPhase (j.val + 1 : ℕ) k.val w.branching
   rw [L2.inner_def]
   have hae :
       (fun x ↦ ⟪(michonWaveletLp μ w j : C → ℂ) x, (michonWaveletLp μ w' j' : C → ℂ) x⟫_ℂ) =ᵐ[μ]
@@ -933,7 +937,7 @@ private theorem inner_michonWaveletLp_lt_vertex [Nonempty C] [BorelSpace C] (μ 
     filter_upwards [coeFn_michonWaveletLp μ w j, coeFn_michonWaveletLp μ w' j'] with x hxj hxj'
     rw [hxj, hxj', RCLike.inner_apply, mul_comm, Complex.star_def]
     by_cases hxw' : x ∈ w'.disc
-    · have hk_eq : (w.childEnum k).1 = u :=
+    · have hk_eq : (w.childEnum k).val = u :=
         congrArg Subtype.val (w.childEnum.apply_symm_apply ⟨u, hu⟩)
       rw [michonWavelet_eq_of_mem_child μ w j (hk_eq.symm ▸ hw'_le_u hxw')]
     · simp [hxw']
@@ -959,15 +963,14 @@ theorem orthonormal_michonWavelet [Nonempty C] [BorelSpace C] (μ : Measure C)
   · rcases a with _ | ⟨w, j⟩ <;> rcases b with _ | ⟨w', j'⟩
     · exact absurd rfl hab
     · simp only [michonWaveletSystem_none, michonWaveletSystem_some]; rw [L2.inner_def]
-      have hae : (fun x ↦ ⟪(Lp.const 2 μ (1 : ℂ) : C → ℂ) x,
-          (michonWaveletLp μ w' j' : C → ℂ) x⟫_ℂ) =ᵐ[μ] fun x ↦ michonWavelet μ w' j' x := by
+      have hae : (fun x ↦ ⟪(Lp.const 2 μ (1 : ℂ) : C → ℂ) x, (michonWaveletLp μ w' j' : C → ℂ) x⟫_ℂ)
+          =ᵐ[μ] fun x ↦ michonWavelet μ w' j' x := by
         filter_upwards [Lp.coeFn_const (p := 2) (μ := μ) (1 : ℂ),
           coeFn_michonWaveletLp μ w' j'] with x _ h2; simp [h2]
       rw [integral_congr_ae hae, integral_michonWavelet]
     · simp only [michonWaveletSystem_some, michonWaveletSystem_none]; rw [L2.inner_def]
-      have hae : (fun x ↦ ⟪(michonWaveletLp μ w j : C → ℂ) x,
-          (Lp.const 2 μ (1 : ℂ) : C → ℂ) x⟫_ℂ) =ᵐ[μ]
-          fun x ↦ (starRingEnd ℂ) (michonWavelet μ w j x) := by
+      have hae : (fun x ↦ ⟪(michonWaveletLp μ w j : C → ℂ) x, (Lp.const 2 μ (1 : ℂ) : C → ℂ) x⟫_ℂ)
+          =ᵐ[μ] fun x ↦ (starRingEnd ℂ) (michonWavelet μ w j x) := by
         filter_upwards [coeFn_michonWaveletLp μ w j,
           Lp.coeFn_const (p := 2) (μ := μ) (1 : ℂ)] with x h1 _; simp [h1]
       rw [integral_congr_ae hae, integral_conj, integral_michonWavelet, map_zero]
@@ -1018,73 +1021,73 @@ private theorem charFn_child_mem_span [Nonempty C] [BorelSpace C] (μ : Measure 
     (hw_mem : toLpLC μ (LocallyConstant.charFn ℂ w.isClopen_disc) ∈
       Submodule.span ℂ (Set.range (michonWaveletSystem μ)))
     (k₀ : Fin w.branching) :
-    toLpLC μ (LocallyConstant.charFn ℂ (w.childEnum k₀).1.isClopen_disc) ∈
+    toLpLC μ (LocallyConstant.charFn ℂ (w.childEnum k₀).val.isClopen_disc) ∈
       Submodule.span ℂ (Set.range (michonWaveletSystem μ)) := by
   let S := Submodule.span ℂ (Set.range (michonWaveletSystem μ))
   let lhs : LocallyConstant C ℂ :=
     (w.branching : ℂ)⁻¹ • LocallyConstant.charFn ℂ w.isClopen_disc +
       (((μ.real w.disc).sqrt : ℂ) / (w.branching : ℂ)) •
         ∑ j : Fin (w.branching - 1),
-          fourierPhase (-(j.1 + 1 : ℕ)) k₀.1 w.branching • michonWaveletLC μ w j
-  have hlhs_eq : lhs = LocallyConstant.charFn ℂ (w.childEnum k₀).1.isClopen_disc := by
-    ext x; simp only [lhs, LocallyConstant.coe_add, Pi.add_apply, LocallyConstant.coe_smul,
+          fourierPhase (-(j.val + 1 : ℕ)) k₀.val w.branching • michonWaveletLC μ w j
+  have hlhs_eq : lhs = LocallyConstant.charFn ℂ (w.childEnum k₀).val.isClopen_disc := by
+    ext x; simp only [lhs, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, coe_finset_sum_lc, LocallyConstant.coe_charFn]
     by_cases hxw : x ∈ w.disc
     · obtain ⟨u, hu, hxu'⟩ := Set.mem_iUnion₂.mp (by rw [w.biUnion_children_disc]; exact hxw)
       let k := w.childEnum.symm ⟨u, hu⟩
-      have hxk : x ∈ (w.childEnum k).1.disc := by simpa [k] using hxu'
+      have hxk : x ∈ (w.childEnum k).val.disc := by simpa [k] using hxu'
       have hsqrt_mul : (((μ.real w.disc).sqrt : ℝ) : ℂ) *
           (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) = 1 := by
         have hpos := IsEquityMeasure.measure_disc_pos (μ := μ) w
         exact_mod_cast (by rw [← Real.sqrt_mul hpos.le, mul_inv_cancel₀ hpos.ne', Real.sqrt_one] :
           (μ.real w.disc).sqrt * (μ.real w.disc)⁻¹.sqrt = 1)
-      let m : ℤ := (k.1 : ℤ) - (k₀.1 : ℤ)
+      let m : ℤ := (k.val : ℤ) - (k₀.val : ℤ)
       let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (w.branching : ℂ))
       have hterm_j : ∀ j : Fin (w.branching - 1),
-          fourierPhase (-(j.1 + 1 : ℕ)) k₀.1 w.branching * michonWaveletLC μ w j x =
-          (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ζ ^ (j.1 + 1) := fun j ↦ by
+          fourierPhase (-(j.val + 1 : ℕ)) k₀.val w.branching * michonWaveletLC μ w j x =
+          (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ζ ^ (j.val + 1) := fun j ↦ by
         rw [coe_michonWaveletLC, michonWavelet_eq_of_mem_child μ w j hxk, mul_left_comm]
         congr 1; dsimp [fourierPhase, ζ, m]
-        rw [← Complex.exp_add, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← Complex.exp_add, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
       simp_rw [hterm_j, ← Finset.mul_sum]
       have hbr_ne : (w.branching : ℂ) ≠ 0 :=
         Nat.cast_ne_zero.mpr (by have := w.two_le_branching; omega)
-      have hrange : ζ ^ 0 + ∑ j : Fin (w.branching - 1), ζ ^ (j.1 + 1) =
+      have hrange : ζ ^ 0 + ∑ j : Fin (w.branching - 1), ζ ^ (j.val + 1) =
           ∑ r ∈ Finset.range w.branching, ζ ^ r := by
         rw [Fin.sum_univ_eq_sum_range (fun j ↦ ζ ^ (j + 1)) (w.branching - 1), add_comm (ζ ^ 0),
           ← Finset.sum_range_succ' (fun r ↦ ζ ^ r) (w.branching - 1),
           Nat.sub_add_cancel (by have := w.two_le_branching; omega)]
       have hcomb : (w.branching : ℂ)⁻¹ * w.disc.indicator (1 : C → ℂ) x +
           (((μ.real w.disc).sqrt : ℝ) : ℂ) / (w.branching : ℂ) *
-            ((((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ∑ j : Fin (w.branching - 1), ζ ^ (j.1 + 1)) =
+            ((((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ∑ j : Fin (w.branching - 1), ζ ^ (j.val + 1)) =
           (w.branching : ℂ)⁻¹ * ∑ r ∈ Finset.range w.branching, ζ ^ r := by
         have h1 : w.disc.indicator (1 : C → ℂ) x = ζ ^ 0 := by
           rw [Set.indicator_of_mem hxw, pow_zero]; rfl
         calc (w.branching : ℂ)⁻¹ * w.disc.indicator (1 : C → ℂ) x +
               (((μ.real w.disc).sqrt : ℝ) : ℂ) / (w.branching : ℂ) *
-                ((((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ∑ j : Fin (w.branching - 1), ζ ^ (j.1 + 1))
+                ((((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ) * ∑ j : Fin (w.branching - 1), ζ ^ (j.val + 1))
             = (w.branching : ℂ)⁻¹ * (ζ ^ 0 +
                 ((((μ.real w.disc).sqrt : ℝ) : ℂ) * (((μ.real w.disc)⁻¹.sqrt : ℝ) : ℂ)) *
-                  ∑ j : Fin (w.branching - 1), ζ ^ (j.1 + 1)) := by rw [h1]; ring
+                  ∑ j : Fin (w.branching - 1), ζ ^ (j.val + 1)) := by rw [h1]; ring
           _ = (w.branching : ℂ)⁻¹ * ∑ r ∈ Finset.range w.branching, ζ ^ r := by
               rw [hsqrt_mul, one_mul, hrange]
       rw [hcomb]; by_cases hk : k = k₀
       · subst hk; have hζ1 : ζ = 1 := by simp [ζ, m]
         simp [hxk, hζ1, inv_mul_cancel₀ hbr_ne]
-      · have hnotk₀ : x ∉ (w.childEnum k₀).1.disc := Set.disjoint_left.mp
-          (w.pairwiseDisjoint_children_disc (Finset.mem_coe.mpr (w.childEnum k).2)
-            (Finset.mem_coe.mpr (w.childEnum k₀).2)
+      · have hnotk₀ : x ∉ (w.childEnum k₀).val.disc := Set.disjoint_left.mp
+          (w.pairwiseDisjoint_children_disc (Finset.mem_coe.mpr (w.childEnum k).property)
+            (Finset.mem_coe.mpr (w.childEnum k₀).property)
             fun heq ↦ hk (w.childEnum.injective (Subtype.ext heq))) hxk
         have hm_ne : m ≠ 0 := sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_ne_of_ne hk))
-        have h2 := w.two_le_branching; have hk1 := k.2; have hk2 := k₀.2
+        have h2 := w.two_le_branching; have hk1 := k.isLt; have hk2 := k₀.isLt
         have hsum_zero : ∑ r ∈ Finset.range w.branching, ζ ^ r = 0 := by
           rw [← Fin.sum_univ_eq_sum_range (fun r ↦ ζ ^ r) w.branching]
           exact (Finset.sum_congr rfl fun r _ ↦
-            (fourierPhase_eq_pow m r.1 w.branching).symm).trans
+            (fourierPhase_eq_pow m r.val w.branching).symm).trans
             (sum_fourierPhase_eq_zero h2 hm_ne (by omega) (by omega))
         simp [hnotk₀, hsum_zero]
-    · have hnotk₀ : x ∉ (w.childEnum k₀).1.disc :=
-        fun hxk ↦ hxw ((MichonVertex.mem_children_iff.mp (w.childEnum k₀).2).1.le hxk)
+    · have hnotk₀ : x ∉ (w.childEnum k₀).val.disc :=
+        fun hxk ↦ hxw ((MichonVertex.mem_children_iff.mp (w.childEnum k₀).property).1.le hxk)
       simp [hxw, hnotk₀]
   rw [← hlhs_eq]; simp only [lhs, map_add, map_smul, map_sum]
   exact S.add_mem (S.smul_mem _ hw_mem) (S.smul_mem _ (S.sum_mem fun j _ ↦
@@ -1102,7 +1105,7 @@ private theorem depthCut_charFn_mem_span [Nonempty C] [BorelSpace C] (μ : Measu
   | succ n ih =>
     intro u hu; obtain ⟨w, hw, huw⟩ := Finset.mem_biUnion.mp hu
     let k₀ := w.childEnum.symm ⟨u, huw⟩
-    have hk₀_eq : (w.childEnum k₀).1 = u :=
+    have hk₀_eq : (w.childEnum k₀).val = u :=
       congrArg Subtype.val (w.childEnum.apply_symm_apply ⟨u, huw⟩)
     simpa [hk₀_eq] using charFn_child_mem_span μ w (ih w hw) k₀
 
@@ -1114,7 +1117,7 @@ private theorem locallyConstant_toLp_mem_span [Nonempty C] [BorelSpace C] (μ : 
   have hA := MichonVertex.isFiniteCut_depthCut (C := C) n
   have hfeq : f = ∑ u ∈ MichonVertex.depthCut C n,
       f (Classical.choose u.disc_nonempty) • LocallyConstant.charFn ℂ u.isClopen_disc := by
-    ext x; simp only [coe_finset_sum_lc, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
+    ext x; simp only [coe_finset_sum_lc, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       LocallyConstant.coe_charFn]
     obtain ⟨u₀, hu₀A, hxu₀⟩ := Set.mem_iUnion₂.mp (by rw [hA.2]; trivial : x ∈ _)
     rw [← Finset.add_sum_erase _ _ hu₀A]
@@ -1374,14 +1377,14 @@ private theorem isLocallyConstant_michonJoinIntegralOp [Nonempty C] [CompactSpac
           (fun _ ↦ 0) (fun h ↦ J (MichonVertex.join x y h))) * (f x - f y) ∂μ
       isLocallyConstant := by exact isLocallyConstant_michonJoinIntegralOp μ J f }
   map_add' f g := by
-    ext x; simp only [LocallyConstant.coe_mk, LocallyConstant.coe_add, Pi.add_apply]
+    ext x; simp only [LocallyConstant.coe_mk, FunLike.coe_add, Pi.add_apply]
     simp_rw [fun y : C ↦ (by dsimp only [joinKernel]; ring :
       (@dite _ (x = y) (Classical.propDecidable _)
         (fun _ ↦ 0) (fun h ↦ J (MichonVertex.join x y h))) * (f x + g x - (f y + g y)) =
       joinKernel J x y * (f x - f y) + joinKernel J x y * (g x - g y))]
     exact integral_add (integrable_join_op_integrand μ J f x) (integrable_join_op_integrand μ J g x)
   map_smul' c f := by
-    ext x; simp only [LocallyConstant.coe_mk, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
+    ext x; simp only [LocallyConstant.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply]
     simp_rw [fun y : C ↦ (by ring : (@dite _ (x = y) (Classical.propDecidable _)
       (fun _ ↦ 0) (fun h ↦ J (MichonVertex.join x y h))) * (c * f x - c * f y) =
@@ -1411,16 +1414,16 @@ theorem michonJoinIntegralOp_wavelet [Nonempty C] [CompactSpace C] [PerfectSpace
     (w : MichonVertex C) (j : Fin (w.branching - 1)) :
     michonJoinIntegralOp μ J (michonWaveletLC μ w j) =
       michonJoinEigenvalue μ J w • michonWaveletLC μ w j := by
-  ext x; simp only [michonJoinIntegralOp_apply, LocallyConstant.coe_smul, Pi.smul_apply,
+  ext x; simp only [michonJoinIntegralOp_apply, FunLike.coe_smul, Pi.smul_apply,
     coe_michonWaveletLC, smul_eq_mul]
   change (∫ y, joinKernel J x y * (michonWavelet μ w j x - michonWavelet μ w j y) ∂μ) = _
-  have hint_int : Integrable (fun y ↦ joinKernel J x y *
-      (michonWavelet μ w j x - michonWavelet μ w j y)) μ := by
+  have hint_int : Integrable (fun y ↦
+      joinKernel J x y * (michonWavelet μ w j x - michonWavelet μ w j y)) μ := by
     simpa [coe_michonWaveletLC] using integrable_join_op_integrand μ J (michonWaveletLC μ w j) x
   by_cases hxw : x ∈ w.disc
   · let v := w.childContaining x hxw; have hv : v ∈ w.children := w.childContaining_mem_children hxw
     have hxv : x ∈ v.disc := w.mem_childContaining_disc hxw; let k := w.childEnum.symm ⟨v, hv⟩
-    have hk_eq : (w.childEnum k).1 = v :=
+    have hk_eq : (w.childEnum k).val = v :=
       congrArg Subtype.val (w.childEnum.apply_symm_apply ⟨v, hv⟩)
     have hconst_v : ∀ y ∈ v.disc, michonWavelet μ w j y = michonWavelet μ w j x := fun y hyv ↦ by
       rw [michonWavelet_eq_of_mem_child μ w j (hk_eq.symm ▸ hyv),
@@ -1428,21 +1431,21 @@ theorem michonJoinIntegralOp_wavelet [Nonempty C] [CompactSpace C] [PerfectSpace
     rw [← integral_add_compl v.isClopen_disc.isOpen.measurableSet hint_int,
       setIntegral_eq_zero_of_forall_eq_zero fun y hyv ↦ by
         rw [hconst_v y hyv, sub_self, mul_zero], zero_add]
-    simp_rw [fun y : C ↦ (by ring : joinKernel J x y *
-      (michonWavelet μ w j x - michonWavelet μ w j y) =
-      michonWavelet μ w j x * joinKernel J x y - joinKernel J x y * michonWavelet μ w j y)]
+    simp_rw [fun y : C ↦ (by ring : joinKernel J x y * (michonWavelet μ w j x -
+      michonWavelet μ w j y) = michonWavelet μ w j x * joinKernel J x y -
+      joinKernel J x y * michonWavelet μ w j y)]
     have hint1 : IntegrableOn (fun y ↦ michonWavelet μ w j x * joinKernel J x y) v.discᶜ μ :=
       (integrable_join_kernel_on_compl μ J v hxv).const_mul _
     have hint2 : IntegrableOn (fun y ↦ joinKernel J x y * michonWavelet μ w j y) v.discᶜ μ := by
-      have heq : (fun y ↦ joinKernel J x y * michonWavelet μ w j y) =
-          fun y ↦ michonWavelet μ w j x * joinKernel J x y -
+      have heq : (fun y ↦ joinKernel J x y * michonWavelet μ w j y) = fun y ↦
+          michonWavelet μ w j x * joinKernel J x y -
             joinKernel J x y * (michonWavelet μ w j x - michonWavelet μ w j y) := by ext y; ring
       rw [heq]; exact hint1.sub hint_int.integrableOn
     rw [integral_sub hint1 hint2, integral_const_mul]; have hsplit := compl_child_eq_sdiff_union hv
     have hint2_split : (∫ y in v.discᶜ, joinKernel J x y * michonWavelet μ w j y ∂μ) =
         (∫ y in w.disc \ v.disc, joinKernel J x y * michonWavelet μ w j y ∂μ) +
-          ∫ y in w.discᶜ, joinKernel J x y * michonWavelet μ w j y ∂μ := by
-      rw [hsplit]; exact setIntegral_union (Set.disjoint_left.mpr fun _ h1 h2 ↦ h2 h1.1)
+          ∫ y in w.discᶜ, joinKernel J x y * michonWavelet μ w j y ∂μ :=
+      hsplit ▸ setIntegral_union (Set.disjoint_left.mpr fun _ h1 h2 ↦ h2 h1.1)
         w.isClopen_disc.isClosed.isOpen_compl.measurableSet
         (hint2.mono_set (hsplit ▸ Set.subset_union_left))
         (hint2.mono_set (hsplit ▸ Set.subset_union_right))
@@ -1475,20 +1478,18 @@ theorem michonJoinIntegralOp_wavelet [Nonempty C] [CompactSpace C] [PerfectSpace
     ring
   · have hzero : michonWavelet μ w j x = 0 := michonWavelet_eq_zero_of_notMem μ w j hxw
     rw [← integral_add_compl w.isClopen_disc.isOpen.measurableSet hint_int]
-    have hint_compl : (∫ y in w.discᶜ, joinKernel J x y *
-        (michonWavelet μ w j x - michonWavelet μ w j y) ∂μ) = 0 :=
-      setIntegral_eq_zero_of_forall_eq_zero fun y hyw ↦ by
-        rw [hzero, michonWavelet_eq_zero_of_notMem μ w j hyw, sub_self, mul_zero]
+    have hint_compl : (∫ y in w.discᶜ, joinKernel J x y * (michonWavelet μ w j x -
+        michonWavelet μ w j y) ∂μ) = 0 := setIntegral_eq_zero_of_forall_eq_zero fun y hyw ↦ by
+      rw [hzero, michonWavelet_eq_zero_of_notMem μ w j hyw, sub_self, mul_zero]
     let z₀ := Classical.choose w.disc_nonempty; have hz₀ : z₀ ∈ w.disc := Classical.choose_spec _
     have hxz₀ : x ≠ z₀ := fun h ↦ hxw (h ▸ hz₀)
-    have hcongr : Set.EqOn
-        (fun y ↦ joinKernel J x y * (michonWavelet μ w j x - michonWavelet μ w j y))
-        (fun y ↦ (-J (MichonVertex.join x z₀ hxz₀)) * michonWavelet μ w j y) w.disc :=
-      fun y hyw ↦ by
-        have hxy : x ≠ y := fun h ↦ hxw (h ▸ hyw)
-        simp only [joinKernel, dite_eq_right hxy, hzero, MichonVertex.join_symm x y hxy,
-          MichonVertex.join_symm x z₀ hxz₀,
-          join_eq_of_mem_disc_of_notMem hyw hz₀ hxw hxy.symm hxz₀.symm]; ring
+    have hcongr : Set.EqOn (fun y ↦ joinKernel J x y * (michonWavelet μ w j x -
+        michonWavelet μ w j y)) (fun y ↦ (-J (MichonVertex.join x z₀ hxz₀)) *
+        michonWavelet μ w j y) w.disc := fun y hyw ↦ by
+      have hxy : x ≠ y := fun h ↦ hxw (h ▸ hyw)
+      simp only [joinKernel, dite_eq_right hxy, hzero, MichonVertex.join_symm x y hxy,
+        MichonVertex.join_symm x z₀ hxz₀,
+        join_eq_of_mem_disc_of_notMem hyw hz₀ hxw hxy.symm hxz₀.symm]; ring
     rw [setIntegral_congr_fun w.isClopen_disc.isOpen.measurableSet hcongr, integral_const_mul,
       setIntegral_disc_michonWavelet μ w j, mul_zero, hint_compl, add_zero, hzero, mul_zero]
 end JoinOperator

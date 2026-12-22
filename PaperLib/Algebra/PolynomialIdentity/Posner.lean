@@ -12,16 +12,24 @@ import PaperLib.RingTheory.OreLocalization.NormalElement
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
 import Mathlib.RingTheory.Flat.Basic
+import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.TensorProduct.Nontrivial
 import TauCeti.Algebra.Matrix.BaseChange
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 
 /-!
 # Posner's Theorem, PI-Degree Base-Change Invariance, and Simple Modules
 
 Constructs the Posner quotient of a prime ring and proves Posner's theorem, base-change
 invariance of `Algebra.piDegree`, and affine prime `PI` simple-module bounds and attainment.
+
+## References
+
+* Sanu Bera, Sugata Mandal, Soumendu Nandy, *Quantum Heisenberg Enveloping Algebra*,
+  arXiv:2402.03793 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +139,7 @@ theorem isField_center_posnerQuotient {A : Type u} [Ring A] [IsPrimeRing A] [Alg
 private noncomputable def centerToPosnerCenterHom (A : Type*) [Ring A] [IsPrimeRing A] :
     Subring.center A →+* Subring.center (PosnerQuotient A) :=
   (OreLocalization.numeratorRingHom.comp (Subring.center A).subtype).codRestrict _
-    fun z ↦ OreLocalization.numeratorRingHom_mem_center z.2
+    fun z ↦ OreLocalization.numeratorRingHom_mem_center z.property
 
 @[instance_reducible]
 private noncomputable def centerAlgebraPosnerCenter (A : Type*) [Ring A] [IsPrimeRing A] :
@@ -143,16 +151,16 @@ private lemma isFractionRing_center_posnerQuotient (A : Type*) [Ring A] [IsPrime
       (centerAlgebraPosnerCenter A) := by
   let _ := centerAlgebraPosnerCenter A
   refine ⟨fun s ↦ ?_, fun ⟨x, hx⟩ ↦ ?_, fun h ↦ ⟨1, ?_⟩⟩
-  · let s' : centerNonZero A := ⟨s.1.1, s.1.2,
-      fun h0 ↦ mem_nonZeroDivisors_iff_ne_zero.mp s.2 (Subtype.ext h0)⟩
-    exact ⟨⟨centerToPosnerCenterHom A s.1, ⟨(1 : A) /ₒ s', OreLocalization.one_oreDiv_mem_center
+  · let s' : centerNonZero A := ⟨s.val.val, s.val.property,
+      fun h0 ↦ mem_nonZeroDivisors_iff_ne_zero.mp s.property (Subtype.ext h0)⟩
+    exact ⟨⟨centerToPosnerCenterHom A s.val, ⟨(1 : A) /ₒ s', OreLocalization.one_oreDiv_mem_center
       (isCentralSubmonoid_centerNonZero A) s'⟩, Subtype.ext
       ((OreLocalization.numeratorRingHom_coe_mul_oreDiv 1 s').trans (map_one _)), Subtype.ext
       ((OreLocalization.oreDiv_mul_numeratorRingHom_coe (isCentralSubmonoid_centerNonZero A) 1
         s').trans (map_one _))⟩, rfl⟩
   · induction x using OreLocalization.ind with | _ r s =>
-    have hs := (mem_centerNonZero_iff A).mp s.2
-    exact ⟨⟨⟨r, (oreDiv_mem_center_posnerQuotient_iff A r s).mp hx⟩, ⟨⟨s.1, hs.1⟩,
+    have hs := (mem_centerNonZero_iff A).mp s.property
+    exact ⟨⟨⟨r, (oreDiv_mem_center_posnerQuotient_iff A r s).mp hx⟩, ⟨⟨s.val, hs.1⟩,
       mem_nonZeroDivisors_of_ne_zero fun h0 ↦ hs.2 (congrArg Subtype.val h0)⟩⟩,
       Subtype.ext <| OreLocalization.oreDiv_mul_numeratorRingHom_coe
         (isCentralSubmonoid_centerNonZero A) r s⟩
@@ -171,20 +179,20 @@ fraction `r /ₒ s` sends it to `algebraMap r / algebraMap s`. -/
 theorem centerPosnerQuotientRingEquivFractionRing_apply_oreDiv {A : Type*} [Ring A]
     [IsPrimeRing A] (r : Subring.center A) (s : centerNonZero A) :
     centerPosnerQuotientRingEquivFractionRing A
-        ⟨r.1 /ₒ s, (oreDiv_mem_center_posnerQuotient_iff A r.1 s).mpr r.2⟩ =
+        ⟨r.val /ₒ s, (oreDiv_mem_center_posnerQuotient_iff A r.val s).mpr r.property⟩ =
       algebraMap (Subring.center A) (FractionRing (Subring.center A)) r /
         algebraMap (Subring.center A) (FractionRing (Subring.center A))
-          ⟨s.1, ((mem_centerNonZero_iff A).mp s.2).1⟩ := by
+          ⟨s.val, ((mem_centerNonZero_iff A).mp s.property).1⟩ := by
   let Z := Subring.center A; let _ := centerAlgebraPosnerCenter A
-  have := isFractionRing_center_posnerQuotient A; have hs := (mem_centerNonZero_iff A).mp s.2
+  have := isFractionRing_center_posnerQuotient A; have hs := (mem_centerNonZero_iff A).mp s.property
   have hcomm (z : Z) : centerPosnerQuotientRingEquivFractionRing A
       (centerToPosnerCenterHom A z) = algebraMap Z (FractionRing Z) z :=
     (IsLocalization.algEquiv (nonZeroDivisors Z) _ (FractionRing Z)).commutes z
   refine eq_div_of_mul_eq (fun h0 ↦ hs.2 <| congrArg Subtype.val
     (IsFractionRing.injective Z (FractionRing Z) (h0.trans (map_zero _).symm))) ?_
-  rw [← hcomm ⟨s.1, hs.1⟩, ← hcomm r, ← map_mul]
+  rw [← hcomm ⟨s.val, hs.1⟩, ← hcomm r, ← map_mul]
   exact congrArg (centerPosnerQuotientRingEquivFractionRing A) <| Subtype.ext
-    (OreLocalization.oreDiv_mul_numeratorRingHom_coe (isCentralSubmonoid_centerNonZero A) r.1 s)
+    (OreLocalization.oreDiv_mul_numeratorRingHom_coe (isCentralSubmonoid_centerNonZero A) r.val s)
 
 /-- Applying `(IsPrimeRing.centerPosnerQuotientRingEquivFractionRing A).symm` to
 `algebraMap z` produces `⟨OreLocalization.numeratorRingHom z.1, _⟩`. -/
@@ -193,7 +201,8 @@ theorem centerPosnerQuotientRingEquivFractionRing_symm_algebraMap {A : Type*} [R
     [IsPrimeRing A] (z : Subring.center A) :
     (centerPosnerQuotientRingEquivFractionRing A).symm
         (algebraMap (Subring.center A) (FractionRing (Subring.center A)) z) =
-      ⟨OreLocalization.numeratorRingHom z.1, OreLocalization.numeratorRingHom_mem_center z.2⟩ := by
+      ⟨OreLocalization.numeratorRingHom z.val, OreLocalization.numeratorRingHom_mem_center
+          z.property⟩ := by
   let _ := centerAlgebraPosnerCenter A; have := isFractionRing_center_posnerQuotient A
   exact (centerPosnerQuotientRingEquivFractionRing A).injective <| by
     rw [RingEquiv.apply_symm_apply]; exact ((IsLocalization.algEquiv
@@ -233,7 +242,7 @@ private lemma satisfiesPoly_posnerQuotient_of_multilinear_over {R A : Type*} [Co
     have hlist : (List.ofFn fun i ↦ v (σ i)).prod =
         zC * OreLocalization.numeratorRingHom ((List.ofFn fun i ↦ r (σ i)).prod) := by
       simp_rw [hv]; rw [list_prod_ofFn_center_mul d (fun i ↦ (zSub (σ i) : PosnerQuotient A))
-        (fun i ↦ Submonoid.mem_center_iff.mpr (Subring.mem_center_iff.mp (zSub (σ i)).2)),
+        (fun i ↦ Submonoid.mem_center_iff.mpr (Subring.mem_center_iff.mp (zSub (σ i)).property)),
         hz_prod, map_list_prod, List.map_ofFn]; rfl
     rw [hlist, ← Algebra.mul_smul_comm]
     congr 1; rw [Algebra.smul_def, Algebra.smul_def, map_mul]; rfl
@@ -385,7 +394,7 @@ private noncomputable def homPart (k : ℕ) {d : ℕ} (f : FreeAlgebra ℤ (Fin 
 
 private lemma wordCoeff_zsmul {X : Type*} (z : ℤ) (f : FreeAlgebra ℤ X) (w : FreeMonoid X) :
     FreeAlgebra.wordCoeff (z • f) w = z * FreeAlgebra.wordCoeff f w := by
-  rw [FreeAlgebra.wordCoeff_def, map_zsmul, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+  rw [FreeAlgebra.wordCoeff_def, map_zsmul, MonoidAlgebra.coeff_smul, smul_apply,
     smul_eq_mul, ← FreeAlgebra.wordCoeff_def]
 
 private lemma wordCoeff_homPart (k : ℕ) {d : ℕ} (f : FreeAlgebra ℤ (Fin d))
@@ -460,7 +469,7 @@ private lemma one_le_minPIDegree_of_isPI {A : Type u} [Ring A] [IsPrimeRing A]
   · have : Fact p.Prime := ⟨hp_prime⟩
     let φp : ZMod p →+* Subring.center A := ZMod.castHom dvd_rfl (Subring.center A)
     let _ : Algebra (ZMod p) A := ((Subring.center A).subtype.comp φp).toAlgebra' fun c x ↦
-      (Subring.mem_center_iff.mp (φp c).2 x).symm
+      (Subring.mem_center_iff.mp (φp c).property x).symm
     obtain ⟨_, ⟨w, hw⟩, hsat⟩ := (inferInstance : Algebra.IsPI ℤ A).exists_satisfiesPoly
     have _ : Algebra.IsPI (ZMod p) A := Algebra.IsPI.of_satisfiesPoly
       ⟨w, by rw [FreeAlgebra.wordCoeff_mapRingHom]; exact hw.map _⟩
@@ -469,7 +478,7 @@ private lemma one_le_minPIDegree_of_isPI {A : Type u} [Ring A] [IsPrimeRing A]
   · have : CharZero (Subring.center A) := CharP.charP_to_charZero (Subring.center A)
     have htf (k : ℕ) (z : A) (hk : k ≠ 0) (hkz : k • z = 0) : z = 0 :=
       (mem_nonZeroDivisors_iff.mp (mem_nonZeroDivisors_of_mem_center_of_ne_zero
-        (k : Subring.center A).2 fun h0 ↦ hk (Nat.cast_eq_zero.mp (Subtype.ext h0 :
+        (k : Subring.center A).property fun h0 ↦ hk (Nat.cast_eq_zero.mp (Subtype.ext h0 :
         (k : Subring.center A) = 0)))).1 z (nsmul_eq_mul k z ▸ hkz)
     obtain ⟨d, f, ⟨w₀, hw₀⟩, hsat⟩ :=
       Algebra.isPI_iff_exists_fin.mp (inferInstance : Algebra.IsPI ℤ A)
@@ -693,11 +702,12 @@ private lemma formanekEval_smul_left {R A : Type*} [CommRing R] [Ring A] [Algebr
 private lemma one_oreDiv_powers_eq {A : Type*} [Ring A] {w : A}
     [OreLocalization.OreSet (Submonoid.powers w)] (t : Submonoid.powers w) :
     let sW : Submonoid.powers w := ⟨w, 1, pow_one w⟩
-    (1 : A) /ₒ t = ((1 : A) /ₒ sW) ^ t.2.choose := by
+    (1 : A) /ₒ t = ((1 : A) /ₒ sW) ^ t.property.choose := by
   intro sW
   rw [← OreLocalization.coe_inv_numeratorUnit, ← OreLocalization.coe_inv_numeratorUnit,
-    show OreLocalization.numeratorUnit t = (OreLocalization.numeratorUnit sW) ^ t.2.choose from
-      Units.ext ((congrArg OreLocalization.numeratorRingHom t.2.choose_spec.symm).trans
+    show OreLocalization.numeratorUnit t =
+        (OreLocalization.numeratorUnit sW) ^ t.property.choose from
+      Units.ext ((congrArg OreLocalization.numeratorRingHom t.property.choose_spec.symm).trans
         (map_pow _ _ _)), ← inv_pow, Units.val_pow_eq_pow_val]
 
 end SimpleModules
@@ -747,10 +757,12 @@ theorem finrank_le_piDegree_of_isPrimeRing_of_finiteType (k : Type*) {A : Type u
   let _ : Algebra k ZB := ((algebraMap k B).codRestrict ZB fun c ↦
     Subring.mem_center_iff.mpr fun b ↦ (Algebra.commutes c b).symm).toAlgebra
   let eZ : Subalgebra.center k B ≃ₐ[k] ZB :=
-    { toFun := fun z ↦ ⟨z.1, Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp z.2)⟩
-      invFun := fun z ↦ ⟨z.1, Subalgebra.mem_center_iff.mpr (Subring.mem_center_iff.mp z.2)⟩
+    { toFun := fun z ↦ ⟨z.val, Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp z.property)⟩
+      invFun := fun z ↦ ⟨z.val, Subalgebra.mem_center_iff.mpr
+          (Subring.mem_center_iff.mp z.property)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
-      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
+      map_smul' := fun r z ↦ Subtype.ext (Algebra.smul_def r z.val) }
   have _ : Module.Finite (Subalgebra.center k B) B :=
     let ⟨s, hs⟩ := hfin_ZB.fg_top
     ⟨⟨s, top_unique fun b _ ↦ Submodule.span_induction
@@ -758,9 +770,10 @@ theorem finrank_le_piDegree_of_isPrimeRing_of_finiteType (k : Type*) {A : Type u
       (fun _ hy ↦ Submodule.subset_span hy) (Submodule.zero_mem _)
       (fun _ _ _ _ ↦ Submodule.add_mem _) (fun c _ _ hy ↦ Submodule.smul_mem _ (eZ.symm c) hy)
       (hs ▸ Submodule.mem_top)⟩⟩
-  have _ : Module.Finite k ZB := (PaperLib.Field.finiteType_iff_moduleFinite k ZB).mp
-    ((PaperLib.AlgEquiv.finiteType_iff eZ).mp
-      (PaperLib.Algebra.FiniteType.center_of_moduleFinite k B))
+  have _ : Module.Finite k ZB :=
+    have _ : Algebra.FiniteType k ZB :=
+      (PaperLib.Algebra.FiniteType.center_of_moduleFinite k B).equiv eZ
+    finite_of_finite_type_of_isJacobsonRing k ZB
   have _ : Module.Finite k (Subalgebra.center k B) := Module.Finite.equiv eZ.symm.toLinearEquiv
   have _ : FiniteDimensional k B := Module.Finite.trans (Subalgebra.center k B) B
   have _ : Nontrivial V := IsSimpleModule.nontrivial A V
@@ -771,14 +784,15 @@ theorem finrank_le_piDegree_of_isPrimeRing_of_finiteType (k : Type*) {A : Type u
     fun v ↦ Submodule.mem_span_singleton.mp
       (by rw [IsSimpleModule.span_singleton_eq_top B hv₀]; trivial)
   have hsurj_B : Function.Surjective (Algebra.lsmul k k V : B →ₐ[k] Module.End k V) :=
-    PaperLib.IsSimpleModule.lsmul_surjective_of_isAlgClosed
+    IsSimpleModule.lsmul_surjective_of_isAlgClosed k
   have hsurj_A : Function.Surjective (Algebra.lsmul k k V : A →ₐ[k] Module.End k V) := by
     rw [show (Algebra.lsmul k k V : A →ₐ[k] Module.End k V) =
         (Algebra.lsmul k k V : B →ₐ[k] Module.End k V).comp (Ideal.Quotient.mkₐ k I) from
       AlgHom.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl]
     exact hsurj_B.comp Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker (Algebra.lsmul k k V : A →ₐ[k] Module.End k V) = I :=
-    Ideal.ext fun a ↦ by simp [RingHom.mem_ker, LinearMap.ext_iff, Module.mem_annihilator, I]
+  have hker : RingHom.ker
+      ((Algebra.lsmul k k V : A →ₐ[k] Module.End k V) : A →+* Module.End k V) = I :=
+    Ideal.ext fun a ↦ by simp [RingHom.mem_ker, Module.mem_annihilator, I, LinearMap.ext_iff]
   let eMat := ((Ideal.quotientEquivAlgOfEq k hker.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective hsurj_A)).trans
     (LinearMap.toMatrixAlgEquiv (Module.finBasis k V))
@@ -830,8 +844,9 @@ theorem exists_isSimpleModule_finrank_eq_piDegree (k : Type*) {A : Type u} [Fiel
     induction Y₀ i using OreLocalization.ind with | _ r s => exact ⟨r, s, rfl⟩
   choose rY sY hrY using hY
   let toZQ (s : centerNonZero A) : ZQ := ⟨OreLocalization.numeratorRingHom (s : A),
-    OreLocalization.numeratorRingHom_mem_center ((mem_centerNonZero_iff A).mp s.2).1⟩
-  have htoZQ0 (s : centerNonZero A) : toZQ s ≠ 0 := fun h0 ↦ ((mem_centerNonZero_iff A).mp s.2).2
+    OreLocalization.numeratorRingHom_mem_center ((mem_centerNonZero_iff A).mp s.property).1⟩
+  have htoZQ0 (s : centerNonZero A) : toZQ s ≠ 0 :=
+      fun h0 ↦ ((mem_centerNonZero_iff A).mp s.property).2
     (numeratorRingHom_centerNonZero_injective A ((congrArg Subtype.val h0).trans
       (map_zero (OreLocalization.numeratorRingHom (S := centerNonZero A) (R := A))).symm))
   let zX := toZQ sX; let zY : Fin n → ZQ := fun i ↦ toZQ (sY i)
@@ -856,7 +871,7 @@ theorem exists_isSimpleModule_finrank_eq_piDegree (k : Type*) {A : Type u} [Fiel
   have hw_cent : w ∈ Subring.center A := (oreDiv_mem_center_posnerQuotient_iff A w 1).mp <| by
     change OreLocalization.numeratorRingHom (S := centerNonZero A) w ∈ Subring.center Q
     rw [hw_num, Algebra.smul_def]
-    exact Subring.mul_mem _ ((∏ i : Fin n, zY i) * zX ^ (n ^ 2 - n)).2
+    exact Subring.mul_mem _ ((∏ i : Fin n, zY i) * zX ^ (n ^ 2 - n)).property
       (IsSimpleRing.formanekEval_mem_center hdegA _ _)
   let S := Submonoid.powers w
   let _ : OreLocalization.OreSet S := OreLocalization.oreSetPowersSubringCenter ⟨w, hw_cent⟩
@@ -871,7 +886,7 @@ theorem exists_isSimpleModule_finrank_eq_piDegree (k : Type*) {A : Type u} [Fiel
   let sW : S := ⟨w, 1, pow_one w⟩
   let ιB : A →ₐ[k] B :=
     { toRingHom := OreLocalization.numeratorRingHom (S := S), commutes' := fun _ ↦ rfl }
-  have hb_eq (r : A) (u : S) : r /ₒ u = ιB r * ((1 : A) /ₒ sW) ^ u.2.choose := by
+  have hb_eq (r : A) (u : S) : r /ₒ u = ιB r * ((1 : A) /ₒ sW) ^ u.property.choose := by
     rw [OreLocalization.oreDiv_eq_inv_mul_numeratorRingHom, OreLocalization.coe_inv_numeratorUnit,
       one_oreDiv_powers_eq u]
     exact (Subring.mem_center_iff.mp (Subring.pow_mem _
@@ -892,7 +907,7 @@ theorem exists_isSimpleModule_finrank_eq_piDegree (k : Type*) {A : Type u} [Fiel
     exact Nat.mul_pos (by omega) (by rw [← hdegA]; exact TauCeti.Algebra.deg_pos ZQ Q)
   obtain ⟨hB1, _, hpiB_le⟩ := Algebra.minPIDegree_and_piDegree_le_of_injective _
     (OreLocalization.submonoidLeRingHom_injective hS_le fun u a b hab ↦ sub_eq_zero.mp
-      ((mem_nonZeroDivisors_iff.mp (isRegularSubmonoid_centerNonZero A u.2)).1 (a - b)
+      ((mem_nonZeroDivisors_iff.mp (isRegularSubmonoid_centerNonZero A u.property)).1 (a - b)
         (by rw [mul_sub, hab, sub_self]))) hQ1
   obtain ⟨_, _, _, hfB_m, _, hsatB⟩ :=
     Algebra.mem_monicPIDegreeSet_iff.mp (Algebra.minPIDegree_mem_of_one_le hB1)
@@ -946,8 +961,8 @@ theorem exists_isSimpleModule_finrank_eq_piDegree (k : Type*) {A : Type u} [Fiel
   have hsurj_A : Function.Surjective (Algebra.lsmul k k V : A →ₐ[k] Module.End k V) := by
     intro f; obtain ⟨b, rfl⟩ := hsurj_B f
     induction b using OreLocalization.ind with | _ r u =>
-    refine ⟨(c₀⁻¹ ^ u.2.choose) • r, LinearMap.ext fun v ↦ ?_⟩
-    change ιB ((c₀⁻¹ ^ u.2.choose) • r) • v = (r /ₒ u) • v
+    refine ⟨(c₀⁻¹ ^ u.property.choose) • r, LinearMap.ext fun v ↦ ?_⟩
+    change ιB ((c₀⁻¹ ^ u.property.choose) • r) • v = (r /ₒ u) • v
     rw [hb_eq r u, mul_smul, hpow, map_smul, smul_comm, smul_assoc]
   have _ : Nontrivial V := IsSimpleModule.nontrivial B V
   exact ⟨V, inferInstance, inferInstance, instAV, instTower, hfinV,

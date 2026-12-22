@@ -54,6 +54,11 @@ the `n`-th power-class quotients `ℝˣ ⧸ (ℝˣ)ⁿ` extending `TauCeti.card_
   `TauCeti.natCard_powerClassQuotient_real_of_even`: explicit subgroup and quotient group structure
   of `TauCeti.powerSubgroup ℝˣ n` and `TauCeti.powerClassQuotient ℝˣ n` for odd and nonzero even
   exponents.
+
+## References
+
+* Zoltán Boros, Eszter Gselmann, *Hyers--Ulam stability of derivations and linear functions*,
+  arXiv:1307.0638 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -859,7 +864,7 @@ theorem powerSubgroup_real_units_of_odd {n : ℕ} (ho : Odd n) :
 /-- For odd `n`, the `n`-th power-class quotient `powerClassQuotient ℝˣ n` is a subsingleton. -/
 theorem subsingleton_powerClassQuotient_real_of_odd {n : ℕ} (ho : Odd n) :
     Subsingleton (powerClassQuotient ℝˣ n) :=
-  Subsingleton.intro fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦
+  Subsingleton.intro fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦
     QuotientGroup.eq.mpr (by rw [powerSubgroup_real_units_of_odd ho]; trivial)
 
 /-- For odd `n`, the `n`-th power-class quotient `powerClassQuotient ℝˣ n` has cardinality `1`. -/

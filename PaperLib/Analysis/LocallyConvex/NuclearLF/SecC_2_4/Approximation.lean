@@ -288,19 +288,20 @@ omit [ContinuousSMul 𝕜 F] in
 private theorem withSeminorms_injectiveTensor_strongDual :
     WithSeminorms (fun Bq : {B : Set E // IsVonNBounded 𝕜 B} ×
         {q : Seminorm 𝕜 F // Continuous q} ↦
-      InjectiveTensorProduct.seminorm (StrongDual.boundedSupSeminorm 𝕜 E Bq.1.2) Bq.2.1) := by
+      InjectiveTensorProduct.seminorm
+          (StrongDual.boundedSupSeminorm 𝕜 E Bq.1.property) Bq.2.val) := by
   refine (StrongDual.withSeminorms_boundedSupSeminorm 𝕜 E).injectiveTensorProduct
     (PolynormableSpace.withSeminorms 𝕜 F) (fun s ↦ ?_) (fun t ↦ ?_)
-  · let B : Set E := ⋃ b ∈ s, b.1
+  · let B : Set E := ⋃ b ∈ s, b.val
     have hB : IsVonNBounded 𝕜 B :=
-      (isVonNBounded_biUnion s.finite_toSet).2 fun b _ ↦ b.2
+      (isVonNBounded_biUnion s.finite_toSet).2 fun b _ ↦ b.property
     refine ⟨⟨B, hB⟩, 1, fun φ ↦ ?_⟩
     rw [one_smul]
     refine Seminorm.finset_sup_apply_le (apply_nonneg _ φ) fun b hb ↦ ?_
-    exact (StrongDual.boundedSupSeminorm_le_iff 𝕜 E b.2 (apply_nonneg _ φ)).2 fun x hx ↦
+    exact (StrongDual.boundedSupSeminorm_le_iff 𝕜 E b.property (apply_nonneg _ φ)).2 fun x hx ↦
       StrongDual.apply_le_boundedSupSeminorm 𝕜 E hB φ (mem_biUnion hb hx)
   · let q : Seminorm 𝕜 F := t.sup Subtype.val
-    have hq : Continuous q := Seminorm.continuous_finsetSup fun a _ ↦ a.2
+    have hq : Continuous q := Seminorm.continuous_finsetSup fun a _ ↦ a.property
     exact ⟨⟨q, hq⟩, 1, fun y ↦ by rw [one_smul]⟩
 
 /-- Canonical continuous linear map
@@ -316,7 +317,8 @@ noncomputable def InjectiveTensorProduct.toContinuousLinearMap :
     refine WithSeminorms.continuous_of_isBounded hdom hcod _ fun Bq ↦ ?_
     refine ⟨{Bq}, 1, fun u ↦ ?_⟩
     rw [Finset.sup_singleton, one_smul]
-    exact (ContinuousLinearMap.boundedSupSeminorm_toCLMLinear_eq 𝕜 E F Bq.1.2 Bq.2.2 u).le
+    exact (ContinuousLinearMap.boundedSupSeminorm_toCLMLinear_eq 𝕜 E F Bq.1.property Bq.2.property
+        u).le
 
 variable {𝕜 E F}
 
@@ -345,7 +347,8 @@ theorem InjectiveTensorProduct.isInducing_toContinuousLinearMap :
     rw [Filter.comap_comap]
     congr 1
     ext u
-    exact (ContinuousLinearMap.boundedSupSeminorm_toCLMLinear_eq 𝕜 E F Bq.1.2 Bq.2.2 u).symm
+    exact (ContinuousLinearMap.boundedSupSeminorm_toCLMLinear_eq 𝕜 E F Bq.1.property Bq.2.property
+        u).symm
   exact IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 hnhds
 
 /-- `InjectiveTensorProduct.toContinuousLinearMap 𝕜 E F` is a topological embedding. -/
@@ -853,7 +856,7 @@ theorem IsNuclearSpace.closure_finiteRange_clm_of_strongDual {𝕜 E F : Type*} 
     (q.ball_subset_closedBall 0 1)
   have hU_mem : T ⁻¹' V ∈ 𝓝 (0 : E) := T.continuous.continuousAt (by simpa using hV)
   let H : Set (StrongDual 𝕜 E) := StrongDual.polar 𝕜 (T ⁻¹' V)
-  have hH_bdd : IsVonNBounded 𝕜 H := StrongDual.isVonNBounded_polar_of_mem_nhds hU_mem
+  have hH_bdd : IsVonNBounded 𝕜 H := StrongDual.isVonNBounded_polar hU_mem
   let pB : Seminorm 𝕜 (StrongDual 𝕜 E) := StrongDual.boundedSupSeminorm 𝕜 E hB
   have hpB_cont : Continuous pB := StrongDual.continuous_boundedSupSeminorm 𝕜 E hB
   obtain ⟨S', hS'_fin, hS'_approx⟩ :=

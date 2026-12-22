@@ -74,6 +74,12 @@ Bernoulli–Verhulst (Richards) generalized logistic differential equation
   `ODE.bernoulliVerhulstField_eq_peak_iff`.
 - `ODE.exists_bernoulliVerhulstSol_strictMono_witness`,
   `ODE.exists_neg_theta_finite_time_extinction`.
+
+## References
+
+* Jacques Demongeot, Pierre Magal, Kayode Oshnubi, *Forecasting the changes between endemic and
+  epidemic phases of a contagious disease, with the example of COVID-19*, arXiv:2309.17026
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -422,7 +428,7 @@ theorem pos_of_isBernoulliVerhulstSolOn_Icc {r K θ t₀ t₁ y₀ : ℝ} {y : �
   rcases hnot with ⟨t_bad, ht_bad, hyt_bad⟩
   let yExt : ℝ → ℝ := fun s ↦ y (projIcc t₀ t₁ ht₀₁ s)
   have hyExt_cont : Continuous yExt :=
-    hy.continuousOn.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    hy.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun _ ↦ Subtype.mem _
   have hyExt_eq : ∀ s ∈ Icc t₀ t₁, yExt s = y s := fun s hs ↦ by
     simp [yExt, projIcc_of_mem ht₀₁ hs]
@@ -750,14 +756,13 @@ theorem sSup_bernoulliVerhulstSol_image_Ici {r K θ t₀ y₀ : ℝ}
     sSup (bernoulliVerhulstSol r K θ t₀ y₀ '' Ici t₀) = K := by
   have hK : 0 < K := hy₀.trans_le hy₀K
   set A := bernoulliVerhulstSol r K θ t₀ y₀ '' Ici t₀
-  have hA_ne : A.Nonempty := ⟨bernoulliVerhulstSol r K θ t₀ y₀ t₀, mem_image_of_mem _ self_mem_Ici⟩
   have hK_ub : K ∈ upperBounds A := by
     rintro _ ⟨t, _, rfl⟩; exact bernoulliVerhulstSol_le_of_le hθ hy₀ hy₀K
   have hK_lub : IsLUB A K := ⟨hK_ub, fun M hM ↦ by
     refine le_of_tendsto (tendsto_bernoulliVerhulstSol_atTop (t₀ := t₀) hr hK hθ hy₀) ?_
     filter_upwards [eventually_ge_atTop t₀] with t ht
     exact hM (mem_image_of_mem _ ht)⟩
-  exact hK_lub.csSup_eq hA_ne
+  exact hK_lub.sSup_eq
 
 end Asymptotics
 

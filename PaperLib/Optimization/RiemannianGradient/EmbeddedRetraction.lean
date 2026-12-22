@@ -69,6 +69,12 @@ finite-dimensional real Euclidean space $E$ with the induced Euclidean metric:
   `Optimization.sphereNormalizeRetraction`, `Optimization.sphereNormalizeRetraction_def`,
   `Optimization.isEmbeddedRetractionOn_sphereNormalizeRetraction`,
   `Optimization.exists_nontrivial_embeddedRetraction_witness`.
+
+## References
+
+* Meng Xu, Bo Jiang, Ya-Feng Liu, Anthony Man-Cho So, *A Riemannian Alternating Descent Ascent
+  Algorithmic Framework for Nonconvex-Linear Minimax Problems on Riemannian Manifolds*,
+  arXiv:2409.19588 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -326,7 +332,8 @@ theorem isEmbeddedRetractionOn_def (M Ω : Set E) (ϱ : ℝ) (R : E → E → E)
         HasDerivAt (fun t : ℝ ↦ R x (t • v)) v 0) ∧
       (∃ W : Set (E × E), IsOpen W ∧ tangentBallBundle M Ω ϱ ⊆ W ∧
         ContDiffOn ℝ 2 (Function.uncurry R) W) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.mem_manifold, h.retr_zero, h.hasDerivAt_zero, h.exists_open_contDiff⟩, fun ⟨h1, h2,
+      h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Logical equivalence characterizing `Optimization.IsEmbeddedRetractionOn`. -/
 @[simp, grind =]

@@ -304,7 +304,7 @@ theorem of_partials {m k : ℕ} {α B₀ B K : ℝ≥0}
       (((m + 1 : ℕ) : ℝ≥0) * K) f W := by
   let Euc := EuclideanSpace ℝ (Fin (m + 1))
   let L : Fin (m + 1) → F →L[ℝ] (Euc →L[ℝ] F) := fun j ↦
-    ContinuousLinearMap.smulRightL ℝ Euc F (EuclideanSpace.proj j)
+    ContinuousLinearMap.smulRightL ℝ ℝ ℝ Euc F (EuclideanSpace.proj j)
   have hL_norm : ∀ j : Fin (m + 1), ‖L j‖₊ ≤ 1 := fun j ↦ by
     rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
@@ -375,7 +375,7 @@ theorem exists_of_contDiffOn_closedBall {m k : ℕ} {W : Set (EuclideanSpace ℝ
   have hcont_i : ∀ i : Fin (k + 2),
       ContinuousOn (iteratedFDeriv ℝ i f) (closedBall x₀ r) := fun i ↦ by
     have h1 := (hf.continuousOn_iteratedFDerivWithin (m := i)
-      (by exact_mod_cast Nat.le_of_lt_succ i.2) hW.uniqueDiffOn).mono hsub
+      (by exact_mod_cast Nat.le_of_lt_succ i.isLt) hW.uniqueDiffOn).mono hsub
     refine h1.congr fun x hx ↦ ?_
     exact (iteratedFDerivWithin_of_isOpen i hW (hsub hx)).symm
   have hbdd_i : ∀ i : Fin (k + 2), ∃ C : ℝ, ∀ x ∈ closedBall x₀ r,
@@ -777,7 +777,7 @@ theorem exists_domainCkHolder_of_local_cover {m k : ℕ}
         ∃ v : DomainCkHolderSpace k α ⟨Ω, hΩ.isOpen⟩ ℝ,
           (∀ x (hx : x ∈ Ω), v ⟨x, subset_closure hx⟩ = u x) ∧
           ‖v‖ ≤ C_cov * ((B : ℝ) + (K : ℝ)) := by
-  have hcov' : closure Ω ⊆ ⋃ i : s, ball (centers i.1) (radii i.1) := fun x hx ↦ by
+  have hcov' : closure Ω ⊆ ⋃ i : s, ball (centers i.val) (radii i.val) := fun x hx ↦ by
     obtain ⟨i, his, hxi⟩ := mem_iUnion₂.1 (hcov hx)
     exact mem_iUnion.2 ⟨⟨i, his⟩, hxi⟩
   obtain ⟨δ, hδ_pos, hδ_leb⟩ := lebesgue_number_lemma_of_metric
@@ -822,18 +822,18 @@ theorem exists_domainCkHolder_of_local_cover {m k : ℕ}
     rw [← v.iteratedFDeriv_toAmbientFun_eq j hx]
     exact (hev.iteratedFDeriv ℝ j).eq_of_nhds
   have hdense_cl : ∀ {t : Set (closure Ω)}, IsClosed t →
-      (∀ z : closure Ω, z.1 ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
+      (∀ z : closure Ω, z.val ∈ Ω → z ∈ t) → ∀ z : closure Ω, z ∈ t := fun hcl hsub z ↦
     ((dense_open_in_closure Ω).closure_eq ▸
-      closure_minimal (s := {w : closure Ω | w.1 ∈ Ω}) hsub hcl) (mem_univ z)
+      closure_minimal (s := {w : closure Ω | w.val ∈ Ω}) hsub hcl) (mem_univ z)
   have hnorm_j : ∀ j : Fin (k + 1), ‖v.iteratedFDeriv j‖ ≤ (B : ℝ) := fun j ↦ by
     refine (BoundedContinuousFunction.norm_le (NNReal.coe_nonneg B)).2 fun z ↦ ?_
     have hcl : IsClosed {w : closure Ω | ‖v.iteratedFDeriv j w‖ ≤ (B : ℝ)} :=
       isClosed_le (v.iteratedFDeriv j).continuous.norm continuous_const
     refine hdense_cl hcl (fun w hw ↦ ?_) z
-    have hw' : w = ⟨w.1, subset_closure hw⟩ := rfl
+    have hw' : w = ⟨w.val, subset_closure hw⟩ := rfl
     change ‖v.iteratedFDeriv j w‖ ≤ (B : ℝ)
-    rw [hw', hv_iter j w.1 hw]
-    exact hbdd j (Nat.le_of_lt_succ j.2) w.1 hw
+    rw [hw', hv_iter j w.val hw]
+    exact hbdd j (Nat.le_of_lt_succ j.isLt) w.val hw
   let H_tot : ℝ≥0 := K + 2 * B * δnn ^ (-(α : ℝ))
   have hhol_v : HolderWith H_tot α (v.iteratedFDerivHolder : closure Ω → _) := by
     refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
@@ -842,7 +842,7 @@ theorem exists_domainCkHolder_of_local_cover {m k : ℕ}
       rw [← v.toBoundedContinuousFunction_iteratedFDerivHolder,
         HolderSpace.toBoundedContinuousFunction_apply]
     rw [hv_last x, hv_last y]
-    have hstep1 : ∀ a : closure Ω, a.1 ∈ Ω → ∀ b : closure Ω,
+    have hstep1 : ∀ a : closure Ω, a.val ∈ Ω → ∀ b : closure Ω,
         dist (v.iteratedFDeriv (Fin.last k) a) (v.iteratedFDeriv (Fin.last k) b) ≤
           (H_tot : ℝ) * dist a b ^ (α : ℝ) := fun a ha b ↦ by
       have hcl : IsClosed {w : closure Ω |
@@ -852,10 +852,10 @@ theorem exists_domainCkHolder_of_local_cover {m k : ℕ}
           (continuous_const.mul ((continuous_const.dist continuous_id).rpow_const
             fun _ ↦ Or.inr (NNReal.coe_nonneg α)))
       refine hdense_cl hcl (fun w hw ↦ ?_) b
-      have ha' : a = ⟨a.1, subset_closure ha⟩ := rfl
-      have hw' : w = ⟨w.1, subset_closure hw⟩ := rfl
+      have ha' : a = ⟨a.val, subset_closure ha⟩ := rfl
+      have hw' : w = ⟨w.val, subset_closure hw⟩ := rfl
       change dist (v.iteratedFDeriv (Fin.last k) a) (v.iteratedFDeriv (Fin.last k) w) ≤ _
-      rw [ha', hw', hv_iter (Fin.last k) a.1 ha, hv_iter (Fin.last k) w.1 hw]
+      rw [ha', hw', hv_iter (Fin.last k) a.val ha, hv_iter (Fin.last k) w.val hw]
       simpa only [Fin.val_last, Subtype.dist_eq] using hhol.dist_le ha hw
     have hcl2 : IsClosed {w : closure Ω |
         dist (v.iteratedFDeriv (Fin.last k) w) (v.iteratedFDeriv (Fin.last k) y) ≤

@@ -12,7 +12,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -44,6 +47,11 @@ signature and a smooth connection `cov` on `TM`, without `[RiemannianBundle]`.
   `IsMetricCompatible.eq_of_ricciTensor_eq_smul`, `isEinstein_iff_exists_fun`,
   `IsEinstein.cottonTensor_eq_zero`, `isEinstein_minkowskiMetric3`: Einstein spaces, Einstein's
   constancy theorem in dimension `n ≠ 2`, vanishing Cotton tensor, and 3D Minkowski witnesses.
+
+## References
+
+* Alfonso García-Parrado, *The $\mathcal{C}$-connection and the 4-dimensional Einstein spaces*,
+  arXiv:2409.17949 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +161,6 @@ private lemma chartCoordCLM_localFrame (a : M) {y : M}
   rw [chartCoordCLM, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
     chartLocalFrame_def, TauCeti.Manifold.continuousLinearMapAt_localFrame (Module.finBasis ℝ E)
       hy j, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp_all
 
 private def chartMetricDualFrame (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (a : M)
     (i : Fin (Module.finrank ℝ E)) (y : M) : TangentSpace I y :=
@@ -262,9 +269,10 @@ theorem derivBilinearTensor_eq_zero_of_eq_mul
       (fun y ↦ B y (σ y) (τ y)) = (fun _ ↦ c) * fun y ↦ g y (σ y) (τ y) := funext fun y ↦ hB y _ _
   ext u v w
   rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ hpair σ τ ▸
-      mdifferentiableAt_const.mul (g.mdifferentiableAt_apply hσ hτ)),
+      mdifferentiableAt_const.mul (g.mdifferentiableAt_apply (by simp) hσ hτ)),
     hpair, mvfderiv_mul mdifferentiableAt_const
-      (g.mdifferentiableAt_apply (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E v))]
+      (g.mdifferentiableAt_apply (by simp) (mdifferentiableAt_extend I E u)
+        (mdifferentiableAt_extend I E v))]
   simp only [mvfderiv_const, _root_.add_apply, _root_.smul_apply, _root_.zero_apply, smul_eq_mul]
   rw [hcov.mvfderiv_eq (mdifferentiableAt_extend I E u) (mdifferentiableAt_extend I E v) w, hB, hB]
   simp only [extend_apply_self]; ring
@@ -300,11 +308,7 @@ theorem mvfderiv_metricTrace
     eventually_of_mem hU fun y hy ↦ g.metricTrace_eq_sum_chartMetricDualFrame x hy (B y).toBilinForm
   have hsum : mvfderiv I (fun y ↦ ∑ i, B y (F i y) (D i y)) x v =
       ∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x v := by
-    have hH : HasMFDerivAt I 𝓘(ℝ) (∑ i, fun y ↦ B y (F i y) (D i y)) x
-        (∑ i, mvfderiv I (fun y ↦ B y (F i y) (D i y)) x) :=
-      HasMFDerivAt.sum fun i _ ↦ (hB (hF i) (hD i)).hasMFDerivAt
-    rw [(show (fun y ↦ ∑ i, B y (F i y) (D i y)) = ∑ i, fun y ↦ B y (F i y) (D i y) by ext; simp),
-      mvfderiv_apply_eq_mfderiv_apply, hH.mfderiv]; exact _root_.sum_apply ..
+    rw [TauCeti.mvfderiv_fun_sum fun i _ ↦ hB (hF i) (hD i)]; exact _root_.sum_apply ..
   have hdual (i j) : g x (F j x) (cov (D i) x v) = -g x (D i x) (cov (F j) x v) := by
     have hconst : (fun y ↦ g y (D i y) (F j y)) =ᶠ[𝓝 x] fun _ ↦ if i = j then (1 : ℝ) else 0 :=
       eventually_of_mem hU fun y hy ↦ g.apply_chartMetricDualFrame x hy i j
@@ -453,7 +457,7 @@ theorem mdifferentiableAt_riemannTensor_apply {σ τ ρ ζ : Π x : M, TangentSp
     simpa [trilinearEndoCLM] using
       ((((contMDiff_curvatureEndoCLM cov x).mdifferentiableAt (by simp)).clm_bundle_apply
         hσ).clm_bundle_apply hτ).clm_bundle_apply hρ
-  simpa using g.mdifferentiableAt_apply hR hζ
+  simpa using g.mdifferentiableAt_apply (by simp) hR hζ
 
 /-- The **Schouten tensor** `P = (n - 2)⁻¹ (Ric - (Scal / (2 (n - 1))) g)` of `(g, cov)`. -/
 def schoutenTensor (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
@@ -520,7 +524,7 @@ theorem mdifferentiableAt_schoutenTensor_apply {σ τ : Π x : M, TangentSpace I
   simp only [schoutenTensor_apply, TauCeti.finrank_tangentSpace, div_eq_mul_inv]
   have hS := (g.contMDiff_scalarCurvature cov).mdifferentiableAt (by simp) (x := x)
   exact mdifferentiableAt_const.mul ((cov.mdifferentiableAt_ricciTensor_apply hσ hτ).sub
-    ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply hσ hτ)))
+    ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply (by simp) hσ hτ)))
 
 /-- `schoutenTensor` pairs two vector fields `C^∞` at `x` to a function `C^∞` at `x`. -/
 theorem contMDiffAt_schoutenTensor_apply {σ τ : Π x : M, TangentSpace I x} {x : M}
@@ -614,10 +618,10 @@ theorem mdifferentiableAt_weylTensor_apply {σ τ ρ ζ : Π x : M, TangentSpace
     g.mdifferentiableAt_schoutenTensor_apply cov hA hB
   simp only [weylTensor_apply, kulkarniNomizu_apply, ContinuousLinearMap.toBilinForm_apply]
   exact (g.mdifferentiableAt_riemannTensor_apply cov hσ hτ hρ hζ).sub
-    (((((hP hσ hζ).mul (g.mdifferentiableAt_apply hτ hρ)).add
-      ((hP hτ hρ).mul (g.mdifferentiableAt_apply hσ hζ))).sub
-      ((hP hσ hρ).mul (g.mdifferentiableAt_apply hτ hζ))).sub
-      ((hP hτ hζ).mul (g.mdifferentiableAt_apply hσ hρ)))
+    (((((hP hσ hζ).mul (g.mdifferentiableAt_apply (by simp) hτ hρ)).add
+      ((hP hτ hρ).mul (g.mdifferentiableAt_apply (by simp) hσ hζ))).sub
+      ((hP hσ hρ).mul (g.mdifferentiableAt_apply (by simp) hτ hζ))).sub
+      ((hP hτ hζ).mul (g.mdifferentiableAt_apply (by simp) hσ hρ)))
 
 /-- The **`(1, 3)` Weyl endomorphism tensor** `W(u, v)w`, raising the fourth slot of `weylTensor`
 via `metricSharp`, so that `g(weylEndo u v w, z) = weylTensor u v w z`. -/
@@ -789,7 +793,7 @@ theorem mdifferentiableAt_cottonTensor_apply {σ τ ρ : Π x : M, TangentSpace 
     MDiffAt (fun y ↦ g.cottonTensor cov y (σ y) (τ y) (ρ y)) x := by
   have hd {A B : Π y : M, TangentSpace I y} (hA : MDiffAt (T% A) x) (hB : MDiffAt (T% B) x) :
       MDiffAt (fun y ↦ g.derivSchoutenTensor cov y (σ y) (A y) (B y)) x := by
-    simpa [mdifferentiableAt_section] using
+    simpa [mdifferentiableAt_section_iff] using
       ((((g.contMDiff_derivSchoutenTensor cov x).mdifferentiableAt (by simp)).clm_bundle_apply
         hσ).clm_bundle_apply hA).clm_bundle_apply hB
   exact (hd hτ hρ).sub (hd hρ hτ)
@@ -888,7 +892,7 @@ theorem IsMetricCompatible.derivSchoutenTensor_eq (hcov : g.IsMetricCompatible c
   have hg := hcov.mvfderiv_eq hσx hτx w
   have hS := (g.contMDiff_scalarCurvature cov).mdifferentiableAt (by simp) (x := x)
   have hRic := cov.mdifferentiableAt_ricciTensor_apply hσx hτx
-  have hgm := g.mdifferentiableAt_apply hσx hτx
+  have hgm := g.mdifferentiableAt_apply (by simp) hσx hτx
   have hfun : (fun y ↦ g.schoutenTensor cov y (σ y) (τ y)) =
       (fun _ ↦ ((Module.finrank ℝ E : ℝ) - 2)⁻¹) *
         ((fun y ↦ cov.ricciTensor y (σ y) (τ y)) -
@@ -1230,7 +1234,7 @@ theorem IsMetricCompatible.mfderiv_eq_zero_of_ricciTensor_eq_smul
     have hpair : (fun y ↦ cov.ricciTensor y (B y) (C y)) =ᶠ[𝓝 x] a * fun y ↦ g y (B y) (C y) :=
       ha.mono fun y hy ↦ by simp [hy]
     rw [cov.derivRicciTensor_apply hBx hCx v, hpair.mvfderiv_eq,
-      mvfderiv_mul hax (g.mdifferentiableAt_apply hBx hCx), ha.self_of_nhds]
+      mvfderiv_mul hax (g.mdifferentiableAt_apply (by simp) hBx hCx), ha.self_of_nhds]
     simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, hcov.mvfderiv_eq hBx hCx v,
       LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply]; ring
   ext v; change mvfderiv I a x v = 0

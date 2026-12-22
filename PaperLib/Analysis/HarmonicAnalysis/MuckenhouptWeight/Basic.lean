@@ -33,6 +33,11 @@ the quantitative inclusion $A_1 \subseteq A_p$.
   `MeasureTheory.muckenhouptConst_anti_exponent`, `MeasureTheory.IsMuckenhouptWeight.mono_exponent`,
   `MeasureTheory.muckenhouptConst_le_of_isMuckenhouptOneWith`,
   `MeasureTheory.IsMuckenhouptOne.isMuckenhouptWeight`: algebra, duality, and scale monotonicity.
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -9,6 +9,7 @@ public import PaperLib.Analysis.PolyhedralBanach.Polytope
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Face Lattices, Active-Row Loci, and Codimension Interpolation for Convex Polyhedra
@@ -65,6 +66,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   New York, 2003, Ch. 2–3, doi:10.1007/978-1-4613-0019-9.
 - R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, Princeton University
   Press, 1970, §18–§19, doi:10.1515/9781400873173.
+* Marc Stromberg, *A Class of Algorithms for Quadratic Minimization*, arXiv:2302.09139 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -134,7 +137,7 @@ theorem isConvexPolyhedron_polyhedronActiveLocus [Finite ι] (g : ι → (E →�
     TauCeti.IsConvexPolyhedron (polyhedronActiveLocus g J) := by
   have : Finite J := J.toFinite
   let negRow : J → (E →ᴬ[ℝ] ℝ) := fun j ↦
-    { toAffineMap := -(g j.1).toAffineMap, cont := (g j.1).continuous.neg }
+    { toAffineMap := -(g j.val).toAffineMap, cont := (g j.val).continuous.neg }
   have heq : polyhedronActiveLocus g J = {x : E | ∀ k : ι ⊕ J, Sum.elim g negRow k x ≤ 0} := by
     ext x
     simp only [mem_polyhedronActiveLocus_iff, mem_ofPred_eq, Sum.forall, Sum.elim_inl,
@@ -651,7 +654,7 @@ private lemma exists_irredundant_affineSpan_presentation {n : ℕ} (g : Fin n �
     linarith [hJmin (J.erase j₀) hv, Finset.card_erase_lt_of_mem hj₀J]
   exact isFacet_of_irredundant_row hj₀J hMJ
     ⟨p₀, intrinsicInterior_subset hp₀int, fun j hj ↦
-      ((mem_intrinsicInterior_iff_forall_lt g hMeq).mp hp₀int).2 j
+      ((mem_intrinsicInterior_iff_forall_lt g (eq_setOf_mem_affineSpan_and hMeq)).mp hp₀int).2 j
         (Finset.mem_filter.mp (hJI hj)).2⟩ hz_ex
 
 /-- Every nonempty proper face `F` of a convex polyhedron `P` has strictly smaller affine dimension
@@ -713,10 +716,11 @@ theorem eq_sInter_facets_of_isFace (hP : IsConvexPolyhedron P)
     (hp H₀ ⟨hH₀, hFH₀⟩)
   obtain ⟨n, g, hPeq⟩ := isConvexPolyhedron_iff.mp hP
   obtain ⟨J, hPJ, hJfacet⟩ := exists_irredundant_affineSpan_presentation g hPeq (hFne.mono hFsub)
-  exact Convex.mem_of_forall_active_eq_zero (fun j : J ↦ g j.1) hFconv hFext hFne
-    (fun x hx j ↦ by have hxP := hFsub hx; rw [hPeq] at hxP; exact hxP j.1)
+  exact Convex.mem_of_forall_active_eq_zero (fun j : J ↦ g j.val) hFconv hFext hFne
+    (fun x hx j ↦ by have hxP := hFsub hx; rw [hPeq] at hxP; exact hxP j.val)
     (fun z hzA hzJ ↦ by rw [hPJ]; exact ⟨hzA, fun j hj ↦ hzJ ⟨j, hj⟩⟩) hpP
-    fun j hj ↦ (hp {x ∈ P | g j.1 x = 0} ⟨hJfacet j.1 j.2, fun x hx ↦ ⟨hFsub hx, hj x hx⟩⟩).2
+    fun j hj ↦ (hp {x ∈ P | g j.val x =
+        0} ⟨hJfacet j.val j.property, fun x hx ↦ ⟨hFsub hx, hj x hx⟩⟩).2
 
 /-- If `K ⊆ F` are nonempty faces of a convex polyhedron `P` with
 `Convex.affineDim K + 2 ≤ Convex.affineDim F`, then `K` is contained in at least two distinct facets

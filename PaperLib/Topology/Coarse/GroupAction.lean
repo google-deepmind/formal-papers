@@ -64,6 +64,11 @@ We establish:
 - `CoarseSpace.ofPermSubgroup_zpowers_add_one`, `CoarseSpace.addRight_one_mem_compatiblePerm_int`,
   `CoarseSpace.not_isConnected_ofPermSubgroup_zpowers_add_two`,
   `CoarseSpace.ofPermSubgroup_zpowers_add_two_lt_add_one`.
+
+## References
+
+* I. V. Protasov, *On asymorphisms of finitary coarse spaces*, arXiv:2110.01375 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -171,11 +176,11 @@ theorem isControlled_ofPermSubgroup_iff_subset
   refine ⟨fun ⟨F, hF⟩ ↦ ⟨F.image Subtype.val, ?_, ?_⟩, fun ⟨F, hFG, hF⟩ ↦ ?_⟩
   · intro _ hmem
     obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hmem
-    exact g.2
+    exact g.property
   · intro p hp
     obtain ⟨g, hg, hgp⟩ := hF p hp
-    exact ⟨g.1, Finset.mem_image_of_mem _ hg, hgp⟩
-  · refine ⟨F.attach.image fun g ↦ ⟨g.1, hFG g.2⟩, fun p hp ↦ ?_⟩
+    exact ⟨g.val, Finset.mem_image_of_mem _ hg, hgp⟩
+  · refine ⟨F.attach.image fun g ↦ ⟨g.val, hFG g.property⟩, fun p hp ↦ ?_⟩
     obtain ⟨g, hg, hgp⟩ := hF p hp
     exact ⟨⟨g, hFG hg⟩, Finset.mem_image_of_mem _ (Finset.mem_attach F ⟨g, hg⟩), hgp⟩
 
@@ -197,7 +202,7 @@ structures. -/
   rw [isControlled_ofPermSubgroup_iff, isControlled_bot_iff]
   refine ⟨fun ⟨F, hF⟩ p hp ↦ ?_, fun hE ↦ ⟨{1}, fun p hp ↦ ⟨1, Finset.mem_singleton_self 1, ?_⟩⟩⟩
   · obtain ⟨g, _, hgp⟩ := hF p hp
-    have hg1 : (g : Equiv.Perm X) = 1 := Subgroup.mem_bot.mp g.2
+    have hg1 : (g : Equiv.Perm X) = 1 := Subgroup.mem_bot.mp g.property
     rw [SetRel.mem_id, ← hgp, hg1, Equiv.Perm.coe_one, id_eq]
   · exact SetRel.mem_id.mp (hE hp)
 
@@ -280,7 +285,7 @@ theorem isBornologous_of_conj_mem_ofPermSubgroup {X : Type*} {G : Subgroup (Equi
   classical
   intro E hE
   obtain ⟨F, hF⟩ := isControlled_ofPermSubgroup_iff.mp hE
-  let conjG : G → G := fun g ↦ ⟨h * g * h⁻¹, hh g g.2⟩
+  let conjG : G → G := fun g ↦ ⟨h * g * h⁻¹, hh g g.property⟩
   refine isControlled_ofPermSubgroup_iff.mpr ⟨F.image conjG, ?_⟩
   rintro _ ⟨⟨x, y⟩, hxy, rfl⟩
   obtain ⟨g, hg, hgx⟩ := hF (x, y) hxy
@@ -349,7 +354,7 @@ theorem ofPermSubgroup_compatiblePerm_le (X : Type*) [CoarseSpace X] :
     ofPermSubgroup (compatiblePerm X) ≤ ‹CoarseSpace X› := by
   intro E hE
   obtain ⟨F, hF⟩ := isControlled_ofPermSubgroup_iff.mp hE
-  refine (IsControlled.biUnion_finset F fun g _ ↦ g.2).mono fun p hp ↦ ?_
+  refine (IsControlled.biUnion_finset F fun g _ ↦ g.property).mono fun p hp ↦ ?_
   obtain ⟨g, hg, hgp⟩ := hF p hp
   exact mem_iUnion₂.mpr ⟨g, hg, p.1, by simp [hgp]⟩
 
@@ -380,7 +385,7 @@ theorem isPretransitive_compatiblePerm_iff (X : Type*) [CoarseSpace X] :
   refine ⟨fun h ↦ @IsConnected.mk X ‹CoarseSpace X› fun x y ↦ ?_, fun _ ↦
     isPretransitive_compatiblePerm X⟩
   obtain ⟨g, hgx⟩ := MulAction.exists_smul_eq (compatiblePerm X) x y
-  exact g.2.mono (singleton_subset_iff.mpr ⟨x, Prod.ext rfl hgx⟩)
+  exact g.property.mono (singleton_subset_iff.mpr ⟨x, Prod.ext rfl hgx⟩)
 
 section EdgeColoringHelpers
 
@@ -675,8 +680,9 @@ theorem ofPermSubgroup_zpowers_add_one :
   ext E
   rw [isControlled_ofPermSubgroup_iff, isControlled_ofPseudoMetricSpace_iff]
   refine ⟨fun ⟨F, hF⟩ ↦ ?_, fun ⟨R, hR₀, hR⟩ ↦ ?_⟩
-  · let kOf : Subgroup.zpowers (Equiv.addRight (1 : ℤ)) → ℤ := fun g ↦ Classical.choose g.2
-    have hkOf : ∀ g, (Equiv.addRight (1 : ℤ)) ^ kOf g = g.1 := fun g ↦ Classical.choose_spec g.2
+  · let kOf : Subgroup.zpowers (Equiv.addRight (1 : ℤ)) → ℤ := fun g ↦ Classical.choose g.property
+    have hkOf : ∀ g, (Equiv.addRight (1 : ℤ)) ^ kOf g = g.val :=
+      fun g ↦ Classical.choose_spec g.property
     let N : ℕ := F.sup fun g ↦ (kOf g).natAbs
     refine ⟨(N : ℝ), Nat.cast_nonneg N, fun p hp ↦ ?_⟩
     obtain ⟨g, hg, hgp⟩ := hF p hp

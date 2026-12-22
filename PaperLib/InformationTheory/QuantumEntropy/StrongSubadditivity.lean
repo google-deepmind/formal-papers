@@ -64,6 +64,8 @@ establishes:
   edition, Cambridge University Press (2010), Chapter 11.
 - M. B. Ruskai, *Inequalities for quantum entropy: a review with conditions for equality*,
   J. Math. Phys. 43 (2002), 4358–4375.
+* Gary Greaves, Haoran Zhu, *Quantum entropy and the Bannai--Ito multiplicity conjecture*,
+  arXiv:2609.12573 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

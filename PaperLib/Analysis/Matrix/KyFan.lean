@@ -6,6 +6,7 @@ public import TauCeti.Analysis.InnerProductSpace.KyFan
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Ky Fan Maximum Principle for Real Symmetric Matrices
@@ -31,6 +32,12 @@ attainment, strict inequality, and non-invariance witnesses.
 * Three-dimensional witnesses: `Matrix.kyFan_finThree_attainment_witness`,
   `Matrix.kyFan_finThree_invariant_strict_witness`,
   `Matrix.kyFan_finThree_tilted_noninvariant_witness`.
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Seyed Ahmad Mojallal, Shivaramakrishna Pragada, *Stability of
+  maximal relative projection constants*, arXiv:2609.03200 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -130,24 +137,11 @@ private lemma sum_mul_toLp_col_eq {ι κ : Type*} [Fintype κ] (U : Matrix ι κ
   ext a
   simp [Matrix.mulVec, dotProduct, mul_comm]
 
-private noncomputable def toEuclideanLinearIsometry {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] {U : Matrix ι κ ℝ} (hU : U ∈ stiefelMatrixSet ι κ) :
-    EuclideanSpace ℝ κ →ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
-  LinearMap.isometryOfInner U.toEuclideanLin fun x y ↦ by
-    rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-      conjTranspose_eq_transpose_of_trivial]
-    change ⟪x, (Uᵀ.toEuclideanLin ∘ₗ U.toEuclideanLin) y⟫_ℝ = ⟪x, y⟫_ℝ
-    rw [Matrix.toEuclideanLin, Matrix.toEuclideanLin, ← Matrix.toLpLin_mul_same,
-      isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hU), Matrix.toLpLin_one,
-      LinearMap.id_apply]
-
 private lemma trace_eq_sum_eigenvalues₀ {κ : Type*} [Fintype κ] [DecidableEq κ]
     {H : Matrix κ κ ℝ} (hH : H.IsHermitian) :
     H.trace = ∑ i : Fin (Fintype.card κ), hH.eigenvalues₀ i := by
   rw [hH.trace_eq_sum_eigenvalues]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card κ))
-  rw [← e.sum_comp]
-  exact Finset.sum_congr rfl fun i _ ↦ hH.eigenvalues_apply_equivOfCardEq i
+  exact hH.sum_comp_eigenvalues id
 
 private lemma mul_eq_mul_transpose_mul_of_invariant {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (M : Matrix ι ι ℝ) {U : Matrix ι κ ℝ}
@@ -181,10 +175,10 @@ private lemma mul_eq_mul_transpose_mul_of_invariant {ι κ : Type*} [Fintype ι]
 private lemma sum_filter_lt_eq_sum_fin {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
     ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < k), f j =
       ∑ i : Fin k, f (Fin.castLE hk i) := by
-  refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+  refine Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩,
+    (fun i _ ↦ ⟨Fin.castLE hk i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩,
       Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -356,7 +350,7 @@ private lemma colSubmodule_invariant_of_trace_eq {ι : Type*} [Fintype ι] [Deci
         0 ≤ (hM.eigenvalues₀ (Fin.castLE hk i) - lam0) * (1 - c (Fin.castLE hk i)) :=
       fun i ↦ mul_nonneg
         (sub_nonneg.mpr (hM.eigenvalues₀_antitone (by
-          change (i : ℕ) ≤ k - 1; have := i.2; omega)))
+          change (i : ℕ) ≤ k - 1; have := i.isLt; omega)))
         (sub_nonneg.mpr (hc1 (Fin.castLE hk i)))
     have hnn2 : ∀ j ∈ Finset.univ.filter (fun j : Fin (Fintype.card ι) ↦ k ≤ (j : ℕ)),
         0 ≤ (lam0 - hM.eigenvalues₀ j) * c j := fun j hj ↦
@@ -375,7 +369,7 @@ private lemma colSubmodule_invariant_of_trace_eq {ι : Type*} [Fintype ι] [Deci
         by_contra hnot
         have hjge : idx0 ≤ j := by change k - 1 ≤ (j : ℕ); omega
         linarith [hM.eigenvalues₀_antitone hjge]
-      let i : Fin k := ⟨j.1, hjlt⟩
+      let i : Fin k := ⟨j.val, hjlt⟩
       have hij : Fin.castLE hk i = j := Fin.ext rfl
       have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hnn1 a).mp hsum1 i
         (Finset.mem_univ i)
@@ -461,22 +455,18 @@ private lemma eigenvalues₀_eq_of_trace_eq {ι : Type*} [Fintype ι] [Decidable
       (hM.transpose_mul_mul U).eigenvalues₀ (Fin.cast (Fintype.card_fin k).symm i) =
         hM.eigenvalues₀ (Fin.castLE hk i) := by
   have hH := hM.transpose_mul_mul U
+  have hgram : Uᴴ * U = 1 := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hU)
   have hle_eig : ∀ j : Fin (Fintype.card (Fin k)),
       hH.eigenvalues₀ j ≤ hM.eigenvalues₀ (Fin.castLE (by simpa using hk) j) := fun j ↦
     LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry
       (isSymmetric_toEuclideanLin_iff.mpr hM)
       (isSymmetric_toEuclideanLin_iff.mpr hH)
-      finrank_euclideanSpace finrank_euclideanSpace (toEuclideanLinearIsometry hU)
+      finrank_euclideanSpace finrank_euclideanSpace (toEuclideanLinearIsometry hgram)
       (fun x ↦ by
-        change ⟪(Uᵀ * M * U).toEuclideanLin x, x⟫_ℝ =
-          ⟪M.toEuclideanLin (U.toEuclideanLin x), U.toEuclideanLin x⟫_ℝ
-        calc ⟪(Uᵀ * M * U).toEuclideanLin x, x⟫_ℝ
-            = ⟪x, (Uᴴ * M * U).toEuclideanLin x⟫_ℝ := by
-              rw [real_inner_comm, conjTranspose_eq_transpose_of_trivial]
-          _ = ⟪U.toEuclideanLin x, M.toEuclideanLin (U.toEuclideanLin x)⟫_ℝ :=
-              (Matrix.inner_toEuclideanLin_toEuclideanLin U M x).symm
-          _ = ⟪M.toEuclideanLin (U.toEuclideanLin x), U.toEuclideanLin x⟫_ℝ :=
-              real_inner_comm _ _)
+        simpa only [conjTranspose_eq_transpose_of_trivial] using
+          (inner_toEuclideanLin_toEuclideanLinearIsometry hgram M x).symm)
       (by simpa using hk) j
   let e : Fin (Fintype.card (Fin k)) ≃ Fin k := (Fin.castOrderIso (Fintype.card_fin k)).toEquiv
   have hsum_top : ∑ j : Fin (Fintype.card (Fin k)),
@@ -609,7 +599,9 @@ private lemma eigenvalues₀_diagonal_antitone {r : ℕ} {d : Fin r → ℝ} (hd
     ext b
     simp [D, toLpLin_apply, μ]
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w hμ hw
+    (isSymmetric_toEuclideanLin_iff.mpr hD) finrank_euclideanSpace w.toBasis hμ
+    (fun a ↦ by
+      simpa only [OrthonormalBasis.coe_toBasis, RCLike.ofReal_real_eq_id, id_eq] using hw a)
   exact congrFun heq i
 
 private lemma diag_five_two_one_top_two_sum :
@@ -636,14 +628,14 @@ private lemma diag_five_two_one_top_two_sum :
 `(U₀ᵀ * M * U₀).trace = 7 = ∑ i : Fin 2, hM.eigenvalues₀ (Fin.castLE _ i)`. -/
 theorem kyFan_finThree_attainment_witness :
     let M : Matrix (Fin 3) (Fin 3) ℝ := diagonal ![(5 : ℝ), 2, 1]
-    let U₀ : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+    let U₀ : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
     ∃ hM : M.IsHermitian,
       U₀ ∈ stiefelMatrixSet (Fin 3) (Fin 2) ∧
       (U₀ᵀ * M * U₀).trace = 7 ∧
       ∑ i : Fin 2, hM.eigenvalues₀ (Fin.castLE (by simp) i) = 7 := by
   dsimp only
   obtain ⟨hM, htop⟩ := diag_five_two_one_top_two_sum
-  let U₀ : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let U₀ : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   have hU₀ : U₀ ∈ stiefelMatrixSet (Fin 3) (Fin 2) := by
     rw [mem_stiefelMatrixSet_iff, isOrthonormalCols_iff]
     ext a b

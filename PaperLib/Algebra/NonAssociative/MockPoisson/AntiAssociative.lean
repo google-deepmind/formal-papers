@@ -65,6 +65,8 @@ universal free anti-commutative anti-associative algebra `FreeACAAlg R ι`, and 
   79–96, DOI `10.1016/j.laa.2016.12.029`.
 - J.-L. Loday and B. Vallette, *Algebraic Operads*, Springer (2012),
   DOI `10.1007/978-3-642-30362-3`.
+* Zafar Normatov, *Generalized Mock-Poisson Algebras: Constructions and Structural Properties*,
+  arXiv:2610.23143 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,9 +121,9 @@ theorem IsAntiCommAntiAssoc.restrict {M : A →ₗ[R] A →ₗ[R] A}
     IsAntiCommAntiAssoc (restrictBil M hS) := by
   refine ⟨fun x y ↦ Subtype.ext ?_, fun x y z ↦ Subtype.ext ?_⟩
   · simp only [restrictBil_apply, Submodule.coe_neg]
-    exact h.antiComm x.1 y.1
+    exact h.antiComm x.val y.val
   · simp only [restrictBil_apply, Submodule.coe_neg]
-    exact h.antiAssoc x.1 y.1 z.1
+    exact h.antiAssoc x.val y.val z.val
 
 /-- Quotient of an anti-commutative anti-associative product by a bilinear ideal remains
 anti-commutative and anti-associative. -/

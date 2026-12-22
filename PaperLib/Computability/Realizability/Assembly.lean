@@ -45,6 +45,11 @@ the exponential assembly (`Assembly.expAsm`) establishing Cartesian closure (`As
   `Realizability.Assembly.curryHom`, `Realizability.Assembly.uncurryHom`,
   `Realizability.Assembly.curryEquiv`, `Realizability.Assembly.IsModest.expAsm`: exponential
   assembly and Cartesian closure.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,18 +96,18 @@ theorem existencePred_nonempty (S : Assembly.{u, v} A) (x : S.carrier) :
 
 /-- Reconstructs an assembly over `A` from an inhabited-set-valued existence predicate `E`. -/
 def ofExistencePred {X : Type v} (E : X → {s : Set A // s.Nonempty}) : Assembly.{u, v} A :=
-  ⟨X, fun r x ↦ r ∈ (E x).1, fun x ↦ (E x).2⟩
+  ⟨X, fun r x ↦ r ∈ (E x).val, fun x ↦ (E x).property⟩
 
 lemma ofExistencePred_def {X : Type v} (E : X → {s : Set A // s.Nonempty}) :
-    ofExistencePred E = ⟨X, fun r x ↦ r ∈ (E x).1, fun x ↦ (E x).2⟩ := rfl
+    ofExistencePred E = ⟨X, fun r x ↦ r ∈ (E x).val, fun x ↦ (E x).property⟩ := rfl
 
 @[simp, grind =] lemma realizes_ofExistencePred_iff {X : Type v}
     (E : X → {s : Set A // s.Nonempty}) {r : A} {x : X} :
-    (ofExistencePred E).Realizes r x ↔ r ∈ (E x).1 := Iff.rfl
+    (ofExistencePred E).Realizes r x ↔ r ∈ (E x).val := Iff.rfl
 
 @[simp, grind =] lemma existencePred_ofExistencePred {X : Type v}
     (E : X → {s : Set A // s.Nonempty}) (x : X) :
-    (ofExistencePred E).existencePred x = (E x).1 := rfl
+    (ofExistencePred E).existencePred x = (E x).val := rfl
 
 @[simp] theorem ofExistencePred_existencePred (S : Assembly.{u, v} A) :
     ofExistencePred (fun x : S.carrier ↦ ⟨S.existencePred x, S.existencePred_nonempty x⟩) = S := by
@@ -1006,16 +1011,16 @@ def expAsm (S : Assembly.{u, v} A) (T : Assembly.{u, w} A) : Assembly.{u, max v 
   carrier := {f : S.carrier → T.carrier //
     ∃ r : A, ∀ ⦃x : S.carrier⦄ ⦃s : A⦄, S.Realizes s x → ∃ t ∈ papp r s, T.Realizes t (f x)}
   Realizes r f :=
-    ∀ ⦃x : S.carrier⦄ ⦃s : A⦄, S.Realizes s x → ∃ t ∈ papp r s, T.Realizes t (f.1 x)
-  exists_realizer f := f.2
+    ∀ ⦃x : S.carrier⦄ ⦃s : A⦄, S.Realizes s x → ∃ t ∈ papp r s, T.Realizes t (f.val x)
+  exists_realizer f := f.property
 
 @[simp, grind =] lemma realizes_expAsm_iff {r : A} {f : (S.expAsm T).carrier} :
     (S.expAsm T).Realizes r f ↔
-      ∀ ⦃x : S.carrier⦄ ⦃s : A⦄, S.Realizes s x → ∃ t ∈ papp r s, T.Realizes t (f.1 x) :=
+      ∀ ⦃x : S.carrier⦄ ⦃s : A⦄, S.Realizes s x → ∃ t ∈ papp r s, T.Realizes t (f.val x) :=
   Iff.rfl
 
 lemma realizes_expAsm_iff_tracksInPCA {r : A} {f : (S.expAsm T).carrier} :
-    (S.expAsm T).Realizes r f ↔ TracksInPCA r f.1 := Iff.rfl
+    (S.expAsm T).Realizes r f ↔ TracksInPCA r f.val := Iff.rfl
 
 /-- If `T` is modest, then `S.expAsm T` is modest for every assembly `S`. -/
 theorem IsModest.expAsm (hT : T.IsModest) : (S.expAsm T).IsModest := by
@@ -1032,7 +1037,7 @@ theorem isModest_expAsm_natAsm [Nontrivial A] (S : Assembly.{u, v} A) :
 `[p] (fst · p) · (snd · p) ∈ A'`. -/
 def evalHom (A' : ElementarySubPCA A) (S : Assembly.{u, v} A) (T : Assembly.{u, w} A) :
     AssemblyHom A' ((S.expAsm T).prodAsm S) T where
-  toFun p := p.1.1 p.2
+  toFun p := p.1.val p.2
   exists_tracker := by
     refine ⟨abst₁ (.app (.app (.const fstComb) (.var 0)) (.app (.const sndComb) (.var 0))),
       abst₁_mem ⟨⟨fstComb_mem A', trivial⟩, sndComb_mem A', trivial⟩,
@@ -1043,7 +1048,7 @@ def evalHom (A' : ElementarySubPCA A) (S : Assembly.{u, v} A) (T : Assembly.{u, 
     exact mem_pappPart_iff.mpr ⟨rf, hrf_mem, s, hs_mem, ht⟩
 
 @[simp, grind =] lemma evalHom_apply (p : (S.expAsm T).carrier × S.carrier) :
-    evalHom A' S T p = p.1.1 p.2 := rfl
+    evalHom A' S T p = p.1.val p.2 := rfl
 
 private def curryTerm (r : A) : PCATerm A 2 :=
   .app (.const r) (.app (.app (.const pairComb) (.var 0)) (.var 1))
@@ -1073,7 +1078,7 @@ def curryHom (h : AssemblyHom A' (U.prodAsm S) T) : AssemblyHom A' U (S.expAsm T
     exact ⟨t, mem_papp_curryTerm_app₁ ht, htu⟩
 
 @[simp, grind =] lemma curryHom_apply_val (h : AssemblyHom A' (U.prodAsm S) T) (u : U.carrier)
-    (x : S.carrier) : (curryHom h u).1 x = h (u, x) := rfl
+    (x : S.carrier) : (curryHom h u).val x = h (u, x) := rfl
 
 /-- Uncurries $k : U \to T^S$ to $\mathrm{ev} \circ (k \times \mathrm{id}_S) : U \times S \to T$. -/
 def uncurryHom (k : AssemblyHom A' U (S.expAsm T)) : AssemblyHom A' (U.prodAsm S) T :=
@@ -1083,7 +1088,7 @@ lemma uncurryHom_def (k : AssemblyHom A' U (S.expAsm T)) :
     uncurryHom k = (evalHom A' S T).comp (prodMap k (AssemblyHom.id A' S)) := rfl
 
 @[simp, grind =] lemma uncurryHom_apply (k : AssemblyHom A' U (S.expAsm T))
-    (p : U.carrier × S.carrier) : uncurryHom k p = (k p.1).1 p.2 := rfl
+    (p : U.carrier × S.carrier) : uncurryHom k p = (k p.1).val p.2 := rfl
 
 @[simp] lemma uncurryHom_curryHom (h : AssemblyHom A' (U.prodAsm S) T) :
     uncurryHom (curryHom h) = h := by ext ⟨u, x⟩; rfl
@@ -1105,10 +1110,10 @@ lemma curryEquiv_symm_apply (k : AssemblyHom A' U (S.expAsm T)) :
     (curryEquiv A' U S T).symm k = uncurryHom k := rfl
 
 @[simp, grind =] lemma curryEquiv_apply_apply (h : AssemblyHom A' (U.prodAsm S) T) (u : U.carrier)
-    (x : S.carrier) : (curryEquiv A' U S T h u).1 x = h (u, x) := rfl
+    (x : S.carrier) : (curryEquiv A' U S T h u).val x = h (u, x) := rfl
 
 @[simp, grind =] lemma curryEquiv_symm_apply_apply (k : AssemblyHom A' U (S.expAsm T))
-    (p : U.carrier × S.carrier) : (curryEquiv A' U S T).symm k p = (k p.1).1 p.2 := rfl
+    (p : U.carrier × S.carrier) : (curryEquiv A' U S T).symm k p = (k p.1).val p.2 := rfl
 
 /-- Naturality of `curryEquiv` in the context assembly `U`. -/
 theorem curryEquiv_comp_prodMap_id {U' : Assembly.{u, v₁} A} (α : AssemblyHom A' U' U)

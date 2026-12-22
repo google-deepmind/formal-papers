@@ -19,7 +19,7 @@ criterion for arbitrary groups, and states the canonical **Cameron–Manna–Meh
 megatheorem for finite non-abelian simple groups whose power graph is a cograph together with its
 `@[megatheorem_corollary]` consequences and witnesses under standard Lean axioms:
 
-1. **Prime-power or semiprime arithmetic (`\label{def:cps-prime-pow-or-semiprime}`)**:
+1. **Prime-power or semiprime arithmetic**:
    - `Nat.IsPrimePowOrSemiprime`: natural numbers equal to `1`, a prime power `p ^ k` (`k ≥ 1`),
      or a product `p * q` of two distinct primes.
    - Closure under divisors (`Nat.IsPrimePowOrSemiprime.of_dvd`), equivalence for `n ≥ 2` with
@@ -28,21 +28,21 @@ megatheorem for finite non-abelian simple groups whose power graph is a cograph 
      `n > 0`, `¬ n.IsPrimePowOrSemiprime` holds if and only if `n` is divisible either by a product
      `p * q * r` of three pairwise distinct primes or by `p ^ 2 * q` for distinct primes `p ≠ q`.
 2. **Subgroup heredity and prime-order cograph criterion
-   (`\label{prop:cps-eppo-prime-exponent-cograph}`)**:
+**:
    - `Subgroup.powerGraphEmbedding`: induced-subgraph embedding `Group.powerGraph H ↪g
      Group.powerGraph G` for any subgroup `H ≤ G`, transferring `SimpleGraph.IsCograph` to
      subgroups (`Subgroup.isCograph_powerGraph`) and across group isomorphisms
      (`MulEquiv.isCograph_powerGraph_iff`).
    - `Group.isCograph_powerGraph_of_forall_prime_orderOf`: if every non-identity element of `G` has
      prime order, then `Group.powerGraph G` is a cograph.
-3. **Cyclic power graph cograph characterization (`\label{thm:cps-cyclic-power-graph-cograph}`)**:
+3. **Cyclic power graph cograph characterization**:
    - `Group.mem_zpowers_iff_orderOf_dvd_of_isCyclic` and
      `Group.powerGraph_adj_iff_orderOf_dvd_of_isCyclic`: order-divisibility characterizations of
      cyclic containment and power-graph adjacency in finite cyclic groups.
    - `Group.isCograph_powerGraph_of_isCyclic_iff`: for any finite cyclic group `G`,
      `(Group.powerGraph G).IsCograph ↔ (Nat.card G).IsPrimePowOrSemiprime`.
 4. **Canonical Cameron–Manna–Mehatari megatheorem and witnesses
-   (`\label{thm:cps-cmm-cograph-simple}`)**:
+**:
    - `Group.IsPSL2CographParam`, `Group.IsSuzukiCographParam`, and `Group.IsCMMCographSimpleFamily`:
      canonical arithmetic and group-isomorphism predicates for `PSL(2, q)`, `Sz(2 ^ (2m + 1))`, and
      `PSL(3, 4)`, with proofs under standard Lean axioms that every member of
@@ -80,6 +80,11 @@ megatheorem for finite non-abelian simple groups whose power graph is a cograph 
   `Group.isCograph_powerGraph_psl_two_of_isPSL2CographParam`,
   `Group.isCograph_powerGraph_suzukiGroup_of_isSuzukiCographParam`,
   `Group.isCograph_powerGraph_psl_three_four`.
+
+## References
+
+* Sudip Bera, Peter J. Cameron, *On the difference of the intersection power graph and the power
+  graph of a finite group*, arXiv:2509.03919 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -794,9 +799,9 @@ theorem isCograph_powerGraph_alternatingGroup_fin_five :
     (powerGraph (alternatingGroup (Fin 5))).IsCograph := by
   apply isCograph_powerGraph_of_forall_prime_orderOf
   intro x hx1
-  let σ : Equiv.Perm (Fin 5) := x.1
+  let σ : Equiv.Perm (Fin 5) := x.val
   have hσ1 : σ ≠ 1 := fun h ↦ hx1 (Subtype.ext h)
-  have hsign : Equiv.Perm.sign σ = 1 := Equiv.Perm.mem_alternatingGroup.mp x.2
+  have hsign : Equiv.Perm.sign σ = 1 := Equiv.Perm.mem_alternatingGroup.mp x.property
   have hct_ne : σ.cycleType ≠ 0 := mt Equiv.Perm.cycleType_eq_zero.mp hσ1
   have hsum_le : σ.cycleType.sum ≤ 5 := by simpa using σ.sum_cycleType_le
   have h2le : ∀ m ∈ σ.cycleType, 2 ≤ m := fun _ hm ↦ Equiv.Perm.two_le_of_mem_cycleType hm

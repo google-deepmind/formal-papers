@@ -246,7 +246,7 @@ def IsSharpConvexCone.toProperCone {C : Set V} (hC : IsSharpConvexCone C) : Prop
           (hC.convex.closure hx hy (a := (2⁻¹ : ℝ)) (b := 2⁻¹) (by norm_num) (by norm_num)
             (by norm_num)) (zero_le_two : (0 : ℝ) ≤ 2)
       zero_mem' := hC.zero_mem_closure
-      smul_mem' := fun c {_x} hx ↦ hC.closure_smul_mem hx c.2 }
+      smul_mem' := fun c {_x} hx ↦ hC.closure_smul_mem hx c.val_nonneg }
   isClosed' := isClosed_closure
 
 /-- The underlying set of `hC.toProperCone` is `closure C`. -/
@@ -420,7 +420,7 @@ lemma IsSharpConvexCone.isOpen_projectivizeCone {C : Set V} (hC : IsSharpConvexC
     ext ⟨v, hv⟩; simp only [mem_preimage, Projectivization.mk'_eq_mk]
     rw [← hC.fullRadialLift_projectivizeCone, mem_fullRadialLift_iff]
     exact ⟨fun h ↦ ⟨hv, h⟩, fun ⟨_, h⟩ ↦ h⟩
-  exact hpre ▸ (hC.isOpen.union hC.isOpen.neg).preimage continuous_subtype_val
+  exact hpre ▸ (hC.isOpen.union hC.isOpen.neg).preimage continuous_subtypeVal
 
 /-- The projectivization of a sharp open convex cone is nonempty. -/
 lemma IsSharpConvexCone.nonempty_projectivizeCone {C : Set V} (hC : IsSharpConvexCone C) :
@@ -1063,7 +1063,7 @@ lemma IsSharpConvexCone.isOpen_coneCrossSection_subtype {C : Set V} (hC : IsShar
     IsOpen (Subtype.val ⁻¹' coneCrossSection C φ : Set {v : V // φ v = 1}) :=
   (by ext ⟨v, hv⟩; simp [hv] :
     (Subtype.val ⁻¹' coneCrossSection C φ : Set {v : V // φ v = 1}) = Subtype.val ⁻¹' C) ▸
-    hC.isOpen.preimage continuous_subtype_val
+    hC.isOpen.preimage continuous_subtypeVal
 
 /-- For any `φ ∈ openDualCone C`, `closure (coneCrossSection C φ) = closure C ∩ {v | φ v = 1}`. -/
 theorem IsSharpConvexCone.closure_coneCrossSection {C : Set V} (hC : IsSharpConvexCone C)

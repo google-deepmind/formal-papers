@@ -56,6 +56,12 @@ in the `Metric` namespace:
 - `Metric.unpSet_eq_univ_of_isClosed_convex`, `Metric.metricProjSet_combo_eq_singleton`,
   `Metric.continuousAt_nearestPointProj`: Hilbert-space convex infinite reach, interior-segment
   uniqueness, and continuity of $\pi_S$ on $\mathrm{Unp}(S)$.
+
+## References
+
+* Charles Guille-Escuret, Baptiste Goujaud, Manuela Girotti, Ioannis Mitliagkas, *A Study of
+  Condition Numbers for First-Order Optimization*, arXiv:2012.05782 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -650,7 +656,7 @@ lemma mem_metricProjSet_iff_inner_le_zero {C : Set V} (hC : Convex ℝ C) {x p :
   refine ⟨fun ⟨hp, hle⟩ ↦ ⟨hp, ?_⟩, fun ⟨hp, hinn⟩ ↦ ⟨hp, ?_⟩⟩
   · have : Nonempty C := ⟨⟨p, hp⟩⟩
     have hiInf : ‖x - p‖ = ⨅ w : C, ‖x - w‖ :=
-      le_antisymm (le_ciInf fun w ↦ hle w.1 w.2)
+      le_antisymm (le_ciInf fun w ↦ hle w.val w.property)
         (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨p, hp⟩ : C))
     exact (norm_eq_iInf_iff_real_inner_le_zero hC hp).mp hiInf
   · have hiInf : ‖x - p‖ = ⨅ w : C, ‖x - w‖ :=

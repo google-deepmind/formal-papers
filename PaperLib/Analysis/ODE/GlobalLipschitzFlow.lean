@@ -57,6 +57,12 @@ on a real Banach space $E$:
   spatial Lipschitz bound and joint continuity on `ℝ × E`.
 * `ODE.odeFlow_eq_self_of_apply_eq_zero`, `ODE.odeFlow_const`, `ODE.odeFlow_smul_id`: equilibrium
   invariance, constant-field translation witness, and linear scaling witness.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

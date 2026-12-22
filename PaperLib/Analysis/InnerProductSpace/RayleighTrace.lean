@@ -17,8 +17,7 @@ eigenvalues of `T`.
 
 * `LinearMap.IsSymmetric.eigenvaluesAsc`: ascending enumeration `λ₀ ≤ λ₁ ≤ ⋯ ≤ λ_{n-1}` of the
   eigenvalues of a symmetric operator.
-* `LinearMap.IsSymmetric.eigenvaluesAsc_monotone`, `LinearMap.IsSymmetric.eigenvalues_neg`,
-  `LinearMap.IsSymmetric.eigenvaluesAsc_neg`,
+* `LinearMap.IsSymmetric.eigenvaluesAsc_monotone`, `LinearMap.IsSymmetric.eigenvaluesAsc_neg`,
   `LinearMap.IsSymmetric.sum_eigenvaluesAsc_eq_sum_eigenvalues`: monotonicity, negation, and
   total-sum API for `eigenvaluesAsc`.
 * `LinearMap.IsSymmetric.sum_eigenvaluesAsc_le_sum_re_inner_apply_self`,
@@ -35,6 +34,11 @@ eigenvalues of `T`.
   `LinearMap.IsSymmetric.witness_rayleighTrace_not_orthonormal_finTwo`,
   `LinearMap.IsSymmetric.witness_rayleighTrace_not_symmetric_finTwo`: concrete `[Nontrivial]`
   equality, strict-inequality, and hypothesis-sharpness witnesses.
+
+## References
+
+* John Lott, *On scalar curvature lower bounds and scalar curvature measure*, arXiv:2110.07551
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,26 +152,11 @@ theorem hasEigenvalue_eigenvaluesAsc (hT : T.IsSymmetric) (hn : Module.finrank �
   rw [eigenvaluesAsc_def]
   exact hT.hasEigenvalue_eigenvalues hn i.rev
 
-/-- The decreasingly sorted eigenvalues of `-T` are the negatives of the ascendingly sorted
-eigenvalues of `T`. -/
-theorem eigenvalues_neg (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (i : Fin n) :
-    hT.neg.eigenvalues hn i = -hT.eigenvaluesAsc hn i := by
-  have hanti : Antitone (fun j : Fin n ↦ -hT.eigenvaluesAsc hn j) :=
-    fun _ _ hij ↦ neg_le_neg (hT.eigenvaluesAsc_monotone hn hij)
-  have heig : ∀ j : Fin n,
-      (-T) ((hT.eigenvectorBasis hn).reindex Fin.revPerm j) =
-        ((-hT.eigenvaluesAsc hn j : ℝ) : 𝕜) •
-          ((hT.eigenvectorBasis hn).reindex Fin.revPerm j) := by
-    intro j
-    simp [eigenvaluesAsc_def, hT.apply_eigenvectorBasis hn j.rev, neg_smul, RCLike.ofReal_neg]
-  exact congrFun (hT.neg.eigenvalues_eq_of_eigenbasis hn
-    ((hT.eigenvectorBasis hn).reindex Fin.revPerm) hanti heig) i
-
 /-- The ascendingly sorted eigenvalues of `-T` are the negatives of the decreasingly sorted
 eigenvalues of `T`. -/
 theorem eigenvaluesAsc_neg (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n) (i : Fin n) :
     hT.neg.eigenvaluesAsc hn i = -hT.eigenvalues hn i := by
-  rw [eigenvaluesAsc_def, hT.eigenvalues_neg hn i.rev, eigenvaluesAsc_rev]
+  rw [eigenvaluesAsc_def, hT.eigenvalues_neg hn i.rev, Fin.rev_rev]
 
 /-- Summing all ascending eigenvalues agrees with summing all descending eigenvalues. -/
 theorem sum_eigenvaluesAsc_eq_sum_eigenvalues (hT : T.IsSymmetric)
@@ -209,17 +198,8 @@ theorem sum_eigenvaluesAsc_le_sum_re_inner_apply_self (hT : T.IsSymmetric)
     (hw : Orthonormal 𝕜 w) :
     ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < Fintype.card ι),
         hT.eigenvaluesAsc hn j ≤
-      ∑ i, RCLike.re ⟪T (w i), w i⟫_𝕜 := by
-  have hneg := hT.neg.sum_re_inner_apply_self_le_sum_eigenvalues hn hw
-  have hinner : ∑ i, RCLike.re ⟪(-T) (w i), w i⟫_𝕜 = -∑ i, RCLike.re ⟪T (w i), w i⟫_𝕜 := by
-    simp [LinearMap.neg_apply, inner_neg_left, map_neg, Finset.sum_neg_distrib]
-  have heig :
-      ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < Fintype.card ι),
-          hT.neg.eigenvalues hn j =
-        -∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < Fintype.card ι),
-          hT.eigenvaluesAsc hn j := by
-    simp [hT.eigenvalues_neg hn, Finset.sum_neg_distrib]
-  linarith
+      ∑ i, RCLike.re ⟪T (w i), w i⟫_𝕜 :=
+  hT.sum_eigenvalues_rev_le_sum_re_inner_apply_self hn hw
 
 /-- For a symmetric operator `T` and any orthonormal basis `b` of a subspace `J`, the ambient
 trace of `P_J ∘ₗ T ∘ₗ P_J` equals `∑ i, ⟪T (b i), b i⟫`. -/
@@ -305,7 +285,7 @@ private noncomputable def spanOrthonormalBasis {E : Type*} [NormedAddCommGroup E
       | smul c a ha iha =>
         intro _
         exact Submodule.smul_mem _ c (iha ha)
-    exact hmem x.1 x.2 x.2
+    exact hmem x.val x.property x.property
   OrthonormalBasis.mk hv' hspan
 
 private lemma coe_spanOrthonormalBasis {E : Type*} [NormedAddCommGroup E]
@@ -354,7 +334,7 @@ private lemma diagOp_eigenvaluesAsc {m : ℕ} {d : Fin m → ℝ} (hd : Monotone
     exact diagOp_basisFun d j.rev
   have hrev :=
     (diagOp_isSymmetric d).eigenvalues_eq_of_eigenbasis finrank_euclideanSpace_fin
-      ((EuclideanSpace.basisFun (Fin m) ℝ).reindex Fin.revPerm) hanti heig
+      ((EuclideanSpace.basisFun (Fin m) ℝ).reindex Fin.revPerm).toBasis hanti heig
   ext i
   rw [eigenvaluesAsc_def, hrev]
   dsimp only

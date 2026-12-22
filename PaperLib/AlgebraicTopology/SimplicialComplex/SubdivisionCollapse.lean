@@ -57,6 +57,9 @@ standard Lean axioms.
 - J. H. C. Whitehead, *Simplicial spaces, nuclei and m-groups*, Proc. London Math. Soc. (2) 45
   (1939), 243–327; reprinted in *The Mathematical Works of J. H. C. Whitehead*, Pergamon Press,
   1962. DOI: `10.1016/b978-0-08-009870-8.50018-x`.
+* Sajal Mukherjee, Pritam Chandra Pramanik, *Combinatorial degree version of a generalized
+  $\mathbb{Z}_p$-Tucker's lemma with a combinatorial proof*, arXiv:2511.10319 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -562,7 +565,7 @@ private theorem collapsible_link_of_collapsesTo
       · have hPsub : P' ≤ A' := h1.le
         have hKP : K₁ ≤ P' := h2.le
         have hxP : ({x} : Finset ι) ∈ P' := by
-          obtain ⟨σ, hσP, hσK₁⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hKP hPK₁.symm)
+          obtain ⟨σ, hσP, hσK₁⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hKP hPK₁.symm)
           exact singleton_mem_of_mem hσP (hAx σ (hPsub hσP) hσK₁)
         have hPx : ∀ ω ∈ P', ω ∉ K₁ → x ∈ ω := fun ω hω hω1 ↦ hAx ω (hPsub hω) hω1
         have hcolP : Collapsible (link P' {x}) := ih2 rfl hPx hxP
@@ -638,7 +641,7 @@ of `K`: chains of faces of `K` all of whose members belong to `P`. -/
 def subdivisionSubcomplex (K P : _root_.PreAbstractSimplicialComplex ι) :
     _root_.PreAbstractSimplicialComplex (TauCeti.SetLike.Face K) where
   faces := {ρ | ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision K ∧
-    ∀ σ ∈ ρ, σ.1 ∈ P}
+    ∀ σ ∈ ρ, σ.val ∈ P}
   isRelLowerSet_faces := by
     rintro ρ ⟨hρK, hρP⟩
     have h :=
@@ -651,7 +654,7 @@ def subdivisionSubcomplex (K P : _root_.PreAbstractSimplicialComplex ι) :
 theorem subdivisionSubcomplex_def (K P : _root_.PreAbstractSimplicialComplex ι) :
     (subdivisionSubcomplex K P).faces =
       {ρ | ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision K ∧
-        ∀ σ ∈ ρ, σ.1 ∈ P} := by rfl
+        ∀ σ ∈ ρ, σ.val ∈ P} := by rfl
 
 /-- Membership in `subdivisionSubcomplex K P`: `ρ` is a face of the barycentric subdivision of
 `K` every face-vertex of which belongs to `P`. -/
@@ -660,7 +663,7 @@ theorem mem_subdivisionSubcomplex_iff {K P : _root_.PreAbstractSimplicialComplex
     {ρ : Finset (TauCeti.SetLike.Face K)} :
     ρ ∈ subdivisionSubcomplex K P ↔
       ρ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision K ∧
-        ∀ σ ∈ ρ, σ.1 ∈ P := by rfl
+        ∀ σ ∈ ρ, σ.val ∈ P := by rfl
 
 /-- `subdivisionSubcomplex K P` is a subcomplex of the barycentric subdivision of `K`. -/
 theorem subdivisionSubcomplex_le (K P : _root_.PreAbstractSimplicialComplex ι) :
@@ -678,7 +681,7 @@ theorem subdivisionSubcomplex_self (K : _root_.PreAbstractSimplicialComplex ι) 
   refine SetLike.ext fun ρ ↦ ?_
   rw [mem_subdivisionSubcomplex_iff,
     _root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex]
-  exact ⟨And.left, fun h ↦ ⟨h, fun σ _ ↦ σ.2⟩⟩
+  exact ⟨And.left, fun h ↦ ⟨h, fun σ _ ↦ σ.property⟩⟩
 
 /-- `subdivisionSubcomplex K` is monotone in its second argument. -/
 theorem subdivisionSubcomplex_mono (K : _root_.PreAbstractSimplicialComplex ι)
@@ -710,13 +713,13 @@ theorem subdivisionSubcomplex_point {K : _root_.PreAbstractSimplicialComplex ι}
 /-- The canonical embedding `Face K₁ ↪ Face K₂` induced by `K₁ ≤ K₂`. -/
 def faceInclusion {K₁ K₂ : _root_.PreAbstractSimplicialComplex ι} (h : K₁ ≤ K₂) :
     TauCeti.SetLike.Face K₁ ↪ TauCeti.SetLike.Face K₂ where
-  toFun σ := ⟨σ.1, h σ.2⟩
-  inj' _ _ heq := Subtype.ext (congrArg (fun x : TauCeti.SetLike.Face K₂ ↦ x.1) heq)
+  toFun σ := ⟨σ.val, h σ.property⟩
+  inj' _ _ heq := Subtype.ext (congrArg (fun x : TauCeti.SetLike.Face K₂ ↦ x.val) heq)
 
 /-- The underlying finite set of `faceInclusion h σ` is `σ.1`. -/
 @[simp]
 theorem faceInclusion_coe {K₁ K₂ : _root_.PreAbstractSimplicialComplex ι} (h : K₁ ≤ K₂)
-    (σ : TauCeti.SetLike.Face K₁) : (faceInclusion h σ : Finset ι) = σ.1 := by rfl
+    (σ : TauCeti.SetLike.Face K₁) : (faceInclusion h σ : Finset ι) = σ.val := by rfl
 
 /-- Relabeling `subdivisionSubcomplex K₁ P` along `faceInclusion h` (for `P ≤ K₁ ≤ K₂`) yields
 `subdivisionSubcomplex K₂ P`. -/
@@ -738,25 +741,25 @@ theorem map_faceInclusion_subdivisionSubcomplex [DecidableEq ι]
   · rintro ⟨hρ2, hρP⟩
     rw [TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'] at hρ2
     let τ : Finset (TauCeti.SetLike.Face K₁) :=
-      ρ.attach.image fun σ ↦ ⟨σ.1.1, hP (hρP σ.1 σ.2)⟩
+      ρ.attach.image fun σ ↦ ⟨σ.val.val, hP (hρP σ.val σ.property)⟩
     refine ⟨τ, ⟨?_, fun ω hω ↦ ?_⟩, ?_⟩
     · rw [TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff']
       refine ⟨?_, fun ω₁ hω₁ ω₂ hω₂ ↦ ?_⟩
       · obtain ⟨σ, hσ⟩ := hρ2.1
-        exact ⟨⟨σ.1, hP (hρP σ hσ)⟩,
+        exact ⟨⟨σ.val, hP (hρP σ hσ)⟩,
           Finset.mem_image.mpr ⟨⟨σ, hσ⟩, Finset.mem_attach _ _, rfl⟩⟩
       · obtain ⟨σ₁, _, rfl⟩ := Finset.mem_image.mp hω₁
         obtain ⟨σ₂, _, rfl⟩ := Finset.mem_image.mp hω₂
-        exact hρ2.2 σ₁.1 σ₁.2 σ₂.1 σ₂.2
+        exact hρ2.2 σ₁.val σ₁.property σ₂.val σ₂.property
     · obtain ⟨σ, _, rfl⟩ := Finset.mem_image.mp hω
-      exact hρP σ.1 σ.2
+      exact hρP σ.val σ.property
     · refine Finset.ext fun σ ↦ ?_
       simp only [τ, Finset.mem_image, Finset.mem_attach, true_and]
       constructor
       · rintro ⟨_, ⟨⟨σ', hσ'⟩, rfl⟩, rfl⟩
         exact hσ'
       · intro hσ
-        exact ⟨⟨σ.1, hP (hρP σ hσ)⟩, ⟨⟨σ, hσ⟩, rfl⟩, Subtype.ext rfl⟩
+        exact ⟨⟨σ.val, hP (hρP σ hσ)⟩, ⟨⟨σ, hσ⟩, rfl⟩, Subtype.ext rfl⟩
 
 /-- When `K₁ ≤ K₂`, relabeling the barycentric subdivision of `K₁` along `faceInclusion h₁₂`
 yields `subdivisionSubcomplex K₂ K₁`. -/
@@ -782,7 +785,7 @@ theorem finite_faces_barycentricSubdivision {K : _root_.PreAbstractSimplicialCom
     rw [Finset.mem_coe, Finset.mem_powerset]
     intro s hs
     obtain ⟨σ, _, rfl⟩ := Finset.mem_image.mp hs
-    exact hfin.mem_toFinset.mpr σ.2
+    exact hfin.mem_toFinset.mpr σ.property
   exact Set.Finite.of_finite_image hpow (Finset.image_injective Subtype.val_injective).injOn
 
 private theorem isCone_deletion_simplex [DecidableEq ι] {σ τ : Finset ι} (hσne : σ.Nonempty)
@@ -819,7 +822,7 @@ private theorem finite_incident_barycentricSubdivision_of_isFreePair
   rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
       hρB hωρ hvσρ with h | h
   · exact h.trans hfree.lower_ssubset_upper.subset
-  · rcases hfree.eq_lower_or_eq_upper ω.2 h with heq | heq
+  · rcases hfree.eq_lower_or_eq_upper ω.property h with heq | heq
     · exact heq ▸ hfree.lower_ssubset_upper.subset
     · exact heq ▸ Finset.Subset.rfl
 
@@ -841,7 +844,7 @@ private theorem dominated_barycentricSubdivision_of_isFreePair [DecidableEq ι]
     intro ω hωρ
     rcases hρ.2 ω hωρ ⟨σ, hfree.lower_mem⟩ hvσρ with h | h
     · exact Or.inl (h.trans hfree.lower_ssubset_upper.subset)
-    · rcases hfree.eq_lower_or_eq_upper ω.2 h with heq | heq
+    · rcases hfree.eq_lower_or_eq_upper ω.property h with heq | heq
       · exact Or.inl (heq ▸ hfree.lower_ssubset_upper.subset)
       · exact Or.inl (heq ▸ Finset.Subset.rfl)
   rcases Finset.mem_insert.mp hω₁ with rfl | hω₁ <;>
@@ -894,25 +897,25 @@ private theorem deletion_barycentricSubdivision_eq_sup_coneOn [DecidableEq ι]
           have hωρ : ω ∈ ρ := Finset.mem_of_mem_erase hω
           have hω_ne_vτ : ω ≠ vτ := Finset.ne_of_mem_erase hω
           have hω_ne_vσ : ω ≠ vσ := fun h ↦ hvσρ (h ▸ hωρ)
-          have hω_sub_τ : ω.1 ⊆ τ := by
+          have hω_sub_τ : ω.val ⊆ τ := by
             have hρB' := hρB
             rw [_root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
               TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff] at hρB'
             rcases hρB'.2.total hωρ hvτρ with h | h
             · exact h
-            · exact absurd (Subtype.ext (hfree.upper_maximal ω.2 h)) hω_ne_vτ
-          have hω_not_σ : ¬ σ ⊆ ω.1 := fun hsub ↦ by
-            rcases hfree.eq_lower_or_eq_upper ω.2 hsub with h | h
+            · exact absurd (Subtype.ext (hfree.upper_maximal ω.property h)) hω_ne_vτ
+          have hω_not_σ : ¬ σ ⊆ ω.val := fun hsub ↦ by
+            rcases hfree.eq_lower_or_eq_upper ω.property hsub with h | h
             · exact hω_ne_vσ (Subtype.ext h)
             · exact hω_ne_vτ (Subtype.ext h)
           exact mem_deletion.mpr
-            ⟨mem_simplex.mpr ⟨(M.isRelLowerSet_faces ω.2).1, hω_sub_τ⟩, hω_not_σ⟩
+            ⟨mem_simplex.mpr ⟨(M.isRelLowerSet_faces ω.property).1, hω_sub_τ⟩, hω_not_σ⟩
         rw [← Finset.insert_erase hvτρ]
         exact insert_mem_coneOn herase_K₂
     · refine Or.inl (mem_subdivisionSubcomplex_iff.mpr ⟨hρB, fun ω hω ↦ ?_⟩)
       rw [mem_deletion]
-      refine ⟨ω.2, fun hsub ↦ ?_⟩
-      rcases hfree.eq_lower_or_eq_upper ω.2 hsub with h | h
+      refine ⟨ω.property, fun hsub ↦ ?_⟩
+      rcases hfree.eq_lower_or_eq_upper ω.property hsub with h | h
       · exact hvσρ ((Subtype.ext h : ω = vσ) ▸ hω)
       · exact hvτρ ((Subtype.ext h : ω = vτ) ▸ hω)
   · rintro (hρ | hρ)

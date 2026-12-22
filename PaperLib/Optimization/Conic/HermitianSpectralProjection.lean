@@ -80,6 +80,8 @@ All definitions and theorems are proved unconditionally under standard Lean axio
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, Cham, 2017,
   `doi:10.1007/978-3-319-48311-5`, ISBN `978-3-319-48310-8`.
+* Huibin Chang, Li Yang, Stefano Marchesini, *Fast Iterative Algorithms for Blind Phase
+  Retrieval: A survey*, arXiv:2211.06619 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -482,7 +484,7 @@ private lemma posPart_and_negPart_toMatrix_eq_unitary_mul_diagonal (A : HermFrob
       _ = U₀ * Matrix.diagonal (fun i ↦ (d i : ℂ)) * U₀ᴴ := by rw [hdiag]
   have hPN_mul : Pmat * Nmat = 0 := by
     have hU : U₀ᴴ * U₀ = 1 := by
-      simpa only [U₀, Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
+      simpa only [U₀, Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.property
     have hdiag : Matrix.diagonal dPos * Matrix.diagonal dNeg = 0 := by
       rw [Matrix.diagonal_mul_diagonal]
       ext i j

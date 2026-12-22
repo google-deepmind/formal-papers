@@ -43,6 +43,11 @@ wheel-graph neighborhoods from `PaperLib.Combinatorics.SimpleGraph.WheelCritical
   `SimpleGraph.isDistanceMagic_fin_one`, `SimpleGraph.not_isDistanceMagic_top_fin_two`,
   `SimpleGraph.isDistanceMagic_cycleGraph_four`, `SimpleGraph.not_isDistanceMagic_cycleGraph_five`,
   `SimpleGraph.isDistanceMagic_wheelGraph_four`, `SimpleGraph.not_isDistanceMagic_wheelGraph_three`.
+
+## References
+
+* Ravindra Pawar, Tarkehswar Singh, *Distance Magic Labeling of Generalised Mycielskian Graphs*,
+  arXiv:2306.07578 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ boundaryless Riemannian manifold `(M, g)`:
    comparison, constant-curvature Hessian shift, constant metric rescaling, Riemannian isometry
    invariance, metric-perturbation continuity, and 1D witnesses live in
    `PaperLib.Geometry.Riemannian.DirichletBucklingPerturbation`.
+
+## References
+
+* Davide Buoso, Vladimir Lotoreichik, *A note on the failure of Payne's inequality on manifolds
+  with boundary*, arXiv:2610.20097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ variable {I} {Ω : Opens M}
       HasCompactSupport (u : M → ℝ) ∧ tsupport (u : M → ℝ) ⊆ (Ω : Set M) := (Iff.rfl)
 
 instance : DFunLike (SmoothCompactSupport I Ω) M (fun _ ↦ ℝ) where
-  coe u := (u.1 : M → ℝ)
+  coe u := (u.val : M → ℝ)
   coe_injective _ _ h := Subtype.ext (DFunLike.ext _ _ (congrFun h))
 
 /-- Construct an element of `SmoothCompactSupport I Ω` from a smooth map and support proofs. -/
@@ -106,13 +111,13 @@ def SmoothCompactSupport.mk (f : C^∞⟮I, M; ℝ⟯) (hsupp : HasCompactSuppor
 @[simp] lemma SmoothCompactSupport.coe_mk (f : C^∞⟮I, M; ℝ⟯) (hsupp) (htsupp) :
     ⇑(SmoothCompactSupport.mk (I := I) (Ω := Ω) f hsupp htsupp) = (f : M → ℝ) := (rfl)
 lemma SmoothCompactSupport.contMDiff (u : SmoothCompactSupport I Ω) :
-    ContMDiff I 𝓘(ℝ) ∞ (u : M → ℝ) := u.1.contMDiff
+    ContMDiff I 𝓘(ℝ) ∞ (u : M → ℝ) := u.val.contMDiff
 lemma SmoothCompactSupport.continuous (u : SmoothCompactSupport I Ω) :
     Continuous (u : M → ℝ) := u.contMDiff.continuous
 @[simp] lemma SmoothCompactSupport.hasCompactSupport (u : SmoothCompactSupport I Ω) :
-    HasCompactSupport (u : M → ℝ) := u.2.1
+    HasCompactSupport (u : M → ℝ) := u.property.1
 @[simp] lemma SmoothCompactSupport.tsupport_subset (u : SmoothCompactSupport I Ω) :
-    tsupport (u : M → ℝ) ⊆ (Ω : Set M) := u.2.2
+    tsupport (u : M → ℝ) ⊆ (Ω : Set M) := u.property.2
 lemma SmoothCompactSupport.eq_zero_of_notMem (u : SmoothCompactSupport I Ω) {x : M}
     (hx : x ∉ (Ω : Set M)) : u x = 0 :=
   image_eq_zero_of_notMem_tsupport fun h ↦ hx (u.tsupport_subset h)
@@ -120,7 +125,7 @@ lemma SmoothCompactSupport.eq_zero_of_notMem (u : SmoothCompactSupport I Ω) {x 
 /-- Monotone inclusion `SmoothCompactSupport I Ω₁ →ₗ[ℝ] SmoothCompactSupport I Ω₂` for `Ω₁ ≤ Ω₂`. -/
 def SmoothCompactSupport.inclusion {Ω₁ Ω₂ : Opens M} (h : Ω₁ ≤ Ω₂) :
     SmoothCompactSupport I Ω₁ →ₗ[ℝ] SmoothCompactSupport I Ω₂ where
-  toFun u := ⟨u.1, u.hasCompactSupport, u.tsupport_subset.trans h⟩
+  toFun u := ⟨u.val, u.hasCompactSupport, u.tsupport_subset.trans h⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -141,12 +146,6 @@ section SmoothBilinForms
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-
-/-- Outside `tsupport f`, the Riemannian gradient of `f` vanishes. -/
-lemma mgradient_eq_zero_of_notMem_tsupport [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    {f : M → ℝ} {x : M} (hx : x ∉ tsupport f) : mgradient I f x = 0 :=
-  mgradient_eq_zero_iff.mpr ((notMem_tsupport_iff_eventuallyEq.mp hx).mvfderiv_eq.trans
-    mvfderiv_zero)
 
 variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -249,20 +248,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-/-- Outside `tsupport f`, the Laplace–Beltrami operator of `f` vanishes. -/
-lemma laplaceBeltrami_eq_zero_of_notMem_tsupport {f : M → ℝ} {x : M} (hx : x ∉ tsupport f) :
-    (let _ : IsContMDiffRiemannianBundle I 1 E (fun y : M ↦ TangentSpace I y) :=
-      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-    laplaceBeltrami I f x) = 0 := by
-  let _ : IsContMDiffRiemannianBundle I 1 E (fun y : M ↦ TangentSpace I y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  dsimp only; rw [laplaceBeltrami_def]
-  refine divergence_eq_zero_of_notMem_tsupport (E := E) I (X := mgradient I f) fun h ↦ hx ?_
-  exact closure_minimal (fun y (hy : y ∈ Function.support (fun z ↦ (mgradient I f z : E))) ↦
-    by_contra fun hnot ↦ hy (by
-      change (mgradient I f y : E) = 0; rw [mgradient_eq_zero_of_notMem_tsupport I hnot]))
-    (isClosed_tsupport f) h
 
 variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -412,7 +397,7 @@ lemma integrable_ricci_mgradient {Ω : Opens M} (u v : SmoothCompactSupport I Ω
       (leviCivitaConnection I M).contMDiffAt_ricciTensor_apply (hgu x) (hgv x)).continuous
   refine hcont.integrable_of_hasCompactSupport
     (HasCompactSupport.of_support_subset_isCompact u.hasCompactSupport.isCompact fun x hx ↦ ?_)
-  by_contra hnot; exact hx (by simp [mgradient_eq_zero_of_notMem_tsupport I hnot])
+  by_contra hnot; exact hx (by simp [mgradient_eq_zero_of_notMem_tsupport hnot])
 
 /-- The integrated Ricci-gradient bilinear form `(u, v) ↦ ∫ Ric(∇u, ∇v) dV` on
 `SmoothCompactSupport I Ω`. -/
@@ -1084,7 +1069,7 @@ private lemma abs_ricciGradBilinForm_le {C : ℝ} (hC : 0 ≤ C)
       HasCompactSupport (fun x ↦ ‖mgradient I (w : M → ℝ) x‖) := fun w ↦ by
     refine HasCompactSupport.of_support_subset_isCompact w.hasCompactSupport.isCompact fun x hx ↦ ?_
     by_contra hnot
-    exact hx (by simp [mgradient_eq_zero_of_notMem_tsupport I hnot])
+    exact hx (by simp [mgradient_eq_zero_of_notMem_tsupport hnot])
   have hgu_lp : MemLp (fun x ↦ ‖mgradient I (u : M → ℝ) x‖) 2 (riemannianVolume I M) :=
     (continuous_norm_mgradient (u.contMDiff.of_le (by simp))).memLp_of_hasCompactSupport
       (hnorm_supp u)
@@ -1102,7 +1087,7 @@ private lemma abs_ricciGradBilinForm_le {C : ℝ} (hC : 0 ≤ C)
       (integral_mono (integrable_ricci_mgradient I u v).abs (hint_prod.const_mul C) fun x ↦ ?_)
     by_cases hx : x ∈ (Ω : Set M)
     · rw [← mul_assoc]; exact abs_ricci_apply_le_of_diag_bound (hRic x hx) _ _
-    · simp [mgradient_eq_zero_of_notMem_tsupport I fun h ↦ hx (u.tsupport_subset h)]
+    · simp [mgradient_eq_zero_of_notMem_tsupport fun h ↦ hx (u.tsupport_subset h)]
   have hcs : ∫ x, ‖mgradient I (u : M → ℝ) x‖ * ‖mgradient I (v : M → ℝ) x‖ ∂riemannianVolume I M ≤
       ‖hgu_lp.toLp _‖ * ‖hgv_lp.toLp _‖ := by
     have hinner : ⟪hgu_lp.toLp _, hgv_lp.toLp _⟫_ℝ =

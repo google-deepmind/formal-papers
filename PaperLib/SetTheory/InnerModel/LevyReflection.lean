@@ -73,8 +73,8 @@ theorem isClosed_iff_dirSupClosed {s : Set Ordinal.{u}} : IsClosed s ↔ DirSupC
   · have : Small.{u} d := bddAbove_iff_small.mp ⟨a, ha.1⟩
     have : Nonempty d := hd_ne.to_subtype
     refine (mem_iff_iSup_of_isClosed hs).mpr ⟨Shrink.{u} d, (equivShrink d).symm.nonempty,
-      Subtype.val ∘ (equivShrink d).symm, fun i ↦ hds ((equivShrink d).symm i).2, ?_⟩
-    rw [← ha.csSup_eq hd_ne, sSup_eq_iSup']
+      Subtype.val ∘ (equivShrink d).symm, fun i ↦ hds ((equivShrink d).symm i).property, ?_⟩
+    rw [← ha.sSup_eq, sSup_eq_iSup']
     exact (equivShrink d).symm.iSup_comp (g := Subtype.val)
   · exact hs (Set.range_subset_iff.mpr hf) (Set.range_nonempty f)
       (isChain_of_trichotomous _).directedOn (isLUB_ciSup bddAbove_of_small)
@@ -104,17 +104,17 @@ of `M : ZFClass.{u}` if `W` is monotone, continuous at successor-limit ordinals,
 -/
 def IsCumulativeFiltration (W : Ordinal.{u} → ZFSet.{u}) (M : ZFClass.{u}) : Prop :=
   Monotone W ∧
-    (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.1) ∧
+    (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.val) ∧
     (⋃ α : Ordinal.{u}, (W α : ZFClass.{u})) = M
 
 theorem isCumulativeFiltration_def (W : Ordinal.{u} → ZFSet.{u}) (M : ZFClass.{u}) :
     IsCumulativeFiltration W M = (Monotone W ∧
-      (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.1) ∧
+      (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.val) ∧
       (⋃ α : Ordinal.{u}, (W α : ZFClass.{u})) = M) := rfl
 
 @[grind =] theorem isCumulativeFiltration_iff {W : Ordinal.{u} → ZFSet.{u}} {M : ZFClass.{u}} :
     IsCumulativeFiltration W M ↔ Monotone W ∧
-      (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.1) ∧
+      (∀ ⦃o : Ordinal.{u}⦄, Order.IsSuccLimit o → W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.val) ∧
       (⋃ α : Ordinal.{u}, (W α : ZFClass.{u})) = M := Iff.rfl
 
 section CumulativeFiltrationAPI
@@ -135,14 +135,14 @@ theorem IsCumulativeFiltration.coe_subset_coe_of_le (hW : IsCumulativeFiltration
 /-- Limit-ordinal continuity projection of `ZFClass.IsCumulativeFiltration`. -/
 theorem IsCumulativeFiltration.eq_iUnion_of_isSuccLimit (hW : IsCumulativeFiltration W M)
     {o : Ordinal.{u}} (ho : Order.IsSuccLimit o) :
-    W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.1 := hW.2.1 ho
+    W o = ZFSet.iUnion fun a : Set.Iio o ↦ W a.val := hW.2.1 ho
 
 /-- Membership in `W o` at a limit ordinal `o` holds iff membership holds at some stage `< o`. -/
 theorem IsCumulativeFiltration.mem_of_isSuccLimit_iff (hW : IsCumulativeFiltration W M)
     {o : Ordinal.{u}} (ho : Order.IsSuccLimit o) {x : ZFSet.{u}} :
     x ∈ W o ↔ ∃ a < o, x ∈ W a := by
   rw [hW.eq_iUnion_of_isSuccLimit ho, ZFSet.mem_iUnion]
-  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.1, a.2, ha⟩, fun ⟨a, hao, ha⟩ ↦ ⟨⟨a, hao⟩, ha⟩⟩
+  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.property, ha⟩, fun ⟨a, hao, ha⟩ ↦ ⟨⟨a, hao⟩, ha⟩⟩
 
 /-- Exhaustion projection of `ZFClass.IsCumulativeFiltration`. -/
 theorem IsCumulativeFiltration.iUnion_eq (hW : IsCumulativeFiltration W M) :
@@ -185,12 +185,12 @@ theorem IsCumulativeFiltration.exists_finset_subset (hW : IsCumulativeFiltration
 /-- Any finite tuple `ps : Fin m → M` lies in `W α` for some ordinal `α ≥ β`. -/
 theorem IsCumulativeFiltration.exists_tuple_mem (hW : IsCumulativeFiltration W M)
     {m : ℕ} (ps : Fin m → M) (β : Ordinal.{u}) :
-    ∃ α ≥ β, ∀ i : Fin m, (ps i).1 ∈ W α := by
+    ∃ α ≥ β, ∀ i : Fin m, (ps i).val ∈ W α := by
   induction m with
   | zero => exact ⟨β, le_rfl, fun i ↦ i.elim0⟩
   | succ m ih =>
     obtain ⟨α₁, hβα₁, h₁⟩ := ih (ps ∘ Fin.castSucc)
-    obtain ⟨α₂, h₂⟩ := hW.exists_mem (ps (Fin.last m)).2
+    obtain ⟨α₂, h₂⟩ := hW.exists_mem (ps (Fin.last m)).property
     refine ⟨max α₁ α₂, hβα₁.trans (le_max_left _ _), Fin.lastCases ?_ fun i ↦ ?_⟩
     · exact hW.subset_of_le (le_max_right _ _) h₂
     · exact hW.subset_of_le (le_max_left _ _) (h₁ i)
@@ -241,12 +241,12 @@ theorem IsCumulativeFiltration.mem_iSup_iff (hW : IsCumulativeFiltration W M)
 theorem IsCumulativeFiltration.exists_index_of_tuple_mem_iSup (hW : IsCumulativeFiltration W M)
     {ι : Type v} [Small.{u} ι] [Nonempty ι] (f : ι → Ordinal.{u})
     {n : ℕ} (xs : Fin n → (W (⨆ i, f i) : ZFClass.{u})) :
-    ∃ i : ι, ∀ k : Fin n, (xs k).1 ∈ W (f i) := by
+    ∃ i : ι, ∀ k : Fin n, (xs k).val ∈ W (f i) := by
   induction n with
   | zero => obtain ⟨i₀⟩ := ‹Nonempty ι›; exact ⟨i₀, fun k ↦ k.elim0⟩
   | succ n ih =>
     obtain ⟨i₁, hi₁⟩ := ih (xs ∘ Fin.castSucc)
-    obtain ⟨i₂, hi₂⟩ := (hW.mem_iSup_iff).mp (xs (Fin.last n)).2
+    obtain ⟨i₂, hi₂⟩ := (hW.mem_iSup_iff).mp (xs (Fin.last n)).property
     rcases le_total (f i₁) (f i₂) with hle | hle
     · exact ⟨i₂, Fin.lastCases hi₂ fun k ↦ hW.subset_of_le hle (hi₁ k)⟩
     · exact ⟨i₁, Fin.lastCases (hW.subset_of_le hle hi₂) hi₁⟩
@@ -636,8 +636,8 @@ private lemma witnessSet_nonempty (hW : IsCumulativeFiltration W M) {k : ℕ}
     (ψ : Language.set.BoundedFormula Empty (k + 1)) (xs : Fin k → M) :
     (witnessSet hW ψ xs).Nonempty := by
   by_cases h : ∃ b : M, ¬ ψ.Realize default (Fin.snoc xs b)
-  · obtain ⟨b, hb⟩ := h; obtain ⟨γ₀, hγ₀⟩ := hW.exists_mem b.2
-    exact ⟨γ₀, fun _ ↦ ⟨⟨b.1, hγ₀⟩, hb⟩⟩
+  · obtain ⟨b, hb⟩ := h; obtain ⟨γ₀, hγ₀⟩ := hW.exists_mem b.property
+    exact ⟨γ₀, fun _ ↦ ⟨⟨b.val, hγ₀⟩, hb⟩⟩
   · exact ⟨0, fun h' ↦ (h h').elim⟩
 
 private noncomputable def witnessStage (hW : IsCumulativeFiltration W M) {k : ℕ}
@@ -710,7 +710,7 @@ theorem IsCumulativeFiltration.exists_isSuccLimit_gt_reflectsFormulas
     isSuccLimit_iSup_nat_of_strictMono hξ_strict,
     reflectsFormulas_iff_forall_allSubformulas.mpr fun p hp q hq xs hb ↦ ?_⟩
   obtain ⟨m, hm⟩ := hW.exists_index_of_tuple_mem_iSup ξ xs
-  let xs_m : Fin q.1 → (W (ξ m) : ZFClass.{u}) := fun i ↦ ⟨(xs i).1, hm i⟩
+  let xs_m : Fin q.1 → (W (ξ m) : ZFClass.{u}) := fun i ↦ ⟨(xs i).val, hm i⟩
   have hxs_eq : Set.inclusion (hW.coe_subset (ξ m)) ∘ xs_m =
       Set.inclusion (hW.coe_subset α) ∘ xs := funext fun _ ↦ rfl
   obtain ⟨a_γ, ha_γ⟩ := witnessStage_spec hW q.2 (Set.inclusion (hW.coe_subset (ξ m)) ∘ xs_m)
@@ -719,7 +719,7 @@ theorem IsCumulativeFiltration.exists_isSuccLimit_gt_reflectsFormulas
       witnessStage hW q.2 (Set.inclusion (hW.coe_subset (ξ m)) ∘ xs_m) ≤ ξ (m + 1) := by
     simpa only [ξ, Function.iterate_succ_apply'] using (witnessStage_le_stepOne hW q (ξ m)
       xs_m).trans (stepOne_le_stepList_of_mem hW (List.mem_flatMap.mpr ⟨p, hp, hq⟩) (ξ m))
-  refine ⟨⟨a_γ.1, hW.subset_of_le (hγ_le_next.trans (le_ciSup hbdd (m + 1))) a_γ.2⟩, ?_⟩
+  refine ⟨⟨a_γ.val, hW.subset_of_le (hγ_le_next.trans (le_ciSup hbdd (m + 1))) a_γ.property⟩, ?_⟩
   simpa only [← hxs_eq] using ha_γ
 
 /-- **Montague–Lévy Reflection (Single-Formula Hereditary Limit Form)**. -/
@@ -754,12 +754,12 @@ theorem IsCumulativeFiltration.exists_gt_realize_iff_of_params
     (hW : IsCumulativeFiltration W M) {m n : ℕ}
     (φ : Language.set.BoundedFormula (Fin m) n) (ps : Fin m → M) (β : Ordinal.{u}) :
     ∃ α > β, Order.IsSuccLimit α ∧ ∃ ps' : Fin m → (W α : ZFClass.{u}),
-      (∀ i, (ps' i).1 = (ps i).1) ∧ ∀ xs : Fin n → (W α : ZFClass.{u}),
+      (∀ i, (ps' i).val = (ps i).val) ∧ ∀ xs : Fin n → (W α : ZFClass.{u}),
         φ.Realize ps' xs ↔ φ.Realize ps (Set.inclusion (hW.coe_subset α) ∘ xs) := by
   obtain ⟨β', hββ', hps⟩ := hW.exists_tuple_mem ps β
   obtain ⟨α, hβ'α, hlim, hrefl⟩ :=
     hW.exists_gt_reflectsFormula (φ.relabel (Sum.inr : Fin m → Empty ⊕ Fin m)) β'
-  let ps' : Fin m → (W α : ZFClass.{u}) := fun i ↦ ⟨(ps i).1, hW.subset_of_le hβ'α.le (hps i)⟩
+  let ps' : Fin m → (W α : ZFClass.{u}) := fun i ↦ ⟨(ps i).val, hW.subset_of_le hβ'α.le (hps i)⟩
   refine ⟨α, hββ'.trans_lt hβ'α, hlim, ps', fun _ ↦ rfl, fun xs ↦ ?_⟩
   rw [← realize_relabel_inr_append φ ps' xs, hrefl (Fin.append ps' xs)]
   have happ : Set.inclusion (hW.coe_subset α) ∘ Fin.append ps' xs =
@@ -791,9 +791,9 @@ theorem IsCumulativeFiltration.exists_gt_restrict_formula_reflects
   classical
   let P : Finset M := φ.freeVarFinset.biUnion (Sum.elim singleton fun _ ↦ ∅)
   let e : Fin P.card ≃ P := P.equivFin.symm
-  let ps : Fin P.card → M := fun i ↦ (e i).1
-  let f : φ.freeVarFinset → Fin P.card ⊕ Fin n := fun z ↦ match hz : z.1 with
-    | Sum.inl p => Sum.inl (e.symm ⟨p, Finset.mem_biUnion.mpr ⟨z.1, z.2, by simp [hz]⟩⟩)
+  let ps : Fin P.card → M := fun i ↦ (e i).val
+  let f : φ.freeVarFinset → Fin P.card ⊕ Fin n := fun z ↦ match hz : z.val with
+    | Sum.inl p => Sum.inl (e.symm ⟨p, Finset.mem_biUnion.mpr ⟨z.val, z.property, by simp [hz]⟩⟩)
     | Sum.inr j => Sum.inr j
   let ψ₀ : Language.set.Formula (Fin P.card ⊕ Fin n) := φ.restrictFreeVar f
   obtain ⟨α, hβα, hlim, ps', _, hrefl⟩ :=
@@ -820,12 +820,12 @@ theorem IsCumulativeFiltration.isClosed_reflectsFormulas (hW : IsCumulativeFiltr
   have hbdd : BddAbove (Set.range f) := Ordinal.bddAbove_of_small
   refine reflectsFormulas_iff_forall_allSubformulas.mpr fun p hp q hq xs hb ↦ ?_
   obtain ⟨i, hi⟩ := hW.exists_index_of_tuple_mem_iSup f xs
-  let xs_i : Fin q.1 → (W (f i) : ZFClass.{u}) := fun k ↦ ⟨(xs k).1, hi k⟩
+  let xs_i : Fin q.1 → (W (f i) : ZFClass.{u}) := fun k ↦ ⟨(xs k).val, hi k⟩
   have hxs_eq : Set.inclusion (hW.coe_subset (f i)) ∘ xs_i =
       Set.inclusion (hW.coe_subset o) ∘ xs := funext fun _ ↦ rfl
   obtain ⟨a_i, ha_i⟩ := (reflectsFormulas_iff_forall_allSubformulas.mp (hf i)) p hp q hq xs_i
     (hxs_eq.symm ▸ hb)
-  exact ⟨⟨a_i.1, hW.subset_of_le (le_ciSup hbdd i) a_i.2⟩, hxs_eq ▸ ha_i⟩
+  exact ⟨⟨a_i.val, hW.subset_of_le (le_ciSup hbdd i) a_i.property⟩, hxs_eq ▸ ha_i⟩
 
 /-- Directed-supremum closure of the set of reflecting stages. -/
 theorem IsCumulativeFiltration.dirSupClosed_reflectsFormulas (hW : IsCumulativeFiltration W M)

@@ -39,6 +39,11 @@ specifications `boundarySpecKernel`, and specialization to `preModKernel` under
   `isCylinderGlobalMarkov_of_isVolDLRCompatible_preModKernel_of_preModDobrushinBound` (in
   `ProbabilityTheory`):
   pre-modification strong uniqueness and global Markov under `preModDobrushinBound < 1`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,20 +101,20 @@ theorem ae_ae_eqOn_condExpKernel_cylinderEvents {V S : Type*} [Countable V]
     ∀ᵐ ω ∂μ, ∀ᵐ σ ∂(condExpKernel μ (cylinderEvents (X := fun _ : V ↦ S) T) ω),
       ∀ k ∈ T, σ k = ω k := by
   have hk_ae : ∀ k : ↥T, ∀ᵐ ω ∂μ,
-      ∀ᵐ σ ∂(condExpKernel μ (cylinderEvents (X := fun _ : V ↦ S) T) ω), σ k.1 = ω k.1 := by
+      ∀ᵐ σ ∂(condExpKernel μ (cylinderEvents (X := fun _ : V ↦ S) T) ω), σ k.val = ω k.val := by
     intro k
     have hn_ae : ∀ n : ℕ, ∀ᵐ ω ∂μ,
         ∀ᵐ σ ∂(condExpKernel μ (cylinderEvents (X := fun _ : V ↦ S) T) ω),
-          σ k.1 ∈ MeasurableSpace.natGeneratingSequence S n ↔
-            ω k.1 ∈ MeasurableSpace.natGeneratingSequence S n :=
-      fun n ↦ cylinderEvents_natGenerating_ae_eq T k.2 n
+          σ k.val ∈ MeasurableSpace.natGeneratingSequence S n ↔
+            ω k.val ∈ MeasurableSpace.natGeneratingSequence S n :=
+      fun n ↦ cylinderEvents_natGenerating_ae_eq T k.property n
     filter_upwards [ae_all_iff.mpr hn_ae] with ω hω
     filter_upwards [ae_all_iff.mpr hω] with σ hσ
     have : MeasurableSpace.SeparatesPoints S := inferInstance
     have hgen := MeasurableSpace.generateFrom_natGeneratingSequence S
     refine @MeasurableSpace.separating_of_generateFrom S
       (range (MeasurableSpace.natGeneratingSequence S))
-      (by rwa [hgen]) (σ k.1) (ω k.1) ?_
+      (by rwa [hgen]) (σ k.val) (ω k.val) ?_
     rintro _ ⟨n, rfl⟩
     exact hσ n
   filter_upwards [ae_all_iff.mpr hk_ae] with ω hω
@@ -134,7 +139,7 @@ private lemma vertexBoundary_subset_union_of_subset {V : Type*} (H : Hypergraph 
 
 private lemma measurable_domRestrict {V S : Type*} [MeasurableSpace S] (Δ : Set V) :
     Measurable (Δ.domRestrict : (V → S) → (↥Δ → S)) :=
-  measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.1
+  measurable_pi_iff.mpr fun d ↦ measurable_pi_apply d.val
 
 private lemma spliceConfig_domRestrict_eq {V S : Type*} (Δ : Set V) (Λ : Finset ↥Δ)
     (τ σ : V → S) :
@@ -143,11 +148,11 @@ private lemma spliceConfig_domRestrict_eq {V S : Type*} (Δ : Set V) (Λ : Finse
   ext d
   dsimp only [Set.domRestrict_apply]
   by_cases hd : d ∈ Λ
-  · have hd' : d.1 ∈ Λ.map ⟨Subtype.val, Subtype.val_injective⟩ :=
+  · have hd' : d.val ∈ Λ.map ⟨Subtype.val, Subtype.val_injective⟩ :=
       Finset.mem_map.mpr ⟨d, hd, rfl⟩
     rw [spliceConfig_of_mem hd, spliceConfig_of_mem hd']
     rfl
-  · have hd' : d.1 ∉ Λ.map ⟨Subtype.val, Subtype.val_injective⟩ := by
+  · have hd' : d.val ∉ Λ.map ⟨Subtype.val, Subtype.val_injective⟩ := by
       intro hmem
       obtain ⟨d', hd', heq⟩ := Finset.mem_map.mp hmem
       exact hd ((Subtype.ext heq) ▸ hd')
@@ -168,8 +173,8 @@ theorem isBoundaryOnlyVolKernel_of_map_domRestrict_eq {V S : Type*} [MeasurableS
   intro Λ η ζ heq
   have hbdry : (γ Λ η).map (Λ : Set V).domRestrict = (γ Λ ζ).map (Λ : Set V).domRestrict :=
     hγ_bdry Λ η ζ fun k hk ↦ heq k (H.vertexBoundary_subset_compl _ hk)
-  let Φη : (↥(Λ : Set V) → S) → (V → S) := fun ξ ↦ patchFinset Λ (fun k ↦ ξ ⟨k.1, k.2⟩) η
-  let Φζ : (↥(Λ : Set V) → S) → (V → S) := fun ξ ↦ patchFinset Λ (fun k ↦ ξ ⟨k.1, k.2⟩) ζ
+  let Φη : (↥(Λ : Set V) → S) → (V → S) := fun ξ ↦ patchFinset Λ (fun k ↦ ξ ⟨k.val, k.property⟩) η
+  let Φζ : (↥(Λ : Set V) → S) → (V → S) := fun ξ ↦ patchFinset Λ (fun k ↦ ξ ⟨k.val, k.property⟩) ζ
   have hΦeq : Φη = Φζ := funext fun ξ ↦ by
     ext k
     by_cases hk : k ∈ Λ
@@ -203,7 +208,7 @@ private lemma boundarySpecKernel_map_domRestrict_eq_of_eqOn_vertexBoundary
   have hΛ'Δ : (Λ' : Set V) ⊆ Δ := by
     intro v hv
     obtain ⟨d, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hv)
-    exact d.2
+    exact d.property
   have hbdry_eq : ∀ k ∈ H.vertexBoundary (Λ' : Set V), η k = σ k := by
     intro k hk
     rcases vertexBoundary_subset_union_of_subset H hΛ'Δ hk with hkΔ | hkB
@@ -214,23 +219,23 @@ private lemma boundarySpecKernel_map_domRestrict_eq_of_eqOn_vertexBoundary
   have hmarg : (γ Λ' η).map (Λ' : Set V).domRestrict =
       (γ Λ' σ).map (Λ' : Set V).domRestrict := hγ_bdry Λ' η σ hbdry_eq
   let Ψ : (↥(Λ' : Set V) → S) → (↥Δ → S) := fun ξ d ↦
-    @dite S (d.1 ∈ Λ') (Classical.propDecidable _)
-      (fun hd ↦ ξ ⟨d.1, Finset.mem_coe.mpr hd⟩) (fun _ ↦ σ d.1)
+    @dite S (d.val ∈ Λ') (Classical.propDecidable _)
+      (fun hd ↦ ξ ⟨d.val, Finset.mem_coe.mpr hd⟩) (fun _ ↦ σ d.val)
   have hΨ_m : Measurable Ψ := by
     rw [measurable_pi_iff]; intro d
-    by_cases hd : d.1 ∈ Λ'
+    by_cases hd : d.val ∈ Λ'
     · simp_rw [Ψ, dite_eq_left hd]; exact measurable_pi_apply _
     · simp_rw [Ψ, dite_eq_right hd]; exact measurable_const
   have hcompη : Δ.domRestrict ∘ (fun τ ↦ spliceConfig Λ' τ η) =
       Ψ ∘ (Λ' : Set V).domRestrict := funext fun τ ↦ by
     ext d; dsimp only [Function.comp_apply, Set.domRestrict_apply, Ψ]
-    by_cases hd : d.1 ∈ Λ'
+    by_cases hd : d.val ∈ Λ'
     · rw [dite_eq_left hd, spliceConfig_of_mem hd]
     · rw [dite_eq_right hd, spliceConfig_of_notMem hd]; simp [η]
   have hcompσ : Δ.domRestrict ∘ (fun τ ↦ spliceConfig Λ' τ σ) =
       Ψ ∘ (Λ' : Set V).domRestrict := funext fun τ ↦ by
     ext d; dsimp only [Function.comp_apply, Set.domRestrict_apply, Ψ]
-    by_cases hd : d.1 ∈ Λ'
+    by_cases hd : d.val ∈ Λ'
     · rw [dite_eq_left hd, spliceConfig_of_mem hd]
     · rw [dite_eq_right hd, spliceConfig_of_notMem hd]
   calc (γ Λ' η).map Δ.domRestrict
@@ -442,15 +447,15 @@ theorem ae_isVolDLRCompatible_boundarySpecKernel_condExpKernel_map
         rw [← integral_indicator hB_pi]
         refine integral_congr_ae (Eventually.of_forall fun σ ↦ ?_)
         have hΛ'Δ : (Λ' : Set V) ⊆ Δ := fun v hv ↦ by
-          obtain ⟨d, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hv); exact d.2
+          obtain ⟨d, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hv); exact d.property
         have hBeq : ∀ τ : V → S,
             B.indicator (1 : (V → S) → ℝ) (spliceConfig Λ' τ σ) = B.indicator 1 σ := fun τ ↦ by
           have hcm : MeasurableSet[MeasurableSpace.comap
-              (fun (ξ : V → S) (k : ↥(Δᶜ)) ↦ ξ k.1) inferInstance] B :=
+              (fun (ξ : V → S) (k : ↥(Δᶜ)) ↦ ξ k.val) inferInstance] B :=
             cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) Δᶜ ▸ hB_ext
           obtain ⟨B₀, _, rfl⟩ := hcm
-          have hr : (fun k : ↥(Δᶜ) ↦ spliceConfig Λ' τ σ k.1) = fun k : ↥(Δᶜ) ↦ σ k.1 :=
-            funext fun k ↦ spliceConfig_of_notMem (fun hk ↦ k.2 (hΛ'Δ hk))
+          have hr : (fun k : ↥(Δᶜ) ↦ spliceConfig Λ' τ σ k.val) = fun k : ↥(Δᶜ) ↦ σ k.val :=
+            funext fun k ↦ spliceConfig_of_notMem (fun hk ↦ k.property (hΛ'Δ hk))
           exact indicator_const_eq_indicator_const (by simp [mem_preimage, hr])
         have hinner : (fun τ ↦ φ (spliceConfig Λ' τ σ)) =
             fun τ ↦ B.indicator (1 : (V → S) → ℝ) σ *
@@ -543,7 +548,7 @@ theorem isCylinderGlobalMarkov_of_strong_uniqueness {V S : Type*} [Countable V]
   have hdlr_bdry := ae_isVolDLRCompatible_boundarySpecKernel_condExpKernel_map
     hγ_bdry hγ_splice hμ Δ (H.vertexBoundary Δ) subset_rfl (H.vertexBoundary_subset_compl Δ)
   have hA_comap : MeasurableSet[MeasurableSpace.comap
-      (fun (ξ : V → S) (d : Δ) ↦ ξ d.1) inferInstance] A :=
+      (fun (ξ : V → S) (d : Δ) ↦ ξ d.val) inferInstance] A :=
     cylinderEvents_eq_comap_restrict (Ξ := fun _ : V ↦ S) Δ ▸ hA
   obtain ⟨B, hB_m, hAB⟩ := hA_comap
   have hA_eq : A = Δ.domRestrict ⁻¹' B := hAB.symm
@@ -583,7 +588,7 @@ theorem inducedSiteKernel_boundarySpecKernel_apply {V S : Type*} [MeasurableSpac
     (γ : Finset V → Kernel (V → S) (V → S)) (Δ : Set V) (ω : V → S) (x : ↥Δ)
     (σΔ : ↥Δ → S) :
     inducedSiteKernel (boundarySpecKernel γ Δ ω) x σΔ =
-      inducedSiteKernel γ x.1 (spliceSet Δ σΔ ω) := by
+      inducedSiteKernel γ x.val (spliceSet Δ σΔ ω) := by
   rw [inducedSiteKernel_apply, inducedSiteKernel_apply, boundarySpecKernel_apply,
     Finset.map_singleton, Function.Embedding.coeFn_mk,
     Measure.map_map (measurable_pi_apply x) (measurable_domRestrict Δ)]
@@ -595,11 +600,11 @@ theorem dobrushinEntry_inducedSiteKernel_boundarySpecKernel_le {V S : Type*} [Me
     (γ : Finset V → Kernel (V → S) (V → S)) [∀ Λ, IsMarkovKernel (γ Λ)]
     (Δ : Set V) (ω : V → S) (x y : ↥Δ) :
     dobrushinEntry (inducedSiteKernel (boundarySpecKernel γ Δ ω)) x y ≤
-      dobrushinEntry (inducedSiteKernel γ) x.1 y.1 := by
+      dobrushinEntry (inducedSiteKernel γ) x.val y.val := by
   refine dobrushinEntryOn_le_of_forall
-    (dobrushinEntry_nonneg (inducedSiteKernel γ) x.1 y.1) fun ηΔ _ ζΔ _ heq ↦ ?_
+    (dobrushinEntry_nonneg (inducedSiteKernel γ) x.val y.val) fun ηΔ _ ζΔ _ heq ↦ ?_
   rw [inducedSiteKernel_boundarySpecKernel_apply, inducedSiteKernel_boundarySpecKernel_apply]
-  refine probTvDist_le_dobrushinEntry (inducedSiteKernel γ) x.1 y.1 fun k hk ↦ ?_
+  refine probTvDist_le_dobrushinEntry (inducedSiteKernel γ) x.val y.val fun k hk ↦ ?_
   by_cases hkΔ : k ∈ Δ
   · have hne : (⟨k, hkΔ⟩ : ↥Δ) ≠ y := fun h ↦ hk (congrArg Subtype.val h)
     rw [spliceSet_of_mem _ _ hkΔ, spliceSet_of_mem _ _ hkΔ, heq ⟨k, hkΔ⟩ hne]
@@ -615,22 +620,22 @@ theorem satisfiesDobrushin_inducedSiteKernel_boundarySpecKernel {V S : Type*} [M
   rcases hγ with ⟨hsumm, c, hc1, hrow⟩
   have hle : ∀ x y : ↥Δ,
       dobrushinEntry (inducedSiteKernel (boundarySpecKernel γ Δ ω)) x y ≤
-        dobrushinEntry (inducedSiteKernel γ) x.1 y.1 :=
+        dobrushinEntry (inducedSiteKernel γ) x.val y.val :=
     dobrushinEntry_inducedSiteKernel_boundarySpecKernel_le γ Δ ω
   have hsumm_sub : ∀ x : ↥Δ,
-      Summable (fun y : ↥Δ ↦ dobrushinEntry (inducedSiteKernel γ) x.1 y.1) := fun x ↦
-    (hsumm x.1).comp_injective Subtype.val_injective
+      Summable (fun y : ↥Δ ↦ dobrushinEntry (inducedSiteKernel γ) x.val y.val) := fun x ↦
+    (hsumm x.val).comp_injective Subtype.val_injective
   refine ⟨fun x ↦ Summable.of_nonneg_of_le
     (fun y ↦ dobrushinEntry_nonneg _ x y) (hle x) (hsumm_sub x), c, hc1, fun x ↦ ?_⟩
   calc ∑' y : ↥Δ, dobrushinEntry (inducedSiteKernel (boundarySpecKernel γ Δ ω)) x y
-      ≤ ∑' y : ↥Δ, dobrushinEntry (inducedSiteKernel γ) x.1 y.1 :=
+      ≤ ∑' y : ↥Δ, dobrushinEntry (inducedSiteKernel γ) x.val y.val :=
           (Summable.of_nonneg_of_le (fun y ↦ dobrushinEntry_nonneg _ x y) (hle x)
             (hsumm_sub x)).tsum_le_tsum (hle x) (hsumm_sub x)
-    _ ≤ ∑' v : V, dobrushinEntry (inducedSiteKernel γ) x.1 v :=
+    _ ≤ ∑' v : V, dobrushinEntry (inducedSiteKernel γ) x.val v :=
           (hsumm_sub x).tsum_le_tsum_of_inj Subtype.val Subtype.val_injective
-            (fun _ _ ↦ dobrushinEntry_nonneg (inducedSiteKernel γ) x.1 _)
-            (fun _ ↦ le_rfl) (hsumm x.1)
-    _ ≤ c := hrow x.1
+            (fun _ _ ↦ dobrushinEntry_nonneg (inducedSiteKernel γ) x.val _)
+            (fun _ ↦ le_rfl) (hsumm x.val)
+    _ ≤ c := hrow x.val
 
 /-- `IsTVQuasilocal` transfers from `inducedSiteKernel γ` to
 `inducedSiteKernel (boundarySpecKernel γ Δ ω)`. -/
@@ -641,7 +646,7 @@ theorem isTVQuasilocal_inducedSiteKernel_boundarySpecKernel {V S : Type*} [Measu
   classical
   rw [isTVQuasilocal_iff] at hql ⊢
   intro x ε hε
-  obtain ⟨W, hW⟩ := hql x.1 ε hε
+  obtain ⟨W, hW⟩ := hql x.val ε hε
   refine ⟨W.preimage Subtype.val Subtype.val_injective.injOn, fun ηΔ ζΔ heq ↦ ?_⟩
   rw [inducedSiteKernel_boundarySpecKernel_apply, inducedSiteKernel_boundarySpecKernel_apply]
   refine hW (spliceSet Δ ηΔ ω) (spliceSet Δ ζΔ ω) fun k hk ↦ ?_

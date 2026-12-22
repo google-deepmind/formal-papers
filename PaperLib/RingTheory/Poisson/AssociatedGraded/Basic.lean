@@ -25,6 +25,12 @@ almost-commutative and commutator-degree conditions `IsAlmostCommutative` and
   `Algebra.Filtration.instGCommRing`,
   `Algebra.Filtration.HasCommutatorDegree.commRingAssociatedGraded`,
   `Algebra.Filtration.isAlmostCommutative_iff_mul_comm`.
+
+## References
+
+* Andrey P. Jivkov, Muhammad Azeem, Aneirin Griffiths, Pieter D. Boom, *Incidence-based
+  Combinatorial Geometry on Cell Complexes*, arXiv:2608.05186 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -135,7 +141,7 @@ private lemma linearMap_ext_symbol {F : ℕ → Submodule R A} {M : Type*} [AddC
     exact h n x
 
 private lemma coe_cast_filtration (F : ℕ → Submodule R A) {i j : ℕ} (h : i = j) (x : F i) :
-    ((_root_.cast (congrArg (fun k ↦ ↥(F k)) h) x : F j) : A) = x.1 := by subst h; rfl
+    ((_root_.cast (congrArg (fun k ↦ ↥(F k)) h) x : F j) : A) = x.val := by subst h; rfl
 
 private lemma gradedPiece_cast_mk (F : ℕ → Submodule R A) {i j : ℕ} (h : i = j) (x : F i) :
     _root_.cast (congrArg (GradedPiece F) h) (principalSymbol F i x) =
@@ -170,32 +176,33 @@ private lemma mul_mem_prev_right {i j : ℕ} {a b : A} (ha : a ∈ F i) (hb : b 
 def gradedMul (i j : ℕ) : GradedPiece F i →ₗ[R] GradedPiece F j →ₗ[R] GradedPiece F (i + j) :=
   LinearMap.liftQ₂ ((prev F i).comap (F i).subtype) ((prev F j).comap (F j).subtype)
     { toFun := fun x ↦
-        { toFun := fun y ↦ principalSymbol F (i + j) ⟨x.1 * y.1, SetLike.mul_mem_graded x.2 y.2⟩
+        { toFun := fun y ↦ principalSymbol F (i +
+          j) ⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩
           map_add' := fun y₁ y₂ ↦ by
-            rw [← map_add]; exact congrArg _ (Subtype.ext (mul_add x.1 y₁.1 y₂.1))
+            rw [← map_add]; exact congrArg _ (Subtype.ext (mul_add x.val y₁.val y₂.val))
           map_smul' := fun r y ↦ by
-            rw [← map_smul]; exact congrArg _ (Subtype.ext (mul_smul_comm r x.1 y.1)) }
+            rw [← map_smul]; exact congrArg _ (Subtype.ext (mul_smul_comm r x.val y.val)) }
       map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, ← map_add]
-        exact congrArg _ (Subtype.ext (add_mul x₁.1 x₂.1 y.1))
+        exact congrArg _ (Subtype.ext (add_mul x₁.val x₂.val y.val))
       map_smul' := fun r x ↦ LinearMap.ext fun y ↦ by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, ← map_smul]
-        exact congrArg _ (Subtype.ext (smul_mul_assoc r x.1 y.1)) }
+        exact congrArg _ (Subtype.ext (smul_mul_assoc r x.val y.val)) }
     (fun _ hx ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun y ↦
-      (principalSymbol_eq_zero_iff F _).mpr (mul_mem_prev_left F hx y.2))
+      (principalSymbol_eq_zero_iff F _).mpr (mul_mem_prev_left F hx y.property))
     (fun _ hy ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun x ↦
-      (principalSymbol_eq_zero_iff F _).mpr (mul_mem_prev_right F x.2 hy))
+      (principalSymbol_eq_zero_iff F _).mpr (mul_mem_prev_right F x.property hy))
 
 /-- Multiplying principal symbols of `x : F i` and `y : F j` via `gradedMul F i j` yields the
 principal symbol of `x * y` in degree `i + j`. -/
 @[simp]
 theorem gradedMul_principalSymbol (i j : ℕ) (x : F i) (y : F j) :
     gradedMul F i j (principalSymbol F i x) (principalSymbol F j y) =
-      principalSymbol F (i + j) ⟨x.1 * y.1, SetLike.mul_mem_graded x.2 y.2⟩ := by
+      principalSymbol F (i + j) ⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩ := by
   rw [gradedMul]; exact LinearMap.liftQ₂_mk _ _ x y
 
 private lemma gradedMul_mk_eq_cast {i j k : ℕ} (h : i + j = k) (x : F i) (y : F j) (z : F k)
-    (hz : x.1 * y.1 = z.1) :
+    (hz : x.val * y.val = z.val) :
     _root_.cast (congrArg (GradedPiece F) h)
         (gradedMul F i j (principalSymbol F i x) (principalSymbol F j y)) =
       principalSymbol F k z := by
@@ -239,12 +246,12 @@ instance instGMonoid : GradedMonoid.GMonoid (GradedPiece F) :=
       heq_of_cast_eq (congrArg (GradedPiece F) (Nat.zero_add k)) <| by
         obtain ⟨x, rfl⟩ := principalSymbol_surjective F k x
         exact gradedMul_mk_eq_cast F (Nat.zero_add k) ⟨1, SetLike.one_mem_graded F⟩ x x
-          (one_mul x.1)
+          (one_mul x.val)
     mul_one := fun ⟨k, x⟩ ↦ Sigma.ext (Nat.add_zero k) <|
       heq_of_cast_eq (congrArg (GradedPiece F) (Nat.add_zero k)) <| by
         obtain ⟨x, rfl⟩ := principalSymbol_surjective F k x
         exact gradedMul_mk_eq_cast F (Nat.add_zero k) x ⟨1, SetLike.one_mem_graded F⟩ x
-          (mul_one x.1)
+          (mul_one x.val)
     mul_assoc := fun ⟨i, x⟩ ⟨j, y⟩ ⟨k, z⟩ ↦ Sigma.ext (Nat.add_assoc i j k) <|
       heq_of_cast_eq (congrArg (GradedPiece F) (Nat.add_assoc i j k)) <| by
         obtain ⟨x, rfl⟩ := principalSymbol_surjective F i x
@@ -257,9 +264,10 @@ instance instGMonoid : GradedMonoid.GMonoid (GradedPiece F) :=
             (gradedMul F j k (principalSymbol F j y) (principalSymbol F k z))
         rw [gradedMul_principalSymbol, gradedMul_principalSymbol, gradedMul_principalSymbol]
         exact gradedMul_mk_eq_cast F (Nat.add_assoc i j k)
-          ⟨x.1 * y.1, SetLike.mul_mem_graded x.2 y.2⟩ z
-          ⟨x.1 * (y.1 * z.1), SetLike.mul_mem_graded x.2 (SetLike.mul_mem_graded y.2 z.2)⟩
-          (mul_assoc x.1 y.1 z.1) }
+          ⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩ z
+          ⟨x.val * (y.val * z.val),
+            SetLike.mul_mem_graded x.property (SetLike.mul_mem_graded y.property z.property)⟩
+          (mul_assoc x.val y.val z.val) }
 
 /-- `DirectSum.GRing` instance on `GradedPiece F`. -/
 instance instGRing : DirectSum.GRing (GradedPiece F) where
@@ -306,8 +314,8 @@ instance instGAlgebra : DirectSum.GAlgebra R (GradedPiece F) where
       conv_rhs => rw [gradedMul_principalSymbol]
       exact gradedMul_mk_eq_cast F ((Nat.zero_add k).trans (Nat.add_zero k).symm)
         ⟨algebraMap R A r, algebraMap_mem_zero F r⟩ x
-        ⟨x.1 * algebraMap R A r, SetLike.mul_mem_graded x.2 (algebraMap_mem_zero F r)⟩
-        (_root_.Algebra.commutes r x.1)
+        ⟨x.val * algebraMap R A r, SetLike.mul_mem_graded x.property (algebraMap_mem_zero F r)⟩
+        (_root_.Algebra.commutes r x.val)
   smul_def r := fun ⟨k, x⟩ ↦ Sigma.ext (Nat.zero_add k).symm <|
     heq_of_cast_eq (congrArg (GradedPiece F) (Nat.zero_add k).symm) <| by
       obtain ⟨x, rfl⟩ := principalSymbol_surjective F k x
@@ -319,7 +327,7 @@ instance instGAlgebra : DirectSum.GAlgebra R (GradedPiece F) where
         congrArg (_root_.cast (congrArg (GradedPiece F) (Nat.zero_add k).symm))
           (gradedMul_mk_eq_cast F (Nat.zero_add k)
             ⟨algebraMap R A r, algebraMap_mem_zero F r⟩ x (r • x)
-            (_root_.Algebra.smul_def r x.1).symm)
+            (_root_.Algebra.smul_def r x.val).symm)
 
 /-- Associated graded `Ring` structure on `AssociatedGraded F`. -/
 noncomputable instance instRingAssociatedGraded : Ring (AssociatedGraded F) :=
@@ -329,7 +337,8 @@ noncomputable instance instRingAssociatedGraded : Ring (AssociatedGraded F) :=
 `symbol F i x * symbol F j y = symbol F (i + j) (x * y)`. -/
 @[simp, grind =]
 theorem symbol_mul_symbol {i j : ℕ} (x : F i) (y : F j) :
-    symbol F i x * symbol F j y = symbol F (i + j) ⟨x.1 * y.1, SetLike.mul_mem_graded x.2 y.2⟩ := by
+    symbol F i x * symbol F j y =
+      symbol F (i + j) ⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩ := by
   simp only [symbol_def, LinearMap.comp_apply, DirectSum.lof_eq_of, DirectSum.of_mul_of]
   exact congrArg (DirectSum.of (GradedPiece F) (i + j)) (gradedMul_principalSymbol F i j x y)
 
@@ -370,14 +379,14 @@ theorem IsFilteredAlgHom.comp {FA : ℕ → Submodule R A} {FB : ℕ → Submodu
 def mapGradedPiece {FA : ℕ → Submodule R A} {FB : ℕ → Submodule R B} {φ : A →ₐ[R] B}
     (hφ : IsFilteredAlgHom FA FB φ) (n : ℕ) : GradedPiece FA n →ₗ[R] GradedPiece FB n :=
   Submodule.mapQ ((prev FA n).comap (FA n).subtype) ((prev FB n).comap (FB n).subtype)
-    { toFun := fun x ↦ ⟨φ x.1, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add φ x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul φ r x.1) }
+    { toFun := fun x ↦ ⟨φ x.val, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add φ x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul φ r x.val) }
     (fun x hx ↦ by
       cases n with
       | zero =>
-        change x.1 ∈ (⊥ : Submodule R A) at hx; rw [Submodule.mem_bot] at hx
-        change φ x.1 ∈ (⊥ : Submodule R B); simp [hx]
+        change x.val ∈ (⊥ : Submodule R A) at hx; rw [Submodule.mem_bot] at hx
+        change φ x.val ∈ (⊥ : Submodule R B); simp [hx]
       | succ n => exact (isFilteredAlgHom_iff FA FB φ).mp hφ n hx)
 
 /-- `mapGradedPiece hφ n` sends the principal symbol of `x : FA n` to that of `φ x`. -/
@@ -385,7 +394,7 @@ def mapGradedPiece {FA : ℕ → Submodule R A} {FB : ℕ → Submodule R B} {φ
 theorem mapGradedPiece_principalSymbol {FA : ℕ → Submodule R A} {FB : ℕ → Submodule R B}
     {φ : A →ₐ[R] B} (hφ : IsFilteredAlgHom FA FB φ) (n : ℕ) (x : FA n) :
     mapGradedPiece hφ n (principalSymbol FA n x) =
-      principalSymbol FB n ⟨φ x.1, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.2⟩ := by rfl
+      principalSymbol FB n ⟨φ x.val, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.property⟩ := by rfl
 
 /-- Induced graded `R`-algebra homomorphism `AssociatedGraded FA →ₐ[R] AssociatedGraded FB` of a
 filtered `R`-algebra homomorphism `φ : A →ₐ[R] B`. -/
@@ -403,7 +412,7 @@ noncomputable def mapAssociatedGraded {FA : ℕ → Submodule R A} {FB : ℕ →
       let L := DirectSum.toModule R ℕ (AssociatedGraded FB) fun n ↦
         DirectSum.lof R ℕ (GradedPiece FB) n ∘ₗ mapGradedPiece hφ n
       have hl : ∀ (k : ℕ) (z : FA k), L (symbol FA k z) =
-          symbol FB k ⟨φ z.1, (isFilteredAlgHom_iff FA FB φ).mp hφ k z.2⟩ := fun k z ↦ by
+          symbol FB k ⟨φ z.val, (isFilteredAlgHom_iff FA FB φ).mp hφ k z.property⟩ := fun k z ↦ by
         rw [symbol_def, LinearMap.comp_apply, DirectSum.toModule_lof, LinearMap.comp_apply,
           mapGradedPiece_principalSymbol, lof_principalSymbol]
       refine symbol_induction x (by simp) (fun i a ↦ symbol_induction y (by simp) (fun j b ↦ ?_)
@@ -411,7 +420,7 @@ noncomputable def mapAssociatedGraded {FA : ℕ → Submodule R A} {FB : ℕ →
         (fun _ _ ih₁ ih₂ ↦ by rw [add_mul, map_add, map_add, ih₁, ih₂, add_mul])
       change L (symbol FA i a * symbol FA j b) = L (symbol FA i a) * L (symbol FA j b)
       rw [symbol_mul_symbol, hl, hl, hl, symbol_mul_symbol]
-      exact congrArg (symbol FB (i + j)) (Subtype.ext (map_mul φ a.1 b.1)))
+      exact congrArg (symbol FB (i + j)) (Subtype.ext (map_mul φ a.val b.val)))
 
 /-- Underlying `R`-linear map formula for `Algebra.Filtration.mapAssociatedGraded`. -/
 theorem mapAssociatedGraded_def {FA : ℕ → Submodule R A} {FB : ℕ → Submodule R B}
@@ -427,7 +436,7 @@ theorem mapAssociatedGraded_symbol {FA : ℕ → Submodule R A} {FB : ℕ → Su
     [IsRingFiltration FA (prev FA)] [IsRingFiltration FB (prev FB)] {φ : A →ₐ[R] B}
     (hφ : IsFilteredAlgHom FA FB φ) {n : ℕ} (x : FA n) :
     mapAssociatedGraded hφ (symbol FA n x) =
-      symbol FB n ⟨φ x.1, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.2⟩ := by
+      symbol FB n ⟨φ x.val, (isFilteredAlgHom_iff FA FB φ).mp hφ n x.property⟩ := by
   change (mapAssociatedGraded hφ).toLinearMap (DirectSum.lof R ℕ _ n (principalSymbol FA n x)) = _
   rw [mapAssociatedGraded_def, DirectSum.toModule_lof, LinearMap.comp_apply,
     mapGradedPiece_principalSymbol, lof_principalSymbol]
@@ -544,10 +553,11 @@ instance instGCommRing (F : ℕ → Submodule R A) [IsRingFiltration F (prev F)]
           gradedPiece_cast_mk F (Nat.add_comm i j), ← sub_eq_zero, ← map_sub,
           principalSymbol_eq_zero_iff]
         change ((_root_.cast (congrArg (fun k ↦ ↥(F k)) (Nat.add_comm i j))
-            (⟨x.1 * y.1, SetLike.mul_mem_graded x.2 y.2⟩ : F (i + j)) : F (j + i)) : A) -
-            (y.1 * x.1) ∈ prev F (j + i)
+            (⟨x.val * y.val, SetLike.mul_mem_graded x.property y.property⟩ : F (i + j)) : F (j +
+              i)) : A) -
+            (y.val * x.val) ∈ prev F (j + i)
         rw [coe_cast_filtration F (Nat.add_comm i j), Nat.add_comm j i]
-        exact IsAlmostCommutative.commutator_mem_prev x.2 y.2 }
+        exact IsAlmostCommutative.commutator_mem_prev x.property y.property }
 
 /-- Associated graded `CommRing` structure on `AssociatedGraded F` for an almost-commutative
 filtration, sharing `instRingAssociatedGraded F` definitionally (`rfl`). -/

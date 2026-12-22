@@ -17,10 +17,12 @@ import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Morrey.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.RieszThorin
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Proof of the Compactly Supported Ahlfors–Bers–Bojarski Measurable Riemann Mapping Theorem
@@ -71,16 +73,17 @@ private theorem exists_linearMap_beurlingL2_eq_toLp :
       zero_mem' := MemLp.zero
       smul_mem' := fun c _ hs ↦ hs.const_smul c }
   let T₀ : S →ₗ[ℂ] (ℂ →ₘ[volume] ℂ) :=
-    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.2.toLp s) : ℂ →ₘ[volume] ℂ)
+    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.property.toLp s) : ℂ →ₘ[volume] ℂ)
       map_add' := fun a b ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((a + b).2.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
-            TauCeti.beurlingL2 ℂ (a.2.toLp a) + TauCeti.beurlingL2 ℂ (b.2.toLp b) := by
+        have h : TauCeti.beurlingL2 ℂ ((a + b).property.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
+            TauCeti.beurlingL2 ℂ (a.property.toLp a) +
+                TauCeti.beurlingL2 ℂ (b.property.toLp b) := by
           rw [← map_add, ← MemLp.toLp_add]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 (volume : Measure ℂ) ↦ (u : ℂ →ₘ[volume] ℂ)) h
       map_smul' := fun c a ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((c • a).2.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
-            c • TauCeti.beurlingL2 ℂ (a.2.toLp a) := by
+        have h : TauCeti.beurlingL2 ℂ ((c • a).property.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
+            c • TauCeti.beurlingL2 ℂ (a.property.toLp a) := by
           rw [← map_smul, ← MemLp.toLp_const_smul]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 (volume : Measure ℂ) ↦ (u : ℂ →ₘ[volume] ℂ)) h }
@@ -170,20 +173,9 @@ private theorem norm_beurlingLp_le_rpow_of_lt_four {M₁ : ℝ≥0} (hM₁_one :
     exact hkey
   have hL2_all : ∀ u : Lp ℂ 2 (volume : Measure ℂ),
       eLpNorm (TauCeti.beurlingL2 ℂ u) (p : ℝ≥0∞) volume ≤
-        (C_θ : ℝ≥0∞) * eLpNorm u (p : ℝ≥0∞) volume := by
-    intro u
-    by_cases hup : MemLp u (p : ℝ≥0∞) volume
-    · exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-        (TauCeti.beurlingL2 ℂ) (one_le_coe_of_two_lt hp2) ENNReal.coe_ne_top
-        hsimple u hup
-    · have htop : eLpNorm u (p : ℝ≥0∞) volume = ⊤ := by
-        by_contra hne
-        exact hup (lt_top_iff_ne_top.mpr hne)
-      have hC_ne : (C_θ : ℝ≥0∞) ≠ 0 := by
-        have hpos : (0 : ℝ≥0) < C_θ := NNReal.rpow_pos (zero_lt_one.trans_le hM₁_one)
-        exact_mod_cast hpos.ne'
-      rw [htop, ENNReal.mul_top hC_ne]
-      exact le_top
+        (C_θ : ℝ≥0∞) * eLpNorm u (p : ℝ≥0∞) volume :=
+    (TauCeti.beurlingL2 ℂ).continuous.eLpNorm_apply_le_of_forall_simpleFunc
+      ENNReal.ofNat_ne_top hsimple
   have hnorm := TauCeti.norm_beurlingLp_le (F := ℂ) (p := (p : ℝ≥0∞))
     (one_lt_coe_of_two_lt hp2) ENNReal.coe_ne_top hL2_all
   simpa only [C_θ, NNReal.coe_rpow] using hnorm
@@ -292,7 +284,7 @@ private theorem exists_smooth_approx_beltrami {k : ℝ} {μ : ℂ → ℂ} {p : 
     (φ n).hasCompactSupport_normed.contDiff_convolution_left
       (ContinuousLinearMap.lsmul ℝ ℝ) (φ n).contDiff_normed hμ'_locInt
   have hν_k : ∀ n z, ‖ν n z‖ ≤ k := fun n z ↦
-    ContDiffBump.norm_normed_convolution_le (φ n) hμ'_k z
+    ContDiffBump.norm_normed_convolution_le (φ n) (ae_of_all _ hμ'_k) z
   have hν_tsupp : ∀ n, tsupport (ν n) ⊆ closedBall (0 : ℂ) R := fun n z hz ↦ by
     have hsub := ContDiffBump.tsupport_normed_convolution_subset (μ := volume) (g := μ') (φ n) hz
     rcases Set.mem_add.mp hsub with ⟨a, ha, b, hb, rfl⟩
@@ -673,64 +665,6 @@ private theorem exists_homeomorph_and_inv_approx {k : ℝ} {μ : ℂ → ℂ} {p
 
 /-! ### Section 4: Lusin `(N)` property for uniform `W^{1,p}` limits (`p > 2`) -/
 
-/-- Superadditivity of `Filter.liminf` for `ℝ≥0∞`-valued sequences. -/
-private lemma liminf_add_le_ennreal (u v : ℕ → ℝ≥0∞) :
-    liminf u atTop + liminf v atTop ≤ liminf (fun n ↦ u n + v n) atTop := by
-  by_contra hlt
-  push Not at hlt
-  set A := liminf u atTop
-  set B := liminf v atTop
-  set C := liminf (fun n ↦ u n + v n) atTop
-  have hAC : A ≤ C := liminf_le_liminf (Eventually.of_forall fun n ↦ le_self_add)
-  have hBC : B ≤ C := liminf_le_liminf (Eventually.of_forall fun n ↦ le_add_self)
-  have hC_ne : C ≠ ⊤ := hlt.ne_top
-  have hA_ne : A ≠ ⊤ := ne_top_of_le_ne_top hC_ne hAC
-  have hsub1 : C - A < B := by
-    by_contra h
-    push Not at h
-    have h1 : A + B ≤ A + (C - A) := add_le_add le_rfl h
-    rw [add_tsub_cancel_of_le hAC] at h1
-    exact not_lt_of_ge h1 hlt
-  obtain ⟨b, hcb, hbB⟩ := exists_between hsub1
-  have hbC : b ≤ C := hbB.le.trans hBC
-  have hb_ne : b ≠ ⊤ := ne_top_of_le_ne_top hC_ne hbC
-  have hsub2 : C - b < A := by
-    by_contra h
-    push Not at h
-    have h1 : A + b ≤ (C - b) + b := add_le_add h le_rfl
-    have h2 : C < A + b := by
-      rw [← add_tsub_cancel_of_le hAC]
-      exact ENNReal.add_lt_add_left hA_ne hcb
-    rw [tsub_add_cancel_of_le hbC] at h1
-    exact not_lt_of_ge h1 h2
-  obtain ⟨a, hca, haA⟩ := exists_between hsub2
-  have hu : ∀ᶠ n in atTop, a < u n := eventually_lt_of_lt_liminf haA
-  have hv : ∀ᶠ n in atTop, b < v n := eventually_lt_of_lt_liminf hbB
-  have huv : ∀ᶠ n in atTop, a + b ≤ u n + v n := by
-    filter_upwards [hu, hv] with n hnu hnv
-    exact add_le_add hnu.le hnv.le
-  have habC : a + b ≤ C := le_liminf_of_le (by isBoundedDefault) huv
-  have hCab : C < a + b := by
-    rw [← tsub_add_cancel_of_le hbC]
-    exact ENNReal.add_lt_add_right hb_ne hca
-  exact not_lt_of_ge habC hCab
-
-/-- Superadditivity of `Filter.liminf` over a finite sum in `ℝ≥0∞`. -/
-private lemma sum_liminf_le_liminf_sum {ι : Type*} (F : Finset ι) (a : ι → ℕ → ℝ≥0∞) :
-    ∑ x ∈ F, liminf (fun n ↦ a x n) atTop ≤ liminf (fun n ↦ ∑ x ∈ F, a x n) atTop := by
-  classical
-  induction F using Finset.induction_on with
-  | empty => simp
-  | @insert x s hx ih =>
-    rw [Finset.sum_insert hx]
-    calc liminf (fun n ↦ a x n) atTop + ∑ y ∈ s, liminf (fun n ↦ a y n) atTop
-        ≤ liminf (fun n ↦ a x n) atTop + liminf (fun n ↦ ∑ y ∈ s, a y n) atTop :=
-          add_le_add_right ih _
-      _ ≤ liminf (fun n ↦ a x n + ∑ y ∈ s, a y n) atTop :=
-          liminf_add_le_ennreal (fun n ↦ a x n) (fun n ↦ ∑ y ∈ s, a y n)
-      _ = liminf (fun n ↦ ∑ y ∈ insert x s, a y n) atTop := by
-          congr 1; ext n; rw [Finset.sum_insert hx]
-
 /-- **Lusin `(N)` property** for a pointwise limit `g` of `C¹` maps `gs n : ℂ → ℂ` with uniformly
 bounded `L^p`-gradient (`p > 2`) of `gs n z - z`: every Lebesgue null set is mapped to a Lebesgue
 null set. -/
@@ -944,35 +878,35 @@ private theorem measure_image_eq_zero_of_unif_W1p {p : ℝ≥0} (hp2 : 2 < p)
         (N : ℝ≥0∞) * (2 * δ + K_M * δ ^ (1 - 2 / (p : ℝ)) * (ENNReal.ofReal C_D) ^ (2 : ℝ)) := by
     intro δ hδ
     obtain ⟨U, hSU, hU_open, hU_lt⟩ := S.exists_isOpen_lt_of_lt δ (by rwa [hS])
-    have hex_r : ∀ x : S, ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ closedBall x.1 r ⊆ U := fun x ↦ by
-      obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := Metric.isOpen_iff.mp hU_open x.1 (hSU x.2)
+    have hex_r : ∀ x : S, ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ closedBall x.val r ⊆ U := fun x ↦ by
+      obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := Metric.isOpen_iff.mp hU_open x.val (hSU x.property)
       refine ⟨min (r₀ / 2) 1, lt_min (half_pos hr₀_pos) zero_lt_one, min_le_right _ _, ?_⟩
       exact (closedBall_subset_ball (lt_of_le_of_lt (min_le_left _ _) (half_lt_self hr₀_pos))).trans
         hr₀_sub
     choose rad hrad_pos hrad_le hrad_sub using hex_r
     let q : Besicovitch.BallPackage S ℂ :=
-      { c := fun x ↦ x.1
+      { c := fun x ↦ x.val
         r := rad
         rpos := hrad_pos
         r_bound := 1
         r_le := hrad_le }
     obtain ⟨s, hs_disj, hs_cov⟩ := Besicovitch.exist_disjoint_covering_families hτ hN_empty q
-    have hS_cov : S ⊆ ⋃ i : Fin N, ⋃ x ∈ s i, ball x.1 (rad x) := by
+    have hS_cov : S ⊆ ⋃ i : Fin N, ⋃ x ∈ s i, ball x.val (rad x) := by
       have hrange : Set.range q.c = S := Subtype.range_coe
       simpa only [hrange, q] using hs_cov
     have hcolor_le : ∀ i : Fin N,
-        volume (g '' ⋃ x ∈ s i, ball x.1 (rad x)) ≤
+        volume (g '' ⋃ x ∈ s i, ball x.val (rad x)) ≤
           2 * δ + K_M * δ ^ (1 - 2 / (p : ℝ)) * (ENNReal.ofReal C_D) ^ (2 : ℝ) := by
       intro i
-      have hdisj_open : (s i).PairwiseDisjoint (fun x : S ↦ ball x.1 (rad x)) :=
+      have hdisj_open : (s i).PairwiseDisjoint (fun x : S ↦ ball x.val (rad x)) :=
         (hs_disj i).mono fun x ↦ ball_subset_closedBall
       have hcount : (s i).Countable :=
         hdisj_open.countable_of_isOpen (fun _ _ ↦ isOpen_ball)
-          (fun x _ ↦ ⟨x.1, mem_ball_self (hrad_pos x)⟩)
+          (fun x _ ↦ ⟨x.val, mem_ball_self (hrad_pos x)⟩)
       have hsub_union :
-          volume (g '' ⋃ x ∈ s i, ball x.1 (rad x)) ≤
-            ∑' x : s i, volume (g '' ball x.1.1 (rad x.1)) := by
-        have h1 : (⋃ x ∈ s i, ball x.1 (rad x)) = ⋃ x : s i, ball x.1.1 (rad x.1) := by
+          volume (g '' ⋃ x ∈ s i, ball x.val (rad x)) ≤
+            ∑' x : s i, volume (g '' ball x.val.val (rad x.val)) := by
+        have h1 : (⋃ x ∈ s i, ball x.val (rad x)) = ⋃ x : s i, ball x.val.val (rad x.val) := by
           ext z; simp
         rw [h1, Set.image_iUnion]
         have := hcount.to_subtype
@@ -980,17 +914,17 @@ private theorem measure_image_eq_zero_of_unif_W1p {p : ℝ≥0} (hp2 : 2 < p)
       refine hsub_union.trans ?_
       rw [tsum_eq_iSup_sum]
       refine iSup_le fun F ↦ ?_
-      let B : s i → Set ℂ := fun x ↦ ball x.1.1 (rad x.1)
+      let B : s i → Set ℂ := fun x ↦ ball x.val.val (rad x.val)
       have hF_disj : (F : Set (s i)).PairwiseDisjoint B := fun x _ y _ hxy ↦
-        hdisj_open x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)
+        hdisj_open x.property y.property (Subtype.coe_ne_coe.mpr hxy)
       have hF_meas : ∀ x ∈ F, MeasurableSet (B x) := fun _ _ ↦ isOpen_ball.measurableSet
       have hF_sub_U : (⋃ x ∈ F, B x) ⊆ U :=
-        iUnion₂_subset fun x _ ↦ ball_subset_closedBall.trans (hrad_sub x.1)
+        iUnion₂_subset fun x _ ↦ ball_subset_closedBall.trans (hrad_sub x.val)
       have hsum_vol : ∑ x ∈ F, volume (B x) ≤ δ := by
         rw [← measure_biUnion_finset hF_disj hF_meas]
         exact (measure_mono hF_sub_U).trans hU_lt.le
       have hsum_E : ∑ x ∈ F, Einf (B x) ≤ (ENNReal.ofReal C_D) ^ (p : ℝ) := by
-        refine (sum_liminf_le_liminf_sum F (fun x n ↦ En n (B x))).trans ?_
+        refine (ENNReal.sum_liminf_le_liminf_sum F (fun x n ↦ En n (B x))).trans ?_
         refine liminf_le_of_le ⟨0, Eventually.of_forall fun _ ↦ bot_le⟩ fun b hb ↦ ?_
         obtain ⟨n, hn⟩ := hb.exists
         refine hn.trans ?_
@@ -1036,7 +970,7 @@ private theorem measure_image_eq_zero_of_unif_W1p {p : ℝ≥0} (hp2 : 2 < p)
       calc ∑ x ∈ F, volume (g '' B x)
           ≤ ∑ x ∈ F, (2 * volume (B x) +
               K_M * (volume (B x)) ^ (1 - 2 / (p : ℝ)) * (Einf (B x)) ^ (2 / (p : ℝ))) :=
-            Finset.sum_le_sum fun x _ ↦ hball_meas x.1.1 (hrad_pos x.1)
+            Finset.sum_le_sum fun x _ ↦ hball_meas x.val.val (hrad_pos x.val)
         _ = 2 * (∑ x ∈ F, volume (B x)) +
               K_M * ∑ x ∈ F, (volume (B x)) ^ (1 - 2 / (p : ℝ)) * (Einf (B x)) ^ (2 / (p : ℝ)) := by
             rw [Finset.sum_add_distrib, ← Finset.mul_sum]
@@ -1051,10 +985,10 @@ private theorem measure_image_eq_zero_of_unif_W1p {p : ℝ≥0} (hp2 : 2 < p)
         _ = 2 * δ + K_M * δ ^ (1 - 2 / (p : ℝ)) * (ENNReal.ofReal C_D) ^ (2 : ℝ) := by
             rw [hCD_pow]; ring
     calc volume (g '' S)
-        ≤ volume (g '' ⋃ i : Fin N, ⋃ x ∈ s i, ball x.1 (rad x)) :=
+        ≤ volume (g '' ⋃ i : Fin N, ⋃ x ∈ s i, ball x.val (rad x)) :=
           measure_mono (Set.image_mono hS_cov)
-      _ = volume (⋃ i : Fin N, g '' ⋃ x ∈ s i, ball x.1 (rad x)) := by rw [Set.image_iUnion]
-      _ ≤ ∑ i : Fin N, volume (g '' ⋃ x ∈ s i, ball x.1 (rad x)) := measure_iUnion_fintype_le _ _
+      _ = volume (⋃ i : Fin N, g '' ⋃ x ∈ s i, ball x.val (rad x)) := by rw [Set.image_iUnion]
+      _ ≤ ∑ i : Fin N, volume (g '' ⋃ x ∈ s i, ball x.val (rad x)) := measure_iUnion_fintype_le _ _
       _ ≤ ∑ _i : Fin N, (2 * δ + K_M * δ ^ (1 - 2 / (p : ℝ)) * (ENNReal.ofReal C_D) ^ (2 : ℝ)) :=
           Finset.sum_le_sum fun i _ ↦ hcolor_le i
       _ = (N : ℝ≥0∞) * (2 * δ + K_M * δ ^ (1 - 2 / (p : ℝ)) * (ENNReal.ofReal C_D) ^ (2 : ℝ)) := by

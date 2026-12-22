@@ -31,6 +31,11 @@ $\{z \in \mathbb{C} \mid \|z\| \le R\}$ and their nested dyadic prefix sets and 
   `PolyaCurve.norm_curve_sub_le_of_mem_dyadic`
 * `PolyaCurve.scaledCurve`, `PolyaCurve.closedDisk_subset_image_scaledCurve`,
   `PolyaCurve.lt_norm_scaledCurve_zero`, `PolyaCurve.prefixSet`, `PolyaCurve.sliceSet`
+
+## References
+
+* Zlatko Drmač, Igor Mezić, *A Data Driven Koopman–Schur Decomposition for Computational
+  Analysis of Nonlinear Dynamics*, arXiv:2312.15837 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

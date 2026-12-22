@@ -51,6 +51,11 @@ characterizations for nonnegative and positive tuples:
   `Convex.prod_eq_prod_iff_of_weaklySupermajorizedBy`
 * `Convex.karamata_prod_strict_fin2_witness`,
   `Convex.karamata_prod_pos_sharpness_witness`
+
+## References
+
+* K. V. Chelpanov, *Alternative proof of upper bound for spanning trees in a graph*,
+  arXiv:2103.00310 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

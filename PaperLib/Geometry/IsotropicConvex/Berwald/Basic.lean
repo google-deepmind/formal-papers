@@ -62,6 +62,11 @@ axioms (upon which `PaperLib.Geometry.IsotropicConvex.Berwald.Inequality` and
   `Convex.rpow_inv_gamma_integral_Ioi_le_of_logConcave`,
   `Convex.ballBodyIntegral_rpow_inv_gamma_le_of_logConcave`,
   `Convex.ballBody_norm_subset_of_logConcave`.
+
+## References
+
+* David Alonso-Gutiérrez, Eduardo Lucas, Javier Martín Goñi, *A discrete approach to Zhang's
+  projection inequality*, arXiv:2509.14986 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -542,13 +547,13 @@ private lemma exists_quantile_inverse_Icc {h : ℝ → ℝ} {c d : ℝ} (hcd : c
         rw [hFc] at hsurj; exact hsurj⟩
   let e : Icc c d ≃ Icc 0 A := hbij.equiv F
   have he_cont : Continuous e :=
-    (hF_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
+    (hF_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
   have : CompactSpace (Icc c d) := isCompact_iff_compactSpace.mp isCompact_Icc
   let he : Icc c d ≃ₜ Icc 0 A := he_cont.homeoOfEquivCompactToT2
   let clamp : ℝ → Icc (0 : ℝ) A := fun y ↦
     ⟨max 0 (min A y), le_max_left _ _, max_le hA_pos.le (min_le_left _ _)⟩
-  let r : ℝ → ℝ := fun u ↦ (he.symm (clamp (A * u))).1
-  have hr_cont : Continuous r := continuous_subtype_val.comp (he.symm.continuous.comp
+  let r : ℝ → ℝ := fun u ↦ (he.symm (clamp (A * u))).val
+  have hr_cont : Continuous r := continuous_subtypeVal.comp (he.symm.continuous.comp
     ((continuous_const.max (continuous_const.min
       (continuous_const.mul continuous_id))).subtype_mk _))
   have hFr : ∀ u ∈ Icc (0 : ℝ) 1, F (r u) = A * u := fun u hu ↦ by
@@ -556,7 +561,7 @@ private lemma exists_quantile_inverse_Icc {h : ℝ → ℝ} {c d : ℝ} (hcd : c
     have hcl : clamp (A * u) = ⟨A * u, hau⟩ := by
       ext; dsimp [clamp]; rw [min_eq_right hau.2, max_eq_right hau.1]
     exact (congrArg Subtype.val (he.apply_symm_apply (clamp (A * u)))).trans (by rw [hcl])
-  have hr_mem : ∀ u ∈ Icc (0 : ℝ) 1, r u ∈ Icc c d := fun _ _ ↦ (he.symm _).2
+  have hr_mem : ∀ u ∈ Icc (0 : ℝ) 1, r u ∈ Icc c d := fun _ _ ↦ (he.symm _).property
   refine ⟨hA_pos, r, hr_cont,
     hF_mono.injOn (hr_mem 0 ⟨le_rfl, zero_le_one⟩) (left_mem_Icc.mpr hcd.le)
       (by rw [hFr 0 ⟨le_rfl, zero_le_one⟩, mul_zero, hFc]),
@@ -798,7 +803,7 @@ theorem negPowerMean_lintegral_Ioi_le {γ lam : ℝ} (hγ : 0 < γ)
       let U := interior (Function.support f ∩ Ioi (0 : ℝ))
       (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (f t)) =
         ⨆ pq : {pq : ℚ × ℚ // pq.1 < pq.2 ∧ Icc (pq.1 : ℝ) (pq.2 : ℝ) ⊆ U},
-          ENNReal.ofReal (∫ t in (pq.1.1 : ℝ)..(pq.1.2 : ℝ), f t) := fun {f} hf_nn hf_lc ↦ by
+          ENNReal.ofReal (∫ t in (pq.val.1 : ℝ)..(pq.val.2 : ℝ), f t) := fun {f} hf_nn hf_lc ↦ by
     intro U
     have hS_conv := convex_support_inter_Ioi_of_logConcave hf_nn hf_lc
     have hU_sub : U ⊆ Ioi (0 : ℝ) := interior_subset.trans inter_subset_right
@@ -817,34 +822,36 @@ theorem negPowerMean_lintegral_Ioi_le {γ lam : ℝ} (hγ : 0 < γ)
           exact ht (by rw [indicator_of_mem htI, indicator_of_notMem htU]; simp [hft])
         · exact ht (by rw [indicator_of_notMem htI, indicator_of_notMem htU])
     let J := {pq : ℚ × ℚ // pq.1 < pq.2 ∧ Icc (pq.1 : ℝ) (pq.2 : ℝ) ⊆ U}
-    have hunion : (⋃ pq : J, Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ)) = U := by
-      ext t; refine ⟨fun h ↦ by obtain ⟨_, ⟨pq, rfl⟩, ht⟩ := h; exact pq.2.2 ht, fun ht ↦ ?_⟩
+    have hunion : (⋃ pq : J, Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ)) = U := by
+      ext t; refine ⟨fun h ↦ by obtain ⟨_, ⟨pq, rfl⟩, ht⟩ := h; exact pq.property.2 ht, fun ht ↦ ?_⟩
       obtain ⟨δ, hδ, hB⟩ := Metric.isOpen_iff.mp isOpen_interior t ht
       obtain ⟨q₁, h1, h1'⟩ := exists_rat_btwn (show t - δ < t by linarith)
       obtain ⟨q₂, h2, h2'⟩ := exists_rat_btwn (show t < t + δ by linarith)
       exact mem_iUnion.mpr ⟨⟨(q₁, q₂), Rat.cast_lt.mp (h1'.trans h2), fun s hs ↦ hB (by
         rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith [hs.1, hs.2])⟩,
         ⟨h1'.le, h2.le⟩⟩
-    have hdir : Directed (· ⊆ ·) (fun pq : J ↦ Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ)) := fun x y ↦ by
-      have haU : ((min x.1.1 y.1.1 : ℚ) : ℝ) ∈ U := by
-        rcases min_choice x.1.1 y.1.1 with ha | ha <;> rw [ha]
-        · exact x.2.2 (left_mem_Icc.mpr (Rat.cast_le.mpr x.2.1.le))
-        · exact y.2.2 (left_mem_Icc.mpr (Rat.cast_le.mpr y.2.1.le))
-      have hbU : ((max x.1.2 y.1.2 : ℚ) : ℝ) ∈ U := by
-        rcases max_choice x.1.2 y.1.2 with hb | hb <;> rw [hb]
-        · exact x.2.2 (right_mem_Icc.mpr (Rat.cast_le.mpr x.2.1.le))
-        · exact y.2.2 (right_mem_Icc.mpr (Rat.cast_le.mpr y.2.1.le))
-      refine ⟨⟨(min x.1.1 y.1.1, max x.1.2 y.1.2),
-        (min_le_left _ _).trans_lt (x.2.1.trans_le (le_max_left _ _)),
+    have hdir : Directed (· ⊆ ·) (fun pq : J ↦ Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ)) := fun x y ↦ by
+      have haU : ((min x.val.1 y.val.1 : ℚ) : ℝ) ∈ U := by
+        rcases min_choice x.val.1 y.val.1 with ha | ha <;> rw [ha]
+        · exact x.property.2 (left_mem_Icc.mpr (Rat.cast_le.mpr x.property.1.le))
+        · exact y.property.2 (left_mem_Icc.mpr (Rat.cast_le.mpr y.property.1.le))
+      have hbU : ((max x.val.2 y.val.2 : ℚ) : ℝ) ∈ U := by
+        rcases max_choice x.val.2 y.val.2 with hb | hb <;> rw [hb]
+        · exact x.property.2 (right_mem_Icc.mpr (Rat.cast_le.mpr x.property.1.le))
+        · exact y.property.2 (right_mem_Icc.mpr (Rat.cast_le.mpr y.property.1.le))
+      refine ⟨⟨(min x.val.1 y.val.1, max x.val.2 y.val.2),
+        (min_le_left _ _).trans_lt (x.property.1.trans_le (le_max_left _ _)),
         fun _ hs ↦ hS_conv.interior.ordConnected.out haU hbU hs⟩,
         Icc_subset_Icc (Rat.cast_le.mpr (min_le_left _ _)) (Rat.cast_le.mpr (le_max_left _ _)),
         Icc_subset_Icc (Rat.cast_le.mpr (min_le_right _ _)) (Rat.cast_le.mpr (le_max_right _ _))⟩
     conv_lhs =>
       rw [hIoi_eq_U, ← hunion, setLIntegral_iUnion_of_directed (fun t ↦ ENNReal.ofReal (f t)) hdir]
     refine iSup_congr (α := ℝ≥0∞) fun pq ↦ ?_
-    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal ((hcont.mono pq.2.2).integrableOn_Icc)
+    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal
+        ((hcont.mono pq.property.2).integrableOn_Icc)
         (ae_restrict_of_forall_mem measurableSet_Icc fun t _ ↦ hf_nn t),
-      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (Rat.cast_le.mpr pq.2.1.le)]
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le
+          (Rat.cast_le.mpr pq.property.1.le)]
   set I₁ : ℝ := (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (h₁ t)).toReal
   set I₂ : ℝ := (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (h₂ t)).toReal
   have hI₁ : 0 < I₁ := ENNReal.toReal_pos hI₁_pos.ne' hI₁_top
@@ -874,16 +881,16 @@ theorem negPowerMean_lintegral_Ioi_le {γ lam : ℝ} (hγ : 0 < γ)
   rw [lintegral_eq_iSup hh₂_nn hh₂_lc] at hlt₂_e
   obtain ⟨pq₁, hn₁⟩ := lt_iSup_iff.mp hlt₁_e
   obtain ⟨pq₂, hn₂⟩ := lt_iSup_iff.mp hlt₂_e
-  set c₁ : ℝ := (pq₁.1.1 : ℝ); set d₁ : ℝ := (pq₁.1.2 : ℝ)
-  set c₂ : ℝ := (pq₂.1.1 : ℝ); set d₂ : ℝ := (pq₂.1.2 : ℝ)
-  have hlt₁ : c₁ < d₁ := Rat.cast_lt.mpr pq₁.2.1
-  have hlt₂ : c₂ < d₂ := Rat.cast_lt.mpr pq₂.2.1
+  set c₁ : ℝ := (pq₁.val.1 : ℝ); set d₁ : ℝ := (pq₁.val.2 : ℝ)
+  set c₂ : ℝ := (pq₂.val.1 : ℝ); set d₂ : ℝ := (pq₂.val.2 : ℝ)
+  have hlt₁ : c₁ < d₁ := Rat.cast_lt.mpr pq₁.property.1
+  have hlt₂ : c₂ < d₂ := Rat.cast_lt.mpr pq₂.property.1
   have hU₁ : ∀ t ∈ Icc c₁ d₁, 0 < t ∧ 0 < h₁ t := fun t ht ↦
-    ⟨(interior_subset (pq₁.2.2 ht)).2,
-      lt_of_le_of_ne (hh₁_nn _) (Ne.symm (interior_subset (pq₁.2.2 ht)).1)⟩
+    ⟨(interior_subset (pq₁.property.2 ht)).2,
+      lt_of_le_of_ne (hh₁_nn _) (Ne.symm (interior_subset (pq₁.property.2 ht)).1)⟩
   have hU₂ : ∀ t ∈ Icc c₂ d₂, 0 < t ∧ 0 < h₂ t := fun t ht ↦
-    ⟨(interior_subset (pq₂.2.2 ht)).2,
-      lt_of_le_of_ne (hh₂_nn _) (Ne.symm (interior_subset (pq₂.2.2 ht)).1)⟩
+    ⟨(interior_subset (pq₂.property.2 ht)).2,
+      lt_of_le_of_ne (hh₂_nn _) (Ne.symm (interior_subset (pq₂.property.2 ht)).1)⟩
   have hc₁_pos : 0 < c₁ := (hU₁ c₁ (left_mem_Icc.mpr hlt₁.le)).1
   have hc₂_pos : 0 < c₂ := (hU₂ c₂ (left_mem_Icc.mpr hlt₂.le)).1
   set A₁ : ℝ := ∫ t in c₁..d₁, h₁ t
@@ -918,9 +925,9 @@ theorem negPowerMean_lintegral_Ioi_le {γ lam : ℝ} (hγ : 0 < γ)
       ← Real.rpow_mul hδ_pos.le, neg_mul_neg, mul_inv_cancel₀ hγ.ne', Real.rpow_one] at hmain
     exact hmain
   have hcomp := negPowerMean_compact_le hγ hlam0 hlam1 hc₁_pos hlt₁ hc₂_pos hlt₂
-    ((continuousOn_interior_pos_of_logConcave_Ioi hh₁_nn hh₁_lc).mono pq₁.2.2)
+    ((continuousOn_interior_pos_of_logConcave_Ioi hh₁_nn hh₁_lc).mono pq₁.property.2)
     (fun t ht ↦ (hU₁ t ht).2)
-    ((continuousOn_interior_pos_of_logConcave_Ioi hh₂_nn hh₂_lc).mono pq₂.2.2)
+    ((continuousOn_interior_pos_of_logConcave_Ioi hh₂_nn hh₂_lc).mono pq₂.property.2)
     (fun t ht ↦ (hU₂ t ht).2)
     (fun r hr s hs ↦ hmix (hU₁ r hr).1 (hU₂ s hs).1 (hU₁ r hr).2 (hU₂ s hs).2)
   exact hc_le.trans ((ENNReal.ofReal_le_ofReal hscale).trans hcomp)
@@ -1285,7 +1292,9 @@ theorem ballBodyIntegral_rpow_inv_gamma_le_of_logConcave {E : Type*} [AddCommMon
   have hf_nn : ∀ t, 0 ≤ f t := fun t ↦ div_nonneg (hg_nn _) hg0.le
   have hf_lc : TauCeti.LogConcave fun t ↦ ENNReal.ofReal (f t) := by
     have hL : TauCeti.LogConcave fun t : ℝ ↦ ENNReal.ofReal (g (t • x)) :=
-      hg.comp_linearMap (LinearMap.toSpanSingleton ℝ E x)
+      TauCeti.logConcave_def.mpr fun t₁ t₂ a b ha hb hab ↦ by
+        simpa only [smul_eq_mul, add_smul, mul_smul] using
+          hg.rpow_mul_rpow_le (x := t₁ • x) (y := t₂ • x) ha hb hab
     have hc : TauCeti.LogConcave fun _ : ℝ ↦ ENNReal.ofReal (g 0)⁻¹ :=
       TauCeti.logConcave_const (E := ℝ) (ENNReal.ofReal (g 0)⁻¹)
     have hmul : (fun t : ℝ ↦ ENNReal.ofReal (f t)) =

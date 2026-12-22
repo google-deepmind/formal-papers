@@ -70,6 +70,8 @@ syzygies, and division rings.
   University Press, 1995, doi:10.1017/cbo9780511623608.
 - I. Assem, D. Simson, A. Skowroński, *Elements of the Representation Theory of Associative
   Algebras, Vol. 1*, Cambridge University Press, 2006, ISBN:978-0-521-58423-4.
+* Luke Kershaw, Jeremy Rickard, *A finite dimensional algebra with infinite delooping level*,
+  arXiv:2305.09109 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

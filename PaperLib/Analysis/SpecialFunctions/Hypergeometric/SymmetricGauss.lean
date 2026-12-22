@@ -41,6 +41,11 @@ branch-point expansion at `z = 1` lives in
   `Hypergeometric.symmGaussSlit_eq_ordinaryHypergeometric`, `Hypergeometric.symmGaussSlit_ode`,
   and `Hypergeometric.exists_norm_symmGaussSlit_ray_le`: global slit-plane analytic continuation,
   Gauss ODE, and polynomial ray bounds.
+
+## References
+
+* Guido Carlet, Francisco Hernández Iglesias, *Infinite-dimensional Dubrovin-Frobenius manifolds
+  and the Stokes phenomenon*, arXiv:2203.13142 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

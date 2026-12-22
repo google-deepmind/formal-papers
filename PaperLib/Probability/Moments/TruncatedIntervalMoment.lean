@@ -94,6 +94,12 @@ linear extension on $C([a, b], \mathbb{R})$, and the compact Riesz–Markov–Ka
   `MeasureTheory.posSemidef_truncMomentMatrix_one_sub_X_sq_oneTwoOneSeq`,
   `MeasureTheory.not_posSemidef_truncMomentMatrix_one_oneTwoOneSeq`,
   `MeasureTheory.not_isTruncIntervalMomentPSD_oneTwoOneSeq`.
+
+## References
+
+* Pierre-David Letourneau, Dalton Jones, Matthew Morse, M. Harper Langston, *An Efficient
+  Framework for Global Non-Convex Polynomial Optimization over the Hypercube*, arXiv:2308.16731
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,13 +494,13 @@ theorem exists_positive_extension_polynomial_Icc {a b : ℝ} (hab : a < b) {d : 
       zero_mem' := fun _ _ ↦ by simp
       add_mem' := fun hp hq x hx ↦ by rw [eval_add]; exact add_nonneg (hp x hx) (hq x hx)
       smul_mem' := fun c _ hp x hx ↦ by
-        simp only [eval_smul]; exact mul_nonneg c.2 (hp x hx) }
+        simp only [eval_smul]; exact mul_nonneg c.val_nonneg (hp x hx) }
   let F : Submodule ℝ ℝ[X] := Polynomial.degreeLE ℝ (2 * d)
   let f_pmap : ℝ[X] →ₗ.[ℝ] ℝ := ⟨F, (momentLinearMap μ).domRestrict F⟩
   have hf_nonneg : ∀ p : f_pmap.domain, (p : ℝ[X]) ∈ posCone → 0 ≤ f_pmap p := by
     intro p hp
     have hdeg : (p : ℝ[X]).natDegree ≤ 2 * d :=
-      natDegree_le_of_degree_le (Polynomial.mem_degreeLE.mp p.2)
+      natDegree_le_of_degree_le (Polynomial.mem_degreeLE.mp p.property)
     exact momentLinearMap_nonneg_of_eval_nonneg_Icc hab hpsd hdeg hp
   have hf_dense : ∀ p : ℝ[X], ∃ q : f_pmap.domain, (q : ℝ[X]) + p ∈ posCone := fun p ↦ by
     let M : ℝ := ‖polyToContinuousMapIcc a b p‖
@@ -536,13 +542,13 @@ theorem exists_measure_Icc_of_isTruncIntervalMomentPSD {a b : ℝ} (hab : a < b)
   have hm_fin : IsFiniteMeasure m := Measure.isFiniteMeasure_map ν Subtype.val
   have hm_reg : m.Regular := inferInstance
   have hm_compl : m (Set.Icc a b)ᶜ = 0 := by
-    rw [Measure.map_apply measurable_subtype_coe measurableSet_Icc.compl]
+    rw [Measure.map_apply measurable_subtypeVal measurableSet_Icc.compl]
     have hempty : (Subtype.val ⁻¹' (Set.Icc a b)ᶜ : Set (Set.Icc a b)) = ∅ := by
-      ext x; exact ⟨fun hx ↦ hx x.2, False.elim⟩
+      ext x; exact ⟨fun hx ↦ hx x.property, False.elim⟩
     rw [hempty, measure_empty]
   have hm_mom : ∀ k ≤ 2 * d, ∫ x : ℝ, x ^ k ∂m = μ k := fun k hk ↦ by
     have hint : ∫ x : ℝ, x ^ k ∂m = ∫ x : Set.Icc a b, (x : ℝ) ^ k ∂ν :=
-      integral_map measurable_subtype_coe.aemeasurable
+      integral_map measurable_subtypeVal.aemeasurable
         (continuous_id.pow k).aestronglyMeasurable
     rw [hint]
     have hpow : (fun x : Set.Icc a b ↦ (x : ℝ) ^ k) =

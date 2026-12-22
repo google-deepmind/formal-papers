@@ -144,16 +144,16 @@ theorem PlanarGraph.closure_edge_sdiff_verts (G : PlanarGraph) {e : Set ℂ} (he
       have hδ_pos : 0 < δ := lt_min (half_pos hε) (by norm_num)
       have hδ_le : δ ≤ 1 / 4 := min_le_right _ _
       rcases le_total (t : ℝ) (1 / 2) with hhalf | hhalf
-      · refine ⟨⟨t.1 + δ, by linarith [t.2.1], by linarith⟩, ⟨?_, ?_⟩, ?_⟩
-        · change (0 : ℝ) < t.1 + δ; linarith [t.2.1]
-        · change t.1 + δ < 1; linarith
-        · rw [Subtype.dist_eq, Real.dist_eq, show (t : ℝ) - (t.1 + δ) = -δ by ring,
+      · refine ⟨⟨t.val + δ, by linarith [t.property.1], by linarith⟩, ⟨?_, ?_⟩, ?_⟩
+        · change (0 : ℝ) < t.val + δ; linarith [t.property.1]
+        · change t.val + δ < 1; linarith
+        · rw [Subtype.dist_eq, Real.dist_eq, show (t : ℝ) - (t.val + δ) = -δ by ring,
             abs_neg, abs_of_pos hδ_pos]
           exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
-      · refine ⟨⟨t.1 - δ, by linarith, by linarith [t.2.2]⟩, ⟨?_, ?_⟩, ?_⟩
-        · change (0 : ℝ) < t.1 - δ; linarith
-        · change t.1 - δ < 1; linarith [t.2.2]
-        · rw [Subtype.dist_eq, Real.dist_eq, show (t : ℝ) - (t.1 - δ) = δ by ring,
+      · refine ⟨⟨t.val - δ, by linarith, by linarith [t.property.2]⟩, ⟨?_, ?_⟩, ?_⟩
+        · change (0 : ℝ) < t.val - δ; linarith
+        · change t.val - δ < 1; linarith [t.property.2]
+        · rw [Subtype.dist_eq, Real.dist_eq, show (t : ℝ) - (t.val - δ) = δ by ring,
             abs_of_pos hδ_pos]
           exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
     rw [← image_univ, ← h1]
@@ -244,9 +244,9 @@ theorem PlanarGraph.exists_subdivide_one (G : PlanarGraph) {e₀ : Set ℂ} (he�
   classical
   obtain ⟨a, haV, b, hbV, hab, γ, hγ, rfl, hinter⟩ := G.edge_arc e₀ he₀
   obtain ⟨t₀, ht₀⟩ := hw.1
-  have ht₀_pos : (0 : I) < t₀ := lt_of_le_of_ne t₀.2.1 fun h ↦
+  have ht₀_pos : (0 : I) < t₀ := lt_of_le_of_ne t₀.property.1 fun h ↦
     hw.2 (by rw [← ht₀, ← h, γ.source]; exact haV)
-  have ht₀_lt1 : t₀ < 1 := lt_of_le_of_ne t₀.2.2 fun h ↦
+  have ht₀_lt1 : t₀ < 1 := lt_of_le_of_ne t₀.property.2 fun h ↦
     hw.2 (by rw [← ht₀, h, γ.target]; exact hbV)
   have hwa : a ≠ w := fun h ↦ hw.2 (h ▸ haV)
   have hwb : w ≠ b := fun h ↦ hw.2 (h.symm ▸ hbV)
@@ -258,20 +258,20 @@ theorem PlanarGraph.exists_subdivide_one (G : PlanarGraph) {e₀ : Set ℂ} (he�
   have hγ₂_inj : Injective γ₂ := (Path.injective_subpath_iff hγ t₀ 1).mpr ht₀_lt1.ne
   have he₁_eq : e₁ = γ '' Icc 0 t₀ := by
     change range (γ.subpath 0 t₀) = _
-    rw [Path.range_subpath, Set.uIcc_of_le (show (0 : I) ≤ t₀ from t₀.2.1)]
+    rw [Path.range_subpath, Set.uIcc_of_le (show (0 : I) ≤ t₀ from t₀.property.1)]
   have he₂_eq : e₂ = γ '' Icc t₀ 1 := by
     change range (γ.subpath t₀ 1) = _
-    rw [Path.range_subpath, Set.uIcc_of_le (show t₀ ≤ (1 : I) from t₀.2.2)]
+    rw [Path.range_subpath, Set.uIcc_of_le (show t₀ ≤ (1 : I) from t₀.property.2)]
   have hunion : e₁ ∪ e₂ = range γ := by
     rw [he₁_eq, he₂_eq, ← image_union]
     have hI : Icc (0 : I) t₀ ∪ Icc t₀ 1 = univ := by
       ext t; simp only [mem_union, mem_Icc, mem_univ, iff_true]
-      exact (le_total t t₀).imp (fun h ↦ ⟨t.2.1, h⟩) (fun h ↦ ⟨h, t.2.2⟩)
+      exact (le_total t t₀).imp (fun h ↦ ⟨t.property.1, h⟩) (fun h ↦ ⟨h, t.property.2⟩)
     rw [hI, image_univ]
   have hinter12 : e₁ ∩ e₂ = {w} := by
     rw [he₁_eq, he₂_eq]
     refine Subset.antisymm ?_ (singleton_subset_iff.mpr
-      ⟨⟨t₀, ⟨t₀.2.1, le_rfl⟩, ht₀⟩, ⟨t₀, ⟨le_rfl, t₀.2.2⟩, ht₀⟩⟩)
+      ⟨⟨t₀, ⟨t₀.property.1, le_rfl⟩, ht₀⟩, ⟨t₀, ⟨le_rfl, t₀.property.2⟩, ht₀⟩⟩)
     rintro z ⟨⟨u, hu, rfl⟩, ⟨v, hv, hEq⟩⟩
     have huv : u = v := hγ hEq.symm
     have hut : u = t₀ := le_antisymm hu.2 (huv ▸ hv.1)
@@ -289,20 +289,20 @@ theorem PlanarGraph.exists_subdivide_one (G : PlanarGraph) {e₀ : Set ℂ} (he�
       exact hwb hb1.symm
     have hsub := G.edge_disj e₁ h (range γ) he₀ hne
     have hioo : (e₁ \ (G.verts : Set ℂ)).Nonempty := by
-      let tm : I := ⟨t₀.1 / 2, by linarith [t₀.2.1], by linarith [t₀.2.2]⟩
+      let tm : I := ⟨t₀.val / 2, by linarith [t₀.property.1], by linarith [t₀.property.2]⟩
       refine ⟨γ tm, ?_, ?_⟩
       · rw [he₁_eq]
-        exact ⟨tm, ⟨by change (0 : ℝ) ≤ t₀.1 / 2; linarith [t₀.2.1],
-          by change t₀.1 / 2 ≤ t₀.1; linarith [t₀.2.1]⟩, rfl⟩
+        exact ⟨tm, ⟨by change (0 : ℝ) ≤ t₀.val / 2; linarith [t₀.property.1],
+          by change t₀.val / 2 ≤ t₀.val; linarith [t₀.property.1]⟩, rfl⟩
       · intro hV
         have hmem : γ tm ∈ range γ ∩ (G.verts : Set ℂ) := ⟨mem_range_self tm, hV⟩
         rw [hinter] at hmem
-        have ht0_real : (0 : ℝ) < t₀.1 := ht₀_pos
+        have ht0_real : (0 : ℝ) < t₀.val := ht₀_pos
         rcases hmem with h0 | h1
         · have := congrArg Subtype.val (hγ (h0.trans γ.source.symm))
-          change t₀.1 / 2 = 0 at this; linarith
+          change t₀.val / 2 = 0 at this; linarith
         · have := congrArg Subtype.val (hγ (h1.trans γ.target.symm))
-          change t₀.1 / 2 = 1 at this; linarith [t₀.2.2]
+          change t₀.val / 2 = 1 at this; linarith [t₀.property.2]
     obtain ⟨z, hz1, hzV⟩ := hioo
     exact hzV (hsub ⟨hz1, he₁_sub hz1⟩)
   have he₂_not_mem : e₂ ∉ G.edges := fun h ↦ by
@@ -311,19 +311,19 @@ theorem PlanarGraph.exists_subdivide_one (G : PlanarGraph) {e₀ : Set ℂ} (he�
       rw [hinter12, mem_singleton_iff] at ha2
       exact hwa ha2
     have hsub := G.edge_disj e₂ h (range γ) he₀ hne
-    have ht1_real : t₀.1 < 1 := ht₀_lt1
-    have hmid : (t₀.1 + 1) / 2 ∈ Icc (0 : ℝ) 1 := ⟨by linarith [t₀.2.1], by linarith⟩
-    have hz2 : γ ⟨(t₀.1 + 1) / 2, hmid⟩ ∈ e₂ := by
-      rw [he₂_eq]; exact ⟨⟨(t₀.1 + 1) / 2, hmid⟩, ⟨by change t₀.1 ≤ _; linarith,
+    have ht1_real : t₀.val < 1 := ht₀_lt1
+    have hmid : (t₀.val + 1) / 2 ∈ Icc (0 : ℝ) 1 := ⟨by linarith [t₀.property.1], by linarith⟩
+    have hz2 : γ ⟨(t₀.val + 1) / 2, hmid⟩ ∈ e₂ := by
+      rw [he₂_eq]; exact ⟨⟨(t₀.val + 1) / 2, hmid⟩, ⟨by change t₀.val ≤ _; linarith,
         by change _ ≤ (1 : ℝ); linarith⟩, rfl⟩
-    have hzV : γ ⟨(t₀.1 + 1) / 2, hmid⟩ ∈ (G.verts : Set ℂ) := hsub ⟨hz2, he₂_sub hz2⟩
-    have hmem : γ ⟨(t₀.1 + 1) / 2, hmid⟩ ∈ range γ ∩ (G.verts : Set ℂ) := ⟨mem_range_self _, hzV⟩
+    have hzV : γ ⟨(t₀.val + 1) / 2, hmid⟩ ∈ (G.verts : Set ℂ) := hsub ⟨hz2, he₂_sub hz2⟩
+    have hmem : γ ⟨(t₀.val + 1) / 2, hmid⟩ ∈ range γ ∩ (G.verts : Set ℂ) := ⟨mem_range_self _, hzV⟩
     rw [hinter] at hmem
     rcases hmem with h0 | h1
     · have := congrArg Subtype.val (hγ (h0.trans γ.source.symm))
-      change (t₀.1 + 1) / 2 = 0 at this; linarith [t₀.2.1]
+      change (t₀.val + 1) / 2 = 0 at this; linarith [t₀.property.1]
     · have := congrArg Subtype.val (hγ (h1.trans γ.target.symm))
-      change (t₀.1 + 1) / 2 = 1 at this; linarith
+      change (t₀.val + 1) / 2 = 1 at this; linarith
   have hw_not_other : ∀ e ∈ G.edges.erase (range γ), w ∉ e := fun e he hwe ↦ by
     have ⟨hne, heG⟩ := Finset.mem_erase.mp he
     exact hw.2 (G.edge_disj e heG (range γ) he₀ hne ⟨hwe, hw.1⟩)
@@ -611,13 +611,13 @@ theorem injective_trans_of_inter_eq_singleton {X : Type*} [TopologicalSpace X] {
   split_ifs at hEq with hs ht ht
   · have hval := congrArg Subtype.val (h₁ hEq)
     exact Subtype.ext (by change 2 * (s : ℝ) = 2 * (t : ℝ) at hval; linarith)
-  · have hb : γ₁ ⟨2 * s.1, by linarith [s.2.1], by linarith⟩ = b :=
+  · have hb : γ₁ ⟨2 * s.val, by linarith [s.property.1], by linarith⟩ = b :=
       mem_singleton_iff.mp (hinter.subset ⟨mem_range_self _, hEq ▸ mem_range_self _⟩)
     have h1 := congrArg Subtype.val (h₁ (hb.trans γ₁.target.symm))
     have h2 := congrArg Subtype.val (h₂ (hEq.symm.trans (hb.trans γ₂.source.symm)))
     change 2 * (s : ℝ) = 1 at h1; change 2 * (t : ℝ) - 1 = 0 at h2
     exact Subtype.ext (by linarith)
-  · have hb : γ₂ ⟨2 * s.1 - 1, by linarith, by linarith [s.2.2]⟩ = b :=
+  · have hb : γ₂ ⟨2 * s.val - 1, by linarith, by linarith [s.property.2]⟩ = b :=
       mem_singleton_iff.mp (hinter.subset ⟨hEq ▸ mem_range_self _, mem_range_self _⟩)
     have h1 := congrArg Subtype.val (h₂ (hb.trans γ₂.source.symm))
     have h2 := congrArg Subtype.val (h₁ (hEq.symm.trans (hb.trans γ₁.target.symm)))
@@ -651,14 +651,14 @@ theorem mem_connectedComponentIn_compl_arc {x y a b : ℂ} {γ : Path x y} (hγ 
           simp only [mem_preimage, Equiv.ofInjective_symm_apply, mem_image]
           exact ⟨fun ht ↦ ⟨t, ht, rfl⟩, fun ⟨t', ht', hEq⟩ ↦ hγ hEq ▸ ht'⟩
         change IsClosed ((Equiv.ofInjective γ hγ).symm ⁻¹' s)
-        rw [himg]; exact (emb.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtype_val }
+        rw [himg]; exact (emb.isClosed_iff_image_isClosed.mp hs).preimage continuous_subtypeVal }
   have hlog : TauCeti.HasContinuousLogOn (fun z ↦ (z - a) / (z - b)) (range γ) := by
     rw [TauCeti.hasContinuousLogOn_iff]
     let g : ℂ → ℂ := fun z ↦ if hz : z ∈ range γ then L (eγ.symm ⟨z, hz⟩) else 0
     refine ⟨g, ?_, fun z hz ↦ ?_⟩
     · rw [continuousOn_iff_continuous_domRestrict]
       exact (hLc.comp eγ.symm.continuous).congr fun y ↦ by
-        simp only [g, Set.domRestrict_apply, y.2, ↓reduceDIte]; rfl
+        simp only [g, Set.domRestrict_apply, y.property, ↓reduceDIte]; rfl
     · simp only [g, hz, ↓reduceDIte, hLeq]
       have hEq : γ (eγ.symm ⟨z, hz⟩) = z := by
         change (eγ (eγ.symm ⟨z, hz⟩) : ℂ) = z
@@ -673,19 +673,19 @@ theorem mem_connectedComponentIn_compl_iUnion_of_pairwise_disjoint {r : ℕ} {K 
     {a b : ℂ} (hmem : ∀ i, b ∈ connectedComponentIn (K i)ᶜ a) :
     b ∈ connectedComponentIn (⋃ i : Fin r, K i)ᶜ a := by
   have hstep : ∀ n : ℕ, n ≤ r →
-      b ∈ connectedComponentIn (⋃ i : Fin r, ⋃ (_ : i.1 < n), K i)ᶜ a := by
+      b ∈ connectedComponentIn (⋃ i : Fin r, ⋃ (_ : i.val < n), K i)ᶜ a := by
     intro n
     induction n with
     | zero =>
       intro _
-      have hemp : (⋃ i : Fin r, ⋃ (_ : i.1 < 0), K i) = ∅ := by simp
+      have hemp : (⋃ i : Fin r, ⋃ (_ : i.val < 0), K i) = ∅ := by simp
       rw [hemp, compl_empty, connectedComponentIn_univ]
       exact isPreconnected_univ.subset_connectedComponent (mem_univ a) (mem_univ b)
     | succ m ih =>
       intro hm
       let im : Fin r := ⟨m, hm⟩
-      let S : Set ℂ := ⋃ i : Fin r, ⋃ (_ : i.1 < m), K i
-      have hunion : (⋃ i : Fin r, ⋃ (_ : i.1 < m + 1), K i) = S ∪ K im := by
+      let S : Set ℂ := ⋃ i : Fin r, ⋃ (_ : i.val < m), K i
+      have hunion : (⋃ i : Fin r, ⋃ (_ : i.val < m + 1), K i) = S ∪ K im := by
         ext z; simp only [S, mem_iUnion, mem_union, Nat.lt_succ_iff_lt_or_eq]
         constructor
         · rintro ⟨i, hlt | heq, hzi⟩
@@ -704,7 +704,7 @@ theorem mem_connectedComponentIn_compl_iUnion_of_pairwise_disjoint {r : ℕ} {K 
       exact TauCeti.janiszewski hS_comp.isClosed (hK_comp im).isClosed hS_comp.isBounded
         (hK_comp im).isBounded (hST_empty ▸ isPreconnected_empty) (ih (Nat.le_of_succ_le hm))
         (hmem im)
-  have hfull : (⋃ i : Fin r, ⋃ (_ : i.1 < r), K i) = ⋃ i : Fin r, K i := by
+  have hfull : (⋃ i : Fin r, ⋃ (_ : i.val < r), K i) = ⋃ i : Fin r, K i := by
     ext z; simp
   rw [← hfull]; exact hstep r le_rfl
 
@@ -730,9 +730,9 @@ theorem isConnected_sdiff_arc_of_circles {r : ℕ} {U : Set ℂ} (hU_open : IsOp
   have hβ_inter_i₀ : C i₀ ∩ range β = {p} := by
     refine Subset.antisymm ?_ (singleton_subset_iff.mpr ⟨hp, β.source_mem_range⟩)
     rintro z ⟨hzC, ⟨t, rfl⟩⟩
-    rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.2.1) with ht0 | ht0
+    rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.property.1) with ht0 | ht0
     · exact mem_singleton_iff.mpr (by rw [← ht0, β.source])
-    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.2.2) with ht1 | ht1
+    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.property.2) with ht1 | ht1
       · exfalso
         exact disjoint_left.mp (hC_disj hi₀₁) hzC (by rw [ht1, β.target]; exact hq)
       · exact (disjoint_left.mp (hU_disj_C i₀) (hβ_int ⟨t, ⟨ht0, ht1⟩, rfl⟩) hzC).elim
@@ -740,17 +740,17 @@ theorem isConnected_sdiff_arc_of_circles {r : ℕ} {U : Set ℂ} (hU_open : IsOp
     refine Subset.antisymm ?_ (singleton_subset_iff.mpr ⟨Or.inr β.target_mem_range, hq⟩)
     rintro z ⟨hz0 | ⟨t, rfl⟩, hz1⟩
     · exact (disjoint_left.mp (hC_disj hi₀₁) hz0 hz1).elim
-    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.2.2) with ht1 | ht1
+    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.property.2) with ht1 | ht1
       · exact mem_singleton_iff.mpr (by rw [ht1, β.target])
-      · rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.2.1) with ht0 | ht0
+      · rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.property.1) with ht0 | ht0
         · exfalso
           exact disjoint_left.mp (hC_disj hi₀₁) (by rw [← ht0, β.source]; exact hp) hz1
         · exact (disjoint_left.mp (hU_disj_C i₁) (hβ_int ⟨t, ⟨ht0, ht1⟩, rfl⟩) hz1).elim
   have hβ_disj_other : ∀ j, j ≠ i₀ → j ≠ i₁ → Disjoint (range β) (C j) := fun j hj0 hj1 ↦ by
     rw [disjoint_left]; rintro _ ⟨t, rfl⟩ hzj
-    rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.2.1) with ht0 | ht0
+    rcases eq_or_lt_of_le (show (0 : I) ≤ t from t.property.1) with ht0 | ht0
     · exact disjoint_left.mp (hC_disj hj0.symm) (by rw [← ht0, β.source]; exact hp) hzj
-    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.2.2) with ht1 | ht1
+    · rcases eq_or_lt_of_le (show t ≤ (1 : I) from t.property.2) with ht1 | ht1
       · exact disjoint_left.mp (hC_disj hj1.symm) (by rw [ht1, β.target]; exact hq) hzj
       · exact disjoint_left.mp (hU_disj_C j) (hβ_int ⟨t, ⟨ht0, ht1⟩, rfl⟩) hzj
   have hne : (U \ range β).Nonempty := by
@@ -761,9 +761,9 @@ theorem isConnected_sdiff_arc_of_circles {r : ℕ} {U : Set ℂ} (hU_open : IsOp
       have hu : u₁ ≠ u₂ := by
         intro h; have := congrArg Subtype.val h; norm_num [u₁, u₂] at this
       by_cases h1 : (eC.symm u₁ : ℂ) = p
-      · exact ⟨(eC.symm u₂ : ℂ), (eC.symm u₂).2,
+      · exact ⟨(eC.symm u₂ : ℂ), (eC.symm u₂).property,
           fun h2 ↦ hu (eC.symm.injective (Subtype.ext (h1.trans h2.symm)))⟩
-      · exact ⟨(eC.symm u₁ : ℂ), (eC.symm u₁).2, h1⟩
+      · exact ⟨(eC.symm u₁ : ℂ), (eC.symm u₁).property, h1⟩
     obtain ⟨p', hp'C, hp'ne⟩ := hne_pts
     have hp'_notβ : p' ∉ range β := fun h ↦
       hp'ne (mem_singleton_iff.mp (hβ_inter_i₀.subset ⟨hp'C, h⟩))
@@ -910,8 +910,8 @@ theorem PlanarGraph.edges_on_subset_eq_of_verts_eq {G₁ G₂ : PlanarGraph} {A 
       have hEq : range γ \ (H.verts : Set ℂ) = γ '' Ioo (0 : I) 1 := by
         ext z; constructor
         · rintro ⟨⟨t, rfl⟩, hzV⟩
-          refine ⟨t, ⟨lt_of_le_of_ne t.2.1 fun h ↦ hzV (by rw [← h, γ.source]; exact haV),
-            lt_of_le_of_ne t.2.2 fun h ↦ hzV (by rw [h, γ.target]; exact hbV)⟩, rfl⟩
+          refine ⟨t, ⟨lt_of_le_of_ne t.property.1 fun h ↦ hzV (by rw [← h, γ.source]; exact haV),
+            lt_of_le_of_ne t.property.2 fun h ↦ hzV (by rw [h, γ.target]; exact hbV)⟩, rfl⟩
         · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
           refine ⟨mem_range_self t, fun hzV ↦ ?_⟩
           rcases hinter.subset ⟨mem_range_self t, hzV⟩ with h | h
@@ -983,7 +983,7 @@ theorem PlanarGraph.edges_on_subset_eq_of_verts_eq {G₁ G₂ : PlanarGraph} {A 
         exact (emb.isInducing.isPreconnected_image (s := γ₂ ⁻¹' e)).mp
           (by rw [himg]; exact (H₁.isConnected_edge he₁).isPreconnected)
       rintro z ⟨⟨t, rfl⟩, -⟩
-      exact hpre_conn.Icc_subset h0_mem h1_mem ⟨t.2.1, t.2.2⟩
+      exact hpre_conn.Icc_subset h0_mem h1_mem ⟨t.property.1, t.property.2⟩
     have hEq : e = e₂ := Subset.antisymm hsub_cl (by
       rw [← H₂.closure_edge_sdiff_verts he₂]
       exact (H₁.isClosed_edge he₁).closure_subset_iff.mpr hsub21)

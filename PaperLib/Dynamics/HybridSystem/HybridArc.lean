@@ -3,6 +3,9 @@ module
 public import PaperLib.Dynamics.HybridSystem.TimeDomain
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+
 /-!
 # Hybrid Inclusions, Hybrid Arcs, and Bouncing-Ball Zeno Dynamics
 
@@ -62,6 +65,12 @@ Goebel–Sanfelice–Teel framework:
   `Dynamics.not_isCompleteSolution_bouncingBallInclusion_compact`: inelastic bouncing-ball hybrid
   system, Zeno schedule, closed-form complete hybrid solution, asymptotic rest convergence, and
   negative completeness witnesses.
+
+## References
+
+* Alejandro Murillo-Gonzalez, Jorge I. Poveda, *Data-Assisted Vision-Based Hybrid Control for
+  Robust Stabilization with Obstacle Avoidance via Learning of Perception Maps*,
+  arXiv:2209.01597 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

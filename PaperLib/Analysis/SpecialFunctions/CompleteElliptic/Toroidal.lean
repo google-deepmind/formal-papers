@@ -47,6 +47,8 @@ $\mathfrak{Q}_{n - 1/2}$ on $(1, \infty)$ are re-exported from
   **10** (1995), no. 1, 13–26, doi:10.1007/bf02198293.
 * H. S. Cohl and J. E. Tohline, *A Compact Cylindrical Green's Function Expansion for the Solution
   of Potential Problems*, Astrophys. J. **527** (1999), no. 1, 86–101, doi:10.1086/308062.
+* Michael J. Carley, *A Fast Multipole Method for axisymmetric domains*, arXiv:2301.01179 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

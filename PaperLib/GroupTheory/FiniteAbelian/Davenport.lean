@@ -3,6 +3,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Algebra.Group.TypeTags.Finite
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Logic.Equiv.Fin.Basic
 
@@ -294,7 +295,8 @@ theorem not_isZeroSumFree_of_card_le {n : ℕ} (hn : Nat.card G ≤ n) (g : Fin 
     ¬ AddCommMonoid.IsZeroSumFree g := by
   intro hg
   have : Fintype G := Fintype.ofFinite G
-  let pref : Fin (n + 1) → G := fun k ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k.1), g i
+  let pref : Fin (n + 1) → G :=
+    fun k ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k.val), g i
   have hcard : Fintype.card G < Fintype.card (Fin (n + 1)) := by
     rw [← Nat.card_eq_fintype_card, Fintype.card_fin]; omega
   obtain ⟨a, b, hab, hpref⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard
@@ -304,10 +306,10 @@ theorem not_isZeroSumFree_of_card_le {n : ℕ} (hn : Nat.card G ≤ n) (g : Fin 
     · exact hab rfl
     · exact this b a hgt hpref.symm
   intro x y hxy heq
-  let A : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 < x.1)
-  let S : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ x.1 ≤ i.1 ∧ i.1 < y.1)
-  let B : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.1 < y.1)
-  have hSne : S.Nonempty := ⟨⟨x.1, by omega⟩, by simp [S]; omega⟩
+  let A : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val < x.val)
+  let S : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ x.val ≤ i.val ∧ i.val < y.val)
+  let B : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ i.val < y.val)
+  have hSne : S.Nonempty := ⟨⟨x.val, by omega⟩, by simp [S]; omega⟩
   have hdisj : Disjoint A S := Finset.disjoint_left.mpr fun i hiA hiS ↦ by
     simp only [A, S, Finset.mem_filter, Finset.mem_univ, true_and] at hiA hiS; omega
   have hunion : A ∪ S = B := by
@@ -486,18 +488,18 @@ theorem add_davenportConstant_le_succ (K : AddSubgroup G) :
     have hproj : ∑ j ∈ S'.toRight, bBar j = 0 := by
       have h0 := congrArg (QuotientAddGroup.mk' K) hsum'
       have ha0 : ∀ i ∈ S'.toLeft, QuotientAddGroup.mk' K (a i : G) = 0 := fun i _ ↦
-        (QuotientAddGroup.eq_zero_iff (a i : G)).mpr (a i).2
+        (QuotientAddGroup.eq_zero_iff (a i : G)).mpr (a i).property
       rw [map_zero, map_add, map_sum, map_sum, Finset.sum_eq_zero ha0, zero_add] at h0
       simpa only [hb] using h0
     have hRight : S'.toRight = ∅ := by
-      by_contra hne; exact hbBar S'.toRight (Finset.nonempty_iff_ne_empty.mpr hne) hproj
+      by_contra hne; exact hbBar S'.toRight (Finset.ne_empty_iff_nonempty.mp hne) hproj
     have ha_sum : ∑ i ∈ S'.toLeft, a i = 0 := by
       apply Subtype.ext
       have hcoe : (K.subtype (∑ i ∈ S'.toLeft, a i) : G) = 0 := by
         rw [map_sum]; simpa [hRight] using hsum'
       exact hcoe
     have hLeft : S'.toLeft = ∅ := by
-      by_contra hne; exact ha S'.toLeft (Finset.nonempty_iff_ne_empty.mpr hne) ha_sum
+      by_contra hne; exact ha S'.toLeft (Finset.ne_empty_iff_nonempty.mp hne) ha_sum
     have hS'empty : S' = ∅ := by
       rw [← Finset.toLeft_disjSum_toRight (u := S'), hLeft, hRight]; rfl
     exact (Finset.map_nonempty.mpr hS).ne_empty hS'empty
@@ -549,7 +551,7 @@ section Products
 private def fstKerAddEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] :
     G ≃+ (AddMonoidHom.snd G H).ker where
   toFun g := ⟨(g, 0), rfl⟩
-  invFun k := k.1.1
+  invFun k := k.val.1
   left_inv _ := rfl
   right_inv := fun ⟨⟨_, _⟩, hk⟩ ↦ Subtype.ext (Prod.ext rfl hk.symm)
   map_add' _ _ := by ext <;> simp
@@ -582,13 +584,13 @@ private def suppAddSubgroup {ι : Type*} (G : ι → Type*) [∀ i, AddCommGroup
 private def suppInsertAddEquiv {ι : Type*} [DecidableEq ι] (G : ι → Type*)
     [∀ i, AddCommGroup (G i)] {s : Finset ι} {a : ι} (ha : a ∉ s) :
     suppAddSubgroup G (insert a s) ≃+ G a × suppAddSubgroup G s where
-  toFun x := (x.1 a, ⟨fun i ↦ if i = a then 0 else x.1 i, fun i hi ↦ by
+  toFun x := (x.val a, ⟨fun i ↦ if i = a then 0 else x.val i, fun i hi ↦ by
     by_cases hia : i = a
     · simp [hia]
-    · simp [hia, x.2 i (by simp [Finset.mem_insert, hia, hi])]⟩)
-  invFun p := ⟨fun i ↦ if h : i = a then h ▸ p.1 else p.2.1 i, fun i hi ↦ by
+    · simp [hia, x.property i (by simp [Finset.mem_insert, hia, hi])]⟩)
+  invFun p := ⟨fun i ↦ if h : i = a then h ▸ p.1 else p.2.val i, fun i hi ↦ by
     simp only [Finset.mem_insert, not_or] at hi
-    simp [hi.1, p.2.2 i hi.2]⟩
+    simp [hi.1, p.2.property i hi.2]⟩
   left_inv x := by
     ext i
     by_cases hia : i = a
@@ -599,7 +601,7 @@ private def suppInsertAddEquiv {ι : Type*} [DecidableEq ι] (G : ι → Type*)
     · simp
     · ext i
       by_cases hia : i = a
-      · subst hia; simp [y.2 i ha]
+      · subst hia; simp [y.property i ha]
       · simp [hia]
   map_add' _ _ := by
     ext1
@@ -609,7 +611,7 @@ private def suppInsertAddEquiv {ι : Type*} [DecidableEq ι] (G : ι → Type*)
 
 private def suppUnivAddEquiv {ι : Type*} [Fintype ι] (G : ι → Type*) [∀ i, AddCommGroup (G i)] :
     suppAddSubgroup G Finset.univ ≃+ (∀ i : ι, G i) where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, fun i hi ↦ (hi (Finset.mem_univ i)).elim⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -648,7 +650,7 @@ theorem davenportConstant_pi_le_prod {ι : Type*} [Fintype ι]
   induction s using Finset.induction with
   | empty =>
     have hsub : Subsingleton (suppAddSubgroup G ∅) := ⟨fun x y ↦ Subtype.ext (funext fun i ↦
-      (x.2 i (Finset.notMem_empty i)).trans (y.2 i (Finset.notMem_empty i)).symm)⟩
+      (x.property i (Finset.notMem_empty i)).trans (y.property i (Finset.notMem_empty i)).symm)⟩
     simp [davenportConstant_eq_one_iff.mpr hsub]
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, davenportConstant_congr (suppInsertAddEquiv G ha)]
@@ -798,8 +800,8 @@ theorem davenportConstant_quotient_le (K : Subgroup G) :
   davenportConstant_le_of_surjective (QuotientGroup.mk' K) (QuotientGroup.mk'_surjective K)
 
 private def additiveSubgroupAddEquiv (K : Subgroup G) : Additive K ≃+ K.toAddSubgroup where
-  toFun x := ⟨Additive.ofMul ((Additive.toMul x : K) : G), (Additive.toMul x : K).2⟩
-  invFun y := Additive.ofMul (⟨Additive.toMul (y : Additive G), y.2⟩ : K)
+  toFun x := ⟨Additive.ofMul ((Additive.toMul x : K) : G), (Additive.toMul x : K).property⟩
+  invFun y := Additive.ofMul (⟨Additive.toMul (y : Additive G), y.property⟩ : K)
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

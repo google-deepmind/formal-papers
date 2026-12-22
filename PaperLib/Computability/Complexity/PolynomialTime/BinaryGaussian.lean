@@ -51,6 +51,8 @@ under standard Lean axioms, and exhibits concrete $2 \times 2$ solvable and unso
 - J. Edmonds, *Systems of distinct representatives and linear algebra*, Journal of Research of the
   National Bureau of Standards, Section B **71B** (1967), no. 4, 241–245,
   `doi:10.6028/jres.071b.033`.
+* J. A. De Loera, C. Hillar, P. N. Malkin, M. Omar, *Recognizing Graph Theoretic Properties with
+  Polynomial Ideals*, arXiv:1002.4435 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -332,14 +334,15 @@ private lemma gjXorPivot_of_unique {rows cols c p₀ : ℕ} {st : List Bool} (hp
 
 private def gjRowSum {rows : ℕ} (st : List Bool) (cols : ℕ) (x : Fin cols → ZMod 2)
     (r : Fin rows) : ZMod 2 :=
-  ∑ c : Fin cols, boolToZMod2 (gjEntry st cols r.1 c.1) * x c
+  ∑ c : Fin cols, boolToZMod2 (gjEntry st cols r.val c.val) * x c
 
 private def GaussJordanInv (rows cols k : ℕ) (coeff : ℕ → ℕ → Bool) (rhs : ℕ → Bool)
     (st : List Bool) : Prop :=
   st.length = rows * (cols + 1) + rows ∧
   (∀ x : Fin cols → ZMod 2,
-    (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.1 c.1) * x c = boolToZMod2 (rhs r.1)) ↔
-      (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.1 cols))) ∧
+    (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.val c.val) * x c =
+        boolToZMod2 (rhs r.val)) ↔
+      (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.val cols))) ∧
   (∀ r < rows, gjUsed st rows cols r = true →
     ∃ p < k, gjEntry st cols r p = true ∧
       (∀ j < p, gjEntry st cols r j = false) ∧
@@ -347,27 +350,27 @@ private def GaussJordanInv (rows cols k : ℕ) (coeff : ℕ → ℕ → Bool) (r
   (∀ r < rows, gjUsed st rows cols r = false → ∀ j < k, gjEntry st cols r j = false)
 
 private lemma gjRowSum_congr {rows cols : ℕ} {st₁ st₂ : List Bool} {x : Fin cols → ZMod 2}
-    {r : Fin rows} (h : ∀ j < cols, gjEntry st₁ cols r.1 j = gjEntry st₂ cols r.1 j) :
+    {r : Fin rows} (h : ∀ j < cols, gjEntry st₁ cols r.val j = gjEntry st₂ cols r.val j) :
     gjRowSum st₁ cols x r = gjRowSum st₂ cols x r :=
-  Finset.sum_congr rfl fun c _ ↦ by rw [h c.1 c.2]
+  Finset.sum_congr rfl fun c _ ↦ by rw [h c.val c.isLt]
 
 private lemma gjRowSum_xor {rows cols : ℕ} {st₁ st₂ : List Bool} {x : Fin cols → ZMod 2}
     {r p₀ : Fin rows}
     (h : ∀ j < cols,
-      gjEntry st₁ cols r.1 j = xor (gjEntry st₂ cols r.1 j) (gjEntry st₂ cols p₀.1 j)) :
+      gjEntry st₁ cols r.val j = xor (gjEntry st₂ cols r.val j) (gjEntry st₂ cols p₀.val j)) :
     gjRowSum st₁ cols x r = gjRowSum st₂ cols x r + gjRowSum st₂ cols x p₀ := by
   simp only [gjRowSum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun c _ ↦ by rw [h c.1 c.2, boolToZMod2_xor, add_mul]
+  refine Finset.sum_congr rfl fun c _ ↦ by rw [h c.val c.isLt, boolToZMod2_xor, add_mul]
 
 private lemma gaussJordanInv_init (rows cols : ℕ) (coeff : ℕ → ℕ → Bool) (rhs : ℕ → Bool) :
     GaussJordanInv rows cols 0 coeff rhs (binaryGaussJordanInit rows cols coeff rhs) := by
   let st₀ := binaryGaussJordanInit rows cols coeff rhs
   have hsum : ∀ (x : Fin cols → ZMod 2) (r : Fin rows),
-      gjRowSum st₀ cols x r = ∑ c : Fin cols, boolToZMod2 (coeff r.1 c.1) * x c := fun x r ↦
+      gjRowSum st₀ cols x r = ∑ c : Fin cols, boolToZMod2 (coeff r.val c.val) * x c := fun x r ↦
     Finset.sum_congr rfl fun c _ ↦ by
-      rw [gjEntry_init coeff rhs r.2 (Nat.le_of_lt c.2)]; simp [c.2]
-  have hrhs : ∀ r : Fin rows, gjEntry st₀ cols r.1 cols = rhs r.1 := fun r ↦ by
-    rw [gjEntry_init coeff rhs r.2 le_rfl]; simp
+      rw [gjEntry_init coeff rhs r.isLt (Nat.le_of_lt c.isLt)]; simp [c.isLt]
+  have hrhs : ∀ r : Fin rows, gjEntry st₀ cols r.val cols = rhs r.val := fun r ↦ by
+    rw [gjEntry_init coeff rhs r.isLt le_rfl]; simp
   refine ⟨length_binaryGaussJordanInit rows cols coeff rhs, fun x ↦ ?_, ?_, ?_⟩
   · constructor <;> intro hx r
     · rw [hsum x r, hrhs r]; exact hx r
@@ -388,9 +391,9 @@ private lemma gjEntry_step_pivot_col {rows cols k p₀ r : ℕ} {st : List Bool}
 private lemma gaussJordanInv_step_of_pivot {rows cols k : ℕ} {coeff : ℕ → ℕ → Bool}
     {rhs : ℕ → Bool} {st : List Bool} (hk : k < cols)
     (hsol : ∀ x : Fin cols → ZMod 2,
-      (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.1 c.1) * x c =
-        boolToZMod2 (rhs r.1)) ↔
-        (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.1 cols)))
+      (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.val c.val) * x c =
+        boolToZMod2 (rhs r.val)) ↔
+        (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.val cols)))
     (hused : ∀ r < rows, gjUsed st rows cols r = true →
       ∃ p < k, gjEntry st cols r p = true ∧
         (∀ j < p, gjEntry st cols r j = false) ∧
@@ -415,28 +418,28 @@ private lemma gaussJordanInv_step_of_pivot {rows cols k : ℕ} {coeff : ℕ → 
   refine ⟨length_binaryGaussJordanStep rows cols k st, ?_, ?_, ?_⟩
   · -- Step 1: Row-addition preserves solution equivalence over ZMod 2.
     intro x; rw [hsol x]
-    have hrow_xor : ∀ r : Fin rows, (!(decide (r.1 = p₀)) && gjEntry st cols r.1 k) = true →
+    have hrow_xor : ∀ r : Fin rows, (!(decide (r.val = p₀)) && gjEntry st cols r.val k) = true →
         gjRowSum st' cols x r = gjRowSum st cols x r + gjRowSum st cols x ⟨p₀, hp₀⟩ ∧
-        gjEntry st' cols r.1 cols = xor (gjEntry st cols r.1 cols) (gjEntry st cols p₀ cols) :=
+        gjEntry st' cols r.val cols = xor (gjEntry st cols r.val cols) (gjEntry st cols p₀ cols) :=
       fun r ha ↦ ⟨gjRowSum_xor fun j hj ↦ by
-        rw [hx_entry r.1 r.2 j (Nat.le_of_lt hj), ite_eq_left_iff.mpr fun hn ↦ absurd ha hn],
-        by rw [hx_entry r.1 r.2 cols le_rfl, ite_eq_left_iff.mpr fun hn ↦ absurd ha hn]⟩
-    have hrow_keep : ∀ r : Fin rows, ¬((!(decide (r.1 = p₀)) && gjEntry st cols r.1 k) = true) →
+        rw [hx_entry r.val r.isLt j (Nat.le_of_lt hj), ite_eq_left_iff.mpr fun hn ↦ absurd ha hn],
+        by rw [hx_entry r.val r.isLt cols le_rfl, ite_eq_left_iff.mpr fun hn ↦ absurd ha hn]⟩
+    have hrow_keep : ∀ r : Fin rows, ¬((!(decide (r.val = p₀)) && gjEntry st cols r.val k) = true) →
         gjRowSum st' cols x r = gjRowSum st cols x r ∧
-        gjEntry st' cols r.1 cols = gjEntry st cols r.1 cols :=
+        gjEntry st' cols r.val cols = gjEntry st cols r.val cols :=
       fun r ha ↦ ⟨gjRowSum_congr fun j hj ↦ by
-        rw [hx_entry r.1 r.2 j (Nat.le_of_lt hj), ite_eq_right_iff.mpr fun hp ↦ absurd hp ha],
-        by rw [hx_entry r.1 r.2 cols le_rfl, ite_eq_right_iff.mpr fun hp ↦ absurd hp ha]⟩
+        rw [hx_entry r.val r.isLt j (Nat.le_of_lt hj), ite_eq_right_iff.mpr fun hp ↦ absurd hp ha],
+        by rw [hx_entry r.val r.isLt cols le_rfl, ite_eq_right_iff.mpr fun hp ↦ absurd hp ha]⟩
     constructor
     · intro hst r
-      by_cases ha : (!(decide (r.1 = p₀)) && gjEntry st cols r.1 k) = true
+      by_cases ha : (!(decide (r.val = p₀)) && gjEntry st cols r.val k) = true
       · rcases hrow_xor r ha with ⟨hs, hr⟩; rw [hs, hr, boolToZMod2_xor, hst r, hst ⟨p₀, hp₀⟩]
       · rcases hrow_keep r ha with ⟨hs, hr⟩; rw [hs, hr]; exact hst r
     · intro hst' r
       have hp₀_k := hrow_keep ⟨p₀, hp₀⟩ (by simp)
       have hp₀_eq : gjRowSum st cols x ⟨p₀, hp₀⟩ = boolToZMod2 (gjEntry st cols p₀ cols) := by
         have h := hst' ⟨p₀, hp₀⟩; rwa [hp₀_k.1, hp₀_k.2] at h
-      by_cases ha : (!(decide (r.1 = p₀)) && gjEntry st cols r.1 k) = true
+      by_cases ha : (!(decide (r.val = p₀)) && gjEntry st cols r.val k) = true
       · rcases hrow_xor r ha with ⟨hs, hr⟩
         have h := hst' r; rw [hs, hr, boolToZMod2_xor, hp₀_eq] at h; exact add_right_cancel h
       · rcases hrow_keep r ha with ⟨hs, hr⟩; have h := hst' r; rwa [hs, hr] at h
@@ -467,9 +470,9 @@ private lemma gaussJordanInv_step_of_pivot {rows cols k : ℕ} {coeff : ℕ → 
 private lemma gaussJordanInv_step_of_no_pivot {rows cols k : ℕ} {coeff : ℕ → ℕ → Bool}
     {rhs : ℕ → Bool} {st : List Bool} (hk : k < cols)
     (hsol : ∀ x : Fin cols → ZMod 2,
-      (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.1 c.1) * x c =
-        boolToZMod2 (rhs r.1)) ↔
-        (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.1 cols)))
+      (∀ r : Fin rows, ∑ c : Fin cols, boolToZMod2 (coeff r.val c.val) * x c =
+        boolToZMod2 (rhs r.val)) ↔
+        (∀ r : Fin rows, gjRowSum st cols x r = boolToZMod2 (gjEntry st cols r.val cols)))
     (hused : ∀ r < rows, gjUsed st rows cols r = true →
       ∃ p < k, gjEntry st cols r p = true ∧
         (∀ j < p, gjEntry st cols r j = false) ∧
@@ -483,8 +486,9 @@ private lemma gaussJordanInv_step_of_no_pivot {rows cols k : ℕ} {coeff : ℕ �
   refine ⟨length_binaryGaussJordanStep rows cols k st, ?_, ?_, ?_⟩
   · intro x; rw [hsol x]
     have hrow : ∀ r : Fin rows, gjRowSum st' cols x r = gjRowSum st cols x r ∧
-        gjEntry st' cols r.1 cols = gjEntry st cols r.1 cols := fun r ↦
-      ⟨gjRowSum_congr fun j hj ↦ hsame r.1 r.2 j (Nat.le_of_lt hj), hsame r.1 r.2 cols le_rfl⟩
+        gjEntry st' cols r.val cols = gjEntry st cols r.val cols := fun r ↦
+      ⟨gjRowSum_congr fun j hj ↦ hsame r.val r.isLt j
+          (Nat.le_of_lt hj), hsame r.val r.isLt cols le_rfl⟩
     constructor <;> intro h r
     · rw [(hrow r).1, (hrow r).2]; exact h r
     · have hr := h r; rwa [(hrow r).1, (hrow r).2] at hr
@@ -526,7 +530,7 @@ theorem binaryGaussJordanConsistent_eq_true_iff (rows cols : ℕ)
     (coeff : ℕ → ℕ → Bool) (rhs : ℕ → Bool) :
     binaryGaussJordanConsistent rows cols (binaryGaussJordanRun rows cols coeff rhs) = true ↔
       ∃ x : Fin cols → ZMod 2, ∀ r : Fin rows,
-        ∑ c : Fin cols, boolToZMod2 (coeff r.1 c.1) * x c = boolToZMod2 (rhs r.1) := by
+        ∑ c : Fin cols, boolToZMod2 (coeff r.val c.val) * x c = boolToZMod2 (rhs r.val) := by
   classical
   -- Step 1: Extract the terminal column-prefix loop invariant and unpack consistency.
   let st := binaryGaussJordanRun rows cols coeff rhs
@@ -546,50 +550,50 @@ theorem binaryGaussJordanConsistent_eq_true_iff (rows cols : ℕ)
   · -- Step 2: Completeness (consistent final state yields a ZMod 2 solution via pivot columns).
     intro hok
     let isPivotCol (r : Fin rows) (c : Fin cols) : Prop :=
-      gjUsed st rows cols r.1 = true ∧ gjEntry st cols r.1 c.1 = true ∧
-      (∀ j < c.1, gjEntry st cols r.1 j = false) ∧
-      ∀ r' < rows, r' ≠ r.1 → gjEntry st cols r' c.1 = false
+      gjUsed st rows cols r.val = true ∧ gjEntry st cols r.val c.val = true ∧
+      (∀ j < c.val, gjEntry st cols r.val j = false) ∧
+      ∀ r' < rows, r' ≠ r.val → gjEntry st cols r' c.val = false
     let x : Fin cols → ZMod 2 := fun c ↦
       if h : ∃ r : Fin rows, isPivotCol r c then
-        boolToZMod2 (gjEntry st cols (Classical.choose h).1 cols)
+        boolToZMod2 (gjEntry st cols (Classical.choose h).val cols)
       else 0
     refine ⟨x, (hsol x).mpr fun r ↦ ?_⟩
-    by_cases hu : gjUsed st rows cols r.1 = true
-    · obtain ⟨p, hp, hpr, hjp, hcol⟩ := hused r.1 r.2 hu
+    by_cases hu : gjUsed st rows cols r.val = true
+    · obtain ⟨p, hp, hpr, hjp, hcol⟩ := hused r.val r.isLt hu
       let pFin : Fin cols := ⟨p, hp⟩
-      have hx_p : x pFin = boolToZMod2 (gjEntry st cols r.1 cols) := by
+      have hx_p : x pFin = boolToZMod2 (gjEntry st cols r.val cols) := by
         have h : ∃ r₀ : Fin rows, isPivotCol r₀ pFin := ⟨r, hu, hpr, hjp, hcol⟩
         have hr₀ : Classical.choose h = r := by
           by_contra hne
           exact Bool.noConfusion ((Classical.choose_spec h).2.1.symm.trans
-            (hcol (Classical.choose h).1 (Classical.choose h).2 (fun heq ↦ hne (Fin.ext heq))))
+            (hcol (Classical.choose h).val (Classical.choose h).isLt (fun heq ↦ hne (Fin.ext heq))))
         dsimp only [x]; rw [dite_eq_left_of_eq_true (eq_true h), hr₀]
       rw [gjRowSum, Finset.sum_eq_single pFin]
       · rw [hx_p, hpr, boolToZMod2_true, one_mul]
       · intro c _ hcp
         by_cases hc : ∃ r₀ : Fin rows, isPivotCol r₀ c
-        · have hr₀_ne : (Classical.choose hc).1 ≠ r.1 := by
+        · have hr₀_ne : (Classical.choose hc).val ≠ r.val := by
             intro heq
             have hcr : isPivotCol r c := by
               simpa [show Classical.choose hc = r from Fin.ext heq] using Classical.choose_spec hc
-            rcases lt_trichotomy c.1 p with hlt | heqc | hgt
-            · exact Bool.noConfusion ((hcr.2.1).symm.trans (hjp c.1 hlt))
+            rcases lt_trichotomy c.val p with hlt | heqc | hgt
+            · exact Bool.noConfusion ((hcr.2.1).symm.trans (hjp c.val hlt))
             · exact hcp (Fin.ext heqc)
             · exact Bool.noConfusion (hpr.symm.trans (hcr.2.2.1 p hgt))
-          have hzero := (Classical.choose_spec hc).2.2.2 r.1 r.2 (Ne.symm hr₀_ne)
+          have hzero := (Classical.choose_spec hc).2.2.2 r.val r.isLt (Ne.symm hr₀_ne)
           dsimp only [x]
           rw [dite_eq_left_of_eq_true (eq_true hc), hzero, boolToZMod2_false, zero_mul]
         · dsimp only [x]; rw [dite_eq_right_of_eq_false (eq_false hc), mul_zero]
       · exact fun hmem ↦ absurd (Finset.mem_univ pFin) hmem
     · have huf := Bool.eq_false_iff.mpr hu
       have hsum0 : gjRowSum st cols x r = 0 := Finset.sum_eq_zero fun c _ ↦ by
-        rw [hunused r.1 r.2 huf c.1 c.2, boolToZMod2_false, zero_mul]
-      rw [hsum0, hok r.1 r.2 huf, boolToZMod2_false]
+        rw [hunused r.val r.isLt huf c.val c.isLt, boolToZMod2_false, zero_mul]
+      rw [hsum0, hok r.val r.isLt huf, boolToZMod2_false]
   · -- Step 3: Soundness (any ZMod 2 solution forces unused rows to have zero RHS entry).
     rintro ⟨x, hx⟩ r hr huf
     have hx' := (hsol x).mp hx ⟨r, hr⟩
     have hsum0 : gjRowSum st cols x ⟨r, hr⟩ = 0 := Finset.sum_eq_zero fun c _ ↦ by
-      rw [hunused r hr huf c.1 c.2, boolToZMod2_false, zero_mul]
+      rw [hunused r hr huf c.val c.isLt, boolToZMod2_false, zero_mul]
     rw [hsum0] at hx'
     exact (boolToZMod2_eq_zero_iff (gjEntry st cols r cols)).mp hx'.symm
 
@@ -802,13 +806,13 @@ theorem InP.of_exists_zmod_two_mulVec_eq
       encodeBool coeff)
     (hrhs : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool rhs) :
     InP ea {a : α | ∃ x : Fin (cols a) → ZMod 2, ∀ r : Fin (rows a),
-      ∑ c : Fin (cols a), boolToZMod2 (coeff (a, r.1, c.1)) * x c =
-        boolToZMod2 (rhs (a, r.1))} := by
+      ∑ c : Fin (cols a), boolToZMod2 (coeff (a, r.val, c.val)) * x c =
+        boolToZMod2 (rhs (a, r.val))} := by
   let dec : α → Bool := fun a ↦ binaryGaussJordanConsistent (rows a) (cols a)
     (binaryGaussJordanRun (rows a) (cols a) (fun r c ↦ coeff (a, r, c)) (fun r ↦ rhs (a, r)))
   have hset : {a : α | ∃ x : Fin (cols a) → ZMod 2, ∀ r : Fin (rows a),
-      ∑ c : Fin (cols a), boolToZMod2 (coeff (a, r.1, c.1)) * x c =
-        boolToZMod2 (rhs (a, r.1))} = {a : α | dec a = true} := by
+      ∑ c : Fin (cols a), boolToZMod2 (coeff (a, r.val, c.val)) * x c =
+        boolToZMod2 (rhs (a, r.val))} = {a : α | dec a = true} := by
     ext a
     exact (binaryGaussJordanConsistent_eq_true_iff (rows a) (cols a)
       (fun r c ↦ coeff (a, r, c)) (fun r ↦ rhs (a, r))).symm
@@ -856,8 +860,8 @@ theorem binaryGaussJordan_solvable_two_by_two :
     binaryGaussJordanConsistent 2 2
       (binaryGaussJordanRun 2 2 solvableBinarySystemCoeff solvableBinarySystemRhs) = true ∧
     ∃ x : Fin 2 → ZMod 2, ∀ r : Fin 2,
-      ∑ c : Fin 2, boolToZMod2 (solvableBinarySystemCoeff r.1 c.1) * x c =
-        boolToZMod2 (solvableBinarySystemRhs r.1) := by
+      ∑ c : Fin 2, boolToZMod2 (solvableBinarySystemCoeff r.val c.val) * x c =
+        boolToZMod2 (solvableBinarySystemRhs r.val) := by
   have h : binaryGaussJordanConsistent 2 2
       (binaryGaussJordanRun 2 2 solvableBinarySystemCoeff solvableBinarySystemRhs) = true := by
     rw [binaryGaussJordanConsistent_def, binaryGaussJordanRun_def, iterUnary_succ, iterUnary_succ,
@@ -872,8 +876,8 @@ theorem binaryGaussJordan_unsolvable_two_by_two :
     binaryGaussJordanConsistent 2 2
       (binaryGaussJordanRun 2 2 unsolvableBinarySystemCoeff unsolvableBinarySystemRhs) = false ∧
     ¬ ∃ x : Fin 2 → ZMod 2, ∀ r : Fin 2,
-      ∑ c : Fin 2, boolToZMod2 (unsolvableBinarySystemCoeff r.1 c.1) * x c =
-        boolToZMod2 (unsolvableBinarySystemRhs r.1) := by
+      ∑ c : Fin 2, boolToZMod2 (unsolvableBinarySystemCoeff r.val c.val) * x c =
+        boolToZMod2 (unsolvableBinarySystemRhs r.val) := by
   have h : binaryGaussJordanConsistent 2 2
       (binaryGaussJordanRun 2 2 unsolvableBinarySystemCoeff unsolvableBinarySystemRhs) = false := by
     rw [binaryGaussJordanConsistent_def, binaryGaussJordanRun_def, iterUnary_succ, iterUnary_succ,

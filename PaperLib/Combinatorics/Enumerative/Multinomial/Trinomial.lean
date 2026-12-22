@@ -64,6 +64,8 @@ all proved under standard Lean axioms.
   Communications in Mathematical Physics 184(1), 203–232, doi:10.1007/s002200050058.
 - Charalambos A. Charalambides (2018), *Enumerative Combinatorics*, Chapman and Hall/CRC,
   doi:10.1201/9781315273112.
+* Jishe Feng, *Matrices about the lattice paths*, arXiv:1609.06976 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

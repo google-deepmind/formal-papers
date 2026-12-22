@@ -36,6 +36,11 @@ distribution hypotheses in arithmetic progressions.
   `Int.primeClusterCount_zero_one_shifts_eq_zero`, `Int.primeClusterCount_const_form_eq_zero`:
   base cases under standard Lean axioms and sharpness counterexamples showing the necessity of
   both admissibility and distinctness of linear forms in prime-cluster lower bounds.
+
+## References
+
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

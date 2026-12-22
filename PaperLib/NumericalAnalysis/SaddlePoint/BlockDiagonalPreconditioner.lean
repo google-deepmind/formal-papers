@@ -3,8 +3,10 @@ module
 public import PaperLib.KnotTheory.TristramLevine.Nullity
 public import PaperLib.NumericalAnalysis.SaddlePoint.BlockMatrix
 
-import PaperLib.NumericalAnalysis.SaddlePoint.Spectral
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Block-Diagonal Augmented Lagrangian Preconditioners for Saddle-Point Systems
@@ -42,6 +44,11 @@ symmetric saddle-point matrices under standard Lean axioms:
   `Matrix.complex_eigenvalue_blockDiagALPrecond_mem_of_posDef`.
 - `Matrix.exists_blockDiagALPrecond_posDef_witness`,
   `Matrix.exists_blockDiagALPrecond_singular_psd_witness`.
+
+## References
+
+* Samah Karim, Edgar Solomonik, *Efficient Preconditioners for Interior Point Methods via a New
+  Schur Complement-Based Strategy*, arXiv:2104.12916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,32 +62,6 @@ private lemma isUnit_mul_inv {n R : Type*} [Fintype n] [DecidableEq n] [CommRing
 private lemma isUnit_inv_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {M : Matrix n n R} (hM : IsUnit M) : M⁻¹ * M = 1 :=
   Matrix.nonsing_inv_mul M (M.isUnit_iff_isUnit_det.mp hM)
-
-private lemma posDef_fromBlocks_zero {n m : Type*} [Finite n] [Finite m]
-    {A : Matrix n n ℝ} {D : Matrix m m ℝ} (hA : A.PosDef) (hD : D.PosDef) :
-    (fromBlocks A 0 0 D).PosDef := by
-  have := Fintype.ofFinite n; have := Fintype.ofFinite m
-  refine posDef_iff_dotProduct_mulVec.mpr
-    ⟨hA.isHermitian.fromBlocks conjTranspose_zero hD.isHermitian, fun v hv ↦ ?_⟩
-  set x : n → ℝ := v ∘ Sum.inl; set y : m → ℝ := v ∘ Sum.inr
-  have hv_eq : v = Sum.elim x y := (Sum.elim_comp_inl_inr v).symm
-  rw [hv_eq, fromBlocks_mulVec]
-  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, zero_mulVec, add_zero, zero_add, star_trivial]
-  change 0 < ∑ k : n ⊕ m, Sum.elim x y k * Sum.elim (A *ᵥ x) (D *ᵥ y) k
-  rw [Fintype.sum_sum_type]; simp only [Sum.elim_inl, Sum.elim_inr]
-  change 0 < x ⬝ᵥ (A *ᵥ x) + y ⬝ᵥ (D *ᵥ y)
-  have hx : 0 ≤ x ⬝ᵥ (A *ᵥ x) := by
-    simpa only [star_trivial] using hA.posSemidef.dotProduct_mulVec_nonneg x
-  have hy : 0 ≤ y ⬝ᵥ (D *ᵥ y) := by
-    simpa only [star_trivial] using hD.posSemidef.dotProduct_mulVec_nonneg y
-  by_cases hx0 : x = 0
-  · have hy0 : y ≠ 0 := fun hy0 ↦ hv (by rw [hv_eq, hx0, hy0]; ext (i | j) <;> rfl)
-    linarith [show 0 < y ⬝ᵥ (D *ᵥ y) by simpa [star_trivial] using hD.dotProduct_mulVec_pos hy0]
-  · linarith [show 0 < x ⬝ᵥ (A *ᵥ x) by simpa [star_trivial] using hA.dotProduct_mulVec_pos hx0]
-
-private lemma map_ofReal_mul {p q r : Type*} [Fintype q] (A : Matrix p q ℝ) (B : Matrix q r ℝ) :
-    (A * B).map Complex.ofReal = A.map Complex.ofReal * B.map Complex.ofReal := by
-  ext i j; simp [Matrix.mul_apply]
 
 /-! ### 1. Block-Diagonal Augmented Lagrangian Preconditioner & Augmented System -/
 
@@ -188,7 +169,7 @@ theorem posDef_blockDiagALPrecond {G : Matrix n n ℝ} {A : Matrix m n ℝ} {W :
     (hG : G.PosSemidef) (hW : W.PosDef)
     (hker : LinearMap.ker G.mulVecLin ⊓ LinearMap.ker A.mulVecLin = ⊥) :
     (blockDiagALPrecond G A W).PosDef :=
-  posDef_fromBlocks_zero (posDef_add_transpose_mul_inv_mul hG hW hker) hW
+  posDef_fromBlocks_zero₁₂_zero₂₁_iff.mpr ⟨posDef_add_transpose_mul_inv_mul hG hW hker, hW⟩
 
 omit [Fintype n] in
 /-- Positive definiteness of `blockDiagALPrecond` when both `G` and `W` are positive definite. -/
@@ -226,15 +207,17 @@ theorem card_le_finrank_eigenspace_one_blockDiagALPrecond {G : Matrix n n ℝ} {
       (Matrix.toLin' ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0)) 1) := by
   let L := W⁻¹.mulVecLin.comp A.mulVecLin
   let ι : (n → ℝ) →ₗ[ℝ] Module.End.eigenspace
-      (Matrix.toLin' ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0)) 1 :=
+      ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0).mulVecLin 1 :=
     { toFun := fun x ↦ ⟨Sum.elim x (L x), by
-        rw [Module.End.mem_eigenspace_iff, one_smul, Matrix.toLin'_apply]
+        rw [Module.End.mem_eigenspace_iff, one_smul, Matrix.mulVecLin_apply]
         exact blockDiagALPrecond_inv_mul_mulVec_one hG hW hker x⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp
       map_smul' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp }
   have hinj : Function.Injective ι := fun _ _ h ↦ by
     ext i; simpa [ι] using congrFun (congrArg Subtype.val h) (Sum.inl i)
-  simpa only [Module.finrank_pi] using LinearMap.finrank_le_finrank_of_injective hinj
+  have h := LinearMap.finrank_le_finrank_of_injective hinj
+  rw [Module.finrank_pi] at h
+  exact h
 
 /-- **Rees--Greif explicit `(-1)`-eigenvectors**: for `x ∈ ker G`,
 `Sum.elim x (-(W⁻¹ *ᵥ (A *ᵥ x)))` is a `(-1)`-eigenvector. -/
@@ -266,10 +249,10 @@ theorem nullity_le_finrank_eigenspace_neg_one_blockDiagALPrecond {G : Matrix n n
       (Matrix.toLin' ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0)) (-1)) := by
   let L := -(W⁻¹.mulVecLin.comp A.mulVecLin)
   let ι : LinearMap.ker G.mulVecLin →ₗ[ℝ] Module.End.eigenspace
-      (Matrix.toLin' ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0)) (-1) :=
-    { toFun := fun x ↦ ⟨Sum.elim x.1 (L x.1), by
-        rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
-        exact blockDiagALPrecond_inv_mul_mulVec_neg_one hG hW hker x.2⟩
+      ((blockDiagALPrecond G A W)⁻¹ * fromBlocks G Aᵀ A 0).mulVecLin (-1) :=
+    { toFun := fun x ↦ ⟨Sum.elim x.val (L x.val), by
+        rw [Module.End.mem_eigenspace_iff, Matrix.mulVecLin_apply]
+        exact blockDiagALPrecond_inv_mul_mulVec_neg_one hG hW hker x.property⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp
       map_smul' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp }
   have hinj : Function.Injective ι := fun _ _ h ↦ Subtype.ext <| by
@@ -384,41 +367,43 @@ theorem eigenvalue_blockDiagALPrecond_mem_of_posDef {G : Matrix n n ℝ} {A : Ma
     have hgpos : 0 < x ⬝ᵥ (G *ᵥ x) := by simpa only [star_trivial] using hG.dotProduct_mulVec_pos hx
     exact ⟨by nlinarith, by nlinarith⟩
 
+open scoped ComplexOrder in
 private lemma complex_eigenvalue_real_of_posDef_symm {I : Type*} [Fintype I] [DecidableEq I]
     {P M : Matrix I I ℝ} (hP : P.PosDef) (hM : M.IsSymm)
     {μ : ℂ} (hμ : μ ∈ spectrum ℂ ((P⁻¹ * M).map Complex.ofReal)) :
     μ.im = 0 ∧ μ.re ∈ spectrum ℝ (P⁻¹ * M) := by
   obtain ⟨z, hz, heig⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
   have hPC := isUnit_map_ofReal_iff.mpr hP.isUnit
+  have hinv : P⁻¹.map Complex.ofReal = (P.map Complex.ofReal)⁻¹ :=
+    map_nonsing_inv Complex.ofRealHom P
   have hgen : M.map Complex.ofReal *ᵥ z = μ • (P.map Complex.ofReal *ᵥ z) := by
     have hmul := congrArg (P.map Complex.ofReal *ᵥ ·) heig
-    rwa [map_ofReal_mul, ← inv_map_ofReal hP.isUnit, mulVec_mulVec, ← Matrix.mul_assoc,
+    rwa [map_ofReal_mul, hinv, mulVec_mulVec, ← Matrix.mul_assoc,
       isUnit_mul_inv hPC, Matrix.one_mul, mulVec_smul] at hmul
   have hdot := congrArg (star z ⬝ᵥ ·) hgen
-  rw [dotProduct_smul, smul_eq_mul, hM.star_dotProduct_map_ofReal_mulVec_eq_ofReal z,
-    hP.isHermitian.isSymm.star_dotProduct_map_ofReal_mulVec_eq_ofReal z] at hdot
+  have hqP_ne : ((fun i ↦ (z i).re) ⬝ᵥ (P *ᵥ fun i ↦ (z i).re) +
+      (fun i ↦ (z i).im) ⬝ᵥ (P *ᵥ fun i ↦ (z i).im)) ≠ 0 := by
+    have hne : star z ⬝ᵥ (P.map Complex.ofReal *ᵥ z) ≠ 0 :=
+      (hP.map_ofReal.dotProduct_mulVec_pos hz).ne'
+    rwa [dotProduct_map_ofReal_mulVec hP.isHermitian z, ne_eq, Complex.ofReal_eq_zero] at hne
+  rw [dotProduct_smul, smul_eq_mul, dotProduct_map_ofReal_mulVec (isHermitian_iff_isSymm.mpr hM) z,
+    dotProduct_map_ofReal_mulVec hP.isHermitian z] at hdot
   have hμ_im : μ.im = 0 := by
-    have hμ_eq : μ = ((complexQuadForm M z / complexQuadForm P z : ℝ) : ℂ) := by
-      rw [Complex.ofReal_div,
-        eq_div_iff (Complex.ofReal_ne_zero.mpr (hP.complexQuadForm_pos hz).ne')]
-      exact hdot.symm
-    rw [hμ_eq, Complex.ofReal_im]
+    have him := congrArg Complex.im hdot
+    simp only [Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, mul_zero, zero_add] at him
+    exact (mul_eq_zero.mp him.symm).resolve_right hqP_ne
   refine ⟨hμ_im, ?_⟩
   rw [show μ = (μ.re : ℂ) from Complex.ext rfl hμ_im] at heig
-  have hpart : ∀ (A : Matrix I I ℝ) (w : I → ℂ) (i : I),
-      ((A.map Complex.ofReal *ᵥ w) i).re = (A *ᵥ fun j ↦ (w j).re) i ∧
-      ((A.map Complex.ofReal *ᵥ w) i).im = (A *ᵥ fun j ↦ (w j).im) i := fun _ _ _ ↦ by
-    simp [mulVec, dotProduct]
   by_cases hzr : (fun i ↦ (z i).re) ≠ 0
   · refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨fun i ↦ (z i).re, hzr, ?_⟩
     ext i; have hi := congrArg Complex.re (congrFun heig i)
     simp only [Pi.smul_apply, smul_eq_mul, Complex.re_ofReal_mul] at hi ⊢
-    rwa [(hpart _ z i).1] at hi
+    rwa [← congrFun (mulVec_re (P⁻¹ * M) z) i] at hi
   · refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨fun i ↦ (z i).im, fun hzi ↦
       hz (funext fun i ↦ Complex.ext (congrFun (not_not.mp hzr) i) (congrFun hzi i)), ?_⟩
     ext i; have hi := congrArg Complex.im (congrFun heig i)
     simp only [Pi.smul_apply, smul_eq_mul, Complex.im_ofReal_mul] at hi ⊢
-    rwa [(hpart _ z i).2] at hi
+    rwa [← congrFun (mulVec_im (P⁻¹ * M) z) i] at hi
 
 /-- **Rees--Greif (2007) complex spectral enclosure**: every complex eigenvalue is real and lies
 in `{1, -1} ∪ (-1, 0)`. -/
@@ -500,10 +485,10 @@ theorem exists_blockDiagALPrecond_posDef_witness :
       (-1 / 2 : ℝ) ∈ spectrum ℝ ((blockDiagALPrecond H A W)⁻¹ * fromBlocks H Aᵀ A 0) :=
     mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨_, fun h0 ↦ by
       have := congrFun h0 (.inl 0); norm_num at this, hneg_half_eig⟩
-  let L_al := Matrix.toLin' ((blockDiagALPrecond H A W)⁻¹ * fromBlocks H Aᵀ A 0)
+  let L_al := ((blockDiagALPrecond H A W)⁻¹ * fromBlocks H Aᵀ A 0).mulVecLin
   have hfin_one : Module.finrank ℝ (Module.End.eigenspace L_al 1) = 2 := by
-    have hge : 2 ≤ Module.finrank ℝ (Module.End.eigenspace L_al 1) := by
-      simpa [L_al] using card_le_finrank_eigenspace_one_blockDiagALPrecond (A := A)
+    have hge : 2 ≤ Module.finrank ℝ (Module.End.eigenspace L_al 1) :=
+      card_le_finrank_eigenspace_one_blockDiagALPrecond (A := A)
         hH.posSemidef hW (eq_bot_iff.mpr fun x ⟨hGx, _⟩ ↦
           hH.mulVec_injective (by simpa only [mulVec_zero] using (show H *ᵥ x = 0 from hGx)))
     have hdisj : Disjoint (Module.End.eigenspace L_al 1) (Module.End.eigenspace L_al (-1 / 2)) :=
@@ -516,7 +501,7 @@ theorem exists_blockDiagALPrecond_posDef_witness :
       refine Nat.pos_of_ne_zero fun h0 ↦ ?_
       have hmem : Sum.elim (![1, 0] : Fin 2 → ℝ) (![-2] : Fin 1 → ℝ) ∈
           Module.End.eigenspace L_al (-1 / 2) := by
-        rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]; exact hneg_half_eig
+        rw [Module.End.mem_eigenspace_iff, Matrix.mulVecLin_apply]; exact hneg_half_eig
       exact absurd (congrFun (congrArg Subtype.val
         (finrank_zero_iff_forall_zero.mp h0 ⟨_, hmem⟩)) (.inl 0)) (by norm_num)
     have hdim : Module.finrank ℝ (Fin 2 ⊕ Fin 1 → ℝ) = 3 := by simp

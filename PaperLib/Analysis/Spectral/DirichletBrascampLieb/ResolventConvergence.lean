@@ -19,7 +19,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Strong Convergence of the Killed Heat Resolvent to the Shifted Dirichlet Resolvent
@@ -47,6 +50,11 @@ axioms.
   resolvent `(-Δ + 1)⁻¹` on `L²(Ω)` and its operator properties.
 * `Spectral.tendsto_killedHeatResolvent`: strong convergence `R_τ f → R₀ f` as `τ → 0⁺` on
   bounded convex nonempty open domains.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -798,13 +806,9 @@ private lemma inner_strong_limit_identity_aux {Ω : Opens (EuclideanSpace ℝ ι
     exact shiftedDirichletResolvent_apply Ω f
   let d : W1p0 volume Ω 2 := u₀ - w
   have hgrad_sub' : W1p.gradient ((u₀ : W1p volume Ω 2) - (w : W1p volume Ω 2)) = gu - gw :=
-    W1p.gradient_sub (u₀ : W1p volume Ω 2) (w : W1p volume Ω 2)
+    map_sub W1p.gradient (u₀ : W1p volume Ω 2) (w : W1p volume Ω 2)
   have hval_sub' : W1p.value ((u₀ : W1p volume Ω 2) - (w : W1p volume Ω 2)) = vu - vw :=
-    (W1p.valueL_apply ((u₀ : W1p volume Ω 2) - (w : W1p volume Ω 2))).symm.trans
-      (((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).map_sub
-        (u₀ : W1p volume Ω 2) (w : W1p volume Ω 2)).trans
-        (congrArg₂ (· - ·) (W1p.valueL_apply (u₀ : W1p volume Ω 2))
-          (W1p.valueL_apply (w : W1p volume Ω 2))))
+    map_sub W1p.value (u₀ : W1p volume Ω 2) (w : W1p volume Ω 2)
   have hgrad_sub : W1p.gradient (d : W1p volume Ω 2) = gu - gw :=
     (congrArg W1p.gradient (Submodule.coe_sub _ u₀ w)).trans hgrad_sub'
   have hval_sub : W1p.value (d : W1p volume Ω 2) = vu - vw :=
@@ -874,7 +878,7 @@ theorem tendsto_killedHeatResolvent
   have hmem_clo : (u₀ : W1p volume Ω 2) ∈
       closure (Set.range (W1p.ofTestFunctionₗ volume Ω 2)) := by
     rw [← TauCeti.coe_w1p0Submodule]
-    exact u₀.2
+    exact u₀.property
   obtain ⟨w0, ⟨φ, rfl⟩, hw0⟩ := Metric.mem_closure_iff.1 hmem_clo (ε / 3) (by positivity)
   let w : W1p0 volume Ω 2 :=
     ⟨W1p.ofTestFunctionₗ volume Ω 2 φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
@@ -885,7 +889,7 @@ theorem tendsto_killedHeatResolvent
   have hR₀v_norm : ‖R₀ - v‖ < ε / 3 := by
     have hval : R₀ - v = W1p.value ((u₀ : W1p volume Ω 2) - (w : W1p volume Ω 2)) := by
       dsimp only [v]
-      rw [hR₀_val, ← W1p.valueL_apply, ← W1p.valueL_apply, ← map_sub, W1p.valueL_apply]
+      rw [hR₀_val, ← map_sub]
     rw [hval]
     exact (W1p.norm_value_le _).trans_lt hw_norm
   have hweak_diff : Tendsto (fun τ ↦ toWeakSpace ℝ _ (killedHeatResolvent hΩ τ f - v))

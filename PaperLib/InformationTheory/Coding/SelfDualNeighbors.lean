@@ -46,6 +46,11 @@ canonical `TauCeti` and `PaperLib` carriers.
 * `Coding.exists_isTypeI_and_isTypeII_areNeighbors`,
   `Coding.exists_isTypeI_not_exists_areNeighbors`:
   non-vacuity witnesses at length `8` and sharpness witness at length `2`.
+
+## References
+
+* Carolin Hannusch, Roland S. Major, *The search of Type I codes*, arXiv:2110.09244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -601,7 +606,7 @@ theorem exists_mem_not_mem_of_codim_one {C₀ C : LinearCode (ZMod 2) ι}
   have hnot : ¬ C ≤ C₀ := fun hle ↦ by
     have := Submodule.finrank_mono hle
     omega
-  exact IsConcreteLE.not_le_iff_exists.mp hnot
+  exact not_le_iff_exists_mem_notMem.mp hnot
 
 private lemma exists_codim_one_subcode_containing_one {C : LinearCode (ZMod 2) ι}
     (hk : 2 ≤ Module.finrank (ZMod 2) C) (h1 : (1 : ι → ZMod 2) ∈ C) :
@@ -670,7 +675,7 @@ theorem exists_mem_euclideanDual_not_mem {C₀ C : LinearCode (ZMod 2) ι}
   have hnot : ¬ C₀.euclideanDual ≤ C := fun hle ↦ by
     have := Submodule.finrank_mono hle
     omega
-  exact IsConcreteLE.not_le_iff_exists.mp hnot
+  exact not_le_iff_exists_mem_notMem.mp hnot
 
 /-- Any `x ∈ C \ C₀` and `y ∈ C₀^\perp \ C` satisfy `x ⬝ᵥ y = 1`. -/
 theorem dotProduct_eq_one_of_not_mem {C₀ C : LinearCode (ZMod 2) ι}
@@ -905,9 +910,9 @@ private lemma four_dvd_hammingNorm_shadow_of_eight_dvd
   have hC_dual := le_euclideanDual_of_le_isSelfDual hC₁.isSelfDual hC₀_le
   let φ : C₀ × Bool × Bool → C₀.euclideanDual :=
     fun ⟨c, a, b⟩ ↦
-      ⟨c.1 + (if a then x else 0) + (if b then y else 0),
+      ⟨c.val + (if a then x else 0) + (if b then y else 0),
        C₀.euclideanDual.add_mem
-         (C₀.euclideanDual.add_mem (hC_dual (hC₀_le c.2))
+         (C₀.euclideanDual.add_mem (hC_dual (hC₀_le c.property))
            (by
              split_ifs
              · exact hC_dual hxC₁
@@ -919,14 +924,16 @@ private lemma four_dvd_hammingNorm_shadow_of_eight_dvd
   have hbij : Function.Bijective φ := by
     constructor
     · rintro ⟨c₁, a₁, b₁⟩ ⟨c₂, a₂, b₂⟩ hfeq
-      have heq : c₁.1 + (if a₁ then x else 0) + (if b₁ then y else 0) =
-          c₂.1 + (if a₂ then x else 0) + (if b₂ then y else 0) :=
+      have heq : c₁.val + (if a₁ then x else 0) + (if b₁ then y else 0) =
+          c₂.val + (if a₂ then x else 0) + (if b₂ then y else 0) :=
         congrArg Subtype.val hfeq
       have hdot1 := congrArg (x ⬝ᵥ ·) heq
-      have hxc1 : x ⬝ᵥ c₁.1 = 0 :=
-        Submodule.isSelfOrthogonal_iff.mp hC₁.isSelfOrthogonal x hxC₁ c₁.1 (hC₀_le c₁.2)
-      have hxc2 : x ⬝ᵥ c₂.1 = 0 :=
-        Submodule.isSelfOrthogonal_iff.mp hC₁.isSelfOrthogonal x hxC₁ c₂.1 (hC₀_le c₂.2)
+      have hxc1 : x ⬝ᵥ c₁.val = 0 :=
+        Submodule.isSelfOrthogonal_iff.mp hC₁.isSelfOrthogonal x hxC₁
+          c₁.val (hC₀_le c₁.property)
+      have hxc2 : x ⬝ᵥ c₂.val = 0 :=
+        Submodule.isSelfOrthogonal_iff.mp hC₁.isSelfOrthogonal x hxC₁
+          c₂.val (hC₀_le c₂.property)
       have hxx : x ⬝ᵥ x = 0 :=
         Submodule.isSelfOrthogonal_iff.mp hC₁.isSelfOrthogonal x hxC₁ x hxC₁
       simp only [dotProduct_add, hxc1, hxc2, zero_add] at hdot1
@@ -940,15 +947,15 @@ private lemma four_dvd_hammingNorm_shadow_of_eight_dvd
         cases a₁ <;> cases a₂
         · rfl
         · exfalso; apply hxC₀
-          have : x = c₂.1 + c₁.1 := by
+          have : x = c₂.val + c₁.val := by
             simp only [Bool.false_eq_true, ↓reduceIte, add_zero] at heq2
             rw [heq2, zmod2_fun_add_left_cancel]
-          rw [this]; exact C₀.add_mem c₂.2 c₁.2
+          rw [this]; exact C₀.add_mem c₂.property c₁.property
         · exfalso; apply hxC₀
-          have : x = c₁.1 + c₂.1 := by
+          have : x = c₁.val + c₂.val := by
             simp only [Bool.false_eq_true, ↓reduceIte, add_zero] at heq2
             rw [← heq2, zmod2_fun_add_left_cancel]
-          rw [this]; exact C₀.add_mem c₁.2 c₂.2
+          rw [this]; exact C₀.add_mem c₁.property c₂.property
         · rfl
       subst ha
       have hc : c₁ = c₂ := Subtype.ext (add_right_cancel heq2)
@@ -975,29 +982,30 @@ private lemma four_dvd_hammingNorm_shadow_of_eight_dvd
     rw [← Fintype.sum_bijective φ hbij _ _ (fun _ ↦ rfl)]
     simp only [Fintype.sum_prod_type, Fintype.sum_bool, φ, ↓reduceIte, Bool.false_eq_true]
     have hinner : ∀ c : C₀,
-        (Complex.I : ℂ) ^ hammingNorm (c.1 + x + y) +
-            (Complex.I : ℂ) ^ hammingNorm (c.1 + x + 0) +
-            ((Complex.I : ℂ) ^ hammingNorm (c.1 + 0 + y) +
-              (Complex.I : ℂ) ^ hammingNorm (c.1 + 0 + 0)) =
+        (Complex.I : ℂ) ^ hammingNorm (c.val + x + y) +
+            (Complex.I : ℂ) ^ hammingNorm (c.val + x + 0) +
+            ((Complex.I : ℂ) ^ hammingNorm (c.val + 0 + y) +
+              (Complex.I : ℂ) ^ hammingNorm (c.val + 0 + 0)) =
           2 * (Complex.I : ℂ) ^ hammingNorm y := by
       intro c
-      have hc4 : 4 ∣ hammingNorm c.1 := TauCeti.BinaryCode.isDoublyEven_iff.mp hC₀_de c.1 c.2
-      have h00 : (Complex.I : ℂ) ^ hammingNorm (c.1 + 0 + 0) = 1 := by
+      have hc4 : 4 ∣ hammingNorm c.val :=
+        TauCeti.BinaryCode.isDoublyEven_iff.mp hC₀_de c.val c.property
+      have h00 : (Complex.I : ℂ) ^ hammingNorm (c.val + 0 + 0) = 1 := by
         obtain ⟨q, hq⟩ := hc4
         rw [add_zero, add_zero, hq, pow_mul, Complex.I_pow_four, one_pow]
-      have h01 : (Complex.I : ℂ) ^ hammingNorm (c.1 + 0 + y) =
+      have h01 : (Complex.I : ℂ) ^ hammingNorm (c.val + 0 + y) =
           (Complex.I : ℂ) ^ hammingNorm y := by
         rw [add_zero, complex_I_pow_mod_four,
-          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.2 hyDual,
+          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.property hyDual,
           ← complex_I_pow_mod_four]
-      have h10 : (Complex.I : ℂ) ^ hammingNorm (c.1 + x + 0) = -1 := by
+      have h10 : (Complex.I : ℂ) ^ hammingNorm (c.val + x + 0) = -1 := by
         rw [add_zero, complex_I_pow_mod_four,
-          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.2 (hC_dual hxC₁),
+          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.property (hC_dual hxC₁),
           hx_mod, Complex.I_sq]
-      have h11 : (Complex.I : ℂ) ^ hammingNorm (c.1 + x + y) =
+      have h11 : (Complex.I : ℂ) ^ hammingNorm (c.val + x + y) =
           (Complex.I : ℂ) ^ hammingNorm y := by
         rw [add_assoc, complex_I_pow_mod_four,
-          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.2
+          hammingNorm_add_mod_four_eq_of_mem_doublyEven hC₀_de c.property
             (C₀.euclideanDual.add_mem (hC_dual hxC₁) hyDual),
           hmod_xy, ← complex_I_pow_mod_four]
       rw [h00, h01, h10, h11]; ring
@@ -1289,12 +1297,12 @@ theorem exists_isTypeI_and_isTypeII_areNeighbors :
     ∃ C₁ C₂ : LinearCode (ZMod 2) (Fin 4 ⊕ Fin 4),
       IsTypeI C₁ ∧ TauCeti.BinaryCode.IsTypeII C₂ ∧ AreNeighbors C₁ C₂ := by
   let G : Matrix (Fin 2) (Fin 4) (ZMod 2) :=
-    Matrix.of fun r c ↦ if r.1 * 2 ≤ c.1 ∧ c.1 < r.1 * 2 + 2 then 1 else 0
+    Matrix.of fun r c ↦ if r.val * 2 ≤ c.val ∧ c.val < r.val * 2 + 2 then 1 else 0
   let D : LinearCode (ZMod 2) (Fin 4) := G.generatedBy
   have hrow : LinearIndependent (ZMod 2) G.row := by
     rw [Fintype.linearIndependent_iff]
     intro a ha r
-    have h := congrFun ha ⟨r.1 * 2, by omega⟩
+    have h := congrFun ha ⟨r.val * 2, by omega⟩
     fin_cases r <;> simpa [G, Fin.sum_univ_two] using h
   have hSO : D.IsSelfOrthogonal :=
     (Matrix.generatedBy_isSelfOrthogonal_iff_mul_transpose_eq_zero G).mpr <| by

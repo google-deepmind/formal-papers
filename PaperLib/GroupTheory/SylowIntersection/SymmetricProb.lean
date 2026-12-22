@@ -24,6 +24,11 @@ re-exporting the wreath generating and ratio bounds from `WreathBound`.
   `alternatingGroup.exists_sylow_two_conjInter_ne_bot_prob_le`: asymptotic $\le 99/100$ bounds for
   Sylow $2$-subgroups.
 - `Nat.tendsto_primeCounting_div_atTop_zero`: $\pi(n) / n \to 0$ via Chebyshev's bound.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,19 +51,19 @@ private lemma card_conjInter_ne_bot_eq_of_sylow {G : Type*} [Group G] [Finite G]
       Nat.card {g : G | (Q : Subgroup G) ⊓ ((g • Q : Sylow p G) : Subgroup G) ≠ ⊥} := by
   obtain ⟨h, rfl⟩ := MulAction.exists_smul_eq G Q P
   refine Nat.card_congr
-    { toFun := fun g ↦ ⟨h⁻¹ * g.1 * h, fun hbot ↦ g.2 ?_⟩
-      invFun := fun g ↦ ⟨h * g.1 * h⁻¹, fun hbot ↦ g.2 ?_⟩
+    { toFun := fun g ↦ ⟨h⁻¹ * g.val * h, fun hbot ↦ g.property ?_⟩
+      invFun := fun g ↦ ⟨h * g.val * h⁻¹, fun hbot ↦ g.property ?_⟩
       left_inv := fun _ ↦ Subtype.ext (by group), right_inv := fun _ ↦ Subtype.ext (by group) }
   · have h1 : MulAut.conj h • ((Q : Subgroup G) ⊓
-          (((h⁻¹ * g.1 * h) • Q : Sylow p G) : Subgroup G)) =
-        ((h • Q : Sylow p G) : Subgroup G) ⊓ ((g.1 • (h • Q) : Sylow p G) : Subgroup G) := by
+          (((h⁻¹ * g.val * h) • Q : Sylow p G) : Subgroup G)) =
+        ((h • Q : Sylow p G) : Subgroup G) ⊓ ((g.val • (h • Q) : Sylow p G) : Subgroup G) := by
       rw [subgroup_smul_inf, ← Sylow.coe_subgroup_smul, ← Sylow.coe_subgroup_smul,
         smul_smul, smul_smul]
       congr 2; group
     rw [← h1, hbot, subgroup_smul_bot]
   · have h1 : MulAut.conj h⁻¹ • (((h • Q : Sylow p G) : Subgroup G) ⊓
-          (((h * g.1 * h⁻¹) • (h • Q) : Sylow p G) : Subgroup G)) =
-        (Q : Subgroup G) ⊓ ((g.1 • Q : Sylow p G) : Subgroup G) := by
+          (((h * g.val * h⁻¹) • (h • Q) : Sylow p G) : Subgroup G)) =
+        (Q : Subgroup G) ⊓ ((g.val • Q : Sylow p G) : Subgroup G) := by
       rw [subgroup_smul_inf, ← Sylow.coe_subgroup_smul, ← Sylow.coe_subgroup_smul,
         smul_smul, smul_smul, inv_mul_cancel, one_smul]
       congr 2; rw [smul_smul]; congr 1; group
@@ -79,18 +84,18 @@ private lemma card_alt_sylow_cycleType_le_wreath {n p : ℕ} [hp : Fact p.Prime]
           Multiset.replicate k p} →
       {σ : PaperLib.PermutationWreathProduct.sylowWreathSubgroup p n |
         (σ : Equiv.Perm (Fin n)).cycleType = Multiset.replicate k p} := fun σ ↦
-    ⟨⟨h⁻¹ * (σ.1 : Equiv.Perm (Fin n)) * h, by
-      have hmemQ : (σ.1 : Equiv.Perm (Fin n)) ∈ (Q : Subgroup (Equiv.Perm (Fin n))) :=
-        hQ ⟨σ.1.1, σ.1.2, rfl⟩
+    ⟨⟨h⁻¹ * (σ.val : Equiv.Perm (Fin n)) * h, by
+      have hmemQ : (σ.val : Equiv.Perm (Fin n)) ∈ (Q : Subgroup (Equiv.Perm (Fin n))) :=
+        hQ ⟨σ.val.val, σ.val.property, rfl⟩
       rw [← hh, Sylow.coe_subgroup_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem] at hmemQ
       simpa [MulAut.conj_apply, mul_assoc] using hmemQ⟩, by
-      have hconj : IsConj (h⁻¹ * (σ.1 : Equiv.Perm (Fin n)) * h) (σ.1 : Equiv.Perm (Fin n)) :=
+      have hconj : IsConj (h⁻¹ * (σ.val : Equiv.Perm (Fin n)) * h) (σ.val : Equiv.Perm (Fin n)) :=
         isConj_iff.mpr ⟨h, by group⟩
-      exact (Equiv.Perm.isConj_iff_cycleType_eq.mp hconj).trans σ.2⟩
+      exact (Equiv.Perm.isConj_iff_cycleType_eq.mp hconj).trans σ.property⟩
   refine Nat.card_le_card_of_injective f fun a b hab ↦ ?_
-  have hval : h⁻¹ * (a.1 : Equiv.Perm (Fin n)) * h = h⁻¹ * (b.1 : Equiv.Perm (Fin n)) * h :=
-    congrArg (fun x ↦ (x.1 : Equiv.Perm (Fin n))) hab
-  have hval' : (a.1 : Equiv.Perm (Fin n)) = (b.1 : Equiv.Perm (Fin n)) := by
+  have hval : h⁻¹ * (a.val : Equiv.Perm (Fin n)) * h = h⁻¹ * (b.val : Equiv.Perm (Fin n)) * h :=
+    congrArg (fun x ↦ (x.val : Equiv.Perm (Fin n))) hab
+  have hval' : (a.val : Equiv.Perm (Fin n)) = (b.val : Equiv.Perm (Fin n)) := by
     simpa [mul_assoc] using congrArg (fun x ↦ h * x * h⁻¹) hval
   exact Subtype.ext (Subtype.ext (Subtype.ext hval'))
 
@@ -119,7 +124,7 @@ private lemma sum_Icc_pow_le_two_mul_pow {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ 1
 
 private lemma exp_nat_lt {m : ℕ} {B : ℝ} (hm : m ≠ 0) (hB : (2.7182818286 : ℝ) ^ m < B) :
     Real.exp (m : ℝ) < B := by
-  rw [show Real.exp (m : ℝ) = (Real.exp 1) ^ m by rw [← Real.exp_nat_mul, mul_one]]
+  rw [show Real.exp (m : ℝ) = (Real.exp 1) ^ m by rw [← Real.exp_natCast_mul, mul_one]]
   exact (pow_lt_pow_left₀ Real.exp_one_lt_d9 (Real.exp_pos 1).le hm).trans hB
 
 /-! ### 2. Uniform $O(1/n)$ bound for odd primes -/
@@ -149,7 +154,7 @@ private lemma sylowWreath_odd_prime_sum_le {n p : ℕ} [hp : Fact p.Prime]
         have h7 : Real.exp 7 < 1100 := by
           simpa using exp_nat_lt (m := 7) (B := 1100) (by decide) (by norm_num)
         have hsplit_exp : Real.exp (p + 2 : ℝ) = Real.exp 7 * (Real.exp 1) ^ (p - 5) := by
-          rw [← Real.exp_nat_mul, mul_one, ← Real.exp_add]
+          rw [← Real.exp_natCast_mul, mul_one, ← Real.exp_add]
           congr 1; have : ((p - 5 : ℕ) : ℝ) + 7 = (p : ℝ) + 2 := by
             exact_mod_cast (show p - 5 + 7 = p + 2 by omega)
           linarith
@@ -290,7 +295,7 @@ private lemma coeff_two_higher_factor_le {n : ℕ} (hn : 16 ≤ n) (m : ℕ) :
           ≤ (Real.exp ((2 : ℝ) ^ (2 ^ (j - 1) - 1) * t ^ (2 ^ (j - 1)))) ^ (n / 2 ^ j) := by
             gcongr; linarith [Real.add_one_le_exp
               ((2 : ℝ) ^ (2 ^ (j - 1) - 1) * t ^ (2 ^ (j - 1)))]
-        _ = Real.exp _ := by rw [← Real.exp_nat_mul])).trans ?_
+        _ = Real.exp _ := by rw [← Real.exp_natCast_mul])).trans ?_
     rw [← Real.exp_sum, Real.exp_le_exp]
     have hterm : ∀ j ∈ Finset.Icc 2 n,
         ((n / 2 ^ j : ℕ) : ℝ) * ((2 : ℝ) ^ (2 ^ (j - 1) - 1) * t ^ (2 ^ (j - 1))) ≤

@@ -47,6 +47,12 @@ $\alpha > -1$).
   `Complex.BidiscWeightedBergmanSpace.instCompleteSpace`:
   Banach space structure, `Lp` linear isometry, tensor products of one-dimensional Bergman
   functions, interior point-evaluation bounds, and completeness.
+
+## References
+
+* Athanasios Beslikas, *Composition Operators and Rational Inner Functions II: Boundedness
+  between two different Bergman Spaces*, arXiv:2509.04366 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -323,24 +329,6 @@ end BidiscMeasure
 
 section SubharmonicMeanValue
 
-private lemma memLp_of_integrable_norm_rpow {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f : α → ℂ} {p : ℝ} (hp : 0 < p) (hmeas : AEStronglyMeasurable f μ)
-    (hint : Integrable (fun x ↦ ‖f x‖ ^ p) μ) :
-    MemLp f (ENNReal.ofReal p) μ := by
-  rw [MemLp,
-    eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top hmeas,
-    eLpNorm'_eq_lintegral_eNorm, ENNReal.toReal_ofReal hp.le]
-  have hlt : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ < ⊤ := by
-    have heq : (fun x ↦ ‖f x‖ₑ ^ p) = fun x ↦ ENNReal.ofReal (‖f x‖ ^ p) := by
-      funext x
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
-    rw [heq]
-    have hfin := hint.hasFiniteIntegral
-    rw [hasFiniteIntegral_iff_ofReal (Eventually.of_forall fun _ ↦
-      Real.rpow_nonneg (norm_nonneg _) _)] at hfin
-    exact hfin
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
-
 private lemma setIntegral_ball_affine {f : ℂ → ℝ} {z₀ : ℂ} {r : ℝ} (hr : 0 < r) :
     ∫ ζ in ball (0 : ℂ) 1, f (z₀ + (r : ℂ) * ζ) =
       (r ^ 2)⁻¹ * ∫ w in ball z₀ r, f w := by
@@ -431,8 +419,9 @@ theorem norm_rpow_le_ball_average_of_differentiableOn {p : ℝ} (hp : 1 ≤ p)
     have hmeas : AEStronglyMeasurable h diskAreaMeasure := by
       rw [diskAreaMeasure_def]
       exact (hh_diff.continuousOn.aestronglyMeasurable isOpen_ball.measurableSet).smul_measure _
-    refine memLp_of_integrable_norm_rpow hp0 hmeas ?_
-    rw [diskAreaMeasure_def]
+    refine (integrable_norm_rpow_iff hmeas (ENNReal.ofReal_pos.mpr hp0).ne'
+      ENNReal.ofReal_ne_top).mp ?_
+    rw [ENNReal.toReal_ofReal hp0.le, diskAreaMeasure_def]
     exact hh_int_vol.smul_measure ENNReal.ofReal_ne_top
   let F : DiskWeightedBergmanSpace p 0 :=
     DiskWeightedBergmanSpace.mkOfDifferentiableOn p 0 h hh_diff hh_memLp
@@ -907,8 +896,9 @@ def prodFun {p α : ℝ} (f g : DiskWeightedBergmanSpace p α) [Fact (1 ≤ p)] 
         (weightedBidiscMeasure α) := by
       rw [← weightedBidiscMeasure_restrict_bidisc α]
       exact hcont.aestronglyMeasurable measurableSet_bidisc
-    refine memLp_of_integrable_norm_rpow hp0 hmeas ?_
-    rw [weightedBidiscMeasure_eq_prod α]
+    refine (integrable_norm_rpow_iff hmeas (ENNReal.ofReal_pos.mpr hp0).ne'
+      ENNReal.ofReal_ne_top).mp ?_
+    rw [ENNReal.toReal_ofReal hp0.le, weightedBidiscMeasure_eq_prod α]
     have hmul : (fun z : ℂ × ℂ ↦ ‖f z.1 * g z.2‖ ^ p) =
         fun z : ℂ × ℂ ↦ ‖f z.1‖ ^ p * ‖g z.2‖ ^ p := by
       funext z

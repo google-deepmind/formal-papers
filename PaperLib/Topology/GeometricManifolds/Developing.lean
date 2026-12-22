@@ -33,6 +33,11 @@ holonomy, and the Ehresmann--Thurston developing theorem for `(G, X)`-manifolds,
   `TauCeti.isSMulChartedMap_simplyConnectedDevelopingMap`,
   `TauCeti.existsUnique_simplyConnectedDevelopingMap`, `TauCeti.developingMapEquiv`,
   `TauCeti.simplyConnectedDevelopingMap_real_eq_id`, `TauCeti.nontrivial_holonomyHom_addCircle_one`
+
+## References
+
+* Zhengyu Zou, *Vertex-minimal hyperbolic origami 2-torus*, arXiv:2509.18668 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,12 +72,13 @@ theorem existsUnique_smul_eventuallyEq_chartAt_overlap (a b : M) {z : M}
 `U_a ∩ U_b` to the unique `g : G` with `chartAt X b =ᶠ[𝓝 z] (g • chartAt X a ·)`. -/
 noncomputable def chartTransition (a b : M)
     (z : ↥((chartAt X a).source ∩ (chartAt X b).source)) : G :=
-  (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.2.1 z.2.2).choose
+  (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.property.1 z.property.2).choose
 
 /-- Definitional unfolding lemma for `chartTransition`. -/
 theorem chartTransition_def (a b : M) (z : ↥((chartAt X a).source ∩ (chartAt X b).source)) :
     chartTransition G X a b z =
-      (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.2.1 z.2.2).choose := (rfl)
+      (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.property.1 z.property.2).choose :=
+          (rfl)
 
 /-- Pointwise evaluation of `chartTransition G X a b` at `z : M` with explicit overlap proofs. -/
 noncomputable def chartTransitionAt (a b : M) {z : M} (ha : z ∈ (chartAt X a).source)
@@ -88,7 +94,7 @@ variable {G X}
 /-- Near `(z : M)` in `U_a ∩ U_b`, `chartAt X b` agrees with `γ_{a, b}(z) • chartAt X a`. -/
 theorem chartTransition_spec {a b : M} (z : ↥((chartAt X a).source ∩ (chartAt X b).source)) :
     chartAt X b =ᶠ[𝓝 (z : M)] fun w ↦ chartTransition G X a b z • chartAt X a w :=
-  (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.2.1 z.2.2).choose_spec.1
+  (existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.property.1 z.property.2).choose_spec.1
 
 /-- Near `z ∈ U_a ∩ U_b`, `chartAt X b` agrees with
 `chartTransitionAt G X a b ha hb • chartAt X a`. -/
@@ -102,7 +108,8 @@ theorem chartTransition_eq_iff {a b : M} {z : ↥((chartAt X a).source ∩ (char
     {g : G} :
     chartTransition G X a b z = g ↔ chartAt X b =ᶠ[𝓝 (z : M)] fun w ↦ g • chartAt X a w :=
   ⟨fun h ↦ h ▸ chartTransition_spec z, fun h ↦
-    ((existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.2.1 z.2.2).choose_spec.2 g h).symm⟩
+    ((existsUnique_smul_eventuallyEq_chartAt_overlap G X a b z.property.1
+        z.property.2).choose_spec.2 g h).symm⟩
 
 /-- Germ uniqueness characterization of `chartTransitionAt G X a b ha hb`. -/
 theorem chartTransitionAt_eq_iff {a b z : M} (ha : z ∈ (chartAt X a).source)
@@ -132,7 +139,7 @@ theorem eventually_chartTransition_eq {a b : M}
           chartTransition G X a b ⟨w, hW hw⟩ = chartTransition G X a b z := by
   obtain ⟨W₀, hW₀_eq, hW₀_open, hzW₀⟩ := eventually_nhds_iff.mp (chartTransition_spec (G := G) z)
   exact ⟨W₀ ∩ ((chartAt X a).source ∩ (chartAt X b).source),
-    hW₀_open.inter ((chartAt X a).open_source.inter (chartAt X b).open_source), ⟨hzW₀, z.2⟩,
+    hW₀_open.inter ((chartAt X a).open_source.inter (chartAt X b).open_source), ⟨hzW₀, z.property⟩,
     inter_subset_right, fun w hw ↦ ⟨hW₀_eq w hw.1,
       chartTransition_eq_iff.mpr (Filter.eventuallyEq_of_mem (hW₀_open.mem_nhds hw.1) hW₀_eq)⟩⟩
 end ImplicitGroup
@@ -141,7 +148,7 @@ end ImplicitGroup
 theorem isLocallyConstant_chartTransition (a b : M) : IsLocallyConstant (chartTransition G X a b) :=
   (IsLocallyConstant.iff_exists_open _).mpr fun z ↦ by
     obtain ⟨W, hW_eq, hW_open, hzW⟩ := eventually_nhds_iff.mp (chartTransition_spec (G := G) z)
-    exact ⟨Subtype.val ⁻¹' W, hW_open.preimage continuous_subtype_val, hzW, fun _ hwW ↦
+    exact ⟨Subtype.val ⁻¹' W, hW_open.preimage continuous_subtypeVal, hzW, fun _ hwW ↦
       chartTransition_eq_iff.mpr (Filter.eventuallyEq_of_mem (hW_open.mem_nhds hwW) hW_eq)⟩
 
 /-- Reflexivity of `chartTransitionAt` (`γ_{a, a}(z) = 1`). -/
@@ -153,7 +160,7 @@ theorem isLocallyConstant_chartTransition (a b : M) : IsLocallyConstant (chartTr
 /-- Reflexivity of `chartTransition` (`γ_{a, a}(z) = 1`). -/
 @[simp, grind =] theorem chartTransition_self (a : M)
     (z : ↥((chartAt X a).source ∩ (chartAt X a).source)) :
-    chartTransition G X a a z = 1 := chartTransitionAt_self G X a z.2.1
+    chartTransition G X a a z = 1 := chartTransitionAt_self G X a z.property.1
 
 /-- **Triple-Overlap Cocycle Identity**: `γ_{b, c}(z) * γ_{a, b}(z) = γ_{a, c}(z)` on overlaps. -/
 theorem chartTransitionAt_mul_chartTransitionAt (a b c : M) {z : M} (ha : z ∈ (chartAt X a).source)
@@ -233,26 +240,27 @@ noncomputable def localChartTransportFunctor (a : M) :
     _root_.FundamentalGroupoid ↥(chartAt X a).source ⥤ CategoryTheory.SingleObj Gᵐᵒᵖ where
   obj _ := CategoryTheory.SingleObj.star Gᵐᵒᵖ
   map {x y} _ := MulOpposite.op
-    (chartTransitionAt G X a x.as.1 x.as.2 (mem_chart_source X x.as.1) *
-      chartTransitionAt G X y.as.1 a (mem_chart_source X y.as.1) y.as.2)
+    (chartTransitionAt G X a x.as.val x.as.property (mem_chart_source X x.as.val) *
+      chartTransitionAt G X y.as.val a (mem_chart_source X y.as.val) y.as.property)
   map_id x := by
     rw [CategoryTheory.SingleObj.id_as_one, ← MulOpposite.op_one]; congr 1
-    rw [chartTransitionAt_mul_chartTransitionAt G X x.as.1 a x.as.1
-      (mem_chart_source X x.as.1) x.as.2 (mem_chart_source X x.as.1), chartTransitionAt_self]
+    rw [chartTransitionAt_mul_chartTransitionAt G X x.as.val a x.as.val
+      (mem_chart_source X x.as.val) x.as.property
+          (mem_chart_source X x.as.val), chartTransitionAt_self]
   map_comp {x y z} _ _ := by
     rw [CategoryTheory.SingleObj.comp_as_mul, ← MulOpposite.op_mul]; congr 1
-    have hmid : chartTransitionAt G X y.as.1 a (mem_chart_source X y.as.1) y.as.2 *
-        chartTransitionAt G X a y.as.1 y.as.2 (mem_chart_source X y.as.1) = 1 := by
-      rw [chartTransitionAt_mul_chartTransitionAt G X a y.as.1 a
-        y.as.2 (mem_chart_source X y.as.1) y.as.2, chartTransitionAt_self]
-    rw [mul_assoc, ← mul_assoc (chartTransitionAt G X y.as.1 a _ _), hmid, one_mul]
+    have hmid : chartTransitionAt G X y.as.val a (mem_chart_source X y.as.val) y.as.property *
+        chartTransitionAt G X a y.as.val y.as.property (mem_chart_source X y.as.val) = 1 := by
+      rw [chartTransitionAt_mul_chartTransitionAt G X a y.as.val a
+        y.as.property (mem_chart_source X y.as.val) y.as.property, chartTransitionAt_self]
+    rw [mul_assoc, ← mul_assoc (chartTransitionAt G X y.as.val a _ _), hmid, one_mul]
 
 /-- Evaluation of `(localChartTransportFunctor G X a).map q` as an opposite transition product. -/
 theorem localChartTransportFunctor_map (a : M)
     {x y : _root_.FundamentalGroupoid ↥(chartAt X a).source} (q : x ⟶ y) :
     (localChartTransportFunctor G X a).map q = MulOpposite.op
-      (chartTransitionAt G X a x.as.1 x.as.2 (mem_chart_source X x.as.1) *
-        chartTransitionAt G X y.as.1 a (mem_chart_source X y.as.1) y.as.2) := (rfl)
+      (chartTransitionAt G X a x.as.val x.as.property (mem_chart_source X x.as.val) *
+        chartTransitionAt G X y.as.val a (mem_chart_source X y.as.val) y.as.property) := (rfl)
 
 /-- Overlap compatibility of `localChartTransportFunctor` on `U_a ∩ U_b`. -/
 theorem localChartTransportFunctor_compat (a b : M) :
@@ -267,25 +275,27 @@ theorem localChartTransportFunctor_compat (a b : M) :
     Category.id_comp, Category.comp_id]; congr 1
   induction q using Path.Homotopic.Quotient.ind with
   | mk η =>
-    have hconst := chartTransitionAt_eq_of_path G X (η.map continuous_subtype_val)
-      (fun t ↦ (η t).2.2) (fun t ↦ (η t).2.1)
-    have h₁ := chartTransitionAt_mul_chartTransitionAt G X b a x.as.1
-      x.as.2.2 x.as.2.1 (mem_chart_source X x.as.1)
-    have h₂ := chartTransitionAt_mul_chartTransitionAt G X y.as.1 a b
-      (mem_chart_source X y.as.1) y.as.2.1 y.as.2.2
-    have hinv : chartTransitionAt G X b a y.as.2.2 y.as.2.1 *
-        chartTransitionAt G X a b y.as.2.1 y.as.2.2 = 1 := by
-      rw [chartTransitionAt_mul_chartTransitionAt G X a b a y.as.2.1 y.as.2.2 y.as.2.1,
+    have hconst := chartTransitionAt_eq_of_path G X (η.map continuous_subtypeVal)
+      (fun t ↦ (η t).property.2) (fun t ↦ (η t).property.1)
+    have h₁ := chartTransitionAt_mul_chartTransitionAt G X b a x.as.val
+      x.as.property.2 x.as.property.1 (mem_chart_source X x.as.val)
+    have h₂ := chartTransitionAt_mul_chartTransitionAt G X y.as.val a b
+      (mem_chart_source X y.as.val) y.as.property.1 y.as.property.2
+    have hinv : chartTransitionAt G X b a y.as.property.2 y.as.property.1 *
+        chartTransitionAt G X a b y.as.property.1 y.as.property.2 = 1 := by
+      rw [chartTransitionAt_mul_chartTransitionAt G X a b a y.as.property.1 y.as.property.2
+          y.as.property.1,
         chartTransitionAt_self]
-    calc chartTransitionAt G X a x.as.1 x.as.2.1 (mem_chart_source X x.as.1) *
-          chartTransitionAt G X y.as.1 a (mem_chart_source X y.as.1) y.as.2.1
-        = (chartTransitionAt G X a x.as.1 x.as.2.1 (mem_chart_source X x.as.1) *
-            chartTransitionAt G X b a x.as.2.2 x.as.2.1) *
-            (chartTransitionAt G X a b y.as.2.1 y.as.2.2 *
-              chartTransitionAt G X y.as.1 a (mem_chart_source X y.as.1) y.as.2.1) := by
-          rw [hconst, ← mul_assoc, mul_assoc (chartTransitionAt G X a x.as.1 _ _), hinv, mul_one]
-      _ = chartTransitionAt G X b x.as.1 x.as.2.2 (mem_chart_source X x.as.1) *
-            chartTransitionAt G X y.as.1 b (mem_chart_source X y.as.1) y.as.2.2 := by rw [h₁, h₂]
+    calc chartTransitionAt G X a x.as.val x.as.property.1 (mem_chart_source X x.as.val) *
+          chartTransitionAt G X y.as.val a (mem_chart_source X y.as.val) y.as.property.1
+        = (chartTransitionAt G X a x.as.val x.as.property.1 (mem_chart_source X x.as.val) *
+            chartTransitionAt G X b a x.as.property.2 x.as.property.1) *
+            (chartTransitionAt G X a b y.as.property.1 y.as.property.2 *
+              chartTransitionAt G X y.as.val a (mem_chart_source X y.as.val) y.as.property.1) := by
+          rw [hconst, ← mul_assoc, mul_assoc (chartTransitionAt G X a x.as.val _ _), hinv, mul_one]
+      _ = chartTransitionAt G X b x.as.val x.as.property.2 (mem_chart_source X x.as.val) *
+            chartTransitionAt G X y.as.val b (mem_chart_source X y.as.val) y.as.property.2 := by
+                rw [h₁, h₂]
 
 variable (M) in
 /-- Global fundamental-groupoid transport functor `Π₁(M) ⥤ SingleObj Gᵐᵒᵖ` glued over charts. -/
@@ -444,7 +454,7 @@ private theorem prefix_subpath_transport_eq
       let kr : Fin (m + 1) := ⟨r, Nat.lt_succ_of_le hr⟩
       pathTransport G X (Path.Homotopic.Quotient.mk (α.subpath (part.t 0) (part.t kr))) =
         ((List.ofFn fun j : Fin r ↦
-          let kj : Fin (m + 1) := ⟨j.1, by omega⟩
+          let kj : Fin (m + 1) := ⟨j.val, by omega⟩
           chartTransitionAt G X (subdivCenter x y b kj.succ) (subdivCenter x y b kj.castSucc)
             (mem_subdivCenter_right (X := X) α part b hb kj)
             (mem_subdivCenter_left (X := X) α part b hb kj)).prod) *
@@ -619,14 +629,16 @@ variable (G X : Type*) [Group G] [TopologicalSpace X] [MulAction G X] [Continuou
 
 namespace UniversalCover
 
-/-- Pulling back charts along `UniversalCover.proj` equips `UniversalCover x₀` with a
-`(G, X)`-manifold structure. -/
-instance instHasGroupoidSMulGroupoid {M : Type*} [TopologicalSpace M]
+omit [IsAnalyticalSMul G X] in
+/-- Pulling back charts along `UniversalCover.proj` makes every transition map between preferred
+charts of `UniversalCover x₀` lie in `smulGroupoid G X`. -/
+theorem compatible_chartAt_smulGroupoid {M : Type*} [TopologicalSpace M]
     [ChartedSpace X M] [HasGroupoid M (smulGroupoid G X)] [LocallyPathConnectedSpace M]
-    [SemilocallySimplyConnectedSpace M] (x₀ : M) :
-    HasGroupoid (_root_.TauCeti.UniversalCover x₀) (smulGroupoid G X) :=
-  (_root_.TauCeti.UniversalCover.isCoveringMap x₀).isLocalHomeomorph.hasGroupoid_chartedSpaceComap
-    (smulGroupoid G X)
+    [SemilocallySimplyConnectedSpace M] (x₀ : M)
+    (e₁ e₂ : _root_.TauCeti.UniversalCover x₀) :
+    (chartAt X e₁).symm.trans (chartAt X e₂) ∈ smulGroupoid G X :=
+  (_root_.TauCeti.UniversalCover.isCoveringMap x₀).isLocalHomeomorph
+    |>.compatible_chartAt_chartedSpaceComap (smulGroupoid G X) e₁ e₂
 
 end UniversalCover
 
@@ -650,9 +662,10 @@ private theorem eventually_exists_path_universalCover {M : Type*} [TopologicalSp
       ⟨fun t ↦ L (η t), L.continuousOn.comp_continuous η.continuous fun t ↦ (hWV (hηW t)).1⟩
     let δ : Path (BasedPath.endpoint (BasedPath.ofPath α)) u.proj :=
       η.cast (BasedPath.endpoint_ofPath α) rfl
-    have hΓ_eq : Γ = (UniversalCover.isCoveringMap x₀).liftPath δ
+    have hΓ_eq : Γ = (UniversalCover.isCoveringMap x₀).liftPath δ.toContinuousMap
         (UniversalCover.ofBasedPath x₀ (BasedPath.ofPath α)) (by simp) :=
-      ((UniversalCover.isCoveringMap x₀).eq_liftPath_iff' (γ := δ) (Γ := Γ) (by simp)).mpr
+      ((UniversalCover.isCoveringMap x₀).eq_liftPath_iff' (γ := δ.toContinuousMap)
+        (Γ := Γ) (by simp)).mpr
         ⟨by ext t; exact hp.apply_localInverseAt_of_mem (hWV (hηW t)).1, by
           change L (η 0) = _; rw [η.source, hp.localInverseAt_apply_self,
             UniversalCover.ofBasedPath_ofPath]⟩
@@ -672,11 +685,11 @@ private noncomputable def smulDevelopingMapEquiv [T2Space X] {N : Type*} [Topolo
     [ChartedSpace X N] [Nonempty N] [PreconnectedSpace N] {D₀ : N → X}
     (hD₀ : IsSMulChartedMap G X D₀) : G ≃ {D : N → X // IsSMulChartedMap G X D} where
   toFun g := ⟨fun u ↦ g • D₀ u, hD₀.const_smul g⟩
-  invFun D := (existsUnique_smul_comp_of_isSMulChartedMap hD₀ D.2).choose
+  invFun D := (existsUnique_smul_comp_of_isSMulChartedMap hD₀ D.property).choose
   left_inv g := ((existsUnique_smul_comp_of_isSMulChartedMap hD₀
     (hD₀.const_smul g)).choose_spec.2 g fun _ ↦ rfl).symm
   right_inv D := Subtype.ext <| funext fun u ↦
-    ((existsUnique_smul_comp_of_isSMulChartedMap hD₀ D.2).choose_spec.1 u).symm
+    ((existsUnique_smul_comp_of_isSMulChartedMap hD₀ D.property).choose_spec.1 u).symm
 
 section UniversalCoverDeveloping
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace X M] [HasGroupoid M (smulGroupoid G X)]
@@ -806,14 +819,14 @@ noncomputable def universalDevelopingMapEquiv (x₀ : M) :
 /-- Forward evaluation of `universalDevelopingMapEquiv G X x₀ g` at `e`. -/
 @[simp, grind =]
 theorem universalDevelopingMapEquiv_apply (x₀ : M) (g : G) (e : UniversalCover x₀) :
-    (universalDevelopingMapEquiv G X x₀ g).1 e = g • universalDevelopingMap G X x₀ e := (rfl)
+    (universalDevelopingMapEquiv G X x₀ g).val e = g • universalDevelopingMap G X x₀ e := (rfl)
 
 /-- The unique element `(universalDevelopingMapEquiv G X x₀).symm D : G` translates
 `universalDevelopingMap G X x₀` onto `D.1`. -/
 @[simp, grind =] theorem universalDevelopingMapEquiv_symm_smul (x₀ : M)
     (D : {D : UniversalCover x₀ → X // IsSMulChartedMap G X D}) (e : UniversalCover x₀) :
-    (universalDevelopingMapEquiv G X x₀).symm D • universalDevelopingMap G X x₀ e = D.1 e :=
-  congrArg (fun F : {D : UniversalCover x₀ → X // IsSMulChartedMap G X D} ↦ F.1 e)
+    (universalDevelopingMapEquiv G X x₀).symm D • universalDevelopingMap G X x₀ e = D.val e :=
+  congrArg (fun F : {D : UniversalCover x₀ → X // IsSMulChartedMap G X D} ↦ F.val e)
     ((universalDevelopingMapEquiv G X x₀).apply_symm_apply D)
 
 /-- Postcomposing `universalDevelopingMap` by `g • ·` conjugates `holonomyHom` by `g`. -/
@@ -911,14 +924,14 @@ noncomputable def developingMapEquiv (x₀ : M) : G ≃ {D : M → X // IsSMulCh
 
 /-- Forward evaluation of `developingMapEquiv G X x₀ g` at `p`. -/
 @[simp, grind =] theorem developingMapEquiv_apply (x₀ : M) (g : G) (p : M) :
-    (developingMapEquiv G X x₀ g).1 p = g • simplyConnectedDevelopingMap G X x₀ p := (rfl)
+    (developingMapEquiv G X x₀ g).val p = g • simplyConnectedDevelopingMap G X x₀ p := (rfl)
 
 /-- The unique element `(developingMapEquiv G X x₀).symm D : G` translates
 `simplyConnectedDevelopingMap G X x₀` onto `D.1`. -/
 @[simp, grind =] theorem developingMapEquiv_symm_smul (x₀ : M)
     (D : {D : M → X // IsSMulChartedMap G X D}) (p : M) :
-    (developingMapEquiv G X x₀).symm D • simplyConnectedDevelopingMap G X x₀ p = D.1 p :=
-  congrArg (fun F : {D : M → X // IsSMulChartedMap G X D} ↦ F.1 p)
+    (developingMapEquiv G X x₀).symm D • simplyConnectedDevelopingMap G X x₀ p = D.val p :=
+  congrArg (fun F : {D : M → X // IsSMulChartedMap G X D} ↦ F.val p)
     ((developingMapEquiv G X x₀).apply_symm_apply D)
 end HausdorffSimplyConnected
 end SimplyConnectedDeveloping
@@ -973,7 +986,7 @@ theorem isSMulChartedMap_coe_addCircle (p : ℝ) [Fact (0 < p)] :
 
 private noncomputable def addCircleUnitLoop : Path (0 : AddCircle (1 : ℝ)) 0 :=
   ⟨⟨fun t ↦ ((t : ℝ) : AddCircle (1 : ℝ)),
-    (AddCircle.contMDiff_coe (1 : ℝ) 0).continuous.comp continuous_subtype_val⟩, by simp,
+    (AddCircle.contMDiff_coe (1 : ℝ) 0).continuous.comp continuous_subtypeVal⟩, by simp,
     AddCircle.coe_period (1 : ℝ)⟩
 
 /-- Non-triviality witness on `AddCircle (1 : ℝ)` (`[Nontrivial]`): the `(Multiplicative ℝ, ℝ)`
@@ -1010,7 +1023,7 @@ theorem nontrivial_holonomyHom_addCircle_one :
       hct, sub_zero, add_comm]
   have hF1 : F 1 = UniversalCover.mk x₀ (Path.Homotopic.Quotient.mk addCircleUnitLoop) := by
     simpa only [Function.comp_apply, Icc.coe_one, UniversalCover.ofBasedPath_ofPath] using
-      UniversalCover.apply_one_eq_ofBasedPath (F.continuous.comp continuous_subtype_val)
+      UniversalCover.apply_one_eq_ofBasedPath (F.continuous.comp continuous_subtypeVal)
         (BasedPath.ofPath addCircleUnitLoop) (fun s ↦ congrFun hF_proj (s : ℝ)) (by
           change F 0 = _; rw [hF0]; dsimp only [e₀]
           rw [UniversalCover.basepointLift_coe, ← BasedPath.ofPath_refl,

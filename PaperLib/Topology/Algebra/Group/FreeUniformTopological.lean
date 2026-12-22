@@ -68,6 +68,8 @@ are proved unconditionally under standard Lean axioms.
   McGraw-Hill International Book Company, 1981, `Zbl 0489.22001`.
 * A. Markov, *On free topological groups*, Izv. Akad. Nauk SSSR Ser. Mat. **9** (1945), 3–64,
   `Zbl 0061.04210`.
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -216,11 +218,11 @@ instance instTopologicalSpace : TopologicalSpace (FreeUniformTopologicalGroup X)
       ∃ ht : @IsTopologicalGroup (FreeUniformTopologicalGroup X) t _,
         @UniformContinuous X (FreeUniformTopologicalGroup X) uX
           (@IsTopologicalGroup.twoSidedUniformSpace (FreeUniformTopologicalGroup X) _ t ht) of },
-    p.1
+    p.val
 
 /-- `FreeUniformTopologicalGroup X` is a topological group. -/
 instance instIsTopologicalGroup : IsTopologicalGroup (FreeUniformTopologicalGroup X) :=
-  isTopologicalGroup_iInf fun p ↦ p.2.choose
+  isTopologicalGroup_iInf fun p ↦ p.property.choose
 
 /-- The canonical insertion `of : X → FreeUniformTopologicalGroup X` is uniformly continuous into
 the bilateral uniformity. -/
@@ -236,7 +238,7 @@ theorem uniformContinuous_of :
   have : Finite I := hI_fin
   have hEach : ∀ i : I, { p : X × X | (of p.1)⁻¹ * of p.2 ∈ V i ∧
       of p.2 * (of p.1)⁻¹ ∈ V i } ∈ 𝓤 X := fun i ↦
-    i.1.2.choose_spec (by
+    i.val.property.choose_spec (by
       rw [IsTopologicalGroup.mem_uniformity_twoSided_iff]
       exact ⟨V i, hV_mem i, Set.Subset.rfl⟩)
   refine Filter.mem_of_superset (Filter.iInter_mem.mpr hEach) ?_
@@ -263,7 +265,7 @@ theorem topologicalSpace_le (t : TopologicalSpace (FreeUniformTopologicalGroup X
       ∃ ht : @IsTopologicalGroup (FreeUniformTopologicalGroup X) t _,
         @UniformContinuous X (FreeUniformTopologicalGroup X) uX
           (@IsTopologicalGroup.twoSidedUniformSpace (FreeUniformTopologicalGroup X) _ t ht) of } ↦
-      p.1)
+      p.val)
     ⟨t, ht, hof⟩
 
 end Basic
@@ -362,19 +364,19 @@ uniformity) and continuous group homomorphisms `FreeUniformTopologicalGroup X �
 def liftEquiv :
     { f : X → G // @UniformContinuous X G uX (IsTopologicalGroup.twoSidedUniformSpace G) f } ≃
       (FreeUniformTopologicalGroup X →ₜ* G) where
-  toFun f := lift f.2
+  toFun f := lift f.property
   invFun φ := ⟨φ ∘ of, (continuous_iff_uniformContinuous_comp_of φ.toMonoidHom).mp φ.continuous⟩
-  left_inv f := Subtype.ext (funext fun x ↦ lift_of f.2 x)
+  left_inv f := Subtype.ext (funext fun x ↦ lift_of f.property x)
   right_inv φ := (lift_unique _ φ fun _ ↦ rfl).symm
 
 @[simp]
 theorem liftEquiv_apply
     (f : { f : X → G // @UniformContinuous X G uX (IsTopologicalGroup.twoSidedUniformSpace G) f }) :
-    liftEquiv f = lift f.2 := rfl
+    liftEquiv f = lift f.property := rfl
 
 @[simp]
 theorem liftEquiv_symm_apply (φ : FreeUniformTopologicalGroup X →ₜ* G) (x : X) :
-    (liftEquiv.symm φ).1 x = φ (of x) := rfl
+    (liftEquiv.symm φ).val x = φ (of x) := rfl
 
 /-- Functorial action of a uniformly continuous map `f : X → Y` on free uniform topological
 groups. -/
@@ -443,22 +445,15 @@ theorem congr_symm {Y : Type v} [UniformSpace Y] (e : X ≃ᵤ Y) :
 
 @[simp]
 theorem congr_refl :
-    congr (UniformEquiv.refl X) = ContinuousMulEquiv.refl (FreeUniformTopologicalGroup X) := by
-  have h : (congr (UniformEquiv.refl X) : FreeUniformTopologicalGroup X →ₜ*
-      FreeUniformTopologicalGroup X) = ContinuousMonoidHom.id _ :=
-    hom_ext fun a ↦ by simp
-  exact ContinuousMulEquiv.ext fun x ↦ DFunLike.congr_fun h x
+    congr (UniformEquiv.refl X) = ContinuousMulEquiv.refl (FreeUniformTopologicalGroup X) :=
+  ContinuousMulEquiv.ext fun w ↦ DFunLike.congr_fun (map_id (X := X)) w
 
 /-- Compatibility of `congr` with composition of uniform equivalences. -/
 theorem congr_trans {Y : Type v} [UniformSpace Y] {Z : Type w} [UniformSpace Z]
     (e₁ : X ≃ᵤ Y) (e₂ : Y ≃ᵤ Z) :
-    congr (e₁.trans e₂) = (congr e₁).trans (congr e₂) := by
-  have h : (congr (e₁.trans e₂) : FreeUniformTopologicalGroup X →ₜ*
-      FreeUniformTopologicalGroup Z) =
-      (congr e₂ : FreeUniformTopologicalGroup Y →ₜ* FreeUniformTopologicalGroup Z).comp
-        (congr e₁ : FreeUniformTopologicalGroup X →ₜ* FreeUniformTopologicalGroup Y) :=
-    hom_ext fun a ↦ by simp
-  exact ContinuousMulEquiv.ext fun x ↦ DFunLike.congr_fun h x
+    congr (e₁.trans e₂) = (congr e₁).trans (congr e₂) :=
+  ContinuousMulEquiv.ext fun w ↦
+    DFunLike.congr_fun (map_comp e₂.uniformContinuous e₁.uniformContinuous) w
 
 /-- If `X` carries the discrete uniformity, then `FreeUniformTopologicalGroup X` is discrete. -/
 theorem discreteTopology_of_discreteTopology (hu : uX = ⊥) :
@@ -491,7 +486,7 @@ structure FreeUniformAbelianTopologicalGroup (X : Type u) [UniformSpace X] : Typ
   /-- Construct an element of `FreeUniformAbelianTopologicalGroup X` from `FreeAbelianGroup X`. -/
   ofFreeAbelianGroup ::
   /-- The underlying element of the abstract free abelian group `FreeAbelianGroup X`. -/
-  val : FreeAbelianGroup X
+  val : FreeAddCommGroup X
 
 namespace FreeUniformAbelianTopologicalGroup
 
@@ -524,7 +519,7 @@ instance instInhabited : Inhabited (FreeUniformAbelianTopologicalGroup X) := ⟨
 
 /-- Canonical algebraic isomorphism with `FreeAbelianGroup X`. -/
 @[expose]
-def toFreeAbelianGroup : FreeUniformAbelianTopologicalGroup X ≃+ FreeAbelianGroup X where
+def toFreeAbelianGroup : FreeUniformAbelianTopologicalGroup X ≃+ FreeAddCommGroup X where
   toFun := val
   invFun := ofFreeAbelianGroup
   left_inv _ := rfl
@@ -533,23 +528,23 @@ def toFreeAbelianGroup : FreeUniformAbelianTopologicalGroup X ≃+ FreeAbelianGr
 
 /-- The canonical insertion of generators `X → FreeUniformAbelianTopologicalGroup X`. -/
 @[expose]
-def of (x : X) : FreeUniformAbelianTopologicalGroup X := ⟨FreeAbelianGroup.of x⟩
+def of (x : X) : FreeUniformAbelianTopologicalGroup X := ⟨FreeAddCommGroup.of x⟩
 
 @[simp]
 theorem toFreeAbelianGroup_of (x : X) :
-    toFreeAbelianGroup (of x) = FreeAbelianGroup.of x := rfl
+    toFreeAbelianGroup (of x) = FreeAddCommGroup.of x := rfl
 
 @[simp]
 theorem toFreeAbelianGroup_symm_of (x : X) :
-    toFreeAbelianGroup.symm (FreeAbelianGroup.of x) = of x := rfl
+    toFreeAbelianGroup.symm (FreeAddCommGroup.of x) = of x := rfl
 
 /-- The canonical insertion `of : X → FreeUniformAbelianTopologicalGroup X` is injective. -/
 theorem of_injective : Function.Injective (of : X → FreeUniformAbelianTopologicalGroup X) :=
-  fun _ _ h ↦ FreeAbelianGroup.of_injective (congrArg val h)
+  fun _ _ h ↦ FreeAddCommGroup.of_injective (congrArg val h)
 
 @[simp]
 theorem of_ne_zero (x : X) : of x ≠ 0 :=
-  fun h ↦ FreeAbelianGroup.of_ne_zero x (congrArg val h)
+  fun h ↦ FreeAddCommGroup.of_ne_zero x (congrArg val h)
 
 @[simp]
 theorem zero_ne_of (x : X) : (0 : FreeUniformAbelianTopologicalGroup X) ≠ of x :=
@@ -569,7 +564,7 @@ theorem closure_range_of :
     AddSubgroup.closure (Set.range (of : X → FreeUniformAbelianTopologicalGroup X)) = ⊤ := by
   refine eq_top_iff.mpr fun ⟨w⟩ hw ↦ ?_
   clear hw
-  induction w using FreeAbelianGroup.induction_on with
+  induction w using FreeAddCommGroup.induction_on with
   | zero => exact zero_mem _
   | of x => exact AddSubgroup.subset_closure ⟨x, rfl⟩
   | neg _ hx => exact neg_mem hx
@@ -583,12 +578,12 @@ instance instTopologicalSpace : TopologicalSpace (FreeUniformAbelianTopologicalG
         @UniformContinuous X (FreeUniformAbelianTopologicalGroup X) uX
           (@IsTopologicalAddGroup.twoSidedUniformSpace
             (FreeUniformAbelianTopologicalGroup X) _ t ht) of },
-    p.1
+    p.val
 
 /-- `FreeUniformAbelianTopologicalGroup X` is a topological additive group. -/
 instance instIsTopologicalAddGroup :
     IsTopologicalAddGroup (FreeUniformAbelianTopologicalGroup X) :=
-  isTopologicalAddGroup_iInf fun p ↦ p.2.choose
+  isTopologicalAddGroup_iInf fun p ↦ p.property.choose
 
 /-- The canonical insertion `of : X → FreeUniformAbelianTopologicalGroup X` is uniformly continuous
 into the bilateral uniformity. -/
@@ -604,7 +599,7 @@ theorem uniformContinuous_of :
   have : Finite I := hI_fin
   have hEach : ∀ i : I, { p : X × X | -of p.1 + of p.2 ∈ V i ∧
       of p.2 + -of p.1 ∈ V i } ∈ 𝓤 X := fun i ↦
-    i.1.2.choose_spec (by
+    i.val.property.choose_spec (by
       rw [IsTopologicalAddGroup.mem_uniformity_twoSided_iff]
       exact ⟨V i, hV_mem i, Set.Subset.rfl⟩)
   refine Filter.mem_of_superset (Filter.iInter_mem.mpr hEach) ?_
@@ -633,7 +628,7 @@ theorem topologicalSpace_le (t : TopologicalSpace (FreeUniformAbelianTopological
         @UniformContinuous X (FreeUniformAbelianTopologicalGroup X) uX
           (@IsTopologicalAddGroup.twoSidedUniformSpace
             (FreeUniformAbelianTopologicalGroup X) _ t ht) of } ↦
-      p.1)
+      p.val)
     ⟨t, ht, hof⟩
 
 end Basic
@@ -651,9 +646,9 @@ theorem hom_ext {φ ψ : FreeUniformAbelianTopologicalGroup X →ₜ+ A}
   apply ContinuousAddMonoidHom.toAddMonoidHom_injective
   have hcomp : φ.toAddMonoidHom.comp toFreeAbelianGroup.symm.toAddMonoidHom =
       ψ.toAddMonoidHom.comp toFreeAbelianGroup.symm.toAddMonoidHom :=
-    FreeAbelianGroup.lift_ext _ _ h
+    FreeAddCommGroup.lift_ext _ _ h
   ext w
-  exact congrArg (fun f : FreeAbelianGroup X →+ A ↦ f w.val) hcomp
+  exact congrArg (fun f : FreeAddCommGroup X →+ A ↦ f w.val) hcomp
 
 end HomExt
 
@@ -691,18 +686,18 @@ to a continuous additive group homomorphism `FreeUniformAbelianTopologicalGroup 
 def lift {f : X → A}
     (hf : @UniformContinuous X A uX (IsTopologicalAddGroup.twoSidedUniformSpace A) f) :
     FreeUniformAbelianTopologicalGroup X →ₜ+ A where
-  toAddMonoidHom := (FreeAbelianGroup.lift f).comp toFreeAbelianGroup.toAddMonoidHom
+  toAddMonoidHom := (FreeAddCommGroup.lift f).comp toFreeAbelianGroup.toAddMonoidHom
   continuous_toFun := by
     refine (continuous_iff_uniformContinuous_comp_of _).mpr ?_
-    have hcomp : (⇑((FreeAbelianGroup.lift f).comp toFreeAbelianGroup.toAddMonoidHom)) ∘ of = f :=
-      funext (FreeAbelianGroup.lift_apply_of f)
+    have hcomp : (⇑((FreeAddCommGroup.lift f).comp toFreeAbelianGroup.toAddMonoidHom)) ∘ of = f :=
+      funext (FreeAddCommGroup.lift_apply_of f)
     exact hcomp.symm ▸ hf
 
 @[simp]
 theorem lift_of {f : X → A}
     (hf : @UniformContinuous X A uX (IsTopologicalAddGroup.twoSidedUniformSpace A) f) (x : X) :
     lift hf (of x) = f x :=
-  FreeAbelianGroup.lift_apply_of f x
+  FreeAddCommGroup.lift_apply_of f x
 
 /-- Uniqueness of the universal lift out of `FreeUniformAbelianTopologicalGroup X`. -/
 theorem lift_unique {f : X → A}
@@ -734,21 +729,21 @@ uniformity) and continuous additive homomorphisms `FreeUniformAbelianTopological
 def liftEquiv :
     { f : X → A // @UniformContinuous X A uX (IsTopologicalAddGroup.twoSidedUniformSpace A) f } ≃
       (FreeUniformAbelianTopologicalGroup X →ₜ+ A) where
-  toFun f := lift f.2
+  toFun f := lift f.property
   invFun φ :=
     ⟨φ ∘ of, (continuous_iff_uniformContinuous_comp_of φ.toAddMonoidHom).mp φ.continuous⟩
-  left_inv f := Subtype.ext (funext fun x ↦ lift_of f.2 x)
+  left_inv f := Subtype.ext (funext fun x ↦ lift_of f.property x)
   right_inv φ := (lift_unique _ φ fun _ ↦ rfl).symm
 
 @[simp]
 theorem liftEquiv_apply
     (f : { f : X → A //
       @UniformContinuous X A uX (IsTopologicalAddGroup.twoSidedUniformSpace A) f }) :
-    liftEquiv f = lift f.2 := rfl
+    liftEquiv f = lift f.property := rfl
 
 @[simp]
 theorem liftEquiv_symm_apply (φ : FreeUniformAbelianTopologicalGroup X →ₜ+ A) (x : X) :
-    (liftEquiv.symm φ).1 x = φ (of x) := rfl
+    (liftEquiv.symm φ).val x = φ (of x) := rfl
 
 /-- Functorial action of a uniformly continuous map `f : X → Y` on free uniform abelian
 topological groups. -/
@@ -818,24 +813,15 @@ theorem congr_symm {Y : Type v} [UniformSpace Y] (e : X ≃ᵤ Y) :
 @[simp]
 theorem congr_refl :
     congr (UniformEquiv.refl X) =
-      ContinuousAddEquiv.refl (FreeUniformAbelianTopologicalGroup X) := by
-  have h : (congr (UniformEquiv.refl X) : FreeUniformAbelianTopologicalGroup X →ₜ+
-      FreeUniformAbelianTopologicalGroup X) = ContinuousAddMonoidHom.id _ :=
-    hom_ext fun a ↦ by simp
-  exact ContinuousAddEquiv.ext fun x ↦ DFunLike.congr_fun h x
+      ContinuousAddEquiv.refl (FreeUniformAbelianTopologicalGroup X) :=
+  ContinuousAddEquiv.ext fun w ↦ DFunLike.congr_fun (map_id (X := X)) w
 
 /-- Compatibility of `congr` with composition of uniform equivalences. -/
 theorem congr_trans {Y : Type v} [UniformSpace Y] {Z : Type w} [UniformSpace Z]
     (e₁ : X ≃ᵤ Y) (e₂ : Y ≃ᵤ Z) :
-    congr (e₁.trans e₂) = (congr e₁).trans (congr e₂) := by
-  have h : (congr (e₁.trans e₂) : FreeUniformAbelianTopologicalGroup X →ₜ+
-      FreeUniformAbelianTopologicalGroup Z) =
-      (congr e₂ : FreeUniformAbelianTopologicalGroup Y →ₜ+
-          FreeUniformAbelianTopologicalGroup Z).comp
-        (congr e₁ : FreeUniformAbelianTopologicalGroup X →ₜ+
-          FreeUniformAbelianTopologicalGroup Y) :=
-    hom_ext fun a ↦ by simp
-  exact ContinuousAddEquiv.ext fun x ↦ DFunLike.congr_fun h x
+    congr (e₁.trans e₂) = (congr e₁).trans (congr e₂) :=
+  ContinuousAddEquiv.ext fun w ↦
+    DFunLike.congr_fun (map_comp e₂.uniformContinuous e₁.uniformContinuous) w
 
 /-- If `X` carries the discrete uniformity, then `FreeUniformAbelianTopologicalGroup X` is
 discrete. -/
@@ -884,11 +870,11 @@ theorem toFreeUniformAbelian_of (x : X) :
 /-- The canonical abelianization `toFreeUniformAbelian X` is surjective. -/
 theorem toFreeUniformAbelian_surjective : Function.Surjective (toFreeUniformAbelian X) := by
   rintro ⟨a⟩
-  have hmem : ∀ b : FreeAbelianGroup X,
+  have hmem : ∀ b : FreeAddCommGroup X,
       ∃ w : FreeUniformTopologicalGroup X,
         Multiplicative.toAdd (toFreeUniformAbelian X w) = ⟨b⟩ := by
     intro b
-    induction b using FreeAbelianGroup.induction_on with
+    induction b using FreeAddCommGroup.induction_on with
     | zero =>
       refine ⟨1, ?_⟩
       rw [map_one, toAdd_one]
@@ -974,9 +960,9 @@ theorem toFreeAbelian_of (x : X) :
 theorem toFreeAbelian_bijective : Function.Bijective (toFreeAbelian X) := by
   have hcomp : toFreeAbelianGroup.toAddMonoidHom.comp (toFreeAbelian X).toAddMonoidHom =
       (@FreeAbelianTopologicalGroup.toFreeAbelianGroup X uX.toTopologicalSpace).toAddMonoidHom :=
-    FreeAbelianGroup.lift_ext _ _ fun x ↦ by
+    FreeAddCommGroup.lift_ext _ _ fun x ↦ by
       change toFreeAbelianGroup (toFreeAbelian X (@FreeAbelianTopologicalGroup.of X _ x)) =
-        FreeAbelianGroup.of x
+        FreeAddCommGroup.of x
       simp [toFreeAbelian_of]
   have heq :
       (toFreeAbelian X : FreeAbelianTopologicalGroup X → FreeUniformAbelianTopologicalGroup X) =
@@ -1000,7 +986,7 @@ namespace TopologicalSpace
 uniformities on `X` whose induced topology is at most `‹TopologicalSpace X›`. -/
 @[expose, instance_reducible]
 def fineUniformity (X : Type u) [t : TopologicalSpace X] : UniformSpace X :=
-  ⨅ u : { u : UniformSpace X // t ≤ u.toTopologicalSpace }, u.1
+  ⨅ u : { u : UniformSpace X // t ≤ u.toTopologicalSpace }, u.val
 
 /-- The fine uniformity induces the given topology whenever `X` is uniformizable. -/
 theorem fineUniformity_toTopologicalSpace {X : Type u} [u₀ : UniformSpace X] :
@@ -1009,7 +995,7 @@ theorem fineUniformity_toTopologicalSpace {X : Type u} [u₀ : UniformSpace X] :
   · rw [fineUniformity, _root_.UniformSpace.toTopologicalSpace_iInf]
     exact iInf_le_of_le ⟨u₀, le_rfl⟩ le_rfl
   · rw [fineUniformity, _root_.UniformSpace.toTopologicalSpace_iInf]
-    exact le_iInf fun u ↦ u.2
+    exact le_iInf fun u ↦ u.property
 
 /-- On any completely regular space (in particular any Tychonoff or compact Hausdorff space),
 `PaperLib.TopologicalSpace.fineUniformity X` induces the original topology of `X`. -/
@@ -1025,7 +1011,7 @@ theorem Continuous.uniformContinuous_fineUniformity {X : Type u} [t : Topologica
     {Y : Type v} [uY : UniformSpace Y] {f : X → Y} (hf : Continuous f) :
     @UniformContinuous X Y (fineUniformity X) uY f := by
   have hle : fineUniformity X ≤ uY.comap f :=
-    iInf_le (fun u : { u : UniformSpace X // t ≤ u.toTopologicalSpace } ↦ u.1)
+    iInf_le (fun u : { u : UniformSpace X // t ≤ u.toTopologicalSpace } ↦ u.val)
       ⟨uY.comap f, by
         rw [_root_.UniformSpace.toTopologicalSpace_comap]
         exact continuous_iff_le_induced.mp hf⟩

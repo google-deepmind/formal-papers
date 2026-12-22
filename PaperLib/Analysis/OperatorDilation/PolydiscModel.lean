@@ -59,26 +59,31 @@ standard Lean axioms:
 Agler,
 *Operator Theory: Advances and Applications* 48 (1990, 47--66; Agler and McCarthy, *Pick
 Interpolation and Hilbert Function Spaces*, AMS, 2002, Chapter 11):
-* `\label{def:pm-schur-agler-inner}`: `OperatorDilation.IsSchurOn`,
+* `OperatorDilation.IsSchurOn`,
   `OperatorDilation.polydiscCalc`, `OperatorDilation.IsSchurAgler`,
   `OperatorDilation.distinguishedTorus`, `OperatorDilation.torusMeasure`,
   `OperatorDilation.IsPolydiscInner`, `OperatorDilation.IsOperatorInner`.
-* `\label{prop:pm-polydisc-calc}`: `OperatorDilation.summable_polydiscCalc`,
+* `OperatorDilation.summable_polydiscCalc`,
   `OperatorDilation.hasSum_polydiscCalc`, `OperatorDilation.polydiscCalc_smul_one`,
   `OperatorDilation.polydiscCalc_conj_diagOp`, `OperatorDilation.IsSchurAgler.isSchurOn_polydisc`.
-* `\label{def:pm-agler-colligation}`: `OperatorDilation.aglerTupleOp`,
+* `OperatorDilation.aglerTupleOp`,
   `OperatorDilation.OrthogonalDecomp`, `OperatorDilation.PolydiscAglerDecomp`,
   `OperatorDilation.colligationCLM`, `OperatorDilation.PolydiscRealization`,
   `OperatorDilation.PolydiscUnitaryRealization`.
-* `\label{thm:pm-lurking-isometry-realization}`:
+*
   `OperatorDilation.PolydiscAglerDecomp.diag_eq`,
   `OperatorDilation.PolydiscAglerDecomp.isSchurOn`,
   `OperatorDilation.PolydiscRealization.transfer_eq`,
   `OperatorDilation.PolydiscAglerDecomp.nonempty_polydiscRealization`,
   `OperatorDilation.PolydiscAglerDecomp.exists_enlarged_polydiscUnitaryRealization`,
   `OperatorDilation.PolydiscAglerDecomp.ofIsometryColligation`.
-* `\label{prop:pm-witnesses}`: `OperatorDilation.isOperatorInner_aglerTupleOp`,
+* `OperatorDilation.isOperatorInner_aglerTupleOp`,
   `OperatorDilation.not_nonempty_polydiscAglerDecomp_zero_dim_zero`.
+
+## References
+
+* Jim Agler, Connor Evans, Zinaida Lykova, N. J. Young, *Boundary behavior of functions in the
+  Schur-Agler class of the polydisc*, arXiv:2508.13742 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1056,9 +1061,9 @@ private def lurkingEquivOfInnerEq {ι K : Type*} [NormedAddCommGroup K] [InnerPr
       congr 1
       simp only [F₁, F₂, Finsupp.linearCombination_apply, Finsupp.sum, sum_inner, inner_sum,
         inner_smul_left, inner_smul_right, hinner]
-  let pick : LinearMap.range F₁ → (ι →₀ ℂ) := fun y ↦ (LinearMap.mem_range.mp y.2).choose
+  let pick : LinearMap.range F₁ → (ι →₀ ℂ) := fun y ↦ (LinearMap.mem_range.mp y.property).choose
   have hpick : ∀ y : LinearMap.range F₁, F₁ (pick y) = y :=
-    fun y ↦ (LinearMap.mem_range.mp y.2).choose_spec
+    fun y ↦ (LinearMap.mem_range.mp y.property).choose_spec
   have hF₂_eq : ∀ c₁ c₂, F₁ c₁ = F₁ c₂ → F₂ c₁ = F₂ c₂ := fun c₁ c₂ eq ↦ sub_eq_zero.mp <|
     norm_eq_zero.mp <| by rw [← map_sub, ← hF_norm, map_sub, eq, sub_self, norm_zero]
   let gPre : LinearMap.range F₁ →ₗ[ℂ] S₂ :=
@@ -1102,16 +1107,18 @@ private def lurkingEquivOfInnerEq {ι K : Type*} [NormedAddCommGroup K] [InnerPr
 private lemma PolydiscAglerDecomp.lurking_inner_eq {d : ℕ} {φ : (Fin d → ℂ) → ℂ} {L : Type u}
     [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
     (m : PolydiscAglerDecomp φ L) (p q : polydisc d) :
-    ⟪WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P p.1 (m.v p.1)),
-      WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P q.1 (m.v q.1))⟫_ℂ =
-    ⟪WithLp.toLp 2 (φ p.1, m.v p.1), WithLp.toLp 2 (φ q.1, m.v q.1)⟫_ℂ := by
+    ⟪WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P p.val (m.v p.val)),
+      WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P q.val (m.v q.val))⟫_ℂ =
+    ⟪WithLp.toLp 2 (φ p.val, m.v p.val), WithLp.toLp 2 (φ q.val, m.v q.val)⟫_ℂ := by
   simp only [WithLp.prod_inner_apply, RCLike.inner_apply, map_one, mul_one]
-  change 1 + ⟪aglerTupleOp m.decomp.P p.1 (m.v p.1), aglerTupleOp m.decomp.P q.1 (m.v q.1)⟫_ℂ =
-    φ q.1 * (starRingEnd ℂ) (φ p.1) + ⟪m.v p.1, m.v q.1⟫_ℂ
-  rw [← ContinuousLinearMap.adjoint_inner_right, mul_comm (φ q.1)]
-  have hid := m.model_eq p.1 p.2 q.1 q.2
-  change 1 - (starRingEnd ℂ) (φ p.1) * φ q.1 =
-    ⟪m.v p.1, m.v q.1 - ((aglerTupleOp m.decomp.P p.1)†) (aglerTupleOp m.decomp.P q.1 (m.v q.1))⟫_ℂ
+  change 1 + ⟪aglerTupleOp m.decomp.P p.val (m.v p.val),
+      aglerTupleOp m.decomp.P q.val (m.v q.val)⟫_ℂ =
+    φ q.val * (starRingEnd ℂ) (φ p.val) + ⟪m.v p.val, m.v q.val⟫_ℂ
+  rw [← ContinuousLinearMap.adjoint_inner_right, mul_comm (φ q.val)]
+  have hid := m.model_eq p.val p.property q.val q.property
+  change 1 - (starRingEnd ℂ) (φ p.val) * φ q.val =
+    ⟪m.v p.val, m.v q.val -
+      ((aglerTupleOp m.decomp.P p.val)†) (aglerTupleOp m.decomp.P q.val (m.v q.val))⟫_ℂ
       at hid
   rw [inner_sub_right] at hid; linear_combination hid
 
@@ -1122,8 +1129,8 @@ theorem PolydiscAglerDecomp.nonempty_polydiscRealization {d : ℕ} {φ : (Fin d 
     {L : Type u} [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
     (m : PolydiscAglerDecomp φ L) : Nonempty (PolydiscRealization m) := by
   let K := WithLp 2 (ℂ × L)
-  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.1 (m.v p.1))
-  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.1, m.v p.1)
+  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.val (m.v p.val))
+  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.val, m.v p.val)
   obtain ⟨U₀, hU₀⟩ := lurkingEquivOfInnerEq ξ η m.lurking_inner_eq
   let S₁ := (LinearMap.range (Finsupp.linearCombination ℂ ξ)).topologicalClosure
   let S₂ := (LinearMap.range (Finsupp.linearCombination ℂ η)).topologicalClosure
@@ -1300,8 +1307,8 @@ theorem PolydiscAglerDecomp.exists_enlarged_polydiscUnitaryRealization {d : ℕ}
         rw [inner_sub_right, inner_sub_right, ContinuousLinearMap.adjoint_inner_right,
           ContinuousLinearMap.adjoint_inner_right, htuple, htuple, ι.inner_map_map,
           ι.inner_map_map] }
-  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.1 (m.v p.1))
-  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.1, m.v p.1)
+  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.val (m.v p.val))
+  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.val, m.v p.val)
   obtain ⟨U₀, hU₀⟩ := lurkingEquivOfInnerEq ξ η m.lurking_inner_eq
   let S₁ := (LinearMap.range (Finsupp.linearCombination ℂ ξ)).topologicalClosure
   let S₂ := (LinearMap.range (Finsupp.linearCombination ℂ η)).topologicalClosure

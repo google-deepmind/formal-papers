@@ -36,6 +36,12 @@ preserving `IsTree`, degrees, `SameDegreeSeq`, and `HasInternalDegSeq`, with `sy
   `SimpleGraph.degree_treeSwitch`, `SimpleGraph.edgeWeightSum_treeSwitch`,
   `SimpleGraph.edgeDegreeSum_treeSwitch`, `SimpleGraph.edgeDegreeSum_le_edgeDegreeSum_treeSwitch`,
   `SimpleGraph.edgeWeightSum_le_edgeWeightSum_treeSwitch`.
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -113,25 +119,25 @@ theorem sameDegreeSeq_iff_forall_degreeCount_eq {G : SimpleGraph V} {H : SimpleG
   classical
   refine ⟨fun h r ↦ h.degreeCount_eq r, fun h ↦ ?_⟩
   let B := max G.maxDegree H.maxDegree
-  let SG : Fin (B + 1) → Finset V := fun r ↦ Finset.univ.filter fun v ↦ G.degree v = r.1
-  let SH : Fin (B + 1) → Finset W := fun r ↦ Finset.univ.filter fun w ↦ H.degree w = r.1
+  let SG : Fin (B + 1) → Finset V := fun r ↦ Finset.univ.filter fun v ↦ G.degree v = r.val
+  let SH : Fin (B + 1) → Finset W := fun r ↦ Finset.univ.filter fun w ↦ H.degree w = r.val
   have hfiber : ∀ r : Fin (B + 1), SG r ≃ SH r := fun r ↦
-    Fintype.equivOfCardEq <| by simpa only [SG, SH, degreeCount_def, Fintype.card_coe] using h r.1
+    Fintype.equivOfCardEq <| by simpa only [SG, SH, degreeCount_def, Fintype.card_coe] using h r.val
   let eG : V ≃ Σ r : Fin (B + 1), SG r :=
     { toFun v := ⟨⟨G.degree v, Nat.lt_succ_of_le ((G.degree_le_maxDegree v).trans
           (le_max_left _ _))⟩, ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩⟩
-      invFun p := p.2.1, left_inv _ := rfl, right_inv := fun ⟨r, ⟨v, hv⟩⟩ ↦ by
-        have hr : G.degree v = r.1 := (Finset.mem_filter.mp hv).2
+      invFun p := p.2.val, left_inv _ := rfl, right_inv := fun ⟨r, ⟨v, hv⟩⟩ ↦ by
+        have hr : G.degree v = r.val := (Finset.mem_filter.mp hv).2
         exact Sigma.ext (Fin.ext hr) ((Subtype.heq_iff_coe_eq fun _ ↦ by simp [SG, hr]).mpr rfl) }
   let eH : W ≃ Σ r : Fin (B + 1), SH r :=
     { toFun w := ⟨⟨H.degree w, Nat.lt_succ_of_le ((H.degree_le_maxDegree w).trans
           (le_max_right _ _))⟩, ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, rfl⟩⟩⟩
-      invFun p := p.2.1, left_inv _ := rfl, right_inv := fun ⟨r, ⟨w, hw⟩⟩ ↦ by
-        have hr : H.degree w = r.1 := (Finset.mem_filter.mp hw).2
+      invFun p := p.2.val, left_inv _ := rfl, right_inv := fun ⟨r, ⟨w, hw⟩⟩ ↦ by
+        have hr : H.degree w = r.val := (Finset.mem_filter.mp hw).2
         exact Sigma.ext (Fin.ext hr) ((Subtype.heq_iff_coe_eq fun _ ↦ by simp [SH, hr]).mpr rfl) }
   refine ⟨(eG.trans (Equiv.sigmaCongrRight hfiber)).trans eH.symm, fun v ↦ ?_⟩
   have hmem := (hfiber ⟨G.degree v, Nat.lt_succ_of_le ((G.degree_le_maxDegree v).trans
-    (le_max_left _ _))⟩ ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).2
+    (le_max_left _ _))⟩ ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, rfl⟩⟩).property
   exact (Finset.mem_filter.mp hmem).2.symm
 
 /-- Equivalent characterization of `SameDegreeSeq` with explicit vertex-cardinality equality. -/

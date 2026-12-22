@@ -78,7 +78,7 @@ lemma finite_setOf_inter_smul_nonempty [T2Space B] {L K : Set E} (hL : IsCompact
       rw [← hye] at hyV
       have hpu : p (g • u) ∈ U_B := by simpa [hG.map_smul g] using huU
       exact Set.disjoint_left.mp hdisj hpu hyV
-  choose U V hUo hVo heU hkV hfin using fun x : L ×ˢ K ↦ hloc x.1 x.2
+  choose U V hUo hVo heU hkV hfin using fun x : L ×ˢ K ↦ hloc x.val x.property
   have hLK : IsCompact (L ×ˢ K) := hL.prod hK
   have hcov : L ×ˢ K ⊆ ⋃ x : L ×ˢ K, U x ×ˢ V x := fun x hx ↦
     Set.mem_iUnion.mpr ⟨⟨x, hx⟩, heU ⟨x, hx⟩, hkV ⟨x, hx⟩⟩
@@ -137,25 +137,25 @@ def cofiniteInter (Y₁ Y₂ : hG.CofiniteSubcomplex) : hG.CofiniteSubcomplex :=
           rw [empty_union]
           refine Set.Subset.antisymm ?_ ?_
           · refine Set.iUnion₂_subset fun m j ↦ Set.subset_inter ?_ ?_
-            · exact Y₁.sub.openCell_subset_of_mem j.2.1
-            · exact Y₂.sub.openCell_subset_of_mem j.2.2
+            · exact Y₁.sub.openCell_subset_of_mem j.property.1
+            · exact Y₂.sub.openCell_subset_of_mem j.property.2
           · rintro x ⟨hx₁, hx₂⟩
-            have hx₁' : x ∈ ⋃ (m : ℕ) (j : Y₁.sub.I m), openCell m j.1 := by
+            have hx₁' : x ∈ ⋃ (m : ℕ) (j : Y₁.sub.I m), openCell m j.val := by
               have h := Y₁.sub.union
               rw [empty_union] at h
               rwa [h]
-            have hx₂' : x ∈ ⋃ (m : ℕ) (j : Y₂.sub.I m), openCell m j.1 := by
+            have hx₂' : x ∈ ⋃ (m : ℕ) (j : Y₂.sub.I m), openCell m j.val := by
               have h := Y₂.sub.union
               rw [empty_union] at h
               rwa [h]
             obtain ⟨m₁, j₁, hj₁⟩ := Set.mem_iUnion₂.mp hx₁'
             obtain ⟨m₂, j₂, hj₂⟩ := Set.mem_iUnion₂.mp hx₂'
-            have hcell : (⟨m₁, j₁.1⟩ : Σ m, cell (p ⁻¹' (univ : Set B)) m) = ⟨m₂, j₂.1⟩ := by
+            have hcell : (⟨m₁, j₁.val⟩ : Σ m, cell (p ⁻¹' (univ : Set B)) m) = ⟨m₂, j₂.val⟩ := by
               by_contra hne
               exact Set.disjoint_left.mp (disjoint_openCell_of_ne hne) hj₁ hj₂
             obtain ⟨rfl, hj_eq⟩ := Sigma.mk.inj_iff.mp hcell
-            have hj_eq' : j₁.1 = j₂.1 := eq_of_heq hj_eq
-            exact Set.mem_iUnion₂.mpr ⟨m₁, ⟨j₁.1, j₁.2, hj_eq' ▸ j₂.2⟩, hj₁⟩ }
+            have hj_eq' : j₁.val = j₂.val := eq_of_heq hj_eq
+            exact Set.mem_iUnion₂.mpr ⟨m₁, ⟨j₁.val, j₁.property, hj_eq' ▸ j₂.property⟩, hj₁⟩ }
     finite_compl := fun m ↦ by
       rw [Set.compl_inter]
       exact (Y₁.finite_compl m).union (Y₂.finite_compl m) }
@@ -249,11 +249,11 @@ private def avoidedCellsAux (K : Set E) (hK : IsCompact K) (d : ℕ) :
         (cwComplexPreimage (univ : Set B) hG.isCoveringMap)) d) // S.Finite } :=
   let : CWComplex (p ⁻¹' (univ : Set B)) := cwComplexPreimage (univ : Set B) hG.isCoveringMap
   let L_d : Set E := K ∪ ⋃ k : Fin d,
-    ⋃ c ∈ (avoidedCellsAux K hK k.1).1,
-      closedCell (C := p ⁻¹' (univ : Set B)) k.1 c
+    ⋃ c ∈ (avoidedCellsAux K hK k.val).val,
+      closedCell (C := p ⁻¹' (univ : Set B)) k.val c
   have hLd_comp : IsCompact L_d := by
     refine hK.union (isCompact_iUnion fun k ↦ ?_)
-    exact (avoidedCellsAux K hK k.1).2.isCompact_biUnion fun c _ ↦ isCompact_closedCell
+    exact (avoidedCellsAux K hK k.val).property.isCompact_biUnion fun c _ ↦ isCompact_closedCell
   ⟨{c | (L_d ∩ closedCell (C := p ⁻¹' (univ : Set B)) d c).Nonempty}, by
     have hfin := hG.finite_setOf_inter_closedCell_nonempty hLd_comp
     let : _root_.Finite {c : Σ m, cell (p ⁻¹' (univ : Set B)) m //
@@ -263,7 +263,7 @@ private def avoidedCellsAux (K : Set E) (hK : IsCompact K) (d : ℕ) :
         (L_d ∩ closedCell (C := p ⁻¹' (univ : Set B)) d c).Nonempty} →
         {c : Σ m, cell (p ⁻¹' (univ : Set B)) m //
           (L_d ∩ closedCell (C := p ⁻¹' (univ : Set B)) c.1 c.2).Nonempty} :=
-      fun c ↦ ⟨⟨d, c.1⟩, c.2⟩
+      fun c ↦ ⟨⟨d, c.val⟩, c.property⟩
     have hf : Function.Injective f := fun a b hab ↦ Subtype.ext <| by
       exact eq_of_heq (Sigma.mk.inj_iff.mp (congrArg Subtype.val hab)).2
     let : _root_.Finite {c : cell (p ⁻¹' (univ : Set B)) d //
@@ -271,17 +271,17 @@ private def avoidedCellsAux (K : Set E) (hK : IsCompact K) (d : ℕ) :
       _root_.Finite.of_injective f hf
     exact Set.toFinite _⟩
 termination_by d
-decreasing_by all_goals exact k.2
+decreasing_by all_goals exact k.isLt
 
 include hG in
 private lemma mem_avoidedCellsAux_iff {K : Set E} {hK : IsCompact K} {d : ℕ}
     (c : @cell E _ (p ⁻¹' (univ : Set B)) ∅
       (@CWComplex.instRelCWComplex E _ (p ⁻¹' (univ : Set B))
         (cwComplexPreimage (univ : Set B) hG.isCoveringMap)) d) :
-    c ∈ (hG.avoidedCellsAux K hK d).1 ↔
+    c ∈ (hG.avoidedCellsAux K hK d).val ↔
       let : CWComplex (p ⁻¹' (univ : Set B)) := cwComplexPreimage (univ : Set B) hG.isCoveringMap
-      ((K ∪ ⋃ k : Fin d, ⋃ c' ∈ (hG.avoidedCellsAux K hK k.1).1,
-        closedCell (C := p ⁻¹' (univ : Set B)) k.1 c') ∩
+      ((K ∪ ⋃ k : Fin d, ⋃ c' ∈ (hG.avoidedCellsAux K hK k.val).val,
+        closedCell (C := p ⁻¹' (univ : Set B)) k.val c') ∩
         closedCell (C := p ⁻¹' (univ : Set B)) d c).Nonempty := by
   rw [avoidedCellsAux]
   rfl
@@ -290,28 +290,28 @@ private lemma mem_avoidedCellsAux_iff {K : Set E} {hK : IsCompact K} {d : ℕ}
 def cofiniteSubcomplexOfCompact (K : TopologicalSpace.Compacts E) : hG.CofiniteSubcomplex :=
   let : CWComplex (p ⁻¹' (univ : Set B)) := cwComplexPreimage (univ : Set B) hG.isCoveringMap
   have := hG.isCoveringMap.t2Space
-  let S := hG.avoidedCellsAux K.1 K.2
-  let I : Π m, Set (cell (p ⁻¹' (univ : Set B)) m) := fun m ↦ (S m).1ᶜ
-  let E_Y : Set E := ⋃ (m : ℕ) (j : I m), openCell (C := p ⁻¹' (univ : Set B)) m j.1
+  let S := hG.avoidedCellsAux K.carrier K.isCompact'
+  let I : Π m, Set (cell (p ⁻¹' (univ : Set B)) m) := fun m ↦ (S m).valᶜ
+  let E_Y : Set E := ⋃ (m : ℕ) (j : I m), openCell (C := p ⁻¹' (univ : Set B)) m j.val
   { sub := RelCWComplex.Subcomplex.mk' (p ⁻¹' (univ : Set B)) E_Y I (fun n i ↦ by
       rw [← cellFrontier_union_openCell_eq_closedCell]
       refine Set.union_subset ?_ (fun x hx ↦ Set.mem_iUnion₂.mpr ⟨n, i, hx⟩)
       intro x hx
       obtain ⟨J, hJ⟩ := CWComplex.cellFrontier_subset_finite_openCell
-        (C := p ⁻¹' (univ : Set B)) n i.1
+        (C := p ⁻¹' (univ : Set B)) n i.val
       obtain ⟨k, hkn, hxj₁⟩ := Set.mem_iUnion₂.mp (hJ hx)
       obtain ⟨j, _, hxj⟩ := Set.mem_iUnion₂.mp hxj₁
-      have hj_not : j ∉ (S k).1 := by
+      have hj_not : j ∉ (S k).val := by
         intro hjS
-        apply i.2
+        apply i.property
         rw [hG.mem_avoidedCellsAux_iff]
-        refine ⟨x, Set.mem_union_right _ ?_, cellFrontier_subset_closedCell n i.1 hx⟩
+        refine ⟨x, Set.mem_union_right _ ?_, cellFrontier_subset_closedCell n i.val hx⟩
         exact Set.mem_iUnion.mpr ⟨⟨k, hkn⟩, Set.mem_iUnion₂.mpr ⟨j, hjS,
           openCell_subset_closedCell k j hxj⟩⟩
       exact Set.mem_iUnion₂.mpr ⟨k, ⟨j, hj_not⟩, hxj⟩) (empty_union E_Y)
     finite_compl := fun m ↦ by
-      change ((S m).1ᶜ)ᶜ.Finite
-      simpa [I] using (S m).2 }
+      change ((S m).valᶜ)ᶜ.Finite
+      simpa [I] using (S m).property }
 
 lemma cofiniteSubcomplexOfCompact_subset_compl (K : TopologicalSpace.Compacts E) :
     ((hG.cofiniteSubcomplexOfCompact K).sub : Set E) ⊆ (K : Set E)ᶜ := by
@@ -319,15 +319,15 @@ lemma cofiniteSubcomplexOfCompact_subset_compl (K : TopologicalSpace.Compacts E)
   have := hG.isCoveringMap.t2Space
   intro x hx hxK
   have hx_mem : x ∈ ⋃ (m : ℕ) (j : (hG.cofiniteSubcomplexOfCompact K).sub.I m),
-      openCell (C := p ⁻¹' (univ : Set B)) m j.1 := by
+      openCell (C := p ⁻¹' (univ : Set B)) m j.val := by
     have h := (hG.cofiniteSubcomplexOfCompact K).sub.union
     rw [empty_union] at h
     rwa [h]
   obtain ⟨m, j, hxj⟩ := Set.mem_iUnion₂.mp hx_mem
-  have hj_not : j.1 ∈ (hG.avoidedCellsAux K.1 K.2 m).1ᶜ := j.2
+  have hj_not : j.val ∈ (hG.avoidedCellsAux K.carrier K.isCompact' m).valᶜ := j.property
   apply hj_not
   rw [hG.mem_avoidedCellsAux_iff]
-  exact ⟨x, Set.mem_union_left _ hxK, openCell_subset_closedCell m j.1 hxj⟩
+  exact ⟨x, Set.mem_union_left _ hxK, openCell_subset_closedCell m j.val hxj⟩
 
 /-- The compact complement of a cofinite subcomplex: union of the closed cells omitted from `Y`. -/
 def compactOfCofiniteSubcomplex (Y : hG.CofiniteSubcomplex) : TopologicalSpace.Compacts E :=

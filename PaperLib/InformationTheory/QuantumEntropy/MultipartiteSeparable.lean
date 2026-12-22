@@ -36,6 +36,12 @@ measurements under standard Lean axioms:
   `QuantumInformation.inner_hermPiKronecker_hermPairSubsystemLift`,
   `QuantumInformation.liftPairSepEffect_isEffect`,
   `QuantumInformation.liftPairSepMeasurement_isMeasurement`.
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,16 +336,16 @@ theorem inner_hermPiKronecker_hermSubsystemLift
     {α : ι → Type*} [∀ j, Fintype (α j)] [∀ j, DecidableEq (α j)]
     (i : ι) (A : ∀ j, Matrix.HermFrobenius (α j)) (E : Matrix.HermFrobenius (α i)) :
     ⟪hermPiKronecker A, hermSubsystemLift i E⟫_ℝ =
-      (∏ j : {j : ι // j ≠ i}, ⟪hermUnit (α j.1), A j.1⟫_ℝ) * ⟪A i, E⟫_ℝ := by
+      (∏ j : {j : ι // j ≠ i}, ⟪hermUnit (α j.val), A j.val⟫_ℝ) * ⟪A i, E⟫_ℝ := by
   rw [Matrix.HermFrobenius.inner_eq_re_trace_mul, toMatrix_hermPiKronecker,
     toMatrix_hermSubsystemLift, ← Matrix.trace_marginal_mul, Matrix.marginal_piKronecker,
     Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul]
-  have hprod_re : (∏ j : {j : ι // j ≠ i}, ((A j.1).toMatrix).trace) =
-      (((∏ j : {j : ι // j ≠ i}, ⟪hermUnit (α j.1), A j.1⟫_ℝ) : ℝ) : ℂ) := by
+  have hprod_re : (∏ j : {j : ι // j ≠ i}, ((A j.val).toMatrix).trace) =
+      (((∏ j : {j : ι // j ≠ i}, ⟪hermUnit (α j.val), A j.val⟫_ℝ) : ℝ) : ℂ) := by
     rw [Complex.ofReal_prod]
     refine Finset.prod_congr rfl fun j _ => ?_
     rw [inner_hermUnit_left]
-    exact Complex.ext rfl (im_trace_eq_zero (A j.1).isHermitian_toMatrix)
+    exact Complex.ext rfl (im_trace_eq_zero (A j.val).isHermitian_toMatrix)
   rw [hprod_re, Complex.re_ofReal_mul, Matrix.HermFrobenius.inner_eq_re_trace_mul]
 
 /-- Lifting an element of `(quantumTheory (α i)).effectCone` to site `i` produces an element of
@@ -359,7 +365,7 @@ theorem liftSingleSiteEffect_mem_multiSepEffectCone
   change 0 ≤ ⟪hermPiKronecker A, hermSubsystemLift i E⟫_ℝ
   rw [inner_hermPiKronecker_hermSubsystemLift]
   refine mul_nonneg (Finset.prod_nonneg fun j _ => ?_) ?_
-  · exact ProperCone.inner_nonneg_of_mem_hermPsdCone (hermUnit_mem_hermPsdCone (α j.1)) (hA j.1)
+  · exact ProperCone.inner_nonneg_of_mem_hermPsdCone (hermUnit_mem_hermPsdCone (α j.val)) (hA j.val)
   · rw [Matrix.HermFrobenius.inner_eq_re_trace_mul]
     exact (ProperCone.mem_hermPsdCone_iff.mp (hA i)).hermTraceInner_nonneg hE
 
@@ -399,7 +405,7 @@ theorem liftSingleSiteMeasurement_isMeasurement
 /-- Canonical equivalence isolating two distinct sites `i ≠ j` of `∀ k : ι, α k` on the right. -/
 def piPairSplit {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i ≠ j) (α : ι → Type*) :
     (∀ k, α k) ≃ (∀ k : {k : ι // k ≠ i ∧ k ≠ j}, α k) × (α i × α j) where
-  toFun σ := (fun k => σ k.1, (σ i, σ j))
+  toFun σ := (fun k => σ k.val, (σ i, σ j))
   invFun p k :=
     if hki : k = i then hki ▸ p.2.1
     else if hkj : k = j then hkj ▸ p.2.2
@@ -421,8 +427,8 @@ def piPairSplit {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i ≠ j) (α : �
 private lemma piPairSplit_symm_rest {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
     {α : ι → Type*} (τ : ∀ k : {k : ι // k ≠ i ∧ k ≠ j}, α k) (a : α i) (b : α j)
     (k : {k : ι // k ≠ i ∧ k ≠ j}) :
-    (piPairSplit hij α).symm (τ, (a, b)) k.1 = τ k := by
-  simp [piPairSplit, k.2.1, k.2.2]
+    (piPairSplit hij α).symm (τ, (a, b)) k.val = τ k := by
+  simp [piPairSplit, k.property.1, k.property.2]
 
 private lemma piPairSplit_symm_left {ι : Type*} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
     {α : ι → Type*} (τ : ∀ k : {k : ι // k ≠ i ∧ k ≠ j}, α k) (a : α i) (b : α j) :
@@ -436,18 +442,18 @@ private lemma piPairSplit_symm_right {ι : Type*} [DecidableEq ι] {i j : ι} (h
 
 private lemma prod_split_pair {ι β : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid β]
     {i j : ι} (hij : i ≠ j) (f : ι → β) :
-    ∏ k : ι, f k = (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.1) * (f i * f j) := by
+    ∏ k : ι, f k = (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.val) * (f i * f j) := by
   let eqSub : {k : {k : ι // k ≠ i} // k ≠ ⟨j, hij.symm⟩} ≃ {k : ι // k ≠ i ∧ k ≠ j} := {
-    toFun := fun k => ⟨k.1.1, ⟨k.1.2, fun h => k.2 (Subtype.ext h)⟩⟩
-    invFun := fun k => ⟨⟨k.1, k.2.1⟩, fun h => k.2.2 (congrArg Subtype.val h)⟩
+    toFun := fun k => ⟨k.val.val, ⟨k.val.property, fun h => k.property (Subtype.ext h)⟩⟩
+    invFun := fun k => ⟨⟨k.val, k.property.1⟩, fun h => k.property.2 (congrArg Subtype.val h)⟩
     left_inv := fun _ => rfl
     right_inv := fun _ => rfl
   }
   rw [Fintype.prod_eq_mul_prod_subtype_ne f i,
-    Fintype.prod_eq_mul_prod_subtype_ne (fun k : {k : ι // k ≠ i} => f k.1) ⟨j, hij.symm⟩]
-  have hrest : (∏ k : {k : {k : ι // k ≠ i} // k ≠ ⟨j, hij.symm⟩}, f k.1.1) =
-      ∏ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.1 :=
-    Equiv.prod_comp eqSub (fun k : {k : ι // k ≠ i ∧ k ≠ j} => f k.1)
+    Fintype.prod_eq_mul_prod_subtype_ne (fun k : {k : ι // k ≠ i} => f k.val) ⟨j, hij.symm⟩]
+  have hrest : (∏ k : {k : {k : ι // k ≠ i} // k ≠ ⟨j, hij.symm⟩}, f k.val.val) =
+      ∏ k : {k : ι // k ≠ i ∧ k ≠ j}, f k.val :=
+    Equiv.prod_comp eqSub (fun k : {k : ι // k ≠ i ∧ k ≠ j} => f k.val)
   rw [hrest, ← mul_assoc, mul_comm (f i * f j)]
 
 /-- Lift a two-site Hermitian operator `E : Matrix.HermFrobenius (α i × α j)` at distinct sites
@@ -544,11 +550,11 @@ theorem inner_hermPiKronecker_hermPairSubsystemLift
     {i j : ι} (hij : i ≠ j)
     (A : ∀ k, Matrix.HermFrobenius (α k)) (E : Matrix.HermFrobenius (α i × α j)) :
     ⟪hermPiKronecker A, hermPairSubsystemLift hij E⟫_ℝ =
-      (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ⟪hermUnit (α k.1), A k.1⟫_ℝ) *
+      (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ⟪hermUnit (α k.val), A k.val⟫_ℝ) *
         ⟪hermKronecker (A i) (A j), E⟫_ℝ := by
   let e := piPairSplit hij α
   have hsub_pi : (Matrix.piKronecker fun k => (A k).toMatrix).submatrix e.symm e.symm =
-      (Matrix.piKronecker fun k : {k : ι // k ≠ i ∧ k ≠ j} => (A k.1).toMatrix) ⊗ₖ
+      (Matrix.piKronecker fun k : {k : ι // k ≠ i ∧ k ≠ j} => (A k.val).toMatrix) ⊗ₖ
         ((A i).toMatrix ⊗ₖ (A j).toMatrix) := by
     ext ⟨τ₁, a₁, b₁⟩ ⟨τ₂, a₂, b₂⟩
     simp only [Matrix.submatrix_apply, Matrix.piKronecker_apply, Matrix.kroneckerMap_apply]
@@ -572,12 +578,12 @@ theorem inner_hermPiKronecker_hermPairSubsystemLift
   rw [Matrix.HermFrobenius.inner_eq_re_trace_mul, htr_eq, toMatrix_hermPiKronecker, hsub_pi,
     hsub_lift, ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.trace_kronecker,
     Matrix.trace_piKronecker]
-  have hprod_re : (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ((A k.1).toMatrix).trace) =
-      (((∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ⟪hermUnit (α k.1), A k.1⟫_ℝ) : ℝ) : ℂ) := by
+  have hprod_re : (∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ((A k.val).toMatrix).trace) =
+      (((∏ k : {k : ι // k ≠ i ∧ k ≠ j}, ⟪hermUnit (α k.val), A k.val⟫_ℝ) : ℝ) : ℂ) := by
     rw [Complex.ofReal_prod]
     refine Finset.prod_congr rfl fun k _ => ?_
     rw [inner_hermUnit_left]
-    exact Complex.ext rfl (im_trace_eq_zero (A k.1).isHermitian_toMatrix)
+    exact Complex.ext rfl (im_trace_eq_zero (A k.val).isHermitian_toMatrix)
   rw [hprod_re, Complex.re_ofReal_mul, Matrix.HermFrobenius.inner_eq_re_trace_mul,
     toMatrix_hermKronecker]
 
@@ -598,7 +604,7 @@ theorem liftPairSepEffect_mem_multiSepEffectCone
   change 0 ≤ ⟪hermPiKronecker A, hermPairSubsystemLift hij E⟫_ℝ
   rw [inner_hermPiKronecker_hermPairSubsystemLift]
   refine mul_nonneg (Finset.prod_nonneg fun k _ => ?_) ?_
-  · exact ProperCone.inner_nonneg_of_mem_hermPsdCone (hermUnit_mem_hermPsdCone (α k.1)) (hA k.1)
+  · exact ProperCone.inner_nonneg_of_mem_hermPsdCone (hermUnit_mem_hermPsdCone (α k.val)) (hA k.val)
   · exact hE (mem_sepProperCone_iff.mpr (hermKronecker_mem_sepConvexCone (hA i) (hA j)))
 
 /-- Lifting a two-site effect `(sepTheory (α i) (α j)).IsEffect E` to distinct sites `i ≠ j`

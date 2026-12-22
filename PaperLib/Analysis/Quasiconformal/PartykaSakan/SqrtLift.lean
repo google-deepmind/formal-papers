@@ -708,7 +708,7 @@ theorem exists_sqrt_lift_of_isQuasiconformalDiffeoOn {K : ℝ} {f F : ℂ → �
         simp only [rad, min_eq_right (Real.exp_le_one_iff.mpr hlog_nonpos)]
         rw [mul_comm, Real.exp_mul, Real.exp_log hr0, Real.rpow_two]
       simp only [P, hrad_eq]
-      rw [mul_pow, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← Complex.exp_natCast_mul]
       push_cast; ring_nf
   -- Oddness: `Ftilde (-w) = -Ftilde w` on `closedBall 0 1`.
   have hFt_neg : ∀ w ∈ closedBall (0 : ℂ) 1, Ftilde (-w) = -Ftilde w := by
@@ -880,7 +880,7 @@ theorem exists_sqrt_lift_of_isQuasiconformalDiffeoOn {K : ℝ} {f F : ℂ → �
         intro h; subst h; rw [hf0] at hfz; exact pow_ne_zero 2 hu.2 hfz.symm
       set w : ℂ := ((Real.sqrt ‖z‖ : ℝ) : ℂ) * Complex.exp (((z.arg / 2 : ℝ) : ℂ) * I)
       have hw_sq : w ^ 2 = z := by
-        simp only [w, mul_pow, ← Complex.exp_nat_mul]
+        simp only [w, mul_pow, ← Complex.exp_natCast_mul]
         rw [show (2 : ℕ) * (((z.arg / 2 : ℝ) : ℂ) * I) = (z.arg : ℂ) * I by push_cast; ring,
           ← ofReal_pow, Real.sq_sqrt (norm_nonneg z)]
         exact Complex.norm_mul_exp_arg_mul_I z

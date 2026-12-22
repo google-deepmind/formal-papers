@@ -59,16 +59,16 @@ domain-authentic positive and negative witnesses on $\mathbb{R}$.
 
 ## Source correspondence
 
-- `\label{sec:proper_projection}`: `PaperLib.MulAction.orbitCore`,
+- `PaperLib.MulAction.orbitCore`,
   `PaperLib.MulAction.isClosedMap_quotientMk_of_compactSpace`,
   `PaperLib.MulAction.isProperMap_quotientMk_of_compactSpace`,
   `PaperLib.ContinuousMap.orbitRelQuotientHomeomorph`,
   `PaperLib.MulAction.compactSpace_orbitRelQuotient_iff`,
   `PaperLib.MulAction.sigmaCompactSpace_orbitRelQuotient_iff`,
   `PaperLib.MulAction.lindelofSpace_orbitRelQuotient_iff`
-- `\label{def:orbit_core_and_saturation}`: `PaperLib.MulAction.orbitCore`,
+- `PaperLib.MulAction.orbitCore`,
   `PaperLib.MulAction.orbitCore_def`, `PaperLib.MulAction.mem_orbitCore_iff`
-- `\label{lem:orbit_core_basic}`: `PaperLib.MulAction.orbitCore_univ`,
+- `PaperLib.MulAction.orbitCore_univ`,
   `PaperLib.MulAction.orbitCore_empty`, `PaperLib.MulAction.orbitCore_inter`,
   `PaperLib.MulAction.orbitCore_iInter`, `PaperLib.MulAction.orbitCore_mono`,
   `PaperLib.MulAction.orbitCore_eq_iInter_preimage`,
@@ -79,7 +79,7 @@ domain-authentic positive and negative witnesses on $\mathbb{R}$.
   `PaperLib.MulAction.orbitCore_eq_self_iff`, `PaperLib.MulAction.orbitCore_eq_iInter_smul`,
   `PaperLib.MulAction.compl_orbitCore`, `PaperLib.MulAction.preimage_kernImage_quotientMk`,
   `PaperLib.MulAction.image_orbitCore_eq_kernImage_quotientMk`
-- `\label{thm:compact_orbit_closed_proper_projection}`: `PaperLib.MulAction.isCompact_orbit`,
+- `PaperLib.MulAction.isCompact_orbit`,
   `PaperLib.MulAction.isClosed_orbit_of_t2Space`,
   `PaperLib.MulAction.isClosed_biUnion_smul_of_compactSpace`,
   `PaperLib.MulAction.isClosedMap_quotientMk_of_compactSpace`,
@@ -89,7 +89,7 @@ domain-authentic positive and negative witnesses on $\mathbb{R}$.
   `PaperLib.ContinuousMap.orbitRelQuotientHomeomorph_def`,
   `PaperLib.ContinuousMap.orbitRelQuotientHomeomorph_apply`,
   `PaperLib.ContinuousMap.orbitRelQuotientHomeomorph_symm_apply_mk`
-- `\label{thm:compact_sigma_compact_lindelof_orbit_space}`:
+-
   `PaperLib.IsProperMap.isLindelof_preimage`, `PaperLib.IsProperMap.lindelofSpace`,
   `PaperLib.MulAction.isCompact_preimage_quotientMk_iff`,
   `PaperLib.MulAction.isCompact_iff_exists_isCompact_image_quotientMk`,
@@ -98,7 +98,7 @@ domain-authentic positive and negative witnesses on $\mathbb{R}$.
   `PaperLib.MulAction.lindelofSpace_orbitRelQuotient_iff`,
   `PaperLib.MulAction.weaklyLocallyCompactSpace_orbitRelQuotient`,
   `PaperLib.MulAction.locallyCompactSpace_orbitRelQuotient`
-- `\label{prop:proper_projection_non_tautology}`:
+-
   `PaperLib.MulAction.nontrivial_orbitRelQuotient_units_int_real`,
   `PaperLib.MulAction.isProperMap_quotientMk_units_int_real`,
   `PaperLib.MulAction.orbitCore_units_int_Ioo`,
@@ -399,7 +399,7 @@ class `Quotient.mk (MulAction.orbitRel G X) x` recovers `g.1 x`. -/
 theorem orbitRelQuotientHomeomorph_symm_apply_mk
     (g : {g : C(X, Y) // Function.FactorsThrough g (Quotient.mk (MulAction.orbitRel G X))})
     (x : X) :
-    (orbitRelQuotientHomeomorph G).symm g (Quotient.mk (MulAction.orbitRel G X) x) = g.1 x := by
+    (orbitRelQuotientHomeomorph G).symm g (Quotient.mk (MulAction.orbitRel G X) x) = g.val x := by
   rw [orbitRelQuotientHomeomorph_def]
   exact homeomorphFactorsThrough_symm_apply_comp
     ⟨Quotient.mk (MulAction.orbitRel G X), continuous_quotient_mk'⟩

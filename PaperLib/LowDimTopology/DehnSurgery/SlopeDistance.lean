@@ -64,6 +64,11 @@ $\mathrm{GL}_2(\mathbb{Z})$ on slopes and on $\mathbb{Q} \cup \{\infty\}$ (`OneP
   `TauCeti.FramedBoundaryTorus.distance_longitude_eq_one_iff`
 * `TauCeti.Slope.instMulActionGLProd`, `TauCeti.Slope.exists_smul_eq`, `TauCeti.glMobius`,
   `TauCeti.slopeEquivStd_smul`, `TauCeti.exists_glMobius_eq`
+
+## References
+
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -171,8 +176,7 @@ theorem glProdEquiv_def (A : GL (Fin 2) ℤ) :
 @[simp, grind =]
 theorem glProdEquiv_apply (A : GL (Fin 2) ℤ) (v : ℤ × ℤ) :
     glProdEquiv A v = (A 0 0 * v.1 + A 0 1 * v.2, A 1 0 * v.1 + A 1 1 * v.2) := by
-  ext <;> simp [glProdEquiv_def, LinearEquiv.finTwoArrow_apply, LinearEquiv.finTwoArrow_symm_apply,
-    Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  ext <;> simp [glProdEquiv_def, LinearEquiv.finTwoArrow_apply, LinearEquiv.finTwoArrow_symm_apply]
 
 /-- The identity matrix acts as `LinearEquiv.refl ℤ (ℤ × ℤ)` under `glProdEquiv`. -/
 @[simp]

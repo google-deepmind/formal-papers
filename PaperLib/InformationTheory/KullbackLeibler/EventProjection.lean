@@ -42,6 +42,12 @@ probability minimization, the Hu–Hong exponential dual representation, and sca
   `InformationTheory.sInf_integral_bernoulliMeasure_klBall`,
   `InformationTheory.exists_isProbabilityMeasure_min_integral_bernoulliMeasure`: scaled Bernoulli
   KL divergence invariance and worst-case expectation minimization over two-point KL balls.
+
+## References
+
+* Yanlin Qu, Ravi Kant, Yan Chen, Brendan Kitts, San Gultekin, et al., *Double Distributionally
+  Robust Bid Shading for First Price Auctions*, arXiv:2410.14864 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -973,13 +979,13 @@ theorem klEventMin_eq_iSup_neg (Qbar : Measure α) [IsProbabilityMeasure Qbar]
     {s : Set α} (hs : MeasurableSet s) {δ : ℝ} (hδ : 0 < δ) (hQ1 : Qbar.real s < 1) :
     klEventMin Qbar s δ =
       ⨆ lam : {t : ℝ // t < 0},
-        lam.1 * (δ + Real.log (1 + Qbar.real s * (Real.exp (1 / lam.1) - 1))) := by
+        lam.val * (δ + Real.log (1 + Qbar.real s * (Real.exp (1 / lam.val) - 1))) := by
   let dualObj : {t : ℝ // t < 0} → ℝ := fun lam ↦
-    lam.1 * (δ + Real.log (1 + Qbar.real s * (Real.exp (1 / lam.1) - 1)))
+    lam.val * (δ + Real.log (1 + Qbar.real s * (Real.exp (1 / lam.val) - 1)))
   change klEventMin Qbar s δ = ⨆ lam : {t : ℝ // t < 0}, dualObj lam
   obtain ⟨Q, hQ, hkl, hQs⟩ := exists_isProbabilityMeasure_klEventMin Qbar hs hδ.le
   have hweak : ∀ lam : {t : ℝ // t < 0}, dualObj lam ≤ klEventMin Qbar s δ := fun lam ↦
-    hQs ▸ huHong_weak_duality Qbar Q hs hδ hkl lam.1 lam.2
+    hQs ▸ huHong_weak_duality Qbar Q hs hδ hkl lam.val lam.property
   have hbdd : BddAbove (Set.range dualObj) :=
     ⟨klEventMin Qbar s δ, fun _ ⟨lam, hlam⟩ ↦ hlam ▸ hweak lam⟩
   refine le_antisymm ?_ (ciSup_le hweak)
@@ -1034,7 +1040,7 @@ theorem klEventMin_eq_iSup_neg (Qbar : Measure α) [IsProbabilityMeasure Qbar]
       nlinarith
     have hlog_neg : Real.log ratio < 0 := Real.log_neg hratio_pos hratio_lt1
     set lam₀ : ℝ := (Real.log ratio)⁻¹
-    have hlam₀ : lam₀ < 0 := inv_neg''.mpr hlog_neg
+    have hlam₀ : lam₀ < 0 := inv_neg_iff.mpr hlog_neg
     refine le_trans ?_ (le_ciSup hbdd ⟨lam₀, hlam₀⟩)
     dsimp [dualObj]
     have hinv_lam : 1 / lam₀ = Real.log ratio := by simp [lam₀]

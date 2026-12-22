@@ -53,6 +53,12 @@ Discrete-time $\kappa$-color Firefly Cellular Automata (Lyu, 2015) on undirected
   `PaperLib.Dynamics.not_isSynchronized_fcaTrajectory_fcaCycleWaveInit`,
   `PaperLib.Dynamics.not_isEventuallySynchronized_fcaCycleWaveInit`,
   `PaperLib.Dynamics.not_isDiscreteHalfCircle_fcaCycleWaveInit`
+
+## References
+
+* Hardeep Bassi, Richard P. Yim, Joshua Vendrow, Rohith Koduluka, Cherlin Zhu, et al., *Learning
+  to predict synchronization of coupled oscillators on randomly generated graphs*,
+  arXiv:2012.14048 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

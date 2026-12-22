@@ -9,7 +9,7 @@ public import PaperLib.Analysis.FreeBoundary.SmoothDomain
 public import PaperLib.Analysis.PDE.MongeAmpere.Sb.HolderSpaces
 public import Mathlib.Analysis.Normed.Group.Quotient
 
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Boundary Hölder Spaces and Smooth Tubular Collars
@@ -33,6 +33,11 @@ bounded domain `Ω₀ ⊆ ℝⁿ` (`n ≥ 2`).
 * `TauCeti.PDE.tubularCollarRadius`, `TauCeti.PDE.tubularCollar`, `TauCeti.PDE.tubularProj`,
   `TauCeti.PDE.tubularSignedDist`, `TauCeti.PDE.tubular_bijective_and_smooth`: canonical `C^∞`
   tubular collar coordinates over `frontier Ω₀`.
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,55 +49,6 @@ namespace TauCeti.PDE
 open Filter Metric Set Topology
 open PaperLib.PDE (DomainCkHolderSpace)
 open scoped ContDiff ENNReal Gradient InnerProductSpace NNReal RealInnerProductSpace
-
-/-! ### Private Inverse Function Helper -/
-
-section Helpers
-
-private lemma exists_local_contDiffOn_inverse {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {m : WithTop ℕ∞} (hm : 1 ≤ m) (hm_ne : m ≠ 0)
-    {U₀ : Set E} (hU₀ : IsOpen U₀) {Φ : E → E} (hΦ_cd : ContDiffOn ℝ m Φ U₀)
-    {x₀ : E} (hx₀ : x₀ ∈ U₀) {D₀ : E ≃L[ℝ] E} (hD₀ : HasFDerivAt Φ (D₀ : E →L[ℝ] E) x₀) :
-    ∃ (U V : Set E) (Ψ : E → E),
-      IsOpen U ∧ IsOpen V ∧ x₀ ∈ U ∧ U ⊆ U₀ ∧
-      MapsTo Φ U V ∧ MapsTo Ψ V U ∧ LeftInvOn Ψ Φ U ∧ RightInvOn Ψ Φ V ∧
-      ContDiffOn ℝ m Ψ V := by
-  have hΦ_at : ContDiffAt ℝ m Φ x₀ := hΦ_cd.contDiffAt (hU₀.mem_nhds hx₀)
-  let e : OpenPartialHomeomorph E E := hΦ_at.toOpenPartialHomeomorph Φ hD₀ hm_ne
-  have hx₀_src : x₀ ∈ e.source := hΦ_at.mem_toOpenPartialHomeomorph_source hD₀ hm_ne
-  have hfd_cont : ContinuousOn (fderiv ℝ Φ) U₀ :=
-    (hΦ_cd.fderiv_of_isOpen hU₀ (m := 0) (by simpa using hm)).continuousOn
-  have hnhds_inv : {x : E | ∃ L : E ≃L[ℝ] E, (L : E →L[ℝ] E) = fderiv ℝ Φ x} ∈ 𝓝 x₀ := by
-    have hD₀_nhds := D₀.nhds
-    rw [← hD₀.fderiv] at hD₀_nhds
-    exact (hfd_cont.continuousAt (hU₀.mem_nhds hx₀)).preimage_mem_nhds hD₀_nhds
-  obtain ⟨W, hW_sub, hW_open, hx₀W⟩ := _root_.mem_nhds_iff.mp hnhds_inv
-  let U : Set E := e.source ∩ U₀ ∩ W
-  have hU_open : IsOpen U := (e.open_source.inter hU₀).inter hW_open
-  have hx₀U : x₀ ∈ U := ⟨⟨hx₀_src, hx₀⟩, hx₀W⟩
-  let V : Set E := e.target ∩ e.symm ⁻¹' U
-  have hV_open : IsOpen V := e.isOpen_inter_preimage_symm hU_open
-  refine ⟨U, V, e.symm, hU_open, hV_open, hx₀U, fun _ hx ↦ hx.1.2,
-    fun x hx ↦ ⟨e.map_source hx.1.1, by
-      change e.symm (Φ x) ∈ U
-      change e.symm (e x) ∈ U
-      rwa [e.left_inv hx.1.1]⟩,
-    fun _ hy ↦ hy.2,
-    fun x hx ↦ e.left_inv hx.1.1,
-    fun y hy ↦ e.right_inv hy.1,
-    fun y hy ↦ ?_⟩
-  have hy_src : e.symm y ∈ U := hy.2
-  obtain ⟨L, hL⟩ := hW_sub hy_src.2
-  have hdiff_at : HasFDerivAt Φ (L : E →L[ℝ] E) (e.symm y) := by
-    rw [hL]
-    exact ((hΦ_cd.contDiffAt (hU₀.mem_nhds hy_src.1.2)).differentiableAt hm_ne).hasFDerivAt
-  have he_cd : ContDiffAt ℝ m e (e.symm y) :=
-    hΦ_cd.contDiffAt (hU₀.mem_nhds hy_src.1.2)
-  have hsymm_at : ContDiffAt ℝ m e.symm y :=
-    e.contDiffAt_symm hy.1 hdiff_at he_cd
-  exact hsymm_at.contDiffWithinAt
-
-end Helpers
 
 /-! ### Intrinsic Boundary Hölder Spaces -/
 
@@ -638,28 +594,28 @@ private lemma tubular_local_diffeo {n : ℕ} (hn : 2 ≤ n)
       (ContinuousLinearMap.snd ℝ E ℝ +
         (InnerProductSpace.toDual ℝ E e₀).comp (ContinuousLinearMap.fst ℝ E ℝ))
   let L_eqv : (E × ℝ) ≃L[ℝ] (E × ℝ) :=
-    ContinuousLinearEquiv.equivOfInverse L Linv
-      (fun ⟨h, τ⟩ ↦ by
-        have hin : ⟪e₀, h + τ • e₀⟫_ℝ = ⟪e₀, h⟫_ℝ + τ := by
-          rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he₀_norm,
-            one_pow, mul_one]
+    ContinuousLinearEquiv.ofContinuousLinearMap L Linv
+      (ContinuousLinearMap.ext fun ⟨u, c⟩ ↦ by
         refine Prod.ext ?_ ?_ <;>
-          simp only [L, Linv, ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
-            ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
-            ContinuousLinearMap.coe_snd', add_apply, sub_apply, neg_apply,
-            InnerProductSpace.toDual_apply_apply]
-        · rw [hin, show -⟪e₀, h⟫_ℝ + (⟪e₀, h⟫_ℝ + τ) = τ by ring, add_sub_cancel_right]
-        · rw [hin]; ring)
-      (fun ⟨u, c⟩ ↦ by
-        refine Prod.ext ?_ ?_ <;>
-          simp only [L, Linv, ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
-            ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_fst',
-            ContinuousLinearMap.coe_snd', add_apply, sub_apply, neg_apply,
-            InnerProductSpace.toDual_apply_apply]
+          simp only [L, Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+            ContinuousLinearMap.prod_apply, ContinuousLinearMap.smulRight_apply,
+            ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', add_apply, sub_apply,
+            neg_apply, InnerProductSpace.toDual_apply_apply]
         · exact sub_add_cancel _ _
         · rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he₀_norm,
             one_pow, mul_one]
           ring)
+      (ContinuousLinearMap.ext fun ⟨h, τ⟩ ↦ by
+        have hin : ⟪e₀, h + τ • e₀⟫_ℝ = ⟪e₀, h⟫_ℝ + τ := by
+          rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, he₀_norm,
+            one_pow, mul_one]
+        refine Prod.ext ?_ ?_ <;>
+          simp only [L, Linv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+            ContinuousLinearMap.prod_apply, ContinuousLinearMap.smulRight_apply,
+            ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', add_apply, sub_apply,
+            neg_apply, InnerProductSpace.toDual_apply_apply]
+        · rw [hin, show -⟪e₀, h⟫_ℝ + (⟪e₀, h⟫_ℝ + τ) = τ by ring, add_sub_cancel_right]
+        · rw [hin]; ring)
   have hH_deriv : HasFDerivAt H (L_eqv : (E × ℝ) →L[ℝ] (E × ℝ)) (z₀, 0) := by
     have h1 : HasFDerivAt (fun p : E × ℝ ↦ p.1 + p.2 • ν_ext p.1)
         (ContinuousLinearMap.fst ℝ E ℝ + (ContinuousLinearMap.snd ℝ E ℝ).smulRight e₀)
@@ -686,25 +642,28 @@ private lemma tubular_local_diffeo {n : ℕ} (hn : 2 ≤ n)
       have hcomp := hψ'.comp (z₀, (0 : ℝ)) (ContinuousLinearMap.fst ℝ E ℝ |>.hasFDerivAt)
       rwa [ContinuousLinearMap.neg_comp] at hcomp
     dsimp only [L_eqv]
-    rw [ContinuousLinearEquiv.toContinuousLinearMap_equivOfInverse]
+    rw [ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
     exact h1.prodMk h2
-  obtain ⟨U₁, V₁, inv, hU₁_open, hV₁_open, hz₀U₁, -, hHV₁, -, hLeft₁, hRight₁, hinv_cd⟩ :=
-    exists_local_contDiffOn_inverse (m := ∞) (by simp) (by simp)
-      isOpen_univ hH_cd.contDiffOn (mem_univ (z₀, (0 : ℝ))) hH_deriv
-  obtain ⟨W, v, hW_open, hv_open, hz₀W, h0v, hWv⟩ := isOpen_prod_iff.mp hU₁_open z₀ 0 hz₀U₁
+  obtain ⟨Θ, hΘ_coe, hz₀_src, -, hinv_cd⟩ :=
+    TauCeti.ContDiffOn.exists_openPartialHomeomorph hH_cd.contDiffOn isOpen_univ
+      (mem_univ (z₀, (0 : ℝ))) (by simp) hH_deriv.fderiv.symm
+  obtain ⟨W, v, hW_open, hv_open, hz₀W, h0v, hWv⟩ := isOpen_prod_iff.mp Θ.open_source z₀ 0 hz₀_src
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hv_open 0 h0v
-  have hprod_sub : W ×ˢ Ioo (-r) r ⊆ U₁ := fun ⟨w, s⟩ ⟨hw, hs⟩ ↦
+  have hprod_sub : W ×ˢ Ioo (-r) r ⊆ Θ.source := fun ⟨w, s⟩ ⟨hw, hs⟩ ↦
     hWv ⟨hw, hr_sub (by simpa [mem_ball, Real.dist_eq, sub_zero] using abs_lt.mpr hs)⟩
-  let V : Set (E × ℝ) := V₁ ∩ inv ⁻¹' (W ×ˢ Ioo (-r) r)
+  let V : Set (E × ℝ) := Θ.target ∩ Θ.symm ⁻¹' (W ×ˢ Ioo (-r) r)
   have hV_open : IsOpen V :=
-    hinv_cd.continuousOn.isOpen_inter_preimage hV₁_open (hW_open.prod isOpen_Ioo)
-  refine ⟨W, r, V, inv, hW_open, hr_pos, hz₀W, hV_open,
+    hinv_cd.continuousOn.isOpen_inter_preimage Θ.open_target (hW_open.prod isOpen_Ioo)
+  have hHV₁ : MapsTo H Θ.source Θ.target := fun p hp ↦ by rw [← hΘ_coe]; exact Θ.map_source hp
+  have hLeft₁ : LeftInvOn Θ.symm H Θ.source := fun p hp ↦ by rw [← hΘ_coe]; exact Θ.left_inv hp
+  have hRight₁ : RightInvOn Θ.symm H Θ.target := fun p hp ↦ by rw [← hΘ_coe]; exact Θ.right_inv hp
+  refine ⟨W, r, V, Θ.symm, hW_open, hr_pos, hz₀W, hV_open,
     fun p hp ↦ ⟨hHV₁ (hprod_sub hp), ?_⟩,
-    fun p hp ↦ hp.2, hLeft₁.mono hprod_sub, hRight₁.mono inter_subset_left,
+    fun _ hp ↦ hp.2, hLeft₁.mono hprod_sub, hRight₁.mono inter_subset_left,
     hinv_cd.mono inter_subset_left⟩
-  have hL_p : inv (H p) = p := hLeft₁ (hprod_sub hp)
-  change inv (p.1 + p.2 • ν_ext p.1, ψ₀ p.1) ∈ W ×ˢ Ioo (-r) r
-  change inv (H p) ∈ W ×ˢ Ioo (-r) r
+  have hL_p : Θ.symm (H p) = p := hLeft₁ (hprod_sub hp)
+  change Θ.symm (p.1 + p.2 • ν_ext p.1, ψ₀ p.1) ∈ W ×ˢ Ioo (-r) r
+  change Θ.symm (H p) ∈ W ×ˢ Ioo (-r) r
   rwa [hL_p]
 
 private lemma tubular_exists_inj_radius {n : ℕ} (hn : 2 ≤ n)
@@ -1013,7 +972,7 @@ private theorem exists_smoothTubularCollar {n : ℕ} (hn : 2 ≤ n)
     have huniv : Ω₀ = univ := hclopen.eq_univ hΩ₀.nonempty
     exact absurd hΩ₀.isSmoothBoundedDomain (huniv ▸ not_isSmoothBoundedDomain_univ (by omega))
   choose W r V inv hW_open hr_pos hzW hV_open hHV _ hL hR hinv_cd using
-    fun z : frontier Ω₀ ↦ tubular_local_diffeo hn hC1 hψ_cd hν_cd hν_fr hν_grad z.2
+    fun z : frontier Ω₀ ↦ tubular_local_diffeo hn hC1 hψ_cd hν_cd hν_fr hν_grad z.property
   obtain ⟨t, ht_cov⟩ := hfr_cmp.elim_finite_subcover W hW_open
     fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hzW ⟨x, hx⟩⟩
   have ht_ne : t.Nonempty := by

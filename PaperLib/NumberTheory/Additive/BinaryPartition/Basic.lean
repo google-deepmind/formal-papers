@@ -54,6 +54,11 @@ exact recurrences, combinatorial halving/parity equivalences, and parity modulo 
   `PaperLib.Nat.binaryPartition_mod_two`,
   `PaperLib.Nat.binaryPartitionSeries_eq_one_add_X_of_charP`, and small exact values up to
   `PaperLib.Nat.binaryPartition_sixteen` ($b(16) = 36$).
+
+## References
+
+* Bartosz Sobolewski, Maciej Ulas, *Values of binary partition function represented by a sum of
+  three squares*, arXiv:2211.16622 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -678,33 +683,33 @@ theorem one_mem_of_mem_binaryPartitions_odd {n : ℕ} {p : (2 * n + 1).Partition
 def binaryPartitionsOddEquiv (n : ℕ) :
     ↥(binaryPartitions (2 * n + 1)) ≃ ↥(binaryPartitions (2 * n)) where
   toFun p :=
-    ⟨⟨p.1.parts.erase 1, fun hi ↦ p.1.parts_pos (Multiset.erase_subset 1 _ hi), by
+    ⟨⟨p.val.parts.erase 1, fun hi ↦ p.val.parts_pos (Multiset.erase_subset 1 _ hi), by
       have hsum := congrArg Multiset.sum
-        (Multiset.cons_erase (one_mem_of_mem_binaryPartitions_odd p.2))
-      rw [Multiset.sum_cons, p.1.parts_sum] at hsum; omega⟩,
+        (Multiset.cons_erase (one_mem_of_mem_binaryPartitions_odd p.property))
+      rw [Multiset.sum_cons, p.val.parts_sum] at hsum; omega⟩,
       mem_binaryPartitions_iff.mpr fun i hi ↦
-        (mem_binaryPartitions_iff.mp p.2) i (Multiset.erase_subset 1 _ hi)⟩
+        (mem_binaryPartitions_iff.mp p.property) i (Multiset.erase_subset 1 _ hi)⟩
   invFun q :=
-    ⟨⟨1 ::ₘ q.1.parts,
-      fun hi ↦ (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ Nat.zero_lt_one) q.1.parts_pos,
-      by rw [Multiset.sum_cons, q.1.parts_sum]; omega⟩,
+    ⟨⟨1 ::ₘ q.val.parts,
+      fun hi ↦ (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ Nat.zero_lt_one) q.val.parts_pos,
+      by rw [Multiset.sum_cons, q.val.parts_sum]; omega⟩,
       mem_binaryPartitions_iff.mpr fun i hi ↦
         (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ isTwoPow_one)
-          ((mem_binaryPartitions_iff.mp q.2) i)⟩
+          ((mem_binaryPartitions_iff.mp q.property) i)⟩
   left_inv p := Subtype.ext <| Nat.Partition.ext <|
-    Multiset.cons_erase (one_mem_of_mem_binaryPartitions_odd p.2)
-  right_inv q := Subtype.ext <| Nat.Partition.ext <| Multiset.erase_cons_head 1 q.1.parts
+    Multiset.cons_erase (one_mem_of_mem_binaryPartitions_odd p.property)
+  right_inv q := Subtype.ext <| Nat.Partition.ext <| Multiset.erase_cons_head 1 q.val.parts
 
 /-- Part-multiset formula for the forward map of `PaperLib.Nat.binaryPartitionsOddEquiv`. -/
 @[simp]
 theorem binaryPartitionsOddEquiv_apply_parts (n : ℕ) (p : ↥(binaryPartitions (2 * n + 1))) :
-    (binaryPartitionsOddEquiv n p).1.parts = p.1.parts.erase 1 := by
+    (binaryPartitionsOddEquiv n p).val.parts = p.val.parts.erase 1 := by
   rfl
 
 /-- Part-multiset formula for the inverse map of `PaperLib.Nat.binaryPartitionsOddEquiv`. -/
 @[simp]
 theorem binaryPartitionsOddEquiv_symm_apply_parts (n : ℕ) (q : ↥(binaryPartitions (2 * n))) :
-    ((binaryPartitionsOddEquiv n).symm q).1.parts = 1 ::ₘ q.1.parts := by
+    ((binaryPartitionsOddEquiv n).symm q).val.parts = 1 ::ₘ q.val.parts := by
   rfl
 
 /-- Combinatorial halving bijection between binary partitions of `2 * n` having no part equal to `1`
@@ -713,64 +718,65 @@ def binaryPartitionsHalvingEquiv (n : ℕ) :
     {p : (2 * n).Partition // p ∈ binaryPartitions (2 * n) ∧ 1 ∉ p.parts} ≃
       ↥(binaryPartitions n) where
   toFun p :=
-    have hdvd : ∀ i ∈ p.1.parts, 2 ∣ i := fun i hi ↦
-      ((mem_binaryPartitions_iff.mp p.2.1) i hi).two_dvd fun h1 ↦ p.2.2 (h1 ▸ hi)
-    have hmap_back : (p.1.parts.map (· / 2)).map (2 * ·) = p.1.parts := by
+    have hdvd : ∀ i ∈ p.val.parts, 2 ∣ i := fun i hi ↦
+      ((mem_binaryPartitions_iff.mp p.property.1) i hi).two_dvd fun h1 ↦ p.property.2 (h1 ▸ hi)
+    have hmap_back : (p.val.parts.map (· / 2)).map (2 * ·) = p.val.parts := by
       rw [Multiset.map_map]
-      conv_rhs => rw [← Multiset.map_id p.1.parts]
+      conv_rhs => rw [← Multiset.map_id p.val.parts]
       refine Multiset.map_congr rfl fun i hi ↦ ?_
       obtain ⟨k, rfl⟩ := hdvd i hi
       dsimp; omega
-    have hsum : (p.1.parts.map (· / 2)).sum = n := by
-      have h1 : ((p.1.parts.map (· / 2)).map (2 * ·)).sum =
-          2 * (p.1.parts.map (· / 2)).sum := by
+    have hsum : (p.val.parts.map (· / 2)).sum = n := by
+      have h1 : ((p.val.parts.map (· / 2)).map (2 * ·)).sum =
+          2 * (p.val.parts.map (· / 2)).sum := by
         rw [Multiset.sum_map_mul_left, Multiset.map_id']
-      rw [hmap_back, p.1.parts_sum] at h1
+      rw [hmap_back, p.val.parts_sum] at h1
       omega
-    ⟨⟨p.1.parts.map (· / 2),
+    ⟨⟨p.val.parts.map (· / 2),
       fun hj ↦ by
         obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.mp hj
         obtain ⟨k, rfl⟩ := hdvd i hi
-        have hpos : 0 < 2 * k := p.1.parts_pos hi
+        have hpos : 0 < 2 * k := p.val.parts_pos hi
         omega,
       hsum⟩,
       mem_binaryPartitions_iff.mpr fun j hj ↦ by
         obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.mp hj
-        exact ((mem_binaryPartitions_iff.mp p.2.1) i hi).div_two fun h1 ↦ p.2.2 (h1 ▸ hi)⟩
+        exact ((mem_binaryPartitions_iff.mp p.property.1) i hi).div_two fun h1 ↦
+          p.property.2 (h1 ▸ hi)⟩
   invFun q :=
-    ⟨⟨q.1.parts.map (2 * ·),
+    ⟨⟨q.val.parts.map (2 * ·),
       fun hi ↦ by
         obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-        exact Nat.mul_pos two_pos (q.1.parts_pos hj),
-      by rw [Multiset.sum_map_mul_left, Multiset.map_id', q.1.parts_sum]⟩,
+        exact Nat.mul_pos two_pos (q.val.parts_pos hj),
+      by rw [Multiset.sum_map_mul_left, Multiset.map_id', q.val.parts_sum]⟩,
       ⟨mem_binaryPartitions_iff.mpr fun i hi ↦ by
         obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-        exact isTwoPow_two_mul_iff.mpr ((mem_binaryPartitions_iff.mp q.2) j hj),
+        exact isTwoPow_two_mul_iff.mpr ((mem_binaryPartitions_iff.mp q.property) j hj),
       fun h1 ↦ by obtain ⟨j, _, hj⟩ := Multiset.mem_map.mp h1; omega⟩⟩
   left_inv p := by
     apply Subtype.ext; apply Nat.Partition.ext
-    have hdvd : ∀ i ∈ p.1.parts, 2 ∣ i := fun i hi ↦
-      ((mem_binaryPartitions_iff.mp p.2.1) i hi).two_dvd fun h1 ↦ p.2.2 (h1 ▸ hi)
-    dsimp; rw [Multiset.map_map]; conv_rhs => rw [← Multiset.map_id p.1.parts]
+    have hdvd : ∀ i ∈ p.val.parts, 2 ∣ i := fun i hi ↦
+      ((mem_binaryPartitions_iff.mp p.property.1) i hi).two_dvd fun h1 ↦ p.property.2 (h1 ▸ hi)
+    dsimp; rw [Multiset.map_map]; conv_rhs => rw [← Multiset.map_id p.val.parts]
     refine Multiset.map_congr rfl fun i hi ↦ ?_
     obtain ⟨k, rfl⟩ := hdvd i hi
     dsimp; omega
   right_inv q := by
     apply Subtype.ext; apply Nat.Partition.ext
-    dsimp; rw [Multiset.map_map]; conv_rhs => rw [← Multiset.map_id q.1.parts]
+    dsimp; rw [Multiset.map_map]; conv_rhs => rw [← Multiset.map_id q.val.parts]
     exact Multiset.map_congr rfl fun j _ ↦ by dsimp; omega
 
 /-- Part-multiset formula for the forward map of `PaperLib.Nat.binaryPartitionsHalvingEquiv`. -/
 @[simp]
 theorem binaryPartitionsHalvingEquiv_apply_parts (n : ℕ)
     (p : {p : (2 * n).Partition // p ∈ binaryPartitions (2 * n) ∧ 1 ∉ p.parts}) :
-    (binaryPartitionsHalvingEquiv n p).1.parts = p.1.parts.map (· / 2) := by
+    (binaryPartitionsHalvingEquiv n p).val.parts = p.val.parts.map (· / 2) := by
   rfl
 
 /-- Part-multiset formula for the inverse map of `PaperLib.Nat.binaryPartitionsHalvingEquiv`. -/
 @[simp]
 theorem binaryPartitionsHalvingEquiv_symm_apply_parts (n : ℕ) (q : ↥(binaryPartitions n)) :
-    ((binaryPartitionsHalvingEquiv n).symm q).1.parts = q.1.parts.map (2 * ·) := by
+    ((binaryPartitionsHalvingEquiv n).symm q).val.parts = q.val.parts.map (2 * ·) := by
   rfl
 
 /-- Combinatorial splitting bijection decomposing `binaryPartitions (2 * (n + 1))` into partitions
@@ -780,41 +786,41 @@ def binaryPartitionsEvenEquiv (n : ℕ) :
     ↥(binaryPartitions (2 * (n + 1))) ≃
       ↥(binaryPartitions (2 * n + 1)) ⊕ ↥(binaryPartitions (n + 1)) where
   toFun p :=
-    if h1 : 1 ∈ p.1.parts then
-      Sum.inl ⟨⟨p.1.parts.erase 1, fun hi ↦ p.1.parts_pos (Multiset.erase_subset 1 _ hi), by
+    if h1 : 1 ∈ p.val.parts then
+      Sum.inl ⟨⟨p.val.parts.erase 1, fun hi ↦ p.val.parts_pos (Multiset.erase_subset 1 _ hi), by
         have hsum := congrArg Multiset.sum (Multiset.cons_erase h1)
-        rw [Multiset.sum_cons, p.1.parts_sum] at hsum; omega⟩,
+        rw [Multiset.sum_cons, p.val.parts_sum] at hsum; omega⟩,
         mem_binaryPartitions_iff.mpr fun i hi ↦
-          (mem_binaryPartitions_iff.mp p.2) i (Multiset.erase_subset 1 _ hi)⟩
+          (mem_binaryPartitions_iff.mp p.property) i (Multiset.erase_subset 1 _ hi)⟩
     else
-      Sum.inr (binaryPartitionsHalvingEquiv (n + 1) ⟨p.1, p.2, h1⟩)
+      Sum.inr (binaryPartitionsHalvingEquiv (n + 1) ⟨p.val, p.property, h1⟩)
   invFun
     | Sum.inl q =>
-      ⟨⟨1 ::ₘ q.1.parts,
-        fun hi ↦ (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ Nat.zero_lt_one) q.1.parts_pos,
-        by rw [Multiset.sum_cons, q.1.parts_sum]; omega⟩,
+      ⟨⟨1 ::ₘ q.val.parts,
+        fun hi ↦ (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ Nat.zero_lt_one) q.val.parts_pos,
+        by rw [Multiset.sum_cons, q.val.parts_sum]; omega⟩,
         mem_binaryPartitions_iff.mpr fun i hi ↦
           (Multiset.mem_cons.mp hi).elim (fun h ↦ h ▸ isTwoPow_one)
-            ((mem_binaryPartitions_iff.mp q.2) i)⟩
+            ((mem_binaryPartitions_iff.mp q.property) i)⟩
     | Sum.inr r =>
       let p := (binaryPartitionsHalvingEquiv (n + 1)).symm r
-      ⟨p.1, p.2.1⟩
+      ⟨p.val, p.property.1⟩
   left_inv p := by
-    by_cases h1 : 1 ∈ p.1.parts
+    by_cases h1 : 1 ∈ p.val.parts
     · simp only [h1, ↓reduceDIte]
       exact Subtype.ext <| Nat.Partition.ext <| Multiset.cons_erase h1
     · simp only [h1, ↓reduceDIte]
-      have hl := congrArg (fun x ↦ x.1)
-        ((binaryPartitionsHalvingEquiv (n + 1)).left_inv ⟨p.1, p.2, h1⟩)
+      have hl := congrArg (fun x ↦ x.val)
+        ((binaryPartitionsHalvingEquiv (n + 1)).left_inv ⟨p.val, p.property, h1⟩)
       exact Subtype.ext hl
   right_inv
     | Sum.inl q => by
       simp only [Multiset.mem_cons, true_or, ↓reduceDIte]
       exact congrArg Sum.inl <| Subtype.ext <| Nat.Partition.ext <|
-        Multiset.erase_cons_head 1 q.1.parts
+        Multiset.erase_cons_head 1 q.val.parts
     | Sum.inr r => by
-      have hnot : 1 ∉ ((binaryPartitionsHalvingEquiv (n + 1)).symm r).1.parts :=
-        ((binaryPartitionsHalvingEquiv (n + 1)).symm r).2.2
+      have hnot : 1 ∉ ((binaryPartitionsHalvingEquiv (n + 1)).symm r).val.parts :=
+        ((binaryPartitionsHalvingEquiv (n + 1)).symm r).property.2
       simp only [hnot, ↓reduceDIte]
       exact congrArg Sum.inr ((binaryPartitionsHalvingEquiv (n + 1)).right_inv r)
 

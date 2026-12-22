@@ -104,14 +104,19 @@ private lemma norm_exp_I_sub_le (θ φ : ℝ) :
 private lemma exists_lift_diff_addCircle (θ φ : ℝ) :
     ∃ (t : ℝ) (m : ℤ), |t| = dist (θ : AddCircle (2 * Real.pi)) (φ : AddCircle (2 * Real.pi)) ∧
       |t| ≤ Real.pi ∧ θ - φ = t + m * (2 * Real.pi) := by
-  obtain ⟨t, ht_coe, ht_abs, ht_le⟩ :=
+  obtain ⟨t, ht_coe, ht_abs⟩ :=
     AddCircle.exists_coe_eq_and_abs_eq_norm
       ((θ : AddCircle (2 * Real.pi)) - (φ : AddCircle (2 * Real.pi)))
+  have ht_le : |t| ≤ Real.pi := by
+    rw [ht_abs]
+    have h := AddCircle.norm_le_half_period (2 * Real.pi)
+      (x := (θ : AddCircle (2 * Real.pi)) - (φ : AddCircle (2 * Real.pi))) Real.two_pi_pos.ne'
+    rwa [abs_of_pos Real.two_pi_pos, mul_div_cancel_left₀ _ two_ne_zero] at h
   have h0 : ((θ - φ - t : ℝ) : AddCircle (2 * Real.pi)) = 0 := by
     rw [AddCircle.coe_sub, AddCircle.coe_sub, ht_coe, sub_self]
   rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff] at h0
   obtain ⟨k, hk⟩ := h0; rw [zsmul_eq_mul] at hk
-  exact ⟨t, k, by rw [ht_abs, ← dist_eq_norm], by linarith, by linarith⟩
+  exact ⟨t, k, by rw [ht_abs, ← dist_eq_norm], ht_le, by linarith⟩
 
 private lemma norm_exp_I_sub_le_dist_addCircle (θ φ : ℝ) :
     ‖Complex.exp (Complex.I * θ) - Complex.exp (Complex.I * φ)‖ ≤
@@ -767,23 +772,23 @@ def IsLaurentPolyOfDegLe (M : ℕ) (f : ℂ → ℂ) : Prop :=
       ∃ a : ℤ → ℂ, ∀ z : ℂ, z ≠ 0 → f z = ∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k * z ^ k := by rfl
 
 private lemma fourier_two_pi_coe_eq_exp_I (k : ℤ) (θ : ℝ) :
-    fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) =
       Complex.exp (Complex.I * (k : ℂ) * θ) := by
-  rw [fourier_coe_apply]; congr 1
+  rw [AddCircle.fourier_coe_apply]; congr 1
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
   push_cast; field_simp [hpi]
 
 private lemma fourier_two_pi_neg_coe_eq_exp_neg_I (k : ℤ) (θ : ℝ) :
-    fourier (T := 2 * Real.pi) (-k) (θ : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier (T := 2 * Real.pi) (-k) (θ : AddCircle (2 * Real.pi)) =
       Complex.exp (-Complex.I * (k : ℂ) * θ) := by
   rw [fourier_two_pi_coe_eq_exp_I]; congr 1; push_cast; ring
 
 /-- Bridge between `circleFourierCoeff` and `fourierCoeff` on `AddCircle (2 * π)`. -/
 theorem circleFourierCoeff_eq_fourierCoeff (f : ℂ → ℂ)
     (hf : Continuous (fun θ : ℝ ↦ f (Complex.exp (Complex.I * θ)))) (k : ℤ) :
-    circleFourierCoeff f k = fourierCoeff (circleToAddCircle f hf) k := by
-  rw [circleFourierCoeff_def, fourierCoeff_eq_intervalIntegral _ k 0, zero_add, one_div,
+    circleFourierCoeff f k = AddCircle.fourierCoeff (circleToAddCircle f hf) k := by
+  rw [circleFourierCoeff_def, AddCircle.fourierCoeff_eq_intervalIntegral _ k 0, zero_add, one_div,
     Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
   congr 1; refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   rw [circleToAddCircle_coe, fourier_two_pi_neg_coe_eq_exp_neg_I, smul_eq_mul, mul_comm]
@@ -867,7 +872,7 @@ theorem laurentFourierTrunc_eq_circlePartialSum (N : ℕ) (f : ℂ → ℂ)
   rw [laurentFourierTrunc_apply, AddCircle.circlePartialSum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [circleFourierCoeff_eq_fourierCoeff f hf k, fourier_two_pi_coe_eq_exp_I, smul_eq_mul,
-    ← Complex.exp_int_mul, mul_comm]; congr 2; ring
+    ← Complex.exp_intCast_mul, mul_comm]; congr 2; ring
 
 /-- Orthogonality of `z ↦ z ^ m` for `circleFourierCoeff`. -/
 theorem circleFourierCoeff_zpow (m k : ℤ) :
@@ -875,7 +880,7 @@ theorem circleFourierCoeff_zpow (m k : ℤ) :
   rw [circleFourierCoeff_def, intervalIntegral.integral_congr (fun θ _ ↦ show
       (Complex.exp (Complex.I * θ)) ^ m * Complex.exp (-Complex.I * (k : ℂ) * θ) =
         Complex.exp (((m - k : ℤ) : ℂ) * (θ : ℂ) * Complex.I) by
-      rw [← Complex.exp_int_mul, ← Complex.exp_add]; congr 1; push_cast; ring),
+      rw [← Complex.exp_intCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring),
     FourierSeries.integral_exp_I_mul_int (m - k)]
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
@@ -892,22 +897,22 @@ theorem IsLaurentPolyOfDegLe.continuous_exp_I {M : ℕ} {f : ℂ → ℂ}
   have heq : (fun θ : ℝ ↦ f (Complex.exp (Complex.I * θ))) =
       fun θ : ℝ ↦ ∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k * Complex.exp ((k : ℂ) * (Complex.I * θ)) := by
     ext θ; rw [ha _ (Complex.exp_ne_zero _)]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [← Complex.exp_int_mul]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [← Complex.exp_intCast_mul]
   rw [heq]; fun_prop
 
 private lemma circleToAddCircle_eq_sum_fourier {M : ℕ} {f : ℂ → ℂ} {a : ℤ → ℂ}
     (ha : ∀ z : ℂ, z ≠ 0 → f z = ∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k * z ^ k)
     (hcont : Continuous (fun θ : ℝ ↦ f (Complex.exp (Complex.I * θ)))) :
     circleToAddCircle f hcont =
-      ∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k • fourier (T := 2 * Real.pi) k := by
+      ∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k • AddCircle.fourier (T := 2 * Real.pi) k := by
   ext x; obtain ⟨θ, rfl⟩ := QuotientAddGroup.mk'_surjective _ x
   change circleToAddCircle f hcont (θ : AddCircle (2 * Real.pi)) =
-    (∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k • fourier (T := 2 * Real.pi) k)
+    (∑ k ∈ Finset.Icc (-(M : ℤ)) M, a k • AddCircle.fourier (T := 2 * Real.pi) k)
       (θ : AddCircle (2 * Real.pi))
-  rw [circleToAddCircle_coe, ha _ (Complex.exp_ne_zero _), ContinuousMap.coe_sum,
+  rw [circleToAddCircle_coe, ha _ (Complex.exp_ne_zero _), FunLike.coe_sum,
     Finset.sum_apply]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [ContinuousMap.smul_apply, smul_eq_mul, fourier_two_pi_coe_eq_exp_I, ← Complex.exp_int_mul]
+    rw [smul_apply, smul_eq_mul, fourier_two_pi_coe_eq_exp_I, ← Complex.exp_intCast_mul]
     congr 2; ring
 
 /-- The `AddCircle (2 * π)` lift of a Laurent polynomial of degree `≤ M` belongs to
@@ -929,12 +934,12 @@ theorem circlePartialSum_eq_self_of_mem_trigPolySubspace {N : ℕ}
   have hrepr := congrArg (fun Q : AddCircle.trigPolySubspace (2 * Real.pi) N ↦
     (Q : C(AddCircle (2 * Real.pi), ℂ)) x) ((AddCircle.trigPolyBasis (T := 2 * Real.pi) N).sum_repr
       ⟨P, hP⟩)
-  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-    ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+    FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     AddCircle.coe_trigPolyBasis, AddCircle.trigPolyBasis_repr_apply] at hrepr
   rw [AddCircle.circlePartialSum_apply, ← hrepr,
     Finset.sum_coe_sort (Finset.Icc (-(N : ℤ)) N)
-      (fun k ↦ fourierCoeff (⇑P) k * fourier (T := 2 * Real.pi) k x)]
+      (fun k ↦ AddCircle.fourierCoeff (⇑P) k * AddCircle.fourier (T := 2 * Real.pi) k x)]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_eq_mul, mul_comm]
 
 /-- `laurentFourierTrunc N` reproduces any Laurent polynomial of degree `≤ N` on `ℂ \ {0}`. -/
@@ -946,21 +951,22 @@ theorem laurentFourierTrunc_eq_id_of_laurentPoly {M N : ℕ} (hMN : M ≤ N) {f 
   have hfc (k : ℤ) : circleFourierCoeff f k =
       if k ∈ Finset.Icc (-(M : ℤ)) M then a k else 0 := by
     have hfc_sum : ∀ (S : Finset ℤ) (g : ℤ → C(AddCircle (2 * Real.pi), ℂ)),
-        fourierCoeff (∑ m ∈ S, g m : C(AddCircle (2 * Real.pi), ℂ)) k =
-          ∑ m ∈ S, fourierCoeff (g m) k := by
+        AddCircle.fourierCoeff (∑ m ∈ S, g m : C(AddCircle (2 * Real.pi), ℂ)) k =
+          ∑ m ∈ S, AddCircle.fourierCoeff (g m) k := by
       intro S g; induction S using Finset.cons_induction with
-      | empty => simp [fourierCoeff]
+      | empty => simp [AddCircle.fourierCoeff]
       | cons b s hbs ih =>
         rw [Finset.sum_cons, Finset.sum_cons]
-        simpa only [Pi.add_apply, ContinuousMap.coe_add, ih] using congr_fun (fourierCoeff.add
+        simpa only [Pi.add_apply, FunLike.coe_add, ih] using congr_fun (AddCircle.fourierCoeff_add
           ((g b).continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
           ((∑ m ∈ s, g m : C(AddCircle (2 * Real.pi), ℂ)).continuous.integrable_of_hasCompactSupport
             (.of_compactSpace _))) k
     rw [circleFourierCoeff_eq_fourierCoeff f hcont k, circleToAddCircle_eq_sum_fourier ha hcont,
       hfc_sum]
     refine (Finset.sum_congr rfl fun m _ ↦ ?_).trans (Finset.sum_ite_eq' _ _ _)
-    change fourierCoeff (a m • (⇑(fourier (T := 2 * Real.pi) m))) k = _
-    rw [fourierCoeff.const_smul, fourierCoeff_fourier, Pi.single_apply, smul_eq_mul]
+    change AddCircle.fourierCoeff (a m • (⇑(AddCircle.fourier (T := 2 * Real.pi) m))) k = _
+    rw [AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_fourier, Pi.single_apply,
+      smul_eq_mul]
     by_cases hmk : m = k
     · subst hmk; simp
     · simp [hmk, Ne.symm hmk]

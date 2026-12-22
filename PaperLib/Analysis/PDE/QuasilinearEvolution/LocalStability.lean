@@ -9,7 +9,7 @@ import PaperLib.Analysis.PDE.QuasilinearEvolution.LocalExistence
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Kato's $S$-Duhamel Identity and Uniform Local Stability on Admissible Hilbert Scales
@@ -28,6 +28,12 @@ assumptions on `X` or `Y`. All declarations are proved under standard Lean axiom
 * `PaperLib.QuasilinearEvolution.kato_local_wellposed`: uniform-on-balls local existence and
   continuous dependence in `Y` on `[0, τ)` for initial data `‖u₀‖ ≤ r`, matching the local
   well-posedness hypothesis of `PaperLib.QuasilinearEvolution.kato_global_flow_of_local_wellposed`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -798,7 +804,8 @@ private lemma norm_map_sub_le_of_duhamel_Y {X Y : Type*} [NormedAddCommGroup X]
             dsimp [K_X, C₄_const]; ring
     rwa [← intervalIntegral.integral_of_le ht.1] at hbd
   intro t ht
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hKX_nn h_gron t ht
+  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hKX_nn
+    (ae_restrict_of_forall_mem measurableSet_Icc h_gron) ht (h_gron t ht)
   have hexp : Real.exp (K_X * (t - 0)) ≤ Real.exp (K_X * τ) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [ht.2]) hKX_nn)
   exact hgr.trans ((mul_le_mul_of_nonneg_left hexp (by positivity)).trans_eq (by
@@ -1136,7 +1143,8 @@ private lemma norm_S_sub_le_of_duhamel_Y {X Y : Type*} [NormedAddCommGroup X]
         _ = c₀ + C_S * ∫ s in Set.Ioc 0 t, φ_S s := by dsimp [c₀]; ring
     rwa [← intervalIntegral.integral_of_le ht.1] at hbd
   intro t ht
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφS_cont hCS_nn h_gron t ht
+  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφS_cont.integrableOn_Icc hCS_nn
+    (ae_restrict_of_forall_mem measurableSet_Icc h_gron) ht (h_gron t ht)
   have hexp : Real.exp (C_S * (t - 0)) ≤ Real.exp (C_S * τ) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [ht.2]) hCS_nn)
   have hc₀_nn : 0 ≤ c₀ := by

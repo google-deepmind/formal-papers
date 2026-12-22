@@ -67,6 +67,11 @@ graph `G : SimpleGraph V` admits a nonrepetitive (square-free) `12`-coloring
 ## Formalization notes
 
 None.
+
+## References
+
+* Michał Dębski, Jarosław Grytczuk, Bartłomiej Pawlik, *Extensions and reductions of squarefree
+  words*, arXiv:2209.08507 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ satisfy `k < G.dist r x`. Direct edges of `G` inside layer `k` have zero interna
 therefore belong to `G.levelShadowGraph r k`. -/
 def levelShadowGraph (G : SimpleGraph V) (r : V) (k : ℕ) :
     SimpleGraph {v : V // G.dist r v = k} where
-  Adj u w := u ≠ w ∧ ∃ q : G.Walk u.1 w.1,
+  Adj u w := u ≠ w ∧ ∃ q : G.Walk u.val w.val,
     ∀ x ∈ q.support.tail.dropLast, k < G.dist r x
   symm := ⟨fun u w ⟨hne, q, hq⟩ ↦ by
     refine ⟨hne.symm, q.reverse, fun x hx ↦ hq x ?_⟩
@@ -114,7 +119,7 @@ def levelShadowGraph (G : SimpleGraph V) (r : V) (k : ℕ) :
 theorem levelShadowGraph_def (G : SimpleGraph V) (r : V) (k : ℕ)
     (u w : {v : V // G.dist r v = k}) :
     (G.levelShadowGraph r k).Adj u w =
-      (u ≠ w ∧ ∃ q : G.Walk u.1 w.1, ∀ x ∈ q.support.tail.dropLast, k < G.dist r x) := by
+      (u ≠ w ∧ ∃ q : G.Walk u.val w.val, ∀ x ∈ q.support.tail.dropLast, k < G.dist r x) := by
   rfl
 
 /-- Adjacency characterization for `SimpleGraph.levelShadowGraph`. -/
@@ -122,11 +127,11 @@ theorem levelShadowGraph_def (G : SimpleGraph V) (r : V) (k : ℕ)
 theorem levelShadowGraph_adj {G : SimpleGraph V} {r : V} {k : ℕ}
     {u w : {v : V // G.dist r v = k}} :
     (G.levelShadowGraph r k).Adj u w ↔
-      u ≠ w ∧ ∃ q : G.Walk u.1 w.1, ∀ x ∈ q.support.tail.dropLast, k < G.dist r x := by
+      u ≠ w ∧ ∃ q : G.Walk u.val w.val, ∀ x ∈ q.support.tail.dropLast, k < G.dist r x := by
   rfl
 
 private lemma levelShadowGraph_adj_of_adj {G : SimpleGraph V} {r : V} {k : ℕ}
-    {u w : {v : V // G.dist r v = k}} (hadj : G.Adj u.1 w.1) :
+    {u w : {v : V // G.dist r v = k}} (hadj : G.Adj u.val w.val) :
     (G.levelShadowGraph r k).Adj u w := by
   refine ⟨fun h ↦ hadj.ne (congrArg Subtype.val h), Walk.cons hadj Walk.nil, fun x hx ↦ ?_⟩
   simp at hx
@@ -176,7 +181,7 @@ private lemma exists_component_of_shadow_walk_aux {G : SimpleGraph V} {r : V} {k
     (hq : ∀ x ∈ q.support.tail.dropLast, k < G.dist r x) :
     G.Adj a b ∨
       ∃ C : (G.induce {v : V | k < G.dist r v}).ConnectedComponent,
-        (∃ z ∈ C.supp, G.Adj a z.1) ∧ (∃ z ∈ C.supp, G.Adj b z.1) := by
+        (∃ z ∈ C.supp, G.Adj a z.val) ∧ (∃ z ∈ C.supp, G.Adj b z.val) := by
   rcases q with _ | ⟨hadj1, q1⟩
   · exact (hne rfl).elim
   · rcases q1 with _ | ⟨hadj2, q2⟩
@@ -195,7 +200,7 @@ private lemma exists_component_of_shadow_walk_aux {G : SimpleGraph V} {r : V} {k
           (¬ w'.Nil) →
           (∀ z ∈ w'.support.dropLast, k < G.dist r z) →
           Ggt.Reachable ⟨m, hm_gt⟩ ⟨x₀, hx⟩ →
-          ∃ z ∈ C.supp, G.Adj y₀ z.1 := by
+          ∃ z ∈ C.supp, G.Adj y₀ z.val := by
         intro x₀ y₀ w'
         induction w' with
         | nil => intro _ hne_w _ _; exact (hne_w Walk.Nil.nil).elim
@@ -227,11 +232,11 @@ private lemma exists_component_of_shadow_walk_aux {G : SimpleGraph V} {r : V} {k
       exact hdrop (Walk.cons hadj2 q2) hm_gt (by simp) hq1_prop Reachable.rfl
 
 private lemma exists_component_of_shadow_walk {G : SimpleGraph V} {r : V} {k : ℕ}
-    {u w : {v : V // G.dist r v = k}} (hne : u ≠ w) (q : G.Walk u.1 w.1)
+    {u w : {v : V // G.dist r v = k}} (hne : u ≠ w) (q : G.Walk u.val w.val)
     (hq : ∀ x ∈ q.support.tail.dropLast, k < G.dist r x) :
-    G.Adj u.1 w.1 ∨
+    G.Adj u.val w.val ∨
       ∃ C : (G.induce {v : V | k < G.dist r v}).ConnectedComponent,
-        (∃ z ∈ C.supp, G.Adj u.1 z.1) ∧ (∃ z ∈ C.supp, G.Adj w.1 z.1) :=
+        (∃ z ∈ C.supp, G.Adj u.val z.val) ∧ (∃ z ∈ C.supp, G.Adj w.val z.val) :=
   exists_component_of_shadow_walk_aux (Subtype.val_injective.ne hne) q hq
 
 private lemma shadow_card_le_two_of_isOuterplanar {G : SimpleGraph V}
@@ -239,18 +244,18 @@ private lemma shadow_card_le_two_of_isOuterplanar {G : SimpleGraph V}
     (C : (G.induce {v : V | k < G.dist r v}).ConnectedComponent)
     {u₀ u₁ u₂ : {v : V // G.dist r v = k}}
     (h01 : u₀ ≠ u₁) (h02 : u₀ ≠ u₂) (h12 : u₁ ≠ u₂)
-    (ha₀ : ∃ z ∈ C.supp, G.Adj u₀.1 z.1)
-    (ha₁ : ∃ z ∈ C.supp, G.Adj u₁.1 z.1)
-    (ha₂ : ∃ z ∈ C.supp, G.Adj u₂.1 z.1) : False := by
+    (ha₀ : ∃ z ∈ C.supp, G.Adj u₀.val z.val)
+    (ha₁ : ∃ z ∈ C.supp, G.Adj u₁.val z.val)
+    (ha₂ : ∃ z ∈ C.supp, G.Adj u₂.val z.val) : False := by
   classical
   let A : Set V := {v : V | G.dist r v < k}
   let BC : Set V := Subtype.val '' C.supp
   let B : Fin 2 ⊕ Fin 3 → Set V
     | .inl 0 => A
     | .inl 1 => BC
-    | .inr 0 => {u₀.1}
-    | .inr 1 => {u₁.1}
-    | .inr 2 => {u₂.1}
+    | .inr 0 => {u₀.val}
+    | .inr 1 => {u₁.val}
+    | .inr 2 => {u₂.val}
   have hB_conn_C : (G.induce BC).Connected := by
     let e : C.toSimpleGraph ≃g G.induce BC :=
       { toEquiv :=
@@ -265,11 +270,11 @@ private lemma shadow_card_le_two_of_isOuterplanar {G : SimpleGraph V}
       · fin_cases a
         · exact ⟨r, by rw [Set.mem_ofPred_eq, dist_self]; exact hk⟩
         · obtain ⟨z, hz, _⟩ := ha₀
-          exact ⟨z.1, z, hz, rfl⟩
+          exact ⟨z.val, z, hz, rfl⟩
       · fin_cases b
-        · exact Set.singleton_nonempty u₀.1
-        · exact Set.singleton_nonempty u₁.1
-        · exact Set.singleton_nonempty u₂.1
+        · exact Set.singleton_nonempty u₀.val
+        · exact Set.singleton_nonempty u₁.val
+        · exact Set.singleton_nonempty u₂.val
     · rintro (a | b)
       · fin_cases a
         · exact connected_induce_dist_lt hconn r hk
@@ -279,18 +284,18 @@ private lemma shadow_card_le_two_of_isOuterplanar {G : SimpleGraph V}
     · have hdisj_AB : Disjoint A BC := by
         rw [Set.disjoint_left]
         rintro x hxA ⟨y, _, rfl⟩
-        have hxA' : G.dist r y.1 < k := hxA
-        have hy_gt : k < G.dist r y.1 := y.2
+        have hxA' : G.dist r y.val < k := hxA
+        have hy_gt : k < G.dist r y.val := y.property
         omega
-      have hdisj_Au : ∀ u : {v : V // G.dist r v = k}, Disjoint A {u.1} := fun u ↦
+      have hdisj_Au : ∀ u : {v : V // G.dist r v = k}, Disjoint A {u.val} := fun u ↦
         Set.disjoint_singleton_right.mpr fun h ↦ by
-          have hlt : G.dist r u.1 < k := h
-          have heq : G.dist r u.1 = k := u.2
+          have hlt : G.dist r u.val < k := h
+          have heq : G.dist r u.val = k := u.property
           omega
-      have hdisj_BCu : ∀ u : {v : V // G.dist r v = k}, Disjoint BC {u.1} := fun u ↦
+      have hdisj_BCu : ∀ u : {v : V // G.dist r v = k}, Disjoint BC {u.val} := fun u ↦
         Set.disjoint_singleton_right.mpr fun ⟨y, _, hy_eq⟩ ↦ by
-          have hy_gt : k < G.dist r y.1 := y.2
-          rw [hy_eq, u.2] at hy_gt
+          have hy_gt : k < G.dist r y.val := y.property
+          rw [hy_eq, u.property] at hy_gt
           omega
       rintro (a₁ | b₁) (a₂ | b₂) hne
       · fin_cases a₁ <;> fin_cases a₂
@@ -322,13 +327,13 @@ private lemma shadow_card_le_two_of_isOuterplanar {G : SimpleGraph V}
         · exact Set.disjoint_singleton.mpr fun h ↦ h02 (Subtype.ext h.symm)
         · exact Set.disjoint_singleton.mpr fun h ↦ h12 (Subtype.ext h.symm)
         · exact (hne rfl).elim
-    · have hadj_A : ∀ u : {v : V // G.dist r v = k}, ∃ x ∈ A, ∃ y ∈ ({u.1} : Set V), G.Adj x y :=
+    · have hadj_A : ∀ u : {v : V // G.dist r v = k}, ∃ x ∈ A, ∃ y ∈ ({u.val} : Set V), G.Adj x y :=
         fun u ↦
-          let ⟨x, hdx, hadj⟩ := exists_adj_lt_of_dist_eq hconn r hk u.2
-          ⟨x, hdx, u.1, rfl, hadj⟩
+          let ⟨x, hdx, hadj⟩ := exists_adj_lt_of_dist_eq hconn r hk u.property
+          ⟨x, hdx, u.val, rfl, hadj⟩
       have hadj_BC : ∀ u : {v : V // G.dist r v = k},
-          (∃ z ∈ C.supp, G.Adj u.1 z.1) → ∃ x ∈ BC, ∃ y ∈ ({u.1} : Set V), G.Adj x y :=
-        fun u ⟨z, hz, hadj⟩ ↦ ⟨z.1, ⟨z, hz, rfl⟩, u.1, rfl, hadj.symm⟩
+          (∃ z ∈ C.supp, G.Adj u.val z.val) → ∃ x ∈ BC, ∃ y ∈ ({u.val} : Set V), G.Adj x y :=
+        fun u ⟨z, hz, hadj⟩ ↦ ⟨z.val, ⟨z, hz, rfl⟩, u.val, rfl, hadj.symm⟩
       rintro (a | b) (a' | b') huv
       · simp [completeBipartiteGraph] at huv
       · fin_cases a <;> fin_cases b'
@@ -379,7 +384,7 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
   · by_cases hlayer_ne : Nonempty {v : V // G.dist r v = k}
     · let Ggt := G.induce {v : V | k < G.dist r v}
       let HasAdj (C : Ggt.ConnectedComponent) (u : {v : V // G.dist r v = k}) : Prop :=
-        ∃ z ∈ C.supp, G.Adj u.1 z.1
+        ∃ z ∈ C.supp, G.Adj u.val z.val
       let chosen : Ggt.ConnectedComponent → Option {v : V // G.dist r v = k} := fun C ↦
         if h : ∃ u, HasAdj C u then some h.choose else none
       have hchosen_adj : ∀ C u, chosen C = some u → HasAdj C u := by
@@ -398,33 +403,33 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
       let A : Set V := {v : V | G.dist r v < k}
       let B : Option {v : V // G.dist r v = k} → Set V
         | none => A
-        | some u => {u.1} ∪ ⋃ (C : Ggt.ConnectedComponent) (_ : chosen C = some u),
+        | some u => {u.val} ∪ ⋃ (C : Ggt.ConnectedComponent) (_ : chosen C = some u),
             Subtype.val '' C.supp
       have hB_conn_some : ∀ u : {v : V // G.dist r v = k},
           (G.induce (B (some u))).Connected := by
         intro u
         rw [connected_iff]
-        have hu_mem : u.1 ∈ B (some u) := Or.inl rfl
-        refine ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, ⟨⟨u.1, hu_mem⟩⟩⟩
+        have hu_mem : u.val ∈ B (some u) := Or.inl rfl
+        refine ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, ⟨⟨u.val, hu_mem⟩⟩⟩
         have hreach_u : ∀ x (hx : x ∈ B (some u)),
-            (G.induce (B (some u))).Reachable ⟨u.1, hu_mem⟩ ⟨x, hx⟩ := by
+            (G.induce (B (some u))).Reachable ⟨u.val, hu_mem⟩ ⟨x, hx⟩ := by
           intro x hx
           rcases hx with rfl | hxC
           · exact Reachable.rfl
           · rw [Set.mem_iUnion₂] at hxC
             obtain ⟨C, hCu, z, hzC, rfl⟩ := hxC
             obtain ⟨z₀, hz₀C, hadj_uz₀⟩ := hchosen_adj C u hCu
-            have hz₀_mem : z₀.1 ∈ B (some u) :=
+            have hz₀_mem : z₀.val ∈ B (some u) :=
               Or.inr (Set.mem_iUnion₂.mpr ⟨C, hCu, z₀, hz₀C, rfl⟩)
-            have hadj_ind : (G.induce (B (some u))).Adj ⟨u.1, hu_mem⟩ ⟨z₀.1, hz₀_mem⟩ :=
+            have hadj_ind : (G.induce (B (some u))).Adj ⟨u.val, hu_mem⟩ ⟨z₀.val, hz₀_mem⟩ :=
               hadj_uz₀
             obtain ⟨p⟩ := C.connected_toSimpleGraph ⟨z₀, hz₀C⟩ ⟨z, hzC⟩
             let φ : C.toSimpleGraph →g G.induce (B (some u)) :=
               { toFun := fun y ↦
-                  ⟨y.1.1, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hCu, y.1, y.2, rfl⟩)⟩
+                  ⟨y.val.val, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hCu, y.val, y.property, rfl⟩)⟩
                 map_rel' := fun h ↦ h }
-            have hreach_z : (G.induce (B (some u))).Reachable ⟨z₀.1, hz₀_mem⟩
-                ⟨z.1, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hCu, z, hzC, rfl⟩)⟩ :=
+            have hreach_z : (G.induce (B (some u))).Reachable ⟨z₀.val, hz₀_mem⟩
+                ⟨z.val, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hCu, z, hzC, rfl⟩)⟩ :=
               ⟨(p.map φ).copy rfl rfl⟩
             exact hadj_ind.reachable.trans hreach_z
         exact (hreach_u a ha).symm.trans (hreach_u b hb)
@@ -432,7 +437,7 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
         refine (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩
         · rintro (_ | u)
           · exact ⟨r, by rw [Set.mem_ofPred_eq, dist_self]; exact hk⟩
-          · exact ⟨u.1, Or.inl rfl⟩
+          · exact ⟨u.val, Or.inl rfl⟩
         · rintro (_ | u)
           · exact connected_induce_dist_lt hconn r hk
           · exact hB_conn_some u
@@ -442,19 +447,19 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
             intro x hxA hxB
             have hxlt : G.dist r x < k := hxA
             rcases hxB with rfl | hxC
-            · have heq := u₂.2; omega
+            · have heq := u₂.property; omega
             · rw [Set.mem_iUnion₂] at hxC
               obtain ⟨C, _, z, _, rfl⟩ := hxC
-              have hzgt : k < G.dist r z.1 := z.2
+              have hzgt : k < G.dist r z.val := z.property
               omega
           · rw [Set.disjoint_left]
             intro x hxB hxA
             have hxlt : G.dist r x < k := hxA
             rcases hxB with rfl | hxC
-            · have heq := u₁.2; omega
+            · have heq := u₁.property; omega
             · rw [Set.mem_iUnion₂] at hxC
               obtain ⟨C, _, z, _, rfl⟩ := hxC
-              have hzgt : k < G.dist r z.1 := z.2
+              have hzgt : k < G.dist r z.val := z.property
               omega
           · have hne' : u₁ ≠ u₂ := fun h ↦ hne (congrArg some h)
             rw [Set.disjoint_left]
@@ -465,14 +470,14 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
             · rw [Set.mem_singleton_iff] at hx1_eq
               rw [Set.mem_iUnion₂] at hx2C
               obtain ⟨C, _, z, _, heq⟩ := hx2C
-              have hzgt : k < G.dist r z.1 := z.2
-              rw [heq, hx1_eq, u₁.2] at hzgt
+              have hzgt : k < G.dist r z.val := z.property
+              rw [heq, hx1_eq, u₁.property] at hzgt
               omega
             · rw [Set.mem_singleton_iff] at hx2_eq
               rw [Set.mem_iUnion₂] at hx1C
               obtain ⟨C, _, z, _, heq⟩ := hx1C
-              have hzgt : k < G.dist r z.1 := z.2
-              rw [heq, hx2_eq, u₂.2] at hzgt
+              have hzgt : k < G.dist r z.val := z.property
+              rw [heq, hx2_eq, u₂.property] at hzgt
               omega
             · rw [Set.mem_iUnion₂] at hx1C hx2C
               obtain ⟨C₁, hC₁, z₁, hz₁C, rfl⟩ := hx1C
@@ -488,23 +493,23 @@ private lemma isOuterplanar_apexCone_levelShadowGraph {G : SimpleGraph V}
               exact hne' (Option.some_injective _ hC₂)
         · rintro (_ | u) (_ | w) hadj
           · exact (hadj : False).elim
-          · obtain ⟨x, hdx, hadjx⟩ := exists_adj_lt_of_dist_eq hconn r hk w.2
-            exact ⟨x, hdx, w.1, Or.inl rfl, hadjx⟩
-          · obtain ⟨x, hdx, hadjx⟩ := exists_adj_lt_of_dist_eq hconn r hk u.2
-            exact ⟨u.1, Or.inl rfl, x, hdx, hadjx.symm⟩
+          · obtain ⟨x, hdx, hadjx⟩ := exists_adj_lt_of_dist_eq hconn r hk w.property
+            exact ⟨x, hdx, w.val, Or.inl rfl, hadjx⟩
+          · obtain ⟨x, hdx, hadjx⟩ := exists_adj_lt_of_dist_eq hconn r hk u.property
+            exact ⟨u.val, Or.inl rfl, x, hdx, hadjx.symm⟩
           · obtain ⟨hne, q, hq⟩ := levelShadowGraph_adj.mp hadj
             rcases exists_component_of_shadow_walk hne q hq with hadj_uw | ⟨C, ha_u, ha_w⟩
-            · exact ⟨u.1, Or.inl rfl, w.1, Or.inl rfl, hadj_uw⟩
+            · exact ⟨u.val, Or.inl rfl, w.val, Or.inl rfl, hadj_uw⟩
             · obtain ⟨c, hc_eq, ha_c⟩ := hchosen_other C u ha_u
               by_cases hcu : c = u
               · rw [hcu] at hc_eq
                 obtain ⟨z, hzC, hadj_wz⟩ := ha_w
-                exact ⟨z.1, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hc_eq, z, hzC, rfl⟩),
-                  w.1, Or.inl rfl, hadj_wz.symm⟩
+                exact ⟨z.val, Or.inr (Set.mem_iUnion₂.mpr ⟨C, hc_eq, z, hzC, rfl⟩),
+                  w.val, Or.inl rfl, hadj_wz.symm⟩
               · by_cases hcw : c = w
                 · rw [hcw] at hc_eq
                   obtain ⟨z, hzC, hadj_uz⟩ := ha_u
-                  exact ⟨u.1, Or.inl rfl, z.1,
+                  exact ⟨u.val, Or.inl rfl, z.val,
                     Or.inr (Set.mem_iUnion₂.mpr ⟨C, hc_eq, z, hzC, rfl⟩), hadj_uz⟩
                 · exfalso
                   exact shadow_card_le_two_of_isOuterplanar hG hconn r hk C
@@ -552,7 +557,7 @@ private lemma isMinor_apexCone {W V : Type*} {H : SimpleGraph W} {G : SimpleGrap
       obtain ⟨v₀, hv₀⟩ := hne w
       refine ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, ⟨⟨some v₀, v₀, hv₀, rfl⟩⟩⟩
       let φ : G.induce (B w) →g (apexCone G).induce (B' (some w)) :=
-        { toFun := fun x ↦ ⟨some x.1, x.1, x.2, rfl⟩
+        { toFun := fun x ↦ ⟨some x.val, x.val, x.property, rfl⟩
           map_rel' := fun h ↦ h }
       obtain ⟨va, hva, rfl⟩ := ha
       obtain ⟨vb, hvb, rfl⟩ := hb
@@ -838,26 +843,26 @@ private lemma hasSquareFreeColoring_twelve_of_finite_connected [Finite V] {G : S
   have hverts_nodup : verts.Nodup := by
     rw [List.nodup_iff_injective_getElem]
     intro a b hab
-    have ha' : a.1 < idxs.length := by simpa [verts] using a.isLt
-    have hb' : b.1 < idxs.length := by simpa [verts] using b.isLt
+    have ha' : a.val < idxs.length := by simpa [verts] using a.isLt
+    have hb' : b.val < idxs.length := by simpa [verts] using b.isLt
     simp only [verts, List.getElem_map, List.getElem_attach, Subtype.mk.injEq] at hab
-    have ha_bd := (hidxs_bound (idxs[a.1]'ha') (List.getElem_mem ha')).1
-    have hb_bd := (hidxs_bound (idxs[b.1]'hb') (List.getElem_mem hb')).1
-    have hsupp_eq : p.support[off + idxs[a.1]'ha']'(by rw [Walk.length_support]; omega) =
-        p.support[off + idxs[b.1]'hb']'(by rw [Walk.length_support]; omega) := by
+    have ha_bd := (hidxs_bound (idxs[a.val]'ha') (List.getElem_mem ha')).1
+    have hb_bd := (hidxs_bound (idxs[b.val]'hb') (List.getElem_mem hb')).1
+    have hsupp_eq : p.support[off + idxs[a.val]'ha']'(by rw [Walk.length_support]; omega) =
+        p.support[off + idxs[b.val]'hb']'(by rw [Walk.length_support]; omega) := by
       rw [← Walk.getVert_eq_support_getElem p (by omega),
         ← Walk.getVert_eq_support_getElem p (by omega), hab]
     have hinj := (List.nodup_iff_injective_getElem.mp hp.support_nodup)
-      (a₁ := ⟨off + idxs[a.1]'ha', by rw [Walk.length_support]; omega⟩)
-      (a₂ := ⟨off + idxs[b.1]'hb', by rw [Walk.length_support]; omega⟩)
+      (a₁ := ⟨off + idxs[a.val]'ha', by rw [Walk.length_support]; omega⟩)
+      (a₂ := ⟨off + idxs[b.val]'hb', by rw [Walk.length_support]; omega⟩)
       hsupp_eq
-    have heq_idx : idxs[a.1]'ha' = idxs[b.1]'hb' := by
+    have heq_idx : idxs[a.val]'ha' = idxs[b.val]'hb' := by
       have := congrArg Fin.val hinj
       dsimp at this
       omega
     have hnodup_idxs : idxs.Nodup := hidxs_sorted.imp ne_of_lt
     have heq_ab := (List.nodup_iff_injective_getElem.mp hnodup_idxs)
-      (a₁ := ⟨a.1, ha'⟩) (a₂ := ⟨b.1, hb'⟩) heq_idx
+      (a₁ := ⟨a.val, ha'⟩) (a₂ := ⟨b.val, hb'⟩) heq_idx
     exact Fin.ext (by simpa using congrArg Fin.val heq_ab)
   have hverts_adj : ∀ (j : ℕ) (hj : j + 1 < verts.length),
       (G.levelShadowGraph r k₀).Adj (verts[j]'(by omega)) (verts[j + 1]'hj) := by

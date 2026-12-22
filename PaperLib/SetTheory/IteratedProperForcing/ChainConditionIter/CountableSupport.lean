@@ -42,6 +42,11 @@ for countable-support iterations on canonical
   `Forcing.power_aleph0_lt_aleph_two_of_ch`, `Forcing.aleph_two_power_aleph0_eq`,
   `Forcing.CountableSupportIter.aleph_two_isProper_and_hasChainCondition`: Abraham–Shelah
   $\kappa$-cc theorem and $\aleph_2$-iteration specialization under $\mathrm{CH}$.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,14 +116,14 @@ theorem HasDensityLt.hasChainCondition {P : Type u} [Preorder P] {κ : Cardinal.
     (h : HasDensityLt P κ) : HasChainCondition P κ := by
   obtain ⟨D, hD, hDcard⟩ := h
   refine ⟨fun A hA ↦ ?_⟩
-  have hex : ∀ a : A, ∃ d : D, d.1 ≤ a.1 := fun a ↦
-    let ⟨d, hda, hdD⟩ := isDense_iff.mp hD a.1; ⟨⟨d, hdD⟩, hda⟩
+  have hex : ∀ a : A, ∃ d : D, d.val ≤ a.val := fun a ↦
+    let ⟨d, hda, hdD⟩ := isDense_iff.mp hD a.val; ⟨⟨d, hdD⟩, hda⟩
   choose f hf using hex
   have hinj : Function.Injective f := fun a₁ a₂ hEq ↦ by
     by_contra hne
-    have hcomp : Compat a₁.1 a₂.1 :=
-      compat_iff.mpr ⟨(f a₁).1, hf a₁, hEq ▸ hf a₂⟩
-    exact isAntichain_compat_iff.mp hA a₁.2 a₂.2 (Subtype.coe_ne_coe.mpr hne) hcomp
+    have hcomp : Compat a₁.val a₂.val :=
+      compat_iff.mpr ⟨(f a₁).val, hf a₁, hEq ▸ hf a₂⟩
+    exact isAntichain_compat_iff.mp hA a₁.property a₂.property (Subtype.coe_ne_coe.mpr hne) hcomp
   exact (Cardinal.mk_le_of_injective hinj).trans_lt hDcard
 
 /-- Every preorder with `HasDensityLe P κ` has `HasDensityLt P (Order.succ κ)`. -/
@@ -201,8 +206,8 @@ private lemma isStationary_cof_eq_aleph_one {κ : Cardinal.{u}} (hreg : κ.IsReg
       ∀ A : Set κ.ord.ToType, A.Countable → (∀ a ∈ A, a < ξ) → ∃ b < ξ, ∀ a ∈ A, a < b} := by
   intro C hC
   have hgt : ∀ b : κ.ord.ToType, ∃ c ∈ C, b < c := fun b ↦ by
-    let o := ((Ordinal.ToType.mk (o := κ.ord)).symm b).1
-    have ho : o < κ.ord := ((Ordinal.ToType.mk (o := κ.ord)).symm b).2
+    let o := ((Ordinal.ToType.mk (o := κ.ord)).symm b).val
+    have ho : o < κ.ord := ((Ordinal.ToType.mk (o := κ.ord)).symm b).property
     have hsucc : Order.succ o < κ.ord :=
       (Cardinal.isSuccLimit_ord hreg.aleph0_le).succ_lt ho
     let b' : κ.ord.ToType := Ordinal.ToType.mk ⟨Order.succ o, hsucc⟩
@@ -210,14 +215,14 @@ private lemma isStationary_cof_eq_aleph_one {κ : Cardinal.{u}} (hreg : κ.IsReg
       have hlt : (Ordinal.ToType.mk (o := κ.ord)).symm b < ⟨Order.succ o, hsucc⟩ :=
         Subtype.mk_lt_mk.mpr (Order.lt_succ o)
       simpa [b'] using (Ordinal.ToType.mk (o := κ.ord)).lt_iff_lt.mpr hlt
-    obtain ⟨c, hcC, hbc⟩ := hC.2 b'
+    obtain ⟨c, hcC, hbc⟩ := hC.isCofinal b'
     exact ⟨c, hcC, hbb'.trans_le hbc⟩
   let nextC : κ.ord.ToType → κ.ord.ToType := fun b ↦ Classical.choose (hgt b)
   have hnextC_mem : ∀ b, nextC b ∈ C := fun b ↦ (Classical.choose_spec (hgt b)).1
   have hnextC_gt : ∀ b, b < nextC b := fun b ↦ (Classical.choose_spec (hgt b)).2
   let Ω₁ := (Cardinal.aleph 1 : Cardinal.{u}).ord.ToType
   let stepFn : ∀ α : Ω₁, (∀ β : Ω₁, β < α → κ.ord.ToType) → κ.ord.ToType := fun α ih ↦
-    have hcard_lt : #(Set.range fun β : Set.Iio α ↦ ih β.1 β.2) < κ :=
+    have hcard_lt : #(Set.range fun β : Set.Iio α ↦ ih β.val β.property) < κ :=
       (Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt α)).trans
         ((Cardinal.aleph_lt_aleph.mpr one_lt_two).trans_le hκ2)
     nextC (Classical.choose (exists_bound_of_card_lt_toType hreg hcard_lt))
@@ -226,7 +231,7 @@ private lemma isStationary_cof_eq_aleph_one {κ : Cardinal.{u}} (hreg : κ.IsReg
   have hg_mem : ∀ α : Ω₁, g α ∈ C := fun α ↦ by rw [hg_eq]; exact hnextC_mem _
   have hg_strict : StrictMono g := fun β α hβα ↦ by
     rw [hg_eq α]
-    have hcard_lt : #(Set.range fun γ : Set.Iio α ↦ g γ.1) < κ :=
+    have hcard_lt : #(Set.range fun γ : Set.Iio α ↦ g γ.val) < κ :=
       (Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt α)).trans
         ((Cardinal.aleph_lt_aleph.mpr one_lt_two).trans_le hκ2)
     have hle : g β < Classical.choose (exists_bound_of_card_lt_toType hreg hcard_lt) :=
@@ -250,7 +255,7 @@ private lemma isStationary_cof_eq_aleph_one {κ : Cardinal.{u}} (hreg : κ.IsReg
       Cardinal.ord_pos.mpr (Cardinal.aleph0_pos.trans Cardinal.aleph0_lt_aleph_one)
     exact ⟨Ordinal.ToType.mk ⟨0, hpos⟩⟩
   have hξC : ξ ∈ C :=
-    (dirSupClosed_iff_of_linearOrder.mp hC.1)
+    (dirSupClosed_iff_of_linearOrder.mp hC.dirSupClosed)
       (by rintro _ ⟨α, rfl⟩; exact hg_mem α) (Set.range_nonempty g) hξ_lub
   refine ⟨ξ, ?_, hξC⟩
   intro A hA hA_lt
@@ -258,14 +263,14 @@ private lemma isStationary_cof_eq_aleph_one {κ : Cardinal.{u}} (hreg : κ.IsReg
     intro a ha
     by_contra! hle
     exact not_le_of_gt (hA_lt a ha) (hξ_lub.2 (by rintro _ ⟨α, rfl⟩; exact hle α))
-  choose φ hφ using fun a : A ↦ hstep a.1 a.2
+  choose φ hφ using fun a : A ↦ hstep a.val a.property
   have hφ_lt : #(Set.range φ) < Cardinal.aleph 1 :=
     (Cardinal.mk_range_le.trans (Cardinal.le_aleph0_iff_set_countable.mpr hA)).trans_lt
       Cardinal.aleph0_lt_aleph_one
   obtain ⟨α₀, hα₀⟩ := exists_bound_of_card_lt_toType Cardinal.isRegular_aleph_one hφ_lt
-  let o₀ := ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α₀).1
+  let o₀ := ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α₀).val
   have ho₀ : o₀ < (Cardinal.aleph 1 : Cardinal.{u}).ord :=
-    ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α₀).2
+    ((Ordinal.ToType.mk (o := (Cardinal.aleph 1 : Cardinal.{u}).ord)).symm α₀).property
   have hs₀ := (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).succ_lt ho₀
   let α₁ : Ω₁ := Ordinal.ToType.mk ⟨Order.succ o₀, hs₀⟩
   have hα₁ : α₀ < α₁ := by
@@ -301,10 +306,10 @@ theorem CountableSupportIter.hasChainCondition_poset {κ : Cardinal.{u}} (hreg :
     {ξ : κ.ord.ToType |
       ∀ B : Set κ.ord.ToType, B.Countable → (∀ a ∈ B, a < ξ) → ∃ b < ξ, ∀ a ∈ B, a < b}
   have hS_stat : IsStationary S := isStationary_cof_eq_aleph_one hreg hκ2
-  have hS_bound : ∀ ξ ∈ S, ∃ b < ξ, ∀ c ∈ ((p ξ).1.supp : Set κ.ord.ToType), c < ξ → c < b := by
+  have hS_bound : ∀ ξ ∈ S, ∃ b < ξ, ∀ c ∈ ((p ξ).val.supp : Set κ.ord.ToType), c < ξ → c < b := by
     intro ξ hξ
-    refine hξ (((p ξ).1.supp : Set κ.ord.ToType) ∩ Set.Iio ξ)
-      ((p ξ).1.toCond.countable_support'.mono Set.inter_subset_left) (fun _ h ↦ h.2) |>.imp
+    refine hξ (((p ξ).val.supp : Set κ.ord.ToType) ∩ Set.Iio ξ)
+      ((p ξ).val.toCond.countable_support'.mono Set.inter_subset_left) (fun _ h ↦ h.2) |>.imp
       fun b ⟨hb, hlt⟩ ↦ ⟨hb, fun c hc hcξ ↦ hlt c ⟨hc, hcξ⟩⟩
   classical
   let g : κ.ord.ToType → κ.ord.ToType := fun ξ ↦
@@ -315,7 +320,7 @@ theorem CountableSupportIter.hasChainCondition_poset {κ : Cardinal.{u}} (hreg :
   have hneω : Order.cof κ.ord.ToType ≠ ℵ₀ := cof_toType_ord_ne_aleph0 hreg hκ2
   obtain ⟨a₀, ha₀_stat⟩ := fodor_clubFilter hneω hS_stat hg_reg
   have hS'_spec : ∀ ξ ∈ S ∩ g ⁻¹' {a₀},
-      ∀ c ∈ ((p ξ).1.supp : Set κ.ord.ToType), c < ξ → c < a₀ := by
+      ∀ c ∈ ((p ξ).val.supp : Set κ.ord.ToType), c < ξ → c < a₀ := by
     intro ξ ⟨hξS, hξg⟩ c hc hcξ
     have hgξ : Classical.choose (hS_bound ξ hξS) = a₀ := by
       have : g ξ = a₀ := hξg
@@ -325,20 +330,20 @@ theorem CountableSupportIter.hasChainCondition_poset {κ : Cardinal.{u}} (hreg :
     fun b ↦ exists_mem_stationary_of_Ici hneω ha₀_stat b
   have hstep_bound : ∀ (t : Set κ.ord.ToType), #t < κ →
       ∃ ξ ∈ S ∩ g ⁻¹' {a₀}, (∀ x ∈ t, x < ξ) ∧
-        ∀ x ∈ t, ∀ c ∈ ((p x).1.supp : Set κ.ord.ToType), c < ξ := by
+        ∀ x ∈ t, ∀ c ∈ ((p x).val.supp : Set κ.ord.ToType), c < ξ := by
     intro t ht
-    let U : Set κ.ord.ToType := t ∪ ⋃ x ∈ t, ((p x).1.supp : Set κ.ord.ToType)
+    let U : Set κ.ord.ToType := t ∪ ⋃ x ∈ t, ((p x).val.supp : Set κ.ord.ToType)
     have hU_lt : #U < κ := by
-      have hbi : #(⋃ x ∈ t, ((p x).1.supp : Set κ.ord.ToType)) < κ := by
-        have h1 : #(⋃ x ∈ t, ((p x).1.supp : Set κ.ord.ToType)) ≤
-            Cardinal.sum fun x : t ↦ #((p x.1).1.supp : Set κ.ord.ToType) := by
+      have hbi : #(⋃ x ∈ t, ((p x).val.supp : Set κ.ord.ToType)) < κ := by
+        have h1 : #(⋃ x ∈ t, ((p x).val.supp : Set κ.ord.ToType)) ≤
+            Cardinal.sum fun x : t ↦ #((p x.val).val.supp : Set κ.ord.ToType) := by
           simpa only [Set.biUnion_eq_iUnion] using Cardinal.mk_iUnion_le_sum_mk
-        have h2 : (Cardinal.sum fun x : t ↦ #((p x.1).1.supp : Set κ.ord.ToType)) ≤
+        have h2 : (Cardinal.sum fun x : t ↦ #((p x.val).val.supp : Set κ.ord.ToType)) ≤
             #t * ℵ₀ := by
-          calc (Cardinal.sum fun x : t ↦ #((p x.1).1.supp : Set κ.ord.ToType))
+          calc (Cardinal.sum fun x : t ↦ #((p x.val).val.supp : Set κ.ord.ToType))
               ≤ Cardinal.sum fun _ : t ↦ (ℵ₀ : Cardinal.{u}) :=
                 Cardinal.sum_le_sum _ _ fun x ↦
-                  Cardinal.le_aleph0_iff_set_countable.mpr (p x.1).1.toCond.countable_support'
+                  Cardinal.le_aleph0_iff_set_countable.mpr (p x.val).val.toCond.countable_support'
             _ = #t * ℵ₀ := by simp [Cardinal.sum_const]
         exact (h1.trans h2).trans_lt (Cardinal.mul_lt_of_lt hreg.aleph0_le ht
           ((Cardinal.aleph0_lt_aleph_one.trans (Cardinal.aleph_lt_aleph.mpr one_lt_two)).trans_le
@@ -350,32 +355,32 @@ theorem CountableSupportIter.hasChainCondition_poset {κ : Cardinal.{u}} (hreg :
       fun x hx c hc ↦ (hb c (Or.inr (Set.mem_biUnion hx hc))).trans_le hbξ⟩
   let ηStep : ∀ γ : κ.ord.ToType, (∀ δ : κ.ord.ToType, δ < γ → κ.ord.ToType) → κ.ord.ToType :=
     fun γ ih ↦
-      have hcard_lt : #(Set.range fun δ : Set.Iio γ ↦ ih δ.1 δ.2) < κ :=
+      have hcard_lt : #(Set.range fun δ : Set.Iio γ ↦ ih δ.val δ.property) < κ :=
         Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt γ)
       Classical.choose (hstep_bound _ hcard_lt)
   let η : κ.ord.ToType → κ.ord.ToType := WellFounded.fix wellFounded_lt ηStep
   have hη_eq : ∀ γ, η γ = ηStep γ (fun δ _ ↦ η δ) := fun γ ↦ WellFounded.fix_eq _ _ γ
   have hη_mem : ∀ γ : κ.ord.ToType, η γ ∈ S ∩ g ⁻¹' {a₀} := fun γ ↦ by
     rw [hη_eq γ]
-    have hcard_lt : #(Set.range fun δ : Set.Iio γ ↦ η δ.1) < κ :=
+    have hcard_lt : #(Set.range fun δ : Set.Iio γ ↦ η δ.val) < κ :=
       Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt γ)
-    exact (Classical.choose_spec (hstep_bound (Set.range fun δ : Set.Iio γ ↦ η δ.1) hcard_lt)).1
+    exact (Classical.choose_spec (hstep_bound (Set.range fun δ : Set.Iio γ ↦ η δ.val) hcard_lt)).1
   have hη_strict : StrictMono η := fun δ γ hδγ ↦ by
     rw [hη_eq γ]
-    have hcard_lt : #(Set.range fun x : Set.Iio γ ↦ η x.1) < κ :=
+    have hcard_lt : #(Set.range fun x : Set.Iio γ ↦ η x.val) < κ :=
       Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt γ)
-    exact (Classical.choose_spec (hstep_bound (Set.range fun x : Set.Iio γ ↦ η x.1) hcard_lt)).2.1
+    exact (Classical.choose_spec (hstep_bound (Set.range fun x : Set.Iio γ ↦ η x.val) hcard_lt)).2.1
       (η δ) ⟨⟨δ, hδγ⟩, rfl⟩
   have hη_supp : ∀ {δ γ : κ.ord.ToType}, δ < γ →
-      ∀ c ∈ ((p (η δ)).1.supp : Set κ.ord.ToType), c < η γ := fun {δ γ} hδγ c hc ↦ by
+      ∀ c ∈ ((p (η δ)).val.supp : Set κ.ord.ToType), c < η γ := fun {δ γ} hδγ c hc ↦ by
     rw [hη_eq γ]
-    have hcard_lt : #(Set.range fun x : Set.Iio γ ↦ η x.1) < κ :=
+    have hcard_lt : #(Set.range fun x : Set.Iio γ ↦ η x.val) < κ :=
       Cardinal.mk_range_le.trans_lt (mk_Iio_toType_lt γ)
-    exact (Classical.choose_spec (hstep_bound (Set.range fun x : Set.Iio γ ↦ η x.1) hcard_lt)).2.2
+    exact (Classical.choose_spec (hstep_bound (Set.range fun x : Set.Iio γ ↦ η x.val) hcard_lt)).2.2
       (η δ) ⟨⟨δ, hδγ⟩, rfl⟩ c hc
   obtain ⟨D, hD_dense, hD_card⟩ := hdense a₀
-  have hpick : ∀ γ : κ.ord.ToType, ∃ d : D, d.1 ≤ (p (η γ)).1.truncLt a₀ := fun γ ↦
-    let ⟨d, hdp, hdD⟩ := isDense_iff.mp hD_dense ((p (η γ)).1.truncLt a₀); ⟨⟨d, hdD⟩, hdp⟩
+  have hpick : ∀ γ : κ.ord.ToType, ∃ d : D, d.val ≤ (p (η γ)).val.truncLt a₀ := fun γ ↦
+    let ⟨d, hdp, hdD⟩ := isDense_iff.mp hD_dense ((p (η γ)).val.truncLt a₀); ⟨⟨d, hdD⟩, hdp⟩
   choose d hd using hpick
   have hnot_inj : ¬ Function.Injective d := fun hinj ↦
     not_lt_of_ge ((Cardinal.mk_ord_toType κ).symm.trans_le (Cardinal.mk_le_of_injective hinj))
@@ -385,131 +390,132 @@ theorem CountableSupportIter.hasChainCondition_poset {κ : Cardinal.{u}} (hreg :
   wlog hlt : δ₁ < δ₂ generalizing δ₁ δ₂
   · exact this δ₂ δ₁ hd_eq.symm hne.symm (lt_of_le_of_ne (le_of_not_gt hlt) hne.symm)
   let u : CountableSupportPoset I :=
-    CountableSupportPoset.splice a₀ (d δ₁).1.1 (p (η δ₁)).1
-  let r : CountableSupportPoset I := CountableSupportPoset.splice (η δ₂) u (p (η δ₂)).1
+    CountableSupportPoset.splice a₀ (d δ₁).val.val (p (η δ₁)).val
+  let r : CountableSupportPoset I := CountableSupportPoset.splice (η δ₂) u (p (η δ₂)).val
   have ha₀_le : a₀ ≤ η δ₂ :=
     (show g (η δ₂) = a₀ from (hη_mem δ₂).2) ▸ (hg_reg (η δ₂) (hη_mem δ₂).1).le
-  have hr₁ : r ≤ (p (η δ₁)).1 := fun c ↦ by
+  have hr₁ : r ≤ (p (η δ₁)).val := fun c ↦ by
     by_cases hc₁ : c < a₀
     · have hc₂ : c < η δ₂ := hc₁.trans_le ha₀_le
-      have hseg : r.toCond.truncSeg c = (d δ₁).1.1.toCond.truncSeg c :=
+      have hseg : r.toCond.truncSeg c = (d δ₁).val.val.toCond.truncSeg c :=
         CountableSupportCond.truncSeg_eq_of_forall_lt fun x hxc ↦ by
-          change r x = (d δ₁).1.1 x
+          change r x = (d δ₁).val.val x
           simp [r, u, hxc.trans hc₁, (hxc.trans hc₁).trans_le ha₀_le]
       rw [hseg]
-      have hrc : r c = (d δ₁).1.1 c := by simp [r, u, hc₁, hc₂]
+      have hrc : r c = (d δ₁).val.val c := by simp [r, u, hc₁, hc₂]
       rw [hrc]
-      have h1 : I.StageLe c ((d δ₁).1.1.toCond.truncSeg c) ((d δ₁).1.1 c)
-          ((p (η δ₁)).1.trunc a₀ c) := Subtype.mk_le_mk.mp (hd δ₁) c
+      have h1 : I.StageLe c ((d δ₁).val.val.toCond.truncSeg c) ((d δ₁).val.val c)
+          ((p (η δ₁)).val.trunc a₀ c) := Subtype.mk_le_mk.mp (hd δ₁) c
       rwa [CountableSupportPoset.trunc_apply_of_lt hc₁] at h1
     · by_cases hc₂ : c < η δ₂
-      · have hrc : r c = (p (η δ₁)).1 c := by simp [r, u, hc₂, le_of_not_gt hc₁]
+      · have hrc : r c = (p (η δ₁)).val c := by simp [r, u, hc₂, le_of_not_gt hc₁]
         rw [hrc]; exact I.stageLe_refl c _ _
-      · have hp₁ : (p (η δ₁)).1 c = ⊤ := by
+      · have hp₁ : (p (η δ₁)).val c = ⊤ := by
           by_contra hne_top
           exact not_lt_of_ge (le_of_not_gt hc₂) (hη_supp hlt c hne_top)
         rw [hp₁]; exact I.stageLe_top c _ _
-  have hr₂ : r ≤ (p (η δ₂)).1 := fun c ↦ by
+  have hr₂ : r ≤ (p (η δ₂)).val := fun c ↦ by
     by_cases hc₁ : c < a₀
     · have hc₂ : c < η δ₂ := hc₁.trans_le ha₀_le
-      have hseg : r.toCond.truncSeg c = (d δ₂).1.1.toCond.truncSeg c :=
+      have hseg : r.toCond.truncSeg c = (d δ₂).val.val.toCond.truncSeg c :=
         CountableSupportCond.truncSeg_eq_of_forall_lt fun x hxc ↦ by
-          change r x = (d δ₂).1.1 x
+          change r x = (d δ₂).val.val x
           simp [r, u, hd_eq, hxc.trans hc₁, (hxc.trans hc₁).trans_le ha₀_le]
       rw [hseg]
-      have hrc : r c = (d δ₂).1.1 c := by simp [r, u, hc₁, hc₂, hd_eq]
+      have hrc : r c = (d δ₂).val.val c := by simp [r, u, hc₁, hc₂, hd_eq]
       rw [hrc]
-      have h2 : I.StageLe c ((d δ₂).1.1.toCond.truncSeg c) ((d δ₂).1.1 c)
-          ((p (η δ₂)).1.trunc a₀ c) := Subtype.mk_le_mk.mp (hd δ₂) c
+      have h2 : I.StageLe c ((d δ₂).val.val.toCond.truncSeg c) ((d δ₂).val.val c)
+          ((p (η δ₂)).val.trunc a₀ c) := Subtype.mk_le_mk.mp (hd δ₂) c
       rwa [CountableSupportPoset.trunc_apply_of_lt hc₁] at h2
     · by_cases hc₂ : c < η δ₂
-      · have hp₂ : (p (η δ₂)).1 c = ⊤ := by
+      · have hp₂ : (p (η δ₂)).val c = ⊤ := by
           by_contra hne_top
           exact hc₁ (hS'_spec (η δ₂) (hη_mem δ₂) c hne_top hc₂)
         rw [hp₂]; exact I.stageLe_top c _ _
-      · have hrc : r c = (p (η δ₂)).1 c := by simp [r, le_of_not_gt hc₂]
+      · have hrc : r c = (p (η δ₂)).val c := by simp [r, le_of_not_gt hc₂]
         rw [hrc]; exact I.stageLe_refl c _ _
-  have hcomp : Compat (p (η δ₁)).1 (p (η δ₂)).1 := compat_iff.mpr ⟨r, hr₁, hr₂⟩
-  have hne_p : (p (η δ₁)).1 ≠ (p (η δ₂)).1 :=
+  have hcomp : Compat (p (η δ₁)).val (p (η δ₂)).val := compat_iff.mpr ⟨r, hr₁, hr₂⟩
+  have hne_p : (p (η δ₁)).val ≠ (p (η δ₂)).val :=
     Subtype.coe_ne_coe.mpr (p.injective.ne (hη_strict hlt).ne)
-  exact isAntichain_compat_iff.mp hA (p (η δ₁)).2 (p (η δ₂)).2 hne_p hcomp
+  exact isAntichain_compat_iff.mp hA (p (η δ₁)).property (p (η δ₂)).property hne_p hcomp
 
 /-- Cardinality bound on open initial segments `I.InitialLt a` of a countable-support iteration:
 `#(I.InitialLt a) ≤ (#(Set.Iio a) * (⨆ b : Set.Iio a, #(Q b.1)) + 1) ^ ℵ₀`. -/
 theorem CountableSupportIter.card_initialLt_le {α : Type u} [LinearOrder α]
     {Q : α → Type u} [∀ a, Top (Q a)] (I : CountableSupportIter α Q) (a : α) :
-    #(I.InitialLt a) ≤ (#(Set.Iio a) * (⨆ b : Set.Iio a, #(Q b.1)) + 1) ^ ℵ₀ := by
+    #(I.InitialLt a) ≤ (#(Set.Iio a) * (⨆ b : Set.Iio a, #(Q b.val)) + 1) ^ ℵ₀ := by
   classical
   let S := Set.Iio a
-  let M : Cardinal.{u} := ⨆ b : S, #(Q b.1)
-  let T := (Σ b : S, Q b.1)
+  let M : Cardinal.{u} := ⨆ b : S, #(Q b.val)
+  let T := (Σ b : S, Q b.val)
   have hT : #T ≤ #S * M := by
     rw [Cardinal.mk_sigma]
-    calc (Cardinal.sum fun b : S ↦ #(Q b.1))
+    calc (Cardinal.sum fun b : S ↦ #(Q b.val))
         ≤ Cardinal.sum fun _ : S ↦ M :=
           Cardinal.sum_le_sum _ _ fun b ↦ le_ciSup Cardinal.bddAbove_of_small b
       _ = #S * M := by simp [Cardinal.sum_const]
   let encode : I.InitialLt a → (ℕ → Option T) := fun p ↦
-    if hne : (p.1.supp : Set α).Nonempty then
-      let e := Classical.choose (p.1.toCond.countable_support'.exists_eq_range hne)
+    if hne : (p.val.supp : Set α).Nonempty then
+      let e := Classical.choose (p.val.toCond.countable_support'.exists_eq_range hne)
       fun n ↦
-        if hlt : e n < a then some ⟨⟨e n, hlt⟩, p.1 (e n)⟩ else none
+        if hlt : e n < a then some ⟨⟨e n, hlt⟩, p.val (e n)⟩ else none
     else fun _ ↦ none
   have hinj : Function.Injective encode := fun p₁ p₂ hEq ↦ by
     refine Subtype.ext (CountableSupportPoset.ext fun c ↦ ?_)
     by_cases hca : c < a
-    · by_cases hp₁ : p₁.1 c = ⊤
-      · by_cases hp₂ : p₂.1 c = ⊤
+    · by_cases hp₁ : p₁.val c = ⊤
+      · by_cases hp₂ : p₂.val c = ⊤
         · exact hp₁.trans hp₂.symm
         · exfalso
-          have hc₂ : c ∈ (p₂.1.supp : Set α) := hp₂
-          have hne₂ : (p₂.1.supp : Set α).Nonempty := ⟨c, hc₂⟩
-          have hspec₂ := Classical.choose_spec (p₂.1.toCond.countable_support'.exists_eq_range hne₂)
+          have hc₂ : c ∈ (p₂.val.supp : Set α) := hp₂
+          have hne₂ : (p₂.val.supp : Set α).Nonempty := ⟨c, hc₂⟩
+          have hspec₂ := Classical.choose_spec
+              (p₂.val.toCond.countable_support'.exists_eq_range hne₂)
           obtain ⟨n, hn⟩ : c ∈ Set.range
-              (Classical.choose (p₂.1.toCond.countable_support'.exists_eq_range hne₂)) :=
+              (Classical.choose (p₂.val.toCond.countable_support'.exists_eq_range hne₂)) :=
             hspec₂ ▸ hc₂
           have hv := congrFun hEq n
           simp only [encode, hne₂, ↓reduceDIte, hn, hca] at hv
-          by_cases hne₁ : (p₁.1.supp : Set α).Nonempty
+          by_cases hne₁ : (p₁.val.supp : Set α).Nonempty
           · simp only [hne₁, ↓reduceDIte] at hv
             by_cases hlt₁ : Classical.choose
-                (p₁.1.toCond.countable_support'.exists_eq_range hne₁) n < a
+                (p₁.val.toCond.countable_support'.exists_eq_range hne₁) n < a
             · simp only [hlt₁, ↓reduceDIte, Option.some.injEq] at hv
               have hce : Classical.choose
-                  (p₁.1.toCond.countable_support'.exists_eq_range hne₁) n = c :=
-                (congrArg (fun x : T ↦ x.1.1) hv).trans hn
-              have hc_supp₁ : c ∈ support p₁.1.toCond.toFun := by
-                rw [Classical.choose_spec (p₁.1.toCond.countable_support'.exists_eq_range hne₁)]
+                  (p₁.val.toCond.countable_support'.exists_eq_range hne₁) n = c :=
+                (congrArg (fun x : T ↦ x.1.val) hv).trans hn
+              have hc_supp₁ : c ∈ support p₁.val.toCond.toFun := by
+                rw [Classical.choose_spec (p₁.val.toCond.countable_support'.exists_eq_range hne₁)]
                 exact ⟨n, hce⟩
               exact hc_supp₁ hp₁
             · simp only [hlt₁, ↓reduceDIte] at hv; cases hv
           · simp only [hne₁, ↓reduceDIte] at hv; cases hv
-      · have hc₁ : c ∈ (p₁.1.supp : Set α) := hp₁
-        have hne₁ : (p₁.1.supp : Set α).Nonempty := ⟨c, hc₁⟩
-        have hspec₁ := Classical.choose_spec (p₁.1.toCond.countable_support'.exists_eq_range hne₁)
+      · have hc₁ : c ∈ (p₁.val.supp : Set α) := hp₁
+        have hne₁ : (p₁.val.supp : Set α).Nonempty := ⟨c, hc₁⟩
+        have hspec₁ := Classical.choose_spec (p₁.val.toCond.countable_support'.exists_eq_range hne₁)
         obtain ⟨n, hn⟩ : c ∈ Set.range
-            (Classical.choose (p₁.1.toCond.countable_support'.exists_eq_range hne₁)) :=
+            (Classical.choose (p₁.val.toCond.countable_support'.exists_eq_range hne₁)) :=
           hspec₁ ▸ hc₁
         have hv := congrFun hEq n
         simp only [encode, hne₁, ↓reduceDIte, hn, hca] at hv
-        by_cases hne₂ : (p₂.1.supp : Set α).Nonempty
+        by_cases hne₂ : (p₂.val.supp : Set α).Nonempty
         · simp only [hne₂, ↓reduceDIte] at hv
           by_cases hlt₂ : Classical.choose
-              (p₂.1.toCond.countable_support'.exists_eq_range hne₂) n < a
+              (p₂.val.toCond.countable_support'.exists_eq_range hne₂) n < a
           · simp only [hlt₂, ↓reduceDIte, Option.some.injEq] at hv
             have hce : Classical.choose
-                (p₂.1.toCond.countable_support'.exists_eq_range hne₂) n = c :=
-              (congrArg (fun x : T ↦ x.1.1) hv.symm).trans hn
-            have hheq : HEq (p₁.1 (Classical.choose
-                (p₁.1.toCond.countable_support'.exists_eq_range hne₁) n))
-                (p₂.1 (Classical.choose
-                (p₂.1.toCond.countable_support'.exists_eq_range hne₂) n)) :=
+                (p₂.val.toCond.countable_support'.exists_eq_range hne₂) n = c :=
+              (congrArg (fun x : T ↦ x.1.val) hv.symm).trans hn
+            have hheq : HEq (p₁.val (Classical.choose
+                (p₁.val.toCond.countable_support'.exists_eq_range hne₁) n))
+                (p₂.val (Classical.choose
+                (p₂.val.toCond.countable_support'.exists_eq_range hne₂) n)) :=
               (Sigma.mk.inj_iff.mp hv).2
             rw [hn, hce] at hheq
             exact eq_of_heq hheq
           · simp only [hlt₂, ↓reduceDIte] at hv; cases hv
         · simp only [hne₂, ↓reduceDIte] at hv; cases hv
-    · exact (p₁.2 c (le_of_not_gt hca)).trans (p₂.2 c (le_of_not_gt hca)).symm
+    · exact (p₁.property c (le_of_not_gt hca)).trans (p₂.property c (le_of_not_gt hca)).symm
   calc #(I.InitialLt a) ≤ #(ℕ → Option T) := Cardinal.mk_le_of_injective hinj
     _ = (#(Option T)) ^ ℵ₀ := by rw [Cardinal.mk_arrow, Cardinal.mk_nat]; simp
     _ = (#T + 1) ^ ℵ₀ := by simp [Cardinal.mk_option]
@@ -526,9 +532,9 @@ theorem CountableSupportIter.hasChainCondition_poset_of_stage_card_lt {κ : Card
     HasChainCondition (CountableSupportPoset I) κ := by
   refine I.hasChainCondition_poset hreg hκ2 fun a ↦ hasDensityLt_of_card_lt ?_
   have hIio : #(Set.Iio a) < κ := mk_Iio_toType_lt a
-  have hsup : (⨆ b : Set.Iio a, #(Q b.1)) < κ :=
-    Cardinal.iSup_lt_of_lt_cof_ord (hreg.cof_ord.symm ▸ hIio) fun b ↦ hQ b.1
-  have hbase : #(Set.Iio a) * (⨆ b : Set.Iio a, #(Q b.1)) + 1 < κ :=
+  have hsup : (⨆ b : Set.Iio a, #(Q b.val)) < κ :=
+    Cardinal.iSup_lt_of_lt_cof_ord (hreg.cof_ord.symm ▸ hIio) fun b ↦ hQ b.val
+  have hbase : #(Set.Iio a) * (⨆ b : Set.Iio a, #(Q b.val)) + 1 < κ :=
     Cardinal.add_lt_of_lt hreg.aleph0_le (Cardinal.mul_lt_of_lt hreg.aleph0_le hIio hsup)
       (Cardinal.one_lt_aleph0.trans_le hreg.aleph0_le)
   exact (I.card_initialLt_le a).trans_lt (hpow _ hbase)
@@ -573,7 +579,7 @@ theorem aleph_two_power_aleph0_eq (hCH : (2 : Cardinal.{u}) ^ ℵ₀ = Cardinal.
     ⟨a, fun n ↦ ⟨f n, Classical.choose_spec (hbound f) n⟩⟩
   have hinj : Function.Injective g := fun f₁ f₂ hEq ↦ by
     funext n
-    exact congrArg (fun p : (Σ a : Ω₂, ℕ → Set.Iio a) ↦ (p.2 n).1) hEq
+    exact congrArg (fun p : (Σ a : Ω₂, ℕ → Set.Iio a) ↦ (p.2 n).val) hEq
   calc (Cardinal.aleph 2 : Cardinal.{u}) ^ ℵ₀
       = #(ℕ → Ω₂) := by
           rw [Cardinal.mk_arrow, Cardinal.mk_ord_toType, Cardinal.mk_nat]; simp

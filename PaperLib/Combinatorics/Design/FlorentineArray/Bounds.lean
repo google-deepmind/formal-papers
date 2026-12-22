@@ -70,6 +70,8 @@ Upper and lower bounds on the maximum row counts $F_c(n)$
   **10** (1989), 164–174. doi:10.1016/0196-8858(89)90009-2
 * C. J. Colbourn and J. H. Dinitz (eds.), *Handbook of Combinatorial Designs*, 2nd ed., Chapman
   and Hall/CRC, Boca Raton, FL, 2006. doi:10.1201/9781420010541
+* Dan Zhang, Staal A. Vinterbo, *A New Family of Perfect Polyphase Sequences with Low
+  Cross-Correlation*, arXiv:2308.04837 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

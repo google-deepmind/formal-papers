@@ -77,6 +77,11 @@ equations of order $0 < \alpha < 1$ along absolutely continuous trajectories:
   `MeasureTheory.caputo_gronwall_gamma_le`, `MeasureTheory.caputo_gronwall_rational_lt`:
   Mittag-Leffler variation of constants, Caputo–Volterra inversion on absolutely continuous curves,
   and sharp/rational linear Caputo comparison theorems.
+
+## References
+
+* Yuncheng You, *Robust Synchronization of Time-Fractional Memristive Hopfield Neural Networks*,
+  arXiv:2510.20949 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

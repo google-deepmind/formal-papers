@@ -13,7 +13,8 @@ import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 
 This module develops the Hilbert-space adjoint $C_0$-semigroup `complexHilbertAdjoint` for a
 complex-linear strongly continuous semigroup `S` on a complex Hilbert space `H`, together with
-the unbounded adjoint resolvent duality `z ∈ A†.resolventSet ↔ star z ∈ A.resolventSet` and
+the unbounded adjoint resolvent duality
+`z ∈ A†.continuousResolventSet ↔ star z ∈ A.continuousResolventSet` and
 `A†.resolvent z = (A.resolvent (star z)).adjoint`.
 
 ## Main declarations
@@ -42,6 +43,11 @@ the unbounded adjoint resolvent duality `z ∈ A†.resolventSet ↔ star z ∈ 
 * Nontrivial non-self-adjoint witness on `ℂ`:
   `TauCeti.Semigroups.complexHilbertAdjoint_unitary_witness` showing `(-I) ∈ ρ(A) \ ρ(A†)` and
   `‖R(1 + I, A)‖ ≠ ‖R(1 + I, A†)‖` while `‖R(1 + I, A†)‖ = ‖R(star (1 + I), A)‖`.
+
+## References
+
+* Filippo Dell'Oro, *A remark on the growth rate of operator semigroups under resolvent bounds*,
+  arXiv:2505.12807 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,24 +111,24 @@ theorem IsResolventAt.adjoint {A : E →ₗ.[𝕜] E} (hdense : Dense (A.domain 
           simp [inner_sub_left, inner_smul_left]
       _ = ⟪u, (w : E)⟫_𝕜 := by rw [hR.smul_sub_apply u]
 
-/-- For a densely defined `A : E →ₗ.[𝕜] E`, `z ∈ A.resolventSet` implies
-`conj z ∈ A†.resolventSet`. -/
+/-- For a densely defined `A : E →ₗ.[𝕜] E`, `z ∈ A.continuousResolventSet` implies
+`conj z ∈ A†.continuousResolventSet`. -/
 theorem mem_resolventSet_adjoint_of_mem_resolventSet {A : E →ₗ.[𝕜] E}
-    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.resolventSet) :
-    (starRingEnd 𝕜) z ∈ (A†).resolventSet :=
-  ((isResolventAt_resolvent hz).adjoint hdense).mem_resolventSet
+    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
+    (starRingEnd 𝕜) z ∈ (A†).continuousResolventSet :=
+  ((isResolventAt_resolvent hz).adjoint hdense).mem_continuousResolventSet
 
-/-- For a densely defined `A : E →ₗ.[𝕜] E` and `z ∈ A.resolventSet`,
+/-- For a densely defined `A : E →ₗ.[𝕜] E` and `z ∈ A.continuousResolventSet`,
 `R(conj z, A†) = R(z, A)†`. -/
 theorem resolvent_adjoint_of_mem_resolventSet {A : E →ₗ.[𝕜] E}
-    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     (A†).resolvent ((starRingEnd 𝕜) z) = ContinuousLinearMap.adjoint (A.resolvent z) :=
   resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).adjoint hdense)
 
-/-- For a densely defined `A : E →ₗ.[𝕜] E` and `z ∈ A.resolventSet`,
+/-- For a densely defined `A : E →ₗ.[𝕜] E` and `z ∈ A.continuousResolventSet`,
 `‖R(conj z, A†)‖ = ‖R(z, A)‖`. -/
 theorem norm_resolvent_adjoint_of_mem_resolventSet {A : E →ₗ.[𝕜] E}
-    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    (hdense : Dense (A.domain : Set E)) {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     ‖(A†).resolvent ((starRingEnd 𝕜) z)‖ = ‖A.resolvent z‖ := by
   rw [resolvent_adjoint_of_mem_resolventSet hdense hz, LinearIsometryEquiv.norm_map]
 
@@ -398,10 +404,10 @@ theorem isFormalAdjoint_complexGenerator_complexHilbertAdjoint
   let Sadj := S.complexHilbertAdjoint hS
   let Aadj := Sadj.complexGenerator (S.isComplexLinear_complexHilbertAdjoint hS)
   have hxS : (x : H) ∈ S.domain := by
-    simpa only [← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS] using x.2
+    simpa only [← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS] using x.property
   have hyS : (y : H) ∈ Sadj.domain := by
     simpa only [← Sadj.mem_complexDomain_iff (S.isComplexLinear_complexHilbertAdjoint hS),
-      ← Sadj.complexGenerator_domain (S.isComplexLinear_complexHilbertAdjoint hS)] using y.2
+      ← Sadj.complexGenerator_domain (S.isComplexLinear_complexHilbertAdjoint hS)] using y.property
   have hAx : A x = S.generator ⟨(x : H), S.generator_domain.symm ▸ hxS⟩ :=
     S.complexGenerator_apply hS x
   have hAy : Aadj y = Sadj.generator ⟨(y : H), Sadj.generator_domain.symm ▸ hyS⟩ :=
@@ -451,14 +457,15 @@ theorem complexGenerator_complexHilbertAdjoint (S : StronglyContinuousSemigroup 
     (S.isFormalAdjoint_complexGenerator_complexHilbertAdjoint hS).le_adjoint
       (dense_complexGenerator_domain S hS)
   obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
-  have hmem_A : ((ω + 1 : ℝ) : ℂ) ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb (by simp)
-  have hmem_Aadj : ((ω + 1 : ℝ) : ℂ) ∈ Aadj.resolventSet :=
-    Sadj.mem_resolventSet_complexGenerator hSadj (hb.complexHilbertAdjoint (hS := hS)) (by simp)
-  have hmem_Adagger : ((ω + 1 : ℝ) : ℂ) ∈ (A†).resolventSet := by
+  have hmem_A : ((ω + 1 : ℝ) : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
+  have hmem_Aadj : ((ω + 1 : ℝ) : ℂ) ∈ Aadj.continuousResolventSet :=
+    Sadj.mem_continuousResolventSet_complexGenerator hSadj
+      (hb.complexHilbertAdjoint (hS := hS)) (by simp)
+  have hmem_Adagger : ((ω + 1 : ℝ) : ℂ) ∈ (A†).continuousResolventSet := by
     simpa using LinearPMap.mem_resolventSet_adjoint_of_mem_resolventSet
       (dense_complexGenerator_domain S hS) hmem_A
-  exact LinearPMap.eq_of_le_of_mem_resolventSet hle hmem_Aadj hmem_Adagger
+  exact LinearPMap.eq_of_le_of_mem_continuousResolventSet hle hmem_Aadj hmem_Adagger
 
 /-- Double adjoint of the complex generator of a complex-linear $C_0$-semigroup recovers the
 generator: `((S.complexGenerator hS)†)† = S.complexGenerator hS`. -/
@@ -480,12 +487,13 @@ theorem dense_adjoint_complexGenerator_domain (S : StronglyContinuousSemigroup H
   exact dense_complexGenerator_domain (S.complexHilbertAdjoint hS)
     (S.isComplexLinear_complexHilbertAdjoint hS)
 
-/-- **Adjoint resolvent set characterization**: `z ∈ A†.resolventSet ↔ star z ∈ A.resolventSet`. -/
+/-- **Adjoint resolvent set characterization**:
+`z ∈ A†.continuousResolventSet ↔ star z ∈ A.continuousResolventSet`. -/
 @[simp]
 theorem mem_resolventSet_adjoint_complexGenerator_iff (S : StronglyContinuousSemigroup H)
     (hS : S.IsComplexLinear) (z : ℂ) :
-    z ∈ ((S.complexGenerator hS)†).resolventSet ↔
-      star z ∈ (S.complexGenerator hS).resolventSet := by
+    z ∈ ((S.complexGenerator hS)†).continuousResolventSet ↔
+      star z ∈ (S.complexGenerator hS).continuousResolventSet := by
   constructor
   · intro hz
     have h1 := LinearPMap.mem_resolventSet_adjoint_of_mem_resolventSet
@@ -499,7 +507,8 @@ theorem mem_resolventSet_adjoint_complexGenerator_iff (S : StronglyContinuousSem
 /-- **Adjoint resolvent identity**: for `star z ∈ ρ(A)`,
 `R(z, A†) = R(star z, A)†`. -/
 theorem resolvent_adjoint_complexGenerator (S : StronglyContinuousSemigroup H)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : star z ∈ (S.complexGenerator hS).resolventSet) :
+    (hS : S.IsComplexLinear) {z : ℂ}
+    (hz : star z ∈ (S.complexGenerator hS).continuousResolventSet) :
     ((S.complexGenerator hS)†).resolvent z =
       ContinuousLinearMap.adjoint ((S.complexGenerator hS).resolvent (star z)) := by
   have h := LinearPMap.resolvent_adjoint_of_mem_resolventSet
@@ -509,7 +518,8 @@ theorem resolvent_adjoint_complexGenerator (S : StronglyContinuousSemigroup H)
 /-- **Adjoint resolvent norm identity**: for `star z ∈ ρ(A)`,
 `‖R(z, A†)‖ = ‖R(star z, A)‖`. -/
 theorem norm_resolvent_adjoint_complexGenerator (S : StronglyContinuousSemigroup H)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : star z ∈ (S.complexGenerator hS).resolventSet) :
+    (hS : S.IsComplexLinear) {z : ℂ}
+    (hz : star z ∈ (S.complexGenerator hS).continuousResolventSet) :
     ‖((S.complexGenerator hS)†).resolvent z‖ = ‖(S.complexGenerator hS).resolvent (star z)‖ := by
   rw [S.resolvent_adjoint_complexGenerator hS hz, LinearIsometryEquiv.norm_map]
 
@@ -530,7 +540,7 @@ theorem complexHilbertAdjoint_unitary_witness :
           rw [StronglyContinuousSemigroup.ofBounded_generator]
           exact LinearPMap.ext (by ext; simp) (fun _ _ _ ↦ by simp))
     let A := S.complexGenerator hS
-    (-Complex.I) ∈ A.resolventSet ∧ (-Complex.I) ∉ (A†).resolventSet ∧
+    (-Complex.I) ∈ A.continuousResolventSet ∧ (-Complex.I) ∉ (A†).continuousResolventSet ∧
       ‖A.resolvent (1 + Complex.I)‖ = 1 ∧
       ‖(A†).resolvent (1 + Complex.I)‖ = 1 / Real.sqrt 5 ∧
       ‖(A†).resolvent (1 + Complex.I)‖ = ‖A.resolvent (star (1 + Complex.I))‖ := by
@@ -551,7 +561,7 @@ theorem complexHilbertAdjoint_unitary_witness :
       have h1 : (z - Complex.I)⁻¹ * (z * (x : ℂ) - Complex.I * (x : ℂ)) =
           ((z - Complex.I)⁻¹ * (z - Complex.I)) * (x : ℂ) := by ring
       rw [h1, inv_mul_cancel₀ (sub_ne_zero.mpr hne), one_mul]
-  have hmem_iff : ∀ z : ℂ, z ∈ A.resolventSet ↔ z ≠ Complex.I := fun z ↦ by
+  have hmem_iff : ∀ z : ℂ, z ∈ A.continuousResolventSet ↔ z ≠ Complex.I := fun z ↦ by
     constructor
     · intro hz heq
       subst heq
@@ -561,16 +571,16 @@ theorem complexHilbertAdjoint_unitary_witness :
         simp [B])
       exact one_ne_zero (congrArg Subtype.val h0)
     · intro hne
-      exact (hinv_at z hne).mem_resolventSet
+      exact (hinv_at z hne).mem_continuousResolventSet
   have hR_norm : ∀ z : ℂ, z ≠ Complex.I → ‖A.resolvent z‖ = ‖z - Complex.I‖⁻¹ := fun z hne ↦ by
     rw [LinearPMap.resolvent_eq_of_isResolventAt (hinv_at z hne), norm_smul,
       ContinuousLinearMap.norm_id, mul_one, norm_inv]
-  have h1 : (-Complex.I) ∈ A.resolventSet := (hmem_iff _).mpr (by
+  have h1 : (-Complex.I) ∈ A.continuousResolventSet := (hmem_iff _).mpr (by
     intro h
     have heq := congrArg Complex.im h
     simp only [Complex.neg_im, Complex.I_im] at heq
     norm_num at heq)
-  have h2 : (-Complex.I) ∉ (A†).resolventSet := by
+  have h2 : (-Complex.I) ∉ (A†).continuousResolventSet := by
     rw [S.mem_resolventSet_adjoint_complexGenerator_iff hS, hmem_iff]
     simp
   have h3 : ‖A.resolvent (1 + Complex.I)‖ = 1 := by
@@ -579,7 +589,7 @@ theorem complexHilbertAdjoint_unitary_witness :
       simp at heq
     rw [hR_norm _ hne]
     simp
-  have hstar_mem : star (1 + Complex.I) ∈ A.resolventSet := by
+  have hstar_mem : star (1 + Complex.I) ∈ A.continuousResolventSet := by
     rw [hmem_iff]
     intro h
     have heq := congrArg Complex.im h

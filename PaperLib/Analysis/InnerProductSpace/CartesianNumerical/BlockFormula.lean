@@ -41,6 +41,9 @@ together with the unit-block specialization `numericalRadius_blockOp_one_one`.
   off-diagonal operator matrices*, Ann. Funct. Anal. 9 (2018), no. 3, 297–309,
   DOI `10.1215/20088752-2017-0029`.
 * Rajendra Bhatia, *Matrix Analysis*, Springer, 1997, DOI `10.1007/978-1-4612-0653-8`.
+* Zameddin I. Ismailov, Pembe Ipek Al, Hamid Reza Moradi, Mohammad Sababheh, *A new collection
+  of $n-$tuple operator inequalities*, arXiv:2602.14463 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

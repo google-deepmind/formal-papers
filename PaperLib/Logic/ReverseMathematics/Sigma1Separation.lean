@@ -1264,7 +1264,7 @@ private theorem modelsWKL0_nat_of_henkin_modelsWKL0 {𝒮 : Set (Set ℕ)} (hIde
     let σ : List ℕ := List.ofFn (fun i : Fin n ↦ ExpArith.seqAt 1 c i)
     have hσ_lt : ∀ x ∈ σ, x < 2 := by
       intro x hx; rw [List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx
-      rw [← ExpArith.exp2_one (M := ℕ)]; exact ExpArith.seqAt_lt hI0 1 c i.1
+      rw [← ExpArith.exp2_one (M := ℕ)]; exact ExpArith.seqAt_lt hI0 1 c i.val
     have hbin_eq : binCodeList σ = c :=
       ExpArith.seqAt_ext hI0 (K := 1) (n := n)
         (show binCodeList σ < ExpArith.exp2 (1 * n) by

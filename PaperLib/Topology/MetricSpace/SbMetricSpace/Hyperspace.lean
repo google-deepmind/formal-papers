@@ -80,6 +80,9 @@ hyperspace foundations for symmetric $S_b$-metric spaces $(X, S)$ with constant 
   16 (2016), no. 2, 131–139, doi:10.22436/jmcs.016.02.01.
 - J. Sarkar, M. Pandey, T. Som, and B. S. Choudhury, *Generalized Hausdorff metric on $S_b$-metric
   space and some fixed point results*, J. Anal. (2024), doi:10.1007/s41478-024-00842-0.
+* Jayanta Sarkar, Megha Pandey, Tanmoy Som, B. S. Choudhury, *Generalized Hausdorff metric on
+  $S_{b}$-metric space and some fixed point results*, arXiv:2303.02619 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

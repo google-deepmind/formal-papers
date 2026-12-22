@@ -27,6 +27,11 @@ This serves as the reusable kernel/Mellin-FE layer supporting
   `LerchZeta.lerchCompletedOdd_one_sub`, `LerchZeta.hasSum_lerchPhiIoc`,
   `LerchZeta.lerchPhiIoc_of_int`: Mellin functional equations, Dirichlet series on
   $\mathrm{Re}(s) > 1$, and agreement with `HurwitzZeta.hurwitzZeta` at integer frequencies.
+
+## References
+
+* Yuan He, *Reciprocity formulas for certain generalized Hardy-Berndt sums*, arXiv:2401.00774
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

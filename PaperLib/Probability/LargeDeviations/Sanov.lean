@@ -41,6 +41,11 @@ of independent and identically distributed sequences on finite alphabet spaces.
   `TauCeti.Probability.sanovRate_boolBernoulliProbMeasure_pos_and_lt_top`,
   `TauCeti.Probability.sanovRate_boolBernoulliProbMeasure_zero_one`,
   `TauCeti.Probability.hasLDP_empiricalMeasure_pi_bool`
+
+## References
+
+* Nikita Polyanskii, Yihan Zhang, *Codes for the Z-channel*, arXiv:2105.01427 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,7 +222,7 @@ private lemma exists_tuple_with_counts {α : Type*} [Fintype α] [Nonempty α] [
     (fun (x : Fin n → α) a ↦ (Finset.univ.filter fun j ↦ x j = a).card) ⁻¹' {k}
   rw [← map_card_filter_pi_categoricalMeasure (J := Fin n) p,
     Measure.map_apply (measurable_of_countable _) (measurableSet_singleton k)] at hpos
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr fun (he : S = ∅) ↦
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp fun (he : S = ∅) ↦
     hpos (by change (Measure.pi fun _ : Fin n ↦ categoricalMeasure p) S = 0; rw [he, measure_empty])
   exact ⟨x, fun a ↦ congrFun (Set.mem_singleton_iff.mp hx) a⟩
 
@@ -493,7 +498,7 @@ theorem ncard_empiricalTypes_bounds [Fintype α] [Nonempty α] (n : ℕ) :
   let S := (finite_empiricalTypes (α := α) n).toFinset
   rw [Set.ncard_eq_toFinset_card _ (finite_empiricalTypes (α := α) n)]
   have hchoose : ∀ ν : S, ∃ f : α → Fin (n + 2),
-      ∀ a, (ν.1 : Measure α) {a} = ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ * ((f a : ℕ) : ℝ≥0∞) := by
+      ∀ a, (ν.val : Measure α) {a} = ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ * ((f a : ℕ) : ℝ≥0∞) := by
     rintro ⟨ν, hνS⟩
     obtain ⟨k, hk_sum, hk_meas, -⟩ :=
       exists_count_of_mem_empiricalTypes ((finite_empiricalTypes n).mem_toFinset.mp hνS)

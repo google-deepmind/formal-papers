@@ -45,6 +45,11 @@ witnesses on `EuclideanSpace ℝ (Fin 2)`.
   minimax support-function representation.
 * `VariationalAnalysis.areGloballySubtransversal_nonpos_coord_finTwo_witness`,
   `not_areSubtransversalAt_tangent_closedBall_finTwo`: `EuclideanSpace ℝ (Fin 2)` witnesses.
+
+## References
+
+* Amos Uderzo, *On a robust approach to "split" feasibility problems: solvability and global
+  error bound conditions*, arXiv:2505.01787 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,27 +273,27 @@ private lemma exists_mem_inter_dist_le_of_convex_basis {E : Type*} [NormedAddCom
   let t : ℝ := (1 + σ)⁻¹
   have ht_pos : 0 < t := inv_pos.mpr (by linarith)
   have ht_le : t ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-  let wt : Option (Fin d) → ℝ := Option.elim' t (fun i ↦ t * (|b.coord i w| / ε))
+  let wt : Option (Fin d) → ℝ := fun | none => t | some i => t * (|b.coord i w| / ε)
   let uPt : Fin d → E := fun i ↦ if 0 ≤ b.coord i w then uPos i else uNeg i
   let vPt : Fin d → E := fun i ↦ if 0 ≤ b.coord i w then vPos i else vNeg i
-  let p₁ : Option (Fin d) → E := Option.elim' y₁ uPt
-  let p₂ : Option (Fin d) → E := Option.elim' y₂ vPt
+  let p₁ : Option (Fin d) → E := fun | none => y₁ | some i => uPt i
+  let p₂ : Option (Fin d) → E := fun | none => y₂ | some i => vPt i
   have hw_nn : ∀ k, 0 ≤ wt k := by
     rintro (_ | i); exacts [ht_pos.le, mul_nonneg ht_pos.le (div_nonneg (abs_nonneg _) hε.le)]
   have hw_sum : ∑ k, wt k = 1 := by
     rw [Fintype.sum_option]
     have hmul : wt none + ∑ i, wt (some i) = t * (1 + σ) := by
-      simp only [wt, Option.elim', σ, ← Finset.mul_sum]; ring
+      simp only [wt, σ, ← Finset.mul_sum]; ring
     rw [hmul, inv_mul_cancel₀ (by linarith)]
   let z₁ : E := ∑ k, wt k • p₁ k; let z₂ : E := ∑ k, wt k • p₂ k
   have hz₁ : z₁ ∈ S₁ := hS₁.sum_mem (fun k _ ↦ hw_nn k) hw_sum fun k _ ↦ by
     rcases k with _ | i; · exact hy₁
-    · dsimp only [p₁, uPt, Option.elim']; split_ifs <;> [exact huPos i; exact huNeg i]
+    · dsimp only [p₁, uPt]; split_ifs <;> [exact huPos i; exact huNeg i]
   have hz₂ : z₂ ∈ S₂ := hS₂.sum_mem (fun k _ ↦ hw_nn k) hw_sum fun k _ ↦ by
     rcases k with _ | i; · exact hy₂
-    · dsimp only [p₂, vPt, Option.elim']; split_ifs <;> [exact hvPos i; exact hvNeg i]
+    · dsimp only [p₂, vPt]; split_ifs <;> [exact hvPos i; exact hvNeg i]
   have hdiff : ∀ i, wt (some i) • (uPt i - vPt i) = (t * b.coord i w) • b i := fun i ↦ by
-    dsimp only [wt, Option.elim', uPt, vPt]
+    dsimp only [wt, uPt, vPt]
     by_cases hci : 0 ≤ b.coord i w
     · rw [ite_eq_left hci, ite_eq_left hci, hdiffPos i, abs_of_nonneg hci, smul_smul]
       congr 1; field_simp [hε.ne']
@@ -301,7 +306,7 @@ private lemma exists_mem_inter_dist_le_of_convex_basis {E : Type*} [NormedAddCom
     calc
       z₁ - z₂ = ∑ k, wt k • (p₁ k - p₂ k) := by simp only [z₁, z₂, smul_sub, Finset.sum_sub_distrib]
       _ = t • (-w) + ∑ i, wt (some i) • (uPt i - vPt i) := by
-          rw [Fintype.sum_option]; simp only [wt, p₁, p₂, Option.elim', show y₁ - y₂ = -w by
+          rw [Fintype.sum_option]; simp only [wt, p₁, p₂, show y₁ - y₂ = -w by
             dsimp only [w]; abel]
       _ = t • (-w) + t • ∑ i, b.coord i w • b i := by simp_rw [hdiff, ← smul_smul, Finset.smul_sum]
       _ = 0 := by
@@ -315,7 +320,7 @@ private lemma exists_mem_inter_dist_le_of_convex_basis {E : Type*} [NormedAddCom
           rw [← Finset.sum_sub_distrib]
           exact Finset.sum_congr rfl fun k _ ↦ (smul_sub (wt k) x (p₁ k)).symm
       _ = t • (x - y₁) + ∑ i, wt (some i) • (x - uPt i) := by
-          rw [Fintype.sum_option]; rfl
+          rw [Fintype.sum_option]
   have hw_n : ‖w‖ ≤ dist x y₁ + dist x y₂ := by
     rw [show w = (x - y₁) - (x - y₂) by dsimp only [w]; abel]
     exact (norm_sub_le (x - y₁) (x - y₂)).trans_eq (by rw [dist_eq_norm, dist_eq_norm])
@@ -327,7 +332,7 @@ private lemma exists_mem_inter_dist_le_of_convex_basis {E : Type*} [NormedAddCom
       _ ≤ (C / ε) * (dist x y₁ + dist x y₂) :=
           mul_le_mul_of_nonneg_left hw_n (div_nonneg hC hε.le)
   have hsum_c : ∑ i, wt (some i) ≤ σ :=
-    (by dsimp only [wt, Option.elim', σ]; rw [← Finset.mul_sum] : ∑ i, wt (some i) = t * σ).trans_le
+    (by dsimp only [wt, σ]; rw [← Finset.mul_sum] : ∑ i, wt (some i) = t * σ).trans_le
       ((mul_le_mul_of_nonneg_right ht_le hσ_nn).trans_eq (one_mul σ))
   refine ⟨z₁, ⟨hz₁, hz_eq ▸ hz₂⟩, ?_⟩
   calc
@@ -622,7 +627,7 @@ private lemma infDist_hilbertProjection_eq {H : Type*} [NormedAddCommGroup H]
     (hQconv : Convex ℝ Q) (y : H) :
     Metric.infDist y Q = ‖y - GameTheory.hilbertProjection Q hQne hQcomp hQconv y‖ := by
   rw [GameTheory.norm_sub_hilbertProjection_eq_iInf, Metric.infDist_eq_iInf]
-  exact iInf_congr fun q ↦ dist_eq_norm y q.1
+  exact iInf_congr fun q ↦ dist_eq_norm y q.val
 
 private lemma infEDist_add_smul_eq_of_pos {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {Q : Set H} (hQne : Q.Nonempty) (hQcl : IsClosed Q)
@@ -868,7 +873,7 @@ theorem directedHausdorffDist_eq_iSup_supportFun_sub {H : Type*} [NormedAddCommG
       ⨆ u ∈ Metric.closedBall (0 : H) 1, ⨅ q ∈ Q, (⟪y - q, u⟫ : EReal) := fun y ↦ by
     have hinf_eq : (Metric.infDist y Q : EReal) = ⨅ q ∈ Q, (‖y - q‖ : EReal) := by
       have hglb : Metric.infDist y Q = sInf ((fun q ↦ dist y q) '' Q) :=
-        ((Metric.isGLB_infDist hQne).csInf_eq (Set.Nonempty.image _ hQne)).symm
+        (Metric.isGLB_infDist hQne).sInf_eq.symm
       rw [hglb, ereal_coe_sInf_image hQne ⟨0, by rintro _ ⟨q, _, rfl⟩; exact dist_nonneg⟩]
       exact iInf_congr fun q ↦ iInf_congr fun _ ↦ by rw [dist_eq_norm]
     have hminimax := Optimization.iSup_iInf_eq_iInf_iSup_of_convexOn_concaveOn (E := H) (F := H)

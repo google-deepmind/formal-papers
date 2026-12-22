@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.FiniteSection.Basi
 import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectralCutoff
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Order.Northcott.Enumeration
@@ -38,6 +38,11 @@ positive-definite self-adjoint unbounded operators `A : X →ₗ.[𝕜] X` on `R
 * `LinearPMap.mul_norm_sq_le_re_inner_finiteProjection_orthogonal`
 * `LinearPMap.harmonicMulOp_compactResolvent_eigenbasis_witness`
 * `LinearPMap.zero_fin1_sharpness_witness`
+
+## References
+
+* Amadou Cissé, *Structural Compatibility and Uniform Stability of Temporally Degenerate
+  Parabolic Systems*, arXiv:2609.03136 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,20 +80,21 @@ theorem IsNonnegative.norm_le_norm_neg_one_smul_sub {A : X →ₗ.[𝕜] X}
     rw [sq] at hcs
     exact le_of_mul_le_mul_left hcs hpos
 
-/-- If `A : X →ₗ.[𝕜] X` is self-adjoint and nonnegative, then `-1 ∈ A.resolventSet`. -/
+/-- If `A : X →ₗ.[𝕜] X` is self-adjoint and nonnegative, then
+`-1 ∈ A.continuousResolventSet`. -/
 theorem IsSelfAdjoint.neg_one_mem_resolventSet_of_isNonnegative {A : X →ₗ.[𝕜] X}
     (hA : _root_.IsSelfAdjoint A) (hnn : A.IsNonnegative) :
-    (-1 : 𝕜) ∈ A.resolventSet := by
-  refine _root_.IsSelfAdjoint.mem_resolventSet_of_norm_le hA one_pos fun x ↦ ?_
+    (-1 : 𝕜) ∈ A.continuousResolventSet := by
+  refine _root_.IsSelfAdjoint.mem_continuousResolventSet_of_norm_le hA one_pos fun x ↦ ?_
   rw [one_mul]
   exact hnn.norm_le_norm_neg_one_smul_sub x
 
 /-- A self-adjoint, positive-definite operator with compact resolvent has compact inverse
-(in particular `0 ∈ A.resolventSet`). -/
+(in particular `0 ∈ A.continuousResolventSet`). -/
 theorem hasCompactInverse_of_isPositiveDefinite_of_hasCompactResolvent {A : X →ₗ.[𝕜] X}
     (hA : _root_.IsSelfAdjoint A) (hpos : A.IsPositiveDefinite) (hcomp : A.HasCompactResolvent) :
     A.HasCompactInverse := by
-  have hm1 : (-1 : 𝕜) ∈ A.resolventSet :=
+  have hm1 : (-1 : 𝕜) ∈ A.continuousResolventSet :=
     IsSelfAdjoint.neg_one_mem_resolventSet_of_isNonnegative hA hpos.isNonnegative
   let T : X →L[𝕜] X := -(A.resolvent (-1))
   have hTcomp : IsCompactOperator T := (hcomp.isCompactOperator_resolvent hm1).neg
@@ -164,7 +170,7 @@ theorem hasCompactInverse_of_isPositiveDefinite_of_hasCompactResolvent {A : X �
           _ = S ((1 - T) (x : X)) := by rw [hTA]
           _ = (S * (1 - T)) (x : X) := rfl
           _ = (x : X) := by rw [hTS_alg]; rfl }
-  exact (A.hasCompactInverse_iff).mpr ⟨hres0.mem_resolventSet, hcomp⟩
+  exact (A.hasCompactInverse_iff).mpr ⟨hres0.mem_continuousResolventSet, hcomp⟩
 
 /-- Every self-adjoint, positive-definite operator with compact resolvent satisfies a uniform
 spectral coercivity bound `c * ‖x‖ ^ 2 ≤ RCLike.re ⟪x, A x⟫` for some `c > 0`. -/
@@ -272,7 +278,7 @@ theorem exists_hilbertBasis_nat_monotone_of_hasCompactResolvent
         have hres := A.resolvent_apply_of_apply_eq_smul hinv.zero_mem_resolventSet
           ⟨compactInverseEigProj A hA hpos hinv n y, hmem⟩ hAx
         change -A.resolvent 0 (compactInverseEigProj A hA hpos hinv n y) = _
-        rw [hres, zero_sub, inv_neg, neg_smul, neg_neg, RCLike.ofReal_inv]
+        rw [hres, zero_sub, inv_neg, _root_.neg_smul, neg_neg, RCLike.ofReal_inv]
       have horth := (Submodule.mem_orthogonal' _ y).mp hy _ (Submodule.mem_iSup_of_mem n hmemE)
       have hinner : ⟪compactInverseEigProj A hA hpos hinv n y,
           compactInverseEigProj A hA hpos hinv n y⟫_𝕜 = 0 := by
@@ -459,7 +465,7 @@ theorem zero_fin1_sharpness_witness :
       smul_sub_apply := fun y ↦ by change (1 : ℝ) • y - 0 = y; simp
       apply_smul_sub := fun x ↦ by
         change (1 : ℝ) • (x : EuclideanSpace ℝ (Fin 1)) - 0 = x; simp }
-  have hZres : (1 : ℝ) ∈ Z.resolventSet := hres1.mem_resolventSet
+  have hZres : (1 : ℝ) ∈ Z.continuousResolventSet := hres1.mem_continuousResolventSet
   have hZcomp : Z.HasCompactResolvent := by
     refine HasCompactResolvent.of_isCompactOperator_resolvent hZres ?_
     rw [resolvent_eq_of_isResolventAt hres1]

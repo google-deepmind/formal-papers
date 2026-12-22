@@ -257,14 +257,14 @@ private theorem isolated_vertex_leaf_ancestors_empty {V I : Type*}
   by_cases hsr : s = r
   · subst hsr; exact hEx.isPreTreeDecomp.bag_root
   · let C := (loopClosure G).connectedComponentOf v (by simp)
-    have hVC : V(C.1) = {v} := by
+    have hVC : V(C.val) = {v} := by
       ext w; refine ⟨fun hw ↦ ?_,
         fun h ↦ h ▸ Graph.mem_vertexSet_connectedComponentOf_self (by simp)⟩
       obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp
         ((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp hw)
       exact mem_singleton_iff.mpr (loopClosure_walk_eq_of_isolated p hiso)
-    have hEC : E(C.1) = {s(v, v)} := by
-      ext e; rw [C.1.edge_mem_iff_exists_isLink, mem_singleton_iff]
+    have hEC : E(C.val) = {s(v, v)} := by
+      ext e; rw [C.val.edge_mem_iff_exists_isLink, mem_singleton_iff]
       refine ⟨fun ⟨a, b, hl⟩ ↦ ?_, fun h ↦ h ▸ ⟨v, v, C.property.isInducedSubgraph.isLink_of_mem_mem
         (by simp) (Graph.mem_vertexSet_connectedComponentOf_self (by simp))
         (Graph.mem_vertexSet_connectedComponentOf_self (by simp))⟩⟩
@@ -528,14 +528,14 @@ theorem HasPreTdDepthLe.comap_treeIso {I J V : Type*} {T : SimpleGraph I} {T' : 
 private inductive PreTdNode {V I : Type*} (G : SimpleGraph V) (X : I → Set V) : Type _
   | root : PreTdNode G X
   | compNode (C : (loopClosure G).ConnectedComponent)
-      (t : {t : I | (V(C.1) ∩ X t).Nonempty}) : PreTdNode G X
+      (t : {t : I | (V(C.val) ∩ X t).Nonempty}) : PreTdNode G X
   | edgeLeaf (e : {e : Sym2 V // e ∈ E(loopClosure G)}) : PreTdNode G X
 
 private noncomputable def preTdNodeToSum {V I : Type*} (G : SimpleGraph V) (X : I → Set V) :
     PreTdNode G X → Unit ⊕ (V × I) ⊕ Sym2 V
   | .root => .inl ()
-  | .compNode C t => .inr (.inl (Classical.choose C.property.nonempty, t.1))
-  | .edgeLeaf e => .inr (.inr e.1)
+  | .compNode C t => .inr (.inl (Classical.choose C.property.nonempty, t.val))
+  | .edgeLeaf e => .inr (.inr e.val)
 
 private instance instFinitePreTdNode {V I : Type*} [Finite V] [Finite I] (G : SimpleGraph V)
     (X : I → Set V) : Finite (PreTdNode G X) := by
@@ -551,27 +551,27 @@ private instance instFinitePreTdNode {V I : Type*} [Finite V] [Finite I] (G : Si
   · exact congrArg _ (Subtype.ext h)
 
 private theorem connected_induce_component_simple {V : Type*} {G : SimpleGraph V}
-    (C : (loopClosure G).ConnectedComponent) : (G.induce V(C.1)).Connected := by
+    (C : (loopClosure G).ConnectedComponent) : (G.induce V(C.val)).Connected := by
   obtain ⟨v₀, hv₀⟩ := C.property.nonempty
   refine (SimpleGraph.connected_iff _).mpr ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ⟨⟨v₀, hv₀⟩⟩⟩
   obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (C.property.connected.reachable hx hy)
-  have hwalk : ∀ ⦃a b : V⦄ (q : C.1.Walk a b) (ha : a ∈ V(C.1)) (hb : b ∈ V(C.1)),
-      (G.induce V(C.1)).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
+  have hwalk : ∀ ⦃a b : V⦄ (q : C.val.Walk a b) (ha : a ∈ V(C.val)) (hb : b ∈ V(C.val)),
+      (G.induce V(C.val)).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
     intro a b q; induction q with
     | nil => intro _ _; exact .refl _
     | @cons x y _ _ hlink _ ih =>
-      intro hx' hz'; have hy' : y ∈ V(C.1) := hlink.right_mem
+      intro hx' hz'; have hy' : y ∈ V(C.val) := hlink.right_mem
       rcases (loopClosure_isLink_iff.mp (hlink.mono C.property.le)).2 with rfl | hadj
       exacts [ih hy' hz', (SimpleGraph.Adj.reachable
-        (show (G.induce V(C.1)).Adj ⟨x, hx'⟩ ⟨y, hy'⟩ from hadj)).trans (ih hy' hz')]
+        (show (G.induce V(C.val)).Adj ⟨x, hx'⟩ ⟨y, hy'⟩ from hadj)).trans (ih hy' hz')]
   exact hwalk p hx hy
 
 private noncomputable def compRoot {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
-    (C : (loopClosure G).ConnectedComponent) : {t : I | (V(C.1) ∩ X t).Nonempty} := by
+    (C : (loopClosure G).ConnectedComponent) : {t : I | (V(C.val) ∩ X t).Nonempty} := by
   classical
   let _ : Fintype I := Fintype.ofFinite I
-  let S : Finset I := Finset.univ.filter fun t ↦ (V(C.1) ∩ X t).Nonempty
+  let S : Finset I := Finset.univ.filter fun t ↦ (V(C.val) ∩ X t).Nonempty
   have hSne : S.Nonempty := by
     obtain ⟨v, hv⟩ := C.property.nonempty; obtain ⟨t, ht⟩ := hTD.exists_mem_of_vertex v
     exact ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, v, hv, ht⟩⟩
@@ -580,11 +580,11 @@ private noncomputable def compRoot {V I : Type*} [Finite I] {G : SimpleGraph V}
 
 private theorem compRoot_min_vertexLength {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
-    (C : (loopClosure G).ConnectedComponent) {t : I} (ht : (V(C.1) ∩ X t).Nonempty) :
-    T.vertexLength r (compRoot hTD r C).1 ≤ T.vertexLength r t := by
+    (C : (loopClosure G).ConnectedComponent) {t : I} (ht : (V(C.val) ∩ X t).Nonempty) :
+    T.vertexLength r (compRoot hTD r C).val ≤ T.vertexLength r t := by
   classical
   let _ : Fintype I := Fintype.ofFinite I
-  let S : Finset I := Finset.univ.filter fun s ↦ (V(C.1) ∩ X s).Nonempty
+  let S : Finset I := Finset.univ.filter fun s ↦ (V(C.val) ∩ X s).Nonempty
   exact (Classical.choose_spec (S.exists_min_image (T.vertexLength r)
     ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩⟩)).2 t
     (Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩)
@@ -592,35 +592,36 @@ private theorem compRoot_min_vertexLength {V I : Type*} [Finite I] {G : SimpleGr
 private theorem compRoot_isAncestor {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (C : (loopClosure G).ConnectedComponent)
-    (t : {t : I | (V(C.1) ∩ X t).Nonempty}) : hT.IsAncestor r (compRoot hTD r C).1 t.1 := by
+    (t : {t : I | (V(C.val) ∩ X t).Nonempty}) : hT.IsAncestor r (compRoot hTD r C).val t.val := by
   classical
   by_contra hnot
-  have hrc_ne : (compRoot hTD r C).1 ≠ r :=
-    fun h ↦ hnot (by rw [h]; exact hT.isAncestor_root r t.1)
+  have hrc_ne : (compRoot hTD r C).val ≠ r :=
+    fun h ↦ hnot (by rw [h]; exact hT.isAncestor_root r t.val)
   obtain ⟨w⟩ := connected_induce_bagFiber hTD (connected_induce_component_simple C)
     (compRoot hTD r C) t
-  let ι : T.induce {s : I | (V(C.1) ∩ X s).Nonempty} →g T :=
+  let ι : T.induce {s : I | (V(C.val) ∩ X s).Nonempty} →g T :=
     { toFun := Subtype.val, map_rel' := fun h ↦ h }
-  have hp_eq : (w.toPath.1.map ι) = hT.uniquePath (compRoot hTD r C).1 t.1 :=
-    hT.uniquePath_eq_of_isPath (w.toPath.2.map Subtype.coe_injective)
+  have hp_eq : (w.toPath.val.map ι) = hT.uniquePath (compRoot hTD r C).val t.val :=
+    hT.uniquePath_eq_of_isPath (w.toPath.property.map Subtype.coe_injective)
   have hp_mem := (treeParent_mem_support_of_mem_sector_notMem hT hrc_ne
-    (hT.uniquePath (compRoot hTD r C).1 t.1) (hT.self_mem_sector r _) hnot).2
+    (hT.uniquePath (compRoot hTD r C).val t.val) (hT.self_mem_sector r _) hnot).2
   rw [← hp_eq, Walk.support_map, List.mem_map] at hp_mem; obtain ⟨z, _, hz⟩ := hp_mem
-  have hmem : (V(C.1) ∩ X (hT.treeParent r (compRoot hTD r C).1)).Nonempty := (hz : z.1 = _) ▸ z.2
+  have hmem : (V(C.val) ∩ X (hT.treeParent r (compRoot hTD r C).val)).Nonempty :=
+      (hz : z.val = _) ▸ z.property
   have hle := compRoot_min_vertexLength hTD r C hmem
   have hstep := hT.vertexLength_treeParent_add_one hrc_ne; omega
 
 private noncomputable def edgeEnd {V : Type*} (G : SimpleGraph V)
     (e : {e : Sym2 V // e ∈ E(loopClosure G)}) : V :=
-  Classical.choose ((loopClosure G).exists_isLink_of_mem_edgeSet e.2)
+  Classical.choose ((loopClosure G).exists_isLink_of_mem_edgeSet e.property)
 
 private theorem edgeEnd_exists_isLink {V : Type*} (G : SimpleGraph V)
     (e : {e : Sym2 V // e ∈ E(loopClosure G)}) :
-    ∃ v : V, (loopClosure G).IsLink e.1 (edgeEnd G e) v :=
-  Classical.choose_spec ((loopClosure G).exists_isLink_of_mem_edgeSet e.2)
+    ∃ v : V, (loopClosure G).IsLink e.val (edgeEnd G e) v :=
+  Classical.choose_spec ((loopClosure G).exists_isLink_of_mem_edgeSet e.property)
 
 private theorem edgeEnd_inc {V : Type*} (G : SimpleGraph V)
-    (e : {e : Sym2 V // e ∈ E(loopClosure G)}) : (loopClosure G).Inc e.1 (edgeEnd G e) :=
+    (e : {e : Sym2 V // e ∈ E(loopClosure G)}) : (loopClosure G).Inc e.val (edgeEnd G e) :=
   (edgeEnd_exists_isLink G e).choose_spec.inc_left
 
 private noncomputable def edgeComp {V : Type*} (G : SimpleGraph V)
@@ -629,11 +630,11 @@ private noncomputable def edgeComp {V : Type*} (G : SimpleGraph V)
 
 private theorem edgeComp_eq_iff_mem_edgeSet {V : Type*} {G : SimpleGraph V}
     {e : {e : Sym2 V // e ∈ E(loopClosure G)}} {C : (loopClosure G).ConnectedComponent} :
-    edgeComp G e = C ↔ e.1 ∈ E(C.1) := by
+    edgeComp G e = C ↔ e.val ∈ E(C.val) := by
   refine ⟨fun h ↦ h ▸ (edgeComp G e).property.isClosedSubgraph.closed (edgeEnd_inc G e)
     (Graph.mem_vertexSet_connectedComponentOf_self (by simp)), fun heC ↦ ?_⟩
-  obtain ⟨_, _, hab⟩ := C.1.exists_isLink_of_mem_edgeSet heC
-  have huC : edgeEnd G e ∈ V(C.1) := by
+  obtain ⟨_, _, hab⟩ := C.val.exists_isLink_of_mem_edgeSet heC
+  have huC : edgeEnd G e ∈ V(C.val) := by
     rcases (edgeEnd_inc G e).eq_or_eq_of_isLink (hab.mono C.property.le) with rfl | rfl
     exacts [hab.left_mem, hab.right_mem]
   exact Graph.ConnectedComponent.eq_of_mem_of_mem
@@ -642,7 +643,7 @@ private theorem edgeComp_eq_iff_mem_edgeSet {V : Type*} {G : SimpleGraph V}
 private theorem exists_bag_covering_loopClosure_edge {V I : Type*} {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (e : {e : Sym2 V // e ∈ E(loopClosure G)}) :
-    ∃ t : I, ∀ w : V, (loopClosure G).Inc e.1 w → w ∈ X t := by
+    ∃ t : I, ∀ w : V, (loopClosure G).Inc e.val w → w ∈ X t := by
   obtain ⟨_, huv⟩ := edgeEnd_exists_isLink G e
   rcases (loopClosure_isLink_iff.mp huv).2 with rfl | hadj
   · obtain ⟨t, hu⟩ := hTD.exists_mem_of_vertex (edgeEnd G e)
@@ -653,15 +654,15 @@ private theorem exists_bag_covering_loopClosure_edge {V I : Type*} {G : SimpleGr
 private noncomputable def edgeAttach {V I : Type*} {G : SimpleGraph V} {T : SimpleGraph I}
     {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (e : {e : Sym2 V // e ∈ E(loopClosure G)}) :
-    {t : I | (V((edgeComp G e).1) ∩ X t).Nonempty} :=
+    {t : I | (V((edgeComp G e).val) ∩ X t).Nonempty} :=
   ⟨Classical.choose (exists_bag_covering_loopClosure_edge hTD e), edgeEnd G e,
     Graph.mem_vertexSet_connectedComponentOf_self (by simp),
     Classical.choose_spec (exists_bag_covering_loopClosure_edge hTD e) _ (edgeEnd_inc G e)⟩
 
 private theorem mem_bag_edgeAttach_of_inc {V I : Type*} {G : SimpleGraph V} {T : SimpleGraph I}
     {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
-    (e : {e : Sym2 V // e ∈ E(loopClosure G)}) {w : V} (hw : (loopClosure G).Inc e.1 w) :
-    w ∈ X (edgeAttach hTD e).1 :=
+    (e : {e : Sym2 V // e ∈ E(loopClosure G)}) {w : V} (hw : (loopClosure G).Inc e.val w) :
+    w ∈ X (edgeAttach hTD e).val :=
   Classical.choose_spec (exists_bag_covering_loopClosure_edge hTD e) w hw
 
 private def preTdAdj {V I : Type*} [Finite I] {G : SimpleGraph V} {T : SimpleGraph I}
@@ -669,9 +670,9 @@ private def preTdAdj {V I : Type*} [Finite I] {G : SimpleGraph V} {T : SimpleGra
     PreTdNode G X → PreTdNode G X → Prop
   | .root, .compNode C t => t = compRoot hTD r C
   | .compNode C t, .root => t = compRoot hTD r C
-  | .compNode C₁ t₁, .compNode C₂ t₂ => C₁ = C₂ ∧ T.Adj t₁.1 t₂.1
-  | .compNode C t, .edgeLeaf e => C = edgeComp G e ∧ t.1 = (edgeAttach hTD e).1
-  | .edgeLeaf e, .compNode C t => C = edgeComp G e ∧ t.1 = (edgeAttach hTD e).1
+  | .compNode C₁ t₁, .compNode C₂ t₂ => C₁ = C₂ ∧ T.Adj t₁.val t₂.val
+  | .compNode C t, .edgeLeaf e => C = edgeComp G e ∧ t.val = (edgeAttach hTD e).val
+  | .edgeLeaf e, .compNode C t => C = edgeComp G e ∧ t.val = (edgeAttach hTD e).val
   | _, _ => False
 
 private noncomputable def preTdGraph {V I : Type*} [Finite I] {G : SimpleGraph V}
@@ -690,8 +691,8 @@ private lemma adj_root_compRoot {V I : Type*} [Finite I] {G : SimpleGraph V} {T 
 
 private lemma adj_compNode_compNode {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
-    {C : (loopClosure G).ConnectedComponent} {t₁ t₂ : {t : I | (V(C.1) ∩ X t).Nonempty}}
-    (hadj : T.Adj t₁.1 t₂.1) : (preTdGraph hTD r).Adj (.compNode C t₁) (.compNode C t₂) :=
+    {C : (loopClosure G).ConnectedComponent} {t₁ t₂ : {t : I | (V(C.val) ∩ X t).Nonempty}}
+    (hadj : T.Adj t₁.val t₂.val) : (preTdGraph hTD r).Adj (.compNode C t₁) (.compNode C t₂) :=
   ⟨rfl, hadj⟩
 
 private lemma adj_compNode_edgeLeaf {V I : Type*} [Finite I] {G : SimpleGraph V}
@@ -702,7 +703,7 @@ private lemma adj_compNode_edgeLeaf {V I : Type*} [Finite I] {G : SimpleGraph V}
 private def liftCompWalk {V I : Type*} [Finite I] {G : SimpleGraph V} {T : SimpleGraph I}
     {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
     (C : (loopClosure G).ConnectedComponent) {u : I} :
-    ∀ {v : I} (p : T.Walk u v) (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.1) ∩ X t).Nonempty}),
+    ∀ {v : I} (p : T.Walk u v) (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.val) ∩ X t).Nonempty}),
     (preTdGraph hTD r).Walk (.compNode C ⟨u, hp u p.start_mem_support⟩)
       (.compNode C ⟨v, hp v p.end_mem_support⟩)
   | _, .nil, _ => .nil
@@ -713,9 +714,9 @@ private def liftCompWalk {V I : Type*} [Finite I] {G : SimpleGraph V} {T : Simpl
 private lemma liftCompWalk_support_map {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
     (C : (loopClosure G).ConnectedComponent) {u v : I} (p : T.Walk u v)
-    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.1) ∩ X t).Nonempty}) :
+    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.val) ∩ X t).Nonempty}) :
     (liftCompWalk hTD r C p hp).support.map
-        (fun | .compNode _ t => some t.1 | _ => none) = p.support.map some := by
+        (fun | .compNode _ t => some t.val | _ => none) = p.support.map some := by
   induction p with
   | nil => simp [liftCompWalk]
   | cons _ _ ih =>
@@ -724,16 +725,16 @@ private lemma liftCompWalk_support_map {V I : Type*} [Finite I] {G : SimpleGraph
 private lemma liftCompWalk_isPath {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
     (C : (loopClosure G).ConnectedComponent) {u v : I} {p : T.Walk u v} (hp_path : p.IsPath)
-    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.1) ∩ X t).Nonempty}) :
+    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.val) ∩ X t).Nonempty}) :
     (liftCompWalk hTD r C p hp).IsPath := by
-  refine Walk.IsPath.mk' (List.Nodup.of_map (fun | .compNode _ t => some t.1 | _ => none) ?_)
+  refine Walk.IsPath.mk' (List.Nodup.of_map (fun | .compNode _ t => some t.val | _ => none) ?_)
   rw [liftCompWalk_support_map]; exact hp_path.support_nodup.map (Option.some_injective I)
 
 private lemma liftCompWalk_mem_support {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
     (C : (loopClosure G).ConnectedComponent) {u v : I} (p : T.Walk u v)
-    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.1) ∩ X t).Nonempty}) (x : PreTdNode G X) :
-    x ∈ (liftCompWalk hTD r C p hp).support ↔ ∃ s, x = .compNode C s ∧ s.1 ∈ p.support := by
+    (hp : ∀ z ∈ p.support, z ∈ {t : I | (V(C.val) ∩ X t).Nonempty}) (x : PreTdNode G X) :
+    x ∈ (liftCompWalk hTD r C p hp).support ↔ ∃ s, x = .compNode C s ∧ s.val ∈ p.support := by
   induction p with
   | nil =>
     simp only [liftCompWalk, Walk.support_nil, List.mem_singleton]
@@ -749,16 +750,16 @@ private lemma liftCompWalk_mem_support {V I : Type*} [Finite I] {G : SimpleGraph
 
 private lemma comp_path_mem_fiber {V I : Type*} {G : SimpleGraph V} {T : SimpleGraph I}
     (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
-    (C : (loopClosure G).ConnectedComponent) (t₁ t₂ : {t : I | (V(C.1) ∩ X t).Nonempty}) :
-    ∀ z ∈ (hT.uniquePath t₁.1 t₂.1).support, z ∈ {t : I | (V(C.1) ∩ X t).Nonempty} := by
+    (C : (loopClosure G).ConnectedComponent) (t₁ t₂ : {t : I | (V(C.val) ∩ X t).Nonempty}) :
+    ∀ z ∈ (hT.uniquePath t₁.val t₂.val).support, z ∈ {t : I | (V(C.val) ∩ X t).Nonempty} := by
   classical
   intro z hz
   obtain ⟨w⟩ := connected_induce_bagFiber hTD (connected_induce_component_simple C) t₁ t₂
-  let ι : T.induce {t : I | (V(C.1) ∩ X t).Nonempty} →g T :=
+  let ι : T.induce {t : I | (V(C.val) ∩ X t).Nonempty} →g T :=
     { toFun := Subtype.val, map_rel' := fun h ↦ h }
-  have heq : w.toPath.1.map ι = hT.uniquePath t₁.1 t₂.1 :=
-    hT.uniquePath_eq_of_isPath (w.toPath.2.map Subtype.coe_injective)
-  rw [← heq, Walk.support_map, List.mem_map] at hz; obtain ⟨y, _, rfl⟩ := hz; exact y.2
+  have heq : w.toPath.val.map ι = hT.uniquePath t₁.val t₂.val :=
+    hT.uniquePath_eq_of_isPath (w.toPath.property.map Subtype.coe_injective)
+  rw [← heq, Walk.support_map, List.mem_map] at hz; obtain ⟨y, _, rfl⟩ := hz; exact y.property
 
 private lemma walk_compNode_mem_support {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} {hTD : G.IsTreeDecomposition T X} {r : I}
@@ -834,11 +835,11 @@ private theorem isTree_preTdGraph {V I : Type*} [Finite I] {G : SimpleGraph V}
   have to_root : ∀ u : PreTdNode G X, (preTdGraph hTD r).Reachable .root u
     | .root => .refl _
     | .compNode C t => (adj_root_compRoot hTD r C).reachable.trans
-        ⟨liftCompWalk hTD r C (hT.uniquePath (compRoot hTD r C).1 t.1)
+        ⟨liftCompWalk hTD r C (hT.uniquePath (compRoot hTD r C).val t.val)
           (comp_path_mem_fiber hT hTD C _ _)⟩
     | .edgeLeaf e => ((adj_root_compRoot hTD r (edgeComp G e)).reachable.trans
         ⟨liftCompWalk hTD r (edgeComp G e)
-          (hT.uniquePath (compRoot hTD r (edgeComp G e)).1 (edgeAttach hTD e).1)
+          (hT.uniquePath (compRoot hTD r (edgeComp G e)).val (edgeAttach hTD e).val)
           (comp_path_mem_fiber hT hTD (edgeComp G e) _ _)⟩).trans
         (adj_compNode_edgeLeaf hTD r e).reachable
   refine ⟨(SimpleGraph.connected_iff _).mpr ⟨fun a b ↦ (to_root a).symm.trans (to_root b),
@@ -877,7 +878,7 @@ private theorem isTree_preTdGraph {V I : Type*} [Finite I] {G : SimpleGraph V}
           apply Walk.IsCycle.of_map (f := (Embedding.induce S).toHom)
           rw [Walk.map_induce]; exact hc
         let φ : (preTdGraph hTD r).induce S →g T :=
-          { toFun := fun z ↦ match z.1 with | .compNode _ s => s.1 | _ => r
+          { toFun := fun z ↦ match z.val with | .compNode _ s => s.val | _ => r
             map_rel' := fun {a b} hadj ↦ by
               rcases a with ⟨_, ⟨s₁, rfl⟩⟩; rcases b with ⟨_, ⟨s₂, rfl⟩⟩; exact hadj.2 }
         have hφ_inj : Function.Injective φ := fun a b heq ↦ by
@@ -888,11 +889,11 @@ private theorem isTree_preTdGraph {V I : Type*} [Finite I] {G : SimpleGraph V}
 private lemma preTdGraph_uniquePath_compNode {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (hT' : (preTdGraph hTD r).IsTree) (C : (loopClosure G).ConnectedComponent)
-    (t : {t : I | (V(C.1) ∩ X t).Nonempty}) :
+    (t : {t : I | (V(C.val) ∩ X t).Nonempty}) :
     hT'.uniquePath .root (.compNode C t) = .cons (adj_root_compRoot hTD r C)
-      (liftCompWalk hTD r C (hT.uniquePath (compRoot hTD r C).1 t.1)
+      (liftCompWalk hTD r C (hT.uniquePath (compRoot hTD r C).val t.val)
         (comp_path_mem_fiber hT hTD C _ _)) := by
-  have hpath := liftCompWalk_isPath hTD r C (hT.uniquePath_isPath (compRoot hTD r C).1 t.1)
+  have hpath := liftCompWalk_isPath hTD r C (hT.uniquePath_isPath (compRoot hTD r C).val t.val)
     (comp_path_mem_fiber hT hTD C _ _)
   refine (hT'.uniquePath_eq_of_isPath
     (Walk.IsPath.cons (h := adj_root_compRoot hTD r C) hpath ?_)).symm
@@ -936,12 +937,12 @@ private lemma edgeLeaf_cones_singleton {V I : Type*} [Finite I] {G : SimpleGraph
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (hT' : (preTdGraph hTD r).IsTree) (e₀ : {e : Sym2 V // e ∈ E(loopClosure G)}) :
     {e : Sym2 V | ∃ he : e ∈ E(loopClosure G),
-      PreTdNode.edgeLeaf ⟨e, he⟩ ∈ hT'.sector .root (.edgeLeaf e₀)} = {e₀.1} := by
+      PreTdNode.edgeLeaf ⟨e, he⟩ ∈ hT'.sector .root (.edgeLeaf e₀)} = {e₀.val} := by
   have hleaf := isNonRootLeaf_edgeLeaf hT hTD r hT' e₀
   rw [hT'.sector_eq_insert_biUnion_children .root _, (isNonRootLeaf_iff.mp hleaf).2,
     biUnion_empty, insert_empty_eq]
   ext e; simp only [mem_ofPred_eq, mem_singleton_iff]
-  exact ⟨fun ⟨_, h⟩ ↦ by cases h; rfl, fun h ↦ ⟨h ▸ e₀.2, by subst h; rfl⟩⟩
+  exact ⟨fun ⟨_, h⟩ ↦ by cases h; rfl, fun h ↦ ⟨h ▸ e₀.property, by subst h; rfl⟩⟩
 
 private noncomputable def preTdCones {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) (r : I)
@@ -975,7 +976,7 @@ private lemma preTdCones_root_comp {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (hT' : (preTdGraph hTD r).IsTree) (C : (loopClosure G).ConnectedComponent) :
     hT'.IsChild .root .root (.compNode C (compRoot hTD r C)) ∧
-      preTdCones hTD r hT' .root (.compNode C (compRoot hTD r C)) = E(C.1) := by
+      preTdCones hTD r hT' .root (.compNode C (compRoot hTD r C)) = E(C.val) := by
   have hrc : hT'.IsChild .root .root (.compNode C (compRoot hTD r C)) :=
     ⟨adj_root_compRoot hTD r C, hT'.isAncestor_root .root _⟩
   refine ⟨hrc, ?_⟩; rw [preTdCones_child hrc]; ext e
@@ -1013,8 +1014,8 @@ private theorem isExactPreTreeDecomp_preTdGraph {V I : Type*} [Finite I]
       | compNode C t => exact ⟨C, congrArg _ hadj⟩
     rw [(preTdCones_root_comp hT hTD r hT' C).2, mem_edgeBoundary_iff] at hv
     rcases hv with ⟨e₁, he₁, _, he₂, hinc₁, hinc₂⟩
-    obtain ⟨a, b, hab⟩ := C.1.exists_isLink_of_mem_edgeSet he₁
-    have hvC : v ∈ V(C.1) := by
+    obtain ⟨a, b, hab⟩ := C.val.exists_isLink_of_mem_edgeSet he₁
+    have hvC : v ∈ V(C.val) := by
       rcases hinc₁.eq_or_eq_of_isLink (hab.mono C.property.le) with rfl | rfl
       exacts [hab.left_mem, hab.right_mem]
     exact he₂ (C.property.isClosedSubgraph.closed hinc₂ hvC)
@@ -1089,9 +1090,9 @@ private theorem isExactPreTreeDecomp_preTdGraph {V I : Type*} [Finite I]
 private lemma bag_compNode_subset {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (C : (loopClosure G).ConnectedComponent)
-    (t : {t : I | (V(C.1) ∩ X t).Nonempty}) :
+    (t : {t : I | (V(C.val) ∩ X t).Nonempty}) :
     nodePartBoundary (loopClosure G) (isTree_preTdGraph hT hTD r) .root
-      (preTdCones hTD r (isTree_preTdGraph hT hTD r)) (.compNode C t) ⊆ X t.1 := by
+      (preTdCones hTD r (isTree_preTdGraph hT hTD r)) (.compNode C t) ⊆ X t.val := by
   classical
   let hT' := isTree_preTdGraph hT hTD r; intro v hv
   obtain ⟨w, hadj, hvw⟩ := mem_nodePartBoundary_iff.mp hv
@@ -1108,9 +1109,10 @@ private lemma bag_compNode_subset {V I : Type*} [Finite I] {G : SimpleGraph V}
       (Graph.mem_vertexSet_connectedComponentOf_self (by simp))
     exact (edgeComp_eq_iff_mem_edgeSet.mpr hm₁).trans (edgeComp_eq_iff_mem_edgeSet.mpr hm₂).symm
   let C₀ := edgeComp G f₁; let a₁ := edgeAttach hTD f₁
-  let a₂ : {s : I | (V(C₀.1) ∩ X s).Nonempty} :=
-    ⟨(edgeAttach hTD f₂).1, by dsimp only [C₀]; rw [hcomp_eq]; exact (edgeAttach hTD f₂).2⟩
-  let pC := liftCompWalk hTD r C₀ (hT.uniquePath a₁.1 a₂.1) (comp_path_mem_fiber hT hTD C₀ a₁ a₂)
+  let a₂ : {s : I | (V(C₀.val) ∩ X s).Nonempty} :=
+    ⟨(edgeAttach hTD f₂).val, by dsimp only [C₀]; rw [hcomp_eq]; exact (edgeAttach hTD f₂).property⟩
+  let pC := liftCompWalk hTD r C₀ (hT.uniquePath a₁.val a₂.val)
+      (comp_path_mem_fiber hT hTD C₀ a₁ a₂)
   let w_leaf : (preTdGraph hTD r).Walk (.edgeLeaf f₁) (.edgeLeaf f₂) :=
     .cons (adj_compNode_edgeLeaf hTD r f₁).symm
       (pC.concat (show (preTdGraph hTD r).Adj (.compNode C₀ a₂) (.edgeLeaf f₂) from
@@ -1146,17 +1148,17 @@ private lemma bag_compNode_subset {V I : Type*} [Finite I] {G : SimpleGraph V}
   rw [Walk.support_cons, List.mem_cons, Walk.support_concat, List.mem_append,
     List.mem_singleton, liftCompWalk_mem_support] at hmem_leaf_path
   rcases hmem_leaf_path with h | (⟨s, hs, hs_q⟩ | h) <;> try (cases h)
-  have hts : t.1 = s.1 := congrArg (fun | PreTdNode.compNode _ x => x.1 | _ => r) hs
+  have hts : t.val = s.val := congrArg (fun | PreTdNode.compNode _ x => x.val | _ => r) hs
   exact hts ▸ (hT.preconnected_induce_iff_forall_isPath_subset.mp (hTD.preconnected_fiber v))
     (mem_bag_edgeAttach_of_inc hTD f₁ hinc₁) (mem_bag_edgeAttach_of_inc hTD f₂ hinc₂)
-    (hT.uniquePath_isPath a₁.1 a₂.1) hs_q
+    (hT.uniquePath_isPath a₁.val a₂.val) hs_q
 
 private lemma bag_edgeLeaf_subset {V I : Type*} [Finite I] {G : SimpleGraph V}
     {T : SimpleGraph I} (hT : T.IsTree) {X : I → Set V} (hTD : G.IsTreeDecomposition T X)
     (r : I) (e : {e : Sym2 V // e ∈ E(loopClosure G)}) :
     nodePartBoundary (loopClosure G) (isTree_preTdGraph hT hTD r) .root
       (preTdCones hTD r (isTree_preTdGraph hT hTD r)) (.edgeLeaf e) ⊆
-      X (edgeAttach hTD e).1 := by
+      X (edgeAttach hTD e).val := by
   let hT' := isTree_preTdGraph hT hTD r; intro v hv
   have hleaf := isNonRootLeaf_edgeLeaf hT hTD r hT' e
   rw [nodePartBoundary_of_isNonRootLeaf hleaf,
@@ -1186,8 +1188,8 @@ theorem exists_isExactPreTreeDecomp_of_isTreeDecompositionOfDepthLe {V I : Type*
     | root => rw [hroot]; exact ⟨finite_empty, by simp⟩
     | compNode C t =>
       have hsub := bag_compNode_subset hT hTD.isTreeDecomposition r C t
-      exact ⟨(hTD.finite_bag t.1).subset hsub,
-        (ncard_le_ncard hsub (hTD.finite_bag t.1)).trans (hTD.ncard_bag_le t.1)⟩
+      exact ⟨(hTD.finite_bag t.val).subset hsub,
+        (ncard_le_ncard hsub (hTD.finite_bag t.val)).trans (hTD.ncard_bag_le t.val)⟩
     | edgeLeaf e =>
       have hsub := bag_edgeLeaf_subset hT hTD.isTreeDecomposition r e
       exact ⟨(hTD.finite_bag _).subset hsub,
@@ -1195,9 +1197,9 @@ theorem exists_isExactPreTreeDecomp_of_isTreeDecompositionOfDepthLe {V I : Type*
   have hd : HasPreTdDepthLe hT' .root β' q := by
     rw [hasPreTdDepthLe_iff]; intro u; rw [hEx.preTdNodeDepth_eq_ncard_iUnion u]
     have hanc_sub : ∀ (C : (loopClosure G).ConnectedComponent)
-        (t : {t : I | (V(C.1) ∩ X t).Nonempty}),
+        (t : {t : I | (V(C.val) ∩ X t).Nonempty}),
         (⋃ s' ∈ {s' | hT'.IsAncestor .root s' (.compNode C t)}, β' s') ⊆
-          ⋃ s ∈ {s : I | hT.IsAncestor r s t.1}, X s := by
+          ⋃ s ∈ {s : I | hT.IsAncestor r s t.val}, X s := by
       intro C t; refine iUnion₂_subset fun s' hs' ↦ ?_
       rw [mem_ofPred_eq, IsTree.isAncestor_def,
         preTdGraph_uniquePath_compNode hT hTD.isTreeDecomposition r hT', Walk.support_cons,
@@ -1205,7 +1207,7 @@ theorem exists_isExactPreTreeDecomp_of_isTreeDecompositionOfDepthLe {V I : Type*
       rcases hs' with rfl | hs'
       · rw [hroot]; exact empty_subset _
       · rw [liftCompWalk_mem_support] at hs'; rcases hs' with ⟨s, rfl, hs_mem⟩
-        have hst : hT.IsAncestor r s.1 t.1 := by
+        have hst : hT.IsAncestor r s.val t.val := by
           rw [IsTree.isAncestor_def, ← hT.uniquePath_append_of_mem_support
             (compRoot_isAncestor hT hTD.isTreeDecomposition r C t)]
           exact (Walk.mem_support_append_iff _ _).mpr (Or.inr hs_mem)
@@ -1218,11 +1220,12 @@ theorem exists_isExactPreTreeDecomp_of_isTreeDecompositionOfDepthLe {V I : Type*
           exists_eq_left, hroot, mem_empty_iff_false]
       rw [hU, ncard_empty]; exact Nat.zero_le q
     | compNode C t =>
-      exact (ncard_le_ncard (hanc_sub C t) (hTD.finite_pathUnion t.1)).trans (hTD.ncard_path_le t.1)
+      exact (ncard_le_ncard (hanc_sub C t) (hTD.finite_pathUnion t.val)).trans
+          (hTD.ncard_path_le t.val)
     | edgeLeaf e =>
       let t := edgeAttach hTD.isTreeDecomposition e
       have hsub : (⋃ s' ∈ {s' | hT'.IsAncestor .root s' (.edgeLeaf e)}, β' s') ⊆
-          ⋃ s ∈ {s : I | hT.IsAncestor r s t.1}, X s := by
+          ⋃ s ∈ {s : I | hT.IsAncestor r s t.val}, X s := by
         refine iUnion₂_subset fun s' hs' ↦ ?_
         rw [mem_ofPred_eq, IsTree.isAncestor_def,
           preTdGraph_uniquePath_edgeLeaf hT hTD.isTreeDecomposition r hT' e,
@@ -1230,8 +1233,8 @@ theorem exists_isExactPreTreeDecomp_of_isTreeDecompositionOfDepthLe {V I : Type*
         rcases hs' with hs' | rfl
         · exact (subset_biUnion_of_mem hs').trans (hanc_sub (edgeComp G e) t)
         · exact (bag_edgeLeaf_subset hT hTD.isTreeDecomposition r e).trans
-            (subset_biUnion_of_mem (hT.isAncestor_refl r t.1))
-      exact (ncard_le_ncard hsub (hTD.finite_pathUnion t.1)).trans (hTD.ncard_path_le t.1)
+            (subset_biUnion_of_mem (hT.isAncestor_refl r t.val))
+      exact (ncard_le_ncard hsub (hTD.finite_pathUnion t.val)).trans (hTD.ncard_path_le t.val)
   let _ : Fintype (PreTdNode G X) := Fintype.ofFinite _
   let e : Fin (Fintype.card (PreTdNode G X)) ≃ PreTdNode G X := (Fintype.equivFin _).symm
   let iso : (preTdGraph hTD.isTreeDecomposition r).comap e ≃g

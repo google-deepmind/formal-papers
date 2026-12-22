@@ -59,6 +59,11 @@ matroids separating the linear rank-inequality classes `\mathcal{K}_r` from line
   `Matroid.kinserMatroidRelax_not_isInKinserClass`,
   `Matroid.kinserMatroid_isRepresentableOver`,
   `Matroid.kinserMatroidDoubleRelax_isRepresentableOver`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -167,7 +172,7 @@ private lemma nonFanoInt_triple_linearIndepOn_iff {F : Type*} [Field F] (h2 : (2
   have hcast : M.det = ((Matrix.of ![nonFanoIntVec a, nonFanoIntVec b, nonFanoIntVec c]).det
       : F) := by simp [M, u, Matrix.det_fin_three]
   let e := fin3EquivTriple hab hac hbc
-  have hcomp : (fun r : Fin 3 ↦ M r) = (fun x : ({a, b, c} : Set (Fin 7)) ↦ u x.1) ∘ e :=
+  have hcomp : (fun r : Fin 3 ↦ M r) = (fun x : ({a, b, c} : Set (Fin 7)) ↦ u x.val) ∘ e :=
     funext fun r ↦ by fin_cases r <;> rfl
   refine ⟨fun hli hdet ↦ ?_, fun hdet ↦ (linearIndependent_equiv e).mp (hcomp ▸
     Matrix.linearIndependent_rows_of_det_ne_zero (by
@@ -326,7 +331,7 @@ private lemma linearIndepOn_inl_of_sum {K α ι V : Type*} [Field K] [AddCommGro
 private lemma transversal_inductive_vec {K α ι : Type*} [Field K] [Infinite K] [Finite ι]
     [DecidableEq ι] (A : ι → Set α) (T : Finset α) : ∃ v : α → (ι → K),
       (∀ x ∈ T, v x ∈ Submodule.span K ((fun i ↦ Pi.single i (1 : K)) '' {i | x ∈ A i})) ∧
-      ∀ (Q : Finset α), Q ⊆ T → ∀ (σ : Q → ι), Injective σ → (∀ q : Q, q.1 ∈ A (σ q)) →
+      ∀ (Q : Finset α), Q ⊆ T → ∀ (σ : Q → ι), Injective σ → (∀ q : Q, q.val ∈ A (σ q)) →
         ∀ (J : Finset ι), (∀ q : Q, σ q ∉ J) →
           LinearIndepOn K (Sum.elim v (fun i ↦ Pi.single i (1 : K)))
             (Sum.inl '' (Q : Set α) ∪ Sum.inr '' (J : Set ι)) := by
@@ -363,11 +368,11 @@ private lemma transversal_inductive_vec {K α ι : Type*} [Field K] [Infinite K]
     · let Q₀ := Q.erase s; let i₀ := σ ⟨s, hsQ⟩
       have hQ₀T : Q₀ ⊆ T := fun x hx ↦ (Finset.mem_insert.mp
         (hQ (Finset.mem_erase.mp hx).2)).resolve_left (Finset.mem_erase.mp hx).1
-      have hli₀ := hv_li Q₀ hQ₀T (fun q ↦ σ ⟨q.1, (Finset.mem_erase.mp q.2).2⟩)
+      have hli₀ := hv_li Q₀ hQ₀T (fun q ↦ σ ⟨q.val, (Finset.mem_erase.mp q.property).2⟩)
         (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (hσ h)))
-        (fun q ↦ hσA ⟨q.1, (Finset.mem_erase.mp q.2).2⟩) (insert i₀ J) fun q hmem ↦
-          (Finset.mem_insert.mp hmem).elim (fun heq ↦ (Finset.mem_erase.mp q.2).1
-            (Subtype.mk.inj (hσ heq))) (hJ ⟨q.1, (Finset.mem_erase.mp q.2).2⟩)
+        (fun q ↦ hσA ⟨q.val, (Finset.mem_erase.mp q.property).2⟩) (insert i₀ J) fun q hmem ↦
+          (Finset.mem_insert.mp hmem).elim (fun heq ↦ (Finset.mem_erase.mp q.property).1
+            (Subtype.mk.inj (hσ heq))) (hJ ⟨q.val, (Finset.mem_erase.mp q.property).2⟩)
       rw [Finset.coe_insert, Set.image_insert_eq, Set.union_insert,
         linearIndepOn_insert (by simpa [i₀] using hJ ⟨s, hsQ⟩)] at hli₀
       have hw_not_mem := hw_not (Q₀, J) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
@@ -399,32 +404,33 @@ theorem transversalMatroid_isRepresentableOver {K α ι : Type*} [Field K] [Infi
   have hIf_sub : If ⊆ hS.toFinset := Finset.coe_subset.mp (by simpa [If] using hIE)
   constructor
   · rintro ⟨σ, hσ, hσA⟩
-    have hli := hv_li If hIf_sub (fun q ↦ σ ⟨q.1, hIfin.mem_toFinset.mp q.2⟩)
+    have hli := hv_li If hIf_sub (fun q ↦ σ ⟨q.val, hIfin.mem_toFinset.mp q.property⟩)
       (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (hσ h)))
-      (fun q ↦ hσA ⟨q.1, hIfin.mem_toFinset.mp q.2⟩) ∅ (fun _ h ↦ Finset.notMem_empty _ h)
+      (fun q ↦ hσA ⟨q.val, hIfin.mem_toFinset.mp q.property⟩) ∅ (fun _ h ↦ Finset.notMem_empty _ h)
     rw [Finset.coe_empty, Set.image_empty, Set.union_empty, hIfin.coe_toFinset] at hli
     exact linearIndepOn_inl_of_sum hli
-  · intro hli; let B : If → Finset ι := fun x ↦ Finset.univ.filter fun i ↦ x.1 ∈ A i
+  · intro hli; let B : If → Finset ι := fun x ↦ Finset.univ.filter fun i ↦ x.val ∈ A i
     have hhall : ∀ J : Finset If, J.card ≤ (J.biUnion B).card := fun J ↦ by
-      have hli' : LinearIndependent K (fun x : J ↦ v x.1.1) :=
+      have hli' : LinearIndependent K (fun x : J ↦ v x.val.val) :=
         (hli.mono (show (↑) '' (J : Set If) ⊆ I from fun _ ⟨x, _, h⟩ ↦
-          h ▸ hIfin.mem_toFinset.mp x.2)).comp (fun x : J ↦ ⟨x.1.1, x.1, x.2, rfl⟩)
+          h ▸ hIfin.mem_toFinset.mp x.property)).comp
+              (fun x : J ↦ ⟨x.val.val, x.val, x.property, rfl⟩)
           (fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
       have hspan : Submodule.span K (v '' ((↑) '' (J : Set If))) ≤
           Submodule.span K ((Finset.image e (J.biUnion B) : Finset (ι → K)) : Set (ι → K)) := by
         refine Submodule.span_le.mpr ?_; rintro _ ⟨_, ⟨x, hxJ, rfl⟩, rfl⟩
-        refine Submodule.span_le.mpr ?_ (hvW x.1 (hIf_sub x.2)); rintro _ ⟨i, hi, rfl⟩
+        refine Submodule.span_le.mpr ?_ (hvW x.val (hIf_sub x.property)); rintro _ ⟨i, hi, rfl⟩
         exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _
           (Finset.mem_biUnion.mpr ⟨x, hxJ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩)))
       have hle1 : J.card = Module.finrank K ↥(Submodule.span K (v '' ((↑) '' (J : Set If)))) := by
-        rw [show v '' ((↑) '' (J : Set If)) = Set.range (fun x : J ↦ v x.1.1) by ext y; simp,
+        rw [show v '' ((↑) '' (J : Set If)) = Set.range (fun x : J ↦ v x.val.val) by ext y; simp,
           finrank_span_eq_card hli', Fintype.card_coe]
       exact hle1.trans_le ((Submodule.finrank_mono hspan).trans
         ((finrank_span_finset_le_card _).trans Finset.card_image_le))
     obtain ⟨f, hf_inj, hf_mem⟩ := (exists_injective_mem_iff_of_rado B).mpr hhall
-    exact ⟨fun x ↦ f ⟨x.1, hIfin.mem_toFinset.mpr x.2⟩,
+    exact ⟨fun x ↦ f ⟨x.val, hIfin.mem_toFinset.mpr x.property⟩,
       fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (hf_inj h)),
-      fun x ↦ (Finset.mem_filter.mp (hf_mem ⟨x.1, hIfin.mem_toFinset.mpr x.2⟩)).2⟩
+      fun x ↦ (Finset.mem_filter.mp (hf_mem ⟨x.val, hIfin.mem_toFinset.mpr x.property⟩)).2⟩
 
 /-- Over any infinite field `K`, truncating a finite `K`-representable matroid `M` by one rank
 (`M.truncation (M.rank - 1)`) preserves `K`-representability via `M.freeExtend ／ {none}`. -/
@@ -441,18 +447,20 @@ theorem IsRepresentableOver.truncation_sub_one {K α : Type*} [Field K] [Infinit
   have hE₂ : ∀ y : Option α, y ∈ E₂ ↔ ∃ a ∈ M.E, y = some a := fun y ↦ by
     rcases y with rfl | a <;> simp [E₂, eq_comm]
   let f : (M.truncation (M.rank - 1)).E ≃ E₂ :=
-    { toFun := fun x ↦ ⟨some x.1, (hE₂ (some x.1)).mpr ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨(hE₂ y.1).mp y.2 |>.choose, (hE₂ y.1).mp y.2 |>.choose_spec.1⟩
+    { toFun := fun x ↦ ⟨some x.val, (hE₂ (some x.val)).mpr ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨(hE₂ y.val).mp y.property |>.choose,
+          (hE₂ y.val).mp y.property |>.choose_spec.1⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| Option.some.inj
         ((hE₂ (some x)).mp ((hE₂ (some x)).mpr ⟨x, hx, rfl⟩)).choose_spec.2.symm
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext ((hE₂ y).mp hy).choose_spec.2.symm }
   refine (Iso.ofForallIndep f fun I ↦ ?_).isRepresentableOver_iff.mpr (hM.freeExtend.contract _)
   let J : Set α := (↑) '' I
-  have hJE : J ⊆ M.E := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2; have hJfin : J.Finite := M.set_finite J hJE
+  have hJE : J ⊆ M.E := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property; have hJfin : J.Finite :=
+      M.set_finite J hJE
   have himg : ((↑) '' (f '' I) : Set (Option α)) = Option.some '' J := by
     ext (_ | a)
     · exact ⟨fun ⟨_, ⟨x, _, rfl⟩, h⟩ ↦ (by cases h), fun ⟨_, _, h⟩ ↦ (by cases h)⟩
-    · exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, h⟩ ↦ ⟨x.1, ⟨x, hx, rfl⟩, h⟩,
+    · exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, h⟩ ↦ ⟨x.val, ⟨x, hx, rfl⟩, h⟩,
         fun ⟨_, ⟨x, hx, rfl⟩, h⟩ ↦ ⟨f x, ⟨x, hx, rfl⟩, h⟩⟩
   rw [himg, hnone.contractElem_indep_iff, freeExtend_indep_iff, truncation_indep_iff]
   have hnot : none ∉ Option.some '' J := by simp
@@ -488,15 +496,15 @@ section KinserDefinitions
 
 /-- Ground-set elements of Kinser's rank-`r` matroids: block `1` (representing $V_2$) has size
 `2`, and each cyclic block `i ≠ 1` (representing $V_1, V_3, \dots, V_r$) has size `r - 2`. -/
-@[expose] def kinserElem (r : ℕ) : Type := Σ i : Fin r, Fin (if i.1 = 1 then 2 else r - 2)
+@[expose] def kinserElem (r : ℕ) : Type := Σ i : Fin r, Fin (if i.val = 1 then 2 else r - 2)
 
 /-- Decidable equality on `Matroid.kinserElem r`. -/
 instance instDecidableEqKinserElem (r : ℕ) : DecidableEq (kinserElem r) :=
-  inferInstanceAs (DecidableEq (Σ i : Fin r, Fin (if i.1 = 1 then 2 else r - 2)))
+  inferInstanceAs (DecidableEq (Σ i : Fin r, Fin (if i.val = 1 then 2 else r - 2)))
 
 /-- `Matroid.kinserElem r` is a finite type. -/
 instance instFintypeKinserElem (r : ℕ) : Fintype (kinserElem r) :=
-  inferInstanceAs (Fintype (Σ i : Fin r, Fin (if i.1 = 1 then 2 else r - 2)))
+  inferInstanceAs (Fintype (Σ i : Fin r, Fin (if i.val = 1 then 2 else r - 2)))
 
 /-- The `i`-th block `kinserPart r i` of `kinserElem r`. -/
 def kinserPart (r : ℕ) (i : Fin r) : Set (kinserElem r) := {x | x.1 = i}
@@ -505,34 +513,34 @@ def kinserPart (r : ℕ) (i : Fin r) : Set (kinserElem r) := {x | x.1 = i}
 theorem kinserPart_def (r : ℕ) (i : Fin r) : kinserPart r i = {x | x.1 = i} := by rw [kinserPart]
 
 /-- The cyclic block index set `{i : Fin r | i.1 ≠ 1}` of `kinserElem r`. -/
-def kinserCycle (r : ℕ) : Set (Fin r) := {i | i.1 ≠ 1}
+def kinserCycle (r : ℕ) : Set (Fin r) := {i | i.val ≠ 1}
 
 /-- Definitional expansion of `Matroid.kinserCycle`. -/
-theorem kinserCycle_def (r : ℕ) : kinserCycle r = {i | i.1 ≠ 1} := by rw [kinserCycle]
+theorem kinserCycle_def (r : ℕ) : kinserCycle r = {i | i.val ≠ 1} := by rw [kinserCycle]
 
 /-- Cyclic successor on `kinserCycle r` (`0 ↦ 2 ↦ 3 ↦ ... ↦ r - 1 ↦ 0` for `4 ≤ r`). -/
 def kinserCycleNext (r : ℕ) (i : Fin r) : Fin r :=
-  if _ : 4 ≤ r then if i.1 = 0 then ⟨2, by omega⟩ else if i.1 = 1 then i
-  else if h : i.1 + 1 < r then ⟨i.1 + 1, h⟩ else ⟨0, by omega⟩ else i
+  if _ : 4 ≤ r then if i.val = 0 then ⟨2, by omega⟩ else if i.val = 1 then i
+  else if h : i.val + 1 < r then ⟨i.val + 1, h⟩ else ⟨0, by omega⟩ else i
 
 /-- Definitional expansion of `Matroid.kinserCycleNext`. -/
 theorem kinserCycleNext_def (r : ℕ) (i : Fin r) :
     kinserCycleNext r i =
-      if _ : 4 ≤ r then if i.1 = 0 then ⟨2, by omega⟩ else if i.1 = 1 then i
-      else if h : i.1 + 1 < r then ⟨i.1 + 1, h⟩ else ⟨0, by omega⟩ else i := by
+      if _ : 4 ≤ r then if i.val = 0 then ⟨2, by omega⟩ else if i.val = 1 then i
+      else if h : i.val + 1 < r then ⟨i.val + 1, h⟩ else ⟨0, by omega⟩ else i := by
   rw [kinserCycleNext]
 
 /-- Defining presentation family on `Option (Fin r)` for `Matroid.kinserTransversalMatroid r`. -/
 def kinserTransversalFamily (r : ℕ) : Option (Fin r) → Set (kinserElem r)
   | none => Set.univ
-  | some i => if i.1 = 1 then kinserPart r i
+  | some i => if i.val = 1 then kinserPart r i
       else {x | x.1 ∈ kinserCycle r ∧ x.1 ≠ i ∧ kinserCycleNext r x.1 ≠ i}
 
 /-- Definitional expansion of `Matroid.kinserTransversalFamily`. -/
 theorem kinserTransversalFamily_def (r : ℕ) (ι : Option (Fin r)) :
     kinserTransversalFamily r ι = match ι with
       | none => Set.univ
-      | some i => if i.1 = 1 then kinserPart r i
+      | some i => if i.val = 1 then kinserPart r i
           else {x | x.1 ∈ kinserCycle r ∧ x.1 ≠ i ∧ kinserCycleNext r x.1 ≠ i} := by
   cases ι <;> rw [kinserTransversalFamily]
 
@@ -634,47 +642,47 @@ end KinserDefinitions
 
 section KinserPropertiesAndSeparation
 
-private def kinserCycleEquiv {r : ℕ} (hr : 4 ≤ r) : Fin (r - 1) ≃ {i : Fin r // i.1 ≠ 1} where
+private def kinserCycleEquiv {r : ℕ} (hr : 4 ≤ r) : Fin (r - 1) ≃ {i : Fin r // i.val ≠ 1} where
   toFun k :=
-    if hk : k.1 = 0 then ⟨⟨0, by omega⟩, by simp⟩ else ⟨⟨k.1 + 1, by omega⟩, by simp; omega⟩
-  invFun i := if i.1.1 = 0 then ⟨0, by omega⟩ else ⟨i.1.1 - 1, by have := i.2; omega⟩
+    if hk : k.val = 0 then ⟨⟨0, by omega⟩, by simp⟩ else ⟨⟨k.val + 1, by omega⟩, by simp; omega⟩
+  invFun i := if i.val.val = 0 then ⟨0, by omega⟩ else ⟨i.val.val - 1, by have := i.property; omega⟩
   left_inv k := by ext; dsimp; split_ifs <;> simp_all
   right_inv := fun ⟨⟨j, hj⟩, hj1⟩ ↦ Subtype.ext <| Fin.ext <| by
     dsimp at hj1 ⊢; by_cases hj0 : j = 0; · simp [hj0]
-    · have hne : (⟨j - 1, by omega⟩ : Fin (r - 1)).1 ≠ 0 := by simp; omega
+    · have hne : (⟨j - 1, by omega⟩ : Fin (r - 1)).val ≠ 0 := by simp; omega
       simp [hj0, hne]; omega
 
 private lemma kinserCycleEquiv_val {r : ℕ} (hr : 4 ≤ r) (k : Fin (r - 1)) :
-    (kinserCycleEquiv hr k).1.1 = if k.1 = 0 then 0 else k.1 + 1 := by
+    (kinserCycleEquiv hr k).val.val = if k.val = 0 then 0 else k.val + 1 := by
   dsimp [kinserCycleEquiv]; split_ifs <;> rfl
 
 private lemma fin_sub_one_val_one {r : ℕ} (hr : 4 ≤ r) [NeZero (r - 1)] :
-    (1 : Fin (r - 1)).1 = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
+    (1 : Fin (r - 1)).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
 
 private lemma kinserCycleNext_eq_succ {r : ℕ} (hr : 4 ≤ r) (k : Fin (r - 1)) :
     have : NeZero (r - 1) := ⟨by omega⟩
-    kinserCycleNext r (kinserCycleEquiv hr k).1 = (kinserCycleEquiv hr (k + 1)).1 := by
+    kinserCycleNext r (kinserCycleEquiv hr k).val = (kinserCycleEquiv hr (k + 1)).val := by
   have : NeZero (r - 1) := ⟨by omega⟩; have hk_lt := k.isLt; have hone := fin_sub_one_val_one hr
-  have hnext : ∀ x : Fin r, x.1 ≠ 1 → (kinserCycleNext r x).1 =
-      if x.1 = 0 then 2 else if x.1 + 1 < r then x.1 + 1 else 0 := fun x _ ↦ by
+  have hnext : ∀ x : Fin r, x.val ≠ 1 → (kinserCycleNext r x).val =
+      if x.val = 0 then 2 else if x.val + 1 < r then x.val + 1 else 0 := fun x _ ↦ by
     dsimp [kinserCycleNext]; split_ifs <;> simp_all
-  apply Fin.ext; rw [hnext _ (kinserCycleEquiv hr k).2, kinserCycleEquiv_val hr k,
-    kinserCycleEquiv_val hr (k + 1)]; by_cases hk0 : k.1 = 0
-  · simp [hk0, show (k + 1).1 = 1 by rw [Fin.val_add, hone, hk0, Nat.mod_eq_of_lt (by omega)]]
-  · by_cases hklast : k.1 + 1 = r - 1
-    · rw [show (k + 1).1 = 0 by rw [Fin.val_add, hone, hklast, Nat.mod_self]]; split_ifs <;> omega
-    · rw [show (k + 1).1 = k.1 + 1 by rw [Fin.val_add, hone, Nat.mod_eq_of_lt (by omega)]]
+  apply Fin.ext; rw [hnext _ (kinserCycleEquiv hr k).property, kinserCycleEquiv_val hr k,
+    kinserCycleEquiv_val hr (k + 1)]; by_cases hk0 : k.val = 0
+  · simp [hk0, show (k + 1).val = 1 by rw [Fin.val_add, hone, hk0, Nat.mod_eq_of_lt (by omega)]]
+  · by_cases hklast : k.val + 1 = r - 1
+    · rw [show (k + 1).val = 0 by rw [Fin.val_add, hone, hklast, Nat.mod_self]]; split_ifs <;> omega
+    · rw [show (k + 1).val = k.val + 1 by rw [Fin.val_add, hone, Nat.mod_eq_of_lt (by omega)]]
       split_ifs <;> omega
 
 private lemma kinserCycleEquiv_apply_symm {r : ℕ} (hr : 4 ≤ r) {i : Fin r}
-    (hi : i ∈ kinserCycle r) : (kinserCycleEquiv hr ((kinserCycleEquiv hr).symm ⟨i, hi⟩)).1 = i :=
+    (hi : i ∈ kinserCycle r) : (kinserCycleEquiv hr ((kinserCycleEquiv hr).symm ⟨i, hi⟩)).val = i :=
   congrArg Subtype.val ((kinserCycleEquiv hr).apply_symm_apply _)
 
 private lemma kinserCycleNext_mem {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i ∈ kinserCycle r) :
     kinserCycleNext r i ∈ kinserCycle r := by
   have : NeZero (r - 1) := ⟨by omega⟩
   rw [← kinserCycleEquiv_apply_symm hr hi, kinserCycleNext_eq_succ hr]
-  exact (kinserCycleEquiv hr _).2
+  exact (kinserCycleEquiv hr _).property
 
 private lemma kinserCycleNext_ne_self {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i ∈ kinserCycle r) :
     kinserCycleNext r i ≠ i := by
@@ -691,7 +699,7 @@ private lemma fin_pair_succ_eq {m : ℕ} (hm : 3 ≤ m) [NeZero m] {a b : Fin m}
     ((Set.mem_insert_iff.mp (hset ▸ Set.mem_insert a _)).resolve_left hab)).symm
   have h2 : a + 1 = b := (Set.mem_singleton_iff.mp ((Set.mem_insert_iff.mp
     (hset.symm ▸ Set.mem_insert b _)).resolve_left (Ne.symm hab))).symm
-  have h1m : (1 : Fin m).1 = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
+  have h1m : (1 : Fin m).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
   have h20 := congrArg Fin.val
     (add_left_cancel (a := a) (by rw [← add_assoc, h2, h1, add_zero]) : (1 + 1 : Fin m) = 0)
   rw [Fin.val_add, h1m, Fin.val_zero, Nat.mod_eq_of_lt (by omega)] at h20; omega
@@ -701,17 +709,17 @@ private lemma kinserCycleNext_pair_unique {r : ℕ} (hr : 4 ≤ r) {c d : Fin r}
     (hset : ({c, kinserCycleNext r c} : Set (Fin r)) = {d, kinserCycleNext r d}) : c = d := by
   have : NeZero (r - 1) := ⟨by omega⟩
   let kc := (kinserCycleEquiv hr).symm ⟨c, hc⟩; let kd := (kinserCycleEquiv hr).symm ⟨d, hd⟩
-  have he : (fun x : Fin (r - 1) ↦ (kinserCycleEquiv hr x).1) '' {kc, kc + 1} =
-      (fun x : Fin (r - 1) ↦ (kinserCycleEquiv hr x).1) '' {kd, kd + 1} := by simp only
+  have he : (fun x : Fin (r - 1) ↦ (kinserCycleEquiv hr x).val) '' {kc, kc + 1} =
+      (fun x : Fin (r - 1) ↦ (kinserCycleEquiv hr x).val) '' {kd, kd + 1} := by simp only
     [image_pair, ← kinserCycleNext_eq_succ hr, kc, kd, kinserCycleEquiv_apply_symm hr hc,
       kinserCycleEquiv_apply_symm hr hd, hset]
-  simpa [kc, kd] using congrArg (fun x ↦ (kinserCycleEquiv hr x).1) (fin_pair_succ_eq
+  simpa [kc, kd] using congrArg (fun x ↦ (kinserCycleEquiv hr x).val) (fin_pair_succ_eq
     (by omega : 3 ≤ r - 1) ((image_injective.mpr
       (fun _ _ h ↦ (kinserCycleEquiv hr).injective (Subtype.ext h))) he))
 
 private lemma kinserPart_ncard (r : ℕ) (i : Fin r) :
-    (kinserPart r i).ncard = if i.1 = 1 then 2 else r - 2 := by
-  let e : Fin (if i.1 = 1 then 2 else r - 2) ≃ kinserPart r i :=
+    (kinserPart r i).ncard = if i.val = 1 then 2 else r - 2 := by
+  let e : Fin (if i.val = 1 then 2 else r - 2) ≃ kinserPart r i :=
     { toFun := fun j ↦ ⟨⟨i, j⟩, rfl⟩, invFun := fun ⟨x, hx⟩ ↦ hx ▸ x.2
       left_inv := fun _ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ by subst hx; rfl }
   rw [← Nat.card_coe_set_eq, Nat.card_congr e.symm, Nat.card_fin]
@@ -719,7 +727,7 @@ private lemma kinserPart_ncard (r : ℕ) (i : Fin r) :
 private lemma kinserPart_ncard_one {r : ℕ} (hr : 4 ≤ r) :
     (kinserPart r ⟨1, by omega⟩).ncard = 2 := by rw [kinserPart_ncard]; rfl
 
-private lemma kinserPart_ncard_ne {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i.1 ≠ 1) :
+private lemma kinserPart_ncard_ne {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i.val ≠ 1) :
     (kinserPart r i).ncard = r - 2 := by rw [kinserPart_ncard]; split_ifs <;> omega
 
 private lemma kinserPart_disjoint (r : ℕ) {i j : Fin r} (hij : i ≠ j) :
@@ -747,24 +755,24 @@ theorem kinserMatroid_indep_iff {r : ℕ} (hr : 4 ≤ r) (I : Set (kinserElem r)
           ⟨hab.symm, Finset.mem_univ _⟩), Finset.card_erase_of_mem (Finset.mem_univ _),
         Finset.card_univ, Fintype.card_option, Fintype.card_fin,
         show Fintype.card I = r by simpa [Nat.card_coe_set_eq] using hcard_eq] at hle; omega
-    have hnot_some : ∀ (x : I) {j : Fin r} (hj : j.1 ≠ 1), x.1.1.1 = 1 ∨ x.1.1 = j ∨
-        kinserCycleNext r x.1.1 = j → σ x ≠ some j := fun x j hj hbad heq ↦ by
+    have hnot_some : ∀ (x : I) {j : Fin r} (hj : j.val ≠ 1), x.val.1.val = 1 ∨ x.val.1 = j ∨
+        kinserCycleNext r x.val.1 = j → σ x ≠ some j := fun x j hj hbad heq ↦ by
       have hxA := hσA x; rw [heq] at hxA
       simp only [kinserTransversalFamily, hj, ↓reduceIte, mem_ofPred_eq, kinserCycle_def] at hxA
       rcases hbad with h1 | h2 | h3 <;> [exact hxA.1 h1; exact hxA.2.1 h2; exact hxA.2.2 h3]
-    have hnot_v1 : ∀ x : I, x.1.1.1 ≠ 1 → σ x ≠ some v1 := fun x hx heq ↦ by
+    have hnot_v1 : ∀ x : I, x.val.1.val ≠ 1 → σ x ≠ some v1 := fun x hx heq ↦ by
       have hxA := hσA x; rw [heq] at hxA
       simp only [kinserTransversalFamily, v1, ↓reduceIte, kinserPart_def, mem_ofPred_eq] at hxA
       exact hx (congrArg Fin.val hxA)
     refine ⟨fun k hk hIsub ↦ hno2 (some v1) (some (kinserCycleNext r k))
         (fun h ↦ kinserCycleNext_mem hr hk (congrArg Fin.val (Option.some.inj h)).symm)
-        fun x ↦ ⟨hnot_v1 x fun h1 ↦ (hIsub x.2).elim (fun h ↦ hk (congrArg Fin.val h ▸ h1))
+        fun x ↦ ⟨hnot_v1 x fun h1 ↦ (hIsub x.property).elim (fun h ↦ hk (congrArg Fin.val h ▸ h1))
             (fun h ↦ kinserCycleNext_mem hr hk (congrArg Fin.val h ▸ h1)),
-          hnot_some x (kinserCycleNext_mem hr hk) (Or.inr ((hIsub x.2).elim
+          hnot_some x (kinserCycleNext_mem hr hk) (Or.inr ((hIsub x.property).elim
             (fun h ↦ Or.inr (congrArg (kinserCycleNext r) h)) Or.inl))⟩,
       fun k hk hIeq ↦ hno2 (some k) (some (kinserCycleNext r k))
         (fun h ↦ kinserCycleNext_ne_self hr hk (Option.some.inj h).symm) fun x ↦
-        (hIeq ▸ x.2 : x.1 ∈ kinserPart r v1 ∪ kinserPart r k).elim
+        (hIeq ▸ x.property : x.val ∈ kinserPart r v1 ∪ kinserPart r k).elim
           (fun h1 ↦ ⟨hnot_some x hk (Or.inl (congrArg Fin.val h1)),
             hnot_some x (kinserCycleNext_mem hr hk) (Or.inl (congrArg Fin.val h1))⟩)
           (fun h2 ↦ ⟨hnot_some x hk (Or.inr (Or.inl h2)),
@@ -772,12 +780,12 @@ theorem kinserMatroid_indep_iff {r : ℕ} (hr : 4 ≤ r) (I : Set (kinserElem r)
   · rintro ⟨hcard, hbad⟩; refine ⟨?_, hcard⟩; let If := hIfin.toFinset
     have hIf_card : If.card = I.ncard := by rw [← hIfin.coe_toFinset, ncard_coe_finset]
     let B : If → Finset (Option (Fin r)) :=
-      fun x ↦ Finset.univ.filter fun ι ↦ x.1 ∈ kinserTransversalFamily r ι
+      fun x ↦ Finset.univ.filter fun ι ↦ x.val ∈ kinserTransversalFamily r ι
     suffices hhall : ∀ J : Finset If, J.card ≤ (J.biUnion B).card by
       obtain ⟨f, hf_inj, hf_mem⟩ := (exists_injective_mem_iff_of_rado B).mpr hhall
-      exact ⟨fun x ↦ f ⟨x.1, hIfin.mem_toFinset.mpr x.2⟩,
+      exact ⟨fun x ↦ f ⟨x.val, hIfin.mem_toFinset.mpr x.property⟩,
         fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj (hf_inj hab)),
-        fun x ↦ (Finset.mem_filter.mp (hf_mem ⟨x.1, hIfin.mem_toFinset.mpr x.2⟩)).2⟩
+        fun x ↦ (Finset.mem_filter.mp (hf_mem ⟨x.val, hIfin.mem_toFinset.mpr x.property⟩)).2⟩
     intro J; by_contra hlt; push Not at hlt
     obtain ⟨x₀, hx₀⟩ := Finset.card_pos.mp (by omega : 0 < J.card)
     have hnone : (none : Option (Fin r)) ∈ J.biUnion B := Finset.mem_biUnion.mpr
@@ -789,38 +797,38 @@ theorem kinserMatroid_indep_iff {r : ℕ} (hr : 4 ≤ r) (I : Set (kinserElem r)
         hnone], Finset.card_image_of_injective _ (Option.some_injective _), Finset.card_univ,
         Fintype.card_option, Fintype.card_fin] at hsum; omega
     have hJle_I : J.card ≤ I.ncard := by simpa [Fintype.card_coe, hIf_card] using J.card_le_univ
-    let missC : Finset (Fin r) := miss.filter fun j ↦ j.1 ≠ 1
-    have hmiss_cyc : ∀ x ∈ J, x.1.1.1 ≠ 1 → ∀ k ∈ missC,
-        k = x.1.1 ∨ k = kinserCycleNext r x.1.1 := fun x hx hx1 k hk ↦ by
-      have hnot_B : ¬ x.1 ∈ kinserTransversalFamily r (some k) := fun hm ↦
+    let missC : Finset (Fin r) := miss.filter fun j ↦ j.val ≠ 1
+    have hmiss_cyc : ∀ x ∈ J, x.val.1.val ≠ 1 → ∀ k ∈ missC,
+        k = x.val.1 ∨ k = kinserCycleNext r x.val.1 := fun x hx hx1 k hk ↦ by
+      have hnot_B : ¬ x.val ∈ kinserTransversalFamily r (some k) := fun hm ↦
         (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).2
           (Finset.mem_biUnion.mpr ⟨x, hx, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩⟩)
       simp only [kinserTransversalFamily, (Finset.mem_filter.mp hk).2, ↓reduceIte,
         mem_ofPred_eq, kinserCycle_def] at hnot_B
       by_contra hnor; push Not at hnor; exact hnot_B ⟨hx1, Ne.symm hnor.1, Ne.symm hnor.2⟩
-    have hv1_not : ∀ x ∈ J, x.1.1.1 = 1 → v1 ∉ miss := fun x hx hx1 hv1 ↦
+    have hv1_not : ∀ x ∈ J, x.val.1.val = 1 → v1 ∉ miss := fun x hx hx1 hv1 ↦
       (Finset.mem_filter.mp hv1).2 (Finset.mem_biUnion.mpr ⟨x, hx, by
-        simp [B, kinserTransversalFamily, v1, kinserPart_def, (Fin.ext hx1 : x.1.1 = v1)]⟩)
+        simp [B, kinserTransversalFamily, v1, kinserPart_def, (Fin.ext hx1 : x.val.1 = v1)]⟩)
     have hmiss_le : miss.card ≤ missC.card + 1 := (Finset.card_le_card
       (show miss ⊆ insert v1 missC from fun j hj ↦ if hj1 : j = v1 then
         hj1 ▸ Finset.mem_insert_self _ _ else Finset.mem_insert_of_mem
           (Finset.mem_filter.mpr ⟨hj, fun h ↦ hj1 (Fin.ext h)⟩))).trans (Finset.card_insert_le _ _)
     have hmiss_le_of : v1 ∉ miss → miss.card ≤ missC.card := fun hv1 ↦ Finset.card_le_card
       fun j hj ↦ Finset.mem_filter.mpr ⟨hj, fun h ↦ hv1 ((Fin.ext h : j = v1) ▸ hj)⟩
-    have hJ_card_of : ∀ i : Fin r, (∀ x ∈ J, x.1.1.1 = i.1) →
-        J.card ≤ (if i.1 = 1 then 2 else r - 2) := fun i hJi ↦ by
+    have hJ_card_of : ∀ i : Fin r, (∀ x ∈ J, x.val.1.val = i.val) →
+        J.card ≤ (if i.val = 1 then 2 else r - 2) := fun i hJi ↦ by
       rw [← kinserPart_ncard r i, ← Finset.card_image_of_injective J Subtype.coe_injective,
         ← ncard_coe_finset]
       exact ncard_le_ncard (fun _ hy ↦ by
         rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩; exact Fin.ext (hJi x hx)) (toFinite _)
-    have hI_mem_J : J.card = r → ∀ y ∈ I, ∃ x ∈ J, x.1 = y := fun hJr y hy ↦ by
-      have heq : J.image (fun x : If ↦ x.1) = If := Finset.eq_of_subset_of_card_le
-        (fun _ hm ↦ by rcases Finset.mem_image.mp hm with ⟨x, _, rfl⟩; exact x.2)
+    have hI_mem_J : J.card = r → ∀ y ∈ I, ∃ x ∈ J, x.val = y := fun hJr y hy ↦ by
+      have heq : J.image (fun x : If ↦ x.val) = If := Finset.eq_of_subset_of_card_le
+        (fun _ hm ↦ by rcases Finset.mem_image.mp hm with ⟨x, _, rfl⟩; exact x.property)
         (by rw [Finset.card_image_of_injective _ Subtype.coe_injective, hJr, hIf_card]; exact hcard)
       exact Finset.mem_image.mp (heq.symm ▸ hIfin.mem_toFinset.mpr hy)
     rcases le_or_gt 3 missC.card with h3 | hlt3
-    · have hJ_v1 : ∀ x ∈ J, x.1.1.1 = 1 := fun x hx ↦ by_contra fun hx1 ↦ by
-        have := (Finset.card_le_card (show missC ⊆ {x.1.1, kinserCycleNext r x.1.1} from
+    · have hJ_v1 : ∀ x ∈ J, x.val.1.val = 1 := fun x hx ↦ by_contra fun hx1 ↦ by
+        have := (Finset.card_le_card (show missC ⊆ {x.val.1, kinserCycleNext r x.val.1} from
           fun k hk ↦ by rcases hmiss_cyc x hx hx1 k hk with rfl | rfl <;> simp)).trans
           Finset.card_le_two; omega
       have hJc : J.card ≤ 2 := by simpa [v1] using hJ_card_of v1 hJ_v1
@@ -835,29 +843,30 @@ theorem kinserMatroid_indep_iff {r : ℕ} (hr : 4 ≤ r) (I : Set (kinserElem r)
         have hk_mem : k ∈ missC := by simp [hk_eq]
         have : NeZero (r - 1) := ⟨by omega⟩
         let kc := (kinserCycleEquiv hr).symm ⟨k, (Finset.mem_filter.mp hk_mem).2⟩
-        let p := (kinserCycleEquiv hr (kc - 1)).1
-        refine (hbad (by omega)).1 p (kinserCycleEquiv hr _).2 fun y hy ↦ ?_
+        let p := (kinserCycleEquiv hr (kc - 1)).val
+        refine (hbad (by omega)).1 p (kinserCycleEquiv hr _).property fun y hy ↦ ?_
         obtain ⟨x, hx, rfl⟩ := hI_mem_J hJ_eq_r y hy
-        have hx_cyc : x.1.1 ∈ kinserCycle r := fun h1 ↦ hv1_not x hx h1 hv1_miss
+        have hx_cyc : x.val.1 ∈ kinserCycle r := fun h1 ↦ hv1_not x hx h1 hv1_miss
         refine (hmiss_cyc x hx hx_cyc k hk_mem).elim (fun h ↦ Or.inr ?_) fun h ↦ Or.inl ?_
-        · change x.1.1 = _; rw [← h, kinserCycleNext_eq_succ hr (kc - 1), sub_add_cancel]
+        · change x.val.1 = _; rw [← h, kinserCycleNext_eq_succ hr (kc - 1), sub_add_cancel]
           exact (kinserCycleEquiv_apply_symm hr (Finset.mem_filter.mp hk_mem).2).symm
-        · have heq : (kinserCycleEquiv hr ((kinserCycleEquiv hr).symm ⟨x.1.1, hx_cyc⟩ + 1)).1 =
-              (kinserCycleEquiv hr kc).1 := by
+        · have heq : (kinserCycleEquiv hr ((kinserCycleEquiv hr).symm ⟨x.val.1, hx_cyc⟩ + 1)).val =
+              (kinserCycleEquiv hr kc).val := by
             rw [← kinserCycleNext_eq_succ hr, kinserCycleEquiv_apply_symm, ← h]
             exact (kinserCycleEquiv_apply_symm hr (Finset.mem_filter.mp hk_mem).2).symm
-          change x.1.1 = _; rw [← kinserCycleEquiv_apply_symm hr hx_cyc, eq_sub_of_add_eq
+          change x.val.1 = _; rw [← kinserCycleEquiv_apply_symm hr hx_cyc, eq_sub_of_add_eq
             ((kinserCycleEquiv hr).injective (Subtype.ext heq))]
       · obtain ⟨k₁, k₂, hk12, hmc_eq⟩ := Finset.card_eq_two.mp (by omega : missC.card = 2)
-        have hcyc_set : ∀ x ∈ J, x.1.1.1 ≠ 1 → ({x.1.1, kinserCycleNext r x.1.1} : Set (Fin r)) =
+        have hcyc_set : ∀ x ∈ J, x.val.1.val ≠ 1 →
+            ({x.val.1, kinserCycleNext r x.val.1} : Set (Fin r)) =
             {k₁, k₂} := fun x hx hx1 ↦ (eq_of_subset_of_ncard_le (fun z hz ↦ by
           rcases (by simpa using hz : z = k₁ ∨ z = k₂) with hzk | hzk
           · rcases hmiss_cyc x hx hx1 k₁ (by simp [hmc_eq]) with h | h <;> simp [hzk, h]
           · rcases hmiss_cyc x hx hx1 k₂ (by simp [hmc_eq]) with h | h <;> simp [hzk, h])
           (by rw [ncard_pair hk12, ncard_pair (kinserCycleNext_ne_self hr hx1).symm])).symm
-        by_cases hex : ∃ x₁ ∈ J, x₁.1.1.1 ≠ 1
-        · obtain ⟨x₁, hx₁J, hx₁1⟩ := hex; let c : Fin r := x₁.1.1
-          have hJ_c : ∀ x ∈ J, x.1.1.1 ≠ 1 → x.1.1 = c := fun x hx hx1 ↦
+        by_cases hex : ∃ x₁ ∈ J, x₁.val.1.val ≠ 1
+        · obtain ⟨x₁, hx₁J, hx₁1⟩ := hex; let c : Fin r := x₁.val.1
+          have hJ_c : ∀ x ∈ J, x.val.1.val ≠ 1 → x.val.1 = c := fun x hx hx1 ↦
             kinserCycleNext_pair_unique hr hx1 hx₁1
               ((hcyc_set x hx hx1).trans (hcyc_set x₁ hx₁J hx₁1).symm)
           by_cases hv1_miss : v1 ∈ miss
@@ -867,7 +876,7 @@ theorem kinserMatroid_indep_iff {r : ℕ} (hr : 4 ≤ r) (I : Set (kinserElem r)
           · have hJ_eq_r : J.card = r := by have := hmiss_le_of hv1_miss; omega
             have hI_sub : I ⊆ kinserPart r v1 ∪ kinserPart r c := fun y hy ↦ by
               obtain ⟨x, hx, rfl⟩ := hI_mem_J hJ_eq_r y hy
-              exact if hx1 : x.1.1.1 = 1 then Or.inl (Fin.ext hx1) else Or.inr (hJ_c x hx hx1)
+              exact if hx1 : x.val.1.val = 1 then Or.inl (Fin.ext hx1) else Or.inr (hJ_c x hx hx1)
             have hH_card : (kinserPart r v1 ∪ kinserPart r c).ncard = r := by
               rw [ncard_union_eq (kinserPart_disjoint r (fun h ↦ hx₁1 (congrArg Fin.val h).symm))
                 (toFinite _) (toFinite _), kinserPart_ncard_one hr, kinserPart_ncard_ne hr hx₁1]
@@ -927,20 +936,21 @@ theorem kinserPart_isCloneSet (r : ℕ) (i : Fin r) :
       · dsimp only [kinserTransversalFamily]
         split_ifs <;> simp [kinserPart_def, kinserCycle_def, hfst]
     let g : ↥(Equiv.swap x y '' I) → I := fun w ↦
-      ⟨Equiv.swap x y w.1, by rcases w.2 with ⟨a, ha, hwa⟩; simp [← hwa, ha]⟩
+      ⟨Equiv.swap x y w.val, by rcases w.property with ⟨a, ha, hwa⟩; simp [← hwa, ha]⟩
     constructor <;> rintro ⟨σ, hσ, hσA⟩
-    · exact ⟨fun z ↦ σ ⟨Equiv.swap x y z.1, z.1, z.2, rfl⟩,
+    · exact ⟨fun z ↦ σ ⟨Equiv.swap x y z.val, z.val, z.property, rfl⟩,
         fun _ _ h ↦ Subtype.ext ((Equiv.swap x y).injective (Subtype.mk.inj (hσ h))),
-        fun z ↦ (himg _ z.1).mp (hσA _)⟩
+        fun z ↦ (himg _ z.val).mp (hσA _)⟩
     · refine ⟨fun w ↦ σ (g w), fun _ _ h ↦ Subtype.ext ((Equiv.swap x y).injective
           (congrArg Subtype.val (hσ h))), fun w ↦ ?_⟩
-      rcases w.2 with ⟨a, ha, hwa⟩; have heq : g w = ⟨a, ha⟩ := Subtype.ext (by simp [g, ← hwa])
+      rcases w.property with ⟨a, ha, hwa⟩; have heq : g w = ⟨a, ha⟩ :=
+          Subtype.ext (by simp [g, ← hwa])
       dsimp only; rw [heq, ← hwa]; exact (himg _ a).mpr (hσA ⟨a, ha⟩)
   rw [kinserMatroid, mapEquiv_truncation, htr]
 
 /-- For `4 ≤ r` and `i.1 ≠ 1`, `kinserPart r 1 ∪ kinserPart r i` is a circuit–hyperplane of
 `kinserMatroid r`. -/
-theorem kinserMatroid_isCircuitHyperplane_pair {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i.1 ≠ 1) :
+theorem kinserMatroid_isCircuitHyperplane_pair {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi : i.val ≠ 1) :
     (kinserMatroid r).IsCircuitHyperplane (kinserPart r ⟨1, by omega⟩ ∪ kinserPart r i) := by
   let v1 : Fin r := ⟨1, by omega⟩; let H := kinserPart r v1 ∪ kinserPart r i
   have hv1i : v1 ≠ i := fun h ↦ hi (congrArg Fin.val h).symm
@@ -991,7 +1001,7 @@ private lemma kinserMatroid_isCHP_01 {r : ℕ} (hr : 4 ≤ r) : (kinserMatroid r
 /-- For `4 ≤ r` and `i.1 ≠ 0`, `i.1 ≠ 1`, `kinserPart r 1 ∪ kinserPart r i` remains a
 circuit–hyperplane of `kinserMatroidRelax r`. -/
 theorem kinserMatroidRelax_isCircuitHyperplane_pair {r : ℕ} (hr : 4 ≤ r) {i : Fin r}
-    (hi0 : i.1 ≠ 0) (hi1 : i.1 ≠ 1) :
+    (hi0 : i.val ≠ 0) (hi1 : i.val ≠ 1) :
     (kinserMatroidRelax r).IsCircuitHyperplane (kinserPart r ⟨1, by omega⟩ ∪ kinserPart r i) := by
   rw [kinserMatroidRelax]; split_ifs with h; swap; · omega
   have hH1 := kinserMatroid_isCHP_01 hr; have hH2 := kinserMatroid_isCircuitHyperplane_pair hr hi1
@@ -1027,7 +1037,7 @@ theorem kinserMatroidRelax_not_isInKinserClass {r : ℕ} (hr : 4 ≤ r) :
       (Or.inl ((kinserMatroid_indep_iff hr S).mpr ⟨hlt.le, fun h ↦ by omega⟩))).rk_eq_ncard
   have hrk_01 : MR.rk (X ⟨0, by omega⟩ ∪ X ⟨1, by omega⟩) = r := hMR_eq ▸
     hH₀.relax_isBase.indep.rk_eq_ncard.trans (hH₀.ncard_eq_rank.trans (kinserMatroid_rank hr))
-  have hrk_add2 : ∀ a b c : Fin r, a.1 ≠ b.1 → a.1 ≠ c.1 → b.1 ≠ c.1 → c.1 ≠ 1 →
+  have hrk_add2 : ∀ a b c : Fin r, a.val ≠ b.val → a.val ≠ c.val → b.val ≠ c.val → c.val ≠ 1 →
       MR.rk (X a ∪ X b ∪ X c) = r := fun a b c hab' hac' hbc' hc1 ↦ by
     have ⟨hab, hac, hbc⟩ : a ≠ b ∧ a ≠ c ∧ b ≠ c := ⟨fun h ↦ hab' (congrArg Fin.val h),
       fun h ↦ hac' (congrArg Fin.val h), fun h ↦ hbc' (congrArg Fin.val h)⟩
@@ -1045,7 +1055,7 @@ theorem kinserMatroidRelax_not_isInKinserClass {r : ℕ} (hr : 4 ≤ r) :
     (by ac_rfl : X ⟨0, by omega⟩ ∪ X ⟨2, by omega⟩ ∪ X ⟨r - 1, by omega⟩ = X ⟨2, by omega⟩ ∪
       X ⟨r - 1, by omega⟩ ∪ X ⟨0, by omega⟩) ▸ hrk_add2 ⟨2, by omega⟩ ⟨r - 1, by omega⟩
       ⟨0, by omega⟩ (by dsimp; omega) (by dsimp; omega) (by dsimp; omega) (by dsimp; omega)
-  have hrk_next : ∀ k : Fin r, k.1 ≠ 1 → ∀ m, kinserCycleNext r k = m →
+  have hrk_next : ∀ k : Fin r, k.val ≠ 1 → ∀ m, kinserCycleNext r k = m →
       MR.rk (X k ∪ X m) ≤ r - 1 := fun k hk m hm ↦ by
     subst hm; by_contra hlt
     have := (MR.rk_le_rank (X k ∪ X (kinserCycleNext r k))).trans_eq hMR_rank
@@ -1056,35 +1066,36 @@ theorem kinserMatroidRelax_not_isInKinserClass {r : ℕ} (hr : 4 ≤ r) :
     · rcases (hB_eq ▸ hB.subset) (Or.inr rfl : (⟨⟨1, by omega⟩, ⟨0, by simp⟩⟩ : kinserElem r)
           ∈ H₀) with h1 | h2
       exacts [hk (congrArg Fin.val h1).symm, kinserCycleNext_mem hr hk (congrArg Fin.val h2).symm]
-  have hrk_pair_le : ∀ j : Fin r, 2 ≤ j.1 → MR.rk (X ⟨1, by omega⟩ ∪ X j) ≤ r - 1 := fun j hj ↦ by
+  have hrk_pair_le : ∀ j : Fin r, 2 ≤ j.val → MR.rk (X ⟨1, by omega⟩ ∪ X j) ≤ r - 1 := fun j hj ↦ by
     have hrk := (isHyperplane_iff_rk_add_one_eq_rank.mp (kinserMatroidRelax_isCircuitHyperplane_pair
       hr (by omega) (by omega) (i := j)).isHyperplane).2
     change MR.rk (X ⟨1, by omega⟩ ∪ X j) + 1 = MR.rank at hrk; omega
-  have hcard_ge : ∀ m ≤ r, (Finset.univ.filter fun j : Fin r ↦ m ≤ j.1).card = r - m := by
-    intro m hm; rw [show (Finset.univ.filter fun j : Fin r ↦ m ≤ j.1) = Finset.univ.image
-        (fun k : Fin (r - m) ↦ ⟨k.1 + m, by omega⟩) from by
+  have hcard_ge : ∀ m ≤ r, (Finset.univ.filter fun j : Fin r ↦ m ≤ j.val).card = r - m := by
+    intro m hm; rw [show (Finset.univ.filter fun j : Fin r ↦ m ≤ j.val) = Finset.univ.image
+        (fun k : Fin (r - m) ↦ ⟨k.val + m, by omega⟩) from by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun h ↦ ⟨⟨j.1 - m, by omega⟩, Fin.ext (by simp; omega)⟩, fun ⟨k, h⟩ ↦ h ▸ by simp⟩,
+      exact ⟨fun h ↦ ⟨⟨j.val - m, by omega⟩, Fin.ext (by simp; omega)⟩, fun ⟨k, h⟩ ↦ h ▸ by simp⟩,
       Finset.card_image_of_injective _ fun _ _ h ↦ Fin.ext (Nat.add_right_cancel
         (congrArg Fin.val h)), Finset.card_univ, Fintype.card_fin]
-  have hsum2 : (∑ j : Fin r with 2 ≤ j.1, MR.rk (X j)) = (r - 2) * (r - 2) := by
+  have hsum2 : (∑ j : Fin r with 2 ≤ j.val, MR.rk (X j)) = (r - 2) * (r - 2) := by
     rw [Finset.sum_congr rfl fun j hj ↦ by
-        have hj2 : j.1 ≠ 1 := by have := (Finset.mem_filter.mp hj).2; omega
+        have hj2 : j.val ≠ 1 := by have := (Finset.mem_filter.mp hj).2; omega
         rw [hrk_lt (X j) (by rw [kinserPart_ncard_ne hr hj2]; omega), kinserPart_ncard_ne hr hj2],
       Finset.sum_const, smul_eq_mul, hcard_ge 2 (by omega)]
-  have hsum_trip : (∑ j : Fin r with 3 ≤ j.1,
-      MR.rk (X ⟨1, by omega⟩ ∪ X ⟨j.1 - 1, by omega⟩ ∪ X j)) = (r - 3) * r := by
+  have hsum_trip : (∑ j : Fin r with 3 ≤ j.val,
+      MR.rk (X ⟨1, by omega⟩ ∪ X ⟨j.val - 1, by omega⟩ ∪ X j)) = (r - 3) * r := by
     rw [Finset.sum_congr rfl fun j hj ↦ by
         have := (Finset.mem_filter.mp hj).2
-        exact (by ac_rfl : X ⟨1, by omega⟩ ∪ X ⟨j.1 - 1, by omega⟩ ∪ X j = X ⟨1, by omega⟩ ∪
-          X j ∪ X ⟨j.1 - 1, by omega⟩) ▸ hrk_add2 ⟨1, by omega⟩ j ⟨j.1 - 1, by omega⟩
+        exact (by ac_rfl : X ⟨1, by omega⟩ ∪ X ⟨j.val - 1, by omega⟩ ∪ X j = X ⟨1, by omega⟩ ∪
+          X j ∪ X ⟨j.val - 1, by omega⟩) ▸ hrk_add2 ⟨1, by omega⟩ j ⟨j.val - 1, by omega⟩
           (by dsimp; omega) (by dsimp; omega) (by dsimp; omega) (by dsimp; omega),
       Finset.sum_const, smul_eq_mul, hcard_ge 3 (by omega)]
-  have hsum_pair1 : (∑ j : Fin r with 2 ≤ j.1, MR.rk (X ⟨1, by omega⟩ ∪ X j)) ≤ (r - 2) * (r - 1) :=
+  have hsum_pair1 : (∑ j : Fin r with 2 ≤ j.val, MR.rk (X ⟨1, by omega⟩ ∪ X j)) ≤
+      (r - 2) * (r - 1) :=
     (Finset.sum_le_sum fun j hj ↦ hrk_pair_le j (Finset.mem_filter.mp hj).2).trans_eq
       (by rw [Finset.sum_const, smul_eq_mul, hcard_ge 2 (by omega)])
-  have hsum_pair2 : (∑ j : Fin r with 3 ≤ j.1, MR.rk (X ⟨j.1 - 1, by omega⟩ ∪ X j)) ≤
-      (r - 3) * (r - 1) := (Finset.sum_le_sum fun j hj ↦ hrk_next ⟨j.1 - 1, by omega⟩
+  have hsum_pair2 : (∑ j : Fin r with 3 ≤ j.val, MR.rk (X ⟨j.val - 1, by omega⟩ ∪ X j)) ≤
+      (r - 3) * (r - 1) := (Finset.sum_le_sum fun j hj ↦ hrk_next ⟨j.val - 1, by omega⟩
     (by have := (Finset.mem_filter.mp hj).2; simp; omega) j (by
       have := (Finset.mem_filter.mp hj).2; ext; dsimp [kinserCycleNext]
       split_ifs <;> simp_all <;> omega)).trans_eq
@@ -1114,7 +1125,7 @@ theorem kinserMatroid_isRepresentableOver {K : Type*} [Field K] [Infinite K] (r 
 `kinserMatroidDoubleRelax r i` (`Kin(r)_i^=`) is linearly representable over every infinite field
 `K`. -/
 theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infinite K]
-    {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi0 : i.1 ≠ 0) (hi1 : i.1 ≠ 1) :
+    {r : ℕ} (hr : 4 ≤ r) {i : Fin r} (hi0 : i.val ≠ 0) (hi1 : i.val ≠ 1) :
     (kinserMatroidDoubleRelax r i).IsRepresentableOver K := by
   classical
   let _ : NeZero (r - 1) := ⟨by omega⟩; let V := Option (Fin (r - 1)) → K
@@ -1136,23 +1147,24 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
     Module.finrank_fintype_fun_eq_card, Fintype.card_option, Fintype.card_fin]; omega
   let cEquiv := kinserCycleEquiv hr; let k₀ : Fin (r - 1) := cEquiv.symm ⟨i, hi1⟩
   have hk₀_ne : k₀ ≠ 0 := fun h ↦
-    hi0 (congrArg (fun x : {j : Fin r // j.1 ≠ 1} ↦ x.1.1) (cEquiv.symm_apply_eq.mp h))
-  have hk₀_pos : 1 ≤ k₀.1 := Nat.pos_of_ne_zero fun h ↦ hk₀_ne (Fin.ext h)
+    hi0 (congrArg (fun x : {j : Fin r // j.val ≠ 1} ↦ x.val.val) (cEquiv.symm_apply_eq.mp h))
+  have hk₀_pos : 1 ≤ k₀.val := Nat.pos_of_ne_zero fun h ↦ hk₀_ne (Fin.ext h)
   have hsucc_ne : ∀ b : Fin (r - 1), b ≠ b + 1 := fun b h ↦ by
     have h01 := congrArg Fin.val (add_left_cancel (a := b) ((add_zero b).trans h))
     have := fin_sub_one_val_one hr; rw [Fin.val_zero] at h01; omega
-  let Hfin : Finset (kinserElem r) := Finset.univ.filter fun x ↦ x.1.1 ≠ 1
-  let cx : kinserElem r → Fin (r - 1) := fun x ↦ if hx : x.1.1 ≠ 1 then cEquiv.symm ⟨x.1, hx⟩ else 0
-  have hcx_iff : ∀ {x : kinserElem r} (hx : x.1.1 ≠ 1) {k}, cx x = k ↔ x.1 = (cEquiv k).1 := by
+  let Hfin : Finset (kinserElem r) := Finset.univ.filter fun x ↦ x.1.val ≠ 1
+  let cx : kinserElem r → Fin (r - 1) :=
+      fun x ↦ if hx : x.1.val ≠ 1 then cEquiv.symm ⟨x.1, hx⟩ else 0
+  have hcx_iff : ∀ {x : kinserElem r} (hx : x.1.val ≠ 1) {k}, cx x = k ↔ x.1 = (cEquiv k).val := by
     intro x hx k; simp [cx, hx, cEquiv.symm_apply_eq, Subtype.ext_iff]
   let Hk : Fin (r - 1) → Finset (kinserElem r) := fun k ↦ Hfin.filter fun x ↦ cx x = k
-  have hHk_eq : ∀ k, (Hk k : Set _) = kinserPart r (cEquiv k).1 := fun k ↦ by
+  have hHk_eq : ∀ k, (Hk k : Set _) = kinserPart r (cEquiv k).val := fun k ↦ by
     ext x; simp only [mem_coe, mem_filter, Finset.mem_univ, true_and, Hk, Hfin, kinserPart_def,
       mem_ofPred_eq]
     exact ⟨fun ⟨hx, hc⟩ ↦ (hcx_iff hx).mp hc,
-      fun h ↦ ⟨h.symm ▸ (cEquiv k).2, (hcx_iff (h.symm ▸ (cEquiv k).2)).mpr h⟩⟩
+      fun h ↦ ⟨h.symm ▸ (cEquiv k).property, (hcx_iff (h.symm ▸ (cEquiv k).property)).mpr h⟩⟩
   have hHk_card : ∀ k, (Hk k).card = r - 2 := fun k ↦ by
-    rw [← ncard_coe_finset, hHk_eq, kinserPart_ncard_ne hr (cEquiv k).2]
+    rw [← ncard_coe_finset, hHk_eq, kinserPart_ncard_ne hr (cEquiv k).property]
   let A_H : Option (Fin (r - 1)) → Set (kinserElem r)
     | none => (Hfin : Set _) | some b => {x ∈ (Hfin : Set _) | b ≠ cx x ∧ b ≠ cx x + 1}
   obtain ⟨vH, hvH_W, hvH_li⟩ := transversal_inductive_vec (K := K) A_H Hfin
@@ -1167,12 +1179,12 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
     intro Q hQ hQi; rw [kinserMatroid, kinserTransversalMatroid, truncation_indep_iff,
       transversalMatroid_indep_iff] at hQi; obtain ⟨σ, hσ, hσA⟩ := hQi.1.2
     let φ : Option (Fin r) → Option (Fin (r - 1))
-      | none => none | some j => if hj : j.1 ≠ 1 then some (cEquiv.symm ⟨j, hj⟩) else none
-    have hφ_some : ∀ {j : Fin r} (hj : j.1 ≠ 1),
+      | none => none | some j => if hj : j.val ≠ 1 then some (cEquiv.symm ⟨j, hj⟩) else none
+    have hφ_some : ∀ {j : Fin r} (hj : j.val ≠ 1),
         φ (some j) = some (cEquiv.symm ⟨j, hj⟩) := fun hj ↦ by simp [φ, hj]
-    have hq_ne1 : ∀ q (j : Fin r), σ q = some j → j.1 ≠ 1 := fun q j hq h1 ↦ by
+    have hq_ne1 : ∀ q (j : Fin r), σ q = some j → j.val ≠ 1 := fun q j hq h1 ↦ by
       have hm := hσA q; rw [hq] at hm; simp only [kinserTransversalFamily, h1, ↓reduceIte,
-        kinserPart_def, mem_ofPred_eq] at hm; exact (mem_filter.mp (hQ q.2)).2 (hm ▸ h1)
+        kinserPart_def, mem_ofPred_eq] at hm; exact (mem_filter.mp (hQ q.property)).2 (hm ▸ h1)
     have hφσ_inj : Injective (φ ∘ σ) := fun a b hab ↦ hσ <| by
       rcases hσa : σ a with _ | ja <;> rcases hσb : σ b with _ | jb; · rfl
       · simp [comp_apply, hσa, hσb, hφ_some (hq_ne1 b jb hσb)] at hab
@@ -1180,46 +1192,46 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
       · simp only [comp_apply, hσa, hσb, hφ_some (hq_ne1 a ja hσa),
           hφ_some (hq_ne1 b jb hσb)] at hab; exact congrArg some (congrArg Subtype.val
           (cEquiv.symm.injective (Option.some.inj hab)))
-    have hφσ_A : ∀ q : Q, q.1 ∈ A_H (φ (σ q)) := fun q ↦ by
-      have hqm := (mem_filter.mp (hQ q.2)).2
-      rcases hσq : σ q with _ | j; · simpa [φ, A_H] using hQ q.2
+    have hφσ_A : ∀ q : Q, q.val ∈ A_H (φ (σ q)) := fun q ↦ by
+      have hqm := (mem_filter.mp (hQ q.property)).2
+      rcases hσq : σ q with _ | j; · simpa [φ, A_H] using hQ q.property
       have hj1 := hq_ne1 q j hσq; have hm := hσA q; rw [hσq] at hm
       simp only [kinserTransversalFamily, hj1, ↓reduceIte, mem_ofPred_eq] at hm; rw [hφ_some hj1]
-      exact ⟨hQ q.2, fun h ↦ hm.2.1 (((hcx_iff hqm).mp rfl).trans
+      exact ⟨hQ q.property, fun h ↦ hm.2.1 (((hcx_iff hqm).mp rfl).trans
           (congrArg Subtype.val (cEquiv.symm_apply_eq.mp h)).symm), fun h ↦ hm.2.2
-        ((((hcx_iff hqm).mp rfl).symm ▸ kinserCycleNext_eq_succ hr (cx q.1)).trans
+        ((((hcx_iff hqm).mp rfl).symm ▸ kinserCycleNext_eq_succ hr (cx q.val)).trans
           (congrArg Subtype.val (cEquiv.symm_apply_eq.mp h)).symm)⟩
     exact linearIndepOn_inl_of_sum <| by
       simpa using hvH_li Q hQ (fun q ↦ φ (σ q))
         (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (hφσ_inj h))) hφσ_A ∅ (by simp)
   have h_enone_D : ∀ Q ⊆ Hfin, Q.card ≤ r - 2 → e none ∈ D Q → ∃ k, Q = Hk k := by
     intro Q hQ hQcard hmem; by_contra hno; push Not at hno; let B₀ : Q → Finset (Fin (r - 1)) :=
-      fun q ↦ Finset.univ.filter fun b ↦ b ≠ cx q.1 ∧ b ≠ cx q.1 + 1
+      fun q ↦ Finset.univ.filter fun b ↦ b ≠ cx q.val ∧ b ≠ cx q.val + 1
     suffices hhall : ∀ R : Finset Q, R.card ≤ (R.biUnion B₀).card by
       obtain ⟨f, hf_inj, hf_mem⟩ := (exists_injective_mem_iff_of_rado B₀).mpr hhall
       have hli := hvH_li Q hQ (fun q ↦ some (f q)) (fun _ _ h ↦ hf_inj (Option.some.inj h))
-        (fun q ↦ ⟨hQ q.2, (mem_filter.mp (hf_mem q)).2⟩) {none} (by simp)
+        (fun q ↦ ⟨hQ q.property, (mem_filter.mp (hf_mem q)).2⟩) {none} (by simp)
       rw [coe_singleton, Set.image_singleton, Set.union_singleton,
         linearIndepOn_insert (by simp)] at hli; exact hli.2 (by rwa [Set.image_image])
     intro R; by_contra hlt; push Not at hlt
     obtain ⟨q₀, hq₀R⟩ := card_pos.mp (by omega : 0 < R.card)
     have hB₀_card : ∀ q : Q, (B₀ q).card = r - 3 := fun q ↦ by
-      have hc : Finset.univ \ B₀ q = {cx q.1, cx q.1 + 1} := by ext b; simp [B₀]; tauto
+      have hc : Finset.univ \ B₀ q = {cx q.val, cx q.val + 1} := by ext b; simp [B₀]; tauto
       have hsum := card_sdiff_add_card_eq_card (Finset.subset_univ (B₀ q))
-      rw [hc, card_pair (hsucc_ne (cx q.1)), card_univ, Fintype.card_fin] at hsum; omega
+      rw [hc, card_pair (hsucc_ne (cx q.val)), card_univ, Fintype.card_fin] at hsum; omega
     have hR_le_Q : R.card ≤ Q.card := by simpa [Fintype.card_coe] using card_le_univ R
     have hbi_eq : R.biUnion B₀ = B₀ q₀ := (Finset.eq_of_subset_of_card_le
       (subset_biUnion_of_mem B₀ hq₀R) (by rw [hB₀_card q₀]; omega)).symm
     have hbi_card : (R.biUnion B₀).card = r - 3 := hbi_eq ▸ hB₀_card q₀
     have hR_eq_univ : R = Finset.univ := eq_univ_of_card R (by rw [Fintype.card_coe]; omega)
-    have hQ_sub : Q ⊆ Hk (cx q₀.1) := fun q hq ↦ mem_filter.mpr ⟨hQ hq, by
+    have hQ_sub : Q ⊆ Hk (cx q₀.val) := fun q hq ↦ mem_filter.mpr ⟨hQ hq, by
       have hBeq : B₀ ⟨q, hq⟩ = B₀ q₀ := Finset.eq_of_subset_of_card_le (hbi_eq ▸
         subset_biUnion_of_mem B₀ (hR_eq_univ ▸ Finset.mem_univ _)) (by rw [hB₀_card, hB₀_card])
       refine fin_pair_succ_eq (by omega : 3 ≤ r - 1) ?_; ext b
       have := congrArg (fun S ↦ b ∉ S) hBeq; simp only [B₀, mem_filter, Finset.mem_univ, true_and,
         not_and, not_not, Set.mem_insert_iff, Set.mem_singleton_iff] at this ⊢; tauto⟩
-    exact hno (cx q₀.1) (Finset.eq_of_subset_of_card_le hQ_sub (by rw [hHk_card]; omega))
-  let U : Finset (Fin (r - 1)) := Finset.univ.filter fun b ↦ 1 ≤ b.1 ∧ b.1 ≤ k₀.1
+    exact hno (cx q₀.val) (Finset.eq_of_subset_of_card_le hQ_sub (by rw [hHk_card]; omega))
+  let U : Finset (Fin (r - 1)) := Finset.univ.filter fun b ↦ 1 ≤ b.val ∧ b.val ≤ k₀.val
   let W := Finset.univ \ U
   let spE (T : Finset (Fin (r - 1))) := span K (e '' insert none (Option.some '' (T : Set _)))
   let EU := spE U; let EW := spE W; have hEUW : EU ⊔ EW = ⊤ := eq_top_iff.mpr fun w _ ↦ by
@@ -1243,14 +1255,14 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
   have h1U : (1 : Fin (r - 1)) ∈ U := mem_filter.mpr
     ⟨Finset.mem_univ _, by rw [fin_sub_one_val_one hr]; exact ⟨le_rfl, hk₀_pos⟩⟩
   have hk₀U : k₀ ∈ U := mem_filter.mpr ⟨Finset.mem_univ _, hk₀_pos, le_rfl⟩
-  have hsucc_val : ∀ k : Fin (r - 1), (k + 1).1 = if k.1 + 1 < r - 1 then k.1 + 1 else 0 :=
+  have hsucc_val : ∀ k : Fin (r - 1), (k + 1).val = if k.val + 1 < r - 1 then k.val + 1 else 0 :=
     fun k ↦ by rw [Fin.val_add, fin_sub_one_val_one hr]; split_ifs with hlt; exacts
-      [Nat.mod_eq_of_lt hlt, by rw [show k.1 + 1 = r - 1 by omega, Nat.mod_self]]
+      [Nat.mod_eq_of_lt hlt, by rw [show k.val + 1 = r - 1 by omega, Nat.mod_self]]
   have hk₀1W : k₀ + 1 ∈ W := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h ↦ by
     have := (mem_filter.mp h).2; rw [hsucc_val] at this; split_ifs at this <;> omega⟩
   have h_arc : ∀ k : Fin (r - 1), k ≠ 0 → k ≠ k₀ →
       (k ∈ U ∧ k + 1 ∈ U) ∨ (k ∈ W ∧ k + 1 ∈ W) := fun k hk0 hkk₀ ↦ by
-    have hk_pos : 1 ≤ k.1 := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
+    have hk_pos : 1 ≤ k.val := Nat.pos_of_ne_zero fun h ↦ hk0 (Fin.ext h)
     simp only [U, W, Finset.mem_sdiff, mem_filter, Finset.mem_univ, true_and, not_and, not_le,
       hsucc_val]
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hkk₀) with hlt | hgt
@@ -1376,21 +1388,22 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
         have := congrArg Set.ncard hIeq; rw [ncard_insert_of_notMem (by simp [hy_ne.symm, hy₁Q])
           (toFinite _), ncard_insert_of_notMem hy₀Q (toFinite _), ncard_coe_finset] at this; omega
       have hQ_ne : ∀ k : Fin (r - 1), k ≠ 0 → k ≠ k₀ → Q ≠ Hk k := fun k hk0 hkk₀ heq ↦ by
-        let z : kinserElem r := ⟨(cEquiv k).1, ⟨0, by simp [(cEquiv k).2]; omega⟩⟩
-        have hzI : z ∈ I := hQI (heq ▸ (hHk_eq k).symm ▸ (rfl : z ∈ kinserPart r (cEquiv k).1))
+        let z : kinserElem r := ⟨(cEquiv k).val, ⟨0, by simp [(cEquiv k).property]; omega⟩⟩
+        have hzI : z ∈ I := hQI (heq ▸ (hHk_eq k).symm ▸ (rfl : z ∈ kinserPart r (cEquiv k).val))
         rcases hI with hM | rfl | rfl
-        · have hI_part : I = kinserPart r ⟨1, by omega⟩ ∪ kinserPart r (cEquiv k).1 :=
+        · have hI_part : I = kinserPart r ⟨1, by omega⟩ ∪ kinserPart r (cEquiv k).val :=
             Subset.antisymm (fun x hx ↦ (hIeq ▸ hx).elim (· ▸ Or.inl rfl) fun h ↦
               h.elim (· ▸ Or.inl rfl) fun hxQ ↦ Or.inr (hHk_eq k ▸ heq ▸ hxQ))
               (union_subset (fun x hx1 ↦ (hy_notH x fun h ↦ (mem_filter.mp h).2
                 (congrArg Fin.val hx1)).elim (· ▸ hy0) (· ▸ hy1))
                 fun _ hxc ↦ hQI (heq ▸ (hHk_eq k).symm ▸ hxc))
           exact (((kinserMatroid_indep_iff hr I).mp hM).2 (hI_part.symm ▸
-            (kinserMatroid_isCircuitHyperplane_pair hr (cEquiv k).2).ncard_eq_rank.trans
-            (kinserMatroid_rank hr))).2 _ (cEquiv k).2 hI_part
+            (kinserMatroid_isCircuitHyperplane_pair hr (cEquiv k).property).ncard_eq_rank.trans
+            (kinserMatroid_rank hr))).2 _ (cEquiv k).property hI_part
         · exact hzI.elim (fun h ↦ hk0 (cEquiv.injective (Subtype.ext h)))
-            fun h ↦ (cEquiv k).2 (congrArg Fin.val h)
-        · exact hzI.elim (fun h ↦ (cEquiv k).2 (congrArg Fin.val h)) fun h ↦ hkk₀ (cEquiv.injective
+            fun h ↦ (cEquiv k).property (congrArg Fin.val h)
+        · exact hzI.elim (fun h ↦ (cEquiv k).property (congrArg Fin.val h)) fun h ↦ hkk₀
+            (cEquiv.injective
             (Subtype.ext (h.trans (kinserCycleEquiv_apply_symm hr hi1).symm)))
       rw [hIeq, linearIndepOn_insert (by simp [hy_ne.symm, hy₁Q]), Set.image_insert_eq,
         linearIndepOn_insert hy₀Q, hQv_eq.image_eq]; refine ⟨⟨hli_Q, ?_⟩, ?_⟩
@@ -1425,7 +1438,7 @@ theorem kinserMatroidDoubleRelax_isRepresentableOver {K : Type*} [Field K] [Infi
       let c := cEquiv.symm ⟨k, hk⟩; let Sc := Finset.univ.erase (some (c + 1))
       have hspan_le : span K (v_rep '' I) ≤ span K (e '' (Sc : Set _)) := span_le.mpr <| by
         rintro _ ⟨x, hx, rfl⟩; have hxk : x.1 = k ∨ x.1 = kinserCycleNext r k := hIsub hx
-        have hx1 : x.1.1 ≠ 1 := fun h1 ↦
+        have hx1 : x.1.val ≠ 1 := fun h1 ↦
           hxk.elim (fun h ↦ hk (h ▸ h1)) (fun h ↦ kinserCycleNext_mem hr hk (h ▸ h1))
         rw [hv_H x (mem_filter.mpr ⟨Finset.mem_univ _, hx1⟩)]
         refine span_mono ?_ (hvH_W x (mem_filter.mpr ⟨Finset.mem_univ _, hx1⟩))

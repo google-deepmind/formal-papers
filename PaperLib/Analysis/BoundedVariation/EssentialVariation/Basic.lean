@@ -565,7 +565,7 @@ noncomputable def essVariationSeminorm (E : Type*) [NormedAddCommGroup E] [Norme
     (s : Set ℝ) : Seminorm ℝ (essVariationSubmodule E s) where
   toFun f := essVariationOn (f : ℝ → E) s
   map_zero' := essVariationOn_zero s
-  add_le' f g := essVariationOn_add_le f.2 g.2
+  add_le' f g := essVariationOn_add_le f.property g.property
   neg' f := essVariationOn_neg (f : ℝ → E) s
   smul' c f := essVariationOn_const_smul c (f : ℝ → E) s
 

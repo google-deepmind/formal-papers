@@ -10,7 +10,11 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejPotential
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeAmpere
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejChart
 import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejRankOne
@@ -26,7 +30,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Symplectic.Manifold.Volume
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 /-!
 # Complex Evans–Krylov `C^{2,α}` A Priori Estimates for Complex Monge–Ampère on Manifolds
@@ -525,7 +531,7 @@ private lemma chart_c2alpha_on_small_ball
     (hclosed_tgt_use : closedBall (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_use) ⊆
       (extChartAt 𝓘(ℂ, E) x₀).target)
     (hρ_eq : ∀ z ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_loc), ∀ v w : E,
-      RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re)
+      RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re)
     (hell₀ : ∀ y ∈ closedBall (e.symm (extChartAt 𝓘(ℂ, E) x₀ x₀)) R_euc,
       ∀ v : EuclideanSpace ℂ (Fin n),
       lam₀ * ‖v‖ ^ 2 ≤ (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix (ρ ∘ e) y *ᵥ WithLp.ofLp v)).re ∧
@@ -560,10 +566,10 @@ private lemma chart_c2alpha_on_small_ball
     (hMA : (σ.perturbedForm φ).wedgePow n =
       SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n))
     (hmet : ∀ z ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_use), ∀ v : E,
-      c_lo * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v] ≤
-        RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ∧
-      RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ≤
-        c_hi * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v])
+      c_lo * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v] ≤
+        RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ∧
+      RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ≤
+        c_hi * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v])
     (hF_lip : ∀ z₁ ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_use),
       ∀ z₂ ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_use),
       F ((extChartAt 𝓘(ℂ, E) x₀).symm z₁) - F ((extChartAt 𝓘(ℂ, E) x₀).symm z₂) ≤
@@ -638,15 +644,15 @@ private lemma chart_c2alpha_on_small_ball
         fun y hy ↦ hclosed_tgt_use (ball_subset_closedBall (hy_in_4R hy)))
   have hpert_levi (y : EuclideanSpace ℂ (Fin n)) (hy : y ∈ ball y₁ r_e)
       (v w : EuclideanSpace ℂ (Fin n)) :
-      RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ (e y) ![e v, Complex.I • e w] =
+      RoughForm.inChartAt (σ.perturbedForm φ).val x₀ (e y) ![e v, Complex.I • e w] =
         2 * (leviForm u y v w).re := by
     have hey4 : e y ∈ ball z₀ (4 * R_use) := hy_in_4R hy
     have hey_loc : e y ∈ ball z₀ (4 * R_loc) := ball_subset_ball hR_use_lt.le hey4
     have hey_tgt : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target :=
       hclosed_tgt_use (ball_subset_closedBall hey4)
-    have hadd : RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ (e y) ![e v, Complex.I • e w] =
-        RoughForm.inChartAt σ.1 x₀ (e y) ![e v, Complex.I • e w] +
-        RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ (e y) ![e v, Complex.I • e w] := by
+    have hadd : RoughForm.inChartAt (σ.perturbedForm φ).val x₀ (e y) ![e v, Complex.I • e w] =
+        RoughForm.inChartAt σ.val x₀ (e y) ![e v, Complex.I • e w] +
+        RoughForm.inChartAt (realIDelDelBar E φ).val x₀ (e y) ![e v, Complex.I • e w] := by
       simp [SmoothTwoForm.perturbedForm_def, RoughForm.inChartAt_apply]
     rw [hadd, hρ_eq (e y) hey_loc (e v) (e w),
       realIDelDelBar_inChartAt_eval_I φ x₀ hey_tgt (e v) (e w)]
@@ -710,16 +716,16 @@ private lemma chart_c2alpha_on_small_ball
     have hey4 : e y ∈ ball z₀ (4 * R_use) := hy_in_4R hy
     have hey_loc : e y ∈ ball z₀ (4 * R_loc) := ball_subset_ball hR_use_lt.le hey4
     let ω₀ : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ :=
-      (RoughForm.inChartAt σ.1 x₀ (e y)).compContinuousLinearMap eR.toContinuousLinearMap
+      (RoughForm.inChartAt σ.val x₀ (e y)).compContinuousLinearMap eR.toContinuousLinearMap
     let ω₁ : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ :=
-      (RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ (e y)).compContinuousLinearMap
+      (RoughForm.inChartAt (σ.perturbedForm φ).val x₀ (e y)).compContinuousLinearMap
         eR.toContinuousLinearMap
     have hω₀_rep : ∀ v w : EuclideanSpace ℂ (Fin n),
         ω₀ ![v, Complex.I • w] =
           2 * (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix u₀ y *ᵥ WithLp.ofLp w)).re := by
       intro v w
       have h1 : ω₀ ![v, Complex.I • w] =
-          RoughForm.inChartAt σ.1 x₀ (e y) ![e v, Complex.I • e w] := by
+          RoughForm.inChartAt σ.val x₀ (e y) ![e v, Complex.I • e w] := by
         simp only [ω₀, ContinuousAlternatingMap.compContinuousLinearMap_apply]
         congr 1; ext k; fin_cases k
         · exact heR v
@@ -734,7 +740,7 @@ private lemma chart_c2alpha_on_small_ball
           2 * (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix u y *ᵥ WithLp.ofLp w)).re := by
       intro v w
       have h1 : ω₁ ![v, Complex.I • w] =
-          RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ (e y) ![e v, Complex.I • e w] := by
+          RoughForm.inChartAt (σ.perturbedForm φ).val x₀ (e y) ![e v, Complex.I • e w] := by
         simp only [ω₁, ContinuousAlternatingMap.compContinuousLinearMap_apply]
         congr 1; ext k; fin_cases k
         · exact heR v
@@ -751,17 +757,17 @@ private lemma chart_c2alpha_on_small_ball
     have hwp₁ := wedgePow_eq_factorial_mul_two_pow_mul_det_re ω₁ hH₁ hpd₁ hω₁_rep
     have hwp_eq : ω₁.wedgePow n = Real.exp (F_ch (e y)) • ω₀.wedgePow n := by
       have hpt := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n) ↦
-          (RoughForm.inChartAt α.1 x₀ (e y)).compContinuousLinearMap eR.toContinuousLinearMap) hMA
+          (RoughForm.inChartAt α.val x₀ (e y)).compContinuousLinearMap eR.toContinuousLinearMap) hMA
       have hin_wp (τ : SmoothTwoForm 𝓘(ℝ, E) M) :
-          (RoughForm.inChartAt (τ.wedgePow n).1 x₀ (e y)).compContinuousLinearMap
+          (RoughForm.inChartAt (τ.wedgePow n).val x₀ (e y)).compContinuousLinearMap
               eR.toContinuousLinearMap =
-            ((RoughForm.inChartAt τ.1 x₀ (e y)).compContinuousLinearMap
+            ((RoughForm.inChartAt τ.val x₀ (e y)).compContinuousLinearMap
               eR.toContinuousLinearMap).wedgePow n := by
         ext v
         simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
           RoughForm.inChartAt_apply, SmoothForm.wedgePow_apply]
         have h1 := ContinuousAlternatingMap.wedgePow_compContinuousLinearMap
-          (τ.1 ((extChartAt 𝓘(ℝ, E) x₀).symm (e y)))
+          (τ.val ((extChartAt 𝓘(ℝ, E) x₀).symm (e y)))
           ((mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
             (range 𝓘(ℝ, E)) (e y)).comp (eR : EuclideanSpace ℂ (Fin n) →L[ℝ] E)) n
         have h2 := congrArg (fun A : EuclideanSpace ℂ (Fin n) [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A v) h1
@@ -769,14 +775,14 @@ private lemma chart_c2alpha_on_small_ball
           (fun A : EuclideanSpace ℂ (Fin n) [⋀^Fin 2]→L[ℝ] ℝ ↦ (A.wedgePow n) v) ?_)
         ext w; simp [RoughForm.inChartAt_apply]; rfl
       have hin_smul :
-          (RoughForm.inChartAt (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).1
+          (RoughForm.inChartAt (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).val
             x₀ (e y)).compContinuousLinearMap eR.toContinuousLinearMap =
             Real.exp (F_ch (e y)) •
-              (RoughForm.inChartAt (σ.wedgePow n).1 x₀ (e y)).compContinuousLinearMap
+              (RoughForm.inChartAt (σ.wedgePow n).val x₀ (e y)).compContinuousLinearMap
                 eR.toContinuousLinearMap := by
         ext v
         simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-          RoughForm.inChartAt_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+          RoughForm.inChartAt_apply, smul_apply, smul_eq_mul,
           SmoothForm.coe_funSMulₗ, expContMDiffMap_apply, F_ch, Function.comp_apply]
         rfl
       rw [hin_wp, hin_smul, hin_wp] at hpt
@@ -786,7 +792,7 @@ private lemma chart_c2alpha_on_small_ball
           let p := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)
           if p.2 = 0 then EuclideanSpace.single p.1 (1 : ℂ)
           else Complex.I • EuclideanSpace.single p.1 (1 : ℂ))) hwp_eq
-    rw [hwp₁, ContinuousAlternatingMap.smul_apply, hwp₀, smul_eq_mul] at hval_eq
+    rw [hwp₁, smul_apply, hwp₀, smul_eq_mul] at hval_eq
     have hfac_ne : ((n.factorial : ℝ) * (2 : ℝ) ^ n) ≠ 0 := by positivity
     have hdet_eq : (leviMatrix u y).det.re =
         Real.exp (F_ch (e y)) * (leviMatrix u₀ y).det.re := by
@@ -972,7 +978,7 @@ private structure ChartBackground
   hclosed_tgt_use : closedBall (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_use) ⊆
     (extChartAt 𝓘(ℂ, E) x₀).target
   hρ_eq : ∀ z ∈ ball (extChartAt 𝓘(ℂ, E) x₀ x₀) (4 * R_loc), ∀ v w : E,
-    RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re
+    RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • w] = 2 * (leviForm ρ z v w).re
   hell₀ : ∀ y ∈ closedBall (e.symm (extChartAt 𝓘(ℂ, E) x₀ x₀)) R_euc,
     ∀ v : EuclideanSpace ℂ (Fin (Module.finrank ℂ E)),
     lam₀ * ‖v‖ ^ 2 ≤ (star (WithLp.ofLp v) ⬝ᵥ (leviMatrix (ρ ∘ e) y *ᵥ WithLp.ofLp v)).re ∧
@@ -1104,7 +1110,7 @@ private lemma exists_chart_background
       exact hsm.trans hJ.symm
     have htame := (SmoothTwoForm.tames_iff.mp hσ.tames)
       ((extChartAt 𝓘(ℝ, E) x₀).symm (e y)) (L (e v)) hL_inj
-    have heval : RoughForm.inChartAt σ.1 x₀ (e y) ![e v, Complex.I • e v] =
+    have heval : RoughForm.inChartAt σ.val x₀ (e y) ![e v, Complex.I • e v] =
         σ.eval₂ ((extChartAt 𝓘(ℝ, E) x₀).symm (e y)) (L (e v))
           (SmoothAlmostComplexStructure.ofComplexManifold E M
             ((extChartAt 𝓘(ℝ, E) x₀).symm (e y)) (L (e v))) := by
@@ -1153,10 +1159,10 @@ theorem SmoothTwoForm.IsKahler.exists_chart_c2alpha_estimate_of_mongeAmpere
             (σ.perturbedForm φ).wedgePow (Module.finrank ℂ E) =
               SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow (Module.finrank ℂ E)) →
             (∀ z ∈ ball z₀ (4 * R), ∀ v : E,
-              c_lo * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v] ≤
-                RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ∧
-              RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ≤
-                c_hi * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v]) →
+              c_lo * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v] ≤
+                RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ∧
+              RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ≤
+                c_hi * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v]) →
             (∀ z ∈ ball z₀ (4 * R),
               ‖iteratedFDeriv ℝ 2 (φ ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z‖ ≤ C₂) →
             (∀ z₁ ∈ ball z₀ (4 * R), ∀ z₂ ∈ ball z₀ (4 * R),
@@ -1245,10 +1251,10 @@ theorem SmoothTwoForm.IsKahler.exists_chart_c2alpha_estimate_of_mongeAmpere_c0
             (σ.perturbedForm φ).wedgePow (Module.finrank ℂ E) =
               SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow (Module.finrank ℂ E)) →
             (∀ z ∈ ball z₀ (4 * R), ∀ v : E,
-              c_lo * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v] ≤
-                RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ∧
-              RoughForm.inChartAt (σ.perturbedForm φ).1 x₀ z ![v, Complex.I • v] ≤
-                c_hi * RoughForm.inChartAt σ.1 x₀ z ![v, Complex.I • v]) →
+              c_lo * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v] ≤
+                RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ∧
+              RoughForm.inChartAt (σ.perturbedForm φ).val x₀ z ![v, Complex.I • v] ≤
+                c_hi * RoughForm.inChartAt σ.val x₀ z ![v, Complex.I • v]) →
             (∀ z ∈ ball z₀ (4 * R), |φ ((extChartAt 𝓘(ℂ, E) x₀).symm z)| ≤ M₀) →
             (∀ z₁ ∈ ball z₀ (4 * R), ∀ z₂ ∈ ball z₀ (4 * R),
               F ((extChartAt 𝓘(ℂ, E) x₀).symm z₁) - F ((extChartAt 𝓘(ℂ, E) x₀).symm z₂) ≤

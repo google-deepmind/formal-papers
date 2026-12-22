@@ -6,7 +6,8 @@ import PaperLib.Dynamics.NilfactorGowers.LandauLogDeriv
 import PaperLib.Dynamics.NilfactorGowers.ZeroFreeRegion
 import PaperLib.NumberTheory.SelbergDelange.RieszPerron
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Holomorphic Zeta Cofactor Logarithm `PaperLib.logZetaOne`

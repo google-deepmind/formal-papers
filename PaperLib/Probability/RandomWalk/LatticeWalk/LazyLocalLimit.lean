@@ -17,7 +17,11 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Multivariate Local Central Limit Theorem for the Lazy Simple Random Walk on `ℤ^d`
@@ -56,6 +60,11 @@ uniform `L^∞` local central limit theorem for all dimensions `1 ≤ d`.
   `ProbabilityTheory.exists_lazyLatticeWalk_sphere_lower`: two-sided return-probability bounds of
   order `n^(-d / 2)` and uniform diffusive lower bounds on `ℓ_1` balls of radius `√n` and `ℓ_1`
   spheres of radius `n` at time `n^2`.
+
+## References
+
+* Ivan Kryven, Rik Versendaal, *Giant component in the configuration model under geometric
+  constraints*, arXiv:2108.04112 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1090,7 +1099,7 @@ theorem tendsto_sup_lazyLatticeWalk_sub_gaussian {d : ℕ} (hd : 1 ≤ d) :
                   pow_le_pow_left₀ (abs_nonneg _) (hc_bound _ hθ_mem) n
               _ = Real.exp ((n : ℝ) *
                     (-c * ∑ j : Fin d, ((Real.sqrt (n : ℝ))⁻¹ * s j) ^ 2)) := by
-                  rw [← Real.exp_nat_mul]
+                  rw [← exp_natCast_mul]
                   rfl
               _ = Real.exp (-c * ∑ j : Fin d, (s j) ^ 2) := by
                   congr 1

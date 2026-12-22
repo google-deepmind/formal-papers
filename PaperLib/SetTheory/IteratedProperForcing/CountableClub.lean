@@ -99,7 +99,7 @@ theorem notMem_bot {x : X} : x ∉ (⊥ : CountableSubset X) := id
 
 /-- Nonemptiness of `(a : Set X)` is equivalent to `a ≠ ⊥`. -/
 theorem nonempty_iff_ne_bot {a : CountableSubset X} : (a : Set X).Nonempty ↔ a ≠ ⊥ := by
-  rw [Set.nonempty_iff_ne_empty, Ne, ← coe_bot X, SetLike.coe_set_eq]
+  rw [← Set.ne_empty_iff_nonempty, Ne, ← coe_bot X, SetLike.coe_set_eq]
 
 /-- Join-semilattice structure on `CountableSubset X` given by binary union. -/
 instance instSemilatticeSup (X : Type u) : SemilatticeSup (CountableSubset X) where
@@ -392,7 +392,7 @@ protected theorem IsClub.sInter_countable {S : Set (Set (CountableSubset X))} (h
     (hC : ∀ 𝒞 ∈ S, IsClub 𝒞) : IsClub (⋂₀ S) := by
   rw [Set.sInter_eq_biInter, Set.biInter_eq_iInter]
   have : Countable S := hS.to_subtype
-  exact IsClub.iInter_countable fun x ↦ hC x.1 x.2
+  exact IsClub.iInter_countable fun x ↦ hC x.val x.property
 
 /-- The countable club filter $\mathrm{Club}([X]^{\le\omega})$ consisting of all families
 containing a club in `CountableSubset X`. -/
@@ -417,7 +417,7 @@ instance instNeBotClubFilter (X : Type u) : (clubFilter X).NeBot :=
 instance instCountableInterFilterClubFilter (X : Type u) :
     CountableInterFilter (clubFilter X) where
   countable_sInter_mem S hSc hS := by
-    choose C hC_club hC_sub using fun s : S ↦ mem_clubFilter_iff.mp (hS s.1 s.2)
+    choose C hC_club hC_sub using fun s : S ↦ mem_clubFilter_iff.mp (hS s.val s.property)
     have : Countable S := hSc.to_subtype
     refine ⟨⋂ s : S, C s, IsClub.iInter_countable hC_club, fun a ha s hs ↦ ?_⟩
     exact hC_sub ⟨s, hs⟩ (Set.mem_iInter.mp ha ⟨s, hs⟩)
@@ -446,7 +446,7 @@ theorem isStationary_iff_compl_notMem_clubFilter {𝒮 : Set (CountableSubset X)
   rw [isStationary_iff, mem_clubFilter_iff]; push Not
   refine forall₂_congr fun 𝒞 _ ↦ ?_
   rw [Set.subset_compl_comm, Set.subset_compl_iff_disjoint_right, Set.disjoint_iff_inter_eq_empty,
-    Set.nonempty_iff_ne_empty]
+    ← Set.ne_empty_iff_nonempty]
 
 /-- Every club in `CountableSubset X` is stationary. -/
 theorem IsClub.isStationary {𝒞 : Set (CountableSubset X)} (h𝒞 : IsClub 𝒞) : IsStationary 𝒞 :=
@@ -531,7 +531,7 @@ protected theorem IsClub.diagInter {C : X → Set (CountableSubset X)} (hC : ∀
   have hstep : ∀ b : CountableSubset X, ∃ c : CountableSubset X, (∀ x ∈ b, c ∈ C x) ∧ b ≤ c := by
     intro b
     have : Countable b := inferInstance
-    rcases (IsClub.iInter_countable fun x : b ↦ hC x.1).isCofinal b with ⟨c, hc, hbc⟩
+    rcases (IsClub.iInter_countable fun x : b ↦ hC x.val).isCofinal b with ⟨c, hc, hbc⟩
     exact ⟨c, fun x hxb ↦ Set.mem_iInter.mp hc ⟨x, hxb⟩, hbc⟩
   choose next hnext_mem hnext_le using hstep
   let b : ℕ → CountableSubset X := fun n ↦ next^[n] a

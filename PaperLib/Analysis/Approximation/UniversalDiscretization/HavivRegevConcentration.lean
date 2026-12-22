@@ -61,7 +61,7 @@ lemma exp_le_one_add_add_sq {z : ℝ} (hz : z ≤ 1 / 2) :
     Real.exp z ≤ 1 + z + z ^ 2 := by
   have hehalf : Real.exp (1 / 2 : ℝ) ≤ 2 := by
     have h2 : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       exact Real.exp_one_lt_d9.le.trans (by norm_num)
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
@@ -169,7 +169,7 @@ private lemma measure_pi_mixed_one_sided_le {Ω : Type*} [MeasurableSpace Ω] (�
     rw [hF_prod]; dsimp only
     rw [integral_fintype_prod_eq_pow (f := fun x ↦ Real.exp (a * Y x)), Fintype.card_fin]
     exact (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hmgf_one m).trans_eq
-      (Real.exp_nat_mul _ m).symm
+      (Real.exp_natCast_mul m _).symm
   let μ_pi := Measure.pi fun _ : Fin m ↦ μ
   let S' := {ξ : Fin m → Ω | Real.exp (a * ((m : ℝ) * (a * p + r))) ≤ F ξ}
   have hmarkov := (mul_meas_ge_le_integral_of_nonneg
@@ -355,7 +355,7 @@ lemma finWeighted_real_tail_le {α : Type*} [Fintype α]
     calc
       (∑ a : α, w a * Real.exp (t * Y a)) ^ k
         ≤ (Real.exp (8 * t ^ 2)) ^ k := pow_le_pow_left₀ hnn hmgf_one k
-      _ = Real.exp ((k : ℝ) * (8 * t ^ 2)) := (Real.exp_nat_mul _ k).symm
+      _ = Real.exp ((k : ℝ) * (8 * t ^ 2)) := (Real.exp_natCast_mul k _).symm
       _ = Real.exp (8 * (k : ℝ) * t ^ 2) := by congr 1; ring
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr (by omega)
   have hmarkov :

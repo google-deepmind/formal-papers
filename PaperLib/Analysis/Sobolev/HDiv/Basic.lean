@@ -9,7 +9,17 @@ public import PaperLib.Analysis.EllipticBoundarySystems.VectorSobolev
 public import PaperLib.Analysis.PDE.Biharmonic
 
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -62,6 +72,8 @@ Dimension-agnostic construction of the real Hilbert Sobolev space
   Springer, 1986. DOI: `10.1007/978-3-642-61623-5`.
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Springer, 2011. DOI: `10.1007/978-0-387-70914-7`.
+* Tameem Almani, Kundan Kumar, *Fixed stress splitting approach for contact problems in a porous
+  medium*, arXiv:2407.13459 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +195,7 @@ theorem HDiv.toSubmodule_injective (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
 
 instance instCoeOutHDivAmbient (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
     CoeOut (HDiv Ω) (HDivAmbient Ω) :=
-  ⟨fun z ↦ z.toSubmodule.1⟩
+  ⟨fun z ↦ z.toSubmodule.val⟩
 
 instance instZeroHDiv (Ω : Opens (EuclideanSpace ℝ (Fin d))) : Zero (HDiv Ω) := ⟨⟨0⟩⟩
 
@@ -360,7 +372,7 @@ theorem HDiv.div_smul (c : ℝ) (z : HDiv Ω) :
 theorem norm_sq_hdiv_eq (z : HDiv Ω) :
     ‖z‖ ^ 2 = ‖HDiv.value z‖ ^ 2 + ‖HDiv.div z‖ ^ 2 := by
   rw [HDiv.value_coe, HDiv.div_coe]
-  exact WithLp.prod_norm_sq_eq_of_L2 z.toSubmodule.1
+  exact WithLp.prod_norm_sq_eq_of_L2 z.toSubmodule.val
 
 /-- The `L²` norm of `HDiv.value z` is bounded by the `H(div)` graph norm `‖z‖`. -/
 theorem HDiv.norm_value_le (z : HDiv Ω) : ‖HDiv.value z‖ ≤ ‖z‖ :=
@@ -382,8 +394,8 @@ theorem HDiv.inner_gradientTestFunction_add_inner_testFunction_eq_zero (z : HDiv
     (φ : 𝓓(Ω, ℝ)) :
     ⟪gradientTestFunctionLp (mu := volume) (Omega := Ω) 2 φ, HDiv.value z⟫_ℝ +
       ⟪testFunctionLp (mu := volume) (Omega := Ω) 2 φ, HDiv.div z⟫_ℝ = 0 := by
-  have hdiv : divTestFunctional φ z.toSubmodule.1 = 0 :=
-    (mem_hdivSubmodule_iff z.toSubmodule.1).mp z.toSubmodule.2 φ
+  have hdiv : divTestFunctional φ z.toSubmodule.val = 0 :=
+    (mem_hdivSubmodule_iff z.toSubmodule.val).mp z.toSubmodule.property φ
   rwa [divTestFunctional_apply, ← HDiv.value_coe, ← HDiv.div_coe] at hdiv
 
 /-- Distributional integration-by-parts identity for any `z ∈ H(div; Ω)` against `φ ∈ C_c^∞(Ω)`. -/
@@ -393,7 +405,7 @@ theorem HDiv.integral_inner_gradient_eq_neg_integral_mul_div (z : HDiv Ω) (φ :
       -∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))),
         (φ : EuclideanSpace ℝ (Fin d) → ℝ) x * HDiv.div z x := by
   rw [HDiv.value_coe, HDiv.div_coe]
-  exact (mem_hdivSubmodule_iff_integral z.toSubmodule.1).mp z.toSubmodule.2 φ
+  exact (mem_hdivSubmodule_iff_integral z.toSubmodule.val).mp z.toSubmodule.property φ
 
 /-- Extensionality for `HDiv Ω` via both value and weak-divergence components. -/
 @[ext]
@@ -647,7 +659,7 @@ private def sobolevH1VecValueEuclidL :
       Lp (EuclideanSpace ℝ (Fin d)) 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
   ∑ i : Fin d,
     ((singleBasisCLM i).compLpL 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))).comp
-      (W1p.valueL.comp (PiLp.proj 2 (fun _ : Fin d ↦ W1p volume Ω 2) i))
+      (W1p.value.comp (PiLp.proj 2 (fun _ : Fin d ↦ W1p volume Ω 2) i))
 
 private lemma sobolevH1VecValueEuclidL_apply_ae (u : SobolevH1Vec Ω) :
     ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))),

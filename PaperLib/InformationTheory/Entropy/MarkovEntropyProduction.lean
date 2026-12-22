@@ -32,6 +32,12 @@ iterative state-space partitions.
   `InformationTheory.exists_isJumpReversible_of_cycleAffinity_eq_zero`.
 * `InformationTheory.exists_fin_three_markovEntropyProduction_pos`,
   `InformationTheory.exists_fin_two_not_reversible_markovEntropyProduction_zero`.
+
+## References
+
+* Luca Cocconi, Guillaume Salbreux, Gunnar Pruessner, *Scaling of Entropy Production under
+  Coarse Graining in Active Disordered Media*, arXiv:2109.05288 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

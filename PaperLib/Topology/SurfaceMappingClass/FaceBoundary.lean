@@ -56,33 +56,33 @@ private lemma exists_simple_cycle_of_deg_two
   let State :=
     {p : S × Fin G.numEdges // p.2 ∈ E ∧ (G.edge p.2 0 = p.1 ∨ G.edge p.2 1 = p.1)}
   let otherEnd (p : State) : S :=
-    if G.edge p.1.2 0 = p.1.1 then G.edge p.1.2 1 else G.edge p.1.2 0
+    if G.edge p.val.2 0 = p.val.1 then G.edge p.val.2 1 else G.edge p.val.2 0
   have hother_mem : ∀ p : State,
-      G.edge p.1.2 0 = otherEnd p ∨ G.edge p.1.2 1 = otherEnd p := by
+      G.edge p.val.2 0 = otherEnd p ∨ G.edge p.val.2 1 = otherEnd p := by
     intro p; dsimp only [otherEnd]; split_ifs <;> [exact Or.inr rfl; exact Or.inl rfl]
   have hother_vert : ∀ p : State, otherEnd p ∈ G.verts := by
     intro p; dsimp only [otherEnd]; split_ifs
-    · exact (G.edge_endpoints p.1.2).2
-    · exact (G.edge_endpoints p.1.2).1
-  have hother_ne : ∀ p : State, otherEnd p ≠ p.1.1 := by
+    · exact (G.edge_endpoints p.val.2).2
+    · exact (G.edge_endpoints p.val.2).1
+  have hother_ne : ∀ p : State, otherEnd p ≠ p.val.1 := by
     intro p; dsimp only [otherEnd]; split_ifs with h
-    · rw [← h]; exact fun heq ↦ (by norm_num : (1 : I) ≠ 0) (G.edge_injective p.1.2 heq)
+    · rw [← h]; exact fun heq ↦ (by norm_num : (1 : I) ≠ 0) (G.edge_injective p.val.2 heq)
     · exact h
   have hother_pair : ∀ p : State,
-      ({G.edge p.1.2 0, G.edge p.1.2 1} : Set S) = {p.1.1, otherEnd p} := by
+      ({G.edge p.val.2 0, G.edge p.val.2 1} : Set S) = {p.val.1, otherEnd p} := by
     intro p; dsimp only [otherEnd]; split_ifs with h
     · rw [h]
-    · have h1 : G.edge p.1.2 1 = p.1.1 := p.2.2.resolve_left h
+    · have h1 : G.edge p.val.2 1 = p.val.1 := p.property.2.resolve_left h
       rw [h1, Set.pair_comm]
-  have hnext_ex : ∀ p : State, ∃ e' ∈ E, e' ≠ p.1.2 ∧
+  have hnext_ex : ∀ p : State, ∃ e' ∈ E, e' ≠ p.val.2 ∧
       (G.edge e' 0 = otherEnd p ∨ G.edge e' 1 = otherEnd p) := by
     intro p
-    have hmem : p.1.2 ∈ E ∩ G.incEdges (otherEnd p) :=
-      Finset.mem_inter.mpr ⟨p.2.1, (G.mem_incEdges_iff _ _).mpr (hother_mem p)⟩
-    have hpos : 0 < (E ∩ G.incEdges (otherEnd p)).card := Finset.card_pos.mpr ⟨p.1.2, hmem⟩
+    have hmem : p.val.2 ∈ E ∩ G.incEdges (otherEnd p) :=
+      Finset.mem_inter.mpr ⟨p.property.1, (G.mem_incEdges_iff _ _).mpr (hother_mem p)⟩
+    have hpos : 0 < (E ∩ G.incEdges (otherEnd p)).card := Finset.card_pos.mpr ⟨p.val.2, hmem⟩
     have hc2 : (E ∩ G.incEdges (otherEnd p)).card = 2 :=
       (hdeg2 (otherEnd p) (hother_vert p)).resolve_left hpos.ne'
-    have hcard1 : ((E ∩ G.incEdges (otherEnd p)).erase p.1.2).card = 1 := by
+    have hcard1 : ((E ∩ G.incEdges (otherEnd p)).erase p.val.2).card = 1 := by
       rw [Finset.card_erase_of_mem hmem, hc2]
     obtain ⟨e', he'⟩ := Finset.card_pos.mp (hcard1 ▸ Nat.one_pos)
     have ⟨hne, hinter⟩ := Finset.mem_erase.mp he'
@@ -91,23 +91,23 @@ private lemma exists_simple_cycle_of_deg_two
   let step : State → State := fun p ↦
     ⟨(otherEnd p, (hnext_ex p).choose), (hnext_ex p).choose_spec.1,
       (hnext_ex p).choose_spec.2.2⟩
-  have hstep_fst : ∀ p : State, (step p).1.1 = otherEnd p := fun _ ↦ rfl
-  have hstep_ne : ∀ p : State, (step p).1.2 ≠ p.1.2 := fun p ↦ (hnext_ex p).choose_spec.2.1
+  have hstep_fst : ∀ p : State, (step p).val.1 = otherEnd p := fun _ ↦ rfl
+  have hstep_ne : ∀ p : State, (step p).val.2 ≠ p.val.2 := fun p ↦ (hnext_ex p).choose_spec.2.1
   obtain ⟨e₀, he₀⟩ := hE_ne
   let s₀ : State := ⟨(G.edge e₀ 0, e₀), he₀, Or.inl rfl⟩
   let seq : ℕ → State := fun n ↦ step^[n] s₀
   have hseq_succ : ∀ n, seq (n + 1) = step (seq n) :=
     fun n ↦ Function.iterate_succ_apply' step n s₀
-  have hvert_mem : ∀ n, (seq n).1.1 ∈ G.verts := by
+  have hvert_mem : ∀ n, (seq n).val.1 ∈ G.verts := by
     intro n
-    rcases (seq n).2.2 with h0 | h1
+    rcases (seq n).property.2 with h0 | h1
     · exact h0 ▸ (G.edge_endpoints _).1
     · exact h1 ▸ (G.edge_endpoints _).2
   -- By finiteness of `G.verts`, some vertex repeats at positive distance `k`.
-  have hrep : ∃ k : ℕ, 0 < k ∧ ∃ a : ℕ, (seq (a + k)).1.1 = (seq a).1.1 := by
+  have hrep : ∃ k : ℕ, 0 < k ∧ ∃ a : ℕ, (seq (a + k)).val.1 = (seq a).val.1 := by
     have _ : Finite G.verts := Finset.finite_toSet G.verts
     obtain ⟨m, n, hmn, heq⟩ := Finite.exists_ne_map_eq_of_infinite
-      (fun n : ℕ ↦ (⟨(seq n).1.1, hvert_mem n⟩ : G.verts))
+      (fun n : ℕ ↦ (⟨(seq n).val.1, hvert_mem n⟩ : G.verts))
     rcases lt_or_gt_of_ne hmn with hlt | hgt
     · exact ⟨n - m, Nat.sub_pos_of_lt hlt, m, by
         have hval := congrArg Subtype.val heq
@@ -116,8 +116,8 @@ private lemma exists_simple_cycle_of_deg_two
         have hval := congrArg Subtype.val heq
         rw [Nat.add_sub_of_le hgt.le]; exact hval⟩
   let k : ℕ := Nat.find hrep
-  have hk_spec : 0 < k ∧ ∃ a : ℕ, (seq (a + k)).1.1 = (seq a).1.1 := Nat.find_spec hrep
-  have hk_min : ∀ m < k, ¬ (0 < m ∧ ∃ a : ℕ, (seq (a + m)).1.1 = (seq a).1.1) :=
+  have hk_spec : 0 < k ∧ ∃ a : ℕ, (seq (a + k)).val.1 = (seq a).val.1 := Nat.find_spec hrep
+  have hk_min : ∀ m < k, ¬ (0 < m ∧ ∃ a : ℕ, (seq (a + m)).val.1 = (seq a).val.1) :=
     fun m hm ↦ Nat.find_min hrep hm
   obtain ⟨a, ha_eq⟩ := hk_spec.2
   have hk_ne1 : k ≠ 1 := by
@@ -125,28 +125,28 @@ private lemma exists_simple_cycle_of_deg_two
     exact hother_ne (seq a) ha_eq
   have hk_ne2 : k ≠ 2 := by
     intro hk2
-    have h1 : (seq (a + 1)).1.1 = otherEnd (seq a) := by rw [hseq_succ, hstep_fst]
-    have h2 : otherEnd (seq (a + 1)) = (seq a).1.1 := by
+    have h1 : (seq (a + 1)).val.1 = otherEnd (seq a) := by rw [hseq_succ, hstep_fst]
+    have h2 : otherEnd (seq (a + 1)) = (seq a).val.1 := by
       have := ha_eq; rw [hk2, show a + 2 = (a + 1) + 1 from rfl, hseq_succ, hstep_fst] at this
       exact this
-    have hne : (seq (a + 1)).1.2 ≠ (seq a).1.2 := by rw [hseq_succ]; exact hstep_ne (seq a)
+    have hne : (seq (a + 1)).val.2 ≠ (seq a).val.2 := by rw [hseq_succ]; exact hstep_ne (seq a)
     have hpair1 := hother_pair (seq a)
     have hpair2 := hother_pair (seq (a + 1))
     rw [h1, h2] at hpair2
     exact hsimple _ _ hne (hpair2.trans ((Set.pair_comm _ _).trans hpair1.symm))
   have hk3 : 3 ≤ k := by omega
   have _ : NeZero k := ⟨by omega⟩
-  let e : Fin k → Fin G.numEdges := fun r ↦ (seq (a + r.1)).1.2
-  let dir : Fin k → Bool := fun r ↦ decide (G.edge (e r) 0 = (seq (a + r.1)).1.1)
-  have hv0 : ∀ r : Fin k, G.edge (e r) (orientParam (dir r) 0) = (seq (a + r.1)).1.1 := by
+  let e : Fin k → Fin G.numEdges := fun r ↦ (seq (a + r.val)).val.2
+  let dir : Fin k → Bool := fun r ↦ decide (G.edge (e r) 0 = (seq (a + r.val)).val.1)
+  have hv0 : ∀ r : Fin k, G.edge (e r) (orientParam (dir r) 0) = (seq (a + r.val)).val.1 := by
     intro r; dsimp only [dir, e]
-    by_cases h0 : G.edge (seq (a + r.1)).1.2 0 = (seq (a + r.1)).1.1
+    by_cases h0 : G.edge (seq (a + r.val)).val.2 0 = (seq (a + r.val)).val.1
     · simp [h0]
     · simp only [decide_eq_false h0, orientParam_false, unitInterval.symm_zero]
-      exact (seq (a + r.1)).2.2.resolve_left h0
-  have hv1 : ∀ r : Fin k, G.edge (e r) (orientParam (dir r) 1) = otherEnd (seq (a + r.1)) := by
+      exact (seq (a + r.val)).property.2.resolve_left h0
+  have hv1 : ∀ r : Fin k, G.edge (e r) (orientParam (dir r) 1) = otherEnd (seq (a + r.val)) := by
     intro r; dsimp only [dir, e, otherEnd]
-    by_cases h0 : G.edge (seq (a + r.1)).1.2 0 = (seq (a + r.1)).1.1
+    by_cases h0 : G.edge (seq (a + r.val)).val.2 0 = (seq (a + r.val)).val.1
     · simp [h0]
     · simp [h0]
   have hvinj : Function.Injective (fun r : Fin k ↦ G.edge (e r) (orientParam (dir r) 0)) := by
@@ -155,25 +155,25 @@ private lemma exists_simple_cycle_of_deg_two
     rw [hv0 r, hv0 s] at hrs
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · refine hk_min (s.1 - r.1) (by omega) ⟨by omega, a + r.1, ?_⟩
-      rw [show a + r.1 + (s.1 - r.1) = a + s.1 from by omega]; exact hrs.symm
-    · refine hk_min (r.1 - s.1) (by omega) ⟨by omega, a + s.1, ?_⟩
-      rw [show a + s.1 + (r.1 - s.1) = a + r.1 from by omega]; exact hrs
+    · refine hk_min (s.val - r.val) (by omega) ⟨by omega, a + r.val, ?_⟩
+      rw [show a + r.val + (s.val - r.val) = a + s.val from by omega]; exact hrs.symm
+    · refine hk_min (r.val - s.val) (by omega) ⟨by omega, a + s.val, ?_⟩
+      rw [show a + s.val + (r.val - s.val) = a + r.val from by omega]; exact hrs
   have hcyc : ∀ r : Fin k,
       G.edge (e r) (orientParam (dir r) 1) =
       G.edge (e (r + 1)) (orientParam (dir (r + 1)) 0) := by
     intro r; rw [hv1 r, hv0 (r + 1)]
-    have hsucc : otherEnd (seq (a + r.1)) = (seq (a + (r.1 + 1))).1.1 := by
-      rw [show a + (r.1 + 1) = (a + r.1) + 1 from by omega, hseq_succ, hstep_fst]
+    have hsucc : otherEnd (seq (a + r.val)) = (seq (a + (r.val + 1))).val.1 := by
+      rw [show a + (r.val + 1) = (a + r.val) + 1 from by omega, hseq_succ, hstep_fst]
     rw [hsucc]
-    by_cases hlast : r.1 + 1 < k
-    · have hval : (r + 1 : Fin k).1 = r.1 + 1 := by
-        change (r.1 + 1 % k) % k = r.1 + 1
+    by_cases hlast : r.val + 1 < k
+    · have hval : (r + 1 : Fin k).val = r.val + 1 := by
+        change (r.val + 1 % k) % k = r.val + 1
         rw [Nat.mod_eq_of_lt (by omega : 1 < k), Nat.mod_eq_of_lt hlast]
       rw [hval]
-    · have hrk : r.1 + 1 = k := by omega
-      have hval : (r + 1 : Fin k).1 = 0 := by
-        change (r.1 + 1 % k) % k = 0
+    · have hrk : r.val + 1 = k := by omega
+      have hval : (r + 1 : Fin k).val = 0 := by
+        change (r.val + 1 % k) % k = 0
         rw [Nat.mod_eq_of_lt (by omega : 1 < k), hrk, Nat.mod_self]
       rw [hval, hrk, add_zero, ha_eq]
   have he_inj : Function.Injective e := by
@@ -181,10 +181,10 @@ private lemma exists_simple_cycle_of_deg_two
     by_contra hne
     have hpair_r : ({G.edge (e r) 0, G.edge (e r) 1} : Set S) =
         {G.edge (e r) (orientParam (dir r) 0), G.edge (e (r + 1)) (orientParam (dir (r + 1)) 0)} :=
-      (hother_pair (seq (a + r.1))).trans (by rw [← hv0 r, ← hv1 r, hcyc r])
+      (hother_pair (seq (a + r.val))).trans (by rw [← hv0 r, ← hv1 r, hcyc r])
     have hpair_s : ({G.edge (e s) 0, G.edge (e s) 1} : Set S) =
         {G.edge (e s) (orientParam (dir s) 0), G.edge (e (s + 1)) (orientParam (dir (s + 1)) 0)} :=
-      (hother_pair (seq (a + s.1))).trans (by rw [← hv0 s, ← hv1 s, hcyc s])
+      (hother_pair (seq (a + s.val))).trans (by rw [← hv0 s, ← hv1 s, hcyc s])
     have heq_set : ({G.edge (e r) (orientParam (dir r) 0),
         G.edge (e (r + 1)) (orientParam (dir (r + 1)) 0)} : Set S) =
         {G.edge (e s) (orientParam (dir s) 0),
@@ -205,20 +205,20 @@ private lemma exists_simple_cycle_of_deg_two
       rcases hmem2 with h2 | h2
       · have hsr1 : r + 1 = s := hvinj h2
         have hstep_val : ∀ x y : Fin k, y = x + 1 →
-            y.1 = if x.1 + 1 < k then x.1 + 1 else 0 := by
+            y.val = if x.val + 1 < k then x.val + 1 else 0 := by
           intro x y hxy
           have := congrArg Fin.val hxy
-          change y.1 = (x.1 + 1 % k) % k at this
+          change y.val = (x.val + 1 % k) % k at this
           rw [Nat.mod_eq_of_lt (by omega : 1 < k)] at this
           split_ifs with hlt
           · rwa [Nat.mod_eq_of_lt hlt] at this
-          · have hx1 : x.1 + 1 = k := by omega
+          · have hx1 : x.val + 1 = k := by omega
             rwa [hx1, Nat.mod_self] at this
         have hr_val := hstep_val s r hrs1
         have hs_val := hstep_val r s hsr1.symm
         split_ifs at hr_val hs_val <;> omega
       · exact hne (by simpa using hvinj h2)
-  exact ⟨k, hk3, e, dir, fun r ↦ (seq (a + r.1)).2.1, he_inj, hcyc, hvinj⟩
+  exact ⟨k, hk3, e, dir, fun r ↦ (seq (a + r.val)).property.1, he_inj, hcyc, hvinj⟩
 
 /-- Pulling back a simple cycle of `k ≥ 3` edges of `G` contained in `φ '' ball (0 : ℂ) 3`
 through an open embedding `φ : ℂ → S` yields a Jordan curve `Γ ⊆ ball (0 : ℂ) 3`. -/
@@ -390,11 +390,11 @@ private lemma isJordanCurve_cycle_preimage
       by_cases htx0 : tx = 0
       · by_cases hty0 : ty = 0
         · rw [htx0, hty0] at hφeq; exact (hrx_ry (hvinj hφeq)).elim
-        · have hty_pos : (0 : I) < ty := lt_of_le_of_ne ty.2.1 (Ne.symm hty0)
+        · have hty_pos : (0 : I) < ty := lt_of_le_of_ne ty.property.1 (Ne.symm hty0)
           exact (G.edge_open_disjoint_edge (e ry) (e rx) hene.symm
             (orientParam (dir ry) ty) (hori_Ioo _ _ hty_pos hty_lt1)
             (orientParam (dir rx) tx) hφeq.symm).elim
-      · have htx_pos : (0 : I) < tx := lt_of_le_of_ne tx.2.1 (Ne.symm htx0)
+      · have htx_pos : (0 : I) < tx := lt_of_le_of_ne tx.property.1 (Ne.symm htx0)
         exact (G.edge_open_disjoint_edge (e rx) (e ry) hene
           (orientParam (dir rx) tx) (hori_Ioo _ _ htx_pos htx_lt1)
           (orientParam (dir ry) ty) hφeq).elim
@@ -411,17 +411,18 @@ private lemma isJordanCurve_cycle_preimage
       obtain ⟨r, t, ht⟩ := mem_iUnion.mp hz
       let s : I := orientParam (dir r) t
       have hs_eq : orientParam (dir r) s = t := orientParam_orientParam (dir r) t
-      let x : ℝ := (r.1 : ℝ) + (s : ℝ)
-      have hx_seg : x ∈ Icc (r.1 : ℝ) ((r.1 : ℝ) + 1) :=
-        ⟨by linarith [s.2.1], by linarith [s.2.2]⟩
+      let x : ℝ := (r.val : ℝ) + (s : ℝ)
+      have hx_seg : x ∈ Icc (r.val : ℝ) ((r.val : ℝ) + 1) :=
+        ⟨by linarith [s.property.1], by linarith [s.property.2]⟩
       have hx_Icc : x ∈ Icc (0 : ℝ) (k : ℝ) :=
-        ⟨by linarith [Nat.cast_nonneg (α := ℝ) r.1, s.2.1],
-         by have : (r.1 : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.2
-            linarith [s.2.2]⟩
+        ⟨by linarith [Nat.cast_nonneg (α := ℝ) r.val, s.property.1],
+         by have : (r.val : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.isLt
+            linarith [s.property.2]⟩
       refine ⟨x, hx_Icc, hφ.injective ?_⟩
-      rw [hγ_seg r.1 r.2 x hx_seg]
-      have hcl : clampI (x - (r.1 : ℝ)) = s := Subtype.ext (by
-        rw [show x - (r.1 : ℝ) = (s : ℝ) by ring]; exact hclamp_eq s.1 s.2.1 s.2.2)
+      rw [hγ_seg r.val r.isLt x hx_seg]
+      have hcl : clampI (x - (r.val : ℝ)) = s := Subtype.ext (by
+        rw [show x - (r.val : ℝ) =
+            (s : ℝ) by ring]; exact hclamp_eq s.val s.property.1 s.property.2)
       rw [hcl, hφα r s, hs_eq, ht]
   have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
   exact ⟨(isJordanCurve_iff_exists_injOn_Ico hk_pos).mpr ⟨γ, hcont, hclosed, hinj, himg⟩,
@@ -478,7 +479,7 @@ theorem frontier_face_eq_biUnion_faceEdges
           · exact ⟨0, h0⟩
           · exact ⟨1, h1⟩
         · have ht_Ioo : t ∈ Ioo (0 : I) 1 :=
-            ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+            ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
           obtain ⟨y₁, y₂, -, -, -, hiff, hfr⟩ :=
             exists_unique_two_faces_of_edge hφ_open hφ_cov G hcc hfid e
           have heF : e ∈ faceEdges G F := by
@@ -639,7 +640,8 @@ theorem exists_face_boundary_cycle
       exact Set.disjoint_left.mp hΩ_disj hwΩ hwΓ
     · have ht01 : t = 0 ∨ t = 1 := by
         by_contra hnot; push Not at hnot
-        exact ht_Ioo ⟨lt_of_le_of_ne t.2.1 (Ne.symm hnot.1), lt_of_le_of_ne t.2.2 hnot.2⟩
+        exact ht_Ioo ⟨lt_of_le_of_ne t.property.1
+            (Ne.symm hnot.1), lt_of_le_of_ne t.property.2 hnot.2⟩
       have hv_mem : φ i z ∈ G.verts := by
         rcases ht01 with rfl | rfl
         · exact ht ▸ (G.edge_endpoints (e r)).1
@@ -664,13 +666,13 @@ theorem exists_face_boundary_cycle
       have hs_ne : s - 1 ≠ s := fun h ↦ by
         have hadd : s = s + 1 := by
           have := congrArg (· + 1) h; rwa [sub_add_cancel] at this
-        have hs_val : s.1 = (s.1 + 1) % k := by
+        have hs_val : s.val = (s.val + 1) % k := by
           have := congrArg Fin.val hadd
-          change s.1 = (s.1 + 1 % k) % k at this
+          change s.val = (s.val + 1 % k) % k at this
           rwa [Nat.mod_eq_of_lt (by omega : 1 < k)] at this
-        by_cases hlt : s.1 + 1 < k
+        by_cases hlt : s.val + 1 < k
         · rw [Nat.mod_eq_of_lt hlt] at hs_val; omega
-        · have : s.1 + 1 = k := by omega
+        · have : s.val + 1 = k := by omega
           rw [this, Nat.mod_self] at hs_val; omega
       have he_prev_inc : e (s - 1) ∈ G.incEdges (φ i z) := by
         rw [G.mem_incEdges_iff]
@@ -717,7 +719,7 @@ theorem exists_face_boundary_cycle
     hUF_in | hUF_out
   · -- Case A: `U_F ⊆ jordanInside Γ`. Show `G.carrier ∩ (φ i '' jordanInside Γ) = ∅`.
     choose U hU_open hU_mem hU_disj using fun z : Γ ↦
-      hlocal_side (jordanInside Γ) (Or.inl rfl) hUF_in z.1 z.2
+      hlocal_side (jordanInside Γ) (Or.inl rfl) hUF_in z.val z.property
     let V : Set S := φ i '' jordanInside Γ
     let W : Set S := (⋃ z : Γ, φ i '' U z) ∪ (φ i '' filledHull Γ)ᶜ
     have hV_open : IsOpen V := (hφ_open i).isOpenMap _ hΓ_J.isOpen_jordanInside
@@ -747,7 +749,7 @@ theorem exists_face_boundary_cycle
           ⟨⟨z₀, hz₀⟩, ⟨z₀, hU_mem ⟨z₀, hz₀⟩, rfl⟩⟩)⟩
     have hV_emp : G.carrier ∩ V = ∅ := by
       by_contra hne
-      have hV_ne : (G.carrier ∩ V).Nonempty := nonempty_iff_ne_empty.mpr hne
+      have hV_ne : (G.carrier ∩ V).Nonempty := ne_empty_iff_nonempty.mp hne
       exact hVW_disj (hconn.isPreconnected V W hV_open hW_open hcov hV_ne hW_ne)
     have hV_sub_compl : V ⊆ G.carrierᶜ := fun x hxV hxG ↦
       Set.eq_empty_iff_forall_notMem.mp hV_emp x ⟨hxG, hxV⟩
@@ -789,7 +791,7 @@ theorem exists_face_boundary_cycle
   · -- Case B: `U_F ⊆ jordanOutside Γ` contradicts connectedness of `G.carrier` + `ChartEscape`.
     exfalso
     choose U hU_open hU_mem hU_disj using fun z : Γ ↦
-      hlocal_side (jordanOutside Γ) (Or.inr rfl) hUF_out z.1 z.2
+      hlocal_side (jordanOutside Γ) (Or.inr rfl) hUF_out z.val z.property
     let V : Set S := φ i '' (jordanInside Γ ∪ ⋃ z : Γ, U z)
     let W : Set S := (φ i '' filledHull Γ)ᶜ
     have hV_open : IsOpen V := (hφ_open i).isOpenMap _

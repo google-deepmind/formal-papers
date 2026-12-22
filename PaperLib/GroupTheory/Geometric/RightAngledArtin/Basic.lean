@@ -140,7 +140,7 @@ sending adjacent vertices to commuting elements extends to a homomorphism `A(Γ)
 def raagLift {G : Type*} [Group G] (f : V → G)
     (hcomm : ∀ {u v : V}, Γ.Adj u v → Commute (f u) (f v)) :
     Γ.RightAngledArtinGroup →* G :=
-  ArtinGroup.lift Γ.rightAngledCoxeterMatrix f fun u v ↦ by
+  ArtinGroup.lift Γ.rightAngledCoxeterMatrix ⟨f, (ArtinGroup.isLiftable_iff _ _).2 fun u v ↦ by
     by_cases huv : u = v
     · subst v; rfl
     · by_cases h : Γ.Adj u v
@@ -150,13 +150,13 @@ def raagLift {G : Type*} [Group G] (f : V → G)
       · have hvu : ¬ Γ.Adj v u := fun h' ↦ h h'.symm
         simp [CoxeterSystem.braidWord, Γ.rightAngledCoxeterMatrix_apply_of_not_adj huv h,
           Γ.rightAngledCoxeterMatrix_apply_of_not_adj (Ne.symm huv) hvu,
-          CoxeterSystem.alternatingWord]
+          CoxeterSystem.alternatingWord]⟩
 
 /-- Definitional equation for `Γ.raagLift f hcomm`. -/
 theorem raagLift_def {G : Type*} [Group G] (f : V → G)
     (hcomm : ∀ {u v : V}, Γ.Adj u v → Commute (f u) (f v)) :
     Γ.raagLift f hcomm =
-      ArtinGroup.lift Γ.rightAngledCoxeterMatrix f (fun u v ↦ by
+      ArtinGroup.lift Γ.rightAngledCoxeterMatrix ⟨f, (ArtinGroup.isLiftable_iff _ _).2 fun u v ↦ by
         by_cases huv : u = v
         · subst v; rfl
         · by_cases h : Γ.Adj u v
@@ -166,7 +166,7 @@ theorem raagLift_def {G : Type*} [Group G] (f : V → G)
           · have hvu : ¬ Γ.Adj v u := fun h' ↦ h h'.symm
             simp [CoxeterSystem.braidWord, Γ.rightAngledCoxeterMatrix_apply_of_not_adj huv h,
               Γ.rightAngledCoxeterMatrix_apply_of_not_adj (Ne.symm huv) hvu,
-              CoxeterSystem.alternatingWord]) := by
+              CoxeterSystem.alternatingWord]⟩ := by
   rfl
 
 /-- `Γ.raagLift f hcomm` sends each standard Artin generator `Γ.raagGen v` to `f v`. -/
@@ -174,7 +174,7 @@ theorem raagLift_def {G : Type*} [Group G] (f : V → G)
 theorem raagLift_raagGen {G : Type*} [Group G] (f : V → G)
     (hcomm : ∀ {u v : V}, Γ.Adj u v → Commute (f u) (f v)) (v : V) :
     Γ.raagLift f hcomm (Γ.raagGen v) = f v :=
-  ArtinGroup.lift_gen _ _ _ v
+  ArtinGroup.lift_apply_gen _ _ v
 
 /-- Homomorphisms out of `A(Γ)` are uniquely determined by their values on standard generators. -/
 theorem raag_hom_ext {G : Type*} [Group G] {φ ψ : Γ.RightAngledArtinGroup →* G}
@@ -394,18 +394,18 @@ theorem raagGen_injective : Function.Injective Γ.raagGen := by
 by a vertex subset `U : Set V`. -/
 def RightAngledArtinGroup.induceHom (U : Set V) :
     (Γ.induce U).RightAngledArtinGroup →* Γ.RightAngledArtinGroup :=
-  (Γ.induce U).raagLift (fun u ↦ Γ.raagGen u.1) (fun h ↦ Γ.commute_raagGen_of_adj h)
+  (Γ.induce U).raagLift (fun u ↦ Γ.raagGen u.val) (fun h ↦ Γ.commute_raagGen_of_adj h)
 
 /-- Definitional equation for `RightAngledArtinGroup.induceHom Γ U`. -/
 theorem RightAngledArtinGroup.induceHom_def (U : Set V) :
     RightAngledArtinGroup.induceHom Γ U =
-      (Γ.induce U).raagLift (fun u ↦ Γ.raagGen u.1) (fun h ↦ Γ.commute_raagGen_of_adj h) := by
+      (Γ.induce U).raagLift (fun u ↦ Γ.raagGen u.val) (fun h ↦ Γ.commute_raagGen_of_adj h) := by
   rfl
 
 /-- Evaluation of `RightAngledArtinGroup.induceHom Γ U` on a generator of `A(Γ[U])`. -/
 @[simp, grind =]
 theorem RightAngledArtinGroup.induceHom_raagGen (U : Set V) (u : U) :
-    RightAngledArtinGroup.induceHom Γ U ((Γ.induce U).raagGen u) = Γ.raagGen u.1 := by
+    RightAngledArtinGroup.induceHom Γ U ((Γ.induce U).raagGen u) = Γ.raagGen u.val := by
   rw [RightAngledArtinGroup.induceHom_def, raagLift_raagGen]
 
 private lemma retractGen_comm (U : Set V) {u v : V} (h : Γ.Adj u v) :
@@ -452,7 +452,7 @@ theorem RightAngledArtinGroup.retractHom_raagGen_of_notMem (U : Set V) {v : V} (
 theorem RightAngledArtinGroup.retractHom_comp_induceHom (U : Set V) :
     (RightAngledArtinGroup.retractHom Γ U).comp (RightAngledArtinGroup.induceHom Γ U) =
       MonoidHom.id _ := by
-  apply (Γ.induce U).raag_hom_ext; intro u; simp [u.2]
+  apply (Γ.induce U).raag_hom_ext; intro u; simp [u.property]
 
 /-- Pointwise left-inverse identity for `RightAngledArtinGroup.retractHom Γ U` and `induceHom`. -/
 @[simp, grind =]

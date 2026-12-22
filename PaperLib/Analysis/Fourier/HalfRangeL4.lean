@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 
 /-!
 # Half-Range Fourier Orthogonality, L4 Bound, and Completeness
@@ -1308,8 +1308,8 @@ private theorem eq_const_of_forall_pos_integral_cos_pi_eq_zero_real {g : ℝ →
   set c : ℝ := ∫ t in (0 : ℝ)..1, g t
   set h_ext : ℝ → ℝ := fun t ↦ g (Set.projIcc (0 : ℝ) 1 zero_le_one t) - c
   have hh_cont : Continuous h_ext :=
-    (hg.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun t ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one t).2).sub continuous_const
+    (hg.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun t ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one t).property).sub continuous_const
   have hh_eq : ∀ t ∈ Set.Icc (0 : ℝ) 1, h_ext t = g t - c := by
     intro t ht
     simp [h_ext, Set.projIcc_of_mem zero_le_one ht]

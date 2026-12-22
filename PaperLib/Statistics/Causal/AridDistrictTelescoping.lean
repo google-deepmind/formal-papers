@@ -29,6 +29,8 @@ ADMGs (`ProbabilityTheory.MixedGraph.IsADMG`) on `V : Type*`, under standard Lea
 * I. Shpitser, R. J. Evans, and T. S. Richardson, "Acyclic Linear SEMs Obey the Nested Markov
   Property", *Proceedings of the 34th Conference on Uncertainty in Artificial Intelligence*
   (UAI 2018), AUAI Press, pp. 735–745, 2018.
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +81,7 @@ variable {V : Type*}
 section PrivateHelpers
 
 private lemma induce_bidir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by rw [bidir_induce]; rfl
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by rw [bidir_induce]; rfl
 
 private lemma isBidirectedConnected_induce_mem {G : MixedGraph V} {S : Set V}
     (hS : G.IsBidirectedConnected S) {u v : V} (hu : u ∈ S) (hv : v ∈ S) :
@@ -88,7 +90,7 @@ private lemma isBidirectedConnected_induce_mem {G : MixedGraph V} {S : Set V}
 
 private lemma induce_bidir_reachable_mono {G : MixedGraph V} {C₁ C₂ : Set V} (h : C₁ ⊆ C₂)
     {x y : C₁} (hr : (G.induce C₁).bidir.Reachable x y) :
-    (G.induce C₂).bidir.Reachable ⟨x.1, h x.2⟩ ⟨y.1, h y.2⟩ :=
+    (G.induce C₂).bidir.Reachable ⟨x.val, h x.property⟩ ⟨y.val, h y.property⟩ :=
   SimpleGraph.Reachable.map (⟨Set.inclusion h, fun hadj ↦ by
     have h' := induce_bidir_adj.mp hadj; exact induce_bidir_adj.mpr h'⟩ :
       (G.induce C₁).bidir →g (G.induce C₂).bidir) hr
@@ -132,30 +134,30 @@ private lemma subset_closure_of_mem_vertexClosure_induce {G : MixedGraph V} {A B
     {a b : V} (ha : a ∈ A) (hb : b ∈ B) (hab : a ∈ G.vertexClosure b) : A ⊆ G.closure B := by
   intro x hx
   have hwalk : ∀ {u v : A}, (G.aridProjection.induce A).bidir.Walk u v →
-      u.1 ∈ G.vertexClosure b → v.1 ∈ G.vertexClosure b := by
+      u.val ∈ G.vertexClosure b → v.val ∈ G.vertexClosure b := by
     intro u v q hu; induction q with | nil => exact hu | @cons u w _ hadj _ ih =>
-      apply ih; have hadj' : G.aridProjection.bidir.Adj u.1 w.1 := induce_bidir_adj.mp hadj
-      have hbw : b ∉ G.vertexClosure w.1 := fun hbw ↦ by
+      apply ih; have hadj' : G.aridProjection.bidir.Adj u.val w.val := induce_bidir_adj.mp hadj
+      have hbw : b ∉ G.vertexClosure w.val := fun hbw ↦ by
         rw [vertexClosure_def] at hbw
-        have hsub : G.vertexClosure b ⊆ G.vertexClosure w.1 := by
+        have hsub : G.vertexClosure b ⊆ G.vertexClosure w.val := by
           rw [vertexClosure_def, vertexClosure_def]
           exact (G.closure_mono (Set.singleton_subset_iff.mpr hbw)).trans (G.closure_idem _).subset
-        exact ((aridProjection_bidir_adj G u.1 w.1).mp hadj').2.2.1
+        exact ((aridProjection_bidir_adj G u.val w.val).mp hadj').2.2.1
           (parentSet_vertexClosure_of_mem_ne (hsub hu) hadj'.ne)
-      have hvc_sub : G.vertexClosure b ⊆ G.closure {w.1, b} :=
-        vertexClosure_subset_closure (Set.mem_insert_of_mem w.1 (Set.mem_singleton b))
-      have hwb_sub : ({w.1, u.1} : Set V) ⊆ G.closure {w.1, b} :=
-        Set.pair_subset_iff.mpr ⟨G.subset_closure _ (Set.mem_insert w.1 {b}), hvc_sub hu⟩
-      have hconn : G.IsBidirectedConnected (G.closure {w.1, b}) :=
+      have hvc_sub : G.vertexClosure b ⊆ G.closure {w.val, b} :=
+        vertexClosure_subset_closure (Set.mem_insert_of_mem w.val (Set.mem_singleton b))
+      have hwb_sub : ({w.val, u.val} : Set V) ⊆ G.closure {w.val, b} :=
+        Set.pair_subset_iff.mpr ⟨G.subset_closure _ (Set.mem_insert w.val {b}), hvc_sub hu⟩
+      have hconn : G.IsBidirectedConnected (G.closure {w.val, b}) :=
         isBidirectedConnected_closure_pair_iff.mpr ((induce_bidir_reachable_mono
           ((G.closure_mono hwb_sub).trans (G.closure_idem _).subset)
           (isBidirectedConnected_closure_pair_iff.mp
-            ((aridProjection_bidir_adj G w.1 u.1).mp hadj'.symm).2.1)).trans
+            ((aridProjection_bidir_adj G w.val u.val).mp hadj'.symm).2.1)).trans
           (induce_bidir_reachable_mono hvc_sub (isBidirectedConnected_induce_mem
             (G.isBidirectedConnected_vertexClosure b) hu (G.self_mem_vertexClosure b))))
       exact (mem_parentSet_and_vertexClosure_of_not_arid_bidir
-        (fun (h : w.1 = b) ↦ Set.disjoint_left.mp hdisj w.2 (h ▸ hb))
-        hconn (hno w.1 w.2 b hb) hbw).2
+        (fun (h : w.val = b) ↦ Set.disjoint_left.mp hdisj w.property (h ▸ hb))
+        hconn (hno w.val w.property b hb) hbw).2
   exact vertexClosure_subset_closure hb (hwalk (isBidirectedConnected_induce_mem hA ha hx).some hab)
 
 private lemma disjoint_closure_of_subset_closure [Finite V] {G : MixedGraph V} (hG : G.IsADMG)
@@ -177,15 +179,15 @@ private lemma disjoint_closure_of_subset_closure [Finite V] {G : MixedGraph V} (
   have _ : Nonempty (E₁ ∪ E₂ : Set V) :=
     Set.nonempty_coe_sort.mpr (hI₁.nonempty.mono Set.subset_union_left)
   obtain ⟨m, hm_max⟩ := (hDt.induce (E₁ ∪ E₂)).exists_isSink
-  rcases m.2 with hm₁ | hm₂
+  rcases m.property with hm₁ | hm₂
   · obtain ⟨u, hu, hmu⟩ := Set.mem_iUnion₂.mp (hcl₂ ▸ hsub hm₁)
     exact hm_max.not_adj ⟨u, .inr hu⟩ (Digraph.induce_adj.mpr
       (G.transGen_of_mem_parentSet_vertexClosure (parentSet_vertexClosure_of_mem_ne hmu
-        (fun (h : m.1 = u) ↦ Set.disjoint_left.mp hdisj hm₁ (h ▸ hu)))))
+        (fun (h : m.val = u) ↦ Set.disjoint_left.mp hdisj hm₁ (h ▸ hu)))))
   · obtain ⟨u, hu, hmu⟩ := Set.mem_iUnion₂.mp (hcl₁ ▸ hsub₂ hm₂)
     exact hm_max.not_adj ⟨u, .inl hu⟩ (Digraph.induce_adj.mpr
       (G.transGen_of_mem_parentSet_vertexClosure (parentSet_vertexClosure_of_mem_ne hmu
-        (fun (h : m.1 = u) ↦ Set.disjoint_left.mp hdisj hu (h ▸ hm₂)))))
+        (fun (h : m.val = u) ↦ Set.disjoint_left.mp hdisj hu (h ▸ hm₂)))))
 
 end PrivateHelpers
 

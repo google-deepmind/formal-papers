@@ -59,6 +59,12 @@ $\sum_{t < T} z_t^{\mathrm{T}} P_{t+1}^{-1} z_t \le n \log(1 + B^2 / (\varepsilo
   `Matrix.discountedGramSeq_quad_le`, `Matrix.elliptic_potential_discountedGramSeq_le`.
 - **Concrete two-dimensional witnesses**: `Matrix.colWeightedFrobeniusNormSq_one_finTwo`,
   `Matrix.quadForm_inv_add_vecMulVec_lt_log_det_finTwo`.
+
+## References
+
+* Anastasios Vlachos, Anastasios Tsiamis, Aren Karapetyan, Efe C. Balta, John Lygeros, *Online
+  Residual Learning from Offline Experts for Pedestrian Tracking*, arXiv:2409.04069 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,7 +669,7 @@ theorem quadForm_inv_add_vecMulVec_le_log_det {n : Type*} [Fintype n] [Decidable
   have h1s_pos : 0 < 1 + s := by linarith
   have h1s_ne : 1 + s ≠ 0 := h1s_pos.ne'
   have hdet : (P + Matrix.vecMulVec z z).det = P.det * (1 + s) :=
-    det_add_vecMulVec hP.isUnit z z
+    det_add_vecMulVec_eq_mul hP.isUnit z z
   have hMdet_pos : 0 < (P + Matrix.vecMulVec z z).det := by
     rw [hdet]
     exact mul_pos hP.det_pos h1s_pos
@@ -717,6 +723,7 @@ theorem discountedGramSeq_succ {n : Type*} [DecidableEq n] (γ ε : ℝ) (z : �
 
 /-- Every iterate of `Matrix.discountedGramSeq` is positive definite whenever `0 < ε` and
 `0 < γ`. -/
+@[nolint unusedArguments]
 theorem discountedGramSeq_posDef {n : Type*} [Finite n] [DecidableEq n] {γ ε : ℝ}
     (hε : 0 < ε) (hγ : 0 < γ) (z : ℕ → (n → ℝ)) (t : ℕ) :
     (discountedGramSeq γ ε z t).PosDef := by
@@ -933,7 +940,7 @@ theorem quadForm_inv_add_vecMulVec_lt_log_det_finTwo :
           (1 : Matrix (Fin 2) (Fin 2) ℝ).det) := by
   have hP : (1 : Matrix (Fin 2) (Fin 2) ℝ).PosDef := PosDef.one
   have hdet : ((1 : Matrix (Fin 2) (Fin 2) ℝ) + Matrix.vecMulVec ![1, 0] ![1, 0]).det = 2 := by
-    rw [det_add_vecMulVec hP.isUnit]
+    rw [det_add_vecMulVec_eq_mul hP.isUnit]
     simp [dotProduct, Fin.sum_univ_two]
     norm_num
   have hMdet : IsUnit ((1 : Matrix (Fin 2) (Fin 2) ℝ) + Matrix.vecMulVec ![1, 0] ![1, 0]).det := by

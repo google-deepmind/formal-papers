@@ -35,6 +35,12 @@ monotonicity and positivity on $(0, \infty)$. All results are proved under stand
   `Real.hasDerivAt_arctangentIntegral_mul_exp`, `Real.arctangentIntegral_eq_integral`.
 * `Real.arctangentIntegral_sub_inv`, `Real.strictMono_arctangentIntegral`,
   `Real.arctangentIntegral_pos`.
+
+## References
+
+* Dimitrios Tyrovolas, Sotiris A. Tegos, Yue Xiao, Panagiotis D. Diamantoulakis, Sotiris
+  Ioannidis, et al., *Ergodic Rate Analysis of Two-State Pinching-Antenna Systems*,
+  arXiv:2511.01798 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +272,7 @@ theorem arctangentIntegral_sub_inv {r : ℝ} (hr : 0 < r) :
     ring
   have harg : Complex.arg (-(Complex.I * (r : ℂ))) = -(Real.pi / 2) := by
     rw [show -(Complex.I * (r : ℂ)) = (r : ℂ) * (-Complex.I) by ring,
-      Complex.arg_real_mul _ hr, Complex.arg_neg_I]
+      Complex.arg_ofReal_mul hr _, Complex.arg_neg_I]
   have hlog_im :
       (((Complex.log (-(Complex.I * (r : ℂ)))) ^ 2).im) = -(Real.pi * Real.log r) := by
     rw [sq, Complex.mul_im, Complex.log_re, Complex.log_im, harg, norm_neg, norm_mul,

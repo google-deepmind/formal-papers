@@ -235,8 +235,8 @@ theorem exists_lift_satisfiesColumnsCondition_of_surjective {k m R S : Type*} [R
   let F : (n : ℕ) → (∀ r, r < n → (k → R)) → (k → R) := fun n rec ↦
     if hn : n < t then
       let s : Fin t := ⟨n, hn⟩
-      (∑ u : Fin t, if hu : u.1 < n then
-          ∑ l ∈ B u, cLift s l • (if l = p u then rec u.1 hu else A.col l)
+      (∑ u : Fin t, if hu : u.val < n then
+          ∑ l ∈ B u, cLift s l • (if l = p u then rec u.val hu else A.col l)
         else 0) - ∑ j ∈ (B s).erase (p s), A.col j
     else 0
   let pivotCol : ℕ → (k → R) := WellFounded.fix Nat.lt_wfRel.wf F
@@ -248,19 +248,19 @@ theorem exists_lift_satisfiesColumnsCondition_of_surjective {k m R S : Type*} [R
     | ind n ih =>
       intro hn i; let s : Fin t := ⟨n, hn⟩; rw [hpivot_eq n]
       simp only [F, hn, ↓reduceDIte, Pi.sub_apply, Finset.sum_apply, map_sub, map_sum]
-      have hfirst : (∑ u : Fin t, f ((if hu : u.1 < n then
-            ∑ l ∈ B u, cLift s l • (if l = p u then pivotCol u.1 else A.col l) else 0) i)) =
+      have hfirst : (∑ u : Fin t, f ((if hu : u.val < n then
+            ∑ l ∈ B u, cLift s l • (if l = p u then pivotCol u.val else A.col l) else 0) i)) =
           ∑ j ∈ B s, (A.map f) i j := by
         have hcs := congrFun (hc s) i; rw [Finset.sum_apply, Finset.sum_apply] at hcs
         rw [show (∑ j ∈ B s, (A.map f) i j) = ∑ j ∈ B s, (A.map f).col j i from rfl, hcs]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
-        by_cases hu : u.1 < n
+        by_cases hu : u.val < n
         · have hus : u < s := hu
           simp only [hu, hus, ↓reduceDIte, ↓reduceIte, Finset.sum_apply, map_sum]
           refine Finset.sum_congr rfl fun l _ ↦ ?_
           simp only [Pi.smul_apply, smul_eq_mul, map_mul, hcLift s l]; congr 1
           split_ifs with hlp
-          · rw [ih u.1 hu u.isLt i, hlp]; rfl
+          · rw [ih u.val hu u.isLt i, hlp]; rfl
           · rfl
         · have hnus : ¬ u < s := hu; simp [hu, hnus]
       rw [hfirst, (Finset.add_sum_erase (B s) (fun j ↦ (A.map f) i j) (hp s)).symm]
@@ -269,30 +269,30 @@ theorem exists_lift_satisfiesColumnsCondition_of_surjective {k m R S : Type*} [R
   have hblockOf_eq : ∀ {s : Fin t} {j : m}, j ∈ B s → blockOf j = s := fun {s j} hj ↦ by
     by_contra hne'; exact hdisj (blockOf j) s hne' j (hblockOf j) hj
   let A' : Matrix k m R := of fun i j ↦
-    if j = p (blockOf j) then pivotCol (blockOf j).1 i else A i j
+    if j = p (blockOf j) then pivotCol (blockOf j).val i else A i j
   have hA'_col : ∀ (s : Fin t) (j : m), j ∈ B s →
-      A'.col j = if j = p s then pivotCol s.1 else A.col j := fun s j hj ↦ by
+      A'.col j = if j = p s then pivotCol s.val else A.col j := fun s j hj ↦ by
     ext i; simp only [col_apply, A', of_apply, hblockOf_eq hj]; split_ifs <;> rfl
   refine ⟨A', ?_, satisfiesColumnsCondition_iff.mpr
     ⟨t, B, fun s ↦ ⟨p s, hp s⟩, hdisj, fun j ↦ ⟨blockOf j, hblockOf j⟩, fun s ↦ ?_⟩⟩
   · ext i j; simp only [map_apply, A', of_apply]
     split_ifs with hjp
-    · rw [hpivot_map (blockOf j).1 (blockOf j).isLt i, ← hjp]; rfl
+    · rw [hpivot_map (blockOf j).val (blockOf j).isLt i, ← hjp]; rfl
     · rfl
   · have hsum_B : ∑ j ∈ B s, A'.col j =
         ∑ u : Fin t, if u < s then ∑ l ∈ B u, cLift s l • A'.col l else 0 := by
       rw [← Finset.add_sum_erase (B s) (fun j ↦ A'.col j) (hp s),
-        show A'.col (p s) = pivotCol s.1 by simp [hA'_col s (p s) (hp s)],
+        show A'.col (p s) = pivotCol s.val by simp [hA'_col s (p s) (hp s)],
         show ∑ j ∈ (B s).erase (p s), A'.col j = ∑ j ∈ (B s).erase (p s), A.col j from
           Finset.sum_congr rfl fun j hj ↦ by
             obtain ⟨hne_p, hmem⟩ := Finset.mem_erase.mp hj; simp [hA'_col s j hmem, hne_p],
-        hpivot_eq s.1]
+        hpivot_eq s.val]
       simp only [F, s.isLt, ↓reduceDIte, sub_add_cancel]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       by_cases hu : u < s
-      · have hu' : u.1 < s.1 := hu; simp only [hu, hu', ↓reduceDIte, ↓reduceIte]
+      · have hu' : u.val < s.val := hu; simp only [hu, hu', ↓reduceDIte, ↓reduceIte]
         exact Finset.sum_congr rfl fun l hl ↦ by rw [hA'_col u l hl]
-      · have hu' : ¬ u.1 < s.1 := hu; simp [hu, hu']
+      · have hu' : ¬ u.val < s.val := hu; simp [hu, hu']
     rw [hsum_B]; refine Submodule.sum_mem _ fun u _ ↦ ?_
     split_ifs with hu
     · exact Submodule.sum_mem _ fun l hl ↦
@@ -405,14 +405,14 @@ theorem echelonSkeleton_empty (x : Fin 0 → M) : echelonSkeleton (R := R) x = �
 theorem echelonSkeleton_mono_castLE {t₁ t₂ : ℕ} (h : t₁ ≤ t₂) (x : Fin t₂ → M) :
     echelonSkeleton (R := R) (x ∘ Fin.castLE h) ⊆ echelonSkeleton (R := R) x := by
   rintro y ⟨i, c, rfl⟩
-  let c' : Fin t₂ → R := fun j ↦ if hj : j.1 < t₁ then c ⟨j.1, hj⟩ else 0
+  let c' : Fin t₂ → R := fun j ↦ if hj : j.val < t₁ then c ⟨j.val, hj⟩ else 0
   refine ⟨Fin.castLE h i, c', ?_⟩; congr 1
   let e : Fin t₁ ↪ Fin t₂ := ⟨Fin.castLE h, Fin.castLE_injective h⟩
   have hmap : ∑ j : Fin t₂, (if Fin.castLE h i < j then c' j • x j else 0) =
       ∑ j ∈ Finset.univ.map e, if Fin.castLE h i < j then c' j • x j else 0 := by
     symm; refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_
-    simp [c', show ¬ j.1 < t₁ from
-      fun hlt ↦ hj (Finset.mem_map.mpr ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)]
+    simp [c', show ¬ j.val < t₁ from
+      fun hlt ↦ hj (Finset.mem_map.mpr ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)]
   rw [hmap, Finset.sum_map]; exact Finset.sum_congr rfl fun j _ ↦ by simp [c', e]
 
 /-- Linear maps commute with `Combinatorics.echelonSkeleton`. -/

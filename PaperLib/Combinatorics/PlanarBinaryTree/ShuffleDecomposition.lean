@@ -10,6 +10,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.Shuffle
 
 /-!
 # `(p, q)`-Shuffles, Ordinal Concatenation, and Unique Shuffle-Concatenation Splitting
@@ -38,6 +39,11 @@ spliced shuffles `spliceShuffle` under standard Lean axioms.
   `Equiv.Perm.spliceShuffle_inj`, `Equiv.Perm.shuffleSplit_spliceShuffle`,
   `Equiv.Perm.card_lt_spliceShuffle`, `Equiv.Perm.exists_spliceShuffle_of_threshold`:
   4-block spliced shuffles and their threshold reconstruction.
+
+## References
+
+* João N. Esteves, *A Quantization of the Loday-Ronco Hopf Algebra*, arXiv:2109.09680 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,59 +118,52 @@ theorem shufflesFinset_def (p q : ℕ) :
 @[simp, grind =] theorem shufflesFinset_zero_right (p : ℕ) : shufflesFinset p 0 = {1} := by
   ext w; rw [mem_shufflesFinset, isShufflePerm_zero_right, Finset.mem_singleton]
 
-private def shuffleMapOfSubset {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p) :
-    Fin (p + q) → Fin (p + q) :=
-  Fin.addCases (S.orderEmbOfFin hS)
-    (Sᶜ.orderEmbOfFin (by rw [Finset.card_compl, Fintype.card_fin, hS]; omega))
+private lemma shufflePerm_castAdd {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p)
+    (i : Fin p) : S.shufflePerm (Fin.castAdd q i) = S.orderEmbOfFin hS i := by
+  have hcast : Fin.cast (by rw [Finset.card_add_card_compl, Fintype.card_fin])
+      (Fin.castAdd Sᶜ.card (i.cast hS.symm)) = Fin.castAdd q i := by ext; rfl
+  rw [← hcast, Finset.shufflePerm_cast_castAdd]
+  have hfun : (fun k : Fin p ↦ S.orderEmbOfFin rfl (k.cast hS.symm)) = S.orderEmbOfFin hS :=
+    Finset.orderEmbOfFin_unique hS (fun k ↦ Finset.orderEmbOfFin_mem S rfl _)
+      fun _ _ h ↦ (S.orderEmbOfFin rfl).strictMono h
+  exact congrFun hfun i
 
-private lemma shuffleMapOfSubset_injective {p q : ℕ} (S : Finset (Fin (p + q)))
-    (hS : S.card = p) : Function.Injective (shuffleMapOfSubset S hS) := by
-  have hSc : Sᶜ.card = q := by rw [Finset.card_compl, Fintype.card_fin, hS]; omega
-  intro x y; refine Fin.addCases (fun i₁ ↦ ?_) (fun j₁ ↦ ?_) x <;>
-    refine Fin.addCases (fun i₂ ↦ ?_) (fun j₂ ↦ ?_) y <;>
-    simp only [shuffleMapOfSubset, Fin.addCases_left, Fin.addCases_right]
-  · exact fun h ↦ congrArg (Fin.castAdd q) ((S.orderEmbOfFin hS).injective h)
-  · exact fun h ↦ (Finset.mem_compl.mp (Finset.orderEmbOfFin_mem Sᶜ hSc j₂)
-      (h ▸ Finset.orderEmbOfFin_mem S hS i₁)).elim
-  · exact fun h ↦ (Finset.mem_compl.mp (Finset.orderEmbOfFin_mem Sᶜ hSc j₁)
-      (h.symm ▸ Finset.orderEmbOfFin_mem S hS i₂)).elim
-  · exact fun h ↦ congrArg (Fin.natAdd p) ((Sᶜ.orderEmbOfFin hSc).injective h)
-
-private noncomputable def shuffleOfSubset {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p) :
-    Equiv.Perm (Fin (p + q)) :=
-  Equiv.ofBijective (shuffleMapOfSubset S hS)
-    (Finite.injective_iff_bijective.mp (shuffleMapOfSubset_injective S hS))
-
-private lemma shuffleOfSubset_castAdd {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p)
-    (i : Fin p) : shuffleOfSubset S hS (Fin.castAdd q i) = S.orderEmbOfFin hS i := by
-  simp [shuffleOfSubset, shuffleMapOfSubset]
-
-private lemma shuffleOfSubset_natAdd {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p)
-    (j : Fin q) : shuffleOfSubset S hS (Fin.natAdd p j) =
+private lemma shufflePerm_natAdd {p q : ℕ} (S : Finset (Fin (p + q))) (hS : S.card = p)
+    (j : Fin q) : S.shufflePerm (Fin.natAdd p j) =
       Sᶜ.orderEmbOfFin (by rw [Finset.card_compl, Fintype.card_fin, hS]; omega) j := by
-  simp [shuffleOfSubset, shuffleMapOfSubset]
+  have hSc : Sᶜ.card = q := by rw [Finset.card_compl, Fintype.card_fin, hS]; omega
+  have hcast : Fin.cast (by rw [Finset.card_add_card_compl, Fintype.card_fin])
+      (Fin.natAdd S.card (j.cast hSc.symm)) = Fin.natAdd p j := by ext; simp [hS]
+  rw [← hcast, Finset.shufflePerm_cast_natAdd]
+  have hfun : (fun k : Fin q ↦ Sᶜ.orderEmbOfFin rfl (k.cast hSc.symm)) = Sᶜ.orderEmbOfFin hSc :=
+    Finset.orderEmbOfFin_unique hSc (fun k ↦ Finset.orderEmbOfFin_mem Sᶜ rfl _)
+      fun _ _ h ↦ (Sᶜ.orderEmbOfFin rfl).strictMono h
+  exact congrFun hfun j
 
-private lemma isShufflePerm_shuffleOfSubset {p q : ℕ} (S : Finset (Fin (p + q)))
-    (hS : S.card = p) : IsShufflePerm p q (shuffleOfSubset S hS) :=
-  ⟨fun _ _ h ↦ by simpa [shuffleOfSubset_castAdd] using (S.orderEmbOfFin hS).strictMono h,
-   fun _ _ h ↦ by simpa [shuffleOfSubset_natAdd] using
-     (Sᶜ.orderEmbOfFin (by rw [Finset.card_compl, Fintype.card_fin, hS]; omega)).strictMono h⟩
+private lemma isShufflePerm_shufflePerm {p q : ℕ} (S : Finset (Fin (p + q)))
+    (hS : S.card = p) : IsShufflePerm p q S.shufflePerm :=
+  ⟨fun i₁ i₂ h ↦ (Finset.shufflePerm_lt_shufflePerm_iff S
+      (by rw [hS, Fin.val_castAdd, Fin.val_castAdd]; exact iff_of_true i₁.isLt i₂.isLt)).mpr
+      ((Fin.castAddOrderEmb q).strictMono h),
+   fun _ _ h ↦ (Finset.shufflePerm_lt_shufflePerm_iff S
+      (by rw [hS, Fin.val_natAdd, Fin.val_natAdd]; omega)).mpr
+      ((Fin.natAddOrderEmb p).strictMono h)⟩
 
 private lemma card_image_castAdd {p q : ℕ} (w : Equiv.Perm (Fin (p + q))) :
     (Finset.univ.image (fun i : Fin p ↦ w (Fin.castAdd q i))).card = p := by
   rw [Finset.card_image_of_injective _ (fun _ _ h ↦ Fin.castAdd_injective p q (w.injective h)),
     Finset.card_univ, Fintype.card_fin]
 
-private lemma image_castAdd_shuffleOfSubset {p q : ℕ} (S : Finset (Fin (p + q)))
+private lemma image_castAdd_shufflePerm {p q : ℕ} (S : Finset (Fin (p + q)))
     (hS : S.card = p) :
-    Finset.univ.image (fun i : Fin p ↦ shuffleOfSubset S hS (Fin.castAdd q i)) = S := by
+    Finset.univ.image (fun i : Fin p ↦ S.shufflePerm (Fin.castAdd q i)) = S := by
   refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) (by rw [hS, card_image_castAdd])
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-  rw [shuffleOfSubset_castAdd]; exact Finset.orderEmbOfFin_mem S hS i
+  rw [Finset.shufflePerm_apply_mem_iff, hS, Fin.val_castAdd]; exact i.isLt
 
-private lemma eq_shuffleOfSubset_of_isShufflePerm {p q : ℕ} {w : Equiv.Perm (Fin (p + q))}
-    (hw : IsShufflePerm p q w) : w = shuffleOfSubset
-      (Finset.univ.image (fun i : Fin p ↦ w (Fin.castAdd q i))) (card_image_castAdd w) := by
+private lemma eq_shufflePerm_of_isShufflePerm {p q : ℕ} {w : Equiv.Perm (Fin (p + q))}
+    (hw : IsShufflePerm p q w) :
+    w = (Finset.univ.image (fun i : Fin p ↦ w (Fin.castAdd q i))).shufflePerm := by
   set S := Finset.univ.image (fun i : Fin p ↦ w (Fin.castAdd q i))
   have hS : S.card = p := card_image_castAdd w
   have hSc : Sᶜ.card = q := by rw [Finset.card_compl, Fintype.card_fin, hS]; omega
@@ -177,8 +176,8 @@ private lemma eq_shuffleOfSubset_of_isShufflePerm {p q : ℕ} {w : Equiv.Perm (F
       have hval := congrArg Fin.val (w.injective hij)
       simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega) fun _ _ h ↦ hw.2 h
   ext x; refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) x
-  · rw [shuffleOfSubset_castAdd, ← congrFun hL i]
-  · rw [shuffleOfSubset_natAdd, ← congrFun hR j]
+  · rw [shufflePerm_castAdd S hS, ← congrFun hL i]
+  · rw [shufflePerm_natAdd S hS, ← congrFun hR j]
 
 /-- The number of `(p, q)`-shuffles is `(p + q).choose p`. -/
 theorem card_shufflesFinset (p q : ℕ) : (shufflesFinset p q).card = (p + q).choose p := by
@@ -186,11 +185,11 @@ theorem card_shufflesFinset (p q : ℕ) : (shufflesFinset p q).card = (p + q).ch
     (fun w _ ↦ Finset.univ.image (fun i : Fin p ↦ w (Fin.castAdd q i)))
     (fun w _ ↦ Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, card_image_castAdd w⟩)
     (fun w₁ hw₁ w₂ hw₂ hEq ↦ by
-      rw [eq_shuffleOfSubset_of_isShufflePerm (mem_shufflesFinset.mp hw₁),
-        eq_shuffleOfSubset_of_isShufflePerm (mem_shufflesFinset.mp hw₂)]; congr 1)
-    (fun S hS ↦ ⟨shuffleOfSubset S (Finset.mem_powersetCard.mp hS).2,
-      mem_shufflesFinset.mpr (isShufflePerm_shuffleOfSubset S _),
-      image_castAdd_shuffleOfSubset S _⟩),
+      rw [eq_shufflePerm_of_isShufflePerm (mem_shufflesFinset.mp hw₁),
+        eq_shufflePerm_of_isShufflePerm (mem_shufflesFinset.mp hw₂), hEq])
+    (fun S hS ↦ ⟨S.shufflePerm,
+      mem_shufflesFinset.mpr (isShufflePerm_shufflePerm S (Finset.mem_powersetCard.mp hS).2),
+      image_castAdd_shufflePerm S (Finset.mem_powersetCard.mp hS).2⟩),
     Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
 /-- Ordinal concatenation `ρ × σ` of `ρ : Equiv.Perm (Fin p)` and `σ : Equiv.Perm (Fin q)` on
@@ -251,13 +250,14 @@ private lemma mem_preimageInitFinset_iff {p q : ℕ} {τ : Equiv.Perm (Fin (p + 
   rw [show Fin.castAdd q ⟨(τ x).val, hx⟩ = τ x from rfl]; exact τ.symm_apply_apply x
 
 /-- The `(p, q)`-shuffle `w` in the unique factorization `τ = concatPerm τ₁ τ₂ * w⁻¹`. -/
-noncomputable def shuffleSplitShuffle (p q : ℕ) (τ : Equiv.Perm (Fin (p + q))) :
+def shuffleSplitShuffle (p q : ℕ) (τ : Equiv.Perm (Fin (p + q))) :
     Equiv.Perm (Fin (p + q)) :=
-  shuffleOfSubset (preimageInitFinset p q τ) (card_preimageInitFinset p q τ)
+  (preimageInitFinset p q τ).shufflePerm
 
 /-- `Equiv.Perm.shuffleSplitShuffle p q τ` is a `(p, q)`-shuffle. -/
 theorem isShufflePerm_shuffleSplitShuffle (p q : ℕ) (τ : Equiv.Perm (Fin (p + q))) :
-    IsShufflePerm p q (shuffleSplitShuffle p q τ) := isShufflePerm_shuffleOfSubset _ _
+    IsShufflePerm p q (shuffleSplitShuffle p q τ) :=
+  isShufflePerm_shufflePerm _ (card_preimageInitFinset p q τ)
 
 /-- `Equiv.Perm.shuffleSplitShuffle p q τ` belongs to `Equiv.Perm.shufflesFinset p q`. -/
 theorem shuffleSplitShuffle_mem (p q : ℕ) (τ : Equiv.Perm (Fin (p + q))) :
@@ -266,13 +266,15 @@ theorem shuffleSplitShuffle_mem (p q : ℕ) (τ : Equiv.Perm (Fin (p + q))) :
 
 private lemma apply_shuffleSplitShuffle_castAdd_lt (p q : ℕ) (τ : Equiv.Perm (Fin (p + q)))
     (i : Fin p) : (τ (shuffleSplitShuffle p q τ (Fin.castAdd q i))).val < p := by
-  rw [← mem_preimageInitFinset_iff, shuffleSplitShuffle, shuffleOfSubset_castAdd]
-  exact Finset.orderEmbOfFin_mem _ _ i
+  rw [← mem_preimageInitFinset_iff, shuffleSplitShuffle, Finset.shufflePerm_apply_mem_iff,
+    card_preimageInitFinset, Fin.val_castAdd]
+  exact i.isLt
 
 private lemma le_apply_shuffleSplitShuffle_natAdd (p q : ℕ) (τ : Equiv.Perm (Fin (p + q)))
     (j : Fin q) : p ≤ (τ (shuffleSplitShuffle p q τ (Fin.natAdd p j))).val := by
-  rw [← not_lt, ← mem_preimageInitFinset_iff, ← Finset.mem_compl, shuffleSplitShuffle,
-    shuffleOfSubset_natAdd]; exact Finset.orderEmbOfFin_mem _ _ j
+  rw [← not_lt, ← mem_preimageInitFinset_iff, shuffleSplitShuffle, Finset.shufflePerm_apply_mem_iff,
+    card_preimageInitFinset, Fin.val_natAdd]
+  omega
 
 /-- Left factor `τ₁ : Equiv.Perm (Fin p)` in the unique factorization
 `τ = concatPerm τ₁ τ₂ * w⁻¹` (`w ∈ shufflesFinset p q`). -/
@@ -327,8 +329,7 @@ theorem eq_shuffleSplit_of_mul_inv {p q : ℕ} {τ : Equiv.Perm (Fin (p + q))}
     have hval := congrArg (fun f : Equiv.Perm (Fin (p + q)) ↦ (f (Fin.castAdd q i)).val) hmul
     simp only [concatPerm_castAdd, Fin.val_castAdd, mul_apply] at hval; exact hval ▸ (τ₁ i).isLt
   have hw_eq : w = shuffleSplitShuffle p q τ := by
-    rw [eq_shuffleOfSubset_of_isShufflePerm (mem_shufflesFinset.mp hw), shuffleSplitShuffle]
-    congr 1
+    rw [eq_shufflePerm_of_isShufflePerm (mem_shufflesFinset.mp hw), shuffleSplitShuffle, hS]
   rw [hw_eq, ← concatPerm_shuffleSplit, concatPerm_inj] at hmul; exact ⟨hmul.1, hmul.2, hw_eq⟩
 
 /-- Existence and uniqueness of the `(p, q)`-shuffle-concatenation factorization
@@ -505,8 +506,9 @@ theorem isShufflePermThree_right {p q r : ℕ} {γ : Equiv.Perm (Fin (q + r))}
       ((finCongr (add_assoc p q r)).symm.permCongr (δ * concatPerm 1 γ)) := by
   let e := finCongr (add_assoc p q r)
   have hlt {x y : Fin (p + (q + r))} (h : x < y) : e.symm x < e.symm y := h
-  refine ⟨fun i₁ i₂ h ↦ hlt ?_, fun j₁ j₂ h ↦ hlt ?_, fun k₁ k₂ h ↦ hlt ?_⟩ <;>
-    simp only [Equiv.symm_symm, Equiv.trans_apply, mul_apply]
+  refine ⟨fun i₁ i₂ h ↦ ?_, fun j₁ j₂ h ↦ ?_, fun k₁ k₂ h ↦ ?_⟩ <;>
+    simp only [Equiv.permCongr_apply, Equiv.symm_symm, mul_apply] <;>
+    apply hlt
   · rw [finCongr_add_assoc_cast_cast, finCongr_add_assoc_cast_cast, concatPerm_castAdd,
       concatPerm_castAdd, one_apply]
     exact hδ.1 h
@@ -807,9 +809,7 @@ theorem exists_spliceShuffle_of_threshold {p₁ p₂ p q₁ q₂ q : ℕ}
       refine (Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_)
         (by rw [card_preimageInitFinset, card_image_castAdd])).symm
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx; exact mem_preimageInitFinset_iff.mpr (hπ_init u)
-    rw [shuffleSplitShuffle]
-    exact ((eq_shuffleOfSubset_of_isShufflePerm (isShufflePerm_one _ _)).trans
-      (by congr 1; exact hpre.symm)).symm
+    rw [shuffleSplitShuffle, hpre, ← eq_shufflePerm_of_isShufflePerm (isShufflePerm_one _ _)]
   have hπ : concatPerm α₁ α₂ = π := by
     have h := concatPerm_shuffleSplit (p₁ + q₁) (p₂ + q₂) π; rwa [hw1, mul_one] at h
   have hsp : splicePerm α₁ α₂ = α := by

@@ -24,6 +24,8 @@ among impermeable $C^1$ divergence-free periodic vector fields (standard Lean ax
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,7 +65,7 @@ private theorem horizFourierCoeff_v1_eq_zero_of_bdry {L : ℝ} (hL : 0 < L)
     {w : E2 → E2} (hw_bdry : ∀ x₁ : ℝ, w (pt2 x₁ 1) 1 = 0 ∧ w (pt2 x₁ (-1)) 1 = 0) (n : ℤ) :
     horizFourierCoeff L (fun x ↦ w x 1) n (-1) = 0 ∧
       horizFourierCoeff L (fun x ↦ w x 1) n 1 = 0 := by
-  simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral, sub_zero,
+  simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral, sub_zero,
     Complex.real_smul, smul_eq_mul]
   constructor
   · rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℂ))
@@ -108,7 +110,7 @@ private theorem bTerm_neg (L : ℝ) (w : E2 → E2) (n : ℤ) : bTerm L w (-n) =
 private theorem horizFourierCoeff_congr_on_strip {L : ℝ} (hL : 0 < L) {f g : E2 → ℝ}
     (hfg : ∀ x ∈ closedChannelStrip, f x = g x) (n : ℤ) {y : ℝ} (hy : y ∈ Icc (-1 : ℝ) 1) :
     horizFourierCoeff L f n y = horizFourierCoeff L g n y := by
-  simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral]
+  simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral]
   congr 2; ext x₁
   rw [hfg (pt2 x₁ y) (mem_closedChannelStrip_iff.2 (by simpa using hy))]
 
@@ -233,7 +235,7 @@ private theorem aTerm_zero_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpe
     (h0_bound : ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) 0‖ ^ 2 ≤
       4 * δ * ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) 0 y‖ ^ 2)
     (hm_bound : ∀ m : Fin M₀,
-      ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.1 + 1)‖ ^ 2 ≤
+      ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.val + 1)‖ ^ 2 ≤
         4 * δ * (C_cut + 1) ^ 2 *
           ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) 0 y‖ ^ 2) :
     aTerm L w 0 ≤ (2 + 4 * (M₀ : ℝ) * (C_cut + 1) ^ 2) * δ * aTerm L w 0 +
@@ -260,10 +262,10 @@ private theorem aTerm_zero_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpe
   have hshift : (∑' k : ℕ, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (k + M₀ + 1)‖ ^ 2) =
       ∑' k : ℕ, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (M₀ + k + 1)‖ ^ 2 :=
     tsum_congr fun k ↦ by rw [add_comm k M₀]
-  have hm_sum : (∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.1 + 1)‖ ^ 2) ≤
+  have hm_sum : (∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.val + 1)‖ ^ 2) ≤
       4 * (M₀ : ℝ) * (C_cut + 1) ^ 2 * δ *
         ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L w₀ 0 y‖ ^ 2 := by
-    calc (∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.1 + 1)‖ ^ 2)
+    calc (∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.val + 1)‖ ^ 2)
         ≤ ∑ _m : Fin M₀, 4 * δ * (C_cut + 1) ^ 2 *
             ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L w₀ 0 y‖ ^ 2 :=
           Finset.sum_le_sum fun m _ ↦ hm_bound m
@@ -292,7 +294,7 @@ private theorem aTerm_zero_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpe
   have hη4 : 0 ≤ η / 4 := (sq_nonneg _).trans hM₀
   calc aTerm L w 0
       = (1 / 2 : ℝ) * ‖vertCosCoeff (horizFourierCoeff L w₀ 0) 0‖ ^ 2 +
-          ((∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.1 + 1)‖ ^ 2) +
+          ((∑ m : Fin M₀, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (m.val + 1)‖ ^ 2) +
             ∑' k : ℕ, ‖vertCosCoeff (horizFourierCoeff L w₀ 0) (k + M₀ + 1)‖ ^ 2) := by
           rw [ha_eq, hpars, hsplit, hshift]
     _ ≤ (1 / 2 : ℝ) * (4 * δ * ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L w₀ 0 y‖ ^ 2) +
@@ -309,20 +311,20 @@ private theorem aTerm_pos_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpen
     (hw_bdry : ∀ x₁ : ℝ, w (pt2 x₁ 1) 1 = 0 ∧ w (pt2 x₁ (-1)) 1 = 0)
     (N M₀ : ℕ) (hM₀ : (2 / (((M₀ : ℝ) + 1) * Real.pi)) ^ 2 ≤ η / 4)
     {δ C_cut : ℝ} (hδ_nn : 0 ≤ δ) (n : Fin N)
-    (hv0_zero : vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.1 : ℤ) + 1)) 0 = 0)
+    (hv0_zero : vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.val : ℤ) + 1)) 0 = 0)
     (hm_bound : ∀ m : Fin M₀,
-      ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.1 : ℤ) + 1)) (m.1 + 1)‖ ^ 2 +
-        ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) ((n.1 : ℤ) + 1)) m.1‖ ^ 2 ≤
-        8 * δ * ((C_cut + 1) ^ 2 * (((m.1 : ℝ) + 1) * Real.pi / 2) ^ 2 +
-          horizFreq L ((n.1 : ℤ) + 1) ^ 2) *
+      ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.val : ℤ) + 1)) (m.val + 1)‖ ^ 2 +
+        ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) ((n.val : ℤ) + 1)) m.val‖ ^ 2 ≤
+        8 * δ * ((C_cut + 1) ^ 2 * (((m.val : ℝ) + 1) * Real.pi / 2) ^ 2 +
+          horizFreq L ((n.val : ℤ) + 1) ^ 2) *
           ((∫ y in (-1 : ℝ)..1,
-              ‖horizFourierCoeff L (fun x ↦ w x 0) ((n.1 : ℤ) + 1) y‖ ^ 2) +
+              ‖horizFourierCoeff L (fun x ↦ w x 0) ((n.val : ℤ) + 1) y‖ ^ 2) +
             ∫ y in (-1 : ℝ)..1,
-              ‖horizFourierCoeff L (fun x ↦ w x 1) ((n.1 : ℤ) + 1) y‖ ^ 2)) :
-    aTerm L w ((n.1 : ℤ) + 1) ≤
+              ‖horizFourierCoeff L (fun x ↦ w x 1) ((n.val : ℤ) + 1) y‖ ^ 2)) :
+    aTerm L w ((n.val : ℤ) + 1) ≤
       8 * (M₀ : ℝ) * ((C_cut + 1) ^ 2 * ((M₀ : ℝ) * Real.pi / 2) ^ 2 + ((N : ℝ) / L) ^ 2) * δ *
-        aTerm L w ((n.1 : ℤ) + 1) + (η / 4) * bTerm L w ((n.1 : ℤ) + 1) := by
-  let nZ : ℤ := (n.1 : ℤ) + 1
+        aTerm L w ((n.val : ℤ) + 1) + (η / 4) * bTerm L w ((n.val : ℤ) + 1) := by
+  let nZ : ℤ := (n.val : ℤ) + 1
   let α_max : ℝ := (M₀ : ℝ) * Real.pi / 2
   let k_max : ℝ := (N : ℝ) / L
   let w₀ : E2 → ℝ := fun x ↦ w x 0
@@ -369,24 +371,24 @@ private theorem aTerm_pos_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpen
   have hshift1 : (∑' k : ℕ, ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) (k + M₀)‖ ^ 2) =
       ∑' k : ℕ, ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) (M₀ + k)‖ ^ 2 :=
     tsum_congr fun k ↦ by rw [add_comm k M₀]
-  have hm_sum : (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1)‖ ^ 2 +
-        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1‖ ^ 2)) ≤
+  have hm_sum : (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1)‖ ^ 2 +
+        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val‖ ^ 2)) ≤
       8 * (M₀ : ℝ) * ((C_cut + 1) ^ 2 * α_max ^ 2 + k_max ^ 2) * δ * aTerm L w nZ := by
-    calc (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1)‖ ^ 2 +
-            ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1‖ ^ 2))
+    calc (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1)‖ ^ 2 +
+            ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val‖ ^ 2))
         ≤ ∑ _m : Fin M₀, 8 * δ * ((C_cut + 1) ^ 2 * α_max ^ 2 + k_max ^ 2) * aTerm L w nZ := by
           refine Finset.sum_le_sum fun m _ ↦ ?_
           have hm_bd := hm_bound m
-          have hα_le : ((m.1 : ℝ) + 1) * Real.pi / 2 ≤ α_max := by
-            have hmle : (m.1 : ℝ) + 1 ≤ M₀ := by exact_mod_cast Nat.succ_le_of_lt m.2
+          have hα_le : ((m.val : ℝ) + 1) * Real.pi / 2 ≤ α_max := by
+            have hmle : (m.val : ℝ) + 1 ≤ M₀ := by exact_mod_cast Nat.succ_le_of_lt m.isLt
             dsimp [α_max]; nlinarith [Real.pi_pos]
           have hk_le : horizFreq L nZ ≤ k_max := by
-            have hnle : (n.1 : ℝ) + 1 ≤ N := by exact_mod_cast Nat.succ_le_of_lt n.2
+            have hnle : (n.val : ℝ) + 1 ≤ N := by exact_mod_cast Nat.succ_le_of_lt n.isLt
             dsimp [k_max, nZ]; rw [horizFreq_apply]; push_cast
             exact div_le_div_of_nonneg_right hnle hL.le
-          have hα_nn : 0 ≤ ((m.1 : ℝ) + 1) * Real.pi / 2 := by positivity
+          have hα_nn : 0 ≤ ((m.val : ℝ) + 1) * Real.pi / 2 := by positivity
           have hk_nn : 0 ≤ horizFreq L nZ := by dsimp [nZ]; rw [horizFreq_apply]; positivity
-          have hcoef : (C_cut + 1) ^ 2 * (((m.1 : ℝ) + 1) * Real.pi / 2) ^ 2 +
+          have hcoef : (C_cut + 1) ^ 2 * (((m.val : ℝ) + 1) * Real.pi / 2) ^ 2 +
               horizFreq L nZ ^ 2 ≤ (C_cut + 1) ^ 2 * α_max ^ 2 + k_max ^ 2 :=
             add_le_add (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hα_nn hα_le 2) (sq_nonneg _))
               (pow_le_pow_left₀ hk_nn hk_le 2)
@@ -395,8 +397,8 @@ private theorem aTerm_pos_le {L η : ℝ} (hL : 0 < L) {U : Set E2} (hU : IsOpen
       _ = 8 * (M₀ : ℝ) * ((C_cut + 1) ^ 2 * α_max ^ 2 + k_max ^ 2) * δ * aTerm L w nZ := by
           rw [Finset.sum_const, Finset.card_fin, nsmul_eq_mul]; ring
   have ha_eq : aTerm L w nZ =
-      (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1)‖ ^ 2 +
-        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1‖ ^ 2)) +
+      (∑ m : Fin M₀, (‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1)‖ ^ 2 +
+        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val‖ ^ 2)) +
       ((∑' k : ℕ, ‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (k + M₀ + 1)‖ ^ 2) +
         (∑' k : ℕ, ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) (k + M₀)‖ ^ 2)) := by
     dsimp [aTerm, w₀, w₁]
@@ -527,7 +529,7 @@ theorem exists_orthonormal_divFree_poincare_modes {L η : ℝ} (hL : 0 < L) (hη
     rcases lt_trichotomy n 0 with hn_neg | rfl | hn_pos
     · have hpos_lt : Int.natAbs n - 1 < N := by omega
       let n' : Fin N := ⟨Int.natAbs n - 1, hpos_lt⟩
-      have hn_eq : -n = (n'.1 : ℤ) + 1 := by dsimp [n']; omega
+      have hn_eq : -n = (n'.val : ℤ) + 1 := by dsimp [n']; omega
       have hbd := aTerm_pos_le hL hU hstrip hw hw_bdry N M₀ hM₀_bound hδ_pos.le n'
         (hv0_zero (by omega)) (hnm_bd n')
       rw [← hn_eq, aTerm_neg, bTerm_neg] at hbd
@@ -541,7 +543,7 @@ theorem exists_orthonormal_divFree_poincare_modes {L η : ℝ} (hL : 0 < L) (hη
         (mul_le_mul_of_nonneg_right hC_le hδ_pos.le) (aTerm_nonneg L w 0)) le_rfl)
     · have hpos_lt : Int.natAbs n - 1 < N := by omega
       let n' : Fin N := ⟨Int.natAbs n - 1, hpos_lt⟩
-      have hn_eq : n = (n'.1 : ℤ) + 1 := by dsimp [n']; omega
+      have hn_eq : n = (n'.val : ℤ) + 1 := by dsimp [n']; omega
       have hbd := aTerm_pos_le hL hU hstrip hw hw_bdry N M₀ hM₀_bound hδ_pos.le n'
         (hv0_zero (by omega)) (hnm_bd n')
       rw [← hn_eq] at hbd

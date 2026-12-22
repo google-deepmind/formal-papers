@@ -41,6 +41,11 @@ extension to `[0, π)^(n - 1) × [0, 2π)` is surjective onto `S^n` for `n ≥ 1
   `Geometry.Sphere.hemi_not_surjective_finOne_witness`,
   `Geometry.Sphere.not_surjective_polysphericalSphere_zero`: concrete `S²` coordinate witness and
   sharpness counterexamples on `S¹` and `S⁰`.
+
+## References
+
+* Daniel Livschitz, Weiqing Gu, *The LG Fibration*, arXiv:2212.02029 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ noncomputable def polysphericalJoin {m k : ℕ}
     (z : Metric.sphere (0 : EuclideanSpace ℝ (Fin k)) 1) (θ : ℝ) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + k))) 1 :=
   ⟨polysphericalJoinVec (w : EuclideanSpace ℝ (Fin m)) (z : EuclideanSpace ℝ (Fin k)) θ,
-    polysphericalJoinVec_mem_sphere w.2 z.2 θ⟩
+    polysphericalJoinVec_mem_sphere w.property z.property θ⟩
 
 /-- Definitional unfolding of `Geometry.Sphere.polysphericalJoin`. -/
 theorem polysphericalJoin_def {m k : ℕ}
@@ -165,7 +170,7 @@ theorem polysphericalJoin_def {m k : ℕ}
     (z : Metric.sphere (0 : EuclideanSpace ℝ (Fin k)) 1) (θ : ℝ) :
     polysphericalJoin w z θ =
       ⟨polysphericalJoinVec (w : EuclideanSpace ℝ (Fin m)) (z : EuclideanSpace ℝ (Fin k)) θ,
-        polysphericalJoinVec_mem_sphere w.2 z.2 θ⟩ := by rfl
+        polysphericalJoinVec_mem_sphere w.property z.property θ⟩ := by rfl
 
 /-- Ambient coercion of `Geometry.Sphere.polysphericalJoin` agrees with
 `Geometry.Sphere.polysphericalJoinVec`. -/
@@ -195,7 +200,7 @@ theorem surjective_polysphericalJoin {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
   let v : EuclideanSpace ℝ (Fin k) :=
     (EuclideanSpace.equiv (Fin k) ℝ).symm (fun j ↦ xv (Fin.natAdd m j))
   have hsum : ‖u‖ ^ 2 + ‖v‖ ^ 2 = 1 := by
-    have hx : ‖xv‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+    have hx : ‖xv‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     have hxsq : ∑ i : Fin (m + k), ‖xv i‖ ^ 2 = 1 := by
       rw [← EuclideanSpace.norm_sq_eq, hx, one_pow]
@@ -229,7 +234,7 @@ theorem surjective_polysphericalJoin_Ico {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ 
 `Geometry.Sphere.surjective_polysphericalJoin`. -/
 theorem isEmpty_sphere_fin_zero : IsEmpty (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) := by
   refine ⟨fun x ↦ ?_⟩
-  have h := mem_sphere_zero_iff_norm.1 x.2
+  have h := mem_sphere_zero_iff_norm.1 x.property
   rw [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0, norm_zero] at h
   norm_num at h
 
@@ -435,7 +440,7 @@ private lemma mem_image_posAngleBox_of_last_pos_step (n : ℕ)
     x ∈ polysphericalSphere (n + 1) '' posAngleBox (n + 1) := by
   let s : ℝ := (x : EuclideanSpace ℝ (Fin (n + 2))) (Fin.last (n + 1))
   let u : EuclideanSpace ℝ (Fin (n + 1)) := initVec (n + 1) x
-  have hx1 : ‖(x : EuclideanSpace ℝ (Fin (n + 2)))‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  have hx1 : ‖(x : EuclideanSpace ℝ (Fin (n + 2)))‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
   have hsum : ‖u‖ ^ 2 + s ^ 2 = 1 := by
     have hsq := norm_sq_initVec_add_last (n + 1) x; simpa [u, s, hx1] using hsq
   by_cases hu0 : u = 0
@@ -482,7 +487,7 @@ theorem hemi_or_neg_mem_image_posAngleBox (n : ℕ)
   induction n with
   | zero =>
     have hsq : (x : EuclideanSpace ℝ (Fin 1)) 0 ^ 2 = 1 := by
-      have hx : ‖(x : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+      have hx : ‖(x : EuclideanSpace ℝ (Fin 1))‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
       simpa [hx] using (EuclideanSpace.norm_sq_eq (x : EuclideanSpace ℝ (Fin 1))).symm
     rcases sq_eq_one_iff.1 hsq with hx1 | hx1
     · left; refine ⟨Fin.elim0, fun k ↦ k.elim0, ?_⟩
@@ -494,7 +499,7 @@ theorem hemi_or_neg_mem_image_posAngleBox (n : ℕ)
     rcases lt_trichotomy s 0 with hs | hs | hs
     · right
       exact mem_image_posAngleBox_of_last_pos_step n ih (-x) (by simpa [s] using neg_pos.2 hs)
-    · have hx1 : ‖(x : EuclideanSpace ℝ (Fin (n + 2)))‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+    · have hx1 : ‖(x : EuclideanSpace ℝ (Fin (n + 2)))‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
       let u : EuclideanSpace ℝ (Fin (n + 1)) := initVec (n + 1) x
       have hu_sq : ‖u‖ ^ 2 = 1 := by
         have hnsq := norm_sq_initVec_add_last (n + 1) x

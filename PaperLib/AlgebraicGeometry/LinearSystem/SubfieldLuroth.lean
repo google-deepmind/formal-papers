@@ -5,6 +5,7 @@ public import PaperLib.FieldTheory.Transcendence.PurelyTranscendental
 
 import PaperLib.FieldTheory.IsAlgClosed.Projective
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.RatFunc.Luroth
 import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.Algebra.MvPolynomial.Units
@@ -60,6 +61,11 @@ This module establishes two general theorems under standard Lean axioms:
   `MvPolynomial.not_isAbsolutelyIrreducible_pencil_sq_witness`,
   `MvPolynomial.isAbsolutelyIrreducible_pencil_finite_reducible_witness`,
   `MvPolynomial.isAbsolutelyIrreducible_pencil_deg_one_witness`: positive and negative witnesses.
+
+## References
+
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,17 +349,17 @@ private lemma exists_adjoin_pair_eq_and_finrank_le {F σ : Type*} [Field F] [Inf
     rw [ψ.injective hy'_eq] at hy'
     have hy_map : y ∈ F⟮w₀⟯.map F⟮z, u⟯.val := (mem_lift ⟨y, hy⟩).mpr hy'
     rwa [adjoin_map, Set.image_singleton] at hy_map
-  refine ⟨w, w₀.2, le_antisymm hzu_le (adjoin_simple_le_iff.mpr w₀.2), ?_⟩
+  refine ⟨w, w₀.property, le_antisymm hzu_le (adjoin_simple_le_iff.mpr w₀.property), ?_⟩
   let E₁ := extendScalars hle_zu
   let E₂ := extendScalars hle_z₀S
   let τ : E₁ ≃+* E₂ :=
-    { toFun := fun x ↦ ⟨ψ ⟨x.1, x.2⟩, ⟨⟨x.1, x.2⟩, rfl⟩⟩
-      invFun := fun y ↦ ⟨(ψ.equivFieldRange.symm ⟨y.1, y.2⟩).1,
-        (ψ.equivFieldRange.symm ⟨y.1, y.2⟩).2⟩
+    { toFun := fun x ↦ ⟨ψ ⟨x.val, x.property⟩, ⟨⟨x.val, x.property⟩, rfl⟩⟩
+      invFun := fun y ↦ ⟨(ψ.equivFieldRange.symm ⟨y.val, y.property⟩).val,
+        (ψ.equivFieldRange.symm ⟨y.val, y.property⟩).property⟩
       left_inv := fun x ↦ Subtype.ext <|
-        congrArg Subtype.val (ψ.equivFieldRange.left_inv ⟨x.1, x.2⟩)
+        congrArg Subtype.val (ψ.equivFieldRange.left_inv ⟨x.val, x.property⟩)
       right_inv := fun y ↦ Subtype.ext <| congrArg Subtype.val
-        (ψ.equivFieldRange.right_inv ⟨y.1, y.2⟩)
+        (ψ.equivFieldRange.right_inv ⟨y.val, y.property⟩)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul ψ _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add ψ _ _) }
   have hfin_eq : Module.finrank F⟮z⟯ E₁ = Module.finrank F⟮z₀⟯ E₂ :=
@@ -545,24 +551,24 @@ theorem exists_adjoin_eq_of_trdeg_one {F σ : Type*} [Field F] [Infinite F]
   have hne : Nonempty s := Cardinal.mk_ne_zero_iff.mp (hcard.symm ▸ one_ne_zero)
   have hsub : Subsingleton s := Cardinal.le_one_iff_subsingleton.mp hcard.le
   obtain ⟨z₀⟩ := hne
-  have hs_eq : s = {z₀.1} := Set.ext fun x ↦
-    ⟨fun hx ↦ congrArg Subtype.val (hsub.elim ⟨x, hx⟩ z₀), fun hx ↦ hx ▸ z₀.2⟩
-  let z : FractionRing (MvPolynomial σ F) := (z₀.1 : FractionRing (MvPolynomial σ F))
+  have hs_eq : s = {z₀.val} := Set.ext fun x ↦
+    ⟨fun hx ↦ congrArg Subtype.val (hsub.elim ⟨x, hx⟩ z₀), fun hx ↦ hx ▸ z₀.property⟩
+  let z : FractionRing (MvPolynomial σ F) := (z₀.val : FractionRing (MvPolynomial σ F))
   have hz_tr : Transcendental F z :=
     (transcendental_algebraMap_iff E.val.injective).mpr (hs.1.transcendental z₀)
-  have _ : Algebra.IsAlgebraic F⟮z₀.1⟯ E := by
+  have _ : Algebra.IsAlgebraic F⟮z₀.val⟯ E := by
     have h := hs.isAlgebraic_field
     rwa [Subtype.range_val, hs_eq] at h
-  let e_z : F⟮z₀.1⟯ ≃ₐ[F] F⟮z⟯ :=
-    (equivMap F⟮z₀.1⟯ E.val).trans (equivOfEq (by rw [adjoin_map, Set.image_singleton]; rfl))
+  let e_z : F⟮z₀.val⟯ ≃ₐ[F] F⟮z⟯ :=
+    (equivMap F⟮z₀.val⟯ E.val).trans (equivOfEq (by rw [adjoin_map, Set.image_singleton]; rfl))
   have halg_all : ∀ u ∈ E, IsAlgebraic F⟮z⟯ u := fun u hu ↦ by
-    obtain ⟨p, hp0, hp_eval⟩ := Algebra.IsAlgebraic.isAlgebraic (R := F⟮z₀.1⟯) (⟨u, hu⟩ : E)
+    obtain ⟨p, hp0, hp_eval⟩ := Algebra.IsAlgebraic.isAlgebraic (R := F⟮z₀.val⟯) (⟨u, hu⟩ : E)
     refine ⟨p.map e_z.toRingHom, Polynomial.map_ne_zero hp0, ?_⟩
-    have hp_val : Polynomial.eval₂ (E.val.toRingHom.comp (algebraMap F⟮z₀.1⟯ E)) u p = 0 := by
+    have hp_val : Polynomial.eval₂ (E.val.toRingHom.comp (algebraMap F⟮z₀.val⟯ E)) u p = 0 := by
       rw [Polynomial.aeval_def] at hp_eval
       simpa [Polynomial.hom_eval₂] using congrArg E.val.toRingHom hp_eval
     have hcomp : (algebraMap F⟮z⟯ (FractionRing (MvPolynomial σ F))).comp e_z.toRingHom =
-        E.val.toRingHom.comp (algebraMap F⟮z₀.1⟯ E) := RingHom.ext fun ⟨x, _⟩ ↦ rfl
+        E.val.toRingHom.comp (algebraMap F⟮z₀.val⟯ E) := RingHom.ext fun ⟨x, _⟩ ↦ rfl
     rwa [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
   exact exists_adjoin_eq_of_forall_isAlgebraic hz_tr E halg_all
 
@@ -607,7 +613,7 @@ private local instance instFintypeDegMonomialsSubfieldLuroth (n d : ℕ) :
 private noncomputable def segreCoeffPoly (R : Type*) [CommRing R] (n i d : ℕ)
     (s : degMonomials n d) : MvPolynomial (degMonomials n i × degMonomials n (d - i)) R :=
   ∑ a : degMonomials n i, ∑ b : degMonomials n (d - i),
-    if a.1 + b.1 = s.1 then X (a, b) else 0
+    if a.val + b.val = s.val then X (a, b) else 0
 
 private lemma map_segreCoeffPoly {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     (n i d : ℕ) (s : degMonomials n d) :
@@ -616,7 +622,7 @@ private lemma map_segreCoeffPoly {R S : Type*} [CommRing R] [CommRing S] (φ : R
 
 private lemma sum_monomial_coeff_eq_of_isHomogeneous {R : Type*} [CommRing R] {n d : ℕ}
     {A : MvPolynomial (Fin (n + 1)) R} (hA : A.IsHomogeneous d) :
-    ∑ a : degMonomials n d, monomial a.1 (A.coeff a.1) = A := by
+    ∑ a : degMonomials n d, monomial a.val (A.coeff a.val) = A := by
   ext m
   rw [coeff_sum]
   simp only [coeff_monomial]
@@ -624,38 +630,39 @@ private lemma sum_monomial_coeff_eq_of_isHomogeneous {R : Type*} [CommRing R] {n
   · rw [Finset.sum_eq_single (⟨m, hm⟩ : degMonomials n d)]
     · simp
     · intro a _ ha
-      have hne : a.1 ≠ m := fun h ↦ ha (Subtype.ext h)
+      have hne : m ≠ a.val := fun h ↦ ha (Subtype.ext h.symm)
       simp [hne]
     · intro h
       exact False.elim (h (Finset.mem_univ _))
   · rw [hA.coeff_eq_zero hm]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
-    have hne : a.1 ≠ m := fun h ↦ hm (h ▸ a.2)
+    have hne : m ≠ a.val := fun h ↦ hm (h.symm ▸ a.property)
     simp [hne]
 
 private lemma eval_segreCoeffPoly_eq_coeff_mul {R : Type*} [CommRing R] {n i d : ℕ}
     (α : degMonomials n i → R) (β : degMonomials n (d - i) → R)
     (s : degMonomials n d) :
     let A : MvPolynomial (Fin (n + 1)) R :=
-      ∑ a : degMonomials n i, monomial a.1 (α a)
+      ∑ a : degMonomials n i, monomial a.val (α a)
     let B : MvPolynomial (Fin (n + 1)) R :=
-      ∑ b : degMonomials n (d - i), monomial b.1 (β b)
+      ∑ b : degMonomials n (d - i), monomial b.val (β b)
     eval (fun p : degMonomials n i × degMonomials n (d - i) ↦ α p.1 * β p.2)
-      (segreCoeffPoly R n i d s) = (A * B).coeff s.1 := by
+      (segreCoeffPoly R n i d s) = (A * B).coeff s.val := by
   intro A B
   have hAB : A * B = ∑ a : degMonomials n i, ∑ b : degMonomials n (d - i),
-      monomial (a.1 + b.1) (α a * β b) := by
+      monomial (a.val + b.val) (α a * β b) := by
     simp only [A, B, Finset.sum_mul, Finset.mul_sum, monomial_mul_monomial]
     exact Finset.sum_comm
   rw [hAB, coeff_sum]
   simp only [segreCoeffPoly, map_sum, coeff_sum]
   refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
   simp only [apply_ite (eval _), map_zero, eval_X, coeff_monomial]
+  exact if_congr eq_comm rfl rfl
 
 private noncomputable def segreProportionalPoly {R : Type*} [CommRing R] {n : ℕ} (d : ℕ)
     (P : MvPolynomial (Fin (n + 1)) R) (i : ℕ) (s₁ s₂ : degMonomials n d) :
     MvPolynomial (degMonomials n i × degMonomials n (d - i)) R :=
-  C (P.coeff s₂.1) * segreCoeffPoly R n i d s₁ - C (P.coeff s₁.1) * segreCoeffPoly R n i d s₂
+  C (P.coeff s₂.val) * segreCoeffPoly R n i d s₁ - C (P.coeff s₁.val) * segreCoeffPoly R n i d s₂
 
 private noncomputable def segreFactorIdeal {R : Type*} [CommRing R] {n : ℕ} (d : ℕ)
     (P : MvPolynomial (Fin (n + 1)) R) (i : ℕ) :
@@ -695,47 +702,47 @@ private lemma factor_of_ne_zero_mem_zeroLocus_segreFactorIdeal {K : Type*} [Fiel
     ext ⟨a, b⟩
     dsimp only [α, β]
     rw [div_mul_eq_mul_div, eq_div_iff hab₀, hminor a b]
-  let A₀ : MvPolynomial (Fin (n + 1)) K := ∑ a : degMonomials n i, monomial a.1 (α a)
-  let B₀ : MvPolynomial (Fin (n + 1)) K := ∑ b : degMonomials n (d - i), monomial b.1 (β b)
+  let A₀ : MvPolynomial (Fin (n + 1)) K := ∑ a : degMonomials n i, monomial a.val (α a)
+  let B₀ : MvPolynomial (Fin (n + 1)) K := ∑ b : degMonomials n (d - i), monomial b.val (β b)
   have hA₀_hom : A₀.IsHomogeneous i :=
-    IsHomogeneous.sum _ _ _ fun a _ ↦ isHomogeneous_monomial (α a) a.2
+    IsHomogeneous.sum _ _ _ fun a _ ↦ isHomogeneous_monomial (α a) a.property
   have hB₀_hom : B₀.IsHomogeneous (d - i) :=
-    IsHomogeneous.sum _ _ _ fun b _ ↦ isHomogeneous_monomial (β b) b.2
+    IsHomogeneous.sum _ _ _ fun b _ ↦ isHomogeneous_monomial (β b) b.property
   have hAB₀_hom : (A₀ * B₀).IsHomogeneous d := by
     simpa [Nat.add_sub_of_le hi] using hA₀_hom.mul hB₀_hom
   have hA₀_ne : A₀ ≠ 0 := by
     intro h0
-    have hc := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff a₀.1) h0
-    rw [coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+    have hc := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff a₀.val) h0
+    rw [coeff_sum, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       Finset.sum_eq_single a₀] at hc
     · simp only [coeff_monomial, ↓reduceIte, α, div_self hab₀] at hc
       exact one_ne_zero hc
     · intro a _ ha
-      simp [coeff_monomial, show a.1 ≠ a₀.1 from fun h ↦ ha (Subtype.ext h)]
+      simp [coeff_monomial, show a₀.val ≠ a.val from fun h ↦ ha (Subtype.ext h.symm)]
     · intro h; exact False.elim (h (Finset.mem_univ _))
   have hB₀_ne : B₀ ≠ 0 := by
     intro h0
-    have hc := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff b₀.1) h0
-    rw [coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+    have hc := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff b₀.val) h0
+    rw [coeff_sum, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       Finset.sum_eq_single b₀] at hc
     · simp only [coeff_monomial, ↓reduceIte, β] at hc
       exact hab₀ hc
     · intro b _ hb
-      simp [coeff_monomial, show b.1 ≠ b₀.1 from fun h ↦ hb (Subtype.ext h)]
+      simp [coeff_monomial, show b₀.val ≠ b.val from fun h ↦ hb (Subtype.ext h.symm)]
     · intro h; exact False.elim (h (Finset.mem_univ _))
   obtain ⟨s₂', hs₂'⟩ := exists_coeff_ne_zero hP0
   let s₂ : degMonomials n d := ⟨s₂', by_contra fun hne ↦ hs₂' (hPhom.coeff_eq_zero hne)⟩
   have hprop (s₁ : degMonomials n d) :
-      P.coeff s₂.1 * (A₀ * B₀).coeff s₁.1 = P.coeff s₁.1 * (A₀ * B₀).coeff s₂.1 := by
+      P.coeff s₂.val * (A₀ * B₀).coeff s₁.val = P.coeff s₁.val * (A₀ * B₀).coeff s₂.val := by
     have heval := hx _ (Ideal.mem_sup_right (Ideal.subset_span ⟨(s₁, s₂), rfl⟩))
     rw [aeval_eq_eval, hx_eq] at heval
     simp only [segreProportionalPoly, map_sub, map_mul, eval_C,
       eval_segreCoeffPoly_eq_coeff_mul] at heval
     exact sub_eq_zero.mp heval
-  let μ : K := (A₀ * B₀).coeff s₂.1 / P.coeff s₂.1
+  let μ : K := (A₀ * B₀).coeff s₂.val / P.coeff s₂.val
   have hμ0 : μ ≠ 0 := by
     intro hμ
-    have hs₂_AB : (A₀ * B₀).coeff s₂.1 = 0 := (div_eq_zero_iff.mp hμ).resolve_right hs₂'
+    have hs₂_AB : (A₀ * B₀).coeff s₂.val = 0 := (div_eq_zero_iff.mp hμ).resolve_right hs₂'
     apply mul_ne_zero hA₀_ne hB₀_ne
     ext m
     by_cases hm : m.degree = d
@@ -748,7 +755,7 @@ private lemma factor_of_ne_zero_mem_zeroLocus_segreFactorIdeal {K : Type*} [Fiel
     rw [coeff_C_mul]
     by_cases hm : m.degree = d
     · have hp := hprop ⟨m, hm⟩
-      have hs₂_ne : P.coeff s₂.1 ≠ 0 := hs₂'
+      have hs₂_ne : P.coeff s₂.val ≠ 0 := hs₂'
       refine mul_left_cancel₀ hs₂_ne ?_
       dsimp only [μ]
       rw [hp]
@@ -761,9 +768,9 @@ private lemma eval_segreFactorIdeal_of_mul {E : Type*} [Field E] {n d i : ℕ}
     {A B : MvPolynomial (Fin (n + 1)) E} (hA : A.IsHomogeneous i) (hB : B.IsHomogeneous (d - i))
     {q : MvPolynomial (degMonomials n i × degMonomials n (d - i)) E}
     (hq : q ∈ segreFactorIdeal d (A * B) i) :
-    eval (fun p : degMonomials n i × degMonomials n (d - i) ↦ A.coeff p.1.1 * B.coeff p.2.1) q =
+    eval (fun p : degMonomials n i × degMonomials n (d - i) ↦ A.coeff p.1.val * B.coeff p.2.val) q =
       0 := by
-  let x : degMonomials n i × degMonomials n (d - i) → E := fun p ↦ A.coeff p.1.1 * B.coeff p.2.1
+  let x : degMonomials n i × degMonomials n (d - i) → E := fun p ↦ A.coeff p.1.val * B.coeff p.2.val
   have hminor : determinantalIdeal E (degMonomials n i) (degMonomials n (d - i)) (Fin 2) ≤
       RingHom.ker (eval x) := by
     rw [determinantalIdeal_le_iff]
@@ -784,9 +791,9 @@ private lemma eval_segreFactorIdeal_of_mul {E : Type*} [Field E] {n d i : ℕ}
     have hB_eq := sum_monomial_coeff_eq_of_isHomogeneous hB
     simp only [segreProportionalPoly, map_sub, map_mul, eval_C]
     have hev₁ := eval_segreCoeffPoly_eq_coeff_mul (n := n) (i := i) (d := d)
-      (fun a ↦ A.coeff a.1) (fun b ↦ B.coeff b.1) s₁
+      (fun a ↦ A.coeff a.val) (fun b ↦ B.coeff b.val) s₁
     have hev₂ := eval_segreCoeffPoly_eq_coeff_mul (n := n) (i := i) (d := d)
-      (fun a ↦ A.coeff a.1) (fun b ↦ B.coeff b.1) s₂
+      (fun a ↦ A.coeff a.val) (fun b ↦ B.coeff b.val) s₂
     dsimp only at hev₁ hev₂
     rw [hA_eq, hB_eq] at hev₁ hev₂
     rw [hev₁, hev₂]
@@ -850,8 +857,8 @@ private lemma pencil_contradiction_at_reducible_fiber {F : Type*} [Field F] {n d
     False := by
   classical
   have hclear : ∀ (i : { i : ℕ // i ∈ Finset.Ico 1 d })
-      (v : degMonomials n i.1 × degMonomials n (d - i.1)),
-      ∃ (m : ℕ) (D : F[X]), 0 < m ∧ D ≠ 0 ∧ C D * X v ^ m ∈ segreFactorIdeal d Ppoly i.1 := by
+      (v : degMonomials n i.val × degMonomials n (d - i.val)),
+      ∃ (m : ℕ) (D : F[X]), 0 < m ∧ D ≠ 0 ∧ C D * X v ^ m ∈ segreFactorIdeal d Ppoly i.val := by
     intro ⟨i, hi⟩ v
     obtain ⟨m, hm_pos, hm_mem⟩ := hpow i hi v
     have hmem_map : (X v ^ m : MvPolynomial _ F[X]).map (algebraMap F[X] (RatFunc F)) ∈
@@ -875,8 +882,8 @@ private lemma pencil_contradiction_at_reducible_fiber {F : Type*} [Field F] {n d
   have hD₀_eval : D₀.eval c ≠ 0 := fun h0 ↦ hc_eval (by simp [Dprod, h0])
   have hfc_ne : f + C c * g ≠ 0 := fun h0 ↦ hD₀_eval <| by
     have hc_coeff := congrArg (fun q : MvPolynomial (Fin (n + 1)) F ↦ q.coeff s₀) h0
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply] at hc_coeff
+    rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, AddMonoidAlgebra.coeff_zero,
+      FunLike.coe_zero, Pi.zero_apply] at hc_coeff
     dsimp only [D₀]
     simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
     linear_combination hc_coeff
@@ -967,8 +974,8 @@ theorem exists_isHomogeneous_mul_eq_pencil {F : Type*} [Field F] {n d : ℕ} (hd
     intro h0
     obtain ⟨s, hs⟩ := exists_coeff_ne_zero hg0
     have hcoeff := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff s) h0
-    simp only [P, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_map, coeff_C_mul,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+    simp only [P, AddMonoidAlgebra.coeff_add, add_apply, coeff_map, coeff_C_mul,
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
     dsimp only [K] at hcoeff
     simp only [RatFunc.algebraMap_eq_C] at hcoeff
     rw [← RatFunc.algebraMap_C, ← RatFunc.algebraMap_C, ← RatFunc.algebraMap_X, ← map_mul,
@@ -1209,22 +1216,17 @@ theorem exists_ne_zero_eval_eq_zero_zmod_two :
     have hcoeff := congrArg (fun q : MvPolynomial (Fin 2) (ZMod 2) ↦
       q.coeff (Finsupp.single 0 2 + Finsupp.single 1 1)) h0
     simp only [X, mul_add, monomial_mul_monomial, one_mul, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, coeff_monomial, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+      add_apply, coeff_monomial, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply] at hcoeff
-    have h1 : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 + Finsupp.single 0 1 =
-        Finsupp.single 0 2 + Finsupp.single 1 1 := by ext i; fin_cases i <;> simp
-    have h2 : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 + Finsupp.single 1 1 ≠
-        Finsupp.single 0 2 + Finsupp.single 1 1 := by
+    have h1 : Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 1 =
+        Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 0 1 := by
+      ext i; fin_cases i <;> simp
+    have h2 : Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 1 ≠
+        Finsupp.single 0 1 + Finsupp.single 1 1 + Finsupp.single 1 1 := by
       intro heq
       have h0' := DFunLike.congr_fun heq 0
       simp at h0'
-    have he1 : (if Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 + Finsupp.single 0 1 =
-        Finsupp.single 0 2 + Finsupp.single 1 1 then (1 : ZMod 2) else 0) = 1 :=
-      ite_eq_left_iff.mpr fun h ↦ (h h1).elim
-    have he2 : (if Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 + Finsupp.single 1 1 =
-        Finsupp.single 0 2 + Finsupp.single 1 1 then (1 : ZMod 2) else 0) = 0 :=
-      ite_eq_right_iff.mpr fun h ↦ (h2 h).elim
-    rw [he1, he2, add_zero] at hcoeff
+    rw [ite_eq_left h1, ite_eq_right h2, add_zero] at hcoeff
     exact one_ne_zero hcoeff
   · simp only [map_mul, map_add, eval_X]
     exact (by decide : ∀ a b : ZMod 2, a * b * (a + b) = 0) (v 0) (v 1)

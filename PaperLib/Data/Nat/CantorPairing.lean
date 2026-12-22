@@ -305,25 +305,25 @@ def cantorAntidiagEquiv (s : ℕ) :
     {p : ℕ × ℕ // p ∈ Finset.antidiagonal s} ≃
       {z : ℕ // z ∈ Finset.Ico ((s + 1).choose 2) ((s + 2).choose 2)} where
   toFun p :=
-    ⟨cantorPair p.1.1 p.1.2, by
+    ⟨cantorPair p.val.1 p.val.2, by
       rcases p with ⟨⟨x, y⟩, hp⟩
       dsimp
       have hs : x + y = s := Finset.mem_antidiagonal.mp hp
       rw [Finset.mem_Ico, ← hs]
       exact ⟨choose_add_succ_two_le_cantorPair x y, cantorPair_lt_choose_add_two_two x y⟩⟩
   invFun z :=
-    ⟨cantorUnpair z.1, by
+    ⟨cantorUnpair z.val, by
       rw [Finset.mem_antidiagonal, cantorUnpair_fst_add_snd]
-      exact cantorDiag_eq_iff.mpr (Finset.mem_Ico.mp z.2)⟩
-  left_inv p := Subtype.ext (cantorUnpair_cantorPair p.1.1 p.1.2)
-  right_inv z := Subtype.ext (cantorPair_cantorUnpair z.1)
+      exact cantorDiag_eq_iff.mpr (Finset.mem_Ico.mp z.property)⟩
+  left_inv p := Subtype.ext (cantorUnpair_cantorPair p.val.1 p.val.2)
+  right_inv z := Subtype.ext (cantorPair_cantorUnpair z.val)
 
 /-- Underlying natural-number evaluation of `Nat.cantorAntidiagEquiv`:
 `(cantorAntidiagEquiv s p : ℕ) = cantorPair p.1.1 p.1.2`. -/
 @[simp]
 theorem coe_cantorAntidiagEquiv_apply (s : ℕ)
     (p : {p : ℕ × ℕ // p ∈ Finset.antidiagonal s}) :
-    (cantorAntidiagEquiv s p : ℕ) = cantorPair p.1.1 p.1.2 := by
+    (cantorAntidiagEquiv s p : ℕ) = cantorPair p.val.1 p.val.2 := by
   rfl
 
 /-- Underlying pair evaluation of `(Nat.cantorAntidiagEquiv s).symm`:
@@ -331,7 +331,7 @@ theorem coe_cantorAntidiagEquiv_apply (s : ℕ)
 @[simp]
 theorem coe_cantorAntidiagEquiv_symm_apply (s : ℕ)
     (z : {z : ℕ // z ∈ Finset.Ico ((s + 1).choose 2) ((s + 2).choose 2)}) :
-    ((cantorAntidiagEquiv s).symm z : ℕ × ℕ) = cantorUnpair z.1 := by
+    ((cantorAntidiagEquiv s).symm z : ℕ × ℕ) = cantorUnpair z.val := by
   rfl
 
 /-- `cantorPair` maps the `s`-th antidiagonal `Finset.antidiagonal s` onto the integer interval

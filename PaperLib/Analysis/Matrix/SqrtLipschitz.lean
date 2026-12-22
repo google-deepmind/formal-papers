@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
-import TauCeti.Analysis.InnerProductSpace.Sylvester
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Integral
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!

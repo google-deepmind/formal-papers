@@ -32,6 +32,11 @@ evaluates their weighted half-line integrals via Hankel–Plancherel unitarity o
   weighted integrability on $(0, \infty)$ and exact identities
   $\int_0^\infty (\mathrm{Re}\,A_r(u)) u\,\mathrm{d}u = 2 / J_0(j_{1,r})^2$ and
   $\int_0^\infty (\mathrm{Re}\,B_r(u)) u\,\mathrm{d}u = 0$.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -596,9 +601,9 @@ private lemma memLp_diskMode (r : ℕ) : MemLp (diskMode r) 2 (besselMeasure1DSu
   have hcont : Continuous (fun x : PosHalfLine ↦
       (Real.besselJ 0 (Real.besselJNatZero 1 r * x.val) : ℂ)) :=
     continuous_ofReal.comp ((by simpa using Real.continuous_besselJ_int 0 :
-      Continuous (Real.besselJ 0)).comp (continuous_const.mul continuous_subtype_val))
+      Continuous (Real.besselJ 0)).comp (continuous_const.mul continuous_subtypeVal))
   have hmeas : AEStronglyMeasurable (diskMode r) (besselMeasure1DSub 1) :=
-    (Measurable.ite (measurableSet_le continuous_subtype_val.measurable measurable_const)
+    (Measurable.ite (measurableSet_le continuous_subtypeVal.measurable measurable_const)
       hcont.measurable measurable_const).aestronglyMeasurable
   rw [memLp_two_iff_integrable_sq_norm hmeas]
   refine ⟨hmeas.norm.pow 2, ?_⟩
@@ -688,7 +693,7 @@ private lemma hankelTransform1D_diskMode_ae (r : ℕ) :
       ξ.val ^ 2 ≠ Real.besselJNatZero 1 r ^ 2 := by
     have hnull : besselMeasure1DSub 1 {ξ : PosHalfLine | ξ.val = Real.besselJNatZero 1 r} = 0 := by
       refine measure_mono_null (fun _ h ↦ h : _ ⊆ Subtype.val ⁻¹' {Real.besselJNatZero 1 r}) ?_
-      rw [besselMeasure1DSub_apply 1 (measurableSet_preimage continuous_subtype_val.measurable
+      rw [besselMeasure1DSub_apply 1 (measurableSet_preimage continuous_subtypeVal.measurable
         (measurableSet_singleton _))]
       refine measure_mono_null (Set.image_preimage_subset _ _) ?_
       rw [besselMeasure1D_def, withDensity_apply _ (measurableSet_singleton _)]

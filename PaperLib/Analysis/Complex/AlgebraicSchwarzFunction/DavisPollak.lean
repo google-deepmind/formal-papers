@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Meromorphic.Basic
 
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Analytic.Inverse
@@ -65,6 +66,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Math. Soc. **87** (1958), 198–225, doi:10.1090/s0002-9947-1958-0095254-8.
 * M. Sakai, *Regularity of a boundary having a Schwarz function*, Acta Math. **166** (1991),
   263–297, doi:10.1007/bf02398888.
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

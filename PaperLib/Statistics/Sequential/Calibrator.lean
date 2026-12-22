@@ -34,6 +34,11 @@ calibrators on top of `PaperLib.Statistics.Sequential.PVariable`:
   `PaperLib.ProbabilityTheory.vovkWangRecipCalibrator_one_left_of_mem_Ioo`.
 - `PaperLib.ProbabilityTheory.exists_nontrivial_isPToECalibrator_and_not`,
   `PaperLib.ProbabilityTheory.exists_nontrivial_isReciprocalCalibrator_and_not`.
+
+## References
+
+* Ryan Martin, *Regularized e-processes: anytime valid inference with knowledge-based efficiency
+  gains*, arXiv:2410.01427 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

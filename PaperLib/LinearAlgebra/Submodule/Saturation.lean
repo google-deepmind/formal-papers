@@ -3,6 +3,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Saturated Submodules and Scalar Saturation Closure
 
@@ -33,6 +35,12 @@ torsion-freeness of `M ⧸ N` and direct-summand complements via
 * `Submodule.exists_isSaturatedBy_int`, `Submodule.exists_not_isSaturatedBy_int`,
   `Submodule.exists_isSaturated_int`, `Submodule.exists_not_isSaturated_int`: positive and negative
   `[Nontrivial]` separation witnesses for `Submodule.IsSaturatedBy` and `Submodule.IsSaturated`.
+
+## References
+
+* Sabri Najafi, Shaban Ghalandarzadeh, Arezou Ranjbar Nejad Esfahani, Fateme Olia,
+  *$\phi$-$\delta$-$S$-primary submodule*, arXiv:2307.16175 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -129,7 +137,7 @@ theorem isSaturatedBy_map_equiv_iff (N : Submodule R M) (S : Submonoid R) (e : M
     (N.map (e : M →ₗ[R] P)).IsSaturatedBy S ↔ N.IsSaturatedBy S := by
   have hmap : N.map (e : M →ₗ[R] P) = N.comap (e.symm : P →ₗ[R] M) := by
     ext p
-    simp only [mem_map_equiv, mem_comap, LinearEquiv.coe_coe]
+    simp only [mem_map_equiv, mem_comap, LinearEquiv.coe_toLinearMap]
   refine ⟨fun h ↦ ?_, fun h ↦ hmap ▸ h.comap (e.symm : P →ₗ[R] M)⟩
   simpa only [comap_map_eq_of_injective e.injective] using h.comap (e : M →ₗ[R] P)
 
@@ -388,7 +396,8 @@ is torsion-free. -/
 theorem isSaturated_iff_isTorsionFree_quotient {N : Submodule R M} :
     N.IsSaturated ↔ Module.IsTorsionFree R (M ⧸ N) := by
   rw [isSaturated_iff_forall_ne_zero]
-  refine ⟨fun h ↦ N.isTorsionFree_quotient_of_smul_mem fun c z hc hcz ↦ h hc hcz, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ Submodule.isTorsionFree_quotient_iff.mpr fun c z hc hcz ↦ h hc.ne_zero hcz,
+    fun h ↦ ?_⟩
   intro c hc m hcm
   have hq : c • N.mkQ m = 0 := by
     rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero]

@@ -8,6 +8,8 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 import PaperLib.RingTheory.KrullSchmidt.PowerCancellation
+import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.HopfAlgebra.Frobenius
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
 
@@ -32,6 +34,11 @@ regular object (`regular`), Hopf-module tensor isomorphisms (`HopfAlgebra.regula
 
 ## Formalization notes
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,18 +511,18 @@ theorem val_injective : Function.Injective (val (f := f) (M := M)) := fun _ _ h 
 /-- Zero element of `Comap f M`. -/ instance instZero [Zero M] : Zero (Comap f M) := ⟨⟨0⟩⟩
 
 /-- Addition on `Comap f M`. -/
-instance instAdd [Add M] : Add (Comap f M) := ⟨fun x y ↦ ⟨x.1 + y.1⟩⟩
+instance instAdd [Add M] : Add (Comap f M) := ⟨fun x y ↦ ⟨x.val + y.val⟩⟩
 
-/-- Negation on `Comap f M`. -/ instance instNeg [Neg M] : Neg (Comap f M) := ⟨fun x ↦ ⟨-x.1⟩⟩
+/-- Negation on `Comap f M`. -/ instance instNeg [Neg M] : Neg (Comap f M) := ⟨fun x ↦ ⟨-x.val⟩⟩
 
 /-- Subtraction on `Comap f M`. -/
-instance instSub [Sub M] : Sub (Comap f M) := ⟨fun x y ↦ ⟨x.1 - y.1⟩⟩
+instance instSub [Sub M] : Sub (Comap f M) := ⟨fun x y ↦ ⟨x.val - y.val⟩⟩
 
 /-- Natural scalar action on `Comap f M`. -/
-instance instNSMul [AddCommGroup M] : SMul ℕ (Comap f M) := ⟨fun n x ↦ ⟨n • x.1⟩⟩
+instance instNSMul [AddCommGroup M] : SMul ℕ (Comap f M) := ⟨fun n x ↦ ⟨n • x.val⟩⟩
 
 /-- Integer scalar action on `Comap f M`. -/
-instance instZSMul [AddCommGroup M] : SMul ℤ (Comap f M) := ⟨fun z x ↦ ⟨z • x.1⟩⟩
+instance instZSMul [AddCommGroup M] : SMul ℤ (Comap f M) := ⟨fun z x ↦ ⟨z • x.val⟩⟩
 
 @[simp] theorem val_zero [Zero M] : (0 : Comap f M).val = 0 := rfl
 
@@ -547,7 +554,8 @@ instance instFiniteR [AddCommGroup M] [Module R M] [Module.Finite R M] :
     (rLinearEquiv f M).symm.surjective
 
 /-- Restricted left `H'`-scalar action on `Comap f M`. -/
-instance instSMulH' [AddCommGroup M] [Module H M] : SMul H' (Comap f M) := ⟨fun h' x ↦ ⟨f h' • x.1⟩⟩
+instance instSMulH' [AddCommGroup M] [Module H M] : SMul H' (Comap f M) :=
+    ⟨fun h' x ↦ ⟨f h' • x.val⟩⟩
 
 @[simp] theorem val_smul [AddCommGroup M] [Module H M] (h' : H') (x : Comap f M) :
     (h' • x).val = f h' • x.val := rfl
@@ -899,9 +907,7 @@ variable (R H) in
   map_mul' a b := MulOpposite.unop_injective <| CategoryTheory.End.ext <|
     (rightMulHom_comp (R := R) a b).symm
   map_add' a b := MulOpposite.unop_injective <| CategoryTheory.End.ext <| rightMulHom_add a b
-  commutes' r := MulOpposite.unop_injective <| CategoryTheory.End.ext <| by
-    rw [Algebra.algebraMap_eq_smul_one, rightMulHom_smul, rightMulHom_one,
-      Algebra.algebraMap_eq_smul_one]; rfl
+  map_smul' r a := MulOpposite.unop_injective <| CategoryTheory.End.ext <| rightMulHom_smul r a
 
 @[simp, grind =] theorem regularEndMulEquiv_apply (a : H) :
     regularEndMulEquiv R H a = MulOpposite.op (CategoryTheory.End.of (rightMulHom (R := R) a)) :=
@@ -1064,7 +1070,7 @@ private theorem shearingRight_comp_apply (f g : H →ₗ[R] H) (v : V) (a : H) :
       (ℛ R ((ℛ R a).left i)).left j ⊗ₜ[R] ((ℛ R ((ℛ R a).left i)).right j ⊗ₜ[R] (ℛ R a).right i)) =
       Coalgebra.comul ((ℛ R a).left i) ⊗ₜ[R] (ℛ R a).right i := by
     rw [map_sum, ← (ℛ R ((ℛ R a).left i)).eq, TensorProduct.sum_tmul]; rfl
-  dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_coe]; rw [hassoc]; rfl
+  dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; rw [hassoc]; rfl
 
 /-- Left `H`-linear equivalence `Tensor R H V H ≃ₗ[H] (H ⊗[R] V)` for any Hopf algebra with
 bijective antipode `hS`, sending `v ⊗ a ↦ ∑ a_{(2)} ⊗ (S⁻¹(a_{(1)}) • v)`. -/
@@ -1181,7 +1187,7 @@ noncomputable def tensorRegularIsoPiConst (V : FDModCat k H) :
   FDModCat.isoOfLinearEquiv <|
     (TauCeti.BialgebraModule.tensorCongr k H (LinearEquiv.refl H V)
       (ULift.moduleEquiv : ULift.{u} H ≃ₗ[H] H)).trans <|
-      (tensorRegularEquiv (bijective_antipode_of_finiteDimensional (k := k) (H := H))).trans
+      (tensorRegularEquiv (TauCeti.antipode_bijective k H)).trans
         (leftTensorFinBasisEquiv V)
 end RegularTensorFDModCat
 

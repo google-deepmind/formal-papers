@@ -348,7 +348,7 @@ private lemma card_tuples_range_eq {V : Type*} [Fintype V] {k : ℕ} (t : Finset
       (fun _ _ _ _ h ↦ funext fun j ↦ congrArg Subtype.val (Equiv.congr_fun h j))
       (fun e _ ↦ ⟨fun j ↦ (e j : V), Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         ext v; simp only [Set.mem_range, Finset.mem_coe]
-        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
+        exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
         by ext j; rfl⟩)
   rw [heq, Fintype.card_equiv (Fintype.equivOfCardEq (by simp [ht])), Fintype.card_fin]
 
@@ -659,7 +659,7 @@ theorem exists_tuple_range_eq_of_edge_cut {r : ℕ} (hr : 2 ≤ r) {H : Hypergra
   let m : Fin r → V := fun j ↦ (eqv (σ j) : V)
   refine ⟨m, ?_, by simp [m, σ, hxI], ⟨σ.symm (eqv.symm ⟨y, hye⟩), by simpa [m] using hyI⟩⟩
   ext v; simp only [Set.mem_range, m]
-  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eqv (σ j)).2, fun hv ↦ ⟨σ.symm (eqv.symm ⟨v, hv⟩), by simp⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eqv (σ j)).property, fun hv ↦ ⟨σ.symm (eqv.symm ⟨v, hv⟩), by simp⟩⟩
 
 /-- Cut characterization of hypergraph connectivity in terms of positive entries of
 `H.adjTensor r`. -/
@@ -757,7 +757,7 @@ private lemma exp_two_pi_I_mul_div_eq_neg_one {r n : ℕ} (hr : 2 ≤ r) (heven 
   have harg : 2 * Real.pi * Complex.I * (n : ℂ) / (r : ℂ) =
       (q : ℂ) * (2 * Real.pi * Complex.I) + Real.pi * Complex.I := by
     rw [hdiv, hr_eq]; push_cast; field_simp [hk_ne]
-  rw [harg, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul,
+  rw [harg, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul,
     Complex.exp_pi_mul_I]
 
 /-- **Yuan–Qi–Shao–Chen complex spectrum equality**: for an `r`-odd-colorable `r`-uniform
@@ -774,11 +774,11 @@ theorem isEigenvalue_lapTensor_iff_signlessLapTensor_of_isOddColorable [Fintype 
   let ω : V → ℂ := fun v ↦ Complex.exp (c * ((φ v : ℕ) : ℂ))
   have hω_ne : ∀ v : V, ω v ≠ 0 := fun _ ↦ Complex.exp_ne_zero _
   have hω_pow : ∀ v : V, ω v ^ (k + 1) = 1 := fun v ↦ by
-    dsimp only [ω, c]; rw [← Complex.exp_nat_mul]
+    dsimp only [ω, c]; rw [← Complex.exp_natCast_mul]
     have hne : ((k + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
     rw [show ((k + 1 : ℕ) : ℂ) * (2 * Real.pi * Complex.I / ((k + 1 : ℕ) : ℂ) * ((φ v : ℕ) : ℂ)) =
         ((φ v : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hne],
-      Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+      Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
   have hω_edge : ∀ (i : V) (m : Fin k → V),
       Set.range (Fin.cons i m : Fin (k + 1) → V) ∈ E(H) → ∏ j : Fin k, ω (m j) = -(ω i ^ k) := by
     intro i m hE

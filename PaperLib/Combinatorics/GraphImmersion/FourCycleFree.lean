@@ -35,6 +35,12 @@ Lean axioms.
   `K_{⌈|V|/2⌉}`-immersions.
 * Concrete examples and sharpness of hypotheses on `cycleGraph 5`, `wheelGraph 5`, `⊥` on
   `Fin 5`, and `cycleGraph 4`.
+
+## References
+
+* Rong Chen, Zijian Deng, *A simple proof of the existence of complete bipartite graph immersion
+  in graphs with independence number two*, arXiv:2412.04522 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -282,7 +288,7 @@ private def embeddingCycleGraphOfIsChordless {V : Type*} {H : SimpleGraph V}
     {u : V} {c : H.Walk u u} (hc : c.IsCycle) (hcl : c.IsChordless) :
     cycleGraph c.length ↪g H where
   toFun i := c.getVert i.val
-  inj' _ _ hij := Fin.ext <| hc.getVert_injOn' (by simp; omega) (by simp; omega) hij
+  inj' i j hij := Fin.ext <| hc.getVert_injOn' i.isLt j.isLt hij
   map_rel_iff' {i j} := by
     have h3 : 3 ≤ c.length := hc.three_le_length
     have key {a b : Fin c.length} (hab : (b - a).val = 1) :
@@ -298,14 +304,15 @@ private def embeddingCycleGraphOfIsChordless {V : Type*} {H : SimpleGraph V}
       (hcl.mem_edges (c.getVert_mem_support i.val) (c.getVert_mem_support j.val) hadj)
     have step {a b : Fin c.length} (ha : c.getVert k = c.getVert a.val)
         (hb : c.getVert (k + 1) = c.getVert b.val) : (b - a).val = 1 := by
-      have hka : k = a.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) ha
+      have hka : k = a.val := hc.getVert_injOn' hk a.isLt ha
       rw [hka] at hb
       by_cases hlast : a.val + 1 = c.length
       · rw [hlast, c.getVert_length] at hb
-        have hb0 : 0 = b.val := hc.getVert_injOn' (by simp) (by simp; omega)
+        have hb0 : 0 = b.val := hc.getVert_injOn' (show 0 < c.length by omega) b.isLt
           (c.getVert_zero.trans hb)
         rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega))]; omega
-      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) hb
+      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (show a.val + 1 < c.length by omega)
+          b.isLt hb
         rw [Fin.sub_val_of_le (Fin.le_def.mpr (by omega))]; omega
     exact cycleGraph_adj'.mpr ((Sym2.eq_iff.mp heq).elim
       (fun ⟨hi, hj⟩ ↦ .inr (step hi hj)) (fun ⟨hj, hi⟩ ↦ .inl (step hj hi)))
@@ -695,10 +702,10 @@ private lemma hasStrongTotallyOddCliqueImmersion_of_c5Blowup
       omega
     let e4 : F4 ≃ Fin F4.card := Fintype.equivFinOfCardEq (Fintype.card_coe F4)
     let e2 : Fin F2.card ≃ F2 := (Fintype.equivFinOfCardEq (Fintype.card_coe F2)).symm
-    let ι₂ : U → U := fun x ↦ if hx : x ∈ F4 then (e2 (Fin.castLE h4_le2 (e4 ⟨x, hx⟩))).1 else x
+    let ι₂ : U → U := fun x ↦ if hx : x ∈ F4 then (e2 (Fin.castLE h4_le2 (e4 ⟨x, hx⟩))).val else x
     have hι₂_mem : ∀ {x}, x ∈ F4 → ι₂ x ∈ F2 := fun {x} hx ↦ by
       simp only [ι₂, hx, ↓reduceDIte]
-      exact (e2 _).2
+      exact (e2 _).property
     have hι₂_inj : ∀ {x y}, x ∈ F4 → y ∈ F4 → ι₂ x = ι₂ y → x = y := fun {x y} hx hy heq ↦ by
       simp only [ι₂, hx, hy, ↓reduceDIte] at heq
       have hsub := e2.injective (Subtype.ext heq)
@@ -707,10 +714,10 @@ private lemma hasStrongTotallyOddCliqueImmersion_of_c5Blowup
     let eB1 : B1 ≃ Fin B1.card := Fintype.equivFinOfCardEq (Fintype.card_coe B1)
     let e3 : Fin F3.card ≃ F3 := (Fintype.equivFinOfCardEq (Fintype.card_coe F3)).symm
     let hk_le3' : B1.card ≤ F3.card := hB1_card.symm ▸ hk_le3
-    let ι₃ : U → U := fun x ↦ if hx : x ∈ B1 then (e3 (Fin.castLE hk_le3' (eB1 ⟨x, hx⟩))).1 else x
+    let ι₃ : U → U := fun x ↦ if hx : x ∈ B1 then (e3 (Fin.castLE hk_le3' (eB1 ⟨x, hx⟩))).val else x
     have hι₃_mem : ∀ {x}, x ∈ B1 → ι₃ x ∈ F3 := fun {x} hx ↦ by
       simp only [ι₃, hx, ↓reduceDIte]
-      exact (e3 _).2
+      exact (e3 _).property
     have hι₃_inj : ∀ {x y}, x ∈ B1 → y ∈ B1 → ι₃ x = ι₃ y → x = y := fun {x y} hx hy heq ↦ by
       simp only [ι₃, hx, hy, ↓reduceDIte] at heq
       have hsub := e3.injective (Subtype.ext heq)
@@ -931,7 +938,7 @@ theorem hasStrongTotallyOddCliqueImmersion_of_indepNum_le_two_of_not_hasInducedC
     have hZ_imm : (G.induce Z).HasStrongTotallyOddCliqueImmersion ZF.card := by
       refine HasStrongTotallyOddCliqueImmersion.of_le_cliqueNum ?_
       rw [G.induce_eq_top.mpr hZW.isClique_universal, cliqueNum_top, hZ_card]
-    let P : Fin 5 → Set (Zᶜ : Set V) := fun i ↦ {x : (Zᶜ : Set V) | x.1 ∈ W i}
+    let P : Fin 5 → Set (Zᶜ : Set V) := fun i ↦ {x : (Zᶜ : Set V) | x.val ∈ W i}
     have hP_disj : Pairwise (fun i j ↦ Disjoint (P i) (P j)) := fun i j hij ↦ by
       dsimp only
       rw [Set.disjoint_left]

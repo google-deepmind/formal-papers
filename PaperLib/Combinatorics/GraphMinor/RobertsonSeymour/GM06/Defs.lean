@@ -301,14 +301,14 @@ def IsDiscDualDrawing {S : Type u} [TopologicalSpace S] (G G_dual : Drawing S) :
       v₁ = v₂) ∧
   ∃ edgeEquiv : G.E ≃ G_dual.E,
     ∀ e : G.E,
-      ((edgeEquiv e).1 ∩ G.U = (edgeEquiv e).1 ∩ e.1) ∧
-      (e.1 ∩ G_dual.U = e.1 ∩ (edgeEquiv e).1) ∧
-      ((edgeEquiv e).1 ∩ e.1).ncard = 1 ∧
-      (∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).1 r' → (r' ∩ e.1).Nonempty) ∧
+      ((edgeEquiv e).val ∩ G.U = (edgeEquiv e).val ∩ e.val) ∧
+      (e.val ∩ G_dual.U = e.val ∩ (edgeEquiv e).val) ∧
+      ((edgeEquiv e).val ∩ e.val).ncard = 1 ∧
+      (∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).val r' → (r' ∩ e.val).Nonempty) ∧
       (∀ r₁ ∈ G.R, ∀ r₂ ∈ G.R, ∀ w₁ ∈ r₁ ∩ G_dual.V, ∀ w₂ ∈ r₂ ∩ G_dual.V,
-        G_dual.toGraph.IsLink (edgeEquiv e).1 w₁ w₂ ↔
-          G.EdgeRegionIncident e.1 r₁ ∧ G.EdgeRegionIncident e.1 r₂ ∧
-          ∀ r ∈ G.R, G.EdgeRegionIncident e.1 r → r = r₁ ∨ r = r₂)
+        G_dual.toGraph.IsLink (edgeEquiv e).val w₁ w₂ ↔
+          G.EdgeRegionIncident e.val r₁ ∧ G.EdgeRegionIncident e.val r₂ ∧
+          ∀ r ∈ G.R, G.EdgeRegionIncident e.val r → r = r₁ ∨ r = r₂)
 
 /-- A pair of drawings $(G, G^*)$ on a closed disc $\Sigma$ is a *dual drawing pair* if each is a
 dual drawing of the other and vertex-region incidence is transposed between $G$ and $G^*$.
@@ -326,18 +326,18 @@ def IsDiscDualDrawingPair {S : Type u} [TopologicalSpace S] (G G_dual : Drawing 
   IsDualPointSet (bd S) (G_dual.V ∩ bd S) (G.V ∩ bd S) ∧
   ∃ edgeEquiv : G.E ≃ G_dual.E,
     ∀ e : G.E,
-      ((edgeEquiv e).1 ∩ G.U = (edgeEquiv e).1 ∩ e.1) ∧
-      (e.1 ∩ G_dual.U = e.1 ∩ (edgeEquiv e).1) ∧
-      ((edgeEquiv e).1 ∩ e.1).ncard = 1 ∧
+      ((edgeEquiv e).val ∩ G.U = (edgeEquiv e).val ∩ e.val) ∧
+      (e.val ∩ G_dual.U = e.val ∩ (edgeEquiv e).val) ∧
+      ((edgeEquiv e).val ∩ e.val).ncard = 1 ∧
       (∀ r₁ ∈ G.R, ∀ r₂ ∈ G.R, ∀ w₁ ∈ r₁ ∩ G_dual.V, ∀ w₂ ∈ r₂ ∩ G_dual.V,
-        G_dual.toGraph.IsLink (edgeEquiv e).1 w₁ w₂ ↔
-          G.EdgeRegionIncident e.1 r₁ ∧ G.EdgeRegionIncident e.1 r₂ ∧
-          ∀ r ∈ G.R, G.EdgeRegionIncident e.1 r → r = r₁ ∨ r = r₂) ∧
+        G_dual.toGraph.IsLink (edgeEquiv e).val w₁ w₂ ↔
+          G.EdgeRegionIncident e.val r₁ ∧ G.EdgeRegionIncident e.val r₂ ∧
+          ∀ r ∈ G.R, G.EdgeRegionIncident e.val r → r = r₁ ∨ r = r₂) ∧
       (∀ r₁' ∈ G_dual.R, ∀ r₂' ∈ G_dual.R, ∀ v₁ ∈ r₁' ∩ G.V, ∀ v₂ ∈ r₂' ∩ G.V,
-        G.toGraph.IsLink e.1 v₁ v₂ ↔
-          G_dual.EdgeRegionIncident (edgeEquiv e).1 r₁' ∧
-          G_dual.EdgeRegionIncident (edgeEquiv e).1 r₂' ∧
-          ∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).1 r' → r' = r₁' ∨ r' = r₂')
+        G.toGraph.IsLink e.val v₁ v₂ ↔
+          G_dual.EdgeRegionIncident (edgeEquiv e).val r₁' ∧
+          G_dual.EdgeRegionIncident (edgeEquiv e).val r₂' ∧
+          ∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).val r' → r' = r₁' ∨ r' = r₂')
 
 /-- A term $A_i$ of an $(x, y)$-chain in a drawing $G$ on $\Sigma$: either a vertex `.inl v`
 ($v \in \Sigma$) or a region `.inr r` ($r \subseteq \Sigma$).
@@ -415,7 +415,7 @@ structure IsXYChain {S : Type u} [TopologicalSpace S] (G : Drawing S) (x y : S)
   last_matches : (A.getLast ne_nil).MatchesEnd y
   /-- (iii) $A_i$ is peripheral if and only if $i$ is the first or last index. -/
   peripheral_iff : ∀ i : Fin A.length,
-    (A[i]).IsPeripheral G ↔ (i.1 = 0 ∨ i.1 + 1 = A.length)
+    (A[i]).IsPeripheral G ↔ (i.val = 0 ∨ i.val + 1 = A.length)
 
 /-- The *length* of an $(x, y)$-chain is the number of terms which are vertices.
 Graph Minors VI, Section 3 (page 121): "The *length* of an $(x, y)$-chain is the number of terms
@@ -739,13 +739,13 @@ Graph Minors VI, Section 5 (pages 127–128):
 "$$M_i = \left\{\left(i, \frac{2j}{k}\pi\right): 1 \le j \le k\right\} \qquad (i = 1, 2)" and
 "$s_i = (1, \frac{2i}{k}\pi)$." -/
 noncomputable def cylinderM1Point (k : ℕ) (j : Fin k) : ClosedCylinder :=
-  cylinderPoint 1 (by simp) (2 * ((j.1 + 1 : ℕ) : ℝ) * π / k)
+  cylinderPoint 1 (by simp) (2 * ((j.val + 1 : ℕ) : ℝ) * π / k)
 
 /-- The $j$-th vertex $(2, \frac{2j}{k}\pi)$ on the outer cuff $C_2$ of `ClosedCylinder`
 (indexed by `j : Fin k` for $1 \le j \le k$).
 Graph Minors VI, Section 5 (page 127). -/
 noncomputable def cylinderM2Point (k : ℕ) (j : Fin k) : ClosedCylinder :=
-  cylinderPoint 2 (by simp) (2 * ((j.1 + 1 : ℕ) : ℝ) * π / k)
+  cylinderPoint 2 (by simp) (2 * ((j.val + 1 : ℕ) : ℝ) * π / k)
 
 /-- The set $M_1 = \{(1, \frac{2j}{k}\pi) : 1 \le j \le k\} \subseteq C_1$.
 Graph Minors VI, Section 5 (page 127). -/
@@ -762,13 +762,13 @@ noncomputable def cylinderM2 (k : ℕ) : Set ClosedCylinder :=
 Graph Minors VI, Section 5 (pages 128, 130):
 "$$N_i = \left\{\left(i, \frac{2j+1}{k}\pi\right): 1 \le j \le k\right\} \qquad (i = 1, 2).$$" -/
 noncomputable def cylinderN1Point (k : ℕ) (j : Fin k) : ClosedCylinder :=
-  cylinderPoint 1 (by simp) ((2 * ((j.1 + 1 : ℕ) : ℝ) + 1) * π / k)
+  cylinderPoint 1 (by simp) ((2 * ((j.val + 1 : ℕ) : ℝ) + 1) * π / k)
 
 /-- The $j$-th dual boundary point $(2, \frac{2j+1}{k}\pi)$ on the outer cuff $C_2$ of
 `ClosedCylinder` (indexed by `j : Fin k` for $1 \le j \le k$).
 Graph Minors VI, Section 5 (page 130). -/
 noncomputable def cylinderN2Point (k : ℕ) (j : Fin k) : ClosedCylinder :=
-  cylinderPoint 2 (by simp) ((2 * ((j.1 + 1 : ℕ) : ℝ) + 1) * π / k)
+  cylinderPoint 2 (by simp) ((2 * ((j.val + 1 : ℕ) : ℝ) + 1) * π / k)
 
 /-- The set $N_1 = \{(1, \frac{2j+1}{k}\pi) : 1 \le j \le k\} \subseteq C_1$.
 Graph Minors VI, Section 5 (page 130). -/
@@ -844,12 +844,12 @@ noncomputable def cylinderRegion (k : ℕ) (G : Drawing ClosedCylinder) (i : Fin
 /-- Cyclic predecessor $i - 1 \pmod k$ on `Fin k` ("Throughout the following, subscripts should be
 read modulo $k$, so that $P_0$, for example, means $P_k$", Graph Minors VI, Section 5, page 128). -/
 def finPredCycle {k : ℕ} (i : Fin k) : Fin k :=
-  if _ : i.1 = 0 then ⟨k - 1, Nat.sub_lt i.pos zero_lt_one⟩
-  else ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩
+  if _ : i.val = 0 then ⟨k - 1, Nat.sub_lt i.pos zero_lt_one⟩
+  else ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
 
 /-- Cyclic successor $i + 1 \pmod k$ on `Fin k` (Graph Minors VI, Section 5, page 128). -/
 def finSuccCycle {k : ℕ} (i : Fin k) : Fin k :=
-  if h : i.1 + 1 < k then ⟨i.1 + 1, h⟩
+  if h : i.val + 1 < k then ⟨i.val + 1, h⟩
   else ⟨0, i.pos⟩
 
 /-- Radial-angular coordinates on the universal cover of the closed cylinder.
@@ -858,16 +858,16 @@ abbrev CylinderCover := Set.Icc (1 : ℝ) 2 × ℝ
 
 /-- The universal covering projection $(r,a) \mapsto (r,\exp(a))$. -/
 noncomputable def cylinderCoverProjection (p : CylinderCover) : ClosedCylinder :=
-  ⟨(p.1.1, Circle.exp p.2), p.1.2, Set.mem_univ _⟩
+  ⟨(p.1.val, Circle.exp p.2), p.1.property, Set.mem_univ _⟩
 
 /-- Lift a curve to radial-angular coordinates, with initial angle a.
 When exp(a) is the angle of the curve's initial point, this is its
 lift to the universal cover beginning on that sheet. -/
 noncomputable def cylinderCurveLiftAt (f : Curve ClosedCylinder) (a : ℝ) :
     C(unitInterval, CylinderCover) :=
-  ⟨fun t => (⟨(f t).1.1, (f t).2.1⟩,
+  ⟨fun t => (⟨(f t).val.1, (f t).property.1⟩,
     cylinderAngleLift f t + (a - cylinderAngleLift f 0)),
-    (((continuous_fst.comp (continuous_subtype_val.comp f.continuous)).subtype_mk _).prodMk
+    (((continuous_fst.comp (continuous_subtypeVal.comp f.continuous)).subtype_mk _).prodMk
       ((cylinderAngleLift f).continuous.add continuous_const))⟩
 
 /-- The lift of the initial vertex $s_i$ at angle $2(i+1)\pi/k$.

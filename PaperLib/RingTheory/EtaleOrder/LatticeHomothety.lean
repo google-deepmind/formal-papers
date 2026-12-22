@@ -65,6 +65,11 @@ homothety classes, and establishes involutive duality and $(M^{\vee_\ell} \cap L
   `EtaleOrder.instMulActionStabilizerDualUnitSet`, `EtaleOrder.homothetyFiberEquiv`,
   `EtaleOrder.natCard_quotient_homothetyFiberEquiv`,
   `EtaleOrder.natCard_homothetyClass_padic_three`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,7 +210,7 @@ private lemma range_inclusion_eq_submoduleOf {V : Type*} [AddCommGroup V] [Modul
   ext x
   simp only [LinearMap.mem_range, Submodule.submoduleOf, Submodule.mem_comap,
     Submodule.subtype_apply]
-  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩
+  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
 
 variable (K) in
 /-- Nonnegative index exponent $e_0(M_1, M_2) = \mathrm{length}_{\mathcal{O}_K}(M_1 / M_2) \in
@@ -241,16 +246,17 @@ theorem sublatticeExp_add {V : Type*} [AddCommGroup V] [Module 𝒪[K] V] [Modul
   set N₂ := M₃.submoduleOf M₁
   have hmul := Submodule.card_quotient_mul_card_quotient N₁ N₂ (fun _ hx ↦ h32 hx)
   let inc : M₂ →ₗ[𝒪[K]] M₁ :=
-    { toFun := fun x ↦ ⟨x.1, h21 x.2⟩
+    { toFun := fun x ↦ ⟨x.val, h21 x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let φ : M₂ →ₗ[𝒪[K]] (M₁ ⧸ N₂) := N₂.mkQ.comp inc
   have hker : LinearMap.ker φ = M₃.submoduleOf M₂ := by
-    ext x; change N₂.mkQ (inc x) = 0 ↔ x.1 ∈ M₃
+    ext x; change N₂.mkQ (inc x) = 0 ↔ x.val ∈ M₃
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; rfl
   have hran : LinearMap.range φ = Submodule.map N₂.mkQ N₁ := by
     ext y; simp only [φ, inc, LinearMap.mem_range, LinearMap.comp_apply, Submodule.mem_map]
-    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x.1, h21 x.2⟩, x.2, hx⟩, fun ⟨z, hz, hy⟩ ↦ ⟨⟨z.1, hz⟩, hy⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x.val, h21 x.property⟩, x.property, hx⟩,
+      fun ⟨z, hz, hy⟩ ↦ ⟨⟨z.val, hz⟩, hy⟩⟩
   let eqv := (Submodule.Quotient.equiv (M₃.submoduleOf M₂) (LinearMap.ker φ)
       (LinearEquiv.refl _ _) (by ext z; simp [hker])).trans
     (φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hran))
@@ -290,7 +296,7 @@ theorem relLatticeExp_of_le {V : Type*} [AddCommGroup V] [Module 𝒪[K] V] [Mod
     relLatticeExp K M N = (sublatticeExp K hle : ℤ) := by
   have h1 : sublatticeExp K (le_refl N) = 0 := by
     have hcard := natCard_quotient_eq_pow_sublatticeExp (K := K) (le_refl N)
-    have htop : N.submoduleOf N = ⊤ := eq_top_iff.mpr fun x _ ↦ x.2
+    have htop : N.submoduleOf N = ⊤ := eq_top_iff.mpr fun x _ ↦ x.property
     rw [htop, Nat.card_unique] at hcard
     exact Nat.pow_right_injective Finite.one_lt_card (hcard.symm.trans (pow_zero _).symm)
   have hadd1 := sublatticeExp_add (K := K) (inf_le_left : M ⊓ N ≤ M)
@@ -357,15 +363,15 @@ theorem relLatticeExp_map_linearEquiv {V W : Type*} [AddCommGroup V] [Module �
     let _ := Submodule.isLattice_map_linearEquiv (K := K) φ A
     let _ := Submodule.isLattice_map_linearEquiv (K := K) φ B
     let eA : A ≃ₗ[𝒪[K]] A.map (φ.toLinearMap.restrictScalars 𝒪[K]) :=
-      { toFun := fun x ↦ ⟨φ x.1, x.1, x.2, rfl⟩
-        invFun := fun y ↦ ⟨φ.symm y.1, by
-          obtain ⟨x, hx, hxy⟩ := y.2
-          have hφx : φ x = y.1 := hxy
+      { toFun := fun x ↦ ⟨φ x.val, x.val, x.property, rfl⟩
+        invFun := fun y ↦ ⟨φ.symm y.val, by
+          obtain ⟨x, hx, hxy⟩ := y.property
+          have hφx : φ x = y.val := hxy
           rwa [← hφx, φ.symm_apply_apply]⟩
-        map_add' := fun x y ↦ Subtype.ext (φR.map_add x.1 y.1)
-        map_smul' := fun r x ↦ Subtype.ext (φR.map_smul r x.1)
-        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+        map_add' := fun x y ↦ Subtype.ext (φR.map_add x.val y.val)
+        map_smul' := fun r x ↦ Subtype.ext (φR.map_smul r x.val)
+        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
     have hmap : Submodule.map eA.toLinearMap (B.submoduleOf A) =
         (B.map (φ.toLinearMap.restrictScalars 𝒪[K])).submoduleOf
           (A.map (φ.toLinearMap.restrictScalars 𝒪[K])) := by
@@ -373,11 +379,11 @@ theorem relLatticeExp_map_linearEquiv {V W : Type*} [AddCommGroup V] [Module �
       simp only [Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
         Submodule.subtype_apply, eA]
       constructor
-      · rintro ⟨x, hxB, rfl⟩; exact ⟨x.1, hxB, rfl⟩
+      · rintro ⟨x, hxB, rfl⟩; exact ⟨x.val, hxB, rfl⟩
       · rintro ⟨x, hxB, hxy⟩
         have hxA : x ∈ A := by
-          have hφx : φ x = y.1 := hxy
-          obtain ⟨x', hx', hx'y⟩ := y.2
+          have hφx : φ x = y.val := hxy
+          obtain ⟨x', hx', hx'y⟩ := y.property
           exact φ.injective (hφx.trans hx'y.symm) ▸ hx'
         exact ⟨⟨x, hxA⟩, hxB, Subtype.ext hxy⟩
     have hcard := Nat.card_congr (Submodule.Quotient.equiv _ _ eA hmap).toEquiv
@@ -497,11 +503,12 @@ theorem relLatticeExp_self_unit_smul [Fintype ι] (M : Submodule 𝒪[K] (∀ i,
     constructor
     · rintro ⟨a, ha, rfl⟩
       choose b hb using ha
-      refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).2, funext fun i ↦ ?_⟩
+      refine ⟨fun i ↦ (b i : L i), fun i ↦ (b i).property, funext fun i ↦ ?_⟩
       change (uO i : L i) * (b i : L i) = (a i : L i)
       rw [← Subring.coe_mul, ← hb i]
     · rintro ⟨x, hx, hux⟩
-      refine ⟨fun i ↦ ⟨y.1 i, y.2 i⟩, fun i ↦ ⟨⟨x i, hx i⟩, Subtype.ext ?_⟩, Subtype.ext rfl⟩
+      refine ⟨fun i ↦ ⟨y.val i, y.property i⟩,
+        fun i ↦ ⟨⟨x i, hx i⟩, Subtype.ext ?_⟩, Subtype.ext rfl⟩
       exact (congrFun hux i).symm
   classical
   let eqv := (Submodule.Quotient.equiv (Submodule.pi Set.univ I)
@@ -633,8 +640,8 @@ noncomputable def dualOrderLattice {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
       add_mem' := fun hx hy z hz ↦ by simpa [add_mul] using add_mem (hx z hz) (hy z hz)
       smul_mem' := fun a x hx z hz ↦ by
         rw [Algebra.smul_def, Subalgebra.algebraMap_apply,
-          show a.1 * x * z = x * (a.1 * z) by ring]
-        exact hx (a.1 * z) (M.toSubmodule.smul_mem a hz) }
+          show a.val * x * z = x * (a.val * z) by ring]
+        exact hx (a.val * z) (M.toSubmodule.smul_mem a hz) }
   isLattice := Submodule.isLattice_dualSubmodule hB (M.toSubmodule.restrictScalars 𝒪[K])
 
 @[simp, grind =]
@@ -754,7 +761,7 @@ theorem isLattice_map_subtype_of_finite_quotient {Λ : Subalgebra 𝒪[K] (∀ i
     (J : Submodule Λ W) [Finite (W ⧸ J)] :
     Submodule.IsFullLattice K ((J.map W.subtype).restrictScalars 𝒪[K]) where
   __ := Submodule.IsLattice.mono K (N := W.restrictScalars 𝒪[K])
-    (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+    (by rintro _ ⟨y, _, rfl⟩; exact y.property)
   span_eq_top := eq_top_iff.mpr fun x _ ↦ by
     obtain ⟨r, hr0, hrx⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem K
       (W.restrictScalars 𝒪[K]) Submodule.IsFullLattice.span_eq_top x
@@ -787,10 +794,10 @@ $\Lambda$-lattice in $\prod_i L_i$. -/
 noncomputable def submoduleToOrderLattice {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
     (W : Submodule Λ (∀ i, L i)) [Submodule.IsFullLattice K (W.restrictScalars 𝒪[K])]
     (J : Submodule.finiteIndexSubmodules Λ W) : OrderLattice K L Λ where
-  toSubmodule := J.1.map W.subtype
+  toSubmodule := J.val.map W.subtype
   isLattice :=
-    have : Finite (W ⧸ J.1) := J.2
-    isLattice_map_subtype_of_finite_quotient W J.1
+    have : Finite (W ⧸ J.val) := J.property
+    isLattice_map_subtype_of_finite_quotient W J.val
 
 variable (K L) in
 /-- The fiber of finite-index $\Lambda$-submodules of $\Lambda^{\vee_\ell}$ lying in a given
@@ -814,18 +821,18 @@ instance instMulActionStabilizerDualUnitSet {Λ : Subalgebra 𝒪[K] (∀ i, L i
     {ℓ : (∀ i, L i) →ₗ[K] K} (hB : ℓ.mulBilinForm.Nondegenerate)
     (M : OrderLattice K L Λ) :
     MulAction (MulAction.stabilizer (∀ i, L i)ˣ M) (dualUnitSet hB M) where
-  smul g w := ⟨g.1 * w.1, by
-    have hg : g.1 • dualOrderLattice hB M = dualOrderLattice hB M := by
-      have hg' : g.1 ∈ MulAction.stabilizer (∀ i, L i)ˣ (dualOrderLattice hB M) :=
-        (stabilizer_dualOrderLattice hB M).symm ▸ g.2
+  smul g w := ⟨g.val * w.val, by
+    have hg : g.val • dualOrderLattice hB M = dualOrderLattice hB M := by
+      have hg' : g.val ∈ MulAction.stabilizer (∀ i, L i)ˣ (dualOrderLattice hB M) :=
+        (stabilizer_dualOrderLattice hB M).symm ▸ g.property
       exact hg'
-    have hmem : ((g.1 * w.1 : (∀ i, L i)ˣ) : ∀ i, L i) ∈
-        (g.1 • dualOrderLattice hB M).toSubmodule := by
+    have hmem : ((g.val * w.val : (∀ i, L i)ˣ) : ∀ i, L i) ∈
+        (g.val • dualOrderLattice hB M).toSubmodule := by
       rw [mem_smul_orderLattice_iff, Units.val_mul, ← mul_assoc, Units.inv_mul, one_mul]
-      exact w.2
+      exact w.property
     rwa [hg] at hmem⟩
-  one_smul w := Subtype.ext (one_mul w.1)
-  mul_smul g₁ g₂ w := Subtype.ext (mul_assoc g₁.1 g₂.1 w.1)
+  one_smul w := Subtype.ext (one_mul w.val)
+  mul_smul g₁ g₂ w := Subtype.ext (mul_assoc g₁.val g₂.val w.val)
 
 /-- **Homothety fiber orbit bijection:** for any representative $M \in \mathcal{C}$, $[w] \mapsto
 w M$ induces a bijection $(M^{\vee_\ell} \cap L^\times) / \Gamma_M \simeq \{J \in
@@ -839,85 +846,85 @@ noncomputable def homothetyFiberEquiv (Λ : Subalgebra 𝒪[K] (∀ i, L i))
   let _ : Submodule.IsFullLattice K ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K]) :=
     Submodule.isLattice_dualSubmodule hB Λ.toSubmodule
   let toFiber : dualUnitSet hB M → homothetyFiber K L Λ hB C := fun w ↦
-    have hle : (w.1 • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
-      have hx' : (↑w.1⁻¹ : ∀ i, L i) * x ∈ M.toSubmodule := hx
-      have hmul := (forall_mul_mem_dualOrderSubmodule_iff hB M w.1).mpr w.2 _ hx'
+    have hle : (w.val • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
+      have hx' : (↑w.val⁻¹ : ∀ i, L i) * x ∈ M.toSubmodule := hx
+      have hmul := (forall_mul_mem_dualOrderSubmodule_iff hB M w.val).mpr w.property _ hx'
       simpa [← mul_assoc] using hmul
     let Jw : Submodule Λ (Subalgebra.dualOrderSubmodule ℓ Λ) :=
-      (w.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)
+      (w.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)
     have hfin : Finite (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ Jw) := by
-      have hleO : (w.1 • M).toSubmodule.restrictScalars 𝒪[K] ≤
+      have hleO : (w.val • M).toSubmodule.restrictScalars 𝒪[K] ≤
           (Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K] := hle
       have hcard : Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ Jw) =
           (Nat.card 𝓀[K]) ^ sublatticeExp K hleO := by
         have eQ : (Subalgebra.dualOrderSubmodule ℓ Λ ⧸ Jw) ≃
             (((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K]) ⧸
-              ((w.1 • M).toSubmodule.restrictScalars 𝒪[K]).submoduleOf
+              ((w.val • M).toSubmodule.restrictScalars 𝒪[K]).submoduleOf
                 ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K])) :=
           Quotient.congr (Equiv.refl _) fun _ _ ↦ Iff.rfl
         rw [Nat.card_congr eQ]
         exact natCard_quotient_eq_pow_sublatticeExp hleO
       exact Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ (Nat.card_pos (α := 𝓀[K])).ne')
-    have hmap : Jw.map (Subalgebra.dualOrderSubmodule ℓ Λ).subtype = (w.1 • M).toSubmodule := by
+    have hmap : Jw.map (Subalgebra.dualOrderSubmodule ℓ Λ).subtype = (w.val • M).toSubmodule := by
       ext x
       simp only [Jw, Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
         Submodule.subtype_apply]
       exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, hle hx⟩, hx, rfl⟩⟩
     ⟨⟨Jw, hfin⟩, by
       have heq : submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) (⟨Jw, hfin⟩ :
-          Submodule.finiteIndexSubmodules Λ (Subalgebra.dualOrderSubmodule ℓ Λ)) = w.1 • M :=
+          Submodule.finiteIndexSubmodules Λ (Subalgebra.dualOrderSubmodule ℓ Λ)) = w.val • M :=
         OrderLattice.ext hmap
       rw [heq]
       exact (Quotient.sound (s := MulAction.orbitRel (∀ i, L i)ˣ (OrderLattice K L Λ))
-        ⟨w.1, rfl⟩).trans hMC⟩
+        ⟨w.val, rfl⟩).trans hMC⟩
   let φ : MulAction.orbitRel.Quotient (MulAction.stabilizer (∀ i, L i)ˣ M) (dualUnitSet hB M) →
       homothetyFiber K L Λ hB C :=
     Quotient.lift toFiber fun w₁ w₂ h ↦ by
       obtain ⟨g, hg⟩ := h
-      have hw : w₁.1 = g.1 * w₂.1 := (congrArg Subtype.val hg).symm
-      have hsmul : w₁.1 • M = w₂.1 • M := by
-        have hgm : g.1 • M = M := g.2
+      have hw : w₁.val = g.val * w₂.val := (congrArg Subtype.val hg).symm
+      have hsmul : w₁.val • M = w₂.val • M := by
+        have hgm : g.val • M = M := g.property
         rw [hw, mul_comm, mul_smul, hgm]
       apply Subtype.ext; apply Subtype.ext
-      change (w₁.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) =
-        (w₂.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)
+      change (w₁.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) =
+        (w₂.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)
       rw [hsmul]
   Equiv.ofBijective φ ⟨fun o₁ o₂ hφ ↦ by
     induction o₁ using Quotient.inductionOn with | h w₁ =>
     induction o₂ using Quotient.inductionOn with | h w₂ =>
-    have hJ : (w₁.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) =
-        (w₂.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) :=
-      congrArg (fun x : homothetyFiber K L Λ hB C ↦ x.1.1) hφ
-    have hle₁ : (w₁.1 • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
+    have hJ : (w₁.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) =
+        (w₂.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) :=
+      congrArg (fun x : homothetyFiber K L Λ hB C ↦ x.val.val) hφ
+    have hle₁ : (w₁.val • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
       simpa [← mul_assoc] using
-        (forall_mul_mem_dualOrderSubmodule_iff hB M w₁.1).mpr w₁.2 _ hx
-    have hle₂ : (w₂.1 • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
+        (forall_mul_mem_dualOrderSubmodule_iff hB M w₁.val).mpr w₁.property _ hx
+    have hle₂ : (w₂.val • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
       simpa [← mul_assoc] using
-        (forall_mul_mem_dualOrderSubmodule_iff hB M w₂.1).mpr w₂.2 _ hx
-    have heqM : w₁.1 • M = w₂.1 • M := by
+        (forall_mul_mem_dualOrderSubmodule_iff hB M w₂.val).mpr w₂.property _ hx
+    have heqM : w₁.val • M = w₂.val • M := by
       ext x
       constructor
       · intro hx
         have h1 : (⟨x, hle₁ hx⟩ : Subalgebra.dualOrderSubmodule ℓ Λ) ∈
-            (w₁.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) := hx
+            (w₁.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) := hx
         rw [hJ] at h1
         exact h1
       · intro hx
         have h2 : (⟨x, hle₂ hx⟩ : Subalgebra.dualOrderSubmodule ℓ Λ) ∈
-            (w₂.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) := hx
+            (w₂.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) := hx
         rw [← hJ] at h2
         exact h2
-    have hstab : w₁.1 * w₂.1⁻¹ ∈ MulAction.stabilizer (∀ i, L i)ˣ M := by
-      change (w₁.1 * w₂.1⁻¹) • M = M
+    have hstab : w₁.val * w₂.val⁻¹ ∈ MulAction.stabilizer (∀ i, L i)ˣ M := by
+      change (w₁.val * w₂.val⁻¹) • M = M
       rw [mul_comm, mul_smul, heqM, ← mul_smul, inv_mul_cancel, one_smul]
-    exact Quotient.sound ⟨⟨w₁.1 * w₂.1⁻¹, hstab⟩, Subtype.ext <| by
-      change (w₁.1 * w₂.1⁻¹) * w₂.1 = w₁.1
+    exact Quotient.sound ⟨⟨w₁.val * w₂.val⁻¹, hstab⟩, Subtype.ext <| by
+      change (w₁.val * w₂.val⁻¹) * w₂.val = w₁.val
       simp⟩,
   fun J ↦ by
-    have hrel : Quotient.mk'' (submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) J.1) =
-        Quotient.mk'' M := J.2.trans hMC.symm
+    have hrel : Quotient.mk'' (submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) J.val) =
+        Quotient.mk'' M := J.property.trans hMC.symm
     obtain ⟨u, hu⟩ := Quotient.eq''.mp hrel
-    have hu' : u • M = submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) J.1 := hu
+    have hu' : u • M = submoduleToOrderLattice (Subalgebra.dualOrderSubmodule ℓ Λ) J.val := hu
     have hu_mem : (u : ∀ i, L i) ∈ (dualOrderLattice hB M).toSubmodule := by
       rw [← forall_mul_mem_dualOrderSubmodule_iff hB M]
       intro m hm
@@ -925,9 +932,9 @@ noncomputable def homothetyFiberEquiv (Λ : Subalgebra 𝒪[K] (∀ i, L i))
         rw [mem_smul_orderLattice_iff]; simpa [← mul_assoc] using hm
       rw [hu'] at h1
       obtain ⟨y, _, hyx⟩ := h1
-      exact hyx ▸ y.2
+      exact hyx ▸ y.property
     refine ⟨⟦⟨u, hu_mem⟩⟧, Subtype.ext <| Subtype.ext ?_⟩
-    change (u • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) = J.1.1
+    change (u • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ) = J.val.val
     rw [hu']
     ext y
     simp only [submoduleToOrderLattice, Submodule.submoduleOf, Submodule.mem_comap,
@@ -1055,7 +1062,7 @@ theorem finite_homothetyClass [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
       obtain ⟨y, hy, hyx⟩ := hmk
       have hdiff : (⟨x, hxOL⟩ : OL) - y ∈ 𝔣.submoduleOf OL :=
         (Submodule.Quotient.eq (𝔣.submoduleOf OL)).mp hyx.symm
-      have hx_eq : x = y.1 + (x - y.1) := by ring
+      have hx_eq : x = y.val + (x - y.val) := by ring
       rw [hx_eq]
       exact (rep C₂).toSubmodule.add_mem hy (hrep_ge C₂ hdiff)
     · intro hx
@@ -1065,7 +1072,7 @@ theorem finite_homothetyClass [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
       obtain ⟨y, hy, hyx⟩ := hmk
       have hdiff : (⟨x, hxOL⟩ : OL) - y ∈ 𝔣.submoduleOf OL :=
         (Submodule.Quotient.eq (𝔣.submoduleOf OL)).mp hyx.symm
-      have hx_eq : x = y.1 + (x - y.1) := by ring
+      have hx_eq : x = y.val + (x - y.val) := by ring
       rw [hx_eq]
       exact (rep C₁).toSubmodule.add_mem hy (hrep_ge C₁ hdiff)
   rw [← hrep_mk C₁, ← hrep_mk C₂, OrderLattice.ext hsub_eq]
@@ -1156,38 +1163,38 @@ theorem natCard_quotient_homothetyFiberEquiv [Fintype ι] (Λ : Subalgebra 𝒪[
     [Submodule.IsFullLattice K Λ.toSubmodule] {ℓ : (∀ i, L i) →ₗ[K] K}
     (hB : ℓ.mulBilinForm.Nondegenerate) {C : HomothetyClass K L Λ}
     (M : OrderLattice K L Λ) (hMC : Quotient.mk'' M = C) (w : dualUnitSet hB M)
-    (hw : (w.1 : ∀ i, L i) ∈ prodIntegerOrder K L) :
+    (hw : (w.val : ∀ i, L i) ∈ prodIntegerOrder K L) :
     ∃ k : ℕ,
       (k : ℤ) = relLatticeExp K ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K])
           (M.toSubmodule.restrictScalars 𝒪[K]) +
         ↑(∑ i : ι, TauCeti.inertiaDegree K (L i) *
           (IsDiscreteValuationRing.addVal 𝒪[L i]
-            ⟨(w.1 : ∀ j, L j) i, (mem_prodIntegerOrder_iff K L).mp hw i⟩).toNat) ∧
+            ⟨(w.val : ∀ j, L j) i, (mem_prodIntegerOrder_iff K L).mp hw i⟩).toNat) ∧
       Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸
-          (homothetyFiberEquiv Λ hB M hMC ⟦w⟧).1.1) = (Nat.card 𝓀[K]) ^ k := by
+          (homothetyFiberEquiv Λ hB M hMC ⟦w⟧).val.val) = (Nat.card 𝓀[K]) ^ k := by
   let _ : Submodule.IsFullLattice K ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K]) :=
     Submodule.isLattice_dualSubmodule hB Λ.toSubmodule
-  have hleΛ : (w.1 • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
-    have hx' : (↑w.1⁻¹ : ∀ i, L i) * x ∈ M.toSubmodule := hx
-    have hmul := (forall_mul_mem_dualOrderSubmodule_iff hB M w.1).mpr w.2 _ hx'
+  have hleΛ : (w.val • M).toSubmodule ≤ Subalgebra.dualOrderSubmodule ℓ Λ := fun x hx ↦ by
+    have hx' : (↑w.val⁻¹ : ∀ i, L i) * x ∈ M.toSubmodule := hx
+    have hmul := (forall_mul_mem_dualOrderSubmodule_iff hB M w.val).mpr w.property _ hx'
     simpa [← mul_assoc] using hmul
-  have hle : (w.1 • M).toSubmodule.restrictScalars 𝒪[K] ≤
+  have hle : (w.val • M).toSubmodule.restrictScalars 𝒪[K] ≤
       (Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K] := hleΛ
   refine ⟨sublatticeExp K hle, ?_, ?_⟩
   · rw [← relLatticeExp_of_le hle,
       relLatticeExp_add ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K])
-        (M.toSubmodule.restrictScalars 𝒪[K]) ((w.1 • M).toSubmodule.restrictScalars 𝒪[K])]
+        (M.toSubmodule.restrictScalars 𝒪[K]) ((w.val • M).toSubmodule.restrictScalars 𝒪[K])]
     congr 1
     have hsmul := relLatticeExp_self_unit_smul (K := K) (L := L)
-      (M.toSubmodule.restrictScalars 𝒪[K]) w.1 hw
+      (M.toSubmodule.restrictScalars 𝒪[K]) w.val hw
     simpa [restrictScalars_smul_orderLattice] using hsmul
   · change Nat.card (Subalgebra.dualOrderSubmodule ℓ Λ ⧸
-      (w.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)) =
+      (w.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)) =
         (Nat.card 𝓀[K]) ^ sublatticeExp K hle
     have eQ : (Subalgebra.dualOrderSubmodule ℓ Λ ⧸
-          (w.1 • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)) ≃
+          (w.val • M).toSubmodule.submoduleOf (Subalgebra.dualOrderSubmodule ℓ Λ)) ≃
         (((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K]) ⧸
-          ((w.1 • M).toSubmodule.restrictScalars 𝒪[K]).submoduleOf
+          ((w.val • M).toSubmodule.restrictScalars 𝒪[K]).submoduleOf
             ((Subalgebra.dualOrderSubmodule ℓ Λ).restrictScalars 𝒪[K])) :=
       Quotient.congr (Equiv.refl _) fun _ _ ↦ Iff.rfl
     rw [Nat.card_congr eQ]
@@ -1210,7 +1217,7 @@ theorem natCard_homothetyClass_padic_three :
       have h1 : (1 : Submodule OL (Fin 1 → ℚ_[3])).restrictScalars 𝒪[ℚ_[3]] = OL.toSubmodule := by
         ext x
         simp only [Submodule.restrictScalars_mem, Submodule.mem_one, Subalgebra.mem_toSubmodule]
-        exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+        exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
       rw [h1]
       exact instIsLatticeProdIntegerOrder ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3])⟩
   have hsub : ∀ C : HomothetyClass ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3]) OL, C = Quotient.mk'' M_OL := by
@@ -1230,7 +1237,7 @@ theorem natCard_homothetyClass_padic_three :
           ext y
           simp only [M_OL, Submodule.restrictScalars_mem, Submodule.mem_one,
             Subalgebra.mem_toSubmodule]
-          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.2, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
+          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
         rw [h1]
       exact hx
     rw [hM_eq]

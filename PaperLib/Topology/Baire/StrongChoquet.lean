@@ -48,9 +48,9 @@ $(0, 1)$, and $\mathbb{Q}$.
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:choquet-banach-mazur-games}`): strong Choquet topological games and
+- Subsection: strong Choquet topological games and
   spaces.
-- Definition (`\label{def:banach-mazur-choquet-games}`):
+- Definition:
   `TopologicalSpace.StrongChoquetStrategy`, `TopologicalSpace.StrongChoquetStrategy.instInhabited`,
   `TopologicalSpace.StrongChoquetStrategy.IsWinning`,
   `TopologicalSpace.StrongChoquetStrategy.isWinning_def`,
@@ -59,7 +59,7 @@ $(0, 1)$, and $\mathbb{Q}$.
   `TopologicalSpace.StrongChoquetStrategy.isWinning_iff_iInter_nonempty`,
   `TopologicalSpace.IsStrongChoquetSpace`, `TopologicalSpace.isStrongChoquetSpace_iff`,
   `TopologicalSpace.instIsStrongChoquetSpaceOfIsEmpty`.
-- Theorem (`\label{thm:choquet-and-strong-choquet-permanence}`):
+- Theorem:
   `TopologicalSpace.IsStrongChoquetSpace.isChoquetSpace`,
   `TopologicalSpace.IsStrongChoquetSpace.of_completelyPseudoMetrizable`,
   `TopologicalSpace.IsStrongChoquetSpace.of_r1Space_locallyCompactSpace`,
@@ -67,11 +67,17 @@ $(0, 1)$, and $\mathbb{Q}$.
   `Homeomorph.mapStrongChoquetStrategy_def`, `Homeomorph.mapStrongChoquetStrategy_move`,
   `Homeomorph.isStrongChoquetSpace`, `Homeomorph.isStrongChoquetSpace_iff`,
   `IsGδ.isStrongChoquetSpace`, `IsOpen.isStrongChoquetSpace`.
-- Proposition (`\label{prop:choquet-game-witnesses}`):
+- Proposition:
   `TopologicalSpace.isStrongChoquetSpace_real_prod_real`,
   `TopologicalSpace.isChoquetSpace_real_prod_real`, `TopologicalSpace.nontrivial_Ioo_zero_one`,
   `TopologicalSpace.isStrongChoquetSpace_Ioo_zero_one`,
   `TopologicalSpace.isChoquetSpace_Ioo_zero_one`, `TopologicalSpace.not_isStrongChoquetSpace_rat`.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,9 +455,9 @@ theorem IsGδ.isStrongChoquetSpace [IsStrongChoquetSpace X] {s : Set X} (hs : Is
   obtain ⟨τX, hτX⟩ := IsStrongChoquetSpace.exists_winningStrategy (X := X)
   obtain ⟨Gs, hGs_open, hs_eq⟩ := hs.eq_iInter_nat
   let G : ℕ → Opens X := fun n ↦ ⟨Gs n, hGs_open n⟩
-  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let stepFn : List (X × Opens X) → s × Opens s → X × Opens X := fun acc p ↦
-    (p.1.1, liftSubspaceOpen p.2 ⊓ G acc.length ⊓ (if acc.isEmpty then ⊤ else τX.move acc))
+    (p.1.val, liftSubspaceOpen p.2 ⊓ G acc.length ⊓ (if acc.isEmpty then ⊤ else τX.move acc))
   let rawMove : List (s × Opens s) → Opens s :=
     fun l ↦ Opens.comap valMap (τX.move (choquetScanMoves stepFn l))
   let τs : StrongChoquetStrategy s :=
@@ -466,66 +472,66 @@ theorem IsGδ.isStrongChoquetSpace [IsStrongChoquetSpace X] {s : Set X} (hs : Is
   let U : ℕ → Opens X := fun n ↦
     (stepFn (choquetScanMoves stepFn (List.ofFn (fun j : Fin n ↦ (x j, u j)))) (x n, u n)).2
   have hsim : ∀ n, choquetScanMoves stepFn (List.ofFn (fun i : Fin n ↦ (x i, u i))) =
-      List.ofFn (fun i : Fin n ↦ ((x i).1, U i)) :=
+      List.ofFn (fun i : Fin n ↦ ((x i).val, U i)) :=
     fun n ↦ choquetScanMoves_ofFn stepFn (fun m ↦ (x m, u m)) n
   have hUn_eq : ∀ n, U n = liftSubspaceOpen (u n) ⊓ G n ⊓
-      (if n = 0 then ⊤ else τX.move (List.ofFn (fun i : Fin n ↦ ((x i).1, U i)))) := fun n ↦ by
+      (if n = 0 then ⊤ else τX.move (List.ofFn (fun i : Fin n ↦ ((x i).val, U i)))) := fun n ↦ by
     dsimp only [U, stepFn]
     rw [choquetScanMoves_length, List.length_ofFn, hsim n]
     cases n with
     | zero => simp only [List.ofFn_zero, List.isEmpty_nil, ↓reduceIte]
     | succ k =>
-      have hne : (List.ofFn (fun i : Fin (k + 1) ↦ ((x i).1, U i))).isEmpty = false := by simp
+      have hne : (List.ofFn (fun i : Fin (k + 1) ↦ ((x i).val, U i))).isEmpty = false := by simp
       rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero,
         and_false]
       rfl
-  have hraw_eq : ∀ n, (x n).1 ∈ U n →
+  have hraw_eq : ∀ n, (x n).val ∈ U n →
       rawMove (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) =
         τs.move (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) := fun n hxn ↦ by
     have hmem : x n ∈ rawMove (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) := by
-      change (x n).1 ∈
+      change (x n).val ∈
         τX.move (choquetScanMoves stepFn (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))))
       rw [hsim (n + 1), List.ofFn_succ', List.concat_eq_append]
-      exact τX.mem_move_concat _ (x n).1 (U n) hxn
+      exact τX.mem_move_concat _ (x n).val (U n) hxn
     have hle : rawMove (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) ≤ u n := by
       have hleX :
           τX.move (choquetScanMoves stepFn (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i)))) ≤
           liftSubspaceOpen (u n) := by
         rw [hsim (n + 1), List.ofFn_succ', List.concat_eq_append]
-        exact (τX.move_concat_le _ (x n).1 (U n) hxn).trans
+        exact (τX.move_concat_le _ (x n).val (U n) hxn).trans
           (hUn_eq n ▸ inf_le_left.trans inf_le_left)
       exact (Opens.comap_mono valMap hleX).trans (comap_liftSubspaceOpen (u n)).le
     have hlast : (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))).getLast? = some (x n, u n) := by
       rw [List.ofFn_succ', List.concat_eq_append, List.getLast?_concat]; rfl
     simp only [τs, hlast, hmem, hle, and_self, ↓reduceIte]
-  have hU_valid : ∀ n, (x n).1 ∈ U n ∧
+  have hU_valid : ∀ n, (x n).val ∈ U n ∧
       rawMove (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) =
         τs.move (List.ofFn (fun i : Fin (n + 1) ↦ (x i, u i))) := fun n ↦ by
     induction n with
     | zero =>
-      have hx0 : (x 0).1 ∈ U 0 := by
+      have hx0 : (x 0).val ∈ U 0 := by
         rw [hUn_eq 0]
-        exact ⟨⟨mem_liftSubspaceOpen (hxu 0), mem_iInter.mp (hs_eq ▸ (x 0).2) 0⟩, trivial⟩
+        exact ⟨⟨mem_liftSubspaceOpen (hxu 0), mem_iInter.mp (hs_eq ▸ (x 0).property) 0⟩, trivial⟩
       exact ⟨hx0, hraw_eq 0 hx0⟩
     | succ k ih =>
       have hxk_prev :
-          (x (k + 1)).1 ∈ τX.move (List.ofFn (fun i : Fin (k + 1) ↦ ((x i).1, U i))) := by
+          (x (k + 1)).val ∈ τX.move (List.ofFn (fun i : Fin (k + 1) ↦ ((x i).val, U i))) := by
         have h1 : x (k + 1) ∈ rawMove (List.ofFn (fun i : Fin (k + 1) ↦ (x i, u i))) :=
           ih.2 ▸ hstep k (hxu (k + 1))
         rwa [← hsim (k + 1)]
-      have hxk : (x (k + 1)).1 ∈ U (k + 1) := by
+      have hxk : (x (k + 1)).val ∈ U (k + 1) := by
         rw [hUn_eq (k + 1)]
         exact ⟨⟨mem_liftSubspaceOpen (hxu (k + 1)),
-          mem_iInter.mp (hs_eq ▸ (x (k + 1)).2) (k + 1)⟩,
+          mem_iInter.mp (hs_eq ▸ (x (k + 1)).property) (k + 1)⟩,
           by simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; exact hxk_prev⟩
       exact ⟨hxk, hraw_eq (k + 1) hxk⟩
-  have hUX_step : ∀ n, U (n + 1) ≤ τX.move (List.ofFn (fun i : Fin (n + 1) ↦ ((x i).1, U i))) :=
+  have hUX_step : ∀ n, U (n + 1) ≤ τX.move (List.ofFn (fun i : Fin (n + 1) ↦ ((x i).val, U i))) :=
     fun n ↦ by rw [hUn_eq (n + 1)]; simp
-  obtain ⟨z, hz⟩ := hτX (fun n ↦ (x n).1) U (fun n ↦ (hU_valid n).1) hUX_step
+  obtain ⟨z, hz⟩ := hτX (fun n ↦ (x n).val) U (fun n ↦ (hU_valid n).1) hUX_step
   have hzs : z ∈ s := hs_eq ▸ mem_iInter.mpr fun n ↦ by
-    have hleU : τX.move (List.ofFn (fun i : Fin (n + 1) ↦ ((x i).1, U i))) ≤ U n := by
+    have hleU : τX.move (List.ofFn (fun i : Fin (n + 1) ↦ ((x i).val, U i))) ≤ U n := by
       rw [List.ofFn_succ', List.concat_eq_append]
-      exact τX.move_concat_le _ (x n).1 (U n) (hU_valid n).1
+      exact τX.move_concat_le _ (x n).val (U n) (hU_valid n).1
     exact (hUn_eq n ▸ inf_le_left.trans inf_le_right : U n ≤ G n) (hleU (mem_iInter.mp hz n))
   refine ⟨⟨z, hzs⟩, mem_iInter.mpr fun n ↦ ?_⟩
   rw [← (hU_valid n).2]

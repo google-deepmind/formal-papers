@@ -46,6 +46,11 @@ W. T. Gowers and T. Karam (*Electron. J. Combin.* 30 (2023), no. 3, Paper No. 3.
   `ZMod.not_norm_expect_stdAddChar_mul_of_card_one_zmod_three`,
   `ZMod.not_norm_expect_stdAddChar_mul_of_zero_zmod_three`,
   `LinearMap.abs_cubeDensity_bool_witness_zmod_five`: concrete witnesses on `ZMod 3` and `ZMod 5`.
+
+## References
+
+* Thomas Karam, *On small densities defined without pseudorandomness*, arXiv:2405.04391 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,20 +150,20 @@ private lemma sum_one_sub_cos_shiftAngle_ge {p : ℕ} [Fact p.Prime]
   let U : Finset (ℝ ×ₗ ℕ) := T.map emb
   have hU_card : U.card = T.card := Finset.card_map emb
   let e : Fin T.card ↪o ℝ ×ₗ ℕ := U.orderEmbOfFin hU_card
-  have hbound : ∀ j : Fin T.card, (j.1 : ℝ) * (Real.pi / p) ≤ (ofLex (e j)).1 := by
+  have hbound : ∀ j : Fin T.card, (j.val : ℝ) * (Real.pi / p) ≤ (ofLex (e j)).1 := by
     intro j
     by_contra hlt
     push Not at hlt
-    let B : Finset (ZMod p) := T.filter fun v ↦ |shiftAngle p θ v| < (j.1 : ℝ) * (Real.pi / p)
-    let g : Fin (j.1 + 1) → ℝ ×ₗ ℕ := fun t ↦ e ⟨t.1, by omega⟩
+    let B : Finset (ZMod p) := T.filter fun v ↦ |shiftAngle p θ v| < (j.val : ℝ) * (Real.pi / p)
+    let g : Fin (j.val + 1) → ℝ ×ₗ ℕ := fun t ↦ e ⟨t.val, by omega⟩
     have hg_inj : Function.Injective g := fun _ _ h ↦
       Fin.ext (by simpa [g] using congrArg Fin.val (e.injective h))
     have hsub : Finset.univ.image g ⊆ B.map emb := by
       intro x hx
       obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hx
-      let i : Fin T.card := ⟨t.1, by omega⟩
+      let i : Fin T.card := ⟨t.val, by omega⟩
       obtain ⟨v, hvT, hv_eq⟩ := Finset.mem_map.mp (Finset.orderEmbOfFin_mem U hU_card i)
-      have hij : i ≤ j := Fin.le_def.mpr (Nat.lt_succ_iff.mp t.2)
+      have hij : i ≤ j := Fin.le_def.mpr (Nat.lt_succ_iff.mp t.isLt)
       have hfst' : (ofLex (e i)).1 ≤ (ofLex (e j)).1 := by
         rcases Prod.Lex.le_iff.mp (e.monotone hij) with h | ⟨h, _⟩
         · exact h.le
@@ -166,11 +171,11 @@ private lemma sum_one_sub_cos_shiftAngle_ge {p : ℕ} [Fact p.Prime]
       have hv_fst : |shiftAngle p θ v| = (ofLex (e i)).1 := by rw [← hv_eq]; rfl
       exact Finset.mem_map.mpr
         ⟨v, Finset.mem_filter.mpr ⟨hvT, (hv_fst ▸ hfst').trans_lt hlt⟩, hv_eq⟩
-    have hcard_le : j.1 + 1 ≤ B.card :=
+    have hcard_le : j.val + 1 ≤ B.card :=
       (by rw [Finset.card_image_of_injective _ hg_inj, Finset.card_univ, Fintype.card_fin] :
-        j.1 + 1 = (Finset.univ.image g).card).trans_le
+        j.val + 1 = (Finset.univ.image g).card).trans_le
         ((Finset.card_le_card hsub).trans_eq (Finset.card_map emb))
-    have hB_le := card_filter_abs_shiftAngle_lt_le T θ j.1
+    have hB_le := card_filter_abs_shiftAngle_lt_le T θ j.val
     dsimp only [B] at hcard_le
     omega
   have hp_pos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).pos
@@ -178,12 +183,12 @@ private lemma sum_one_sub_cos_shiftAngle_ge {p : ℕ} [Fact p.Prime]
     (T.card : ℝ) / (p : ℝ) ^ 2
         ≤ (2 * ∑ j ∈ Finset.range T.card, (j : ℝ) ^ 2) / (p : ℝ) ^ 2 :=
           div_le_div_of_nonneg_right (by exact_mod_cast two_mul_sum_sq_ge hT) (by positivity)
-    _ = ∑ j : Fin T.card, 2 / Real.pi ^ 2 * ((j.1 : ℝ) * (Real.pi / p)) ^ 2 := by
+    _ = ∑ j : Fin T.card, 2 / Real.pi ^ 2 * ((j.val : ℝ) * (Real.pi / p)) ^ 2 := by
           rw [Finset.mul_sum, Finset.sum_div, ← Fin.sum_univ_eq_sum_range]
           exact Finset.sum_congr rfl fun j _ ↦ by field_simp [Real.pi_ne_zero]
     _ ≤ ∑ j : Fin T.card, 2 / Real.pi ^ 2 * ((ofLex (e j)).1) ^ 2 := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
-          have hnonneg : 0 ≤ (j.1 : ℝ) * (Real.pi / p) := by positivity
+          have hnonneg : 0 ≤ (j.val : ℝ) * (Real.pi / p) := by positivity
           gcongr
           exact hbound j
     _ = ∑ v ∈ T, 2 / Real.pi ^ 2 * (shiftAngle p θ v) ^ 2 := by

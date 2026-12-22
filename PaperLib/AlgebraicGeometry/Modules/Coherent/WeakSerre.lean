@@ -395,15 +395,15 @@ private lemma isCoherent_tensorObj_spec {R : CommRingCat.{u}} (F M : (Spec R).Mo
 is coherent on `X`, then `F ⊗ M` is coherent on `X`. -/
 instance instIsCoherentTensorObj {X : Scheme.{u}} (F M : X.Modules) [F.IsFinitePresentation]
     [M.IsCoherent] : (F ⊗ M).IsCoherent := by
-  refine (isCoherent_iff_of_iSup_eq_top (F ⊗ M) (fun U : X.affineOpens ↦ U.1)
+  refine (isCoherent_iff_of_iSup_eq_top (F ⊗ M) (fun U : X.affineOpens ↦ U.val)
     (iSup_affineOpens_eq_top X)).mpr fun U ↦ ?_
-  have hU : IsAffineOpen U.1 := U.2
+  have hU : IsAffineOpen U.val := U.property
   have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
   let eμSpec : F.restrict hU.fromSpec ⊗ M.restrict hU.fromSpec ≅ (F ⊗ M).restrict hU.fromSpec :=
     asIso (Functor.LaxMonoidal.μ (restrictFunctor hU.fromSpec) F M)
   have : ((F ⊗ M).restrict hU.fromSpec).IsCoherent :=
     @IsCoherent.of_iso _ _ _ eμSpec (isCoherent_tensorObj_spec _ _)
-  let eComp : ((F ⊗ M).restrict hU.fromSpec).restrict hU.isoSpec.hom ≅ (F ⊗ M).restrict U.1.ι :=
+  let eComp : ((F ⊗ M).restrict hU.fromSpec).restrict hU.isoSpec.hom ≅ (F ⊗ M).restrict U.val.ι :=
     ((restrictFunctorComp hU.isoSpec.hom hU.fromSpec).app (F ⊗ M)).symm ≪≫
       (restrictFunctorCongr hU.isoSpec_hom_fromSpec).app (F ⊗ M)
   exact IsCoherent.of_iso eComp
@@ -455,24 +455,25 @@ private lemma isIso_restrictFunctor_ihomComparison_of_isIso {Y X : Scheme.{u}} (
 is coherent on `X`, then `((ihom F).obj M)` is coherent on `X`. -/
 instance instIsCoherentIhomObj {X : Scheme.{u}} (F M : X.Modules) [F.IsFinitePresentation]
     [M.IsCoherent] : ((ihom F).obj M).IsCoherent := by
-  refine (isCoherent_iff_of_iSup_eq_top ((ihom F).obj M) (fun U : X.affineOpens ↦ U.1)
+  refine (isCoherent_iff_of_iSup_eq_top ((ihom F).obj M) (fun U : X.affineOpens ↦ U.val)
     (iSup_affineOpens_eq_top X)).mpr fun U ↦ ?_
-  have hU : IsAffineOpen U.1 := U.2
-  let eU : (((ihom F).obj M).restrict U.1.ι) ≅ (ihom (F.restrict U.1.ι)).obj (M.restrict U.1.ι) :=
-    asIso (((restrictFunctor U.1.ι).ihomComparison F).app M)
+  have hU : IsAffineOpen U.val := U.property
+  let eU : (((ihom F).obj M).restrict U.val.ι) ≅ (ihom (F.restrict U.val.ι)).obj
+      (M.restrict U.val.ι) :=
+    asIso (((restrictFunctor U.val.ι).ihomComparison F).app M)
   have hIsoSpec :
-      IsIso (((restrictFunctor hU.isoSpec.inv).ihomComparison (F.restrict U.1.ι)).app
-        (M.restrict U.1.ι)) :=
+      IsIso (((restrictFunctor hU.isoSpec.inv).ihomComparison (F.restrict U.val.ι)).app
+        (M.restrict U.val.ι)) :=
     isIso_restrictFunctor_ihomComparison_of_isIso hU.isoSpec.inv _ _
   let eSpec :
-      ((ihom (F.restrict U.1.ι)).obj (M.restrict U.1.ι)).restrict hU.isoSpec.inv ≅
-        (ihom ((F.restrict U.1.ι).restrict hU.isoSpec.inv)).obj
-          ((M.restrict U.1.ι).restrict hU.isoSpec.inv) :=
+      ((ihom (F.restrict U.val.ι)).obj (M.restrict U.val.ι)).restrict hU.isoSpec.inv ≅
+        (ihom ((F.restrict U.val.ι).restrict hU.isoSpec.inv)).obj
+          ((M.restrict U.val.ι).restrict hU.isoSpec.inv) :=
     @asIso _ _ _ _ _ hIsoSpec
   have hCohSpec :
-      (((ihom (F.restrict U.1.ι)).obj (M.restrict U.1.ι)).restrict hU.isoSpec.inv).IsCoherent :=
+      (((ihom (F.restrict U.val.ι)).obj (M.restrict U.val.ι)).restrict hU.isoSpec.inv).IsCoherent :=
     @IsCoherent.of_iso _ _ _ eSpec.symm (isCoherent_ihom_spec _ _)
-  have hCohU : ((ihom (F.restrict U.1.ι)).obj (M.restrict U.1.ι)).IsCoherent :=
+  have hCohU : ((ihom (F.restrict U.val.ι)).obj (M.restrict U.val.ι)).IsCoherent :=
     (isCoherent_restrict_iff_of_isIso _ hU.isoSpec.inv).mp hCohSpec
   exact @IsCoherent.of_iso _ _ _ eU.symm hCohU
 

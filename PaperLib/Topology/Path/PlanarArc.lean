@@ -73,6 +73,11 @@ pairwise disjoint planar Jordan arcs.
   `Complex.not_isConnected_compl_upperSemicircle_union_lowerSemicircle`,
   `Complex.exists_pair_isJordanArc_not_isConnected_compl`,
   `Complex.isJordanArc_parallel_segments_witness`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,14 +125,14 @@ theorem isJordanArc_iff_nonempty_homeomorph_unitInterval {K : Set ℂ} :
   rintro ⟨e⟩
   refine ⟨(e 0 : ℂ), (e 1 : ℂ),
     { toFun := fun t ↦ (e t : ℂ)
-      continuous_toFun := continuous_subtype_val.comp e.continuous
+      continuous_toFun := continuous_subtypeVal.comp e.continuous
       source' := rfl
       target' := rfl },
     Subtype.val_injective.comp e.injective, ?_⟩
   ext z
   constructor
   · rintro ⟨t, rfl⟩
-    exact (e t).2
+    exact (e t).property
   · intro hz
     refine ⟨e.symm ⟨z, hz⟩, ?_⟩
     exact congrArg Subtype.val (e.apply_symm_apply ⟨z, hz⟩)
@@ -139,7 +144,7 @@ theorem isJordanArc_of_continuousOn_injOn_Icc {a b : ℝ} (hab : a < b) {f : ℝ
     IsJordanArc (f '' Icc a b) := by
   let φ : I → ℝ := fun t ↦ (1 - (t : ℝ)) * a + (t : ℝ) * b
   have hφ_mem : ∀ t : I, φ t ∈ Icc a b := fun t ↦ by
-    refine ⟨?_, ?_⟩ <;> nlinarith [t.2.1, t.2.2, hab]
+    refine ⟨?_, ?_⟩ <;> nlinarith [t.property.1, t.property.2, hab]
   have hφ_cont : Continuous φ := by fun_prop
   have hφ_inj : Injective φ := fun s t hst ↦ by
     have hmul : ((s : ℝ) - (t : ℝ)) * (b - a) = 0 := by dsimp [φ] at hst; linarith
@@ -260,7 +265,7 @@ theorem IsJordanArc.interior_eq_empty {K : Set ℂ} (hK : IsJordanArc K) : inter
   obtain ⟨s, rfl⟩ := mem_range.mp (hr_sub (mem_ball_self hr_pos))
   have hs_cl : s ∈ closure (Ioo (0 : I) 1) := by
     rw [closure_Ioo zero_ne_one]
-    exact s.2
+    exact s.property
   obtain ⟨t, ht_ball, ht_Ioo⟩ := mem_closure_iff.mp hs_cl (γ ⁻¹' ball (γ s) r)
     (isOpen_ball.preimage γ.continuous) (mem_ball_self hr_pos)
   obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp (isOpen_ball.mem_nhds ht_ball)
@@ -278,8 +283,8 @@ theorem IsJordanArc.interior_eq_empty {K : Set ℂ} (hK : IsJordanArc K) : inter
   have hε_le_t : ε ≤ (t : ℝ) := (min_le_left _ _).trans (min_le_left _ _)
   have hε_le_one_sub : ε ≤ 1 - (t : ℝ) := (min_le_left _ _).trans (min_le_right _ _)
   have hε_lt_eta : ε < η := (min_le_right _ _).trans_lt (half_lt_self hη_pos)
-  let u₁ : I := ⟨(t : ℝ) - ε, sub_nonneg.mpr hε_le_t, by linarith [t.2.2]⟩
-  let u₂ : I := ⟨(t : ℝ) + ε, by linarith [t.2.1], by linarith⟩
+  let u₁ : I := ⟨(t : ℝ) - ε, sub_nonneg.mpr hε_le_t, by linarith [t.property.2]⟩
+  let u₂ : I := ⟨(t : ℝ) + ε, by linarith [t.property.1], by linarith⟩
   have hu₁_lt : u₁ < t := show (t : ℝ) - ε < (t : ℝ) by linarith
   have hu₂_gt : t < u₂ := show (t : ℝ) < (t : ℝ) + ε by linarith
   have hu₁_ball : u₁ ∈ ball t η := by

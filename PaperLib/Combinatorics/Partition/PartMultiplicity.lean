@@ -35,6 +35,11 @@ principle for sign-reversing involutions on finite sets.
 - `Finset.sum_eq_card_fixedPoints_of_signReversing`,
   `Finset.sum_eq_zero_of_fixedPointFree_signReversing`: cancellation principle for sign-reversing
   involutions on finite sets.
+
+## References
+
+* Bruce E. Sagan, *Rooted partitions and number-theoretic functions*, arXiv:2310.19098 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,13 +159,13 @@ bijection with partitions of `n - m * k` via removing and adjoining `Multiset.re
 def partitionWithCountGeEquiv {n m k : ℕ} (hk : 0 < k) (hmk : m * k ≤ n) :
     {p : n.Partition // m ≤ p.parts.count k} ≃ (n - m * k).Partition where
   toFun p :=
-    { parts := p.1.parts - Multiset.replicate m k
-      parts_pos := fun hi ↦ p.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
+    { parts := p.val.parts - Multiset.replicate m k
+      parts_pos := fun hi ↦ p.val.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
       parts_sum := by
-        have hsub : Multiset.replicate m k ≤ p.1.parts :=
-          Multiset.le_count_iff_replicate_le.mp p.2
-        have hsum : (p.1.parts - Multiset.replicate m k).sum + m * k = n := by
-          simpa [p.1.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hsub)
+        have hsub : Multiset.replicate m k ≤ p.val.parts :=
+          Multiset.le_count_iff_replicate_le.mp p.property
+        have hsum : (p.val.parts - Multiset.replicate m k).sum + m * k = n := by
+          simpa [p.val.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hsub)
         omega }
   invFun q :=
     ⟨{ parts := q.parts + Multiset.replicate m k
@@ -173,21 +178,21 @@ def partitionWithCountGeEquiv {n m k : ℕ} (hk : 0 < k) (hmk : m * k ≤ n) :
          omega },
       by simp⟩
   left_inv p := Subtype.ext <| Nat.Partition.ext <|
-    Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.2)
+    Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp p.property)
   right_inv q := Nat.Partition.ext <| add_tsub_cancel_right q.parts (Multiset.replicate m k)
 
 /-- Applying `partitionWithCountGeEquiv` subtracts `Multiset.replicate m k` from the parts. -/
 @[simp]
 theorem partitionWithCountGeEquiv_apply_parts {n m k : ℕ} (hk : 0 < k) (hmk : m * k ≤ n)
     (p : {p : n.Partition // m ≤ p.parts.count k}) :
-    (partitionWithCountGeEquiv hk hmk p).parts = p.1.parts - Multiset.replicate m k :=
+    (partitionWithCountGeEquiv hk hmk p).parts = p.val.parts - Multiset.replicate m k :=
   rfl
 
 /-- Applying `(partitionWithCountGeEquiv hk hmk).symm` adjoins `Multiset.replicate m k`. -/
 @[simp]
 theorem partitionWithCountGeEquiv_symm_apply_parts {n m k : ℕ} (hk : 0 < k) (hmk : m * k ≤ n)
     (q : (n - m * k).Partition) :
-    ((partitionWithCountGeEquiv hk hmk).symm q).1.parts = q.parts + Multiset.replicate m k :=
+    ((partitionWithCountGeEquiv hk hmk).symm q).val.parts = q.parts + Multiset.replicate m k :=
   rfl
 
 /-- For `0 < k` and `m * k ≤ n`, the number of partitions of `n` in which `k` occurs at least `m`
@@ -458,89 +463,90 @@ def fineStanleyEquiv {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
       {pm : n.Partition × ℕ // pm.2 ∈ pm.1.parts.toFinset ∧ k ≤ pm.1.parts.count pm.2} where
   toFun pm :=
     let q : n.Partition :=
-      { parts := pm.1.1.parts - Multiset.replicate pm.1.2 k + Multiset.replicate k pm.1.2
+      { parts := pm.val.1.parts - Multiset.replicate pm.val.2 k + Multiset.replicate k pm.val.2
         parts_pos := fun hi ↦ by
           rcases Multiset.mem_add.mp hi with hsub | hrep
-          · exact pm.1.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hsub)
-          · have hxeq : _ = pm.1.2 := (Multiset.mem_replicate.mp hrep).2
-            have hm1 := pm.2.1
+          · exact pm.val.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hsub)
+          · have hxeq : _ = pm.val.2 := (Multiset.mem_replicate.mp hrep).2
+            have hm1 := pm.property.1
             omega
         parts_sum := by
-          have hle : Multiset.replicate pm.1.2 k ≤ pm.1.1.parts :=
-            Multiset.le_count_iff_replicate_le.mp pm.2.2
-          have hsum : (pm.1.1.parts - Multiset.replicate pm.1.2 k).sum + pm.1.2 * k = n := by
-            simpa [pm.1.1.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hle)
-          rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, Nat.mul_comm k pm.1.2]
+          have hle : Multiset.replicate pm.val.2 k ≤ pm.val.1.parts :=
+            Multiset.le_count_iff_replicate_le.mp pm.property.2
+          have hsum : (pm.val.1.parts - Multiset.replicate pm.val.2 k).sum + pm.val.2 * k = n := by
+            simpa [pm.val.1.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hle)
+          rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, Nat.mul_comm k pm.val.2]
           exact hsum }
-    have hcnt : k ≤ q.parts.count pm.1.2 := by
-      change k ≤ (pm.1.1.parts - Multiset.replicate pm.1.2 k + Multiset.replicate k pm.1.2).count
-        pm.1.2
+    have hcnt : k ≤ q.parts.count pm.val.2 := by
+      change k ≤ (pm.val.1.parts - Multiset.replicate pm.val.2 k +
+        Multiset.replicate k pm.val.2).count
+        pm.val.2
       simp
-    have hmem : pm.1.2 ∈ q.parts.toFinset :=
+    have hmem : pm.val.2 ∈ q.parts.toFinset :=
       Multiset.mem_toFinset.mpr (Multiset.count_pos.mp (lt_of_lt_of_le hk hcnt))
-    ⟨(q, pm.1.2), hmem, hcnt⟩
+    ⟨(q, pm.val.2), hmem, hcnt⟩
   invFun qm :=
     let p : n.Partition :=
-      { parts := qm.1.1.parts - Multiset.replicate k qm.1.2 + Multiset.replicate qm.1.2 k
+      { parts := qm.val.1.parts - Multiset.replicate k qm.val.2 + Multiset.replicate qm.val.2 k
         parts_pos := fun hi ↦ by
           rcases Multiset.mem_add.mp hi with hsub | hrep
-          · exact qm.1.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hsub)
+          · exact qm.val.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hsub)
           · have hxeq : _ = k := (Multiset.mem_replicate.mp hrep).2
             omega
         parts_sum := by
-          have hle : Multiset.replicate k qm.1.2 ≤ qm.1.1.parts :=
-            Multiset.le_count_iff_replicate_le.mp qm.2.2
-          have hsum : (qm.1.1.parts - Multiset.replicate k qm.1.2).sum + k * qm.1.2 = n := by
-            simpa [qm.1.1.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hle)
-          rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, Nat.mul_comm qm.1.2 k]
+          have hle : Multiset.replicate k qm.val.2 ≤ qm.val.1.parts :=
+            Multiset.le_count_iff_replicate_le.mp qm.property.2
+          have hsum : (qm.val.1.parts - Multiset.replicate k qm.val.2).sum + k * qm.val.2 = n := by
+            simpa [qm.val.1.parts_sum] using congrArg Multiset.sum (Multiset.sub_add_cancel hle)
+          rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, Nat.mul_comm qm.val.2 k]
           exact hsum }
-    have hm1 : 1 ≤ qm.1.2 := qm.1.1.parts_pos (Multiset.mem_toFinset.mp qm.2.1)
-    have hcnt : qm.1.2 ≤ p.parts.count k := by
-      change qm.1.2 ≤
-        (qm.1.1.parts - Multiset.replicate k qm.1.2 + Multiset.replicate qm.1.2 k).count k
+    have hm1 : 1 ≤ qm.val.2 := qm.val.1.parts_pos (Multiset.mem_toFinset.mp qm.property.1)
+    have hcnt : qm.val.2 ≤ p.parts.count k := by
+      change qm.val.2 ≤
+        (qm.val.1.parts - Multiset.replicate k qm.val.2 + Multiset.replicate qm.val.2 k).count k
       simp
-    ⟨(p, qm.1.2), hm1, hcnt⟩
+    ⟨(p, qm.val.2), hm1, hcnt⟩
   left_inv pm := Subtype.ext <| Prod.ext
     (Nat.Partition.ext <| by
-      change pm.1.1.parts - Multiset.replicate pm.1.2 k + Multiset.replicate k pm.1.2 -
-          Multiset.replicate k pm.1.2 + Multiset.replicate pm.1.2 k = pm.1.1.parts
+      change pm.val.1.parts - Multiset.replicate pm.val.2 k + Multiset.replicate k pm.val.2 -
+          Multiset.replicate k pm.val.2 + Multiset.replicate pm.val.2 k = pm.val.1.parts
       rw [add_tsub_cancel_right,
-        Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp pm.2.2)]) rfl
+        Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp pm.property.2)]) rfl
   right_inv qm := Subtype.ext <| Prod.ext
     (Nat.Partition.ext <| by
-      change qm.1.1.parts - Multiset.replicate k qm.1.2 + Multiset.replicate qm.1.2 k -
-          Multiset.replicate qm.1.2 k + Multiset.replicate k qm.1.2 = qm.1.1.parts
+      change qm.val.1.parts - Multiset.replicate k qm.val.2 + Multiset.replicate qm.val.2 k -
+          Multiset.replicate qm.val.2 k + Multiset.replicate k qm.val.2 = qm.val.1.parts
       rw [add_tsub_cancel_right,
-        Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp qm.2.2)]) rfl
+        Multiset.sub_add_cancel (Multiset.le_count_iff_replicate_le.mp qm.property.2)]) rfl
 
 /-- Parts of the partition component produced by `fineStanleyEquiv`. -/
 @[simp]
 theorem fineStanleyEquiv_apply_fst_parts {k : ℕ} (hk : 1 ≤ k) (n : ℕ)
     (pm : {pm : n.Partition × ℕ // 1 ≤ pm.2 ∧ pm.2 ≤ pm.1.parts.count k}) :
-    (fineStanleyEquiv hk n pm).1.1.parts =
-      pm.1.1.parts - Multiset.replicate pm.1.2 k + Multiset.replicate k pm.1.2 :=
+    (fineStanleyEquiv hk n pm).val.1.parts =
+      pm.val.1.parts - Multiset.replicate pm.val.2 k + Multiset.replicate k pm.val.2 :=
   rfl
 
 /-- Second component preserved by `fineStanleyEquiv`. -/
 @[simp]
 theorem fineStanleyEquiv_apply_snd {k : ℕ} (hk : 1 ≤ k) (n : ℕ)
     (pm : {pm : n.Partition × ℕ // 1 ≤ pm.2 ∧ pm.2 ≤ pm.1.parts.count k}) :
-    (fineStanleyEquiv hk n pm).1.2 = pm.1.2 :=
+    (fineStanleyEquiv hk n pm).val.2 = pm.val.2 :=
   rfl
 
 /-- Parts of the partition component produced by `(fineStanleyEquiv hk n).symm`. -/
 @[simp]
 theorem fineStanleyEquiv_symm_apply_fst_parts {k : ℕ} (hk : 1 ≤ k) (n : ℕ)
     (qm : {pm : n.Partition × ℕ // pm.2 ∈ pm.1.parts.toFinset ∧ k ≤ pm.1.parts.count pm.2}) :
-    ((fineStanleyEquiv hk n).symm qm).1.1.parts =
-      qm.1.1.parts - Multiset.replicate k qm.1.2 + Multiset.replicate qm.1.2 k :=
+    ((fineStanleyEquiv hk n).symm qm).val.1.parts =
+      qm.val.1.parts - Multiset.replicate k qm.val.2 + Multiset.replicate qm.val.2 k :=
   rfl
 
 /-- Second component preserved by `(fineStanleyEquiv hk n).symm`. -/
 @[simp]
 theorem fineStanleyEquiv_symm_apply_snd {k : ℕ} (hk : 1 ≤ k) (n : ℕ)
     (qm : {pm : n.Partition × ℕ // pm.2 ∈ pm.1.parts.toFinset ∧ k ≤ pm.1.parts.count pm.2}) :
-    ((fineStanleyEquiv hk n).symm qm).1.2 = qm.1.2 :=
+    ((fineStanleyEquiv hk n).symm qm).val.2 = qm.val.2 :=
   rfl
 
 /-- The Fine–Stanley identity in multiset form: for `1 ≤ k`, the total number of occurrences of

@@ -82,11 +82,11 @@ private lemma compDomLe_antisymm {N : ℕ} {μ α : Fin N → ℕ}
   ext k
   have hsum : ∀ m : Fin N, ∑ t ∈ Iic m, compSortDesc μ t = ∑ t ∈ Iic m, compSortDesc α t :=
     fun m ↦ le_antisymm (h1 m) (h2 m)
-  rcases eq_or_ne k.1 0 with hk0 | hkpos
+  rcases eq_or_ne k.val 0 with hk0 | hkpos
   · have hIic0 : Iic k = {k} := by
       ext j; simp only [mem_Iic, mem_singleton, Fin.ext_iff, Fin.le_def]; omega
     simpa [hIic0] using hsum k
-  · let k0 : Fin N := ⟨k.1 - 1, by omega⟩
+  · let k0 : Fin N := ⟨k.val - 1, by omega⟩
     have hIic : Iic k = insert k (Iic k0) := by
       ext j; simp only [mem_Iic, mem_insert, Fin.ext_iff, Fin.le_def, k0]; omega
     have hnot : k ∉ Iic k0 := by simp [mem_Iic, Fin.le_def, k0]; omega
@@ -476,7 +476,7 @@ private lemma support_X_mul_divDiff_Iio {N : ℕ} {i j : Fin N} (hji : j < i)
       by_contra hno; push Not at hno
       exact (mem_support_iff.mp hμ) (by
         simp only [coeff_sum, coeff_monomial]
-        exact Finset.sum_eq_zero fun r hr ↦ by simp [hno r hr])
+        exact Finset.sum_eq_zero fun r hr ↦ by simp [(hno r hr).symm])
     obtain ⟨r, hr, hμr⟩ := hex
     subst hμr
     rcases Nat.eq_zero_or_pos r with rfl | hrpos
@@ -491,7 +491,7 @@ private lemma support_X_mul_divDiff_Iio {N : ℕ} {i j : Fin N} (hji : j < i)
   · rw [divDiff_monomial_of_eq i j m heq.symm, mul_zero, support_zero] at hμ
     simp at hμ
   · rw [divDiff_swap_indices j i, mul_neg] at hμ
-    simp only [mem_support_iff, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    simp only [mem_support_iff, AddMonoidAlgebra.coeff_neg, neg_apply,
       neg_ne_zero] at hμ
     rw [X_right_mul_divDiff_monomial_lt hji.ne m hgt] at hμ
     have hex : ∃ r ∈ Finset.range (m j - m i),
@@ -499,7 +499,7 @@ private lemma support_X_mul_divDiff_Iio {N : ℕ} {i j : Fin N} (hji : j < i)
       by_contra hno; push Not at hno
       exact hμ (by
         simp only [coeff_sum, coeff_monomial]
-        exact Finset.sum_eq_zero fun r hr ↦ by simp [hno r hr])
+        exact Finset.sum_eq_zero fun r hr ↦ by simp [(hno r hr).symm])
     obtain ⟨r, hr, hμr⟩ := hex
     subst hμr
     have hrm : r < m j - m i := mem_range.mp hr
@@ -534,7 +534,7 @@ private lemma support_X_mul_divDiff_Ioi {N : ℕ} {i j : Fin N} (hij : i < j)
       by_contra hno; push Not at hno
       exact (mem_support_iff.mp hμ) (by
         simp only [coeff_sum, coeff_monomial]
-        exact Finset.sum_eq_zero fun r hr ↦ by simp [hno r hr])
+        exact Finset.sum_eq_zero fun r hr ↦ by simp [(hno r hr).symm])
     obtain ⟨r, hr, hμr⟩ := hex
     subst hμr
     have hrm : r < m i - m j := mem_range.mp hr
@@ -561,7 +561,7 @@ private lemma support_X_mul_divDiff_Ioi {N : ℕ} {i j : Fin N} (hij : i < j)
   · rw [divDiff_monomial_of_eq i j m heq.symm, mul_zero, support_zero] at hμ
     simp at hμ
   · rw [divDiff_swap_indices j i, mul_neg] at hμ
-    simp only [mem_support_iff, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    simp only [mem_support_iff, AddMonoidAlgebra.coeff_neg, neg_apply,
       neg_ne_zero] at hμ
     rw [X_left_mul_divDiff_monomial_lt hij.ne' m hgt] at hμ
     have hex : ∃ r ∈ Finset.range (m j - m i),
@@ -569,7 +569,7 @@ private lemma support_X_mul_divDiff_Ioi {N : ℕ} {i j : Fin N} (hij : i < j)
       by_contra hno; push Not at hno
       exact hμ (by
         simp only [coeff_sum, coeff_monomial]
-        exact Finset.sum_eq_zero fun r hr ↦ by simp [hno r hr])
+        exact Finset.sum_eq_zero fun r hr ↦ by simp [(hno r hr).symm])
     obtain ⟨r, hr, hμr⟩ := hex
     subst hμr
     rcases Nat.eq_zero_or_pos r with rfl | hrpos
@@ -601,12 +601,12 @@ private lemma coeff_X_mul_divDiff_Iio_self {N : ℕ} {i j : Fin N} (hji : j < i)
         have hi_eq := Finsupp.ext_iff.mp h j
         simp only [Finsupp.coe_update, Function.update_self, Nat.add_eq_left] at hi_eq
         exact (mem_erase.mp hr).1 hi_eq
-      simp [hne]
+      simp [hne.symm]
     rw [hterm0, hrest, add_zero]
   · rw [divDiff_monomial_of_eq i j m heq.symm, mul_zero]
     simp [heq]
   · simp only [not_lt.mpr hgt.le, reduceIte]
-    rw [divDiff_swap_indices j i, mul_neg, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    rw [divDiff_swap_indices j i, mul_neg, AddMonoidAlgebra.coeff_neg, neg_apply,
       X_right_mul_divDiff_monomial_lt hji.ne m hgt, coeff_sum]
     refine neg_eq_zero.mpr (Finset.sum_eq_zero fun r _ ↦ ?_)
     rw [coeff_monomial]
@@ -614,7 +614,7 @@ private lemma coeff_X_mul_divDiff_Iio_self {N : ℕ} {i j : Fin N} (hji : j < i)
       have hi_eq := Finsupp.ext_iff.mp h i
       simp at hi_eq
       omega
-    simp [hne]
+    simp [hne.symm]
 
 private lemma coeff_X_mul_divDiff_Ioi_self {N : ℕ} {i j : Fin N} (hij : i < j) (m : Fin N →₀ ℕ) :
     (X j * divDiff (R := R) i j (monomial m 1)).coeff m = if m i < m j then -1 else 0 := by
@@ -627,11 +627,11 @@ private lemma coeff_X_mul_divDiff_Ioi_self {N : ℕ} {i j : Fin N} (hij : i < j)
       have hj_eq := Finsupp.ext_iff.mp h j
       simp at hj_eq
       omega
-    simp [hne]
+    simp [hne.symm]
   · rw [divDiff_monomial_of_eq i j m heq.symm, mul_zero]
     simp [heq]
   · simp only [hgt, reduceIte]
-    rw [divDiff_swap_indices j i, mul_neg, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    rw [divDiff_swap_indices j i, mul_neg, AddMonoidAlgebra.coeff_neg, neg_apply,
       X_left_mul_divDiff_monomial_lt hij.ne' m hgt, coeff_sum]
     have h0 : 0 ∈ Finset.range (m j - m i) := mem_range.mpr (by omega)
     rw [← Finset.add_sum_erase _ _ h0]
@@ -647,7 +647,7 @@ private lemma coeff_X_mul_divDiff_Ioi_self {N : ℕ} {i j : Fin N} (hij : i < j)
         have hi_eq := Finsupp.ext_iff.mp h i
         simp only [Finsupp.coe_update, Function.update_self, Nat.add_eq_left] at hi_eq
         exact (mem_erase.mp hr).1 hi_eq
-      simp [hne]
+      simp [hne.symm]
     rw [hterm0, hrest, add_zero]
 
 /-- Triangularity of Cherednik operators on the monomial basis:
@@ -659,7 +659,7 @@ theorem cherednikOp_monomial_triangular {N : ℕ} (θ : R) (i : Fin N) (m : Fin 
   constructor
   · intro μ hμ
     rw [cherednikOp_apply] at hμ
-    have hnz : (X i * pderiv i (monomial m (1 : R)) - C (θ * (i.1 : R)) * monomial m 1 +
+    have hnz : (X i * pderiv i (monomial m (1 : R)) - C (θ * (i.val : R)) * monomial m 1 +
         C θ * (∑ j ∈ Iio i, X i * divDiff (R := R) i j (monomial m 1) +
           ∑ j ∈ Ioi i, X j * divDiff (R := R) i j (monomial m 1))).coeff μ ≠ 0 :=
       mem_support_iff.mp hμ
@@ -668,21 +668,21 @@ theorem cherednikOp_monomial_triangular {N : ℕ} (θ : R) (i : Fin N) (m : Fin 
       split_ifs at h1 with hmeq
       · subst hmeq; exact compLe_refl _
       · exact absurd (mul_zero _) h1
-    · by_cases h2 : (C (θ * (i.1 : R)) * monomial m (1 : R)).coeff μ ≠ 0
+    · by_cases h2 : (C (θ * (i.val : R)) * monomial m (1 : R)).coeff μ ≠ 0
       · rw [coeff_C_mul, coeff_monomial] at h2
         split_ifs at h2 with hmeq
         · subst hmeq; exact compLe_refl _
         · exact absurd (mul_zero _) h2
       · have h1z : (X i * pderiv i (monomial m (1 : R))).coeff μ = 0 := not_not.mp h1
-        have h2z : (C (θ * (i.1 : R)) * monomial m (1 : R)).coeff μ = 0 := not_not.mp h2
+        have h2z : (C (θ * (i.val : R)) * monomial m (1 : R)).coeff μ = 0 := not_not.mp h2
         have h3 : (C θ * (∑ j ∈ Iio i, X i * divDiff (R := R) i j (monomial m 1) +
             ∑ j ∈ Ioi i, X j * divDiff (R := R) i j (monomial m 1))).coeff μ ≠ 0 := by
           intro h3z
           apply hnz
           simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub,
-            Finsupp.add_apply, Finsupp.sub_apply]
+            add_apply, sub_apply]
           rw [h1z, h2z, h3z, sub_zero, zero_add]
-        simp only [coeff_C_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        simp only [coeff_C_mul, AddMonoidAlgebra.coeff_add, add_apply,
           coeff_sum] at h3
         have hex : (∃ j ∈ Iio i, (X i * divDiff (R := R) i j (monomial m 1)).coeff μ ≠ 0) ∨
             (∃ j ∈ Ioi i, (X j * divDiff (R := R) i j (monomial m 1)).coeff μ ≠ 0) := by
@@ -697,10 +697,10 @@ theorem cherednikOp_monomial_triangular {N : ℕ} (θ : R) (i : Fin N) (m : Fin 
         rcases hex with ⟨j, hj, hne⟩ | ⟨j, hj, hne⟩
         · exact support_X_mul_divDiff_Iio (mem_Iio.mp hj) m μ (mem_support_iff.mpr hne)
         · exact support_X_mul_divDiff_Ioi (mem_Ioi.mp hj) m μ (mem_support_iff.mpr hne)
-  · rw [cherednikOp_apply, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+  · rw [cherednikOp_apply, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_sub, sub_apply]
     rw [X_mul_pderiv_monomial, nsmul_eq_mul, ← C_eq_natCast, coeff_C_mul, coeff_monomial,
-      coeff_C_mul, coeff_monomial, coeff_C_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+      coeff_C_mul, coeff_monomial, coeff_C_mul, AddMonoidAlgebra.coeff_add, add_apply,
       coeff_sum, coeff_sum]
     simp only [↓reduceIte, mul_one]
     have hsum1 : ∑ j ∈ Iio i, (X i * divDiff (R := R) i j (monomial m 1)).coeff m =
@@ -715,14 +715,14 @@ theorem cherednikOp_monomial_triangular {N : ℕ} (θ : R) (i : Fin N) (m : Fin 
         add_zero]
       exact congrArg (fun s : Finset (Fin N) ↦ -(s.card : R)) (by ext j; simp)
     have hsplit : (#{j : Fin N | j < i ∧ m j < m i} : ℕ) +
-        #{j : Fin N | j < i ∧ m i ≤ m j} = i.1 := by
+        #{j : Fin N | j < i ∧ m i ≤ m j} = i.val := by
       rw [← Finset.card_union_of_disjoint]
       · have hunion : univ.filter (fun j : Fin N ↦ j < i ∧ m j < m i) ∪
             univ.filter (fun j : Fin N ↦ j < i ∧ m i ≤ m j) =
             univ.filter (fun j : Fin N ↦ j < i) := by
           ext j; simp only [mem_union, mem_filter, mem_univ, true_and]; omega
         rw [hunion]
-        have hsub : (univ.filter (fun j : Fin N ↦ j < i)).image Fin.val = Finset.range i.1 := by
+        have hsub : (univ.filter (fun j : Fin N ↦ j < i)).image Fin.val = Finset.range i.val := by
           ext a
           simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
           exact ⟨fun ⟨b, hb, hab⟩ ↦ hab ▸ hb,
@@ -733,9 +733,9 @@ theorem cherednikOp_monomial_triangular {N : ℕ} (θ : R) (i : Fin N) (m : Fin 
         simp only [mem_filter, mem_univ, true_and] at hj1 hj2
         omega
     have hsplitR : ((#{j : Fin N | j < i ∧ m j < m i} : ℕ) : R) =
-        (i.1 : R) - ((#{j : Fin N | j < i ∧ m i ≤ m j} : ℕ) : R) := by
+        (i.val : R) - ((#{j : Fin N | j < i ∧ m i ≤ m j} : ℕ) : R) := by
       have : ((#{j : Fin N | j < i ∧ m j < m i} +
-            #{j : Fin N | j < i ∧ m i ≤ m j} : ℕ) : R) = (i.1 : R) :=
+            #{j : Fin N | j < i ∧ m i ≤ m j} : ℕ) : R) = (i.val : R) :=
         congrArg Nat.cast hsplit
       push_cast at this
       exact eq_sub_of_add_eq this

@@ -65,6 +65,11 @@ instantiations on Hilbert spaces, Lebesgue spaces `MeasureTheory.Lp`, and sequen
   smoothness of `MeasureTheory.Lp` for `1 < p < ∞`.
 * `lp.isPowerConvex`, `lp.isPConvex`, `lp.isQSmooth`, `lp.isSmoothNorm`, `lp.dualityMapP_apply`:
   sequence-space specializations and explicit coordinate formula for `NormedSpace.dualityMapP`.
+
+## References
+
+* B. Jin, Z. Kereta, *On the Convergence of Stochastic Gradient Descent for Linear Inverse
+  Problems in Banach Spaces*, arXiv:2302.05197 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1347,7 +1352,7 @@ private noncomputable def lpEquivLpCount (ι : Type*) [MeasurableSpace ι]
     exact congrArg (· ^ (1 / p.toReal))
       (tsum_enorm_rpow_eq_of_summable hp_pos ((lp.memℓp f).summable hp_pos))
   have hmem : ∀ f : lp (fun _ : ι ↦ ℝ) p, MemLp (f : ι → ℝ) p Measure.count := fun f ↦ by
-    rw [memLp_iff, htsum_eq f]
+    rw [memLp_iff, inhmgELpNorm_eq_eLpNorm Fact.out, htsum_eq f]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top
   have hmem_inv : ∀ g : MeasureTheory.Lp ℝ p Measure.count, Memℓp (g : ι → ℝ) p := fun g ↦ by
     refine memℓp_gen ?_
@@ -1450,7 +1455,7 @@ theorem dualityMapP_apply {ι : Type*} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     · rw [lp.dualEquiv_apply]
       have hterm : (fun i ↦ a₀ i * x i) = fun i ↦ ‖x i‖ ^ r := by
         ext i; dsimp only [a₀, a]
-        rw [mul_assoc, hsign_mul (x i), ← Real.norm_eq_abs]
+        rw [lp.coe_mk, mul_assoc, hsign_mul (x i), ← Real.norm_eq_abs]
         rcases eq_or_lt_of_le (norm_nonneg (x i)) with hi0 | hi_pos
         · rw [← hi0, Real.zero_rpow hr1_pos.ne', Real.zero_rpow hr_pos.ne', zero_mul]
         · nth_rw 2 [← Real.rpow_one ‖x i‖]; rw [← Real.rpow_add hi_pos]; ring_nf

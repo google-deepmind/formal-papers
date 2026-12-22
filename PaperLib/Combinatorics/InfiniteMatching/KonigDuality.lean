@@ -66,6 +66,11 @@ infinite matroid intersection between left and right vertex-star partition matro
   `SimpleGraph.not_exists_konig_pair_top_nat`,
   `SimpleGraph.exists_isPerfectMatching_top_nat`: non-bipartite sharpness witnesses on `K₃` and
   `K_ω`.
+
+## References
+
+* Marc Kaufmann, Dominic van der Zypen, *Heritability of K\H{o}nig's Property from finite edge
+  sets*, arXiv:2406.12540 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,8 +104,8 @@ private noncomputable def coverEndpointEmbedding {V : Type u} {G : SimpleGraph V
     exact (hex e₂).choose_spec
   obtain ⟨y₁, hy₁⟩ := Sym2.mem_iff_exists.mp hx₁
   obtain ⟨y₂, hy₂⟩ := Sym2.mem_iff_exists.mp hx₂
-  have hadj₁ : M.Adj (φ e₁ : V) y₁ := Subgraph.mem_edgeSet.mp (hy₁ ▸ e₁.2)
-  have hadj₂ : M.Adj (φ e₁ : V) y₂ := Subgraph.mem_edgeSet.mp (hy₂ ▸ e₂.2)
+  have hadj₁ : M.Adj (φ e₁ : V) y₁ := Subgraph.mem_edgeSet.mp (hy₁ ▸ e₁.property)
+  have hadj₂ : M.Adj (φ e₁ : V) y₂ := Subgraph.mem_edgeSet.mp (hy₂ ▸ e₂.property)
   have hy : y₁ = y₂ := hM.eq_of_adj_left hadj₁ hadj₂
   exact Subtype.ext (by rw [hy₁, hy₂, hy])
 
@@ -133,16 +138,16 @@ theorem Subgraph.IsMatching.nonempty_equiv_of_subset_verts_of_xor {V : Type u} {
     {M : G.Subgraph} (hM : M.IsMatching) {C : Set V} (hCM : C ⊆ M.verts)
     (hxor : ∀ ⦃u v : V⦄, M.Adj u v → (u ∈ C ↔ v ∉ C)) :
     Nonempty (↥C ≃ ↥M.edgeSet) := by
-  let f : ↥C → ↥M.edgeSet := fun x ↦ hM.toEdge ⟨x.1, hCM x.2⟩
+  let f : ↥C → ↥M.edgeSet := fun x ↦ hM.toEdge ⟨x.val, hCM x.property⟩
   refine ⟨Equiv.ofBijective f ⟨?_, ?_⟩⟩
   · intro x₁ x₂ (h : f x₁ = f x₂)
-    obtain ⟨w₁, hw₁, -⟩ := hM (hCM x₁.2)
-    have he₁ : f x₁ = ⟨s(x₁.1, w₁), hw₁⟩ := hM.toEdge_eq_of_adj hw₁
-    have hmem₂ : x₂.1 ∈ (f x₂ : Sym2 V) := hM.mem_coe_toEdge (hCM x₂.2)
+    obtain ⟨w₁, hw₁, -⟩ := hM (hCM x₁.property)
+    have he₁ : f x₁ = ⟨s(x₁.val, w₁), hw₁⟩ := hM.toEdge_eq_of_adj hw₁
+    have hmem₂ : x₂.val ∈ (f x₂ : Sym2 V) := hM.mem_coe_toEdge (hCM x₂.property)
     rw [← h, he₁] at hmem₂
     rcases Sym2.mem_iff.mp hmem₂ with hEq | hEq
     · exact Subtype.ext hEq.symm
-    · exact False.elim (((hxor hw₁).mp x₁.2) (hEq ▸ x₂.2))
+    · exact False.elim (((hxor hw₁).mp x₁.property) (hEq ▸ x₂.property))
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
@@ -365,7 +370,7 @@ theorem Coloring.cofinitary_vertexStarMatroid_of_locallyFinite {V : Type u} {G :
   have hex_star : ∃ v : V, c v = b ∧ (star v).Nonempty ∧ star v ⊆ K := by
     by_contra! hcon
     have hdiff : ∀ v : V, c v = b → (star v).Nonempty → (star v \ K).Nonempty := fun v hv hne ↦
-      nonempty_iff_ne_empty.mpr fun hemp ↦ hcon v hv hne (sdiff_eq_empty.mp hemp)
+      ne_empty_iff_nonempty.mp fun hemp ↦ hcon v hv hne (sdiff_eq_empty.mp hemp)
     let B : Set (Sym2 V) :=
       {e | ∃ (v : V) (hv : c v = b) (hne : (star v).Nonempty), e = (hdiff v hv hne).some}
     have hB_indep : M.Indep B := by

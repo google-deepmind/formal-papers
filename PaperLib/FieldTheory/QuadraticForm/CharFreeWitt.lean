@@ -9,6 +9,7 @@ public import PaperLib.FieldTheory.QuadraticForm.Springer.OddDegree
 public import PaperLib.LinearAlgebra.QuadraticForm.PolarNeutral
 
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Characteristic-Free Witt Group of Nonsingular Quadratic Spaces
@@ -65,6 +66,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   ISBN 978-0-8218-4329-1, MR2427530.
 * N. Roby, *Lois polynomes et lois formelles en théorie des modules* (1963), Annales scientifiques
   de l'École Normale Supérieure 80, 213–348, doi:10.24033/asens.1124.
+* Alexis Marin, *Une remarque sur l'invariant de Arf*, arXiv:2507.00890 (2025) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -196,7 +199,7 @@ on `Fin (finrank K V) → K`. -/
 theorem exists_polarRegularPresentation_isometryEquiv {K : Type u} [Field K] {V : Type v}
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V)
     (hQ : Q.IsPolarRegular) :
-    ∃ p : PolarRegularPresentation K, Nonempty (Q.IsometryEquiv p.2.1) := by
+    ∃ p : PolarRegularPresentation K, Nonempty (Q.IsometryEquiv p.2.val) := by
   let b := Module.finBasis K V
   let e : (Fin (Module.finrank K V) → K) ≃ₗ[K] V := b.equivFun.symm
   let Q₀ : QuadraticForm K (Fin (Module.finrank K V) → K) := Q.comp e.toLinearMap
@@ -209,16 +212,16 @@ theorem exists_polarRegularPresentation_isometryEquiv {K : Type u} [Field K] {V 
 
 /-- Setoid of Witt equivalence on `PolarRegularPresentation K`. -/
 instance polarWittSetoid (K : Type u) [Field K] : Setoid (PolarRegularPresentation K) where
-  r p q := PolarWittEquiv p.2.1 q.2.1
+  r p q := PolarWittEquiv p.2.val q.2.val
   iseqv :=
-    { refl := fun p ↦ polarWittEquiv_refl p.2.2
+    { refl := fun p ↦ polarWittEquiv_refl p.2.property
       symm := fun h ↦ h.symm
       trans := fun h₁ h₂ ↦ h₁.trans h₂ }
 
 /-- Setoid equivalence on `PolarRegularPresentation K` unfolds to `PolarWittEquiv`. -/
 @[simp]
 theorem polarWittSetoid_rel_iff {K : Type u} [Field K] {p q : PolarRegularPresentation K} :
-    p ≈ q ↔ PolarWittEquiv p.2.1 q.2.1 := Iff.rfl
+    p ≈ q ↔ PolarWittEquiv p.2.val q.2.val := Iff.rfl
 
 /-- **The characteristic-free Witt group** `PolarWittGroup K` of finite-dimensional polar-regular
 quadratic spaces over an arbitrary field `K` (including `char K = 2`). -/
@@ -234,7 +237,7 @@ variable {K : Type u} [Field K]
 /-- Negated presentation `(n, -Q)`. -/
 @[expose] def PolarRegularPresentation.neg (p : PolarRegularPresentation K) :
     PolarRegularPresentation K :=
-  ⟨p.1, ⟨-p.2.1, p.2.2.neg⟩⟩
+  ⟨p.1, ⟨-p.2.val, p.2.property.neg⟩⟩
 
 /-- Direct-sum presentation `(p.1 + q.1, p.2.1 ⊥ q.2.1)`. -/
 @[expose] def PolarRegularPresentation.add (p q : PolarRegularPresentation K) :
@@ -242,24 +245,24 @@ variable {K : Type u} [Field K]
   let e : ((Fin p.1 → K) × (Fin q.1 → K)) ≃ₗ[K] (Fin (p.1 + q.1) → K) :=
     ((LinearEquiv.funCongrLeft K K (finSumFinEquiv (m := p.1) (n := q.1))).trans
       (LinearEquiv.sumArrowLequivProdArrow (Fin p.1) (Fin q.1) K K)).symm
-  let Qsum : QuadraticForm K (Fin (p.1 + q.1) → K) := (p.2.1.prod q.2.1).comp e.symm.toLinearMap
-  let iso : (p.2.1.prod q.2.1).IsometryEquiv Qsum :=
+  let Qsum : QuadraticForm K (Fin (p.1 + q.1) → K) := (p.2.val.prod q.2.val).comp e.symm.toLinearMap
+  let iso : (p.2.val.prod q.2.val).IsometryEquiv Qsum :=
     { toLinearEquiv := e
       map_app' := fun x ↦ by
-        change (p.2.1.prod q.2.1) (e.symm (e x)) = (p.2.1.prod q.2.1) x
+        change (p.2.val.prod q.2.val) (e.symm (e x)) = (p.2.val.prod q.2.val) x
         rw [e.symm_apply_apply] }
-  ⟨p.1 + q.1, ⟨Qsum, iso.isPolarRegular_iff.mp (p.2.2.prod q.2.2)⟩⟩
+  ⟨p.1 + q.1, ⟨Qsum, iso.isPolarRegular_iff.mp (p.2.property.prod q.2.property)⟩⟩
 
 /-- Canonical isometric equivalence `(p.2.1.prod q.2.1) ≃ (p.add q).2.1`. -/
 @[expose] def PolarRegularPresentation.addIsometryEquiv (p q : PolarRegularPresentation K) :
-    (p.2.1.prod q.2.1).IsometryEquiv (p.add q).2.1 where
+    (p.2.val.prod q.2.val).IsometryEquiv (p.add q).2.val where
   toLinearEquiv :=
     ((LinearEquiv.funCongrLeft K K (finSumFinEquiv (m := p.1) (n := q.1))).trans
       (LinearEquiv.sumArrowLequivProdArrow (Fin p.1) (Fin q.1) K K)).symm
   map_app' x := by
     let e := ((LinearEquiv.funCongrLeft K K (finSumFinEquiv (m := p.1) (n := q.1))).trans
       (LinearEquiv.sumArrowLequivProdArrow (Fin p.1) (Fin q.1) K K)).symm
-    change (p.2.1.prod q.2.1) (e.symm (e x)) = (p.2.1.prod q.2.1) x
+    change (p.2.val.prod q.2.val) (e.symm (e x)) = (p.2.val.prod q.2.val) x
     rw [e.symm_apply_apply]
 
 instance instZeroPolarWittGroup : Zero (PolarWittGroup K) :=
@@ -271,8 +274,9 @@ instance instNegPolarWittGroup : Neg (PolarWittGroup K) :=
 instance instAddPolarWittGroup : Add (PolarWittGroup K) :=
   ⟨Quotient.map₂ PolarRegularPresentation.add fun p p' hp q q' hq ↦ by
     have hprod := hp.prod hq
-    have eL := polarWittEquiv_of_isometryEquiv (p.addIsometryEquiv q).symm (p.add q).2.2
-    have eR := polarWittEquiv_of_isometryEquiv (p'.addIsometryEquiv q') (p'.2.2.prod q'.2.2)
+    have eL := polarWittEquiv_of_isometryEquiv (p.addIsometryEquiv q).symm (p.add q).2.property
+    have eR := polarWittEquiv_of_isometryEquiv (p'.addIsometryEquiv q')
+        (p'.2.property.prod q'.2.property)
     exact (eL.trans hprod).trans eR⟩
 
 instance instSubPolarWittGroup : Sub (PolarWittGroup K) :=
@@ -300,37 +304,37 @@ instance instAddCommGroupPolarWittGroup : AddCommGroup (PolarWittGroup K) where
   sub_eq_add_neg _ _ := rfl
   add_assoc a b c := Quotient.inductionOn₃ a b c fun p q r ↦ Quotient.sound <| by
     let e1 := ((p.add q).addIsometryEquiv r).symm.trans
-      ((p.addIsometryEquiv q).symm.prod (QuadraticMap.IsometryEquiv.refl r.2.1))
-    let e2 := (QuadraticMap.IsometryEquiv.prodAssoc p.2.1 q.2.1 r.2.1).trans
-      (((QuadraticMap.IsometryEquiv.refl p.2.1).prod (q.addIsometryEquiv r)).trans
+      ((p.addIsometryEquiv q).symm.prod (QuadraticMap.IsometryEquiv.refl r.2.val))
+    let e2 := (QuadraticMap.IsometryEquiv.prodAssoc p.2.val q.2.val r.2.val).trans
+      (((QuadraticMap.IsometryEquiv.refl p.2.val).prod (q.addIsometryEquiv r)).trans
         (p.addIsometryEquiv (q.add r)))
-    exact polarWittEquiv_of_isometryEquiv (e1.trans e2) ((p.add q).add r).2.2
+    exact polarWittEquiv_of_isometryEquiv (e1.trans e2) ((p.add q).add r).2.property
   zero_add a := Quotient.inductionOn a fun p ↦ Quotient.sound <| by
     have : Subsingleton (Fin (PolarRegularPresentation.zero K).1 → K) := by
       dsimp [PolarRegularPresentation.zero]; infer_instance
     let e := ((PolarRegularPresentation.zero K).addIsometryEquiv p).symm.trans
-      (QuadraticMap.IsometryEquiv.prodSubsingletonLeft _ p.2.1)
-    exact polarWittEquiv_of_isometryEquiv e ((PolarRegularPresentation.zero K).add p).2.2
+      (QuadraticMap.IsometryEquiv.prodSubsingletonLeft _ p.2.val)
+    exact polarWittEquiv_of_isometryEquiv e ((PolarRegularPresentation.zero K).add p).2.property
   add_zero a := Quotient.inductionOn a fun p ↦ Quotient.sound <| by
     have : Subsingleton (Fin (PolarRegularPresentation.zero K).1 → K) := by
       dsimp [PolarRegularPresentation.zero]; infer_instance
     let e := (p.addIsometryEquiv (PolarRegularPresentation.zero K)).symm.trans
-      (QuadraticMap.IsometryEquiv.prodSubsingletonRight p.2.1 _)
-    exact polarWittEquiv_of_isometryEquiv e (p.add (PolarRegularPresentation.zero K)).2.2
+      (QuadraticMap.IsometryEquiv.prodSubsingletonRight p.2.val _)
+    exact polarWittEquiv_of_isometryEquiv e (p.add (PolarRegularPresentation.zero K)).2.property
   neg_add_cancel a := Quotient.inductionOn a fun p ↦ Quotient.sound <| by
     have : Subsingleton (Fin (PolarRegularPresentation.zero K).1 → K) := by
       dsimp [PolarRegularPresentation.zero]; infer_instance
-    change PolarWittEquiv (p.neg.add p).2.1 (PolarRegularPresentation.zero K).2.1
+    change PolarWittEquiv (p.neg.add p).2.val (PolarRegularPresentation.zero K).2.val
     rw [polarWittEquiv_iff]
-    have hNeut : ((-p.2.1).prod p.2.1).IsNeutral :=
-      (QuadraticMap.IsometryEquiv.prodComm p.2.1 (-p.2.1)).isNeutral_iff.mp
-        (isNeutral_prod_neg p.2.2)
+    have hNeut : ((-p.2.val).prod p.2.val).IsNeutral :=
+      (QuadraticMap.IsometryEquiv.prodComm p.2.val (-p.2.val)).isNeutral_iff.mp
+        (isNeutral_prod_neg p.2.property)
     have h1 := (p.neg.addIsometryEquiv p).isNeutral_iff.mp hNeut
     exact h1.prod (isNeutral_of_subsingleton _)
   add_comm a b := Quotient.inductionOn₂ a b fun p q ↦ Quotient.sound <| by
     let e := (p.addIsometryEquiv q).symm.trans
-      ((QuadraticMap.IsometryEquiv.prodComm p.2.1 q.2.1).trans (q.addIsometryEquiv p))
-    exact polarWittEquiv_of_isometryEquiv e (p.add q).2.2
+      ((QuadraticMap.IsometryEquiv.prodComm p.2.val q.2.val).trans (q.addIsometryEquiv p))
+    exact polarWittEquiv_of_isometryEquiv e (p.add q).2.property
 
 /-- The Witt class `[Q] ∈ PolarWittGroup K` of any finite-dimensional polar-regular quadratic space
 `(V, Q)`. -/
@@ -341,15 +345,15 @@ instance instAddCommGroupPolarWittGroup : AddCommGroup (PolarWittGroup K) where
 
 private theorem polarWittEquiv_choose {V : Type v} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (Q : QuadraticForm K V) (hQ : Q.IsPolarRegular) :
-    PolarWittEquiv Q (exists_polarRegularPresentation_isometryEquiv Q hQ).choose.2.1 :=
+    PolarWittEquiv Q (exists_polarRegularPresentation_isometryEquiv Q hQ).choose.2.val :=
   polarWittEquiv_of_isometryEquiv
     (exists_polarRegularPresentation_isometryEquiv Q hQ).choose_spec.some hQ
 
 /-- The Witt class of a coordinate presentation equals its quotient class. -/
 theorem polarWittClass_presentation (p : PolarRegularPresentation K) :
-    polarWittClass p.2.1 p.2.2 =
+    polarWittClass p.2.val p.2.property =
       (Quotient.mk (polarWittSetoid K) p : PolarWittGroup K) :=
-  Quotient.sound (polarWittEquiv_choose p.2.1 p.2.2).symm
+  Quotient.sound (polarWittEquiv_choose p.2.val p.2.property).symm
 
 /-- Two finite-dimensional polar-regular spaces have equal Witt classes if and only if they are
 `PolarWittEquiv` (i.e., `Q₁ ⊥ (-Q₂)` is neutral). -/
@@ -361,10 +365,10 @@ theorem polarWittClass_eq_iff {V₁ : Type v} {V₂ : Type w}
     (hQ₁ : Q₁.IsPolarRegular) (hQ₂ : Q₂.IsPolarRegular) :
     polarWittClass Q₁ hQ₁ = polarWittClass Q₂ hQ₂ ↔ PolarWittEquiv Q₁ Q₂ := by
   let p₁ := (exists_polarRegularPresentation_isometryEquiv Q₁ hQ₁).choose
-  let e₁ : Q₁.IsometryEquiv p₁.2.1 :=
+  let e₁ : Q₁.IsometryEquiv p₁.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q₁ hQ₁).choose_spec.some
   let p₂ := (exists_polarRegularPresentation_isometryEquiv Q₂ hQ₂).choose
-  let e₂ : Q₂.IsometryEquiv p₂.2.1 :=
+  let e₂ : Q₂.IsometryEquiv p₂.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q₂ hQ₂).choose_spec.some
   have hq : polarWittClass Q₁ hQ₁ = polarWittClass Q₂ hQ₂ ↔ p₁ ≈ p₂ := Quotient.eq
   rw [hq, polarWittSetoid_rel_iff, polarWittEquiv_iff, polarWittEquiv_iff]
@@ -379,8 +383,8 @@ theorem polarWittClass_eq_zero_iff {V : Type v} [AddCommGroup V] [Module K V]
   have : Subsingleton (Fin (PolarRegularPresentation.zero K).1 → K) := by
     dsimp [PolarRegularPresentation.zero]; infer_instance
   have h0 : (0 : PolarWittGroup K) =
-      polarWittClass (PolarRegularPresentation.zero K).2.1
-        (PolarRegularPresentation.zero K).2.2 :=
+      polarWittClass (PolarRegularPresentation.zero K).2.val
+        (PolarRegularPresentation.zero K).2.property :=
     mk_zero_polarWittGroup.trans
       (polarWittClass_presentation (PolarRegularPresentation.zero K)).symm
   rw [h0, polarWittClass_eq_iff, polarWittEquiv_iff]
@@ -405,13 +409,13 @@ theorem polarWittClass_prod {V₁ : Type v} {V₂ : Type w}
     polarWittClass (Q₁.prod Q₂) (hQ₁.prod hQ₂) =
       polarWittClass Q₁ hQ₁ + polarWittClass Q₂ hQ₂ := by
   let p₁ := (exists_polarRegularPresentation_isometryEquiv Q₁ hQ₁).choose
-  let e₁ : Q₁.IsometryEquiv p₁.2.1 :=
+  let e₁ : Q₁.IsometryEquiv p₁.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q₁ hQ₁).choose_spec.some
   let p₂ := (exists_polarRegularPresentation_isometryEquiv Q₂ hQ₂).choose
-  let e₂ : Q₂.IsometryEquiv p₂.2.1 :=
+  let e₂ : Q₂.IsometryEquiv p₂.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q₂ hQ₂).choose_spec.some
   have hsum : polarWittClass Q₁ hQ₁ + polarWittClass Q₂ hQ₂ =
-      polarWittClass (p₁.add p₂).2.1 (p₁.add p₂).2.2 :=
+      polarWittClass (p₁.add p₂).2.val (p₁.add p₂).2.property :=
     (mk_add_polarWittGroup p₁ p₂).trans (polarWittClass_presentation (p₁.add p₂)).symm
   rw [hsum]
   exact polarWittClass_eq_of_isometryEquiv
@@ -423,9 +427,9 @@ theorem polarWittClass_neg {V : Type v} [AddCommGroup V] [Module K V] [FiniteDim
     {Q : QuadraticForm K V} (hQ : Q.IsPolarRegular) :
     polarWittClass (-Q) hQ.neg = -polarWittClass Q hQ := by
   let p := (exists_polarRegularPresentation_isometryEquiv Q hQ).choose
-  let e : Q.IsometryEquiv p.2.1 :=
+  let e : Q.IsometryEquiv p.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q hQ).choose_spec.some
-  have hneg : -polarWittClass Q hQ = polarWittClass p.neg.2.1 p.neg.2.2 :=
+  have hneg : -polarWittClass Q hQ = polarWittClass p.neg.2.val p.neg.2.property :=
     (mk_neg_polarWittGroup p).trans (polarWittClass_presentation p.neg).symm
   rw [hneg]
   exact polarWittClass_eq_of_isometryEquiv e.neg hQ.neg
@@ -443,12 +447,13 @@ theorem exists_anisotropic_polarWittClass_eq (w : PolarWittGroup K) :
       Q.Anisotropic ∧ polarWittClass Q hQ = w := by
   induction w using Quotient.inductionOn with
   | h p =>
-    obtain ⟨A, N, _, _, hregA, hAniA, hNeutN, hEq⟩ := exists_anisotropic_prod_neutral p.2.2
-    obtain ⟨q, ⟨isoA⟩⟩ := exists_polarRegularPresentation_isometryEquiv (p.2.1.restrict A) hregA
-    refine ⟨q.1, q.2.1, q.2.2, (QuadraticMap.Equivalent.anisotropic_iff ⟨isoA⟩).mp hAniA, ?_⟩
+    obtain ⟨A, N, _, _, hregA, hAniA, hNeutN, hEq⟩ := exists_anisotropic_prod_neutral p.2.property
+    obtain ⟨q, ⟨isoA⟩⟩ := exists_polarRegularPresentation_isometryEquiv (p.2.val.restrict A) hregA
+    refine ⟨q.1, q.2.val, q.2.property,
+        (QuadraticMap.Equivalent.anisotropic_iff ⟨isoA⟩).mp hAniA, ?_⟩
     rw [← polarWittClass_presentation p, ← polarWittClass_eq_of_isometryEquiv isoA hregA]
     obtain ⟨e⟩ := hEq
-    rw [polarWittClass_eq_of_isometryEquiv e p.2.2, polarWittClass_prod hregA hNeutN.1,
+    rw [polarWittClass_eq_of_isometryEquiv e p.2.property, polarWittClass_prod hregA hNeutN.1,
       (polarWittClass_eq_zero_iff hNeutN.1).mpr hNeutN, add_zero]
 
 /-- Two finite-dimensional polar-regular anisotropic spaces have equal Witt classes if and only if
@@ -482,7 +487,7 @@ theorem PolarWittGroup.dimMod2_polarWittClass {V : Type v} [AddCommGroup V] [Mod
     [FiniteDimensional K V] (Q : QuadraticForm K V) (hQ : Q.IsPolarRegular) :
     PolarWittGroup.dimMod2 (polarWittClass Q hQ) = (Module.finrank K V : ZMod 2) := by
   let p := (exists_polarRegularPresentation_isometryEquiv Q hQ).choose
-  let e : Q.IsometryEquiv p.2.1 :=
+  let e : Q.IsometryEquiv p.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q hQ).choose_spec.some
   have hfin : Module.finrank K V = p.1 := by
     simpa using e.toLinearEquiv.finrank_eq
@@ -629,25 +634,26 @@ extension `L / K`. -/
     [Algebra K L] : PolarWittGroup K →+ PolarWittGroup L where
   toFun := Quotient.lift
     (fun p : PolarRegularPresentation K ↦
-      polarWittClass (QuadraticForm.charFreeBaseChange L p.2.1)
-        (isPolarRegular_charFreeBaseChange p.2.2))
+      polarWittClass (QuadraticForm.charFreeBaseChange L p.2.val)
+        (isPolarRegular_charFreeBaseChange p.2.property))
     fun _ _ h ↦ (polarWittClass_eq_iff _ _).mpr (h.charFreeBaseChange (L := L))
   map_zero' := by
     change polarWittClass
-      (QuadraticForm.charFreeBaseChange L (PolarRegularPresentation.zero K).2.1) _ = 0
+      (QuadraticForm.charFreeBaseChange L (PolarRegularPresentation.zero K).2.val) _ = 0
     have h0 : Module.finrank L (L ⊗[K] (Fin (PolarRegularPresentation.zero K).1 → K)) = 0 := by
       rw [Module.finrank_baseChange, Module.finrank_fin_fun]; rfl
     have : Subsingleton (L ⊗[K] (Fin (PolarRegularPresentation.zero K).1 → K)) :=
       Module.finrank_zero_iff.mp h0
     exact (polarWittClass_eq_zero_iff _).mpr (isNeutral_of_subsingleton _)
   map_add' a b := Quotient.inductionOn₂ a b fun p q ↦ by
-    change polarWittClass (QuadraticForm.charFreeBaseChange L (p.add q).2.1) _ =
-      polarWittClass (QuadraticForm.charFreeBaseChange L p.2.1) _ +
-        polarWittClass (QuadraticForm.charFreeBaseChange L q.2.1) _
+    change polarWittClass (QuadraticForm.charFreeBaseChange L (p.add q).2.val) _ =
+      polarWittClass (QuadraticForm.charFreeBaseChange L p.2.val) _ +
+        polarWittClass (QuadraticForm.charFreeBaseChange L q.2.val) _
     have eAdd := (isometryEquivCharFreeBaseChange (A := L)
       (p.addIsometryEquiv q).symm).trans
-      (charFreeBaseChangeProd (A := L) p.2.1 q.2.1)
-    rw [polarWittClass_eq_of_isometryEquiv eAdd (isPolarRegular_charFreeBaseChange (p.add q).2.2),
+      (charFreeBaseChangeProd (A := L) p.2.val q.2.val)
+    rw [polarWittClass_eq_of_isometryEquiv eAdd (isPolarRegular_charFreeBaseChange
+        (p.add q).2.property),
       polarWittClass_prod]
 
 /-- `PolarWittGroup.baseChange` maps `[Q]` to `[Q_L]`. -/
@@ -660,11 +666,11 @@ theorem PolarWittGroup.baseChange_polarWittClass
       polarWittClass (QuadraticForm.charFreeBaseChange L Q)
         (isPolarRegular_charFreeBaseChange hQ) := by
   let p := (exists_polarRegularPresentation_isometryEquiv Q hQ).choose
-  let e : Q.IsometryEquiv p.2.1 :=
+  let e : Q.IsometryEquiv p.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q hQ).choose_spec.some
   exact polarWittClass_eq_of_isometryEquiv
     (isometryEquivCharFreeBaseChange (A := L) e.symm)
-    (isPolarRegular_charFreeBaseChange p.2.2)
+    (isPolarRegular_charFreeBaseChange p.2.property)
 
 /-- Scalar extension along the identity algebra map `K → K` is the identity on
 `PolarWittGroup K`. -/
@@ -675,10 +681,10 @@ theorem PolarWittGroup.baseChange_id (K : Type u) [Field K] (w : PolarWittGroup 
   | h p =>
     rw [← polarWittClass_presentation p, PolarWittGroup.baseChange_polarWittClass]
     let e : (K ⊗[K] (Fin p.1 → K)) ≃ₗ[K] (Fin p.1 → K) := TensorProduct.lid K (Fin p.1 → K)
-    have iso : (QuadraticForm.charFreeBaseChange K p.2.1).IsometryEquiv p.2.1 :=
+    have iso : (QuadraticForm.charFreeBaseChange K p.2.val).IsometryEquiv p.2.val :=
       { toLinearEquiv := e
         map_app' := fun z ↦ by
-          have h : p.2.1.comp e.toLinearMap = QuadraticForm.charFreeBaseChange K p.2.1 :=
+          have h : p.2.val.comp e.toLinearMap = QuadraticForm.charFreeBaseChange K p.2.val :=
             _root_.baseChange_ext fun m ↦ by simp [e]
           exact DFunLike.congr_fun h z }
     exact polarWittClass_eq_of_isometryEquiv iso _
@@ -814,35 +820,37 @@ theorem isNeutral_iff_wittClass_eq_zero {K : Type u} [Field K] [Invertible (2 : 
     PolarWittGroup K →+ TauCeti.WittRing K where
   toFun := Quotient.lift
     (fun p : PolarRegularPresentation K ↦
-      TauCeti.wittClass (TauCeti.formClass p.2.1 (isPolarRegular_iff_nondegenerate.mp p.2.2)))
+      TauCeti.wittClass (TauCeti.formClass p.2.val
+          (isPolarRegular_iff_nondegenerate.mp p.2.property)))
     fun p q hpq ↦ by
-      have hRegP := isPolarRegular_iff_nondegenerate.mp p.2.2
-      have hRegNegQ := isPolarRegular_iff_nondegenerate.mp q.2.2.neg
-      have hRegQ := isPolarRegular_iff_nondegenerate.mp q.2.2
-      have h0 := (isNeutral_iff_wittClass_eq_zero (p.2.1.prod (-q.2.1)) hpq.1).mp hpq
-      rw [TauCeti.formClass_prod p.2.1 hRegP (-q.2.1) hRegNegQ, map_add] at h0
-      have hneg_q : TauCeti.wittClass (TauCeti.formClass (-q.2.1) hRegNegQ) =
-          -TauCeti.wittClass (TauCeti.formClass q.2.1 hRegQ) := by
+      have hRegP := isPolarRegular_iff_nondegenerate.mp p.2.property
+      have hRegNegQ := isPolarRegular_iff_nondegenerate.mp q.2.property.neg
+      have hRegQ := isPolarRegular_iff_nondegenerate.mp q.2.property
+      have h0 := (isNeutral_iff_wittClass_eq_zero (p.2.val.prod (-q.2.val)) hpq.1).mp hpq
+      rw [TauCeti.formClass_prod p.2.val hRegP (-q.2.val) hRegNegQ, map_add] at h0
+      have hneg_q : TauCeti.wittClass (TauCeti.formClass (-q.2.val) hRegNegQ) =
+          -TauCeti.wittClass (TauCeti.formClass q.2.val hRegQ) := by
         rw [eq_neg_iff_add_eq_zero, add_comm, ← map_add,
-          ← TauCeti.formClass_prod q.2.1 hRegQ (-q.2.1) hRegNegQ]
-        exact (isNeutral_iff_wittClass_eq_zero (q.2.1.prod (-q.2.1)) (q.2.2.prod q.2.2.neg)).mp
-          (isNeutral_prod_neg q.2.2)
+          ← TauCeti.formClass_prod q.2.val hRegQ (-q.2.val) hRegNegQ]
+        exact (isNeutral_iff_wittClass_eq_zero (q.2.val.prod (-q.2.val))
+            (q.2.property.prod q.2.property.neg)).mp
+          (isNeutral_prod_neg q.2.property)
       rw [hneg_q] at h0
       exact sub_eq_zero.mp (by rwa [sub_eq_add_neg])
   map_zero' := by
-    change TauCeti.wittClass (TauCeti.formClass (PolarRegularPresentation.zero K).2.1 _) = 0
-    have hz : TauCeti.formClass (PolarRegularPresentation.zero K).2.1
-        (isPolarRegular_iff_nondegenerate.mp (PolarRegularPresentation.zero K).2.2) = 0 :=
+    change TauCeti.wittClass (TauCeti.formClass (PolarRegularPresentation.zero K).2.val _) = 0
+    have hz : TauCeti.formClass (PolarRegularPresentation.zero K).2.val
+        (isPolarRegular_iff_nondegenerate.mp (PolarRegularPresentation.zero K).2.property) = 0 :=
       (TauCeti.formClass_eq_zero_iff _ _).mpr (Module.finrank_fin_fun K)
     rw [hz, map_zero]
   map_add' a b := Quotient.inductionOn₂ a b fun p q ↦ by
-    change TauCeti.wittClass (TauCeti.formClass (p.add q).2.1 _) =
-      TauCeti.wittClass (TauCeti.formClass p.2.1 _) +
-        TauCeti.wittClass (TauCeti.formClass q.2.1 _)
-    have hfc : TauCeti.formClass (p.add q).2.1
-        (isPolarRegular_iff_nondegenerate.mp (p.add q).2.2) =
-        TauCeti.formClass p.2.1 (isPolarRegular_iff_nondegenerate.mp p.2.2) +
-          TauCeti.formClass q.2.1 (isPolarRegular_iff_nondegenerate.mp q.2.2) := by
+    change TauCeti.wittClass (TauCeti.formClass (p.add q).2.val _) =
+      TauCeti.wittClass (TauCeti.formClass p.2.val _) +
+        TauCeti.wittClass (TauCeti.formClass q.2.val _)
+    have hfc : TauCeti.formClass (p.add q).2.val
+        (isPolarRegular_iff_nondegenerate.mp (p.add q).2.property) =
+        TauCeti.formClass p.2.val (isPolarRegular_iff_nondegenerate.mp p.2.property) +
+          TauCeti.formClass q.2.val (isPolarRegular_iff_nondegenerate.mp q.2.property) := by
       rw [← TauCeti.formClass_prod, TauCeti.formClass_eq_iff]
       exact ⟨(p.addIsometryEquiv q).symm⟩
     rw [hfc, map_add]
@@ -852,7 +860,8 @@ theorem isNeutral_iff_wittClass_eq_zero {K : Type u} [Field K] [Invertible (2 : 
 theorem polarWittToWittRingHom_mk {K : Type u} [Field K] [Invertible (2 : K)]
     (p : PolarRegularPresentation K) :
     polarWittToWittRingHom K (Quotient.mk (polarWittSetoid K) p) =
-      TauCeti.wittClass (TauCeti.formClass p.2.1 (isPolarRegular_iff_nondegenerate.mp p.2.2)) :=
+      TauCeti.wittClass (TauCeti.formClass p.2.val
+          (isPolarRegular_iff_nondegenerate.mp p.2.property)) :=
   rfl
 
 /-- **Canonical additive isomorphism `PolarWittGroup K ≃+ TauCeti.WittRing K`** when
@@ -864,7 +873,7 @@ theorem polarWittToWittRingHom_mk {K : Type u} [Field K] [Invertible (2 : K)]
     induction w using Quotient.inductionOn with
     | h p =>
       rw [← polarWittClass_presentation p, polarWittClass_eq_zero_iff]
-      exact (isNeutral_iff_wittClass_eq_zero p.2.1 p.2.2).mpr hw
+      exact (isNeutral_iff_wittClass_eq_zero p.2.val p.2.property).mpr hw
   · intro y
     obtain ⟨c, rfl⟩ := TauCeti.wittClass_surjective y
     induction c using Quotient.inductionOn with
@@ -883,7 +892,7 @@ theorem polarWittAddEquivWittRing_polarWittClass {K : Type u} [Field K] [Inverti
     polarWittAddEquivWittRing K (polarWittClass Q hQ) =
       TauCeti.wittClass (TauCeti.formClass Q (isPolarRegular_iff_nondegenerate.mp hQ)) := by
   let p := (exists_polarRegularPresentation_isometryEquiv Q hQ).choose
-  let e : Q.IsometryEquiv p.2.1 :=
+  let e : Q.IsometryEquiv p.2.val :=
     (exists_polarRegularPresentation_isometryEquiv Q hQ).choose_spec.some
   change polarWittToWittRingHom K (Quotient.mk (polarWittSetoid K) p) = _
   rw [polarWittToWittRingHom_mk, (TauCeti.formClass_eq_iff _ _ _ _).mpr ⟨e.symm⟩]
@@ -895,10 +904,10 @@ theorem two_nsmul_polarWittGroup_eq_zero {K : Type u} [Field K] [CharP K 2]
     (w : PolarWittGroup K) : 2 • w = 0 := by
   induction w using Quotient.inductionOn with
   | h p =>
-    rw [← polarWittClass_presentation p, two_nsmul, ← polarWittClass_prod p.2.2 p.2.2]
-    refine (polarWittClass_eq_zero_iff (p.2.2.prod p.2.2)).mpr ?_
-    have hneg : -p.2.1 = p.2.1 := by ext x; exact CharTwo.neg_eq _
-    simpa [hneg] using isNeutral_prod_neg p.2.2
+    rw [← polarWittClass_presentation p, two_nsmul, ← polarWittClass_prod p.2.property p.2.property]
+    refine (polarWittClass_eq_zero_iff (p.2.property.prod p.2.property)).mpr ?_
+    have hneg : -p.2.val = p.2.val := by ext x; exact CharTwo.neg_eq _
+    simpa [hneg] using isNeutral_prod_neg p.2.property
 
 /-- Every Witt class `[Q] ∈ PolarWittGroup K` has order dividing `2` when `[CharP K 2]`. -/
 theorem two_nsmul_polarWittClass_eq_zero_of_charTwo {K : Type u} [Field K] [CharP K 2]

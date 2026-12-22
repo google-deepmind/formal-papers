@@ -68,6 +68,11 @@ elementary topoi:
   `CategoryTheory.Functor.isElementaryTopos_finCategory_fintypeCat`.
 - `CategoryTheory.subobjectTerminalFin2FintypeCatOrderIsoFin3`,
   `CategoryTheory.exists_dense_nontrivial_subobject_fin2_fintypeCat`.
+
+## References
+
+* David I. Spivak, *Functorial Data Migration*, arXiv:1009.1166 (2010) (source licensed under CC
+  BY 3.0).
 -/
 
 public section
@@ -804,11 +809,11 @@ private noncomputable def fintypeTerminalPUnit0 :
 private def fin2SubobjectDiag (k : Fin 3) : Fin 2 ⥤ FintypeCat.{0} where
   obj i := FintypeCat.of { _u : PUnit.{1} // 2 ≤ i.val + k.val }
   map {i j} h := FintypeCat.homMk fun x ↦
-    ⟨x.1, x.2.trans (Nat.add_le_add_right (Fin.le_def.mp (leOfHom h)) k.val)⟩
+    ⟨x.val, x.property.trans (Nat.add_le_add_right (Fin.le_def.mp (leOfHom h)) k.val)⟩
 
 private def fin2SubobjectArrow (k : Fin 3) :
     fin2SubobjectDiag k ⟶ (Functor.const (Fin 2)).obj (FintypeCat.of PUnit.{1}) where
-  app _ := FintypeCat.homMk fun x ↦ x.1
+  app _ := FintypeCat.homMk fun x ↦ x.val
 
 private lemma fin2SubobjectArrow_mono (k : Fin 3) : Mono (fin2SubobjectArrow k) := by
   rw [NatTrans.mono_iff_mono_app]
@@ -894,7 +899,7 @@ noncomputable def subobjectTerminalFin2FintypeCatOrderIsoFin3 :
     have _ : Mono (fin2SubobjectArrow k₂) := fin2SubobjectArrow_mono k₂
     let f : fin2SubobjectDiag k₁ ⟶ fin2SubobjectDiag k₂ :=
       { app i := FintypeCat.homMk fun x ↦
-          ⟨x.1, x.2.trans (Nat.add_le_add_left (Fin.le_def.mp hk) i.val)⟩
+          ⟨x.val, x.property.trans (Nat.add_le_add_left (Fin.le_def.mp hk) i.val)⟩
         naturality _ _ _ := FintypeCat.hom_ext _ _ fun _ ↦ rfl }
     exact Subobject.mk_le_mk_of_comm f rfl
   have hleft : ∀ S : Subobject P, ofFin (toFin S) = S := fun S ↦ by
@@ -902,7 +907,7 @@ noncomputable def subobjectTerminalFin2FintypeCatOrderIsoFin3 :
         Nonempty ((ofFin k : Fin 2 ⥤ FintypeCat.{0}).obj i) ↔ 2 ≤ i.val + k.val := by
       have _ : Mono (fin2SubobjectArrow k) := fin2SubobjectArrow_mono k
       let iso := (Subobject.underlyingIso (fin2SubobjectArrow k)).app i
-      exact ⟨fun ⟨x⟩ ↦ (iso.hom x).2, fun h ↦ ⟨iso.inv ⟨PUnit.unit, h⟩⟩⟩
+      exact ⟨fun ⟨x⟩ ↦ (iso.hom x).property, fun h ↦ ⟨iso.inv ⟨PUnit.unit, h⟩⟩⟩
     refine le_antisymm ?_ ?_ <;>
       refine fin2Subobject_le_of_nonempty_imp (fun _ ↦ ⟨fun _ _ ↦ rfl⟩) fun i ↦ ?_
     · rw [iff_ne]
@@ -953,7 +958,7 @@ noncomputable def subobjectTerminalFin2FintypeCatOrderIsoFin3 :
     have iff_ne (i : Fin 2) :
         Nonempty ((ofFin k : Fin 2 ⥤ FintypeCat.{0}).obj i) ↔ 2 ≤ i.val + k.val := by
       let iso := (Subobject.underlyingIso (fin2SubobjectArrow k)).app i
-      exact ⟨fun ⟨x⟩ ↦ (iso.hom x).2, fun h ↦ ⟨iso.inv ⟨PUnit.unit, h⟩⟩⟩
+      exact ⟨fun ⟨x⟩ ↦ (iso.hom x).property, fun h ↦ ⟨iso.inv ⟨PUnit.unit, h⟩⟩⟩
     change (if Nonempty ((ofFin k : Fin 2 ⥤ FintypeCat.{0}).obj 0) then (2 : Fin 3)
       else if Nonempty ((ofFin k : Fin 2 ⥤ FintypeCat.{0}).obj 1) then 1 else 0) = k
     fin_cases k

@@ -37,6 +37,11 @@ under standard Lean axioms, that its maximum over the standard probability simpl
   `SimpleGraph.sSup_cliqueLagPoly_two_probSimplex`,
   `SimpleGraph.cliqueLagPoly_top_fin_three_uniform`,
   `SimpleGraph.sSup_cliqueLagPoly_top_fin_three`, `SimpleGraph.cliqueLagPoly_bot_fin_three_two`.
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

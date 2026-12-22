@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SimpleGraph.RegularIndependentSet.Partition
 public import PaperLib.Probability.Combinatorics.ShearerMeasure.Defs
 public import Mathlib.Analysis.Complex.Norm
 
+import TauCeti.Data.Finset.Basic
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Connected.Basic
@@ -59,6 +60,11 @@ finite simple graphs on canonical `SimpleGraph` carriers:
   `SimpleGraph.mvIndependenceEval_ne_zero_of_norm_le_fpRadius`,
   `SimpleGraph.mvIndependenceEval_neg_fpRadius_pos`.
 - Concrete witnesses on $K_2$ (`⊤ : SimpleGraph (Fin 2)`) and $P_3$ (`pathGraph 3`).
+
+## References
+
+* Paula M. S. Fialho, Aldo Procacci, *On the independent set polynomial of graphs and claw-free
+  graphs*, arXiv:2505.22766 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +141,7 @@ theorem mvIndepSum_zero [CommSemiring R] (G : SimpleGraph V) (W : Finset V) :
   rw [mvIndepSum_def, Finset.sum_eq_single ∅]
   · simp
   · intro I _ hne
-    obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hne
     exact Finset.prod_eq_zero hv rfl
   · intro hmem
     exact absurd (Finset.mem_filter.mpr
@@ -164,34 +170,6 @@ theorem mvIndepSum_const_neg_one_sub (G : SimpleGraph V) (W : Finset V) (p : ℝ
   rw [mvIndepSum_def, ProbabilityTheory.shearerFunction_def]
   refine Finset.sum_congr rfl fun I _ ↦ ?_
   simp
-
-/-- Alternating powerset sum vanishes on every nonempty finset over any commutative ring. -/
-private lemma sum_powerset_neg_one_pow_card_eq_zero_ring [CommRing R]
-    {s : Finset V} (hs : s.Nonempty) :
-    ∑ t ∈ s.powerset, (-1 : R) ^ t.card = 0 := by
-  classical
-  obtain ⟨a, ha⟩ := hs
-  let s' := s.erase a
-  have has' : a ∉ s' := Finset.notMem_erase a s
-  have hs_eq : insert a s' = s := Finset.insert_erase ha
-  rw [← hs_eq, Finset.powerset_insert, Finset.sum_union]
-  · rw [Finset.sum_image (fun t₁ ht₁ t₂ ht₂ h ↦ by
-      have h1 : a ∉ t₁ := fun hm ↦ has' (Finset.mem_powerset.mp ht₁ hm)
-      have h2 : a ∉ t₂ := fun hm ↦ has' (Finset.mem_powerset.mp ht₂ hm)
-      simpa [Finset.erase_insert h1, Finset.erase_insert h2] using
-        congrArg (fun X ↦ X.erase a) h)]
-    have hneg : ∑ t ∈ s'.powerset, (-1 : R) ^ (insert a t).card =
-        -(∑ t ∈ s'.powerset, (-1 : R) ^ t.card) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun t ht ↦ ?_
-      have hnt : a ∉ t := fun hm ↦ has' (Finset.mem_powerset.mp ht hm)
-      rw [Finset.card_insert_of_notMem hnt, pow_succ]
-      ring
-    rw [hneg, add_neg_cancel]
-  · rw [Finset.disjoint_left]
-    intro t ht himg
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp himg
-    exact has' (Finset.mem_powerset.mp ht (Finset.mem_insert_self a u))
 
 /-- Closed neighborhood of a finset `S` inside a finset `W`:
 $N^+_W[S] = \{w \in W \mid w \in S \lor \exists u \in S,\ G.\mathrm{Adj}\ u\ w\}$. -/
@@ -412,12 +390,7 @@ theorem mvIndepSum_sdiff_eq_sum_indep [DecidableEq V] [CommRing R] (G : SimpleGr
       = ∑ I ∈ indW, (if I ∩ A = ∅ then (1 : R) else 0) * ∏ x ∈ I, z x := hmid
     _ = ∑ I ∈ indW, (∑ S ∈ (I ∩ A).powerset, (-1 : R) ^ S.card) * ∏ x ∈ I, z x := by
         refine Finset.sum_congr rfl fun I _ ↦ ?_
-        congr 1
-        by_cases h0 : I ∩ A = ∅
-        · simp [h0]
-        · simp only [h0, ↓reduceIte]
-          exact (sum_powerset_neg_one_pow_card_eq_zero_ring
-            (Finset.nonempty_iff_ne_empty.mpr h0)).symm
+        rw [Finset.sum_powerset_neg_one_pow_card_of_ring]
     _ = ∑ S ∈ indA, (∏ u ∈ S, (-z u)) * G.mvIndepSum (rem S) z := hrhs.symm
     _ = ∑ S ∈ A.powerset.filter (fun S : Finset V ↦ G.IsIndepSet (S : Set V)),
           (∏ u ∈ S, (-z u)) *
@@ -706,34 +679,6 @@ private lemma sum_indep_closedNeighborFinset [Fintype V] [DecidableEq V] (G : Si
       fun ⟨hsub, hind⟩ ↦ ⟨⟨fun u hu ↦ Or.inr (hsub hu), hind⟩,
         fun hvS ↦ G.loopless.irrefl v ((G.mem_neighborFinset v v).mp (hsub hvS))⟩⟩
 
-/-- Continuity of finite sums of continuous functions into a topological additive monoid. -/
-private lemma continuous_sum_finset {ι X M : Type*} [TopologicalSpace X] [AddCommMonoid M]
-    [TopologicalSpace M] [ContinuousAdd M] (s : Finset ι) {f : ι → X → M}
-    (hf : ∀ i ∈ s, Continuous (f i)) : Continuous fun x ↦ ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | @insert a t ha ih =>
-    have hfun : (fun x ↦ ∑ i ∈ insert a t, f i x) = fun x ↦ f a x + ∑ i ∈ t, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [hfun]
-    exact (hf a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-/-- Continuity of finite products of continuous functions into a topological monoid. -/
-private lemma continuous_prod_finset {ι X M : Type*} [TopologicalSpace X] [CommMonoid M]
-    [TopologicalSpace M] [ContinuousMul M] (s : Finset ι) {f : ι → X → M}
-    (hf : ∀ i ∈ s, Continuous (f i)) : Continuous fun x ↦ ∏ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | @insert a t ha ih =>
-    have hfun : (fun x ↦ ∏ i ∈ insert a t, f i x) = fun x ↦ f a x * ∏ i ∈ t, f i x :=
-      funext fun x ↦ Finset.prod_insert ha
-    rw [hfun]
-    exact (hf a (Finset.mem_insert_self a t)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private lemma continuous_mvIndepSum_scale (G : SimpleGraph V) (W : Finset V) (z : V → ℂ) :
     Continuous fun t : ℝ ↦ G.mvIndepSum W (fun v ↦ (t : ℂ) * z v) := by
   classical
@@ -742,8 +687,8 @@ private lemma continuous_mvIndepSum_scale (G : SimpleGraph V) (W : Finset V) (z 
         ∏ v ∈ I, ((t : ℂ) * z v) :=
     funext fun t ↦ G.mvIndepSum_def W _
   rw [hfun]
-  exact continuous_sum_finset _ fun I _ ↦
-    continuous_prod_finset _ fun v _ ↦ Complex.continuous_ofReal.mul continuous_const
+  exact continuous_finsetSum _ fun I _ ↦
+    continuous_finsetProd _ fun v _ ↦ Complex.continuous_ofReal.mul continuous_const
 
 /-- Telescoping bound on `‖(∏ u ∈ S, -w u) * Z_{W \ N^+_W[S]}(w)‖` for an independent set `S`. -/
 private lemma norm_prod_mul_mvIndepSum_sdiff_le [DecidableEq V] (G : SimpleGraph V)
@@ -914,7 +859,7 @@ private lemma fp_bound_lt_one [Fintype V] (G : SimpleGraph V)
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_right hsc1 (hμ u)) (norm_nonneg _)
       _ = μ u * ‖G.mvIndepSum U (fun x ↦ (t : ℂ) * z x)‖ := by ring
-  let S : Set (Set.Icc (0 : ℝ) s) := {x | P x.1}
+  let S : Set (Set.Icc (0 : ℝ) s) := {x | P x.val}
   have h0mem : (⟨0, le_rfl, hs0⟩ : Set.Icc (0 : ℝ) s) ∈ S := by
     refine ⟨fun W ↦ ?_, fun W v _ ↦ ?_⟩
     · have h0 : (fun u : V ↦ ((0 : ℝ) : ℂ) * z u) = 0 := by funext _; simp
@@ -956,7 +901,7 @@ private lemma fp_bound_lt_one [Fintype V] (G : SimpleGraph V)
       exact isClosed_iInter fun W ↦ isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
         isClosed_le (continuous_mvIndepSum_scale G _ z).norm
           (continuous_const.mul (continuous_mvIndepSum_scale G W z).norm)
-    exact (h1.inter h2).preimage continuous_subtype_val
+    exact (h1.inter h2).preimage continuous_subtypeVal
   have hopen : IsOpen S := by
     let U : Set ℝ :=
       (⋂ W : Finset V, {t : ℝ | low W / 2 < ‖G.mvIndepSum W (fun v ↦ (t : ℂ) * z v)‖}) ∩
@@ -971,14 +916,14 @@ private lemma fp_bound_lt_one [Fintype V] (G : SimpleGraph V)
             isOpen_lt (continuous_mvIndepSum_scale G _ z).norm
               (continuous_const.mul (continuous_mvIndepSum_scale G W z).norm))
     have heq : S = Subtype.val ⁻¹' U := Set.Subset.antisymm (fun x hx ↦ by
-      have ⟨hlow, hD⟩ := hsharp x.1 x.2 hx
+      have ⟨hlow, hD⟩ := hsharp x.val x.property hx
       refine ⟨Set.mem_iInter.mpr fun W ↦ ?_, Set.mem_iInter.mpr fun W ↦
         Set.mem_iInter.mpr fun v ↦ Set.mem_iInter.mpr fun hv ↦ ?_⟩
-      · change low W / 2 < ‖G.mvIndepSum W (fun v ↦ (x.1 : ℂ) * z v)‖
+      · change low W / 2 < ‖G.mvIndepSum W (fun v ↦ (x.val : ℂ) * z v)‖
         linarith [hlow W, hlow_pos W]
-      · change ‖G.mvIndepSum (W \ closedNbhdIn G W {v}) (fun u ↦ (x.1 : ℂ) * z u)‖ <
-          c⁻¹ * D v * ‖G.mvIndepSum W (fun u ↦ (x.1 : ℂ) * z u)‖
-        have hposW : 0 < ‖G.mvIndepSum W (fun u ↦ (x.1 : ℂ) * z u)‖ :=
+      · change ‖G.mvIndepSum (W \ closedNbhdIn G W {v}) (fun u ↦ (x.val : ℂ) * z u)‖ <
+          c⁻¹ * D v * ‖G.mvIndepSum W (fun u ↦ (x.val : ℂ) * z u)‖
+        have hposW : 0 < ‖G.mvIndepSum W (fun u ↦ (x.val : ℂ) * z u)‖ :=
           lt_of_lt_of_le (hlow_pos W) (hlow W)
         have h1c : 1 < c⁻¹ := (one_lt_inv₀ hc0).mpr hc1
         have hltD : D v < c⁻¹ * D v := by nlinarith [hDpos v]
@@ -986,11 +931,11 @@ private lemma fp_bound_lt_one [Fintype V] (G : SimpleGraph V)
       (fun x hx ↦ ⟨fun W ↦ (Set.mem_iInter.mp hx.1 W).le, fun W v hv ↦
         (Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp hx.2 W) v) hv).le⟩)
     rw [heq]
-    exact hUopen.preimage continuous_subtype_val
+    exact hUopen.preimage continuous_subtypeVal
   have _ : PreconnectedSpace (Set.Icc (0 : ℝ) s) := Subtype.preconnectedSpace isPreconnected_Icc
   have hSuniv : S = Set.univ :=
     (isClopen_iff.mp ⟨hclosed, hopen⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨⟨0, le_rfl, hs0⟩, h0mem⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨⟨0, le_rfl, hs0⟩, h0mem⟩)
   have hs_mem : (⟨s, hs0, le_rfl⟩ : Set.Icc (0 : ℝ) s) ∈ S := by rw [hSuniv]; trivial
   exact (hsharp s ⟨hs0, le_rfl⟩ hs_mem).1
 
@@ -1052,8 +997,8 @@ theorem mvIndependenceEval_neg_fpRadius_pos [Fintype V] (G : SimpleGraph V)
         fun t : ℝ ↦ ∑ I ∈ G.indepFinsets, ∏ v ∈ I, -(t * G.fpRadius μ v) :=
       funext fun t ↦ G.mvIndependenceEval_def _
     rw [hfun]
-    exact continuous_sum_finset _ fun I _ ↦
-      continuous_prod_finset _ fun v _ ↦ (continuous_id.mul continuous_const).neg
+    exact continuous_finsetSum _ fun I _ ↦
+      continuous_finsetProd _ fun v _ ↦ (continuous_id.mul continuous_const).neg
   have hf0 : f 0 = 1 := by
     dsimp [f]
     have h0 : (fun v : V ↦ -((0 : ℝ) * G.fpRadius μ v)) = 0 := by funext _; simp

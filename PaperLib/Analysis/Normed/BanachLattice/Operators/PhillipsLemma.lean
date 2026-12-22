@@ -57,6 +57,11 @@ for the unit balls of $c_0 = C_0(\mathbb{N}, \mathbb{R})$ and $\ell^\infty = \ma
   `BanachLattice.not_hasDualDisjointSchurProperty_c0`
 - `BoundedContinuousFunction.instHasDualDisjointSchurPropertyNat`,
   `BanachLattice.isAlmostLimitedSet_closedBall_bcf_nat`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ theorem exists_infinite_subset_rosenthal {μ : ℕ → Set ℕ → ℝ}
       let emb : ℕ ↪ S₀ := Infinite.natEmbedding S₀
       let part : ℕ → Set ℕ := fun p ↦ range fun q : ℕ ↦ (emb (Nat.pair p q) : ℕ)
       have hpart_sub (p : ℕ) : part p ⊆ S₀ := by
-        rintro _ ⟨q, rfl⟩; exact (emb (Nat.pair p q)).2
+        rintro _ ⟨q, rfl⟩; exact (emb (Nat.pair p q)).property
       have hpart_inf (p : ℕ) : (part p).Infinite := by
         refine infinite_range_of_injective fun q₁ q₂ hq ↦ ?_
         have heq := emb.injective (Subtype.ext hq)
@@ -754,8 +759,8 @@ private lemma exists_subset_split_bcf {ν : ℕ → OrderedDual (ℕ →ᵇ ℝ)
     nlinarith
   have : Infinite I := hI.to_subtype
   let embI : ℕ ↪ I := Infinite.natEmbedding I
-  let idx : Fin N → ℕ := fun r ↦ (embI r).1
-  have hidx_mem (r : Fin N) : idx r ∈ I := (embI r).2
+  let idx : Fin N → ℕ := fun r ↦ (embI r).val
+  have hidx_mem (r : Fin N) : idx r ∈ I := (embI r).property
   have hidx_inj : Function.Injective idx := fun r s h ↦
     Fin.ext (embI.injective (Subtype.ext h))
   let δ : ℝ := (α - β) / (4 * (N : ℝ) ^ 2)
@@ -1050,11 +1055,11 @@ instance instHasDualDisjointSchurPropertyNat :
       rw [this]; exact hν_univ n⟩
     have hnext (j : ℕ) (st : State j) :
         ∃ (n_star : ℕ) (E_star : Set ℕ) (st' : State (j + 1)),
-          n_star ∈ st.1.2 ∧ E_star ⊆ st.1.1 ∧ st'.1.1 ⊆ st.1.1 ∧ Disjoint E_star st'.1.1 ∧
-          st'.1.2 ⊆ st.1.2 ∧ (∀ n ∈ st'.1.2, n_star < n) ∧
+          n_star ∈ st.val.2 ∧ E_star ⊆ st.val.1 ∧ st'.val.1 ⊆ st.val.1 ∧ Disjoint E_star st'.val.1 ∧
+          st'.val.2 ⊆ st.val.2 ∧ (∀ n ∈ st'.val.2, n_star < n) ∧
           αSeq (j + 1) < OrderedDual.ofOrderedDual (ν n_star) (indBCF E_star) := by
       obtain ⟨n_star, E_star, Ω', I', hnI, hEΩ, hΩ'Ω, hdisjE, hI'I, hlt_I', hI'inf, hEgt, hΩ'gt⟩ :=
-        exists_subset_split_bcf hν0 hν_disj hν_bdd st.2.1 (hα_lt j) st.2.2
+        exists_subset_split_bcf hν0 hν_disj hν_bdd st.property.1 (hα_lt j) st.property.2
       exact ⟨n_star, E_star, ⟨(Ω', I'), hI'inf, hΩ'gt⟩,
         hnI, hEΩ, hΩ'Ω, hdisjE, hI'I, hlt_I', hEgt⟩
     choose nxtIdx nxtSet nxtState hnxt_mem hnxt_Esub hnxt_Ωsub hnxt_disj _ hnxt_lt
@@ -1062,17 +1067,17 @@ instance instHasDualDisjointSchurPropertyNat :
     let stSeq : ∀ j : ℕ, State j := Nat.rec state0 fun j st ↦ nxtState j st
     let nSeq : ℕ → ℕ := fun j ↦ nxtIdx j (stSeq j)
     let ESeq : ℕ → Set ℕ := fun j ↦ nxtSet j (stSeq j)
-    have hΩ_antitone : Antitone (fun j ↦ (stSeq j).1.1) :=
+    have hΩ_antitone : Antitone (fun j ↦ (stSeq j).val.1) :=
       antitone_nat_of_succ_le fun j ↦ hnxt_Ωsub j (stSeq j)
     have hn_strict : StrictMono nSeq := strictMono_nat_of_lt_succ fun j ↦
       hnxt_lt j (stSeq j) (nSeq (j + 1)) (hnxt_mem (j + 1) (stSeq (j + 1)))
     have hE_disj : Pairwise fun i j ↦ Disjoint (ESeq i) (ESeq j) := fun i j hij ↦ by
       rcases lt_trichotomy i j with hlt | rfl | hgt
-      · have hsub : ESeq j ⊆ (stSeq (i + 1)).1.1 :=
+      · have hsub : ESeq j ⊆ (stSeq (i + 1)).val.1 :=
           (hnxt_Esub j (stSeq j)).trans (hΩ_antitone (Nat.succ_le_of_lt hlt))
         exact (hnxt_disj i (stSeq i)).mono_right hsub
       · exact (hij rfl).elim
-      · have hsub : ESeq i ⊆ (stSeq (j + 1)).1.1 :=
+      · have hsub : ESeq i ⊆ (stSeq (j + 1)).val.1 :=
           (hnxt_Esub i (stSeq i)).trans (hΩ_antitone (Nat.succ_le_of_lt hgt))
         exact ((hnxt_disj j (stSeq j)).mono_right hsub).symm
     have hE_gt (j : ℕ) : ε₀ / 2 < OrderedDual.ofOrderedDual (ν (nSeq j)) (indBCF (ESeq j)) :=

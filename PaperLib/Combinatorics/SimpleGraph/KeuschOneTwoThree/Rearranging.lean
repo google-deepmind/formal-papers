@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -56,18 +56,19 @@ private lemma getVert_mem_iff_of_isBipartiteWith {V : Type*} {H : SimpleGraph V}
     intro j hj; induction j with
     | zero => exact ⟨fun _ ↦ by simpa using hu, fun ho ↦ False.elim (Nat.not_odd_zero ho)⟩
     | succ k ih =>
-      obtain ⟨hBe, hRo⟩ := ih (Nat.le_of_succ_le hj); have hstep := hBR.2 (p.adj_getVert_succ hj)
+      obtain ⟨hBe, hRo⟩ := ih (Nat.le_of_succ_le hj); have hstep :=
+          hBR.mem_of_adj (p.adj_getVert_succ hj)
       refine ⟨fun he ↦ ?_, fun ho ↦ ?_⟩
       · have hkR := hRo (Nat.not_even_iff_odd.mp (Nat.even_add_one.mp he))
-        exact hstep.elim (fun h ↦ False.elim (Set.disjoint_left.mp hBR.1 h.1 hkR)) (·.2)
+        exact hstep.elim (fun h ↦ False.elim (Set.disjoint_left.mp hBR.disjoint h.1 hkR)) (·.2)
       · have hkB := hBe (Nat.not_odd_iff_even.mp (Nat.odd_add_one.mp ho))
-        exact hstep.elim (·.2) (fun h ↦ False.elim (Set.disjoint_left.mp hBR.1 hkB h.1))
+        exact hstep.elim (·.2) (fun h ↦ False.elim (Set.disjoint_left.mp hBR.disjoint hkB h.1))
   intro i hi; obtain ⟨hBe, hRo⟩ := hfwd i hi
   refine ⟨⟨fun hB ↦ ?_, hBe⟩, ⟨fun hR ↦ ?_, hRo⟩⟩
   · exact Classical.byContradiction fun hne ↦
-      Set.disjoint_left.mp hBR.1 hB (hRo (Nat.not_even_iff_odd.mp hne))
+      Set.disjoint_left.mp hBR.disjoint hB (hRo (Nat.not_even_iff_odd.mp hne))
   · exact Classical.byContradiction fun hno ↦
-      Set.disjoint_left.mp hBR.1 (hBe (Nat.not_odd_iff_even.mp hno)) hR
+      Set.disjoint_left.mp hBR.disjoint (hBe (Nat.not_odd_iff_even.mp hno)) hR
 
 private lemma even_length_and_two_le_of_bipartite_path {V : Type*} {H : SimpleGraph V}
     {B R : Set V} (hBR : H.IsBipartiteWith B R) {u w : V} (p : H.Walk u w)
@@ -93,15 +94,16 @@ private lemma intCast_inducedWeight_sub_eq_sum_ite {V : Type*} [DecidableEq V] {
     [Finite G.edgeSet] (ω ω' : G.EdgeLabeling ℕ) (S : Finset G.edgeSet)
     (hS : ∀ e : G.edgeSet, e ∉ S → ω' e = ω e) (v : V) :
     ((G.inducedWeight ω' v : ℕ) : ℤ) - ((G.inducedWeight ω v : ℕ) : ℤ) =
-      ∑ e ∈ S, if v ∈ e.1 then ((ω' e : ℤ) - (ω e : ℤ)) else 0 := by
+      ∑ e ∈ S, if v ∈ e.val then ((ω' e : ℤ) - (ω e : ℤ)) else 0 := by
   classical
-  let T := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+  let T := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
   have hcast : ∀ f : G.EdgeLabeling ℕ,
       ((G.inducedWeight f v : ℕ) : ℤ) = ∑ e ∈ T, ((f : G.edgeSet → ℕ) e : ℤ) := fun f ↦ by
     rw [inducedWeight_def]; exact Nat.cast_sum T (f : G.edgeSet → ℕ)
   rw [hcast ω', hcast ω, ← Finset.sum_sub_distrib, ← Finset.sum_filter]
   refine (Finset.sum_subset (fun e he ↦ ?_) (fun e he heS ↦ ?_)).symm
-  · rw [Finset.mem_filter] at he; rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]; exact ⟨e.2, he.2⟩
+  · rw [Finset.mem_filter] at he; rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]; exact
+      ⟨e.property, he.2⟩
   · rw [hS e (fun hm ↦ heS (Finset.mem_filter.mpr ⟨hm, ((Set.Finite.mem_toFinset _).mp he).2⟩)),
       sub_self]
 
@@ -114,11 +116,11 @@ private lemma inducedWeight_between_singleton_of_adj {V : Type*} {G : SimpleGrap
   classical
   let G₂ := G.between {v₀} ({v₀}ᶜ : Set V)
   let e₀ : G₂.edgeSet := ⟨s(v₀, x), G₂.mem_edgeSet.mpr ⟨hx, Or.inl ⟨rfl, hx.ne.symm⟩⟩⟩
-  have hfin : (Set.toFinite {e : G₂.edgeSet | e.1 ∈ G₂.incidenceSet x}).toFinset = {e₀} := by
+  have hfin : (Set.toFinite {e : G₂.edgeSet | e.val ∈ G₂.incidenceSet x}).toFinset = {e₀} := by
     ext e; rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton]
-    refine ⟨?_, by rintro rfl; exact ⟨e₀.2, Sym2.mem_mk_right v₀ x⟩⟩
+    refine ⟨?_, by rintro rfl; exact ⟨e₀.property, Sym2.mem_mk_right v₀ x⟩⟩
     rintro ⟨_, hxe⟩; obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hxe
-    have hxy := (between_adj.mp (G₂.mem_edgeSet.mp (hy ▸ e.2))).2
+    have hxy := (between_adj.mp (G₂.mem_edgeSet.mp (hy ▸ e.property))).2
     have hy0 : y = v₀ := hxy.elim (fun h ↦ False.elim (hx.ne h.1.symm)) (·.2)
     exact Subtype.ext (by rw [hy, hy0, Sym2.eq_swap])
   rw [inducedWeight_def, hfin]; exact Finset.sum_singleton (ω₂ : G₂.edgeSet → ℕ) e₀
@@ -153,7 +155,7 @@ private lemma eq_sup_sup_of_goodRBPartition {V : Type*} [Finite V] {G : SimpleGr
       G.Adj u v ∧ u ∈ Subtype.val '' B ∧ v ∈ Subtype.val '' B := fun u v ↦ by
     rw [map_adj]; refine ⟨?_, fun ⟨huv, hu, hv⟩ ↦ ⟨⟨u, hu⟩, ⟨v, hv⟩, huv, rfl, rfl⟩⟩
     rintro ⟨u', v', huv, hu', hv'⟩; have hu : (u' : V) = u := hu'; have hv : (v' : V) = v := hv'
-    exact ⟨hu ▸ hv ▸ huv, hu ▸ u'.2, hv ▸ v'.2⟩
+    exact ⟨hu ▸ hv ▸ huv, hu ▸ u'.property, hv ▸ v'.property⟩
   refine ⟨?_, Set.disjoint_left.mpr fun e he₁ he₂ ↦ ?_, Set.disjoint_left.mpr fun e he₁₂ he₃ ↦ ?_⟩
   · ext u v; simp only [sup_adj, hG₁, between_adj, hG₃, Set.mem_singleton_iff, Set.mem_compl_iff]
     refine ⟨fun huv ↦ ?_, by rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h⟩
@@ -202,9 +204,9 @@ both endpoints in `N(v₀) ∩ B`, then `G` admits a vertex-coloring `3`-edge-we
 theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
     {G : SimpleGraph V} {v₀ : V} {R B : Set ({v₀}ᶜ : Set V)}
     (hRB : IsGoodRBPartition (G.induce ({v₀}ᶜ : Set V)) R B)
-    {u₀ : ({v₀}ᶜ : Set V)} (hu₀ : G.neighborSet v₀ ∩ (Subtype.val '' R) = {u₀.1})
-    {v₁ vₖ : ({v₀}ᶜ : Set V)} (hv₁ : v₁.1 ∈ G.neighborSet v₀ ∧ v₁ ∈ B)
-    (hvₖ : vₖ.1 ∈ G.neighborSet v₀ ∧ vₖ ∈ B)
+    {u₀ : ({v₀}ᶜ : Set V)} (hu₀ : G.neighborSet v₀ ∩ (Subtype.val '' R) = {u₀.val})
+    {v₁ vₖ : ({v₀}ᶜ : Set V)} (hv₁ : v₁.val ∈ G.neighborSet v₀ ∧ v₁ ∈ B)
+    (hvₖ : vₖ.val ∈ G.neighborSet v₀ ∧ vₖ ∈ B)
     (p : ((G.induce ({v₀}ᶜ : Set V)).between R B).Walk v₁ vₖ)
     (hp : p.IsPath) (hp_nontriv : ¬ p.Nil) (hu₀_notMem : u₀ ∉ p.support) :
     G.HasVertexColoringWeighting 3 := by
@@ -217,11 +219,11 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
     (((G.induce ({v₀}ᶜ : Set V)).between R B).neighborSet x).ncard
   obtain ⟨hR_sub, hB_sub, hdisj_RB, hunion_RB, hR_indep, -, -⟩ := hRB.induce_image
   obtain ⟨hsup_G, hdisj₁₂, hdisj₁₂_₃⟩ := eq_sup_sup_of_goodRBPartition hRB
-  have hu₀_mem : u₀.1 ∈ G.neighborSet v₀ ∧ u₀ ∈ R := by
-    have hmem : u₀.1 ∈ G.neighborSet v₀ ∩ R_V := by rw [hu₀]; rfl
+  have hu₀_mem : u₀.val ∈ G.neighborSet v₀ ∧ u₀ ∈ R := by
+    have hmem : u₀.val ∈ G.neighborSet v₀ ∩ R_V := by rw [hu₀]; rfl
     obtain ⟨h1, ⟨x, hxR, hxeq⟩⟩ := hmem; exact ⟨h1, Subtype.ext hxeq ▸ hxR⟩
   -- Step 1: apply designated coloring / weighting to `G[B]`
-  let h : B_V → ℕ := fun v ↦ 2 * dRB ⟨v.1, hB_sub v.2⟩ + if G.Adj v₀ v.1 then 2 else 0
+  let h : B_V → ℕ := fun v ↦ 2 * dRB ⟨v.val, hB_sub v.property⟩ + if G.Adj v₀ v.val then 2 else 0
   have hh : ∀ v : B_V, Even (h v) := fun v ↦ by
     dsimp only [h]; split_ifs
     · exact (even_two_mul _).add ⟨1, rfl⟩
@@ -231,10 +233,10 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
   have hω₁_bdd : ω₁.IsKWeighting 3 := EdgeLabeling.isKWeighting_iff.mpr hω₁_bdd'
   let s₁ : B_V → ℕ := G_B.inducedWeight ω₁
   let β : ∀ x ∈ B, ℤ := fun x hx ↦
-    (f ⟨x.1, ⟨x, hx, rfl⟩⟩ : ℤ) - (s₁ ⟨x.1, ⟨x, hx, rfl⟩⟩ : ℤ) - 2 * (dRB x : ℤ)
-  have hβ_mem : ∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B), G.Adj v₀ x.1 → β x hx = 1 ∨ β x hx = 3 := by
-    intro x hx hadj; have hd := hf_diff ⟨x.1, ⟨x, hx, rfl⟩⟩
-    have hsub : (⟨x.1, hB_sub ⟨x, hx, rfl⟩⟩ : ({v₀}ᶜ : Set V)) = x := Subtype.ext rfl
+    (f ⟨x.val, ⟨x, hx, rfl⟩⟩ : ℤ) - (s₁ ⟨x.val, ⟨x, hx, rfl⟩⟩ : ℤ) - 2 * (dRB x : ℤ)
+  have hβ_mem : ∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B), G.Adj v₀ x.val → β x hx = 1 ∨ β x hx = 3 := by
+    intro x hx hadj; have hd := hf_diff ⟨x.val, ⟨x, hx, rfl⟩⟩
+    have hsub : (⟨x.val, hB_sub ⟨x, hx, rfl⟩⟩ : ({v₀}ᶜ : Set V)) = x := Subtype.ext rfl
     dsimp only [h] at hd
     rw [hsub, ite_eq_left_iff.mpr fun hn ↦ absurd hadj hn, abs_eq (by norm_num : (0 : ℤ) ≤ 1)] at hd
     dsimp only [β, s₁]; omega
@@ -268,19 +270,20 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
   have hR'_sub : R' ⊆ R := by
     dsimp only [R']; split_ifs; exacts [Set.singleton_subset_iff.mpr hu₀_mem.2, Set.empty_subset R]
   let ω₂ : G₂.EdgeLabeling ℕ := fun e ↦
-    if caseB ∧ (e.1 = s(v₀, u₀.1) ∨ e.1 = s(v₀, v₁.1)) then 3 else 2
+    if caseB ∧ (e.val = s(v₀, u₀.val) ∨ e.val = s(v₀, v₁.val)) then 3 else 2
   have hω₂_bdd : ω₂.IsKWeighting 3 :=
     EdgeLabeling.isKWeighting_iff.mpr fun e ↦ by dsimp only [ω₂]; split_ifs <;> omega
-  have hω₂_wt_adj : ∀ x : ({v₀}ᶜ : Set V), G.Adj v₀ x.1 →
-      G₂.inducedWeight ω₂ x.1 = if caseB ∧ (x = u₀ ∨ x = v₁) then 3 else 2 := by
+  have hω₂_wt_adj : ∀ x : ({v₀}ᶜ : Set V), G.Adj v₀ x.val →
+      G₂.inducedWeight ω₂ x.val = if caseB ∧ (x = u₀ ∨ x = v₁) then 3 else 2 := by
     intro x hx; rw [inducedWeight_between_singleton_of_adj ω₂ hx]; dsimp only [ω₂]
-    have hiff : (s(v₀, x.1) = s(v₀, u₀.1) ∨ s(v₀, x.1) = s(v₀, v₁.1)) ↔ (x = u₀ ∨ x = v₁) := by
+    have hiff : (s(v₀, x.val) = s(v₀, u₀.val) ∨ s(v₀, x.val) = s(v₀, v₁.val)) ↔
+        (x = u₀ ∨ x = v₁) := by
       simp only [Sym2.eq_iff, true_and]; refine ⟨?_, by rintro (rfl | rfl) <;> simp⟩
       rintro ((h1 | ⟨h1, _⟩) | (h1 | ⟨h1, _⟩))
       · exact Or.inl (Subtype.ext h1)
-      · exact False.elim (u₀.2 h1.symm)
+      · exact False.elim (u₀.property h1.symm)
       · exact Or.inr (Subtype.ext h1)
-      · exact False.elim (v₁.2 h1.symm)
+      · exact False.elim (v₁.property h1.symm)
     split_ifs with h1 h2 h2
     · rfl
     · exact False.elim (h2 ⟨h1.1, hiff.mp h1.2⟩)
@@ -288,8 +291,9 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
     · rfl
   have hω₂_v₀_even : Even (G₂.inducedWeight ω₂ v₀) := by
     rw [even_inducedWeight_iff_even_ncard]; by_cases hcb : caseB
-    · let e_u : G₂.edgeSet := ⟨s(v₀, u₀.1), G₂.mem_edgeSet.mpr ⟨hu₀_mem.1, Or.inl ⟨rfl, u₀.2⟩⟩⟩
-      let e_v : G₂.edgeSet := ⟨s(v₀, v₁.1), G₂.mem_edgeSet.mpr ⟨hv₁.1, Or.inl ⟨rfl, v₁.2⟩⟩⟩
+    · let e_u : G₂.edgeSet :=
+        ⟨s(v₀, u₀.val), G₂.mem_edgeSet.mpr ⟨hu₀_mem.1, Or.inl ⟨rfl, u₀.property⟩⟩⟩
+      let e_v : G₂.edgeSet := ⟨s(v₀, v₁.val), G₂.mem_edgeSet.mpr ⟨hv₁.1, Or.inl ⟨rfl, v₁.property⟩⟩⟩
       have hset : {e : G₂.edgeSet | v₀ ∈ (e : Sym2 V) ∧ Odd (ω₂ e)} = {e_u, e_v} := by
         ext e; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, ω₂]
         refine ⟨fun ⟨_, ho⟩ ↦ ?_, ?_⟩
@@ -302,7 +306,7 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
           · exact ⟨Sym2.mem_mk_left _ _,
               by rw [ite_eq_left_iff.mpr fun hn ↦ absurd ⟨hcb, Or.inr rfl⟩ hn]; decide⟩
       have hne : e_u ≠ e_v := fun h1 ↦ (Sym2.eq_iff.mp (congrArg Subtype.val h1)).elim
-        (fun h3 ↦ hu₀_ne_v₁ (Subtype.ext h3.2)) (fun h3 ↦ v₁.2 h3.1.symm)
+        (fun h3 ↦ hu₀_ne_v₁ (Subtype.ext h3.2)) (fun h3 ↦ v₁.property h3.1.symm)
       rw [hset, Set.ncard_pair hne]; exact ⟨1, rfl⟩
     · have hset : {e : G₂.edgeSet | v₀ ∈ (e : Sym2 V) ∧ Odd (ω₂ e)} = ∅ := by
         ext e; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, ω₂]
@@ -311,19 +315,21 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
       rw [hset, Set.ncard_empty]; exact ⟨0, rfl⟩
   -- Step 3: define `α` and apply `exists_bipartite_target_edgeWeighting_with_path`
   let α : ({v₀}ᶜ : Set V) → ℕ := fun x ↦
-    if hx : x ∈ B then f ⟨x.1, ⟨x, hx, rfl⟩⟩ - s₁ ⟨x.1, ⟨x, hx, rfl⟩⟩ - G₂.inducedWeight ω₂ x.1
+    if hx : x ∈ B then f ⟨x.val, ⟨x, hx, rfl⟩⟩ - s₁ ⟨x.val, ⟨x, hx, rfl⟩⟩ -
+        G₂.inducedWeight ω₂ x.val
     else 0
   have hα_spec : ∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B),
-      s₁ ⟨x.1, ⟨x, hx, rfl⟩⟩ + G₂.inducedWeight ω₂ x.1 + α x = f ⟨x.1, ⟨x, hx, rfl⟩⟩ ∧
+      s₁ ⟨x.val, ⟨x, hx, rfl⟩⟩ + G₂.inducedWeight ω₂ x.val + α x = f ⟨x.val, ⟨x, hx, rfl⟩⟩ ∧
       (if caseB ∧ x = v₁ then α x = 2 * dRB x
       else α x = 2 * dRB x - 1 ∨ α x = 2 * dRB x + 1) := by
-    intro x hx; have hd_pos := hdeg_pos x; have hdiff := hf_diff ⟨x.1, ⟨x, hx, rfl⟩⟩
-    have hsub : (⟨x.1, hB_sub ⟨x, hx, rfl⟩⟩ : ({v₀}ᶜ : Set V)) = x := Subtype.ext rfl
+    intro x hx; have hd_pos := hdeg_pos x; have hdiff := hf_diff ⟨x.val, ⟨x, hx, rfl⟩⟩
+    have hsub : (⟨x.val, hB_sub ⟨x, hx, rfl⟩⟩ : ({v₀}ᶜ : Set V)) = x := Subtype.ext rfl
     dsimp only [h] at hdiff; rw [hsub, abs_eq (by norm_num : (0 : ℤ) ≤ 1)] at hdiff
     have hx_ne_u₀ : x ≠ u₀ := fun h1 ↦ Set.disjoint_left.mp hRB.disjoint hu₀_mem.2 (h1 ▸ hx)
-    have hαx : α x = f ⟨x.1, ⟨x, hx, rfl⟩⟩ - s₁ ⟨x.1, ⟨x, hx, rfl⟩⟩ - G₂.inducedWeight ω₂ x.1 := by
+    have hαx : α x =
+        f ⟨x.val, ⟨x, hx, rfl⟩⟩ - s₁ ⟨x.val, ⟨x, hx, rfl⟩⟩ - G₂.inducedWeight ω₂ x.val := by
       dsimp only [α]; simp only [hx, ↓reduceDIte]
-    rw [hαx]; by_cases hadj : G.Adj v₀ x.1
+    rw [hαx]; by_cases hadj : G.Adj v₀ x.val
     · rw [ite_eq_left_iff.mpr fun hn ↦ absurd hadj hn] at hdiff
       have hω₂_x := hω₂_wt_adj x hadj; split_ifs with hcbx
       · have hβx : β x hx = 3 := hcbx.2 ▸ hcbx.1.1; dsimp only [β] at hβx
@@ -334,7 +340,7 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
           at hω₂_x
         rw [hω₂_x]; dsimp only [s₁] at *; omega
     · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc hadj] at hdiff
-      have hω₂_x := inducedWeight_between_singleton_of_not_adj ω₂ x.2 hadj
+      have hω₂_x := inducedWeight_between_singleton_of_not_adj ω₂ x.property hadj
       have hncb : ¬ (caseB ∧ x = v₁) := fun hc ↦ hadj (hc.2 ▸ hv₁.1)
       rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc hncb, hω₂_x]; dsimp only [s₁] at *; omega
   have hα_range : ∀ x ∈ B, (α x : ℤ) ∈
@@ -385,17 +391,17 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
     rw [inducedWeight_glue hsup_G hdisj₁₂_₃ ω₁₂ ω₃.liftSpanningCoe v,
       inducedWeight_glue rfl hdisj₁₂ ω₁.liftSpanningCoe ω₂ v]
   have hω_B : ∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B),
-      G.inducedWeight ω x.1 = f ⟨x.1, ⟨x, hx, rfl⟩⟩ := fun x hx ↦ by
-    rw [hω_wt, inducedWeight_liftSpanningCoe_of_mem ω₁ (⟨x, hx, rfl⟩ : x.1 ∈ B_V),
-      inducedWeight_liftSpanningCoe_of_mem ω₃ x.2,
-      show (⟨x.1, x.2⟩ : ({v₀}ᶜ : Set V)) = x from Subtype.ext rfl, hω₃_B x hx]
+      G.inducedWeight ω x.val = f ⟨x.val, ⟨x, hx, rfl⟩⟩ := fun x hx ↦ by
+    rw [hω_wt, inducedWeight_liftSpanningCoe_of_mem ω₁ (⟨x, hx, rfl⟩ : x.val ∈ B_V),
+      inducedWeight_liftSpanningCoe_of_mem ω₃ x.property,
+      show (⟨x.val, x.property⟩ : ({v₀}ᶜ : Set V)) = x from Subtype.ext rfl, hω₃_B x hx]
     exact (hα_spec x hx).1
-  have hω_R_even : ∀ x ∈ R, Even (G.inducedWeight ω x.1) := by
+  have hω_R_even : ∀ x ∈ R, Even (G.inducedWeight ω x.val) := by
     intro x hx
-    have hx_notB : x.1 ∉ B_V := fun hmem ↦ Set.disjoint_left.mp hdisj_RB ⟨x, hx, rfl⟩ hmem
+    have hx_notB : x.val ∉ B_V := fun hmem ↦ Set.disjoint_left.mp hdisj_RB ⟨x, hx, rfl⟩ hmem
     rw [hω_wt, inducedWeight_liftSpanningCoe_of_notMem ω₁ hx_notB, zero_add,
-      inducedWeight_liftSpanningCoe_of_mem ω₃ x.2,
-      show (⟨x.1, x.2⟩ : ({v₀}ᶜ : Set V)) = x from Subtype.ext rfl]
+      inducedWeight_liftSpanningCoe_of_mem ω₃ x.property,
+      show (⟨x.val, x.property⟩ : ({v₀}ᶜ : Set V)) = x from Subtype.ext rfl]
     by_cases hxu : x = u₀
     · rw [hxu, hω₂_wt_adj u₀ hu₀_mem.1]; have huR : u₀ ∈ R := hxu ▸ hx
       by_cases hcb : caseB
@@ -403,23 +409,23 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
         obtain ⟨k, hk⟩ := hω₃_Rodd u₀ (by simp [R', hcb]); exact ⟨k + 2, by omega⟩
       · simp only [hcb, false_and, ↓reduceIte]
         obtain ⟨k, hk⟩ := hω₃_Reven u₀ ⟨huR, by simp [R', hcb]⟩; exact ⟨k + 1, by omega⟩
-    · have hna : ¬ G.Adj v₀ x.1 := fun hadj ↦ by
-        have hmem : x.1 ∈ G.neighborSet v₀ ∩ R_V := ⟨hadj, ⟨x, hx, rfl⟩⟩
+    · have hna : ¬ G.Adj v₀ x.val := fun hadj ↦ by
+        have hmem : x.val ∈ G.neighborSet v₀ ∩ R_V := ⟨hadj, ⟨x, hx, rfl⟩⟩
         rw [hu₀, Set.mem_singleton_iff] at hmem; exact hxu (Subtype.ext hmem)
-      rw [inducedWeight_between_singleton_of_not_adj ω₂ x.2 hna, zero_add]
+      rw [inducedWeight_between_singleton_of_not_adj ω₂ x.property hna, zero_add]
       exact hω₃_Reven x ⟨hx, by dsimp only [R']; split_ifs <;> simp [hxu]⟩
   have hω_v₀_eq : G.inducedWeight ω v₀ = G₂.inducedWeight ω₂ v₀ := by
     rw [hω_wt, inducedWeight_liftSpanningCoe_of_notMem ω₁ (fun hmem ↦ hB_sub hmem rfl),
       inducedWeight_liftSpanningCoe_of_notMem ω₃ (fun hmem ↦ hmem rfl), zero_add, add_zero]
   have hcoloring : ∀ ω' : G.EdgeLabeling ℕ, ω'.IsKWeighting 3 →
-      (∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B), G.inducedWeight ω' x.1 = f ⟨x.1, ⟨x, hx, rfl⟩⟩) →
-      (∀ x ∈ R, Even (G.inducedWeight ω' x.1)) → Even (G.inducedWeight ω' v₀) →
-      G.inducedWeight ω' v₀ ≠ G.inducedWeight ω' u₀.1 → G.HasVertexColoringWeighting 3 := by
+      (∀ (x : ({v₀}ᶜ : Set V)) (hx : x ∈ B), G.inducedWeight ω' x.val = f ⟨x.val, ⟨x, hx, rfl⟩⟩) →
+      (∀ x ∈ R, Even (G.inducedWeight ω' x.val)) → Even (G.inducedWeight ω' v₀) →
+      G.inducedWeight ω' v₀ ≠ G.inducedWeight ω' u₀.val → G.HasVertexColoringWeighting 3 := by
     intro ω' hbdd hB' hR' hv₀' hne_vu
     have hside_v₀ : ∀ y : V, G.Adj v₀ y → G.inducedWeight ω' v₀ ≠ G.inducedWeight ω' y := by
       intro y hxy heq
       rcases (hunion_RB.symm ▸ hxy.ne.symm : y ∈ R_V ∪ B_V) with ⟨yr, hyr, rfl⟩ | ⟨yb, hyb, rfl⟩
-      · have hmem : yr.1 ∈ G.neighborSet v₀ ∩ R_V := ⟨hxy, ⟨yr, hyr, rfl⟩⟩
+      · have hmem : yr.val ∈ G.neighborSet v₀ ∩ R_V := ⟨hxy, ⟨yr, hyr, rfl⟩⟩
         rw [hu₀, Set.mem_singleton_iff] at hmem; exact hne_vu (Subtype.ext hmem ▸ heq)
       · rw [hB' yb hyb] at heq; exact Nat.not_even_iff_odd.mpr (hf_odd _) (heq ▸ hv₀')
     refine hasVertexColoringWeighting_iff_inducedWeight.mpr ⟨ω', hbdd, fun x y hxy heq ↦ ?_⟩
@@ -433,51 +439,53 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
         · rw [hB' yb hyb] at heq; exact Nat.not_even_iff_odd.mpr (hf_odd _) (heq ▸ hR' xr hxr)
         · rw [hB' xb hxb] at heq; exact Nat.not_even_iff_odd.mpr (hf_odd _) (heq.symm ▸ hR' yr hyr)
         · rw [hB' xb hxb, hB' yb hyb] at heq
-          exact hf_proper (u := ⟨xb.1, ⟨xb, hxb, rfl⟩⟩) (v := ⟨yb.1, ⟨yb, hyb, rfl⟩⟩) hxy heq
-  by_cases hconf : G.inducedWeight ω v₀ = G.inducedWeight ω u₀.1
+          exact hf_proper (u := ⟨xb.val, ⟨xb, hxb, rfl⟩⟩) (v := ⟨yb.val, ⟨yb, hyb, rfl⟩⟩) hxy heq
+  by_cases hconf : G.inducedWeight ω v₀ = G.inducedWeight ω u₀.val
   swap
   · exact hcoloring ω hω_bdd hω_B hω_R_even (hω_v₀_eq ▸ hω₂_v₀_even) hconf
   -- Step 5: resolve conflict `s_ω(v₀) = s_ω(u₀)` along the cycle `v₀ - v₁ - ... - vₖ - v₀`
-  let eStart₀ : G.edgeSet := ⟨s(v₀, v₁.1), G.mem_edgeSet.mpr hv₁.1⟩
-  let eEnd₀ : G.edgeSet := ⟨s(v₀, vₖ.1), G.mem_edgeSet.mpr hvₖ.1⟩
+  let eStart₀ : G.edgeSet := ⟨s(v₀, v₁.val), G.mem_edgeSet.mpr hv₁.1⟩
+  let eEnd₀ : G.edgeSet := ⟨s(v₀, vₖ.val), G.mem_edgeSet.mpr hvₖ.1⟩
   let pEdgeH : Fin p.length → ((G.induce ({v₀}ᶜ : Set V)).between R B).edgeSet := fun j ↦
-    ⟨s(p.getVert j.1, p.getVert (j.1 + 1)),
-      ((G.induce ({v₀}ᶜ : Set V)).between R B).mem_edgeSet.mpr (p.adj_getVert_succ j.2)⟩
+    ⟨s(p.getVert j.val, p.getVert (j.val + 1)),
+      ((G.induce ({v₀}ᶜ : Set V)).between R B).mem_edgeSet.mpr (p.adj_getVert_succ j.isLt)⟩
   let pEdge : Fin p.length → G.edgeSet := fun j ↦
-    ⟨s((p.getVert j.1).1, (p.getVert (j.1 + 1)).1), G.mem_edgeSet.mpr (p.adj_getVert_succ j.2).1⟩
+    ⟨s((p.getVert j.val).val, (p.getVert (j.val +
+        1)).val), G.mem_edgeSet.mpr (p.adj_getVert_succ j.isLt).1⟩
   have hpEdge_inj : Function.Injective pEdge := fun j₁ j₂ heq ↦ by
     rcases Sym2.eq_iff.mp (congrArg Subtype.val heq) with ⟨ha, _⟩ | ⟨ha, hb⟩
-    · exact Fin.ext (hp.getVert_injOn (by simp [j₁.2.le]) (by simp [j₂.2.le]) (Subtype.ext ha))
-    · have h1 := hp.getVert_injOn (by simp [j₁.2.le]) (by simp [Nat.succ_le_of_lt j₂.2])
+    · exact Fin.ext (hp.getVert_injOn (by simp [j₁.isLt.le]) (by simp [j₂.isLt.le])
+        (Subtype.ext ha))
+    · have h1 := hp.getVert_injOn (by simp [j₁.isLt.le]) (by simp [Nat.succ_le_of_lt j₂.isLt])
         (Subtype.ext ha)
-      have h2 := hp.getVert_injOn (by simp [Nat.succ_le_of_lt j₁.2]) (by simp [j₂.2.le])
+      have h2 := hp.getVert_injOn (by simp [Nat.succ_le_of_lt j₁.isLt]) (by simp [j₂.isLt.le])
         (Subtype.ext hb)
       omega
   have heStart_ne_eEnd : eStart₀ ≠ eEnd₀ := fun heq ↦
     (Sym2.eq_iff.mp (congrArg Subtype.val heq)).elim
-      (fun h1 ↦ hv₁_ne_vₖ (Subtype.ext h1.2)) (fun h1 ↦ vₖ.2 h1.1.symm)
-  have hv₀_notMem_pEdge : ∀ j : Fin p.length, v₀ ∉ (pEdge j).1 := fun j hmem ↦
-    (Sym2.mem_iff.mp hmem).elim (fun h1 ↦ (p.getVert j.1).2 h1.symm)
-      (fun h1 ↦ (p.getVert (j.1 + 1)).2 h1.symm)
+      (fun h1 ↦ hv₁_ne_vₖ (Subtype.ext h1.2)) (fun h1 ↦ vₖ.property h1.1.symm)
+  have hv₀_notMem_pEdge : ∀ j : Fin p.length, v₀ ∉ (pEdge j).val := fun j hmem ↦
+    (Sym2.mem_iff.mp hmem).elim (fun h1 ↦ (p.getVert j.val).property h1.symm)
+      (fun h1 ↦ (p.getVert (j.val + 1)).property h1.symm)
   have heStart_ne_pEdge : ∀ j : Fin p.length, eStart₀ ≠ pEdge j :=
-    fun j heq ↦ hv₀_notMem_pEdge j (heq ▸ Sym2.mem_mk_left v₀ v₁.1)
+    fun j heq ↦ hv₀_notMem_pEdge j (heq ▸ Sym2.mem_mk_left v₀ v₁.val)
   have heEnd_ne_pEdge : ∀ j : Fin p.length, eEnd₀ ≠ pEdge j :=
-    fun j heq ↦ hv₀_notMem_pEdge j (heq ▸ Sym2.mem_mk_left v₀ vₖ.1)
+    fun j heq ↦ hv₀_notMem_pEdge j (heq ▸ Sym2.mem_mk_left v₀ vₖ.val)
   have hω_eStart : ω eStart₀ = if caseB then 3 else 2 := by
-    let e₂ : G₂.edgeSet := ⟨s(v₀, v₁.1), G₂.mem_edgeSet.mpr ⟨hv₁.1, Or.inl ⟨rfl, v₁.2⟩⟩⟩
+    let e₂ : G₂.edgeSet := ⟨s(v₀, v₁.val), G₂.mem_edgeSet.mpr ⟨hv₁.1, Or.inl ⟨rfl, v₁.property⟩⟩⟩
     have heq : eStart₀ = (Hom.ofLE (hsup_G ▸ le_sup_left)).mapEdgeSet
         ((Hom.ofLE le_sup_right).mapEdgeSet e₂) := Subtype.ext rfl
     rw [heq]; dsimp only [ω, ω₁₂]; rw [EdgeLabeling.glue_apply_left, EdgeLabeling.glue_apply_right]
     dsimp only [ω₂, e₂]; by_cases hcb : caseB <;> simp [hcb]
   have hω_eEnd : ω eEnd₀ = 2 := by
-    let e₂ : G₂.edgeSet := ⟨s(v₀, vₖ.1), G₂.mem_edgeSet.mpr ⟨hvₖ.1, Or.inl ⟨rfl, vₖ.2⟩⟩⟩
+    let e₂ : G₂.edgeSet := ⟨s(v₀, vₖ.val), G₂.mem_edgeSet.mpr ⟨hvₖ.1, Or.inl ⟨rfl, vₖ.property⟩⟩⟩
     have heq : eEnd₀ = (Hom.ofLE (hsup_G ▸ le_sup_left)).mapEdgeSet
         ((Hom.ofLE le_sup_right).mapEdgeSet e₂) := Subtype.ext rfl
     rw [heq]; dsimp only [ω, ω₁₂]; rw [EdgeLabeling.glue_apply_left, EdgeLabeling.glue_apply_right]
     dsimp only [ω₂, e₂]; refine ite_eq_right_iff.mpr fun ⟨_, h1⟩ ↦ False.elim ?_
     rcases h1 with h1 | h1 <;> rw [Sym2.eq_iff] at h1
-    · exact h1.elim (fun h2 ↦ hu₀_ne_vₖ (Subtype.ext h2.2.symm)) (fun h2 ↦ u₀.2 h2.1.symm)
-    · exact h1.elim (fun h2 ↦ hv₁_ne_vₖ (Subtype.ext h2.2.symm)) (fun h2 ↦ v₁.2 h2.1.symm)
+    · exact h1.elim (fun h2 ↦ hu₀_ne_vₖ (Subtype.ext h2.2.symm)) (fun h2 ↦ u₀.property h2.1.symm)
+    · exact h1.elim (fun h2 ↦ hv₁_ne_vₖ (Subtype.ext h2.2.symm)) (fun h2 ↦ v₁.property h2.1.symm)
   have hω_pEdge : ∀ j : Fin p.length, ω (pEdge j) = ω₃ (pEdgeH j) := fun j ↦ by
     have heq : pEdge j = (Hom.ofLE (hsup_G ▸ le_sup_right : G₃ ≤ G)).mapEdgeSet
         ((Embedding.spanningCoe ((G.induce ({v₀}ᶜ : Set V)).between R B)).mapEdgeSet (pEdgeH j)) :=
@@ -489,7 +497,7 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
     if m = 0 then d₀ else if hm : m < p.length then
       if ω₃ (pEdgeH ⟨m - 1, by omega⟩) < 3 ∧ 1 < ω₃ (pEdgeH ⟨m, hm⟩) then 1 else -1
     else -d₀
-  let dPath : Fin p.length → ℤ := fun j ↦ if Even j.1 then -dBlue j.1 else dBlue (j.1 + 1)
+  let dPath : Fin p.length → ℤ := fun j ↦ if Even j.val then -dBlue j.val else dBlue (j.val + 1)
   have hd₀_pm : d₀ = 1 ∨ d₀ = -1 := by dsimp only [d₀]; split_ifs <;> simp
   have hdPath_pm : ∀ j : Fin p.length, dPath j = 1 ∨ dPath j = -1 := fun j ↦ by
     dsimp only [dPath, dBlue]; split_ifs <;> rcases hd₀_pm with h1 | h1 <;> simp [h1]
@@ -601,8 +609,8 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
   let S : Finset G.edgeSet := insert eStart₀ (insert eEnd₀ (Finset.univ.image pEdge))
   have hdiff_v : ∀ v : V,
       ((G.inducedWeight ω' v : ℕ) : ℤ) - ((G.inducedWeight ω v : ℕ) : ℤ) =
-        (if v ∈ eStart₀.1 then d₀ else 0) + (if v ∈ eEnd₀.1 then d₀ else 0) +
-          ∑ j : Fin p.length, if v ∈ (pEdge j).1 then dPath j else 0 := by
+        (if v ∈ eStart₀.val then d₀ else 0) + (if v ∈ eEnd₀.val then d₀ else 0) +
+          ∑ j : Fin p.length, if v ∈ (pEdge j).val then dPath j else 0 := by
     intro v; have hS_compl : ∀ e : G.edgeSet, e ∉ S → ω' e = ω e := fun e he ↦ by
       simp only [S, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and,
         not_or, not_exists] at he
@@ -610,8 +618,8 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
       have h0 : δ e = 0 := by dsimp only [δ]; simp [he.1, he.2.1, hnp]
       have hsub := (hω'_spec e).2; rw [h0] at hsub; omega
     rw [intCast_inducedWeight_sub_eq_sum_ite ω ω' S hS_compl v]
-    have hcongr : ∑ e ∈ S, (if v ∈ e.1 then (ω' e : ℤ) - (ω e : ℤ) else 0) =
-        ∑ e ∈ S, if v ∈ e.1 then δ e else 0 :=
+    have hcongr : ∑ e ∈ S, (if v ∈ e.val then (ω' e : ℤ) - (ω e : ℤ) else 0) =
+        ∑ e ∈ S, if v ∈ e.val then δ e else 0 :=
       Finset.sum_congr rfl fun e _ ↦ by rw [(hω'_spec e).2]
     have he1_nm : eStart₀ ∉ insert eEnd₀ (Finset.univ.image pEdge) := by
       simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and, not_or, not_exists]
@@ -623,45 +631,45 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
       Finset.sum_image (fun _ _ _ _ h1 ↦ hpEdge_inj h1), hδ_eStart, hδ_eEnd]
     simp only [hδ_pEdge, add_assoc]
   have hmem_pEdge : ∀ (i : ℕ) (_ : i ≤ p.length) (j : Fin p.length),
-      (p.getVert i).1 ∈ (pEdge j).1 ↔ j.1 = i ∨ j.1 + 1 = i := by
+      (p.getVert i).val ∈ (pEdge j).val ↔ j.val = i ∨ j.val + 1 = i := by
     intro i hi j; simp only [pEdge, Sym2.mem_iff]
     refine ⟨?_, fun h1 ↦ h1.elim (fun h2 ↦ Or.inl (by rw [h2])) (fun h2 ↦ Or.inr (by rw [h2]))⟩
     rintro (h1 | h1)
-    · exact Or.inl (hp.getVert_injOn (by simp [j.2.le]) (by simp [hi]) (Subtype.ext h1.symm))
-    · exact Or.inr (hp.getVert_injOn (by simp [Nat.succ_le_of_lt j.2]) (by simp [hi])
+    · exact Or.inl (hp.getVert_injOn (by simp [j.isLt.le]) (by simp [hi]) (Subtype.ext h1.symm))
+    · exact Or.inr (hp.getVert_injOn (by simp [Nat.succ_le_of_lt j.isLt]) (by simp [hi])
         (Subtype.ext h1.symm))
   -- Evaluate weight shifts at `v₀`, off `p.support`, and along `p.support`
   have hv₀_diff : ((G.inducedWeight ω' v₀ : ℕ) : ℤ) - ((G.inducedWeight ω v₀ : ℕ) : ℤ) =
       2 * d₀ := by
     rw [hdiff_v v₀]
-    have h0 : ∑ j : Fin p.length, (if v₀ ∈ (pEdge j).1 then dPath j else 0) = 0 :=
+    have h0 : ∑ j : Fin p.length, (if v₀ ∈ (pEdge j).val then dPath j else 0) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hm ↦ False.elim (hv₀_notMem_pEdge j hm)
     rw [h0, ite_eq_left_iff.mpr (fun hm ↦ False.elim (hm (Sym2.mem_mk_left _ _))),
       ite_eq_left_iff.mpr (fun hm ↦ False.elim (hm (Sym2.mem_mk_left _ _)))]; ring
   have hoff_cycle : ∀ x : ({v₀}ᶜ : Set V), x ∉ p.support →
-      G.inducedWeight ω' x.1 = G.inducedWeight ω x.1 := by
-    intro x hx; have hd := hdiff_v x.1
-    have hns : x.1 ∉ eStart₀.1 := fun hm ↦
-      (Sym2.mem_iff.mp hm).elim x.2 (fun h1 ↦ hx (Subtype.ext h1 ▸ p.start_mem_support))
-    have hne : x.1 ∉ eEnd₀.1 := fun hm ↦
-      (Sym2.mem_iff.mp hm).elim x.2 (fun h1 ↦ hx (Subtype.ext h1 ▸ p.end_mem_support))
-    have hnp : ∀ j : Fin p.length, x.1 ∉ (pEdge j).1 := fun j hm ↦
-      (Sym2.mem_iff.mp hm).elim (fun h1 ↦ hx (Subtype.ext h1 ▸ p.getVert_mem_support j.1))
-        (fun h1 ↦ hx (Subtype.ext h1 ▸ p.getVert_mem_support (j.1 + 1)))
+      G.inducedWeight ω' x.val = G.inducedWeight ω x.val := by
+    intro x hx; have hd := hdiff_v x.val
+    have hns : x.val ∉ eStart₀.val := fun hm ↦
+      (Sym2.mem_iff.mp hm).elim x.property (fun h1 ↦ hx (Subtype.ext h1 ▸ p.start_mem_support))
+    have hne : x.val ∉ eEnd₀.val := fun hm ↦
+      (Sym2.mem_iff.mp hm).elim x.property (fun h1 ↦ hx (Subtype.ext h1 ▸ p.end_mem_support))
+    have hnp : ∀ j : Fin p.length, x.val ∉ (pEdge j).val := fun j hm ↦
+      (Sym2.mem_iff.mp hm).elim (fun h1 ↦ hx (Subtype.ext h1 ▸ p.getVert_mem_support j.val))
+        (fun h1 ↦ hx (Subtype.ext h1 ▸ p.getVert_mem_support (j.val + 1)))
     simp only [hns, hne, hnp, ↓reduceIte, Finset.sum_const_zero, add_zero] at hd; omega
   have hp_vert_diff : ∀ (i : ℕ) (hi : i ≤ p.length),
-      (Even i → G.inducedWeight ω' (p.getVert i).1 = G.inducedWeight ω (p.getVert i).1) ∧
-      (Odd i → (Even (G.inducedWeight ω' (p.getVert i).1) ↔
-        Even (G.inducedWeight ω (p.getVert i).1))) := by
-    intro i hi; have hd := hdiff_v (p.getVert i).1
-    have hp_sum : ∑ j : Fin p.length, (if (p.getVert i).1 ∈ (pEdge j).1 then dPath j else 0) =
+      (Even i → G.inducedWeight ω' (p.getVert i).val = G.inducedWeight ω (p.getVert i).val) ∧
+      (Odd i → (Even (G.inducedWeight ω' (p.getVert i).val) ↔
+        Even (G.inducedWeight ω (p.getVert i).val))) := by
+    intro i hi; have hd := hdiff_v (p.getVert i).val
+    have hp_sum : ∑ j : Fin p.length, (if (p.getVert i).val ∈ (pEdge j).val then dPath j else 0) =
         (if h0 : 0 < i then dPath ⟨i - 1, by omega⟩ else 0) +
           (if hL : i < p.length then dPath ⟨i, hL⟩ else 0) := by
-      have hs1 : ∑ j : Fin p.length, (if (p.getVert i).1 ∈ (pEdge j).1 then dPath j else 0) =
-          ∑ j : Fin p.length, ((if j.1 + 1 = i then dPath j else 0) +
-            (if j.1 = i then dPath j else 0)) := Finset.sum_congr rfl fun j _ ↦ by
+      have hs1 : ∑ j : Fin p.length, (if (p.getVert i).val ∈ (pEdge j).val then dPath j else 0) =
+          ∑ j : Fin p.length, ((if j.val + 1 = i then dPath j else 0) +
+            (if j.val = i then dPath j else 0)) := Finset.sum_congr rfl fun j _ ↦ by
         simp only [hmem_pEdge i hi j]
-        by_cases ha : j.1 = i <;> by_cases hb : j.1 + 1 = i <;> simp [ha, hb]
+        by_cases ha : j.val = i <;> by_cases hb : j.val + 1 = i <;> simp [ha, hb]
       rw [hs1, Finset.sum_add_distrib]; congr 1
       · split_ifs with h0
         · rw [Finset.sum_eq_single ⟨i - 1, by omega⟩]
@@ -676,13 +684,13 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
           · intro ⟨j, hjL⟩ _ hne; refine ite_eq_right_iff.mpr fun hm ↦ False.elim (hne ?_)
             dsimp only at hm; exact Fin.ext hm
           · exact fun hm ↦ False.elim (hm (Finset.mem_univ _))
-        · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hm ↦ by have := j.2; omega
+        · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hm ↦ by have := j.isLt; omega
     rw [hp_sum] at hd; by_cases hi0 : i = 0
     · subst hi0; refine ⟨fun _ ↦ ?_, fun ho ↦ False.elim (Nat.not_odd_zero ho)⟩
       rw [Walk.getVert_zero] at hd ⊢
-      have h1 : v₁.1 ∈ eStart₀.1 := Sym2.mem_mk_right _ _
-      have h2 : v₁.1 ∉ eEnd₀.1 := fun hm ↦
-        (Sym2.mem_iff.mp hm).elim v₁.2 (fun h3 ↦ hv₁_ne_vₖ (Subtype.ext h3))
+      have h1 : v₁.val ∈ eStart₀.val := Sym2.mem_mk_right _ _
+      have h2 : v₁.val ∉ eEnd₀.val := fun hm ↦
+        (Sym2.mem_iff.mp hm).elim v₁.property (fun h3 ↦ hv₁_ne_vₖ (Subtype.ext h3))
       simp only [h1, h2, ↓reduceIte, lt_irrefl, ↓reduceDIte, show 0 < p.length by omega,
         add_zero, zero_add] at hd
       dsimp only [dPath, dBlue] at hd; simp only [Even.zero, ↓reduceIte] at hd; omega
@@ -690,9 +698,9 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
       · subst hiL
         refine ⟨fun _ ↦ ?_, fun ho ↦ False.elim (Nat.not_odd_iff_even.mpr hL_even ho)⟩
         rw [Walk.getVert_length] at hd ⊢
-        have h1 : vₖ.1 ∉ eStart₀.1 := fun hm ↦
-          (Sym2.mem_iff.mp hm).elim vₖ.2 (fun h3 ↦ hv₁_ne_vₖ (Subtype.ext h3.symm))
-        have h2 : vₖ.1 ∈ eEnd₀.1 := Sym2.mem_mk_right _ _
+        have h1 : vₖ.val ∉ eStart₀.val := fun hm ↦
+          (Sym2.mem_iff.mp hm).elim vₖ.property (fun h3 ↦ hv₁_ne_vₖ (Subtype.ext h3.symm))
+        have h2 : vₖ.val ∈ eEnd₀.val := Sym2.mem_mk_right _ _
         simp only [h1, h2, ↓reduceIte, show 0 < p.length by omega, lt_irrefl, ↓reduceDIte,
           zero_add, add_zero] at hd
         have hne : ¬ Even (p.length - 1) := by obtain ⟨m, hm⟩ := hL_even; rw [Nat.even_iff]; omega
@@ -701,12 +709,12 @@ theorem exists_edgeWeighting_of_rearranging_induce {V : Type*} [Finite V]
           ↓reduceDIte] at hd; omega
       · have hi_gt : 0 < i := by omega
         have hi_lt : i < p.length := by omega
-        have h1 : (p.getVert i).1 ∉ eStart₀.1 := fun hm ↦
-          (Sym2.mem_iff.mp hm).elim (p.getVert i).2 fun h3 ↦ hi0 <|
+        have h1 : (p.getVert i).val ∉ eStart₀.val := fun hm ↦
+          (Sym2.mem_iff.mp hm).elim (p.getVert i).property fun h3 ↦ hi0 <|
             hp.getVert_injOn (by simp [hi]) (by simp)
               (by simpa [Walk.getVert_zero] using Subtype.ext h3)
-        have h2 : (p.getVert i).1 ∉ eEnd₀.1 := fun hm ↦
-          (Sym2.mem_iff.mp hm).elim (p.getVert i).2 fun h3 ↦ hiL <|
+        have h2 : (p.getVert i).val ∉ eEnd₀.val := fun hm ↦
+          (Sym2.mem_iff.mp hm).elim (p.getVert i).property fun h3 ↦ hiL <|
             hp.getVert_injOn (by simp [hi]) (by simp)
               (by simpa [Walk.getVert_length] using Subtype.ext h3)
         simp only [h1, h2, ↓reduceIte, hi_gt, hi_lt, ↓reduceDIte, zero_add] at hd
@@ -782,7 +790,7 @@ theorem exists_edgeWeighting_of_rearranging {V : Type*} [Finite V]
   have hu₀'_notMem : u₀' ∉ p'.support := fun hmem ↦
     hu₀_notMem (hsupp_map ▸ List.mem_map.mpr ⟨u₀', hmem, rfl⟩)
   have hu₀' : G.neighborSet v₀ ∩ (Subtype.val '' (Subtype.val ⁻¹' R : Set ({v₀}ᶜ : Set V))) =
-      {u₀'.1} := by rw [Subtype.image_preimage_coe, Set.inter_eq_right.mpr hR_sub]; exact hu₀
+      {u₀'.val} := by rw [Subtype.image_preimage_coe, Set.inter_eq_right.mpr hR_sub]; exact hu₀
   exact exists_edgeWeighting_of_rearranging_induce hRB hu₀' ⟨hv₁.1, hv₁.2⟩ ⟨hvₖ.1, hvₖ.2⟩
     p' hp' hp'_nn hu₀'_notMem
 

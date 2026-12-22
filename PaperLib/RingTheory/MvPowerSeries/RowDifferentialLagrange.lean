@@ -35,6 +35,11 @@ All results are proved under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +143,8 @@ theorem rowDiffOp_smul {m : ℕ} {K : Type*} [CommSemiring K]
   rw [rowDiffOp_def, rowDiffOp_def, Finset.smul_sum,
     Finset.sum_subset MvPolynomial.support_smul fun α _ hα ↦ by
       rw [MvPolynomial.notMem_support_iff.mp hα, zero_smul]]
-  exact Finset.sum_congr rfl fun α _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_smul]
+  exact Finset.sum_congr rfl fun α _ ↦ by
+    rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_smul]
 
 @[simp]
 theorem rowDiffOp_one {m : ℕ} {K : Type*} [CommSemiring K] (i : Fin m) :
@@ -203,11 +209,11 @@ private lemma single_sum_coeff {m : ℕ} {K R₀ S₀ : Type*} [CommSemiring K]
   by_cases he : e ∈ f.coeff.support
   · rw [Finset.sum_eq_single e]
     · simp
-    · intro x _ hx; simp [hx]
+    · intro x _ hx; simp [hx.symm]
     · intro hn; exact (hn he).elim
   · rw [Finset.sum_eq_zero]
     · rw [Finsupp.notMem_support_iff.mp he, map_zero]
-    · intro x hx; simp [show x ≠ e from fun h' ↦ he (h' ▸ hx)]
+    · intro x hx; simp [show e ≠ x from fun h' ↦ he (h'.symm ▸ hx)]
 
 private noncomputable def mapLaurent {m : ℕ} {K R₀ S₀ : Type*} [CommSemiring K]
     [Semiring R₀] [Semiring S₀] [Module K R₀] [Module K S₀] (T : R₀ →ₗ[K] S₀) :
@@ -215,13 +221,13 @@ private noncomputable def mapLaurent {m : ℕ} {K R₀ S₀ : Type*} [CommSemiri
   toFun f := f.coeff.sum fun e r ↦ AddMonoidAlgebra.single e (T r)
   map_add' f g := by
     apply AddMonoidAlgebra.ext; ext e
-    rw [single_sum_coeff, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+    rw [single_sum_coeff, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
+      AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
       single_sum_coeff, single_sum_coeff, map_add]
   map_smul' c f := by
     apply AddMonoidAlgebra.ext; ext e
-    rw [single_sum_coeff, RingHom.id_apply, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul,
-      Pi.smul_apply, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [single_sum_coeff, RingHom.id_apply, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul,
+      Pi.smul_apply, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       single_sum_coeff, map_smul]
 
 private lemma coeff_mapLaurent {m : ℕ} {K R₀ S₀ : Type*} [CommSemiring K]
@@ -721,7 +727,7 @@ private lemma coeff_ringInverse_one_sub_X_mul_C {m : ℕ} {A : Type*} [CommRing 
       let ν' : Fin m →₀ ℕ := ν - Finsupp.single i 1
       have hadd : Finsupp.single i 1 + ν' = ν := by
         ext l; by_cases hl : l = i
-        · subst hl; simp only [ν', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        · subst hl; simp only [ν', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
             Finsupp.single_eq_same]; omega
         · simp [ν', hl]
       have hsum : ∑ p ∈ Finset.antidiagonal ν, coeff p.1 (X i) * coeff p.2 (C c * Q) =
@@ -735,9 +741,9 @@ private lemma coeff_ringInverse_one_sub_X_mul_C {m : ℕ} {A : Type*} [CommRing 
               ext l; have := congrArg (fun g : Fin m →₀ ℕ ↦ g l) hp; rw [hp1] at this
               by_cases hl : l = i
               · subst hl
-                simp only [ν', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+                simp only [ν', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
                   Finsupp.single_eq_same] at this ⊢; omega
-              · simp only [ν', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+              · simp only [ν', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
                   Finsupp.single_eq_of_ne hl, zero_add, tsub_zero] at this ⊢; exact this
             exact Prod.ext hp1 hp2
           · rw [X, coeff_monomial, ite_eq_right_iff.mpr fun h ↦ (hp1 h).elim, zero_mul]
@@ -935,8 +941,8 @@ private lemma single_row_eval {K : Type*} [Field K] [CharZero K] {m k : ℕ} (hk
               ext l; have := congrArg (fun g : Fin m →₀ ℕ ↦ g l) hp; rw [hp1] at this
               by_cases hl : l = i
               · subst hl
-                simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at this ⊢; omega
-              · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne hl, zero_add]
+                simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at this ⊢; omega
+              · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne hl, zero_add]
                   at this ⊢; exact this
             exact Prod.ext hp1 hp2
           · rw [X, coeff_monomial, ite_eq_right_iff.mpr fun h ↦ (hp1 h).elim, zero_mul]
@@ -1177,7 +1183,7 @@ theorem rowDiffOp_affineLagrange {K : Type*} [Field K] [CharZero K]
       by_cases hp1 : p.1 = Finsupp.single i 1
       · have hp2 : p.2 l ≠ 0 := by
           have h := congrArg (fun g : Fin m →₀ ℕ ↦ g l) hp
-          rw [Finsupp.coe_add, Pi.add_apply, hp1, Finsupp.single_eq_of_ne hli, zero_add] at h
+          rw [FunLike.coe_add, Pi.add_apply, hp1, Finsupp.single_eq_of_ne hli, zero_add] at h
           rwa [h]
         rw [coeff_C_mul, coeff_ringInverse_one_sub_X_mul_C,
           ite_eq_right_iff.mpr fun heq ↦

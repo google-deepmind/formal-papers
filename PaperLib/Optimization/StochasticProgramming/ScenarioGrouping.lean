@@ -81,6 +81,11 @@ finite-scenario two-stage stochastic programs:
   `card_consecBlock_eq`, `card_consecBlock_le`, `card_consecBlock_eq_of_lt`,
   `card_consecBlock_last`, `card_consecBlock_last_eq_iff_dvd`, `refinesPartition_consecBlock_mul`.
 - **Witness**: `exists_sgbd_strict_coarsening_witness`.
+
+## References
+
+* Serhat Gul, *Scheduling chemotherapy appointments under uncertainty by considering different
+  nursing care delivery schemes*, arXiv:2211.10258 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

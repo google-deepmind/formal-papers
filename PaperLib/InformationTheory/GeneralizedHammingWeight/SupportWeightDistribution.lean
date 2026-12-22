@@ -76,6 +76,11 @@ generator-matrix column-subspace counting correspondence:
   `InformationTheory.le_generalizedHammingWeight_of_forall_colMemSubspaceCount_le`,
   `InformationTheory.generalizedHammingWeight_eq_of_colMemSubspaceCount_witness`: column-subspace
   counting and dual-subspace formulas for subcode support weights and $r$-GHWs.
+
+## References
+
+* Xu Pan, Hao Chen, Hongwei Liu, Shengwei Liu, *Optimal Few-GHW Linear Codes and Their Subcode
+  Support Weight Distributions*, arXiv:2408.10005 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,8 @@ theorem subcodeSupportWeightDist_eq_zero_of_card_lt {F ι : Type*} [DivisionRing
     [Fintype ι] (C : LinearCode F ι) {r j : ℕ} (hj : Fintype.card ι < j) :
     subcodeSupportWeightDist C r j = 0 := by
   rw [subcodeSupportWeightDist_def, Nat.card_eq_zero]
-  exact .inl ⟨fun U ↦ (Nat.lt_of_le_of_lt (ncard_subcodeSupport_le_card U.1) hj).ne U.2.2.2⟩
+  exact .inl ⟨fun U ↦ (Nat.lt_of_le_of_lt
+      (ncard_subcodeSupport_le_card U.val) hj).ne U.property.2.2⟩
 
 /-- No subcode of `C` can have dimension exceeding `Module.finrank F C`, so
 `subcodeSupportWeightDist C r j = 0` whenever `Module.finrank F C < r`. -/
@@ -129,7 +135,7 @@ theorem subcodeSupportWeightDist_eq_zero_of_finrank_lt {F ι : Type*} [DivisionR
     subcodeSupportWeightDist C r j = 0 := by
   rw [subcodeSupportWeightDist_def, Nat.card_eq_zero]
   refine .inl ⟨fun U ↦ ?_⟩
-  have hle : Module.finrank F U.1 ≤ Module.finrank F C := Submodule.finrank_mono U.2.1
+  have hle : Module.finrank F U.val ≤ Module.finrank F C := Submodule.finrank_mono U.property.1
   omega
 
 /-- By definition of the $r$-th generalized Hamming weight $d_r(C)$, no $r$-dimensional subcode of
@@ -140,7 +146,7 @@ theorem subcodeSupportWeightDist_eq_zero_of_lt_generalizedHammingWeight
     subcodeSupportWeightDist C r j = 0 := by
   rw [subcodeSupportWeightDist_def, Nat.card_eq_zero]
   refine .inl ⟨fun U ↦ ?_⟩
-  have hle := generalizedHammingWeight_le_ncard_subcodeSupport U.2.1 U.2.2.1
+  have hle := generalizedHammingWeight_le_ncard_subcodeSupport U.property.1 U.property.2.1
   omega
 
 /-- The zero code has `subcodeSupportWeightDist ⊥ r j = 1` when `r = 0 ∧ j = 0`, and `0`
@@ -153,11 +159,11 @@ theorem subcodeSupportWeightDist_bot_left {F ι : Type*} [DivisionRing F] (r j :
   · rcases h with ⟨rfl, rfl⟩
     rw [Nat.card_eq_one_iff_exists]
     refine ⟨⟨⊥, le_rfl, finrank_bot F _, by simp⟩, fun U ↦ Subtype.ext ?_⟩
-    exact le_bot_iff.mp U.2.1
+    exact le_bot_iff.mp U.property.1
   · rw [Nat.card_eq_zero]
     refine .inl ⟨fun U ↦ h ?_⟩
-    have hU : U.1 = ⊥ := le_bot_iff.mp U.2.1
-    exact ⟨by rw [← U.2.2.1, hU, finrank_bot], by rw [← U.2.2.2, hU]; simp⟩
+    have hU : U.val = ⊥ := le_bot_iff.mp U.property.1
+    exact ⟨by rw [← U.property.2.1, hU, finrank_bot], by rw [← U.property.2.2, hU]; simp⟩
 
 /-- For `r = 0`, `subcodeSupportWeightDist C 0 j` equals `1` if `j = 0` and `0` otherwise. -/
 @[simp, grind =]
@@ -169,11 +175,11 @@ theorem subcodeSupportWeightDist_zero_left {F ι : Type*} [DivisionRing F] [Fini
   · subst hj
     rw [Nat.card_eq_one_iff_exists]
     refine ⟨⟨⊥, bot_le, finrank_bot F _, by simp⟩, fun U ↦ Subtype.ext ?_⟩
-    exact Submodule.finrank_eq_zero.mp U.2.2.1
+    exact Submodule.finrank_eq_zero.mp U.property.2.1
   · rw [Nat.card_eq_zero]
     refine .inl ⟨fun U ↦ hj ?_⟩
-    have hU : U.1 = ⊥ := Submodule.finrank_eq_zero.mp U.2.2.1
-    rw [← U.2.2.2, hU]
+    have hU : U.val = ⊥ := Submodule.finrank_eq_zero.mp U.property.2.1
+    rw [← U.property.2.2, hU]
     simp
 
 /-- Partitioning $r$-dimensional subcodes of $C$ by support size yields
@@ -259,7 +265,7 @@ theorem weightDistribution_eq_sub_one_mul_subcodeSupportWeightDist_one
     have hv_val : (v : ι → F) ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
     have hUspan : Submodule.span F ({(v : ι → F)} : Set (ι → F)) = U :=
       Submodule.eq_of_le_of_finrank_eq
-        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr v.2))
+        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr v.property))
         (by rw [finrank_span_singleton hv_val, hUdim])
     have himg : (Swords.filter fun c ↦ Submodule.span F ({c} : Set (ι → F)) = U) =
         Finset.univ.image (fun a : Fˣ ↦ (a : F) • (v : ι → F)) := by
@@ -271,7 +277,7 @@ theorem weightDistribution_eq_sub_one_mul_subcodeSupportWeightDist_one
       · rintro ⟨a, rfl⟩
         have hspan : Submodule.span F ({(a : F) • (v : ι → F)} : Set (ι → F)) = U :=
           (span_singleton_eq_iff_exists_unit_smul hv_val).mpr ⟨a, rfl⟩ |>.trans hUspan
-        refine ⟨⟨C.smul_mem _ (hUC v.2), ?_⟩, hspan⟩
+        refine ⟨⟨C.smul_mem _ (hUC v.property), ?_⟩, hspan⟩
         rw [hammingNorm_eq_ncard_support, ← subcodeSupport_span_singleton, hspan, hUsupp]
     rw [himg, Finset.card_image_of_injective _ (fun a b hab ↦
       Units.ext (smul_left_injective F hv_val hab)), Finset.card_univ, Fintype.card_units]
@@ -283,15 +289,15 @@ private def mapSubmoduleEquiv {F κ ι : Type*} [DivisionRing F]
     (hinj : Function.Injective φ) (hC : LinearMap.range φ = C) :
     Submodule F (κ → F) ≃ {U : LinearCode F ι // U ≤ C} where
   toFun W := ⟨W.map φ, LinearMap.map_le_range.trans hC.le⟩
-  invFun U := U.1.comap φ
+  invFun U := U.val.comap φ
   left_inv W := Submodule.comap_map_eq_of_injective hinj W
-  right_inv U := Subtype.ext (Submodule.map_comap_eq_self (U.2.trans hC.symm.le))
+  right_inv U := Subtype.ext (Submodule.map_comap_eq_self (U.property.trans hC.symm.le))
 
 private lemma finrank_mapSubmoduleEquiv {F κ ι : Type*} [DivisionRing F]
     {C : LinearCode F ι} {φ : (κ → F) →ₗ[F] (ι → F)}
     (hinj : Function.Injective φ) (hC : LinearMap.range φ = C)
     (W : Submodule F (κ → F)) :
-    Module.finrank F (mapSubmoduleEquiv hinj hC W).1 = Module.finrank F W :=
+    Module.finrank F (mapSubmoduleEquiv hinj hC W).val = Module.finrank F W :=
   (Submodule.equivMapOfInjective φ hinj W).symm.finrank_eq
 
 /-- Under any injective linear map `φ : (κ → F) →ₗ[F] (ι → F)` with range `C`,
@@ -308,21 +314,21 @@ theorem subcodeSupportWeightDist_eq_card_submodules_map
   let e := mapSubmoduleEquiv hinj hC
   refine (Nat.card_congr ?_).symm
   exact
-    { toFun := fun W ↦ ⟨(e W.1).1, (e W.1).2,
-        (finrank_mapSubmoduleEquiv hinj hC W.1).trans W.2.1, W.2.2⟩
-      invFun := fun U ↦ ⟨e.symm ⟨U.1, U.2.1⟩,
+    { toFun := fun W ↦ ⟨(e W.val).val, (e W.val).property,
+        (finrank_mapSubmoduleEquiv hinj hC W.val).trans W.property.1, W.property.2⟩
+      invFun := fun U ↦ ⟨e.symm ⟨U.val, U.property.1⟩,
         by
-          have h := finrank_mapSubmoduleEquiv hinj hC (e.symm ⟨U.1, U.2.1⟩)
-          have heq : (e (e.symm ⟨U.1, U.2.1⟩)).1 = U.1 :=
-            congrArg Subtype.val (e.apply_symm_apply ⟨U.1, U.2.1⟩)
+          have h := finrank_mapSubmoduleEquiv hinj hC (e.symm ⟨U.val, U.property.1⟩)
+          have heq : (e (e.symm ⟨U.val, U.property.1⟩)).val = U.val :=
+            congrArg Subtype.val (e.apply_symm_apply ⟨U.val, U.property.1⟩)
           rw [heq] at h
-          exact h.symm.trans U.2.2.1,
+          exact h.symm.trans U.property.2.1,
         by
-          have heq : (e.symm ⟨U.1, U.2.1⟩).map φ = U.1 :=
-            congrArg Subtype.val (e.apply_symm_apply ⟨U.1, U.2.1⟩)
+          have heq : (e.symm ⟨U.val, U.property.1⟩).map φ = U.val :=
+            congrArg Subtype.val (e.apply_symm_apply ⟨U.val, U.property.1⟩)
           rw [heq]
-          exact U.2.2.2⟩
-      left_inv := fun W ↦ Subtype.ext (e.left_inv W.1)
+          exact U.property.2.2⟩
+      left_inv := fun W ↦ Subtype.ext (e.left_inv W.val)
       right_inv := fun U ↦ Subtype.ext (by simp) }
 
 /-- Under any injective linear map `φ : (κ → F) →ₗ[F] (ι → F)` with range `C`, the $r$-th
@@ -343,7 +349,7 @@ theorem generalizedHammingWeight_eq_sInf_map
   · rintro ⟨U, hUC, hUdim, rfl⟩
     refine ⟨e.symm ⟨U, hUC⟩, ?_, ?_⟩
     · have h := finrank_mapSubmoduleEquiv hinj hC (e.symm ⟨U, hUC⟩)
-      have heq : (e (e.symm ⟨U, hUC⟩)).1 = U :=
+      have heq : (e (e.symm ⟨U, hUC⟩)).val = U :=
         congrArg Subtype.val (e.apply_symm_apply ⟨U, hUC⟩)
       rw [heq] at h
       exact h.symm.trans hUdim
@@ -351,7 +357,7 @@ theorem generalizedHammingWeight_eq_sInf_map
         congrArg Subtype.val (e.apply_symm_apply ⟨U, hUC⟩)
       rw [heq]
   · rintro ⟨W, hWdim, rfl⟩
-    exact ⟨(e W).1, (e W).2, (finrank_mapSubmoduleEquiv hinj hC W).trans hWdim, rfl⟩
+    exact ⟨(e W).val, (e W).property, (finrank_mapSubmoduleEquiv hinj hC W).trans hWdim, rfl⟩
 
 private lemma ncard_subcodeSupport_map_monomialEquiv {F ι κ : Type*} [Field F]
     (u : ι → Fˣ) (e : ι ≃ κ) (W : LinearCode F ι) :
@@ -360,7 +366,7 @@ private lemma ncard_subcodeSupport_map_monomialEquiv {F ι κ : Type*} [Field F]
   have hset : subcodeSupport (W.map (monomialEquiv u e : (ι → F) →ₗ[F] (κ → F))) =
       e '' subcodeSupport W := by
     ext k
-    simp only [mem_subcodeSupport, Submodule.mem_map, LinearEquiv.coe_coe, Set.mem_image]
+    simp only [mem_subcodeSupport, Submodule.mem_map, LinearEquiv.coe_toLinearMap, Set.mem_image]
     constructor
     · rintro ⟨_, ⟨x, hxW, rfl⟩, hxk⟩
       rw [monomialEquiv_apply] at hxk
@@ -384,23 +390,23 @@ theorem subcodeSupportWeightDist_eq_of_isMonomialEquivalent {F ι κ : Type*} [F
   rw [subcodeSupportWeightDist_def, subcodeSupportWeightDist_def]
   refine Nat.card_congr ?_
   exact
-    { toFun := fun U ↦ ⟨U.1.map f.toLinearMap,
-        Submodule.map_mono U.2.1,
-        (LinearEquiv.finrank_map_eq f U.1).trans U.2.2.1,
-        (ncard_subcodeSupport_map_monomialEquiv u e U.1).trans U.2.2.2⟩
-      invFun := fun V ↦ ⟨V.1.map f.symm.toLinearMap,
+    { toFun := fun U ↦ ⟨U.val.map f.toLinearMap,
+        Submodule.map_mono U.property.1,
+        (LinearEquiv.finrank_map_eq f U.val).trans U.property.2.1,
+        (ncard_subcodeSupport_map_monomialEquiv u e U.val).trans U.property.2.2⟩
+      invFun := fun V ↦ ⟨V.val.map f.symm.toLinearMap,
         by
-          have hle := Submodule.map_mono (f := f.symm.toLinearMap) V.2.1
+          have hle := Submodule.map_mono (f := f.symm.toLinearMap) V.property.1
           rwa [hsymm_map] at hle,
-        (LinearEquiv.finrank_map_eq f.symm V.1).trans V.2.2.1,
+        (LinearEquiv.finrank_map_eq f.symm V.val).trans V.property.2.1,
         by
-          have h1 := ncard_subcodeSupport_map_monomialEquiv u e (V.1.map f.symm.toLinearMap)
-          have h2 : (V.1.map f.symm.toLinearMap).map
-              (monomialEquiv u e : (ι → F) →ₗ[F] (κ → F)) = V.1 := hmap_symm V.1
+          have h1 := ncard_subcodeSupport_map_monomialEquiv u e (V.val.map f.symm.toLinearMap)
+          have h2 : (V.val.map f.symm.toLinearMap).map
+              (monomialEquiv u e : (ι → F) →ₗ[F] (κ → F)) = V.val := hmap_symm V.val
           rw [h2] at h1
-          exact h1.symm.trans V.2.2.2⟩
-      left_inv := fun U ↦ Subtype.ext (hsymm_map U.1)
-      right_inv := fun V ↦ Subtype.ext (hmap_symm V.1) }
+          exact h1.symm.trans V.property.2.2⟩
+      left_inv := fun U ↦ Subtype.ext (hsymm_map U.val)
+      right_inv := fun V ↦ Subtype.ext (hmap_symm V.val) }
 
 /-- Monomially equivalent linear codes have the same generalized Hamming weight hierarchy. -/
 theorem generalizedHammingWeight_eq_of_isMonomialEquivalent {F ι κ : Type*} [Field F]
@@ -583,7 +589,7 @@ theorem rGriesmerBound_le_card {F ι : Type*} [Field F] [Fintype F] [Fintype ι]
       funext j
       rw [← hcc' j]
       by_contra hcj
-      exact j.2 (mem_subcodeSupport.mpr ⟨c, hc_in, hcj⟩)
+      exact j.property (mem_subcodeSupport.mpr ⟨c, hc_in, hcj⟩)
     set W : LinearCode F ι := U ⊔ Submodule.span F ({c} : Set (ι → F))
     have hWC : W ≤ C := sup_le hUC (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hcC))
     have hWdim : Module.finrank F W = r + 1 := by
@@ -596,10 +602,10 @@ theorem rGriesmerBound_le_card {F ι : Type*} [Field F] [Fintype F] [Fintype ι]
       have hdisj : Disjoint S (Function.support c \ S) := disjoint_sdiff_self_right
       have hbij : (Function.support c \ S).ncard = d' := by
         rw [← hc'w, hammingNorm_eq_ncard_support]
-        refine (Set.ncard_congr (fun j _ ↦ j.1) ?_ ?_ ?_).symm
+        refine (Set.ncard_congr (fun j _ ↦ j.val) ?_ ?_ ?_).symm
         · intro j hj
           rw [Function.mem_support] at hj
-          exact ⟨by rw [Function.mem_support, hcc' j]; exact hj, j.2⟩
+          exact ⟨by rw [Function.mem_support, hcc' j]; exact hj, j.property⟩
         · intro j₁ _ j₂ _ h
           exact Subtype.ext h
         · rintro i ⟨hi_supp, hiS⟩
@@ -1052,10 +1058,11 @@ theorem colMemSubspaceCount_submatrix_equiv {F κ ι ι' : Type*} [Semiring F]
   have hcol : ∀ i', (G.submatrix id e).col i' = G.col (e i') := fun _ ↦ rfl
   refine Nat.card_congr ?_
   exact
-    { toFun := fun i ↦ ⟨e i.1, hcol i.1 ▸ i.2⟩
-      invFun := fun j ↦ ⟨e.symm j.1, (hcol (e.symm j.1)).symm ▸ (e.apply_symm_apply j.1).symm ▸ j.2⟩
-      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.1)
-      right_inv := fun j ↦ Subtype.ext (e.apply_symm_apply j.1) }
+    { toFun := fun i ↦ ⟨e i.val, hcol i.val ▸ i.property⟩
+      invFun := fun j ↦ ⟨e.symm j.val, (hcol (e.symm j.val)).symm ▸
+          (e.apply_symm_apply j.val).symm ▸ j.property⟩
+      left_inv := fun i ↦ Subtype.ext (e.symm_apply_apply i.val)
+      right_inv := fun j ↦ Subtype.ext (e.apply_symm_apply j.val) }
 
 /-- Splitting the columns of `G` into a subset `S : Set ι` and its complement `Sᶜ` decomposes
 `colMemSubspaceCount G V` into the sum of the two submatrix column counts. -/
@@ -1066,16 +1073,16 @@ theorem colMemSubspaceCount_submatrix_subtype_add_compl {F κ ι : Type*} [Semir
         colMemSubspaceCount G V := by
   classical
   rw [colMemSubspaceCount_def, colMemSubspaceCount_def, colMemSubspaceCount_def, ← Nat.card_sum]
-  have h1 : ∀ i : S, (G.submatrix id (Subtype.val : S → ι)).col i = G.col i.1 := fun _ ↦ rfl
-  have h2 : ∀ i : ↥Sᶜ, (G.submatrix id (Subtype.val : ↥Sᶜ → ι)).col i = G.col i.1 := fun _ ↦ rfl
+  have h1 : ∀ i : S, (G.submatrix id (Subtype.val : S → ι)).col i = G.col i.val := fun _ ↦ rfl
+  have h2 : ∀ i : ↥Sᶜ, (G.submatrix id (Subtype.val : ↥Sᶜ → ι)).col i = G.col i.val := fun _ ↦ rfl
   refine Nat.card_congr ?_
   exact
     { toFun := fun s ↦ match s with
-        | Sum.inl ⟨i, hi⟩ => ⟨i.1, h1 i ▸ hi⟩
-        | Sum.inr ⟨i, hi⟩ => ⟨i.1, h2 i ▸ hi⟩
-      invFun := fun i ↦ if hi : i.1 ∈ S then
-        Sum.inl ⟨⟨i.1, hi⟩, (h1 ⟨i.1, hi⟩).symm ▸ i.2⟩
-        else Sum.inr ⟨⟨i.1, hi⟩, (h2 ⟨i.1, hi⟩).symm ▸ i.2⟩
+        | Sum.inl ⟨i, hi⟩ => ⟨i.val, h1 i ▸ hi⟩
+        | Sum.inr ⟨i, hi⟩ => ⟨i.val, h2 i ▸ hi⟩
+      invFun := fun i ↦ if hi : i.val ∈ S then
+        Sum.inl ⟨⟨i.val, hi⟩, (h1 ⟨i.val, hi⟩).symm ▸ i.property⟩
+        else Sum.inr ⟨⟨i.val, hi⟩, (h2 ⟨i.val, hi⟩).symm ▸ i.property⟩
       left_inv := fun s ↦ by
         rcases s with ⟨⟨i, hi⟩, hmem⟩ | ⟨⟨i, hi⟩, hmem⟩ <;>
           dsimp <;> split_ifs <;> first | rfl | contradiction
@@ -1147,18 +1154,18 @@ theorem subcodeSupportWeightDist_eq_card_filter_euclideanDual
   rw [← Nat.subtype_card _ fun W ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ W))]
   refine Nat.card_congr ?_
   exact
-    { toFun := fun V ↦ ⟨Submodule.euclideanDual V.1,
+    { toFun := fun V ↦ ⟨Submodule.euclideanDual V.val,
         by
-          have hsum := Submodule.finrank_add_finrank_euclideanDual V.1
+          have hsum := Submodule.finrank_add_finrank_euclideanDual V.val
           omega,
-        V.2.2⟩
-      invFun := fun W ↦ ⟨Submodule.euclideanDual W.1,
+        V.property.2⟩
+      invFun := fun W ↦ ⟨Submodule.euclideanDual W.val,
         by
-          have hsum := Submodule.finrank_add_finrank_euclideanDual W.1
+          have hsum := Submodule.finrank_add_finrank_euclideanDual W.val
           omega,
-        by simpa using W.2.2⟩
-      left_inv := fun V ↦ Subtype.ext (Submodule.euclideanDual_euclideanDual V.1)
-      right_inv := fun W ↦ Subtype.ext (Submodule.euclideanDual_euclideanDual W.1) }
+        by simpa using W.property.2⟩
+      left_inv := fun V ↦ Subtype.ext (Submodule.euclideanDual_euclideanDual V.val)
+      right_inv := fun W ↦ Subtype.ext (Submodule.euclideanDual_euclideanDual W.val) }
 
 /-- Lower bound on the $r$-th generalized Hamming weight from a uniform upper bound on
 $m_G(W)$ over all $(|\kappa| - r)$-dimensional subspaces $W \le (\kappa \to F)$. -/
@@ -1179,7 +1186,7 @@ theorem le_generalizedHammingWeight_of_forall_colMemSubspaceCount_le
     congrArg Subtype.val (e.apply_symm_apply ⟨U, hUC⟩)
   have hVdim : Module.finrank F V = r := by
     have h := finrank_mapSubmoduleEquiv hinj hrange V
-    have h' : (e V).1 = U := hV_eq
+    have h' : (e V).val = U := hV_eq
     rw [h', hUdim] at h
     exact h.symm
   have hWdim : Module.finrank F (Submodule.euclideanDual V) = Fintype.card κ - r := by

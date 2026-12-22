@@ -181,7 +181,7 @@ private lemma listSup_evalNumeral_iff {M : Type*} [Language.arithmetic.Structure
   simp only [BoundedFormula.realize_listSup, List.mem_ofFn]; refine ⟨?_, ?_⟩
   · rintro ⟨_, ⟨i, rfl⟩, hi⟩
     simp only [BoundedFormula.realize_bdEqual, realize_bvar_M, realize_natCast_eq_evalNumeral] at hi
-    exact ⟨i.1, Nat.lt_succ_iff.mp i.isLt, hi⟩
+    exact ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hi⟩
   · rintro ⟨k, hk, rfl⟩; exact ⟨_, ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩, by simp⟩
 
 /-- Every model of `robinsonQ` models Tarski–Mostowski–Robinson's `theoryR`. -/
@@ -818,27 +818,28 @@ noncomputable def ValidIn.proj (hV : I.ValidIn M) (a : M) :
 @[simp, grind =] theorem ValidIn.proj_of_mem (hV : I.ValidIn M) {a : M} (ha : a ∈ I.domSet M) :
     hV.proj a = I.quotientMk hV.equivalence ⟨a, ha⟩ := by simp [ValidIn.proj, ha]
 @[grind =] theorem ValidIn.proj_coe (hV : I.ValidIn M) (x : I.InterpretedDomain M) :
-    hV.proj x.1 = I.quotientMk hV.equivalence x := by simp [ValidIn.proj, x.2]
+    hV.proj x.val = I.quotientMk hV.equivalence x := by simp [ValidIn.proj, x.property]
 
 /-- Induced `L'`-structure on `I.InterpretedQuotient M hV.equivalence` from `hV : I.ValidIn M`. -/
 @[instance_reducible] noncomputable def ValidIn.quotientStructure (hV : I.ValidIn M) :
     L'.Structure (I.InterpretedQuotient M hV.equivalence) where
   funMap {m} f qs := by
     classical
-    have hex := hV.2.2.1 f (fun i ↦ (Quotient.out (qs i)).1) (fun i ↦ (Quotient.out (qs i)).2)
+    have hex := hV.2.2.1 f (fun i ↦ (Quotient.out (qs i)).val) (fun i ↦ (Quotient.out
+        (qs i)).property)
     exact I.quotientMk hV.equivalence ⟨hex.choose, hex.choose_spec.1⟩
-  RelMap {m} R qs := (I.relFormula R).Realize (fun i ↦ (Quotient.out (qs i)).1) default
+  RelMap {m} R qs := (I.relFormula R).Realize (fun i ↦ (Quotient.out (qs i)).val) default
 
 /-- Under `hV : I.ValidIn M`, `I` interprets `hV.quotientStructure` inside `M` along `hV.proj`. -/
 theorem ValidIn.interprets_quotient (hV : I.ValidIn M) :
     @Interprets L L' I M _
       (I.InterpretedQuotient M hV.equivalence) hV.quotientStructure hV.proj := by
   let _ : L'.Structure (I.InterpretedQuotient M hV.equivalence) := hV.quotientStructure
-  refine ⟨fun b ↦ let ⟨x, hx⟩ := Quotient.exists_rep b; ⟨x.1, x.2, hx ▸ hV.proj_coe x⟩,
+  refine ⟨fun b ↦ let ⟨x, hx⟩ := Quotient.exists_rep b; ⟨x.val, x.property, hx ▸ hV.proj_coe x⟩,
     fun {a₁ a₂} ha₁ ha₂ ↦ by rw [hV.proj_of_mem ha₁, hV.proj_of_mem ha₂, quotientMk_eq_iff]; rfl,
     fun {m} f zs y hzs hy ↦ ?_, fun {m} R zs hzs ↦ ?_⟩
-  · let zs' : Fin m → M := fun i ↦ (Quotient.out (hV.proj (zs i))).1
-    have hzs' : ∀ i, zs' i ∈ I.domSet M := fun i ↦ (Quotient.out (hV.proj (zs i))).2
+  · let zs' : Fin m → M := fun i ↦ (Quotient.out (hV.proj (zs i))).val
+    have hzs' : ∀ i, zs' i ∈ I.domSet M := fun i ↦ (Quotient.out (hV.proj (zs i))).property
     have heq_zs : ∀ i, I.EquivRel M ⟨zs' i, hzs' i⟩ ⟨zs i, hzs i⟩ := fun i ↦
       (quotientMk_eq_iff I hV.equivalence).mp <| by
         change Quotient.mk _ _ = _; rw [Quotient.out_eq, hV.proj_of_mem (hzs i)]
@@ -850,8 +851,8 @@ theorem ValidIn.interprets_quotient (hV : I.ValidIn M) :
           (hV.equivalence.refl ⟨y, hy⟩) hfun),
       fun heq ↦ hV.2.2.2.2.1 f zs' zs hex.choose y hzs' hzs hex.choose_spec.1 hy heq_zs heq
         hex.choose_spec.2⟩
-  · let zs' : Fin m → M := fun i ↦ (Quotient.out (hV.proj (zs i))).1
-    have hzs' : ∀ i, zs' i ∈ I.domSet M := fun i ↦ (Quotient.out (hV.proj (zs i))).2
+  · let zs' : Fin m → M := fun i ↦ (Quotient.out (hV.proj (zs i))).val
+    have hzs' : ∀ i, zs' i ∈ I.domSet M := fun i ↦ (Quotient.out (hV.proj (zs i))).property
     have heq_zs : ∀ i, I.EquivRel M ⟨zs i, hzs i⟩ ⟨zs' i, hzs' i⟩ := fun i ↦
       (quotientMk_eq_iff I hV.equivalence).mp <| by
         change _ = Quotient.mk _ _; rw [Quotient.out_eq, hV.proj_of_mem (hzs i)]
@@ -941,19 +942,19 @@ def validityTheory (I : L.SyntacticInterpretation L') : L.Theory :=
 private lemma fun_split_pair {M : Type w} {m} (zs : Fin m → M) (y₁ y₂ : M) :
     ∃ xs : Fin (m + 2) → M, (xs ∘ Fin.castAdd 2 = zs) ∧
       xs (Fin.last m).castSucc = y₁ ∧ xs (Fin.last (m + 1)) = y₂ :=
-  ⟨fun i ↦ if h : i.1 < m then zs ⟨i.1, h⟩ else if i.1 = m then y₁ else y₂,
+  ⟨fun i ↦ if h : i.val < m then zs ⟨i.val, h⟩ else if i.val = m then y₁ else y₂,
     funext fun i ↦ by simp [i.isLt], by simp, by simp⟩
 private lemma fun_split_quad {M : Type w} {m} (zs₁ zs₂ : Fin m → M) (y₁ y₂ : M) :
     ∃ xs : Fin (m + m + 2) → M, (xs ∘ Fin.castAdd (m + 2) = zs₁) ∧
       (xs ∘ (fun i ↦ Fin.castAdd 2 (Fin.natAdd m i)) = zs₂) ∧
       xs (Fin.last (m + m)).castSucc = y₁ ∧ xs (Fin.last (m + m + 1)) = y₂ :=
-  ⟨fun i ↦ if h₁ : i.1 < m then zs₁ ⟨i.1, h₁⟩ else if h₂ : i.1 < m + m then
-      zs₂ ⟨i.1 - m, by omega⟩ else if i.1 = m + m then y₁ else y₂,
+  ⟨fun i ↦ if h₁ : i.val < m then zs₁ ⟨i.val, h₁⟩ else if h₂ : i.val < m + m then
+      zs₂ ⟨i.val - m, by omega⟩ else if i.val = m + m then y₁ else y₂,
     funext fun i ↦ by simp [i.isLt], funext fun _ ↦ by simp, by simp [show ¬ m + m < m by omega],
     by simp [show ¬ m + m + 1 < m by omega, show ¬ m + m + 1 < m + m by omega]⟩
 private lemma rel_split_pair {M : Type w} {m} (zs₁ zs₂ : Fin m → M) :
     ∃ xs : Fin (m + m) → M, (xs ∘ Fin.castAdd m = zs₁) ∧ (xs ∘ Fin.natAdd m = zs₂) :=
-  ⟨fun i ↦ if h : i.1 < m then zs₁ ⟨i.1, h⟩ else zs₂ ⟨i.1 - m, by omega⟩,
+  ⟨fun i ↦ if h : i.val < m then zs₁ ⟨i.val, h⟩ else zs₂ ⟨i.val - m, by omega⟩,
     funext fun i ↦ by simp [i.isLt], funext fun _ ↦ by simp⟩
 
 theorem models_validityTheory_iff (I : L.SyntacticInterpretation L') (M : Type w)
@@ -969,8 +970,10 @@ theorem models_validityTheory_iff (I : L.SyntacticInterpretation L') (M : Type w
       Sentence.Realize, Formula.Realize, hemp, BoundedFormula.realize_ex,
       BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_inf,
       realize_domAt, realize_eqAt] at h0
-    refine ⟨h0.1, ⟨fun x ↦ h0.2.1 x.1 x.2, fun {x y} h ↦ h0.2.2.1 x.1 y.1 ⟨⟨x.2, y.2⟩, h⟩,
-        fun {x y z} h1 h2 ↦ h0.2.2.2 x.1 y.1 z.1 ⟨⟨⟨⟨x.2, y.2⟩, z.2⟩, h1⟩, h2⟩⟩, ?_, ?_, ?_, ?_⟩
+    refine ⟨h0.1, ⟨fun x ↦ h0.2.1 x.val x.property, fun {x y} h ↦ h0.2.2.1 x.val y.val
+        ⟨⟨x.property, y.property⟩, h⟩,
+        fun {x y z} h1 h2 ↦ h0.2.2.2 x.val y.val z.val ⟨⟨⟨⟨x.property, y.property⟩, z.property⟩,
+            h1⟩, h2⟩⟩, ?_, ?_, ?_, ?_⟩
     · intro m f zs hzs; have h := hm _ (Or.inl (Or.inl (Or.inl (Or.inr ⟨m, f, rfl⟩))))
       rw [Sentence.realize_alls] at h; have hz := h zs
       simp only [BoundedFormula.realize_imp, realize_listInf, List.mem_ofFn, forall_exists_index,
@@ -1157,18 +1160,18 @@ theorem validIn_onLHom_iff (I : L.SyntacticInterpretation L') (g : L →ᴸ L₁
         (I.relFormula R).Realize zs default := fun R zs ↦ by
     simp only [onLHom_relFormula, LHom.realize_onBoundedFormula]
   have heqv : Equivalence ((I.onLHom g).EquivRel M) ↔ Equivalence (I.EquivRel M) :=
-    ⟨fun h ↦ ⟨fun x ↦ (heq x.1 x.1).mp (h.refl ⟨x.1, hdom.symm ▸ x.2⟩),
-        fun {x y} hxy ↦ (heq y.1 x.1).mp (h.symm (x := ⟨x.1, hdom.symm ▸ x.2⟩)
-          (y := ⟨y.1, hdom.symm ▸ y.2⟩) ((heq x.1 y.1).mpr hxy)),
-        fun {x y z} hxy hyz ↦ (heq x.1 z.1).mp (h.trans (x := ⟨x.1, hdom.symm ▸ x.2⟩)
-          (y := ⟨y.1, hdom.symm ▸ y.2⟩) (z := ⟨z.1, hdom.symm ▸ z.2⟩)
-          ((heq x.1 y.1).mpr hxy) ((heq y.1 z.1).mpr hyz))⟩,
-      fun h ↦ ⟨fun x ↦ (heq x.1 x.1).mpr (h.refl ⟨x.1, hdom ▸ x.2⟩),
-        fun {x y} hxy ↦ (heq y.1 x.1).mpr (h.symm (x := ⟨x.1, hdom ▸ x.2⟩)
-          (y := ⟨y.1, hdom ▸ y.2⟩) ((heq x.1 y.1).mp hxy)),
-        fun {x y z} hxy hyz ↦ (heq x.1 z.1).mpr (h.trans (x := ⟨x.1, hdom ▸ x.2⟩)
-          (y := ⟨y.1, hdom ▸ y.2⟩) (z := ⟨z.1, hdom ▸ z.2⟩)
-          ((heq x.1 y.1).mp hxy) ((heq y.1 z.1).mp hyz))⟩⟩
+    ⟨fun h ↦ ⟨fun x ↦ (heq x.val x.val).mp (h.refl ⟨x.val, hdom.symm ▸ x.property⟩),
+        fun {x y} hxy ↦ (heq y.val x.val).mp (h.symm (x := ⟨x.val, hdom.symm ▸ x.property⟩)
+          (y := ⟨y.val, hdom.symm ▸ y.property⟩) ((heq x.val y.val).mpr hxy)),
+        fun {x y z} hxy hyz ↦ (heq x.val z.val).mp (h.trans (x := ⟨x.val, hdom.symm ▸ x.property⟩)
+          (y := ⟨y.val, hdom.symm ▸ y.property⟩) (z := ⟨z.val, hdom.symm ▸ z.property⟩)
+          ((heq x.val y.val).mpr hxy) ((heq y.val z.val).mpr hyz))⟩,
+      fun h ↦ ⟨fun x ↦ (heq x.val x.val).mpr (h.refl ⟨x.val, hdom ▸ x.property⟩),
+        fun {x y} hxy ↦ (heq y.val x.val).mpr (h.symm (x := ⟨x.val, hdom ▸ x.property⟩)
+          (y := ⟨y.val, hdom ▸ y.property⟩) ((heq x.val y.val).mp hxy)),
+        fun {x y z} hxy hyz ↦ (heq x.val z.val).mpr (h.trans (x := ⟨x.val, hdom ▸ x.property⟩)
+          (y := ⟨y.val, hdom ▸ y.property⟩) (z := ⟨z.val, hdom ▸ z.property⟩)
+          ((heq x.val y.val).mp hxy) ((heq y.val z.val).mp hyz))⟩⟩
   rw [validIn_def, validIn_def]; simp only [heqv, hdom, heq, hfun, hrel]
 
 /-- First-order sentence asserting that `φ` is `I.eqFormula`-extensional on `I.domSet`. -/

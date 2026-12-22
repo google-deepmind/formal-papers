@@ -54,6 +54,11 @@ polygons and triangles to the hexagonal lattice $\mathbb{Z}[\omega] \subset \mat
   `PaperLib.Affine.Triangle.not_isEisensteinRealizable_threeFourFiveTriangle`,
   `PaperLib.Affine.Triangle.exists_not_isEisensteinRealizable_triangle`: concrete positive and
   negative triangle witnesses.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Equable Parallelograms on the Eisenstein Lattice*,
+  arXiv:2401.08827 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,24 +196,25 @@ theorem exists_nat_edgeLength_eq_mul_sqrt_three_of_equable {n : ℕ}
         ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
       ring
     let S : Finset ℕ := (Finset.univ.image a) ∪ {3}
-    have hsq : ∀ x : S, Squarefree x.1 := by
+    have hsq : ∀ x : S, Squarefree x.val := by
       rintro ⟨x, hx⟩
       simp only [S, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and,
         Finset.mem_singleton] at hx
       rcases hx with ⟨j, rfl⟩ | rfl
       · exact PaperLib.Nat.squarefree_sqfreeCore (c j)
       · exact Nat.prime_three.squarefree
-    have hli : LinearIndependent ℚ (fun x : S ↦ Real.sqrt (x.1 : ℝ)) :=
+    have hli : LinearIndependent ℚ (fun x : S ↦ Real.sqrt (x.val : ℝ)) :=
       Real.linearIndependent_sqrt_of_squarefree Subtype.val_injective hsq
     let g : S → ℚ := fun x ↦
-      (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.1), (r j : ℚ)) -
-        if x.1 = 3 then (k.natAbs : ℚ) / 4 else 0
+      (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.val), (r j : ℚ)) -
+        if x.val = 3 then (k.natAbs : ℚ) / 4 else 0
     have hsum1 :
-        ∑ x : S, (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.1), (r j : ℝ)) * Real.sqrt (x.1 : ℝ) =
+        ∑ x : S, (∑ j ∈ Finset.univ.filter (fun j ↦ a j =
+            x.val), (r j : ℝ)) * Real.sqrt (x.val : ℝ) =
           poly.perimeter := by
       have hcoe :
           ∑ x : S,
-              (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.1), (r j : ℝ)) * Real.sqrt (x.1 : ℝ) =
+              (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.val), (r j : ℝ)) * Real.sqrt (x.val : ℝ) =
             ∑ x ∈ S,
               ∑ j ∈ Finset.univ.filter (fun j ↦ a j = x), (r j : ℝ) * Real.sqrt (a j : ℝ) := by
         rw [Finset.sum_coe_sort S (fun x ↦
@@ -223,25 +229,25 @@ theorem exists_nat_edgeLength_eq_mul_sqrt_three_of_equable {n : ℕ}
       exact Finset.sum_congr rfl fun j _ ↦ (hedge_eq j).symm
     have h3_mem : (3 : ℕ) ∈ S := Finset.mem_union_right _ (Finset.mem_singleton_self 3)
     have hsum2 :
-        ∑ x : S, (if x.1 = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.1 : ℝ) =
+        ∑ x : S, (if x.val = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.val : ℝ) =
           MeasureTheory.volume.real poly.enclosedRegion := by
       have hite :
-          ∑ x : S, (if x.1 = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.1 : ℝ) =
+          ∑ x : S, (if x.val = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.val : ℝ) =
             ∑ x : S, if x = ⟨3, h3_mem⟩ then ((k.natAbs : ℝ) / 4) * Real.sqrt 3 else 0 := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         by_cases hx : x = ⟨3, h3_mem⟩
         · subst hx; simp
-        · have hx1 : x.1 ≠ 3 := fun h1 ↦ hx (Subtype.ext h1)
+        · have hx1 : x.val ≠ 3 := fun h1 ↦ hx (Subtype.ext h1)
           simp [hx, hx1]
       rw [hite]
       simp [Finset.sum_ite_eq', hvol]
-    have hcomb : ∑ x : S, g x • Real.sqrt (x.1 : ℝ) = 0 := by
+    have hcomb : ∑ x : S, g x • Real.sqrt (x.val : ℝ) = 0 := by
       have hterm : ∀ x : S,
-          g x • Real.sqrt (x.1 : ℝ) =
-            (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.1), (r j : ℝ)) * Real.sqrt (x.1 : ℝ) -
-              (if x.1 = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.1 : ℝ) := by
+          g x • Real.sqrt (x.val : ℝ) =
+            (∑ j ∈ Finset.univ.filter (fun j ↦ a j = x.val), (r j : ℝ)) * Real.sqrt (x.val : ℝ) -
+              (if x.val = 3 then (k.natAbs : ℝ) / 4 else 0) * Real.sqrt (x.val : ℝ) := by
         intro x
-        by_cases hx : x.1 = 3
+        by_cases hx : x.val = 3
         · simp [g, hx, Rat.smul_def]; ring
         · simp [g, hx, Rat.smul_def]
       simp_rw [hterm, Finset.sum_sub_distrib, hsum1, hsum2, sub_eq_zero]
@@ -452,8 +458,8 @@ theorem isEisensteinRealizable_iff (t : Affine.Triangle ℝ (EuclideanSpace ℝ 
               (PaperLib.Nat.sqfreeCore c).factorization p := by
           conv_lhs => rw [← PaperLib.Nat.sqfreeRoot_sq_mul_sqfreeCore c]
           rw [Nat.factorization_mul (pow_pos (PaperLib.Nat.sqfreeRoot_pos hc_pos) 2).ne'
-            (PaperLib.Nat.sqfreeCore_ne_zero c), Finsupp.coe_add, Pi.add_apply,
-            Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+            (PaperLib.Nat.sqfreeCore_ne_zero c), FunLike.coe_add, Pi.add_apply,
+            Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         have hle1 : (PaperLib.Nat.sqfreeCore c).factorization p ≤ 1 :=
           (PaperLib.Nat.squarefree_sqfreeCore c).natFactorization_le_one p
         have hpos1 : 1 ≤ (PaperLib.Nat.sqfreeCore c).factorization p :=

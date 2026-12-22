@@ -61,6 +61,8 @@ the quadratic-exponent lower bound $\log \mathrm{ER}(m) \ge c m^2$.
   doi:10.1007/BF01294461.
 - R. L. Graham, B. L. Rothschild, and J. H. Spencer, *Ramsey Theory*, 2nd ed., Wiley, 1990,
   ISBN 0-471-50046-1.
+* Dániel Dobák, Eion Mulrenin, *Sharp exponents for bipartite Erd\H{o}s-Rado numbers*,
+  arXiv:2410.08982 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,8 +108,8 @@ theorem pairTwo_eq_iff {u₁ v₁ u₂ v₂ : V} (h₁ : u₁ < v₁) (h₂ : u�
   · exact (lt_irrefl _ h₁).elim
 
 private lemma map_pairTwo (f : V' ↪o V) {u v : V'} (h : u < v) :
-    (⟨(pairTwo h).1.map f.toEmbedding,
-      (card_map f.toEmbedding).trans (pairTwo h).2⟩ : {e : Finset V // e.card = 2}) =
+    (⟨(pairTwo h).val.map f.toEmbedding,
+      (card_map f.toEmbedding).trans (pairTwo h).property⟩ : {e : Finset V // e.card = 2}) =
       pairTwo (f.strictMono h) := by
   ext x
   simp
@@ -258,7 +260,8 @@ private lemma forall_pair_map_iff (f : V' ↪o V) {M : Finset V'}
 /-- Pullback of `PaperLib.Finset.IsMonoPairSet` along an order embedding `f : V' ↪o V`. -/
 theorem IsMonoPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V) (hM : IsMonoPairSet Δ (M.map f.toEmbedding)) :
-    IsMonoPairSet (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M := by
+    IsMonoPairSet (fun e ↦ Δ ⟨e.val.map f.toEmbedding,
+        (card_map f.toEmbedding).trans e.property⟩) M := by
   have h := (forall_pair_map_iff f
     (fun _ _ _ _ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂))).mp hM
   exact fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ h₁ h₂ ↦ by
@@ -268,7 +271,7 @@ theorem IsMonoPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset
 theorem IsMonoPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V)
     (hM : IsMonoPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M) :
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M) :
     IsMonoPairSet Δ (M.map f.toEmbedding) :=
   (forall_pair_map_iff f (fun _ _ _ _ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂))).mpr
     fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ h₁ h₂ ↦ by
@@ -278,7 +281,7 @@ theorem IsMonoPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Fin
 theorem IsMinColoredPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V) (hM : IsMinColoredPairSet Δ (M.map f.toEmbedding)) :
     IsMinColoredPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M := by
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M := by
   have h := (forall_pair_map_iff f
     (fun u₁ _ u₂ _ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ u₁ = u₂)).mp hM
   exact fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ h₁ h₂ ↦ by
@@ -288,7 +291,7 @@ theorem IsMinColoredPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : 
 theorem IsMinColoredPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V)
     (hM : IsMinColoredPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M) :
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M) :
     IsMinColoredPairSet Δ (M.map f.toEmbedding) :=
   (forall_pair_map_iff f
     (fun u₁ _ u₂ _ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ u₁ = u₂)).mpr
@@ -299,7 +302,7 @@ theorem IsMinColoredPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M
 theorem IsMaxColoredPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V) (hM : IsMaxColoredPairSet Δ (M.map f.toEmbedding)) :
     IsMaxColoredPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M := by
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M := by
   have h := (forall_pair_map_iff f
     (fun _ v₁ _ v₂ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ v₁ = v₂)).mp hM
   exact fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ h₁ h₂ ↦ by
@@ -309,7 +312,7 @@ theorem IsMaxColoredPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : 
 theorem IsMaxColoredPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V)
     (hM : IsMaxColoredPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M) :
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M) :
     IsMaxColoredPairSet Δ (M.map f.toEmbedding) :=
   (forall_pair_map_iff f
     (fun _ v₁ _ v₂ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ v₁ = v₂)).mpr
@@ -320,7 +323,7 @@ theorem IsMaxColoredPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M
 theorem IsRainbowPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V) (hM : IsRainbowPairSet Δ (M.map f.toEmbedding)) :
     IsRainbowPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M := by
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M := by
   have h := (forall_pair_map_iff f
     (fun u₁ v₁ u₂ v₂ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ u₁ = u₂ ∧ v₁ = v₂)).mp hM
   exact fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ h₁ h₂ ↦ by
@@ -330,7 +333,7 @@ theorem IsRainbowPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Fin
 theorem IsRainbowPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V)
     (hM : IsRainbowPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M) :
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M) :
     IsRainbowPairSet Δ (M.map f.toEmbedding) :=
   (forall_pair_map_iff f
     (fun u₁ v₁ u₂ v₂ h₁ h₂ ↦ Δ (pairTwo h₁) = Δ (pairTwo h₂) ↔ u₁ = u₂ ∧ v₁ = v₂)).mpr
@@ -341,7 +344,7 @@ theorem IsRainbowPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : 
 theorem IsCanonicalPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V) (hM : IsCanonicalPairSet Δ (M.map f.toEmbedding)) :
     IsCanonicalPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M := by
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M := by
   rcases hM with h | h | h | h
   exacts [Or.inl (h.map f), Or.inr (Or.inl (h.map f)),
     Or.inr (Or.inr (Or.inl (h.map f))), Or.inr (Or.inr (Or.inr (h.map f)))]
@@ -350,7 +353,7 @@ theorem IsCanonicalPairSet.map {Δ : {e : Finset V // e.card = 2} → α} {M : F
 theorem IsCanonicalPairSet.of_map {Δ : {e : Finset V // e.card = 2} → α} {M : Finset V'}
     (f : V' ↪o V)
     (hM : IsCanonicalPairSet
-      (fun e ↦ Δ ⟨e.1.map f.toEmbedding, (card_map f.toEmbedding).trans e.2⟩) M) :
+      (fun e ↦ Δ ⟨e.val.map f.toEmbedding, (card_map f.toEmbedding).trans e.property⟩) M) :
     IsCanonicalPairSet Δ (M.map f.toEmbedding) := by
   rcases hM with h | h | h | h
   exacts [Or.inl (h.of_map f), Or.inr (Or.inl (h.of_map f)),
@@ -394,11 +397,11 @@ theorem isCanonicalPairSet_of_card_le_two (Δ : {e : Finset V // e.card = 2} →
 /-- The lexical minimum pair coloring sending each `2`-element subset `e` of `V` to its minimum
 element `e.1.min' _`. -/
 def minPairColoring (e : {e : Finset V // e.card = 2}) : V :=
-  e.1.min' (card_pos.mp (by omega))
+  e.val.min' (card_pos.mp (by omega))
 
 /-- Definitional equality for `PaperLib.Finset.minPairColoring`. -/
 lemma minPairColoring_def (e : {e : Finset V // e.card = 2}) :
-    minPairColoring e = e.1.min' (card_pos.mp (by omega)) := by rfl
+    minPairColoring e = e.val.min' (card_pos.mp (by omega)) := by rfl
 
 /-- Evaluating `PaperLib.Finset.minPairColoring` on `pairTwo h` (`u < v`) yields `u`. -/
 @[simp, grind =]
@@ -414,11 +417,11 @@ theorem minPairColoring_pairTwo {u v : V} (h : u < v) :
 /-- The lexical maximum pair coloring sending each `2`-element subset `e` of `V` to its maximum
 element `e.1.max' _`. -/
 def maxPairColoring (e : {e : Finset V // e.card = 2}) : V :=
-  e.1.max' (card_pos.mp (by omega))
+  e.val.max' (card_pos.mp (by omega))
 
 /-- Definitional equality for `PaperLib.Finset.maxPairColoring`. -/
 lemma maxPairColoring_def (e : {e : Finset V // e.card = 2}) :
-    maxPairColoring e = e.1.max' (card_pos.mp (by omega)) := by rfl
+    maxPairColoring e = e.val.max' (card_pos.mp (by omega)) := by rfl
 
 /-- Evaluating `PaperLib.Finset.maxPairColoring` on `pairTwo h` (`u < v`) yields `v`. -/
 @[simp, grind =]
@@ -433,7 +436,7 @@ theorem maxPairColoring_pairTwo {u v : V} (h : u < v) :
 
 private lemma minPairColoring_lt_maxPairColoring (e : {e : Finset V // e.card = 2}) :
     minPairColoring e < maxPairColoring e := by
-  obtain ⟨u, v, huv, he⟩ := card_eq_two.mp e.2
+  obtain ⟨u, v, huv, he⟩ := card_eq_two.mp e.property
   rcases lt_or_gt_of_ne huv with h | h
   · have hp : e = pairTwo h := Subtype.ext he
     rw [hp, minPairColoring_pairTwo, maxPairColoring_pairTwo]; exact h
@@ -442,7 +445,7 @@ private lemma minPairColoring_lt_maxPairColoring (e : {e : Finset V // e.card = 
 
 private lemma pairTwo_min_max (e : {e : Finset V // e.card = 2}) :
     pairTwo (minPairColoring_lt_maxPairColoring e) = e := by
-  obtain ⟨u, v, huv, he⟩ := card_eq_two.mp e.2
+  obtain ⟨u, v, huv, he⟩ := card_eq_two.mp e.property
   rcases lt_or_gt_of_ne huv with h | h
   · have hp : e = pairTwo h := Subtype.ext he
     subst hp; simp
@@ -454,10 +457,10 @@ the edge set `(⊤ : SimpleGraph V).edgeSet` of the complete simple graph on `V`
 def pairTwoEquivTopEdgeSet : {e : Finset V // e.card = 2} ≃ (⊤ : SimpleGraph V).edgeSet where
   toFun e := ⟨s(minPairColoring e, maxPairColoring e),
     by simpa using (minPairColoring_lt_maxPairColoring e).ne⟩
-  invFun e := ⟨Sym2.lift ⟨fun x y ↦ ({x, y} : Finset V), fun x y ↦ pair_comm x y⟩ e.1, by
+  invFun e := ⟨Sym2.lift ⟨fun x y ↦ ({x, y} : Finset V), fun x y ↦ pair_comm x y⟩ e.val, by
     rcases e with ⟨s, hs⟩
     induction s using Sym2.inductionOn with
-    | hf x y => exact card_pair (by simpa using hs)⟩
+    | mk x y => exact card_pair (by simpa using hs)⟩
   left_inv e := by
     conv_rhs => rw [← pairTwo_min_max e]
     set h := minPairColoring_lt_maxPairColoring e
@@ -466,7 +469,7 @@ def pairTwoEquivTopEdgeSet : {e : Finset V // e.card = 2} ≃ (⊤ : SimpleGraph
   right_inv e := by
     rcases e with ⟨s, hs⟩
     induction s using Sym2.inductionOn with
-    | hf x y =>
+    | mk x y =>
       apply Subtype.ext
       have hxy : x ≠ y := by simpa using hs
       rcases lt_or_gt_of_ne hxy with h | h
@@ -589,7 +592,7 @@ theorem IsErdosRadoGraph.mono_left {n n' m : ℕ} (h : IsErdosRadoGraph n m) (hl
   intro Δ
   let emb : Fin n ↪o Fin n' := Fin.castLEOrderEmb hle
   obtain ⟨M, hMcard, hMcan⟩ :=
-    h fun e ↦ Δ ⟨e.1.map emb.toEmbedding, (_root_.Finset.card_map _).trans e.2⟩
+    h fun e ↦ Δ ⟨e.val.map emb.toEmbedding, (_root_.Finset.card_map _).trans e.property⟩
   exact ⟨M.map emb.toEmbedding, (_root_.Finset.card_map _).trans hMcard, hMcan.of_map emb⟩
 
 /-- Downward monotonicity of `PaperLib.Nat.IsErdosRadoGraph` in the target subset size `m`. -/
@@ -642,13 +645,13 @@ theorem isErdosRadoGraph_iff_forall_palette.{u} {n m : ℕ} :
   exact ⟨congrArg ULift.down, congrArg ULift.up⟩
 
 private def finOrderIsoIcc (n : ℕ) : Fin n ≃o ↥(_root_.Finset.Icc 1 n) where
-  toFun i := ⟨i.1 + 1, _root_.Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
-  invFun x := ⟨x.1 - 1, by have := _root_.Finset.mem_Icc.mp x.2; omega⟩
+  toFun i := ⟨i.val + 1, _root_.Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+  invFun x := ⟨x.val - 1, by have := _root_.Finset.mem_Icc.mp x.property; omega⟩
   left_inv i := by ext; simp
-  right_inv x := by ext; have := (_root_.Finset.mem_Icc.mp x.2).1; simp; omega
+  right_inv x := by ext; have := (_root_.Finset.mem_Icc.mp x.property).1; simp; omega
   map_rel_iff' := by
     intro i j
-    change i.1 + 1 ≤ j.1 + 1 ↔ i ≤ j
+    change i.val + 1 ≤ j.val + 1 ↔ i ≤ j
     omega
 
 /-- Equivalence between `PaperLib.Nat.IsErdosRadoGraph n m` on `Fin n` and canonical `m`-subset
@@ -661,11 +664,12 @@ theorem isErdosRadoGraph_iff_icc {n m : ℕ} :
   let iso := finOrderIsoIcc n
   refine ⟨fun h Δ ↦ ?_, fun h Δ ↦ ?_⟩
   · obtain ⟨M, hMcard, hMcan⟩ := h fun e ↦
-      Δ ⟨e.1.map iso.toOrderEmbedding.toEmbedding, (_root_.Finset.card_map _).trans e.2⟩
+      Δ ⟨e.val.map iso.toOrderEmbedding.toEmbedding, (_root_.Finset.card_map _).trans e.property⟩
     exact ⟨M.map iso.toOrderEmbedding.toEmbedding, (_root_.Finset.card_map _).trans hMcard,
       hMcan.of_map iso.toOrderEmbedding⟩
   · obtain ⟨M, hMcard, hMcan⟩ := h fun e ↦
-      Δ ⟨e.1.map iso.symm.toOrderEmbedding.toEmbedding, (_root_.Finset.card_map _).trans e.2⟩
+      Δ ⟨e.val.map iso.symm.toOrderEmbedding.toEmbedding,
+          (_root_.Finset.card_map _).trans e.property⟩
     exact ⟨M.map iso.symm.toOrderEmbedding.toEmbedding, (_root_.Finset.card_map _).trans hMcard,
       hMcan.of_map iso.symm.toOrderEmbedding⟩
 
@@ -732,10 +736,10 @@ private lemma strictMono_vec4 {α : Type*} [Preorder α] {i₀ i₁ i₂ i₃ : 
 
 private lemma e4_endpoint_imp (R : E4 → E4 → Prop) (C8 : Fin 8 → Fin 8 → ℕ)
     (htrans : ∀ (i₀ i₁ i₂ i₃ : Fin 8), i₀ < i₁ → i₁ < i₂ → i₂ < i₃ → ∀ p₁ p₂ : E4,
-      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.1.1) (vec4 i₀ i₁ i₂ i₃ p₁.1.2) =
-        C8 (vec4 i₀ i₁ i₂ i₃ p₂.1.1) (vec4 i₀ i₁ i₂ i₃ p₂.1.2)) :
-    (∀ p₁ p₂ : E4, R p₁ p₂ → p₁.1.1 ≠ p₂.1.1 → R e13 e23) ∧
-      (∀ p₁ p₂ : E4, R p₁ p₂ → p₁.1.2 ≠ p₂.1.2 → R e01 e02) := by
+      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.val.1) (vec4 i₀ i₁ i₂ i₃ p₁.val.2) =
+        C8 (vec4 i₀ i₁ i₂ i₃ p₂.val.1) (vec4 i₀ i₁ i₂ i₃ p₂.val.2)) :
+    (∀ p₁ p₂ : E4, R p₁ p₂ → p₁.val.1 ≠ p₂.val.1 → R e13 e23) ∧
+      (∀ p₁ p₂ : E4, R p₁ p₂ → p₁.val.2 ≠ p₂.val.2 → R e01 e02) := by
   have h0123 := htrans 0 1 2 3 (by decide) (by decide) (by decide)
   have hsymm : ∀ {p₁ p₂ : E4}, R p₁ p₂ → R p₂ p₁ :=
     fun {p₁ p₂} h ↦ (h0123 p₂ p₁).mpr ((h0123 p₁ p₂).mp h).symm
@@ -850,11 +854,11 @@ private lemma e4_endpoint_imp (R : E4 → E4 → Prop) (C8 : Fin 8 → Fin 8 →
 
 private lemma classify_e4_pattern (R : E4 → E4 → Prop) (C8 : Fin 8 → Fin 8 → ℕ)
     (htrans : ∀ (i₀ i₁ i₂ i₃ : Fin 8), i₀ < i₁ → i₁ < i₂ → i₂ < i₃ → ∀ p₁ p₂ : E4,
-      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.1.1) (vec4 i₀ i₁ i₂ i₃ p₁.1.2) =
-        C8 (vec4 i₀ i₁ i₂ i₃ p₂.1.1) (vec4 i₀ i₁ i₂ i₃ p₂.1.2)) :
+      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.val.1) (vec4 i₀ i₁ i₂ i₃ p₁.val.2) =
+        C8 (vec4 i₀ i₁ i₂ i₃ p₂.val.1) (vec4 i₀ i₁ i₂ i₃ p₂.val.2)) :
     (∀ p₁ p₂ : E4, R p₁ p₂) ∨
-    (∀ p₁ p₂ : E4, R p₁ p₂ ↔ p₁.1.1 = p₂.1.1) ∨
-    (∀ p₁ p₂ : E4, R p₁ p₂ ↔ p₁.1.2 = p₂.1.2) ∨
+    (∀ p₁ p₂ : E4, R p₁ p₂ ↔ p₁.val.1 = p₂.val.1) ∨
+    (∀ p₁ p₂ : E4, R p₁ p₂ ↔ p₁.val.2 = p₂.val.2) ∨
     (∀ p₁ p₂ : E4, R p₁ p₂ ↔ p₁ = p₂) := by
   have h0123 := htrans 0 1 2 3 (by decide) (by decide) (by decide)
   have hrefl : ∀ p : E4, R p p := fun p ↦ (h0123 p p).mpr rfl
@@ -863,7 +867,7 @@ private lemma classify_e4_pattern (R : E4 → E4 → Prop) (C8 : Fin 8 → Fin 8
   have htr : ∀ {p₁ p₂ p₃ : E4}, R p₁ p₂ → R p₂ p₃ → R p₁ p₃ :=
     fun {p₁ p₂ p₃} h₁ h₂ ↦ (h0123 p₁ p₃).mpr (((h0123 p₁ p₂).mp h₁).trans ((h0123 p₂ p₃).mp h₂))
   obtain ⟨hne_min_imp_max, hne_max_imp_min⟩ := e4_endpoint_imp R C8 htrans
-  have hall_min : R e01 e02 → ∀ p₁ p₂ : E4, p₁.1.1 = p₂.1.1 → R p₁ p₂ := by
+  have hall_min : R e01 e02 → ∀ p₁ p₂ : E4, p₁.val.1 = p₂.val.1 → R p₁ p₂ := by
     intro hmin p₁ p₂ heq
     have hc1 := (h0123 e01 e02).mp hmin
     have hc2 := (htrans 0 2 3 4 (by decide) (by decide) (by decide) e01 e02).mp hmin
@@ -879,7 +883,7 @@ private lemma classify_e4_pattern (R : E4 → E4 → Prop) (C8 : Fin 8 → Fin 8
       | exact h01_03 | exact hsymm h01_03
       | exact h02_03 | exact hsymm h02_03
       | exact h12_13 | exact hsymm h12_13
-  have hall_max : R e13 e23 → ∀ p₁ p₂ : E4, p₁.1.2 = p₂.1.2 → R p₁ p₂ := by
+  have hall_max : R e13 e23 → ∀ p₁ p₂ : E4, p₁.val.2 = p₂.val.2 → R p₁ p₂ := by
     intro hmax p₁ p₂ heq
     have hc1 := (htrans 0 1 2 4 (by decide) (by decide) (by decide) e13 e23).mp hmax
     have hc2 := (htrans 1 2 3 4 (by decide) (by decide) (by decide) e13 e23).mp hmax
@@ -962,14 +966,14 @@ theorem exists_isErdosRadoGraph (m : ℕ) : ∃ n : ℕ, 1 ≤ n ∧ IsErdosRado
     hN₀.of_embedding (Fin.castLEEmb (le_max_left N₀ 1))
   refine ⟨n, hn_pos, fun Δ ↦ ?_⟩
   let pat : {Q : Finset (Fin n) // Q.card = 4} → κ := fun Q p₁ p₂ ↦
-    let emb := Q.1.orderEmbOfFin Q.2
-    decide (Δ (PaperLib.Finset.pairTwo (emb.strictMono p₁.2)) =
-      Δ (PaperLib.Finset.pairTwo (emb.strictMono p₂.2)))
+    let emb := Q.val.orderEmbOfFin Q.property
+    decide (Δ (PaperLib.Finset.pairTwo (emb.strictMono p₁.property)) =
+      Δ (PaperLib.Finset.pairTwo (emb.strictMono p₂.property)))
   obtain ⟨P, S, hScard, hSmono⟩ := _root_.Finset.isHypergraphRamsey_iff.mp hRamsey pat
   let R : E4 → E4 → Prop := fun p₁ p₂ ↦ P p₁ p₂ = true
   have hpat_emb : ∀ (g : Fin 4 ↪o Fin n), (∀ x, g x ∈ S) → ∀ p₁ p₂ : E4,
-      R p₁ p₂ ↔ Δ (PaperLib.Finset.pairTwo (g.strictMono p₁.2)) =
-        Δ (PaperLib.Finset.pairTwo (g.strictMono p₂.2)) := by
+      R p₁ p₂ ↔ Δ (PaperLib.Finset.pairTwo (g.strictMono p₁.property)) =
+        Δ (PaperLib.Finset.pairTwo (g.strictMono p₂.property)) := by
     intro g hg p₁ p₂
     let Q : Finset (Fin n) := _root_.Finset.univ.map g.toEmbedding
     have hQcard : Q.card = 4 := by simp [Q]
@@ -989,27 +993,27 @@ theorem exists_isErdosRadoGraph (m : ℕ) : ∃ n : ℕ, 1 ≤ n ∧ IsErdosRado
   let C8 (a b : Fin 8) : ℕ :=
     if h : a < b then Δ (PaperLib.Finset.pairTwo (f8.strictMono h)) else 0
   have htrans : ∀ (i₀ i₁ i₂ i₃ : Fin 8), i₀ < i₁ → i₁ < i₂ → i₂ < i₃ → ∀ p₁ p₂ : E4,
-      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.1.1) (vec4 i₀ i₁ i₂ i₃ p₁.1.2) =
-        C8 (vec4 i₀ i₁ i₂ i₃ p₂.1.1) (vec4 i₀ i₁ i₂ i₃ p₂.1.2) := by
+      R p₁ p₂ ↔ C8 (vec4 i₀ i₁ i₂ i₃ p₁.val.1) (vec4 i₀ i₁ i₂ i₃ p₁.val.2) =
+        C8 (vec4 i₀ i₁ i₂ i₃ p₂.val.1) (vec4 i₀ i₁ i₂ i₃ p₂.val.2) := by
     intro i₀ i₁ i₂ i₃ h01 h12 h23 p₁ p₂
     let g4 : Fin 4 ↪o Fin 8 := OrderEmbedding.ofStrictMono
       (vec4 i₀ i₁ i₂ i₃) (strictMono_vec4 h01 h12 h23)
     let gf8 : Fin 4 ↪o Fin n := g4.trans f8
     have hiff := hpat_emb gf8 (fun x ↦ hf8_mem (g4 x)) p₁ p₂
-    have hc₁ : C8 (vec4 i₀ i₁ i₂ i₃ p₁.1.1) (vec4 i₀ i₁ i₂ i₃ p₁.1.2) =
-        Δ (PaperLib.Finset.pairTwo (gf8.strictMono p₁.2)) := by
-      change (if h : g4 p₁.1.1 < g4 p₁.1.2 then
+    have hc₁ : C8 (vec4 i₀ i₁ i₂ i₃ p₁.val.1) (vec4 i₀ i₁ i₂ i₃ p₁.val.2) =
+        Δ (PaperLib.Finset.pairTwo (gf8.strictMono p₁.property)) := by
+      change (if h : g4 p₁.val.1 < g4 p₁.val.2 then
         Δ (PaperLib.Finset.pairTwo (f8.strictMono h)) else 0) = _
       split_ifs with h
       · rfl
-      · exact absurd (g4.strictMono p₁.2) h
-    have hc₂ : C8 (vec4 i₀ i₁ i₂ i₃ p₂.1.1) (vec4 i₀ i₁ i₂ i₃ p₂.1.2) =
-        Δ (PaperLib.Finset.pairTwo (gf8.strictMono p₂.2)) := by
-      change (if h : g4 p₂.1.1 < g4 p₂.1.2 then
+      · exact absurd (g4.strictMono p₁.property) h
+    have hc₂ : C8 (vec4 i₀ i₁ i₂ i₃ p₂.val.1) (vec4 i₀ i₁ i₂ i₃ p₂.val.2) =
+        Δ (PaperLib.Finset.pairTwo (gf8.strictMono p₂.property)) := by
+      change (if h : g4 p₂.val.1 < g4 p₂.val.2 then
         Δ (PaperLib.Finset.pairTwo (f8.strictMono h)) else 0) = _
       split_ifs with h
       · rfl
-      · exact absurd (g4.strictMono p₂.2) h
+      · exact absurd (g4.strictMono p₂.property) h
     rw [hc₁, hc₂]
     exact hiff
   -- Transfer the classified 4-vertex pattern to every pair of edges in `S`
@@ -1017,7 +1021,7 @@ theorem exists_isErdosRadoGraph (m : ℕ) : ∃ n : ℕ, 1 ≤ n ∧ IsErdosRado
       (h₁ : u₁ < v₁) → (h₂ : u₂ < v₂) →
       ∃ (p₁ p₂ : E4),
         (Δ (PaperLib.Finset.pairTwo h₁) = Δ (PaperLib.Finset.pairTwo h₂) ↔ R p₁ p₂) ∧
-        (p₁.1.1 = p₂.1.1 ↔ u₁ = u₂) ∧ (p₁.1.2 = p₂.1.2 ↔ v₁ = v₂) := by
+        (p₁.val.1 = p₂.val.1 ↔ u₁ = u₂) ∧ (p₁.val.2 = p₂.val.2 ↔ v₁ = v₂) := by
     intro u₁ v₁ u₂ v₂ hu₁ hv₁ hu₂ hv₂ h₁ h₂
     obtain ⟨Q, hQcard, hQsub, hQu₁, hQv₁, hQu₂, hQv₂⟩ :=
       exists_four_superset_in (by omega) hu₁ hv₁ hu₂ hv₂
@@ -1137,9 +1141,9 @@ theorem multicolorCliqueRamsey_le_erdosRadoGraph {m : ℕ} (hm : 3 ≤ m) :
   rw [multicolorCliqueRamsey_le_iff, isEdgeRamsey_iff]
   intro C
   let Δ : {e : Finset (Fin n) // e.card = 2} → ℕ :=
-    fun e ↦ (C (PaperLib.Finset.pairTwoEquivTopEdgeSet e)).1
+    fun e ↦ (C (PaperLib.Finset.pairTwoEquivTopEdgeSet e)).val
   have hΔ_pair : ∀ {u v : Fin n} (h : u < v),
-      Δ (PaperLib.Finset.pairTwo h) = (C.get u v h.ne).1 := by
+      Δ (PaperLib.Finset.pairTwo h) = (C.get u v h.ne).val := by
     intro u v h
     simp [Δ, EdgeLabeling.get]
   obtain ⟨M, hMcard, hMcan⟩ := PaperLib.Nat.isErdosRadoGraph_erdosRadoGraph m Δ
@@ -1148,15 +1152,15 @@ theorem multicolorCliqueRamsey_le_erdosRadoGraph {m : ℕ} (hm : 3 ≤ m) :
   have hno_star_max :
       ¬ (∀ x y : Fin (m - 1),
         Δ (PaperLib.Finset.pairTwo (emb.strictMono (Fin.mk_lt_mk.mpr (by omega) :
-          (⟨x.1, by omega⟩ : Fin m) < ⟨m - 1, by omega⟩))) =
+          (⟨x.val, by omega⟩ : Fin m) < ⟨m - 1, by omega⟩))) =
         Δ (PaperLib.Finset.pairTwo (emb.strictMono (Fin.mk_lt_mk.mpr (by omega) :
-          (⟨y.1, by omega⟩ : Fin m) < ⟨m - 1, by omega⟩))) →
-        emb ⟨x.1, by omega⟩ = emb ⟨y.1, by omega⟩) := by
+          (⟨y.val, by omega⟩ : Fin m) < ⟨m - 1, by omega⟩))) →
+        emb ⟨x.val, by omega⟩ = emb ⟨y.val, by omega⟩) := by
     intro hstar
     let vmax : Fin n := emb ⟨m - 1, by omega⟩
-    have hlt_max : ∀ x : Fin (m - 1), emb ⟨x.1, by omega⟩ < vmax :=
+    have hlt_max : ∀ x : Fin (m - 1), emb ⟨x.val, by omega⟩ < vmax :=
       fun x ↦ emb.strictMono (Fin.mk_lt_mk.mpr (by omega))
-    let f : Fin (m - 1) → Fin (m - 2) := fun x ↦ C.get (emb ⟨x.1, by omega⟩) vmax (hlt_max x).ne
+    let f : Fin (m - 1) → Fin (m - 2) := fun x ↦ C.get (emb ⟨x.val, by omega⟩) vmax (hlt_max x).ne
     have hfinj : Function.Injective f := by
       intro x y hxy
       have hd : Δ (PaperLib.Finset.pairTwo (hlt_max x)) =
@@ -1186,10 +1190,10 @@ theorem multicolorCliqueRamsey_le_erdosRadoGraph {m : ℕ} (hm : 3 ≤ m) :
       (hmin (hemb_mem _) (hemb_mem _) (hemb_mem _) (hemb_mem _) _ _).mp hd).elim
   · -- Max-colored: `m - 1` edges from the minimum vertex have pairwise distinct colors
     let umin : Fin n := emb ⟨0, by omega⟩
-    have hgt_min : ∀ x : Fin (m - 1), umin < emb ⟨x.1 + 1, by omega⟩ :=
+    have hgt_min : ∀ x : Fin (m - 1), umin < emb ⟨x.val + 1, by omega⟩ :=
       fun x ↦ emb.strictMono (Fin.mk_lt_mk.mpr (by omega))
     let f : Fin (m - 1) → Fin (m - 2) :=
-      fun x ↦ C.get umin (emb ⟨x.1 + 1, by omega⟩) (hgt_min x).ne
+      fun x ↦ C.get umin (emb ⟨x.val + 1, by omega⟩) (hgt_min x).ne
     have hfinj : Function.Injective f := by
       intro x y hxy
       have hd : Δ (PaperLib.Finset.pairTwo (hgt_min x)) =
@@ -1197,7 +1201,7 @@ theorem multicolorCliqueRamsey_le_erdosRadoGraph {m : ℕ} (hm : 3 ≤ m) :
         rw [hΔ_pair, hΔ_pair]; exact congrArg Fin.val hxy
       have heq := (hmax (hemb_mem _) (hemb_mem _) (hemb_mem _) (hemb_mem _)
         (hgt_min x) (hgt_min y)).mp hd
-      have hsucc : x.1 + 1 = y.1 + 1 := Fin.mk.inj (emb.injective heq)
+      have hsucc : x.val + 1 = y.val + 1 := Fin.mk.inj (emb.injective heq)
       exact Fin.ext (by omega)
     have hcard := Fintype.card_le_of_injective f hfinj
     simp only [Fintype.card_fin] at hcard
@@ -1299,7 +1303,7 @@ theorem multicolorCliqueRamsey_mono_colors {q₁ q₂ m : ℕ} (hm : 2 ≤ m) (h
     have hempty : ∀ _ : (⊤ : SimpleGraph (Fin 1)).edgeSet, False := by
       rintro ⟨e, he⟩
       induction e using Sym2.inductionOn with
-      | hf x y => exact he (Subsingleton.elim x y)
+      | mk x y => exact he (Subsingleton.elim x y)
     obtain ⟨j, ⟨g⟩⟩ := hle1 (fun e ↦ (hempty e).elim)
     have hcard := Fintype.card_le_of_injective g g.injective
     simp only [Fintype.card_fin] at hcard

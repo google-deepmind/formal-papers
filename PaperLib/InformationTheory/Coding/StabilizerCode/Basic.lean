@@ -37,6 +37,12 @@ benchmark witnesses.
   `InformationTheory.Coding.CSSCode.minDist_replicate`,
   `InformationTheory.Coding.CSSCode.fourTwoTwo`,
   `InformationTheory.Coding.CSSCode.bellState`.
+
+## References
+
+* François Arnault, Philippe Gaborit, Wouter Rozendaal, Nicolas Saussay, Gilles Zémor, *A
+  Variant of the Bravyi–Terhal Bound for Arbitrary Boundary Conditions*, arXiv:2502.04995 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,7 +156,7 @@ private lemma commute_basis_ofLocalFactors (W : Submodule (ZMod 2) (ι → ZMod 
     Commute (PauliOp.ofLocalFactors 0 (Module.finBasis (ZMod 2) W i : ι → ZMod 2 × ZMod 2))
       (PauliOp.ofLocalFactors 0 (Module.finBasis (ZMod 2) W j : ι → ZMod 2 × ZMod 2)) := by
   rw [PauliOp.commute_iff_symplecticInner_eq_zero]
-  simpa using hW _ (Module.finBasis (ZMod 2) W i).2 _ (Module.finBasis (ZMod 2) W j).2
+  simpa using hW _ (Module.finBasis (ZMod 2) W i).property _ (Module.finBasis (ZMod 2) W j).property
 
 end OrthHelper
 
@@ -199,7 +205,7 @@ def ofIsotropicSubspace (W : Submodule (ZMod 2) (ι → ZMod 2 × ZMod 2))
   refine ⟨?_, fun hv ↦ ⟨_, ⟨(Module.finBasis (ZMod 2) W).repr ⟨v, hv⟩, rfl⟩, ?_⟩⟩
   · rintro ⟨_, ⟨c, rfl⟩, rfl⟩
     rw [symplecticVec_listOfFn_prod]
-    exact sum_mem fun i _ ↦ W.smul_mem (c i) (Module.finBasis (ZMod 2) W i).2
+    exact sum_mem fun i _ ↦ W.smul_mem (c i) (Module.finBasis (ZMod 2) W i).property
   · rw [symplecticVec_listOfFn_prod]
     simpa only [Submodule.coe_sum, SetLike.val_smul] using
       congrArg Subtype.val ((Module.finBasis (ZMod 2) W).sum_repr ⟨v, hv⟩)
@@ -425,10 +431,10 @@ theorem exists_mem_notMem_hammingNorm_le {F ι : Type*} [Field F] [DecidableEq F
     rw [hx_val]; exact W.sum_mem fun i _ ↦ W.smul_mem (y i) (hall i)
   push Not at hnot_all
   obtain ⟨i₀, hi₀⟩ := hnot_all
-  refine ⟨(hs.equiv.symm (Pi.single i₀ 1)).1, (hs.equiv.symm (Pi.single i₀ 1)).2, hi₀, ?_⟩
+  refine ⟨(hs.equiv.symm (Pi.single i₀ 1)).val, (hs.equiv.symm (Pi.single i₀ 1)).property, hi₀, ?_⟩
   let sFin : Finset ι := Finset.univ.filter (· ∈ s)
   have hsub : (Finset.univ.filter fun q ↦
-      (hs.equiv.symm (Pi.single i₀ 1) : ι → F) q ≠ 0) ⊆ insert i₀.1 sFinᶜ := by
+      (hs.equiv.symm (Pi.single i₀ 1) : ι → F) q ≠ 0) ⊆ insert i₀.val sFinᶜ := by
     intro q hq
     rw [mem_filter] at hq
     by_cases hqs : q ∈ s
@@ -444,9 +450,9 @@ theorem exists_mem_notMem_hammingNorm_le {F ι : Type*} [Field F] [DecidableEq F
   have hcard_sFin : sFin.card = Module.finrank F K := by
     rw [hs.equiv.finrank_eq, Module.finrank_fintype_fun_eq_card]
     exact Fintype.card_of_subtype sFin (by simp [sFin]) |>.symm
-  have hle1 : hammingNorm (hs.equiv.symm (Pi.single i₀ 1) : ι → F) ≤ (insert i₀.1 sFinᶜ).card :=
+  have hle1 : hammingNorm (hs.equiv.symm (Pi.single i₀ 1) : ι → F) ≤ (insert i₀.val sFinᶜ).card :=
     Finset.card_le_card hsub
-  have hle2 : (insert i₀.1 sFinᶜ).card ≤ (sFinᶜ).card + 1 := Finset.card_insert_le _ _
+  have hle2 : (insert i₀.val sFinᶜ).card ≤ (sFinᶜ).card + 1 := Finset.card_insert_le _ _
   have hcompl : (sFinᶜ).card = Fintype.card ι - sFin.card := Finset.card_compl sFin
   have hsle : sFin.card ≤ Fintype.card ι := sFin.card_le_univ
   rw [hcard_sFin] at hcompl hsle
@@ -554,12 +560,12 @@ theorem mem_symplecticSubspace_toStabilizerCode_iff {C : CSSCode rowX rowZ ι}
   let e : C.toStabilizerCode.symplecticSubspace ≃ₗ[ZMod 2]
       C.hX.generatedBy × C.hZ.generatedBy :=
     { toFun := fun v ↦
-        (⟨fun q ↦ (v.1 q).1, (mem_symplecticSubspace_toStabilizerCode_iff.mp v.2).1⟩,
-          ⟨fun q ↦ (v.1 q).2, (mem_symplecticSubspace_toStabilizerCode_iff.mp v.2).2⟩)
+        (⟨fun q ↦ (v.val q).1, (mem_symplecticSubspace_toStabilizerCode_iff.mp v.property).1⟩,
+          ⟨fun q ↦ (v.val q).2, (mem_symplecticSubspace_toStabilizerCode_iff.mp v.property).2⟩)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun p ↦ ⟨fun q ↦ (p.1.1 q, p.2.1 q),
-        mem_symplecticSubspace_toStabilizerCode_iff.mpr ⟨p.1.2, p.2.2⟩⟩
+      invFun := fun p ↦ ⟨fun q ↦ (p.1.val q, p.2.val q),
+        mem_symplecticSubspace_toStabilizerCode_iff.mpr ⟨p.1.property, p.2.property⟩⟩
       left_inv := fun v ↦ by ext q <;> rfl
       right_inv := fun p ↦ by ext <;> rfl }
   rw [e.finrank_eq, Module.finrank_prod, Matrix.finrank_generatedBy, Matrix.finrank_generatedBy]
@@ -613,7 +619,7 @@ theorem exists_mem_ker_HX_notMem_generatedBy_HZ {C : CSSCode rowX rowZ ι}
     (hk : 0 < C.toStabilizerCode.numLogicalQubits) :
     ∃ z : ι → ZMod 2, C.hX *ᵥ z = 0 ∧ z ∉ C.hZ.generatedBy := by
   obtain ⟨z, hz, hz_not⟩ :=
-    IsConcreteLE.not_le_iff_exists.mp (C.generatedBy_lt_checkedBy_X hk).not_ge
+    not_le_iff_exists_mem_notMem.mp (C.generatedBy_lt_checkedBy_X hk).not_ge
   exact ⟨z, Matrix.mem_checkedBy_iff.mp hz, hz_not⟩
 
 /-- When `0 < C.toStabilizerCode.numLogicalQubits`, `ker hZ \ rowSpan hX` is nonempty. -/
@@ -800,10 +806,10 @@ theorem numLogicalQubits_replicate (C₀ : CSSCode rowX rowZ ι) (α : Type*) [F
     exact forall_congr' fun a ↦ mem_symplecticSubspace_toStabilizerCode_iff.symm
   let e : (C₀.replicate α).toStabilizerCode.symplecticSubspace ≃ₗ[ZMod 2]
       (α → C₀.toStabilizerCode.symplecticSubspace) :=
-    { toFun := fun v a ↦ ⟨fun q ↦ v.1 (a, q), (hmem v.1).mp v.2 a⟩
+    { toFun := fun v a ↦ ⟨fun q ↦ v.val (a, q), (hmem v.val).mp v.property a⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun f ↦ ⟨fun aq ↦ (f aq.1).1 aq.2, (hmem _).mpr fun a ↦ (f a).2⟩
+      invFun := fun f ↦ ⟨fun aq ↦ (f aq.1).val aq.2, (hmem _).mpr fun a ↦ (f a).property⟩
       left_inv := fun v ↦ by ext ⟨a, q⟩ <;> rfl
       right_inv := fun f ↦ by ext a q <;> rfl }
   have hle := C₀.toStabilizerCode.finrank_symplecticSubspace_le_card

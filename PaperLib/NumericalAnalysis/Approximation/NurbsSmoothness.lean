@@ -45,6 +45,12 @@ piecewise $C^1$ gluing:
   `NURBS.clampedBasisClosed_linearComb_hasDerivWithinAt_left`,
   `NURBS.clampedBasisClosed_linearComb_hasDerivWithinAt_right`,
   `NURBS.linearIndependent_clampedBasisClosed_on_Icc`
+
+## References
+
+* Hendrik Speleers, Deepesh Toshniwal, *A general class of $C^1$ smooth rational splines:
+  Application to construction of exact ellipses and ellipsoids*, arXiv:2012.03229 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -837,20 +843,20 @@ theorem linearIndependent_clampedZBasis_on_Icc {t : ℤ → ℝ} {p N : ℕ} {a 
     (ht : IsClampedKnotVector t p N a b)
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ))) :
     LinearIndependent ℝ (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-      Set.domRestrict (Set.Icc a b) (clampedZBasis t p N i.1)) := by
+      Set.domRestrict (Set.Icc a b) (clampedZBasis t p N i.val)) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg
   let c : ℤ → ℝ := fun i ↦
     if hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) then g ⟨i, hi⟩ else 0
-  have hc : ∀ j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), c j.1 = g j := fun j ↦ by
-    have hj := j.2; dsimp only [c]; split_ifs; rfl
+  have hc : ∀ j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), c j.val = g j := fun j ↦ by
+    have hj := j.property; dsimp only [c]; split_ifs; rfl
   have hzero := eq_zero_of_sum_clampedZBasis_eq_zero_on_Icc ht hsupp c fun x hx ↦ by
     have hx' := congr_fun hg ⟨x, hx⟩
     simp only [Finset.sum_apply, Pi.smul_apply, Set.domRestrict_apply, smul_eq_mul,
       Pi.zero_apply] at hx'
     rw [← hx', ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
     refine Finset.sum_congr rfl fun i _ ↦ by rw [hc i]
-  intro i; have hi := hzero i.1 i.2; rwa [hc i] at hi
+  intro i; have hi := hzero i.val i.property; rwa [hc i] at hi
 
 end BSpline
 
@@ -1339,20 +1345,20 @@ theorem linearIndependent_clampedBasisClosed_on_Icc {t w : ℤ → ℝ} {p N : �
     (hw : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), 0 < w i)
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ))) :
     LinearIndependent ℝ (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦
-      Set.domRestrict (Set.Icc a b) (clampedBasisClosed t w p N i.1)) := by
+      Set.domRestrict (Set.Icc a b) (clampedBasisClosed t w p N i.val)) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro g hg
   let c : ℤ → ℝ := fun i ↦
     if hi : i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) then g ⟨i, hi⟩ else 0
-  have hc : ∀ j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), c j.1 = g j := fun j ↦ by
-    have hj := j.2; dsimp only [c]; split_ifs; rfl
+  have hc : ∀ j : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), c j.val = g j := fun j ↦ by
+    have hj := j.property; dsimp only [c]; split_ifs; rfl
   have hzero := eq_zero_of_sum_clampedBasisClosed_eq_zero_on_Icc ht hw hsupp c fun x hx ↦ by
     have hx' := congr_fun hg ⟨x, hx⟩
     simp only [Finset.sum_apply, Pi.smul_apply, Set.domRestrict_apply, smul_eq_mul,
       Pi.zero_apply] at hx'
     rw [← hx', ← Finset.sum_attach (Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)))]
     refine Finset.sum_congr rfl fun i _ ↦ by rw [hc i]
-  intro i; have hi := hzero i.1 i.2; rwa [hc i] at hi
+  intro i; have hi := hzero i.val i.property; rwa [hc i] at hi
 
 /-- **Concrete closed-interval quadratic Bézier NURBS witness**: verifies `ContDiffOn ℝ 1` on
 `[0, 1]`, endpoint derivative formula at `x = 1`, and linear independence on `[0, 1]`. -/
@@ -1363,7 +1369,7 @@ theorem exists_quadratic_nurbs_smoothness_witness :
       clampedBasisClosed t w 2 3 1 1 = 1 ∧
       clampedBasisClosedDeriv t w 2 3 1 1 = 2 ∧
       LinearIndependent ℝ (fun i : Finset.Icc (-1 : ℤ) 1 ↦
-        Set.domRestrict (Set.Icc 0 1) (clampedBasisClosed t w 2 3 i.1)) := by
+        Set.domRestrict (Set.Icc 0 1) (clampedBasisClosed t w 2 3 i.val)) := by
   intro t w
   have ht := BSpline.isClampedKnotVector_bezierKnotVector 2 zero_lt_one
   have hmult : ∀ τ ∈ Set.Ioo (0 : ℝ) 1, BSpline.knotMult t 1 ((3 : ℤ) - (2 : ℤ) - 1) τ ≤ 2 - 1 := by

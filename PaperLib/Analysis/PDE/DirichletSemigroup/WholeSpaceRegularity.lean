@@ -1056,13 +1056,13 @@ theorem heatMildExpr_of_bounded_classical {t₀ T M M_f : ℝ} (ht₀T : t₀ < 
       have h2_on : ContinuousOn (fun p : ℝ × E ↦ TauCeti.heatDuhamelPotential g (p.1 - t₀) p.2)
           (Icc t₀ T ×ˢ univ) := by
         let φ : (Icc t₀ T ×ˢ (univ : Set E)) → TauCeti.ParabolicSpaceTime.slab (E := E) 0 Lnn :=
-          fun p ↦ TauCeti.ParabolicSpaceTime.slabMk p.1.2
-            ⟨p.1.1 - t₀, sub_nonneg.mpr p.2.1.1, sub_le_sub_right p.2.1.2 t₀⟩
+          fun p ↦ TauCeti.ParabolicSpaceTime.slabMk p.val.2
+            ⟨p.val.1 - t₀, sub_nonneg.mpr p.property.1.1, sub_le_sub_right p.property.1.2 t₀⟩
         have hφ_cont : Continuous φ :=
           TauCeti.ParabolicSpaceTime.continuous_slabMk.comp
-            ((continuous_snd.comp continuous_subtype_val).prodMk
+            ((continuous_snd.comp continuous_subtypeVal).prodMk
               (Continuous.subtype_mk
-                ((continuous_fst.comp continuous_subtype_val).sub continuous_const) _))
+                ((continuous_fst.comp continuous_subtypeVal).sub continuous_const) _))
         rw [continuousOn_iff_continuous_domRestrict]
         exact (h2_cont_slab.comp hφ_cont).congr fun p ↦ by
           simp [φ, TauCeti.ParabolicSpaceTime.time_slabMk, TauCeti.ParabolicSpaceTime.space_slabMk]

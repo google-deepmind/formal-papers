@@ -8,11 +8,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import PaperLib.Optimization.OptimalSearch.Basic
 
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Function.AEMeasurableSequence
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -20,7 +17,8 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 Foundational definitions and elementary analytic/measure-theoretic properties for the
 Koopman–Stone stationary-target optimal search problem on a measurable space
-`(α : Type*) [MeasurableSpace α]` with search space `X : Set α` and base measure `μ : Measure α`:
+`(α : Type*) [MeasurableSpace α]` with search space `X : Set α` and base measure `μ : Measure α`,
+factored onto `Optimization.OptimalSearch`:
 
 1. **Target densities, allocations, and detection probability** (`Optimization.IsTargetPDF`,
    `Optimization.IsAllocation`, `Optimization.allocationCost`, `Optimization.detectionProb`).
@@ -74,6 +72,11 @@ Koopman–Stone stationary-target optimal search problem on a measurable space
   `Optimization.posteriorDenom_def`, `Optimization.posteriorDensity`,
   `Optimization.posteriorDensity_def`, `Optimization.posteriorDensity_apply`,
   `Optimization.additionalEffort`, `Optimization.additionalEffort_apply`.
+
+## References
+
+* Liang Hong, *On several properties of uniformly optimal search plans*, arXiv:2206.06450 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,6 +212,14 @@ theorem IsTargetPDF.measure_restrict_pos_of_pos {α : Type*} [MeasurableSpace α
   have hint : ∫ x in X, π x ∂μ ≤ 0 := integral_nonpos_of_ae hae
   linarith [hπ.integral_eq_one]
 
+private lemma IsTargetPDF.to_isTargetDensityOn {α : Type*} [MeasurableSpace α] {X : Set α}
+    (hX : MeasurableSet X) {μ : Measure α} {π : α → ℝ} (hπ : IsTargetPDF X μ π) :
+    OptimalSearch.IsTargetDensityOn μ X (X.indicator π) :=
+  ⟨fun x hx ↦ by simp [hx, hπ.nonneg hx],
+   fun _ hx ↦ indicator_of_notMem hx _,
+   hπ.integrableOn.congr_fun (fun _ hx ↦ (indicator_of_mem hx _).symm) hX,
+   (setIntegral_congr_fun hX fun _ hx ↦ indicator_of_mem hx _).trans hπ.integral_eq_one⟩
+
 /-- A function `f : α → ℝ` is an effort allocation on `(X, μ)` if `f` is a.e. strongly measurable
 on `(X, μ)`, `0 ≤ f x` for all `x ∈ X`, and `f` is `μ`-integrable on `X`. -/
 def IsAllocation {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α) (f : α → ℝ) : Prop :=
@@ -255,6 +266,13 @@ theorem IsAllocation.ae_nonneg {α : Type*} [MeasurableSpace α] {X : Set α} {�
     {f : α → ℝ} (hf : IsAllocation X μ f) : ∀ᵐ x ∂(μ.restrict X), 0 ≤ f x :=
   ae_restrict_nonneg_of_aestronglyMeasurable μ hf.aestronglyMeasurable hf.2.1
 
+private lemma IsAllocation.to_isAllocationOn {α : Type*} [MeasurableSpace α] {X : Set α}
+    (hX : MeasurableSet X) {μ : Measure α} {f : α → ℝ} (hf : IsAllocation X μ f) :
+    OptimalSearch.IsAllocationOn μ X (X.indicator f) :=
+  ⟨fun x hx ↦ by simp [hx, hf.nonneg hx],
+   fun _ hx ↦ indicator_of_notMem hx _,
+   hf.integrableOn.congr_fun (fun _ hx ↦ (indicator_of_mem hx _).symm) hX⟩
+
 /-- The zero function is an effort allocation on `(X, μ)`. -/
 theorem isAllocation_zero {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α) :
     IsAllocation X μ 0 :=
@@ -277,7 +295,7 @@ theorem IsAllocation.smul {α : Type*} [MeasurableSpace α] {X : Set α} {μ : M
 /-- Total linear effort cost `∫ x in X, f x ∂μ` of an allocation `f`. -/
 noncomputable def allocationCost {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
     (f : α → ℝ) : ℝ :=
-  ∫ x in X, f x ∂μ
+  OptimalSearch.effortCost μ X f
 
 /-- Definitional unfolding of `Optimization.allocationCost`. -/
 theorem allocationCost_def {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
@@ -288,8 +306,8 @@ theorem allocationCost_def {α : Type*} [MeasurableSpace α] (X : Set α) (μ : 
 /-- Total effort cost of the zero allocation vanishes. -/
 @[simp]
 theorem allocationCost_zero {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α) :
-    allocationCost X μ 0 = 0 := by
-  simp [allocationCost_def]
+    allocationCost X μ 0 = 0 :=
+  OptimalSearch.effortCost_zero μ X
 
 /-- Total effort cost of an allocation on `(X, μ)` is nonnegative. -/
 theorem allocationCost_nonneg {α : Type*} [MeasurableSpace α] {X : Set α} {μ : Measure α}
@@ -308,23 +326,27 @@ theorem allocationCost_add {α : Type*} [MeasurableSpace α] {X : Set α} {μ : 
 /-- Homogeneity of `Optimization.allocationCost` under scalar multiplication. -/
 theorem allocationCost_smul {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
     (c : ℝ) (f : α → ℝ) :
-    allocationCost X μ (c • f) = c * allocationCost X μ f := by
-  simp only [allocationCost_def, Pi.smul_apply, smul_eq_mul]
-  rw [integral_const_mul]
+    allocationCost X μ (c • f) = c * allocationCost X μ f :=
+  OptimalSearch.effortCost_smul c f
 
 /-- Monotonicity of `Optimization.allocationCost` on a measurable set `X`. -/
 theorem allocationCost_mono {α : Type*} [MeasurableSpace α] {X : Set α} (hX : MeasurableSet X)
     {μ : Measure α} {f g : α → ℝ} (hf : IsAllocation X μ f) (hg : IsAllocation X μ g)
     (hle : ∀ x ∈ X, f x ≤ g x) :
     allocationCost X μ f ≤ allocationCost X μ g := by
-  rw [allocationCost_def, allocationCost_def]
-  exact setIntegral_mono_on hf.integrableOn hg.integrableOn hX hle
+  have heq : ∀ {h : α → ℝ},
+      allocationCost X μ h = OptimalSearch.effortCost μ X (X.indicator h) := fun {h} ↦ by
+    rw [allocationCost_def, OptimalSearch.effortCost_def]
+    exact (setIntegral_congr_fun hX fun _ hx ↦ indicator_of_mem hx _).symm
+  rw [heq, heq]
+  exact OptimalSearch.effortCost_mono (hf.to_isAllocationOn hX) (hg.to_isAllocationOn hX)
+    fun x hx ↦ by simpa [hx] using hle x hx
 
 /-- Detection probability `∫ x in X, d x (f x) * π x ∂μ` under detection function `d`, target
 density `π`, and effort allocation `f`. -/
 noncomputable def detectionProb {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
     (d : α → ℝ → ℝ) (π f : α → ℝ) : ℝ :=
-  ∫ x in X, d x (f x) * π x ∂μ
+  OptimalSearch.subjectiveDetectionProb μ X π d f
 
 /-- Definitional unfolding of `Optimization.detectionProb`. -/
 theorem detectionProb_def {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
@@ -568,29 +590,43 @@ theorem IsRegularDetection.strictAntiOn_deriv {α : Type*} [MeasurableSpace α] 
     StrictAntiOn (dy x) (Set.Ici 0) :=
   hd.2.2.2.2.2.2.2 x hx
 
+private lemma IsRegularDetection.detectionDeriv_eq {α : Type*} [MeasurableSpace α] {X : Set α}
+    {d dy : α → ℝ → ℝ} (hd : IsRegularDetection X d dy) {x : α} (hx : x ∈ X) {y : ℝ}
+    (hy : 0 ≤ y) :
+    OptimalSearch.detectionDeriv d x y = dy x y :=
+  (hd.hasDerivWithinAt hx hy).derivWithin (uniqueDiffOn_Ici 0 y hy)
+
+private lemma IsRegularDetection.to_isRegularDetectionOn {α : Type*} [MeasurableSpace α]
+    {X : Set α} {d dy : α → ℝ → ℝ} (hd : IsRegularDetection X d dy) :
+    OptimalSearch.IsRegularDetectionOn X d :=
+  ⟨⟨fun _ hx _ hy ↦ hd.bound hx hy, fun _ hx ↦ hd.zero hx⟩,
+   fun _ hx _ hy ↦ (hd.hasDerivWithinAt hx hy).differentiableWithinAt,
+   fun _ hx ↦ (hd.continuousOn_deriv hx).congr fun _ hy ↦ hd.detectionDeriv_eq hx hy,
+   fun _ hx _ hy ↦ (hd.detectionDeriv_eq hx hy) ▸ hd.deriv_pos hx hy,
+   fun _ hx _ hy₁ _ hy₂ hlt ↦ (hd.detectionDeriv_eq hx hy₁) ▸
+     (hd.detectionDeriv_eq hx hy₂) ▸ hd.strictAntiOn_deriv hx hy₁ hy₂ hlt⟩
+
 /-- Continuity of `y ↦ d x y` on `[0, ∞)` for `x ∈ X`. -/
 theorem IsRegularDetection.continuousOn {α : Type*} [MeasurableSpace α] {X : Set α}
     {d dy : α → ℝ → ℝ} (hd : IsRegularDetection X d dy) {x : α} (hx : x ∈ X) :
     ContinuousOn (d x) (Set.Ici 0) :=
-  fun _ hy ↦ (hd.hasDerivWithinAt hx hy).continuousWithinAt
+  hd.to_isRegularDetectionOn.continuousOn hx
 
 /-- Strict monotonicity of `y ↦ d x y` on `[0, ∞)` for `x ∈ X`. -/
 theorem IsRegularDetection.strictMonoOn {α : Type*} [MeasurableSpace α] {X : Set α}
     {d dy : α → ℝ → ℝ} (hd : IsRegularDetection X d dy) {x : α} (hx : x ∈ X) :
     StrictMonoOn (d x) (Set.Ici 0) :=
-  strictMonoOn_of_hasDerivWithinAt_pos (convex_Ici 0) (hd.continuousOn hx)
-    (fun _ hy ↦ (hd.hasDerivWithinAt hx (interior_subset hy)).mono interior_subset)
-    (fun _ hy ↦ hd.deriv_pos hx (interior_subset hy))
+  hd.to_isRegularDetectionOn.strictMonoOn hx
 
 /-- Monotonicity of `y ↦ d x y` on `[0, ∞)` for `x ∈ X`. -/
 theorem IsRegularDetection.monotoneOn {α : Type*} [MeasurableSpace α] {X : Set α}
     {d dy : α → ℝ → ℝ} (hd : IsRegularDetection X d dy) {x : α} (hx : x ∈ X) :
     MonotoneOn (d x) (Set.Ici 0) :=
-  (hd.strictMonoOn hx).monotoneOn
+  hd.to_isRegularDetectionOn.monotoneOn hx
 
 /-- A detection function `d` is exhaustive on `X` if `d x y → 1` as `y → ∞` for every `x ∈ X`. -/
 def IsExhaustiveDetection {α : Type*} (X : Set α) (d : α → ℝ → ℝ) : Prop :=
-  ∀ x ∈ X, Tendsto (d x) atTop (𝓝 1)
+  OptimalSearch.IsExhaustiveDetectionOn X d
 
 /-- Definitional unfolding of `Optimization.IsExhaustiveDetection`. -/
 theorem isExhaustiveDetection_def {α : Type*} (X : Set α) (d : α → ℝ → ℝ) :
@@ -643,54 +679,24 @@ theorem expDetectionDeriv_apply (α : ℝ) {β : Type*} (x : β) (y : ℝ) :
 theorem isRegularDetection_expDetection {β : Type*} [MeasurableSpace β] (X : Set β)
     {α : ℝ} (hα : 0 < α) :
     IsRegularDetection X (expDetection α) (expDetectionDeriv α) := by
-  have hfun : ∀ x : β, expDetection α x = fun y : ℝ ↦ 1 - Real.exp (-α * y) :=
-    fun x ↦ funext fun y ↦ expDetection_apply α x y
-  have hfun_deriv : ∀ x : β, expDetectionDeriv α x = fun y : ℝ ↦ α * Real.exp (-α * y) :=
-    fun x ↦ funext fun y ↦ expDetectionDeriv_apply α x y
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro _ _ y hy
-    simp only [expDetection_apply]
-    have hexp_pos : 0 < Real.exp (-α * y) := Real.exp_pos _
-    have hexp_le : Real.exp (-α * y) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
-    exact ⟨sub_nonneg.mpr hexp_le, by linarith⟩
-  · intro _ _
-    simp
-  · intro y _
-    simp only [expDetection_apply]
-    exact measurable_const
-  · intro y _
-    simp only [expDetectionDeriv_apply]
-    exact measurable_const
-  · intro x _
-    rw [hfun_deriv x]
-    exact (by fun_prop : Continuous fun y : ℝ ↦ α * Real.exp (-α * y)).continuousOn
-  · intro x _ y _
-    rw [hfun x, hfun_deriv x]
-    have hlin : HasDerivAt (fun t : ℝ ↦ -α * t) (-α) y := by
-      simpa using (hasDerivAt_id y).const_mul (-α)
-    have hd : HasDerivAt (fun t : ℝ ↦ 1 - Real.exp (-α * t)) (α * Real.exp (-α * y)) y := by
-      convert hlin.exp.const_sub 1 using 1
-      ring
-    exact hd.hasDerivWithinAt
-  · intro _ _ y _
-    simp only [expDetectionDeriv_apply]
-    exact mul_pos hα (Real.exp_pos _)
-  · intro _ _ y₁ _ y₂ _ hlt
-    simp only [expDetectionDeriv_apply]
-    exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr (by nlinarith)) hα
+  have hd := OptimalSearch.isRegularDetectionOn_one_sub_exp (X := β) X hα
+  have hderiv : ∀ (x : β) {y : ℝ}, 0 ≤ y →
+      OptimalSearch.detectionDeriv (fun (_ : β) z ↦ 1 - Real.exp (-α * z)) x y =
+        expDetectionDeriv α x y :=
+    fun x {y} hy ↦ OptimalSearch.detectionDeriv_one_sub_exp α x hy
+  have hfun : (fun (x : β) (y : ℝ) ↦ 1 - Real.exp (-α * y)) = expDetection α := rfl
+  rw [hfun] at hd hderiv
+  refine ⟨hd.1.1, hd.1.2, fun _ _ ↦ measurable_const, fun _ _ ↦ measurable_const,
+    fun x hx ↦ (hd.2.2.1 x hx).congr fun _ hy ↦ (hderiv x hy).symm,
+    fun x hx _ hy ↦ hderiv x hy ▸ hd.hasDerivWithinAt hx hy,
+    fun x hx _ hy ↦ hderiv x hy ▸ hd.2.2.2.1 x hx _ hy,
+    fun x hx _ hy₁ _ hy₂ hlt ↦ ?_⟩
+  simpa only [← hderiv x hy₁, ← hderiv x hy₂] using hd.2.2.2.2 x hx hy₁ hy₂ hlt
 
 /-- For any positive rate `α > 0`, `expDetection α` is exhaustive on any subset `X`. -/
 theorem isExhaustiveDetection_expDetection {β : Type*} (X : Set β) {α : ℝ} (hα : 0 < α) :
-    IsExhaustiveDetection X (expDetection α) := by
-  intro x _
-  have hfun : expDetection α x = fun y : ℝ ↦ 1 - Real.exp (-α * y) :=
-    funext fun y ↦ expDetection_apply α x y
-  rw [hfun]
-  have hlin : Tendsto (fun y : ℝ ↦ -α * y) atTop atBot :=
-    tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hα)
-  have hexp : Tendsto (fun y : ℝ ↦ Real.exp (-α * y)) atTop (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp hlin
-  simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hexp
+    IsExhaustiveDetection X (expDetection α) :=
+  OptimalSearch.isExhaustiveDetectionOn_one_sub_exp X hα
 
 end DetectionFunctions
 
@@ -704,65 +710,17 @@ theorem detectionProb_integrableOn {α : Type*} [MeasurableSpace α] {X : Set α
     (hX : MeasurableSet X) {μ : Measure α} {d dy : α → ℝ → ℝ} {π f : α → ℝ}
     (hd : IsRegularDetection X d dy) (hπ : IsTargetPDF X μ π) (hf : IsAllocation X μ f) :
     IntegrableOn (fun x ↦ d x (f x) * π x) X μ := by
-  let step : ℕ → ℝ → ℝ := fun n y ↦ (Nat.floor ((2 : ℝ) ^ n * y) : ℝ) / (2 : ℝ) ^ n
-  let ftilde : α → ℝ := hf.aestronglyMeasurable.mk f
-  have hftilde_meas : Measurable ftilde := hf.aestronglyMeasurable.measurable_mk
-  have hftilde_ae : f =ᵐ[μ.restrict X] ftilde := hf.aestronglyMeasurable.ae_eq_mk
-  have hmeas_comp : ∀ n : ℕ, Measurable (fun x ↦ d x (step n (ftilde x))) := by
-    intro n
-    let k : α → ℕ := fun x ↦ Nat.floor ((2 : ℝ) ^ n * ftilde x)
-    have hk : Measurable k := (hftilde_meas.const_mul _).nat_floor
-    intro s hs
-    have hpre : (fun x ↦ d x (step n (ftilde x))) ⁻¹' s =
-        ⋃ m : ℕ, (k ⁻¹' {m} ∩ (fun x ↦ d x ((m : ℝ) / (2 : ℝ) ^ n)) ⁻¹' s) := by
-      ext x
-      simp [step, k]
-    rw [hpre]
-    exact MeasurableSet.iUnion fun m ↦
-      (hk (measurableSet_singleton m)).inter ((hd.measurable_fst (by positivity)) hs)
-  have htend : ∀ᵐ x ∂(μ.restrict X),
-      Tendsto (fun n ↦ d x (step n (ftilde x))) atTop (𝓝 (d x (f x))) := by
-    filter_upwards [ae_restrict_mem hX, hftilde_ae] with x hx hfeq
-    have hfx : 0 ≤ f x := hf.nonneg hx
-    rw [← hfeq]
-    have hstep_tend : Tendsto (fun n ↦ step n (f x)) atTop (𝓝 (f x)) := by
-      have hpow : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
-        tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-      have hlow : Tendsto (fun n : ℕ ↦ f x - (1 / 2 : ℝ) ^ n) atTop (𝓝 (f x)) := by
-        simpa using tendsto_const_nhds.sub hpow
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds ?_ ?_
-      · intro n
-        have hpos2 : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-        have hlt : (2 : ℝ) ^ n * f x < ((Nat.floor ((2 : ℝ) ^ n * f x) : ℕ) : ℝ) + 1 :=
-          Nat.lt_floor_add_one _
-        have hdiv : f x < step n (f x) + (1 / 2 : ℝ) ^ n := by
-          rw [← mul_lt_mul_iff_right₀ hpos2]
-          calc
-            (2 : ℝ) ^ n * f x < ((Nat.floor ((2 : ℝ) ^ n * f x) : ℕ) : ℝ) + 1 := hlt
-            _ = (2 : ℝ) ^ n * (step n (f x) + (1 / 2 : ℝ) ^ n) := by
-              simp only [step, one_div, inv_pow, mul_add, mul_div_cancel₀ _ hpos2.ne',
-                mul_inv_cancel₀ hpos2.ne']
-        linarith
-      · intro n
-        have hpos2 : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-        have hle : ((Nat.floor ((2 : ℝ) ^ n * f x) : ℕ) : ℝ) ≤ (2 : ℝ) ^ n * f x :=
-          Nat.floor_le (mul_nonneg hpos2.le hfx)
-        rw [div_le_iff₀ hpos2]
-        linarith
-    have hcont : ContinuousWithinAt (d x) (Set.Ici 0) (f x) := (hd.continuousOn hx) (f x) hfx
-    exact hcont.tendsto.comp
-      (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hstep_tend
-        (Eventually.of_forall fun n ↦
-          div_nonneg (Nat.cast_nonneg _) (pow_nonneg (by norm_num) n)))
-  have haesm : AEStronglyMeasurable (fun x ↦ d x (f x)) (μ.restrict X) :=
-    aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hmeas_comp n).aestronglyMeasurable) htend
-  refine Integrable.mono' hπ.integrableOn (haesm.mul hπ.aestronglyMeasurable) ?_
-  refine ae_restrict_of_forall_mem hX fun x hx ↦ ?_
-  have hd_nonneg : 0 ≤ d x (f x) := hd.nonneg hx (hf.nonneg hx)
-  have hd_le : d x (f x) ≤ 1 := hd.le_one hx (hf.nonneg hx)
-  have hπ_nonneg : 0 ≤ π x := hπ.nonneg hx
-  rw [Real.norm_of_nonneg (mul_nonneg hd_nonneg hπ_nonneg)]
-  nlinarith
+  have hπ' := hπ.to_isTargetDensityOn hX
+  have hf' := hf.to_isAllocationOn hX
+  have hd' := hd.to_isRegularDetectionOn
+  have hd_rcont : ∀ x ∈ X, ∀ y ≥ 0, ContinuousWithinAt (d x) (Set.Ici y) y := fun _ hx _ hy ↦
+    (hd'.continuousOn hx _ hy).mono (Ici_subset_Ici.mpr hy)
+  have hd_meas :
+      ∀ y ≥ 0, AEStronglyMeasurable (fun x ↦ d x y * X.indicator π x) (μ.restrict X) :=
+    fun y hy ↦ (hd.measurable_fst hy).aestronglyMeasurable.mul
+      hπ'.integrable_restrict.aestronglyMeasurable
+  exact (OptimalSearch.integrableOn_detection_comp_mul hπ' hd'.1 hd_rcont hd_meas hf').congr_fun
+    (fun x hx ↦ by simp [hx]) hX
 
 /-- Nonnegativity of detection probability `0 ≤ detectionProb X μ d π f`. -/
 theorem detectionProb_nonneg {α : Type*} [MeasurableSpace α] {X : Set α}
@@ -778,12 +736,13 @@ theorem detectionProb_le_one {α : Type*} [MeasurableSpace α] {X : Set α}
     (hX : MeasurableSet X) {μ : Measure α} {d dy : α → ℝ → ℝ} {π f : α → ℝ}
     (hd : IsRegularDetection X d dy) (hπ : IsTargetPDF X μ π) (hf : IsAllocation X μ f) :
     detectionProb X μ d π f ≤ 1 := by
-  rw [detectionProb_def, ← hπ.integral_eq_one]
-  refine setIntegral_mono_on (detectionProb_integrableOn hX hd hπ hf) hπ.integrableOn hX ?_
-  intro x hx
-  have hd_le : d x (f x) ≤ 1 := hd.le_one hx (hf.nonneg hx)
-  have hπ_nonneg : 0 ≤ π x := hπ.nonneg hx
-  nlinarith
+  have heq : detectionProb X μ d π f =
+      OptimalSearch.subjectiveDetectionProb μ X (X.indicator π) d (X.indicator f) := by
+    rw [detectionProb_def, OptimalSearch.subjectiveDetectionProb_def]
+    exact (setIntegral_congr_fun hX fun x hx ↦ by simp [hx]).symm
+  rw [heq]
+  exact OptimalSearch.subjectiveDetectionProb_le_one (hπ.to_isTargetDensityOn hX)
+    hd.to_isRegularDetectionOn.1 (fun x hx ↦ (hf.to_isAllocationOn hX).1 x hx)
 
 /-- Monotonicity of `Optimization.detectionProb` with respect to pointwise effort on `X`. -/
 theorem detectionProb_mono {α : Type*} [MeasurableSpace α] {X : Set α} (hX : MeasurableSet X)
@@ -802,10 +761,14 @@ theorem one_sub_detectionProb_eq {α : Type*} [MeasurableSpace α] {X : Set α}
     (hX : MeasurableSet X) {μ : Measure α} {d dy : α → ℝ → ℝ} {π f : α → ℝ}
     (hd : IsRegularDetection X d dy) (hπ : IsTargetPDF X μ π) (hf : IsAllocation X μ f) :
     1 - detectionProb X μ d π f = ∫ x in X, (1 - d x (f x)) * π x ∂μ := by
-  conv_lhs => rw [detectionProb_def, ← hπ.integral_eq_one]
-  rw [← integral_sub hπ.integrableOn (detectionProb_integrableOn hX hd hπ hf)]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  ring
+  have hπ' := hπ.to_isTargetDensityOn hX
+  have hint : IntegrableOn (fun x ↦ d x (f x) * X.indicator π x) X μ :=
+    (detectionProb_integrableOn hX hd hπ hf).congr_fun (fun _ hx ↦ by simp [hx]) hX
+  have heq : detectionProb X μ d π f =
+      OptimalSearch.subjectiveDetectionProb μ X (X.indicator π) d f :=
+    (setIntegral_congr_fun hX fun _ hx ↦ by simp [hx]).symm
+  rw [heq, OptimalSearch.one_sub_subjectiveDetectionProb_eq hπ' hint]
+  exact setIntegral_congr_fun hX fun _ hx ↦ by simp [hx]
 
 end DetectionBounds
 
@@ -970,7 +933,7 @@ theorem measurableSet_searchedRegion {α : Type*} [MeasurableSpace α] {X : Set 
 time `T`. -/
 noncomputable def posteriorDenom {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
     (d : α → ℝ → ℝ) (π : α → ℝ) (φ : α → ℝ → ℝ) (T : ℝ) : ℝ :=
-  ∫ x in X, (1 - d x (φ x T)) * π x ∂μ
+  OptimalSearch.posteriorDenom μ X π d φ T
 
 /-- Definitional unfolding of `Optimization.posteriorDenom`. -/
 theorem posteriorDenom_def {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
@@ -1009,7 +972,7 @@ theorem posteriorDenom_le_one {α : Type*} [MeasurableSpace α] {X : Set α}
 `((1 - d x (φ x T)) * π x) / posteriorDenom X μ d π φ T`. -/
 noncomputable def posteriorDensity {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
     (d : α → ℝ → ℝ) (π : α → ℝ) (φ : α → ℝ → ℝ) (T : ℝ) (x : α) : ℝ :=
-  ((1 - d x (φ x T)) * π x) / posteriorDenom X μ d π φ T
+  OptimalSearch.posteriorDensity μ X π d φ T x
 
 /-- Definitional unfolding of `Optimization.posteriorDensity`. -/
 theorem posteriorDensity_def {α : Type*} [MeasurableSpace α] (X : Set α) (μ : Measure α)
@@ -1037,7 +1000,7 @@ theorem posteriorDensity_nonneg {α : Type*} [MeasurableSpace α] {X : Set α}
 
 /-- Additional effort density `φ x (T + t) - φ x T` accumulated on `[T, T + t]`. -/
 def additionalEffort {α : Type*} (φ : α → ℝ → ℝ) (T t : ℝ) (x : α) : ℝ :=
-  φ x (T + t) - φ x T
+  OptimalSearch.additionalEffort φ T t x
 
 /-- Definitional unfolding of `Optimization.additionalEffort`. -/
 theorem additionalEffort_def {α : Type*} (φ : α → ℝ → ℝ) (T t : ℝ) (x : α) :
@@ -1052,8 +1015,8 @@ theorem additionalEffort_apply {α : Type*} (φ : α → ℝ → ℝ) (T t : ℝ
 
 /-- Additional effort over a zero time increment vanishes. -/
 theorem additionalEffort_zero {α : Type*} (φ : α → ℝ → ℝ) (T : ℝ) (x : α) :
-    additionalEffort φ T 0 x = 0 := by
-  simp [additionalEffort_apply]
+    additionalEffort φ T 0 x = 0 :=
+  OptimalSearch.additionalEffort_zero φ T x
 
 /-- Nonnegativity of additional effort for a search plan on `X` when `0 ≤ T` and `0 ≤ t`. -/
 theorem additionalEffort_nonneg {α : Type*} [MeasurableSpace α] {X : Set α} {μ : Measure α}

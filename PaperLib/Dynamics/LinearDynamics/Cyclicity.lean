@@ -47,6 +47,11 @@ calculus without any finite-dimensionality assumption).
   least two.
 - `Dynamics.isSupercyclic_id_complex`, `Dynamics.exists_isStarNormal_isCyclic_not_isSupercyclic`,
   `Dynamics.not_isCyclic_id_finTwo`: sharpness and separation witnesses.
+
+## References
+
+* Pham Viet Hai, Waleed Noor, Osmar Reis Severiano, *Cyclicity of composition operators on the
+  Paley-Wiener spaces*, arXiv:2411.01339 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -645,14 +650,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 private lemma eq_smul_one_of_forall_mem_spectrum_eq {B : H →L[ℂ] H} [IsStarNormal B] {μ : ℂ}
     (hspec : ∀ z ∈ spectrum ℂ B, z = μ) :
     B = μ • ContinuousLinearMap.id ℂ H := by
-  have hid :
-      BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ B)) =
-        μ • (1 : BoundedBorelFunction (spectrum ℂ B)) := by
+  have hid : B.spectrumId = μ • (1 : BoundedBorelFunction (spectrum ℂ B)) := by
     ext z
-    simpa only [BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-      ContinuousMap.id_apply, BoundedBorelFunction.smul_apply, BoundedBorelFunction.one_apply,
-      smul_eq_mul, mul_one] using hspec z.1 z.2
-  rw [← B.borelCalculus_restrict_id, hid, map_smul, map_one]
+    simpa only [ContinuousLinearMap.spectrumId_apply, smul_apply, one_apply, smul_eq_mul,
+      mul_one] using hspec z.val z.property
+  rw [← B.borelCalculus_spectrumId, hid, map_smul, map_one]
   rfl
 
 omit [CompleteSpace H] in
@@ -678,21 +680,20 @@ private lemma norm_pow_spectralPVM_proj_le {T : H →L[ℂ] H} [IsStarNormal T]
   let P : H →L[ℂ] H := T.spectralPVM.proj U hU
   have hcomm : Commute T P :=
     (T.forall_commute_spectralPVM_proj_iff T).mpr (Commute.refl T) U hU
-  let idSym : BoundedBorelFunction (spectrum ℂ T) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ T))
+  let idSym : BoundedBorelFunction (spectrum ℂ T) := T.spectrumId
   let indU : BoundedBorelFunction (spectrum ℂ T) := BoundedBorelFunction.indicator U hU 1
   have hstep : ∀ y : H, ‖T (P y)‖ ≤ α * ‖P y‖ := by
     intro y
     have hTP : T * P = T.borelCalculus (idSym * indU) := by
-      rw [map_mul, T.borelCalculus_restrict_id, T.borelCalculus_indicator]
+      rw [map_mul, T.borelCalculus_spectrumId, T.borelCalculus_indicator]
     rw [show T (P y) = T.borelCalculus (idSym * indU) (P y) by
       rw [← hTP, mul_apply_eq_comp, T.spectralPVM.proj_apply_proj]]
     refine T.norm_borelCalculus_apply_le hα (fun z ↦ ?_) (P y)
-    rw [BoundedBorelFunction.mul_apply]
+    rw [mul_apply]
     by_cases hz : z ∈ U
-    · simpa only [idSym, indU, BoundedBorelFunction.ofContinuousMap_apply,
-        ContinuousMap.restrict_apply, ContinuousMap.id_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_mem hz, BoundedBorelFunction.one_apply, mul_one] using hU_le z hz
+    · simpa only [idSym, indU, ContinuousLinearMap.spectrumId_apply,
+        BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hz, one_apply, mul_one] using
+        hU_le z hz
     · simpa only [indU, BoundedBorelFunction.indicator_apply, Set.indicator_of_notMem hz, mul_zero,
         norm_zero] using hα
   induction n with
@@ -713,12 +714,11 @@ private lemma le_norm_pow_spectralPVM_proj {T : H →L[ℂ] H} [IsStarNormal T]
   let P : H →L[ℂ] H := T.spectralPVM.proj U hU
   have hcomm : Commute T P :=
     (T.forall_commute_spectralPVM_proj_iff T).mpr (Commute.refl T) U hU
-  let idSym : BoundedBorelFunction (spectrum ℂ T) :=
-    BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ T))
+  let idSym : BoundedBorelFunction (spectrum ℂ T) := T.spectrumId
   let indU : BoundedBorelFunction (spectrum ℂ T) := BoundedBorelFunction.indicator U hU 1
   let invSym : BoundedBorelFunction (spectrum ℂ T) :=
     BoundedBorelFunction.ofFunction (fun z ↦ if z ∈ U then (z : ℂ)⁻¹ else 0)
-      (Measurable.ite hU (measurable_inv.comp continuous_subtype_val.measurable) measurable_const)
+      (Measurable.ite hU (measurable_inv.comp continuous_subtypeVal.measurable) measurable_const)
       ⟨β⁻¹, inv_nonneg.mpr hβ.le, fun z ↦ by
         split_ifs with hz
         · rw [norm_inv]; exact inv_anti₀ hβ (hU_ge z hz)
@@ -727,13 +727,12 @@ private lemma le_norm_pow_spectralPVM_proj {T : H →L[ℂ] H} [IsStarNormal T]
     intro y
     have hmul : invSym * (idSym * indU) = indU := by
       ext z
-      rw [BoundedBorelFunction.mul_apply, BoundedBorelFunction.mul_apply]
+      rw [mul_apply, mul_apply]
       by_cases hz : z ∈ U
       · have hz_ne : (z : ℂ) ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hβ (hU_ge z hz))
         simp only [invSym, idSym, indU, BoundedBorelFunction.ofFunction_apply,
-          BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-          ContinuousMap.id_apply, BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hz,
-          BoundedBorelFunction.one_apply, hz, ↓reduceIte, mul_one, inv_mul_cancel₀ hz_ne]
+          ContinuousLinearMap.spectrumId_apply, BoundedBorelFunction.indicator_apply,
+          Set.indicator_of_mem hz, one_apply, hz, ↓reduceIte, mul_one, inv_mul_cancel₀ hz_ne]
       · simp only [invSym, indU, BoundedBorelFunction.ofFunction_apply,
           BoundedBorelFunction.indicator_apply, Set.indicator_of_notMem hz, hz, ↓reduceIte,
           zero_mul]
@@ -741,7 +740,7 @@ private lemma le_norm_pow_spectralPVM_proj {T : H →L[ℂ] H} [IsStarNormal T]
       have hop : T.borelCalculus invSym * (T * P) = P := by
         calc T.borelCalculus invSym * (T * P)
             = T.borelCalculus (invSym * (idSym * indU)) := by
-              rw [map_mul, map_mul, T.borelCalculus_restrict_id, T.borelCalculus_indicator]
+              rw [map_mul, map_mul, T.borelCalculus_spectrumId, T.borelCalculus_indicator]
           _ = P := by rw [hmul, T.borelCalculus_indicator]
       simpa only [mul_apply_eq_comp, P, T.spectralPVM.proj_apply_proj] using
         (DFunLike.congr_fun hop (P y)).symm
@@ -863,8 +862,8 @@ theorem IsStarNormal.not_isSupercyclic {T : H →L[ℂ] H} [IsStarNormal T]
       have hβ_pos : 0 < β := by dsimp only [β]; linarith [norm_nonneg w₁]
       let U₁ : Set (spectrum ℂ T) := {z | ‖(z : ℂ)‖ < α}
       let U₂ : Set (spectrum ℂ T) := {z | β < ‖(z : ℂ)‖}
-      have hU₁_open : IsOpen U₁ := isOpen_Iio.preimage (continuous_norm.comp continuous_subtype_val)
-      have hU₂_open : IsOpen U₂ := isOpen_Ioi.preimage (continuous_norm.comp continuous_subtype_val)
+      have hU₁_open : IsOpen U₁ := isOpen_Iio.preimage (continuous_norm.comp continuous_subtypeVal)
+      have hU₂_open : IsOpen U₂ := isOpen_Ioi.preimage (continuous_norm.comp continuous_subtypeVal)
       exact not_isSupercyclicVector_of_spectral_annuli hα_nonneg hβ_pos hαβ.le hU₁_open hU₂_open
         ⟨⟨w₁, hw₁⟩, by rw [Set.mem_ofPred_eq]; dsimp only [α]; linarith⟩
         ⟨⟨w₂, hw₂⟩, by rw [Set.mem_ofPred_eq]; dsimp only [β]; linarith⟩
@@ -882,8 +881,8 @@ theorem IsStarNormal.not_isSupercyclic {T : H →L[ℂ] H} [IsStarNormal T]
       have hδ : 0 < δ := half_pos (dist_pos.mpr hne)
       let U₁ : Set (spectrum ℂ T) := {z | dist (z : ℂ) z₁ < δ}
       let U₂ : Set (spectrum ℂ T) := {z | dist (z : ℂ) z₀ < δ}
-      have hU₁_open : IsOpen U₁ := Metric.isOpen_ball.preimage continuous_subtype_val
-      have hU₂_open : IsOpen U₂ := Metric.isOpen_ball.preimage continuous_subtype_val
+      have hU₁_open : IsOpen U₁ := Metric.isOpen_ball.preimage continuous_subtypeVal
+      have hU₂_open : IsOpen U₂ := Metric.isOpen_ball.preimage continuous_subtypeVal
       exact not_isSupercyclicVector_of_spectral_annuli hρ_pos.le hρ_pos le_rfl hU₁_open hU₂_open
         ⟨⟨z₁, hz₁⟩, by simpa only [U₁, Set.mem_ofPred_eq, dist_self]⟩
         ⟨⟨z₀, hz₀⟩, by simpa only [U₂, Set.mem_ofPred_eq, dist_self]⟩
@@ -891,7 +890,8 @@ theorem IsStarNormal.not_isSupercyclic {T : H →L[ℂ] H} [IsStarNormal T]
           have htri := dist_triangle z₁ (z : ℂ) z₀
           rw [dist_comm z₁ (z : ℂ)] at htri
           rw [Set.mem_ofPred_eq] at hz₁' hz₂'; dsimp only [δ] at hz₁' hz₂'; linarith)
-        (fun z _ ↦ le_of_eq (heq_norm z.1 z.2)) (fun z _ ↦ le_of_eq (heq_norm z.1 z.2).symm) hx
+        (fun z _ ↦ le_of_eq (heq_norm z.val z.property)) (fun z _ ↦ le_of_eq
+            (heq_norm z.val z.property).symm) hx
 
 /-- Orthonormal-pair form of the Hilden--Wallen theorem: no bounded normal operator on a complex
 Hilbert space containing two orthonormal vectors is supercyclic. -/

@@ -37,6 +37,11 @@ isomorphism `(cycleGraph m).totalGraph ≃g (cycleGraph (2 * m)).square` (`3 ≤
   `not_colorable_three_square_cycleGraph_eight`, `not_isChoosable_three_square_cycleGraph_eight`,
   `not_colorable_three_totalGraph_cycleGraph_four`,
   `not_isChoosable_three_totalGraph_cycleGraph_four`.
+
+## References
+
+* Jonathan A. Noel, *The List Total Colouring Conjecture is False*, arXiv:2609.38417 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -615,7 +620,7 @@ theorem coeff_two_graphPolynomial_square_cycleGraph_three_mul_ne_zero {k : ℕ} 
       symm; refine Finset.sum_bij (fun g _ ↦ extTriple g) ?_ ?_ ?_ ?_
       · intro g hg; obtain ⟨_, h01, h02, h12⟩ := Finset.mem_filter.mp hg
         refine Finset.mem_filter.mpr
-          ⟨Fintype.mem_piFinset.mpr fun i ↦ (g ⟨i.val % 3, Nat.mod_lt _ (by omega)⟩).2,
+          ⟨Fintype.mem_piFinset.mpr fun i ↦ (g ⟨i.val % 3, Nat.mod_lt _ (by omega)⟩).property,
             fun heval0 ↦ ?_⟩
         have hval := eval_periodic_triple hk g h01 h02 h12
         change (∏ i : Fin (3 * k), extTriple g i) * MvPolynomial.eval (extTriple g) P₇ =
@@ -681,7 +686,7 @@ private def cycleEdgeIdxAux {m : ℕ} (u v : Fin m) : Fin m :=
 
 private def cycleEdgeIndex {m : ℕ} (e : (cycleGraph m).edgeSet) : Fin m :=
   Sym2.lift ⟨cycleEdgeIdxAux, fun u v ↦ by dsimp only [cycleEdgeIdxAux]; rw [max_comm, min_comm]⟩
-    e.1
+    e.val
 
 private lemma cycleEdgeIdxAux_add_one {m : ℕ} [NeZero m] (hm : 3 ≤ m) (i : Fin m) :
     cycleEdgeIdxAux i (i + 1) = i := by

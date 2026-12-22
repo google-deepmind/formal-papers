@@ -867,7 +867,7 @@ theorem nonempty_equivariantMap_topJoin_quotient_of_restrictionHitsConstant
   have hfr_rel : ∀ g₁ g₂ : G, @Setoid.r G (QuotientGroup.leftRel H) g₁ g₂ → g₁ • y₀ = g₂ • y₀ := by
     intro g₁ g₂ hrel
     have hk : g₁⁻¹ * g₂ ∈ H := QuotientGroup.leftRel_apply.mp hrel
-    have hg₂ : g₂ = g₁ * (⟨g₁⁻¹ * g₂, hk⟩ : H).1 := (mul_inv_cancel_left g₁ g₂).symm
+    have hg₂ : g₂ = g₁ * (⟨g₁⁻¹ * g₂, hk⟩ : H).val := (mul_inv_cancel_left g₁ g₂).symm
     rw [hg₂, mul_smul]
     exact (congrArg (g₁ • ·) (hy₀ ⟨g₁⁻¹ * g₂, hk⟩)).symm
   let frFun : G ⧸ H → Y := fun q ↦ Quotient.liftOn' q (fun g : G ↦ g • y₀) hfr_rel
@@ -875,7 +875,7 @@ theorem nonempty_equivariantMap_topJoin_quotient_of_restrictionHitsConstant
     { toContinuousMap := ⟨frFun,
         QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.mpr
           (continuous_id.smul continuous_const)⟩
-      map_smul' := fun a q ↦ Quotient.inductionOn' q fun g ↦ mul_smul a g y₀ }
+      map_smul' := fun a q ↦ Quotient.inductionOn q fun g ↦ mul_smul a g y₀ }
   let fsUp : unitInterval × X × G → Y := fun p ↦ p.2.2 • F (p.1, p.2.2⁻¹ • p.2.1)
   have hfsUp_cont : Continuous fsUp :=
     (continuous_snd.comp continuous_snd).smul
@@ -885,13 +885,13 @@ theorem nonempty_equivariantMap_topJoin_quotient_of_restrictionHitsConstant
     Quotient.liftOn' p.2.2 (fun g : G ↦ g • F (p.1, g⁻¹ • p.2.1)) fun g₁ g₂ hrel ↦ by
       have hk : g₁⁻¹ * g₂ ∈ H := QuotientGroup.leftRel_apply.mp hrel
       let k : H := ⟨g₁⁻¹ * g₂, hk⟩
-      have hg₂ : g₂ = g₁ * k.1 := (mul_inv_cancel_left g₁ g₂).symm
+      have hg₂ : g₂ = g₁ * k.val := (mul_inv_cancel_left g₁ g₂).symm
       have hg₂_inv : g₂⁻¹ • p.2.1 = (k⁻¹ : H) • (g₁⁻¹ • p.2.1) := by
-        change g₂⁻¹ • p.2.1 = (k.1)⁻¹ • (g₁⁻¹ • p.2.1)
+        change g₂⁻¹ • p.2.1 = (k.val)⁻¹ • (g₁⁻¹ • p.2.1)
         rw [hg₂, mul_inv_rev, mul_smul]
       rw [hg₂_inv, F.map_smul p.1 k⁻¹, hg₂, mul_smul]
-      have hcancel : k.1 • ((k⁻¹ : H) • F (p.1, g₁⁻¹ • p.2.1)) = F (p.1, g₁⁻¹ • p.2.1) := by
-        change k.1 • ((k.1)⁻¹ • F (p.1, g₁⁻¹ • p.2.1)) = F (p.1, g₁⁻¹ • p.2.1)
+      have hcancel : k.val • ((k⁻¹ : H) • F (p.1, g₁⁻¹ • p.2.1)) = F (p.1, g₁⁻¹ • p.2.1) := by
+        change k.val • ((k.val)⁻¹ • F (p.1, g₁⁻¹ • p.2.1)) = F (p.1, g₁⁻¹ • p.2.1)
         rw [smul_inv_smul]
       rw [hcancel]
   have hqmap : IsOpenQuotientMap
@@ -899,13 +899,13 @@ theorem nonempty_equivariantMap_topJoin_quotient_of_restrictionHitsConstant
     IsOpenQuotientMap.id.prodMap (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk)
   refine ⟨TopJoin.equivariantDesc f fr ⟨fsFun, hqmap.isQuotientMap.continuous_iff.mpr hfsUp_cont⟩
     ?_ ?_ ?_⟩
-  · intro x q; refine Quotient.inductionOn' q fun g ↦ ?_
+  · intro x q; refine Quotient.inductionOn q fun g ↦ ?_
     change g • F (0, g⁻¹ • x) = f x
     rw [F.apply_zero, EquivariantMap.restrictSubgroup_apply, f.map_smul, smul_inv_smul]
-  · intro x q; refine Quotient.inductionOn' q fun g ↦ ?_
+  · intro x q; refine Quotient.inductionOn q fun g ↦ ?_
     change g • F (1, g⁻¹ • x) = g • y₀
     rw [F.apply_one, EquivariantMap.constOfFixed_apply]
-  · intro a t x q; refine Quotient.inductionOn' q fun g ↦ ?_
+  · intro a t x q; refine Quotient.inductionOn q fun g ↦ ?_
     change (a * g) • F (t, (a * g)⁻¹ • (a • x)) = a • (g • F (t, g⁻¹ • x))
     rw [mul_inv_rev, mul_smul g⁻¹ a⁻¹, inv_smul_smul, mul_smul]
 

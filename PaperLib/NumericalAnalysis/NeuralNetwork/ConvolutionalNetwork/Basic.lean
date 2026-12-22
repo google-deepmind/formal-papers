@@ -217,28 +217,29 @@ section LeftZeroPad
 sequence `x : Fin len → Fin inCh → ℝ` to length `targetLen`. -/
 @[expose] def leftZeroPad {inCh : ℕ} (targetLen : ℕ) {len : ℕ} (x : Fin len → Fin inCh → ℝ) :
     Fin targetLen → Fin inCh → ℝ :=
-  fun t c ↦ if h : t.1 + len < targetLen then 0 else x ⟨t.1 + len - targetLen, by omega⟩ c
+  fun t c ↦ if h : t.val + len < targetLen then 0 else x ⟨t.val + len - targetLen, by omega⟩ c
 
 lemma leftZeroPad_def {inCh : ℕ} (targetLen : ℕ) {len : ℕ} (x : Fin len → Fin inCh → ℝ) :
     leftZeroPad targetLen x =
-      fun t c ↦ if h : t.1 + len < targetLen then 0 else x ⟨t.1 + len - targetLen, by omega⟩ c :=
+      fun t c ↦ if h : t.val + len < targetLen then 0 else x ⟨t.val +
+        len - targetLen, by omega⟩ c :=
   rfl
 
 @[grind =]
 lemma leftZeroPad_apply {inCh targetLen len : ℕ} (x : Fin len → Fin inCh → ℝ)
     (t : Fin targetLen) (c : Fin inCh) :
     leftZeroPad targetLen x t c =
-      if h : t.1 + len < targetLen then 0 else x ⟨t.1 + len - targetLen, by omega⟩ c :=
+      if h : t.val + len < targetLen then 0 else x ⟨t.val + len - targetLen, by omega⟩ c :=
   rfl
 
 lemma leftZeroPad_of_lt {inCh targetLen len : ℕ} (x : Fin len → Fin inCh → ℝ)
-    {t : Fin targetLen} (ht : t.1 + len < targetLen) (c : Fin inCh) :
+    {t : Fin targetLen} (ht : t.val + len < targetLen) (c : Fin inCh) :
     leftZeroPad targetLen x t c = 0 := by
   simp [leftZeroPad_apply, ht]
 
 lemma leftZeroPad_of_le {inCh targetLen len : ℕ} (x : Fin len → Fin inCh → ℝ)
-    {t : Fin targetLen} (ht : targetLen ≤ t.1 + len) (c : Fin inCh) :
-    leftZeroPad targetLen x t c = x ⟨t.1 + len - targetLen, by omega⟩ c := by
+    {t : Fin targetLen} (ht : targetLen ≤ t.val + len) (c : Fin inCh) :
+    leftZeroPad targetLen x t c = x ⟨t.val + len - targetLen, by omega⟩ c := by
   simp [leftZeroPad_apply, Nat.not_lt.mpr ht]
 
 /-- Left zero-padding to the original length `len` returns `x` unchanged. -/
@@ -251,7 +252,7 @@ theorem leftZeroPad_self {inCh len : ℕ} (x : Fin len → Fin inCh → ℝ) :
 
 /-- When `len ≤ targetLen`, every index `t < targetLen - len` lies in the zero prefix. -/
 theorem leftZeroPad_prefix_zero {inCh targetLen len : ℕ} (hle : len ≤ targetLen)
-    (x : Fin len → Fin inCh → ℝ) {t : Fin targetLen} (ht : t.1 < targetLen - len)
+    (x : Fin len → Fin inCh → ℝ) {t : Fin targetLen} (ht : t.val < targetLen - len)
     (c : Fin inCh) :
     leftZeroPad targetLen x t c = 0 :=
   leftZeroPad_of_lt x (by omega) c
@@ -259,7 +260,7 @@ theorem leftZeroPad_prefix_zero {inCh targetLen len : ℕ} (hle : len ≤ target
 /-- When `len ≤ targetLen`, shifting index `j : Fin len` by `targetLen - len` recovers `x j`. -/
 theorem leftZeroPad_suffix {inCh targetLen len : ℕ} (hle : len ≤ targetLen)
     (x : Fin len → Fin inCh → ℝ) (j : Fin len) (c : Fin inCh) :
-    leftZeroPad targetLen x ⟨targetLen - len + j.1, by omega⟩ c = x j c := by
+    leftZeroPad targetLen x ⟨targetLen - len + j.val, by omega⟩ c = x j c := by
   rw [leftZeroPad_of_le x (by dsimp; omega)]
   exact congrArg (fun idx ↦ x idx c) (Fin.ext (by dsimp; omega))
 
@@ -291,18 +292,18 @@ theorem leftZeroPad_smul {inCh targetLen len : ℕ} (r : ℝ) (x : Fin len → F
 theorem contDiff_leftZeroPad {inCh targetLen len : ℕ} {k : WithTop ℕ∞} :
     ContDiff ℝ k (leftZeroPad (inCh := inCh) (len := len) targetLen) := by
   refine contDiff_pi.mpr fun t ↦ contDiff_pi.mpr fun c ↦ ?_
-  by_cases h : t.1 + len < targetLen
+  by_cases h : t.val + len < targetLen
   · have hfun : (fun x : Fin len → Fin inCh → ℝ ↦ leftZeroPad targetLen x t c) = fun _ ↦ 0 :=
       funext fun x ↦ leftZeroPad_of_lt x h c
     rw [hfun]
     exact contDiff_const
-  · have hle : targetLen ≤ t.1 + len := Nat.le_of_not_lt h
+  · have hle : targetLen ≤ t.val + len := Nat.le_of_not_lt h
     have hfun : (fun x : Fin len → Fin inCh → ℝ ↦ leftZeroPad targetLen x t c) =
-        fun x ↦ x ⟨t.1 + len - targetLen, by omega⟩ c :=
+        fun x ↦ x ⟨t.val + len - targetLen, by omega⟩ c :=
       funext fun x ↦ leftZeroPad_of_le x hle c
     rw [hfun]
     exact (contDiff_apply ℝ (fun _ : Fin inCh ↦ ℝ) c).comp
-      (contDiff_apply ℝ (fun _ : Fin len ↦ Fin inCh → ℝ) ⟨t.1 + len - targetLen, by omega⟩)
+      (contDiff_apply ℝ (fun _ : Fin len ↦ Fin inCh → ℝ) ⟨t.val + len - targetLen, by omega⟩)
 
 /-- Left zero-padding `leftZeroPad targetLen` is continuous on `Fin len → Fin inCh → ℝ`. -/
 theorem continuous_leftZeroPad {inCh targetLen len : ℕ} :
@@ -322,7 +323,7 @@ lemma leftZeroPadScalar_def (targetLen : ℕ) {len : ℕ} (x : Fin len → ℝ) 
 @[grind =]
 lemma leftZeroPadScalar_apply {targetLen len : ℕ} (x : Fin len → ℝ) (t : Fin targetLen) :
     leftZeroPadScalar targetLen x t =
-      if h : t.1 + len < targetLen then 0 else x ⟨t.1 + len - targetLen, by omega⟩ :=
+      if h : t.val + len < targetLen then 0 else x ⟨t.val + len - targetLen, by omega⟩ :=
   rfl
 
 /-- Left zero-padding a scalar sequence to its own length returns the original sequence. -/
@@ -334,14 +335,14 @@ theorem leftZeroPadScalar_self {len : ℕ} (x : Fin len → ℝ) :
 
 /-- When `len ≤ targetLen`, every index `t < targetLen - len` of `leftZeroPadScalar` is zero. -/
 theorem leftZeroPadScalar_prefix_zero {targetLen len : ℕ} (hle : len ≤ targetLen)
-    (x : Fin len → ℝ) {t : Fin targetLen} (ht : t.1 < targetLen - len) :
+    (x : Fin len → ℝ) {t : Fin targetLen} (ht : t.val < targetLen - len) :
     leftZeroPadScalar targetLen x t = 0 :=
   leftZeroPad_prefix_zero hle (fun s (_ : Fin 1) ↦ x s) ht 0
 
 /-- When `len ≤ targetLen`, shifting `j : Fin len` by `targetLen - len` recovers `x j`. -/
 theorem leftZeroPadScalar_suffix {targetLen len : ℕ} (hle : len ≤ targetLen)
     (x : Fin len → ℝ) (j : Fin len) :
-    leftZeroPadScalar targetLen x ⟨targetLen - len + j.1, by omega⟩ = x j :=
+    leftZeroPadScalar targetLen x ⟨targetLen - len + j.val, by omega⟩ = x j :=
   leftZeroPad_suffix hle (fun s (_ : Fin 1) ↦ x s) j 0
 
 /-- Scalar left zero-padding maps the zero sequence to zero. -/
@@ -395,16 +396,16 @@ buffer of spatial dimensions `outH × outW` starting at top-left offset `(padTop
 @[expose] def zeroPad2D (padTop padLeft outH outW : ℕ) {inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) : Fin outH → Fin outW → Fin ch → ℝ :=
   fun r s c ↦
-    if h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW then
-      x ⟨r.1 - padTop, by omega⟩ ⟨s.1 - padLeft, by omega⟩ c
+    if h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW then
+      x ⟨r.val - padTop, by omega⟩ ⟨s.val - padLeft, by omega⟩ c
     else 0
 
 lemma zeroPad2D_def (padTop padLeft outH outW : ℕ) {inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) :
     zeroPad2D padTop padLeft outH outW x =
       fun r s c ↦
-        if h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW then
-          x ⟨r.1 - padTop, by omega⟩ ⟨s.1 - padLeft, by omega⟩ c
+        if h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW then
+          x ⟨r.val - padTop, by omega⟩ ⟨s.val - padLeft, by omega⟩ c
         else 0 :=
   rfl
 
@@ -412,24 +413,24 @@ lemma zeroPad2D_def (padTop padLeft outH outW : ℕ) {inH inW ch : ℕ}
 lemma zeroPad2D_apply (padTop padLeft outH outW : ℕ) {inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) (r : Fin outH) (s : Fin outW) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c =
-      if h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW then
-        x ⟨r.1 - padTop, by omega⟩ ⟨s.1 - padLeft, by omega⟩ c
+      if h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW then
+        x ⟨r.val - padTop, by omega⟩ ⟨s.val - padLeft, by omega⟩ c
       else 0 :=
   rfl
 
 lemma zeroPad2D_of_mem {padTop padLeft outH outW inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} {s : Fin outW}
-    (hr₁ : padTop ≤ r.1) (hr₂ : r.1 < padTop + inH)
-    (hs₁ : padLeft ≤ s.1) (hs₂ : s.1 < padLeft + inW) (c : Fin ch) :
+    (hr₁ : padTop ≤ r.val) (hr₂ : r.val < padTop + inH)
+    (hs₁ : padLeft ≤ s.val) (hs₂ : s.val < padLeft + inW) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c =
-      x ⟨r.1 - padTop, by omega⟩ ⟨s.1 - padLeft, by omega⟩ c := by
-  have h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW :=
+      x ⟨r.val - padTop, by omega⟩ ⟨s.val - padLeft, by omega⟩ c := by
+  have h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW :=
     ⟨hr₁, hr₂, hs₁, hs₂⟩
   simp [zeroPad2D_apply, h]
 
 lemma zeroPad2D_of_not_mem {padTop padLeft outH outW inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} {s : Fin outW}
-    (h : ¬ (padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW))
+    (h : ¬ (padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW))
     (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c = 0 := by
   simp [zeroPad2D_apply, h]
@@ -441,10 +442,10 @@ theorem zeroPad2D_interior {padTop padLeft outH outW inH inW ch : ℕ}
     (hH : padTop + inH ≤ outH) (hW : padLeft + inW ≤ outW)
     (x : Fin inH → Fin inW → Fin ch → ℝ) (i : Fin inH) (j : Fin inW) :
     zeroPad2D padTop padLeft outH outW x
-      ⟨padTop + i.1, by omega⟩ ⟨padLeft + j.1, by omega⟩ = x i j := by
+      ⟨padTop + i.val, by omega⟩ ⟨padLeft + j.val, by omega⟩ = x i j := by
   ext c
-  have hi := i.2
-  have hj := j.2
+  have hi := i.isLt
+  have hj := j.isLt
   rw [zeroPad2D_of_mem x (Nat.le_add_right _ _) (by dsimp; omega)
     (Nat.le_add_right _ _) (by dsimp; omega) c]
   congr 1 <;> ext <;> simp
@@ -458,26 +459,26 @@ theorem zeroPad2D_self {inH inW ch : ℕ} (x : Fin inH → Fin inW → Fin ch �
   congr 1
 
 lemma zeroPad2D_top_zero {padTop padLeft outH outW inH inW ch : ℕ}
-    (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} (hr : r.1 < padTop)
+    (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} (hr : r.val < padTop)
     (s : Fin outW) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c = 0 :=
   zeroPad2D_of_not_mem x (by omega) c
 
 lemma zeroPad2D_bottom_zero {padTop padLeft outH outW inH inW ch : ℕ}
-    (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} (hr : padTop + inH ≤ r.1)
+    (x : Fin inH → Fin inW → Fin ch → ℝ) {r : Fin outH} (hr : padTop + inH ≤ r.val)
     (s : Fin outW) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c = 0 :=
   zeroPad2D_of_not_mem x (by omega) c
 
 lemma zeroPad2D_left_zero {padTop padLeft outH outW inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) (r : Fin outH)
-    {s : Fin outW} (hs : s.1 < padLeft) (c : Fin ch) :
+    {s : Fin outW} (hs : s.val < padLeft) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c = 0 :=
   zeroPad2D_of_not_mem x (by omega) c
 
 lemma zeroPad2D_right_zero {padTop padLeft outH outW inH inW ch : ℕ}
     (x : Fin inH → Fin inW → Fin ch → ℝ) (r : Fin outH)
-    {s : Fin outW} (hs : padLeft + inW ≤ s.1) (c : Fin ch) :
+    {s : Fin outW} (hs : padLeft + inW ≤ s.val) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW x r s c = 0 :=
   zeroPad2D_of_not_mem x (by omega) c
 
@@ -513,17 +514,17 @@ theorem zeroPad2D_smul {padTop padLeft outH outW inH inW ch : ℕ}
 theorem contDiff_zeroPad2D {padTop padLeft outH outW inH inW ch : ℕ} {k : WithTop ℕ∞} :
     ContDiff ℝ k (zeroPad2D (inH := inH) (inW := inW) (ch := ch) padTop padLeft outH outW) := by
   refine contDiff_pi.mpr fun r ↦ contDiff_pi.mpr fun s ↦ contDiff_pi.mpr fun c ↦ ?_
-  by_cases h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW
+  by_cases h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW
   · have hfun :
         (fun x : Fin inH → Fin inW → Fin ch → ℝ ↦
           zeroPad2D padTop padLeft outH outW x r s c) =
-        fun x ↦ x ⟨r.1 - padTop, by omega⟩ ⟨s.1 - padLeft, by omega⟩ c :=
+        fun x ↦ x ⟨r.val - padTop, by omega⟩ ⟨s.val - padLeft, by omega⟩ c :=
       funext fun x ↦ zeroPad2D_of_mem x h.1 h.2.1 h.2.2.1 h.2.2.2 c
     rw [hfun]
     exact (contDiff_apply ℝ (fun _ : Fin ch ↦ ℝ) c).comp
-      ((contDiff_apply ℝ (fun _ : Fin inW ↦ Fin ch → ℝ) ⟨s.1 - padLeft, by omega⟩).comp
+      ((contDiff_apply ℝ (fun _ : Fin inW ↦ Fin ch → ℝ) ⟨s.val - padLeft, by omega⟩).comp
         (contDiff_apply ℝ (fun _ : Fin inH ↦ Fin inW → Fin ch → ℝ)
-          ⟨r.1 - padTop, by omega⟩))
+          ⟨r.val - padTop, by omega⟩))
   · have hfun :
         (fun x : Fin inH → Fin inW → Fin ch → ℝ ↦
           zeroPad2D padTop padLeft outH outW x r s c) = fun _ ↦ 0 :=
@@ -641,10 +642,10 @@ lemma paramCount_eq {inCh outCh kH kW : ℕ} (L : Conv2DLayer inCh outCh kH kW) 
   fun r s c ↦
     (∑ kh : Fin kH, ∑ kw : Fin kW, ∑ i : Fin inCh,
       L.kernel c kh kw i *
-        x ⟨r.1 + kh.1, by
-            have hkh := kh.2; have hr := r.2; simp only [validOutDim] at hr; omega⟩
-          ⟨s.1 + kw.1, by
-            have hkw := kw.2; have hs := s.2; simp only [validOutDim] at hs; omega⟩
+        x ⟨r.val + kh.val, by
+            have hkh := kh.isLt; have hr := r.isLt; simp only [validOutDim] at hr; omega⟩
+          ⟨s.val + kw.val, by
+            have hkw := kw.isLt; have hs := s.isLt; simp only [validOutDim] at hs; omega⟩
           i) + L.bias c
 
 lemma validEval_def {inCh outCh kH kW : ℕ} (L : Conv2DLayer inCh outCh kH kW) {inH inW : ℕ}
@@ -652,10 +653,10 @@ lemma validEval_def {inCh outCh kH kW : ℕ} (L : Conv2DLayer inCh outCh kH kW) 
     L.validEval x = fun r s c ↦
       (∑ kh : Fin kH, ∑ kw : Fin kW, ∑ i : Fin inCh,
         L.kernel c kh kw i *
-          x ⟨r.1 + kh.1, by
-              have hkh := kh.2; have hr := r.2; simp only [validOutDim] at hr; omega⟩
-            ⟨s.1 + kw.1, by
-              have hkw := kw.2; have hs := s.2; simp only [validOutDim] at hs; omega⟩
+          x ⟨r.val + kh.val, by
+              have hkh := kh.isLt; have hr := r.isLt; simp only [validOutDim] at hr; omega⟩
+            ⟨s.val + kw.val, by
+              have hkw := kw.isLt; have hs := s.isLt; simp only [validOutDim] at hs; omega⟩
             i) + L.bias c :=
   rfl
 
@@ -666,10 +667,10 @@ lemma validEval_apply {inCh outCh kH kW : ℕ} (L : Conv2DLayer inCh outCh kH kW
     L.validEval x r s c =
       (∑ kh : Fin kH, ∑ kw : Fin kW, ∑ i : Fin inCh,
         L.kernel c kh kw i *
-          x ⟨r.1 + kh.1, by
-              have hkh := kh.2; have hr := r.2; simp only [validOutDim] at hr; omega⟩
-            ⟨s.1 + kw.1, by
-              have hkw := kw.2; have hs := s.2; simp only [validOutDim] at hs; omega⟩
+          x ⟨r.val + kh.val, by
+              have hkh := kh.isLt; have hr := r.isLt; simp only [validOutDim] at hr; omega⟩
+            ⟨s.val + kw.val, by
+              have hkw := kw.isLt; have hs := s.isLt; simp only [validOutDim] at hs; omega⟩
             i) + L.bias c :=
   rfl
 
@@ -839,10 +840,14 @@ theorem validEval_eq_of_window_eq {inCh outCh kH kW inH₁ inW₁ inH₂ inW₂ 
     {r₁ : Fin (validOutDim inH₁ kH)} {s₁ : Fin (validOutDim inW₁ kW)}
     {r₂ : Fin (validOutDim inH₂ kH)} {s₂ : Fin (validOutDim inW₂ kW)}
     (hwin : ∀ (kh : Fin kH) (kw : Fin kW),
-      x ⟨r₁.1 + kh.1, by have hkh := kh.2; have hr := r₁.2; simp only [validOutDim] at hr; omega⟩
-        ⟨s₁.1 + kw.1, by have hkw := kw.2; have hs := s₁.2; simp only [validOutDim] at hs; omega⟩ =
-      y ⟨r₂.1 + kh.1, by have hkh := kh.2; have hr := r₂.2; simp only [validOutDim] at hr; omega⟩
-        ⟨s₂.1 + kw.1, by have hkw := kw.2; have hs := s₂.2; simp only [validOutDim] at hs; omega⟩) :
+      x ⟨r₁.val + kh.val, by
+          have hkh := kh.isLt; have hr := r₁.isLt; simp only [validOutDim] at hr; omega⟩
+        ⟨s₁.val + kw.val, by
+          have hkw := kw.isLt; have hs := s₁.isLt; simp only [validOutDim] at hs; omega⟩ =
+      y ⟨r₂.val + kh.val, by
+          have hkh := kh.isLt; have hr := r₂.isLt; simp only [validOutDim] at hr; omega⟩
+        ⟨s₂.val + kw.val, by
+          have hkw := kw.isLt; have hs := s₂.isLt; simp only [validOutDim] at hs; omega⟩) :
     L.validEval x r₁ s₁ = L.validEval y r₂ s₂ := by
   ext c
   simp only [validEval_apply]
@@ -860,19 +865,19 @@ theorem validEval_shift {inCh outCh kH kW inH inW outH outW : ℕ}
     {x : Fin inH → Fin inW → Fin inCh → ℝ}
     {y : Fin outH → Fin outW → Fin inCh → ℝ}
     (hshift : ∀ (i : Fin inH) (j : Fin inW),
-      y ⟨δH + i.1, by omega⟩ ⟨δW + j.1, by omega⟩ = x i j)
+      y ⟨δH + i.val, by omega⟩ ⟨δW + j.val, by omega⟩ = x i j)
     (r : Fin (validOutDim inH kH)) (s : Fin (validOutDim inW kW)) :
     L.validEval y
-      ⟨δH + r.1, by have hr := r.2; simp only [validOutDim] at hr ⊢; omega⟩
-      ⟨δW + s.1, by have hs := s.2; simp only [validOutDim] at hs ⊢; omega⟩ =
+      ⟨δH + r.val, by have hr := r.isLt; simp only [validOutDim] at hr ⊢; omega⟩
+      ⟨δW + s.val, by have hs := s.isLt; simp only [validOutDim] at hs ⊢; omega⟩ =
       L.validEval x r s := by
   refine L.validEval_eq_of_window_eq (fun kh kw ↦ ?_)
-  have hkh := kh.2; have hkw := kw.2; have hr := r.2; have hs := s.2
+  have hkh := kh.isLt; have hkw := kw.isLt; have hr := r.isLt; have hs := s.isLt
   simp only [validOutDim] at hr hs
-  have hij := hshift ⟨r.1 + kh.1, by omega⟩ ⟨s.1 + kw.1, by omega⟩
-  have heqH : (⟨δH + r.1 + kh.1, by omega⟩ : Fin outH) = ⟨δH + (r.1 + kh.1), by omega⟩ :=
+  have hij := hshift ⟨r.val + kh.val, by omega⟩ ⟨s.val + kw.val, by omega⟩
+  have heqH : (⟨δH + r.val + kh.val, by omega⟩ : Fin outH) = ⟨δH + (r.val + kh.val), by omega⟩ :=
     Fin.ext (by dsimp; omega)
-  have heqW : (⟨δW + s.1 + kw.1, by omega⟩ : Fin outW) = ⟨δW + (s.1 + kw.1), by omega⟩ :=
+  have heqW : (⟨δW + s.val + kw.val, by omega⟩ : Fin outW) = ⟨δW + (s.val + kw.val), by omega⟩ :=
     Fin.ext (by dsimp; omega)
   rw [heqH, heqW, hij]
 
@@ -921,8 +926,8 @@ theorem validEval_one_one_eq_affineLayer {inCh outCh inH inW : ℕ}
     (r : Fin (validOutDim inH 1)) (s : Fin (validOutDim inW 1)) :
     L.validEval x r s =
       L.toAffineLayer2D.eval
-        (x ⟨r.1, by have hr := r.2; simp at hr; omega⟩
-           ⟨s.1, by have hs := s.2; simp at hs; omega⟩) := by
+        (x ⟨r.val, by have hr := r.isLt; simp at hr; omega⟩
+           ⟨s.val, by have hs := s.isLt; simp at hs; omega⟩) := by
   ext c
   simp only [validEval_apply, Fin.sum_univ_one, AffineLayer.eval_apply, Matrix.mulVec,
     dotProduct, toAffineLayer2D, Matrix.of_apply]
@@ -935,8 +940,8 @@ theorem validEval_ofAffineLayer2D {inCh outCh inH inW : ℕ}
     (r : Fin (validOutDim inH 1)) (s : Fin (validOutDim inW 1)) :
     (ofAffineLayer2D A).validEval x r s =
       A.eval
-        (x ⟨r.1, by have hr := r.2; simp at hr; omega⟩
-           ⟨s.1, by have hs := s.2; simp at hs; omega⟩) := by
+        (x ⟨r.val, by have hr := r.isLt; simp at hr; omega⟩
+           ⟨s.val, by have hs := s.isLt; simp at hs; omega⟩) := by
   rw [validEval_one_one_eq_affineLayer, toAffineLayer2D_ofAffineLayer2D]
 
 /-! #### Continuity and Smoothness (`ContDiff`) -/
@@ -948,7 +953,7 @@ theorem contDiff_validEval {inCh outCh kH kW inH inW : ℕ}
   refine contDiff_pi.mpr fun r ↦ contDiff_pi.mpr fun s ↦ contDiff_pi.mpr fun c ↦ ?_
   change ContDiff ℝ n fun x : Fin inH → Fin inW → Fin inCh → ℝ ↦
     (∑ kh : Fin kH, ∑ kw : Fin kW, ∑ i : Fin inCh,
-      L.kernel c kh kw i * x ⟨r.1 + kh.1, _⟩ ⟨s.1 + kw.1, _⟩ i) + L.bias c
+      L.kernel c kh kw i * x ⟨r.val + kh.val, _⟩ ⟨s.val + kw.val, _⟩ i) + L.bias c
   refine (ContDiff.sum fun kh _ ↦ ContDiff.sum fun kw _ ↦ ContDiff.sum fun i _ ↦ ?_).add
     contDiff_const
   exact contDiff_const.mul
@@ -1019,12 +1024,12 @@ end Conv2DLayer
 /-! #### Nontrivial `3 × 3` 2D Edge-Detector Witness -/
 
 private def edgeKernel3x3 : Fin 1 → Fin 3 → Fin 3 → Fin 1 → ℝ :=
-  fun _ _ kw _ ↦ if kw.1 = 0 then -1 else if kw.1 = 2 then 1 else 0
+  fun _ _ kw _ ↦ if kw.val = 0 then -1 else if kw.val = 2 then 1 else 0
 
 private def constImg5x5 : Fin 5 → Fin 5 → Fin 1 → ℝ := fun _ _ _ ↦ 2
 
 private def stepImg5x5 : Fin 5 → Fin 5 → Fin 1 → ℝ :=
-  fun _ s _ ↦ if s.1 < 2 then 0 else 1
+  fun _ s _ ↦ if s.val < 2 then 0 else 1
 
 /-- Non-vacuity positive and negative witness for `Conv2DLayer` with `3 × 3` spatial kernel:
 an explicit `3 × 3` horizontal-difference (Prewitt) vertical-edge filter with `10` scalar
@@ -1093,15 +1098,16 @@ lemma paramCount_eq {inCh outCh kSize : ℕ} (L : Conv1DLayer inCh outCh kSize) 
 `x : Fin seqLen → Fin inCh → ℝ` to `Fin (validOutLen seqLen kSize) → Fin outCh → ℝ`. -/
 @[expose] def validEval {inCh outCh kSize : ℕ} (L : Conv1DLayer inCh outCh kSize) {seqLen : ℕ}
     (x : Fin seqLen → Fin inCh → ℝ) : Fin (validOutLen seqLen kSize) → Fin outCh → ℝ :=
-  fun t c ↦ (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i * x ⟨t.1 + k.1, by
-    have hk : k.1 < kSize := k.2; have ht : t.1 < seqLen + 1 - kSize := t.2; omega⟩ i) +
+  fun t c ↦ (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i * x ⟨t.val + k.val, by
+    have hk : k.val < kSize := k.isLt; have ht : t.val < seqLen + 1 - kSize := t.isLt; omega⟩ i) +
     L.bias c
 
 lemma validEval_def {inCh outCh kSize : ℕ} (L : Conv1DLayer inCh outCh kSize) {seqLen : ℕ}
     (x : Fin seqLen → Fin inCh → ℝ) :
     L.validEval x = fun t c ↦ (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i *
-      x ⟨t.1 + k.1, by
-        have hk : k.1 < kSize := k.2; have ht : t.1 < seqLen + 1 - kSize := t.2; omega⟩ i) +
+      x ⟨t.val + k.val, by
+        have hk : k.val < kSize := k.isLt; have ht : t.val < seqLen + 1 - kSize :=
+          t.isLt; omega⟩ i) +
       L.bias c :=
   rfl
 
@@ -1109,8 +1115,9 @@ lemma validEval_def {inCh outCh kSize : ℕ} (L : Conv1DLayer inCh outCh kSize) 
 lemma validEval_apply {inCh outCh kSize : ℕ} (L : Conv1DLayer inCh outCh kSize) {seqLen : ℕ}
     (x : Fin seqLen → Fin inCh → ℝ) (t : Fin (validOutLen seqLen kSize)) (c : Fin outCh) :
     L.validEval x t c = (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i *
-      x ⟨t.1 + k.1, by
-        have hk : k.1 < kSize := k.2; have ht : t.1 < seqLen + 1 - kSize := t.2; omega⟩ i) +
+      x ⟨t.val + k.val, by
+        have hk : k.val < kSize := k.isLt; have ht : t.val < seqLen + 1 - kSize :=
+          t.isLt; omega⟩ i) +
       L.bias c :=
   rfl
 
@@ -1202,8 +1209,10 @@ theorem validEval_eq_of_window_eq {inCh outCh kSize len₁ len₂ : ℕ}
     {x : Fin len₁ → Fin inCh → ℝ} {y : Fin len₂ → Fin inCh → ℝ}
     {t₁ : Fin (validOutLen len₁ kSize)} {t₂ : Fin (validOutLen len₂ kSize)}
     (hwin : ∀ k : Fin kSize,
-      x ⟨t₁.1 + k.1, by have hk := k.2; have ht := t₁.2; simp only [validOutDim] at ht; omega⟩ =
-      y ⟨t₂.1 + k.1, by have hk := k.2; have ht := t₂.2; simp only [validOutDim] at ht; omega⟩) :
+      x ⟨t₁.val + k.val, by
+          have hk := k.isLt; have ht := t₁.isLt; simp only [validOutDim] at ht; omega⟩ =
+      y ⟨t₂.val + k.val, by
+          have hk := k.isLt; have ht := t₂.isLt; simp only [validOutDim] at ht; omega⟩) :
     L.validEval x t₁ = L.validEval y t₂ := by
   ext c
   simp only [validEval_apply]
@@ -1216,16 +1225,16 @@ i.e. `y (δ + s) = x s` for all `s : Fin seqLen`, then `L.validEval y (δ + t) =
 for every valid output index `t : Fin (validOutLen seqLen kSize)`. -/
 theorem validEval_shift {inCh outCh kSize seqLen : ℕ} (L : Conv1DLayer inCh outCh kSize)
     (δ : ℕ) {x : Fin seqLen → Fin inCh → ℝ} {y : Fin (δ + seqLen) → Fin inCh → ℝ}
-    (hshift : ∀ s : Fin seqLen, y ⟨δ + s.1, by omega⟩ = x s)
+    (hshift : ∀ s : Fin seqLen, y ⟨δ + s.val, by omega⟩ = x s)
     (t : Fin (validOutLen seqLen kSize)) :
-    L.validEval y ⟨δ + t.1, by have ht := t.2; simp only [validOutDim] at ht ⊢; omega⟩ =
+    L.validEval y ⟨δ + t.val, by have ht := t.isLt; simp only [validOutDim] at ht ⊢; omega⟩ =
       L.validEval x t := by
   refine L.validEval_eq_of_window_eq (fun k ↦ ?_)
-  have hk := k.2; have ht := t.2
+  have hk := k.isLt; have ht := t.isLt
   simp only [validOutDim] at ht
-  have hs := hshift ⟨t.1 + k.1, by omega⟩
+  have hs := hshift ⟨t.val + k.val, by omega⟩
   have heq :
-      (⟨δ + t.1 + k.1, by omega⟩ : Fin (δ + seqLen)) = ⟨δ + (t.1 + k.1), by omega⟩ :=
+      (⟨δ + t.val + k.val, by omega⟩ : Fin (δ + seqLen)) = ⟨δ + (t.val + k.val), by omega⟩ :=
     Fin.ext (by dsimp; omega)
   rw [heq, hs]
 
@@ -1270,7 +1279,8 @@ pointwise evaluation of `L.toAffineLayer`. -/
 theorem validEval_kSize_one_eq_affineLayer {inCh outCh seqLen : ℕ}
     (L : Conv1DLayer inCh outCh 1) (x : Fin seqLen → Fin inCh → ℝ)
     (t : Fin (validOutLen seqLen 1)) :
-    L.validEval x t = L.toAffineLayer.eval (x ⟨t.1, by have ht := t.2; simp at ht; omega⟩) := by
+    L.validEval x t = L.toAffineLayer.eval (x ⟨t.val, by
+      have ht := t.isLt; simp at ht; omega⟩) := by
   ext c
   simp only [validEval_apply, Fin.sum_univ_one, AffineLayer.eval_apply, Matrix.mulVec,
     dotProduct, toAffineLayer, Matrix.of_apply]
@@ -1281,7 +1291,7 @@ theorem validEval_ofAffineLayer {inCh outCh seqLen : ℕ}
     (A : AffineLayer inCh outCh) (x : Fin seqLen → Fin inCh → ℝ)
     (t : Fin (validOutLen seqLen 1)) :
     (ofAffineLayer A).validEval x t =
-      A.eval (x ⟨t.1, by have ht := t.2; simp at ht; omega⟩) := by
+      A.eval (x ⟨t.val, by have ht := t.isLt; simp at ht; omega⟩) := by
   rw [validEval_kSize_one_eq_affineLayer, toAffineLayer_ofAffineLayer]
 
 /-! #### 1D-to-2D Convolutional Layer Embedding -/
@@ -1338,7 +1348,7 @@ theorem contDiff_validEval {inCh outCh kSize seqLen : ℕ} (L : Conv1DLayer inCh
     {n : WithTop ℕ∞} : ContDiff ℝ n (L.validEval (seqLen := seqLen)) := by
   refine contDiff_pi.mpr fun t ↦ contDiff_pi.mpr fun c ↦ ?_
   change ContDiff ℝ n fun x : Fin seqLen → Fin inCh → ℝ ↦
-    (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i * x ⟨t.1 + k.1, _⟩ i) + L.bias c
+    (∑ k : Fin kSize, ∑ i : Fin inCh, L.kernel c k i * x ⟨t.val + k.val, _⟩ i) + L.bias c
   refine (ContDiff.sum fun k _ ↦ ContDiff.sum fun i _ ↦ ?_).add contDiff_const
   exact contDiff_const.mul
     ((contDiff_apply ℝ (fun _ : Fin inCh ↦ ℝ) i).comp
@@ -1380,11 +1390,11 @@ end Conv1DLayer
 /-! #### Nontrivial `kSize = 5` Positive and Negative Witnesses -/
 
 private def edgeKernel5 : Fin 1 → Fin 5 → Fin 1 → ℝ :=
-  fun _ k _ ↦ if k.1 = 0 then -1 else if k.1 = 4 then 1 else 0
+  fun _ k _ ↦ if k.val = 0 then -1 else if k.val = 4 then 1 else 0
 
 private def constSeq7 : Fin 7 → Fin 1 → ℝ := fun _ _ ↦ 3
 
-private def stepSeq7 : Fin 7 → Fin 1 → ℝ := fun s _ ↦ if s.1 < 2 then 0 else 1
+private def stepSeq7 : Fin 7 → Fin 1 → ℝ := fun s _ ↦ if s.val < 2 then 0 else 1
 
 /-- Non-vacuity positive and negative witness for `Conv1DLayer` with kernel width `kSize = 5`:
 an explicit edge-difference filter (`kernel = [-1, 0, 0, 0, 1]`, `bias = 0`) annihilates a constant

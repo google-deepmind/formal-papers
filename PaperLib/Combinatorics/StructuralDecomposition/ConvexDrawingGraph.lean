@@ -663,7 +663,7 @@ theorem three_le_degree_of_isVertexConnected_three [Finite V] {G : SimpleGraph V
   obtain ⟨p⟩ := hpre ⟨v, hv_in⟩ ⟨u, hu_in⟩
   cases p with
   | nil => exact huv_ne rfl
-  | cons hadj _ => exact (by rename_i w _; exact w.2 hadj)
+  | cons hadj _ => exact (by rename_i w _; exact w.property hadj)
 
 /-- Every vertex in a finite `3`-connected graph has at least one neighbor. -/
 lemma exists_adj_of_isVertexConnected_three [Finite V] {G : SimpleGraph V}
@@ -909,7 +909,7 @@ lemma rel_arg_inj_on_neighbors {G : SimpleGraph V} {ν : V → ℂ}
   have harg' : (ν u - ν z).arg = (ν v - ν z).arg := by
     have hsm : ν u - ν z = (‖(ν u - ν z) / e₀‖ / ‖(ν v - ν z) / e₀‖) • (ν v - ν z) := by
       rw [div_eq_inv_mul, mul_smul, ← hmul, smul_smul, inv_mul_cancel₀ hpos2.ne', one_smul]
-    rw [hsm, Complex.real_smul, Complex.arg_real_mul _ (div_pos hpos1 hpos2)]
+    rw [hsm, Complex.real_smul, Complex.arg_ofReal_mul (div_pos hpos1 hpos2)]
   exact arg_inj_on_neighbors hD hzu hzv harg'
 
 /-- No edge `z ~ v` of `G` can enter the strictly convex open corner cone of a face
@@ -1123,7 +1123,7 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
   have hwf_in : w_first ∈ ({z, q} : Set V)ᶜ := by simp [hwf_ne_z, hwf_ne_q]
   have hwl_in : w_last ∈ ({z, q} : Set V)ᶜ := by simp [hwl_ne_z, hwl_ne_q]
   obtain ⟨p⟩ := hpre ⟨w_first, hwf_in⟩ ⟨w_last, hwl_in⟩
-  let g : ↥(({z, q} : Set V)ᶜ) → ℝ := fun u ↦ cross2D (D.ν q - D.ν z) (D.ν u.1 - D.ν z)
+  let g : ↥(({z, q} : Set V)ᶜ) → ℝ := fun u ↦ cross2D (D.ν q - D.ν z) (D.ν u.val - D.ν z)
   have hgw_first : g ⟨w_first, hwf_in⟩ < 0 := by
     have hpos := hO'_conv.2.2 iz iq
       (fun h ↦ by have := congrArg Fin.val h; dsimp only [iz, iq] at this; omega)
@@ -1158,16 +1158,16 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
         cross2D_neg_left, cross2D_skew, neg_neg]
     dsimp only [g]; linarith
   obtain ⟨a, b, hab, hga, hgb⟩ := walk_exists_sign_change g p hgw_first hgw_last
-  have habG : G.Adj a.1 b.1 := hab
-  have ha_ne_z : a.1 ≠ z := fun h ↦ a.2 (Or.inl h)
-  have ha_ne_q : a.1 ≠ q := fun h ↦ a.2 (Or.inr h)
-  have hb_ne_z : b.1 ≠ z := fun h ↦ b.2 (Or.inl h)
-  have hb_ne_q : b.1 ≠ q := fun h ↦ b.2 (Or.inr h)
+  have habG : G.Adj a.val b.val := hab
+  have ha_ne_z : a.val ≠ z := fun h ↦ a.property (Or.inl h)
+  have ha_ne_q : a.val ≠ q := fun h ↦ a.property (Or.inr h)
+  have hb_ne_z : b.val ≠ z := fun h ↦ b.property (Or.inl h)
+  have hb_ne_q : b.val ≠ q := fun h ↦ b.property (Or.inr h)
   -- Find r ∈ segment ℝ (D.ν a.1) (D.ν b.1) on the chord line ℓ(ν z, ν q)
-  have hex_r : ∃ r ∈ segment ℝ (D.ν a.1) (D.ν b.1),
+  have hex_r : ∃ r ∈ segment ℝ (D.ν a.val) (D.ν b.val),
       cross2D (D.ν q - D.ν z) (r - D.ν z) = 0 := by
     by_cases h0 : g b - g a = 0
-    · refine ⟨D.ν a.1, left_mem_segment ℝ _ _, ?_⟩
+    · refine ⟨D.ν a.val, left_mem_segment ℝ _ _, ?_⟩
       dsimp only [g] at hga hgb h0 ⊢; linarith
     · have hpos : 0 < g b - g a := lt_of_le_of_ne (by linarith) (Ne.symm h0)
       let s1 : ℝ := g b / (g b - g a)
@@ -1176,14 +1176,14 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
       have hs2 : 0 ≤ s2 := div_nonneg (by linarith) hpos.le
       have hs12 : s1 + s2 = 1 := by
         dsimp only [s1, s2]; field_simp [hpos.ne']; ring
-      refine ⟨s1 • D.ν a.1 + s2 • D.ν b.1, ⟨s1, s2, hs1, hs2, hs12, rfl⟩, ?_⟩
-      have hsub : (s1 • D.ν a.1 + s2 • D.ν b.1) - D.ν z =
-          s1 • (D.ν a.1 - D.ν z) + s2 • (D.ν b.1 - D.ν z) := by
+      refine ⟨s1 • D.ν a.val + s2 • D.ν b.val, ⟨s1, s2, hs1, hs2, hs12, rfl⟩, ?_⟩
+      have hsub : (s1 • D.ν a.val + s2 • D.ν b.val) - D.ν z =
+          s1 • (D.ν a.val - D.ν z) + s2 • (D.ν b.val - D.ν z) := by
         have h1 : D.ν z = (s1 + s2) • D.ν z := by rw [hs12, one_smul]
         rw [add_smul] at h1
-        calc s1 • D.ν a.1 + s2 • D.ν b.1 - D.ν z
-            = s1 • D.ν a.1 + s2 • D.ν b.1 - (s1 • D.ν z + s2 • D.ν z) := by rw [← h1]
-          _ = s1 • (D.ν a.1 - D.ν z) + s2 • (D.ν b.1 - D.ν z) := by simp only [smul_sub]; abel
+        calc s1 • D.ν a.val + s2 • D.ν b.val - D.ν z
+            = s1 • D.ν a.val + s2 • D.ν b.val - (s1 • D.ν z + s2 • D.ν z) := by rw [← h1]
+          _ = s1 • (D.ν a.val - D.ν z) + s2 • (D.ν b.val - D.ν z) := by simp only [smul_sub]; abel
       rw [hsub, cross2D_add_right, cross2D_smul_right, cross2D_smul_right]
       dsimp only [s1, s2, g]
       field_simp [hpos.ne']; ring
@@ -1191,7 +1191,7 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
   have hr_cl : r ∈ polyClosed D.ν O' := by
     rw [hO'_cl]
     exact (convex_polyClosed D.ν D.outer).segment_subset
-      (D.verts_in_outer a.1) (D.verts_in_outer b.1) hr_seg
+      (D.verts_in_outer a.val) (D.verts_in_outer b.val) hr_seg
   have hr_zq_seg : r ∈ segment ℝ (D.ν z) (D.ν q) := by
     have hseg := hO'_conv.mem_segment_of_mem_polyClosed_chord_line (a := iz) (b := iq)
       (fun h ↦ by have := congrArg Fin.val h; dsimp only [iz, iq] at this; omega)
@@ -1237,7 +1237,7 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
       rw [← h0, hs21, zero_smul, one_smul, zero_add] at hreq; exact hreq.symm
     · have hs11 : s1 = 1 := by linarith
       rw [← h0, hs11, zero_smul, one_smul, add_zero] at hreq; exact hreq.symm
-  have hr_ab_cases : r = D.ν a.1 ∨ r = D.ν b.1 ∨ r ∈ openSegment ℝ (D.ν a.1) (D.ν b.1) := by
+  have hr_ab_cases : r = D.ν a.val ∨ r = D.ν b.val ∨ r ∈ openSegment ℝ (D.ν a.val) (D.ν b.val) := by
     rcases hr_seg with ⟨s1, s2, hs1, hs2, hs12, hreq⟩
     by_cases hs10 : s1 = 0
     · have hs21 : s2 = 1 := by linarith
@@ -1251,11 +1251,11 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
           lt_of_le_of_ne hs2 (Ne.symm hs20), hs12, hreq⟩)
   refine ⟨fun hzq ↦ ?_, fun {F} hF {k w₁ w₂ mid} hrot hqmid ↦ ?_⟩
   · rcases hr_ab_cases with rfl | rfl | hr_open_ab
-    · exact D.planar.vertex_notMem_image_Ioo hzq a.1
+    · exact D.planar.vertex_notMem_image_Ioo hzq a.val
         (by rw [segment_image_Ioo_eq_openSegment]; exact hr_open_zq)
-    · exact D.planar.vertex_notMem_image_Ioo hzq b.1
+    · exact D.planar.vertex_notMem_image_Ioo hzq b.val
         (by rw [segment_image_Ioo_eq_openSegment]; exact hr_open_zq)
-    · have hne_e : s(a.1, b.1) ≠ s(z, q) := fun h ↦
+    · have hne_e : s(a.val, b.val) ≠ s(z, q) := fun h ↦
         (Sym2.eq_iff.mp h).elim (fun h' ↦ ha_ne_z h'.1) (fun h' ↦ ha_ne_q h'.1)
       exact Set.disjoint_left.mp (D.planar.disjoint_image_Ioo habG hzq hne_e)
         (by rw [segment_image_Ioo_eq_openSegment]; exact hr_open_ab)
@@ -1263,8 +1263,8 @@ lemma outer_q_mid_disjoint_face [Finite V] {G : SimpleGraph V}
   · have hr_in_F : r ∈ polyOpen D.ν F :=
       openSegment_subset_polyOpen_of_mem_mid D hF hrot hqmid hr_open_zq
     rcases hr_ab_cases with rfl | rfl | hr_open_ab
-    · exact (D.partition hdeg).2.2.1 F hF a.1 hr_in_F
-    · exact (D.partition hdeg).2.2.1 F hF b.1 hr_in_F
+    · exact (D.partition hdeg).2.2.1 F hF a.val hr_in_F
+    · exact (D.partition hdeg).2.2.1 F hF b.val hr_in_F
     · exact Set.disjoint_left.mp (D.edge_openSegment_disjoint_polyOpen hdeg hF habG)
         hr_open_ab hr_in_F
 

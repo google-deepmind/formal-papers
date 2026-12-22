@@ -175,7 +175,7 @@ theorem complexPgf_exp_mul_I (μ : Measure ℕ) [IsFiniteMeasure μ] (t : ℝ) :
       push_cast; ring, Complex.norm_exp_I_mul_ofReal]
   rw [integral_countable hint, complexPgf_def]
   congr 1 with k
-  rw [Complex.real_smul, ← Complex.exp_nat_mul]
+  rw [Complex.real_smul, ← exp_natCast_mul]
   congr 2; push_cast; ring
 
 /-- On `[-1, 1]`, `complexPgf μ (x : ℂ)` agrees with `TauCeti.Probability.pgf id μ x`. -/
@@ -1418,7 +1418,7 @@ theorem binomial_half_quasiPower_rate :
       rw [Metric.mem_closedBall, dist_eq_norm] at hz
       have hz_eq : z = -1 := by linear_combination 2 * h0
       rw [hz_eq] at hz; norm_num at hz
-    rw [hP_eq n z, Complex.exp_nat_mul, Complex.exp_log hz_ne]
+    rw [hP_eq n z, exp_natCast_mul, Complex.exp_log hz_ne]
     simp [A, div_self (pow_ne_zero n hz_ne)]
   have hr := hwang_quasiPower_rate (by norm_num : (0 : ℝ) < 1 / 2) analyticOnNhd_const hL_an rfl
     (by norm_num [L]) (by rw [hL_d1]; norm_num) (by rw [hL_d2]; norm_num)

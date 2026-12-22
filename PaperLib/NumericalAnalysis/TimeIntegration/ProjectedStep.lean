@@ -102,6 +102,9 @@ optimality of both the error envelopes and the nontriviality hypothesis.
 * E. Kieri, C. Lubich, and H. Walach, *Discretized dynamical low-rank approximation in the presence
   of small singular values*, SIAM J. Numer. Anal. **54** (2016), no. 2, 1020–1038,
   doi:10.1137/15m1026791.
+* Nahid Binandeh Dehaghani, Rafal Wisniewski, A. Pedro Aguiar, *Tensor Network Methods for
+  Advection-Diffusion-Reaction Systems Using Quantum-Inspired Representations*, arXiv:2607.14150
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

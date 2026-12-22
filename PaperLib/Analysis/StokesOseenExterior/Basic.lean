@@ -5,7 +5,6 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
@@ -45,17 +44,22 @@ stress-energy Liouville foundations used across the Stokes and Oseen exterior-fl
 
 ## Source correspondence
 
-* `\label{sec:soe-overview}` — coordinate-free differential calculus conventions
+* — coordinate-free differential calculus conventions
   (`pointwiseDiv_gradient`, `pointwiseDiv_smul`, `continuousOn_pointwiseDiv`,
   `integral_pointwiseDiv_eq_zero_of_hasCompactSupport`, `inner_fderiv_gradient_eq`,
   `laplacian_fderiv_apply_eq`, `laplacian_gradient_of_contDiffAt`).
-* `\label{sec:soe-oseen-kernel}` — radial-dipole derivative and gradient formulas
+* — radial-dipole derivative and gradient formulas
   (`hasFDerivAt_dipole`, `hasGradientAt_dipole`).
-* `\label{sec:soe-paradox}`, `\label{sec:soe-exterior-flow}` — exterior annulus regularity, Stokes
+* — exterior annulus regularity, Stokes
   stress-energy dissipation identity, and abstract flux-driven exterior Stokes Liouville theorem
   (`isClosed_annulus`, `isCompact_annulus`, `uniqueDiffOn_Ici_norm`, `adjoint_fderiv_apply_self`,
   `pointwiseDiv_stress_energy`, `contDiffOn_stress_energy`, `abs_inner_stress_energy_le`,
   `exterior_stokes_liouville_of_annulus_flux`).
+
+## References
+
+* Long Li, Bruno Deremble, Noé Lahaye, Etienne Mémin, *Stochastic data-driven parameterization
+  of unresolved mesoscale eddies*, arXiv:2207.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,20 +140,8 @@ theorem laplacian_fderiv_apply_eq {F : Type*} [NormedAddCommGroup F] [NormedSpac
     {g : E → F} {x : E} (hg : ContDiffAt ℝ 3 g x) (v : E) :
     Δ (fun y ↦ fderiv ℝ g y v) x = fderiv ℝ (Δ g) x v := by
   have hg2 : ContDiffAt ℝ 2 (fderiv ℝ g) x := hg.fderiv_right (m := 2) (by norm_num)
-  have hg1 : DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ g)) x :=
-    (hg2.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hΔ_eq : Δ g = TauCeti.traceL (E := E) (F := F) ∘ fderiv ℝ (fderiv ℝ g) :=
-    funext (TauCeti.laplacian_eq_traceL g)
-  have hfd_Δ : fderiv ℝ (Δ g) x =
-      (TauCeti.traceL (E := E) (F := F)).comp (fderiv ℝ (fderiv ℝ (fderiv ℝ g)) x) := by
-    rw [hΔ_eq]
-    exact ((TauCeti.traceL (E := E) (F := F)).hasFDerivAt.comp x hg1.hasFDerivAt).fderiv
-  rw [TauCeti.laplacian_eq_traceL (fun y ↦ fderiv ℝ g y v) x, TauCeti.traceL_apply, hfd_Δ,
-    ContinuousLinearMap.comp_apply, TauCeti.traceL_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [TauCeti.fderiv_fderiv_fderiv_apply hg,
-    TauCeti.fderiv_fderiv_fderiv_apply_comm hg (by simp) _ _ v,
-    hg2.isSymmSndFDerivAt (by simp) _ v]
+  have hcomp := hg2.laplacian_CLM_comp_left (l := ContinuousLinearMap.apply ℝ F v)
+  simpa [Function.comp_def, hg.laplacian_fderiv] using hcomp
 
 /-- **Commutation of the Laplacian with the gradient.** For any scalar function $\varphi$ that is
 $C^3$ at $x \in E$, $\Delta(\nabla \varphi)(x) = \nabla(\Delta \varphi)(x)$. -/

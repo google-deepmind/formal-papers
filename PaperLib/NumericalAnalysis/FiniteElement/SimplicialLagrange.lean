@@ -56,6 +56,13 @@ Nicolaides--Ciarlet unisolvency theorem for multivariate polynomial spaces of bo
   `MvPolynomial.exists_not_unisolvent_restrictTotalDegree_fin_two`, and
   `MvPolynomial.exists_injective_not_unisolvent_restrictTotalDegree_fin_two`: non-vacuity and
   separation witnesses on planar `P_1` polynomials.
+
+## References
+
+* Jens Visbech, Allan Peter Engsig-Karup, Mario Ricchiuto, *A spectral element solution of the
+  Poisson equation with shifted boundary polynomial corrections: influence of the surrogate to
+  true boundary mapping and an asymptotically preserving Robin formulation*, arXiv:2310.17621
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +120,7 @@ theorem nodalEvalMap_def (P : Submodule R M) (σ : ι → (M →ₗ[R] R)) :
 /-- Coordinate evaluation of `Submodule.nodalEvalMap`: `(P.nodalEvalMap σ p) i = σ i p`. -/
 @[simp, grind =]
 theorem nodalEvalMap_apply (P : Submodule R M) (σ : ι → (M →ₗ[R] R)) (p : P) (i : ι) :
-    P.nodalEvalMap σ p i = σ i p.1 := rfl
+    P.nodalEvalMap σ p i = σ i p.val := rfl
 
 /-- A family of linear degrees of freedom `σ : ι → (M →ₗ[R] R)` is **unisolvent** on a submodule
 `P : Submodule R M` if `P.nodalEvalMap σ : P →ₗ[R] (ι → R)` is bijective. -/
@@ -133,7 +140,7 @@ theorem isUnisolvent_iff {P : Submodule R M} {σ : ι → (M →ₗ[R] R)} :
 /-- Unisolvency is equivalent to unique solvability in `P` of every prescribed nodal value tuple
 `y : ι → R`. -/
 theorem isUnisolvent_iff_existsUnique {P : Submodule R M} {σ : ι → (M →ₗ[R] R)} :
-    P.IsUnisolvent σ ↔ ∀ y : ι → R, ∃! p : P, ∀ i : ι, σ i p.1 = y i := by
+    P.IsUnisolvent σ ↔ ∀ y : ι → R, ∃! p : P, ∀ i : ι, σ i p.val = y i := by
   rw [isUnisolvent_iff, Function.bijective_iff_existsUnique]; simp [funext_iff]
 
 /-- Injectivity of `P.nodalEvalMap σ` for a unisolvent pair `(P, σ)`. -/
@@ -164,7 +171,7 @@ theorem IsUnisolvent.nodalEquiv_def {P : Submodule R M} {σ : ι → (M →ₗ[R
 @[simp, grind =]
 theorem IsUnisolvent.nodalEquiv_apply {P : Submodule R M} {σ : ι → (M →ₗ[R] R)}
     (h : P.IsUnisolvent σ) (p : P) (i : ι) :
-    h.nodalEquiv p i = σ i p.1 := rfl
+    h.nodalEquiv p i = σ i p.val := rfl
 
 /-- Evaluating `σ i` on `h.nodalEquiv.symm y` recovers the `i`-th coordinate `y i`. -/
 @[simp]
@@ -196,7 +203,7 @@ theorem IsUnisolvent.nodalBasis_def [Finite ι] {P : Submodule R M}
 @[simp, grind =]
 theorem IsUnisolvent.nodalBasis_repr_apply [Finite ι] {P : Submodule R M}
     {σ : ι → (M →ₗ[R] R)} (h : P.IsUnisolvent σ) (p : P) (i : ι) :
-    h.nodalBasis.repr p i = σ i p.1 := rfl
+    h.nodalBasis.repr p i = σ i p.val := rfl
 
 /-- Diagonal Kronecker delta identity `σ i (θ_i) = 1` for the dual nodal basis. -/
 @[simp]
@@ -234,7 +241,7 @@ theorem IsUnisolvent.nodalEquiv_symm_apply [Fintype ι] {P : Submodule R M}
 values under `σ`. -/
 theorem IsUnisolvent.eq_nodalBasis_of_kronecker [Finite ι] {P : Submodule R M}
     {σ : ι → (M →ₗ[R] R)} (h : P.IsUnisolvent σ) {i : ι} {q : P}
-    (hself : σ i q.1 = 1) (hne : ∀ j : ι, i ≠ j → σ j q.1 = 0) :
+    (hself : σ i q.val = 1) (hne : ∀ j : ι, i ≠ j → σ j q.val = 0) :
     q = h.nodalBasis i := by
   apply h.injective; ext j
   by_cases hij : i = j
@@ -258,7 +265,7 @@ theorem IsUnisolvent.nodalInterpolant_def [Fintype ι] {P : Submodule R M}
 theorem IsUnisolvent.nodalInterpolant_mem [Fintype ι] {P : Submodule R M}
     {σ : ι → (M →ₗ[R] R)} (h : P.IsUnisolvent σ) (v : M) :
     h.nodalInterpolant v ∈ P :=
-  sum_mem fun i _ ↦ smul_mem P (σ i v) (h.nodalBasis i).2
+  sum_mem fun i _ ↦ smul_mem P (σ i v) (h.nodalBasis i).property
 
 /-- **Nodal reproduction**: `σ j (ℐ_{P, σ} v) = σ j v` for every `v : M` and `j : ι`. -/
 @[simp]
@@ -315,7 +322,8 @@ theorem IsUnisolvent.map_linearEquiv {P : Submodule R M} {σ : ι → (M →ₗ[
 theorem IsUnisolvent.coe_nodalBasis_map_linearEquiv [Finite ι] {P : Submodule R M}
     {σ : ι → (M →ₗ[R] R)} (h : P.IsUnisolvent σ) (Φ : M ≃ₗ[R] N) (i : ι) :
     ((h.map_linearEquiv Φ).nodalBasis i : N) = Φ (h.nodalBasis i : M) := by
-  have hq : (⟨Φ (h.nodalBasis i : M), mem_map_of_mem (h.nodalBasis i).2⟩ : P.map Φ.toLinearMap) =
+  have hq : (⟨Φ (h.nodalBasis i : M),
+    mem_map_of_mem (h.nodalBasis i).property⟩ : P.map Φ.toLinearMap) =
       (h.map_linearEquiv Φ).nodalBasis i :=
     (h.map_linearEquiv Φ).eq_nodalBasis_of_kronecker (by simp) fun j hij ↦ by
       simpa using h.apply_nodalBasis_of_ne hij
@@ -379,7 +387,7 @@ theorem IsUnisolvent.coe_nodalBasis_pullbackFun [Finite ι] {P : Submodule R (X 
   have hcomp : ((h.nodalBasis i : X → R) ∘ T) ∘ T.symm = (h.nodalBasis i : X → R) := by
     ext x; simp
   have hmem : (h.nodalBasis i : X → R) ∘ T ∈ P.pullbackFun T := by
-    rw [mem_pullbackFun_iff, hcomp]; exact (h.nodalBasis i).2
+    rw [mem_pullbackFun_iff, hcomp]; exact (h.nodalBasis i).property
   have hq : (⟨(h.nodalBasis i : X → R) ∘ T, hmem⟩ : P.pullbackFun T) =
       (h.pullbackFun T).nodalBasis i := by
     refine (h.pullbackFun T).eq_nodalBasis_of_kronecker ?_ fun j hij ↦ ?_
@@ -503,23 +511,23 @@ instance instInhabitedPrincipalLattice (d k : ℕ) : Inhabited (PrincipalLattice
 
 /-- Each coordinate `α.1 j` of `α : PrincipalLattice d k` is at most `k`. -/
 theorem PrincipalLattice.apply_le {d k : ℕ} (α : PrincipalLattice d k) (j : Fin d) :
-    α.1 j ≤ k :=
-  (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)).trans α.2
+    α.val j ≤ k :=
+  (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)).trans α.property
 
 /-- The extended barycentric slack multi-index coordinate `α_d := k - ∑ j, α j` associated with
 `α : PrincipalLattice d k`. -/
 def barycentricSlack {d k : ℕ} (α : PrincipalLattice d k) : ℕ :=
-  k - ∑ j : Fin d, α.1 j
+  k - ∑ j : Fin d, α.val j
 
 /-- Definitional formula for `MvPolynomial.barycentricSlack`. -/
 theorem barycentricSlack_def {d k : ℕ} (α : PrincipalLattice d k) :
-    barycentricSlack α = k - ∑ j : Fin d, α.1 j := rfl
+    barycentricSlack α = k - ∑ j : Fin d, α.val j := rfl
 
 /-- Exact multi-index partition identity `(∑ j, α j) + α_d = k`. -/
 @[simp, grind =]
 theorem sum_add_barycentricSlack {d k : ℕ} (α : PrincipalLattice d k) :
-    (∑ j : Fin d, α.1 j) + barycentricSlack α = k :=
-  Nat.add_sub_of_le α.2
+    (∑ j : Fin d, α.val j) + barycentricSlack α = k :=
+  Nat.add_sub_of_le α.property
 
 /-- The barycentric slack coordinate `barycentricSlack α` is at most `k`. -/
 theorem barycentricSlack_le {d k : ℕ} (α : PrincipalLattice d k) :
@@ -551,8 +559,8 @@ theorem card_principalLatticeFinset (d k : ℕ) :
     (principalLatticeFinset d k).card = (d + k).choose k := by
   rw [← Fintype.card_coe]
   let e : (principalLatticeFinset d k : Type) ≃ PrincipalLattice d k :=
-    { toFun := fun α ↦ ⟨α.1, mem_principalLatticeFinset_iff.mp α.2⟩
-      invFun := fun α ↦ ⟨α.1, mem_principalLatticeFinset_iff.mpr α.2⟩
+    { toFun := fun α ↦ ⟨α.val, mem_principalLatticeFinset_iff.mp α.property⟩
+      invFun := fun α ↦ ⟨α.val, mem_principalLatticeFinset_iff.mpr α.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, card_principalLattice]
@@ -576,14 +584,14 @@ equal centroid weights `(d + 1 : ℝ)⁻¹` when `k = 0`, and
 noncomputable def principalWeights (d k : ℕ)
     (α : MvPolynomial.PrincipalLattice d k) : Fin (d + 1) → ℝ :=
   if k = 0 then fun _ ↦ (d + 1 : ℝ)⁻¹
-  else Fin.snoc (fun j : Fin d ↦ (α.1 j : ℝ) / (k : ℝ))
+  else Fin.snoc (fun j : Fin d ↦ (α.val j : ℝ) / (k : ℝ))
     ((MvPolynomial.barycentricSlack α : ℝ) / (k : ℝ))
 
 /-- Definitional formula for `Affine.Simplex.principalWeights`. -/
 theorem principalWeights_def (d k : ℕ) (α : MvPolynomial.PrincipalLattice d k) :
     principalWeights d k α =
       if k = 0 then fun _ ↦ (d + 1 : ℝ)⁻¹
-      else Fin.snoc (fun j : Fin d ↦ (α.1 j : ℝ) / (k : ℝ))
+      else Fin.snoc (fun j : Fin d ↦ (α.val j : ℝ) / (k : ℝ))
         ((MvPolynomial.barycentricSlack α : ℝ) / (k : ℝ)) := rfl
 
 /-- At degree `k = 0`, every barycentric weight equals the uniform centroid weight `(d + 1)⁻¹`. -/
@@ -595,7 +603,7 @@ theorem principalWeights_zero (d : ℕ) (α : MvPolynomial.PrincipalLattice d 0)
 /-- First `d` barycentric weights `α_j / k` for `0 < k`. -/
 theorem principalWeights_castSucc_of_pos {d k : ℕ} (hk : 0 < k)
     (α : MvPolynomial.PrincipalLattice d k) (j : Fin d) :
-    principalWeights d k α (Fin.castSucc j) = (α.1 j : ℝ) / (k : ℝ) := by
+    principalWeights d k α (Fin.castSucc j) = (α.val j : ℝ) / (k : ℝ) := by
   rw [principalWeights_def, ite_eq_right_iff.mpr fun h ↦ (hk.ne' h).elim, Fin.snoc_castSucc]
 
 /-- Final barycentric weight `α_d / k` for `0 < k`. -/
@@ -626,7 +634,7 @@ theorem sum_principalWeights {d k : ℕ} (α : MvPolynomial.PrincipalLattice d k
   · have hkr : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
     rw [principalWeights_def, ite_eq_right_iff.mpr fun h ↦ (hk h).elim, Fin.sum_univ_castSucc]
     simp only [Fin.snoc_castSucc, Fin.snoc_last, ← Finset.sum_div, ← add_div]
-    have hsum : (∑ x : Fin d, (α.1 x : ℝ)) + (MvPolynomial.barycentricSlack α : ℝ) = (k : ℝ) := by
+    have hsum : (∑ x : Fin d, (α.val x : ℝ)) + (MvPolynomial.barycentricSlack α : ℝ) = (k : ℝ) := by
       exact_mod_cast MvPolynomial.sum_add_barycentricSlack α
     rw [hsum, div_self hkr]
 
@@ -709,16 +717,16 @@ theorem leval_apply {σ R : Type*} [CommSemiring R] (x : σ → R) (p : MvPolyno
 /-- The integer grid node `z_α = (α_0, ..., α_{d-1}) ∈ ℝ^d` associated with
 `α : PrincipalLattice d k`. -/
 def latticeGridNode {d k : ℕ} (α : PrincipalLattice d k) : Fin d → ℝ :=
-  fun j ↦ (α.1 j : ℝ)
+  fun j ↦ (α.val j : ℝ)
 
 /-- Definitional formula for `MvPolynomial.latticeGridNode`. -/
 theorem latticeGridNode_def {d k : ℕ} (α : PrincipalLattice d k) :
-    latticeGridNode α = fun j ↦ (α.1 j : ℝ) := rfl
+    latticeGridNode α = fun j ↦ (α.val j : ℝ) := rfl
 
 /-- Coordinate evaluation of `MvPolynomial.latticeGridNode`: `latticeGridNode α j = α.1 j`. -/
 @[simp, grind =]
 theorem latticeGridNode_apply {d k : ℕ} (α : PrincipalLattice d k) (j : Fin d) :
-    latticeGridNode α j = (α.1 j : ℝ) := rfl
+    latticeGridNode α j = (α.val j : ℝ) := rfl
 
 /-- Distinct multi-indices in `PrincipalLattice d k` determine distinct integer grid nodes. -/
 theorem latticeGridNode_injective (d k : ℕ) :
@@ -728,11 +736,11 @@ theorem latticeGridNode_injective (d k : ℕ) :
 /-- The reference simplex principal lattice node `x̂_α ∈ ℝ^d`: `0` when `k = 0`, and
 `(α_0 / k, ..., α_{d-1} / k)` when `k ≥ 1`. -/
 noncomputable def refSimplexNode {d k : ℕ} (α : PrincipalLattice d k) : Fin d → ℝ :=
-  if k = 0 then 0 else fun j ↦ (α.1 j : ℝ) / (k : ℝ)
+  if k = 0 then 0 else fun j ↦ (α.val j : ℝ) / (k : ℝ)
 
 /-- Definitional formula for `MvPolynomial.refSimplexNode`. -/
 theorem refSimplexNode_def {d k : ℕ} (α : PrincipalLattice d k) :
-    refSimplexNode α = if k = 0 then 0 else fun j ↦ (α.1 j : ℝ) / (k : ℝ) := rfl
+    refSimplexNode α = if k = 0 then 0 else fun j ↦ (α.val j : ℝ) / (k : ℝ) := rfl
 
 /-- At degree `k = 0`, the reference simplex node equals `0`. -/
 @[simp, grind =]
@@ -742,7 +750,7 @@ theorem refSimplexNode_zero {d : ℕ} (α : PrincipalLattice d 0) :
 /-- Coordinate formula `x̂_α j = α_j / k` for `0 < k`. -/
 theorem refSimplexNode_apply_of_pos {d k : ℕ} (hk : 0 < k) (α : PrincipalLattice d k)
     (j : Fin d) :
-    refSimplexNode α j = (α.1 j : ℝ) / (k : ℝ) := by
+    refSimplexNode α j = (α.val j : ℝ) / (k : ℝ) := by
   rw [refSimplexNode_def, ite_eq_right_iff.mpr fun h ↦ (hk.ne' h).elim]
 
 /-- Scaling `refSimplexNode α` by `(k : ℝ)` recovers `latticeGridNode α` for all `d, k : ℕ`. -/
@@ -772,7 +780,7 @@ theorem sum_refSimplexNode_le_one {d k : ℕ} (α : PrincipalLattice d k) :
   · have hkp : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk)
     rw [refSimplexNode_def, ite_eq_right_iff.mpr fun h ↦ (hk h).elim, ← Finset.sum_div,
       div_le_one hkp]
-    exact_mod_cast α.2
+    exact_mod_cast α.property
 
 private noncomputable def fallingFactor {d : ℕ} (q : MvPolynomial (Fin d) ℝ) (n : ℕ) :
     MvPolynomial (Fin d) ℝ :=
@@ -816,8 +824,8 @@ with `α : PrincipalLattice d k`:
 noncomputable def simplicialNewtonLagrange {d k : ℕ} (α : PrincipalLattice d k) :
     MvPolynomial (Fin d) ℝ :=
   (∏ j : Fin d,
-      ∏ m ∈ Finset.range (α.1 j),
-        C (((α.1 j : ℝ) - (m : ℝ))⁻¹) * (X j - C (m : ℝ))) *
+      ∏ m ∈ Finset.range (α.val j),
+        C (((α.val j : ℝ) - (m : ℝ))⁻¹) * (X j - C (m : ℝ))) *
     ∏ m ∈ Finset.range (barycentricSlack α),
       C (((barycentricSlack α : ℝ) - (m : ℝ))⁻¹) *
         (C (k : ℝ) - (∑ j : Fin d, X j) - C (m : ℝ))
@@ -826,22 +834,22 @@ noncomputable def simplicialNewtonLagrange {d k : ℕ} (α : PrincipalLattice d 
 theorem simplicialNewtonLagrange_def {d k : ℕ} (α : PrincipalLattice d k) :
     simplicialNewtonLagrange α =
       (∏ j : Fin d,
-          ∏ m ∈ Finset.range (α.1 j),
-            C (((α.1 j : ℝ) - (m : ℝ))⁻¹) * (X j - C (m : ℝ))) *
+          ∏ m ∈ Finset.range (α.val j),
+            C (((α.val j : ℝ) - (m : ℝ))⁻¹) * (X j - C (m : ℝ))) *
         ∏ m ∈ Finset.range (barycentricSlack α),
           C (((barycentricSlack α : ℝ) - (m : ℝ))⁻¹) *
             (C (k : ℝ) - (∑ j : Fin d, X j) - C (m : ℝ)) := rfl
 
 private lemma simplicialNewtonLagrange_eq_fallingFactor {d k : ℕ} (α : PrincipalLattice d k) :
     simplicialNewtonLagrange α =
-      (∏ j : Fin d, fallingFactor (X j) (α.1 j)) *
+      (∏ j : Fin d, fallingFactor (X j) (α.val j)) *
         fallingFactor (C (k : ℝ) - ∑ j : Fin d, X j) (barycentricSlack α) := rfl
 
 /-- At degree `k = 0`, `simplicialNewtonLagrange α = 1`. -/
 @[simp]
 theorem simplicialNewtonLagrange_zero {d : ℕ} (α : PrincipalLattice d 0) :
     simplicialNewtonLagrange α = 1 := by
-  have hα : ∀ j : Fin d, α.1 j = 0 := fun j ↦ Nat.eq_zero_of_le_zero (α.apply_le j)
+  have hα : ∀ j : Fin d, α.val j = 0 := fun j ↦ Nat.eq_zero_of_le_zero (α.apply_le j)
   have hslack : barycentricSlack α = 0 := Nat.eq_zero_of_le_zero (barycentricSlack_le α)
   simp [simplicialNewtonLagrange_def, hα, hslack]
 
@@ -884,16 +892,16 @@ theorem totalDegree_simplicialNewtonLagrange_le {d k : ℕ} (α : PrincipalLatti
       (C (k : ℝ) - ∑ j : Fin d, (X j : MvPolynomial (Fin d) ℝ)).totalDegree ≤ 1 :=
     (totalDegree_sub _ _).trans (max_le hCk hsumX)
   have hprod :
-      (∏ j : Fin d, fallingFactor (X j) (α.1 j)).totalDegree ≤ ∑ j : Fin d, α.1 j :=
+      (∏ j : Fin d, fallingFactor (X j) (α.val j)).totalDegree ≤ ∑ j : Fin d, α.val j :=
     (totalDegree_finsetProd _ _).trans <|
-      Finset.sum_le_sum fun j _ ↦ totalDegree_fallingFactor_le (hXle j) (α.1 j)
+      Finset.sum_le_sum fun j _ ↦ totalDegree_fallingFactor_le (hXle j) (α.val j)
   calc
-    ((∏ j : Fin d, fallingFactor (X j) (α.1 j)) *
+    ((∏ j : Fin d, fallingFactor (X j) (α.val j)) *
         fallingFactor (C (k : ℝ) - ∑ j : Fin d, X j) (barycentricSlack α)).totalDegree
-      ≤ (∏ j : Fin d, fallingFactor (X j) (α.1 j)).totalDegree +
+      ≤ (∏ j : Fin d, fallingFactor (X j) (α.val j)).totalDegree +
           (fallingFactor (C (k : ℝ) - ∑ j : Fin d, X j) (barycentricSlack α)).totalDegree :=
         totalDegree_mul _ _
-    _ ≤ (∑ j : Fin d, α.1 j) + barycentricSlack α :=
+    _ ≤ (∑ j : Fin d, α.val j) + barycentricSlack α :=
         add_le_add hprod (totalDegree_fallingFactor_le hslack_aff (barycentricSlack α))
     _ = k := sum_add_barycentricSlack α
 
@@ -907,7 +915,7 @@ theorem simplicialNewtonLagrange_mem_restrictTotalDegree {d k : ℕ}
 theorem simplicialRefLagrange_mem_restrictTotalDegree {d k : ℕ}
     (α : PrincipalLattice d k) :
     simplicialRefLagrange α ∈ restrictTotalDegree (Fin d) ℝ k := by
-  refine aeval_mem_restrictTotalDegree (fun j ↦ ?_)
+  refine aeval_mem_restrictTotalDegree (simplicialNewtonLagrange α) (fun j _ ↦ ?_)
     (simplicialNewtonLagrange_mem_restrictTotalDegree α)
   calc
     (C (k : ℝ) * (X j : MvPolynomial (Fin d) ℝ)).totalDegree
@@ -926,7 +934,7 @@ private lemma eval_slackAffine_latticeGridNode {d k : ℕ} (β : PrincipalLattic
     eval (latticeGridNode β) (C (k : ℝ) - ∑ j : Fin d, (X j : MvPolynomial (Fin d) ℝ)) =
       (barycentricSlack β : ℝ) := by
   simp only [map_sub, eval_C, map_sum, eval_X, latticeGridNode_apply, barycentricSlack_def]
-  rw [Nat.cast_sub β.2, Nat.cast_sum]
+  rw [Nat.cast_sub β.property, Nat.cast_sum]
 
 /-- Diagonal Kronecker delta `φ̂_α(z_α) = 1` on `latticeGridNode`. -/
 @[simp, grind =]
@@ -941,19 +949,19 @@ theorem eval_simplicialNewtonLagrange_of_ne {d k : ℕ} {α β : PrincipalLattic
     (h : α ≠ β) :
     eval (latticeGridNode β) (simplicialNewtonLagrange α) = 0 := by
   rw [simplicialNewtonLagrange_eq_fallingFactor, map_mul]
-  by_cases hlt : ∃ j : Fin d, β.1 j < α.1 j
+  by_cases hlt : ∃ j : Fin d, β.val j < α.val j
   · obtain ⟨j, hj⟩ := hlt
     rw [map_prod, Finset.prod_eq_zero (Finset.mem_univ j), zero_mul]
     exact eval_fallingFactor_of_lt (by simp) hj
   · push Not at hlt
-    have hne_coord : ∃ j₀ : Fin d, α.1 j₀ ≠ β.1 j₀ := by
+    have hne_coord : ∃ j₀ : Fin d, α.val j₀ ≠ β.val j₀ := by
       by_contra hall; push Not at hall
       exact h (Subtype.ext (_root_.funext hall))
     obtain ⟨j₀, hj₀⟩ := hne_coord
-    have hsum_lt : ∑ j : Fin d, α.1 j < ∑ j : Fin d, β.1 j :=
+    have hsum_lt : ∑ j : Fin d, α.val j < ∑ j : Fin d, β.val j :=
       Finset.sum_lt_sum (fun j _ ↦ hlt j) ⟨j₀, Finset.mem_univ j₀, lt_of_le_of_ne (hlt j₀) hj₀⟩
     have hslack_lt : barycentricSlack β < barycentricSlack α := by
-      have hβ : ∑ j : Fin d, β.1 j ≤ k := β.2
+      have hβ : ∑ j : Fin d, β.val j ≤ k := β.property
       rw [barycentricSlack_def, barycentricSlack_def]; omega
     rw [eval_fallingFactor_of_lt (eval_slackAffine_latticeGridNode β) hslack_lt, mul_zero]
 
@@ -1150,7 +1158,7 @@ showing that affine independence of the simplex vertices is indispensable. -/
 theorem exists_injective_not_unisolvent_restrictTotalDegree_fin_two :
     ∃ x : Fin 3 → (Fin 2 → ℝ), Function.Injective x ∧
       ¬ (restrictTotalDegree (Fin 2) ℝ 1).IsUnisolvent (fun i ↦ leval (x i)) := by
-  let x : Fin 3 → (Fin 2 → ℝ) := fun i j ↦ if j = 0 then (i.1 : ℝ) else 0
+  let x : Fin 3 → (Fin 2 → ℝ) := fun i j ↦ if j = 0 then (i.val : ℝ) else 0
   refine ⟨x, fun i₁ i₂ h ↦ ?_, fun h ↦ ?_⟩
   · have h0 := congrFun h 0
     simp only [x, ↓reduceIte, Nat.cast_inj] at h0

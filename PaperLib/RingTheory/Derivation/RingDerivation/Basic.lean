@@ -52,6 +52,11 @@ separations are developed in `PaperLib.RingTheory.Derivation.RingDerivation.Cons
 - `Ring.IsCommutingOn`, `Ring.IsIdealCommutingOn`, `Ring.isIdealCommutingOn_bot_iff`,
   `Ring.isIdealCommutingOn_op_iff`, `Ring.IsCentralizingOn`,
   `Ring.IsCommutingOn.isCentralizingOn`.
+
+## References
+
+* Gurninder Singh Sandhu, Nadeem Ur Rehman, *On derivations and semiprime ideal of rings*,
+  arXiv:2502.17965 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

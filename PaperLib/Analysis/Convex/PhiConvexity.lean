@@ -90,6 +90,11 @@ bounds:
   `PaperLib.Function.IsPhiConvexOn.grid_pair_sub_step_le_odd`,
   `PaperLib.Function.IsPhiConvexOn.grid_pair_center_sub_le_odd`,
   `PaperLib.Function.IsPhiConvexOn.grid_pair_sub_zero_le_odd`.
+
+## References
+
+* Angshuman R. Goswami, Ferenc Hartung, *Hermite-Hadamard type inequalities by using
+  Newton-Cotes quadrature formulas*, arXiv:2401.08620 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

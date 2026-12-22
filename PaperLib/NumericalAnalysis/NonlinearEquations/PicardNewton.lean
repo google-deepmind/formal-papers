@@ -63,6 +63,12 @@ nonlinear equations $F(x) = A(x)x - b(x) = 0$ on real normed vector spaces:
   `exists_mixedPicardNewton_quasilinear_global_to_quadratic`.
 - Planar witnesses: `planarDiagEquiv`, `planarCubicOp`, `planarCubicRhs`, `planarCubicJac`,
   `exists_planar_picard_newton_mixed_witness`, `exists_planar_noncontractive_picard_counterexample`.
+
+## References
+
+* Denis Anuprienko, *Comparison of nonlinear solvers within continuation method for steady-state
+  variably saturated groundwater flow modeling*, arXiv:2105.12511 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

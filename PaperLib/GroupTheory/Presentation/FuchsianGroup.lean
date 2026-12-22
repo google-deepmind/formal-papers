@@ -566,9 +566,9 @@ Fuchsian generator vectors in $G$. -/
 def CocompactGroup.homEquiv (G : Type*) [Group G] (σ : FuchsianSignature) :
     (σ.CocompactGroup →* G) ≃ { v : FuchsianGeneratingVector G σ // v.SatisfiesRel } where
   toFun f := ⟨σ.canonicalVector.map f, σ.satisfiesRel_canonicalVector.map f⟩
-  invFun v := CocompactGroup.lift v.1 v.2
+  invFun v := CocompactGroup.lift v.val v.property
   left_inv f := by ext <;> simp
-  right_inv v := Subtype.ext (CocompactGroup.map_lift_canonicalVector v.1 v.2)
+  right_inv v := Subtype.ext (CocompactGroup.map_lift_canonicalVector v.val v.property)
 
 /-- Underlying generator vector of the image of `f : σ.CocompactGroup →* G` under
 `PaperLib.FuchsianSignature.CocompactGroup.homEquiv`. -/
@@ -583,7 +583,7 @@ lemma CocompactGroup.homEquiv_apply_coe {G : Type*} [Group G] {σ : FuchsianSign
 @[simp, grind =]
 lemma CocompactGroup.homEquiv_symm_apply {G : Type*} [Group G] {σ : FuchsianSignature}
     (v : { v : FuchsianGeneratingVector G σ // v.SatisfiesRel }) :
-    (CocompactGroup.homEquiv G σ).symm v = CocompactGroup.lift v.1 v.2 := rfl
+    (CocompactGroup.homEquiv G σ).symm v = CocompactGroup.lift v.val v.property := rfl
 
 /-- Canonical group isomorphism $\Gamma(0; [a, b, c]) \simeq^* \Delta(a, b, c)$ between the
 genus-zero three-branch cocompact Fuchsian group and `TauCeti.TriangleGroup a b c`, sending the
@@ -1069,7 +1069,7 @@ theorem isGeneratingVector_permFiveTwoThreeFiveVector :
           ⟨permFiveTwoThreeFiveVector.c 1, Or.inr (Or.inr ⟨1, rfl⟩), rfl⟩,
           ⟨permFiveTwoThreeFiveVector.c 2, Or.inr (Or.inr ⟨2, rfl⟩), rfl⟩]
     have hx : (x : Equiv.Perm (Fin 5)) ∈ Subgroup.map permFiveTwoThreeFiveSubgroup.subtype
-        (Subgroup.closure permFiveTwoThreeFiveVector.generatorSet) := hmap.symm ▸ x.2
+        (Subgroup.closure permFiveTwoThreeFiveVector.generatorSet) := hmap.symm ▸ x.property
     rcases hx with ⟨y, hy, hyx⟩
     exact Subtype.ext hyx ▸ hy
 

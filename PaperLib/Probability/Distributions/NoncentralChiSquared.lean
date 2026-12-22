@@ -57,6 +57,11 @@ of Humbert's `Φ₁` and Kummer's `₁F₁` hypergeometric functions.
   `ProbabilityTheory.integral_one_sub_cdf_noncentralChiSquared_mul_gammaPDFReal`: closed-form
   Gamma-weighted expectation of the scaled even-degree noncentral chi-squared survival function
   in terms of Humbert's `Φ₁` and Kummer's `₁F₁` series.
+
+## References
+
+* Ibrahim Al-Nahhal, Ertugrul Basar, Octavia A. Dobre, Salama Ikki, *Optimum Low-Complexity
+  Decoder for Spatial Modulation*, arXiv:1905.09401 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

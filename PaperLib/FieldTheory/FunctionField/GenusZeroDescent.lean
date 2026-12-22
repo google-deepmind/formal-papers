@@ -39,6 +39,11 @@ function fields:
 * `TauCeti.IsFunctionField.dim_nsmul_poles_le_of_linearDisjoint`
 * `TauCeti.IsFunctionField.genus_eq_zero_of_constantCompositum_algEquiv_ratFunc`
 * `TauCeti.IsFunctionField.exists_finiteDimensional_adjoin_eq_adjoin_simple`
+
+## References
+
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem dim_nsmul_poles_le_of_linearDisjoint
     H.linearIndependent_algebraMap_comp
       (b.linearIndependent.map' (riemannRochSpace D).subtype (Submodule.ker_subtype _))
   let v : Fin (Module.finrank k (riemannRochSpace D)) → riemannRochSpace D' :=
-    fun i ↦ ⟨algebraMap F F' (b i), hF.mem_riemannRochSpace_nsmul_poles_map hF' n z (b i).2⟩
+    fun i ↦ ⟨algebraMap F F' (b i), hF.mem_riemannRochSpace_nsmul_poles_map hF' n z (b i).property⟩
   have hv : LinearIndependent k' v := .of_comp (riemannRochSpace D').subtype hli
   simpa [Divisor.dim_def] using hv.fintype_card_le_finrank
 
@@ -144,7 +149,7 @@ private lemma zariski_algHom_of_fg {K Ω : Type*} [Field K] [IsAlgClosed K] [Fie
   let A := Algebra.adjoin K (S : Set Ω)
   let eqv : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let π : MvPolynomial (Fin S.card) K →ₐ[K] A :=
-    MvPolynomial.aeval fun i ↦ (⟨(eqv i : Ω), Algebra.subset_adjoin (eqv i).2⟩ : A)
+    MvPolynomial.aeval fun i ↦ (⟨(eqv i : Ω), Algebra.subset_adjoin (eqv i).property⟩ : A)
   have hπ_surj : Function.Surjective π := by
     rintro ⟨x, hx⟩
     induction hx using Algebra.adjoin_induction with
@@ -808,7 +813,7 @@ theorem exists_finiteDimensional_adjoin_eq_adjoin_simple
   obtain ⟨P₀⟩ := Place.nonempty hE_bar
   have hdegP₀ : P₀.degree = 1 := P₀.degree_eq_one_of_isAlgClosed_of_isFunctionField hE_bar
   have heq_rat : Nonempty (E_bar ≃ₐ[K_bar] _root_.RatFunc K_bar) :=
-    (gonality_eq_one_iff_nonempty_algEquiv_ratFunc hE_bar).mp
+    gonality_eq_one_iff.mp
       ((gonality_eq_one_iff_genus_eq_zero_and_exists_divisor_degree_eq_one hE_bar).mpr
         ⟨hgE_bar, WeilDivisor.ofPoint P₀, by simp [Divisor.degree_ofPoint, hdegP₀]⟩)
   obtain ⟨e_bar⟩ := heq_rat

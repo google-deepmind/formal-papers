@@ -402,27 +402,28 @@ section LoopErasedTrajectory
 /-- **Chronological loop-erased trajectory** of a discrete-time path `ω : ℕ → V` stopped at the
 first entrance time into `{F}`: returns `[]` if `ω` never hits `F`, and returns
 `((List.range (m + 1)).map ω).loopErase` when
-`hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)`. -/
+`Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)`. -/
 noncomputable def loopErasedTrajectory {V : Type*} [DecidableEq V] (F : V) (ω : ℕ → V) : List V :=
   WithTop.recTopCoe [] (fun m ↦ ((List.range (m + 1)).map ω).loopErase)
-    (hittingAfter (fun k ω ↦ ω k) {F} 0 ω)
+    (Function.hittingAfter ω {F} 0)
 
 /-- Definitional expansion of `ProbabilityTheory.loopErasedTrajectory`. -/
 theorem loopErasedTrajectory_def {V : Type*} [DecidableEq V] (F : V) (ω : ℕ → V) :
     loopErasedTrajectory F ω =
       WithTop.recTopCoe [] (fun m ↦ ((List.range (m + 1)).map ω).loopErase)
-        (hittingAfter (fun k ω ↦ ω k) {F} 0 ω) := by
+        (Function.hittingAfter ω {F} 0) := by
   unfold loopErasedTrajectory; rfl
 
-/-- When `ω` never visits `F` (`hittingAfter ... = ⊤`), `loopErasedTrajectory F ω` is `[]`. -/
+/-- When `ω` never visits `F` (`Function.hittingAfter ω {F} 0 = ⊤`), `loopErasedTrajectory F ω`
+is `[]`. -/
 theorem loopErasedTrajectory_of_eq_top {V : Type*} [DecidableEq V] {F : V} {ω : ℕ → V}
-    (h : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = ⊤) : loopErasedTrajectory F ω = [] := by
+    (h : Function.hittingAfter ω {F} 0 = ⊤) : loopErasedTrajectory F ω = [] := by
   rw [loopErasedTrajectory_def, h]; rfl
 
 /-- When `ω` first visits `F` at finite time `m`, `loopErasedTrajectory F ω` equals
 `((List.range (m + 1)).map ω).loopErase`. -/
 theorem loopErasedTrajectory_of_eq_coe {V : Type*} [DecidableEq V] {F : V} {ω : ℕ → V} {m : ℕ}
-    (h : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)) :
+    (h : Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)) :
     loopErasedTrajectory F ω = ((List.range (m + 1)).map ω).loopErase := by
   rw [loopErasedTrajectory_def, h]; rfl
 
@@ -431,7 +432,7 @@ theorem loopErasedTrajectory_of_eq_coe {V : Type*} [DecidableEq V] {F : V} {ω :
 theorem nodup_loopErasedTrajectory {V : Type*} [DecidableEq V] (F : V) (ω : ℕ → V) :
     (loopErasedTrajectory F ω).Nodup := by
   rw [loopErasedTrajectory_def]
-  induction hittingAfter (fun k ω ↦ ω k) {F} 0 ω using WithTop.recTopCoe with
+  induction Function.hittingAfter ω {F} 0 using WithTop.recTopCoe with
   | top => simp
   | coe m => exact List.nodup_loopErase _
 
@@ -454,13 +455,13 @@ theorem mem_loopErasedEdges_iff {V : Type*} [DecidableEq V] {F : V} {ω : ℕ �
 
 /-- When `ω` never visits `F`, `loopErasedEdges F ω` is empty. -/
 theorem loopErasedEdges_of_eq_top {V : Type*} [DecidableEq V] {F : V} {ω : ℕ → V}
-    (h : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = ⊤) : loopErasedEdges F ω = ∅ := by
+    (h : Function.hittingAfter ω {F} 0 = ⊤) : loopErasedEdges F ω = ∅ := by
   rw [loopErasedEdges_def, loopErasedTrajectory_of_eq_top h, listEdgeSet_nil]
 
 /-- When `ω` first visits `F` at finite time `m`, `loopErasedEdges F ω` is the unordered edge set of
 `((List.range (m + 1)).map ω).loopErase`. -/
 theorem loopErasedEdges_of_eq_coe {V : Type*} [DecidableEq V] {F : V} {ω : ℕ → V} {m : ℕ}
-    (h : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)) :
+    (h : Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)) :
     loopErasedEdges F ω = listEdgeSet (((List.range (m + 1)).map ω).loopErase) := by
   rw [loopErasedEdges_def, loopErasedTrajectory_of_eq_coe h]
 
@@ -471,10 +472,8 @@ theorem measurableSet_loopErasedTrajectory_mem {V : Type*} [DecidableEq V] [Meas
     [Countable V] [MeasurableSingletonClass V] (F : V) (S : Set (List V)) :
     MeasurableSet {ω : ℕ → V | loopErasedTrajectory F ω ∈ S} := by
   classical
-  let τ : (ℕ → V) → WithTop ℕ := hittingAfter (fun k ω ↦ ω k) {F} 0
-  have hτ : Measurable τ :=
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
-      (measurableSet_singleton F)).measurable'
+  let τ : (ℕ → V) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {F} 0
+  have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton F) 0
   have hpart : {ω : ℕ → V | loopErasedTrajectory F ω ∈ S} =
       ((if ([] : List V) ∈ S then {ω | τ ω = ⊤} else ∅) ∪
         ⋃ m : ℕ, {ω | τ ω = (m : WithTop ℕ)} ∩
@@ -495,7 +494,7 @@ theorem measurableSet_loopErasedTrajectory_mem {V : Type*} [DecidableEq V] [Meas
     · simp only [hnil, ↓reduceIte]; exact (measurableSet_singleton (⊤ : WithTop ℕ)).preimage hτ
     · simp only [hnil, ↓reduceIte, MeasurableSet.empty]
   · refine ((measurableSet_singleton (m : WithTop ℕ)).preimage hτ).inter ?_
-    let proj : (ℕ → V) → (Fin (m + 1) → V) := fun ω i ↦ ω i.1
+    let proj : (ℕ → V) → (Fin (m + 1) → V) := fun ω i ↦ ω i.val
     let g : (Fin (m + 1) → V) → List V := fun u ↦ ((List.finRange (m + 1)).map u).loopErase
     have heq : (fun ω : ℕ → V ↦ ((List.range (m + 1)).map ω).loopErase) = g ∘ proj := by
       funext ω; simp only [Function.comp_apply, g, proj, ← List.map_coe_finRange_eq_range,
@@ -511,28 +510,28 @@ theorem measurableSet_mem_loopErasedEdges {V : Type*} [DecidableEq V] [Measurabl
   measurableSet_loopErasedTrajectory_mem F {l | e ∈ listEdgeSet l}
 
 private lemma hittingAfter_set_eq_coe_iff {V : Type*} {B : Set V} {ω : ℕ → V} {m : ℕ} :
-    hittingAfter (fun k ω ↦ ω k) B 0 ω = (m : WithTop ℕ) ↔ ω m ∈ B ∧ ∀ k < m, ω k ∉ B := by
+    Function.hittingAfter ω B 0 = (m : WithTop ℕ) ↔ ω m ∈ B ∧ ∀ k < m, ω k ∉ B := by
   refine ⟨fun h ↦ ?_, fun ⟨hm, hlt⟩ ↦ ?_⟩
-  · have hmem : ω ((hittingAfter (fun k ω ↦ ω k) B 0 ω).untopA) ∈ B :=
-      hittingAfter_mem_set_of_ne_top (by rw [h]; exact WithTop.coe_ne_top)
-    have huntop : (hittingAfter (fun k ω ↦ ω k) B 0 ω).untopA = m := by rw [h]; rfl
+  · have hmem : ω (Function.hittingAfter ω B 0).untopA ∈ B :=
+      Function.hittingAfter_mem_of_ne_top (by rw [h]; exact WithTop.coe_ne_top)
+    have huntop : (Function.hittingAfter ω B 0).untopA = m := by rw [h]; rfl
     rw [huntop] at hmem
     refine ⟨hmem, fun k hk hkB ↦ ?_⟩
-    have hle := hittingAfter_le_of_mem (u := fun j (w : ℕ → V) ↦ w j) (Nat.zero_le k) hkB
+    have hle := Function.hittingAfter_le_of_mem (Nat.zero_le k) hkB
     rw [h] at hle; exact absurd (WithTop.coe_le_coe.mp hle) (not_le.mpr hk)
-  · apply le_antisymm (hittingAfter_le_of_mem (Nat.zero_le m) hm)
+  · apply le_antisymm (Function.hittingAfter_le_of_mem (Nat.zero_le m) hm)
     by_contra! hsm
-    induction hEq : hittingAfter (fun k ω ↦ ω k) B 0 ω using WithTop.recTopCoe with
+    induction hEq : Function.hittingAfter ω B 0 using WithTop.recTopCoe with
     | top => rw [hEq] at hsm; exact not_top_lt hsm
     | coe k =>
       rw [hEq] at hsm
-      have hmem : ω ((hittingAfter (fun j ω ↦ ω j) B 0 ω).untopA) ∈ B :=
-        hittingAfter_mem_set_of_ne_top (by rw [hEq]; exact WithTop.coe_ne_top)
-      have huntop : (hittingAfter (fun j ω ↦ ω j) B 0 ω).untopA = k := by rw [hEq]; rfl
+      have hmem : ω (Function.hittingAfter ω B 0).untopA ∈ B :=
+        Function.hittingAfter_mem_of_ne_top (by rw [hEq]; exact WithTop.coe_ne_top)
+      have huntop : (Function.hittingAfter ω B 0).untopA = k := by rw [hEq]; rfl
       rw [huntop] at hmem; exact hlt k (WithTop.coe_lt_coe.mp hsm) hmem
 
 private lemma hittingAfter_singleton_eq_coe_iff {V : Type*} {F : V} {ω : ℕ → V} {m : ℕ} :
-    hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ) ↔ ω m = F ∧ ∀ k < m, ω k ≠ F := by
+    Function.hittingAfter ω {F} 0 = (m : WithTop ℕ) ↔ ω m = F ∧ ∀ k < m, ω k ≠ F := by
   simpa only [Set.mem_singleton_iff] using hittingAfter_set_eq_coe_iff (B := {F}) (ω := ω) (m := m)
 
 /-- **Simple-path property of `loopErasedEdges`.** Whenever `ω : ℕ → V` starts at `N`, hits `F` at
@@ -541,7 +540,7 @@ finite time `m`, and takes `G`-adjacent steps up to time `m`, there is a simple 
 `loopErasedEdges F ω`. -/
 theorem exists_isPath_loopErasedEdges {V : Type*} [DecidableEq V] {G : SimpleGraph V} {N F : V}
     {ω : ℕ → V} {m : ℕ} (h0 : ω 0 = N)
-    (hhit : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ))
+    (hhit : Function.hittingAfter ω {F} 0 = (m : WithTop ℕ))
     (hstep : ∀ k < m, G.Adj (ω k) (ω (k + 1))) :
     ∃ p : G.Walk N F, p.IsPath ∧ p.support = loopErasedTrajectory F ω ∧
       p.edgeSet = loopErasedEdges F ω := by
@@ -558,12 +557,12 @@ theorem exists_isPath_loopErasedEdges {V : Type*} [DecidableEq V] {G : SimpleGra
   · rw [← listEdgeSet_support, w.support_loopErase]; simp [w, l, loopErasedEdges_of_eq_coe hhit]
 
 /-- **Start-incident edge characterization for chronological loop erasure.** Suppose `N ≠ F`,
-`u ≠ N`, `ω 0 = N`, and `hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)`. Then
+`u ≠ N`, `ω 0 = N`, and `Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)`. Then
 `s(N, u) ∈ loopErasedEdges F ω` if and only if there is a last visit `L < m` to `N` before `m`
 (`ω L = N` and `∀ j, L < j → j ≤ m → ω j ≠ N`) whose immediate next step is `ω (L + 1) = u`. -/
 theorem start_edge_mem_loopErasedEdges_iff {V : Type*} [DecidableEq V] {N F u : V} {ω : ℕ → V}
     {m : ℕ} (hNF : N ≠ F) (huN : u ≠ N) (h0 : ω 0 = N)
-    (hhit : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)) :
+    (hhit : Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)) :
     s(N, u) ∈ loopErasedEdges F ω ↔
       ∃ L < m, ω L = N ∧ ω (L + 1) = u ∧ ∀ j, L < j → j ≤ m → ω j ≠ N := by
   obtain ⟨hmF, _⟩ := hittingAfter_singleton_eq_coe_iff.mp hhit
@@ -613,13 +612,13 @@ theorem start_edge_mem_loopErasedEdges_iff {V : Type*} [DecidableEq V] {N F u : 
   exact ⟨t, by rw [hp, hLL', hnext']⟩
 
 /-- **Target-incident edge characterization for chronological loop erasure.** Suppose `N ≠ F`,
-`u ≠ F`, `ω 0 = N`, and `hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)`. Because `m` is
+`u ≠ F`, `ω 0 = N`, and `Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)`. Because `m` is
 the first visit to `F`, `F` does not appear among `ω 0, ..., ω (m - 1)`, so chronological loop
 erasure up to `m - 1` ends at `ω (m - 1)` and appends `F` without truncation; consequently
 `s(u, F) ∈ loopErasedEdges F ω ↔ ω (m - 1) = u`. -/
 theorem target_edge_mem_loopErasedEdges_iff {V : Type*} [DecidableEq V] {N F u : V} {ω : ℕ → V}
     {m : ℕ} (hNF : N ≠ F) (huF : u ≠ F) (h0 : ω 0 = N)
-    (hhit : hittingAfter (fun k ω ↦ ω k) {F} 0 ω = (m : WithTop ℕ)) :
+    (hhit : Function.hittingAfter ω {F} 0 = (m : WithTop ℕ)) :
     s(u, F) ∈ loopErasedEdges F ω ↔ ω (m - 1) = u := by
   obtain ⟨hmF, hbefore⟩ := hittingAfter_singleton_eq_coe_iff.mp hhit
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero fun hm0 ↦ hNF (h0 ▸ hm0 ▸ hmF)
@@ -682,9 +681,9 @@ private lemma markovChainLaw_shift_one_real [Fintype V] (κ : Kernel V V) [IsMar
 
 private lemma hittingAfter_zero_eq_one_of_notMem {S : Type*} {A : Set S} {ω : ℕ → S}
     (hω : ω 0 ∉ A) :
-    hittingAfter (fun k ω ↦ ω k) A 0 ω = hittingAfter (fun k ω ↦ ω k) A 1 ω := by
+    Function.hittingAfter ω A 0 = Function.hittingAfter ω A 1 := by
   apply WithTop.eq_of_forall_le_coe_iff; intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff, Function.hittingAfter_le_iff]
   refine ⟨fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ?_, fun ⟨j, ⟨_, hjm⟩, hjA⟩ ↦ ⟨j, ⟨Nat.zero_le j, hjm⟩, hjA⟩⟩
   rcases eq_or_ne j 0 with rfl | hj0; · exact absurd hjA hω
   exact ⟨j, ⟨Nat.pos_of_ne_zero hj0, hjm⟩, hjA⟩
@@ -702,10 +701,10 @@ private lemma withTop_one_add_lt_one_add {a b : WithTop ℕ} : 1 + a < 1 + b ↔
 private lemma one_sub_sum_hitBeforeProb_eq_escape [Fintype V] (κ : Kernel V V) [IsMarkovKernel κ]
     {a : V} {B : Set V} (haB : a ∉ B)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a} ∪ B) 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω ({a} ∪ B) 0 ≠ ⊤} = 1) :
     1 - ∑ y : V, (κ a).real {y} * κ.hitBeforeProb {a} B y =
       (markovChainLaw (Measure.dirac a) κ).real
-        {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} := by
+        {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1} := by
   have hB : MeasurableSet B := B.to_countable.measurableSet
   have ha : MeasurableSet ({a} : Set V) := measurableSet_singleton a
   have hcomp : ∀ y : V, κ.hitBeforeProb B {a} y = 1 - κ.hitBeforeProb {a} B y := fun y ↦
@@ -717,8 +716,8 @@ private lemma one_sub_sum_hitBeforeProb_eq_escape [Fintype V] (κ : Kernel V V) 
   have hone_sub : 1 - ∑ y : V, (κ a).real {y} * κ.hitBeforeProb {a} B y =
       ∑ y : V, (κ a).real {y} * κ.hitBeforeProb B {a} y := by
     simp_rw [hcomp, mul_sub, Finset.sum_sub_distrib, mul_one, hsum1]
-  have hae : ({ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) B 0 ω <
-        hittingAfter (fun k ω ↦ ω k) {a} 1 ω} : Set (ℕ → V)) =ᵐ[
+  have hae : ({ω : ℕ → V | Function.hittingAfter ω B 0 <
+        Function.hittingAfter ω {a} 1} : Set (ℕ → V)) =ᵐ[
       markovChainLaw (Measure.dirac a) κ] ((shift V)^[1] ⁻¹' hitBeforeEvent B {a}) := by
     filter_upwards [κ.ae_eval_zero_eq_self a] with ω hω0
     simp only [Set.mem_preimage, mem_hitBeforeEvent_iff, Function.iterate_one]
@@ -739,7 +738,7 @@ private lemma measurableSet_avoidVisitEvent [Countable V] (B : Set V) (a : V) (L
     (Set.to_countable _).measurableSet, ?_⟩
   ext ω; simp only [avoidVisitEvent, Set.mem_preimage, Set.mem_ofPred_eq, Fin.last]
   exact ⟨fun ⟨hB, ha⟩ ↦ ⟨fun k hk ↦ hB ⟨k, Nat.lt_succ_of_le hk⟩, ha⟩,
-    fun ⟨hB, ha⟩ ↦ ⟨fun i ↦ hB i.1 (Nat.lt_succ_iff.mp i.2), ha⟩⟩
+    fun ⟨hB, ha⟩ ↦ ⟨fun i ↦ hB i.val (Nat.lt_succ_iff.mp i.isLt), ha⟩⟩
 
 private lemma avoidVisitEvent_measurableSet [Countable V] (B : Set V) (a : V) (L : ℕ) :
     MeasurableSet (avoidVisitEvent B a L) :=
@@ -795,19 +794,19 @@ private lemma ae_hittingAfter_ne_top_of_eq_one {S : Type*} [MeasurableSpace S]
     {κ : Kernel S S} [IsMarkovKernel κ] {B : Set S}
     {x : S} (hBm : MeasurableSet B)
     (hhit : markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤} = 1) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, hittingAfter (fun k w ↦ w k) B 0 ω ≠ ⊤ :=
+      {ω | Function.hittingAfter ω B 0 ≠ ⊤} = 1) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, Function.hittingAfter ω B 0 ≠ ⊤ :=
   ae_iff.mpr ((prob_compl_eq_zero_iff (((measurableSet_singleton (⊤ : WithTop ℕ)).compl).preimage
-    (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hBm).measurable')).mpr hhit)
+    (measurable_hittingAfter_coord hBm 0))).mpr hhit)
 
 private lemma hit_union_singleton_of_hit {S : Type*} [MeasurableSpace S]
     {κ : Kernel S S} [IsMarkovKernel κ] {a F x : S}
     (hhit : markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1) :
     markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) ({a} ∪ {F}) 0 ω ≠ ⊤} = 1 :=
+      {ω | Function.hittingAfter ω ({a} ∪ {F}) 0 ≠ ⊤} = 1 :=
   le_antisymm prob_le_one (hhit.symm.le.trans (measure_mono fun ω hω ↦
-    ne_top_of_le_ne_top hω (hittingAfter_apply_anti _ 0 ω Set.subset_union_right)))
+    ne_top_of_le_ne_top hω (Function.hittingAfter_set_antitone ω 0 Set.subset_union_right)))
 
 private lemma hasSum_avoidVisitProb_of_poisson [Fintype V] (κ : Kernel V V) [IsMarkovKernel κ]
     {B : Set V} {a : V} {u : V → ℝ} (huB : ∀ z ∈ B, u z = 0)
@@ -815,7 +814,7 @@ private lemma hasSum_avoidVisitProb_of_poisson [Fintype V] (κ : Kernel V V) [Is
       u z = @ite ℝ (z = a) (Classical.propDecidable _) 1 0 + ∑ y : V, (κ z).real {y} * u y)
     {x : V}
     (hhit : markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω B 0 ≠ ⊤} = 1) :
     HasSum (fun L : ℕ ↦ (markovChainLaw (Measure.dirac x) κ).real (avoidVisitEvent B a L))
       (u x) := by
   classical
@@ -825,9 +824,9 @@ private lemma hasSum_avoidVisitProb_of_poisson [Fintype V] (κ : Kernel V V) [Is
   let g : ℕ → V → ℝ := fun L z ↦ (markovChainLaw (Measure.dirac z) κ).real (avoidVisitEvent B a L)
   let A : ℕ → Set (ℕ → V) := fun n ↦ {ω | ∀ k < n, ω k ∉ B}
   have hAm : ∀ n : ℕ, MeasurableSet (A n) := fun n ↦ by
-    rw [show A n = ⋂ k : Fin n, (fun ω : ℕ → V ↦ ω k.1) ⁻¹' Bᶜ from Set.ext fun ω ↦ by
+    rw [show A n = ⋂ k : Fin n, (fun ω : ℕ → V ↦ ω k.val) ⁻¹' Bᶜ from Set.ext fun ω ↦ by
       simp only [A, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage, Set.mem_compl_iff]
-      exact ⟨fun h i ↦ h i.1 i.2, fun h k hk ↦ h ⟨k, hk⟩⟩]
+      exact ⟨fun h i ↦ h i.val i.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩]
     exact MeasurableSet.iInter fun _ ↦
       Bᶜ.to_countable.measurableSet.preimage (measurable_pi_apply _)
   let rem : ℕ → V → ℝ := fun n z ↦
@@ -899,9 +898,9 @@ private lemma hasSum_avoidVisitProb_of_poisson [Fintype V] (κ : Kernel V V) [Is
   have hrem0 : Filter.Tendsto (fun n ↦ rem n x) Filter.atTop (nhds 0) := by
     have hanti : Antitone A := fun _ _ hmn _ hω k hk ↦ hω k (lt_of_lt_of_le hk hmn)
     have hnull : markovChainLaw (Measure.dirac x) κ (⋂ n : ℕ, A n) = 0 := by
-      have hiInter : (⋂ n : ℕ, A n) = {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω ≠ ⊤}ᶜ := by
+      have hiInter : (⋂ n : ℕ, A n) = {ω | Function.hittingAfter ω B 0 ≠ ⊤}ᶜ := by
         ext ω; simp only [A, Set.mem_iInter, Set.mem_ofPred_eq, Set.mem_compl_iff, not_not,
-          hittingAfter_eq_top_iff]
+          Function.hittingAfter_eq_top_iff]
         exact ⟨fun h j _ ↦ h (j + 1) j (Nat.lt_succ_self j), fun h _ k _ ↦ h k (Nat.zero_le k)⟩
       rw [hiInter]; exact ae_iff.mp (ae_hittingAfter_ne_top_of_eq_one B.to_countable.measurableSet
         hhit)
@@ -937,12 +936,12 @@ private lemma avoidVisit_step_shift_prob_real [Countable V] (κ : Kernel V V) [I
     {w | (∀ i : Fin (L + 1), w (Fin.castSucc i) ∉ B) ∧
       w (Fin.castSucc (Fin.last L)) = a ∧ w (Fin.last (L + 1)) = u}
   have hHm : MeasurableSet H_set := (Set.to_countable H_set).measurableSet
-  let pre : (ℕ → V) → (Fin (L + 2) → V) := fun ω i ↦ ω i.1
+  let pre : (ℕ → V) → (Fin (L + 2) → V) := fun ω i ↦ ω i.val
   have hpre_eq : pre ⁻¹' H_set = avoidVisitEvent B a L ∩ (fun ω ↦ ω (L + 1)) ⁻¹' {u} := by
     ext ω; simp only [pre, H_set, avoidVisitEvent, Set.mem_preimage, Set.mem_inter_iff,
       Set.mem_ofPred_eq, Set.mem_singleton_iff, Fin.val_castSucc, Fin.val_last]
     exact ⟨fun ⟨hB, ha, hu⟩ ↦ ⟨⟨fun k hk ↦ hB ⟨k, Nat.lt_succ_of_le hk⟩, ha⟩, hu⟩,
-      fun ⟨⟨hB, ha⟩, hu⟩ ↦ ⟨fun i ↦ hB i.1 (Nat.lt_succ_iff.mp i.2), ha, hu⟩⟩
+      fun ⟨⟨hB, ha⟩, hu⟩ ↦ ⟨fun i ↦ hB i.val (Nat.lt_succ_iff.mp i.isLt), ha, hu⟩⟩
   have hevent_eq : {ω | ω ∈ avoidVisitEvent B a L ∧ ω (L + 1) = u ∧ (shift V)^[L + 1] ω ∈ E} =
       (shift V)^[L + 1] ⁻¹' E ∩ (pre ⁻¹' H_set) := by
     rw [hpre_eq]; ext ω
@@ -974,8 +973,9 @@ private lemma avoidVisit_step_shift_prob_real [Countable V] (κ : Kernel V V) [I
       Kernel.markovChainKernel_apply, smul_eq_mul]
   have hstep_enn : P (pre ⁻¹' H_set) = P (avoidVisitEvent B a L) * κ a {u} := by
     rw [hpre_eq,
-      Measure.markovChainLaw_inter_preimage_eval_succ (Measure.dirac x) κ L
+      Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac x) κ L 1
         (measurableSet_avoidVisitEvent B a L) (measurableSet_singleton u),
+      pow_one,
       setLIntegral_congr_fun (avoidVisitEvent_measurableSet B a L) (fun ω hω ↦ by rw [hω.2]),
       setLIntegral_const, mul_comm]
   rw [Measure.real, hfull_enn, hstep_enn, ENNReal.toReal_mul, ENNReal.toReal_mul]; rfl
@@ -987,17 +987,17 @@ for a finite conductance network `c` and vertices `u ≠ F`, `v ≠ F` under alm
 theorem killed_green_reversibility [Fintype V] {c : V → V → ℝ≥0} (hc : IsConductanceNetwork c)
     {u v F : V} (huF : u ≠ F) (hvF : v ≠ F)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1) :
     vertexConductance c u *
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {v} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} *
+          {ω | Function.hittingAfter ω {v} 0 < Function.hittingAfter ω {F} 0} *
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω} =
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1} =
       vertexConductance c v *
         (markovChainLaw (Measure.dirac v) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {u} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} *
+          {ω | Function.hittingAfter ω {u} 0 < Function.hittingAfter ω {F} 0} *
         (markovChainLaw (Measure.dirac v) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {v} 1 ω} := by
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {v} 1} := by
   classical
   rcases eq_or_ne u v with rfl | huv; · rfl
   let κ := conductanceKernel c
@@ -1005,7 +1005,7 @@ theorem killed_green_reversibility [Fintype V] {c : V → V → ℝ≥0} (hc : I
       networkDirichlet c (κ.hitBeforeProb {b} {F}) (κ.hitBeforeProb {a} {F}) =
         vertexConductance c a * κ.hitBeforeProb {b} {F} a *
           (markovChainLaw (Measure.dirac a) κ).real
-            {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω} := by
+            {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {a} 1} := by
     intro a b haF hbF hab
     set ha_fn : V → ℝ := κ.hitBeforeProb {a} {F}
     set hb_fn : V → ℝ := κ.hitBeforeProb {b} {F}
@@ -1040,40 +1040,40 @@ when the killed escape probabilities at `u` and `v` are positive,
 theorem killed_green_reversibility_div [Fintype V] {c : V → V → ℝ≥0} (hc : IsConductanceNetwork c)
     {u v F : V} (huF : u ≠ F) (hvF : v ≠ F)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1)
     (hesc_u : 0 < (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω})
+      {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1})
     (hesc_v : 0 < (markovChainLaw (Measure.dirac v) (conductanceKernel c)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {v} 1 ω}) :
+      {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {v} 1}) :
     vertexConductance c u *
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {v} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} /
+          {ω | Function.hittingAfter ω {v} 0 < Function.hittingAfter ω {F} 0} /
         (markovChainLaw (Measure.dirac v) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {v} 1 ω} =
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {v} 1} =
       vertexConductance c v *
         (markovChainLaw (Measure.dirac v) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {u} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} /
+          {ω | Function.hittingAfter ω {u} 0 < Function.hittingAfter ω {F} 0} /
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω} := by
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1} := by
   rw [div_eq_div_iff hesc_v.ne' hesc_u.ne']; exact killed_green_reversibility hc huF hvF hhit
 
 private lemma hasSum_avoidVisit_singleton_target [Fintype V] {c : V → V → ℝ≥0}
     {a F : V} (haF : a ≠ F)
     (hhit : ∀ z : V, markovChainLaw (Measure.dirac z) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1)
     (hesc : 0 < (markovChainLaw (Measure.dirac a) (conductanceKernel c)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω})
+      {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {a} 1})
     (x : V) :
     HasSum
       (fun L : ℕ ↦ (markovChainLaw (Measure.dirac x) (conductanceKernel c)).real
         (avoidVisitEvent {F} a L))
       ((conductanceKernel c).hitBeforeProb {a} {F} x /
         (markovChainLaw (Measure.dirac a) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω}) := by
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {a} 1}) := by
   classical
   let κ := conductanceKernel c
   set esc := (markovChainLaw (Measure.dirac a) κ).real
-    {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω}
+    {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {a} 1}
   let u : V → ℝ := fun z ↦ κ.hitBeforeProb {a} {F} z / esc
   refine hasSum_avoidVisitProb_of_poisson (u := u) κ (fun z hz ↦ ?_) (fun z hzF ↦ ?_) (hhit x)
   · rw [Set.mem_singleton_iff.mp hz]; simp [u]
@@ -1101,19 +1101,19 @@ stopped at `{F}` traverses `s(N, u)` is `(c N u : ℝ) * ℙ_u(τ_F < τ_N) / C_
 theorem start_edge_loopErasedEdges_prob [Fintype V] [DecidableEq V] {c : V → V → ℝ≥0}
     (hc : IsConductanceNetwork c) {N F u : V} (hNF : N ≠ F) (huN : u ≠ N)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1)
     (hceff : 0 < effectiveConductance c {N} {F}) :
     (markovChainLaw (Measure.dirac N) (conductanceKernel c)).real
         {ω | s(N, u) ∈ loopErasedEdges F ω} =
       (c N u : ℝ) *
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {N} 0 ω} /
+          {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {N} 0} /
         effectiveConductance c {N} {F} := by
   let κ := conductanceKernel c
   have heff_eq := effectiveConductance_singleton_eq_mul_escape hc
     (Set.mem_singleton_iff.not.mpr hNF) (fun x ↦ hit_union_singleton_of_hit (hhit x))
   set esc := (markovChainLaw (Measure.dirac N) κ).real
-    {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {N} 1 ω}
+    {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {N} 1}
   have hvpos : 0 < vertexConductance c N := by
     by_contra! hvle
     have hv0 : vertexConductance c N = 0 := le_antisymm hvle (vertexConductance_nonneg c N)
@@ -1141,7 +1141,7 @@ theorem start_edge_loopErasedEdges_prob [Fintype V] [DecidableEq V] {c : V → V
       · exact h2.1.1 (r + (L₁ + 1)) hle (Set.mem_singleton_iff.mpr hωF)
       · have hω_shift_N : ((shift V)^[L₁ + 1] ω) (L₂ - (L₁ + 1)) = N := by
           rw [shift_iterate_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hlt)]; exact h2.1.2
-        have hN_le := hittingAfter_le_of_mem (u := fun k (w : ℕ → V) ↦ w k) (s := {N})
+        have hN_le := Function.hittingAfter_le_of_mem
           (Nat.zero_le (L₂ - (L₁ + 1))) (Set.mem_singleton_iff.mpr hω_shift_N)
         rw [← hr] at hτF_lt
         exact not_lt_of_ge (hN_le.trans (WithTop.coe_le_coe.mpr (by omega))) hτF_lt
@@ -1154,7 +1154,7 @@ theorem start_edge_loopErasedEdges_prob [Fintype V] [DecidableEq V] {c : V → V
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hfin
     obtain ⟨hmF, hbeforeF⟩ := hittingAfter_singleton_eq_coe_iff.mp hm.symm
     rw [start_edge_mem_loopErasedEdges_iff hNF huN h0 hm.symm, Set.mem_iUnion]
-    have hshift_F : ∀ L < m, hittingAfter (fun k w ↦ w k) {F} 0 ((shift V)^[L + 1] ω) =
+    have hshift_F : ∀ L < m, Function.hittingAfter ((shift V)^[L + 1] ω) {F} 0 =
         ((m - (L + 1) : ℕ) : WithTop ℕ) := fun L hLm ↦
       hittingAfter_singleton_eq_coe_iff.mpr
         ⟨by simp [shift_iterate_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hLm), hmF],
@@ -1173,7 +1173,7 @@ theorem start_edge_loopErasedEdges_prob [Fintype V] [DecidableEq V] {c : V → V
       have hltE := mem_hitBeforeEvent_iff.mp hAL.2.2; rw [hshift_F L hLm] at hltE
       have hshN : ((shift V)^[L + 1] ω) (j - (L + 1)) = N := by
         rw [shift_iterate_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hLj)]; exact hjN
-      have hleN := hittingAfter_le_of_mem (u := fun k (w : ℕ → V) ↦ w k) (s := {N})
+      have hleN := Function.hittingAfter_le_of_mem
         (Nat.zero_le (j - (L + 1))) (Set.mem_singleton_iff.mpr hshN)
       exact not_lt_of_ge (hleN.trans (WithTop.coe_le_coe.mpr (Nat.sub_le_sub_right hjm _))) hltE
   have hsum_visit := hasSum_avoidVisit_singleton_target hNF hhit hesc_pos N
@@ -1198,21 +1198,21 @@ loop-erased walk stopped at `{F}` traverses `s(u, F)` equals
 theorem target_edge_loopErasedEdges_prob_eq_div_escape [Fintype V] [DecidableEq V] {c : V → V → ℝ≥0}
     {N F u : V} (hNF : N ≠ F) (huF : u ≠ F)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1)
     (hpos : 0 < vertexConductance c u *
       (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω}) :
+        {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1}) :
     (markovChainLaw (Measure.dirac N) (conductanceKernel c)).real
         {ω | s(u, F) ∈ loopErasedEdges F ω} =
       (c u F : ℝ) *
         (markovChainLaw (Measure.dirac N) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {u} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} /
+          {ω | Function.hittingAfter ω {u} 0 < Function.hittingAfter ω {F} 0} /
         (vertexConductance c u *
           (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-            {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω}) := by
+            {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1}) := by
   let κ := conductanceKernel c
   set esc := (markovChainLaw (Measure.dirac u) κ).real
-    {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω}
+    {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1}
   have hvpos : 0 < vertexConductance c u := by
     by_contra! hvle
     have hv0 : vertexConductance c u = 0 := le_antisymm hvle (vertexConductance_nonneg c u)
@@ -1246,9 +1246,8 @@ theorem target_edge_loopErasedEdges_prob_eq_div_escape [Fintype V] [DecidableEq 
         (Set.mem_singleton_iff.mp hkF), hprev⟩,
         by rw [Nat.sub_add_cancel hm_pos]; exact hmF, trivial⟩, fun ⟨L, hAL⟩ ↦ ?_⟩
     have hm_eq : m = L + 1 := by
-      have hle : m ≤ L + 1 := WithTop.coe_le_coe.mp (hm ▸ hittingAfter_le_of_mem
-        (u := fun k (w : ℕ → V) ↦ w k) (s := {F}) (Nat.zero_le _)
-        (Set.mem_singleton_iff.mpr hAL.2.1))
+      have hle : m ≤ L + 1 := WithTop.coe_le_coe.mp (hm ▸ Function.hittingAfter_le_of_mem
+        (Nat.zero_le _) (Set.mem_singleton_iff.mpr hAL.2.1))
       have hlt : L < m := by by_contra! hge; exact hAL.1.1 m hge (Set.mem_singleton_iff.mpr hmF)
       omega
     rw [hm_eq, Nat.add_sub_cancel]; exact hAL.1.2
@@ -1271,16 +1270,16 @@ conductance network `c`, for `N ≠ F`, `u ≠ F`, almost-sure hitting of `{F}` 
 theorem target_edge_loopErasedEdges_prob [Fintype V] [DecidableEq V] {c : V → V → ℝ≥0}
     (hc : IsConductanceNetwork c) {N F u : V} (hNF : N ≠ F) (huF : u ≠ F)
     (hhit : ∀ x : V, markovChainLaw (Measure.dirac x) (conductanceKernel c)
-      {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω {F} 0 ≠ ⊤} = 1)
     (hceff : 0 < effectiveConductance c {N} {F})
     (hpos : 0 < vertexConductance c u *
       (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-        {ω | hittingAfter (fun k ω ↦ ω k) {F} 0 ω < hittingAfter (fun k ω ↦ ω k) {u} 1 ω}) :
+        {ω | Function.hittingAfter ω {F} 0 < Function.hittingAfter ω {u} 1}) :
     (markovChainLaw (Measure.dirac N) (conductanceKernel c)).real
         {ω | s(u, F) ∈ loopErasedEdges F ω} =
       (c u F : ℝ) *
         (markovChainLaw (Measure.dirac u) (conductanceKernel c)).real
-          {ω | hittingAfter (fun k ω ↦ ω k) {N} 0 ω < hittingAfter (fun k ω ↦ ω k) {F} 0 ω} /
+          {ω | Function.hittingAfter ω {N} 0 < Function.hittingAfter ω {F} 0} /
         effectiveConductance c {N} {F} := by
   have heff_eq := effectiveConductance_singleton_eq_mul_escape hc
     (Set.mem_singleton_iff.not.mpr hNF) (fun x ↦ hit_union_singleton_of_hit (hhit x))
@@ -1312,10 +1311,10 @@ theorem ProbabilityTheory.loopErasedEdges_fin_three_witness :
     s((0 : Fin 3), 1) ∉ loopErasedEdges 2 ω ∧
     loopErasedEdges (2 : Fin 3) (fun _ ↦ 0) = ∅ := by
   intro ω
-  have hhit : hittingAfter (fun k w ↦ w k) {(2 : Fin 3)} 0 ω = (3 : WithTop ℕ) :=
+  have hhit : Function.hittingAfter ω {(2 : Fin 3)} 0 = (3 : WithTop ℕ) :=
     hittingAfter_singleton_eq_coe_iff.mpr ⟨rfl, fun k hk ↦ by interval_cases k <;> decide⟩
-  have htop : hittingAfter (fun k w ↦ w k) {(2 : Fin 3)} 0 (fun _ : ℕ ↦ (0 : Fin 3)) = ⊤ := by
-    rw [hittingAfter_eq_top_iff]; simp
+  have htop : Function.hittingAfter (fun _ : ℕ ↦ (0 : Fin 3)) {(2 : Fin 3)} 0 = ⊤ := by
+    rw [Function.hittingAfter_eq_top_iff]; simp
   rw [loopErasedEdges_of_eq_coe hhit, loopErasedEdges_of_eq_top htop]
   refine ⟨?_, ?_, rfl⟩
   · change s((0 : Fin 3), 2) ∈ List.zipWith (s(·, ·)) ([0, 1, 0, 2] : List (Fin 3)).loopErase
@@ -1328,7 +1327,7 @@ namespace SimpleGraph
 private lemma hit_two_eq_one_of_connected {G : SimpleGraph (Fin 3)} (hG : G.Connected)
     (x : Fin 3) :
     markovChainLaw (Measure.dirac x) (conductanceKernel G.unitConductance)
-      {ω | hittingAfter (fun k ω ↦ ω k) {(2 : Fin 3)} 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω {(2 : Fin 3)} 0 ≠ ⊤} = 1 := by
   let _ : Kernel.IsIrreducible Measure.count G.randomWalkKernel := isIrreducible_randomWalkKernel hG
   have hmean : (conductanceKernel G.unitConductance).meanSetHittingTime {(2 : Fin 3)} x ≠ ⊤ := by
     rw [← Kernel.meanHittingTime_def]
@@ -1340,8 +1339,8 @@ private lemma hit_two_eq_one_of_connected {G : SimpleGraph (Fin 3)} (hG : G.Conn
 private lemma hitBeforeProb_two_zero_eq_half {G : SimpleGraph (Fin 3)} (hG : G.Connected)
     (h01 : G.Adj 0 1) (h12 : G.Adj 1 2) :
     (markovChainLaw (Measure.dirac (1 : Fin 3)) (conductanceKernel G.unitConductance)).real
-      {ω | hittingAfter (fun k ω ↦ ω k) {(2 : Fin 3)} 0 ω <
-        hittingAfter (fun k ω ↦ ω k) {(0 : Fin 3)} 0 ω} = 1 / 2 := by
+      {ω | Function.hittingAfter ω {(2 : Fin 3)} 0 <
+        Function.hittingAfter ω {(0 : Fin 3)} 0} = 1 / 2 := by
   let κ := conductanceKernel G.unitConductance
   let u : Fin 3 → ℝ := ![0, 1 / 2, 1]
   have hv1 : vertexConductance G.unitConductance 1 = 2 := by
@@ -1349,9 +1348,10 @@ private lemma hitBeforeProb_two_zero_eq_half {G : SimpleGraph (Fin 3)} (hG : G.C
       unitConductance_self, unitConductance_of_adj h12]; norm_num
   have hpos1 : 0 < vertexConductance G.unitConductance 1 := by linarith
   have hhit_pair : ∀ x : Fin 3, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) ({(2 : Fin 3)} ∪ {0}) 0 ω ≠ ⊤} = 1 := fun x ↦
+      {ω | Function.hittingAfter ω ({(2 : Fin 3)} ∪ {0}) 0 ≠ ⊤} = 1 := fun x ↦
     le_antisymm prob_le_one ((hit_two_eq_one_of_connected hG x).symm.le.trans (measure_mono
-      fun ω hω ↦ ne_top_of_le_ne_top hω (hittingAfter_apply_anti _ 0 ω Set.subset_union_left)))
+      fun ω hω ↦ ne_top_of_le_ne_top hω
+        (Function.hittingAfter_set_antitone ω 0 Set.subset_union_left)))
   have hharm1 : u 1 = ∫ y, u y ∂(κ 1) := by
     rw [integral_fintype Integrable.of_finite, Fin.sum_univ_three]; dsimp only [κ, u]
     rw [conductanceKernel_real_singleton_of_pos hpos1,

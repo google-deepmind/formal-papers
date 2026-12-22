@@ -115,8 +115,8 @@ the partition `A` and `B \ A`. -/
 theorem IsIndepSet.isBipartite_induce_union {G : SimpleGraph V} {A B : Set V}
     (hA : G.IsIndepSet A) (hB : G.IsIndepSet B) :
     (G.induce (A ∪ B)).IsBipartite := by
-  refine (IsBipartiteWith.isBipartite (s := {x : ↥(A ∪ B) | x.1 ∈ A})
-    (t := {x : ↥(A ∪ B) | x.1 ∉ A}) ⟨?_, ?_⟩)
+  refine (IsBipartiteWith.isBipartite (s := {x : ↥(A ∪ B) | x.val ∈ A})
+    (t := {x : ↥(A ∪ B) | x.val ∉ A}) ⟨?_, ?_⟩)
   · exact Set.disjoint_left.mpr fun x hx hnx ↦ hnx hx
   · rintro ⟨x, hx⟩ ⟨y, hy⟩ hadj
     change G.Adj x y at hadj
@@ -437,45 +437,47 @@ $\mathcal{J}(G)$ for any graph `G` (not necessarily regular). -/
 noncomputable def indepProdEquivBipartiteIndepPairs [DecidableEq V] (G : SimpleGraph V) :
     {p : Finset V × Finset V // G.IsIndepSet (p.1 : Set V) ∧ G.IsIndepSet (p.2 : Set V)} ≃
       {p : Finset V × Finset V // IsBipartiteIndepPair G (p.1 : Set V) (p.2 : Set V)} where
-  toFun p := ⟨bipartitePairSwap G p.1, isBipartiteIndepPair_bipartitePairSwap p.2.1 p.2.2⟩
-  invFun q := ⟨bipartitePairSwap G q.1, isIndepSet_bipartitePairSwap_of_isBipartiteIndepPair q.2⟩
-  left_inv p := Subtype.ext (bipartitePairSwap_bipartitePairSwap G p.1)
-  right_inv q := Subtype.ext (bipartitePairSwap_bipartitePairSwap G q.1)
+  toFun p := ⟨bipartitePairSwap G p.val, isBipartiteIndepPair_bipartitePairSwap p.property.1
+      p.property.2⟩
+  invFun q := ⟨bipartitePairSwap G q.val, isIndepSet_bipartitePairSwap_of_isBipartiteIndepPair
+      q.property⟩
+  left_inv p := Subtype.ext (bipartitePairSwap_bipartitePairSwap G p.val)
+  right_inv q := Subtype.ext (bipartitePairSwap_bipartitePairSwap G q.val)
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.indepProdEquivBipartiteIndepPairs`. -/
 theorem indepProdEquivBipartiteIndepPairs_def [DecidableEq V] (G : SimpleGraph V) :
     indepProdEquivBipartiteIndepPairs G =
-      { toFun := fun p ↦ ⟨bipartitePairSwap G p.1,
-          isBipartiteIndepPair_bipartitePairSwap p.2.1 p.2.2⟩
-        invFun := fun q ↦ ⟨bipartitePairSwap G q.1,
-          isIndepSet_bipartitePairSwap_of_isBipartiteIndepPair q.2⟩
-        left_inv := fun p ↦ Subtype.ext (bipartitePairSwap_bipartitePairSwap G p.1)
-        right_inv := fun q ↦ Subtype.ext (bipartitePairSwap_bipartitePairSwap G q.1) } := by
+      { toFun := fun p ↦ ⟨bipartitePairSwap G p.val,
+          isBipartiteIndepPair_bipartitePairSwap p.property.1 p.property.2⟩
+        invFun := fun q ↦ ⟨bipartitePairSwap G q.val,
+          isIndepSet_bipartitePairSwap_of_isBipartiteIndepPair q.property⟩
+        left_inv := fun p ↦ Subtype.ext (bipartitePairSwap_bipartitePairSwap G p.val)
+        right_inv := fun q ↦ Subtype.ext (bipartitePairSwap_bipartitePairSwap G q.val) } := by
   rfl
 
 /-- Underlying pair of `PaperLib.SimpleGraph.indepProdEquivBipartiteIndepPairs`. -/
 @[simp, grind =]
 theorem coe_indepProdEquivBipartiteIndepPairs_apply [DecidableEq V] (G : SimpleGraph V)
     (p : {p : Finset V × Finset V // G.IsIndepSet (p.1 : Set V) ∧ G.IsIndepSet (p.2 : Set V)}) :
-    (indepProdEquivBipartiteIndepPairs G p).1 = bipartitePairSwap G p.1 := by
+    (indepProdEquivBipartiteIndepPairs G p).val = bipartitePairSwap G p.val := by
   rfl
 
 /-- Underlying pair of `PaperLib.SimpleGraph.indepProdEquivBipartiteIndepPairs.symm`. -/
 @[simp, grind =]
 theorem coe_indepProdEquivBipartiteIndepPairs_symm_apply [DecidableEq V] (G : SimpleGraph V)
     (q : {p : Finset V × Finset V // IsBipartiteIndepPair G (p.1 : Set V) (p.2 : Set V)}) :
-    ((indepProdEquivBipartiteIndepPairs G).symm q).1 = bipartitePairSwap G q.1 := by
+    ((indepProdEquivBipartiteIndepPairs G).symm q).val = bipartitePairSwap G q.val := by
   rfl
 
 /-- `PaperLib.SimpleGraph.indepProdEquivBipartiteIndepPairs` preserves total pair cardinality
 `|A| + |B|`. -/
 theorem card_indepProdEquivBipartiteIndepPairs [DecidableEq V] (G : SimpleGraph V)
     (p : {p : Finset V × Finset V // G.IsIndepSet (p.1 : Set V) ∧ G.IsIndepSet (p.2 : Set V)}) :
-    (indepProdEquivBipartiteIndepPairs G p).1.1.card +
-      (indepProdEquivBipartiteIndepPairs G p).1.2.card =
-        p.1.1.card + p.1.2.card := by
+    (indepProdEquivBipartiteIndepPairs G p).val.1.card +
+      (indepProdEquivBipartiteIndepPairs G p).val.2.card =
+        p.val.1.card + p.val.2.card := by
   rw [coe_indepProdEquivBipartiteIndepPairs_apply]
-  exact card_bipartitePairSwap G p.1
+  exact card_bipartitePairSwap G p.val
 
 end ZhaoInvolution
 

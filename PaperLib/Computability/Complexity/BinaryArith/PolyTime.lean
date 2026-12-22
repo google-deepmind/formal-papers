@@ -37,6 +37,11 @@ over `encodeFramedBoolLists`, `encodeBinaryNat`, `encodeBinaryInt`, `encodeBinar
   `_minD`, `_maxD`.
 - **Concrete witnesses**: `inP_binaryInt_nonneg`, `exists_binaryInt_nonneg_witness`,
   `binaryIntList_arith_witness`.
+
+## References
+
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -967,6 +972,7 @@ private lemma rawBinIntMul_eq (Z₁ Z₂ : List Bool) :
     rawBinIntMul Z₁ Z₂ = encodeBinaryInt (evalIntBits Z₁ * evalIntBits Z₂) := by
   rw [rawBinIntMul, rawIntIsNeg_eq, rawIntIsNeg_eq, rawBinMul_eq,
     ← natAbs_evalIntBits Z₁, ← natAbs_evalIntBits Z₂]
+  dsimp only
   have hpos : false :: encodeBinaryNat ((evalIntBits Z₁).natAbs * (evalIntBits Z₂).natAbs) =
       encodeBinaryInt (((evalIntBits Z₁).natAbs * (evalIntBits Z₂).natAbs : ℕ) : ℤ) :=
     (encodeBinaryInt_ofNat _).symm

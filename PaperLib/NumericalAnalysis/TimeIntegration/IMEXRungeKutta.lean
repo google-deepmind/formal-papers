@@ -44,6 +44,12 @@ Ascher–Ruuth–Spiteri tableaus `ars111Tableau` and `ars443Tableau`.
 - `ars443Tableau`, `ars443Tableau_isNodeConsistent`, `ars443Tableau_isDIRKExplicit`,
   `ars443Tableau_isStifflyAccurate`, `ars443Tableau_isIMEXOrderThree`,
   `ars443Tableau_implicit_diag_succ`, `ars443Tableau_snd_comp_last_eq_zero`.
+
+## References
+
+* Sergey Tkachenko, Sergey Gavrilyuk, Jacques Massoni, *Extended Lagrangian approach for the
+  numerical study of multidimensional dispersive waves: applications to the Serre-Green-Naghdi
+  equations*, arXiv:2203.10901 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -438,8 +444,8 @@ theorem isDAEStageSolution_toLin'_iff_kronecker_mulVec {s : ℕ} {n : Type*}
   rw [funext_iff]
   refine forall_congr' fun k ↦ ?_
   simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, Finset.sum_apply, smul_eq_mul,
-    Matrix.toLin'_apply, Matrix.sub_mulVec, Matrix.smul_mulVec, kronecker_mulVec_uncurry,
-    Matrix.one_mulVec]
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec,
+    kronecker_mulVec_uncurry, Matrix.one_mulVec]
   have h1X : (∑ j : Fin s, (1 : Matrix (Fin s) (Fin s) ℝ) i j * (M_mat *ᵥ X j) k) =
       (M_mat *ᵥ X i) k := by simp [Matrix.one_apply]
   have h1u : (∑ j : Fin s, (1 : Matrix (Fin s) (Fin s) ℝ) i j * (M_mat *ᵥ u₀) k) =
@@ -457,11 +463,12 @@ variable {s : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 private lemma sum_fin_lt_eq_sum_filter {M : Type*} [AddCommMonoid M]
     (i : Fin s) (f : Fin s → M) :
-    (∑ j : Fin i.1, f ⟨j.1, lt_trans j.2 i.2⟩) = ∑ j ∈ Finset.univ.filter (· < i), f j := by
-  refine Finset.sum_bij (fun j _ ↦ ⟨j.1, lt_trans j.2 i.2⟩) ?_ ?_ ?_ ?_
-  · intro j _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩
+    (∑ j : Fin i.val, f ⟨j.val, lt_trans j.isLt i.isLt⟩) =
+        ∑ j ∈ Finset.univ.filter (· < i), f j := by
+  refine Finset.sum_bij (fun j _ ↦ ⟨j.val, lt_trans j.isLt i.isLt⟩) ?_ ?_ ?_ ?_
+  · intro j _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩
   · intro _ _ _ _ h; exact Fin.ext (congrArg (Fin.val : Fin s → ℕ) h)
-  · intro j hj; exact ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩
+  · intro j hj; exact ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩
   · intro _ _; rfl
 
 private lemma sum_eq_diag_add_filter_lt_of_isDiagonallyImplicit {T : ButcherTableau s}
@@ -510,11 +517,11 @@ recursion on `i : Fin s` using stagewise pencil inverses `P_inv : Fin s → E �
 def forwardDAEStages (T : IMEXButcherTableau s) (M L : E →ₗ[ℝ] E) (N : E → E)
     (P_inv : Fin s → E → E) (dt : ℝ) (u₀ : E) (i : Fin s) : E :=
   P_inv i (M u₀ +
-    dt • ∑ j : Fin i.1, T.implicit.matrix i ⟨j.1, lt_trans j.2 i.2⟩ •
-      L (forwardDAEStages T M L N P_inv dt u₀ ⟨j.1, lt_trans j.2 i.2⟩) +
-    dt • ∑ j : Fin i.1, T.explicit.matrix i ⟨j.1, lt_trans j.2 i.2⟩ •
-      N (forwardDAEStages T M L N P_inv dt u₀ ⟨j.1, lt_trans j.2 i.2⟩))
-termination_by i.1
+    dt • ∑ j : Fin i.val, T.implicit.matrix i ⟨j.val, lt_trans j.isLt i.isLt⟩ •
+      L (forwardDAEStages T M L N P_inv dt u₀ ⟨j.val, lt_trans j.isLt i.isLt⟩) +
+    dt • ∑ j : Fin i.val, T.explicit.matrix i ⟨j.val, lt_trans j.isLt i.isLt⟩ •
+      N (forwardDAEStages T M L N P_inv dt u₀ ⟨j.val, lt_trans j.isLt i.isLt⟩))
+termination_by i.val
 
 /-- Recursive unfolding identity for `forwardDAEStages` expressed via sums over strictly earlier
 stages `j < i`. -/
@@ -563,7 +570,7 @@ theorem eq_forwardDAEStages_of_isDAEStageSolution {T : IMEXButcherTableau s}
     let i : Fin s := ⟨k, hk⟩
     have hprev : ∀ j ∈ Finset.univ.filter (· < i),
         X j = T.forwardDAEStages M L N P_inv dt u₀ j := fun j hj ↦
-      ih j.1 (Finset.mem_filter.mp hj).2 j.2
+      ih j.val (Finset.mem_filter.mp hj).2 j.isLt
     have hEq := congrArg (P_inv i) (hpencil i)
     rw [hleft i (X i)] at hEq
     rw [hEq, forwardDAEStages_apply]
@@ -674,7 +681,7 @@ theorem snd_comp_eq_zero_of_isDiagonallyImplicit {T : IMEXButcherTableau s}
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     exact snd_comp_eq_zero_of_prev_zero hDI hdt hN hX (hdiag ⟨k, hk⟩) fun j hj ↦ by
-      rw [ih j.1 hj j.2, smul_zero]
+      rw [ih j.val hj j.isLt, smul_zero]
 
 /-- For an `(s + 1)`-stage diagonally implicit IMEX tableau whose stages `1, ..., s` have nonzero
 implicit diagonal entries `a_{i+1, i+1} ≠ 0`, if stage `0` satisfies the algebraic constraint
@@ -695,7 +702,7 @@ theorem snd_comp_eq_zero_of_isDiagonallyImplicit_succ {T : IMEXButcherTableau (s
     | zero => exact h0
     | succ m =>
       exact snd_comp_eq_zero_of_prev_zero hDI hdt hN hX
-        (hdiag ⟨m, Nat.lt_of_succ_lt_succ hk⟩) fun j hj ↦ by rw [ih j.1 hj j.2, smul_zero]
+        (hdiag ⟨m, Nat.lt_of_succ_lt_succ hk⟩) fun j hj ↦ by rw [ih j.val hj j.isLt, smul_zero]
 
 /-- For an ARS-padded `(s + 1)`-stage diagonally implicit IMEX tableau whose first implicit column
 vanishes on stages `1, ..., s` (`a_{i+1, 0} = 0`) and whose subsequent implicit diagonal entries
@@ -717,7 +724,7 @@ theorem snd_comp_succ_eq_zero_of_first_col_zero {T : IMEXButcherTableau (s + 1)}
     exact snd_comp_eq_zero_of_prev_zero hDI hdt hN hX (hdiag idx) fun j hj ↦ by
       cases j using Fin.cases with
       | zero => rw [hcol0 idx, zero_smul]
-      | succ r => rw [ih r.1 (Nat.lt_of_succ_lt_succ hj) r.2, smul_zero]
+      | succ r => rw [ih r.val (Nat.lt_of_succ_lt_succ hj) r.isLt, smul_zero]
 
 /-- **Sharp negative witness for non-stiffly-accurate readout**: on any nontrivial real vector
 space `V`, there exist a DIRK–explicit, order-1, non-stiffly-accurate IMEX tableau `T`, a linear
@@ -783,20 +790,22 @@ tableau `ARS(1,1,1)` (`RK111`): implicit `(A, b, c)` with `A = [[0, 0], [0, 1]]`
 `c = [0, 1]`, and explicit `(Â, b̂, ĉ)` with `Â = [[0, 0], [1, 0]]`, `b̂ = [1, 0]`, `ĉ = [0, 1]`. -/
 def ars111Tableau : IMEXButcherTableau 2 where
   implicit :=
-    { matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 1 => 1 | _, _ => 0
-      weights := fun i ↦ match i.1 with | 0 => 0 | _ => 1
-      nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1 }
+    { matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 1 => 1 | _, _ => 0
+      weights := fun i ↦ match i.val with | 0 => 0 | _ => 1
+      nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1 }
   explicit :=
-    { matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0
-      weights := fun i ↦ match i.1 with | 0 => 1 | _ => 0
-      nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1 }
+    { matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0
+      weights := fun i ↦ match i.val with | 0 => 1 | _ => 0
+      nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1 }
 
 lemma ars111Tableau_def :
     ars111Tableau =
-      ⟨⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 1 => 1 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 0 | _ => 1, fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩,
-       ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 | _ => 0, fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩⟩ := rfl
+      ⟨⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 1 => 1 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 0 | _ => 1,
+        fun i ↦ match i.val with | 0 => 0 | _ => 1⟩,
+       ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 | _ => 0,
+        fun i ↦ match i.val with | 0 => 0 | _ => 1⟩⟩ := rfl
 
 @[simp, grind =] lemma ars111Tableau_implicit_matrix_zero_zero :
     ars111Tableau.implicit.matrix 0 0 = 0 := rfl
@@ -912,38 +921,38 @@ tableau `ARS(4,4,3)` (`RK443`) with shared nodes `c = ĉ = (0, 1/2, 2/3, 1/2, 1)
 implicit diagonal `γ = 1 / 2` on stages `1, 2, 3, 4`. -/
 noncomputable def ars443Tableau : IMEXButcherTableau 5 where
   implicit :=
-    { matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+    { matrix := Matrix.of fun i j ↦ match i.val, j.val with
         | 1, 1 => 1 / 2 | 2, 1 => 1 / 6 | 2, 2 => 1 / 2
         | 3, 1 => -1 / 2 | 3, 2 => 1 / 2 | 3, 3 => 1 / 2
         | 4, 1 => 3 / 2 | 4, 2 => -3 / 2 | 4, 3 => 1 / 2 | 4, 4 => 1 / 2 | _, _ => 0
-      weights := fun i ↦ match i.1 with
+      weights := fun i ↦ match i.val with
         | 0 => 0 | 1 => 3 / 2 | 2 => -3 / 2 | 3 => 1 / 2 | _ => 1 / 2
-      nodes := fun i ↦ match i.1 with
+      nodes := fun i ↦ match i.val with
         | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1 }
   explicit :=
-    { matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+    { matrix := Matrix.of fun i j ↦ match i.val, j.val with
         | 1, 0 => 1 / 2 | 2, 0 => 11 / 18 | 2, 1 => 1 / 18
         | 3, 0 => 5 / 6 | 3, 1 => -5 / 6 | 3, 2 => 1 / 2
         | 4, 0 => 1 / 4 | 4, 1 => 7 / 4 | 4, 2 => 3 / 4 | 4, 3 => -7 / 4 | _, _ => 0
-      weights := fun i ↦ match i.1 with
+      weights := fun i ↦ match i.val with
         | 0 => 1 / 4 | 1 => 7 / 4 | 2 => 3 / 4 | 3 => -7 / 4 | _ => 0
-      nodes := fun i ↦ match i.1 with
+      nodes := fun i ↦ match i.val with
         | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1 }
 
 lemma ars443Tableau_def :
     ars443Tableau =
-      ⟨⟨Matrix.of fun i j ↦ match i.1, j.1 with
+      ⟨⟨Matrix.of fun i j ↦ match i.val, j.val with
           | 1, 1 => 1 / 2 | 2, 1 => 1 / 6 | 2, 2 => 1 / 2
           | 3, 1 => -1 / 2 | 3, 2 => 1 / 2 | 3, 3 => 1 / 2
           | 4, 1 => 3 / 2 | 4, 2 => -3 / 2 | 4, 3 => 1 / 2 | 4, 4 => 1 / 2 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 3 / 2 | 2 => -3 / 2 | 3 => 1 / 2 | _ => 1 / 2,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1⟩,
-       ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+        fun i ↦ match i.val with | 0 => 0 | 1 => 3 / 2 | 2 => -3 / 2 | 3 => 1 / 2 | _ => 1 / 2,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1⟩,
+       ⟨Matrix.of fun i j ↦ match i.val, j.val with
           | 1, 0 => 1 / 2 | 2, 0 => 11 / 18 | 2, 1 => 1 / 18
           | 3, 0 => 5 / 6 | 3, 1 => -5 / 6 | 3, 2 => 1 / 2
           | 4, 0 => 1 / 4 | 4, 1 => 7 / 4 | 4, 2 => 3 / 4 | 4, 3 => -7 / 4 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 / 4 | 1 => 7 / 4 | 2 => 3 / 4 | 3 => -7 / 4 | _ => 0,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1⟩⟩ := rfl
+        fun i ↦ match i.val with | 0 => 1 / 4 | 1 => 7 / 4 | 2 => 3 / 4 | 3 => -7 / 4 | _ => 0,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | 2 => 2 / 3 | 3 => 1 / 2 | _ => 1⟩⟩ := rfl
 
 /-- All four implicit stages `1, 2, 3, 4` of `ars443Tableau` share the uniform diagonal entry
 `1 / 2`. -/

@@ -58,6 +58,9 @@ norm `PaperLib.MeasureTheory.discrepancyNorm`, and the canonical signed-measure 
   DOI: 10.1090/gsm/004.
 * Erik Talvila, *The regulated primitive integral*, Illinois Journal of Mathematics 53 (2009),
   no. 4, 1187–1219, DOI: 10.1215/ijm/1290435346.
+* Bernhard A. Moser, Michael Lunglmayr, *Spiking Neural Networks in the Alexiewicz Topology: A
+  New Perspective on Analysis and Error Bounds*, arXiv:2305.05772 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -331,14 +334,14 @@ theorem dampedPartialSum_add (α : ℝ≥0∞) (η₁ η₂ : ℝ →₀ ℝ) (t
   rw [dampedPartialSum_eq_sum_finset α (Finsupp.support_add) t,
     dampedPartialSum_eq_sum_finset α Finset.subset_union_left t,
     dampedPartialSum_eq_sum_finset α Finset.subset_union_right t, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun s _ ↦ by rw [Finsupp.add_apply, add_mul]
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [add_apply, add_mul]
 
 /-- Negation of `PaperLib.MeasureTheory.dampedPartialSum` in the distribution. -/
 theorem dampedPartialSum_neg (α : ℝ≥0∞) (η : ℝ →₀ ℝ) (t : ℝ) :
     dampedPartialSum α (-η) t = -dampedPartialSum α η t := by
   rw [dampedPartialSum_eq_sum_finset α (Finsupp.support_neg _).subset t, dampedPartialSum_def,
     ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun s _ ↦ by rw [Finsupp.neg_apply, neg_mul]
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [neg_apply, neg_mul]
 
 /-- Subtraction of `PaperLib.MeasureTheory.dampedPartialSum` in the distribution. -/
 theorem dampedPartialSum_sub (α : ℝ≥0∞) (η₁ η₂ : ℝ →₀ ℝ) (t : ℝ) :
@@ -350,7 +353,7 @@ theorem dampedPartialSum_smul (α : ℝ≥0∞) (c : ℝ) (η : ℝ →₀ ℝ) 
     dampedPartialSum α (c • η) t = c * dampedPartialSum α η t := by
   rw [dampedPartialSum_eq_sum_finset α Finsupp.support_smul t, dampedPartialSum_def,
     Finset.mul_sum]
-  exact Finset.sum_congr rfl fun s _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_assoc]
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [smul_apply, smul_eq_mul, mul_assoc]
 
 @[simp, grind =]
 theorem dampedPartialSum_single (α : ℝ≥0∞) (s a t : ℝ) :
@@ -450,7 +453,7 @@ theorem dampedPartialSum_orderEmbOfFin_succ (α : ℝ≥0∞) {η : ℝ →₀ �
   have huS : u ∈ (S : Set ℝ) := hS hu
   rw [← Finset.range_orderEmbOfFin S hn] at huS
   obtain ⟨j, rfl⟩ := huS
-  exact (le_or_gt j.1 i).imp (fun h ↦ e.monotone h) (fun h ↦ e.monotone (Nat.succ_le_of_lt h))
+  exact (le_or_gt j.val i).imp (fun h ↦ e.monotone h) (fun h ↦ e.monotone (Nat.succ_le_of_lt h))
 
 /-- Translation invariance of `PaperLib.MeasureTheory.dampedPartialSum`. -/
 theorem dampedPartialSum_mapDomain_add (α : ℝ≥0∞) (η : ℝ →₀ ℝ) (Δt t : ℝ) :
@@ -572,21 +575,21 @@ theorem maxAmp_eq_zero {η : ℝ →₀ ℝ} : maxAmp η = 0 ↔ η = 0 :=
 
 @[simp, grind =]
 theorem maxAmp_neg (η : ℝ →₀ ℝ) : maxAmp (-η) = maxAmp η :=
-  le_antisymm (maxAmp_le_iff.mpr fun t ↦ by simpa [Finsupp.neg_apply] using abs_apply_le_maxAmp η t)
-    (maxAmp_le_iff.mpr fun t ↦ by simpa [Finsupp.neg_apply] using abs_apply_le_maxAmp (-η) t)
+  le_antisymm (maxAmp_le_iff.mpr fun t ↦ by simpa [neg_apply] using abs_apply_le_maxAmp η t)
+    (maxAmp_le_iff.mpr fun t ↦ by simpa [neg_apply] using abs_apply_le_maxAmp (-η) t)
 
 /-- Scalar homogeneity of `PaperLib.MeasureTheory.maxAmp`. -/
 theorem maxAmp_smul (c : ℝ) (η : ℝ →₀ ℝ) : maxAmp (c • η) = |c| * maxAmp η :=
   norm_smul_eq_of_le maxAmp_zero
     (fun k μ ↦ maxAmp_le_iff.mpr fun t ↦ by
-      rw [Finsupp.smul_apply, smul_eq_mul, abs_mul]
+      rw [smul_apply, smul_eq_mul, abs_mul]
       exact mul_le_mul_of_nonneg_left (abs_apply_le_maxAmp μ t) (abs_nonneg k))
     c η
 
 /-- Subadditivity of `PaperLib.MeasureTheory.maxAmp`. -/
 theorem maxAmp_add_le (η₁ η₂ : ℝ →₀ ℝ) : maxAmp (η₁ + η₂) ≤ maxAmp η₁ + maxAmp η₂ :=
   maxAmp_le_iff.mpr fun t ↦ by
-    rw [Finsupp.add_apply]
+    rw [add_apply]
     exact (abs_add_le _ _).trans (add_le_add (abs_apply_le_maxAmp η₁ t) (abs_apply_le_maxAmp η₂ t))
 
 /-- Exponentially damped Alexiewicz norm of `η : ℝ →₀ ℝ` with damping parameter `α : ℝ≥0∞`,
@@ -1127,7 +1130,7 @@ theorem discrepancyNorm_smul (α : ℝ≥0∞) (c : ℝ) (η : ℝ →₀ ℝ) :
         (by
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun u _ ↦ by
-            rw [Finsupp.smul_apply, smul_eq_mul, mul_assoc] :
+            rw [smul_apply, smul_eq_mul, mul_assoc] :
           ∑ u ∈ μ.support.filter (fun u ↦ s ≤ u ∧ u ≤ t),
               (k • μ) u * dampedKernel α (t - u) =
             k * ∑ u ∈ μ.support.filter (fun u ↦ s ≤ u ∧ u ≤ t), μ u * dampedKernel α (t - u)),
@@ -1155,7 +1158,7 @@ theorem discrepancyNorm_add_le (α : ℝ≥0∞) (η₁ η₂ : ℝ →₀ ℝ) 
         (fun u a ↦ a * dampedKernel α (t - u)) (fun _ ↦ zero_mul _),
       sum_filter_finsupp_eq_of_subset η₂ Finset.subset_union_right (fun u ↦ s ≤ u ∧ u ≤ t)
         (fun u a ↦ a * dampedKernel α (t - u)) (fun _ ↦ zero_mul _), ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun u _ ↦ by rw [Finsupp.add_apply, add_mul]
+    exact Finset.sum_congr rfl fun u _ ↦ by rw [add_apply, add_mul]
   rw [hsum]
   exact (abs_add_le _ _).trans
     (add_le_add (abs_sum_filter_le_discrepancyNorm α η₁ s t)
@@ -1260,13 +1263,13 @@ noncomputable def finsuppDiracSignedMeasure : (ℝ →₀ ℝ) →ₗ[ℝ] Signe
       sum_finsupp_eq_of_subset η₂ Finset.subset_union_right
         (fun t a ↦ a • (Measure.dirac t).toSignedMeasure) (fun _ ↦ zero_smul ℝ _),
       ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun t _ ↦ by rw [Finsupp.add_apply, add_smul]
+    exact Finset.sum_congr rfl fun t _ ↦ by rw [add_apply, add_smul]
   map_smul' c η := by
     simp only [RingHom.id_apply]
     rw [sum_finsupp_eq_of_subset (c • η) Finsupp.support_smul
         (fun t a ↦ a • (Measure.dirac t).toSignedMeasure) (fun _ ↦ zero_smul ℝ _),
       Finset.smul_sum]
-    exact Finset.sum_congr rfl fun t _ ↦ by rw [Finsupp.smul_apply, smul_eq_mul, mul_smul]
+    exact Finset.sum_congr rfl fun t _ ↦ by rw [smul_apply, smul_eq_mul, mul_smul]
 
 /-- Evaluation formula for `PaperLib.MeasureTheory.finsuppDiracSignedMeasure`. -/
 theorem finsuppDiracSignedMeasure_apply (η : ℝ →₀ ℝ) :
@@ -1334,13 +1337,13 @@ example :
   intro η
   have hsupp : η.support = {0, 1} := by
     ext x
-    simp only [η, Finsupp.mem_support_iff, Finsupp.sub_apply, Finsupp.single_apply,
+    simp only [η, Finsupp.mem_support_iff, sub_apply, Finsupp.single_apply,
       Finset.mem_insert, Finset.mem_singleton]
     rcases eq_or_ne x 0 with rfl | hx0
     · norm_num
     · rcases eq_or_ne x 1 with rfl | hx1
       · norm_num
-      · rw [ite_eq_right hx0.symm, ite_eq_right hx1.symm, sub_self]
+      · rw [ite_eq_right hx0, ite_eq_right hx1, sub_self]
         exact ⟨fun h ↦ (h rfl).elim, fun h ↦ (h.elim hx0 hx1).elim⟩
   have h0 : η 0 = 1 := by simp [η]
   have h1 : η 1 = -2 := by norm_num [η]

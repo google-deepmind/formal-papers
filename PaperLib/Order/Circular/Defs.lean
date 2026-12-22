@@ -32,6 +32,11 @@ relation represented by a binary relation, and concrete finite-circle witnesses.
 - `Order.Circular.linearToCyclicRel`,
   `Order.Circular.linearToCyclicRel_isTotalCyclicOrder`: ternary cyclic relation represented by a
   binary relation $\le$ and proof that it forms a total cyclic order on any linear order.
+
+## References
+
+* Sanjay Ramassamy, Benjamin Terlat, *Wall-crossing phenomenon for the liquid bin model*,
+  arXiv:2504.00301 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Order.Circular
@@ -361,18 +366,18 @@ section SubtypePullback
 /-- Induced ternary betweenness `Btw` on any subtype $\{x \in C \mid p(x)\}$. -/
 scoped instance instSubtypeBtw {C : Type*} [Btw C] {p : C → Prop} :
     Btw {x : C // p x} where
-  btw a b c := btw a.1 b.1 c.1
+  btw a b c := btw a.val b.val c.val
 
 /-- Induced strict ternary betweenness `SBtw` on any subtype $\{x \in C \mid p(x)\}$. -/
 scoped instance instSubtypeSBtw {C : Type*} [SBtw C] {p : C → Prop} :
     SBtw {x : C // p x} where
-  sbtw a b c := sbtw a.1 b.1 c.1
+  sbtw a b c := sbtw a.val b.val c.val
 
 /-- Induced `CircularPreorder` on any subtype $\{x \in C \mid p(x)\}$ of a `CircularPreorder`
 $C$. -/
 scoped instance instSubtypeCircularPreorder {C : Type*} [CircularPreorder C] {p : C → Prop} :
     CircularPreorder {x : C // p x} where
-  btw_refl a := btw_refl a.1
+  btw_refl a := btw_refl a.val
   btw_cyclic_left h := h.cyclic_left
   sbtw_iff_btw_not_btw := sbtw_iff_btw_not_btw
   sbtw_trans_left h₁ h₂ := h₁.trans_left h₂
@@ -387,7 +392,7 @@ scoped instance instSubtypeCircularPartialOrder {C : Type*} [CircularPartialOrde
 /-- Induced `CircularOrder` on any subtype $\{x \in C \mid p(x)\}$ of a `CircularOrder` $C$. -/
 scoped instance instSubtypeCircularOrder {C : Type*} [CircularOrder C] {p : C → Prop} :
     CircularOrder {x : C // p x} where
-  btw_total a b c := btw_total a.1 b.1 c.1
+  btw_total a b c := btw_total a.val b.val c.val
 
 /-- Coercing subtype elements preserves and reflects non-strict cyclic betweenness `btw`. -/
 @[scoped simp, grind =]

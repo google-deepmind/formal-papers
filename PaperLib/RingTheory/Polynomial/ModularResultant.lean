@@ -62,6 +62,11 @@ reductions over `ℤ[X]`:
   `Polynomial.not_resultant_zero_zero_eq_zero`,
   `Polynomial.prime_two_dvd_resultant_without_affine_root`,
   `Polynomial.abs_resultant_int_poisson_witness`.
+
+## References
+
+* Giulio Malavolta, Alon Rosen, *Uncertainty Principles for the Number Theoretic Transform*,
+  arXiv:2606.08662 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

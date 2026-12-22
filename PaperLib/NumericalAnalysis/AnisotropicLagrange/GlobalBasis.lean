@@ -22,6 +22,12 @@ reproduction, expansion of functions in `V^N` in the interior basis, and nontriv
   `FiniteElement.AnisotropicLagrange.TensorMesh.lagrangeInterp_eq_self_of_isPiecewiseQk`,
   `FiniteElement.AnisotropicLagrange.TensorMesh.eq_sum_interior_hat2D_of_memFiniteElementSpace`,
   `FiniteElement.AnisotropicLagrange.TensorMesh.exists_memFiniteElementSpace_nonzero`.
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -812,7 +818,7 @@ private lemma sum_nodeFinset_hat1D_eq_local {N k : ℕ} (hk : 1 ≤ k)
       intro h; have := congrArg Fin.val h; simp at this; omega
     have him : (Finset.univ \ {0, Fin.last k} : Finset (Fin (k + 1))) =
         (Finset.Ioo 0 k).attach.image fun s ↦
-          ⟨s.1, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp s.2).2⟩ := by
+          ⟨s.val, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp s.property).2⟩ := by
       ext ⟨s, hs⟩
       simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton,
         true_and, Fin.ext_iff, Fin.val_zero, Fin.val_last, not_or, Finset.mem_image,
@@ -835,9 +841,10 @@ private lemma sum_nodeFinset_hat1D_eq_local {N k : ℕ} (hk : 1 ≤ k)
         localNode_last hk, him, Finset.sum_image (by
           intro a _ b _ h; ext; exact congrArg Fin.val h)]
       have hmid : ∑ x ∈ (Finset.Ioo 0 k).attach,
-          g (localNode k (xs ℓ) (xs (ℓ + 1)) ⟨x.1, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.2).2⟩) *
+          g (localNode k (xs ℓ) (xs (ℓ +
+              1)) ⟨x.val, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.property).2⟩) *
             scaledBasis k (xs ℓ) (xs (ℓ + 1))
-              ⟨x.1, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.2).2⟩ u =
+              ⟨x.val, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.property).2⟩ u =
           ∑ s ∈ Finset.Ioo 0 k,
             if hs : 0 < s ∧ s < k then
               g (localNode k (xs ℓ) (xs (ℓ + 1)) ⟨s, Nat.lt_succ_of_lt hs.2⟩) *
@@ -845,16 +852,16 @@ private lemma sum_nodeFinset_hat1D_eq_local {N k : ℕ} (hk : 1 ≤ k)
             else 0 := by
         calc ∑ x ∈ (Finset.Ioo 0 k).attach,
               g (localNode k (xs ℓ) (xs (ℓ + 1))
-                  ⟨x.1, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.2).2⟩) *
+                  ⟨x.val, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.property).2⟩) *
                 scaledBasis k (xs ℓ) (xs (ℓ + 1))
-                  ⟨x.1, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.2).2⟩ u
+                  ⟨x.val, Nat.lt_succ_of_lt (Finset.mem_Ioo.mp x.property).2⟩ u
             = ∑ x ∈ (Finset.Ioo 0 k).attach,
-                if hs : 0 < x.1 ∧ x.1 < k then
-                  g (localNode k (xs ℓ) (xs (ℓ + 1)) ⟨x.1, Nat.lt_succ_of_lt hs.2⟩) *
-                    scaledBasis k (xs ℓ) (xs (ℓ + 1)) ⟨x.1, Nat.lt_succ_of_lt hs.2⟩ u
+                if hs : 0 < x.val ∧ x.val < k then
+                  g (localNode k (xs ℓ) (xs (ℓ + 1)) ⟨x.val, Nat.lt_succ_of_lt hs.2⟩) *
+                    scaledBasis k (xs ℓ) (xs (ℓ + 1)) ⟨x.val, Nat.lt_succ_of_lt hs.2⟩ u
                 else 0 := by
               refine Finset.sum_congr rfl fun x _ ↦ ?_
-              rw [dite_eq_left (Finset.mem_Ioo.mp x.2)]
+              rw [dite_eq_left (Finset.mem_Ioo.mp x.property)]
           _ = _ := Finset.sum_attach (Finset.Ioo 0 k) fun s ↦
               if hs : 0 < s ∧ s < k then
                 g (localNode k (xs ℓ) (xs (ℓ + 1)) ⟨s, Nat.lt_succ_of_lt hs.2⟩) *
@@ -970,7 +977,7 @@ theorem IsRegular.lagrangeInterp_eq_self_of_isPiecewiseQk {T : TensorMesh} (hT :
     have hdeg : (Polynomial.X ^ (a : ℕ) : Polynomial ℝ) ∈ Polynomial.degreeLE ℝ k := by
       rw [Polynomial.mem_degreeLE]
       exact (Polynomial.degree_X_pow_le (a : ℕ)).trans
-        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp a.2))
+        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp a.isLt))
     simpa [lagrangeInterp1D_def] using
       lagrangeInterp1D_eval_poly k hxm (Polynomial.X ^ (a : ℕ)) hdeg p.1
   have hreprodY : ∀ b : Fin (k + 1),
@@ -980,7 +987,8 @@ theorem IsRegular.lagrangeInterp_eq_self_of_isPiecewiseQk {T : TensorMesh} (hT :
     intro b
     have hdeg : (Polynomial.X ^ (b : ℕ) : Polynomial ℝ) ∈ Polynomial.degreeLE ℝ k := by
       rw [Polynomial.mem_degreeLE]
-      exact Polynomial.degree_X_pow_le (b : ℕ) |>.trans (Nat.cast_le.mpr (Nat.lt_succ_iff.mp b.2))
+      exact Polynomial.degree_X_pow_le (b : ℕ) |>.trans (Nat.cast_le.mpr
+          (Nat.lt_succ_iff.mp b.isLt))
     simpa [lagrangeInterp1D_def] using
       lagrangeInterp1D_eval_poly k hyn (Polynomial.X ^ (b : ℕ)) hdeg p.2
   have step_in : ∀ r₁ r₂ : Fin (k + 1),

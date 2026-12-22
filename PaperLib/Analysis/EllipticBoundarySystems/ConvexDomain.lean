@@ -45,6 +45,12 @@ under a nonzero net outflow flux condition (contrasted with pure-Dirichlet clamp
   `TauCeti.PDE.mixedStokesPressureBilin_apply`, `TauCeti.PDE.satisfiesInfSupWith_mixedOutflow`,
   `TauCeti.PDE.satisfiesInfSupWith_mixedOutflow_euclideanOpenBox`,
   `TauCeti.PDE.not_satisfiesInfSupWith_mixedStokesPressureBilin_pureDirichlet`.
+
+## References
+
+* Leon Baeck, Sebastian Blauth, Christian Leithäuser, René Pinnau, Kevin Sturm, *Topology
+  Optimization for Uniform Flow Distribution in Electrolysis Cells*, arXiv:2308.01826 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +86,7 @@ theorem isBoundedLipschitzDomain_of_isLipschitzDomainWith_image (hd : 0 < d)
   refine ⟨hbdd, ?_⟩
   by_cases hfr : (frontier Ω).Nonempty
   · choose e φ a b hep hchart using fun p : frontier Ω ↦
-      (Set.isLipschitzDomainAtWith_iff Ω L p.1).mp (hat p.1 p.2)
+      (Set.isLipschitzDomainAtWith_iff Ω L p.val).mp (hat p.val p.property)
     have ha_pos : ∀ p : frontier Ω, 0 < a p := fun p ↦ (hchart p).toIsLipschitzChart.height_pos
     have hb_pos : ∀ p : frontier Ω, 0 < b p := fun p ↦ (hchart p).toIsLipschitzChart.radius_pos
     let U : frontier Ω → Set (EuclideanSpace ℝ (Fin d)) :=

@@ -53,6 +53,11 @@ with arbitrary step size `β : ℝ` and Tikhonov damping parameter `ε : ℝ`:
 - **Hilbert-space bridge and witnesses**:
   `Matrix.toLp_landweberStep_one_eq`, `Matrix.toLp_landweberIter_one_eq`,
   `Matrix.landweber_fin_two_rank_one_witness`, `Matrix.landweber_fin_two_step_sharpness`.
+
+## References
+
+* Sinethemba Neliswa Mamba, Pawel Danielewicz, *Analysis of Iterative Deblurring: No Explicit
+  Noise*, arXiv:2407.03458 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -510,8 +515,8 @@ private lemma kerProjMatrix_mulVec_eq_starProjection (T : Matrix m n 𝕜) (x : 
   classical
   have hH : (Tᴴ * T).IsHermitian := isHermitian_conjTranspose_mul_self T
   let U : Matrix n n 𝕜 := (hH.eigenvectorUnitary : Matrix n n 𝕜)
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
-  have hUU1 : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
+  have hUU1 : Uᴴ * U = 1 := mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.property
   let D : Matrix n n 𝕜 := diagonal fun j ↦ if hH.eigenvalues j = 0 then (1 : 𝕜) else 0
   let P : Matrix n n 𝕜 := U * D * Uᴴ
   have hPk : kerProjMatrix T = P := by

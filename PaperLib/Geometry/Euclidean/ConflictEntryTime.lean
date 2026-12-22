@@ -61,6 +61,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Int. J. Robot. Res. **17** (1998), 760–772, `doi:10.1177/027836499801700706`.
 * K. D. Bilimoria, *A Geometric Optimization Approach to Aircraft Conflict Resolution*,
   AIAA Guidance, Navigation, and Control Conf., 2000, `doi:10.2514/6.2000-4265`.
+* Fernando H. C. Dias, David Rey, *Aircraft Conflict Resolution with Trajectory Recovery Using
+  Mixed-Integer Programming*, arXiv:2203.11990 (2022) (source licensed under CC0 1.0).
 
 ## Tags
 

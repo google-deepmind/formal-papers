@@ -1,8 +1,18 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
+
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.CurveIntegral.Poincare
@@ -15,7 +25,8 @@ import TauCeti.Analysis.Complex.Wirtinger.LeviForm
 # One-Variable Wirtinger Calculus and Planar Poincaré Integration
 
 One-variable holomorphic and antiholomorphic Wirtinger operators `∂_z` and `∂_{\bar z}` for maps
-from `ℂ` into complex normed spaces and into `ℝ`, uniqueness up to additive constants on
+from `ℂ` into complex normed spaces and into `ℝ` (specializing `TauCeti.wirtingerDeriv` and
+`TauCeti.conjWirtingerDeriv` at direction `1`), uniqueness up to additive constants on
 preconnected open planar domains, and global `C^2` Poincaré integration on simply connected open
 planar domains.
 
@@ -35,6 +46,11 @@ planar domains.
 * `Complex.realWirtingerZZBar_normSq`,
   `Complex.not_exists_realWirtingerZ_eq_I_div_two_mul_on_compl_singleton_zero`: quadratic witness
   and topological obstruction on `ℂ \ {0}` showing sharpness of simple connectedness.
+
+## References
+
+* Hojoo Lee, *Marginally trapped surfaces in ${\mathbb{L}}^{4}$ and three Weierstrass
+  representations*, arXiv:2202.09800 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,9 +116,8 @@ theorem wirtingerBarZ_congr_of_eventuallyEq {f g : ℂ → E} {z : ℂ} (h : f =
 
 @[simp] lemma wirtingerZ_const_smul (c : ℂ) (f : ℂ → E) (z : ℂ) :
     wirtingerZ (fun w ↦ c • f w) z = c • wirtingerZ f z := by
-  change wirtingerZ (c • f) z = c • wirtingerZ f z
-  rw [wirtingerZ_eq_fderiv_smul, wirtingerZ_eq_fderiv_smul, fderiv_const_smul_field c]
-  simp only [FunLike.coe_smul, Pi.smul_apply]; module
+  change (TauCeti.wirtingerDeriv (c • f) z) 1 = c • (TauCeti.wirtingerDeriv f z) 1
+  rw [TauCeti.wirtingerDeriv_const_smul]; rfl
 
 @[simp] lemma wirtingerBarZ_const_smul (c : ℂ) (f : ℂ → E) (z : ℂ) :
     wirtingerBarZ (fun w ↦ c • f w) z = c • wirtingerBarZ f z := by
@@ -180,11 +195,8 @@ theorem differentiableOn_complex_iff_wirtingerBarZ_eq_zero {Ω : Set ℂ} (hΩ :
 
 /-- Smoothness loss by one order for `wirtingerZ` at a `C^n` point. -/
 theorem contDiffAt_wirtingerZ {f : ℂ → E} {z : ℂ} {m n : WithTop ℕ∞}
-    (hf : ContDiffAt ℝ n f z) (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (wirtingerZ f) z := by
-  have h (v : ℂ) : ContDiffAt ℝ m (fun w ↦ fderiv ℝ f w v) z :=
-    (hf.fderiv_right hmn).clm_apply contDiffAt_const
-  rw [funext (wirtingerZ_eq_fderiv_smul f)]
-  exact ((h 1).sub ((h I).const_smul I)).const_smul (2 : ℂ)⁻¹
+    (hf : ContDiffAt ℝ n f z) (hmn : m + 1 ≤ n) : ContDiffAt ℝ m (wirtingerZ f) z :=
+  hf.wirtingerDeriv_apply hmn 1
 
 /-- Smoothness loss by one order for `wirtingerBarZ` at a `C^n` point. -/
 theorem contDiffAt_wirtingerBarZ {f : ℂ → E} {z : ℂ} {m n : WithTop ℕ∞}
@@ -195,7 +207,7 @@ theorem contDiffAt_wirtingerBarZ {f : ℂ → E} {z : ℂ} {m n : WithTop ℕ∞
 theorem contDiffOn_wirtingerZ_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) {f : ℂ → E}
     {m n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f Ω) (hmn : m + 1 ≤ n) :
     ContDiffOn ℝ m (wirtingerZ f) Ω :=
-  fun _ hz ↦ (contDiffAt_wirtingerZ (hf.contDiffAt (hΩ.mem_nhds hz)) hmn).contDiffWithinAt
+  hf.wirtingerDeriv_apply_of_isOpen hΩ hmn 1
 
 /-- Smoothness of `wirtingerBarZ` on an open set. -/
 theorem contDiffOn_wirtingerBarZ_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω) {f : ℂ → E}

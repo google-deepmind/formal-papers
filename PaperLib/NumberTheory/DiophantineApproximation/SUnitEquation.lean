@@ -5,7 +5,6 @@ public import PaperLib.NumberTheory.UnitEquation.SubsumPartition
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.GroupTheory.Torsion
 
-import PaperLib.Meta.Megatheorem
 import PaperLib.NumberTheory.DiophantineApproximation.EssUnitProof
 import Mathlib.Data.Nat.Prime.Infinite
 import Mathlib.Data.Set.Card
@@ -69,7 +68,7 @@ Thue–Mahler equations.
   `TauCeti.NumberTheory.UnitEquation.Thue.Mahler`.
 -/
 
-@[expose] public section
+public section
 
 open IsDedekindDomain NumberField Rat.HeightOneSpectrum
 open scoped NumberField Polynomial
@@ -83,7 +82,7 @@ section HasMulRankLe
 /-- A subgroup `G` of a group `M` has *multiplicative (division-group) rank at most `r`* if there
 exists a finite subset `S ⊆ G` of cardinality at most `r` such that every element of `G` has a
 positive power lying in `Subgroup.closure S`. -/
-def HasMulRankLe {M : Type*} [Group M] (G : Subgroup M) (r : ℕ) : Prop :=
+@[expose] def HasMulRankLe {M : Type*} [Group M] (G : Subgroup M) (r : ℕ) : Prop :=
   ∃ S : Finset M, (S : Set M) ⊆ G ∧ S.card ≤ r ∧
     ∀ g ∈ G, ∃ k : ℕ, 0 < k ∧ g ^ k ∈ Subgroup.closure (S : Set M)
 
@@ -219,10 +218,11 @@ theorem HasMulRankLe.ratSUnits_filter_prime (S : Finset ℕ) :
       {v : HeightOneSpectrum (𝓞 ℚ) | (primesEquiv v : ℕ) ∈ S} =
         {v : HeightOneSpectrum (𝓞 ℚ) | (primesEquiv v : ℕ) ∈ Sp} := by
     ext v
-    simp [Sp, (primesEquiv v).2]
+    simp [Sp, (primesEquiv v).property]
   rw [hset]
   let gen : Finset ℚˣ :=
-    Sp.attach.image fun p ↦ Units.mk0 (p.1 : ℚ) (Nat.cast_ne_zero.mpr (hSp p.1 p.2).ne_zero)
+    Sp.attach.image fun p ↦ Units.mk0 (p.val : ℚ) (Nat.cast_ne_zero.mpr
+        (hSp p.val p.property).ne_zero)
   refine ⟨gen, ?_, Finset.card_image_le.trans (by simp [Sp]), ?_⟩
   · intro u hu
     simp only [gen, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach,
@@ -236,7 +236,8 @@ theorem HasMulRankLe.ratSUnits_filter_prime (S : Finset ℕ) :
     have hε2 : (ε : ℚ) ^ 2 = 1 := by
       rcases Int.units_eq_one_or ε with rfl | rfl <;> norm_num
     have hx2 : x ^ 2 = ∏ p : Sp,
-        (Units.mk0 (p.1 : ℚ) (Nat.cast_ne_zero.mpr (hSp p.1 p.2).ne_zero)) ^ (2 * z p) := by
+        (Units.mk0 (p.val : ℚ) (Nat.cast_ne_zero.mpr (hSp p.val p.property).ne_zero)) ^
+            (2 * z p) := by
       apply Units.ext
       calc ((x ^ 2 : ℚˣ) : ℚ)
         _ = (x : ℚ) ^ 2 := by simp
@@ -247,7 +248,8 @@ theorem HasMulRankLe.ratSUnits_filter_prime (S : Finset ℕ) :
               refine Finset.prod_congr rfl fun p _ ↦ ?_
               rw [← zpow_natCast, ← zpow_mul, mul_comm, Nat.cast_ofNat]
         _ = ((∏ p : Sp,
-              (Units.mk0 (p.1 : ℚ) (Nat.cast_ne_zero.mpr (hSp p.1 p.2).ne_zero)) ^ (2 * z p) :
+              (Units.mk0 (p.val : ℚ) (Nat.cast_ne_zero.mpr (hSp p.val p.property).ne_zero)) ^
+                  (2 * z p) :
                 ℚˣ) : ℚ) := by
               rw [← Units.coeHom_apply, map_prod]
               simp
@@ -328,7 +330,7 @@ section Bound
 /-- The Evertse–Schlickewei–Schmidt (2002) uniform upper bound
 `exp((6 * n) ^ (3 * n) * (r + 1))` on the number of nondegenerate solutions to
 `a₁ x₁ + ⋯ + aₙ xₙ = 1` in a multiplicative subgroup of `(Fˣ)ⁿ` of rank at most `r`. -/
-noncomputable def evertseSchlickeweiBound (n r : ℕ) : ℝ :=
+@[expose] noncomputable def evertseSchlickeweiBound (n r : ℕ) : ℝ :=
   Real.exp (((6 * n : ℕ) : ℝ) ^ (3 * n) * ((r : ℝ) + 1))
 
 /-- Explicit defining formula for `TauCeti.evertseSchlickeweiBound`. -/
@@ -538,16 +540,16 @@ theorem evertseSchlickeweiSchmidt_sharpness_charP :
     simpa [G] using (RatFunc.hasMulRankLe_frobeniusUnitSubgroup (ZMod 2)).pi (ι := Fin 2)
   refine ⟨hrank, ?_⟩
   let f : ℕ → Fin 2 → (RatFunc (ZMod 2))ˣ :=
-    fun r ↦ ![(RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).1.1,
-      (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).2.1]
+    fun r ↦ ![(RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).1.val,
+      (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).2.val]
   have hf_mem : ∀ r : ℕ,
       f r ∈ {x : Fin 2 → (RatFunc (ZMod 2))ˣ |
         x ∈ G ∧ IsNondegenerateSolution ![1, 1] (fun i ↦ (x i : RatFunc (ZMod 2)))} := by
     intro r
     refine ⟨fun i _ ↦ ?_, ?_⟩
     · fin_cases i
-      · exact (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).1.2
-      · exact (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).2.2
+      · exact (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).1.property
+      · exact (RatFunc.frobeniusSolutionPair (ZMod 2) 2 r).2.property
     · have hsol := RatFunc.isNondegenerateSolution_frobeniusSolutionPair (k := ZMod 2)
         Nat.prime_two r
       convert hsol using 1
@@ -677,7 +679,7 @@ theorem hasFiniteNondegenerateSolutions_of_hasMulRankLe {F : Type*} [Field F] [C
   refine Set.Finite.of_finite_image (f := incl) ?_ hinj.injOn
   refine hfin.subset ?_
   rintro _ ⟨x, hx, rfl⟩
-  exact ⟨fun i _ ↦ (x i).2, hx⟩
+  exact ⟨fun i _ ↦ (x i).property, hx⟩
 
 /-- Every finitely generated subgroup `Γ ≤ Fˣ` of a characteristic-zero field `F` satisfies
 `TauCeti.HasFiniteNondegenerateSolutions Γ n` for every arity `n : ℕ`. -/

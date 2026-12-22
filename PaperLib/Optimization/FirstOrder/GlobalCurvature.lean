@@ -46,6 +46,11 @@ scale `Optimization.globalCurvatureScale` ($L_f$) used for shifted upper quadrat
   `Optimization.globalCurvatureBound_smul_le_of_convexOn`,
   `Optimization.strictMonoOn_globalCurvatureBound_of_convexOn`,
   `Optimization.tendsto_globalCurvatureBound_atTop`.
+
+## References
+
+* Yurii Nesterov, *Universal Complexity Bounds for Universal Gradient Methods in Nonlinear
+  Optimization*, arXiv:2509.20902 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

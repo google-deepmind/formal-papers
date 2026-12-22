@@ -77,6 +77,8 @@ predicate:
   DOI: 10.1093/imrn/rnn153
 - M. Aguiar and F. Ardila, *Hopf Monoids and Generalized Permutahedra*, Mem. Amer. Math. Soc.
   (2023), DOI: 10.1090/memo/1437
+* Michael Borinsky, *Tropical Monte Carlo quadrature for Feynman integrals*, arXiv:2008.12310
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,7 +300,7 @@ theorem mem_weylChamber_iff {V : Type*} {n : ℕ} {σ : Fin n ≃ V} {y : Euclid
   carrier := weylChamber σ
   zero_mem' _ _ _ := le_rfl
   add_mem' hx hy _ _ hij := add_le_add (hx hij) (hy hij)
-  smul_mem' c _ hy _ _ hij := mul_le_mul_of_nonneg_left (hy hij) c.2
+  smul_mem' c _ hy _ _ hij := mul_le_mul_of_nonneg_left (hy hij) c.val_nonneg
 
 /-- Underlying set of `weylChamberPointedCone σ`. -/
 @[simp, norm_cast]
@@ -373,7 +375,8 @@ theorem eq_sum_braidRayGen_add_smul_allOnes {V : Type*} {m : ℕ} (σ : Fin (m +
     split_ifs <;> ring
   simp_rw [hterm, ← Finset.sum_filter]
   let emb : ↥(Finset.Ico i.val m) ↪ Fin m :=
-    ⟨fun k ↦ ⟨k.1, (Finset.mem_Ico.mp k.2).2⟩, fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)⟩
+    ⟨fun k ↦ ⟨k.val, (Finset.mem_Ico.mp k.property).2⟩, fun _ _ h ↦ Subtype.ext
+        (congrArg Fin.val h)⟩
   have hfilter : Finset.univ.filter (fun k : Fin m ↦ i.val ≤ k.val) =
       (Finset.Ico i.val m).attach.map emb := by
     ext k
@@ -383,17 +386,17 @@ theorem eq_sum_braidRayGen_add_smul_allOnes {V : Type*} {m : ℕ} (σ : Fin (m +
       fun ⟨a, ha, hka⟩ ↦ by rw [← hka]; exact ha.1⟩
   rw [hfilter, Finset.sum_map]
   have hsum_Ico : ∑ k ∈ (Finset.Ico i.val m).attach,
-      (y (σ ⟨k.1, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.2).2⟩) -
-        y (σ ⟨k.1 + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.2).2⟩)) =
+      (y (σ ⟨k.val, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.property).2⟩) -
+        y (σ ⟨k.val + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.property).2⟩)) =
       y (σ i) - y (σ (Fin.last m)) := by
     let g : ℕ → ℝ := fun r ↦ if hr : r < m + 1 then y (σ ⟨r, hr⟩) else 0
     have hcongr : ∑ k ∈ (Finset.Ico i.val m).attach,
-        (y (σ ⟨k.1, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.2).2⟩) -
-          y (σ ⟨k.1 + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.2).2⟩)) =
+        (y (σ ⟨k.val, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.property).2⟩) -
+          y (σ ⟨k.val + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.property).2⟩)) =
         ∑ r ∈ Finset.Ico i.val m, (g r - g (r + 1)) := by
       rw [← Finset.sum_attach (Finset.Ico i.val m) fun r ↦ g r - g (r + 1)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk := (Finset.mem_Ico.mp k.2).2
+      have hk := (Finset.mem_Ico.mp k.property).2
       have hk1 : (k : ℕ) < m + 1 := Nat.lt_succ_of_lt hk
       have hk2 : (k : ℕ) + 1 < m + 1 := Nat.succ_lt_succ hk
       simp only [g, dite_eq_left hk1, dite_eq_left hk2]
@@ -412,8 +415,8 @@ theorem eq_sum_braidRayGen_add_smul_allOnes {V : Type*} {m : ℕ} (σ : Fin (m +
   rw [show (∑ k ∈ (Finset.Ico i.val m).attach,
       (y (σ (emb k).castSucc) - y (σ (emb k).succ))) =
       ∑ k ∈ (Finset.Ico i.val m).attach,
-        (y (σ ⟨k.1, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.2).2⟩) -
-          y (σ ⟨k.1 + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.2).2⟩)) from rfl,
+        (y (σ ⟨k.val, Nat.lt_succ_of_lt (Finset.mem_Ico.mp k.property).2⟩) -
+          y (σ ⟨k.val + 1, Nat.succ_lt_succ (Finset.mem_Ico.mp k.property).2⟩)) from rfl,
     hsum_Ico, sub_add_cancel]
 
 /-- Conic characterization of `weylChamber σ`: `y ∈ weylChamber σ` iff `y` is a nonnegative

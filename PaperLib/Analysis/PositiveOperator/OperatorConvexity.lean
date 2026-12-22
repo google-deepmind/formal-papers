@@ -69,6 +69,12 @@ functional calculus, and Hirzallah–Kittaneh operator Young norm inequalities:
 * `ContinuousLinearMap.norm_comp_le_norm_rpow_modulus_add`
 * `ContinuousLinearMap.exists_rpow_three_not_convexOn_finTwo`
 * `ContinuousLinearMap.exists_norm_comp_lt_half_norm_sq_add_sq_finTwo`
+
+## References
+
+* M. H. M Rashid, Feras Bani-Ahmad, *An estimate for the numerical radius of the Hilbert space
+  operators and a numerical radius inequality*, arXiv:2307.11135 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -122,6 +128,7 @@ private lemma convexOn_cfc_rpowIntegrand₁₂ {A : Type*} [CStarAlgebra A] [Par
       fun x : A ↦ t⁻¹ • x + t • Ring.inverse (algebraMap ℝ A t + x) - 1 by
     ext x; simp [sub_eq_add_neg, add_assoc, add_comm, add_left_comm]] at hsum
 
+open scoped ComplexOrder in
 private lemma convexOn_cfcₙ_rpowIntegrand₁₂ {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
     [StarOrderedRing A] (p : ℝ) {t : ℝ} (ht : 0 < t) :
     ConvexOn ℝ (Set.Ici (0 : A)) (cfcₙ (Real.rpowIntegrand₁₂ p t)) := by

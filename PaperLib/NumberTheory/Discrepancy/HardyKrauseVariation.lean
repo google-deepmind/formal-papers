@@ -26,6 +26,12 @@ standard Lean axioms.
   `ℝ≥0∞`-valued Vitali variation and Hardy--Krause variation, subbox additivity bound, uniform
   oscillation bound $|f(x) - f(1)| \le V_{\mathrm{HK}}(f)$, equivalence with Mathlib's
   `eVariationOn` on $[0, 1]$ in dimension $1$, and exact evaluation on $\prod_i x_i$.
+
+## References
+
+* Jasmin Fiedler, Michael Gnewuch, Christian Weiß, *New Bounds for the Extreme and the Star
+  Discrepancy of Double-Infinite Matrices*, arXiv:2305.04686 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -369,16 +375,16 @@ theorem alternatingDiff_eq_sum_subgrid {ι : Type*} [Fintype ι] [DecidableEq ι
   have hmain : ∀ (s : Finset ι) (a' b' : ι → ℝ),
       (∀ i ∈ s, p i 0 = a' i ∧ p i (Fin.last (m i)) = b' i) →
       alternatingDiff f a' b' =
-        ∑ cell : (i : s) → Fin (m i.1),
+        ∑ cell : (i : s) → Fin (m i.val),
           alternatingDiff f
             (fun i ↦ if h : i ∈ s then p i (cell ⟨i, h⟩).castSucc else a' i)
             (fun i ↦ if h : i ∈ s then p i (cell ⟨i, h⟩).succ else b' i) := by
     intro s
     refine Finset.induction_on s ?_ ?_
     · intro a' b' _
-      have : Unique ((i : (∅ : Finset ι)) → Fin (m i.1)) :=
-        ⟨⟨fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩,
-          fun x ↦ by ext i; exact (Finset.notMem_empty i.1 i.2).elim⟩
+      have : Unique ((i : (∅ : Finset ι)) → Fin (m i.val)) :=
+        ⟨⟨fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩,
+          fun x ↦ by ext i; exact (Finset.notMem_empty i.val i.property).elim⟩
       rw [Fintype.sum_unique]; simp
     · intro i₀ s hi₀ ih a' b' hend
       have hi₀_end := hend i₀ (Finset.mem_insert_self i₀ s)
@@ -386,7 +392,7 @@ theorem alternatingDiff_eq_sum_subgrid {ι : Type*} [Fintype ι] [DecidableEq ι
       have step : ∀ k : Fin (m i₀),
           alternatingDiff f (Function.update a' i₀ (p i₀ k.castSucc))
             (Function.update b' i₀ (p i₀ k.succ)) =
-          ∑ cell : (i : s) → Fin (m i.1),
+          ∑ cell : (i : s) → Fin (m i.val),
             alternatingDiff f
               (fun i ↦ if h : i ∈ s then p i (cell ⟨i, h⟩).castSucc
                 else Function.update a' i₀ (p i₀ k.castSucc) i)
@@ -397,8 +403,8 @@ theorem alternatingDiff_eq_sum_subgrid {ι : Type*} [Fintype ι] [DecidableEq ι
           simpa [Function.update_of_ne hne] using hend i (Finset.mem_insert_of_mem hi)
       simp_rw [step]
       rw [← Fintype.sum_prod_type']
-      let e : Fin (m i₀) × ((i : s) → Fin (m i.1)) ≃
-          ((i : (insert i₀ s : Finset ι)) → Fin (m i.1)) :=
+      let e : Fin (m i₀) × ((i : s) → Fin (m i.val)) ≃
+          ((i : (insert i₀ s : Finset ι)) → Fin (m i.val)) :=
         { toFun := fun ⟨k, c⟩ ⟨i, hi⟩ ↦
             if h : i = i₀ then h ▸ k else c ⟨i, (Finset.mem_insert.mp hi).resolve_left h⟩
           invFun := fun c ↦
@@ -407,7 +413,7 @@ theorem alternatingDiff_eq_sum_subgrid {ι : Type*} [Fintype ι] [DecidableEq ι
             ext
             · simp
             · rename_i i
-              have hne : i.1 ≠ i₀ := fun heq ↦ hi₀ (heq ▸ i.2)
+              have hne : i.val ≠ i₀ := fun heq ↦ hi₀ (heq ▸ i.property)
               simp only [hne, ↓reduceDIte]
           right_inv := fun c ↦ by
             ext ⟨i, hi⟩
@@ -421,9 +427,9 @@ theorem alternatingDiff_eq_sum_subgrid {ι : Type*} [Fintype ι] [DecidableEq ι
       · subst h1; simp [e, hi₀]
       · by_cases h2 : i ∈ s <;> simp [e, h1, h2]
   rw [hmain Finset.univ a b fun i _ ↦ ⟨h0 i, h1 i⟩]
-  let e : ((i : (Finset.univ : Finset ι)) → Fin (m i.1)) ≃ (∀ i : ι, Fin (m i)) :=
+  let e : ((i : (Finset.univ : Finset ι)) → Fin (m i.val)) ≃ (∀ i : ι, Fin (m i)) :=
     { toFun := fun c i ↦ c ⟨i, Finset.mem_univ i⟩
-      invFun := fun c i ↦ c i.1
+      invFun := fun c i ↦ c i.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   refine Fintype.sum_equiv e _ _ fun c ↦ ?_
@@ -450,14 +456,14 @@ theorem faceRestrict_def {ι : Type*} [DecidableEq ι] (f : (ι → ℝ) → ℝ
 
 private lemma alternatingDiff_faceSlice_eq_on {ι : Type*} [DecidableEq ι]
     (f : (ι → ℝ) → ℝ) (u : Finset ι) (a b : ι → ℝ) :
-    alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.1) (fun i : u ↦ b i.1) =
+    alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.val) (fun i : u ↦ b i.val) =
       alternatingDiffOn u f a b := by
   rw [alternatingDiff_def, alternatingDiffOn]
   let e : Finset u ≃ {t : Finset ι // t ∈ u.powerset} :=
     { toFun := fun s ↦ ⟨s.map ⟨Subtype.val, Subtype.val_injective⟩,
         Finset.mem_powerset.mpr fun i hi ↦ by
           rcases Finset.mem_map.mp hi with ⟨⟨j, hj⟩, _, rfl⟩; exact hj⟩
-      invFun := fun ⟨t, _⟩ ↦ Finset.univ.filter fun i : u ↦ i.1 ∈ t
+      invFun := fun ⟨t, _⟩ ↦ Finset.univ.filter fun i : u ↦ i.val ∈ t
       left_inv := fun s ↦ by ext ⟨i, hi⟩; simp
       right_inv := fun ⟨t, ht⟩ ↦ by
         ext i; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -466,9 +472,9 @@ private lemma alternatingDiff_faceSlice_eq_on {ι : Type*} [DecidableEq ι]
           fun hi ↦ ⟨i, Finset.mem_powerset.mp ht hi, hi, rfl⟩⟩ }
   rw [← Finset.sum_coe_sort u.powerset]
   refine Fintype.sum_equiv e _ _ fun s ↦ ?_
-  have hmem : ∀ (s : Finset u) (i : ι), i ∈ (e s).1 ↔ ∃ h : i ∈ u, ⟨i, h⟩ ∈ s := fun s i ↦ by
+  have hmem : ∀ (s : Finset u) (i : ι), i ∈ (e s).val ↔ ∃ h : i ∈ u, ⟨i, h⟩ ∈ s := fun s i ↦ by
     simp [e]
-  have hcard : (Finset.univ \ s).card = (u \ (e s).1).card := by
+  have hcard : (Finset.univ \ s).card = (u \ (e s).val).card := by
     rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
     congr 1; ext i
     simp only [Finset.mem_map, Finset.mem_sdiff, Finset.mem_univ, true_and,
@@ -484,7 +490,7 @@ private lemma sub_eq_sum_nonempty_alternatingDiff_faceSlice {ι : Type*} [Fintyp
     (f : (ι → ℝ) → ℝ) (a b : ι → ℝ) :
     f b - f a =
       ∑ u ∈ (Finset.univ : Finset (Finset ι)).filter Finset.Nonempty,
-        alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.1) (fun i : u ↦ b i.1) := by
+        alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.val) (fun i : u ↦ b i.val) := by
   have h := sum_alternatingDiffOn_powerset (Finset.univ : Finset ι) f a b
   simp only [Finset.powerset_univ, Finset.mem_univ, ↓reduceIte] at h
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun u : Finset ι ↦ u.Nonempty)] at h
@@ -502,27 +508,27 @@ theorem eq_one_add_sum_alternatingDiff_faceRestrict {ι : Type*} [Fintype ι] [D
     f a = f 1 +
       ∑ u ∈ (Finset.univ : Finset (Finset ι)).filter Finset.Nonempty,
         (-1 : ℝ) ^ u.card *
-          alternatingDiff (faceRestrict f u) (fun i : u ↦ a i.1) (fun _ : u ↦ 1) := by
+          alternatingDiff (faceRestrict f u) (fun i : u ↦ a i.val) (fun _ : u ↦ 1) := by
   have h := sub_eq_sum_nonempty_alternatingDiff_faceSlice f 1 a
   have hswap : ∀ u : Finset ι,
-      alternatingDiff (faceRestrict f u) (fun _ : u ↦ 1) (fun i : u ↦ a i.1) =
+      alternatingDiff (faceRestrict f u) (fun _ : u ↦ 1) (fun i : u ↦ a i.val) =
         (-1 : ℝ) ^ u.card *
-          alternatingDiff (faceRestrict f u) (fun i : u ↦ a i.1) (fun _ : u ↦ 1) := fun u ↦ by
+          alternatingDiff (faceRestrict f u) (fun i : u ↦ a i.val) (fun _ : u ↦ 1) := fun u ↦ by
     simpa [Fintype.card_coe] using
-      alternatingDiff_swap (faceRestrict f u) (fun i : u ↦ a i.1) (fun _ : u ↦ 1)
+      alternatingDiff_swap (faceRestrict f u) (fun i : u ↦ a i.val) (fun _ : u ↦ 1)
   change f a - f 1 = ∑ u ∈ (Finset.univ : Finset (Finset ι)).filter Finset.Nonempty,
-    alternatingDiff (faceRestrict f u) (fun _ : u ↦ 1) (fun i : u ↦ a i.1) at h
+    alternatingDiff (faceRestrict f u) (fun _ : u ↦ 1) (fun i : u ↦ a i.val) at h
   simp_rw [hswap] at h
   linarith
 
 private lemma alternatingDiff_faceSlice_eq_sum_faceRestrict {ι : Type*} [Fintype ι]
     [DecidableEq ι] (f : (ι → ℝ) → ℝ) (u : Finset ι) (a z : ι → ℝ) :
-    alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.1) (fun i : u ↦ z i.1) =
+    alternatingDiff (faceSlice f u a) (fun i : u ↦ a i.val) (fun i : u ↦ z i.val) =
       ∑ w ∈ (Finset.univ \ u).powerset,
         (-1 : ℝ) ^ w.card *
           alternatingDiff (faceRestrict f (u ∪ w))
-            (fun i : (u ∪ w : Finset ι) ↦ a i.1)
-            (fun i : (u ∪ w : Finset ι) ↦ if i.1 ∈ u then z i.1 else 1) := by
+            (fun i : (u ∪ w : Finset ι) ↦ a i.val)
+            (fun i : (u ∪ w : Finset ι) ↦ if i.val ∈ u then z i.val else 1) := by
   rw [alternatingDiff_faceSlice_eq_on]
   let g : (ι → ℝ) → ℝ := fun y ↦
     alternatingDiffOn u (fun x ↦ f (fun i ↦ if i ∈ u then x i else y i)) a z
@@ -540,10 +546,11 @@ private lemma alternatingDiff_faceSlice_eq_sum_faceRestrict {ι : Type*} [Fintyp
   have hswap : alternatingDiffOn w g 1 a = (-1 : ℝ) ^ w.card *
       alternatingDiffOn w (fun y ↦ g (fun i ↦ if i ∈ w then y i else 1)) a 1 := by
     have h1 : alternatingDiffOn w g 1 a =
-        alternatingDiff (faceSlice g w 1) (fun i : w ↦ (1 : ι → ℝ) i.1) (fun i : w ↦ a i.1) :=
+        alternatingDiff (faceSlice g w 1) (fun i : w ↦ (1 : ι → ℝ) i.val) (fun i : w ↦ a i.val) :=
       (alternatingDiff_faceSlice_eq_on g w 1 a).symm
     rw [h1, alternatingDiff_swap]
-    have h2 : alternatingDiff (faceSlice g w 1) (fun i : w ↦ a i.1) (fun i : w ↦ (1 : ι → ℝ) i.1) =
+    have h2 : alternatingDiff (faceSlice g w 1) (fun i : w ↦ a i.val) (fun i : w ↦ (1 : ι →
+        ℝ) i.val) =
         alternatingDiffOn w (fun y ↦ g (fun i ↦ if i ∈ w then y i else 1)) a 1 := by
       have hfs : faceSlice g w 1 =
           faceSlice (fun y ↦ g (fun i ↦ if i ∈ w then y i else 1)) w a := by
@@ -553,7 +560,7 @@ private lemma alternatingDiff_faceSlice_eq_sum_faceRestrict {ι : Type*} [Fintyp
   rw [hswap]; congr 1
   let b' : ι → ℝ := fun i ↦ if i ∈ u then z i else 1
   have hface : alternatingDiff (faceRestrict f (u ∪ w))
-      (fun i : (u ∪ w : Finset ι) ↦ a i.1) (fun i : (u ∪ w : Finset ι) ↦ b' i.1) =
+      (fun i : (u ∪ w : Finset ι) ↦ a i.val) (fun i : (u ∪ w : Finset ι) ↦ b' i.val) =
       alternatingDiffOn (u ∪ w) (fun x ↦ f (fun i ↦ if i ∈ u ∪ w then x i else 1)) a b' := by
     have hfs : faceRestrict f (u ∪ w) =
         faceSlice (fun x ↦ f (fun i ↦ if i ∈ u ∪ w then x i else 1)) (u ∪ w) a := by
@@ -581,8 +588,8 @@ theorem sub_eq_sum_alternatingDiff_faceRestrict {ι : Type*} [Fintype ι] [Decid
         ∑ w ∈ (Finset.univ \ u).powerset,
           (-1 : ℝ) ^ w.card *
             alternatingDiff (faceRestrict f (u ∪ w))
-              (fun i : (u ∪ w : Finset ι) ↦ a i.1)
-              (fun i : (u ∪ w : Finset ι) ↦ if i.1 ∈ u then b i.1 else 1) := by
+              (fun i : (u ∪ w : Finset ι) ↦ a i.val)
+              (fun i : (u ∪ w : Finset ι) ↦ if i.val ∈ u then b i.val else 1) := by
   rw [sub_eq_sum_nonempty_alternatingDiff_faceSlice f a b]
   exact Finset.sum_congr rfl fun u _ ↦ alternatingDiff_faceSlice_eq_sum_faceRestrict f u a b
 
@@ -960,22 +967,23 @@ theorem sum_abs_alternatingDiff_subboxes_le_gridVariation {ι α : Type*} [Finty
     by_cases hlt : ∀ i, a k i < b k i
     · choose jA hjA using hnodeA k hk
       choose jB hjB using hnodeB k hk
-      have hjlt : ∀ i, (jA i).1 < (jB i).1 := fun i ↦
+      have hjlt : ∀ i, (jA i).val < (jB i).val := fun i ↦
         (G i).strictMono.lt_iff_lt.mp (by rw [hjA i, hjB i]; exact hlt i)
-      let p : ∀ i : ι, Fin (((jB i).1 - (jA i).1) + 1) → ℝ := fun i r ↦
-        (G i).pts ⟨(jA i).1 + r.1, by have := (jB i).2; have := r.2; have := hjlt i; omega⟩
+      let p : ∀ i : ι, Fin (((jB i).val - (jA i).val) + 1) → ℝ := fun i r ↦
+        (G i).pts ⟨(jA i).val + r.val, by
+          have := (jB i).isLt; have := r.isLt; have := hjlt i; omega⟩
       have h0 : ∀ i, p i 0 = a k i := fun i ↦ by
         rw [← hjA i]; dsimp only [p]; congr 1
-      have h1 : ∀ i, p i (Fin.last ((jB i).1 - (jA i).1)) = b k i := fun i ↦ by
+      have h1 : ∀ i, p i (Fin.last ((jB i).val - (jA i).val)) = b k i := fun i ↦ by
         rw [← hjB i]; dsimp only [p]; congr 1; exact Fin.ext (Nat.add_sub_cancel' (hjlt i).le)
-      rw [alternatingDiff_eq_sum_subgrid f (a k) (b k) (fun i ↦ (jB i).1 - (jA i).1) p h0 h1]
+      rw [alternatingDiff_eq_sum_subgrid f (a k) (b k) (fun i ↦ (jB i).val - (jA i).val) p h0 h1]
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      let emb : (∀ i : ι, Fin ((jB i).1 - (jA i).1)) ↪ (∀ i : ι, Fin (G i).len) :=
-        ⟨fun c i ↦ ⟨(jA i).1 + (c i).1, by
-            have := (jB i).2; have := (c i).2; have := hjlt i; omega⟩,
+      let emb : (∀ i : ι, Fin ((jB i).val - (jA i).val)) ↪ (∀ i : ι, Fin (G i).len) :=
+        ⟨fun c i ↦ ⟨(jA i).val + (c i).val, by
+            have := (jB i).isLt; have := (c i).isLt; have := hjlt i; omega⟩,
          fun c₁ c₂ heq ↦ by
           ext i; have hval := congrArg Fin.val (congrFun heq i); dsimp only at hval; omega⟩
-      have hmap : ∑ c : ∀ i : ι, Fin ((jB i).1 - (jA i).1),
+      have hmap : ∑ c : ∀ i : ι, Fin ((jB i).val - (jA i).val),
           |alternatingDiff f (fun i ↦ p i (c i).castSucc) (fun i ↦ p i (c i).succ)| =
           ∑ cell ∈ Finset.univ.map emb, |alternatingDiff f (gridLo G cell) (gridHi G cell)| := by
         rw [Finset.sum_map]
@@ -987,10 +995,10 @@ theorem sum_abs_alternatingDiff_subboxes_le_gridVariation {ι α : Type*} [Finty
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ ?_⟩
       constructor
       · rw [← hjA i, gridLo_apply]
-        exact (G i).strictMono.monotone (by change (jA i).1 ≤ (jA i).1 + (c i).1; omega)
+        exact (G i).strictMono.monotone (by change (jA i).val ≤ (jA i).val + (c i).val; omega)
       · rw [← hjB i, gridHi_apply]
         exact (G i).strictMono.monotone (by
-          change (jA i).1 + (c i).1 + 1 ≤ (jB i).1; have := (c i).2; have := hjlt i; omega)
+          change (jA i).val + (c i).val + 1 ≤ (jB i).val; have := (c i).isLt; have := hjlt i; omega)
     · push Not at hlt; rcases hlt with ⟨i₀, hi₀⟩
       rw [alternatingDiff_eq_zero_of_eq f (le_antisymm (hle k hk i₀) hi₀), abs_zero]
       exact Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
@@ -1033,14 +1041,14 @@ theorem abs_sub_one_le_hardyKrauseVariation {ι : Type*} [Fintype ι] [Decidable
     |f x - f 1| ≤ (hardyKrauseVariation f).toReal := by
   have hexp := eq_one_add_sum_alternatingDiff_faceRestrict f x
   rw [show f x - f 1 = ∑ u ∈ (Finset.univ : Finset (Finset ι)).filter Finset.Nonempty,
-      (-1 : ℝ) ^ u.card * alternatingDiff (faceRestrict f u) (fun i : u ↦ x i.1) (fun _ : u ↦ 1)
+      (-1 : ℝ) ^ u.card * alternatingDiff (faceRestrict f u) (fun i : u ↦ x i.val) (fun _ : u ↦ 1)
     by linarith, hardyKrauseVariation_toReal hf]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u hu ↦ ?_)
   rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
     ← ENNReal.ofReal_le_iff_le_toReal
       (vitaliVariation_faceRestrict_ne_top hf (Finset.mem_filter.mp hu).2)]
   exact ofReal_abs_alternatingDiff_le_vitaliVariation (faceRestrict f u)
-    (fun i ↦ hx i.1) (fun _ ↦ ⟨zero_le_one, le_rfl⟩) (fun i ↦ (hx i.1).2)
+    (fun i ↦ hx i.val) (fun _ ↦ ⟨zero_le_one, le_rfl⟩) (fun i ↦ (hx i.val).2)
 
 /-- In dimension $1$, `vitaliVariation` coincides with Mathlib's `eVariationOn` on $[0, 1]$. -/
 theorem vitaliVariation_fin_one_eq_eVariationOn (g : ℝ → ℝ) :
@@ -1076,13 +1084,13 @@ theorem vitaliVariation_fin_one_eq_eVariationOn (g : ℝ → ℝ) :
       (H.len, ⟨u, hu_mono, hu_mem⟩)
     refine le_trans ?_ (le_iSup
       (fun q : ℕ × {v : ℕ → ℝ // Monotone v ∧ ∀ i, v i ∈ Set.Icc (0 : ℝ) 1} ↦
-        ∑ i ∈ Finset.range q.1, edist (g (q.2.1 (i + 1))) (g (q.2.1 i))) p)
+        ∑ i ∈ Finset.range q.1, edist (g (q.2.val (i + 1))) (g (q.2.val i))) p)
     have hrng : ∑ k : Fin H.len, ENNReal.ofReal |g (H.pts k.succ) - g (H.pts k.castSucc)| =
         ∑ k ∈ Finset.range H.len, edist (g (u (k + 1))) (g (u k)) := by
       rw [← Fin.sum_univ_eq_sum_range (fun k ↦ edist (g (u (k + 1))) (g (u k))) H.len]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [edist_dist, Real.dist_eq]; congr 2; dsimp only [u]
-      simp [k.2.le, Nat.succ_le_of_lt k.2]; rfl
+      simp [k.isLt.le, Nat.succ_le_of_lt k.isLt]; rfl
     exact le_of_eq hrng
   · rw [eVariationOn]; refine iSup_le fun ⟨n, ⟨u, hu_mono, hu_mem⟩⟩ ↦ ?_
     let S : Finset ℝ := (Finset.range (n + 1)).image u
@@ -1165,7 +1173,7 @@ theorem hardyKrauseVariation_cornerVolume (d : ℕ) :
   congr 1
   have hEq : (Finset.univ : Finset (Finset (Fin d))).filter Finset.Nonempty =
       Finset.univ.erase ∅ := by
-    ext u; simp [Finset.nonempty_iff_ne_empty]
+    ext u; simp [Finset.ne_empty_iff_nonempty]
   rw [hEq, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_finset,
     Fintype.card_fin]
 

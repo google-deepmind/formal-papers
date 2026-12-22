@@ -13,9 +13,11 @@ import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.RingTheory.Etale.Field
 import TauCeti.RingTheory.TensorProduct.IsDomain
+import TauCeti.RingTheory.TotallySplit
 import TauCeti.RingTheory.WeilRestriction.Splitting
 
 /-!
@@ -61,6 +63,8 @@ twist $X_0^4 + X_1^4 = t$ admits no $\mathbb{C}(t)$-rational point.
 
 - [FJ08] M. D. Fried and M. Jarden, *Field Arithmetic*, 3rd ed., Ergebnisse der Mathematik und
   ihrer Grenzgebiete 3. Folge, Vol. 11, Springer, 2008.
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -117,23 +121,24 @@ private theorem exists_clear_poly_denom {R F : Type*} [CommRing R] [IsDomain R] 
       Polynomial.C (algebraMap R F r0) * f = g.map (algebraMap R F) := by
   classical
   let m0 := IsLocalization.commonDenom (nonZeroDivisors R) f.support f.coeff
-  let g : Polynomial R := ∑ j ∈ f.support.attach, Polynomial.monomial j.1
+  let g : Polynomial R := ∑ j ∈ f.support.attach, Polynomial.monomial j.val
     (IsLocalization.integerMultiple (nonZeroDivisors R) f.support f.coeff j)
-  refine ⟨g, m0.1, nonZeroDivisors.ne_zero m0.2, ?_⟩
+  refine ⟨g, m0.val, nonZeroDivisors.ne_zero m0.property, ?_⟩
   ext j
   rw [Polynomial.coeff_C_mul, Polynomial.coeff_map]
   by_cases hj : j ∈ f.support
   · have hg_j : g.coeff j =
         IsLocalization.integerMultiple (nonZeroDivisors R) f.support f.coeff ⟨j, hj⟩ := by
       simp only [g, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-      rw [Finset.sum_eq_single ⟨j, hj⟩ (fun k _ hne ↦ ite_eq_right fun h ↦ hne (Subtype.ext h))
+      rw [Finset.sum_eq_single ⟨j, hj⟩
+        (fun k _ hne ↦ ite_eq_right fun h : j = k.val ↦ hne (Subtype.ext h.symm))
         (fun hnot ↦ absurd (Finset.mem_attach _ _) hnot)]
       simp
     rw [hg_j, IsLocalization.map_integerMultiple]
-    exact (Algebra.smul_def m0.1 (f.coeff j)).symm
+    exact (Algebra.smul_def m0.val (f.coeff j)).symm
   · have hg0 : g.coeff j = 0 := by
       simp only [g, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-      exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : k.1 = j ↦ hj (h ▸ k.2)
+      exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : j = k.val ↦ hj (h.symm ▸ k.property)
     rw [Polynomial.notMem_support_iff.mp hj, hg0, mul_zero, map_zero]
 
 private def pacShearMatrix {K : Type*} [CommRing K] {m : ℕ} (c : Fin m → K) :
@@ -180,7 +185,7 @@ private theorem exists_mv_eval_of_forall_curve
     TauCeti.dehomogenize_ne_zero_of_isHomogeneous 0
       (MvPolynomial.homogeneousComponent_isHomogeneous d f)
       (MvPolynomial.homogeneousComponent_totalDegree_ne_zero f hf.ne_zero)
-  obtain ⟨c, hc⟩ := PaperLib.AlgebraicGeometry.exists_eval_ne_zero_of_infinite htop_ne
+  obtain ⟨c, hc⟩ := MvPolynomial.exists_eval_ne_zero htop_ne
   rw [TauCeti.eval_dehomogenize] at hc
   set a : K := MvPolynomial.eval ((0 : Fin (m + 1)).insertNth 1 c)
     (MvPolynomial.homogeneousComponent d f)
@@ -293,7 +298,7 @@ private theorem exists_algHom_of_finiteType_regular_ground
     have hrange_tf : Set.range tf = (t : Set E) := by
       ext x
       simp only [Set.mem_range, tf, Finset.mem_coe]
-      exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (e_t.symm l).2, fun hx ↦ ⟨e_t ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (e_t.symm l).property, fun hx ↦ ⟨e_t ⟨x, hx⟩, by simp⟩⟩
     have htf_indep : AlgebraicIndependent K tf := ht_tb.1.comp e_t.symm e_t.symm.injective
     let Rring := Algebra.adjoin K (Set.range tf)
     let Efield := IntermediateField.adjoin K (Set.range tf)
@@ -318,10 +323,10 @@ private theorem exists_algHom_of_finiteType_regular_ground
       rw [eq_top_iff, ← hα_top, IntermediateField.adjoin_le_iff]
       intro z hz
       rw [Set.mem_singleton_iff] at hz
-      have hm₀_E : (m₀ : E) ∈ Efield := IntermediateField.algebra_adjoin_le_adjoin K _ m₀.2
-      rw [show z = (algebraMap Efield E ⟨m₀.1, hm₀_E⟩)⁻¹ * y by
+      have hm₀_E : (m₀ : E) ∈ Efield := IntermediateField.algebra_adjoin_le_adjoin K _ m₀.property
+      rw [show z = (algebraMap Efield E ⟨m₀.val, hm₀_E⟩)⁻¹ * y by
         rw [hz]
-        change α = (m₀.1)⁻¹ * (m₀.1 * α)
+        change α = (m₀.val)⁻¹ * (m₀.val * α)
         rw [inv_mul_cancel_left₀ hm₀_ne]]
       exact mul_mem (inv_mem (IntermediateField.algebraMap_mem _ _))
         (IntermediateField.subset_adjoin _ _ (Set.mem_singleton y))
@@ -379,7 +384,7 @@ private theorem exists_algHom_of_finiteType_regular_ground
           (Ideal.span_singleton_le_iff_mem _).mpr ((hdvd H).mpr dvd_rfl)
         exact hker hf
     have hφ_inj : Function.Injective φ_E := by
-      rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
+      rw [injective_iff_map_eq_zero]
       intro z hz
       obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective z
       exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ((hdvd f).mp hz))
@@ -390,9 +395,9 @@ private theorem exists_algHom_of_finiteType_regular_ground
     obtain ⟨S_W, hS_W⟩ := Algebra.FiniteType.out (R := K) (A := W)
     choose a_w b_w hb_w ha_w using show ∀ w : S_W,
         ∃ (aw : MvPolynomial (Fin (s + 1)) K) (bw : MvPolynomial (Fin s) K),
-          bw ≠ 0 ∧ MvPolynomial.aeval vE aw = MvPolynomial.aeval tf bw * algebraMap W E w.1 from
+          bw ≠ 0 ∧ MvPolynomial.aeval vE aw = MvPolynomial.aeval tf bw * algebraMap W E w.val from
       fun w ↦ by
-        have hmem : algebraMap W E w.1 ∈ Algebra.adjoin Efield ({y} : Set E) := by
+        have hmem : algebraMap W E w.val ∈ Algebra.adjoin Efield ({y} : Set E) := by
           rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
             (fun z _ ↦ Algebra.IsAlgebraic.isAlgebraic z), hy_top]
           trivial
@@ -402,7 +407,7 @@ private theorem exists_algHom_of_finiteType_regular_ground
           fun h0 ↦ hbR_ne (eqR.symm.injective (by simpa using h0)), ?_⟩
         rw [haeval_eq, (MvPolynomial.finSuccEquiv K s).apply_symm_apply, Polynomial.map_map,
           hcomp_RL, Polynomial.map_id, ← Polynomial.aeval_map_algebraMap Efield y gR, ← hgR,
-          map_mul, Polynomial.aeval_C, show Polynomial.aeval y gE = algebraMap W E w.1 from hgE,
+          map_mul, Polynomial.aeval_C, show Polynomial.aeval y gE = algebraMap W E w.val from hgE,
           ← IsScalarTower.algebraMap_apply Rring Efield E]
         congr 1
         simpa [eqR] using htf_indep.algebraMap_aevalEquiv (eqR.symm bR)
@@ -425,7 +430,7 @@ private theorem exists_algHom_of_finiteType_regular_ground
     have hunit_E : IsUnit (φ_E mk_b) := isUnit_iff_ne_zero.mpr hb_vE_ne
     let ψ_E : Loc →ₐ[K] E := IsLocalization.Away.liftAlgHom (S := Loc) (f := φ_E) mk_b hunit_E
     have hψ_inj : Function.Injective ψ_E := by
-      rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
+      rw [injective_iff_map_eq_zero]
       intro z hz
       obtain ⟨⟨x, y_pow⟩, hmk_eq⟩ := IsLocalization.mk'_surjective (Submonoid.powers mk_b) z
       dsimp only at hmk_eq
@@ -447,16 +452,16 @@ private theorem exists_algHom_of_finiteType_regular_ground
         refine ⟨IsLocalization.mk' Loc q_w b1, ?_⟩
         have hspec := congrArg ψ_E (IsLocalization.mk'_spec' Loc q_w b1)
         rw [map_mul] at hspec
-        have hb1_eq : ψ_E (algebraMap A_H Loc b1.1) = φ_E mk_b :=
+        have hb1_eq : ψ_E (algebraMap A_H Loc b1.val) = φ_E mk_b :=
           IsLocalization.Away.lift_eq mk_b hunit_E mk_b
         have hqw_eq : ψ_E (algebraMap A_H Loc q_w) = φ_E q_w :=
           IsLocalization.Away.lift_eq mk_b hunit_E q_w
         rw [hb1_eq, hqw_eq] at hspec
         apply mul_left_cancel₀ hb_vE_ne
         change φ_E mk_b * ψ_E (IsLocalization.mk' Loc q_w b1) =
-          φ_E mk_b * algebraMap W E w'.1
+          φ_E mk_b * algebraMap W E w'.val
         rw [hspec]
-        change MvPolynomial.aeval vE num_w = MvPolynomial.aeval vE H_b * algebraMap W E w'.1
+        change MvPolynomial.aeval vE num_w = MvPolynomial.aeval vE H_b * algebraMap W E w'.val
         rw [map_mul, haev_ren, haev_ren, ha_w w']
         have hsplit : b_base = b_w w' * ∏ u ∈ Finset.univ.erase w', b_w u :=
           (Finset.mul_prod_erase _ _ (Finset.mem_univ w')).symm
@@ -648,7 +653,7 @@ private theorem isDomain_tensorProduct_weilRestriction_quotient
     (Algebra.TensorProduct.comm K K₀ T).trans <|
       ((Algebra.TensorProduct.cancelBaseChange K Ω Ω T K₀).symm.restrictScalars K).trans <|
         ((Algebra.TensorProduct.congr (AlgEquiv.refl : T ≃ₐ[Ω] T)
-          (Algebra.Etale.tensorProductEquivPi K Ω K₀)).restrictScalars K).trans <|
+          (TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi K Ω K₀)).restrictScalars K).trans <|
           (Algebra.TensorProduct.piScalarRight Ω Ω T ι).restrictScalars K
   have he_tmul : ∀ (T : Type u) [CommRing T] [Algebra Ω T] [Algebra K T] [IsScalarTower K Ω T]
       (b : K₀) (t : T) (τ : ι),
@@ -807,6 +812,115 @@ private theorem exists_algHom_of_weilRestriction_domain
       commutes' := fun b ↦ by simp }
   exact ⟨mult_L.comp h_C0⟩
 
+private theorem exists_finite_etale_lift_finset {K L : Type u} [Field K] [CharZero K] [Field L]
+    [Algebra K L] [Algebra.IsAlgebraic K L] {n : ℕ} (G_L : Finset (MvPolynomial (Fin n) L)) :
+    ∃ (K₀ : Type u) (_ : Field K₀) (_ : Algebra K K₀) (_ : Algebra K₀ L)
+      (_ : IsScalarTower K K₀ L) (_ : Module.Finite K K₀) (_ : Algebra.Etale K K₀)
+      (G₀ : Finset (MvPolynomial (Fin n) K₀)),
+      MvPolynomial.map (algebraMap K₀ L) '' (G₀ : Set (MvPolynomial (Fin n) K₀)) =
+        (G_L : Set (MvPolynomial (Fin n) L)) := by
+  classical
+  let coeffs : Finset L := G_L.biUnion fun p ↦ p.support.image p.coeff
+  let K₀ : IntermediateField K L := IntermediateField.adjoin K (coeffs : Set L)
+  have hfin : FiniteDimensional K K₀ :=
+    IntermediateField.finiteDimensional_adjoin fun c _ ↦
+      isAlgebraic_iff_isIntegral.mp (Algebra.IsAlgebraic.isAlgebraic c)
+  have : CharZero K₀ := charZero_of_injective_algebraMap (algebraMap K K₀).injective
+  have : Algebra.IsSeparable K K₀ := inferInstance
+  have het : Algebra.Etale K K₀ := Algebra.Etale.of_isSeparable K K₀
+  have hcoeff_mem : ∀ p ∈ G_L, ∀ d ∈ p.support, p.coeff d ∈ K₀ := fun p hp d hd ↦
+    IntermediateField.subset_adjoin K (coeffs : Set L)
+      (Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ hd⟩)
+  let liftPoly : ∀ p : G_L, MvPolynomial (Fin n) K₀ := fun p ↦
+    ∑ d ∈ p.val.support.attach,
+      MvPolynomial.monomial d.val ⟨p.val.coeff d.val, hcoeff_mem p.val p.property d.val d.property⟩
+  have hlift_map : ∀ p : G_L, (liftPoly p).map (algebraMap K₀ L) = p.val := fun p ↦ by
+    ext d
+    rw [MvPolynomial.coeff_map]
+    by_cases hd : d ∈ p.val.support
+    · simp only [liftPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+      rw [Finset.sum_eq_single ⟨d, hd⟩
+        (fun k _ hne ↦ ite_eq_right fun h : d = k.val ↦ hne (Subtype.ext h.symm))
+        (fun hnot ↦ absurd (Finset.mem_attach _ _) hnot)]
+      simp
+    · simp only [liftPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+      rw [Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : d = k.val ↦ hd (h.symm ▸ k.property),
+        MvPolynomial.notMem_support_iff.mp hd, map_zero]
+  let G₀ : Finset (MvPolynomial (Fin n) K₀) := G_L.attach.image liftPoly
+  refine ⟨K₀, inferInstance, inferInstance, inferInstance, inferInstance, hfin, het, G₀, ?_⟩
+  ext p
+  simp only [G₀, Finset.coe_image, Finset.coe_attach, Set.image_univ, Set.mem_image,
+    Set.mem_range, exists_exists_eq_and, Finset.mem_coe]
+  exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ (hlift_map q).symm ▸ q.property,
+    fun hp ↦ ⟨⟨p, hp⟩, hlift_map ⟨p, hp⟩⟩⟩
+
+private theorem isDomain_quotient_map_of_isRegularExtension {K L K₀ A : Type u} [Field K]
+    [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] [Field K₀] [Algebra K K₀] [Algebra K₀ L]
+    [IsScalarTower K K₀ L] [CommRing A] [IsDomain A] [Algebra L A]
+    [Algebra.IsRegularExtension L (FractionRing A)] {n : ℕ}
+    {I_L : Ideal (MvPolynomial (Fin n) L)} (e_A : (MvPolynomial (Fin n) L ⧸ I_L) ≃ₐ[L] A)
+    {G_L : Finset (MvPolynomial (Fin n) L)}
+    (hG_L : Ideal.span (G_L : Set (MvPolynomial (Fin n) L)) = I_L)
+    {G₀ : Finset (MvPolynomial (Fin n) K₀)}
+    (himg_G₀ : MvPolynomial.map (algebraMap K₀ L) '' (G₀ : Set (MvPolynomial (Fin n) K₀)) =
+      (G_L : Set (MvPolynomial (Fin n) L)))
+    (τ : K₀ →ₐ[K] AlgebraicClosure K) :
+    IsDomain (MvPolynomial (Fin n) (AlgebraicClosure K) ⧸
+      Ideal.span (MvPolynomial.map τ.toRingHom '' (G₀ : Set (MvPolynomial (Fin n) K₀)))) := by
+  classical
+  let Ω := AlgebraicClosure K
+  let _ : Algebra K₀ Ω := τ.toRingHom.toAlgebra
+  have : Algebra.IsAlgebraic K₀ L := Algebra.IsAlgebraic.tower_top (K := K) K₀
+  let τ_ext : L →ₐ[K₀] Ω := IsAlgClosed.lift
+  let _ : Algebra L Ω := τ_ext.toRingHom.toAlgebra
+  have : IsDomain (FractionRing A ⊗[L] Ω) := Algebra.IsRegularExtension.isDomain_tensorProduct Ω
+  let emb_Q : (MvPolynomial (Fin n) L ⧸ I_L) →ₐ[L] FractionRing A :=
+    (IsScalarTower.toAlgHom L A (FractionRing A)).comp e_A.toAlgHom
+  have hemb_inj : Function.Injective emb_Q :=
+    (IsFractionRing.injective A (FractionRing A)).comp e_A.injective
+  have hdom_IL : IsDomain ((MvPolynomial (Fin n) L ⧸ I_L) ⊗[L] Ω) :=
+    Function.Injective.isDomain (Algebra.TensorProduct.map emb_Q (AlgHom.id L Ω)).toRingHom
+      (Module.Flat.rTensor_preserves_injective_linearMap emb_Q.toLinearMap hemb_inj)
+  let e1 := Algebra.TensorProduct.quotientTensorEquiv (R := L) L Ω (MvPolynomial (Fin n) L) I_L
+  let e2 : MvPolynomial (Fin n) L ⊗[L] Ω ≃ₐ[L] MvPolynomial (Fin n) Ω :=
+    (Algebra.TensorProduct.comm L (MvPolynomial (Fin n) L) Ω).trans
+      ((MvPolynomial.algebraTensorAlgEquiv L Ω).restrictScalars L)
+  have hset_eq : MvPolynomial.map τ.toRingHom '' (G₀ : Set (MvPolynomial (Fin n) K₀)) =
+      MvPolynomial.map (algebraMap L Ω) '' (G_L : Set (MvPolynomial (Fin n) L)) := by
+    rw [← himg_G₀, ← Set.image_comp]
+    congr 1
+    ext q d
+    simp only [Function.comp_apply, MvPolynomial.coeff_map]
+    exact (τ_ext.commutes (q.coeff d)).symm
+  have hmap : Ideal.span (MvPolynomial.map τ.toRingHom ''
+      (G₀ : Set (MvPolynomial (Fin n) K₀))) =
+      (I_L.map (algebraMap (MvPolynomial (Fin n) L) (MvPolynomial (Fin n) L ⊗[L] Ω))).map
+        (e2.toRingEquiv : MvPolynomial (Fin n) L ⊗[L] Ω →+* MvPolynomial (Fin n) Ω) := by
+    rw [hset_eq, ← hG_L, Ideal.map_map, Ideal.map_span]
+    congr 1
+    ext p
+    simp only [Set.mem_image]
+    refine ⟨fun ⟨q, hq, hp⟩ ↦ ⟨q, hq, ?_⟩, fun ⟨q, hq, hp⟩ ↦ ⟨q, hq, ?_⟩⟩
+    · rw [← hp]
+      ext d
+      simp [e2, MvPolynomial.algebraTensorAlgEquiv_tmul]
+    · rw [← hp]
+      ext d
+      simp [e2, MvPolynomial.algebraTensorAlgEquiv_tmul]
+  exact (e1.toRingEquiv.trans
+    (Ideal.quotientEquiv _ _ e2.toRingEquiv hmap)).symm.toMulEquiv.isDomain _
+
+private theorem exists_fin_mvPolynomial_quotient_equiv (L A : Type u) [Field L] [CommRing A]
+    [Algebra L A] [Algebra.FiniteType L A] :
+    ∃ (n : ℕ) (I_L : Ideal (MvPolynomial (Fin n) L)) (G_L : Finset (MvPolynomial (Fin n) L)),
+      Ideal.span (G_L : Set (MvPolynomial (Fin n) L)) = I_L ∧
+        Nonempty ((MvPolynomial (Fin n) L ⧸ I_L) ≃ₐ[L] A) := by
+  obtain ⟨n, π_A, hπ_surj⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp ‹_›
+  have : IsNoetherianRing (MvPolynomial (Fin n) L) := MvPolynomial.isNoetherianRing
+  obtain ⟨G_L, hG_L⟩ := IsNoetherian.noetherian (RingHom.ker π_A.toRingHom)
+  exact ⟨n, RingHom.ker π_A.toRingHom, G_L, hG_L,
+    ⟨Ideal.quotientKerAlgEquivOfSurjective hπ_surj⟩⟩
+
 private theorem exists_algHom_self_of_forall_curve
     {K L : Type u} [Field K] [CharZero K] [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
     (hcurves : ∀ (C : TauCeti.AlgebraicGeometry.RegularProperCurveCat K)
@@ -818,103 +932,13 @@ private theorem exists_algHom_self_of_forall_curve
     [Algebra.IsRegularExtension L (FractionRing A)] :
     Nonempty (A →ₐ[L] L) := by
   classical
-  obtain ⟨S_A, hS_A⟩ := Algebra.FiniteType.out (R := L) (A := A)
-  let n := S_A.card
-  let e_SA : Fin n ≃ S_A := S_A.equivFin.symm
-  let genA : Fin n → A := fun i ↦ (e_SA i).1
-  let π_A : MvPolynomial (Fin n) L →ₐ[L] A := MvPolynomial.aeval genA
-  have hπ_surj : Function.Surjective π_A := by
-    rw [← AlgHom.range_eq_top, ← hS_A, eq_comm]
-    rw [show (S_A : Set A) = Set.range genA by
-      ext a
-      simp only [Finset.mem_coe, Set.mem_range, genA]
-      exact ⟨fun ha ↦ ⟨e_SA.symm ⟨a, ha⟩, by simp⟩, fun ⟨i, hi⟩ ↦ hi ▸ (e_SA i).2⟩]
-    exact Algebra.adjoin_range_eq_range_aeval L genA
-  let I_L : Ideal (MvPolynomial (Fin n) L) := RingHom.ker π_A.toRingHom
-  let e_A : (MvPolynomial (Fin n) L ⧸ I_L) ≃ₐ[L] A :=
-    Ideal.quotientKerAlgEquivOfSurjective hπ_surj
-  obtain ⟨G_L, hG_L⟩ := IsNoetherian.noetherian I_L
-  change Ideal.span (G_L : Set (MvPolynomial (Fin n) L)) = I_L at hG_L
-  let coeffs : Finset L := G_L.biUnion fun p ↦ p.support.image p.coeff
-  let K₀ : IntermediateField K L := IntermediateField.adjoin K (coeffs : Set L)
-  have _ : FiniteDimensional K K₀ :=
-    IntermediateField.finiteDimensional_adjoin fun c _ ↦
-      isAlgebraic_iff_isIntegral.mp (Algebra.IsAlgebraic.isAlgebraic c)
-  have : CharZero K₀ := charZero_of_injective_algebraMap (algebraMap K K₀).injective
-  have : Algebra.IsSeparable K K₀ := inferInstance
-  have : Algebra.Etale K K₀ := Algebra.Etale.of_isSeparable K K₀
-  have hcoeff_mem : ∀ p ∈ G_L, ∀ d ∈ p.support, p.coeff d ∈ K₀ := fun p hp d hd ↦
-    IntermediateField.subset_adjoin K (coeffs : Set L)
-      (Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ hd⟩)
-  let liftPoly : ∀ p : G_L, MvPolynomial (Fin n) K₀ := fun p ↦
-    ∑ d ∈ p.1.support.attach,
-      MvPolynomial.monomial d.1 ⟨p.1.coeff d.1, hcoeff_mem p.1 p.2 d.1 d.2⟩
-  have hlift_map : ∀ p : G_L, (liftPoly p).map (algebraMap K₀ L) = p.1 := fun p ↦ by
-    ext d
-    rw [MvPolynomial.coeff_map]
-    by_cases hd : d ∈ p.1.support
-    · simp only [liftPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      rw [Finset.sum_eq_single ⟨d, hd⟩
-        (fun k _ hne ↦ ite_eq_right fun h ↦ hne (Subtype.ext h))
-        (fun hnot ↦ absurd (Finset.mem_attach _ _) hnot)]
-      simp
-    · simp only [liftPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-      rw [Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : k.1 = d ↦ hd (h ▸ k.2),
-        MvPolynomial.notMem_support_iff.mp hd, map_zero]
-  let G₀ : Finset (MvPolynomial (Fin n) K₀) := G_L.attach.image liftPoly
-  have himg_G₀ :
-      MvPolynomial.map (algebraMap K₀ L) '' (G₀ : Set (MvPolynomial (Fin n) K₀)) =
-        (G_L : Set (MvPolynomial (Fin n) L)) := by
-    ext p
-    simp only [G₀, Finset.coe_image, Finset.coe_attach, Set.image_univ, Set.mem_image,
-      Set.mem_range, exists_exists_eq_and, Finset.mem_coe]
-    exact ⟨fun ⟨q, hq⟩ ↦ hq ▸ (hlift_map q).symm ▸ q.2, fun hp ↦ ⟨⟨p, hp⟩, hlift_map ⟨p, hp⟩⟩⟩
+  obtain ⟨n, I_L, G_L, hG_L, ⟨e_A⟩⟩ := exists_fin_mvPolynomial_quotient_equiv L A
+  obtain ⟨K₀, _, _, _, _, _, _, G₀, himg_G₀⟩ := exists_finite_etale_lift_finset (K := K) G_L
   let C₀ := MvPolynomial (Fin n) K₀ ⧸ Ideal.span (G₀ : Set (MvPolynomial (Fin n) K₀))
-  let Ω := AlgebraicClosure K
-  have hdom_τ : ∀ τ : K₀ →ₐ[K] Ω,
-      IsDomain (MvPolynomial (Fin n) Ω ⧸
+  have hdom_τ : ∀ τ : K₀ →ₐ[K] AlgebraicClosure K,
+      IsDomain (MvPolynomial (Fin n) (AlgebraicClosure K) ⧸
         Ideal.span (MvPolynomial.map τ.toRingHom '' (G₀ : Set (MvPolynomial (Fin n) K₀)))) :=
-    fun τ ↦ by
-      let _ : Algebra K₀ Ω := τ.toRingHom.toAlgebra
-      have : Algebra.IsAlgebraic K₀ L := Algebra.IsAlgebraic.tower_top (K := K) K₀
-      let τ_ext : L →ₐ[K₀] Ω := IsAlgClosed.lift
-      let _ : Algebra L Ω := τ_ext.toRingHom.toAlgebra
-      have : IsDomain (FractionRing A ⊗[L] Ω) := Algebra.IsRegularExtension.isDomain_tensorProduct Ω
-      let emb_Q : (MvPolynomial (Fin n) L ⧸ I_L) →ₐ[L] FractionRing A :=
-        (IsScalarTower.toAlgHom L A (FractionRing A)).comp e_A.toAlgHom
-      have hemb_inj : Function.Injective emb_Q :=
-        (IsFractionRing.injective A (FractionRing A)).comp e_A.injective
-      have hdom_IL : IsDomain ((MvPolynomial (Fin n) L ⧸ I_L) ⊗[L] Ω) :=
-        Function.Injective.isDomain (Algebra.TensorProduct.map emb_Q (AlgHom.id L Ω)).toRingHom
-          (Module.Flat.rTensor_preserves_injective_linearMap emb_Q.toLinearMap hemb_inj)
-      let e1 := Algebra.TensorProduct.quotientTensorEquiv (R := L) L Ω (MvPolynomial (Fin n) L) I_L
-      let e2 : MvPolynomial (Fin n) L ⊗[L] Ω ≃ₐ[L] MvPolynomial (Fin n) Ω :=
-        (Algebra.TensorProduct.comm L (MvPolynomial (Fin n) L) Ω).trans
-          ((MvPolynomial.algebraTensorAlgEquiv L Ω).restrictScalars L)
-      have hset_eq : MvPolynomial.map τ.toRingHom '' (G₀ : Set (MvPolynomial (Fin n) K₀)) =
-          MvPolynomial.map (algebraMap L Ω) '' (G_L : Set (MvPolynomial (Fin n) L)) := by
-        rw [← himg_G₀, ← Set.image_comp]
-        congr 1
-        ext q d
-        simp only [Function.comp_apply, MvPolynomial.coeff_map]
-        exact (τ_ext.commutes (q.coeff d)).symm
-      have hmap : Ideal.span (MvPolynomial.map τ.toRingHom ''
-          (G₀ : Set (MvPolynomial (Fin n) K₀))) =
-          (I_L.map (algebraMap (MvPolynomial (Fin n) L) (MvPolynomial (Fin n) L ⊗[L] Ω))).map
-            (e2.toRingEquiv : MvPolynomial (Fin n) L ⊗[L] Ω →+* MvPolynomial (Fin n) Ω) := by
-        rw [hset_eq, ← hG_L, Ideal.map_map, Ideal.map_span]
-        congr 1
-        ext p
-        simp only [Set.mem_image]
-        refine ⟨fun ⟨q, hq, hp⟩ ↦ ⟨q, hq, ?_⟩, fun ⟨q, hq, hp⟩ ↦ ⟨q, hq, ?_⟩⟩
-        · rw [← hp]
-          ext d
-          simp [e2, MvPolynomial.algebraTensorAlgEquiv_tmul]
-        · rw [← hp]
-          ext d
-          simp [e2, MvPolynomial.algebraTensorAlgEquiv_tmul]
-      exact (e1.toRingEquiv.trans
-        (Ideal.quotientEquiv _ _ e2.toRingEquiv hmap)).symm.toMulEquiv.isDomain _
+    isDomain_quotient_map_of_isRegularExtension e_A hG_L himg_G₀
   obtain ⟨ψ₀⟩ := exists_algHom_of_weilRestriction_domain (K := K) (L := L) (K₀ := K₀) (C₀ := C₀)
     hcurves hh₀_monic hh₀_irr hh₀_no
     (isDomain_tensorProduct_weilRestriction_quotient G₀ hdom_τ)

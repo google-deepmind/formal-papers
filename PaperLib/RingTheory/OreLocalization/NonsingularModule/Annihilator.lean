@@ -111,35 +111,35 @@ def leftRightAnnihilatorIdealOrderIso :
     {I : Submodule R R // IsLeftAnnihilatorIdeal R I} ≃o
       {J : Submodule Rᵐᵒᵖ R // IsRightAnnihilatorIdeal R J}ᵒᵈ where
   toFun I := OrderDual.toDual
-    ⟨Ring.rightAnnihilator (I.1 : Set R), isRightAnnihilatorIdeal_iff.mpr ⟨I.1, rfl⟩⟩
-  invFun J := ⟨Ring.leftAnnihilator ((OrderDual.ofDual J).1 : Set R),
-    isLeftAnnihilatorIdeal_iff.mpr ⟨(OrderDual.ofDual J).1, rfl⟩⟩
+    ⟨Ring.rightAnnihilator (I.val : Set R), isRightAnnihilatorIdeal_iff.mpr ⟨I.val, rfl⟩⟩
+  invFun J := ⟨Ring.leftAnnihilator ((OrderDual.ofDual J).val : Set R),
+    isLeftAnnihilatorIdeal_iff.mpr ⟨(OrderDual.ofDual J).val, rfl⟩⟩
   left_inv I := Subtype.ext
-    (isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I.2)
+    (isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I.property)
   right_inv J := Subtype.ext
     (isRightAnnihilatorIdeal_iff_eq_rightAnnihilator_leftAnnihilator.mp
-      (OrderDual.ofDual J).2)
+      (OrderDual.ofDual J).property)
   map_rel_iff' {I₁ I₂} := by
     simp only [← Subtype.coe_le_coe]
     refine ⟨fun h ↦ ?_, fun h ↦ Ring.rightAnnihilator_anti h⟩
-    rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₁.2,
-      ← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₂.2]
+    rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₁.property,
+      ← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₂.property]
     exact Ring.leftAnnihilator_anti h
 
 /-- Forward evaluation of `leftRightAnnihilatorIdealOrderIso` as a right annihilator ideal. -/
 @[simp]
 lemma coe_ofDual_leftRightAnnihilatorIdealOrderIso_apply
     (I : {I : Submodule R R // IsLeftAnnihilatorIdeal R I}) :
-    (OrderDual.ofDual (leftRightAnnihilatorIdealOrderIso R I)).1 =
-      Ring.rightAnnihilator (I.1 : Set R) :=
+    (OrderDual.ofDual (leftRightAnnihilatorIdealOrderIso R I)).val =
+      Ring.rightAnnihilator (I.val : Set R) :=
   rfl
 
 /-- Inverse evaluation of `leftRightAnnihilatorIdealOrderIso` as a left annihilator ideal. -/
 @[simp]
 lemma coe_leftRightAnnihilatorIdealOrderIso_symm_apply
     (J : {J : Submodule Rᵐᵒᵖ R // IsRightAnnihilatorIdeal R J}ᵒᵈ) :
-    ((leftRightAnnihilatorIdealOrderIso R).symm J).1 =
-      Ring.leftAnnihilator ((OrderDual.ofDual J).1 : Set R) :=
+    ((leftRightAnnihilatorIdealOrderIso R).symm J).val =
+      Ring.leftAnnihilator ((OrderDual.ofDual J).val : Set R) :=
   rfl
 
 variable (R) in
@@ -204,15 +204,15 @@ opposite ring $R^{\mathrm{op}}$. -/
 def rightAnnihilatorIdealOpOrderIso :
     {J : Submodule Rᵐᵒᵖ R // IsRightAnnihilatorIdeal R J} ≃o
       {I : Submodule Rᵐᵒᵖ Rᵐᵒᵖ // IsLeftAnnihilatorIdeal Rᵐᵒᵖ I} where
-  toFun J := ⟨J.1.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap, by
-    rcases J.2 with ⟨S, hJ⟩
+  toFun J := ⟨J.val.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap, by
+    rcases J.property with ⟨S, hJ⟩
     refine ⟨MulOpposite.op '' S, ?_⟩
     rw [hJ]
     ext y
     rcases MulOpposite.op_surjective y with ⟨r, rfl⟩
     simp [← MulOpposite.op_mul]⟩
-  invFun I := ⟨I.1.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap, by
-    rcases I.2 with ⟨T, hI⟩
+  invFun I := ⟨I.val.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap, by
+    rcases I.property with ⟨T, hI⟩
     refine ⟨MulOpposite.unop '' T, ?_⟩
     rw [hI]
     ext r
@@ -231,16 +231,16 @@ def rightAnnihilatorIdealOpOrderIso :
 @[simp]
 lemma coe_rightAnnihilatorIdealOpOrderIso_apply
     (J : {J : Submodule Rᵐᵒᵖ R // IsRightAnnihilatorIdeal R J}) :
-    (rightAnnihilatorIdealOpOrderIso R J).1 =
-      J.1.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap :=
+    (rightAnnihilatorIdealOpOrderIso R J).val =
+      J.val.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap :=
   rfl
 
 /-- Inverse evaluation of `rightAnnihilatorIdealOpOrderIso` via `MulOpposite.opLinearEquiv`. -/
 @[simp]
 lemma coe_rightAnnihilatorIdealOpOrderIso_symm_apply
     (I : {I : Submodule Rᵐᵒᵖ Rᵐᵒᵖ // IsLeftAnnihilatorIdeal Rᵐᵒᵖ I}) :
-    ((rightAnnihilatorIdealOpOrderIso R).symm I).1 =
-      I.1.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap :=
+    ((rightAnnihilatorIdealOpOrderIso R).symm I).val =
+      I.val.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap :=
   rfl
 
 /-- A ring $R$ satisfies `HasRightAnnihilatorACC` if and only if $R^{\mathrm{op}}$ satisfies
@@ -311,7 +311,7 @@ theorem isRightAnnihilatorIdeal_iff_eq_bot_or_eq_top [IsDomain R] {J : Submodule
   refine ⟨fun hJ ↦ ?_, ?_⟩
   · have hI : IsLeftAnnihilatorIdeal Rᵐᵒᵖ
         (J.map (MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap) :=
-      (rightAnnihilatorIdealOpOrderIso R ⟨J, hJ⟩).2
+      (rightAnnihilatorIdealOpOrderIso R ⟨J, hJ⟩).property
     rcases isLeftAnnihilatorIdeal_iff_eq_bot_or_eq_top.mp hI with hbot | htop
     · exact Or.inl (eq_bot_iff.mpr fun r hr ↦ (Submodule.mem_bot Rᵐᵒᵖ).mpr <|
         MulOpposite.op_injective ((Submodule.mem_bot Rᵐᵒᵖ).mp (hbot ▸ ⟨r, hr, rfl⟩)))
@@ -421,16 +421,16 @@ theorem not_hasRightAnnihilatorACC_pi_nat_zmod_two : ¬ HasRightAnnihilatorACC (
   let emb : {I : Submodule (ℕ → ZMod 2) (ℕ → ZMod 2) // IsLeftAnnihilatorIdeal (ℕ → ZMod 2) I} ↪o
       {J : Submodule (ℕ → ZMod 2)ᵐᵒᵖ (ℕ → ZMod 2) // IsRightAnnihilatorIdeal (ℕ → ZMod 2) J} :=
     OrderEmbedding.ofMapLEIff
-      (fun I ↦ ⟨Ring.rightAnnihilator (Ring.rightAnnihilator (I.1 : Set (ℕ → ZMod 2)) :
+      (fun I ↦ ⟨Ring.rightAnnihilator (Ring.rightAnnihilator (I.val : Set (ℕ → ZMod 2)) :
           Set (ℕ → ZMod 2)), ⟨_, rfl⟩⟩)
       fun {I₁ I₂} ↦ by
         have hmem : ∀ (I : {I : Submodule (ℕ → ZMod 2) (ℕ → ZMod 2) //
             IsLeftAnnihilatorIdeal (ℕ → ZMod 2) I}) (x : ℕ → ZMod 2),
-            x ∈ Ring.rightAnnihilator (Ring.rightAnnihilator (I.1 : Set (ℕ → ZMod 2)) :
-              Set (ℕ → ZMod 2)) ↔ x ∈ I.1 :=
+            x ∈ Ring.rightAnnihilator (Ring.rightAnnihilator (I.val : Set (ℕ → ZMod 2)) :
+              Set (ℕ → ZMod 2)) ↔ x ∈ I.val :=
           fun I x ↦ by
             conv_rhs =>
-              rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I.2]
+              rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I.property]
             exact Ring.mem_rightAnnihilator_iff_mem_leftAnnihilator (R := ℕ → ZMod 2)
         exact ⟨fun hle x hx ↦ (hmem I₂ x).mp (hle ((hmem I₁ x).mpr hx)),
           fun hle x hx ↦ (hmem I₂ x).mpr (hle ((hmem I₁ x).mp hx))⟩

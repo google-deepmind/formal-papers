@@ -36,6 +36,12 @@ Frobenius space `Matrix.SymmFrobenius n`, and records concrete two-dimensional w
 - **Concrete two-dimensional witnesses**: `Matrix.negLogDetConjugateEReal_neg_one_finTwo`,
   `Matrix.negLogDetConjugateEReal_zero_finTwo`,
   `Matrix.not_trace_mul_le_neg_log_det_add_conjugate_finTwo`.
+
+## References
+
+* Naoki Marumo, Takeru Matsuda, Yuto Miyatake, *Modelling the discretization error of initial
+  value problems using the Wishart distribution*, arXiv:2306.04084 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

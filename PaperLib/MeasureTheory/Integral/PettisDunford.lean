@@ -37,6 +37,12 @@ equivalence, and operator/isometric invariance.
   `MeasureTheory.IsPettisIntegrable.comp_continuousLinearMap`,
   `LinearIsometry.isDunfordIntegrable_comp_iff`, `LinearIsometry.isPettisIntegrable_comp_iff`,
   `LinearIsometry.pettisExpectation_comp`
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -287,7 +293,7 @@ theorem not_isWeaklyAESeparablyValued_lpSingleReal_count :
     let ⟨d, hdD, hdist⟩ := Metric.mem_closure_iff.mp (closure_minimal hD_clos isClosed_closure
       (mem_topologicalClosure_of_forall_dual_eq_zero B₁ fun xStar hxStar ↦
         (Measure.ae_count_iff.mp (hB₁_ae xStar hxStar)) x)) (1 / 2) (by norm_num)
-    (⟨⟨d, hdD⟩, hdist⟩ : ∃ d : D, dist (lpSingleReal x) d.1 < 1 / 2)
+    (⟨⟨d, hdD⟩, hdist⟩ : ∃ d : D, dist (lpSingleReal x) d.val < 1 / 2)
   have hf_inj : Function.Injective f := fun x y hxy ↦ by
     by_contra hne
     have h1 : (1 : ℝ) ≤ ‖lpSingleReal x - lpSingleReal y‖ := by
@@ -295,7 +301,7 @@ theorem not_isWeaklyAESeparablyValued_lpSingleReal_count :
         lp.norm_apply_le_norm (p := ⊤) ENNReal.top_ne_zero (lpSingleReal x - lpSingleReal y) x
     have hx := hf x; rw [hxy] at hx
     have hlt : dist (lpSingleReal x) (lpSingleReal y) < 1 :=
-      (dist_triangle_right _ _ (f y).1).trans_lt (by linarith [hx, hf y])
+      (dist_triangle_right _ _ (f y).val).trans_lt (by linarith [hx, hf y])
     linarith [dist_eq_norm (lpSingleReal x) (lpSingleReal y)]
   have : Countable D := hD_cnt.to_subtype; have : Countable ℝ := hf_inj.countable
   have hvol : (volume : Measure ℝ) Set.univ = 0 := Set.Countable.measure_zero (Set.to_countable _) _

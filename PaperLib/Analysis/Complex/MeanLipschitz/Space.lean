@@ -19,7 +19,6 @@ import TauCeti.Analysis.Complex.BranchLogRoot
 
 /-!
 # Analytic Mean Lipschitz Spaces $\Lambda^p_\alpha(\mathbb{D})$
-
 Constructs the analytic mean Lipschitz Banach spaces `PaperLib.Complex.DiskMeanLipschitzSpace p α`
 ($1 \le p < \infty$, $\alpha \in \mathbb{R}$) of holomorphic functions on `Metric.ball (0 : ℂ) 1`
 (vanishing outside the disc) with $\sup_{0 < r < 1} (1 - r)^{1 - \alpha} M_p(r, f') < \infty$.
@@ -41,7 +40,11 @@ Constructs the analytic mean Lipschitz Banach spaces `PaperLib.Complex.DiskMeanL
   $\Lambda^s_{1/s}(\mathbb{D})$ for $1 < s$.
 
 Verified under standard Lean axioms.
--/
+
+## References
+
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -297,14 +300,14 @@ $\sup_{0 < r < 1} (1 - r)^{1 - \alpha} M_p(r, f')$ on `DiskMeanLipschitzSpace p 
 @[expose]
 def seminorm (p α : ℝ) (f : DiskMeanLipschitzSpace p α) : ℝ :=
   ⨆ r : {r : ℝ // r ∈ Set.Ioo (0 : ℝ) 1},
-    (1 - r.1) ^ (1 - α) * (DiskHardySpace.radialMean p (deriv f) r.1) ^ (1 / p)
+    (1 - r.val) ^ (1 - α) * (DiskHardySpace.radialMean p (deriv f) r.val) ^ (1 / p)
 
 /-- Upper boundedness of the radial mean-Lipschitz weights on `(0, 1)`. -/
 theorem bddAbove_radialWeight (f : DiskMeanLipschitzSpace p α) :
     BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ioo (0 : ℝ) 1} ↦
-      (1 - r.1) ^ (1 - α) * (DiskHardySpace.radialMean p (deriv f) r.1) ^ (1 / p)) := by
+      (1 - r.val) ^ (1 - α) * (DiskHardySpace.radialMean p (deriv f) r.val) ^ (1 / p)) := by
   rcases f.satisfiesMeanLipschitzBound with ⟨C, hC⟩
-  exact ⟨C, by rintro _ ⟨r, rfl⟩; exact hC r.1 r.2⟩
+  exact ⟨C, by rintro _ ⟨r, rfl⟩; exact hC r.val r.property⟩
 
 /-- Nonnegativity of `DiskMeanLipschitzSpace.seminorm`. -/
 theorem seminorm_nonneg (f : DiskMeanLipschitzSpace p α) : 0 ≤ f.seminorm :=
@@ -325,7 +328,7 @@ theorem seminorm_le_iff (f : DiskMeanLipschitzSpace p α) {C : ℝ} :
         (1 - r) ^ (1 - α) * (DiskHardySpace.radialMean p (deriv f) r) ^ (1 / p) ≤ C :=
   ⟨fun h r hr ↦ (f.one_sub_rpow_mul_radialMean_rpow_le_seminorm hr).trans h, fun h ↦ by
     have : Nonempty {r : ℝ // r ∈ Set.Ioo (0 : ℝ) 1} := ⟨⟨1 / 2, by norm_num⟩⟩
-    exact ciSup_le fun r ↦ h r.1 r.2⟩
+    exact ciSup_le fun r ↦ h r.val r.property⟩
 
 end Core
 
@@ -813,8 +816,8 @@ instance instCompleteSpace : CompleteSpace (DiskMeanLipschitzSpace p α) := by
   have htail : ∀ ε > 0, ∃ N : ℕ, ∀ m ≥ N,
       ‖g 0 - u m 0‖ +
         (⨆ r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1},
-          (1 - r.1) ^ (1 - α) *
-            (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u m z) r.1) ^ (1 / p)) ≤ ε ∧
+          (1 - r.val) ^ (1 - α) *
+            (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u m z) r.val) ^ (1 / p)) ≤ ε ∧
       ∀ r ∈ Ioo (0 : ℝ) 1,
         (1 - r) ^ (1 - α) *
           (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u m z) r) ^ (1 / p) ≤
@@ -843,9 +846,9 @@ instance instCompleteSpace : CompleteSpace (DiskMeanLipschitzSpace p α) := by
         linarith
     have : Nonempty {r : ℝ // r ∈ Ioo (0 : ℝ) 1} := ⟨⟨1 / 2, by norm_num⟩⟩
     have hsup := ciSup_le fun r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1} ↦
-      show (1 - r.1) ^ (1 - α) *
-        (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u m z) r.1) ^ (1 / p) ≤
-          ε / 2 - ‖g 0 - u m 0‖ by linarith [hpt_b r.1 r.2]
+      show (1 - r.val) ^ (1 - α) *
+        (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u m z) r.val) ^ (1 / p) ≤
+          ε / 2 - ‖g 0 - u m 0‖ by linarith [hpt_b r.val r.property]
     exact ⟨by linarith, fun r hr ↦ by linarith [hpt_b r hr]⟩
   obtain ⟨N₀, hN₀⟩ := htail 1 one_pos
   let f : DiskMeanLipschitzSpace p α := ⟨g, hg_diff, hg_zero, ⟨1 + (u N₀).seminorm, fun r hr ↦ by
@@ -867,8 +870,8 @@ instance instCompleteSpace : CompleteSpace (DiskMeanLipschitzSpace p α) := by
   rw [dist_comm, dist_eq_norm, norm_eq, sub_apply,
     show (f - u n).seminorm =
         ⨆ r : {r : ℝ // r ∈ Ioo (0 : ℝ) 1},
-          (1 - r.1) ^ (1 - α) *
-            (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u n z) r.1) ^ (1 / p) by
+          (1 - r.val) ^ (1 - α) *
+            (DiskHardySpace.radialMean p (deriv fun z ↦ g z - u n z) r.val) ^ (1 / p) by
       dsimp only [seminorm]; congr 1]
   exact (hN n hn).1.trans_lt (half_lt_self hε)
 

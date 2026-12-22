@@ -29,8 +29,8 @@ with divergence-form second-order elliptic equations.
 
 ## Main declarations
 
-* Fibers & spaces: `EllipticPDE.ExteriorFormFiber`, `EllipticPDE.euclideanInnerBilinForm`,
-  `EllipticPDE.exteriorFormFiberEquiv`, `EllipticPDE.exteriorAlgebra_bilin_exteriorFormFiberEquiv`,
+* Fibers & spaces: `EllipticPDE.ExteriorFormFiber`, `EllipticPDE.exteriorFormFiberEquiv`,
+  `EllipticPDE.exteriorAlgebra_bilin_exteriorFormFiberEquiv`,
   `EllipticPDE.ExteriorFormL2`, `EllipticPDE.ExteriorFormH1`, `EllipticPDE.exteriorFormH1ValueL`,
   `EllipticPDE.restrictExteriorFormH1L`, `EllipticPDE.restrictExteriorFormL2L`,
   `EllipticPDE.exteriorFormH1ToFun`, `EllipticPDE.exteriorFormL2ToFun`,
@@ -54,6 +54,11 @@ with divergence-form second-order elliptic equations.
   `EllipticPDE.IsConcentratedInDegree`, `EllipticPDE.zeroFormOfW1p`, `EllipticPDE.vecToOneForm`,
   `EllipticPDE.oneFormToVec`, `EllipticPDE.isDiracBeltramiSol_zeroTwoForm_iff`,
   `EllipticPDE.weakDivElliptic_of_isDiracBeltramiSol_zeroTwoForm`.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,22 +182,6 @@ section ExteriorFormSpaces
 exterior forms on `ℝ^n`, indexed by strictly increasing multi-indices `s : Finset (Fin n)`. -/
 abbrev ExteriorFormFiber (n : ℕ) := PiLp 2 (fun _ : Finset (Fin n) ↦ ℝ)
 
-/-- The canonical Euclidean inner product on `EuclideanSpace ℝ (Fin n)` packaged as a
-`LinearMap.BilinForm`. -/
-def euclideanInnerBilinForm (n : ℕ) : LinearMap.BilinForm ℝ (EuclideanSpace ℝ (Fin n)) :=
-  LinearMap.mk₂ ℝ (fun u v ↦ ⟪u, v⟫_ℝ) (fun _ _ _ ↦ inner_add_left _ _ _)
-    (fun _ _ _ ↦ by simp [inner_smul_left]) (fun _ _ _ ↦ inner_add_right _ _ _)
-    (fun _ _ _ ↦ by simp [inner_smul_right])
-
-/-- Definitional unfolding of `euclideanInnerBilinForm`. -/
-theorem euclideanInnerBilinForm_def (n : ℕ) :
-    euclideanInnerBilinForm n = LinearMap.mk₂ ℝ (fun u v ↦ ⟪u, v⟫_ℝ)
-      (fun _ _ _ ↦ inner_add_left _ _ _) (fun _ _ _ ↦ by simp [inner_smul_left])
-      (fun _ _ _ ↦ inner_add_right _ _ _) (fun _ _ _ ↦ by simp [inner_smul_right]) := by rfl
-
-@[simp, grind =] theorem euclideanInnerBilinForm_apply (n : ℕ) (u v : EuclideanSpace ℝ (Fin n)) :
-    euclideanInnerBilinForm n u v = ⟪u, v⟫_ℝ := by rfl
-
 /-- Canonical linear equivalence identifying the `ℓ²` multi-index fiber `ExteriorFormFiber n`
 with `ExteriorAlgebra ℝ (EuclideanSpace ℝ (Fin n))` via the standard orthonormal exterior
 basis `(EuclideanSpace.basisFun (Fin n) ℝ).toBasis.ExteriorAlgebra`. -/
@@ -213,8 +202,8 @@ theorem exteriorFormFiberEquiv_apply (n : ℕ) (α : ExteriorFormFiber n) :
     (exteriorFormFiberEquiv n).symm η s =
       (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.ExteriorAlgebra.repr η s := by rfl
 
-private lemma euclideanInnerBilinForm_exteriorAlgebra_basis (n : ℕ) (s t : Finset (Fin n)) :
-    (euclideanInnerBilinForm n).exteriorAlgebra
+private lemma innerₗ_exteriorAlgebra_basis (n : ℕ) (s t : Finset (Fin n)) :
+    LinearMap.BilinForm.exteriorAlgebra (innerₗ (EuclideanSpace ℝ (Fin n)))
       ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.ExteriorAlgebra s)
       ((EuclideanSpace.basisFun (Fin n) ℝ).toBasis.ExteriorAlgebra t) =
       if s = t then 1 else 0 := by
@@ -224,8 +213,9 @@ private lemma euclideanInnerBilinForm_exteriorAlgebra_basis (n : ℕ) (s t : Fin
   | empty =>
     have hb0 : b.ExteriorAlgebra ∅ = 1 := by simp [ExteriorAlgebra.basis_apply]
     rw [hb0]; split_ifs with ht
-    · subst ht; rw [hb0]; exact (euclideanInnerBilinForm n).exteriorAlgebra_one_one
-    · refine (euclideanInnerBilinForm n).exteriorAlgebra_of_mem_ne
+    · subst ht; rw [hb0]
+      exact LinearMap.BilinForm.exteriorAlgebra_one_one (innerₗ (EuclideanSpace ℝ (Fin n)))
+    · refine LinearMap.BilinForm.exteriorAlgebra_of_mem_ne (innerₗ (EuclideanSpace ℝ (Fin n)))
         (fun h ↦ ht (Finset.card_eq_zero.mp h.symm).symm)
         (ExteriorAlgebra.ιMulti_range ℝ 0 ⟨![], by simp⟩) ?_
       rw [ExteriorAlgebra.basis_apply]; exact ExteriorAlgebra.ιMulti_range ℝ t.card ⟨_, rfl⟩
@@ -239,12 +229,12 @@ private lemma euclideanInnerBilinForm_exteriorAlgebra_basis (n : ℕ) (s t : Fin
     have hstep : b.ExteriorAlgebra (insert i s) = ((TauCeti.ExteriorAlgebra.basisEraseSign i
         (insert i s) : ℤ) : ℝ) • (ExteriorAlgebra.ι ℝ (b i) * b.ExteriorAlgebra s) := by
       rw [hprod, Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_smul, hsq, one_smul]
-    have hcoord : (euclideanInnerBilinForm n) (b i) = b.coord i := b.ext fun j ↦ by
-      rw [euclideanInnerBilinForm_apply, b.coord_apply, b.repr_self, Finsupp.single_apply]
+    have hcoord : innerₗ (EuclideanSpace ℝ (Fin n)) (b i) = b.coord i := b.ext fun j ↦ by
+      rw [innerₗ_apply_apply, b.coord_apply, b.repr_self, Finsupp.single_apply]
       simpa [b, real_inner_comm] using
-        (orthonormal_iff_ite.mp (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal) j i
+        (orthonormal_iff_ite.mp (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal) i j
     rw [hstep, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      (euclideanInnerBilinForm n).exteriorAlgebra_ι_mul_left, hcoord,
+      LinearMap.BilinForm.exteriorAlgebra_ι_mul_left (innerₗ (EuclideanSpace ℝ (Fin n))), hcoord,
       TauCeti.ExteriorAlgebra.contractLeft_coord_basis]
     by_cases hit : i ∈ t
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hit).elim, Units.smul_def, map_zsmul, zsmul_eq_mul,
@@ -266,17 +256,17 @@ private lemma euclideanInnerBilinForm_exteriorAlgebra_basis (n : ℕ) (s t : Fin
         (hit (by rw [← h]; exact Finset.mem_insert_self i s)).elim).symm
 
 /-- **Canonical isometric identification of fibers**: the graded Euclidean bilinear form
-`(euclideanInnerBilinForm n).exteriorAlgebra` on `ExteriorAlgebra ℝ (EuclideanSpace ℝ (Fin n))`
-agrees with the Hilbert inner product `⟪α, β⟫_ℝ` on `ExteriorFormFiber n`. -/
+`LinearMap.BilinForm.exteriorAlgebra (innerₗ (EuclideanSpace ℝ (Fin n)))` on
+`ExteriorAlgebra ℝ (EuclideanSpace ℝ (Fin n))` agrees with the Hilbert inner product `⟪α, β⟫_ℝ`
+on `ExteriorFormFiber n`. -/
 theorem exteriorAlgebra_bilin_exteriorFormFiberEquiv (n : ℕ) (α β : ExteriorFormFiber n) :
-    (euclideanInnerBilinForm n).exteriorAlgebra
+    LinearMap.BilinForm.exteriorAlgebra (innerₗ (EuclideanSpace ℝ (Fin n)))
       (exteriorFormFiberEquiv n α) (exteriorFormFiberEquiv n β) = ⟪α, β⟫_ℝ := by
   classical
   rw [exteriorFormFiberEquiv_apply, exteriorFormFiberEquiv_apply, map_sum, PiLp.inner_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [map_sum, LinearMap.sum_apply, RCLike.inner_apply, conj_trivial]
-  simp_rw [map_smul, LinearMap.smul_apply, smul_eq_mul,
-    euclideanInnerBilinForm_exteriorAlgebra_basis]
+  simp_rw [map_smul, LinearMap.smul_apply, smul_eq_mul, innerₗ_exteriorAlgebra_basis]
   simp [Finset.sum_ite_eq', mul_comm]
 
 /-- Square-integrable exterior forms `L²(Ω; ⋀(ℝ^n))` with `ℓ²`-orthogonal degree norm. -/
@@ -293,11 +283,11 @@ variable {n : ℕ} {Ω U : Opens (EuclideanSpace ℝ (Fin n))}
 
 /-- Continuous linear value projection `H¹(Ω; ⋀(ℝ^n)) → L²(Ω; ⋀(ℝ^n))`. -/
 def exteriorFormH1ValueL : ExteriorFormH1 Ω →L[ℝ] ExteriorFormL2 Ω :=
-  piLpFormMapL TauCeti.W1p.valueL
+  piLpFormMapL TauCeti.W1p.value
 
 @[simp, grind =] theorem exteriorFormH1ValueL_apply (F : ExteriorFormH1 Ω) (s : Finset (Fin n)) :
     exteriorFormH1ValueL F s = TauCeti.W1p.value (F s) := by
-  rw [exteriorFormH1ValueL, piLpFormMapL_apply, TauCeti.W1p.valueL_apply]
+  rw [exteriorFormH1ValueL, piLpFormMapL_apply]
 
 /-- Continuous linear restriction `H¹(Ω; ⋀(ℝ^n)) → H¹(U; ⋀(ℝ^n))` for `U ≤ Ω`. -/
 def restrictExteriorFormH1L (hU : U ≤ Ω) : ExteriorFormH1 Ω →L[ℝ] ExteriorFormH1 U :=
@@ -641,7 +631,7 @@ private lemma nilpotent_sum_of_anticomm
   let D (j : Fin n) := TestFunction.lineDerivCLM (n := ⊤) (k := ⊤) ℝ (EuclideanSpace.single j 1) φ
   have hD (j : Fin n) : (D j : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) = fun y ↦ lineDeriv
       ℝ (φ : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) y (EuclideanSpace.single j 1) :=
-    TestFunction.coe_lineDerivCLM φ _
+    TestFunction.coe_lineDerivCLM φ le_top _
   have hg (j : Fin n) : HasFDerivAt (fun y ↦ A j (D j y)) ((A j).comp
       (fderiv ℝ (D j : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) x)) x :=
     (A j).hasFDerivAt.comp x ((D j).contDiff.contDiffAt.differentiableAt (by simp)).hasFDerivAt
@@ -651,8 +641,8 @@ private lemma nilpotent_sum_of_anticomm
       EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) x = S := by
     rw [smoothFormDiffOp, sum_apply, testFunction_sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, TestFunction.postcompCLM_apply,
-      Function.comp_apply, TestFunction.coe_lineDerivCLM]
+    simp only [ContinuousLinearMap.comp_apply, TestFunction.postcompCLM_apply, Function.comp_apply,
+      TestFunction.lineDerivCLM_apply_of_le le_top]
     have hinner : ((smoothFormDiffOp A φ : 𝓓(Ω, ExteriorFormFiber n)) :
         EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) = ∑ j : Fin n, fun y ↦ A j (D j y) := by
       ext y; simp [smoothFormDiffOp, sum_apply, D, TestFunction.postcompCLM_apply]

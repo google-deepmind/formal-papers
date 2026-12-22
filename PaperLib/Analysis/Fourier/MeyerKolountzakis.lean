@@ -71,6 +71,11 @@ seminorm estimate:
   `SchwartzMap.dsupport_periodGrid_subset_compl_Icc`
 * `SchwartzMap.exists_meyerKolountzakis_periodGrid`
 * `SchwartzMap.norm_periodGrid_shift_sub_le`
+
+## References
+
+* Serhii Favorov, *The crystalline measure that is not a Fourier Quasicrystal*, arXiv:2401.01121
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -90,32 +95,32 @@ section WeightedSeminorm
 derivative order `m`. -/
 @[expose] def weightedSeminorm (n m : ℕ) (φ : 𝓢(ℝ, ℂ)) : ℝ :=
   sSup (Set.range fun p : ℝ × Fin (m + 1) ↦
-    (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.1 φ p.1‖)
+    (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.val φ p.1‖)
 
 /-- Definitional unfolding of `SchwartzMap.weightedSeminorm`. -/
 theorem weightedSeminorm_def (n m : ℕ) (φ : 𝓢(ℝ, ℂ)) :
     weightedSeminorm n m φ =
       sSup (Set.range fun p : ℝ × Fin (m + 1) ↦
-        (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.1 φ p.1‖) := rfl
+        (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.val φ p.1‖) := rfl
 
 private theorem bddAbove_range_weightedSeminorm (n m : ℕ) (φ : 𝓢(ℝ, ℂ)) :
     BddAbove (Set.range fun p : ℝ × Fin (m + 1) ↦
-      (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.1 φ p.1‖) := by
+      (1 + |p.1| ^ n) * ‖iteratedDeriv p.2.val φ p.1‖) := by
   refine ⟨∑ k : Fin (m + 1),
-    (SchwartzMap.seminorm ℝ 0 k.1 φ + SchwartzMap.seminorm ℝ n k.1 φ), ?_⟩
+    (SchwartzMap.seminorm ℝ 0 k.val φ + SchwartzMap.seminorm ℝ n k.val φ), ?_⟩
   rintro _ ⟨⟨x, k⟩, rfl⟩
-  have h0 : ‖iteratedDeriv k.1 φ x‖ ≤ SchwartzMap.seminorm ℝ 0 k.1 φ := by
-    simpa using SchwartzMap.le_seminorm' ℝ 0 k.1 φ x
-  have hn : |x| ^ n * ‖iteratedDeriv k.1 φ x‖ ≤ SchwartzMap.seminorm ℝ n k.1 φ :=
-    SchwartzMap.le_seminorm' ℝ n k.1 φ x
-  have hterm : (1 + |x| ^ n) * ‖iteratedDeriv k.1 φ x‖ ≤
-      SchwartzMap.seminorm ℝ 0 k.1 φ + SchwartzMap.seminorm ℝ n k.1 φ := by
-    calc (1 + |x| ^ n) * ‖iteratedDeriv k.1 φ x‖
-        = ‖iteratedDeriv k.1 φ x‖ + |x| ^ n * ‖iteratedDeriv k.1 φ x‖ := by ring
-      _ ≤ SchwartzMap.seminorm ℝ 0 k.1 φ + SchwartzMap.seminorm ℝ n k.1 φ := add_le_add h0 hn
+  have h0 : ‖iteratedDeriv k.val φ x‖ ≤ SchwartzMap.seminorm ℝ 0 k.val φ := by
+    simpa using SchwartzMap.le_seminorm' ℝ 0 k.val φ x
+  have hn : |x| ^ n * ‖iteratedDeriv k.val φ x‖ ≤ SchwartzMap.seminorm ℝ n k.val φ :=
+    SchwartzMap.le_seminorm' ℝ n k.val φ x
+  have hterm : (1 + |x| ^ n) * ‖iteratedDeriv k.val φ x‖ ≤
+      SchwartzMap.seminorm ℝ 0 k.val φ + SchwartzMap.seminorm ℝ n k.val φ := by
+    calc (1 + |x| ^ n) * ‖iteratedDeriv k.val φ x‖
+        = ‖iteratedDeriv k.val φ x‖ + |x| ^ n * ‖iteratedDeriv k.val φ x‖ := by ring
+      _ ≤ SchwartzMap.seminorm ℝ 0 k.val φ + SchwartzMap.seminorm ℝ n k.val φ := add_le_add h0 hn
   refine hterm.trans (Finset.single_le_sum
     (f := fun i : Fin (m + 1) ↦
-      SchwartzMap.seminorm ℝ 0 i.1 φ + SchwartzMap.seminorm ℝ n i.1 φ)
+      SchwartzMap.seminorm ℝ 0 i.val φ + SchwartzMap.seminorm ℝ n i.val φ)
     (fun i _ ↦ add_nonneg (apply_nonneg _ _) (apply_nonneg _ _)) (Finset.mem_univ k))
 
 /-- `SchwartzMap.weightedSeminorm` is always nonnegative. -/
@@ -156,22 +161,22 @@ theorem weightedSeminorm_le_two_mul_sup_seminorm (n m : ℕ) (φ : 𝓢(ℝ, ℂ
   rw [weightedSeminorm_def]
   refine Real.sSup_le ?_ (mul_nonneg zero_le_two (apply_nonneg _ _))
   rintro _ ⟨⟨x, k⟩, rfl⟩
-  have hk_mem0 : (0, k.1) ∈ Finset.Iic (n, m) :=
-    Finset.mem_Iic.mpr ⟨Nat.zero_le n, Nat.lt_succ_iff.mp k.2⟩
-  have hk_memn : (n, k.1) ∈ Finset.Iic (n, m) :=
-    Finset.mem_Iic.mpr ⟨le_rfl, Nat.lt_succ_iff.mp k.2⟩
-  have h0 : ‖iteratedDeriv k.1 φ x‖ ≤
+  have hk_mem0 : (0, k.val) ∈ Finset.Iic (n, m) :=
+    Finset.mem_Iic.mpr ⟨Nat.zero_le n, Nat.lt_succ_iff.mp k.isLt⟩
+  have hk_memn : (n, k.val) ∈ Finset.Iic (n, m) :=
+    Finset.mem_Iic.mpr ⟨le_rfl, Nat.lt_succ_iff.mp k.isLt⟩
+  have h0 : ‖iteratedDeriv k.val φ x‖ ≤
       (Finset.Iic (n, m)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) φ := by
-    have h1 : ‖iteratedDeriv k.1 φ x‖ ≤ SchwartzMap.seminorm ℝ 0 k.1 φ := by
-      simpa using SchwartzMap.le_seminorm' ℝ 0 k.1 φ x
+    have h1 : ‖iteratedDeriv k.val φ x‖ ≤ SchwartzMap.seminorm ℝ 0 k.val φ := by
+      simpa using SchwartzMap.le_seminorm' ℝ 0 k.val φ x
     exact h1.trans (Seminorm.le_def.mp
       (Finset.le_sup (f := fun p : ℕ × ℕ ↦ SchwartzMap.seminorm ℝ p.1 p.2) hk_mem0) φ)
-  have hn : |x| ^ n * ‖iteratedDeriv k.1 φ x‖ ≤
+  have hn : |x| ^ n * ‖iteratedDeriv k.val φ x‖ ≤
       (Finset.Iic (n, m)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) φ :=
-    (SchwartzMap.le_seminorm' ℝ n k.1 φ x).trans (Seminorm.le_def.mp
+    (SchwartzMap.le_seminorm' ℝ n k.val φ x).trans (Seminorm.le_def.mp
       (Finset.le_sup (f := fun p : ℕ × ℕ ↦ SchwartzMap.seminorm ℝ p.1 p.2) hk_memn) φ)
-  calc (1 + |x| ^ n) * ‖iteratedDeriv k.1 φ x‖
-      = ‖iteratedDeriv k.1 φ x‖ + |x| ^ n * ‖iteratedDeriv k.1 φ x‖ := by ring
+  calc (1 + |x| ^ n) * ‖iteratedDeriv k.val φ x‖
+      = ‖iteratedDeriv k.val φ x‖ + |x| ^ n * ‖iteratedDeriv k.val φ x‖ := by ring
     _ ≤ (Finset.Iic (n, m)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) φ +
           (Finset.Iic (n, m)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) φ := add_le_add h0 hn
     _ = 2 * (Finset.Iic (n, m)).sup (fun p ↦ SchwartzMap.seminorm ℝ p.1 p.2) φ := by ring
@@ -443,13 +448,13 @@ section PeriodGrid
 private theorem one_add_int_sq_le_four_mul_grid (M : ℕ) (k : ℤ) (j : Fin (M ^ 2)) :
     1 + |(k : ℝ)| ^ 2 ≤ 4 * (1 + |(k : ℝ) * (M : ℝ) + (j : ℝ) / (M : ℝ)| ^ 2) := by
   have hM_pos_nat : 0 < M := Nat.pos_of_ne_zero fun hM0 ↦ by
-    have := j.2; simp [hM0] at this
+    have := j.isLt; simp [hM0] at this
   have hM1 : (1 : ℝ) ≤ (M : ℝ) := Nat.one_le_cast.mpr hM_pos_nat
   have hM0 : (0 : ℝ) < (M : ℝ) := by linarith
-  have hj0 : (0 : ℝ) ≤ (j : ℝ) / (M : ℝ) := div_nonneg (Nat.cast_nonneg j.1) hM0.le
+  have hj0 : (0 : ℝ) ≤ (j : ℝ) / (M : ℝ) := div_nonneg (Nat.cast_nonneg j.val) hM0.le
   have hjM : (j : ℝ) / (M : ℝ) < (M : ℝ) := by
     rw [div_lt_iff₀ hM0]
-    have hjlt : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ) := Nat.cast_lt.mpr j.2
+    have hjlt : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ) := Nat.cast_lt.mpr j.isLt
     simpa [sq] using hjlt
   set x : ℝ := (k : ℝ) * (M : ℝ) + (j : ℝ) / (M : ℝ)
   rcases le_or_gt k (-2) with hk_m2 | hk_gt
@@ -625,7 +630,7 @@ theorem discreteDualCoeff_apply (M : ℕ) (c : Fin (M ^ 2) → ℂ) (r : Fin (M 
         c j * Complex.exp (-2 * Real.pi * Complex.I * (j : ℝ) * (r : ℝ) / (M : ℝ) ^ 2) := rfl
 
 private def intModEquivProd (N : ℕ) [NeZero N] : ℤ × Fin N ≃ ℤ where
-  toFun p := p.1 * (N : ℤ) + (p.2.1 : ℤ)
+  toFun p := p.1 * (N : ℤ) + (p.2.val : ℤ)
   invFun n :=
     (n / (N : ℤ),
       ⟨(n % (N : ℤ)).toNat, by
@@ -638,11 +643,11 @@ private def intModEquivProd (N : ℕ) [NeZero N] : ℤ × Fin N ≃ ℤ where
     · dsimp only
       have hN : (0 : ℤ) < (N : ℤ) := Nat.cast_pos.mpr (NeZero.pos N)
       rw [Int.mul_add_ediv_right _ _ hN.ne', Int.ediv_eq_zero_of_lt (Nat.cast_nonneg _)
-        (Nat.cast_lt.mpr p.2.2), add_zero]
+        (Nat.cast_lt.mpr p.2.isLt), add_zero]
     · dsimp only
       have hN : (0 : ℤ) < (N : ℤ) := Nat.cast_pos.mpr (NeZero.pos N)
       rw [Int.mul_add_emod_self_right, Int.emod_eq_of_lt (Nat.cast_nonneg _)
-        (Nat.cast_lt.mpr p.2.2), Int.toNat_natCast]
+        (Nat.cast_lt.mpr p.2.isLt), Int.toNat_natCast]
   right_inv n := by
     dsimp only
     have hN : (0 : ℤ) < (N : ℤ) := Nat.cast_pos.mpr (NeZero.pos N)
@@ -717,11 +722,11 @@ theorem fourier_periodGridTemperedDistribution (M : ℕ) [NeZero M] (c : Fin (M 
       ring
     rw [hshift, SchwartzMap.tsum_eq_tsum_fourier g ((j : ℝ) / (M : ℝ) ^ 2)]
     have hterm_eq : (fun n : ℤ ↦
-        (𝓕 g) (n : ℝ) * fourier n (((j : ℝ) / (M : ℝ) ^ 2 : ℝ) : UnitAddCircle)) =
+        (𝓕 g) (n : ℝ) * AddCircle.fourier n (((j : ℝ) / (M : ℝ) ^ 2 : ℝ) : UnitAddCircle)) =
         fun n : ℤ ↦ (1 / (M : ℂ)) * φ (-(n : ℝ) / (M : ℝ)) *
           Complex.exp (2 * Real.pi * Complex.I * (n : ℝ) * ((j : ℝ) / (M : ℝ) ^ 2)) := by
       ext n
-      rw [hFg n, fourier_coe_apply]
+      rw [hFg n, AddCircle.fourier_coe_apply]
       congr 1
       push_cast
       ring_nf
@@ -789,7 +794,7 @@ theorem fourier_periodGridTemperedDistribution (M : ℕ) [NeZero M] (c : Fin (M 
         Complex.exp (-2 * Real.pi * Complex.I * (j : ℝ) * (r : ℝ) / (M : ℝ) ^ 2) := by
       have hsplit : -2 * Real.pi * Complex.I * (j : ℝ) *
           ((intModEquivProd (M ^ 2) (k, r) : ℤ) : ℝ) / (M : ℝ) ^ 2 =
-          (-((j.1 : ℤ) * k : ℤ) : ℤ) * (2 * Real.pi * Complex.I) +
+          (-((j.val : ℤ) * k : ℤ) : ℤ) * (2 * Real.pi * Complex.I) +
             (-2 * Real.pi * Complex.I * (j : ℝ) * (r : ℝ) / (M : ℝ) ^ 2) := by
         simp only [intModEquivProd, Equiv.coe_fn_mk, Int.cast_add, Int.cast_mul,
           Int.cast_natCast, Nat.cast_pow]
@@ -859,29 +864,29 @@ theorem dsupport_periodGridTemperedDistribution (M : ℕ) [NeZero M] (c : Fin (M
     intro k₁ k₂ j₁ j₂ hne
     have hdiff : ((k₁ : ℝ) * (M : ℝ) + (j₁ : ℝ) / (M : ℝ)) -
         ((k₂ : ℝ) * (M : ℝ) + (j₂ : ℝ) / (M : ℝ)) =
-        (((k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.1 : ℤ)) -
-          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.1 : ℤ)) : ℤ) : ℝ) / (M : ℝ) := by
+        (((k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.val : ℤ)) -
+          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.val : ℤ)) : ℤ) : ℝ) / (M : ℝ) := by
       push_cast
       field_simp [hM_ne]
     have hint_ne :
-        (k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.1 : ℤ)) -
-          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.1 : ℤ)) ≠ 0 := by
+        (k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.val : ℤ)) -
+          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.val : ℤ)) ≠ 0 := by
       intro heq
-      have h1 : (j₁.1 : ℤ) < ((M ^ 2 : ℕ) : ℤ) := Nat.cast_lt.mpr j₁.2
-      have h2 : (j₂.1 : ℤ) < ((M ^ 2 : ℕ) : ℤ) := Nat.cast_lt.mpr j₂.2
+      have h1 : (j₁.val : ℤ) < ((M ^ 2 : ℕ) : ℤ) := Nat.cast_lt.mpr j₁.isLt
+      have h2 : (j₂.val : ℤ) < ((M ^ 2 : ℕ) : ℤ) := Nat.cast_lt.mpr j₂.isLt
       have hk_eq : k₁ = k₂ := by
         by_contra hkne
         rcases lt_or_gt_of_ne hkne with hlt | hgt
         · have : k₁ + 1 ≤ k₂ := by omega
-          nlinarith [show (0 : ℤ) ≤ (j₁.1 : ℤ) from Nat.cast_nonneg _]
+          nlinarith [show (0 : ℤ) ≤ (j₁.val : ℤ) from Nat.cast_nonneg _]
         · have : k₂ + 1 ≤ k₁ := by omega
-          nlinarith [show (0 : ℤ) ≤ (j₂.1 : ℤ) from Nat.cast_nonneg _]
+          nlinarith [show (0 : ℤ) ≤ (j₂.val : ℤ) from Nat.cast_nonneg _]
       subst hk_eq
       have hj_eq : j₁ = j₂ := by ext; omega
       exact hne (congrArg (k₁, ·) hj_eq)
     have habs_int : (1 : ℝ) ≤
-        |(((k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.1 : ℤ)) -
-          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.1 : ℤ)) : ℤ) : ℝ)| := by
+        |(((k₁ * ((M ^ 2 : ℕ) : ℤ) + (j₁.val : ℤ)) -
+          (k₂ * ((M ^ 2 : ℕ) : ℤ) + (j₂.val : ℤ)) : ℤ) : ℝ)| := by
       exact_mod_cast Int.one_le_abs hint_ne
     rw [hdiff, abs_div, abs_of_pos hM_pos]
     exact div_le_div_of_nonneg_right habs_int hM_pos.le
@@ -898,7 +903,7 @@ theorem dsupport_periodGridTemperedDistribution (M : ℕ) [NeZero M] (c : Fin (M
         have hj0 : (0 : ℝ) ≤ (j : ℝ) / (M : ℝ) := div_nonneg (Nat.cast_nonneg _) hM_pos.le
         have hjM : (j : ℝ) / (M : ℝ) < (M : ℝ) := by
           rw [div_lt_iff₀ hM_pos]
-          simpa [sq] using (Nat.cast_lt.mpr j.2 : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ))
+          simpa [sq] using (Nat.cast_lt.mpr j.isLt : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ))
         refine ⟨(k, j), ⟨⟨?_, ?_⟩, trivial⟩, rfl⟩
         · rw [Int.floor_le_iff]
           have h1 : (k : ℝ) * (M : ℝ) + (j : ℝ) / (M : ℝ) < ((k : ℝ) + 1) * (M : ℝ) := by
@@ -1000,7 +1005,7 @@ theorem dsupport_periodGrid_subset_compl_Icc {α : ℝ} (M : ℕ) [NeZero M] (c 
     by_contra hnot
     rw [not_and_or, not_lt, not_lt] at hnot
     exact hcj (hc_van j hnot)
-  refine ⟨⟨k * ((M ^ 2 : ℕ) : ℤ) + (j.1 : ℤ), ?_⟩, ?_⟩
+  refine ⟨⟨k * ((M ^ 2 : ℕ) : ℤ) + (j.val : ℤ), ?_⟩, ?_⟩
   · push_cast
     field_simp [hM_ne]
   · rw [Set.mem_Icc, not_and_or, not_le, not_le]
@@ -1071,16 +1076,16 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
         _ = K + 1 := by simp
     have hB₂_card : B₂.card ≤ K := by
       calc B₂.card ≤ (Finset.Icc 1 K).card := by
-            refine Finset.card_le_card_of_injOn (fun j : Fin (M ^ 2) ↦ M ^ 2 - j.1)
+            refine Finset.card_le_card_of_injOn (fun j : Fin (M ^ 2) ↦ M ^ 2 - j.val)
               (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ ?_)
             · simp only [B₂, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
                 Finset.mem_Icc] at hj ⊢
-              refine ⟨by have := j.2; omega, Nat.le_floor ?_⟩
-              rw [Nat.cast_sub j.2.le, Nat.cast_pow]
+              refine ⟨by have := j.isLt; omega, Nat.le_floor ?_⟩
+              rw [Nat.cast_sub j.isLt.le, Nat.cast_pow]
               linarith
             · ext
-              have h1 := j₁.2
-              have h2 := j₂.2
+              have h1 := j₁.isLt
+              have h2 := j₂.isLt
               dsimp only at h
               omega
         _ = K := by simp
@@ -1093,7 +1098,7 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
       nlinarith
     exact_mod_cast hB_real
   let resB : (Fin (M ^ 2) → ℂ) →ₗ[ℂ] (B → ℂ) :=
-    { toFun := fun c j ↦ c j.1
+    { toFun := fun c j ↦ c j.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hresB_surj : Function.Surjective resB := by
@@ -1110,7 +1115,7 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
     rw [hrange_resB, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hdim
     exact hdim
   let dualResB : LinearMap.ker resB →ₗ[ℂ] (B → ℂ) :=
-    { toFun := fun c r ↦ discreteDualCoeff M c.1 r.1
+    { toFun := fun c r ↦ discreteDualCoeff M c.val r.val
       map_add' := fun c₁ c₂ ↦ by
         ext r
         simp [discreteDualCoeff_apply, add_mul, Finset.sum_add_distrib, mul_add]
@@ -1128,7 +1133,7 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
         _ = B.card := by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
     omega
   obtain ⟨c₀, hc₀_ne⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hker_dual_pos
-  have hc₀_fun_ne : c₀.1.1 ≠ 0 := by
+  have hc₀_fun_ne : c₀.val.val ≠ 0 := by
     intro hzero
     apply hc₀_ne
     ext j
@@ -1136,15 +1141,15 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
   have huniv_ne : (Finset.univ : Finset (Fin (M ^ 2))).Nonempty :=
     Finset.univ_nonempty_iff.mpr ⟨⟨0, by positivity⟩⟩
   obtain ⟨j₀, -, hj₀_max⟩ :=
-    Finset.exists_max_image Finset.univ (fun j : Fin (M ^ 2) ↦ ‖c₀.1.1 j‖) huniv_ne
-  have hcj₀_ne : c₀.1.1 j₀ ≠ 0 := by
+    Finset.exists_max_image Finset.univ (fun j : Fin (M ^ 2) ↦ ‖c₀.val.val j‖) huniv_ne
+  have hcj₀_ne : c₀.val.val j₀ ≠ 0 := by
     intro hzero
     apply hc₀_fun_ne
     ext j
-    have hle : ‖c₀.1.1 j‖ ≤ 0 := by
+    have hle : ‖c₀.val.val j‖ ≤ 0 := by
       simpa [hzero] using hj₀_max j (Finset.mem_univ j)
     exact norm_le_zero_iff.mp hle
-  let c : Fin (M ^ 2) → ℂ := fun j ↦ (c₀.1.1 j₀)⁻¹ * c₀.1.1 j
+  let c : Fin (M ^ 2) → ℂ := fun j ↦ (c₀.val.val j₀)⁻¹ * c₀.val.val j
   have hc_j₀ : c j₀ = 1 := inv_mul_cancel₀ hcj₀_ne
   have hc_norm : ∀ j : Fin (M ^ 2), ‖c j‖ ≤ 1 := by
     intro j
@@ -1157,7 +1162,7 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
     have hjB : j ∈ B := by
       simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
       exact hj
-    have hker : c₀.1.1 j = 0 := congrFun c₀.1.2 ⟨j, hjB⟩
+    have hker : c₀.val.val j = 0 := congrFun c₀.val.property ⟨j, hjB⟩
     simp [c, hker]
   have hdual_van : ∀ r : Fin (M ^ 2),
       (r : ℝ) ≤ α * (M : ℝ) ^ 2 ∨ (1 - α) * (M : ℝ) ^ 2 ≤ (r : ℝ) →
@@ -1166,8 +1171,8 @@ theorem exists_meyerKolountzakis_periodGrid {α : ℝ} (hα0 : 0 < α) (hα6 : �
     have hrB : r ∈ B := by
       simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
       exact hr
-    have hker : discreteDualCoeff M c₀.1.1 r = 0 := congrFun c₀.2 ⟨r, hrB⟩
-    have hlin : discreteDualCoeff M c r = (c₀.1.1 j₀)⁻¹ * discreteDualCoeff M c₀.1.1 r := by
+    have hker : discreteDualCoeff M c₀.val.val r = 0 := congrFun c₀.property ⟨r, hrB⟩
+    have hlin : discreteDualCoeff M c r = (c₀.val.val j₀)⁻¹ * discreteDualCoeff M c₀.val.val r := by
       simp only [discreteDualCoeff_apply, c, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hlin, hker, mul_zero]
@@ -1305,7 +1310,7 @@ theorem norm_periodGrid_shift_sub_le {M : ℕ} (hM : 2 < M) (c : Fin (M ^ 2) →
     have hj0 : (0 : ℝ) ≤ (j : ℝ) / (M : ℝ) := div_nonneg (Nat.cast_nonneg _) hM_pos.le
     have hjM : (j : ℝ) / (M : ℝ) < (M : ℝ) := by
       rw [div_lt_iff₀ hM_pos]
-      simpa [sq] using (Nat.cast_lt.mpr j.2 : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ))
+      simpa [sq] using (Nat.cast_lt.mpr j.isLt : (j : ℝ) < ((M ^ 2 : ℕ) : ℝ))
     have hderiv_bound : ∀ t ∈ Set.Icc x₀ (x₀ + τ), ‖deriv φ t‖ ≤ W * shiftTailBound k := by
       intro t ht
       rw [Set.mem_Icc] at ht

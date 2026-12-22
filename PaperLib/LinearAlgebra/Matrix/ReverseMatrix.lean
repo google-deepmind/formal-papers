@@ -48,6 +48,12 @@ centrosymmetry criteria (`Matrix.twoBlockDiag`, `Matrix.twoBlockDiagMul`).
   `Matrix.isRectCentrosymmetric_twoBlockDiag_iff`, `Matrix.isCentrosymmetric_twoBlockDiag_iff`,
   `Matrix.isRectCentrosymmetric_twoBlockDiag_mul_iff`, `Matrix.twoBlockDiagMul`: two-block
   diagonal matrices and exact centrosymmetry equivalences.
+
+## References
+
+* Cleonice F. Bracciali, Glalco S. Costa, Teresa E. Pérez, *Centrosymmetric and reverse matrices
+  in bivariate orthogonal polynomials*, arXiv:2310.08239 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

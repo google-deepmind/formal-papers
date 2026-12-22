@@ -14,7 +14,7 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Normed.Group.LocallyBounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 

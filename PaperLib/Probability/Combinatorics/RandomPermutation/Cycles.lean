@@ -253,8 +253,8 @@ section CycleContraction
 
 private lemma cycleLength_subtypePerm {α : Type*} {p : α → Prop} {σ : Perm α}
     (h : ∀ z, p (σ z) ↔ p z) (y : {z : α // p z}) :
-    (σ.subtypePerm h).cycleLength y = σ.cycleLength y.1 := by
-  have hiff (m : ℕ) : (σ.subtypePerm h).cycleLength y ∣ m ↔ σ.cycleLength y.1 ∣ m := by
+    (σ.subtypePerm h).cycleLength y = σ.cycleLength y.val := by
+  have hiff (m : ℕ) : (σ.subtypePerm h).cycleLength y ∣ m ↔ σ.cycleLength y.val ∣ m := by
     rw [← pow_apply_eq_self_iff_cycleLength_dvd, ← pow_apply_eq_self_iff_cycleLength_dvd,
       Subtype.ext_iff, subtypePerm_pow, subtypePerm_apply]
   exact Nat.dvd_antisymm ((hiff _).mpr dvd_rfl) ((hiff _).mp dvd_rfl)
@@ -285,8 +285,8 @@ private lemma pow_swap_mul_apply_of_lt {σ : Perm α} {x : α} {k : ℕ}
 
 private lemma pow_swap_ofSubtype_apply {x : α} (y : {z : α // z ≠ x})
     (τ : Perm {z : α // z ≠ x}) {k : ℕ} (hk : 1 ≤ k) (hτ : τ.cycleLength y = k) :
-    ∀ m ≤ k, ((Equiv.swap x y.1 * ofSubtype τ) ^ (m + 1)) x =
-      if m = k then x else ((τ ^ m) y).1 := by
+    ∀ m ≤ k, ((Equiv.swap x y.val * ofSubtype τ) ^ (m + 1)) x =
+      if m = k then x else ((τ ^ m) y).val := by
   have ⟨hper, hmin⟩ := (cycleLength_eq_iff hk).mp hτ
   intro m hm
   induction m with
@@ -295,15 +295,15 @@ private lemma pow_swap_ofSubtype_apply {x : α} (y : {z : α // z ≠ x})
       ofSubtype_apply_of_not_mem (p := (· ≠ x)) τ (not_not.mpr rfl), Equiv.swap_apply_left]
   | succ m ih =>
     have hm_lt : m < k := Nat.lt_of_succ_le hm
-    have ih' : ((Equiv.swap x y.1 * ofSubtype τ) ^ (m + 1)) x = ((τ ^ m) y).1 := by
+    have ih' : ((Equiv.swap x y.val * ofSubtype τ) ^ (m + 1)) x = ((τ ^ m) y).val := by
       simpa [hm_lt.ne] using ih hm_lt.le
     rw [pow_succ' _ (m + 1), mul_apply, ih', mul_apply,
-      ofSubtype_apply_of_mem (p := (· ≠ x)) τ ((τ ^ m) y).2,
-      show (τ ((τ ^ m) y)).1 = ((τ ^ (m + 1)) y).1 by rw [← mul_apply, ← pow_succ']]
+      ofSubtype_apply_of_mem (p := (· ≠ x)) τ ((τ ^ m) y).property,
+      show (τ ((τ ^ m) y)).val = ((τ ^ (m + 1)) y).val by rw [← mul_apply, ← pow_succ']]
     rcases eq_or_lt_of_le hm with rfl | hmk
     · simp [hper]
     · rw [ite_eq_right hmk.ne]
-      exact Equiv.swap_apply_of_ne_of_ne ((τ ^ (m + 1)) y).2
+      exact Equiv.swap_apply_of_ne_of_ne ((τ ^ (m + 1)) y).property
         (Subtype.coe_ne_coe.mpr (hmin (m + 1) (by omega) hmk))
 
 /-- Canonical cycle-contraction equivalence between permutations $\sigma \in \mathrm{Perm}(\alpha)$
@@ -313,28 +313,28 @@ def cycleLengthSuccEquiv (x : α) {k : ℕ} (hk : 1 ≤ k) :
     {σ : Perm α // σ.cycleLength x = k + 1} ≃
       (y : {z : α // z ≠ x}) × {τ : Perm {z : α // z ≠ x} // τ.cycleLength y = k} where
   toFun σ :=
-    have hne : σ.1 x ≠ x := fun heq ↦ by
-      have h1 : σ.1.cycleLength x = 1 := (cycleLength_eq_one_iff σ.1 x).mpr heq
+    have hne : σ.val x ≠ x := fun heq ↦ by
+      have h1 : σ.val.cycleLength x = 1 := (cycleLength_eq_one_iff σ.val x).mpr heq
       omega
-    have hfix : (Equiv.swap x (σ.1 x) * σ.1) x = x := by simp
-    have hmem : ∀ z : α, ((Equiv.swap x (σ.1 x) * σ.1) z ≠ x) ↔ (z ≠ x) :=
+    have hfix : (Equiv.swap x (σ.val x) * σ.val) x = x := by simp
+    have hmem : ∀ z : α, ((Equiv.swap x (σ.val x) * σ.val) z ≠ x) ↔ (z ≠ x) :=
       fun z ↦ ⟨fun hz hzx ↦ hz (hzx ▸ hfix),
-        fun hz htz ↦ hz ((Equiv.swap x (σ.1 x) * σ.1).injective (htz.trans hfix.symm))⟩
-    ⟨⟨σ.1 x, hne⟩, ⟨(Equiv.swap x (σ.1 x) * σ.1).subtypePerm hmem, by
+        fun hz htz ↦ hz ((Equiv.swap x (σ.val x) * σ.val).injective (htz.trans hfix.symm))⟩
+    ⟨⟨σ.val x, hne⟩, ⟨(Equiv.swap x (σ.val x) * σ.val).subtypePerm hmem, by
       rw [cycleLength_subtypePerm, cycleLength_eq_iff hk]
-      refine ⟨by simpa using pow_swap_mul_apply_of_lt σ.2 k le_rfl, fun m hm0 hmk ↦ ?_⟩
-      rw [pow_swap_mul_apply_of_lt σ.2 m hmk.le, ite_eq_right hmk.ne]
-      exact fun heq ↦ ((cycleLength_eq_iff (Nat.succ_pos k)).mp σ.2).2 m hm0 (by omega)
-        (σ.1.injective (by simpa [pow_succ'] using heq))⟩⟩
+      refine ⟨by simpa using pow_swap_mul_apply_of_lt σ.property k le_rfl, fun m hm0 hmk ↦ ?_⟩
+      rw [pow_swap_mul_apply_of_lt σ.property m hmk.le, ite_eq_right hmk.ne]
+      exact fun heq ↦ ((cycleLength_eq_iff (Nat.succ_pos k)).mp σ.property).2 m hm0 (by omega)
+        (σ.val.injective (by simpa [pow_succ'] using heq))⟩⟩
   invFun p :=
-    ⟨Equiv.swap x p.1.1 * ofSubtype p.2.1, by
+    ⟨Equiv.swap x p.1.val * ofSubtype p.2.val, by
       rw [cycleLength_eq_iff (Nat.succ_pos k)]
-      refine ⟨by simpa using pow_swap_ofSubtype_apply p.1 p.2.1 hk p.2.2 k le_rfl,
+      refine ⟨by simpa using pow_swap_ofSubtype_apply p.1 p.2.val hk p.2.property k le_rfl,
         fun m hm0 hmk ↦ ?_⟩
       obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm0.ne'
       have hj : j < k := by omega
-      rw [pow_swap_ofSubtype_apply p.1 p.2.1 hk p.2.2 j hj.le, ite_eq_right hj.ne]
-      exact ((p.2.1 ^ j) p.1).2⟩
+      rw [pow_swap_ofSubtype_apply p.1 p.2.val hk p.2.property j hj.le, ite_eq_right hj.ne]
+      exact ((p.2.val ^ j) p.1).property⟩
   left_inv σ := by
     ext z
     by_cases hz : z = x
@@ -343,11 +343,11 @@ def cycleLengthSuccEquiv (x : α) {k : ℕ} (hk : 1 ≤ k) :
     · simp [ofSubtype_apply_of_mem (p := (· ≠ x)) _ hz]
   right_inv p := by
     rcases p with ⟨y, τ, hτ⟩
-    have hsx : (Equiv.swap x y.1 * ofSubtype τ) x = y.1 := by
+    have hsx : (Equiv.swap x y.val * ofSubtype τ) x = y.val := by
       rw [mul_apply, ofSubtype_apply_of_not_mem (p := (· ≠ x)) τ (not_not.mpr rfl),
         Equiv.swap_apply_left]
-    have hy : (⟨(Equiv.swap x y.1 * ofSubtype τ) x,
-        by intro h; exact y.2 (hsx.symm.trans h)⟩ : {z : α // z ≠ x}) = y :=
+    have hy : (⟨(Equiv.swap x y.val * ofSubtype τ) x,
+        by intro h; exact y.property (hsx.symm.trans h)⟩ : {z : α // z ≠ x}) = y :=
       Subtype.ext hsx
     refine Sigma.ext hy ((Subtype.heq_iff_coe_eq fun _ ↦ by dsimp only; rw [hy]).mpr ?_)
     ext ⟨z, hz⟩
@@ -357,7 +357,7 @@ def cycleLengthSuccEquiv (x : α) {k : ℕ} (hk : 1 ≤ k) :
 @[simp, grind =]
 theorem cycleLengthSuccEquiv_apply_fst (x : α) {k : ℕ} (hk : 1 ≤ k)
     (σ : {σ : Perm α // σ.cycleLength x = k + 1}) :
-    ((cycleLengthSuccEquiv x hk σ).1 : α) = σ.1 x :=
+    ((cycleLengthSuccEquiv x hk σ).1 : α) = σ.val x :=
   rfl
 
 /-- The underlying permutation of `(cycleLengthSuccEquiv x hk).symm ⟨y, τ⟩` is
@@ -365,7 +365,7 @@ theorem cycleLengthSuccEquiv_apply_fst (x : α) {k : ℕ} (hk : 1 ≤ k)
 @[simp, grind =]
 theorem cycleLengthSuccEquiv_symm_apply_coe (x : α) {k : ℕ} (hk : 1 ≤ k)
     (p : (y : {z : α // z ≠ x}) × {τ : Perm {z : α // z ≠ x} // τ.cycleLength y = k}) :
-    ((cycleLengthSuccEquiv x hk).symm p : Perm α) = Equiv.swap x p.1.1 * ofSubtype p.2.1 :=
+    ((cycleLengthSuccEquiv x hk).symm p : Perm α) = Equiv.swap x p.1.val * ofSubtype p.2.val :=
   rfl
 
 end CycleContraction

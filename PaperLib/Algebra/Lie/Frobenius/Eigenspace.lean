@@ -342,7 +342,7 @@ theorem hasEigenvalue_zero_ad_principalElement [Nontrivial L] {F : Dual K L}
 private noncomputable def principalEigenspacePairing {F : Dual K L}
     (hF : IsFrobeniusFunctional F) (μ : K) :
     principalEigenspace hF μ →ₗ[K] Dual K (principalEigenspace hF (1 - μ)) where
-  toFun x := (F.kirillovForm x.1).comp (principalEigenspace hF (1 - μ)).subtype
+  toFun x := (F.kirillovForm x.val).comp (principalEigenspace hF (1 - μ)).subtype
   map_add' _ _ := by ext z; simp
   map_smul' _ _ := by ext z; simp
 
@@ -350,14 +350,14 @@ private theorem injective_principalEigenspacePairing {F : Dual K L}
     (hF : IsFrobeniusFunctional F) (hsplit : (⨆ ν : K, principalEigenspace hF ν) = ⊤) (μ : K) :
     Function.Injective (principalEigenspacePairing hF μ) := by
   rw [injective_iff_map_eq_zero]; intro x hx; apply Subtype.ext
-  have hker : x.1 ∈ LinearMap.ker F.kirillovForm := by
+  have hker : x.val ∈ LinearMap.ker F.kirillovForm := by
     rw [LinearMap.mem_ker]; ext y
-    refine (iSup_le fun ν z hz ↦ ?_ : _ ≤ LinearMap.ker (F.kirillovForm x.1))
+    refine (iSup_le fun ν z hz ↦ ?_ : _ ≤ LinearMap.ker (F.kirillovForm x.val))
       (hsplit ▸ Submodule.mem_top : y ∈ _)
     by_cases hν : μ + ν = 1
     · rcases eq_sub_of_add_eq' hν with rfl
       simpa [principalEigenspacePairing] using LinearMap.congr_fun hx ⟨z, hz⟩
-    · exact kirillovForm_eq_zero_of_mem_principalEigenspace hF hν x.2 hz
+    · exact kirillovForm_eq_zero_of_mem_principalEigenspace hF hν x.property hz
   rw [hF.ker_eq_bot] at hker; exact (Submodule.mem_bot K).mp hker
 
 variable [FiniteDimensional K L]
@@ -388,11 +388,11 @@ noncomputable def principalEigenspaceDualEquiv {F : Dual K L} (hF : IsFrobeniusF
 @[simp, grind =] theorem principalEigenspaceDualEquiv_apply {F : Dual K L}
     (hF : IsFrobeniusFunctional F) (hsplit : (⨆ ν : K, principalEigenspace hF ν) = ⊤) (μ : K)
     (x : principalEigenspace hF μ) (y : principalEigenspace hF (1 - μ)) :
-    principalEigenspaceDualEquiv hF hsplit μ x y = F.kirillovForm x.1 y.1 := (rfl)
+    principalEigenspaceDualEquiv hF hsplit μ x y = F.kirillovForm x.val y.val := (rfl)
 
 private noncomputable def principalZeroPairing {F : Dual K L} (hF : IsFrobeniusFunctional F) :
     principalZeroSubalgebra hF →ₗ[K] Dual K (principalEigenspace hF 1) where
-  toFun x := (F.kirillovForm x.1).comp (principalEigenspace hF 1).subtype
+  toFun x := (F.kirillovForm x.val).comp (principalEigenspace hF 1).subtype
   map_add' _ _ := by ext z; simp
   map_smul' _ _ := by ext z; simp
 
@@ -406,8 +406,8 @@ noncomputable def principalZeroSubalgebraDualEquiv {F : Dual K L} (hF : IsFroben
       exact congrArg Subtype.val
         ((injective_principalEigenspacePairing hF hsplit 0).eq_iff' (map_zero _) |>.mp <|
           LinearMap.ext fun y ↦ by
-            have hy : y.1 ∈ principalEigenspace hF 1 := by simpa [sub_zero] using y.2
-            exact LinearMap.congr_fun hx ⟨y.1, hy⟩)
+            have hy : y.val ∈ principalEigenspace hF 1 := by simpa [sub_zero] using y.property
+            exact LinearMap.congr_fun hx ⟨y.val, hy⟩)
     have hfr : finrank K (principalZeroSubalgebra hF) =
         finrank K (Dual K (principalEigenspace hF 1)) := by
       have hsym := finrank_principalEigenspace_eq_sub hF hsplit 0
@@ -419,7 +419,7 @@ noncomputable def principalZeroSubalgebraDualEquiv {F : Dual K L} (hF : IsFroben
 @[simp, grind =] theorem principalZeroSubalgebraDualEquiv_apply {F : Dual K L}
     (hF : IsFrobeniusFunctional F) (hsplit : (⨆ ν : K, principalEigenspace hF ν) = ⊤)
     (x : principalZeroSubalgebra hF) (y : principalEigenspace hF 1) :
-    principalZeroSubalgebraDualEquiv hF hsplit x y = F.kirillovForm x.1 y.1 := (rfl)
+    principalZeroSubalgebraDualEquiv hF hsplit x y = F.kirillovForm x.val y.val := (rfl)
 
 /-- On any nontrivial finite-dimensional Frobenius Lie algebra whose principal eigenspaces span,
 `1` is an eigenvalue of `ad K L (principalElement hF)`. -/
@@ -509,13 +509,13 @@ theorem eval_one_eq_one_of_add_eq_X_of_isNilpotent_aeval_ad_principalElement [No
 an integral domain `R`, any ad-nilpotent `n : g` with `ad g n ∈ R[ad g (F̂)]` vanishes (`n = 0`). -/
 theorem nilpotent_part_eq_zero_of_isSaturated {f : LieSubalgebra R g} (hf : f.IsSaturated)
     {F : Dual R f} (hF : IsFrobeniusFunctional F) {n : g}
-    (hn_adj : ad R g n ∈ Algebra.adjoin R {ad R g (principalElement hF).1})
+    (hn_adj : ad R g n ∈ Algebra.adjoin R {ad R g (principalElement hF).val})
     (hn_nil : IsNilpotent (ad R g n)) : n = 0 := by
-  have hinv_gen : ∀ T ∈ ({ad R g (principalElement hF).1} : Set (Module.End R g)),
+  have hinv_gen : ∀ T ∈ ({ad R g (principalElement hF).val} : Set (Module.End R g)),
       f.toSubmodule ∈ T.invtSubmodule := by
     rintro _ rfl
     exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mpr
-      fun y hy ↦ f.lie_mem (principalElement hF).2 hy
+      fun y hy ↦ f.lie_mem (principalElement hF).property hy
   have hn_mem : n ∈ f := by
     rw [← (LieSubalgebra.isSaturated_def f).mp hf, f.mem_normalizer_iff]
     exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mp
@@ -523,15 +523,15 @@ theorem nilpotent_part_eq_zero_of_isSaturated {f : LieSubalgebra R g} (hf : f.Is
   let n' : f := ⟨n, hn_mem⟩
   rcases subsingleton_or_nontrivial f with _ | _
   · exact congrArg Subtype.val (Subsingleton.elim n' 0)
-  · obtain ⟨p, hp⟩ := Algebra.adjoin_mem_exists_aeval R (ad R g (principalElement hF).1) hn_adj
+  · obtain ⟨p, hp⟩ := Algebra.adjoin_mem_exists_aeval R (ad R g (principalElement hF).val) hn_adj
     have had_eq : ad R f n' = Polynomial.aeval (ad R f (principalElement hF)) p := by
       ext y; refine ((lieHom_aeval_ad f.incl (principalElement hF) p y).trans ?_).symm
-      change Polynomial.aeval (ad R g (principalElement hF).1) p y.1 = _; rw [hp]; rfl
+      change Polynomial.aeval (ad R g (principalElement hF).val) p y.val = _; rw [hp]; rfl
     have hn'_nil : IsNilpotent (Polynomial.aeval (ad R f (principalElement hF)) p) := by
       rw [← had_eq]; obtain ⟨m, hm⟩ := hn_nil
       refine ⟨m, ?_⟩; ext y
       exact (lieHom_ad_pow f.incl n' m y).trans
-        (by change (ad R g n ^ m) y.1 = _; rw [hm]; rfl)
+        (by change (ad R g n ^ m) y.val = _; rw [hm]; rfl)
     have hp1 : p.eval 1 = 0 :=
       eval_one_eq_zero_of_isNilpotent_aeval_ad_principalElement hF hn'_nil
     have hker : n' ∈ LinearMap.ker F.kirillovForm := by
@@ -544,9 +544,9 @@ theorem nilpotent_part_eq_zero_of_isSaturated {f : LieSubalgebra R g} (hf : f.Is
 = s + n`, then `(principalElement hF).1 = s`. -/
 theorem principalElement_eq_semisimple_part_of_isSaturated {f : LieSubalgebra R g}
     (hf : f.IsSaturated) {F : Dual R f} (hF : IsFrobeniusFunctional F) {s n : g}
-    (hadd : (principalElement hF).1 = s + n)
-    (hn_adj : ad R g n ∈ Algebra.adjoin R {ad R g (principalElement hF).1})
-    (hn_nil : IsNilpotent (ad R g n)) : (principalElement hF).1 = s := by
+    (hadd : (principalElement hF).val = s + n)
+    (hn_adj : ad R g n ∈ Algebra.adjoin R {ad R g (principalElement hF).val})
+    (hn_nil : IsNilpotent (ad R g n)) : (principalElement hF).val = s := by
   rw [hadd, nilpotent_part_eq_zero_of_isSaturated hf hF hn_adj hn_nil, add_zero]
 
 end SemisimplicityCore
@@ -562,13 +562,13 @@ variable {K V n : Type*} [Field K] [PerfectField K] [AddCommGroup V] [Module K V
 `f ≤ End K V` over a perfect field `K` is a semisimple endomorphism of `V`. -/
 theorem isSemisimple_coe_principalElement_of_isSaturated_end
     {f : LieSubalgebra K (Module.End K V)} (hf : f.IsSaturated) {F : Dual K f}
-    (hF : IsFrobeniusFunctional F) : (principalElement hF).1.IsSemisimple := by
+    (hF : IsFrobeniusFunctional F) : (principalElement hF).val.IsSemisimple := by
   obtain ⟨n₀, hn₀, s₀, hs₀, hn_nil, hs_ss, hEq⟩ :=
-    (principalElement hF).1.exists_isNilpotent_isSemisimple
+    (principalElement hF).val.exists_isNilpotent_isSemisimple
   have hc : Commute n₀ s₀ := Algebra.commute_of_mem_adjoin_singleton_of_commute hs₀
     (Algebra.commute_of_mem_adjoin_self hn₀).symm
   have hn_adj : ad K (Module.End K V) n₀ ∈
-      Algebra.adjoin K {ad K (Module.End K V) (principalElement hF).1} := by
+      Algebra.adjoin K {ad K (Module.End K V) (principalElement hF).val} := by
     rw [hEq]; exact LieAlgebra.ad_mem_adjoin_of_isNilpotent hc hn_nil hs_ss
   have hpe := principalElement_eq_semisimple_part_of_isSaturated hf hF
     (hEq.trans (add_comm n₀ s₀)) hn_adj (LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hn_nil)
@@ -578,7 +578,7 @@ theorem isSemisimple_coe_principalElement_of_isSaturated_end
 theorem isSemisimple_ad_end_principalElement_of_isSaturated_end
     {f : LieSubalgebra K (Module.End K V)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) :
-    (ad K (Module.End K V) (principalElement hF).1).IsSemisimple :=
+    (ad K (Module.End K V) (principalElement hF).val).IsSemisimple :=
   LieAlgebra.ad_isSemisimple_of_isSemisimple
     (isSemisimple_coe_principalElement_of_isSaturated_end hf hF)
 
@@ -594,8 +594,8 @@ theorem isSemisimple_ad_principalElement_of_isSaturated_end
 theorem isSemisimple_toLin_principalElement_of_isSaturated_sl
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) :
-    Module.End.IsSemisimple (Matrix.toLin' (principalElement hF).1.val) := by
-  let X : SpecialLinear.sl n K := (principalElement hF).1
+    Module.End.IsSemisimple (Matrix.toLin' (principalElement hF).val.val) := by
+  let X : SpecialLinear.sl n K := (principalElement hF).val
   let e : Matrix n n K ≃ₐ[K] Module.End K (n → K) := Matrix.toLinAlgEquiv'
   obtain ⟨Tn, hTn, Ts, hTs, hTn_nil, hTs_ss, hEq⟩ := (e X.val).exists_isNilpotent_isSemisimple
   have hc : Commute Tn Ts := Algebra.commute_of_mem_adjoin_singleton_of_commute hTs
@@ -609,7 +609,7 @@ theorem isSemisimple_toLin_principalElement_of_isSaturated_sl
   have hS_sl : Smat ∈ SpecialLinear.sl n K := by
     rw [SpecialLinear.mem_sl_iff]
     have ht : X.val.trace = Nmat.trace + Smat.trace := by rw [hX_eq, Matrix.trace_add]
-    rw [SpecialLinear.mem_sl_iff.mp X.2, SpecialLinear.mem_sl_iff.mp hN_sl, zero_add] at ht
+    rw [SpecialLinear.mem_sl_iff.mp X.property, SpecialLinear.mem_sl_iff.mp hN_sl, zero_add] at ht
     exact ht.symm
   let Nsl : SpecialLinear.sl n K := ⟨Nmat, hN_sl⟩; let Ssl : SpecialLinear.sl n K := ⟨Smat, hS_sl⟩
   obtain ⟨p, hp⟩ := Algebra.adjoin_mem_exists_aeval K _
@@ -634,24 +634,24 @@ theorem isSemisimple_toLin_principalElement_of_isSaturated_sl
     exact (lieHom_ad_pow (SpecialLinear.sl n K).incl Nsl m Y).trans
       (by change (ad K (Matrix n n K) Nmat ^ m) Y.val = _; rw [hm]; rfl)
   have hpe := principalElement_eq_semisimple_part_of_isSaturated hf hF
-    (Subtype.ext (hX_eq.trans (add_comm Nmat Smat)) : (principalElement hF).1 = Ssl + Nsl)
+    (Subtype.ext (hX_eq.trans (add_comm Nmat Smat)) : (principalElement hF).val = Ssl + Nsl)
     (had_Nsl ▸ Polynomial.aeval_mem_adjoin_singleton K _) hNsl_nil
-  change (e (principalElement hF).1.val).IsSemisimple
+  change (e (principalElement hF).val.val).IsSemisimple
   rw [congrArg Subtype.val hpe, e.apply_symm_apply]; exact hTs_ss
 
 /-- The principal element of a saturated Frobenius `f ≤ sl n K` is ad-semisimple on `sl n K`. -/
 theorem isSemisimple_ad_sl_principalElement_of_isSaturated_sl
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) :
-    (ad K (SpecialLinear.sl n K) (principalElement hF).1).IsSemisimple := by
+    (ad K (SpecialLinear.sl n K) (principalElement hF).val).IsSemisimple := by
   let e : Matrix n n K ≃ₐ[K] Module.End K (n → K) := Matrix.toLinAlgEquiv'
-  have hss_end : (ad K (Module.End K (n → K)) (e (principalElement hF).1.val)).IsSemisimple :=
+  have hss_end : (ad K (Module.End K (n → K)) (e (principalElement hF).val.val)).IsSemisimple :=
     LieAlgebra.ad_isSemisimple_of_isSemisimple
       (isSemisimple_toLin_principalElement_of_isSaturated_sl hf hF)
-  have hss_mat : (ad K (Matrix n n K) (principalElement hF).1.val).IsSemisimple :=
+  have hss_mat : (ad K (Matrix n n K) (principalElement hF).val.val).IsSemisimple :=
     (LinearEquiv.isSemisimple_iff _ _ e.toLinearEquiv (LinearMap.ext fun Y ↦ by
-      change e ((principalElement hF).1.val * Y - Y * (principalElement hF).1.val) =
-        e (principalElement hF).1.val * e Y - e Y * e (principalElement hF).1.val
+      change e ((principalElement hF).val.val * Y - Y * (principalElement hF).val.val) =
+        e (principalElement hF).val.val * e Y - e Y * e (principalElement hF).val.val
       rw [map_sub, map_mul, map_mul])).mpr hss_end
   exact (SpecialLinear.sl n K).isSemisimple_ad_of_isSemisimple_ad hss_mat
 
@@ -671,9 +671,9 @@ variable {K g : Type*} [Field K] [IsAlgClosed K] [LieRing g] [LieAlgebra K g]
 over `[IsAlgClosed K]`, `ad g (principalElement hF)` is semisimple. -/
 theorem isSemisimple_ad_ambient_principalElement_of_isKilling [IsKilling K g]
     {f : LieSubalgebra K g} (hf : f.IsSaturated) {F : Dual K f} (hF : IsFrobeniusFunctional F) :
-    (ad K g (principalElement hF).1).IsSemisimple := by
+    (ad K g (principalElement hF).val).IsSemisimple := by
   obtain ⟨hn_adj, _, hn_nil, hs_ss, _, hEq⟩ :=
-    TauCeti.LieAlgebra.jordanDecomposition_spec K (principalElement hF).1
+    TauCeti.LieAlgebra.jordanDecomposition_spec K (principalElement hF).val
   have hpe := principalElement_eq_semisimple_part_of_isSaturated hf hF
     (hEq.trans (add_comm _ _)) hn_adj hn_nil
   rwa [hpe]
@@ -689,7 +689,7 @@ theorem isSemisimple_ad_principalElement_of_isKilling [IsKilling K g]
 semisimple. -/
 theorem isSemisimple_ad_ambient_principalElement_of_hasTrivialRadical [CharZero K]
     [HasTrivialRadical K g] {f : LieSubalgebra K g} (hf : f.IsSaturated) {F : Dual K f}
-    (hF : IsFrobeniusFunctional F) : (ad K g (principalElement hF).1).IsSemisimple :=
+    (hF : IsFrobeniusFunctional F) : (ad K g (principalElement hF).val).IsSemisimple :=
   isSemisimple_ad_ambient_principalElement_of_isKilling hf hF
 
 /-- In char 0, for saturated Frobenius `f ≤ g` with `HasTrivialRadical K g`, `ad f (F̂)` is
@@ -702,7 +702,7 @@ theorem isSemisimple_ad_principalElement_of_hasTrivialRadical [CharZero K]
 /-- In char 0, for saturated Frobenius `f ≤ g` with `IsSimple K g`, `ad g (F̂)` is semisimple. -/
 theorem isSemisimple_ad_ambient_principalElement_of_isSimple [CharZero K] [IsSimple K g]
     {f : LieSubalgebra K g} (hf : f.IsSaturated) {F : Dual K f} (hF : IsFrobeniusFunctional F) :
-    (ad K g (principalElement hF).1).IsSemisimple :=
+    (ad K g (principalElement hF).val).IsSemisimple :=
   isSemisimple_ad_ambient_principalElement_of_isKilling hf hF
 
 /-- In char 0, for saturated Frobenius `f ≤ g` with `IsSimple K g`, `ad f (F̂)` is semisimple. -/
@@ -724,10 +724,10 @@ variable {K n : Type*} [Field K] [IsAlgClosed K] [CharZero K] [Fintype n] [Decid
 private def conjSL (g : (Matrix n n K)ˣ) : SpecialLinear.sl n K ≃ₗ⁅K⁆ SpecialLinear.sl n K where
   toFun X := ⟨g.val * X.val * g.inv, by
     rw [SpecialLinear.mem_sl_iff, Matrix.trace_mul_cycle, g.inv_val, Matrix.one_mul]
-    exact SpecialLinear.mem_sl_iff.mp X.2⟩
+    exact SpecialLinear.mem_sl_iff.mp X.property⟩
   invFun X := ⟨g.inv * X.val * g.val, by
     rw [SpecialLinear.mem_sl_iff, Matrix.trace_mul_cycle, g.val_inv, Matrix.one_mul]
-    exact SpecialLinear.mem_sl_iff.mp X.2⟩
+    exact SpecialLinear.mem_sl_iff.mp X.property⟩
   map_add' _ _ := Subtype.ext (by simp [Matrix.mul_add, Matrix.add_mul])
   map_smul' _ _ := Subtype.ext (by simp)
   map_lie' {X Y} := Subtype.ext <| by
@@ -754,8 +754,9 @@ private theorem exists_conj_diagonal_of_eigenbasis {A : Matrix n n K} (b : Basis
     ext i j; rw [Matrix.mul_apply, Matrix.mul_diagonal]
     have hP (k : n) : P k j = b j k := by simp [P, Basis.toMatrix_apply]
     simp_rw [hP]
-    simpa [Matrix.mulVec, dotProduct, mul_comm, Matrix.toLin'_apply, smul_eq_mul] using
-      congrFun (hb j) i
+    have hbj : A.mulVecLin (b j) = lam j • b j := hb j
+    simpa [Matrix.mulVec, dotProduct, mul_comm, Matrix.mulVecLin_apply, smul_eq_mul] using
+      congrFun hbj i
   rw [Matrix.mul_assoc, hAP, ← Matrix.mul_assoc, hQP, Matrix.one_mul]
 
 omit [CharZero K] in
@@ -780,10 +781,10 @@ private theorem exists_conj_diagonal_of_isSemisimple {A : Matrix n n K}
 private theorem diag_mem_range_ratCast_of_principalElement_eq_diagonal
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) {lam : n → K}
-    (hdiag : (principalElement hF).1.val = Matrix.diagonal lam) :
+    (hdiag : (principalElement hF).val.val = Matrix.diagonal lam) :
     ∀ i : n, lam i ∈ Set.range (Rat.cast : ℚ → K) := by
   have htrace : ∑ i : n, lam i = 0 := by
-    have htr := SpecialLinear.mem_sl_iff.mp (principalElement hF).1.2
+    have htr := SpecialLinear.mem_sl_iff.mp (principalElement hF).val.property
     rwa [hdiag, Matrix.trace_diagonal] at htr
   have hsplit : (⨆ μ : K, principalEigenspace hF μ) = ⊤ :=
     iSup_principalEigenspace_eq_top_of_isSemisimple hF
@@ -794,20 +795,20 @@ private theorem diag_mem_range_ratCast_of_principalElement_eq_diagonal
       rw [SpecialLinear.mem_sl_iff, Matrix.trace_diagonal, ← Rat.cast_sum, ← map_sum, htrace,
         map_zero, Rat.cast_zero]⟩
     have hact {μ : K} {x : f} (hx : x ∈ principalEigenspace hF μ) :
-        ⁅hψ, x.1⁆ = ((ψ μ : ℚ) : K) • x.1 := by
-      have hx' : ⁅(principalElement hF).1, x.1⁆ = μ • x.1 :=
+        ⁅hψ, x.val⁆ = ((ψ μ : ℚ) : K) • x.val := by
+      have hx' : ⁅(principalElement hF).val, x.val⁆ = μ • x.val :=
         congrArg Subtype.val ((mem_principalEigenspace_iff hF).mp hx)
       apply Subtype.ext; ext i j
       have hbr_pe := SpecialLinear.lie_apply_of_mem_diagonalCartan
-        (SpecialLinear.mem_diagonalCartan_iff.mpr (hdiag ▸ Matrix.isDiag_diagonal lam)) x.1 i j
+        (SpecialLinear.mem_diagonalCartan_iff.mpr (hdiag ▸ Matrix.isDiag_diagonal lam)) x.val i j
       rw [hdiag, Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq] at hbr_pe
-      have hij : (lam i - lam j) * x.1.val i j = μ * x.1.val i j := by rw [← hbr_pe, hx']; rfl
+      have hij : (lam i - lam j) * x.val.val i j = μ * x.val.val i j := by rw [← hbr_pe, hx']; rfl
       have hbr_h := SpecialLinear.lie_apply_of_mem_diagonalCartan
         (SpecialLinear.mem_diagonalCartan_iff.mpr (show hψ.val.IsDiag from
-          Matrix.isDiag_diagonal _)) x.1 i j
-      change ⁅hψ, x.1⁆.val i j = ((ψ μ : ℚ) : K) * x.1.val i j
+          Matrix.isDiag_diagonal _)) x.val i j
+      change ⁅hψ, x.val⁆.val i j = ((ψ μ : ℚ) : K) * x.val.val i j
       rw [hbr_h]; simp only [hψ, hmat, Matrix.diagonal_apply_eq]
-      by_cases hxij : x.1.val i j = 0
+      by_cases hxij : x.val.val i j = 0
       · simp [hxij]
       · rw [← Rat.cast_sub, ← map_sub, mul_right_cancel₀ hxij hij]
     have hmem_f : hψ ∈ f := by
@@ -816,7 +817,7 @@ private theorem diag_mem_range_ratCast_of_principalElement_eq_diagonal
       have hle : (⨆ μ : K, principalEigenspace hF μ) ≤
           f.toSubmodule.comap ((ad K (SpecialLinear.sl n K) hψ).comp f.toSubmodule.subtype) :=
         iSup_le fun μ w hμ ↦ by
-          change ⁅hψ, w.1⁆ ∈ f; rw [hact hμ]; exact f.smul_mem _ w.2
+          change ⁅hψ, w.val⁆ ∈ f; rw [hact hμ]; exact f.smul_mem _ w.property
       exact hle (hsplit ▸ Submodule.mem_top : (⟨y, hy⟩ : f) ∈ _)
     let hψ' : f := ⟨hψ, hmem_f⟩
     have hker : hψ' ∈ LinearMap.ker F.kirillovForm := by
@@ -842,26 +843,26 @@ private theorem diag_mem_range_ratCast_of_principalElement_eq_diagonal
     exact hnot ⟨q, by simpa [Rat.smul_def] using hq⟩
   let b := Basis.ofVectorSpace ℚ (K ⧸ S)
   obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp fun h0 ↦ hq_ne (b.repr.injective (h0.trans (map_zero _).symm))
-  exact hj (hpsi_zero ((Finsupp.lapply j).comp (b.repr.toLinearMap.comp S.mkQ)) (by
+  exact hj (hpsi_zero ((FunLike.evalLinearMap ℚ _ j).comp (b.repr.toLinearMap.comp S.mkQ)) (by
     change b.repr (S.mkQ 1) j = 0
     rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero S).mpr (Submodule.subset_span rfl),
-      map_zero, Finsupp.zero_apply]) i)
+      map_zero, zero_apply]) i)
 
 private theorem exists_conj_diagonal_principalElement
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) :
     ∃ (g : (Matrix n n K)ˣ) (lam : n → K),
-      g.val * (principalElement hF).1.val * g.inv = Matrix.diagonal lam ∧
+      g.val * (principalElement hF).val.val * g.inv = Matrix.diagonal lam ∧
       ∀ i : n, lam i ∈ Set.range (Rat.cast : ℚ → K) := by
   obtain ⟨g, lam, hdiag⟩ := exists_conj_diagonal_of_isSemisimple
     (isSemisimple_toLin_principalElement_of_isSaturated_sl hf hF)
   let e := conjSL g; let f' : LieSubalgebra K (SpecialLinear.sl n K) := f.map (e : _ →ₗ⁅K⁆ _)
   let ef : f ≃ₗ⁅K⁆ f' :=
-    { toFun := fun x ↦ ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        rcases y.2 with ⟨x, hx, hxy⟩; rw [← hxy]; simpa using hx⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        rcases y.property with ⟨x, hx, hxy⟩; rw [← hxy]; simpa using hx⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
       map_lie' := fun {_ _} ↦ Subtype.ext (e.map_lie _ _) }
@@ -875,7 +876,7 @@ private theorem exists_conj_diagonal_principalElement
 theorem hasEigenvalue_toLin_principalElement_mem_range_ratCast
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) {μ : K}
-    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (principalElement hF).1.val) μ) :
+    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (principalElement hF).val.val) μ) :
     μ ∈ Set.range (Rat.cast : ℚ → K) := by
   obtain ⟨g, lam, hdiag, hrat⟩ := exists_conj_diagonal_principalElement hf hF
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp (Module.End.hasEigenvalue_iff.mp hμ)
@@ -894,7 +895,7 @@ theorem hasEigenvalue_toLin_principalElement_mem_range_ratCast
 theorem hasEigenvalue_ad_sl_principalElement_mem_range_ratCast
     {f : LieSubalgebra K (SpecialLinear.sl n K)} (hf : f.IsSaturated) {F : Dual K f}
     (hF : IsFrobeniusFunctional F) {μ : K}
-    (hμ : Module.End.HasEigenvalue (ad K (SpecialLinear.sl n K) (principalElement hF).1) μ) :
+    (hμ : Module.End.HasEigenvalue (ad K (SpecialLinear.sl n K) (principalElement hF).val) μ) :
     μ ∈ Set.range (Rat.cast : ℚ → K) := by
   obtain ⟨g, lam, hdiag, hrat⟩ := exists_conj_diagonal_principalElement hf hF
   obtain ⟨Y, hY, hY0⟩ := (Submodule.ne_bot_iff _).mp (Module.End.hasEigenvalue_iff.mp hμ)
@@ -903,9 +904,9 @@ theorem hasEigenvalue_ad_sl_principalElement_mem_range_ratCast
   obtain ⟨i, j, hij⟩ : ∃ i j : n, Z.val i j ≠ 0 := by
     by_contra h; push Not at h
     exact hY0 ((conjSL g).injective ((Subtype.ext (Matrix.ext h)).trans (map_zero _).symm))
-  have hbr : ⁅conjSL g (principalElement hF).1, Z⁆ = μ • Z := by
+  have hbr : ⁅conjSL g (principalElement hF).val, Z⁆ = μ • Z := by
     rw [← (conjSL g).map_lie, hY, map_smul]
-  have hpe_diag : (conjSL g (principalElement hF).1).val = Matrix.diagonal lam := hdiag
+  have hpe_diag : (conjSL g (principalElement hF).val).val = Matrix.diagonal lam := hdiag
   have hact := SpecialLinear.lie_apply_of_mem_diagonalCartan
     (SpecialLinear.mem_diagonalCartan_iff.mpr (hpe_diag ▸ Matrix.isDiag_diagonal lam)) Z i j
   rw [hpe_diag, Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, hbr] at hact
@@ -1057,15 +1058,16 @@ private def f6Z : f6Subalgebra K := ⟨single (0 : Fin 4) 3 (by decide) 1,
   ⟨single_lo_zero K (by decide), by simp [val_single], by simp [val_single],
     by simp [val_single], by simp [val_single]⟩⟩
 
-private theorem f6H0_diag_eq (i : Fin 4) : (f6H0 K).1.val i i = 3 - 2 * (i.val : K) := by
+private theorem f6H0_diag_eq (i : Fin 4) : (f6H0 K).val.val i i = 3 - 2 * (i.val : K) := by
   fin_cases i <;> simp [f6H0] <;> ring
 
 /-- Explicit 6-coordinate linear equivalence `f6Subalgebra K ≃ₗ[K] (Fin 6 → K)`. -/
 def f6SubalgebraEquiv : f6Subalgebra K ≃ₗ[K] (Fin 6 → K) where
-  toFun X := ![X.1.val 1 1, X.1.val 0 1, X.1.val 2 3, X.1.val 0 2, X.1.val 1 3, X.1.val 0 3]
+  toFun X := ![X.val.val 1 1, X.val.val 0 1, X.val.val 2 3, X.val.val 0 2, X.val.val 1 3,
+      X.val.val 0 3]
   invFun c := c 0 • f6H0 K + c 1 • f6V1 K + c 2 • f6V2 K + c 3 • f6W1 K + c 4 • f6W2 K + c 5 • f6Z K
   left_inv X := by
-    rcases X.2 with ⟨hlo, h0, h2, h3, hs⟩
+    rcases X.property with ⟨hlo, h0, h2, h3, hs⟩
     apply Subtype.ext; apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;>
       simp [f6H0, f6V1, f6V2, f6W1, f6W2, f6Z, val_single, hlo, h0, h2, h3, mul_comm]
@@ -1084,7 +1086,7 @@ def f6Functional : Dual K (f6Subalgebra K) :=
 
 /-- Evaluation of `f6Functional K`. -/
 @[simp, grind =] theorem f6Functional_apply (X : f6Subalgebra K) :
-    f6Functional K X = X.1.val 0 3 := (rfl)
+    f6Functional K X = X.val.val 0 3 := (rfl)
 
 end F6Defs
 
@@ -1105,10 +1107,11 @@ theorem not_diagonalCartan_le_f6Subalgebra (h2 : (2 : K) ≠ 0) :
 theorem isSaturated_f6Subalgebra (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     (f6Subalgebra K).IsSaturated := by
   rw [LieSubalgebra.isSaturated_iff_normalizer_le]; intro X hX
-  have hXH0 : ⁅(f6H0 K).1, X⁆ ∈ f6Subalgebra K := by
+  have hXH0 : ⁅(f6H0 K).val, X⁆ ∈ f6Subalgebra K := by
     rw [← lie_skew]
-    exact (f6Subalgebra K).neg_mem (((f6Subalgebra K).mem_normalizer_iff X).mp hX _ (f6H0 K).2)
-  have hactH0 (i j : Fin 4) : ⁅(f6H0 K).1, X⁆.val i j =
+    exact (f6Subalgebra K).neg_mem (((f6Subalgebra K).mem_normalizer_iff X).mp hX _
+        (f6H0 K).property)
+  have hactH0 (i j : Fin 4) : ⁅(f6H0 K).val, X⁆.val i j =
       (2 * ((j.val : K) - (i.val : K))) * X.val i j := by
     rw [lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff.mpr (Matrix.isDiag_diagonal _)),
       f6H0_diag_eq K i, f6H0_diag_eq K j]; ring
@@ -1133,31 +1136,31 @@ theorem isSaturated_f6Subalgebra (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
       linear_combination hs)).resolve_left h2
   let U : f6Subalgebra K := X.val 0 1 • f6V1 K + X.val 2 3 • f6V2 K + X.val 0 2 • f6W1 K +
     X.val 1 3 • f6W2 K + X.val 0 3 • f6Z K
-  let D : sl (Fin 4) K := X - U.1
+  let D : sl (Fin 4) K := X - U.val
   have hD_norm : D ∈ (f6Subalgebra K).normalizer :=
-    (f6Subalgebra K).normalizer.sub_mem hX ((f6Subalgebra K).le_normalizer U.2)
+    (f6Subalgebra K).normalizer.sub_mem hX ((f6Subalgebra K).le_normalizer U.property)
   have hD_diag : D.val.IsDiag := fun {i j} hij ↦ by
-    change X.val i j - U.1.val i j = 0
+    change X.val i j - U.val.val i j = 0
     fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;>
       simp [U, f6V1, f6V2, f6W1, f6W2, f6Z, val_single, hlo]
     linear_combination -hsup
   have hD_v1 := ((mem_f6Subalgebra_iff K).mp
-    (((f6Subalgebra K).mem_normalizer_iff D).mp hD_norm _ (f6V1 K).2)).2.2.2.2
+    (((f6Subalgebra K).mem_normalizer_iff D).mp hD_norm _ (f6V1 K).property)).2.2.2.2
   have hD_v2 := ((mem_f6Subalgebra_iff K).mp
-    (((f6Subalgebra K).mem_normalizer_iff D).mp hD_norm _ (f6V2 K).2)).2.2.2.2
+    (((f6Subalgebra K).mem_normalizer_iff D).mp hD_norm _ (f6V2 K).property)).2.2.2.2
   have hactD (Y : sl (Fin 4) K) (i j : Fin 4) :
       ⁅D, Y⁆.val i j = (D.val i i - D.val j j) * Y.val i j :=
     lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff.mpr hD_diag) Y i j
   rw [hactD _ 0 1, hactD _ 1 2, hactD _ 2 3] at hD_v1 hD_v2
-  have hV1 : (f6V1 K).1.val 0 1 = 1 ∧ (f6V1 K).1.val 1 2 = 1 ∧ (f6V1 K).1.val 2 3 = 0 := by
+  have hV1 : (f6V1 K).val.val 0 1 = 1 ∧ (f6V1 K).val.val 1 2 = 1 ∧ (f6V1 K).val.val 2 3 = 0 := by
     simp [f6V1, val_single]
-  have hV2 : (f6V2 K).1.val 0 1 = 0 ∧ (f6V2 K).1.val 1 2 = 1 ∧ (f6V2 K).1.val 2 3 = 1 := by
+  have hV2 : (f6V2 K).val.val 0 1 = 0 ∧ (f6V2 K).val.val 1 2 = 1 ∧ (f6V2 K).val.val 2 3 = 1 := by
     simp [f6V2, val_single]
   rw [hV1.1, hV1.2.1, hV1.2.2] at hD_v1; rw [hV2.1, hV2.2.1, hV2.2.2] at hD_v2
   have htr : D.val 0 0 + D.val 1 1 + D.val 2 2 + D.val 3 3 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_four] using mem_sl_iff.mp D.2
+    simpa [Matrix.trace, Fin.sum_univ_four] using mem_sl_iff.mp D.property
   have hD_eq (i : Fin 4) : D.val i i = X.val i i := by
-    change X.val i i - U.1.val i i = X.val i i
+    change X.val i i - U.val.val i i = X.val i i
     fin_cases i <;> simp [U, f6V1, f6V2, f6W1, f6W2, f6Z, val_single]
   simp only [hD_eq] at hD_v1 hD_v2 htr
   have h2' : X.val 2 2 = -X.val 1 1 := eq_neg_of_add_eq_zero_left <|
@@ -1170,49 +1173,49 @@ theorem isSaturated_f6Subalgebra (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
 theorem isFrobeniusFunctional_f6Functional (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
     IsFrobeniusFunctional (f6Functional K) := by
   rw [isFrobeniusFunctional_iff_ker_eq_bot, Submodule.eq_bot_iff]; intro X hX
-  have hbr (Y : f6Subalgebra K) : ⁅X.1, Y.1⁆.val 0 3 = 0 := by
+  have hbr (Y : f6Subalgebra K) : ⁅X.val, Y.val⁆.val 0 3 = 0 := by
     simpa [Dual.kirillovForm_apply] using LinearMap.congr_fun (LinearMap.mem_ker.mp hX) Y
-  rcases X.2 with ⟨_, h0, _, h3', _⟩
+  rcases X.property with ⟨_, h0, _, h3', _⟩
   have h6 : (6 : K) ≠ 0 := by rw [show (6 : K) = 2 * 3 by norm_num]; exact mul_ne_zero h2 h3
   have hadd03 (A B : sl (Fin 4) K) : (A + B).val 0 3 = A.val 0 3 + B.val 0 3 := rfl
-  have hz : X.1.val 0 0 - X.1.val 3 3 = 0 := by
+  have hz : X.val.val 0 0 - X.val.val 3 3 = 0 := by
     have h := hbr (f6Z K); rw [f6Z, lie_single_right_apply] at h; simpa using h
-  have hw2 : X.1.val 0 1 = 0 := by
+  have hw2 : X.val.val 0 1 = 0 := by
     have h := hbr (f6W2 K); rw [f6W2, lie_single_right_apply] at h; simpa using h
-  have hw1 : X.1.val 2 3 = 0 := by
+  have hw1 : X.val.val 2 3 = 0 := by
     have h := hbr (f6W1 K); rw [f6W1, lie_single_right_apply] at h; simpa using h
-  have hv2 : X.1.val 0 2 = 0 := by
+  have hv2 : X.val.val 0 2 = 0 := by
     have h := hbr (f6V2 K)
-    rw [show (f6V2 K).1 = single (1 : Fin 4) 2 (by decide) (1 : K) +
+    rw [show (f6V2 K).val = single (1 : Fin 4) 2 (by decide) (1 : K) +
         single (2 : Fin 4) 3 (by decide) (1 : K) from rfl, lie_add, hadd03,
       lie_single_right_apply, lie_single_right_apply] at h; simpa using h
-  have hv1 : X.1.val 1 3 = 0 := by
+  have hv1 : X.val.val 1 3 = 0 := by
     have h := hbr (f6V1 K)
-    rw [show (f6V1 K).1 = single (0 : Fin 4) 1 (by decide) (1 : K) +
+    rw [show (f6V1 K).val = single (0 : Fin 4) 1 (by decide) (1 : K) +
         single (1 : Fin 4) 2 (by decide) (1 : K) from rfl, lie_add, hadd03,
       lie_single_right_apply, lie_single_right_apply] at h; simpa using h
   have hh0 := hbr (f6H0 K)
-  rw [show ⁅X.1, (f6H0 K).1⁆.val 0 3 = -⁅(f6H0 K).1, X.1⁆.val 0 3 by rw [← lie_skew]; rfl,
+  rw [show ⁅X.val, (f6H0 K).val⁆.val 0 3 = -⁅(f6H0 K).val, X.val⁆.val 0 3 by rw [← lie_skew]; rfl,
     lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff.mpr (Matrix.isDiag_diagonal _))] at hh0
   simp only [f6H0, Matrix.diagonal_apply_eq, Matrix.cons_val_zero, Matrix.cons_val] at hh0
-  have hx11 : X.1.val 1 1 = 0 :=
-    (mul_eq_zero.mp (show (6 : K) * X.1.val 1 1 = 0 by
+  have hx11 : X.val.val 1 1 = 0 :=
+    (mul_eq_zero.mp (show (6 : K) * X.val.val 1 1 = 0 by
       linear_combination hz - h0 + h3')).resolve_left h6
-  have hx03 : X.1.val 0 3 = 0 :=
-    (mul_eq_zero.mp (show (-6 : K) * X.1.val 0 3 = 0 by linear_combination hh0)).resolve_left
+  have hx03 : X.val.val 0 3 = 0 :=
+    (mul_eq_zero.mp (show (-6 : K) * X.val.val 0 3 = 0 by linear_combination hh0)).resolve_left
       (neg_ne_zero.mpr h6)
   apply (f6SubalgebraEquiv K).injective; ext k; fin_cases k <;>
     simp [f6SubalgebraEquiv, hx11, hw2, hw1, hv2, hv1, hx03]
 
 /-- The principal element of `f6Functional K` has matrix `diag(1/2, 1/6, -1/6, -1/2)`. -/
 theorem principalElement_f6Functional_val (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
-    (principalElement (isFrobeniusFunctional_f6Functional h2 h3)).1.val =
+    (principalElement (isFrobeniusFunctional_f6Functional h2 h3)).val.val =
       Matrix.diagonal ![1 / 2, 1 / 6, -1 / 6, -1 / 2] := by
   have h6 : (6 : K) ≠ 0 := by rw [show (6 : K) = 2 * 3 by norm_num]; exact mul_ne_zero h2 h3
   let H : f6Subalgebra K := (6 : K)⁻¹ • f6H0 K
   have hpe : principalElement (isFrobeniusFunctional_f6Functional h2 h3) = H := by
     symm; rw [eq_principalElement_iff]; intro Y
-    change ⁅((6 : K)⁻¹ • (f6H0 K).1), Y.1⁆.val 0 3 = Y.1.val 0 3
+    change ⁅((6 : K)⁻¹ • (f6H0 K).val), Y.val⁆.val 0 3 = Y.val.val 0 3
     rw [smul_lie, SetLike.val_smul, Matrix.smul_apply, smul_eq_mul,
       lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff.mpr (Matrix.isDiag_diagonal _))]
     simp only [f6H0, Matrix.diagonal_apply_eq, Matrix.cons_val_zero, Matrix.cons_val]
@@ -1228,14 +1231,14 @@ theorem hasEigenvalue_one_third_f6Subalgebra (h2 : (2 : K) ≠ 0) (h3 : (3 : K) 
   have h6 : (6 : K) ≠ 0 := by rw [show (6 : K) = 2 * 3 by norm_num]; exact mul_ne_zero h2 h3
   let pe := principalElement (isFrobeniusFunctional_f6Functional h2 h3)
   have hv1_ne : f6V1 K ≠ 0 := fun h0 ↦ one_ne_zero (α := K) <| by
-    have := congrArg (fun X : f6Subalgebra K ↦ X.1.val 0 1) h0; simp [f6V1, val_single] at this
+    have := congrArg (fun X : f6Subalgebra K ↦ X.val.val 0 1) h0; simp [f6V1, val_single] at this
   have hmem : f6V1 K ∈ Module.End.eigenspace (ad K (f6Subalgebra K) pe) (1 / 3 : K) := by
     rw [Module.End.mem_eigenspace_iff]
     apply Subtype.ext; apply Subtype.ext; have hpe := principalElement_f6Functional_val h2 h3
     ext i j
     have hact := lie_apply_of_mem_diagonalCartan
-      (mem_diagonalCartan_iff.mpr (hpe ▸ Matrix.isDiag_diagonal _)) (f6V1 K).1 i j
-    change ⁅pe.1, (f6V1 K).1⁆.val i j = (1 / 3 : K) * (f6V1 K).1.val i j
+      (mem_diagonalCartan_iff.mpr (hpe ▸ Matrix.isDiag_diagonal _)) (f6V1 K).val i j
+    change ⁅pe.val, (f6V1 K).val⁆.val i j = (1 / 3 : K) * (f6V1 K).val.val i j
     rw [hact, hpe]
     fin_cases i <;> fin_cases j <;> simp [f6V1, val_single] <;> field_simp [h2, h3, h6] <;> ring
   exact Module.End.hasEigenvalue_iff.mpr fun hbot ↦ hv1_ne <| (Submodule.mem_bot K).mp (hbot ▸ hmem)

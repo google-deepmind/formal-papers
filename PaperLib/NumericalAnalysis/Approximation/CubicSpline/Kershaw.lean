@@ -39,6 +39,12 @@ entrywise inverse bounds via forward and backward Thomas continued-fraction recu
   `CubicSpline.inv_kershawMatrix_sign_nonneg`, `CubicSpline.inv_kershawMatrix_sign_le`,
   `CubicSpline.abs_inv_kershawMatrix_le`, `CubicSpline.inv_kershawMatrix_sign_pos`,
   `CubicSpline.exists_inv_kershawMatrix_eq_zero_of_nonneg`
+
+## References
+
+* Antonio Baeza, Dionisio F. Yáñez, *A note on some bounds between cubic spline interpolants
+  depending on the boundary conditions: Application to a monotonicity property*,
+  arXiv:2402.01324 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,7 +45,8 @@ algebra representation $WB_n \to \mathrm{Aut}_{\mathrm{Ring}}(\mathcal{A}_n)$ pr
 `WeldedBraidGroup.lambda`, `WeldedBraidGroup.permHom_lambda`, `WeldedBraidGroup.lambda_pow_self`,
 `WeldedBraidGroup.orderOf_lambda`, `WeldedBraidGroup.sigma_ne_rho_three`,
 `WeldedBraidGroup.chi_ne_one_three`.
--/
+* References: Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024)
+  (CC BY 4.0). -/
 
 public section
 
@@ -72,15 +73,15 @@ $\rho_i \sigma_{i+1} \sigma_i = \sigma_{i+1} \sigma_i \rho_{i+1}$. -/
 def relSet (n : ℕ) : Set (FreeGroup (WeldedBraidGen n)) :=
   let s : Fin (n - 1) → FreeGroup (WeldedBraidGen n) := fun i ↦ FreeGroup.of (.sigma i)
   let r : Fin (n - 1) → FreeGroup (WeldedBraidGen n) := fun i ↦ FreeGroup.of (.rho i)
-  { x | (∃ (i j : Fin (n - 1)), i.1 + 1 < j.1 ∧ x = s i * s j * (s j * s i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
+  { x | (∃ (i j : Fin (n - 1)), i.val + 1 < j.val ∧ x = s i * s j * (s j * s i)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
         (∃ (i : Fin (n - 1)), x = r i * r i) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 < j.1 ∧ x = r i * r j * (r j * r i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = r i * r j * r i * (r j * r i * r j)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), (i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) ∧
+        (∃ (i j : Fin (n - 1)), i.val + 1 < j.val ∧ x = r i * r j * (r j * r i)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = r i * r j * r i * (r j * r i * r j)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), (i.val + 1 < j.val ∨ j.val + 1 < i.val) ∧
           x = s i * r j * (r j * s i)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = r i * r j * s i * (s j * r i * r j)⁻¹) ∨
-        (∃ (i j : Fin (n - 1)), i.1 + 1 = j.1 ∧ x = r i * s j * s i * (s j * s i * r j)⁻¹) }
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = r i * r j * s i * (s j * r i * r j)⁻¹) ∨
+        (∃ (i j : Fin (n - 1)), i.val + 1 = j.val ∧ x = r i * s j * s i * (s j * s i * r j)⁻¹) }
 
 /-- Normal closure of `relSet n` in `FreeGroup (WeldedBraidGen n)`. -/
 def relNormal (n : ℕ) : Subgroup (FreeGroup (WeldedBraidGen n)) := Subgroup.normalClosure (relSet n)
@@ -122,7 +123,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (WeldedBraidGen n)} :
 /-- Quotient induction principle for `WeldedBraidGroup n` via `mk n`. -/
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : WeldedBraidGroup n → Prop} (w : WeldedBraidGroup n)
-    (h : ∀ x : FreeGroup (WeldedBraidGen n), P (mk n x)) : P w := Quotient.inductionOn' w h
+    (h : ∀ x : FreeGroup (WeldedBraidGen n), P (mk n x)) : P w := Quotient.inductionOn w h
 
 /-- The `i`-th classical braid generator $\sigma_i \in WB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : WeldedBraidGroup n := mk n (FreeGroup.of (.sigma i))
@@ -154,20 +155,20 @@ theorem gen_induction_on {n : ℕ} {P : WeldedBraidGroup n → Prop} (w : Welded
 classical braid, virtual symmetric, mixed, and over-commute relations induce a unique group
 homomorphism `WeldedBraidGroup n →* G`. -/
 def lift {n : ℕ} {G : Type*} [Group G] (fs fr : Fin (n - 1) → G)
-    (hss_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fs i * fs j = fs j * fs i)
-    (hss_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fs i * fs j * fs i = fs j * fs i * fs j)
+    (hss_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fs i * fs j = fs j * fs i)
+    (hss_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fs i * fs j * fs i = fs j * fs i * fs j)
     (hrr_self : ∀ i : Fin (n - 1), fr i * fr i = 1)
-    (hrr_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fr i * fr j = fr j * fr i)
-    (hrr_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fr i * fr j * fr i = fr j * fr i * fr j)
-    (hsr_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → fs i * fr j = fr j * fs i)
-    (hmixed : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fr i * fr j * fs i = fs j * fr i * fr j)
-    (hoc : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fr i * fs j * fs i = fs j * fs i * fr j) :
+    (hrr_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fr i * fr j = fr j * fr i)
+    (hrr_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fr i * fr j * fr i = fr j * fr i * fr j)
+    (hsr_comm : ∀ {i j : Fin (n - 1)},
+      i.val + 1 < j.val ∨ j.val + 1 < i.val → fs i * fr j = fr j * fs i)
+    (hmixed : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fr i * fr j * fs i = fs j * fr i * fr j)
+    (hoc : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fr i * fs j * fs i = fs j * fs i * fr j) :
     WeldedBraidGroup n →* G :=
   let φ : FreeGroup (WeldedBraidGen n) →* G :=
     FreeGroup.lift fun g ↦ match g with | .sigma i => fs i | .rho i => fr i
-  QuotientGroup.lift (relNormal n) φ fun x hx ↦ by
-    have hle : relNormal n ≤ φ.ker := by
-      rw [relNormal_def]; refine Subgroup.normalClosure_le_normal fun y hy ↦ ?_
+  QuotientGroup.lift (relNormal n) φ fun x hx ↦
+    (Subgroup.normalClosure_le_normal fun y hy ↦ by
       rw [SetLike.mem_coe, MonoidHom.mem_ker]
       rcases hy with ⟨i, j, hij, rfl⟩ | ⟨i, j, hij, rfl⟩ | ⟨i, rfl⟩ | ⟨i, j, hij, rfl⟩ |
         ⟨i, j, hij, rfl⟩ | ⟨i, j, hij, rfl⟩ | ⟨i, j, hij, rfl⟩ | ⟨i, j, hij, rfl⟩ <;>
@@ -179,8 +180,7 @@ def lift {n : ℕ} {G : Type*} [Group G] (fs fr : Fin (n - 1) → G)
       · exact mul_inv_eq_one.mpr (hrr_braid hij)
       · exact mul_inv_eq_one.mpr (hsr_comm hij)
       · exact mul_inv_eq_one.mpr (hmixed hij)
-      · exact mul_inv_eq_one.mpr (hoc hij)
-    exact hle hx
+      · exact mul_inv_eq_one.mpr (hoc hij)) hx
 
 /-- Evaluating `lift` on a quotient class `mk n x`. -/
 @[simp] theorem lift_mk {n : ℕ} {G : Type*} [Group G] (fs fr : Fin (n - 1) → G)
@@ -261,14 +261,14 @@ theorem sigma_mul_rho_comm {n : ℕ} {i j : Fin (n - 1)}
   eq_of_mul_inv_mem_relSet
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨i, j, by omega, rfl⟩))))))
 
-/-- Mixed relation $\rho_i \rho_j \sigma_i = \sigma_j \rho_i \rho_j$ for `i.1 + 1 = j.1`. -/
+/-- Mixed relation $\rho_i \rho_j \sigma_i = \sigma_j \rho_i \rho_j$ for `i.val + 1 = j.val`. -/
 theorem mixed_rel {n : ℕ} {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j) :
     rho i * rho j * sigma i = sigma j * rho i * rho j :=
   eq_of_mul_inv_mem_relSet
     (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨i, j, h, rfl⟩)))))))
 
 /-- Over-commute (OC) relation $\rho_i \sigma_j \sigma_i = \sigma_j \sigma_i \rho_j$ in Graff's
-convention for `i.1 + 1 = j.1`. -/
+convention for `i.val + 1 = j.val`. -/
 theorem oc_rel {n : ℕ} {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j) :
     rho i * sigma j * sigma i = sigma j * sigma i * rho j :=
   eq_of_mul_inv_mem_relSet
@@ -278,7 +278,7 @@ private lemma subsingleton_of_le_one {n : ℕ} (hn : n ≤ 1) : Subsingleton (We
   refine ⟨fun a b ↦ ?_⟩
   have h1 : ∀ w : WeldedBraidGroup n, w = 1 := fun w ↦ by
     induction w using gen_induction_on with
-    | one => rfl | sigma i => exact absurd i.2 (by omega) | rho i => exact absurd i.2 (by omega)
+    | one => rfl | sigma i => cases i; omega | rho i => cases i; omega
     | mul x y hx hy => rw [hx, hy, mul_one] | inv x hx => rw [hx, inv_one]
   rw [h1 a, h1 b]
 
@@ -388,10 +388,10 @@ end Homomorphisms
 section PureGenerators
 
 private def rhoAsc (n a k : ℕ) (hk : a + k ≤ n - 1) : WeldedBraidGroup n :=
-  ((List.finRange k).map fun t ↦ rho ⟨a + t.1, by omega⟩).prod
+  ((List.finRange k).map fun t ↦ rho ⟨a + t.val, by omega⟩).prod
 
 private def rhoDesc (n a k : ℕ) (hk : a + k ≤ n - 1) : WeldedBraidGroup n :=
-  ((List.finRange k).reverse.map fun t ↦ rho ⟨a + t.1, by omega⟩).prod
+  ((List.finRange k).reverse.map fun t ↦ rho ⟨a + t.val, by omega⟩).prod
 
 private lemma rhoAsc_zero {n a : ℕ} (ha : a + 0 ≤ n - 1) : rhoAsc n a 0 ha = 1 := rfl
 
@@ -410,8 +410,8 @@ private lemma rhoDesc_eq_inv_rhoAsc {n a k : ℕ} (hk : a + k ≤ n - 1) :
     rhoDesc n a k hk = (rhoAsc n a k hk)⁻¹ := by
   unfold rhoDesc rhoAsc
   have hgen : ∀ l : List (Fin k),
-      (l.reverse.map fun t ↦ rho (n := n) ⟨a + t.1, by omega⟩).prod =
-        ((l.map fun t ↦ rho (n := n) ⟨a + t.1, by omega⟩).prod)⁻¹ := fun l ↦ by
+      (l.reverse.map fun t ↦ rho (n := n) ⟨a + t.val, by omega⟩).prod =
+        ((l.map fun t ↦ rho (n := n) ⟨a + t.val, by omega⟩).prod)⁻¹ := fun l ↦ by
     induction l with | nil => simp | cons x t ih =>
       rw [List.reverse_cons, List.map_append, List.prod_append, List.map_singleton,
         List.prod_singleton, List.map_cons, List.prod_cons, mul_inv_rev, ih, rho_inv]
@@ -422,31 +422,31 @@ for $i < j$, $\chi_{i,j} = (\rho_i \cdots \rho_{j-2})\,\sigma_{j-1}\,(\rho_{j-1}
 for $j < i$, $\chi_{i,j} = (\rho_{i-1} \cdots \rho_j)\,\sigma_j\,(\rho_{j+1} \cdots \rho_{i-1})$. -/
 def chi {n : ℕ} (i j : Fin n) (hij : i ≠ j) : WeldedBraidGroup n :=
   if h : i < j then
-    rhoAsc n i.1 (j.1 - 1 - i.1) (by omega) * sigma ⟨j.1 - 1, by omega⟩ *
-      rhoDesc n i.1 (j.1 - i.1) (by omega)
+    rhoAsc n i.val (j.val - 1 - i.val) (by omega) * sigma ⟨j.val - 1, by omega⟩ *
+      rhoDesc n i.val (j.val - i.val) (by omega)
   else
     have hji : j < i := lt_of_le_of_ne (not_lt.mp h) hij.symm
-    rhoDesc n j.1 (i.1 - j.1) (by omega) * sigma ⟨j.1, by omega⟩ *
-      rhoAsc n (j.1 + 1) (i.1 - 1 - j.1) (by omega)
+    rhoDesc n j.val (i.val - j.val) (by omega) * sigma ⟨j.val, by omega⟩ *
+      rhoAsc n (j.val + 1) (i.val - 1 - j.val) (by omega)
 
 /-- Adjacent forward pure welded generator $\chi_{i, i+1} = \sigma_i \rho_i$. -/
 theorem chi_adjacent_lt {n : ℕ} (i : Fin (n - 1))
-    (h : (⟨i.1, by omega⟩ : Fin n) ≠ ⟨i.1 + 1, by omega⟩) :
-    chi ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ h = sigma i * rho i := by
-  have hlt : (⟨i.1, by omega⟩ : Fin n) < ⟨i.1 + 1, by omega⟩ := Fin.lt_def.mpr (by simp)
+    (h : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩) :
+    chi ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ h = sigma i * rho i := by
+  have hlt : (⟨i.val, by omega⟩ : Fin n) < ⟨i.val + 1, by omega⟩ := Fin.lt_def.mpr (by simp)
   rw [chi]; simp only [hlt, ↓reduceDIte]
-  rw [rhoAsc_eq_of_eq _ (by omega) (show i.1 + 1 - 1 - i.1 = 0 by omega), rhoAsc_zero, one_mul,
-    rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq _ (by omega) (show i.1 + 1 - i.1 = 1 by omega),
+  rw [rhoAsc_eq_of_eq _ (by omega) (show i.val + 1 - 1 - i.val = 0 by omega), rhoAsc_zero, one_mul,
+    rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq _ (by omega) (show i.val + 1 - i.val = 1 by omega),
     rhoAsc_succ_right, rhoAsc_zero, one_mul, rho_inv]; congr 1
 
 /-- Adjacent backward pure welded generator $\chi_{i+1, i} = \rho_i \sigma_i$. -/
 theorem chi_adjacent_gt {n : ℕ} (i : Fin (n - 1))
-    (h : (⟨i.1 + 1, by omega⟩ : Fin n) ≠ ⟨i.1, by omega⟩) :
-    chi ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ h = rho i * sigma i := by
-  have hnot : ¬ ((⟨i.1 + 1, by omega⟩ : Fin n) < ⟨i.1, by omega⟩) := by rw [Fin.lt_def]; simp
+    (h : (⟨i.val + 1, by omega⟩ : Fin n) ≠ ⟨i.val, by omega⟩) :
+    chi ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ h = rho i * sigma i := by
+  have hnot : ¬ ((⟨i.val + 1, by omega⟩ : Fin n) < ⟨i.val, by omega⟩) := by rw [Fin.lt_def]; simp
   rw [chi]; simp only [hnot, ↓reduceDIte]
-  rw [rhoAsc_eq_of_eq _ (by omega) (show i.1 + 1 - 1 - i.1 = 0 by omega), rhoAsc_zero, mul_one,
-    rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq _ (by omega) (show i.1 + 1 - i.1 = 1 by omega),
+  rw [rhoAsc_eq_of_eq _ (by omega) (show i.val + 1 - 1 - i.val = 0 by omega), rhoAsc_zero, mul_one,
+    rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq _ (by omega) (show i.val + 1 - i.val = 1 by omega),
     rhoAsc_succ_right, rhoAsc_zero, one_mul, rho_inv]; congr 1
 
 private lemma rhoAsc_eq_ofPerm {n a k : ℕ} (hk : a + k ≤ n - 1) :
@@ -465,17 +465,17 @@ private lemma permHom_rhoAsc_apply_right {n a k : ℕ} (hn : 1 ≤ n) (hk : a + 
     rw [ht]; exact ih (by omega)
 
 private lemma permHom_rhoAsc_apply_outside {n a k : ℕ} (hk : a + k ≤ n - 1) {x : Fin n}
-    (hx : x.1 < a ∨ a + k < x.1) : permHom n (rhoAsc n a k hk) x = x := by
+    (hx : x.val < a ∨ a + k < x.val) : permHom n (rhoAsc n a k hk) x = x := by
   unfold rhoAsc; rw [map_list_prod, List.map_map]
   have hgen : ∀ l : List (Fin k),
-      (l.map fun t ↦ permHom n (rho ⟨a + t.1, by omega⟩)).prod x = x := fun l ↦ by
+      (l.map fun t ↦ permHom n (rho ⟨a + t.val, by omega⟩)).prod x = x := fun l ↦ by
     induction l with | nil => simp | cons t ts ih =>
       rw [List.map_cons, List.prod_cons, Equiv.Perm.mul_apply, ih, permHom_rho]
-      have ht := t.2; ext; rw [val_transposition_apply]; simp only; split_ifs <;> omega
+      have ht := t.isLt; ext; rw [val_transposition_apply]; simp only; split_ifs <;> omega
   exact hgen _
 
 private def shiftPermFun {m : ℕ} (σ : Equiv.Perm (Fin m)) (x : Fin (m + 2)) : Fin (m + 2) :=
-  if hx : x.1 < 2 then x else ⟨(σ ⟨x.1 - 2, by omega⟩).1 + 2, by omega⟩
+  if hx : x.val < 2 then x else ⟨(σ ⟨x.val - 2, by omega⟩).val + 2, by omega⟩
 
 private lemma ofPerm_commute_zero_one {n : ℕ} (hn : 2 ≤ n) {τ : Equiv.Perm (Fin n)}
     (h0 : τ ⟨0, by omega⟩ = ⟨0, by omega⟩) (h1 : τ ⟨1, by omega⟩ = ⟨1, by omega⟩) :
@@ -483,61 +483,61 @@ private lemma ofPerm_commute_zero_one {n : ℕ} (hn : 2 ≤ n) {τ : Equiv.Perm 
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   have hsh_inv : ∀ (σ : Equiv.Perm (Fin m)) (x : Fin (m + 2)),
       shiftPermFun σ.symm (shiftPermFun σ x) = x := fun σ x ↦ by
-    by_cases hx : x.1 < 2
+    by_cases hx : x.val < 2
     · simp only [shiftPermFun, hx, ↓reduceDIte]
     · simp only [shiftPermFun, hx, ↓reduceDIte,
-        show ¬ ((σ ⟨x.1 - 2, by omega⟩).1 + 2 < 2) by omega]
+        show ¬ ((σ ⟨x.val - 2, by omega⟩).val + 2 < 2) by omega]
       ext; simp only [Nat.add_sub_cancel, Fin.eta, Equiv.symm_apply_apply]; omega
   let shift : Equiv.Perm (Fin m) →* Equiv.Perm (Fin (m + 2)) :=
     { toFun := fun σ ↦
         { toFun := shiftPermFun σ, invFun := shiftPermFun σ.symm
           left_inv := hsh_inv σ, right_inv := fun x ↦ by simpa using hsh_inv σ.symm x }
       map_one' := by
-        ext x; change (shiftPermFun 1 x).1 = x.1; by_cases hx : x.1 < 2
+        ext x; change (shiftPermFun 1 x).val = x.val; by_cases hx : x.val < 2
         · simp only [shiftPermFun, hx, ↓reduceDIte]
         · simp only [shiftPermFun, hx, ↓reduceDIte, Equiv.Perm.one_apply]; omega
       map_mul' := fun σ₁ σ₂ ↦ by
-        ext x; change (shiftPermFun (σ₁ * σ₂) x).1 = (shiftPermFun σ₁ (shiftPermFun σ₂ x)).1
-        by_cases hx : x.1 < 2
+        ext x; change (shiftPermFun (σ₁ * σ₂) x).val = (shiftPermFun σ₁ (shiftPermFun σ₂ x)).val
+        by_cases hx : x.val < 2
         · simp only [shiftPermFun, hx, ↓reduceDIte]
         · simp only [shiftPermFun, hx, ↓reduceDIte,
-            show ¬ ((σ₂ ⟨x.1 - 2, by omega⟩).1 + 2 < 2) by omega, Nat.add_sub_cancel, Fin.eta,
+            show ¬ ((σ₂ ⟨x.val - 2, by omega⟩).val + 2 < 2) by omega, Nat.add_sub_cancel, Fin.eta,
             Equiv.Perm.mul_apply] }
   have hshift_trans : ∀ k : Fin (m - 1),
-      shift (transposition k) = transposition (n := m + 2) ⟨k.1 + 2, by omega⟩ := fun k ↦ by
-    ext x; change (shiftPermFun (transposition k) x).1 = _
-    rw [val_transposition_apply]; by_cases hx : x.1 < 2
+      shift (transposition k) = transposition (n := m + 2) ⟨k.val + 2, by omega⟩ := fun k ↦ by
+    ext x; change (shiftPermFun (transposition k) x).val = _
+    rw [val_transposition_apply]; by_cases hx : x.val < 2
     · simp only [shiftPermFun, hx, ↓reduceDIte]; split_ifs <;> omega
     · simp only [shiftPermFun, hx, ↓reduceDIte, val_transposition_apply]; split_ifs <;> omega
   have hge2_of : ∀ (ρ : Equiv.Perm (Fin (m + 2))),
       ρ ⟨0, by omega⟩ = ⟨0, by omega⟩ → ρ ⟨1, by omega⟩ = ⟨1, by omega⟩ →
-      ∀ y : Fin m, 2 ≤ (ρ ⟨y.1 + 2, by omega⟩).1 := fun ρ hρ0 hρ1 y ↦ by
-    by_contra hlt
-    rcases (by omega : (ρ ⟨y.1 + 2, by omega⟩).1 = 0 ∨ (ρ ⟨y.1 + 2, by omega⟩).1 = 1) with hv | hv
+      ∀ y : Fin m, 2 ≤ (ρ ⟨y.val + 2, by omega⟩).val := fun ρ hρ0 hρ1 y ↦ by
+    by_contra hlt; set v := (ρ ⟨y.val + 2, by omega⟩).val
+    rcases (by omega : v = 0 ∨ v = 1) with hv | hv
     · have := congrArg Fin.val (ρ.injective ((Fin.ext hv).trans hρ0.symm)); simp at this
     · have := congrArg Fin.val (ρ.injective ((Fin.ext hv).trans hρ1.symm)); simp at this
   have hge2 := hge2_of τ h0 h1
   have hge2s := hge2_of τ.symm ((Equiv.symm_apply_eq τ).mpr h0.symm)
     ((Equiv.symm_apply_eq τ).mpr h1.symm)
   let σ : Equiv.Perm (Fin m) :=
-    { toFun := fun y ↦ ⟨(τ ⟨y.1 + 2, by omega⟩).1 - 2,
-        by have := y.2; have := (τ ⟨y.1 + 2, by omega⟩).2; omega⟩
-      invFun := fun y ↦ ⟨(τ.symm ⟨y.1 + 2, by omega⟩).1 - 2,
-        by have := y.2; have := (τ.symm ⟨y.1 + 2, by omega⟩).2; omega⟩
+    { toFun := fun y ↦ ⟨(τ ⟨y.val + 2, by omega⟩).val - 2,
+        by have := y.isLt; have := (τ ⟨y.val + 2, by omega⟩).isLt; omega⟩
+      invFun := fun y ↦ ⟨(τ.symm ⟨y.val + 2, by omega⟩).val - 2,
+        by have := y.isLt; have := (τ.symm ⟨y.val + 2, by omega⟩).isLt; omega⟩
       left_inv := fun y ↦ by
         ext; simp only [Nat.sub_add_cancel (hge2 y), Fin.eta, Equiv.symm_apply_apply]; omega
       right_inv := fun y ↦ by
         ext; simp only [Nat.sub_add_cancel (hge2s y), Fin.eta, Equiv.apply_symm_apply]; omega }
   have hστ : shift σ = τ := by
-    ext x; change (shiftPermFun σ x).1 = (τ x).1
-    by_cases hx : x.1 < 2
+    ext x; change (shiftPermFun σ x).val = (τ x).val
+    by_cases hx : x.val < 2
     · simp only [shiftPermFun, hx, ↓reduceDIte]
-      rcases (by omega : x.1 = 0 ∨ x.1 = 1) with hv | hv
+      rcases (by omega : x.val = 0 ∨ x.val = 1) with hv | hv
       · rw [show x = ⟨0, by omega⟩ from Fin.ext hv, h0]
       · rw [show x = ⟨1, by omega⟩ from Fin.ext hv, h1]
     · simp only [shiftPermFun, hx, ↓reduceDIte, σ, Equiv.coe_fn_mk,
-        Nat.sub_add_cancel (hge2 ⟨x.1 - 2, by omega⟩)]
-      exact congrArg (fun z : Fin (m + 2) ↦ (τ z).1) (Fin.ext (by simp; omega))
+        Nat.sub_add_cancel (hge2 ⟨x.val - 2, by omega⟩)]
+      exact congrArg (fun z : Fin (m + 2) ↦ (τ z).val) (Fin.ext (by simp; omega))
   obtain ⟨ω, hω⟩ := (TauCeti.permCoxeterSystem m).wordProd_surjective σ
   rw [← hστ, ← hω, TauCeti.permCoxeterSystem_wordProd, map_list_prod, map_list_prod, List.map_map,
     List.map_map]
@@ -551,10 +551,10 @@ private lemma ofPerm_commute_zero_one {n : ℕ} (hn : 2 ≤ n) {τ : Equiv.Perm 
 
 private lemma adjacent_conj_zero_one {n : ℕ} (a : Fin (n - 1)) :
     ∃ π : Equiv.Perm (Fin n),
-      π ⟨0, by have := a.2; omega⟩ = ⟨a.1, by have := a.2; omega⟩ ∧
-      π ⟨1, by have := a.2; omega⟩ = ⟨a.1 + 1, by have := a.2; omega⟩ ∧
+      π ⟨0, by have := a.isLt; omega⟩ = ⟨a.val, by have := a.isLt; omega⟩ ∧
+      π ⟨1, by have := a.isLt; omega⟩ = ⟨a.val + 1, by have := a.isLt; omega⟩ ∧
       sigma a * rho a =
-        ofPerm n π * (sigma ⟨0, by have := a.2; omega⟩ * rho ⟨0, by have := a.2; omega⟩) *
+        ofPerm n π * (sigma ⟨0, by have := a.isLt; omega⟩ * rho ⟨0, by have := a.isLt; omega⟩) *
           (ofPerm n π)⁻¹ := by
   rcases a with ⟨k, hk⟩; induction k with
   | zero => exact ⟨1, rfl, rfl, by simp⟩
@@ -586,51 +586,51 @@ private lemma chi_eq_conj_zero_one {n : ℕ} {i j : Fin n} (hij : i ≠ j)
     {π : Equiv.Perm (Fin n)} (h0 : π ⟨0, by omega⟩ = i) (h1 : π ⟨1, by omega⟩ = j) :
     chi i j hij =
       ofPerm n π * (sigma ⟨0, by omega⟩ * rho ⟨0, by omega⟩) * (ofPerm n π)⁻¹ := by
-  have hn2 : 2 ≤ n := by have := i.2; have := j.2; have := Fin.val_ne_of_ne hij; omega
+  have hn2 : 2 ≤ n := by have := i.isLt; have := j.isLt; have := Fin.val_ne_of_ne hij; omega
   have hex : ∃ τ : Equiv.Perm (Fin n), τ ⟨0, by omega⟩ = i ∧ τ ⟨1, by omega⟩ = j ∧
       chi i j hij =
         ofPerm n τ * (sigma ⟨0, by omega⟩ * rho ⟨0, by omega⟩) * (ofPerm n τ)⁻¹ := by
     by_cases hlt : i < j
-    · have hilt : i.1 < j.1 := Fin.lt_def.mp hlt
-      obtain ⟨π', hπ'0, hπ'1, hconj'⟩ := adjacent_conj_zero_one (n := n) ⟨j.1 - 1, by omega⟩
-      let u := rhoAsc n i.1 (j.1 - 1 - i.1) (by omega); let σu := permHom n u
+    · have hilt : i.val < j.val := Fin.lt_def.mp hlt
+      obtain ⟨π', hπ'0, hπ'1, hconj'⟩ := adjacent_conj_zero_one (n := n) ⟨j.val - 1, by omega⟩
+      let u := rhoAsc n i.val (j.val - 1 - i.val) (by omega); let σu := permHom n u
       have hu : u = ofPerm n σu := rhoAsc_eq_ofPerm (by omega)
       refine ⟨σu * π', ?_, ?_, ?_⟩
-      · rw [Equiv.Perm.mul_apply, hπ'0, show (⟨j.1 - 1, by omega⟩ : Fin n) =
-          ⟨i.1 + (j.1 - 1 - i.1), by omega⟩ from Fin.ext (by simp; omega)]
+      · rw [Equiv.Perm.mul_apply, hπ'0, show (⟨j.val - 1, by omega⟩ : Fin n) =
+          ⟨i.val + (j.val - 1 - i.val), by omega⟩ from Fin.ext (by simp; omega)]
         exact (permHom_rhoAsc_apply_right (by omega) (by omega)).trans (Fin.ext rfl)
-      · rw [Equiv.Perm.mul_apply, hπ'1, show (⟨j.1 - 1 + 1, by omega⟩ : Fin n) = j from
+      · rw [Equiv.Perm.mul_apply, hπ'1, show (⟨j.val - 1 + 1, by omega⟩ : Fin n) = j from
           Fin.ext (by simp; omega)]
         exact permHom_rhoAsc_apply_outside (by omega) (Or.inr (by omega))
       · rw [chi]; simp only [hlt, ↓reduceDIte]
-        have hd : rhoDesc n i.1 (j.1 - i.1) (by omega) = rho ⟨j.1 - 1, by omega⟩ * u⁻¹ := by
-          rw [rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq (k₂ := (j.1 - 1 - i.1) + 1) _ (by omega)
+        have hd : rhoDesc n i.val (j.val - i.val) (by omega) = rho ⟨j.val - 1, by omega⟩ * u⁻¹ := by
+          rw [rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq (k₂ := (j.val - 1 - i.val) + 1) _ (by omega)
               (by omega), rhoAsc_succ_right (by omega), mul_inv_rev, rho_inv]
           congr 1; congr 1; ext; simp; omega
-        rw [hd, show u * sigma ⟨j.1 - 1, by omega⟩ * (rho ⟨j.1 - 1, by omega⟩ * u⁻¹) =
-            u * (sigma ⟨j.1 - 1, by omega⟩ * rho ⟨j.1 - 1, by omega⟩) * u⁻¹ by group,
+        rw [hd, show u * sigma ⟨j.val - 1, by omega⟩ * (rho ⟨j.val - 1, by omega⟩ * u⁻¹) =
+            u * (sigma ⟨j.val - 1, by omega⟩ * rho ⟨j.val - 1, by omega⟩) * u⁻¹ by group,
           hconj', hu, map_mul, mul_inv_rev]; group
-    · have hjlt : j.1 < i.1 := Fin.lt_def.mp (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
-      obtain ⟨π', hπ'0, hπ'1, hconj'⟩ := adjacent_conj_zero_one (n := n) ⟨j.1, by omega⟩
-      let v := rhoAsc n (j.1 + 1) (i.1 - 1 - j.1) (by omega); let σv := permHom n v
+    · have hjlt : j.val < i.val := Fin.lt_def.mp (lt_of_le_of_ne (not_lt.mp hlt) hij.symm)
+      obtain ⟨π', hπ'0, hπ'1, hconj'⟩ := adjacent_conj_zero_one (n := n) ⟨j.val, by omega⟩
+      let v := rhoAsc n (j.val + 1) (i.val - 1 - j.val) (by omega); let σv := permHom n v
       have hv : v = ofPerm n σv := rhoAsc_eq_ofPerm (by omega)
-      let sj := transposition (n := n) ⟨j.1, by omega⟩
+      let sj := transposition (n := n) ⟨j.val, by omega⟩
       refine ⟨σv⁻¹ * sj * π', ?_, ?_, ?_⟩
       · rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hπ'0,
-          show sj ⟨j.1, by omega⟩ = ⟨j.1 + 1, by omega⟩ by ext; rw [val_transposition_apply]; simp,
+          show sj j = ⟨j.val + 1, by omega⟩ by ext; rw [val_transposition_apply]; simp,
           Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-        have hieq : i = ⟨j.1 + 1 + (i.1 - 1 - j.1), by have := i.2; omega⟩ :=
+        have hieq : i = ⟨j.val + 1 + (i.val - 1 - j.val), by have := i.isLt; omega⟩ :=
           Fin.ext (by simp; omega)
         exact ((congrArg σv hieq).trans (permHom_rhoAsc_apply_right (by omega) (by omega))).symm
       · rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hπ'1,
-          show sj ⟨j.1 + 1, by omega⟩ = ⟨j.1, by omega⟩ by ext; rw [val_transposition_apply]; simp,
+          show sj ⟨j.val + 1, by omega⟩ = j by ext; rw [val_transposition_apply]; simp,
           Equiv.Perm.inv_def, Equiv.symm_apply_eq]
         exact (permHom_rhoAsc_apply_outside (by omega) (x := j) (Or.inl (by omega))).symm
       · rw [chi]; simp only [hlt, ↓reduceDIte]
-        let j' : Fin (n - 1) := ⟨j.1, by omega⟩
-        have hd : rhoDesc n j.1 (i.1 - j.1) (by omega) = v⁻¹ * rho j' := by
-          rw [rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq (k₂ := (i.1 - 1 - j.1) + 1) _
-              (by have := i.2; omega) (by omega), rhoAsc_succ_left _, mul_inv_rev, rho_inv]
+        let j' : Fin (n - 1) := ⟨j.val, by omega⟩
+        have hd : rhoDesc n j.val (i.val - j.val) (by omega) = v⁻¹ * rho j' := by
+          rw [rhoDesc_eq_inv_rhoAsc, rhoAsc_eq_of_eq (k₂ := (i.val - 1 - j.val) + 1) _
+              (by have := i.isLt; omega) (by omega), rhoAsc_succ_left _, mul_inv_rev, rho_inv]
         have hrev : rho j' * sigma j' = rho j' * (sigma j' * rho j') * (rho j')⁻¹ := by
           rw [rho_inv]; simp only [mul_assoc, rho_mul_self, mul_one]
         rw [hd, show v⁻¹ * rho j' * sigma j' * v = v⁻¹ * (rho j' * sigma j') * v by group,
@@ -826,7 +826,7 @@ theorem pureSubgroup_eq_closure_chi (n : ℕ) :
       Subgroup.closure { x | ∃ (i j : Fin n) (hij : i ≠ j), x = chi i j hij } := by
   set C : Subgroup (WeldedBraidGroup n) :=
     Subgroup.closure { x | ∃ (i j : Fin n) (hij : i ≠ j), x = chi i j hij }
-  refine le_antisymm ?_ ((Subgroup.closure_le _).2 ?_)
+  refine le_antisymm ?_ ((Subgroup.closure_le _).mpr ?_)
   · have hconj : ∀ (π : Equiv.Perm (Fin n)) {c : WeldedBraidGroup n}, c ∈ C →
         ofPerm n π * c * (ofPerm n π)⁻¹ ∈ C := fun π c hc ↦ by
       refine Subgroup.closure_induction (fun x hx ↦ ?_) (by simp)
@@ -845,7 +845,7 @@ theorem pureSubgroup_eq_closure_chi (n : ℕ) :
       | one => simp
       | sigma i =>
         rw [permHom_sigma, ofPerm_transposition, rho_inv]
-        have hne : (⟨i.1, by omega⟩ : Fin n) ≠ ⟨i.1 + 1, by omega⟩ := Fin.ne_of_val_ne (by simp)
+        have hne : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩ := Fin.ne_of_val_ne (by simp)
         rw [← chi_adjacent_lt i hne]; exact Subgroup.subset_closure ⟨_, _, hne, rfl⟩
       | rho i => rw [permHom_rho, ofPerm_transposition, mul_inv_cancel]; exact C.one_mem
       | mul a b ha hb =>
@@ -870,12 +870,12 @@ section ArtinAndMagnus
 
 open ReducedFreeGroup ReducedMagnusAlg
 
-private abbrev idx {n : ℕ} (i : Fin (n - 1)) : Fin n := ⟨i.1, by have := i.2; omega⟩
+private abbrev idx {n : ℕ} (i : Fin (n - 1)) : Fin n := ⟨i.val, by have := i.isLt; omega⟩
 
-private abbrev idxS {n : ℕ} (i : Fin (n - 1)) : Fin n := ⟨i.1 + 1, by have := i.2; omega⟩
+private abbrev idxS {n : ℕ} (i : Fin (n - 1)) : Fin n := ⟨i.val + 1, by have := i.isLt; omega⟩
 
 private lemma graffArtinAut_of_ne {n : ℕ} (i : Fin (n - 1)) {k : Fin n}
-    (h : k.1 ≠ i.1 ∧ k.1 ≠ i.1 + 1) :
+    (h : k.val ≠ i.val ∧ k.val ≠ i.val + 1) :
     graffArtinAut i (ReducedFreeGroup.of k) = ReducedFreeGroup.of k := by
   have hk1 : k ≠ idx i := Fin.ne_of_val_ne h.1
   have hk2 : k ≠ idxS i := Fin.ne_of_val_ne h.2
@@ -897,8 +897,8 @@ private lemma trans_idx {n : ℕ} (i : Fin (n - 1)) : transposition i (idx i) = 
 private lemma trans_idxS {n : ℕ} (i : Fin (n - 1)) : transposition i (idxS i) = idx i := by
   ext; rw [val_transposition_apply]; simp
 
-private lemma trans_ne {n : ℕ} (i : Fin (n - 1)) {k : Fin n} (h1 : k.1 ≠ i.1)
-    (h2 : k.1 ≠ i.1 + 1) : transposition i k = k := by
+private lemma trans_ne {n : ℕ} (i : Fin (n - 1)) {k : Fin n} (h1 : k.val ≠ i.val)
+    (h2 : k.val ≠ i.val + 1) : transposition i k = k := by
   ext; rw [val_transposition_apply]; simp [h1, h2]
 
 private lemma permAut_trans_idx {n : ℕ} (i : Fin (n - 1)) :
@@ -910,7 +910,7 @@ private lemma permAut_trans_idxS {n : ℕ} (i : Fin (n - 1)) :
   rw [permAut_of, trans_idxS]
 
 private lemma permAut_trans_ne {n : ℕ} (i : Fin (n - 1)) {k : Fin n}
-    (h : k.1 ≠ i.1 ∧ k.1 ≠ i.1 + 1) :
+    (h : k.val ≠ i.val ∧ k.val ≠ i.val + 1) :
     permAut (transposition i) (ReducedFreeGroup.of k) = ReducedFreeGroup.of k := by
   rw [permAut_of, trans_ne i h.1 h.2]
 
@@ -921,18 +921,18 @@ def artinRep (n : ℕ) : WeldedBraidGroup n →* MulAut (ReducedFreeGroup n) :=
     (fun {i j} hij ↦ by
       apply MulEquiv.toMonoidHom_injective; apply ReducedFreeGroup.hom_ext; intro k
       change graffArtinAut i (graffArtinAut j (of k)) = graffArtinAut j (graffArtinAut i (of k))
-      by_cases hk1 : k.1 = i.1
+      by_cases hk1 : k.val = i.val
       · rw [(Fin.ext hk1 : k = idx i), graffArtinAut_of_ne j (by simp; omega),
           graffArtinAut_of_idx i, graffArtinAut_of_ne j (by simp; omega)]
-      · by_cases hk2 : k.1 = i.1 + 1
+      · by_cases hk2 : k.val = i.val + 1
         · rw [(Fin.ext hk2 : k = idxS i), graffArtinAut_of_ne j (by simp; omega),
             graffArtinAut_of_idxS i]; simp only [map_mul, map_inv]
           rw [graffArtinAut_of_ne j (by simp; omega), graffArtinAut_of_ne j (by simp; omega)]
-        · by_cases hk3 : k.1 = j.1
+        · by_cases hk3 : k.val = j.val
           · rw [(Fin.ext hk3 : k = idx j), graffArtinAut_of_idx j,
               graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_ne i (by simp; omega),
               graffArtinAut_of_idx j]
-          · by_cases hk4 : k.1 = j.1 + 1
+          · by_cases hk4 : k.val = j.val + 1
             · rw [(Fin.ext hk4 : k = idxS j), graffArtinAut_of_idxS j,
                 graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_idxS j]
               simp only [map_mul, map_inv]
@@ -944,16 +944,16 @@ def artinRep (n : ℕ) : WeldedBraidGroup n →* MulAut (ReducedFreeGroup n) :=
       change graffArtinAut i (graffArtinAut j (graffArtinAut i (of k))) =
         graffArtinAut j (graffArtinAut i (graffArtinAut j (of k)))
       have hj1 : idxS i = idx j := Fin.ext hij
-      by_cases hk0 : k.1 = i.1
+      by_cases hk0 : k.val = i.val
       · rw [(Fin.ext hk0 : k = idx i), graffArtinAut_of_idx i, hj1, graffArtinAut_of_idx j,
           graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_ne j (by simp; omega),
           graffArtinAut_of_idx i, hj1, graffArtinAut_of_idx j]
-      · by_cases hk1 : k.1 = i.1 + 1
+      · by_cases hk1 : k.val = i.val + 1
         · rw [(Fin.ext hk1 : k = idxS i), graffArtinAut_of_idxS i]; simp only [map_mul, map_inv]
           rw [hj1, graffArtinAut_of_idx j, graffArtinAut_of_ne j (by simp; omega),
             graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_idx i, hj1,
             graffArtinAut_of_idxS j]
-        · by_cases hk2 : k.1 = j.1 + 1
+        · by_cases hk2 : k.val = j.val + 1
           · rw [(Fin.ext hk2 : k = idxS j), graffArtinAut_of_ne i (by simp; omega),
               graffArtinAut_of_idxS j]; simp only [map_mul, map_inv]
             rw [graffArtinAut_of_ne i (by simp; omega), ← hj1, graffArtinAut_of_idxS i]
@@ -971,18 +971,18 @@ def artinRep (n : ℕ) : WeldedBraidGroup n →* MulAut (ReducedFreeGroup n) :=
       apply MulEquiv.toMonoidHom_injective; apply ReducedFreeGroup.hom_ext; intro k
       change graffArtinAut i (permAut (transposition j) (of k)) =
         permAut (transposition j) (graffArtinAut i (of k))
-      by_cases hk1 : k.1 = i.1
+      by_cases hk1 : k.val = i.val
       · rw [(Fin.ext hk1 : k = idx i), permAut_trans_ne j (by simp; omega),
           graffArtinAut_of_idx i, permAut_trans_ne j (by simp; omega)]
-      · by_cases hk2 : k.1 = i.1 + 1
+      · by_cases hk2 : k.val = i.val + 1
         · rw [(Fin.ext hk2 : k = idxS i), permAut_trans_ne j (by simp; omega),
             graffArtinAut_of_idxS i]; simp only [map_mul, map_inv]
           rw [permAut_trans_ne j (by simp; omega), permAut_trans_ne j (by simp; omega)]
-        · by_cases hk3 : k.1 = j.1
+        · by_cases hk3 : k.val = j.val
           · rw [(Fin.ext hk3 : k = idx j), permAut_trans_idx j,
               graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_ne i (by simp; omega),
               permAut_trans_idx j]
-          · by_cases hk4 : k.1 = j.1 + 1
+          · by_cases hk4 : k.val = j.val + 1
             · rw [(Fin.ext hk4 : k = idxS j), permAut_trans_idxS j,
                 graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_ne i (by simp; omega),
                 permAut_trans_idxS j]
@@ -993,15 +993,15 @@ def artinRep (n : ℕ) : WeldedBraidGroup n →* MulAut (ReducedFreeGroup n) :=
       change permAut (transposition i) (permAut (transposition j) (graffArtinAut i (of k))) =
         graffArtinAut j (permAut (transposition i) (permAut (transposition j) (of k)))
       have hj1 : idxS i = idx j := Fin.ext hij
-      by_cases hk0 : k.1 = i.1
+      by_cases hk0 : k.val = i.val
       · rw [(Fin.ext hk0 : k = idx i), graffArtinAut_of_idx i, hj1, permAut_trans_idx j,
           permAut_trans_ne i (by simp; omega), permAut_trans_ne j (by simp; omega),
           permAut_trans_idx i, hj1, graffArtinAut_of_idx j]
-      · by_cases hk1 : k.1 = i.1 + 1
+      · by_cases hk1 : k.val = i.val + 1
         · rw [(Fin.ext hk1 : k = idxS i), graffArtinAut_of_idxS i]; simp only [map_mul, map_inv]
           rw [hj1, permAut_trans_idx j, permAut_trans_ne j (by simp; omega),
             permAut_trans_ne i (by simp; omega), permAut_trans_idx i, graffArtinAut_of_idxS j, hj1]
-        · by_cases hk2 : k.1 = j.1 + 1
+        · by_cases hk2 : k.val = j.val + 1
           · rw [(Fin.ext hk2 : k = idxS j), graffArtinAut_of_ne i (by simp; omega),
               permAut_trans_idxS j, ← hj1, permAut_trans_idxS i,
               graffArtinAut_of_ne j (by simp; omega)]
@@ -1012,16 +1012,16 @@ def artinRep (n : ℕ) : WeldedBraidGroup n →* MulAut (ReducedFreeGroup n) :=
       change permAut (transposition i) (graffArtinAut j (graffArtinAut i (of k))) =
         graffArtinAut j (graffArtinAut i (permAut (transposition j) (of k)))
       have hj1 : idxS i = idx j := Fin.ext hij
-      by_cases hk0 : k.1 = i.1
+      by_cases hk0 : k.val = i.val
       · rw [(Fin.ext hk0 : k = idx i), graffArtinAut_of_idx i, hj1, graffArtinAut_of_idx j,
           permAut_trans_ne i (by simp; omega), permAut_trans_ne j (by simp; omega),
           graffArtinAut_of_idx i, hj1, graffArtinAut_of_idx j]
-      · by_cases hk1 : k.1 = i.1 + 1
+      · by_cases hk1 : k.val = i.val + 1
         · rw [(Fin.ext hk1 : k = idxS i), graffArtinAut_of_idxS i]; simp only [map_mul, map_inv]
           rw [hj1, graffArtinAut_of_idx j, graffArtinAut_of_ne j (by simp; omega),
             permAut_trans_ne i (by simp; omega), permAut_trans_idx i, permAut_trans_idx j,
             graffArtinAut_of_ne i (by simp; omega), graffArtinAut_of_idxS j, hj1]
-        · by_cases hk2 : k.1 = j.1 + 1
+        · by_cases hk2 : k.val = j.val + 1
           · rw [(Fin.ext hk2 : k = idxS j), graffArtinAut_of_ne i (by simp; omega),
               graffArtinAut_of_idxS j]; simp only [map_mul, map_inv]
             rw [permAut_trans_ne i (by simp; omega), ← hj1, permAut_trans_idxS i,
@@ -1070,8 +1070,8 @@ theorem artinRep_chi {n : ℕ} (i j : Fin n) (hij : i ≠ j) (k : Fin n) :
       have hinv : π⁻¹ j = idxS ⟨0, by omega⟩ := by
         rw [Equiv.Perm.inv_def, Equiv.symm_apply_eq]; exact h1.symm
       rw [hinv, permAut_trans_idxS, graffArtinAut_of_idx, permAut_of, h1]
-    · have hne0 : (π⁻¹ k).1 ≠ 0 := fun h ↦ hki (((Equiv.symm_apply_eq π).mp (Fin.ext h)).trans h0)
-      have hne1 : (π⁻¹ k).1 ≠ 1 := fun h ↦ hkj (((Equiv.symm_apply_eq π).mp (Fin.ext h)).trans h1)
+    · have hne0 : (π⁻¹ k).val ≠ 0 := fun h ↦ hki (((Equiv.symm_apply_eq π).mp (Fin.ext h)).trans h0)
+      have hne1 : (π⁻¹ k).val ≠ 1 := fun h ↦ hkj (((Equiv.symm_apply_eq π).mp (Fin.ext h)).trans h1)
       rw [permAut_trans_ne ⟨0, by omega⟩ ⟨hne0, hne1⟩,
         graffArtinAut_of_ne ⟨0, by omega⟩ ⟨hne0, hne1⟩,
         permAut_of, Equiv.Perm.inv_def, Equiv.apply_symm_apply]
@@ -1179,18 +1179,18 @@ private lemma hasLetter_evalWordM {n : ℕ} {ι : Fin n → Fin n} {f : Fin n �
 private noncomputable def mkAlgHom {n : ℕ} (ι : Fin n → Fin n) (f : Fin n → ReducedMagnusAlg n)
     (hf : ∀ k, HasLetter (ι k) (f k)) : ReducedMagnusAlg n →+* ReducedMagnusAlg n :=
   let F : ReducedMagnusAlg n →+ ReducedMagnusAlg n :=
-    { toFun := fun a ↦ ∑ w : NodupeWord n, a.coeff w • evalWordM f w.1
+    { toFun := fun a ↦ ∑ w : NodupeWord n, a.coeff w • evalWordM f w.val
       map_zero' := by simp
       map_add' := fun a b ↦ by simp [coeff_add, add_smul, Finset.sum_add_distrib] }
-  have hF : ∀ w : NodupeWord n, F (basis w) = evalWordM f w.1 := fun w ↦ by
-    change (∑ u : NodupeWord n, (basis w).coeff u • evalWordM f u.1) = _
+  have hF : ∀ w : NodupeWord n, F (basis w) = evalWordM f w.val := fun w ↦ by
+    change (∑ u : NodupeWord n, (basis w).coeff u • evalWordM f u.val) = _
     rw [Finset.sum_eq_single w (fun u _ hu ↦ by simp [hu]) (by simp)]; simp
   { toFun := F, map_zero' := F.map_zero', map_add' := F.map_add'
     map_one' := by rw [← basis_nil n, hF]; simp [evalWordM]
     map_mul' := fun a b ↦ by
       have hmul : ∀ u v : NodupeWord n,
-          F (basis u * basis v) = evalWordM f u.1 * evalWordM f v.1 := fun u v ↦ by
-        by_cases h : u.1.Disjoint v.1
+          F (basis u * basis v) = evalWordM f u.val * evalWordM f v.val := fun u v ↦ by
+        by_cases h : u.val.Disjoint v.val
         · rw [basis_mul_basis_of_disjoint h, hF, evalWordM_append]
         · rw [basis_mul_basis_of_not_disjoint h, map_zero]; rw [List.disjoint_left] at h
           push Not at h; obtain ⟨k, hk₁, hk₂⟩ := h
@@ -1203,7 +1203,7 @@ private noncomputable def mkAlgHom {n : ℕ} (ι : Fin n → Fin n) (f : Fin n �
 
 private lemma mkAlgHom_var {n : ℕ} {ι : Fin n → Fin n} {f : Fin n → ReducedMagnusAlg n}
     (hf : ∀ k, HasLetter (ι k) (f k)) (k : Fin n) : mkAlgHom ι f hf (var k) = f k := by
-  change (∑ u : NodupeWord n, (basis ⟨[k], List.nodup_singleton k⟩).coeff u • evalWordM f u.1) = _
+  change (∑ u : NodupeWord n, (basis ⟨[k], List.nodup_singleton k⟩).coeff u • evalWordM f u.val) = _
   rw [Finset.sum_eq_single ⟨[k], List.nodup_singleton k⟩ (fun u _ hu ↦ by simp [hu]) (by simp)]
   simp [evalWordM]
 
@@ -1248,7 +1248,7 @@ private noncomputable def artinAlgAut {n : ℕ} (i : Fin (n - 1)) :
     dsimp only [invVal]; by_cases h1 : k = idx i
     · subst h1
       simp only [↓reduceIte, map_sub, map_add, map_mul, artinAlgEnd_var,
-        show (⟨i.1 + 1, by omega⟩ : Fin n) ≠ ⟨i.1, by omega⟩ from hi01.symm]
+        show (⟨i.val + 1, by omega⟩ : Fin n) ≠ ⟨i.val, by omega⟩ from hi01.symm]
       simp only [sub_mul, add_mul, mul_sub, mul_add, h101,
         show var (idxS i) * (var (idxS i) * var (idx i)) = 0 by
           rw [← mul_assoc, var_mul_var_self, zero_mul],
@@ -1270,34 +1270,34 @@ private noncomputable def magnusFreeLift (n : ℕ) :
 private lemma relNormal_le_ker_magnusFreeLift (n : ℕ) :
     relNormal n ≤ (magnusFreeLift n).ker := by
   have hgen : ∀ (gen : WeldedBraidGen n) (g : ReducedFreeGroup n),
-      magnusFreeLift n (FreeGroup.of gen) (magnusHom n g).1 =
-        (magnusHom n (artinRep n (mk n (FreeGroup.of gen)) g)).1 := fun gen g ↦ by
+      magnusFreeLift n (FreeGroup.of gen) (magnusHom n g).val =
+        (magnusHom n (artinRep n (mk n (FreeGroup.of gen)) g)).val := fun gen g ↦ by
     cases gen with
     | sigma i =>
       rw [show magnusFreeLift n (FreeGroup.of (.sigma i)) = artinAlgAut i from
         FreeGroup.lift_apply_of]
-      change artinAlgEnd i (magnusHom n g).1 = (magnusHom n (artinRep n (sigma i) g)).1
+      change artinAlgEnd i (magnusHom n g).val = (magnusHom n (artinRep n (sigma i) g)).val
       rw [artinRep_sigma, artinAlgEnd_magnusHom]
     | rho i =>
       rw [show magnusFreeLift n (FreeGroup.of (.rho i)) = permAlgAut (transposition i) from
         FreeGroup.lift_apply_of]
-      change permAlgAut (transposition i) (magnusHom n g).1 =
-        (magnusHom n (artinRep n (rho i) g)).1
+      change permAlgAut (transposition i) (magnusHom n g).val =
+        (magnusHom n (artinRep n (rho i) g)).val
       rw [artinRep_rho, magnusHom_permAut]
   have hinter : ∀ (x : FreeGroup (WeldedBraidGen n)) (g : ReducedFreeGroup n),
-      magnusFreeLift n x (magnusHom n g).1 = (magnusHom n (artinRep n (mk n x) g)).1 := fun x ↦ by
-    induction x using FreeGroup.induction_on with
+      magnusFreeLift n x (magnusHom n g).val = (magnusHom n (artinRep n (mk n x) g)).val := by
+    intro x; induction x using FreeGroup.induction_on with
     | one => intro g; simp
     | of gen => exact hgen gen
     | inv_of gen =>
       intro g; apply (magnusFreeLift n (FreeGroup.of gen)).injective
       change (magnusFreeLift n (FreeGroup.of gen) * magnusFreeLift n (FreeGroup.of gen)⁻¹)
-        (magnusHom n g).1 = _
+        (magnusHom n g).val = _
       rw [← map_mul, mul_inv_cancel, map_one, hgen, ← MulAut.mul_apply, ← map_mul, ← map_mul,
         mul_inv_cancel, map_one, map_one, MulAut.one_apply]; rfl
     | mul a b iha ihb =>
       intro g; rw [map_mul, map_mul, map_mul, MulAut.mul_apply]
-      change magnusFreeLift n a (magnusFreeLift n b (magnusHom n g).1) = _; rw [ihb, iha]
+      change magnusFreeLift n a (magnusFreeLift n b (magnusHom n g).val) = _; rw [ihb, iha]
   intro x hx; rw [MonoidHom.mem_ker]
   apply RingEquiv.toRingHom_injective; apply ringHom_ext_magnus; intro k
   have h1 := hinter x (of k)
@@ -1338,17 +1338,17 @@ theorem magnusAut_sigma {n : ℕ} (i : Fin (n - 1)) (a : ReducedMagnusAlg n) :
 
 /-- `magnusAut n` intertwines `ReducedFreeGroup.magnusHom n` with `artinRep n`. -/
 theorem magnusAut_magnusHom {n : ℕ} (b : WeldedBraidGroup n) (g : ReducedFreeGroup n) :
-    magnusAut n b (magnusHom n g).1 = (magnusHom n (artinRep n b g)).1 := by
+    magnusAut n b (magnusHom n g).val = (magnusHom n (artinRep n b g)).val := by
   induction b using gen_induction_on generalizing g with
   | one => simp
   | sigma i => rw [magnusAut_sigma, artinRep_sigma, artinAlgEnd_magnusHom]
   | rho i => rw [magnusAut_rho, artinRep_rho, magnusHom_permAut]
   | mul a c iha ihc =>
     rw [map_mul, map_mul, MulAut.mul_apply]
-    change magnusAut n a (magnusAut n c (magnusHom n g).1) = _; rw [ihc, iha]
+    change magnusAut n a (magnusAut n c (magnusHom n g).val) = _; rw [ihc, iha]
   | inv a iha =>
     apply (magnusAut n a).injective
-    change (magnusAut n a * magnusAut n a⁻¹) (magnusHom n g).1 = _
+    change (magnusAut n a * magnusAut n a⁻¹) (magnusHom n g).val = _
     rw [← map_mul, mul_inv_cancel, map_one, iha, ← MulAut.mul_apply, ← map_mul, mul_inv_cancel,
       map_one, MulAut.one_apply]; rfl
 
@@ -1370,7 +1370,7 @@ theorem topDegSum_magnusAut {n : ℕ} (b : WeldedBraidGroup n) (a : ReducedMagnu
 /-- Every welded braid preserves the top-degree Magnus coefficient sum of any element of
 `ReducedFreeGroup n`. -/
 theorem topDegSum_magnusHom_artinRep {n : ℕ} (b : WeldedBraidGroup n) (g : ReducedFreeGroup n) :
-    topDegSum n (magnusHom n (artinRep n b g)).1 = topDegSum n (magnusHom n g).1 := by
+    topDegSum n (magnusHom n (artinRep n b g)).val = topDegSum n (magnusHom n g).val := by
   rw [← magnusAut_magnusHom, topDegSum_magnusAut]
 
 /-- `magnusAut n b` transports letter support `HasLetter r` to `HasLetter (permHom n b r)`. -/
@@ -1381,14 +1381,14 @@ theorem hasLetter_magnusAut {n : ℕ} (b : WeldedBraidGroup n) {r : Fin n}
     obtain ⟨u, hu⟩ := exists_conj_artinRep_of b k; have hm := magnusAut_magnusHom b (of k)
     rw [magnusHom_of, val_genUnit, map_add, map_one, hu, map_mul, map_mul, map_inv, magnusHom_of,
       Units.val_mul, Units.val_mul, val_genUnit] at hm
-    have hu_inv : (magnusHom n u).1 * ((magnusHom n u)⁻¹).1 = 1 := by
+    have hu_inv : (magnusHom n u).val * ((magnusHom n u)⁻¹).val = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     have heq : magnusAut n b (var k) =
-        (magnusHom n u).1 * var (permHom n b k) * ((magnusHom n u)⁻¹).1 :=
+        (magnusHom n u).val * var (permHom n b k) * ((magnusHom n u)⁻¹).val :=
       add_left_cancel (a := (1 : ReducedMagnusAlg n))
         (by rw [hm, mul_add, add_mul, mul_one, hu_inv])
     rw [heq]; exact hasLetter_mul_left (hasLetter_mul_right (hasLetter_var _))
-  have hbasis : ∀ (w : NodupeWord n), r ∈ w.1 →
+  have hbasis : ∀ (w : NodupeWord n), r ∈ w.val →
       HasLetter (permHom n b r) (magnusAut n b (basis w)) := by
     rintro ⟨l, hl⟩ hr; induction l with | nil => simp at hr | cons k t ih =>
       rw [basis_cons k ⟨t, (List.nodup_cons.mp hl).2⟩ (List.nodup_cons.mp hl).1, map_mul]
@@ -1433,9 +1433,9 @@ private lemma finRotate_eq_cyclicShiftPerm (n : ℕ) :
     rw [coe_finRotate, TauCeti.BraidGroup.val_cyclicShiftPerm_apply]
     by_cases hx : x = Fin.last m
     · subst hx; simp [Fin.val_last]
-    · have hlt : x.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp x.2)
+    · have hlt : x.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp x.isLt)
         (fun h ↦ hx (Fin.ext (h.trans (Fin.val_last m).symm)))
-      simp [hx, Nat.mod_eq_of_lt (show x.1 + 1 < m + 1 by omega)]
+      simp [hx, Nat.mod_eq_of_lt (show x.val + 1 < m + 1 by omega)]
 
 /-- The virtual symmetric embedding sends `cyclicShiftPerm n` to `lambda n`. -/
 theorem ofPerm_cyclicShiftPerm (n : ℕ) :
@@ -1464,7 +1464,7 @@ open ReducedFreeGroup ReducedMagnusAlg in
 theorem sigma_ne_rho_three : sigma (0 : Fin (3 - 1)) ≠ rho (0 : Fin (3 - 1)) := by
   intro h
   have h1 := congrArg (fun b : WeldedBraidGroup 3 ↦
-    (magnusHom 3 (artinRep 3 b (of (1 : Fin 3)))).1.coeff ⟨[0, 1], by decide⟩) h
+    (magnusHom 3 (artinRep 3 b (of (1 : Fin 3)))).val.coeff ⟨[0, 1], by decide⟩) h
   have hsig : artinRep 3 (sigma (0 : Fin (3 - 1))) (of (1 : Fin 3)) =
       (of (1 : Fin 3))⁻¹ * of (0 : Fin 3) * of (1 : Fin 3) := by
     rw [artinRep_sigma]; exact graffArtinAut_of_idxS (0 : Fin (3 - 1))
@@ -1487,7 +1487,7 @@ theorem sigma_ne_rho_three : sigma (0 : Fin (3 - 1)) ≠ rho (0 : Fin (3 - 1)) :
 /-- Non-vacuity witness: in `WeldedBraidGroup 3`, `chi 0 1` is nontrivial. -/
 theorem chi_ne_one_three : chi (0 : Fin 3) (1 : Fin 3) (by decide) ≠ 1 := by
   intro h
-  have h' : chi (⟨(0 : Fin (3 - 1)).1, by decide⟩ : Fin 3) ⟨(0 : Fin (3 - 1)).1 + 1, by decide⟩
+  have h' : chi (⟨(0 : Fin (3 - 1)).val, by decide⟩ : Fin 3) ⟨(0 : Fin (3 - 1)).val + 1, by decide⟩
       (by decide) = 1 := h
   rw [chi_adjacent_lt (0 : Fin (3 - 1))] at h'
   exact sigma_ne_rho_three (by simpa only [rho_inv] using eq_inv_of_mul_eq_one_left h')

@@ -80,6 +80,11 @@ no nonzero pseudo-null submodule), extending `TauCeti.RingTheory.Iwasawa.PseudoN
   `TauCeti.Iwasawa.isPseudoNullFree_padicPowerSeries_maximalIdeal`,
   `TauCeti.Iwasawa.not_isPseudoNullFree_padicPowerSeries_quotient_C_p_X`,
   `TauCeti.Iwasawa.not_isPseudoNullFree_padicPowerSeries_prod_witness`
+
+## References
+
+* Ming-Lun Hsieh, Bharathwaj Palvannan, *On the congruence ideal associated to $p$-adic families
+  of Yoshida lifts*, arXiv:2505.09975 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,8 @@ theorem subsingleton_of_isPseudoNull_of_isPseudoNullFree (hM : IsPseudoNull A M)
 
 private lemma isPseudoNull_map_of_isPseudoNull (P : Submodule A M) (hP : IsPseudoNull A P)
     (f : M →ₗ[A] N) : IsPseudoNull A (P.map f) :=
-  hP.of_surjective ((f.domRestrict P).codRestrict (P.map f) fun x ↦ Submodule.mem_map_of_mem x.2)
+  hP.of_surjective ((f.domRestrict P).codRestrict (P.map f) fun x ↦
+    Submodule.mem_map_of_mem x.property)
     fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
 
 private lemma submodule_map_eq_bot_iff {P : Submodule A M} {f : M →ₗ[A] N}
@@ -228,7 +234,8 @@ theorem maxPseudoNull_prod :
 theorem IsPseudoNull.sup {P Q : Submodule A M} (hP : IsPseudoNull A P)
     (hQ : IsPseudoNull A Q) : IsPseudoNull A ↥(P ⊔ Q) := by
   let φ : P × Q →ₗ[A] ↥(P ⊔ Q) :=
-    (P.subtype.coprod Q.subtype).codRestrict (P ⊔ Q) fun z ↦ Submodule.add_mem_sup z.1.2 z.2.2
+    (P.subtype.coprod Q.subtype).codRestrict (P ⊔ Q) fun z ↦
+      Submodule.add_mem_sup z.1.property z.2.property
   refine (hP.prod hQ).of_surjective φ ?_
   rintro ⟨z, hz⟩
   obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hz
@@ -291,7 +298,7 @@ instance instIsPseudoNullFreeOfIsTorsionFree [Module.IsTorsionFree A M] :
   intro x hx
   obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff x).mp (maxPseudoNull_le_torsion hx)
   rw [Submonoid.smul_def] at ha
-  exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.2)
+  exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.property)
 
 end Domain
 
@@ -437,7 +444,7 @@ instance instIsPseudoNullFreeQuotientMaxPseudoNull :
     exact Q.zero_mem
   let f : maxPseudoNull A M →ₗ[A] P := Submodule.inclusion hle
   let g : P →ₗ[A] Q :=
-    ((maxPseudoNull A M).mkQ ∘ₗ P.subtype).codRestrict Q fun x ↦ x.2
+    ((maxPseudoNull A M).mkQ ∘ₗ P.subtype).codRestrict Q fun x ↦ x.property
   have hg : Function.Surjective g := by
     rintro ⟨q, hq⟩
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ q
@@ -843,7 +850,7 @@ theorem not_isPseudoNullFree_padicPowerSeries_quotient_C_p_X (p : ℕ) [Fact p.P
 
 /-- Over $\Lambda = \mathbb{Z}_p\llbracket X \rrbracket$, the mixed module
 $\Lambda / (X) \times \Lambda / (p, X)$ is nontrivial. -/
-theorem nontrivial_padicPowerSeries_prod_witness (p : ℕ) [Fact p.Prime] :
+private theorem nontrivial_padicPowerSeries_prod_witness (p : ℕ) [Fact p.Prime] :
     Nontrivial
       ((ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) ×
         (ℤ_[p]⟦X⟧ ⧸ Ideal.span {C (p : ℤ_[p]), X})) := by
@@ -861,7 +868,8 @@ theorem not_isPseudoNullFree_padicPowerSeries_prod_witness (p : ℕ) [Fact p.Pri
 
 /-- Over $\Lambda = \mathbb{Z}_p\llbracket X \rrbracket$, the maximal pseudo-null submodule of
 $\Lambda / (X) \times \Lambda / (p, X)$ lies strictly between `⊥` and `⊤`. -/
-theorem bot_lt_maxPseudoNull_and_lt_top_padicPowerSeries_prod_witness (p : ℕ) [Fact p.Prime] :
+private theorem bot_lt_maxPseudoNull_and_lt_top_padicPowerSeries_prod_witness (p : ℕ)
+    [Fact p.Prime] :
     ⊥ < maxPseudoNull ℤ_[p]⟦X⟧
         ((ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)}) ×
           (ℤ_[p]⟦X⟧ ⧸ Ideal.span {C (p : ℤ_[p]), X})) ∧

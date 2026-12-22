@@ -48,13 +48,13 @@ exponentials of planar $\mathfrak{so}(2)$ generators and even-count diagonal sig
 
 ## Source correspondence
 
-- `\label{def:an-matrix-real-schur}`: `Matrix.IsLeadingBlockUpperTriangular`,
+- `Matrix.IsLeadingBlockUpperTriangular`,
   `Matrix.isLeadingBlockUpperTriangular_def`, `Matrix.isLeadingBlockUpperTriangular_iff`,
   `Matrix.isLeadingBlockUpperTriangular_zero`, `Matrix.isLeadingBlockUpperTriangular_one`,
   `Matrix.diagonal_mul_of_isLeadingBlockUpperTriangular`, `Matrix.rotGen2`, `Matrix.rotGen2_smul`,
   `Matrix.signDiagonal`, `Matrix.signDiagonal_def`, `Matrix.signDiagonal_apply`,
   `Matrix.signDiagonal_mul_self`, `Matrix.det_signDiagonal`.
-- `\label{thm:an-matrix-real-schur}`: `Matrix.IsLeadingBlockUpperTriangular.charpoly_eq`,
+- `Matrix.IsLeadingBlockUpperTriangular.charpoly_eq`,
   `Matrix.exists_mem_orthogonalGroup_block_isUpperTriangular_of_list_le_roots`,
   `Matrix.even_card_filter_neg_roots_charpoly_of_det_pos`, `Matrix.exp_rotGen2`,
   `Matrix.exp_rotGen2_pi`, `Matrix.signDiagonal_mem_range_exp_of_even`,
@@ -79,23 +79,25 @@ strictly below the diagonal in its first `k` columns vanish (`A i j = 0` for `j 
 `j < i`). -/
 def IsLeadingBlockUpperTriangular {n : ℕ} {R : Type*} [Zero R]
     (A : Matrix (Fin n) (Fin n) R) (k : ℕ) : Prop :=
-  ∀ i j : Fin n, j.1 < k → j.1 < i.1 → A i j = 0
+  ∀ i j : Fin n, j.val < k → j.val < i.val → A i j = 0
 
 /-- Definitional expansion of `Matrix.IsLeadingBlockUpperTriangular`. -/
 theorem isLeadingBlockUpperTriangular_def {n : ℕ} {R : Type*} [Zero R]
     (A : Matrix (Fin n) (Fin n) R) (k : ℕ) :
-    A.IsLeadingBlockUpperTriangular k = (∀ i j : Fin n, j.1 < k → j.1 < i.1 → A i j = 0) := by rfl
+    A.IsLeadingBlockUpperTriangular k = (∀ i j : Fin n, j.val < k → j.val < i.val → A i j = 0) := by
+      rfl
 
 /-- Characterization of `Matrix.IsLeadingBlockUpperTriangular`. -/
 theorem isLeadingBlockUpperTriangular_iff {n : ℕ} {R : Type*} [Zero R]
     {A : Matrix (Fin n) (Fin n) R} {k : ℕ} :
-    A.IsLeadingBlockUpperTriangular k ↔ ∀ i j : Fin n, j.1 < k → j.1 < i.1 → A i j = 0 := by rfl
+    A.IsLeadingBlockUpperTriangular k ↔ ∀ i j : Fin n, j.val < k → j.val < i.val → A i j = 0 := by
+      rfl
 
 /-- Leading-`k` block upper triangularity is equivalent to `BlockTriangular` with respect to the
 clamped index ranking `fun i : Fin n ↦ min i.1 k`. -/
 theorem isLeadingBlockUpperTriangular_iff_blockTriangular {n : ℕ} {R : Type*} [Zero R]
     {A : Matrix (Fin n) (Fin n) R} {k : ℕ} :
-    A.IsLeadingBlockUpperTriangular k ↔ A.BlockTriangular (fun i : Fin n ↦ min i.1 k) := by
+    A.IsLeadingBlockUpperTriangular k ↔ A.BlockTriangular (fun i : Fin n ↦ min i.val k) := by
   refine ⟨fun h i j hij ↦ ?_, fun h i j hjk hij ↦ ?_⟩
   · dsimp only at hij
     exact h i j (by omega) (by omega)
@@ -134,7 +136,7 @@ theorem not_isLeadingBlockUpperTriangular_single {n k : ℕ} {R : Type*}
     ¬ (Matrix.single (1 : Fin (n + 2)) (0 : Fin (n + 2)) (1 : R)).IsLeadingBlockUpperTriangular
       (k + 1) := by
   intro h
-  have h10 : (0 : Fin (n + 2)).1 < (1 : Fin (n + 2)).1 := by
+  have h10 : (0 : Fin (n + 2)).val < (1 : Fin (n + 2)).val := by
     simp [Nat.mod_eq_of_lt (by omega : 1 < n + 2)]
   have hzero := h 1 0 (Nat.zero_lt_succ k) h10
   simp at hzero
@@ -145,15 +147,16 @@ characteristic polynomial of the trailing `(n - k) × (n - k)` principal submatr
 theorem IsLeadingBlockUpperTriangular.charpoly_eq {n k : ℕ} {R : Type*} [CommRing R]
     {A : Matrix (Fin n) (Fin n) R} (hA : A.IsLeadingBlockUpperTriangular k) (hkn : k ≤ n) :
     A.charpoly =
-      (A.submatrix (fun j : Fin (n - k) ↦ (⟨k + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))
-        (fun j : Fin (n - k) ↦ (⟨k + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))).charpoly *
-        ∏ i : Fin k, (X - C (A ⟨i.1, lt_of_lt_of_le i.2 hkn⟩ ⟨i.1, lt_of_lt_of_le i.2 hkn⟩)) := by
+      (A.submatrix (fun j : Fin (n - k) ↦ (⟨k + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))
+        (fun j : Fin (n - k) ↦ (⟨k + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))).charpoly *
+        ∏ i : Fin k, (X -
+          C (A ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩ ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩)) := by
   let e : Fin k ⊕ Fin (n - k) ≃ Fin n :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' hkn))
   let B : Matrix (Fin k ⊕ Fin (n - k)) (Fin k ⊕ Fin (n - k)) R := reindex e.symm e.symm A
-  have he_inl (i : Fin k) : (e (Sum.inl i)).1 = i.1 := by
+  have he_inl (i : Fin k) : (e (Sum.inl i)).val = i.val := by
     simp [e, finSumFinEquiv_apply_left]
-  have he_inr (j : Fin (n - k)) : (e (Sum.inr j)).1 = k + j.1 := by
+  have he_inr (j : Fin (n - k)) : (e (Sum.inr j)).val = k + j.val := by
     simp [e, finSumFinEquiv_apply_right]
   have hB_eq : B = fromBlocks B.toBlocks₁₁ B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
     have h21 : B.toBlocks₂₁ = 0 := by
@@ -161,14 +164,14 @@ theorem IsLeadingBlockUpperTriangular.charpoly_eq {n k : ℕ} {R : Type*} [CommR
       simp only [B, toBlocks₂₁, reindex_apply, Equiv.symm_symm, submatrix_apply, of_apply,
         Matrix.zero_apply]
       apply hA
-      · rw [he_inl]; exact j.2
+      · rw [he_inl]; exact j.isLt
       · rw [he_inl, he_inr]; omega
     rw [← h21, fromBlocks_toBlocks]
   have hB11 : B.toBlocks₁₁.IsUpperTriangular := by
     intro i j hij
     simp only [B, toBlocks₁₁, reindex_apply, Equiv.symm_symm, submatrix_apply, of_apply]
     apply hA
-    · rw [he_inl]; exact j.2
+    · rw [he_inl]; exact j.isLt
     · rw [he_inl, he_inl]; exact hij
   have hB_char : A.charpoly = B.charpoly := (charpoly_reindex e.symm A).symm
   rw [hB_char]
@@ -198,13 +201,13 @@ private lemma charpoly_conj_orthogonal {d : ℕ} {Q : Matrix (Fin d) (Fin d) ℝ
     Matrix.one_mul]
 
 private lemma prod_X_sub_C_roots_list (L : List ℝ) :
-    (∏ i : Fin L.length, (X - C L[i.1])).roots = (L : Multiset ℝ) := by
-  have hprod : (∏ i : Fin L.length, (X - C L[i.1])) =
-      (((Finset.univ : Finset (Fin L.length)).val.map fun i ↦ L[i.1]).map
+    (∏ i : Fin L.length, (X - C L[i.val])).roots = (L : Multiset ℝ) := by
+  have hprod : (∏ i : Fin L.length, (X - C L[i.val])) =
+      (((Finset.univ : Finset (Fin L.length)).val.map fun i ↦ L[i.val]).map
         fun a ↦ X - C a).prod := by
     rw [Finset.prod_eq_multiset_prod, Multiset.map_map]; rfl
   rw [hprod, roots_multiset_prod_X_sub_C]
-  change (List.finRange L.length : Multiset (Fin L.length)).map (fun i ↦ L[i.1]) = ↑L
+  change (List.finRange L.length : Multiset (Fin L.length)).map (fun i ↦ L[i.val]) = ↑L
   rw [Multiset.map_coe, ← List.ofFn_eq_map, List.ofFn_getElem]
 
 private lemma weak_real_schur_aux :
@@ -213,7 +216,7 @@ private lemma weak_real_schur_aux :
       ∃ Q ∈ orthogonalGroup (Fin n) ℝ,
         let A := Qᵀ * M * Q
         A.IsLeadingBlockUpperTriangular L.length ∧
-        (∀ (i : Fin n) (hi : i.1 < L.length), A i i = L[i.1]'hi) := by
+        (∀ (i : Fin n) (hi : i.val < L.length), A i i = L[i.val]'hi) := by
   intro L
   induction L with
   | nil =>
@@ -276,7 +279,7 @@ private lemma weak_real_schur_aux :
     have hB_char : B.charpoly = M1.charpoly * (X - C μ) := by
       have hchar := hB_tri1.charpoly_eq (Nat.succ_le_succ (Nat.zero_le d))
       rw [Fin.prod_univ_one] at hchar
-      rw [hchar, show (⟨(0 : Fin 1).1, Nat.zero_lt_succ d⟩ : Fin (d + 1)) = 0 from rfl, hB00]
+      rw [hchar, show (⟨(0 : Fin 1).val, Nat.zero_lt_succ d⟩ : Fin (d + 1)) = 0 from rfl, hB00]
       congr 2; ext i j
       simp only [M1, submatrix_apply]
       congr 1 <;> exact Fin.ext (Nat.add_comm 1 _)
@@ -311,7 +314,7 @@ private lemma weak_real_schur_aux :
     refine ⟨Q1 * Q_ext, Submonoid.mul_mem _ hQ1 hQ_ext, ?_⟩
     let A : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ := (Q1 * Q_ext)ᵀ * M * (Q1 * Q_ext)
     change A.IsLeadingBlockUpperTriangular (μ :: L').length ∧
-      (∀ (i : Fin (d + 1)) (hi : i.1 < (μ :: L').length), A i i = (μ :: L')[i.1]'hi)
+      (∀ (i : Fin (d + 1)) (hi : i.val < (μ :: L').length), A i i = (μ :: L')[i.val]'hi)
     have hB_sub : B.submatrix e1 e1 =
         fromBlocks (B.submatrix (e1 ∘ Sum.inl) (e1 ∘ Sum.inl))
           (B.submatrix (e1 ∘ Sum.inl) (e1 ∘ Sum.inr)) 0 M1 := by
@@ -353,7 +356,7 @@ private lemma weak_real_schur_aux :
       by_cases hi0 : i = 0
       · subst hi0; simpa using hA00
       · obtain ⟨i', rfl⟩ := Fin.eq_succ_of_ne_zero hi0
-        change (A.submatrix Fin.succ Fin.succ) i' i' = (μ :: L')[i'.1 + 1]'(by simpa using hi)
+        change (A.submatrix Fin.succ Fin.succ) i' i' = (μ :: L')[i'.val + 1]'(by simpa using hi)
         rw [hA_succ]
         exact hA2_diag i' (Nat.succ_lt_succ_iff.mp (by simpa using hi))
 
@@ -367,31 +370,31 @@ theorem exists_mem_orthogonalGroup_block_isUpperTriangular_of_list_le_roots {n :
     ∃ Q ∈ orthogonalGroup (Fin n) ℝ,
       let A := Qᵀ * M * Q
       A.IsLeadingBlockUpperTriangular L.length ∧
-      (∀ (i : Fin n) (hi : i.1 < L.length), A i i = L[i.1]'hi) ∧
+      (∀ (i : Fin n) (hi : i.val < L.length), A i i = L[i.val]'hi) ∧
       (A.submatrix
-        (fun j : Fin (n - L.length) ↦ (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))
+        (fun j : Fin (n - L.length) ↦ (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))
         (fun j : Fin (n - L.length) ↦
-          (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))).charpoly *
-          (∏ i : Fin L.length, (X - C L[i.1])) = M.charpoly ∧
+          (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))).charpoly *
+          (∏ i : Fin L.length, (X - C L[i.val])) = M.charpoly ∧
       (A.submatrix
-        (fun j : Fin (n - L.length) ↦ (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))
+        (fun j : Fin (n - L.length) ↦ (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))
         (fun j : Fin (n - L.length) ↦
-          (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))).charpoly.roots +
+          (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))).charpoly.roots +
           ↑L = M.charpoly.roots := by
   obtain ⟨Q, hQ, htri, hdiag⟩ := weak_real_schur_aux L n M hL
   have hkn : L.length ≤ n := by
     simpa [charpoly_natDegree_eq_dim] using
       (Multiset.card_le_card hL).trans (card_roots' M.charpoly)
   have hchar : ((Qᵀ * M * Q).submatrix
-      (fun j : Fin (n - L.length) ↦ (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))
+      (fun j : Fin (n - L.length) ↦ (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))
       (fun j : Fin (n - L.length) ↦
-        (⟨L.length + j.1, Nat.add_lt_of_lt_sub' j.2⟩ : Fin n))).charpoly *
-      (∏ i : Fin L.length, (X - C L[i.1])) = M.charpoly := by
+        (⟨L.length + j.val, Nat.add_lt_of_lt_sub' j.isLt⟩ : Fin n))).charpoly *
+      (∏ i : Fin L.length, (X - C L[i.val])) = M.charpoly := by
     have h := (htri.charpoly_eq hkn).symm.trans (charpoly_conj_orthogonal hQ M)
     rw [← h]; congr 1
-    exact Finset.prod_congr rfl fun i _ ↦ by rw [hdiag ⟨i.1, lt_of_lt_of_le i.2 hkn⟩ i.2]
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [hdiag ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩ i.isLt]
   refine ⟨Q, hQ, htri, hdiag, hchar, ?_⟩
-  have hprod_ne : (∏ i : Fin L.length, (X - C L[i.1])) ≠ 0 :=
+  have hprod_ne : (∏ i : Fin L.length, (X - C L[i.val])) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ X_sub_C_ne_zero _
   rw [← hchar, roots_mul (mul_ne_zero (charpoly_monic _).ne_zero hprod_ne),
     prod_X_sub_C_roots_list]
@@ -526,22 +529,22 @@ section SignDiagonal
 /-- The `n × n` diagonal sign matrix with `-1` on the first `k` diagonal entries (`i.1 < k`) and
 `1` on the remaining diagonal entries. -/
 def signDiagonal (n k : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  diagonal fun i : Fin n ↦ if i.1 < k then (-1 : ℝ) else 1
+  diagonal fun i : Fin n ↦ if i.val < k then (-1 : ℝ) else 1
 
 /-- Definitional expansion of `Matrix.signDiagonal`. -/
 theorem signDiagonal_def (n k : ℕ) :
-    signDiagonal n k = diagonal fun i : Fin n ↦ if i.1 < k then (-1 : ℝ) else 1 := by rfl
+    signDiagonal n k = diagonal fun i : Fin n ↦ if i.val < k then (-1 : ℝ) else 1 := by rfl
 
 /-- Entrywise formula for `Matrix.signDiagonal`. -/
 @[simp, grind =]
 theorem signDiagonal_apply (n k : ℕ) (i j : Fin n) :
-    signDiagonal n k i j = if i = j then (if i.1 < k then (-1 : ℝ) else 1) else 0 := by
+    signDiagonal n k i j = if i = j then (if i.val < k then (-1 : ℝ) else 1) else 0 := by
   simp [signDiagonal, diagonal_apply]
 
 /-- Entrywise formula for left multiplication by `Matrix.signDiagonal n k`. -/
 @[simp]
 theorem signDiagonal_mul_apply {n k : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
-    (signDiagonal n k * A) i j = if i.1 < k then -A i j else A i j := by
+    (signDiagonal n k * A) i j = if i.val < k then -A i j else A i j := by
   rw [signDiagonal_def, diagonal_mul]
   split_ifs <;> simp
 
@@ -569,12 +572,12 @@ theorem det_signDiagonal (n k : ℕ) : (signDiagonal n k).det = (-1 : ℝ) ^ min
   rw [signDiagonal_def, det_diagonal, Finset.prod_ite, Finset.prod_const_one, mul_one,
     Finset.prod_const]
   congr 1
-  have himg : (Finset.univ.filter fun i : Fin n ↦ i.1 < k).image Fin.val =
+  have himg : (Finset.univ.filter fun i : Fin n ↦ i.val < k).image Fin.val =
       Finset.range (min k n) := by
     ext x
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_range, lt_min_iff]
-    exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨hx ▸ hi, hx ▸ i.2⟩, fun ⟨hxk, hxn⟩ ↦ ⟨⟨x, hxn⟩, hxk, rfl⟩⟩
+    exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨hx ▸ hi, hx ▸ i.isLt⟩, fun ⟨hxk, hxn⟩ ↦ ⟨⟨x, hxn⟩, hxk, rfl⟩⟩
   rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Finset.card_range]
 
 /-- Every diagonal sign matrix `Matrix.signDiagonal n k` with `Even k` and `k ≤ n` lies in the
@@ -626,11 +629,11 @@ theorem signDiagonal_mem_range_exp_of_even {n k : ℕ} (hk : Even k) (hkn : k �
   · subst hij
     simp only [↓reduceIte]
     rcases hi : e.symm i with p | q
-    · have hlt : i.1 < 2 * m := by
+    · have hlt : i.val < 2 * m := by
         rw [(Equiv.symm_apply_eq e).mp hi]
-        simpa [e, finSumFinEquiv_apply_left] using (finProdFinEquiv p).2
+        simpa [e, finSumFinEquiv_apply_left] using (finProdFinEquiv p).isLt
       simp [hlt]
-    · have hnlt : ¬ i.1 < 2 * m := by
+    · have hnlt : ¬ i.val < 2 * m := by
         rw [(Equiv.symm_apply_eq e).mp hi]; simp [e, finSumFinEquiv_apply_right]
       simp [hnlt]
   · simp [hij, (e.symm.injective.ne hij)]

@@ -61,6 +61,8 @@ standard Lean axioms:
 - Manfred Einsiedler and Thomas Ward, *Ergodic Theory with a view towards Number Theory*,
   Graduate Texts in Mathematics, vol. 259, Springer-Verlag, London, 2011,
   doi:10.1007/978-0-85729-021-2.
+* D. K. Kozyreva, V. V. Ryzhikov, *Generic extensions are recurrent for aperiodic probability
+  automorphisms*, arXiv:2510.16006 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,19 +122,22 @@ private lemma measurable_slice_mk (μ : Measure Ω) [IsFiniteMeasure μ]
   let φ : Ω → MeasureAlgebra μ :=
     fun x ↦ MeasureAlgebra.mk μ (Prod.mk x ⁻¹' E) (measurable_prodMk_left hE)
   have hdist_meas : ∀ m : ℕ, Measurable (fun x : Ω ↦ dist (φ x) (d m)) := fun m ↦ by
-    have hS : MeasurableSet (E ∆ (univ ×ˢ (Quotient.out (d m)).1)) :=
-      hE.symmDiff ((MeasurableSet.univ : MeasurableSet (univ : Set Ω)).prod (Quotient.out (d m)).2)
-    have hd_eq : MeasureAlgebra.mk μ (Quotient.out (d m)).1 (Quotient.out (d m)).2 = d m :=
+    have hS : MeasurableSet (E ∆ (univ ×ˢ (Quotient.out (d m)).val)) :=
+      hE.symmDiff
+        ((MeasurableSet.univ : MeasurableSet (univ : Set Ω)).prod (Quotient.out (d m)).property)
+    have hd_eq :
+        MeasureAlgebra.mk μ (Quotient.out (d m)).val (Quotient.out (d m)).property = d m :=
       Quotient.out_eq (d m)
     have hfn : (fun x : Ω ↦ dist (φ x) (d m)) =
-        fun x : Ω ↦ (μ (Prod.mk x ⁻¹' (E ∆ (univ ×ˢ (Quotient.out (d m)).1)))).toReal := by
+        fun x : Ω ↦ (μ (Prod.mk x ⁻¹' (E ∆ (univ ×ˢ (Quotient.out (d m)).val)))).toReal := by
       ext x
       calc dist (φ x) (d m)
-          = dist (φ x) (MeasureAlgebra.mk μ (Quotient.out (d m)).1 (Quotient.out (d m)).2) :=
+          = dist (φ x)
+              (MeasureAlgebra.mk μ (Quotient.out (d m)).val (Quotient.out (d m)).property) :=
               congrArg (dist (φ x)) hd_eq.symm
-        _ = (μ ((Prod.mk x ⁻¹' E) ∆ (Quotient.out (d m)).1)).toReal := by
+        _ = (μ ((Prod.mk x ⁻¹' E) ∆ (Quotient.out (d m)).val)).toReal := by
               rw [MeasureAlgebra.dist_eq, ← MeasureAlgebra.mk_symmDiff, MeasureAlgebra.measure_mk]
-        _ = (μ (Prod.mk x ⁻¹' (E ∆ (univ ×ˢ (Quotient.out (d m)).1)))).toReal := by
+        _ = (μ (Prod.mk x ⁻¹' (E ∆ (univ ×ˢ (Quotient.out (d m)).val)))).toReal := by
               congr 2; ext y; simp [mem_symmDiff]
     rw [hfn]; exact (measurable_measure_prodMk_left hS).ennreal_toReal
   refine measurable_of_isOpen fun U hU ↦ ?_
@@ -250,13 +255,13 @@ private lemma exists_aut_of_dense_pair {d : ℕ → MeasureAlgebra μ} (hd : Den
   classical
   let s : Set (MeasureAlgebra μ) := Set.range d
   have hs : Dense s := hd
-  let f₀ : s → MeasureAlgebra μ := fun y ↦ u (Classical.choose y.2)
+  let f₀ : s → MeasureAlgebra μ := fun y ↦ u (Classical.choose y.property)
   have hf₀_apply : ∀ n : ℕ, f₀ ⟨d n, ⟨n, rfl⟩⟩ = u n := fun n ↦ by
     rw [← dist_eq_zero]; dsimp only [f₀]
     rw [hu_dist, Classical.choose_spec (⟨n, rfl⟩ : d n ∈ s), dist_self]
   have hf₀_iso : Isometry f₀ := Isometry.of_dist_eq fun ⟨_, ⟨m, rfl⟩⟩ ⟨_, ⟨n, rfl⟩⟩ ↦ by
     rw [hf₀_apply m, hf₀_apply n, hu_dist m n]; rfl
-  let g₀ : s → MeasureAlgebra μ := fun y ↦ v (Classical.choose y.2)
+  let g₀ : s → MeasureAlgebra μ := fun y ↦ v (Classical.choose y.property)
   have hg₀_apply : ∀ n : ℕ, g₀ ⟨d n, ⟨n, rfl⟩⟩ = v n := fun n ↦ by
     rw [← dist_eq_zero]; dsimp only [g₀]
     rw [hv_dist, Classical.choose_spec (⟨n, rfl⟩ : d n ∈ s), dist_self]
@@ -505,17 +510,17 @@ theorem exists_fiberAut_of_mem_skewExtensions {S : MeasureAlgebraAut μ}
     inv_realization_alg hs hs_inv hss hs_alg
   let d := denseSeq (MeasureAlgebra μ)
   have hd : DenseRange d := denseRange_denseSeq (MeasureAlgebra μ)
-  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).1
-  have hD : ∀ m, MeasurableSet (D m) := fun m ↦ (Quotient.out (d m)).2
+  let D : ℕ → Set Ω := fun m ↦ (Quotient.out (d m)).val
+  have hD : ∀ m, MeasurableSet (D m) := fun m ↦ (Quotient.out (d m)).property
   have hD_mk : ∀ m, MeasureAlgebra.mk μ (D m) (hD m) = d m := fun m ↦ Quotient.out_eq (d m)
-  let W : ℕ → Set (Ω × Ω) := fun n ↦ (Quotient.out (R (MeasureAlgebra.sndProd μ (d n)))).1
+  let W : ℕ → Set (Ω × Ω) := fun n ↦ (Quotient.out (R (MeasureAlgebra.sndProd μ (d n)))).val
   have hW : ∀ n, MeasurableSet (W n) :=
-    fun n ↦ (Quotient.out (R (MeasureAlgebra.sndProd μ (d n)))).2
+    fun n ↦ (Quotient.out (R (MeasureAlgebra.sndProd μ (d n)))).property
   have hW_mk : ∀ n, MeasureAlgebra.mk (μ.prod μ) (W n) (hW n) =
       R (MeasureAlgebra.sndProd μ (d n)) := fun n ↦ Quotient.out_eq _
-  let V : ℕ → Set (Ω × Ω) := fun n ↦ (Quotient.out (R⁻¹ (MeasureAlgebra.sndProd μ (d n)))).1
+  let V : ℕ → Set (Ω × Ω) := fun n ↦ (Quotient.out (R⁻¹ (MeasureAlgebra.sndProd μ (d n)))).val
   have hV : ∀ n, MeasurableSet (V n) :=
-    fun n ↦ (Quotient.out (R⁻¹ (MeasureAlgebra.sndProd μ (d n)))).2
+    fun n ↦ (Quotient.out (R⁻¹ (MeasureAlgebra.sndProd μ (d n)))).property
   have hV_mk : ∀ n, MeasureAlgebra.mk (μ.prod μ) (V n) (hV n) =
       R⁻¹ (MeasureAlgebra.sndProd μ (d n)) := fun n ↦ Quotient.out_eq _
   -- Step 2: Establish a.e. isometry, measure-preservation, and adjointness of fiber slices.
@@ -904,12 +909,12 @@ theorem exists_nontrivial_skewExtension_witnesses :
     have h1_pos : μ (B \ {x | τ x ≠ T₀}) ≠ 0 := by
       rw [measure_sdiff_null hN, hB_vol]; norm_num
     have hne1 : (B \ {x | τ x ≠ T₀}) ≠ ∅ := fun hemp ↦ h1_pos (by simp [hemp])
-    obtain ⟨x₁, hx₁B, hx₁N⟩ := Set.nonempty_iff_ne_empty.mpr hne1
+    obtain ⟨x₁, hx₁B, hx₁N⟩ := Set.ne_empty_iff_nonempty.mp hne1
     have hT1 : T₀ = 1 := by simpa [τ, hx₁B] using (not_not.mp hx₁N).symm
     have h2_pos : μ ((s ⁻¹' B) \ {x | τ x ≠ T₀}) ≠ 0 := by
       rw [measure_sdiff_null hN, hs_mp.measure_preimage hB_meas.nullMeasurableSet, hB_vol]; norm_num
     have hne2 : ((s ⁻¹' B) \ {x | τ x ≠ T₀}) ≠ ∅ := fun hemp ↦ h2_pos (by simp [hemp])
-    obtain ⟨x₂, hx₂_pre, hx₂N⟩ := Set.nonempty_iff_ne_empty.mpr hne2
+    obtain ⟨x₂, hx₂_pre, hx₂N⟩ := Set.ne_empty_iff_nonempty.mp hne2
     have hx₂_notB : x₂ ∉ B := by
       rw [hpre_B] at hx₂_pre; exact Set.disjoint_right.mp hdisj hx₂_pre
     have hTS : T₀ = S := by simpa [τ, hx₂_notB] using (not_not.mp hx₂N).symm

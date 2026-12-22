@@ -63,6 +63,8 @@ and unconditional realisability witnesses under standard Lean axioms:
   **20** (2018), 1747–1757.
 - D. Y. Kang, J. Kim, and H. Liu, *On the rational Turán exponents conjecture*, J. Combin. Theory
   Ser. B **148** (2021), 149–172.
+* David Conlon, Oliver Janzer, *Rational exponents near two*, arXiv:2203.03375 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,7 +172,7 @@ private lemma extremalNumber_le_sq {m : ℕ} (H : SimpleGraph (Fin m)) (n : ℕ)
           have hv := G.degree_lt_card_verts v
           rw [Fintype.card_fin] at hv
           exact hv.le
-      _ = n * n := by simp [smul_eq_mul]
+      _ = n * n := by simp
   have hsq : n * n = n ^ 2 := (sq n).symm
   omega
 
@@ -263,19 +265,19 @@ private lemma extremalNumber_eq_zero_of_card_edges_le_one {m : ℕ}
     · rwa [hφ_b, hφ_a, G.adj_comm]
 
 private def matchingGraph (n : ℕ) : SimpleGraph (Fin n) where
-  Adj x y := (x.1 % 2 = 0 ∧ y.1 = x.1 + 1) ∨ (y.1 % 2 = 0 ∧ x.1 = y.1 + 1)
+  Adj x y := (x.val % 2 = 0 ∧ y.val = x.val + 1) ∨ (y.val % 2 = 0 ∧ x.val = y.val + 1)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨_, h⟩ | ⟨_, h⟩ <;> omega⟩
 
 private instance instDecidableRelMatchingGraph (n : ℕ) :
     DecidableRel (matchingGraph n).Adj :=
   fun x y ↦ inferInstanceAs
-    (Decidable ((x.1 % 2 = 0 ∧ y.1 = x.1 + 1) ∨ (y.1 % 2 = 0 ∧ x.1 = y.1 + 1)))
+    (Decidable ((x.val % 2 = 0 ∧ y.val = x.val + 1) ∨ (y.val % 2 = 0 ∧ x.val = y.val + 1)))
 
 private lemma card_edgeFinset_matchingGraph (n : ℕ) :
     #(matchingGraph n).edgeFinset = n / 2 := by
   let f : Fin (n / 2) → Sym2 (Fin n) := fun k ↦
-    s(⟨2 * k.1, by omega⟩, ⟨2 * k.1 + 1, by omega⟩)
+    s(⟨2 * k.val, by omega⟩, ⟨2 * k.val + 1, by omega⟩)
   rw [← Fintype.card_fin (n / 2), ← Finset.card_univ]
   symm
   refine Finset.card_bij (fun k _ ↦ f k) ?_ ?_ ?_
@@ -289,16 +291,16 @@ private lemma card_edgeFinset_matchingGraph (n : ℕ) :
     rw [mem_edgeFinset] at he
     induction e using Sym2.ind with | _ x y =>
     have hadj : (matchingGraph n).Adj x y := he
-    have hxlt : x.1 < n := x.isLt
-    have hylt : y.1 < n := y.isLt
+    have hxlt : x.val < n := x.isLt
+    have hylt : y.val < n := y.isLt
     rcases hadj with ⟨hx, hxy⟩ | ⟨hy, hyx⟩
-    · have hlt : x.1 / 2 < n / 2 := by omega
-      refine ⟨⟨x.1 / 2, hlt⟩, Finset.mem_univ _, ?_⟩
+    · have hlt : x.val / 2 < n / 2 := by omega
+      refine ⟨⟨x.val / 2, hlt⟩, Finset.mem_univ _, ?_⟩
       simp only [f, Sym2.eq_iff]
       left
       exact ⟨Fin.ext (by dsimp only; omega), Fin.ext (by dsimp only; omega)⟩
-    · have hlt : y.1 / 2 < n / 2 := by omega
-      refine ⟨⟨y.1 / 2, hlt⟩, Finset.mem_univ _, ?_⟩
+    · have hlt : y.val / 2 < n / 2 := by omega
+      refine ⟨⟨y.val / 2, hlt⟩, Finset.mem_univ _, ?_⟩
       simp only [f, Sym2.eq_iff]
       right
       exact ⟨Fin.ext (by dsimp only; omega), Fin.ext (by dsimp only; omega)⟩
@@ -312,19 +314,19 @@ private lemma matchingGraph_degree_le_one (n : ℕ) (x : Fin n) :
     ext <;> omega
 
 private def centerStarGraph (n : ℕ) : SimpleGraph (Fin n) where
-  Adj x y := (x.1 = 0 ∧ y.1 ≠ 0) ∨ (y.1 = 0 ∧ x.1 ≠ 0)
+  Adj x y := (x.val = 0 ∧ y.val ≠ 0) ∨ (y.val = 0 ∧ x.val ≠ 0)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact h2 h1⟩
 
 private instance instDecidableRelCenterStarGraph (n : ℕ) :
     DecidableRel (centerStarGraph n).Adj :=
   fun x y ↦ inferInstanceAs
-    (Decidable ((x.1 = 0 ∧ y.1 ≠ 0) ∨ (y.1 = 0 ∧ x.1 ≠ 0)))
+    (Decidable ((x.val = 0 ∧ y.val ≠ 0) ∨ (y.val = 0 ∧ x.val ≠ 0)))
 
 private lemma card_edgeFinset_centerStarGraph {n : ℕ} (hn : 1 ≤ n) :
     #(centerStarGraph n).edgeFinset = n - 1 := by
   let f : Fin (n - 1) → Sym2 (Fin n) := fun k ↦
-    s(⟨0, hn⟩, ⟨k.1 + 1, by omega⟩)
+    s(⟨0, hn⟩, ⟨k.val + 1, by omega⟩)
   rw [← Fintype.card_fin (n - 1), ← Finset.card_univ]
   symm
   refine Finset.card_bij (fun k _ ↦ f k) ?_ ?_ ?_
@@ -338,16 +340,16 @@ private lemma card_edgeFinset_centerStarGraph {n : ℕ} (hn : 1 ≤ n) :
     rw [mem_edgeFinset] at he
     induction e using Sym2.ind with | _ x y =>
     have hadj : (centerStarGraph n).Adj x y := he
-    have hxlt : x.1 < n := x.isLt
-    have hylt : y.1 < n := y.isLt
+    have hxlt : x.val < n := x.isLt
+    have hylt : y.val < n := y.isLt
     rcases hadj with ⟨hx, hy⟩ | ⟨hy, hx⟩
-    · have hlt : y.1 - 1 < n - 1 := by omega
-      refine ⟨⟨y.1 - 1, hlt⟩, Finset.mem_univ _, ?_⟩
+    · have hlt : y.val - 1 < n - 1 := by omega
+      refine ⟨⟨y.val - 1, hlt⟩, Finset.mem_univ _, ?_⟩
       simp only [f, Sym2.eq_iff]
       left
       exact ⟨Fin.ext hx.symm, Fin.ext (by dsimp only; omega)⟩
-    · have hlt : x.1 - 1 < n - 1 := by omega
-      refine ⟨⟨x.1 - 1, hlt⟩, Finset.mem_univ _, ?_⟩
+    · have hlt : x.val - 1 < n - 1 := by omega
+      refine ⟨⟨x.val - 1, hlt⟩, Finset.mem_univ _, ?_⟩
       simp only [f, Sym2.eq_iff]
       right
       exact ⟨Fin.ext hy.symm, Fin.ext (by dsimp only; omega)⟩
@@ -411,9 +413,9 @@ private lemma div_two_le_extremalNumber_of_two_le_edges {m : ℕ}
       rintro ⟨φ⟩
       have hadj1 := φ.toHom.map_adj hab
       have hadj2 := φ.toHom.map_adj hcd
-      have h0_ab : (φ a).1 = 0 ∨ (φ b).1 = 0 := by
+      have h0_ab : (φ a).val = 0 ∨ (φ b).val = 0 := by
         rcases hadj1 with ⟨h, _⟩ | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
-      have h0_cd : (φ c).1 = 0 ∨ (φ d).1 = 0 := by
+      have h0_cd : (φ c).val = 0 ∨ (φ d).val = 0 := by
         rcases hadj2 with ⟨h, _⟩ | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
       rcases h0_ab with h1 | h1 <;> rcases h0_cd with h2 | h2
       · have heq := φ.injective (Fin.ext (h1.trans h2.symm))

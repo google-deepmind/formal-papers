@@ -38,6 +38,11 @@ $$\mu\bigl([t, t + c] \times \prod_{j=1}^d [x_j, x_j + c^{1/\alpha}]\bigr)
 * `MeasureTheory.exists_parabolicFrostmanMeasure_unitSegment_witness`,
   `MeasureTheory.not_exists_parabolicFrostmanMeasure_singleton_witness`: positive and negative
   sharpness witnesses.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,10 +353,10 @@ private lemma parabolicHausdorffContent_le_anisoDyadicContent {d : ℕ} {α β :
   have hpiece : ∀ Q : 𝒰, ∃ (κ : Type) (_ : Fintype κ)
       (P : κ → Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d)))),
       Fintype.card κ ≤ max 2 (2 ^ d) ∧
-      Q.1.toSet ⊆ ⋃ m, P m ∧
+      Q.val.toSet ⊆ ⋃ m, P m ∧
       (∀ m, IsAlphaParabolicCylinder d α (P m)) ∧
-      (∀ m, Metric.ediam (P m) ^ β ≤ ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.1.level) :=
-    fun Q ↦ anisoDyadicBox_subset_cylinders hα hβ Q.1
+      (∀ m, Metric.ediam (P m) ^ β ≤ ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.val.level) :=
+    fun Q ↦ anisoDyadicBox_subset_cylinders hα hβ Q.val
   choose κ hfin P hcard hQcov hQcyl hQpow using hpiece
   let ι := Σ Q : 𝒰, κ Q
   have : Countable ι := inferInstance; have : Encodable ι := Encodable.ofCountable ι
@@ -371,11 +376,11 @@ private lemma parabolicHausdorffContent_le_anisoDyadicContent {d : ℕ} {α β :
   refine tsum_le_tsum fun Q ↦ ?_
   rw [tsum_fintype]
   calc ∑ m : κ Q, ⨆ _ : (P Q m).Nonempty, Metric.ediam (P Q m) ^ β
-      ≤ ∑ _m : κ Q, ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.1.level :=
+      ≤ ∑ _m : κ Q, ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.val.level :=
         Finset.sum_le_sum fun m _ ↦ iSup_le fun _ ↦ hQpow Q m
-    _ = (Fintype.card (κ Q) : ℝ≥0∞) * (ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.1.level) := by
+    _ = (Fintype.card (κ Q) : ℝ≥0∞) * (ENNReal.ofReal (√(1 + d) ^ β) * pfWeight β Q.val.level) := by
         simp
-    _ ≤ Kconst * pfWeight β Q.1.level := by
+    _ ≤ Kconst * pfWeight β Q.val.level := by
         dsimp only [Kconst]; rw [← mul_assoc]; gcongr; exact_mod_cast hcard Q
 
 private def pfOpenBox {d : ℕ} (t₀ t₁ : ℝ) (x₀ x₁ : Fin d → ℝ) :
@@ -457,7 +462,7 @@ private lemma anisoDyadicContent_pfOpenBox_le {d : ℕ} (a b : ℕ → ℕ) (w :
   have hsum_le : ∑ Q : 𝒰box, w (Q : AnisoDyadicBox d a b).level ≤ (ℱ.card : ℝ≥0∞) * w k := by
     calc ∑ Q : 𝒰box, w (Q : AnisoDyadicBox d a b).level
         = ∑ _Q : 𝒰box, w k := Finset.sum_congr rfl fun Q _ ↦ by
-            obtain ⟨c, _, hEq⟩ := Finset.mem_image.mp Q.2; rw [← hEq]
+            obtain ⟨c, _, hEq⟩ := Finset.mem_image.mp Q.property; rw [← hEq]
       _ = (𝒰box.card : ℝ≥0∞) * w k := by simp
       _ ≤ (ℱ.card : ℝ≥0∞) * w k := by gcongr; exact Finset.card_image_le
   have hcard' : (ℱ.card : ℝ≥0∞) ≤ (3 : ℝ≥0∞) ^ (1 + d) := by exact_mod_cast hcard
@@ -483,10 +488,10 @@ private lemma anisoDyadicContent_inter_iUnion_pfOpenBox_le {d : ℕ} (a b : ℕ 
 private lemma exists_prefixSet_subset_open_of_compact_spacetime {d : ℕ}
     {f : (ℕ → ℕ) → WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d))} (hf_cont : Continuous f)
     {bound : ℕ → ℕ} {b : ∀ k : ℕ, Fin k → ℕ}
-    (hb : ∀ (k : ℕ) (i : Fin k), b k i = bound i.1)
+    (hb : ∀ (k : ℕ) (i : Fin k), b k i = bound i.val)
     {V : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d)))} (hV : IsOpen V)
     (hK : f '' {σ : ℕ → ℕ | ∀ i : ℕ, σ i ≤ bound i} ⊆ V) :
-    ∃ k : ℕ, f '' {σ : ℕ → ℕ | ∀ i : Fin k, σ i.1 ≤ b k i} ⊆ V := by
+    ∃ k : ℕ, f '' {σ : ℕ → ℕ | ∀ i : Fin k, σ i.val ≤ b k i} ⊆ V := by
   let Cset : Set (ℕ → ℕ) := {σ : ℕ → ℕ | ∀ i : ℕ, σ i ≤ bound i}
   have hC_comp : IsCompact Cset := by
     have hpi : Cset = Set.pi univ (fun i : ℕ ↦ Iic (bound i)) := by ext σ; simp [Cset, Pi.le_def]
@@ -499,13 +504,13 @@ private lemma exists_prefixSet_subset_open_of_compact_spacetime {d : ℕ}
     refine ⟨I.sup (· + 1), fun τ hτ ↦ hIU fun i hi ↦ ?_⟩
     have him : i < I.sup (· + 1) := by have := Finset.le_sup (f := (· + 1)) hi; omega
     rw [hτ i him]; exact mem_of_mem_nhds (hU i)
-  choose mσ hmσ using fun σ : Cset ↦ hcyl σ.1 σ.2
-  let cyl : Cset → Set (ℕ → ℕ) := fun σ ↦ {τ : ℕ → ℕ | ∀ i < mσ σ, τ i = σ.1 i}
+  choose mσ hmσ using fun σ : Cset ↦ hcyl σ.val σ.property
+  let cyl : Cset → Set (ℕ → ℕ) := fun σ ↦ {τ : ℕ → ℕ | ∀ i < mσ σ, τ i = σ.val i}
   have hcyl_open : ∀ σ : Cset, IsOpen (cyl σ) := fun σ ↦ by
-    have heq : cyl σ = ⋂ i ∈ Finset.range (mσ σ), (fun τ : ℕ → ℕ ↦ τ i) ⁻¹' {σ.1 i} := by
+    have heq : cyl σ = ⋂ i ∈ Finset.range (mσ σ), (fun τ : ℕ → ℕ ↦ τ i) ⁻¹' {σ.val i} := by
       ext τ; simp [cyl]
     rw [heq]
-    exact isOpen_biInter_finset fun i _ ↦ (isOpen_discrete {σ.1 i}).preimage (continuous_apply i)
+    exact isOpen_biInter_finset fun i _ ↦ (isOpen_discrete {σ.val i}).preimage (continuous_apply i)
   obtain ⟨Fσ, hCFσ⟩ := hC_comp.elim_finite_subcover cyl hcyl_open
     (fun σ hσ ↦ mem_iUnion.mpr ⟨⟨σ, hσ⟩, fun _ _ ↦ rfl⟩)
   refine ⟨Fσ.sup mσ, ?_⟩
@@ -618,13 +623,13 @@ private lemma exists_isCompact_subset_parabolicMeasure_pos_unitCube {d : ℕ} [N
       ENNReal.div_pos hpos.ne' ENNReal.ofNat_ne_top,
       ENNReal.half_lt_self hpos.ne' (hE_le.trans_lt hw0).ne⟩
   let prefixSet : ∀ (k : ℕ), (Fin k → ℕ) → Set (ℕ → ℕ) :=
-    fun k b ↦ {σ : ℕ → ℕ | ∀ i : Fin k, σ i.1 ≤ b i}
+    fun k b ↦ {σ : ℕ → ℕ | ∀ i : Fin k, σ i.val ≤ b i}
   have hstep : ∀ (k : ℕ) (b : Fin k → ℕ),
       c < anisoDyadicContent d (pfSchedA α) (pfSchedB α) w (f '' prefixSet k b) →
       ∃ m : ℕ, c < anisoDyadicContent d (pfSchedA α) (pfSchedB α) w
-        (f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ b i) ∧ σ k ≤ m}) := fun k b hb ↦ by
+        (f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ b i) ∧ σ k ≤ m}) := fun k b hb ↦ by
     let Am : ℕ → Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d))) := fun m ↦
-      f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ b i) ∧ σ k ≤ m}
+      f '' {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ b i) ∧ σ k ≤ m}
     have hmono : Monotone Am := fun _ _ hm ↦ image_mono fun _ hσ ↦ ⟨hσ.1, hσ.2.trans hm⟩
     have hsub_u : ∀ m, Am m ⊆ anisoHalfOpenUnitCube d := fun _ _ ⟨σ, _, hfx⟩ ↦
       hfx ▸ hE_sub (hf_range ▸ mem_range_self σ)
@@ -643,11 +648,12 @@ private lemma exists_isCompact_subset_parabolicMeasure_pos_unitCube {d : ℕ} [N
     have heq : f '' prefixSet 0 Fin.elim0 = E := by rw [← hf_range]; ext y; simp [prefixSet]
     rwa [heq]⟩
   let nextB : ∀ k, P k → P (k + 1) := fun k pk ↦
-    ⟨Fin.snoc pk.1 (Classical.choose (hstep k pk.1 pk.2)), by
-      have hm := Classical.choose_spec (hstep k pk.1 pk.2)
-      have heq : prefixSet (k + 1) (Fin.snoc pk.1 (Classical.choose (hstep k pk.1 pk.2))) =
-          {σ : ℕ → ℕ | (∀ i : Fin k, σ i.1 ≤ pk.1 i) ∧
-            σ k ≤ Classical.choose (hstep k pk.1 pk.2)} := by
+    ⟨Fin.snoc pk.val (Classical.choose (hstep k pk.val pk.property)), by
+      have hm := Classical.choose_spec (hstep k pk.val pk.property)
+      have heq : prefixSet (k +
+          1) (Fin.snoc pk.val (Classical.choose (hstep k pk.val pk.property))) =
+          {σ : ℕ → ℕ | (∀ i : Fin k, σ i.val ≤ pk.val i) ∧
+            σ k ≤ Classical.choose (hstep k pk.val pk.property)} := by
         ext σ; simp only [prefixSet, mem_ofPred_eq]; constructor
         · intro h; refine ⟨fun i ↦ ?_, ?_⟩
           · simpa [Fin.snoc_castSucc] using h i.castSucc
@@ -658,21 +664,21 @@ private lemma exists_isCompact_subset_parabolicMeasure_pos_unitCube {d : ℕ} [N
       rwa [heq]⟩
   let B : ∀ k : ℕ, P k := fun k ↦ Nat.rec hB0 nextB k
   have hB_le : ∀ (k₁ k₂ : ℕ) (h : k₁ ≤ k₂) (i : Fin k₁),
-      (B k₂).1 ⟨i.1, lt_of_lt_of_le i.2 h⟩ = (B k₁).1 i := fun k₁ k₂ h ↦ by
+      (B k₂).val ⟨i.val, lt_of_lt_of_le i.isLt h⟩ = (B k₁).val i := fun k₁ k₂ h ↦ by
     induction h with
     | refl => intro _; rfl
     | @step m hm ih =>
       intro i
-      have hcompat : (B (m + 1)).1 (Fin.castSucc ⟨i.1, lt_of_lt_of_le i.2 hm⟩) =
-          (B m).1 ⟨i.1, lt_of_lt_of_le i.2 hm⟩ := by
-        rw [show (B (m + 1)).1 =
-          Fin.snoc (B m).1 (Classical.choose (hstep m (B m).1 (B m).2)) from rfl]
+      have hcompat : (B (m + 1)).val (Fin.castSucc ⟨i.val, lt_of_lt_of_le i.isLt hm⟩) =
+          (B m).val ⟨i.val, lt_of_lt_of_le i.isLt hm⟩ := by
+        rw [show (B (m + 1)).val =
+          Fin.snoc (B m).val (Classical.choose (hstep m (B m).val (B m).property)) from rfl]
         exact Fin.snoc_castSucc _ _ _
       exact hcompat.trans (ih i)
-  let bound : ℕ → ℕ := fun i ↦ (B (i + 1)).1 (Fin.last i)
-  have hB_eq_bound : ∀ (k : ℕ) (i : Fin k), (B k).1 i = bound i.1 := fun k i ↦ by
-    have h1 := hB_le (i.1 + 1) k i.2 (Fin.last i.1)
-    rwa [show (⟨(Fin.last i.1 : ℕ), lt_of_lt_of_le (Fin.last i.1).2 i.2⟩ : Fin k) = i from
+  let bound : ℕ → ℕ := fun i ↦ (B (i + 1)).val (Fin.last i)
+  have hB_eq_bound : ∀ (k : ℕ) (i : Fin k), (B k).val i = bound i.val := fun k i ↦ by
+    have h1 := hB_le (i.val + 1) k i.isLt (Fin.last i.val)
+    rwa [show (⟨(Fin.last i.val : ℕ), lt_of_lt_of_le (Fin.last i.val).isLt i.isLt⟩ : Fin k) = i from
       Fin.ext rfl] at h1
   let Cset : Set (ℕ → ℕ) := {σ : ℕ → ℕ | ∀ i : ℕ, σ i ≤ bound i}
   have hC_comp : IsCompact Cset := by
@@ -702,9 +708,9 @@ private lemma exists_isCompact_subset_parabolicMeasure_pos_unitCube {d : ℕ} [N
     obtain ⟨k, hpref_sub_V⟩ :=
       exists_prefixSet_subset_open_of_compact_spacetime hf_cont hB_eq_bound
         (isOpen_biUnion fun j _ ↦ hV_open j) hKJ
-    have hpref_sub_u : f '' prefixSet k (B k).1 ⊆ anisoHalfOpenUnitCube d :=
+    have hpref_sub_u : f '' prefixSet k (B k).val ⊆ anisoHalfOpenUnitCube d :=
       fun _ ⟨σ, _, hfx⟩ ↦ hfx ▸ hE_sub (hf_range ▸ mem_range_self σ)
-    exact lt_irrefl c ((B k).2.trans
+    exact lt_irrefl c ((B k).property.trans
       ((anisoDyadicContent_mono (subset_inter hpref_sub_u hpref_sub_V)).trans_lt hsum_J))
 
 private noncomputable def pfShiftVec {d : ℕ} (z : ℤ × (Fin d → ℤ)) :
@@ -1406,7 +1412,7 @@ theorem exists_parabolicFrostmanMeasure_of_dim_lt {d : ℕ} {α β : ℝ} (hα :
   · lift β to ℝ≥0 using (not_lt.mp hβ)
     have hlt : (β : ℝ≥0∞) < parabolicHausdorffDim d α E := by
       rwa [ENNReal.ofReal_coe_nnreal] at hdim
-    exact exists_parabolicFrostmanMeasure_of_analyticSet hα β.2 hE
+    exact exists_parabolicFrostmanMeasure_of_analyticSet hα β.val_nonneg hE
       (parabolicHausdorffMeasure_of_lt_dim hlt ▸ ENNReal.zero_lt_top)
 
 /-- **Borel Parabolic Frostman's Lemma** for Borel measurable sets. -/

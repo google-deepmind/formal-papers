@@ -494,7 +494,7 @@ lemma psu2_rigidity_local {f g : ℂ → ℂ} {z₀ : ℂ}
   have hζ_norm : ‖ζ‖ = 1 := Complex.norm_exp_ofReal_mul_I φ
   have hcζ : c * ζ ^ m = (‖c‖ : ℂ) := by
     have hpow : ζ ^ m = Complex.exp ((-(Complex.arg c : ℂ)) * I) := by
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       have hmC : (m : ℂ) ≠ 0 := by exact_mod_cast hm_pos.ne'
       simp only [φ]; push_cast; field_simp [hmC]

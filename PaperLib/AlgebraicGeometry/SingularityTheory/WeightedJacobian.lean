@@ -379,7 +379,7 @@ private lemma weightedJacobianPiece_brieskornPham_eq_span (w : σ → ℕ) (a : 
     weightedJacobianPiece w (brieskornPham a : MvPolynomial σ k) d =
       Submodule.span k
         (Set.range fun m : {m : ∀ i : σ, Fin (a i - 1) // ∑ i : σ, w i * (m i : ℕ) = d} ↦
-          brieskornPhamMilnorBasis a ha₀ m.1) := by
+          brieskornPhamMilnorBasis a ha₀ m.val) := by
   classical
   refine le_antisymm ?_ ?_
   · rw [weightedJacobianPiece_eq_span_monomials, Submodule.span_le]
@@ -429,7 +429,7 @@ theorem coe_brieskornPhamWeightedBasis_apply (w : σ → ℕ) (a : σ → ℕ) (
     (d : ℕ) (m : {m : ∀ i : σ, Fin (a i - 1) // ∑ i : σ, w i * (m i : ℕ) = d}) :
     (brieskornPhamWeightedBasis w a ha₀ d m :
         MilnorAlgebra (brieskornPham a : MvPolynomial σ k)) =
-      mkMilnor (brieskornPham a : MvPolynomial σ k) (∏ i : σ, X i ^ (m.1 i : ℕ)) := by
+      mkMilnor (brieskornPham a : MvPolynomial σ k) (∏ i : σ, X i ^ (m.val i : ℕ)) := by
   simp [brieskornPhamWeightedBasis]
 
 /-- **Exact dimension formula for weighted graded pieces of a Brieskorn--Pham Milnor algebra**:
@@ -599,7 +599,7 @@ noncomputable def steenbrinkRestrictionLinear (w : σ → M) (w' : τ → M') (f
     weightedJacobianPiece w f m →ₗ[k] weightedJacobianPiece w' g m' :=
   LinearMap.codRestrict (weightedJacobianPiece w' g m')
     ((steenbrinkRestrictionMap f g φ hφ).toLinearMap.domRestrict (weightedJacobianPiece w f m))
-    fun x ↦ hmaps x.1 x.2
+    fun x ↦ hmaps x.val x.property
 
 @[simp]
 theorem coe_steenbrinkRestrictionLinear_apply (w : σ → M) (w' : τ → M') (f : MvPolynomial σ k)
@@ -609,7 +609,7 @@ theorem coe_steenbrinkRestrictionLinear_apply (w : σ → M) (w' : τ → M') (f
       steenbrinkRestrictionMap f g φ hφ x ∈ weightedJacobianPiece w' g m')
     (x : weightedJacobianPiece w f m) :
     (steenbrinkRestrictionLinear w w' f g φ hφ m m' hmaps x : MilnorAlgebra g) =
-      steenbrinkRestrictionMap f g φ hφ x.1 := by
+      steenbrinkRestrictionMap f g φ hφ x.val := by
   rfl
 
 /-- Canonical $k$-linear equivalence identifying the kernel of the restricted map
@@ -622,10 +622,11 @@ noncomputable def kerSteenbrinkRestrictionLinearEquiv (w : σ → M) (w' : τ �
       steenbrinkRestrictionMap f g φ hφ x ∈ weightedJacobianPiece w' g m') :
     LinearMap.ker (steenbrinkRestrictionLinear w w' f g φ hφ m m' hmaps) ≃ₗ[k]
       steenbrinkKernel w f g φ hφ m where
-  toFun x := ⟨x.1.1, mem_steenbrinkKernel_iff.mpr ⟨x.1.2, congrArg Subtype.val x.2⟩⟩
-  invFun y := ⟨⟨y.1, (mem_steenbrinkKernel_iff.mp y.2).1⟩, by
+  toFun x := ⟨x.val.val, mem_steenbrinkKernel_iff.mpr ⟨x.val.property, congrArg Subtype.val
+      x.property⟩⟩
+  invFun y := ⟨⟨y.val, (mem_steenbrinkKernel_iff.mp y.property).1⟩, by
     rw [LinearMap.mem_ker]
-    exact Subtype.ext (mem_steenbrinkKernel_iff.mp y.2).2⟩
+    exact Subtype.ext (mem_steenbrinkKernel_iff.mp y.property).2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -639,7 +640,8 @@ theorem coe_kerSteenbrinkRestrictionLinearEquiv_apply (w : σ → M) (w' : τ �
     (hmaps : ∀ x ∈ weightedJacobianPiece w f m,
       steenbrinkRestrictionMap f g φ hφ x ∈ weightedJacobianPiece w' g m')
     (x : LinearMap.ker (steenbrinkRestrictionLinear w w' f g φ hφ m m' hmaps)) :
-    (kerSteenbrinkRestrictionLinearEquiv w w' f g φ hφ m m' hmaps x : MilnorAlgebra f) = x.1.1 := by
+    (kerSteenbrinkRestrictionLinearEquiv w w' f g φ hφ m m' hmaps x : MilnorAlgebra f) =
+        x.val.val := by
   rfl
 
 @[simp]
@@ -651,7 +653,7 @@ theorem coe_kerSteenbrinkRestrictionLinearEquiv_symm_apply (w : σ → M) (w' : 
       steenbrinkRestrictionMap f g φ hφ x ∈ weightedJacobianPiece w' g m')
     (y : steenbrinkKernel w f g φ hφ m) :
     (((kerSteenbrinkRestrictionLinearEquiv w w' f g φ hφ m m' hmaps).symm y :
-        weightedJacobianPiece w f m) : MilnorAlgebra f) = y.1 := by
+        weightedJacobianPiece w f m) : MilnorAlgebra f) = y.val := by
   rfl
 
 end SteenbrinkRestriction
@@ -799,27 +801,27 @@ inducing a $k$-linear automorphism of $R(f)_m$. -/
 noncomputable def weightedJacobianPieceDiagEquiv (w : σ → M) (c : σ → k) (hc : ∀ i, IsUnit (c i))
     (f : MvPolynomial σ k) (hf : rescale c f = f) (m : M) :
     weightedJacobianPiece w f m ≃ₗ[k] weightedJacobianPiece w f m where
-  toFun x := ⟨milnorDiagAut c hc f hf x.1, by
-    obtain ⟨p, hp, hpx⟩ := mem_weightedJacobianPiece_iff.mp x.2
+  toFun x := ⟨milnorDiagAut c hc f hf x.val, by
+    obtain ⟨p, hp, hpx⟩ := mem_weightedJacobianPiece_iff.mp x.property
     rw [← hpx, milnorDiagAut_mkMilnor]
     exact mkMilnor_mem_weightedJacobianPiece (rescale_isWeightedHomogeneous c hp)⟩
-  invFun x := ⟨(milnorDiagAut c hc f hf).symm x.1, by
-    obtain ⟨p, hp, hpx⟩ := mem_weightedJacobianPiece_iff.mp x.2
+  invFun x := ⟨(milnorDiagAut c hc f hf).symm x.val, by
+    obtain ⟨p, hp, hpx⟩ := mem_weightedJacobianPiece_iff.mp x.property
     let cInv : σ → k := fun i ↦ (((hc i).unit⁻¹ : kˣ) : k)
     have hcb : ∀ i, c i * cInv i = 1 := fun i ↦ (hc i).mul_val_inv
     rw [← hpx, milnorDiagAut_symm_mkMilnor hc f hf hcb]
     exact mkMilnor_mem_weightedJacobianPiece (rescale_isWeightedHomogeneous cInv hp)⟩
   map_add' _ _ := by apply Subtype.ext; exact map_add _ _ _
   map_smul' _ _ := by apply Subtype.ext; exact AlgHom.map_smul_of_tower _ _ _
-  left_inv x := by apply Subtype.ext; exact (milnorDiagAut c hc f hf).symm_apply_apply x.1
-  right_inv x := by apply Subtype.ext; exact (milnorDiagAut c hc f hf).apply_symm_apply x.1
+  left_inv x := by apply Subtype.ext; exact (milnorDiagAut c hc f hf).symm_apply_apply x.val
+  right_inv x := by apply Subtype.ext; exact (milnorDiagAut c hc f hf).apply_symm_apply x.val
 
 @[simp]
 theorem coe_weightedJacobianPieceDiagEquiv_apply (w : σ → M) (c : σ → k) (hc : ∀ i, IsUnit (c i))
     (f : MvPolynomial σ k) (hf : rescale c f = f) (m : M)
     (x : weightedJacobianPiece w f m) :
     (weightedJacobianPieceDiagEquiv w c hc f hf m x : MilnorAlgebra f) =
-      milnorDiagAut c hc f hf x.1 := by
+      milnorDiagAut c hc f hf x.val := by
   rfl
 
 @[simp]
@@ -827,7 +829,7 @@ theorem coe_weightedJacobianPieceDiagEquiv_symm_apply (w : σ → M) (c : σ →
     (hc : ∀ i, IsUnit (c i)) (f : MvPolynomial σ k) (hf : rescale c f = f) (m : M)
     (x : weightedJacobianPiece w f m) :
     ((weightedJacobianPieceDiagEquiv w c hc f hf m).symm x : MilnorAlgebra f) =
-      (milnorDiagAut c hc f hf).symm x.1 := by
+      (milnorDiagAut c hc f hf).symm x.val := by
   rfl
 
 /-- On a monomial class of weight $m$, `weightedJacobianPieceDiagEquiv` acts by the diagonal
@@ -879,14 +881,14 @@ theorem eigenspace_weightedJacobianPieceDiagEquiv_eq_span (w : σ → M) (c : σ
       Submodule.span k
         {v : weightedJacobianPiece w f m |
           ∃ d : σ →₀ ℕ, Finsupp.weight w d = m ∧
-            (∏ i ∈ d.support, c i ^ (d i)) = μ ∧ v.1 = mkMilnor f (monomial d 1)} := by
+            (∏ i ∈ d.support, c i ^ (d i)) = μ ∧ v.val = mkMilnor f (monomial d 1)} := by
   classical
   let T : Module.End k (weightedJacobianPiece w f m) :=
     (weightedJacobianPieceDiagEquiv w c hc f hf m).toLinearMap
   let ev : (σ →₀ ℕ) → k := fun d ↦ ∏ i ∈ d.support, c i ^ (d i)
   refine le_antisymm ?_ ?_
   · intro v hv
-    obtain ⟨P, hP, hPv⟩ := mem_weightedJacobianPiece_iff.mp v.2
+    obtain ⟨P, hP, hPv⟩ := mem_weightedJacobianPiece_iff.mp v.property
     let E : Finset k := insert μ (P.support.image ev)
     let Ppart : k → MvPolynomial σ k :=
       fun ν ↦ ∑ d ∈ P.support with ev d = ν, monomial d (P.coeff d)
@@ -914,7 +916,7 @@ theorem eigenspace_weightedJacobianPieceDiagEquiv_eq_span (w : σ → M) (c : σ
     have hsum_v : ∑ ν ∈ E, vpart ν = v := by
       apply Subtype.ext
       rw [Submodule.coe_sum]
-      change (∑ ν ∈ E, mkMilnor f (Ppart ν)) = v.1
+      change (∑ ν ∈ E, mkMilnor f (Ppart ν)) = v.val
       rw [← map_sum, hsum_P, hPv]
     have hdiff_eq : vpart μ - v = -(∑ ν ∈ E.erase μ, vpart ν) := by
       have htot := Finset.add_sum_erase E vpart (Finset.mem_insert_self μ _)
@@ -932,10 +934,10 @@ theorem eigenspace_weightedJacobianPieceDiagEquiv_eq_span (w : σ → M) (c : σ
     rw [hv_eq]
     have hvpart_eq : vpart μ =
         ∑ d ∈ (P.support.filter fun d ↦ ev d = μ).attach,
-          P.coeff d.1 •
-            (⟨mkMilnor f (monomial d.1 1),
+          P.coeff d.val •
+            (⟨mkMilnor f (monomial d.val 1),
               monomial_mem_weightedJacobianPiece
-                (hP (mem_support_iff.mp (Finset.mem_filter.mp d.2).1)) 1⟩ :
+                (hP (mem_support_iff.mp (Finset.mem_filter.mp d.property).1)) 1⟩ :
               weightedJacobianPiece w f m) := by
       apply Subtype.ext
       rw [Submodule.coe_sum]
@@ -946,13 +948,13 @@ theorem eigenspace_weightedJacobianPieceDiagEquiv_eq_span (w : σ → M) (c : σ
       rw [← AlgHom.map_smul_of_tower, smul_monomial, smul_eq_mul, mul_one]
     rw [hvpart_eq]
     refine Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact ⟨d.1, hP (mem_support_iff.mp (Finset.mem_filter.mp d.2).1),
-      (Finset.mem_filter.mp d.2).2, rfl⟩
+    exact ⟨d.val, hP (mem_support_iff.mp (Finset.mem_filter.mp d.property).1),
+      (Finset.mem_filter.mp d.property).2, rfl⟩
   · rw [Submodule.span_le]
     rintro v ⟨d, hwd, hev, hv⟩
     rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff]
     apply Subtype.ext
-    change milnorDiagAut c hc f hf v.1 = μ • v.1
+    change milnorDiagAut c hc f hf v.val = μ • v.val
     rw [hv, milnorDiagAut_mkMilnor_monomial, hev]
 
 /-- **Internal eigenspace direct-sum decomposition of $R(f)_m$**: if every monomial of weight $m$
@@ -968,11 +970,11 @@ theorem isInternal_eigenspace_weightedJacobianPieceDiagEquiv [DecidableEq k] (w 
   refine isInternal_eigenspace_of_iSup_eq_top _ S ?_
   rw [eq_top_iff]
   intro v _
-  obtain ⟨P, hP, hPv⟩ := mem_weightedJacobianPiece_iff.mp v.2
+  obtain ⟨P, hP, hPv⟩ := mem_weightedJacobianPiece_iff.mp v.property
   have hv_sum : v = ∑ d ∈ P.support.attach,
-      P.coeff d.1 •
-        (⟨mkMilnor f (monomial d.1 1),
-          monomial_mem_weightedJacobianPiece (hP (mem_support_iff.mp d.2)) 1⟩ :
+      P.coeff d.val •
+        (⟨mkMilnor f (monomial d.val 1),
+          monomial_mem_weightedJacobianPiece (hP (mem_support_iff.mp d.property)) 1⟩ :
           weightedJacobianPiece w f m) := by
     apply Subtype.ext
     rw [← hPv]
@@ -983,9 +985,9 @@ theorem isInternal_eigenspace_weightedJacobianPieceDiagEquiv [DecidableEq k] (w 
       mul_one]
   rw [hv_sum]
   refine Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ ?_
-  have hwd : Finsupp.weight w d.1 = m := hP (mem_support_iff.mp d.2)
-  let μ : k := ∏ i ∈ d.1.support, c i ^ (d.1 i)
-  refine Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (hS d.1 hwd) ?_)
+  have hwd : Finsupp.weight w d.val = m := hP (mem_support_iff.mp d.property)
+  let μ : k := ∏ i ∈ d.val.support, c i ^ (d.val i)
+  refine Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem (hS d.val hwd) ?_)
   rw [Module.End.mem_eigenspace_iff]
   exact weightedJacobianPieceDiagEquiv_mkMilnor_monomial w c hc f hf hwd
 

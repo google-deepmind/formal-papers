@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.Superlinear
 
 import PaperLib.Analysis.Convex.LegendreDuality
@@ -276,7 +277,8 @@ theorem range_deriv (hL : IsStrictlyConvexSuperlinearLagrangian L) : range (deri
   rw [← hgrad, eq_univ_iff_forall]
   intro p
   exact (hL.strictConvexOn.exists_fenchelConjugate_eq_iff_mem_range_gradient
-    hL.differentiable p).1 (exists_fenchelConjugate_eq_of_superlinear hL.continuous
+    hL.differentiable p).1
+    (hL.continuous.lowerSemicontinuous.exists_fenchelConjugate_eq_of_superlinear
       hL.tendsto_div_norm p)
 
 /-- The derivative `deriv L : ℝ → ℝ` is surjective. -/
@@ -430,7 +432,9 @@ variable {L : ℝ → ℝ}
 above for every `p ∈ ℝ`. -/
 theorem bddAbove_range_mul_sub (hL : IsStrictlyConvexSuperlinearLagrangian L) (p : ℝ) :
     BddAbove (range fun a : ℝ ↦ p * a - L a) := by
-  obtain ⟨_, ha⟩ := exists_fenchelConjugate_eq_of_superlinear hL.continuous hL.tendsto_div_norm p
+  obtain ⟨_, ha⟩ :=
+    hL.continuous.lowerSemicontinuous.exists_fenchelConjugate_eq_of_superlinear
+      hL.tendsto_div_norm p
   exact (bddAbove_range_mul_sub_iff_fenchelConjugate_ne_top L p).2
     (by rw [ha]; exact EReal.coe_ne_top _)
 
@@ -498,8 +502,11 @@ theorem scalarLegendre_pos_of_ne_zero (hL : IsStrictlyConvexSuperlinearLagrangia
 /-- The scalar Legendre conjugate `scalarLegendre L` is continuously differentiable (`C¹`). -/
 theorem contDiff_one_scalarLegendre (hL : IsStrictlyConvexSuperlinearLagrangian L) :
     ContDiff ℝ 1 (scalarLegendre L) := by
-  rw [scalarLegendre_eq_toReal_fun]
-  exact contDiff_fenchelConjugate_toReal_of_superlinear hL.strictConvexOn hL.tendsto_div_norm
+  have heq : scalarLegendre L = legendreTransformToReal L :=
+    funext fun p ↦ (scalarLegendre_eq_fenchelConjugate_toReal L p).trans
+      (legendreTransformToReal_apply L p).symm
+  rw [heq]
+  exact hL.strictConvexOn.contDiff_legendreTransformToReal_of_superlinear hL.tendsto_div_norm
 
 /-- The derivative of `scalarLegendre L` at `deriv L a` exists and equals `a`. -/
 theorem hasDerivAt_scalarLegendre (hL : IsStrictlyConvexSuperlinearLagrangian L) (a : ℝ) :

@@ -52,6 +52,11 @@ and open uniform-invertibility domains for square matrices.
   `Matrix.dysonLeftFDeriv_smul_shearFinTwo_apply`, `Matrix.not_isUnit_shearFinTwo`,
   `Matrix.isUnit_one_add_smul_shearFinTwo`: explicit nontrivial `2 × 2` shear-matrix witnesses for
   exact Duhamel differentiation, invertible matrix-inverse calculus, and non-invertibility.
+
+## References
+
+* C. Durán, D. Otero, *The projective symplectic geometry of higher order variational problems:
+  minimality conditions*, arXiv:1510.02762 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -115,8 +120,8 @@ globally continuous on `ℝ`. -/
 theorem continuous_extendIcc_of_continuousOn [TopologicalSpace β] {a b : ℝ} (hab : a ≤ b)
     {M : ℝ → β} (hM : ContinuousOn M (Icc a b)) :
     Continuous (extendIcc a b hab M) :=
-  hM.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun t ↦
-    (Set.projIcc a b hab t).2
+  hM.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun t ↦
+    (Set.projIcc a b hab t).property
 
 /-- If a parametric family `M : X → ℝ → β` is jointly continuous on `U ×ˢ [a, b]`, then the
 clamped family `(x, t) ↦ extendIcc a b hab (M x) t` is jointly continuous on `U ×ˢ Set.univ`. -/
@@ -125,8 +130,8 @@ theorem continuousOn_extendIcc_prod {X : Type*} [TopologicalSpace X] [Topologica
     (hM : ContinuousOn (fun x : X × ℝ ↦ M x.1 x.2) (U ×ˢ Icc a b)) :
     ContinuousOn (fun x : X × ℝ ↦ extendIcc a b hab (M x.1) x.2) (U ×ˢ univ) := by
   have hproj : Continuous (fun x : X × ℝ ↦ (x.1, (Set.projIcc a b hab x.2 : ℝ))) :=
-    continuous_fst.prodMk (continuous_subtype_val.comp (continuous_projIcc.comp continuous_snd))
-  exact hM.comp hproj.continuousOn fun x hx ↦ ⟨hx.1, (Set.projIcc a b hab x.2).2⟩
+    continuous_fst.prodMk (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd))
+  exact hM.comp hproj.continuousOn fun x hx ↦ ⟨hx.1, (Set.projIcc a b hab x.2).property⟩
 
 /-- Pointwise parameter Fréchet differentiability on `[a, b]` transfers to the clamped family
 `extendIcc a b hab (M ·)` at every real time `t : ℝ`. -/
@@ -135,7 +140,7 @@ theorem hasFDerivAt_extendIcc {E F : Type*} [NormedAddCommGroup E] [NormedSpace 
     {DM : E → ℝ → E →L[ℝ] F} {p : E}
     (hderiv : ∀ t ∈ Icc a b, HasFDerivAt (fun q ↦ M q t) (DM p t) p) (t : ℝ) :
     HasFDerivAt (fun q ↦ extendIcc a b hab (M q) t) (extendIcc a b hab (DM p) t) p :=
-  hderiv (Set.projIcc a b hab t) (Set.projIcc a b hab t).2
+  hderiv (Set.projIcc a b hab t) (Set.projIcc a b hab t).property
 
 end ExtendIcc
 
@@ -249,17 +254,17 @@ variable {X B : Type*} [TopologicalSpace X] [NormedRing B] [NormedAlgebra ℝ B]
 private theorem continuousOn_prod_univ_iff {Y : Type*} [TopologicalSpace Y] {U : Set X}
     {f : X → ℝ → Y} :
     ContinuousOn (fun x : X × ℝ ↦ f x.1 x.2) (U ×ˢ univ) ↔
-      Continuous (fun x : U × ℝ ↦ f x.1.1 x.2) := by
+      Continuous (fun x : U × ℝ ↦ f x.1.val x.2) := by
   rw [continuousOn_iff_continuous_domRestrict]
   let e : U × ℝ ≃ₜ (U ×ˢ (univ : Set ℝ)) :=
-    { toFun := fun x ↦ ⟨(x.1.1, x.2), ⟨x.1.2, trivial⟩⟩
-      invFun := fun y ↦ (⟨y.1.1, y.2.1⟩, y.1.2)
+    { toFun := fun x ↦ ⟨(x.1.val, x.2), ⟨x.1.property, trivial⟩⟩
+      invFun := fun y ↦ (⟨y.val.1, y.property.1⟩, y.val.2)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := ((continuous_subtype_val.comp continuous_fst).prodMk
+      continuous_toFun := ((continuous_subtypeVal.comp continuous_fst).prodMk
         continuous_snd).subtype_mk _
-      continuous_invFun := ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-        (continuous_snd.comp continuous_subtype_val) }
+      continuous_invFun := ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+        (continuous_snd.comp continuous_subtypeVal) }
   exact ⟨fun h ↦ h.comp e.continuous, fun h ↦ h.comp e.symm.continuous⟩
 
 /-- Joint parameter-time continuity of the right Dyson series on `U ×ˢ Set.univ` for any parameter
@@ -267,20 +272,20 @@ subset `U ⊆ X`. -/
 theorem continuousOn_parametric_dysonSeries {U : Set X} {M : X → ℝ → B}
     (hM : ContinuousOn (fun x : X × ℝ ↦ M x.1 x.2) (U ×ˢ univ)) :
     ContinuousOn (fun x : X × ℝ ↦ dysonSeries (M x.1) x.2) (U ×ˢ univ) := by
-  have hM' : Continuous (fun x : U × ℝ ↦ M x.1.1 x.2) :=
+  have hM' : Continuous (fun x : U × ℝ ↦ M x.1.val x.2) :=
     (continuousOn_prod_univ_iff (f := M)).1 hM
   exact (continuousOn_prod_univ_iff (f := fun p t ↦ dysonSeries (M p) t)).2
-    (continuous_parametric_dysonSeries (p := fun u : U ↦ M u.1) hM')
+    (continuous_parametric_dysonSeries (p := fun u : U ↦ M u.val) hM')
 
 /-- Joint parameter-time continuity of the left Dyson series on `U ×ˢ Set.univ` for any parameter
 subset `U ⊆ X`. -/
 theorem continuousOn_parametric_dysonSeriesLeft {U : Set X} {M : X → ℝ → B}
     (hM : ContinuousOn (fun x : X × ℝ ↦ M x.1 x.2) (U ×ˢ univ)) :
     ContinuousOn (fun x : X × ℝ ↦ dysonSeriesLeft (M x.1) x.2) (U ×ˢ univ) := by
-  have hM' : Continuous (fun x : U × ℝ ↦ M x.1.1 x.2) :=
+  have hM' : Continuous (fun x : U × ℝ ↦ M x.1.val x.2) :=
     (continuousOn_prod_univ_iff (f := M)).1 hM
   exact (continuousOn_prod_univ_iff (f := fun p t ↦ dysonSeriesLeft (M p) t)).2
-    (continuous_parametric_dysonSeriesLeft (p := fun u : U ↦ M u.1) hM')
+    (continuous_parametric_dysonSeriesLeft (p := fun u : U ↦ M u.val) hM')
 
 /-- Joint parameter and two-time continuity of `TauCeti.linearPropagator` on `U ×ˢ Set.univ`. -/
 theorem continuousOn_parametric_linearPropagator {U : Set X} {M : X → ℝ → B}
@@ -438,27 +443,27 @@ theorem continuousOn_linearPropagatorFDeriv {U : Set E} {M : E → ℝ → B} {D
     ContinuousOn (fun x : E × ℝ × ℝ ↦ linearPropagatorFDeriv M DM x.1 x.2.1 x.2.2)
       (U ×ˢ univ) := by
   have hP0 := continuousOn_parametric_linearPropagator hM
-  have hP : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ linearPropagator (M q.1.1.1) q.1.2.1 q.2) :=
+  have hP : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ linearPropagator (M q.1.1.val) q.1.2.1 q.2) :=
     hP0.comp_continuous
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).prodMk
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).prodMk
         ((continuous_fst.comp (continuous_snd.comp continuous_fst)).prodMk continuous_snd))
-      fun q ↦ ⟨q.1.1.2, trivial⟩
-  have hQ : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ linearPropagator (M q.1.1.1) q.2 q.1.2.2) :=
+      fun q ↦ ⟨q.1.1.property, trivial⟩
+  have hQ : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ linearPropagator (M q.1.1.val) q.2 q.1.2.2) :=
     hP0.comp_continuous
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).prodMk
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).prodMk
         (continuous_snd.prodMk (continuous_snd.comp (continuous_snd.comp continuous_fst))))
-      fun q ↦ ⟨q.1.1.2, trivial⟩
-  have hD : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ DM q.1.1.1 q.2) :=
+      fun q ↦ ⟨q.1.1.property, trivial⟩
+  have hD : Continuous (fun q : (U × ℝ × ℝ) × ℝ ↦ DM q.1.1.val q.2) :=
     hDM.comp_continuous
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_fst)).prodMk continuous_snd)
-      fun q ↦ ⟨q.1.1.2, trivial⟩
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)).prodMk continuous_snd)
+      fun q ↦ ⟨q.1.1.property, trivial⟩
   set K : (U × ℝ × ℝ) → ℝ → E →L[ℝ] B := fun q s ↦
-    (ContinuousLinearMap.mulLeftRight ℝ B (linearPropagator (M q.1.1) q.2.1 s)
-      (linearPropagator (M q.1.1) s q.2.2)).comp (DM q.1.1 s)
+    (ContinuousLinearMap.mulLeftRight ℝ B (linearPropagator (M q.1.val) q.2.1 s)
+      (linearPropagator (M q.1.val) s q.2.2)).comp (DM q.1.val s)
   have hK : Continuous (Function.uncurry K) := by
     have hmlr : Continuous fun q : (U × ℝ × ℝ) × ℝ ↦
-        ContinuousLinearMap.mulLeftRight ℝ B (linearPropagator (M q.1.1.1) q.1.2.1 q.2)
-          (linearPropagator (M q.1.1.1) q.2 q.1.2.2) :=
+        ContinuousLinearMap.mulLeftRight ℝ B (linearPropagator (M q.1.1.val) q.1.2.1 q.2)
+          (linearPropagator (M q.1.1.val) q.2 q.1.2.2) :=
       ((ContinuousLinearMap.mulLeftRight ℝ B).continuous.comp hP).clm_apply hQ
     exact ((ContinuousLinearMap.compL ℝ E B B).continuous.comp hmlr).clm_apply hD
   have hint_t : Continuous fun q : U × ℝ × ℝ ↦ ∫ s in (0 : ℝ)..q.2.1, K q s :=
@@ -470,7 +475,7 @@ theorem continuousOn_linearPropagatorFDeriv {U : Set E} {M : E → ℝ → B} {D
   have hdiff : Continuous fun q : U × ℝ × ℝ ↦
       (∫ s in (0 : ℝ)..q.2.1, K q s) - (∫ s in (0 : ℝ)..q.2.2, K q s) :=
     hint_t.sub hint_s
-  have hsub : Continuous fun q : U × ℝ × ℝ ↦ linearPropagatorFDeriv M DM q.1.1 q.2.1 q.2.2 := by
+  have hsub : Continuous fun q : U × ℝ × ℝ ↦ linearPropagatorFDeriv M DM q.1.val q.2.1 q.2.2 := by
     refine hdiff.congr fun q ↦ ?_
     have hKq : Continuous (K q) := hK.uncurry_left q
     have hadd := intervalIntegral.integral_add_adjacent_intervals
@@ -479,13 +484,13 @@ theorem continuousOn_linearPropagatorFDeriv {U : Set E} {M : E → ℝ → B} {D
     rw [linearPropagatorFDeriv_def]
     exact (eq_sub_of_add_eq' hadd).symm
   intro x hx
-  have hx' : ContinuousAt (fun q : U × ℝ × ℝ ↦ linearPropagatorFDeriv M DM q.1.1 q.2.1 q.2.2)
+  have hx' : ContinuousAt (fun q : U × ℝ × ℝ ↦ linearPropagatorFDeriv M DM q.1.val q.2.1 q.2.2)
       (⟨x.1, hx.1⟩, x.2) := hsub.continuousAt
   rw [continuousWithinAt_iff_continuousAt_domRestrict _ hx]
-  have he : ContinuousAt (fun y : (U ×ˢ (univ : Set (ℝ × ℝ))) ↦ (⟨y.1.1, y.2.1⟩, y.1.2) :
+  have he : ContinuousAt (fun y : (U ×ˢ (univ : Set (ℝ × ℝ))) ↦ (⟨y.val.1, y.property.1⟩, y.val.2) :
       (U ×ˢ (univ : Set (ℝ × ℝ))) → U × ℝ × ℝ) ⟨x, hx⟩ :=
-    (((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-      (continuous_snd.comp continuous_subtype_val)).continuousAt
+    (((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      (continuous_snd.comp continuous_subtypeVal)).continuousAt
   have hcomp := hx'.comp_of_eq he rfl
   exact hcomp.congr (Eventually.of_forall fun _ ↦ rfl)
 
@@ -766,18 +771,18 @@ theorem isOpen_setOf_forall_Icc_isUnit {X B : Type*} [TopologicalSpace X] [Norme
     [HasSummableGeomSeries B] {U : Set X} {a b : ℝ} {F : X → ℝ → B} (hU : IsOpen U)
     (hF : ContinuousOn (fun x : X × ℝ ↦ F x.1 x.2) (U ×ˢ Icc a b)) :
     IsOpen {p ∈ U | ∀ t ∈ Icc a b, IsUnit (F p t)} := by
-  have hFsub : ContinuousOn (fun x : X × Icc a b ↦ F x.1 x.2.1) (U ×ˢ univ) :=
-    hF.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
-      fun x hx ↦ ⟨hx.1, x.2.2⟩
+  have hFsub : ContinuousOn (fun x : X × Icc a b ↦ F x.1 x.2.val) (U ×ˢ univ) :=
+    hF.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+      fun x hx ↦ ⟨hx.1, x.2.property⟩
   have hopen : IsOpen (U ×ˢ (univ : Set (Icc a b))) := hU.prod isOpen_univ
   have hcomp : IsCompact (univ : Set (Icc a b)) := isCompact_iff_isCompact_univ.1 isCompact_Icc
   rw [isOpen_iff_mem_nhds]
   rintro p ⟨hpU, hpunit⟩
-  have hev : ∀ᶠ q in 𝓝 p, ∀ t : Icc a b, t ∈ (univ : Set (Icc a b)) → IsUnit (F q t.1) := by
+  have hev : ∀ᶠ q in 𝓝 p, ∀ t : Icc a b, t ∈ (univ : Set (Icc a b)) → IsUnit (F q t.val) := by
     refine hcomp.eventually_forall_of_forall_eventually fun t _ ↦ ?_
-    have hcontAt : ContinuousAt (fun x : X × Icc a b ↦ F x.1 x.2.1) (p, t) :=
+    have hcontAt : ContinuousAt (fun x : X × Icc a b ↦ F x.1 x.2.val) (p, t) :=
       hFsub.continuousAt (hopen.mem_nhds ⟨hpU, trivial⟩)
-    exact hcontAt.eventually (Units.isOpen.mem_nhds (hpunit t.1 t.2))
+    exact hcontAt.eventually (Units.isOpen.mem_nhds (hpunit t.val t.property))
   filter_upwards [hU.mem_nhds hpU, hev] with q hqU hqunit
   exact ⟨hqU, fun t ht ↦ hqunit ⟨t, ht⟩ trivial⟩
 
@@ -880,18 +885,18 @@ theorem isOpen_setOf_forall_Icc_isUnit {E : Type*} [TopologicalSpace E] [NormedF
         isUnit_iff_ne_zero]
     rw [hset]
     exact isOpen_ne.preimage hdet
-  have hXsub : ContinuousOn (fun x : E × Icc a b ↦ X x.1 x.2.1) (U ×ˢ univ) :=
-    hX.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
-      fun x hx ↦ ⟨hx.1, x.2.2⟩
+  have hXsub : ContinuousOn (fun x : E × Icc a b ↦ X x.1 x.2.val) (U ×ˢ univ) :=
+    hX.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
+      fun x hx ↦ ⟨hx.1, x.2.property⟩
   have hopen : IsOpen (U ×ˢ (univ : Set (Icc a b))) := hU.prod isOpen_univ
   have hcomp : IsCompact (univ : Set (Icc a b)) := isCompact_iff_isCompact_univ.1 isCompact_Icc
   rw [isOpen_iff_mem_nhds]
   rintro p ⟨hpU, hpunit⟩
-  have hev : ∀ᶠ q in 𝓝 p, ∀ t : Icc a b, t ∈ (univ : Set (Icc a b)) → IsUnit (X q t.1) := by
+  have hev : ∀ᶠ q in 𝓝 p, ∀ t : Icc a b, t ∈ (univ : Set (Icc a b)) → IsUnit (X q t.val) := by
     refine hcomp.eventually_forall_of_forall_eventually fun t _ ↦ ?_
-    have hcontAt : ContinuousAt (fun x : E × Icc a b ↦ X x.1 x.2.1) (p, t) :=
+    have hcontAt : ContinuousAt (fun x : E × Icc a b ↦ X x.1 x.2.val) (p, t) :=
       hXsub.continuousAt (hopen.mem_nhds ⟨hpU, trivial⟩)
-    exact hcontAt.eventually (hopen_gl.mem_nhds (hpunit t.1 t.2))
+    exact hcontAt.eventually (hopen_gl.mem_nhds (hpunit t.val t.property))
   filter_upwards [hU.mem_nhds hpU, hev] with q hqU hqunit
   exact ⟨hqU, fun t ht ↦ hqunit ⟨t, ht⟩ trivial⟩
 

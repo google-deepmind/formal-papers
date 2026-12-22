@@ -55,6 +55,11 @@ a finite-dimensional real inner product space `E`:
   `ProperCone.conicIntrinsicVolume_nonnegOrthant_fin2`,
   `ProperCone.conicIntrinsicVolume_planarHalfspace`, `ProperCone.conicIntrinsicVolume_planarRay`,
   `ProperCone.conicIntrinsicVolume_polar_planarHalfspace`.
+
+## References
+
+* Houshan Fu, Suijie Wang, *Log-Concavity of Conic Intrinsic Volumes*, arXiv:2607.17278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ private lemma eq_of_subalgebra_integral_eq {K : Type*} [MetricSpace K] [CompactS
       have hbound : ∀ (ν : Measure K) [IsFiniteMeasure ν],
           |∫ z : K, (f z - (g : C(K, ℝ)) z) ∂ν| ≤ ε * ν.real Set.univ := fun ν _ ↦ by
         have hle : ∫ z : K, ‖f z - (g : C(K, ℝ)) z‖ ∂ν ≤ ∫ _ : K, ε ∂ν :=
-          integral_mono ((f.integrable ν).sub (integrable_continuousMap_on_compact ν g.1)).norm
+          integral_mono ((f.integrable ν).sub (integrable_continuousMap_on_compact ν g.val)).norm
             (integrable_const ε) fun z ↦ by
               simpa only [Real.norm_eq_abs, abs_sub_comm] using (hg z).le
         rw [← Real.norm_eq_abs]
@@ -174,9 +179,9 @@ private lemma eq_of_subalgebra_integral_eq {K : Type*} [MetricSpace K] [CompactS
           (hle.trans_eq (by rw [integral_const, smul_eq_mul, mul_comm]))
       rw [show ∫ z : K, f z ∂ν₁ - ∫ z : K, f z ∂ν₂ =
           (∫ z : K, (f z - (g : C(K, ℝ)) z) ∂ν₁) - (∫ z : K, (f z - (g : C(K, ℝ)) z) ∂ν₂) by
-        rw [integral_sub (f.integrable ν₁) (integrable_continuousMap_on_compact ν₁ g.1),
-            integral_sub (f.integrable ν₂) (integrable_continuousMap_on_compact ν₂ g.1),
-            hA g.1 g.2]; ring]
+        rw [integral_sub (f.integrable ν₁) (integrable_continuousMap_on_compact ν₁ g.val),
+            integral_sub (f.integrable ν₂) (integrable_continuousMap_on_compact ν₂ g.val),
+            hA g.val g.property]; ring]
       exact (abs_sub _ _).trans ((add_le_add (hbound ν₁) (hbound ν₂)).trans_eq (by ring))
   have hzero : |∫ z : K, f z ∂ν₁ - ∫ z : K, f z ∂ν₂| ≤ 0 := by
     let c : ℝ := ν₁.real Set.univ + ν₂.real Set.univ
@@ -214,7 +219,7 @@ theorem eq_of_laplace_eq_nonneg_sq {μ₁ μ₂ : Measure (ℝ × ℝ)} [IsFinit
     have h2 : Real.exp (-p.2) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr hp.2)
     ext <;> simp [ψ, min_eq_right h1, min_eq_right h2, (Real.exp_pos _).le]
   let ν₁ : Measure K := μ₁.map ψ; let ν₂ : Measure K := μ₂.map ψ
-  let monom : ℕ → ℕ → C(K, ℝ) := fun p q ↦ ⟨fun z ↦ z.1.1 ^ p * z.1.2 ^ q, by fun_prop⟩
+  let monom : ℕ → ℕ → C(K, ℝ) := fun p q ↦ ⟨fun z ↦ z.val.1 ^ p * z.val.2 ^ q, by fun_prop⟩
   let S : Submodule ℝ C(K, ℝ) := Submodule.span ℝ (Set.range fun pq : ℕ × ℕ ↦ monom pq.1 pq.2)
   have hmul : ∀ f ∈ S, ∀ g ∈ S, f * g ∈ S := fun f hf g hg ↦ by
     induction hf using Submodule.span_induction generalizing g with
@@ -239,7 +244,7 @@ theorem eq_of_laplace_eq_nonneg_sq {μ₁ μ₂ : Measure (ℝ × ℝ)} [IsFinit
         exact S.smul_mem r (Submodule.subset_span ⟨(0, 0), by ext; simp [monom]⟩) }
   have hsep : A.SeparatesPoints := fun z₁ z₂ hne ↦ by
     have hne' : (z₁ : ℝ × ℝ) ≠ (z₂ : ℝ × ℝ) := fun h ↦ hne (Subtype.ext h)
-    by_cases h1 : z₁.1.1 = z₂.1.1
+    by_cases h1 : z₁.val.1 = z₂.val.1
     · exact ⟨monom 0 1, ⟨monom 0 1, Submodule.subset_span ⟨(0, 1), rfl⟩, rfl⟩,
         by simpa [monom] using fun h ↦ hne' (Prod.ext h1 h)⟩
     · exact ⟨monom 1 0, ⟨monom 1 0, Submodule.subset_span ⟨(1, 0), rfl⟩, rfl⟩,
@@ -253,7 +258,7 @@ theorem eq_of_laplace_eq_nonneg_sq {μ₁ μ₂ : Measure (ℝ × ℝ)} [IsFinit
       filter_upwards [hμ] with u hu
       have hψu := hψ_nonneg u hu
       simp only [monom, ContinuousMap.coe_mk, congrArg Prod.fst hψu, congrArg Prod.snd hψu,
-        ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+        ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
     rw [hmap μ₁ h₁, hmap μ₂ h₂]; exact hlap p q (Nat.cast_nonneg p) (Nat.cast_nonneg q)
   have hν_eq : ν₁ = ν₂ := eq_of_subalgebra_integral_eq A hsep fun g hg ↦ by
     change g ∈ S at hg
@@ -261,14 +266,14 @@ theorem eq_of_laplace_eq_nonneg_sq {μ₁ μ₂ : Measure (ℝ × ℝ)} [IsFinit
     | mem _ hy => obtain ⟨⟨p, q⟩, rfl⟩ := hy; exact hmonom_eq p q
     | zero => simp
     | add a b _ _ iha ihb =>
-      simp only [ContinuousMap.add_apply]
+      simp only [add_apply]
       rw [integral_add (integrable_continuousMap_on_compact ν₁ a)
             (integrable_continuousMap_on_compact ν₁ b),
           integral_add (integrable_continuousMap_on_compact ν₂ a)
             (integrable_continuousMap_on_compact ν₂ b), iha, ihb]
     | smul r a _ iha =>
-      simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul, iha]
-  let θ : K → ℝ × ℝ := fun z ↦ (-Real.log z.1.1, -Real.log z.1.2)
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul, iha]
+  let θ : K → ℝ × ℝ := fun z ↦ (-Real.log z.val.1, -Real.log z.val.2)
   have hθ_meas : Measurable θ := (Real.measurable_log.comp (by fun_prop)).neg.prodMk
     (Real.measurable_log.comp (by fun_prop)).neg
   have hθψ : ∀ (μ : Measure (ℝ × ℝ)), (∀ᵐ u ∂μ, 0 ≤ u.1 ∧ 0 ≤ u.2) → θ ∘ ψ =ᵐ[μ] id :=
@@ -366,9 +371,9 @@ theorem existsUnique_conicIntrinsicVolume_weights (C : ProperCone ℝ E) :
   let n : ℕ := Module.finrank ℝ E
   obtain ⟨m, g, _, hdist⟩ := C.exists_seq_fgSpan_tendsto
   let hP : ∀ r : ℕ, (fgSpan (g r)).toPointedCone.FG := fun r ↦ fg_toPointedCone_fgSpan (g r)
-  let v : ℕ → Fin (n + 1) → ℝ := fun r i ↦ PointedCone.FG.polyhedralIntrinsicVolume (hP r) i.1
+  let v : ℕ → Fin (n + 1) → ℝ := fun r i ↦ PointedCone.FG.polyhedralIntrinsicVolume (hP r) i.val
   have hv_mem : ∀ r : ℕ, v r ∈ {w : Fin (n + 1) → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} :=
-    fun r ↦ ⟨fun i ↦ PointedCone.FG.polyhedralIntrinsicVolume_nonneg (hP r) i.1, by
+    fun r ↦ ⟨fun i ↦ PointedCone.FG.polyhedralIntrinsicVolume_nonneg (hP r) i.val, by
       rw [Fin.sum_univ_eq_sum_range (fun k ↦ PointedCone.FG.polyhedralIntrinsicVolume (hP r) k)]
       exact PointedCone.FG.sum_polyhedralIntrinsicVolume (hP r)⟩
   obtain ⟨w, ⟨hw_nn, hw_sum⟩, φ, hφ_mono, hw_lim⟩ := (isCompact_simplex n).tendsto_subseq hv_mem
@@ -387,7 +392,7 @@ theorem existsUnique_conicIntrinsicVolume_weights (C : ProperCone ℝ E) :
         ∫ p : ℝ × ℝ, f p ∂((TauCeti.Probability.chiSquaredMeasure (k : ℝ)).prod
           (TauCeti.Probability.chiSquaredMeasure ((n - k : ℕ) : ℝ))))]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [integral_exp_neg_chiSquared_prod k.1 (n - k.1) hs ht, mul_assoc]
+      rw [integral_exp_neg_chiSquared_prod k.val (n - k.val) hs ht, mul_assoc]
   have hw_lap := laplace_poly_subseq_eq (hdist.comp hφ_mono.tendsto_atTop) hpoly hw_lim
   refine ⟨w, ⟨hw_nn, hw_sum, hw_lap⟩, ?_⟩
   rintro w' ⟨_, _, hw'_lap⟩
@@ -408,7 +413,7 @@ theorem existsUnique_conicIntrinsicVolume_weights (C : ProperCone ℝ E) :
       rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun k _ ↦ by simp [k.isLt]
     rw [← hsum_e w', ← hsum_e w, ← hw'_lap s t hs ht, ← hw_lap s t hs ht]
   have hcoeff := ProbabilityTheory.eq_of_sum_laplace_chiSq_eq heq
-  funext i; have hi := hcoeff i.1 (Nat.lt_succ_iff.mp i.isLt)
+  funext i; have hi := hcoeff i.val (Nat.lt_succ_iff.mp i.isLt)
   dsimp [e₁, e₂] at hi; split_ifs at hi with h <;> [exact hi; exact absurd i.isLt h]
 
 /-- The `k`-th **conic intrinsic volume** `v_k(C)` of a proper cone `C : ProperCone ℝ E` in a
@@ -617,10 +622,10 @@ section ContinuityAndPolarity
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 private noncomputable def coneOfBall (K : Set.range (ballBody (E := E))) : ProperCone ℝ E :=
-  K.2.choose
+  K.property.choose
 
 private lemma ballBody_coneOfBall (K : Set.range (ballBody (E := E))) :
-    (coneOfBall K).ballBody = K.1 := K.2.choose_spec
+    (coneOfBall K).ballBody = K.val := K.property.choose_spec
 
 private lemma coneOfBall_ballBody (C : ProperCone ℝ E) :
     coneOfBall ⟨C.ballBody, C, rfl⟩ = C :=
@@ -635,9 +640,9 @@ private lemma tendsto_seq_conicIntrinsicVolume_of_tendsto_conicDist
   let n : ℕ := Module.finrank ℝ E
   by_cases hk : k ≤ n
   · refine Filter.tendsto_of_subseq_tendsto fun φ hφ ↦ ?_
-    let v : ℕ → Fin (n + 1) → ℝ := fun m j ↦ (D (φ m)).conicIntrinsicVolume j.1
+    let v : ℕ → Fin (n + 1) → ℝ := fun m j ↦ (D (φ m)).conicIntrinsicVolume j.val
     have hv_mem : ∀ m : ℕ, v m ∈ {w : Fin (n + 1) → ℝ | (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1} :=
-      fun m ↦ ⟨fun j ↦ (D (φ m)).conicIntrinsicVolume_nonneg j.1, by
+      fun m ↦ ⟨fun j ↦ (D (φ m)).conicIntrinsicVolume_nonneg j.val, by
         rw [Fin.sum_univ_eq_sum_range (fun j ↦ (D (φ m)).conicIntrinsicVolume j)]
         exact (D (φ m)).sum_conicIntrinsicVolume⟩
     obtain ⟨w, ⟨_, _⟩, ψ, hψ_mono, hψ_lim⟩ := (isCompact_simplex n).tendsto_subseq hv_mem
@@ -677,8 +682,8 @@ theorem tendsto_conicIntrinsicVolume_of_tendsto_conicDist {ι : Type*} {l : Filt
   let K₀ : S := ⟨C₀.ballBody, C₀, rfl⟩
   have hcont : ContinuousAt g K₀ := by
     refine Filter.tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-    have hns_val : Tendsto (fun m ↦ (ns m).1) atTop (nhds C₀.ballBody) :=
-      (continuous_subtype_val.tendsto K₀).comp hns
+    have hns_val : Tendsto (fun m ↦ (ns m).val) atTop (nhds C₀.ballBody) :=
+      (continuous_subtypeVal.tendsto K₀).comp hns
     have hns_dist : Tendsto (fun m ↦ conicDist (coneOfBall (ns m)) C₀) atTop (nhds 0) := by
       rw [conicDist_tendsto_iff_tendsto_ballBody]; simpa [ballBody_coneOfBall] using hns_val
     exact ⟨id, by simpa [g, K₀, coneOfBall_ballBody] using
@@ -982,24 +987,26 @@ private lemma map_pair_stdGaussian_withLp :
         ← Submodule.coe_orthogonalProjectionOnto_apply, hproj_K z]
       exact (WithLp.equiv 2 (E₁ × E₂)).injective (Prod.ext (sub_self _) (sub_zero _))
   let e₁ : ↥K ≃ₗᵢ[ℝ] E₁ :=
-    { toFun := fun x ↦ x.1.fst, invFun := fun u ↦ ⟨WithLp.toLp 2 (u, 0), (hmem_K _).mpr rfl⟩
+    { toFun := fun x ↦ x.val.fst, invFun := fun u ↦ ⟨WithLp.toLp 2 (u, 0), (hmem_K _).mpr rfl⟩
       left_inv := fun x ↦ Subtype.ext ((WithLp.equiv 2 (E₁ × E₂)).injective
-        (Prod.ext rfl ((hmem_K x.1).mp x.2).symm))
+        (Prod.ext rfl ((hmem_K x.val).mp x.property).symm))
       right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       norm_map' := fun x ↦ by
-        change ‖x.1.fst‖ = ‖x‖
+        change ‖x.val.fst‖ = ‖x‖
         rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← Submodule.norm_coe x,
-          WithLp.prod_norm_sq_eq_of_L2, (hmem_K x.1).mp x.2, norm_zero, zero_pow two_ne_zero,
+          WithLp.prod_norm_sq_eq_of_L2,
+              (hmem_K x.val).mp x.property, norm_zero, zero_pow two_ne_zero,
           add_zero] }
   let e₂ : ↥Kᗮ ≃ₗᵢ[ℝ] E₂ :=
-    { toFun := fun y ↦ y.1.snd, invFun := fun v ↦ ⟨WithLp.toLp 2 (0, v), (hmem_Korth _).mpr rfl⟩
+    { toFun := fun y ↦ y.val.snd, invFun := fun v ↦ ⟨WithLp.toLp 2 (0, v), (hmem_Korth _).mpr rfl⟩
       left_inv := fun y ↦ Subtype.ext ((WithLp.equiv 2 (E₁ × E₂)).injective
-        (Prod.ext ((hmem_Korth y.1).mp y.2).symm rfl))
+        (Prod.ext ((hmem_Korth y.val).mp y.property).symm rfl))
       right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       norm_map' := fun y ↦ by
-        change ‖y.1.snd‖ = ‖y‖
+        change ‖y.val.snd‖ = ‖y‖
         rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← Submodule.norm_coe y,
-          WithLp.prod_norm_sq_eq_of_L2, (hmem_Korth y.1).mp y.2, norm_zero, zero_pow two_ne_zero,
+          WithLp.prod_norm_sq_eq_of_L2,
+              (hmem_Korth y.val).mp y.property, norm_zero, zero_pow two_ne_zero,
           zero_add] }
   have hcomp : (fun z : E ↦ (z.fst, z.snd)) = Prod.map e₁ e₂ ∘
       (fun z : E ↦ (K.orthogonalProjectionOnto z, Kᗮ.orthogonalProjectionOnto z)) :=

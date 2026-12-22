@@ -25,6 +25,11 @@ infeasibility certificates and ALSO-X dominance.
 `ChanceConstrained.alsoxBisectStep`, `ChanceConstrained.alsoxBisectIter`,
 `ChanceConstrained.alsoxBisectMid`, `ChanceConstrained.IsSampleCVaRFeasible`,
 `ChanceConstrained.IsStrictSampleCVaRFeasible`.
+
+## References
+
+* Yining Gu, Yanjun Wang, *Distributionally Robust Joint Chance-Constrained Programming with
+  Wasserstein Metric*, arXiv:2103.04790 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

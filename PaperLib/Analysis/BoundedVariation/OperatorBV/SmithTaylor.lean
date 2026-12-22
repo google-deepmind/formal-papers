@@ -55,6 +55,11 @@ axioms:
 * `PaperLib.OperatorBV.exists_eLpNorm_lineDeriv_polyTerm_le`
 * `PaperLib.OperatorBV.exists_eLpNorm_lineDeriv_smithTailTerm_le`
 * `PaperLib.OperatorBV.exists_eLpNorm_lineDeriv_singTerm_le`
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,16 +330,16 @@ theorem exists_poly_decomp {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
       fun _ _ ↦ by simp⟩
   · intro β i ⟨K, q, r, hq, hr, hqr⟩
     let q' : Fin (K + K) → E → ℝ := fun κ ↦
-      if h : κ.1 < K then q ⟨κ.1, h⟩ else fun x ↦ -(q ⟨κ.1 - K, by omega⟩ x * ⟪bE i, x⟫_ℝ)
+      if h : κ.val < K then q ⟨κ.val, h⟩ else fun x ↦ -(q ⟨κ.val - K, by omega⟩ x * ⟪bE i, x⟫_ℝ)
     let r' : Fin (K + K) → E → ℝ := fun κ ↦
-      if h : κ.1 < K then fun y ↦ r ⟨κ.1, h⟩ y * ⟪bE i, y⟫_ℝ else r ⟨κ.1 - K, by omega⟩
+      if h : κ.val < K then fun y ↦ r ⟨κ.val, h⟩ y * ⟪bE i, y⟫_ℝ else r ⟨κ.val - K, by omega⟩
     refine ⟨K + K, q', r', fun κ ↦ ?_, fun κ ↦ ?_, fun x y ↦ ?_⟩
     · dsimp only [q']; split_ifs with h
-      · exact hq ⟨κ.1, h⟩
-      · exact ((hq ⟨κ.1 - K, by omega⟩).mul (innerSL ℝ (bE i)).contDiff).neg
+      · exact hq ⟨κ.val, h⟩
+      · exact ((hq ⟨κ.val - K, by omega⟩).mul (innerSL ℝ (bE i)).contDiff).neg
     · dsimp only [r']; split_ifs with h
-      · exact (hr ⟨κ.1, h⟩).mul (innerSL ℝ (bE i)).contDiff
-      · exact hr ⟨κ.1 - K, by omega⟩
+      · exact (hr ⟨κ.val, h⟩).mul (innerSL ℝ (bE i)).contDiff
+      · exact hr ⟨κ.val - K, by omega⟩
     · rw [prod_pow_add_single, hqr x y, Fin.sum_univ_add]
       have hL : ∑ κ : Fin K, q' (Fin.castAdd K κ) x * r' (Fin.castAdd K κ) y =
           (∑ κ : Fin K, q κ x * r κ y) * ⟪bE i, y⟫_ℝ := by
@@ -345,7 +350,7 @@ theorem exists_poly_decomp {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
           -((∑ κ : Fin K, q κ x * r κ y) * ⟪bE i, x⟫_ℝ) := by
         rw [Finset.sum_mul, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun κ _ ↦ ?_
-        have hnot : ¬ (K + κ.1 < K) := by omega
+        have hnot : ¬ (K + κ.val < K) := by omega
         simp only [q', r', Fin.val_natAdd, hnot, ↓reduceDIte, Nat.add_sub_cancel_left, Fin.eta]
         ring
       rw [hL, hR, inner_sub_right, mul_sub, sub_eq_add_neg]

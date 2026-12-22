@@ -41,6 +41,11 @@ localized inhomogeneous Dirichlet heat evolutions $\partial_t(\psi u) - \Delta(\
 * `MeasureTheory.cutoffForcingLp`, `MeasureTheory.hasDerivAt_w1p0CutoffRestrictL_weak_pde`,
   `MeasureTheory.isWeakDirichletHeatEvolution_cutoff_of_hasDerivAt`: localized weak PDE and
   `IsWeakDirichletHeatEvolution` on `Ω ⊓ B`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -753,11 +758,11 @@ theorem integral_ibp_w1p0_bilin {μ : Measure E} [μ.IsAddHaarMeasure]
       exact testFunction_ibp_bilin (μ := μ) Ω φ χ hη
   have hB_cont_right : ∀ a : TauCeti.W1p μ Ω 2, Continuous fun b : TauCeti.W1p μ Ω 2 ↦ B a b :=
     fun a ↦ by
-      simp only [B, ← TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.valueL_apply]
+      dsimp only [B]
       fun_prop
   have hB_cont_left : ∀ b : TauCeti.W1p μ Ω 2, Continuous fun a : TauCeti.W1p μ Ω 2 ↦ B a b :=
     fun b ↦ by
-      simp only [B, ← TauCeti.W1p.gradientL_apply, ← TauCeti.W1p.valueL_apply]
+      dsimp only [B]
       fun_prop
   have hB_half : ∀ φ : 𝓓(Ω, ℝ), ∀ b ∈ TauCeti.w1p0Submodule μ Ω 2,
       B (TauCeti.W1p.ofTestFunctionₗ μ Ω 2 φ) b = 0 := fun φ b hb ↦
@@ -765,7 +770,7 @@ theorem integral_ibp_w1p0_bilin {μ : Measure E} [μ.IsAddHaarMeasure]
       (isClosed_singleton.preimage (hB_cont_right _)) (fun χ ↦ hB_test φ χ) hb
   have hB_full := TauCeti.w1p0Submodule_subset_of_isClosed
     (isClosed_singleton.preimage (hB_cont_left (w : TauCeti.W1p μ Ω 2)))
-    (fun φ ↦ hB_half φ (w : TauCeti.W1p μ Ω 2) w.2) v.2
+    (fun φ ↦ hB_half φ (w : TauCeti.W1p μ Ω 2) w.property) v.property
   rw [← hB_eq (v : TauCeti.W1p μ Ω 2) (w : TauCeti.W1p μ Ω 2)]
   exact hB_full
 
@@ -979,7 +984,8 @@ private lemma continuous_cutoffForcingLp (Ω B : Opens E) {ψ : E → ℝ} (hψ 
     lpMulL (Ω ⊓ B) (Δ ψ) hΔc.aestronglyMeasurable hM fun x hx ↦ hΔM x (hsub hx)
   let m2 := lpInnerGradL Ω B hψ hM hgradM
   let uGrad : TauCeti.W1p0 volume Ω 2 →L[ℝ] Lp E 2 (volume.restrict (Ω : Set E)) :=
-    TauCeti.W1p.gradientL.comp (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
+    (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
+      (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
   have heq : (fun p : Lp ℝ 2 (volume.restrict (Ω : Set E)) × TauCeti.W1p0 volume Ω 2 ↦
         cutoffForcingLp Ω B hψ hM hψM hgradM hΔM p.1 p.2) =
       fun p ↦ m1 (resR p.1) - m2 (resE (uGrad p.2)) - m3 (resR (TauCeti.W1p0.valueL p.2)) := by
@@ -999,8 +1005,7 @@ private lemma continuous_cutoffForcingLp (Ω B : Opens E) {ψ : E → ℝ} (hψ 
       with x hcf hs1 hs2 hm1 hm3 hm2 hr1 hr2 hr3
     rw [hcf, hs1, Pi.sub_apply, hs2, Pi.sub_apply, hm1, hm3, hm2, hr1, hr2, hr3, smul_eq_mul,
       smul_eq_mul, TauCeti.W1p0.valueL_apply]
-    simp only [uGrad, ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL,
-      Submodule.coe_subtype, TauCeti.W1p.gradientL_apply]
+    rfl
   rw [heq]
   exact (((m1.comp resR).continuous.comp continuous_fst).sub
     ((m2.comp (resE.comp uGrad)).continuous.comp continuous_snd)).sub
@@ -1376,8 +1381,7 @@ theorem hasDerivAt_w1p0CutoffRestrictL_weak_pde {Ω B : Opens E} {ψ : E → ℝ
     rw [MeasureTheory.L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [coeFn_cutoffForcingLp_ae Ω B hψ hM hψM hgradM hΔM (g t) (uV t)] with x hx
-    rw [hx, TauCeti.W1p0.valueL_apply]
-    simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+    rw [hx, TauCeti.W1p0.valueL_apply, RCLike.inner_apply, conj_trivial, mul_comm]
   linarith [h1, hpde_v, h2, h3, h4, hdiff, hibp]
 
 /-- Time-shifted localized weak Dirichlet heat evolution on `(0, T - t₀) × (Ω ⊓ B)` for

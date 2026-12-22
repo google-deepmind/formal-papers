@@ -418,7 +418,8 @@ theorem _root_.PaperLib.SimpleGraph.indepNum_le_lovaszTheta (G : SimpleGraph V) 
   let x : V → ℝ := fun u ↦ if u ∈ s then 1 else 0
   let B : Matrix V V ℝ := (s.card : ℝ)⁻¹ • Matrix.of (fun u v ↦ star (x u) * x v)
   have hB_mem : B ∈ G.lovaszThetaSet := by
-    refine ⟨(TauCeti.posSemidef_rankOne x).smul (inv_nonneg.mpr (Nat.cast_nonneg _)), ?_, ?_⟩
+    refine ⟨(Matrix.posSemidef_vecMulVec_star_self x).smul (inv_nonneg.mpr (Nat.cast_nonneg _)),
+      ?_, ?_⟩
     · simp only [B, Matrix.trace, Matrix.diag_apply, Matrix.smul_apply, Matrix.of_apply,
         star_trivial, smul_eq_mul, ← Finset.mul_sum]
       have hsum : (∑ u : V, x u * x u) = (s.card : ℝ) := by simp [x]

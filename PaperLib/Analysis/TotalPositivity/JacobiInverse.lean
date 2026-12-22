@@ -63,6 +63,11 @@ and the total positivity of Vandermonde and Cauchy kernels:
   `Matrix.isTotallyPositive_cauchyMatrix_self_finTwo_witness`,
   `Matrix.isTotallyPositive_altSign_inv_vandermonde_finTwo_witness`,
   `Matrix.not_isTotallyNonneg_inv_vandermonde_finTwo_witness`
+
+## References
+
+* Augusto Ferrante, *On the Lyapunov equation with the state matrix in companion form*,
+  arXiv:2606.16492 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,15 +82,15 @@ section AltSign
 
 /-- The `n × n` alternating-sign diagonal matrix `diag((-1)^0, (-1)^1, ..., (-1)^(n - 1))`. -/
 def altSignMatrix (n : ℕ) (R : Type*) [CommRing R] : Matrix (Fin n) (Fin n) R :=
-  Matrix.diagonal fun i ↦ (-1 : R) ^ i.1
+  Matrix.diagonal fun i ↦ (-1 : R) ^ i.val
 
 /-- Definitional unfolding of `Matrix.altSignMatrix`. -/
 theorem altSignMatrix_def (n : ℕ) (R : Type*) [CommRing R] :
-    altSignMatrix n R = Matrix.diagonal fun i ↦ (-1 : R) ^ i.1 := rfl
+    altSignMatrix n R = Matrix.diagonal fun i ↦ (-1 : R) ^ i.val := rfl
 
 @[simp, grind =]
 theorem altSignMatrix_apply (n : ℕ) (R : Type*) [CommRing R] (i j : Fin n) :
-    altSignMatrix n R i j = if i = j then (-1 : R) ^ i.1 else 0 := rfl
+    altSignMatrix n R i j = if i = j then (-1 : R) ^ i.val else 0 := rfl
 
 @[simp]
 theorem transpose_altSignMatrix (n : ℕ) (R : Type*) [CommRing R] :
@@ -123,7 +128,7 @@ theorem det_altSignMatrix (n : ℕ) (R : Type*) [CommRing R] :
 theorem det_submatrix_altSign_mul_mul_altSign {n k : ℕ} {R : Type*} [CommRing R]
     (M : Matrix (Fin n) (Fin n) R) (rows cols : Fin k → Fin n) :
     ((altSignMatrix n R * M * altSignMatrix n R).submatrix rows cols).det =
-      (-1 : R) ^ (∑ a, (rows a).1 + ∑ b, (cols b).1) * (M.submatrix rows cols).det := by
+      (-1 : R) ^ (∑ a, (rows a).val + ∑ b, (cols b).val) * (M.submatrix rows cols).det := by
   rw [altSignMatrix_def, det_submatrix_diagonal_mul_mul_diagonal,
     Finset.prod_pow_eq_pow_sum, Finset.prod_pow_eq_pow_sum, pow_add]
   ring
@@ -204,7 +209,7 @@ theorem complEquiv_apply_inr {n k : ℕ} {f : Fin k → Fin n} (hf : StrictMono 
 theorem sign_complShuffle {n k : ℕ} {f : Fin k → Fin n} (hf : StrictMono f)
     (hk : k + (n - k) = n) :
     Equiv.Perm.sign ((finSumFinEquiv.trans (finCongr hk)).symm.trans (complEquiv hf)) =
-      (-1 : ℤˣ) ^ (∑ a : Fin k, (f a).1 + ∑ a : Fin k, (a : ℕ)) :=
+      (-1 : ℤˣ) ^ (∑ a : Fin k, (f a).val + ∑ a : Fin k, (a : ℕ)) :=
   TauCeti.sign_shuffle hk (complEquiv hf) hf (complEmb hf).strictMono
 
 end ComplementaryEmbedding
@@ -222,7 +227,7 @@ theorem det_inv_submatrix_mul_det {R : Type*} [CommRing R] {n k : ℕ}
     (A : Matrix (Fin n) (Fin n) R) (hA : IsUnit A.det) {rows cols : Fin k → Fin n}
     (hrows : StrictMono rows) (hcols : StrictMono cols) :
     (A⁻¹.submatrix rows cols).det * A.det =
-      (-1 : R) ^ (∑ a, (rows a).1 + ∑ b, (cols b).1) *
+      (-1 : R) ^ (∑ a, (rows a).val + ∑ b, (cols b).val) *
         (A.submatrix (complEmb hcols) (complEmb hrows)).det := by
   let er : Fin k ⊕ Fin (n - k) ≃ Fin n := complEquiv hrows
   let ec : Fin k ⊕ Fin (n - k) ≃ Fin n := complEquiv hcols
@@ -256,7 +261,7 @@ theorem det_inv_submatrix_mul_det {R : Type*} [CommRing R] {n k : ℕ}
   have hA'_perm : A' = (A.submatrix σc σr).submatrix S S := by
     ext u v
     simp [A', σc, σr]
-  have hdet_A' : A'.det = (-1 : R) ^ (∑ a, (rows a).1 + ∑ b, (cols b).1) * A.det := by
+  have hdet_A' : A'.det = (-1 : R) ^ (∑ a, (rows a).val + ∑ b, (cols b).val) * A.det := by
     have hperm : (A.submatrix σc σr).det =
         ((Equiv.Perm.sign σc : ℤ) : R) * (((Equiv.Perm.sign σr : ℤ) : R) * A.det) := by
       have h1 := Matrix.det_permute σc (A.submatrix id σr)
@@ -265,22 +270,22 @@ theorem det_inv_submatrix_mul_det {R : Type*} [CommRing R] {n k : ℕ}
       rw [hsub, h1, h2]
     rw [hA'_perm, Matrix.det_submatrix_equiv_self, hperm]
     have hsc : ((Equiv.Perm.sign σc : ℤ) : R) =
-        (-1 : R) ^ (∑ b : Fin k, (cols b).1 + ∑ b : Fin k, (b : ℕ)) := by
+        (-1 : R) ^ (∑ b : Fin k, (cols b).val + ∑ b : Fin k, (b : ℕ)) := by
       rw [sign_complShuffle hcols hk]
       simp [Units.val_pow_eq_pow_val]
     have hsr : ((Equiv.Perm.sign σr : ℤ) : R) =
-        (-1 : R) ^ (∑ a : Fin k, (rows a).1 + ∑ a : Fin k, (a : ℕ)) := by
+        (-1 : R) ^ (∑ a : Fin k, (rows a).val + ∑ a : Fin k, (a : ℕ)) := by
       rw [sign_complShuffle hrows hk]
       simp [Units.val_pow_eq_pow_val]
     rw [hsc, hsr, ← mul_assoc, ← pow_add]
     have hexp :
-        (∑ b : Fin k, (cols b).1 + ∑ b : Fin k, (b : ℕ)) +
-            (∑ a : Fin k, (rows a).1 + ∑ a : Fin k, (a : ℕ)) =
-          (∑ a : Fin k, (rows a).1 + ∑ b : Fin k, (cols b).1) + 2 * ∑ a : Fin k, (a : ℕ) := by
+        (∑ b : Fin k, (cols b).val + ∑ b : Fin k, (b : ℕ)) +
+            (∑ a : Fin k, (rows a).val + ∑ a : Fin k, (a : ℕ)) =
+          (∑ a : Fin k, (rows a).val + ∑ b : Fin k, (cols b).val) + 2 * ∑ a : Fin k, (a : ℕ) := by
       omega
     rw [hexp, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
   rw [hB'_sub, hA'_sub, hdet_A'] at hdet_block
-  set ε : R := (-1 : R) ^ (∑ a, (rows a).1 + ∑ b, (cols b).1)
+  set ε : R := (-1 : R) ^ (∑ a, (rows a).val + ∑ b, (cols b).val)
   have hε_sq : ε * ε = 1 := by
     dsimp [ε]
     rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
@@ -299,7 +304,7 @@ theorem det_inv_submatrix {K : Type*} [Field K] {n k : ℕ} (A : Matrix (Fin n) 
     (hA : IsUnit A.det) {rows cols : Fin k → Fin n} (hrows : StrictMono rows)
     (hcols : StrictMono cols) :
     (A⁻¹.submatrix rows cols).det =
-      (-1 : K) ^ (∑ a, (rows a).1 + ∑ b, (cols b).1) *
+      (-1 : K) ^ (∑ a, (rows a).val + ∑ b, (cols b).val) *
         (A.submatrix (complEmb hcols) (complEmb hrows)).det / A.det := by
   rw [eq_div_iff hA.ne_zero]
   exact det_inv_submatrix_mul_det A hA hrows hcols
@@ -360,13 +365,13 @@ private lemma det_vandermonde_submatrix_pos_of_pos {n k : ℕ} {lam : Fin n → 
     0 < ((Matrix.vandermonde lam).submatrix rows cols).det := by
   have hx : StrictMono (fun a : Fin k ↦ Real.log (lam (rows a))) :=
     fun a b hab ↦ Real.log_lt_log (hpos a) (hlam hab)
-  have hy : StrictMono (fun b : Fin k ↦ ((cols b).1 : ℝ)) :=
+  have hy : StrictMono (fun b : Fin k ↦ ((cols b).val : ℝ)) :=
     fun a b hab ↦ Nat.cast_lt.mpr (hcols hab)
   have heq : (Matrix.vandermonde lam).submatrix rows cols =
-      Matrix.of fun a b : Fin k ↦ Real.exp (Real.log (lam (rows a)) * ((cols b).1 : ℝ)) := by
+      Matrix.of fun a b : Fin k ↦ Real.exp (Real.log (lam (rows a)) * ((cols b).val : ℝ)) := by
     ext a b
     simp only [Matrix.submatrix_apply, Matrix.vandermonde_apply, Matrix.of_apply]
-    rw [← Real.rpow_natCast (lam (rows a)) (cols b).1, Real.rpow_def_of_pos (hpos a)]
+    rw [← Real.rpow_natCast (lam (rows a)) (cols b).val, Real.rpow_def_of_pos (hpos a)]
   rw [heq]
   exact PaperLib.Real.det_exp_mul_pos hx hy
 
@@ -377,13 +382,13 @@ theorem isTotallyPositive_vandermonde {n : ℕ} {lam : Fin n → ℝ}
     (Matrix.vandermonde lam).IsTotallyPositive := by
   have hx : StrictMono (fun i : Fin n ↦ Real.log (lam i)) :=
     fun i j hij ↦ Real.log_lt_log (hpos i) (hlam hij)
-  have hy : StrictMono (fun j : Fin n ↦ (j.1 : ℝ)) :=
+  have hy : StrictMono (fun j : Fin n ↦ (j.val : ℝ)) :=
     fun i j hij ↦ Nat.cast_lt.mpr hij
   have heq : Matrix.vandermonde lam =
-      Matrix.of fun i j : Fin n ↦ Real.exp (Real.log (lam i) * (j.1 : ℝ)) := by
+      Matrix.of fun i j : Fin n ↦ Real.exp (Real.log (lam i) * (j.val : ℝ)) := by
     ext i j
     simp only [Matrix.vandermonde_apply, Matrix.of_apply]
-    rw [← Real.rpow_natCast (lam i) j.1, Real.rpow_def_of_pos (hpos i)]
+    rw [← Real.rpow_natCast (lam i) j.val, Real.rpow_def_of_pos (hpos i)]
   rw [heq]
   exact Matrix.isTotallyPositive_exp_mul hx hy
 
@@ -403,7 +408,7 @@ theorem isTotallyNonneg_vandermonde {n : ℕ} {lam : Fin n → ℝ}
     · have hstrict : StrictMono (lam ∘ rows) :=
         (hlam.comp hrows.monotone).strictMono_of_injective hinj
       rcases (hnn (rows 0)).eq_or_lt with h0 | h0
-      · rcases Nat.eq_zero_or_pos (cols 0).1 with hc0 | hc0
+      · rcases Nat.eq_zero_or_pos (cols 0).val with hc0 | hc0
         · have hsub_eq :
               ((Matrix.vandermonde lam).submatrix rows cols).det =
                 ((Matrix.vandermonde lam).submatrix (rows ∘ Fin.succ) (cols ∘ Fin.succ)).det := by
@@ -413,8 +418,8 @@ theorem isTotallyNonneg_vandermonde {n : ℕ} {lam : Fin n → ℝ}
               exact congrArg Matrix.det rfl
             · intro b _ hb
               obtain ⟨s, rfl⟩ := Fin.eq_succ_of_ne_zero hb
-              have hcs : (cols s.succ).1 ≠ 0 := by
-                have hlt : (cols 0).1 < (cols s.succ).1 := hcols (Fin.succ_pos s)
+              have hcs : (cols s.succ).val ≠ 0 := by
+                have hlt : (cols 0).val < (cols s.succ).val := hcols (Fin.succ_pos s)
                 omega
               simp [Matrix.submatrix_apply, Matrix.vandermonde_apply, ← h0, zero_pow hcs]
             · intro hmem
@@ -428,8 +433,8 @@ theorem isTotallyNonneg_vandermonde {n : ℕ} {lam : Fin n → ℝ}
             (hstrict.comp Fin.strictMono_succ) hpos_succ (hcols.comp Fin.strictMono_succ)).le
         · have hrow0 : ∀ b : Fin (m + 2),
               ((Matrix.vandermonde lam).submatrix rows cols) 0 b = 0 := fun b ↦ by
-            have hcb : (cols b).1 ≠ 0 := by
-              have hle : (cols 0).1 ≤ (cols b).1 := hcols.monotone (Fin.zero_le b)
+            have hcb : (cols b).val ≠ 0 := by
+              have hle : (cols 0).val ≤ (cols b).val := hcols.monotone (Fin.zero_le b)
               omega
             simp [Matrix.submatrix_apply, Matrix.vandermonde_apply, ← h0, zero_pow hcb]
           rw [Matrix.det_eq_zero_of_row_eq_zero 0 hrow0]

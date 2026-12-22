@@ -36,9 +36,14 @@ freeness and strict cofinite refinement for the power-series family `((n : ℝ) 
   `Filter.isFree_summableFilter_harmonic`, `Filter.summableFilter_harmonic_lt_cofinite`,
   `Filter.summableFilter_half_pow_eq_bot`, `Filter.not_isFree_summableFilter_half_pow`:
   concrete positive and negative witnesses (`1`, `1/(n+1)`, and `(1/2)^n`).
+
+## References
+
+* V. Kadets, M. Manskova, *Norms of partial sums operators for a basis with respect to a
+  filter*, arXiv:2509.20002 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped NNReal
 
@@ -50,7 +55,7 @@ variable {α : Type*}
 
 /-- The *summable filter* `Filter.summableFilter s` associated with `s : α → ℝ`: the filter of
 subsets `A ⊆ α` whose complements `Aᶜ` support an unconditionally summable subseries of `s`. -/
-def summableFilter (s : α → ℝ) : Filter α where
+@[expose] def summableFilter (s : α → ℝ) : Filter α where
   sets := {A : Set α | Summable (fun k : ↥Aᶜ ↦ s k)}
   univ_sets := by
     change Summable (fun k : ↥(Set.univ : Set α)ᶜ ↦ s k)
@@ -285,5 +290,3 @@ theorem not_isFree_summableFilter_half_pow :
 end NatWitnesses
 
 end Filter
-
-

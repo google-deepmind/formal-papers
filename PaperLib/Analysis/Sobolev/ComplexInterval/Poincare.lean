@@ -29,6 +29,11 @@ compactness of `W12Complex.valueL` on `(a, b)`, and positive/negative boundary-t
 * `TauCeti.W12Complex.exists_nonzero_w12ZeroSubmodule_unitInterval`,
   `TauCeti.W12Complex.exists_const_one_not_mem_w12ZeroSubmodule_unitInterval`: positive and negative
   boundary witnesses on `(0, 1)`.
+
+## References
+
+* Fathi Hassine, Nadia Souayeh, *Stability for coupled waves with locally disturbed Kelvin-Voigt
+  damping*, arXiv:1909.09838 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -37,7 +42,7 @@ noncomputable section
 
 namespace TauCeti.W12Complex
 
-open Filter _root_.MeasureTheory Set TopologicalSpace intervalIntegral TauCeti
+open Filter _root_.MeasureTheory Set TopologicalSpace _root_.intervalIntegral TauCeti
 open scoped ENNReal NNReal Topology
 
 section PoincareAndCompactness
@@ -202,9 +207,9 @@ theorem isCompactOperator_valueL_interval {a b : ℝ} (hab : a < b) :
     IsCompactOperator (valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)) := by
   let Ω : Opens ℝ := ⟨Ioo a b, isOpen_Ioo⟩
   let Kre : W12Complex volume Ω →L[ℝ] Lp ℂ 2 (volume.restrict (Ω : Set ℝ)) :=
-    (ofRealLpCLM volume Ω).comp (W1p.valueL.comp reL)
+    (ofRealLpCLM volume Ω).comp (W1p.value.comp reL)
   let Kim : W12Complex volume Ω →L[ℝ] Lp ℂ 2 (volume.restrict (Ω : Set ℝ)) :=
-    (iMulOfRealLpCLM volume Ω).comp (W1p.valueL.comp imL)
+    (iMulOfRealLpCLM volume Ω).comp (W1p.value.comp imL)
   have hK1 : IsCompactOperator Kre :=
     ((W1p.isCompactOperator_valueL_interval (a := a) (b := b) (p := 2) ENNReal.ofNat_ne_top hab
       ).comp_clm reL).clm_comp (ofRealLpCLM volume Ω)

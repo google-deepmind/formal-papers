@@ -54,6 +54,11 @@ powers of quadratic complete intersections.
   `MvPolynomial.quotientPiece_quadratic_pow_eq_bot_of_gt`
 * `MvPolynomial.isRegular_ofFn_X_pow`, `MvPolynomial.isRegular_rat_X_sq_fin_two`,
   `MvPolynomial.finrank_quotientPiece_rat_X_sq_pow_two`
+
+## References
+
+* Ralf Froberg, *Hilbert coefficients of quadratic algebras*, arXiv:2311.02860 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -172,38 +177,38 @@ private lemma finrank_quotient_eq_add_of_le {k V : Type*} [Field k] [AddCommGrou
 
 private noncomputable def degreeEqEquivSimplexSlice {A : Type*} {r : ℕ} (f : Fin r → A) (m : ℕ) :
     {α : Fin (List.ofFn f).length →₀ ℕ // α.degree = m} ≃ simplexSlice r m where
-  toFun α := ⟨fun j ↦ α.1 (Fin.cast List.length_ofFn.symm j), by
+  toFun α := ⟨fun j ↦ α.val (Fin.cast List.length_ofFn.symm j), by
     rw [mem_simplexSlice_iff]
-    exact (Equiv.sum_comp (finCongr List.length_ofFn.symm) α.1).trans
-      ((Finsupp.degree_eq_sum α.1).symm.trans α.2)⟩
-  invFun a := ⟨Finsupp.equivFunOnFinite.symm fun l ↦ a.1 (Fin.cast List.length_ofFn l), by
+    exact (Equiv.sum_comp (finCongr List.length_ofFn.symm) α.val).trans
+      ((Finsupp.degree_eq_sum α.val).symm.trans α.property)⟩
+  invFun a := ⟨Finsupp.equivFunOnFinite.symm fun l ↦ a.val (Fin.cast List.length_ofFn l), by
     rw [Finsupp.degree_eq_sum]
-    refine (Finset.sum_congr rfl (g := fun l ↦ a.1 (finCongr List.length_ofFn l))
+    refine (Finset.sum_congr rfl (g := fun l ↦ a.val (finCongr List.length_ofFn l))
       fun l _ ↦ by simp).trans ?_
-    exact (Equiv.sum_comp (finCongr List.length_ofFn) fun j ↦ a.1 j).trans
-      (mem_simplexSlice_iff.mp a.2)⟩
+    exact (Equiv.sum_comp (finCongr List.length_ofFn) fun j ↦ a.val j).trans
+      (mem_simplexSlice_iff.mp a.property)⟩
   left_inv α := by ext l; simp
   right_inv a := by ext j; simp
 
 private lemma evalMonomial_ofFn_eq_prod {A : Type*} [CommRing A] {r : ℕ} (f : Fin r → A) (m : ℕ)
     (α : {α : Fin (List.ofFn f).length →₀ ℕ // α.degree = m}) :
-    evalMonomial (List.ofFn f) α.1 =
-      ∏ j : Fin r, f j ^ (degreeEqEquivSimplexSlice f m α).1 j := by
+    evalMonomial (List.ofFn f) α.val =
+      ∏ j : Fin r, f j ^ (degreeEqEquivSimplexSlice f m α).val j := by
   rw [evalMonomial_eq_prod, ← Equiv.prod_comp (finCongr List.length_ofFn.symm)
-    fun l ↦ (List.ofFn f)[l] ^ α.1 l]
+    fun l ↦ (List.ofFn f)[l] ^ α.val l]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  change (List.ofFn f)[j.1] ^ _ = f j ^ _
+  change (List.ofFn f)[j.val] ^ _ = f j ^ _
   rw [List.getElem_ofFn]
   simp [degreeEqEquivSimplexSlice]
 
 private lemma prod_pow_mem_ofList_pow {A : Type*} [CommRing A] {r : ℕ} (f : Fin r → A) {m : ℕ}
     (a : simplexSlice r m) :
-    ∏ j : Fin r, f j ^ a.1 j ∈ Ideal.ofList (List.ofFn f) ^ m := by
+    ∏ j : Fin r, f j ^ a.val j ∈ Ideal.ofList (List.ofFn f) ^ m := by
   let α := (degreeEqEquivSimplexSlice f m).symm a
   have heval := evalMonomial_ofFn_eq_prod f m α
   rw [Equiv.apply_symm_apply] at heval
   rw [← heval]
-  exact evalMonomial_mem_pow_of_degree_eq (List.ofFn f) α.2
+  exact evalMonomial_mem_pow_of_degree_eq (List.ofFn f) α.property
 
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A] (𝒜 : ℕ → Submodule k A)
 
@@ -212,9 +217,9 @@ private abbrev pieceInter (J : Ideal A) (i : ℕ) : Submodule k (𝒜 i) :=
 
 private noncomputable def quotientPieceSurj (J : Ideal A) (i : ℕ) :
     𝒜 i →ₗ[k] quotientPiece 𝒜 J i where
-  toFun x := ⟨Ideal.Quotient.mk J x.1, mk_mem_quotientPiece 𝒜 J x.2⟩
-  map_add' x y := Subtype.ext (map_add (Ideal.Quotient.mk J) x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul (Ideal.Quotient.mkₐ k J) c x.1)
+  toFun x := ⟨Ideal.Quotient.mk J x.val, mk_mem_quotientPiece 𝒜 J x.property⟩
+  map_add' x y := Subtype.ext (map_add (Ideal.Quotient.mk J) x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul (Ideal.Quotient.mkₐ k J) c x.val)
 
 private lemma quotientPieceSurj_surjective (J : Ideal A) (i : ℕ) :
     Function.Surjective (quotientPieceSurj 𝒜 J i) := by
@@ -260,13 +265,13 @@ theorem finrank_quotientPiece_ofList_pow_of_lt {r : ℕ} {f : Fin r → A} {d : 
       refine Finset.sum_eq_zero fun α _ ↦ ?_
       rw [GradedAlgebra.proj_apply, smul_eq_mul, evalMonomial_ofFn_eq_prod f s α]
       set a := degreeEqEquivSimplexSlice f s α
-      have hw : i < ∑ j : Fin r, a.1 j * d j := hi.trans_le <| by
-        calc s * b = (∑ j : Fin r, a.1 j) * b := by rw [mem_simplexSlice_iff.mp a.2]
-          _ = ∑ j : Fin r, a.1 j * b := Finset.sum_mul _ _ _
-          _ ≤ ∑ j : Fin r, a.1 j * d j :=
+      have hw : i < ∑ j : Fin r, a.val j * d j := hi.trans_le <| by
+        calc s * b = (∑ j : Fin r, a.val j) * b := by rw [mem_simplexSlice_iff.mp a.property]
+          _ = ∑ j : Fin r, a.val j * b := Finset.sum_mul _ _ _
+          _ ≤ ∑ j : Fin r, a.val j * d j :=
             Finset.sum_le_sum fun j _ ↦ Nat.mul_le_mul_left _ (hd j)
       exact DirectSum.coe_decompose_mul_of_left_mem_of_not_le 𝒜
-        (prod_pow_mem_graded_of_homog 𝒜 hf a.1) (not_le.mpr hw)
+        (prod_pow_mem_graded_of_homog 𝒜 hf a.val) (not_le.mpr hw)
     have hz_eq : GradedAlgebra.proj 𝒜 i z = z := by
       rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hz_deg]
     exact hz_eq.symm.trans hproj
@@ -305,21 +310,21 @@ theorem finrank_quotientPiece_ofList_pow_succ {r : ℕ} {f : Fin r → A} {d : F
         if ∑ j, a j * d j ≤ i then
           Module.finrank k (quotientPiece 𝒜 Q (i - ∑ j, a j * d j))
         else 0) =
-      ∑ a : S, Module.finrank k (quotientPiece 𝒜 Q (i - ∑ j, a.1 j * d j)) := by
+      ∑ a : S, Module.finrank k (quotientPiece 𝒜 Q (i - ∑ j, a.val j * d j)) := by
     rw [← Finset.sum_filter]
     exact (Finset.sum_coe_sort S
       fun a ↦ Module.finrank k (quotientPiece 𝒜 Q (i - ∑ j, a j * d j))).symm
   rw [hsum_filter, ← Module.finrank_pi_fintype k]
   let wt : (Fin r → ℕ) → ℕ := fun a ↦ ∑ j, a j * d j
-  have hterm_deg (a : S) (u : 𝒜 (i - wt a.1)) :
-      (∏ j : Fin r, f j ^ a.1 j) * u.1 ∈ 𝒜 i := by
-    have hmul := SetLike.mul_mem_graded (prod_pow_mem_graded_of_homog 𝒜 hf a.1) u.2
-    rwa [Nat.add_sub_of_le (mem_filter.mp a.2).2] at hmul
-  have hterm_ideal (a : S) (u : 𝒜 (i - wt a.1)) :
-      (∏ j : Fin r, f j ^ a.1 j) * u.1 ∈ Q ^ m :=
-    (Q ^ m).mul_mem_right u.1 (prod_pow_mem_ofList_pow f ⟨a.1, (mem_filter.mp a.2).1⟩)
-  let Φ₀ : (∀ a : S, 𝒜 (i - wt a.1)) →ₗ[k] N₂ :=
-    { toFun := fun x ↦ ∑ a : S, ⟨⟨(∏ j, f j ^ a.1 j) * (x a).1, hterm_deg a (x a)⟩,
+  have hterm_deg (a : S) (u : 𝒜 (i - wt a.val)) :
+      (∏ j : Fin r, f j ^ a.val j) * u.val ∈ 𝒜 i := by
+    have hmul := SetLike.mul_mem_graded (prod_pow_mem_graded_of_homog 𝒜 hf a.val) u.property
+    rwa [Nat.add_sub_of_le (mem_filter.mp a.property).2] at hmul
+  have hterm_ideal (a : S) (u : 𝒜 (i - wt a.val)) :
+      (∏ j : Fin r, f j ^ a.val j) * u.val ∈ Q ^ m :=
+    (Q ^ m).mul_mem_right u.val (prod_pow_mem_ofList_pow f ⟨a.val, (mem_filter.mp a.property).1⟩)
+  let Φ₀ : (∀ a : S, 𝒜 (i - wt a.val)) →ₗ[k] N₂ :=
+    { toFun := fun x ↦ ∑ a : S, ⟨⟨(∏ j, f j ^ a.val j) * (x a).val, hterm_deg a (x a)⟩,
         hterm_ideal a (x a)⟩
       map_add' := fun x y ↦ by
         ext
@@ -329,10 +334,10 @@ theorem finrank_quotientPiece_ofList_pow_succ {r : ℕ} {f : Fin r → A} {d : F
         ext
         simp only [Submodule.coe_sum, Pi.smul_apply, SetLike.val_smul, RingHom.id_apply,
           mul_smul_comm, Finset.smul_sum] }
-  have hΦ₀_val (x : ∀ a : S, 𝒜 (i - wt a.1)) :
-      ((Φ₀ x : N₂) : A) = ∑ a : S, (∏ j, f j ^ a.1 j) * (x a).1 := by
+  have hΦ₀_val (x : ∀ a : S, 𝒜 (i - wt a.val)) :
+      ((Φ₀ x : N₂) : A) = ∑ a : S, (∏ j, f j ^ a.val j) * (x a).val := by
     simp only [Φ₀, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_sum]
-  let Φ : (∀ a : S, 𝒜 (i - wt a.1)) →ₗ[k] N₂ ⧸ N₁.comap N₂.subtype :=
+  let Φ : (∀ a : S, 𝒜 (i - wt a.val)) →ₗ[k] N₂ ⧸ N₁.comap N₂.subtype :=
     (N₁.comap N₂.subtype).mkQ.comp Φ₀
   have hΦ₀_surj : Function.Surjective Φ₀ := by
     rintro ⟨⟨z, hz_deg⟩, hz_mem⟩
@@ -341,108 +346,109 @@ theorem finrank_quotientPiece_ofList_pow_succ {r : ℕ} {f : Fin r → A} {d : F
       simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using hz_pow
     obtain ⟨b, -, hb_eq⟩ := (mem_ofList_pow_smul_iff_exists_sum (List.ofFn f) m ⊤ z).mp htop
     let c : simplexSlice r m → A := fun a ↦ b ((degreeEqEquivSimplexSlice f m).symm a)
-    refine ⟨fun a ↦ DirectSum.decompose 𝒜 (c ⟨a.1, (mem_filter.mp a.2).1⟩) (i - wt a.1), ?_⟩
+    refine ⟨fun a ↦ DirectSum.decompose 𝒜 (c ⟨a.val, (mem_filter.mp a.property).1⟩) (i -
+        wt a.val), ?_⟩
     ext
     rw [hΦ₀_val]
     change _ = z
     have hz_proj : z = GradedAlgebra.proj 𝒜 i z := by
       rw [GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hz_deg]
-    have hsum_slice : z = ∑ a : simplexSlice r m, (∏ j, f j ^ a.1 j) * c a := by
+    have hsum_slice : z = ∑ a : simplexSlice r m, (∏ j, f j ^ a.val j) * c a := by
       rw [← hb_eq]
       refine (Finset.sum_congr rfl fun α _ ↦ by simp [c, evalMonomial_ofFn_eq_prod]).trans
         (Equiv.sum_comp (degreeEqEquivSimplexSlice f m)
-          fun a : simplexSlice r m ↦ (∏ j, f j ^ a.1 j) * c a)
+          fun a : simplexSlice r m ↦ (∏ j, f j ^ a.val j) * c a)
     rw [hz_proj, hsum_slice, map_sum]
     have hproj_each (a : simplexSlice r m) :
-        GradedAlgebra.proj 𝒜 i ((∏ j, f j ^ a.1 j) * c a) =
-          if wt a.1 ≤ i then
-            (∏ j, f j ^ a.1 j) * (DirectSum.decompose 𝒜 (c a) (i - wt a.1) : A)
+        GradedAlgebra.proj 𝒜 i ((∏ j, f j ^ a.val j) * c a) =
+          if wt a.val ≤ i then
+            (∏ j, f j ^ a.val j) * (DirectSum.decompose 𝒜 (c a) (i - wt a.val) : A)
           else 0 := by
       rw [GradedAlgebra.proj_apply]
-      exact DirectSum.coe_decompose_mul_of_left_mem 𝒜 i (prod_pow_mem_graded_of_homog 𝒜 hf a.1)
+      exact DirectSum.coe_decompose_mul_of_left_mem 𝒜 i (prod_pow_mem_graded_of_homog 𝒜 hf a.val)
     simp_rw [hproj_each]
-    let emb : S → simplexSlice r m := fun a ↦ ⟨a.1, (mem_filter.mp a.2).1⟩
+    let emb : S → simplexSlice r m := fun a ↦ ⟨a.val, (mem_filter.mp a.property).1⟩
     have hemb_inj : Function.Injective emb := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     let g : simplexSlice r m → A := fun u ↦
-      if wt u.1 ≤ i then
-        (∏ j, f j ^ u.1 j) * (DirectSum.decompose 𝒜 (c u) (i - wt u.1) : A)
+      if wt u.val ≤ i then
+        (∏ j, f j ^ u.val j) * (DirectSum.decompose 𝒜 (c u) (i - wt u.val) : A)
       else 0
-    have hlhs : ∑ a : S, (∏ j, f j ^ a.1 j) *
-        (DirectSum.decompose 𝒜 (c (emb a)) (i - wt a.1) : A) = ∑ a : S, g (emb a) :=
+    have hlhs : ∑ a : S, (∏ j, f j ^ a.val j) *
+        (DirectSum.decompose 𝒜 (c (emb a)) (i - wt a.val) : A) = ∑ a : S, g (emb a) :=
       Finset.sum_congr rfl fun a _ ↦ by
         dsimp only [g, emb]
         split_ifs with hle
         · rfl
-        · exact False.elim (hle (mem_filter.mp a.2).2)
+        · exact False.elim (hle (mem_filter.mp a.property).2)
     rw [hlhs, ← Finset.sum_image (f := g) fun _ _ _ _ h ↦ hemb_inj h]
     exact Finset.sum_subset (Finset.subset_univ _) fun u _ hnot ↦ by
       dsimp only [g]
       split_ifs with hle
       · exact False.elim (hnot (Finset.mem_image.mpr
-          ⟨⟨u.1, mem_filter.mpr ⟨u.2, hle⟩⟩, Finset.mem_univ _, Subtype.ext rfl⟩))
+          ⟨⟨u.val, mem_filter.mpr ⟨u.property, hle⟩⟩, Finset.mem_univ _, Subtype.ext rfl⟩))
       · rfl
   have hΦ_surj : Function.Surjective Φ := (Submodule.mkQ_surjective _).comp hΦ₀_surj
-  let Ψ : (∀ a : S, 𝒜 (i - wt a.1)) →ₗ[k] ∀ a : S, quotientPiece 𝒜 Q (i - wt a.1) :=
-    { toFun := fun x a ↦ quotientPieceSurj 𝒜 Q (i - wt a.1) (x a)
+  let Ψ : (∀ a : S, 𝒜 (i - wt a.val)) →ₗ[k] ∀ a : S, quotientPiece 𝒜 Q (i - wt a.val) :=
+    { toFun := fun x a ↦ quotientPieceSurj 𝒜 Q (i - wt a.val) (x a)
       map_add' := fun x y ↦ funext fun a ↦ map_add _ (x a) (y a)
       map_smul' := fun c x ↦ funext fun a ↦ map_smul _ c (x a) }
   have hΨ_surj : Function.Surjective Ψ := fun y ↦ by
-    choose x hx using fun a : S ↦ quotientPieceSurj_surjective 𝒜 Q (i - wt a.1) (y a)
+    choose x hx using fun a : S ↦ quotientPieceSurj_surjective 𝒜 Q (i - wt a.val) (y a)
     exact ⟨x, funext hx⟩
   have hker_eq : LinearMap.ker Φ = LinearMap.ker Ψ := by
     ext x
     simp only [LinearMap.mem_ker, Φ, LinearMap.comp_apply, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype, N₁, pieceInter,
       Submodule.restrictScalars_mem, Ψ, LinearMap.coe_mk, AddHom.coe_mk, funext_iff, Pi.zero_apply]
-    have hker_coord (a : S) : quotientPieceSurj 𝒜 Q (i - wt a.1) (x a) = 0 ↔ (x a).1 ∈ Q := by
+    have hker_coord (a : S) : quotientPieceSurj 𝒜 Q (i - wt a.val) (x a) = 0 ↔ (x a).val ∈ Q := by
       rw [← LinearMap.mem_ker, ker_quotientPieceSurj]; rfl
     rw [hΦ₀_val]; simp_rw [hker_coord]
     constructor
     · intro hmem a
       let y : {α : Fin (List.ofFn f).length →₀ ℕ // α.degree = m} → A := fun α ↦
-        if hS : (degreeEqEquivSimplexSlice f m α).1 ∈ S then
-          (x ⟨(degreeEqEquivSimplexSlice f m α).1, hS⟩).1
+        if hS : (degreeEqEquivSimplexSlice f m α).val ∈ S then
+          (x ⟨(degreeEqEquivSimplexSlice f m α).val, hS⟩).val
         else 0
-      have hy_sum : ∑ α, evalMonomial (List.ofFn f) α.1 • y α =
-          ∑ b : S, (∏ j, f j ^ b.1 j) * (x b).1 := by
+      have hy_sum : ∑ α, evalMonomial (List.ofFn f) α.val • y α =
+          ∑ b : S, (∏ j, f j ^ b.val j) * (x b).val := by
         refine (Finset.sum_congr rfl fun α _ ↦ by simp [y, evalMonomial_ofFn_eq_prod]).trans
           ((Equiv.sum_comp (degreeEqEquivSimplexSlice f m) fun u : simplexSlice r m ↦
-            (∏ j, f j ^ u.1 j) *
-              (if hS : u.1 ∈ S then (x ⟨u.1, hS⟩).1 else 0)).trans ?_)
-        let emb : S → simplexSlice r m := fun b ↦ ⟨b.1, (mem_filter.mp b.2).1⟩
+            (∏ j, f j ^ u.val j) *
+              (if hS : u.val ∈ S then (x ⟨u.val, hS⟩).val else 0)).trans ?_)
+        let emb : S → simplexSlice r m := fun b ↦ ⟨b.val, (mem_filter.mp b.property).1⟩
         have hemb_inj : Function.Injective emb := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
         let g : simplexSlice r m → A := fun u ↦
-          (∏ j, f j ^ u.1 j) * (if hS : u.1 ∈ S then (x ⟨u.1, hS⟩).1 else 0)
+          (∏ j, f j ^ u.val j) * (if hS : u.val ∈ S then (x ⟨u.val, hS⟩).val else 0)
         symm
-        have hrhs : ∑ b : S, (∏ j, f j ^ b.1 j) * (x b).1 = ∑ b : S, g (emb b) :=
+        have hrhs : ∑ b : S, (∏ j, f j ^ b.val j) * (x b).val = ∑ b : S, g (emb b) :=
           Finset.sum_congr rfl fun b _ ↦ by
             dsimp only [g, emb]
             split_ifs with hS
             · rfl
-            · exact False.elim (hS b.2)
+            · exact False.elim (hS b.property)
         rw [hrhs, ← Finset.sum_image (f := g) fun _ _ _ _ h ↦ hemb_inj h]
         exact Finset.sum_subset (Finset.subset_univ _) fun u _ hnot ↦ by
           dsimp only [g]
           split_ifs with hS
           · exact False.elim (hnot (Finset.mem_image.mpr
-              ⟨⟨u.1, hS⟩, Finset.mem_univ _, Subtype.ext rfl⟩))
+              ⟨⟨u.val, hS⟩, Finset.mem_univ _, Subtype.ext rfl⟩))
           · exact mul_zero _
-      let α₀ := (degreeEqEquivSimplexSlice f m).symm ⟨a.1, (mem_filter.mp a.2).1⟩
+      let α₀ := (degreeEqEquivSimplexSlice f m).symm ⟨a.val, (mem_filter.mp a.property).1⟩
       have hqr := isWeaklyQuasiRegular_iff.mp hreg.isWeaklyQuasiRegular m y (by
         rw [hy_sum, Ideal.smul_eq_mul, Ideal.mul_top]; exact hmem) α₀
       rw [Ideal.smul_eq_mul, Ideal.mul_top] at hqr
-      have heq_val : (degreeEqEquivSimplexSlice f m α₀).1 = a.1 :=
+      have heq_val : (degreeEqEquivSimplexSlice f m α₀).val = a.val :=
         congrArg Subtype.val ((degreeEqEquivSimplexSlice f m).apply_symm_apply _)
-      have hy_eq : y α₀ = (x a).1 := by
+      have hy_eq : y α₀ = (x a).val := by
         dsimp only [y]
         split_ifs with hS
-        · exact congrArg (fun b : S ↦ (x b).1) (Subtype.ext heq_val)
-        · exact False.elim (hS (heq_val.symm ▸ a.2))
+        · exact congrArg (fun b : S ↦ (x b).val) (Subtype.ext heq_val)
+        · exact False.elim (hS (heq_val.symm ▸ a.property))
       rwa [hy_eq] at hqr
     · intro hall
       rw [pow_succ]
       exact Submodule.sum_mem _ fun a _ ↦
-        Ideal.mul_mem_mul (prod_pow_mem_ofList_pow f ⟨a.1, (mem_filter.mp a.2).1⟩) (hall a)
+        Ideal.mul_mem_mul (prod_pow_mem_ofList_pow f ⟨a.val, (mem_filter.mp a.property).1⟩) (hall a)
   exact ((Φ.quotKerEquivOfSurjective hΦ_surj).symm.trans
     ((Submodule.quotEquivOfEq _ _ hker_eq).trans
       (Ψ.quotKerEquivOfSurjective hΨ_surj))).finrank_eq

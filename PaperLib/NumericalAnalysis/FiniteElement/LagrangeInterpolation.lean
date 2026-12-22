@@ -8,15 +8,12 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
 import PaperLib.Analysis.ConvexPolyhedronSobolev.ConvexLipschitzDomain
-import PaperLib.Analysis.DoublePhase.ShrinkingMollifier
-import PaperLib.Analysis.EllipticBoundarySystems.StokesChart
 import PaperLib.Analysis.LipschitzMaxwellRegularity.ConvexDirichletShift
 import PaperLib.Analysis.LipschitzMaxwellRegularity.WeberPicardGeometry
 import PaperLib.NumericalAnalysis.FiniteElement.OswaldErrorEstimate
 import PaperLib.NumericalAnalysis.FiniteElement.SimplicialSobolevEstimate
 import PaperLib.NumericalAnalysis.FiniteElement.SimplicialSobolevEstimate.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Morrey
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
@@ -55,6 +52,12 @@ under standard Lean axioms:
    open convex domain $\Omega \subset \mathbb{R}^3$ lifts to $W \in H^2(\Omega)$ with
    $|W|_{H^2(\Omega)}^2 \le c_3 \|f\|_{L^2(\Omega)}^2$
    (`FiniteElement.exists_wkp_two_hessian_le_of_convex`).
+
+## References
+
+* Ulrich Langer, Olaf Steinbach, Huidong Yang, *Robust discretization and solvers for elliptic
+  optimal control problems with energy regularization*, arXiv:2102.03515 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -80,40 +83,40 @@ boundary facets into `H¹₀(Ω) = TauCeti.W1p0 volume ⟨Ω, hmesh.isOpen⟩ 2`
 def scalarFEToW1p0 (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ) :
     zeroOnFacetsScalarSubmodule hmesh k (boundaryMeshFacets Ω mesh) →ₗ[ℝ]
       TauCeti.W1p0 volume ⟨Ω, hmesh.isOpen⟩ 2 where
-  toFun q := ⟨scalarFEToW1p hmesh q.1,
+  toFun q := ⟨scalarFEToW1p hmesh q.val,
     scalarFEToW1p_mem_w1p0Submodule hmesh
-      (mem_zeroOnFacetsScalarSubmodule_allDirichlet_iff.mp q.2)⟩
-  map_add' q₁ q₂ := Subtype.ext (map_add (scalarFEToW1p hmesh) q₁.1 q₂.1)
-  map_smul' c q := Subtype.ext (map_smul (scalarFEToW1p hmesh) c q.1)
+      (mem_zeroOnFacetsScalarSubmodule_allDirichlet_iff.mp q.property)⟩
+  map_add' q₁ q₂ := Subtype.ext (map_add (scalarFEToW1p hmesh) q₁.val q₂.val)
+  map_smul' c q := Subtype.ext (map_smul (scalarFEToW1p hmesh) c q.val)
 
 theorem coe_scalarFEToW1p0 (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ)
     (q : zeroOnFacetsScalarSubmodule hmesh k (boundaryMeshFacets Ω mesh)) :
     ((scalarFEToW1p0 hmesh k q : TauCeti.W1p0 volume ⟨Ω, hmesh.isOpen⟩ 2) :
-      TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2) = scalarFEToW1p hmesh q.1 := by
+      TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2) = scalarFEToW1p hmesh q.val := by
   rfl
 
 theorem value_scalarFEToW1p0_ae (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ)
     (q : zeroOnFacetsScalarSubmodule hmesh k (boundaryMeshFacets Ω mesh)) :
     (TauCeti.W1p.value (scalarFEToW1p0 hmesh k q : TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2) :
-      Euc[d] → ℝ) =ᵐ[volume.restrict Ω] (q.1 : Euc[d] → ℝ) :=
-  value_scalarFEToW1p_ae hmesh q.1
+      Euc[d] → ℝ) =ᵐ[volume.restrict Ω] (q.val : Euc[d] → ℝ) :=
+  value_scalarFEToW1p_ae hmesh q.val
 
 theorem gradient_scalarFEToW1p0_ae (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ)
     (q : zeroOnFacetsScalarSubmodule hmesh k (boundaryMeshFacets Ω mesh)) :
     (TauCeti.W1p.gradient (scalarFEToW1p0 hmesh k q : TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2) :
-      Euc[d] → Euc[d]) =ᵐ[volume.restrict Ω] q.1.grad :=
-  gradient_scalarFEToW1p_ae hmesh q.1
+      Euc[d] → Euc[d]) =ᵐ[volume.restrict Ω] q.val.grad :=
+  gradient_scalarFEToW1p_ae hmesh q.val
 
 theorem scalarFEToW1p0_injective (hmesh : IsConformingMesh Ω mesh σ Q) (k : ℕ) :
     Function.Injective (scalarFEToW1p0 hmesh k) := by
   rw [injective_iff_map_eq_zero]
   intro q hq
-  have hval : TauCeti.W1p.value (scalarFEToW1p hmesh q.1) = 0 := by
-    have h1 : scalarFEToW1p hmesh q.1 = 0 := by
+  have hval : TauCeti.W1p.value (scalarFEToW1p hmesh q.val) = 0 := by
+    have h1 : scalarFEToW1p hmesh q.val = 0 := by
       simpa only [coe_scalarFEToW1p0, ZeroMemClass.coe_zero] using congrArg Subtype.val hq
-    rw [h1, ← TauCeti.W1p.valueL_apply, map_zero]
-  have hnorm : ‖q.1‖ ^ 2 = 0 := by
-    rw [← norm_value_scalarFEToW1p_sq hmesh q.1, hval, norm_zero, zero_pow two_ne_zero]
+    rw [h1, map_zero]
+  have hnorm : ‖q.val‖ ^ 2 = 0 := by
+    rw [← norm_value_scalarFEToW1p_sq hmesh q.val, hval, norm_zero, zero_pow two_ne_zero]
   exact Subtype.ext (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm))
 
 /-- Conforming `P₁` Dirichlet finite element subspace `V_h = S_h^1(Ω_h) ∩ H¹₀(Ω)` inside
@@ -148,19 +151,19 @@ def p1DirichletNodalHat (hmesh : IsConformingMesh Ω mesh σ Q)
     (htri : IsTriangulationSimplicialComplex Ω mesh) (P : interiorVertices Ω mesh) :
     TauCeti.W1p0 volume ⟨Ω, hmesh.isOpen⟩ 2 :=
   scalarFEToW1p0 hmesh 1
-    ⟨p1NodalHat hmesh htri P.1, p1NodalHat_mem_zeroOnFacets hmesh htri P.2⟩
+    ⟨p1NodalHat hmesh htri P.val, p1NodalHat_mem_zeroOnFacets hmesh htri P.property⟩
 
 theorem p1DirichletNodalHat_def (hmesh : IsConformingMesh Ω mesh σ Q)
     (htri : IsTriangulationSimplicialComplex Ω mesh) (P : interiorVertices Ω mesh) :
     p1DirichletNodalHat hmesh htri P =
       scalarFEToW1p0 hmesh 1
-        ⟨p1NodalHat hmesh htri P.1, p1NodalHat_mem_zeroOnFacets hmesh htri P.2⟩ := by
+        ⟨p1NodalHat hmesh htri P.val, p1NodalHat_mem_zeroOnFacets hmesh htri P.property⟩ := by
   rfl
 
 theorem p1DirichletNodalHat_mem (hmesh : IsConformingMesh Ω mesh σ Q)
     (htri : IsTriangulationSimplicialComplex Ω mesh) (P : interiorVertices Ω mesh) :
     p1DirichletNodalHat hmesh htri P ∈ p1DirichletSubmodule hmesh :=
-  ⟨⟨p1NodalHat hmesh htri P.1, p1NodalHat_mem_zeroOnFacets hmesh htri P.2⟩, rfl⟩
+  ⟨⟨p1NodalHat hmesh htri P.val, p1NodalHat_mem_zeroOnFacets hmesh htri P.property⟩, rfl⟩
 
 /-- The `L²(Ω)` value representatives of the interior Courant `P₁` hat basis are linearly
 independent. -/
@@ -170,33 +173,31 @@ theorem linearIndependent_value_p1DirichletNodalHat (hmesh : IsConformingMesh Ω
       TauCeti.W1p.value (p1DirichletNodalHat hmesh htri P :
         TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2)) := by
   let L : ConformingScalarFE hmesh 1 →ₗ[ℝ] Lp ℝ 2 (volume.restrict Ω) :=
-    (TauCeti.W1p.valueL (mu := volume) (Omega := ⟨Ω, hmesh.isOpen⟩) (p := 2)).toLinearMap.comp
+    (TauCeti.W1p.value (mu := volume) (Omega := ⟨Ω, hmesh.isOpen⟩) (p := 2)).toLinearMap.comp
       (scalarFEToW1p hmesh)
   have hker : LinearMap.ker L = ⊥ := by
     rw [LinearMap.ker_eq_bot']
     intro q hq
     have hnorm : ‖q‖ ^ 2 = 0 := by
       rw [← norm_value_scalarFEToW1p_sq hmesh q]
-      have hval : TauCeti.W1p.value (scalarFEToW1p hmesh q) = 0 := by
-        have hq' : TauCeti.W1p.valueL (scalarFEToW1p hmesh q) = 0 := hq
-        rwa [TauCeti.W1p.valueL_apply] at hq'
+      have hval : TauCeti.W1p.value (scalarFEToW1p hmesh q) = 0 := hq
       rw [hval, norm_zero, zero_pow two_ne_zero]
     exact norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm)
   let ι : interiorVertices Ω mesh → meshVertices mesh :=
-    fun P ↦ ⟨P.1, (mem_interiorVertices_iff.mp P.2).1⟩
+    fun P ↦ ⟨P.val, (mem_interiorVertices_iff.mp P.property).1⟩
   have hι_inj : Function.Injective ι := fun _ _ hPQ ↦
     Subtype.ext (congrArg (Subtype.val : meshVertices mesh → Euc[d]) hPQ)
   have hli_hat : LinearIndependent ℝ (fun P : interiorVertices Ω mesh ↦
-      p1NodalHat hmesh htri P.1) :=
+      p1NodalHat hmesh htri P.val) :=
     (linearIndependent_p1NodalHat hmesh htri).comp ι hι_inj
   have hli := hli_hat.map' L hker
-  have hfun : (L ∘ fun P : interiorVertices Ω mesh ↦ p1NodalHat hmesh htri P.1) =
+  have hfun : (L ∘ fun P : interiorVertices Ω mesh ↦ p1NodalHat hmesh htri P.val) =
       fun P : interiorVertices Ω mesh ↦
         TauCeti.W1p.value (p1DirichletNodalHat hmesh htri P :
           TauCeti.W1p volume ⟨Ω, hmesh.isOpen⟩ 2) := by
     funext P
-    change TauCeti.W1p.valueL (scalarFEToW1p hmesh (p1NodalHat hmesh htri P.1)) = _
-    rw [TauCeti.W1p.valueL_apply, p1DirichletNodalHat_def, coe_scalarFEToW1p0]
+    change TauCeti.W1p.value (scalarFEToW1p hmesh (p1NodalHat hmesh htri P.val)) = _
+    rw [p1DirichletNodalHat_def, coe_scalarFEToW1p0]
   rwa [hfun] at hli
 
 /-- The interior Courant `P₁` nodal hat functions span `p1DirichletSubmodule hmesh`. -/
@@ -305,7 +306,7 @@ private lemma assembleConformingLagrangeFE_grad_ae_eq {Ω : Set Euc[d]}
     have hsub : (localPolyRep hT (ConformingFE.toSubmoduleLM q) : Euc[d] → ℝ) -
         localLagrangeInterp T k val = 0 :=
       polyFunSubmodule_eq_zero_of_eqOn_zero (coe_simplexOpens T ▸ nonempty_simplexOpens T)
-        (Submodule.sub_mem _ (localPolyRep hT _).2 (localLagrangeInterp_mem T k val))
+        (Submodule.sub_mem _ (localPolyRep hT _).property (localLagrangeInterp_mem T k val))
         fun x hx ↦ sub_eq_zero.mpr ((h1 hx).symm.trans (h2 hx))
     exact sub_eq_zero.mp hsub
   have hgrad := hmesh.piecewiseGrad_ae_eq_on_closedInterior hT (ConformingFE.toSubmoduleLM q)
@@ -492,7 +493,7 @@ private lemma cell_p1_l2_error_bound {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     (hw_ae : (TauCeti.Wkp.value 2 W : Euc[d] → ℝ) =ᵐ[volume.restrict Ω] w)
     (hq₁ : q₁ ∈ Module.polyFunSubmodule Euc[d] 1)
     (q_h : zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh))
-    (hqh_eq : q_h.1 = assembleConformingLagrangeFE hmesh hface le_rfl w)
+    (hqh_eq : q_h.val = assembleConformingLagrangeFE hmesh hface le_rfl w)
     {C₁ C_p C_sup H2_T : ℝ} (hCp : 0 < C_p)
     (hq1_l2_sq : ∫ x in T.closedInterior, (w x - q₁ x) ^ 2 ≤
       (C₁ * (Metric.diam T.closedInterior) ^ 2 * H2_T) ^ 2)
@@ -551,7 +552,7 @@ private lemma cell_p1_l2_error_bound {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     filter_upwards [hsub_ae, hw_T_ae, hvh_ae,
       ae_restrict_mem (simplexOpens T).isOpen.measurableSet] with x hsub hwx hvhx hx_mem
     have hxT : x ∈ T.closedInterior := interior_subset (coe_simplexOpens T ▸ hx_mem)
-    have hq_eq : (q_h.1 : Euc[d] → ℝ) x = localLagrangeInterp T 1 w x := by
+    have hq_eq : (q_h.val : Euc[d] → ℝ) x = localLagrangeInterp T 1 w x := by
       rw [hqh_eq]
       exact assembleConformingLagrangeFE_eqOn_cell hmesh hface le_rfl w hT hxT
     rw [hsub, Pi.sub_apply, hwx, hvhx, hq_eq, Real.norm_eq_abs, sq_abs]
@@ -591,7 +592,7 @@ private lemma cell_p1_h1_error_bound {Ω : Set Euc[d]} {mesh : Finset MeshSimple
     (W : TauCeti.Wkp volume ⟨Ω, hmesh.isOpen⟩ 2 2) (w q₁ : Euc[d] → ℝ)
     (hq₁ : q₁ ∈ Module.polyFunSubmodule Euc[d] 1)
     (q_h : zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh))
-    (hqh_eq : q_h.1 = assembleConformingLagrangeFE hmesh hface le_rfl w)
+    (hqh_eq : q_h.val = assembleConformingLagrangeFE hmesh hface le_rfl w)
     {C₁ C_p C_sup H2_T : ℝ} (hCp : 0 < C_p)
     (hq1_h1_sq : ∫ x in T.closedInterior,
       ‖TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 W) x - gradient q₁ x‖ ^ 2 ≤
@@ -737,7 +738,7 @@ private lemma cell_p1_lagrangeInterp_both_bounds {Ω : Set Euc[d]}
     (hw_cont : ContinuousOn w (closure Ω))
     (hw_ae : (TauCeti.Wkp.value 2 W : Euc[d] → ℝ) =ᵐ[volume.restrict Ω] w)
     (q_h : zeroOnFacetsScalarSubmodule hmesh 1 (boundaryMeshFacets Ω mesh))
-    (hqh_eq : q_h.1 = assembleConformingLagrangeFE hmesh hface le_rfl w)
+    (hqh_eq : q_h.val = assembleConformingLagrangeFE hmesh hface le_rfl w)
     (hBH : ∀ u : TauCeti.Wkp volume (simplexOpens T) 2 2,
       ∃ q ∈ Module.polyFunSubmodule Euc[d] 1,
         ∃ qWkp : TauCeti.Wkp volume (simplexOpens T) 2 2,
@@ -842,8 +843,7 @@ private lemma cell_p1_lagrangeInterp_both_bounds {Ω : Set Euc[d]}
           TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u_T) -
             TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 q1Wkp) := by
         rw [← TauCeti.Wkp.firstOrderL_apply, map_sub, TauCeti.Wkp.firstOrderL_apply,
-          TauCeti.Wkp.firstOrderL_apply, ← TauCeti.W1p.gradientL_apply, map_sub,
-          TauCeti.W1p.gradientL_apply, TauCeti.W1p.gradientL_apply]
+          TauCeti.Wkp.firstOrderL_apply, map_sub]
       rw [hsub_grad]
       filter_upwards [Lp.coeFn_sub (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u_T))
         (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 q1Wkp)), hgrad_uT, hgrad_q1] with
@@ -1046,80 +1046,15 @@ theorem exists_continuousOn_closure_zero_frontier_of_wkp_two_convex
       ContinuousOn w (closure Ω) ∧
       (TauCeti.Wkp.value 2 W : EuclideanSpace ℝ (Fin 3) → ℝ) =ᵐ[volume.restrict Ω] w ∧
       ∀ x ∈ frontier Ω, w x = 0 := by
-  classical
-  let e : EuclideanSpace ℝ (Fin 3) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) :=
-    MeasureTheory.euclid3ToProd.toAffineIsometryEquiv
-  let Ω_prod : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) :=
-    ⟨e '' Ω, e.toHomeomorph.isOpenMap _ hmesh.isOpen⟩
-  have hΩ_pre : (Ω_prod : Set _) = e.symm ⁻¹' Ω := by
-    ext y; change y ∈ e '' Ω ↔ e.symm y ∈ Ω
-    exact ⟨fun ⟨x, hx, hxy⟩ ↦ by simpa [← hxy] using hx,
-      fun hy ↦ ⟨e.symm y, hy, e.apply_symm_apply y⟩⟩
-  have hb_prod : Bornology.IsBounded (Ω_prod : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)))) :=
-    e.isometry.lipschitzWith.isBounded_image hmesh.isBounded
-  obtain ⟨L, hLip⟩ :=
-    Convex.exists_isLipschitzDomainWith_image_of_isBounded hconv hmesh.isOpen hmesh.isBounded e
-  have hLip' :
-      (Ω_prod : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)))).IsLipschitzDomainWith L := hLip
-  let W_prod : TauCeti.Wkp volume Ω_prod 2 2 :=
-    TauCeti.PDE.wkpCompAffineIsometryEquivL e.symm hΩ_pre 2 W
-  have hdim : (Module.finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) : ℝ≥0) <
-      (2 : ℕ) * (2 : ℝ≥0) := by
-    have hfr : Module.finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))) = 3 := by
-      simpa [finrank_euclideanSpace_fin] using e.linearIsometryEquiv.symm.finrank_eq
-    rw [hfr]; norm_num
-  have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-  obtain ⟨T_hold, hT_ae⟩ :=
-    TauCeti.Wkp.exists_holderEmbeddingL_of_isLipschitzDomainWith (p := (2 : ℝ≥0)) (k := 2)
-      hdim hLip' hb_prod
-  let g_prod : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) → ℝ := fun y ↦
-    if hy : y ∈ closure (Ω_prod : Set _) then T_hold W_prod ⟨y, hy⟩ else 0
-  have hg_cont : ContinuousOn g_prod (closure (Ω_prod : Set _)) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    have heq : (closure (Ω_prod : Set _)).domRestrict g_prod = fun y ↦ T_hold W_prod y := by
-      ext ⟨y, hy⟩; simp [g_prod, hy]
-    rw [heq]
-    exact (T_hold W_prod).continuous
-  have hg_ae : (TauCeti.Wkp.value 2 W_prod : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) → ℝ) =ᵐ[
-      volume.restrict (Ω_prod : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))))] g_prod := by
-    rw [Filter.EventuallyEq, ae_restrict_iff' Ω_prod.isOpen.measurableSet]
-    filter_upwards [hT_ae W_prod] with y hy hyΩ
-    dsimp only [g_prod]
-    split_ifs with h
-    · exact (hy hyΩ).symm
-    · exact (h (subset_closure hyΩ)).elim
-  have hW_prod0 : TauCeti.Wkp.lowerOrder 1 W_prod ∈ TauCeti.w1p0Submodule volume Ω_prod 2 := by
-    have hlow : TauCeti.Wkp.lowerOrder 1 W_prod =
-        TauCeti.W1p.compAffineIsometryEquivL e.symm hΩ_pre (TauCeti.Wkp.lowerOrder 1 W) := by
-      rw [← TauCeti.Wkp.firstOrder_one, ← TauCeti.Wkp.firstOrder_one]
-      exact TauCeti.PDE.wkpCompAffineIsometryEquivL_firstOrder e.symm hΩ_pre 1 W
-    rw [hlow]
-    exact TauCeti.W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.symm hΩ_pre hW0
-  have hg_zero : ∀ y ∈ frontier (Ω_prod : Set _), g_prod y = 0 := by
-    have hg_ae1 : (TauCeti.W1p.value (TauCeti.Wkp.lowerOrder 1 W_prod) :
-        WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2)) → ℝ) =ᵐ[
-        volume.restrict (Ω_prod : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin 2))))] g_prod := by
-      rw [← TauCeti.Wkp.firstOrder_one, TauCeti.Wkp.value_firstOrder 1 W_prod]
-      exact hg_ae
-    exact DoublePhase.continuousOn_closure_eq_zero_frontier_of_mem_w1p0 (by norm_num) hLip'
-      hb_prod (u := ⟨TauCeti.Wkp.lowerOrder 1 W_prod, hW_prod0⟩) hg_cont hg_ae1
-  refine ⟨g_prod ∘ e, ?_, ?_, ?_⟩
-  · refine hg_cont.comp e.continuous.continuousOn fun x hx ↦ ?_
-    exact e.toHomeomorph.image_closure Ω ▸ mem_image_of_mem e hx
-  · have hmp : MeasurePreserving e (volume.restrict Ω) (volume.restrict (Ω_prod : Set _)) := by
-      have hΩ_eq : Ω = e ⁻¹' (Ω_prod : Set _) := by
-        ext x; change x ∈ Ω ↔ e x ∈ e '' Ω
-        exact e.injective.mem_set_image.symm
-      rw [hΩ_eq]
-      exact e.measurePreserving.restrict_preimage Ω_prod.isOpen.measurableSet
-    have h1 := hmp.quasiMeasurePreserving.ae (hg_ae.symm.trans
-      (TauCeti.PDE.value_wkpCompAffineIsometryEquivL_ae e.symm hΩ_pre 2 W))
-    filter_upwards [h1] with x hx
-    simpa [Function.comp, e.symm_apply_apply] using hx.symm
-  · intro x hx
-    have hxe : e x ∈ frontier (Ω_prod : Set _) :=
-      e.toHomeomorph.image_frontier Ω ▸ mem_image_of_mem e hx
-    exact hg_zero (e x) hxe
+  have hLip : Ω.IsLipschitzDomain (EuclideanSpace ℝ (Fin 2)) :=
+    hconv.isLipschitzDomain_of_affineIsometryEquiv hmesh.isOpen
+      MeasureTheory.euclid3ToProd.toAffineIsometryEquiv
+  have hdim : (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) : ℝ≥0∞) < 2 * (2 : ℝ≥0∞) := by
+    rw [finrank_euclideanSpace_fin]; norm_num
+  have hW0' : TauCeti.Wkp.firstOrder 1 W ∈ TauCeti.w1p0Submodule volume ⟨Ω, hmesh.isOpen⟩ 2 := by
+    rwa [TauCeti.Wkp.firstOrder_one]
+  exact TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain
+    (by norm_num) hdim hLip hmesh.isBounded hW0'
 
 /-- Existential form of the `P₁` Lagrange interpolation error estimate. -/
 private lemma p1_lagrangeInterp_exists_of_cont {d : ℕ} [NeZero d] (hd : d ≤ 3) (σ : ℝ) :
@@ -1231,7 +1166,7 @@ theorem exists_wkp_two_hessian_le_of_convex {Ω : Opens (EuclideanSpace ℝ (Fin
   obtain ⟨W, hW_eq, hW_norm⟩ := hshift f u hsol
   have hpoinc : ‖TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2)‖ ≤
       2 * R * ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2)‖ :=
-    TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball hball u.2
+    TauCeti.W1p.norm_value_le_mul_norm_gradient_of_subset_ball hball u.property
   have hgrad_sq : ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2)‖ ^ 2 ≤
       2 * R * ‖f‖ * ‖TauCeti.W1p.gradient (u : TauCeti.W1p volume Ω 2)‖ := by
     have hE := hu.energyFormH1_eq_dirichletForcing u

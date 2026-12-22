@@ -42,6 +42,11 @@ information gain, and the Sherman--Morrison quadratic update.
   `ProbabilityTheory.maxKernelInfoGain_nonneg`, `ProbabilityTheory.kernelNoiseQuad_snoc`:
   Schur determinant factorization, telescoping log-determinant information gain, and
   Sherman--Morrison quadratic update.
+
+## References
+
+* Dinesh Krishnamoorthy, Francis J. Doyle III, *Personalized Dose Guidance using Safe Bayesian
+  Optimization*, arXiv:2210.16944 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -684,7 +689,7 @@ theorem det_one_add_inv_smul_kernelSampleGram_snoc {n : ℕ} (z : Fin n → Z) (
 theorem kernelInfoGain_eq_sum_log {n : ℕ} (z : Fin n → Z) :
     kernelInfoGain K lam z = (1 / 2 : ℝ) * ∑ t : Fin n,
       Real.log (1 + lam⁻¹ *
-        kernelRidgeVar K lam (fun i : Fin t.1 ↦ z (i.castLT (i.2.trans t.2))) (z t)) := by
+        kernelRidgeVar K lam (fun i : Fin t.val ↦ z (i.castLT (i.isLt.trans t.isLt))) (z t)) := by
   induction n with
   | zero => simp
   | succ m ih =>
@@ -706,14 +711,14 @@ theorem kernelInfoGain_le_of_diag_le {M : ℝ} (hM_nn : 0 ≤ M) {n : ℕ} (z : 
   rw [kernelInfoGain_eq_sum_log hK hlam z]
   have hM_prod : 0 ≤ lam⁻¹ * M := mul_nonneg (inv_nonneg.mpr hlam.le) hM_nn
   have hterm (t : Fin n) : Real.log (1 + lam⁻¹ *
-      kernelRidgeVar K lam (fun i : Fin t.1 ↦ z (i.castLT (i.2.trans t.2))) (z t)) ≤
+      kernelRidgeVar K lam (fun i : Fin t.val ↦ z (i.castLT (i.isLt.trans t.isLt))) (z t)) ≤
       Real.log (1 + lam⁻¹ * M) := by
     refine Real.log_le_log (by
       have hv := kernelRidgeVar_nonneg hK hlam
-        (fun i : Fin t.1 ↦ z (i.castLT (i.2.trans t.2))) (z t)
+        (fun i : Fin t.val ↦ z (i.castLT (i.isLt.trans t.isLt))) (z t)
       positivity) ?_
     have hv_le := (kernelRidgeVar_le_diag hK hlam
-      (fun i : Fin t.1 ↦ z (i.castLT (i.2.trans t.2))) (z t)).trans (hM t)
+      (fun i : Fin t.val ↦ z (i.castLT (i.isLt.trans t.isLt))) (z t)).trans (hM t)
     linarith [mul_le_mul_of_nonneg_left hv_le (inv_nonneg.mpr hlam.le), hM_prod]
   calc (1 / 2 : ℝ) * ∑ t : Fin n, _
       ≤ (1 / 2 : ℝ) * ∑ _t : Fin n, Real.log (1 + lam⁻¹ * M) :=

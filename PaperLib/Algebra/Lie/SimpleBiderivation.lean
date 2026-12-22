@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms.
 - `LieAlgebra.IsSimple.isBiderivation_iff_exists_innerBiderivation`: every Lie biderivation of a
   finite-dimensional simple Lie algebra over an algebraically closed field of characteristic zero
   is an inner biderivation.
+
+## References
+
+* Alfonso Di Bartolo, Gianmarco La Rosa, *Biderivations of complete Lie algebras*,
+  arXiv:2307.15750 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ private theorem weightProj_mem (χ : Weight K H L) (x : L) :
     weightProj H χ x ∈ rootSpace H χ :=
   let := Classical.decEq (Weight K H L)
   ((DirectSum.component K (Weight K H L)
-    (fun μ : Weight K H L ↦ (rootSpace H μ).toSubmodule) χ) ((weightEquiv H).symm x)).2
+    (fun μ : Weight K H L ↦ (rootSpace H μ).toSubmodule) χ) ((weightEquiv H).symm x)).property
 
 omit [CharZero K] [IsKilling K L] in
 private theorem sum_weightProj (x : L) :
@@ -619,7 +624,7 @@ variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
 omit [IsKilling K L] in
 private theorem exists_regular_cartan :
     ∃ h : H, ∀ α : Weight K H L, α.IsNonZero → α h ≠ 0 := by
-  let p : {α : Weight K H L // α.IsNonZero} → Submodule K H := fun α ↦ α.1.ker
+  let p : {α : Weight K H L // α.IsNonZero} → Submodule K H := fun α ↦ α.val.ker
   have hp : ∀ α : {α : Weight K H L // α.IsNonZero}, p α ≠ ⊤ := by
     intro ⟨α, hα⟩ htop
     have hzero : (α : H → K) = 0 := by
@@ -927,7 +932,7 @@ private theorem lie_mem_eigenspaceIdealSubmodule [Nontrivial H] {f : L →ₗ[K]
       rw [hbr]
       exact rootSpace_le_eigenspaceIdealSubmodule H hf hα hlam (Submodule.smul_mem _ _ hw)
     · obtain ⟨h', _, rfl⟩ := (LieSubmodule.mem_map _).mp hw
-      have hH : ⁅(⟨z, hz⟩ : H), (⟨h', h'.2⟩ : H)⁆ = 0 := trivial_lie_zero H H _ _
+      have hH : ⁅(⟨z, hz⟩ : H), (⟨h', h'.property⟩ : H)⁆ = 0 := trivial_lie_zero H H _ _
       have h0 : ⁅z, (h' : L)⁆ = 0 := congrArg Subtype.val hH
       change ⁅z, (h' : L)⁆ ∈ M
       rw [h0]

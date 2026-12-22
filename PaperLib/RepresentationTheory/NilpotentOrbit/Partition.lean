@@ -1147,8 +1147,7 @@ private lemma collapseStepList_dominates {n p : ℕ} (μ ν : n.Partition)
         exact hdom_min k
 
 private noncomputable def collapseList (p : ℕ) (l : List ℕ) : List ℕ :=
-  let bad := l.filter fun x ↦ decide (x % 2 = p % 2 ∧ l.count x % 2 = 1)
-  match bad.head? with
+  match (l.filter fun x ↦ decide (x % 2 = p % 2 ∧ l.count x % 2 = 1)).head? with
   | none => l
   | some q =>
     if _h : 2 ≤ q ∧ ((collapseStepList p l).map (· ^ 2)).sum < (l.map (· ^ 2)).sum then
@@ -1160,8 +1159,7 @@ decreasing_by exact _h.2
 private lemma collapseList_eq_self {p : ℕ} {l : List ℕ}
     (hnone : (l.filter fun x ↦ decide (x % 2 = p % 2 ∧ l.count x % 2 = 1)).head? = none) :
     collapseList p l = l := by
-  rw [collapseList]
-  rw [hnone]
+  rw [collapseList, hnone]
 
 private lemma collapseList_step {p : ℕ} {l : List ℕ} (hsort : l.SortedGE)
     (hpos : ∀ x ∈ l, 0 < x) (heven_if_odd : p % 2 = 1 → l.sum % 2 = 0)

@@ -37,6 +37,11 @@ derives the factorial-scale coefficient decay bound
 * `PotentialTheory.exists_norm_vitushkinCoeff_dyadicBump_le`: factorial-scale decay estimate
   `‖vitushkinCoeff d (dyadicBump j a) f c α‖ ≤ (C_d / α!) * modulusLipSeminorm ω f * ω (2⁻¹ ^ j) *`
   `(2 * Real.sqrt d * 2⁻¹ ^ j) ^ (|α| + d - 2)`.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,7 +612,7 @@ private lemma norm_laplacian_monomial_sub_le {d : ℕ} (c y : EuclideanSpace ℝ
       split_ifs <;> ring
     rw [hfun]
     split_ifs with hαi
-    · simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, norm_zero, ge_iff_le]; positivity
+    · simp only [fderiv_fun_const, zero_apply, norm_zero, ge_iff_le]; positivity
     · have hαi_pos : 1 ≤ α i := Nat.one_le_iff_ne_zero.mpr hαi
       let β : MultiIndex d := Function.update α i (α i - 1)
       have hβ_mon : ∀ z : EuclideanSpace ℝ (Fin d),

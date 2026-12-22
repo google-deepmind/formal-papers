@@ -16,7 +16,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricc
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -43,6 +46,11 @@ four-dimensional Brinkmann and pp-wave spacetimes, under standard Lean axioms:
 3. **Chart Ricci bridge (`ChartRicci`)**: for any smooth chart `c : M ⇀ F` in which the Levi-Civita
    metric reads as `G : F → F →L[ℝ] F →L[ℝ] ℝ`, the manifold curvature and Ricci tensors coincide
    with `coordCurvature G` and `coordRicci G`.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1181,7 +1189,7 @@ theorem curvatureTensor_eq_coordCurvature_of_chart
     have hsymm_dG : fderiv ℝ G (c y') v w u = fderiv ℝ G (c y') v u w :=
       TauCeti.fderiv_apply_apply_comm
         (Filter.eventually_of_mem (c.open_target.mem_nhds (c.map_source hy'))
-          fun z hz p q ↦ (hG_props z hz).1.eq p q) v w u
+          fun z hz ↦ (hG_props z hz).1.eq w u) v
     rw [hsymm_dG] at hkos
     linarith
   -- Compute iterated covariant derivative `cov (fun y' ↦ cov (X v) y' (X u y')) y (X w y)`.
@@ -1220,13 +1228,13 @@ theorem curvatureTensor_eq_coordCurvature_of_chart
       hσ_d.congr_of_eventuallyEq (hev.mono fun z hz ↦ by simp [hz])
     rw [cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hτ_d hσ_d Filter.univ_mem hev]
     change cov (∑ i, f i • X (e i)) y (X w y) = _
-    rw [covariantDerivative_sum cov.isCovariantDerivativeOnUniv (Set.mem_univ y)
-      (fun i _ ↦ (hf_d i).smul_section (hXe_d i)), sum_apply]
+    rw [cov.isCovariantDerivativeOnUniv.sum
+      (fun i _ ↦ (hf_d i).smul_section (hXe_d i)) (Set.mem_univ y), sum_apply]
     have hterm (i : Fin (Module.finrank ℝ F)) :
         cov (f i • X (e i)) y (X w y) =
           f i y • X (Γ (c y) w (e i)) y +
             e.coord i (fderiv ℝ Γ (c y) w u v) • X (e i) y := by
-      rw [cov.covariantDerivative_smul_section_apply (hf_d i) (hXe_d i) (X w y),
+      rw [cov.isCovariantDerivativeOnUniv.leibniz_apply (hXe_d i) (hf_d i) (X w y),
         hcov_X y hy w (e i)]
       congr 2
       have hfd_f : mvfderiv I (f i) y (X w y) = e.coord i (fderiv ℝ Γ (c y) w u v) := by

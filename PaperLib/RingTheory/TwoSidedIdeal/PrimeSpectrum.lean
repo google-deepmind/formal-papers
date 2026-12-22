@@ -86,7 +86,7 @@ variable {R : Type*} [NonUnitalRing R]
 
 private def equivSubtype : PrimeSpectrum R ≃ {I : TwoSidedIdeal R | I.IsPrime} where
   toFun P := ⟨P.asTwoSidedIdeal, P.isPrime⟩
-  invFun I := ⟨I.1, I.2⟩
+  invFun I := ⟨I.val, I.property⟩
 
 private theorem infPrime (I : TwoSidedIdeal R) (hI : I.IsPrime) : InfPrime I := by
   refine ⟨?_, fun J K h ↦ hI.le_or_le_of_inf_le h⟩
@@ -386,14 +386,14 @@ def closedsOrderIsoSemiprime :
     obtain ⟨I, hI⟩ := (isClosed_iff (Z : Set (PrimeSpectrum R))).mp Z.isClosed
     rw [hI, kernel_hull_eq_primeRadical]
     infer_instance⟩
-  invFun I := ⟨hull (OrderDual.ofDual I).1, isClosed_hull _⟩
+  invFun I := ⟨hull (OrderDual.ofDual I).val, isClosed_hull _⟩
   left_inv Z := TopologicalSpace.Closeds.ext ((isClosed_iff_hull_kernel _).mp Z.isClosed)
   right_inv I := by
     apply OrderDual.ofDual.injective
     apply Subtype.ext
-    change kernel (hull (OrderDual.ofDual I).1) = (OrderDual.ofDual I).1
+    change kernel (hull (OrderDual.ofDual I).val) = (OrderDual.ofDual I).val
     rw [kernel_hull_eq_primeRadical]
-    exact isSemiprime_iff_primeRadical_eq_self.mp (OrderDual.ofDual I).2
+    exact isSemiprime_iff_primeRadical_eq_self.mp (OrderDual.ofDual I).property
   map_rel_iff' {Z₁ Z₂} := by
     change kernel (Z₂ : Set (PrimeSpectrum R)) ≤ kernel (Z₁ : Set (PrimeSpectrum R)) ↔ Z₁ ≤ Z₂
     refine ⟨fun h ↦ ?_, fun h ↦ kernel_anti h⟩
@@ -406,7 +406,7 @@ def closedsOrderIsoSemiprime :
 @[simp, grind =]
 theorem coe_ofDual_closedsOrderIsoSemiprime_apply
     (Z : TopologicalSpace.Closeds (PrimeSpectrum R)) :
-    ((OrderDual.ofDual (closedsOrderIsoSemiprime Z)).1 : TwoSidedIdeal R) =
+    ((OrderDual.ofDual (closedsOrderIsoSemiprime Z)).val : TwoSidedIdeal R) =
       kernel (Z : Set (PrimeSpectrum R)) :=
   by rfl
 
@@ -415,7 +415,7 @@ theorem coe_ofDual_closedsOrderIsoSemiprime_apply
 theorem coe_closedsOrderIsoSemiprime_symm_apply
     (I : {I : TwoSidedIdeal R // I.IsSemiprime}ᵒᵈ) :
     ((closedsOrderIsoSemiprime.symm I : TopologicalSpace.Closeds (PrimeSpectrum R)) :
-      Set (PrimeSpectrum R)) = hull (OrderDual.ofDual I).1 :=
+      Set (PrimeSpectrum R)) = hull (OrderDual.ofDual I).val :=
   by rfl
 
 end ClosedsOrderIso

@@ -49,6 +49,12 @@ finite-measure product-simple functions (`MeasureTheory.IsProductSimpleFunc`).
   finite-measure product-simple functions.
 - `MeasureTheory.exists_isProductSimpleFunc_ne_zero`,
   `MeasureTheory.not_isProductSimpleFunc_const_one_nat`: non-vacuity and separation witnesses.
+
+## References
+
+* Jean-Marcel Tanoh Dje, Felix Ofori, Benoit F. Sehba, *Boundedness of the Bergman projection on
+  some weighted mixed norm Lebesgue spaces of the upper-half space*, arXiv:2401.02507 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

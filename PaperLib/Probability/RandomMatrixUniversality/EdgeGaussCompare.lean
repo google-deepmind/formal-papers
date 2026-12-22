@@ -78,7 +78,8 @@ private lemma edgeCutoff_F_meas_bd {N : ℕ} (E₁ E₂ : ℝ) {η₂ : ℝ} (h�
     Measurable F ∧ (∀ x, |F x| ≤ 1) ∧
     (∀ (A : Matrix (Fin N) (Fin N) ℂ), A.IsHermitian → ∀ p : GoeUpTri N,
       ContDiff ℝ 5 (fun t : ℝ ↦
-        twEdgeCut₁ (edgeResolventInt (A + t • Matrix.symmElementary p.1.1 p.1.2) E₁ E₂ η₂))) := by
+        twEdgeCut₁ (edgeResolventInt (A +
+            t • Matrix.symmElementary p.val.1 p.val.2) E₁ E₂ η₂))) := by
   intro F
   refine ⟨(tw_cd_edgeCut₁.continuous.comp
       (continuous_edgeResolventInt_coords E₁ E₂ hη₂.ne')).measurable,
@@ -86,7 +87,7 @@ private lemma edgeCutoff_F_meas_bd {N : ℕ} (E₁ E₂ : ℝ) {η₂ : ℝ} (h�
       have hb := edgeCutoff_bounds (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂)
       exact abs_le.mpr ⟨by linarith, hb.2⟩,
     fun A hA p ↦ tw_cd_edgeCut₁.comp
-      ((contDiff_edgeResolventInt hA (Matrix.isHermitian_symmElementary p.1.1 p.1.2)
+      ((contDiff_edgeResolventInt hA (Matrix.isHermitian_symmElementary p.val.1 p.val.2)
         E₁ E₂ hη₂).of_le (WithTop.coe_le_coe.mpr le_top))⟩
 
 private lemma good_deriv_bounds_at_coord {N : ℕ} {B κ η₁ η₂ δ₁ Ψ : ℝ}
@@ -110,13 +111,13 @@ private lemma good_deriv_bounds_at_coord {N : ℕ} {B κ η₁ η₂ δ₁ Ψ : 
   have hsh : (fun s : ℝ ↦ twEdgeCut₁ (edgeResolventInt
       (symmMatrixOfCoords (Function.update x p s)) E₁ E₂ η₂)) =
       fun s ↦ twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p 0) +
-        s • Matrix.symmElementary p.1.1 p.1.2) E₁ E₂ η₂) :=
+        s • Matrix.symmElementary p.val.1 p.val.2) E₁ E₂ η₂) :=
     funext fun s ↦ by rw [symmMatrixOfCoords_update]
   rw [hsh]
   have hreal (a b : Fin N) : (symmMatrixOfCoords (Function.update x p 0) a b).im = 0 :=
     (isRealSymmetricEnsemble_def _).mp (isRealSymmetricEnsemble_symmMatrixOfCoords N) _ a b
   exact exists_const_iteratedDeriv_edgeCutoff_edgeResolventInt_le.choose_spec.2
-    (symmMatrixOfCoords_isHermitian _) hreal p.1.1 p.1.2 (K := 3) (Λ := 13 * Ψ)
+    (symmMatrixOfCoords_isHermitian _) hreal p.val.1 p.val.2 (K := 3) (Λ := 13 * Ψ)
     hη₂ (by norm_num) (by norm_num) (by positivity) (hΨ1.trans (by norm_num)) fun E' hE' ↦ by
       have hp := good_pert_two_coord hB0 hB hκ0 hκ1 hη₂ hη hη₁1 hδ₁0 hΨ1 hΛΨ hE₁ hE₂
         hxB hxLL p p (s := t) ht E' hE'
@@ -189,8 +190,8 @@ theorem edgeCutoff_diagAdj_compare :
         (∀ i : Fin N, |∑ j : Fin N, S i j - 1| ≤ c₃ / (N : ℝ)) →
       ∀ (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N),
         HasHybridStrongLocalLaw
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B)
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (diagAdjVariance S c₂ c₃ p.1.1 p.1.2) B)
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B)
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (diagAdjVariance S c₂ c₃ p.val.1 p.val.2) B)
           e E₁ E₂ η₁ δ₁ p_bad →
         |∫ x, twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂)
             ∂gaussEnsembleMeasure S -
@@ -209,18 +210,19 @@ theorem edgeCutoff_diagAdj_compare :
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   set S_adj := diagAdjVariance S c₂ c₃; set b : ℝ := (2 * c₃ + 4 * c₂) / (N : ℝ)
   have hb_pos : 0 < b := by dsimp only [b]; positivity
-  have hS_b (p : GoeUpTri N) : 0 ≤ S p.1.1 p.1.2 ∧ S p.1.1 p.1.2 ≤ b :=
+  have hS_b (p : GoeUpTri N) : 0 ≤ S p.val.1 p.val.2 ∧ S p.val.1 p.val.2 ≤ b :=
     ⟨(hS _ _).1, (hS _ _).2.trans (div_le_div_of_nonneg_right (by linarith) hNpos.le)⟩
-  have hSadj_b (p : GoeUpTri N) : 0 ≤ S_adj p.1.1 p.1.2 ∧ S_adj p.1.1 p.1.2 ≤ b := by
-    by_cases hp : p.1.1 = p.1.2
-    · rw [hp]; have hd := abs_diagAdjVariance_sub_le hc₂ hrow p.1.2
+  have hSadj_b (p : GoeUpTri N) : 0 ≤ S_adj p.val.1 p.val.2 ∧ S_adj p.val.1 p.val.2 ≤ b := by
+    by_cases hp : p.val.1 = p.val.2
+    · rw [hp]; have hd := abs_diagAdjVariance_sub_le hc₂ hrow p.val.2
       obtain ⟨_, hhi⟩ := abs_le.mp hd.2
-      have h0 := (hS p.1.2 p.1.2).1; have h1 := (hS p.1.2 p.1.2).2
+      have h0 := (hS p.val.2 p.val.2).1; have h1 := (hS p.val.2 p.val.2).2
       refine ⟨by dsimp only [S_adj]; linarith [show 0 ≤ 2 * c₂ / (N : ℝ) by positivity], ?_⟩
       dsimp only [S_adj, b]
       have : (2 * c₃ + 3 * c₂) / (N : ℝ) + c₂ / (N : ℝ) = (2 * c₃ + 4 * c₂) / (N : ℝ) := by ring
       linarith
-    · have heq : S_adj p.1.1 p.1.2 = S p.1.1 p.1.2 := by simp [S_adj, diagAdjVariance_def, hp]
+    · have heq : S_adj p.val.1 p.val.2 = S p.val.1 p.val.2 := by
+        simp [S_adj, diagAdjVariance_def, hp]
       rw [heq]; exact hS_b p
   set F : (GoeUpTri N → ℝ) → ℝ :=
     fun x ↦ twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂)
@@ -234,8 +236,8 @@ theorem edgeCutoff_diagAdj_compare :
       6 * (N : ℝ) ^ 2 * Real.exp (-B ^ 2 / (2 * b)) := by
     simpa using abs_integral_gaussEnsemble_sub_truncGaussEnsemble_le hb_pos hSadj_b hB zero_le_one
       htail hF_meas hF_bd
-  let μ₁ (p : GoeUpTri N) := truncGaussMeasure (S p.1.1 p.1.2) B
-  let μ₂ (p : GoeUpTri N) := truncGaussMeasure (S_adj p.1.1 p.1.2) B
+  let μ₁ (p : GoeUpTri N) := truncGaussMeasure (S p.val.1 p.val.2) B
+  let μ₂ (p : GoeUpTri N) := truncGaussMeasure (S_adj p.val.1 p.val.2) B
   let a (γ : ℕ) : ℝ := ∫ x, F x ∂Measure.pi (hybridCoordMeasure μ₁ μ₂ e γ)
   obtain ⟨h0_m, hlast_m⟩ := hybridCoordMeasure_endpoints μ₁ μ₂ e
   have h0 : a 0 = ∫ x, F x ∂truncGaussEnsembleMeasure S B := by
@@ -243,7 +245,7 @@ theorem edgeCutoff_diagAdj_compare :
   have hlast : a (Fintype.card (GoeUpTri N)) = ∫ x, F x ∂truncGaussEnsembleMeasure S_adj B := by
     dsimp only [a]; rw [hlast_m, truncGaussEnsembleMeasure_def]
   have hstep_off (γ : ℕ) (hγ : γ < Fintype.card (GoeUpTri N))
-      (hne : (e ⟨γ, hγ⟩).1.1 ≠ (e ⟨γ, hγ⟩).1.2) : a γ - a (γ + 1) = 0 := by
+      (hne : (e ⟨γ, hγ⟩).val.1 ≠ (e ⟨γ, hγ⟩).val.2) : a γ - a (γ + 1) = 0 := by
     have heq_m : hybridCoordMeasure μ₁ μ₂ e γ = hybridCoordMeasure μ₁ μ₂ e (γ + 1) := by
       funext q; rw [hybridCoordMeasure_def, hybridCoordMeasure_def]
       by_cases hqp : q = e ⟨γ, hγ⟩
@@ -257,7 +259,7 @@ theorem edgeCutoff_diagAdj_compare :
   set M_step : ℝ := (9 / 2 : ℝ) * b * (13 * cEdgeSm * Ψ + cEdgeDet * η₂⁻¹ ^ 2 * p_bad) +
     (1 / 2 : ℝ) * b ^ 2 * (13 * cEdgeSm * Ψ + cEdgeDet * η₂⁻¹ ^ 4 * p_bad)
   have hstep_diag (γ : ℕ) (hγ : γ < Fintype.card (GoeUpTri N))
-      (heq : (e ⟨γ, hγ⟩).1.1 = (e ⟨γ, hγ⟩).1.2) : |a γ - a (γ + 1)| ≤ M_step := by
+      (heq : (e ⟨γ, hγ⟩).val.1 = (e ⟨γ, hγ⟩).val.2) : |a γ - a (γ + 1)| ≤ M_step := by
     set p := e ⟨γ, hγ⟩; let ν := hybridCoordMeasure μ₁ μ₂ e γ
     have _ : ∀ q, IsProbabilityMeasure (ν q) := hybridCoordMeasure_prob μ₁ μ₂ e γ
     obtain ⟨hm2_1, _, hm4_1, _⟩ := truncGaussMeasure_moments hb_pos (hS_b p).1 (hS_b p).2 hB htail
@@ -266,13 +268,13 @@ theorem edgeCutoff_diagAdj_compare :
     have hvar_diff : |∫ t, t ^ 2 ∂(μ₁ p) - ∫ t, t ^ 2 ∂(μ₂ p)| ≤ 9 * b := by
       have hexp1 : Real.exp (-B ^ 2 / (4 * b)) ≤ 1 :=
         Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (by nlinarith) (by positivity))
-      have hSdiff : |S p.1.1 p.1.2 - S_adj p.1.1 p.1.2| ≤ b := by
+      have hSdiff : |S p.val.1 p.val.2 - S_adj p.val.1 p.val.2| ≤ b := by
         rw [heq, abs_sub_comm]
-        exact (abs_diagAdjVariance_sub_le hc₂ hrow p.1.2).2.trans
+        exact (abs_diagAdjVariance_sub_le hc₂ hrow p.val.2).2.trans
           (div_le_div_of_nonneg_right (by linarith) hNpos.le)
       rw [show ∫ t, t ^ 2 ∂(μ₁ p) - ∫ t, t ^ 2 ∂(μ₂ p) =
-        (∫ t, t ^ 2 ∂(μ₁ p) - S p.1.1 p.1.2) + (S p.1.1 p.1.2 - S_adj p.1.1 p.1.2) -
-        (∫ t, t ^ 2 ∂(μ₂ p) - S_adj p.1.1 p.1.2) by ring]
+        (∫ t, t ^ 2 ∂(μ₁ p) - S p.val.1 p.val.2) + (S p.val.1 p.val.2 - S_adj p.val.1 p.val.2) -
+        (∫ t, t ^ 2 ∂(μ₂ p) - S_adj p.val.1 p.val.2) by ring]
       have htri := (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans
         (add_le_add hm2_1 hSdiff)) hm2_2)
       nlinarith
@@ -298,7 +300,7 @@ theorem edgeCutoff_diagAdj_compare :
       have hcd : ContDiff ℝ 4 (fun s : ℝ ↦ F (Function.update x p s)) := by
         have hsh : (fun s ↦ F (Function.update x p s)) = fun s ↦
             twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p 0) +
-              s • Matrix.symmElementary p.1.1 p.1.2) E₁ E₂ η₂) :=
+              s • Matrix.symmElementary p.val.1 p.val.2) E₁ E₂ η₂) :=
           funext fun s ↦ by dsimp only [F]; rw [symmMatrixOfCoords_update]
         rw [hsh]; exact (hF_cd _ (symmMatrixOfCoords_isHermitian _) p).of_le (by norm_num)
       have hM4_nn : 0 ≤ M₄ := (abs_nonneg _).trans (hM₄ 0 ⟨by linarith, hB.le⟩)
@@ -325,12 +327,12 @@ theorem edgeCutoff_diagAdj_compare :
       linarith
     · have hsh : (fun s ↦ F (Function.update x p s)) = fun s ↦
           twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p 0) +
-            s • Matrix.symmElementary p.1.1 p.1.2) E₁ E₂ η₂) :=
+            s • Matrix.symmElementary p.val.1 p.val.2) E₁ E₂ η₂) :=
         funext fun s ↦ by dsimp only [F]; rw [symmMatrixOfCoords_update]
       refine hpt_bd x ?_ fun t _ ↦ ?_
-      · rw [hsh]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.1.1 p.1.2 E₁ E₂ hη₂
+      · rw [hsh]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.val.1 p.val.2 E₁ E₂ hη₂
           (hη.trans hη₁1) (by norm_num) (by norm_num) 0
-      · rw [hsh]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.1.1 p.1.2 E₁ E₂ hη₂
+      · rw [hsh]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.val.1 p.val.2 E₁ E₂ hη₂
           (hη.trans hη₁1) (by norm_num) (by norm_num) t
   have htel : a 0 - a (Fintype.card (GoeUpTri N)) =
       ∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)), (a γ - a (γ + 1)) := by
@@ -338,7 +340,7 @@ theorem edgeCutoff_diagAdj_compare :
     | zero => simp
     | succ m ih => rw [Finset.sum_range_succ, ← ih]; ring
   let diagIdx : Finset ℕ := (Finset.range (Fintype.card (GoeUpTri N))).filter fun γ ↦
-    if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 else False
+    if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2 else False
   have hmid : |a 0 - a (Fintype.card (GoeUpTri N))| ≤ (N : ℝ) * M_step := by
     rw [htel]
     calc |∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)), (a γ - a (γ + 1))|
@@ -349,7 +351,7 @@ theorem edgeCutoff_diagAdj_compare :
           rw [← Finset.sum_subset hsub]
           intro γ hγ hnot
           have hlt := Finset.mem_range.mp hγ
-          have hne : (e ⟨γ, hlt⟩).1.1 ≠ (e ⟨γ, hlt⟩).1.2 := fun h ↦
+          have hne : (e ⟨γ, hlt⟩).val.1 ≠ (e ⟨γ, hlt⟩).val.2 := fun h ↦
             hnot (Finset.mem_filter.mpr ⟨hγ, by simp [hlt, h]⟩)
           rw [hstep_off γ hlt hne, abs_zero]
       _ ≤ ∑ _γ ∈ diagIdx, M_step := Finset.sum_le_sum fun γ hγ ↦ by
@@ -378,7 +380,7 @@ private lemma exp_tail_le_half {N : ℕ} (hN : 1 ≤ N) {B b : ℝ}
     2 * Real.exp (-B ^ 2 / (2 * b)) ≤ 1 / 2 := by
   have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
   have hsq : Real.exp (-B ^ 2 / (2 * b)) = (Real.exp (-B ^ 2 / (4 * b))) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   have hle : Real.exp (-B ^ 2 / (4 * b)) ≤ 1 / 4 :=
     hexp.trans (by rw [one_div]; exact inv_anti₀ (by norm_num) (by linarith))
   rw [hsq]; nlinarith [Real.exp_pos (-B ^ 2 / (4 * b))]
@@ -391,11 +393,11 @@ private lemma hybrid_nu_moment_props {N : ℕ} (hN : 1 ≤ N) {c₂ c₃ B m₃_
     (hrow : ∀ i : Fin N, |∑ j : Fin N, S i j - 1| ≤ c₃ / (N : ℝ))
     (μ : GoeUpTri N → Measure ℝ)
     (hμB : ∀ q, ∀ᵐ t ∂(μ q), |t| ≤ B) (hμ1 : ∀ q, ∫ t, t ∂(μ q) = 0)
-    (hμ2 : ∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.1.1 q.1.2)
+    (hμ2 : ∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.val.1 q.val.2)
     (hμ3 : ∀ q, ∫ t, |t| ^ 3 ∂(μ q) ≤ m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2))
     (hm₃_c : 0 ≤ m₃_c)
     (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N) (γ : ℕ) :
-    let ν := hybridCoordMeasure μ (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B) e γ
+    let ν := hybridCoordMeasure μ (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B) e γ
     (∀ q, ∀ᵐ t ∂(ν q), |t| ≤ B) ∧ (∀ q, ∫ t, t ∂(ν q) = 0) ∧
     (∀ q, ∫ t, t ^ 2 ∂(ν q) ≤ 2 * c₂ / (N : ℝ)) ∧
     (∀ q, ∫ t, |t| ^ 3 ∂(ν q) ≤ (m₃_c + 4 * (Real.sqrt c₂) ^ 3) * (N : ℝ) ^ (-(3 : ℝ) / 2)) ∧
@@ -406,11 +408,11 @@ private lemma hybrid_nu_moment_props {N : ℕ} (hN : 1 ≤ N) {c₂ c₃ B m₃_
   have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
   set b : ℝ := c₂ / (N : ℝ); have hb_pos : 0 < b := div_pos hc₂ hNpos
   have htail : 2 * Real.exp (-B ^ 2 / (2 * b)) ≤ 1 / 2 := exp_tail_le_half hN hexp
-  have hν2_diff (q : GoeUpTri N) : |∫ t, t ^ 2 ∂(ν q) - S q.1.1 q.1.2| ≤ c₂ / (N : ℝ) ^ 2 := by
+  have hν2_diff (q : GoeUpTri N) : |∫ t, t ^ 2 ∂(ν q) - S q.val.1 q.val.2| ≤ c₂ / (N : ℝ) ^ 2 := by
     dsimp only [ν]; rw [hybridCoordMeasure_def]; split_ifs
     · obtain ⟨hm2q, _, _, _⟩ :=
-        truncGaussMeasure_moments hb_pos (hS q.1.1 q.1.2).1 (hS q.1.1 q.1.2).2 hB htail
-      calc |∫ t, t ^ 2 ∂truncGaussMeasure (S q.1.1 q.1.2) B - S q.1.1 q.1.2|
+        truncGaussMeasure_moments hb_pos (hS q.val.1 q.val.2).1 (hS q.val.1 q.val.2).2 hB htail
+      calc |∫ t, t ^ 2 ∂truncGaussMeasure (S q.val.1 q.val.2) B - S q.val.1 q.val.2|
           ≤ 4 * b * Real.exp (-B ^ 2 / (4 * b)) := hm2q
         _ ≤ 4 * b * (4 * (N : ℝ))⁻¹ := mul_le_mul_of_nonneg_left hexp (by positivity)
         _ = c₂ / (N : ℝ) ^ 2 := by dsimp only [b]; field_simp [hNpos.ne']
@@ -425,15 +427,15 @@ private lemma hybrid_nu_moment_props {N : ℕ} (hN : 1 ≤ N) {c₂ c₃ B m₃_
   · have h1 := (abs_le.mp (hν2_diff q)).2
     have h2 : c₂ / (N : ℝ) ^ 2 ≤ c₂ / (N : ℝ) :=
       div_le_div_of_nonneg_left hc₂.le hNpos (by nlinarith)
-    have h3 : S q.1.1 q.1.2 ≤ c₂ / (N : ℝ) := (hS q.1.1 q.1.2).2
+    have h3 : S q.val.1 q.val.2 ≤ c₂ / (N : ℝ) := (hS q.val.1 q.val.2).2
     have h4 : 2 * c₂ / (N : ℝ) = c₂ / (N : ℝ) + c₂ / (N : ℝ) := by ring
     linarith
   · dsimp only [ν]; rw [hybridCoordMeasure_def]; split_ifs
     · obtain ⟨_, hm3q, _, _⟩ :=
-        truncGaussMeasure_moments hb_pos (hS q.1.1 q.1.2).1 (hS q.1.1 q.1.2).2 hB htail
+        truncGaussMeasure_moments hb_pos (hS q.val.1 q.val.2).1 (hS q.val.1 q.val.2).2 hB htail
       have hsq := sqrt_div_pow_eq hc₂ hNpos 3
       have hnn : 0 ≤ m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2) := by positivity
-      have hm3' : ∫ t, |t| ^ 3 ∂truncGaussMeasure (S q.1.1 q.1.2) B ≤
+      have hm3' : ∫ t, |t| ^ 3 ∂truncGaussMeasure (S q.val.1 q.val.2) B ≤
           4 * (Real.sqrt c₂) ^ 3 * (N : ℝ) ^ (-(3 : ℝ) / 2) :=
         hm3q.trans_eq (by dsimp only [b]; rw [hsq]; norm_num; ring)
       linarith
@@ -441,7 +443,7 @@ private lemma hybrid_nu_moment_props {N : ℕ} (hN : 1 ≤ N) {c₂ c₃ B m₃_
       linarith [hμ3 q]
   · let pk (k : Fin N) : GoeUpTri N :=
       if h : i ≤ k then ⟨(i, k), h⟩ else ⟨(k, i), le_of_not_ge h⟩
-    have hS_pk (k : Fin N) : S (pk k).1.1 (pk k).1.2 = S i k := by
+    have hS_pk (k : Fin N) : S (pk k).val.1 (pk k).val.2 = S i k := by
       dsimp only [pk]; split_ifs
       · rfl
       · exact congr_fun (congr_fun hS_sym i) k
@@ -784,19 +786,19 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
     (hrow : ∀ i : Fin N, |∑ j : Fin N, S i j - 1| ≤ c₃ / (N : ℝ))
     (μ : GoeUpTri N → Measure ℝ) [∀ q, IsProbabilityMeasure (μ q)]
     (hμB : ∀ q, ∀ᵐ t ∂(μ q), |t| ≤ B) (hμ1 : ∀ q, ∫ t, t ∂(μ q) = 0)
-    (hμ2 : ∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.1.1 q.1.2)
+    (hμ2 : ∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.val.1 q.val.2)
     (hμ3 : ∀ q, ∫ t, |t| ^ 3 ∂(μ q) ≤ m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2))
     (hμ4 : ∀ q, ∫ t, t ^ 4 ∂(μ q) ≤ m₄_c * (N : ℝ) ^ (-(2 : ℝ)))
     (hμ5 : ∀ q, ∫ t, |t| ^ 5 ∂(μ q) ≤ m₅_c * (N : ℝ) ^ (-(5 : ℝ) / 2))
     (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N)
     (γ : ℕ) (hγ : γ < Fintype.card (GoeUpTri N))
     (hSLL_γ : (Measure.pi (hybridCoordMeasure μ
-        (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B) e γ)).real
+        (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B) e γ)).real
       {x | ¬ ∀ E' ∈ ({E₁, E₂} : Finset ℝ), ∀ a b : Fin N,
         ‖(symmMatrixOfCoords x - (⟨E', η₁⟩ : ℂ) • 1)⁻¹ a b -
           (if a = b then resolventTransform (semicircleReal 0 1) ⟨E', η₁⟩
             else 0)‖ ≤ δ₁} ≤ p_bad) :
-    let μ_tr (p : GoeUpTri N) := truncGaussMeasure (S p.1.1 p.1.2) B
+    let μ_tr (p : GoeUpTri N) := truncGaussMeasure (S p.val.1 p.val.2) B
     let F (x : GoeUpTri N → ℝ) := twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂)
     let c_tot := c₂ + c₃ + m₃_c + m₄_c + m₅_c + 1
     |∫ x, F x ∂Measure.pi (hybridCoordMeasure μ μ_tr e γ) -
@@ -804,7 +806,7 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
       200 * (cEdgeSm + cEdgeDet + cEdgeKill + 1) * c_tot ^ 5 *
         ((N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ ^ 2 + (N : ℝ) ^ (-(2 : ℝ)) * Ψ +
           (N : ℝ) ^ (-(5 : ℝ) / 2) +
-          (if (e ⟨γ, hγ⟩).1.1 = (e ⟨γ, hγ⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) +
+          (if (e ⟨γ, hγ⟩).val.1 = (e ⟨γ, hγ⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) +
           (N : ℝ) ^ (-(3 : ℝ) / 2) * η₂⁻¹ ^ 5 * p_bad +
           η₂⁻¹ ^ 2 * Real.exp (-B ^ 2 / (4 * (c₂ / (N : ℝ))))) := by
   intro μ_tr F c_tot
@@ -826,12 +828,12 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
     iteratedDeriv k (fun s ↦ F (Function.update x p s)) 0
   have hsh_x (x : GoeUpTri N → ℝ) : (fun s ↦ F (Function.update x p s)) = fun s ↦
       twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p 0) +
-        s • Matrix.symmElementary p.1.1 p.1.2) E₁ E₂ η₂) :=
+        s • Matrix.symmElementary p.val.1 p.val.2) E₁ E₂ η₂) :=
     funext fun s ↦ by dsimp only [F]; rw [symmMatrixOfCoords_update]
   have hD_det_pt (k : ℕ) (hk1 : 1 ≤ k) (hk5 : k ≤ 5) (x : GoeUpTri N → ℝ) :
       |D k x| ≤ cEdgeDet * η₂⁻¹ ^ k := by
     dsimp only [D]; rw [hsh_x x]
-    exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.1.1 p.1.2 E₁ E₂ hη₂
+    exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.val.1 p.val.2 E₁ E₂ hη₂
       (hη.trans hη₁1) hk1 hk5 0
   have hD_int (k : ℕ) (hk1 : 1 ≤ k) (hk4 : k ≤ 4) : Integrable (D k) P := by
     have hc := continuous_iteratedDeriv_edgeCutoff_edgeResolventInt p E₁ E₂ hη₂ hk1 hk4
@@ -882,7 +884,7 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
           rw [hsh_x x]; exact hF_cd _ (symmMatrixOfCoords_isHermitian _) p
         exact (taylor_integral_sub_five_split hcd hB.le (hμB p)
           (truncGaussMeasure_ae_abs_le hB.le) (M₅ := cEdgeDet * η₂⁻¹ ^ 5) (fun t _ ↦ by
-            rw [hsh_x x]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.1.1 p.1.2
+            rw [hsh_x x]; exact cEdgeDet_bound (symmMatrixOfCoords_isHermitian _) p.val.1 p.val.2
               E₁ E₂ hη₂ (hη.trans hη₁1) (by norm_num) le_rfl t)
           (hμ1 p) (integral_id_truncGaussMeasure _ _)).trans_eq (by ring)
     rw [hfub]
@@ -914,7 +916,7 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
       hΛΨ hE₁ hE₂ hx.1 hx.2 p (t := 0) (by rw [abs_zero]; exact hB.le)).1 k hk1 hk4
     linarith
   obtain ⟨hm2_tr, _, hm4_tr, hm5_tr⟩ :=
-    truncGaussMeasure_moments hb_pos (hS p.1.1 p.1.2).1 (hS p.1.1 p.1.2).2 hB htail
+    truncGaussMeasure_moments hb_pos (hS p.val.1 p.val.2).1 (hS p.val.1 p.val.2).2 hB htail
   have hΔ2 : |Δ2| ≤ 4 * (c₂ / (N : ℝ)) * Real.exp (-B ^ 2 / (4 * b)) := by
     dsimp only [Δ2]; rw [hμ2 p, abs_sub_comm]; exact hm2_tr
   have hΔ3 : |Δ3| ≤ m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2) := by
@@ -935,7 +937,7 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
       hm5_tr.trans_eq (by dsimp only [b]; rw [hsq]; norm_num; ring)
     dsimp only [m5s]; linarith [hμ5 p]
   have hD3_bd : |∫ x, D 3 x ∂P| ≤
-      (if p.1.1 = p.1.2 then 13 * cEdgeSm * Ψ + cEdgeDet * η₂⁻¹ ^ 3 * p_bad
+      (if p.val.1 = p.val.2 then 13 * cEdgeSm * Ψ + cEdgeDet * η₂⁻¹ ^ 3 * p_bad
         else cEdgeKill * (2 * c₂ + (c₃ + c₂) + (m₃_c + 4 * (Real.sqrt c₂) ^ 3) + 1) ^ 2 *
           (Ψ ^ 2 + (N : ℝ) ^ (-(1 : ℝ) / 2) * Ψ + (N : ℝ)⁻¹ + η₂⁻¹ ^ 3 * p_bad)) := by
     split_ifs with hp_eq
@@ -946,7 +948,7 @@ private lemma edgeCutoff_tilde_step_bound {N : ℕ} (hN : 1 ≤ N)
   exact hsplit_5.trans (step_algebra_combine hN hc₂ hc₃ hm₃_c hm₄_c hm₅_c hΨ0 hη₂
     (hη.trans hη₁1) hp_bad (Real.exp_pos _).le hC_sm_pos hC_det_pos hC_k_pos
     (abs_nonneg _) (abs_nonneg _) (abs_nonneg _) hΔ2 hD2_det
-    hΔ3 hΔ4 (hDk_bd 4 (by norm_num) le_rfl) hm5_bd (isDiag := p.1.1 = p.1.2) hD3_bd)
+    hΔ3 hΔ4 (hDk_bd 4 (by norm_num) le_rfl) hm5_bd (isDiag := p.val.1 = p.val.2) hD3_bd)
 
 private lemma gauss_compare_final_algebra {N : ℕ} (hN : 1 ≤ N)
     {b B Ψ η₂ p_bad C_all c_tot mid tr_err : ℝ}
@@ -1052,13 +1054,13 @@ theorem edgeCutoff_tilde_gauss_compare :
         (∀ i : Fin N, |∑ j : Fin N, S i j - 1| ≤ c₃ / (N : ℝ)) →
       ∀ (μ : GoeUpTri N → Measure ℝ) [∀ q, IsProbabilityMeasure (μ q)],
         (∀ q, ∀ᵐ t ∂(μ q), |t| ≤ B) → (∀ q, ∫ t, t ∂(μ q) = 0) →
-        (∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.1.1 q.1.2) →
+        (∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.val.1 q.val.2) →
         (∀ q, ∫ t, |t| ^ 3 ∂(μ q) ≤ m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2)) →
         (∀ q, ∫ t, t ^ 4 ∂(μ q) ≤ m₄_c * (N : ℝ) ^ (-(2 : ℝ))) →
         (∀ q, ∫ t, |t| ^ 5 ∂(μ q) ≤ m₅_c * (N : ℝ) ^ (-(5 : ℝ) / 2)) →
       ∀ (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N),
         HasHybridStrongLocalLaw μ
-          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B) e E₁ E₂ η₁ δ₁ p_bad →
+          (fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B) e E₁ E₂ η₁ δ₁ p_bad →
         |∫ x, twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂) ∂Measure.pi μ -
           ∫ x, twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords x) E₁ E₂ η₂)
             ∂gaussEnsembleMeasure S| ≤
@@ -1084,8 +1086,8 @@ theorem edgeCutoff_tilde_gauss_compare :
   have htr : |∫ x, F x ∂gaussEnsembleMeasure S - ∫ x, F x ∂truncGaussEnsembleMeasure S B| ≤
       6 * (N : ℝ) ^ 2 * Real.exp (-B ^ 2 / (2 * b)) := by
     simpa using abs_integral_gaussEnsemble_sub_truncGaussEnsemble_le hb_pos
-      (fun p ↦ hS p.1.1 p.1.2) hB zero_le_one htail hF_meas hF_bd
-  let μ_tr (p : GoeUpTri N) := truncGaussMeasure (S p.1.1 p.1.2) B
+      (fun p ↦ hS p.val.1 p.val.2) hB zero_le_one htail hF_meas hF_bd
+  let μ_tr (p : GoeUpTri N) := truncGaussMeasure (S p.val.1 p.val.2) B
   let a (γ : ℕ) : ℝ := ∫ x, F x ∂Measure.pi (hybridCoordMeasure μ μ_tr e γ)
   obtain ⟨h0_m, hlast_m⟩ := hybridCoordMeasure_endpoints μ μ_tr e
   have h0 : a 0 = ∫ x, F x ∂Measure.pi μ := by dsimp only [a]; rw [h0_m]
@@ -1103,7 +1105,7 @@ theorem edgeCutoff_tilde_gauss_compare :
     η₂⁻¹ ^ 2 * Real.exp (-B ^ 2 / (4 * b))
   have hstep (γ : ℕ) (hγ : γ < Fintype.card (GoeUpTri N)) :
       |a γ - a (γ + 1)| ≤ 200 * C_all * c_tot ^ 5 *
-        (U_step + if (e ⟨γ, hγ⟩).1.1 = (e ⟨γ, hγ⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ
+        (U_step + if (e ⟨γ, hγ⟩).val.1 = (e ⟨γ, hγ⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ
           else 0) :=
     (edgeCutoff_tilde_step_bound hN hc₂ hc₃ hB hB50 hκ0 hκ1 hη₂ hη hη₁1 hδ₁0 hΨ0 hΨ1
       hΛΨ hm₃_c hm₄_c hm₅_c hp_bad hexp E₁ E₂ hE₁ hE₂ S hS_sym hS hrow μ hμB hμ1 hμ2 hμ3 hμ4
@@ -1111,14 +1113,15 @@ theorem edgeCutoff_tilde_gauss_compare :
         (by dsimp only [C_all, c_tot, U_step]; ring)
   obtain ⟨hcard_all, hcard_diag⟩ := card_upperTri_and_diag hN e
   let diagIdx : Finset ℕ := (Finset.range (Fintype.card (GoeUpTri N))).filter fun γ ↦
-    if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 else False
+    if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2 else False
   have hsum_diag : ∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)),
       (if h : γ < Fintype.card (GoeUpTri N) then
-        (if (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) else 0) ≤
+        (if (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) else 0) ≤
       (N : ℝ) * ((N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ) := by
     have heq : ∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)),
         (if h : γ < Fintype.card (GoeUpTri N) then
-          (if (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) else 0) =
+          (if (e ⟨γ, h⟩).val.1 =
+              (e ⟨γ, h⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0) else 0) =
         ∑ _γ ∈ diagIdx, ((N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ) := by
       dsimp only [diagIdx]; rw [Finset.sum_filter]
       exact Finset.sum_congr rfl fun γ hγ ↦ by simp only [Finset.mem_range.mp hγ, ↓reduceDIte]
@@ -1132,14 +1135,14 @@ theorem edgeCutoff_tilde_gauss_compare :
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)), (200 * C_all * c_tot ^ 5 *
             (U_step + if h : γ < Fintype.card (GoeUpTri N) then
-              (if (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0)
+              (if (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0)
               else 0)) :=
           Finset.sum_le_sum fun γ hγ ↦ by
             have hlt := Finset.mem_range.mp hγ; simp only [hlt, ↓reduceDIte]; exact hstep γ hlt
       _ = 200 * C_all * c_tot ^ 5 * ((Fintype.card (GoeUpTri N) : ℝ) * U_step +
             ∑ γ ∈ Finset.range (Fintype.card (GoeUpTri N)),
               (if h : γ < Fintype.card (GoeUpTri N) then
-                (if (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0)
+                (if (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2 then (N : ℝ) ^ (-(3 : ℝ) / 2) * Ψ else 0)
                 else 0)) := by
           rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
             nsmul_eq_mul]

@@ -54,6 +54,11 @@ codimension-one sharpness witnesses:
   `ProbabilityTheory.measure_not_posDef_transpose_mul_stdGaussianMatrix_eq_zero`.
 * `ProbabilityTheory.exists_nontrivial_gaussian_subspace_embedding_witness`,
   `ProbabilityTheory.measureReal_subspace_embedding_sub_one_le`.
+
+## References
+
+* Ryota Nozawa, Pierre-Louis Poirion, Akiko Takeda, *Randomized subspace gradient method for
+  constrained optimization*, arXiv:2307.03335 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,26 +359,27 @@ section SubspaceEmbedding
 private def subspaceDistortionLin {d n : ℕ} (V : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (P : Matrix (Fin d) (Fin n) ℝ) : V →ₗ[ℝ] V where
   toFun x :=
-    let z : EuclideanSpace ℝ (Fin n) := (1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.1 - x.1
+    let z : EuclideanSpace ℝ (Fin n) := (1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.val - x.val
     ⟨V.starProjection z, Submodule.starProjection_apply_mem V z⟩
   map_add' x y := by
     apply Subtype.ext; simp only [Submodule.coe_add, map_add, smul_add, add_sub_add_comm]
   map_smul' c x := by
     apply Subtype.ext
-    change V.starProjection ((1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin (c • x.1) - c • x.1) =
-      c • V.starProjection ((1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.1 - x.1)
+    change V.starProjection ((1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin (c • x.val) - c • x.val) =
+      c • V.starProjection ((1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.val - x.val)
     rw [map_smul, smul_comm (1 / (d : ℝ)) c, ← smul_sub, map_smul]
 
 private lemma inner_subspaceDistortionLin {d n : ℕ} (V : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (P : Matrix (Fin d) (Fin n) ℝ) (x y : V) :
     ⟪subspaceDistortionLin V P x, y⟫_ℝ =
-      (1 / (d : ℝ)) * ⟪WithLp.toLp 2 (P *ᵥ x.1.ofLp), WithLp.toLp 2 (P *ᵥ y.1.ofLp)⟫_ℝ -
-        ⟪x.1, y.1⟫_ℝ := by
-  set z : EuclideanSpace ℝ (Fin n) := (1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.1 - x.1
-  have h0 : ⟪z - V.starProjection z, y.1⟫_ℝ = 0 :=
-    (Submodule.mem_orthogonal' V _).mp (Submodule.sub_starProjection_mem_orthogonal z) y.1 y.2
+      (1 / (d : ℝ)) * ⟪WithLp.toLp 2 (P *ᵥ x.val.ofLp), WithLp.toLp 2 (P *ᵥ y.val.ofLp)⟫_ℝ -
+        ⟪x.val, y.val⟫_ℝ := by
+  set z : EuclideanSpace ℝ (Fin n) := (1 / (d : ℝ)) • (Pᵀ * P).toEuclideanLin x.val - x.val
+  have h0 : ⟪z - V.starProjection z, y.val⟫_ℝ = 0 :=
+    (Submodule.mem_orthogonal' V _).mp
+        (Submodule.sub_starProjection_mem_orthogonal z) y.val y.property
   rw [inner_sub_left, sub_eq_zero] at h0
-  change ⟪V.starProjection z, y.1⟫_ℝ = _
+  change ⟪V.starProjection z, y.val⟫_ℝ = _
   rw [← h0]; dsimp only [z]
   rw [inner_sub_left, inner_smul_left, RCLike.conj_to_real]
   congr 1; congr 1
@@ -388,7 +394,7 @@ private lemma inner_subspaceDistortionLin {d n : ℕ} (V : Submodule ℝ (Euclid
 private lemma inner_subspaceDistortionLin_self {d n : ℕ}
     (V : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (P : Matrix (Fin d) (Fin n) ℝ) (w : V) :
     ⟪subspaceDistortionLin V P w, w⟫_ℝ =
-      (1 / (d : ℝ)) * ‖WithLp.toLp 2 (P *ᵥ w.1.ofLp)‖ ^ 2 - ‖w.1‖ ^ 2 := by
+      (1 / (d : ℝ)) * ‖WithLp.toLp 2 (P *ᵥ w.val.ofLp)‖ ^ 2 - ‖w.val‖ ^ 2 := by
   rw [inner_subspaceDistortionLin, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
 
 private lemma isClosed_subspaceGoodEvent (d : ℕ) {n : ℕ} (ε : ℝ)
@@ -427,8 +433,8 @@ theorem measureReal_subspace_norm_sq_stdGaussianMatrix_bad_le {d n : ℕ} (hd : 
   have hd_real : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega))
   obtain ⟨N, hNs, _, hNcard, hNquad⟩ := exists_finset_sphere_quarter_net_quadForm V
   let badVec (u : V) : Set (Matrix (Fin d) (Fin n) ℝ) :=
-    {P | ‖WithLp.toLp 2 (P *ᵥ u.1.ofLp)‖ ^ 2 < (1 - ε / 2) * (d : ℝ) * ‖u.1‖ ^ 2 ∨
-      (1 + ε / 2) * (d : ℝ) * ‖u.1‖ ^ 2 < ‖WithLp.toLp 2 (P *ᵥ u.1.ofLp)‖ ^ 2}
+    {P | ‖WithLp.toLp 2 (P *ᵥ u.val.ofLp)‖ ^ 2 < (1 - ε / 2) * (d : ℝ) * ‖u.val‖ ^ 2 ∨
+      (1 + ε / 2) * (d : ℝ) * ‖u.val‖ ^ 2 < ‖WithLp.toLp 2 (P *ᵥ u.val.ofLp)‖ ^ 2}
   have hsub :
       {P : Matrix (Fin d) (Fin n) ℝ |
         ¬ ∀ v ∈ V,
@@ -445,17 +451,17 @@ theorem measureReal_subspace_norm_sq_stdGaussianMatrix_bad_le {d n : ℕ} (hd : 
     have hsymm : ∀ x y : V,
         ⟪subspaceDistortionLin V P x, y⟫_ℝ = ⟪x, subspaceDistortionLin V P y⟫_ℝ := fun x y ↦ by
       rw [real_inner_comm (subspaceDistortionLin V P y) x, inner_subspaceDistortionLin,
-        inner_subspaceDistortionLin, real_inner_comm (WithLp.toLp 2 (P *ᵥ y.1.ofLp)) _,
-        real_inner_comm y.1 x.1]
+        inner_subspaceDistortionLin, real_inner_comm (WithLp.toLp 2 (P *ᵥ y.val.ofLp)) _,
+        real_inner_comm y.val x.val]
     have hN_bound : ∀ u ∈ N, |⟪subspaceDistortionLin V P u, u⟫_ℝ| ≤ ε / 2 := fun u hu ↦ by
       obtain ⟨hlow, hhigh⟩ := hnot u hu
-      have hu_norm : ‖u.1‖ = 1 := by
+      have hu_norm : ‖u.val‖ = 1 := by
         simpa only [Submodule.norm_coe] using mem_sphere_zero_iff_norm.mp (hNs hu)
       rw [hu_norm, one_pow, mul_one] at hlow hhigh
       rw [inner_subspaceDistortionLin_self, hu_norm, one_pow, one_div]
-      have hlow' : 1 - ε / 2 ≤ (d : ℝ)⁻¹ * ‖WithLp.toLp 2 (P *ᵥ u.1.ofLp)‖ ^ 2 :=
+      have hlow' : 1 - ε / 2 ≤ (d : ℝ)⁻¹ * ‖WithLp.toLp 2 (P *ᵥ u.val.ofLp)‖ ^ 2 :=
         (le_inv_mul_iff₀ hd_real).mpr (by linarith)
-      have hhigh' : (d : ℝ)⁻¹ * ‖WithLp.toLp 2 (P *ᵥ u.1.ofLp)‖ ^ 2 ≤ 1 + ε / 2 :=
+      have hhigh' : (d : ℝ)⁻¹ * ‖WithLp.toLp 2 (P *ᵥ u.val.ofLp)‖ ^ 2 ≤ 1 + ε / 2 :=
         (inv_mul_le_iff₀ hd_real).mpr (by linarith)
       exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
     have hw_bound := hNquad (subspaceDistortionLin V P) hsymm hN_bound w
@@ -472,7 +478,7 @@ theorem measureReal_subspace_norm_sq_stdGaussianMatrix_bad_le {d n : ℕ} (hd : 
     _ ≤ ∑ _u ∈ N, 2 * Real.exp (-(johnsonConst / 4) * ε ^ 2 * (d : ℝ)) :=
         Finset.sum_le_sum fun u _ ↦ by
           simpa only [hexp_eq] using measureReal_norm_sq_mulVec_stdGaussianMatrix_bad_le d
-            (ε := ε / 2) (by linarith) (by linarith) u.1
+            (ε := ε / 2) (by linarith) (by linarith) u.val
     _ = (N.card : ℝ) * (2 * Real.exp (-(johnsonConst / 4) * ε ^ 2 * (d : ℝ))) := by
         simp [Finset.sum_const, nsmul_eq_mul]
     _ ≤ (9 : ℝ) ^ (Module.finrank ℝ V) *
@@ -776,21 +782,21 @@ theorem measure_not_injective_mulVec_stdGaussianMatrix_eq_zero {d q : ℕ} (hqd 
     have hmd : m ≤ d := by omega
     have h1m : 1 + m = m + 1 := by omega
     let perm : Matrix (Fin (m + 1)) (Fin (1 + m)) ℝ :=
-      Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+      Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
     have hperm : permᵀ * perm = 1 := by
       ext j₁ j₂
       simp only [perm, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
       by_cases hjj : j₁ = j₂
       · subst hjj
-        let i₀ : Fin (m + 1) := ⟨j₁.1, by omega⟩
+        let i₀ : Fin (m + 1) := ⟨j₁.val, by omega⟩
         rw [Finset.sum_eq_single i₀]
         · simp [i₀]
-        · intro i _ hi; simp [show i.1 ≠ j₁.1 from fun hv ↦ hi (Fin.ext hv)]
+        · intro i _ hi; simp [show i.val ≠ j₁.val from fun hv ↦ hi (Fin.ext hv)]
         · intro hi₀; exact absurd (Finset.mem_univ i₀) hi₀
       · rw [Matrix.one_apply_ne hjj]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
-        have hval : j₁.1 ≠ j₂.1 := fun hv ↦ hjj (Fin.ext hv)
-        by_cases hi1 : i.1 = j₁.1 <;> simp [hi1, hval]
+        have hval : j₁.val ≠ j₂.val := fun hv ↦ hjj (Fin.ext hv)
+        by_cases hi1 : i.val = j₁.val <;> simp [hi1, hval]
     let recombine : EuclideanSpace ℝ (Fin d) × Matrix (Fin d) (Fin m) ℝ →
         Matrix (Fin d) (Fin (1 + m)) ℝ :=
       fun p ↦ Matrix.of fun i j ↦ Fin.addCases (fun _ : Fin 1 ↦ p.1 i) (fun k ↦ p.2 i k) j
@@ -840,10 +846,10 @@ theorem measure_not_injective_mulVec_stdGaussianMatrix_eq_zero {d q : ℕ} (hqd 
         refine ⟨w ∘ Fin.cast h1m, ?_⟩
         ext i
         simp only [perm, Matrix.mulVec, dotProduct, Matrix.of_apply, Function.comp_apply]
-        let j₀ : Fin (1 + m) := ⟨i.1, by omega⟩
+        let j₀ : Fin (1 + m) := ⟨i.val, by omega⟩
         rw [Finset.sum_eq_single j₀]
         · simp [j₀]
-        · intro j _ hj; simp [show i.1 ≠ j.1 from fun hv ↦ hj (Fin.ext hv.symm)]
+        · intro j _ hj; simp [show i.val ≠ j.val from fun hv ↦ hj (Fin.ext hv.symm)]
         · intro hj₀; exact absurd (Finset.mem_univ j₀) hj₀
       obtain ⟨u', hu'⟩ := hperm_surj u
       obtain ⟨v', hv'⟩ := hperm_surj v
@@ -1027,7 +1033,7 @@ theorem exists_nontrivial_gaussian_subspace_embedding_witness :
   have he1 : (5 / 2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have he5 : (36 : ℝ) ≤ Real.exp 5 := by
     have hpow := pow_le_pow_left₀ (by norm_num) he1 5
-    have hexp5 : (Real.exp 1) ^ 5 = Real.exp 5 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp5 : (Real.exp 1) ^ 5 = Real.exp 5 := by rw [← exp_natCast_mul]; norm_num
     linarith [show (36 : ℝ) ≤ (5 / 2 : ℝ) ^ 5 by norm_num]
   have hexp_le : Real.exp (-(johnsonConst / 4) * (1 / 2 : ℝ) ^ 2 * ((1000 : ℕ) : ℝ)) ≤ 1 / 36 := by
     have harg : -(johnsonConst / 4) * (1 / 2 : ℝ) ^ 2 * ((1000 : ℕ) : ℝ) ≤ -5 := by
@@ -1132,7 +1138,7 @@ standard coordinates of `ℝ^n`, the probability under `stdGaussianMatrix d n` t
 `(1 / 2) * d * ‖G *ᵥ w‖₂² ≤ ‖(P * G) *ᵥ w‖₂²` holds for all `w : Fin (d - 1) → ℝ` is at most
 `4 / d` (in particular strictly below `1 / 2`). -/
 theorem measureReal_subspace_embedding_sub_one_le {d n : ℕ} (hd : 9 ≤ d) (hn : d - 1 ≤ n) :
-    let G : Matrix (Fin n) (Fin (d - 1)) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+    let G : Matrix (Fin n) (Fin (d - 1)) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
     (stdGaussianMatrix d n).real
         {P : Matrix (Fin d) (Fin n) ℝ |
           ∀ w : Fin (d - 1) → ℝ,
@@ -1150,15 +1156,15 @@ theorem measureReal_subspace_embedding_sub_one_le {d n : ℕ} (hd : 9 ≤ d) (hn
       Matrix.of_apply, Fin.val_cast]
     by_cases hjj : j₁ = j₂
     · subst hjj
-      let i₀ : Fin n := ⟨j₁.1, lt_of_lt_of_le (by omega) hn⟩
+      let i₀ : Fin n := ⟨j₁.val, lt_of_lt_of_le (by omega) hn⟩
       rw [Finset.sum_eq_single i₀]
       · simp [i₀]
-      · intro i _ hi; simp [show i.1 ≠ j₁.1 from fun hv ↦ hi (Fin.ext hv)]
+      · intro i _ hi; simp [show i.val ≠ j₁.val from fun hv ↦ hi (Fin.ext hv)]
       · intro hi₀; exact absurd (Finset.mem_univ i₀) hi₀
     · rw [Matrix.one_apply_ne hjj]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hval : j₁.1 ≠ j₂.1 := fun hv ↦ hjj (Fin.ext hv)
-      by_cases hi1 : i.1 = j₁.1 <;> simp [hi1, hval]
+      have hval : j₁.val ≠ j₂.val := fun hv ↦ hjj (Fin.ext hv)
+      by_cases hi1 : i.val = j₁.val <;> simp [hi1, hval]
   have hG'_norm : ∀ w' : Fin (1 + m) → ℝ,
       ‖WithLp.toLp 2 (G' *ᵥ w')‖ ^ 2 = ‖WithLp.toLp 2 w'‖ ^ 2 := fun w' ↦ by
     have hdot : (G' *ᵥ w') ⬝ᵥ (G' *ᵥ w') = ((G'ᵀ * G') *ᵥ w') ⬝ᵥ w' := by

@@ -64,6 +64,11 @@ independent linear functionals and finite-field trace systems, built on
   `InformationTheory.not_isGriesmerCode_span_two_coords_zmod_two_fin_three`,
   `LinearMap.card_filter_pi_zmod_two_fin_three_eq`,
   `LinearMap.card_filter_pi_dependent_ne_pow`.
+
+## References
+
+* Hongwei Zhu, Minjia Shi, *The b-symbol weight hierarchy of the Kasami codes*, arXiv:2112.04019
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -131,7 +136,7 @@ theorem griesmerBound_le_generalizedHammingWeight [Fintype F] [DecidableEq F]
     have hx0 : x ≠ 0 := fun h0 ↦ hy0 (funext fun j ↦ by rw [← hxy j, h0]; rfl)
     have hwt : hammingNorm x = hammingNorm y := by
       rw [hammingNorm, hammingNorm]
-      refine (Finset.card_bij (fun j _ ↦ j.1)
+      refine (Finset.card_bij (fun j _ ↦ j.val)
         (fun j hj ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
           rwa [hxy j])
@@ -344,13 +349,13 @@ theorem LinearMap.natCard_fiber_pi_eq
   have hrn := T.finrank_range_add_finrank_ker
   rw [hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_eq_nat_card] at hrn
   have heq : LinearMap.ker T ≃ {x : V // ∀ i, f i x = c i} :=
-    { toFun := fun x ↦ ⟨x.1 + x₀, fun i ↦ by
-        have hker_i : f i x.1 = 0 := congrFun (LinearMap.mem_ker.mp x.2) i
+    { toFun := fun x ↦ ⟨x.val + x₀, fun i ↦ by
+        have hker_i : f i x.val = 0 := congrFun (LinearMap.mem_ker.mp x.property) i
         have hx₀_i : f i x₀ = c i := congrFun hx₀ i
         rw [map_add, hker_i, zero_add, hx₀_i]⟩
-      invFun := fun y ↦ ⟨y.1 - x₀, LinearMap.mem_ker.mpr (funext fun i ↦ by
+      invFun := fun y ↦ ⟨y.val - x₀, LinearMap.mem_ker.mpr (funext fun i ↦ by
         have hx₀_i : f i x₀ = c i := congrFun hx₀ i
-        simp [T, y.2 i, hx₀_i])⟩
+        simp [T, y.property i, hx₀_i])⟩
       left_inv := fun _ ↦ Subtype.ext (add_sub_cancel_right _ _)
       right_inv := fun _ ↦ Subtype.ext (sub_add_cancel _ _) }
   have hcard_ker : Nat.card (LinearMap.ker T) =

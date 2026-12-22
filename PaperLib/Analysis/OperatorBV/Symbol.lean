@@ -58,6 +58,11 @@ coefficients). We verify $\mathbb{C}$-ellipticity for `fullGradSymbol`, `symmGra
   `OperatorBV.isEllipticSymbol_dbarSymbol`, `OperatorBV.not_isCEllipticSymbol_dbarSymbol`,
   `OperatorBV.not_isCancellingSymbol_dbarSymbol`, `OperatorBV.not_isCEllipticSymbol_zero`:
   canonical witnesses and sharpness counterexamples.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ private theorem finsupp_sum_apply {ι : Type*} (s : Finset ι) (f : ι → ι �
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.coe_add, Pi.add_apply, ih, Finset.sum_insert ha]
+    rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih, Finset.sum_insert ha]
 
 private def basisComplexEquiv {M ι : Type*} [AddCommGroup M] [Module ℝ M] [Fintype ι]
     (b : Module.Basis ι ℝ M) : Complexification M ≃ₗ[ℂ] (ι → ℂ) where
@@ -447,8 +452,10 @@ private theorem augMatrix_det_submatrix_eq_zero_of_mem_range {K : Type*} [Field 
     have hwi : w i = ∑ j : Fin N, M i j * v j := (congrFun hv i).symm
     rw [hwi, Finset.sum_mul, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
-  have hrank : (augMatrix M w).rank ≤ N :=
-    (Submodule.finrank_mono hle).trans (by rw [← Matrix.rank]; simpa using M.rank_le_card_width)
+  have hrank : (augMatrix M w).rank ≤ N := by
+    rw [← Matrix.finrank_range_mulVecLin]
+    exact (Submodule.finrank_mono hle).trans
+      (by rw [Matrix.finrank_range_mulVecLin]; simpa using M.rank_le_card_width)
   exact (Matrix.rank_le_iff_forall_det_submatrix_eq_zero.1 hrank) r c
 
 private theorem mem_range_of_mulVec_injective_of_augMatrix_det_eq_zero {K : Type*} [Field K]
@@ -462,8 +469,11 @@ private theorem mem_range_of_mulVec_injective_of_augMatrix_det_eq_zero {K : Type
   have hle : LinearMap.range M.mulVecLin ≤ LinearMap.range (augMatrix M w).mulVecLin := by
     rintro _ ⟨v, rfl⟩; refine ⟨Sum.elim v 0, ?_⟩
     ext i; simp [Matrix.mulVec, dotProduct, augMatrix, Fintype.sum_sum_type]
-  rw [Submodule.eq_of_le_of_finrank_eq hle
-    (le_antisymm (Submodule.finrank_mono hle) (haug.trans hM_rank.ge))]
+  have hfin : Module.finrank K (LinearMap.range (augMatrix M w).mulVecLin) ≤
+      Module.finrank K (LinearMap.range M.mulVecLin) := by
+    rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin]
+    exact haug.trans hM_rank.ge
+  rw [Submodule.eq_of_le_of_finrank_eq hle (le_antisymm (Submodule.finrank_mono hle) hfin)]
   exact ⟨Sum.elim 0 (fun _ ↦ 1),
     by ext i; simp [Matrix.mulVec, dotProduct, augMatrix, Fintype.sum_sum_type]⟩
 
@@ -596,7 +606,7 @@ private theorem aug_mv_minor_eq_zero {E V W : Type*}
     _ isOpen_compl_singleton hne_set
   have hξ : ∑ i, x i • bE i ≠ 0 := fun h0 ↦ hx0 (funext fun i ↦ by
     have hr := congrArg (fun u ↦ bE.repr u i) h0
-    simp only [map_sum, map_smul, bE.repr_self, map_zero, Finsupp.coe_zero, Pi.zero_apply] at hr
+    simp only [map_sum, map_smul, bE.repr_self, map_zero, FunLike.coe_zero, Pi.zero_apply] at hr
     rw [finsupp_sum_apply, Finset.sum_eq_single i (fun c _ hc ↦ by simp [hc]) (by simp)] at hr
     simpa using hr)
   obtain ⟨v, hv⟩ := hw (∑ i, x i • bE i) hξ
@@ -843,27 +853,27 @@ theorem isCEllipticSymbol_traceFreeSymmGradSymbol (E : Type*)
     by_contra hlam0
     let bE := stdOrthonormalBasis ℝ E
     let S := Submodule.span ℂ ({ξ, v} : Set (Complexification E))
-    have hmem : ∀ j : Fin 3, Complexification.ofReal (bE ⟨j.1, by omega⟩) ∈ S := fun j ↦ by
-      have hj := congrArg (lam⁻¹ • ·) (hpair (bE ⟨j.1, by omega⟩))
+    have hmem : ∀ j : Fin 3, Complexification.ofReal (bE ⟨j.val, by omega⟩) ∈ S := fun j ↦ by
+      have hj := congrArg (lam⁻¹ • ·) (hpair (bE ⟨j.val, by omega⟩))
       simp only [smul_add, smul_smul, inv_mul_cancel₀ hlam0, one_smul] at hj
       rw [← hj]; exact Submodule.add_mem S
         (Submodule.smul_mem S _ (Submodule.subset_span (by simp)))
         (Submodule.smul_mem S _ (Submodule.subset_span (by simp)))
-    let f : Fin 3 → S := fun j ↦ ⟨Complexification.ofReal (bE ⟨j.1, by omega⟩), hmem j⟩
+    let f : Fin 3 → S := fun j ↦ ⟨Complexification.ofReal (bE ⟨j.val, by omega⟩), hmem j⟩
     have hli : LinearIndependent ℂ f := Fintype.linearIndependent_iff.2 fun c hc j ↦ by
-      have hc' : ∑ i : Fin 3, c i • Complexification.ofReal (bE ⟨i.1, by omega⟩) = 0 :=
+      have hc' : ∑ i : Fin 3, c i • Complexification.ofReal (bE ⟨i.val, by omega⟩) = 0 :=
         congrArg Subtype.val hc
-      have hcoord := congrArg (fun z ↦ basisComplexEquiv bE.toBasis z ⟨j.1, by omega⟩) hc'
+      have hcoord := congrArg (fun z ↦ basisComplexEquiv bE.toBasis z ⟨j.val, by omega⟩) hc'
       simp only [map_sum, map_smul, map_zero, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         at hcoord
       have hbasis (i : Fin 3) : basisComplexEquiv bE.toBasis
-          (Complexification.ofReal (bE ⟨i.1, by omega⟩)) ⟨j.1, by omega⟩ =
+          (Complexification.ofReal (bE ⟨i.val, by omega⟩)) ⟨j.val, by omega⟩ =
           if i = j then 1 else 0 := by
         simp only [basisComplexEquiv, LinearEquiv.coe_mk, OrthonormalBasis.coe_toBasis_repr_apply,
           OrthonormalBasis.repr_apply_apply]
         by_cases hij : i = j
         · subst hij; simp [Complex.ext_iff]
-        · have hne : (⟨j.1, by omega⟩ : Fin (Module.finrank ℝ E)) ≠ ⟨i.1, by omega⟩ :=
+        · have hne : (⟨j.val, by omega⟩ : Fin (Module.finrank ℝ E)) ≠ ⟨i.val, by omega⟩ :=
             fun heq ↦ hij (Fin.ext (congrArg Fin.val heq).symm)
           simp [hij, bE.inner_eq_zero hne, Complex.ext_iff]
       simpa [hbasis] using hcoord

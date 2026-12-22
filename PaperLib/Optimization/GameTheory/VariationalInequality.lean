@@ -85,6 +85,12 @@ inequalities:
   `GameTheory.isVariationalInequalitySol_Icc_neg_iff`,
   `GameTheory.exists_ne_isVariationalInequalitySol_closedBall_neg`: nontrivial separation and
   sharpness witnesses on `EuclideanSpace ℝ (Fin 2)` and `ℝ`.
+
+## References
+
+* Ekaterina Kotliarova, Alexander Gasnikov, Evgenia Gasnikova, Demyan Yarmoshik, *Finding
+  equilibrium in two-stage traffic assignment model*, arXiv:2012.04516 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +125,7 @@ theorem hilbertProjection_mem (K : Set E) (hne : K.Nonempty) (hcomp : IsComplete
 distance from `z` to `K`. -/
 theorem norm_sub_hilbertProjection_eq_iInf (K : Set E) (hne : K.Nonempty) (hcomp : IsComplete K)
     (hconv : Convex ℝ K) (z : E) :
-    ‖z - hilbertProjection K hne hcomp hconv z‖ = ⨅ w : ↥K, ‖z - w.1‖ :=
+    ‖z - hilbertProjection K hne hcomp hconv z‖ = ⨅ w : ↥K, ‖z - w.val‖ :=
   (exists_norm_eq_iInf_of_complete_convex hne hcomp hconv z).choose_spec.2
 
 /-- Obtuse-angle variational characterization of `GameTheory.hilbertProjection`: for every `y ∈ K`,
@@ -379,7 +385,7 @@ theorem exists_isVariationalInequalitySol_of_compact_convex [FiniteDimensional �
       (continuousOn_id.sub (continuousOn_const.smul hG))
   obtain ⟨x, hx⟩ := TauCeti.brouwerFixedPoint_compactConvex hcomp hconv hne
     ⟨hmaps.restrict F K K, hF_cont.mapsToRestrict hmaps⟩
-  exact ⟨x.1, (isVariationalInequalitySol_iff_hilbertProjection_eq hne hcpl hconv one_pos).mpr
+  exact ⟨x.val, (isVariationalInequalitySol_iff_hilbertProjection_eq hne hcpl hconv one_pos).mpr
     (congrArg Subtype.val hx)⟩
 
 /-- For any compact subset `K` of a real inner product space `E` and any operator `G : E → E`
@@ -387,20 +393,21 @@ continuous on `K`, the solution set `{x : E | IsVariationalInequalitySol K G x}`
 theorem isCompact_setOf_isVariationalInequalitySol {K : Set E} (hcomp : IsCompact K) {G : E → E}
     (hG : ContinuousOn G K) : IsCompact {x : E | IsVariationalInequalitySol K G x} := by
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hcomp
-  let S : Set ↥K := ⋂ y : ↥K, {x : ↥K | 0 ≤ inner ℝ (G x.1) (y.1 - x.1)}
+  let S : Set ↥K := ⋂ y : ↥K, {x : ↥K | 0 ≤ inner ℝ (G x.val) (y.val - x.val)}
   have hS_closed : IsClosed S := isClosed_iInter fun y ↦
     isClosed_le continuous_const
       ((continuousOn_iff_continuous_domRestrict.mp hG).inner
-        (continuous_const.sub continuous_subtype_val))
+        (continuous_const.sub continuous_subtypeVal))
   have hS_img : Subtype.val '' S = {x : E | IsVariationalInequalitySol K G x} := by
     ext x
     simp only [S, Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq,
       isVariationalInequalitySol_iff, Subtype.exists]
-    refine ⟨fun ⟨w, hw, hforall, hwx⟩ ↦ ?_, fun ⟨hxK, hvi⟩ ↦ ⟨x, hxK, fun y ↦ hvi y.1 y.2, rfl⟩⟩
+    refine ⟨fun ⟨w, hw, hforall, hwx⟩ ↦ ?_, fun ⟨hxK, hvi⟩ ↦ ⟨x, hxK, fun y ↦ hvi y.val y.property,
+      rfl⟩⟩
     subst hwx
     exact ⟨hw, fun y hy ↦ hforall ⟨y, hy⟩⟩
   rw [← hS_img]
-  exact hS_closed.isCompact.image continuous_subtype_val
+  exact hS_closed.isCompact.image continuous_subtypeVal
 
 /-- Uniqueness of variational inequality solutions for strictly monotone operators: if `G` is
 strictly monotone on `K`, any two solutions `x₁, x₂` of `VI(K, G)` are equal. -/
@@ -501,7 +508,8 @@ theorem existsUnique_isVariationalInequalitySol_of_stronglyMonotone {K : Set E} 
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm,
       Set.MapsTo.val_restrict_apply, Set.MapsTo.val_restrict_apply]
     dsimp only [T, c, γ]
-    exact norm_hilbertProjection_sub_smul_le hne hcomp hconv hα hL hstrong hlip u.2 v.2
+    exact norm_hilbertProjection_sub_smul_le hne hcomp hconv hα hL hstrong hlip u.property
+      v.property
   have hcontract : ContractingWith c (hsf.restrict T K K) := ⟨hc_lt, hlip_T⟩
   have ⟨x₀, hx₀⟩ := hne
   obtain ⟨x_star, -, hx_fix, -, -⟩ :=

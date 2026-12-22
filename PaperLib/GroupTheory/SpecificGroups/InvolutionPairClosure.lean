@@ -58,6 +58,8 @@ unconditionally under standard Lean axioms:
   Sections 2–5, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Springer-Verlag, 1977, Ch. I, §1
   and Ch. IV (Infinite Dihedral Group), ISBN 3-540-07642-5.
+* Ruslan Skuratovskii, *On minimal involutive generic sets of Extended Special Linear group
+  $ESL_n(\mathbb{F}_p)$*, arXiv:2608.12643 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -194,8 +196,8 @@ theorem isSolvable_closure_triple_involutions_of_commute {a b c : G} (ha : a ^ 2
   -- Step 3: Both `K` and `C` are solvable, hence `K × C` and `⟨a, b, c⟩` are solvable.
   have : IsSolvable K := isSolvable_closure_pair_involutions ha hb
   have : IsSolvable C := isSolvable_of_comm fun x y ↦ by
-    rcases Subgroup.mem_zpowers_iff.mp x.2 with ⟨m₁, hm₁⟩
-    rcases Subgroup.mem_zpowers_iff.mp y.2 with ⟨m₂, hm₂⟩
+    rcases Subgroup.mem_zpowers_iff.mp x.property with ⟨m₁, hm₁⟩
+    rcases Subgroup.mem_zpowers_iff.mp y.property with ⟨m₂, hm₂⟩
     ext
     simp only [Subgroup.coe_mul, ← hm₁, ← hm₂, ← zpow_add, add_comm m₁ m₂]
   have : IsSolvable ↥ψ.range :=

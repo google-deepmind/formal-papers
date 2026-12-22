@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.Analysis.Complex.Harmonic.MeanValue
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
@@ -37,6 +38,11 @@ subharmonic functions (`TauCeti.SubharmonicOn`) on open subsets of `ℂ` under s
   holomorphic `f`.
 * `Complex.subharmonicOn_norm_rpow`: subharmonicity of `z ↦ ‖f z‖ ^ p` for holomorphic `f` and
   `p > 0`.
+
+## References
+
+* Greg Markowsky, Clayton McDonald, *Complex analytic proofs of two probabilistic theorems*,
+  arXiv:2511.03872 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -541,7 +547,7 @@ theorem subharmonicOn_norm_rpow {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     have hg_sq : ∀ z ∈ ball z₀ R, ‖g z‖ ^ 2 = ‖f z‖ ^ p := fun z hz ↦ by
       have hre : (((p / 2 : ℝ) : ℂ) * L z).re = (p / 2) * (L z).re := by simp
       have hnorm_f : ‖f z‖ = Real.exp (L z).re := by rw [← hL_exp z hz, Complex.norm_exp]
-      rw [Complex.norm_exp, hre, hnorm_f, ← Real.exp_nat_mul, ← Real.exp_mul]
+      rw [Complex.norm_exp, hre, hnorm_f, ← Real.exp_natCast_mul, ← Real.exp_mul]
       congr 1; ring
     refine le_setAverage_of_circleAverage_le hR
       ((hf.continuousOn.norm.rpow_const fun _ _ ↦ Or.inr hp.le).mono hR_U) fun r hr ↦ ?_

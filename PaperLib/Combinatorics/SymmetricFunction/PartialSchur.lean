@@ -165,11 +165,11 @@ diagram fitting inside the `c × (d - c)` box when `c ≤ d`. -/
 private def toOrderEmbOfBox {c d : ℕ} (hcd : c ≤ d)
     (μ : {μ : YoungDiagram // μ.colLen 0 ≤ c ∧ μ.rowLen 0 ≤ d - c}) : Fin c ↪o Fin d :=
   OrderEmbedding.ofStrictMono
-    (fun j : Fin c ↦ ⟨μ.1.betaNumber c j.rev, betaNumber_rev_lt_of_box hcd μ.2.2 j⟩)
+    (fun j : Fin c ↦ ⟨μ.val.betaNumber c j.rev, betaNumber_rev_lt_of_box hcd μ.property.2 j⟩)
     (by
       intro a b hab
-      change μ.1.betaNumber c a.rev < μ.1.betaNumber c b.rev
-      exact μ.1.betaNumber_lt_betaNumber (Fin.rev_lt_rev.mpr hab) a.rev.isLt)
+      change μ.val.betaNumber c a.rev < μ.val.betaNumber c b.rev
+      exact μ.val.betaNumber_lt_betaNumber (Fin.rev_lt_rev.mpr hab) a.rev.isLt)
 
 /-- Explicit bijection between strictly increasing maps `z : Fin c ↪o Fin d` and Young diagrams
 fitting inside the `c × (d - c)` box (`μ.colLen 0 ≤ c ∧ μ.rowLen 0 ≤ d - c`), assuming `c ≤ d`.
@@ -183,12 +183,12 @@ def orderEmbEquivBox {c d : ℕ} (hcd : c ≤ d) :
     change (ofOrderEmb z).betaNumber c j.rev = (z j : ℕ)
     rw [betaNumber_ofOrderEmb, Fin.rev_rev]
   right_inv μ := by
-    refine Subtype.ext (eq_of_betaNumber_eq (colLen_ofOrderEmb_le _) μ.2.1 fun i hi ↦ ?_)
+    refine Subtype.ext (eq_of_betaNumber_eq (colLen_ofOrderEmb_le _) μ.property.1 fun i hi ↦ ?_)
     have h := betaNumber_ofOrderEmb (toOrderEmbOfBox hcd μ) ⟨i, hi⟩
     change (ofOrderEmb (toOrderEmbOfBox hcd μ)).betaNumber c (⟨i, hi⟩ : Fin c) =
-      μ.1.betaNumber c (⟨i, hi⟩ : Fin c)
+      μ.val.betaNumber c (⟨i, hi⟩ : Fin c)
     rw [h]
-    change μ.1.betaNumber c (⟨i, hi⟩ : Fin c).rev.rev = μ.1.betaNumber c (⟨i, hi⟩ : Fin c)
+    change μ.val.betaNumber c (⟨i, hi⟩ : Fin c).rev.rev = μ.val.betaNumber c (⟨i, hi⟩ : Fin c)
     rw [Fin.rev_rev]
 
 @[simp]
@@ -198,7 +198,7 @@ theorem orderEmbEquivBox_apply_coe {c d : ℕ} (hcd : c ≤ d) (z : Fin c ↪o F
 @[simp]
 theorem orderEmbEquivBox_symm_apply_val {c d : ℕ} (hcd : c ≤ d)
     (μ : {μ : YoungDiagram // μ.colLen 0 ≤ c ∧ μ.rowLen 0 ≤ d - c}) (j : Fin c) :
-    ((orderEmbEquivBox hcd).symm μ j : ℕ) = μ.1.betaNumber c j.rev := (rfl)
+    ((orderEmbEquivBox hcd).symm μ j : ℕ) = μ.val.betaNumber c j.rev := (rfl)
 
 end YoungDiagram
 
@@ -415,10 +415,10 @@ theorem rename_schurPolyOn_of_perm {R : Type*} [CommSemiring R] {ι : Type*} [Li
     (J : Finset ι) (μ : YoungDiagram) (π : Equiv.Perm ι) (hπ : ∀ i, π i ∈ J ↔ i ∈ J) :
     rename π (schurPolyOn R J μ) = schurPolyOn R J μ := by
   let e : Equiv.Perm J :=
-    { toFun := fun x ↦ ⟨π x.1, (hπ x.1).mpr x.2⟩
-      invFun := fun x ↦ ⟨π.symm x.1, (hπ (π.symm x.1)).mp (by simp [x.2])⟩
-      left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (π.apply_symm_apply x.1) }
+    { toFun := fun x ↦ ⟨π x.val, (hπ x.val).mpr x.property⟩
+      invFun := fun x ↦ ⟨π.symm x.val, (hπ (π.symm x.val)).mp (by simp [x.property])⟩
+      left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (π.apply_symm_apply x.val) }
   let τ : Equiv.Perm (Fin J.card) :=
     (J.orderIsoOfFin rfl).toEquiv.trans (e.trans (J.orderIsoOfFin rfl).toEquiv.symm)
   have hcomp : (⇑π ∘ ⇑(J.orderEmbOfFin rfl)) = ⇑(J.orderEmbOfFin rfl) ∘ ⇑τ := by
@@ -519,7 +519,7 @@ private theorem blockIndex_eq_of_mem {ι κ : Type*} [Fintype ι] [Fintype κ] [
 
 private theorem perm_val_congr {ι κ : Type*} {P : κ → Finset ι}
     (τ : ∀ k : κ, Equiv.Perm (P k)) {k₁ k₂ : κ} (hk : k₁ = k₂)
-    (x : P k₁) (y : P k₂) (hxy : x.1 = y.1) :
+    (x : P k₁) (y : P k₂) (hxy : x.val = y.val) :
     (τ k₁ x : ι) = (τ k₂ y : ι) := by
   subst hk
   exact congrArg Subtype.val (congrArg (τ k₁) (Subtype.ext hxy))
@@ -531,32 +531,33 @@ noncomputable def blockPreservingSubgroupEquiv {ι κ : Type*} [Fintype ι] [Fin
     {P : κ → Finset ι} (hP : IsOrderedSetPartition P) :
     blockPreservingSubgroup P ≃* ∀ k : κ, Equiv.Perm (P k) where
   toFun π k :=
-    { toFun := fun x ↦ ⟨π.1 x.1, (π.2 k x.1).mpr x.2⟩
-      invFun := fun x ↦ ⟨π.1.symm x.1, (π.2 k (π.1.symm x.1)).mp (by simp [x.2])⟩
-      left_inv := fun x ↦ Subtype.ext (π.1.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (π.1.apply_symm_apply x.1) }
+    { toFun := fun x ↦ ⟨π.val x.val, (π.property k x.val).mpr x.property⟩
+      invFun := fun x ↦ ⟨π.val.symm x.val,
+        (π.property k (π.val.symm x.val)).mp (by simp [x.property])⟩
+      left_inv := fun x ↦ Subtype.ext (π.val.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (π.val.apply_symm_apply x.val) }
   invFun τ :=
-    ⟨{ toFun := fun i ↦ (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).1
-       invFun := fun i ↦ ((τ (blockIndex hP i)).symm ⟨i, mem_blockIndex hP i⟩).1
+    ⟨{ toFun := fun i ↦ (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).val
+       invFun := fun i ↦ ((τ (blockIndex hP i)).symm ⟨i, mem_blockIndex hP i⟩).val
        left_inv := fun i ↦ by
          let y := τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩
-         have hk : blockIndex hP y.1 = blockIndex hP i := blockIndex_eq_of_mem hP y.2
-         have h := perm_val_congr (fun k ↦ (τ k).symm) hk ⟨y.1, mem_blockIndex hP y.1⟩ y rfl
+         have hk : blockIndex hP y.val = blockIndex hP i := blockIndex_eq_of_mem hP y.property
+         have h := perm_val_congr (fun k ↦ (τ k).symm) hk ⟨y.val, mem_blockIndex hP y.val⟩ y rfl
          simpa [y] using h
        right_inv := fun i ↦ by
          let y := (τ (blockIndex hP i)).symm ⟨i, mem_blockIndex hP i⟩
-         have hk : blockIndex hP y.1 = blockIndex hP i := blockIndex_eq_of_mem hP y.2
-         have h := perm_val_congr τ hk ⟨y.1, mem_blockIndex hP y.1⟩ y rfl
+         have hk : blockIndex hP y.val = blockIndex hP i := blockIndex_eq_of_mem hP y.property
+         have h := perm_val_congr τ hk ⟨y.val, mem_blockIndex hP y.val⟩ y rfl
          simpa [y] using h },
      fun k i ↦ by
        constructor
        · intro h
          have hk : blockIndex hP i = k :=
-           hP.eq_of_mem (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).2 h
+           hP.eq_of_mem (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).property h
          exact hk ▸ mem_blockIndex hP i
        · intro h
          have hk : blockIndex hP i = k := blockIndex_eq_of_mem hP h
-         exact hk ▸ (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).2⟩
+         exact hk ▸ (τ (blockIndex hP i) ⟨i, mem_blockIndex hP i⟩).property⟩
   left_inv π := by
     refine Subtype.ext (Equiv.ext fun i ↦ ?_)
     rfl
@@ -573,13 +574,13 @@ noncomputable def blockPreservingSubgroupEquiv {ι κ : Type*} [Fintype ι] [Fin
 theorem blockPreservingSubgroupEquiv_apply_val {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] {P : κ → Finset ι} (hP : IsOrderedSetPartition P)
     (π : blockPreservingSubgroup P) (k : κ) (x : P k) :
-    (blockPreservingSubgroupEquiv hP π k x : ι) = π.1 x.1 := (rfl)
+    (blockPreservingSubgroupEquiv hP π k x : ι) = π.val x.val := (rfl)
 
 @[simp]
 theorem blockPreservingSubgroupEquiv_symm_apply {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] {P : κ → Finset ι} (hP : IsOrderedSetPartition P)
     (τ : ∀ k : κ, Equiv.Perm (P k)) {k : κ} (x : P k) :
-    ((blockPreservingSubgroupEquiv hP).symm τ).1 x.1 = (τ k x : ι) := by
+    ((blockPreservingSubgroupEquiv hP).symm τ).val x.val = (τ k x : ι) := by
   have h := congrArg (fun f ↦ (f k x : ι)) ((blockPreservingSubgroupEquiv hP).apply_symm_apply τ)
   exact h
 
@@ -673,16 +674,17 @@ private theorem eval_diagramSchurPoly_oneBox {R : Type*} [CommSemiring R] (x : F
        exact v.isLt⟩
   have hbij : Function.Bijective Tval := by
     refine ⟨fun v₁ v₂ h ↦ ?_, fun T ↦ ?_⟩
-    · have h0 : (Tval v₁).1 0 0 = (Tval v₂).1 0 0 := congrArg (fun S : BoundedSSYT 2 μ ↦ S.1 0 0) h
+    · have h0 : (Tval v₁).val 0 0 = (Tval v₂).val 0 0 :=
+      congrArg (fun S : BoundedSSYT 2 μ ↦ S.val 0 0) h
       exact Fin.ext h0
-    · refine ⟨⟨T.1 0 0, T.2 0 0 ((hmem (0, 0)).mpr rfl)⟩, ?_⟩
+    · refine ⟨⟨T.val 0 0, T.property 0 0 ((hmem (0, 0)).mpr rfl)⟩, ?_⟩
       refine Subtype.ext (_root_.SemistandardYoungTableau.ext fun i j ↦ ?_)
       by_cases hij : (i, j) = (0, 0)
       · rcases Prod.mk.inj hij with ⟨rfl, rfl⟩
         rfl
       · have hnot : (i, j) ∉ μ := fun h ↦ hij ((hmem (i, j)).mp h)
-        rw [T.1.zeros hnot]
-        change (if (i, j) = (0, 0) then T.1 0 0 else 0) = 0
+        rw [T.val.zeros hnot]
+        change (if (i, j) = (0, 0) then T.val 0 0 else 0) = 0
         simp [hij]
   have hwt : ∀ v i : Fin 2, BoundedSSYT.weight (Tval v) i = if i = v then 1 else 0 := by
     intro v i
@@ -691,7 +693,7 @@ private theorem eval_diagramSchurPoly_oneBox {R : Type*} [CommSemiring R] (x : F
       ext c
       simp [YoungDiagram.mem_cells, hmem]
     rw [hcells, Finset.filter_singleton]
-    have hT0 : (Tval v).1 0 0 = (v : ℕ) := rfl
+    have hT0 : (Tval v).val 0 0 = (v : ℕ) := rfl
     rw [hT0]
     by_cases hiv : i = v
     · subst hiv

@@ -62,6 +62,11 @@ $\mathrm{FractionRing}(\mathrm{MvPolynomial}\,\iota\,K)$:
 - `PaperLib.MvPolynomial.algebraicIndependent_fractionRingX_compl`,
   `PaperLib.MvPolynomial.algebraicIndependent_fractionRingX_finTwo_one_over_zero`: relative
   algebraic independence of complementary coordinate families over adjoined coordinate subfields.
+
+## References
+
+* Feiyang Lin, Gregg Musiker, Tomoki Nakanishi, *Two Formulas for $F$-Polynomials*,
+  arXiv:2112.11839 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

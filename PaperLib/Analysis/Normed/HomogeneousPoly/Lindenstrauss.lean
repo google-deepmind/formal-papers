@@ -30,6 +30,7 @@ on the closed unit ball of `X**` are norm-dense in `X →L[𝕜] Y`.
 * `PaperLib.ContinuousLinearMap.IsNormAttaining`,
   `PaperLib.ContinuousLinearMap.isNormAttaining_def`,
   `PaperLib.ContinuousLinearMap.isNormAttaining_iff`,
+  `PaperLib.ContinuousLinearMap.isNormAttaining_iff_mem_sphere`,
   `PaperLib.ContinuousLinearMap.isNormAttaining_zero`,
   `PaperLib.ContinuousLinearMap.IsNormAttaining.smul`: norm-attaining bounded linear operators.
 * `PaperLib.ContinuousLinearMap.exists_norm_sub_lt_and_isNormAttaining_secondAdjoint`,
@@ -118,6 +119,35 @@ theorem IsNormAttaining.smul {T : X →L[𝕜] Y} (hT : IsNormAttaining T) (c : 
     IsNormAttaining (c • T) := by
   obtain ⟨x, hx, hTx⟩ := hT; exact ⟨x, hx, by simp [norm_smul, hTx]⟩
 end IsNormAttaining
+
+section IsNormAttainingSphere
+variable {𝕜 X Y : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [Nontrivial X]
+  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- On a nontrivial normed space over `ℝ` or `ℂ`, a continuous linear map is norm-attaining
+iff it attains its operator norm on the unit sphere `Metric.sphere (0 : X) 1`. -/
+theorem isNormAttaining_iff_mem_sphere (T : X →L[𝕜] Y) :
+    IsNormAttaining T ↔ ∃ x ∈ Metric.sphere (0 : X) 1, ‖T x‖ = ‖T‖ := by
+  rw [isNormAttaining_iff]
+  refine ⟨fun ⟨x, hx_le, hTx⟩ ↦ ?_, fun ⟨x, hx, hTx⟩ ↦
+    ⟨x, (mem_sphere_zero_iff_norm.mp hx).le, hTx⟩⟩
+  by_cases hT : ‖T‖ = 0
+  · obtain ⟨v, hv⟩ := exists_ne (0 : X)
+    have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
+    refine ⟨((‖v‖⁻¹ : ℝ) : 𝕜) • v, ?_, ?_⟩
+    · simp [norm_smul, inv_mul_cancel₀ hv_pos.ne']
+    · rw [hT]
+      exact le_antisymm (by simpa [hT] using T.le_opNorm (((‖v‖⁻¹ : ℝ) : 𝕜) • v))
+        (norm_nonneg _)
+  · have hTpos : 0 < ‖T‖ := lt_of_le_of_ne (norm_nonneg T) (Ne.symm hT)
+    have h1 : ‖T‖ * 1 ≤ ‖T‖ * ‖x‖ := by
+      calc ‖T‖ * 1 = ‖T x‖ := by rw [mul_one, hTx]
+        _ ≤ ‖T‖ * ‖x‖ := T.le_opNorm x
+    exact ⟨x, mem_sphere_zero_iff_norm.mpr
+      (le_antisymm hx_le (le_of_mul_le_mul_left h1 hTpos)), hTx⟩
+
+end IsNormAttainingSphere
 
 /-! ### Lindenstrauss's theorem -/
 
@@ -251,10 +281,10 @@ private lemma exists_norm_sub_lt_and_isNormAttaining_secondAdjoint_of_norm_eq_on
         (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
           (by norm_num : (1 / 2 : ℝ) < 1)).mul_const (a ^ (3 ^ 0)))
   let build : ℕ → { L : X →L[𝕜] Y // 1 ≤ ‖L‖ } := fun k ↦ Nat.rec ⟨T, hT.ge⟩ (fun n prev ↦
-    let h := lindenstrauss_step prev.1 prev.2 (hα_pos n) (hα_le n)
-    ⟨h.choose.2.2, prev.2.trans h.choose_spec.2.2.2.2.2.2.1⟩) k
-  let Tseq : ℕ → X →L[𝕜] Y := fun k ↦ (build k).1
-  let hstep (k : ℕ) := lindenstrauss_step (build k).1 (build k).2 (hα_pos k) (hα_le k)
+    let h := lindenstrauss_step prev.val prev.property (hα_pos n) (hα_le n)
+    ⟨h.choose.2.2, prev.property.trans h.choose_spec.2.2.2.2.2.2.1⟩) k
+  let Tseq : ℕ → X →L[𝕜] Y := fun k ↦ (build k).val
+  let hstep (k : ℕ) := lindenstrauss_step (build k).val (build k).property (hα_pos k) (hα_le k)
   let x : ℕ → X := fun k ↦ (hstep k).choose.1
   let y' : ℕ → StrongDual 𝕜 Y := fun k ↦ (hstep k).choose.2.1
   have hT0 : Tseq 0 = T := rfl
@@ -426,10 +456,10 @@ noncomputable def nonNormAttainingEllOneFunctional : StrongDual ℝ (lp (fun _ :
   LinearMap.mkContinuous
     { toFun := fun x ↦ ∑' n : ℕ, ((n + 1 : ℝ) / (n + 2)) * x n
       map_add' := fun x y ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
         exact (ellOne_summable_weight_mul x).tsum_add (ellOne_summable_weight_mul y)
       map_smul' := fun c x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         rw [show (fun n : ℕ ↦ ((n + 1 : ℝ) / (n + 2)) * (c * x n)) =
             fun n : ℕ ↦ c * (((n + 1 : ℝ) / (n + 2)) * x n) by ext n; ring, tsum_mul_left] } 1
     fun x ↦ by

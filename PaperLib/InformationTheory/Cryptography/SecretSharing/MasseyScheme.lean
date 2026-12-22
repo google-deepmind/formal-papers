@@ -383,7 +383,7 @@ theorem LinearCode.isMinimalCode_one_iff_forall_isMinimalCodeword {ι K : Type*}
     rw [← hX_span, ← hY_span, coordSupport_span_singleton_eq_coe_wordSupport,
       coordSupport_span_singleton_eq_coe_wordSupport, Finset.coe_subset] at hsub
     obtain ⟨i₀, hi₀⟩ : (wordSupport x).Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr (mt wordSupport_eq_empty_iff.mp hx0)
+      Finset.ne_empty_iff_nonempty.mp (mt wordSupport_eq_empty_iff.mp hx0)
     have hyi₀ : y i₀ ≠ 0 := mem_wordSupport.mp (hsub hi₀)
     let a : K := x i₀ * (y i₀)⁻¹
     have hz0 : x - a • y = 0 := by
@@ -444,21 +444,21 @@ $t_{i_0}$. -/
 def IsDualAccessSet {ι K : Type*} [Fintype ι] [CommRing K] (C : LinearCode K ι) (i₀ : ι)
     (P : Finset {i : ι // i ≠ i₀}) : Prop :=
   ∀ t₁ ∈ Submodule.euclideanDual C, ∀ t₂ ∈ Submodule.euclideanDual C,
-    (∀ p ∈ P, t₁ p.1 = t₂ p.1) → t₁ i₀ = t₂ i₀
+    (∀ p ∈ P, t₁ p.val = t₂ p.val) → t₁ i₀ = t₂ i₀
 
 /-- Definitional unfolding of `IsDualAccessSet`. -/
 theorem isDualAccessSet_def {ι K : Type*} [Fintype ι] [CommRing K] (C : LinearCode K ι) (i₀ : ι)
     (P : Finset {i : ι // i ≠ i₀}) :
     IsDualAccessSet C i₀ P =
       (∀ t₁ ∈ Submodule.euclideanDual C, ∀ t₂ ∈ Submodule.euclideanDual C,
-        (∀ p ∈ P, t₁ p.1 = t₂ p.1) → t₁ i₀ = t₂ i₀) := by rfl
+        (∀ p ∈ P, t₁ p.val = t₂ p.val) → t₁ i₀ = t₂ i₀) := by rfl
 
 /-- Kernel characterization of `IsDualAccessSet`: every $t \in \mathcal{C}^\perp$ vanishing on $P$
 also vanishes at the dealer coordinate $i_0$. -/
 theorem isDualAccessSet_iff_ker {ι K : Type*} [Fintype ι] [CommRing K] (C : LinearCode K ι)
     (i₀ : ι) (P : Finset {i : ι // i ≠ i₀}) :
     IsDualAccessSet C i₀ P ↔
-      ∀ t ∈ Submodule.euclideanDual C, (∀ p ∈ P, t p.1 = 0) → t i₀ = 0 := by
+      ∀ t ∈ Submodule.euclideanDual C, (∀ p ∈ P, t p.val = 0) → t i₀ = 0 := by
   refine ⟨fun h t ht hzero ↦ ?_, fun h t₁ ht₁ t₂ ht₂ heq ↦ ?_⟩
   · simpa using h t ht 0 (Submodule.euclideanDual C).zero_mem (fun p hp ↦ by simp [hzero p hp])
   · have hsub := h (t₁ - t₂) ((Submodule.euclideanDual C).sub_mem ht₁ ht₂)
@@ -510,11 +510,11 @@ $\sum_{p \in P} x_p t_p$. -/
 theorem linearSecretRecovery {ρ ι K : Type*} [Fintype ρ] [CommRing K]
     (H : Matrix ρ ι K) (i₀ : ι) (P : Finset {i : ι // i ≠ i₀})
     (x : {i : ι // i ≠ i₀} → K)
-    (hcol : (fun r ↦ H r i₀) = ∑ p ∈ P, x p • (fun r ↦ H r p.1)) (u : ρ → K) :
+    (hcol : (fun r ↦ H r i₀) = ∑ p ∈ P, x p • (fun r ↦ H r p.val)) (u : ρ → K) :
     let t := Matrix.vecMul u H
-    t i₀ = u ⬝ᵥ (fun r ↦ H r i₀) ∧ t i₀ = ∑ p ∈ P, x p * t p.1 := by
+    t i₀ = u ⬝ᵥ (fun r ↦ H r i₀) ∧ t i₀ = ∑ p ∈ P, x p * t p.val := by
   refine ⟨rfl, ?_⟩
-  change u ⬝ᵥ (fun r ↦ H r i₀) = ∑ p ∈ P, x p * (u ⬝ᵥ fun r ↦ H r p.1)
+  change u ⬝ᵥ (fun r ↦ H r i₀) = ∑ p ∈ P, x p * (u ⬝ᵥ fun r ↦ H r p.val)
   rw [hcol, dotProduct_sum]
   refine sum_congr rfl fun p _ ↦ ?_
   rw [dotProduct_smul, smul_eq_mul]
@@ -525,13 +525,13 @@ $c(p) = 0$ for all participants $p \notin P$. -/
 theorem isDualAccessSet_iff_exists_codeword {ι K : Type*} [Fintype ι] [Field K]
     (C : LinearCode K ι) (i₀ : ι) (P : Finset {i : ι // i ≠ i₀}) :
     IsDualAccessSet C i₀ P ↔
-      ∃ c ∈ C, c i₀ = 1 ∧ ∀ p : {i : ι // i ≠ i₀}, p ∉ P → c p.1 = 0 := by
+      ∃ c ∈ C, c i₀ = 1 ∧ ∀ p : {i : ι // i ≠ i₀}, p ∉ P → c p.val = 0 := by
   classical
   rw [isDualAccessSet_iff_ker]
   let S_P : Submodule K (ι → K) :=
-    Submodule.span K ((fun p : {i : ι // i ≠ i₀} ↦ Pi.single p.1 (1 : K)) '' (P : Set _))
+    Submodule.span K ((fun p : {i : ι // i ≠ i₀} ↦ Pi.single p.val (1 : K)) '' (P : Set _))
   have hmem_dual_SP : ∀ t : ι → K,
-      t ∈ Submodule.euclideanDual S_P ↔ ∀ p ∈ P, t p.1 = 0 := by
+      t ∈ Submodule.euclideanDual S_P ↔ ∀ p ∈ P, t p.val = 0 := by
     intro t
     rw [Submodule.mem_euclideanDual_span]
     simp only [Set.mem_image, SetLike.mem_coe, forall_exists_index, and_imp,
@@ -541,7 +541,7 @@ theorem isDualAccessSet_iff_exists_codeword {ι K : Type*} [Fintype ι] [Field K
     intro t
     rw [Submodule.mem_euclideanDual_span]
     simp [single_dotProduct]
-  have hle_iff : (∀ t ∈ Submodule.euclideanDual C, (∀ p ∈ P, t p.1 = 0) → t i₀ = 0) ↔
+  have hle_iff : (∀ t ∈ Submodule.euclideanDual C, (∀ p ∈ P, t p.val = 0) → t i₀ = 0) ↔
       Pi.single i₀ (1 : K) ∈ C ⊔ S_P := by
     trans (Submodule.euclideanDual C ⊓ Submodule.euclideanDual S_P ≤
         Submodule.euclideanDual (Submodule.span K {Pi.single i₀ (1 : K)}))
@@ -550,12 +550,12 @@ theorem isDualAccessSet_iff_exists_codeword {ι K : Type*} [Fintype ι] [Field K
     · rw [← Submodule.euclideanDual_sup, Submodule.euclideanDual_le_euclideanDual_iff,
         Submodule.span_singleton_le_iff_mem]
   rw [hle_iff, Submodule.mem_sup]
-  have hSP_support : ∀ w ∈ S_P, w i₀ = 0 ∧ ∀ p : {i : ι // i ≠ i₀}, p ∉ P → w p.1 = 0 := by
+  have hSP_support : ∀ w ∈ S_P, w i₀ = 0 ∧ ∀ p : {i : ι // i ≠ i₀}, p ∉ P → w p.val = 0 := by
     intro w hw
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
     · rintro _ ⟨p, hpP, rfl⟩
-      refine ⟨Pi.single_eq_of_ne p.2.symm 1, fun q hqP ↦ ?_⟩
-      have hne : q.1 ≠ p.1 := fun hEq ↦ hqP (Subtype.ext hEq ▸ hpP)
+      refine ⟨Pi.single_eq_of_ne p.property.symm 1, fun q hqP ↦ ?_⟩
+      have hne : q.val ≠ p.val := fun hEq ↦ hqP (Subtype.ext hEq ▸ hpP)
       exact Pi.single_eq_of_ne hne 1
     · exact ⟨rfl, fun _ _ ↦ rfl⟩
     · rintro x y _ _ ⟨hx0, hxp⟩ ⟨hy0, hyp⟩
@@ -567,12 +567,12 @@ theorem isDualAccessSet_iff_exists_codeword {ι K : Type*} [Fintype ι] [Field K
     rcases hSP_support w hwS with ⟨hw0, hwp⟩
     refine ⟨c, hcC, ?_, fun q hq ↦ ?_⟩
     · simpa [hw0] using congrFun hcw i₀
-    · have hq0 := congrFun hcw q.1
-      rw [Pi.add_apply, hwp q hq, add_zero, Pi.single_eq_of_ne q.2 1] at hq0
+    · have hq0 := congrFun hcw q.val
+      rw [Pi.add_apply, hwp q hq, add_zero, Pi.single_eq_of_ne q.property 1] at hq0
       exact hq0
   · rintro ⟨c, hcC, hci0, hcp⟩
     classical
-    let w : ι → K := ∑ p ∈ P, (-c p.1) • Pi.single p.1 (1 : K)
+    let w : ι → K := ∑ p ∈ P, (-c p.val) • Pi.single p.val (1 : K)
     have hwS : w ∈ S_P := Submodule.sum_mem _ fun p hp ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨p, hp, rfl⟩)
     refine ⟨c, hcC, w, hwS, ?_⟩
@@ -589,7 +589,7 @@ theorem isDualAccessSet_iff_exists_codeword {ι K : Type*} [Fintype ι] [Field K
           rw [sum_eq_single q]
           · simp [q]
           · intro p _ hpq
-            have hne : i ≠ p.1 := fun h ↦ hpq (Subtype.ext h.symm)
+            have hne : i ≠ p.val := fun h ↦ hpq (Subtype.ext h.symm)
             simp [Pi.single_eq_of_ne hne]
           · intro hnot
             exact absurd hqP hnot
@@ -603,19 +603,19 @@ $y(i_0) = -\sum_{p \in P} c(p)\,y(p)$. -/
 theorem secret_eq_neg_sum_of_mem_euclideanDual {ι K : Type*} [Fintype ι]
     [CommRing K] {C : LinearCode K ι} {i₀ : ι} {P : Finset {i : ι // i ≠ i₀}}
     {c : ι → K} (hcC : c ∈ C) (hci0 : c i₀ = 1)
-    (hcp : ∀ p : {i : ι // i ≠ i₀}, p ∉ P → c p.1 = 0)
+    (hcp : ∀ p : {i : ι // i ≠ i₀}, p ∉ P → c p.val = 0)
     {y : ι → K} (hy : y ∈ Submodule.euclideanDual C) :
-    y i₀ = -∑ p ∈ P, c p.1 * y p.1 := by
+    y i₀ = -∑ p ∈ P, c p.val * y p.val := by
   classical
   have hr0 : c ⬝ᵥ y = 0 := Submodule.mem_euclideanDual.mp hy c hcC
-  have hsplit : c ⬝ᵥ y = c i₀ * y i₀ + ∑ p : {i : ι // i ≠ i₀}, c p.1 * y p.1 := by
+  have hsplit : c ⬝ᵥ y = c i₀ * y i₀ + ∑ p : {i : ι // i ≠ i₀}, c p.val * y p.val := by
     change (∑ i : ι, c i * y i) = _
     rw [← add_sum_erase _ _ (mem_univ i₀)]
     congr 1
     refine sum_bij (fun i hi ↦ ⟨i, (mem_erase.mp hi).1⟩) (fun _ _ ↦ mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun p _ ↦ ⟨p.1, mem_erase.mpr ⟨p.2, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
-  have hsubP : (∑ p : {i : ι // i ≠ i₀}, c p.1 * y p.1) = ∑ p ∈ P, c p.1 * y p.1 := by
+      (fun p _ ↦ ⟨p.val, mem_erase.mpr ⟨p.property, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+  have hsubP : (∑ p : {i : ι // i ≠ i₀}, c p.val * y p.val) = ∑ p ∈ P, c p.val * y p.val := by
     rw [← sum_subset (subset_univ P)]
     intro p _ hpP
     rw [hcp p hpP, zero_mul]
@@ -631,7 +631,7 @@ theorem isDualAccessSet_iff_col_mem_span {ρ ι K : Type*} [Finite ρ] [Fintype 
     (P : Finset {i : ι // i ≠ i₀}) :
     IsDualAccessSet C i₀ P ↔
       (fun r ↦ H r i₀) ∈
-        Submodule.span K ((fun p : {i : ι // i ≠ i₀} ↦ fun r ↦ H r p.1) '' (P : Set _)) := by
+        Submodule.span K ((fun p : {i : ι // i ≠ i₀} ↦ fun r ↦ H r p.val) '' (P : Set _)) := by
   classical
   let _ : Fintype ρ := Fintype.ofFinite ρ
   constructor
@@ -641,18 +641,18 @@ theorem isDualAccessSet_iff_col_mem_span {ρ ι K : Type*} [Finite ρ] [Fintype 
       intro r
       have hr : H r ∈ Submodule.euclideanDual C := hH ▸ Submodule.subset_span ⟨r, rfl⟩
       exact Submodule.mem_euclideanDual.mp hr c hcC
-    have hcol_eq : (fun r ↦ H r i₀) = ∑ p ∈ P, (-c p.1) • (fun r ↦ H r p.1) := by
+    have hcol_eq : (fun r ↦ H r i₀) = ∑ p ∈ P, (-c p.val) • (fun r ↦ H r p.val) := by
       ext r
       have hr0 := horth r
-      have hsplit : c ⬝ᵥ H r = c i₀ * H r i₀ + ∑ p : {i : ι // i ≠ i₀}, c p.1 * H r p.1 := by
+      have hsplit : c ⬝ᵥ H r = c i₀ * H r i₀ + ∑ p : {i : ι // i ≠ i₀}, c p.val * H r p.val := by
         change (∑ i : ι, c i * H r i) = _
         rw [← add_sum_erase _ _ (mem_univ i₀)]
         congr 1
         refine sum_bij (fun i hi ↦ ⟨i, (mem_erase.mp hi).1⟩) (fun _ _ ↦ mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun p _ ↦ ⟨p.1, mem_erase.mpr ⟨p.2, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
-      have hsubP : (∑ p : {i : ι // i ≠ i₀}, c p.1 * H r p.1) =
-          ∑ p ∈ P, c p.1 * H r p.1 := by
+          (fun p _ ↦ ⟨p.val, mem_erase.mpr ⟨p.property, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+      have hsubP : (∑ p : {i : ι // i ≠ i₀}, c p.val * H r p.val) =
+          ∑ p ∈ P, c p.val * H r p.val := by
         rw [← sum_subset (subset_univ P)]
         intro p _ hpP
         rw [hcp p hpP, zero_mul]
@@ -678,7 +678,7 @@ theorem isDualAccessSet_iff_col_mem_span {ρ ι K : Type*} [Finite ρ] [Fintype 
         exact ⟨a • u, by ext i; simp [Matrix.vecMul, smul_dotProduct]⟩
     obtain ⟨u, rfl⟩ := hex_u
     have hdot_zero : ∀ w ∈ Submodule.span K
-        ((fun p : {i : ι // i ≠ i₀} ↦ fun r ↦ H r p.1) '' (P : Set _)),
+        ((fun p : {i : ι // i ≠ i₀} ↦ fun r ↦ H r p.val) '' (P : Set _)),
         u ⬝ᵥ w = 0 := by
       intro w hw
       refine Submodule.span_induction ?_ ?_ ?_ ?_ hw
@@ -698,12 +698,12 @@ theorem isMinimalDualAccessSet_iff_exists_minimalCodeword {ι K : Type*} [Fintyp
     (P : Finset {i : ι // i ≠ i₀}) :
     IsMinimalDualAccessSet C i₀ P ↔
       ∃ c ∈ C, IsMinimalCodeword C c ∧ c i₀ = 1 ∧
-        P = univ.filter (fun p : {i : ι // i ≠ i₀} ↦ c p.1 ≠ 0) := by
+        P = univ.filter (fun p : {i : ι // i ≠ i₀} ↦ c p.val ≠ 0) := by
   constructor
   · rintro ⟨hacc, hminP⟩
     obtain ⟨c, hcC, hci0, hcp⟩ := (isDualAccessSet_iff_exists_codeword C i₀ P).mp hacc
     have hc_ne : c ≠ 0 := fun h0 ↦ one_ne_zero (hci0 ▸ congrFun h0 i₀)
-    let P_c : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ c p.1 ≠ 0
+    let P_c : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ c p.val ≠ 0
     have hPc_sub : P_c ⊆ P := by
       intro p hp
       by_contra hpP
@@ -722,14 +722,14 @@ theorem isMinimalDualAccessSet_iff_exists_minimalCodeword {ι K : Type*} [Fintyp
       let c' : ι → K := c - (c j * (y j)⁻¹) • y
       have hc'C : c' ∈ C := C.sub_mem hcC (C.smul_mem _ hyC)
       have hc'i0 : c' i₀ = 1 := by simp [c', hci0, hyi0]
-      let Q : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ c' p.1 ≠ 0
+      let Q : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ c' p.val ≠ 0
       have hQ_sub : Q ⊂ P := by
         rw [hP_eq, ssubset_iff_subset_not_subset]
         refine ⟨fun p hp ↦ ?_, fun hsub ↦ ?_⟩
-        · have hcp' : c' p.1 ≠ 0 := (mem_filter.mp hp).2
+        · have hcp' : c' p.val ≠ 0 := (mem_filter.mp hp).2
           rw [mem_filter]
           refine ⟨mem_univ _, fun hcp0 ↦ hcp' ?_⟩
-          have hyp0 : y p.1 = 0 := by
+          have hyp0 : y p.val = 0 := by
             by_contra hyp_ne
             exact (mem_wordSupport.mp (hcov.1 (mem_wordSupport.mpr hyp_ne))) hcp0
           simp [c', hcp0, hyp0]
@@ -749,7 +749,7 @@ theorem isMinimalDualAccessSet_iff_exists_minimalCodeword {ι K : Type*} [Fintyp
     · let y' : ι → K := (y i₀)⁻¹ • y
       have hy'C : y' ∈ C := C.smul_mem _ hyC
       have hy'i0 : y' i₀ = 1 := by simp [y', inv_mul_cancel₀ hyi0]
-      let Q : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ y' p.1 ≠ 0
+      let Q : Finset {i : ι // i ≠ i₀} := univ.filter fun p ↦ y' p.val ≠ 0
       have hsupp_y' : wordSupport y' = wordSupport y := by
         ext i
         simp [y', inv_ne_zero hyi0]
@@ -758,8 +758,8 @@ theorem isMinimalDualAccessSet_iff_exists_minimalCodeword {ι K : Type*} [Fintyp
         obtain ⟨k, hkc, hky⟩ := exists_of_ssubset hcov
         have hk_ne0 : k ≠ i₀ := fun hEq ↦ hky (mem_wordSupport.mpr (hEq ▸ hyi0))
         refine ⟨fun p hp ↦ ?_, fun hsub ↦ ?_⟩
-        · have hyp' : y' p.1 ≠ 0 := (mem_filter.mp hp).2
-          have hyp : p.1 ∈ wordSupport y := by rwa [← hsupp_y', mem_wordSupport]
+        · have hyp' : y' p.val ≠ 0 := (mem_filter.mp hp).2
+          have hyp : p.val ∈ wordSupport y := by rwa [← hsupp_y', mem_wordSupport]
           exact mem_filter.mpr ⟨mem_univ _, mem_wordSupport.mp (hcov.1 hyp)⟩
         · have hkP : (⟨k, hk_ne0⟩ : {i : ι // i ≠ i₀}) ∈ P_c :=
             mem_filter.mpr ⟨mem_univ _, mem_wordSupport.mp hkc⟩
@@ -788,7 +788,7 @@ theorem isMinimalDualAccessSet_iff_exists_minimalCodeword {ι K : Type*} [Fintyp
             by_contra hnQ
             exact (mem_wordSupport.mp hi) (hdQ ⟨i, hi0⟩ hnQ)
           exact mem_wordSupport.mpr (mem_filter.mp (hQP.1 hpQ)).2
-      · have hp₀_supp : p₀.1 ∈ wordSupport c := mem_wordSupport.mpr (mem_filter.mp hp₀c).2
+      · have hp₀_supp : p₀.val ∈ wordSupport c := mem_wordSupport.mpr (mem_filter.mp hp₀c).2
         exact (mem_wordSupport.mp (hsub hp₀_supp)) (hdQ p₀ hp₀Q)
     exact hminC.2.2 d hdC hd_ne hcov
 
@@ -797,8 +797,8 @@ theorem eq_of_isMinimalCodeword_same_participant_support {ι K : Type*} [Fintype
     [Field K] [DecidableEq K] {C : LinearCode K ι} {i₀ : ι} {c₁ c₂ : ι → K}
     (hm₁ : IsMinimalCodeword C c₁) (hci₁ : c₁ i₀ = 1)
     (hm₂ : IsMinimalCodeword C c₂) (hci₂ : c₂ i₀ = 1)
-    (hsupp : (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c₁ p.1 ≠ 0) =
-      univ.filter fun p : {i : ι // i ≠ i₀} ↦ c₂ p.1 ≠ 0) :
+    (hsupp : (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c₁ p.val ≠ 0) =
+      univ.filter fun p : {i : ι // i ≠ i₀} ↦ c₂ p.val ≠ 0) :
     c₁ = c₂ := by
   by_contra hne
   have hdiff_ne : c₁ - c₂ ≠ 0 := sub_ne_zero.mpr hne
@@ -811,7 +811,7 @@ theorem eq_of_isMinimalCodeword_same_participant_support {ι K : Type*} [Fintype
         by_contra hc10
         have hc10' : c₁ i = 0 := not_not.mp (mt mem_wordSupport.mpr hc10)
         have hnp1 : (⟨i, hi0⟩ : {j : ι // j ≠ i₀}) ∉
-            univ.filter (fun p : {j : ι // j ≠ i₀} ↦ c₁ p.1 ≠ 0) := by simp [hc10']
+            univ.filter (fun p : {j : ι // j ≠ i₀} ↦ c₁ p.val ≠ 0) := by simp [hc10']
         rw [hsupp] at hnp1
         have hc20 : c₂ i = 0 := by simpa using hnp1
         simp [hc10', hc20] at hne12

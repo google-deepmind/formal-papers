@@ -40,9 +40,16 @@ finite-dimensional nilpotent commutative Jordan algebras over an arbitrary field
   `CommJordan.NoCentralCompNilpotentJordan`, `CommJordan.noCentralCompNilpotentJordanSetoid`,
   `CommJordan.NoCentralCompNilpotentJordan.ofUniversal`,
   `CommJordan.skjelbredSundEquiv`, `CommJordan.skjelbredSund_dim_three_rank_one_rat`
+
+## References
+
+* A. S. Hegazi, H. Abdelwahab, *Construction of Nilpotent Jordan Algebras Over any Arbitrary
+  Fields*, arXiv:1301.6349 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 universe u v w
 
@@ -67,32 +74,32 @@ private noncomputable def prodAbelianSplitEquiv {J : Type v} [NonUnitalNonAssocC
   let coeff : J →ₗ[K] K :=
     ((LinearEquiv.toSpanNonzeroSingleton K J e he0).symm : Submodule.span K {e} →ₗ[K] K).comp
       (Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule hcomp.symm)
-  have hdecomp : ∀ x : J, x = (proj x).1 + coeff x • e := fun x ↦ by
+  have hdecomp : ∀ x : J, x = (proj x).val + coeff x • e := fun x ↦ by
     have h1 := Submodule.projection_add_projection_eq_self hcomp x
     have h2 : ((Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule hcomp.symm x :
         Submodule.span K {e}) : J) = coeff x • e := by
       have h3 := congrArg Subtype.val
         ((LinearEquiv.toSpanNonzeroSingleton K J e he0).apply_symm_apply
           (Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule hcomp.symm x))
-      simp only [coeff, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [coeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.toSpanNonzeroSingleton_apply] at h3 ⊢
       exact h3.symm
-    have h1' : (proj x).1 + ((Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule
+    have h1' : (proj x).val + ((Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule
         hcomp.symm x : Submodule.span K {e}) : J) = x := h1
     rw [h2] at h1'
     exact h1'.symm
-  { toFun := fun x ↦ ⟨⟨(proj x).1, (proj x).2⟩, Abelian.mk (coeff x)⟩
-    invFun := fun p ↦ p.fst.1 + p.snd.val • e
+  { toFun := fun x ↦ ⟨⟨(proj x).val, (proj x).property⟩, Abelian.mk (coeff x)⟩
+    invFun := fun p ↦ p.fst.val + p.snd.val • e
     left_inv := fun x ↦ (hdecomp x).symm
     right_inv := fun p ↦ by
       refine ProdAlg.ext (Subtype.ext ?_) (Abelian.ext ?_)
       · simp only [map_add, proj, Submodule.projectionOnto_apply_left hcomp
-          ⟨p.fst.1, p.fst.2⟩, Submodule.projectionOnto_apply_of_mem_right hcomp
+          ⟨p.fst.val, p.fst.property⟩, Submodule.projectionOnto_apply_of_mem_right hcomp
             (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)),
           add_zero]
-      · change coeff (p.fst.1 + p.snd.val • e) = p.snd.val
+      · change coeff (p.fst.val + p.snd.val • e) = p.snd.val
         rw [map_add, map_smul, LinearMap.comp_apply,
-          Submodule.projectionOnto_apply_of_mem_right hcomp.symm p.fst.2, map_zero, zero_add]
+          Submodule.projectionOnto_apply_of_mem_right hcomp.symm p.fst.property, map_zero, zero_add]
         have h1 : Submodule.projectionOnto (Submodule.span K {e}) I₁.toSubmodule hcomp.symm e =
             ⟨e, Submodule.mem_span_singleton_self e⟩ :=
           Submodule.projectionOnto_apply_left hcomp.symm
@@ -112,19 +119,19 @@ private noncomputable def prodAbelianSplitEquiv {J : Type v} [NonUnitalNonAssocC
       (Abelian.ext (map_smul coeff r x))
     map_mul' := fun x y ↦ by
       have ha := NonAssocAlgebra.mem_annihilator_iff.mp heann
-      have hmul : x * y = (proj x).1 * (proj y).1 := by
+      have hmul : x * y = (proj x).val * (proj y).val := by
         conv_lhs => rw [hdecomp x, hdecomp y]
         simp [add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-          (ha (proj y).1).1, (ha (proj x).1).2, (ha e).1]
+          (ha (proj y).val).1, (ha (proj x).val).2, (ha e).1]
       refine ProdAlg.ext (Subtype.ext ?_) (Abelian.ext ?_)
-      · change (proj (x * y)).1 = (proj x).1 * (proj y).1
+      · change (proj (x * y)).val = (proj x).val * (proj y).val
         rw [hmul]
         exact congrArg Subtype.val (Submodule.projectionOnto_apply_left hcomp
-          ⟨(proj x).1 * (proj y).1, I₁.mul_mem_right (proj x).2 (proj y).1⟩)
+          ⟨(proj x).val * (proj y).val, I₁.mul_mem_right (proj x).property (proj y).val⟩)
       · change coeff (x * y) = 0
         rw [hmul]
         simp [coeff, Submodule.projectionOnto_apply_of_mem_right hcomp.symm
-          (I₁.mul_mem_right (proj x).2 (proj y).1)] }
+          (I₁.mul_mem_right (proj x).property (proj y).val)] }
 
 private theorem hasCentralComponent_prodAlg_abelian {B : Type v}
     [NonUnitalNonAssocCommRing B] [Module K B] [IsScalarTower K B B] [SMulCommClass K B B] :
@@ -160,7 +167,7 @@ theorem hasCentralComponent_iff_exists_prodAlg_abelian {J : Type v}
   constructor
   · rw [hasCentralComponent_iff_not_annihilator_le_squareSubmodule]
     intro hnot
-    obtain ⟨z, hzann, hzsq⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨z, hzann, hzsq⟩ := not_le_iff_exists_mem_notMem.mp hnot
     let S := NonAssocAlgebra.squareSubmodule K J
     have hz0 : z ≠ 0 := fun h0 ↦ hzsq (h0 ▸ S.zero_mem)
     have hqz : S.mkQ z ≠ 0 := fun h0 ↦ hzsq ((Submodule.Quotient.mk_eq_zero S).mp h0)
@@ -412,7 +419,7 @@ theorem equiv_of_prodAlg_abelian_equiv {B₁ : Type v} {B₂ : Type w}
     have hEb₂ : (E₂ b₂).fst = 0 := by
       have h1 : E₂.symm ⟨(E₂ b₂).fst, (E₂ b₂).snd⟩ = b₂ := E₂.symm_apply_apply b₂
       have h2 : E₂.symm ⟨0, Abelian.mk 1⟩ = b₂ := by
-        change (0 : ↥H.toNonUnitalSubalgebra).1 + (1 : K) • b₂ = b₂
+        change (0 : ↥H.toNonUnitalSubalgebra).val + (1 : K) • b₂ = b₂
         simp
       exact congrArg ProdAlg.fst (E₂.symm.injective (h1.trans h2.symm))
     let eLin : B₁ →ₗ[K] ProdAlg (↥H.toNonUnitalSubalgebra) (Abelian K) :=
@@ -427,7 +434,7 @@ theorem equiv_of_prodAlg_abelian_equiv {B₁ : Type v} {B₂ : Type w}
       have hb_eq : (Φ ⟨x, 0⟩).fst = t • b₂ := by
         have h1 := E₂.symm_apply_apply (Φ ⟨x, 0⟩).fst
         rw [← h1]
-        change ((E₂ (Φ ⟨x, 0⟩).fst).fst).1 + t • b₂ = t • b₂
+        change ((E₂ (Φ ⟨x, 0⟩).fst).fst).val + t • b₂ = t • b₂
         rw [hp1]
         simp
       have hΦeq : Φ ⟨x, 0⟩ = t • Φ z₁ := by
@@ -436,7 +443,7 @@ theorem equiv_of_prodAlg_abelian_equiv {B₁ : Type v} {B₂ : Type w}
       exact (Submodule.mem_bot K).mpr
         (by simpa [z₁] using congrArg ProdAlg.fst (Φ.injective (hΦeq.trans (map_smul Φ t z₁).symm)))
     have hsurj : Function.Surjective eLin := fun q ↦ by
-      let b₂' : B₂ := q.fst.1
+      let b₂' : B₂ := q.fst.val
       let p := Φ.symm ⟨b₂', q.snd⟩
       refine ⟨p.fst, ?_⟩
       have hp : (⟨p.fst, (0 : Abelian K)⟩ : ProdAlg B₁ (Abelian K)) = p - p.snd.val • z₁ := by
@@ -455,7 +462,7 @@ theorem equiv_of_prodAlg_abelian_equiv {B₁ : Type v} {B₂ : Type w}
           apply E₂.symm.injective
           change E₂.symm (E₂ b₂') = E₂.symm ⟨q.fst, 0⟩
           rw [E₂.symm_apply_apply]
-          change b₂' = q.fst.1 + (0 : K) • b₂
+          change b₂' = q.fst.val + (0 : K) • b₂
           simp [b₂']
         rw [hE]
       · change q.snd - p.snd.val • (0 : Abelian K) = q.snd
@@ -617,15 +624,15 @@ def allowableSubspaces (s : ℕ) : Type (max u v) :=
 /-- The `Aut_K(A)`-orbit equivalence relation on `allowableSubspaces K A s`. -/
 def autOrbitSetoid (s : ℕ) : Setoid (allowableSubspaces K A s) where
   r W₁ W₂ := ∃ φ : A ≃ₙₐ[K] A,
-    W₁.1.map (actH2 (V := K) φ : H2 K A K →ₗ[K] H2 K A K) = W₂.1
+    W₁.val.map (actH2 (V := K) φ : H2 K A K →ₗ[K] H2 K A K) = W₂.val
   iseqv :=
     ⟨fun W ↦ ⟨NonUnitalAlgEquiv.refl K A, by
        ext c
-       simp only [Submodule.mem_map, LinearEquiv.coe_coe, actH2_refl, exists_eq_right]⟩,
+       simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, actH2_refl, exists_eq_right]⟩,
      fun ⟨φ, hφ⟩ ↦ ⟨φ.symm, by
        rw [← hφ]
        ext c
-       simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+       simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
        refine ⟨fun ⟨y, ⟨x, hx, hy⟩, hc⟩ ↦ ?_, fun hc ↦ ⟨actH2 (V := K) φ c, ⟨c, hc, rfl⟩, ?_⟩⟩
        · rw [← hc, ← hy, ← actH2_symm, (actH2 (V := K) φ).symm_apply_apply]
          exact hx
@@ -633,7 +640,7 @@ def autOrbitSetoid (s : ℕ) : Setoid (allowableSubspaces K A s) where
      fun ⟨φ, hφ⟩ ⟨ψ, hψ⟩ ↦ ⟨ψ.trans φ, by
        rw [← hψ, ← hφ]
        ext c
-       simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+       simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
        refine ⟨fun ⟨x, hx, hc⟩ ↦ ⟨actH2 (V := K) φ x, ⟨x, hx, rfl⟩, ?_⟩,
          fun ⟨y, ⟨x, hx, hy⟩, hc⟩ ↦ ⟨x, hx, ?_⟩⟩
        · rw [← hc, actH2_trans]
@@ -642,44 +649,46 @@ def autOrbitSetoid (s : ℕ) : Setoid (allowableSubspaces K A s) where
 variable {K A}
 
 @[simp] theorem allowableSubspaces_finrank {s : ℕ} (W : allowableSubspaces K A s) :
-    Module.finrank K W.1 = s :=
-  W.2.1
+    Module.finrank K W.val = s :=
+  W.property.1
 
 @[simp] theorem allowableSubspaces_subspaceRadical {s : ℕ} (W : allowableSubspaces K A s) :
-    subspaceRadical W.1 = ⊥ :=
-  W.2.2
+    subspaceRadical W.val = ⊥ :=
+  W.property.2
 
 @[simp] theorem autOrbitSetoid_iff {s : ℕ} (W₁ W₂ : allowableSubspaces K A s) :
     autOrbitSetoid K A s W₁ W₂ ↔
-      ∃ φ : A ≃ₙₐ[K] A, W₁.1.map (actH2 (V := K) φ : H2 K A K →ₗ[K] H2 K A K) = W₂.1 :=
+      ∃ φ : A ≃ₙₐ[K] A, W₁.val.map (actH2 (V := K) φ : H2 K A K →ₗ[K] H2 K A K) = W₂.val :=
   Iff.rfl
 
 /-- Chooses a Jordan 2-cocycle `θ ∈ Z^2(A, Fin s → K)` whose coordinate classes form a basis of
 `W ∈ allowableSubspaces K A s`. -/
 noncomputable def cocycleOfAllowable {s : ℕ} [NeZero s] (W : allowableSubspaces K A s) :
     cocycleSubmodule K A (Fin s → K) :=
-  let _ : Module.Finite K W.1 := Module.finite_of_finrank_pos (by rw [W.2.1]; exact NeZero.pos s)
-  let b : Module.Basis (Fin s) K W.1 := (Module.finBasis K W.1).reindex (finCongr W.2.1)
-  piCocycle fun i ↦ Classical.choose (H2.mk_surjective (b i).1)
+  let _ : Module.Finite K W.val :=
+      Module.finite_of_finrank_pos (by rw [W.property.1]; exact NeZero.pos s)
+  let b : Module.Basis (Fin s) K W.val := (Module.finBasis K W.val).reindex (finCongr W.property.1)
+  piCocycle fun i ↦ Classical.choose (H2.mk_surjective (b i).val)
 
 @[simp] theorem coordSpan_cocycleOfAllowable {s : ℕ} [NeZero s] (W : allowableSubspaces K A s) :
-    coordSpan (cocycleOfAllowable W) = W.1 := by
-  let _ : Module.Finite K W.1 := Module.finite_of_finrank_pos (by rw [W.2.1]; exact NeZero.pos s)
-  let b : Module.Basis (Fin s) K W.1 := (Module.finBasis K W.1).reindex (finCongr W.2.1)
-  have hmk : ∀ i : Fin s, H2.mk K A K (coordCocycle (cocycleOfAllowable W) i) = (b i).1 :=
+    coordSpan (cocycleOfAllowable W) = W.val := by
+  let _ : Module.Finite K W.val :=
+      Module.finite_of_finrank_pos (by rw [W.property.1]; exact NeZero.pos s)
+  let b : Module.Basis (Fin s) K W.val := (Module.finBasis K W.val).reindex (finCongr W.property.1)
+  have hmk : ∀ i : Fin s, H2.mk K A K (coordCocycle (cocycleOfAllowable W) i) = (b i).val :=
     fun i ↦ by
       change H2.mk K A K (coordCocycle (piCocycle fun j ↦
-        Classical.choose (H2.mk_surjective (b j).1)) i) = (b i).1
+        Classical.choose (H2.mk_surjective (b j).val)) i) = (b i).val
       rw [coordCocycle_piCocycle]
-      exact Classical.choose_spec (H2.mk_surjective (b i).1)
+      exact Classical.choose_spec (H2.mk_surjective (b i).val)
   rw [coordSpan_def]
   have hrange : Set.range (fun i ↦ H2.mk K A K (coordCocycle (cocycleOfAllowable W) i)) =
-      W.1.subtype '' Set.range b := by
+      W.val.subtype '' Set.range b := by
     ext c
     simp only [Set.mem_range, Set.mem_image, Subtype.exists]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(b i).1, (b i).2, ⟨i, rfl⟩, (hmk i).symm.trans hi⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(b i).val, (b i).property, ⟨i, rfl⟩, (hmk i).symm.trans hi⟩,
       fun ⟨_, _, ⟨i, hi1⟩, hi2⟩ ↦ ⟨i, (hmk i).trans (congrArg Subtype.val hi1 |>.trans hi2)⟩⟩
-  rw [hrange, ← Submodule.map_span W.1.subtype (Set.range b), b.span_eq, Submodule.map_top,
+  rw [hrange, ← Submodule.map_span W.val.subtype (Set.range b), b.span_eq, Submodule.map_top,
     Submodule.range_subtype]
 
 @[simp] theorem annihilator_inf_cocycleRadical_cocycleOfAllowable {s : ℕ} [NeZero s]
@@ -687,23 +696,24 @@ noncomputable def cocycleOfAllowable {s : ℕ} [NeZero s] (W : allowableSubspace
     NonAssocAlgebra.annihilator K A ⊓
         cocycleRadical (cocycleOfAllowable W : A →ₗ[K] A →ₗ[K] (Fin s → K)) = ⊥ := by
   rw [annihilator_inf_cocycleRadical_eq_subspaceRadical, coordSpan_cocycleOfAllowable]
-  exact W.2.2
+  exact W.property.2
 
 theorem not_hasCentralComponent_centralExt_cocycleOfAllowable {s : ℕ} [NeZero s]
     (W : allowableSubspaces K A s) :
     ¬ HasCentralComponent K (CentralExt (cocycleOfAllowable W)) := by
   rw [CentralExt.hasCentralComponent_iff_not_linearIndependent (cocycleOfAllowable W)
     (annihilator_inf_cocycleRadical_cocycleOfAllowable W), not_not]
-  let _ : Module.Finite K W.1 := Module.finite_of_finrank_pos (by rw [W.2.1]; exact NeZero.pos s)
-  let b : Module.Basis (Fin s) K W.1 := (Module.finBasis K W.1).reindex (finCongr W.2.1)
-  have hmk : ∀ i : Fin s, H2.mk K A K (coordCocycle (cocycleOfAllowable W) i) = (b i).1 :=
+  let _ : Module.Finite K W.val :=
+      Module.finite_of_finrank_pos (by rw [W.property.1]; exact NeZero.pos s)
+  let b : Module.Basis (Fin s) K W.val := (Module.finBasis K W.val).reindex (finCongr W.property.1)
+  have hmk : ∀ i : Fin s, H2.mk K A K (coordCocycle (cocycleOfAllowable W) i) = (b i).val :=
     fun i ↦ by
       change H2.mk K A K (coordCocycle (piCocycle fun j ↦
-        Classical.choose (H2.mk_surjective (b j).1)) i) = (b i).1
+        Classical.choose (H2.mk_surjective (b j).val)) i) = (b i).val
       rw [coordCocycle_piCocycle]
-      exact Classical.choose_spec (H2.mk_surjective (b i).1)
+      exact Classical.choose_spec (H2.mk_surjective (b i).val)
   simp_rw [hmk]
-  exact b.linearIndependent.map' W.1.subtype (Submodule.ker_subtype W.1)
+  exact b.linearIndependent.map' W.val.subtype (Submodule.ker_subtype W.val)
 
 /-- Orbit-equivalent allowable subspaces yield isomorphic central extensions. -/
 theorem cocycleOfAllowable_equiv_of_orbit {s : ℕ} [NeZero s]
@@ -774,7 +784,7 @@ theorem exists_allowable_equiv_of_quotient_equiv {J₀ : Type w}
     refine ⟨NonUnitalAlgEquiv.refl K A, ?_⟩
     rw [coordSpan_cocycleOfAllowable]
     ext c
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, actH2_refl, exists_eq_right, W]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, actH2_refl, exists_eq_right, W]
   obtain ⟨Φ₁⟩ := heqv
   exact ⟨W, ⟨Φ₁.trans hΦ⟩⟩
 
@@ -801,7 +811,7 @@ section
 variable {K A}
 omit [IsScalarTower K A A] [SMulCommClass K A A] [IsCommJordan A] in
 @[simp] theorem fixedQuotientSetoid_iff {s : ℕ} (J₁ J₂ : FixedQuotientExtension K A s) :
-    fixedQuotientSetoid K A s J₁ J₂ ↔ Nonempty (J₁.1 ≃ₙₐ[K] J₂.1) :=
+    fixedQuotientSetoid K A s J₁ J₂ ↔ Nonempty (J₁.val ≃ₙₐ[K] J₂.val) :=
   Iff.rfl
 end
 
@@ -850,7 +860,7 @@ section
 variable {K}
 @[simp] theorem finiteNilpotentJordanSetoid_iff {m : ℕ}
     (A B : FiniteNilpotentJordan K m) :
-    finiteNilpotentJordanSetoid K m A B ↔ Nonempty (A.1 ≃ₙₐ[K] B.1) :=
+    finiteNilpotentJordanSetoid K m A B ↔ Nonempty (A.val ≃ₙₐ[K] B.val) :=
   Iff.rfl
 end
 
@@ -861,7 +871,7 @@ noncomputable def FiniteNilpotentJordan.ofUniversal {A : Type v}
     [NonUnitalNonAssocCommRing A] [Module K A] [IsScalarTower K A A] [SMulCommClass K A A]
     [IsCommJordan A] [Module.Finite K A] {m : ℕ} (hm : Module.finrank K A = m)
     (hnil : NonAssocAlgebra.IsNilpotent K A) :
-    Σ A₀ : FiniteNilpotentJordan K m, A ≃ₙₐ[K] A₀.1 := by
+    Σ A₀ : FiniteNilpotentJordan K m, A ≃ₙₐ[K] A₀.val := by
   let eLin : A ≃ₗ[K] (Fin m → K) := ((Module.finBasis K A).reindex (finCongr hm)).equivFun
   let μ := transportMul eLin
   let _instR : NonUnitalNonAssocCommRing (BilinAlg μ) :=
@@ -892,7 +902,7 @@ section
 variable {K}
 @[simp] theorem noCentralCompNilpotentJordanSetoid_iff {n s : ℕ}
     (J₁ J₂ : NoCentralCompNilpotentJordan K n s) :
-    noCentralCompNilpotentJordanSetoid K n s J₁ J₂ ↔ Nonempty (J₁.1 ≃ₙₐ[K] J₂.1) :=
+    noCentralCompNilpotentJordanSetoid K n s J₁ J₂ ↔ Nonempty (J₁.val ≃ₙₐ[K] J₂.val) :=
   Iff.rfl
 end
 
@@ -904,7 +914,7 @@ noncomputable def NoCentralCompNilpotentJordan.ofUniversal {J : Type v}
     [IsCommJordan J] [Module.Finite K J] {n s : ℕ} (hn : Module.finrank K J = n)
     (hnil : NonAssocAlgebra.IsNilpotent K J) (hns : ¬ HasCentralComponent K J)
     (hs : Module.finrank K (NonAssocAlgebra.annihilator K J) = s) :
-    Σ J₀ : NoCentralCompNilpotentJordan K n s, J ≃ₙₐ[K] J₀.1 := by
+    Σ J₀ : NoCentralCompNilpotentJordan K n s, J ≃ₙₐ[K] J₀.val := by
   let eLin : J ≃ₗ[K] (Fin n → K) := ((Module.finBasis K J).reindex (finCongr hn)).equivFun
   let μ := transportMul eLin
   let _instR : NonUnitalNonAssocCommRing (BilinAlg μ) :=
@@ -930,28 +940,28 @@ classes of central-component-free `n`-dimensional nilpotent Jordan algebras with
 center. -/
 noncomputable def skjelbredSundEquiv {n s : ℕ} (hs1 : 1 ≤ s) (hsn : s < n) :
     (Σ c : Quotient (finiteNilpotentJordanSetoid K (n - s)),
-        Quotient (autOrbitSetoid K c.out.1 s)) ≃
+        Quotient (autOrbitSetoid K c.out.val s)) ≃
       Quotient (noCentralCompNilpotentJordanSetoid K n s) := by
   have : NeZero s := ⟨by omega⟩
   let build : ∀ c : Quotient (finiteNilpotentJordanSetoid K (n - s)),
-      allowableSubspaces K c.out.1 s → NoCentralCompNilpotentJordan K n s := fun c W ↦
-    let A := c.out.1
-    let _ : Module.Finite K A := c.out.2.1
+      allowableSubspaces K c.out.val s → NoCentralCompNilpotentJordan K n s := fun c W ↦
+    let A := c.out.val
+    let _ : Module.Finite K A := c.out.property.1
     let θ := cocycleOfAllowable W
     ⟨⟨CentralExt θ, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩,
       Module.Finite.equiv (CentralExt.toProdLinearEquiv (R := K) θ).symm,
       by
         rw [(CentralExt.toProdLinearEquiv (R := K) θ).finrank_eq, Module.finrank_prod,
-          c.out.2.2.1, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+          c.out.property.2.1, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
         omega,
-      isNilpotent_centralExt_of_isNilpotent θ c.out.2.2.2,
+      isNilpotent_centralExt_of_isNilpotent θ c.out.property.2.2,
       not_hasCentralComponent_centralExt_cocycleOfAllowable W,
       by
         rw [CentralExt.finrank_annihilator_eq θ
             (annihilator_inf_cocycleRadical_cocycleOfAllowable W),
           Module.finrank_fintype_fun_eq_card, Fintype.card_fin]⟩
   let F : (Σ c : Quotient (finiteNilpotentJordanSetoid K (n - s)),
-      Quotient (autOrbitSetoid K c.out.1 s)) →
+      Quotient (autOrbitSetoid K c.out.val s)) →
         Quotient (noCentralCompNilpotentJordanSetoid K n s) :=
     fun ⟨c, q⟩ ↦ Quotient.liftOn q (fun W ↦ ⟦build c W⟧) fun W₁ W₂ h ↦
       Quotient.sound (cocycleOfAllowable_equiv_of_orbit W₁ W₂ h)
@@ -1030,7 +1040,7 @@ noncomputable def skjelbredSundEquiv {n s : ℕ} (hs1 : 1 ≤ s) (hsn : s < n) :
       ⟨⟨A₀, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩,
         inferInstance, hAdim, hAnil⟩
     let c : Quotient (finiteNilpotentJordanSetoid K (n - s)) := ⟦Aobj⟧
-    obtain ⟨eA0⟩ : Nonempty (c.out.1 ≃ₙₐ[K] Aobj.1) := Quotient.exact (Quotient.out_eq c)
+    obtain ⟨eA0⟩ : Nonempty (c.out.val ≃ₙₐ[K] Aobj.val) := Quotient.exact (Quotient.out_eq c)
     obtain ⟨W, ⟨Φ⟩⟩ := exists_allowable_equiv_of_quotient_equiv hJns hJann eA0.symm
     exact ⟨⟨c, ⟦W⟧⟩, Quotient.sound ⟨Φ⟩⟩
 
@@ -1105,8 +1115,8 @@ distinct `Aut(A)`-orbits, producing two non-isomorphic 3-dimensional central-com
 nilpotent Jordan algebras over `ℚ` with 1-dimensional center via `skjelbredSundEquiv`. -/
 theorem skjelbredSund_dim_three_rank_one_rat :
     ∃ (c : Quotient (finiteNilpotentJordanSetoid ℚ 2))
-      (W₁ W₂ : allowableSubspaces ℚ c.out.1 1),
-      ⟦W₁⟧ ≠ (⟦W₂⟧ : Quotient (autOrbitSetoid ℚ c.out.1 1)) ∧
+      (W₁ W₂ : allowableSubspaces ℚ c.out.val 1),
+      ⟦W₁⟧ ≠ (⟦W₂⟧ : Quotient (autOrbitSetoid ℚ c.out.val 1)) ∧
       skjelbredSundEquiv ℚ (n := 3) (s := 1) le_rfl (by omega) ⟨c, ⟦W₁⟧⟩ ≠
         skjelbredSundEquiv ℚ (n := 3) (s := 1) le_rfl (by omega) ⟨c, ⟦W₂⟧⟩ := by
   let _instFin : Module.Finite ℚ (Abelian (Fin 2 → ℚ)) :=
@@ -1125,13 +1135,13 @@ theorem skjelbredSund_dim_three_rank_one_rat :
     ⟨⟨Abelian (Fin 2 → ℚ), inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance⟩, _instFin, hdim, hnil⟩
   let c : Quotient (finiteNilpotentJordanSetoid ℚ 2) := ⟦A₀⟧
-  obtain ⟨e⟩ : Nonempty (c.out.1 ≃ₙₐ[ℚ] A₀.1) := Quotient.exact (Quotient.out_eq c)
-  have hmul0 : ∀ x y : c.out.1, x * y = 0 := fun x y ↦
+  obtain ⟨e⟩ : Nonempty (c.out.val ≃ₙₐ[ℚ] A₀.val) := Quotient.exact (Quotient.out_eq c)
+  have hmul0 : ∀ x y : c.out.val, x * y = 0 := fun x y ↦
     e.injective (by rw [map_mul, map_zero]; exact Abelian.mul_eq_zero (e x) (e y))
-  let θ₁ : cocycleSubmodule ℚ c.out.1 ℚ := comapCocycle e witnessPosCocycleRat
-  let θ₂ : cocycleSubmodule ℚ c.out.1 ℚ := comapCocycle e witnessSplitCocycleRat
-  let x₁ := H2.mk ℚ c.out.1 ℚ θ₁
-  let x₂ := H2.mk ℚ c.out.1 ℚ θ₂
+  let θ₁ : cocycleSubmodule ℚ c.out.val ℚ := comapCocycle e witnessPosCocycleRat
+  let θ₂ : cocycleSubmodule ℚ c.out.val ℚ := comapCocycle e witnessSplitCocycleRat
+  let x₁ := H2.mk ℚ c.out.val ℚ θ₁
+  let x₂ := H2.mk ℚ c.out.val ℚ θ₂
   have hx₁_ne : x₁ ≠ 0 := by
     intro h0
     obtain ⟨f, hf⟩ := mem_coboundarySubmodule_iff.mp (H2.mk_eq_zero_iff.mp h0)
@@ -1150,8 +1160,8 @@ theorem skjelbredSund_dim_three_rank_one_rat :
       hmul0, map_zero] at hev
     rw [witnessSplitCocycleRat_apply] at hev
     norm_num at hev
-  let U₁ : Submodule ℚ (H2 ℚ c.out.1 ℚ) := Submodule.span ℚ {x₁}
-  let U₂ : Submodule ℚ (H2 ℚ c.out.1 ℚ) := Submodule.span ℚ {x₂}
+  let U₁ : Submodule ℚ (H2 ℚ c.out.val ℚ) := Submodule.span ℚ {x₁}
+  let U₂ : Submodule ℚ (H2 ℚ c.out.val ℚ) := Submodule.span ℚ {x₂}
   have hU₁_dim : Module.finrank ℚ U₁ = 1 := finrank_span_singleton hx₁_ne
   have hU₂_dim : Module.finrank ℚ U₂ = 1 := finrank_span_singleton hx₂_ne
   have hU₁_rad : subspaceRadical U₁ = ⊥ := by
@@ -1222,18 +1232,18 @@ theorem skjelbredSund_dim_three_rank_one_rat :
     fin_cases i
     · simpa using hv0
     · simpa using hv1
-  let W₁ : allowableSubspaces ℚ c.out.1 1 := ⟨U₁, hU₁_dim, hU₁_rad⟩
-  let W₂ : allowableSubspaces ℚ c.out.1 1 := ⟨U₂, hU₂_dim, hU₂_rad⟩
-  have hne : ⟦W₁⟧ ≠ (⟦W₂⟧ : Quotient (autOrbitSetoid ℚ c.out.1 1)) := by
+  let W₁ : allowableSubspaces ℚ c.out.val 1 := ⟨U₁, hU₁_dim, hU₁_rad⟩
+  let W₂ : allowableSubspaces ℚ c.out.val 1 := ⟨U₂, hU₂_dim, hU₂_rad⟩
+  have hne : ⟦W₁⟧ ≠ (⟦W₂⟧ : Quotient (autOrbitSetoid ℚ c.out.val 1)) := by
     intro hq
     obtain ⟨φ, hφ⟩ := Quotient.exact hq
     have hmem : actH2 (V := ℚ) φ x₁ ∈ U₂ := by
-      have hsub : actH2 (V := ℚ) φ x₁ ∈ W₂.1 :=
+      have hsub : actH2 (V := ℚ) φ x₁ ∈ W₂.val :=
         hφ ▸ Submodule.mem_map_of_mem (Submodule.subset_span (Set.mem_singleton x₁))
       exact hsub
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hmem
-    have hmk : H2.mk ℚ c.out.1 ℚ (actCocycle (V := ℚ) φ θ₁) =
-        H2.mk ℚ c.out.1 ℚ (r • θ₂) := by
+    have hmk : H2.mk ℚ c.out.val ℚ (actCocycle (V := ℚ) φ θ₁) =
+        H2.mk ℚ c.out.val ℚ (r • θ₂) := by
       rw [map_smul, ← actH2_mk]
       exact hr.symm
     obtain ⟨f, hf⟩ := H2.mk_eq_mk_iff.mp hmk

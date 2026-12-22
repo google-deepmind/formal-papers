@@ -83,6 +83,11 @@ conjugacy classes, Wedderburn polynomials, and semi-invariant skew polynomials f
   `TauCeti.OreExtension.mul_C_eq_C_iterate_mul_of_monic_isSemiInvariant`,
   `TauCeti.OreExtension.skewEval_skewConj_mul_of_monic_isSemiInvariant`: algebraic conjugacy
   classes, Wedderburn polynomials, and semi-invariant skew polynomials.
+
+## References
+
+* Masood Aryapoor, *Skew-convex function rings and evaluation of skew rational functions*,
+  arXiv:2308.12402 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,7 +506,7 @@ def skewModEnd (a : D) :
             = σ x * (σ (b.unop : D) * a + δ (b.unop : D)) + δ x * (b.unop : D) := by
               rw [map_mul σ, δ.leibniz, mul_add, mul_assoc (σ x) (σ (b.unop : D)) a, add_assoc]
           _ = (σ x * a + δ x) * (b.unop : D) := by
-              rw [b.unop.2, ← mul_assoc, add_mul] }
+              rw [b.unop.property, ← mul_assoc, add_mul] }
   lift leftMul shiftEnd fun c ↦ LinearMap.ext fun x ↦ by
     change σ (c * x) * a + δ (c * x) = σ c * (σ x * a + δ x) + δ c * x
     rw [map_mul σ, δ.leibniz, mul_add, mul_assoc (σ c) (σ x) a, add_assoc]
@@ -637,25 +642,25 @@ private theorem ker_skewModEnd_finiteDimensional_and_finrank_le (a : D) :
       let K := LinearMap.ker (skewModEnd a P)
       let L := LinearMap.ker (skewModEnd a Q)
       let f := skewModEnd (σ := σ) (δ := δ) a (X - C b)
-      have hg_mem : ∀ v : K, f v.1 ∈ L := fun v ↦ by
+      have hg_mem : ∀ v : K, f v.val ∈ L := fun v ↦ by
         rw [LinearMap.mem_ker]
         calc
-          skewModEnd a Q (f v.1) = (skewModEnd a Q * f) v.1 := rfl
-          _ = skewModEnd a P v.1 := by rw [← map_mul, ← hPQ]
-          _ = 0 := LinearMap.mem_ker.mp v.2
+          skewModEnd a Q (f v.val) = (skewModEnd a Q * f) v.val := rfl
+          _ = skewModEnd a P v.val := by rw [← map_mul, ← hPQ]
+          _ = 0 := LinearMap.mem_ker.mp v.property
       let g : K →ₗ[F] L :=
-        { toFun := fun v ↦ ⟨f v.1, hg_mem v⟩
-          map_add' := fun v w ↦ Subtype.ext (map_add f v.1 w.1)
-          map_smul' := fun c v ↦ Subtype.ext (map_smul f c v.1) }
+        { toFun := fun v ↦ ⟨f v.val, hg_mem v⟩
+          map_add' := fun v w ↦ Subtype.ext (map_add f v.val w.val)
+          map_smul' := fun c v ↦ Subtype.ext (map_smul f c v.val) }
       let v₀ : K := ⟨x₀, hx₀_ker⟩
       have hv₀_ne : v₀ ≠ 0 := fun h0 ↦ hx₀_ne (congrArg Subtype.val h0)
       have hker_g : LinearMap.ker g = Submodule.span F {v₀} := by
         refine le_antisymm (fun v hv ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
-        · have hfv : f v.1 = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hv)
-          by_cases hv1 : v.1 = 0
+        · have hfv : f v.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hv)
+          by_cases hv1 : v.val = 0
           · rw [show v = 0 from Subtype.ext hv1]
             exact zero_mem _
-          · let u : Dˣ := Units.mk0 v.1 hv1
+          · let u : Dˣ := Units.mk0 v.val hv1
             dsimp only [f] at hfv
             rw [skewModEnd_apply, dite_eq_right (fun h ↦ hv1 h), map_sub, skewEval_X,
               skewEval_C, mul_eq_zero, sub_eq_zero] at hfv
@@ -665,8 +670,8 @@ private theorem ker_skewModEnd_finiteDimensional_and_finrank_le (a : D) :
               (units_coe_mem_centralizerSubfield_iff _).mpr hconj
             let c : centralizerSubfield σ δ a := ⟨((u₀⁻¹ * u : Dˣ) : D), hc_mem⟩
             refine Submodule.mem_span_singleton.mpr ⟨MulOpposite.op c, Subtype.ext ?_⟩
-            change x₀ * (↑u₀⁻¹ * v.1) = v.1
-            exact Units.mul_inv_cancel_left u₀ v.1
+            change x₀ * (↑u₀⁻¹ * v.val) = v.val
+            exact Units.mul_inv_cancel_left u₀ v.val
         · rw [LinearMap.mem_ker]
           ext
           change f x₀ = 0
@@ -961,7 +966,7 @@ theorem isAlgebraicConjClass_iff_finiteDimensional (a : D) :
     exact Module.Finite.equiv Submodule.topEquiv
   · obtain ⟨s, hs⟩ := hfd.fg_top
     let Θ : OreExtension σ δ →ₗ[D] (s → D) :=
-      { toFun := fun P e ↦ skewModEnd a P e.1
+      { toFun := fun P e ↦ skewModEnd a P e.val
         map_add' := fun P Q ↦ funext fun e ↦ by simp
         map_smul' := fun r P ↦ funext fun e ↦ by
           simp [smul_eq_C_mul] }

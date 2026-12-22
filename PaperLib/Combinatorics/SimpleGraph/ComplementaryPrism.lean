@@ -43,6 +43,11 @@ Lean axioms.
 - **Induced-path builders**: `SimpleGraph.Walk.IsInducedPath.complementaryPrism_append_inr`,
   `SimpleGraph.Walk.IsInducedPath.complementaryPrism_compl_append_inl`,
   `SimpleGraph.isInducedPath_complementaryPrism_four_of_not_adj`.
+
+## References
+
+* Neethu P. K., Ullas Chandran S. V., Julliano R. Nascimento, *On the monophonic convexity in
+  complementary prisms*, arXiv:2208.10215 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

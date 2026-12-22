@@ -76,6 +76,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   (1984), 237–266 (`doi:10.4310/jdg/1214438998`).
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer, 2012
   (`doi:10.1007/978-1-4419-9982-5`).
+* Yanyan Shi, *Drift approximation by the modified Boris algorithm of charged-particle dynamics
+  in toroidal geometry*, arXiv:2211.01462 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -156,10 +158,10 @@ private lemma det_and_trace_of_orthonormal_eigenvectors (T : E3 →ₗ[ℝ] E3) 
     basisOfLinearIndependentOfCardEqFinrank hv.linearIndependent (by simp)
   have hb : ∀ i, b i = v i := fun i ↦ by simp [b, coe_basisOfLinearIndependentOfCardEqFinrank]
   have hmat : LinearMap.toMatrix b b T = Matrix.diagonal μ := by
-    ext i j; rw [LinearMap.toMatrix_apply, hb, hT, ← hb, map_smul, b.repr_self, Finsupp.smul_apply,
+    ext i j; rw [LinearMap.toMatrix_apply, hb, hT, ← hb, map_smul, b.repr_self, smul_apply,
       Finsupp.single_apply, Matrix.diagonal_apply, smul_eq_mul]
     by_cases hij : i = j; · subst hij; simp
-    · simp [hij, Ne.symm hij]
+    · simp [hij]
   exact ⟨by rw [← LinearMap.det_toMatrix b, hmat, Matrix.det_diagonal, Fin.prod_univ_three],
     by rw [LinearMap.trace_eq_matrix_trace ℝ b, hmat, Matrix.trace_diagonal, Fin.sum_univ_three]⟩
 

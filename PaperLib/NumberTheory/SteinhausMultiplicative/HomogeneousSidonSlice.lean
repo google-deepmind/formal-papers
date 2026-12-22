@@ -19,6 +19,12 @@ inequality on the remaining blocks.
 - `SteinhausMultiplicative.blockDeg`, `SteinhausMultiplicative.blockDeg_def`,
   `SteinhausMultiplicative.sum_blockDeg`
 - `SteinhausMultiplicative.sum_norm_blockFilter_le`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +71,7 @@ private lemma continuous_prod_finset {X : Type*} [TopologicalSpace X] {ι : Type
 private lemma continuous_pi_zpow {n : ℕ} (α : Fin n → ℤ) :
     Continuous (fun z : Fin n → Circle ↦ ∏ j : Fin n, (z j : ℂ) ^ (α j)) :=
   continuous_prod_finset _ fun j _ ↦
-    (continuous_subtype_val.comp (continuous_apply j)).zpow₀ _ fun z ↦
+    (continuous_subtypeVal.comp (continuous_apply j)).zpow₀ _ fun z ↦
       Or.inl (Circle.coe_ne_zero (z j))
 
 private lemma card_torusAnalyticL1Sphere_le_mul_pow (k n : ℕ) :
@@ -96,7 +102,7 @@ private lemma card_torusAnalyticL1Sphere_le_mul_pow (k n : ℕ) :
         _ ≤ Real.exp k * (2 * (n : ℝ)) ^ k :=
             mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h1n k) (Real.exp_pos _).le
         _ = (2 * Real.exp 1) ^ k * (n : ℝ) ^ k := by
-            rw [show Real.exp (k : ℝ) = (Real.exp 1) ^ k by rw [← Real.exp_nat_mul, mul_one],
+            rw [show Real.exp (k : ℝ) = (Real.exp 1) ^ k by rw [← Real.exp_natCast_mul, mul_one],
               mul_pow, mul_pow]; ring
 
 private lemma sum_norm_sphere_le_of_torus_bound {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
@@ -127,7 +133,7 @@ private lemma sum_norm_sphere_le_of_torus_bound {r N : ℕ} (hr : 1 ≤ r) (hN :
         ∑ γ ∈ torusAnalyticL1Sphere r N, D γ * ∏ i : Fin N, (w i : ℂ) ^ (γ i) := by
       dsimp only [q_fun, Γ_sph]
       rw [PontryaginDual.torusSpectrum_def, Finset.sum_map]
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
         Function.Embedding.coeFn_mk, PontryaginDual.toContinuousMap_apply, smul_eq_mul]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
       rw [hc' γ, PaperLib.PontryaginDual.piChar_apply]; congr 1
@@ -287,7 +293,7 @@ private lemma card_lowSphere_le {R B : ℕ} (ℓ : Fin R → Fin (B + 1)) (e : F
   obtain ⟨τF⟩ : Nonempty (∀ b : Fin B, F_set b ≃ Fin (F_card b)) :=
     ⟨fun b ↦ (F_set b).equivFin⟩
   let splitLow (β : Fin R → ℤ) : ∀ b : Fin B, Fin (F_card b) → ℤ :=
-    fun b i ↦ β ((τF b).symm i).1
+    fun b i ↦ β ((τF b).symm i).val
   set T_pi := Fintype.piFinset fun b : Fin B ↦
     torusAnalyticL1Sphere (e (Fin.castSucc b)) (F_card b)
   have hmaps : Set.MapsTo splitLow L_set T_pi := by
@@ -298,9 +304,9 @@ private lemma card_lowSphere_le {R B : ℕ} (ℓ : Fin R → Fin (B + 1)) (e : F
     rw [Fintype.mem_piFinset]; intro b; rw [mem_torusAnalyticL1Sphere_iff_natAbs]
     refine ⟨fun _ ↦ hβ_nn _, ?_⟩
     rw [← hβ_deg b]
-    change (∑ i : Fin (F_card b), (β ((τF b).symm i).1).natAbs) = ∑ j ∈ F_set b, (β j).natAbs
+    change (∑ i : Fin (F_card b), (β ((τF b).symm i).val).natAbs) = ∑ j ∈ F_set b, (β j).natAbs
     rw [← Finset.sum_attach (F_set b)]
-    exact Equiv.sum_comp (τF b).symm fun x : F_set b ↦ (β x.1).natAbs
+    exact Equiv.sum_comp (τF b).symm fun x : F_set b ↦ (β x.val).natAbs
   have hinj_low : Set.InjOn splitLow L_set := by
     intro β₁ hβ₁ β₂ hβ₂ heq
     have h1H := (Finset.mem_filter.mp hβ₁).2.2
@@ -381,7 +387,7 @@ lemma sum_norm_blockFilter_le {R B : ℕ} (ℓ : Fin R → Fin (B + 1))
       intro α hα
       obtain ⟨hαS, hdeg⟩ := Finset.mem_filter.mp hα
       let β : Fin R → ℤ := fun j ↦ if j ∈ H then 0 else α j
-      let γ : Fin N_H → ℤ := fun i ↦ α (τ.symm i).1
+      let γ : Fin N_H → ℤ := fun i ↦ α (τ.symm i).val
       have hβ_deg : ∀ b : Fin B, blockDeg ℓ β (Fin.castSucc b) = e (Fin.castSucc b) := fun b ↦ by
         rw [← congrFun hdeg (Fin.castSucc b)]
         refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -406,8 +412,8 @@ lemma sum_norm_blockFilter_le {R B : ℕ} (ℓ : Fin R → Fin (B + 1))
         refine ⟨fun _ ↦ hS α hαS _, ?_⟩
         dsimp only [r]
         rw [← congrFun hdeg (Fin.last B)]
-        change (∑ i : Fin N_H, (α (τ.symm i).1).natAbs) = ∑ j ∈ H, (α j).natAbs
-        rw [← Finset.sum_attach H]; exact Equiv.sum_comp τ.symm fun x : H ↦ (α x.1).natAbs
+        change (∑ i : Fin N_H, (α (τ.symm i).val).natAbs) = ∑ j ∈ H, (α j).natAbs
+        rw [← Finset.sum_attach H]; exact Equiv.sum_comp τ.symm fun x : H ↦ (α x.val).natAbs
       refine ⟨β, hβ_mem, γ, hγ_mem, funext fun j ↦ ?_⟩
       by_cases hj : j ∈ H
       · simp only [combine, γ, hj, ↓reduceDIte, Equiv.symm_apply_apply]
@@ -432,7 +438,8 @@ lemma sum_norm_blockFilter_le {R B : ℕ} (ℓ : Fin R → Fin (B + 1))
           simp only [splice, combine, (Finset.mem_filter.mp hj).2, ↓reduceDIte]
       · rw [show Finset.univ.filter (· ∈ H) = H by ext j; simp, ← Finset.prod_attach H]
         symm; rw [← Equiv.prod_comp τ (fun i : Fin N_H ↦ (w i : ℂ) ^ (γ i))]
-        exact Finset.prod_congr rfl fun x _ ↦ by simp only [splice, combine, x.2, ↓reduceDIte]
+        exact Finset.prod_congr rfl fun x _ ↦ by simp only [splice, combine, x.property,
+            ↓reduceDIte]
     have hsum_eq_prod : ∀ (E : Type) [AddCommMonoid E] (g : (Fin R → ℤ) → E),
         ∑ α ∈ S', g α = ∑ γ ∈ torusAnalyticL1Sphere r N_H, ∑ β ∈ L_set,
           (if combine β γ ∈ S' then g (combine β γ) else 0) := by

@@ -96,6 +96,9 @@ second kind and elliptic quasivariational inequalities:
 * Y. Shehu, A. Gibali, and S. Sagratella, *Inertial Projection-Type Methods for Solving
   Quasi-Variational Inequalities in Real Hilbert Spaces*, J. Optim. Theory Appl. **184** (2019),
   no. 3, 877–894, DOI `10.1007/s10957-019-01616-6`.
+* Anna Ochal, Wiktor Prządka, Mircea Sofonea, Domingo A. Tarzia, *Modelling, Analysis and
+  Numerical Simulation of a Spring-Rods System with Unilateral Constraints*, arXiv:2309.04365
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -793,7 +796,7 @@ theorem existsUnique_isSecondKindVISol (K : Set X) (hne : K.Nonempty) (hcl : IsC
     exact Real.sqrt_lt_sqrt hrad_nonneg
       (sub_lt_self 1 (div_pos (sq_pos_of_pos hm) (sq_pos_of_pos hL)))
   have hcontract : ContractingWith ⟨q, hq_nonneg⟩ T :=
-    ⟨Subtype.mk_lt_mk.mpr hq_lt_one, LipschitzWith.of_dist_le_mul fun u v ↦ by
+    ⟨NNReal.coe_lt_coe.mp hq_lt_one, LipschitzWith.of_dist_le_mul fun u v ↦ by
       rw [dist_eq_norm, dist_eq_norm]; exact hT_lip_norm u v⟩
   exact ⟨hcontract.fixedPoint T,
     (isSecondKindVISol_iff_eq_constrainedProximal K hne hcl hconv A ψ hψ_conv hψ_lsc f hγ
@@ -844,7 +847,7 @@ theorem existsUnique_isQuasivariationalSol (K : Set X) (hne : K.Nonempty) (hcl :
       (mul_nonneg (div_nonneg hα hm.le) (norm_nonneg _))
       (((le_div_iff₀' hm).mpr hprod).trans_eq (by field_simp [hm.ne']))
   have hcontract : ContractingWith ⟨α / m, div_nonneg hα hm.le⟩ Λ :=
-    ⟨Subtype.mk_lt_mk.mpr ((div_lt_one hm).mpr hsmall),
+    ⟨NNReal.coe_lt_coe.mp ((div_lt_one hm).mpr hsmall),
       LipschitzWith.of_dist_le_mul fun η₁ η₂ ↦ by
         rw [dist_eq_norm, dist_eq_norm]; exact hΛ_lip η₁ η₂⟩
   exact ⟨hcontract.fixedPoint Λ, (hqvi_iff _).mpr hcontract.fixedPoint_isFixedPt,

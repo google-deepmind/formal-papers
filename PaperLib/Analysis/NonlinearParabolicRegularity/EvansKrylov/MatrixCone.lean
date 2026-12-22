@@ -697,7 +697,7 @@ theorem exists_rankOne_cone_decomposition {lam₁ Lam₁ : ℝ}
         (∀ r, lam₁ / 4 ≤ μ r ∧ μ r ≤ Lam₁) ∧
         (A₀ : Matrix (Fin n) (Fin n) ℝ) - ε₀ • S₀ = ∑ r : Fin n, μ r • rankOne (v r) := by
     intro A₀
-    have hA₀K : (A₀ : Matrix (Fin n) (Fin n) ℝ) ∈ K := hT_sub A₀.1 A₀.2
+    have hA₀K : (A₀ : Matrix (Fin n) (Fin n) ℝ) ∈ K := hT_sub A₀.val A₀.property
     rcases hA₀K with ⟨hA₀s, hA₀q⟩
     have hBs : ((A₀ : Matrix (Fin n) (Fin n) ℝ) - ε₀ • S₀).IsSymm := by
       ext i j

@@ -23,16 +23,21 @@ concentration on countable families of sub-$\sigma$-algebra measurable sets.
   `ProbabilityTheory.tendsto_condExpL2_monotone`,
   `ProbabilityTheory.tendsto_eLpNorm_two_condExp_monotone`: Hilbert-space Pythagorean identity and
   monotone $L^2$ convergence of conditional expectations.
-- `ProbabilityTheory.integral_fiberIntegral_condExpKernel`,
-  `ProbabilityTheory.fiberIntegral_condExpKernel_ae_eq_self`,
+- `ProbabilityTheory.fiberIntegral_condExpKernel_ae_eq_self`,
   `ProbabilityTheory.condExpKernel_real_ae_eq_indicator`,
   `ProbabilityTheory.fiberIntegral_norm_sub_sq_condExpKernel_ae_eq_zero`,
   `ProbabilityTheory.fiberIntegral_sq_sub_condExpKernel_ae_eq_zero`,
   `ProbabilityTheory.ae_ae_eq_const_condExpKernel`,
   `ProbabilityTheory.ae_condExpKernel_atom_eq_one`,
-  `ProbabilityTheory.tendsto_eLpNorm_two_fiberIntegral_condExpKernel_monotone`: disintegration of
-  Bochner integrals, fiberwise constancy, atom concentration, and monotone $L^2$ fiberwise
-  convergence for regular conditional probability kernels.
+  `ProbabilityTheory.tendsto_eLpNorm_two_fiberIntegral_condExpKernel_monotone`: fiberwise constancy,
+  atom concentration, and monotone $L^2$ fiberwise convergence for regular conditional probability
+  kernels.
+
+## References
+
+* Spyridon M. Tzaninis, Nikolaos D. Macheras, *A characterization of equivalent martingale
+  probability measures in a mixed renewal risk model with applications in Risk Theory*,
+  arXiv:2007.09051 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +262,7 @@ theorem tendsto_condExpL2_monotone [IsFiniteMeasure μ] {E : Type*} [NormedAddCo
       exact tsum_congr ih
   have heq : y_sup = y_proj := by
     ext1
-    exact Lp.ae_eq_of_forall_setIntegral_eq' ℝ hm_sup y_sup y_proj two_ne_zero ENNReal.coe_ne_top
+    exact Lp.ae_eq_of_forall_setIntegral_eq' ℝ hm_sup y_sup y_proj ENNReal.ofNat_ne_top
       (fun _ _ _ ↦ hy_sup_int.integrableOn) (fun _ _ _ ↦ hy_proj_int.integrableOn)
       (fun s hs _ ↦ hset s hs) hy_meas (aestronglyMeasurable_condExpL2 hm_sup z)
   rwa [heq] at hy_sup
@@ -303,16 +308,6 @@ private lemma norm_sub_sq_eq_inner {E : Type*} [NormedAddCommGroup E] [InnerProd
 
 variable {X : Type*} {m : MeasurableSpace X} [m₀ : MeasurableSpace X] [StandardBorelSpace X]
   {μ : Measure X} [IsFiniteMeasure μ]
-
-/-- Tower integration formula for the regular conditional probability kernel $\kappa_m$ of a finite
-measure $\mu$ on a standard Borel space $X$ given $m \le \mathcal{M}_0$: for any real Banach space
-$E$ and any Bochner integrable $f : X \to E$,
-$\int_X \bigl(\int_X f(y)\,\mathrm{d}\kappa_m(x)(y)\bigr)\,\mathrm{d}\mu(x) =
-\int_X f(x)\,\mathrm{d}\mu(x)$. -/
-theorem integral_fiberIntegral_condExpKernel {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ m₀) {f : X → E} (hf : Integrable f μ) :
-    ∫ x, (∫ y, f y ∂(condExpKernel μ m x)) ∂μ = ∫ x, f x ∂μ :=
-  (integral_congr_ae (condExp_ae_eq_integral_condExpKernel hm hf).symm).trans (integral_condExp hm)
 
 /-- On a standard Borel finite measure space $(X, \mathcal{M}_0, \mu)$ with a real Banach space $E$,
 for any sub-$\sigma$-algebra $m \le \mathcal{M}_0$ and any Bochner integrable $m$-almost everywhere

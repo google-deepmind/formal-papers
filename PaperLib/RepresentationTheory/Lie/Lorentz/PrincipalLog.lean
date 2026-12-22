@@ -505,7 +505,7 @@ private lemma toLin_exp_eq_semisimpleFunctionalCalc {S : Matrix m m ℂ}
 theorem exp_principalMatrixLog_of_isUnit {A : Matrix m m ℂ} (hA : IsUnit A) :
     NormedSpace.exp (principalMatrixLog A) = A := by
   set f : Module.End ℂ (m → ℂ) := Matrix.toLinAlgEquiv' A
-  have hf_unit : IsUnit f := Matrix.isUnit_toLin'_iff.mpr hA
+  have hf_unit : IsUnit f := Matrix.isUnit_mulVecLin_iff.mpr hA
   have hS_unit : IsUnit (jcSemisimple f) := (isUnit_iff_isUnit_jcSemisimple f).mp hf_unit
   set S_end : Module.End ℂ (m → ℂ) := jcSemisimple f
   set N_end : Module.End ℂ (m → ℂ) := jcNilpotent f
@@ -541,7 +541,8 @@ theorem exp_principalMatrixLog_of_isUnit {A : Matrix m m ℂ} (hA : IsUnit A) :
   set L_N := LinearMap.toMatrixAlgEquiv' L_N_end
   have hlog_eq : principalMatrixLog A = L_S + L_N := by
     rw [principalMatrixLog_def, principalEndLog_of_isUnit hf_unit, map_add]
-  have hcomm_mat : Commute L_S L_N := hLS_comm_LN.map LinearMap.toMatrixAlgEquiv'.toRingHom
+  have hcomm_mat : Commute L_S L_N :=
+    hLS_comm_LN.map (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := m))
   rw [hlog_eq, Matrix.exp_add_of_commute L_S L_N hcomm_mat]
   have hexp_S : (Matrix.toLinAlgEquiv' (NormedSpace.exp L_S) : Module.End ℂ (m → ℂ)) = S_end := by
     have hLS_ss : Module.End.IsSemisimple (Matrix.toLinAlgEquiv' L_S : Module.End ℂ (m → ℂ)) := by
@@ -582,11 +583,12 @@ theorem exp_principalMatrixLog_of_isUnit {A : Matrix m m ℂ} (hA : IsUnit A) :
     exact hv
   have hexp_N : (Matrix.toLinAlgEquiv' (NormedSpace.exp L_N) : Module.End ℂ (m → ℂ)) =
       1 + U_end := by
-    have hLN_mat_nil : IsNilpotent L_N := hLN_nil.map LinearMap.toMatrixAlgEquiv'.toRingHom
+    have hLN_mat_nil : IsNilpotent L_N :=
+      hLN_nil.map (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := m))
     rw [IsNilpotent.normedSpace_exp_eq_exp hLN_mat_nil]
     have hmap : Matrix.toLinAlgEquiv' (IsNilpotent.exp L_N) =
         IsNilpotent.exp (Matrix.toLinAlgEquiv' L_N : Module.End ℂ (m → ℂ)) :=
-      IsNilpotent.map_exp hLN_mat_nil Matrix.toLinAlgEquiv'.toRingHom
+      IsNilpotent.map_exp hLN_mat_nil (Matrix.toLinAlgEquiv' (R := ℂ) (n := m))
     rw [hmap, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
     have hU_sub : IsNilpotent ((1 + U_end) - 1) := by simpa using hU_nil
     exact IsNilpotent.exp_log hU_sub
@@ -613,7 +615,7 @@ theorem principalMatrixLog_exp_of_eigenvalue_im {X : Matrix m m ℂ}
     rw [map_add, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv', Matrix.toLinAlgEquiv'_toMatrixAlgEquiv',
       add_comm, jcNilpotent_add_jcSemisimple]
   have hcomm_mat : Commute S_mat N_mat :=
-    (jcNilpotent_commute_jcSemisimple f).symm.map LinearMap.toMatrixAlgEquiv'.toRingHom
+    (jcNilpotent_commute_jcSemisimple f).symm.map (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := m))
   have hexp_split : NormedSpace.exp X = NormedSpace.exp S_mat * NormedSpace.exp N_mat := by
     rw [hX_split]
     exact Matrix.exp_add_of_commute S_mat N_mat hcomm_mat
@@ -621,7 +623,7 @@ theorem principalMatrixLog_exp_of_eigenvalue_im {X : Matrix m m ℂ}
     rw [Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
     exact jcSemisimple_isSemisimple f
   have hN_mat_nil : IsNilpotent N_mat :=
-    (jcNilpotent_isNilpotent f).map LinearMap.toMatrixAlgEquiv'.toRingHom
+    (jcNilpotent_isNilpotent f).map (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := m))
   set ES_end : Module.End ℂ (m → ℂ) := Matrix.toLinAlgEquiv' (NormedSpace.exp S_mat)
   set EN_end : Module.End ℂ (m → ℂ) := Matrix.toLinAlgEquiv' (NormedSpace.exp N_mat)
   have hES_eq : ES_end = semisimpleFunctionalCalc S_end Complex.exp := by
@@ -638,7 +640,7 @@ theorem principalMatrixLog_exp_of_eigenvalue_im {X : Matrix m m ℂ}
       IsNilpotent.normedSpace_exp_eq_exp hN_mat_nil]
     have hmap : Matrix.toLinAlgEquiv' (IsNilpotent.exp N_mat) =
         IsNilpotent.exp (Matrix.toLinAlgEquiv' N_mat : Module.End ℂ (m → ℂ)) :=
-      IsNilpotent.map_exp hN_mat_nil Matrix.toLinAlgEquiv'.toRingHom
+      IsNilpotent.map_exp hN_mat_nil (Matrix.toLinAlgEquiv' (R := ℂ) (n := m))
     rw [hmap, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
   have hEN_sub_nil : IsNilpotent (EN_end - 1) := by
     rw [hEN_eq]
@@ -648,7 +650,7 @@ theorem principalMatrixLog_exp_of_eigenvalue_im {X : Matrix m m ℂ}
       open scoped Matrix.Norms.Operator in
       let _ := TauCeti.normedAlgebraRatOfReal (R := Matrix m m ℂ)
       hcomm_mat.exp
-    exact h1.map Matrix.toLinAlgEquiv'.toRingHom
+    exact h1.map Matrix.toLinAlgEquiv'.toAlgHom.toRingHom
   have hcomm_ES_sub : Commute ES_end (EN_end - 1) :=
     hcomm_ES_EN.sub_right (Commute.one_right ES_end)
   have hN'_nil : IsNilpotent (ES_end * (EN_end - 1)) :=
@@ -659,9 +661,9 @@ theorem principalMatrixLog_exp_of_eigenvalue_im {X : Matrix m m ℂ}
       (Matrix.toLinAlgEquiv' (NormedSpace.exp X) : Module.End ℂ (m → ℂ)) := by
     rw [hexp_split, map_mul, mul_sub, mul_one, sub_add_cancel]
   have hjc_exp := jc_eq_of_decomp hN'_nil hES_ss hN'_comm hadd'
-  have hES_unit : IsUnit ES_end := Matrix.isUnit_toLin'_iff.mpr (Matrix.isUnit_exp S_mat)
+  have hES_unit : IsUnit ES_end := Matrix.isUnit_mulVecLin_iff.mpr (Matrix.isUnit_exp S_mat)
   have hexpX_unit : IsUnit (Matrix.toLinAlgEquiv' (NormedSpace.exp X) : Module.End ℂ (m → ℂ)) :=
-    Matrix.isUnit_toLin'_iff.mpr (Matrix.isUnit_exp X)
+    Matrix.isUnit_mulVecLin_iff.mpr (Matrix.isUnit_exp X)
   have hlog_end : principalEndLog (Matrix.toLinAlgEquiv' (NormedSpace.exp X)) = f := by
     rw [principalEndLog_of_isUnit hexpX_unit, ← hjc_exp.1, ← hjc_exp.2]
     have hnil_term :

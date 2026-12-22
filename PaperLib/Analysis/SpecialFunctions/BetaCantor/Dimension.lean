@@ -30,6 +30,11 @@ $$\dim_{\mathrm{H}}(\Omega_\beta) = \underline{\dim}_{\mathrm{B}}(\Omega_\beta) 
 - `Real.dimH_betaCantorSet`, `Real.lowerBoxDim_betaCantorSet`,
   `Real.upperBoxDim_betaCantorSet`: exact Hausdorff, lower box-counting, and upper box-counting
   dimensions of $\Omega_\beta$ for $\beta \in (0, 1)$.
+
+## References
+
+* Javier Rodríguez-Cuadrado, Jesús San Martín, *The Takagi Curve and the $\beta$-Cantor Function
+  from Mechanical Laws*, arXiv:2012.01005 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

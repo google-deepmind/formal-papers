@@ -378,14 +378,14 @@ lemma tupleMatrixProd_succ {k : ℕ} (f : Fin (k + 1) → Matrix ι ι ℝ) :
 
 /-- Representation of `matrixProd` as a `tupleMatrixProd`. -/
 lemma matrixProd_eq_tupleMatrixProd (M : ℤ → Matrix ι ι ℝ) (k : ℕ) :
-    matrixProd M k = tupleMatrixProd (fun i : Fin k ↦ M ((i.1 : ℤ) + 1)) := by
+    matrixProd M k = tupleMatrixProd (fun i : Fin k ↦ M ((i.val : ℤ) + 1)) := by
   induction k with
   | zero => rfl
   | succ k ih => simp only [matrixProd_succ, tupleMatrixProd_succ, Fin.val_last, ih]; rfl
 
 /-- Representation of `sreProd` as a `tupleMatrixProd`. -/
 lemma sreProd_eq_tupleMatrixProd (M : ℤ → Matrix ι ι ℝ) (t : ℤ) (k : ℕ) :
-    sreProd M t k = tupleMatrixProd (fun i : Fin k ↦ M (t - i.1)) := by
+    sreProd M t k = tupleMatrixProd (fun i : Fin k ↦ M (t - i.val)) := by
   induction k with
   | zero => rfl
   | succ k ih => simp only [sreProd_succ, tupleMatrixProd_succ, Fin.val_last, ih]; rfl
@@ -636,12 +636,12 @@ lemma prodLaw_one (ν : Measure (Matrix ι ι ℝ)) [IsProbabilityMeasure ν] :
 /-- Spectral moment radius
 $\kappa_\nu(s) = \inf_{n \ge 1} (\int \|A\|^s\,\mathrm{d}\nu^{* n}(A))^{1/n}$. -/
 noncomputable def momentSpectralRadius (ν : Measure (Matrix ι ι ℝ)) (s : ℝ) : ℝ :=
-  ⨅ n : {n : ℕ // 0 < n}, (∫ A, ‖A‖ ^ s ∂(prodLaw ν n.1)) ^ ((n.1 : ℝ)⁻¹)
+  ⨅ n : {n : ℕ // 0 < n}, (∫ A, ‖A‖ ^ s ∂(prodLaw ν n.val)) ^ ((n.val : ℝ)⁻¹)
 
 /-- Definitional unfolding of `momentSpectralRadius`. -/
 lemma momentSpectralRadius_def (ν : Measure (Matrix ι ι ℝ)) (s : ℝ) :
     momentSpectralRadius ν s =
-      ⨅ n : {n : ℕ // 0 < n}, (∫ A, ‖A‖ ^ s ∂(prodLaw ν n.1)) ^ ((n.1 : ℝ)⁻¹) := rfl
+      ⨅ n : {n : ℕ // 0 < n}, (∫ A, ‖A‖ ^ s ∂(prodLaw ν n.val)) ^ ((n.val : ℝ)⁻¹) := rfl
 
 /-- At exponent `s = 0`, `momentSpectralRadius ν 0 = 1` for every probability measure `ν`. -/
 @[simp, grind =]
@@ -656,7 +656,7 @@ theorem prodLaw_eq_map_matrixProd {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : 
     (hIndep : iIndepFun M μ) (hIdent : ∀ k, IdentDistrib (M k) (M 0) μ μ)
     (hν : ν = μ.map (M 0)) (n : ℕ) :
     prodLaw ν n = μ.map (fun ω ↦ matrixProd (M · ω) n) := by
-  let idx : Fin n → ℤ := fun i ↦ (i.1 : ℤ) + 1
+  let idx : Fin n → ℤ := fun i ↦ (i.val : ℤ) + 1
   have hIndepFin : iIndepFun (fun i : Fin n ↦ M (idx i)) μ :=
     hIndep.precomp fun i j hij ↦ Fin.ext (by dsimp [idx] at hij; omega)
   have hmeas : ∀ i : Fin n, AEMeasurable (M (idx i)) μ := fun i ↦ (hIdent (idx i)).aemeasurable_fst
@@ -676,17 +676,17 @@ theorem momentSpectralRadius_eq_matrixProd {Ω : Type*} {mΩ : MeasurableSpace �
     (hIndep : iIndepFun M μ) (hIdent : ∀ k, IdentDistrib (M k) (M 0) μ μ)
     (hν : ν = μ.map (M 0)) (s : ℝ) :
     momentSpectralRadius ν s =
-      ⨅ n : {n : ℕ // 0 < n}, (∫ ω, ‖matrixProd (M · ω) n.1‖ ^ s ∂μ) ^ ((n.1 : ℝ)⁻¹) := by
+      ⨅ n : {n : ℕ // 0 < n}, (∫ ω, ‖matrixProd (M · ω) n.val‖ ^ s ∂μ) ^ ((n.val : ℝ)⁻¹) := by
   rw [momentSpectralRadius_def]
   congr 1; funext n
-  have hm : AEMeasurable (fun ω ↦ matrixProd (M · ω) n.1) μ := by
-    have hcomp : (fun ω ↦ matrixProd (M · ω) n.1) =
-        tupleMatrixProd ∘ (fun ω (i : Fin n.1) ↦ M ((i.1 : ℤ) + 1) ω) :=
-      funext fun ω ↦ matrixProd_eq_tupleMatrixProd (M · ω) n.1
+  have hm : AEMeasurable (fun ω ↦ matrixProd (M · ω) n.val) μ := by
+    have hcomp : (fun ω ↦ matrixProd (M · ω) n.val) =
+        tupleMatrixProd ∘ (fun ω (i : Fin n.val) ↦ M ((i.val : ℤ) + 1) ω) :=
+      funext fun ω ↦ matrixProd_eq_tupleMatrixProd (M · ω) n.val
     rw [hcomp]
     exact measurable_tupleMatrixProd.comp_aemeasurable
-      (AEMeasurable.of_eval fun i ↦ (hIdent ((i.1 : ℤ) + 1)).aemeasurable_fst)
-  rw [prodLaw_eq_map_matrixProd hIndep hIdent hν n.1,
+      (AEMeasurable.of_eval fun i ↦ (hIdent ((i.val : ℤ) + 1)).aemeasurable_fst)
+  rw [prodLaw_eq_map_matrixProd hIndep hIdent hν n.val,
     integral_map hm (measurable_opNorm.pow_const s).aestronglyMeasurable]
 
 end ProductLawAndSpectralRadius

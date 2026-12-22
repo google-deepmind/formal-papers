@@ -51,6 +51,12 @@ eigenpairs, normal-mode ansatz equivalence, and temporal growth/decay/neutrality
   `divOuterProd_couetteShear2D_self`, `divLinearizedConvection_couetteShear2D_not_selfAdjoint`.
 
 All public declarations above lie in `namespace PaperLib.Analysis.PDE`.
+
+## References
+
+* Dmitri Lomasov, Petr Vabishchevich, *Stability analysis of the steady solution for
+  incompressible lid-driven cavity flow*, arXiv:2610.21721 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1304,7 +1310,7 @@ theorem divOuterProd_couetteShear2D_self (x : EuclideanSpace ℝ (Fin 2)) :
     rw [couetteShear2D_eq_clm, TauCeti.laplacian_eq_traceL]
     have hf1 : fderiv ℝ (⇑couetteShear2DCLM) = fun _ ↦ couetteShear2DCLM :=
       funext fun _ ↦ couetteShear2DCLM.fderiv
-    rw [hf1, fderiv_fun_const, Pi.zero_apply, map_zero]
+    rw [hf1, fderiv_const_apply, map_zero]
   exact ⟨hdiv, hconv, hlap⟩
 
 /-- Non-self-adjointness of conservative linearized convection for 2D Couette shear on `[0, 1]²`:

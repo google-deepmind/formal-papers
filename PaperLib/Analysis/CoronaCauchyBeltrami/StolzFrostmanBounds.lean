@@ -239,10 +239,10 @@ $B$ vanishes at least once in $B(0, 1)$ and satisfies `HasZerosInFiniteStolzUnio
 are covered by Stolz angles of a single uniform aperture $A \ge 1$ at pairwise distinct vertices
 $\zeta_1, \dots, \zeta_m \in \partial B(0, 1)$ ($m \ge 1$). -/
 theorem exists_injective_stolz_cover {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hS : HasZerosInFiniteStolzUnion B) (h0 : ∃ z : ball (0 : ℂ) 1, B.1 z = 0) :
+    (hS : HasZerosInFiniteStolzUnion B) (h0 : ∃ z : ball (0 : ℂ) 1, B.val z = 0) :
     ∃ (m : ℕ) (_ : 0 < m) (ζ : Fin m → ℂ) (A : ℝ),
       Function.Injective ζ ∧ (∀ i, ‖ζ i‖ = 1) ∧ 1 ≤ A ∧
-        ∀ z : ball (0 : ℂ) 1, B.1 z = 0 → ∃ i : Fin m, z.1 ∈ stolzAngle (ζ i) A := by
+        ∀ z : ball (0 : ℂ) 1, B.val z = 0 → ∃ i : Fin m, z.val ∈ stolzAngle (ζ i) A := by
   classical
   rcases (hasZerosInFiniteStolzUnion_iff.mp hS) with ⟨m₀, ζ₀, α₀, hζ₀, hcov₀⟩
   obtain ⟨z₀, hz₀⟩ := h0
@@ -253,13 +253,13 @@ theorem exists_injective_stolz_cover {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
   let V : Finset ℂ := Finset.univ.image ζ₀
   have hV_ne : V.Nonempty := ⟨ζ₀ i₀, Finset.mem_image.mpr ⟨i₀, Finset.mem_univ i₀, rfl⟩⟩
   let e := V.equivFin.symm
-  let ζ : Fin V.card → ℂ := fun j ↦ (e j).1
+  let ζ : Fin V.card → ℂ := fun j ↦ (e j).val
   let A : ℝ := max 1 (Finset.univ.sup' ⟨i₀, Finset.mem_univ i₀⟩ α₀)
   refine ⟨V.card, Finset.card_pos.mpr hV_ne, ζ, A, ?_, ?_, le_max_left _ _, ?_⟩
   · intro j₁ j₂ hj
     exact e.injective (Subtype.ext hj)
   · intro j
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).2
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (e j).property
     dsimp [ζ]; rw [← hi]; exact hζ₀ i
   · intro z hz
     have hmem := hcov₀ z hz
@@ -273,7 +273,7 @@ theorem exists_injective_stolz_cover {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
     refine ⟨(mem_stolzAngle_iff.mp hi).1, ?_⟩
     have hα_le : α₀ i ≤ A :=
       (Finset.le_sup' α₀ (Finset.mem_univ i)).trans (le_max_right _ _)
-    have h1z : 0 ≤ 1 - ‖z.1‖ := sub_nonneg.mpr (mem_ball_zero_iff.mp z.2).le
+    have h1z : 0 ≤ 1 - ‖z.val‖ := sub_nonneg.mpr (mem_ball_zero_iff.mp z.property).le
     exact (mem_stolzAngle_iff.mp hi).2.trans_le (mul_le_mul_of_nonneg_right hα_le h1z)
 
 end StolzGeometry
@@ -459,31 +459,31 @@ theorem tsum_one_sub_sq_norm_le_two_neg_log_norm {ι : Type*} (u : Circle) {a : 
 $1 - \|B_w(z)\|^2 \le \frac{1 + \|w\|}{1 - \|w\|}(1 - \|B(z)\|^2)$. -/
 theorem one_sub_sq_norm_frostmanShift_le (w : ball (0 : ℂ) 1)
     (B : HInftyBanachAlg (ball (0 : ℂ) 1)) (hB : ‖B‖ ≤ 1) (z : ball (0 : ℂ) 1) :
-    1 - ‖(frostmanShift w B hB).1 z‖ ^ 2 ≤
-      ((1 + ‖w.1‖) / (1 - ‖w.1‖)) * (1 - ‖B.1 z‖ ^ 2) := by
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  have hBz : ‖B.1 z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm B.1 z).trans hB
+    1 - ‖(frostmanShift w B hB).val z‖ ^ 2 ≤
+      ((1 + ‖w.val‖) / (1 - ‖w.val‖)) * (1 - ‖B.val z‖ ^ 2) := by
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  have hBz : ‖B.val z‖ ≤ 1 := (BoundedContinuousFunction.norm_coe_le_norm B.val z).trans hB
   have hden_pos :=
     TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hBz hw_lt
-  have hden_ge : 1 - ‖w.1‖ ≤ ‖1 - starRingEnd ℂ w.1 * B.1 z‖ := by
-    have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.1 * B.1 z)
+  have hden_ge : 1 - ‖w.val‖ ≤ ‖1 - starRingEnd ℂ w.val * B.val z‖ := by
+    have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ w.val * B.val z)
     rw [norm_one, norm_mul, norm_conj] at htri
-    nlinarith [mul_le_mul_of_nonneg_left hBz (norm_nonneg w.1)]
+    nlinarith [mul_le_mul_of_nonneg_left hBz (norm_nonneg w.val)]
   rw [coe_frostmanShift_apply, norm_div, div_pow,
     one_sub_div (pow_ne_zero 2 hden_pos.ne'),
     TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub]
-  have h1w_pos : 0 < 1 - ‖w.1‖ := sub_pos.mpr hw_lt
-  have h1B_nn : 0 ≤ 1 - ‖B.1 z‖ ^ 2 := by nlinarith [norm_nonneg (B.1 z)]
-  have h1w2_nn : 0 ≤ 1 - ‖w.1‖ ^ 2 := by nlinarith [norm_nonneg w.1]
-  have hfrac : (1 - ‖w.1‖ ^ 2) / ‖1 - starRingEnd ℂ w.1 * B.1 z‖ ^ 2 ≤
-      (1 + ‖w.1‖) / (1 - ‖w.1‖) := by
-    have hden_sq : (1 - ‖w.1‖) ^ 2 ≤ ‖1 - starRingEnd ℂ w.1 * B.1 z‖ ^ 2 :=
+  have h1w_pos : 0 < 1 - ‖w.val‖ := sub_pos.mpr hw_lt
+  have h1B_nn : 0 ≤ 1 - ‖B.val z‖ ^ 2 := by nlinarith [norm_nonneg (B.val z)]
+  have h1w2_nn : 0 ≤ 1 - ‖w.val‖ ^ 2 := by nlinarith [norm_nonneg w.val]
+  have hfrac : (1 - ‖w.val‖ ^ 2) / ‖1 - starRingEnd ℂ w.val * B.val z‖ ^ 2 ≤
+      (1 + ‖w.val‖) / (1 - ‖w.val‖) := by
+    have hden_sq : (1 - ‖w.val‖) ^ 2 ≤ ‖1 - starRingEnd ℂ w.val * B.val z‖ ^ 2 :=
       pow_le_pow_left₀ h1w_pos.le hden_ge 2
-    calc (1 - ‖w.1‖ ^ 2) / ‖1 - starRingEnd ℂ w.1 * B.1 z‖ ^ 2
-        ≤ (1 - ‖w.1‖ ^ 2) / (1 - ‖w.1‖) ^ 2 :=
+    calc (1 - ‖w.val‖ ^ 2) / ‖1 - starRingEnd ℂ w.val * B.val z‖ ^ 2
+        ≤ (1 - ‖w.val‖ ^ 2) / (1 - ‖w.val‖) ^ 2 :=
           div_le_div_of_nonneg_left h1w2_nn (pow_pos h1w_pos 2) hden_sq
-      _ = (1 + ‖w.1‖) / (1 - ‖w.1‖) := by
-          have : 1 - ‖w.1‖ ^ 2 = (1 + ‖w.1‖) * (1 - ‖w.1‖) := by ring
+      _ = (1 + ‖w.val‖) / (1 - ‖w.val‖) := by
+          have : 1 - ‖w.val‖ ^ 2 = (1 + ‖w.val‖) * (1 - ‖w.val‖) := by ring
           rw [this, sq]; field_simp [h1w_pos.ne']
   rw [mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hfrac h1B_nn |>.trans_eq (mul_comm _ _)
@@ -492,13 +492,13 @@ theorem exists_norm_frostmanShift_gt_away_from_vertices {u : Circle} {a : ℕ �
     (ha : IsBlaschkeSeq a) {m : ℕ} {ζ : Fin m → ℂ} {A : ℝ} (hζ : ∀ i, ‖ζ i‖ = 1) (hA : 1 ≤ A)
     (hcov : ∀ k : ℕ, ∃ i : Fin m, a k ∈ stolzAngle (ζ i) A)
     (w : ball (0 : ℂ) 1) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
-    ∃ r₀ ∈ Ioo (0 : ℝ) 1, ∀ z : ball (0 : ℂ) 1, r₀ ≤ ‖z.1‖ →
-      (∀ i : Fin m, δ ≤ ‖ζ i - z.1‖) →
+    ∃ r₀ ∈ Ioo (0 : ℝ) 1, ∀ z : ball (0 : ℂ) 1, r₀ ≤ ‖z.val‖ →
+      (∀ i : Fin m, δ ≤ ‖ζ i - z.val‖) →
       1 - ε < ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-        (norm_blaschkeSeqHInfty_le_one u ha)).1 z‖ := by
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  set Cw : ℝ := (1 + ‖w.1‖) / (1 - ‖w.1‖)
-  have hCw_pos : 0 < Cw := div_pos (by linarith [norm_nonneg w.1]) (sub_pos.mpr hw_lt)
+        (norm_blaschkeSeqHInfty_le_one u ha)).val z‖ := by
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  set Cw : ℝ := (1 + ‖w.val‖) / (1 - ‖w.val‖)
+  have hCw_pos : 0 < Cw := div_pos (by linarith [norm_nonneg w.val]) (sub_pos.mpr hw_lt)
   set S₀ : ℝ := ∑' k : ℕ, (1 - ‖a k‖)
   have hS₀_nn : 0 ≤ S₀ := tsum_nonneg fun k ↦ sub_nonneg.mpr (mem_ball_zero_iff.mp (ha.1 k)).le
   set K : ℝ := Cw * (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (S₀ + 1)
@@ -507,52 +507,52 @@ theorem exists_norm_frostmanShift_gt_away_from_vertices {u : Circle} {a : ℕ �
   have hη_pos : 0 < η := lt_min (by norm_num) (by positivity)
   have hη_le : η ≤ 1 / 2 := min_le_left _ _
   refine ⟨1 - η, ⟨by linarith, by linarith⟩, fun z hz_norm hz_away ↦ ?_⟩
-  have hterm : ∀ k : ℕ, 1 - ‖normalizedBlaschkeFactor (a k) z.1‖ ^ 2 ≤
-      (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.1‖ ^ 2) * (1 - ‖a k‖) := fun k ↦ by
+  have hterm : ∀ k : ℕ, 1 - ‖normalizedBlaschkeFactor (a k) z.val‖ ^ 2 ≤
+      (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.val‖ ^ 2) * (1 - ‖a k‖) := fun k ↦ by
     obtain ⟨i, hi⟩ := hcov k
-    have hden_ge : δ / (32 * A ^ 2) ≤ ‖1 - starRingEnd ℂ (a k) * z.1‖ := by
-      have h1 := norm_one_sub_conj_mul_ge_of_mem_stolzAngle hA (hζ i) hi z.2
-      have h2 : δ ≤ ‖ζ i - a k‖ + ‖ζ i - z.1‖ :=
+    have hden_ge : δ / (32 * A ^ 2) ≤ ‖1 - starRingEnd ℂ (a k) * z.val‖ := by
+      have h1 := norm_one_sub_conj_mul_ge_of_mem_stolzAngle hA (hζ i) hi z.property
+      have h2 : δ ≤ ‖ζ i - a k‖ + ‖ζ i - z.val‖ :=
         (hz_away i).trans (le_add_of_nonneg_left (norm_nonneg _))
       calc δ / (32 * A ^ 2) = (1 / (32 * A ^ 2)) * δ := by ring
-        _ ≤ (1 / (32 * A ^ 2)) * (‖ζ i - a k‖ + ‖ζ i - z.1‖) :=
+        _ ≤ (1 / (32 * A ^ 2)) * (‖ζ i - a k‖ + ‖ζ i - z.val‖) :=
             mul_le_mul_of_nonneg_left h2 (by positivity)
-        _ ≤ ‖1 - starRingEnd ℂ (a k) * z.1‖ := h1
-    rw [one_sub_sq_norm_normalizedBlaschkeFactor (ha.1 k) z.2]
+        _ ≤ ‖1 - starRingEnd ℂ (a k) * z.val‖ := h1
+    rw [one_sub_sq_norm_normalizedBlaschkeFactor (ha.1 k) z.property]
     have hak : ‖a k‖ < 1 := mem_ball_zero_iff.mp (ha.1 k)
     have h1a : 1 - ‖a k‖ ^ 2 ≤ 2 * (1 - ‖a k‖) := by nlinarith [norm_nonneg (a k)]
-    have h1z_nn : 0 ≤ 1 - ‖z.1‖ ^ 2 := by
-      nlinarith [norm_nonneg z.1, mem_ball_zero_iff.mp z.2]
-    have hnum_le : (1 - ‖a k‖ ^ 2) * (1 - ‖z.1‖ ^ 2) ≤ 2 * (1 - ‖a k‖) * (1 - ‖z.1‖ ^ 2) :=
+    have h1z_nn : 0 ≤ 1 - ‖z.val‖ ^ 2 := by
+      nlinarith [norm_nonneg z.val, mem_ball_zero_iff.mp z.property]
+    have hnum_le : (1 - ‖a k‖ ^ 2) * (1 - ‖z.val‖ ^ 2) ≤ 2 * (1 - ‖a k‖) * (1 - ‖z.val‖ ^ 2) :=
       mul_le_mul_of_nonneg_right h1a h1z_nn
-    have hden_sq : (δ / (32 * A ^ 2)) ^ 2 ≤ ‖1 - starRingEnd ℂ (a k) * z.1‖ ^ 2 :=
+    have hden_sq : (δ / (32 * A ^ 2)) ^ 2 ≤ ‖1 - starRingEnd ℂ (a k) * z.val‖ ^ 2 :=
       pow_le_pow_left₀ (by positivity) hden_ge 2
-    calc (1 - ‖a k‖ ^ 2) * (1 - ‖z.1‖ ^ 2) / ‖1 - starRingEnd ℂ (a k) * z.1‖ ^ 2
-        ≤ (2 * (1 - ‖a k‖) * (1 - ‖z.1‖ ^ 2)) / (δ / (32 * A ^ 2)) ^ 2 :=
+    calc (1 - ‖a k‖ ^ 2) * (1 - ‖z.val‖ ^ 2) / ‖1 - starRingEnd ℂ (a k) * z.val‖ ^ 2
+        ≤ (2 * (1 - ‖a k‖) * (1 - ‖z.val‖ ^ 2)) / (δ / (32 * A ^ 2)) ^ 2 :=
           div_le_div₀ (by positivity) hnum_le (by positivity) hden_sq
-      _ = (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.1‖ ^ 2) * (1 - ‖a k‖) := by
+      _ = (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.val‖ ^ 2) * (1 - ‖a k‖) := by
           field_simp [hδ.ne', (by positivity : A ≠ 0)]
-  have htsum_le : ∑' k : ℕ, (1 - ‖normalizedBlaschkeFactor (a k) z.1‖ ^ 2) ≤
-      (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.1‖ ^ 2) * S₀ := by
+  have htsum_le : ∑' k : ℕ, (1 - ‖normalizedBlaschkeFactor (a k) z.val‖ ^ 2) ≤
+      (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.val‖ ^ 2) * S₀ := by
     have h1 := Summable.tsum_le_tsum hterm
-      (summable_one_sub_sq_norm_normalizedBlaschkeFactor ha z.2)
+      (summable_one_sub_sq_norm_normalizedBlaschkeFactor ha z.property)
       (ha.2.mul_left _)
     rwa [tsum_mul_left] at h1
-  have hB_sq : 1 - (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.1‖ ^ 2) * S₀ ≤
-      ‖(blaschkeSeqHInfty u ha).1 z‖ ^ 2 := by
-    have hlow := one_sub_tsum_le_sq_norm_blaschkeSeqMap u ha z.2
+  have hB_sq : 1 - (2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.val‖ ^ 2) * S₀ ≤
+      ‖(blaschkeSeqHInfty u ha).val z‖ ^ 2 := by
+    have hlow := one_sub_tsum_le_sq_norm_blaschkeSeqMap u ha z.property
     rw [coe_blaschkeSeqHInfty_apply]; linarith
   have hBw_le := one_sub_sq_norm_frostmanShift_le w (blaschkeSeqHInfty u ha)
     (norm_blaschkeSeqHInfty_le_one u ha) z
-  have h1z2 : 1 - ‖z.1‖ ^ 2 ≤ 2 * η := by
-    have : 1 - ‖z.1‖ ≤ η := by linarith
-    nlinarith [norm_nonneg z.1, mem_ball_zero_iff.mp z.2]
+  have h1z2 : 1 - ‖z.val‖ ^ 2 ≤ 2 * η := by
+    have : 1 - ‖z.val‖ ≤ η := by linarith
+    nlinarith [norm_nonneg z.val, mem_ball_zero_iff.mp z.property]
   have hBw_sub : 1 - ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 z‖ ^ 2 ≤ ε / 2 := by
+      (norm_blaschkeSeqHInfty_le_one u ha)).val z‖ ^ 2 ≤ ε / 2 := by
     calc 1 - ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-            (norm_blaschkeSeqHInfty_le_one u ha)).1 z‖ ^ 2
-        ≤ Cw * (1 - ‖(blaschkeSeqHInfty u ha).1 z‖ ^ 2) := hBw_le
-      _ ≤ Cw * ((2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.1‖ ^ 2) * S₀) :=
+            (norm_blaschkeSeqHInfty_le_one u ha)).val z‖ ^ 2
+        ≤ Cw * (1 - ‖(blaschkeSeqHInfty u ha).val z‖ ^ 2) := hBw_le
+      _ ≤ Cw * ((2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (1 - ‖z.val‖ ^ 2) * S₀) :=
           mul_le_mul_of_nonneg_left (by linarith) hCw_pos.le
       _ ≤ Cw * ((2 * (32 * A ^ 2) ^ 2 / δ ^ 2) * (2 * η) * (S₀ + 1)) := by
           gcongr; linarith
@@ -560,11 +560,11 @@ theorem exists_norm_frostmanShift_gt_away_from_vertices {u : Circle} {a : ℕ �
       _ ≤ 2 * K * (ε / (4 * K)) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
       _ = ε / 2 := by field_simp [hK_pos.ne']; ring
   set x : ℝ := ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 z‖
+      (norm_blaschkeSeqHInfty_le_one u ha)).val z‖
   have hx_nn : 0 ≤ x := norm_nonneg _
   have hx_le1 : x ≤ 1 :=
     (BoundedContinuousFunction.norm_coe_le_norm (frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 z).trans
+      (norm_blaschkeSeqHInfty_le_one u ha)).val z).trans
       (norm_frostmanShift_le_one w (blaschkeSeqHInfty u ha) (norm_blaschkeSeqHInfty_le_one u ha))
   have hsq_le : x ^ 2 ≤ x := by nlinarith
   linarith
@@ -616,22 +616,22 @@ private lemma horocycle_props {ζ : ℂ} (hζ : ‖ζ‖ = 1) {t : ℝ} (ht0 : 0
   exact ⟨mem_ball_zero_iff.mpr hz_lt1, by linarith, hζz_pos, hζz_le⟩
 
 private lemma tendsto_tsum_tail_zero {f : ℕ → ℝ} (hf : Summable f) :
-    Tendsto (fun N : ℕ ↦ ∑' k : {k : ℕ // N ≤ k}, f k.1) atTop (𝓝 0) := by
+    Tendsto (fun N : ℕ ↦ ∑' k : {k : ℕ // N ≤ k}, f k.val) atTop (𝓝 0) := by
   have h1 := hf.hasSum.tendsto_sum_nat
-  have hsub : ∀ N : ℕ, ∑' k : {k : ℕ // N ≤ k}, f k.1 =
+  have hsub : ∀ N : ℕ, ∑' k : {k : ℕ // N ≤ k}, f k.val =
       (∑' k : ℕ, f k) - ∑ k ∈ Finset.range N, f k := fun N ↦ by
     have hsplit := Summable.tsum_add_tsum_compl (s := (Finset.range N : Set ℕ))
       (hf.subtype _) (hf.subtype _)
-    have hhead : ∑' k : {k : ℕ // k ∈ (Finset.range N : Set ℕ)}, f k.1 =
+    have hhead : ∑' k : {k : ℕ // k ∈ (Finset.range N : Set ℕ)}, f k.val =
         ∑ k ∈ Finset.range N, f k := by
       rw [tsum_fintype]
       exact Finset.sum_coe_sort (Finset.range N) f
-    have htail_eq : ∑' k : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ}, f k.1 =
-        ∑' k : {k : ℕ // N ≤ k}, f k.1 := by
+    have htail_eq : ∑' k : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ}, f k.val =
+        ∑' k : {k : ℕ // N ≤ k}, f k.val := by
       let eqv : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ} ≃ {k : ℕ // N ≤ k} :=
         Equiv.subtypeEquivRight fun k ↦ by
           simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt]
-      exact Equiv.tsum_eq eqv (fun k : {k : ℕ // N ≤ k} ↦ f k.1)
+      exact Equiv.tsum_eq eqv (fun k : {k : ℕ // N ≤ k} ↦ f k.val)
     linarith
   simp_rw [hsub]
   simpa only [sub_self] using (tendsto_const_nhds (x := ∑' k : ℕ, f k)).sub h1
@@ -641,13 +641,13 @@ theorem exists_horocycle_norm_frostmanShift_gt {u : Circle} {a : ℕ → ℂ}
     (hζ_inj : Function.Injective ζ) (hζ : ∀ i, ‖ζ i‖ = 1) (hA : 1 ≤ A)
     (hcov : ∀ k : ℕ, ∃ i : Fin m, a k ∈ stolzAngle (ζ i) A)
     (w : ball (0 : ℂ) 1) (i₀ : Fin m) {ε : ℝ} (hε : 0 < ε) :
-    ∃ z : ball (0 : ℂ) 1, 1 - ‖z.1‖ ^ 2 = ‖ζ i₀ - z.1‖ ^ 2 ∧
+    ∃ z : ball (0 : ℂ) 1, 1 - ‖z.val‖ ^ 2 = ‖ζ i₀ - z.val‖ ^ 2 ∧
       1 - ε < ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-        (norm_blaschkeSeqHInfty_le_one u ha)).1 z‖ := by
+        (norm_blaschkeSeqHInfty_le_one u ha)).val z‖ := by
   classical
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  set Cw : ℝ := (1 + ‖w.1‖) / (1 - ‖w.1‖)
-  have hCw_pos : 0 < Cw := div_pos (by linarith [norm_nonneg w.1]) (sub_pos.mpr hw_lt)
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  set Cw : ℝ := (1 + ‖w.val‖) / (1 - ‖w.val‖)
+  have hCw_pos : 0 < Cw := div_pos (by linarith [norm_nonneg w.val]) (sub_pos.mpr hw_lt)
   set C_A : ℝ := 2 * (32 * A ^ 2) ^ 2
   have hCA_pos : 0 < C_A := by positivity
   -- Positive gap Δ between ζ i₀ and all other ζ j (j ≠ i₀)
@@ -702,10 +702,10 @@ theorem exists_horocycle_norm_frostmanShift_gt {u : Circle} {a : ℕ → ℂ}
   have hsplit := Summable.tsum_add_tsum_compl (s := (Finset.range N : Set ℕ))
     (hsum_all.subtype _) (hsum_all.subtype _)
   have hhead_le : ∑' k : {k : ℕ // k ∈ (Finset.range N : Set ℕ)},
-      (1 - ‖normalizedBlaschkeFactor (a k.1) z₀‖ ^ 2) ≤ (1 - ‖z₀‖ ^ 2) * H := by
+      (1 - ‖normalizedBlaschkeFactor (a k.val) z₀‖ ^ 2) ≤ (1 - ‖z₀‖ ^ 2) * H := by
     rw [tsum_fintype]
     have hsum_eq : ∑ b : {k : ℕ // k ∈ (Finset.range N : Set ℕ)},
-        (1 - ‖normalizedBlaschkeFactor (a b.1) z₀‖ ^ 2) =
+        (1 - ‖normalizedBlaschkeFactor (a b.val) z₀‖ ^ 2) =
         ∑ k ∈ Finset.range N, (1 - ‖normalizedBlaschkeFactor (a k) z₀‖ ^ 2) :=
       Finset.sum_coe_sort (Finset.range N)
         (fun k ↦ 1 - ‖normalizedBlaschkeFactor (a k) z₀‖ ^ 2)
@@ -728,24 +728,24 @@ theorem exists_horocycle_norm_frostmanShift_gt {u : Circle} {a : ℕ → ℂ}
             (pow_pos h1a_pos 2) hden_sq
       _ = (1 - ‖z₀‖ ^ 2) * (2 / (1 - ‖a k‖)) := by field_simp [h1a_pos.ne']
   have htail_le : ∑' k : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ},
-      (1 - ‖normalizedBlaschkeFactor (a k.1) z₀‖ ^ 2) ≤
-        C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.1‖) := by
+      (1 - ‖normalizedBlaschkeFactor (a k.val) z₀‖ ^ 2) ≤
+        C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.val‖) := by
     have heq_t : ∑' k : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ},
-        (1 - ‖normalizedBlaschkeFactor (a k.1) z₀‖ ^ 2) =
-        ∑' k : {k : ℕ // N ≤ k}, (1 - ‖normalizedBlaschkeFactor (a k.1) z₀‖ ^ 2) := by
+        (1 - ‖normalizedBlaschkeFactor (a k.val) z₀‖ ^ 2) =
+        ∑' k : {k : ℕ // N ≤ k}, (1 - ‖normalizedBlaschkeFactor (a k.val) z₀‖ ^ 2) := by
       let eqv : {k : ℕ // k ∈ ((Finset.range N : Set ℕ))ᶜ} ≃ {k : ℕ // N ≤ k} :=
         Equiv.subtypeEquivRight fun k ↦ by
           simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt]
       exact Equiv.tsum_eq eqv
-        (fun k : {k : ℕ // N ≤ k} ↦ 1 - ‖normalizedBlaschkeFactor (a k.1) z₀‖ ^ 2)
+        (fun k : {k : ℕ // N ≤ k} ↦ 1 - ‖normalizedBlaschkeFactor (a k.val) z₀‖ ^ 2)
     rw [heq_t, ← tsum_mul_left]
     refine Summable.tsum_le_tsum (fun k ↦ ?_) (hsum_all.subtype _) ((ha.2.subtype _).mul_left C_A)
-    obtain ⟨j, hj⟩ := hcov k.1
-    rw [one_sub_sq_norm_normalizedBlaschkeFactor (ha.1 k.1) hz₀_ball]
-    have hak : ‖a k.1‖ < 1 := mem_ball_zero_iff.mp (ha.1 k.1)
-    have h1a2 : 1 - ‖a k.1‖ ^ 2 ≤ 2 * (1 - ‖a k.1‖) := by nlinarith [norm_nonneg (a k.1)]
+    obtain ⟨j, hj⟩ := hcov k.val
+    rw [one_sub_sq_norm_normalizedBlaschkeFactor (ha.1 k.val) hz₀_ball]
+    have hak : ‖a k.val‖ < 1 := mem_ball_zero_iff.mp (ha.1 k.val)
+    have h1a2 : 1 - ‖a k.val‖ ^ 2 ≤ 2 * (1 - ‖a k.val‖) := by nlinarith [norm_nonneg (a k.val)]
     have hden_ge := norm_one_sub_conj_mul_ge_of_mem_stolzAngle hA (hζ j) hj hz₀_ball
-    have hden_j : (1 / (32 * A ^ 2)) * ‖ζ j - z₀‖ ≤ ‖1 - starRingEnd ℂ (a k.1) * z₀‖ :=
+    have hden_j : (1 / (32 * A ^ 2)) * ‖ζ j - z₀‖ ≤ ‖1 - starRingEnd ℂ (a k.val) * z₀‖ :=
       (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (norm_nonneg _))
         (by positivity)).trans hden_ge
     have hratio : (1 - ‖z₀‖ ^ 2) / ‖ζ j - z₀‖ ^ 2 ≤ 1 := by
@@ -768,21 +768,21 @@ theorem exists_horocycle_norm_frostmanShift_gt {u : Circle} {a : ℕ → ℂ}
         have hgap := hΔ_le j hji
         have hz_le_d : ‖ζ i₀ - z₀‖ ≤ Δ / 2 := hz₀_le.trans (by linarith)
         linarith
-    have hden_sq : ((1 / (32 * A ^ 2)) * ‖ζ j - z₀‖) ^ 2 ≤ ‖1 - starRingEnd ℂ (a k.1) * z₀‖ ^ 2 :=
+    have hden_sq : ((1 / (32 * A ^ 2)) * ‖ζ j - z₀‖) ^ 2 ≤ ‖1 - starRingEnd ℂ (a k.val) * z₀‖ ^ 2 :=
       pow_le_pow_left₀ (by positivity) hden_j 2
     have h1z_nn : 0 ≤ 1 - ‖z₀‖ ^ 2 := by rw [hz₀_horo]; exact sq_nonneg _
-    calc (1 - ‖a k.1‖ ^ 2) * (1 - ‖z₀‖ ^ 2) / ‖1 - starRingEnd ℂ (a k.1) * z₀‖ ^ 2
-        ≤ (2 * (1 - ‖a k.1‖) * (1 - ‖z₀‖ ^ 2)) / ((1 / (32 * A ^ 2)) * ‖ζ j - z₀‖) ^ 2 :=
+    calc (1 - ‖a k.val‖ ^ 2) * (1 - ‖z₀‖ ^ 2) / ‖1 - starRingEnd ℂ (a k.val) * z₀‖ ^ 2
+        ≤ (2 * (1 - ‖a k.val‖) * (1 - ‖z₀‖ ^ 2)) / ((1 / (32 * A ^ 2)) * ‖ζ j - z₀‖) ^ 2 :=
           div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right h1a2 h1z_nn)
             (by positivity) hden_sq
-      _ = C_A * (1 - ‖a k.1‖) * ((1 - ‖z₀‖ ^ 2) / ‖ζ j - z₀‖ ^ 2) := by
+      _ = C_A * (1 - ‖a k.val‖) * ((1 - ‖z₀‖ ^ 2) / ‖ζ j - z₀‖ ^ 2) := by
           dsimp [C_A]; field_simp [(by positivity : A ≠ 0), hζjz_pos.ne']
-      _ ≤ C_A * (1 - ‖a k.1‖) * 1 :=
+      _ ≤ C_A * (1 - ‖a k.val‖) * 1 :=
           mul_le_mul_of_nonneg_left hratio (mul_nonneg hCA_pos.le (sub_nonneg.mpr hak.le))
-      _ = C_A * (1 - ‖a k.1‖) := mul_one _
+      _ = C_A * (1 - ‖a k.val‖) := mul_one _
   have hsum_tot : ∑' k : ℕ, (1 - ‖normalizedBlaschkeFactor (a k) z₀‖ ^ 2) < ε / (2 * Cw) := by
-    have htail_lt : C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.1‖) < ε / (4 * Cw) := by
-      calc C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.1‖)
+    have htail_lt : C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.val‖) < ε / (4 * Cw) := by
+      calc C_A * ∑' k : {k : ℕ // N ≤ k}, (1 - ‖a k.val‖)
           < C_A * (ε / (4 * Cw * C_A)) := mul_lt_mul_of_pos_left hN hCA_pos
         _ = ε / (4 * Cw) := by field_simp [hCA_pos.ne', hCw_pos.ne']
     have hhalf : ε / (4 * Cw) + ε / (4 * Cw) = ε / (2 * Cw) := by
@@ -793,20 +793,20 @@ theorem exists_horocycle_norm_frostmanShift_gt {u : Circle} {a : ℕ → ℂ}
   have hBw_le := one_sub_sq_norm_frostmanShift_le w (blaschkeSeqHInfty u ha)
     (norm_blaschkeSeqHInfty_le_one u ha) ⟨z₀, hz₀_ball⟩
   have hBw_sub : 1 - ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 ⟨z₀, hz₀_ball⟩‖ ^ 2 < ε / 2 := by
-    have h1 : 1 - ‖(blaschkeSeqHInfty u ha).1 ⟨z₀, hz₀_ball⟩‖ ^ 2 < ε / (2 * Cw) := by
+      (norm_blaschkeSeqHInfty_le_one u ha)).val ⟨z₀, hz₀_ball⟩‖ ^ 2 < ε / 2 := by
+    have h1 : 1 - ‖(blaschkeSeqHInfty u ha).val ⟨z₀, hz₀_ball⟩‖ ^ 2 < ε / (2 * Cw) := by
       rw [coe_blaschkeSeqHInfty_apply]; linarith
     calc 1 - ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-            (norm_blaschkeSeqHInfty_le_one u ha)).1 ⟨z₀, hz₀_ball⟩‖ ^ 2
-        ≤ Cw * (1 - ‖(blaschkeSeqHInfty u ha).1 ⟨z₀, hz₀_ball⟩‖ ^ 2) := hBw_le
+            (norm_blaschkeSeqHInfty_le_one u ha)).val ⟨z₀, hz₀_ball⟩‖ ^ 2
+        ≤ Cw * (1 - ‖(blaschkeSeqHInfty u ha).val ⟨z₀, hz₀_ball⟩‖ ^ 2) := hBw_le
       _ < Cw * (ε / (2 * Cw)) := mul_lt_mul_of_pos_left h1 hCw_pos
       _ = ε / 2 := by field_simp [hCw_pos.ne']
   set x : ℝ := ‖(frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 ⟨z₀, hz₀_ball⟩‖
+      (norm_blaschkeSeqHInfty_le_one u ha)).val ⟨z₀, hz₀_ball⟩‖
   have hx_nn : 0 ≤ x := norm_nonneg _
   have hx_le1 : x ≤ 1 :=
     (BoundedContinuousFunction.norm_coe_le_norm (frostmanShift w (blaschkeSeqHInfty u ha)
-      (norm_blaschkeSeqHInfty_le_one u ha)).1 ⟨z₀, hz₀_ball⟩).trans
+      (norm_blaschkeSeqHInfty_le_one u ha)).val ⟨z₀, hz₀_ball⟩).trans
       (norm_frostmanShift_le_one w (blaschkeSeqHInfty u ha) (norm_blaschkeSeqHInfty_le_one u ha))
   have hsq_le : x ^ 2 ≤ x := by nlinarith
   linarith

@@ -18,6 +18,11 @@ extraction (`TauCeti.SkewSemistandardYoungTableau.rightmostCell`), and the forwa
 two-column bumping comparison theorems (`Plactic.colInsertColsCell_le_of_le`,
 `Plactic.le_of_colInsertColsCell_snd_lt`, `Plactic.colInsertCell_le_of_le`,
 `Plactic.le_of_colInsertCell_snd_lt`), under standard Lean axioms.
+
+## References
+
+* Ernesto Vallejo, Pedro David Sánchez Salazar, *On the computation of Kronecker coefficients I:
+  column-row polytopes*, arXiv:2510.16278 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

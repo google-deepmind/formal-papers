@@ -40,6 +40,11 @@ map `FloatingPoint.rnBinade` from `PaperLib.NumericalAnalysis.FloatingPoint.Bina
   `FloatingPoint.isFiniteBinaryFloat_rnBinade`.
 - `FloatingPoint.binary16Format`, `FloatingPoint.binary32Format`, `FloatingPoint.binary64Format`,
   and their IEEE-754 parameter and decimal bound theorems.
+
+## References
+
+* Longfei Gao, Kevin Harms, *Half precision wave simulation*, arXiv:2310.00236 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

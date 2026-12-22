@@ -6,8 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 
 import Mathlib.Analysis.Complex.RealDeriv
-import PaperLib.Analysis.SpecialFunctions.WeierstrassHalfPeriod
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 
 /-!
 # Real-Invariant and Equianharmonic Weierstrass Elliptic Functions
@@ -22,8 +22,9 @@ Furthermore, because `g₂` and `g₃` determine `Λ` uniquely, the real restric
 its real pole set `Λ ∩ ℝ` depend only on `(g₂, g₃)` and not on the choice of complex period basis.
 
 This module develops:
-1. the conjugate period pair `PeriodPair.conj`, conjugation transport of `G`, `g₂`, `g₃`, `℘`, and
-   `℘'`, lattice self-conjugacy under real invariants, and reality of `℘[L]` and `℘'[L]` on `ℝ`;
+1. conjugation transport of `℘'` (`PeriodPair.derivWeierstrassP_star`), lattice self-conjugacy
+   under real invariants over `star L` (`TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair`),
+   and reality of `℘[L]` and `℘'[L]` on `ℝ`;
 2. the canonical invariant-indexed real Weierstrass function `Real.weierstrassP x g₂ g₃` and real
    pole set `Real.weierstrassPoleSet g₂ g₃`, together with basis/choice-independence bridges to
    every complex period pair `L` realizing `(g₂, g₃)`;
@@ -37,16 +38,13 @@ This module develops:
 
 ## Main declarations
 
-* `PeriodPair.conj`, `PeriodPair.conjLatticeEquiv`, `PeriodPair.mem_conj_lattice_iff`,
-  `PeriodPair.conj_G`, `PeriodPair.conj_g₂`, `PeriodPair.conj_g₃`, `PeriodPair.weierstrassP_conj`,
-  `PeriodPair.derivWeierstrassP_conj`: complex conjugation of period pairs, lattices, Eisenstein
-  invariants, and Weierstrass functions.
-* `PeriodPair.conj_lattice_eq_iff`, `PeriodPair.conj_lattice_eq_of_im_eq_zero`,
+* `PeriodPair.derivWeierstrassP_star`, `PeriodPair.lattice_star_eq_iff`,
+  `PeriodPair.lattice_star_eq_of_im_eq_zero`,
   `PeriodPair.conj_weierstrassP_eq`, `PeriodPair.conj_derivWeierstrassP_eq`,
   `PeriodPair.im_weierstrassP_ofReal_eq_zero`, `PeriodPair.ofReal_re_weierstrassP_ofReal`,
   `PeriodPair.im_derivWeierstrassP_ofReal_eq_zero`,
-  `PeriodPair.ofReal_re_derivWeierstrassP_ofReal`: Schwarz reflection and real-axis reality of
-  `℘[L]` and `℘'[L]` when `Im g₂ = Im g₃ = 0`.
+  `PeriodPair.ofReal_re_derivWeierstrassP_ofReal`: conjugation symmetry of `℘'`, Schwarz reflection,
+  and real-axis reality of `℘[L]` and `℘'[L]` when `Im g₂ = Im g₃ = 0`.
 * `Real.weierstrassP`, `Real.weierstrassPoleSet`, `Real.weierstrassP_def`,
   `Real.weierstrassPoleSet_def`, `Real.mem_weierstrassPoleSet_iff_of_invariants`,
   `Real.weierstrassP_eq_re_of_invariants`, `Real.ofReal_weierstrassP_eq_of_invariants`:
@@ -67,6 +65,12 @@ This module develops:
   `Real.one_half_notMem_weierstrassPoleSet_equianharmonic`,
   `Real.deriv_weierstrassP_equianharmonic_one_half`,
   `Real.weierstrassP_equianharmonic_one_half_ne_zero`: concrete equianharmonic real witness.
+
+## References
+
+* Sirendaoreji, *Exponential--Weierstrass type, exponential--Jacobi type and solitary type
+  solutions to some conformable fractional equations*, arXiv:2011.05635 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -78,123 +82,40 @@ open scoped PeriodPair
 
 namespace PeriodPair
 
-/-- The complex-conjugate period pair `(ω̄₁, ω̄₂)` of `L = (ω₁, ω₂)`, whose period lattice is the
-complex conjugate of `L.lattice`. -/
-@[expose] def conj (L : PeriodPair) : PeriodPair where
-  ω₁ := starRingEnd ℂ L.ω₁
-  ω₂ := starRingEnd ℂ L.ω₂
-  indep := by
-    refine LinearIndependent.pair_iff.mpr fun s t h ↦ LinearIndependent.pair_iff.mp L.indep s t ?_
-    apply (starRingEnd ℂ).injective
-    simpa [Complex.real_smul] using h
-
-/-- Definitional unfolding of `PeriodPair.conj`. -/
-lemma conj_def (L : PeriodPair) :
-    L.conj = ⟨starRingEnd ℂ L.ω₁, starRingEnd ℂ L.ω₂, L.conj.indep⟩ := by
-  rfl
-
+/-- Conjugation symmetry of `℘'`: `℘'[star L](z̄) = ℘'[L](z)̄`. -/
 @[simp]
-lemma conj_ω₁ (L : PeriodPair) : L.conj.ω₁ = starRingEnd ℂ L.ω₁ := by
-  rfl
-
-@[simp]
-lemma conj_ω₂ (L : PeriodPair) : L.conj.ω₂ = starRingEnd ℂ L.ω₂ := by
-  rfl
-
-@[simp]
-lemma conj_conj (L : PeriodPair) : L.conj.conj = L := by
-  ext <;> simp
-
-/-- A complex number `z` lies in `L.conj.lattice` if and only if `z̄` lies in `L.lattice`. -/
-theorem mem_conj_lattice_iff {L : PeriodPair} {z : ℂ} :
-    z ∈ L.conj.lattice ↔ starRingEnd ℂ z ∈ L.lattice := by
-  constructor
-  · intro hz
-    obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
-    refine mem_lattice.mpr ⟨m, n, ?_⟩
-    simp
-  · intro hz
-    obtain ⟨m, n, hmn⟩ := mem_lattice.mp hz
-    refine mem_lattice.mpr ⟨m, n, ?_⟩
-    simpa using congrArg (starRingEnd ℂ) hmn
-
-/-- Complex conjugation as a `ℤ`-linear equivalence between `L.lattice` and `L.conj.lattice`. -/
-def conjLatticeEquiv (L : PeriodPair) : L.lattice ≃ₗ[ℤ] L.conj.lattice where
-  toFun l := ⟨starRingEnd ℂ l, L.mem_conj_lattice_iff.mpr (by simp)⟩
-  invFun l := ⟨starRingEnd ℂ l, L.mem_conj_lattice_iff.mp l.2⟩
-  left_inv l := by ext; simp
-  right_inv l := by ext; simp
-  map_add' l₁ l₂ := by ext; simp
-  map_smul' n l := by ext; simp [zsmul_eq_mul]
-
-@[simp]
-lemma coe_conjLatticeEquiv (L : PeriodPair) (l : L.lattice) :
-    (L.conjLatticeEquiv l : ℂ) = starRingEnd ℂ l := by
-  rfl
-
-@[simp]
-lemma coe_conjLatticeEquiv_symm (L : PeriodPair) (l : L.conj.lattice) :
-    (L.conjLatticeEquiv.symm l : ℂ) = starRingEnd ℂ l := by
-  rfl
-
-/-- Conjugating the period pair conjugates every lattice Eisenstein sum `G n`. -/
-theorem conj_G (L : PeriodPair) (n : ℕ) : L.conj.G n = starRingEnd ℂ (L.G n) := by
-  rw [G, G, Complex.conj_tsum, ← L.conjLatticeEquiv.toEquiv.tsum_eq]
-  refine tsum_congr fun l ↦ ?_
-  simp
-
-@[simp]
-theorem conj_g₂ (L : PeriodPair) : L.conj.g₂ = starRingEnd ℂ L.g₂ := by
-  simp [g₂, conj_G, map_ofNat]
-
-@[simp]
-theorem conj_g₃ (L : PeriodPair) : L.conj.g₃ = starRingEnd ℂ L.g₃ := by
-  simp [g₃, conj_G, map_ofNat]
-
-/-- Conjugation symmetry of `℘`: `℘[L.conj](z) = ℘[L](z̄)̄`. -/
-theorem weierstrassP_conj (L : PeriodPair) (z : ℂ) :
-    ℘[L.conj] z = starRingEnd ℂ (℘[L] (starRingEnd ℂ z)) := by
-  rw [weierstrassP, weierstrassP, Complex.conj_tsum, ← L.conjLatticeEquiv.toEquiv.tsum_eq]
-  refine tsum_congr fun l ↦ ?_
-  simp
-
-/-- Conjugation symmetry of `℘'`: `℘'[L.conj](z) = ℘'[L](z̄)̄`. -/
-theorem derivWeierstrassP_conj (L : PeriodPair) (z : ℂ) :
-    ℘'[L.conj] z = starRingEnd ℂ (℘'[L] (starRingEnd ℂ z)) := by
+theorem derivWeierstrassP_star (L : PeriodPair) (z : ℂ) :
+    ℘'[star L] (starRingEnd ℂ z) = starRingEnd ℂ (℘'[L] z) := by
   rw [derivWeierstrassP, derivWeierstrassP, map_neg, Complex.conj_tsum,
-    ← L.conjLatticeEquiv.toEquiv.tsum_eq]
+    ← L.latticeStarEquiv.tsum_eq]
   congr 1
   refine tsum_congr fun l ↦ ?_
   simp [map_ofNat]
 
 /-- A period lattice is invariant under complex conjugation if and only if both `g₂` and `g₃` are
 real (`Im g₂ = 0` and `Im g₃ = 0`). -/
-theorem conj_lattice_eq_iff {L : PeriodPair} :
-    L.conj.lattice = L.lattice ↔ L.g₂.im = 0 ∧ L.g₃.im = 0 := by
-  rw [lattice_eq_iff_g₂_eq_and_g₃_eq, conj_g₂, conj_g₃, Complex.conj_eq_iff_im,
+theorem lattice_star_eq_iff {L : PeriodPair} :
+    (star L).lattice = L.lattice ↔ L.g₂.im = 0 ∧ L.g₃.im = 0 := by
+  rw [lattice_eq_iff_g₂_eq_and_g₃_eq, g₂_star, g₃_star, Complex.conj_eq_iff_im,
     Complex.conj_eq_iff_im]
 
 /-- When `g₂` and `g₃` have zero imaginary part, the period lattice is invariant under complex
-conjugation: `L.conj.lattice = L.lattice`. -/
-theorem conj_lattice_eq_of_im_eq_zero {L : PeriodPair} (h₂ : L.g₂.im = 0) (h₃ : L.g₃.im = 0) :
-    L.conj.lattice = L.lattice :=
-  L.conj_lattice_eq_iff.mpr ⟨h₂, h₃⟩
+conjugation: `(star L).lattice = L.lattice`. -/
+theorem lattice_star_eq_of_im_eq_zero {L : PeriodPair} (h₂ : L.g₂.im = 0) (h₃ : L.g₃.im = 0) :
+    (star L).lattice = L.lattice :=
+  L.lattice_star_eq_iff.mpr ⟨h₂, h₃⟩
 
 /-- Schwarz reflection for `℘[L]` when `g₂, g₃ ∈ ℝ`: `℘[L](z)̄ = ℘[L](z̄)`. -/
 theorem conj_weierstrassP_eq {L : PeriodPair} (h₂ : L.g₂.im = 0) (h₃ : L.g₃.im = 0) (z : ℂ) :
     starRingEnd ℂ (℘[L] z) = ℘[L] (starRingEnd ℂ z) := by
-  have hlat := L.conj_lattice_eq_of_im_eq_zero h₂ h₃
-  have h := L.weierstrassP_conj (starRingEnd ℂ z)
-  rw [weierstrassP_eq_of_lattice_eq hlat, Complex.conj_conj] at h
-  exact h.symm
+  have hlat := L.lattice_star_eq_of_im_eq_zero h₂ h₃
+  rw [← L.weierstrassP_star z, weierstrassP_eq_of_lattice_eq hlat]
 
 /-- Schwarz reflection for `℘'[L]` when `g₂, g₃ ∈ ℝ`: `℘'[L](z)̄ = ℘'[L](z̄)`. -/
 theorem conj_derivWeierstrassP_eq {L : PeriodPair} (h₂ : L.g₂.im = 0) (h₃ : L.g₃.im = 0)
     (z : ℂ) : starRingEnd ℂ (℘'[L] z) = ℘'[L] (starRingEnd ℂ z) := by
-  have hlat := L.conj_lattice_eq_of_im_eq_zero h₂ h₃
-  have h := L.derivWeierstrassP_conj (starRingEnd ℂ z)
-  rw [derivWeierstrassP_eq_of_lattice_eq hlat, Complex.conj_conj] at h
-  exact h.symm
+  have hlat := L.lattice_star_eq_of_im_eq_zero h₂ h₃
+  rw [← L.derivWeierstrassP_star z, derivWeierstrassP_eq_of_lattice_eq hlat]
 
 /-- When `g₂` and `g₃` are real, `℘[L](x)` has zero imaginary part for every `x : ℝ`. -/
 theorem im_weierstrassP_ofReal_eq_zero {L : PeriodPair} (h₂ : L.g₂.im = 0) (h₃ : L.g₃.im = 0)
@@ -737,9 +658,9 @@ theorem conj_ρ : starRingEnd ℂ (UpperHalfPlane.ρ : ℂ) = -1 - (UpperHalfPla
   · simp
 
 /-- The Eisenstein lattice `ℤ ρ + ℤ` is invariant under complex conjugation. -/
-theorem conj_periodPair_ρ_lattice :
-    UpperHalfPlane.ρ.periodPair.conj.lattice = UpperHalfPlane.ρ.periodPair.lattice := by
-  simp only [PeriodPair.lattice, PeriodPair.conj_ω₁, PeriodPair.conj_ω₂,
+theorem lattice_star_periodPair_ρ :
+    (star UpperHalfPlane.ρ.periodPair).lattice = UpperHalfPlane.ρ.periodPair.lattice := by
+  simp only [PeriodPair.lattice, PeriodPair.star_ω₁, PeriodPair.star_ω₂,
     UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, conj_ρ, map_one]
   refine Submodule.span_eq_span ?_ ?_ <;>
     simp only [Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe,
@@ -749,7 +670,7 @@ theorem conj_periodPair_ρ_lattice :
 
 /-- The cubic invariant `g₃` of `ℤ ρ + ℤ` is real (`Im g₃ = 0`). -/
 theorem im_g₃_periodPair_ρ : UpperHalfPlane.ρ.periodPair.g₃.im = 0 :=
-  (UpperHalfPlane.ρ.periodPair.conj_lattice_eq_iff.mp conj_periodPair_ρ_lattice).2
+  (UpperHalfPlane.ρ.periodPair.lattice_star_eq_iff.mp lattice_star_periodPair_ρ).2
 
 /-- The cubic invariant `g₃` of `ℤ ρ + ℤ` is nonzero. -/
 theorem g₃_periodPair_ρ_ne_zero : UpperHalfPlane.ρ.periodPair.g₃ ≠ 0 := by
@@ -836,13 +757,10 @@ theorem deriv_weierstrassP_equianharmonic_one_half :
     rw [UpperHalfPlane.g₂_periodPair_ρ, Complex.ofReal_zero]
   apply Complex.ofReal_injective
   rw [ofReal_deriv_weierstrassP_eq_of_invariants hg₂ ofReal_equianharmonicG3.symm
-    one_half_notMem_weierstrassPoleSet_equianharmonic, Complex.ofReal_zero]
-  have hhalf : (((1 / 2 : ℝ) : ℂ)) = UpperHalfPlane.ρ.periodPair.halfPeriod₂ := by
-    rw [PeriodPair.halfPeriod₂_def, UpperHalfPlane.periodPair_ω₂]
-    push_cast
-    ring
-  rw [hhalf]
-  exact UpperHalfPlane.ρ.periodPair.derivWeierstrassP_halfPeriod₂
+    one_half_notMem_weierstrassPoleSet_equianharmonic, Complex.ofReal_zero,
+    UpperHalfPlane.ρ.periodPair.derivWeierstrassP_eq_zero_iff]
+  rw [show (2 : ℂ) * (((1 / 2 : ℝ) : ℂ)) = (1 : ℂ) by push_cast; ring]
+  simpa using UpperHalfPlane.intCast_mul_add_intCast_mem_lattice_periodPair UpperHalfPlane.ρ 0 1
 
 /-- At the real half-period `1 / 2`, `4 * ℘(1 / 2; 0, g₃)³ = g₃` for
 `g₃ = Real.equianharmonicG3`. -/

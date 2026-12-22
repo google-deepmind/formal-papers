@@ -31,6 +31,11 @@ configurations, and the spherical cap-lift reduction from `τ_d` to `A(d + 1, (1
   `prod_Icc_kissingNumber_le_pow`, `natCard_stabilizer_kissingConfiguration_le_pow`
 - `kissingNumber_mul_capVolume_le_sphericalCodeMaxCard`,
   `sphericalCodeMaxCard_half_le_mul_inv_capVolume`
+
+## References
+
+* Nikolay Dolbilin, Alexey Garber, Egon Schulte, Marjorie Senechal, *Bounds for the Regularity
+  Radius of Delone Sets*, arXiv:2306.11127 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -460,27 +465,27 @@ theorem IsKissingConfiguration.ncard_subset_orthogonal_le_kissingNumber {d : ℕ
     let φ : Vᗮ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (d - Module.finrank ℝ V)) :=
       ((stdOrthonormalBasis ℝ Vᗮ).reindex (finCongr hrank)).repr
     let g : T → EuclideanSpace ℝ (Fin (d - Module.finrank ℝ V)) :=
-      fun y ↦ φ ⟨y.1 - c, hT y.1 y.2⟩
+      fun y ↦ φ ⟨y.val - c, hT y.val y.property⟩
     have hg_inj : Function.Injective g := fun y₁ y₂ heq ↦ Subtype.ext <|
       sub_left_injective (congrArg Subtype.val (φ.injective heq))
     have hT' : IsKissingConfiguration (ρ / 2) 0 (Set.range g) := by
       rw [isKissingConfiguration_iff, isSpherePacking_iff]
       refine ⟨⟨half_pos hρ_pos, ?_⟩, ?_⟩
       · rintro _ ⟨y₁, rfl⟩ _ ⟨y₂, rfl⟩ hne
-        have hy_ne : y₁.1 ≠ y₂.1 := fun h ↦ hne (congrArg g (Subtype.ext h))
-        have hd_ge := hS.isSpherePacking.dist_le (hTS y₁.2) (hTS y₂.2) hy_ne
-        have hd_eq : dist (g y₁) (g y₂) = dist y₁.1 y₂.1 := by
+        have hy_ne : y₁.val ≠ y₂.val := fun h ↦ hne (congrArg g (Subtype.ext h))
+        have hd_ge := hS.isSpherePacking.dist_le (hTS y₁.property) (hTS y₂.property) hy_ne
+        have hd_eq : dist (g y₁) (g y₂) = dist y₁.val y₂.val := by
           rw [φ.dist_map, Subtype.dist_eq, dist_eq_norm, sub_sub_sub_cancel_right, ← dist_eq_norm]
         linarith
       · rintro _ ⟨y, rfl⟩
         rw [dist_zero_left, φ.norm_map]
-        change ‖y.1 - c‖ = 2 * (ρ / 2)
-        have hsq := (hnorm_sub y.1 y.2).trans hρ_sq.symm
-        nlinarith [norm_nonneg (y.1 - c), hρ_pos]
+        change ‖y.val - c‖ = 2 * (ρ / 2)
+        have hsq := (hnorm_sub y.val y.property).trans hρ_sq.symm
+        nlinarith [norm_nonneg (y.val - c), hρ_pos]
     have hcard_eq : T.ncard = (Set.range g).ncard :=
       Set.ncard_congr (fun y hy ↦ g ⟨y, hy⟩) (fun y hy ↦ ⟨⟨y, hy⟩, rfl⟩)
         (fun _ _ _ _ heq ↦ congrArg Subtype.val (hg_inj heq))
-        (by rintro _ ⟨y, rfl⟩; exact ⟨y.1, y.2, rfl⟩)
+        (by rintro _ ⟨y, rfl⟩; exact ⟨y.val, y.property, rfl⟩)
     rw [hcard_eq]
     exact hT'.ncard_le_kissingNumber
   · push Not at hpos
@@ -554,12 +559,12 @@ private theorem exists_stabilizer_prefix_bound {d : ℕ} {r : ℝ}
   obtain ⟨B, hBS₀, hspanB, hlinB⟩ := exists_linearIndependent ℝ S₀
   have hBfin : B.Finite := hS₀_fin.subset hBS₀
   let F : Finset E := hBfin.toFinset
-  let eFB : F → B := fun z ↦ ⟨z.1, hBfin.coe_toFinset ▸ z.2⟩
+  let eFB : F → B := fun z ↦ ⟨z.val, hBfin.coe_toFinset ▸ z.property⟩
   have hlinF : LinearIndependent ℝ (fun z : F ↦ (z : E)) :=
     hlinB.comp eFB fun z₁ z₂ h ↦ Subtype.ext (congrArg (Subtype.val : B → E) h)
   have hrangeF : Set.range (fun z : F ↦ (z : E)) = B := by
     ext z
-    exact ⟨by rintro ⟨w, rfl⟩; exact hBfin.coe_toFinset ▸ w.2,
+    exact ⟨by rintro ⟨w, rfl⟩; exact hBfin.coe_toFinset ▸ w.property,
       fun hz ↦ ⟨⟨z, hBfin.mem_toFinset.mpr hz⟩, rfl⟩⟩
   let bas : Module.Basis F ℝ E := Module.Basis.mk hlinF <| by
     rw [hrangeF, hspanB, hspanS₀]
@@ -567,30 +572,30 @@ private theorem exists_stabilizer_prefix_bound {d : ℕ} {r : ℝ}
     (Module.finrank_eq_card_basis bas).symm.trans (finrank_euclideanSpace_fin)
   let σ : Fin d ≃ F := (Fintype.equivFinOfCardEq hcardF).symm
   let b : Fin d → E := fun j ↦ (σ j : E)
-  have hb_mem : ∀ j : Fin d, b j ∈ S₀ := fun j ↦ hBS₀ (hBfin.coe_toFinset ▸ (σ j).2)
+  have hb_mem : ∀ j : Fin d, b j ∈ S₀ := fun j ↦ hBS₀ (hBfin.coe_toFinset ▸ (σ j).property)
   have hb_lin : LinearIndependent ℝ b := hlinF.comp σ σ.injective
   have hb_span : Submodule.span ℝ (Set.range b) = ⊤ := by
     have hrange_b : Set.range b = B := by
       ext z
-      exact ⟨by rintro ⟨j, rfl⟩; exact hBfin.coe_toFinset ▸ (σ j).2,
+      exact ⟨by rintro ⟨j, rfl⟩; exact hBfin.coe_toFinset ▸ (σ j).property,
         fun hz ↦ ⟨σ.symm ⟨z, hBfin.mem_toFinset.mpr hz⟩, by simp [b]⟩⟩
     rw [hrange_b, hspanB, hspanS₀]
   let τ : E ≃ᵢ E := IsometryEquiv.vaddConst x
   let L : G → (E ≃ₗᵢ[ℝ] E) := fun g ↦
-    (((τ.trans g.1).trans τ.symm).toRealAffineIsometryEquiv).linearIsometryEquiv
-  have hL_apply : ∀ (g : G) (z : E), L g z = g.1 (z + x) - x := fun g z ↦ by
-    let g₀ : E ≃ᵢ E := (τ.trans g.1).trans τ.symm
+    (((τ.trans g.val).trans τ.symm).toRealAffineIsometryEquiv).linearIsometryEquiv
+  have hL_apply : ∀ (g : G) (z : E), L g z = g.val (z + x) - x := fun g z ↦ by
+    let g₀ : E ≃ᵢ E := (τ.trans g.val).trans τ.symm
     have hg₀0 : g₀ 0 = 0 := by
-      simp [g₀, τ, (hG g.1 g.2).1]
+      simp [g₀, τ, (hG g.val g.property).1]
     have hm := g₀.toRealAffineIsometryEquiv.map_vsub z (0 : E)
     simp only [vsub_eq_sub, sub_zero, IsometryEquiv.coeFn_toRealAffineIsometryEquiv, hg₀0] at hm
-    change g₀.toRealAffineIsometryEquiv.linearIsometryEquiv z = g.1 (z + x) - x
+    change g₀.toRealAffineIsometryEquiv.linearIsometryEquiv z = g.val (z + x) - x
     rw [hm]
     simp [g₀, τ, add_comm]
   have hL_mem : ∀ (g : G) {z : E}, z ∈ S₀ → L g z ∈ S₀ := by
     rintro g _ ⟨y, hy, rfl⟩
     rw [hL_apply, sub_add_cancel]
-    exact ⟨g.1 y, (hG g.1 g.2).2 ▸ ⟨y, hy, rfl⟩, rfl⟩
+    exact ⟨g.val y, (hG g.val g.property).2 ▸ ⟨y, hy, rfl⟩, rfl⟩
   let pref : ∀ {m : ℕ}, m ≤ d → G → (Fin m → E) :=
     fun hm g i ↦ L g (b (Fin.castLE hm i))
   have hpref_ind : ∀ (m : ℕ) (hm : m ≤ d),

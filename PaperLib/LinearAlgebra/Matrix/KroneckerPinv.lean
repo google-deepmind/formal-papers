@@ -41,6 +41,11 @@ witness separating a right inverse of `((1 ⊗ₖ V).pinv) * M` from its Moore�
   fails to be its Moore–Penrose pseudoinverse.
 - `Matrix.mulVec_eq_iff_exists_ker_of_mul_eq_one`: affine solution-set parametrization
   `A *ᵥ g = b ↔ ∃ h, A *ᵥ h = 0 ∧ g = R₀ *ᵥ b + h` for any right inverse `A * R₀ = 1`.
+
+## References
+
+* Thomas de Jong, Siep Weiland, Mircea Lazar, *A Kernelized Operator Approach to Nonlinear
+  Data-Enabled Predictive Control*, arXiv:2501.17500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

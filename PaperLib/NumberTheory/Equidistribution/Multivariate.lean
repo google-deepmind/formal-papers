@@ -40,6 +40,11 @@ positive and negative sharpness witnesses on `UnitAddTorus (Fin 2)`.
 - `UnitAddTorus.denseRange_torusMk_sqrt_two_linear_sq`,
   `UnitAddTorus.not_denseRange_torusMk_sqrt_two_diag`: positive and negative sharpness witnesses
   on `UnitAddTorus (Fin 2)`.
+
+## References
+
+* Nikos Frantzikinakis, Bernard Host, Bryna Kra, *Bohr recurrence and density of non-lacunary
+  semigroups of $\mathbb{N}$*, arXiv:2406.01353 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +111,7 @@ private lemma tendsto_cesaro_span_mFourier {x : ℕ → UnitAddTorus d}
     rw [TauCeti.UnitAddTorus.integral_mFourier]
     by_cases hk : k = 0
     · subst hk
-      simp only [↓reduceIte, mFourier_zero, ContinuousMap.one_apply, Finset.sum_const,
+      simp only [↓reduceIte, mFourier_zero, one_apply, Finset.sum_const,
         Finset.card_range, nsmul_eq_mul, mul_one]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_gt_atTop 0] with N hN
@@ -114,16 +119,16 @@ private lemma tendsto_cesaro_span_mFourier {x : ℕ → UnitAddTorus d}
     · simpa only [hk, ↓reduceIte] using hx k hk
   | zero => simp
   | add f g _ _ ihf ihg =>
-    simp only [ContinuousMap.add_apply, Finset.sum_add_distrib, mul_add,
+    simp only [add_apply, Finset.sum_add_distrib, mul_add,
       integral_add (integrable_continuousMap_unitAddTorus f)
         (integrable_continuousMap_unitAddTorus g)]
     exact ihf.add ihg
   | smul c f _ ihf =>
     have h_int : (∫ y : UnitAddTorus d, (c • f) y) = c * ∫ y, f y := by
-      simpa only [ContinuousMap.smul_apply, smul_eq_mul] using
+      simpa only [smul_apply, smul_eq_mul] using
         integral_const_mul c (fun y : UnitAddTorus d ↦ f y)
     rw [h_int]; refine (ihf.const_mul c).congr fun N ↦ ?_
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
+    simp only [smul_apply, smul_eq_mul, ← Finset.mul_sum, mul_left_comm]
 
 /-- **Multivariate Weyl criterion (sufficiency)**: if every nontrivial Fourier character
 `mFourier k` ($k \ne 0$) has vanishing Cesàro averages along $x : \mathbb{N} \to \mathbb{T}^d$,
@@ -161,7 +166,7 @@ theorem tendsto_cesaro_continuousMap_of_tendsto_mFourier {x : ℕ → UnitAddTor
   have he1 : (N : ℂ)⁻¹ * ∑ m ∈ Finset.range N, (F - P) (x m) =
       (N : ℂ)⁻¹ * (∑ m ∈ Finset.range N, F (x m)) -
       (N : ℂ)⁻¹ * (∑ m ∈ Finset.range N, P (x m)) := by
-    simp only [ContinuousMap.sub_apply, Finset.sum_sub_distrib, mul_sub]
+    simp only [sub_apply, Finset.sum_sub_distrib, mul_sub]
   have he2 : ∫ y : UnitAddTorus d, (F - P) y = (∫ y, F y) - ∫ y, P y :=
     integral_sub (integrable_continuousMap_unitAddTorus F)
       (integrable_continuousMap_unitAddTorus P)
@@ -338,10 +343,10 @@ private lemma finite_range_stdExp_eval_of_forall_not_irrational {Q : Polynomial 
     (Set.range fun n : ℕ ↦ CircleMethod.stdExp (Q.eval (n : ℝ))).Finite := by
   classical
   choose q hq using fun j : Fin Q.natDegree ↦
-    exists_rat_of_not_irrational (hrat (j.1 + 1) (by omega))
+    exists_rat_of_not_irrational (hrat (j.val + 1) (by omega))
   let M : ℕ := ∏ j : Fin Q.natDegree, (q j).den
   have hM_pos : 0 < M := Finset.prod_pos fun j _ ↦ (q j).pos
-  have hM_int (j : Fin Q.natDegree) : ∃ p : ℤ, (M : ℝ) * Q.coeff (j.1 + 1) = (p : ℝ) := by
+  have hM_int (j : Fin Q.natDegree) : ∃ p : ℤ, (M : ℝ) * Q.coeff (j.val + 1) = (p : ℝ) := by
     obtain ⟨c, hc⟩ :=
       Finset.dvd_prod_of_mem (fun i : Fin Q.natDegree ↦ (q i).den) (Finset.mem_univ j)
     have hden : ((q j).den : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (q j).pos.ne'
@@ -350,19 +355,20 @@ private lemma finite_range_stdExp_eval_of_forall_not_irrational {Q : Polynomial 
   have hper (n : ℕ) :
       CircleMethod.stdExp (Q.eval ((n + M : ℕ) : ℝ)) = CircleMethod.stdExp (Q.eval (n : ℝ)) := by
     have hdiff_j (j : Fin Q.natDegree) : ∃ z : ℤ,
-        Q.coeff (j.1 + 1) * (((n + M : ℕ) : ℝ) ^ (j.1 + 1) - (n : ℝ) ^ (j.1 + 1)) = (z : ℝ) := by
+        Q.coeff (j.val + 1) * (((n + M : ℕ) : ℝ) ^ (j.val + 1) - (n : ℝ) ^ (j.val + 1)) =
+            (z : ℝ) := by
       obtain ⟨p, hp⟩ := hM_int j
-      obtain ⟨m, hm⟩ : (M : ℤ) ∣ (((n + M : ℕ) : ℤ) ^ (j.1 + 1) - (n : ℤ) ^ (j.1 + 1)) := by
+      obtain ⟨m, hm⟩ : (M : ℤ) ∣ (((n + M : ℕ) : ℤ) ^ (j.val + 1) - (n : ℤ) ^ (j.val + 1)) := by
         rw [← Int.modEq_iff_dvd]
-        exact (Int.modEq_iff_dvd.mpr ⟨1, by push_cast; ring⟩).pow (j.1 + 1)
-      have hmR : (((n + M : ℕ) : ℝ) ^ (j.1 + 1) - (n : ℝ) ^ (j.1 + 1)) = (M : ℝ) * (m : ℝ) := by
+        exact (Int.modEq_iff_dvd.mpr ⟨1, by push_cast; ring⟩).pow (j.val + 1)
+      have hmR : (((n + M : ℕ) : ℝ) ^ (j.val + 1) - (n : ℝ) ^ (j.val + 1)) = (M : ℝ) * (m : ℝ) := by
         exact_mod_cast hm
       exact ⟨p * m, by
-        rw [hmR, ← mul_assoc, mul_comm (Q.coeff (j.1 + 1)) (M : ℝ), hp]; push_cast; ring⟩
+        rw [hmR, ← mul_assoc, mul_comm (Q.coeff (j.val + 1)) (M : ℝ), hp]; push_cast; ring⟩
     choose z hz using hdiff_j
     have hQ_sub : Q.eval ((n + M : ℕ) : ℝ) - Q.eval (n : ℝ) =
         ∑ j : Fin Q.natDegree,
-          Q.coeff (j.1 + 1) * (((n + M : ℕ) : ℝ) ^ (j.1 + 1) - (n : ℝ) ^ (j.1 + 1)) := by
+          Q.coeff (j.val + 1) * (((n + M : ℕ) : ℝ) ^ (j.val + 1) - (n : ℝ) ^ (j.val + 1)) := by
       rw [Polynomial.eval_eq_sum_range, Polynomial.eval_eq_sum_range, ← Finset.sum_sub_distrib,
         Finset.sum_range_succ', pow_zero, pow_zero, sub_self, add_zero,
         Fin.sum_univ_eq_sum_range (fun k ↦
@@ -379,7 +385,7 @@ private lemma finite_range_stdExp_eval_of_forall_not_irrational {Q : Polynomial 
       | zero => simp
       | succ q ih => rw [show r + M * (q + 1) = (r + M * q) + M by ring, hper, ih]
   refine ((Set.finite_univ (α := Fin M)).image
-    (fun r : Fin M ↦ CircleMethod.stdExp (Q.eval (r.1 : ℝ)))).subset ?_
+    (fun r : Fin M ↦ CircleMethod.stdExp (Q.eval (r.val : ℝ)))).subset ?_
   rintro _ ⟨n, rfl⟩
   refine ⟨⟨n % M, Nat.mod_lt n hM_pos⟩, Set.mem_univ _, ?_⟩
   conv_rhs => rw [← Nat.div_add_mod n M, add_comm]

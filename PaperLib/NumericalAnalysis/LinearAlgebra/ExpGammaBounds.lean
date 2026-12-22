@@ -37,6 +37,12 @@ probabilities:
 - `ProbabilityTheory.regularizedGamma_natCast_self_add_one_lt`,
   `ProbabilityTheory.exp_neg_one_le_one_sub_regularizedGamma_natCast`,
   `ProbabilityTheory.regularizedGamma_natCast_mul_le`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -107,7 +113,7 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
         exact Real.exp_le_exp.mpr (by linarith)
       have hexp34 : Real.exp (3 / 4 : ℝ) < 2.12 := by
         have h1 : Real.exp (3 / 4 : ℝ) ^ 4 = Real.exp 1 ^ 3 := by
-          rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, show ((4 : ℕ) : ℝ) * (3 / 4 : ℝ) =
+          rw [← exp_natCast_mul, ← exp_natCast_mul, show ((4 : ℕ) : ℝ) * (3 / 4 : ℝ) =
             ((3 : ℕ) : ℝ) * 1 by norm_num]
         have h2 : Real.exp (3 / 4 : ℝ) ^ 4 < (2.12 : ℝ) ^ 4 := by
           rw [h1]
@@ -125,7 +131,7 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
         have hexp_inv : (1.28 : ℝ) < Real.exp (1 / 4 : ℝ) := by
           have hnum : (1.28 : ℝ) ^ 4 < 2.7182818283 := by norm_num
           have h4 : (1.28 : ℝ) ^ 4 < Real.exp (1 / 4 : ℝ) ^ 4 := by
-            rw [← Real.exp_nat_mul, show ((4 : ℕ) : ℝ) * (1 / 4 : ℝ) = 1 by norm_num]
+            rw [← exp_natCast_mul, show ((4 : ℕ) : ℝ) * (1 / 4 : ℝ) = 1 by norm_num]
             exact hnum.trans he_gt
           exact lt_of_pow_lt_pow_left₀ 4 (Real.exp_pos _).le h4
         rw [Real.exp_neg, Real.exp_neg] at h1
@@ -141,7 +147,7 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
           exact Real.exp_le_exp.mpr (by linarith)
         have hexp11 : Real.exp (11 / 16 : ℝ) < 1.99 := by
           have h1 : Real.exp (11 / 16 : ℝ) ^ 16 = Real.exp 1 ^ 11 := by
-            rw [← Real.exp_nat_mul, ← Real.exp_nat_mul,
+            rw [← exp_natCast_mul, ← exp_natCast_mul,
               show ((16 : ℕ) : ℝ) * (11 / 16 : ℝ) = ((11 : ℕ) : ℝ) * 1 by norm_num]
           have h2 : Real.exp (11 / 16 : ℝ) ^ 16 < (1.99 : ℝ) ^ 16 := by
             rw [h1]
@@ -159,8 +165,8 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
           have hexp_inv : (1.366 : ℝ) < Real.exp (5 / 16 : ℝ) := by
             have hnum : (1.366 : ℝ) ^ 16 < 2.7182818283 ^ 5 := by norm_num
             have h4 : (1.366 : ℝ) ^ 16 < Real.exp (5 / 16 : ℝ) ^ 16 := by
-              rw [← Real.exp_nat_mul, show ((16 : ℕ) : ℝ) * (5 / 16 : ℝ) = ((5 : ℕ) : ℝ) * 1
-                by norm_num, Real.exp_nat_mul]
+              rw [← exp_natCast_mul, show ((16 : ℕ) : ℝ) * (5 / 16 : ℝ) = ((5 : ℕ) : ℝ) * 1
+                by norm_num, exp_natCast_mul]
               exact hnum.trans (pow_lt_pow_left₀ he_gt (by norm_num) (by decide))
             exact lt_of_pow_lt_pow_left₀ 16 (Real.exp_pos _).le h4
           rw [Real.exp_neg, Real.exp_neg] at h1
@@ -197,7 +203,7 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
         have hm_ge : (1 : ℝ) ≤ m (3 / 8) := by
           have hexp72 : (32 : ℝ) < Real.exp (7 / 2 : ℝ) := by
             have h1 : Real.exp (7 / 2 : ℝ) ^ 2 = Real.exp 1 ^ 7 := by
-              rw [← Real.exp_nat_mul, ← Real.exp_nat_mul,
+              rw [← exp_natCast_mul, ← exp_natCast_mul,
                 show ((2 : ℕ) : ℝ) * (7 / 2 : ℝ) = ((7 : ℕ) : ℝ) * 1 by norm_num]
             have h2 : (32 : ℝ) ^ 2 < Real.exp (7 / 2 : ℝ) ^ 2 := by
               rw [h1]
@@ -227,7 +233,7 @@ theorem pow_five_alpha_exp_le_one_sub_exp {α : ℝ} (hα0 : 0 < α) (hα1 : α 
           refine (h2.fun_add h3).congr_deriv ?_
           dsimp [m]
           have hexp_eq : Real.exp (1 - x) ^ 5 = Real.exp (-x) * Real.exp (5 - 4 * x) := by
-            rw [← Real.exp_nat_mul, ← Real.exp_add]
+            rw [← exp_natCast_mul, ← Real.exp_add]
             congr 1; ring
           calc 5 * (x * Real.exp (1 - x)) ^ 4 * ((1 - x) * Real.exp (1 - x)) + -Real.exp (-x)
               = 5 * x ^ 4 * (1 - x) * Real.exp (1 - x) ^ 5 - Real.exp (-x) := by ring
@@ -564,7 +570,7 @@ theorem regularizedGamma_natCast_self_add_one_lt {m : ℕ} (hm : 1 ≤ m) :
       have hpow : (1 + t / m) ^ m < Real.exp t := by
         have h1 : (1 + t / m) ^ m < Real.exp (t / m) ^ m :=
           pow_lt_pow_left₀ hadd (by positivity) (by omega)
-        rwa [← Real.exp_nat_mul, mul_div_cancel₀ _ hm0.ne'] at h1
+        rwa [← exp_natCast_mul, mul_div_cancel₀ _ hm0.ne'] at h1
       have hprod : (m + t) ^ m * Real.exp (-(m + t)) < (m : ℝ) ^ m * Real.exp (-m) := by
         have hm_eq : (m + t : ℝ) = m * (1 + t / m) := by field_simp [hm0.ne']
         have hexp_eq : Real.exp (-(m + t)) = Real.exp (-m) * (Real.exp t)⁻¹ := by

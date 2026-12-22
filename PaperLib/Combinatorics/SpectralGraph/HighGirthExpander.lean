@@ -39,6 +39,11 @@ the elementary exponential upper bound on closed metric balls in bounded-degree 
   existence of high-girth bounded-degree `(1 / 2)`-edge-expanders on `Fin n`.
 * `SimpleGraph.card_closedBall_le_witness`,
   `SimpleGraph.exists_highGirth_isEdgeExpander_witness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Luis Alvarez, Cristine Pinto, *A maximal inequality for local empirical processes under weak
+  dependence*, arXiv:2307.01328 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ private lemma pow_self_le_three_pow_mul_factorial (k : ℕ) : k ^ k ≤ 3 ^ k * 
       have h1 : (1 : ℝ) + 1 / ((k + 1 : ℕ) : ℝ) ≤ Real.exp (1 / ((k + 1 : ℕ) : ℝ)) := by
         simpa [add_comm] using Real.add_one_le_exp (1 / ((k + 1 : ℕ) : ℝ))
       have hexp : (Real.exp (1 / ((k + 1 : ℕ) : ℝ))) ^ (k + 1) = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; congr 1; field_simp [ne_of_gt hkpos]
+        rw [← Real.exp_natCast_mul]; congr 1; field_simp [ne_of_gt hkpos]
       have hexp3 : Real.exp 1 ≤ 3 := Real.exp_one_lt_d9.le.trans (by norm_num)
       have hlt3 := (pow_le_pow_left₀ (by positivity) h1 (k + 1)).trans (hexp ▸ hexp3)
       have hnat : (k + 2) ^ (k + 1) ≤ 3 * (k + 1) ^ (k + 1) := by
@@ -191,33 +196,35 @@ private lemma factorial_sub_mul_pow_le {M g r : ℕ} (hr : r ≤ g) (hM : 2 * g 
     _ = 2 ^ r * M ! := by rw [Nat.factorial_mul_descFactorial (hr.trans (by omega))]
 
 private def permAgreeEquiv {M : ℕ} (S T : Finset (Fin M)) (f : S ≃ T) :
-    {σ : Equiv.Perm (Fin M) // ∀ x : S, σ x.1 = (f x).1} ≃
+    {σ : Equiv.Perm (Fin M) // ∀ x : S, σ x.val = (f x).val} ≃
       ({x : Fin M // x ∉ S} ≃ {y : Fin M // y ∉ T}) where
   toFun σ :=
-    { toFun := fun x ↦ ⟨σ.1 x.1, fun hT ↦ by
-        obtain ⟨x', hx'⟩ := f.surjective ⟨σ.1 x.1, hT⟩
-        exact x.2 (σ.1.injective ((σ.2 x').trans (congrArg Subtype.val hx')) ▸ x'.2)⟩
-      invFun := fun y ↦ ⟨σ.1.symm y.1, fun hS ↦ by
-        have h := σ.2 ⟨σ.1.symm y.1, hS⟩; rw [Equiv.apply_symm_apply] at h
-        exact y.2 (h ▸ (f ⟨σ.1.symm y.1, hS⟩).2)⟩
-      left_inv := fun x ↦ Subtype.ext (Equiv.symm_apply_apply σ.1 x.1)
-      right_inv := fun y ↦ Subtype.ext (Equiv.apply_symm_apply σ.1 y.1) }
+    { toFun := fun x ↦ ⟨σ.val x.val, fun hT ↦ by
+        obtain ⟨x', hx'⟩ := f.surjective ⟨σ.val x.val, hT⟩
+        exact x.property (σ.val.injective ((σ.property x').trans
+            (congrArg Subtype.val hx')) ▸ x'.property)⟩
+      invFun := fun y ↦ ⟨σ.val.symm y.val, fun hS ↦ by
+        have h := σ.property ⟨σ.val.symm y.val, hS⟩; rw [Equiv.apply_symm_apply] at h
+        exact y.property (h ▸ (f ⟨σ.val.symm y.val, hS⟩).property)⟩
+      left_inv := fun x ↦ Subtype.ext (Equiv.symm_apply_apply σ.val x.val)
+      right_inv := fun y ↦ Subtype.ext (Equiv.apply_symm_apply σ.val y.val) }
   invFun g :=
     { val :=
-        { toFun := fun x ↦ if hx : x ∈ S then (f ⟨x, hx⟩).1 else (g ⟨x, hx⟩).1
-          invFun := fun y ↦ if hy : y ∈ T then (f.symm ⟨y, hy⟩).1 else (g.symm ⟨y, hy⟩).1
+        { toFun := fun x ↦ if hx : x ∈ S then (f ⟨x, hx⟩).val else (g ⟨x, hx⟩).val
+          invFun := fun y ↦ if hy : y ∈ T then (f.symm ⟨y, hy⟩).val else (g.symm ⟨y, hy⟩).val
           left_inv := fun x ↦ by
-            by_cases hx : x ∈ S <;> [simp [hx, (f ⟨x, hx⟩).2]; simp [hx, (g ⟨x, hx⟩).2]]
+            by_cases hx : x ∈ S <;> [simp [hx, (f ⟨x, hx⟩).property]; simp [hx,
+                (g ⟨x, hx⟩).property]]
           right_inv := fun y ↦ by
             by_cases hy : y ∈ T <;>
-              [simp [hy, (f.symm ⟨y, hy⟩).2]; simp [hy, (g.symm ⟨y, hy⟩).2]] }
-      property := fun x ↦ by simp [x.2] }
+              [simp [hy, (f.symm ⟨y, hy⟩).property]; simp [hy, (g.symm ⟨y, hy⟩).property]] }
+      property := fun x ↦ by simp [x.property] }
   left_inv σ := by
-    ext x; by_cases hx : x ∈ S <;> [simp [hx, (σ.2 ⟨x, hx⟩).symm]; simp [hx]]
-  right_inv g := by ext x; simp [x.2]
+    ext x; by_cases hx : x ∈ S <;> [simp [hx, (σ.property ⟨x, hx⟩).symm]; simp [hx]]
+  right_inv g := by ext x; simp [x.property]
 
 private lemma card_perm_agree {M : ℕ} (S T : Finset (Fin M)) (f : S ≃ T) :
-    #(Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x : S, σ x.1 = (f x).1) =
+    #(Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x : S, σ x.val = (f x).val) =
       (M - #S)! := by
   have hcompl : Fintype.card {x : Fin M // x ∉ S} = Fintype.card {y : Fin M // y ∉ T} := by
     have hcardST : #S = #T := by simpa [Fintype.card_coe] using Fintype.card_congr f
@@ -230,9 +237,9 @@ private lemma card_perm_agree_of_injOn {M : ℕ} {ι : Type*} (s : Finset ι)
     (u v : ι → Fin M) (hu : Set.InjOn u s) (hv : Set.InjOn v s) :
     #(Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ m ∈ s, σ (u m) = v m) ≤ (M - #s)! := by
   let S := s.image u; let T := s.image v
-  let toT : S → T := fun x ↦ ⟨v (Finset.mem_image.mp x.2).choose,
-    Finset.mem_image_of_mem _ (Finset.mem_image.mp x.2).choose_spec.1⟩
-  have htoT : ∀ (m : ι) (hm : m ∈ s), (toT ⟨u m, Finset.mem_image_of_mem _ hm⟩).1 = v m :=
+  let toT : S → T := fun x ↦ ⟨v (Finset.mem_image.mp x.property).choose,
+    Finset.mem_image_of_mem _ (Finset.mem_image.mp x.property).choose_spec.1⟩
+  have htoT : ∀ (m : ι) (hm : m ∈ s), (toT ⟨u m, Finset.mem_image_of_mem _ hm⟩).val = v m :=
     fun m hm ↦ congrArg v (hu (Finset.mem_image.mp (Finset.mem_image_of_mem u hm)).choose_spec.1
       hm (Finset.mem_image.mp (Finset.mem_image_of_mem u hm)).choose_spec.2)
   have hfBij : Function.Bijective toT :=
@@ -255,18 +262,18 @@ private lemma card_perm_mapsTo {M : ℕ} (S B : Finset (Fin M)) :
     #(Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x ∈ S, σ x ∈ B) =
       (#B).descFactorial #S * (M - #S)! := by
   let fiber : (S ↪ B) → Finset (Equiv.Perm (Fin M)) := fun f ↦
-    Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x : S, σ x.1 = (f x).1
+    Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x : S, σ x.val = (f x).val
   have hpart : (Finset.univ.filter fun σ : Equiv.Perm (Fin M) ↦ ∀ x ∈ S, σ x ∈ B) =
       Finset.univ.biUnion fiber := by
     ext σ; simp only [fiber, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
-    exact ⟨fun h ↦ ⟨⟨fun x ↦ ⟨σ x.1, h x.1 x.2⟩,
+    exact ⟨fun h ↦ ⟨⟨fun x ↦ ⟨σ x.val, h x.val x.property⟩,
         fun _ _ e ↦ Subtype.ext (σ.injective (congrArg Subtype.val e))⟩, fun _ ↦ rfl⟩,
-      fun ⟨f, hf⟩ x hx ↦ hf ⟨x, hx⟩ ▸ (f ⟨x, hx⟩).2⟩
+      fun ⟨f, hf⟩ x hx ↦ hf ⟨x, hx⟩ ▸ (f ⟨x, hx⟩).property⟩
   have hdisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (S ↪ B)) : Set (S ↪ B)) fiber :=
     fun _ _ _ _ hne ↦ Finset.disjoint_left.mpr fun _ h₁ h₂ ↦ hne <| DFunLike.ext _ _ fun x ↦
       Subtype.ext <| ((Finset.mem_filter.mp h₁).2 x).symm.trans ((Finset.mem_filter.mp h₂).2 x)
   have hterm : ∀ f : S ↪ B, #(fiber f) = (M - #S)! := fun f ↦ by
-    let fEmb : S ↪ Fin M := ⟨fun x ↦ (f x).1, fun _ _ h ↦ f.injective (Subtype.ext h)⟩
+    let fEmb : S ↪ Fin M := ⟨fun x ↦ (f x).val, fun _ _ h ↦ f.injective (Subtype.ext h)⟩
     exact card_perm_agree S (Finset.univ.map fEmb) (Equiv.ofBijective
       (fun x ↦ ⟨fEmb x, Finset.mem_map_of_mem fEmb (Finset.mem_univ x)⟩)
       ⟨fun _ _ h ↦ fEmb.injective (congrArg
@@ -437,15 +444,15 @@ private abbrev IsAltCycleTuple {M k : ℕ} (π : PermTuple M)
     (u v : Fin k → Fin M) (j : Fin (2 * k) → Fin 20) : Prop :=
   (∀ a b : Fin k, u a = u b → a = b) ∧ (∀ a b : Fin k, v a = v b → a = b) ∧
     ∀ i : Fin k,
-      π (j ⟨2 * i.1, by omega⟩) (u i) = v i ∧
-      π (j ⟨2 * i.1 + 1, by omega⟩) (u ⟨(i.1 + 1) % k, Nat.mod_lt _ i.pos⟩) = v i
+      π (j ⟨2 * i.val, by omega⟩) (u i) = v i ∧
+      π (j ⟨2 * i.val + 1, by omega⟩) (u ⟨(i.val + 1) % k, Nat.mod_lt _ i.pos⟩) = v i
 
 private def altInput {M k : ℕ} (hk : 0 < k) (u : Fin k → Fin M) (m : Fin (2 * k)) : Fin M :=
-  if m.1 % 2 = 0 then u ⟨m.1 / 2, by omega⟩
-  else u ⟨(m.1 / 2 + 1) % k, Nat.mod_lt _ hk⟩
+  if m.val % 2 = 0 then u ⟨m.val / 2, by omega⟩
+  else u ⟨(m.val / 2 + 1) % k, Nat.mod_lt _ hk⟩
 
 private def altOutput {M k : ℕ} (v : Fin k → Fin M) (m : Fin (2 * k)) : Fin M :=
-  v ⟨m.1 / 2, by omega⟩
+  v ⟨m.val / 2, by omega⟩
 
 private lemma isAltCycleTuple_iff_forall {M k : ℕ} (hk : 0 < k) (π : PermTuple M)
     (u v : Fin k → Fin M) (j : Fin (2 * k) → Fin 20) :
@@ -454,29 +461,29 @@ private lemma isAltCycleTuple_iff_forall {M k : ℕ} (hk : 0 < k) (π : PermTupl
         ∀ m : Fin (2 * k), π (j m) (altInput hk u m) = altOutput v m := by
   refine ⟨fun ⟨hu, hv, h⟩ ↦ ⟨fun _ _ e ↦ hu _ _ e, fun _ _ e ↦ hv _ _ e, fun m ↦ ?_⟩,
       fun ⟨hu, hv, h⟩ ↦ ⟨fun _ _ e ↦ hu e, fun _ _ e ↦ hv e, fun i ↦ ?_⟩⟩
-  · by_cases hmod : m.1 % 2 = 0
-    · have hm : m = ⟨2 * (m.1 / 2), by omega⟩ := Fin.ext (by dsimp; omega)
-      simpa [altInput, altOutput, hmod, ← hm] using (h ⟨m.1 / 2, by omega⟩).1
-    · have hm : m = ⟨2 * (m.1 / 2) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
-      simpa [altInput, altOutput, hmod, ← hm] using (h ⟨m.1 / 2, by omega⟩).2
-  · have h1 := h ⟨2 * i.1, by omega⟩; have h2 := h ⟨2 * i.1 + 1, by omega⟩
-    simp only [altInput, altOutput, show (2 * i.1) % 2 = 0 by omega, ↓reduceIte,
-      show (2 * i.1) / 2 = i.1 by omega, show (2 * i.1 + 1) % 2 = 1 by omega, one_ne_zero,
-      show (2 * i.1 + 1) / 2 = i.1 by omega, Fin.eta] at h1 h2
+  · by_cases hmod : m.val % 2 = 0
+    · have hm : m = ⟨2 * (m.val / 2), by omega⟩ := Fin.ext (by dsimp; omega)
+      simpa [altInput, altOutput, hmod, ← hm] using (h ⟨m.val / 2, by omega⟩).1
+    · have hm : m = ⟨2 * (m.val / 2) + 1, by omega⟩ := Fin.ext (by dsimp; omega)
+      simpa [altInput, altOutput, hmod, ← hm] using (h ⟨m.val / 2, by omega⟩).2
+  · have h1 := h ⟨2 * i.val, by omega⟩; have h2 := h ⟨2 * i.val + 1, by omega⟩
+    simp only [altInput, altOutput, show (2 * i.val) % 2 = 0 by omega, ↓reduceIte,
+      show (2 * i.val) / 2 = i.val by omega, show (2 * i.val + 1) % 2 = 1 by omega, one_ne_zero,
+      show (2 * i.val + 1) / 2 = i.val by omega, Fin.eta] at h1 h2
     exact ⟨h1, h2⟩
 
 private lemma eq_of_altInput_eq_of_altOutput_eq {M k : ℕ} (hk : 2 ≤ k)
     {u v : Fin k → Fin M} (hu : u.Injective) (hv : v.Injective) {m₁ m₂ : Fin (2 * k)}
     (hinp : altInput (by omega) u m₁ = altInput (by omega) u m₂)
     (hout : altOutput v m₁ = altOutput v m₂) : m₁ = m₂ := by
-  have hd : m₁.1 / 2 = m₂.1 / 2 := congrArg Fin.val (hv hout)
-  have hcontra : ∀ {a b : Fin (2 * k)}, a.1 / 2 = b.1 / 2 → a.1 % 2 = 0 → b.1 % 2 ≠ 0 →
+  have hd : m₁.val / 2 = m₂.val / 2 := congrArg Fin.val (hv hout)
+  have hcontra : ∀ {a b : Fin (2 * k)}, a.val / 2 = b.val / 2 → a.val % 2 = 0 → b.val % 2 ≠ 0 →
       altInput (by omega) u a = altInput (by omega) u b → False := fun {a b} hab ha hb hin ↦ by
     simp only [altInput, ha, ↓reduceIte, hb] at hin
     have hfin := Fin.ext_iff.mp (hu hin); dsimp only at hfin; rw [← hab] at hfin
-    rcases lt_or_eq_of_le (show a.1 / 2 + 1 ≤ k by omega) with hlt | heq <;>
+    rcases lt_or_eq_of_le (show a.val / 2 + 1 ≤ k by omega) with hlt | heq <;>
       [rw [Nat.mod_eq_of_lt hlt] at hfin; rw [heq, Nat.mod_self] at hfin] <;> omega
-  by_cases h1 : m₁.1 % 2 = 0 <;> by_cases h2 : m₂.1 % 2 = 0
+  by_cases h1 : m₁.val % 2 = 0 <;> by_cases h2 : m₂.val % 2 = 0
   · exact Fin.ext (by omega)
   · exact False.elim (hcontra hd h1 h2 hinp)
   · exact False.elim (hcontra hd.symm h2 h1 hinp.symm)
@@ -1003,7 +1010,7 @@ private lemma exists_good_permTuple (g M : ℕ) (hM : 2 ^ 14 ≤ M) (hMg : 2 * g
       (Nat.add_le_add_right (Finset.card_union_le E₁ E₂) _)
     omega
   obtain ⟨π, hπ⟩ : (Finset.univ \ (E₁ ∪ E₂ ∪ E₃)).Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr fun heq ↦ by
+    Finset.ne_empty_iff_nonempty.mp fun heq ↦ by
       have := congrArg Finset.card heq
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
         Finset.card_empty] at this
@@ -1146,16 +1153,16 @@ private lemma inducedCoreGraph_degree_bounds {M : ℕ} {π : PermTuple M}
     [DecidableRel (inducedCoreGraph π D).Adj] (v : {x : Fin M ⊕ Fin M // x ∉ D}) :
     10 ≤ (inducedCoreGraph π D).degree v ∧ (inducedCoreGraph π D).degree v ≤ 20 := by
   have hbij : #((inducedCoreGraph π D).neighborFinset v) =
-      #((baseGraph π).neighborFinset v.1 \ D) := Finset.card_bij (fun w _ ↦ w.1)
-    (fun w hw ↦ Finset.mem_sdiff.mpr ⟨(mem_neighborFinset (baseGraph π) v.1 w.1).mpr
-      ((mem_neighborFinset (inducedCoreGraph π D) v w).mp hw), w.2⟩)
+      #((baseGraph π).neighborFinset v.val \ D) := Finset.card_bij (fun w _ ↦ w.val)
+    (fun w hw ↦ Finset.mem_sdiff.mpr ⟨(mem_neighborFinset (baseGraph π) v.val w.val).mpr
+      ((mem_neighborFinset (inducedCoreGraph π D) v w).mp hw), w.property⟩)
     (fun _ _ _ _ hEq ↦ Subtype.ext hEq)
     (fun y hy ↦ ⟨⟨y, (Finset.mem_sdiff.mp hy).2⟩,
       (mem_neighborFinset (inducedCoreGraph π D) v ⟨y, (Finset.mem_sdiff.mp hy).2⟩).mpr
-        ((mem_neighborFinset (baseGraph π) v.1 y).mp (Finset.mem_sdiff.mp hy).1), rfl⟩)
+        ((mem_neighborFinset (baseGraph π) v.val y).mp (Finset.mem_sdiff.mp hy).1), rfl⟩)
   rw [← card_neighborFinset_eq_degree, hbij]
-  exact ⟨hdeg v.1 v.2, (Finset.card_le_card Finset.sdiff_subset).trans
-    (by rw [card_neighborFinset_eq_degree]; exact baseGraph_degree_le π v.1)⟩
+  exact ⟨hdeg v.val v.property, (Finset.card_le_card Finset.sdiff_subset).trans
+    (by rw [card_neighborFinset_eq_degree]; exact baseGraph_degree_le π v.val)⟩
 
 private lemma inducedCoreGraph_egirth_gt {M g : ℕ} {π : PermTuple M}
     {D : Finset (Fin M ⊕ Fin M)} (hsub : badVerts π g ⊆ D) :
@@ -1164,16 +1171,16 @@ private lemma inducedCoreGraph_egirth_gt {M g : ℕ} {π : PermTuple M}
     rw [SimpleGraph.le_egirth]; intro x p hp; rw [Nat.cast_le]; by_contra hlt
     have hpg : p.length ≤ g := by omega
     have hp3 : 3 ≤ p.length := hp.three_le_length
-    let x₀ : {z : Fin M ⊕ Fin M // z ∉ D} := match x.1 with | Sum.inl _ => x | Sum.inr _ => p.snd
-    have hx₀_supp : x₀ ∈ p.support := by rcases hx : x.1 with u | v <;> simp [x₀, hx]
+    let x₀ : {z : Fin M ⊕ Fin M // z ∉ D} := match x.val with | Sum.inl _ => x | Sum.inr _ => p.snd
+    have hx₀_supp : x₀ ∈ p.support := by rcases hx : x.val with u | v <;> simp [x₀, hx]
     let c := p.rotate x₀ hx₀_supp; have hc_cyc : c.IsCycle := (Walk.isCycle_rotate hx₀_supp).mpr hp
-    let q : (baseGraph π).Walk x₀.1 x₀.1 := c.map ⟨Subtype.val, fun h ↦ h⟩
+    let q : (baseGraph π).Walk x₀.val x₀.val := c.map ⟨Subtype.val, fun h ↦ h⟩
     have hq_len : q.length = p.length := by simp [q, c]
-    have hx₀_inl : ∃ u₀ : Fin M, x₀.1 = Sum.inl u₀ := by
-      rcases hx : x.1 with u | v
+    have hx₀_inl : ∃ u₀ : Fin M, x₀.val = Sum.inl u₀ := by
+      rcases hx : x.val with u | v
       · exact ⟨u, by simp [x₀, hx]⟩
-      · have hadj : (baseGraph π).Adj (Sum.inr v) p.snd.1 := hx ▸ p.adj_snd hp.not_nil
-        cases h2 : p.snd.1 with
+      · have hadj : (baseGraph π).Adj (Sum.inr v) p.snd.val := hx ▸ p.adj_snd hp.not_nil
+        cases h2 : p.snd.val with
         | inl u => exact ⟨u, by simp [x₀, hx, h2]⟩ | inr _ => rw [h2] at hadj; exact hadj.elim
     obtain ⟨u₀, hu₀⟩ := hx₀_inl
     have hparity : ∀ n ≤ q.length,
@@ -1194,51 +1201,52 @@ private lemma inducedCoreGraph_egirth_gt {M g : ℕ} {π : PermTuple M}
       by_contra hne; obtain ⟨v, hv⟩ := (hparity q.length le_rfl).2 (by omega)
       rw [Walk.getVert_length, hu₀] at hv; cases hv
     let k := q.length / 2; have hk2 : 2 ≤ k := by omega
-    let u : Fin k → Fin M := fun i ↦ match q.getVert (2 * i.1) with | Sum.inl u => u | _ => u₀
-    let v : Fin k → Fin M := fun i ↦ match q.getVert (2 * i.1 + 1) with | Sum.inr v => v | _ => u₀
-    have hu_eq : ∀ i : Fin k, q.getVert (2 * i.1) = Sum.inl (u i) := fun i ↦ by
-      obtain ⟨w, hw⟩ := (hparity (2 * i.1) (by omega)).1 (by omega); simp [u, hw]
-    have hv_eq : ∀ i : Fin k, q.getVert (2 * i.1 + 1) = Sum.inr (v i) := fun i ↦ by
-      obtain ⟨w, hw⟩ := (hparity (2 * i.1 + 1) (by omega)).2 (by omega); simp [v, hw]
-    have hq_inj : Set.InjOn q.getVert {i | i ≤ q.length - 1} := fun i₁ hi₁ i₂ hi₂ hEq ↦ by
+    let u : Fin k → Fin M := fun i ↦ match q.getVert (2 * i.val) with | Sum.inl u => u | _ => u₀
+    let v : Fin k → Fin M := fun i ↦ match q.getVert (2 * i.val + 1) with | Sum.inr v => v | _ => u₀
+    have hu_eq : ∀ i : Fin k, q.getVert (2 * i.val) = Sum.inl (u i) := fun i ↦ by
+      obtain ⟨w, hw⟩ := (hparity (2 * i.val) (by omega)).1 (by omega); simp [u, hw]
+    have hv_eq : ∀ i : Fin k, q.getVert (2 * i.val + 1) = Sum.inr (v i) := fun i ↦ by
+      obtain ⟨w, hw⟩ := (hparity (2 * i.val + 1) (by omega)).2 (by omega); simp [v, hw]
+    have hq_inj : Set.InjOn q.getVert (Set.Iio q.length) := fun i₁ hi₁ i₂ hi₂ hEq ↦ by
       dsimp only [q] at hEq; rw [Walk.getVert_map, Walk.getVert_map] at hEq
       exact hc_cyc.getVert_injOn' (by simpa [q] using hi₁) (by simpa [q] using hi₂)
         (Subtype.val_injective hEq)
     have hu_inj : u.Injective := fun i₁ i₂ hEq ↦ Fin.ext (by
-      have := hq_inj (by change 2 * i₁.1 ≤ q.length - 1; omega)
-        (by change 2 * i₂.1 ≤ q.length - 1; omega) (by rw [hu_eq i₁, hu_eq i₂, hEq]); omega)
+      have := hq_inj (by change 2 * i₁.val < q.length; omega)
+        (by change 2 * i₂.val < q.length; omega) (by rw [hu_eq i₁, hu_eq i₂, hEq]); omega)
     have hv_inj : v.Injective := fun i₁ i₂ hEq ↦ Fin.ext (by
-      have := hq_inj (by change 2 * i₁.1 + 1 ≤ q.length - 1; omega)
-        (by change 2 * i₂.1 + 1 ≤ q.length - 1; omega) (by rw [hv_eq i₁, hv_eq i₂, hEq]); omega)
+      have := hq_inj (by change 2 * i₁.val + 1 < q.length; omega)
+        (by change 2 * i₂.val + 1 < q.length; omega) (by rw [hv_eq i₁, hv_eq i₂, hEq]); omega)
     have hadj_even : ∀ i : Fin k, ∃ j₀ : Fin 20, π j₀ (u i) = v i := fun i ↦ by
-      have hadj := q.adj_getVert_succ (by omega : 2 * i.1 < q.length)
+      have hadj := q.adj_getVert_succ (by omega : 2 * i.val < q.length)
       rwa [hu_eq i, hv_eq i] at hadj
     have hadj_odd : ∀ i : Fin k,
-        ∃ j₁ : Fin 20, π j₁ (u ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) = v i := fun i ↦ by
-      have hadj := q.adj_getVert_succ (by omega : 2 * i.1 + 1 < q.length)
-      have hnext : q.getVert (2 * i.1 + 1 + 1) =
-          Sum.inl (u ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
-        by_cases hlast : i.1 + 1 = k
-        · rw [show 2 * i.1 + 1 + 1 = q.length by omega, Walk.getVert_length]
-          simpa [show (i.1 + 1) % k = 0 by rw [hlast, Nat.mod_self]] using
+        ∃ j₁ : Fin 20, π j₁ (u ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩) = v i := fun i ↦ by
+      have hadj := q.adj_getVert_succ (by omega : 2 * i.val + 1 < q.length)
+      have hnext : q.getVert (2 * i.val + 1 + 1) =
+          Sum.inl (u ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩) := by
+        by_cases hlast : i.val + 1 = k
+        · rw [show 2 * i.val + 1 + 1 = q.length by omega, Walk.getVert_length]
+          simpa [show (i.val + 1) % k = 0 by rw [hlast, Nat.mod_self]] using
             (by simpa [mul_zero, Walk.getVert_zero] using hu_eq ⟨0, by omega⟩)
-        · have hlt_k : i.1 + 1 < k := by omega
-          simpa [Nat.mod_eq_of_lt hlt_k, show 2 * i.1 + 1 + 1 = 2 * (i.1 + 1) by omega] using
-            hu_eq ⟨i.1 + 1, hlt_k⟩
+        · have hlt_k : i.val + 1 < k := by omega
+          simpa [Nat.mod_eq_of_lt hlt_k, show 2 * i.val + 1 + 1 = 2 * (i.val + 1) by omega] using
+            hu_eq ⟨i.val + 1, hlt_k⟩
       rwa [hv_eq i, hnext] at hadj
-    let j : Fin (2 * k) → Fin 20 := fun m ↦ if m.1 % 2 = 0 then
-      (hadj_even ⟨m.1 / 2, by omega⟩).choose else (hadj_odd ⟨m.1 / 2, by omega⟩).choose
+    let j : Fin (2 * k) → Fin 20 := fun m ↦ if m.val % 2 = 0 then
+      (hadj_even ⟨m.val / 2, by omega⟩).choose else (hadj_odd ⟨m.val / 2, by omega⟩).choose
     have halt : IsAltCycleTuple π u v j := ⟨fun _ _ e ↦ hu_inj e, fun _ _ e ↦ hv_inj e, fun i ↦
-      ⟨by simpa [j, show (2 * i.1) % 2 = 0 by omega, show (2 * i.1) / 2 = i.1 by omega] using
+      ⟨by simpa [j, show (2 * i.val) % 2 = 0 by omega, show (2 * i.val) / 2 = i.val by omega] using
           (hadj_even i).choose_spec,
-       by simpa [j, show (2 * i.1 + 1) % 2 = 1 by omega, show (2 * i.1 + 1) / 2 = i.1 by omega]
+       by simpa [j, show (2 * i.val + 1) % 2 = 1 by omega, show (2 * i.val + 1) / 2 =
+           i.val by omega]
           using (hadj_odd i).choose_spec⟩⟩
     have hin_bad : Sum.inl (u ⟨0, by omega⟩) ∈ cycleBadVerts π g := Finset.mem_biUnion.mpr
       ⟨k, Finset.mem_Icc.mpr ⟨hk2, by omega⟩, Finset.mem_biUnion.mpr
         ⟨(u, v, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, halt⟩,
           Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩⟩
-    exact x₀.2 (hsub (Finset.mem_union_right _
-      ((by simpa [q] using (hu_eq ⟨0, by omega⟩).symm : Sum.inl (u ⟨0, by omega⟩) = x₀.1) ▸
+    exact x₀.property (hsub (Finset.mem_union_right _
+      ((by simpa [q] using (hu_eq ⟨0, by omega⟩).symm : Sum.inl (u ⟨0, by omega⟩) = x₀.val) ▸
         hin_bad)))
   exact lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self g) hsucc
 
@@ -1263,15 +1271,15 @@ private lemma inducedCoreGraph_isEdgeExpander {M g : ℕ} {π : PermTuple M}
   · let edgePairs := (A ×ˢ B).filter fun uv : Fin M × Fin M ↦ ∃ j : Fin 20, π j uv.1 = uv.2
     have hcard_ind : #((inducedCoreGraph π D).induce (S : Set V')).edgeFinset ≤ #edgePairs := by
       let f : Sym2 {x : V' // x ∈ S} ↪ Sym2 (Fin M ⊕ Fin M) :=
-        ⟨Sym2.map fun x ↦ x.1.1, Sym2.map.injective fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
+        ⟨Sym2.map fun x ↦ x.val.val, Sym2.map.injective fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
       have hsub_img : ((inducedCoreGraph π D).induce (S : Set V')).edgeFinset.map f ⊆
           edgePairs.image (fun uv ↦ s(Sum.inl uv.1, Sum.inr uv.2)) := by
         intro p hp; obtain ⟨e, he, rfl⟩ := Finset.mem_map.mp hp
         induction e using Sym2.inductionOn with | _ x y =>
-          rw [mem_edgeFinset] at he; have hadj : (baseGraph π).Adj x.1.1 y.1.1 := he
-          have hxS : x.1.1 ∈ S₀ := Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩
-          have hyS : y.1.1 ∈ S₀ := Finset.mem_map.mpr ⟨y.1, y.2, rfl⟩
-          cases hx : x.1.1 <;> cases hy : y.1.1 <;> rw [hx, hy] at hadj
+          rw [mem_edgeFinset] at he; have hadj : (baseGraph π).Adj x.val.val y.val.val := he
+          have hxS : x.val.val ∈ S₀ := Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩
+          have hyS : y.val.val ∈ S₀ := Finset.mem_map.mpr ⟨y.val, y.property, rfl⟩
+          cases hx : x.val.val <;> cases hy : y.val.val <;> rw [hx, hy] at hadj
           · exact hadj.elim
           · exact Finset.mem_image.mpr ⟨(_, _), Finset.mem_filter.mpr
               ⟨Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx ▸ hxS⟩,

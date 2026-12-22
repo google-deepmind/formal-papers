@@ -22,7 +22,8 @@ sequences, and shrinking Markushevich bases in seminormed, normed, and Banach sp
    `tendsto_id_sub_proj_comp_of_isCompactOperator` from any seminormed domain.
 2. **Unconditional constant of an unconditional Schauder basis**: `unconditionalConstant`, finite
    Abel multiplier bounds, two-sided `nnnormProjBound` comparison (`4 *` over `ℝ`/`ℂ` and `2 *`
-   over `ℝ`), exact `ℓ^∞`-multiplier identity `‖b.multiplier‖ = b.unconditionalConstant`,
+   over `ℝ`), exact `ℓ^∞`-multiplier identity
+   `‖b.unconditional_toProjectionFamily.multiplier‖ = b.unconditionalConstant`,
    rescaling/normalization invariance, bimonotonicity when `unconditionalConstant ≤ 1`, exact
    evaluation `= 1` on `ℓ^p(ι, 𝕜)` and `C₀(ι, 𝕜)`, and a non-monotone shear witness on `ℓ^2(ℕ, ℝ)`.
 3. **Block sequences, shrinking Markushevich bases, and sharpness benchmarks**: `IsBlockSequence`,
@@ -59,6 +60,11 @@ sequences, and shrinking Markushevich bases in seminormed, normed, and Banach sp
   `not_isShrinkingMarkushevichBasis_of_finiteDimensional`, `not_separableSpace_strongDual_one`,
   `ZeroAtInftyContinuousMap.isShrinkingMarkushevichBasis_unconditionalBasis`,
   `lp.isShrinkingMarkushevichBasis_unconditionalBasis`, `not_isShrinkingMarkushevichBasis_one`
+
+## References
+
+* Sreejith Siju, Bentuo Zheng, *Ball Covering Property on Operators and Calkin Algebra*,
+  arXiv:2607.14879 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,13 +432,14 @@ theorem unconditionalConstant_le_iff (b : UnconditionalSchauderBasis β 𝕜 E) 
   rintro _ ⟨s, a, c, hac, hc1, rfl⟩
   exact (hdom s a c hac).trans (by simpa using mul_le_mul_of_nonneg_left hc1 hC0)
 
-/-- Every bounded coordinate multiplier `b.multiplier m` (`m : ℓ^∞(β, 𝕜)`) has operator norm at
-most `b.unconditionalConstant * ‖m‖`. -/
+/-- Every bounded coordinate multiplier `b.unconditional_toProjectionFamily.multiplier m`
+(`m : ℓ^∞(β, 𝕜)`) has operator norm at most `b.unconditionalConstant * ‖m‖`. -/
 theorem norm_multiplier_le_unconditionalConstant (b : UnconditionalSchauderBasis β 𝕜 E)
-    (m : ℓ^∞(β, 𝕜)) : ‖b.multiplier m‖ ≤ b.unconditionalConstant * ‖m‖ := by
-  refine (b.multiplier m).opNorm_le_bound
+    (m : ℓ^∞(β, 𝕜)) :
+    ‖b.unconditional_toProjectionFamily.multiplier m‖ ≤ b.unconditionalConstant * ‖m‖ := by
+  refine (b.unconditional_toProjectionFamily.multiplier m).opNorm_le_bound
     (mul_nonneg b.unconditionalConstant_nonneg (norm_nonneg m)) fun x ↦ ?_
-  refine le_of_tendsto_of_tendsto (b.hasSum_multiplier m x).norm
+  refine le_of_tendsto_of_tendsto (b.unconditional_toProjectionFamily.hasSum_multiplier m x).norm
     ((b.tendsto_proj x).norm.const_mul (b.unconditionalConstant * ‖m‖))
     (Eventually.of_forall fun s ↦ ?_)
   have hac : ∀ i ∈ s, ‖m i * b.coord i x‖ ≤ ‖((‖m‖ : ℝ) : 𝕜) * b.coord i x‖ := fun i _ ↦ by
@@ -441,8 +448,9 @@ theorem norm_multiplier_le_unconditionalConstant (b : UnconditionalSchauderBasis
   have hsum_c : ∑ i ∈ s, (((‖m‖ : ℝ) : 𝕜) * b.coord i x) • b i = ((‖m‖ : ℝ) : 𝕜) • b.proj s x := by
     rw [GeneralSchauderBasis.proj_apply, Finset.smul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ mul_smul _ _ _
-  calc ‖∑ i ∈ s, m i • b.coord i x • b i‖
-      = ‖∑ i ∈ s, (m i * b.coord i x) • b i‖ := by simp only [mul_smul]
+  calc ‖∑ i ∈ s, m i • b.toProjectionFamily.component i x‖
+      = ‖∑ i ∈ s, (m i * b.coord i x) • b i‖ := by
+        simp only [GeneralSchauderBasis.toProjectionFamily_component_apply, mul_smul]
     _ ≤ b.unconditionalConstant * ‖∑ i ∈ s, (((‖m‖ : ℝ) : 𝕜) * b.coord i x) • b i‖ :=
         b.norm_sum_le_unconditionalConstant_mul s hac
     _ = (b.unconditionalConstant * ‖m‖) * ‖b.proj s x‖ := by
@@ -451,7 +459,8 @@ theorem norm_multiplier_le_unconditionalConstant (b : UnconditionalSchauderBasis
 private lemma exists_multiplier_norm_le_one (b : UnconditionalSchauderBasis β 𝕜 E)
     (s : Finset β) {a c : β → 𝕜} (hac : ∀ i ∈ s, ‖a i‖ ≤ ‖c i‖)
     (hc1 : ‖∑ i ∈ s, c i • b i‖ ≤ 1) :
-    ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧ ‖∑ i ∈ s, a i • b i‖ ≤ ‖b.multiplier m‖ := by
+    ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧
+      ‖∑ i ∈ s, a i • b i‖ ≤ ‖b.unconditional_toProjectionFamily.multiplier m‖ := by
   classical
   let f : β → 𝕜 := fun i ↦ if i ∈ s then (if c i = 0 then 0 else a i / c i) else 0
   have hf_le (i : β) : ‖f i‖ ≤ 1 := by
@@ -460,35 +469,40 @@ private lemma exists_multiplier_norm_le_one (b : UnconditionalSchauderBasis β �
     · rw [norm_div]; exact (div_le_one (norm_pos_iff.mpr hci)).mpr (hac i his)
     · simp
   let m : ℓ^∞(β, 𝕜) := ⟨f, memℓp_infty ⟨1, by rintro _ ⟨i, rfl⟩; exact hf_le i⟩⟩
-  have hsum : b.multiplier m (∑ i ∈ s, c i • b i) = ∑ i ∈ s, a i • b i := by
+  have hsum : b.unconditional_toProjectionFamily.multiplier m (∑ i ∈ s, c i • b i) =
+      ∑ i ∈ s, a i • b i := by
     rw [map_sum]; refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [map_smul, b.multiplier_apply_basis, smul_smul]; congr 1
     change c i * f i = a i; dsimp only [f]; rw [ite_eq_left_iff.mpr fun h ↦ (h hi).elim]
     split_ifs with hci
     · simp [hci, norm_le_zero_iff.mp ((hac i hi).trans (by simp [hci]))]
     · exact mul_div_cancel₀ (a i) hci
-  refine ⟨m, lp.norm_le_of_forall_le zero_le_one hf_le, hsum ▸ ((b.multiplier m).le_opNorm _).trans
-    (by simpa using mul_le_mul_of_nonneg_left hc1 (norm_nonneg _))⟩
+  refine ⟨m, lp.norm_le_of_forall_le zero_le_one hf_le,
+    hsum ▸ ((b.unconditional_toProjectionFamily.multiplier m).le_opNorm _).trans
+      (by simpa using mul_le_mul_of_nonneg_left hc1 (norm_nonneg _))⟩
 
 /-- In a Banach space over `ℝ` or `ℂ`, the operator norm of the `ℓ^∞`-coordinate multiplier map
-`b.multiplier : ℓ^∞(β, 𝕜) →L[𝕜] E →L[𝕜] E` equals `b.unconditionalConstant`. -/
+`b.unconditional_toProjectionFamily.multiplier : ℓ^∞(β, 𝕜) →L[𝕜] E →L[𝕜] E` equals
+`b.unconditionalConstant`. -/
 @[simp, grind =] theorem norm_multiplier_eq_unconditionalConstant
-    (b : UnconditionalSchauderBasis β 𝕜 E) : ‖b.multiplier‖ = b.unconditionalConstant := by
+    (b : UnconditionalSchauderBasis β 𝕜 E) :
+    ‖b.unconditional_toProjectionFamily.multiplier‖ = b.unconditionalConstant := by
   refine le_antisymm
-    (b.multiplier.opNorm_le_bound b.unconditionalConstant_nonneg
+    (b.unconditional_toProjectionFamily.multiplier.opNorm_le_bound b.unconditionalConstant_nonneg
       b.norm_multiplier_le_unconditionalConstant)
     (csSup_le b.unconditionalConstantSet_nonempty ?_)
   rintro _ ⟨s, a, c, hac, hc1, rfl⟩
   obtain ⟨m, hm1, hm_le⟩ := b.exists_multiplier_norm_le_one s hac hc1
-  exact hm_le.trans ((b.multiplier.le_opNorm m).trans
+  exact hm_le.trans ((b.unconditional_toProjectionFamily.multiplier.le_opNorm m).trans
     (by simpa using mul_le_mul_of_nonneg_left hm1 (norm_nonneg _)))
 
 /-- Unit-ball `ℓ^∞`-multiplier characterization of `b.unconditionalConstant`: it equals
-`sSup {‖b.multiplier m‖ | ‖m‖ ≤ 1}`. -/
+`sSup {‖b.unconditional_toProjectionFamily.multiplier m‖ | ‖m‖ ≤ 1}`. -/
 theorem unconditionalConstant_eq_sSup_norm_multiplier (b : UnconditionalSchauderBasis β 𝕜 E) :
-    b.unconditionalConstant = sSup {r : ℝ | ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧ r = ‖b.multiplier m‖} := by
-  have hub : ∀ r ∈ {r : ℝ | ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧ r = ‖b.multiplier m‖},
-      r ≤ b.unconditionalConstant := by
+    b.unconditionalConstant = sSup {r : ℝ | ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧
+      r = ‖b.unconditional_toProjectionFamily.multiplier m‖} := by
+  have hub : ∀ r ∈ {r : ℝ | ∃ m : ℓ^∞(β, 𝕜), ‖m‖ ≤ 1 ∧
+      r = ‖b.unconditional_toProjectionFamily.multiplier m‖}, r ≤ b.unconditionalConstant := by
     rintro _ ⟨m, hm1, rfl⟩
     exact (b.norm_multiplier_le_unconditionalConstant m).trans
       (by simpa using mul_le_mul_of_nonneg_left hm1 b.unconditionalConstant_nonneg)
@@ -499,18 +513,21 @@ theorem unconditionalConstant_eq_sSup_norm_multiplier (b : UnconditionalSchauder
   exact hm_le.trans (le_csSup ⟨b.unconditionalConstant, hub⟩ ⟨m, hm1, rfl⟩)
 
 /-- Multiplier-norm universal property of `b.unconditionalConstant`: it is bounded above by `C`
-if and only if `0 ≤ C` and `‖b.multiplier m‖ ≤ C * ‖m‖` for every `m : ℓ^∞(β, 𝕜)`. -/
+if and only if `0 ≤ C` and `‖b.unconditional_toProjectionFamily.multiplier m‖ ≤ C * ‖m‖` for every
+`m : ℓ^∞(β, 𝕜)`. -/
 theorem unconditionalConstant_le_iff_norm_multiplier (b : UnconditionalSchauderBasis β 𝕜 E)
     {C : ℝ} : b.unconditionalConstant ≤ C ↔
-      0 ≤ C ∧ ∀ m : ℓ^∞(β, 𝕜), ‖b.multiplier m‖ ≤ C * ‖m‖ := by
+      0 ≤ C ∧ ∀ m : ℓ^∞(β, 𝕜), ‖b.unconditional_toProjectionFamily.multiplier m‖ ≤ C * ‖m‖ := by
   rw [← b.norm_multiplier_eq_unconditionalConstant]
-  exact ⟨fun hC ↦ ⟨(norm_nonneg b.multiplier).trans hC, fun m ↦
-      (b.multiplier.le_opNorm m).trans (mul_le_mul_of_nonneg_right hC (norm_nonneg m))⟩,
-    fun ⟨hC0, hm⟩ ↦ b.multiplier.opNorm_le_bound hC0 hm⟩
+  exact ⟨fun hC ↦ ⟨(norm_nonneg b.unconditional_toProjectionFamily.multiplier).trans hC, fun m ↦
+      (b.unconditional_toProjectionFamily.multiplier.le_opNorm m).trans
+        (mul_le_mul_of_nonneg_right hC (norm_nonneg m))⟩,
+    fun ⟨hC0, hm⟩ ↦ b.unconditional_toProjectionFamily.multiplier.opNorm_le_bound hC0 hm⟩
 
 private lemma norm_multiplier_indicatorLp_le (b : UnconditionalSchauderBasis β 𝕜 E) (S : Set β)
     [DecidablePred (· ∈ S)] :
-    ‖b.multiplier (indicatorLp (𝕜 := 𝕜) S)‖ ≤ b.unconditionalConstant := by
+    ‖b.unconditional_toProjectionFamily.multiplier (indicatorLp (𝕜 := 𝕜) S)‖ ≤
+      b.unconditionalConstant := by
   refine (b.norm_multiplier_le_unconditionalConstant _).trans ?_
   simpa using mul_le_mul_of_nonneg_left (norm_indicatorLp_le_one S) b.unconditionalConstant_nonneg
 
@@ -519,7 +536,8 @@ private lemma norm_multiplier_indicatorLp_le (b : UnconditionalSchauderBasis β 
 theorem norm_proj_le_unconditionalConstant (b : UnconditionalSchauderBasis β 𝕜 E) (A : Finset β) :
     ‖b.proj A‖ ≤ b.unconditionalConstant := by
   classical
-  have hproj : b.multiplier (indicatorLp (𝕜 := 𝕜) (A : Set β)) = b.proj A :=
+  have hproj : b.unconditional_toProjectionFamily.multiplier (indicatorLp (𝕜 := 𝕜) (A : Set β)) =
+      b.proj A :=
     b.multiplier_eq_iff.mpr fun i ↦ by
       rw [GeneralSchauderBasis.proj_apply_basis_mem, indicatorLp_apply]; simp
   exact hproj ▸ b.norm_multiplier_indicatorLp_le (A : Set β)
@@ -527,10 +545,8 @@ theorem norm_proj_le_unconditionalConstant (b : UnconditionalSchauderBasis β �
 /-- In a Banach space over `ℝ` or `ℂ`, the unconditional projection constant `b.nnnormProjBound`
 is bounded above by `b.unconditionalConstant`. -/
 theorem nnnormProjBound_le_unconditionalConstant (b : UnconditionalSchauderBasis β 𝕜 E) :
-    (b.nnNormProjBound : ℝ) ≤ b.unconditionalConstant := by
-  have hle : b.nnNormProjBound ≤ ⟨b.unconditionalConstant, b.unconditionalConstant_nonneg⟩ :=
-    ciSup_le fun A ↦ Subtype.mk_le_mk.mpr (b.norm_proj_le_unconditionalConstant A)
-  exact Subtype.mk_le_mk.mp hle
+    (b.nnNormProjBound : ℝ) ≤ b.unconditionalConstant :=
+  b.coe_nnNormProjBound_le b.norm_proj_le_unconditionalConstant
 
 /-- In a Banach space over `ℝ` or `ℂ` with a nonempty index type `β`,
 `1 ≤ b.unconditionalConstant`. -/
@@ -545,7 +561,8 @@ most `b.unconditionalConstant`. -/
 theorem norm_id_sub_proj_le_unconditionalConstant (b : UnconditionalSchauderBasis β 𝕜 E)
     (A : Finset β) : ‖ContinuousLinearMap.id 𝕜 E - b.proj A‖ ≤ b.unconditionalConstant := by
   classical
-  have hcompl : b.multiplier (indicatorLp (𝕜 := 𝕜) (A : Set β)ᶜ) =
+  have hcompl :
+      b.unconditional_toProjectionFamily.multiplier (indicatorLp (𝕜 := 𝕜) (A : Set β)ᶜ) =
       ContinuousLinearMap.id 𝕜 E - b.proj A :=
     b.multiplier_eq_iff.mpr fun i ↦ by
       rw [sub_apply, ContinuousLinearMap.id_apply, GeneralSchauderBasis.proj_apply_basis_mem,
@@ -630,8 +647,7 @@ theorem isBimonotone_toSchauderBasis_unconditionalBasis (hp : p ≠ ∞) :
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_⟩
   rw [one_mul]; refine lp.norm_mono (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' fun i ↦ ?_
   simp only [sub_apply, ContinuousLinearMap.id_apply,
-    UnconditionalSchauderBasis.toSchauderBasis_proj, lp.coeFn_sub, Pi.sub_apply,
-    lp.unconditionalBasis_proj_apply]
+    UnconditionalSchauderBasis.toSchauderBasis_proj, lp.unconditionalBasis_proj_apply]
   split_ifs <;> simp
 end lp
 
@@ -691,9 +707,9 @@ theorem exists_not_isMonotone_lp_two :
   let N : ℓ^2(ℕ, ℝ) →L[ℝ] ℓ^2(ℕ, ℝ) :=
     (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 1).smulRight (lp.single 2 0 1)
   have hNN (x : ℓ^2(ℕ, ℝ)) : N (N x) = 0 := by simp [N, lp.single_apply]
-  let U : ℓ^2(ℕ, ℝ) ≃L[ℝ] ℓ^2(ℕ, ℝ) := ContinuousLinearEquiv.equivOfInverse
+  let U : ℓ^2(ℕ, ℝ) ≃L[ℝ] ℓ^2(ℕ, ℝ) := ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.id ℝ _ + N) (ContinuousLinearMap.id ℝ _ - N)
-    (fun x ↦ by simp [map_add, hNN x]) (fun x ↦ by simp [map_sub, hNN x])
+    (by ext x; simp [hNN x]) (by ext x; simp [hNN x])
   let b : UnconditionalSchauderBasis ℕ ℝ ℓ^2(ℕ, ℝ) := e.map U
   have hnot_mono : ¬ b.toSchauderBasis.IsMonotone := fun hmono ↦ by
     let v : ℓ^2(ℕ, ℝ) := (2 : ℝ) • b 0 - b 1
@@ -1332,11 +1348,11 @@ theorem exists_normalized_isShrinkingMarkushevichBasis
     rw [isFundamental_iff, ← Submodule.dense_iff_topologicalClosure_eq_top]
     refine hu_dense.mono ?_; rintro _ ⟨k, rfl⟩
     refine Submodule.span_mono ?_ ((T (k + 1)).mem_primal k (by omega))
-    rintro _ ⟨idx, rfl⟩; exact ⟨idx.1, (hx_eq (k + 1) idx.1 idx.2).symm⟩
+    rintro _ ⟨idx, rfl⟩; exact ⟨idx.val, (hx_eq (k + 1) idx.val idx.isLt).symm⟩
   have hdense_f : Dense (Submodule.span 𝕜 (Set.range f) : Set (StrongDual 𝕜 E)) := by
     refine hg_dense.mono ?_; rintro _ ⟨k, rfl⟩
     refine Submodule.span_mono ?_ ((T (k + 1)).mem_dual k (by omega))
-    rintro _ ⟨idx, rfl⟩; exact ⟨idx.1, (hf_eq (k + 1) idx.1 idx.2).symm⟩
+    rintro _ ⟨idx, rfl⟩; exact ⟨idx.val, (hf_eq (k + 1) idx.val idx.isLt).symm⟩
   have htot : IsTotalDual f := isTotalDual_iff.mpr fun v hv ↦ by
     by_contra hv0
     obtain ⟨φ, _, hφv⟩ := exists_dual_vector 𝕜 v (norm_pos_iff.mpr hv0).ne'
@@ -1404,7 +1420,7 @@ theorem not_separableSpace_infty {ι 𝕜 : Type*} [Infinite ι] [NontriviallyNo
     fun S₁ S₂ hne ↦ Set.disjoint_left.mpr fun z hz₁ hz₂ ↦ by
       obtain ⟨n, hn⟩ := not_forall.mp (Set.ext_iff.not.mp hne)
       have h1 : (1 : ℝ) ≤ ‖(c S₁ - c S₂) (emb n)‖ := by
-        simp only [lp.coeFn_sub, Pi.sub_apply, c, indicatorLp_apply, emb.injective.mem_set_image]
+        simp only [FunLike.coe_sub, Pi.sub_apply, c, indicatorLp_apply, emb.injective.mem_set_image]
         by_cases hS₁ : n ∈ S₁ <;> by_cases hS₂ : n ∈ S₂ <;> simp_all
       have hnorm : (1 : ℝ) ≤ dist (c S₁) (c S₂) := by
         rw [dist_eq_norm]

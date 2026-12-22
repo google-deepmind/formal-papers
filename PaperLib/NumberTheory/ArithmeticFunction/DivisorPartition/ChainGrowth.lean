@@ -34,6 +34,11 @@ standard Lean axioms:
 - `Nat.exists_abs_log_divisorChainCount_sub_le`, `Nat.isBigO_log_divisorChainCount_sub`,
   `Nat.tendsto_log_divisorChainCount_div_sq`.
 - `Nat.not_exists_periodic_shifted_divisorChainMainTerm`.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,7 +316,7 @@ private lemma eventually_induction_thresholds (J₀ : ℕ) (C₀' S₀ : ℝ) (h
       have hMn' : 2 * L n ≤ divisorChainMainTerm (n : ℝ) := (le_div_iff₀ hLn).1 hMn
       have hn_pos : (0 : ℝ) < (n : ℝ) := pos_of_mul_pos_right (by simpa [sq] using hn2_pos)
         (Nat.cast_nonneg n)
-      exact (by rw [Real.exp_nat_mul, Real.exp_log hn_pos] :
+      exact (by rw [Real.exp_natCast_mul, Real.exp_log hn_pos] :
         (n : ℝ) ^ 2 = Real.exp (((2 : ℕ) : ℝ) * L n)).trans_le
         (Real.exp_le_exp.2 (by norm_num; linarith))
     have hS_bd : max S₀ 1 ≤ (1 / 8 : ℝ) * (1 / L n) * (n : ℝ) ^ 2 := by
@@ -514,7 +519,7 @@ private lemma chainGrowth_upper_step {n J₀ : ℕ} {C₀' S₀ C₁ C : ℝ}
                 Real.exp (((m - j : ℕ) : ℝ) * (-α)) := by
               rw [Nat.cast_sub hjm, sub_eq_add_neg, Real.exp_add]; congr 1; ring_nf
           _ = Real.exp (divisorChainMainTerm (m : ℝ)) * r ^ (m - j) := by
-              rw [← Real.exp_nat_mul]
+              rw [← Real.exp_natCast_mul]
       calc (divisorChainCount j : ℝ)
           ≤ Real.exp (divisorChainMainTerm (j : ℝ) + C * mainTermErr ((n : ℝ) / 2)) :=
             hih_half hjJ (by dsimp only [m] at hjm; omega)
@@ -730,7 +735,7 @@ private lemma chainGrowth_lower_step {n J₀ : ℕ} {C₀' S₀ C₁ C : ℝ}
     have hexp_mk : Real.exp (divisorChainMainTerm (m : ℝ)) * (r ^ k - B * (k : ℝ) ^ 2 * r ^ k) ≤
         Real.exp (divisorChainMainTerm ((m - k : ℕ) : ℝ)) := by
       have hrk : r ^ k = Real.exp (-((k : ℝ) * α)) := by
-        dsimp only [r]; rw [← Real.exp_nat_mul]; ring_nf
+        dsimp only [r]; rw [← Real.exp_natCast_mul]; ring_nf
       have h1B : 1 - B * (k : ℝ) ^ 2 ≤ Real.exp (-(B * (k : ℝ) ^ 2)) := by
         linarith only [Real.add_one_le_exp (-(B * (k : ℝ) ^ 2))]
       calc Real.exp (divisorChainMainTerm (m : ℝ)) * (r ^ k - B * (k : ℝ) ^ 2 * r ^ k)
@@ -768,7 +773,7 @@ private lemma chainGrowth_lower_step {n J₀ : ℕ} {C₀' S₀ C₁ C : ℝ}
     simp_rw [mul_assoc B]; rw [← Finset.mul_sum]
     have hrK1 : r ^ (K + 1) ≤ ((Real.log (m : ℝ)) ^ 3)⁻¹ := by
       have : r ^ (K + 1) = Real.exp (-(((K : ℝ) + 1) * α)) := by
-        dsimp only [r]; rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        dsimp only [r]; rw [← Real.exp_natCast_mul]; push_cast; ring_nf
       rwa [this]
     have hB_mul : B * ∑ k ∈ Finset.range (K + 1), (k : ℝ) ^ 2 * r ^ k ≤
         (2 * B / (1 - r) ^ 2) / (1 - r) := by

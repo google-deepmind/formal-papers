@@ -26,6 +26,12 @@ have Hausdorff dimension `ENNReal.ofReal (1 / (b + 1))`.
   concrete non-vacuous evaluation witnesses for Łuczak's theorem (`b = 2, c = 2`, dimension `1 / 3`)
   and the Fan–Liao–Wang–Wu band theorem (`s n = n + 3, N = 2`, dimension `1 / 2`), plus
   sharpness witnesses at boundary `c = 1` and `N = 1`.
+
+## References
+
+* Mumtaz Hussain, Bixuan Li, Nikita Shulga, *A Hausdorff dimension analysis of sets with the
+  product of consecutive vs single partial quotients in continued fractions*, arXiv:2208.09091
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,18 +312,18 @@ private lemma ediam_tailUnion_tuple_le {k : ℕ} (a : Fin k → ℕ) (ha : ∀ i
     have hprod_eq : ∏ i : Fin k, (a i : ℝ) = ∏ j ∈ Finset.range k, (seq (j + 1) : ℝ) := by
       rw [← Fin.prod_univ_eq_prod_range (fun j ↦ (seq (j + 1) : ℝ))]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      dsimp only [seq]; rw [dite_eq_left_of_eq_true (eq_true ⟨Nat.succ_pos i.1, i.2⟩)]; simp
+      dsimp only [seq]; rw [dite_eq_left_of_eq_true (eq_true ⟨Nat.succ_pos i.val, i.isLt⟩)]; simp
     rw [hcast, hprod_eq]; exact prod_le_cfDen fun _ _ ↦ Nat.cast_nonneg _
   have hsq := pow_le_pow_left₀ hP_pos.le hP_le_q 2
   nlinarith [Nat.cast_nonneg (α := ℝ) (cfDenPrev seq k), Nat.cast_nonneg (α := ℝ) (cfDenSeq seq k)]
 
 private lemma mem_tailUnion_of_cfDigit_ge {k : ℕ} (x : ℝ) (hx0 : x ∈ Ico (0 : ℝ) 1)
     (hirr : Irrational x) {M : ℕ} (hM : M ≤ cfDigit x (k + 1)) :
-    let a : Fin k → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+    let a : Fin k → ℕ := fun i ↦ cfDigit x (i.val + 1)
     let seq : ℕ → ℕ := fun j ↦ if h : 1 ≤ j ∧ j ≤ k then a ⟨j - 1, by omega⟩ else 1
     x ∈ cylinderTailUnion seq k M := by
   dsimp only
-  let a : Fin k → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+  let a : Fin k → ℕ := fun i ↦ cfDigit x (i.val + 1)
   let seq : ℕ → ℕ := fun j ↦ if h : 1 ≤ j ∧ j ≤ k then a ⟨j - 1, by omega⟩ else 1
   have hdig_ge : ∀ m, 1 ≤ m → 1 ≤ cfDigit x m :=
     (irrational_iff_forall_one_le_cfDigit hx0).mp hirr
@@ -372,8 +378,8 @@ private noncomputable def dyadicShellEquiv (k j : ℕ) : dyadicShell k j ≃ dya
     simp only [dyadicShellFinset, Finset.mem_filter,
       Nat.mem_boundedProdTuples_floor_iff (pow_nonneg two_pos.le (j + 1))]
     exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨⟨h1, h3.le⟩, h1, h2, h3⟩, fun ⟨_, h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
-  exact { toFun := fun x ↦ ⟨x.1, (hmem x.1).mp x.2⟩
-          invFun := fun x ↦ ⟨x.1, (hmem x.1).mpr x.2⟩
+  exact { toFun := fun x ↦ ⟨x.val, (hmem x.val).mp x.property⟩
+          invFun := fun x ↦ ⟨x.val, (hmem x.val).mpr x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
 
@@ -539,14 +545,14 @@ private lemma max_ge_weighted_rpow {A B θ : ℝ} (hA : 0 < A) (hB : 0 < B)
 
 private lemma tendsto_tsum_tail_zero_of_summable {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n)
     (hser : Summable f) (M₀ : ℕ) :
-    Tendsto (fun N : ℕ ↦ ∑' p : {n : ℕ // max N M₀ ≤ n}, ENNReal.ofReal (f p.1))
+    Tendsto (fun N : ℕ ↦ ∑' p : {n : ℕ // max N M₀ ≤ n}, ENNReal.ofReal (f p.val))
       atTop (𝓝 0) := by
   have h_enn_ne_top : (∑' n : ℕ, ENNReal.ofReal (f n)) ≠ ⊤ := by
     rw [← ENNReal.ofReal_tsum_of_nonneg hf hser]
     exact ENNReal.ofReal_ne_top
   have h_tail := ENNReal.tendsto_tsum_compl_atTop_zero h_enn_ne_top
   have htail' : Tendsto (fun N : ℕ ↦
-      ∑' n : {n : ℕ // n ∉ Finset.range (max N M₀)}, ENNReal.ofReal (f n.1)) atTop (𝓝 0) := by
+      ∑' n : {n : ℕ // n ∉ Finset.range (max N M₀)}, ENNReal.ofReal (f n.val)) atTop (𝓝 0) := by
     refine h_tail.comp ?_
     rw [tendsto_atTop_atTop]
     intro F
@@ -562,7 +568,7 @@ private lemma tendsto_tsum_tail_zero_of_summable {f : ℕ → ℝ} (hf : ∀ n, 
       invFun := fun ⟨n, hn⟩ ↦ ⟨n, by simpa [Finset.mem_range] using hn⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  exact (e.tsum_eq fun n ↦ ENNReal.ofReal (f n.1)).symm
+  exact (e.tsum_eq fun n ↦ ENNReal.ofReal (f n.val)).symm
 
 private lemma sum_shell_bound_at_level {b d : ℝ} (hb : 1 < b) (hd : 1 / (b + 1) < d)
     (n : ℕ) (hn : 2 ≤ n) (R_n : ℝ) (hRn : 1 ≤ R_n) :
@@ -574,7 +580,7 @@ private lemma sum_shell_bound_at_level {b d : ℝ} (hb : 1 < b) (hd : 1 / (b + 1
     let k := n - 1
     let M_of (j : ℕ) : ℕ := Nat.ceil (max R_n ((2 : ℝ) ^ ((j : ℝ) * (b - 1))))
     let seq_of {j : ℕ} (a : dyadicShell k j) : ℕ → ℕ :=
-      fun m ↦ if h : 1 ≤ m ∧ m ≤ k then a.1 ⟨m - 1, by omega⟩ else 1
+      fun m ↦ if h : 1 ≤ m ∧ m ≤ k then a.val ⟨m - 1, by omega⟩ else 1
     let t_n : (Σ j : ℕ, dyadicShell k j) → Set ℝ :=
       fun ⟨j, a⟩ ↦ cylinderTailUnion (seq_of a) k (M_of j)
     (∀ i, Metric.ediam (t_n i) ≤ ENNReal.ofReal (1 / R_n)) ∧
@@ -600,12 +606,12 @@ private lemma sum_shell_bound_at_level {b d : ℝ} (hb : 1 < b) (hd : 1 / (b + 1
     Nat.ceil_pos.mpr (lt_of_lt_of_le hRn_pos (le_max_left _ _))
   refine ⟨?_, ?_⟩
   · rintro ⟨j, a⟩
-    have hed := ediam_tailUnion_tuple_le a.1 a.2.1 (hM_ge1 j)
+    have hed := ediam_tailUnion_tuple_le a.val a.property.1 (hM_ge1 j)
     refine hed.trans (ENNReal.ofReal_le_ofReal (one_div_le_one_div_of_le hRn_pos ?_))
-    have hP_ge1 : 1 ≤ ∏ i : Fin k, (a.1 i : ℝ) := by
-      have hnat : 1 ≤ ∏ i : Fin k, a.1 i := Finset.one_le_prod fun i _ ↦ a.2.1 i
+    have hP_ge1 : 1 ≤ ∏ i : Fin k, (a.val i : ℝ) := by
+      have hnat : 1 ≤ ∏ i : Fin k, a.val i := Finset.one_le_prod fun i _ ↦ a.property.1 i
       simpa only [Nat.cast_prod, Nat.cast_one] using (Nat.cast_le (α := ℝ)).mpr hnat
-    have h1 : 1 ≤ (∏ i : Fin k, (a.1 i : ℝ)) ^ 2 := by nlinarith
+    have h1 : 1 ≤ (∏ i : Fin k, (a.val i : ℝ)) ^ 2 := by nlinarith
     exact ((le_max_left _ _).trans (Nat.le_ceil _)).trans (le_mul_of_one_le_left (by positivity) h1)
   · have hshell_bound : ∀ j : ℕ,
         (∑' a : dyadicShell k j, Metric.ediam (t_n ⟨j, a⟩) ^ d) ≤
@@ -619,13 +625,13 @@ private lemma sum_shell_bound_at_level {b d : ℝ} (hb : 1 < b) (hd : 1 / (b + 1
           Metric.ediam (t_n ⟨j, a⟩) ^ d ≤
             ENNReal.ofReal (R_n ^ (-(θ * d)) * (2 : ℝ) ^ (-((j : ℝ) * (1 + δ / 2)))) := by
         intro a
-        have hed := ediam_tailUnion_tuple_le a.1 a.2.1 (hM_ge1 j)
+        have hed := ediam_tailUnion_tuple_le a.val a.property.1 (hM_ge1 j)
         have hed1 : Metric.ediam (t_n ⟨j, a⟩) ≤ ENNReal.ofReal
             (1 / ((2 : ℝ) ^ (2 * j) * max R_n ((2 : ℝ) ^ ((j : ℝ) * (b - 1))))) := by
           refine hed.trans (ENNReal.ofReal_le_ofReal (one_div_le_one_div_of_le (by positivity) ?_))
-          have hsq : (2 : ℝ) ^ (2 * j) ≤ (∏ i : Fin k, (a.1 i : ℝ)) ^ 2 := by
+          have hsq : (2 : ℝ) ^ (2 * j) ≤ (∏ i : Fin k, (a.val i : ℝ)) ^ 2 := by
             rw [show 2 * j = j * 2 by ring, pow_mul]
-            exact pow_le_pow_left₀ h2j_pos.le a.2.2.1 2
+            exact pow_le_pow_left₀ h2j_pos.le a.property.2.1 2
           exact mul_le_mul hsq (Nat.le_ceil _) (by positivity) (by positivity)
         refine (ENNReal.rpow_le_rpow hed1 hd_pos.le).trans_eq
           (ENNReal.ofReal_rpow_of_nonneg (by positivity) hd_pos.le) |>.trans
@@ -741,11 +747,11 @@ private lemma dimH_superExpSingleSet_unbdd_le {b d : ℝ} (hb : 1 < b) (hd : 1 /
   let k_of (n : ℕ) := n - 1
   let M_of (n j : ℕ) : ℕ := Nat.ceil (max (Real.exp (b ^ n)) ((2 : ℝ) ^ ((j : ℝ) * (b - 1))))
   let seq_of {n j : ℕ} (a : dyadicShell (k_of n) j) : ℕ → ℕ :=
-    fun m ↦ if h : 1 ≤ m ∧ m ≤ k_of n then a.1 ⟨m - 1, by omega⟩ else 1
-  let ι : ℕ → Type := fun N ↦ Σ p : {n : ℕ // max N 2 ≤ n}, Σ j : ℕ, dyadicShell (k_of p.1) j
+    fun m ↦ if h : 1 ≤ m ∧ m ≤ k_of n then a.val ⟨m - 1, by omega⟩ else 1
+  let ι : ℕ → Type := fun N ↦ Σ p : {n : ℕ // max N 2 ≤ n}, Σ j : ℕ, dyadicShell (k_of p.val) j
   have hι_cnt : ∀ N, Countable (ι N) := fun _ ↦ inferInstance
   let t : ∀ N, ι N → Set ℝ :=
-    fun _ i ↦ cylinderTailUnion (seq_of i.2.2) (k_of i.1.1) (M_of i.1.1 i.2.1)
+    fun _ i ↦ cylinderTailUnion (seq_of i.2.2) (k_of i.1.val) (M_of i.1.val i.2.1)
   let r_rad : ℕ → ℝ≥0∞ := fun N ↦ ENNReal.ofReal (Real.exp (-(b ^ max N 2)))
   have hr_rad_tend : Tendsto r_rad atTop (𝓝 0) := by
     have hpow : Tendsto (fun N : ℕ ↦ -(b ^ max N 2)) atTop atBot :=
@@ -799,9 +805,9 @@ private lemma dimH_superExpSingleSet_unbdd_le {b d : ℝ} (hb : 1 < b) (hd : 1 /
           (fun _ ↦ zero_le) fun N ↦ ?_
         calc ∑' i : ι N, Metric.ediam (t N i) ^ d
             = ∑' p : {n : ℕ // max N 2 ≤ n},
-                ∑' (q : Σ j : ℕ, dyadicShell (k_of p.1) j), Metric.ediam (t N ⟨p, q⟩) ^ d :=
+                ∑' (q : Σ j : ℕ, dyadicShell (k_of p.val) j), Metric.ediam (t N ⟨p, q⟩) ^ d :=
               tsum_sigma' _
-          _ ≤ ∑' p : {n : ℕ // max N 2 ≤ n}, ENNReal.ofReal (f p.1) := by
+          _ ≤ ∑' p : {n : ℕ // max N 2 ≤ n}, ENNReal.ofReal (f p.val) := by
               refine tsum_le_tsum fun ⟨n, hnN⟩ ↦ ?_
               have h2 := (sum_shell_bound_at_level hb hd n (le_trans (le_max_right N 2) hnN)
                 (Real.exp (b ^ n)) (Real.one_le_exp (pow_nonneg hb_pos.le n))).2
@@ -814,12 +820,12 @@ private lemma dimH_superExpSingleSet_unbdd_le {b d : ℝ} (hb : 1 < b) (hd : 1 /
               rw [hB_pow]
       exact hle.trans_eq hsum_zero.liminf_eq
     · refine Eventually.of_forall fun N i ↦ ?_
-      have hn2 : 2 ≤ i.1.1 := le_trans (le_max_right N 2) i.1.2
-      have h1 := (sum_shell_bound_at_level hb hd i.1.1 hn2 (Real.exp (b ^ i.1.1))
-        (Real.one_le_exp (pow_nonneg hb_pos.le i.1.1))).1 i.2
+      have hn2 : 2 ≤ i.1.val := le_trans (le_max_right N 2) i.1.property
+      have h1 := (sum_shell_bound_at_level hb hd i.1.val hn2 (Real.exp (b ^ i.1.val))
+        (Real.one_le_exp (pow_nonneg hb_pos.le i.1.val))).1 i.2
       refine h1.trans (ENNReal.ofReal_le_ofReal ?_)
       rw [one_div, ← Real.exp_neg]
-      exact Real.exp_le_exp.mpr (neg_le_neg (pow_le_pow_right₀ hb.le i.1.2))
+      exact Real.exp_le_exp.mpr (neg_le_neg (pow_le_pow_right₀ hb.le i.1.property))
     · refine Eventually.of_forall fun N x hxS ↦ ?_
       have hx0 : x ∈ Ico (0 : ℝ) 1 := hxS.1
       have hirr : Irrational x := hxS.2.1
@@ -845,9 +851,9 @@ private lemma dimH_superExpSingleSet_unbdd_le {b d : ℝ} (hb : 1 < b) (hd : 1 /
       have hbn : b ^ n ≤ Real.log (cfDigit x n : ℝ) := by
         have h1 : (1 : ℝ) ≤ u n := ((le_max_left 1 _).trans hR_gt).trans hu_n_ge
         simpa only [u, one_mul] using (le_div_iff₀ (pow_pos hb_pos n)).mp h1
-      let a_tup : Fin (k_of n) → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+      let a_tup : Fin (k_of n) → ℕ := fun i ↦ cfDigit x (i.val + 1)
       have ha_pos : ∀ i, 1 ≤ a_tup i :=
-        fun i ↦ (irrational_iff_forall_one_le_cfDigit hx0).mp hirr (i.1 + 1) (Nat.succ_pos i.1)
+        fun i ↦ (irrational_iff_forall_one_le_cfDigit hx0).mp hirr (i.val + 1) (Nat.succ_pos i.val)
       obtain ⟨j, hj_lo, hj_hi⟩ := mem_dyadic_shell_exists a_tup ha_pos
       let a_sh : dyadicShell (k_of n) j := ⟨a_tup, ha_pos, hj_lo, hj_hi⟩
       refine mem_iUnion.mpr ⟨⟨⟨n, hn_mem.1⟩, j, a_sh⟩, ?_⟩
@@ -864,12 +870,12 @@ private lemma dimH_superExpSingleSet_unbdd_le {b d : ℝ} (hb : 1 < b) (hd : 1 /
           rw [← Real.log_le_log_iff hP_pos (Real.rpow_pos_of_pos hdig_pos _),
             Real.log_rpow hdig_pos, Real.log_prod fun i _ ↦ (Nat.cast_pos.mpr (ha_pos i)).ne']
           have hsum_le : ∑ i : Fin (k_of n), Real.log (a_tup i : ℝ) ≤
-              u n * ∑ i : Fin (k_of n), b ^ (i.1 + 1) := by
+              u n * ∑ i : Fin (k_of n), b ^ (i.val + 1) := by
             rw [Finset.mul_sum]
             exact Finset.sum_le_sum fun i _ ↦ (div_le_iff₀ (pow_pos hb_pos _)).mp
-              (hrec (i.1 + 1) (Nat.succ_pos i.1) (by dsimp only [k_of]; omega))
-          have hgeom_sum : ∑ i : Fin (k_of n), b ^ (i.1 + 1) ≤ b ^ n / (b - 1) := by
-            have hsub : ∑ i : Fin (k_of n), b ^ (i.1 + 1) =
+              (hrec (i.val + 1) (Nat.succ_pos i.val) (by dsimp only [k_of]; omega))
+          have hgeom_sum : ∑ i : Fin (k_of n), b ^ (i.val + 1) ≤ b ^ n / (b - 1) := by
+            have hsub : ∑ i : Fin (k_of n), b ^ (i.val + 1) =
                 ∑ m ∈ Finset.Icc 1 (k_of n), b ^ m := by
               rw [Fin.sum_univ_eq_sum_range (fun m ↦ b ^ (m + 1)),
                 show Finset.Icc 1 (k_of n) = Finset.Ico 1 (k_of n + 1) from rfl,
@@ -1034,7 +1040,7 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
   let J_of (n : ℕ) : ℕ := Nat.floor (Real.log (Q_of n) / Real.log 2) + 1
   let M_of (n : ℕ) : ℕ := Nat.ceil (R_of n)
   let seq_of {n j : ℕ} (a : dyadicShell (k_of n) j) : ℕ → ℕ :=
-    fun m ↦ if h : 1 ≤ m ∧ m ≤ k_of n then a.1 ⟨m - 1, by omega⟩ else 1
+    fun m ↦ if h : 1 ≤ m ∧ m ≤ k_of n then a.val ⟨m - 1, by omega⟩ else 1
   have hK_ev : ∃ N₀ : ℕ, M + 2 ≤ N₀ ∧ ∀ n ≥ N₀, (K : ℝ) ≤ Real.exp (η * L₀ * b ^ n / (b - 1)) := by
     have hpow_top : Tendsto (fun n : ℕ ↦ Real.exp (η * L₀ * b ^ n / (b - 1))) atTop atTop :=
       Real.tendsto_exp_atTop.comp
@@ -1044,10 +1050,10 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
     exact ⟨max N₁ (M + 2), le_max_right _ _, fun n hn ↦ hN₁ n ((le_max_left _ _).trans hn)⟩
   obtain ⟨N₀, hN₀_ge, hN₀_K⟩ := hK_ev
   let ι : ℕ → Type :=
-    fun N ↦ Σ p : {n : ℕ // max N N₀ ≤ n}, Σ j : Fin (J_of p.1), dyadicShell (k_of p.1) j.1
+    fun N ↦ Σ p : {n : ℕ // max N N₀ ≤ n}, Σ j : Fin (J_of p.val), dyadicShell (k_of p.val) j.val
   have hι_cnt : ∀ N, Countable (ι N) := fun _ ↦ inferInstance
   let t : ∀ N, ι N → Set ℝ :=
-    fun _ i ↦ cylinderTailUnion (seq_of i.2.2) (k_of i.1.1) (M_of i.1.1)
+    fun _ i ↦ cylinderTailUnion (seq_of i.2.2) (k_of i.1.val) (M_of i.1.val)
   let r_rad : ℕ → ℝ≥0∞ := fun N ↦ ENNReal.ofReal (1 / R_of (max N N₀))
   have hr_rad_tend : Tendsto r_rad atTop (𝓝 0) := by
     have hpow_top : Tendsto (fun N : ℕ ↦ Real.exp (L₀ * b ^ max N N₀)) atTop atTop :=
@@ -1070,27 +1076,27 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
         refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htail
           (fun _ ↦ zero_le) fun N ↦ ?_
         have h_level : ∀ p : {n : ℕ // max N N₀ ≤ n},
-            (∑' (q : Σ j : Fin (J_of p.1), dyadicShell (k_of p.1) j.1),
-              Metric.ediam (t N ⟨p, q⟩) ^ d) ≤ ENNReal.ofReal (B_n p.1) := by
+            (∑' (q : Σ j : Fin (J_of p.val), dyadicShell (k_of p.val) j.val),
+              Metric.ediam (t N ⟨p, q⟩) ^ d) ≤ ENNReal.ofReal (B_n p.val) := by
           rintro ⟨n, hn⟩
           have hn2 : 2 ≤ n := le_trans (by omega) (hN₀_ge.trans (le_trans (le_max_right N N₀) hn))
           have hk : 1 ≤ k_of n := by dsimp only [k_of]; omega
           have h_j_bound : ∀ j : Fin (J_of n),
-              (∑' a : dyadicShell (k_of n) j.1, Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ^ d) ≤
+              (∑' a : dyadicShell (k_of n) j.val, Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ^ d) ≤
                 ENNReal.ofReal (2 * (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) *
                   Real.exp (-(γ * b ^ n))) := by
             intro j
             have hM_ge1 : 1 ≤ M_of n := Nat.ceil_pos.mpr (Real.exp_pos _)
-            have hterm : ∀ a : dyadicShell (k_of n) j.1,
+            have hterm : ∀ a : dyadicShell (k_of n) j.val,
                 Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ^ d ≤
-                  ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) * (R_of n) ^ (-d)) := fun a ↦ by
+                  ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.val : ℝ) * d) * (R_of n) ^ (-d)) := fun a ↦ by
               have hed1 : Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ≤
-                  ENNReal.ofReal (1 / ((2 : ℝ) ^ (2 * j.1) * R_of n)) := by
-                refine (ediam_tailUnion_tuple_le a.1 a.2.1 hM_ge1).trans
+                  ENNReal.ofReal (1 / ((2 : ℝ) ^ (2 * j.val) * R_of n)) := by
+                refine (ediam_tailUnion_tuple_le a.val a.property.1 hM_ge1).trans
                   (ENNReal.ofReal_le_ofReal (one_div_le_one_div_of_le (by positivity) ?_))
-                have hsq : (2 : ℝ) ^ (2 * j.1) ≤ (∏ i : Fin (k_of n), (a.1 i : ℝ)) ^ 2 := by
-                  rw [show 2 * j.1 = j.1 * 2 by ring, pow_mul]
-                  exact pow_le_pow_left₀ (pow_pos two_pos j.1).le a.2.2.1 2
+                have hsq : (2 : ℝ) ^ (2 * j.val) ≤ (∏ i : Fin (k_of n), (a.val i : ℝ)) ^ 2 := by
+                  rw [show 2 * j.val = j.val * 2 by ring, pow_mul]
+                  exact pow_le_pow_left₀ (pow_pos two_pos j.val).le a.property.2.1 2
                 exact mul_le_mul hsq (Nat.le_ceil _) (Real.exp_pos _).le (by positivity)
               refine (ENNReal.rpow_le_rpow hed1 hd_pos.le).trans_eq
                 (ENNReal.ofReal_rpow_of_nonneg (by positivity) hd_pos.le) |>.trans_eq
@@ -1099,43 +1105,43 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
               rw [one_div, Real.inv_rpow (by positivity),
                 Real.mul_rpow (by positivity) hR_pos.le, mul_inv,
                 ← Real.rpow_neg (by positivity), ← Real.rpow_neg hR_pos.le,
-                ← Real.rpow_natCast (2 : ℝ) (2 * j.1), ← Real.rpow_mul two_pos.le]
+                ← Real.rpow_natCast (2 : ℝ) (2 * j.val), ← Real.rpow_mul two_pos.le]
               congr 2; push_cast; ring
-            have hcard_le := dyadicShell_card_le (k_of n) hk j.1
-            calc ∑' a : dyadicShell (k_of n) j.1, Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ^ d
-                ≤ (Fintype.card (dyadicShell (k_of n) j.1) : ℝ≥0∞) *
-                    ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) * (R_of n) ^ (-d)) := by
+            have hcard_le := dyadicShell_card_le (k_of n) hk j.val
+            calc ∑' a : dyadicShell (k_of n) j.val, Metric.ediam (t N ⟨⟨n, hn⟩, j, a⟩) ^ d
+                ≤ (Fintype.card (dyadicShell (k_of n) j.val) : ℝ≥0∞) *
+                    ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.val : ℝ) * d) * (R_of n) ^ (-d)) := by
                   refine (tsum_le_tsum hterm).trans_eq ?_
                   rw [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-              _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (j.1 + 1) *
-                    (1 + ((j.1 + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1)) *
-                  ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) * (R_of n) ^ (-d)) := by
+              _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (j.val + 1) *
+                    (1 + ((j.val + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1)) *
+                  ENNReal.ofReal ((2 : ℝ) ^ (-2 * (j.val : ℝ) * d) * (R_of n) ^ (-d)) := by
                   gcongr; rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal hcard_le
               _ ≤ ENNReal.ofReal (2 * (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) *
                     Real.exp (-(γ * b ^ n))) := by
                   rw [← ENNReal.ofReal_mul (by positivity)]; refine ENNReal.ofReal_le_ofReal ?_
-                  have hj_le_J : ((j.1 + 1 : ℕ) : ℝ) ≤ (J_of n : ℝ) := by exact_mod_cast j.2
-                  have h1_le : (1 + ((j.1 + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) ≤
+                  have hj_le_J : ((j.val + 1 : ℕ) : ℝ) ≤ (J_of n : ℝ) := by exact_mod_cast j.isLt
+                  have h1_le : (1 + ((j.val + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) ≤
                       (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) := by
                     rw [show k_of n - 1 = n - 2 by dsimp only [k_of]; omega]
                     exact pow_le_pow_left₀ (by positivity) (add_le_add_right
                       (mul_le_mul_of_nonneg_right hj_le_J (Real.log_pos one_lt_two).le) 1) (n - 2)
-                  have h2_pow : (2 : ℝ) ^ (j.1 + 1) * (2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) *
+                  have h2_pow : (2 : ℝ) ^ (j.val + 1) * (2 : ℝ) ^ (-2 * (j.val : ℝ) * d) *
                       (R_of n) ^ (-d) ≤ 2 * Real.exp (-(γ * b ^ n)) := by
-                    have h2j_eq : (2 : ℝ) ^ (j.1 + 1) * (2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) =
-                        2 * (2 : ℝ) ^ ((j.1 : ℝ) * (1 - 2 * d)) := by
-                      rw [pow_succ', ← Real.rpow_natCast (2 : ℝ) j.1, mul_assoc,
+                    have h2j_eq : (2 : ℝ) ^ (j.val + 1) * (2 : ℝ) ^ (-2 * (j.val : ℝ) * d) =
+                        2 * (2 : ℝ) ^ ((j.val : ℝ) * (1 - 2 * d)) := by
+                      rw [pow_succ', ← Real.rpow_natCast (2 : ℝ) j.val, mul_assoc,
                         ← Real.rpow_add two_pos]; congr 2; ring
                     have h2j_le_Q :
-                        (2 : ℝ) ^ ((j.1 : ℝ) * (1 - 2 * d)) ≤ (Q_of n) ^ (1 - 2 * d) := by
+                        (2 : ℝ) ^ ((j.val : ℝ) * (1 - 2 * d)) ≤ (Q_of n) ^ (1 - 2 * d) := by
                       have hlogQ_nn : 0 ≤ Real.log (Q_of n) / Real.log 2 := by
                         dsimp only [Q_of]; rw [Real.log_exp]
                         exact div_nonneg (div_nonneg
                           (mul_nonneg (by positivity) (pow_nonneg hb_pos.le n)) hb1_pos.le)
                           (Real.log_pos one_lt_two).le
                       have hj_le_log :=
-                        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)).trans (Nat.floor_le hlogQ_nn)
-                      have h2j_le_Q0 : (2 : ℝ) ^ (j.1 : ℝ) ≤ Q_of n := by
+                        (Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)).trans (Nat.floor_le hlogQ_nn)
+                      have h2j_le_Q0 : (2 : ℝ) ^ (j.val : ℝ) ≤ Q_of n := by
                         rw [← Real.log_le_log_iff (Real.rpow_pos_of_pos two_pos _) (Real.exp_pos _),
                           Real.log_rpow two_pos]
                         exact (le_div_iff₀ (Real.log_pos one_lt_two)).mp hj_le_log
@@ -1149,18 +1155,18 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
                     rw [h2j_eq, mul_assoc, ← hQR_eq]
                     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h2j_le_Q
                       (Real.rpow_nonneg (Real.exp_pos _).le _)) two_pos.le
-                  calc (2 : ℝ) ^ (j.1 + 1) *
-                          (1 + ((j.1 + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) *
-                          ((2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) * (R_of n) ^ (-d))
-                      = ((2 : ℝ) ^ (j.1 + 1) * (2 : ℝ) ^ (-2 * (j.1 : ℝ) * d) *
+                  calc (2 : ℝ) ^ (j.val + 1) *
+                          (1 + ((j.val + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) *
+                          ((2 : ℝ) ^ (-2 * (j.val : ℝ) * d) * (R_of n) ^ (-d))
+                      = ((2 : ℝ) ^ (j.val + 1) * (2 : ℝ) ^ (-2 * (j.val : ℝ) * d) *
                           (R_of n) ^ (-d)) *
-                          (1 + ((j.1 + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) := by ring
+                          (1 + ((j.val + 1 : ℕ) : ℝ) * Real.log 2) ^ (k_of n - 1) := by ring
                     _ ≤ (2 * Real.exp (-(γ * b ^ n))) *
                           (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) :=
                         mul_le_mul h2_pow h1_le (by positivity) (by positivity)
                     _ = 2 * (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) *
                           Real.exp (-(γ * b ^ n)) := by ring
-          calc ∑' (q : Σ j : Fin (J_of n), dyadicShell (k_of n) j.1),
+          calc ∑' (q : Σ j : Fin (J_of n), dyadicShell (k_of n) j.val),
                   Metric.ediam (t N ⟨⟨n, hn⟩, q⟩) ^ d
               ≤ ∑ _j : Fin (J_of n), ENNReal.ofReal
                   (2 * (1 + (J_of n : ℝ) * Real.log 2) ^ (n - 2) * Real.exp (-(γ * b ^ n))) := by
@@ -1174,23 +1180,23 @@ private lemma dimH_superExpSingleSet_bdd_le {b c d η : ℝ} (hb : 1 < b) (hc : 
       exact hle.trans_eq hsum_zero.liminf_eq
     · refine Eventually.of_forall fun N ⟨⟨n, hn⟩, j, a⟩ ↦ ?_
       have hM_ge1 : 1 ≤ M_of n := Nat.ceil_pos.mpr (Real.exp_pos _)
-      have hed := ediam_tailUnion_tuple_le a.1 a.2.1 hM_ge1
+      have hed := ediam_tailUnion_tuple_le a.val a.property.1 hM_ge1
       refine hed.trans (ENNReal.ofReal_le_ofReal (one_div_le_one_div_of_le (Real.exp_pos _) ?_))
-      have hP_ge1 : 1 ≤ ∏ i : Fin (k_of n), (a.1 i : ℝ) := by
-        have hnat : 1 ≤ ∏ i : Fin (k_of n), a.1 i := Finset.one_le_prod fun i _ ↦ a.2.1 i
+      have hP_ge1 : 1 ≤ ∏ i : Fin (k_of n), (a.val i : ℝ) := by
+        have hnat : 1 ≤ ∏ i : Fin (k_of n), a.val i := Finset.one_le_prod fun i _ ↦ a.property.1 i
         simpa only [Nat.cast_prod, Nat.cast_one] using (Nat.cast_le (α := ℝ)).mpr hnat
       have hR_le : R_of (max N N₀) ≤ (M_of n : ℝ) :=
         (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
           (pow_le_pow_right₀ hb.le hn) hL₀_pos.le)).trans (Nat.le_ceil _)
-      have hsq : 1 ≤ (∏ i : Fin (k_of n), (a.1 i : ℝ)) ^ 2 := by nlinarith
+      have hsq : 1 ≤ (∏ i : Fin (k_of n), (a.val i : ℝ)) ^ 2 := by nlinarith
       exact hR_le.trans (le_mul_of_one_le_left (by positivity) hsq)
     · refine Eventually.of_forall fun N x hxS ↦ ?_
       obtain ⟨hx0, hirr, hprodK, hup, hfreq⟩ := hxS
       obtain ⟨n, hn_ge, hn_lo⟩ := ((eventually_ge_atTop (max N N₀)).and_frequently hfreq).exists
       have hn2 : M + 2 ≤ n := hN₀_ge.trans (le_trans (le_max_right N N₀) hn_ge)
-      let a_tup : Fin (k_of n) → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+      let a_tup : Fin (k_of n) → ℕ := fun i ↦ cfDigit x (i.val + 1)
       have ha_pos : ∀ i, 1 ≤ a_tup i :=
-        fun i ↦ (irrational_iff_forall_one_le_cfDigit hx0).mp hirr (i.1 + 1) (Nat.succ_pos i.1)
+        fun i ↦ (irrational_iff_forall_one_le_cfDigit hx0).mp hirr (i.val + 1) (Nat.succ_pos i.val)
       obtain ⟨j, hj_lo, hj_hi⟩ := mem_dyadic_shell_exists a_tup ha_pos
       have hP_le_Q : ∏ i : Fin (k_of n), (a_tup i : ℝ) ≤ Q_of n := by
         have hK_le : (K : ℝ) ≤ Real.exp (η * L₀ * b ^ n / (b - 1)) :=

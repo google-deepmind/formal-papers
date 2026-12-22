@@ -45,6 +45,12 @@ to `Quadrature.UnitRule (n + 1)` on `[0, 1]`.
 * `Polynomial.Chebyshev.ccWeight_one_eq`,
   `Polynomial.Chebyshev.clenshawCurtisQuadrature_one_sharpness`: explicit 2-point trapezoidal
   weights and degree-sharpness witness.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

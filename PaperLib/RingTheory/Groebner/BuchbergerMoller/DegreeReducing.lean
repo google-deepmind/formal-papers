@@ -4,6 +4,7 @@ public import PaperLib.RingTheory.Groebner.BuchbergerMoller.Lagrange
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Data.Finsupp.PWO
 
 /-!
@@ -52,6 +53,11 @@ spaces, and monotone degree-reducing Newton bases over a field `K` and variable 
   `MvPolynomial.IsDegreeReducingNewtonBasis.range_degree_eq_standardMonomials`,
   `MvPolynomial.isInterpolationSpace_and_not_isDegreeReducingSpace_witness`,
   `MvPolynomial.isDegreeReducingSpace_witness_nonmonomial`.
+
+## References
+
+* Xiaoying Wang, Shugong Zhang, Tian Dong, *A Bivariate Preprocessing Paradigm for
+  Buchberger-Möller Algorithm*, arXiv:1001.1186 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,10 @@ theorem withBotDegree_le_of_mem_restrictSupport_standardMonomials {q r : MvPolyn
       simpa [toWithBotSyn_apply_coe] using m.le_withBotDegree hμq
     exact not_le_of_gt hlt (hdeg_r ▸ hle)
   have hcoeff : (r - q).coeff μ ≠ 0 := by
-    rw [coeff_sub, notMem_support_iff.1 hμ_not_q, sub_zero]; exact mem_support_iff.1 hμ_supp
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply]
+    have hq0 : q.coeff μ = 0 := notMem_support_iff.1 hμ_not_q
+    rw [hq0, sub_zero]
+    exact mem_support_iff.1 hμ_supp
   have hrq0 : r - q ≠ 0 := fun h0 ↦ hcoeff (by simp [h0])
   have hrqI : r - q ∈ I := by simpa using I.neg_mem hqr
   have hdeg_rq : m.degree (r - q) = μ := by
@@ -233,12 +242,6 @@ section EscalierCommSemiring
 
 variable {σ R : Type*} [CommSemiring R]
 
-/-- `m.standardMonomials I` is a lower set under componentwise divisibility on `σ →₀ ℕ`. -/
-theorem isLowerSet_standardMonomials (m : MonomialOrder σ) (I : Ideal (MvPolynomial σ R)) :
-    IsLowerSet (m.standardMonomials I) := fun _ _ hle hb ↦
-  mem_standardMonomials_iff.2 fun p hp hp0 hpa ↦
-    (mem_standardMonomials_iff.1 hb) p hp hp0 (hpa.trans hle)
-
 /-- Ideal inclusion reverses standard-monomial escaliers: `I ≤ J` implies
 `m.standardMonomials J ⊆ m.standardMonomials I`. -/
 theorem standardMonomials_anti {m : MonomialOrder σ} {I J : Ideal (MvPolynomial σ R)}
@@ -266,7 +269,7 @@ private lemma eq_C_leadingCoeff_of_degree_le_zero {m : MonomialOrder σ} {p : Mv
   · subst hα; rw [leadingCoeff, hdeg0]
   · by_contra hne
     have hle : m.toSyn α ≤ m.toSyn 0 := hdeg0 ▸ m.le_degree (mem_support_iff.2 hne)
-    exact hα (m.toSyn.injective (le_antisymm hle (by simp))).symm
+    exact hα (m.toSyn.injective (le_antisymm hle (by simp)))
 
 /-- Over a field `K`, `(0 : σ →₀ ℕ) ∈ m.standardMonomials I` if and only if `I ≠ ⊤`. -/
 theorem zero_mem_standardMonomials_iff {m : MonomialOrder σ}
@@ -290,13 +293,13 @@ theorem standardMonomials_eq_empty_iff {m : MonomialOrder σ}
 /-- Over a field `K`, `m.standardMonomials I` is nonempty if and only if `I ≠ ⊤`. -/
 theorem standardMonomials_nonempty_iff {m : MonomialOrder σ} {I : Ideal (MvPolynomial σ K)} :
     (m.standardMonomials I).Nonempty ↔ I ≠ ⊤ := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, standardMonomials_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, standardMonomials_eq_empty_iff]
 
 /-- Over a field `K`, `0 ∈ m.standardMonomials (vanishingIdeal K V)` iff `V.Nonempty`. -/
 theorem zero_mem_standardMonomials_vanishingIdeal_iff {m : MonomialOrder σ} {V : Set (σ → K)} :
     (0 : σ →₀ ℕ) ∈ m.standardMonomials (vanishingIdeal K V) ↔ V.Nonempty := by
   rw [zero_mem_standardMonomials_iff, ne_eq, MvPolynomial.vanishingIdeal_eq_top_iff]
-  exact Set.nonempty_iff_ne_empty.symm
+  exact Set.ne_empty_iff_nonempty
 
 /-- For any finite point set `Ξ : Finset (σ → K)` and arbitrary variable index type `σ`, the
 escalier `m.standardMonomials (vanishingIdeal K ↑Ξ)` is finite. -/
@@ -785,7 +788,7 @@ theorem isDegreeReducingNewtonBasis_iff {m : MonomialOrder σ} {Ξ : Finset (σ 
     {ι : Type*} [LinearOrder ι] {q : ι → MvPolynomial σ K} {ξ : ι ≃ Ξ} :
     IsDegreeReducingNewtonBasis m Ξ q ξ ↔
       IsDegreeReducingSpace m Ξ (Submodule.span K (Set.range q)) ∧
-        (∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0) ∧
+        (∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0) ∧
         StrictMono (fun i ↦ m.toWithBotSyn (m.withBotDegree (q i))) := by
   simp [isDegreeReducingNewtonBasis_def, isNewtonBasis_def]
 
@@ -817,7 +820,7 @@ theorem strictMono_degree (h : IsDegreeReducingNewtonBasis m Ξ q ξ) :
 family `q` contained in `escalierSubmodule m Ξ` spans `escalierSubmodule m Ξ` and forms an
 `m`-monotone degree-reducing Newton basis. -/
 theorem of_escalierSubmodule (hq : ∀ i, q i ∈ escalierSubmodule m Ξ)
-    (htri : ∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0)
+    (htri : ∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0)
     (hmono : StrictMono (fun i ↦ m.toWithBotSyn (m.withBotDegree (q i)))) :
     IsDegreeReducingNewtonBasis m Ξ q ξ := by
   have hN : IsNewtonBasis Ξ (escalierSubmodule m Ξ) q ξ :=

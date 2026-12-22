@@ -29,6 +29,11 @@ for right units, and bicyclic special inverse monoid witnesses.
   `SpecialInverseMonoid.rightUnitSubmonoid_eq_closure_prefixes`.
 - `bicyclicSpecialRel`, `bicyclicSpecialMulEquiv`,
   `star_of_notMem_rightUnitSubmonoid_bicyclicSpecial`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,7 +501,7 @@ def liftEquiv {M : Type v} [InverseMonoid M] : (PresentedInverseMonoid rels →*
     have hcomp : FreeInverseMonoid.lift (fun a ↦ φ (of rels a)) = φ.comp (mk rels) :=
       (FreeInverseMonoid.lift_unique _ (φ.comp (mk rels)) fun _ ↦ rfl).symm
     rw [hcomp, MonoidHom.comp_apply, MonoidHom.comp_apply, mk_eq_mk_of_rel rels huv]⟩
-  invFun f := lift rels f.2
+  invFun f := lift rels f.property
   left_inv φ := (lift_unique rels _ φ fun _ ↦ rfl).symm
   right_inv _ := rfl
 
@@ -507,7 +512,7 @@ def liftEquiv {M : Type v} [InverseMonoid M] : (PresentedInverseMonoid rels →*
 @[simp, grind =] lemma liftEquiv_symm_apply {M : Type v} [InverseMonoid M]
     (f : {f : α → M // ∀ ⦃u v : FreeInverseMonoid α⦄, rels u v →
       FreeInverseMonoid.lift f u = FreeInverseMonoid.lift f v}) :
-    (liftEquiv rels).symm f = lift rels f.2 := rfl
+    (liftEquiv rels).symm f = lift rels f.property := rfl
 
 end PresentedInverseMonoid
 
@@ -648,7 +653,7 @@ def liftEquiv {M : Type v} [InverseMonoid M] : (SpecialInverseMonoid W →* M) �
         exact (InverseSemigroup.map_star φ.toMulHom (of W a)).symm
     change FreeInverseMonoid.evalSignedWordHom (fun a ↦ φ (of W a)) w = 1
     rw [hcomp, MonoidHom.comp_apply, mkWord_eq_one_of_mem W hw, map_one]⟩
-  invFun f := lift W f.2
+  invFun f := lift W f.property
   left_inv φ := (lift_unique W _ φ fun _ ↦ rfl).symm
   right_inv _ := rfl
 
@@ -657,7 +662,7 @@ def liftEquiv {M : Type v} [InverseMonoid M] : (SpecialInverseMonoid W →* M) �
 
 @[simp, grind =] lemma liftEquiv_symm_apply {M : Type v} [InverseMonoid M]
     (f : {f : α → M // ∀ w ∈ W, FreeInverseMonoid.evalSignedWord f w = 1}) :
-    (liftEquiv W).symm f = lift W f.2 := rfl
+    (liftEquiv W).symm f = lift W f.property := rfl
 
 /-- Congruence-inclusion lemma for `SpecialInverseMonoid.toGroup`. -/
 theorem toGroup_con {G : Type v} [Group G] {f : α → G}
@@ -838,14 +843,18 @@ private noncomputable def partialPermOfMul {M : Type u} [InverseMonoid M]
         · split_ifs at hinv with hqmem; rcases hinv with ⟨⟩
           have hmul : ((⟨(q : M) * star x, hqmem⟩ : P) : M) * x = (q : M) := by
             simpa only [mul_assoc, star_star] using
-              InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid (hPR q.2) (hPR hqmem)
-          have hmem : ((⟨(q : M) * star x, hqmem⟩ : P) : M) * x ∈ P := by rw [hmul]; exact q.2
+              InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid (hPR q.property)
+                  (hPR hqmem)
+          have hmem : ((⟨(q : M) * star x, hqmem⟩ : P) : M) * x ∈ P := by
+              rw [hmul]; exact q.property
           simp only [hmem, ↓reduceDIte]; exact congrArg some (Subtype.ext hmul)
         · split_ifs at hto with hpmem; rcases hto with ⟨⟩
           have hmul : ((⟨(p : M) * x, hpmem⟩ : P) : M) * star x = (p : M) := by
             simpa only [mul_assoc] using
-              InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid (hPR p.2) (hPR hpmem)
-          have hmem : ((⟨(p : M) * x, hpmem⟩ : P) : M) * star x ∈ P := by rw [hmul]; exact p.2
+              InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid (hPR p.property)
+                  (hPR hpmem)
+          have hmem : ((⟨(p : M) * x, hpmem⟩ : P) : M) * star x ∈ P := by
+              rw [hmul]; exact p.property
           simp only [hmem, ↓reduceDIte]; exact congrArg some (Subtype.ext hmul) }
 
 private theorem mem_toPEquiv_partialPermOfMul_iff {M : Type u} [InverseMonoid M]
@@ -855,7 +864,7 @@ private theorem mem_toPEquiv_partialPermOfMul_iff {M : Type u} [InverseMonoid M]
   change (if h : (p : M) * x ∈ P then some ⟨(p : M) * x, h⟩ else none) = some q ↔ _
   refine ⟨fun h ↦ ?_, fun hpq ↦ ?_⟩
   · split_ifs at h with hp; exact congrArg Subtype.val (Option.some.inj h)
-  · have hp : (p : M) * x ∈ P := hpq ▸ q.2
+  · have hp : (p : M) * x ∈ P := hpq ▸ q.property
     simp only [hp, ↓reduceDIte]; exact congrArg some (Subtype.ext hpq)
 
 private theorem toPEquiv_one_apply_self {X : Type*} (x : X) :
@@ -888,10 +897,10 @@ private lemma action_step_of_letter {α : Type u} (W : Set (FreeMonoid (α × Bo
     refine ⟨fun hr ↦ ?_, fun hr ↦ ?_⟩
     · rw [← hr, mul_assoc]
       exact (InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid
-        (hPR r.2) (hPR (hr.symm ▸ p.2))).symm
+        (hPR r.property) (hPR (hr.symm ▸ p.property))).symm
     · rw [hr, mul_assoc, ← star_star (of W a)]
       exact InverseMonoid.mul_mul_star_eq_left_of_mem_rightUnitSubmonoid
-        (hPR p.2) (hPR (hr ▸ r.2))
+        (hPR p.property) (hPR (hr ▸ r.property))
 
 private theorem action_of_prefix_mem {α : Type u} (W : Set (FreeMonoid (α × Bool)))
     {P : Submonoid (SpecialInverseMonoid W)}
@@ -987,7 +996,7 @@ theorem rightUnitSubmonoid_eq_closure_prefixes {α : Type u} (W : Set (FreeMonoi
       · obtain rfl : p = q := Option.some.inj ((toPEquiv_one_apply_self p).symm.trans hpq)
         have hpref : ∀ t : List (α × Bool), t <+: w.toList →
             (p : SpecialInverseMonoid W) * mkWord W (.ofList t) ∈ P := fun t ht ↦
-          P.mul_mem p.2 (Submonoid.subset_closure ⟨FreeMonoid.ofList t, ⟨w, hw, ht⟩, rfl⟩)
+          P.mul_mem p.property (Submonoid.subset_closure ⟨FreeMonoid.ofList t, ⟨w, hw, ht⟩, rfl⟩)
         have hact := action_of_prefix_mem W hPR Φ hΦ p w.toList hpref
         have hpq' : (⟨(p : SpecialInverseMonoid W) * mkWord W (.ofList w.toList),
             hpref w.toList (List.prefix_refl w.toList)⟩ : P) = p := by
@@ -1007,7 +1016,7 @@ theorem rightUnitSubmonoid_eq_closure_prefixes {α : Type u} (W : Set (FreeMonoi
   have hmul := eq_mul_of_mem_action W hPR Φ hΦ u.toList (1 : P) q hq
   have hx_eq : mkWord W u = (q : SpecialInverseMonoid W) := by
     simpa only [Submonoid.coe_one, one_mul] using hmul.symm
-  exact hx_eq ▸ q.2
+  exact hx_eq ▸ q.property
 
 end RightUnitSubmonoid
 end SpecialInverseMonoid

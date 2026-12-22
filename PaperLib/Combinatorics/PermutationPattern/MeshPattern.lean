@@ -32,6 +32,11 @@ consecutive-value characterizations, and concrete `Perm (Fin 5)` witnesses.
   `Equiv.Perm.AvoidsMeshPattern.perm123Star_of_perm123`,
   `Equiv.Perm.AvoidsMeshPattern.perm132Star_of_perm132`: index-value characterizations and
   classical-to-mesh avoidance implications for `123*` and `132*`.
+
+## References
+
+* Christopher Bao, Giulio Cerbai, Yunseo Choi, Katelyn Gan, Owen Zhang, *On a conjecture on
+  pattern-avoiding machines*, arXiv:2308.09344 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

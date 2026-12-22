@@ -37,6 +37,12 @@ simplicial collapse of `B̂(σ, K)` onto `simplex σ`, and the contractibility o
   `AbstractSimplicialComplex.contractibleSpace_combBall_realization_of_finite`:
   simplicial collapse, collapsibility, strong deformation retraction, and contractibility of
   `|B̂(σ, K)|`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,34 +60,37 @@ variable {ι : Type*}
 /-- The geometric realization of a simplicial precomplex `K` on `ι`. -/
 abbrev Realization (K : PreAbstractSimplicialComplex ι) : Type _ :=
   { x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-    x.1.support ∈ K }
+    x.val.support ∈ K }
 
 /-- Definitional equation for `PreAbstractSimplicialComplex.Realization`. -/
 lemma Realization_def (K : PreAbstractSimplicialComplex ι) : K.Realization =
     { x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-      x.1.support ∈ K } := rfl
+      x.val.support ∈ K } := rfl
 
 /-- The continuous inclusion `|K| → |L|` induced by `K ≤ L`. -/
 abbrev inclusion {K L : PreAbstractSimplicialComplex ι} (hKL : K ≤ L) :
     C(K.Realization, L.Realization) := ContinuousMap.inclusion
   (s := { x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) |
-    x.1.support ∈ K })
+    x.val.support ∈ K })
   (t := { x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) |
-    x.1.support ∈ L }) fun _ hx ↦ hKL hx
+    x.val.support ∈ L }) fun _ hx ↦ hKL hx
 
 /-- Coordinate-preserving homeomorphism onto `{ x : Realization A // x.1.support ∈ K }`. -/
 def Realization.homeomorphSubtype (K : PreAbstractSimplicialComplex ι)
     {A : AbstractSimplicialComplex ι} (hKA : K ≤ A.toPreAbstractSimplicialComplex) :
-    K.Realization ≃ₜ { x : AbstractSimplicialComplex.Realization A // x.1.support ∈ K } :=
-  K.topRealizationHomeomorph hKA
+    K.Realization ≃ₜ { x : AbstractSimplicialComplex.Realization A // x.val.support ∈ K } := by
+  classical
+  exact K.ambientHomeomorph (le_top K) hKA
 
 /-- Homeomorphism between `A.toPreAbstractSimplicialComplex.Realization` and `A.Realization`. -/
 def Realization.homeomorphAbstract (A : AbstractSimplicialComplex ι) :
-    A.toPreAbstractSimplicialComplex.Realization ≃ₜ AbstractSimplicialComplex.Realization A :=
-  (A.toPreAbstractSimplicialComplex.topRealizationHomeomorph le_rfl).trans
+    A.toPreAbstractSimplicialComplex.Realization ≃ₜ AbstractSimplicialComplex.Realization A := by
+  classical
+  exact (A.toPreAbstractSimplicialComplex.ambientHomeomorph
+    (le_top A.toPreAbstractSimplicialComplex) le_rfl).trans
     ((Homeomorph.setCongr (Set.eq_univ_of_forall (s :=
       { x : AbstractSimplicialComplex.Realization A |
-        x.1.support ∈ A.toPreAbstractSimplicialComplex })
+        x.val.support ∈ A.toPreAbstractSimplicialComplex })
       fun x ↦ AbstractSimplicialComplex.support_mem A x)).trans (Homeomorph.Set.univ _))
 
 end Realization
@@ -152,27 +161,27 @@ theorem simplex_le_combBall {K : AbstractSimplicialComplex ι} {σ : Finset ι} 
 
 /-- The metric `1/2`-sphere `S(σ, K)` centered at `σ`. -/
 @[expose] def metricSphere (K : AbstractSimplicialComplex ι) (σ : Finset ι) : Type _ :=
-  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.1.1 v = (1 / 2 : ℝ) }
+  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.val.val v = (1 / 2 : ℝ) }
 
 /-- Definitional equation for `AbstractSimplicialComplex.metricSphere`. -/
 lemma metricSphere_def (K : AbstractSimplicialComplex ι) (σ : Finset ι) : K.metricSphere σ =
-    { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.1.1 v = (1 / 2 : ℝ) } := rfl
+    { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.val.val v = (1 / 2 : ℝ) } := rfl
 
 /-- Subspace topology on the metric `1/2`-sphere `K.metricSphere σ`. -/
 instance instTopologicalSpaceMetricSphere (K : AbstractSimplicialComplex ι) (σ : Finset ι) :
     TopologicalSpace (K.metricSphere σ) := inferInstanceAs (TopologicalSpace
-  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.1.1 v = (1 / 2 : ℝ) })
+  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.val.val v = (1 / 2 : ℝ) })
 
 /-- The metric `1/2`-sphere `K.metricSphere σ` is Hausdorff. -/
 instance instT2SpaceMetricSphere (K : AbstractSimplicialComplex ι) (σ : Finset ι) :
     T2Space (K.metricSphere σ) := inferInstanceAs (T2Space
-  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.1.1 v = (1 / 2 : ℝ) })
+  { x : (K.combBall σ).Realization // ∑ v ∈ σ, x.val.val v = (1 / 2 : ℝ) })
 
 @[simp, grind =] lemma metricSphere_sum_eq {K : AbstractSimplicialComplex ι} {σ : Finset ι}
-    (x : K.metricSphere σ) : ∑ v ∈ σ, x.1.1.1 v = (1 / 2 : ℝ) := x.2
+    (x : K.metricSphere σ) : ∑ v ∈ σ, x.val.val.val v = (1 / 2 : ℝ) := x.property
 
 @[ext] lemma metricSphere_ext {K : AbstractSimplicialComplex ι} {σ : Finset ι}
-    {x y : K.metricSphere σ} (h : ∀ v, x.1.1.1 v = y.1.1.1 v) : x = y :=
+    {x y : K.metricSphere σ} (h : ∀ v, x.val.val.val v = y.val.val.val v) : x = y :=
   Subtype.ext (Subtype.ext (Subtype.ext (Finsupp.ext h)))
 
 end CombinatorialNeighborhood

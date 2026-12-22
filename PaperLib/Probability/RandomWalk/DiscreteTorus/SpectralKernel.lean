@@ -4,8 +4,7 @@ public import PaperLib.Analysis.Fourier.DiscreteTorus
 public import PaperLib.Probability.RandomWalk.DiscreteTorus.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Pi
-import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -57,6 +56,11 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.torusDirichletForm_heatKernelMatrix_div_torusUniform_eq`,
   `ProbabilityTheory.tendsto_heatKernelMatrix_torusSrwRate_atTop`,
   `ProbabilityTheory.integral_Ioi_two_mul_torusDirichletForm_heatKernelMatrix`.
+
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,19 +270,16 @@ theorem torusEigenvalue_pos_of_ne_zero {d N : ℕ} [NeZero N] {m : Fin d → ZMo
       torusEigenvalue1D_pos (Nat.one_le_iff_ne_zero.mpr ((ZMod.val_ne_zero (m i)).mpr hi))
         (ZMod.val_lt (m i))⟩
 
-/-- Double-rate $1$-dimensional cosine kernel
-$p_t(x) = N^{-1} \sum_{j=0}^{N-1} \cos(2 \pi x j / N) e^{-2 \lambda_j t}$ on `ZMod N`. -/
-def torusDoubleSrw1D (N : ℕ) (t : ℝ) (x : ZMod N) : ℝ :=
+private def torusDoubleCosKernel (N : ℕ) (t : ℝ) (x : ZMod N) : ℝ :=
   (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N,
     Real.cos (2 * Real.pi * (x.val : ℝ) * (j : ℝ) / (N : ℝ)) *
       Real.exp (-2 * torusEigenvalue1D N j * t)
 
-/-- Definitional expansion of `ProbabilityTheory.torusDoubleSrw1D`. -/
-theorem torusDoubleSrw1D_def (N : ℕ) (t : ℝ) (x : ZMod N) :
-    torusDoubleSrw1D N t x =
-      (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N,
-        Real.cos (2 * Real.pi * (x.val : ℝ) * (j : ℝ) / (N : ℝ)) *
-          Real.exp (-2 * torusEigenvalue1D N j * t) := by rfl
+/-- Double-rate $1$-dimensional cosine kernel
+$p_t(x) = N^{-1} \sum_{j=0}^{N-1} \cos(2 \pi x j / N) e^{-2 \lambda_j t}$ on `ZMod N`,
+backed canonically by `ProbabilityTheory.discreteTorusSrwKernel1D N 1 t x 0` for `N ≠ 0`. -/
+def torusDoubleSrw1D (N : ℕ) (t : ℝ) (x : ZMod N) : ℝ :=
+  if h : N = 0 then 0 else letI : NeZero N := ⟨h⟩; discreteTorusSrwKernel1D N 1 t x 0
 
 private lemma stdAddChar_mul_re {N : ℕ} [NeZero N] (x : ZMod N) (j : ℕ) :
     (ZMod.stdAddChar (x * (j : ZMod N))).re =
@@ -313,11 +314,11 @@ private lemma torusEigenvalue1D_val_neg {N : ℕ} [NeZero N] (z : ZMod N) :
   rw [torusEigenvalue1D_val_eq, torusEigenvalue1D_val_eq, AddChar.map_neg_eq_inv,
     AddChar.inv_apply_eq_conj, Complex.conj_re]
 
-private lemma torusDoubleSrw1D_eq_sum_zmod {N : ℕ} [NeZero N] (t : ℝ) (x : ZMod N) :
-    torusDoubleSrw1D N t x =
+private lemma torusDoubleCosKernel_eq_sum_zmod {N : ℕ} [NeZero N] (t : ℝ) (x : ZMod N) :
+    torusDoubleCosKernel N t x =
       (N : ℝ)⁻¹ * ∑ z : ZMod N,
         (ZMod.stdAddChar (x * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * t) := by
-  rw [torusDoubleSrw1D_def, ← sum_range_eq_sum_zmod]
+  rw [torusDoubleCosKernel, ← sum_range_eq_sum_zmod]
   exact congrArg ((N : ℝ)⁻¹ * ·) (Finset.sum_congr rfl fun j hj ↦ by
     rw [stdAddChar_mul_re, ZMod.val_natCast_of_lt (Finset.mem_range.mp hj)])
 
@@ -336,6 +337,99 @@ private lemma sum_stdAddChar_mul_re {N : ℕ} [NeZero N] (w : ZMod N) :
   simp only [hχ0, ZMod.card]
   split_ifs <;> simp
 
+private lemma discreteTorusSrwKernel1D_eq_torusDoubleCosKernel {N : ℕ} [NeZero N]
+    (t : ℝ) (x : ZMod N) :
+    discreteTorusSrwKernel1D N 1 t x 0 = torusDoubleCosKernel N t x := by
+  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  let u : ℝ → ZMod N → ℝ := fun s y ↦ torusDoubleCosKernel N s y
+  have hu_deriv : ∀ s y, HasDerivAt (fun r ↦ u r y)
+      (jumpGenerator (torusStepRate1D N 1) (u s) y) s := fun s y ↦ by
+    have hd_sum : HasDerivAt (fun r ↦ torusDoubleCosKernel N r y)
+        ((N : ℝ)⁻¹ * ∑ z : ZMod N,
+          ((ZMod.stdAddChar (y * z)).re * (-2 * torusEigenvalue1D N z.val)) *
+            Real.exp (-2 * torusEigenvalue1D N z.val * s)) s := by
+      rw [show (fun r ↦ torusDoubleCosKernel N r y) = fun r ↦
+          (N : ℝ)⁻¹ * ∑ z : ZMod N,
+            (ZMod.stdAddChar (y * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * r) from
+        funext fun r ↦ torusDoubleCosKernel_eq_sum_zmod r y]
+      refine (HasDerivAt.fun_sum fun z _ ↦ ?_).const_mul (N : ℝ)⁻¹
+      have hexp := (((hasDerivAt_id' s).const_mul (-2 * torusEigenvalue1D N z.val)).exp).const_mul
+        (ZMod.stdAddChar (y * z)).re
+      exact hexp.congr_deriv (by ring)
+    have htrig : ∀ z : ZMod N,
+        ((ZMod.stdAddChar (y * z)).re * (-2 * torusEigenvalue1D N z.val)) *
+            Real.exp (-2 * torusEigenvalue1D N z.val * s) =
+          (ZMod.stdAddChar ((y + 1) * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * s) +
+            (ZMod.stdAddChar ((y - 1) * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * s) -
+            2 * ((ZMod.stdAddChar (y * z)).re *
+              Real.exp (-2 * torusEigenvalue1D N z.val * s)) := fun z ↦ by
+      have hplus : ZMod.stdAddChar ((y + 1) * z) = ZMod.stdAddChar (y * z) * ZMod.stdAddChar z := by
+        rw [add_mul, one_mul, AddChar.map_add_eq_mul]
+      have hminus : ZMod.stdAddChar ((y - 1) * z) =
+          ZMod.stdAddChar (y * z) * star (ZMod.stdAddChar z) := by
+        rw [sub_mul, one_mul, sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
+          AddChar.inv_apply_eq_conj, RCLike.star_def]
+      have hre_add := congrArg Complex.re (congrArg₂ (· + ·) hplus hminus)
+      simp only [Complex.add_re, Complex.mul_re, Complex.star_def, Complex.conj_re,
+        Complex.conj_im] at hre_add
+      have hre : (ZMod.stdAddChar (y * z)).re * (-2 * torusEigenvalue1D N z.val) =
+          (ZMod.stdAddChar ((y + 1) * z)).re + (ZMod.stdAddChar ((y - 1) * z)).re -
+            2 * (ZMod.stdAddChar (y * z)).re := by
+        rw [torusEigenvalue1D_val_eq]; linarith
+      calc
+        ((ZMod.stdAddChar (y * z)).re * (-2 * torusEigenvalue1D N z.val)) *
+            Real.exp (-2 * torusEigenvalue1D N z.val * s)
+          = ((ZMod.stdAddChar ((y + 1) * z)).re + (ZMod.stdAddChar ((y - 1) * z)).re -
+              2 * (ZMod.stdAddChar (y * z)).re) *
+              Real.exp (-2 * torusEigenvalue1D N z.val * s) := by rw [hre]
+        _ = _ := by ring
+    refine hd_sum.congr_deriv ?_
+    simp_rw [htrig, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [mul_sub, mul_add, show (N : ℝ)⁻¹ * (2 * ∑ i, (ZMod.stdAddChar (y * i)).re *
+        Real.exp (-2 * torusEigenvalue1D N i.val * s)) =
+        2 * ((N : ℝ)⁻¹ * ∑ i, (ZMod.stdAddChar (y * i)).re *
+          Real.exp (-2 * torusEigenvalue1D N i.val * s)) by ring,
+      ← torusDoubleCosKernel_eq_sum_zmod, ← torusDoubleCosKernel_eq_sum_zmod,
+      ← torusDoubleCosKernel_eq_sum_zmod, jumpGenerator_torusStepRate1D]
+    dsimp [u]; ring
+  have heq := congrFun (eq_jumpSemigroup_of_hasDerivAt (torusStepRate1D N 1) u hu_deriv t) x
+  have hu0 : u 0 = fun k : ZMod N ↦ if k = 0 then 1 else 0 := by
+    ext k
+    simp only [u, torusDoubleCosKernel_eq_sum_zmod, mul_zero, Real.exp_zero, mul_one,
+      sum_stdAddChar_mul_re]
+    split_ifs <;> simp [hN]
+  rw [hu0, ← heatKernelMatrix_apply_eq_jumpSemigroup, ← discreteTorusSrwKernel1D_def] at heq
+  exact heq.symm
+
+/-- Definitional cosine-series expansion of `ProbabilityTheory.torusDoubleSrw1D`. -/
+theorem torusDoubleSrw1D_def (N : ℕ) (t : ℝ) (x : ZMod N) :
+    torusDoubleSrw1D N t x =
+      (N : ℝ)⁻¹ * ∑ j ∈ Finset.range N,
+        Real.cos (2 * Real.pi * (x.val : ℝ) * (j : ℝ) / (N : ℝ)) *
+          Real.exp (-2 * torusEigenvalue1D N j * t) := by
+  by_cases h : N = 0
+  · subst h; simp [torusDoubleSrw1D]
+  · have : NeZero N := ⟨h⟩
+    simp only [torusDoubleSrw1D, h, ↓reduceDIte, discreteTorusSrwKernel1D_eq_torusDoubleCosKernel]
+    rfl
+
+/-- Bridge between the canonical 1D kernel `discreteTorusSrwKernel1D` and `torusDoubleSrw1D`
+for all `[NeZero N]`, `r`, and `t`. -/
+theorem discreteTorusSrwKernel1D_eq_torusDoubleSrw1D {N : ℕ} [NeZero N] (r t : ℝ)
+    (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r t u v = torusDoubleSrw1D N (r * t) (u - v) := by
+  rw [discreteTorusSrwKernel1D_eq_sub_zero]
+  conv_lhs => rw [← mul_one r]
+  rw [← discreteTorusSrwKernel1D_mul_time N r 1 t]
+  simp only [torusDoubleSrw1D, NeZero.ne N, ↓reduceDIte]
+
+private lemma torusDoubleSrw1D_eq_sum_zmod {N : ℕ} [NeZero N] (t : ℝ) (x : ZMod N) :
+    torusDoubleSrw1D N t x =
+      (N : ℝ)⁻¹ * ∑ z : ZMod N,
+        (ZMod.stdAddChar (x * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * t) := by
+  simp only [torusDoubleSrw1D, NeZero.ne N, ↓reduceDIte,
+    discreteTorusSrwKernel1D_eq_torusDoubleCosKernel, torusDoubleCosKernel_eq_sum_zmod]
+
 /-- Evenness `torusDoubleSrw1D N t (-x) = torusDoubleSrw1D N t x` for `[NeZero N]`. -/
 @[simp] theorem torusDoubleSrw1D_neg {N : ℕ} [NeZero N] (t : ℝ) (x : ZMod N) :
     torusDoubleSrw1D N t (-x) = torusDoubleSrw1D N t x := by
@@ -343,32 +437,36 @@ private lemma sum_stdAddChar_mul_re {N : ℕ} [NeZero N] (w : ZMod N) :
   exact congrArg ((N : ℝ)⁻¹ * ·) (Finset.sum_congr rfl fun z _ ↦ by
     rw [neg_mul, AddChar.map_neg_eq_inv, AddChar.inv_apply_eq_conj, Complex.conj_re])
 
+/-- Cosine-mode eigendecomposition of `discreteTorusSrwKernel1D N r t u v` over `Fin N` for all
+`[NeZero N]`, `r`, and `t`. -/
+theorem discreteTorusSrwKernel1D_eq_sum_cos (N : ℕ) [NeZero N] (r t : ℝ) (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r t u v = (1 / (N : ℝ)) *
+      ∑ k : Fin N, Real.exp (-2 * r * t * (1 - Real.cos (2 * Real.pi * (k : ℝ) / N))) *
+        Real.cos (2 * Real.pi * (k : ℝ) * ((v - u).val : ℝ) / N) := by
+  rw [discreteTorusSrwKernel1D_eq_torusDoubleSrw1D, show u - v = -(v - u) by abel,
+    torusDoubleSrw1D_neg, torusDoubleSrw1D_def, one_div]
+  congr 1
+  rw [← Fin.sum_univ_eq_sum_range (fun j : ℕ ↦
+    Real.cos (2 * Real.pi * ((v - u).val : ℝ) * (j : ℝ) / (N : ℝ)) *
+      Real.exp (-2 * torusEigenvalue1D N j * (r * t)))]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [torusEigenvalue1D_def]
+  have hring : -2 * (1 - Real.cos (2 * Real.pi * (k : ℝ) / (N : ℝ))) * (r * t) =
+      -2 * r * t * (1 - Real.cos (2 * Real.pi * (k : ℝ) / (N : ℝ))) := by ring
+  rw [hring, mul_comm (Real.exp _)]
+  congr 1; congr 1; ring
+
 /-- At `t = 0`, `torusDoubleSrw1D N 0 x` is the origin Kronecker delta `if x = 0 then 1 else 0`. -/
 @[simp, grind =] theorem torusDoubleSrw1D_zero_left {N : ℕ} [NeZero N] (x : ZMod N) :
     torusDoubleSrw1D N 0 x = if x = 0 then 1 else 0 := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [torusDoubleSrw1D_eq_sum_zmod]
-  simp only [mul_zero, Real.exp_zero, mul_one, sum_stdAddChar_mul_re]
-  split_ifs <;> simp [hN]
+  simp [torusDoubleSrw1D, NeZero.ne N]
 
 /-- Total mass of `torusDoubleSrw1D N t` over `ZMod N` equals `1` for `[NeZero N]`. -/
 theorem sum_torusDoubleSrw1D {N : ℕ} [NeZero N] (t : ℝ) :
     ∑ x : ZMod N, torusDoubleSrw1D N t x = 1 := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  simp_rw [torusDoubleSrw1D_eq_sum_zmod, ← Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have hinner : ∀ z : ZMod N,
-      (∑ x : ZMod N, (ZMod.stdAddChar (x * z)).re *
-          Real.exp (-2 * torusEigenvalue1D N z.val * t)) =
-        if z = 0 then (N : ℝ) else 0 := fun z ↦ by
-    rw [← Finset.sum_mul, show (∑ x : ZMod N, (ZMod.stdAddChar (x * z)).re) =
-        ∑ x : ZMod N, (ZMod.stdAddChar (z * x)).re from
-      Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm], sum_stdAddChar_mul_re]
-    split_ifs with hz
-    · subst hz; simp
-    · simp
-  simp_rw [hinner]
-  simp [hN]
+  simp only [torusDoubleSrw1D, NeZero.ne N, ↓reduceDIte]
+  simp_rw [discreteTorusSrwKernel1D_symm 1 t _ 0]
+  exact sum_discreteTorusSrwKernel1D_row 1 t 0
 
 /-- Exact $1$-dimensional cosine eigendecomposition: for `3 ≤ N`, the double-rate torus heat
 kernel `heatKernelMatrix (torusSrwRate 1 N) (2 * t) (fun _ ↦ x) 0` equals
@@ -376,66 +474,9 @@ kernel `heatKernelMatrix (torusSrwRate 1 N) (2 * t) (fun _ ↦ x) 0` equals
 theorem heatKernelMatrix_torusSrwRate_one_two_mul {N : ℕ} [NeZero N] (hN : 3 ≤ N) (t : ℝ)
     (x : ZMod N) :
     heatKernelMatrix (torusSrwRate 1 N) (2 * t) (fun _ ↦ x) 0 = torusDoubleSrw1D N t x := by
-  let q2 : (Fin 1 → ZMod N) → (Fin 1 → ZMod N) → ℝ := (2 : ℝ) • torusSrwRate 1 N
-  let u : ℝ → (Fin 1 → ZMod N) → ℝ := fun s y ↦ torusDoubleSrw1D N s (y 0)
-  have hu_deriv : ∀ s y, HasDerivAt (fun r ↦ u r y) (jumpGenerator q2 (u s) y) s := fun s y ↦ by
-    have hd_sum : HasDerivAt (fun r ↦ torusDoubleSrw1D N r (y 0))
-        ((N : ℝ)⁻¹ * ∑ z : ZMod N,
-          ((ZMod.stdAddChar (y 0 * z)).re * (-2 * torusEigenvalue1D N z.val)) *
-            Real.exp (-2 * torusEigenvalue1D N z.val * s)) s := by
-      rw [show (fun r ↦ torusDoubleSrw1D N r (y 0)) = fun r ↦
-          (N : ℝ)⁻¹ * ∑ z : ZMod N,
-            (ZMod.stdAddChar (y 0 * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * r) from
-        funext fun r ↦ torusDoubleSrw1D_eq_sum_zmod r (y 0)]
-      refine (HasDerivAt.fun_sum fun z _ ↦ ?_).const_mul (N : ℝ)⁻¹
-      have hexp := (((hasDerivAt_id' s).const_mul (-2 * torusEigenvalue1D N z.val)).exp).const_mul
-        (ZMod.stdAddChar (y 0 * z)).re
-      exact hexp.congr_deriv (by ring)
-    have htrig : ∀ z : ZMod N,
-        ((ZMod.stdAddChar (y 0 * z)).re * (-2 * torusEigenvalue1D N z.val)) *
-            Real.exp (-2 * torusEigenvalue1D N z.val * s) =
-          (ZMod.stdAddChar ((y 0 + 1) * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * s) +
-            (ZMod.stdAddChar ((y 0 - 1) * z)).re * Real.exp (-2 * torusEigenvalue1D N z.val * s) -
-            2 * ((ZMod.stdAddChar (y 0 * z)).re *
-              Real.exp (-2 * torusEigenvalue1D N z.val * s)) := fun z ↦ by
-      have hplus : ZMod.stdAddChar ((y 0 + 1) * z) =
-          ZMod.stdAddChar (y 0 * z) * ZMod.stdAddChar z := by
-        rw [add_mul, one_mul, AddChar.map_add_eq_mul]
-      have hminus : ZMod.stdAddChar ((y 0 - 1) * z) =
-          ZMod.stdAddChar (y 0 * z) * star (ZMod.stdAddChar z) := by
-        rw [sub_mul, one_mul, sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
-          AddChar.inv_apply_eq_conj, RCLike.star_def]
-      have hre_add := congrArg Complex.re (congrArg₂ (· + ·) hplus hminus)
-      simp only [Complex.add_re, Complex.mul_re, Complex.star_def, Complex.conj_re,
-        Complex.conj_im] at hre_add
-      have hre : (ZMod.stdAddChar (y 0 * z)).re * (-2 * torusEigenvalue1D N z.val) =
-          (ZMod.stdAddChar ((y 0 + 1) * z)).re + (ZMod.stdAddChar ((y 0 - 1) * z)).re -
-            2 * (ZMod.stdAddChar (y 0 * z)).re := by
-        rw [torusEigenvalue1D_val_eq]; linarith
-      calc
-        ((ZMod.stdAddChar (y 0 * z)).re * (-2 * torusEigenvalue1D N z.val)) *
-            Real.exp (-2 * torusEigenvalue1D N z.val * s)
-          = ((ZMod.stdAddChar ((y 0 + 1) * z)).re + (ZMod.stdAddChar ((y 0 - 1) * z)).re -
-              2 * (ZMod.stdAddChar (y 0 * z)).re) *
-              Real.exp (-2 * torusEigenvalue1D N z.val * s) := by rw [hre]
-        _ = _ := by ring
-    refine hd_sum.congr_deriv ?_
-    simp_rw [htrig, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [mul_sub, mul_add, mul_left_comm (N : ℝ)⁻¹ 2,
-      ← torusDoubleSrw1D_eq_sum_zmod, ← torusDoubleSrw1D_eq_sum_zmod,
-      ← torusDoubleSrw1D_eq_sum_zmod, jumpGenerator_smul_left, Pi.smul_apply, smul_eq_mul,
-      jumpGenerator_torusSrwRate_eq_sum_coord hN (u s) y, Fin.sum_univ_one]
-    simp only [u, Function.update_self]; ring
-  have heq := congrFun (eq_jumpSemigroup_of_hasDerivAt q2 u hu_deriv t) (fun _ ↦ x)
-  have h2t : jumpSemigroup q2 t (u 0) = jumpSemigroup (torusSrwRate 1 N) (2 * t) (u 0) := by
-    rw [jumpSemigroup_def, jumpSemigroup_def, jumpGeneratorCLM_smul, smul_smul, mul_comm]
-  have hu0 : u 0 = fun k : Fin 1 → ZMod N ↦ if k = 0 then 1 else 0 := by
-    ext k
-    have hk0 : k 0 = 0 ↔ k = 0 :=
-      ⟨fun h ↦ funext fun i ↦ by fin_cases i; exact h, fun h ↦ by simp [h]⟩
-    simp [u, hk0]
-  rw [h2t, hu0, ← heatKernelMatrix_apply_eq_jumpSemigroup] at heq
-  exact heq.symm
+  rw [← discreteTorusSrwKernel_half_eq_heatKernelMatrix_torusSrwRate hN,
+    discreteTorusSrwKernel_one_dim_eq, discreteTorusSrwKernel1D_eq_torusDoubleSrw1D]
+  rw [Pi.zero_apply, sub_zero, show (1 / 2 : ℝ) * (2 * t) = t by ring]
 
 /-- Two-point $1$-dimensional double-rate heat-kernel formula for `3 ≤ N`. -/
 theorem heatKernelMatrix_torusSrwRate_one_two_mul_sub {N : ℕ} [NeZero N] (hN : 3 ≤ N) (t : ℝ)
@@ -521,85 +562,9 @@ theorem heatKernelMatrix_torusSrwRate_one_two_ne_torusDoubleSrw1D :
       hlam]
     simp only [ZMod.val_zero, Nat.cast_zero, mul_zero, zero_mul, zero_div, Real.cos_zero,
       Real.exp_zero, one_mul, Nat.cast_ofNat]
-    ring
+    ring_nf
   rw [hlhs, hrhs]
   linarith [Real.exp_lt_exp.mpr (by norm_num : (-4 : ℝ) < -2)]
-
-private lemma jumpGenerator_torusSrwRate_eq_sum_oneDim {d N : ℕ} [NeZero N]
-    (ψ : (Fin d → ZMod N) → ℝ) (x : Fin d → ZMod N) :
-    jumpGenerator (torusSrwRate d N) ψ x =
-      ∑ i : Fin d, jumpGenerator (torusSrwRate 1 N)
-        (fun w : Fin 1 → ZMod N ↦ ψ (Function.update x i (w 0))) (fun _ ↦ x i) := by
-  let S := Σ i : Fin d, (SimpleGraph.discreteTorusGraph 1 N).neighborSet (fun _ : Fin 1 ↦ x i)
-  let Φ : S → (SimpleGraph.discreteTorusGraph d N).neighborSet x := fun ⟨i, u, hu⟩ ↦
-    ⟨Function.update x i (u 0), by
-      rw [SimpleGraph.mem_neighborSet, SimpleGraph.discreteTorusGraph_adj] at hu ⊢
-      rcases hu with ⟨j, s, hs, hne, hu_eq⟩
-      fin_cases j
-      have hu0 : u 0 = x i + s := by simpa using congrFun hu_eq 0
-      refine ⟨i, s, hs, fun hxy ↦ hne ?_, by rw [hu0]⟩
-      ext k; fin_cases k; simpa using congrFun hxy i⟩
-  have hΦ_bij : Function.Bijective Φ := ⟨by
-      rintro ⟨i₁, u₁, hu₁⟩ ⟨i₂, u₂, hu₂⟩ h
-      have hval : Function.update x i₁ (u₁ 0) = Function.update x i₂ (u₂ 0) :=
-        congrArg Subtype.val h
-      have hne₁ : u₁ 0 ≠ x i₁ := fun heq ↦
-        ((SimpleGraph.mem_neighborSet _ _ _).mp hu₁).ne
-          (funext fun k : Fin 1 ↦ by fin_cases k; exact heq.symm)
-      have hi : i₁ = i₂ := by
-        by_contra hne
-        have eval₁ := congrFun hval i₁
-        simp only [Function.update_self, Function.update_of_ne hne] at eval₁
-        exact hne₁ eval₁
-      subst hi
-      have hu_eq : u₁ = u₂ := funext fun k ↦ by fin_cases k; simpa using congrFun hval i₁
-      subst hu_eq; rfl,
-    by
-      rintro ⟨y, hy⟩
-      rw [SimpleGraph.mem_neighborSet, SimpleGraph.discreteTorusGraph_adj] at hy
-      rcases hy with ⟨i, s, hs, hne, rfl⟩
-      have hne_i : x i ≠ x i + s := fun h ↦ hne (by simp [← h])
-      refine ⟨⟨i, fun _ ↦ x i + s, ?_⟩, Subtype.ext rfl⟩
-      rw [SimpleGraph.mem_neighborSet, SimpleGraph.discreteTorusGraph_adj]
-      refine ⟨0, s, hs, fun h ↦ hne_i (congrFun h 0), funext fun k ↦ by fin_cases k; simp⟩⟩
-  rw [jumpGenerator_torusSrwRate_eq_sum_neighborFinset]
-  simp_rw [jumpGenerator_torusSrwRate_eq_sum_neighborFinset, ← Finset.mul_sum]
-  congr 1
-  rw [← Finset.sum_attach ((SimpleGraph.discreteTorusGraph d N).neighborFinset x)]
-  have hconv : (∑ y ∈ ((SimpleGraph.discreteTorusGraph d N).neighborFinset x).attach,
-        (ψ y.1 - ψ x)) =
-      ∑ y : (SimpleGraph.discreteTorusGraph d N).neighborSet x, (ψ y.1 - ψ x) :=
-    Finset.sum_bij (fun y _ ↦ ⟨y.1, (SimpleGraph.mem_neighborFinset _ _ _).mp y.2⟩)
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun z _ ↦ ⟨⟨z.1, (SimpleGraph.mem_neighborFinset _ _ _).mpr z.2⟩,
-        Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
-  rw [hconv, ← Fintype.sum_equiv (Equiv.ofBijective Φ hΦ_bij) _ _ (fun _ ↦ rfl), Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Finset.sum_attach ((SimpleGraph.discreteTorusGraph 1 N).neighborFinset (fun _ ↦ x i))]
-  refine (Finset.sum_bij (fun u _ ↦ ⟨u.1, (SimpleGraph.mem_neighborFinset _ _ _).mp u.2⟩)
-    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-    (fun z _ ↦ ⟨⟨z.1, (SimpleGraph.mem_neighborFinset _ _ _).mpr z.2⟩,
-      Finset.mem_attach _ _, rfl⟩) (fun u _ ↦ ?_)).symm
-  simp [Φ]
-
-private lemma hasDerivAt_finset_prod_real {ι : Type*} [DecidableEq ι] (s : Finset ι)
-    {f : ι → ℝ → ℝ} {f' : ι → ℝ} {r : ℝ}
-    (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) r) :
-    HasDerivAt (fun t ↦ ∏ i ∈ s, f i t)
-      (∑ i ∈ s, (∏ j ∈ s.erase i, f j r) * f' i) r := by
-  induction s using Finset.induction_on with
-  | empty => simpa using hasDerivAt_const r (1 : ℝ)
-  | insert a s ha ih =>
-      have hd := (hf a (Finset.mem_insert_self a s)).mul
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-      simp_rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.erase_insert ha]
-      refine hd.congr_deriv ?_
-      rw [mul_comm (f' a), Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hia : a ≠ i := fun h ↦ ha (h ▸ hi)
-      rw [Finset.erase_insert_of_ne hia,
-        Finset.prod_insert (fun hm ↦ ha (Finset.mem_of_mem_erase hm)), mul_assoc]
 
 /-- General $d$-fold tensorization of `heatKernelMatrix (torusSrwRate d N)` into a coordinate
 product of $1$-dimensional `heatKernelMatrix (torusSrwRate 1 N)` factors, valid for every `d N : ℕ`
@@ -608,53 +573,22 @@ theorem heatKernelMatrix_torusSrwRate_eq_prod {d N : ℕ} [NeZero N] (s : ℝ)
     (x y : Fin d → ZMod N) :
     heatKernelMatrix (torusSrwRate d N) s x y =
       ∏ i : Fin d, heatKernelMatrix (torusSrwRate 1 N) s (fun _ ↦ x i) (fun _ ↦ y i) := by
-  let f1 : ZMod N → (Fin 1 → ZMod N) → ℝ := fun a k ↦ if k = (fun _ ↦ a) then 1 else 0
-  let u : ℝ → (Fin d → ZMod N) → ℝ :=
-    fun r z ↦ ∏ i : Fin d, heatKernelMatrix (torusSrwRate 1 N) r (fun _ ↦ z i) (fun _ ↦ y i)
-  have hu_deriv : ∀ r z, HasDerivAt (fun t ↦ u t z)
-      (jumpGenerator (torusSrwRate d N) (u r) z) r := fun r z ↦ by
-    have hd_coord : ∀ i : Fin d,
-        HasDerivAt (fun t ↦ heatKernelMatrix (torusSrwRate 1 N) t (fun _ ↦ z i) (fun _ ↦ y i))
-          (jumpGenerator (torusSrwRate 1 N)
-            (fun w ↦ heatKernelMatrix (torusSrwRate 1 N) r w (fun _ ↦ y i)) (fun _ ↦ z i)) r :=
-      fun i ↦ by
-        rw [show (fun t ↦ heatKernelMatrix (torusSrwRate 1 N) t (fun _ ↦ z i) (fun _ ↦ y i)) =
-            fun t ↦ jumpSemigroup (torusSrwRate 1 N) t (f1 (y i)) (fun _ ↦ z i) from
-              funext fun t ↦ heatKernelMatrix_apply_eq_jumpSemigroup _ t _ _,
-          ← (funext fun w ↦ (heatKernelMatrix_apply_eq_jumpSemigroup _ r w _).symm :
-            jumpSemigroup (torusSrwRate 1 N) r (f1 (y i)) =
-              fun w ↦ heatKernelMatrix (torusSrwRate 1 N) r w (fun _ ↦ y i))]
-        exact hasDerivAt_jumpSemigroup (torusSrwRate 1 N) (f1 (y i)) (fun _ ↦ z i) r
-    have hprod := hasDerivAt_finset_prod_real (Finset.univ : Finset (Fin d))
-      (fun i _ ↦ hd_coord i)
-    rw [jumpGenerator_torusSrwRate_eq_sum_oneDim]
-    refine hprod.congr_deriv (Finset.sum_congr rfl fun i _ ↦ ?_)
-    let c : ℝ := ∏ j ∈ Finset.univ.erase i,
-      heatKernelMatrix (torusSrwRate 1 N) r (fun _ ↦ z j) (fun _ ↦ y j)
-    have hupd : (fun w : Fin 1 → ZMod N ↦ u r (Function.update z i (w 0))) =
-        c • fun w : Fin 1 → ZMod N ↦ heatKernelMatrix (torusSrwRate 1 N) r w (fun _ ↦ y i) := by
-      ext w
-      have hw : (fun _ : Fin 1 ↦ w 0) = w := funext fun k ↦ by fin_cases k; rfl
-      simp only [u, c, Pi.smul_apply, smul_eq_mul]
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), Function.update_self, hw,
-        mul_comm]
-      congr 1
-      refine Finset.prod_congr rfl fun j hj ↦ ?_
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-    rw [hupd, jumpGenerator_smul, Pi.smul_apply, smul_eq_mul]
-  have heq := congrFun (eq_jumpSemigroup_of_hasDerivAt (torusSrwRate d N) u hu_deriv s) x
-  have hu0 : u 0 = fun k : Fin d → ZMod N ↦ if k = y then 1 else 0 := by
-    ext k
-    simp only [u, heatKernelMatrix_zero]
-    by_cases hky : k = y
-    · subst hky; simp
-    · simp only [hky, ↓reduceIte]
-      obtain ⟨i, hi⟩ : ∃ i : Fin d, k i ≠ y i := by by_contra! h; exact hky (funext h)
-      refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-      have hne : (fun _ : Fin 1 ↦ k i) ≠ (fun _ : Fin 1 ↦ y i) := fun h ↦ hi (congrFun h 0)
-      simp [hne]
-  rw [hu0, ← heatKernelMatrix_apply_eq_jumpSemigroup] at heq
-  exact heq.symm
+  rcases lt_trichotomy N 2 with hN1 | rfl | hN3
+  · have hN : N = 1 := by have := NeZero.pos N; omega
+    subst hN
+    simp [heatKernelMatrix_torusSrwRate_one_eq_one]
+  · rw [show s = 4 * (1 / 4 : ℝ) * s by ring,
+      ← discreteTorusSrwKernel_two_eq_heatKernelMatrix_torusSrwRate,
+      discreteTorusSrwKernel_eq_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [← discreteTorusSrwKernel_one_dim_eq 2 (1 / 4) s
+        (fun _ ↦ x i) (fun _ ↦ y i),
+      discreteTorusSrwKernel_two_eq_heatKernelMatrix_torusSrwRate]
+  · rw [← discreteTorusSrwKernel_half_eq_heatKernelMatrix_torusSrwRate hN3,
+      discreteTorusSrwKernel_eq_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [← discreteTorusSrwKernel_one_dim_eq N (1 / 2) s (fun _ ↦ x i) (fun _ ↦ y i),
+      discreteTorusSrwKernel_half_eq_heatKernelMatrix_torusSrwRate hN3]
 
 /-- For `3 ≤ N`, the $d$-dimensional double-rate torus heat kernel factors as the product of
 `torusDoubleSrw1D N t (x i)` across all coordinates `i : Fin d`. -/
@@ -730,7 +664,7 @@ theorem piDFT_heatKernelMatrix_torusSrwRate_zero {d N : ℕ} [NeZero N] (hN : 3 
       (∏ i : Fin d, ZMod.stdAddChar (x i * l i)) *
         (∏ i : Fin d, ((Real.exp (-torusEigenvalue1D N (l i).val * t) : ℝ) : ℂ)) := by
     rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun _ _ ↦ by congr 2; ring
+    exact Finset.prod_congr rfl fun _ _ ↦ by congr 2; ring_nf
   have hchar : (∏ i : Fin d, ZMod.stdAddChar (x i * l i)) = ZMod.piAddChar N x l := by
     rw [ZMod.piAddChar_apply, dotProduct]
     suffices hmap : ∀ s : Finset (Fin d),
@@ -804,7 +738,7 @@ theorem sum_torusUniform_mul_sq_div_sub_one_eq {d N : ℕ} [NeZero N] (hN : 3 �
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     have hne := Finset.ne_of_mem_erase hm
     simp only [hf_dft m, hne, ↓reduceIte, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul]
+      Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_natCast_mul]
     congr 1; push_cast; ring
   linarith
 
@@ -882,7 +816,7 @@ theorem torusDirichletForm_heatKernelMatrix_div_torusUniform_eq_mul_sub {d N : �
         ∑ p : Fin d × Bool,
           (heatKernelMatrix (torusSrwRate d N) (2 * t) 0 0 -
             heatKernelMatrix (torusSrwRate d N) (2 * t) 0
-              ((SimpleGraph.discreteTorusNeighborEquiv hN 0 p : _).1)) := by
+              ((SimpleGraph.discreteTorusNeighborEquiv hN 0 p : _).val)) := by
       rw [← Finset.sum_attach ((SimpleGraph.discreteTorusGraph d N).neighborFinset 0)]
       exact (Fintype.sum_equiv e _ _ fun _ ↦ rfl).symm
     have h00 : heatKernelMatrix (torusSrwRate d N) (2 * t) 0 0 =
@@ -890,7 +824,7 @@ theorem torusDirichletForm_heatKernelMatrix_div_torusUniform_eq_mul_sub {d N : �
       rw [heatKernelMatrix_torusSrwRate_two_mul_eq_prod hN]; simp [Finset.prod_const]
     have hstep : ∀ p : Fin d × Bool,
         heatKernelMatrix (torusSrwRate d N) (2 * t) 0
-            ((SimpleGraph.discreteTorusNeighborEquiv hN 0 p : _).1) =
+            ((SimpleGraph.discreteTorusNeighborEquiv hN 0 p : _).val) =
           torusDoubleSrw1D N t 0 ^ (d - 1) * torusDoubleSrw1D N t 1 := by
       rintro ⟨i, b⟩
       rw [heatKernelMatrix_torusSrwRate_symm, heatKernelMatrix_torusSrwRate_two_mul_eq_prod hN,
@@ -946,7 +880,7 @@ theorem hasDerivAt_sum_torusUniform_mul_sq_div_sub_one {d N : ℕ} [NeZero N] (t
     refine HasDerivAt.fun_sum fun x _ ↦ ?_
     have hsq : HasDerivAt (fun s ↦ (h s x - 1) ^ 2)
         (2 * (h t x - 1) * jumpGenerator (torusSrwRate d N) (h t) x) t := by
-      simpa using ((hh_deriv x).sub_const 1).fun_pow 2
+      simpa using HasDerivAt.fun_pow ((hh_deriv x).sub_const 1) 2
     exact hsq.const_mul (torusUniform d N x)
   refine hsum_deriv.congr_deriv ?_
   rw [← torusDirichletForm_eq_neg_sum_mul_jumpGenerator]

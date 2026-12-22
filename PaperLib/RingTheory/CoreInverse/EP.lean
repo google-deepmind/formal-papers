@@ -1,11 +1,12 @@
 module
 
 public import PaperLib.RingTheory.CoreInverse.StarDMP
+public import Mathlib.Data.List.TFAE
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-public import Mathlib.Tactic.TFAE
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.TFAE
 
 /-!
 # EP Element API and Projection Characterizations of Core Inverses
@@ -48,6 +49,11 @@ left-ideal characterizations of core invertibility in unital `StarRing`s:
 - `StarRing.finTwoProjQ`, `StarRing.finTwoRowQ`, `StarRing.finTwoProjQ_apply`,
   `StarRing.finTwoRowQ_apply`, `StarRing.isEP_finTwoProj`, `StarRing.isCoreInvertible_finTwoRow`,
   `StarRing.not_isEP_finTwoRow`.
+
+## References
+
+* Huanyin Chen, Marjan Sheibani Abdolyousefi, *The Sum of EP elements in a ring with
+  involution*, arXiv:2306.09779 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

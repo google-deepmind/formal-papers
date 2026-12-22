@@ -44,6 +44,11 @@ real probability measures:
   `ProbabilityTheory.cumulant_id_conv`,
   `ProbabilityTheory.cumulant_id_dirac_conv_one`,
   `ProbabilityTheory.cumulant_id_dirac_conv_of_two_le`.
+
+## References
+
+* Nicola Cufaro Petroni, Piergiacomo Sabino, *Tempered stable distributions and finite variation
+  Ornstein-Uhlenbeck processes*, arXiv:2011.09147 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

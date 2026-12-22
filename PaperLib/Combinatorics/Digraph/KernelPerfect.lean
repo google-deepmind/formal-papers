@@ -48,6 +48,11 @@ QuasiKernel}` and `Mathlib.Combinatorics.SimpleGraph.Bipartite`:
 - `Digraph.exists_fin_four_cycle_isKernelPerfect`,
   `Digraph.not_isKernelPerfect_cycTournamentFinThree`,
   `Digraph.exists_fin_one_not_isLoopless_not_isKernelPerfect`
+
+## References
+
+* Jiangdong Ai, Xiangzhou Liu, Fei Peng, *A variable version of the quasi-kernel conjecture*,
+  arXiv:2406.04887 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,14 +68,14 @@ variable {V W : Type*}
 
 /-- Canonical isomorphism between `D.induce Set.univ` and `D`. -/
 def isoInduceUniv (D : Digraph V) : (D.induce Set.univ).Iso D where
-  toFun v := v.1
+  toFun v := v.val
   invFun v := ⟨v, Set.mem_univ v⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := fun {_ _} ↦ induce_adj.symm
 
 @[simp] theorem isoInduceUniv_apply (D : Digraph V) (v : (Set.univ : Set V)) :
-    D.isoInduceUniv v = v.1 := rfl
+    D.isoInduceUniv v = v.val := rfl
 
 @[simp] theorem isoInduceUniv_symm_apply (D : Digraph V) (v : V) :
     D.isoInduceUniv.symm v = ⟨v, Set.mem_univ v⟩ := rfl
@@ -78,13 +83,13 @@ def isoInduceUniv (D : Digraph V) : (D.induce Set.univ).Iso D where
 /-- Canonical isomorphism between `(D.induce S).induce T` and `D.induce (Subtype.val '' T)`. -/
 noncomputable def isoInduceInduce (D : Digraph V) (S : Set V) (T : Set S) :
     ((D.induce S).induce T).Iso (D.induce (Subtype.val '' T)) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
   invFun y :=
-    let x := Classical.choose y.2
-    let hx := Classical.choose_spec y.2
-    have hxS : y.1 ∈ S := hx.2 ▸ x.2
-    have heq : x = ⟨y.1, hxS⟩ := Subtype.ext hx.2
-    ⟨⟨y.1, hxS⟩, heq ▸ hx.1⟩
+    let x := Classical.choose y.property
+    let hx := Classical.choose_spec y.property
+    have hxS : y.val ∈ S := hx.2 ▸ x.property
+    have heq : x = ⟨y.val, hxS⟩ := Subtype.ext hx.2
+    ⟨⟨y.val, hxS⟩, heq ▸ hx.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by intro _ _; simp only [induce_adj]; rfl
@@ -92,13 +97,13 @@ noncomputable def isoInduceInduce (D : Digraph V) (S : Set V) (T : Set S) :
 /-- Induced subdigraph isomorphism along a graph isomorphism `φ : D.Iso E`. -/
 def Iso.induceImage {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (S : Set V) :
     (D.induce S).Iso (E.induce (φ '' S)) where
-  toFun x := ⟨φ x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨φ.symm y.1, by
-    obtain ⟨x, hx, hxy⟩ := y.2
+  toFun x := ⟨φ x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨φ.symm y.val, by
+    obtain ⟨x, hx, hxy⟩ := y.property
     rw [← hxy, φ.symm_apply_apply]
     exact hx⟩
-  left_inv x := Subtype.ext (φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (φ.apply_symm_apply y.val)
   map_rel_iff' := by intro _ _; simp only [induce_adj]; exact φ.map_rel_iff
 
 /-- A vertex subset `K : Set V` is a kernel of `D` if `K` is independent and every vertex in `V`
@@ -168,7 +173,7 @@ theorem IsKernelSet.insert_isSink {D : Digraph V} {v : V} (hv_loop : ¬ D.Adj v 
   refine ⟨?_, fun u ↦ ?_⟩
   · rw [isIndepSet_insert_iff]
     refine ⟨hv_loop, IsIndepSet.induce_iff.mp hK.isIndepSet, fun w ⟨y, _, hyw⟩ ↦ ?_⟩
-    exact ⟨fun hvw ↦ hv w hvw, fun hwv ↦ y.2 (hyw ▸ (closedInNeighborSet_singleton_eq D v ▸
+    exact ⟨fun hvw ↦ hv w hvw, fun hwv ↦ y.property (hyw ▸ (closedInNeighborSet_singleton_eq D v ▸
       mem_closedInNeighborhood_of_adj hwv))⟩
   · by_cases hu : u ∈ D.closedInNeighborSet {v}
     · rw [mem_closedInNeighborSet_iff] at hu
@@ -177,7 +182,7 @@ theorem IsKernelSet.insert_isSink {D : Digraph V} {v : V} (hv_loop : ¬ D.Adj v 
       · exact .inr ⟨v, .inl rfl, (Set.mem_singleton_iff.mp hw) ▸ huw⟩
     · rcases (isKernelSet_iff_forall.mp hK).2 ⟨u, hu⟩ with h1 | ⟨y, hy, huy⟩
       · exact .inl (.inr ⟨⟨u, hu⟩, h1, rfl⟩)
-      · exact .inr ⟨y.1, .inr ⟨y, hy, rfl⟩, induce_adj.mp huy⟩
+      · exact .inr ⟨y.val, .inr ⟨y, hy, rfl⟩, induce_adj.mp huy⟩
 
 /-- Every tournament kernel is a singleton `{q}` whose member has no outgoing arcs (`D.IsSink q`).
 -/
@@ -229,7 +234,7 @@ theorem IsKernelPerfect.isLoopless {D : Digraph V} (h : D.IsKernelPerfect) : D.I
   obtain ⟨K, hK⟩ := h {v}
   have : Nonempty ({v} : Set V) := ⟨⟨v, rfl⟩⟩
   obtain ⟨x, hx⟩ := hK.nonempty
-  have hx' : v = x.1 := x.2.symm
+  have hx' : v = x.val := x.property.symm
   rw [hx'] at hv
   exact hK.isIndepSet.not_adj_self hx (induce_adj.mpr hv)
 
@@ -282,7 +287,7 @@ theorem IsIndepSet.isKernelPerfect_induce {D : Digraph V} {I : Set V} (hI : D.Is
     (D.induce I).IsKernelPerfect := fun _ ↦ by
   refine ⟨Set.univ, isKernelSet_iff_sdiff.mpr ⟨?_, fun u hu ↦ (hu (Set.mem_univ u)).elim⟩⟩
   intro x _ y _ hadj
-  exact hI x.1.2 y.1.2 (induce_adj.mp (induce_adj.mp hadj))
+  exact hI x.val.property y.val.property (induce_adj.mp (induce_adj.mp hadj))
 
 /-- A vertex subset `P : Set V` is a kernel-perfect set in `D` if `D.induce P` is kernel-perfect.
 -/
@@ -300,14 +305,14 @@ lemma isKernelPerfectSet_def (D : Digraph V) (P : Set V) :
   D.isoInduceUniv.isKernelPerfect_iff
 
 @[simp] theorem isKernelPerfectSet_empty (D : Digraph V) : D.IsKernelPerfectSet ∅ := fun _ ↦
-  ⟨∅, isKernelSet_empty_iff.mpr ⟨fun x ↦ isEmptyElim x.1⟩⟩
+  ⟨∅, isKernelSet_empty_iff.mpr ⟨fun x ↦ isEmptyElim x.val⟩⟩
 
 /-- Subsets of kernel-perfect sets are kernel-perfect. -/
 theorem IsKernelPerfectSet.mono {D : Digraph V} {P₁ P₂ : Set V} (hsub : P₁ ⊆ P₂)
     (h : D.IsKernelPerfectSet P₂) : D.IsKernelPerfectSet P₁ := by
-  let φ : (D.induce P₁).Iso ((D.induce P₂).induce {x : P₂ | x.1 ∈ P₁}) :=
-    { toFun := fun x ↦ ⟨⟨x.1, hsub x.2⟩, x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, y.2⟩
+  let φ : (D.induce P₁).Iso ((D.induce P₂).induce {x : P₂ | x.val ∈ P₁}) :=
+    { toFun := fun x ↦ ⟨⟨x.val, hsub x.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by intro _ _; simp only [induce_adj]; rfl }
@@ -348,9 +353,9 @@ theorem IsKernelPerfectSet.insert_no_outAdj {D : Digraph V} {P : Set V}
     have hv₀_sink : ((D.induce (insert v P)).induce T).IsSink v₀ := by
       intro x hx
       rw [induce_adj, induce_adj] at hx
-      rcases x.1.2 with hxEq | hxP
+      rcases x.val.property with hxEq | hxP
       · rw [hxEq] at hx; exact hv_loop hx
-      · exact hno x.1.1 hxP hx
+      · exact hno x.val.val hxP hx
     let U : Set T := (((D.induce (insert v P)).induce T).closedInNeighborSet {v₀})ᶜ
     have hU_sub : Subtype.val '' (Subtype.val '' U) ⊆ P := by
       rintro z ⟨⟨y, hyP⟩, ⟨⟨⟨w, hw⟩, hwT⟩, hwU, hwy⟩, hyz⟩
@@ -370,7 +375,7 @@ theorem IsKernelPerfectSet.insert_no_outAdj {D : Digraph V} {P : Set V}
       ((Iso.isKernelSet_image_iff (φ := ψ.symm)).mpr hK_U).insert_isSink hv₀_loop hv₀_sink⟩
   · have hT_sub : Subtype.val '' T ⊆ P := by
       rintro z ⟨x, hxT, rfl⟩
-      exact x.2.resolve_left fun hzx ↦ hvT ⟨x, hxT, hzx⟩
+      exact x.property.resolve_left fun hzx ↦ hvT ⟨x, hxT, hzx⟩
     have hT_kp : D.IsKernelPerfectSet (Subtype.val '' T) := hP.mono hT_sub
     let ψ : ((D.induce (insert v P)).induce T).Iso (D.induce (Subtype.val '' T)) :=
       D.isoInduceInduce (insert v P) T
@@ -546,13 +551,13 @@ theorem exists_isKernelSet_of_forall_isCycle_even [Finite V] {D : Digraph V}
         rw [mem_closedInNeighborSet_iff]
         rcases (isKernelSet_iff_forall.mp hKS).2 ⟨x, hxS⟩ with hxK | ⟨y, hyK, hxy⟩
         · exact .inl ⟨⟨x, hxS⟩, hxK, rfl⟩
-        · exact .inr ⟨y.1, ⟨y, hyK, rfl⟩, induce_adj.mp hxy⟩
+        · exact .inr ⟨y.val, ⟨y, hyK, rfl⟩, induce_adj.mp hxy⟩
       have hcard : Nat.card U < n := by
         subst hn
         rw [Nat.card_coe_set_eq, ← Set.ncard_univ]
         obtain ⟨k₀, hk₀⟩ := hKS.nonempty
-        have hk₁ : k₀.1 ∉ U := fun h ↦ Set.disjoint_left.mp hSU k₀.2 h
-        exact Set.ncard_lt_ncard (Set.ssubset_univ_iff.mpr fun hU ↦ hk₁ (hU ▸ Set.mem_univ k₀.1))
+        have hk₁ : k₀.val ∉ U := fun h ↦ Set.disjoint_left.mp hSU k₀.property h
+        exact Set.ncard_lt_ncard (Set.ssubset_univ_iff.mpr fun hU ↦ hk₁ (hU ▸ Set.mem_univ k₀.val))
       let φU : (D.induce U).Hom D := ⟨Subtype.val, fun h ↦ induce_adj.mp h⟩
       have hevenU := even_length_of_hom_injective φU Subtype.val_injective heven
       obtain ⟨KU, hKU⟩ := ih (Nat.card U) hcard hevenU rfl
@@ -561,8 +566,8 @@ theorem exists_isKernelSet_of_forall_isCycle_even [Finite V] {D : Digraph V}
         rcases hx with hx₁ | ⟨x', hx', rfl⟩ <;> rcases hy with hy₁ | ⟨y', hy', rfl⟩
         · exact (IsIndepSet.induce_iff.mp hKS.isIndepSet) hx₁ hy₁ hxy
         · obtain ⟨x₀, -, rfl⟩ := hx₁
-          exact Set.disjoint_left.mp hSU (hS_sink.mem_carrier_of_adj x₀.2 hxy) y'.2
-        · exact x'.2 (mem_closedInNeighborSet_iff.mpr (.inr ⟨y, hy₁, hxy⟩))
+          exact Set.disjoint_left.mp hSU (hS_sink.mem_carrier_of_adj x₀.property hxy) y'.property
+        · exact x'.property (mem_closedInNeighborSet_iff.mpr (.inr ⟨y, hy₁, hxy⟩))
         · exact (IsIndepSet.induce_iff.mp hKU.isIndepSet) ⟨x', hx', rfl⟩ ⟨y', hy', rfl⟩ hxy
       · by_cases hu : u ∈ D.closedInNeighborSet K₁
         · rw [mem_closedInNeighborSet_iff] at hu
@@ -571,7 +576,7 @@ theorem exists_isKernelSet_of_forall_isCycle_even [Finite V] {D : Digraph V}
           · exact .inr ⟨v, .inl hv, huv⟩
         · rcases (isKernelSet_iff_forall.mp hKU).2 ⟨u, hu⟩ with huU | ⟨y, hy, huy⟩
           · exact .inl (.inr ⟨⟨u, hu⟩, huU, rfl⟩)
-          · exact .inr ⟨y.1, .inr ⟨y, hy, rfl⟩, induce_adj.mp huy⟩
+          · exact .inr ⟨y.val, .inr ⟨y, hy, rfl⟩, induce_adj.mp huy⟩
 
 /-- **Richardson's Theorem (hereditary form)**: every finite digraph without odd directed cycles
 is kernel-perfect. -/
@@ -607,13 +612,13 @@ theorem isKernelPerfectSet_union_of_isIndepSet [Finite V] {D : Digraph V} {I₁ 
     (h₁ : D.IsIndepSet I₁) (h₂ : D.IsIndepSet I₂) : D.IsKernelPerfectSet (I₁ ∪ I₂) := by
   classical
   refine isKernelPerfect_of_forall_isCycle_even fun s c _ ↦
-    even_closed_walk_of_two_coloring (fun x ↦ decide (x.1 ∈ I₁)) (fun u v huv ↦ ?_) c
+    even_closed_walk_of_two_coloring (fun x ↦ decide (x.val ∈ I₁)) (fun u v huv ↦ ?_) c
   rw [induce_adj] at huv
-  by_cases hu : u.1 ∈ I₁ <;> by_cases hv : v.1 ∈ I₁
+  by_cases hu : u.val ∈ I₁ <;> by_cases hv : v.val ∈ I₁
   · exact (h₁ hu hv huv).elim
   · simp [hu, hv]
   · simp [hu, hv]
-  · exact (h₂ (u.2.resolve_left hu) (v.2.resolve_left hv) huv).elim
+  · exact (h₂ (u.property.resolve_left hu) (v.property.resolve_left hv) huv).elim
 
 end RichardsonAndBipartite
 
@@ -658,8 +663,8 @@ theorem IsLoopless.exists_isQuasiKernel_of_isKernelPerfectSet [Finite V] {D : Di
   let P₀ : Set U₀ := Subtype.val ⁻¹' P
   have hP₀_kp : D'.IsKernelPerfectSet P₀ := by
     let φ : (D'.induce P₀).Iso (D.induce P) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, hPU₀ y.2⟩, y.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, hPU₀ y.property⟩, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := by intro _ _; dsimp only [D']; simp only [induce_adj]; rfl }
@@ -681,7 +686,7 @@ theorem IsLoopless.exists_isQuasiKernel_of_isKernelPerfectSet [Finite V] {D : Di
     have hxF : x ∉ F := fun h ↦ hx (mem_closedInNeighborSet_iff.mpr (.inl h))
     have hkp_ins : D'.IsKernelPerfectSet (insert x F : Finset U₀) := by
       rw [Finset.coe_insert]
-      exact hkpF.insert_no_outAdj (induce_adj.not.mpr (hD x.1)) hno
+      exact hkpF.insert_no_outAdj (induce_adj.not.mpr (hD x.val)) hno
     have hmem_ins : insert x F ∈ family := Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       hsubF.trans (by simp [Finset.coe_insert]), hkp_ins⟩
     have hcard_lt : F.card < (insert x F).card := by simp [Finset.card_insert_of_notMem hxF]
@@ -690,12 +695,12 @@ theorem IsLoopless.exists_isQuasiKernel_of_isKernelPerfectSet [Finite V] {D : Di
   let Q : Set V := Subtype.val '' (Subtype.val '' Q_F)
   have hQF_sub : Q ⊆ U₀ := by
     rintro _ ⟨x, ⟨_, -, _⟩, rfl⟩
-    exact x.2
-  have hPF_mem : ∀ z ∈ (F : Set U₀), z.1 ∈ D.closedInNeighborSet Q := fun z hz ↦ by
+    exact x.property
+  have hPF_mem : ∀ z ∈ (F : Set U₀), z.val ∈ D.closedInNeighborSet Q := fun z hz ↦ by
     rcases (isKernelSet_iff_forall.mp hQ_F).2 ⟨z, hz⟩ with hzQ | ⟨w, hwQ, hzw⟩
     · exact mem_closedInNeighborSet_iff.mpr (.inl ⟨z, ⟨⟨z, hz⟩, hzQ, rfl⟩, rfl⟩)
     · exact mem_closedInNeighborSet_iff.mpr
-        (.inr ⟨w.1.1, ⟨w.1, ⟨w, hwQ, rfl⟩, rfl⟩, induce_adj.mp (induce_adj.mp hzw)⟩)
+        (.inr ⟨w.val.val, ⟨w.val, ⟨w, hwQ, rfl⟩, rfl⟩, induce_adj.mp (induce_adj.mp hzw)⟩)
   refine ⟨Q, isQuasiKernel_iff_forall.mpr ⟨?_, fun u ↦ ?_⟩, fun p hp ↦ ?_,
     Set.disjoint_left.mpr fun q hq hqN ↦ hQF_sub hq hqN⟩
   · have hQ_F_indep : D'.IsIndepSet (Subtype.val '' Q_F) :=
@@ -712,8 +717,8 @@ theorem IsLoopless.exists_isQuasiKernel_of_isKernelPerfectSet [Finite V] {D : Di
       · have hzQ := hPF_mem z hzF
         rw [mem_closedInNeighborSet_iff] at hzQ
         rcases hzQ with hzQ' | ⟨w, hwQ, hzw⟩
-        · exact .inr (.inl ⟨z.1, hzQ', induce_adj.mp huz⟩)
-        · exact .inr (.inr ⟨z.1, induce_adj.mp huz, w, hwQ, hzw⟩)
+        · exact .inr (.inl ⟨z.val, hzQ', induce_adj.mp huz⟩)
+        · exact .inr (.inr ⟨z.val, induce_adj.mp huz, w, hwQ, hzw⟩)
     · simp only [U₀, Set.mem_compl_iff, not_not, mem_openInNeighborSet_iff] at hu
       obtain ⟨-, p, hpP, hup⟩ := hu
       have hpF : (⟨p, hPU₀ hpP⟩ : U₀) ∈ (F : Set U₀) := hsubF hpP

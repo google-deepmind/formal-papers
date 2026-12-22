@@ -9,7 +9,7 @@ import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 
 /-!
@@ -19,7 +19,7 @@ This module constructs the unique mild Carathéodory flow $U$ associated to an i
 linear evolution family $T$ satisfying $\|T(t, s)\| \le K e^{a |t - s|}$ and a globally Lipschitz
 $C^0$-Carathéodory nonlinearity $g : \mathbb{R} \to E \to E$, and proves:
 
-- two-sided Grönwall inequality and uniqueness for mild Carathéodory solutions;
+- uniqueness for mild Carathéodory solutions via two-sided Grönwall estimates;
 - existence, cocycle property, continuity, and uniqueness of the global mild Carathéodory flow;
 - agreement of mild flows on regions where two nonlinearities coincide;
 - uniform exponential Lipschitz estimate
@@ -35,44 +35,6 @@ namespace Dynamics
 section FlowExistence
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Two-sided Grönwall inequality on $[c, d]$ around $s \in [c, d]$ for a continuous nonnegative
-function $\varphi$ satisfying $\varphi(\tau) \le \delta + L \left|\int_s^\tau \varphi(r)\,dr\right|$
-for all $\tau \in [c, d]$. -/
-public lemma flatConj_gronwall_two_sided {φ : ℝ → ℝ} {c d s δ L : ℝ} (hs : s ∈ Icc c d)
-    (hφ_cont : ContinuousOn φ (Icc c d)) (hφ_nn : ∀ τ ∈ Icc c d, 0 ≤ φ τ)
-    (hL : 0 ≤ L) (hineq : ∀ τ ∈ Icc c d, φ τ ≤ δ + L * |∫ r in s..τ, φ r|) :
-    ∀ τ ∈ Icc c d, φ τ ≤ δ * Real.exp (L * |τ - s|) := by
-  intro τ hτ
-  rcases le_total s τ with hsτ | hτs
-  · rw [abs_of_nonneg (sub_nonneg.mpr hsτ)]
-    have hsub : Icc s τ ⊆ Icc c d := Icc_subset_Icc hs.1 hτ.2
-    refine TauCeti.le_mul_exp_of_le_add_mul_integral (hφ_cont.mono hsub) hL ?_ τ
-      ⟨hsτ, le_rfl⟩
-    intro r hr
-    have hint_nn : 0 ≤ ∫ u in s..r, φ u :=
-      intervalIntegral.integral_nonneg hr.1 fun u hu ↦ hφ_nn u (hsub ⟨hu.1, hu.2.trans hr.2⟩)
-    have h1 := hineq r (hsub hr)
-    rwa [abs_of_nonneg hint_nn] at h1
-  · rw [abs_of_nonpos (sub_nonpos.mpr hτs), neg_sub]
-    have hle := TauCeti.le_mul_exp_of_le_add_mul_integral (φ := fun u ↦ φ (-u))
-      (a := -s) (b := -τ) (c := δ) (K := L)
-      (hφ_cont.comp continuous_neg.continuousOn fun u hu ↦
-        ⟨by linarith [hτ.1, hu.2], by linarith [hu.1, hs.2]⟩)
-      hL ?_ (-τ) ⟨neg_le_neg hτs, le_rfl⟩
-    · rw [neg_neg, neg_sub_neg] at hle; exact hle
-    · intro u hu
-      have hmu : -u ∈ Icc c d := ⟨by linarith [hτ.1, hu.2], by linarith [hu.1, hs.2]⟩
-      have h1 := hineq (-u) hmu
-      have hint_eq : ∫ r in s..(-u), φ r = - ∫ r in (-s)..u, φ (-r) := by
-        rw [intervalIntegral.integral_comp_neg (a := -s) (b := u) (f := φ), neg_neg]
-        exact intervalIntegral.integral_symm (-u) s
-      have hint_nn : 0 ≤ ∫ r in (-s)..u, φ (-r) :=
-        intervalIntegral.integral_nonneg hu.1 fun r hr ↦
-          hφ_nn (-r) ⟨by linarith [hτ.1, hr.2, hu.2], by linarith [hu.1, hr.1, hs.2]⟩
-      rw [hint_eq, abs_neg, abs_of_nonneg hint_nn] at h1
-      exact h1
 
 omit [FiniteDimensional ℝ E] in
 /-- Two continuous curves on `uIcc s t` solving the mild equation for `(T, g)` from the same
@@ -91,10 +53,9 @@ public theorem flatConj_eqOn_mild_of_lipschitz {T : ℝ → ℝ → E →L[ℝ] 
   set c := min s t; set d := max s t
   have hKc : 0 ≤ max K 0 * Real.exp (max a 0 * (d - c)) := by positivity
   have hKL : 0 ≤ max K 0 * Real.exp (max a 0 * (d - c)) * L := by positivity
-  have hφ : ∀ τ ∈ Icc c d, ‖u₁ τ - u₂ τ‖ ≤
-      0 * Real.exp (max K 0 * Real.exp (max a 0 * (d - c)) * L * |τ - s|) := by
-    refine flatConj_gronwall_two_sided left_mem_uIcc (hu₁_cont.sub hu₂_cont).norm
-      (fun _ _ ↦ norm_nonneg _) hKL fun τ hτ ↦ ?_
+  have hineq : ∀ τ ∈ Icc c d, ‖u₁ τ - u₂ τ‖ ≤
+      0 + |∫ r in s..τ, max K 0 * Real.exp (max a 0 * (d - c)) * L * ‖u₁ r - u₂ r‖| := by
+    intro τ hτ
     rw [zero_add, hu₁_eq τ hτ, hu₂_eq τ hτ, hs_eq, add_sub_add_left_eq_sub,
       ← intervalIntegral.integral_sub (hu₁_int τ hτ) (hu₂_int τ hτ)]
     have hsub : uIcc s τ ⊆ Icc c d := uIcc_subset_uIcc left_mem_uIcc hτ
@@ -125,10 +86,15 @@ public theorem flatConj_eqOn_mild_of_lipschitz {T : ℝ → ℝ → E →L[ℝ] 
         _ ≤ (max K 0 * Real.exp (max a 0 * (d - c))) * (L * ‖u₁ r - u₂ r‖) :=
             mul_le_mul hTr (hr (u₁ r) (u₂ r)) (norm_nonneg _) hKc
         _ = max K 0 * Real.exp (max a 0 * (d - c)) * L * ‖u₁ r - u₂ r‖ := by ring
-    refine (intervalIntegral.norm_integral_le_abs_of_norm_le hae hmaj_int).trans_eq ?_
-    rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hKL]
+    exact intervalIntegral.norm_integral_le_abs_of_norm_le hae hmaj_int
   intro τ hτ
-  have h0 := hφ τ hτ
+  have hsub : uIcc s τ ⊆ Icc c d := uIcc_subset_uIcc left_mem_uIcc hτ
+  have h0 := TauCeti.le_mul_exp_abs_integral_of_le_add_abs_integral_mul
+    (u := fun r ↦ ‖u₁ r - u₂ r‖) (β := fun _ ↦ max K 0 * Real.exp (max a 0 * (d - c)) * L)
+    (t₀ := s) (t := τ) (α := 0)
+    integrableOn_const (Eventually.of_forall fun _ ↦ hKL)
+    (((hu₁_cont.sub hu₂_cont).norm.mono hsub).integrableOn_Icc.const_mul _)
+    (fun _ _ ↦ norm_nonneg _) (fun r hr ↦ hineq r (hsub hr))
   rw [zero_mul] at h0
   exact sub_eq_zero.mp (norm_le_zero_iff.mp h0)
 
@@ -220,9 +186,20 @@ public theorem flatConj_norm_sub_le_exp_of_mild {T : ℝ → ℝ → E →L[ℝ]
                   |∫ r in s..τ, φ r| := by ring
             _ = K * ‖u₁ s - u₂ s‖ + (K * L) * |∫ r in s..τ, φ r| := by
                 simp only [hexp_cancel, mul_one]
-  have hgr := flatConj_gronwall_two_sided left_mem_uIcc hφ_cont hφ_nn (mul_nonneg hK hL) hineq
   intro τ hτ
-  have h1 := mul_le_mul_of_nonneg_left (hgr τ hτ) (Real.exp_pos (a * |τ - s|)).le
+  have hsub : uIcc s τ ⊆ uIcc s t := uIcc_subset_uIcc left_mem_uIcc hτ
+  have hgr : φ τ ≤ K * ‖u₁ s - u₂ s‖ * Real.exp (K * L * |τ - s|) := by
+    have hgr0 := TauCeti.le_mul_exp_abs_integral_of_le_add_abs_integral_mul
+      (u := φ) (β := fun _ ↦ K * L) (t₀ := s) (t := τ) (α := K * ‖u₁ s - u₂ s‖)
+      integrableOn_const (Eventually.of_forall fun _ ↦ mul_nonneg hK hL)
+      ((hφ_cont.mono hsub).integrableOn_Icc.const_mul _)
+      (fun r hr ↦ hφ_nn r (hsub hr))
+      (fun r hr ↦ by
+        rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg (mul_nonneg hK hL)]
+        exact hineq r (hsub hr))
+    simpa [intervalIntegral.integral_const, smul_eq_mul, abs_mul,
+      abs_of_nonneg hK, abs_of_nonneg hL, mul_comm, mul_assoc] using hgr0
+  have h1 := mul_le_mul_of_nonneg_left hgr (Real.exp_pos (a * |τ - s|)).le
   have hexp_c : Real.exp (a * |τ - s|) * Real.exp (-a * |τ - s|) = 1 := by
     rw [← Real.exp_add, show a * |τ - s| + -a * |τ - s| = 0 by ring, Real.exp_zero]
   have hexp_s : Real.exp (a * |τ - s|) * Real.exp (K * L * |τ - s|) =
@@ -287,7 +264,7 @@ private noncomputable def anchoredPicardNext {T : ℝ → ℝ → E →L[ℝ] E}
     have hprim := intervalIntegral.continuousOn_primitive_interval' hI.intervalIntegrable
       (by rwa [uIcc_of_le hcd])
     rw [uIcc_of_le hcd] at hprim
-    exact (continuousOn_const.add hprim).comp_continuous continuous_subtype_val Subtype.prop
+    exact (continuousOn_const.add hprim).comp_continuous continuous_subtypeVal Subtype.prop
 
 private lemma anchoredPicardNext_apply {T : ℝ → ℝ → E →L[ℝ] E}
     (hT : IsInvertibleWholeLineEvol T) {g : ℝ → E → E}
@@ -313,7 +290,7 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
     (n : ℕ) (v w : C(Icc c d, E)) (τ : Icc c d) :
     dist (((anchoredPicardNext hT hg_meas hg_cont hL hg_bd hcd hs x)^[n]) v τ)
          (((anchoredPicardNext hT hg_meas hg_cont hL hg_bd hcd hs x)^[n]) w τ) ≤
-      ((K ^ 2 * Real.exp (2 * a * (d - c)) * L) * |τ.1 - s|) ^ n /
+      ((K ^ 2 * Real.exp (2 * a * (d - c)) * L) * |τ.val - s|) ^ n /
         (Nat.factorial n : ℝ) * dist v w := by
   set Λ : ℝ := K ^ 2 * Real.exp (2 * a * (d - c)) * L
   have hΛ_nn : 0 ≤ Λ := by positivity
@@ -324,10 +301,10 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
     set W := ((anchoredPicardNext hT hg_meas hg_cont hL hg_bd hcd hs x)^[n]) w
     have hTr_cont : Continuous (fun r ↦ T r s) := flatConj_continuous_evol_fst hT s
     have hs_u : s ∈ uIcc c d := by rwa [uIcc_of_le hcd]
-    have hτ_u : τ.1 ∈ uIcc c d := by
+    have hτ_u : τ.val ∈ uIcc c d := by
       rw [uIcc_of_le hcd]
-      exact τ.2
-    have hsub : uIcc s τ.1 ⊆ Icc c d := by
+      exact τ.property
+    have hsub : uIcc s τ.val ⊆ Icc c d := by
       simpa only [uIcc_of_le hcd] using uIcc_subset_uIcc hs_u hτ_u
     have hInt : ∀ U : C(Icc c d, E), IntervalIntegrable
         (fun r ↦ T s r (g r (T r s (IccExtend hcd U r)))) volume s τ := fun U ↦
@@ -337,7 +314,7 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
     rw [iterate_succ_apply', iterate_succ_apply', dist_eq_norm,
       anchoredPicardNext_apply, anchoredPicardNext_apply, add_sub_add_left_eq_sub,
       ← intervalIntegral.integral_sub (hInt V) (hInt W)]
-    have hae : ∀ᵐ r ∂volume.restrict (Ι s τ.1),
+    have hae : ∀ᵐ r ∂volume.restrict (Ι s τ.val),
         ‖T s r (g r (T r s (IccExtend hcd V r))) -
             T s r (g r (T r s (IccExtend hcd W r)))‖ ≤
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) := by
@@ -375,17 +352,17 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
                   rw [← Real.exp_add]; congr 1; ring]
               ring
     have hmaj_int : IntervalIntegrable
-        (fun r ↦ Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w)) volume s τ.1 :=
+        (fun r ↦ Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w)) volume s τ.val :=
       (Continuous.intervalIntegrable (by fun_prop) _ _)
     refine (intervalIntegral.norm_integral_le_abs_of_norm_le hae hmaj_int).trans ?_
-    rcases le_total s τ.1 with hsτ | hτs
-    · have hnn : 0 ≤ ∫ r in s..τ.1,
+    rcases le_total s τ.val with hsτ | hτs
+    · have hnn : 0 ≤ ∫ r in s..τ.val,
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) :=
         intervalIntegral.integral_nonneg hsτ fun r _ ↦ by positivity
       rw [abs_of_nonneg hnn]
-      have hcongr : ∫ r in s..τ.1,
+      have hcongr : ∫ r in s..τ.val,
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) =
-          Λ ^ (n + 1) * dist v w / (Nat.factorial n : ℝ) * ∫ r in s..τ.1, (r - s) ^ n := by
+          Λ ^ (n + 1) * dist v w / (Nat.factorial n : ℝ) * ∫ r in s..τ.val, (r - s) ^ n := by
         rw [← intervalIntegral.integral_const_mul]
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
         rw [uIcc_of_le hsτ] at hr
@@ -395,19 +372,19 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
         sub_self, zero_pow n.succ_ne_zero, sub_zero, abs_of_nonneg (sub_nonneg.mpr hsτ),
         Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
       refine le_of_eq ?_
-      rw [mul_pow Λ (τ.1 - s) (n + 1)]
+      rw [mul_pow Λ (τ.val - s) (n + 1)]
       field_simp
-    · have hsym : ∫ r in s..τ.1,
+    · have hsym : ∫ r in s..τ.val,
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) =
-          - ∫ r in τ.1..s, Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) :=
-        intervalIntegral.integral_symm τ.1 s
-      have hnn : 0 ≤ ∫ r in τ.1..s,
+          - ∫ r in τ.val..s, Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) :=
+        intervalIntegral.integral_symm τ.val s
+      have hnn : 0 ≤ ∫ r in τ.val..s,
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) :=
         intervalIntegral.integral_nonneg hτs fun r _ ↦ by positivity
       rw [hsym, abs_neg, abs_of_nonneg hnn]
-      have hcongr : ∫ r in τ.1..s,
+      have hcongr : ∫ r in τ.val..s,
           Λ * ((Λ * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist v w) =
-          Λ ^ (n + 1) * dist v w / (Nat.factorial n : ℝ) * ∫ r in τ.1..s, (s - r) ^ n := by
+          Λ ^ (n + 1) * dist v w / (Nat.factorial n : ℝ) * ∫ r in τ.val..s, (s - r) ^ n := by
         rw [← intervalIntegral.integral_const_mul]
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
         rw [uIcc_of_le hτs] at hr
@@ -417,7 +394,7 @@ private lemma dist_iterate_anchoredPicardNext_le {T : ℝ → ℝ → E →L[ℝ
         sub_self, zero_pow n.succ_ne_zero, sub_zero, abs_of_nonpos (sub_nonpos.mpr hτs),
         neg_sub, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
       refine le_of_eq ?_
-      rw [mul_pow Λ (s - τ.1) (n + 1)]
+      rw [mul_pow Λ (s - τ.val) (n + 1)]
       field_simp
 
 private lemma exists_contractingWith_iterate_anchoredPicardNext {T : ℝ → ℝ → E →L[ℝ] E}
@@ -445,8 +422,8 @@ private lemma exists_contractingWith_iterate_anchoredPicardNext {T : ℝ → ℝ
   intro τ
   refine (dist_iterate_anchoredPicardNext_le hT hK ha hbound hg_meas hg_cont hL hg_bd hg_lip
     hcd hs x n v w τ).trans ?_
-  have hdist : |τ.1 - s| ≤ d - c :=
-    abs_sub_le_iff.mpr ⟨by linarith [τ.2.2, hs.1], by linarith [τ.2.1, hs.2]⟩
+  have hdist : |τ.val - s| ≤ d - c :=
+    abs_sub_le_iff.mpr ⟨by linarith [τ.property.2, hs.1], by linarith [τ.property.1, hs.2]⟩
   gcongr
 
 /-- Existence of a continuous solution on `[c, d]` to the mild equation

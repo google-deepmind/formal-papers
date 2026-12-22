@@ -289,11 +289,13 @@ $\mu : G \to G$ for $N$. -/
 def groupPentagonEquivNormalTransversal :
     {θ : G → G → G // YangBaxter.IsPentagonTheta θ} ≃
       {p : Subgroup G × (G → G) // p.1.Normal ∧ IsGroupTransversal p.1 p.2 ∧ p.2 1 = 1} where
-  toFun θ := ⟨(YangBaxter.thetaOneKer θ.2, θ.1 1),
-    ⟨YangBaxter.instNormalThetaOneKer θ.2, isGroupTransversal_theta_one θ.2, θ.2.apply_one 1⟩⟩
-  invFun p := ⟨YangBaxter.groupTheta p.1.2,
-    @isPentagonTheta_groupTheta_of_isGroupTransversal G _ p.1.1 p.2.1 p.1.2 p.2.2.1⟩
-  left_inv θ := Subtype.ext θ.2.eq_groupTheta_one.symm
+  toFun θ := ⟨(YangBaxter.thetaOneKer θ.property, θ.val 1),
+    ⟨YangBaxter.instNormalThetaOneKer θ.property, isGroupTransversal_theta_one θ.property,
+        θ.property.apply_one 1⟩⟩
+  invFun p := ⟨YangBaxter.groupTheta p.val.2,
+    @isPentagonTheta_groupTheta_of_isGroupTransversal G _ p.val.1 p.property.1 p.val.2
+        p.property.2.1⟩
+  left_inv θ := Subtype.ext θ.property.eq_groupTheta_one.symm
   right_inv p := by
     rcases p with ⟨⟨N, μ⟩, hN, hμ, hμ1⟩
     exact Subtype.ext (Prod.ext
@@ -303,12 +305,13 @@ def groupPentagonEquivNormalTransversal :
 @[simp, grind =]
 theorem groupPentagonEquivNormalTransversal_apply
     (θ : {θ : G → G → G // YangBaxter.IsPentagonTheta θ}) :
-    (groupPentagonEquivNormalTransversal G θ).1 = (YangBaxter.thetaOneKer θ.2, θ.1 1) := by rfl
+    (groupPentagonEquivNormalTransversal G θ).val =
+        (YangBaxter.thetaOneKer θ.property, θ.val 1) := by rfl
 
 @[simp, grind =]
 theorem groupPentagonEquivNormalTransversal_symm_apply
     (p : {p : Subgroup G × (G → G) // p.1.Normal ∧ IsGroupTransversal p.1 p.2 ∧ p.2 1 = 1}) :
-    ((groupPentagonEquivNormalTransversal G).symm p).1 = YangBaxter.groupTheta p.1.2 := by rfl
+    ((groupPentagonEquivNormalTransversal G).symm p).val = YangBaxter.groupTheta p.val.2 := by rfl
 
 end GroupClassification
 

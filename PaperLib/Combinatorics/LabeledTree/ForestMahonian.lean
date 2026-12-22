@@ -33,6 +33,11 @@ root labels. All results are proved under standard Lean axioms.
   `SimpleGraph.coinv_decoratedRootedForestMajInvEquiv`,
   `SimpleGraph.edgeLabel_decoratedRootedForestMajInvEquiv`,
   `SimpleGraph.rootLabel_decoratedRootedForestMajInvEquiv`.
+
+## References
+
+* John Irving, Amarpreet Rattan, *$k$-Factorizations of the full cycle and generalized Mahonian
+  statistics on $k$-forests*, arXiv:2110.13906 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,9 +62,9 @@ private lemma isTree_comap_equiv {V₁ V₂ : Type*} (e : V₂ ≃ V₁) {G : Si
   (comapIso e G).isTree_iff.mpr hG
 
 private def transportRF {V₁ V₂ : Type*} (e : V₁ ≃ V₂) (F : RF V₁) : RF V₂ :=
-  ⟨(F.1.1.comap e.symm, e.symm ⁻¹' F.1.2), F.2.map_iso (transportIso e F.1.1) <| by
+  ⟨(F.val.1.comap e.symm, e.symm ⁻¹' F.val.2), F.property.map_iso (transportIso e F.val.1) <| by
     ext x; simp only [Set.mem_image, Set.mem_preimage]
-    exact ⟨fun ⟨y, hy, hxy⟩ ↦ by subst hxy; change e.symm (e y) ∈ F.1.2; rwa [e.symm_apply_apply],
+    exact ⟨fun ⟨y, hy, hxy⟩ ↦ by subst hxy; change e.symm (e y) ∈ F.val.2; rwa [e.symm_apply_apply],
       fun hx ↦ ⟨e.symm x, hx, e.apply_symm_apply x⟩⟩⟩
 
 private lemma transportRF_refl {V : Type*} (F : RF V) : transportRF (Equiv.refl V) F = F :=
@@ -97,9 +102,9 @@ private lemma isChild_and_isAncestor_iso {V₁ V₂ : Type*} {F₁ : SimpleGraph
   exact ⟨fun u v ↦ by simp only [IsRootedForest.isChild_iff, hroots, hpar, φ.injective.eq_iff],
     fun u v ↦ by simp only [IsRootedForest.isAncestor_iff, hiter, φ.injective.eq_iff]⟩
 
-private lemma finRotate_val_of_lt {m : ℕ} {x : Fin (m + 1)} (hx : x.1 < m) :
-    (finRotate (m + 1) x).1 = x.1 + 1 := by
-  rw [show x = ⟨x.1, Nat.lt_succ_of_lt hx⟩ from rfl, finRotate_of_lt hx]
+private lemma finRotate_val_of_lt {m : ℕ} {x : Fin (m + 1)} (hx : x.val < m) :
+    (finRotate (m + 1) x).val = x.val + 1 := by
+  rw [show x = ⟨x.val, Nat.lt_succ_of_lt hx⟩ from rfl, finRotate_of_lt hx]
 
 private lemma finRotate_pow_zero {d : ℕ} :
     ∀ {k : ℕ} (hk : k < d + 1), (finRotate (d + 1) ^ k) 0 = ⟨k, hk⟩
@@ -112,7 +117,7 @@ private lemma finRotate_pow_zero {d : ℕ} :
 increases `IsRootedForest.maj` by `1`. -/
 theorem maj_cyclicShift_succ {m : ℕ} {T T' : SimpleGraph (Fin (m + 1))}
     (hT : T.IsTree) (hT' : T'.IsTree) (φ : T ≃g T')
-    (hφ : ∀ v, φ v = finRotate (m + 1) v) {r : Fin (m + 1)} (hr : r.1 < m) :
+    (hφ : ∀ v, φ v = finRotate (m + 1) v) {r : Fin (m + 1)} (hr : r.val < m) :
     (hT'.isRootedForest_singleton (finRotate (m + 1) r)).maj =
       (hT.isRootedForest_singleton r).maj + 1 := by
   let rot := finRotate (m + 1)
@@ -142,23 +147,23 @@ theorem maj_cyclicShift_succ {m : ℕ} {T T' : SimpleGraph (Fin (m + 1))}
   have hrot_z : rot z = 0 := finRotate_last
   have hrot_lt : ∀ {a b : Fin (m + 1)}, a ≠ z → b ≠ z → (rot a < rot b ↔ a < b) := by
     intro a b ha hb
-    have ha' : a.1 < m := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ a.2) (fun h ↦ ha (Fin.ext h))
-    have hb' : b.1 < m := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ b.2) (fun h ↦ hb (Fin.ext h))
+    have ha' : a.val < m := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ a.isLt) (fun h ↦ ha (Fin.ext h))
+    have hb' : b.val < m := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ b.isLt) (fun h ↦ hb (Fin.ext h))
     simp only [Fin.lt_def, finRotate_val_of_lt ha', finRotate_val_of_lt hb', rot]; omega
   have hLz' : hF'.leftHookLength (rot z) = 0 := by
     rw [hL_rot z]; convert Finset.sum_empty; ext v; simp [hrot_z]
   have hLz : hF.leftHookLength z = hF.hookLength z - 1 := by
     rw [hF.leftHookLength_def, hF.hookLength_eq_one_add_sum_children z]
     have hf : (hF.children z).filter (· < z) = hF.children z := Finset.filter_eq_self.mpr
-      fun v hv ↦ Nat.lt_of_le_of_ne (Nat.le_of_lt_succ v.2)
+      fun v hv ↦ Nat.lt_of_le_of_ne (Nat.le_of_lt_succ v.isLt)
         (fun h ↦ ((hF.mem_children z v).mp hv).ne.symm (Fin.ext h))
     rw [hf]; omega
   have hLpz' : hF'.leftHookLength (rot pz) = hF.hookLength z + hF.leftHookLength pz := by
     rw [hL_rot pz, hF.leftHookLength_def]
-    have hpz_lt : pz.1 < m :=
-      Nat.lt_of_le_of_ne (Nat.le_of_lt_succ pz.2) (fun h ↦ hpz_ne_z (Fin.ext h))
+    have hpz_lt : pz.val < m :=
+      Nat.lt_of_le_of_ne (Nat.le_of_lt_succ pz.isLt) (fun h ↦ hpz_ne_z (Fin.ext h))
     have hpos : 0 < rot pz := by rw [Fin.lt_def, finRotate_val_of_lt hpz_lt]; exact Nat.succ_pos _
-    have hnot : ¬ z < pz := by rw [Fin.lt_def]; change ¬ m < pz.1; omega
+    have hnot : ¬ z < pz := by rw [Fin.lt_def]; change ¬ m < pz.val; omega
     have hset : (hF.children pz).filter (fun v ↦ rot v < rot pz) =
         insert z ((hF.children pz).filter (· < pz)) := by
       ext v; simp only [Finset.mem_filter, Finset.mem_insert]
@@ -191,10 +196,10 @@ private lemma maj_singleton_congr {V : Type*} [Fintype V] [LinearOrder V]
 
 private lemma maj_eq_add_comap_finRotate_pow {d : ℕ} {T : SimpleGraph (Fin (d + 1))}
     (hT : T.IsTree) (r : Fin (d + 1)) :
-    (hT.isRootedForest_singleton r).maj = r.1 +
-      ((isTree_comap_equiv (finRotate (d + 1) ^ r.1) hT).isRootedForest_singleton 0).maj := by
+    (hT.isRootedForest_singleton r).maj = r.val +
+      ((isTree_comap_equiv (finRotate (d + 1) ^ r.val) hT).isRootedForest_singleton 0).maj := by
   let rot := finRotate (d + 1)
-  let T₀ := T.comap (rot ^ r.1); have hT₀ : T₀.IsTree := isTree_comap_equiv (rot ^ r.1) hT
+  let T₀ := T.comap (rot ^ r.val); have hT₀ : T₀.IsTree := isTree_comap_equiv (rot ^ r.val) hT
   have hstep : ∀ (k : ℕ) (hk : k < d + 1),
       ((isTree_comap_equiv (rot ^ k).symm hT₀).isRootedForest_singleton ⟨k, hk⟩).maj =
         k + (hT₀.isRootedForest_singleton 0).maj := by
@@ -220,12 +225,13 @@ private lemma maj_eq_add_comap_finRotate_pow {d : ℕ} {T : SimpleGraph (Fin (d 
       have hm := maj_cyclicShift_succ hGk hGk1 φ (fun _ ↦ rfl) (r := ⟨k, hk'⟩) hk_d
       have hrot_k : finRotate (d + 1) ⟨k, hk'⟩ = ⟨k + 1, hk⟩ := Fin.ext (finRotate_val_of_lt hk_d)
       rw [maj_singleton_congr rfl hrot_k.symm hGk1 hGk1, hm, ih hk']; omega
-  have hT_eq : T₀.comap (rot ^ r.1).symm = T := by
+  have hT_eq : T₀.comap (rot ^ r.val).symm = T := by
     ext a b
-    change T.Adj ((rot ^ r.1) ((rot ^ r.1).symm a)) ((rot ^ r.1) ((rot ^ r.1).symm b)) ↔ T.Adj a b
+    change T.Adj ((rot ^ r.val) ((rot ^ r.val).symm a)) ((rot ^ r.val) ((rot ^ r.val).symm b)) ↔
+        T.Adj a b
     simp
-  rw [← maj_singleton_congr hT_eq rfl (isTree_comap_equiv (rot ^ r.1).symm hT₀) hT]
-  exact hstep r.1 r.2
+  rw [← maj_singleton_congr hT_eq rfl (isTree_comap_equiv (rot ^ r.val).symm hT₀) hT]
+  exact hstep r.val r.isLt
 
 end CyclicShift
 
@@ -234,42 +240,42 @@ end CyclicShift
 section RootRemoval
 
 private lemma optionTree_child_and_ancestor {V : Type*} (F : RF V) :
-    let hFT := (isTree_optionTreeOfForest F.2).isRootedForest_singleton (none : Option V)
-    (∀ u v : V, hFT.IsChild (some u) (some v) ↔ F.2.IsChild u v) ∧
+    let hFT := (isTree_optionTreeOfForest F.property).isRootedForest_singleton (none : Option V)
+    (∀ u v : V, hFT.IsChild (some u) (some v) ↔ F.property.IsChild u v) ∧
       (∀ u : V, ¬ hFT.IsChild (some u) none) ∧
-      (∀ u v : V, hFT.IsAncestor (some u) (some v) ↔ F.2.IsAncestor u v) ∧
+      (∀ u v : V, hFT.IsAncestor (some u) (some v) ↔ F.property.IsAncestor u v) ∧
       (∀ u : V, ¬ hFT.IsAncestor (some u) none) := by
   classical
-  let T := optionTreeOfForest F.1.1 F.1.2
-  let hT := isTree_optionTreeOfForest F.2
+  let T := optionTreeOfForest F.val.1 F.val.2
+  let hT := isTree_optionTreeOfForest F.property
   let hFT := hT.isRootedForest_singleton (none : Option V)
   let p : Option V → Option V := fun
     | none => none
-    | some v => if v ∈ F.1.2 then none else some (F.2.forestParent v)
+    | some v => if v ∈ F.val.2 then none else some (F.property.forestParent v)
   have hp_none : p none = none := rfl
-  have hp_step : ∀ (v : V) (j : ℕ), j ≤ F.1.1.dist v (F.2.rootOf v) →
-      p^[j] (some v) = some ((F.2.forestParent)^[j] v) := by
+  have hp_step : ∀ (v : V) (j : ℕ), j ≤ F.val.1.dist v (F.property.rootOf v) →
+      p^[j] (some v) = some ((F.property.forestParent)^[j] v) := by
     intro v j hj; induction j with
     | zero => rfl
     | succ j ihj =>
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
         ihj (Nat.le_of_succ_le hj)]
-      have hj_dist := F.2.dist_iterate_forestParent v (Nat.le_of_succ_le hj)
-      have hj_anc : F.2.IsAncestor ((F.2.forestParent)^[j] v) v :=
-        (F.2.isAncestor_iff _ _).mpr ⟨j, rfl⟩
-      have hj_not : (F.2.forestParent)^[j] v ∉ F.1.2 := fun hr ↦ by
-        have h0 : F.1.1.dist ((F.2.forestParent)^[j] v) (F.2.rootOf v) = 0 := by
-          rw [← hj_anc.rootOf_eq, F.2.rootOf_eq_of_mem_roots hr, dist_self]
+      have hj_dist := F.property.dist_iterate_forestParent v (Nat.le_of_succ_le hj)
+      have hj_anc : F.property.IsAncestor ((F.property.forestParent)^[j] v) v :=
+        (F.property.isAncestor_iff _ _).mpr ⟨j, rfl⟩
+      have hj_not : (F.property.forestParent)^[j] v ∉ F.val.2 := fun hr ↦ by
+        have h0 : F.val.1.dist ((F.property.forestParent)^[j] v) (F.property.rootOf v) = 0 := by
+          rw [← hj_anc.rootOf_eq, F.property.rootOf_eq_of_mem_roots hr, dist_self]
         rw [h0, zero_add] at hj_dist
         omega
       simp [p, hj_not]
   have hp_iter : ∀ x : Option V, ∃ k, p^[k] x = none := by
     rintro (_ | v)
     · exact ⟨0, rfl⟩
-    · refine ⟨F.1.1.dist v (F.2.rootOf v) + 1, ?_⟩
+    · refine ⟨F.val.1.dist v (F.property.rootOf v) + 1, ?_⟩
       rw [Function.iterate_succ_apply', hp_step v _ le_rfl,
-        F.2.iterate_forestParent_eq_rootOf v le_rfl]
-      simp [p, F.2.rootOf_mem_roots v]
+        F.property.iterate_forestParent_eq_rootOf v le_rfl]
+      simp [p, F.property.rootOf_mem_roots v]
   have hgraph_eq : graphOfParentMap p = T := by
     ext (_ | x) (_ | y)
     · simp [T, p]
@@ -280,25 +286,27 @@ private lemma optionTree_child_and_ancestor {V : Type*} (F : RF V) :
       refine ⟨?_, fun hadj ↦ ⟨hadj.ne, ?_⟩⟩
       · rintro ⟨_, hx | hy⟩
         · split_ifs at hx with hxr
-          cases hx; exact F.2.adj_forestParent_of_notMem_roots hxr
+          cases hx; exact F.property.adj_forestParent_of_notMem_roots hxr
         · split_ifs at hy with hyr
-          cases hy; exact (F.2.adj_forestParent_of_notMem_roots hyr).symm
-      · have hroot := F.2.rootOf_eq_of_adj hadj
-        have hstep : F.1.1.dist x (F.2.rootOf x) = F.1.1.dist y (F.2.rootOf x) + 1 ∨
-            F.1.1.dist y (F.2.rootOf x) = F.1.1.dist x (F.2.rootOf x) + 1 := by
+          cases hy; exact (F.property.adj_forestParent_of_notMem_roots hyr).symm
+      · have hroot := F.property.rootOf_eq_of_adj hadj
+        have hstep : F.val.1.dist x (F.property.rootOf x) =
+            F.val.1.dist y (F.property.rootOf x) + 1 ∨
+            F.val.1.dist y (F.property.rootOf x) = F.val.1.dist x (F.property.rootOf x) + 1 := by
           simpa only [dist_comm] using
-            F.2.isAcyclic.dist_eq_dist_add_one_of_adj_of_reachable
-              (F.2.rootOf x) hadj (F.2.reachable_rootOf x).symm
+            F.property.isAcyclic.dist_eq_dist_add_one_of_adj_of_reachable
+              (F.property.rootOf x) hadj (F.property.reachable_rootOf x).symm
         rcases hstep with hx_gt | hy_gt
-        · have hxr : x ∉ F.1.2 := fun hr ↦ by
-            rw [F.2.rootOf_eq_of_mem_roots hr, dist_self] at hx_gt; omega
-          have hpx := (F.2.forestParent_eq_iff x y).mpr
-            (Or.inr ⟨fun h ↦ hxr (h ▸ F.2.rootOf_mem_roots x), hadj, by omega⟩)
+        · have hxr : x ∉ F.val.2 := fun hr ↦ by
+            rw [F.property.rootOf_eq_of_mem_roots hr, dist_self] at hx_gt; omega
+          have hpx := (F.property.forestParent_eq_iff x y).mpr
+            (Or.inr ⟨fun h ↦ hxr (h ▸ F.property.rootOf_mem_roots x), hadj, by omega⟩)
           exact Or.inl (by simp [hxr, hpx])
-        · have hyr : y ∉ F.1.2 := fun hr ↦ by
-            rw [hroot, F.2.rootOf_eq_of_mem_roots hr, dist_self] at hy_gt; omega
-          have hpy := (F.2.forestParent_eq_iff y x).mpr
-            (Or.inr ⟨fun h ↦ hyr (h ▸ F.2.rootOf_mem_roots y), hadj.symm, by rw [← hroot]; omega⟩)
+        · have hyr : y ∉ F.val.2 := fun hr ↦ by
+            rw [hroot, F.property.rootOf_eq_of_mem_roots hr, dist_self] at hy_gt; omega
+          have hpy := (F.property.forestParent_eq_iff y x).mpr
+            (Or.inr ⟨fun h ↦ hyr
+                (h ▸ F.property.rootOf_mem_roots y), hadj.symm, by rw [← hroot]; omega⟩)
           exact Or.inr (by simp [hyr, hpy])
   have hpar_eq : hFT.forestParent = p := by
     have hfp : hFT.forestParent = hT.rootParent none := funext fun x ↦ by
@@ -328,7 +336,7 @@ private lemma optionTree_child_and_ancestor {V : Type*} (F : RF V) :
         split_ifs at hk with hv
         · rw [hanc_none k] at hk; cases hk
         · obtain ⟨m, hm⟩ := ih _ hk; exact ⟨m + 1, by rw [Function.iterate_succ_apply]; exact hm⟩
-    · obtain ⟨hd_le, hit⟩ := ((F.2.isAncestor_iff u v).mpr hanc).iterate_dist_sub
+    · obtain ⟨hd_le, hit⟩ := ((F.property.isAncestor_iff u v).mpr hanc).iterate_dist_sub
       exact ⟨_, by rw [hp_step v _ (Nat.sub_le _ _), hit]⟩
   · obtain ⟨k, hk⟩ := (hFT.isAncestor_iff _ _).mp h
     rw [hpar_eq, hanc_none k] at hk; cases hk
@@ -378,18 +386,19 @@ private noncomputable def childForest {d : ℕ} {T : SimpleGraph (Fin (d + 1))} 
 
 private lemma optionTreeOfForest_childForest {d : ℕ} {T : SimpleGraph (Fin (d + 1))}
     (hT : T.IsTree) (p : Fin (d + 1)) :
-    optionTreeOfForest (childForest hT p).1.1 (childForest hT p).1.2 =
+    optionTreeOfForest (childForest hT p).val.1 (childForest hT p).val.2 =
       T.comap (optionFinEquiv p) :=
   congrArg Subtype.val (rootedForestEquivTreeOption.apply_symm_apply
     ⟨T.comap (optionFinEquiv p), isTree_comap_equiv (optionFinEquiv p) hT⟩)
 
 private lemma maj_zero_eq_childForest_maj {d : ℕ} {T : SimpleGraph (Fin (d + 1))}
     (hT : T.IsTree) :
-    (hT.isRootedForest_singleton 0).maj = (childForest hT 0).2.maj := by
+    (hT.isRootedForest_singleton 0).maj = (childForest hT 0).property.maj := by
   let Fc := childForest hT 0
   let hT0 := hT.isRootedForest_singleton (0 : Fin (d + 1))
-  let hFT := (isTree_optionTreeOfForest Fc.2).isRootedForest_singleton (none : Option (Fin d))
-  let φ : optionTreeOfForest Fc.1.1 Fc.1.2 ≃g T :=
+  let hFT := (isTree_optionTreeOfForest Fc.property).isRootedForest_singleton (none : Option
+      (Fin d))
+  let φ : optionTreeOfForest Fc.val.1 Fc.val.2 ≃g T :=
     ⟨optionFinEquiv 0, by intro a b; rw [optionTreeOfForest_childForest hT 0]; rfl⟩
   have hroots : ∀ x, φ x ∈ ({0} : Set (Fin (d + 1))) ↔ x ∈ ({none} : Set _) := fun x ↦ by
     change optionFinEquiv 0 x = optionFinEquiv 0 none ↔ x = none
@@ -400,7 +409,7 @@ private lemma maj_zero_eq_childForest_maj {d : ℕ} {T : SimpleGraph (Fin (d + 1
     rw [hT0.leftHookLength_def]; convert Finset.sum_empty; ext v; simp
   let emb0 : Fin d ↪ Fin (d + 1) := ⟨(0 : Fin (d + 1)).succAbove, Fin.succAbove_right_injective⟩
   have hch_eq : ∀ i : Fin d, hT0.children ((0 : Fin (d + 1)).succAbove i) =
-      (Fc.2.children i).map emb0 := by
+      (Fc.property.children i).map emb0 := by
     intro i; ext w
     simp only [IsRootedForest.mem_children, Finset.mem_map, emb0, Function.Embedding.coeFn_mk]
     refine ⟨fun hw ↦ ?_, ?_⟩
@@ -414,44 +423,47 @@ private lemma maj_zero_eq_childForest_maj {d : ℕ} {T : SimpleGraph (Fin (d + 1
         subst hwj; exact ⟨j, (hca.1 i j).mp ((hiso.1 (some i) (some j)).mp hw), rfl⟩
     · rintro ⟨j, hj, rfl⟩; exact (hiso.1 (some i) (some j)).mpr ((hca.1 i j).mpr hj)
   have hL_some : ∀ i : Fin d, hT0.leftHookLength ((0 : Fin (d + 1)).succAbove i) =
-      Fc.2.leftHookLength i := fun i ↦ by
-    rw [hT0.leftHookLength_def, Fc.2.leftHookLength_def, hch_eq i,
+      Fc.property.leftHookLength i := fun i ↦ by
+    rw [hT0.leftHookLength_def, Fc.property.leftHookLength_def, hch_eq i,
       Finset.filter_map, Finset.sum_map]
     refine Finset.sum_congr ?_ fun j _ ↦ ?_
     · ext j
       simp only [Finset.mem_filter, Function.comp_apply, emb0, Function.Embedding.coeFn_mk]
       exact and_congr_right fun _ ↦ Fin.succAbove_lt_succAbove_iff
-    · exact (hFT.hookLength_iso hT0 φ hroots (some j)).trans (Fc.2.hookLength_optionTree_some j)
+    · exact (hFT.hookLength_iso hT0 φ hroots (some j)).trans
+        (Fc.property.hookLength_optionTree_some j)
   rw [IsRootedForest.maj_def, ← Equiv.sum_comp (optionFinEquiv 0), sum_option,
     optionFinEquiv_none, hL0, zero_add, IsRootedForest.maj_def]
   exact Finset.sum_congr rfl fun i _ ↦ hL_some i
 
 private lemma inv_eq_add_childForest_inv {d : ℕ} {T : SimpleGraph (Fin (d + 1))}
     (hT : T.IsTree) (p : Fin (d + 1)) :
-    (hT.isRootedForest_singleton p).inv = p.1 + (childForest hT p).2.inv := by
+    (hT.isRootedForest_singleton p).inv = p.val + (childForest hT p).property.inv := by
   let Fc := childForest hT p
   let hTp := hT.isRootedForest_singleton p
-  let hFT := (isTree_optionTreeOfForest Fc.2).isRootedForest_singleton (none : Option (Fin d))
-  let φ : optionTreeOfForest Fc.1.1 Fc.1.2 ≃g T :=
+  let hFT := (isTree_optionTreeOfForest Fc.property).isRootedForest_singleton (none : Option
+      (Fin d))
+  let φ : optionTreeOfForest Fc.val.1 Fc.val.2 ≃g T :=
     ⟨optionFinEquiv p, by intro a b; rw [optionTreeOfForest_childForest hT p]; rfl⟩
   have hroots : ∀ x, φ x ∈ ({p} : Set (Fin (d + 1))) ↔ x ∈ ({none} : Set _) := fun x ↦ by
     change optionFinEquiv p x = optionFinEquiv p none ↔ x = none
     exact (optionFinEquiv p).injective.eq_iff
   have hiso := isChild_and_isAncestor_iso hFT hTp φ hroots
   have hca := optionTree_child_and_ancestor Fc
-  have hinv_p : hTp.vertexInv p = p.1 := by
+  have hinv_p : hTp.vertexInv p = p.val := by
     rw [hTp.vertexInv_def]
     have hhk : hTp.hook p = Finset.univ := by
       ext v; simp only [IsRootedForest.mem_hook, Finset.mem_univ, iff_true]
       exact (hTp.isAncestor_of_mem_roots_iff (Set.mem_singleton p) v).mpr
         (Set.mem_singleton_iff.mp (hTp.rootOf_mem_roots v))
-    rw [hhk, ← Fintype.card_fin p.1, ← Finset.card_univ]
-    exact (Finset.card_bij (fun (i : Fin p.1) _ ↦ (⟨i.1, Nat.lt_trans i.2 p.2⟩ : Fin (d + 1)))
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    rw [hhk, ← Fintype.card_fin p.val, ← Finset.card_univ]
+    exact (Finset.card_bij (fun (i : Fin p.val) _ ↦ (⟨i.val, Nat.lt_trans i.isLt p.isLt⟩ : Fin
+        (d + 1)))
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun v hv ↦ ⟨⟨v.1, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, rfl⟩)).symm
+      (fun v hv ↦ ⟨⟨v.val, (Finset.mem_filter.mp hv).2⟩, Finset.mem_univ _, rfl⟩)).symm
   let embp : Fin d ↪ Fin (d + 1) := ⟨p.succAbove, Fin.succAbove_right_injective⟩
-  have hhk_eq : ∀ i : Fin d, hTp.hook (p.succAbove i) = (Fc.2.hook i).map embp := by
+  have hhk_eq : ∀ i : Fin d, hTp.hook (p.succAbove i) = (Fc.property.hook i).map embp := by
     intro i; ext w
     simp only [IsRootedForest.mem_hook, Finset.mem_map, embp, Function.Embedding.coeFn_mk]
     refine ⟨fun hw ↦ ?_, ?_⟩
@@ -463,14 +475,15 @@ private lemma inv_eq_add_childForest_inv {d : ℕ} {T : SimpleGraph (Fin (d + 1)
         have hwj : p.succAbove j = w := by simpa using (congrArg (optionFinEquiv p) hx).symm
         subst hwj; exact ⟨j, (hca.2.2.1 i j).mp ((hiso.2 (some i) (some j)).mp hw), rfl⟩
     · rintro ⟨j, hj, rfl⟩; exact (hiso.2 (some i) (some j)).mpr ((hca.2.2.1 i j).mpr hj)
-  have hinv_some : ∀ i : Fin d, hTp.vertexInv (p.succAbove i) = Fc.2.vertexInv i := fun i ↦ by
-    rw [hTp.vertexInv_def, Fc.2.vertexInv_def, hhk_eq i, Finset.filter_map, Finset.card_map]
+  have hinv_some : ∀ i : Fin d, hTp.vertexInv (p.succAbove i) = Fc.property.vertexInv i :=
+      fun i ↦ by
+    rw [hTp.vertexInv_def, Fc.property.vertexInv_def, hhk_eq i, Finset.filter_map, Finset.card_map]
     congr 1; ext j
     simp only [Finset.mem_filter, Function.comp_apply, embp, Function.Embedding.coeFn_mk]
     exact and_congr_right fun _ ↦ Fin.succAbove_lt_succAbove_iff
   rw [IsRootedForest.inv_def, ← Equiv.sum_comp (optionFinEquiv p), sum_option,
     optionFinEquiv_none, hinv_p, IsRootedForest.inv_def]
-  exact congrArg (p.1 + ·) (Finset.sum_congr rfl fun i _ ↦ hinv_some i)
+  exact congrArg (p.val + ·) (Finset.sum_congr rfl fun i _ ↦ hinv_some i)
 
 end RootRemoval
 
@@ -496,7 +509,7 @@ private def liftWalkClopen {α : Type*} [LinearOrder α] {G : SimpleGraph α} {U
   | _, _, .cons (v := y) hxy rest, ha, hb =>
     have hy : y ∈ U := (hU hxy).mp ha
     have hadj : (G.comap (Subtype.val ∘ eU)).Adj (eU.symm ⟨_, ha⟩) (eU.symm ⟨y, hy⟩) := by
-      change G.Adj (eU (eU.symm ⟨_, ha⟩)).1 (eU (eU.symm ⟨y, hy⟩)).1; simpa using hxy
+      change G.Adj (eU (eU.symm ⟨_, ha⟩)).val (eU (eU.symm ⟨y, hy⟩)).val; simpa using hxy
     Walk.cons hadj (liftWalkClopen hU eU rest hy hb)
 
 private lemma length_liftWalkClopen {α : Type*} [LinearOrder α] {G : SimpleGraph α} {U : Finset α}
@@ -509,18 +522,18 @@ private lemma length_liftWalkClopen {α : Type*} [LinearOrder α] {G : SimpleGra
 private lemma reachable_and_dist_clopen {α : Type*} [LinearOrder α] {G : SimpleGraph α}
     {U : Finset α} (hU : ∀ ⦃u v⦄, G.Adj u v → (u ∈ U ↔ v ∈ U)) {k : ℕ} (eU : Fin k ≃o U)
     (x y : Fin k) :
-    ((G.comap (Subtype.val ∘ eU)).Reachable x y ↔ G.Reachable (eU x).1 (eU y).1) ∧
-      (G.comap (Subtype.val ∘ eU)).dist x y = G.dist (eU x).1 (eU y).1 := by
+    ((G.comap (Subtype.val ∘ eU)).Reachable x y ↔ G.Reachable (eU x).val (eU y).val) ∧
+      (G.comap (Subtype.val ∘ eU)).dist x y = G.dist (eU x).val (eU y).val := by
   let emb : G.comap (Subtype.val ∘ eU) →g G := ⟨Subtype.val ∘ eU, fun h ↦ h⟩
-  have hreach : (G.comap (Subtype.val ∘ eU)).Reachable x y ↔ G.Reachable (eU x).1 (eU y).1 :=
-    ⟨fun h ↦ h.map emb, fun ⟨w⟩ ↦ ((liftWalkClopen hU eU w (eU x).2 (eU y).2).copy
+  have hreach : (G.comap (Subtype.val ∘ eU)).Reachable x y ↔ G.Reachable (eU x).val (eU y).val :=
+    ⟨fun h ↦ h.map emb, fun ⟨w⟩ ↦ ((liftWalkClopen hU eU w (eU x).property (eU y).property).copy
       (eU.symm_apply_apply x) (eU.symm_apply_apply y)).reachable⟩
   refine ⟨hreach, ?_⟩
-  by_cases hr : G.Reachable (eU x).1 (eU y).1
+  by_cases hr : G.Reachable (eU x).val (eU y).val
   · apply le_antisymm
     · obtain ⟨w, _, hw⟩ := hr.exists_path_of_dist
       have hd := (G.comap (Subtype.val ∘ eU)).dist_le
-        ((liftWalkClopen hU eU w (eU x).2 (eU y).2).copy
+        ((liftWalkClopen hU eU w (eU x).property (eU y).property).copy
           (eU.symm_apply_apply x) (eU.symm_apply_apply y))
       rwa [Walk.length_copy, length_liftWalkClopen hU eU w, hw] at hd
     · obtain ⟨w, _, hw⟩ := (hreach.mpr hr).exists_path_of_dist
@@ -529,121 +542,131 @@ private lemma reachable_and_dist_clopen {α : Type*} [LinearOrder α] {G : Simpl
       dist_eq_zero_iff_eq_or_not_reachable.mpr (Or.inr hr)]
 
 private noncomputable def restrictClopen {α : Type*} [LinearOrder α] (F : RF α) {U : Finset α}
-    (hU : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ U ↔ v ∈ U)) {k : ℕ} (eU : Fin k ≃o U) : RF (Fin k) :=
-  ⟨(F.1.1.comap (Subtype.val ∘ eU), (Subtype.val ∘ eU) ⁻¹' F.1.2), by
+    (hU : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ U ↔ v ∈ U)) {k : ℕ} (eU : Fin k ≃o U) : RF (Fin k) :=
+  ⟨(F.val.1.comap (Subtype.val ∘ eU), (Subtype.val ∘ eU) ⁻¹' F.val.2), by
     have hinj : Function.Injective (Subtype.val ∘ eU) := Subtype.val_injective.comp eU.injective
-    refine ⟨F.2.isAcyclic.of_comap ⟨Subtype.val ∘ eU, hinj⟩, fun c ↦ ?_⟩
+    refine ⟨F.property.isAcyclic.of_comap ⟨Subtype.val ∘ eU, hinj⟩, fun c ↦ ?_⟩
     obtain ⟨x, rfl⟩ := Quot.exists_rep c
-    obtain ⟨w⟩ := F.2.reachable_rootOf (eU x).1
-    have hrU : F.2.rootOf (eU x).1 ∈ U := walk_mem_of_clopen hU w (eU x).2 _ w.end_mem_support
-    let rx : Fin k := eU.symm ⟨F.2.rootOf (eU x).1, hrU⟩
-    have hrx_val : (eU rx).1 = F.2.rootOf (eU x).1 := congrArg Subtype.val (eU.apply_symm_apply _)
-    have hrx_reach : (F.1.1.comap (Subtype.val ∘ eU)).Reachable rx x := by
+    obtain ⟨w⟩ := F.property.reachable_rootOf (eU x).val
+    have hrU : F.property.rootOf (eU x).val ∈ U :=
+        walk_mem_of_clopen hU w (eU x).property _ w.end_mem_support
+    let rx : Fin k := eU.symm ⟨F.property.rootOf (eU x).val, hrU⟩
+    have hrx_val : (eU rx).val = F.property.rootOf (eU x).val :=
+        congrArg Subtype.val (eU.apply_symm_apply _)
+    have hrx_reach : (F.val.1.comap (Subtype.val ∘ eU)).Reachable rx x := by
       rw [(reachable_and_dist_clopen hU eU rx x).1, hrx_val]
-      exact (F.2.reachable_rootOf (eU x).1).symm
+      exact (F.property.reachable_rootOf (eU x).val).symm
     refine ⟨rx, ⟨?_, ConnectedComponent.sound hrx_reach⟩,
       fun y ⟨hy_mem, hy_cc⟩ ↦ hinj ?_⟩
-    · change (eU rx).1 ∈ F.1.2; rw [hrx_val]; exact F.2.rootOf_mem_roots _
+    · change (eU rx).val ∈ F.val.2; rw [hrx_val]; exact F.property.rootOf_mem_roots _
     · have hy_reach := (reachable_and_dist_clopen hU eU y x).1.mp (ConnectedComponent.exact hy_cc)
-      exact ((F.2.existsUnique_root (F.1.1.connectedComponentMk (eU x).1)).choose_spec.2 (eU y).1
+      exact ((F.property.existsUnique_root (F.val.1.connectedComponentMk
+          (eU x).val)).choose_spec.2 (eU y).val
         ⟨hy_mem, ConnectedComponent.sound hy_reach⟩).trans hrx_val.symm⟩
 
 private lemma restrictClopen_stats {α : Type*} [Fintype α] [LinearOrder α] (F : RF α)
-    {U : Finset α} (hU : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ U ↔ v ∈ U)) {k : ℕ} (eU : Fin k ≃o U) :
-    (∑ u ∈ U, F.2.leftHookLength u = (restrictClopen F hU eU).2.maj) ∧
-      (∑ u ∈ U, F.2.vertexInv u = (restrictClopen F hU eU).2.inv) := by
+    {U : Finset α} (hU : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ U ↔ v ∈ U)) {k : ℕ} (eU : Fin k ≃o U) :
+    (∑ u ∈ U, F.property.leftHookLength u = (restrictClopen F hU eU).property.maj) ∧
+      (∑ u ∈ U, F.property.vertexInv u = (restrictClopen F hU eU).property.inv) := by
   let FU := restrictClopen F hU eU
   have hinj : Function.Injective (Subtype.val ∘ eU) := Subtype.val_injective.comp eU.injective
   let emb : Fin k ↪ α := ⟨Subtype.val ∘ eU, hinj⟩
-  have hrootOf : ∀ x : Fin k, (eU (FU.2.rootOf x)).1 = F.2.rootOf (eU x).1 := fun x ↦
-    (F.2.existsUnique_root (F.1.1.connectedComponentMk (eU x).1)).choose_spec.2
-      (eU (FU.2.rootOf x)).1 ⟨FU.2.rootOf_mem_roots x, ConnectedComponent.sound
-        ((reachable_and_dist_clopen hU eU _ x).1.mp (FU.2.reachable_rootOf x).symm)⟩
-  have hpar : ∀ x : Fin k, (eU (FU.2.forestParent x)).1 = F.2.forestParent (eU x).1 := fun x ↦ by
-    by_cases hx : x ∈ FU.1.2
-    · have hxF : (eU x).1 ∈ F.1.2 := hx
-      rw [FU.2.forestParent_of_mem_roots hx, F.2.forestParent_of_mem_roots hxF]
-    · have hxF : (eU x).1 ∉ F.1.2 := hx
+  have hrootOf : ∀ x : Fin k, (eU (FU.property.rootOf x)).val = F.property.rootOf (eU x).val :=
+      fun x ↦
+    (F.property.existsUnique_root (F.val.1.connectedComponentMk (eU x).val)).choose_spec.2
+      (eU (FU.property.rootOf x)).val ⟨FU.property.rootOf_mem_roots x, ConnectedComponent.sound
+        ((reachable_and_dist_clopen hU eU _ x).1.mp (FU.property.reachable_rootOf x).symm)⟩
+  have hpar : ∀ x : Fin k, (eU (FU.property.forestParent x)).val =
+      F.property.forestParent (eU x).val := fun x ↦ by
+    by_cases hx : x ∈ FU.val.2
+    · have hxF : (eU x).val ∈ F.val.2 := hx
+      rw [FU.property.forestParent_of_mem_roots hx, F.property.forestParent_of_mem_roots hxF]
+    · have hxF : (eU x).val ∉ F.val.2 := hx
       symm
-      refine (F.2.forestParent_eq_iff (eU x).1 (eU (FU.2.forestParent x)).1).mpr
-        (Or.inr ⟨fun h ↦ hxF (h ▸ F.2.rootOf_mem_roots _),
-          FU.2.adj_forestParent_of_notMem_roots hx, ?_⟩)
+      refine (F.property.forestParent_eq_iff (eU x).val (eU (FU.property.forestParent x)).val).mpr
+        (Or.inr ⟨fun h ↦ hxF (h ▸ F.property.rootOf_mem_roots _),
+          FU.property.adj_forestParent_of_notMem_roots hx, ?_⟩)
       rw [← hrootOf x, ← (reachable_and_dist_clopen hU eU _ _).2,
         ← (reachable_and_dist_clopen hU eU _ _).2]
-      have hd : (F.1.1.comap (Subtype.val ∘ eU)).dist (FU.2.forestParent x) (FU.2.rootOf x) + 1 =
-          (F.1.1.comap (Subtype.val ∘ eU)).dist x (FU.2.rootOf x) :=
-        FU.2.dist_forestParent_add_one hx
+      have hd : (F.val.1.comap (Subtype.val ∘ eU)).dist (FU.property.forestParent x)
+          (FU.property.rootOf x) + 1 =
+          (F.val.1.comap (Subtype.val ∘ eU)).dist x (FU.property.rootOf x) :=
+        FU.property.dist_forestParent_add_one hx
       omega
-  have hiter : ∀ m x, (eU ((FU.2.forestParent)^[m] x)).1 = (F.2.forestParent)^[m] (eU x).1 := by
+  have hiter : ∀ m x, (eU ((FU.property.forestParent)^[m] x)).val =
+      (F.property.forestParent)^[m] (eU x).val := by
     intro m x; induction m with
     | zero => rfl
     | succ m ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hpar, ih]
-  have hchild_iff : ∀ x y, F.2.IsChild (eU x).1 (eU y).1 ↔ FU.2.IsChild x y := fun x y ↦ by
+  have hchild_iff : ∀ x y, F.property.IsChild (eU x).val (eU y).val ↔ FU.property.IsChild x y :=
+      fun x y ↦ by
     simp only [IsRootedForest.isChild_iff]; refine and_congr Iff.rfl ?_
     rw [← hpar y]; exact ⟨fun h ↦ hinj h, congrArg (Subtype.val ∘ eU)⟩
-  have hanc_iff : ∀ x y, F.2.IsAncestor (eU x).1 (eU y).1 ↔ FU.2.IsAncestor x y := fun x y ↦ by
+  have hanc_iff : ∀ x y, F.property.IsAncestor (eU x).val (eU y).val ↔
+      FU.property.IsAncestor x y := fun x y ↦ by
     simp only [IsRootedForest.isAncestor_iff]; refine exists_congr fun m ↦ ?_
     rw [← hiter m y]; exact ⟨fun h ↦ hinj h, congrArg (Subtype.val ∘ eU)⟩
-  have hch_eq : ∀ x, F.2.children (eU x).1 = (FU.2.children x).map emb := fun x ↦ by
+  have hch_eq : ∀ x, F.property.children (eU x).val = (FU.property.children x).map emb := fun x ↦ by
     ext v; simp only [IsRootedForest.mem_children, Finset.mem_map, emb,
       Function.Embedding.coeFn_mk, Function.comp_apply]
     refine ⟨fun hv ↦ ?_, fun ⟨y, hy, hvy⟩ ↦ hvy ▸ (hchild_iff x y).mpr hy⟩
-    have hvU : v ∈ U := (hU hv.adj).mp (eU x).2
+    have hvU : v ∈ U := (hU hv.adj).mp (eU x).property
     exact ⟨eU.symm ⟨v, hvU⟩, (hchild_iff x _).mp (by simpa using hv),
       congrArg Subtype.val (eU.apply_symm_apply ⟨v, hvU⟩)⟩
-  have hhk_eq : ∀ x, F.2.hook (eU x).1 = (FU.2.hook x).map emb := fun x ↦ by
+  have hhk_eq : ∀ x, F.property.hook (eU x).val = (FU.property.hook x).map emb := fun x ↦ by
     ext v; simp only [IsRootedForest.mem_hook, Finset.mem_map, emb, Function.Embedding.coeFn_mk,
       Function.comp_apply]
     refine ⟨fun hv ↦ ?_, fun ⟨y, hy, hvy⟩ ↦ hvy ▸ (hanc_iff x y).mpr hy⟩
-    obtain ⟨w⟩ := (F.2.reachable_rootOf (eU x).1).trans
-      (hv.rootOf_eq ▸ (F.2.reachable_rootOf v).symm)
-    have hvU : v ∈ U := walk_mem_of_clopen hU w (eU x).2 v w.end_mem_support
+    obtain ⟨w⟩ := (F.property.reachable_rootOf (eU x).val).trans
+      (hv.rootOf_eq ▸ (F.property.reachable_rootOf v).symm)
+    have hvU : v ∈ U := walk_mem_of_clopen hU w (eU x).property v w.end_mem_support
     exact ⟨eU.symm ⟨v, hvU⟩, (hanc_iff x _).mp (by simpa using hv),
       congrArg Subtype.val (eU.apply_symm_apply ⟨v, hvU⟩)⟩
-  have hL : ∀ x, F.2.leftHookLength (eU x).1 = FU.2.leftHookLength x := fun x ↦ by
+  have hL : ∀ x, F.property.leftHookLength (eU x).val = FU.property.leftHookLength x := fun x ↦ by
     rw [IsRootedForest.leftHookLength_def, IsRootedForest.leftHookLength_def, hch_eq x,
       Finset.filter_map, Finset.sum_map]
     refine Finset.sum_congr ?_ fun y _ ↦ ?_
     · ext y; simp only [Finset.mem_filter, Function.comp_apply, emb, Function.Embedding.coeFn_mk]
       exact and_congr_right fun _ ↦ eU.lt_iff_lt
     · rw [IsRootedForest.hookLength_def, IsRootedForest.hookLength_def]
-      change (F.2.hook (eU y).1).card = (FU.2.hook y).card
+      change (F.property.hook (eU y).val).card = (FU.property.hook y).card
       rw [hhk_eq y, Finset.card_map]
-  have hinv : ∀ x, F.2.vertexInv (eU x).1 = FU.2.vertexInv x := fun x ↦ by
+  have hinv : ∀ x, F.property.vertexInv (eU x).val = FU.property.vertexInv x := fun x ↦ by
     rw [IsRootedForest.vertexInv_def, IsRootedForest.vertexInv_def, hhk_eq x, Finset.filter_map,
       Finset.card_map]
     congr 1; ext y; simp only [Finset.mem_filter, Function.comp_apply, emb,
       Function.Embedding.coeFn_mk]
     exact and_congr_right fun _ ↦ eU.lt_iff_lt
-  have hsum_U : ∀ g : α → ℕ, ∑ u ∈ U, g u = ∑ x : Fin k, g (eU x).1 := fun g ↦ by
-    rw [← Finset.sum_coe_sort U]; exact (Equiv.sum_comp eU.toEquiv (fun s : U ↦ g s.1)).symm
+  have hsum_U : ∀ g : α → ℕ, ∑ u ∈ U, g u = ∑ x : Fin k, g (eU x).val := fun g ↦ by
+    rw [← Finset.sum_coe_sort U]; exact (Equiv.sum_comp eU.toEquiv (fun s : U ↦ g s.val)).symm
   exact ⟨by rw [hsum_U, IsRootedForest.maj_def]; exact Finset.sum_congr rfl fun x _ ↦ hL x,
     by rw [hsum_U, IsRootedForest.inv_def]; exact Finset.sum_congr rfl fun x _ ↦ hinv x⟩
 
 private lemma isTree_and_singleton_restrictClopen {m d : ℕ} (F : RF (Fin (m + 1)))
-    {S : Finset (Fin (m + 1))} (hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x)
+    {S : Finset (Fin (m + 1))} (hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x)
     (eS : Fin (d + 1) ≃o S) :
-    have hcl : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+    have hcl : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
       rw [hS, hS]; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-    (restrictClopen F hcl eS).1.1.IsTree ∧
-      (restrictClopen F hcl eS).1.2 = {(restrictClopen F hcl eS).2.rootOf 0} := by
-  have hcl : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+    (restrictClopen F hcl eS).val.1.IsTree ∧
+      (restrictClopen F hcl eS).val.2 = {(restrictClopen F hcl eS).property.rootOf 0} := by
+  have hcl : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
     rw [hS, hS]; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
   let FS := restrictClopen F hcl eS
-  have hconn : FS.1.1.Connected := Connected.mk fun x y ↦
+  have hconn : FS.val.1.Connected := Connected.mk fun x y ↦
     (reachable_and_dist_clopen hcl eS x y).1.mpr
-      (((hS (eS x).1).mp (eS x).2).symm.trans ((hS (eS y).1).mp (eS y).2))
-  refine ⟨⟨hconn, FS.2.isAcyclic⟩, ?_⟩
+      (((hS (eS x).val).mp (eS x).property).symm.trans ((hS (eS y).val).mp (eS y).property))
+  refine ⟨⟨hconn, FS.property.isAcyclic⟩, ?_⟩
   ext x; simp only [Set.mem_singleton_iff]
-  refine ⟨fun hx ↦ ?_, fun h ↦ h ▸ FS.2.rootOf_mem_roots 0⟩
-  have hcc : FS.1.1.connectedComponentMk x = FS.1.1.connectedComponentMk 0 :=
+  refine ⟨fun hx ↦ ?_, fun h ↦ h ▸ FS.property.rootOf_mem_roots 0⟩
+  have hcc : FS.val.1.connectedComponentMk x = FS.val.1.connectedComponentMk 0 :=
     ConnectedComponent.sound (hconn x 0)
-  exact (FS.2.existsUnique_root (FS.1.1.connectedComponentMk 0)).unique ⟨hx, hcc⟩
-    ⟨FS.2.rootOf_mem_roots 0, FS.2.connectedComponentMk_rootOf 0⟩
+  exact (FS.property.existsUnique_root (FS.val.1.connectedComponentMk 0)).unique ⟨hx, hcc⟩
+    ⟨FS.property.rootOf_mem_roots 0, FS.property.connectedComponentMk_rootOf 0⟩
 
 private def complSubtypeEquiv {α : Type*} [Fintype α] [DecidableEq α] (S : Finset α) :
     ↥(Sᶜ : Finset α) ≃ {a : α // a ∉ S} :=
-  ⟨fun x ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩, fun x ↦ ⟨x.1, Finset.mem_compl.mpr x.2⟩,
+  ⟨fun x ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩, fun x ↦ ⟨x.val, Finset.mem_compl.mpr
+      x.property⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private def splicePerm {α : Type*} [Fintype α] [LinearOrder α] {S : Finset α} {k₁ k₂ : ℕ}
@@ -662,14 +685,14 @@ private lemma splicePerm_symm {α : Type*} [Fintype α] [LinearOrder α] {S : Fi
 private lemma splicePerm_apply_eS {α : Type*} [Fintype α] [LinearOrder α] {S : Finset α}
     {k₁ k₂ : ℕ} (eS : Fin k₁ ≃o S) (eSc : Fin k₂ ≃o (Sᶜ : Finset α))
     (π₁ : Equiv.Perm (Fin k₁)) (π₂ : Equiv.Perm (Fin k₂)) (i : Fin k₁) :
-    splicePerm eS eSc π₁ π₂ (eS i).1 = (eS (π₁ i)).1 := by
-  simp [splicePerm, (eS i).2]
+    splicePerm eS eSc π₁ π₂ (eS i).val = (eS (π₁ i)).val := by
+  simp [splicePerm, (eS i).property]
 
 private lemma splicePerm_apply_eSc {α : Type*} [Fintype α] [LinearOrder α] {S : Finset α}
     {k₁ k₂ : ℕ} (eS : Fin k₁ ≃o S) (eSc : Fin k₂ ≃o (Sᶜ : Finset α))
     (π₁ : Equiv.Perm (Fin k₁)) (π₂ : Equiv.Perm (Fin k₂)) (j : Fin k₂) :
-    splicePerm eS eSc π₁ π₂ (eSc j).1 = (eSc (π₂ j)).1 := by
-  have hnot : (eSc j).1 ∉ S := Finset.mem_compl.mp (eSc j).2
+    splicePerm eS eSc π₁ π₂ (eSc j).val = (eSc (π₂ j)).val := by
+  have hnot : (eSc j).val ∉ S := Finset.mem_compl.mp (eSc j).property
   simp [splicePerm, hnot, complSubtypeEquiv]
 
 private lemma splicePerm_mem_iff {α : Type*} [Fintype α] [LinearOrder α] {S : Finset α}
@@ -679,7 +702,7 @@ private lemma splicePerm_mem_iff {α : Type*} [Fintype α] [LinearOrder α] {S :
   by_cases hx : x ∈ S
   · simp [splicePerm, hx]
   · simp only [splicePerm, Equiv.Perm.subtypeCongr.apply, hx, ↓reduceDIte, iff_false]
-    exact Finset.mem_compl.mp (eSc _).2
+    exact Finset.mem_compl.mp (eSc _).property
 
 end ClopenRestriction
 
@@ -691,89 +714,89 @@ private noncomputable def fwdTreePerm {d : ℕ} (rec : RF (Fin d) → Equiv.Perm
     {T : SimpleGraph (Fin (d + 1))} (hT : T.IsTree) (r : Fin (d + 1)) :
     Equiv.Perm (Fin (d + 1)) :=
   let rot := finRotate (d + 1)
-  ((rot ^ r.1).symm).trans (((optionFinEquiv 0).symm).trans
-    ((Equiv.optionCongr (rec (childForest (isTree_comap_equiv (rot ^ r.1) hT) 0))).trans
+  ((rot ^ r.val).symm).trans (((optionFinEquiv 0).symm).trans
+    ((Equiv.optionCongr (rec (childForest (isTree_comap_equiv (rot ^ r.val) hT) 0))).trans
       (optionFinEquiv r)))
 
 private noncomputable def bwdTreePerm {d : ℕ} (rec : RF (Fin d) → Equiv.Perm (Fin d))
     {T' : SimpleGraph (Fin (d + 1))} (hT' : T'.IsTree) (r : Fin (d + 1)) :
     Equiv.Perm (Fin (d + 1)) :=
   ((optionFinEquiv r).symm).trans ((Equiv.optionCongr (rec (childForest hT' r))).trans
-    ((optionFinEquiv 0).trans (finRotate (d + 1) ^ r.1)))
+    ((optionFinEquiv 0).trans (finRotate (d + 1) ^ r.val)))
 
 private lemma fwdTreePerm_root {d : ℕ} (rec : RF (Fin d) → Equiv.Perm (Fin d))
     {T : SimpleGraph (Fin (d + 1))} (hT : T.IsTree) (r : Fin (d + 1)) :
     fwdTreePerm rec hT r r = r := by
-  have h0 : (finRotate (d + 1) ^ r.1).symm r = 0 :=
-    (finRotate (d + 1) ^ r.1).injective (by simp [finRotate_pow_zero r.2])
+  have h0 : (finRotate (d + 1) ^ r.val).symm r = 0 :=
+    (finRotate (d + 1) ^ r.val).injective (by simp [finRotate_pow_zero r.isLt])
   simp [fwdTreePerm, h0]
 
 private lemma bwdTreePerm_root {d : ℕ} (rec : RF (Fin d) → Equiv.Perm (Fin d))
     {T' : SimpleGraph (Fin (d + 1))} (hT' : T'.IsTree) (r : Fin (d + 1)) :
     bwdTreePerm rec hT' r r = r := by
-  simp [bwdTreePerm, finRotate_pow_zero r.2]
+  simp [bwdTreePerm, finRotate_pow_zero r.isLt]
 
 private lemma childForest_after_fwdTreePerm {d : ℕ} (rec : RF (Fin d) → Equiv.Perm (Fin d))
     {T : SimpleGraph (Fin (d + 1))} (hT : T.IsTree) (r : Fin (d + 1)) :
     let π := fwdTreePerm rec hT r
-    let hT₀ := isTree_comap_equiv (finRotate (d + 1) ^ r.1) hT
+    let hT₀ := isTree_comap_equiv (finRotate (d + 1) ^ r.val) hT
     childForest (isTree_comap_equiv π.symm hT) r =
       transportRF (rec (childForest hT₀ 0)) (childForest hT₀ 0) := by
   intro π hT₀; let rot := finRotate (d + 1); let πc := rec (childForest hT₀ 0)
-  have hsymm_r : π.symm r = (rot ^ r.1) 0 := by
-    change (rot ^ r.1) (optionFinEquiv 0 ((Equiv.optionCongr πc).symm
-      ((optionFinEquiv r).symm r))) = (rot ^ r.1) 0
+  have hsymm_r : π.symm r = (rot ^ r.val) 0 := by
+    change (rot ^ r.val) (optionFinEquiv 0 ((Equiv.optionCongr πc).symm
+      ((optionFinEquiv r).symm r))) = (rot ^ r.val) 0
     rw [optionFinEquiv_symm_self, ← Equiv.optionCongr_symm]; rfl
   have hsymm_s : ∀ a : Fin d,
-      π.symm (r.succAbove a) = (rot ^ r.1) ((0 : Fin (d + 1)).succAbove (πc.symm a)) := fun a ↦ by
-    change (rot ^ r.1) (optionFinEquiv 0 ((Equiv.optionCongr πc).symm
+      π.symm (r.succAbove a) = (rot ^ r.val) ((0 : Fin (d + 1)).succAbove (πc.symm a)) := fun a ↦ by
+    change (rot ^ r.val) (optionFinEquiv 0 ((Equiv.optionCongr πc).symm
       ((optionFinEquiv r).symm (r.succAbove a)))) = _
     rw [optionFinEquiv_symm_succAbove, ← Equiv.optionCongr_symm]; rfl
   apply Subtype.ext; apply Prod.ext
   · ext a b
     change T.Adj (π.symm (r.succAbove a)) (π.symm (r.succAbove b)) ↔
-      T.Adj ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove (πc.symm a)))
-        ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove (πc.symm b)))
+      T.Adj ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove (πc.symm a)))
+        ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove (πc.symm b)))
     rw [hsymm_s a, hsymm_s b]
   · ext a
     change T.Adj (π.symm r) (π.symm (r.succAbove a)) ↔
-      T.Adj ((rot ^ r.1) 0) ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove (πc.symm a)))
+      T.Adj ((rot ^ r.val) 0) ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove (πc.symm a)))
     rw [hsymm_r, hsymm_s a]
 
 private lemma childForest_after_bwdTreePerm {d : ℕ} (rec : RF (Fin d) → Equiv.Perm (Fin d))
     {T' : SimpleGraph (Fin (d + 1))} (hT' : T'.IsTree) (r : Fin (d + 1)) :
     let τ := bwdTreePerm rec hT' r
     let hT := isTree_comap_equiv τ.symm hT'
-    childForest (isTree_comap_equiv (finRotate (d + 1) ^ r.1) hT) 0 =
+    childForest (isTree_comap_equiv (finRotate (d + 1) ^ r.val) hT) 0 =
       transportRF (rec (childForest hT' r)) (childForest hT' r) := by
   intro τ hT; let rot := finRotate (d + 1); let τc := rec (childForest hT' r)
-  have hsymm_0 : τ.symm ((rot ^ r.1) 0) = r := by
+  have hsymm_0 : τ.symm ((rot ^ r.val) 0) = r := by
     change optionFinEquiv r ((Equiv.optionCongr τc).symm
-      ((optionFinEquiv 0).symm ((rot ^ r.1).symm ((rot ^ r.1) 0)))) = r
+      ((optionFinEquiv 0).symm ((rot ^ r.val).symm ((rot ^ r.val) 0)))) = r
     rw [Equiv.symm_apply_apply, optionFinEquiv_symm_self, ← Equiv.optionCongr_symm]; rfl
   have hsymm_s : ∀ a : Fin d,
-      τ.symm ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove a)) = r.succAbove (τc.symm a) := fun a ↦ by
+      τ.symm ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove a)) = r.succAbove (τc.symm a) := fun a ↦ by
     change optionFinEquiv r ((Equiv.optionCongr τc).symm
       ((optionFinEquiv 0).symm
-        ((rot ^ r.1).symm ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove a))))) =
+        ((rot ^ r.val).symm ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove a))))) =
       r.succAbove (τc.symm a)
     rw [Equiv.symm_apply_apply, optionFinEquiv_symm_succAbove, ← Equiv.optionCongr_symm]; rfl
   apply Subtype.ext; apply Prod.ext
   · ext a b
-    change T'.Adj (τ.symm ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove a)))
-        (τ.symm ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove b))) ↔
+    change T'.Adj (τ.symm ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove a)))
+        (τ.symm ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove b))) ↔
       T'.Adj (r.succAbove (τc.symm a)) (r.succAbove (τc.symm b))
     rw [hsymm_s a, hsymm_s b]
   · ext a
-    change T'.Adj (τ.symm ((rot ^ r.1) 0))
-        (τ.symm ((rot ^ r.1) ((0 : Fin (d + 1)).succAbove a))) ↔
+    change T'.Adj (τ.symm ((rot ^ r.val) 0))
+        (τ.symm ((rot ^ r.val) ((0 : Fin (d + 1)).succAbove a))) ↔
       T'.Adj r (r.succAbove (τc.symm a))
     rw [hsymm_0, hsymm_s a]
 
 private noncomputable def stepPerm (isFwd : Bool) {m : ℕ}
     (rec : ∀ k < m + 1, RF (Fin k) → Equiv.Perm (Fin k))
     (F : RF (Fin (m + 1))) (S : Finset (Fin (m + 1)))
-    (hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x) : Equiv.Perm (Fin (m + 1)) :=
+    (hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x) : Equiv.Perm (Fin (m + 1)) :=
   have hpos : 0 < S.card := Finset.card_pos.mpr ⟨0, (hS 0).mpr (Reachable.refl 0)⟩
   have hle : S.card ≤ m + 1 := by simpa using Finset.card_le_univ S
   let d := S.card - 1
@@ -783,19 +806,19 @@ private noncomputable def stepPerm (isFwd : Bool) {m : ℕ}
     have := Finset.card_add_card_compl S; simp only [Fintype.card_fin] at this; omega
   let eS : Fin (d + 1) ≃o S := S.orderIsoOfFin hd
   let eSc : Fin Sᶜ.card ≃o (Sᶜ : Finset (Fin (m + 1))) := Sᶜ.orderIsoOfFin rfl
-  have hclS : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+  have hclS : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
     rw [hS, hS]; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-  have hclSc : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
+  have hclSc : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
     simp only [Finset.mem_compl, hclS hadj]
   let hTS := (isTree_and_singleton_restrictClopen F hS eS).1
-  let rS := (restrictClopen F hclS eS).2.rootOf 0
+  let rS := (restrictClopen F hclS eS).property.rootOf 0
   let σ₁ := if isFwd then fwdTreePerm (rec d hd_lt) hTS rS else bwdTreePerm (rec d hd_lt) hTS rS
   splicePerm eS eSc σ₁ (rec Sᶜ.card hSc_lt (restrictClopen F hclSc eSc))
 
 private lemma stepPerm_congr_set (b : Bool) {m : ℕ}
     (rec : ∀ k < m + 1, RF (Fin k) → Equiv.Perm (Fin k))
     (F : RF (Fin (m + 1))) {S₁ S₂ : Finset (Fin (m + 1))} (h : S₁ = S₂)
-    (h₁ : ∀ x, x ∈ S₁ ↔ F.1.1.Reachable 0 x) (h₂ : ∀ x, x ∈ S₂ ↔ F.1.1.Reachable 0 x) :
+    (h₁ : ∀ x, x ∈ S₁ ↔ F.val.1.Reachable 0 x) (h₂ : ∀ x, x ∈ S₂ ↔ F.val.1.Reachable 0 x) :
     stepPerm b rec F S₁ h₁ = stepPerm b rec F S₂ h₂ := by subst h; rfl
 
 private noncomputable def finFwdPerm : ∀ (n : ℕ), RF (Fin n) → Equiv.Perm (Fin n)
@@ -803,7 +826,7 @@ private noncomputable def finFwdPerm : ∀ (n : ℕ), RF (Fin n) → Equiv.Perm 
   | m + 1, F => by
     classical
     exact stepPerm true (fun k _ ↦ finFwdPerm k) F
-      (Finset.univ.filter (F.1.1.Reachable 0)) (by simp)
+      (Finset.univ.filter (F.val.1.Reachable 0)) (by simp)
 termination_by n _ => n
 
 private noncomputable def finBwdPerm : ∀ (n : ℕ), RF (Fin n) → Equiv.Perm (Fin n)
@@ -811,45 +834,45 @@ private noncomputable def finBwdPerm : ∀ (n : ℕ), RF (Fin n) → Equiv.Perm 
   | m + 1, F => by
     classical
     exact stepPerm false (fun k _ ↦ finBwdPerm k) F
-      (Finset.univ.filter (F.1.1.Reachable 0)) (by simp)
+      (Finset.univ.filter (F.val.1.Reachable 0)) (by simp)
 termination_by n _ => n
 
 private lemma splice_transport_props {m d : ℕ} (F : RF (Fin (m + 1)))
-    {S : Finset (Fin (m + 1))} (hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x)
+    {S : Finset (Fin (m + 1))} (hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x)
     (eS : Fin (d + 1) ≃o S) (eSc : Fin Sᶜ.card ≃o (Sᶜ : Finset (Fin (m + 1))))
     (π₁ : Equiv.Perm (Fin (d + 1))) (π₂ : Equiv.Perm (Fin Sᶜ.card)) :
     let π := splicePerm eS eSc π₁ π₂
     let F' := transportRF π F
-    have hclS : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+    have hclS : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
       rw [hS, hS]; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-    have hclSc : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
+    have hclSc : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
       simp only [Finset.mem_compl, hclS hadj]
-    (∀ x, x ∈ S ↔ F'.1.1.Reachable 0 x) ∧
-      (∀ (hclS' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ S ↔ v ∈ S)),
+    (∀ x, x ∈ S ↔ F'.val.1.Reachable 0 x) ∧
+      (∀ (hclS' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ S ↔ v ∈ S)),
         restrictClopen F' hclS' eS = transportRF π₁ (restrictClopen F hclS eS)) ∧
-      (∀ (hclSc' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ)),
+      (∀ (hclSc' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ)),
         restrictClopen F' hclSc' eSc = transportRF π₂ (restrictClopen F hclSc eSc)) := by
   intro π F' hclS hclSc
   have hsymm : π.symm = splicePerm eS eSc π₁.symm π₂.symm := splicePerm_symm eS eSc π₁ π₂
   have hmem_symm : ∀ x, π.symm x ∈ S ↔ x ∈ S := fun x ↦ by
     rw [hsymm]; exact splicePerm_mem_iff eS eSc π₁.symm π₂.symm x
-  have hreach0 : F.1.1.Reachable 0 (π.symm 0) :=
+  have hreach0 : F.val.1.Reachable 0 (π.symm 0) :=
     (hS _).mp ((hmem_symm 0).mpr ((hS 0).mpr (Reachable.refl 0)))
-  have hS' : ∀ x, x ∈ S ↔ F'.1.1.Reachable 0 x := fun x ↦ by
-    have hiso_r : F'.1.1.Reachable 0 x ↔ F.1.1.Reachable (π.symm 0) (π.symm x) :=
-      ⟨fun h ↦ h.map (comapIso π.symm F.1.1).toHom,
+  have hS' : ∀ x, x ∈ S ↔ F'.val.1.Reachable 0 x := fun x ↦ by
+    have hiso_r : F'.val.1.Reachable 0 x ↔ F.val.1.Reachable (π.symm 0) (π.symm x) :=
+      ⟨fun h ↦ h.map (comapIso π.symm F.val.1).toHom,
         fun h ↦ by
-          have hm := h.map (comapIso π.symm F.1.1).symm.toHom
-          change F'.1.1.Reachable (π (π.symm 0)) (π (π.symm x)) at hm; simpa using hm⟩
+          have hm := h.map (comapIso π.symm F.val.1).symm.toHom
+          change F'.val.1.Reachable (π (π.symm 0)) (π (π.symm x)) at hm; simpa using hm⟩
     rw [hiso_r, ← hmem_symm x, hS (π.symm x)]
     exact ⟨fun h ↦ hreach0.symm.trans h, fun h ↦ hreach0.trans h⟩
   refine ⟨hS', fun _ ↦ Subtype.ext (Prod.ext ?_ ?_), fun _ ↦ Subtype.ext (Prod.ext ?_ ?_)⟩
-  · ext a b; change F.1.1.Adj (π.symm (eS a).1) (π.symm (eS b).1) ↔ _
+  · ext a b; change F.val.1.Adj (π.symm (eS a).val) (π.symm (eS b).val) ↔ _
     rw [hsymm, splicePerm_apply_eS, splicePerm_apply_eS]; rfl
-  · ext a; change π.symm (eS a).1 ∈ F.1.2 ↔ _; rw [hsymm, splicePerm_apply_eS]; rfl
-  · ext a b; change F.1.1.Adj (π.symm (eSc a).1) (π.symm (eSc b).1) ↔ _
+  · ext a; change π.symm (eS a).val ∈ F.val.2 ↔ _; rw [hsymm, splicePerm_apply_eS]; rfl
+  · ext a b; change F.val.1.Adj (π.symm (eSc a).val) (π.symm (eSc b).val) ↔ _
     rw [hsymm, splicePerm_apply_eSc, splicePerm_apply_eSc]; rfl
-  · ext a; change π.symm (eSc a).1 ∈ F.1.2 ↔ _; rw [hsymm, splicePerm_apply_eSc]; rfl
+  · ext a; change π.symm (eSc a).val ∈ F.val.2 ↔ _; rw [hsymm, splicePerm_apply_eSc]; rfl
 
 private lemma childForest_congr {d : ℕ} {T₁ T₂ : SimpleGraph (Fin (d + 1))}
     (hT₁ : T₁.IsTree) (hT₂ : T₂.IsTree) (h : T₁ = T₂) (p : Fin (d + 1)) :
@@ -861,13 +884,14 @@ private lemma stepPerm_roundtrip (isFwd : Bool) {m : ℕ}
     (ih_inv : ∀ k (hk : k < m + 1) (G : RF (Fin k)),
       recB k hk (transportRF (recA k hk G) G) = (recA k hk G).symm)
     (F : RF (Fin (m + 1))) (S : Finset (Fin (m + 1)))
-    (hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x) :
+    (hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x) :
     let π := stepPerm isFwd recA F S hS
-    ∃ hS' : ∀ x, x ∈ S ↔ (transportRF π F).1.1.Reachable 0 x,
+    ∃ hS' : ∀ x, x ∈ S ↔ (transportRF π F).val.1.Reachable 0 x,
       stepPerm (!isFwd) recB (transportRF π F) S hS' = π.symm ∧
         (isFwd = true →
-          (∀ k (hk : k < m + 1) (G : RF (Fin k)), (transportRF (recA k hk G) G).2.inv = G.2.maj) →
-          (transportRF π F).2.inv = F.2.maj) := by
+          (∀ k (hk : k < m + 1) (G : RF (Fin k)), (transportRF (recA k hk G) G).property.inv =
+              G.property.maj) →
+          (transportRF π F).property.inv = F.property.maj) := by
   have hpos : 0 < S.card := Finset.card_pos.mpr ⟨0, (hS 0).mpr (Reachable.refl 0)⟩
   have hle : S.card ≤ m + 1 := by simpa using Finset.card_le_univ S
   let d := S.card - 1
@@ -877,13 +901,13 @@ private lemma stepPerm_roundtrip (isFwd : Bool) {m : ℕ}
     have := Finset.card_add_card_compl S; simp only [Fintype.card_fin] at this; omega
   let eS : Fin (d + 1) ≃o S := S.orderIsoOfFin hd
   let eSc : Fin Sᶜ.card ≃o (Sᶜ : Finset (Fin (m + 1))) := Sᶜ.orderIsoOfFin rfl
-  have hclS : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+  have hclS : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
     rw [hS, hS]; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-  have hclSc : ∀ ⦃u v⦄, F.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
+  have hclSc : ∀ ⦃u v⦄, F.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
     simp only [Finset.mem_compl, hclS hadj]
   let FS := restrictClopen F hclS eS; let FSc := restrictClopen F hclSc eSc
   obtain ⟨hTS, hrS_eq⟩ := isTree_and_singleton_restrictClopen F hS eS
-  let rS := FS.2.rootOf 0
+  let rS := FS.property.rootOf 0
   let σ₁ := if isFwd then fwdTreePerm (recA d hd_lt) hTS rS else bwdTreePerm (recA d hd_lt) hTS rS
   let σ₂ := recA Sᶜ.card hSc_lt FSc
   let π := splicePerm eS eSc σ₁ σ₂
@@ -892,27 +916,27 @@ private lemma stepPerm_roundtrip (isFwd : Bool) {m : ℕ}
   refine ⟨hS', ?_, fun htrue ih_stat ↦ ?_⟩
   · change stepPerm (!isFwd) recB F' S hS' = π.symm
     rw [splicePerm_symm]; dsimp only [stepPerm]
-    have hclS' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+    have hclS' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
       rw [hS', hS']; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-    have hclSc' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
+    have hclSc' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
       simp only [Finset.mem_compl, hclS' hadj]
     obtain ⟨hTS', hrS'_eq⟩ := isTree_and_singleton_restrictClopen F' hS' eS
     have hσ₁_r : σ₁.symm rS = rS := σ₁.injective <| by
       cases isFwd <;> simp [σ₁, fwdTreePerm_root, bwdTreePerm_root]
-    have hroots_eq : (restrictClopen F' hclS' eS).1.2 = {rS} := by
-      rw [hresS hclS']; change σ₁.symm ⁻¹' FS.1.2 = {rS}; rw [hrS_eq]; ext x
+    have hroots_eq : (restrictClopen F' hclS' eS).val.2 = {rS} := by
+      rw [hresS hclS']; change σ₁.symm ⁻¹' FS.val.2 = {rS}; rw [hrS_eq]; ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff]
       exact ⟨fun h ↦ σ₁.symm.injective (h.trans hσ₁_r.symm), fun h ↦ h ▸ hσ₁_r⟩
-    have hr_same : (restrictClopen F' hclS' eS).2.rootOf 0 = rS :=
+    have hr_same : (restrictClopen F' hclS' eS).property.rootOf 0 = rS :=
       Set.singleton_eq_singleton_iff.mp (hrS'_eq.symm.trans hroots_eq)
-    have hgraph_eq : (restrictClopen F' hclS' eS).1.1 = FS.1.1.comap σ₁.symm :=
+    have hgraph_eq : (restrictClopen F' hclS' eS).val.1 = FS.val.1.comap σ₁.symm :=
       congrArg (Prod.fst ∘ Subtype.val) (hresS hclS')
     congr 1
     · rw [hr_same]
       cases isFwd
       · dsimp only [Bool.not_false, ↓reduceIte, σ₁, fwdTreePerm, bwdTreePerm]
-        have hcf : childForest (isTree_comap_equiv (finRotate (d + 1) ^ rS.1) hTS') 0 =
-            childForest (isTree_comap_equiv (finRotate (d + 1) ^ rS.1)
+        have hcf : childForest (isTree_comap_equiv (finRotate (d + 1) ^ rS.val) hTS') 0 =
+            childForest (isTree_comap_equiv (finRotate (d + 1) ^ rS.val)
               (isTree_comap_equiv (bwdTreePerm (recA d hd_lt) hTS rS).symm hTS)) 0 :=
           childForest_congr _ _ (by rw [hgraph_eq]; rfl) 0
         rw [hcf, childForest_after_bwdTreePerm (recA d hd_lt) hTS rS, ih_inv d hd_lt]
@@ -925,41 +949,42 @@ private lemma stepPerm_roundtrip (isFwd : Bool) {m : ℕ}
         simp [d, Equiv.optionCongr_symm, Equiv.trans_assoc]
     · rw [hresSc hclSc', ih_inv Sᶜ.card hSc_lt FSc]
   · subst htrue
-    change F'.2.inv = F.2.maj
-    have hclS' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
+    change F'.property.inv = F.property.maj
+    have hclS' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ S ↔ v ∈ S) := fun _ _ hadj ↦ by
       rw [hS', hS']; exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-    have hclSc' : ∀ ⦃u v⦄, F'.1.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
+    have hclSc' : ∀ ⦃u v⦄, F'.val.1.Adj u v → (u ∈ Sᶜ ↔ v ∈ Sᶜ) := fun _ _ hadj ↦ by
       simp only [Finset.mem_compl, hclS' hadj]
     have huniv : (Finset.univ : Finset (Fin (m + 1))) = S ∪ Sᶜ := (Finset.union_compl S).symm
-    have hmaj_split : F.2.maj = FS.2.maj + FSc.2.maj := by
+    have hmaj_split : F.property.maj = FS.property.maj + FSc.property.maj := by
       rw [IsRootedForest.maj_def, huniv, Finset.sum_union disjoint_compl_right,
         (restrictClopen_stats F hclS eS).1, (restrictClopen_stats F hclSc eSc).1]
-    have hinv_split : F'.2.inv =
-        (restrictClopen F' hclS' eS).2.inv + (restrictClopen F' hclSc' eSc).2.inv := by
+    have hinv_split : F'.property.inv =
+        (restrictClopen F' hclS' eS).property.inv +
+            (restrictClopen F' hclSc' eSc).property.inv := by
       rw [IsRootedForest.inv_def, huniv, Finset.sum_union disjoint_compl_right,
         (restrictClopen_stats F' hclS' eS).2, (restrictClopen_stats F' hclSc' eSc).2]
     rw [hmaj_split, hinv_split, hresS hclS', hresSc hclSc', ih_stat Sᶜ.card hSc_lt FSc]
     congr 1
     have hσ₁_r : σ₁.symm rS = rS := σ₁.injective (by simp [σ₁, fwdTreePerm_root])
-    have hFS'_roots : (transportRF σ₁ FS).1.2 = {rS} := by
-      change σ₁.symm ⁻¹' FS.1.2 = {rS}; rw [hrS_eq]; ext x
+    have hFS'_roots : (transportRF σ₁ FS).val.2 = {rS} := by
+      change σ₁.symm ⁻¹' FS.val.2 = {rS}; rw [hrS_eq]; ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff]
       exact ⟨fun h ↦ σ₁.symm.injective (h.trans hσ₁_r.symm), fun h ↦ h ▸ hσ₁_r⟩
     let hTS' := isTree_comap_equiv σ₁.symm hTS
-    have hFS'_eq : transportRF σ₁ FS = ⟨(FS.1.1.comap σ₁.symm, {rS}),
+    have hFS'_eq : transportRF σ₁ FS = ⟨(FS.val.1.comap σ₁.symm, {rS}),
         hTS'.isRootedForest_singleton rS⟩ := Subtype.ext (Prod.ext rfl hFS'_roots)
-    have hFS_eq : FS = ⟨(FS.1.1, {rS}), hTS.isRootedForest_singleton rS⟩ :=
+    have hFS_eq : FS = ⟨(FS.val.1, {rS}), hTS.isRootedForest_singleton rS⟩ :=
       Subtype.ext (Prod.ext rfl hrS_eq)
-    have hinv_t : (transportRF σ₁ FS).2.inv = (hTS'.isRootedForest_singleton rS).inv := by
+    have hinv_t : (transportRF σ₁ FS).property.inv = (hTS'.isRootedForest_singleton rS).inv := by
       rw [hFS'_eq]
-    have hmaj_t : FS.2.maj = (hTS.isRootedForest_singleton rS).maj := by rw [hFS_eq]
+    have hmaj_t : FS.property.maj = (hTS.isRootedForest_singleton rS).maj := by rw [hFS_eq]
     dsimp only [σ₁, ↓reduceIte] at hinv_t hTS' ⊢
     rw [hinv_t, hmaj_t, inv_eq_add_childForest_inv hTS' rS,
       childForest_after_fwdTreePerm (recA d hd_lt) hTS rS, ih_stat d hd_lt _,
       ← maj_zero_eq_childForest_maj _, ← maj_eq_add_comap_finRotate_pow hTS rS]
 
 private lemma finFwdPerm_spec (n : ℕ) :
-    (∀ F : RF (Fin n), (transportRF (finFwdPerm n F) F).2.inv = F.2.maj) ∧
+    (∀ F : RF (Fin n), (transportRF (finFwdPerm n F) F).property.inv = F.property.maj) ∧
       (∀ F : RF (Fin n), finBwdPerm n (transportRF (finFwdPerm n F) F) =
         (finFwdPerm n F).symm) ∧
       (∀ F' : RF (Fin n), finFwdPerm n (transportRF (finBwdPerm n F') F') =
@@ -974,15 +999,15 @@ private lemma finFwdPerm_spec (n : ℕ) :
     | succ m =>
       classical
       refine ⟨fun F ↦ ?_, fun F ↦ ?_, fun F' ↦ ?_⟩
-      · let S := Finset.univ.filter (F.1.1.Reachable 0)
-        have hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x := by simp [S]
+      · let S := Finset.univ.filter (F.val.1.Reachable 0)
+        have hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x := by simp [S]
         have hp : finFwdPerm (m + 1) F = stepPerm true (fun k _ ↦ finFwdPerm k) F S hS := by
           rw [finFwdPerm]
         rw [hp]
         exact (stepPerm_roundtrip true (fun k _ ↦ finFwdPerm k) (fun k _ ↦ finBwdPerm k)
           (fun k hk ↦ (ih k hk).2.1) F S hS).choose_spec.2 rfl (fun k hk ↦ (ih k hk).1)
-      · let S := Finset.univ.filter (F.1.1.Reachable 0)
-        have hS : ∀ x, x ∈ S ↔ F.1.1.Reachable 0 x := by simp [S]
+      · let S := Finset.univ.filter (F.val.1.Reachable 0)
+        have hS : ∀ x, x ∈ S ↔ F.val.1.Reachable 0 x := by simp [S]
         have hp : finFwdPerm (m + 1) F = stepPerm true (fun k _ ↦ finFwdPerm k) F S hS := by
           rw [finFwdPerm]
         rw [hp]
@@ -990,8 +1015,8 @@ private lemma finFwdPerm_spec (n : ℕ) :
           (fun k _ ↦ finBwdPerm k) (fun k hk ↦ (ih k hk).2.1) F S hS
         rw [finBwdPerm]
         exact (stepPerm_congr_set false _ _ (by ext x; simp [hS' x]) _ hS').trans hrt
-      · let S := Finset.univ.filter (F'.1.1.Reachable 0)
-        have hS : ∀ x, x ∈ S ↔ F'.1.1.Reachable 0 x := by simp [S]
+      · let S := Finset.univ.filter (F'.val.1.Reachable 0)
+        have hS : ∀ x, x ∈ S ↔ F'.val.1.Reachable 0 x := by simp [S]
         have hp : finBwdPerm (m + 1) F' = stepPerm false (fun k _ ↦ finBwdPerm k) F' S hS := by
           rw [finBwdPerm]
         rw [hp]
@@ -1060,8 +1085,8 @@ noncomputable def rootedForestMajInvEquiv (V : Type*) [Fintype V] [LinearOrder V
 `rootedForestMajInvPerm F`. -/
 noncomputable def rootedForestMajInvIso {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    F.1.1 ≃g (rootedForestMajInvEquiv V F).1.1 :=
-  transportIso (rootedForestMajInvPerm F) F.1.1
+    F.val.1 ≃g (rootedForestMajInvEquiv V F).val.1 :=
+  transportIso (rootedForestMajInvPerm F) F.val.1
 
 /-- The underlying permutation of `rootedForestMajInvIso F` is `rootedForestMajInvPerm F`. -/
 @[simp]
@@ -1074,45 +1099,45 @@ theorem rootedForestMajInvIso_toEquiv {V : Type*} [Fintype V] [LinearOrder V]
 @[simp, grind =]
 theorem rootedForestMajInvIso_mem_roots_iff {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) (v : V) :
-    rootedForestMajInvIso F v ∈ (rootedForestMajInvEquiv V F).1.2 ↔ v ∈ F.1.2 := by
-  change (rootedForestMajInvPerm F).symm (rootedForestMajInvPerm F v) ∈ F.1.2 ↔ v ∈ F.1.2
+    rootedForestMajInvIso F v ∈ (rootedForestMajInvEquiv V F).val.2 ↔ v ∈ F.val.2 := by
+  change (rootedForestMajInvPerm F).symm (rootedForestMajInvPerm F v) ∈ F.val.2 ↔ v ∈ F.val.2
   simp
 
 /-- `rootedForestMajInvIso F` preserves vertex hook lengths. -/
 theorem hookLength_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) (v : V) :
-    (rootedForestMajInvEquiv V F).2.hookLength (rootedForestMajInvIso F v) =
-      F.2.hookLength v :=
-  F.2.hookLength_iso (rootedForestMajInvEquiv V F).2 (rootedForestMajInvIso F)
+    (rootedForestMajInvEquiv V F).property.hookLength (rootedForestMajInvIso F v) =
+      F.property.hookLength v :=
+  F.property.hookLength_iso (rootedForestMajInvEquiv V F).property (rootedForestMajInvIso F)
     (rootedForestMajInvIso_mem_roots_iff F) v
 
 /-- `rootedForestMajInvEquiv V` preserves total forest depth. -/
 @[simp, grind =]
 theorem depth_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    (rootedForestMajInvEquiv V F).2.depth = F.2.depth :=
-  F.2.depth_iso (rootedForestMajInvEquiv V F).2 (rootedForestMajInvIso F)
+    (rootedForestMajInvEquiv V F).property.depth = F.property.depth :=
+  F.property.depth_iso (rootedForestMajInvEquiv V F).property (rootedForestMajInvIso F)
     (rootedForestMajInvIso_mem_roots_iff F)
 
 /-- `rootedForestMajInvEquiv V` maps `IsRootedForest.maj` to `IsRootedForest.inv`. -/
 @[simp, grind =]
 theorem inv_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    (rootedForestMajInvEquiv V F).2.inv = F.2.maj := by
+    (rootedForestMajInvEquiv V F).property.inv = F.property.maj := by
   let oIso := (Fintype.orderIsoFinOfCardEq V rfl).symm
   let F₀ := transportRF oIso.toEquiv F
   let F₀' := transportRF (finFwdPerm (Fintype.card V) F₀) F₀
-  have hF_maj : F₀.2.maj = F.2.maj :=
-    (F.2.mahonian_orderIso F₀.2 (transportIso oIso.toEquiv F.1.1)
-      (fun v ↦ by change oIso.symm (oIso v) ∈ F.1.2 ↔ v ∈ F.1.2; simp)
+  have hF_maj : F₀.property.maj = F.property.maj :=
+    (F.property.mahonian_orderIso F₀.property (transportIso oIso.toEquiv F.val.1)
+      (fun v ↦ by change oIso.symm (oIso v) ∈ F.val.2 ↔ v ∈ F.val.2; simp)
       (fun _ _ ↦ oIso.lt_iff_lt)).1
   have heq : rootedForestMajInvEquiv V F = transportRF oIso.symm.toEquiv F₀' := by
     change transportRF (rootedForestMajInvPerm F) F = _
     rw [transportRF_trans, transportRF_trans]; rfl
-  have hF'_inv : (transportRF oIso.symm.toEquiv F₀').2.inv = F₀'.2.inv :=
-    (F₀'.2.mahonian_orderIso (transportRF oIso.symm.toEquiv F₀').2
-      (transportIso oIso.symm.toEquiv F₀'.1.1)
-      (fun v ↦ by change oIso (oIso.symm v) ∈ F₀'.1.2 ↔ v ∈ F₀'.1.2; simp)
+  have hF'_inv : (transportRF oIso.symm.toEquiv F₀').property.inv = F₀'.property.inv :=
+    (F₀'.property.mahonian_orderIso (transportRF oIso.symm.toEquiv F₀').property
+      (transportIso oIso.symm.toEquiv F₀'.val.1)
+      (fun v ↦ by change oIso (oIso.symm v) ∈ F₀'.val.2 ↔ v ∈ F₀'.val.2; simp)
       (fun _ _ ↦ oIso.symm.lt_iff_lt)).2.2.1
   rw [heq, hF'_inv, (finFwdPerm_spec (Fintype.card V)).1 F₀, hF_maj]
 
@@ -1120,9 +1145,9 @@ theorem inv_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
 @[simp, grind =]
 theorem coinv_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    (rootedForestMajInvEquiv V F).2.coinv = F.2.comaj := by
-  have h1 := (rootedForestMajInvEquiv V F).2.inv_add_coinv_eq_depth
-  have h2 := F.2.maj_add_comaj_eq_depth
+    (rootedForestMajInvEquiv V F).property.coinv = F.property.comaj := by
+  have h1 := (rootedForestMajInvEquiv V F).property.inv_add_coinv_eq_depth
+  have h2 := F.property.maj_add_comaj_eq_depth
   have h3 := inv_rootedForestMajInvEquiv F
   have h4 := depth_rootedForestMajInvEquiv F
   omega
@@ -1131,14 +1156,14 @@ theorem coinv_rootedForestMajInvEquiv {V : Type*} [Fintype V] [LinearOrder V]
 @[simp, grind =]
 theorem maj_rootedForestMajInvEquiv_symm {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    ((rootedForestMajInvEquiv V).symm F).2.maj = F.2.inv := by
+    ((rootedForestMajInvEquiv V).symm F).property.maj = F.property.inv := by
   simpa using (inv_rootedForestMajInvEquiv ((rootedForestMajInvEquiv V).symm F)).symm
 
 /-- `(rootedForestMajInvEquiv V).symm` maps `IsRootedForest.coinv` to `IsRootedForest.comaj`. -/
 @[simp, grind =]
 theorem comaj_rootedForestMajInvEquiv_symm {V : Type*} [Fintype V] [LinearOrder V]
     (F : {p : SimpleGraph V × Set V // p.1.IsRootedForest p.2}) :
-    ((rootedForestMajInvEquiv V).symm F).2.comaj = F.2.coinv := by
+    ((rootedForestMajInvEquiv V).symm F).property.comaj = F.property.coinv := by
   simpa using (coinv_rootedForestMajInvEquiv ((rootedForestMajInvEquiv V).symm F)).symm
 
 /-! ### 5. Lifting to Edge- and Root-Decorated Rooted Forests -/
@@ -1157,10 +1182,10 @@ theorem DecoratedRootedForest.toRootedForest_def {V X Y : Type*}
 private def transportDecorated {V X Y : Type*} (π : Equiv.Perm V)
     (D : DecoratedRootedForest V X Y) : DecoratedRootedForest V X Y :=
   let base := transportRF π D.toRootedForest
-  { graph := base.1.1, roots := base.1.2, isRootedForest := base.2
+  { graph := base.val.1, roots := base.val.2, isRootedForest := base.property
     edgeLabel := fun ⟨e, he⟩ ↦ D.edgeLabel ⟨e.map π.symm, by
       induction e using Sym2.inductionOn with
-      | _ u v => exact D.graph.mem_edgeSet.mpr (base.1.1.mem_edgeSet.mp he)⟩
+      | _ u v => exact D.graph.mem_edgeSet.mpr (base.val.1.mem_edgeSet.mp he)⟩
     rootLabel := fun ⟨r, hr⟩ ↦ D.rootLabel ⟨π.symm r, hr⟩ }
 
 private lemma decoratedRootedForest_ext {V X Y : Type*} {D₁ D₂ : DecoratedRootedForest V X Y}
@@ -1262,7 +1287,7 @@ theorem coinv_decoratedRootedForestMajInvEquiv {V X Y : Type*} [Fintype V] [Line
 theorem edgeLabel_decoratedRootedForestMajInvEquiv {V X Y : Type*} [Fintype V] [LinearOrder V]
     (D : DecoratedRootedForest V X Y) (e : D.graph.edgeSet) :
     (decoratedRootedForestMajInvEquiv V X Y D).edgeLabel
-      ⟨e.1.map (decoratedRootedForestMajInvIso D), by
+      ⟨e.val.map (decoratedRootedForestMajInvIso D), by
         rcases e with ⟨e, he⟩
         induction e using Sym2.inductionOn with
         | _ u v =>
@@ -1287,11 +1312,11 @@ theorem edgeLabel_decoratedRootedForestMajInvEquiv {V X Y : Type*} [Fintype V] [
 theorem rootLabel_decoratedRootedForestMajInvEquiv {V X Y : Type*} [Fintype V] [LinearOrder V]
     (D : DecoratedRootedForest V X Y) (r : D.roots) :
     (decoratedRootedForestMajInvEquiv V X Y D).rootLabel
-      ⟨decoratedRootedForestMajInvIso D r.1,
-        (decoratedRootedForestMajInvIso_mem_roots_iff D r.1).mpr r.2⟩ =
+      ⟨decoratedRootedForestMajInvIso D r.val,
+        (decoratedRootedForestMajInvIso_mem_roots_iff D r.val).mpr r.property⟩ =
       D.rootLabel r :=
   congrArg D.rootLabel (Subtype.ext
-    ((rootedForestMajInvPerm D.toRootedForest).symm_apply_apply r.1))
+    ((rootedForestMajInvPerm D.toRootedForest).symm_apply_apply r.val))
 
 end Bijection
 

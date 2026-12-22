@@ -311,7 +311,7 @@ private lemma dirichletMatrix_diag_eq_sum {c : V → V → ℝ≥0}
       NNReal.coe_eq_zero] at hk
     rw [Finset.coe_union, Set.mem_union, Finset.mem_coe, Finset.mem_coe]
     exact (em (k ∈ V₀)).imp id fun hkV₀ ↦ (mem_conductanceExtBoundary_iff hc).mpr
-      ⟨hkV₀, i, i.2, (conductanceSupportGraph_adj c _ _).mpr
+      ⟨hkV₀, i, i.property, (conductanceSupportGraph_adj c _ _).mpr
         ⟨Ne.symm hk.1, Or.inl (pos_iff_ne_zero.mpr hk.2)⟩⟩
   change (∑ᶠ k : V, f k) = _
   rw [finsum_eq_sum_of_support_subset f hsupp,
@@ -323,7 +323,7 @@ private lemma dirichletMatrix_diag_eq_sum {c : V → V → ℝ≥0}
     · simp [f, hji, show (j : V) ≠ (i : V) from fun h ↦ hji (Subtype.ext h)]
   · exact Finset.sum_congr rfl fun b hb ↦ by
       simp [f, show b ≠ (i : V) from fun h ↦ ((mem_conductanceExtBoundary_iff hc).mp hb).1
-        (h ▸ i.2)]
+        (h ▸ i.property)]
 
 private lemma dirichletMatrix_mulVec_apply {c : V → V → ℝ≥0}
     (hc : IsLocallyFiniteConductance c) (V₀ : Finset V) (v : V₀ → ℝ) (i : V₀) :
@@ -399,9 +399,9 @@ theorem posDef_dirichletMatrix {c : V → V → ℝ≥0} (hc : IsLocallyFiniteCo
   rw [Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
     at hsum1_zero hsum2_zero
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
-  obtain ⟨w, hw, ⟨p⟩⟩ := hreach i₀ i₀.2
+  obtain ⟨w, hw, ⟨p⟩⟩ := hreach i₀ i₀.property
   obtain ⟨d, -, ⟨ha, hva⟩, hdsnd⟩ := p.exists_boundary_dart
-    {x | ∃ hx : x ∈ V₀, v ⟨x, hx⟩ ≠ 0} ⟨i₀.2, hi₀⟩ (fun ⟨hx, _⟩ ↦ hw hx)
+    {x | ∃ hx : x ∈ V₀, v ⟨x, hx⟩ ≠ 0} ⟨i₀.property, hi₀⟩ (fun ⟨hx, _⟩ ↦ hw hx)
   have hcab : 0 < (c d.fst d.snd : ℝ) := by
     have hadj := d.adj
     rw [conductanceSupportGraph_adj, hc.symm d.snd d.fst, or_self] at hadj
@@ -474,7 +474,7 @@ private lemma neg_discreteLaplacian_eq_dirichletMatrix_sub {c : V → V → ℝ�
       sub_eq_zero] at hk
     rw [Finset.coe_union, Set.mem_union, Finset.mem_coe, Finset.mem_coe]
     exact (em (k ∈ V₀)).imp id fun hkV₀ ↦ (mem_conductanceExtBoundary_iff hc).mpr
-      ⟨hkV₀, i, i.2, (conductanceSupportGraph_adj c _ _).mpr
+      ⟨hkV₀, i, i.property, (conductanceSupportGraph_adj c _ _).mpr
         ⟨Ne.symm fun h ↦ hk.2 (congrArg u h), Or.inl (pos_iff_ne_zero.mpr hk.1)⟩⟩
   change -(∑ᶠ k : V, g k) = _
   rw [finsum_eq_sum_of_support_subset g hsupp,
@@ -506,15 +506,15 @@ theorem isDiscreteHarmonicOn_dirichletSolution {c : V → V → ℝ≥0}
     simp only [Function.mem_support, ne_eq, ite_eq_left_iff, not_forall, mul_eq_zero,
       not_or, NNReal.coe_eq_zero] at hb
     exact Finset.mem_coe.mpr ((mem_conductanceExtBoundary_iff hc).mpr
-      ⟨hb.1, i, i.2, (conductanceSupportGraph_adj c _ _).mpr
-        ⟨fun h ↦ hb.1 (h ▸ i.2), Or.inl (pos_iff_ne_zero.mpr hb.2.1)⟩⟩)
+      ⟨hb.1, i, i.property, (conductanceSupportGraph_adj c _ _).mpr
+        ⟨fun h ↦ hb.1 (h ▸ i.property), Or.inl (pos_iff_ne_zero.mpr hb.2.1)⟩⟩)
   rw [isDiscreteHarmonicOn_iff]
   intro x hx
   have heq := neg_discreteLaplacian_eq_dirichletMatrix_sub hc V₀
     (fun z hz ↦ dirichletSolution_of_notMem c V₀ f hz) ⟨x, hx⟩
   have hmul : (A *ᵥ fun j : V₀ ↦ dirichletSolution c V₀ f j) ⟨x, hx⟩ = rhs ⟨x, hx⟩ := by
     simp_rw [show ∀ j : V₀, dirichletSolution c V₀ f j = (A⁻¹ *ᵥ rhs) j from
-      fun j ↦ dirichletSolution_of_mem c V₀ f j.2]
+      fun j ↦ dirichletSolution_of_mem c V₀ f j.property]
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A hdet, Matrix.one_mulVec]
   rw [hmul, hrhs ⟨x, hx⟩, sub_self] at heq; linarith
 
@@ -556,12 +556,12 @@ theorem realDirichletMatrix_eq_dirichletMatrix {c : V → V → ℝ≥0} {V₀ W
     realDirichletMatrix (fun x y : W ↦ (c x y : ℝ)) V₀ = dirichletMatrix c V₀ := by
   ext i j; rw [realDirichletMatrix_def, dirichletMatrix_def]
   by_cases hij : i = j
-  · subst hij; simp only [↓reduceIte, hVW i.2, ↓reduceDIte]; symm
+  · subst hij; simp only [↓reduceIte, hVW i.property, ↓reduceDIte]; symm
     refine (finsum_eq_sum_of_support_subset _ (s := W) fun k hk ↦ ?_).trans
       (Finset.sum_coe_sort W (fun k ↦ if k = (i : V) then 0 else (c i k : ℝ))).symm
     simp only [Function.mem_support, ne_eq, ite_eq_left_iff, not_forall, NNReal.coe_eq_zero] at hk
-    exact hsupp i i.2 hk.2
-  · simp [hij, hVW i.2, hVW j.2]
+    exact hsupp i i.property hk.2
+  · simp [hij, hVW i.property, hVW j.property]
 
 /-- Specialization of `realDirichletSolution` to `(c x y : ℝ)` and `f|_W` on `V₀`. -/
 theorem realDirichletSolution_eq_dirichletSolution {c : V → V → ℝ≥0} {V₀ W : Finset V}
@@ -569,14 +569,14 @@ theorem realDirichletSolution_eq_dirichletSolution {c : V → V → ℝ≥0} {V�
     (i : V₀) :
     realDirichletSolution (fun x y : W ↦ (c x y : ℝ)) V₀ (fun x : W ↦ f x) i =
       dirichletSolution c V₀ f i := by
-  rw [realDirichletSolution_def, dirichletSolution_of_mem c V₀ f i.2,
+  rw [realDirichletSolution_def, dirichletSolution_of_mem c V₀ f i.property,
     realDirichletMatrix_eq_dirichletMatrix hVW hsupp]
-  congr 2; ext j; simp only [hVW j.2, ↓reduceDIte]; symm
+  congr 2; ext j; simp only [hVW j.property, ↓reduceDIte]; symm
   refine (finsum_eq_sum_of_support_subset _ (s := W) fun b hb ↦ ?_).trans
     (Finset.sum_coe_sort W (fun b ↦ if b ∈ V₀ then 0 else (c j b : ℝ) * f b)).symm
   simp only [Function.mem_support, ne_eq, ite_eq_left_iff, not_forall, mul_eq_zero, not_or,
     NNReal.coe_eq_zero] at hb
-  exact hsupp j j.2 hb.2.1
+  exact hsupp j j.property hb.2.1
 
 end DecidableDirichlet
 
@@ -909,7 +909,7 @@ private lemma edgeConductanceToInf_singleton_step {V : Type*} {G : SimpleGraph V
     have h4 : (4 : ℝ≥0∞)⁻¹ ≤ (m x y) ^ 2 := by
       calc (4 : ℝ≥0∞)⁻¹ = ((2 : ℝ≥0∞)⁻¹) ^ 2 := by
             rw [sq, ← ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]; norm_num
-        _ ≤ (m x y) ^ 2 := pow_le_pow_left' hgt.le 2
+        _ ≤ (m x y) ^ 2 := pow_le_pow_left hgt.le 2
     have hleE : α * (4 : ℝ≥0∞)⁻¹ ≤ edgeMetricEnergy c m :=
       (mul_le_mul_right h4 α).trans (by
         dsimp only [α]; rw [hm_eq m hm.1, mul_assoc]; exact single_term_le_edgeMetricEnergy c m a b)

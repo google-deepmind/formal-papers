@@ -41,6 +41,11 @@ indexed by `B`. This module develops the wall geometry of the right Cayley graph
   `CoxeterSystem.parallelWallBound`, `CoxeterSystem.parallelWallRealBound`,
   `CoxeterSystem.exists_wallSeparatesFromWall_of_wallDist_gt`.
 * `CoxeterSystem.parallelWall_permThree_extremal_witness`.
+
+## References
+
+* Damian Osajda, Piotr Przytycki, *Coxeter groups are biautomatic*, arXiv:2206.07804 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -631,18 +636,19 @@ private lemma exists_edge_of_mem_leftInversions {r w : W} (hrw : r ∈ cs.leftIn
 /-- Exact bridge between wall separation from `1` and Brink--Howlett strict dominance: for
 `α, β : cs.posGeometricRoots`, `cs.WallSeparatesFromWall s_β 1 s_α ↔ cs.StrictDominates β.1 α.1`. -/
 theorem wallSeparatesFromWall_one_iff_strictDominates (α β : cs.posGeometricRoots) :
-    cs.WallSeparatesFromWall (cs.reflectionOfPosRoot β).1 1 (cs.reflectionOfPosRoot α).1 ↔
-      cs.StrictDominates β.1 α.1 := by
-  set r := (cs.reflectionOfPosRoot α).1
-  set q := (cs.reflectionOfPosRoot β).1
-  have hr : cs.IsReflection r := (cs.reflectionOfPosRoot α).2
-  have hq : cs.IsReflection q := (cs.reflectionOfPosRoot β).2
+    cs.WallSeparatesFromWall (cs.reflectionOfPosRoot β).val 1 (cs.reflectionOfPosRoot α).val ↔
+      cs.StrictDominates β.val α.val := by
+  set r := (cs.reflectionOfPosRoot α).val
+  set q := (cs.reflectionOfPosRoot β).val
+  have hr : cs.IsReflection r := (cs.reflectionOfPosRoot α).property
+  have hq : cs.IsReflection q := (cs.reflectionOfPosRoot β).property
   constructor
   · intro hsep
     have hne_qr : q ≠ r := cs.wallSeparatesFromWall_ne hsep
-    have hne : β.1 ≠ α.1 := fun h ↦ hne_qr (congrArg Subtype.val
+    have hne : β.val ≠ α.val := fun h ↦ hne_qr (congrArg Subtype.val
       (congrArg cs.reflectionOfPosRoot (Subtype.ext h)))
-    refine ⟨(cs.dominates_iff_forall_mem_rootInversions β.2 α.2).mpr fun w hwα ↦ ?_, hne⟩
+    refine ⟨(cs.dominates_iff_forall_mem_rootInversions β.property α.property).mpr fun w hwα ↦ ?_,
+        hne⟩
     have hrw : r ∈ cs.leftInversions w :=
       (cs.mem_leftInversions_reflectionOfPosRoot_iff w α).mpr hwα
     obtain ⟨e, he, hle⟩ := cs.exists_edge_of_mem_leftInversions hrw
@@ -672,10 +678,12 @@ theorem wallSeparatesFromWall_one_iff_strictDominates (α β : cs.posGeometricRo
       have hq_a : q ∈ cs.leftInversions a := by
         rcases hr_ab with hra | hrb
         · have haα := (cs.mem_leftInversions_reflectionOfPosRoot_iff a α).mp hra
-          have haβ := (cs.dominates_iff_forall_mem_rootInversions β.2 α.2).mp hdom a haα
+          have haβ := (cs.dominates_iff_forall_mem_rootInversions β.property α.property).mp hdom a
+              haα
           exact (cs.mem_leftInversions_reflectionOfPosRoot_iff a β).mpr haβ
         · have hbα := (cs.mem_leftInversions_reflectionOfPosRoot_iff b α).mp hrb
-          have hbβ := (cs.dominates_iff_forall_mem_rootInversions β.2 α.2).mp hdom b hbα
+          have hbβ := (cs.dominates_iff_forall_mem_rootInversions β.property α.property).mp hdom b
+              hbα
           have hqb := (cs.mem_leftInversions_reflectionOfPosRoot_iff b β).mpr hbβ
           simp only [wallSeparatesVertices_iff, hq, true_and] at hnot_sep_ab
           tauto
@@ -737,19 +745,20 @@ theorem mem_extremalWalls {r : W} :
 /-- Extremal walls correspond bijectively via `cs.reflectionOfPosRoot` to `0`-small roots
 `cs.smallRoots 0`. -/
 theorem mem_extremalWalls_iff_mem_smallRoots (α : cs.posGeometricRoots) :
-    (cs.reflectionOfPosRoot α).1 ∈ cs.extremalWalls ↔ α.1 ∈ cs.smallRoots 0 := by
+    (cs.reflectionOfPosRoot α).val ∈ cs.extremalWalls ↔ α.val ∈ cs.smallRoots 0 := by
   rw [mem_extremalWalls, cs.mem_smallRoots, cs.domDepth_def, Nat.le_zero,
-    Set.ncard_eq_zero (cs.finite_setOf_strictDominates α.2), Set.eq_empty_iff_forall_notMem]
-  simp only [Set.mem_ofPred_eq, not_and, not_exists, (cs.reflectionOfPosRoot α).2, true_and, α.2]
+    Set.ncard_eq_zero (cs.finite_setOf_strictDominates α.property), Set.eq_empty_iff_forall_notMem]
+  simp only [Set.mem_ofPred_eq, not_and, not_exists,
+      (cs.reflectionOfPosRoot α).property, true_and, α.property]
   constructor
   · intro hno β hβ hdom
-    exact hno (cs.reflectionOfPosRoot ⟨β, hβ⟩).1
+    exact hno (cs.reflectionOfPosRoot ⟨β, hβ⟩).val
       ((cs.wallSeparatesFromWall_one_iff_strictDominates α ⟨β, hβ⟩).mpr hdom)
   · intro hno q hsep
     let β : cs.posGeometricRoots := cs.reflectionOfPosRoot.symm ⟨q, hsep.1⟩
-    have hβ : (cs.reflectionOfPosRoot β).1 = q := by simp [β]
+    have hβ : (cs.reflectionOfPosRoot β).val = q := by simp [β]
     rw [← hβ, cs.wallSeparatesFromWall_one_iff_strictDominates] at hsep
-    exact hno β.1 β.2 hsep
+    exact hno β.val β.property hsep
 
 /-- Left translation by `g⁻¹` maps `cs.minimalWalls g` into `cs.extremalWalls`:
 `g⁻¹ * r * g ∈ cs.extremalWalls ∧ r ∈ cs.leftInversions g ↔ r ∈ cs.minimalWalls g`. -/
@@ -767,11 +776,11 @@ theorem conj_inv_mem_extremalWalls_iff_mem_minimalWalls (g r : W) :
 /-- Under `[Finite B]`, `cs.extremalWalls` is finite. -/
 theorem finite_extremalWalls [Finite B] : cs.extremalWalls.Finite := by
   have hsub : cs.extremalWalls ⊆
-      (fun α : cs.posGeometricRoots ↦ (cs.reflectionOfPosRoot α).1) ''
-        {α : cs.posGeometricRoots | α.1 ∈ cs.smallRoots 0} := by
+      (fun α : cs.posGeometricRoots ↦ (cs.reflectionOfPosRoot α).val) ''
+        {α : cs.posGeometricRoots | α.val ∈ cs.smallRoots 0} := by
     intro r hr
     let α : cs.posGeometricRoots := cs.reflectionOfPosRoot.symm ⟨r, hr.1⟩
-    have hα : (cs.reflectionOfPosRoot α).1 = r := by simp [α]
+    have hα : (cs.reflectionOfPosRoot α).val = r := by simp [α]
     refine ⟨α, ?_, hα⟩
     rw [Set.mem_ofPred_eq, ← cs.mem_extremalWalls_iff_mem_smallRoots, hα]; exact hr
   exact ((cs.finite_smallRoots 0).preimage Subtype.val_injective.injOn |>.image _).subset hsub
@@ -877,7 +886,7 @@ $Q_0 = \max_{r \in \mathcal{U}} d_0(1, \mathcal{W}_r) \in \mathbb{N}$
 for a Coxeter system of finite rank `B`. -/
 noncomputable def parallelWallBound [Finite B] : ℕ :=
   let _ : Fintype cs.extremalWalls := cs.finite_extremalWalls.fintype
-  Finset.univ.sup fun r : cs.extremalWalls ↦ cs.wallVertexDist 1 r.1
+  Finset.univ.sup fun r : cs.extremalWalls ↦ cs.wallVertexDist 1 r.val
 
 /-- Real parallel wall constant $Q = Q_0 + \tfrac{1}{2}$ in the metric Cayley graph `X¹`. -/
 noncomputable def parallelWallRealBound [Finite B] : ℝ :=
@@ -897,7 +906,7 @@ theorem exists_wallSeparatesFromWall_of_wallDist_gt [Finite B] {g r : W}
   have hnot_ext : g⁻¹ * r * g ∉ cs.extremalWalls := fun hmem ↦ by
     let _ : Fintype cs.extremalWalls := cs.finite_extremalWalls.fintype
     have hle : cs.wallVertexDist 1 (g⁻¹ * r * g) ≤ cs.parallelWallBound :=
-      Finset.le_sup (f := fun x : cs.extremalWalls ↦ cs.wallVertexDist 1 x.1)
+      Finset.le_sup (f := fun x : cs.extremalWalls ↦ cs.wallVertexDist 1 x.val)
         (Finset.mem_univ ⟨g⁻¹ * r * g, hmem⟩)
     omega
   rw [mem_extremalWalls, not_and, not_not] at hnot_ext

@@ -43,6 +43,11 @@ the Baumslag–Solitar group $\mathrm{BS}(1, 2)$ is not a Turner group.
   `IsFreeGroup.isMonoTestElement_iff_not_isSimpleElement`, `IsFreeGroup.isTurnerGroup`,
   `BaumslagSolitar.not_isTurnerGroup_one_two`: Turner's retract/free-factor theorems and O'Neill's
   non-Turner witness on `BaumslagSolitar 1 2`.
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,9 +66,9 @@ private lemma subgroup_fg_map {G : Type u} {H : Type v} [Group G] [Group H]
     {K : Subgroup G} (hK : K.FG) (f : G →* H) : (K.map f).FG := by
   have : Group.FG ↥K := hK
   let f' : ↥K →* ↥(K.map f) :=
-    { toFun := fun x ↦ ⟨f x.1, Subgroup.mem_map_of_mem f x.2⟩
+    { toFun := fun x ↦ ⟨f x.val, Subgroup.mem_map_of_mem f x.property⟩
       map_one' := Subtype.ext (map_one f)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val) }
   exact group_fg_of_surjective f' fun ⟨_, ⟨x, hx, rfl⟩⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
 
 private lemma rank_le_of_surjective {G : Type u} {H : Type v} [Group G] [Group H]
@@ -98,7 +103,7 @@ private lemma actionCategory_unique_lift {M : Type u} [Group M] {ι : Type u}
       (CategoryTheory.SingleObj X),
       ∀ (a b' : CategoryTheory.ActionCategory M (M ⧸ L))
         (g : { i : ι // b i • a.back = b'.back }),
-        F.map (⟨b g.1, g.2⟩ : a ⟶ b') = f g := by
+        F.map (⟨b g.val, g.property⟩ : a ⟶ b') = f g := by
   classical
   let f' : ι → ((M ⧸ L) → X) ⋊[mulAutArrow] M := fun i ↦
     ⟨fun q ↦ (@f (CategoryTheory.Functor.elementsMk _ () _)
@@ -161,11 +166,11 @@ private lemma actionCategory_end_basis_of_subset {M : Type u} [Group M] {ι : Ty
         (CategoryTheory.End (CategoryTheory.ActionCategory.objEquiv M (M ⧸ L) ↑(1 : M))))
       (e_s : S → κ),
       ∀ s : S,
-        (CategoryTheory.ActionCategory.endMulEquivSubgroup L (bE (e_s s))).1 = b s.1 := by
+        (CategoryTheory.ActionCategory.endMulEquivSubgroup L (bE (e_s s))).val = b s.val := by
   classical
   let instFG : IsFreeGroupoid (CategoryTheory.ActionCategory M (M ⧸ L)) :=
     { quiverGenerators := ⟨fun a b' ↦ { i : ι // b i • a.back = b'.back }⟩
-      of := fun e ↦ ⟨b e.1, e.2⟩
+      of := fun e ↦ ⟨b e.val, e.property⟩
       unique_lift := fun f ↦ actionCategory_unique_lift b L f }
   let r₀ : CategoryTheory.ActionCategory M (M ⧸ L) :=
     CategoryTheory.ActionCategory.objEquiv M (M ⧸ L) ↑(1 : M)
@@ -356,22 +361,23 @@ private lemma actionCategory_end_basis_of_subset {M : Type u} [Group M] {ι : Ty
   let genOf :
       S → @Quiver.Hom (@IsFreeGroupoid.Generators (CategoryTheory.ActionCategory M (M ⧸ L)) _)
         instFG.quiverGenerators r₀Gen r₀Gen := fun s ↦
-    ⟨s.1, Quot.sound (by
+    ⟨s.val, Quot.sound (by
       simp only [QuotientGroup.leftRel_apply, smul_eq_mul, mul_one, inv_mem_iff]
-      exact hJL (Subgroup.subset_closure ⟨s.1, s.2, rfl⟩))⟩
+      exact hJL (Subgroup.subset_closure ⟨s.val, s.property, rfl⟩))⟩
   let eEnd := CategoryTheory.ActionCategory.endMulEquivSubgroup L
   have heEnd_loop : ∀ s : S,
-      (eEnd (loopAt (@IsFreeGroupoid.of _ _ instFG r₀Gen r₀Gen (genOf s)))).1 = b s.1 := fun s ↦ by
+      (eEnd (loopAt (@IsFreeGroupoid.of _ _ instFG r₀Gen r₀Gen (genOf s)))).val = b s.val :=
+          fun s ↦ by
     rw [hloop_r₀]; rfl
   have hnot_tree : ∀ s : S,
       (⟨r₀Gen, r₀Gen, genOf s⟩ : Quiver.Total
         (@IsFreeGroupoid.Generators (CategoryTheory.ActionCategory M (M ⧸ L)) _)) ∈
         ((Quiver.wideSubquiverEquivSetTotal <|
           Quiver.wideSubquiverSymmetrify T)ᶜ : Set _) := fun s hmem ↦ by
-    have h1 : b s.1 = (1 : M) := by rw [← heEnd_loop s, hloop_tree (genOf s) hmem, map_one]; rfl
-    have h2 := congrArg (fun x ↦ FreeGroup.expSum s.1 (b.repr x)) h1
-    simp only [b.repr_apply_coe, FreeGroup.expSum_of_self, map_one, FreeGroup.expSum_one] at h2
-    exact one_ne_zero h2
+    have h1 : b s.val = (1 : M) := by rw [← heEnd_loop s, hloop_tree (genOf s) hmem, map_one]; rfl
+    have h2 := congrArg b.repr h1
+    rw [b.repr_apply_coe, map_one] at h2
+    exact FreeGroup.of_ne_one s.val h2
   let e_s : S → κ := fun s ↦ ⟨⟨r₀Gen, r₀Gen, genOf s⟩, hnot_tree s⟩
   exact ⟨κ, bT, e_s, fun s ↦ by rw [hbT (e_s s)]; exact heEnd_loop s⟩
 
@@ -390,8 +396,8 @@ theorem Subgroup.IsFreeFactor.of_le {M : Type u} [Group M]
     · rw [Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
       rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
       rw [SetLike.mem_coe, Subgroup.mem_comap]
-      change (eEnd (bT (e_s s))).1 ∈ Subgroup.closure (b '' S)
-      rw [heEnd_bT]; exact Subgroup.subset_closure ⟨s.1, s.2, rfl⟩
+      change (eEnd (bT (e_s s))).val ∈ Subgroup.closure (b '' S)
+      rw [heEnd_bT]; exact Subgroup.subset_closure ⟨s.val, s.property, rfl⟩
     · rintro ⟨x, hxL⟩ hxJ
       have hmem_all : ∀ y ∈ Subgroup.closure (b '' S), ∀ hyL : y ∈ L,
           (⟨y, hyL⟩ : L) ∈ (Subgroup.closure (bT '' Set.range e_s)).map eEnd.toMonoidHom := by
@@ -474,11 +480,11 @@ private lemma freeFactor_of_injective_stallingsHom {α : Type u}
       intro hpS
       obtain ⟨vmid, q, hvmid, hqT, hq_darts⟩ := ih fun d hd ↦ hpS d
         (by rw [TauCeti.SerreGraph.Path.darts_cons]; exact List.mem_append_left _ hd)
-      obtain ⟨e₀, he₀T, he₀_eq⟩ := hpS e.1 (by rw [TauCeti.SerreGraph.Path.darts_cons]; simp)
+      obtain ⟨e₀, he₀T, he₀_eq⟩ := hpS e.val (by rw [TauCeti.SerreGraph.Path.darts_cons]; simp)
       have hsrc_eq : Δ₀.graph.src e₀ = vmid :=
-        hinjV (by rw [← ψk.graphHom.map_src, he₀_eq, e.2.1, hvmid])
+        hinjV (by rw [← ψk.graphHom.map_src, he₀_eq, e.property.1, hvmid])
       refine ⟨Δ₀.graph.tgt e₀, q.cons ⟨e₀, hsrc_eq, rfl⟩,
-        by rw [← ψk.graphHom.map_tgt, he₀_eq, e.2.2], fun d hd ↦ ?_, by
+        by rw [← ψk.graphHom.map_tgt, he₀_eq, e.property.2], fun d hd ↦ ?_, by
           rw [TauCeti.SerreGraph.Path.darts_cons, TauCeti.SerreGraph.Path.darts_cons,
             List.map_append, hq_darts, List.map_singleton]
           dsimp only; rw [he₀_eq]⟩
@@ -568,14 +574,14 @@ private lemma freeFactor_of_injective_stallingsHom {α : Type u}
   let bH_raw := Γ.freeGroupBasis T_H Γ.base hΓ_fold hO_H
   let bH := bH_raw.reindex (Equiv.ulift.{u}.symm)
   let J_set : Set (ULift.{u} ↥(O_H \ T_H.darts)) :=
-    { f | ∃ e ∈ O_Δ \ T_Δ.darts, ψk.graphHom.mapE e = f.down.1 }
+    { f | ∃ e ∈ O_Δ \ T_Δ.darts, ψk.graphHom.mapE e = f.down.val }
   have hsub_eq : (Δ₀.subgroup Δ₀.base).subgroupOf (Γ.subgroup Γ.base) =
       Subgroup.closure (bH '' J_set) := by
     let sub_G := Γ.subgroup Γ.base
     apply Subgroup.map_injective sub_G.subtype_injective
     rw [Subgroup.map_subgroupOf_eq_of_le ψk.subgroup_le]
     have hmap_cl : (Subgroup.closure (bH '' J_set)).map sub_G.subtype =
-        Subgroup.closure ((fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.1) ''
+        Subgroup.closure ((fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.val) ''
           Set.univ) := by
       rw [MonoidHom.map_closure, Set.image_image]; congr 1; ext g
       simp only [Set.mem_image, J_set, Set.mem_ofPred_eq, Set.mem_univ, true_and, Subtype.exists]
@@ -592,8 +598,9 @@ private lemma freeFactor_of_injective_stallingsHom {α : Type u}
         rw [hb, Γ.freeGroupBasis_apply, Subgroup.coe_subtype]; exact htreeLoop_eq e
     rw [hmap_cl, Set.image_univ]
     have hcl_rng : Subgroup.closure
-        (Set.range (fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.1)) =
-        (FreeGroup.lift (fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.1)).range := by
+        (Set.range (fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.val)) =
+        (FreeGroup.lift (fun e : ↥(O_Δ \ T_Δ.darts) ↦ Δ₀.treeLoopWord T_Δ Δ₀.base e.val)).range :=
+            by
       refine le_antisymm ((Subgroup.closure_le _).mpr ?_) ?_
       · rintro _ ⟨e, rfl⟩; exact ⟨FreeGroup.of e, FreeGroup.lift_apply_of⟩
       · rintro _ ⟨x, rfl⟩
@@ -634,14 +641,15 @@ private lemma takahasi_step_freeGroup {α : Type u} {r : ℕ}
   let iso_H := fun k ↦ Classical.choice ((hwsH k) ▸
     TauCeti.StallingsGraph.nonempty_iso_subgroupGraph (hΓ_H_fold k) (hΓ_H_core k))
   let φ : ∀ k, Γ_K.Hom (Γ_H k) := fun k ↦
-    ((iso_H k).symm.toHom).comp
-      ((K.subgroupGraphHom (H k) (le_trans hK_le (iInf_le H k))).comp iso_K.toHom)
+    let hKH : K.subgroupGraph.Hom (H k).subgroupGraph :=
+      ((K.nonempty_hom_subgroupGraph_iff (H k)).mpr (le_trans hK_le (iInf_le H k))).some
+    ((iso_H k).symm.toHom).comp (hKH.comp iso_K.toHom)
   let relOf : I → (Γ_K.graph.V × Γ_K.graph.V → Prop) := fun k p ↦
-    (φ k.1).graphHom.mapV p.1 = (φ k.1).graphHom.mapV p.2
+    (φ k.val).graphHom.mapV p.1 = (φ k.val).graphHom.mapV p.2
   have : Infinite I := hI.to_subtype
   obtain ⟨R₀, hR₀_inf⟩ := Finite.exists_infinite_fiber relOf
   let I' : Set ℕ := Subtype.val '' { k : I | relOf k = R₀ }
-  have hI'_sub : I' ⊆ I := by rintro _ ⟨k, _, rfl⟩; exact k.2
+  have hI'_sub : I' ⊆ I := by rintro _ ⟨k, _, rfl⟩; exact k.property
   have hI'_inf : I'.Infinite := (Set.infinite_coe_iff.mp hR₀_inf).image Subtype.val_injective.injOn
   obtain ⟨k₀, hk₀_mem⟩ := hI'_inf.nonempty
   have hk_rel : ∀ k ∈ I', ∀ x y : Γ_K.graph.V,
@@ -661,19 +669,19 @@ private lemma takahasi_step_freeGroup {α : Type u} {r : ℕ}
     { graph :=
         { V := Set.range (φ k₀).graphHom.mapV
           E := Set.range (φ k₀).graphHom.mapE
-          src := fun e ↦ ⟨(Γ_H k₀).graph.src e.1,
-            ⟨Γ_K.graph.src e.2.choose,
-              ((φ k₀).graphHom.map_src e.2.choose).symm.trans
-                (congrArg (Γ_H k₀).graph.src e.2.choose_spec)⟩⟩
-          rev := fun e ↦ ⟨(Γ_H k₀).graph.rev e.1,
-            ⟨Γ_K.graph.rev e.2.choose,
-              ((φ k₀).graphHom.map_rev e.2.choose).trans
-                (congrArg (Γ_H k₀).graph.rev e.2.choose_spec)⟩⟩
-          rev_rev := fun e ↦ Subtype.ext ((Γ_H k₀).graph.rev_rev e.1)
-          rev_ne := fun e h ↦ (Γ_H k₀).graph.rev_ne e.1 (congrArg Subtype.val h) }
+          src := fun e ↦ ⟨(Γ_H k₀).graph.src e.val,
+            ⟨Γ_K.graph.src e.property.choose,
+              ((φ k₀).graphHom.map_src e.property.choose).symm.trans
+                (congrArg (Γ_H k₀).graph.src e.property.choose_spec)⟩⟩
+          rev := fun e ↦ ⟨(Γ_H k₀).graph.rev e.val,
+            ⟨Γ_K.graph.rev e.property.choose,
+              ((φ k₀).graphHom.map_rev e.property.choose).trans
+                (congrArg (Γ_H k₀).graph.rev e.property.choose_spec)⟩⟩
+          rev_rev := fun e ↦ Subtype.ext ((Γ_H k₀).graph.rev_rev e.val)
+          rev_ne := fun e h ↦ (Γ_H k₀).graph.rev_ne e.val (congrArg Subtype.val h) }
       base := ⟨(Γ_H k₀).base, Γ_K.base, (φ k₀).map_base⟩
-      label := fun e ↦ (Γ_H k₀).label e.1
-      label_rev := fun e ↦ (Γ_H k₀).label_rev e.1 }
+      label := fun e ↦ (Γ_H k₀).label e.val
+      label_rev := fun e ↦ (Γ_H k₀).label_rev e.val }
   have hΔ₀_fold : Δ₀.IsFolded := Δ₀.isFolded_def.mpr fun _ _ hs hl ↦
     Subtype.ext (((Γ_H k₀).isFolded_def.mp (hΓ_H_fold k₀)) _ _
       (congrArg Subtype.val hs) hl)
@@ -689,32 +697,33 @@ private lemma takahasi_step_freeGroup {α : Type u} {r : ℕ}
     q₀.graphHom.connected_of_surjective (fun ⟨_, v, rfl⟩ ↦ ⟨v, rfl⟩) hΓ_K_conn
   let ψ : ∀ k ∈ I', Δ₀.Hom (Γ_H k) := fun k hk ↦
     { graphHom :=
-        { mapV := fun v ↦ (φ k).graphHom.mapV v.2.choose
-          mapE := fun e ↦ (φ k).graphHom.mapE e.2.choose
+        { mapV := fun v ↦ (φ k).graphHom.mapV v.property.choose
+          mapE := fun e ↦ (φ k).graphHom.mapE e.property.choose
           map_src := fun e ↦ by
             rw [(φ k).graphHom.map_src]
             have hsrc_val :
-                (Δ₀.graph.src e).1 = (φ k₀).graphHom.mapV (Γ_K.graph.src e.2.choose) :=
-              (congrArg (Γ_H k₀).graph.src e.2.choose_spec.symm).trans
-                ((φ k₀).graphHom.map_src e.2.choose)
+                (Δ₀.graph.src e).val = (φ k₀).graphHom.mapV (Γ_K.graph.src e.property.choose) :=
+              (congrArg (Γ_H k₀).graph.src e.property.choose_spec.symm).trans
+                ((φ k₀).graphHom.map_src e.property.choose)
             exact (hk_rel k hk _ _).mpr ((hk_rel k₀ hk₀_mem _ _).mp
-              (hsrc_val.symm.trans (Δ₀.graph.src e).2.choose_spec.symm))
+              (hsrc_val.symm.trans (Δ₀.graph.src e).property.choose_spec.symm))
           map_rev := fun e ↦ by
-            have hrev_val : (φ k₀).graphHom.mapE (Δ₀.graph.rev e).2.choose =
-                (φ k₀).graphHom.mapE (Γ_K.graph.rev e.2.choose) :=
-              ((Δ₀.graph.rev e).2.choose_spec.trans
-                (congrArg (Γ_H k₀).graph.rev e.2.choose_spec.symm)).trans
-                ((φ k₀).graphHom.map_rev e.2.choose).symm
-            exact (hmapE_compat hk₀_mem hk hrev_val).trans ((φ k).graphHom.map_rev e.2.choose) }
+            have hrev_val : (φ k₀).graphHom.mapE (Δ₀.graph.rev e).property.choose =
+                (φ k₀).graphHom.mapE (Γ_K.graph.rev e.property.choose) :=
+              ((Δ₀.graph.rev e).property.choose_spec.trans
+                (congrArg (Γ_H k₀).graph.rev e.property.choose_spec.symm)).trans
+                ((φ k₀).graphHom.map_rev e.property.choose).symm
+            exact (hmapE_compat hk₀_mem hk hrev_val).trans
+                ((φ k).graphHom.map_rev e.property.choose) }
       map_base := ((hk_rel k hk _ _).mpr ((hk_rel k₀ hk₀_mem _ _).mp
-        (Δ₀.base.2.choose_spec.trans (φ k₀).map_base.symm))).trans (φ k).map_base
+        (Δ₀.base.property.choose_spec.trans (φ k₀).map_base.symm))).trans (φ k).map_base
       map_label := fun e ↦
-        ((φ k).map_label e.2.choose).trans
-          (((φ k₀).map_label e.2.choose).symm.trans
-            (congrArg (Γ_H k₀).label e.2.choose_spec)) }
+        ((φ k).map_label e.property.choose).trans
+          (((φ k₀).map_label e.property.choose).symm.trans
+            (congrArg (Γ_H k₀).label e.property.choose_spec)) }
   have hψ_injV : ∀ k (hk : k ∈ I'), Function.Injective (ψ k hk).graphHom.mapV :=
-    fun k hk v₁ v₂ h ↦ Subtype.ext (v₁.2.choose_spec.symm.trans
-      (((hk_rel k₀ hk₀_mem _ _).mpr ((hk_rel k hk _ _).mp h)).trans v₂.2.choose_spec))
+    fun k hk v₁ v₂ h ↦ Subtype.ext (v₁.property.choose_spec.symm.trans
+      (((hk_rel k₀ hk₀_mem _ _).mpr ((hk_rel k hk _ _).mp h)).trans v₂.property.choose_spec))
   have hΔ₀_ff_k : ∀ k ∈ I', ((Δ₀.subgroup Δ₀.base).subgroupOf (H k)).IsFreeFactor := fun k hk ↦ by
     rw [← hwsH k]
     exact freeFactor_of_injective_stallingsHom hΔ₀_fold hΔ₀_conn (hΓ_H_fold k) (hΓ_H_conn k)
@@ -733,11 +742,11 @@ private lemma takahasi_step_freeGroup {α : Type u} {r : ℕ}
     obtain ⟨ρ, hρ_rng, _⟩ := Subgroup.isRetract_iff_exists_end.mp (hΔ₀_ff_k k₀ hk₀_mem).isRetract
     have : Group.FG (H k₀) := hFG k₀
     have hJ_Hk₀ : J ≤ H k₀ := le_trans hJ_le (iInf_le H k₀)
-    have hρ_mem : ∀ x : H k₀, (ρ x).1 ∈ J := fun x ↦ by
+    have hρ_mem : ∀ x : H k₀, (ρ x).val ∈ J := fun x ↦ by
       have hx : ρ x ∈ J.subgroupOf (H k₀) := hρ_rng ▸ ⟨x, rfl⟩
       exact hx
     let f : H k₀ →* J :=
-      { toFun := fun x ↦ ⟨(ρ x).1, hρ_mem x⟩
+      { toFun := fun x ↦ ⟨(ρ x).val, hρ_mem x⟩
         map_one' := Subtype.ext (by simp)
         map_mul' := fun x y ↦ Subtype.ext (by simp) }
     have hf_surj : Function.Surjective f := fun ⟨y, hy⟩ ↦ by
@@ -801,11 +810,11 @@ theorem takahasi {α : Type u} {r : ℕ}
           obtain ⟨ρ, hρ_rng, hρ_fix⟩ :=
             Subgroup.isRetract_iff_exists_end.mp (hJ_ff k hk).isRetract
           let incl : J' →* H k := Subgroup.inclusion hJ'_Hk
-          have hρ_mem : ∀ x : J', (ρ (incl x)).1 ∈ J := fun x ↦ by
+          have hρ_mem : ∀ x : J', (ρ (incl x)).val ∈ J := fun x ↦ by
             have hx : ρ (incl x) ∈ J.subgroupOf (H k) := hρ_rng ▸ ⟨incl x, rfl⟩
             exact hx
           let ρ' : J' →* J' :=
-            { toFun := fun x ↦ ⟨(ρ (incl x)).1, hJJ' (hρ_mem x)⟩
+            { toFun := fun x ↦ ⟨(ρ (incl x)).val, hJJ' (hρ_mem x)⟩
               map_one' := Subtype.ext (by simp)
               map_mul' := fun x y ↦ Subtype.ext (by simp) }
           have hret_JJ' : (J.subgroupOf J').IsRetract := by
@@ -817,9 +826,9 @@ theorem takahasi {α : Type u} {r : ℕ}
                 ⟨⟨x, hJJ' hxJ⟩, congrArg (Subtype.val : ↥(H k) → FreeGroup α)
                   (hρ_fix ⟨x, hJ'_Hk (hJJ' hxJ)⟩ hxJ)⟩⟩
             · exact Subtype.ext (congrArg (Subtype.val : ↥(H k) → FreeGroup α)
-                (hρ_fix ⟨x.1, hJ'_Hk x.2⟩ hx))
+                (hρ_fix ⟨x.val, hJ'_Hk x.property⟩ hx))
           let f' : J' →* J :=
-            { toFun := fun x ↦ ⟨(ρ (incl x)).1, hρ_mem x⟩
+            { toFun := fun x ↦ ⟨(ρ (incl x)).val, hρ_mem x⟩
               map_one' := Subtype.ext (by simp)
               map_mul' := fun x y ↦ Subtype.ext (by simp) }
           have hf'_surj : Function.Surjective f' := fun ⟨y, hy⟩ ↦
@@ -854,7 +863,7 @@ theorem takahasi {α : Type u} {r : ℕ}
       e_k.toMonoidHom = (⨅ i : ℕ, H i).subgroupOf (H k) := by
     ext ⟨x, hx⟩; simp only [Subgroup.mem_map, Subgroup.mem_subgroupOf, MulEquiv.coe_toMonoidHom]
     exact ⟨fun ⟨y, hy, hyx⟩ ↦ by
-        have hyx' : y.1.1 = x := congrArg Subtype.val hyx
+        have hyx' : y.val.val = x := congrArg Subtype.val hyx
         rw [← hyx']; exact hy,
       fun hx_inf ↦ ⟨⟨⟨x, hle_kN hx⟩, hx⟩, hx_inf, rfl⟩⟩
   rw [← hmap]; exact (e_k.isFreeFactor_map_iff).mpr hff_N
@@ -905,7 +914,7 @@ theorem takahasi {G : Type u} [Group G] [IsFreeGroup G] {r : ℕ}
       ext ⟨y, hy⟩; rw [Subgroup.mem_map]
       simp only [Subgroup.mem_subgroupOf, MulEquiv.coe_toMonoidHom]
       refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hz ↦ ?_⟩
-      · have hxy' : e x.1 = y := congrArg Subtype.val hxy
+      · have hxy' : e x.val = y := congrArg Subtype.val hxy
         rw [← hxy', Subgroup.mem_iInf] at *; exact fun i ↦ Subgroup.mem_map_of_mem _ (hx i)
       · rcases Subgroup.mem_map.mp hy with ⟨z, hzHk, hzy⟩
         refine ⟨⟨z, hzHk⟩, Subgroup.mem_iInf.mpr fun i ↦ ?_, Subtype.ext hzy⟩
@@ -1037,9 +1046,9 @@ theorem map_stableImage_eq (φ : G →* G) :
   have hAnti_rk : Antitone (fun k ↦ @Group.rank (H k) _ (hFG k)) :=
     antitone_nat_of_succ_le fun k ↦ by
       let step : H k →* H (k + 1) :=
-        { toFun := fun x ↦ ⟨φ x.1, by obtain ⟨y, hy⟩ := x.2; exact ⟨y, congrArg φ hy⟩⟩
+        { toFun := fun x ↦ ⟨φ x.val, by obtain ⟨y, hy⟩ := x.property; exact ⟨y, congrArg φ hy⟩⟩
           map_one' := Subtype.ext (map_one φ)
-          map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.1 y.1) }
+          map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.val y.val) }
       have hstep_surj : Function.Surjective step := by
         rintro ⟨_, ⟨y, rfl⟩⟩; exact ⟨⟨φ.endPow k y, ⟨y, rfl⟩⟩, rfl⟩
       exact rank_le_of_surjective hstep_surj
@@ -1051,9 +1060,9 @@ theorem map_stableImage_eq (φ : G →* G) :
     (hN₁ N (le_max_right _ _)).trans
       (hN₁ (N + 1) (le_trans (le_max_right _ _) (Nat.le_succ _))).symm
   let ψ : H N →* H (N + 1) :=
-    { toFun := fun x ↦ ⟨φ x.1, by obtain ⟨y, hy⟩ := x.2; exact ⟨y, congrArg φ hy⟩⟩
+    { toFun := fun x ↦ ⟨φ x.val, by obtain ⟨y, hy⟩ := x.property; exact ⟨y, congrArg φ hy⟩⟩
       map_one' := Subtype.ext (map_one φ)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.val y.val) }
   have hψ_surj : Function.Surjective ψ := by
     rintro ⟨_, ⟨y, rfl⟩⟩; exact ⟨⟨φ.endPow N y, ⟨y, rfl⟩⟩, rfl⟩
   have hψ_bij : Function.Bijective ψ := by
@@ -1066,7 +1075,7 @@ theorem map_stableImage_eq (φ : G →* G) :
   let S_N : Subgroup (H N) := φ.stableImage.subgroupOf (H N)
   let S_N1 : Subgroup (H (N + 1)) := φ.stableImage.subgroupOf (H (N + 1))
   have hmap_sub : S_N.map e_ψ.toMonoidHom ≤ S_N1 := by
-    rintro _ ⟨x, hx, rfl⟩; exact φ.map_stableImage_le ⟨x.1, hx, rfl⟩
+    rintro _ ⟨x, hx, rfl⟩; exact φ.map_stableImage_le ⟨x.val, hx, rfl⟩
   have hmap_ff : ((S_N.map e_ψ.toMonoidHom).subgroupOf S_N1).IsFreeFactor :=
     Subgroup.IsFreeFactor.of_le hmap_sub (hffN.map_mulEquiv e_ψ)
   have h_eq_S_N1 : (S_N.map e_ψ.toMonoidHom).subgroupOf S_N1 = ⊤ := by
@@ -1090,18 +1099,18 @@ theorem map_stableImage_eq (φ : G →* G) :
   intro y hy
   have hy_mem : (⟨⟨y, φ.stableImage_le_range_pow (N + 1) hy⟩, hy⟩ : S_N1) ∈
       (S_N.map e_ψ.toMonoidHom).subgroupOf S_N1 := h_eq_S_N1 ▸ Subgroup.mem_top _
-  rcases hy_mem with ⟨x, hx, hxy⟩; exact ⟨x.1, hx, congrArg Subtype.val hxy⟩
+  rcases hy_mem with ⟨x, hx, hxy⟩; exact ⟨x.val, hx, congrArg Subtype.val hxy⟩
 
 /-- For any endomorphism `φ` of a finitely generated free group `G`, restricting `φ` to
 `φ.stableImage` yields a group automorphism `φ.stableImage ≃* φ.stableImage`. -/
 noncomputable def stableImageMulEquiv (φ : G →* G) :
     φ.stableImage ≃* φ.stableImage :=
   let f : φ.stableImage →* φ.stableImage :=
-    { toFun := fun x ↦ ⟨φ x.1, φ.map_stableImage_le ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨φ x.val, φ.map_stableImage_le ⟨x.val, x.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one φ)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.1 y.1) }
+      map_mul' := fun x y ↦ Subtype.ext (map_mul φ x.val y.val) }
   have hsurj : Function.Surjective f := fun y ↦ by
-    have hy' : y.1 ∈ φ.stableImage.map φ := (map_stableImage_eq φ).symm ▸ y.2
+    have hy' : y.val ∈ φ.stableImage.map φ := (map_stableImage_eq φ).symm ▸ y.property
     obtain ⟨x, hx, hxy⟩ := hy'; exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   have hbij : Function.Bijective f := by
     obtain ⟨hfgS, -⟩ := exists_isFreeFactor_stableImage_subgroupOf_range_pow φ
@@ -1118,37 +1127,38 @@ theorem isRetract_stableImage (φ : G →* G) :
   obtain ⟨π, hπ_rng, hπ_fix⟩ := Subgroup.isRetract_iff_exists_end.mp (hff N le_rfl).isRetract
   let eN : φ.stableImage ≃* φ.stableImage := (stableImageMulEquiv φ) ^ N
   have heN_val : ∀ (k : ℕ) (x : φ.stableImage),
-      (((stableImageMulEquiv φ) ^ k) x).1 = φ.endPow k x.1 := by
+      (((stableImageMulEquiv φ) ^ k) x).val = φ.endPow k x.val := by
     intro k; induction k with
     | zero => intro _; rfl
     | succ k ih =>
       intro x
       rw [pow_succ']
-      change (stableImageMulEquiv φ ((stableImageMulEquiv φ ^ k) x)).1 =
-        φ (φ.endPow k x.1)
+      change (stableImageMulEquiv φ ((stableImageMulEquiv φ ^ k) x)).val =
+        φ (φ.endPow k x.val)
       exact congrArg φ (ih x)
-  have hπ_mem : ∀ y : (φ.endPow N).range, (π y).1 ∈ φ.stableImage := fun y ↦ by
+  have hπ_mem : ∀ y : (φ.endPow N).range, (π y).val ∈ φ.stableImage := fun y ↦ by
     have hy : π y ∈ φ.stableImage.subgroupOf (φ.endPow N).range := hπ_rng ▸ ⟨y, rfl⟩
     exact hy
   let π_to_S : (φ.endPow N).range →* φ.stableImage :=
-    { toFun := fun y ↦ ⟨(π y).1, hπ_mem y⟩
+    { toFun := fun y ↦ ⟨(π y).val, hπ_mem y⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun y₁ y₂ ↦ Subtype.ext (by simp) }
   let ρ : G →* G :=
     φ.stableImage.subtype.comp (eN.symm.toMonoidHom.comp (π_to_S.comp (φ.endPow N).rangeRestrict))
   have hfix : ∀ x ∈ φ.stableImage, ρ x = x := by
     intro x hx; let z : φ.stableImage := eN ⟨x, hx⟩
-    have hz_eq : ((φ.endPow N).rangeRestrict x) = ⟨z.1, φ.stableImage_le_range_pow N z.2⟩ :=
+    have hz_eq : ((φ.endPow N).rangeRestrict x) =
+        ⟨z.val, φ.stableImage_le_range_pow N z.property⟩ :=
       Subtype.ext (heN_val N ⟨x, hx⟩).symm
-    have hπz : π_to_S ⟨z.1, φ.stableImage_le_range_pow N z.2⟩ = z :=
+    have hπz : π_to_S ⟨z.val, φ.stableImage_le_range_pow N z.property⟩ = z :=
       Subtype.ext (congrArg (Subtype.val : ↥(φ.endPow N).range → G)
-        (hπ_fix ⟨z.1, φ.stableImage_le_range_pow N z.2⟩ z.2))
+        (hπ_fix ⟨z.val, φ.stableImage_le_range_pow N z.property⟩ z.property))
     dsimp only [ρ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
     rw [hz_eq, hπz]
     exact congrArg Subtype.val (eN.symm_apply_apply ⟨x, hx⟩)
   rw [Subgroup.isRetract_iff_exists_end]
   exact ⟨ρ, le_antisymm
-    (by rintro _ ⟨g, rfl⟩; exact (eN.symm (π_to_S ((φ.endPow N).rangeRestrict g))).2)
+    (by rintro _ ⟨g, rfl⟩; exact (eN.symm (π_to_S ((φ.endPow N).rangeRestrict g))).property)
     fun x hx ↦ ⟨x, hfix x hx⟩, hfix⟩
 
 /-- **Imrich–Turner Free-Factor Theorem (1989)**: for any injective endomorphism `φ` of a finitely

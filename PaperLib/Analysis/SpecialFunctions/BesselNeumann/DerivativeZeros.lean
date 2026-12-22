@@ -54,6 +54,12 @@ unit disk:
   `Real.sSup_abs_besselJ_Icc_eq_first_deriv_zero`, `Real.integral_mul_besselJ_sq_ge`.
 * `Real.integral_mul_besselJ_natCast_sq`, `Real.integral_mul_besselJ_sq_of_deriv_eq_zero`.
 * `Real.iSup_abs_besselJ_zero_eq_one`, `Real.exists_besselJDerivNatZero_ge_two_mul`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

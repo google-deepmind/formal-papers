@@ -7,7 +7,7 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.MvPolynomial.Symmetric.Eval
 import Mathlib.RingTheory.Polynomial.Vieta
-import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Cauchy–Binet Minor Expansions and Gram Matrix Elementary Symmetric Invariants
@@ -42,6 +42,11 @@ AM–GM inequalities with explicit sum-of-squares decompositions and equality ch
 - `Matrix.middle_esymm_sum_sq_decomposition`, `Matrix.middle_esymm_amgm`,
   `Matrix.middle_esymm_amgm_eq_iff`, `Matrix.middle_esymm_amgm_eq_iff_fin_two`: middle-degree
   elementary symmetric sum-of-squares decomposition, AM–GM inequality, and equality conditions.
+
+## References
+
+* Emir Syahreza Fadhilla, Bobby Eka Gunara, Ardian Nata Atmaja, *BPS Skyrmions of Generalized
+  Skyrme Model In Higher Dimensions*, arXiv:2108.08694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,8 +71,8 @@ otherwise. -/
 @[expose] noncomputable def rectMinor {m n R : Type*} [CommRing R]
     (k : ℕ) (A : Matrix m n R) (T : Finset m) (S : Finset n) : R :=
   if h : T.card = k ∧ S.card = k then
-    (A.submatrix (fun i ↦ (finEquivOfCard T h.1 i).1)
-      (fun j ↦ (finEquivOfCard S h.2 j).1)).det
+    (A.submatrix (fun i ↦ (finEquivOfCard T h.1 i).val)
+      (fun j ↦ (finEquivOfCard S h.2 j).val)).det
   else 0
 
 /-- Definitional equation for `Matrix.rectMinor`. -/
@@ -75,8 +80,8 @@ theorem rectMinor_def {m n R : Type*} [CommRing R]
     (k : ℕ) (A : Matrix m n R) (T : Finset m) (S : Finset n) :
     rectMinor k A T S =
       if h : T.card = k ∧ S.card = k then
-        (A.submatrix (fun i ↦ (finEquivOfCard T h.1 i).1)
-          (fun j ↦ (finEquivOfCard S h.2 j).1)).det
+        (A.submatrix (fun i ↦ (finEquivOfCard T h.1 i).val)
+          (fun j ↦ (finEquivOfCard S h.2 j).val)).det
       else 0 := rfl
 
 /-- `rectMinor k A T S` vanishes when `T` or `S` does not have cardinality `k`. -/
@@ -117,7 +122,7 @@ theorem rectMinor_self_eq_det_submatrix {n R : Type*} [DecidableEq n] [CommRing 
 
 private lemma finEquivOfCard_coe_congr {α : Type*} {k : ℕ}
     {S₁ S₂ : Finset α} (h₁ : S₁.card = k) (h₂ : S₂.card = k) (h : S₁ = S₂) (i : Fin k) :
-    (finEquivOfCard S₁ h₁ i).1 = (finEquivOfCard S₂ h₂ i).1 := by subst h; rfl
+    (finEquivOfCard S₁ h₁ i).val = (finEquivOfCard S₂ h₂ i).val := by subst h; rfl
 
 private lemma det_submatrix_perm_left_right {k : ℕ} {R : Type*} [CommRing R]
     (M : Matrix (Fin k) (Fin k) R) (σ τ : Equiv.Perm (Fin k)) :
@@ -138,11 +143,11 @@ theorem rectMinor_sq_eq_det_submatrix_sq {m n R : Type*} [CommRing R]
     {k : ℕ} (J : Matrix m n R) {T : Finset m} {S : Finset n}
     (hT : T.card = k) (hS : S.card = k) (eT : Fin k ≃ T) (eS : Fin k ≃ S) :
     rectMinor k J T S ^ 2 =
-      (J.submatrix (fun i ↦ (eT i).1) (fun j ↦ (eS j).1)).det ^ 2 := by
+      (J.submatrix (fun i ↦ (eT i).val) (fun j ↦ (eS j).val)).det ^ 2 := by
   rw [rectMinor_def]; split_ifs with h
-  · have hsub : J.submatrix (fun i ↦ (eT i).1) (fun j ↦ (eS j).1) =
-        (J.submatrix (fun i ↦ (finEquivOfCard T h.1 i).1)
-          (fun j ↦ (finEquivOfCard S h.2 j).1)).submatrix
+  · have hsub : J.submatrix (fun i ↦ (eT i).val) (fun j ↦ (eS j).val) =
+        (J.submatrix (fun i ↦ (finEquivOfCard T h.1 i).val)
+          (fun j ↦ (finEquivOfCard S h.2 j).val)).submatrix
           (eT.trans (finEquivOfCard T h.1).symm) (eS.trans (finEquivOfCard S h.2).symm) := by
       ext i j; simp
     rw [hsub, det_submatrix_perm_left_right, sq, sq, units_smul_mul_units_smul]
@@ -155,18 +160,18 @@ theorem rectMinor_mul_eq_det_submatrix {m R : Type*} [CommRing R]
     {k : ℕ} (A : Matrix (Fin k) m R) (B : Matrix m (Fin k) R) {S : Finset m}
     (hS : S.card = k) (e : Fin k ≃ S) :
     rectMinor k A Finset.univ S * rectMinor k B S Finset.univ =
-      (A.submatrix id (fun j ↦ (e j).1)).det * (B.submatrix (fun i ↦ (e i).1) id).det := by
+      (A.submatrix id (fun j ↦ (e j).val)).det * (B.submatrix (fun i ↦ (e i).val) id).det := by
   have hu : (Finset.univ : Finset (Fin k)).card = k := by simp
   rw [rectMinor_def, rectMinor_def]; split_ifs with h1 h2 h2
   · set σ : Equiv.Perm (Fin k) :=
       (finEquivOfCard Finset.univ h1.1).trans (Equiv.subtypeUnivEquiv Finset.mem_univ)
     set τ : Equiv.Perm (Fin k) := e.trans (finEquivOfCard S h1.2).symm
-    have hA : A.submatrix id (fun j ↦ (e j).1) =
-        (A.submatrix (fun i ↦ (finEquivOfCard Finset.univ h1.1 i).1)
-          (fun j ↦ (finEquivOfCard S h1.2 j).1)).submatrix σ.symm τ := by ext i j; simp [σ, τ]
-    have hB : B.submatrix (fun i ↦ (e i).1) id =
-        (B.submatrix (fun i ↦ (finEquivOfCard S h2.1 i).1)
-          (fun j ↦ (finEquivOfCard Finset.univ h2.2 j).1)).submatrix τ σ.symm := by
+    have hA : A.submatrix id (fun j ↦ (e j).val) =
+        (A.submatrix (fun i ↦ (finEquivOfCard Finset.univ h1.1 i).val)
+          (fun j ↦ (finEquivOfCard S h1.2 j).val)).submatrix σ.symm τ := by ext i j; simp [σ, τ]
+    have hB : B.submatrix (fun i ↦ (e i).val) id =
+        (B.submatrix (fun i ↦ (finEquivOfCard S h2.1 i).val)
+          (fun j ↦ (finEquivOfCard Finset.univ h2.2 j).val)).submatrix τ σ.symm := by
       ext i j; simp [σ, τ]
     rw [hA, hB, det_submatrix_perm_left_right, det_submatrix_perm_left_right,
       mul_comm (Equiv.Perm.sign σ.symm), units_smul_mul_units_smul]
@@ -179,40 +184,40 @@ private noncomputable def injFunEquivPowersetCardProdPerm
     {f : Fin k → α // Function.Injective f} ≃
       ({S : Finset α // S ∈ (Finset.univ : Finset α).powersetCard k}) × Equiv.Perm (Fin k) where
   toFun f :=
-    let S : Finset α := Finset.univ.image f.1
+    let S : Finset α := Finset.univ.image f.val
     have hcard : S.card = k := by
-      rw [Finset.card_image_of_injective Finset.univ f.2, Finset.card_univ, Fintype.card_fin]
+      rw [Finset.card_image_of_injective Finset.univ f.property, Finset.card_univ, Fintype.card_fin]
     have hg : Function.Bijective (fun i : Fin k ↦
-        (⟨f.1 i, Finset.mem_image_of_mem f.1 (Finset.mem_univ i)⟩ : S)) :=
+        (⟨f.val i, Finset.mem_image_of_mem f.val (Finset.mem_univ i)⟩ : S)) :=
       (Fintype.bijective_iff_injective_and_card _).mpr
-        ⟨fun _ _ hij ↦ f.2 (congrArg Subtype.val hij), by simp [hcard]⟩
+        ⟨fun _ _ hij ↦ f.property (congrArg Subtype.val hij), by simp [hcard]⟩
     (⟨S, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hcard⟩⟩,
       (Equiv.ofBijective _ hg).trans (finEquivOfCard S hcard).symm)
   invFun p :=
-    have hcard : p.1.1.card = k := (Finset.mem_powersetCard.mp p.1.2).2
-    ⟨fun i ↦ (finEquivOfCard p.1.1 hcard (p.2 i)).1,
-      Subtype.val_injective.comp ((finEquivOfCard p.1.1 hcard).injective.comp p.2.injective)⟩
+    have hcard : p.1.val.card = k := (Finset.mem_powersetCard.mp p.1.property).2
+    ⟨fun i ↦ (finEquivOfCard p.1.val hcard (p.2 i)).val,
+      Subtype.val_injective.comp ((finEquivOfCard p.1.val hcard).injective.comp p.2.injective)⟩
   left_inv f := by ext i; dsimp only; rw [Equiv.trans_apply, Equiv.apply_symm_apply]; rfl
   right_inv p := by
     rcases p with ⟨⟨S, hS⟩, σ⟩
     have hcard : S.card = k := (Finset.mem_powersetCard.mp hS).2
-    set S' : Finset α := Finset.univ.image (fun i ↦ (finEquivOfCard S hcard (σ i)).1)
+    set S' : Finset α := Finset.univ.image (fun i ↦ (finEquivOfCard S hcard (σ i)).val)
     have himg : S' = S := by
       ext x; simp only [S', Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (finEquivOfCard S hcard (σ i)).2,
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (finEquivOfCard S hcard (σ i)).property,
         fun hx ↦ ⟨σ.symm ((finEquivOfCard S hcard).symm ⟨x, hx⟩), by simp⟩⟩
     refine Prod.ext (Subtype.ext himg) (Equiv.ext fun i ↦
       (finEquivOfCard S hcard).injective (Subtype.val_injective ?_))
     dsimp only; have hcard' : S'.card = k := himg ▸ hcard
     rw [finEquivOfCard_coe_congr hcard hcard' himg.symm]
-    change (finEquivOfCard S' hcard' ((finEquivOfCard S' hcard').symm _)).1 = _
+    change (finEquivOfCard S' hcard' ((finEquivOfCard S' hcard').symm _)).val = _
     rw [Equiv.apply_symm_apply]; rfl
 
 private lemma sum_subtype_of_not_eq_zero {α R : Type*} [Fintype α] [AddCommMonoid R]
     (p : α → Prop) [DecidablePred p] (f : α → R) (h0 : ∀ x, ¬ p x → f x = 0) :
-    ∑ x : α, f x = ∑ x : {x : α // p x}, f x.1 := by
+    ∑ x : α, f x = ∑ x : {x : α // p x}, f x.val := by
   rw [← Fintype.sum_subtype_add_sum_subtype p f]
-  simp [Finset.sum_eq_zero fun (x : {x : α // ¬ p x}) _ ↦ h0 x.1 x.2]
+  simp [Finset.sum_eq_zero fun (x : {x : α // ¬ p x}) _ ↦ h0 x.val x.property]
 
 private lemma sum_eq_factorial_mul_sum_powersetCard
     {α R : Type*} [Fintype α] [CommRing R] (k : ℕ)
@@ -221,15 +226,15 @@ private lemma sum_eq_factorial_mul_sum_powersetCard
     ∑ f : Fin k → α, F f =
       (Nat.factorial k : R) *
         ∑ S : ({S : Finset α // S ∈ (Finset.univ : Finset α).powersetCard k}),
-          F (fun i ↦ (finEquivOfCard S.1 (Finset.mem_powersetCard.mp S.2).2 i).1) := by
+          F (fun i ↦ (finEquivOfCard S.val (Finset.mem_powersetCard.mp S.property).2 i).val) := by
   classical
   rw [sum_subtype_of_not_eq_zero Function.Injective F h0]
   let e := injFunEquivPowersetCardProdPerm α k
   rw [← e.symm.sum_comp, Fintype.sum_prod_type, Finset.mul_sum]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have hconst : ∀ σ : Equiv.Perm (Fin k), F (e.symm (S, σ)).1 =
-      F (fun i ↦ (finEquivOfCard S.1 (Finset.mem_powersetCard.mp S.2).2 i).1) :=
-    fun σ ↦ hperm (fun i ↦ (finEquivOfCard S.1 (Finset.mem_powersetCard.mp S.2).2 i).1) σ
+  have hconst : ∀ σ : Equiv.Perm (Fin k), F (e.symm (S, σ)).val =
+      F (fun i ↦ (finEquivOfCard S.val (Finset.mem_powersetCard.mp S.property).2 i).val) :=
+    fun σ ↦ hperm (fun i ↦ (finEquivOfCard S.val (Finset.mem_powersetCard.mp S.property).2 i).val) σ
   simp [hconst, nsmul_eq_mul, Fintype.card_perm]
 
 end SubsetMinors
@@ -258,27 +263,27 @@ theorem det_mul_eq_sum_minors {k : ℕ} {m R : Type*} [Fintype m] [CommRing R]
   rw [← e.symm.sum_comp, Fintype.sum_prod_type,
     ← Finset.sum_coe_sort ((Finset.univ : Finset m).powersetCard k)]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have hS : S.1.card = k := (Finset.mem_powersetCard.mp S.2).2
-  set eS := finEquivOfCard S.1 hS
+  have hS : S.val.card = k := (Finset.mem_powersetCard.mp S.property).2
+  set eS := finEquivOfCard S.val hS
   rw [rectMinor_mul_eq_det_submatrix A B hS eS]
   have hterm : ∀ σ : Equiv.Perm (Fin k),
-      (∏ i, A i ((e.symm (S, σ)).1 i)) * (B.submatrix (e.symm (S, σ)).1 id).det =
-        (Equiv.Perm.sign σ • ∏ i, A i (eS (σ i)).1) *
-          (B.submatrix (fun i ↦ (eS i).1) id).det := fun σ ↦ by
-    have hB : B.submatrix (fun i ↦ (eS (σ i)).1) id =
-        (B.submatrix (fun i ↦ (eS i).1) id).submatrix σ id := rfl
-    change (∏ i, A i (eS (σ i)).1) * (B.submatrix (fun i ↦ (eS (σ i)).1) id).det = _
+      (∏ i, A i ((e.symm (S, σ)).val i)) * (B.submatrix (e.symm (S, σ)).val id).det =
+        (Equiv.Perm.sign σ • ∏ i, A i (eS (σ i)).val) *
+          (B.submatrix (fun i ↦ (eS i).val) id).det := fun σ ↦ by
+    have hB : B.submatrix (fun i ↦ (eS (σ i)).val) id =
+        (B.submatrix (fun i ↦ (eS i).val) id).submatrix σ id := rfl
+    change (∏ i, A i (eS (σ i)).val) * (B.submatrix (fun i ↦ (eS (σ i)).val) id).det = _
     rw [hB, det_permute, Units.smul_def, zsmul_eq_mul]; ring
   simp_rw [hterm, ← Finset.sum_mul]
   congr 1
-  rw [det_apply (A.submatrix id (fun j ↦ (eS j).1))]
+  rw [det_apply (A.submatrix id (fun j ↦ (eS j).val))]
   refine Fintype.sum_equiv (Equiv.inv (Equiv.Perm (Fin k)))
-    (fun σ ↦ Equiv.Perm.sign σ • ∏ i, A i (eS (σ i)).1)
-    (fun σ ↦ Equiv.Perm.sign σ • ∏ i, A (σ i) (eS i).1) fun σ ↦ ?_
+    (fun σ ↦ Equiv.Perm.sign σ • ∏ i, A i (eS (σ i)).val)
+    (fun σ ↦ Equiv.Perm.sign σ • ∏ i, A (σ i) (eS i).val) fun σ ↦ ?_
   simp only [Equiv.inv_apply, Equiv.Perm.sign_inv]
   congr 1
-  exact Fintype.prod_equiv σ (fun i ↦ A i (eS (σ i)).1)
-    (fun j ↦ A (σ⁻¹ j) (eS j).1) fun i ↦ by simp
+  exact Fintype.prod_equiv σ (fun i ↦ A i (eS (σ i)).val)
+    (fun j ↦ A (σ⁻¹ j) (eS j).val) fun i ↦ by simp
 
 /-- Backwards-compatible alias for `Matrix.det_mul_eq_sum_minors`. -/
 theorem det_mul_transpose_eq_sum_minors {k : ℕ} {m R : Type*} [Fintype m] [CommRing R]
@@ -300,7 +305,7 @@ theorem transpose_mul_self_submatrix_det_eq_sum_minors {k : ℕ} {m n R : Type*}
   classical
   have hScard : S.card = k := (Finset.mem_powersetCard.mp hS).2
   set eS := finEquivOfCard S hScard
-  set f : Fin k → n := fun i ↦ (eS i).1
+  set f : Fin k → n := fun i ↦ (eS i).val
   rw [← det_submatrix_equiv_self eS
     ((Jᵀ * J).submatrix (Subtype.val : S → n) (Subtype.val : S → n))]
   have hgram : ((Jᵀ * J).submatrix (Subtype.val : S → n) (Subtype.val : S → n)).submatrix eS eS =
@@ -336,7 +341,8 @@ private lemma sum_rows_det_sq {k : ℕ} {m n R : Type*}
     ∑ A : Fin k → m, (J.submatrix A I).det ^ 2 =
       (Nat.factorial k : R) *
         ∑ T : ({T : Finset m // T ∈ (Finset.univ : Finset m).powersetCard k}),
-          (J.submatrix (fun i ↦ (finEquivOfCard T.1 (Finset.mem_powersetCard.mp T.2).2 i).1)
+          (J.submatrix (fun i ↦ (finEquivOfCard T.val
+              (Finset.mem_powersetCard.mp T.property).2 i).val)
             I).det ^ 2 := by
   refine sum_eq_factorial_mul_sum_powersetCard k (fun A ↦ (J.submatrix A I).det ^ 2) ?_ ?_
   · intro A hA
@@ -363,22 +369,23 @@ theorem sum_sq_fullMinors_eq_factorial_sq_mul_sum_minors {k : ℕ} {m n R : Type
   have hcol :
       ∀ T : ({T : Finset m // T ∈ (Finset.univ : Finset m).powersetCard k}),
         (∑ I : Fin k → n,
-          (J.submatrix (fun i ↦ (finEquivOfCard T.1 (Finset.mem_powersetCard.mp T.2).2 i).1)
+          (J.submatrix (fun i ↦ (finEquivOfCard T.val
+              (Finset.mem_powersetCard.mp T.property).2 i).val)
             I).det ^ 2) =
         (Nat.factorial k : R) *
-          ∑ S ∈ (Finset.univ : Finset n).powersetCard k, rectMinor k J T.1 S ^ 2 := by
+          ∑ S ∈ (Finset.univ : Finset n).powersetCard k, rectMinor k J T.val S ^ 2 := by
     intro T
-    set eT := finEquivOfCard T.1 (Finset.mem_powersetCard.mp T.2).2
-    have htr : ∀ I : Fin k → n, (J.submatrix (fun i ↦ (eT i).1) I).det ^ 2 =
-        (Jᵀ.submatrix I (fun i ↦ (eT i).1)).det ^ 2 := fun I ↦ by rw [← det_transpose]; rfl
-    simp_rw [htr, sum_rows_det_sq Jᵀ (fun i ↦ (eT i).1),
+    set eT := finEquivOfCard T.val (Finset.mem_powersetCard.mp T.property).2
+    have htr : ∀ I : Fin k → n, (J.submatrix (fun i ↦ (eT i).val) I).det ^ 2 =
+        (Jᵀ.submatrix I (fun i ↦ (eT i).val)).det ^ 2 := fun I ↦ by rw [← det_transpose]; rfl
+    simp_rw [htr, sum_rows_det_sq Jᵀ (fun i ↦ (eT i).val),
       ← Finset.sum_coe_sort ((Finset.univ : Finset n).powersetCard k)]
     congr 1
     refine Finset.sum_congr rfl fun S _ ↦ ?_
-    set eS := finEquivOfCard S.1 (Finset.mem_powersetCard.mp S.2).2
+    set eS := finEquivOfCard S.val (Finset.mem_powersetCard.mp S.property).2
     rw [← det_transpose]
-    exact (rectMinor_sq_eq_det_submatrix_sq J (Finset.mem_powersetCard.mp T.2).2
-      (Finset.mem_powersetCard.mp S.2).2 eT eS).symm
+    exact (rectMinor_sq_eq_det_submatrix_sq J (Finset.mem_powersetCard.mp T.property).2
+      (Finset.mem_powersetCard.mp S.property).2 eT eS).symm
   simp_rw [hcol]
   have hcoe := Finset.sum_coe_sort ((Finset.univ : Finset m).powersetCard k)
     (fun T ↦ ∑ S ∈ (Finset.univ : Finset n).powersetCard k, rectMinor k J T S ^ 2)

@@ -376,7 +376,7 @@ theorem measure_div_four_sq_le_dirichletCapacity_ball [Nontrivial E]
   rintro c ⟨φ, hφ, rfl⟩
   have hpoin := TauCeti.eLpNorm_le_mul_measure_rpow_mul_eLpNorm_fderiv_of_lt (μ := mu)
     (u := (φ : E → ℝ)) (Ω := ball x₀ (2 * r)) (p := 2) (q := 2) (δ := 0)
-    (φ.contDiff.of_le (by simp)) φ.hasCompactSupport isOpen_ball.measurableSet φ.tsupport_subset
+    (φ.contDiff.of_le (by simp)) φ.hasCompactSupport φ.tsupport_subset
     (by norm_num) le_rfl (by simp) (inv_pos.mpr (Nat.cast_pos.mpr finrank_pos))
   set n : ℕ := finrank ℝ E
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr finrank_pos

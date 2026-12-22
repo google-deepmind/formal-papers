@@ -39,6 +39,11 @@ $\{0, 1\}$-valued pointwise chains and linear-order threshold indicator classes.
   bounds via dyadic Dudley chaining.
 - `ProbabilityTheory.exists_nontrivial_binaryChain_separation`: `[Nontrivial]` positive threshold
   chain witness on `Fin 3` and negative unchained binary-family separation witness on `Fin 2`.
+
+## References
+
+* Paul Colinot, Alantha Newman, *Elections, Fractional Dichromatic Number and Domination in
+  Tournaments and Digraphs*, arXiv:2609.35186 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,10 +658,10 @@ theorem IsBinaryChain.absEmpiricalRademacherComplexity_le {α κ : Type*} [Finty
   let E : Finset (κ → ℝ) := hfin.toFinset
   have hex : ∀ v ∈ E, ∃ f ∈ ℱ, eval f = v := fun v hv ↦ hfin.mem_toFinset.mp hv
   let repE : ∀ v : κ → ℝ, v ∈ E → α → ℝ := fun v hv ↦ (hex v hv).choose
-  let ℱ₀ : Finset (α → ℝ) := E.attach.image fun v ↦ repE v.1 v.2
+  let ℱ₀ : Finset (α → ℝ) := E.attach.image fun v ↦ repE v.val v.property
   have hℱ₀_sub : (ℱ₀ : Set (α → ℝ)) ⊆ ℱ := fun f hf ↦ by
     obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hf)
-    exact (hex v.1 v.2).choose_spec.1
+    exact (hex v.val v.property).choose_spec.1
   have himg_eq : eval '' (ℱ₀ : Set (α → ℝ)) = eval '' ℱ := by
     refine Subset.antisymm (image_mono hℱ₀_sub) fun v hv ↦ ?_
     have hvE : v ∈ E := hfin.mem_toFinset.mpr hv
@@ -781,21 +786,21 @@ private noncomputable def ratSeqDecreasingAbove (y : ℝ) :
     ⟨h.choose, h.choose_spec.1, by linarith [h.choose_spec.2]⟩
   | n + 1 =>
     let prev := ratSeqDecreasingAbove y n
-    let h := exists_rat_btwn (lt_min prev.2.1 (lt_add_of_pos_right y (by positivity :
+    let h := exists_rat_btwn (lt_min prev.property.1 (lt_add_of_pos_right y (by positivity :
       (0 : ℝ) < 1 / (((n + 1 : ℕ) : ℝ) + 1))))
     ⟨h.choose, h.choose_spec.1, lt_of_lt_of_le h.choose_spec.2 (min_le_right _ _)⟩
 
 private lemma ratSeqDecreasingAbove_strictAnti (y : ℝ) :
     StrictAnti (fun n ↦ (ratSeqDecreasingAbove y n : ℚ)) :=
   strictAnti_nat_of_succ_lt fun n ↦ by
-    have hlt := (exists_rat_btwn (lt_min (ratSeqDecreasingAbove y n).2.1
+    have hlt := (exists_rat_btwn (lt_min (ratSeqDecreasingAbove y n).property.1
       (lt_add_of_pos_right y (by positivity :
         (0 : ℝ) < 1 / (((n + 1 : ℕ) : ℝ) + 1))))).choose_spec.2
     exact Rat.cast_lt.mp (lt_of_lt_of_le hlt (min_le_left _ _))
 
 private lemma ratSeqDecreasingAbove_lt_add (y : ℝ) (n : ℕ) :
     ((ratSeqDecreasingAbove y n : ℚ) : ℝ) < y + 1 / ((n : ℝ) + 1) :=
-  (ratSeqDecreasingAbove y n).2.2
+  (ratSeqDecreasingAbove y n).property.2
 
 /-- **Dimension-free expected empirical discrepancy over real closed left half-rays**:
 for every Borel probability measure $P$ on $\mathbb{R}$ and nonempty finite index type $\kappa$,
@@ -828,7 +833,7 @@ theorem integral_empiricalSupDiscrepancy_real_Iic_le {κ : Type*} [Fintype κ] [
     rw [empiricalSupDiscrepancy_le_iff (empiricalSupDiscrepancy_nonneg P ℱℚ x) (hbdd_ℱ x)]
     rintro _ ⟨y, rfl⟩
     let q : ℕ → ℚ := fun n ↦ (ratSeqDecreasingAbove y n : ℚ)
-    have hq_gt : ∀ n : ℕ, y < (q n : ℝ) := fun n ↦ (ratSeqDecreasingAbove y n).2.1
+    have hq_gt : ∀ n : ℕ, y < (q n : ℝ) := fun n ↦ (ratSeqDecreasingAbove y n).property.1
     have hq_anti : Antitone (fun n ↦ (q n : ℝ)) := fun m n hmn ↦
       Rat.cast_le.mpr ((ratSeqDecreasingAbove_strictAnti y).antitone hmn)
     have h_inter : (⋂ n : ℕ, Set.Iic (q n : ℝ)) = Set.Iic y := by

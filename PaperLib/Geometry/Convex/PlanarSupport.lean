@@ -61,6 +61,11 @@ building on `PaperLib.Geometry.Convex.SupportFunction` and `PaperLib.Geometry.Co
 - `ConvexBody.isPlanarSupportFun_const_one`, `ConvexBody.polarSupportFun_const_one`,
   `ConvexBody.isPlanarSupportFun_shiftedCircle`,
   `ConvexBody.not_isPlanarSupportFun_degenerateCircle`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Kwok-Kun Kwong, *A unified approach to higher order discrete and smooth isoperimetric
+  inequalities*, arXiv:2111.13352 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

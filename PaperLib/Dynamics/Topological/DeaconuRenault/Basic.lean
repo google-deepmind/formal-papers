@@ -4,7 +4,10 @@ public import PaperLib.Topology.CompactOpen.JacksonSubbasis
 public import Mathlib.Topology.IsLocalHomeomorph
 
 import Mathlib.Topology.Instances.Real.Lemmas
-import TauCeti.Topology.IsLocalHomeomorph
+import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.IsLocalHomeomorph.CompactLifting
+import TauCeti.Topology.IsLocalHomeomorph.Lifting
+import TauCeti.Topology.IsLocalHomeomorph.PuncturedNhds
 
 /-!
 # Deaconu–Renault Systems: Iterated Domains, Conjugacy, Factor Maps, and Restrictions
@@ -70,6 +73,9 @@ positive and negative witnesses on `[0, 1)` and `ℝ`.
   Ergodic Theory Dynam. Systems **27** (2007), 1737–1771, DOI: `10.1017/s0143385707000193`.
 * J. Renault, *A Groupoid Approach to C*-Algebras*, Lecture Notes in Mathematics, vol. 793,
   Springer, 1980, DOI: `10.1007/bfb0091072`.
+* Daniel Gonçalves, Danilo Royer, Felipe Augusto Tasca, *Entropy of local homeomorphisms with
+  applications to infinite alphabet shift spaces*, arXiv:2301.09238 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -735,30 +741,31 @@ theorem IsInvariant.iter_mem {S : DeaconuRenaultMap X} {Y : Set X} (hY : S.IsInv
   dom := ((↑) : Y → X) ⁻¹' S.dom
   toFun := by
     classical
-    exact fun y ↦ if h : (y : X) ∈ S.dom then ⟨S.toFun y.1, isInvariant_iff.mp hY_inv y.1 h y.2⟩
+    exact fun y ↦ if h :
+        (y : X) ∈ S.dom then ⟨S.toFun y.val, isInvariant_iff.mp hY_inv y.val h y.property⟩
       else y
-  isOpen_dom := S.isOpen_dom.preimage continuous_subtype_val
+  isOpen_dom := S.isOpen_dom.preimage continuous_subtypeVal
   isLocalHomeomorphOn := by
     classical
     rw [isLocalHomeomorphOn_iff_isOpenEmbedding_restrict]
     intro y hy
-    obtain ⟨e, hye, heq⟩ := S.isLocalHomeomorphOn y.1 hy
+    obtain ⟨e, hye, heq⟩ := S.isLocalHomeomorphOn y.val hy
     let V : Set Y := ((↑) : Y → X) ⁻¹' (e.source ∩ S.dom)
     have hV_open : IsOpen V :=
-      (e.open_source.inter S.isOpen_dom).preimage continuous_subtype_val
+      (e.open_source.inter S.isOpen_dom).preimage continuous_subtypeVal
     have hyV : y ∈ V := ⟨hye, hy⟩
     refine ⟨V, hV_open.mem_nhds hyV, ?_⟩
     have hcomm : ((↑) : Y → X) ∘ V.domRestrict
         (fun z : Y ↦ if h : (z : X) ∈ S.dom
-          then ⟨S.toFun z.1, isInvariant_iff.mp hY_inv z.1 h z.2⟩ else z) =
-        e.source.domRestrict e ∘ fun z : V ↦ ⟨z.1.1, z.2.1⟩ := by
+          then ⟨S.toFun z.val, isInvariant_iff.mp hY_inv z.val h z.property⟩ else z) =
+        e.source.domRestrict e ∘ fun z : V ↦ ⟨z.val.val, z.property.1⟩ := by
       ext ⟨z, hz⟩
       simp [hz.2, heq]
-    have hinc_open : IsOpenEmbedding (fun z : V ↦ (⟨z.1.1, z.2.1⟩ : e.source)) := by
+    have hinc_open : IsOpenEmbedding (fun z : V ↦ (⟨z.val.val, z.property.1⟩ : e.source)) := by
       refine ⟨IsEmbedding.subtypeVal.of_comp_iff.mp ?_, ?_⟩
       · exact hY_open.isOpenEmbedding_subtypeVal.isEmbedding.comp
           (hV_open.isOpenEmbedding_subtypeVal.isEmbedding)
-      · have hrange : Set.range (fun z : V ↦ (⟨z.1.1, z.2.1⟩ : e.source)) =
+      · have hrange : Set.range (fun z : V ↦ (⟨z.val.val, z.property.1⟩ : e.source)) =
             ((↑) : e.source → X) ⁻¹' (Y ∩ S.dom) := by
           ext ⟨x, hxe⟩
           simp only [mem_range, Subtype.mk.injEq, mem_preimage, mem_inter_iff, V]
@@ -768,24 +775,24 @@ theorem IsInvariant.iter_mem {S : DeaconuRenaultMap X} {Y : Set X} (hY : S.IsInv
           · rintro ⟨hxY, hxdom⟩
             exact ⟨⟨⟨x, hxY⟩, hxe, hxdom⟩, rfl⟩
         rw [hrange]
-        exact (hY_open.inter S.isOpen_dom).preimage continuous_subtype_val
+        exact (hY_open.inter S.isOpen_dom).preimage continuous_subtypeVal
     have hcomp_open : IsOpenEmbedding
         (((↑) : Y → X) ∘ V.domRestrict
           (fun z : Y ↦ if h : (z : X) ∈ S.dom
-            then ⟨S.toFun z.1, isInvariant_iff.mp hY_inv z.1 h z.2⟩ else z)) := by
+            then ⟨S.toFun z.val, isInvariant_iff.mp hY_inv z.val h z.property⟩ else z)) := by
       rw [hcomm]
       exact e.isOpenEmbedding_restrict.comp hinc_open
     exact ⟨hY_open.isOpenEmbedding_subtypeVal.isEmbedding.of_comp_iff.mp hcomp_open.isEmbedding, by
       have hrange : Set.range (V.domRestrict
           (fun z : Y ↦ if h : (z : X) ∈ S.dom
-            then ⟨S.toFun z.1, isInvariant_iff.mp hY_inv z.1 h z.2⟩ else z)) =
+            then ⟨S.toFun z.val, isInvariant_iff.mp hY_inv z.val h z.property⟩ else z)) =
           ((↑) : Y → X) ⁻¹' Set.range (((↑) : Y → X) ∘ V.domRestrict
             (fun z : Y ↦ if h : (z : X) ∈ S.dom
-              then ⟨S.toFun z.1, isInvariant_iff.mp hY_inv z.1 h z.2⟩ else z)) := by
+              then ⟨S.toFun z.val, isInvariant_iff.mp hY_inv z.val h z.property⟩ else z)) := by
         ext z
         simp only [mem_range, mem_preimage, Function.comp_apply, Subtype.val_inj]
       rw [hrange]
-      exact hcomp_open.isOpen_range.preimage continuous_subtype_val⟩
+      exact hcomp_open.isOpen_range.preimage continuous_subtypeVal⟩
 
 theorem restrict_dom (S : DeaconuRenaultMap X) {Y : Set X} (hY_open : IsOpen Y)
     (hY_inv : S.IsInvariant Y) :
@@ -799,7 +806,7 @@ theorem mem_restrict_dom (S : DeaconuRenaultMap X) {Y : Set X} (hY_open : IsOpen
 @[simp, grind =]
 theorem restrict_toFun_of_mem (S : DeaconuRenaultMap X) {Y : Set X} (hY_open : IsOpen Y)
     (hY_inv : S.IsInvariant Y) {y : Y} (hy : (y : X) ∈ S.dom) :
-    ((S.restrict hY_open hY_inv).toFun y : X) = S.toFun y.1 := by
+    ((S.restrict hY_open hY_inv).toFun y : X) = S.toFun y.val := by
   unfold restrict; simp [hy]
 
 /-- The `n`-th iterated domain of `S.restrict hY_open hY_inv` is the preimage of `S.iterDom n`
@@ -826,7 +833,7 @@ agrees with iterating `S.toFun` in `X`. -/
 theorem restrict_iter_coe (S : DeaconuRenaultMap X) {Y : Set X} (hY_open : IsOpen Y)
     (hY_inv : S.IsInvariant Y) :
     ∀ (n : ℕ) {y : Y}, y ∈ (S.restrict hY_open hY_inv).iterDom n →
-      (((S.restrict hY_open hY_inv).toFun^[n] y : Y) : X) = S.toFun^[n] y.1
+      (((S.restrict hY_open hY_inv).toFun^[n] y : Y) : X) = S.toFun^[n] y.val
   | 0, _, _ => rfl
   | n + 1, y, hy => by
     rw [mem_iterDom_succ] at hy
@@ -847,32 +854,32 @@ noncomputable def halfDoublingMap : DeaconuRenaultMap (Set.Ico (0 : ℝ) 1) wher
   dom := {x : Set.Ico (0 : ℝ) 1 | (x : ℝ) < 1 / 2}
   toFun x :=
     @dite _ ((x : ℝ) < 1 / 2) (Classical.propDecidable _)
-      (fun h ↦ ⟨2 * x.1, by constructor <;> linarith [x.2.1]⟩) (fun _ ↦ x)
-  isOpen_dom := isOpen_Iio.preimage continuous_subtype_val
+      (fun h ↦ ⟨2 * x.val, by constructor <;> linarith [x.property.1]⟩) (fun _ ↦ x)
+  isOpen_dom := isOpen_Iio.preimage continuous_subtypeVal
   isLocalHomeomorphOn := by
     rw [isLocalHomeomorphOn_iff_isOpenEmbedding_restrict]
     intro x hx
     let U : Set (Set.Ico (0 : ℝ) 1) := {y | (y : ℝ) < 1 / 2}
-    refine ⟨U, (isOpen_Iio.preimage continuous_subtype_val).mem_nhds hx, ?_⟩
+    refine ⟨U, (isOpen_Iio.preimage continuous_subtypeVal).mem_nhds hx, ?_⟩
     let φ : U ≃ₜ Set.Ico (0 : ℝ) 1 :=
-      { toFun := fun y ↦ ⟨2 * y.1.1, by
-          have hy : (y.1 : ℝ) < 1 / 2 := y.2; constructor <;> linarith [y.1.2.1]⟩
-        invFun := fun z ↦ ⟨⟨z.1 / 2, by constructor <;> linarith [z.2.1, z.2.2]⟩,
-          by change z.1 / 2 < 1 / 2; linarith [z.2.2]⟩
+      { toFun := fun y ↦ ⟨2 * y.val.val, by
+          have hy : (y.val : ℝ) < 1 / 2 := y.property; constructor <;> linarith [y.val.property.1]⟩
+        invFun := fun z ↦ ⟨⟨z.val / 2, by constructor <;> linarith [z.property.1, z.property.2]⟩,
+          by change z.val / 2 < 1 / 2; linarith [z.property.2]⟩
         left_inv := fun y ↦ by ext; dsimp; ring
         right_inv := fun z ↦ by ext; dsimp; ring
         continuous_toFun := by
           refine Continuous.subtype_mk ?_ _
-          exact continuous_const.mul (continuous_subtype_val.comp continuous_subtype_val)
+          exact continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)
         continuous_invFun := by
           refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-          exact continuous_subtype_val.div_const 2 }
+          exact continuous_subtypeVal.div_const 2 }
     have hfun : U.domRestrict
         (fun x : Set.Ico (0 : ℝ) 1 ↦
           @dite _ ((x : ℝ) < 1 / 2) (Classical.propDecidable _)
-            (fun h ↦ ⟨2 * x.1, by constructor <;> linarith [x.2.1]⟩) (fun _ ↦ x)) = φ := by
+            (fun h ↦ ⟨2 * x.val, by constructor <;> linarith [x.property.1]⟩) (fun _ ↦ x)) = φ := by
       ext y
-      have hy : (y.1 : ℝ) < 1 / 2 := y.2
+      have hy : (y.val : ℝ) < 1 / 2 := y.property
       simp only [Set.domRestrict_apply, dite_eq_left_of_eq_true (eq_true hy)]; rfl
     rw [hfun]
     exact φ.isOpenEmbedding
@@ -888,7 +895,7 @@ theorem mem_halfDoublingMap_dom {x : Set.Ico (0 : ℝ) 1} :
 
 @[grind =]
 theorem halfDoublingMap_toFun_val {x : Set.Ico (0 : ℝ) 1} (hx : (x : ℝ) < 1 / 2) :
-    ((halfDoublingMap.toFun x : Set.Ico (0 : ℝ) 1) : ℝ) = 2 * x.1 := by
+    ((halfDoublingMap.toFun x : Set.Ico (0 : ℝ) 1) : ℝ) = 2 * x.val := by
   unfold halfDoublingMap
   simp only [dite_eq_left_of_eq_true (eq_true hx)]
 
@@ -896,7 +903,7 @@ theorem halfDoublingMap_toFun_val {x : Set.Ico (0 : ℝ) 1} (hx : (x : ℝ) < 1 
 theorem halfDoublingMap_iterDom (n : ℕ) :
     halfDoublingMap.iterDom n = {x : Set.Ico (0 : ℝ) 1 | (x : ℝ) < 1 / 2 ^ n} := by
   induction n with
-  | zero => ext x; simp [x.2.2]
+  | zero => ext x; simp [x.property.2]
   | succ n ih =>
     ext x
     rw [DeaconuRenaultMap.mem_iterDom_succ, mem_halfDoublingMap_dom, ih]
@@ -919,7 +926,7 @@ theorem halfDoublingMap_iterDom (n : ℕ) :
 /-- On `halfDoublingMap.iterDom n`, the `n`-th iterate multiplies the real coordinate by `2 ^ n`. -/
 theorem halfDoublingMap_iter_val :
     ∀ (n : ℕ) {x : Set.Ico (0 : ℝ) 1}, x ∈ halfDoublingMap.iterDom n →
-      ((halfDoublingMap.toFun^[n] x : Set.Ico (0 : ℝ) 1) : ℝ) = 2 ^ n * x.1
+      ((halfDoublingMap.toFun^[n] x : Set.Ico (0 : ℝ) 1) : ℝ) = 2 ^ n * x.val
   | 0, x, _ => by simp
   | n + 1, x, hx => by
     rw [DeaconuRenaultMap.mem_iterDom_succ] at hx

@@ -65,6 +65,8 @@ minimal-period orbit loci. All results are proved unconditionally under standard
   Mathematical Society, Providence, RI, 2005, doi:10.1090/stml/030.
 - N. Chernov and R. Markarian, *Chaotic Billiards*, Mathematical Surveys and Monographs **127**,
   American Mathematical Society, Providence, RI, 2006, doi:10.1090/surv/127.
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

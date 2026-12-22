@@ -64,6 +64,12 @@ provide a singular innovation-covariance sharpness example.
   posterior sampling theorems.
 - `ProbabilityTheory.exists_linearObs_singular_sharpness`: rank-deficient observation example
   where `gaussianCondCov` remains positive semidefinite while $H C H^\top$ fails `PosDef`.
+
+## References
+
+* Anne Poot, Pierre Kerfriden, Iuri Rocha, Frans van der Meer, *A Bayesian Approach to Modeling
+  Finite Element Discretization Error*, arXiv:2306.05993 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

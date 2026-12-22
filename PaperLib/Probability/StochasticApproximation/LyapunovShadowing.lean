@@ -22,6 +22,11 @@ with one-step Lyapunov descent outside a neighborhood of the target set.
   invariance under small step sizes and bounded cumulative weighted noise.
 * `ProbabilityTheory.shadowing_descent_of_contDiffOn_open`: Andrieu–Moulines–Priouret asymptotic
   shadowing sequence `xhat` tracking `x` with one-step Lyapunov descent outside `N_nbhd`.
+
+## References
+
+* Ashwin Verma, Soheil Mohajer, Behrouz Touri, *Multi-Agent Fact Checking*, arXiv:2503.02116
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Finset Set

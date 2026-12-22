@@ -10,6 +10,11 @@ Formalizes Visser's pure-$\Sigma_1$ normal form compiler over `Language.tn`: con
 `IsOrderSigma1` to `IsOrderDelta0` reduction (`orderSigma1ToDelta0`), witness-tower compilation of
 `IsOrderDelta0` formulas (`compileOrderDelta0Body`, `compileOrderSigma1`), and computable bracket
 axiom families for `IsOrderSigma1` / `REPred` predicates (`tnNumeralFormulaAt`, `pureSigma1Family`).
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1263,8 +1268,8 @@ private lemma encodeBoundedFormula_tnNumeralFormulaAt :
     simp only [Nat.add_zero, tnLt_def, Relations.boundedFormula₂, Relations.boundedFormula]; rfl
   | n + 1, k, x => by
     rw [tnNumeralFormulaAt_succ, tnBdExLt_def, tnNumCodeAux,
-      ite_eq_left_iff.mpr fun h ↦ absurd rfl h, tnNumCodeAux_shift k x.val n n le_rfl]
-    simp only [Nat.add_sub_cancel, encodeBoundedFormula_ex, encodeBoundedFormula_inf,
+      tnNumCodeAux_shift k x.val n n le_rfl]
+    simp only [↓reduceIte, Nat.add_sub_cancel, encodeBoundedFormula_ex, encodeBoundedFormula_inf,
       encodeBoundedFormula_tnNumeralFormulaAt n (k + 1) (Fin.last k), Fin.val_last]; rfl
 
 /-- For every fixed scope `m` and variable `x : Fin m`, the Gödel code map

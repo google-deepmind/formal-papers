@@ -49,6 +49,11 @@ $n \ge 1$.
   `QuaternionicHyperbolic.rotationSp`, `QuaternionicHyperbolic.heisenbergSp`,
   `QuaternionicHyperbolic.mem_stabilizer_origin_infty_iff`,
   `QuaternionicHyperbolic.mem_stabilizer_origin_infty_base_iff`.
+
+## References
+
+* Wensheng Cao, *Congruence classes of points in quaternionic hyperbolic spaces*,
+  arXiv:1505.01240 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,10 +115,10 @@ private lemma cases_zlm {n : ℕ} {P : Fin (n + 1) → Prop}
   · subst hi0; exact h0
   · by_cases hil : i = Fin.last n
     · subst hil; exact hl
-    · have hp : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-      have ht : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ hil (Fin.ext h)
-      have hx : midIdx ⟨i.1 - 1, by omega⟩ = i := Fin.ext (by simp [val_midIdx]; omega)
-      rw [← hx]; exact hm ⟨i.1 - 1, by omega⟩
+    · have hp : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+      have ht : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ hil (Fin.ext h)
+      have hx : midIdx ⟨i.val - 1, by omega⟩ = i := Fin.ext (by simp [val_midIdx]; omega)
+      rw [← hx]; exact hm ⟨i.val - 1, by omega⟩
 
 private lemma mat_ext {n : ℕ} {M N : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ]}
     (h00 : M 0 0 = N 0 0) (h0l : M 0 (Fin.last n) = N 0 (Fin.last n))
@@ -141,9 +146,9 @@ private lemma sum_zlm {α : Type*} [AddCommMonoid α] {n : ℕ} (hn : 1 ≤ n)
       (fun k _ ↦ mem_midFinset_iff.mpr ⟨midIdx_ne_zero k, midIdx_ne_last k⟩)
       (fun _ _ _ _ h ↦ midIdx_injective n h) ?_ (fun _ _ ↦ rfl)
     intro i hi; rcases mem_midFinset_iff.mp (Finset.mem_coe.mp hi) with ⟨hi0, hil⟩
-    have hp : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-    have ht : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ hil (Fin.ext h)
-    exact ⟨⟨i.1 - 1, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
+    have hp : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+    have ht : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ hil (Fin.ext h)
+    exact ⟨⟨i.val - 1, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
       Fin.ext (by simp [val_midIdx]; omega)⟩
   rw [← Finset.add_sum_erase _ _ h0, ← Finset.add_sum_erase _ _ hl, ← midFinset_def, hm]; abel
 
@@ -186,12 +191,12 @@ private def mkB {n : ℕ} (a b c d : ℍ[ℝ]) (r β δ α : Fin (n - 1) → ℍ
     else if i = 0 ∧ j = Fin.last n then b
     else if i = Fin.last n ∧ j = 0 then c
     else if i = Fin.last n ∧ j = Fin.last n then d
-    else if hj : i = 0 ∧ 0 < j.1 ∧ j.1 < n then r ⟨j.1 - 1, by omega⟩
-    else if hi : 0 < i.1 ∧ i.1 < n ∧ j = Fin.last n then β ⟨i.1 - 1, by omega⟩
-    else if hj : i = Fin.last n ∧ 0 < j.1 ∧ j.1 < n then δ ⟨j.1 - 1, by omega⟩
-    else if hi : 0 < i.1 ∧ i.1 < n ∧ j = 0 then α ⟨i.1 - 1, by omega⟩
-    else if hi : 0 < i.1 ∧ i.1 < n then
-      if hj : 0 < j.1 ∧ j.1 < n then A ⟨i.1 - 1, by omega⟩ ⟨j.1 - 1, by omega⟩ else 0
+    else if hj : i = 0 ∧ 0 < j.val ∧ j.val < n then r ⟨j.val - 1, by omega⟩
+    else if hi : 0 < i.val ∧ i.val < n ∧ j = Fin.last n then β ⟨i.val - 1, by omega⟩
+    else if hj : i = Fin.last n ∧ 0 < j.val ∧ j.val < n then δ ⟨j.val - 1, by omega⟩
+    else if hi : 0 < i.val ∧ i.val < n ∧ j = 0 then α ⟨i.val - 1, by omega⟩
+    else if hi : 0 < i.val ∧ i.val < n then
+      if hj : 0 < j.val ∧ j.val < n then A ⟨i.val - 1, by omega⟩ ⟨j.val - 1, by omega⟩ else 0
     else 0
 
 private lemma mkB00 {n : ℕ} (a b c d r β δ α A) :
@@ -208,30 +213,30 @@ private lemma mkBll {n : ℕ} (hn : 1 ≤ n) (a b c d r β δ α A) :
 
 private lemma mkB0m {n : ℕ} (a b c d r β δ α A) (k : Fin (n - 1)) :
     mkB (n := n) a b c d r β δ α A 0 (midIdx k) = r k := by
-  have hk : k.1 + 1 < n := by omega
+  have hk : k.val + 1 < n := by omega
   simp [mkB, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]
 
 private lemma mkBml {n : ℕ} (hn : 1 ≤ n) (a b c d r β δ α A) (k : Fin (n - 1)) :
     mkB (n := n) a b c d r β δ α A (midIdx k) (Fin.last n) = β k := by
-  have hk : k.1 + 1 < n := by omega
+  have hk : k.val + 1 < n := by omega
   simp [mkB, midIdx_ne_zero, midIdx_ne_last, flz hn, val_midIdx, hk]
 
 private lemma mkBlm {n : ℕ} (hn : 1 ≤ n) (a b c d r β δ α A) (k : Fin (n - 1)) :
     mkB (n := n) a b c d r β δ α A (Fin.last n) (midIdx k) = δ k := by
-  have hk : k.1 + 1 < n := by omega
+  have hk : k.val + 1 < n := by omega
   simp [mkB, flz hn, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]
 
 private lemma mkBm0 {n : ℕ} (hn : 1 ≤ n) (a b c d r β δ α A) (k : Fin (n - 1)) :
     mkB (n := n) a b c d r β δ α A (midIdx k) 0 = α k := by
-  have hk : k.1 + 1 < n := by omega
+  have hk : k.val + 1 < n := by omega
   simp [mkB, midIdx_ne_zero, midIdx_ne_last, fzl hn, val_midIdx, hk]
 
 private lemma mkBmm {n : ℕ} (a b c d r β δ α A) (j k : Fin (n - 1)) :
     mkB (n := n) a b c d r β δ α A (midIdx j) (midIdx k) = A j k := by
-  have hj : j.1 + 1 < n := by omega
-  have hk : k.1 + 1 < n := by omega
-  have hj0 : 0 < midIdx j := by change (0 : Fin (n + 1)).1 < (midIdx j).1; simp [val_midIdx]
-  have hk0 : 0 < midIdx k := by change (0 : Fin (n + 1)).1 < (midIdx k).1; simp [val_midIdx]
+  have hj : j.val + 1 < n := by omega
+  have hk : k.val + 1 < n := by omega
+  have hj0 : 0 < midIdx j := by change (0 : Fin (n + 1)).val < (midIdx j).val; simp [val_midIdx]
+  have hk0 : 0 < midIdx k := by change (0 : Fin (n + 1)).val < (midIdx k).val; simp [val_midIdx]
   simp [mkB, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hj, hk, hj0, hk0]
 
 private lemma mkB_mv0 {n : ℕ} (hn : 1 ≤ n) (a b c d r β δ α A) (z : Fin (n + 1) → ℍ[ℝ]) :
@@ -524,16 +529,16 @@ section ProjectiveAction
 noncomputable instance Sp.instSMulProjectiveSpace (n : ℕ) :
     SMul (Sp n) (TauCeti.QuaternionicProjectiveSpace n) where
   smul g := TauCeti.QuaternionicProjectiveSpace.lift n
-    (fun x ↦ project (g.val *ᵥ WithLp.ofLp x.1) (mulVec_ne_zero g fun h ↦ by
-      have hx : x.1 = 0 := PiLp.ext fun i ↦ congrFun h i
-      have hnorm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    (fun x ↦ project (g.val *ᵥ WithLp.ofLp x.val) (mulVec_ne_zero g fun h ↦ by
+      have hx : x.val = 0 := PiLp.ext fun i ↦ congrFun h i
+      have hnorm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
       rw [hx, norm_zero] at hnorm; exact zero_ne_one hnorm))
     fun q x ↦ by
       have hq : (q : ℍ[ℝ]) ≠ 0 :=
-        norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp q.2]; exact one_ne_zero)
-      have hv : WithLp.ofLp (x <• q).1 = vecScale (WithLp.ofLp x.1) q.1 := funext fun i ↦ by
+        norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp q.property]; exact one_ne_zero)
+      have hv : WithLp.ofLp (x <• q).val = vecScale (WithLp.ofLp x.val) q.val := funext fun i ↦ by
         simp [TauCeti.Sphere.coe_op_sphere_smul, PiLp.smul_apply, vecScale_apply]
-      exact ((project_eq_iff _ _).mpr ⟨q.1, hq, by rw [hv, mulVec_vecScale]⟩).symm
+      exact ((project_eq_iff _ _).mpr ⟨q.val, hq, by rw [hv, mulVec_vecScale]⟩).symm
 
 /-- Projective action of `Sp n` on a projected vector: $g \cdot \mathbb{P}(z) = \mathbb{P}(g z)$. -/
 @[simp] theorem sp_smul_project {n : ℕ} (g : Sp n) {z : Fin (n + 1) → ℍ[ℝ]} (hz : z ≠ 0) :
@@ -550,14 +555,14 @@ noncomputable instance Sp.instSMulProjectiveSpace (n : ℕ) :
     ⟨NormedSpace.normalize (WithLp.toLp 2 z),
       mem_sphere_zero_iff_norm.mpr (NormedSpace.norm_normalize fun h ↦
         hz (funext fun i ↦ congrArg (fun v : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ] ↦ v i) h))⟩
-  have hx : WithLp.ofLp x.1 = vecScale z r := funext fun i ↦ by
+  have hx : WithLp.ofLp x.val = vecScale z r := funext fun i ↦ by
     simp only [x, r, NormedSpace.normalize, PiLp.smul_apply, vecScale_apply,
       ← Quaternion.coe_mul_eq_smul, Quaternion.coe_commutes]
   rw [project_def]
   have hl : g • TauCeti.QuaternionicProjectiveSpace.mk n x =
-      project (g.val *ᵥ WithLp.ofLp x.1) (mulVec_ne_zero g fun h ↦ by
-        have h0 : x.1 = 0 := PiLp.ext fun i ↦ congrFun h i
-        have hn : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+      project (g.val *ᵥ WithLp.ofLp x.val) (mulVec_ne_zero g fun h ↦ by
+        have h0 : x.val = 0 := PiLp.ext fun i ↦ congrFun h i
+        have hn : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
         rw [h0, norm_zero] at hn; exact zero_ne_one hn) :=
     TauCeti.QuaternionicProjectiveSpace.lift_mk n _ _ x
   rw [hl]
@@ -578,14 +583,14 @@ instance Sp.instContinuousSMulProjectiveSpace (n : ℕ) :
       (TauCeti.QuaternionicProjectiveSpace.isOpenQuotientMap_mk n)).isQuotientMap
     rw [hq.continuous_iff]
     have hne : ∀ p : Sp n × sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ]) 1,
-        p.1.val *ᵥ WithLp.ofLp p.2.1 ≠ 0 := fun p ↦ mulVec_ne_zero p.1 fun h ↦ by
-      have h0 : p.2.1 = 0 := PiLp.ext fun i ↦ congrFun h i
-      have hn : ‖p.2.1‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.2
+        p.1.val *ᵥ WithLp.ofLp p.2.val ≠ 0 := fun p ↦ mulVec_ne_zero p.1 fun h ↦ by
+      have h0 : p.2.val = 0 := PiLp.ext fun i ↦ congrFun h i
+      have hn : ‖p.2.val‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.property
       rw [h0, norm_zero] at hn; exact zero_ne_one hn
     have hmv : Continuous fun p : Sp n × sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ]) 1 ↦
-        (⟨p.1.val *ᵥ WithLp.ofLp p.2.1, hne p⟩ : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0}) :=
+        (⟨p.1.val *ᵥ WithLp.ofLp p.2.val, hne p⟩ : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0}) :=
       (((Sp.continuous_val n).comp continuous_fst).matrix_mulVec
-        ((PiLp.continuous_ofLp 2 _).comp (continuous_subtype_val.comp continuous_snd))).subtype_mk
+        ((PiLp.continuous_ofLp 2 _).comp (continuous_subtypeVal.comp continuous_snd))).subtype_mk
         hne
     exact ((continuous_project n).comp hmv).congr fun p ↦ by
       symm; exact TauCeti.QuaternionicProjectiveSpace.lift_mk n _ _ p.2
@@ -904,9 +909,9 @@ def siegelJSp (n : ℕ) : Sp n :=
 $\mu \in \mathbb{H}^\times$ and $A \in \mathrm{Sp}(n - 1)$ ($n \ge 1$). -/
 noncomputable def diagSp {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ : μ ≠ 0)
     (A : unitary (Matrix (Fin (n - 1)) (Fin (n - 1)) ℍ[ℝ])) : Sp n where
-  val := mkB μ 0 0 (star μ)⁻¹ 0 0 0 0 A.1
+  val := mkB μ 0 0 (star μ)⁻¹ 0 0 0 0 A.val
   conjTranspose_mul_siegelJ_mul := by
-    have hA : A.1ᴴ * A.1 = 1 := by simpa [Matrix.star_eq_conjTranspose] using A.2.1
+    have hA : A.valᴴ * A.val = 1 := by simpa [Matrix.star_eq_conjTranspose] using A.property.1
     rw [Matrix.mul_assoc, mkB_ct hn, jmul_mkB hn, mkB_mul hn, siegelJ_mkB hn]
     exact mkB_congr (by simp) (by simp [mul_inv_cancel₀ (star_ne_zero.mpr hμ)])
       (by simp [star_inv₀, inv_mul_cancel₀ hμ]) (by simp) (fun _ ↦ by simp)
@@ -924,7 +929,7 @@ noncomputable def diagSp {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ : μ ≠ 
 @[simp] theorem diagSp_mulVec_midIdx {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ : μ ≠ 0)
     (A : unitary (Matrix (Fin (n - 1)) (Fin (n - 1)) ℍ[ℝ])) (z : Fin (n + 1) → ℍ[ℝ])
     (j : Fin (n - 1)) :
-    ((diagSp hn μ hμ A).val *ᵥ z) (midIdx j) = (A.1 *ᵥ fun k ↦ z (midIdx k)) j := by
+    ((diagSp hn μ hμ A).val *ᵥ z) (midIdx j) = (A.val *ᵥ fun k ↦ z (midIdx k)) j := by
   rw [diagSp, mkB_mvm hn]; simp
 
 @[simp] theorem diagSp_one {n : ℕ} (hn : 1 ≤ n) : diagSp hn 1 one_ne_zero 1 = 1 :=

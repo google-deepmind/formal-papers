@@ -469,16 +469,16 @@ private lemma sq_lt_two_pow_of_five_le : ∀ t : ℕ, 5 ≤ t → t * t < 2 ^ t 
 
 private def bipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGraph (Fin (2 * k)) where
   Adj u v :=
-    (∃ (hu : u.1 < k) (hv : k ≤ v.1), M ⟨u.1, hu⟩ ⟨v.1 - k, by omega⟩ = true) ∨
-    (∃ (hv : v.1 < k) (hu : k ≤ u.1), M ⟨v.1, hv⟩ ⟨u.1 - k, by omega⟩ = true)
+    (∃ (hu : u.val < k) (hv : k ≤ v.val), M ⟨u.val, hu⟩ ⟨v.val - k, by omega⟩ = true) ∨
+    (∃ (hv : v.val < k) (hu : k ≤ u.val), M ⟨v.val, hv⟩ ⟨u.val - k, by omega⟩ = true)
   symm := ⟨fun _ _ h ↦ h.elim Or.inr Or.inl⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> omega⟩
 
 private lemma bipMatrixGraph_adj_iff {k : ℕ} (M : Fin k → Fin k → Bool) (i j : Fin k) :
-    (bipMatrixGraph M).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔ M i j = true := by
+    (bipMatrixGraph M).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔ M i j = true := by
   simp only [bipMatrixGraph]
   refine ⟨?_, fun h ↦
-    Or.inl ⟨i.2, Nat.le_add_right k j.1, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
+    Or.inl ⟨i.isLt, Nat.le_add_right k j.val, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
   rintro (⟨_, _, h⟩ | ⟨hlt, _, _⟩)
   · simpa [Nat.add_sub_cancel_left] using h
   · omega
@@ -493,8 +493,8 @@ theorem not_hasAtMostFactorialSpeed_univ : ¬ HasAtMostFactorialSpeed (fun ⦃_�
     fun M ↦ ⟨bipMatrixGraph M, trivial⟩
   have hf : Function.Injective f := fun M₁ M₂ hM ↦ funext fun i ↦ funext fun j ↦ by
     have hg : bipMatrixGraph M₁ = bipMatrixGraph M₂ := congrArg Subtype.val hM
-    have hadj : (bipMatrixGraph M₁).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔
-        (bipMatrixGraph M₂).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ := by rw [hg]
+    have hadj : (bipMatrixGraph M₁).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔
+        (bipMatrixGraph M₂).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ := by rw [hg]
     exact Bool.eq_iff_iff.mpr
       ((bipMatrixGraph_adj_iff M₁ i j).symm.trans (hadj.trans (bipMatrixGraph_adj_iff M₂ i j)))
   have hlow : 2 ^ (k * k) ≤ classSpeed (fun ⦃_⦄ _ ↦ True) (2 * k) := by
@@ -589,7 +589,7 @@ lemma IsLocallyBoundedCovering.mono {G : SimpleGraph V} {V_i : ι → Set V}
 /-- The **induced bipartite subgraph** $G[A, B]$ on vertex set $A \cup B$, keeping precisely the
 edges of `G` with one endpoint in `A` and the other in `B`. -/
 def inducedBipartite (G : SimpleGraph V) (A B : Set V) : SimpleGraph (A ∪ B : Set V) where
-  Adj x y := G.Adj x.1 y.1 ∧ ((x.1 ∈ A ∧ y.1 ∈ B) ∨ (x.1 ∈ B ∧ y.1 ∈ A))
+  Adj x y := G.Adj x.val y.val ∧ ((x.val ∈ A ∧ y.val ∈ B) ∨ (x.val ∈ B ∧ y.val ∈ A))
   symm := ⟨fun _ _ h ↦
     ⟨h.1.symm, h.2.elim (fun ⟨ha, hb⟩ ↦ Or.inr ⟨hb, ha⟩) (fun ⟨hb, ha⟩ ↦ Or.inl ⟨ha, hb⟩)⟩⟩
   loopless := ⟨fun _ h ↦ G.loopless.irrefl _ h.1⟩
@@ -597,22 +597,22 @@ def inducedBipartite (G : SimpleGraph V) (A B : Set V) : SimpleGraph (A ∪ B : 
 @[simp, grind =] lemma inducedBipartite_adj (G : SimpleGraph V) (A B : Set V)
     (x y : (A ∪ B : Set V)) :
     (G.inducedBipartite A B).Adj x y ↔
-      G.Adj x.1 y.1 ∧ ((x.1 ∈ A ∧ y.1 ∈ B) ∨ (x.1 ∈ B ∧ y.1 ∈ A)) := Iff.rfl
+      G.Adj x.val y.val ∧ ((x.val ∈ A ∧ y.val ∈ B) ∨ (x.val ∈ B ∧ y.val ∈ A)) := Iff.rfl
 
 /-- Symmetry isomorphism $G[A, B] \cong G[B, A]$ for induced bipartite subgraphs. -/
 def inducedBipartiteCommIso (G : SimpleGraph V) (A B : Set V) :
     G.inducedBipartite A B ≃g G.inducedBipartite B A where
-  toFun x := ⟨x.1, Set.union_comm A B ▸ x.2⟩
-  invFun x := ⟨x.1, Set.union_comm B A ▸ x.2⟩
+  toFun x := ⟨x.val, Set.union_comm A B ▸ x.property⟩
+  invFun x := ⟨x.val, Set.union_comm B A ▸ x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := fun {x y} ↦ by simp only [Equiv.coe_fn_mk, inducedBipartite_adj, or_comm]
 
 @[simp] lemma inducedBipartiteCommIso_apply (G : SimpleGraph V) (A B : Set V)
-    (x : (A ∪ B : Set V)) : (G.inducedBipartiteCommIso A B x).1 = x.1 := rfl
+    (x : (A ∪ B : Set V)) : (G.inducedBipartiteCommIso A B x).val = x.val := rfl
 
 @[simp] lemma inducedBipartiteCommIso_symm_apply (G : SimpleGraph V) (A B : Set V)
-    (x : (B ∪ A : Set V)) : ((G.inducedBipartiteCommIso A B).symm x).1 = x.1 := rfl
+    (x : (B ∪ A : Set V)) : ((G.inducedBipartiteCommIso A B).symm x).val = x.val := rfl
 
 /-- The index type for the canonical covering associated with a `T`-part vertex partition: the
 `T` diagonal parts `Sum.inl i` and the $\binom{T}{2}$ ordered pairs `Sum.inr ⟨(i, j), hij⟩`. -/
@@ -621,28 +621,28 @@ abbrev PartitionCoverIdx (T : ℕ) : Type := Fin T ⊕ {p : Fin T × Fin T // p.
 /-- The vertex-set family associated with a `T`-part vertex partition `P`. -/
 def partitionCoverSets {T : ℕ} (P : Fin T → Set V) : PartitionCoverIdx T → Set V
   | Sum.inl i => P i
-  | Sum.inr p => P p.1.1 ∪ P p.1.2
+  | Sum.inr p => P p.val.1 ∪ P p.val.2
 
 @[simp, grind =] lemma partitionCoverSets_inl {T : ℕ} (P : Fin T → Set V) (i : Fin T) :
     partitionCoverSets P (Sum.inl i) = P i := rfl
 
 @[simp, grind =] lemma partitionCoverSets_inr {T : ℕ} (P : Fin T → Set V)
     (p : {p : Fin T × Fin T // p.1 < p.2}) :
-    partitionCoverSets P (Sum.inr p) = P p.1.1 ∪ P p.1.2 := rfl
+    partitionCoverSets P (Sum.inr p) = P p.val.1 ∪ P p.val.2 := rfl
 
 /-- The covering graphs associated with a `T`-part vertex partition `P`: `G.induce (P i)` on
 each part and `G.inducedBipartite (P i) (P j)` between each pair `i < j`. -/
 def partitionCoverGraphs {T : ℕ} (G : SimpleGraph V) (P : Fin T → Set V) :
     ∀ idx : PartitionCoverIdx T, SimpleGraph (partitionCoverSets P idx)
   | Sum.inl i => G.induce (P i)
-  | Sum.inr p => G.inducedBipartite (P p.1.1) (P p.1.2)
+  | Sum.inr p => G.inducedBipartite (P p.val.1) (P p.val.2)
 
 @[simp] lemma partitionCoverGraphs_inl {T : ℕ} (G : SimpleGraph V) (P : Fin T → Set V) (i : Fin T) :
     partitionCoverGraphs G P (Sum.inl i) = G.induce (P i) := rfl
 
 @[simp] lemma partitionCoverGraphs_inr {T : ℕ} (G : SimpleGraph V) (P : Fin T → Set V)
     (p : {p : Fin T × Fin T // p.1 < p.2}) :
-    partitionCoverGraphs G P (Sum.inr p) = G.inducedBipartite (P p.1.1) (P p.1.2) := rfl
+    partitionCoverGraphs G P (Sum.inr p) = G.inducedBipartite (P p.val.1) (P p.val.2) := rfl
 
 /-- Every `T`-part vertex partition `P` induces a locally `T`-bounded covering of `G` by the
 induced subgraphs `G.induce (P i)` and the induced bipartite subgraphs
@@ -668,14 +668,14 @@ theorem isLocallyBoundedCovering_partitionCovering {T : ℕ} (G : SimpleGraph V)
     intro v; obtain ⟨i₀, hi₀⟩ := hpart v; classical
     let φ : PartitionCoverIdx T → Fin T
       | Sum.inl _ => i₀
-      | Sum.inr p => if p.1.1 = i₀ then p.1.2 else p.1.1
-    have hpair : ∀ p : {p : Fin T × Fin T // p.1 < p.2}, v ∈ P p.1.1 ∪ P p.1.2 →
-        (p.1.1 = i₀ ∧ i₀ < p.1.2) ∨ (p.1.2 = i₀ ∧ p.1.1 < i₀) := by
+      | Sum.inr p => if p.val.1 = i₀ then p.val.2 else p.val.1
+    have hpair : ∀ p : {p : Fin T × Fin T // p.1 < p.2}, v ∈ P p.val.1 ∪ P p.val.2 →
+        (p.val.1 = i₀ ∧ i₀ < p.val.2) ∨ (p.val.2 = i₀ ∧ p.val.1 < i₀) := by
       rintro ⟨⟨a, b⟩, hab⟩ (ha | hb)
       · have h : a = i₀ := huniq ha hi₀; exact Or.inl ⟨h, h ▸ hab⟩
       · have h : b = i₀ := huniq hb hi₀; exact Or.inr ⟨h, h ▸ hab⟩
     have hφ_inj : Function.Injective
-        (fun x : {idx : PartitionCoverIdx T | v ∈ partitionCoverSets P idx} ↦ φ x.1) := by
+        (fun x : {idx : PartitionCoverIdx T | v ∈ partitionCoverSets P idx} ↦ φ x.val) := by
       rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy; apply Subtype.ext
       rcases x with ix | px <;> rcases y with iy | py
       · exact congrArg Sum.inl ((huniq hx hi₀).trans (huniq hy hi₀).symm)
@@ -732,14 +732,14 @@ private noncomputable def transportCoverGraph {Y : GraphClass} (hY : IsGraphClas
     {s t : Set (Fin n)} (hst : s = t) (H : SimpleGraph t) (hH : Y H) :
     labeledGraphsInClass Y s.ncard :=
   let eSet : t ≃ Fin s.ncard :=
-    (⟨fun x ↦ ⟨x.1, hst.symm ▸ x.2⟩, fun x ↦ ⟨x.1, hst ▸ x.2⟩,
+    (⟨fun x ↦ ⟨x.val, hst.symm ▸ x.property⟩, fun x ↦ ⟨x.val, hst ▸ x.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩ : t ≃ s).trans (canonSetEquivFin s)
   ⟨H.comap eSet.symm, hY (Iso.comap eSet.symm H).symm hH⟩
 
 private lemma transportCoverGraph_adj {Y : GraphClass} (hY : IsGraphClass Y) {n : ℕ}
     {s t : Set (Fin n)} (hst : s = t) (H : SimpleGraph t) (hH : Y H) {u v : Fin n}
     (hu : u ∈ s) (hv : v ∈ s) :
-    (transportCoverGraph hY hst H hH).1.Adj (canonSetEquivFin s ⟨u, hu⟩)
+    (transportCoverGraph hY hst H hH).val.Adj (canonSetEquivFin s ⟨u, hu⟩)
         (canonSetEquivFin s ⟨v, hv⟩) ↔ H.Adj ⟨u, hst ▸ hu⟩ ⟨v, hst ▸ hv⟩ := by
   simp only [transportCoverGraph, comap_adj, Equiv.symm_trans_apply, Equiv.symm_apply_apply,
     Equiv.coe_fn_symm_mk]
@@ -770,7 +770,7 @@ private lemma natCard_coverPieceCode_le_of_ne_zero (Y : GraphClass) {m : ℕ} (h
     Nat.card (CoverPieceCode Y m) ≤ classSpeed Y m := by
   have : Finite (labeledGraphsInClass Y m) := (finite_labeledGraphsInClass Y m).to_subtype
   let f : CoverPieceCode Y m → labeledGraphsInClass Y m := fun x ↦
-    match hx : x.1 with | some H => H | none => False.elim (hm (x.2.mpr hx))
+    match hx : x.val with | some H => H | none => False.elim (hm (x.property.mpr hx))
   have hf : Function.Injective f := fun ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ heq ↦ by
     cases g₁ with
     | none => exact False.elim (hm (hg₁.mpr rfl))
@@ -783,8 +783,8 @@ private noncomputable def decodeCoverAdj {Y : GraphClass} {n c : ℕ}
     (code : CoverCode Y n c) (u v : Fin n) : Prop :=
   ∃ (k : Fin (c * n)) (hu : u ∈ decodeCoverSet code.1 k) (hv : v ∈ decodeCoverSet code.1 k)
     (H : labeledGraphsInClass Y (decodeCoverSet code.1 k).ncard),
-      (code.2 k).1 = some H ∧
-        H.1.Adj (canonSetEquivFin (decodeCoverSet code.1 k) ⟨u, hu⟩)
+      (code.2 k).val = some H ∧
+        H.val.Adj (canonSetEquivFin (decodeCoverSet code.1 k) ⟨u, hu⟩)
           (canonSetEquivFin (decodeCoverSet code.1 k) ⟨v, hv⟩)
 
 private lemma natCard_coverCode_le {Y : GraphClass} {C c n : ℕ} (hC : 1 ≤ C) (hc : 1 ≤ c)
@@ -848,16 +848,16 @@ private lemma exists_fin_covering {Y : GraphClass} (hY : IsGraphClass Y) {n c : 
   let ι' := {i : ι // (V_i i).Nonempty}; have : Fintype ι' := Fintype.ofFinite ι'
   have hcard_le : Fintype.card ι' ≤ c * n := by
     have h1 : Fintype.card ι' ≤
-        ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.1)).card := by
+        ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.val)).card := by
       rw [← Finset.card_univ, Finset.card_eq_sum_ones]
-      exact Finset.sum_le_sum fun i _ ↦ let ⟨v, hv⟩ := i.2
+      exact Finset.sum_le_sum fun i _ ↦ let ⟨v, hv⟩ := i.property
         Finset.card_pos.mpr ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩⟩
-    have hcomm : ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.1)).card =
-        ∑ v : Fin n, (Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.1)).card := by
+    have hcomm : ∑ i : ι', (Finset.univ.filter (fun v : Fin n ↦ v ∈ V_i i.val)).card =
+        ∑ v : Fin n, (Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.val)).card := by
       simp_rw [Finset.card_filter]; exact Finset.sum_comm
     refine (h1.trans_eq hcomm).trans <|
       (Finset.sum_le_sum (g := fun _ ↦ c) fun v _ ↦ ?_).trans_eq (by simp [Nat.mul_comm])
-    let S := Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.1)
+    let S := Finset.univ.filter (fun i : ι' ↦ v ∈ V_i i.val)
     have hsub : (S.image Subtype.val : Set ι) ⊆ {i : ι | v ∈ V_i i} := fun _ hx ↦ by
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨i, hi, rfl⟩
       exact (Finset.mem_filter.mp hi).2
@@ -867,19 +867,19 @@ private lemma exists_fin_covering {Y : GraphClass} (hY : IsGraphClass Y) {n c : 
   let eIdx : ι' ↪ Fin (c * n) :=
     (Fintype.equivFin ι').toEmbedding.trans (Fin.castLEOrderEmb hcard_le).toEmbedding
   let W : Fin (c * n) → Set (Fin n) := fun k ↦
-    if h : ∃ i : ι', eIdx i = k then V_i (Classical.choose h).1 else ∅
+    if h : ∃ i : ι', eIdx i = k then V_i (Classical.choose h).val else ∅
   let K : ∀ k : Fin (c * n), SimpleGraph (W k) := fun k ↦
-    if h : ∃ i : ι', eIdx i = k then (H_i (Classical.choose h).1).comap
-      (fun x : W k ↦ ⟨x.1, by simpa only [W, h, dite_true] using x.2⟩) else ⊥
+    if h : ∃ i : ι', eIdx i = k then (H_i (Classical.choose h).val).comap
+      (fun x : W k ↦ ⟨x.val, by simpa only [W, h, dite_true] using x.property⟩) else ⊥
   have hex_of_mem : ∀ {k : Fin (c * n)} {v : Fin n}, v ∈ W k → ∃ i : ι', eIdx i = k :=
     fun hv ↦ by_contra fun hnot ↦ by simp [W, hnot] at hv
   refine ⟨W, K, fun v ↦ ?_, fun k ⟨v, hv⟩ ↦ ?_, fun u v ↦ ?_⟩
   · let φ : {k : Fin (c * n) | v ∈ W k} → {i : ι | v ∈ V_i i} := fun ⟨k, hk⟩ ↦
-      ⟨(Classical.choose (hex_of_mem hk)).1, by simpa [W, hex_of_mem hk] using hk⟩
+      ⟨(Classical.choose (hex_of_mem hk)).val, by simpa [W, hex_of_mem hk] using hk⟩
     have hφ_inj : Function.Injective φ := fun ⟨k₁, hk₁⟩ ⟨k₂, hk₂⟩ heq ↦ by
       apply Subtype.ext; dsimp only
-      have hval : (Classical.choose (hex_of_mem hk₁)).1 =
-          (Classical.choose (hex_of_mem hk₂)).1 := by simpa [φ] using congrArg Subtype.val heq
+      have hval : (Classical.choose (hex_of_mem hk₁)).val =
+          (Classical.choose (hex_of_mem hk₂)).val := by simpa [φ] using congrArg Subtype.val heq
       rw [← Classical.choose_spec (hex_of_mem hk₁), ← Classical.choose_spec (hex_of_mem hk₂),
         Subtype.ext hval]
     have : Finite {i : ι | v ∈ V_i i} := (hloc.2 v).1.to_subtype
@@ -887,16 +887,17 @@ private lemma exists_fin_covering {Y : GraphClass} (hY : IsGraphClass Y) {n c : 
     exact (Nat.card_le_card_of_injective φ hφ_inj).trans <|
       (Nat.card_coe_set_eq _).trans_le (hloc.2 v).2
   · have hex := hex_of_mem hv; let i := Classical.choose hex
-    have hWk : W k = V_i i.1 := by simp [W, hex, i]
-    exact hY { toFun := fun x ↦ ⟨x.1, hWk.symm ▸ x.2⟩, invFun := fun x ↦ ⟨x.1, hWk ▸ x.2⟩
+    have hWk : W k = V_i i.val := by simp [W, hex, i]
+    exact hY { toFun := fun x ↦ ⟨x.val, hWk.symm ▸ x.property⟩, invFun :=
+        fun x ↦ ⟨x.val, hWk ▸ x.property⟩
                left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
                map_rel_iff' := fun {a b} ↦ by
-                 simp only [K, hex, dite_true, comap_adj, Equiv.coe_fn_mk, i] } (hY_mem i.1)
+                 simp only [K, hex, dite_true, comap_adj, Equiv.coe_fn_mk, i] } (hY_mem i.val)
   · rw [hloc.1.adj_iff]; constructor
     · rintro ⟨i₀, hu, hv, hadj⟩
       let i : ι' := ⟨i₀, ⟨u, hu⟩⟩; let k : Fin (c * n) := eIdx i
       have hex : ∃ j : ι', eIdx j = k := ⟨i, rfl⟩
-      have hch : (Classical.choose hex).1 = i₀ :=
+      have hch : (Classical.choose hex).val = i₀ :=
         congrArg Subtype.val (eIdx.injective (Classical.choose_spec hex))
       have hWk : W k = V_i i₀ := by simp only [W, hex, dite_true, hch]
       refine ⟨k, hWk.symm ▸ hu, hWk.symm ▸ hv, ?_⟩
@@ -907,7 +908,8 @@ private lemma exists_fin_covering {Y : GraphClass} (hY : IsGraphClass Y) {n c : 
         rintro _ _ rfl _ _ _ _; exact id
       exact hAdjEq hch.symm hadj
     · rintro ⟨k, hu, hv, hadj⟩; have hex := hex_of_mem hu
-      simp only [K, hex, dite_true, comap_adj] at hadj; exact ⟨(Classical.choose hex).1, _, _, hadj⟩
+      simp only [K, hex, dite_true, comap_adj] at hadj; exact ⟨(Classical.choose hex).val, _, _,
+          hadj⟩
 
 private lemma exists_coverCode_of_fin_covering {Y : GraphClass} (hY : IsGraphClass Y) {n c : ℕ}
     {G : SimpleGraph (Fin n)} (W : Fin (c * n) → Set (Fin n)) (K : ∀ k, SimpleGraph (W k))
@@ -923,14 +925,14 @@ private lemma exists_coverCode_of_fin_covering {Y : GraphClass} (hY : IsGraphCla
     (show (S_of v).card = {k : Fin (c * n) | v ∈ W k}.ncard by
       rw [Set.ncard_eq_toFinset_card']; congr 1; ext k; simp [S_of]).trans_le (hWv v)
   let assign : Fin n × Fin c → Option (Fin (c * n)) := fun p ↦
-    if h : p.2.1 < (S_of p.1).card then some ((S_of p.1).equivFin.symm ⟨p.2.1, h⟩).1 else none
+    if h : p.2.val < (S_of p.1).card then some ((S_of p.1).equivFin.symm ⟨p.2.val, h⟩).val else none
   have hdec_eq : ∀ k : Fin (c * n), decodeCoverSet assign k = W k := fun k ↦ by
     ext v; simp only [decodeCoverSet, Set.mem_ofPred_eq, assign]; constructor
     · rintro ⟨j, hj⟩; split_ifs at hj with hlt
-      have hmem := ((S_of v).equivFin.symm ⟨j.1, hlt⟩).2
+      have hmem := ((S_of v).equivFin.symm ⟨j.val, hlt⟩).property
       rw [Option.some.inj hj] at hmem; exact (Finset.mem_filter.mp hmem).2
     · intro hvk; let idx := (S_of v).equivFin ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hvk⟩⟩
-      exact ⟨⟨idx.1, lt_of_lt_of_le idx.2 (hS_card v)⟩, by simp [idx.2, idx]⟩
+      exact ⟨⟨idx.val, lt_of_lt_of_le idx.isLt (hS_card v)⟩, by simp [idx.isLt, idx]⟩
   let pieces : ∀ k : Fin (c * n), CoverPieceCode Y (decodeCoverSet assign k).ncard := fun k ↦
     if hm : (decodeCoverSet assign k).ncard = 0 then ⟨none, by simp [hm]⟩
     else ⟨some (transportCoverGraph hY (hdec_eq k) (K k) (hK k
@@ -974,7 +976,7 @@ theorem hasAtMostFactorialSpeed_of_locallyBoundedCovering {X Y : GraphClass}
     refine hasAtMostFactorialSpeed_of_injective_encoding ((c + 1) * C) (c + C * c) fun n hn ↦ ?_
     have : Finite (CoverCode Y n c) := finite_coverCode Y n c
     have hex : ∀ G : labeledGraphsInClass X n,
-        ∃ code : CoverCode Y n c, ∀ u v : Fin n, G.1.Adj u v ↔ decodeCoverAdj code u v := by
+        ∃ code : CoverCode Y n c, ∀ u v : Fin n, G.val.Adj u v ↔ decodeCoverAdj code u v := by
       intro ⟨G, hG⟩; obtain ⟨ι, _, V_i, H_i, hloc, hY_mem⟩ := hcov n G hG
       obtain ⟨W, K, hWv, hK, hG_adj⟩ := exists_fin_covering hY V_i H_i hloc hY_mem
       exact exists_coverCode_of_fin_covering hY W K hWv hK hG_adj

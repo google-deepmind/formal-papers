@@ -44,6 +44,11 @@ permanent ($q = 1$) and the determinant ($q = -1$).
 * `Matrix.qPermanent_fin_two_witness`, `Matrix.qPermanent_fin_three_witness`,
   `Matrix.qPermanent_ne_permanent_sharpness`: non-vacuity evaluations and parameter sharpness
   witnesses.
+
+## References
+
+* Nour-Eddine Fahssi, *The limits of Schur multipliers in Pólya conversion problems for the
+  $q$-permanent function*, arXiv:2605.24349 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

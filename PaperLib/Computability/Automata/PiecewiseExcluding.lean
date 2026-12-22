@@ -47,9 +47,14 @@ languages over monoids with pairwise commuting `p = false` generators:
   `Language.exists_finite_excludingPiecewise_geoLanguage_inf_filterLengthEq`: filtered subword
   languages, segment letter-count vectors, and layerwise finite forbidden subword characterizations
   of geodesic languages.
+
+## References
+
+* Lili Wang, Qingrui Yin, Aifa Wang, *The strong nonfinite basis property of $S_7$*,
+  arXiv:2610.13980 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section WellQuasiOrderAndLetterCounts
 
@@ -75,7 +80,7 @@ theorem List.finite_setOf_length_eq [Finite α] (k : ℕ) :
   rw [Set.mem_ofPred_eq] at hw; subst hw; exact ⟨fun i ↦ w[i], List.ofFn_get w⟩
 
 /-- Letter-count vector `w.countVec : α → ℕ` of a word `w : List α`. -/
-def List.countVec [DecidableEq α] (w : List α) (a : α) : ℕ := w.count a
+@[expose] def List.countVec [DecidableEq α] (w : List α) (a : α) : ℕ := w.count a
 
 /-- Definitional unfolding of `List.countVec`. -/
 theorem List.countVec_def [DecidableEq α] (w : List α) : w.countVec = fun a ↦ w.count a := rfl
@@ -149,12 +154,12 @@ def Language.piecewiseCylinder (u : List α) : Language α := {w : List α | u <
 
 /-- Definitional unfolding of `Language.piecewiseCylinder`. -/
 theorem Language.piecewiseCylinder_def (u : List α) :
-    Language.piecewiseCylinder u = {w : List α | u <+ w} := rfl
+    Language.piecewiseCylinder u = {w : List α | u <+ w} := by rfl
 
 /-- A word `w` belongs to `Language.piecewiseCylinder u` iff `u` is a scattered subword of `w`. -/
 @[simp, grind =]
 theorem Language.mem_piecewiseCylinder_iff (u w : List α) :
-    w ∈ Language.piecewiseCylinder u ↔ u <+ w := Iff.rfl
+    w ∈ Language.piecewiseCylinder u ↔ u <+ w := by exact Iff.rfl
 
 /-- The piecewise-excluding language avoiding all scattered subwords in `F : Set (List α)`. -/
 def Language.excludingPiecewise (F : Set (List α)) : Language α :=
@@ -162,13 +167,13 @@ def Language.excludingPiecewise (F : Set (List α)) : Language α :=
 
 /-- Definitional unfolding of `Language.excludingPiecewise`. -/
 theorem Language.excludingPiecewise_def (F : Set (List α)) :
-    Language.excludingPiecewise F = {w : List α | ∀ u ∈ F, ¬ u <+ w} := rfl
+    Language.excludingPiecewise F = {w : List α | ∀ u ∈ F, ¬ u <+ w} := by rfl
 
 /-- A word `w` belongs to `Language.excludingPiecewise F` iff no word in `F` is a scattered subword
 of `w`. -/
 @[simp, grind =]
 theorem Language.mem_excludingPiecewise_iff (F : Set (List α)) (w : List α) :
-    w ∈ Language.excludingPiecewise F ↔ ∀ u ∈ F, ¬ u <+ w := Iff.rfl
+    w ∈ Language.excludingPiecewise F ↔ ∀ u ∈ F, ¬ u <+ w := by exact Iff.rfl
 
 /-- A formal language `L : Language α` is piecewise-excluding if `L = Language.excludingPiecewise F`
 for some finite forbidden set `F : Set (List α)`. -/
@@ -177,15 +182,16 @@ def Language.IsPiecewiseExcluding (L : Language α) : Prop :=
 
 /-- Definitional unfolding of `Language.IsPiecewiseExcluding`. -/
 theorem Language.isPiecewiseExcluding_def (L : Language α) :
-    L.IsPiecewiseExcluding = (∃ F : Set (List α), F.Finite ∧ L = Language.excludingPiecewise F) :=
+    L.IsPiecewiseExcluding =
+      (∃ F : Set (List α), F.Finite ∧ L = Language.excludingPiecewise F) := by
   rfl
 
 /-- A language `L` is piecewise-excluding iff it equals `Language.excludingPiecewise F` for some
 finite set `F` of forbidden words. -/
 @[simp, grind =]
 theorem Language.isPiecewiseExcluding_iff (L : Language α) :
-    L.IsPiecewiseExcluding ↔ ∃ F : Set (List α), F.Finite ∧ L = Language.excludingPiecewise F :=
-  Iff.rfl
+    L.IsPiecewiseExcluding ↔ ∃ F : Set (List α), F.Finite ∧ L = Language.excludingPiecewise F := by
+  exact Iff.rfl
 
 /-- The full language `⊤` is piecewise-excluding (with empty forbidden set `F = ∅`). -/
 theorem Language.isPiecewiseExcluding_top : (⊤ : Language α).IsPiecewiseExcluding :=
@@ -249,8 +255,8 @@ theorem Language.IsPiecewiseExcluding.of_sublist_closed_of_perm_invariant [Finit
   classical
   obtain ⟨B, hBSub, hBFin, hBMin⟩ :=
     WellQuasiOrderedLE.exists_finite_subset_le (List.countVec '' (Lᶜ : Set (List α)))
-  have hChoice : ∀ v : B, ∃ u : List α, u ∈ Lᶜ ∧ u.countVec = v.1 := fun v ↦ by
-    rcases hBSub v.2 with ⟨u, hu, hEq⟩; exact ⟨u, hu, hEq⟩
+  have hChoice : ∀ v : B, ∃ u : List α, u ∈ Lᶜ ∧ u.countVec = v.val := fun v ↦ by
+    rcases hBSub v.property with ⟨u, hu, hEq⟩; exact ⟨u, hu, hEq⟩
   choose f hf_mem hf_eq using hChoice
   have : Finite B := hBFin.to_subtype
   let F₀ : Set (List α) := Set.range f
@@ -281,7 +287,8 @@ def Language.IsGeodesicWord [Monoid M] (A : Set M) (w : List A) : Prop :=
 /-- Definitional unfolding of `Language.IsGeodesicWord`. -/
 theorem Language.isGeodesicWord_def [Monoid M] (A : Set M) (w : List A) :
     Language.IsGeodesicWord A w =
-      (∀ v : List A, (v.map Subtype.val).prod = (w.map Subtype.val).prod → w.length ≤ v.length) :=
+      (∀ v : List A,
+        (v.map Subtype.val).prod = (w.map Subtype.val).prod → w.length ≤ v.length) := by
   rfl
 
 /-- A word `w` is `A`-geodesic iff every word `v` over `A` with the same monoid product has length
@@ -289,8 +296,8 @@ at least `w.length`. -/
 @[simp, grind =]
 theorem Language.isGeodesicWord_iff [Monoid M] (A : Set M) (w : List A) :
     Language.IsGeodesicWord A w ↔
-      ∀ v : List A, (v.map Subtype.val).prod = (w.map Subtype.val).prod → w.length ≤ v.length :=
-  Iff.rfl
+      ∀ v : List A, (v.map Subtype.val).prod = (w.map Subtype.val).prod → w.length ≤ v.length := by
+  exact Iff.rfl
 
 /-- The empty word `[]` is always `A`-geodesic. -/
 theorem Language.isGeodesicWord_nil [Monoid M] (A : Set M) : Language.IsGeodesicWord A [] :=
@@ -336,12 +343,12 @@ def Language.geoLanguage [Monoid M] (A : Set M) : Language A :=
 
 /-- Definitional unfolding of `Language.geoLanguage`. -/
 theorem Language.geoLanguage_def [Monoid M] (A : Set M) :
-    Language.geoLanguage A = {w : List A | Language.IsGeodesicWord A w} := rfl
+    Language.geoLanguage A = {w : List A | Language.IsGeodesicWord A w} := by rfl
 
 /-- A word `w` belongs to `Language.geoLanguage A` iff `w` is `A`-geodesic. -/
 @[simp, grind =]
 theorem Language.mem_geoLanguage [Monoid M] (A : Set M) (w : List A) :
-    w ∈ Language.geoLanguage A ↔ Language.IsGeodesicWord A w := Iff.rfl
+    w ∈ Language.geoLanguage A ↔ Language.IsGeodesicWord A w := by exact Iff.rfl
 
 private lemma prod_map_subtype_eq_of_perm_of_commute [Monoid M] {A : Set M} {u v : List A}
     (h : u.Perm v) (hcomm : ∀ a ∈ u, ∀ b ∈ u, Commute (a : M) (b : M)) :
@@ -398,12 +405,12 @@ def Language.filterLengthGe (p : α → Bool) (k : ℕ) : Language α :=
 
 /-- Definitional unfolding of `Language.filterLengthGe`. -/
 theorem Language.filterLengthGe_def (p : α → Bool) (k : ℕ) :
-    Language.filterLengthGe p k = {w : List α | k ≤ (w.filter p).length} := rfl
+    Language.filterLengthGe p k = {w : List α | k ≤ (w.filter p).length} := by rfl
 
 /-- A word `w` lies in `Language.filterLengthGe p k` iff `k ≤ (w.filter p).length`. -/
 @[simp, grind =]
 theorem Language.mem_filterLengthGe {p : α → Bool} {k : ℕ} {w : List α} :
-    w ∈ Language.filterLengthGe p k ↔ k ≤ (w.filter p).length := Iff.rfl
+    w ∈ Language.filterLengthGe p k ↔ k ≤ (w.filter p).length := by exact Iff.rfl
 
 /-- The language of words `w : List α` with exactly `k` letters satisfying `p`. -/
 def Language.filterLengthEq (p : α → Bool) (k : ℕ) : Language α :=
@@ -411,12 +418,12 @@ def Language.filterLengthEq (p : α → Bool) (k : ℕ) : Language α :=
 
 /-- Definitional unfolding of `Language.filterLengthEq`. -/
 theorem Language.filterLengthEq_def (p : α → Bool) (k : ℕ) :
-    Language.filterLengthEq p k = {w : List α | (w.filter p).length = k} := rfl
+    Language.filterLengthEq p k = {w : List α | (w.filter p).length = k} := by rfl
 
 /-- A word `w` lies in `Language.filterLengthEq p k` iff `(w.filter p).length = k`. -/
 @[simp, grind =]
 theorem Language.mem_filterLengthEq {p : α → Bool} {k : ℕ} {w : List α} :
-    w ∈ Language.filterLengthEq p k ↔ (w.filter p).length = k := Iff.rfl
+    w ∈ Language.filterLengthEq p k ↔ (w.filter p).length = k := by exact Iff.rfl
 
 /-- A word `w` contains at least `k` letters satisfying `p` if and only if it has a scattered
 subword `u <+ w` of length `k` whose letters all satisfy `p`. -/
@@ -438,13 +445,14 @@ def List.splitFirst (p : α → Bool) : List α → List α × Option (α × Lis
 
 /-- Splitting the empty word `[]` at the first `p`-letter yields `([], none)`. -/
 @[simp, grind =]
-theorem List.splitFirst_nil (p : α → Bool) : List.splitFirst p [] = ([], none) := rfl
+theorem List.splitFirst_nil (p : α → Bool) : List.splitFirst p [] = ([], none) := by rfl
 
 /-- Recursive unfolding of `List.splitFirst` on a cons cell `a :: w`. -/
 @[simp]
 theorem List.splitFirst_cons (p : α → Bool) (a : α) (w : List α) :
     List.splitFirst p (a :: w) =
-      if p a then ([], some (a, w)) else (a :: (List.splitFirst p w).1, (List.splitFirst p w).2) :=
+      if p a then ([], some (a, w))
+      else (a :: (List.splitFirst p w).1, (List.splitFirst p w).2) := by
   rfl
 
 /-- If `w.filter p = []`, then `List.splitFirst p w = (w, none)`. -/
@@ -489,14 +497,15 @@ def List.segVec [DecidableEq α] (p : α → Bool) : (k : ℕ) → List α → (
 prefix `(List.splitFirst p w).1`. -/
 @[simp, grind =]
 theorem List.segVec_zero [DecidableEq α] (p : α → Bool) (w : List α) :
-    List.segVec p 0 w = fun _ ↦ (List.splitFirst p w).1.countVec := rfl
+    List.segVec p 0 w = fun _ ↦ (List.splitFirst p w).1.countVec := by rfl
 
 /-- Recursive unfolding of `List.segVec p (k + 1) w` via `Fin.cons` and `List.splitFirst`. -/
 @[simp]
 theorem List.segVec_succ [DecidableEq α] (p : α → Bool) (k : ℕ) (w : List α) :
     List.segVec p (k + 1) w =
       Fin.cons (List.splitFirst p w).1.countVec
-        (match (List.splitFirst p w).2 with | none => 0 | some (_, w') => List.segVec p k w') := rfl
+        (match (List.splitFirst p w).2 with | none => 0 | some (_, w') => List.segVec p k w') := by
+  rfl
 
 /-- Subword extraction when `u.filter p = []` and `u.countVec ≤ w.countVec`. -/
 theorem List.exists_sublist_of_filter_eq_nil_of_countVec_le [Monoid M] {A : Set M}
@@ -564,8 +573,8 @@ theorem Language.exists_finite_forbidden_of_filter_eq [Monoid M] {A : Set M} (hA
   let Bad : Set (List A) := {u : List A | u.filter p = ts ∧ ¬ Language.IsGeodesicWord A u}
   obtain ⟨B, hBSub, hBFin, hBMin⟩ :=
     WellQuasiOrderedLE.exists_finite_subset_le (List.segVec p k '' Bad)
-  have hChoice : ∀ v : B, ∃ u : List A, u ∈ Bad ∧ u.segVec p k = v.1 := fun v ↦ by
-    rcases hBSub v.2 with ⟨u, hu, hEq⟩; exact ⟨u, hu, hEq⟩
+  have hChoice : ∀ v : B, ∃ u : List A, u ∈ Bad ∧ u.segVec p k = v.val := fun v ↦ by
+    rcases hBSub v.property with ⟨u, hu, hEq⟩; exact ⟨u, hu, hEq⟩
   choose f hf_mem hf_eq using hChoice
   have : Finite B := hBFin.to_subtype
   let F₀ : Set (List A) := Set.range f

@@ -44,6 +44,11 @@ potentials:
   `AddCircle.cohnKumar_jacobiTheta₃_le_periodicThetaEnergy`.
 * `AddCircle.periodicThetaEnergy_fin_one_eq`, `AddCircle.periodicThetaEnergy_fin_two_le`,
   `AddCircle.periodicThetaEnergy_fin_two_zero_gt`, `AddCircle.not_cohnKumar_iff_at_zero_alpha`.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -526,7 +531,7 @@ private lemma thetaBaseFactor_mul_partialPoly {α : ℝ} (hα : 0 < α) (u : ℝ
   have hr_ne : 1 - r ≠ 0 := (sub_pos.mpr hr_lt).ne'
   have hexp2 : Real.exp (-2 * (2 * k + 1 : ℝ) * Real.pi * α) = r ^ 2 := by
     dsimp only [r]
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hq_eq : Real.exp (-2 * (k + 1 : ℝ) * Real.pi * α) = q := rfl
   have hr_eq : Real.exp (-(2 * k + 1 : ℝ) * Real.pi * α) = r := rfl
   simp only [Polynomial.eval_add, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C,
@@ -559,7 +564,7 @@ private lemma tendsto_thetaPartialPoly {α : ℝ} (hα : 0 < α) (w : UnitAddCir
       rw [show 2 * Real.pi * (1 / 2 : ℝ) = Real.pi by ring, Real.cos_pi]
     have hexp2 : Real.exp (-2 * (2 * (k : ℝ) + 1) * Real.pi * α) =
         Real.exp (-(2 * (k : ℝ) + 1) * Real.pi * α) ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hcos, hexp2, thetaBaseFactor]
     ring
   rw [← hhalf_eq] at hp_half

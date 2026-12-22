@@ -53,6 +53,11 @@ the open-domain smooth boundary theory (`IsSmoothBoundedDomain`, `HasInwardUnitN
 * `TauCeti.PDE.boundaryOutwardUnitNormal_annulus_inner`
 * `TauCeti.PDE.surfaceMeasure_closedBall`
 * `TauCeti.PDE.surfaceMeasure_annulus`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

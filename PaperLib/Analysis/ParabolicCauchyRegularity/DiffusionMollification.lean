@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Convolution
 
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import PaperLib.Analysis.Matrix.NormInterop.EuclideanWithLpNormBridge
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
@@ -42,18 +41,17 @@ along Lipschitz parameter curves for any `α ≤ 1`. All results are proved unde
 
 ## Main results
 
-- `PaperLib.PDE.hasFDerivAt_bump_convolution_on_right`,
-  `PaperLib.PDE.fderiv_bump_convolution_apply_eq_conv`,
-  `PaperLib.PDE.fderiv_fderiv_bump_convolution_apply_eq_conv`: differentiation of normalized bump
-  convolutions on the right through second order.
 - `PaperLib.PDE.mollifyDiffusion_isSymm`, `PaperLib.PDE.mollifyDiffusion_elliptic`,
   `PaperLib.PDE.mollifyDiffusionEntry_contDiff`, `PaperLib.PDE.mollifyDiffusionEntry_abs_le`,
+  `PaperLib.PDE.mollifyDiffusionEntry_fderiv_eq_conv`,
+  `PaperLib.PDE.mollifyDiffusionEntry_fderiv_fderiv_eq_conv`,
   `PaperLib.PDE.mollifyDiffusionEntry_abs_fderiv_le`,
   `PaperLib.PDE.mollifyDiffusionEntry_abs_fderiv_fderiv_le`,
   `PaperLib.PDE.mollifyDiffusionEntry_approx_le`,
   `PaperLib.PDE.mollifyDiffusionEntry_fderiv_approx_le`,
   `PaperLib.PDE.mollifyDiffusionEntry_sub_le`: preservation of symmetry, ellipticity, smoothness,
-  uniform derivative bounds, `O(ρ.rOut)` approximation, and stability for spatial matrix fields.
+  right-differentiation identities, uniform derivative bounds, `O(ρ.rOut)` approximation, and
+  stability for spatial matrix fields.
 - `PaperLib.PDE.exists_diffusionBoundsOn`,
   `PaperLib.PDE.DiffusionBoundsOn.mollifyDiffusion_elliptic`,
   `PaperLib.PDE.DiffusionBoundsOn.mollifyDiffusionEntry_param_sub_le`,
@@ -129,105 +127,24 @@ public theorem mollifyDiffusion_apply {d : ℕ}
     mollifyDiffusion ρ M v i j = mollifyDiffusionEntry ρ M i j v := by
   rw [mollifyDiffusion, Matrix.of_apply]
 
-/-- Differentiating a bump convolution under the integral sign puts the derivative on `f` whenever
-`f` is `C¹` with globally bounded derivative. -/
-public theorem hasFDerivAt_bump_convolution_on_right {d : ℕ}
+private theorem fderiv_normed_convolution_apply {d : ℕ}
     (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContDiff ℝ 1 f)
-    {M : ℝ} (hM : ∀ x, ‖fderiv ℝ f x‖ ≤ M) (x : EuclideanSpace ℝ (Fin d)) :
-    HasFDerivAt (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f)
-      (∫ z, ρ.normed volume z • fderiv ℝ f (x - z)) x := by
-  have hconv : (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) =
-      fun w ↦ ∫ z, ρ.normed volume z * f (w - z) := funext fun w ↦ by
-    simp [convolution_def]
-  rw [hconv]
-  have hbound_int : Integrable (fun z ↦ ρ.normed volume z * M) volume :=
-    ρ.integrable_normed.mul_const M
-  have hF_meas : ∀ᶠ w in 𝓝 x,
-      AEStronglyMeasurable (fun z ↦ ρ.normed volume z * f (w - z)) volume :=
-    Eventually.of_forall fun w ↦
-      (ρ.continuous_normed.mul
-        (hf.continuous.comp (continuous_const.sub continuous_id))).aestronglyMeasurable
-  have hF_int : Integrable (fun z ↦ ρ.normed volume z * f (x - z)) volume :=
-    ((ρ.hasCompactSupport_normed).convolutionExists_left_of_continuous_right
+    (v h : EuclideanSpace ℝ (Fin d)) :
+    fderiv ℝ (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) v h =
+      (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
+        fun w ↦ fderiv ℝ f w h) v := by
+  have hiter := congrFun (ρ.iteratedFDeriv_normed_convolution (μ := volume) hf (k := 1) le_rfl) v
+  have happ := congrArg (fun L ↦ L ![h]) hiter
+  simp only [iteratedFDeriv_one_apply, Matrix.cons_val_zero] at happ
+  rw [happ]
+  have hint : Integrable (fun z ↦ ρ.normed volume z • iteratedFDeriv ℝ 1 f (v - z)) volume :=
+    (ρ.hasCompactSupport_normed.convolutionExists_left_of_continuous_right
       (ContinuousLinearMap.lsmul ℝ ℝ) ρ.integrable_normed.locallyIntegrable
-      hf.continuous x).integrable
-  have hF'_meas : AEStronglyMeasurable (fun z ↦ ρ.normed volume z • fderiv ℝ f (x - z)) volume :=
-    (ρ.continuous_normed.smul ((hf.continuous_fderiv one_ne_zero).comp
-      (continuous_const.sub continuous_id))).aestronglyMeasurable
-  have h_bound : ∀ᵐ z ∂volume, ∀ w ∈ Metric.ball x 1,
-      ‖ρ.normed volume z • fderiv ℝ f (w - z)‖ ≤ ρ.normed volume z * M :=
-    Eventually.of_forall fun z w _ ↦ by
-      rw [norm_smul, Real.norm_of_nonneg (ρ.nonneg_normed z)]
-      exact mul_le_mul_of_nonneg_left (hM (w - z)) (ρ.nonneg_normed z)
-  have h_diff : ∀ᵐ z ∂volume, ∀ w ∈ Metric.ball x 1,
-      HasFDerivAt (fun u ↦ ρ.normed volume z * f (u - z))
-        (ρ.normed volume z • fderiv ℝ f (w - z)) w :=
-    Eventually.of_forall fun z w _ ↦ by
-      have h1 : HasFDerivAt (fun u ↦ f (u - z)) (fderiv ℝ f (w - z)) w := by
-        simpa [Function.comp_def] using (hf.differentiable one_ne_zero (w - z)).hasFDerivAt.comp w
-          ((hasFDerivAt_id w).sub_const z)
-      exact h1.const_mul (ρ.normed volume z)
-  exact hasFDerivAt_integral_of_dominated_of_fderiv_le (Metric.ball_mem_nhds x one_pos)
-    hF_meas hF_int hF'_meas h_bound hbound_int h_diff
-
-/-- The directional Fréchet derivative of a normalized bump convolution `ρ * f` along `h` equals
-the convolution of `ρ` with the directional derivative `w ↦ fderiv ℝ f w h`, for `C¹` functions `f`
-with globally bounded first derivative. -/
-public theorem fderiv_bump_convolution_apply_eq_conv {d : ℕ}
-    (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
-    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContDiff ℝ 1 f)
-    {M : ℝ} (hM : ∀ x, ‖fderiv ℝ f x‖ ≤ M) (x h : EuclideanSpace ℝ (Fin d)) :
-    fderiv ℝ (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) x h =
-      (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
-        fun w ↦ fderiv ℝ f w h) x := by
-  rw [(hasFDerivAt_bump_convolution_on_right ρ hf hM x).fderiv]
-  have hint : Integrable (fun z ↦ ρ.normed volume z • fderiv ℝ f (x - z)) volume := by
-    refine (ρ.integrable_normed.mul_const M).mono'
-      (ρ.continuous_normed.smul ((hf.continuous_fderiv one_ne_zero).comp
-        (continuous_const.sub continuous_id))).aestronglyMeasurable
-      (Eventually.of_forall fun z ↦ ?_)
-    rw [norm_smul, Real.norm_of_nonneg (ρ.nonneg_normed z)]
-    exact mul_le_mul_of_nonneg_left (hM (x - z)) (ρ.nonneg_normed z)
-  have happ := ContinuousLinearMap.integral_comp_comm
-    (ContinuousLinearMap.apply ℝ ℝ h) hint
-  simpa [convolution_def] using happ.symm
-
-/-- The iterated directional Fréchet derivative of a normalized bump convolution `ρ * f` along
-`(h₁, h₂)` equals the convolution of `ρ` with the iterated directional derivative of `f`, for `C²`
-functions `f` with globally bounded first and second derivatives. -/
-public theorem fderiv_fderiv_bump_convolution_apply_eq_conv {d : ℕ}
-    (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
-    {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContDiff ℝ 2 f)
-    {M₁ M₂ : ℝ} (hM₁ : ∀ x, ‖fderiv ℝ f x‖ ≤ M₁)
-    (hM₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ M₂)
-    (x h₁ h₂ : EuclideanSpace ℝ (Fin d)) :
-    fderiv ℝ (fun y ↦ fderiv ℝ (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) y h₁)
-      x h₂ =
-      (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
-        fun w ↦ fderiv ℝ (fun u ↦ fderiv ℝ f u h₁) w h₂) x := by
-  have hfun : (fun y ↦ fderiv ℝ (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) y h₁) =
-      ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fun w ↦ fderiv ℝ f w h₁ :=
-    funext fun y ↦ fderiv_bump_convolution_apply_eq_conv ρ (hf.of_le one_le_two) hM₁ y h₁
-  rw [hfun]
-  have hf1 : ContDiff ℝ 1 (fun w ↦ fderiv ℝ f w h₁) :=
-    (hf.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
-  have hM1' : ∀ w, ‖fderiv ℝ (fun u ↦ fderiv ℝ f u h₁) w‖ ≤ M₂ * ‖h₁‖ := fun w ↦ by
-    have hd : HasFDerivAt (fun u ↦ fderiv ℝ f u h₁)
-        ((ContinuousLinearMap.apply ℝ ℝ h₁).comp (fderiv ℝ (fderiv ℝ f) w)) w :=
-      (ContinuousLinearMap.apply ℝ ℝ h₁).hasFDerivAt.comp w
-        ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero w).hasFDerivAt
-    rw [hd.fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _
-      (mul_nonneg ((norm_nonneg _).trans (hM₂ 0)) (norm_nonneg h₁)) fun h ↦ ?_
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
-    calc ‖fderiv ℝ (fderiv ℝ f) w h h₁‖
-        ≤ ‖fderiv ℝ (fderiv ℝ f) w‖ * ‖h‖ * ‖h₁‖ := (fderiv ℝ (fderiv ℝ f) w).le_opNorm₂ h h₁
-      _ = ‖iteratedFDeriv ℝ 2 f w‖ * ‖h‖ * ‖h₁‖ := by
-          rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-      _ ≤ M₂ * ‖h‖ * ‖h₁‖ := by gcongr; exact hM₂ w
-      _ = M₂ * ‖h₁‖ * ‖h‖ := by ring
-  exact fderiv_bump_convolution_apply_eq_conv ρ hf1 hM1' x h₂
+      (hf.continuous_iteratedFDeriv (by simp)) v).integrable
+  have hcomm := ContinuousLinearMap.integral_comp_comm
+    (ContinuousMultilinearMap.apply ℝ (fun _ : Fin 1 ↦ EuclideanSpace ℝ (Fin d)) ℝ ![h]) hint
+  simpa [convolution_def, iteratedFDeriv_one_apply] using hcomm.symm
 
 /-- Spatial bump mollification preserves matrix symmetry. -/
 public theorem mollifyDiffusion_isSymm {d : ℕ}
@@ -338,7 +255,7 @@ public theorem mollifyDiffusionEntry_abs_le {d : ℕ}
     |mollifyDiffusionEntry ρ M i j v| ≤ Lam := by
   have h := ρ.norm_normed_convolution_le (μ := volume)
     (g := fun w ↦ M w i j) (M := Lam)
-    (fun w ↦ by simpa [Real.norm_eq_abs] using hbound w) v
+    (Eventually.of_forall fun w ↦ by simpa [Real.norm_eq_abs] using hbound w) v
   simpa [mollifyDiffusionEntry, Real.norm_eq_abs] using h
 
 /-- The first directional derivative of `mollifyDiffusionEntry ρ M i j` equals the bump
@@ -346,27 +263,31 @@ convolution of the directional derivative of `M · i j`. -/
 public theorem mollifyDiffusionEntry_fderiv_eq_conv {d : ℕ}
     (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
     {M : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {i j : Fin d}
-    (hcd : ContDiff ℝ 1 (fun w ↦ M w i j)) {C : ℝ}
-    (hD : ∀ w, ‖fderiv ℝ (fun u ↦ M u i j) w‖ ≤ C)
+    (hcd : ContDiff ℝ 1 (fun w ↦ M w i j))
     (v h : EuclideanSpace ℝ (Fin d)) :
     fderiv ℝ (mollifyDiffusionEntry ρ M i j) v h =
       (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
         fun w ↦ fderiv ℝ (fun u ↦ M u i j) w h) v :=
-  fderiv_bump_convolution_apply_eq_conv ρ hcd hD v h
+  fderiv_normed_convolution_apply ρ hcd v h
 
 /-- The iterated directional derivative of `mollifyDiffusionEntry ρ M i j` along `(h₁, h₂)` equals
 the bump convolution of the corresponding second directional derivative of `M · i j`. -/
 public theorem mollifyDiffusionEntry_fderiv_fderiv_eq_conv {d : ℕ}
     (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
     {M : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {i j : Fin d}
-    (hcd : ContDiff ℝ 2 (fun w ↦ M w i j)) {C₁ C₂ : ℝ}
-    (hD₁ : ∀ w, ‖fderiv ℝ (fun u ↦ M u i j) w‖ ≤ C₁)
-    (hD₂ : ∀ w, ‖iteratedFDeriv ℝ 2 (fun u ↦ M u i j) w‖ ≤ C₂)
+    (hcd : ContDiff ℝ 2 (fun w ↦ M w i j))
     (v h₁ h₂ : EuclideanSpace ℝ (Fin d)) :
     fderiv ℝ (fun w ↦ fderiv ℝ (mollifyDiffusionEntry ρ M i j) w h₁) v h₂ =
       (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
-        fun w ↦ fderiv ℝ (fun u ↦ fderiv ℝ (fun u' ↦ M u' i j) u h₁) w h₂) v :=
-  fderiv_fderiv_bump_convolution_apply_eq_conv ρ hcd hD₁ hD₂ v h₁ h₂
+        fun w ↦ fderiv ℝ (fun u ↦ fderiv ℝ (fun u' ↦ M u' i j) u h₁) w h₂) v := by
+  have hfun : (fun w ↦ fderiv ℝ (mollifyDiffusionEntry ρ M i j) w h₁) =
+      ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
+        fun w ↦ fderiv ℝ (fun u ↦ M u i j) w h₁ :=
+    funext fun w ↦ mollifyDiffusionEntry_fderiv_eq_conv ρ (hcd.of_le one_le_two) w h₁
+  rw [hfun]
+  have hf1 : ContDiff ℝ 1 (fun w ↦ fderiv ℝ (fun u ↦ M u i j) w h₁) :=
+    (hcd.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  exact fderiv_normed_convolution_apply ρ hf1 v h₂
 
 /-- The first directional derivative of `mollifyDiffusionEntry ρ M i j` equals the convolution of
 the directional derivative of `ρ.normed volume` with `M · i j`. -/
@@ -419,10 +340,10 @@ public theorem mollifyDiffusionEntry_abs_fderiv_le {d : ℕ}
     (hD : ∀ w, ‖fderiv ℝ (fun u ↦ M u i j) w‖ ≤ C)
     (v h : EuclideanSpace ℝ (Fin d)) :
     |fderiv ℝ (mollifyDiffusionEntry ρ M i j) v h| ≤ C * ‖h‖ := by
-  rw [mollifyDiffusionEntry_fderiv_eq_conv ρ hcd hD v h]
+  rw [mollifyDiffusionEntry_fderiv_eq_conv ρ hcd v h]
   have h1 := ρ.norm_normed_convolution_le (μ := volume)
     (g := fun w ↦ fderiv ℝ (fun u ↦ M u i j) w h) (M := C * ‖h‖)
-    (fun w ↦ ((fderiv ℝ (fun u ↦ M u i j) w).le_opNorm h).trans
+    (Eventually.of_forall fun w ↦ ((fderiv ℝ (fun u ↦ M u i j) w).le_opNorm h).trans
       (mul_le_mul_of_nonneg_right (hD w) (norm_nonneg h))) v
   simpa [Real.norm_eq_abs] using h1
 
@@ -430,17 +351,16 @@ public theorem mollifyDiffusionEntry_abs_fderiv_le {d : ℕ}
 public theorem mollifyDiffusionEntry_abs_fderiv_fderiv_le {d : ℕ}
     (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
     {M : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {i j : Fin d}
-    (hcd : ContDiff ℝ 2 (fun w ↦ M w i j)) {C₁ C₂ : ℝ}
-    (hD₁ : ∀ w, ‖fderiv ℝ (fun u ↦ M u i j) w‖ ≤ C₁)
+    (hcd : ContDiff ℝ 2 (fun w ↦ M w i j)) {C₂ : ℝ}
     (hD₂ : ∀ w, ‖iteratedFDeriv ℝ 2 (fun u ↦ M u i j) w‖ ≤ C₂)
     (v h₁ h₂ : EuclideanSpace ℝ (Fin d)) :
     |fderiv ℝ (fun w ↦ fderiv ℝ (mollifyDiffusionEntry ρ M i j) w h₁) v h₂| ≤
       C₂ * ‖h₁‖ * ‖h₂‖ := by
-  rw [mollifyDiffusionEntry_fderiv_fderiv_eq_conv ρ hcd hD₁ hD₂ v h₁ h₂]
+  rw [mollifyDiffusionEntry_fderiv_fderiv_eq_conv ρ hcd v h₁ h₂]
   have h1 := ρ.norm_normed_convolution_le (μ := volume)
     (g := fun w ↦ fderiv ℝ (fun u ↦ fderiv ℝ (fun u' ↦ M u' i j) u h₁) w h₂)
     (M := C₂ * ‖h₁‖ * ‖h₂‖)
-    (fun w ↦ by
+    (Eventually.of_forall fun w ↦ by
       have hd : HasFDerivAt (fun u ↦ fderiv ℝ (fun u' ↦ M u' i j) u h₁)
           ((ContinuousLinearMap.apply ℝ ℝ h₁).comp
             (fderiv ℝ (fderiv ℝ (fun u' ↦ M u' i j)) w)) w := by
@@ -477,15 +397,14 @@ those of `mollifyDiffusionEntry ρ M i j`. -/
 public theorem mollifyDiffusionEntry_fderiv_approx_le {d : ℕ}
     (ρ : ContDiffBump (0 : EuclideanSpace ℝ (Fin d)))
     {M : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {i j k : Fin d}
-    (hcd : ContDiff ℝ 1 (fun w ↦ M w i j)) {C₁ C₂ : ℝ} (hC₂ : 0 ≤ C₂)
-    (hD₁ : ∀ w, ‖fderiv ℝ (fun u ↦ M u i j) w‖ ≤ C₁)
+    (hcd : ContDiff ℝ 1 (fun w ↦ M w i j)) {C₂ : ℝ} (hC₂ : 0 ≤ C₂)
     (hlip : ∀ w u,
       |fderiv ℝ (fun x ↦ M x i j) w (EuclideanSpace.single k 1) -
         fderiv ℝ (fun x ↦ M x i j) u (EuclideanSpace.single k 1)| ≤ C₂ * ‖w - u‖)
     (v : EuclideanSpace ℝ (Fin d)) :
     |fderiv ℝ (mollifyDiffusionEntry ρ M i j) v (EuclideanSpace.single k 1) -
       fderiv ℝ (fun u ↦ M u i j) v (EuclideanSpace.single k 1)| ≤ C₂ * ρ.rOut := by
-  rw [mollifyDiffusionEntry_fderiv_eq_conv ρ hcd hD₁ v (EuclideanSpace.single k 1)]
+  rw [mollifyDiffusionEntry_fderiv_eq_conv ρ hcd v (EuclideanSpace.single k 1)]
   have hcont : Continuous
       (fun w ↦ fderiv ℝ (fun u ↦ M u i j) w (EuclideanSpace.single k 1)) :=
     (hcd.continuous_fderiv one_ne_zero).clm_apply continuous_const
@@ -770,7 +689,7 @@ public theorem DiffusionBoundsOn.mollifyDiffusionEntry_fderiv_eq_conv {d m : ℕ
       (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
         fun w ↦ fderiv ℝ (fun u ↦ A z u i j) w h) v :=
   PaperLib.PDE.mollifyDiffusionEntry_fderiv_eq_conv ρ ((hB.contDiff_space hz i j).of_le (by simp))
-    (fun w ↦ (hB.deriv_bounds i j z hz w).1) v h
+    v h
 
 /-- Iterated directional spatial derivative of `mollifyDiffusionEntry ρ (A z) i j` as a right
 convolution for `z ∈ K`. -/
@@ -785,8 +704,7 @@ public theorem DiffusionBoundsOn.mollifyDiffusionEntry_fderiv_fderiv_eq_conv {d 
       (ρ.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
         fun w ↦ fderiv ℝ (fun u ↦ fderiv ℝ (fun u' ↦ A z u' i j) u h₁) w h₂) v :=
   PaperLib.PDE.mollifyDiffusionEntry_fderiv_fderiv_eq_conv ρ
-    ((hB.contDiff_space hz i j).of_le (by simp))
-    (fun w ↦ (hB.deriv_bounds i j z hz w).1) (fun w ↦ (hB.deriv_bounds i j z hz w).2.2) v h₁ h₂
+    ((hB.contDiff_space hz i j).of_le (by simp)) v h₁ h₂
 
 /-- First directional spatial derivative of `mollifyDiffusionEntry ρ (A z) i j` as a left
 convolution for `z ∈ K`. -/
@@ -844,7 +762,7 @@ public theorem DiffusionBoundsOn.mollifyDiffusionEntry_abs_fderiv_fderiv_le {d m
       C_A * ‖h₁‖ * ‖h₂‖ :=
   PaperLib.PDE.mollifyDiffusionEntry_abs_fderiv_fderiv_le ρ
     ((hB.contDiff_space hz i j).of_le (by simp))
-    (fun w ↦ (hB.deriv_bounds i j z hz w).1) (fun w ↦ (hB.deriv_bounds i j z hz w).2.2) v h₁ h₂
+    (fun w ↦ (hB.deriv_bounds i j z hz w).2.2) v h₁ h₂
 
 /-- Uniform `O(ρ.rOut)` approximation
 `|mollifyDiffusionEntry ρ (A z) i j v - A z v i j| ≤ C_A * ρ.rOut` for `z ∈ K`. -/
@@ -871,7 +789,7 @@ public theorem DiffusionBoundsOn.mollifyDiffusionEntry_fderiv_approx_le {d m : �
       fderiv ℝ (fun u ↦ A z u i j) v (EuclideanSpace.single k 1)| ≤ C_A * ρ.rOut :=
   PaperLib.PDE.mollifyDiffusionEntry_fderiv_approx_le ρ
     ((hB.contDiff_space hz i j).of_le (by simp)) hB.C_A_nonneg
-    (fun w ↦ (hB.deriv_bounds i j z hz w).1) (hB.abs_fderiv_sub_space_le hz i j k) v
+    (hB.abs_fderiv_sub_space_le hz i j k) v
 
 /-- Parameter Lipschitz stability for spatially mollified diffusions on `K`:
 `|mollifyDiffusionEntry ρ (A z₁) i j v - mollifyDiffusionEntry ρ (A z₂) i j v| ≤ C_A * ‖z₁ - z₂‖`.
@@ -922,13 +840,14 @@ private theorem exists_holderSpace_kernel_conv {d m : ℕ}
             (Eventually.of_forall fun z ↦ ?_)
           rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
           exact mul_le_mul_of_nonneg_left
-            (hB.abs_entry_le (hyK _ (slabTime p).2) _ i j) (abs_nonneg _)
+            (hB.abs_entry_le (hyK _ (slabTime p).property) _ i j) (abs_nonneg _)
       _ = Lam * Iκ := by rw [integral_mul_const, mul_comm]
   have hx : ∀ (t : Icc t₀ t₁) (v w : EuclideanSpace ℝ (Fin d)),
       ‖F (slabMk v t) - F (slabMk w t)‖ ≤ (Lam * IDκ) * ‖v - w‖ := fun t v w ↦ by
     have hlip := hκ_supp.lipschitzWith_convolution_left (μ := volume) hκ_cd
-      (hB.contDiff_space (hyK t t.2) i j).continuous.locallyIntegrable
-      (M := Lam) (fun z ↦ by simpa [Real.norm_eq_abs] using hB.abs_entry_le (hyK t t.2) z i j)
+      (hB.contDiff_space (hyK t t.property) i j).continuous.locallyIntegrable
+      (M := Lam) fun z ↦ by
+        simpa [Real.norm_eq_abs] using hB.abs_entry_le (hyK t t.property) z i j
     have h1 := hlip.dist_le_mul v w
     rw [Real.coe_toNNReal _ (mul_nonneg hB.Lam_pos.le hIDκ0)] at h1
     simpa [F, dist_eq_norm] using h1
@@ -937,11 +856,11 @@ private theorem exists_holderSpace_kernel_conv {d m : ℕ}
     have hi_t : Integrable (fun z ↦ κ z * A (y t) (v - z) i j) volume :=
       (hκ_supp.convolutionExists_left_of_continuous_right (ContinuousLinearMap.lsmul ℝ ℝ)
         (hκ_cd.continuous.integrable_of_hasCompactSupport hκ_supp).locallyIntegrable
-        (hB.contDiff_space (hyK t t.2) i j).continuous v).integrable
+        (hB.contDiff_space (hyK t t.property) i j).continuous v).integrable
     have hi_s : Integrable (fun z ↦ κ z * A (y s) (v - z) i j) volume :=
       (hκ_supp.convolutionExists_left_of_continuous_right (ContinuousLinearMap.lsmul ℝ ℝ)
         (hκ_cd.continuous.integrable_of_hasCompactSupport hκ_supp).locallyIntegrable
-        (hB.contDiff_space (hyK s s.2) i j).continuous v).integrable
+        (hB.contDiff_space (hyK s s.property) i j).continuous v).integrable
     have hsub : F (slabMk v t) - F (slabMk v s) =
         ∫ z, κ z * (A (y t) (v - z) i j - A (y s) (v - z) i j) := by
       simp only [F, space_slabMk, slabTime_slabMk, convolution_def,
@@ -955,8 +874,9 @@ private theorem exists_holderSpace_kernel_conv {d m : ℕ}
             (Eventually.of_forall fun z ↦ ?_)
           rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
           refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-          exact (hB.abs_sub_param_le hU_open (hyK t t.2) (hyK s s.2) i j (v - z)).trans
-            (mul_le_mul_of_nonneg_left (hyLip t t.2 s s.2) hB.C_A_nonneg)
+          exact (hB.abs_sub_param_le hU_open (hyK t t.property) (hyK s s.property) i j (v -
+              z)).trans
+            (mul_le_mul_of_nonneg_left (hyLip t t.property s s.property) hB.C_A_nonneg)
       _ = (C_A * L_y * Iκ) * |(t : ℝ) - s| := by rw [integral_mul_const]; ring
   exact ⟨holderSpaceOfBoundedSlab hα F (mul_nonneg hB.Lam_pos.le hIκ0)
     (mul_nonneg hB.Lam_pos.le hIDκ0) (mul_nonneg (mul_nonneg hB.C_A_nonneg hLy0) hIκ0)
@@ -1036,7 +956,8 @@ public theorem exists_mollifiedParabolicCoeffs {d m : ℕ} {α : ℝ≥0} (hα :
           (g := fun L : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ ↦ L (EuclideanSpace.single k 1)) rfl
       obtain ⟨f, hf⟩ := exists_holderSpace_kernel_conv hB hU_open hLy0 hyK hyLip
         hκ_cd hκ_supp i j hα
-      exact ⟨f, fun v t ↦ by rw [hf v t, hB.mollifyDiffusionEntry_fderiv_eq_left ρ (hyK t t.2)]⟩
+      exact ⟨f, fun v t ↦ by rw [hf v t, hB.mollifyDiffusionEntry_fderiv_eq_left ρ
+          (hyK t t.property)]⟩
   choose da hda_eq using hda_ex
   have hd2a_ex : ∀ k i j, ∃ f : HolderSpace α
       (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ,
@@ -1060,7 +981,7 @@ public theorem exists_mollifiedParabolicCoeffs {d m : ℕ} {α : ℝ≥0} (hα :
     obtain ⟨f, hf⟩ := exists_holderSpace_kernel_conv hB hU_open hLy0 hyK hyLip
       hκ₂_cd hκ₂_supp i j hα
     exact ⟨f, fun v t ↦ by
-      rw [hf v t, hB.mollifyDiffusionEntry_fderiv_fderiv_eq_left ρ (hyK t t.2)]⟩
+      rw [hf v t, hB.mollifyDiffusionEntry_fderiv_fderiv_eq_left ρ (hyK t t.property)]⟩
   choose d2a hd2a_eq using hd2a_ex
   let b : Fin d → HolderSpace α
       (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ := fun j ↦ ∑ i : Fin d, da i i j
@@ -1078,7 +999,7 @@ public theorem exists_mollifiedParabolicCoeffs {d m : ℕ} {α : ℝ≥0} (hα :
         (EuclideanSpace.single k 1) 0 := by
       simpa using
         ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single k (1 : ℝ))).const_add v
-    have hcd := hB.mollifyDiffusionEntry_contDiff ρ (hyK t t.2) i j
+    have hcd := hB.mollifyDiffusionEntry_contDiff ρ (hyK t t.property) i j
     have hv0 : HasFDerivAt (mollifyDiffusionEntry ρ (A (y t)) i j)
         (fderiv ℝ (mollifyDiffusionEntry ρ (A (y t)) i j) v)
         (v + (0 : ℝ) • EuclideanSpace.single k (1 : ℝ)) := by
@@ -1100,7 +1021,7 @@ public theorem exists_mollifiedParabolicCoeffs {d m : ℕ} {α : ℝ≥0} (hα :
         (EuclideanSpace.single k 1) 0 := by
       simpa using
         ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single k (1 : ℝ))).const_add v
-    have hcd := ((hB.mollifyDiffusionEntry_contDiff ρ (hyK t t.2) i j).fderiv_right
+    have hcd := ((hB.mollifyDiffusionEntry_contDiff ρ (hyK t t.property) i j).fderiv_right
       (m := 1) (by simp)).clm_apply (contDiff_const (c := EuclideanSpace.single i (1 : ℝ)))
     have hv0 : HasFDerivAt
         (fun w ↦ fderiv ℝ (mollifyDiffusionEntry ρ (A (y t)) i j) w (EuclideanSpace.single i 1))

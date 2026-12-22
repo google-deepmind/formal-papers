@@ -304,48 +304,49 @@ theorem wangSubshift_mono {T₁ T₂ : Set (WangTile I J)} (hT : T₁ ⊆ T₂) 
 
 /-- The **tile-alphabet Wang subshift** `Ω̃_T ⊆ (ℤ × ℤ) → ↥T` over the subtype alphabet `↥T`. -/
 def wangTileSubshift (T : Set (WangTile I J)) : Subshift (↥T) (ℤ × ℤ) where
-  carrier := {w | IsWangConfig (fun n ↦ (w n).1)}
+  carrier := {w | IsWangConfig (fun n ↦ (w n).val)}
   isClosed := by
     exact isClosed_isWangConfig.preimage
-      (continuous_pi fun n ↦ continuous_subtype_val.comp (continuous_apply n))
+      (continuous_pi fun n ↦ continuous_subtypeVal.comp (continuous_apply n))
   mapsTo v _ hw := hw.shift v
 
 theorem wangTileSubshift_def (T : Set (WangTile I J)) :
-    (wangTileSubshift T).carrier = {w | IsWangConfig (fun n ↦ (w n).1)} := rfl
+    (wangTileSubshift T).carrier = {w | IsWangConfig (fun n ↦ (w n).val)} := rfl
 
 @[simp, norm_cast] theorem coe_wangTileSubshift (T : Set (WangTile I J)) :
     ((wangTileSubshift T : Subshift (↥T) (ℤ × ℤ)) : Set (ℤ × ℤ → ↥T)) =
-      {w | IsWangConfig (fun n ↦ (w n).1)} := rfl
+      {w | IsWangConfig (fun n ↦ (w n).val)} := rfl
 
 @[simp, grind =] theorem mem_wangTileSubshift_iff {T : Set (WangTile I J)} {w : ℤ × ℤ → ↥T} :
-    w ∈ wangTileSubshift T ↔ IsWangConfig (fun n ↦ (w n).1) := Iff.rfl
+    w ∈ wangTileSubshift T ↔ IsWangConfig (fun n ↦ (w n).val) := Iff.rfl
 
 /-- Canonical homeomorphism between `wangTileSubshift T` and `wangSubshift T` induced by
 coordinatewise subtype inclusion. -/
 def wangTileSubshiftHomeomorph (T : Set (WangTile I J)) :
     wangTileSubshift T ≃ₜ wangSubshift T where
-  toFun x := ⟨fun n ↦ (x.1 n).1, ⟨fun n ↦ (x.1 n).2, x.2⟩⟩
-  invFun y := ⟨fun n ↦ ⟨y.1 n, y.2.1 n⟩, y.2.2⟩
+  toFun x := ⟨fun n ↦ (x.val n).val, ⟨fun n ↦ (x.val n).property, x.property⟩⟩
+  invFun y := ⟨fun n ↦ ⟨y.val n, y.property.1 n⟩, y.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
     (continuous_pi fun n ↦
-      continuous_subtype_val.comp ((continuous_apply n).comp continuous_subtype_val)).subtype_mk _
+      continuous_subtypeVal.comp ((continuous_apply n).comp continuous_subtypeVal)).subtype_mk _
   continuous_invFun :=
     (continuous_pi fun n ↦
-      ((continuous_apply n).comp continuous_subtype_val).subtype_mk _).subtype_mk _
+      ((continuous_apply n).comp continuous_subtypeVal).subtype_mk _).subtype_mk _
 
 theorem wangTileSubshiftHomeomorph_def (T : Set (WangTile I J)) (x : wangTileSubshift T) :
-    (wangTileSubshiftHomeomorph T x : ℤ × ℤ → WangTile I J) = fun n ↦ (x.1 n).1 := rfl
+    (wangTileSubshiftHomeomorph T x : ℤ × ℤ → WangTile I J) = fun n ↦ (x.val n).val := rfl
 
 @[simp, grind =] theorem coe_wangTileSubshiftHomeomorph_apply (T : Set (WangTile I J))
     (x : wangTileSubshift T) (n : ℤ × ℤ) :
-    ((wangTileSubshiftHomeomorph T x : wangSubshift T) : ℤ × ℤ → WangTile I J) n = (x.1 n).1 := rfl
+    ((wangTileSubshiftHomeomorph T x : wangSubshift T) : ℤ × ℤ → WangTile I J) n = (x.val n).val :=
+      rfl
 
 @[simp, grind =] theorem coe_wangTileSubshiftHomeomorph_symm_apply (T : Set (WangTile I J))
     (y : wangSubshift T) (n : ℤ × ℤ) :
     (((wangTileSubshiftHomeomorph T).symm y : wangTileSubshift T) : ℤ × ℤ → ↥T) n =
-      ⟨y.1 n, y.2.1 n⟩ := rfl
+      ⟨y.val n, y.property.1 n⟩ := rfl
 
 /-- `wangTileSubshiftHomeomorph T` commutes with `Subshift.restrictShift`. -/
 theorem wangTileSubshiftHomeomorph_restrictShift (T : Set (WangTile I J)) (v : ℤ × ℤ)
@@ -363,7 +364,7 @@ theorem wangTileSubshiftHomeomorph_symm_restrictShift (T : Set (WangTile I J)) (
 window `{(0, 0), (1, 0), (0, 1)}`. -/
 theorem hasWindow_wangTileSubshift (T : Set (WangTile I J)) [Inhabited ↥T] :
     (wangTileSubshift T).HasWindow ({(0, 0), (1, 0), (0, 1)} : Finset (ℤ × ℤ)) :=
-  hasWindow_of_threePt_rel (R := fun a b c ↦ a.1.east = b.1.west ∧ a.1.north = c.1.south)
+  hasWindow_of_threePt_rel (R := fun a b c ↦ a.val.east = b.val.west ∧ a.val.north = c.val.south)
     fun _ ↦ mem_wangTileSubshift_iff
 
 /-- Over any finite nonempty tile set `T`, `wangTileSubshift T` is a subshift of finite type. -/
@@ -553,12 +554,12 @@ private theorem isAperiodic_of_equiv_imp {X : Subshift A G} {Y : Subshift B G} (
     (he : ∀ g : G, ∀ x : X, e (X.restrictShift g x) = Y.restrictShift g (e x))
     (hX : X.IsAperiodic) : Y.IsAperiodic := by
   rcases hX with ⟨⟨x₀, hx₀⟩, hstab⟩
-  refine ⟨⟨(e ⟨x₀, hx₀⟩).1, (e ⟨x₀, hx₀⟩).2⟩, fun y hy v hvy ↦ ?_⟩
+  refine ⟨⟨(e ⟨x₀, hx₀⟩).val, (e ⟨x₀, hx₀⟩).property⟩, fun y hy v hvy ↦ ?_⟩
   let y' : Y := ⟨y, hy⟩
   let x' : X := e.symm y'
   have hy_fix : Y.restrictShift v y' = y' := Subtype.ext hvy
   have heq : e (X.restrictShift v x') = e x' := by rw [he v x', e.apply_symm_apply, hy_fix]
-  exact hstab x'.1 x'.2 v (congrArg Subtype.val (e.injective heq))
+  exact hstab x'.val x'.property v (congrArg Subtype.val (e.injective heq))
 
 /-- Aperiodicity of subshifts is preserved across any `G`-shift-equivariant bijection `X ≃ Y`. -/
 theorem isAperiodic_iff_of_equiv {X : Subshift A G} {Y : Subshift B G} (e : X ≃ Y)
@@ -716,7 +717,7 @@ theorem not_exists_isWangTiling_mismatchedWangSet :
     wangTileSubshift mismatchedWangSet = ⊥ := by
   rw [← Subshift.coe_eq_empty, eq_empty_iff_forall_notMem]
   exact fun w hw ↦ not_exists_isWangTiling_mismatchedWangSet
-    ⟨fun n ↦ (w n).1, fun n ↦ (w n).2, hw⟩
+    ⟨fun n ↦ (w n).val, fun n ↦ (w n).property, hw⟩
 
 /-- `mismatchedWangSet` vacuously has no periodic tiling because its Wang subshift is empty. -/
 theorem hasNoPeriodicTiling_mismatchedWangSet : WangSet.HasNoPeriodicTiling mismatchedWangSet :=

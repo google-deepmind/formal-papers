@@ -66,6 +66,9 @@ signed density measure on `ℝ`. All results hold under standard Lean axioms.
   CRC Press, Boca Raton, FL, 2025, doi:10.1201/9781003583004, ISBN 978-1-032-94644-3, §1.8.
 * V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007,
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* Shifan Kang, Bingsong Long, Hairong Yuan, *Hypersonic similarity law for steady compressible
+  Euler flows past slender bodies within the framework of Radon measure solutions*,
+  arXiv:2508.16909 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

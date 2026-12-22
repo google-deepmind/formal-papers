@@ -72,8 +72,8 @@ inductive OsajdaCutRel : CayleyDirEdge → CayleyDirEdge → Prop
       OsajdaCutRel (g, a) (g * osajdaPresentation.mkQuot (evalLetter a), flipLetter a)
   | cut (k : ℕ) (h : OsajdaGroup) (v₀ u₁ v₁ u₂ v₂ : CoverVert (osajdaBaseGraph k))
       (h₁ : coverAdj (osajdaBaseGraph k) u₁ v₁) (h₂ : coverAdj (osajdaBaseGraph k) u₂ v₂)
-      (he : (osajdaBaseGraph k).edgeOf u₁.1.1 v₁.1.1 h₁.1 =
-        (osajdaBaseGraph k).edgeOf u₂.1.1 v₂.1.1 h₂.1) :
+      (he : (osajdaBaseGraph k).edgeOf u₁.val.1 v₁.val.1 h₁.1 =
+        (osajdaBaseGraph k).edgeOf u₂.val.1 v₂.val.1 h₂.1) :
       OsajdaCutRel
         (h * osajdaPresentation.embedVertex k v₀ u₁, osajdaCoverLbl k u₁ v₁)
         (h * osajdaPresentation.embedVertex k v₀ u₂, osajdaCoverLbl k u₂ v₂)
@@ -97,8 +97,8 @@ theorem osajdaWallMk_flip (g : OsajdaGroup) (a : OsajdaAlpha × Bool) :
 theorem osajdaWallMk_cut (k : ℕ) (h : OsajdaGroup)
     (v₀ u₁ v₁ u₂ v₂ : CoverVert (osajdaBaseGraph k))
     (h₁ : coverAdj (osajdaBaseGraph k) u₁ v₁) (h₂ : coverAdj (osajdaBaseGraph k) u₂ v₂)
-    (he : (osajdaBaseGraph k).edgeOf u₁.1.1 v₁.1.1 h₁.1 =
-      (osajdaBaseGraph k).edgeOf u₂.1.1 v₂.1.1 h₂.1) :
+    (he : (osajdaBaseGraph k).edgeOf u₁.val.1 v₁.val.1 h₁.1 =
+      (osajdaBaseGraph k).edgeOf u₂.val.1 v₂.val.1 h₂.1) :
     osajdaWallMk (h * osajdaPresentation.embedVertex k v₀ u₁, osajdaCoverLbl k u₁ v₁) =
       osajdaWallMk (h * osajdaPresentation.embedVertex k v₀ u₂, osajdaCoverLbl k u₂ v₂) :=
   Quot.sound (OsajdaCutRel.cut k h v₀ u₁ v₁ u₂ v₂ h₁ h₂ he)
@@ -137,39 +137,39 @@ noncomputable instance instMulActionWallId : MulAction OsajdaGroup OsajdaWallId 
 
 /-- Surjectivity of `coverProj` onto `Z.V`: every base vertex lifts to `CoverVert Z`. -/
 private lemma exists_coverVert_of_base (k : ℕ) (x : (osajdaBaseGraph k).V) :
-    ∃ u : CoverVert (osajdaBaseGraph k), u.1.1 = x := by
+    ∃ u : CoverVert (osajdaBaseGraph k), u.val.1 = x := by
   let Z := osajdaBaseGraph k
   induction Z.connected (coverBase Z) x with
   | refl => exact ⟨coverBaseVert Z, rfl⟩
   | @tail y z _ hyz ih =>
     rcases ih with ⟨u, hu⟩
-    have hadj : Z.adj u.1.1 z := hu.symm ▸ hyz
-    exact ⟨⟨(z, xorVec Z u.1.2 (edgeVec Z (Z.edgeOf u.1.1 z hadj))),
-      Relation.ReflTransGen.tail u.2 ⟨hadj, rfl⟩⟩, rfl⟩
+    have hadj : Z.adj u.val.1 z := hu.symm ▸ hyz
+    exact ⟨⟨(z, xorVec Z u.val.2 (edgeVec Z (Z.edgeOf u.val.1 z hadj))),
+      Relation.ReflTransGen.tail u.property ⟨hadj, rfl⟩⟩, rfl⟩
 
 /-- Every base edge `e : BipartiteEdge (osajdaBaseGraph k)` lifts to an edge in
 `CoverVert (osajdaBaseGraph k)`. -/
 theorem exists_coverEdge_of_bipartiteEdge (k : ℕ) (e : BipartiteEdge (osajdaBaseGraph k)) :
     ∃ (u v : CoverVert (osajdaBaseGraph k)) (h : coverAdj (osajdaBaseGraph k) u v),
-      (osajdaBaseGraph k).edgeOf u.1.1 v.1.1 h.1 = e := by
+      (osajdaBaseGraph k).edgeOf u.val.1 v.val.1 h.1 = e := by
   let Z := osajdaBaseGraph k
-  obtain ⟨u, hu1⟩ := exists_coverVert_of_base k e.1.1
-  have hadj_uv : Z.adj u.1.1 e.1.2 := hu1.symm ▸ e.2.2.2
+  obtain ⟨u, hu1⟩ := exists_coverVert_of_base k e.val.1
+  have hadj_uv : Z.adj u.val.1 e.val.2 := hu1.symm ▸ e.property.2.2
   let vAmb : Z.V × (BipartiteEdge Z → Bool) :=
-    (e.1.2, xorVec Z u.1.2 (edgeVec Z (Z.edgeOf u.1.1 e.1.2 hadj_uv)))
-  have huv_amb : ambientAdj Z u.1 vAmb := ⟨hadj_uv, rfl⟩
-  let v : CoverVert Z := ⟨vAmb, Relation.ReflTransGen.tail u.2 huv_amb⟩
+    (e.val.2, xorVec Z u.val.2 (edgeVec Z (Z.edgeOf u.val.1 e.val.2 hadj_uv)))
+  have huv_amb : ambientAdj Z u.val vAmb := ⟨hadj_uv, rfl⟩
+  let v : CoverVert Z := ⟨vAmb, Relation.ReflTransGen.tail u.property huv_amb⟩
   have huv : coverAdj Z u v := huv_amb
   refine ⟨u, v, huv, ?_⟩
   apply Subtype.ext
   have hval := Z.edgeOf_val huv.1
   rcases hval with h1 | h2
   · rw [h1, hu1]
-  · have hside_l : Z.side (Z.edgeOf u.1.1 v.1.1 huv.1).1.1 = false :=
-      (Z.edgeOf u.1.1 v.1.1 huv.1).2.1
+  · have hside_l : Z.side (Z.edgeOf u.val.1 v.val.1 huv.1).val.1 = false :=
+      (Z.edgeOf u.val.1 v.val.1 huv.1).property.1
     rw [h2] at hside_l
-    have hv1 : v.1.1 = e.1.2 := rfl
-    rw [hv1, e.2.2.1] at hside_l
+    have hv1 : v.val.1 = e.val.2 := rfl
+    rw [hv1, e.property.2.1] at hside_l
     exact Bool.noConfusion hside_l
 
 /-- Chosen lift start vertex of a base edge `e` in `CoverVert (osajdaBaseGraph k)`. -/
@@ -189,7 +189,7 @@ private lemma cutRep_adj (k : ℕ) (e : BipartiteEdge (osajdaBaseGraph k)) :
 
 /-- Projection of the chosen lift edge `(cutRepU k e, cutRepV k e)` equals `e`. -/
 private lemma cutRep_edgeOf (k : ℕ) (e : BipartiteEdge (osajdaBaseGraph k)) :
-    (osajdaBaseGraph k).edgeOf (cutRepU k e).1.1 (cutRepV k e).1.1 (cutRep_adj k e).1 = e :=
+    (osajdaBaseGraph k).edgeOf (cutRepU k e).val.1 (cutRepV k e).val.1 (cutRep_adj k e).1 = e :=
   (exists_coverEdge_of_bipartiteEdge k e).choose_spec.choose_spec.choose_spec
 
 /-- Canonical wall index associated to cut `e : BipartiteEdge (osajdaBaseGraph k)` in the
@@ -204,8 +204,8 @@ noncomputable def cutWall (k : ℕ) (h : OsajdaGroup) (v₀ : CoverVert (osajdaB
 theorem osajdaWallMk_eq_cutWall (k : ℕ) (h : OsajdaGroup) (v₀ : CoverVert (osajdaBaseGraph k))
     {u v : CoverVert (osajdaBaseGraph k)} (huv : coverAdj (osajdaBaseGraph k) u v) :
     osajdaWallMk (h * osajdaPresentation.embedVertex k v₀ u, osajdaCoverLbl k u v) =
-      cutWall k h v₀ ((osajdaBaseGraph k).edgeOf u.1.1 v.1.1 huv.1) := by
-  let e := (osajdaBaseGraph k).edgeOf u.1.1 v.1.1 huv.1
+      cutWall k h v₀ ((osajdaBaseGraph k).edgeOf u.val.1 v.val.1 huv.1) := by
+  let e := (osajdaBaseGraph k).edgeOf u.val.1 v.val.1 huv.1
   exact osajdaWallMk_cut k h v₀ u v (cutRepU k e) (cutRepV k e)
     huv (cutRep_adj k e) (cutRep_edgeOf k e).symm
 
@@ -312,16 +312,15 @@ theorem wordCrossParity_relatorWalk (k : ℕ) (Λ : OsajdaWallId) (h : OsajdaGro
       wordCrossParity Λ h (walkWord (osajdaCoverLbl k) p) =
         ((Finset.univ.filter (fun e : BipartiteEdge (osajdaBaseGraph k) ↦
           eqBool (cutWall k h (p 0) e) Λ = true ∧
-            (p 0).1.2 e ≠ (p (Fin.last L)).1.2 e)).card % 2 == 1) := by
+            (p 0).val.2 e ≠ (p (Fin.last L)).val.2 e)).card % 2 == 1) := by
   intro L
   induction L with
   | zero =>
     intro p _
     have hemp : Finset.univ.filter (fun e : BipartiteEdge (osajdaBaseGraph k) ↦
         eqBool (cutWall k h (p 0) e) Λ = true ∧
-          (p 0).1.2 e ≠ (p (Fin.last 0)).1.2 e) = ∅ := by
-      ext e
-      simp [Fin.last]
+          (p 0).val.2 e ≠ (p (Fin.last 0)).val.2 e) = ∅ :=
+      Finset.filter_eq_empty_iff.mpr fun _ _ h ↦ h.2 rfl
     have hnil : walkWord (osajdaCoverLbl k) p = [] := by
       rw [walkWord_def, List.finRange_zero, List.map_nil]
     rw [hnil, hemp, Finset.card_empty]
@@ -361,16 +360,16 @@ theorem wordCrossParity_relatorWalk (k : ℕ) (Λ : OsajdaWallId) (h : OsajdaGro
         osajdaPresentation.embedVertex k (p 0) (p (Fin.last L).castSucc) :=
       (osajdaPresentation.embedVertex_eq_of_walk (r := k) hp' rfl rfl).symm
     rw [heval, osajdaWallMk_eq_cutWall k h (p 0) hstep, ih p' hp']
-    let e₀ : BipartiteEdge Z := Z.edgeOf (p (Fin.last L).castSucc).1.1
-      (p (Fin.last (L + 1))).1.1 hstep.1
+    let e₀ : BipartiteEdge Z := Z.edgeOf (p (Fin.last L).castSucc).val.1
+      (p (Fin.last (L + 1))).val.1 hstep.1
     let S' : Finset (BipartiteEdge Z) := Finset.univ.filter fun e ↦
-      eqBool (cutWall k h (p 0) e) Λ = true ∧ (p 0).1.2 e ≠ (p (Fin.last L).castSucc).1.2 e
+      eqBool (cutWall k h (p 0) e) Λ = true ∧ (p 0).val.2 e ≠ (p (Fin.last L).castSucc).val.2 e
     let S : Finset (BipartiteEdge Z) := Finset.univ.filter fun e ↦
-      eqBool (cutWall k h (p 0) e) Λ = true ∧ (p 0).1.2 e ≠ (p (Fin.last (L + 1))).1.2 e
+      eqBool (cutWall k h (p 0) e) Λ = true ∧ (p 0).val.2 e ≠ (p (Fin.last (L + 1))).val.2 e
     change xor (S'.card % 2 == 1) (eqBool (cutWall k h (p 0) e₀) Λ) = (S.card % 2 == 1)
     have hflip : ∀ e : BipartiteEdge Z,
-        (p (Fin.last (L + 1))).1.2 e =
-          xor ((p (Fin.last L).castSucc).1.2 e) (decide (e = e₀)) := fun e ↦
+        (p (Fin.last (L + 1))).val.2 e =
+          xor ((p (Fin.last L).castSucc).val.2 e) (decide (e = e₀)) := fun e ↦
       congrFun hstep.2 e
     by_cases hcut : eqBool (cutWall k h (p 0) e₀) Λ = true
     · rw [hcut, Bool.xor_true]
@@ -382,20 +381,20 @@ theorem wordCrossParity_relatorWalk (k : ℕ) (Λ : OsajdaWallId) (h : OsajdaGro
           simp only [decide_true, Bool.xor_true] at hfl
           by_cases hmem : e₀ ∈ S'
           · rw [ite_eq_left hmem]
-            have hne : (p 0).1.2 e₀ ≠ (p (Fin.last L).castSucc).1.2 e₀ :=
+            have hne : (p 0).val.2 e₀ ≠ (p (Fin.last L).castSucc).val.2 e₀ :=
               (Finset.mem_filter.mp hmem).2.2
-            have heq_end : (p 0).1.2 e₀ = (p (Fin.last (L + 1))).1.2 e₀ := by
+            have heq_end : (p 0).val.2 e₀ = (p (Fin.last (L + 1))).val.2 e₀ := by
               rw [hfl]
-              cases h0b : (p 0).1.2 e₀ <;> cases hLb : (p (Fin.last L).castSucc).1.2 e₀ <;>
+              cases h0b : (p 0).val.2 e₀ <;> cases hLb : (p (Fin.last L).castSucc).val.2 e₀ <;>
                 rw [h0b, hLb] at hne <;> simp at hne ⊢
             simp only [S, Finset.mem_filter, Finset.mem_univ, Finset.mem_erase,
               ne_eq, not_true_eq_false, false_and, heq_end, and_false]
           · rw [ite_eq_right hmem]
-            have hsame : (p 0).1.2 e₀ = (p (Fin.last L).castSucc).1.2 e₀ := by
+            have hsame : (p 0).val.2 e₀ = (p (Fin.last L).castSucc).val.2 e₀ := by
               by_contra hne
               exact hmem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcut, hne⟩)
-            have hne_end : (p 0).1.2 e₀ ≠ (p (Fin.last (L + 1))).1.2 e₀ := by
-              rw [hfl, hsame]; cases (p (Fin.last L).castSucc).1.2 e₀ <;> simp
+            have hne_end : (p 0).val.2 e₀ ≠ (p (Fin.last (L + 1))).val.2 e₀ := by
+              rw [hfl, hsame]; cases (p (Fin.last L).castSucc).val.2 e₀ <;> simp
             simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
               true_or, hcut]
             exact ⟨fun _ ↦ trivial, fun _ ↦ hne_end⟩
@@ -432,8 +431,8 @@ theorem wordCrossParity_closed_relatorWalk (k : ℕ) (Λ : OsajdaWallId) (h : Os
   rw [wordCrossParity_relatorWalk k Λ h p hp, hclosed]
   have hemp : Finset.univ.filter (fun e : BipartiteEdge (osajdaBaseGraph k) ↦
       eqBool (cutWall k h (p (Fin.last L)) e) Λ = true ∧
-        (p (Fin.last L)).1.2 e ≠ (p (Fin.last L)).1.2 e) = ∅ := by
-    ext e; simp
+        (p (Fin.last L)).val.2 e ≠ (p (Fin.last L)).val.2 e) = ∅ :=
+    Finset.filter_eq_empty_iff.mpr fun _ _ h ↦ h.2 rfl
   rw [hemp, Finset.card_empty]
   rfl
 
@@ -604,7 +603,7 @@ theorem osajdaWallParity_embedVertex (k : ℕ) (Λ : OsajdaWallId) (h : OsajdaGr
     osajdaWallParity Λ (h * osajdaPresentation.embedVertex k u v) =
       xor (osajdaWallParity Λ h)
         ((Finset.univ.filter (fun e : BipartiteEdge (osajdaBaseGraph k) ↦
-          eqBool (cutWall k h u e) Λ = true ∧ u.1.2 e ≠ v.1.2 e)).card % 2 == 1) := by
+          eqBool (cutWall k h u e) Λ = true ∧ u.val.2 e ≠ v.val.2 e)).card % 2 == 1) := by
   obtain ⟨L, p, hp, h0, hL⟩ :=
     exists_walk_of_reflTransGen (coverAdj_connected (osajdaBaseGraph k) u v)
   have hemb : osajdaPresentation.embedVertex k u v =
@@ -668,7 +667,7 @@ the steps of `w`, giving finiteness of separating walls. -/
 theorem exists_step_of_wordCrossParity_true (Λ : OsajdaWallId) (g : OsajdaGroup)
     (w : List (OsajdaAlpha × Bool)) (h : wordCrossParity Λ g w = true) :
     ∃ i : Fin w.length,
-      osajdaWallMk (g * osajdaPresentation.evalGroup (w.take i.1), w[i.1]) = Λ := by
+      osajdaWallMk (g * osajdaPresentation.evalGroup (w.take i.val), w[i.val]) = Λ := by
   induction w generalizing g with
   | nil => simp at h
   | cons a t ih =>
@@ -689,7 +688,7 @@ theorem osajdaWallspace_isWallspace : osajdaWallspace.IsWallspace := by
     obtain ⟨w, hw⟩ := osajdaPresentation.exists_word_evalGroup (x⁻¹ * y)
     have hy : y = x * osajdaPresentation.evalGroup w := by rw [hw, mul_inv_cancel_left]
     let stepWall : Fin w.length → OsajdaWallId :=
-      fun i ↦ osajdaWallMk (x * osajdaPresentation.evalGroup (w.take i.1), w[i.1])
+      fun i ↦ osajdaWallMk (x * osajdaPresentation.evalGroup (w.take i.val), w[i.val])
     refine (Set.finite_range stepWall).subset fun Λ hΛ ↦ ?_
     rw [Set.mem_ofPred_eq, osajdaWallspace_separatesPoints_iff, hy,
       osajdaWallParity_mul_evalGroup] at hΛ

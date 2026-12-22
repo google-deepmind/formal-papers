@@ -43,6 +43,12 @@ independent sets on finite simple graphs `SimpleGraph V`:
   `SimpleGraph.IsSimplicialTrace.indepNum_eq_length_add`,
   `SimpleGraph.IsSimplicialTrace.isMaximumIndepSet_union`,
   `SimpleGraph.exists_simplicialKernel_trace`
+
+## References
+
+* Romina Yalovetzky, Martin J. A. Schuetz, Zichang He, Jiayu Shen, Yue Sun, et al.,
+  *Quantum-Informed Portfolio Selection: An End-to-End Pipeline Validated on Trapped-Ion
+  Hardware with Real Market Data*, arXiv:2607.01037 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,9 +153,9 @@ private lemma isIndepSet_insert_map_deleteClosedNeighborhood_iff [DecidableEq V]
       (G.deleteClosedNeighborhood v).IsIndepSet (J : Set {w : V // w ∉ G.closedNeighborSet v}) := by
   constructor
   · intro h a ha b hb hab hadj
-    have ha' : a.1 ∈ (insert v (J.map ⟨Subtype.val, Subtype.val_injective⟩) : Finset V) :=
+    have ha' : a.val ∈ (insert v (J.map ⟨Subtype.val, Subtype.val_injective⟩) : Finset V) :=
       Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ (Finset.mem_coe.mp ha))
-    have hb' : b.1 ∈ (insert v (J.map ⟨Subtype.val, Subtype.val_injective⟩) : Finset V) :=
+    have hb' : b.val ∈ (insert v (J.map ⟨Subtype.val, Subtype.val_injective⟩) : Finset V) :=
       Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ (Finset.mem_coe.mp hb))
     exact h (Finset.mem_coe.mpr ha') (Finset.mem_coe.mpr hb')
       (Subtype.coe_ne_coe.mpr hab) ((G.deleteClosedNeighborhood_adj v a b).mp hadj)
@@ -159,9 +165,9 @@ private lemma isIndepSet_insert_map_deleteClosedNeighborhood_iff [DecidableEq V]
     rcases hx with rfl | ⟨a, haJ, rfl⟩
     · rcases hy with rfl | ⟨b, hbJ, rfl⟩
       · exact (hxy rfl).elim
-      · exact b.2 ((G.mem_closedNeighborSet x b.1).mpr (Or.inr hadj))
+      · exact b.property ((G.mem_closedNeighborSet x b.val).mpr (Or.inr hadj))
     · rcases hy with rfl | ⟨b, hbJ, rfl⟩
-      · exact a.2 ((G.mem_closedNeighborSet y a.1).mpr (Or.inr hadj.symm))
+      · exact a.property ((G.mem_closedNeighborSet y a.val).mpr (Or.inr hadj.symm))
       · exact h haJ hbJ (fun hab ↦ hxy (congrArg Subtype.val hab))
           ((G.deleteClosedNeighborhood_adj v a b).mpr hadj)
 
@@ -477,21 +483,21 @@ theorem IsSimplicialTrace.not_adj_remSet {G : SimpleGraph V} {U : Set V} {L : Li
 private def induceDeleteClosedNeighborhoodIso (G : SimpleGraph V) (U : Set V)
     (v : V) (hv : v ∈ U) :
     (G.induce U).deleteClosedNeighborhood ⟨v, hv⟩ ≃g G.induce (U \ G.closedNeighborSet v) where
-  toFun x := ⟨x.1.1, x.1.2, fun h ↦ x.2 (by
-    rcases (G.mem_closedNeighborSet v x.1.1).mp h with heq | hadj
-    · exact ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ x.1).mpr
+  toFun x := ⟨x.val.val, x.val.property, fun h ↦ x.property (by
+    rcases (G.mem_closedNeighborSet v x.val.val).mp h with heq | hadj
+    · exact ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ x.val).mpr
         (Or.inl (Subtype.ext heq))
-    · exact ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ x.1).mpr (Or.inr hadj))⟩
-  invFun y := ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (by
-    rcases ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ ⟨y.1, y.2.1⟩).mp h with heq | hadj
-    · exact (G.mem_closedNeighborSet v y.1).mpr (Or.inl (congrArg Subtype.val heq))
-    · exact (G.mem_closedNeighborSet v y.1).mpr (Or.inr hadj))⟩
+    · exact ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ x.val).mpr (Or.inr hadj))⟩
+  invFun y := ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (by
+    rcases ((G.induce U).mem_closedNeighborSet ⟨v, hv⟩ ⟨y.val, y.property.1⟩).mp h with heq | hadj
+    · exact (G.mem_closedNeighborSet v y.val).mpr (Or.inl (congrArg Subtype.val heq))
+    · exact (G.mem_closedNeighborSet v y.val).mpr (Or.inr hadj))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 private def simplicialInduceUnivIso (G : SimpleGraph V) : G.induce Set.univ ≃g G where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, Set.mem_univ x⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -547,7 +553,7 @@ theorem IsSimplicialTrace.isMaximumIndepSet_union [Finite V] [DecidableEq V]
     rw [List.mem_toFinset] at hxL
     rw [Finset.mem_map] at hxJ
     rcases hxJ with ⟨w, _, rfl⟩
-    exact w.2 ((G.mem_setClosedNeighborSet {v | v ∈ L} w.1).mpr (Or.inl hxL))
+    exact w.property ((G.mem_setClosedNeighborSet {v | v ∈ L} w.val).mpr (Or.inl hxL))
   have hind : G.IsIndepSet
       ((L.toFinset ∪ J.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V) := by
     intro x hx y hy hxy hadj
@@ -557,9 +563,11 @@ theorem IsSimplicialTrace.isMaximumIndepSet_union [Finite V] [DecidableEq V]
     rcases hx with hxL | ⟨a, haJ, rfl⟩
     · rcases hy with hyL | ⟨b, hbJ, rfl⟩
       · exact hL.isIndepSet hxL hyL hxy hadj
-      · exact b.2 ((G.mem_setClosedNeighborSet {v | v ∈ L} b.1).mpr (Or.inr ⟨x, hxL, hadj⟩))
+      · exact b.property ((G.mem_setClosedNeighborSet {v | v ∈ L} b.val).mpr
+          (Or.inr ⟨x, hxL, hadj⟩))
     · rcases hy with hyL | ⟨b, hbJ, rfl⟩
-      · exact a.2 ((G.mem_setClosedNeighborSet {v | v ∈ L} a.1).mpr (Or.inr ⟨y, hyL, hadj.symm⟩))
+      · exact a.property ((G.mem_setClosedNeighborSet {v | v ∈ L} a.val).mpr
+          (Or.inr ⟨y, hyL, hadj.symm⟩))
       · exact hJ.isIndepSet haJ hbJ (fun hab ↦ hxy (congrArg Subtype.val hab)) hadj
   refine ⟨hind, fun T hT ↦ ?_⟩
   have hTle : T.card ≤ G.indepNum := hT.card_le_indepNum

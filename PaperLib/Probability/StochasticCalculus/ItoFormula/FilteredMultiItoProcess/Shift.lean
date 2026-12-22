@@ -16,36 +16,29 @@ import TauCeti.Probability.Process.StochasticInterval
 /-!
 # Time-Shift Invariance of Filtered Brownian Motions and Multi-Brownian Itô Processes
 
-This module establishes deterministic time-shift (`s ↦ t₀ + s`) invariance for filtrations,
-filtered independent Brownian motions, predictability, local Brownian integrability, localized
-multi-Brownian Itô integrals, and `ProbabilityTheory.IsFilteredMultiItoProcess`, proved
-unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+This module establishes deterministic time-shift (`s ↦ t₀ + s`) invariance relative to the
+shifted filtration `ℱ.comp (monotone_id.const_add t₀)` for filtered independent Brownian
+motions, predictability, local Brownian integrability, localized multi-Brownian Itô integrals, and
+`ProbabilityTheory.IsFilteredMultiItoProcess`, proved unconditionally under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`):
 
-1. **Shifted filtration** (`PaperLib.MeasureTheory.Filtration.timeShift`):
-   `s ↦ ℱ (t₀ + s)` with definitional and evaluation lemmas (`timeShift_def`, `timeShift_apply`).
-2. **Shifted filtered Brownian motions** (`PaperLib.IsFilteredPreBrownianReal.time_shift`,
-   `PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.shift`): the post-`t₀` increment process
-   `(i, s, ω) ↦ B i (t₀ + s) ω - B i t₀ ω` is filtered independent pre-Brownian relative to
-   `timeShift ℱ t₀` under `P`.
-3. **Predictability and square-energy shift invariance**
+1. **Predictability and square-energy shift invariance**
    (`PaperLib.MeasureTheory.IsStronglyPredictable.shift_add`,
    `PaperLib.LocallyBrownianIntegrable.shift_add`, `PaperLib.BrownianIntegrable.shift_add`).
-4. **Additivity of localized Itô integrals and process shift**
+2. **Shifted filtered independent Brownian motions**
+   (`PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.shift`): the post-`t₀` increment process
+   `(i, s, ω) ↦ B i (t₀ + s) ω - B i t₀ ω` is filtered independent pre-Brownian relative to
+   `ℱ.comp (monotone_id.const_add t₀)` under `P`.
+3. **Additivity of localized Itô integrals and process shift**
    (`PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.multiLocalItoIntegral_shift_indist`,
    `PaperLib.ProbabilityTheory.IsFilteredMultiItoProcess.shift`).
-
-## Main definitions
-
-* `PaperLib.MeasureTheory.Filtration.timeShift`: the deterministic time-shifted filtration
-  `s ↦ ℱ (t₀ + s)` (with `timeShift_def` and `timeShift_apply`).
 
 ## Main results
 
 * `PaperLib.MeasureTheory.IsStronglyPredictable.shift_add`,
   `PaperLib.LocallyBrownianIntegrable.shift_add`,
   `PaperLib.BrownianIntegrable.shift_add`.
-* `PaperLib.IsFilteredPreBrownianReal.time_shift`,
-  `PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.shift`.
+* `PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.shift`.
 * `PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.multiLocalItoIntegral_shift_indist`,
   `PaperLib.ProbabilityTheory.IsFilteredMultiItoProcess.shift`.
 
@@ -62,6 +55,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   J. 3 (1951), 55–65 (`doi:10.1017/s0027763000012216`).
 * H. Kunita and S. Watanabe, *On square integrable martingales*, Nagoya Math. J. 30 (1967),
   209–245 (`doi:10.1017/s0027763000012484`).
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,35 +69,13 @@ open scoped NNReal ENNReal Topology
 
 namespace PaperLib
 
-/-! ### 1. Shifted filtrations and predictability/measure-translation helpers -/
-
-namespace MeasureTheory.Filtration
-
-/-- Time-shifted filtration `s ↦ ℱ (t₀ + s)` at a deterministic starting time `t₀ : ℝ≥0`. -/
-@[expose] def timeShift {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ≥0) : Filtration ℝ≥0 mΩ where
-  seq s := ℱ (t₀ + s)
-  mono' _ _ hst := ℱ.mono (add_le_add_right hst t₀)
-  le' s := ℱ.le (t₀ + s)
-
-/-- Function-level unfolding of `PaperLib.MeasureTheory.Filtration.timeShift`. -/
-theorem timeShift_def {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ≥0) :
-    (timeShift ℱ t₀).seq = fun s ↦ ℱ (t₀ + s) := rfl
-
-/-- Pointwise evaluation formula for `PaperLib.MeasureTheory.Filtration.timeShift`. -/
-@[simp, grind =]
-theorem timeShift_apply {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    (ℱ : Filtration ℝ≥0 mΩ) (t₀ s : ℝ≥0) :
-    (timeShift ℱ t₀) s = ℱ (t₀ + s) := rfl
-
-end MeasureTheory.Filtration
+/-! ### 1. Predictability and measure-translation helpers -/
 
 section PrivateShiftHelpers
 
 private lemma measurable_shift_add_predictable {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ≥0) :
-    Measurable[(MeasureTheory.Filtration.timeShift ℱ t₀).predictable, ℱ.predictable]
+    Measurable[(ℱ.comp (monotone_id.const_add t₀)).predictable, ℱ.predictable]
       (fun p : ℝ≥0 × Ω ↦ (t₀ + p.1, p.2)) := by
   rw [measurable_iff_comap_le]
   refine MeasurableSpace.comap_le_iff_le_map.mpr
@@ -113,8 +87,8 @@ private lemma measurable_shift_add_predictable {Ω : Type*} {mΩ : MeasurableSpa
         ext ⟨s, ω⟩
         simp
       rw [hpre]
-      have hA' : MeasurableSet[(MeasureTheory.Filtration.timeShift ℱ 0) ⊥] A := by
-        rw [NNReal.bot_eq_zero, MeasureTheory.Filtration.timeShift_apply, zero_add]
+      have hA' : MeasurableSet[(ℱ.comp (monotone_id.const_add 0)) ⊥] A := by
+        rw [MeasureTheory.Filtration.measurableSet_comp_iff, NNReal.bot_eq_zero, zero_add]
         exact NNReal.bot_eq_zero ▸ hA
       exact measurableSet_predictable_singleton_bot_prod hA'
     · have hpre : (fun p : ℝ≥0 × Ω ↦ (t₀ + p.1, p.2)) ⁻¹' ({(⊥ : ℝ≥0)} ×ˢ A) = ∅ := by
@@ -124,7 +98,7 @@ private lemma measurable_shift_add_predictable {Ω : Type*} {mΩ : MeasurableSpa
         intro hsum _
         exact ht0 (le_bot_iff.mp (le_self_add.trans_eq hsum))
       rw [hpre]
-      exact @MeasurableSet.empty _ (MeasureTheory.Filtration.timeShift ℱ t₀).predictable
+      exact @MeasurableSet.empty _ (ℱ.comp (monotone_id.const_add t₀)).predictable
   · intro i A hA
     rw [MeasurableSpace.map_def]
     rcases lt_or_ge i t₀ with hlt | hge
@@ -141,8 +115,8 @@ private lemma measurable_shift_add_predictable {Ω : Type*} {mΩ : MeasurableSpa
           · exact ⟨hlt.trans_le le_self_add, hω⟩
           · exact ⟨hlt.trans_le le_self_add, hω⟩
       rw [hpre]
-      have hA0 : MeasurableSet[(MeasureTheory.Filtration.timeShift ℱ t₀) 0] A := by
-        rw [MeasureTheory.Filtration.timeShift_apply, add_zero]
+      have hA0 : MeasurableSet[(ℱ.comp (monotone_id.const_add t₀)) 0] A := by
+        rw [MeasureTheory.Filtration.measurableSet_comp_iff, id_eq, add_zero]
         exact ℱ.mono hlt.le _ hA
       exact (measurableSet_predictable_singleton_bot_prod hA0).union
         (measurableSet_predictable_Ioi_prod hA0)
@@ -155,8 +129,8 @@ private lemma measurable_shift_add_predictable {Ω : Type*} {mΩ : MeasurableSpa
         · rintro ⟨h1, h2⟩
           exact ⟨(tsub_lt_iff_left hge).mp h1, h2⟩
       rw [hpre]
-      have hAi : MeasurableSet[(MeasureTheory.Filtration.timeShift ℱ t₀) (i - t₀)] A := by
-        rw [MeasureTheory.Filtration.timeShift_apply, add_tsub_cancel_of_le hge]
+      have hAi : MeasurableSet[(ℱ.comp (monotone_id.const_add t₀)) (i - t₀)] A := by
+        rw [MeasureTheory.Filtration.measurableSet_comp_iff, id_eq, add_tsub_cancel_of_le hge]
         exact hA
       exact measurableSet_predictable_Ioi_prod hAi
 
@@ -250,11 +224,11 @@ end PrivateShiftHelpers
 namespace MeasureTheory.IsStronglyPredictable
 
 /-- Shifting a strongly predictable process by a deterministic time `t₀ : ℝ≥0` yields a process
-strongly predictable relative to `PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀`. -/
+strongly predictable relative to `ℱ.comp (monotone_id.const_add t₀)`. -/
 theorem shift_add {Ω E : Type*} {mΩ : MeasurableSpace Ω} [TopologicalSpace E]
     {ℱ : Filtration ℝ≥0 mΩ} {H : ℝ≥0 → Ω → E}
     (hH : IsStronglyPredictable ℱ H) (t₀ : ℝ≥0) :
-    IsStronglyPredictable (Filtration.timeShift ℱ t₀) (fun s ω ↦ H (t₀ + s) ω) :=
+    IsStronglyPredictable (ℱ.comp (monotone_id.const_add t₀)) (fun s ω ↦ H (t₀ + s) ω) :=
   hH.comp_measurable (measurable_shift_add_predictable ℱ t₀)
 
 end MeasureTheory.IsStronglyPredictable
@@ -262,109 +236,64 @@ end MeasureTheory.IsStronglyPredictable
 namespace LocallyBrownianIntegrable
 
 /-- Shifting a `LocallyBrownianIntegrable` process by `t₀ : ℝ≥0` preserves local Brownian
-integrability relative to `PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀`. -/
+integrability relative to `ℱ.comp (monotone_id.const_add t₀)`. -/
 theorem shift_add {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {H : ℝ≥0 → Ω → ℝ}
     (hH : LocallyBrownianIntegrable ℱ P H) (t₀ : ℝ≥0) :
-    LocallyBrownianIntegrable (MeasureTheory.Filtration.timeShift ℱ t₀) P
+    LocallyBrownianIntegrable (ℱ.comp (monotone_id.const_add t₀)) P
       (fun s ω ↦ H (t₀ + s) ω) := by
   have hpred := MeasureTheory.IsStronglyPredictable.shift_add hH.isStronglyPredictable t₀
   refine ⟨hpred, hH.ae_memLp.mono fun ω hω T ↦ ?_⟩
-  rw [MemLp, NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem := hω (t₀ + T)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmem
-  have heq : eLpNorm (fun s ↦ H (t₀ + s) ω) 2 (nnvolume.restrict (Ioc 0 T)) =
-      eLpNorm (fun u ↦ H u ω) 2 ((nnvolume.restrict (Ioc 0 T)).map (fun s ↦ t₀ + s)) := by
-    symm
-    exact eLpNorm_map_measure (hmem.aestronglyMeasurable.mono_measure (by
-      rw [map_add_left_nnvolume_restrict_Ioc]
-      exact Measure.restrict_mono (Ioc_subset_Ioc_left zero_le) le_rfl))
-      (measurableEmbedding_add_left_nnreal t₀).measurable.aemeasurable
-  rw [heq, map_add_left_nnvolume_restrict_Ioc]
-  exact (eLpNorm_mono_measure _ (Measure.restrict_mono (Ioc_subset_Ioc_left zero_le)
-    le_rfl)).trans_lt hmem.eLpNorm_lt_top
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmem
+  have hmono : MemLp (fun u ↦ H u ω) 2 ((nnvolume.restrict (Ioc 0 T)).map (fun s ↦ t₀ + s)) := by
+    rw [map_add_left_nnvolume_restrict_Ioc]
+    exact hmem.mono_measure (Measure.restrict_mono (Ioc_subset_Ioc_left zero_le) le_rfl)
+  exact (memLp_map_measure_iff hmono.aestronglyMeasurable
+    (measurableEmbedding_add_left_nnreal t₀).measurable.aemeasurable).mp hmono
 
 end LocallyBrownianIntegrable
 
 namespace BrownianIntegrable
 
 /-- Shifting a `BrownianIntegrable` process by `t₀ : ℝ≥0` preserves Brownian integrability
-relative to `PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀`. -/
+relative to `ℱ.comp (monotone_id.const_add t₀)`. -/
 theorem shift_add {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [SFinite P] {H : ℝ≥0 → Ω → ℝ}
     (hH : BrownianIntegrable ℱ P H) (t₀ : ℝ≥0) :
-    BrownianIntegrable (MeasureTheory.Filtration.timeShift ℱ t₀) P (fun s ω ↦ H (t₀ + s) ω) := by
+    BrownianIntegrable (ℱ.comp (monotone_id.const_add t₀)) P (fun s ω ↦ H (t₀ + s) ω) := by
   have hpred := MeasureTheory.IsStronglyPredictable.shift_add hH.isStronglyPredictable t₀
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [MemLp, NNReal.comap_volume_restrict_Ioc, ← Probability.timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
   have hmem := hH.memLp (t₀ + T)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmem
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmem
   let φ : ℝ≥0 × Ω → ℝ≥0 × Ω := fun p ↦ (t₀ + p.1, p.2)
   have hφ_meas : Measurable φ :=
     ((measurableEmbedding_add_left_nnreal t₀).measurable.comp measurable_fst).prodMk measurable_snd
-  have hmap_prod : ((Probability.timeMeasure T).prod P).map φ =
-      (nnvolume.restrict (Ioc t₀ (t₀ + T))).prod P :=
-    map_prod_add_left_timeMeasure P t₀ T
-  have hle_prod : (nnvolume.restrict (Ioc t₀ (t₀ + T))).prod P ≤
-      (nnvolume.restrict (Ioc 0 (t₀ + T))).prod P :=
-    Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioc_left zero_le) le_rfl) le_rfl
-  have heq : eLpNorm (Function.uncurry fun s ω ↦ H (t₀ + s) ω) 2
-      ((Probability.timeMeasure T).prod P) =
-      eLpNorm (Function.uncurry H) 2 (((Probability.timeMeasure T).prod P).map φ) := by
-    symm
-    exact eLpNorm_map_measure (hmem.aestronglyMeasurable.mono_measure (hmap_prod ▸ hle_prod))
-      hφ_meas.aemeasurable
-  rw [heq, hmap_prod]
-  exact (eLpNorm_mono_measure _ hle_prod).trans_lt hmem.eLpNorm_lt_top
+  have hmono : MemLp (Function.uncurry H) 2 (((Probability.timeMeasure T).prod P).map φ) := by
+    rw [map_prod_add_left_timeMeasure]
+    exact hmem.mono_measure (Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioc_left zero_le)
+      le_rfl) le_rfl)
+  exact (memLp_map_measure_iff hmono.aestronglyMeasurable hφ_meas.aemeasurable).mp hmono
 
 end BrownianIntegrable
 
 /-! ### 3. Shifted filtered Brownian motions and localized Itô integrals -/
 
-namespace IsFilteredPreBrownianReal
-
-/-- Shifting a one-dimensional filtered pre-Brownian motion `W` by `t₀ : ℝ≥0` yields a filtered
-pre-Brownian motion `s ↦ W (t₀ + s) - W t₀` relative to
-`PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀`. -/
-theorem time_shift {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ} {P : Measure Ω}
-    (hW : IsFilteredPreBrownianReal ℱ W P) (t₀ : ℝ≥0) :
-    IsFilteredPreBrownianReal (MeasureTheory.Filtration.timeShift ℱ t₀)
-      (fun s ω ↦ W (t₀ + s) ω - W t₀ ω) P := by
-  have hadp : Adapted (MeasureTheory.Filtration.timeShift ℱ t₀)
-      (fun s ω ↦ W (t₀ + s) ω - W t₀ ω) := fun s ↦ by
-    rw [MeasureTheory.Filtration.timeShift_apply]
-    exact (hW.adapted (t₀ + s)).sub ((hW.adapted t₀).mono (ℱ.mono le_self_add) le_rfl)
-  have hsub (s t : ℝ≥0) :
-      (fun ω ↦ W (t₀ + t) ω - W t₀ ω) - (fun ω ↦ W (t₀ + s) ω - W t₀ ω) =
-        W (t₀ + t) - W (t₀ + s) := by
-    ext ω
-    simp only [Pi.sub_apply]
-    ring
-  refine hadp.isFilteredPreBrownianReal (.of_forall fun ω ↦ by simp) (fun s t hst ↦ ?_)
-    (fun s t hst ↦ ?_)
-  · rw [hsub s t]
-    simpa only [add_tsub_add_eq_tsub_left] using hW.hasLaw_sub_of_le (add_le_add_right hst t₀)
-  · rw [hsub s t, MeasureTheory.Filtration.timeShift_apply]
-    exact hW.indep_sub (add_le_add_right hst t₀)
-
-end IsFilteredPreBrownianReal
-
 namespace ProbabilityTheory
 
 /-- Shifting a filtered independent pre-Brownian family `B` by a deterministic time `t₀ : ℝ≥0`
 yields a filtered independent pre-Brownian family `(i, s, ω) ↦ B i (t₀ + s) ω - B i t₀ ω`
-relative to `PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀`. -/
+relative to `ℱ.comp (monotone_id.const_add t₀)`. -/
 theorem IsFilteredIndepPreBrownian.shift {ι Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {B : ι → ℝ≥0 → Ω → ℝ} {P : Measure Ω}
     (hB : IsFilteredIndepPreBrownian ℱ B P) (t₀ : ℝ≥0) :
-    IsFilteredIndepPreBrownian (MeasureTheory.Filtration.timeShift ℱ t₀)
+    IsFilteredIndepPreBrownian (ℱ.comp (monotone_id.const_add t₀))
       (fun i s ω ↦ B i (t₀ + s) ω - B i t₀ ω) P := by
   refine ⟨hB.isProbabilityMeasure,
-    fun i ↦ (IsFilteredPreBrownianReal.time_shift
-      (hB.coord_isFilteredPreBrownianReal i) t₀).toIsPreBrownianReal,
-    fun i ↦ (IsFilteredPreBrownianReal.time_shift
-      (hB.coord_isFilteredPreBrownianReal i) t₀).adapted, fun s t hst ↦ ?_⟩
+    fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).shift t₀).toIsPreBrownianReal,
+    fun i ↦ ((hB.coord_isFilteredPreBrownianReal i).shift t₀).adapted, fun s t hst ↦ ?_⟩
   have hsub : (fun i ω ↦ (B i (t₀ + t) ω - B i t₀ ω) - (B i (t₀ + s) ω - B i t₀ ω)) =
       fun i ω ↦ B i (t₀ + t) ω - B i (t₀ + s) ω := by
     ext i ω
@@ -373,7 +302,7 @@ theorem IsFilteredIndepPreBrownian.shift {ι Ω : Type*} {mΩ : MeasurableSpace 
       fun ω i ↦ B i (t₀ + t) ω - B i (t₀ + s) ω := by
     ext ω i
     ring
-  rw [hsub, hsub', MeasureTheory.Filtration.timeShift_apply]
+  rw [hsub, hsub', MeasureTheory.Filtration.comp_apply]
   exact hB.2.2.2 (add_le_add_right hst t₀)
 
 section ShiftIntegralHelpers
@@ -411,15 +340,15 @@ private lemma itoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     {G : ℝ≥0 → Ω → ℝ} (hG : BrownianIntegrable ℱ P G) (t₀ : ℝ≥0) :
-    (IsFilteredPreBrownianReal.time_shift hW t₀).itoIntegral (fun s ω ↦ G (t₀ + s) ω) ≡ᵐ[P]
+    (hW.shift t₀).itoIntegral (fun s ω ↦ G (t₀ + s) ω) ≡ᵐ[P]
       fun t ω ↦ hW.itoIntegral G (t₀ + t) ω - hW.itoIntegral G t₀ ω := by
   have hprob := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hW' := IsFilteredPreBrownianReal.time_shift hW t₀
+  let hW' := hW.shift t₀
   let W' : ℝ≥0 → Ω → ℝ := fun s ω ↦ W (t₀ + s) ω - W t₀ ω
   have hc' : ∀ᵐ ω ∂P, Continuous (fun s ↦ W' s ω) :=
     hc.mono fun _ hω ↦ (hω.comp (continuous_const.add continuous_id)).sub continuous_const
   let G' : ℝ≥0 → Ω → ℝ := fun s ω ↦ G (t₀ + s) ω
-  have hG' : BrownianIntegrable (MeasureTheory.Filtration.timeShift ℱ t₀) P G' :=
+  have hG' : BrownianIntegrable (ℱ.comp (monotone_id.const_add t₀)) P G' :=
     BrownianIntegrable.shift_add hG t₀
   -- Step 1: Split `G` at `t₀` into pre-`t₀` and post-`t₀` parts.
   let G_before : ℝ≥0 → Ω → ℝ := fun u ω ↦ if u ≤ t₀ then G u ω else 0
@@ -443,12 +372,12 @@ private lemma itoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace Ω}
   let τ' (m j : ℕ) : ℝ≥0 := t₀ + τ m j
   have hτ' (m : ℕ) : MonotoneOn (τ' m) (Iic (n m)) := fun i hi j hj hij ↦
     add_le_add_right ((hτ m).monotoneOn hi hj hij) t₀
-  have ha' (m j : ℕ) (hj : j < n m) : StronglyMeasurable[ℱ (τ' m j)] (a m j) := by
-    change StronglyMeasurable[(MeasureTheory.Filtration.timeShift ℱ t₀) (τ m j)] (a m j)
-    exact ha m j hj
+  have ha' (m j : ℕ) (hj : j < n m) : StronglyMeasurable[ℱ (τ' m j)] (a m j) :=
+    (MeasureTheory.Filtration.stronglyMeasurable_comp_iff ℱ (monotone_id.const_add t₀) (τ m j)).mp
+      (ha m j hj)
   have ha₂ (m j : ℕ) (hj : j < n m) : MemLp (a m j) 2 P :=
     MemLp.of_bound
-      ((ha m j hj).mono ((MeasureTheory.Filtration.timeShift ℱ t₀).le _)).aestronglyMeasurable
+      ((ha m j hj).mono ((ℱ.comp (monotone_id.const_add t₀)).le _)).aestronglyMeasurable
       (C m) (.of_forall fun ω ↦ hb m j hj ω)
   have herr_after : Tendsto (fun m ↦ eLpNorm (fun p : ℝ≥0 × Ω ↦
       simpleHolding (τ' m) (n m) (a m) p.1 p.2 - G_after p.1 p.2) 2
@@ -531,15 +460,15 @@ private lemma localItoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace 
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     {H : ℝ≥0 → Ω → ℝ} (hH : LocallyBrownianIntegrable ℱ P H) (t₀ : ℝ≥0) :
-    (IsFilteredPreBrownianReal.time_shift hW t₀).localItoIntegral (fun s ω ↦ H (t₀ + s) ω) ≡ᵐ[P]
+    (hW.shift t₀).localItoIntegral (fun s ω ↦ H (t₀ + s) ω) ≡ᵐ[P]
       fun t ω ↦ hW.localItoIntegral H (t₀ + t) ω - hW.localItoIntegral H t₀ ω := by
   have hprob := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hW' := IsFilteredPreBrownianReal.time_shift hW t₀
+  let hW' := hW.shift t₀
   let W' : ℝ≥0 → Ω → ℝ := fun s ω ↦ W (t₀ + s) ω - W t₀ ω
   have hc' : ∀ᵐ ω ∂P, Continuous (fun s ↦ W' s ω) :=
     hc.mono fun _ hω ↦ (hω.comp (continuous_const.add continuous_id)).sub continuous_const
   let H' : ℝ≥0 → Ω → ℝ := fun s ω ↦ H (t₀ + s) ω
-  have hH' : LocallyBrownianIntegrable (MeasureTheory.Filtration.timeShift ℱ t₀) P H' :=
+  have hH' : LocallyBrownianIntegrable (ℱ.comp (monotone_id.const_add t₀)) P H' :=
     LocallyBrownianIntegrable.shift_add hH t₀
   have hcont_rhs : ∀ᵐ ω ∂P, Continuous (fun t ↦ hW.localItoIntegral H (t₀ + t) ω -
       hW.localItoIntegral H t₀ ω) :=
@@ -547,10 +476,11 @@ private lemma localItoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace 
       (hω.comp (continuous_const.add continuous_id)).sub continuous_const
   rw [indist_iff_forall_ae_eq (hW'.ae_continuous_localItoIntegral hc' hH') hcont_rhs]
   intro t
-  -- Step 1: Shift the localizing sequence `τ` to `σ n = τ n - t₀` on `timeShift ℱ t₀`.
+  -- Step 1: Shift the localizing sequence `τ` to `σ n = τ n - t₀` on
+  -- `ℱ.comp (monotone_id.const_add t₀)`.
   obtain ⟨τ, hτ_loc, -, -, hτ_bi⟩ := hH.exists_isLocalizingSequence_brownianIntegrable
   let σ (n : ℕ) (ω : Ω) : WithTop ℝ≥0 := WithTop.map (fun u ↦ u - t₀) (τ n ω)
-  have hσ_st (n : ℕ) : IsStoppingTime (MeasureTheory.Filtration.timeShift ℱ t₀) (σ n) := by
+  have hσ_st (n : ℕ) : IsStoppingTime (ℱ.comp (monotone_id.const_add t₀)) (σ n) := by
     intro s
     have heq : {ω | σ n ω ≤ (s : WithTop ℝ≥0)} =
         {ω | τ n ω ≤ ((t₀ + s : ℝ≥0) : WithTop ℝ≥0)} := by
@@ -563,7 +493,7 @@ private lemma localItoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace 
       · have hu : ((τ n ω).untop htop : WithTop ℝ≥0) = τ n ω := WithTop.coe_untop _ htop
         rw [← hu, WithTop.map_coe, WithTop.coe_le_coe, WithTop.coe_le_coe]
         exact tsub_le_iff_left
-    rw [heq, MeasureTheory.Filtration.timeShift_apply]
+    rw [heq, MeasureTheory.Filtration.comp_apply]
     exact (hτ_loc.isStoppingTime n) (t₀ + s)
   -- Step 2: Compare stopped integrands `H'σ n` and shifted `Hτ n` on `(0, T] × Ω`.
   let Hτ (n : ℕ) (u : ℝ≥0) (ω : Ω) : ℝ :=
@@ -593,10 +523,11 @@ private lemma localItoIntegral_shift_indist {Ω : Type*} {mΩ : MeasurableSpace 
     filter_upwards [ae_mem_Ioc_timeMeasure_prod P T] with ⟨s, ω⟩ hs
     exact hH'σ_eq_pos n hs.1 ω
   have hH'σ_bi (n : ℕ) :
-      BrownianIntegrable (MeasureTheory.Filtration.timeShift ℱ t₀) P (H'σ n) := by
+      BrownianIntegrable (ℱ.comp (monotone_id.const_add t₀)) P (H'σ n) := by
     refine (BrownianIntegrable.shift_add (hτ_bi n) t₀).congr
       (hH'.isStronglyPredictable.ite_le (hσ_st n)) fun T ↦ ?_
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using (hH'σ_ae n T).symm
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def, Hτ]
+      using (hH'σ_ae n T).symm
   -- Step 3: Paste the stopped Brownian Itô-integral identities above `t₀ + t < τ n ω`.
   filter_upwards [hτ_loc.tendsto_top,
     ae_all_iff.mpr fun n ↦ (hW'.stoppedProcess_localItoIntegral_eq_itoIntegral_indist hc' hH'
@@ -659,15 +590,14 @@ theorem IsFilteredIndepPreBrownian.multiLocalItoIntegral_shift_indist
 
 /-- **Time-shift invariance of `IsFilteredMultiItoProcess`**: shifting a filtered multi-Brownian
 Itô process `(X, X₀, a, b)` by a deterministic starting time `t₀ : ℝ≥0` produces an
-`IsFilteredMultiItoProcess` on the shifted filtration
-`PaperLib.MeasureTheory.Filtration.timeShift ℱ t₀` driven by the post-`t₀`
-Brownian increments `s ↦ B i (t₀ + s) - B i t₀`, with initial value `X t₀`, drift
-`s ↦ a (t₀ + s)`, and diffusions `i s ↦ b i (t₀ + s)`. -/
+`IsFilteredMultiItoProcess` on the shifted filtration `ℱ.comp (monotone_id.const_add t₀)`
+driven by the post-`t₀` Brownian increments `s ↦ B i (t₀ + s) - B i t₀`, with initial value `X t₀`,
+drift `s ↦ a (t₀ + s)`, and diffusions `i s ↦ b i (t₀ + s)`. -/
 theorem IsFilteredMultiItoProcess.shift {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {B : ι → ℝ≥0 → Ω → ℝ} {P : Measure Ω}
     {X : ℝ≥0 → Ω → ℝ} {X₀ : Ω → ℝ} {a : ℝ≥0 → Ω → ℝ} {b : ι → ℝ≥0 → Ω → ℝ}
     (hX : IsFilteredMultiItoProcess ℱ B P X X₀ a b) (t₀ : ℝ≥0) :
-    IsFilteredMultiItoProcess (MeasureTheory.Filtration.timeShift ℱ t₀)
+    IsFilteredMultiItoProcess (ℱ.comp (monotone_id.const_add t₀))
       (fun i s ω ↦ B i (t₀ + s) ω - B i t₀ ω) P
       (fun s ω ↦ X (t₀ + s) ω) (X t₀) (fun s ω ↦ a (t₀ + s) ω)
       (fun i s ω ↦ b i (t₀ + s) ω) := by

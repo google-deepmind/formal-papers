@@ -420,10 +420,10 @@ theorem IsCylindricalHSWienerIntegral.ae_forall_eq
     ∀ᵐ ω ∂P, ∀ t ≤ T, I₁ t ω = I₂ t ω := by
   have : Nonempty (Set.Iic T) := ⟨⟨T, le_rfl⟩⟩
   obtain ⟨q, hq_dense⟩ := TopologicalSpace.exists_dense_seq (Set.Iic T)
-  have hq_ae : ∀ᵐ ω ∂P, ∀ k : ℕ, I₁ (q k).1 ω = I₂ (q k).1 ω :=
-    ae_all_iff.mpr fun k ↦ hI₁.ae_eq_eval hβ hI₂ (q k).2
+  have hq_ae : ∀ᵐ ω ∂P, ∀ k : ℕ, I₁ (q k).val ω = I₂ (q k).val ω :=
+    ae_all_iff.mpr fun k ↦ hI₁.ae_eq_eval hβ hI₂ (q k).property
   filter_upwards [hq_ae] with ω hω t ht
-  have heq : (fun s : Set.Iic T ↦ I₁ s.1 ω) = fun s : Set.Iic T ↦ I₂ s.1 ω :=
+  have heq : (fun s : Set.Iic T ↦ I₁ s.val ω) = fun s : Set.Iic T ↦ I₂ s.val ω :=
     hq_dense.equalizer (hI₁.hasContinuousSupMoment.continuousOn_path ω).domRestrict
       (hI₂.hasContinuousSupMoment.continuousOn_path ω).domRestrict
       (funext fun k ↦ hω k)

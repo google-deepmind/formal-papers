@@ -312,7 +312,7 @@ private theorem exists_uniform_tail_bound
         (Ep (ω₁ + ω₂ - 2 * (I * (s : ℂ))) * En (ω₁ + ω₂ + 2 * (I * (s : ℂ)))) =
       Real.exp (2 * π * s * ((2 * (ε : ℂ) + 2 * w₀ - (ω₁ + ω₂)) / (ω₁ * ω₂)).re) := by
     dsimp only [Ep, En]
-    simp only [← norm_mul, ← Complex.exp_add, ← norm_pow, ← Complex.exp_nat_mul]
+    simp only [← norm_mul, ← Complex.exp_add, ← norm_pow, ← exp_natCast_mul]
     rw [show (2 : ℕ) = (2 : ℂ) by rfl, bernoulliTwoTwo_pinch_exponent hne.1 hne.2 w₀ ε s,
       Complex.norm_exp, Complex.re_ofReal_mul]
   have hre_le : ((2 * (ε : ℂ) + 2 * w₀ - (ω₁ + ω₂)) / (ω₁ * ω₂)).re ≤ -lam := by

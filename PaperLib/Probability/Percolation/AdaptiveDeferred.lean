@@ -161,7 +161,7 @@ private theorem map_restrict_eq_smul_pi {Ω ι : Type*} {α : ι → Type*}
       fun h ⟨i, hi⟩ ↦ by simpa only [B, hi, ↓reduceDIte] using h i hi⟩
   have hprod : ∏ i : F, ν i (C i) = ∏ i ∈ F, ν i (B i) := by
     rw [← Finset.prod_attach F (fun i ↦ ν i (B i))]
-    exact Finset.prod_congr rfl fun i _ ↦ by simp only [B, i.2, ↓reduceDIte]
+    exact Finset.prod_congr rfl fun i _ ↦ by simp only [B, i.property, ↓reduceDIte]
   rw [Measure.map_apply hZF (MeasurableSet.univ_pi hC),
     Measure.restrict_apply (hZF (MeasurableSet.univ_pi hC)),
     hpre, Set.inter_comm, hrect B hB, hprod]
@@ -190,10 +190,10 @@ private theorem pi_eq_of_measure_inter_rect {Ω J : Type*} {β : J → Type*}
   have hY_meas : Measurable (fun ω j ↦ Y j ω) := measurable_pi_iff.mpr hY
   have hmap : P.map (fun ω j ↦ Y j ω) = Measure.infinitePi ν := by
     refine Measure.eq_infinitePi ν fun F C hC ↦ ?_
-    rw [Measure.map_apply hY_meas (MeasurableSet.pi F.countable_toSet fun j _ ↦ hC j),
+    rw [Measure.map_apply hY_meas (MeasurableSet.pi F.countable_toSet fun j hj ↦ hC j hj),
       show (fun ω j ↦ Y j ω) ⁻¹' Set.pi (F : Set J) C = univ ∩ {ω | ∀ j ∈ F, Y j ω ∈ C j} by
         ext; simp [Set.mem_pi],
-      hrect univ MeasurableSet.univ F C (fun j _ ↦ hC j), measure_univ, one_mul]
+      hrect univ MeasurableSet.univ F C (fun j hj ↦ hC j hj), measure_univ, one_mul]
   refine ⟨hmap, (indep_iff_forall_indepSet P).mpr fun t₁ t₂ ht₁ ⟨S, hS, hpre⟩ ↦ ?_⟩
   subst hpre
   let μ₁ : Measure (∀ j, β j) := (P.restrict t₁).map (fun ω j ↦ Y j ω)
@@ -1044,8 +1044,10 @@ theorem completedProductLaw_iSup {m₀ mΩ : MeasurableSpace Ω}
           exact ⟨N, fun n hn ↦ ⟨fun _ ↦ hj, fun _ ↦ hA_mono hn p.1 hN⟩⟩
         · exact ⟨0, fun n _ ↦ ⟨fun h ↦ (hj (Set.mem_iUnion.mpr ⟨n, h⟩)).elim, fun h ↦ (hj h).elim⟩⟩
       choose N hN using hfin
-      refine eventually_atTop.mpr ⟨F.attach.sup (fun j ↦ N j.1 j.2), fun n hn j hj ↦ hN j hj n
-        (le_trans (Finset.le_sup (f := fun j : F ↦ N j.1 j.2) (Finset.mem_attach F ⟨j, hj⟩)) hn)⟩
+      refine eventually_atTop.mpr ⟨F.attach.sup (fun j ↦ N j.val j.property),
+        fun n hn j hj ↦ hN j hj n
+        (le_trans (Finset.le_sup (f :=
+          fun j : F ↦ N j.val j.property) (Finset.mem_attach F ⟨j, hj⟩)) hn)⟩
     refine tendsto_const_nhds.congr' (hev.mono fun n hn ↦ ?_)
     have hiff : p ∈ R n ↔ p ∈ R_inf := by
       refine and_congr_right fun _ ↦ forall₂_congr fun j hj ↦ ?_

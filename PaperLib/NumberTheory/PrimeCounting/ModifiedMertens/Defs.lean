@@ -82,6 +82,8 @@ asymptotic inequality, and Robin's explicit inequality:
   (annotated by J.-L. Nicolas and G. Robin, Ramanujan J. **1** (1997), 119–153).
 - G. Robin, *Grandes valeurs de la fonction somme des diviseurs et hypothèse de Riemann*,
   J. Math. Pures Appl. (9) **63** (1984), no. 2, 187–213.
+* Gennadiy Kalyabin, *Remainder in the Modified Mertens Formula and Ramanujan Inequality*,
+  arXiv:2201.02663 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -761,7 +763,7 @@ private lemma abundancyIndex_lt_and_theta_le_of_two_le {n : ℕ} (hn : 2 ≤ n) 
       Finset.prod_image fun _ _ _ _ h ↦ Nat.nth_injective Nat.infinite_setOfPred_prime h,
       ← Fin.prod_univ_eq_prod_range]
     exact Finset.prod_le_prod₀
-      (fun i _ ↦ (zero_lt_one.trans (one_lt_prime_div_pred (hs_pr (e i) (e i).2))).le)
+      (fun i _ ↦ (zero_lt_one.trans (one_lt_prime_div_pred (hs_pr (e i) (e i).property))).le)
       fun i _ ↦ nat_div_pred_le (Nat.prime_nth_prime i.val).two_le (hnth_le i)
   have hprod_nat : (∏ j ∈ Finset.range (m + 1), Nat.nth Nat.Prime j) ≤ n := by
     have hdvd : (∏ q ∈ s, q) ∣ n := prod_primeFactors_dvd n

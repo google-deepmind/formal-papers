@@ -62,6 +62,9 @@ cofinite subsemigroup of `dℕ`, or a cofinite subsemigroup of `-dℕ` (for a un
 
 * A. Assi and P. A. García-Sánchez, *Numerical semigroups and applications* (2014), §1.
 * J. C. Rosales and P. A. García-Sánchez, *Numerical Semigroups* (2009), Chapters 1–2.
+* Ashley Clayton, Catherine Reilly, Nik Ruškuc, *A characterisation of semigroups with only
+  countably many subdirect products with $\mathbb{Z}$*, arXiv:2404.18122 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace AddSubsemigroup
@@ -923,7 +926,7 @@ example :
     intro x hx
     rw [SetLike.mem_coe, mem_closure_pair] at hx
     rcases hx with ⟨m, n, _, rfl⟩
-    exact ⟨m + 2 * n, by simp [smul_eq_mul]; ring⟩
+    exact ⟨m + 2 * n, by simp; ring⟩
   have hfin : (Set.range (fun n : ℕ ↦ 2 * n) \ (closure ({2, 4} : Set ℕ) : Set ℕ)).Finite := by
     refine (Set.finite_singleton 0).subset ?_
     rintro x ⟨⟨n, rfl⟩, hx⟩
@@ -932,7 +935,7 @@ example :
     · exfalso
       apply hx
       rw [SetLike.mem_coe, mem_closure_pair]
-      exact ⟨n + 1, 0, by omega, by simp [smul_eq_mul]; ring⟩
+      exact ⟨n + 1, 0, by omega, by simp; ring⟩
   have hgcd : Nat.setGcd (closure ({2, 4} : Set ℕ) : Set ℕ) = 2 := by
     refine (eq_nat_setGcd_of_subset_range_mul_of_finite_sdiff (by decide) hsub hfin).symm
   refine ⟨fun h ↦ ?_, fun h ↦ ?_, hfin, isAddFG_nat _⟩

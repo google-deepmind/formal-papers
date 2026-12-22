@@ -39,6 +39,11 @@ antidifference operators on polynomial rings, following:
 - `Polynomial.ratScaleDiv`, `Polynomial.IsInPositiveAntidiffCone`,
   `Polynomial.eq_top_of_one_mem_of_discreteAntidiff_mem`: positive-cone obstruction and signed
   additive-subgroup generation of $\mathbb{Q}[X]$
+
+## References
+
+* A. David Christopher, M. Davamani Christober, *On asymptotic formula of the partition function
+  $p_A(n)$*, arXiv:2509.17193 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ theorem bernoulliAntidiffMonomial_def (n : ℕ) :
 
 /-- At degree $0$, the monomial discrete antidifference $\Sigma(1)$ equals $X$. -/
 @[simp, grind =] theorem bernoulliAntidiffMonomial_zero : bernoulliAntidiffMonomial 0 = X := by
-  simp [bernoulliAntidiffMonomial_eq, _root_.bernoulli_one, div_eq_mul_inv]
+  simp [bernoulliAntidiffMonomial_eq, _root_.bernoulli_one]
 
 /-- Every monomial discrete antidifference $\Sigma(X^n)$ vanishes at $0$. -/
 @[simp, grind =] theorem eval_zero_bernoulliAntidiffMonomial (n : ℕ) :

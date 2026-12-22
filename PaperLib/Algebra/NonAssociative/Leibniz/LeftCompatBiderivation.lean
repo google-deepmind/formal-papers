@@ -36,6 +36,12 @@ two-sided ideal direct sums with 1-dimensional derived center.
   `RightLeibnizEquiv.leftCompatBiderivLeibnizEquiv`.
 - `RightLeibnizAlgebra.IsTwoSidedIdeal`,
   `RightLeibnizAlgebra.eq_bot_or_eq_top_of_ideal_decomp_of_finrank_center`.
+
+## References
+
+* Ahmed Zahari Abdou, Bouzid Mosbahi, *Computational Methods for Biderivations of 4-dimensional
+  nilpotent complex leibniz algebras*, arXiv:2501.10887 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -69,7 +75,7 @@ variable (R A) in
 `derivationSubmodule R A`. -/
 def equivSubmodule : RightLeibnizDerivation R A ≃ₗ[R] derivationSubmodule R A where
   toFun D := ⟨D, D.leibniz'⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := ext fun _ ↦ rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
@@ -79,10 +85,10 @@ def equivSubmodule : RightLeibnizDerivation R A ≃ₗ[R] derivationSubmodule R 
     ((equivSubmodule R A D : derivationSubmodule R A) : A →ₗ[R] A) = D := rfl
 
 @[simp] theorem toLinearMap_equivSubmodule_symm (f : derivationSubmodule R A) :
-    (((equivSubmodule R A).symm f : RightLeibnizDerivation R A) : A →ₗ[R] A) = f.1 := rfl
+    (((equivSubmodule R A).symm f : RightLeibnizDerivation R A) : A →ₗ[R] A) = f.val := rfl
 
 @[simp] theorem equivSubmodule_symm_apply (f : derivationSubmodule R A) (x : A) :
-    (equivSubmodule R A).symm f x = f.1 x := rfl
+    (equivSubmodule R A).symm f x = f.val x := rfl
 
 /-- Over a Lie algebra `L`, `RightLeibnizDerivation R L` is Lie-isomorphic to Mathlib's
 `LieDerivation R L L`. -/
@@ -262,7 +268,7 @@ variable (R A) in
 def equivSubmodule :
     RightLeibnizRightSlotAntiDerivation R A ≃ₗ[R] antiDerivationSubmodule R A where
   toFun D := ⟨D, D.antideriv'⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := ext fun _ ↦ rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
@@ -273,10 +279,10 @@ def equivSubmodule :
 
 @[simp] theorem toLinearMap_equivSubmodule_symm (f : antiDerivationSubmodule R A) :
     (((equivSubmodule R A).symm f : RightLeibnizRightSlotAntiDerivation R A) : A →ₗ[R] A) =
-      f.1 := rfl
+      f.val := rfl
 
 @[simp] theorem equivSubmodule_symm_apply (f : antiDerivationSubmodule R A) (x : A) :
-    (equivSubmodule R A).symm f x = f.1 x := rfl
+    (equivSubmodule R A).symm f x = f.val x := rfl
 
 /-- Over a Lie algebra `L`, `RightLeibnizRightSlotAntiDerivation R L` is linearly equivalent to
 Mathlib's `LieDerivation R L L`. -/
@@ -562,7 +568,7 @@ variable (R A) in
 def equivSubmodule :
     RightLeibnizLeftCompatBiderivation R A ≃ₗ[R] biderivationSubmodule R A where
   toFun b := ⟨toLinearPair R A b, b.toDeriv.leibniz', b.toAntiDeriv.antideriv', b.compat⟩
-  invFun p := ⟨⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2.1⟩, p.2.2.2⟩
+  invFun p := ⟨⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2.1⟩, p.property.2.2⟩
   left_inv _ := rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
@@ -573,16 +579,16 @@ def equivSubmodule :
       ((b.toDeriv : A →ₗ[R] A), (b.toAntiDeriv : A →ₗ[R] A)) := rfl
 
 @[simp] theorem coe_toDeriv_equivSubmodule_symm (p : biderivationSubmodule R A) :
-    (((equivSubmodule R A).symm p).toDeriv : A →ₗ[R] A) = p.1.1 := rfl
+    (((equivSubmodule R A).symm p).toDeriv : A →ₗ[R] A) = p.val.1 := rfl
 
 @[simp] theorem coe_toAntiDeriv_equivSubmodule_symm (p : biderivationSubmodule R A) :
-    (((equivSubmodule R A).symm p).toAntiDeriv : A →ₗ[R] A) = p.1.2 := rfl
+    (((equivSubmodule R A).symm p).toAntiDeriv : A →ₗ[R] A) = p.val.2 := rfl
 
 @[simp] theorem equivSubmodule_symm_toDeriv (p : biderivationSubmodule R A) (x : A) :
-    ((equivSubmodule R A).symm p).toDeriv x = p.1.1 x := rfl
+    ((equivSubmodule R A).symm p).toDeriv x = p.val.1 x := rfl
 
 @[simp] theorem equivSubmodule_symm_toAntiDeriv (p : biderivationSubmodule R A) (x : A) :
-    ((equivSubmodule R A).symm p).toAntiDeriv x = p.1.2 x := rfl
+    ((equivSubmodule R A).symm p).toAntiDeriv x = p.val.2 x := rfl
 
 /-- Over any nontrivial commutative ring `R`, the left-compatible biderivation right Leibniz
 algebra of `RightLeibnizWitness R` is non-Lie (`∃ b, ⁅b, b⁆ ≠ 0`). -/

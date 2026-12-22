@@ -50,6 +50,12 @@ two-dimensional tightness and step-size sharpness witnesses.
   `Optimization.norm_forwardFDGrad_half_mul_norm_sq_sub_eq_fin_two`,
   `Optimization.exists_fin_two_forwardFDGrad_zero_step_gt`: `ℝ²` tightness and `ν = 0` failure
   witnesses.
+
+## References
+
+* Baiwei Guo, Yuning Jiang, Maryam Kamgarpour, Giancarlo Ferrari-Trecate, *Safe Zeroth-Order
+  Convex Optimization Using Quadratic Local Approximations*, arXiv:2211.02645 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

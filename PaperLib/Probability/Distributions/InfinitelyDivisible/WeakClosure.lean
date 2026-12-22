@@ -39,6 +39,12 @@ This module extends `PaperLib.Probability.Distributions.InfinitelyDivisible.Basi
 * `PaperLib.ProbabilityTheory.IsInfinitelyDivisible.charFun_eq_exp_div_of_convolutionPower`.
 * `PaperLib.ProbabilityTheory.isInfinitelyDivisible_of_tendsto`,
   `PaperLib.ProbabilityTheory.not_isInfinitelyDivisible_bernoulli_half`.
+
+## References
+
+* David Berger, Alexander Lindner, *A Cram\'er--Wold device for infinite divisibility of
+  $\mathbb{Z}^d$-valued distributions*, arXiv:2011.08530 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -523,7 +529,7 @@ theorem isInfinitelyDivisible_of_tendsto {μseq : ℕ → ProbabilityMeasure E}
   refine ⟨(ν₀ : Measure E), inferInstance, Measure.ext_of_charFun <| funext fun z ↦ ?_⟩
   rw [Measure.charFun_convolutionPower, hν₀_char]
   dsimp only [g]
-  rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne'),
+  rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne'),
     PaperLib.Complex.exp_continuousLog (continuous_charFun_of_isFiniteMeasure (μ₀ : Measure E))
       hμ₀_ne z]
 

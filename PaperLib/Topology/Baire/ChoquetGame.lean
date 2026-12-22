@@ -38,8 +38,8 @@ and dense $G_\delta$ subspaces, and give nontrivial witnesses on $\mathbb{Z}$ an
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:choquet-banach-mazur-games}`): Choquet and Banach–Mazur games.
-- Definition (`\label{def:banach-mazur-choquet-games}`):
+- Subsection: Choquet and Banach–Mazur games.
+- Definition:
   `TopologicalSpace.ChoquetPlayerOneStrategy`,
   `TopologicalSpace.ChoquetPlayerOneStrategy.IsWinning`,
   `TopologicalSpace.ChoquetPlayerOneStrategy.iInter_eq_iInter_move`,
@@ -49,20 +49,20 @@ and dense $G_\delta$ subspaces, and give nontrivial witnesses on $\mathbb{Z}$ an
   `TopologicalSpace.ChoquetPlayerTwoStrategy.iInter_move_eq_iInter`,
   `TopologicalSpace.ChoquetPlayerTwoStrategy.isWinning_iff_iInter_nonempty`,
   `TopologicalSpace.IsChoquetSpace`, `TopologicalSpace.instIsChoquetSpaceOfIsEmpty`.
-- Theorem (`\label{thm:oxtoby-banach-mazur-baire}`):
+- Theorem:
   `TopologicalSpace.baireSpace_iff_not_exists_winning_choquetPlayerOneStrategy`,
   `TopologicalSpace.not_baireSpace_iff_exists_winning_choquetPlayerOneStrategy`,
   `TopologicalSpace.ChoquetPlayerTwoStrategy.IsWinning.not_isWinning`,
   `TopologicalSpace.not_exists_winning_choquetPlayerOneStrategy_and_two`,
   `TopologicalSpace.IsChoquetSpace.baireSpace`.
-- Theorem (`\label{thm:choquet-and-strong-choquet-permanence}`):
+- Theorem:
   `TopologicalSpace.choquetScanMoves`, `TopologicalSpace.choquetScanMoves_ofFn`,
   `TopologicalSpace.liftSubspaceOpen`, `TopologicalSpace.comap_liftSubspaceOpen`,
   `Homeomorph.mapChoquetPlayerTwoStrategy`, `Homeomorph.mapChoquetPlayerTwoStrategy_def`,
   `Homeomorph.mapChoquetPlayerTwoStrategy_move`, `Homeomorph.isChoquetSpace`,
   `Homeomorph.isChoquetSpace_iff`, `IsOpen.isChoquetSpace`, `IsGδ.isChoquetSpace_of_dense`,
   `TopologicalSpace.isChoquetSpace_of_discreteTopology`.
-- Proposition (`\label{prop:choquet-game-witnesses}`): `TopologicalSpace.isChoquetSpace_int`,
+- Proposition: `TopologicalSpace.isChoquetSpace_int`,
   `TopologicalSpace.not_exists_winning_choquetPlayerOneStrategy_int`,
   `TopologicalSpace.exists_winning_choquetPlayerOneStrategy_rat`,
   `TopologicalSpace.not_isChoquetSpace_rat`.
@@ -579,7 +579,7 @@ scanned proper prefix and the corresponding move `f i`. -/
 lemma choquetScanMoves_ofFn {α β : Type*} (step : List β → α → β) (f : ℕ → α) (n : ℕ) :
     choquetScanMoves step (List.ofFn (fun i : Fin n ↦ f i)) =
       List.ofFn (fun i : Fin n ↦
-        step (choquetScanMoves step (List.ofFn (fun j : Fin i.1 ↦ f j))) (f i)) := by
+        step (choquetScanMoves step (List.ofFn (fun j : Fin i.val ↦ f j))) (f i)) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -597,18 +597,18 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The largest open subset of $X$ whose trace on a subspace $s \subseteq X$ is contained in
 (equivalently, equals) a given relatively open subset $u$ of $s$. -/
 def liftSubspaceOpen {s : Set X} (u : Opens s) : Opens X :=
-  sSup {W : Opens X | Opens.comap ⟨Subtype.val, continuous_subtype_val⟩ W ≤ u}
+  sSup {W : Opens X | Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ W ≤ u}
 
 /-- Definitional expansion of `TopologicalSpace.liftSubspaceOpen`. -/
 lemma liftSubspaceOpen_def {s : Set X} (u : Opens s) :
     liftSubspaceOpen u =
-      sSup {W : Opens X | Opens.comap ⟨Subtype.val, continuous_subtype_val⟩ W ≤ u} :=
+      sSup {W : Opens X | Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ W ≤ u} :=
   rfl
 
 /-- Pulling `TopologicalSpace.liftSubspaceOpen u` back along the subspace inclusion recovers `u`. -/
 @[simp, grind =]
 lemma comap_liftSubspaceOpen {s : Set X} (u : Opens s) :
-    Opens.comap ⟨Subtype.val, continuous_subtype_val⟩ (liftSubspaceOpen u) = u := by
+    Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ (liftSubspaceOpen u) = u := by
   obtain ⟨W₀, hW₀o, hW₀eq⟩ := isOpen_induced_iff.mp u.isOpen
   refine Opens.ext (Set.ext fun y ↦ ?_)
   simp only [SetLike.mem_coe, Opens.mem_comap, ContinuousMap.coe_mk, liftSubspaceOpen_def,
@@ -620,13 +620,13 @@ lemma comap_liftSubspaceOpen {s : Set X} (u : Opens s) :
 `TopologicalSpace.liftSubspaceOpen u`. -/
 @[simp, grind =]
 lemma coe_mem_liftSubspaceOpen_iff {s : Set X} {u : Opens s} {y : s} :
-    y.1 ∈ liftSubspaceOpen u ↔ y ∈ u := by
-  change y ∈ Opens.comap ⟨Subtype.val, continuous_subtype_val⟩ (liftSubspaceOpen u) ↔ y ∈ u
+    y.val ∈ liftSubspaceOpen u ↔ y ∈ u := by
+  change y ∈ Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ (liftSubspaceOpen u) ↔ y ∈ u
   rw [comap_liftSubspaceOpen]
 
 /-- If `y ∈ u` for a relatively open set `u : Opens s`, then `y.1 ∈ liftSubspaceOpen u`. -/
 lemma mem_liftSubspaceOpen {s : Set X} {u : Opens s} {y : s} (hy : y ∈ u) :
-    y.1 ∈ liftSubspaceOpen u :=
+    y.val ∈ liftSubspaceOpen u :=
   coe_mem_liftSubspaceOpen_iff.mpr hy
 
 end LiftSubspaceOpen
@@ -641,9 +641,9 @@ variable {X : Type*} [TopologicalSpace X]
 theorem IsOpen.isChoquetSpace [IsChoquetSpace X] {s : Set X} (hs : IsOpen s) :
     IsChoquetSpace s := by
   obtain ⟨τX, hτX⟩ := IsChoquetSpace.exists_winningStrategy (X := X)
-  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let pushOpen : Opens s → Opens X :=
-    fun u ↦ ⟨Subtype.val '' (u : Set s), hs.isOpenMap_subtype_val u u.isOpen⟩
+    fun u ↦ ⟨Subtype.val '' (u : Set s), hs.isOpenMap_subtypeVal u u.isOpen⟩
   let τs : ChoquetPlayerTwoStrategy s :=
     { move := fun l ↦ Opens.comap valMap (τX.move (l.map pushOpen))
       move_concat_nonempty := fun h u hune ↦ by
@@ -664,7 +664,7 @@ theorem IsOpen.isChoquetSpace [IsChoquetSpace X] {s : Set X} (hs : IsOpen s) :
       pushOpen (u (n + 1)) ≤ τX.move (List.ofFn (fun i : Fin (n + 1) ↦ pushOpen (u i))) := by
     refine fun n ↦ ⟨hpush_ne (n + 1), ?_⟩
     rintro _ ⟨y, hy, rfl⟩
-    have hyV : y.1 ∈ τX.move ((List.ofFn (fun i : Fin (n + 1) ↦ u i)).map pushOpen) :=
+    have hyV : y.val ∈ τX.move ((List.ofFn (fun i : Fin (n + 1) ↦ u i)).map pushOpen) :=
       (hustep n).2 hy
     rwa [hmap_ofFn (n + 1)] at hyV
   obtain ⟨z, hz⟩ := hτX (fun n ↦ pushOpen (u n)) (hpush_ne 0) hUX_step
@@ -673,7 +673,7 @@ theorem IsOpen.isChoquetSpace [IsChoquetSpace X] {s : Set X} (hs : IsOpen s) :
     exact τX.move_concat_le [] (pushOpen (u 0)) (hpush_ne 0)
   obtain ⟨y₀, _, rfl⟩ := hle0 (mem_iInter.mp hz 0)
   refine ⟨y₀, mem_iInter.mpr fun n ↦ ?_⟩
-  change y₀.1 ∈ τX.move ((List.ofFn (fun i : Fin (n + 1) ↦ u i)).map pushOpen)
+  change y₀.val ∈ τX.move ((List.ofFn (fun i : Fin (n + 1) ↦ u i)).map pushOpen)
   rw [hmap_ofFn (n + 1)]; exact mem_iInter.mp hz n
 
 /-- Every dense $G_\delta$ subset of a Choquet space is a Choquet space in the subspace topology. -/
@@ -683,7 +683,7 @@ theorem IsGδ.isChoquetSpace_of_dense [IsChoquetSpace X] {s : Set X} (hs : IsGδ
   obtain ⟨τX, hτX⟩ := IsChoquetSpace.exists_winningStrategy (X := X)
   obtain ⟨Gs, hGs_open, hs_eq⟩ := hs.eq_iInter_nat
   let G : ℕ → Opens X := fun n ↦ ⟨Gs n, hGs_open n⟩
-  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtype_val⟩
+  let valMap : C(s, X) := ⟨Subtype.val, continuous_subtypeVal⟩
   let stepFn : List (Opens X) → Opens s → Opens X := fun acc u_next ↦
     liftSubspaceOpen u_next ⊓ G acc.length ⊓ (if acc.isEmpty then ⊤ else τX.move acc)
   let rawMove : List (Opens s) → Opens s :=
@@ -737,16 +737,16 @@ theorem IsGδ.isChoquetSpace_of_dense [IsChoquetSpace X] {s : Set X} (hs : IsGδ
       obtain ⟨y₀, hy₀⟩ := hu0
       have hU0_ne : (U 0 : Set X).Nonempty := by
         rw [hUn_eq 0]
-        exact ⟨y₀.1, ⟨mem_liftSubspaceOpen hy₀, mem_iInter.mp (hs_eq ▸ y₀.2) 0⟩, trivial⟩
+        exact ⟨y₀.val, ⟨mem_liftSubspaceOpen hy₀, mem_iInter.mp (hs_eq ▸ y₀.property) 0⟩, trivial⟩
       exact ⟨hU0_ne, hraw_eq 0 hU0_ne⟩
     | succ k ih =>
       obtain ⟨yk, hyk⟩ := (hustep k).1
-      have hyk_prev : yk.1 ∈ τX.move (List.ofFn (fun i : Fin (k + 1) ↦ U i)) := by
+      have hyk_prev : yk.val ∈ τX.move (List.ofFn (fun i : Fin (k + 1) ↦ U i)) := by
         have h1 : yk ∈ rawMove (List.ofFn (fun i : Fin (k + 1) ↦ u i)) := ih.2 ▸ (hustep k).2 hyk
         rwa [← hsim (k + 1)]
       have hUk_ne : (U (k + 1) : Set X).Nonempty := by
         rw [hUn_eq (k + 1)]
-        exact ⟨yk.1, ⟨mem_liftSubspaceOpen hyk, mem_iInter.mp (hs_eq ▸ yk.2) (k + 1)⟩,
+        exact ⟨yk.val, ⟨mem_liftSubspaceOpen hyk, mem_iInter.mp (hs_eq ▸ yk.property) (k + 1)⟩,
           by simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; exact hyk_prev⟩
       exact ⟨hUk_ne, hraw_eq (k + 1) hUk_ne⟩
   have hUX_step : ∀ n, (U (n + 1) : Set X).Nonempty ∧

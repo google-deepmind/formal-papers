@@ -942,7 +942,7 @@ theorem isComplete_iff_isFuncComplete (V : Type u) [Infinite V] {G : Set Boolean
     obtain ⟨v₀, _⟩ := Infinite.exists_notMem_finset s
     let t : Finset V := insert v₀ s
     let e : Fin t.card ≃ {x // x ∈ t} := (Finset.equivFin t).symm
-    let y : Fin t.card → V := fun i ↦ (e i).1
+    let y : Fin t.card → V := fun i ↦ (e i).val
     have hy : Function.Injective y := Subtype.val_injective.comp e.injective
     have hψ_vars : ψ.vars ⊆ Set.range y := fun p hp ↦
       ⟨e.symm ⟨p, Finset.mem_insert_of_mem (ψ.finite_vars.mem_toFinset.mpr hp)⟩, by simp [y]⟩

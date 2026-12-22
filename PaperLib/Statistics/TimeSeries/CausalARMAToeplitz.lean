@@ -8,7 +8,8 @@ module
 public import PaperLib.Analysis.Toeplitz.Basic
 public import PaperLib.Statistics.TimeSeries.CausalARMA
 
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Positive Definiteness of Autocovariance and Autocorrelation Toeplitz Matrices
@@ -41,6 +42,8 @@ positive innovation variance $\sigma^2 > 0$.
   New York, 1991, `doi:10.1007/978-1-4419-0320-4`.
 * U. Grenander and G. Szegő, *Toeplitz Forms and Their Applications*, University of California
   Press, Berkeley, 1958, `doi:10.1525/9780520355408`.
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -191,54 +194,54 @@ theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → �
     have hentry : ∀ i j : Fin n,
         v i * (autocovariance X μ ((i : ℤ) - (j : ℤ)) * v j) =
           σSq * ∑' m : ℤ,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ))) := by
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ))) := by
       intro i j
       rw [hZ.autocovariance_causalLinearProcess_eq hψ,
-        ← tsum_causalFilterExt_mul_shift ψ hψ i.1 j.1]
+        ← tsum_causalFilterExt_mul_shift ψ hψ i.val j.val]
       have hpull :
           (v i * v j) *
-            ∑' m : ℤ, causalFilterExt ψ (m - (i.1 : ℤ)) * causalFilterExt ψ (m - (j.1 : ℤ)) =
+            ∑' m : ℤ, causalFilterExt ψ (m - (i.val : ℤ)) * causalFilterExt ψ (m - (j.val : ℤ)) =
           ∑' m : ℤ,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ))) := by
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ))) := by
         rw [← tsum_mul_left]
         refine tsum_congr fun m ↦ by ring
       calc
         v i * ((σSq * ∑' m : ℤ,
-            causalFilterExt ψ (m - (i.1 : ℤ)) * causalFilterExt ψ (m - (j.1 : ℤ))) * v j)
+            causalFilterExt ψ (m - (i.val : ℤ)) * causalFilterExt ψ (m - (j.val : ℤ))) * v j)
             = σSq * ((v i * v j) *
                 ∑' m : ℤ,
-                  causalFilterExt ψ (m - (i.1 : ℤ)) * causalFilterExt ψ (m - (j.1 : ℤ))) := by
+                  causalFilterExt ψ (m - (i.val : ℤ)) * causalFilterExt ψ (m - (j.val : ℤ))) := by
               ring
         _ = σSq * ∑' m : ℤ,
-              (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-                (v j * causalFilterExt ψ (m - (j.1 : ℤ))) := by rw [hpull]
+              (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+                (v j * causalFilterExt ψ (m - (j.val : ℤ))) := by rw [hpull]
     have hsumm : ∀ i ∈ (Finset.univ : Finset (Fin n)), ∀ j ∈ (Finset.univ : Finset (Fin n)),
         Summable (fun m : ℤ ↦
-          (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-            (v j * causalFilterExt ψ (m - (j.1 : ℤ)))) := fun i _ j _ ↦
-      ((summable_causalFilterExt_mul_shift ψ hψ i.1 j.1).mul_left (v i * v j)).congr
+          (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+            (v j * causalFilterExt ψ (m - (j.val : ℤ)))) := fun i _ j _ ↦
+      ((summable_causalFilterExt_mul_shift ψ hψ i.val j.val).mul_left (v i * v j)).congr
         fun m ↦ by ring
     have hquad :
         (v.sum fun i xi ↦ v.sum fun j xj ↦
           star xi * Matrix.toeplitzOfInt n (autocovariance X μ) i j * xj) =
-        σSq * ∑' m : ℤ, (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.1 : ℤ))) ^ 2 := by
+        σSq * ∑' m : ℤ, (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.val : ℤ))) ^ 2 := by
       rw [hquad_fintype]
       simp_rw [hentry, ← Finset.mul_sum]
       congr 1
       have hinner_sum : ∀ i ∈ (Finset.univ : Finset (Fin n)),
           Summable (fun m : ℤ ↦ ∑ j : Fin n,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ)))) := fun i hi ↦
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ)))) := fun i hi ↦
         summable_sum fun j hj ↦ hsumm i hi j hj
       have hswap_j : ∀ i ∈ (Finset.univ : Finset (Fin n)),
           (∑ j : Fin n, ∑' m : ℤ,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ)))) =
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ)))) =
           ∑' m : ℤ, ∑ j : Fin n,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ))) := fun i hi ↦
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ))) := fun i hi ↦
         (Summable.tsum_finsetSum fun j hj ↦ hsumm i hi j hj).symm
       rw [Finset.sum_congr rfl hswap_j, ← Summable.tsum_finsetSum hinner_sum]
       refine tsum_congr fun m ↦ ?_
@@ -253,9 +256,9 @@ theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → �
     have hi₀_min : ∀ i : Fin n, v i ≠ 0 → i₀ ≤ i := fun i hvi ↦
       Finset.min'_le _ i (Finsupp.mem_support_iff.mpr hvi)
     have hterm_pos :
-        0 < (∑ i : Fin n, v i * causalFilterExt ψ ((i₀.1 : ℤ) - (i.1 : ℤ))) ^ 2 := by
+        0 < (∑ i : Fin n, v i * causalFilterExt ψ ((i₀.val : ℤ) - (i.val : ℤ))) ^ 2 := by
       have hsum_eq :
-          ∑ i : Fin n, v i * causalFilterExt ψ ((i₀.1 : ℤ) - (i.1 : ℤ)) = v i₀ * ψ 0 := by
+          ∑ i : Fin n, v i * causalFilterExt ψ ((i₀.val : ℤ) - (i.val : ℤ)) = v i₀ * ψ 0 := by
         rw [Finset.sum_eq_single i₀]
         · rw [sub_self, causalFilterExt_of_nonneg ψ le_rfl, Int.toNat_zero]
         · intro i _ hne
@@ -268,11 +271,11 @@ theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → �
       rw [hsum_eq]
       exact sq_pos_of_ne_zero (mul_ne_zero hvi₀ hψ0)
     have hsum_sq :
-        Summable (fun m : ℤ ↦ (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.1 : ℤ))) ^ 2) := by
-      have heq : (fun m : ℤ ↦ (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.1 : ℤ))) ^ 2) =
+        Summable (fun m : ℤ ↦ (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.val : ℤ))) ^ 2) := by
+      have heq : (fun m : ℤ ↦ (∑ i : Fin n, v i * causalFilterExt ψ (m - (i.val : ℤ))) ^ 2) =
           fun m : ℤ ↦ ∑ i : Fin n, ∑ j : Fin n,
-            (v i * causalFilterExt ψ (m - (i.1 : ℤ))) *
-              (v j * causalFilterExt ψ (m - (j.1 : ℤ))) := by
+            (v i * causalFilterExt ψ (m - (i.val : ℤ))) *
+              (v j * causalFilterExt ψ (m - (j.val : ℤ))) := by
         ext m
         rw [sq, Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -280,7 +283,7 @@ theorem posDef_toeplitz_autocovariance_causalLinearProcess {Z : ℤ → Ω → �
       rw [heq]
       exact summable_sum fun i hi ↦ summable_sum fun j hj ↦ hsumm i hi j hj
     exact mul_pos hσ (lt_of_lt_of_le hterm_pos
-      (hsum_sq.le_tsum (i₀.1 : ℤ) fun _ _ ↦ sq_nonneg _))
+      (hsum_sq.le_tsum (i₀.val : ℤ) fun _ _ ↦ sq_nonneg _))
 
 /-- Strict positive definiteness of the lag-$0$ normalized autocorrelation Toeplitz matrix of any
 causal linear process with $\sigma^2 > 0$ and $\psi_0 \neq 0$. -/

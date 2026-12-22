@@ -54,6 +54,11 @@ This module develops finite-state unichain Markov chain theory for both measurab
 * `ProbabilityTheory.Kernel.not_isUnichain_id_fin_two`, `Matrix.not_isUnichain_one_fin_two`,
   `Matrix.absorbentUnichainFinTwo`, `Matrix.isUnichain_absorbentUnichainFinTwo`,
   `Matrix.not_isIrreducible_absorbentUnichainFinTwo`, `Matrix.isUnichain_swapMatrixFinTwo`.
+
+## References
+
+* Li Xia, Shuai Ma, *Global Algorithms for Mean-Variance Optimization in Markov Decision
+  Processes*, arXiv:2302.13710 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private lemma exists_unique_invariant_on_closedClass [Finite S] [MeasurableSingl
   have : IsIrreducible Measure.count (κ.subtype hw_meas) :=
     κ.isIrreducible_subtype_communicatingClass w
   obtain ⟨πw, ⟨hπw_prob, hπw_inv⟩, _⟩ :=
-    (κ.subtype hw_meas).existsUnique_invariant_probabilityMeasure
+    (κ.subtype hw_meas).existsUnique_invariant_probability
   exact (exists_invariant_probability_subtype_iff κ hw_meas hw_closed).mp ⟨πw, hπw_prob, hπw_inv⟩
 
 /-- **Three-way characterization of finite unichains.** On a finite measurable space with
@@ -245,7 +250,7 @@ theorem tfae_isUnichain_of_finite [Finite S] [MeasurableSingletonClass S]
       (isMarkovKernel_subtype_iff_isClosedSet hC_meas).mpr hz_closed
     have : IsIrreducible Measure.count (κ.subtype hC_meas) :=
       κ.isIrreducible_subtype_communicatingClass z
-    obtain ⟨_, ⟨_, _⟩, hπC_uniq⟩ := (κ.subtype hC_meas).existsUnique_invariant_probabilityMeasure
+    obtain ⟨_, ⟨_, _⟩, hπC_uniq⟩ := (κ.subtype hC_meas).existsUnique_invariant_probability
     obtain ⟨π, hπ_prob, hπ_inv, hπ_compl⟩ := exists_unique_invariant_on_closedClass κ hz_closed
     refine ⟨π, ⟨hπ_prob, hπ_inv⟩, fun π' ⟨hπ'_prob, hπ'_inv⟩ ↦ ?_⟩
     have hπ'_compl : π' Cᶜ = 0 := by
@@ -259,7 +264,7 @@ theorem tfae_isUnichain_of_finite [Finite S] [MeasurableSingletonClass S]
         hx_closed.mem_of_reaches (κ.measurableSet_communicatingClass x) (by simp) (hreach_z x)
       exact hx ((mem_communicatingClass_iff z x).mpr
         ((mem_communicatingClass_iff x z).mp hz_mem).symm)
-    have h_emb := MeasurableEmbedding.subtype_coe hC_meas
+    have h_emb := MeasurableEmbedding.subtypeVal hC_meas
     have hae : ∀ᵐ x ∂π, x ∈ Set.range (Subtype.val : C → S) := by
       simpa only [Subtype.range_coe] using (ae_iff.mpr hπ_compl : ∀ᵐ x ∂π, x ∈ C)
     have hae' : ∀ᵐ x ∂π', x ∈ Set.range (Subtype.val : C → S) := by
@@ -368,7 +373,7 @@ theorem IsUnichain.stationary_apply_compl_uniqueClosedClass (hκ : κ.IsUnichain
   have : IsIrreducible Measure.count (κ.subtype hC_meas) :=
     hκ.isIrreducible_subtype_uniqueClosedClass
   obtain ⟨πC, ⟨hπC_prob, hπC_inv⟩, _⟩ :=
-    (κ.subtype hC_meas).existsUnique_invariant_probabilityMeasure
+    (κ.subtype hC_meas).existsUnique_invariant_probability
   obtain ⟨π, hπ_prob, hπ_inv, hπ_compl⟩ :=
     (exists_invariant_probability_subtype_iff κ hC_meas hC_closed).mp ⟨πC, hπC_prob, hπC_inv⟩
   rwa [← hκ.eq_stationary hπ_inv]
@@ -380,7 +385,7 @@ private lemma comap_stationary_props (hκ : κ.IsUnichain) :
   have : IsProbabilityMeasure hκ.stationary := hκ.isProbabilityMeasure_stationary
   have hC_meas := hκ.measurableSet_uniqueClosedClass
   have hC_closed := hκ.uniqueClosedClass_isClosedSet
-  have h_emb := MeasurableEmbedding.subtype_coe hC_meas
+  have h_emb := MeasurableEmbedding.subtypeVal hC_meas
   have hae : ∀ᵐ x ∂hκ.stationary, x ∈ Set.range (Subtype.val : hκ.uniqueClosedClass → S) := by
     simpa only [Subtype.range_coe] using ae_iff.mpr hκ.stationary_apply_compl_uniqueClosedClass
   exact ⟨h_emb.isProbabilityMeasure_comap hae,
@@ -403,8 +408,8 @@ theorem IsUnichain.stationary_apply_singleton_pos_iff (hκ : κ.IsUnichain) (y :
     have : IsIrreducible Measure.count (κ.subtype hC_meas) :=
       hκ.isIrreducible_subtype_uniqueClosedClass
     obtain ⟨hπC_prob, hπC_inv⟩ := comap_stationary_props hκ
-    have hpos_C := hπC_inv.apply_singleton_pos_of_isIrreducible ⟨y, hy⟩
-    rwa [(MeasurableEmbedding.subtype_coe hC_meas).comap_apply, Set.image_singleton] at hpos_C
+    have hpos_C := hπC_inv.apply_singleton_pos ⟨y, hy⟩
+    rwa [(MeasurableEmbedding.subtypeVal hC_meas).comap_apply, Set.image_singleton] at hpos_C
 
 /-- Every state outside `hκ.uniqueClosedClass` is transient. -/
 theorem IsUnichain.isTransient_of_notMem_uniqueClosedClass (hκ : κ.IsUnichain) {y : S}
@@ -436,19 +441,9 @@ theorem IsUnichain.meanReturnTime_eq_inv_stationary (hκ : κ.IsUnichain) {y : S
   have hkac := hπC_inv.meanReturnTime_eq_inv_apply_singleton ⟨y, hy⟩
   have hπC_y : hκ.stationary.comap (Subtype.val : hκ.uniqueClosedClass → S) {⟨y, hy⟩} =
       hκ.stationary {y} := by
-    rw [(MeasurableEmbedding.subtype_coe hC_meas).comap_apply, Set.image_singleton]
-  have hmean_eq : (κ.subtype hC_meas).meanReturnTime ⟨y, hy⟩ = κ.meanReturnTime y := by
-    rw [meanReturnTime_def, meanReturnTime_def]
-    have hlint := lintegral_hittingAfter_markovChainLaw_subtype κ hC_meas
-      (Measure.dirac ⟨y, hy⟩) (measurableSet_singleton y) 1
-    have hmap : (Measure.dirac (⟨y, hy⟩ : hκ.uniqueClosedClass)).map Subtype.val =
-        Measure.dirac y := by simp [measurable_subtype_coe]
-    have hpre : (Subtype.val ⁻¹' ({y} : Set S)) = ({⟨y, hy⟩} : Set hκ.uniqueClosedClass) := by
-      ext ⟨w, _⟩; simp
-    rw [hpre, hmap] at hlint
-    refine (lintegral_congr fun ω ↦ ?_).trans (hlint.trans (lintegral_congr fun ω ↦ ?_))
-    · induction hittingAfter (fun n ω ↦ ω n) {⟨y, hy⟩} 1 ω using WithTop.recTopCoe <;> rfl
-    · induction hittingAfter (fun n ω ↦ ω n) {y} 1 ω using WithTop.recTopCoe <;> rfl
+    rw [(MeasurableEmbedding.subtypeVal hC_meas).comap_apply, Set.image_singleton]
+  have hmean_eq : (κ.subtype hC_meas).meanReturnTime ⟨y, hy⟩ = κ.meanReturnTime y :=
+    meanReturnTime_subtype κ hC_meas ⟨y, hy⟩
   rw [← hmean_eq, hkac, hπC_y]
 
 /-- For every state `y : S` of a finite unichain, `(κ.meanReturnTime y)⁻¹.toReal` equals
@@ -480,7 +475,7 @@ theorem IsUnichain.ae_tendsto_visitCount_div_markovChainLaw (hκ : κ.IsUnichain
         atTop (𝓝 (hκ.stationary.real {y})) := by
   have hae := Measure.ae_tendsto_visitCount_div_markovChainLaw ν κ y
   by_cases hy : y ∈ hκ.uniqueClosedClass
-  · have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, hittingAfter (fun n ω ↦ ω n) {y} 0 ω ≠ ⊤ :=
+  · have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω {y} 0 ≠ ⊤ :=
       κ.ae_hittingAfter_ne_top_of_finite (measurableSet_singleton y)
         (fun x ↦ (reaches_def x y).mp (hκ.forall_reaches_of_mem_uniqueClosedClass x hy)) ν
     filter_upwards [hae, hhit] with ω hω hne
@@ -497,12 +492,12 @@ theorem IsUnichain.tendsto_integral_visitCount_div_markovChainLaw (hκ : κ.IsUn
       atTop (𝓝 (hκ.stationary.real {y})) := by
   have hlim := Measure.tendsto_integral_visitCount_div_markovChainLaw ν κ y
   by_cases hy : y ∈ hκ.uniqueClosedClass
-  · have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, hittingAfter (fun n ω ↦ ω n) {y} 0 ω ≠ ⊤ :=
+  · have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω {y} 0 ≠ ⊤ :=
       κ.ae_hittingAfter_ne_top_of_finite (measurableSet_singleton y)
         (fun x ↦ (reaches_def x y).mp (hκ.forall_reaches_of_mem_uniqueClosedClass x hy)) ν
-    have hE : MeasurableSet {ω : ℕ → S | hittingAfter (fun n ω ↦ ω n) {y} 0 ω ≠ ⊤} :=
+    have hE : MeasurableSet {ω : ℕ → S | Function.hittingAfter ω {y} 0 ≠ ⊤} :=
       measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton y) 0
-    have hfull : (markovChainLaw ν κ).real {ω | hittingAfter (fun n ω ↦ ω n) {y} 0 ω ≠ ⊤} = 1 := by
+    have hfull : (markovChainLaw ν κ).real {ω | Function.hittingAfter ω {y} 0 ≠ ⊤} = 1 := by
       rw [Measure.real_def, (prob_compl_eq_zero_iff hE).mp (ae_iff.mp hhit), ENNReal.toReal_one]
     simpa [hfull, hκ.inv_meanReturnTime_toReal_eq_stationary y] using hlim
   · obtain ⟨h0, hs_real⟩ := stationary_real_zero_of_notMem hκ hy
@@ -570,12 +565,12 @@ private lemma tendsto_pow_comp_compl_uniqueClosedClass_zero (hκ : κ.IsUnichain
     obtain ⟨⟨y, hy_mem⟩⟩ := hκ.nonempty_uniqueClosedClass
     obtain ⟨n, hn⟩ := (reaches_def x y).mp (hκ.forall_reaches_of_mem_uniqueClosedClass x hy_mem)
     exact ⟨n, lt_of_lt_of_le hn (measure_mono (Set.singleton_subset_iff.mpr hy_mem))⟩
-  have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, hittingAfter (fun k ω ↦ ω k) C 0 ω ≠ ⊤ :=
+  have hhit : ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω C 0 ≠ ⊤ :=
     κ.ae_hittingAfter_ne_top_of_finite hC_meas hreach_C ν
   have hInter_null : markovChainLaw ν κ (⋂ n : ℕ, A n) = 0 := by
-    have heq : (⋂ n : ℕ, A n) = {ω | hittingAfter (fun k ω ↦ ω k) C 0 ω = ⊤} := by
+    have heq : (⋂ n : ℕ, A n) = {ω | Function.hittingAfter ω C 0 = ⊤} := by
       ext ω
-      simp only [Set.mem_iInter, A, Set.mem_ofPred_eq, hittingAfter_eq_top_iff, zero_le,
+      simp only [Set.mem_iInter, A, Set.mem_ofPred_eq, Function.hittingAfter_eq_top_iff, zero_le,
         forall_const]
       exact ⟨fun h j ↦ h j j le_rfl, fun h i k _ ↦ h k⟩
     rw [heq]
@@ -606,7 +601,7 @@ private lemma tendsto_pow_comp_real_singleton_of_isAperiodic_subtype (hκ : κ.I
     have : IsIrreducible Measure.count (κ.subtype hC_meas) :=
       hκ.isIrreducible_subtype_uniqueClosedClass
     have : IsProbabilityMeasure hκ.stationary := hκ.isProbabilityMeasure_stationary
-    have h_emb := MeasurableEmbedding.subtype_coe hC_meas
+    have h_emb := MeasurableEmbedding.subtypeVal hC_meas
     obtain ⟨hπC_prob, hπC_inv⟩ := comap_stationary_props hκ
     rw [Metric.tendsto_atTop]
     intro ε hε
@@ -651,7 +646,7 @@ private lemma tendsto_pow_comp_real_singleton_of_isAperiodic_subtype (hκ : κ.I
           Measure.bind_apply (measurableSet_singleton y) (Kernel.aemeasurable _)]
         simp_rw [subtype_pow_apply κ hC_meas hC_closed k, Set.image_singleton]
         rw [← hmap_νC, MeasureTheory.lintegral_map
-          ((κ ^ k).measurable_coe (measurableSet_singleton y)) measurable_subtype_coe]
+          ((κ ^ k).measurable_coe (measurableSet_singleton y)) measurable_subtypeVal]
       have hbind2 : ((κ ^ k) ∘ₘ ρ) {y} = (μm C)⁻¹ * ((κ ^ k) ∘ₘ (μm.restrict C)) {y} := by
         rw [show ρ = (μm C)⁻¹ • μm.restrict C from rfl, Measure.comp_smul, smul_apply, smul_eq_mul]
       rw [Measure.real_def, hbind1, hbind2, ENNReal.toReal_mul, Measure.real_def,
@@ -752,7 +747,7 @@ theorem IsUnichain.tendsto_tvDist_pow_comp_of_isAperiodic (hκ : κ.IsUnichain)
     Tendsto (fun n : ℕ ↦ tvDist ((κ ^ n : Kernel S S) ∘ₘ ν) hκ.stationary) atTop (𝓝 0) :=
   hκ.tendsto_tvDist_pow_comp_of_isAperiodic_subtype
     (isAperiodic_iff.mpr fun x ↦ (period_subtype hκ.measurableSet_uniqueClosedClass
-      hκ.uniqueClosedClass_isClosedSet x).trans ((isAperiodic_iff.mp hAp) x.1)) ν
+      hκ.uniqueClosedClass_isClosedSet x).trans ((isAperiodic_iff.mp hAp) x.val)) ν
 
 end KernelStationaryAndLimits
 
@@ -930,7 +925,7 @@ theorem isUnichain_iff_isUnichain_toKernel [MeasurableSpace S] [MeasurableSingle
     (M.val.map NNReal.toReal).IsUnichain ↔ (rowStochastic.toKernel M).IsUnichain := by
   have hStoch : IsStochasticMatrix (M.val.map NNReal.toReal) :=
     ⟨fun i j ↦ by simp, fun i ↦ by
-      simp only [Matrix.map_apply, ← NNReal.coe_sum, sum_row_of_mem_rowStochastic M.2,
+      simp only [Matrix.map_apply, ← NNReal.coe_sum, sum_row_of_mem_rowStochastic M.property,
         NNReal.coe_one]⟩
   have hM : IsStochasticMatrix.toRowStochastic hStoch = M := by
     apply Subtype.ext

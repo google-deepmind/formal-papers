@@ -85,7 +85,7 @@ lemma substructure_evalTerm_mem (A : anPowerBotLang.Substructure N) {n : ℕ}
     evalTerm t (Subtype.val ∘ u) b ∈ A := by
   have hmem : ∀ a : Fin n ⊕ Fin 1, Sum.elim (Subtype.val ∘ u) ![b] a ∈ A := by
     rintro (i | j)
-    · exact (u i).2
+    · exact (u i).property
     · fin_cases j; exact hb
   induction t with
   | var v => exact hmem v
@@ -157,8 +157,8 @@ private lemma exists_subIoo_pair_of_mem_intervalSet {code : Fin 5} {c d y₁ y�
   · exact ⟨c, d, hy₁.1, hy₁.2, hy₂.1, hy₂.2, fun _ h1' h2' ↦ ⟨h1', h2'⟩⟩
 
 private lemma exists_mem_substructure_of_mem_intervalSet (A : anPowerBotLang.Substructure N)
-    {code : Fin 5} {c d : A} {b : N} (hb : b ∈ anBotIntervalSet c.1 d.1 code) :
-    ∃ a : A, a.1 ∈ anBotIntervalSet c.1 d.1 code := by
+    {code : Fin 5} {c d : A} {b : N} (hb : b ∈ anBotIntervalSet c.val d.val code) :
+    ∃ a : A, a.val ∈ anBotIntervalSet c.val d.val code := by
   let _ : LinearOrder N := anPowerBotLinearOrder N
   let _ : Field N := anPowerBotField N
   have _ : IsOrderedAddMonoid N := anPowerBotIsOrderedAddMonoid N
@@ -168,16 +168,18 @@ private lemma exists_mem_substructure_of_mem_intervalSet (A : anPowerBotLang.Sub
   fin_cases code
   · exact hb.elim
   · exact ⟨⟨mConst 0, substructure_mConst_mem A 0⟩, trivial⟩
-  · refine ⟨⟨mSub d.1 (mConst 1), substructure_mSub_mem A d.2 (substructure_mConst_mem A 1)⟩, ?_⟩
-    change d.1 - mConst 1 < d.1; linarith
-  · refine ⟨⟨mAdd c.1 (mConst 1), substructure_mAdd_mem A c.2 (substructure_mConst_mem A 1)⟩, ?_⟩
-    change c.1 < c.1 + mConst 1; linarith
-  · refine ⟨⟨mDiv (mAdd c.1 d.1) (mConst 2), substructure_mDiv_mem A
-      (substructure_mAdd_mem A c.2 d.2) (substructure_mConst_mem A 2)⟩, ?_⟩
-    have hcd : c.1 < d.1 := lt_trans hb.1 hb.2
+  · refine ⟨⟨mSub d.val (mConst 1), substructure_mSub_mem A d.property
+      (substructure_mConst_mem A 1)⟩, ?_⟩
+    change d.val - mConst 1 < d.val; linarith
+  · refine ⟨⟨mAdd c.val (mConst 1), substructure_mAdd_mem A c.property
+      (substructure_mConst_mem A 1)⟩, ?_⟩
+    change c.val < c.val + mConst 1; linarith
+  · refine ⟨⟨mDiv (mAdd c.val d.val) (mConst 2), substructure_mDiv_mem A
+      (substructure_mAdd_mem A c.property d.property) (substructure_mConst_mem A 2)⟩, ?_⟩
+    have hcd : c.val < d.val := lt_trans hb.1 hb.2
     have h2eq : mConst (N := N) 2 = (1 : N) + 1 := by
       change mConst 2 = mAdd (mConst 1) (mConst 1); rw [← mConst_add]; norm_num
-    change c.1 < (c.1 + d.1) / mConst 2 ∧ (c.1 + d.1) / mConst 2 < d.1
+    change c.val < (c.val + d.val) / mConst 2 ∧ (c.val + d.val) / mConst 2 < d.val
     rw [lt_div_iff₀ h2, div_lt_iff₀ h2, h2eq]
     exact ⟨by linarith, by linarith⟩
 
@@ -218,10 +220,10 @@ theorem anBot_exists_local_term_inverse (A : anPowerBotLang.Substructure N)
       exists_subIoo_pair_of_mem_intervalSet hbc haI
     have heq := anBot_const_of_deriv_zero_on_Ioo t (Subtype.val ∘ u)
       (fun y h1 h2 ↦ (hφ₀_iff y).mp (hall y (hsub y h1 h2))) ha'b hbc' ha'a hac'
-    exact hy (heq ▸ substructure_evalTerm_mem A t u a.2)
+    exact hy (heq ▸ substructure_evalTerm_mem A t u a.property)
   -- Isolate an `A`-definable open interval `I ∋ b` on which `t(u, ·)` is injective.
-  have hI_inj : ∃ (code : Fin 5) (c d : A), b ∈ anBotIntervalSet c.1 d.1 code ∧
-      ∀ y₁ y₂ : N, y₁ ∈ anBotIntervalSet c.1 d.1 code → y₂ ∈ anBotIntervalSet c.1 d.1 code →
+  have hI_inj : ∃ (code : Fin 5) (c d : A), b ∈ anBotIntervalSet c.val d.val code ∧
+      ∀ y₁ y₂ : N, y₁ ∈ anBotIntervalSet c.val d.val code → y₂ ∈ anBotIntervalSet c.val d.val code →
         evalTerm t (Subtype.val ∘ u) y₁ = evalTerm t (Subtype.val ∘ u) y₂ → y₁ = y₂ := by
     let uT : Fin n → anPowerBotLang.Term ((Fin n ⊕ Fin 1) ⊕ Unit) :=
       fun i ↦ Term.var (Sum.inl (Sum.inl i))
@@ -283,13 +285,13 @@ theorem anBot_exists_local_term_inverse (A : anPowerBotLang.Substructure N)
   let v : Fin (n + 2) → A := Fin.snoc (Fin.snoc u c) d
   let y₀ : N := evalTerm t (Subtype.val ∘ u) b
   have hψ_iff : ∀ (z y : N), ψ.Realize (Sum.elim (Fin.snoc (Subtype.val ∘ v) z) ![y]) ↔
-      y ∈ anBotIntervalSet c.1 d.1 code ∧ evalTerm t (Subtype.val ∘ u) y = z := fun z y ↦ by
+      y ∈ anBotIntervalSet c.val d.val code ∧ evalTerm t (Subtype.val ∘ u) y = z := fun z y ↦ by
     simp only [ψ, Formula.realize_inf, realize_anBotIntervalForm, Formula.realize_equal,
       realize_subst_evalTerm, Term.realize_var, Sum.elim_inl, Sum.elim_inr,
       Matrix.cons_val_zero, Fin.snoc_castSucc, Fin.snoc_last]
-    have hv_c : (Subtype.val ∘ v) (Fin.castSucc (Fin.last n)) = c.1 := by
+    have hv_c : (Subtype.val ∘ v) (Fin.castSucc (Fin.last n)) = c.val := by
       simp [v, Fin.snoc_castSucc, Fin.snoc_last]
-    have hv_d : (Subtype.val ∘ v) (Fin.last (n + 1)) = d.1 := by
+    have hv_d : (Subtype.val ∘ v) (Fin.last (n + 1)) = d.val := by
       simp [v, Fin.snoc_last]
     have hv_u : (fun i : Fin n ↦ (Subtype.val ∘ v) (Fin.castSucc (Fin.castSucc i))) =
         Subtype.val ∘ u := by
@@ -307,7 +309,7 @@ theorem anBot_exists_local_term_inverse (A : anPowerBotLang.Substructure N)
     refine Fin.lastCases ?_ ?_ i
     · simp
     · intro j; simp
-  have hsy₀ : evalTerm s (Subtype.val ∘ v) y₀ ∈ anBotIntervalSet c.1 d.1 code ∧
+  have hsy₀ : evalTerm s (Subtype.val ∘ v) y₀ ∈ anBotIntervalSet c.val d.val code ∧
       evalTerm t (Subtype.val ∘ u) (evalTerm s (Subtype.val ∘ v) y₀) = y₀ := by
     rw [hs_eval]; exact (hψ_iff y₀ _).mp hm
   have hsb : evalTerm s (Subtype.val ∘ v) y₀ = b := hinj _ b hsy₀.1 hbI hsy₀.2
@@ -321,14 +323,14 @@ theorem anBot_exists_local_term_inverse (A : anPowerBotLang.Substructure N)
     (t.subst (Sum.elim (fun i ↦ Term.var (Sum.inl (Fin.castSucc (Fin.castSucc i))))
       (fun _ ↦ szT))).equal zT
   have hχ_iff : ∀ z : N, χ.Realize (Sum.elim (Subtype.val ∘ v) ![z]) ↔
-      evalTerm s (Subtype.val ∘ v) z ∈ anBotIntervalSet c.1 d.1 code ∧
+      evalTerm s (Subtype.val ∘ v) z ∈ anBotIntervalSet c.val d.val code ∧
       evalTerm t (Subtype.val ∘ u) (evalTerm s (Subtype.val ∘ v) z) = z := fun z ↦ by
     simp only [χ, szT, Formula.realize_inf, realize_anBotIntervalForm, Formula.realize_equal,
       realize_subst_evalTerm, vT, zT, Term.realize_var, Sum.elim_inl, Sum.elim_inr,
       Matrix.cons_val_zero]
-    have hv_c : (Subtype.val ∘ v) (Fin.castSucc (Fin.last n)) = c.1 := by
+    have hv_c : (Subtype.val ∘ v) (Fin.castSucc (Fin.last n)) = c.val := by
       simp [v, Fin.snoc_castSucc, Fin.snoc_last]
-    have hv_d : (Subtype.val ∘ v) (Fin.last (n + 1)) = d.1 := by
+    have hv_d : (Subtype.val ∘ v) (Fin.last (n + 1)) = d.val := by
       simp [v, Fin.snoc_last]
     have hv_u : (fun i : Fin n ↦ (Subtype.val ∘ v) (Fin.castSucc (Fin.castSucc i))) =
         Subtype.val ∘ u := by
@@ -350,18 +352,19 @@ theorem anBot_exists_local_term_inverse (A : anPowerBotLang.Substructure N)
       (Term.var (Sum.inl (Fin.castSucc (Fin.last (n + 2)))))
       (Term.var (Sum.inl (Fin.last (n + 3)))) codeJ
   have hη_iff : ∀ y : N, η.Realize (Sum.elim (Subtype.val ∘ w) ![y]) ↔
-      y ∈ anBotIntervalSet c.1 d.1 code ∧
-      evalTerm t (Subtype.val ∘ u) y ∈ anBotIntervalSet cJ.1 dJ.1 codeJ := fun y ↦ by
+      y ∈ anBotIntervalSet c.val d.val code ∧
+      evalTerm t (Subtype.val ∘ u) y ∈ anBotIntervalSet cJ.val dJ.val codeJ := fun y ↦ by
     simp only [η, tyT', yT', Formula.realize_inf, realize_anBotIntervalForm,
       realize_subst_evalTerm, Term.realize_var, Sum.elim_inl, Sum.elim_inr,
       Matrix.cons_val_zero]
-    have hw_c : (Subtype.val ∘ w) (Fin.castSucc (Fin.castSucc (Fin.castSucc (Fin.last n)))) = c.1 :=
+    have hw_c : (Subtype.val ∘ w) (Fin.castSucc (Fin.castSucc (Fin.castSucc (Fin.last n)))) =
+        c.val :=
       by simp [w, v, Fin.snoc_castSucc, Fin.snoc_last]
-    have hw_d : (Subtype.val ∘ w) (Fin.castSucc (Fin.castSucc (Fin.last (n + 1)))) = d.1 := by
+    have hw_d : (Subtype.val ∘ w) (Fin.castSucc (Fin.castSucc (Fin.last (n + 1)))) = d.val := by
       simp [w, v, Fin.snoc_castSucc, Fin.snoc_last]
-    have hw_cJ : (Subtype.val ∘ w) (Fin.castSucc (Fin.last (n + 2))) = cJ.1 := by
+    have hw_cJ : (Subtype.val ∘ w) (Fin.castSucc (Fin.last (n + 2))) = cJ.val := by
       simp [w, Fin.snoc_castSucc, Fin.snoc_last]
-    have hw_dJ : (Subtype.val ∘ w) (Fin.last (n + 3)) = dJ.1 := by
+    have hw_dJ : (Subtype.val ∘ w) (Fin.last (n + 3)) = dJ.val := by
       simp [w, Fin.snoc_last]
     have hw_u : (fun i : Fin n ↦
         (Subtype.val ∘ w) (Fin.castSucc (Fin.castSucc (Fin.castSucc (Fin.castSucc i))))) =
@@ -488,8 +491,8 @@ theorem valuation_property_piece1 (A : anPowerBotLang.Substructure N) {b : N}
     (hb_pos : mLt (mConst 0) b) (hb_val : ∀ a ∈ A, a ≠ mConst 0 → ¬ AnBotArchEq b a)
     {n : ℕ} (t : anPowerBotLang.Term (Fin n ⊕ Fin 1)) (u : Fin n → A)
     (hf_pos : mLt (mConst 0) (evalTerm t (Subtype.val ∘ u) b)) :
-    ∃ (a₁ : A) (q : ℚ), mLt (mConst 0) a₁.1 ∧
-      AnBotArchEq (evalTerm t (Subtype.val ∘ u) b) (mMul a₁.1 (mPow q b)) := by
+    ∃ (a₁ : A) (q : ℚ), mLt (mConst 0) a₁.val ∧
+      AnBotArchEq (evalTerm t (Subtype.val ∘ u) b) (mMul a₁.val (mPow q b)) := by
   let _ : LinearOrder N := anPowerBotLinearOrder N
   let _ : Field N := anPowerBotField N
   have _ : IsOrderedAddMonoid N := anPowerBotIsOrderedAddMonoid N
@@ -626,7 +629,7 @@ theorem valuation_property_piece1 (A : anPowerBotLang.Substructure N) {b : N}
     rw [hnum]
     field_simp [hf_pos.ne', hpow_pos.ne']
   -- Step 4: `v(c) ∈ v(A)` (else invert `tg` near `b` and contradict `anBot_logDeriv_lt_const`).
-  have hc_val : ∃ a₁ : A, mLt (mConst 0) a₁.1 ∧ AnBotArchEq c a₁.1 := by
+  have hc_val : ∃ a₁ : A, mLt (mConst 0) a₁.val ∧ AnBotArchEq c a₁.val := by
     by_contra hno_val
     have hc_not_val : ∀ a ∈ A, a ≠ mConst 0 → ¬ AnBotArchEq c a := fun a ha hne heq ↦ by
       apply hno_val
@@ -704,7 +707,7 @@ theorem valuation_property_of_not_archEq (A : anPowerBotLang.Substructure N) {b 
     (hb_pos : mLt (mConst 0) b) (hb_val : ∀ a ∈ A, a ≠ mConst 0 → ¬ AnBotArchEq b a)
     {x : N} (hx_mem : x ∈ Substructure.closure anPowerBotLang ((A : Set N) ∪ {b}))
     (hx_ne : x ≠ mConst 0) :
-    ∃ (a₁ : A) (q : ℚ), mLt (mConst 0) a₁.1 ∧ AnBotArchEq x (mMul a₁.1 (mPow q b)) := by
+    ∃ (a₁ : A) (q : ℚ), mLt (mConst 0) a₁.val ∧ AnBotArchEq x (mMul a₁.val (mPow q b)) := by
   let _ : LinearOrder N := anPowerBotLinearOrder N
   let _ : Field N := anPowerBotField N
   have _ : IsOrderedAddMonoid N := anPowerBotIsOrderedAddMonoid N

@@ -36,6 +36,11 @@ progressions (GAPs) in additive commutative groups and Euclidean spaces.
   orthogonal quotient projection $\pi \colon \mathbb{R}^r \to \mathbb{R}^{r - d}$, discrete
   quotient $\mathbb{Z}$-lattice $\pi(\mathrm{span}_{\mathbb{Z}}(\{e_1,\dots,e_r\}))$, and
   bounded integer lifting.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ theorem size_dilate_le_ceil_pow_mul {E : Type*} [AddCommGroup E] {r : ℕ}
     intro q _
     by_cases hemp : (S.filter fun y ↦ φ y = q) = ∅
     · simp [hemp]
-    · obtain ⟨y₀, hy₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨y₀, hy₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
       rw [Finset.mem_filter] at hy₀
       have hy₀_img : y₀ ∈ (P.dilate hC).image :=
         (P.dilate hC).finite_image.mem_toFinset.mp hy₀.1
@@ -608,7 +613,7 @@ theorem discreteTopology_orthoProjLattice {r d : ℕ} {v : Fin d → (Fin r → 
   have hδ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ ∀ w ∈ F, δ ≤ ‖w‖ := by
     by_cases hF : F = ∅
     · exact ⟨1, zero_lt_one, le_rfl, fun w hw ↦ by simp [hF] at hw⟩
-    · have hne : F.Nonempty := Finset.nonempty_iff_ne_empty.mpr hF
+    · have hne : F.Nonempty := Finset.ne_empty_iff_nonempty.mp hF
       let m : ℝ := F.inf' hne fun w ↦ ‖w‖
       have hm_pos : 0 < m := by
         dsimp only [m]
@@ -628,7 +633,7 @@ theorem discreteTopology_orthoProjLattice {r d : ℕ} {v : Fin d → (Fin r → 
   have hdiff_ne : (y : EuclideanSpace ℝ (Fin (r - d))) - y₀ ≠ 0 :=
     sub_ne_zero.mpr (fun h ↦ hne (Subtype.ext h))
   have hdiff_lat : (y : EuclideanSpace ℝ (Fin (r - d))) - y₀ ∈ SymmGAP.orthoProjLattice hli :=
-    (SymmGAP.orthoProjLattice hli).sub_mem y.2 y₀.2
+    (SymmGAP.orthoProjLattice hli).sub_mem y.property y₀.property
   have hdiff_ball : (y : EuclideanSpace ℝ (Fin (r - d))) - y₀ ∈
       Metric.closedBall (0 : EuclideanSpace ℝ (Fin (r - d))) 1 := by
     rw [Metric.mem_closedBall, dist_zero_right]

@@ -40,6 +40,11 @@ oblong-integer characterizations used to interpret arithmetic in `BaumslagSolita
   `BaumslagSolitarOne.scaleUnit_zpow_sub_one_dvd_iff`,
   `BaumslagSolitarOne.eq_mul_add_one_iff`: centralizer and normal-base characterizations,
   localization exponent-divisibility criterion, and oblong-integer divisibility characterization.
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,7 +84,8 @@ theorem IsVirtuallyAbelian.subgroup {G : Type*} [Group G] (hG : Group.IsVirtuall
   obtain ⟨H, hcomm, hfi⟩ := hG
   have : H.FiniteIndex := hfi
   refine ⟨H.comap K.subtype, ⟨⟨fun x y ↦ ?_⟩⟩, inferInstance⟩
-  have hxy := congrArg Subtype.val (hcomm.is_comm.comm ⟨x.1.1, x.2⟩ ⟨y.1.1, y.2⟩)
+  have hxy := congrArg Subtype.val (hcomm.is_comm.comm ⟨x.val.val, x.property⟩ ⟨y.val.val,
+    y.property⟩)
   exact Subtype.ext (Subtype.ext (by simpa only [Subgroup.coe_mul] using hxy))
 
 /-- Virtual abelianity transfers forward along any multiplicative equivalence `e : G ≃* H`. -/
@@ -88,7 +94,8 @@ theorem IsVirtuallyAbelian.of_mulEquiv {G H : Type*} [Group G] [Group H] (e : G 
   obtain ⟨K, hcomm, hfi⟩ := hG
   have : K.FiniteIndex := hfi
   refine ⟨K.comap e.symm.toMonoidHom, ⟨⟨fun x y ↦ ?_⟩⟩, inferInstance⟩
-  have hxy := congrArg Subtype.val (hcomm.is_comm.comm ⟨e.symm x.1, x.2⟩ ⟨e.symm y.1, y.2⟩)
+  have hxy := congrArg Subtype.val (hcomm.is_comm.comm ⟨e.symm x.val, x.property⟩ ⟨e.symm y.val,
+    y.property⟩)
   apply Subtype.ext; apply e.symm.injective
   simpa only [Subgroup.coe_mul, map_mul] using hxy
 

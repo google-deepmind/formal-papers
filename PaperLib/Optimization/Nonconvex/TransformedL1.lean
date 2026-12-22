@@ -91,6 +91,9 @@ $\mathrm{CTL}_1$ regularizer on finite products of seminormed spaces:
 * E. J. Candès, M. B. Wakin, and S. P. Boyd, *Enhancing Sparsity by Reweighted $\ell_1$
   Minimization*, Journal of Fourier Analysis and Applications 14 (2008), 877–905,
   DOI `10.1007/s00041-008-9045-x`.
+* Zhijian Li, Jack Xin, *Channel Pruning In Quantization-aware Training: An Adaptive
+  Projection-gradient Descent-shrinkage-splitting Method*, arXiv:2204.04375 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

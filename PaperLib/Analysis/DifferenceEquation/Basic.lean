@@ -54,6 +54,11 @@ second-order difference equations `x (n + 2) = p n * x (n + 1) + q n * x n`:
   `DifferenceEquation.summable_sq_of_le_add_mul`
 * `DifferenceEquation.tendsto_prod_one_add_of_summable_norm`,
   `DifferenceEquation.tendsto_div_prod_of_ratio_summable`
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

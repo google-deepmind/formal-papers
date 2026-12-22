@@ -46,6 +46,11 @@ dimensional real inner product spaces:
   `MeasureTheory.gaussianAreaFunctional_flatPlaneVarifold`,
   `MeasureTheory.gaussianAreaFunctional_flatPlaneVarifold_eq_one_iff`,
   `MeasureTheory.strictAntiOn_varifoldRealVolumeRatio_dirac`
+
+## References
+
+* Otis Chodosh, Kyeongsu Choi, Christos Mantoulidis, Felix Schulze, *Mean curvature flow with
+  generic low-entropy initial data*, arXiv:2102.11978 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -821,7 +826,7 @@ theorem gaussianAreaFunctional_flatPlaneVarifold {k : ℕ} (W : Submodule ℝ E)
     ((stdOrthonormalBasis ℝ W).reindex (finCongr hW)).repr.symm
   let Φ : EuclideanSpace ℝ (Fin k) →ₗᵢ[ℝ] E := W.subtypeₗᵢ.comp eW.toLinearIsometry
   have hrange : range Φ = (W : Set E) := Set.ext fun x ↦
-    ⟨by rintro ⟨u, rfl⟩; exact (eW u).2, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
+    ⟨by rintro ⟨u, rfl⟩; exact (eW u).property, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp [Φ]⟩⟩
   have hmeas_W : μHE[k].restrict (W : Set E) =
       Measure.map Φ (volume : Measure (EuclideanSpace ℝ (Fin k))) := by
     rw [← hrange, ← Φ.isometry.map_euclideanHausdorffMeasure,
@@ -829,7 +834,7 @@ theorem gaussianAreaFunctional_flatPlaneVarifold {k : ℕ} (W : Submodule ℝ E)
   let u₀ : EuclideanSpace ℝ (Fin k) := eW.symm ⟨P x₀, W.starProjection_apply_mem x₀⟩
   have hpt (u : EuclideanSpace ℝ (Fin k)) : gaussianVarifoldWeight x₀ σ (Φ u) =
       Real.exp (-(4 * σ)⁻¹ * ‖u - u₀‖ ^ 2) * Real.exp (-‖P.orthCompl x₀‖ ^ 2 / (4 * σ)) := by
-    have hPΦ : P (Φ u) = Φ u := Submodule.starProjection_eq_self_iff.mpr (eW u).2
+    have hPΦ : P (Φ u) = Φ u := Submodule.starProjection_eq_self_iff.mpr (eW u).property
     have hnorm_tan : ‖P (Φ u - x₀)‖ ^ 2 = ‖u - u₀‖ ^ 2 := by
       rw [map_sub, hPΦ, show P x₀ = Φ u₀ by simp [Φ, u₀], ← map_sub, Φ.norm_map]
     have hnorm_orth : ‖P.orthCompl (Φ u - x₀)‖ ^ 2 = ‖P.orthCompl x₀‖ ^ 2 := by

@@ -61,6 +61,11 @@ volume-constrained perimeter-stationary smooth domains in `TauCeti.PDE`:
 * `TauCeti.PDE.isVolumeConstrainedStationarySmoothDomain_closedBall`
 * `TauCeti.PDE.not_isVolumeConstrainedStationarySmoothDomain_union_closedBalls`
 * `TauCeti.PDE.not_isVolumeConstrainedStationarySmoothDomain_annulus`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,10 +339,11 @@ theorem IsCompactSmoothDomain.isMeanConvex_of_isOuterMinimizing (hn : 2 ≤ n)
           rw [dist_eq_norm, ← smul_sub, norm_smul, ← dist_eq_norm, NNReal.coe_mul, coe_nnNorm,
             mul_assoc]
           exact mul_le_mul_of_nonneg_left (hL.dist_le_mul a b) (norm_nonneg t)
-      obtain ⟨D, hD_eq⟩ := ContDiff.exists_diffeomorph_apply_eq_add_of_lipschitzWith
-        (hX_cd.const_smul t) (by simp) hlip hlt_one
+      let D := LipschitzWith.idAddHomeomorph ℝ hlip hlt_one
       let z := D.symm y
-      have hDz : z + t • X z = y := (hD_eq z).symm.trans (D.apply_symm_apply y)
+      have hDz : z + t • X z = y :=
+        (congrFun (LipschitzWith.coe_idAddHomeomorph ℝ hlip hlt_one) z).symm.trans
+          (D.apply_symm_apply y)
       refine ⟨z, ?_, hDz⟩
       by_contra hz_not
       have hρz : ρ z < 0 := hρ_neg z (hΩ.closure_interior.symm ▸ hz_not)

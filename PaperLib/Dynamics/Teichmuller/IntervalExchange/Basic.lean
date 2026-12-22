@@ -23,6 +23,11 @@ bijectivity, measurability, and Lebesgue measure preservation.
 * `Dynamics.ietIntersectionMatrix`, `Dynamics.ietTranslationVec`, `Dynamics.ietMap`,
   `Dynamics.bijOn_ietMap`, `Dynamics.measurable_ietMap`, `Dynamics.measurePreserving_ietMap`:
   skew-symmetric intersection form `Ω^π`, translation vector `Ω^π λ`, and Lebesgue-preserving IET.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *Rigidity for piece-wise smooth circle maps and certain
+  GIETs*, arXiv:2210.14886 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

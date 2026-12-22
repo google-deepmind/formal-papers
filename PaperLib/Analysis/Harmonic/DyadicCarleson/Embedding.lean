@@ -93,24 +93,25 @@ theorem tsum_ite_lt_setLAverage_le_dyadicCarlesonConst_mul_volume [Nonempty ι]
   have hpt (p : ℤ × (ι → ℤ)) :
       (if t < ⨍⁻ y in TauCeti.dyadicCube p.1 p.2, ‖f y‖ₑ ∂volume then lam p else 0) ≤
         ∑' q : 𝒬,
-          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.1.1 q.1.2 then lam p else 0 := by
+          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.val.1 q.val.2 then lam p else 0 := by
     split_ifs with hlt
     · obtain ⟨q, hq, -, hsub⟩ := TauCeti.exists_mem_calderonZygmundCubes_of_lt_setLAverage
         le_rfl (by simpa only [ENNReal.rpow_one] using hf) ht hlt
       exact le_trans (ite_eq_left hsub).symm.le (le_tsum (fun r : 𝒬 ↦
-        if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube r.1.1 r.1.2 then lam p else 0) ⟨q, hq⟩)
+        if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube r.val.1 r.val.2 then lam p else 0) ⟨q,
+            hq⟩)
     · exact zero_le
   calc (∑' p : ℤ × (ι → ℤ),
           if t < ⨍⁻ y in TauCeti.dyadicCube p.1 p.2, ‖f y‖ₑ ∂volume then lam p else 0)
       ≤ ∑' p : ℤ × (ι → ℤ), ∑' q : 𝒬,
-          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.1.1 q.1.2 then lam p else 0 :=
+          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.val.1 q.val.2 then lam p else 0 :=
         tsum_le_tsum hpt
     _ = ∑' q : 𝒬, ∑' p : ℤ × (ι → ℤ),
-          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.1.1 q.1.2 then lam p else 0 :=
+          if TauCeti.dyadicCube p.1 p.2 ⊆ TauCeti.dyadicCube q.val.1 q.val.2 then lam p else 0 :=
         tsum_comm
-    _ ≤ ∑' q : 𝒬, dyadicCarlesonConst lam * volume (TauCeti.dyadicCube q.1.1 q.1.2) :=
-        tsum_le_tsum fun q ↦ tsum_ite_subset_dyadicCube_le lam q.1.1 q.1.2
-    _ = dyadicCarlesonConst lam * ∑' q : 𝒬, volume (TauCeti.dyadicCube q.1.1 q.1.2) :=
+    _ ≤ ∑' q : 𝒬, dyadicCarlesonConst lam * volume (TauCeti.dyadicCube q.val.1 q.val.2) :=
+        tsum_le_tsum fun q ↦ tsum_ite_subset_dyadicCube_le lam q.val.1 q.val.2
+    _ = dyadicCarlesonConst lam * ∑' q : 𝒬, volume (TauCeti.dyadicCube q.val.1 q.val.2) :=
         ENNReal.tsum_mul_left
     _ = dyadicCarlesonConst lam * volume (⋃ q ∈ 𝒬, TauCeti.dyadicCube q.1 q.2) := by
         rw [measure_biUnion 𝒬.to_countable TauCeti.pairwiseDisjoint_calderonZygmundCubes

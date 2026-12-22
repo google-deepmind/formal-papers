@@ -43,6 +43,12 @@ bipartite permutation graphs, and straight biconvex bipartite graphs
   `SimpleGraph.isPermutationGraph_top_fin`, `SimpleGraph.isPermutationGraph_pathGraph`,
   `SimpleGraph.isPermutationGraph_doubleStar`, `SimpleGraph.isBiconvexBipartite_doubleStar`,
   `SimpleGraph.isPermutationGraph_twoK2Graph`, `SimpleGraph.not_isPermutationGraph_subdividedClaw`.
+
+## References
+
+* Dhanyamol Antony, Anita Das, Shirish Gosavi, Dalu Jacob, Shashanka Kulamarva, *Spanning
+  caterpillar in biconvex bipartite graphs*, arXiv:2312.10956 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -238,8 +244,8 @@ theorem IsPermutationGraph.induce (h : G.IsPermutationGraph) (S : Set V) [Finite
   let lo₁S : LinearOrder S := @LinearOrder.lift' S V lo₁ Subtype.val Subtype.coe_injective
   let lo₂S : LinearOrder S := @LinearOrder.lift' S V lo₂ Subtype.val Subtype.coe_injective
   refine isPermutationGraph_iff_exists_linearOrders.mpr ⟨lo₁S, lo₂S, fun u v ↦ ?_⟩
-  change G.Adj u.1 v.1 ↔ u ≠ v ∧ (@LT.lt V lo₁.toLT u.1 v.1 ↔ @LT.lt V lo₂.toLT v.1 u.1)
-  rw [hadj u.1 v.1, Subtype.coe_ne_coe]
+  change G.Adj u.val v.val ↔ u ≠ v ∧ (@LT.lt V lo₁.toLT u.val v.val ↔ @LT.lt V lo₂.toLT v.val u.val)
+  rw [hadj u.val v.val, Subtype.coe_ne_coe]
 
 /-- On a `Fintype V`, `G` is a permutation graph iff `G` is isomorphic to `permutationGraph π` for
 some permutation `π : Equiv.Perm (Fin (Fintype.card V))`. -/
@@ -312,64 +318,68 @@ theorem IsBipartiteWith.isBiconvexSOrdering_of_isPermutationGraph
   · intro b hb
     refine @Set.OrdConnected.mk A ordA.toPreorder _ ?_
     rintro a₁ ha₁ a₃ ha₃ a₂ ⟨ha₂_1, ha₂_2⟩
-    change G.Adj a₁.1 b at ha₁
-    change G.Adj a₃.1 b at ha₃
-    change @LE.le V lo₁.toLE a₁.1 a₂.1 at ha₂_1
-    change @LE.le V lo₁.toLE a₂.1 a₃.1 at ha₂_2
-    have ha₂_le₁ : @LE.le V lo₂.toLE a₁.1 a₂.1 :=
-      agree_le_of_not_adj (indepA a₁.2 a₂.2) ha₂_1
-    have ha₂_le₃ : @LE.le V lo₂.toLE a₂.1 a₃.1 :=
-      agree_le_of_not_adj (indepA a₂.2 a₃.2) ha₂_2
-    have hne₂ : a₂.1 ≠ b := fun heq ↦ Set.disjoint_left.mp hbip.disjoint (heq ▸ a₂.2) hb
+    change G.Adj a₁.val b at ha₁
+    change G.Adj a₃.val b at ha₃
+    change @LE.le V lo₁.toLE a₁.val a₂.val at ha₂_1
+    change @LE.le V lo₁.toLE a₂.val a₃.val at ha₂_2
+    have ha₂_le₁ : @LE.le V lo₂.toLE a₁.val a₂.val :=
+      agree_le_of_not_adj (indepA a₁.property a₂.property) ha₂_1
+    have ha₂_le₃ : @LE.le V lo₂.toLE a₂.val a₃.val :=
+      agree_le_of_not_adj (indepA a₂.property a₃.property) ha₂_2
+    have hne₂ : a₂.val ≠ b := fun heq ↦ Set.disjoint_left.mp hbip.disjoint (heq ▸ a₂.property) hb
     rcases @lt_or_gt_of_ne V lo₁ _ _ hne₂ with h2b | hb2
-    · have h1b : @LT.lt V lo₁.toLT a₁.1 b :=
+    · have h1b : @LT.lt V lo₁.toLT a₁.val b :=
         @lt_of_le_of_lt V lo₁.toPreorder _ _ _ ha₂_1 h2b
-      have hb1 : @LT.lt V lo₂.toLT b a₁.1 := ((adj_iff (G.ne_of_adj ha₁)).mp ha₁).elim
+      have hb1 : @LT.lt V lo₂.toLT b a₁.val := ((adj_iff (G.ne_of_adj ha₁)).mp ha₁).elim
         (fun h ↦ h.2) (fun h ↦ False.elim ((@lt_asymm V lo₁.toPreorder _ _ h1b) h.1))
       exact (adj_iff hne₂).mpr (.inl ⟨h2b, @lt_of_lt_of_le V lo₂.toPreorder _ _ _ hb1 ha₂_le₁⟩)
-    · have hb3 : @LT.lt V lo₁.toLT b a₃.1 :=
+    · have hb3 : @LT.lt V lo₁.toLT b a₃.val :=
         @lt_of_lt_of_le V lo₁.toPreorder _ _ _ hb2 ha₂_2
-      have h3b : @LT.lt V lo₂.toLT a₃.1 b := ((adj_iff (G.ne_of_adj ha₃)).mp ha₃).elim
+      have h3b : @LT.lt V lo₂.toLT a₃.val b := ((adj_iff (G.ne_of_adj ha₃)).mp ha₃).elim
         (fun h ↦ False.elim ((@lt_asymm V lo₁.toPreorder _ _ hb3) h.1)) (fun h ↦ h.2)
       exact (adj_iff hne₂).mpr (.inr ⟨hb2, @lt_of_le_of_lt V lo₂.toPreorder _ _ _ ha₂_le₃ h3b⟩)
   · intro a ha
     refine @Set.OrdConnected.mk B ordB.toPreorder _ ?_
     rintro b₁ hb₁ b₃ hb₃ b₂ ⟨hb₂_1, hb₂_2⟩
-    change G.Adj a b₁.1 at hb₁
-    change G.Adj a b₃.1 at hb₃
-    change @LE.le V lo₁.toLE b₁.1 b₂.1 at hb₂_1
-    change @LE.le V lo₁.toLE b₂.1 b₃.1 at hb₂_2
-    have hb₂_le₁ : @LE.le V lo₂.toLE b₁.1 b₂.1 :=
-      agree_le_of_not_adj (indepB b₁.2 b₂.2) hb₂_1
-    have hb₂_le₃ : @LE.le V lo₂.toLE b₂.1 b₃.1 :=
-      agree_le_of_not_adj (indepB b₂.2 b₃.2) hb₂_2
-    have hne₂ : a ≠ b₂.1 := fun heq ↦ Set.disjoint_left.mp hbip.disjoint ha (heq ▸ b₂.2)
+    change G.Adj a b₁.val at hb₁
+    change G.Adj a b₃.val at hb₃
+    change @LE.le V lo₁.toLE b₁.val b₂.val at hb₂_1
+    change @LE.le V lo₁.toLE b₂.val b₃.val at hb₂_2
+    have hb₂_le₁ : @LE.le V lo₂.toLE b₁.val b₂.val :=
+      agree_le_of_not_adj (indepB b₁.property b₂.property) hb₂_1
+    have hb₂_le₃ : @LE.le V lo₂.toLE b₂.val b₃.val :=
+      agree_le_of_not_adj (indepB b₂.property b₃.property) hb₂_2
+    have hne₂ : a ≠ b₂.val := fun heq ↦ Set.disjoint_left.mp hbip.disjoint ha (heq ▸ b₂.property)
     rcases @lt_or_gt_of_ne V lo₁ _ _ hne₂ with ha2 | h2a
-    · have ha3 : @LT.lt V lo₁.toLT a b₃.1 :=
+    · have ha3 : @LT.lt V lo₁.toLT a b₃.val :=
         @lt_of_lt_of_le V lo₁.toPreorder _ _ _ ha2 hb₂_2
-      have h3a : @LT.lt V lo₂.toLT b₃.1 a := ((adj_iff (G.ne_of_adj hb₃)).mp hb₃).elim
+      have h3a : @LT.lt V lo₂.toLT b₃.val a := ((adj_iff (G.ne_of_adj hb₃)).mp hb₃).elim
         (fun h ↦ h.2) (fun h ↦ False.elim ((@lt_asymm V lo₁.toPreorder _ _ ha3) h.1))
       exact (adj_iff hne₂).mpr (.inl ⟨ha2, @lt_of_le_of_lt V lo₂.toPreorder _ _ _ hb₂_le₃ h3a⟩)
-    · have h1a : @LT.lt V lo₁.toLT b₁.1 a :=
+    · have h1a : @LT.lt V lo₁.toLT b₁.val a :=
         @lt_of_le_of_lt V lo₁.toPreorder _ _ _ hb₂_1 h2a
-      have ha1 : @LT.lt V lo₂.toLT a b₁.1 := ((adj_iff (G.ne_of_adj hb₁)).mp hb₁).elim
+      have ha1 : @LT.lt V lo₂.toLT a b₁.val := ((adj_iff (G.ne_of_adj hb₁)).mp hb₁).elim
         (fun h ↦ False.elim ((@lt_asymm V lo₁.toPreorder _ _ h1a) h.1)) (fun h ↦ h.2)
       exact (adj_iff hne₂).mpr (.inr ⟨h2a, @lt_of_lt_of_le V lo₂.toPreorder _ _ _ ha1 hb₂_le₁⟩)
   · intro a₁ a₂ b₁ b₂ ha hb h12 h21
-    change @LT.lt V lo₁.toLT a₁.1 a₂.1 at ha
-    change @LT.lt V lo₁.toLT b₁.1 b₂.1 at hb
-    have ha₂ : @LT.lt V lo₂.toLT a₁.1 a₂.1 := agree_of_not_adj (indepA a₁.2 a₂.2) ha
-    have hb₂ : @LT.lt V lo₂.toLT b₁.1 b₂.1 := agree_of_not_adj (indepB b₁.2 b₂.2) hb
-    have hne11 : a₁.1 ≠ b₁.1 := fun heq ↦ Set.disjoint_left.mp hbip.disjoint a₁.2 (heq ▸ b₁.2)
-    have hne22 : a₂.1 ≠ b₂.1 := fun heq ↦ Set.disjoint_left.mp hbip.disjoint a₂.2 (heq ▸ b₂.2)
+    change @LT.lt V lo₁.toLT a₁.val a₂.val at ha
+    change @LT.lt V lo₁.toLT b₁.val b₂.val at hb
+    have ha₂ : @LT.lt V lo₂.toLT a₁.val a₂.val :=
+        agree_of_not_adj (indepA a₁.property a₂.property) ha
+    have hb₂ : @LT.lt V lo₂.toLT b₁.val b₂.val :=
+        agree_of_not_adj (indepB b₁.property b₂.property) hb
+    have hne11 : a₁.val ≠ b₁.val :=
+        fun heq ↦ Set.disjoint_left.mp hbip.disjoint a₁.property (heq ▸ b₁.property)
+    have hne22 : a₂.val ≠ b₂.val :=
+        fun heq ↦ Set.disjoint_left.mp hbip.disjoint a₂.property (heq ▸ b₂.property)
     rcases (adj_iff (G.ne_of_adj h12)).mp h12 with ⟨ha1b2, hb2a1⟩ | ⟨hb2a1, ha1b2⟩ <;>
       rcases (adj_iff (G.ne_of_adj h21)).mp h21 with ⟨ha2b1, hb1a2⟩ | ⟨hb1a2, ha2b1⟩
     · exact .inl ((adj_iff hne11).mpr (.inl ⟨@lt_trans V lo₁.toPreorder _ _ _ ha ha2b1,
         @lt_trans V lo₂.toPreorder _ _ _ hb₂ hb2a1⟩))
-    · exact False.elim ((@lt_irrefl V lo₂.toPreorder a₁.1)
+    · exact False.elim ((@lt_irrefl V lo₂.toPreorder a₁.val)
         (@lt_trans V lo₂.toPreorder _ _ _ ha₂
           (@lt_trans V lo₂.toPreorder _ _ _ ha2b1 (@lt_trans V lo₂.toPreorder _ _ _ hb₂ hb2a1))))
-    · exact False.elim ((@lt_irrefl V lo₁.toPreorder b₁.1)
+    · exact False.elim ((@lt_irrefl V lo₁.toPreorder b₁.val)
         (@lt_trans V lo₁.toPreorder _ _ _ hb
           (@lt_trans V lo₁.toPreorder _ _ _ hb2a1 (@lt_trans V lo₁.toPreorder _ _ _ ha ha2b1))))
     · exact .inr ((adj_iff hne22).mpr (.inr ⟨@lt_trans V lo₁.toPreorder _ _ _ hb2a1 ha,
@@ -420,9 +430,9 @@ theorem IsChainGraph.exists_isBiconvexSOrdering {V : Type*} [Finite V] {G : Simp
   obtain ⟨A, B, hAB⟩ := isChainGraph_iff_exists_isNestedBipartition.mp hG
   let idxA : A ≃ Fin (Nat.card A) := Finite.equivFin A
   let idxB : B ≃ Fin (Nat.card B) := Finite.equivFin B
-  let fA : A → ℕ ×ₗ Fin (Nat.card A) := fun a ↦ toLex ((G.neighborSet a.1).ncard, idxA a)
+  let fA : A → ℕ ×ₗ Fin (Nat.card A) := fun a ↦ toLex ((G.neighborSet a.val).ncard, idxA a)
   let fB : B → ℕᵒᵈ ×ₗ Fin (Nat.card B) :=
-    fun b ↦ toLex (OrderDual.toDual (G.neighborSet b.1).ncard, idxB b)
+    fun b ↦ toLex (OrderDual.toDual (G.neighborSet b.val).ncard, idxB b)
   have hfA_inj : Function.Injective fA := fun a₁ a₂ h ↦
     idxA.injective (congrArg (fun p : ℕ ×ₗ Fin (Nat.card A) ↦ (ofLex p).2) h)
   have hfB_inj : Function.Injective fB := fun b₁ b₂ h ↦
@@ -430,17 +440,17 @@ theorem IsChainGraph.exists_isBiconvexSOrdering {V : Type*} [Finite V] {G : Simp
   let ordA : LinearOrder A := LinearOrder.lift' fA hfA_inj
   let ordB : LinearOrder B := LinearOrder.lift' fB hfB_inj
   have hsubA {a₁ a₂ : A} (hle : @LE.le A ordA.toLE a₁ a₂) :
-      G.neighborSet a₁.1 ⊆ G.neighborSet a₂.1 := by
-    have hcard : (G.neighborSet a₁.1).ncard ≤ (G.neighborSet a₂.1).ncard :=
+      G.neighborSet a₁.val ⊆ G.neighborSet a₂.val := by
+    have hcard : (G.neighborSet a₁.val).ncard ≤ (G.neighborSet a₂.val).ncard :=
       Prod.Lex.monotone_fst _ _ hle
-    rcases hAB.2.2.1 a₁.2 a₂.2 with hsub | hsub
+    rcases hAB.2.2.1 a₁.property a₂.property with hsub | hsub
     · exact hsub
     · exact (Set.eq_of_subset_of_ncard_le hsub hcard (Set.toFinite _)).symm.subset
   have hsubB {b₁ b₂ : B} (hle : @LE.le B ordB.toLE b₁ b₂) :
-      G.neighborSet b₂.1 ⊆ G.neighborSet b₁.1 := by
-    have hcard : (G.neighborSet b₂.1).ncard ≤ (G.neighborSet b₁.1).ncard :=
+      G.neighborSet b₂.val ⊆ G.neighborSet b₁.val := by
+    have hcard : (G.neighborSet b₂.val).ncard ≤ (G.neighborSet b₁.val).ncard :=
       Prod.Lex.monotone_fst _ _ hle
-    rcases hAB.2.2.2 b₁.2 b₂.2 with hsub | hsub
+    rcases hAB.2.2.2 b₁.property b₂.property with hsub | hsub
     · exact (Set.eq_of_subset_of_ncard_le hsub hcard (Set.toFinite _)).symm.subset
     · exact hsub
   refine ⟨A, B, ordA, ordB, ⟨⟨hAB.1, hAB.2.1, ?_, ?_⟩, ?_⟩⟩
@@ -449,7 +459,7 @@ theorem IsChainGraph.exists_isBiconvexSOrdering {V : Type*} [Finite V] {G : Simp
     exact hsubA ha₂.1 ha₁
   · intro a _
     refine @Set.OrdConnected.mk B ordB.toPreorder _ fun b₁ _ b₃ hb₃ b₂ hb₂ ↦ ?_
-    exact (hsubB hb₂.2 (hb₃.symm : a ∈ G.neighborSet b₃.1)).symm
+    exact (hsubB hb₂.2 (hb₃.symm : a ∈ G.neighborSet b₃.val)).symm
   · intro a₁ a₂ b₁ b₂ ha _ h12 _
     exact .inr (hsubA (@le_of_lt A ordA.toPreorder _ _ ha) h12)
 

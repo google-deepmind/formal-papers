@@ -62,6 +62,12 @@ the chord-difference quotient `chordQuotient σ g` is jointly continuous on
 * Positive witness (`Complex.walshSewell_polynomial_witness`) and sharpness counterexamples
   (`Complex.not_tendsto_deriv_of_not_continuousOn_closedBall`,
   `Complex.not_tendsto_deriv_of_not_continuousOn_circleDeriv`).
+
+## References
+
+* S. V. Gryshchuk, S. A. Plaksa, *A hypercomplex method for solving piecewise continuous
+  biharmonic problem in domains with corner points*, arXiv:2504.17351 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

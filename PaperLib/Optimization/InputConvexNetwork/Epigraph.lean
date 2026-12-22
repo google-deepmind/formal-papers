@@ -64,6 +64,11 @@ networks (FICNNs) and general multi-surrogate composite objectives:
   `Optimization.exists_ficnn_softplus_epigraph_witnesses_fin2`,
   `Optimization.exists_ficnn_epigraph_unbounded_of_neg_weight_fin2`,
   `Optimization.exists_ficnn_epigraph_unbounded_of_neg_coeff_fin2`.
+
+## References
+
+* Yu Liu, Jan Kronqvist, Fabricio Oliveira, *Input convex neural networks as surrogates in
+  mathematical optimisation*, arXiv:2608.09707 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -54,6 +54,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 * E. R. Kolchin, *Differential Algebra and Algebraic Groups* (1973), Pure and Applied Mathematics
   54, Chapter III, Section 7, p. 133, ISBN 0-12-417650-X.
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -213,11 +215,12 @@ private lemma diffAdjoin_map {K k E₁ E₂ : Type*} [CommSemiring k] [Field K] 
 
 private lemma image_attach_image_eq {E U : Type*} [DecidableEq E] (S : Finset U)
     (lift : ∀ u ∈ S, E) (g : E → U) (hlift : ∀ (u : U) (hu : u ∈ S), g (lift u hu) = u) :
-    g '' ((S.attach.image fun u ↦ lift u.1 u.2) : Set E) = (S : Set U) := by
+    g '' ((S.attach.image fun u ↦ lift u.val u.property) : Set E) = (S : Set U) := by
   ext u
   simp only [Finset.coe_image, Finset.coe_attach, Set.image_image, Set.mem_image, Set.mem_univ,
     true_and, Finset.mem_coe]
-  exact ⟨by rintro ⟨v, rfl⟩; rw [hlift v.1 v.2]; exact v.2, fun hu ↦ ⟨⟨u, hu⟩, hlift u hu⟩⟩
+  exact ⟨by rintro ⟨v, rfl⟩; rw [hlift v.val v.property]; exact v.property, fun hu ↦ ⟨⟨u, hu⟩,
+      hlift u hu⟩⟩
 
 /-- For `S : Finset U` and `D_U` extending `D_K`, `diffAdjoin K D_U S` is finitely generated. -/
 theorem isDiffFinitelyGenerated_diffAdjoin {k K U : Type*} [CommSemiring k] [Field K] [Field U]
@@ -229,14 +232,15 @@ theorem isDiffFinitelyGenerated_diffAdjoin {k K U : Type*} [CommSemiring k] [Fie
   classical
   let F := diffAdjoin K D_U (S : Set U)
   let hF := isDifferentialIntermediateField_diffAdjoin h_ext (S : Set U)
-  let S_F : Finset F := S.attach.image fun s ↦ ⟨s.1, subset_diffAdjoin K D_U (S : Set U) s.2⟩
+  let S_F : Finset F :=
+      S.attach.image fun s ↦ ⟨s.val, subset_diffAdjoin K D_U (S : Set U) s.property⟩
   have himg := image_attach_image_eq S (fun s hs ↦ (⟨s, subset_diffAdjoin K D_U _ hs⟩ : F))
     F.val (fun _ _ ↦ rfl)
   have hmap := diffAdjoin_map F.val (D₁ := hF.restrictDerivation) (D₂ := D_U) (fun _ ↦ rfl) S_F
   rw [himg] at hmap
   refine ⟨S_F, eq_top_iff.mpr fun x _ ↦ ?_⟩
-  obtain ⟨y, hy, hyx⟩ : x.1 ∈ (diffAdjoin K hF.restrictDerivation (S_F : Set F)).map F.val :=
-    hmap.symm ▸ x.2
+  obtain ⟨y, hy, hyx⟩ : x.val ∈ (diffAdjoin K hF.restrictDerivation (S_F : Set F)).map F.val :=
+    hmap.symm ▸ x.property
   exact Subtype.ext hyx ▸ hy
 
 /-- Transitivity of finite differential generation across a tower `K → M → E`. -/
@@ -387,9 +391,10 @@ private lemma exists_jetQuotField_equiv {F₁ : Type v} [Field F₁] [Algebra k 
   let m : ℕ := S₁.card
   let eS : Fin m ≃ S₁ := S₁.equivFin.symm
   let Φ_ring : MvPolynomial (Fin m × ℕ) F →+* F₁ :=
-    differentialEval₂Hom (algebraMap F F₁) (⇑D₁) fun i ↦ (eS i).1
+    differentialEval₂Hom (algebraMap F F₁) (⇑D₁) fun i ↦ (eS i).val
   let Φ : MvPolynomial (Fin m × ℕ) F →ₐ[F] F₁ :=
-    AlgHom.mk Φ_ring fun c ↦ by rw [algebraMap_eq]; exact differentialEval₂Hom_C _ _ _ c
+    { Φ_ring with
+      commutes' := fun c ↦ by rw [algebraMap_eq]; exact differentialEval₂Hom_C _ _ _ c }
   let p := RingHom.ker Φ_ring
   have hp_prime : p.IsPrime := RingHom.ker_isPrime Φ_ring
   have hf_comm : ∀ x : F, algebraMap F F₁ (D_F x) = D₁ (algebraMap F F₁ x) :=
@@ -455,6 +460,7 @@ theorem IsUniversalDiffExtension.exists_diffAlgHom {k : Type*} {K U : Type u} [C
   obtain ⟨φ₀, hφ₀⟩ := hU.2 F hF hF_fg (JetQuotField F m p) (jetQuotDerivation D_F m p hp_diff)
     (jetQuotDerivation_extends D_F m p hp_diff)
     (isDiffFinitelyGenerated_jetQuotDerivation D_F m p hp_diff)
+  let _ : SMul F (JetQuotField F m p) := Algebra.toSMul
   refine ⟨φ₀.comp e.symm.toAlgHom, fun z ↦ ?_⟩
   have hsymm : jetQuotDerivation D_F m p hp_diff (e.symm z) = e.symm (D₁ z) :=
     e.injective (by rw [e.apply_symm_apply, he_diff, e.apply_symm_apply])
@@ -611,7 +617,7 @@ private lemma exists_amalgamate_family {k : Type*} {B I : Type u} [CommRing k] [
   have hJ_ne_top : Ideal.span G ≠ ⊤ := fun htop ↦ by
     obtain ⟨F_gen, hF_sub, h1_mem⟩ :=
       Submodule.mem_span_finite_of_mem_span (htop.symm ▸ Submodule.mem_top : (1 : R) ∈ _)
-    let s : Finset I := Finset.univ.image fun g : F_gen ↦ (hF_sub g.2).choose
+    let s : Finset I := Finset.univ.image fun g : F_gen ↦ (hF_sub g.property).choose
     obtain ⟨E, fE, _, _, aBE, _, _, ψ, _, _⟩ := exists_amalgamate_finset L D_L h_ext s
     let _ := fE
     let _ := aBE
@@ -773,7 +779,8 @@ private lemma exists_next_stage_aux {k : Type*} {K B : Type u} [CommRing k] [Fie
     change D_Ω (algebraMap B Ω (algebraMap K B a)) = _
     rw [h_extΩ, h_extB]
     rfl
-  refine ⟨⟨Ω, fΩ, cΩ, akΩ, algKΩ, htower_kK, D_Ω, h_extK⟩, AlgHom.mk (algebraMap B Ω) fun _ ↦ rfl,
+  refine ⟨⟨Ω, fΩ, cΩ, akΩ, algKΩ, htower_kK, D_Ω, h_extK⟩,
+    { algebraMap B Ω with commutes' := fun _ ↦ rfl },
     h_extΩ, fun idx ↦ ?_⟩
   obtain ⟨ε, hε_base, hε_diff⟩ := h_emb idx
   refine ⟨(emb idx).toRingHom.comp ε, fun f ↦ ?_, fun z ↦ ?_⟩
@@ -916,10 +923,12 @@ private lemma exists_nat_directLimit_diffField {k : Type*} {K : Type u} [CommRin
           ofHom l y₁ * duFun (ofHom l y₂) + ofHom l y₂ * duFun (ofHom l y₁)
         rw [← map_mul, hdu_of, hdu_of, hdu_of, (D l).leibniz, smul_eq_mul, smul_eq_mul, map_add,
           map_mul, map_mul] }
-  let ofAlg : ∀ n, G n →ₐ[K] R_lim := fun n ↦ AlgHom.mk (ofHom n) fun a ↦ by
-    change ofHom n (algebraMap K (G n) a) = ofHom 0 (algebraMap K (G 0) a)
-    rw [← hf'_K n a]
-    exact of_f (Nat.zero_le n) _
+  let ofAlg : ∀ n, G n →ₐ[K] R_lim := fun n ↦
+    { ofHom n with
+      commutes' := fun a ↦ by
+        change ofHom n (algebraMap K (G n) a) = ofHom 0 (algebraMap K (G 0) a)
+        rw [← hf'_K n a]
+        exact of_f (Nat.zero_le n) _ }
   have hIsField : IsField R_lim :=
     { exists_pair_ne := ⟨0, 1, zero_ne_one⟩
       mul_comm := mul_comm
@@ -974,7 +983,7 @@ private lemma exists_isUniversalDiffExtension_aux :
   have hF_eq : F = diffAdjoin K D_U (S : Set U) := by
     have hmap := diffAdjoin_map F.val (D₁ := hF.restrictDerivation) (D₂ := D_U) (fun _ ↦ rfl) S_F
     rw [hS_F, IntermediateField.coe_val, ← Finset.coe_image] at hmap
-    exact (le_antisymm (fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2)
+    exact (le_antisymm (fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property)
       fun u hu ↦ ⟨⟨u, hu⟩, trivial, rfl⟩).symm.trans hmap
   let n : ℕ := S.sup fun u ↦ (hex_of u).choose
   let liftElem : ∀ u ∈ S, G n := fun u hu ↦
@@ -982,7 +991,7 @@ private lemma exists_isUniversalDiffExtension_aux :
       (hex_of u).choose_spec.choose
   have hlift : ∀ (u : U) (hu : u ∈ S), ofAlg n (liftElem u hu) = u := fun u hu ↦
     (hof_le (Finset.le_sup hu) _).trans (hex_of u).choose_spec.choose_spec
-  let S_n : Finset (G n) := S.attach.image fun u ↦ liftElem u.1 u.2
+  let S_n : Finset (G n) := S.attach.image fun u ↦ liftElem u.val u.property
   let F_n := diffAdjoin K (stageDeriv n) (S_n : Set _)
   let hF_n := isDifferentialIntermediateField_diffAdjoin (stageExt n) (S_n : Set _)
   have hFn_map : F_n.map (ofAlg n) = F := by
@@ -990,7 +999,7 @@ private lemma exists_isUniversalDiffExtension_aux :
     rw [diffAdjoin_map (ofAlg n) (fun w ↦ (hdu_of n w).symm), himg, hF_eq]
   -- Step 3: Present `F₁` as a jet quotient over `F_n` and embed via stage `n + 1` into `U`.
   let α : F_n ≃ₐ[K] F := (F_n.equivMap (ofAlg n)).trans (IntermediateField.equivOfEq hFn_map)
-  have hα_val : ∀ x : F_n, (α x : U) = ofAlg n x.1 := fun _ ↦ rfl
+  have hα_val : ∀ x : F_n, (α x : U) = ofAlg n x.val := fun _ ↦ rfl
   let _ : Algebra F_n F₁ := ((algebraMap F F₁).comp α.toAlgHom.toRingHom).toAlgebra
   have _ : IsScalarTower k F_n F₁ := IsScalarTower.of_algebraMap_eq fun c ↦ by
     change algebraMap k F₁ c = algebraMap F F₁ (α (algebraMap k F_n c))
@@ -1001,7 +1010,7 @@ private lemma exists_isUniversalDiffExtension_aux :
     fun x ↦ by
       change D₁ (algebraMap F F₁ (α x)) = algebraMap F F₁ (α (hF_n.restrictDerivation x))
       rw [h_ext₁]
-      exact congrArg (algebraMap F F₁) (Subtype.ext (hdu_of n x.1))
+      exact congrArg (algebraMap F F₁) (Subtype.ext (hdu_of n x.val))
   have hFn_fg : IsDiffFinitelyGenerated F_n D₁ := by
     obtain ⟨S₁, hS₁⟩ := hF₁_fg
     refine ⟨S₁, eq_top_iff.mpr fun z _ ↦ ?_⟩
@@ -1017,6 +1026,7 @@ private lemma exists_isUniversalDiffExtension_aux :
     exact hle (hS₁ ▸ IntermediateField.mem_top : z ∈ _)
   obtain ⟨m, p, hp_prime, hp_diff, e, he_diff⟩ := exists_jetQuotField_equiv h_extFn hFn_fg
   obtain ⟨θ, hθ_base, hθ_diff⟩ := hstep_emb n ⟨S_n, m, p, hp_prime, hp_diff⟩
+  let _ : SMul F_n (JetQuotField F_n m p) := Algebra.toSMul
   let φ_ring : F₁ →+* U := (ofAlg (n + 1)).toRingHom.comp (θ.comp e.symm.toAlgHom.toRingHom)
   have hstep_of (x : G n) : ofAlg (n + 1) (stepAlg n x) = ofAlg n x := by
     have hstep_eq : stepAlg n x =
@@ -1024,15 +1034,17 @@ private lemma exists_isUniversalDiffExtension_aux :
       rw [natDirectedHom_succ _ (le_refl n), RingHom.comp_apply, natDirectedHom_self]
       rfl
     exact hstep_eq ▸ hof_le (Nat.le_succ n) x
-  let φ : F₁ →ₐ[F] U := AlgHom.mk φ_ring fun y ↦ by
-    let x : F_n := α.symm y
-    have hy : y = α x := (α.apply_symm_apply y).symm
-    have he_x : e.symm (algebraMap F F₁ y) = algebraMap F_n _ x :=
-      (congrArg (fun t : F ↦ e.symm (algebraMap F F₁ t)) hy).trans (e.symm.commutes x)
-    change ofAlg (n + 1) (θ (e.symm (algebraMap F F₁ y))) = (y : U)
-    rw [he_x, hθ_base x, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hstep_of,
-      hy, hα_val]
-    rfl
+  let φ : F₁ →ₐ[F] U :=
+    { φ_ring with
+      commutes' := fun y ↦ by
+        let x : F_n := α.symm y
+        have hy : y = α x := (α.apply_symm_apply y).symm
+        have he_x : e.symm (algebraMap F F₁ y) = algebraMap F_n _ x :=
+          (congrArg (fun t : F ↦ e.symm (algebraMap F F₁ t)) hy).trans (e.symm.commutes x)
+        change ofAlg (n + 1) (θ (e.symm (algebraMap F F₁ y))) = (y : U)
+        rw [he_x, hθ_base x, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+          hstep_of, hy, hα_val]
+        rfl }
   refine ⟨φ, fun z ↦ ?_⟩
   have hsymm : jetQuotDerivation hF_n.restrictDerivation m p hp_diff (e.symm z) = e.symm (D₁ z) :=
     e.injective (by rw [e.apply_symm_apply, he_diff, e.apply_symm_apply])

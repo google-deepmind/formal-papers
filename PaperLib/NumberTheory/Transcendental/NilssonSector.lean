@@ -533,7 +533,7 @@ theorem isNilssonSector_of_analyticOrderAt {f : ℂ → ℂ} {σ₀ : ℂ} {R : 
     have hfz := hδ_eq hw_ball
     rw [hnat] at hfz
     simp only [smul_eq_mul, add_sub_cancel_left] at hfz
-    rw [sectorMap_some, Fin.sum_univ_one, pow_zero, mul_one, hfz, mul_comm, Complex.exp_nat_mul]
+    rw [sectorMap_some, Fin.sum_univ_one, pow_zero, mul_one, hfz, mul_comm, Complex.exp_natCast_mul]
 
 /-- Exact evaluation of `nilssonOrder` at a finite point `σ₀ ∈ ℂ`: if `f` is complex-analytic on
 `Metric.ball σ₀ (Real.exp R)` with `analyticOrderAt f σ₀ = (d : ℕ∞)` (`d : ℕ`) and `θ₁ < θ₂`,
@@ -562,7 +562,7 @@ theorem nilssonOrder_eq_of_analyticOrderAt {f : ℂ → ℂ} {σ₀ : ℂ} {R θ
       have hsub := norm_sub_norm_le (g₀ σ₀) (g₀ (σ₀ + Complex.exp w))
       rw [norm_sub_rev] at hsub
       linarith
-    rw [sectorMap_some, hfz, norm_mul, norm_pow, Complex.norm_exp, ← Real.exp_nat_mul]
+    rw [sectorMap_some, hfz, norm_mul, norm_pow, Complex.norm_exp, ← Real.exp_natCast_mul]
     calc ‖g₀ σ₀‖ / 2 * Real.exp ((d : ℝ) * w.re)
         = Real.exp ((d : ℝ) * w.re) * (‖g₀ σ₀‖ / 2) := mul_comm _ _
       _ ≤ Real.exp ((d : ℝ) * w.re) * ‖g₀ (σ₀ + Complex.exp w)‖ :=
@@ -576,7 +576,7 @@ theorem nilssonOrder_eq_of_analyticOrderAt {f : ℂ → ℂ} {σ₀ : ℂ} {R θ
     rw [dist_eq_norm] at hgz
     have hgup : ‖g₀ (σ₀ + Complex.exp w)‖ ≤ 2 * ‖g₀ σ₀‖ := by
       linarith [norm_sub_norm_le (g₀ (σ₀ + Complex.exp w)) (g₀ σ₀)]
-    rw [sectorMap_some, hfz, norm_mul, norm_pow, Complex.norm_exp, ← Real.exp_nat_mul]
+    rw [sectorMap_some, hfz, norm_mul, norm_pow, Complex.norm_exp, ← Real.exp_natCast_mul]
     calc Real.exp ((d : ℝ) * w.re) * ‖g₀ (σ₀ + Complex.exp w)‖
         ≤ Real.exp ((d : ℝ) * w.re) * (2 * ‖g₀ σ₀‖) :=
           mul_le_mul_of_nonneg_left hgup (Real.exp_pos _).le
@@ -605,7 +605,7 @@ theorem nilssonOrder_eval_polynomial_some {P : Polynomial ℂ} (hP : P ≠ 0)
 theorem isNilssonSector_eval_polynomial_none (P : Polynomial ℂ) (R θ₁ θ₂ : ℝ) :
     IsNilssonSector (none : OnePoint ℂ) R θ₁ θ₂ (fun z ↦ P.eval z) := by
   refine ⟨(AnalyticOnNhd.eval_polynomial P).mono (Set.subset_univ _), P.natDegree + 1,
-    fun l ↦ -(l.1 : ℂ), fun _ ↦ 0, fun l _ ↦ P.coeff l.1, R, le_rfl,
+    fun l ↦ -(l.val : ℂ), fun _ ↦ 0, fun l _ ↦ P.coeff l.val, R, le_rfl,
     fun _ ↦ analyticAt_const, fun w _ ↦ ?_⟩
   rw [sectorMap_none]
   dsimp only
@@ -614,7 +614,7 @@ theorem isNilssonSector_eval_polynomial_none (P : Polynomial ℂ) (R θ₁ θ₂
       (P.natDegree + 1)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hexp : Complex.exp (-(i : ℂ) * w) = Complex.exp (-w) ^ i := by
-    rw [show -(i : ℂ) * w = (i : ℂ) * (-w) by ring, Complex.exp_nat_mul]
+    rw [show -(i : ℂ) * w = (i : ℂ) * (-w) by ring, Complex.exp_natCast_mul]
   rw [pow_zero, mul_one, hexp]
 
 /-- Exact Nilsson order of a nonzero complex polynomial `P : Polynomial ℂ` at `∞`:
@@ -658,7 +658,7 @@ theorem nilssonOrder_eval_polynomial_none {P : Polynomial ℂ} (hP : P ≠ 0)
   have hexp_norm : ∀ w : ℂ, ‖Complex.exp (-w) ^ d‖ = Real.exp (-(P.natDegree : ℝ) * w.re) := by
     intro w
     dsimp [d]
-    rw [norm_pow, Complex.norm_exp, Complex.neg_re, ← Real.exp_nat_mul]
+    rw [norm_pow, Complex.norm_exp, Complex.neg_re, ← Real.exp_natCast_mul]
     ring_nf
   apply nilssonOrder_eq_of_bounds hθ (min_le_left R (Real.log (δ / 2)))
     (half_pos hlead_pos) (mul_pos zero_lt_two hlead_pos)
@@ -721,12 +721,12 @@ theorem evalRatFunc_algebraMap (P : Polynomial ℂ) (z : ℂ) :
   simp [evalRatFunc_def]
 
 /-- Evaluation of a reduced fraction `algebraMap p / algebraMap q` (`IsCoprime p q`, `q.Monic`)
-via `RatFunc.num_eq_and_denom_eq_iff_eq_div`. -/
+via `TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div`. -/
 theorem evalRatFunc_div_of_coprime {p q : Polynomial ℂ} (hpq : IsCoprime p q) (hq : q.Monic)
     (z : ℂ) :
     evalRatFunc (algebraMap (Polynomial ℂ) (RatFunc ℂ) p /
       algebraMap (Polynomial ℂ) (RatFunc ℂ) q) z = p.eval z / q.eval z := by
-  obtain ⟨hnum, hdenom⟩ := (RatFunc.num_eq_and_denom_eq_iff_eq_div hpq hq).mpr rfl
+  obtain ⟨hnum, hdenom⟩ := (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div hpq hq).mpr rfl
   rw [evalRatFunc_def, hnum, hdenom]
 
 /-- Predicate expressing that `Y : ℂ → Fin N → ℂ` is a complex-analytic vector solution on `U`

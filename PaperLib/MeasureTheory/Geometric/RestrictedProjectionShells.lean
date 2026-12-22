@@ -69,11 +69,11 @@ section LittlewoodPaley
 
 private noncomputable def shellScaleCLE {a : ℝ} (ha : a ≠ 0) :
     EuclideanSpace ℝ (Fin 3) ≃L[ℝ] EuclideanSpace ℝ (Fin 3) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (a • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)))
     (a⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)))
-    (fun x ↦ by simp [smul_smul, mul_inv_cancel₀ ha])
-    (fun x ↦ by simp [smul_smul, inv_mul_cancel₀ ha])
+    (by simp [smul_smul, inv_mul_cancel₀ ha])
+    (by simp [smul_smul, mul_inv_cancel₀ ha])
 
 private lemma shellScaleCLE_apply {a : ℝ} (ha : a ≠ 0) (x : EuclideanSpace ℝ (Fin 3)) :
     shellScaleCLE ha x = a • x := rfl
@@ -757,14 +757,14 @@ private noncomputable def kovConeInvLinearMap :
 $(\xi_0, \xi_1, \xi_2) \mapsto (\xi_0, \xi_2 + \xi_1, (\xi_2 - \xi_1)/2)$. -/
 noncomputable def kovConeLinearEquiv :
     EuclideanSpace ℝ (Fin 3) ≃L[ℝ] EuclideanSpace ℝ (Fin 3) :=
-  ContinuousLinearEquiv.equivOfInverse kovConeLinearMap kovConeInvLinearMap
-    (fun ξ ↦ by ext i; fin_cases i <;> simp [kovConeLinearMap, kovConeInvLinearMap] <;> ring)
-    (fun η ↦ by
-      ext i
+  ContinuousLinearEquiv.ofContinuousLinearMap kovConeLinearMap kovConeInvLinearMap
+    (by
+      ext η i
       fin_cases i
       · simp [kovConeLinearMap, kovConeInvLinearMap]
       · simp [kovConeLinearMap, kovConeInvLinearMap]
       · simp [kovConeLinearMap, kovConeInvLinearMap])
+    (by ext ξ i; fin_cases i <;> simp [kovConeLinearMap, kovConeInvLinearMap] <;> ring)
 
 /-- Coordinate formula for `kovConeLinearEquiv`. -/
 @[simp]

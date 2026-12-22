@@ -56,6 +56,12 @@ recurrent state-space splitting, and the weak Birkhoff recurrence exponential di
   `Dynamics.exists_fin2_nontrivial_cocycle_splitting_and_norm_eq_one`,
   `Dynamics.exists_fin2_nontrivial_cocycle_exp_decay`: weak Birkhoff recurrence, exponential
   dichotomy, and `Fin 2` witnesses.
+
+## References
+
+* Xiongping Dai, Yu Huang, Mingqing Xiao, *Stability Criteria via Common Non-strict Lyapunov
+  Matrix for Discrete-time Linear Switched Systems*, arXiv:1108.0239 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -1222,10 +1228,10 @@ end ExponentialDichotomy
 section Fin2Witnesses
 
 private def unitIntervalFlip : Set.Icc (-1 : ℝ) 1 → Set.Icc (-1 : ℝ) 1 :=
-  fun u ↦ ⟨-(u : ℝ), ⟨by linarith [u.2.2], by linarith [u.2.1]⟩⟩
+  fun u ↦ ⟨-(u : ℝ), ⟨by linarith [u.property.2], by linarith [u.property.1]⟩⟩
 
 private lemma continuous_unitIntervalFlip : Continuous unitIntervalFlip :=
-  continuous_subtype_val.neg.subtype_mk _
+  continuous_subtypeVal.neg.subtype_mk _
 
 private def unitIntervalOne : Set.Icc (-1 : ℝ) 1 :=
   ⟨1, ⟨by norm_num, le_rfl⟩⟩
@@ -1321,7 +1327,7 @@ theorem exists_fin2_nontrivial_cocycle_splitting_and_norm_eq_one :
   let d : Ω → Fin 2 → ℝ := fun u i ↦ if i = 0 then (1 / 2 : ℝ) else (u : ℝ)
   let A : Ω → Matrix (Fin 2) (Fin 2) ℝ := fun u ↦ Matrix.diagonal (d u)
   have hcont_A : Continuous A :=
-    (continuous_pi fun i ↦ continuous_const.if_const _ continuous_subtype_val).matrix_diagonal
+    (continuous_pi fun i ↦ continuous_const.if_const _ continuous_subtypeVal).matrix_diagonal
   have hATw_ne : A (unitIntervalFlip unitIntervalOne) ≠ A unitIntervalOne := fun h ↦ by
     have h11 : (-1 : ℝ) = 1 := congrFun (congrFun h 1) 1; norm_num at h11
   have hbdd : ∀ n ≥ 1, ∀ u : Ω,
@@ -1330,7 +1336,7 @@ theorem exists_fin2_nontrivial_cocycle_splitting_and_norm_eq_one :
     refine matrixOpNorm_diagonal_le _ zero_le_one fun i ↦ prod_abs_le_one _ _ fun k _ ↦ ?_
     by_cases hi : i = 0
     · simp only [d, hi, ↓reduceIte]; norm_num
-    · simpa only [d, hi, ↓reduceIte] using abs_le.mpr (unitIntervalFlip^[k] u).2
+    · simpa only [d, hi, ↓reduceIte] using abs_le.mpr (unitIntervalFlip^[k] u).property
   obtain ⟨Es, Ec, hcompl, _, hEs_vec, hEc_norm, _⟩ :=
     exists_isCompl_tendsto_zero_and_norm_eq_of_isRecurrentPt continuous_unitIntervalFlip hcont_A
       normSeminorm_eq_zero_imp hbdd isWeaklyBirkhoffRecurrentPt_unitIntervalOne.isRecurrentPt
@@ -1404,7 +1410,7 @@ theorem exists_fin2_nontrivial_cocycle_exp_decay :
   let A : Ω → Matrix (Fin 2) (Fin 2) ℝ := fun u ↦ Matrix.diagonal (d u)
   have hcont_A : Continuous A :=
     (continuous_pi fun i ↦
-      (continuous_const.mul continuous_subtype_val).if_const _ continuous_const).matrix_diagonal
+      (continuous_const.mul continuous_subtypeVal).if_const _ continuous_const).matrix_diagonal
   have hATw_ne : A (unitIntervalFlip unitIntervalOne) ≠ A unitIntervalOne := fun h ↦ by
     have h00 : (-1 / 2 : ℝ) = 1 / 2 := by
       simpa only [A, d, Matrix.diagonal_apply_eq, ↓reduceIte, unitIntervalFlip, unitIntervalOne,
@@ -1415,7 +1421,7 @@ theorem exists_fin2_nontrivial_cocycle_exp_decay :
     intro n _ u; rw [matrixCocycle_diagonal]
     refine matrixOpNorm_diagonal_le _ zero_le_one fun i ↦ prod_abs_le_one _ _ fun k _ ↦ ?_
     by_cases hi : i = 0
-    · have hu := abs_le.mpr (unitIntervalFlip^[k] u).2
+    · have hu := abs_le.mpr (unitIntervalFlip^[k] u).property
       simp only [d, hi, ↓reduceIte, abs_mul]; norm_num; linarith
     · simp only [d, hi, ↓reduceIte]; norm_num
   have hlt1 : (normSeminorm ℝ (Fin 2 → ℝ)).matrixOpNorm

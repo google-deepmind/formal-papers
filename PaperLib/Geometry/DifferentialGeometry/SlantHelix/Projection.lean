@@ -28,6 +28,11 @@ vanishing torsion.
   `InnerProductGeometry.frenetCurvature_curveProjOrth`,
   `InnerProductGeometry.frenetCurvature_curveProjOrth_eq_div_sqrt`,
   `InnerProductGeometry.frenetTorsion_curveProjOrth`.
+
+## References
+
+* Cetin Camci, Levent Kula, Mesut Altinok, *On Spherical Slant Helices in Euclidean 3-Space*,
+  arXiv:1308.5532 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ continuity estimates on exponential-type spaces.
 * `Real.Gamma_div_add_one_eq_of_eq_one_or_zero`, `Real.Gamma_one_div_two_add_one_lt`,
   `Real.not_Gamma_natCast_div_add_one_le_of_lt_one`: boundary exactness (`q = 1` or `x = 0`),
   interior strict inequality (`n = 1, q = 2`), and sharpness counterexample (`n = 1, q = 1 / 2`).
+
+## References
+
+* Fabrizio Colombo, Elodie Pozzi, Irene Sabadini, Brett D. Wick, *Aharonov-Bohm effect and
+  superoscillations*, arXiv:2404.17828 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ convolution-dual orbits to subcomodules.
   `TauCeti.Comodule.convOrbit`, `TauCeti.Comodule.convOrbitSubcomodule`: Wisbauer's tensor-to-dual
   map `α_N : N ⊗[R] C →ₗ[R] ((C →ₗ[R] R) →ₗ[R] N)` and subcomodule lifting of cyclic
   convolution-dual orbits under `α`-injectivity on the quotient.
+
+## References
+
+* Nikken Prima Puspita, Indah Emilia Wijayanti, Budi Surodjo, *Continuous Comodules*,
+  arXiv:2204.03220 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -440,7 +445,7 @@ private theorem prodDesc_subtype_injective {A B : Subcomodule R C M} (h : Disjoi
   have hsub : (x.1 : M) - (y.1 : M) = (y.2 : M) - (x.2 : M) :=
     sub_eq_sub_iff_add_eq_add.mpr (by rw [hxy, add_comm])
   have hmem : (x.1 : M) - (y.1 : M) ∈ A ⊓ B :=
-    mem_inf.mpr ⟨sub_mem x.1.2 y.1.2, hsub ▸ sub_mem y.2.2 x.2.2⟩
+    mem_inf.mpr ⟨sub_mem x.1.property y.1.property, hsub ▸ sub_mem y.2.property x.2.property⟩
   have hzero : (x.1 : M) - (y.1 : M) = 0 := mem_bot.mp (disjoint_iff.mp h ▸ hmem)
   exact Prod.ext (Subtype.ext (sub_eq_zero.mp hzero))
     (Subtype.ext (sub_eq_zero.mp (hsub.symm.trans hzero)).symm)
@@ -452,11 +457,11 @@ noncomputable def supEquivProdOfDisjoint {A B : Subcomodule R C M} (h : Disjoint
   (Comodule.Equiv.ofBijective
     ((Comodule.prodDesc A.subtype B.subtype).codRestrict (A ⊔ B) fun x ↦ by
       rw [Comodule.prodDesc_apply, subtype_apply, subtype_apply]
-      exact add_mem (le_def.mp le_sup_left x.1.2) (le_def.mp le_sup_right x.2.2))
+      exact add_mem (le_def.mp le_sup_left x.1.property) (le_def.mp le_sup_right x.2.property))
     ⟨fun x y hxy ↦ prodDesc_subtype_injective h (by
         simpa only [Comodule.Hom.codRestrict_apply] using congrArg Subtype.val hxy),
       fun z ↦ by
-        obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.mp z.2
+        obtain ⟨a, ha, b, hb, hab⟩ := mem_sup.mp z.property
         exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext (by simp [hab])⟩⟩).symm
 
 @[simp, grind =] theorem supEquivProdOfDisjoint_symm_apply {A B : Subcomodule R C M}

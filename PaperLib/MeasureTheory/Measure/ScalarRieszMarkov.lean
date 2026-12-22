@@ -7,6 +7,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.RegularSubmodule
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Signed
 import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 
@@ -47,6 +48,11 @@ alongside surjectivity for counting measure on finite discrete spaces.
   `Lp.toRegularSubmodule_count_surjective`:
   singularity of Dirac point masses against `L¹(μ)` for atomless `μ` (specialized to
   `unitInterval`) and contrasting surjectivity on finite discrete spaces.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *Finite-codimensional subspaces of Daugavet spaces: projection
+  constants and minimal projections*, arXiv:2604.10771 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,6 +325,7 @@ variable (K 𝕜) in
 over an `RCLike` scalar field `𝕜`, integration of continuous functions defines a `𝕜`-linear
 isometric isomorphism `M(K) ≃ₗᵢ[𝕜] StrongDual 𝕜 C(K, 𝕜)` from scalar Borel measures of regular
 variation to the continuous dual of `C(K, 𝕜)`. -/
+@[expose]
 def rieszIsometryEquiv :
     VectorMeasure.regularSubmodule K 𝕜 ≃ₗᵢ[𝕜] StrongDual 𝕜 C(K, 𝕜) :=
   LinearIsometryEquiv.ofSurjective
@@ -487,7 +494,7 @@ theorem norm_toRegularSubmodule_toLp_one [CompactSpace K] :
       (fun x : K ↦ ‖(ContinuousMap.toLp 1 μ 𝕜 (1 : C(K, 𝕜)) : K → 𝕜) x‖) =ᵐ[μ]
         fun _ ↦ (1 : ℝ) := by
     filter_upwards [ContinuousMap.coeFn_toLp (p := 1) (𝕜 := 𝕜) μ (1 : C(K, 𝕜))] with x hx
-    rw [hx, ContinuousMap.one_apply, norm_one]
+    rw [hx, one_apply, norm_one]
   rw [MeasureTheory.integral_congr_ae hae, MeasureTheory.integral_const, smul_eq_mul, mul_one]
 
 end DensityEmbedding
@@ -515,7 +522,7 @@ theorem rieszIsometryEquiv_toRegularSubmodule_toLp_one_apply (g : C(K, 𝕜)) :
   rw [rieszIsometryEquiv_toRegularSubmodule_apply]
   refine MeasureTheory.integral_congr_ae ?_
   filter_upwards [ContinuousMap.coeFn_toLp (p := 1) (𝕜 := 𝕜) μ (1 : C(K, 𝕜))] with x hx
-  rw [hx, ContinuousMap.one_apply, mul_one]
+  rw [hx, one_apply, mul_one]
 
 end DensityEmbeddingT2
 

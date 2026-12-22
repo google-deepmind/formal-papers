@@ -42,6 +42,11 @@ factor-swapping automorphism criteria on universal pushout squares of groups
   `Monoid.PushoutI.eqLocus_factorSwap_powTwo_eq_range_base`: concrete witnesses on
   `Multiplicative ℤ * Multiplicative ℤ` over `PUnit` and `ℤ *_{2ℤ} ℤ`, plus sharpness
   counterexamples.
+
+## References
+
+* Tushar Kanta Naik, Neha Nanda, Mahender Singh, *Virtual planar braid groups and permutations*,
+  arXiv:2109.13035 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,14 +277,14 @@ private lemma isComplement_range_inv {K : Type*} [Group K] {R T : Set K}
     Subgroup.IsComplement R {x : K | x⁻¹ ∈ T} := by
   let S : Set K := {x : K | x⁻¹ ∈ T}
   let e₁ : R × S ≃ T × R :=
-    { toFun := fun p ↦ (⟨p.2.1⁻¹, p.2.2⟩, ⟨p.1.1⁻¹, hR p.1.1 p.1.2⟩)
-      invFun := fun q ↦ (⟨q.2.1⁻¹, hR q.2.1 q.2.2⟩,
-        ⟨q.1.1⁻¹, show (q.1.1⁻¹)⁻¹ ∈ T by rw [inv_inv]; exact q.1.2⟩)
+    { toFun := fun p ↦ (⟨p.2.val⁻¹, p.2.property⟩, ⟨p.1.val⁻¹, hR p.1.val p.1.property⟩)
+      invFun := fun q ↦ (⟨q.2.val⁻¹, hR q.2.val q.2.property⟩,
+        ⟨q.1.val⁻¹, show (q.1.val⁻¹)⁻¹ ∈ T by rw [inv_inv]; exact q.1.property⟩)
       left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by simp
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by simp }
   let e₂ : K ≃ K := Equiv.inv K
-  have hcomp : (e₂ ∘ fun p : R × S ↦ p.1.1 * p.2.1) =
-      (fun q : T × R ↦ q.1.1 * q.2.1) ∘ e₁ := by
+  have hcomp : (e₂ ∘ fun p : R × S ↦ p.1.val * p.2.val) =
+      (fun q : T × R ↦ q.1.val * q.2.val) ∘ e₁ := by
     ext ⟨⟨r, _⟩, ⟨s, _⟩⟩
     exact mul_inv_rev r s
   rw [Subgroup.IsComplement, ← e₂.comp_bijective, hcomp, Equiv.bijective_comp]

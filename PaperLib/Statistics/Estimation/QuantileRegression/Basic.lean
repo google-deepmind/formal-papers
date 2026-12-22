@@ -89,6 +89,8 @@ quantile regression in `PaperLib.Statistics`:
   `doi:10.1017/cbo9780511754098`.
 * S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   `doi:10.1017/cbo9780511804441`.
+* Arash Khojaste, Geoffrey Pritchard, Golbon Zakeri, *Quantile Fourier regressions for decision
+  making under uncertainty*, arXiv:2409.10455 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

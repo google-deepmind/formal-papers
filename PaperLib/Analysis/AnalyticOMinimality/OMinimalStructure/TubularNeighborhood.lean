@@ -60,6 +60,11 @@ Develops `D`-definable `C^q` closest-point tubular neighborhoods `(U, r)` of Euc
   `Real.OMinimalStructure.isDefinableTubularNhds_semialgebraic_coordLine`,
   `Real.OMinimalStructure.not_isDefinableTubularNhds_twoPoints`,
   `Real.OMinimalStructure.not_isDefinableTubularNhds_intCast`: positive and negative witnesses.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,15 +10,15 @@ for $S$-free closed convex sets in real topological vector spaces, closed-form h
 specializations, and nontrivial `Fin 2 → ℝ` witnesses and sharpness counterexamples:
 
 1. **Boundary exit distance (`stepLength` and `invStepLength`)**
-   (`\label{def:lf-intersection-cut-step}`): for a subset `B : Set E`, base point `xbar : E`, and
-   ray direction `r : E`, `stepLength B xbar r` is the extended nonnegative supremum of step lengths
-   `η : ℝ≥0` keeping `xbar + (η : ℝ) • r ∈ B`, and `invStepLength B xbar r` is its real reciprocal
+: for a subset `B: Set E`, base point `xbar: E`, and
+   ray direction `r: E`, `stepLength B xbar r` is the extended nonnegative supremum of step lengths
+   `η: ℝ≥0` keeping `xbar + (η: ℝ) • r ∈ B`, and `invStepLength B xbar r` is its real reciprocal
    `(stepLength B xbar r)⁻¹.toReal` (vanishing on infinite recession rays). Includes convexity
    characterization of `stepLength = ⊤`, strict positivity from `xbar ∈ interior B`, boundary
    attainment when `B` is closed and `stepLength ≠ ⊤`, recession-cone membership when `B` is closed
    convex and `stepLength = ⊤`, and closed-form half-space and dot-product formulas
-   (`\label{prop:lf-halfspace-intersection-cut}`).
-2. **Balas's Intersection Cut Theorem** (`\label{thm:lf-intersection-cut}`): for any closed
+.
+2. **Balas's Intersection Cut Theorem**: for any closed
    convex $S$-free set `B` with `xbar ∈ interior B`, any finite conic representation
    `xbar + ∑ j, s j • r j ∈ S` with `s j ≥ 0` satisfies the valid cut
    `1 ≤ ∑ j, invStepLength B xbar (r j) * s j` (`intersectionCut_valid_of_conic`), handling mixed
@@ -28,7 +28,7 @@ specializations, and nontrivial `Fin 2 → ℝ` witnesses and sharpness countere
    (`halfspace_intersectionCut_valid_and_violated`,
    `halfspace_dotProduct_intersectionCut_valid_and_violated`).
 3. **Nontrivial `Fin 2 → ℝ` witnesses and sharpness counterexamples**
-   (`\label{rem:lf-intersection-cut-witness}`): a concrete mixed half-space intersection cut with
+: a concrete mixed half-space intersection cut with
    one finite ray and one infinite ray (`exists_intersectionCut_mixed_fin_two`), together with
    counterexamples showing that neither `IsLatticeFreeOn`
    (`exists_not_intersectionCut_valid_of_not_isLatticeFreeOn`) nor `Convex ℝ B`
@@ -56,6 +56,12 @@ specializations, and nontrivial `Fin 2 → ℝ` witnesses and sharpness countere
 - `Optimization.LatticeFree.exists_intersectionCut_mixed_fin_two`,
   `Optimization.LatticeFree.exists_not_intersectionCut_valid_of_not_isLatticeFreeOn`,
   `Optimization.LatticeFree.exists_not_intersectionCut_valid_of_not_convex`
+
+## References
+
+* Soumya Ranjan Pathy, Hamed Rahimian, *An Intersection Cutting Plane Algorithm for
+  Chance-Constrained Programs with Finite Support*, arXiv:2609.33946 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,7 +305,8 @@ theorem invStepLength_smul_of_nonneg (B : Set E) (xbar r : E) {c : ℝ} (hc : 0 
   rcases eq_or_lt_of_le hc with rfl | hc_pos
   · simp
   · let c_nn : ℝ≥0 := ⟨c, hc⟩
-    have hc_ne : (c_nn : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (Subtype.coe_ne_coe.mp hc_pos.ne')
+    have hc_nn_ne : c_nn ≠ 0 := NNReal.coe_ne_zero.mp hc_pos.ne'
+    have hc_ne : (c_nn : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr hc_nn_ne
     have hc_top : (c_nn : ℝ≥0∞) ≠ ⊤ := ENNReal.coe_ne_top
     have hstep : stepLength B xbar (c • r) = stepLength B xbar r / (c_nn : ℝ≥0∞) := by
       apply le_antisymm
@@ -320,7 +327,7 @@ theorem invStepLength_smul_of_nonneg (B : Set E) (xbar r : E) {c : ℝ} (hc : 0 
             rw [hc_val, div_mul_cancel₀ _ hc_pos.ne']
           rwa [hsc]
         have hle := le_stepLength_of_mem hmem'
-        rw [ENNReal.coe_div (Subtype.coe_ne_coe.mp hc_pos.ne')] at hle
+        rw [ENNReal.coe_div hc_nn_ne] at hle
         exact (ENNReal.div_le_iff_le_mul (Or.inl hc_ne) (Or.inl hc_top)).mp hle
     rw [invStepLength_def, hstep, div_eq_mul_inv,
       ENNReal.mul_inv (Or.inr (ENNReal.inv_ne_top.mpr hc_ne))

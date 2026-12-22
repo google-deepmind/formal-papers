@@ -97,6 +97,11 @@ spaces:
   `ContinuousLinearMap.harmonicUnitCompactPert_witness`,
   `ContinuousLinearMap.twoMulOne_not_tendsto_finiteSectionSupplement_witness`,
   `ContinuousLinearMap.rankOnePert_not_isStableSequence_witness`.
+
+## References
+
+* Benjamin Aaron Bailey, *Sampling and Recovery of Multidimensional Bandlimited Functions via
+  Frames*, arXiv:1009.2043 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -745,9 +750,13 @@ theorem tendsto_cornerEmbedding_ringInverse_finiteSection_of_isCompactOperator {
     (y : H) :
     Tendsto (fun n ↦ (b.finiteInclusion n).cornerEmbedding (Ring.inverse (T.finiteSection b n)) y)
       atTop (𝓝 (Ring.inverse T y)) := by
-  have hstab := (isUnit_iff_isStableSequence_of_isCompactOperator hK b).mp hT
-  simpa only [← finiteInclusion_ringInverse_coordinateCutoff_eq] using
-    tendsto_finiteSection_solution_ringInverse hstab y
+  have hlim := ((ContinuousLinearMap.apply 𝕜 H y).continuous.tendsto (Ring.inverse T)).comp
+    (tendsto_ringInverse_finiteSectionSupplement_of_isCompactOperator hT hK b)
+  have hproj : Tendsto (fun n ↦ (1 - b.finiteProjection n) y) atTop (𝓝 0) := by
+    simpa only [sub_apply, one_apply_eq_self, sub_self] using
+      (tendsto_const_nhds (x := y)).sub (b.tendsto_finiteProjection y)
+  simpa only [Function.comp_apply, ContinuousLinearMap.apply_apply, add_apply,
+    add_sub_cancel_left, sub_zero] using hlim.sub hproj
 
 end FiniteSectionSupplement
 

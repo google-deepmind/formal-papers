@@ -82,6 +82,9 @@ Kliemann (2000), *The Dynamics of Control*, Birkhäuser, and Colonius, Cossich, 
   (1993), doi:10.1007/bf01213469.
 - V. Ayala, A. Da Silva, and G. Zsigmond, *Control sets of linear systems on Lie groups*,
   NoDEA Nonlinear Differential Equations Appl. (2017), doi:10.1007/s00030-017-0430-5.
+* Thiago Matheus Cavalheiro, João Augusto Navarro Cossich, Alexandre José Santana, *The chain
+  control set of discrete-time linear systems on the affine two-dimensional Lie group*,
+  arXiv:2304.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -469,14 +472,14 @@ theorem IsControllableChain.trans {f : U → X ≃ X} {ε : ℝ} {k : ℕ} {x y 
   obtain ⟨n₂, hn₂, xs₂, us₂, ks₂, hxs₂_0, hxs₂_last, hks₂, hdist₂⟩ := h₂
   -- Step 1: Splice the nodes, controls, and durations at the shared node `xs₁ (Fin.last n₁) = y`.
   let xs : Fin (n₁ + n₂ + 1) → X := fun i ↦
-    if h : i.1 ≤ n₁ then xs₁ ⟨i.1, Nat.lt_succ_of_le h⟩ else xs₂ ⟨i.1 - n₁, by omega⟩
+    if h : i.val ≤ n₁ then xs₁ ⟨i.val, Nat.lt_succ_of_le h⟩ else xs₂ ⟨i.val - n₁, by omega⟩
   let us : Fin (n₁ + n₂) → (ℤ → U) := fun i ↦
-    if h : i.1 < n₁ then us₁ ⟨i.1, h⟩ else us₂ ⟨i.1 - n₁, by omega⟩
+    if h : i.val < n₁ then us₁ ⟨i.val, h⟩ else us₂ ⟨i.val - n₁, by omega⟩
   let ks : Fin (n₁ + n₂) → ℕ := fun i ↦
-    if h : i.1 < n₁ then ks₁ ⟨i.1, h⟩ else ks₂ ⟨i.1 - n₁, by omega⟩
+    if h : i.val < n₁ then ks₁ ⟨i.val, h⟩ else ks₂ ⟨i.val - n₁, by omega⟩
   refine ⟨n₁ + n₂, by omega, xs, us, ks, ?_, ?_, ?_, ?_⟩
   · simpa [xs] using hxs₁_0
-  · have hnot : ¬ (Fin.last (n₁ + n₂)).1 ≤ n₁ := by
+  · have hnot : ¬ (Fin.last (n₁ + n₂)).val ≤ n₁ := by
       simp only [Fin.val_last]
       omega
     simp only [xs, dite_eq_right hnot, ← hxs₂_last]
@@ -486,21 +489,22 @@ theorem IsControllableChain.trans {f : U → X ≃ X} {ε : ℝ} {k : ℕ} {x y 
   · intro i
     dsimp only [ks]
     split_ifs with h
-    · exact hks₁ ⟨i.1, h⟩
-    · exact hks₂ ⟨i.1 - n₁, by omega⟩
+    · exact hks₁ ⟨i.val, h⟩
+    · exact hks₂ ⟨i.val - n₁, by omega⟩
   -- Step 2: Check each segment's jump bound (first chain, junction `i = n₁`, or second chain).
   · intro i
-    by_cases hlt : i.1 < n₁
-    · have hle_cs : i.castSucc.1 ≤ n₁ := by simp only [Fin.val_castSucc]; omega
-      have hle_sc : i.succ.1 ≤ n₁ := by simp only [Fin.val_succ]; omega
+    by_cases hlt : i.val < n₁
+    · have hle_cs : i.castSucc.val ≤ n₁ := by simp only [Fin.val_castSucc]; omega
+      have hle_sc : i.succ.val ≤ n₁ := by simp only [Fin.val_succ]; omega
       simp only [xs, us, ks, dite_eq_left hlt, dite_eq_left hle_cs, dite_eq_left hle_sc]
-      exact hdist₁ ⟨i.1, hlt⟩
-    · by_cases heq : i.1 = n₁
-      · have hle_cs : i.castSucc.1 ≤ n₁ := by simp only [Fin.val_castSucc]; omega
-        have hgt_sc : ¬ i.succ.1 ≤ n₁ := by simp only [Fin.val_succ]; omega
+      exact hdist₁ ⟨i.val, hlt⟩
+    · by_cases heq : i.val = n₁
+      · have hle_cs : i.castSucc.val ≤ n₁ := by simp only [Fin.val_castSucc]; omega
+        have hgt_sc : ¬ i.succ.val ≤ n₁ := by simp only [Fin.val_succ]; omega
         have hxs_cs : xs i.castSucc = xs₂ (⟨0, hn₂⟩ : Fin n₂).castSucc := by
           simp only [xs, dite_eq_left hle_cs]
-          have hidx : (⟨i.castSucc.1, Nat.lt_succ_of_le hle_cs⟩ : Fin (n₁ + 1)) = Fin.last n₁ := by
+          have hidx : (⟨i.castSucc.val, Nat.lt_succ_of_le hle_cs⟩ : Fin (n₁ + 1)) =
+              Fin.last n₁ := by
             ext
             simp only [Fin.val_castSucc, Fin.val_last, heq]
           rw [hidx, hxs₁_last]
@@ -510,21 +514,21 @@ theorem IsControllableChain.trans {f : U → X ≃ X} {ε : ℝ} {k : ℕ} {x y 
           congr 1
           ext
           simp only [Fin.val_succ, heq, Nat.add_sub_cancel_left]
-        have hidx0 : (⟨i.1 - n₁, by omega⟩ : Fin n₂) = ⟨0, hn₂⟩ := by
+        have hidx0 : (⟨i.val - n₁, by omega⟩ : Fin n₂) = ⟨0, hn₂⟩ := by
           ext
           simp only [heq, Nat.sub_self]
         simp only [us, ks, dite_eq_right hlt, hxs_cs, hxs_sc, hidx0]
         exact hdist₂ ⟨0, hn₂⟩
-      · have hgt_cs : ¬ i.castSucc.1 ≤ n₁ := by simp only [Fin.val_castSucc]; omega
-        have hgt_sc : ¬ i.succ.1 ≤ n₁ := by simp only [Fin.val_succ]; omega
-        have hxs_sc : xs i.succ = xs₂ (⟨i.1 - n₁, by omega⟩ : Fin n₂).succ := by
+      · have hgt_cs : ¬ i.castSucc.val ≤ n₁ := by simp only [Fin.val_castSucc]; omega
+        have hgt_sc : ¬ i.succ.val ≤ n₁ := by simp only [Fin.val_succ]; omega
+        have hxs_sc : xs i.succ = xs₂ (⟨i.val - n₁, by omega⟩ : Fin n₂).succ := by
           simp only [xs, dite_eq_right hgt_sc]
           congr 1
           ext
           simp only [Fin.val_succ]
           omega
         simp only [xs, us, ks, dite_eq_right hlt, dite_eq_right hgt_cs, hxs_sc]
-        exact hdist₂ ⟨i.1 - n₁, by omega⟩
+        exact hdist₂ ⟨i.val - n₁, by omega⟩
 
 /-- Transitivity of chain controllability (`Dynamics.IsChainControllable`). -/
 theorem IsChainControllable.trans {f : U → X ≃ X} {x y z : X}

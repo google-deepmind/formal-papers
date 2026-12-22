@@ -25,6 +25,11 @@ This module provides:
    unbounded eigenvalue convergence, $O(\alpha)$ projection gap convergence, and showing that
    $O(\alpha^{-1/2})$ Puiseux branch splitting prevents any $O(1)$ eigenvalue remainder without
    diagonalizability of $\Gamma$.
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

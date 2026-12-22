@@ -75,6 +75,12 @@ probability-orthonormal basis `Polynomial.probLegendreFun (-1) 1` on
   `Polynomial.polyakTsybakovKappaSq_polyakTsybakovKernel_le_four_mul`,
   `Polynomial.polyakTsybakovKappaBeta_polyakTsybakovKernel_le`,
   `Polynomial.lt_polyakTsybakovKappaSq_polyakTsybakovKernel_of_mem_Icc`.
+
+## References
+
+* Vasilii Novitskii, Alexander Gasnikov, *Improved Exploiting Higher Order Smoothness in
+  Derivative-free Optimization and Continuous Bandit*, arXiv:2101.03821 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

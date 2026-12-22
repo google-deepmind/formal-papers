@@ -28,6 +28,11 @@ $\left|\sqrt{z}\, J_1(z)\right| < \frac{825031}{1000000}$ for all $z \ge 0$, tog
   for $\sqrt{z}\, J_1(z)$ on $(0, \infty)$.
 * `Real.lower_sharpness_sqrt_mul_besselJ_one`: 6-digit sharpness witness
   $82503 / 100000 < \sqrt{1083 / 500}\, J_1(1083 / 500)$.
+
+## References
+
+* Mehdi Hamzehnejad, Mohammad Mehdi Hosseini, Abbas Salemi, *An improved bound on Legendre
+  approximation*, arXiv:2207.13477 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

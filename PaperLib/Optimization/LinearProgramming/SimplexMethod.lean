@@ -28,6 +28,11 @@ standard-form maximization linear programs $\max \{c^\top x \mid A x = b,\; x \g
    `IsLargestIncreaseSimplexPivot`, `IsCombinedSimplexPivot`, and `IsSimplexRun`.
 5. **Concrete `Fin 1` / `Fin 2` witnesses**: `exists_nondegenerate_simplex_pivot_witness_fin2` and
    `exists_not_isLPBasis_fin2`.
+
+## References
+
+* Yann Disser, Nils Mosis, *A unified worst case for classical simplex and policy iteration
+  pivot rules*, arXiv:2309.14034 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +121,7 @@ lemma basicSolution_def (A : Matrix m n ℝ) (b : m → ℝ) (B : Finset n) :
 
 private lemma mulVec_eq_basisMap_of_support [Fintype n] (A : Matrix m n ℝ) {B : Finset n}
     {x : n → ℝ} (hsupp : ∀ j ∉ B, x j = 0) :
-    A *ᵥ x = basisMap A B (fun j : B ↦ x j.1) := by
+    A *ᵥ x = basisMap A B (fun j : B ↦ x j.val) := by
   ext i
   rw [basisMap_apply, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct,
     ← Finset.sum_subset (Finset.subset_univ B) fun j _ hj ↦ by simp [hsupp j hj],
@@ -128,8 +133,8 @@ theorem IsLPBasis.mulVec_basicSolution [Fintype n] {A : Matrix m n ℝ} {B : Fin
     (hB : IsLPBasis A B) (b : m → ℝ) :
     A *ᵥ basicSolution A b B = b := by
   rw [mulVec_eq_basisMap_of_support A fun j hj ↦ basicSolution_eq_zero_of_notMem A b hj]
-  have hv : (fun j : B ↦ basicSolution A b B j.1) = hB.equiv.symm b :=
-    funext fun j ↦ basicSolution_apply_of_mem hB j.2
+  have hv : (fun j : B ↦ basicSolution A b B j.val) = hB.equiv.symm b :=
+    funext fun j ↦ basicSolution_apply_of_mem hB j.property
   rw [hv, hB.basisMap_equiv_symm]
 
 /-- Any solution `x` to `A *ᵥ x = b` supported on an LP basis `B` equals `basicSolution A b B`. -/
@@ -137,9 +142,9 @@ theorem IsLPBasis.eq_basicSolution_of_support [Fintype n] {A : Matrix m n ℝ} {
     (hB : IsLPBasis A B) {b : m → ℝ} {x : n → ℝ} (hx : A *ᵥ x = b)
     (hsupp : ∀ j ∉ B, x j = 0) :
     x = basicSolution A b B := by
-  have hbm : basisMap A B (fun j : B ↦ x j.1) = b := by
+  have hbm : basisMap A B (fun j : B ↦ x j.val) = b := by
     rw [← mulVec_eq_basisMap_of_support A hsupp, hx]
-  have hv : (fun j : B ↦ x j.1) = hB.equiv.symm b := by rw [← hbm, hB.equiv_symm_basisMap]
+  have hv : (fun j : B ↦ x j.val) = hB.equiv.symm b := by rw [← hbm, hB.equiv_symm_basisMap]
   ext j
   by_cases hj : j ∈ B
   · rw [basicSolution_apply_of_mem hB hj]; exact congrFun hv ⟨j, hj⟩
@@ -253,7 +258,7 @@ noncomputable def simplexDual [Fintype m] (A : Matrix m n ℝ) (c : n → ℝ) (
   classical
   exact if hB : IsLPBasis A B then
     (LinearEquiv.ofBijective (Matrix.mulVecLin (A.submatrix id (Subtype.val : B → n))ᵀ)
-      hB.transpose_mulVecLin_bijective).symm (fun j : B ↦ c j.1)
+      hB.transpose_mulVecLin_bijective).symm (fun j : B ↦ c j.val)
   else 0
 
 lemma simplexDual_def [Fintype m] (A : Matrix m n ℝ) (c : n → ℝ) (B : Finset n) :
@@ -261,7 +266,7 @@ lemma simplexDual_def [Fintype m] (A : Matrix m n ℝ) (c : n → ℝ) (B : Fins
       classical
       exact if hB : IsLPBasis A B then
         (LinearEquiv.ofBijective (Matrix.mulVecLin (A.submatrix id (Subtype.val : B → n))ᵀ)
-          hB.transpose_mulVecLin_bijective).symm (fun j : B ↦ c j.1)
+          hB.transpose_mulVecLin_bijective).symm (fun j : B ↦ c j.val)
       else 0 := by rfl
 
 /-- For an LP basis `B`, `(Aᵀ *ᵥ simplexDual A c B) j = c j` for every basic index `j ∈ B`. -/
@@ -271,14 +276,14 @@ theorem IsLPBasis.transpose_mulVec_simplexDual [Fintype m] {A : Matrix m n ℝ} 
   classical
   let L := LinearEquiv.ofBijective (Matrix.mulVecLin (A.submatrix id (Subtype.val : B → n))ᵀ)
     hB.transpose_mulVecLin_bijective
-  have hsd : simplexDual A c B = L.symm (fun k : B ↦ c k.1) := by
+  have hsd : simplexDual A c B = L.symm (fun k : B ↦ c k.val) := by
     change (if h : IsLPBasis A B then
       (LinearEquiv.ofBijective (Matrix.mulVecLin (A.submatrix id (Subtype.val : B → n))ᵀ)
-        h.transpose_mulVecLin_bijective).symm (fun k : B ↦ c k.1)
-      else 0) = L.symm (fun k : B ↦ c k.1)
+        h.transpose_mulVecLin_bijective).symm (fun k : B ↦ c k.val)
+      else 0) = L.symm (fun k : B ↦ c k.val)
     simp [hB, L]
   have happ : L (simplexDual A c B) ⟨j, hj⟩ = c j := by
-    rw [hsd]; exact congrFun (L.apply_symm_apply (fun k : B ↦ c k.1)) ⟨j, hj⟩
+    rw [hsd]; exact congrFun (L.apply_symm_apply (fun k : B ↦ c k.val)) ⟨j, hj⟩
   simpa [L, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using happ
 
 /-- Uniqueness of the simplex dual vector: any `y` agreeing with `c` on `Aᵀ *ᵥ y` over `B`
@@ -288,8 +293,9 @@ theorem IsLPBasis.eq_simplexDual [Fintype m] {A : Matrix m n ℝ} {B : Finset n}
     y = simplexDual A c B := by
   apply hB.transpose_mulVecLin_bijective.injective
   ext j
-  have h1 : (Aᵀ *ᵥ y) j.1 = c j.1 := hy j.1 j.2
-  have h2 : (Aᵀ *ᵥ simplexDual A c B) j.1 = c j.1 := hB.transpose_mulVec_simplexDual c j.2
+  have h1 : (Aᵀ *ᵥ y) j.val = c j.val := hy j.val j.property
+  have h2 : (Aᵀ *ᵥ simplexDual A c B) j.val = c j.val :=
+      hB.transpose_mulVec_simplexDual c j.property
   simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using h1.trans h2.symm
 
 /-- The maximization reduced cost vector `c - Aᵀ *ᵥ simplexDual A c B` at basis `B`. -/
@@ -451,7 +457,7 @@ theorem IsLPBasis.mulVec_pivotDirection [Fintype n] {A : Matrix m n ℝ} {B : Fi
     rw [← Finset.sum_coe_sort B fun j ↦ A i j * pivotDirection A B e j, basisMap_apply,
       Matrix.mulVec, dotProduct, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [hB.pivotDirection_of_mem he j.2, Matrix.submatrix_apply, id_eq, mul_neg]
+      rw [hB.pivotDirection_of_mem he j.property, Matrix.submatrix_apply, id_eq, mul_neg]
   rw [hsumB, hB.basisMap_equiv_symm, add_neg_cancel]
 
 /-- Pairing `c` with the pivot direction recovers the reduced cost `simplexReducedCost A c B e`. -/
@@ -771,7 +777,7 @@ private lemma isLPBasis_singleton_witnessA (j₀ : Fin 2) :
   refine ⟨fun u v huv ↦ ?_, fun y ↦ ⟨fun _ ↦ y 0, ?_⟩⟩
   · ext j
     have hj : j = ⟨j₀, Finset.mem_singleton_self j₀⟩ :=
-      Subtype.ext (Finset.mem_singleton.mp j.2)
+      Subtype.ext (Finset.mem_singleton.mp j.property)
     rw [hj, ← happ u, ← happ v, congrFun huv 0]
   · ext i; rw [Fin.eq_zero i, happ]
 

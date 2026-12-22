@@ -58,6 +58,12 @@ sample-path and `C²` covariance regularity (standard Lean axioms):
   `lintegral_ncard_levelSet_Icc_eq`, `integrable_ncard_levelSet_Icc`,
   `integral_ncard_levelSet_Icc_eq`, `integral_ncard_levelSet_Ioc_eq`,
   `exists_integral_ncard_upcrossing_cos_witness`
+
+## References
+
+* Shivang Rawat, Flaviano Morone, David J. Heeger, Stefano Martiniani, *Exact Variance and Fano
+  Factor for Arbitrary Level Crossings in Stationary Gaussian Processes*, arXiv:2605.25278
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,8 +158,7 @@ private lemma exp_neg_quad_bound_1d {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M.Pos
       ⟪WithLp.toLp 2 ![u, y], M⁻¹.toEuclideanLin (WithLp.toLp 2 ![u, y])⟫ := fun y ↦ by
     let w : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![u, y]
     have h := (hq_lo () w).1
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm]
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm]
     rw [Matrix.toQuadraticForm'_apply] at h
     have hy_norm : y ^ 2 ≤ ‖w‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs,
@@ -272,7 +277,7 @@ private lemma pdf_kacCovPair_of_r10_eq_zero {r : ℝ → ℝ → ℝ} {s : ℝ}
       (kacCovPair r s)⁻¹.toEuclideanLin (WithLp.toLp 2 ![u, y])⟫ =
       u ^ 2 / r s s + y ^ 2 / r11 r s s := by
     rw [hinv, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm]
+      dotProduct_comm]
     simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, div_eq_mul_inv]; ring
   rw [TauCeti.Probability.multivariateGaussianPDFReal_def]; dsimp only
   rw [sub_zero, hquad, show -(Fintype.card (Fin 2) : ℝ) / 2 = -1 by norm_num, Real.rpow_neg_one,
@@ -333,8 +338,7 @@ theorem levelCrossingDensity1_zero_eq_kacRiceDensity1 {r : ℝ → ℝ → ℝ} 
       ⟪WithLp.toLp 2 ![0, y], M⁻¹.toEuclideanLin (WithLp.toLp 2 ![0, y])⟫ =
         y ^ 2 / kacCondVar r s := fun y ↦ by
     rw [hM_inv, map_smul, LinearMap.smul_apply, real_inner_smul_right,
-      EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm]
+      EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm]
     simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, kacCondVar_eq_det_div hr.ne',
       div_eq_mul_inv]; ring
   have hpt : ∀ y : ℝ,
@@ -407,7 +411,7 @@ theorem hasGaussianLaw_and_covMatrix_pair_deriv_c1
   let Yχ : ℝ → Ω → ℝ := fun u ω ↦ χ u * Y u ω
   have hYχ_gp : IsGaussianProcess Yχ P := ⟨fun I ↦ by
     let L0 : (I → ℝ) →ₗ[ℝ] (I → ℝ) :=
-      { toFun x u := χ u.1 * x u, map_add' _ _ := by ext u; simp [mul_add]
+      { toFun x u := χ u.val * x u, map_add' _ _ := by ext u; simp [mul_add]
         map_smul' _ _ := by ext u; simp [mul_left_comm] }
     exact (hY.hasGaussianLaw I).map L0.toContinuousLinearMap⟩
   have hYχ_mean : ∀ u, ∫ ω, Yχ u ω ∂P = 0 := fun u ↦ by simp [Yχ, integral_const_mul, hmean]
@@ -565,7 +569,7 @@ private lemma continuousAt_upcrossKernel (u : ℝ) {e₀ : Matrix (Fin 2) (Fin 2
     fun w ↦ by
       have h := (hq_lo () w).1
       rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-        Matrix.toLin'_apply, dotProduct_comm]
+        dotProduct_comm]
       rwa [Matrix.toQuadraticForm'_apply] at h
   have hcinv : ContinuousAt (fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M⁻¹) M₀ :=
     continuousAt_matrix_inv M₀ (by

@@ -528,25 +528,25 @@ private lemma conj_simple_eq_of_geometricRepresentation_eq {u u' : W} {i i' : B}
 
 private noncomputable def reflectionOfPosRootFun (β : cs.posGeometricRoots) :
     {t : W // cs.IsReflection t} :=
-  let hmem := cs.mem_geometricRoots.mp β.2.1
+  let hmem := cs.mem_geometricRoots.mp β.property.1
   let u := Classical.choose hmem
   let i := Classical.choose (Classical.choose_spec hmem)
   ⟨u * cs.simple i * u⁻¹, ⟨u, i, rfl⟩⟩
 
 private lemma reflectionOfPosRootFun_eq {β : cs.posGeometricRoots} {u : W} {i : B}
-    (hβ : cs.geometricRepresentation u (Finsupp.single i 1) = β.1) :
+    (hβ : cs.geometricRepresentation u (Finsupp.single i 1) = β.val) :
     (reflectionOfPosRootFun cs β : W) = u * cs.simple i * u⁻¹ := by
-  have hmem := cs.mem_geometricRoots.mp β.2.1
+  have hmem := cs.mem_geometricRoots.mp β.property.1
   have hspec : cs.geometricRepresentation (Classical.choose hmem)
-      (Finsupp.single (Classical.choose (Classical.choose_spec hmem)) 1) = β.1 :=
+      (Finsupp.single (Classical.choose (Classical.choose_spec hmem)) 1) = β.val :=
     Classical.choose_spec (Classical.choose_spec hmem)
   exact conj_simple_eq_of_geometricRepresentation_eq cs (hspec.trans hβ.symm)
 
 private lemma geometricRepresentation_reflectionOfPosRootFun_apply
     (β : cs.posGeometricRoots) (x : B →₀ ℝ) :
     cs.geometricRepresentation (reflectionOfPosRootFun cs β : W) x =
-      x - (2 * M.geometricForm β.1 x) • β.1 := by
-  obtain ⟨u, i, hui⟩ := cs.mem_geometricRoots.mp β.2.1
+      x - (2 * M.geometricForm β.val x) • β.val := by
+  obtain ⟨u, i, hui⟩ := cs.mem_geometricRoots.mp β.property.1
   rw [reflectionOfPosRootFun_eq cs hui, cs.geometricRepresentation_conj_simple_apply, hui]
 
 private lemma reflectionOfPosRootFun_bijective :
@@ -554,18 +554,18 @@ private lemma reflectionOfPosRootFun_bijective :
   refine ⟨fun β β' h ↦ ?_, fun ⟨t, ht⟩ ↦ ?_⟩
   · have hval : (reflectionOfPosRootFun cs β : W) = (reflectionOfPosRootFun cs β' : W) :=
       congrArg Subtype.val h
-    have heval := congrArg (fun g : W ↦ cs.geometricRepresentation g β.1) hval
+    have heval := congrArg (fun g : W ↦ cs.geometricRepresentation g β.val) hval
     rw [geometricRepresentation_reflectionOfPosRootFun_apply,
       geometricRepresentation_reflectionOfPosRootFun_apply] at heval
-    have hnorm : M.geometricForm β.1 β.1 = 1 :=
-      cs.geometricForm_self_of_mem_geometricRoots β.2.1
-    have hnorm' : M.geometricForm β'.1 β'.1 = 1 :=
-      cs.geometricForm_self_of_mem_geometricRoots β'.2.1
-    set c := M.geometricForm β'.1 β.1
-    have hlin : β.1 = c • β'.1 := by
+    have hnorm : M.geometricForm β.val β.val = 1 :=
+      cs.geometricForm_self_of_mem_geometricRoots β.property.1
+    have hnorm' : M.geometricForm β'.val β'.val = 1 :=
+      cs.geometricForm_self_of_mem_geometricRoots β'.property.1
+    set c := M.geometricForm β'.val β.val
+    have hlin : β.val = c • β'.val := by
       rw [hnorm, mul_one] at heval
       apply eq_of_sub_eq_zero
-      have htwo : (2 : ℝ) • (β.1 - c • β'.1) = 0 := by
+      have htwo : (2 : ℝ) • (β.val - c • β'.val) = 0 := by
         linear_combination (norm := module) -heval
       exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
     have hcsq : c * c = 1 := by
@@ -578,8 +578,8 @@ private lemma reflectionOfPosRootFun_bijective :
       exact Subtype.ext hlin
     · rw [hc, neg_one_smul] at hlin
       exfalso
-      have hneg : β.1 < 0 := hlin ▸ neg_lt_zero.mpr β'.2.2
-      exact lt_asymm β.2.2 hneg
+      have hneg : β.val < 0 := hlin ▸ neg_lt_zero.mpr β'.property.2
+      exact lt_asymm β.property.2 hneg
   · obtain ⟨u, i, rfl⟩ := ht
     have hu_root : cs.geometricRepresentation u (Finsupp.single i 1) ∈ cs.geometricRoots :=
       cs.mem_geometricRoots.mpr ⟨u, i, rfl⟩
@@ -605,7 +605,7 @@ noncomputable def reflectionOfPosRoot : cs.posGeometricRoots ≃ {t : W // cs.Is
 
 /-- Characterization of `cs.reflectionOfPosRoot` on any orbit expression `β = u(αᵢ)`. -/
 theorem reflectionOfPosRoot_coe_of_eq {β : cs.posGeometricRoots} {u : W} {i : B}
-    (hβ : cs.geometricRepresentation u (Finsupp.single i 1) = β.1) :
+    (hβ : cs.geometricRepresentation u (Finsupp.single i 1) = β.val) :
     (cs.reflectionOfPosRoot β : W) = u * cs.simple i * u⁻¹ :=
   reflectionOfPosRootFun_eq cs hβ
 
@@ -621,7 +621,7 @@ across the positive root `β`. -/
 theorem geometricRepresentation_reflectionOfPosRoot_apply
     (β : cs.posGeometricRoots) (x : B →₀ ℝ) :
     cs.geometricRepresentation (cs.reflectionOfPosRoot β : W) x =
-      x - (2 * M.geometricForm β.1 x) • β.1 :=
+      x - (2 * M.geometricForm β.val x) • β.val :=
   geometricRepresentation_reflectionOfPosRootFun_apply cs β x
 
 private lemma leftInversions_mul_simple_of_not_isRightDescent {g : W} {i : B}
@@ -637,7 +637,7 @@ private lemma leftInversions_mul_simple_of_not_isRightDescent {g : W} {i : B}
 /-- Under `cs.reflectionOfPosRoot`, a positive geometric root `β` corresponds to a left reflection
 inversion of `w` if and only if `β` lies in `cs.rootInversions w`. -/
 theorem mem_leftInversions_reflectionOfPosRoot_iff (w : W) (β : cs.posGeometricRoots) :
-    (cs.reflectionOfPosRoot β : W) ∈ cs.leftInversions w ↔ β.1 ∈ cs.rootInversions w := by
+    (cs.reflectionOfPosRoot β : W) ∈ cs.leftInversions w ↔ β.val ∈ cs.rootInversions w := by
   induction hn : cs.length w generalizing w with
   | zero =>
     rw [cs.length_eq_zero_iff.mp hn]
@@ -662,7 +662,7 @@ theorem mem_leftInversions_reflectionOfPosRoot_iff (w : W) (β : cs.posGeometric
       cs.rootInversions_mul_simple_of_not_isRightDescent hnot, ← htau0,
       Set.mem_insert_iff, Set.mem_insert_iff]
     have heq_iff : (cs.reflectionOfPosRoot β : W) = (cs.reflectionOfPosRoot β₀ : W) ↔
-        β.1 = β₀.1 :=
+        β.val = β₀.val :=
       ⟨fun h ↦ congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext h)),
        fun h ↦ congrArg Subtype.val (congrArg cs.reflectionOfPosRoot (Subtype.ext h))⟩
     exact or_congr heq_iff (ih g hglen)
@@ -672,43 +672,44 @@ reflection inversions `cs.leftInversions w`, obtained by restricting `cs.reflect
 noncomputable def rootInversionsEquivLeftInversions (w : W) :
     cs.rootInversions w ≃ cs.leftInversions w where
   toFun β :=
-    ⟨(cs.reflectionOfPosRoot ⟨β.1, cs.rootInversions_subset_posGeometricRoots w β.2⟩ : W),
+    ⟨(cs.reflectionOfPosRoot ⟨β.val, cs.rootInversions_subset_posGeometricRoots w β.property⟩ : W),
       (cs.mem_leftInversions_reflectionOfPosRoot_iff w
-        ⟨β.1, cs.rootInversions_subset_posGeometricRoots w β.2⟩).mpr β.2⟩
+        ⟨β.val, cs.rootInversions_subset_posGeometricRoots w β.property⟩).mpr β.property⟩
   invFun t :=
-    let β := cs.reflectionOfPosRoot.symm ⟨t.1, cs.isReflection_of_mem_leftInversions t.2⟩
-    ⟨β.1, (cs.mem_leftInversions_reflectionOfPosRoot_iff w β).mp (by simp [β])⟩
+    let β := cs.reflectionOfPosRoot.symm ⟨t.val, cs.isReflection_of_mem_leftInversions t.property⟩
+    ⟨β.val, (cs.mem_leftInversions_reflectionOfPosRoot_iff w β).mp (by simp [β])⟩
   left_inv β := by
     apply Subtype.ext
     dsimp only
     exact congrArg Subtype.val (cs.reflectionOfPosRoot.symm_apply_apply
-      ⟨β.1, cs.rootInversions_subset_posGeometricRoots w β.2⟩)
+      ⟨β.val, cs.rootInversions_subset_posGeometricRoots w β.property⟩)
   right_inv t := by
     apply Subtype.ext
     dsimp only
     exact congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply
-      ⟨t.1, cs.isReflection_of_mem_leftInversions t.2⟩)
+      ⟨t.val, cs.isReflection_of_mem_leftInversions t.property⟩)
 
 /-- Coercion of `cs.rootInversionsEquivLeftInversions w β` to `W` agrees with
 `cs.reflectionOfPosRoot`. -/
 @[simp]
 theorem rootInversionsEquivLeftInversions_apply_coe (w : W) (β : cs.rootInversions w) :
     (cs.rootInversionsEquivLeftInversions w β : W) =
-      (cs.reflectionOfPosRoot ⟨β.1, cs.rootInversions_subset_posGeometricRoots w β.2⟩ : W) := (rfl)
+      (cs.reflectionOfPosRoot ⟨β.val, cs.rootInversions_subset_posGeometricRoots w β.property⟩ :
+          W) := (rfl)
 
 /-- Coercion of `(cs.rootInversionsEquivLeftInversions w).symm t` to `B →₀ ℝ` agrees with
 `cs.reflectionOfPosRoot.symm`. -/
 @[simp]
 theorem rootInversionsEquivLeftInversions_symm_apply_coe (w : W) (t : cs.leftInversions w) :
     ((cs.rootInversionsEquivLeftInversions w).symm t : B →₀ ℝ) =
-      (cs.reflectionOfPosRoot.symm ⟨t.1, cs.isReflection_of_mem_leftInversions t.2⟩ :
-        cs.posGeometricRoots).1 := (rfl)
+      (cs.reflectionOfPosRoot.symm ⟨t.val, cs.isReflection_of_mem_leftInversions t.property⟩ :
+        cs.posGeometricRoots).val := (rfl)
 
 /-- Image form of the root-inversion bijection: `cs.leftInversions w` is the image of
 `cs.rootInversions w` under `cs.reflectionOfPosRoot`. -/
 theorem image_reflectionOfPosRoot_rootInversions (w : W) :
     (fun β : cs.posGeometricRoots ↦ (cs.reflectionOfPosRoot β : W)) ''
-      {β : cs.posGeometricRoots | β.1 ∈ cs.rootInversions w} = cs.leftInversions w := by
+      {β : cs.posGeometricRoots | β.val ∈ cs.rootInversions w} = cs.leftInversions w := by
   ext t
   refine ⟨?_, fun ht ↦ ?_⟩
   · rintro ⟨β, hβ, rfl⟩
@@ -728,12 +729,12 @@ theorem finite_rootInversions (w : W) : (cs.rootInversions w).Finite := by
 @[simp]
 theorem ncard_rootInversions (w : W) : (cs.rootInversions w).ncard = cs.length w := by
   rw [← cs.ncard_leftInversions w]
-  exact Set.ncard_congr (fun β hβ ↦ (cs.rootInversionsEquivLeftInversions w ⟨β, hβ⟩).1)
-    (fun β hβ ↦ (cs.rootInversionsEquivLeftInversions w ⟨β, hβ⟩).2)
+  exact Set.ncard_congr (fun β hβ ↦ (cs.rootInversionsEquivLeftInversions w ⟨β, hβ⟩).val)
+    (fun β hβ ↦ (cs.rootInversionsEquivLeftInversions w ⟨β, hβ⟩).property)
     (fun β₁ β₂ h₁ h₂ heq ↦ congrArg Subtype.val
       ((cs.rootInversionsEquivLeftInversions w).injective (Subtype.ext heq)))
-    (fun t ht ↦ ⟨((cs.rootInversionsEquivLeftInversions w).symm ⟨t, ht⟩).1,
-      ((cs.rootInversionsEquivLeftInversions w).symm ⟨t, ht⟩).2,
+    (fun t ht ↦ ⟨((cs.rootInversionsEquivLeftInversions w).symm ⟨t, ht⟩).val,
+      ((cs.rootInversionsEquivLeftInversions w).symm ⟨t, ht⟩).property,
       congrArg Subtype.val ((cs.rootInversionsEquivLeftInversions w).apply_symm_apply ⟨t, ht⟩)⟩)
 
 /-- Characterization of the right weak order by inclusion of geometric root inversion sets. -/

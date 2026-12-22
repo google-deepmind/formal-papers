@@ -55,6 +55,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 
 * R. C. Vaughan, *The Hardy–Littlewood Method*, 2nd ed., Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511470929`.
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +75,7 @@ theorem summable_exp_neg_mul_int_sq {c : ℝ} (hc : 0 < c) :
     summable_geometric_of_lt_one hr0 hr1
   have hnat : Summable (fun k : ℕ => Real.exp (-c * (k : ℝ) ^ 2)) := by
     refine hgeom.of_nonneg_of_le (fun k => (Real.exp_pos _).le) fun k => ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     refine Real.exp_le_exp.mpr ?_
     have hk : (k : ℝ) ≤ (k : ℝ) ^ 2 := by
       rcases k with _ | k
@@ -106,7 +108,7 @@ theorem tsum_exp_neg_sq_div_le {c : ℝ} (hc : 0 < c) :
   have hpos_le : ∑' k : ℕ, Real.exp (-((k + 1 : ℕ) : ℝ) ^ 2 / c) ≤
       ∑' k : ℕ, (Real.exp (-c⁻¹)) ^ (k + 1) := by
     refine Summable.tsum_le_tsum (fun k => ?_) ?_ hgeom
-    · rw [← Real.exp_nat_mul]
+    · rw [← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hk1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
       have hsq : ((k + 1 : ℕ) : ℝ) ≤ ((k + 1 : ℕ) : ℝ) ^ 2 := by nlinarith

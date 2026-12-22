@@ -30,6 +30,12 @@ and Its Applications*; Kuznetsov, *Elements of Applied Bifurcation Theory*).
 * `ODE.firstLyapunovKuznetsov_neg_iff`, `ODE.firstLyapunovKuznetsov_pos_iff`,
   `ODE.integral_trace_canonicalHopf_return_branch`, `ODE.exists_planar_hopf_bifurcation`,
   `ODE.supercritical_and_subcritical_hopf_family_witness`, `ODE.linear_center_hopf_sharpness`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,7 +230,7 @@ theorem integral_trace_canonicalHopf_return_branch {h : ℝ → (ℝ × ℝ) →
     have hcd_I : ContDiffOn ℝ (3 : ℕ∞) (fun r ↦ ∫ y : unitInterval, (1 : ℝ) • Ψ (r, (y : ℝ))
       ∂(volume : Measure unitInterval)) (ball 0 δ₀) :=
       TauCeti.contDiffOn_integral_smul_of_contDiffOn (n := 3) (integrable_const (1 : ℝ))
-      continuous_subtype_val (isOpen_ball.prod isOpen_univ) (by exact_mod_cast hΨc) fun _ hr _ ↦
+      continuous_subtypeVal (isOpen_ball.prod isOpen_univ) (by exact_mod_cast hΨc) fun _ hr _ ↦
       ⟨hr, mem_univ _⟩
     have hJo : ContDiffOn ℝ 3 J₀ (ball 0 δ₀) := by
       exact_mod_cast hcd_I.congr fun r _ ↦ by
@@ -510,8 +516,8 @@ theorem exists_planar_hopf_bifurcation {F : ℝ → (ℝ × ℝ) → (ℝ × ℝ
   have hfd_F₀ : HasFDerivAt (F μ₀) (prodMatrixCLM J) p₀ := hpfd ▸ hfd_G
   have hJ_det : J.det ≠ 0 := hHopf.2.2 ▸ pow_ne_zero 2 hHopf.1.ne'
   have hinv : (fderiv ℝ G (μ₀, p₀) ∘L ι).IsInvertible := hpfd ▸
-    ⟨ContinuousLinearEquiv.equivOfInverse (prodMatrixCLM J) (prodMatrixCLM J⁻¹)
-    (prodMatrixCLM_inv_mul_cancel hJ_det) (prodMatrixCLM_mul_inv_cancel hJ_det), rfl⟩
+    .of_inverse (ContinuousLinearMap.ext (prodMatrixCLM_mul_inv_cancel hJ_det))
+      (ContinuousLinearMap.ext (prodMatrixCLM_inv_mul_cancel hJ_det))
   let x_eq : ℝ → ℝ × ℝ := hGc4.implicitFunction (by norm_num) hinv
   have hx0 : x_eq μ₀ = p₀ := hGc4.implicitFunction_apply_self (by norm_num) hinv
   have hxc4 : ContDiffAt ℝ 4 x_eq μ₀ :=

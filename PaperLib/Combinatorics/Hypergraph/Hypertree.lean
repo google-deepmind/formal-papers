@@ -29,6 +29,12 @@ union-neighborhood cardinality function `MultiHypergraph.edgeUnionCard`.
 - `MultiHypergraph.completeTwoThree`, `MultiHypergraph.hypertrees_completeTwoThree_spec`:
   complete `2 × 3` multi-hypergraph `K_{2, 3}` and `[Nontrivial]` positive and negative witnesses
   for `IsSpanningTreeOfLevi` and `IsHypertree`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tianlong Ma, *A direct and elementary proof of the well-definedness
+  of the interior and exterior polynomials of hypergraphs*, arXiv:2201.12496 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +102,8 @@ private lemma ncard_neighborSet_inr_le_card_verts {H : MultiHypergraph V E}
     {T : SimpleGraph (H.verts ⊕ H.edges)} (hT_le : T ≤ H.leviGraph) (e : H.edges) :
     (T.neighborSet (Sum.inr e)).ncard ≤ #H.verts :=
   (Set.ncard_le_ncard (SimpleGraph.neighborSet_mono hT_le _) (Set.toFinite _)).trans
-    ((H.ncard_neighborSet_leviGraph_inr e).trans_le (Finset.card_le_card (H.inc_subset_verts e.2)))
+    ((H.ncard_neighborSet_leviGraph_inr e).trans_le (Finset.card_le_card
+        (H.inc_subset_verts e.property)))
 
 private lemma one_le_ncard_neighborSet_inr_of_nonempty {H : MultiHypergraph V E}
     {T : SimpleGraph (H.verts ⊕ H.edges)} (hT_tree : T.IsTree) (hV : H.verts.Nonempty)
@@ -160,9 +167,9 @@ lemma hypertrees_def (H : MultiHypergraph V E) : H.hypertrees =
 @[simp, grind =] theorem mem_hypertrees_iff {H : MultiHypergraph V E} {f : E → ℕ} :
     f ∈ H.hypertrees ↔ H.IsHypertree f := by
   rw [hypertrees_def, @Finset.mem_filter _ _ (Classical.decPred _)]
-  refine ⟨fun h ↦ h.2, fun hf ↦ ⟨Finset.mem_map.mpr ⟨fun e ↦ f e.1, ?_, ?_⟩, hf⟩⟩
+  refine ⟨fun h ↦ h.2, fun hf ↦ ⟨Finset.mem_map.mpr ⟨fun e ↦ f e.val, ?_, ?_⟩, hf⟩⟩
   · rw [@Fintype.mem_piFinset H.edges (Classical.decEq H.edges)]
-    exact fun e ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hf.apply_le_card_verts e.1))
+    exact fun e ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hf.apply_le_card_verts e.val))
   · ext e; change @dite _ (e ∈ H.edges) (Classical.dec _) (fun he ↦ f e) (fun _ ↦ 0) = f e
     split_ifs with he <;> [rfl; exact (hf.apply_eq_zero_of_notMem he).symm]
 
@@ -249,8 +256,9 @@ private def leviSubSet (H : MultiHypergraph V E) (U : Finset V) (S : Finset E) :
 private lemma natCard_leviSubSet {H : MultiHypergraph V E} {U : Finset V} {S : Finset E}
     (hU : U ⊆ H.verts) (hS : S ⊆ H.edges) : Nat.card (leviSubSet H U S) = #U + #S := by
   let ev : U ⊕ S ≃ leviSubSet H U S :=
-    { toFun | Sum.inl u => ⟨Sum.inl ⟨u.1, hU u.2⟩, u.2⟩ | Sum.inr e => ⟨Sum.inr ⟨e.1, hS e.2⟩, e.2⟩
-      invFun | ⟨Sum.inl v, hv⟩ => Sum.inl ⟨v.1, hv⟩ | ⟨Sum.inr e, he⟩ => Sum.inr ⟨e.1, he⟩
+    { toFun | Sum.inl u => ⟨Sum.inl ⟨u.val, hU u.property⟩, u.property⟩ | Sum.inr e => ⟨Sum.inr
+        ⟨e.val, hS e.property⟩, e.property⟩
+      invFun | ⟨Sum.inl v, hv⟩ => Sum.inl ⟨v.val, hv⟩ | ⟨Sum.inr e, he⟩ => Sum.inr ⟨e.val, he⟩
       left_inv := fun x ↦ by cases x <;> rfl, right_inv := fun ⟨x, _⟩ ↦ by cases x <;> rfl }
   rw [Nat.card_congr ev.symm, Nat.card_sum, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     Fintype.card_coe, Fintype.card_coe]
@@ -259,14 +267,15 @@ private lemma ncard_edgeSet_induce_leviSubSet {H : MultiHypergraph V E}
     {T : SimpleGraph (H.verts ⊕ H.edges)} (hT : T ≤ H.leviGraph)
     {U : Finset V} {S : Finset E} (hS : S ⊆ H.edges) (hinc : ∀ e ∈ S, H.inc e ⊆ U) :
     (T.induce (leviSubSet H U S)).edgeSet.ncard =
-      ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.1, hS e.2⟩)).ncard := by
-  have hmemW : ∀ (e : S) (z : T.neighborSet (Sum.inr ⟨e.1, hS e.2⟩)), z.1 ∈ leviSubSet H U S := by
+      ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.val, hS e.property⟩)).ncard := by
+  have hmemW : ∀ (e : S) (z : T.neighborSet
+      (Sum.inr ⟨e.val, hS e.property⟩)), z.val ∈ leviSubSet H U S := by
     rintro ⟨e, heS⟩ ⟨z, hz⟩; cases z with
     | inl v => exact hinc e heS (hT hz)
     | inr _ => exact False.elim (H.not_leviGraph_adj_inr_inr _ _ (hT hz))
-  let f : (e : S) × T.neighborSet (Sum.inr ⟨e.1, hS e.2⟩) →
+  let f : (e : S) × T.neighborSet (Sum.inr ⟨e.val, hS e.property⟩) →
       (T.induce (leviSubSet H U S)).edgeSet :=
-    fun ⟨e, z⟩ ↦ ⟨s(⟨Sum.inr ⟨e.1, hS e.2⟩, e.2⟩, ⟨z.1, hmemW e z⟩), z.2⟩
+    fun ⟨e, z⟩ ↦ ⟨s(⟨Sum.inr ⟨e.val, hS e.property⟩, e.property⟩, ⟨z.val, hmemW e z⟩), z.property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨?_, ?_⟩
     · rintro ⟨⟨e₁, he₁⟩, ⟨z₁, hz₁⟩⟩ ⟨⟨e₂, he₂⟩, ⟨z₂, hz₂⟩⟩ heq
@@ -278,13 +287,13 @@ private lemma ncard_edgeSet_induce_leviSubSet {H : MultiHypergraph V E}
         | inl v₂ => rcases hs with ⟨h1, h2⟩ | ⟨h1, _⟩ <;> [(cases h1; cases h2; rfl); cases h1]
     · rintro ⟨m, hm⟩; induction m using Sym2.ind with
       | _ a b =>
-        have hab : T.Adj a.1 b.1 := hm; rcases a with ⟨a1, haW⟩; rcases b with ⟨b1, hbW⟩
+        have hab : T.Adj a.val b.val := hm; rcases a with ⟨a1, haW⟩; rcases b with ⟨b1, hbW⟩
         cases a1 with
         | inl v => cases b1 with
           | inl _ => exact False.elim (H.not_leviGraph_adj_inl_inl _ _ (hT hab))
-          | inr e => exact ⟨⟨⟨e.1, hbW⟩, ⟨Sum.inl v, hab.symm⟩⟩, Subtype.ext Sym2.eq_swap⟩
+          | inr e => exact ⟨⟨⟨e.val, hbW⟩, ⟨Sum.inl v, hab.symm⟩⟩, Subtype.ext Sym2.eq_swap⟩
         | inr e => cases b1 with
-          | inl v => exact ⟨⟨⟨e.1, haW⟩, ⟨Sum.inl v, hab⟩⟩, rfl⟩
+          | inl v => exact ⟨⟨⟨e.val, haW⟩, ⟨Sum.inl v, hab⟩⟩, rfl⟩
           | inr _ => exact False.elim (H.not_leviGraph_adj_inr_inr _ _ (hT hab))
   rw [← Nat.card_coe_set_eq, Nat.card_congr (Equiv.ofBijective f hf_bij).symm, Nat.card_sigma]
   simp_rw [Nat.card_coe_set_eq]; rfl
@@ -348,23 +357,23 @@ private lemma contract_collapseVert_verts [DecidableEq V] {H : MultiHypergraph V
 
 private def liftMapV [DecidableEq V] {H : MultiHypergraph V E} (v u : V) (y : H.verts) :
     (H.contract (collapseVert v u)).verts :=
-  ⟨collapseVert v u y.1, H.mem_contract_verts_iff.mpr ⟨y.1, y.2, rfl⟩⟩
+  ⟨collapseVert v u y.val, H.mem_contract_verts_iff.mpr ⟨y.val, y.property, rfl⟩⟩
 
 private lemma liftMapV_eq_u [DecidableEq V] {H : MultiHypergraph V E} {u v : V}
     (hu : u ∈ H.verts) (hv : v ∈ H.verts) (huv : u ≠ v) (x : H.verts) :
     liftMapV v u x = liftMapV v u ⟨u, hu⟩ ↔ x = ⟨u, hu⟩ ∨ x = ⟨v, hv⟩ := by
   rw [Subtype.ext_iff]
-  change collapseVert v u x.1 = collapseVert v u u ↔ x = ⟨u, hu⟩ ∨ x = ⟨v, hv⟩
+  change collapseVert v u x.val = collapseVert v u u ↔ x = ⟨u, hu⟩ ∨ x = ⟨v, hv⟩
   rw [collapseVert_apply, collapseVert_apply, ite_eq_right_iff.mpr fun h ↦ False.elim (huv h)]
   refine ⟨fun h ↦ ?_, by rintro (rfl | rfl) <;> simp⟩
-  by_cases hxv : x.1 = v
+  by_cases hxv : x.val = v
   · exact Or.inr (Subtype.ext hxv)
   · rw [ite_eq_right_iff.mpr fun hv' ↦ False.elim (hxv hv')] at h; exact Or.inl (Subtype.ext h)
 
 private lemma liftMapV_inj [DecidableEq V] {H : MultiHypergraph V E} {u v : V}
     {hv : v ∈ H.verts} {x y : H.verts} (hxv : x ≠ ⟨v, hv⟩) (hyv : y ≠ ⟨v, hv⟩)
     (heq : liftMapV v u x = liftMapV v u y) : x = y := by
-  have hval : collapseVert v u x.1 = collapseVert v u y.1 := congrArg Subtype.val heq
+  have hval : collapseVert v u x.val = collapseVert v u y.val := congrArg Subtype.val heq
   rw [collapseVert_apply, collapseVert_apply,
     ite_eq_right_iff.mpr fun h ↦ False.elim (hxv (Subtype.ext h)),
     ite_eq_right_iff.mpr fun h ↦ False.elim (hyv (Subtype.ext h))] at hval
@@ -375,9 +384,9 @@ private def liftBaseRel [DecidableEq V] {H : MultiHypergraph V E} {u v : V}
     (T' : SimpleGraph ((H.contract (collapseVert v u)).verts ⊕
       (H.contract (collapseVert v u)).edges))
     (x : H.verts) (e : H.edges) : Prop :=
-  (x ≠ ⟨u, hu⟩ ∧ x ≠ ⟨v, hv⟩ ∧ T'.Adj (Sum.inl (liftMapV v u x)) (Sum.inr ⟨e.1, e.2⟩)) ∨
-  (T'.Adj (Sum.inl (liftMapV v u ⟨u, hu⟩)) (Sum.inr ⟨e.1, e.2⟩) ∧
-    x = if u ∈ H.inc e.1 then ⟨u, hu⟩ else ⟨v, hv⟩)
+  (x ≠ ⟨u, hu⟩ ∧ x ≠ ⟨v, hv⟩ ∧ T'.Adj (Sum.inl (liftMapV v u x)) (Sum.inr ⟨e.val, e.property⟩)) ∨
+  (T'.Adj (Sum.inl (liftMapV v u ⟨u, hu⟩)) (Sum.inr ⟨e.val, e.property⟩) ∧
+    x = if u ∈ H.inc e.val then ⟨u, hu⟩ else ⟨v, hv⟩)
 
 private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiHypergraph V E}
     {u v : V} (hu : u ∈ H.verts) (hv : v ∈ H.verts) (huv : u ≠ v) {e₀ : E} (he₀ : e₀ ∈ H.edges)
@@ -387,11 +396,11 @@ private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiH
     {e₁' : (H.contract (collapseVert v u)).edges}
     (he₁_eq : T'.Adj (Sum.inl (liftMapV v u ⟨u, hu⟩)) (Sum.inr ⟨e₀, he₀⟩) → e₁' = ⟨e₀, he₀⟩)
     (e : H.edges) :
-    let extra : H.verts := if u ∈ H.inc e₁'.1 then ⟨v, hv⟩ else ⟨u, hu⟩
+    let extra : H.verts := if u ∈ H.inc e₁'.val then ⟨v, hv⟩ else ⟨u, hu⟩
     let rel (x : H.verts) (d : H.edges) : Prop :=
       liftBaseRel hu hv T' x d ∨ (d = ⟨e₀, he₀⟩ ∧ x = extra)
     ((liftBipGraph rel).neighborSet (Sum.inr e)).ncard =
-      (T'.neighborSet (Sum.inr ⟨e.1, e.2⟩)).ncard + if e.1 = e₀ then 1 else 0 := by
+      (T'.neighborSet (Sum.inr ⟨e.val, e.property⟩)).ncard + if e.val = e₀ then 1 else 0 := by
   intro extra rel
   let H' := H.contract (collapseVert v u)
   let uH : H.verts := ⟨u, hu⟩; let vH : H.verts := ⟨v, hv⟩; let u' : H'.verts := liftMapV v u uH
@@ -401,11 +410,11 @@ private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiH
       by_cases hd : u ∈ H.inc d <;>
         [exact Or.inl (ite_eq_left_iff.mpr fun h ↦ False.elim (h hd));
          exact Or.inr (ite_eq_right_iff.mpr fun h ↦ False.elim (hd h))])
-  let e' : H'.edges := ⟨e.1, e.2⟩
+  let e' : H'.edges := ⟨e.val, e.property⟩
   let baseVSet : Set H.verts := {x | liftBaseRel hu hv T' x e}
   let baseSet : Set (H.verts ⊕ H.edges) := Sum.inl '' baseVSet
   have hbase_adj : ∀ {x : H.verts}, x ∈ baseVSet → T'.Adj (Sum.inr e') (Sum.inl (liftMapV v u x)) :=
-    by rintro x (⟨_, _, hadj⟩ | ⟨hadj, rfl⟩); exacts [hadj.symm, (hpick_u' e.1).symm ▸ hadj.symm]
+    by rintro x (⟨_, _, hadj⟩ | ⟨hadj, rfl⟩); exacts [hadj.symm, (hpick_u' e.val).symm ▸ hadj.symm]
   have hbase_ncard : baseSet.ncard = (T'.neighborSet (Sum.inr e')).ncard := by
     rw [Set.ncard_image_of_injective _ Sum.inl_injective]
     let g : baseVSet → T'.neighborSet (Sum.inr e') :=
@@ -417,18 +426,19 @@ private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiH
         rcases hx₁ with ⟨hx₁u, hx₁v, _⟩ | ⟨_, rfl⟩ <;>
           rcases hx₂ with ⟨hx₂u, hx₂v, _⟩ | ⟨_, rfl⟩
         · exact Subtype.ext (liftMapV_inj hx₁v hx₂v hval)
-        · rcases (liftMapV_eq_u hu hv huv x₁).mp (hval.trans (hpick_u' e.1)) with rfl | rfl <;>
+        · rcases (liftMapV_eq_u hu hv huv x₁).mp (hval.trans (hpick_u' e.val)) with rfl | rfl <;>
             [exact False.elim (hx₁u rfl); exact False.elim (hx₁v rfl)]
-        · rcases (liftMapV_eq_u hu hv huv x₂).mp (hval.symm.trans (hpick_u' e.1)) with rfl | rfl <;>
+        · rcases (liftMapV_eq_u hu hv huv x₂).mp (hval.symm.trans
+            (hpick_u' e.val)) with rfl | rfl <;>
             [exact False.elim (hx₂u rfl); exact False.elim (hx₂v rfl)]
         · rfl
       · rintro ⟨w, hw⟩; cases w with
         | inr _ => exact False.elim (H'.not_leviGraph_adj_inr_inr _ _ (hT'_le hw))
         | inl y =>
           by_cases hyu : y = u'
-          · subst hyu; exact ⟨⟨pick e.1, Or.inr ⟨hw.symm, rfl⟩⟩,
-              Subtype.ext (congrArg Sum.inl (hpick_u' e.1))⟩
-          · rcases H.mem_contract_verts_iff.mp y.2 with ⟨x₀, hx₀, hφx₀⟩
+          · subst hyu; exact ⟨⟨pick e.val, Or.inr ⟨hw.symm, rfl⟩⟩,
+              Subtype.ext (congrArg Sum.inl (hpick_u' e.val))⟩
+          · rcases H.mem_contract_verts_iff.mp y.property with ⟨x₀, hx₀, hφx₀⟩
             let x : H.verts := ⟨x₀, hx₀⟩
             have hmap_eq : liftMapV v u x = y := Subtype.ext hφx₀
             have hxu : x ≠ uH := fun h ↦ hyu (hmap_eq ▸ (liftMapV_eq_u hu hv huv x).mpr (Or.inl h))
@@ -436,7 +446,7 @@ private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiH
             exact ⟨⟨x, Or.inl ⟨hxu, hxv, by rw [hmap_eq]; exact hw.symm⟩⟩,
               Subtype.ext (congrArg Sum.inl hmap_eq)⟩
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, Nat.card_congr (Equiv.ofBijective g hg_bij)]
-  by_cases he0 : e.1 = e₀
+  by_cases he0 : e.val = e₀
   · have he_eq : e = ⟨e₀, he₀⟩ := Subtype.ext he0
     have hset_eq : (liftBipGraph rel).neighborSet (Sum.inr e) = insert (Sum.inl extra) baseSet := by
       ext z; cases z with
@@ -448,13 +458,13 @@ private lemma lift_ncard_neighborSet [DecidableEq V] [DecidableEq E] {H : MultiH
     have hnotMem : Sum.inl extra ∉ baseSet := by
       rintro ⟨x, hx, hx_eq⟩; cases Sum.inl.inj hx_eq
       rcases hx with ⟨hexu, hexv, _⟩ | ⟨hadj0, hex_eq⟩
-      · by_cases hu1 : u ∈ H.inc e₁'.1 <;>
+      · by_cases hu1 : u ∈ H.inc e₁'.val <;>
           [exact hexv (ite_eq_left_iff.mpr fun h ↦ False.elim (h hu1));
            exact hexu (ite_eq_right_iff.mpr fun h ↦ False.elim (hu1 h))]
       · have he10 : e₁' = ⟨e₀, he₀⟩ := he₁_eq ((Subtype.ext he0 : e' = ⟨e₀, he₀⟩) ▸ hadj0)
-        have he1_val : e₁'.1 = e.1 := by rw [he10]; exact he0.symm
-        have hne : extra ≠ pick e₁'.1 := by
-          by_cases hu1 : u ∈ H.inc e₁'.1 <;> simp [extra, pick, uH, vH, hu1, huv, huv.symm]
+        have he1_val : e₁'.val = e.val := by rw [he10]; exact he0.symm
+        have hne : extra ≠ pick e₁'.val := by
+          by_cases hu1 : u ∈ H.inc e₁'.val <;> simp [extra, pick, uH, vH, hu1, huv, huv.symm]
         exact hne (he1_val ▸ hex_eq)
     rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h he0), hset_eq,
       Set.ncard_insert_of_notMem hnotMem baseSet.toFinite, hbase_ncard, add_comm]
@@ -479,10 +489,10 @@ private lemma lift_walk_avoid [DecidableEq V] {H : MultiHypergraph V E} {u v : V
     (aH bH : H.verts ⊕ H.edges)
     (ha : match aH with
       | Sum.inl x => Sum.inl (liftMapV v u x) = a ∧ x ≠ ⟨u, hu⟩ ∧ x ≠ ⟨v, hv⟩
-      | Sum.inr e => Sum.inr ⟨e.1, e.2⟩ = a)
+      | Sum.inr e => Sum.inr ⟨e.val, e.property⟩ = a)
     (hb : match bH with
       | Sum.inl x => Sum.inl (liftMapV v u x) = b ∧ x ≠ ⟨u, hu⟩ ∧ x ≠ ⟨v, hv⟩
-      | Sum.inr e => Sum.inr ⟨e.1, e.2⟩ = b) :
+      | Sum.inr e => Sum.inr ⟨e.val, e.property⟩ = b) :
     (liftBipGraph rel).Reachable aH bH := by
   let H' := H.contract (collapseVert v u)
   let uH : H.verts := ⟨u, hu⟩; let vH : H.verts := ⟨v, hv⟩; let u' : H'.verts := liftMapV v u uH
@@ -502,17 +512,17 @@ private lemma lift_walk_avoid [DecidableEq V] {H : MultiHypergraph V E} {u v : V
     rw [SimpleGraph.Walk.support_cons, List.mem_cons, not_or] at hnot
     cases c with
     | inr ec =>
-      let cH : H.verts ⊕ H.edges := Sum.inr ⟨ec.1, ec.2⟩
+      let cH : H.verts ⊕ H.edges := Sum.inr ⟨ec.val, ec.property⟩
       have hadj_ac : (liftBipGraph rel).Adj aH cH := by
         cases aH with
         | inr ea =>
-          have : a = Sum.inr ⟨ea.1, ea.2⟩ := ha.symm
+          have : a = Sum.inr ⟨ea.val, ea.property⟩ := ha.symm
           exact False.elim (H'.not_leviGraph_adj_inr_inr _ _ (hT'_le (this ▸ hadj)))
-        | inl xa => exact hrel xa ⟨ec.1, ec.2⟩ (Or.inl ⟨ha.2.1, ha.2.2, ha.1.symm ▸ hadj⟩)
+        | inl xa => exact hrel xa ⟨ec.val, ec.property⟩ (Or.inl ⟨ha.2.1, ha.2.2, ha.1.symm ▸ hadj⟩)
       exact hadj_ac.reachable.trans (ih hnot.2 cH rfl hb)
     | inl yc =>
       have hycu : yc ≠ u' := fun h ↦ hnot.2 (h ▸ SimpleGraph.Walk.start_mem_support rest)
-      rcases H.mem_contract_verts_iff.mp yc.2 with ⟨xc₀, hxc₀, hφxc₀⟩
+      rcases H.mem_contract_verts_iff.mp yc.property with ⟨xc₀, hxc₀, hφxc₀⟩
       let xc : H.verts := ⟨xc₀, hxc₀⟩
       have hmap_xc : liftMapV v u xc = yc := Subtype.ext hφxc₀
       have hxcu : xc ≠ uH := fun h ↦ hycu (hmap_xc ▸ (liftMapV_eq_u hu hv huv xc).mpr (Or.inl h))
@@ -522,7 +532,7 @@ private lemma lift_walk_avoid [DecidableEq V] {H : MultiHypergraph V E} {u v : V
         cases aH with
         | inl _ => exact False.elim (H'.not_leviGraph_adj_inl_inl _ _ (hT'_le (ha.1 ▸ hadj)))
         | inr ea =>
-          have hadj' : T'.Adj (Sum.inr ⟨ea.1, ea.2⟩) (Sum.inl (liftMapV v u xc)) := by
+          have hadj' : T'.Adj (Sum.inr ⟨ea.val, ea.property⟩) (Sum.inl (liftMapV v u xc)) := by
             rw [ha, hmap_xc]; exact hadj
           exact hrel xc ea (Or.inl ⟨hxcu, hxcv, hadj'.symm⟩)
       exact hadj_ac.reachable.trans (ih hnot.2 cH ⟨congrArg Sum.inl hmap_xc, hxcu, hxcv⟩ hb)
@@ -534,34 +544,34 @@ private lemma lift_le_leviGraph [DecidableEq V] {H : MultiHypergraph V E} {u v :
       (H.contract (collapseVert v u)).edges)}
     (hT'_le : T' ≤ (H.contract (collapseVert v u)).leviGraph)
     (e₁' : (H.contract (collapseVert v u)).edges) :
-    let extra : H.verts := if u ∈ H.inc e₁'.1 then ⟨v, hv⟩ else ⟨u, hu⟩
+    let extra : H.verts := if u ∈ H.inc e₁'.val then ⟨v, hv⟩ else ⟨u, hu⟩
     let rel (x : H.verts) (e : H.edges) : Prop :=
       liftBaseRel hu hv T' x e ∨ (e = ⟨e₀, he₀⟩ ∧ x = extra)
     liftBipGraph rel ≤ H.leviGraph := by
   intro extra rel a b hab
   let H' := H.contract (collapseVert v u)
-  have hu'_val : (liftMapV v u (⟨u, hu⟩ : H.verts)).1 = u := by
+  have hu'_val : (liftMapV v u (⟨u, hu⟩ : H.verts)).val = u := by
     simp [liftMapV, collapseVert_apply, huv]
-  suffices ∀ {x : H.verts} {e : H.edges}, rel x e → x.1 ∈ H.inc e.1 by
+  suffices ∀ {x : H.verts} {e : H.edges}, rel x e → x.val ∈ H.inc e.val by
     cases a <;> cases b <;>
       [exact False.elim hab; exact this hab; exact this hab; exact False.elim hab]
   rintro x e ((⟨hxu, hxv, hadj⟩ | ⟨hadj, rfl⟩) | ⟨rfl, rfl⟩)
   · rcases H.mem_contract_inc_iff.mp (hT'_le hadj) with ⟨w, hw, hφw⟩
-    have hxv' : x.1 ≠ v := fun h ↦ hxv (Subtype.ext h)
-    have hxφ : (liftMapV v u x).1 = x.1 := by simp [liftMapV, collapseVert_apply, hxv']
+    have hxv' : x.val ≠ v := fun h ↦ hxv (Subtype.ext h)
+    have hxφ : (liftMapV v u x).val = x.val := by simp [liftMapV, collapseVert_apply, hxv']
     rw [hxφ, collapseVert_apply] at hφw
     by_cases hwv : w = v
     · simp only [hwv, ↓reduceIte] at hφw; exact False.elim (hxu (Subtype.ext hφw.symm))
     · simp only [hwv, ↓reduceIte] at hφw; exact hφw ▸ hw
-  · have hmem' : u ∈ H'.inc e.1 := by
-      have h1 : (liftMapV v u (⟨u, hu⟩ : H.verts)).1 ∈ H'.inc e.1 := hT'_le hadj
+  · have hmem' : u ∈ H'.inc e.val := by
+      have h1 : (liftMapV v u (⟨u, hu⟩ : H.verts)).val ∈ H'.inc e.val := hT'_le hadj
       rwa [hu'_val] at h1
     rcases H.mem_contract_inc_iff.mp hmem' with ⟨w, hw, hφw⟩
     rw [collapseVert_apply] at hφw
     by_cases hwv : w = v
-    · subst hwv; by_cases hu_in : u ∈ H.inc e.1 <;> [simp [hu_in]; simpa [hu_in] using hw]
+    · subst hwv; by_cases hu_in : u ∈ H.inc e.val <;> [simp [hu_in]; simpa [hu_in] using hw]
     · simp only [hwv, ↓reduceIte] at hφw; subst hφw; simp [hw]
-  · by_cases hu1 : u ∈ H.inc e₁'.1 <;>
+  · by_cases hu1 : u ∈ H.inc e₁'.val <;>
       [simpa [extra, hu1] using hv_e₀; simpa [extra, hu1] using hu_e₀]
 
 private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergraph V E} {u v : V}
@@ -574,7 +584,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
       T ≤ H.leviGraph ∧ T.IsTree ∧
       ∀ e : H.edges,
         (T.neighborSet (Sum.inr e)).ncard =
-          (T'.neighborSet (Sum.inr ⟨e.1, e.2⟩)).ncard + if e.1 = e₀ then 1 else 0 := by
+          (T'.neighborSet (Sum.inr ⟨e.val, e.property⟩)).ncard + if e.val = e₀ then 1 else 0 := by
   let H' := H.contract (collapseVert v u)
   let uH : H.verts := ⟨u, hu⟩; let vH : H.verts := ⟨v, hv⟩; let e₀H : H.edges := ⟨e₀, he₀⟩
   let u' : H'.verts := liftMapV v u uH; let e₀' : H'.edges := ⟨e₀, he₀⟩
@@ -586,7 +596,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
     | inl _ => exact False.elim (H'.not_leviGraph_adj_inl_inl _ _ (hT'_le (hs ▸ hadj_snd)))
     | inr e₁' => exact ⟨e₁', rfl⟩
   let pick (e : E) : H.verts := if u ∈ H.inc e then uH else vH
-  let extra : H.verts := if u ∈ H.inc e₁'.1 then vH else uH
+  let extra : H.verts := if u ∈ H.inc e₁'.val then vH else uH
   let rel (x : H.verts) (e : H.edges) : Prop :=
     liftBaseRel hu hv T' x e ∨ (e = e₀H ∧ x = extra)
   let T : SimpleGraph (H.verts ⊕ H.edges) := liftBipGraph rel
@@ -594,7 +604,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
   have he₁_eq : T'.Adj (Sum.inl u') (Sum.inr e₀') → e₁' = e₀' := fun hadj0 ↦
     Sum.inr.inj (hsnd ▸ hT'_tree.isAcyclic.eq_snd_of_adj_start hp₀ hadj0 p₀.end_mem_support).symm
   have hdeg : ∀ e : H.edges, (T.neighborSet (Sum.inr e)).ncard =
-      (T'.neighborSet (Sum.inr ⟨e.1, e.2⟩)).ncard + if e.1 = e₀ then 1 else 0 :=
+      (T'.neighborSet (Sum.inr ⟨e.val, e.property⟩)).ncard + if e.val = e₀ then 1 else 0 :=
     lift_ncard_neighborSet hu hv huv he₀ hT'_le he₁_eq
   have hcard_edges : Nat.card T.edgeSet + 1 = Nat.card (H.verts ⊕ H.edges) := by
     rw [Nat.card_coe_set_eq, ncard_edgeSet_of_le_leviGraph hT_le]
@@ -608,7 +618,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
       calc
         ∑ e ∈ H.edges.attach, (T.neighborSet (Sum.inr e)).ncard
           = ∑ e ∈ H.edges.attach,
-              ((T'.neighborSet (Sum.inr ⟨e.1, e.2⟩)).ncard + if e = e₀H then 1 else 0) :=
+              ((T'.neighborSet (Sum.inr ⟨e.val, e.property⟩)).ncard + if e = e₀H then 1 else 0) :=
             Finset.sum_congr rfl fun e _ ↦ by
               rw [hdeg e]; congr 1
               exact if_congr ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩ rfl rfl
@@ -627,15 +637,15 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
       rfl
     exact (List.nodup_cons.mp (hsup ▸ hq.support_nodup)).1
   have hreach_uH_vH : T.Reachable (Sum.inl uH) (Sum.inl vH) := by
-    let e₁H : H.edges := ⟨e₁'.1, e₁'.2⟩
+    let e₁H : H.edges := ⟨e₁'.val, e₁'.property⟩
     have htail : T.Reachable (Sum.inr e₁H) (Sum.inr e₀H) :=
       lift_walk_avoid hu hv huv hT'_le (fun _ _ h ↦ Or.inl h) p₀.tail
         (hnot_supp_tail hp₀ hp₀_not_nil) (Sum.inr e₁H) (Sum.inr e₀H) hsnd.symm rfl
-    have hadj_pick : T.Adj (Sum.inl (pick e₁'.1)) (Sum.inr e₁H) :=
+    have hadj_pick : T.Adj (Sum.inl (pick e₁'.val)) (Sum.inr e₁H) :=
       Or.inl (Or.inr ⟨hsnd ▸ hadj_snd, rfl⟩)
     have hadj_extra : T.Adj (Sum.inr e₀H) (Sum.inl extra) := Or.inr ⟨rfl, rfl⟩
     have hpe := hadj_pick.reachable.trans (htail.trans hadj_extra.reachable)
-    by_cases hu1 : u ∈ H.inc e₁'.1 <;>
+    by_cases hu1 : u ∈ H.inc e₁'.val <;>
       [simpa [pick, extra, hu1] using hpe; simpa [pick, extra, hu1] using hpe.symm]
   have hreach_both : ∀ d : E, T.Reachable (Sum.inl uH) (Sum.inl (pick d)) := fun d ↦ by
     by_cases hd : u ∈ H.inc d <;> [simp [pick, hd]; simpa [pick, hd] using hreach_uH_vH]
@@ -645,7 +655,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
         (hnn : ¬ q.Nil) (bH : H.verts ⊕ H.edges),
         (match bH with
           | Sum.inl x => Sum.inl (liftMapV v u x) = b ∧ x ≠ uH ∧ x ≠ vH
-          | Sum.inr e => Sum.inr ⟨e.1, e.2⟩ = b) →
+          | Sum.inr e => Sum.inr ⟨e.val, e.property⟩ = b) →
         T.Reachable (Sum.inl uH) bH := by
       intro b q hq hnn bH hb
       have hadj_q : T'.Adj (Sum.inl u') q.snd := q.adj_snd hnn
@@ -653,10 +663,10 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
         cases hs : q.snd with
         | inl _ => exact False.elim (H'.not_leviGraph_adj_inl_inl _ _ (hT'_le (hs ▸ hadj_q)))
         | inr eq' => exact ⟨eq', rfl⟩
-      let eqH : H.edges := ⟨eq'.1, eq'.2⟩
-      have h2 : T.Adj (Sum.inl (pick eq'.1)) (Sum.inr eqH) :=
+      let eqH : H.edges := ⟨eq'.val, eq'.property⟩
+      have h2 : T.Adj (Sum.inl (pick eq'.val)) (Sum.inr eqH) :=
         Or.inl (Or.inr ⟨hqsnd ▸ hadj_q, rfl⟩)
-      exact (hreach_both eq'.1).trans (h2.reachable.trans
+      exact (hreach_both eq'.val).trans (h2.reachable.trans
         (lift_walk_avoid hu hv huv hT'_le (fun _ _ h ↦ Or.inl h) q.tail
           (hnot_supp_tail hq hnn) (Sum.inr eqH) bH hqsnd.symm hb))
     cases z with
@@ -669,7 +679,7 @@ private lemma lift_tree_step [DecidableEq V] [DecidableEq E] {H : MultiHypergrap
           [exact hxu rfl; exact hxv rfl]
       exact hstep q hq hnn (Sum.inl x) ⟨rfl, hxu, hxv⟩
     | inr e =>
-      obtain ⟨q, hq⟩ := hT'_tree.connected.exists_isPath (Sum.inl u') (Sum.inr ⟨e.1, e.2⟩)
+      obtain ⟨q, hq⟩ := hT'_tree.connected.exists_isPath (Sum.inl u') (Sum.inr ⟨e.val, e.property⟩)
       exact hstep q hq (SimpleGraph.Walk.not_nil_of_ne (by simp)) (Sum.inr e) rfl
   have : Nonempty (H.verts ⊕ H.edges) := ⟨Sum.inl uH⟩
   exact ⟨T, hT_le, SimpleGraph.isTree_iff_connected_and_card.mpr
@@ -727,7 +737,7 @@ private lemma exists_pair_not_both_in_tight [DecidableEq E] [DecidableEq V]
       Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hSD, ⟨hSne, ht⟩, huS⟩
     rw [hU_empty] at hmem; exact Finset.notMem_empty _ hmem
   · obtain ⟨Smax, hSmax_mem, hSmax_ge⟩ :=
-      Finset.exists_max_image tightAtU Finset.card (Finset.nonempty_iff_ne_empty.mpr hU_empty)
+      Finset.exists_max_image tightAtU Finset.card (Finset.ne_empty_iff_nonempty.mp hU_empty)
     rcases Finset.mem_filter.mp hSmax_mem with ⟨hSmax_pow, ⟨hSmax_ne, hSmax_tight⟩, hu_Smax⟩
     have hSmax_D : Smax ⊆ D := Finset.mem_powerset.mp hSmax_pow
     have hsub_Smax : ∀ S ⊆ D, S.Nonempty → (∑ e ∈ S, f e) + 1 = H.edgeUnionCard S →
@@ -773,14 +783,14 @@ private lemma isHypertree_of_polymatroid_zero {G : MultiHypergraph V E} {g : E �
   have hreach : ∀ z : G.verts ⊕ G.edges, G.leviGraph.Reachable center z := fun z ↦ by
     cases z with
     | inl v =>
-      have hveq : v = ⟨v₀, hv₀_mem⟩ := Subtype.ext (Finset.mem_singleton.mp (hv₀_eq ▸ v.2))
+      have hveq : v = ⟨v₀, hv₀_mem⟩ := Subtype.ext (Finset.mem_singleton.mp (hv₀_eq ▸ v.property))
       exact hveq ▸ SimpleGraph.Reachable.refl _
     | inr e =>
       exact (show G.leviGraph.Adj center (Sum.inr e) by
-        rw [G.leviGraph_adj_inl_inr, hinc_eq e.1 e.2, Finset.mem_singleton]).reachable
+        rw [G.leviGraph_adj_inl_inr, hinc_eq e.val e.property, Finset.mem_singleton]).reachable
   have : Nonempty (G.verts ⊕ G.edges) := ⟨center⟩
   have hncard_e : ∀ e : G.edges, (G.leviGraph.neighborSet (Sum.inr e)).ncard = 1 := fun e ↦ by
-    rw [G.ncard_neighborSet_leviGraph_inr e, hinc_eq e.1 e.2, Finset.card_singleton]
+    rw [G.ncard_neighborSet_leviGraph_inr e, hinc_eq e.val e.property, Finset.card_singleton]
   have hcard_edges : Nat.card G.leviGraph.edgeSet + 1 = Nat.card (G.verts ⊕ G.edges) := by
     rw [Nat.card_coe_set_eq, ncard_edgeSet_of_le_leviGraph le_rfl, Nat.card_sum,
       Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_coe, Fintype.card_coe,
@@ -860,7 +870,7 @@ private lemma isHypertree_of_polymatroid_succ {n : ℕ}
     have hdeg' : G'.trimmedEdgeDeg T' e = g' e := congrFun hT'_deg e
     rw [trimmedEdgeDeg_of_mem he'] at hdeg'
     have hpos' := one_le_ncard_neighborSet_inr_of_nonempty hT'_tree hG'_nonempty ⟨e, he'⟩
-    have hnc_eq : (T'.neighborSet (Sum.inr ⟨(⟨e, he⟩ : G.edges).1, he⟩)).ncard =
+    have hnc_eq : (T'.neighborSet (Sum.inr ⟨(⟨e, he⟩ : G.edges).val, he⟩)).ncard =
         (T'.neighborSet (Sum.inr ⟨e, he'⟩)).ncard := rfl
     rw [hnc_eq]
     by_cases hee₀ : e = e₀
@@ -888,12 +898,12 @@ theorem isHypertree_iff_polymatroid {H : MultiHypergraph V E} (hV : H.verts.None
     rcases hf with ⟨T, ⟨hT_le, hT_tree⟩, rfl⟩
     have hdeg_pos := one_le_ncard_neighborSet_inr_of_nonempty hT_tree hV
     have hsum_on : ∀ {S : Finset E} (hS : S ⊆ H.edges),
-        ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.1, hS e.2⟩)).ncard =
+        ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.val, hS e.property⟩)).ncard =
           (∑ e ∈ S, H.trimmedEdgeDeg T e) + #S := fun {S} hS ↦ by
-      have h1 : ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.1, hS e.2⟩)).ncard =
-          ∑ e ∈ S.attach, (H.trimmedEdgeDeg T e.1 + 1) :=
+      have h1 : ∑ e ∈ S.attach, (T.neighborSet (Sum.inr ⟨e.val, hS e.property⟩)).ncard =
+          ∑ e ∈ S.attach, (H.trimmedEdgeDeg T e.val + 1) :=
         Finset.sum_congr rfl fun e _ ↦ by
-          rw [trimmedEdgeDeg_of_mem (hS e.2)]; have := hdeg_pos ⟨e.1, hS e.2⟩; omega
+          rw [trimmedEdgeDeg_of_mem (hS e.property)]; have := hdeg_pos ⟨e.val, hS e.property⟩; omega
       rw [h1, Finset.sum_add_distrib, Finset.sum_attach S (H.trimmedEdgeDeg T),
         Finset.sum_const, Finset.card_attach, smul_eq_mul, mul_one]
     have htree_card := hT_tree.ncard_edgeSet_add_one

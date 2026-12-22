@@ -8,7 +8,7 @@ public import PaperLib.Optimization.FirstOrder.SemiProximalAdmm.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -45,6 +45,12 @@ subject to `A x + B y = c` across the full dual step-size interval `τ ∈ (0, (
   `Optimization.exists_isSpAdmmKKT_and_tendsto_goldenRatio`,
   `Optimization.not_tendsto_spAdmmIter_of_tau_eq_two`,
   `Optimization.not_tendsto_spAdmmIter_of_neg_proximal`.
+
+## References
+
+* Wanqin Nie, Kai Tu, Minglu Ye, Shuqin Sun, *A double iteratively reweighted algorithm for
+  solving group sparse nonconvex optimization models*, arXiv:2511.19163 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

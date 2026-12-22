@@ -1,37 +1,71 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Tactic.Positivity
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Primitive
 
 /-!
-# First Fundamental Theorem of Invariant Theory for `Sp(2m, ℝ)`
+# First Fundamental Theorem of Invariant Theory for Symplectic Groups
 
-This module proves Weyl's First Fundamental Theorem of Invariant Theory for the real symplectic
-group $\mathrm{Sp}(2m, \mathbb{R})$ acting by left multiplication on rectangular $2m \times d$
-real matrices, in algebraic form, full Gram-entry functional form, and strict upper-triangular
-functional form, under standard Lean axioms. It also establishes a two-dimensional sharpness
-witness showing that the Euclidean inner product of matrix columns is not invariant under
-$\mathrm{Sp}(2, \mathbb{R})$ and cannot be written as a polynomial in the symplectic Gram matrix.
+This module develops the generic symplectic Gram polynomials, the symplectic Gram subalgebra,
+and Weyl's First Fundamental Theorem of Invariant Theory for the symplectic group
+$\mathrm{Sp}(2m, K)$ acting by left multiplication on rectangular $2m \times d$ matrices over any
+characteristic-zero field $K$, proved under standard Lean axioms via symplectic transvections and
+Cayley's formal $\Omega$-process.
 
-## Main declarations
+The real specializations over $\mathbb{R}$ (`Matrix.symplecticGramPoly`,
+`Matrix.symplecticGramSubalgebra`, and the algebraic, full Gram functional, and strict
+upper-triangular functional forms of the First Fundamental Theorem) are derived directly from the
+general theory, together with an explicit two-dimensional sharpness witness showing that the
+Euclidean column inner product is not invariant under $\mathrm{Sp}(2, \mathbb{R})$.
 
-- `Matrix.symplecticGramPoly`, `Matrix.symplecticGramSubalgebra`,
-  `Matrix.symplecticGramPoly_swap`, `Matrix.symplecticGramPoly_self`,
-  `Matrix.symplecticGramSubalgebra_eq_adjoin_lt`: generic symplectic Gram polynomials, their
-  skew-symmetry, and strict upper-triangular generation of the symplectic invariant subalgebra.
+## Main definitions
+
+- `PaperLib.Matrix.symplecticGramPoly`, `PaperLib.Matrix.symplecticGramSubalgebra`: generic
+  symplectic Gram polynomials `(Xᵀ * Matrix.J (Fin m) R * X) i j` and the $R$-subalgebra they
+  generate over any commutative ring $R$.
+- `Matrix.symplecticGramPoly`, `Matrix.symplecticGramSubalgebra`: real specializations over
+  $\mathbb{R}$.
+
+## Main results
+
+- `PaperLib.Matrix.symplecticGramPoly_swap`, `PaperLib.Matrix.symplecticGramPoly_self`,
+  `PaperLib.Matrix.symplecticGramSubalgebra_eq_adjoin_lt`,
+  `PaperLib.Matrix.symplecticGramSubalgebra_one_right`: skew-symmetry, strict upper-triangular
+  generation, and single-column triviality over any commutative ring $R$.
+- `PaperLib.Matrix.mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant`,
+  `PaperLib.Matrix.exists_mvPolynomial_symplecticGram_iff`,
+  `PaperLib.Matrix.exists_mvPolynomial_symplecticGram_lt_iff`: algebraic, full Gram functional,
+  and strict upper-triangular functional forms of Weyl's First Fundamental Theorem for
+  $\mathrm{Sp}(2m, K)$ over any characteristic-zero field $K$.
 - `Matrix.mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant`,
   `Matrix.exists_mvPolynomial_symplecticGram_iff`,
-  `Matrix.exists_mvPolynomial_symplecticGram_lt_iff`: algebraic, functional, and strict
-  upper-triangular forms of the First Fundamental Theorem for $\mathrm{Sp}(2m, \mathbb{R})$.
-- `Matrix.exists_euclidean_gram_not_symplecticGroup_invariant`: explicit sharpness witness showing
-  that the Euclidean column inner product on $2 \times 2$ matrices is not
-  $\mathrm{Sp}(2, \mathbb{R})$-invariant.
+  `Matrix.exists_mvPolynomial_symplecticGram_lt_iff`,
+  `Matrix.exists_euclidean_gram_not_symplecticGroup_invariant`: real specializations and
+  $\mathrm{Sp}(2, \mathbb{R})$ Euclidean sharpness witness.
+
+## References
+
+- H. Weyl, *The Classical Groups: Their Invariants and Representations*, Princeton University
+  Press, 1946.
+- R. Goodman and N. R. Wallach, *Symmetry, Representations, and Invariants*, Graduate Texts in
+  Mathematics 255, Springer, 2009. DOI: `10.1007/978-0-387-79852-3`.
+- C. Procesi, *Lie Groups: An Approach through Invariants and Representations*, Universitext,
+  Springer, 2006. DOI: `10.1007/978-0-387-28929-8`, ISBN: `9780387260402`.
+* Edward Pearce-Crump, *Brauer's Group Equivariant Neural Networks*, arXiv:2212.08630 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,16 +74,1207 @@ noncomputable section
 
 open scoped Matrix
 
-namespace Matrix
+namespace PaperLib.Matrix
+
+/-! ### 1. Generic Symplectic Gram Polynomials and Subalgebra over a Commutative Ring -/
+
+section SymplecticGram
+
+/-- The `(i, j)`-entry of the generic symplectic Gram matrix `Xᵀ * Matrix.J (Fin m) R * X` as a
+multivariate polynomial in the entries of a `(Fin m ⊕ Fin m) × Fin d` matrix over `R`. -/
+@[expose]
+def symplecticGramPoly (R : Type*) [CommRing R] (m d : ℕ) (i j : Fin d) :
+    MvPolynomial ((Fin m ⊕ Fin m) × Fin d) R :=
+  ∑ a : Fin m ⊕ Fin m, ∑ b : Fin m ⊕ Fin m,
+    MvPolynomial.C (Matrix.J (Fin m) R a b) * MvPolynomial.X (a, i) * MvPolynomial.X (b, j)
+
+/-- Evaluating `PaperLib.Matrix.symplecticGramPoly R m d i j` at the entries of `X` yields
+`(Xᵀ * Matrix.J (Fin m) R * X) i j`. -/
+@[simp]
+theorem eval_symplecticGramPoly {R : Type*} [CommRing R] (m d : ℕ) (i j : Fin d)
+    (X : Matrix (Fin m ⊕ Fin m) (Fin d) R) :
+    MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2)
+        (symplecticGramPoly R m d i j) =
+      (Xᵀ * Matrix.J (Fin m) R * X) i j := by
+  simp only [symplecticGramPoly, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
+    Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- Block expansion of `PaperLib.Matrix.symplecticGramPoly` as a sum of `2 × 2` determinants over
+the `m` hyperbolic row pairs. -/
+theorem symplecticGramPoly_eq_sum {R : Type*} [CommRing R] (m d : ℕ) (i j : Fin d) :
+    symplecticGramPoly R m d i j =
+      ∑ r : Fin m,
+        (MvPolynomial.X (Sum.inr r, i) * MvPolynomial.X (Sum.inl r, j) -
+          MvPolynomial.X (Sum.inl r, i) * MvPolynomial.X (Sum.inr r, j)) := by
+  simp only [symplecticGramPoly, Fintype.sum_sum_type, Matrix.J, Matrix.fromBlocks_apply₁₁,
+    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
+    Matrix.zero_apply, Matrix.neg_apply, Matrix.one_apply, map_zero, zero_mul,
+    Finset.sum_const_zero, zero_add, add_zero]
+  have h1 : ∀ a : Fin m, (∑ b : Fin m,
+      MvPolynomial.C (-(if a = b then (1 : R) else 0)) *
+        MvPolynomial.X (Sum.inl a, i) * MvPolynomial.X (Sum.inr b, j)) =
+      -(MvPolynomial.X (Sum.inl a, i) * MvPolynomial.X (Sum.inr a, j)) := fun a ↦ by
+    rw [Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba.symm]) (by simp)]
+    simp
+  have h2 : ∀ a : Fin m, (∑ b : Fin m,
+      MvPolynomial.C (if a = b then (1 : R) else 0) *
+        MvPolynomial.X (Sum.inr a, i) * MvPolynomial.X (Sum.inl b, j)) =
+      MvPolynomial.X (Sum.inr a, i) * MvPolynomial.X (Sum.inl a, j) := fun a ↦ by
+    rw [Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba.symm]) (by simp)]
+    simp
+  simp_rw [h1, h2, ← Finset.sum_add_distrib, sub_eq_add_neg, add_comm]
+
+/-- Skew-symmetry of `PaperLib.Matrix.symplecticGramPoly` in the column indices. -/
+theorem symplecticGramPoly_swap {R : Type*} [CommRing R] (m d : ℕ) (i j : Fin d) :
+    symplecticGramPoly R m d j i = -symplecticGramPoly R m d i j := by
+  simp_rw [symplecticGramPoly_eq_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- Every diagonal symplectic Gram polynomial vanishes identically. -/
+@[simp]
+theorem symplecticGramPoly_self {R : Type*} [CommRing R] (m d : ℕ) (i : Fin d) :
+    symplecticGramPoly R m d i i = 0 := by
+  simp [symplecticGramPoly_eq_sum, mul_comm]
+
+/-- The `R`-subalgebra of `MvPolynomial ((Fin m ⊕ Fin m) × Fin d) R` generated by the generic
+symplectic Gram entries `(Xᵀ * Matrix.J (Fin m) R * X) i j`. -/
+@[expose]
+def symplecticGramSubalgebra (R : Type*) [CommRing R] (m d : ℕ) :
+    Subalgebra R (MvPolynomial ((Fin m ⊕ Fin m) × Fin d) R) :=
+  Algebra.adjoin R (Set.range fun p : Fin d × Fin d ↦ symplecticGramPoly R m d p.1 p.2)
+
+/-- Every generic symplectic Gram entry belongs to
+`PaperLib.Matrix.symplecticGramSubalgebra R m d`. -/
+@[simp]
+theorem symplecticGramPoly_mem_symplecticGramSubalgebra {R : Type*} [CommRing R]
+    (m d : ℕ) (i j : Fin d) :
+    symplecticGramPoly R m d i j ∈ symplecticGramSubalgebra R m d :=
+  Algebra.subset_adjoin ⟨(i, j), rfl⟩
+
+/-- The symplectic Gram subalgebra is generated already by the strict upper-triangular entries
+`i < j`. -/
+theorem symplecticGramSubalgebra_eq_adjoin_lt (R : Type*) [CommRing R] (m d : ℕ) :
+    symplecticGramSubalgebra R m d =
+      Algebra.adjoin R { q | ∃ i j : Fin d, i < j ∧ q = symplecticGramPoly R m d i j } := by
+  refine le_antisymm (Algebra.adjoin_le ?_) (Algebra.adjoin_mono ?_)
+  · rintro _ ⟨⟨i, j⟩, rfl⟩
+    dsimp only
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · exact Algebra.subset_adjoin ⟨i, j, hij, rfl⟩
+    · simp
+    · rw [symplecticGramPoly_swap]
+      exact Subalgebra.neg_mem _ (Algebra.subset_adjoin ⟨j, i, hji, rfl⟩)
+  · rintro _ ⟨i, j, _, rfl⟩
+    exact ⟨(i, j), rfl⟩
+
+/-- With a single column (`d = 1`), the skew-symmetric Gram matrix `Xᵀ * Matrix.J (Fin m) R * X`
+vanishes identically, so `PaperLib.Matrix.symplecticGramSubalgebra R m 1 = ⊥`. -/
+theorem symplecticGramSubalgebra_one_right (R : Type*) [CommRing R] (m : ℕ) :
+    symplecticGramSubalgebra R m 1 = ⊥ := by
+  rw [eq_bot_iff]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  fin_cases i
+  fin_cases j
+  simp only [symplecticGramPoly_self]
+  exact Subalgebra.zero_mem _
+
+private lemma transpose_mul_J_mul_symplectic {R : Type*} [CommRing R] {m d : ℕ}
+    (g : Matrix.symplecticGroup (Fin m) R) (X : Matrix (Fin m ⊕ Fin m) (Fin d) R) :
+    ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * X)ᵀ * Matrix.J (Fin m) R *
+        ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * X) =
+      Xᵀ * Matrix.J (Fin m) R * X := by
+  calc ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * X)ᵀ * Matrix.J (Fin m) R *
+        ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * X)
+      = Xᵀ * (g.valᵀ * Matrix.J (Fin m) R * g.val) * X := by
+          simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+    _ = Xᵀ * Matrix.J (Fin m) R * X := by rw [SymplecticGroup.mem_iff'.mp g.property]
+
+/-- Every polynomial in `PaperLib.Matrix.symplecticGramSubalgebra R m d` evaluates invariantly
+under left multiplication by `Matrix.symplecticGroup (Fin m) R`. -/
+theorem eval_symplecticGroup_of_mem_symplecticGramSubalgebra {R : Type*} [CommRing R] {m d : ℕ}
+    {P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) R}
+    (hP : P ∈ symplecticGramSubalgebra R m d)
+    (g : Matrix.symplecticGroup (Fin m) R) (X : Matrix (Fin m ⊕ Fin m) (Fin d) R) :
+    MvPolynomial.eval
+        (fun p : (Fin m ⊕ Fin m) × Fin d ↦
+          ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * X) p.1 p.2) P =
+      MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2) P := by
+  refine Algebra.adjoin_induction ?_ (fun _ ↦ by simp)
+    (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) hP
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  rw [eval_symplecticGramPoly, eval_symplecticGramPoly, transpose_mul_J_mul_symplectic]
+
+end SymplecticGram
+
+/-! ### 2. First Fundamental Theorem for `Sp(2m, K)` over Characteristic-Zero Fields -/
 
 section SymplecticFFT
 
+open MvPolynomial
+open TauCeti (JFin JFin_eq_submatrix GLSymplecticFin)
+
+private abbrev SpIdx (m : ℕ) := Fin m ⊕ Fin m
+
+private abbrev SpMat (K : Type*) (m d : ℕ) := Matrix (SpIdx m) (Fin d) K
+
+private abbrev SpSq (K : Type*) (m : ℕ) := Matrix (SpIdx m) (SpIdx m) K
+
+private abbrev SpPoly (K : Type*) [CommSemiring K] (m d : ℕ) :=
+  MvPolynomial (SpIdx m × Fin d) K
+
+private abbrev SpFVec (K : Type*) (m : ℕ) := Fin (m + m) → K
+
+private abbrev SpFSq (K : Type*) (m : ℕ) := Matrix (Fin (m + m)) (Fin (m + m)) K
+
+private abbrev IsSpInv {K : Type*} [CommRing K] {m d : ℕ} (P : SpPoly K m d) : Prop :=
+  ∀ (g : Matrix.symplecticGroup (Fin m) K) (X : SpMat K m d),
+    MvPolynomial.eval (fun p : SpIdx m × Fin d ↦ ((g : SpSq K m) * X) p.1 p.2) P =
+      MvPolynomial.eval (fun p : SpIdx m × Fin d ↦ X p.1 p.2) P
+
+private lemma exists_symplecticGroup_last_rows {K : Type*} [Field K] {m : ℕ}
+    {u w : SpIdx (m + 1) → K} (huw : u ⬝ᵥ (Matrix.J (Fin (m + 1)) K *ᵥ w) = -1) :
+    ∃ g : Matrix.symplecticGroup (Fin (m + 1)) K,
+      (∀ c : SpIdx (m + 1), (g : SpSq K (m + 1)) (Sum.inl (Fin.last m)) c = u c) ∧
+      (∀ c : SpIdx (m + 1), (g : SpSq K (m + 1)) (Sum.inr (Fin.last m)) c = w c) := by
+  let e := (finSumFinEquiv : SpIdx (m + 1) ≃ Fin ((m + 1) + (m + 1)))
+  have hreindex : ∀ p q : SpIdx (m + 1) → K,
+      (fun k ↦ p (e.symm k)) ⬝ᵥ (JFin (m + 1) K *ᵥ (fun k ↦ q (e.symm k))) =
+        p ⬝ᵥ (Matrix.J (Fin (m + 1)) K *ᵥ q) := fun p q ↦ by
+    rw [JFin_eq_submatrix]
+    simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply, e]
+    refine Eq.trans (Finset.sum_congr rfl fun _ _ ↦ congrArg _
+      (Equiv.sum_comp finSumFinEquiv.symm fun b ↦ Matrix.J (Fin (m + 1)) K _ b * q b)) ?_
+    exact Equiv.sum_comp finSumFinEquiv.symm
+      (fun a ↦ p a * ∑ b, Matrix.J (Fin (m + 1)) K a b * q b)
+  let u' := fun k ↦ u (e.symm k)
+  let w' := fun k ↦ w (e.symm k)
+  let eL : SpFVec K (m + 1) := Pi.single (e (Sum.inl (Fin.last m))) 1
+  let eR : SpFVec K (m + 1) := Pi.single (e (Sum.inr (Fin.last m))) 1
+  let pL : SpIdx (m + 1) → K := Pi.single (Sum.inl (Fin.last m)) 1
+  let pR : SpIdx (m + 1) → K := Pi.single (Sum.inr (Fin.last m)) 1
+  have hu'w' : u' ⬝ᵥ (JFin (m + 1) K *ᵥ w') = -1 := (hreindex u w).trans huw
+  have heLeR : eL ⬝ᵥ (JFin (m + 1) K *ᵥ eR) = -1 := by
+    rw [show eL = fun k ↦ pL (e.symm k) by ext k; simp [eL, pL, Pi.single_apply, e.symm_apply_eq],
+      show eR = fun k ↦ pR (e.symm k) by ext k; simp [eR, pR, Pi.single_apply, e.symm_apply_eq],
+      hreindex]
+    simp [pL, pR, Matrix.mulVec, dotProduct, Pi.single_apply, Matrix.J]
+  have heL_ne : eL ≠ 0 := fun h0 ↦ by simpa [eL] using congrFun h0 (e (Sum.inl (Fin.last m)))
+  have hu'_ne : u' ≠ 0 := fun h0 ↦ by
+    rw [h0, zero_dotProduct] at hu'w'
+    exact absurd (neg_eq_zero.mp hu'w'.symm) one_ne_zero
+  obtain ⟨g₁, hg₁⟩ := GLSymplecticFin.exists_mulVec_eq (m := m + 1) (K := K) heL_ne hu'_ne
+  let M₁ : SpFSq K (m + 1) := g₁.val.val
+  have hux : u' ⬝ᵥ (JFin (m + 1) K *ᵥ (M₁ *ᵥ eR)) = -1 := by
+    rw [← (hg₁ : M₁ *ᵥ eL = u'), dotProduct_comm, Matrix.dotProduct_mulVec,
+      ← Matrix.mulVec_transpose, dotProduct_comm, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+      GLSymplecticFin.mem_iff'.mp g₁.property]
+    exact heLeR
+  have hns : ∀ z, u' ⬝ᵥ (JFin (m + 1) K *ᵥ z) = -1 → z ∉ Submodule.span K {u'} := by
+    intro z hz hm
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hm
+    rw [Matrix.mulVec_smul, dotProduct_smul, TauCeti.dotProduct_JFin_mulVec_self, smul_zero] at hz
+    exact absurd (neg_eq_zero.mp hz.symm) one_ne_zero
+  obtain ⟨g₂, hg₂u, hg₂x⟩ :=
+    GLSymplecticFin.exists_smul_eq_self_and_smul_eq_of_dotProduct_JFin_mulVec_eq
+      (hns (M₁ *ᵥ eR) hux) (hns w' hu'w') (hux.trans hu'w'.symm)
+  rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] at hg₂u hg₂x
+  let M₁₂ : SpFSq K (m + 1) := (g₂ * g₁).val.val
+  let H := M₁₂.submatrix e e
+  refine ⟨⟨Hᵀ, SymplecticGroup.transpose_mem
+    (TauCeti.submatrix_mem_symplecticGroup (GLSymplecticFin.mem_iff.mp (g₂ * g₁).property))⟩,
+    fun c ↦ ?_, fun c ↦ ?_⟩
+  · have hMeL : M₁₂ *ᵥ eL = u' := by
+      change (_ * M₁) *ᵥ eL = u'
+      rw [← Matrix.mulVec_mulVec, hg₁]
+      exact hg₂u
+    simpa [H, Matrix.transpose_apply, eL, Matrix.mulVec, dotProduct, Pi.single_apply, u'] using
+      congrFun hMeL (e c)
+  · have hMeR : M₁₂ *ᵥ eR = w' := by
+      change (_ * M₁) *ᵥ eR = w'
+      rw [← Matrix.mulVec_mulVec]
+      exact hg₂x
+    simpa [H, Matrix.transpose_apply, eR, Matrix.mulVec, dotProduct, Pi.single_apply, w'] using
+      congrFun hMeR (e c)
+
+private def lastScaleSymp (K : Type*) [Field K] [CharZero K] (m : ℕ) :
+    Matrix.symplecticGroup (Fin (m + 1)) K :=
+  ⟨Matrix.fromBlocks (Matrix.diagonal (Fin.snoc (fun _ : Fin m ↦ (1 : K)) (2 : K))) 0
+      0 (Matrix.diagonal (Fin.snoc (fun _ : Fin m ↦ (1 : K)) (2 : K)⁻¹)), by
+    rw [SymplecticGroup.fromBlocks_mem_iff]
+    refine ⟨by simp, by simp, ?_⟩
+    rw [Matrix.diagonal_transpose, Matrix.diagonal_mul_diagonal, Matrix.transpose_zero,
+      Matrix.zero_mul, sub_zero]
+    ext a b
+    by_cases hab : a = b
+    · subst hab
+      exact Fin.lastCases
+        (by simp [Fin.snoc])
+        (fun _ ↦ by simp [Fin.snoc]) a
+    · simp [Matrix.diagonal_apply_ne _ hab, Matrix.one_apply_ne hab]⟩
+
+private def liftSymp {R : Type*} [CommRing R] {m : ℕ} (g₀ : Matrix.symplecticGroup (Fin m) R) :
+    Matrix.symplecticGroup (Fin (m + 1)) R :=
+  let G : SpSq R m := g₀
+  let pad1 (A : Matrix (Fin m) (Fin m) R) : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
+    Matrix.of fun a b ↦ Fin.lastCases (Fin.lastCases 1 (fun _ ↦ 0) b)
+      (fun i ↦ Fin.lastCases 0 (fun j ↦ A i j) b) a
+  let pad0 (B : Matrix (Fin m) (Fin m) R) : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
+    Matrix.of fun a b ↦ Fin.lastCases 0 (fun i ↦ Fin.lastCases 0 (fun j ↦ B i j) b) a
+  ⟨Matrix.fromBlocks
+      (pad1 G.toBlocks₁₁) (pad0 G.toBlocks₁₂) (pad0 G.toBlocks₂₁) (pad1 G.toBlocks₂₂), by
+    obtain ⟨h1, h2, h3⟩ := SymplecticGroup.fromBlocks_mem_iff.mp
+      (by rw [Matrix.fromBlocks_toBlocks]; exact g₀.property :
+        Matrix.fromBlocks G.toBlocks₁₁ G.toBlocks₁₂ G.toBlocks₂₁ G.toBlocks₂₂ ∈
+          Matrix.symplecticGroup (Fin m) R)
+    rw [SymplecticGroup.fromBlocks_mem_iff]
+    refine ⟨?_, ?_, ?_⟩
+    · ext a b
+      refine Fin.lastCases ?_ (fun i ↦ ?_) a <;> refine Fin.lastCases ?_ (fun j ↦ ?_) b <;>
+        simp [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap]
+      simpa [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap, mul_comm] using
+        congrArg (fun M : Matrix (Fin m) (Fin m) R ↦ M i j) h1
+    · ext a b
+      refine Fin.lastCases ?_ (fun i ↦ ?_) a <;> refine Fin.lastCases ?_ (fun j ↦ ?_) b <;>
+        simp [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap]
+      simpa [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap, mul_comm] using
+        congrArg (fun M : Matrix (Fin m) (Fin m) R ↦ M i j) h2
+    · ext a b
+      refine Fin.lastCases ?_ (fun i ↦ ?_) a <;> refine Fin.lastCases ?_ (fun j ↦ ?_) b
+      · simp [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap]
+      · simp [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap,
+          Matrix.one_apply_ne (Fin.castSucc_ne_last j).symm]
+      · simp [pad1, pad0, Matrix.mul_apply, Fin.sum_univ_castSucc, Function.swap,
+          Matrix.one_apply_ne (Fin.castSucc_ne_last i)]
+      · simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
+          Fin.lastCases_castSucc, Fin.sum_univ_castSucc, pad1, pad0, Matrix.one_apply,
+          Fin.castSucc_inj]
+        simpa [Matrix.mul_apply, Matrix.one_apply] using
+          congrArg (fun M : Matrix (Fin m) (Fin m) R ↦ M i j) h3⟩
+
+private def splitSympRowEquiv (m d : ℕ) :
+    (SpIdx (m + 1) × Fin d) ≃ (Fin d ⊕ Fin d) ⊕ (SpIdx m × Fin d) where
+  toFun
+    | (Sum.inl a, i) => Fin.lastCases (Sum.inl (Sum.inl i)) (fun r ↦ Sum.inr (Sum.inl r, i)) a
+    | (Sum.inr a, i) => Fin.lastCases (Sum.inl (Sum.inr i)) (fun r ↦ Sum.inr (Sum.inr r, i)) a
+  invFun
+    | Sum.inl (Sum.inl i) => (Sum.inl (Fin.last m), i)
+    | Sum.inl (Sum.inr i) => (Sum.inr (Fin.last m), i)
+    | Sum.inr (Sum.inl r, i) => (Sum.inl (Fin.castSucc r), i)
+    | Sum.inr (Sum.inr r, i) => (Sum.inr (Fin.castSucc r), i)
+  left_inv
+    | (Sum.inl a, _) => Fin.lastCases (by simp) (fun _ ↦ by simp) a
+    | (Sum.inr a, _) => Fin.lastCases (by simp) (fun _ ↦ by simp) a
+  right_inv
+    | Sum.inl (Sum.inl _) | Sum.inl (Sum.inr _)
+    | Sum.inr (Sum.inl _, _) | Sum.inr (Sum.inr _, _) => by simp
+
+private lemma coeff_aeval_scalePair {K : Type*} [Field K] (d : ℕ)
+    (q : MvPolynomial (Fin d ⊕ Fin d) K) (α : Fin d ⊕ Fin d →₀ ℕ) :
+    (aeval (Sum.elim
+      (fun i : Fin d ↦ (2 : K) • (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin d) K))
+      (fun i : Fin d ↦ (2 : K)⁻¹ • X (Sum.inr i))) q).coeff α =
+      (2 : K) ^ (∑ i : Fin d, α (Sum.inl i)) * ((2 : K)⁻¹) ^ (∑ i : Fin d, α (Sum.inr i)) *
+        q.coeff α := by
+  classical
+  let w : Fin d ⊕ Fin d → K := Sum.elim (fun _ ↦ (2 : K)) (fun _ ↦ (2 : K)⁻¹)
+  rw [show Sum.elim
+      (fun i : Fin d ↦ (2 : K) • (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin d) K))
+      (fun i : Fin d ↦ (2 : K)⁻¹ • X (Sum.inr i)) = fun x ↦ C (w x) * X x by
+    ext x : 1; cases x <;> simp [w, smul_eq_C_mul]]
+  conv_lhs => rw [as_sum q]
+  rw [map_sum, coeff_sum]
+  have hterm : ∀ β : Fin d ⊕ Fin d →₀ ℕ,
+      (aeval (fun x ↦ C (w x) * X x) (monomial β (q.coeff β))).coeff α =
+        if β = α then (∏ x : Fin d ⊕ Fin d, w x ^ α x) * q.coeff α else 0 := fun β ↦ by
+    rw [aeval_monomial, algebraMap_eq]
+    have hprod : (β.prod fun x k ↦ (C (w x) * X x) ^ k) =
+        C (∏ x : Fin d ⊕ Fin d, w x ^ β x) * monomial β 1 := by
+      rw [Finsupp.prod, Finset.prod_congr rfl fun x _ ↦
+          show (C (w x) * X x) ^ β x = C (w x ^ β x) * X x ^ β x by rw [mul_pow, map_pow],
+        Finset.prod_mul_distrib, ← map_prod, monomial_eq, map_one, one_mul, Finsupp.prod]
+      congr 2
+      exact Finset.prod_subset (Finset.subset_univ _)
+        (fun x _ hx ↦ by rw [Finsupp.notMem_support_iff.mp hx, pow_zero])
+    rw [hprod, ← mul_assoc, ← map_mul, C_mul_monomial, mul_one, coeff_monomial]
+    by_cases hβα : β = α
+    · simp [hβα, mul_comm]
+    · simp [hβα, Ne.symm hβα]
+  simp_rw [hterm]
+  rw [show ∏ x : Fin d ⊕ Fin d, w x ^ α x =
+      (2 : K) ^ (∑ i : Fin d, α (Sum.inl i)) * ((2 : K)⁻¹) ^ (∑ i : Fin d, α (Sum.inr i)) by
+    rw [Fintype.prod_sum_type]; simp [w, Finset.prod_pow_eq_pow_sum]]
+  by_cases hα : α ∈ q.support
+  · simp [hα]
+  · rw [Finset.sum_ite_eq', ite_eq_right_iff.mpr (fun h ↦ absurd h hα),
+      notMem_support_iff.mp hα, mul_zero]
+
+private lemma exists_balanced_lists {R : Type*} [CommRing R] {m d : ℕ}
+    {α : Fin d ⊕ Fin d →₀ ℕ}
+    (hbal : ∑ i : Fin d, α (Sum.inl i) = ∑ i : Fin d, α (Sum.inr i)) :
+    ∃ (p : ℕ) (l₁ l₂ : List (Fin d)), l₁.length = p ∧ l₂.length = p ∧
+      aeval (Sum.elim (fun i : Fin d ↦ (X (Sum.inl (Fin.last m), i) : SpPoly R (m + 1) d))
+        (fun i : Fin d ↦ X (Sum.inr (Fin.last m), i))) (monomial α (1 : R)) =
+        (l₁.map fun i ↦ X (Sum.inl (Fin.last m), i)).prod *
+          (l₂.map fun j ↦ X (Sum.inr (Fin.last m), j)).prod := by
+  classical
+  have hgen : ∀ (v : Fin d → SpPoly R (m + 1) d) (e : Fin d → ℕ),
+      ∃ l : List (Fin d), l.length = ∑ i : Fin d, e i ∧ ∏ i : Fin d, v i ^ e i = (l.map v).prod :=
+    fun v e ↦ by
+      suffices hs : ∀ s : Finset (Fin d), ∃ l : List (Fin d),
+          l.length = ∑ i ∈ s, e i ∧ ∏ i ∈ s, v i ^ e i = (l.map v).prod from hs Finset.univ
+      intro s
+      exact Finset.induction_on s ⟨[], by simp, by simp⟩ fun a s ha ⟨l, hlen, hprod⟩ ↦
+        ⟨List.replicate (e a) a ++ l, by simp [Finset.sum_insert ha, hlen],
+          by simp [Finset.prod_insert ha, List.map_append, List.prod_append, List.map_replicate,
+            List.prod_replicate, hprod]⟩
+  obtain ⟨l₁, hl₁, hp₁⟩ := hgen (fun i ↦ X (Sum.inl (Fin.last m), i)) (fun i ↦ α (Sum.inl i))
+  obtain ⟨l₂, hl₂, hp₂⟩ := hgen (fun j ↦ X (Sum.inr (Fin.last m), j)) (fun j ↦ α (Sum.inr j))
+  refine ⟨∑ i : Fin d, α (Sum.inl i), l₁, l₂, hl₁, hl₂.trans hbal.symm, ?_⟩
+  rw [aeval_monomial, map_one, one_mul, Finsupp.prod,
+    Finset.prod_subset (Finset.subset_univ _)
+      (fun x _ hx ↦ by rw [Finsupp.notMem_support_iff.mp hx, pow_zero]), Fintype.prod_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr, hp₁, hp₂]
+
+private def sympConj (m : ℕ) : SpIdx (m + 1) ≃ SpIdx (m + 1) :=
+  Equiv.sumComm (Fin (m + 1)) (Fin (m + 1))
+
+private def sympSign {R : Type*} [Ring R] {m : ℕ} : SpIdx (m + 1) → R
+  | Sum.inl _ => 1
+  | Sum.inr _ => -1
+
+@[simp]
+private lemma sympSign_mul_self {R : Type*} [Ring R] {m : ℕ} (c : SpIdx (m + 1)) :
+    sympSign (R := R) c * sympSign c = 1 := by cases c <;> simp [sympSign]
+
+private def omegaQuad {R : Type*} [CommRing R] (m : ℕ) :
+    MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R :=
+  ∑ c : SpIdx (m + 1), C (sympSign (R := R) c) * (X (Sum.inl c) * X (Sum.inr (sympConj m c)))
+
+private def formalOmega {R : Type*} [CommRing R] (m : ℕ) :
+    MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R →ₗ[R]
+      MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R :=
+  ∑ c : SpIdx (m + 1), sympSign (R := R) c •
+    ((pderiv (Sum.inl c)).toLinearMap.comp (pderiv (Sum.inr (sympConj m c))).toLinearMap)
+
+private lemma formalOmega_mul {R : Type*} [CommRing R] (m : ℕ)
+    (f g : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) :
+    formalOmega m (f * g) =
+      formalOmega m f * g +
+        (∑ c : SpIdx (m + 1), sympSign (R := R) c •
+          (pderiv (Sum.inl c) f * pderiv (Sum.inr (sympConj m c)) g +
+            pderiv (Sum.inr (sympConj m c)) f * pderiv (Sum.inl c) g)) +
+        f * formalOmega m g := by
+  simp only [formalOmega, LinearMap.coe_sum, LinearMap.smul_apply, Finset.sum_apply,
+    LinearMap.coe_comp, Function.comp_apply, Derivation.coeFn_coe, pderiv_mul, map_add,
+    smul_eq_C_mul, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+private lemma pderiv_inl_omegaQuad {R : Type*} [CommRing R] (m : ℕ) (c : SpIdx (m + 1)) :
+    pderiv (Sum.inl c) (omegaQuad (R := R) m) =
+      C (sympSign (R := R) c) * X (Sum.inr (sympConj m c)) := by
+  simp only [omegaQuad, map_sum, pderiv_C_mul]
+  rw [Finset.sum_eq_single c (fun a _ hac ↦ by
+    rw [pderiv_mul, pderiv_X_of_ne (Sum.inl_injective.ne hac), pderiv_X_of_ne (by simp)]; simp)
+    (fun hc ↦ absurd (Finset.mem_univ c) hc)]
+  rw [pderiv_mul, pderiv_X_self, pderiv_X_of_ne (by simp)]; simp
+
+private lemma pderiv_inr_sympConj_omegaQuad {R : Type*} [CommRing R] (m : ℕ) (c : SpIdx (m + 1)) :
+    pderiv (Sum.inr (sympConj m c)) (omegaQuad (R := R) m) =
+      C (sympSign (R := R) c) * X (Sum.inl c) := by
+  simp only [omegaQuad, map_sum, pderiv_C_mul]
+  rw [Finset.sum_eq_single c (fun a _ hac ↦ by
+    rw [pderiv_mul, pderiv_X_of_ne (Sum.inr_injective.ne ((sympConj m).injective.ne hac)),
+      pderiv_X_of_ne (by simp)]; simp) (fun hc ↦ absurd (Finset.mem_univ c) hc)]
+  rw [pderiv_mul, pderiv_X_self, pderiv_X_of_ne (by simp)]; simp
+
+private lemma formalOmega_omegaQuad_pow {R : Type*} [CommRing R] (m : ℕ) :
+    ∀ k : ℕ, formalOmega m ((omegaQuad (R := R) m) ^ (k + 1)) =
+      (((k + 1) * (2 * (m + 1) + k) : ℕ) : R) • (omegaQuad (R := R) m) ^ k
+  | 0 => by
+    rw [pow_one, pow_zero]
+    simp only [formalOmega, LinearMap.coe_sum, LinearMap.smul_apply, Finset.sum_apply,
+      LinearMap.coe_comp, Function.comp_apply, Derivation.coeFn_coe,
+      pderiv_inr_sympConj_omegaQuad, pderiv_C_mul, pderiv_X_self, mul_one, smul_eq_C_mul,
+      ← map_mul, sympSign_mul_self, map_one, Finset.sum_const, Finset.card_univ, Fintype.card_sum,
+      Fintype.card_fin, ← Nat.cast_smul_eq_nsmul R, mul_one]
+    exact congrArg (C : R → _) (by push_cast; ring)
+  | k + 1 => by
+    let q := omegaQuad (R := R) m
+    change formalOmega m (q ^ (k + 2)) = _
+    rw [pow_succ, formalOmega_mul]
+    have hq1 : formalOmega m q = ((2 * (m + 1) : ℕ) : R) • 1 := by
+      have h0 := formalOmega_omegaQuad_pow (R := R) m 0
+      rwa [pow_one, pow_zero, zero_add, one_mul, add_zero] at h0
+    have hcross : (∑ c : SpIdx (m + 1), sympSign (R := R) c •
+          (pderiv (Sum.inl c) (q ^ (k + 1)) * pderiv (Sum.inr (sympConj m c)) q +
+            pderiv (Sum.inr (sympConj m c)) (q ^ (k + 1)) * pderiv (Sum.inl c) q)) =
+        ((2 * (k + 1) : ℕ) : R) • q ^ (k + 1) := by
+      have hterm : ∀ c : SpIdx (m + 1), sympSign (R := R) c •
+          (pderiv (Sum.inl c) (q ^ (k + 1)) * pderiv (Sum.inr (sympConj m c)) q +
+            pderiv (Sum.inr (sympConj m c)) (q ^ (k + 1)) * pderiv (Sum.inl c) q) =
+          ((2 * (k + 1) : ℕ) : R) • (q ^ k * (C (sympSign (R := R) c) *
+            (X (Sum.inl c) * X (Sum.inr (sympConj m c))))) := fun c ↦ by
+        rw [pderiv_pow, pderiv_pow, Nat.add_sub_cancel, pderiv_inl_omegaQuad,
+          pderiv_inr_sympConj_omegaQuad, smul_eq_C_mul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+        have hs2 : (C (sympSign (R := R) c) : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) *
+            C (sympSign (R := R) c) = 1 := by rw [← map_mul, sympSign_mul_self, map_one]
+        push_cast
+        linear_combination (2 * ((k : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) + 1) *
+          q ^ k * C (sympSign (R := R) c) * X (Sum.inl c) * X (Sum.inr (sympConj m c))) * hs2
+      simp_rw [hterm, ← Finset.smul_sum, ← Finset.mul_sum]
+      change ((2 * (k + 1) : ℕ) : R) • (q ^ k * q) = _
+      rw [← pow_succ]
+    rw [formalOmega_omegaQuad_pow m k, hq1, hcross, smul_mul_assoc, ← pow_succ, mul_smul_comm,
+      mul_one]
+    simp only [Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+    push_cast
+    ring
+
+private lemma formalOmega_iter_omegaQuad_pow {R : Type*} [CommRing R] (m : ℕ) :
+    ∀ M : ℕ, (formalOmega m)^[M] ((omegaQuad (R := R) m) ^ M) =
+      ((∏ k ∈ Finset.range M, ((k + 1) * (2 * (m + 1) + k)) : ℕ) : R) • 1
+  | 0 => by simp
+  | M + 1 => by
+    have hsmul : ∀ (r : R) (f : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R),
+        (formalOmega m)^[M] (r • f) = r • (formalOmega m)^[M] f := fun r f ↦ by
+      induction M with
+      | zero => rfl
+      | succ _ ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smul]
+    rw [Function.iterate_succ_apply, formalOmega_omegaQuad_pow, hsmul,
+      formalOmega_iter_omegaQuad_pow m M, Finset.prod_range_succ, smul_smul]
+    congr 1
+    push_cast
+    ring
+
+private def linFormSide {R : Type*} [CommRing R] (m d : ℕ) (side : Bool) (i : Fin d) :
+    MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) (SpPoly R (m + 1) d) :=
+  ∑ c : SpIdx (m + 1), C (X (c, i)) * X (if side then Sum.inr c else Sum.inl c)
+
+private lemma pderiv_linFormSide_same {R : Type*} [CommRing R] (m d : ℕ)
+    (c : SpIdx (m + 1)) (i : Fin d) :
+    pderiv (Sum.inl c) (linFormSide (R := R) m d false i) = C (X (c, i)) ∧
+      pderiv (Sum.inr c) (linFormSide (R := R) m d true i) = C (X (c, i)) := by
+  refine ⟨?_, ?_⟩
+  · simp only [linFormSide, Bool.false_eq_true, ↓reduceIte, map_sum, pderiv_C_mul]
+    rw [Finset.sum_eq_single c (fun a _ hac ↦ by
+        rw [pderiv_X_of_ne (Sum.inl_injective.ne hac), mul_zero])
+      (fun hc ↦ absurd (Finset.mem_univ c) hc)]
+    simp
+  · simp only [linFormSide, ↓reduceIte, map_sum, pderiv_C_mul]
+    rw [Finset.sum_eq_single c (fun a _ hac ↦ by
+        rw [pderiv_X_of_ne (Sum.inr_injective.ne hac), mul_zero])
+      (fun hc ↦ absurd (Finset.mem_univ c) hc)]
+    simp
+
+private lemma pderiv_prod_linFormSide_other {R : Type*} [CommRing R] (m d : ℕ)
+    (c : SpIdx (m + 1)) (l : List (Fin d)) :
+    pderiv (Sum.inr c) (l.map (linFormSide (R := R) m d false)).prod = 0 ∧
+      pderiv (Sum.inl c) (l.map (linFormSide (R := R) m d true)).prod = 0 :=
+  ⟨by induction l with | nil => simp | cons _ _ ih => simp [linFormSide, ih],
+   by induction l with | nil => simp | cons _ _ ih => simp [linFormSide, ih]⟩
+
+private lemma euler_prod_linFormSide {R : Type*} [CommRing R] (m d : ℕ) (side : Bool)
+    (l : List (Fin d)) :
+    ∑ c : SpIdx (m + 1), X (if side then Sum.inr c else Sum.inl c) *
+        pderiv (if side then Sum.inr c else Sum.inl c)
+          (l.map (linFormSide (R := R) m d side)).prod =
+      (l.length : SpPoly R (m + 1) d) • (l.map (linFormSide (R := R) m d side)).prod := by
+  induction l with
+  | nil => simp
+  | cons i ls ih =>
+    simp only [List.map_cons, List.prod_cons, pderiv_mul, mul_add, Finset.sum_add_distrib,
+      List.length_cons, Nat.cast_add, Nat.cast_one, add_smul, one_smul]
+    have hp : ∀ c, pderiv (if side then Sum.inr c else Sum.inl c)
+        (linFormSide (R := R) m d side i) = C (X (c, i)) := fun c ↦ by
+      cases side
+      · exact (pderiv_linFormSide_same m d c i).1
+      · exact (pderiv_linFormSide_same m d c i).2
+    have h1 : ∑ c, X (if side then Sum.inr c else Sum.inl c) *
+        (pderiv (if side then Sum.inr c else Sum.inl c) (linFormSide (R := R) m d side i) *
+          (ls.map (linFormSide (R := R) m d side)).prod) =
+        linFormSide (R := R) m d side i * (ls.map (linFormSide (R := R) m d side)).prod := by
+      simp_rw [← mul_assoc, ← Finset.sum_mul, hp, mul_comm (X _)]
+      rfl
+    have h2 : ∑ c, X (if side then Sum.inr c else Sum.inl c) * (linFormSide (R := R) m d side i *
+        pderiv (if side then Sum.inr c else Sum.inl c)
+          (ls.map (linFormSide (R := R) m d side)).prod) =
+        (ls.length : SpPoly R (m + 1) d) •
+          (linFormSide (R := R) m d side i * (ls.map (linFormSide (R := R) m d side)).prod) := by
+      simp_rw [mul_left_comm (X _) (linFormSide (R := R) m d side i), ← Finset.mul_sum, ih,
+        Algebra.mul_smul_comm]
+    exact (congrArg₂ (· + ·) h1 h2).trans (add_comm _ _)
+
+private lemma formalOmega_prod_linFormUV {K : Type*} [CommRing K] (m d : ℕ)
+    (l₁ l₂ : List (Fin d)) :
+    formalOmega m ((l₁.map (linFormSide (R := K) m d false)).prod *
+        (l₂.map (linFormSide (R := K) m d true)).prod) ∈
+      Submodule.span K { f : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) (SpPoly K (m + 1) d) |
+        ∃ (b : SpPoly K (m + 1) d) (l₁' l₂' : List (Fin d)),
+          b ∈ symplecticGramSubalgebra K (m + 1) d ∧
+          l₁'.length = l₁.length - 1 ∧ l₂'.length = l₂.length - 1 ∧
+          f = C b * (l₁'.map (linFormSide (R := K) m d false)).prod *
+            (l₂'.map (linFormSide (R := K) m d true)).prod } := by
+  let R := SpPoly K (m + 1) d
+  let W (r₁ r₂ : ℕ) := Submodule.span K { f : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R |
+    ∃ (b : R) (l₁' l₂' : List (Fin d)), b ∈ symplecticGramSubalgebra K (m + 1) d ∧
+      l₁'.length = r₁ ∧ l₂'.length = r₂ ∧
+      f = C b * (l₁'.map (linFormSide (R := K) m d false)).prod *
+        (l₂'.map (linFormSide (R := K) m d true)).prod }
+  have hW_mul : ∀ {r₁ r₂ : ℕ} (side : Bool) (i : Fin d) {f}, f ∈ W r₁ r₂ →
+      linFormSide (R := K) m d side i * f ∈
+        W (if side then r₁ else r₁ + 1) (if side then r₂ + 1 else r₂) := fun side i _ hf ↦
+    Submodule.span_induction (fun _ ⟨b, l₁', l₂', hb, hl₁, hl₂, hfeq⟩ ↦ hfeq ▸ by
+      cases side
+      · exact Submodule.subset_span ⟨b, i :: l₁', l₂', hb, by simp [hl₁], hl₂, by simp; ring⟩
+      · exact Submodule.subset_span ⟨b, l₁', i :: l₂', hb, hl₁, by simp [hl₂], by simp; ring⟩)
+      (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
+      (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx) hf
+  have hsingle : ∀ (i : Fin d) (ls₁ l₂ : List (Fin d)),
+      (∑ c : SpIdx (m + 1), sympSign (R := R) c •
+        (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+          pderiv (Sum.inr (sympConj m c)) (l₂.map (linFormSide (R := K) m d true)).prod)) *
+        (ls₁.map (linFormSide (R := K) m d false)).prod ∈ W ls₁.length (l₂.length - 1) := by
+    intro i ls₁ l₂
+    induction l₂ with
+    | nil => simp
+    | cons j ls₂ ih =>
+      simp only [List.map_cons, List.prod_cons, pderiv_mul, mul_add, smul_add,
+        Finset.sum_add_distrib, add_mul, List.length_cons, Nat.add_sub_cancel]
+      refine Submodule.add_mem _ ?_ ?_
+      · have hpair : ∑ c : SpIdx (m + 1), sympSign (R := R) c •
+            (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+              (pderiv (Sum.inr (sympConj m c)) (linFormSide (R := K) m d true j) *
+                (ls₂.map (linFormSide (R := K) m d true)).prod)) =
+            C (-symplecticGramPoly K (m + 1) d i j) *
+              (ls₂.map (linFormSide (R := K) m d true)).prod := by
+          simp_rw [← mul_assoc, smul_eq_C_mul, ← mul_assoc, ← Finset.sum_mul,
+            (pderiv_linFormSide_same m d _ i).1, (pderiv_linFormSide_same m d _ j).2]
+          congr 1
+          rw [Fintype.sum_sum_type]
+          simp only [sympSign, sympConj, Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr,
+            map_one, one_mul, neg_one_mul, ← map_mul, ← map_sum, ← map_add]
+          congr 1
+          rw [symplecticGramPoly_eq_sum, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+          exact Finset.sum_congr rfl fun _ _ ↦ by ring
+        rw [hpair, mul_right_comm _ (ls₂.map _).prod]
+        exact Submodule.subset_span ⟨-symplecticGramPoly K (m + 1) d i j, ls₁, ls₂,
+          (symplecticGramSubalgebra K (m + 1) d).neg_mem
+            (symplecticGramPoly_mem_symplecticGramSubalgebra (m + 1) d i j), rfl, rfl, rfl⟩
+      · cases ls₂ with
+        | nil => simp
+        | cons j' ls₂' =>
+          have hpull : (∑ c, sympSign (R := R) c •
+                (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+                  (linFormSide (R := K) m d true j * pderiv (Sum.inr (sympConj m c))
+                    ((j' :: ls₂').map (linFormSide (R := K) m d true)).prod))) *
+                (ls₁.map (linFormSide (R := K) m d false)).prod =
+              linFormSide (R := K) m d true j * ((∑ c, sympSign (R := R) c •
+                (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+                  pderiv (Sum.inr (sympConj m c))
+                    ((j' :: ls₂').map (linFormSide (R := K) m d true)).prod)) *
+                (ls₁.map (linFormSide (R := K) m d false)).prod) := by
+            simp only [smul_eq_C_mul, Finset.mul_sum, Finset.sum_mul]
+            exact Finset.sum_congr rfl fun _ _ ↦ by ring
+          rw [hpull, show (j' :: ls₂').length = (j' :: ls₂').length - 1 + 1 by simp]
+          exact hW_mul true j ih
+  change formalOmega m
+    ((l₁.map (linFormSide (R := K) m d false)).prod *
+      (l₂.map (linFormSide (R := K) m d true)).prod) ∈ W (l₁.length - 1) (l₂.length - 1)
+  rw [formalOmega_mul, show formalOmega m (l₁.map (linFormSide (R := K) m d false)).prod = 0 by
+      simp [formalOmega, (pderiv_prod_linFormSide_other (R := K) m d _ l₁).1],
+    show formalOmega m (l₂.map (linFormSide (R := K) m d true)).prod = 0 by
+      have hkill : ∀ c, pderiv (Sum.inl c)
+          (pderiv (Sum.inr (sympConj m c))
+            (l₂.map (linFormSide (R := K) m d true)).prod) = 0 := fun c ↦ by
+        rw [pderiv_comm, (pderiv_prod_linFormSide_other (R := K) m d c l₂).2, map_zero]
+      simp [formalOmega, hkill], zero_mul, mul_zero, zero_add, add_zero]
+  simp_rw [(pderiv_prod_linFormSide_other (R := K) m d _ l₁).1,
+    (pderiv_prod_linFormSide_other (R := K) m d _ l₂).2, mul_zero, add_zero]
+  induction l₁ with
+  | nil => simp
+  | cons i ls₁ ih =>
+    simp only [List.map_cons, List.prod_cons, pderiv_mul, add_mul, smul_add,
+      Finset.sum_add_distrib, List.length_cons, Nat.add_sub_cancel]
+    refine Submodule.add_mem _ ?_ ?_
+    · rw [show (∑ c, sympSign (R := R) c •
+            (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+              (ls₁.map (linFormSide (R := K) m d false)).prod *
+              pderiv (Sum.inr (sympConj m c)) (l₂.map (linFormSide (R := K) m d true)).prod)) =
+          (∑ c, sympSign (R := R) c • (pderiv (Sum.inl c) (linFormSide (R := K) m d false i) *
+            pderiv (Sum.inr (sympConj m c)) (l₂.map (linFormSide (R := K) m d true)).prod)) *
+            (ls₁.map (linFormSide (R := K) m d false)).prod by
+        simp only [smul_eq_C_mul, Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by ring]
+      exact hsingle i ls₁ l₂
+    · cases ls₁ with
+      | nil => simp
+      | cons i' ls₁' =>
+        rw [show (∑ c, sympSign (R := R) c •
+                (linFormSide (R := K) m d false i * pderiv (Sum.inl c)
+                    ((i' :: ls₁').map (linFormSide (R := K) m d false)).prod *
+                  pderiv (Sum.inr (sympConj m c))
+                    (l₂.map (linFormSide (R := K) m d true)).prod)) =
+            linFormSide (R := K) m d false i * (∑ c, sympSign (R := R) c •
+              (pderiv (Sum.inl c) ((i' :: ls₁').map (linFormSide (R := K) m d false)).prod *
+                pderiv (Sum.inr (sympConj m c))
+                  (l₂.map (linFormSide (R := K) m d true)).prod)) by
+          simp only [smul_eq_C_mul, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
+          show (i' :: ls₁').length = (i' :: ls₁').length - 1 + 1 by simp]
+        exact hW_mul false i ih
+
+private lemma formalOmega_step {K : Type*} [Field K] [CharZero K] {m d n M : ℕ}
+    {P : SpPoly K (m + 1) d} {a : Fin n → SpPoly K (m + 1) d} {p : Fin n → ℕ}
+    {l₁ l₂ : Fin n → List (Fin d)}
+    (hT : ∀ t : Fin n, a t ∈ symplecticGramSubalgebra K (m + 1) d ∧
+      (l₁ t).length = p t ∧ (l₂ t).length = p t ∧ p t ≤ M)
+    (hEq : C P * (omegaQuad (R := SpPoly K (m + 1) d) m) ^ M =
+      ∑ t : Fin n, C (a t) * (omegaQuad (R := SpPoly K (m + 1) d) m) ^ (M - p t) *
+        ((l₁ t).map (linFormSide (R := K) m d false)).prod *
+        ((l₂ t).map (linFormSide (R := K) m d true)).prod) :
+    P ∈ symplecticGramSubalgebra K (m + 1) d := by
+  classical
+  let R := SpPoly K (m + 1) d
+  let A := symplecticGramSubalgebra K (m + 1) d
+  let q := omegaQuad (R := R) m
+  let V (s : ℕ) : Submodule K (MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) :=
+    Submodule.span K { f | ∃ (b : R) (k r : ℕ) (u₁ u₂ : List (Fin d)), b ∈ A ∧ u₁.length = r ∧
+      u₂.length = r ∧ k + r = s ∧ f = C b * q ^ k *
+        (u₁.map (linFormSide (R := K) m d false)).prod *
+        (u₂.map (linFormSide (R := K) m d true)).prod }
+  have homega_V : ∀ {s : ℕ} {f}, f ∈ V (s + 1) → formalOmega m f ∈ V s := fun {s f} hf ↦ by
+    refine Submodule.span_induction ?_ (by simp)
+      (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact Submodule.add_mem _ hx hy)
+      (fun _ _ _ hx ↦ by rw [LinearMap.map_smul_of_tower]; exact Submodule.smul_mem _ _ hx) hf
+    rintro _ ⟨b, k, r, u₁, u₂, hb, hu₁, hu₂, hkr, rfl⟩
+    let UV := (u₁.map (linFormSide (R := K) m d false)).prod *
+      (u₂.map (linFormSide (R := K) m d true)).prod
+    rw [show C b * q ^ k * (u₁.map (linFormSide (R := K) m d false)).prod *
+        (u₂.map (linFormSide (R := K) m d true)).prod = C b * (q ^ k * UV) by ring,
+      ← smul_eq_C_mul, map_smul, smul_eq_C_mul, formalOmega_mul, mul_add, mul_add]
+    refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
+    · cases k with
+      | zero => simp [formalOmega]
+      | succ k' =>
+        rw [formalOmega_omegaQuad_pow, smul_mul_assoc, Algebra.mul_smul_comm,
+          Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul K]
+        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, k', r, u₁, u₂, hb, hu₁, hu₂,
+          by omega, by dsimp [UV]; ring⟩)
+    · cases k with
+      | zero =>
+        rw [pow_zero]
+        simp [show ∀ x : SpIdx (m + 1) ⊕ SpIdx (m + 1),
+          pderiv x (1 : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) = 0 from
+          fun x ↦ by rw [← map_one C, pderiv_C]]
+      | succ k' =>
+        have hcross : (∑ c : SpIdx (m + 1), sympSign (R := R) c •
+            (pderiv (Sum.inl c) (q ^ (k' + 1)) * pderiv (Sum.inr (sympConj m c)) UV +
+              pderiv (Sum.inr (sympConj m c)) (q ^ (k' + 1)) * pderiv (Sum.inl c) UV)) =
+            (((k' + 1) * (u₁.length + u₂.length) : ℕ) : R) • (q ^ k' * UV) := by
+          have hUV_inr : ∀ d₀, pderiv (Sum.inr d₀) UV =
+              (u₁.map (linFormSide (R := K) m d false)).prod *
+                pderiv (Sum.inr d₀) (u₂.map (linFormSide (R := K) m d true)).prod :=
+            fun d₀ ↦ by simp [UV, (pderiv_prod_linFormSide_other (R := K) m d d₀ u₁).1]
+          have hUV_inl : ∀ c₀, pderiv (Sum.inl c₀) UV =
+              pderiv (Sum.inl c₀) (u₁.map (linFormSide (R := K) m d false)).prod *
+                (u₂.map (linFormSide (R := K) m d true)).prod :=
+            fun c₀ ↦ by simp [UV, (pderiv_prod_linFormSide_other (R := K) m d c₀ u₂).2, mul_comm]
+          have hterm : ∀ c : SpIdx (m + 1), sympSign (R := R) c •
+              (pderiv (Sum.inl c) (q ^ (k' + 1)) * pderiv (Sum.inr (sympConj m c)) UV +
+                pderiv (Sum.inr (sympConj m c)) (q ^ (k' + 1)) * pderiv (Sum.inl c) UV) =
+              ((k' + 1 : ℕ) : R) • (q ^ k' *
+                ((u₁.map (linFormSide (R := K) m d false)).prod * (X (Sum.inr (sympConj m c)) *
+                    pderiv (Sum.inr (sympConj m c)) (u₂.map (linFormSide (R := K) m d true)).prod) +
+                  (X (Sum.inl c) * pderiv (Sum.inl c)
+                      (u₁.map (linFormSide (R := K) m d false)).prod) *
+                    (u₂.map (linFormSide (R := K) m d true)).prod)) := fun c ↦ by
+            rw [pderiv_pow, pderiv_pow, Nat.add_sub_cancel, pderiv_inl_omegaQuad,
+              pderiv_inr_sympConj_omegaQuad, hUV_inr, hUV_inl, smul_eq_C_mul,
+              Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+            have hs2 : (C (sympSign (R := R) c) :
+                MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) * C (sympSign (R := R) c) = 1 := by
+              rw [← map_mul, sympSign_mul_self, map_one]
+            push_cast
+            linear_combination (((k' : MvPolynomial (SpIdx (m + 1) ⊕ SpIdx (m + 1)) R) + 1) *
+              q ^ k' * ((u₁.map (linFormSide (R := K) m d false)).prod *
+                  X (Sum.inr (sympConj m c)) *
+                  pderiv (Sum.inr (sympConj m c)) (u₂.map (linFormSide (R := K) m d true)).prod +
+                X (Sum.inl c) * pderiv (Sum.inl c) (u₁.map (linFormSide (R := K) m d false)).prod *
+                  (u₂.map (linFormSide (R := K) m d true)).prod)) * hs2
+          simp_rw [hterm, ← Finset.smul_sum, ← Finset.mul_sum, Finset.sum_add_distrib,
+            ← Finset.mul_sum, ← Finset.sum_mul]
+          have hreindex_V : ∑ c : SpIdx (m + 1), X (Sum.inr (sympConj m c)) *
+              pderiv (Sum.inr (sympConj m c)) (u₂.map (linFormSide (R := K) m d true)).prod =
+              ∑ d₀ : SpIdx (m + 1), X (Sum.inr d₀) *
+                pderiv (Sum.inr d₀) (u₂.map (linFormSide (R := K) m d true)).prod :=
+            Equiv.sum_comp (sympConj m) fun d₀ ↦ X (Sum.inr d₀) *
+              pderiv (Sum.inr d₀) (u₂.map (linFormSide (R := K) m d true)).prod
+          have heU := euler_prod_linFormSide (R := K) m d false u₁
+          have heV := euler_prod_linFormSide (R := K) m d true u₂
+          simp only [Bool.false_eq_true, ↓reduceIte] at heU heV
+          rw [hreindex_V, heV, heU]
+          simp only [UV, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+          push_cast
+          ring
+        rw [hcross, Algebra.mul_smul_comm, Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul K]
+        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, k', r, u₁, u₂, hb, hu₁, hu₂,
+          by omega, by dsimp [UV]; ring⟩)
+    · cases r with
+      | zero =>
+        obtain rfl := List.eq_nil_of_length_eq_zero hu₁
+        obtain rfl := List.eq_nil_of_length_eq_zero hu₂
+        simp [UV, formalOmega]
+      | succ r' =>
+        rw [← mul_assoc]
+        exact Submodule.span_induction
+          (fun _ ⟨b', u₁', u₂', hb', hl₁', hl₂', hfeq⟩ ↦ hfeq ▸ Submodule.subset_span
+            ⟨b * b', k, r', u₁', u₂', A.mul_mem hb hb', by omega, by omega, by omega,
+              by rw [map_mul]; ring⟩)
+          (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
+          (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx)
+          (formalOmega_prod_linFormUV (K := K) m d u₁ u₂)
+  have homega_iter : ∀ {s : ℕ} {f}, f ∈ V s → (formalOmega m)^[s] f ∈ V 0 := fun {s} ↦ by
+    induction s with
+    | zero => exact id
+    | succ s ih => exact fun hf ↦ by rw [Function.iterate_succ_apply]; exact ih (homega_V hf)
+  have hV0_const : ∀ {f}, f ∈ V 0 → constantCoeff f ∈ A := fun hf ↦
+    Submodule.span_induction
+      (by rintro _ ⟨b, k, r, u₁, u₂, hb, hu₁, hu₂, hkr, rfl⟩
+          have hk0 : k = 0 := by omega
+          have hr0 : r = 0 := by omega
+          subst hk0; subst hr0
+          obtain rfl := List.eq_nil_of_length_eq_zero hu₁
+          obtain rfl := List.eq_nil_of_length_eq_zero hu₂
+          simpa using hb)
+      (by simp) (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact A.add_mem hx hy)
+      (fun c _ _ hx ↦ by
+        rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply K R,
+          algebraMap_eq, constantCoeff_C, ← Algebra.smul_def]
+        exact A.smul_mem hx c) hf
+  have hiter_C : ∀ s : ℕ, (formalOmega m)^[s] (C P * q ^ M) = C P * (formalOmega m)^[s] (q ^ M) :=
+    fun s ↦ by
+      induction s with
+      | zero => rfl
+      | succ _ ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
+          ← smul_eq_C_mul, map_smul, smul_eq_C_mul]
+  have hLHS : (formalOmega m)^[M] (C P * q ^ M) ∈ V 0 := by
+    rw [hEq]
+    exact homega_iter (Submodule.sum_mem _ fun t _ ↦
+      Submodule.subset_span ⟨a t, M - p t, p t, l₁ t, l₂ t, (hT t).1, (hT t).2.1,
+        (hT t).2.2.1, Nat.sub_add_cancel (hT t).2.2.2, rfl⟩)
+  rw [hiter_C M, formalOmega_iter_omegaQuad_pow] at hLHS
+  let cNat : ℕ := ∏ k ∈ Finset.range M, ((k + 1) * (2 * (m + 1) + k))
+  have hc_ne : (cNat : K) ≠ 0 := Nat.cast_ne_zero.mpr (Finset.prod_pos fun k _ ↦ by positivity).ne'
+  have hconst : (cNat : K) • P ∈ A := by
+    have hval := hV0_const hLHS
+    rw [mul_smul_comm, mul_one, smul_eq_C_mul, map_mul, constantCoeff_C, constantCoeff_C] at hval
+    simpa only [cNat, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using hval
+  rw [← inv_smul_smul₀ hc_ne P]
+  exact A.smul_mem hconst _
+
+private lemma mem_balSpan_of_ih {K : Type*} [Field K] [CharZero K] {m d : ℕ}
+    (ih : ∀ Q : SpPoly K m d, IsSpInv Q → Q ∈ symplecticGramSubalgebra K m d)
+    {P : SpPoly K (m + 1) d} (hinv : IsSpInv P) :
+    P ∈ Submodule.span K { f : SpPoly K (m + 1) d |
+      ∃ (a : SpPoly K (m + 1) d) (p : ℕ) (l₁ l₂ : List (Fin d)),
+        a ∈ symplecticGramSubalgebra K (m + 1) d ∧ l₁.length = p ∧ l₂.length = p ∧
+        f = a * (l₁.map fun i ↦ X (Sum.inl (Fin.last m), i)).prod *
+          (l₂.map fun j ↦ X (Sum.inr (Fin.last m), j)).prod } := by
+  classical
+  let e : SpPoly K (m + 1) d ≃ₐ[K] MvPolynomial (Fin d ⊕ Fin d) (SpPoly K m d) :=
+    (renameEquiv K (splitSympRowEquiv m d)).trans (sumAlgEquiv K (Fin d ⊕ Fin d) (SpIdx m × Fin d))
+  let joinMat : SpMat K m d → (Fin d ⊕ Fin d → K) → SpMat K (m + 1) d := fun Y r ↦
+    Matrix.of fun x i ↦ match x with
+      | Sum.inl a => Fin.lastCases (r (Sum.inl i)) (fun k ↦ Y (Sum.inl k) i) a
+      | Sum.inr a => Fin.lastCases (r (Sum.inr i)) (fun k ↦ Y (Sum.inr k) i) a
+  have he_eval : ∀ Y r Q, eval (fun p ↦ joinMat Y r p.1 p.2) Q =
+      eval r (MvPolynomial.map (eval fun p ↦ Y p.1 p.2) (e Q)) := fun Y r Q ↦ by
+    have hφ : aeval (fun p ↦ joinMat Y r p.1 p.2) =
+        (aeval r).comp ((mapAlgHom (aeval fun p ↦ Y p.1 p.2)).comp e.toAlgHom) := by
+      apply algHom_ext
+      rintro ⟨a | a, i⟩ <;>
+        exact Fin.lastCases (by simp [e, splitSympRowEquiv, joinMat])
+          (fun _ ↦ by simp [e, splitSympRowEquiv, joinMat]) a
+    simpa [aeval_def] using AlgHom.congr_fun hφ Q
+  have hbal : ∀ α ∈ (e P).support, ∑ i : Fin d, α (Sum.inl i) = ∑ i : Fin d, α (Sum.inr i) :=
+    fun α hα ↦ by
+      by_contra hne
+      refine (mem_support_iff.mp hα) (MvPolynomial.funext fun y ↦ ?_)
+      let Y : SpMat K m d := Matrix.of fun a i ↦ y (a, i)
+      let scaleSub : Fin d ⊕ Fin d → MvPolynomial (Fin d ⊕ Fin d) K :=
+        Sum.elim (fun i ↦ (2 : K) • X (Sum.inl i)) (fun i ↦ (2 : K)⁻¹ • X (Sum.inr i))
+      have hpoly : aeval scaleSub (MvPolynomial.map (eval fun p ↦ Y p.1 p.2) (e P)) =
+          MvPolynomial.map (eval fun p ↦ Y p.1 p.2) (e P) := by
+        apply MvPolynomial.funext
+        intro r
+        let rS : Fin d ⊕ Fin d → K :=
+          Sum.elim (fun i ↦ 2 * r (Sum.inl i)) (fun i ↦ (2 : K)⁻¹ * r (Sum.inr i))
+        have hscale : (lastScaleSymp K m : SpSq K (m + 1)) * joinMat Y r = joinMat Y rS := by
+          ext x i
+          rcases x with a | a <;>
+            exact Fin.lastCases (by simp [lastScaleSymp, joinMat, rS, Fin.snoc])
+              (fun _ ↦ by simp [lastScaleSymp, joinMat, rS, Fin.snoc]) a
+        have h1 := hinv (lastScaleSymp K m) (joinMat Y r)
+        rw [hscale, he_eval, he_eval] at h1
+        have hc : (aeval r).comp (aeval scaleSub) = aeval rS := by
+          apply algHom_ext
+          rintro (i | i) <;> simp [scaleSub, rS]
+        change aeval r _ = _
+        rw [← AlgHom.comp_apply, hc]
+        simpa [aeval_def] using h1
+      have hEq := congrArg (fun q : MvPolynomial (Fin d ⊕ Fin d) K ↦ q.coeff α) hpoly
+      rw [coeff_aeval_scalePair, coeff_map, show (fun p : SpIdx m × Fin d ↦ Y p.1 p.2) = y from rfl]
+        at hEq
+      by_cases hval : eval y ((e P).coeff α) = 0
+      · exact hval
+      · exfalso
+        apply hne
+        have hmul1 : (2 : K) ^ (∑ i : Fin d, α (Sum.inl i)) *
+            ((2 : K)⁻¹) ^ (∑ i : Fin d, α (Sum.inr i)) = 1 :=
+          mul_right_cancel₀ hval (by simpa using hEq)
+        have hpow_eq : (2 : K) ^ (∑ i : Fin d, α (Sum.inl i)) =
+            (2 : K) ^ (∑ i : Fin d, α (Sum.inr i)) := by
+          calc _ = (2 : K) ^ (∑ i : Fin d, α (Sum.inl i)) *
+                (((2 : K)⁻¹ ^ (∑ i : Fin d, α (Sum.inr i))) *
+                  (2 : K) ^ (∑ i : Fin d, α (Sum.inr i))) := by
+                rw [← mul_pow, inv_mul_cancel₀ (two_ne_zero : (2 : K) ≠ 0), one_pow, mul_one]
+            _ = _ := by rw [← mul_assoc, hmul1, one_mul]
+        have hcast : ((2 ^ (∑ i : Fin d, α (Sum.inl i)) : ℕ) : K) =
+            ((2 ^ (∑ i : Fin d, α (Sum.inr i)) : ℕ) : K) := by
+          simpa only [Nat.cast_pow, Nat.cast_ofNat] using hpow_eq
+        exact Nat.pow_right_injective (by decide : 1 < 2) (Nat.cast_injective hcast)
+  have hcoeff_mem : ∀ α ∈ (e P).support, (e P).coeff α ∈ symplecticGramSubalgebra K m d :=
+    fun α _ ↦ ih ((e P).coeff α) fun g₀ Y ↦ by
+      have hpoly : MvPolynomial.map (eval fun p ↦ ((g₀ : SpSq K m) * Y) p.1 p.2) (e P) =
+          MvPolynomial.map (eval fun p ↦ Y p.1 p.2) (e P) := by
+        apply MvPolynomial.funext
+        intro r
+        have hlift : (liftSymp g₀ : SpSq K (m + 1)) * joinMat Y r =
+            joinMat ((g₀ : SpSq K m) * Y) r := by
+          ext x i
+          rcases x with a | a
+          · refine Fin.lastCases ?_ (fun _ ↦ ?_) a <;>
+              simp [liftSymp, joinMat, Matrix.mul_apply, Fintype.sum_sum_type,
+                Fin.sum_univ_castSucc, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂]
+          · refine Fin.lastCases ?_ (fun _ ↦ ?_) a <;>
+              simp [liftSymp, joinMat, Matrix.mul_apply, Fintype.sum_sum_type,
+                Fin.sum_univ_castSucc, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂]
+        have h1 := hinv (liftSymp g₀) (joinMat Y r)
+        rwa [hlift, he_eval, he_eval] at h1
+      simpa only [coeff_map] using
+        congrArg (fun q : MvPolynomial (Fin d ⊕ Fin d) K ↦ q.coeff α) hpoly
+  let liftIdx : SpIdx m → SpIdx (m + 1)
+    | Sum.inl k => Sum.inl (Fin.castSucc k)
+    | Sum.inr k => Sum.inr (Fin.castSucc k)
+  let liftTop : SpPoly K m d →ₐ[K] SpPoly K (m + 1) d := rename fun p ↦ (liftIdx p.1, p.2)
+  have he_symm_C : ∀ Q, e.symm (C Q) = liftTop Q := by
+    have hhom : e.symm.toAlgHom.comp ({ toRingHom := C, commutes' := fun _ ↦ rfl } :
+        SpPoly K m d →ₐ[K] MvPolynomial (Fin d ⊕ Fin d) (SpPoly K m d)) = liftTop := by
+      apply algHom_ext
+      rintro ⟨k | k, i⟩ <;> apply e.injective <;>
+      · rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, e.apply_symm_apply]
+        simp only [e, liftTop, liftIdx, splitSympRowEquiv, Equiv.coe_fn_mk, AlgEquiv.trans_apply,
+          renameEquiv_apply, rename_X, Fin.lastCases_castSucc, sumAlgEquiv_X_inr]
+        rfl
+    exact AlgHom.congr_fun hhom
+  let balSpan := Submodule.span K { f : SpPoly K (m + 1) d |
+    ∃ (a : SpPoly K (m + 1) d) (p : ℕ) (l₁ l₂ : List (Fin d)),
+      a ∈ symplecticGramSubalgebra K (m + 1) d ∧ l₁.length = p ∧ l₂.length = p ∧
+      f = a * (l₁.map fun i ↦ X (Sum.inl (Fin.last m), i)).prod *
+        (l₂.map fun j ↦ X (Sum.inr (Fin.last m), j)).prod }
+  have hbal_mul : ∀ {f g}, f ∈ balSpan → g ∈ balSpan → f * g ∈ balSpan := fun hf hg ↦
+    Submodule.span_induction
+      (by rintro _ ⟨a₁, p₁, l₁₁, l₁₂, ha₁, hl₁₁, hl₁₂, rfl⟩
+          exact Submodule.span_induction
+            (by rintro _ ⟨a₂, p₂, l₂₁, l₂₂, ha₂, hl₂₁, hl₂₂, rfl⟩
+                exact Submodule.subset_span ⟨a₁ * a₂, p₁ + p₂, l₁₁ ++ l₂₁, l₁₂ ++ l₂₂,
+                  (symplecticGramSubalgebra K (m + 1) d).mul_mem ha₁ ha₂, by simp [hl₁₁, hl₂₁],
+                  by simp [hl₁₂, hl₂₂], by simp only [List.map_append, List.prod_append]; ring⟩)
+            (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
+            (fun _ _ _ hx ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hx) hg)
+      (by simp) (fun _ _ _ _ hx hy ↦ by rw [add_mul]; exact Submodule.add_mem _ hx hy)
+      (fun _ _ _ hx ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ _ hx) hf
+  have hlift_bal : ∀ {Q}, Q ∈ symplecticGramSubalgebra K m d → liftTop Q ∈ balSpan := fun hQ ↦ by
+    refine Algebra.adjoin_induction
+      (by rintro _ ⟨⟨i, j⟩, rfl⟩
+          rw [show liftTop (symplecticGramPoly K m d i j) = symplecticGramPoly K (m + 1) d i j +
+              (-1) * X (Sum.inl (Fin.last m), j) * X (Sum.inr (Fin.last m), i) +
+              1 * X (Sum.inl (Fin.last m), i) * X (Sum.inr (Fin.last m), j) by
+            simp only [liftTop, liftIdx, symplecticGramPoly_eq_sum, Fin.sum_univ_castSucc, map_sum,
+              map_sub, map_mul, rename_X]
+            ring]
+          exact Submodule.add_mem _ (Submodule.add_mem _
+            (Submodule.subset_span ⟨symplecticGramPoly K (m + 1) d i j, 0, [], [],
+              symplecticGramPoly_mem_symplecticGramSubalgebra (m + 1) d i j, rfl, rfl, by simp⟩)
+            (Submodule.subset_span ⟨-1, 1, [j], [i],
+              (symplecticGramSubalgebra K (m + 1) d).neg_mem
+                (symplecticGramSubalgebra K (m + 1) d).one_mem,
+              by simp, by simp, by simp⟩))
+            (Submodule.subset_span ⟨1, 1, [i], [j],
+              (symplecticGramSubalgebra K (m + 1) d).one_mem, by simp, by simp, by simp⟩))
+      (fun r ↦ by
+        rw [AlgHom.commutes]
+        exact Submodule.subset_span ⟨algebraMap K _ r, 0, [], [],
+          (symplecticGramSubalgebra K (m + 1) d).algebraMap_mem r, rfl, rfl, by simp⟩)
+      (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact Submodule.add_mem _ hx hy)
+      (fun _ _ _ _ hx hy ↦ by rw [map_mul]; exact hbal_mul hx hy) hQ
+  let lastSub : Fin d ⊕ Fin d → SpPoly K (m + 1) d :=
+    Sum.elim (fun i ↦ X (Sum.inl (Fin.last m), i)) (fun i ↦ X (Sum.inr (Fin.last m), i))
+  have hsum : P = ∑ α ∈ (e P).support, liftTop ((e P).coeff α) *
+      aeval lastSub (monomial α (1 : K)) := by
+    conv_lhs => rw [← e.symm_apply_apply P, as_sum (e P), map_sum]
+    refine Finset.sum_congr rfl fun α _ ↦ ?_
+    rw [show monomial α ((e P).coeff α) = C ((e P).coeff α) * monomial α 1 by
+      rw [C_mul_monomial, mul_one], map_mul, he_symm_C]
+    congr 1
+    have haeval : e.symm.toAlgHom.comp (mapAlgHom (Algebra.ofId K _)) = aeval lastSub := by
+      apply algHom_ext
+      rintro (i | i)
+      · simp [lastSub, show e.symm (X (Sum.inl i)) = X (Sum.inl (Fin.last m), i) from
+          e.injective (by simp [e, splitSympRowEquiv])]
+      · simp [lastSub, show e.symm (X (Sum.inr i)) = X (Sum.inr (Fin.last m), i) from
+          e.injective (by simp [e, splitSympRowEquiv])]
+    simpa using AlgHom.congr_fun haeval (monomial α (1 : K))
+  rw [hsum]
+  refine Submodule.sum_mem _ fun α hα ↦ hbal_mul (hlift_bal (hcoeff_mem α hα)) ?_
+  obtain ⟨p, l₁, l₂, hl₁, hl₂, hl⟩ := exists_balanced_lists (R := K) (m := m) (hbal α hα)
+  rw [hl]
+  exact Submodule.subset_span
+    ⟨1, p, l₁, l₂, (symplecticGramSubalgebra K (m + 1) d).one_mem, hl₁, hl₂, by simp⟩
+
+private lemma mem_symplecticGramSubalgebra_of_symplecticGroup_invariant
+    {K : Type*} [Field K] [CharZero K] (m d : ℕ) :
+    ∀ P : SpPoly K m d, IsSpInv P → P ∈ symplecticGramSubalgebra K m d := by
+  induction m with
+  | zero =>
+    intro P _
+    have hEmpty : Subsingleton ((SpIdx 0 × Fin d) →₀ ℕ) :=
+      ⟨fun f g ↦ Finsupp.ext fun p ↦ by rcases p.1 with r | r <;> exact Fin.elim0 r⟩
+    have hP : P = C (P.coeff 0) := by
+      conv_lhs => rw [as_sum P]
+      by_cases h0 : (0 : (SpIdx 0 × Fin d) →₀ ℕ) ∈ P.support
+      · rw [Finset.sum_eq_single 0 (fun b _ hb ↦ absurd (Subsingleton.elim b 0) hb)
+          (fun h ↦ absurd h0 h)]
+        simp [monomial_zero']
+      · rw [notMem_support_iff.mp h0, map_zero]
+        exact Finset.sum_eq_zero fun b hb ↦ absurd (Subsingleton.elim b 0 ▸ hb) h0
+    rw [hP, ← algebraMap_eq]
+    exact (symplecticGramSubalgebra K 0 d).algebraMap_mem _
+  | succ m ih =>
+    classical
+    intro P hinv
+    obtain ⟨n, c, g, hg⟩ := Submodule.mem_span_set'.mp (mem_balSpan_of_ih ih hinv)
+    choose a0 p l₁ l₂ ha0 hl₁ hl₂ hgeq using fun t : Fin n ↦ (g t).property
+    let a : Fin n → SpPoly K (m + 1) d := fun t ↦ c t • a0 t
+    have hP_repr : P = ∑ t : Fin n, a t *
+        ((l₁ t).map fun i ↦ X (Sum.inl (Fin.last m), i)).prod *
+        ((l₂ t).map fun j ↦ X (Sum.inr (Fin.last m), j)).prod := by
+      rw [← hg]
+      exact Finset.sum_congr rfl fun t _ ↦ by simp only [a, hgeq, smul_mul_assoc]
+    let N : ℕ := Finset.univ.sup p
+    let M : ℕ := N + 1
+    refine formalOmega_step (a := a) (p := p) (l₁ := l₁) (l₂ := l₂) (M := M)
+      (fun t ↦ ⟨(symplecticGramSubalgebra K (m + 1) d).smul_mem (ha0 t) _, hl₁ t, hl₂ t,
+        Nat.le_succ_of_le (Finset.le_sup (f := p) (Finset.mem_univ t))⟩) ?_
+    apply MvPolynomial.ext
+    intro β
+    apply MvPolynomial.funext
+    intro x
+    let X₀ : SpMat K (m + 1) d := Matrix.of fun c₀ i ↦ x (c₀, i)
+    let evX : SpPoly K (m + 1) d →+* K := eval fun q ↦ X₀ q.1 q.2
+    have hpoly_uv : MvPolynomial.map evX (C P * (omegaQuad (R := _) m) ^ M) =
+        MvPolynomial.map evX (∑ t : Fin n, C (a t) *
+          (omegaQuad (R := SpPoly K (m + 1) d) m) ^ (M - p t) *
+          ((l₁ t).map (linFormSide (R := K) m d false)).prod *
+          ((l₂ t).map (linFormSide (R := K) m d true)).prod) := by
+      apply MvPolynomial.funext
+      intro uv
+      let u := fun c₀ ↦ uv (Sum.inl c₀)
+      let v := fun c₀ ↦ uv (Sum.inr c₀)
+      let s : K := ∑ c₀ : SpIdx (m + 1), sympSign (R := K) c₀ * (u c₀ * v (sympConj m c₀))
+      have heval_q : eval uv (MvPolynomial.map evX (omegaQuad (R := _) m)) = s := by
+        simp [omegaQuad, s, u, v, sympSign]
+      have heval_U : ∀ ls : List (Fin d),
+          eval uv (MvPolynomial.map evX (ls.map (linFormSide (R := K) m d false)).prod) =
+            (ls.map fun i ↦ ∑ c₀, X₀ c₀ i * u c₀).prod := fun ls ↦ by
+        induction ls with | nil => simp | cons _ _ ih_l => simp [ih_l, linFormSide, evX, u]
+      have heval_V : ∀ ls : List (Fin d),
+          eval uv (MvPolynomial.map evX (ls.map (linFormSide (R := K) m d true)).prod) =
+            (ls.map fun j ↦ ∑ c₀, X₀ c₀ j * v c₀).prod := fun ls ↦ by
+        induction ls with | nil => simp | cons _ _ ih_l => simp [ih_l, linFormSide, evX, v]
+      simp only [map_mul, map_pow, map_sum, map_C, eval_C, heval_q, heval_U, heval_V]
+      by_cases hs : s = 0
+      · rw [hs, zero_pow (Nat.succ_ne_zero N), mul_zero]
+        symm
+        refine Finset.sum_eq_zero fun t _ ↦ ?_
+        have hle : p t ≤ N := Finset.le_sup (f := p) (Finset.mem_univ t)
+        simp [zero_pow (show M - p t ≠ 0 by dsimp [M]; omega)]
+      · let w : SpIdx (m + 1) → K := s⁻¹ • v
+        have huw : u ⬝ᵥ (Matrix.J (Fin (m + 1)) K *ᵥ w) = -1 := by
+          have huv_J : u ⬝ᵥ (Matrix.J (Fin (m + 1)) K *ᵥ v) = -s := by
+            simp only [Matrix.mulVec, dotProduct, Matrix.J, Fintype.sum_sum_type,
+              Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁,
+              Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.neg_apply, Matrix.one_apply,
+              zero_mul, Finset.sum_const_zero, zero_add, add_zero, neg_mul, ite_mul, one_mul, s,
+              sympSign, sympConj, Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr,
+              Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, mul_neg, Finset.sum_neg_distrib]
+            ring
+          rw [show w = s⁻¹ • v from rfl, Matrix.mulVec_smul, dotProduct_smul, huv_J, smul_eq_mul,
+            mul_neg, inv_mul_cancel₀ hs]
+        obtain ⟨gSymp, hgL, hgR⟩ := exists_symplecticGroup_last_rows huw
+        let G : SpSq K (m + 1) := gSymp
+        rw [show evX P = eval (fun q ↦ (G * X₀) q.1 q.2) P from (hinv gSymp X₀).symm,
+          hP_repr, map_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun t _ ↦ ?_
+        rw [map_mul, map_mul, eval_symplecticGroup_of_mem_symplecticGramSubalgebra
+          ((symplecticGramSubalgebra K (m + 1) d).smul_mem (ha0 t) _) gSymp X₀]
+        have hstepU : ∀ ls : List (Fin d), eval (fun q ↦ (G * X₀) q.1 q.2)
+            (ls.map fun i ↦ X (Sum.inl (Fin.last m), i)).prod =
+            (ls.map fun i ↦ ∑ c₀, X₀ c₀ i * u c₀).prod := fun ls ↦ by
+          induction ls with
+          | nil => simp
+          | cons i ls ih_l =>
+            rw [List.map_cons, List.prod_cons, map_mul, ih_l, eval_X, Matrix.mul_apply,
+              List.map_cons, List.prod_cons]
+            simp only [G, hgL, mul_comm (u _)]
+        have hstepV : ∀ ls : List (Fin d), eval (fun q ↦ (G * X₀) q.1 q.2)
+            (ls.map fun j ↦ X (Sum.inr (Fin.last m), j)).prod =
+            (s⁻¹) ^ ls.length * (ls.map fun j ↦ ∑ c₀, X₀ c₀ j * v c₀).prod := fun ls ↦ by
+          induction ls with
+          | nil => simp
+          | cons j ls ih_l =>
+            rw [List.map_cons, List.prod_cons, map_mul, ih_l, eval_X, List.length_cons,
+              Matrix.mul_apply]
+            simp only [G, hgR, w, Pi.smul_apply, smul_eq_mul]
+            rw [show ∑ c₀, s⁻¹ * v c₀ * X₀ c₀ j = s⁻¹ * ∑ c₀, X₀ c₀ j * v c₀ by
+              rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring,
+              List.map_cons, List.prod_cons, pow_succ]
+            ring
+        rw [hstepU (l₁ t), hstepV (l₂ t), hl₂ t]
+        have hle : p t ≤ M := Nat.le_succ_of_le (Finset.le_sup (f := p) (Finset.mem_univ t))
+        have hspow : s⁻¹ ^ p t * s ^ M = s ^ (M - p t) := by
+          conv_lhs => rw [(Nat.add_sub_cancel' hle).symm]
+          rw [pow_add, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hs, one_pow, one_mul]
+        linear_combination evX (a t) * ((l₁ t).map fun i ↦ ∑ c₀, X₀ c₀ i * u c₀).prod *
+          ((l₂ t).map fun j ↦ ∑ c₀, X₀ c₀ j * v c₀).prod * hspow
+    simpa only [coeff_map, evX, show (fun q : SpIdx (m + 1) × Fin d ↦ X₀ q.1 q.2) = x from rfl]
+      using congrArg (fun f : MvPolynomial _ K ↦ f.coeff β) hpoly_uv
+
+/-- **First Fundamental Theorem of Invariant Theory for `Sp(2m, K)` (algebraic form)**: over any
+characteristic-zero field `K`, a polynomial `P` in the entries of `Matrix (Fin m ⊕ Fin m) (Fin d) K`
+belongs to `PaperLib.Matrix.symplecticGramSubalgebra K m d` if and only if its evaluation is
+invariant under left multiplication by `Matrix.symplecticGroup (Fin m) K`. -/
+theorem mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant
+    {K : Type*} [Field K] [CharZero K] (m d : ℕ)
+    (P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) K) :
+    P ∈ symplecticGramSubalgebra K m d ↔
+      ∀ (g : Matrix.symplecticGroup (Fin m) K) (X : Matrix (Fin m ⊕ Fin m) (Fin d) K),
+        MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦
+            ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) K) * X) p.1 p.2) P =
+          MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2) P :=
+  ⟨fun hP g X ↦ eval_symplecticGroup_of_mem_symplecticGramSubalgebra hP g X,
+    mem_symplecticGramSubalgebra_of_symplecticGroup_invariant m d P⟩
+
+/-- **First Fundamental Theorem of Invariant Theory for `Sp(2m, K)` (function form)**: over any
+characteristic-zero field `K`, a function `F : Matrix (Fin m ⊕ Fin m) (Fin d) K → K` is a
+polynomial in the entries of `Xᵀ * Matrix.J (Fin m) K * X` if and only if it is a polynomial
+function invariant under left multiplication by `Matrix.symplecticGroup (Fin m) K`. -/
+theorem exists_mvPolynomial_symplecticGram_iff {K : Type*} [Field K] [CharZero K] (m d : ℕ)
+    (F : Matrix (Fin m ⊕ Fin m) (Fin d) K → K) :
+    (∃ Q : MvPolynomial (Fin d × Fin d) K,
+      ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) K,
+        F X = MvPolynomial.eval
+          (fun p : Fin d × Fin d ↦ (Xᵀ * Matrix.J (Fin m) K * X) p.1 p.2) Q) ↔
+    (∃ P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) K,
+      ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) K,
+        F X = MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2) P) ∧
+    (∀ (g : Matrix.symplecticGroup (Fin m) K) (X : Matrix (Fin m ⊕ Fin m) (Fin d) K),
+      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) K) * X) = F X) := by
+  have heval_comp (X : SpMat K m d) (Q : MvPolynomial (Fin d × Fin d) K) :
+      eval (fun p : SpIdx m × Fin d ↦ X p.1 p.2)
+          (aeval (fun p : Fin d × Fin d ↦ symplecticGramPoly K m d p.1 p.2) Q) =
+        eval (fun p : Fin d × Fin d ↦ (Xᵀ * Matrix.J (Fin m) K * X) p.1 p.2) Q := by
+    have hcomp : (aeval (fun p : SpIdx m × Fin d ↦ X p.1 p.2)).comp
+        (aeval (fun p : Fin d × Fin d ↦ symplecticGramPoly K m d p.1 p.2)) =
+        aeval (fun p : Fin d × Fin d ↦ (Xᵀ * Matrix.J (Fin m) K * X) p.1 p.2) := by
+      apply algHom_ext
+      rintro ⟨i, j⟩
+      simp [aeval_def]
+    simpa [aeval_def] using AlgHom.congr_fun hcomp Q
+  refine ⟨fun ⟨Q, hQ⟩ ↦ ⟨⟨_, fun X ↦ (hQ X).trans (heval_comp X Q).symm⟩, fun g X ↦ ?_⟩, ?_⟩
+  · rw [hQ, hQ, transpose_mul_J_mul_symplectic]
+  · rintro ⟨⟨P, hP⟩, hinv⟩
+    have hP_mem : P ∈ symplecticGramSubalgebra K m d :=
+      (mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant m d P).mpr fun g X ↦ by
+        rw [← hP, ← hP, hinv]
+    rw [symplecticGramSubalgebra, Algebra.adjoin_range_eq_range_aeval] at hP_mem
+    rcases hP_mem with ⟨Q, hQ⟩
+    exact ⟨Q, fun X ↦ by rw [hP X, ← hQ]; exact heval_comp X Q⟩
+
+/-- **Strict upper-triangular function form of the symplectic First Fundamental Theorem**: over any
+characteristic-zero field `K`, `Sp(2m, K)`-invariant polynomial functions on
+`Matrix (Fin m ⊕ Fin m) (Fin d) K` are polynomials in the strict upper-triangular symplectic Gram
+entries `{ p : Fin d × Fin d // p.1 < p.2 }`. -/
+theorem exists_mvPolynomial_symplecticGram_lt_iff {K : Type*} [Field K] [CharZero K] (m d : ℕ)
+    (F : Matrix (Fin m ⊕ Fin m) (Fin d) K → K) :
+    (∃ Q : MvPolynomial { p : Fin d × Fin d // p.1 < p.2 } K,
+      ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) K,
+        F X = MvPolynomial.eval
+          (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
+            (Xᵀ * Matrix.J (Fin m) K * X) p.val.1 p.val.2) Q) ↔
+    (∃ P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) K,
+      ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) K,
+        F X = MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2) P) ∧
+    (∀ (g : Matrix.symplecticGroup (Fin m) K) (X : Matrix (Fin m ⊕ Fin m) (Fin d) K),
+      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) K) * X) = F X) := by
+  have heval_comp (X : SpMat K m d) (Q : MvPolynomial { p : Fin d × Fin d // p.1 < p.2 } K) :
+      eval (fun p : SpIdx m × Fin d ↦ X p.1 p.2) (aeval
+          (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
+            symplecticGramPoly K m d p.val.1 p.val.2) Q) =
+        eval (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
+          (Xᵀ * Matrix.J (Fin m) K * X) p.val.1 p.val.2) Q := by
+    have hcomp : (aeval (fun p : SpIdx m × Fin d ↦ X p.1 p.2)).comp (aeval
+        (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦ symplecticGramPoly K m d p.val.1 p.val.2)) =
+        aeval (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
+          (Xᵀ * Matrix.J (Fin m) K * X) p.val.1 p.val.2) := by
+      apply algHom_ext
+      rintro ⟨⟨i, j⟩, _⟩
+      simp [aeval_def]
+    simpa [aeval_def] using AlgHom.congr_fun hcomp Q
+  refine ⟨fun ⟨Q, hQ⟩ ↦ ⟨⟨_, fun X ↦ (hQ X).trans (heval_comp X Q).symm⟩, fun g X ↦ ?_⟩, ?_⟩
+  · rw [hQ, hQ, transpose_mul_J_mul_symplectic]
+  · rintro ⟨⟨P, hP⟩, hinv⟩
+    have hP_mem : P ∈ symplecticGramSubalgebra K m d :=
+      (mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant m d P).mpr fun g X ↦ by
+        rw [← hP, ← hP, hinv]
+    have hrange : { q | ∃ i j : Fin d, i < j ∧ q = symplecticGramPoly K m d i j } =
+        Set.range (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
+          symplecticGramPoly K m d p.val.1 p.val.2) := by
+      ext q
+      exact ⟨fun ⟨i, j, h, hq⟩ ↦ ⟨⟨(i, j), h⟩, hq.symm⟩,
+        fun ⟨⟨⟨i, j⟩, h⟩, hq⟩ ↦ ⟨i, j, h, hq.symm⟩⟩
+    rw [symplecticGramSubalgebra_eq_adjoin_lt, hrange, Algebra.adjoin_range_eq_range_aeval]
+      at hP_mem
+    rcases hP_mem with ⟨Q, hQ⟩
+    exact ⟨Q, fun X ↦ by rw [hP X, ← hQ]; exact heval_comp X Q⟩
+
+end SymplecticFFT
+
+end PaperLib.Matrix
+
+/-! ### 3. Real Specializations (`Sp(2m, ℝ)`) -/
+
+namespace Matrix
+
+section RealSymplecticFFT
+
 /-- The `(i, j)`-entry of the generic symplectic Gram matrix `Xᵀ * Matrix.J (Fin m) ℝ * X` as a
 polynomial in the entries of a `2m × d` real matrix. -/
+@[expose]
 def symplecticGramPoly (m d : ℕ) (i j : Fin d) :
     MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ :=
-  ∑ a : Fin m ⊕ Fin m, ∑ b : Fin m ⊕ Fin m,
-    MvPolynomial.C (Matrix.J (Fin m) ℝ a b) * MvPolynomial.X (a, i) * MvPolynomial.X (b, j)
+  PaperLib.Matrix.symplecticGramPoly ℝ m d i j
 
 /-- Definitional expansion of `Matrix.symplecticGramPoly`. -/
 theorem symplecticGramPoly_def (m d : ℕ) (i j : Fin d) :
@@ -65,52 +1290,26 @@ theorem eval_symplecticGramPoly (m d : ℕ) (i j : Fin d)
     (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ) :
     MvPolynomial.eval (fun p : (Fin m ⊕ Fin m) × Fin d ↦ X p.1 p.2)
         (symplecticGramPoly m d i j) =
-      (Xᵀ * Matrix.J (Fin m) ℝ * X) i j := by
-  simp only [symplecticGramPoly_def, map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
-    Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
-
-private lemma symplecticGramPoly_eq_sum (m d : ℕ) (i j : Fin d) :
-    symplecticGramPoly m d i j =
-      ∑ a : Fin m,
-        (MvPolynomial.X (Sum.inr a, i) * MvPolynomial.X (Sum.inl a, j) -
-          MvPolynomial.X (Sum.inl a, i) * MvPolynomial.X (Sum.inr a, j)) := by
-  simp only [symplecticGramPoly_def, Fintype.sum_sum_type, Matrix.J, Matrix.fromBlocks_apply₁₁,
-    Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
-    Matrix.zero_apply, Matrix.neg_apply, Matrix.one_apply, map_zero, zero_mul,
-    Finset.sum_const_zero, zero_add, add_zero]
-  have h1 : ∀ a : Fin m, (∑ b : Fin m,
-      MvPolynomial.C (-(if a = b then (1 : ℝ) else 0)) *
-        MvPolynomial.X (Sum.inl a, i) * MvPolynomial.X (Sum.inr b, j)) =
-      -(MvPolynomial.X (Sum.inl a, i) * MvPolynomial.X (Sum.inr a, j)) := fun a ↦ by
-    rw [Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba.symm]) (by simp)]
-    simp
-  have h2 : ∀ a : Fin m, (∑ b : Fin m,
-      MvPolynomial.C (if a = b then (1 : ℝ) else 0) *
-        MvPolynomial.X (Sum.inr a, i) * MvPolynomial.X (Sum.inl b, j)) =
-      MvPolynomial.X (Sum.inr a, i) * MvPolynomial.X (Sum.inl a, j) := fun a ↦ by
-    rw [Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba.symm]) (by simp)]
-    simp
-  simp_rw [h1, h2, ← Finset.sum_add_distrib, sub_eq_add_neg, add_comm]
+      (Xᵀ * Matrix.J (Fin m) ℝ * X) i j :=
+  PaperLib.Matrix.eval_symplecticGramPoly m d i j X
 
 /-- Skew-symmetry of `Matrix.symplecticGramPoly` in the column indices. -/
 theorem symplecticGramPoly_swap (m d : ℕ) (i j : Fin d) :
-    symplecticGramPoly m d j i = -symplecticGramPoly m d i j := by
-  simp_rw [symplecticGramPoly_eq_sum, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    symplecticGramPoly m d j i = -symplecticGramPoly m d i j :=
+  PaperLib.Matrix.symplecticGramPoly_swap m d i j
 
 /-- Every diagonal symplectic Gram polynomial vanishes identically. -/
 @[simp]
 theorem symplecticGramPoly_self (m d : ℕ) (i : Fin d) :
-    symplecticGramPoly m d i i = 0 := by
-  simp [symplecticGramPoly_eq_sum, mul_comm]
+    symplecticGramPoly m d i i = 0 :=
+  PaperLib.Matrix.symplecticGramPoly_self m d i
 
 /-- The `ℝ`-subalgebra of `MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ` generated by the generic
 symplectic Gram entries `(Xᵀ * Matrix.J (Fin m) ℝ * X) i j`. -/
+@[expose]
 def symplecticGramSubalgebra (m d : ℕ) :
     Subalgebra ℝ (MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ) :=
-  Algebra.adjoin ℝ (Set.range fun p : Fin d × Fin d ↦ symplecticGramPoly m d p.1 p.2)
+  PaperLib.Matrix.symplecticGramSubalgebra ℝ m d
 
 /-- Definitional expansion of `Matrix.symplecticGramSubalgebra`. -/
 theorem symplecticGramSubalgebra_def (m d : ℕ) :
@@ -120,1178 +1319,15 @@ theorem symplecticGramSubalgebra_def (m d : ℕ) :
 /-- Every generic symplectic Gram entry belongs to `Matrix.symplecticGramSubalgebra m d`. -/
 @[simp]
 theorem symplecticGramPoly_mem_symplecticGramSubalgebra (m d : ℕ) (i j : Fin d) :
-    symplecticGramPoly m d i j ∈ symplecticGramSubalgebra m d := by
-  exact Algebra.subset_adjoin ⟨(i, j), rfl⟩
+    symplecticGramPoly m d i j ∈ symplecticGramSubalgebra m d :=
+  PaperLib.Matrix.symplecticGramPoly_mem_symplecticGramSubalgebra m d i j
 
 /-- The symplectic Gram subalgebra is generated already by the strict upper-triangular entries
 `i < j`. -/
 theorem symplecticGramSubalgebra_eq_adjoin_lt (m d : ℕ) :
     symplecticGramSubalgebra m d =
-      Algebra.adjoin ℝ { q | ∃ i j : Fin d, i < j ∧ q = symplecticGramPoly m d i j } := by
-  refine le_antisymm (Algebra.adjoin_le ?_) (Algebra.adjoin_mono ?_)
-  · rintro _ ⟨⟨i, j⟩, rfl⟩
-    dsimp only
-    rcases lt_trichotomy i j with hij | rfl | hji
-    · exact Algebra.subset_adjoin ⟨i, j, hij, rfl⟩
-    · simp
-    · rw [symplecticGramPoly_swap]
-      exact Subalgebra.neg_mem _ (Algebra.subset_adjoin ⟨j, i, hji, rfl⟩)
-  · rintro _ ⟨i, j, _, rfl⟩
-    exact ⟨(i, j), rfl⟩
-
-private lemma transpose_mul_J_mul_symplectic {m d : ℕ}
-    (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ) :
-    ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X)ᵀ * Matrix.J (Fin m) ℝ *
-        ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) =
-      Xᵀ * Matrix.J (Fin m) ℝ * X := by
-  calc ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X)ᵀ * Matrix.J (Fin m) ℝ *
-        ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X)
-      = Xᵀ * (g.1ᵀ * Matrix.J (Fin m) ℝ * g.1) * X := by
-          simp only [Matrix.transpose_mul, Matrix.mul_assoc]
-    _ = Xᵀ * Matrix.J (Fin m) ℝ * X := by rw [SymplecticGroup.mem_iff'.mp g.2]
-
-private lemma eval_symplecticGroup_of_mem_symplecticGramSubalgebra {m d : ℕ}
-    {P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ} (hP : P ∈ symplecticGramSubalgebra m d)
-    (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ) :
-    MvPolynomial.eval
-        (fun p ↦ ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) p.1 p.2) P =
-      MvPolynomial.eval (fun p ↦ X p.1 p.2) P := by
-  refine Algebra.adjoin_induction ?_ (fun _ ↦ by simp)
-    (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) (fun _ _ _ _ hx hy ↦ by simp [hx, hy]) hP
-  rintro _ ⟨⟨i, j⟩, rfl⟩
-  rw [eval_symplecticGramPoly, eval_symplecticGramPoly, transpose_mul_J_mul_symplectic]
-
-private def liftBlock {m : ℕ} (t : ℝ) (M : Matrix (Fin m) (Fin m) ℝ) :
-    Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
-  Matrix.of fun a b ↦
-    Fin.lastCases (Fin.lastCases t (fun _ ↦ 0) b)
-      (fun i ↦ Fin.lastCases 0 (fun j ↦ M i j) b) a
-
-private lemma liftBlock_transpose {m : ℕ} (t : ℝ) (M : Matrix (Fin m) (Fin m) ℝ) :
-    (liftBlock t M)ᵀ = liftBlock t Mᵀ := by
-  ext a b
-  exact Fin.lastCases (Fin.lastCases (by simp [liftBlock]) (fun _ ↦ by simp [liftBlock]) b)
-    (fun _ ↦ Fin.lastCases (by simp [liftBlock]) (fun _ ↦ by simp [liftBlock]) b) a
-
-private lemma liftBlock_mul {m : ℕ} (t₁ t₂ : ℝ) (M₁ M₂ : Matrix (Fin m) (Fin m) ℝ) :
-    liftBlock t₁ M₁ * liftBlock t₂ M₂ = liftBlock (t₁ * t₂) (M₁ * M₂) := by
-  ext a b
-  refine Fin.lastCases ?_ (fun i ↦ ?_) a <;> refine Fin.lastCases ?_ (fun j ↦ ?_) b <;>
-    simp [liftBlock, Matrix.mul_apply, Fin.sum_univ_castSucc]
-
-private lemma liftBlock_one_one {m : ℕ} :
-    liftBlock (1 : ℝ) (1 : Matrix (Fin m) (Fin m) ℝ) = 1 := by
-  ext a b
-  refine Fin.lastCases ?_ (fun i ↦ ?_) a <;> refine Fin.lastCases ?_ (fun j ↦ ?_) b
-  · simp [liftBlock]
-  · simp [liftBlock, Matrix.one_apply_ne (Fin.castSucc_ne_last j).symm]
-  · simp [liftBlock, Matrix.one_apply_ne (Fin.castSucc_ne_last i)]
-  · simp [liftBlock, Matrix.one_apply]
-
-private def liftSymp {m : ℕ} (g₀ : Matrix.symplecticGroup (Fin m) ℝ) :
-    Matrix.symplecticGroup (Fin (m + 1)) ℝ :=
-  ⟨Matrix.fromBlocks
-      (liftBlock 1 g₀.1.toBlocks₁₁)
-      (liftBlock 0 g₀.1.toBlocks₁₂)
-      (liftBlock 0 g₀.1.toBlocks₂₁)
-      (liftBlock 1 g₀.1.toBlocks₂₂), by
-    have hg := SymplecticGroup.fromBlocks_mem_iff.mp (g₀.1.fromBlocks_toBlocks ▸ g₀.2)
-    rw [SymplecticGroup.fromBlocks_mem_iff]
-    simp only [liftBlock_transpose, liftBlock_mul, mul_zero, zero_mul]
-    refine ⟨by rw [hg.1], by rw [hg.2.1], ?_⟩
-    rw [← liftBlock_one_one, ← hg.2.2, mul_one]
-    ext a b
-    refine Fin.lastCases ?_ (fun _ ↦ ?_) a <;> refine Fin.lastCases ?_ (fun _ ↦ ?_) b <;>
-      simp [liftBlock]⟩
-
-private def hyperbolicScale (m : ℕ) (t : ℝˣ) : Matrix.symplecticGroup (Fin (m + 1)) ℝ :=
-  ⟨Matrix.fromBlocks (liftBlock (t : ℝ) 1) 0 0 (liftBlock ((t⁻¹ : ℝˣ) : ℝ) 1), by
-    rw [SymplecticGroup.fromBlocks_mem_iff]
-    simp [liftBlock_transpose, liftBlock_mul, liftBlock_one_one]⟩
-
-private lemma dotProduct_J_mulVec_swap {m : ℕ} (x z : (Fin m ⊕ Fin m) → ℝ) :
-    dotProduct z (Matrix.J (Fin m) ℝ *ᵥ x) = -dotProduct x (Matrix.J (Fin m) ℝ *ᵥ z) := by
-  calc dotProduct z (Matrix.J (Fin m) ℝ *ᵥ x)
-      = dotProduct (Matrix.J (Fin m) ℝ *ᵥ x) z := dotProduct_comm _ _
-    _ = dotProduct x ((Matrix.J (Fin m) ℝ)ᵀ *ᵥ z) := by
-        rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-    _ = -dotProduct x (Matrix.J (Fin m) ℝ *ᵥ z) := by
-        rw [Matrix.J_transpose, Matrix.neg_mulVec, dotProduct_neg]
-
-private lemma dotProduct_J_mulVec_self {m : ℕ} (u : (Fin m ⊕ Fin m) → ℝ) :
-    dotProduct u (Matrix.J (Fin m) ℝ *ᵥ u) = 0 := by
-  linarith [dotProduct_J_mulVec_swap u u]
-
-private lemma J_mulVec_J_mulVec {m : ℕ} (u : (Fin m ⊕ Fin m) → ℝ) :
-    Matrix.J (Fin m) ℝ *ᵥ (Matrix.J (Fin m) ℝ *ᵥ u) = -u := by
-  rw [Matrix.mulVec_mulVec, Matrix.J_squared, Matrix.neg_mulVec, Matrix.one_mulVec]
-
-private lemma dotProduct_J_mulVec_symplectic {m : ℕ} (h : Matrix.symplecticGroup (Fin m) ℝ)
-    (x z : (Fin m ⊕ Fin m) → ℝ) :
-    dotProduct (h.1 *ᵥ x) (Matrix.J (Fin m) ℝ *ᵥ (h.1 *ᵥ z)) =
-      dotProduct x (Matrix.J (Fin m) ℝ *ᵥ z) := by
-  calc dotProduct (h.1 *ᵥ x) (Matrix.J (Fin m) ℝ *ᵥ (h.1 *ᵥ z))
-      = dotProduct x (h.1ᵀ *ᵥ (Matrix.J (Fin m) ℝ *ᵥ (h.1 *ᵥ z))) := by
-        rw [Matrix.dotProduct_mulVec x h.1ᵀ, Matrix.vecMul_transpose]
-    _ = dotProduct x ((h.1ᵀ * Matrix.J (Fin m) ℝ * h.1) *ᵥ z) := by
-        rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    _ = dotProduct x (Matrix.J (Fin m) ℝ *ᵥ z) := by
-        rw [SymplecticGroup.mem_iff'.mp h.2]
-
-private lemma add_rankOne_J_mulVec {m : ℕ} (u z : (Fin m ⊕ Fin m) → ℝ) (c : ℝ) :
-    (1 + Matrix.of fun r₁ r₂ ↦ c * u r₁ * (Matrix.J (Fin m) ℝ *ᵥ u) r₂) *ᵥ z =
-      z - (c * dotProduct u (Matrix.J (Fin m) ℝ *ᵥ z)) • u := by
-  have hof : ∀ (v : (Fin m ⊕ Fin m) → ℝ),
-      (Matrix.of fun r₁ r₂ ↦ c * u r₁ * v r₂) *ᵥ z = (c * dotProduct z v) • u := fun v ↦ by
-    ext r₁
-    simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
-    calc ∑ x, c * u r₁ * v x * z x
-        = (c * u r₁) * ∑ x, z x * v x := by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = c * (∑ x, z x * v x) * u r₁ := by ring
-  rw [Matrix.add_mulVec, Matrix.one_mulVec, hof, dotProduct_J_mulVec_swap z u, mul_neg,
-    neg_smul, sub_neg_eq_add]
-
-private def sympTransvection {m : ℕ} (u : (Fin m ⊕ Fin m) → ℝ) (c : ℝ) :
-    Matrix.symplecticGroup (Fin m) ℝ :=
-  ⟨1 + Matrix.of fun r₁ r₂ ↦ c * u r₁ * (Matrix.J (Fin m) ℝ *ᵥ u) r₂, by
-    let T : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ :=
-      1 + Matrix.of fun r₁ r₂ ↦ c * u r₁ * (Matrix.J (Fin m) ℝ *ᵥ u) r₂
-    rw [SymplecticGroup.mem_iff']
-    ext i j
-    have hpair : ∀ (M : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ),
-        M i j = dotProduct (Pi.single i 1) (M *ᵥ Pi.single j 1) := fun M ↦ by simp
-    change (Tᵀ * Matrix.J (Fin m) ℝ * T) i j = Matrix.J (Fin m) ℝ i j
-    rw [hpair (Tᵀ * Matrix.J (Fin m) ℝ * T), hpair (Matrix.J (Fin m) ℝ),
-      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec (Pi.single i 1) Tᵀ, Matrix.vecMul_transpose,
-      add_rankOne_J_mulVec, add_rankOne_J_mulVec]
-    simp only [sub_dotProduct, Matrix.mulVec_sub, dotProduct_sub, smul_dotProduct,
-      Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul, dotProduct_J_mulVec_self]
-    rw [dotProduct_J_mulVec_swap u (Pi.single i 1)]
-    ring⟩
-
-private lemma sympTransvection_mulVec {m : ℕ} (u z : (Fin m ⊕ Fin m) → ℝ) (c : ℝ) :
-    (sympTransvection u c).1 *ᵥ z =
-      z - (c * dotProduct u (Matrix.J (Fin m) ℝ *ᵥ z)) • u :=
-  add_rankOne_J_mulVec u z c
-
-private lemma exists_symp_mulVec_eq_of_omega_ne {m : ℕ} {u v : (Fin m ⊕ Fin m) → ℝ}
-    (huv : dotProduct u (Matrix.J (Fin m) ℝ *ᵥ v) ≠ 0) :
-    ∃ h : Matrix.symplecticGroup (Fin m) ℝ, h.1 *ᵥ u = v := by
-  refine ⟨sympTransvection (u - v) (dotProduct u (Matrix.J (Fin m) ℝ *ᵥ v))⁻¹, ?_⟩
-  rw [sympTransvection_mulVec, sub_dotProduct, dotProduct_J_mulVec_self, zero_sub,
-    dotProduct_J_mulVec_swap u v, neg_neg, inv_mul_cancel₀ huv, one_smul, sub_sub_cancel]
-
-private lemma exists_symp_mulVec_eq {m : ℕ} {u v : (Fin m ⊕ Fin m) → ℝ}
-    (hu : u ≠ 0) (hv : v ≠ 0) :
-    ∃ h : Matrix.symplecticGroup (Fin m) ℝ, h.1 *ᵥ u = v := by
-  by_cases huv : dotProduct u (Matrix.J (Fin m) ℝ *ᵥ v) ≠ 0
-  · exact exists_symp_mulVec_eq_of_omega_ne huv
-  · push Not at huv
-    obtain ⟨a₁, ha₁⟩ := Function.ne_iff.mp hu
-    obtain ⟨a₂, ha₂⟩ := Function.ne_iff.mp hv
-    have huu : dotProduct u u ≠ 0 := (Finset.sum_pos' (fun c _ ↦ mul_self_nonneg (u c))
-      ⟨a₁, Finset.mem_univ a₁, mul_self_pos.mpr ha₁⟩).ne'
-    have hvv : dotProduct v v ≠ 0 := (Finset.sum_pos' (fun c _ ↦ mul_self_nonneg (v c))
-      ⟨a₂, Finset.mem_univ a₂, mul_self_pos.mpr ha₂⟩).ne'
-    let x₁ := -(Matrix.J (Fin m) ℝ *ᵥ u)
-    let x₂ := Matrix.J (Fin m) ℝ *ᵥ v
-    have hx₁ : dotProduct u (Matrix.J (Fin m) ℝ *ᵥ x₁) = dotProduct u u := by
-      rw [Matrix.mulVec_neg, J_mulVec_J_mulVec, neg_neg]
-    have hx₂ : dotProduct x₂ (Matrix.J (Fin m) ℝ *ᵥ v) = dotProduct v v := by
-      change dotProduct (Matrix.J (Fin m) ℝ *ᵥ v) (Matrix.J (Fin m) ℝ *ᵥ v) = _
-      rw [dotProduct_J_mulVec_swap, J_mulVec_J_mulVec, dotProduct_neg, neg_neg]
-    have hw₀ : ∃ w₀ : (Fin m ⊕ Fin m) → ℝ,
-        dotProduct u (Matrix.J (Fin m) ℝ *ᵥ w₀) ≠ 0 ∧
-        dotProduct w₀ (Matrix.J (Fin m) ℝ *ᵥ v) ≠ 0 := by
-      by_cases h1 : dotProduct x₁ (Matrix.J (Fin m) ℝ *ᵥ v) ≠ 0
-      · exact ⟨x₁, hx₁.symm ▸ huu, h1⟩
-      · by_cases h2 : dotProduct u (Matrix.J (Fin m) ℝ *ᵥ x₂) ≠ 0
-        · exact ⟨x₂, h2, hx₂.symm ▸ hvv⟩
-        · push Not at h1 h2
-          refine ⟨x₁ + x₂, ?_, ?_⟩
-          · rw [Matrix.mulVec_add, dotProduct_add, hx₁, h2, add_zero]; exact huu
-          · rw [add_dotProduct, h1, hx₂, zero_add]; exact hvv
-    obtain ⟨w₀, hw₁, hw₂⟩ := hw₀
-    obtain ⟨h₁, hh₁⟩ := exists_symp_mulVec_eq_of_omega_ne hw₁
-    obtain ⟨h₂, hh₂⟩ := exists_symp_mulVec_eq_of_omega_ne hw₂
-    exact ⟨h₂ * h₁, by rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hh₁, hh₂]⟩
-
-private lemma exists_symplecticGroup_last_rows {m : ℕ}
-    {y w : (Fin (m + 1) ⊕ Fin (m + 1)) → ℝ} (hdot : dotProduct y w ≠ 0) :
-    ∃ g : Matrix.symplecticGroup (Fin (m + 1)) ℝ,
-      (∀ c, g.1 (Sum.inl (Fin.last m)) c =
-        (Matrix.J (Fin (m + 1)) ℝ *ᵥ y) c) ∧
-      (∀ c, g.1 (Sum.inr (Fin.last m)) c = -(dotProduct y w)⁻¹ * w c) := by
-  let J₀ := Matrix.J (Fin (m + 1)) ℝ
-  let s := dotProduct y w
-  let u₁ := J₀ *ᵥ y
-  let u₂ := -s⁻¹ • w
-  let e₁ : (Fin (m + 1) ⊕ Fin (m + 1)) → ℝ := Pi.single (Sum.inl (Fin.last m)) 1
-  let e₂ : (Fin (m + 1) ⊕ Fin (m + 1)) → ℝ := Pi.single (Sum.inr (Fin.last m)) 1
-  have hu₁_ne : u₁ ≠ 0 := fun h0 ↦ hdot <| by
-    have hy : y = 0 := by
-      have h := congrArg (J₀ *ᵥ ·) h0
-      rw [J_mulVec_J_mulVec, Matrix.mulVec_zero, neg_eq_zero] at h; exact h
-    simp [hy]
-  have he₁_ne : e₁ ≠ 0 := fun h0 ↦ by simpa [e₁] using congrFun h0 (Sum.inl (Fin.last m))
-  have hJe₂ : J₀ *ᵥ e₂ = -e₁ := by
-    ext r; rcases r with a | a <;>
-      simp [J₀, e₁, e₂, Matrix.J, Matrix.mulVec, dotProduct, Pi.single_apply, Matrix.one_apply,
-        eq_comm]
-  have he₁₂ : dotProduct e₁ (J₀ *ᵥ e₂) = -1 := by simp [hJe₂, e₁]
-  have hu₁₂ : dotProduct u₁ (J₀ *ᵥ u₂) = -1 := by
-    change dotProduct (J₀ *ᵥ y) (J₀ *ᵥ (-s⁻¹ • w)) = -1
-    rw [Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul,
-      dotProduct_J_mulVec_swap, J_mulVec_J_mulVec, dotProduct_neg, neg_neg,
-      dotProduct_comm w y, neg_mul, inv_mul_cancel₀ hdot]
-  obtain ⟨h₁, hh₁⟩ := exists_symp_mulVec_eq hu₁_ne he₁_ne
-  let w' := h₁.1 *ᵥ u₂
-  have he₁w' : dotProduct e₁ (J₀ *ᵥ w') = -1 := by
-    rw [← hh₁, dotProduct_J_mulVec_symplectic, hu₁₂]
-  have hh₂_ex : ∃ h₂ : Matrix.symplecticGroup (Fin (m + 1)) ℝ,
-      h₂.1 *ᵥ e₁ = e₁ ∧ h₂.1 *ᵥ w' = e₂ := by
-    by_cases hw' : dotProduct w' (J₀ *ᵥ e₂) ≠ 0
-    · refine ⟨sympTransvection (w' - e₂) (dotProduct w' (J₀ *ᵥ e₂))⁻¹, ?_, ?_⟩
-      · rw [sympTransvection_mulVec]
-        have hzero : dotProduct (w' - e₂) (J₀ *ᵥ e₁) = 0 := by
-          rw [sub_dotProduct, dotProduct_J_mulVec_swap e₁ w', dotProduct_J_mulVec_swap e₁ e₂,
-            he₁w', he₁₂]; ring
-        rw [show Matrix.J (Fin (m + 1)) ℝ = J₀ from rfl, hzero, mul_zero, zero_smul, sub_zero]
-      · rw [sympTransvection_mulVec, sub_dotProduct, dotProduct_J_mulVec_self, zero_sub,
-          dotProduct_J_mulVec_swap w' e₂, neg_neg, inv_mul_cancel₀ hw', one_smul, sub_sub_cancel]
-    · push Not at hw'
-      let S := sympTransvection e₁ (-1)
-      let w'' := S.1 *ᵥ w'
-      have hSe₁ : S.1 *ᵥ e₁ = e₁ := by
-        simp [S, sympTransvection_mulVec, dotProduct_J_mulVec_self]
-      have hw''_eq : w'' = w' - e₁ := by
-        rw [show w'' = S.1 *ᵥ w' from rfl, sympTransvection_mulVec,
-          show Matrix.J (Fin (m + 1)) ℝ = J₀ from rfl, he₁w']
-        simp [sub_eq_add_neg]
-      have hw''_e₂ : dotProduct w'' (J₀ *ᵥ e₂) = 1 := by
-        rw [hw''_eq, sub_dotProduct, hw', he₁₂]; ring
-      let T₂ := sympTransvection (w'' - e₂) 1
-      refine ⟨T₂ * S, ?_, ?_⟩
-      · rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hSe₁]
-        simp only [T₂, sympTransvection_mulVec, sub_dotProduct, hw''_eq,
-          dotProduct_J_mulVec_self]
-        rw [show Matrix.J (Fin (m + 1)) ℝ = J₀ from rfl,
-          dotProduct_J_mulVec_swap e₁ w', dotProduct_J_mulVec_swap e₁ e₂, he₁w', he₁₂]
-        simp
-      · rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec]
-        change T₂.1 *ᵥ w'' = e₂
-        rw [sympTransvection_mulVec, sub_dotProduct, dotProduct_J_mulVec_self, zero_sub,
-          dotProduct_J_mulVec_swap w'' e₂, show Matrix.J (Fin (m + 1)) ℝ = J₀ from rfl, hw''_e₂]
-        simp [sub_sub_cancel]
-  obtain ⟨h₂, hh₂_e₁, hh₂_w'⟩ := hh₂_ex
-  let H := h₂ * h₁
-  have hH₁ : H.1 *ᵥ u₁ = e₁ := by
-    rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hh₁, hh₂_e₁]
-  have hH₂ : H.1 *ᵥ u₂ = e₂ := by
-    rw [Submonoid.coe_mul, ← Matrix.mulVec_mulVec]; exact hh₂_w'
-  have hinvH : (H⁻¹).1 * H.1 = 1 :=
-    congrArg Subtype.val (inv_mul_cancel H)
-  refine ⟨⟨(H⁻¹).1ᵀ, SymplecticGroup.transpose_mem (H⁻¹).2⟩, fun c ↦ ?_, fun c ↦ ?_⟩
-  · have hcol : (H⁻¹).1 *ᵥ e₁ = u₁ := by
-      rw [← hH₁, Matrix.mulVec_mulVec, hinvH, Matrix.one_mulVec]
-    simpa [e₁, u₁, J₀, Matrix.mulVec] using congrFun hcol c
-  · have hcol : (H⁻¹).1 *ᵥ e₂ = u₂ := by
-      rw [← hH₂, Matrix.mulVec_mulVec, hinvH, Matrix.one_mulVec]
-    simpa [e₂, u₂, s, Matrix.mulVec] using congrFun hcol c
-
-private def formalBilinearLaplacian {S : Type*} [CommRing S] (α : Type*) [Fintype α] :
-    MvPolynomial (α ⊕ α) S →ₗ[S] MvPolynomial (α ⊕ α) S :=
-  ∑ c : α, (MvPolynomial.pderiv (Sum.inl c)).toLinearMap.comp
-    (MvPolynomial.pderiv (Sum.inr c)).toLinearMap
-
-private lemma formalBilinearLaplacian_mul {S : Type*} [CommRing S] (α : Type*) [Fintype α]
-    (f g : MvPolynomial (α ⊕ α) S) :
-    formalBilinearLaplacian α (f * g) =
-      formalBilinearLaplacian α f * g +
-        (∑ c : α, MvPolynomial.pderiv (Sum.inl c) f * MvPolynomial.pderiv (Sum.inr c) g) +
-        (∑ c : α, MvPolynomial.pderiv (Sum.inr c) f * MvPolynomial.pderiv (Sum.inl c) g) +
-        f * formalBilinearLaplacian α g := by
-  simp only [formalBilinearLaplacian, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
-    Function.comp_apply, Derivation.coeFn_coe, MvPolynomial.pderiv_mul, map_add, Finset.sum_mul,
-    Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
-
-private lemma pderiv_inl_bilinearForm {S : Type*} [CommRing S] {α : Type*} [Fintype α]
-    (c : α) :
-    MvPolynomial.pderiv (Sum.inl c)
-        (∑ a : α, (MvPolynomial.X (Sum.inl a) : MvPolynomial (α ⊕ α) S) *
-          MvPolynomial.X (Sum.inr a)) =
-      MvPolynomial.X (Sum.inr c) := by
-  classical
-  rw [map_sum, Finset.sum_eq_single c (fun a _ hac ↦ by
-    rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X_of_ne (Sum.inl_injective.ne hac),
-      MvPolynomial.pderiv_X_of_ne Sum.inr_ne_inl, zero_mul, mul_zero, add_zero]) (by simp)]
-  rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X_self,
-    MvPolynomial.pderiv_X_of_ne Sum.inr_ne_inl, one_mul, mul_zero, add_zero]
-
-private lemma pderiv_inr_bilinearForm {S : Type*} [CommRing S] {α : Type*} [Fintype α]
-    (c : α) :
-    MvPolynomial.pderiv (Sum.inr c)
-        (∑ a : α, (MvPolynomial.X (Sum.inl a) : MvPolynomial (α ⊕ α) S) *
-          MvPolynomial.X (Sum.inr a)) =
-      MvPolynomial.X (Sum.inl c) := by
-  classical
-  rw [map_sum, Finset.sum_eq_single c (fun a _ hac ↦ by
-    rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X_of_ne Sum.inl_ne_inr,
-      MvPolynomial.pderiv_X_of_ne (Sum.inr_injective.ne hac), zero_mul, mul_zero, add_zero])
-    (by simp)]
-  rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X_of_ne Sum.inl_ne_inr,
-    MvPolynomial.pderiv_X_self, zero_mul, mul_one, zero_add]
-
-private lemma formalBilinearLaplacian_pow {S : Type*} [CommRing S] (α : Type*) [Fintype α] :
-    ∀ k : ℕ,
-      formalBilinearLaplacian α
-          ((∑ a : α, (MvPolynomial.X (Sum.inl a) : MvPolynomial (α ⊕ α) S) *
-            MvPolynomial.X (Sum.inr a)) ^ (k + 1)) =
-        (((k + 1) * (k + Fintype.card α) : ℕ) : S) •
-          (∑ a : α, (MvPolynomial.X (Sum.inl a) : MvPolynomial (α ⊕ α) S) *
-            MvPolynomial.X (Sum.inr a)) ^ k
-  | 0 => by
-    rw [pow_one, pow_zero]
-    simp only [formalBilinearLaplacian, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
-      Function.comp_apply, Derivation.coeFn_coe, pderiv_inr_bilinearForm,
-      MvPolynomial.pderiv_X_self, Finset.sum_const, Finset.card_univ, one_mul, zero_add,
-      Nat.cast_smul_eq_nsmul]
-  | k + 1 => by
-    let q : MvPolynomial (α ⊕ α) S :=
-      ∑ a : α, MvPolynomial.X (Sum.inl a) * MvPolynomial.X (Sum.inr a)
-    change formalBilinearLaplacian α (q ^ (k + 2)) = _
-    rw [pow_succ, formalBilinearLaplacian_mul]
-    have hq1 : formalBilinearLaplacian α q = (Fintype.card α : S) • 1 := by
-      simpa only [pow_one, pow_zero, one_mul, zero_add] using
-        formalBilinearLaplacian_pow (S := S) α 0
-    have hc1 : ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (q ^ (k + 1)) *
-        MvPolynomial.pderiv (Sum.inr c) q = ((k + 1 : ℕ) : S) • q ^ (k + 1) := by
-      have ht : ∀ c : α, MvPolynomial.pderiv (Sum.inl c) (q ^ (k + 1)) *
-          MvPolynomial.pderiv (Sum.inr c) q =
-          ((k + 1 : ℕ) : S) • (q ^ k * (MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c))) :=
-        fun c ↦ by
-          rw [MvPolynomial.pderiv_pow, pderiv_inl_bilinearForm, pderiv_inr_bilinearForm,
-            Nat.cast_smul_eq_nsmul, nsmul_eq_mul]; push_cast; ring
-      simp_rw [ht, ← Finset.smul_sum, ← Finset.mul_sum]; rw [pow_succ]
-    have hc2 : ∑ c : α, MvPolynomial.pderiv (Sum.inr c) (q ^ (k + 1)) *
-        MvPolynomial.pderiv (Sum.inl c) q = ((k + 1 : ℕ) : S) • q ^ (k + 1) := by
-      have ht : ∀ c : α, MvPolynomial.pderiv (Sum.inr c) (q ^ (k + 1)) *
-          MvPolynomial.pderiv (Sum.inl c) q =
-          ((k + 1 : ℕ) : S) • (q ^ k * (MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c))) :=
-        fun c ↦ by
-          rw [MvPolynomial.pderiv_pow, pderiv_inl_bilinearForm, pderiv_inr_bilinearForm,
-            Nat.cast_smul_eq_nsmul, nsmul_eq_mul]; push_cast; ring
-      simp_rw [ht, ← Finset.smul_sum, ← Finset.mul_sum]; rw [pow_succ]
-    rw [formalBilinearLaplacian_pow α k, hq1, hc1, hc2, smul_mul_assoc, ← pow_succ,
-      mul_smul_comm, mul_one]
-    simp only [Nat.cast_smul_eq_nsmul, nsmul_eq_mul]; push_cast; ring
-
-private lemma formalBilinearLaplacian_iter_pow {S : Type*} [CommRing S] (α : Type*) [Fintype α] :
-    ∀ N : ℕ,
-      (formalBilinearLaplacian α)^[N]
-          ((∑ a : α, (MvPolynomial.X (Sum.inl a) : MvPolynomial (α ⊕ α) S) *
-            MvPolynomial.X (Sum.inr a)) ^ N) =
-        ((∏ k ∈ Finset.range N, ((k + 1) * (k + Fintype.card α)) : ℕ) : S) • 1
-  | 0 => by simp
-  | N + 1 => by
-    have hsmul : ∀ (r : S) (f : MvPolynomial (α ⊕ α) S),
-        (formalBilinearLaplacian α)^[N] (r • f) =
-          r • (formalBilinearLaplacian α)^[N] f := fun r f ↦ by
-      induction N with
-      | zero => rfl
-      | succ _ ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smul]
-    rw [Function.iterate_succ_apply, formalBilinearLaplacian_pow, hsmul,
-      formalBilinearLaplacian_iter_pow α N, Finset.prod_range_succ, smul_smul]
-    congr 1; push_cast; ring
-
-private def sympLinForm₁ (m d : ℕ) (i : Fin d) :
-    MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) ⊕ (Fin (m + 1) ⊕ Fin (m + 1)))
-      (MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) :=
-  ∑ b : Fin (m + 1) ⊕ Fin (m + 1),
-    MvPolynomial.C (∑ a : Fin (m + 1) ⊕ Fin (m + 1),
-      MvPolynomial.C (Matrix.J (Fin (m + 1)) ℝ a b) * MvPolynomial.X (a, i)) *
-    MvPolynomial.X (Sum.inl b)
-
-private def sympLinForm₂ (m d : ℕ) (j : Fin d) :
-    MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) ⊕ (Fin (m + 1) ⊕ Fin (m + 1)))
-      (MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) :=
-  ∑ b : Fin (m + 1) ⊕ Fin (m + 1),
-    MvPolynomial.C (-MvPolynomial.X (b, j)) * MvPolynomial.X (Sum.inr b)
-
-private lemma pderiv_inl_sympLinForm₁ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1)) (i : Fin d) :
-    MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) =
-      MvPolynomial.C (∑ a : Fin (m + 1) ⊕ Fin (m + 1),
-        MvPolynomial.C (Matrix.J (Fin (m + 1)) ℝ a c) * MvPolynomial.X (a, i)) := by
-  rw [sympLinForm₁, map_sum, Finset.sum_eq_single c (fun b _ hbc ↦ by
-    rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_of_ne (Sum.inl_injective.ne hbc),
-      mul_zero]) (by simp)]
-  rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_self, mul_one]
-
-private lemma pderiv_inr_sympLinForm₁ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1)) (i : Fin d) :
-    MvPolynomial.pderiv (Sum.inr c) (sympLinForm₁ m d i) = 0 := by
-  rw [sympLinForm₁, map_sum]
-  refine Finset.sum_eq_zero fun b _ ↦ ?_
-  rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_of_ne Sum.inl_ne_inr, mul_zero]
-
-private lemma pderiv_inr_sympLinForm₂ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1)) (j : Fin d) :
-    MvPolynomial.pderiv (Sum.inr c) (sympLinForm₂ m d j) =
-      MvPolynomial.C (-MvPolynomial.X (c, j)) := by
-  rw [sympLinForm₂, map_sum, Finset.sum_eq_single c (fun b _ hbc ↦ by
-    rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_of_ne (Sum.inr_injective.ne hbc),
-      mul_zero]) (by simp)]
-  rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_self, mul_one]
-
-private lemma pderiv_inl_sympLinForm₂ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1)) (j : Fin d) :
-    MvPolynomial.pderiv (Sum.inl c) (sympLinForm₂ m d j) = 0 := by
-  rw [sympLinForm₂, map_sum]
-  refine Finset.sum_eq_zero fun b _ ↦ ?_
-  rw [MvPolynomial.pderiv_C_mul, MvPolynomial.pderiv_X_of_ne Sum.inr_ne_inl, mul_zero]
-
-private lemma pderiv_inr_prod_sympLinForm₁ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1))
-    (l₁ : List (Fin d)) :
-    MvPolynomial.pderiv (Sum.inr c) (l₁.map (sympLinForm₁ m d)).prod = 0 := by
-  induction l₁ with
-  | nil => simp
-  | cons i ls ih => simp [pderiv_inr_sympLinForm₁, ih]
-
-private lemma pderiv_inl_prod_sympLinForm₂ (m d : ℕ) (c : Fin (m + 1) ⊕ Fin (m + 1))
-    (l₂ : List (Fin d)) :
-    MvPolynomial.pderiv (Sum.inl c) (l₂.map (sympLinForm₂ m d)).prod = 0 := by
-  induction l₂ with
-  | nil => simp
-  | cons j ls ih => simp [pderiv_inl_sympLinForm₂, ih]
-
-private lemma euler_sympLinForm₁ (m d : ℕ) (l₁ : List (Fin d)) :
-    ∑ c : Fin (m + 1) ⊕ Fin (m + 1),
-        MvPolynomial.X (Sum.inl c) *
-          MvPolynomial.pderiv (Sum.inl c) (l₁.map (sympLinForm₁ m d)).prod =
-      (l₁.length : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) •
-        (l₁.map (sympLinForm₁ m d)).prod := by
-  induction l₁ with
-  | nil => simp
-  | cons i ls ih =>
-    simp only [List.map_cons, List.prod_cons, MvPolynomial.pderiv_mul, mul_add,
-      Finset.sum_add_distrib, List.length_cons, Nat.cast_add, Nat.cast_one, add_smul, one_smul]
-    have h1 : ∑ c : Fin (m + 1) ⊕ Fin (m + 1), MvPolynomial.X (Sum.inl c) *
-        (MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-          (ls.map (sympLinForm₁ m d)).prod) =
-        sympLinForm₁ m d i * (ls.map (sympLinForm₁ m d)).prod := by
-      simp_rw [← mul_assoc, ← Finset.sum_mul, pderiv_inl_sympLinForm₁,
-        mul_comm (MvPolynomial.X _)]; rfl
-    have h2 : ∑ c : Fin (m + 1) ⊕ Fin (m + 1), MvPolynomial.X (Sum.inl c) *
-        (sympLinForm₁ m d i * MvPolynomial.pderiv (Sum.inl c) (ls.map (sympLinForm₁ m d)).prod) =
-        (ls.length : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) •
-          (sympLinForm₁ m d i * (ls.map (sympLinForm₁ m d)).prod) := by
-      simp_rw [mul_left_comm (MvPolynomial.X _) (sympLinForm₁ m d i), ← Finset.mul_sum, ih,
-        Algebra.mul_smul_comm]
-    rw [h1, h2]; exact add_comm _ _
-
-private lemma euler_sympLinForm₂ (m d : ℕ) (l₂ : List (Fin d)) :
-    ∑ c : Fin (m + 1) ⊕ Fin (m + 1),
-        MvPolynomial.X (Sum.inr c) *
-          MvPolynomial.pderiv (Sum.inr c) (l₂.map (sympLinForm₂ m d)).prod =
-      (l₂.length : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) •
-        (l₂.map (sympLinForm₂ m d)).prod := by
-  induction l₂ with
-  | nil => simp
-  | cons j ls ih =>
-    simp only [List.map_cons, List.prod_cons, MvPolynomial.pderiv_mul, mul_add,
-      Finset.sum_add_distrib, List.length_cons, Nat.cast_add, Nat.cast_one, add_smul, one_smul]
-    have h1 : ∑ c : Fin (m + 1) ⊕ Fin (m + 1), MvPolynomial.X (Sum.inr c) *
-        (MvPolynomial.pderiv (Sum.inr c) (sympLinForm₂ m d j) *
-          (ls.map (sympLinForm₂ m d)).prod) =
-        sympLinForm₂ m d j * (ls.map (sympLinForm₂ m d)).prod := by
-      simp_rw [← mul_assoc, ← Finset.sum_mul, pderiv_inr_sympLinForm₂,
-        mul_comm (MvPolynomial.X _)]; rfl
-    have h2 : ∑ c : Fin (m + 1) ⊕ Fin (m + 1), MvPolynomial.X (Sum.inr c) *
-        (sympLinForm₂ m d j * MvPolynomial.pderiv (Sum.inr c) (ls.map (sympLinForm₂ m d)).prod) =
-        (ls.length : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) •
-          (sympLinForm₂ m d j * (ls.map (sympLinForm₂ m d)).prod) := by
-      simp_rw [mul_left_comm (MvPolynomial.X _) (sympLinForm₂ m d j), ← Finset.mul_sum, ih,
-        Algebra.mul_smul_comm]
-    rw [h1, h2]; exact add_comm _ _
-
-private lemma formalBilinearLaplacian_prod_sympLinForms (m d : ℕ) (l₁ l₂ : List (Fin d)) :
-    formalBilinearLaplacian (Fin (m + 1) ⊕ Fin (m + 1))
-        ((l₁.map (sympLinForm₁ m d)).prod * (l₂.map (sympLinForm₂ m d)).prod) ∈
-      Submodule.span ℝ
-        { f : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) ⊕ (Fin (m + 1) ⊕ Fin (m + 1)))
-            (MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) |
-          ∃ (b : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ)
-            (l₁' l₂' : List (Fin d)),
-            b ∈ symplecticGramSubalgebra (m + 1) d ∧
-            l₁'.length = l₁.length - 1 ∧ l₂'.length = l₂.length - 1 ∧
-            f = MvPolynomial.C b * (l₁'.map (sympLinForm₁ m d)).prod *
-              (l₂'.map (sympLinForm₂ m d)).prod } := by
-  let α := Fin (m + 1) ⊕ Fin (m + 1)
-  let R := MvPolynomial (α × Fin d) ℝ
-  let W (r₁ r₂ : ℕ) := Submodule.span ℝ { f : MvPolynomial (α ⊕ α) R |
-    ∃ (b : R) (l₁' l₂' : List (Fin d)),
-      b ∈ symplecticGramSubalgebra (m + 1) d ∧ l₁'.length = r₁ ∧ l₂'.length = r₂ ∧
-      f = MvPolynomial.C b * (l₁'.map (sympLinForm₁ m d)).prod *
-        (l₂'.map (sympLinForm₂ m d)).prod }
-  have hW_mul₁ : ∀ {r₁ r₂ : ℕ} {f} (i : Fin d), f ∈ W r₁ r₂ →
-      sympLinForm₁ m d i * f ∈ W (r₁ + 1) r₂ := fun i hf ↦
-    Submodule.span_induction (fun _ ⟨b, l₁', l₂', hb, hl₁, hl₂, hfeq⟩ ↦ hfeq ▸ Submodule.subset_span
-        ⟨b, i :: l₁', l₂', hb, by simp [hl₁], hl₂, by simp; ring⟩)
-      (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
-      (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx) hf
-  have hW_mul₂ : ∀ {r₁ r₂ : ℕ} {f} (j : Fin d), f ∈ W r₁ r₂ →
-      sympLinForm₂ m d j * f ∈ W r₁ (r₂ + 1) := fun j hf ↦
-    Submodule.span_induction (fun _ ⟨b, l₁', l₂', hb, hl₁, hl₂, hfeq⟩ ↦ hfeq ▸ Submodule.subset_span
-        ⟨b, l₁', j :: l₂', hb, hl₁, by simp [hl₂], by simp; ring⟩)
-      (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
-      (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx) hf
-  have hW_mul₁_list : ∀ (ls : List (Fin d)) {r₂ : ℕ} {f}, f ∈ W 0 r₂ →
-      f * (ls.map (sympLinForm₁ m d)).prod ∈ W ls.length r₂ := by
-    intro ls; induction ls with
-    | nil => intro _ _ hf; simpa using hf
-    | cons i ls ih =>
-      intro _ f hf
-      rw [List.map_cons, List.prod_cons, ← mul_assoc, mul_comm f (sympLinForm₁ m d i), mul_assoc,
-        List.length_cons]
-      exact Submodule.span_induction
-        (fun _ ⟨b, l₁', l₂', hb, hl₁, hl₂, hfeq⟩ ↦ hfeq ▸ Submodule.subset_span
-          ⟨b, i :: l₁', l₂', hb, by simp [hl₁], hl₂, by simp; ring⟩)
-        (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
-        (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx) (ih hf)
-  have hdot₁ : ∀ (i : Fin d) (ls₂ : List (Fin d)),
-      ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-        MvPolynomial.pderiv (Sum.inr c) (ls₂.map (sympLinForm₂ m d)).prod ∈
-      W 0 (ls₂.length - 1) := fun i ls₂ ↦ by
-    induction ls₂ with
-    | nil => simp
-    | cons j ls ih =>
-      simp only [List.map_cons, List.prod_cons, MvPolynomial.pderiv_mul, mul_add,
-        Finset.sum_add_distrib, List.length_cons, Nat.add_sub_cancel]
-      refine Submodule.add_mem _ ?_ ?_
-      · have hhead : ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-            (MvPolynomial.pderiv (Sum.inr c) (sympLinForm₂ m d j) *
-              (ls.map (sympLinForm₂ m d)).prod) =
-            MvPolynomial.C (-symplecticGramPoly (m + 1) d i j) *
-              (ls.map (sympLinForm₂ m d)).prod := by
-          trans (∑ c : Fin (m + 1) ⊕ Fin (m + 1),
-              MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-                MvPolynomial.pderiv (Sum.inr c) (sympLinForm₂ m d j)) *
-              (ls.map (sympLinForm₂ m d)).prod
-          · rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ (mul_assoc _ _ _).symm
-          · congr 1
-            simp_rw [pderiv_inl_sympLinForm₁, pderiv_inr_sympLinForm₂, ← map_mul, ← map_sum]
-            congr 1; simp only [symplecticGramPoly_def, Finset.sum_mul, mul_neg,
-              Finset.sum_neg_distrib]; rw [Finset.sum_comm]
-        rw [hhead]
-        exact Submodule.subset_span ⟨-symplecticGramPoly (m + 1) d i j, [], ls,
-          Subalgebra.neg_mem _ (symplecticGramPoly_mem_symplecticGramSubalgebra (m + 1) d i j),
-          rfl, rfl, by simp⟩
-      · cases ls with
-        | nil => simp
-        | cons j' ls' =>
-          simp_rw [mul_left_comm (MvPolynomial.pderiv _ (sympLinForm₁ m d i))
-            (sympLinForm₂ m d j), ← Finset.mul_sum]
-          rw [show (j' :: ls').length = (j' :: ls').length - 1 + 1 by simp]
-          exact hW_mul₂ j ih
-  have hlap_zero₁ : ∀ ls₁ : List (Fin d),
-      formalBilinearLaplacian α (ls₁.map (sympLinForm₁ m d)).prod = 0 := fun ls₁ ↦ by
-    simp only [formalBilinearLaplacian, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
-      Function.comp_apply, Derivation.coeFn_coe]
-    exact Finset.sum_eq_zero fun c _ ↦ by rw [pderiv_inr_prod_sympLinForm₁ m d c, map_zero]
-  have hlap_zero₂ : ∀ ls₂ : List (Fin d),
-      formalBilinearLaplacian α (ls₂.map (sympLinForm₂ m d)).prod = 0 := fun ls₂ ↦ by
-    simp only [formalBilinearLaplacian, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
-      Function.comp_apply, Derivation.coeFn_coe]
-    exact Finset.sum_eq_zero fun c _ ↦ by
-      rw [MvPolynomial.pderiv_comm, pderiv_inl_prod_sympLinForm₂ m d c, map_zero]
-  rw [formalBilinearLaplacian_mul, hlap_zero₁, hlap_zero₂, zero_mul, mul_zero, zero_add, add_zero,
-    show (∑ c : α, MvPolynomial.pderiv (Sum.inr c) (l₁.map (sympLinForm₁ m d)).prod *
-        MvPolynomial.pderiv (Sum.inl c) (l₂.map (sympLinForm₂ m d)).prod) = 0 from
-      Finset.sum_eq_zero fun c _ ↦ by rw [pderiv_inr_prod_sympLinForm₁ m d c, zero_mul], add_zero]
-  change ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (l₁.map (sympLinForm₁ m d)).prod *
-    MvPolynomial.pderiv (Sum.inr c) (l₂.map (sympLinForm₂ m d)).prod ∈
-    W (l₁.length - 1) (l₂.length - 1)
-  induction l₁ with
-  | nil => simp
-  | cons i ls₁ ih =>
-    cases l₂ with
-    | nil => simp
-    | cons j ls₂ =>
-      rw [show ((i :: ls₁).map (sympLinForm₁ m d)).prod =
-          sympLinForm₁ m d i * (ls₁.map (sympLinForm₁ m d)).prod by simp]
-      simp only [MvPolynomial.pderiv_mul, add_mul, Finset.sum_add_distrib,
-        List.length_cons, Nat.add_sub_cancel]
-      refine Submodule.add_mem _ ?_ ?_
-      · have h1 : ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-            (ls₁.map (sympLinForm₁ m d)).prod *
-            MvPolynomial.pderiv (Sum.inr c) (((j :: ls₂).map (sympLinForm₂ m d)).prod) =
-            (∑ c : α, MvPolynomial.pderiv (Sum.inl c) (sympLinForm₁ m d i) *
-              MvPolynomial.pderiv (Sum.inr c) (((j :: ls₂).map (sympLinForm₂ m d)).prod)) *
-              (ls₁.map (sympLinForm₁ m d)).prod := by
-          rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-        rw [h1]; simpa using hW_mul₁_list ls₁ (hdot₁ i (j :: ls₂))
-      · cases ls₁ with
-        | nil => simp
-        | cons i' ls₁' =>
-          have h2 : ∑ c : α, sympLinForm₁ m d i *
-              MvPolynomial.pderiv (Sum.inl c) (((i' :: ls₁').map (sympLinForm₁ m d)).prod) *
-              MvPolynomial.pderiv (Sum.inr c) (((j :: ls₂).map (sympLinForm₂ m d)).prod) =
-              sympLinForm₁ m d i * ∑ c : α,
-                MvPolynomial.pderiv (Sum.inl c) (((i' :: ls₁').map (sympLinForm₁ m d)).prod) *
-                MvPolynomial.pderiv (Sum.inr c) (((j :: ls₂).map (sympLinForm₂ m d)).prod) := by
-            rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-          rw [h2, show (i' :: ls₁').length = (i' :: ls₁').length - 1 + 1 by simp]
-          exact hW_mul₁ i (by simpa using ih)
-
-private lemma formalBilinearLaplacian_step {m d K : ℕ}
-    {P : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ}
-    {N : ℕ} {a : Fin K → MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ}
-    {p : Fin K → ℕ} {l₁ l₂ : Fin K → List (Fin d)}
-    (hT : ∀ t : Fin K, a t ∈ symplecticGramSubalgebra (m + 1) d ∧
-      (l₁ t).length = p t ∧ (l₂ t).length = p t ∧ p t ≤ N)
-    (hEq : MvPolynomial.C P * (∑ c : Fin (m + 1) ⊕ Fin (m + 1),
-        MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)) ^ N =
-      ∑ t : Fin K, MvPolynomial.C (a t) * (∑ c : Fin (m + 1) ⊕ Fin (m + 1),
-        MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)) ^ (N - p t) *
-        ((l₁ t).map (sympLinForm₁ m d)).prod * ((l₂ t).map (sympLinForm₂ m d)).prod) :
-    P ∈ symplecticGramSubalgebra (m + 1) d := by
-  classical
-  let α := Fin (m + 1) ⊕ Fin (m + 1)
-  let R := MvPolynomial (α × Fin d) ℝ
-  let A := symplecticGramSubalgebra (m + 1) d
-  let q : MvPolynomial (α ⊕ α) R := ∑ c : α, MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)
-  let V (M : ℕ) : Submodule ℝ (MvPolynomial (α ⊕ α) R) :=
-    Submodule.span ℝ { f | ∃ (b : R) (k r : ℕ) (s₁ s₂ : List (Fin d)),
-      b ∈ A ∧ s₁.length = r ∧ s₂.length = r ∧ k + r = M ∧
-      f = MvPolynomial.C b * q ^ k *
-        (s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod }
-  have hlap_V : ∀ {M : ℕ} {f}, f ∈ V (M + 1) → formalBilinearLaplacian α f ∈ V M := by
-    intro M f hf
-    refine Submodule.span_induction ?_ (by simp)
-      (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact Submodule.add_mem _ hx hy)
-      (fun _ _ _ hx ↦ by rw [LinearMap.map_smul_of_tower]; exact Submodule.smul_mem _ _ hx) hf
-    rintro _ ⟨b, k, r, s₁, s₂, hb, hs₁, hs₂, hkr, rfl⟩
-    rw [show MvPolynomial.C b * q ^ k * (s₁.map (sympLinForm₁ m d)).prod *
-          (s₂.map (sympLinForm₂ m d)).prod =
-        b • (q ^ k * ((s₁.map (sympLinForm₁ m d)).prod *
-          (s₂.map (sympLinForm₂ m d)).prod)) by rw [MvPolynomial.smul_eq_C_mul]; ring,
-      map_smul, MvPolynomial.smul_eq_C_mul, formalBilinearLaplacian_mul, mul_add, mul_add, mul_add]
-    refine Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_) ?_
-    · cases k with
-      | zero => simp [formalBilinearLaplacian]
-      | succ k' =>
-        rw [formalBilinearLaplacian_pow, smul_mul_assoc, Algebra.mul_smul_comm,
-          Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul ℝ]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, k', r, s₁, s₂, hb, hs₁, hs₂,
-          by omega, by ring⟩)
-    · cases k with
-      | zero =>
-        rw [pow_zero]; simp [show ∀ c : α, MvPolynomial.pderiv (Sum.inl c)
-          (1 : MvPolynomial (α ⊕ α) R) = 0 from fun c ↦ by
-            rw [← map_one MvPolynomial.C, MvPolynomial.pderiv_C]]
-      | succ k' =>
-        have hcross : ∑ c : α, MvPolynomial.pderiv (Sum.inl c) (q ^ (k' + 1)) *
-            MvPolynomial.pderiv (Sum.inr c)
-              ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) =
-            (((k' + 1) * s₂.length : ℕ) : R) • (q ^ k' * ((s₁.map (sympLinForm₁ m d)).prod *
-              (s₂.map (sympLinForm₂ m d)).prod)) := by
-          have ht : ∀ c : α, MvPolynomial.pderiv (Sum.inl c) (q ^ (k' + 1)) *
-              MvPolynomial.pderiv (Sum.inr c)
-                ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) =
-              ((k' + 1 : ℕ) : R) • (q ^ k' * (s₁.map (sympLinForm₁ m d)).prod *
-                (MvPolynomial.X (Sum.inr c) *
-                  MvPolynomial.pderiv (Sum.inr c) (s₂.map (sympLinForm₂ m d)).prod)) := fun c ↦ by
-            rw [MvPolynomial.pderiv_pow, pderiv_inl_bilinearForm, MvPolynomial.pderiv_mul,
-              pderiv_inr_prod_sympLinForm₁, zero_mul, zero_add, Nat.cast_smul_eq_nsmul,
-              nsmul_eq_mul]; push_cast; ring
-          simp_rw [ht, ← Finset.smul_sum, ← Finset.mul_sum]
-          rw [euler_sympLinForm₂, Algebra.mul_smul_comm, smul_smul, ← Nat.cast_mul, mul_assoc]
-        rw [hcross, show MvPolynomial.C b * ((((k' + 1) * s₂.length : ℕ) : R) •
-            (q ^ k' * ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod))) =
-            (((k' + 1) * s₂.length : ℕ) : ℝ) • (MvPolynomial.C b * q ^ k' *
-              (s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) by
-          rw [mul_smul_comm, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul,
-            nsmul_eq_mul]; ring]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span
-          ⟨b, k', r, s₁, s₂, hb, hs₁, hs₂, by omega, rfl⟩)
-    · cases k with
-      | zero =>
-        rw [pow_zero]; simp [show ∀ c : α, MvPolynomial.pderiv (Sum.inr c)
-          (1 : MvPolynomial (α ⊕ α) R) = 0 from fun c ↦ by
-            rw [← map_one MvPolynomial.C, MvPolynomial.pderiv_C]]
-      | succ k' =>
-        have hcross : ∑ c : α, MvPolynomial.pderiv (Sum.inr c) (q ^ (k' + 1)) *
-            MvPolynomial.pderiv (Sum.inl c)
-              ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) =
-            (((k' + 1) * s₁.length : ℕ) : R) • (q ^ k' * ((s₁.map (sympLinForm₁ m d)).prod *
-              (s₂.map (sympLinForm₂ m d)).prod)) := by
-          have ht : ∀ c : α, MvPolynomial.pderiv (Sum.inr c) (q ^ (k' + 1)) *
-              MvPolynomial.pderiv (Sum.inl c)
-                ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) =
-              ((k' + 1 : ℕ) : R) • (q ^ k' * (s₂.map (sympLinForm₂ m d)).prod *
-                (MvPolynomial.X (Sum.inl c) *
-                  MvPolynomial.pderiv (Sum.inl c) (s₁.map (sympLinForm₁ m d)).prod)) := fun c ↦ by
-            rw [MvPolynomial.pderiv_pow, pderiv_inr_bilinearForm, MvPolynomial.pderiv_mul,
-              pderiv_inl_prod_sympLinForm₂, mul_zero, add_zero, Nat.cast_smul_eq_nsmul,
-              nsmul_eq_mul]; push_cast; ring
-          simp_rw [ht, ← Finset.smul_sum, ← Finset.mul_sum]
-          rw [euler_sympLinForm₁, Algebra.mul_smul_comm, smul_smul, ← Nat.cast_mul]; congr 1; ring
-        rw [hcross, show MvPolynomial.C b * ((((k' + 1) * s₁.length : ℕ) : R) •
-            (q ^ k' * ((s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod))) =
-            (((k' + 1) * s₁.length : ℕ) : ℝ) • (MvPolynomial.C b * q ^ k' *
-              (s₁.map (sympLinForm₁ m d)).prod * (s₂.map (sympLinForm₂ m d)).prod) by
-          rw [mul_smul_comm, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul,
-            nsmul_eq_mul]; ring]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span
-          ⟨b, k', r, s₁, s₂, hb, hs₁, hs₂, by omega, rfl⟩)
-    · cases r with
-      | zero =>
-        obtain rfl := List.eq_nil_of_length_eq_zero hs₁
-        obtain rfl := List.eq_nil_of_length_eq_zero hs₂; simp [formalBilinearLaplacian]
-      | succ r' =>
-        rw [← mul_assoc]
-        exact Submodule.span_induction
-          (fun _ ⟨b', s₁', s₂', hb', hl₁', hl₂', hfeq⟩ ↦ hfeq ▸ Submodule.subset_span
-            ⟨b * b', k, r', s₁', s₂', A.mul_mem hb hb', by omega, by omega, by omega,
-              by rw [map_mul]; ring⟩)
-          (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
-          (fun _ _ _ hx ↦ by rw [Algebra.mul_smul_comm]; exact Submodule.smul_mem _ _ hx)
-          (formalBilinearLaplacian_prod_sympLinForms m d s₁ s₂)
-  have hlap_iter : ∀ {n : ℕ} {f}, f ∈ V n → (formalBilinearLaplacian α)^[n] f ∈ V 0 := fun {n} ↦ by
-    induction n with
-    | zero => exact id
-    | succ n ih => exact fun hf ↦ by rw [Function.iterate_succ_apply]; exact ih (hlap_V hf)
-  have hV0_const : ∀ {f}, f ∈ V 0 → MvPolynomial.constantCoeff f ∈ A := fun hf ↦
-    Submodule.span_induction
-      (by rintro _ ⟨b, k, r, s₁, s₂, hb, hs₁, hs₂, hkr, rfl⟩
-          obtain ⟨rfl, rfl⟩ : k = 0 ∧ r = 0 := by omega
-          obtain rfl := List.eq_nil_of_length_eq_zero hs₁
-          obtain rfl := List.eq_nil_of_length_eq_zero hs₂; simpa using hb)
-      (by simp) (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact A.add_mem hx hy)
-      (fun c _ _ hx ↦ by
-        rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply ℝ R,
-          MvPolynomial.algebraMap_eq, MvPolynomial.constantCoeff_C, ← Algebra.smul_def]
-        exact A.smul_mem hx c) hf
-  have hiter_C : ∀ n : ℕ, (formalBilinearLaplacian α)^[n] (MvPolynomial.C P * q ^ N) =
-      MvPolynomial.C P * (formalBilinearLaplacian α)^[n] (q ^ N) := fun n ↦ by
-    induction n with
-    | zero => rfl
-    | succ _ ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
-        ← MvPolynomial.smul_eq_C_mul, map_smul, MvPolynomial.smul_eq_C_mul]
-  have hLHS : (formalBilinearLaplacian α)^[N] (MvPolynomial.C P * q ^ N) ∈ V 0 := by
-    rw [hEq]
-    exact hlap_iter (Submodule.sum_mem _ fun t _ ↦
-      Submodule.subset_span ⟨a t, N - p t, p t, l₁ t, l₂ t, (hT t).1, (hT t).2.1, (hT t).2.2.1,
-        Nat.sub_add_cancel (hT t).2.2.2, rfl⟩)
-  rw [hiter_C N, formalBilinearLaplacian_iter_pow] at hLHS
-  let cNat : ℕ := ∏ k ∈ Finset.range N, ((k + 1) * (k + Fintype.card α))
-  have hc_ne : (cNat : ℝ) ≠ 0 := by
-    have hcard : 0 < Fintype.card α := by simp [α]
-    exact Nat.cast_ne_zero.mpr (Finset.prod_pos fun k _ ↦ by positivity).ne'
-  have hconst : (cNat : ℝ) • P ∈ A := by
-    have hval := hV0_const hLHS
-    rw [mul_smul_comm, mul_one, MvPolynomial.smul_eq_C_mul, map_mul,
-      MvPolynomial.constantCoeff_C, MvPolynomial.constantCoeff_C] at hval
-    simpa only [cNat, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using hval
-  rw [← inv_smul_smul₀ hc_ne P]; exact A.smul_mem hconst _
-
-private def splitSympEquiv (m d : ℕ) :
-    ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ≃ (Fin d ⊕ Fin d) ⊕ ((Fin m ⊕ Fin m) × Fin d) where
-  toFun
-    | (Sum.inl a, i) => Fin.lastCases (Sum.inl (Sum.inl i)) (fun a₀ ↦ Sum.inr (Sum.inl a₀, i)) a
-    | (Sum.inr a, i) => Fin.lastCases (Sum.inl (Sum.inr i)) (fun a₀ ↦ Sum.inr (Sum.inr a₀, i)) a
-  invFun
-    | Sum.inl (Sum.inl i) => (Sum.inl (Fin.last m), i)
-    | Sum.inl (Sum.inr i) => (Sum.inr (Fin.last m), i)
-    | Sum.inr (Sum.inl a₀, i) => (Sum.inl (Fin.castSucc a₀), i)
-    | Sum.inr (Sum.inr a₀, i) => (Sum.inr (Fin.castSucc a₀), i)
-  left_inv
-    | (Sum.inl a, _) => Fin.lastCases (by simp) (fun _ ↦ by simp) a
-    | (Sum.inr a, _) => Fin.lastCases (by simp) (fun _ ↦ by simp) a
-  right_inv x := by rcases x with (i | j) | ⟨a | a, i⟩ <;> simp
-
-private lemma coeff_aeval_scale {σ : Type*} [Fintype σ] (s : σ → ℝ)
-    (q : MvPolynomial σ ℝ) (β : σ →₀ ℕ) :
-    (MvPolynomial.aeval (fun i : σ ↦ s i • (MvPolynomial.X i : MvPolynomial σ ℝ)) q).coeff β =
-      (∏ i : σ, s i ^ (β i)) * q.coeff β := by
-  classical
-  conv_lhs => rw [MvPolynomial.as_sum q]
-  rw [map_sum, MvPolynomial.coeff_sum]
-  have hterm : ∀ γ : σ →₀ ℕ,
-      (MvPolynomial.aeval (fun i : σ ↦ s i • (MvPolynomial.X i : MvPolynomial σ ℝ))
-        (MvPolynomial.monomial γ (q.coeff γ))).coeff β =
-        if γ = β then (∏ i : σ, s i ^ (β i)) * q.coeff β else 0 := fun γ ↦ by
-    rw [MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
-    have hprod : (γ.prod fun i k ↦ (s i • (MvPolynomial.X i : MvPolynomial σ ℝ)) ^ k) =
-        MvPolynomial.C (∏ i : σ, s i ^ (γ i)) * MvPolynomial.monomial γ (1 : ℝ) := by
-      rw [Finsupp.prod, Finset.prod_congr rfl fun i _ ↦ show
-        (s i • (MvPolynomial.X i : MvPolynomial σ ℝ)) ^ (γ i) =
-          MvPolynomial.C (s i ^ (γ i)) * (MvPolynomial.X i) ^ (γ i) by
-        rw [MvPolynomial.smul_eq_C_mul, mul_pow, ← map_pow],
-        Finset.prod_mul_distrib, ← map_prod, Finset.prod_subset (Finset.subset_univ _)
-          (fun i _ hi ↦ by rw [Finsupp.notMem_support_iff.mp hi, pow_zero]),
-        MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod]
-    rw [hprod, ← mul_assoc, ← map_mul, MvPolynomial.C_mul_monomial, mul_one,
-      MvPolynomial.coeff_monomial]
-    by_cases hγβ : γ = β <;> simp [hγβ, mul_comm]
-  simp_rw [hterm]
-  by_cases hβ : β ∈ q.support
-  · simp [hβ]
-  · rw [Finset.sum_ite_eq', ite_eq_right_iff.mpr (fun h ↦ absurd h hβ),
-      MvPolynomial.notMem_support_iff.mp hβ, mul_zero]
-
-private lemma exists_list_pair_monomial {m d : ℕ} {β : (Fin d ⊕ Fin d) →₀ ℕ}
-    (hdeg : (∑ i : Fin d, β (Sum.inl i)) = ∑ j : Fin d, β (Sum.inr j)) :
-    ∃ (p : ℕ) (l₁ l₂ : List (Fin d)), l₁.length = p ∧ l₂.length = p ∧
-      MvPolynomial.aeval
-          (Sum.elim
-            (fun i : Fin d ↦ (MvPolynomial.X (Sum.inl (Fin.last m), i) :
-              MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ))
-            (fun j : Fin d ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)))
-          (MvPolynomial.monomial β (1 : ℝ)) =
-        (l₁.map fun i ↦ MvPolynomial.X (Sum.inl (Fin.last m), i)).prod *
-          (l₂.map fun j ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)).prod := by
-  classical
-  have hgen : ∀ (v : Fin d → ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d)) (f : Fin d → ℕ)
-      (s : Finset (Fin d)), ∃ l : List (Fin d), l.length = ∑ i ∈ s, f i ∧
-        ∏ i ∈ s, (MvPolynomial.X (v i) :
-            MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ) ^ (f i) =
-          (l.map fun i ↦ MvPolynomial.X (v i)).prod := fun v f s ↦ by
-    induction s using Finset.induction_on with
-    | empty => exact ⟨[], by simp, by simp⟩
-    | insert a s ha ih =>
-      obtain ⟨l, hlen, hprod⟩ := ih
-      exact ⟨List.replicate (f a) a ++ l, by simp [Finset.sum_insert ha, hlen],
-        by simp [Finset.prod_insert ha, List.map_append, List.prod_append, List.map_replicate,
-          List.prod_replicate, hprod]⟩
-  obtain ⟨l₁, hl₁, hp₁⟩ :=
-    hgen (fun i ↦ (Sum.inl (Fin.last m), i)) (fun i ↦ β (Sum.inl i)) Finset.univ
-  obtain ⟨l₂, hl₂, hp₂⟩ :=
-    hgen (fun j ↦ (Sum.inr (Fin.last m), j)) (fun j ↦ β (Sum.inr j)) Finset.univ
-  refine ⟨∑ i : Fin d, β (Sum.inl i), l₁, l₂, hl₁, hl₂.trans hdeg.symm, ?_⟩
-  rw [MvPolynomial.aeval_monomial, map_one, one_mul, Finsupp.prod,
-    Finset.prod_subset (Finset.subset_univ _)
-      (fun x _ hx ↦ by rw [Finsupp.notMem_support_iff.mp hx, pow_zero]), Fintype.prod_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, hp₁, hp₂]
-
-private lemma mem_balancedSpan_of_ih {m d : ℕ}
-    (ih : ∀ Q : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ,
-      (∀ (g : Matrix.symplecticGroup (Fin m) ℝ) (Y : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ),
-        MvPolynomial.eval (fun p ↦ (g.1 * Y) p.1 p.2) Q =
-          MvPolynomial.eval (fun p ↦ Y p.1 p.2) Q) → Q ∈ symplecticGramSubalgebra m d)
-    {P : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ}
-    (hinv : ∀ (g : Matrix.symplecticGroup (Fin (m + 1)) ℝ)
-        (X : Matrix (Fin (m + 1) ⊕ Fin (m + 1)) (Fin d) ℝ),
-      MvPolynomial.eval (fun p ↦ (g.1 * X) p.1 p.2) P =
-        MvPolynomial.eval (fun p ↦ X p.1 p.2) P) :
-    P ∈ Submodule.span ℝ
-      { f : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ |
-        ∃ (a : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ)
-          (p : ℕ) (l₁ l₂ : List (Fin d)),
-          a ∈ symplecticGramSubalgebra (m + 1) d ∧ l₁.length = p ∧ l₂.length = p ∧
-          f = a * (l₁.map fun i ↦ MvPolynomial.X (Sum.inl (Fin.last m), i)).prod *
-            (l₂.map fun j ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)).prod } := by
-  classical
-  let e : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ ≃ₐ[ℝ]
-      MvPolynomial (Fin d ⊕ Fin d) (MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ) :=
-    (MvPolynomial.renameEquiv ℝ (splitSympEquiv m d)).trans
-      (MvPolynomial.sumAlgEquiv ℝ (Fin d ⊕ Fin d) ((Fin m ⊕ Fin m) × Fin d))
-  let joinMat (Y : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ) (r : Fin d ⊕ Fin d → ℝ) :
-      Matrix (Fin (m + 1) ⊕ Fin (m + 1)) (Fin d) ℝ :=
-    Matrix.of fun row col ↦ Sum.casesOn row
-      (fun a ↦ Fin.lastCases (r (Sum.inl col)) (fun a₀ ↦ Y (Sum.inl a₀) col) a)
-      (fun a ↦ Fin.lastCases (r (Sum.inr col)) (fun a₀ ↦ Y (Sum.inr a₀) col) a)
-  have he_eval : ∀ Y r Q, MvPolynomial.eval (fun p ↦ joinMat Y r p.1 p.2) Q =
-      MvPolynomial.eval r (MvPolynomial.map (MvPolynomial.eval fun p ↦ Y p.1 p.2) (e Q)) := by
-    intro Y r Q
-    have hφ : MvPolynomial.aeval (fun p ↦ joinMat Y r p.1 p.2) = (MvPolynomial.aeval r).comp
-        ((MvPolynomial.mapAlgHom (MvPolynomial.aeval fun p ↦ Y p.1 p.2)).comp e.toAlgHom) := by
-      apply MvPolynomial.algHom_ext; rintro ⟨a | a, i⟩ <;>
-        exact Fin.lastCases (by simp [e, splitSympEquiv, joinMat])
-          (fun _ ↦ by simp [e, splitSympEquiv, joinMat]) a
-    simpa [MvPolynomial.aeval_def] using AlgHom.congr_fun hφ Q
-  have hbal : ∀ β ∈ (e P).support,
-      (∑ i : Fin d, β (Sum.inl i)) = ∑ j : Fin d, β (Sum.inr j) := fun β hβ ↦ by
-    by_contra hne
-    refine (MvPolynomial.mem_support_iff.mp hβ) (MvPolynomial.funext fun y ↦ ?_)
-    let Y : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ := Matrix.of fun a i ↦ y (a, i)
-    let t₂ : ℝˣ := Units.mk0 2 two_ne_zero
-    let sc : Fin d ⊕ Fin d → ℝ := Sum.elim (fun _ ↦ (2 : ℝ)) (fun _ ↦ (2⁻¹ : ℝ))
-    have hpoly : MvPolynomial.aeval
-          (fun i : Fin d ⊕ Fin d ↦ sc i • (MvPolynomial.X i : MvPolynomial (Fin d ⊕ Fin d) ℝ))
-          (MvPolynomial.map (MvPolynomial.eval fun p ↦ Y p.1 p.2) (e P)) =
-        MvPolynomial.map (MvPolynomial.eval fun p ↦ Y p.1 p.2) (e P) := by
-      apply MvPolynomial.funext; intro r
-      have hscale : (hyperbolicScale m t₂).1 * joinMat Y r = joinMat Y (fun i ↦ sc i * r i) := by
-        ext row col
-        rcases row with a | a <;> refine Fin.lastCases ?_ (fun a₀ ↦ ?_) a <;>
-          simp [hyperbolicScale, joinMat, liftBlock, t₂, sc, Matrix.mul_apply, Matrix.one_apply,
-            Fintype.sum_sum_type, Fin.sum_univ_castSucc]
-      have h1 := hinv (hyperbolicScale m t₂) (joinMat Y r)
-      rw [hscale, he_eval Y (fun i ↦ sc i * r i) P, he_eval Y r P] at h1
-      have hc : (MvPolynomial.aeval r).comp (MvPolynomial.aeval fun i : Fin d ⊕ Fin d ↦
-          sc i • (MvPolynomial.X i : MvPolynomial (Fin d ⊕ Fin d) ℝ)) =
-          MvPolynomial.aeval (fun i ↦ sc i * r i) := by
-        apply MvPolynomial.algHom_ext; intro i; simp
-      change MvPolynomial.aeval r _ = _; rw [← AlgHom.comp_apply, hc]
-      simpa [MvPolynomial.aeval_def] using h1
-    have hEq := congrArg (fun q : MvPolynomial (Fin d ⊕ Fin d) ℝ ↦ q.coeff β) hpoly
-    rw [coeff_aeval_scale, MvPolynomial.coeff_map,
-      show (fun p : (Fin m ⊕ Fin m) × Fin d ↦ Y p.1 p.2) = y from rfl,
-      Fintype.prod_sum_type] at hEq
-    simp only [sc, Sum.elim_inl, Sum.elim_inr, Finset.prod_pow_eq_pow_sum] at hEq
-    rw [map_zero]; by_contra hval
-    have hmul1 : (2 : ℝ) ^ (∑ i, β (Sum.inl i)) * (2⁻¹ : ℝ) ^ (∑ j, β (Sum.inr j)) = 1 :=
-      mul_right_cancel₀ hval (hEq.trans (one_mul _).symm)
-    have hpow_eq : (2 : ℝ) ^ (∑ i, β (Sum.inl i)) = (2 : ℝ) ^ (∑ j, β (Sum.inr j)) := by
-      calc (2 : ℝ) ^ (∑ i, β (Sum.inl i))
-          = (2 : ℝ) ^ (∑ i, β (Sum.inl i)) *
-              ((2⁻¹ : ℝ) ^ (∑ j, β (Sum.inr j)) * (2 : ℝ) ^ (∑ j, β (Sum.inr j))) := by
-            rw [← mul_pow]; norm_num
-        _ = (2 : ℝ) ^ (∑ j, β (Sum.inr j)) := by rw [← mul_assoc, hmul1, one_mul]
-    rcases lt_trichotomy (∑ i, β (Sum.inl i)) (∑ j, β (Sum.inr j)) with hlt | heq | hgt
-    · linarith [pow_lt_pow_right₀ (by norm_num : (1 : ℝ) < 2) hlt]
-    · exact hne heq
-    · linarith [pow_lt_pow_right₀ (by norm_num : (1 : ℝ) < 2) hgt]
-  have hcoeff_mem : ∀ β ∈ (e P).support, (e P).coeff β ∈ symplecticGramSubalgebra m d :=
-    fun β _ ↦ ih ((e P).coeff β) fun g₀ Y ↦ by
-      have hpoly : MvPolynomial.map (MvPolynomial.eval fun p ↦ (g₀.1 * Y) p.1 p.2) (e P) =
-          MvPolynomial.map (MvPolynomial.eval fun p ↦ Y p.1 p.2) (e P) := by
-        apply MvPolynomial.funext; intro r
-        have hlift : (liftSymp g₀).1 * joinMat Y r = joinMat (g₀.1 * Y) r := by
-          ext row col; rcases row with a | a <;> refine Fin.lastCases ?_ (fun a₀ ↦ ?_) a
-          · simp [liftSymp, joinMat, liftBlock, Matrix.mul_apply, Fintype.sum_sum_type,
-              Fin.sum_univ_castSucc]
-          · simp [liftSymp, joinMat, liftBlock, Matrix.mul_apply, Fintype.sum_sum_type,
-              Fin.sum_univ_castSucc, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂]
-          · simp [liftSymp, joinMat, liftBlock, Matrix.mul_apply, Fintype.sum_sum_type,
-              Fin.sum_univ_castSucc]
-          · simp [liftSymp, joinMat, liftBlock, Matrix.mul_apply, Fintype.sum_sum_type,
-              Fin.sum_univ_castSucc, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂]
-        have h1 := hinv (liftSymp g₀) (joinMat Y r)
-        rwa [hlift, he_eval (g₀.1 * Y) r P, he_eval Y r P] at h1
-      simpa only [MvPolynomial.coeff_map] using
-        congrArg (fun q : MvPolynomial (Fin d ⊕ Fin d) ℝ ↦ q.coeff β) hpoly
-  let liftTop : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ →ₐ[ℝ]
-      MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ :=
-    MvPolynomial.rename fun p ↦ (Sum.map Fin.castSucc Fin.castSucc p.1, p.2)
-  have he_symm_C : ∀ Q, e.symm (MvPolynomial.C Q) = liftTop Q := fun Q ↦
-    e.symm_apply_eq.mpr <| by
-      have hhom : e.toAlgHom.comp liftTop =
-          IsScalarTower.toAlgHom ℝ (MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ)
-            (MvPolynomial (Fin d ⊕ Fin d) (MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ)) := by
-        apply MvPolynomial.algHom_ext; rintro ⟨a | a, i⟩ <;>
-          simp [e, liftTop, splitSympEquiv, MvPolynomial.algebraMap_eq]
-      simpa [MvPolynomial.algebraMap_eq] using (AlgHom.congr_fun hhom Q).symm
-  let balSpan := Submodule.span ℝ
-    { f : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ |
-      ∃ (a : MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ)
-        (p : ℕ) (l₁ l₂ : List (Fin d)),
-        a ∈ symplecticGramSubalgebra (m + 1) d ∧ l₁.length = p ∧ l₂.length = p ∧
-        f = a * (l₁.map fun i ↦ MvPolynomial.X (Sum.inl (Fin.last m), i)).prod *
-          (l₂.map fun j ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)).prod }
-  have hbal_mul : ∀ {f g}, f ∈ balSpan → g ∈ balSpan → f * g ∈ balSpan := fun hf hg ↦
-    Submodule.span_induction
-      (by rintro _ ⟨a₁, p₁, l₁, l₂, ha₁, hl₁, hl₂, rfl⟩
-          exact Submodule.span_induction
-            (by rintro _ ⟨a₂, p₂, l₁', l₂', ha₂, hl₁', hl₂', rfl⟩
-                exact Submodule.subset_span ⟨a₁ * a₂, p₁ + p₂, l₁ ++ l₁', l₂ ++ l₂',
-                  (symplecticGramSubalgebra (m + 1) d).mul_mem ha₁ ha₂,
-                  by simp [hl₁, hl₁'], by simp [hl₂, hl₂'],
-                  by simp only [List.map_append, List.prod_append]; ring⟩)
-            (by simp) (fun _ _ _ _ hx hy ↦ by rw [mul_add]; exact Submodule.add_mem _ hx hy)
-            (fun _ _ _ hx ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ _ hx) hg)
-      (by simp) (fun _ _ _ _ hx hy ↦ by rw [add_mul]; exact Submodule.add_mem _ hx hy)
-      (fun _ _ _ hx ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ _ hx) hf
-  have hlift_bal : ∀ {Q}, Q ∈ symplecticGramSubalgebra m d → liftTop Q ∈ balSpan := fun hQ ↦
-    Algebra.adjoin_induction
-      (by rintro _ ⟨⟨i, j⟩, rfl⟩
-          rw [show liftTop (symplecticGramPoly m d i j) = symplecticGramPoly (m + 1) d i j +
-              (-1) * MvPolynomial.X (Sum.inl (Fin.last m), j) *
-                MvPolynomial.X (Sum.inr (Fin.last m), i) +
-              1 * MvPolynomial.X (Sum.inl (Fin.last m), i) *
-                MvPolynomial.X (Sum.inr (Fin.last m), j) by
-            simp only [liftTop, symplecticGramPoly_eq_sum, map_sum, map_sub, map_mul,
-              MvPolynomial.rename_X, Sum.map_inl, Sum.map_inr]
-            rw [Fin.sum_univ_castSucc]; ring]
-          refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
-          · exact Submodule.subset_span ⟨symplecticGramPoly (m + 1) d i j, 0, [], [],
-              symplecticGramPoly_mem_symplecticGramSubalgebra (m + 1) d i j, rfl, rfl, by simp⟩
-          · exact Submodule.subset_span ⟨-1, 1, [j], [i],
-              Subalgebra.neg_mem _ (symplecticGramSubalgebra (m + 1) d).one_mem,
-              by simp, by simp, by simp⟩
-          · exact Submodule.subset_span ⟨1, 1, [i], [j],
-              (symplecticGramSubalgebra (m + 1) d).one_mem, by simp, by simp, by simp⟩)
-      (fun r ↦ by
-        rw [AlgHom.commutes]
-        exact Submodule.subset_span ⟨algebraMap ℝ _ r, 0, [], [],
-          (symplecticGramSubalgebra (m + 1) d).algebraMap_mem r, rfl, rfl, by simp⟩)
-      (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact Submodule.add_mem _ hx hy)
-      (fun _ _ _ _ hx hy ↦ by rw [map_mul]; exact hbal_mul hx hy) hQ
-  have hsum : P = ∑ β ∈ (e P).support, liftTop ((e P).coeff β) * MvPolynomial.aeval
-      (Sum.elim (fun i : Fin d ↦ (MvPolynomial.X (Sum.inl (Fin.last m), i) :
-          MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ))
-        (fun j : Fin d ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)))
-      (MvPolynomial.monomial β (1 : ℝ)) := by
-    conv_lhs => rw [← e.symm_apply_apply P, MvPolynomial.as_sum (e P), map_sum]
-    refine Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [show MvPolynomial.monomial β ((e P).coeff β) =
-        MvPolynomial.C ((e P).coeff β) * MvPolynomial.monomial β 1 by
-      rw [MvPolynomial.C_mul_monomial, mul_one], map_mul, he_symm_C]
-    congr 1
-    have haeval : e.symm.toAlgHom.comp (MvPolynomial.mapAlgHom (Algebra.ofId ℝ _)) =
-        MvPolynomial.aeval (Sum.elim (fun i : Fin d ↦ (MvPolynomial.X (Sum.inl (Fin.last m), i) :
-            MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ))
-          (fun j : Fin d ↦ MvPolynomial.X (Sum.inr (Fin.last m), j))) := by
-      apply MvPolynomial.algHom_ext; rintro (i | j)
-      · simp [show e.symm (MvPolynomial.X (Sum.inl i)) =
-          MvPolynomial.X (Sum.inl (Fin.last m), i) from e.injective (by simp [e, splitSympEquiv])]
-      · simp [show e.symm (MvPolynomial.X (Sum.inr j)) =
-          MvPolynomial.X (Sum.inr (Fin.last m), j) from e.injective (by simp [e, splitSympEquiv])]
-    simpa using AlgHom.congr_fun haeval (MvPolynomial.monomial β (1 : ℝ))
-  rw [hsum]
-  refine Submodule.sum_mem _ fun β hβ ↦ hbal_mul (hlift_bal (hcoeff_mem β hβ)) ?_
-  obtain ⟨p, l₁, l₂, hl₁, hl₂, hprod⟩ := exists_list_pair_monomial (m := m) (hbal β hβ)
-  rw [hprod]
-  exact Submodule.subset_span ⟨1, p, l₁, l₂, (symplecticGramSubalgebra (m + 1) d).one_mem,
-    hl₁, hl₂, by simp⟩
-
-private lemma mem_symplecticGramSubalgebra_of_symplecticGroup_invariant (m d : ℕ) :
-    ∀ P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ,
-      (∀ (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ),
-        MvPolynomial.eval (fun p ↦ (g.1 * X) p.1 p.2) P =
-          MvPolynomial.eval (fun p ↦ X p.1 p.2) P) →
-      P ∈ symplecticGramSubalgebra m d := by
-  induction m with
-  | zero =>
-    intro P _
-    have hP : P = MvPolynomial.C (P.coeff 0) := by
-      conv_lhs => rw [MvPolynomial.as_sum P]
-      by_cases h0 : (0 : ((Fin 0 ⊕ Fin 0) × Fin d) →₀ ℕ) ∈ P.support
-      · rw [Finset.sum_eq_single 0 (fun b _ hb ↦ absurd (Subsingleton.elim b 0) hb)
-          (fun h ↦ absurd h0 h)]; simp [MvPolynomial.monomial_zero']
-      · rw [MvPolynomial.notMem_support_iff.mp h0, map_zero]
-        exact Finset.sum_eq_zero fun b hb ↦ absurd (Subsingleton.elim b 0 ▸ hb) h0
-    rw [hP, ← MvPolynomial.algebraMap_eq]
-    exact (symplecticGramSubalgebra 0 d).algebraMap_mem _
-  | succ m ih =>
-    classical
-    intro P hinv
-    obtain ⟨K, c, g, hg⟩ := Submodule.mem_span_set'.mp (mem_balancedSpan_of_ih ih hinv)
-    choose a0 p l₁ l₂ ha0 hl₁ hl₂ hgeq using fun t : Fin K ↦ (g t).2
-    let a : Fin K → MvPolynomial ((Fin (m + 1) ⊕ Fin (m + 1)) × Fin d) ℝ := fun t ↦ c t • a0 t
-    have hP_repr : P = ∑ t : Fin K, a t *
-        ((l₁ t).map fun i ↦ MvPolynomial.X (Sum.inl (Fin.last m), i)).prod *
-        ((l₂ t).map fun j ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)).prod := by
-      rw [← hg]; exact Finset.sum_congr rfl fun t _ ↦ by simp only [a, hgeq, smul_mul_assoc]
-    have ha : ∀ t : Fin K, a t ∈ symplecticGramSubalgebra (m + 1) d :=
-      fun t ↦ (symplecticGramSubalgebra (m + 1) d).smul_mem (ha0 t) _
-    let N : ℕ := Finset.univ.sup p
-    refine formalBilinearLaplacian_step (a := a) (p := p) (l₁ := l₁) (l₂ := l₂) (N := N)
-      (fun t ↦ ⟨ha t, hl₁ t, hl₂ t, Finset.le_sup (f := p) (Finset.mem_univ t)⟩) ?_
-    let α := Fin (m + 1) ⊕ Fin (m + 1)
-    apply MvPolynomial.ext; intro β; apply MvPolynomial.funext; intro x
-    let X : Matrix α (Fin d) ℝ := Matrix.of fun row col ↦ x (row, col)
-    let evX : MvPolynomial (α × Fin d) ℝ →+* ℝ := MvPolynomial.eval fun q ↦ X q.1 q.2
-    let q₀ : MvPolynomial (α ⊕ α) ℝ :=
-      ∑ c : α, MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)
-    let fL : MvPolynomial (α ⊕ α) ℝ := MvPolynomial.map evX
-      (MvPolynomial.C P * (∑ c : α, MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)) ^ N)
-    let fR : MvPolynomial (α ⊕ α) ℝ := MvPolynomial.map evX (∑ t : Fin K, MvPolynomial.C (a t) *
-      (∑ c : α, MvPolynomial.X (Sum.inl c) * MvPolynomial.X (Sum.inr c)) ^ (N - p t) *
-      ((l₁ t).map (sympLinForm₁ m d)).prod * ((l₂ t).map (sympLinForm₂ m d)).prod)
-    have hpoly_yw : fL = fR := by
-      have hmul_zero : (fL - fR) * q₀ = 0 := by
-        apply MvPolynomial.funext; intro z
-        let y : α → ℝ := fun c ↦ z (Sum.inl c)
-        let w : α → ℝ := fun c ↦ z (Sum.inr c)
-        have hz : Sum.elim y w = z := by ext (c | c) <;> rfl
-        have hq₀ : MvPolynomial.eval z q₀ = dotProduct y w := by simp [q₀, y, w, dotProduct]
-        rw [map_mul, map_sub, hq₀, map_zero]
-        by_cases hs : dotProduct y w = 0
-        · simp [hs]
-        · suffices MvPolynomial.eval (Sum.elim y w) fL = MvPolynomial.eval (Sum.elim y w) fR by
-            rw [← hz, this, sub_self, zero_mul]
-          obtain ⟨gₛ, hg₁, hg₂⟩ := exists_symplecticGroup_last_rows hs
-          have hev₁ : ∀ ls : List (Fin d), MvPolynomial.eval (Sum.elim y w)
-              (MvPolynomial.map evX (ls.map (sympLinForm₁ m d)).prod) =
-              MvPolynomial.eval (fun q ↦ (gₛ.1 * X) q.1 q.2)
-                (ls.map fun i ↦ MvPolynomial.X (Sum.inl (Fin.last m), i)).prod := fun ls ↦ by
-            induction ls with
-            | nil => simp
-            | cons i ls ih =>
-              rw [List.map_cons, List.prod_cons, map_mul, map_mul, ih, List.map_cons,
-                List.prod_cons, map_mul, MvPolynomial.eval_X]; congr 1
-              simp only [sympLinForm₁, evX, map_sum, map_mul, MvPolynomial.map_C,
-                MvPolynomial.map_X, MvPolynomial.eval_C, MvPolynomial.eval_X, Sum.elim_inl,
-                Matrix.mul_apply, hg₁, Matrix.mulVec, dotProduct, Finset.sum_mul]
-              rw [Finset.sum_comm]
-              exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-          have hev₂ : ∀ ls : List (Fin d),
-              ((dotProduct y w)⁻¹) ^ ls.length * MvPolynomial.eval (Sum.elim y w)
-                (MvPolynomial.map evX (ls.map (sympLinForm₂ m d)).prod) =
-              MvPolynomial.eval (fun q ↦ (gₛ.1 * X) q.1 q.2)
-                (ls.map fun j ↦ MvPolynomial.X (Sum.inr (Fin.last m), j)).prod := fun ls ↦ by
-            induction ls with
-            | nil => simp
-            | cons j ls ih =>
-              rw [List.map_cons, List.prod_cons, List.length_cons, pow_succ', map_mul, map_mul,
-                List.map_cons, List.prod_cons, map_mul, MvPolynomial.eval_X, ← ih]
-              have hj : (dotProduct y w)⁻¹ * MvPolynomial.eval (Sum.elim y w)
-                  (MvPolynomial.map evX (sympLinForm₂ m d j)) =
-                  (gₛ.1 * X) (Sum.inr (Fin.last m)) j := by
-                simp only [sympLinForm₂, evX, map_sum, map_mul, map_neg, MvPolynomial.map_C,
-                  MvPolynomial.map_X, MvPolynomial.eval_C, MvPolynomial.eval_X, Sum.elim_inr,
-                  Matrix.mul_apply, hg₂, Finset.mul_sum]
-                exact Finset.sum_congr rfl fun _ _ ↦ by ring
-              calc (dotProduct y w)⁻¹ * ((dotProduct y w)⁻¹) ^ ls.length *
-                    (MvPolynomial.eval (Sum.elim y w) (MvPolynomial.map evX (sympLinForm₂ m d j)) *
-                      MvPolynomial.eval (Sum.elim y w)
-                        (MvPolynomial.map evX (ls.map (sympLinForm₂ m d)).prod))
-                  = ((dotProduct y w)⁻¹ * MvPolynomial.eval (Sum.elim y w)
-                      (MvPolynomial.map evX (sympLinForm₂ m d j))) *
-                    (((dotProduct y w)⁻¹) ^ ls.length * MvPolynomial.eval (Sum.elim y w)
-                      (MvPolynomial.map evX (ls.map (sympLinForm₂ m d)).prod)) := by ring
-                _ = _ := by rw [hj]
-          simp only [fL, fR, map_mul, map_pow, map_sum, MvPolynomial.map_C, MvPolynomial.eval_C,
-            MvPolynomial.map_X, MvPolynomial.eval_X, Sum.elim_inl, Sum.elim_inr,
-            show ∑ x : α, y x * w x = dotProduct y w from rfl]
-          rw [show evX P = MvPolynomial.eval (fun q ↦ (gₛ.1 * X) q.1 q.2) P from
-              (hinv gₛ X).symm, hP_repr, map_sum, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun t _ ↦ ?_
-          rw [map_mul, map_mul,
-            eval_symplecticGroup_of_mem_symplecticGramSubalgebra (ha t) gₛ X, ← hev₁ (l₁ t),
-            ← hev₂ (l₂ t), hl₂ t]
-          dsimp only [evX]
-          have hle : p t ≤ N := Finset.le_sup (f := p) (Finset.mem_univ t)
-          have hspow : ((dotProduct y w)⁻¹) ^ p t * (dotProduct y w) ^ N =
-              (dotProduct y w) ^ (N - p t) := by
-            conv_lhs => rw [(Nat.add_sub_cancel' hle).symm]
-            rw [pow_add, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hs, one_pow, one_mul]
-          calc evX (a t) * MvPolynomial.eval (Sum.elim y w)
-                (MvPolynomial.map evX ((l₁ t).map (sympLinForm₁ m d)).prod) *
-                (((dotProduct y w)⁻¹) ^ p t * MvPolynomial.eval (Sum.elim y w)
-                  (MvPolynomial.map evX ((l₂ t).map (sympLinForm₂ m d)).prod)) *
-                (dotProduct y w) ^ N
-              = evX (a t) * (((dotProduct y w)⁻¹) ^ p t * (dotProduct y w) ^ N) *
-                MvPolynomial.eval (Sum.elim y w)
-                  (MvPolynomial.map evX ((l₁ t).map (sympLinForm₁ m d)).prod) *
-                MvPolynomial.eval (Sum.elim y w)
-                  (MvPolynomial.map evX ((l₂ t).map (sympLinForm₂ m d)).prod) := by ring
-            _ = _ := by rw [hspow]
-      have hq₀_ne : q₀ ≠ 0 := by
-        intro h0
-        have hev := congrArg (MvPolynomial.eval fun _ : α ⊕ α ↦ (1 : ℝ)) h0
-        simp only [q₀, map_sum, map_mul, MvPolynomial.eval_X, mul_one, Finset.sum_const,
-          Finset.card_univ, nsmul_eq_mul, map_zero] at hev
-        have hpos : (0 : ℝ) < (Fintype.card α : ℝ) := by
-          exact_mod_cast (show 0 < Fintype.card α by simp [α])
-        linarith
-      exact sub_eq_zero.mp ((mul_eq_zero.mp hmul_zero).resolve_right hq₀_ne)
-    simpa only [fL, fR, MvPolynomial.coeff_map, evX,
-      show (fun q : α × Fin d ↦ X q.1 q.2) = x from rfl] using
-      congrArg (fun q : MvPolynomial (α ⊕ α) ℝ ↦ q.coeff β) hpoly_yw
+      Algebra.adjoin ℝ { q | ∃ i j : Fin d, i < j ∧ q = symplecticGramPoly m d i j } :=
+  PaperLib.Matrix.symplecticGramSubalgebra_eq_adjoin_lt ℝ m d
 
 /-- **First Fundamental Theorem of Invariant Theory for `Sp(2m, ℝ)` (algebraic form)**:
 a polynomial `P` in the entries of a `2m × d` real matrix belongs to
@@ -1303,9 +1339,8 @@ theorem mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant (m d : ℕ)
       ∀ (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ),
         MvPolynomial.eval (fun p ↦
             ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) p.1 p.2) P =
-          MvPolynomial.eval (fun p ↦ X p.1 p.2) P := by
-  exact ⟨fun hP g X ↦ eval_symplecticGroup_of_mem_symplecticGramSubalgebra hP g X,
-    mem_symplecticGramSubalgebra_of_symplecticGroup_invariant m d P⟩
+          MvPolynomial.eval (fun p ↦ X p.1 p.2) P :=
+  PaperLib.Matrix.mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant m d P
 
 /-- **First Fundamental Theorem of Invariant Theory for `Sp(2m, ℝ)` (function form)**:
 a real-valued function `F` on `Matrix (Fin m ⊕ Fin m) (Fin d) ℝ` is a polynomial in the entries
@@ -1321,25 +1356,8 @@ theorem exists_mvPolynomial_symplecticGram_iff (m d : ℕ)
       ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ,
         F X = MvPolynomial.eval (fun p ↦ X p.1 p.2) P) ∧
     (∀ (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ),
-      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) = F X) := by
-  have heval_comp (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ) (Q : MvPolynomial (Fin d × Fin d) ℝ) :
-      MvPolynomial.eval (fun p ↦ X p.1 p.2)
-          (MvPolynomial.aeval (fun p : Fin d × Fin d ↦ symplecticGramPoly m d p.1 p.2) Q) =
-        MvPolynomial.eval (fun p : Fin d × Fin d ↦ (Xᵀ * Matrix.J (Fin m) ℝ * X) p.1 p.2) Q := by
-    have hcomp : (MvPolynomial.aeval (fun p ↦ X p.1 p.2)).comp
-        (MvPolynomial.aeval (fun p : Fin d × Fin d ↦ symplecticGramPoly m d p.1 p.2)) =
-        MvPolynomial.aeval (fun p : Fin d × Fin d ↦ (Xᵀ * Matrix.J (Fin m) ℝ * X) p.1 p.2) := by
-      apply MvPolynomial.algHom_ext; rintro ⟨i, j⟩; simp [MvPolynomial.aeval_def]
-    simpa [MvPolynomial.aeval_def] using AlgHom.congr_fun hcomp Q
-  refine ⟨fun ⟨Q, hQ⟩ ↦ ⟨⟨_, fun X ↦ (hQ X).trans (heval_comp X Q).symm⟩, fun g X ↦ ?_⟩, ?_⟩
-  · rw [hQ, hQ, transpose_mul_J_mul_symplectic]
-  · rintro ⟨⟨P, hP⟩, hinv⟩
-    have hP_mem : P ∈ symplecticGramSubalgebra m d :=
-      (mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant m d P).mpr fun g X ↦ by
-        rw [← hP, ← hP, hinv]
-    rw [symplecticGramSubalgebra_def, Algebra.adjoin_range_eq_range_aeval] at hP_mem
-    rcases hP_mem with ⟨Q, hQ⟩
-    exact ⟨Q, fun X ↦ by rw [hP X, ← hQ]; exact heval_comp X Q⟩
+      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) = F X) :=
+  PaperLib.Matrix.exists_mvPolynomial_symplecticGram_iff m d F
 
 /-- **Strict upper-triangular function form of the symplectic First Fundamental Theorem**:
 `Sp(2m, ℝ)`-invariant polynomial functions on `Matrix (Fin m ⊕ Fin m) (Fin d) ℝ` are polynomials
@@ -1350,39 +1368,13 @@ theorem exists_mvPolynomial_symplecticGram_lt_iff (m d : ℕ)
       ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ,
         F X = MvPolynomial.eval
           (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
-            (Xᵀ * Matrix.J (Fin m) ℝ * X) p.1.1 p.1.2) Q) ↔
+            (Xᵀ * Matrix.J (Fin m) ℝ * X) p.val.1 p.val.2) Q) ↔
     (∃ P : MvPolynomial ((Fin m ⊕ Fin m) × Fin d) ℝ,
       ∀ X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ,
         F X = MvPolynomial.eval (fun p ↦ X p.1 p.2) P) ∧
     (∀ (g : Matrix.symplecticGroup (Fin m) ℝ) (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ),
-      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) = F X) := by
-  have heval_comp (X : Matrix (Fin m ⊕ Fin m) (Fin d) ℝ)
-      (Q : MvPolynomial { p : Fin d × Fin d // p.1 < p.2 } ℝ) :
-      MvPolynomial.eval (fun p ↦ X p.1 p.2) (MvPolynomial.aeval
-          (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦ symplecticGramPoly m d p.1.1 p.1.2) Q) =
-        MvPolynomial.eval (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
-          (Xᵀ * Matrix.J (Fin m) ℝ * X) p.1.1 p.1.2) Q := by
-    have hcomp : (MvPolynomial.aeval (fun p ↦ X p.1 p.2)).comp (MvPolynomial.aeval
-        (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦ symplecticGramPoly m d p.1.1 p.1.2)) =
-        MvPolynomial.aeval (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
-          (Xᵀ * Matrix.J (Fin m) ℝ * X) p.1.1 p.1.2) := by
-      apply MvPolynomial.algHom_ext; rintro ⟨⟨i, j⟩, _⟩; simp [MvPolynomial.aeval_def]
-    simpa [MvPolynomial.aeval_def] using AlgHom.congr_fun hcomp Q
-  refine ⟨fun ⟨Q, hQ⟩ ↦ ⟨⟨_, fun X ↦ (hQ X).trans (heval_comp X Q).symm⟩, fun g X ↦ ?_⟩, ?_⟩
-  · rw [hQ, hQ, transpose_mul_J_mul_symplectic]
-  · rintro ⟨⟨P, hP⟩, hinv⟩
-    have hP_mem : P ∈ symplecticGramSubalgebra m d :=
-      (mem_symplecticGramSubalgebra_iff_symplecticGroup_invariant m d P).mpr fun g X ↦ by
-        rw [← hP, ← hP, hinv]
-    have hrange : { q | ∃ i j : Fin d, i < j ∧ q = symplecticGramPoly m d i j } =
-        Set.range (fun p : { p : Fin d × Fin d // p.1 < p.2 } ↦
-          symplecticGramPoly m d p.1.1 p.1.2) := by
-      ext q; exact ⟨fun ⟨i, j, h, hq⟩ ↦ ⟨⟨(i, j), h⟩, hq.symm⟩,
-        fun ⟨⟨⟨i, j⟩, h⟩, hq⟩ ↦ ⟨i, j, h, hq.symm⟩⟩
-    rw [symplecticGramSubalgebra_eq_adjoin_lt, hrange, Algebra.adjoin_range_eq_range_aeval]
-      at hP_mem
-    rcases hP_mem with ⟨Q, hQ⟩
-    exact ⟨Q, fun X ↦ by rw [hP X, ← hQ]; exact heval_comp X Q⟩
+      F ((g : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℝ) * X) = F X) :=
+  PaperLib.Matrix.exists_mvPolynomial_symplecticGram_lt_iff m d F
 
 /-- **Sharpness witness (Euclidean vs. symplectic Gram invariants)**: the Euclidean inner-product
 polynomial `X ↦ ∑ a, X a 0 * X a 1` on `Matrix (Fin 1 ⊕ Fin 1) (Fin 2) ℝ` is a polynomial in the
@@ -1418,6 +1410,6 @@ theorem exists_euclidean_gram_not_symplecticGroup_invariant :
     ⟨∑ a : Fin 1 ⊕ Fin 1, MvPolynomial.X (a, 0) * MvPolynomial.X (a, 1), fun X ↦ by simp [F]⟩,
     hnot_inv, fun hQ ↦ hnot_inv ((exists_mvPolynomial_symplecticGram_iff 1 2 F).mp hQ).2⟩
 
-end SymplecticFFT
+end RealSymplecticFFT
 
 end Matrix

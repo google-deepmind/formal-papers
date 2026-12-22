@@ -43,6 +43,12 @@ most `k` edges incident to each vertex `v`. The **interval coloring impropriety*
   `SimpleGraph.intervalColoringImpropriety_le_two_of_maxDegree_le_three`: Casselgren--Petrosyan
   classification `μ_int(G) = i` for regular graphs of Class `i ∈ {1, 2}`, plus `Δ(G) ≤ 3` bound.
 - Benchmark witnesses on `K₂`, `K₃`, and `⊥ : SimpleGraph (Fin 2)`.
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

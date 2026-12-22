@@ -34,6 +34,12 @@ Levendorskii–Guay relations determines a unique complex algebra homomorphism
   `Yangian.liftSl2FromLow_sl2H_zero`, `Yangian.liftSl2FromLow_sl2E_one`,
   `Yangian.liftSl2FromLow_sl2F_one`, `Yangian.liftSl2FromLow_sl2H_one`:
   `simp` evaluation formulas on degree-$0$ and degree-$1$ generators.
+
+## References
+
+* Yikun Zhou, Yilan Tan, Limeng Xia, *Simple weight modules for Yangian
+  $\operatorname{Y}(\mathfrak{sl}_{2})$*, arXiv:2207.04432 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

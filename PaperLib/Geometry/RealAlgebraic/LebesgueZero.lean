@@ -7,6 +7,7 @@ public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 
 import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 
@@ -17,25 +18,25 @@ This module develops three foundational results in real algebraic and semialgebr
 finite coordinate spaces `σ → ℝ` and matrix spaces `Matrix m n ℝ`:
 
 1. **Lebesgue measure zero and open-set density of nonzero polynomial zero loci**
-   (`MvPolynomial.volume_setOf_eval_eq_zero`, `MvPolynomial.ae_eval_ne_zero`,
+   (`MvPolynomial.ae_eval_ne_zero`, `MvPolynomial.volume_curried_setOf_eval_eq_zero`,
    `MvPolynomial.volume_matrix_setOf_eval_eq_zero`, `MvPolynomial.ae_matrix_eval_ne_zero`,
    `MvPolynomial.volume_inter_setOf_eval_eq_zero`,
    `MvPolynomial.isOpen_sdiff_setOf_eval_eq_zero`,
    `MvPolynomial.nonempty_sdiff_setOf_eval_eq_zero`):
-   every nonzero polynomial `p : MvPolynomial σ ℝ` on a finite coordinate space (`[Fintype σ]`) cuts
-   out a closed Lebesgue-null hypersurface `{x : σ → ℝ | eval x p = 0}`, and similarly on
-   `Matrix m n ℝ` (`[Fintype m] [Fintype n]`) via `Function.uncurry`. Consequently, for any nonempty
-   open subset `U ⊆ σ → ℝ` and any polynomial `p` taking at least one nonzero value, `U \ {p = 0}`
-   is open and nonempty while `U ∩ {p = 0}` has zero Lebesgue measure.
-2. **Generic determinant polynomial, rank-minor characterizations, and determinantal loci**
-   (`Matrix.detMvPolynomial`, `Matrix.detMvPolynomial_def`, `Matrix.eval_detMvPolynomial`,
-   `Matrix.aeval_detMvPolynomial`, `Matrix.detMvPolynomial_ne_zero`,
-   `Matrix.rank_lt_iff_forall_submatrix_det_eq_zero`,
+   building on `MvPolynomial.volume_setOfPred_eval_eq_zero`, every nonzero polynomial
+   `p : MvPolynomial σ ℝ` on a finite coordinate space (`[Fintype σ]`) is almost everywhere nonzero,
+   and similarly on curried arrays `m → n → ℝ` and `Matrix m n ℝ` (`[Fintype m] [Fintype n]`) via
+   `Function.uncurry`. Consequently, for any nonempty open subset `U ⊆ σ → ℝ` and any polynomial
+   `p` taking at least one nonzero value, `U \ {p = 0}` is open and nonempty while `U ∩ {p = 0}`
+   has zero Lebesgue measure.
+2. **Unrestricted-index rank-minor characterizations and determinantal loci**
+   (`Matrix.rank_lt_iff_forall_submatrix_det_eq_zero`,
    `Matrix.le_rank_iff_exists_submatrix_det_ne_zero`,
+   `Matrix.rank_le_iff_forall_submatrix_det_eq_zero_of_fun`,
    `Matrix.zeroLocus_determinantalIdeal_eq_setOf_rank_lt`,
    `Matrix.isAlgebraicSet_setOf_rank_lt`, `Matrix.isSemialgebraic_setOf_rank_lt`,
    `Matrix.isSemialgebraic_setOf_le_rank`, `Matrix.isSemialgebraic_setOf_card_le_rank`):
-   over any field `K` and finite index types `[Finite m] [Fintype n]`, `A.rank < k` holds if and
+   over any field `K` and finite index types `[Finite m] [Finite n]`, `A.rank < k` holds if and
    only if all `k × k` minors `(A.submatrix r c).det` (`r : Fin k → m`, `c : Fin k → n`) vanish;
    hence `{A : m × n → K | (Matrix.of (Function.curry A)).rank < k}` equals the zero locus of
    `MvPolynomial.determinantalIdeal K m n (Fin k)` and is an affine algebraic set, while over a
@@ -54,18 +55,16 @@ finite coordinate spaces `σ → ℝ` and matrix spaces `Matrix m n ℝ`:
 
 ## Main declarations
 
-- `MvPolynomial.volume_setOf_eval_eq_zero`, `MvPolynomial.ae_eval_ne_zero`,
+- `MvPolynomial.ae_eval_ne_zero`, `MvPolynomial.volume_curried_setOf_eval_eq_zero`,
   `MvPolynomial.volume_matrix_setOf_eval_eq_zero`, `MvPolynomial.ae_matrix_eval_ne_zero`:
-  Lebesgue nullity and almost-everywhere nonvanishing of nonzero polynomial zero loci on `σ → ℝ` and
-  `Matrix m n ℝ`.
+  Lebesgue nullity on curried arrays and `Matrix m n ℝ`, and almost-everywhere nonvanishing of
+  nonzero polynomial zero loci on `σ → ℝ` and `Matrix m n ℝ`.
 - `MvPolynomial.volume_inter_setOf_eval_eq_zero`, `MvPolynomial.isOpen_sdiff_setOf_eval_eq_zero`,
   `MvPolynomial.nonempty_sdiff_setOf_eval_eq_zero`: open-set intersection nullity and open nonempty
   complement criterion when `∃ x, eval x p ≠ 0`.
-- `Matrix.detMvPolynomial`, `Matrix.detMvPolynomial_def`, `Matrix.eval_detMvPolynomial`,
-  `Matrix.aeval_detMvPolynomial`, `Matrix.detMvPolynomial_ne_zero`: generic determinant polynomial
-  and evaluation API.
 - `Matrix.rank_lt_iff_forall_submatrix_det_eq_zero`,
   `Matrix.le_rank_iff_exists_submatrix_det_ne_zero`,
+  `Matrix.rank_le_iff_forall_submatrix_det_eq_zero_of_fun`,
   `Matrix.zeroLocus_determinantalIdeal_eq_setOf_rank_lt`,
   `Matrix.isAlgebraicSet_setOf_rank_lt`, `Matrix.isSemialgebraic_setOf_rank_lt`,
   `Matrix.isSemialgebraic_setOf_le_rank`, `Matrix.isSemialgebraic_setOf_card_le_rank`:
@@ -92,19 +91,12 @@ section LebesgueZero
 
 variable {σ m n : Type*}
 
-/-- **Lebesgue nullity of proper polynomial zero loci**: for any finite index type `σ`
-(`[Fintype σ]`) and any nonzero polynomial `p : MvPolynomial σ ℝ`, the zero locus
-`{x : σ → ℝ | eval x p = 0}` has product Lebesgue measure `0`. -/
-theorem volume_setOf_eval_eq_zero [Fintype σ] {p : MvPolynomial σ ℝ} (hp : p ≠ 0) :
-    volume {x : σ → ℝ | eval x p = 0} = 0 :=
-  volume_setOfPred_eval_eq_zero p hp
-
 /-- Almost everywhere with respect to product Lebesgue measure on `σ → ℝ` (`[Fintype σ]`), a
 nonzero polynomial `p : MvPolynomial σ ℝ` evaluates to a nonzero real number. -/
 theorem ae_eval_ne_zero [Fintype σ] {p : MvPolynomial σ ℝ} (hp : p ≠ 0) :
     ∀ᵐ x : σ → ℝ ∂volume, eval x p ≠ 0 := by
   rw [ae_iff]
-  simpa only [Classical.not_not] using volume_setOf_eval_eq_zero hp
+  simpa only [Classical.not_not] using volume_setOfPred_eval_eq_zero p hp
 
 private lemma measurePreserving_curry_volume [Fintype m] [Fintype n] :
     MeasurePreserving (MeasurableEquiv.curry m n ℝ) volume volume := by
@@ -120,9 +112,9 @@ private lemma measurePreserving_curry_volume [Fintype m] [Fintype n] :
   rw [Equiv.piCongrLeft_symm_apply]
   rfl
 
-/-- Curried array version of `MvPolynomial.volume_setOf_eval_eq_zero`: for any nonzero polynomial
-`p : MvPolynomial (m × n) ℝ` (`[Fintype m] [Fintype n]`), the set of arrays `A : m → n → ℝ`
-satisfying `eval (Function.uncurry A) p = 0` has product Lebesgue measure `0`. -/
+/-- Curried array version of `MvPolynomial.volume_setOfPred_eval_eq_zero`: for any nonzero
+polynomial `p : MvPolynomial (m × n) ℝ` (`[Fintype m] [Fintype n]`), the set of arrays
+`A : m → n → ℝ` satisfying `eval (Function.uncurry A) p = 0` has product Lebesgue measure `0`. -/
 theorem volume_curried_setOf_eval_eq_zero [Fintype m] [Fintype n]
     {p : MvPolynomial (m × n) ℝ} (hp : p ≠ 0) :
     volume {A : m → n → ℝ | eval (Function.uncurry A) p = 0} = 0 := by
@@ -130,12 +122,12 @@ theorem volume_curried_setOf_eval_eq_zero [Fintype m] [Fintype n]
   have hpre : (MeasurableEquiv.curry m n ℝ).symm ⁻¹' {x : m × n → ℝ | eval x p = 0} =
       {A : m → n → ℝ | eval (Function.uncurry A) p = 0} := rfl
   rw [← hpre, hmp.measure_preimage_equiv]
-  exact volume_setOf_eval_eq_zero hp
+  exact volume_setOfPred_eval_eq_zero p hp
 
-/-- Matrix version of `MvPolynomial.volume_setOf_eval_eq_zero`: for any finite row and column types
-`m` and `n` (`[Fintype m] [Fintype n]`) and any nonzero polynomial `p : MvPolynomial (m × n) ℝ`,
-the zero locus `{A : Matrix m n ℝ | eval (Function.uncurry A) p = 0}` has product Lebesgue measure
-`0`. -/
+/-- Matrix version of `MvPolynomial.volume_setOfPred_eval_eq_zero`: for any finite row and column
+types `m` and `n` (`[Fintype m] [Fintype n]`) and any nonzero polynomial
+`p : MvPolynomial (m × n) ℝ`, the zero locus
+`{A : Matrix m n ℝ | eval (Function.uncurry A) p = 0}` has product Lebesgue measure `0`. -/
 theorem volume_matrix_setOf_eval_eq_zero [Fintype m] [Fintype n]
     {p : MvPolynomial (m × n) ℝ} (hp : p ≠ 0) :
     volume {A : Matrix m n ℝ | eval (Function.uncurry A) p = 0} = 0 := by
@@ -170,7 +162,7 @@ theorem volume_inter_setOf_eval_eq_zero [Fintype σ] (U : Set (σ → ℝ)) {p :
     (hp : ∃ x : σ → ℝ, eval x p ≠ 0) :
     volume (U ∩ {x : σ → ℝ | eval x p = 0}) = 0 :=
   measure_mono_null inter_subset_right
-    (volume_setOf_eval_eq_zero (ne_zero_of_exists_eval_ne_zero hp))
+    (volume_setOfPred_eval_eq_zero p (ne_zero_of_exists_eval_ne_zero hp))
 
 /-- Removing a polynomial zero locus from an open subset of `σ → ℝ` yields an open subset. -/
 theorem isOpen_sdiff_setOf_eval_eq_zero {U : Set (σ → ℝ)} (hUo : IsOpen U)
@@ -188,68 +180,15 @@ theorem nonempty_sdiff_setOf_eval_eq_zero [Finite σ] {U : Set (σ → ℝ)} (hU
   by_contra h
   rw [not_nonempty_iff_eq_empty, sdiff_eq_empty] at h
   exact hUo.measure_ne_zero volume hUne
-    (measure_mono_null h (volume_setOf_eval_eq_zero (ne_zero_of_exists_eval_ne_zero hp)))
+    (measure_mono_null h (volume_setOfPred_eval_eq_zero p (ne_zero_of_exists_eval_ne_zero hp)))
 
 end LebesgueZero
 
 end MvPolynomial
 
-/-! ### Generic determinant polynomial, minor rank bounds, and determinantal rank varieties -/
+/-! ### Minor rank bounds and determinantal rank varieties -/
 
 namespace Matrix
-
-section GenericDeterminant
-
-/-- The generic determinant polynomial in `MvPolynomial (n × n) R` of the `n × n` matrix of
-indeterminates `X (i, j)`. -/
-noncomputable def detMvPolynomial (R : Type*) [CommRing R] (n : Type*) [Fintype n]
-    [DecidableEq n] : MvPolynomial (n × n) R :=
-  (Matrix.of fun i j ↦ MvPolynomial.X (i, j)).det
-
-/-- Explicit definitional formula for `Matrix.detMvPolynomial`. -/
-theorem detMvPolynomial_def (R : Type*) [CommRing R] (n : Type*) [Fintype n] [DecidableEq n] :
-    detMvPolynomial R n = (Matrix.of fun i j ↦ MvPolynomial.X (i, j)).det :=
-  rfl
-
-/-- Evaluating `Matrix.detMvPolynomial R n` at the entries `Function.uncurry A` of a matrix
-`A : Matrix n n R` yields `A.det`. -/
-@[simp, grind =]
-theorem eval_detMvPolynomial {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    (A : Matrix n n R) :
-    MvPolynomial.eval (Function.uncurry A) (detMvPolynomial R n) = A.det := by
-  rw [detMvPolynomial_def, RingHom.map_det]
-  congr 1
-  ext i j
-  simp [Function.uncurry]
-
-/-- Evaluating `Matrix.detMvPolynomial R n` on an assignment `s : n × n → R` yields the determinant
-of `Matrix.of (Function.curry s)`. -/
-theorem eval_detMvPolynomial_apply {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    (s : n × n → R) :
-    MvPolynomial.eval s (detMvPolynomial R n) = (Matrix.of (Function.curry s)).det := by
-  have hs : Function.uncurry (Matrix.of (Function.curry s)) = s := by
-    funext ⟨i, j⟩
-    rfl
-  rw [← eval_detMvPolynomial (Matrix.of (Function.curry s)), hs]
-
-/-- Algebra-evaluation version of `Matrix.eval_detMvPolynomial` for `A : Matrix n n S` over an
-`R`-algebra `S`. -/
-@[simp, grind =]
-theorem aeval_detMvPolynomial (R : Type*) {S n : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [Fintype n] [DecidableEq n] (A : Matrix n n S) :
-    MvPolynomial.aeval (Function.uncurry A) (detMvPolynomial R n) = A.det := by
-  rw [detMvPolynomial_def, AlgHom.map_det]
-  congr 1
-  ext i j
-  simp [Function.uncurry]
-
-/-- Over a nontrivial commutative ring `R`, `Matrix.detMvPolynomial R n` is nonzero. -/
-theorem detMvPolynomial_ne_zero (R n : Type*) [CommRing R] [Nontrivial R] [Fintype n]
-    [DecidableEq n] :
-    detMvPolynomial R n ≠ 0 :=
-  det_mvPolynomialX_ne_zero n R
-
-end GenericDeterminant
 
 section RankMinors
 
@@ -273,10 +212,10 @@ private lemma det_submatrix_eq_zero_of_not_injective_right {R l m n : Type*} [Co
   obtain ⟨i, j, hij, hne⟩ := hc
   exact det_zero_of_column_eq hne fun p ↦ by simp [submatrix_apply, hij]
 
-/-- **Lower rank bound via unrestricted minors**: over a field `K` (`[Finite m] [Fintype n]`), a
+/-- **Lower rank bound via unrestricted minors**: over a field `K` (`[Finite m] [Finite n]`), a
 matrix `A : Matrix m n K` satisfies `k ≤ A.rank` if and only if some `k × k` submatrix
 `A.submatrix r c` (`r : Fin k → m`, `c : Fin k → n`) has nonzero determinant. -/
-theorem le_rank_iff_exists_submatrix_det_ne_zero [Field K] [Finite m] [Fintype n]
+theorem le_rank_iff_exists_submatrix_det_ne_zero [Field K] [Finite m] [Finite n]
     {A : Matrix m n K} {k : ℕ} :
     k ≤ A.rank ↔ ∃ (r : Fin k → m) (c : Fin k → n), (A.submatrix r c).det ≠ 0 := by
   rw [le_rank_iff_exists_det_submatrix_ne_zero]
@@ -290,10 +229,10 @@ theorem le_rank_iff_exists_submatrix_det_ne_zero [Field K] [Finite m] [Fintype n
   exact ⟨⟨r, hr⟩, ⟨c, hc⟩, h⟩
 
 /-- **Strict upper rank bound via unrestricted minors**: over a field `K`
-(`[Finite m] [Fintype n]`), a matrix `A : Matrix m n K` satisfies `A.rank < k` if and only if
+(`[Finite m] [Finite n]`), a matrix `A : Matrix m n K` satisfies `A.rank < k` if and only if
 every `k × k` submatrix `A.submatrix r c` (`r : Fin k → m`, `c : Fin k → n`) has determinant `0`.
 In particular, for `k = 0` the empty `0 × 0` minor equals `1 ≠ 0`, matching `¬ A.rank < 0`. -/
-theorem rank_lt_iff_forall_submatrix_det_eq_zero [Field K] [Finite m] [Fintype n]
+theorem rank_lt_iff_forall_submatrix_det_eq_zero [Field K] [Finite m] [Finite n]
     {A : Matrix m n K} {k : ℕ} :
     A.rank < k ↔ ∀ (r : Fin k → m) (c : Fin k → n), (A.submatrix r c).det = 0 := by
   rw [← not_le, le_rank_iff_exists_submatrix_det_ne_zero]
@@ -301,54 +240,49 @@ theorem rank_lt_iff_forall_submatrix_det_eq_zero [Field K] [Finite m] [Fintype n
   rfl
 
 /-- Non-strict upper rank bound via unrestricted `(k + 1) × (k + 1)` minors. -/
-theorem rank_le_iff_forall_submatrix_det_eq_zero_of_fun [Field K] [Finite m] [Fintype n]
+theorem rank_le_iff_forall_submatrix_det_eq_zero_of_fun [Field K] [Finite m] [Finite n]
     {A : Matrix m n K} {k : ℕ} :
     A.rank ≤ k ↔ ∀ (r : Fin (k + 1) → m) (c : Fin (k + 1) → n), (A.submatrix r c).det = 0 := by
   rw [← Nat.lt_succ_iff, rank_lt_iff_forall_submatrix_det_eq_zero]
 
 /-- **Determinantal ideal zero-locus identification**: over any `k`-algebra field `K`
-(`[Field k] [Field K] [Algebra k K] [Finite m] [Fintype n]`), the zero locus of the determinantal
+(`[Field k] [Field K] [Algebra k K] [Finite m] [Finite n]`), the zero locus of the determinantal
 ideal `MvPolynomial.determinantalIdeal k m n (Fin r)` in `m × n → K` is precisely the bounded-rank
 locus `{A : m × n → K | (Matrix.of (Function.curry A)).rank < r}`. -/
 theorem zeroLocus_determinantalIdeal_eq_setOf_rank_lt [Field k] [Field K] [Algebra k K]
-    [Finite m] [Fintype n] (r : ℕ) :
+    [Finite m] [Finite n] (r : ℕ) :
     MvPolynomial.zeroLocus K (MvPolynomial.determinantalIdeal k m n (Fin r)) =
       {A : m × n → K | (Matrix.of (Function.curry A)).rank < r} := by
-  rw [MvPolynomial.determinantalIdeal_eq_span_determinantalMinors, MvPolynomial.zeroLocus_span]
   ext A
-  have hcur : (fun ij : m × n ↦ Matrix.of (Function.curry A) ij.1 ij.2) = A := by
+  have hcur : Function.uncurry (Matrix.of (Function.curry A)) = A := by
     funext ⟨i, j⟩
     rfl
-  simp only [mem_ofPred_eq, MvPolynomial.mem_determinantalMinors,
-    rank_lt_iff_forall_submatrix_det_eq_zero]
-  refine ⟨fun h row col ↦ ?_, fun h f ⟨row, col, hf⟩ ↦ ?_⟩
-  · rw [← aeval_mvPolynomialMinor k (Matrix.of (Function.curry A)) row col, hcur]
-    exact h (mvPolynomialMinor k row col) ⟨row, col, rfl⟩
-  · rw [← hf, ← hcur, aeval_mvPolynomialMinor]
-    exact h row col
+  simpa only [hcur, Set.mem_ofPred_eq, Fintype.card_fin] using
+    uncurry_mem_zeroLocus_determinantalIdeal_iff (k := k) (t := Fin r)
+      (Y := Matrix.of (Function.curry A))
 
 /-- **Bounded-rank locus is an affine algebraic set**: over any `k`-algebra field `K`
-(`[Field k] [Field K] [Algebra k K] [Finite m] [Fintype n]`), the set of `m × n` matrices of rank
+(`[Field k] [Field K] [Algebra k K] [Finite m] [Finite n]`), the set of `m × n` matrices of rank
 strictly less than `r` (encoded in `m × n → K` via `Function.curry`) is an algebraic set over
 `k`. -/
 theorem isAlgebraicSet_setOf_rank_lt (k : Type*) {K m n : Type*} [Field k] [Field K]
-    [Algebra k K] [Finite m] [Fintype n] (r : ℕ) :
+    [Algebra k K] [Finite m] [Finite n] (r : ℕ) :
     MvPolynomial.IsAlgebraicSet k {A : m × n → K | (Matrix.of (Function.curry A)).rank < r} :=
   ⟨MvPolynomial.determinantalIdeal k m n (Fin r),
     (zeroLocus_determinantalIdeal_eq_setOf_rank_lt r).symm⟩
 
-/-- Over any linearly ordered field `R` (`[Finite m] [Fintype n]`), the bounded-rank locus
+/-- Over any linearly ordered field `R` (`[Finite m] [Finite n]`), the bounded-rank locus
 `{A : m × n → R | (Matrix.of (Function.curry A)).rank < k}` is semialgebraic. -/
 theorem isSemialgebraic_setOf_rank_lt [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [Finite m] [Fintype n] (k : ℕ) :
+    [Finite m] [Finite n] (k : ℕ) :
     TauCeti.IsSemialgebraic {A : m × n → R | (Matrix.of (Function.curry A)).rank < k} :=
   (isAlgebraicSet_setOf_rank_lt R k).isSemialgebraic
 
 /-- **Lower-bounded-rank locus is semialgebraic**: over any linearly ordered field `R`
-(`[Finite m] [Fintype n]`), the set `{A : m × n → R | k ≤ (Matrix.of (Function.curry A)).rank}` is
+(`[Finite m] [Finite n]`), the set `{A : m × n → R | k ≤ (Matrix.of (Function.curry A)).rank}` is
 semialgebraic (in fact Zariski open, as the complement of the determinantal variety `rank < k`). -/
 theorem isSemialgebraic_setOf_le_rank [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [Finite m] [Fintype n] (k : ℕ) :
+    [Finite m] [Finite n] (k : ℕ) :
     TauCeti.IsSemialgebraic {A : m × n → R | k ≤ (Matrix.of (Function.curry A)).rank} := by
   simpa only [compl_ofPred, not_lt] using (isSemialgebraic_setOf_rank_lt (R := R) k).compl
 
@@ -448,7 +382,7 @@ theorem MvPolynomial.volume_unitCircle_eq_zero :
     ext x
     simp [p]
   rw [hset]
-  exact volume_setOf_eval_eq_zero hp
+  exact volume_setOfPred_eval_eq_zero p hp
 
 /-- **Hypothesis-sharpness witness (`hp : p ≠ 0`)**: for the zero polynomial
 `0 : MvPolynomial (Fin 1) ℝ`, the zero locus `{x : Fin 1 → ℝ | eval x 0 = 0}` is `Set.univ`, which

@@ -46,6 +46,11 @@ finiteness of fixed-length walks and geodesics on locally finite multigraphs.
   `Graph.dist_toSimpleGraph`: distance bridges between multigraphs and simple graphs.
 * `Graph.finite_walk_length_eq`, `Graph.Walk.finite_isGeodesic`: local-finiteness theorem for
   fixed-length and geodesic walk sets without global finiteness assumptions.
+
+## References
+
+* Itai Benjamini, Elad Tzalik, *On the Number of Shortest Paths in Graphs*, arXiv:2311.10014
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -505,18 +510,18 @@ theorem Walk.IsGeodesic.mem_support_dist_add {p : G.Walk x y} (hp : p.IsGeodesic
 
 /-- Every multigraph homomorphism is `1`-Lipschitz for `Graph.edist` on `V(G)`. -/
 theorem Hom.edist_le (φ : G.Hom H) {x y : V(G)} :
-    H.edist (φ.vertexFun x) (φ.vertexFun y) ≤ G.edist x.1 y.1 := by
-  by_cases hxy : G.Reachable x.1 y.1
+    H.edist (φ.vertexFun x) (φ.vertexFun y) ≤ G.edist x.val y.val := by
+  by_cases hxy : G.Reachable x.val y.val
   · obtain ⟨p, hp⟩ := hxy.exists_walk_length_eq_edist
-    rw [← hp, ← φ.length_mapWalk p x.2]
-    exact Graph.edist_le (φ.vertexFun x).2 (φ.mapWalk p x.2)
+    rw [← hp, ← φ.length_mapWalk p x.property]
+    exact Graph.edist_le (φ.vertexFun x).property (φ.mapWalk p x.property)
   · rw [edist_eq_top_of_not_reachable hxy]
     exact le_top
 
 /-- Multigraph isomorphisms preserve `Graph.edist`. -/
 @[simp]
 theorem Iso.edist_eq (Φ : G.Iso H) (x y : V(G)) :
-    H.edist (Φ.vertexEquiv x) (Φ.vertexEquiv y) = G.edist x.1 y.1 := by
+    H.edist (Φ.vertexEquiv x) (Φ.vertexEquiv y) = G.edist x.val y.val := by
   refine le_antisymm ?_ ?_
   · have h := Φ.toHom.edist_le (x := x) (y := y)
     rwa [Φ.toHom_vertexFun x, Φ.toHom_vertexFun y] at h
@@ -527,7 +532,7 @@ theorem Iso.edist_eq (Φ : G.Iso H) (x y : V(G)) :
 /-- Multigraph isomorphisms preserve `Graph.dist`. -/
 @[simp]
 theorem Iso.dist_eq (Φ : G.Iso H) (x y : V(G)) :
-    H.dist (Φ.vertexEquiv x) (Φ.vertexEquiv y) = G.dist x.1 y.1 := by
+    H.dist (Φ.vertexEquiv x) (Φ.vertexEquiv y) = G.dist x.val y.val := by
   rw [dist_def, dist_def, Φ.edist_eq]
 
 /-- Passing to a supergraph `G ≤ G'` cannot increase `Graph.edist`. -/
@@ -613,25 +618,25 @@ private theorem edist_toSimpleGraph_le_path_length (G : Graph α β) {a c : α}
 /-- Passing to the underlying simple graph `G.toSimpleGraph` on `V(G)` preserves `edist`. -/
 @[simp]
 theorem edist_toSimpleGraph (G : Graph α β) (u v : V(G)) :
-    G.toSimpleGraph.edist u v = G.edist u.1 v.1 := by
+    G.toSimpleGraph.edist u v = G.edist u.val v.val := by
   refine le_antisymm ?_ ?_
-  · by_cases huv : G.Reachable u.1 v.1
+  · by_cases huv : G.Reachable u.val v.val
     · obtain ⟨p, hp⟩ := huv.exists_path_of_dist
       rw [← huv.coe_dist_eq_edist, ← hp.2]
-      exact edist_toSimpleGraph_le_path_length G p hp.1 u.2 v.2
+      exact edist_toSimpleGraph_le_path_length G p hp.1 u.property v.property
     · rw [edist_eq_top_of_not_reachable huv]
       exact le_top
   · by_cases huv : G.toSimpleGraph.Reachable u v
     · obtain ⟨p, hp⟩ := huv.exists_walk_length_eq_edist
       rw [← hp, ← SimpleGraph.Walk.length_liftToGraph]
-      exact edist_le u.2 p.liftToGraph
+      exact edist_le u.property p.liftToGraph
     · rw [SimpleGraph.edist_eq_top_of_not_reachable huv]
       exact le_top
 
 /-- Passing to the underlying simple graph `G.toSimpleGraph` on `V(G)` preserves `dist`. -/
 @[simp]
 theorem dist_toSimpleGraph (G : Graph α β) (u v : V(G)) :
-    G.toSimpleGraph.dist u v = G.dist u.1 v.1 := by
+    G.toSimpleGraph.dist u v = G.dist u.val v.val := by
   rw [SimpleGraph.dist, edist_toSimpleGraph, dist_def]
 
 /-- Lifting a walk `p` in `G.toSimpleGraph` yields a geodesic walk in `G` iff `p` attains
@@ -639,7 +644,7 @@ theorem dist_toSimpleGraph (G : Graph α β) (u v : V(G)) :
 theorem Walk.isGeodesic_liftToGraph_iff {G : Graph α β} {u v : V(G)}
     (p : G.toSimpleGraph.Walk u v) :
     p.liftToGraph.IsGeodesic ↔ p.length = G.toSimpleGraph.dist u v := by
-  simp [Walk.isGeodesic_iff, u.2]
+  simp [Walk.isGeodesic_iff, u.property]
 
 private theorem finite_sigma_walk_length_eq (G : Graph α β)
     (hfin : ∀ v ∈ V(G), (G.incidenceSet v).Finite) (k : ℕ) :
@@ -658,13 +663,13 @@ private theorem finite_sigma_walk_length_eq (G : Graph α β)
     intro x hx
     let S : Set (Σ y : α, G.Walk x y) :=
       ⋃ e ∈ G.incidenceSet x, ⋃ (w : {z : α // G.IsLink e x z}),
-        (fun u : Σ y : α, G.Walk w.1 y ↦ ⟨u.1, Walk.cons e w.2 u.2⟩) ''
-          {u : Σ y : α, G.Walk w.1 y | u.2.length = k}
+        (fun u : Σ y : α, G.Walk w.val y ↦ ⟨u.1, Walk.cons e w.property u.2⟩) ''
+          {u : Σ y : α, G.Walk w.val y | u.2.length = k}
     have hSfin : S.Finite := by
       refine (hfin x hx).biUnion fun e _ ↦ ?_
       have : Subsingleton {z : α // G.IsLink e x z} :=
-        ⟨fun a b ↦ Subtype.ext (a.2.right_unique b.2)⟩
-      exact Set.finite_iUnion fun w ↦ (ih w.1 w.2.right_mem).image _
+        ⟨fun a b ↦ Subtype.ext (a.property.right_unique b.property)⟩
+      exact Set.finite_iUnion fun w ↦ (ih w.val w.property.right_mem).image _
     refine hSfin.subset ?_
     rintro ⟨y, p⟩ hp
     simp only [Set.mem_ofPred_eq] at hp
@@ -735,7 +740,7 @@ theorem edist_banana_ne_eq_one :
       ⟨by simp [G], by simp [hd]⟩⟩
   have hbij : Function.Bijective f := by
     refine ⟨fun a b hab ↦ ?_, fun ⟨p, hp⟩ ↦ ?_⟩
-    · have he := congrArg (fun x ↦ x.1.edges) hab
+    · have he := congrArg (fun x ↦ x.val.edges) hab
       simpa [f] using he
     · have hlen : p.length = 1 := hp.2.trans hd
       cases p with

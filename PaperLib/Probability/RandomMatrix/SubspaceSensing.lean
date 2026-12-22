@@ -11,7 +11,9 @@ import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.LinearAlgebra.Matrix.PosDef.Rank
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.Matrix
+import TauCeti.MeasureTheory.Measure.Matrix.Basic
+import TauCeti.MeasureTheory.Measure.Matrix.CharpolyDiscriminant
+import TauCeti.MeasureTheory.Measure.Matrix.Schur
 import TauCeti.Probability.Distributions.MatrixNormal.Rank
 
 /-!
@@ -262,7 +264,7 @@ theorem exists_ne_zero_mem_and_mulVec_eq_zero_of_lt_finrank {n d : ℕ}
     have hV : Module.finrank ℝ V ≤ Module.finrank ℝ (Fin d → ℝ) := Submodule.finrank_le V
     omega
   obtain ⟨w, hw_ne⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hker_pos
-  exact ⟨w.1.1, w.1.2, fun h ↦ hw_ne (Subtype.ext (Subtype.ext h)), w.2⟩
+  exact ⟨w.val.val, w.val.property, fun h ↦ hw_ne (Subtype.ext (Subtype.ext h)), w.property⟩
 
 /-- **Sharp `n = r = 2` counterexample for real phase retrieval.** For any invertible `2 × 2` real
 matrix `A` and any signal `x₀ ∈ ℝ²` with both measurements nonzero, flipping the sign of the second
@@ -447,7 +449,7 @@ private lemma ae_not_exists_mem_mulVec_eq_sign_mul {n d r : ℕ}
         (Submodule.mem_bot ℝ).mp <| Submodule.disjoint_def.mp hU.disjoint _
           (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
           (eq_neg_of_add_eq_zero_left hsumV ▸
-            U.neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bU j).2))
+            U.neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bU j).property))
       have h2 : ∑ j : Fin r', g j.succ • (bU j : V) = 0 := by rwa [h1, zero_add] at hsumV
       exact fun j ↦ Fin.cases ((smul_eq_zero.mp (congrArg Subtype.val h1)).resolve_right hx₀)
         (fun k ↦ Fintype.linearIndependent_iff.mp bU.linearIndependent (fun j ↦ g j.succ)
@@ -514,7 +516,7 @@ private lemma ae_not_exists_mem_mulVec_eq_sign_mul {n d r : ℕ}
       have hlast : g (Fin.last r) = 0 := by
         by_contra hne
         have hmem : g (Fin.last r) • x₀ ∈ V := eq_neg_of_add_eq_zero_right hg ▸
-          V.neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bV j).2)
+          V.neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bV j).property)
         exact hx₀V (by simpa [hne] using V.smul_mem (g (Fin.last r))⁻¹ hmem)
       rw [hlast, zero_smul, add_zero] at hg
       exact fun k ↦ Fin.lastCases hlast (fun j ↦ Fintype.linearIndependent_iff.mp

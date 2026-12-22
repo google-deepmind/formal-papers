@@ -49,6 +49,11 @@ into `TauCeti.W1p`, `TauCeti.w1p0Submodule`, and `Lp _ ⊤`:
 * `FiniteElement.hasWeakFDerivOn_lagrange`, `FiniteElement.lagrangeToW1p`,
   `FiniteElement.scalarFEToW1p`, `FiniteElement.vecFEToW1p`,
   `FiniteElement.lagrangeToW1p_mem_w1p0Submodule`, `FiniteElement.vecFEToLpTop`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,7 +255,7 @@ theorem euclideanHausdorffMeasure_simplexFace_pos [NeZero d] (T : MeshSimplex[d]
     smul_eq_mul] at hrad
   have hreal := pos_of_mul_pos_right
     (hrad.symm ▸ mul_pos hpos_vol (Nat.cast_pos.mpr (NeZero.pos d))) (simplexAltitude_pos T i).le
-  exact zero_lt_iff.mpr fun h0 ↦ by simp [Measure.real, h0] at hreal
+  exact pos_iff_ne_zero.mpr fun h0 ↦ by simp [Measure.real, h0] at hreal
 
 private lemma nonempty_inter_openSimplexFace_of_measure_ne_zero [NeZero d]
     {T₁ T₂ : MeshSimplex[d]} {i₁ i₂ : Fin (d + 1)}
@@ -668,14 +673,14 @@ theorem continuousOn_of_mem_lagrangeVecSubmodule {Ω : Set Euc[d]} {mesh : Finse
 -/
 def lagrangeVecCoordLM (Ω : Set Euc[d]) (mesh : Finset MeshSimplex[d]) (k : ℕ) (c : Fin d) :
     lagrangeVecSubmodule Ω mesh k →ₗ[ℝ] lagrangeSimplexSubmodule Ω mesh k :=
-  { toFun := fun u ↦ ⟨fun x ↦ (u.1 x).ofLp c, u.2 c⟩
+  { toFun := fun u ↦ ⟨fun x ↦ (u.val x).ofLp c, u.property c⟩
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 private lemma gradient_polyFun_add {k : ℕ} (p₁ p₂ : Module.polyFunSubmodule Euc[d] k) (x : Euc[d]) :
     gradient (((p₁ + p₂ : Module.polyFunSubmodule Euc[d] k) : Euc[d] → ℝ)) x =
       gradient (p₁ : Euc[d] → ℝ) x + gradient (p₂ : Euc[d] → ℝ) x := by
-  have hd₁ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₁.2).1 x
-  have hd₂ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₂.2).1 x
+  have hd₁ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₁.property).1 x
+  have hd₂ := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p₂.property).1 x
   apply ext_inner_right ℝ; intro v
   rw [inner_add_left, inner_gradient_left, inner_gradient_left, inner_gradient_left]
   change fderiv ℝ ((p₁ : _ → ℝ) + (p₂ : _ → ℝ)) x v = _
@@ -684,7 +689,7 @@ private lemma gradient_polyFun_add {k : ℕ} (p₁ p₂ : Module.polyFunSubmodul
 private lemma gradient_polyFun_smul {k : ℕ} (r : ℝ) (p : Module.polyFunSubmodule Euc[d] k)
     (x : Euc[d]) : gradient (((r • p : Module.polyFunSubmodule Euc[d] k) : Euc[d] → ℝ)) x =
       r • gradient (p : Euc[d] → ℝ) x := by
-  have hd := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1 x
+  have hd := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1 x
   apply ext_inner_right ℝ; intro v
   rw [real_inner_smul_left, inner_gradient_left, inner_gradient_left]
   change fderiv ℝ (r • (p : _ → ℝ)) x v = _
@@ -698,10 +703,10 @@ theorem existsUnique_localPolyRep {T : MeshSimplex[d]} (hT : T ∈ mesh)
     (q : lagrangeSimplexSubmodule Ω mesh k) :
     ∃! p : Module.polyFunSubmodule Euc[d] k,
       EqOn (q : Euc[d] → ℝ) (p : Euc[d] → ℝ) T.closedInterior := by
-  obtain ⟨p, hp, heq⟩ := q.2.2 T hT
+  obtain ⟨p, hp, heq⟩ := q.property.2 T hT
   refine ⟨⟨p, hp⟩, heq, fun r hr ↦ Subtype.ext <| sub_eq_zero.mp ?_⟩
   exact polyFunSubmodule_eq_zero_of_eqOn_zero (nonempty_interior_closedInterior T)
-    (Submodule.sub_mem _ r.2 hp) fun x hx ↦ sub_eq_zero.mpr ((hr hx).symm.trans (heq hx))
+    (Submodule.sub_mem _ r.property hp) fun x hx ↦ sub_eq_zero.mpr ((hr hx).symm.trans (heq hx))
 
 /-- Bundled linear map extracting the unique degree-`≤ k` polynomial representative on `T ∈ mesh`.
 -/
@@ -727,12 +732,12 @@ theorem localPolyRep_eq_of_eqOn {T : MeshSimplex[d]} (hT : T ∈ mesh)
 /-- Bundled linear piecewise Euclidean gradient `∇_h` on open cell interiors (`0` elsewhere). -/
 def piecewiseGrad : lagrangeSimplexSubmodule Ω mesh k →ₗ[ℝ] (Euc[d] → Euc[d]) where
   toFun q x := ∑ T ∈ mesh.attach,
-    (interior T.1.closedInterior).indicator (gradient (localPolyRep T.2 q : Euc[d] → ℝ)) x
+    (interior T.val.closedInterior).indicator (gradient (localPolyRep T.property q : Euc[d] → ℝ)) x
   map_add' q₁ q₂ := by
     ext x c; simp only [Pi.add_apply, WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_add,
       ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun T _ ↦ ?_
-    by_cases hx : x ∈ interior T.1.closedInterior
+    by_cases hx : x ∈ interior T.val.closedInterior
     · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, Set.indicator_of_mem hx,
         map_add, gradient_polyFun_add, WithLp.ofLp_add, Pi.add_apply]
     · simp [hx]
@@ -740,19 +745,20 @@ def piecewiseGrad : lagrangeSimplexSubmodule Ω mesh k →ₗ[ℝ] (Euc[d] → E
     ext x c; simp only [Pi.smul_apply, RingHom.id_apply, WithLp.ofLp_sum, Finset.sum_apply,
       WithLp.ofLp_smul, smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun T _ ↦ ?_
-    by_cases hx : x ∈ interior T.1.closedInterior
+    by_cases hx : x ∈ interior T.val.closedInterior
     · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, map_smul, gradient_polyFun_smul,
         WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
     · simp [hx]
 
 theorem piecewiseGrad_def (q : lagrangeSimplexSubmodule Ω mesh k) (x : Euc[d]) :
     piecewiseGrad q x = ∑ T ∈ mesh.attach,
-      (interior T.1.closedInterior).indicator (gradient (localPolyRep T.2 q : Euc[d] → ℝ)) x := rfl
+      (interior T.val.closedInterior).indicator (gradient (localPolyRep T.property q : Euc[d] →
+          ℝ)) x := rfl
 
 theorem piecewiseGrad_eq_zero_of_notMem {q : lagrangeSimplexSubmodule Ω mesh k} {x : Euc[d]}
     (hx : x ∉ ⋃ T ∈ mesh, interior T.closedInterior) : piecewiseGrad q x = 0 :=
   Finset.sum_eq_zero fun T _ ↦
-    Set.indicator_of_notMem (fun hm ↦ hx (mem_iUnion₂.mpr ⟨T.1, T.2, hm⟩)) _
+    Set.indicator_of_notMem (fun hm ↦ hx (mem_iUnion₂.mpr ⟨T.val, T.property, hm⟩)) _
 
 theorem IsConformingMesh.piecewiseGrad_eq_of_mem_interior {σ Q : ℝ}
     (hmesh : IsConformingMesh Ω mesh σ Q) {T : MeshSimplex[d]} (hT : T ∈ mesh)
@@ -762,7 +768,8 @@ theorem IsConformingMesh.piecewiseGrad_eq_of_mem_interior {σ Q : ℝ}
   · exact Set.indicator_of_mem hx _
   · intro S _ hne
     exact Set.indicator_of_notMem
-      (Set.disjoint_right.mp (hmesh.disjoint_interior S.2 hT fun h ↦ hne (Subtype.ext h)) hx) _
+      (Set.disjoint_right.mp (hmesh.disjoint_interior S.property hT fun h ↦ hne
+          (Subtype.ext h)) hx) _
   · intro hnot; exact (hnot (Finset.mem_attach _ _)).elim
 
 theorem IsConformingMesh.piecewiseGrad_ae_eq_on_closedInterior {σ Q : ℝ}
@@ -849,25 +856,27 @@ theorem apply_eq_zero_of_notMem_closure (f : ConformingFE hmesh V) {x : Euc[d]}
 
 instance instZero : Zero (ConformingFE hmesh V) := ⟨⟨0, V.zero_mem, fun _ _ ↦ rfl⟩⟩
 
-instance instAdd : Add (ConformingFE hmesh V) := ⟨fun f g ↦ ⟨f + g, V.add_mem f.2 g.2,
+instance instAdd : Add (ConformingFE hmesh V) :=
+    ⟨fun f g ↦ ⟨f + g, V.add_mem f.mem_submodule' g.mem_submodule',
   fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx, g.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
 instance instNeg : Neg (ConformingFE hmesh V) := ⟨fun f ↦
-  ⟨-f, V.neg_mem f.2, fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
+  ⟨-f, V.neg_mem f.mem_submodule', fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
-instance instSub : Sub (ConformingFE hmesh V) := ⟨fun f g ↦ ⟨f - g, V.sub_mem f.2 g.2,
+instance instSub : Sub (ConformingFE hmesh V) :=
+    ⟨fun f g ↦ ⟨f - g, V.sub_mem f.mem_submodule' g.mem_submodule',
   fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx, g.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
 instance instSMulNat : SMul ℕ (ConformingFE hmesh V) := ⟨fun n f ↦ ⟨n • f,
-  AddSubmonoid.nsmul_mem V.toAddSubmonoid f.2 n,
+  AddSubmonoid.nsmul_mem V.toAddSubmonoid f.mem_submodule' n,
   fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
 instance instSMulInt : SMul ℤ (ConformingFE hmesh V) := ⟨fun n f ↦ ⟨n • f,
-  AddSubgroup.zsmul_mem V.toAddSubgroup f.2 n,
+  AddSubgroup.zsmul_mem V.toAddSubgroup f.mem_submodule' n,
   fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
 instance instSMulReal : SMul ℝ (ConformingFE hmesh V) := ⟨fun c f ↦
-  ⟨c • f, V.smul_mem c f.2, fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
+  ⟨c • f, V.smul_mem c f.mem_submodule', fun _ hx ↦ by simp [f.apply_eq_zero_of_notMem_closure hx]⟩⟩
 
 instance instAddCommGroup : AddCommGroup (ConformingFE hmesh V) :=
   DFunLike.coe_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
@@ -889,7 +898,7 @@ instance instModule : Module ℝ (ConformingFE hmesh V) :=
 
 /-- Forgetful linear map `ConformingFE hmesh V →ₗ[ℝ] V`. -/
 def toSubmoduleLM : ConformingFE hmesh V →ₗ[ℝ] V :=
-  { toFun := fun f ↦ ⟨f, f.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+  { toFun := fun f ↦ ⟨f, f.mem_submodule'⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 theorem ext_iff_eqOn_closure {f g : ConformingFE hmesh V} :
     f = g ↔ EqOn (f : Euc[d] → G) g (closure Ω) := by
@@ -908,7 +917,7 @@ variable {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : ℝ}
 
 theorem continuousOn_closure (f : ConformingFE hmesh V) :
     ContinuousOn (f : Euc[d] → G) (closure Ω) :=
-  IsContinuousOnClosureSubmodule.continuousOn_closure f f.2
+  IsContinuousOnClosureSubmodule.continuousOn_closure f f.mem_submodule'
 
 theorem ext_iff_eqOn_domain {f g : ConformingFE hmesh V} : f = g ↔ EqOn (f : Euc[d] → G) g Ω := by
   refine ext_iff_eqOn_closure.trans ⟨fun h ↦ h.mono subset_closure, fun h x hx ↦ ?_⟩
@@ -1010,7 +1019,7 @@ theorem gradLM_apply (q : ConformingScalarFE hmesh k) (x : Euc[d]) : gradLM q x 
 
 instance instFiniteDimensionalScalar : FiniteDimensional ℝ (ConformingScalarFE hmesh k) := by
   refine FiniteDimensional.of_injective
-    (LinearMap.pi fun T : mesh ↦ (localPolyRep T.2).comp toSubmoduleLM) <|
+    (LinearMap.pi fun T : mesh ↦ (localPolyRep T.property).comp toSubmoduleLM) <|
     LinearMap.ker_eq_bot.mp <| (Submodule.eq_bot_iff _).mpr fun q hq ↦
       ext_iff_eqOn_closure.mpr fun x hx ↦ ?_
   obtain ⟨T, hT, hxT⟩ := mem_iUnion₂.mp (hmesh.iUnion_closedInterior.symm ▸ hx)
@@ -1055,48 +1064,48 @@ variable {Ω : Set Euc[d]} {mesh : Finset MeshSimplex[d]} {σ Q : ℝ}
 /-- Restriction linear map `lagrangeSimplexSubmodule Ω mesh k →ₗ[ℝ] ConformingScalarFE hmesh k`. -/
 def toConformingScalarFE (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ} :
     lagrangeSimplexSubmodule Ω mesh k →ₗ[ℝ] ConformingScalarFE hmesh k where
-  toFun q := ⟨(closure Ω).indicator q.1,
-    ⟨q.2.1.congr fun _ hx ↦ Set.indicator_of_mem hx q.1, fun T hT ↦
-      let ⟨p, hp, heq⟩ := q.2.2 T hT
+  toFun q := ⟨(closure Ω).indicator q.val,
+    ⟨q.property.1.congr fun _ hx ↦ Set.indicator_of_mem hx q.val, fun T hT ↦
+      let ⟨p, hp, heq⟩ := q.property.2 T hT
       ⟨p, hp, fun _ hx ↦ (Set.indicator_of_mem (hmesh.closedInterior_subset_closure hT hx)
-        q.1).trans (heq hx)⟩⟩,
-    fun _ hx ↦ Set.indicator_of_notMem hx q.1⟩
-  map_add' q₁ q₂ := ConformingFE.ext (Set.indicator_add' (closure Ω) q₁.1 q₂.1)
-  map_smul' c q := ConformingFE.ext (Set.indicator_const_smul (closure Ω) c q.1)
+        q.val).trans (heq hx)⟩⟩,
+    fun _ hx ↦ Set.indicator_of_notMem hx q.val⟩
+  map_add' q₁ q₂ := ConformingFE.ext (Set.indicator_add' (closure Ω) q₁.val q₂.val)
+  map_smul' c q := ConformingFE.ext (Set.indicator_const_smul (closure Ω) c q.val)
 
 @[simp, grind =]
 theorem toConformingScalarFE_apply_of_mem_closure (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     (q : lagrangeSimplexSubmodule Ω mesh k) {x : Euc[d]} (hx : x ∈ closure Ω) :
-    toConformingScalarFE hmesh q x = q.1 x := Set.indicator_of_mem hx q.1
+    toConformingScalarFE hmesh q x = q.val x := Set.indicator_of_mem hx q.val
 
 @[simp, grind =]
 theorem toConformingScalarFE_apply_of_notMem_closure (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     (q : lagrangeSimplexSubmodule Ω mesh k) {x : Euc[d]} (hx : x ∉ closure Ω) :
-    toConformingScalarFE hmesh q x = 0 := Set.indicator_of_notMem hx q.1
+    toConformingScalarFE hmesh q x = 0 := Set.indicator_of_notMem hx q.val
 
 /-- Restriction linear map `lagrangeVecSubmodule Ω mesh k →ₗ[ℝ] ConformingVecFE hmesh k`. -/
 def toConformingVecFE (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ} :
     lagrangeVecSubmodule Ω mesh k →ₗ[ℝ] ConformingVecFE hmesh k where
-  toFun u := ⟨(closure Ω).indicator u.1, fun c ↦ by
-      have hc : (fun x ↦ ((closure Ω).indicator u.1 x).ofLp c) =
+  toFun u := ⟨(closure Ω).indicator u.val, fun c ↦ by
+      have hc : (fun x ↦ ((closure Ω).indicator u.val x).ofLp c) =
           ⇑(toConformingScalarFE hmesh (lagrangeVecCoordLM Ω mesh k c u)) := by
         ext x; by_cases hx : x ∈ closure Ω
         · rw [Set.indicator_of_mem hx, toConformingScalarFE_apply_of_mem_closure hmesh _ hx]; rfl
         · simp [hx]
       rw [hc]; exact (toConformingScalarFE hmesh _).mem_submodule,
-    fun _ hx ↦ Set.indicator_of_notMem hx u.1⟩
-  map_add' u₁ u₂ := ConformingFE.ext (Set.indicator_add' (closure Ω) u₁.1 u₂.1)
-  map_smul' r u := ConformingFE.ext (Set.indicator_const_smul (closure Ω) r u.1)
+    fun _ hx ↦ Set.indicator_of_notMem hx u.val⟩
+  map_add' u₁ u₂ := ConformingFE.ext (Set.indicator_add' (closure Ω) u₁.val u₂.val)
+  map_smul' r u := ConformingFE.ext (Set.indicator_const_smul (closure Ω) r u.val)
 
 @[simp, grind =]
 theorem toConformingVecFE_apply_of_mem_closure (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     (u : lagrangeVecSubmodule Ω mesh k) {x : Euc[d]} (hx : x ∈ closure Ω) :
-    toConformingVecFE hmesh u x = u.1 x := Set.indicator_of_mem hx u.1
+    toConformingVecFE hmesh u x = u.val x := Set.indicator_of_mem hx u.val
 
 @[simp, grind =]
 theorem toConformingVecFE_apply_of_notMem_closure (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     (u : lagrangeVecSubmodule Ω mesh k) {x : Euc[d]} (hx : x ∉ closure Ω) :
-    toConformingVecFE hmesh u x = 0 := Set.indicator_of_notMem hx u.1
+    toConformingVecFE hmesh u x = 0 := Set.indicator_of_notMem hx u.val
 
 end RestrictionMaps
 
@@ -1135,7 +1144,7 @@ theorem memLp_lagrange_value (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     MemLp (q : Euc[d] → ℝ) 2 (volume.restrict (⟨Ω, hmesh.isOpen⟩ : Opens Euc[d])) := by
   have : IsFiniteMeasure (volume.restrict Ω) := ⟨by simp [hmesh.isBounded.measure_lt_top]⟩
   exact (TauCeti.memLp_top_of_continuousOn_closure (Ω := ⟨Ω, hmesh.isOpen⟩) volume
-    hmesh.isBounded q.2.1).mono_exponent le_top
+    hmesh.isBounded q.property.1).mono_exponent le_top
 
 variable [NeZero d]
 
@@ -1145,13 +1154,14 @@ theorem memLp_piecewiseGrad (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
     MemLp (piecewiseGrad q) 2 (volume.restrict (⟨Ω, hmesh.isOpen⟩ : Opens Euc[d])) := by
   have : IsFiniteMeasure (volume.restrict Ω) := ⟨by simp [hmesh.isBounded.measure_lt_top]⟩
   refine memLp_finsetSum mesh.attach fun T _ ↦ ?_
-  have hcont : Continuous (gradient (localPolyRep T.2 q : Euc[d] → ℝ)) :=
+  have hcont : Continuous (gradient (localPolyRep T.property q : Euc[d] → ℝ)) :=
     (InnerProductSpace.toDual ℝ Euc[d]).symm.continuous.comp
-      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule (localPolyRep T.2 q).2).2
-  obtain ⟨C, hC⟩ := (isCompact_closedInterior T.1).exists_bound_of_continuousOn hcont.continuousOn
+      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
+          (localPolyRep T.property q).property).2
+  obtain ⟨C, hC⟩ := (isCompact_closedInterior T.val).exists_bound_of_continuousOn hcont.continuousOn
   refine (memLp_top_of_bound (hcont.aestronglyMeasurable.indicator isOpen_interior.measurableSet)
     (max C 0) (.of_forall fun x ↦ ?_)).mono_exponent le_top
-  by_cases hx : x ∈ interior T.1.closedInterior
+  by_cases hx : x ∈ interior T.val.closedInterior
   · rw [Set.indicator_of_mem hx]; exact (hC x (interior_subset hx)).trans (le_max_left C 0)
   · simp [hx]
 
@@ -1177,7 +1187,7 @@ theorem hasWeakFDerivOn_lagrange (hmesh : IsConformingMesh Ω mesh σ Q) {k : �
       convert (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp
         (hφ_c1.continuous_fderiv one_ne_zero) using 1
       ext x; exact (hφ_c1.differentiable one_ne_zero x).lineDeriv_eq_fderiv
-    exact ((hc.continuousOn.smul q.2.1).integrableOn_compact
+    exact ((hc.continuousOn.smul q.property.1).integrableOn_compact
       hmesh.isCompact_closure).mono_set subset_closure
   have hφ_grad_int : IntegrableOn
       (fun x ↦ (φ : _ → ℝ) x • innerSL ℝ (piecewiseGrad q x) v) Ω volume :=
@@ -1191,13 +1201,14 @@ theorem hasWeakFDerivOn_lagrange (hmesh : IsConformingMesh Ω mesh σ Q) {k : �
     rw [integral_add hφ_int hφ_grad_int] at hsum0; exact eq_neg_of_add_eq_zero_left hsum0
   rw [hmesh.setIntegral_eq_sum_closedInterior hcomb, ← Finset.sum_attach]
   have hcell : ∀ T : {S // S ∈ mesh},
-      ∫ x in T.1.closedInterior, (lineDeriv ℝ (φ : _ → ℝ) x v • (q : _ → ℝ) x +
+      ∫ x in T.val.closedInterior, (lineDeriv ℝ (φ : _ → ℝ) x v • (q : _ → ℝ) x +
           (φ : _ → ℝ) x • innerSL ℝ (piecewiseGrad q x) v) =
-        ∑ i : Fin (d + 1), ∫ x in simplexFace T.1 i,
-          ⟪((q : _ → ℝ) x * (φ : _ → ℝ) x) • v, simplexOutwardNormal T.1 i⟫ ∂μHE[d - 1] := by
+        ∑ i : Fin (d + 1), ∫ x in simplexFace T.val i,
+          ⟪((q : _ → ℝ) x * (φ : _ → ℝ) x) • v, simplexOutwardNormal T.val i⟫ ∂μHE[d - 1] := by
     intro ⟨T, hT⟩; let p : Euc[d] → ℝ := localPolyRep hT q
     have hp_c1 : ContDiff ℝ 1 p :=
-      (analyticOnNhd_of_mem_polyFunSubmodule (localPolyRep hT q).2).contDiff.of_le (m := 1) le_top
+      (analyticOnNhd_of_mem_polyFunSubmodule (localPolyRep hT q).property).contDiff.of_le (m :=
+          1) le_top
     have hae : (fun x ↦ lineDeriv ℝ (φ : _ → ℝ) x v • (q : _ → ℝ) x +
           (φ : _ → ℝ) x • innerSL ℝ (piecewiseGrad q x) v) =ᵐ[volume.restrict T.closedInterior]
         fun x ↦ fderiv ℝ (fun y ↦ p y * (φ : _ → ℝ) y) x v := by
@@ -1216,7 +1227,7 @@ theorem hasWeakFDerivOn_lagrange (hmesh : IsConformingMesh Ω mesh σ Q) {k : �
     rw [eqOn_localPolyRep hT q hx.1, real_inner_smul_left]; simp only [p]; ring
   simp_rw [hcell]
   have hF_cont : ContinuousOn (fun x ↦ ((q : _ → ℝ) x * (φ : _ → ℝ) x) • v) (closure Ω) :=
-    (q.2.1.mul φ.contDiff.continuous.continuousOn).smul continuousOn_const
+    (q.property.1.mul φ.contDiff.continuous.continuousOn).smul continuousOn_const
   rw [Finset.sum_attach mesh fun T ↦ ∑ i : Fin (d + 1), ∫ x in simplexFace T i,
       ⟪((q : _ → ℝ) x * (φ : _ → ℝ) x) • v, simplexOutwardNormal T i⟫ ∂μHE[d - 1],
     sum_mesh_facets_eq_boundary_add_interior Ω mesh (fun p ↦ ∫ x in simplexFace p.1 p.2,
@@ -1250,7 +1261,8 @@ def lagrangeToW1p (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ} :
       rw [TauCeti.W1p.value_mk, h12, hadd, Pi.add_apply, TauCeti.W1p.value_mk,
         TauCeti.W1p.value_mk, h1, h2]; rfl)
     (by
-      simp only [TauCeti.W1p.gradient_add, TauCeti.W1p.gradient_mk,
+      rw [TauCeti.W1p.gradient_mk, ContinuousLinearMap.map_add,
+        TauCeti.W1p.gradient_mk, TauCeti.W1p.gradient_mk,
         ← (memLp_piecewiseGrad hmesh q₁).toLp_add (memLp_piecewiseGrad hmesh q₂),
         MemLp.toLp_eq_toLp_iff]
       exact .of_forall (congrFun (piecewiseGrad.map_add q₁ q₂)))
@@ -1271,8 +1283,7 @@ def lagrangeToW1p (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ} :
                 (memLp_lagrange_value hmesh q).coeFn_toLp.symm).congr_ae_deriv ?_
               filter_upwards [(memLp_piecewiseGrad hmesh q).coeFn_toLp] with x hx; rw [hx])) =
           c • (memLp_piecewiseGrad hmesh q).toLp (piecewiseGrad q) := by
-        rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply,
-          TauCeti.W1p.gradient_mk]
+        rw [map_smul, TauCeti.W1p.gradient_mk]
       rw [RingHom.id_apply, TauCeti.W1p.gradient_mk, hsm,
         ← (memLp_piecewiseGrad hmesh q).toLp_const_smul c, MemLp.toLp_eq_toLp_iff]
       exact .of_forall (congrFun (piecewiseGrad.map_smul c q)))
@@ -1304,9 +1315,10 @@ theorem norm_gradient_lagrangeToW1p_sq (hmesh : IsConformingMesh Ω mesh σ Q) {
 
 /-- **Zero-boundary `W^{1,2}_0(Ω)` embedding** for `lagrangeSimplexSubmodule`. -/
 theorem lagrangeToW1p_mem_w1p0Submodule (hmesh : IsConformingMesh Ω mesh σ Q) {k : ℕ}
-    {q : lagrangeSimplexSubmodule Ω mesh k} (hq0 : ∀ x ∈ frontier Ω, q.1 x = 0) :
+    {q : lagrangeSimplexSubmodule Ω mesh k} (hq0 : ∀ x ∈ frontier Ω, q.val x = 0) :
     lagrangeToW1p hmesh q ∈ TauCeti.w1p0Submodule volume ⟨Ω, hmesh.isOpen⟩ 2 :=
-  TauCeti.W1p.mem_w1p0Submodule_of_continuousOn_closure (by norm_num) hmesh.isBounded q.2.1 hq0
+  TauCeti.W1p.mem_w1p0Submodule_of_continuousOn_closure
+      (by norm_num) hmesh.isBounded q.property.1 hq0
     (value_lagrangeToW1p_ae hmesh q)
 
 /-- Canonical linear embedding `ConformingScalarFE hmesh k →ₗ[ℝ] W^{1,2}(Ω)`. -/

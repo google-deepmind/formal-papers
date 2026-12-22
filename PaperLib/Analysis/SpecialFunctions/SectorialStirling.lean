@@ -4,32 +4,30 @@ public import PaperLib.Analysis.Asymptotics.EulerMaclaurin
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Arbitrary-Order Sectorial Stirling Asymptotics for `logGamma` and `Gamma`
 
-Building on `TauCeti.logGamma` (`TauCeti.Analysis.SpecialFunctions.Gamma.Log`), the leading
-sectorial bound `TauCeti.norm_logGamma_sub_stirling_le`
-(`TauCeti.Analysis.SpecialFunctions.Gamma.Stirling`), and the periodic Bernoulli kernels
+Building on `TauCeti.logGamma` and `TauCeti.logGamma_add_one`
+(`TauCeti.Analysis.SpecialFunctions.Gamma.Log`), the leading sectorial bound
+`TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le`
+(`TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector`), and the periodic Bernoulli kernels
 `Asymptotics.periodicBernoulli` and envelope constants `Asymptotics.bernoulliPolyBound`
 (`PaperLib.Analysis.Asymptotics.EulerMaclaurin`), this module develops the all-orders complex
 Stirling–Bernoulli asymptotic expansion on every closed sector `|s.arg| ≤ π - δ` (`0 < δ < π`):
 
-1. **Slit-plane functional equation**: extends `logGamma (s + 1) = logGamma s + log s` from the
-   right half-plane to the entire cut plane `Complex.slitPlane`.
-2. **Truncated Stirling–Bernoulli series and remainders**: defines `Complex.stirlingApprox` and
+1. **Truncated Stirling–Bernoulli series and remainders**: defines `Complex.stirlingApprox` and
    `Complex.stirlingRemainder`, proves odd-Bernoulli parity invariance
    `Complex.stirlingApprox_two_mul_eq`, bridges to even-Bernoulli sums on `Finset.range M` and
    `Real.log` on `(0, ∞)`, and reconciles `Complex.stirlingRemainder 2` with the second-order
    right-half-plane remainder.
-3. **All-orders periodic Bernoulli integral representation**: proves for every `p ≥ 1` the exact
+2. **All-orders periodic Bernoulli integral representation**: proves for every `p ≥ 1` the exact
    unit-shift difference formula `Complex.stirlingRemainder_sub_add_one` and for every `p ≥ 2` and
    `s ∈ slitPlane` the convergent improper integral identity
    `Complex.stirlingRemainder_eq_integral`:
    `stirlingRemainder p s = -p⁻¹ * ∫ t > 0, periodicBernoulli p t / (s + t) ^ p dt`.
-4. **Uniform sectorial error bounds and multiplicative Gamma asymptotics**: establishes explicit
+3. **Uniform sectorial error bounds and multiplicative Gamma asymptotics**: establishes explicit
    and `IsBigO` $O(\|s\|^{-N})$ and even-order $O(\|s\|^{-2M})$ bounds for `TauCeti.logGamma` on
    `|s.arg| ≤ π - δ`, together with relative multiplicative bounds for
    `Complex.Gamma s / Complex.exp (Complex.stirlingApprox N s) - 1`, nontrivial real-axis
@@ -37,8 +35,6 @@ Stirling–Bernoulli asymptotic expansion on every closed sector `|s.arg| ≤ π
 
 ## Main declarations
 
-* `Complex.logGamma_add_one_of_mem_slitPlane`: functional equation
-  `TauCeti.logGamma (s + 1) = TauCeti.logGamma s + Complex.log s` on `Complex.slitPlane`.
 * `Complex.stirlingApprox`, `Complex.stirlingApprox_def`, `Complex.stirlingApprox_zero`,
   `Complex.stirlingApprox_succ`, `Complex.stirlingApprox_one`,
   `Complex.stirlingApprox_two_mul_eq`, `Complex.stirlingApprox_two_eq_one`,
@@ -67,6 +63,12 @@ Stirling–Bernoulli asymptotic expansion on every closed sector `|s.arg| ≤ π
 * `Complex.norm_stirlingRemainder_two_one_lt`,
   `Complex.not_exists_uniform_bound_Gamma_div_exp_stirlingApprox_all_arg`: concrete real-axis
   evaluation witness and negative-real-axis pole sharpness counterexample.
+
+## References
+
+* Alexander K. Hartmann, Alexandre Krajenbrink, Pierre Le Doussal, *Probing the large deviations
+  for the Beta random walk in random medium*, arXiv:2307.15041 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -76,8 +78,6 @@ open scoped Nat
 
 namespace Complex
 
-/-! ### 1. Slit-plane functional equation for `TauCeti.logGamma` -/
-
 private theorem add_ofReal_mem_slitPlane_of_nonneg {s : ℂ} (hs : s ∈ slitPlane) {t : ℝ}
     (ht : 0 ≤ t) : s + (t : ℂ) ∈ slitPlane := by
   simpa only [add_comm] using TauCeti.ofReal_add_mem_slitPlane hs ht
@@ -86,50 +86,7 @@ private theorem add_ofReal_ne_zero_of_mem_slitPlane {s : ℂ} (hs : s ∈ slitPl
     (ht : 0 ≤ t) : s + (t : ℂ) ≠ 0 :=
   slitPlane_ne_zero (add_ofReal_mem_slitPlane_of_nonneg hs ht)
 
-private theorem nonpole_of_mem_slitPlane' {s : ℂ} (hs : s ∈ slitPlane) (m : ℕ) :
-    s ≠ -(m : ℂ) := by
-  rintro rfl
-  have hneg := (Complex.neg_ofReal_mem_slitPlane (x := (m : ℝ))).mp (by simpa using hs)
-  exact (Nat.cast_nonneg (α := ℝ) m).not_gt hneg
-
-/-- Functional equation `TauCeti.logGamma (s + 1) = TauCeti.logGamma s + Complex.log s` across the
-entire cut plane `Complex.slitPlane`. -/
-theorem logGamma_add_one_of_mem_slitPlane {s : ℂ} (hs : s ∈ slitPlane) :
-    TauCeti.logGamma (s + 1) = TauCeti.logGamma s + Complex.log s := by
-  let d : ℂ → ℂ := fun z ↦ TauCeti.logGamma (z + 1) - TauCeti.logGamma z - Complex.log z
-  have hshift : ∀ z ∈ slitPlane, z + 1 ∈ slitPlane := fun z hz ↦
-    by simpa using add_ofReal_mem_slitPlane_of_nonneg hz zero_le_one
-  have hd_cont : ContinuousOn d slitPlane := by
-    have h1 : ContinuousOn (fun z : ℂ ↦ TauCeti.logGamma (z + 1)) slitPlane :=
-      TauCeti.differentiableOn_logGamma.continuousOn.comp
-        (continuous_id.add continuous_const).continuousOn hshift
-    have h2 : ContinuousOn TauCeti.logGamma slitPlane :=
-      TauCeti.differentiableOn_logGamma.continuousOn
-    have h3 : ContinuousOn Complex.log slitPlane :=
-      fun z hz ↦ (Complex.hasDerivAt_log hz).continuousAt.continuousWithinAt
-    exact (h1.sub h2).sub h3
-  have hexp : ∀ z ∈ slitPlane, Complex.exp (d z) = 1 := fun z hz ↦ by
-    have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-    have hz1 : z + 1 ∈ slitPlane := hshift z hz
-    have hGz : Complex.Gamma z ≠ 0 := Complex.Gamma_ne_zero (nonpole_of_mem_slitPlane' hz)
-    simp only [d, Complex.exp_sub, TauCeti.exp_logGamma hz1, TauCeti.exp_logGamma hz,
-      Complex.exp_log hz0, Complex.Gamma_add_one z hz0]
-    field_simp [hz0, hGz]
-  have hpre : IsPreconnected (d '' slitPlane) :=
-    ((starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected).image
-      d hd_cont
-  have h2 : (2 : ℂ) ∈ slitPlane := ofNat_mem_slitPlane 2
-  have hd_eq : d s = d 2 :=
-    TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one hpre
-      (by rintro _ ⟨z, hz, rfl⟩; exact hexp z hz) ⟨s, hs, rfl⟩ ⟨2, h2, rfl⟩
-  have hd2 : d 2 = 0 := by
-    dsimp only [d]
-    rw [show (2 : ℂ) + 1 = 3 by norm_num, TauCeti.logGamma_three, TauCeti.logGamma_two,
-      show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 2)]
-    ring
-  linear_combination hd_eq.trans hd2
-
-/-! ### 2. Truncated Stirling–Bernoulli series and remainders -/
+/-! ### 1. Truncated Stirling–Bernoulli series and remainders -/
 
 /-- The `K`-th truncated complex Stirling–Bernoulli approximation to `TauCeti.logGamma s`:
 `(s - 1 / 2) * log s - s + log (2 * π) / 2 + ∑ k ∈ Icc 1 K, B_{k + 1} / (k * (k + 1) * s ^ k)`. -/
@@ -281,7 +238,7 @@ theorem stirlingRemainder_ofReal (p : ℕ) {x : ℝ} (hx : 0 < x) :
   push_cast
   rfl
 
-/-! ### 3. Unit-shift difference and periodic Bernoulli integral representation -/
+/-! ### 2. Unit-shift difference and periodic Bernoulli integral representation -/
 
 private theorem hasDerivAt_inv_add_ofReal_pow {s : ℂ} {u : ℝ} (hne : s + (u : ℂ) ≠ 0)
     {p : ℕ} (hp : 1 ≤ p) :
@@ -327,7 +284,7 @@ private theorem stirlingRemainder_one_sub_add_one {s : ℂ} (hs : s ∈ slitPlan
       fun _ hu ↦ add_ofReal_ne_zero_of_mem_slitPlane hs hu.1
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
     (hcont.intervalIntegrable_of_Icc zero_le_one)
-  rw [hint, stirlingRemainder_one, stirlingRemainder_one, logGamma_add_one_of_mem_slitPlane hs]
+  rw [hint, stirlingRemainder_one, stirlingRemainder_one, TauCeti.logGamma_add_one hs]
   simp only [G, ofReal_one, ofReal_zero, add_zero]
   ring
 
@@ -515,7 +472,8 @@ theorem integrableOn_periodicBernoulli_div_add_pow {p : ℕ} (hp : 2 ≤ p) {s :
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
   rw [norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs]
   have hpb := Asymptotics.abs_periodicBernoulli_le_bernoulliPolyBound (m + 2) t
-  have hden := mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ0 hs_arg ht.le
+  have hden : c * (‖s‖ + t) ≤ ‖s + (t : ℂ)‖ :=
+    mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ0.le hs_arg
   have hpow : (c * (‖s‖ + t)) ^ (m + 2) ≤ ‖s + (t : ℂ)‖ ^ (m + 2) :=
     pow_le_pow_left₀ (by positivity) hden (m + 2)
   have hpos_lhs : 0 < (c * (‖s‖ + t)) ^ (m + 2) := by positivity
@@ -537,7 +495,7 @@ private theorem tendsto_stirlingRemainder_add_natCast (p : ℕ) {s : ℂ} (hs : 
     exact Complex.re_le_norm _
   have h0 : Tendsto (fun N : ℕ ↦ stirlingRemainder 1 (s + (N : ℂ))) atTop (𝓝 0) := by
     obtain ⟨N₀, hN₀⟩ := exists_nat_gt (-s.re)
-    have hbd : Tendsto (fun N : ℕ ↦ 2 / ‖s + (N : ℂ)‖) atTop (𝓝 0) :=
+    have hbd : Tendsto (fun N : ℕ ↦ (1 / 6 : ℝ) / ‖s + (N : ℂ)‖) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop hnorm_atTop
     refine tendsto_zero_iff_norm_tendsto_zero.mpr <|
       squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hbd
@@ -549,13 +507,9 @@ private theorem tendsto_stirlingRemainder_add_natCast (p : ℕ) {s : ℂ} (hs : 
       intro h0
       rw [h0, zero_re] at hre_pos
       exact lt_irrefl 0 hre_pos
-    have harg : |(s + (N : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
-      have h := abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre_pos)
-      linarith
-    have hst := TauCeti.norm_logGamma_sub_stirling_le (s := s + (N : ℂ)) (δ := Real.pi / 2)
-      Real.pi_div_two_pos (half_lt_self Real.pi_pos) harg hne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    rwa [stirlingRemainder_one]
+    have hst := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre_pos.le hne).le
+    rw [TauCeti.stirlingRemainder_def, ← stirlingRemainder_one, ← div_div] at hst
+    exact hst
   have htail : Tendsto
       (fun N : ℕ ↦ ∑ k ∈ Finset.Icc 1 (p - 1),
         ((_root_.bernoulli (k + 1) : ℝ) : ℂ) /
@@ -651,7 +605,7 @@ theorem stirlingRemainder_eq_integral {p : ℕ} (hp : 2 ≤ p) {s : ℂ} (hs : s
       tendsto_natCast_atTop_atTop).const_mul (-((p : ℂ)⁻¹))
   exact tendsto_nhds_unique hlim_lhs (hlim_rhs.congr fun N ↦ (htele N).symm)
 
-/-! ### 4. Uniform sectorial Stirling bounds for `logGamma` and `Gamma` -/
+/-! ### 3. Uniform sectorial Stirling bounds for `logGamma` and `Gamma` -/
 
 /-- Explicit sectorial Stirling error constant of order `N` at angular margin `δ`:
 `2 / (1 - cos δ) ^ 3` at `N = 0`, and
@@ -719,7 +673,8 @@ private theorem norm_stirlingRemainder_succ_le_of_one_le {N : ℕ} (hN : 1 ≤ N
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
     rw [norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs]
     have hpb := Asymptotics.abs_periodicBernoulli_le_bernoulliPolyBound (m + 1 + 1) t
-    have hden := mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ hs ht.le
+    have hden : c * (‖s‖ + t) ≤ ‖s + (t : ℂ)‖ :=
+      mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs
     have hpow : (c * (‖s‖ + t)) ^ (m + 1 + 1) ≤ ‖s + (t : ℂ)‖ ^ (m + 1 + 1) :=
       pow_le_pow_left₀ (by positivity) hden (m + 1 + 1)
     calc
@@ -756,7 +711,14 @@ theorem norm_logGamma_sub_stirlingApprox_le (N : ℕ) {s : ℂ} {δ : ℝ}
       stirlingSectorConst N δ / ‖s‖ ^ (max N 1) := by
   rcases eq_or_ne N 0 with rfl | hN
   · rw [show max 0 1 = 1 by rfl, pow_one, stirlingApprox_zero, stirlingSectorConst_zero]
-    exact (TauCeti.norm_logGamma_sub_stirling_le hδ hδπ hs hs0).trans_eq (div_div _ _ _).symm
+    have hu_pos : 0 < 1 - Real.cos δ := TauCeti.one_sub_cos_pos hδ (by linarith)
+    have hsq : (1 - Real.cos δ) ^ 2 ≤ 12 := by nlinarith [Real.neg_one_le_cos δ]
+    have hconst : 1 / (12 * Real.sin (δ / 2) ^ 2) ≤ 2 / (1 - Real.cos δ) ^ 3 := by
+      rw [TauCeti.sin_half_sq, div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [mul_le_mul_of_nonneg_right hsq hu_pos.le]
+    have hst := (TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le hδ hs hs0).le
+    rw [TauCeti.stirlingRemainder_def, ← div_div] at hst
+    exact hst.trans (div_le_div_of_nonneg_right hconst (norm_nonneg s))
   · have hN1 : 1 ≤ N := Nat.pos_of_ne_zero hN
     rw [max_eq_left hN1, stirlingSectorConst_def, ite_eq_right hN]
     simpa only [stirlingRemainder_def, Nat.add_sub_cancel] using
@@ -887,7 +849,7 @@ theorem exists_norm_Gamma_div_exp_stirlingApprox_even_sub_one_le {M : ℕ} (hM :
   rw [← stirlingApprox_two_mul_eq hM s]
   exact hbound s hs hR
 
-/-! ### 5. Concrete witness and negative-real-axis sharpness -/
+/-! ### 4. Concrete witness and negative-real-axis sharpness -/
 
 /-- Concrete evaluation bound at `s = 1`: the second-order Stirling remainder satisfies
 `‖stirlingRemainder 2 1‖ = |log (2π) / 2 - 11 / 12| < 1`, witnessing non-vacuity of the sectorial
@@ -910,7 +872,7 @@ theorem norm_stirlingRemainder_two_one_lt :
         linarith [Real.add_one_lt_exp (show (1 : ℝ) ≠ 0 by norm_num)]
       have hpow : (2 : ℝ) ^ 3 < Real.exp 1 ^ 3 :=
         pow_lt_pow_left₀ he1 (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       norm_num at hpow
       exact hpow
     linarith [Real.pi_lt_d2]

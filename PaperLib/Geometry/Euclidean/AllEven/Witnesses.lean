@@ -20,6 +20,11 @@ directional projection parity and height-rigidity:
   $\mathbb{R}^2$ is height-rigid.
 * `EuclideanGeometry.unitTriangle`: the unit triangle $\{(0, 0), (1, 0), (0, 1)\}$, together
   with `EuclideanGeometry.isHeightRigid_unitTriangle`.
+
+## References
+
+* Daniel Kalmanovich, Gabriel Nivasch, *All-even sets in $\mathbb{R}^2$ and $\mathbb{R}^3$*,
+  arXiv:2610.38864 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -54,6 +54,9 @@ rates. All results are proved unconditionally under standard Lean axioms (`prope
   2nd ed., Wiley, New York, 1990, ISBN 978-0-471-62896-5.
 * E. W. Cheney, *Introduction to Approximation Theory*, 2nd ed., AMS Chelsea Publishing, 1982,
   ISBN 978-0-8218-1374-4.
+* J.D. Mireles James, Francis Motta, Vincent Naudot, *State dependent delay maps: numerical
+  algorithms and dynamics of projections*, arXiv:2211.09914 (2022) (source licensed under CC0
+  1.0).
 
 ## Tags
 
@@ -318,12 +321,13 @@ theorem chebyshevZeroExpansion_toContinuousMapOn_eq (n : ℕ) (f : C(Set.Icc (-1
 induced by $u \mapsto \frac{(a + b) + (b - a) u}{2}$ ($a < b$). -/
 @[expose] noncomputable def affinePullbackEquiv (a b : ℝ) (hab : a < b) :
     C(Set.Icc a b, ℝ) ≃ₗᵢ[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ) where
-  toFun f := ⟨fun u ↦ f ⟨((a + b) + (b - a) * u.1) / 2,
-    ⟨by nlinarith [u.2.1, u.2.2], by nlinarith [u.2.1, u.2.2]⟩⟩, by fun_prop⟩
-  invFun g := ⟨fun t ↦ g ⟨(2 * t.1 - (a + b)) / (b - a), by
+  toFun f := ⟨fun u ↦ f ⟨((a + b) + (b - a) * u.val) / 2,
+    ⟨by nlinarith [u.property.1, u.property.2],
+      by nlinarith [u.property.1, u.property.2]⟩⟩, by fun_prop⟩
+  invFun g := ⟨fun t ↦ g ⟨(2 * t.val - (a + b)) / (b - a), by
     have hba : 0 < b - a := sub_pos.mpr hab
-    exact ⟨(le_div_iff₀ hba).mpr (by linarith [t.2.1, t.2.2]),
-      (div_le_iff₀ hba).mpr (by linarith [t.2.1, t.2.2])⟩⟩, by fun_prop⟩
+    exact ⟨(le_div_iff₀ hba).mpr (by linarith [t.property.1, t.property.2]),
+      (div_le_iff₀ hba).mpr (by linarith [t.property.1, t.property.2])⟩⟩, by fun_prop⟩
   left_inv f := by
     ext t; dsimp; congr 1; apply Subtype.ext; have hba : b - a ≠ 0 := (sub_pos.mpr hab).ne'
     field_simp [hba]; ring
@@ -336,18 +340,20 @@ induced by $u \mapsto \frac{(a + b) + (b - a) u}{2}$ ($a < b$). -/
     refine le_antisymm ?_ ?_
     · refine (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun u ↦ ?_
       simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f
-        ⟨((a + b) + (b - a) * u.1) / 2,
-          ⟨by nlinarith [u.2.1, u.2.2], by nlinarith [u.2.1, u.2.2]⟩⟩
+        ⟨((a + b) + (b - a) * u.val) / 2,
+          ⟨by nlinarith [u.property.1, u.property.2],
+            by nlinarith [u.property.1, u.property.2]⟩⟩
     · refine (ContinuousMap.norm_le f (norm_nonneg _)).mpr fun t ↦ ?_
       have hba : 0 < b - a := sub_pos.mpr hab
-      have ht_mem : (2 * t.1 - (a + b)) / (b - a) ∈ Set.Icc (-1 : ℝ) 1 :=
-        ⟨(le_div_iff₀ hba).mpr (by linarith [t.2.1, t.2.2]),
-          (div_le_iff₀ hba).mpr (by linarith [t.2.1, t.2.2])⟩
-      have heq : ((a + b) + (b - a) * ((2 * t.1 - (a + b)) / (b - a))) / 2 = t.1 := by
+      have ht_mem : (2 * t.val - (a + b)) / (b - a) ∈ Set.Icc (-1 : ℝ) 1 :=
+        ⟨(le_div_iff₀ hba).mpr (by linarith [t.property.1, t.property.2]),
+          (div_le_iff₀ hba).mpr (by linarith [t.property.1, t.property.2])⟩
+      have heq : ((a + b) + (b - a) * ((2 * t.val - (a + b)) / (b - a))) / 2 = t.val := by
         field_simp [hba.ne']; ring
       have hle := ContinuousMap.norm_coe_le_norm
-        (⟨fun u : Set.Icc (-1 : ℝ) 1 ↦ f ⟨((a + b) + (b - a) * u.1) / 2,
-          ⟨by nlinarith [u.2.1, u.2.2], by nlinarith [u.2.1, u.2.2]⟩⟩, by fun_prop⟩ :
+        (⟨fun u : Set.Icc (-1 : ℝ) 1 ↦ f ⟨((a + b) + (b - a) * u.val) / 2,
+          ⟨by nlinarith [u.property.1, u.property.2],
+            by nlinarith [u.property.1, u.property.2]⟩⟩, by fun_prop⟩ :
           C(Set.Icc (-1 : ℝ) 1, ℝ)) ⟨_, ht_mem⟩
       simpa [heq, Real.norm_eq_abs] using hle
 
@@ -355,8 +361,9 @@ induced by $u \mapsto \frac{(a + b) + (b - a) u}{2}$ ($a < b$). -/
 @[simp, grind =]
 theorem affinePullbackEquiv_apply (a b : ℝ) (hab : a < b) (f : C(Set.Icc a b, ℝ))
     (u : Set.Icc (-1 : ℝ) 1) :
-    affinePullbackEquiv a b hab f u = f ⟨((a + b) + (b - a) * u.1) / 2,
-      ⟨by nlinarith [u.2.1, u.2.2], by nlinarith [u.2.1, u.2.2]⟩⟩ :=
+    affinePullbackEquiv a b hab f u = f ⟨((a + b) + (b - a) * u.val) / 2,
+      ⟨by nlinarith [u.property.1, u.property.2],
+        by nlinarith [u.property.1, u.property.2]⟩⟩ :=
   rfl
 
 /-- Nodal Lagrange interpolation operator on `C(Set.Icc a b, ℝ)` ($a < b$) at the $(n + 1)$
@@ -430,7 +437,7 @@ theorem affineChebyshevZeroProjector_pullback (a b : ℝ) (hab : a < b) (n : ℕ
   rw [affinePullbackEquiv_apply, affineChebyshevZeroProjector_def, Lagrange.nodalProjector_apply,
     chebyshevZeroProjector_def, Lagrange.nodalProjector_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [eval_basis_affineChebyshevZeroNode a b hab n j u.1]
+  rw [eval_basis_affineChebyshevZeroNode a b hab n j u.val]
   congr 1
 
 /-- Affine invariance of the Chebyshev-zero Lebesgue constant:
@@ -481,7 +488,7 @@ theorem lebesgueConstant_affineChebyshevZeroNode {a b : ℝ} (hab : a < b) (n : 
 `Polynomial.bestUniformError (-1) 1 n f ≤ 2 * (2 + Real.sqrt 2) * Real.pi * L / (n + 1)`. -/
 theorem bestUniformError_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ))
-    (hf : ∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.1 - y.1|) :
+    (hf : ∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.val - y.val|) :
     Polynomial.bestUniformError (-1) 1 n f ≤
       2 * (2 + Real.sqrt 2) * Real.pi * L / ((n : ℝ) + 1) := by
   -- Step 1: Pull `f` back via `θ ↦ f (cos θ)` to an `L`-Lipschitz function on `AddCircle (2 * π)`.
@@ -496,8 +503,8 @@ theorem bestUniformError_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
     obtain ⟨y₀, rfl⟩ := QuotientAddGroup.mk'_surjective _ y
     set ybar : AddCircle (2 * Real.pi) := (y₀ : AddCircle (2 * Real.pi))
     change dist (g0 x) (g0 ybar) ≤ ↑Lnn * dist x ybar
-    obtain ⟨u, hu_coe, hu_abs, _⟩ :=
-      AddCircle.exists_coe_eq_and_abs_eq_norm (T := 2 * Real.pi) (x - ybar)
+    obtain ⟨u, hu_coe, hu_abs⟩ :=
+      AddCircle.exists_coe_eq_and_abs_eq_norm (p := 2 * Real.pi) (x - ybar)
     have hx_eq : x = ((y₀ + u : ℝ) : AddCircle (2 * Real.pi)) := by
       rw [AddCircle.coe_add, hu_coe]; change x = ybar + (x - ybar); abel
     rw [show dist x ybar = |u| by rw [dist_eq_norm, hu_abs], hx_eq,
@@ -510,59 +517,61 @@ theorem bestUniformError_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
   have htrig := AddCircle.bestTrigError_le_of_lipschitzWith n hg0_lip
   obtain ⟨Q, hQ_mem, hQ_err⟩ := AddCircle.exists_mem_trigPolySubspace_norm_sub_eq n g0
   let c := (AddCircle.trigPolyBasis (T := 2 * Real.pi) n).repr ⟨Q, hQ_mem⟩
-  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • T ℝ k.1.natAbs
+  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • T ℝ k.val.natAbs
   have hp_mem : p ∈ Polynomial.degreeLE ℝ n := by
     refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
     rw [Polynomial.mem_degreeLE, degree_T, Int.natAbs_natCast]
-    have := Finset.mem_Icc.mp k.2
-    exact_mod_cast (show k.1.natAbs ≤ n by omega)
+    have := Finset.mem_Icc.mp k.property
+    exact_mod_cast (show k.val.natAbs ≤ n by omega)
   have hQ_eval : ∀ φ : ℝ, Q (φ : AddCircle (2 * Real.pi)) =
-      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.1 : ℂ) * (φ : ℂ) * Complex.I) := by
+      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.val : ℂ) * (φ : ℂ) * Complex.I) := by
     intro φ
     have hrepr := congr_arg (fun F : AddCircle.trigPolySubspace (2 * Real.pi) n ↦
       (F : C(AddCircle (2 * Real.pi), ℂ)) (φ : AddCircle (2 * Real.pi)))
       ((AddCircle.trigPolyBasis (T := 2 * Real.pi) n).sum_repr ⟨Q, hQ_mem⟩).symm
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       AddCircle.coe_trigPolyBasis] at hrepr
     rw [hrepr]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [fourier_coe_apply]; congr 2
+    rw [AddCircle.fourier_coe_apply]; congr 2
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
     push_cast; field_simp [hpi]
   -- Step 3: Transfer the trigonometric approximation error `‖g0 - Q‖` to `‖f - p‖`.
   have hp_norm : ‖f - p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)‖ ≤ ‖g0 - Q‖ := by
     refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-    set θ : ℝ := Real.arccos x.1
-    have hcosθ : Real.cos θ = x.1 := Real.cos_arccos x.2.1 x.2.2
+    set θ : ℝ := Real.arccos x.val
+    have hcosθ : Real.cos θ = x.val := Real.cos_arccos x.property.1 x.property.2
     have hp_cos : p.eval (Real.cos θ) =
         ((Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2).re := by
       rw [hQ_eval θ, hQ_eval (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
       simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hT_cos : (T ℝ k.1.natAbs).eval (Real.cos θ) = Real.cos ((k.1 : ℝ) * θ) := by
+      have hT_cos : (T ℝ k.val.natAbs).eval (Real.cos θ) = Real.cos ((k.val : ℝ) * θ) := by
         rw [T_real_cos]
-        rcases le_or_gt 0 k.1 with hk0 | hk0
-        · rw [show ((k.1.natAbs : ℤ) : ℝ) = (k.1 : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
-        · rw [show ((k.1.natAbs : ℤ) : ℝ) = -(k.1 : ℝ) by
+        rcases le_or_gt 0 k.val with hk0 | hk0
+        · rw [show ((k.val.natAbs : ℤ) : ℝ) = (k.val : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
+        · rw [show ((k.val.natAbs : ℤ) : ℝ) = -(k.val : ℝ) by
             exact_mod_cast Int.ofNat_natAbs_of_nonpos hk0.le, neg_mul, Real.cos_neg]
       rw [hT_cos]
-      have hexp : (c k * Complex.exp ((k.1 : ℂ) * (θ : ℂ) * Complex.I) +
-            c k * Complex.exp ((k.1 : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
-          c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) := by
+      have hexp : (c k * Complex.exp ((k.val : ℂ) * (θ : ℂ) * Complex.I) +
+            c k * Complex.exp ((k.val : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
+          c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) := by
         rw [← mul_add, mul_div_assoc]; congr 1
-        set ψ : ℂ := (((k.1 : ℝ) * θ : ℝ) : ℂ)
+        set ψ : ℂ := (((k.val : ℝ) * θ : ℝ) : ℂ)
         rw [Complex.ofReal_neg,
-          show (k.1 : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
-          show (k.1 : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
-          Complex.ofReal_cos, show (((k.1 : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
+          show (k.val : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by
+            dsimp only [ψ]; push_cast; ring,
+          show (k.val : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by
+            dsimp only [ψ]; push_cast; ring,
+          Complex.ofReal_cos, show (((k.val : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
       rw [hexp, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
     have herr : ∀ φ : ℝ, ‖G φ - Q (φ : AddCircle (2 * Real.pi))‖ ≤ ‖g0 - Q‖ := fun φ ↦ by
       rw [← AddCircle.liftPeriodic_coe G hG_per hG_cont φ]
       exact ContinuousMap.norm_coe_le_norm (g0 - Q) (φ : AddCircle (2 * Real.pi))
     have hfx : f x = f ⟨Real.cos θ, Real.neg_one_le_cos θ, Real.cos_le_one θ⟩ := by
       congr 1; exact Subtype.ext hcosθ.symm
-    have hsub : f x - p.eval x.1 =
+    have hsub : f x - p.eval x.val =
         (((G θ - Q (θ : AddCircle (2 * Real.pi))) +
           (G (-θ) - Q ((-θ : ℝ) : AddCircle (2 * Real.pi)))) / 2).re := by
       have hG_neg : G (-θ) = G θ := by simp [G, Real.cos_neg]
@@ -574,7 +583,7 @@ theorem bestUniformError_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
         G θ - (Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2 by
           ring, Complex.sub_re]
       simp [G]
-    simp only [ContinuousMap.sub_apply, Polynomial.toContinuousMapOn_apply,
+    simp only [sub_apply, Polynomial.toContinuousMapOn_apply,
       Polynomial.toContinuousMap_apply, Real.norm_eq_abs, hsub]
     refine ((Complex.abs_re_le_norm _).trans_eq (by rw [norm_div, Complex.norm_ofNat])).trans ?_
     exact (div_le_div_of_nonneg_right ((norm_add_le _ _).trans (add_le_add (herr θ) (herr (-θ))))
@@ -588,7 +597,7 @@ theorem bestUniformError_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
 /-- **Lipschitz error bound for first-kind Chebyshev-zero interpolation on `[-1, 1]`**. -/
 theorem norm_sub_chebyshevZeroProjector_le_of_lipschitz (n : ℕ) {L : ℝ} (hL : 0 ≤ L)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ))
-    (hf : ∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.1 - y.1|) :
+    (hf : ∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.val - y.val|) :
     ‖f - chebyshevZeroProjector n f‖ ≤
       (1 + Lagrange.lebesgueConstant (-1) 1 (chebyshevZeroNode n)) *
         (2 * (2 + Real.sqrt 2) * Real.pi * L / ((n : ℝ) + 1)) := by
@@ -604,7 +613,7 @@ theorem norm_sub_chebyshevZeroProjector_le_of_lipschitz (n : ℕ) {L : ℝ} (hL 
 `‖f - chebyshevZeroProjector n f‖ ≤ C * L * (1 + log (n + 1)) / (n + 1)`. -/
 theorem norm_sub_chebyshevZeroProjector_le_of_lipschitz_log :
     ∃ C > 0, ∀ (n : ℕ) (L : ℝ), 0 ≤ L → ∀ f : C(Set.Icc (-1 : ℝ) 1, ℝ),
-      (∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.1 - y.1|) →
+      (∀ x y : Set.Icc (-1 : ℝ) 1, |f x - f y| ≤ L * |x.val - y.val|) →
       ‖f - chebyshevZeroProjector n f‖ ≤ C * L * (1 + Real.log (n + 1 : ℝ)) / ((n : ℝ) + 1) := by
   obtain ⟨C₁, hC₁, hLeb⟩ := exists_lebesgueConstant_chebyshevZeroNode_le
   refine ⟨(1 + C₁) * (2 * (2 + Real.sqrt 2) * Real.pi), by positivity, fun n L hL f hf ↦ ?_⟩
@@ -628,7 +637,7 @@ there exists `C > 0` such that for all `a < b`, `n : ℕ`, `L ≥ 0`, and `L`-Li
 C * (b - a) * L * (1 + log (n + 1)) / (2 * (n + 1))`. -/
 theorem norm_sub_affineChebyshevZeroProjector_le_of_lipschitz :
     ∃ C > 0, ∀ {a b : ℝ} (hab : a < b) (n : ℕ) (L : ℝ), 0 ≤ L → ∀ f : C(Set.Icc a b, ℝ),
-      (∀ x y : Set.Icc a b, |f x - f y| ≤ L * |x.1 - y.1|) →
+      (∀ x y : Set.Icc a b, |f x - f y| ≤ L * |x.val - y.val|) →
       ‖f - affineChebyshevZeroProjector a b hab n f‖ ≤
         C * (b - a) * L * (1 + Real.log (n + 1 : ℝ)) / (2 * ((n : ℝ) + 1)) := by
   obtain ⟨C, hC, hbd⟩ := norm_sub_chebyshevZeroProjector_le_of_lipschitz_log
@@ -642,11 +651,11 @@ theorem norm_sub_affineChebyshevZeroProjector_le_of_lipschitz :
   rw [hnorm]
   have hlip : ∀ u v : Set.Icc (-1 : ℝ) 1,
       |affinePullbackEquiv a b hab f u - affinePullbackEquiv a b hab f v| ≤
-        ((b - a) / 2 * L) * |u.1 - v.1| := fun u v ↦ by
+        ((b - a) / 2 * L) * |u.val - v.val| := fun u v ↦ by
     rw [affinePullbackEquiv_apply, affinePullbackEquiv_apply]
     refine (hf _ _).trans_eq ?_
-    have hdiff : ((a + b) + (b - a) * u.1) / 2 - ((a + b) + (b - a) * v.1) / 2 =
-        ((b - a) / 2) * (u.1 - v.1) := by ring
+    have hdiff : ((a + b) + (b - a) * u.val) / 2 - ((a + b) + (b - a) * v.val) / 2 =
+        ((b - a) / 2) * (u.val - v.val) := by ring
     rw [hdiff, abs_mul, abs_of_pos (div_pos hba two_pos)]
     ring
   have hsub := hbd n ((b - a) / 2 * L) (mul_nonneg (div_pos hba two_pos).le hL)
@@ -667,12 +676,12 @@ theorem exists_norm_sub_chebyshevZeroProjector_le_of_holder (m : ℕ) {α : ℝ}
         |iteratedDerivWithin m f (Set.Icc (-1) 1) z -
           iteratedDerivWithin m f (Set.Icc (-1) 1) z'| ≤ κ * |z - z'| ^ α) →
       ∀ n : ℕ, max 1 m ≤ n →
-        ‖(⟨fun x ↦ f x.1,
-            hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+        ‖(⟨fun x ↦ f x.val,
+            hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
               C(Set.Icc (-1 : ℝ) 1, ℝ)) -
           chebyshevZeroProjector n
-            ⟨fun x ↦ f x.1,
-              hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+            ⟨fun x ↦ f x.val,
+              hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
           C * κ * (1 + Real.log n) / (n : ℝ) ^ ((m : ℝ) + α) := by
   obtain ⟨C₁, hC₁, hLeb⟩ := exists_lebesgueConstant_chebyshevZeroNode_le
   obtain ⟨C₂, hC₂, hJack⟩ := exists_bestUniformError_le_of_iteratedDeriv_holder m hα
@@ -682,7 +691,8 @@ theorem exists_norm_sub_chebyshevZeroProjector_le_of_holder (m : ℕ) {α : ℝ}
   have hn_ge_one : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr hn1
   have hlog_nn : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg hn_ge_one
   let f_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val,
+      hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hquasi := Lagrange.norm_sub_nodalProjector_le (chebyshevZeroNode_mem_Icc n)
     (injective_chebyshevZeroNode n) f_cont
   rw [← chebyshevZeroProjector_def] at hquasi

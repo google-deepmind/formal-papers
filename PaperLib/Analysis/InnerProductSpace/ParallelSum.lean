@@ -48,6 +48,11 @@ from finite matrices to `E →L[𝕜] E`:
 * `Matrix.toEuclideanCLM_parallelSum`.
 * `ContinuousLinearMap.exists_parallelSum_noncomm_finTwo`,
   `ContinuousLinearMap.exists_l2_parallelSum_witness`.
+
+## References
+
+* Frank Hansen, *A note on the parallel sum*, arXiv:2107.07935 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -531,12 +536,10 @@ private def diagInvSuccComplexLp :
     { toFun x := ⟨fun n : ℕ ↦ ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) * x n, diagInvSucc_memℓp x⟩
       map_add' x y := by
         ext n
-        dsimp only
-        rw [lp.coeFn_add, lp.coeFn_add, Pi.add_apply, Pi.add_apply, mul_add]
+        simp only [lp.coe_mk, add_apply, mul_add]
       map_smul' c x := by
         ext n
-        dsimp only
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm] }
+        simp only [lp.coe_mk, smul_apply, RingHom.id_apply, smul_eq_mul, mul_left_comm] }
     1 fun x ↦ by
       let y : lp (fun _ : ℕ ↦ ℂ) 2 :=
         ⟨fun n : ℕ ↦ ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) * x n, diagInvSucc_memℓp x⟩
@@ -651,8 +654,7 @@ theorem exists_l2_parallelSum_witness :
     have h0 := DFunLike.congr_fun h (lp.single 2 (0 : ℕ) (1 : ℂ))
     have hc := congr_arg (fun z : lp (fun _ : ℕ ↦ ℂ) 2 ↦ z 0) h0
     simp only [A, B, add_apply, one_apply_eq_self, real_smul_eq_coe_smul, smul_apply,
-      lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      lp.single_apply_self] at hc
+      smul_eq_mul, lp.single_apply_self] at hc
     norm_num at hc
   have hP := isStrictlyPositive_parallelSum hA hB
   have hne0 : parallelSum A B ≠ 0 := fun h0 ↦ by

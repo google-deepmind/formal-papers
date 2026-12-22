@@ -74,6 +74,7 @@ following results unconditionally under standard Lean axioms:
   DOI 10.1007/978-3-319-20828-2, ISBN 978-3-319-20827-5.
 * [C. Villani, *Topics in Optimal Transportation*][villani_2003] (2003), Graduate Studies in
   Mathematics 58, American Mathematical Society, DOI 10.1090/gsm/058, ISBN 0-8218-3312-X.
+* Bart Jacobs, *Drawing with Distance*, arXiv:2405.18182 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

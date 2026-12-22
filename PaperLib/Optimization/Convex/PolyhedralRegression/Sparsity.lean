@@ -52,6 +52,9 @@ solution attainment for finite-dimensional polyhedral regression:
   DOI `10.1515/9781400873173`.
 - Branko Grünbaum, *Convex Polytopes*, 2nd ed., Springer, 2003,
   DOI `10.1007/978-1-4613-0019-9`.
+* James Yang, Trevor Hastie, *A Fast Coordinate Descent Method for High-Dimensional Non-Negative
+  Least Squares using a Unified Sparse Regression Framework*, arXiv:2410.03014 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,9 +229,9 @@ theorem exists_fullRowRank_submatrix_span_eq
         intro c hsum
         let e : Option ↥T ≃ ↥(insert j T) :=
           { toFun := fun x ↦ Option.elim x ⟨j, Finset.mem_insert_self j T⟩
-              (fun i ↦ ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
-            invFun := fun i ↦ if h : i.1 = j then none else
-              some ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+              (fun i ↦ ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
+            invFun := fun i ↦ if h : i.val = j then none else
+              some ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
             left_inv := fun x ↦ by
               rcases x with _ | ⟨i, hi⟩
               · simp
@@ -240,9 +243,9 @@ theorem exists_fullRowRank_submatrix_span_eq
                 simp
               · simp [hij] }
         have hsplit : c ⟨j, Finset.mem_insert_self j T⟩ • φ j +
-            ∑ i : ↥T, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • φ i = 0 := by
+            ∑ i : ↥T, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • φ i = 0 := by
           have h1 : (∑ x : Option ↥T, Option.elim x (c ⟨j, Finset.mem_insert_self j T⟩ • φ j)
-              (fun i ↦ c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • φ i)) =
+              (fun i ↦ c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • φ i)) =
               ∑ i : ↥(insert j T), c i • φ i :=
             Fintype.sum_equiv e _ _ (fun x ↦ by rcases x with _ | ⟨i, hi⟩ <;> rfl)
           rw [← hsum, ← h1, Fintype.sum_option]
@@ -251,20 +254,20 @@ theorem exists_fullRowRank_submatrix_span_eq
           by_contra hne
           have hmem : φ j ∈ Submodule.span ℝ (Set.range (fun i : ↥T ↦ φ i)) := by
             have hinv : c ⟨j, Finset.mem_insert_self j T⟩ • φ j =
-                -(∑ i : ↥T, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • φ i) :=
+                -(∑ i : ↥T, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • φ i) :=
               eq_neg_of_add_eq_zero_left hsplit
             have heq : φ j =
                 ∑ i : ↥T, (-(c ⟨j, Finset.mem_insert_self j T⟩)⁻¹ *
-                  c ⟨i.1, Finset.mem_insert_of_mem i.2⟩) • φ i := by
+                  c ⟨i.val, Finset.mem_insert_of_mem i.property⟩) • φ i := by
               calc
                 φ j = (c ⟨j, Finset.mem_insert_self j T⟩)⁻¹ •
                     (c ⟨j, Finset.mem_insert_self j T⟩ • φ j) := by
                   rw [smul_smul, inv_mul_cancel₀ hne, one_smul]
                 _ = (c ⟨j, Finset.mem_insert_self j T⟩)⁻¹ •
-                    (-(∑ i : ↥T, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • φ i)) := by
+                    (-(∑ i : ↥T, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • φ i)) := by
                   rw [hinv]
                 _ = ∑ i : ↥T, (-(c ⟨j, Finset.mem_insert_self j T⟩)⁻¹ *
-                    c ⟨i.1, Finset.mem_insert_of_mem i.2⟩) • φ i := by
+                    c ⟨i.val, Finset.mem_insert_of_mem i.property⟩) • φ i := by
                   rw [smul_neg, Finset.smul_sum, ← Finset.sum_neg_distrib]
                   refine Finset.sum_congr rfl fun i _ ↦ ?_
                   rw [smul_smul, neg_mul]
@@ -272,7 +275,7 @@ theorem exists_fullRowRank_submatrix_span_eq
             rw [heq]
             exact Submodule.sum_smul_mem _ _ fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
           exact hj_span hmem
-        have hTsum : (∑ i : ↥T, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • φ i) = 0 := by
+        have hTsum : (∑ i : ↥T, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • φ i) = 0 := by
           rw [hcj, zero_smul, zero_add] at hsplit
           exact hsplit
         have hcT := Fintype.linearIndependent_iff.mp hlin _ hTsum
@@ -303,7 +306,7 @@ theorem exists_fullRowRank_submatrix_span_eq
   have hrank_eq : M_T.rank = M.rank := by
     have h1 := LinearMap.finrank_range_add_finrank_ker M_T.mulVecLin
     have h2 := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
-    rw [← _root_.Matrix.rank] at h1 h2
+    rw [_root_.Matrix.finrank_range_mulVecLin] at h1 h2
     rw [hker_sub] at h1
     omega
   have hrank_full : M_T.rank = T.card := by
@@ -346,13 +349,13 @@ theorem exists_fullRowRank_submatrix_span_eq
           have h := congrArg Subtype.val (B.sum_repr y).symm
           simp only [Submodule.coe_sum, SetLike.val_smul] at h
           exact h
-        have hterm : ∀ i : ↥T, (M *ᵥ u) i.1 = ∑ k : ι, B.repr y k * (B k : ↥T → ℝ) i := by
+        have hterm : ∀ i : ↥T, (M *ᵥ u) i.val = ∑ k : ι, B.repr y k * (B k : ↥T → ℝ) i := by
           intro i
           have hi := congrFun hy_eq i
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hi
           exact hi
         calc
-          ∑ i : ↥T, c i * (M *ᵥ u) i.1
+          ∑ i : ↥T, c i * (M *ᵥ u) i.val
               = ∑ i : ↥T, c i * ∑ k : ι, B.repr y k * (B k : ↥T → ℝ) i := by
             refine Finset.sum_congr rfl fun i _ ↦ by rw [hterm i]
           _ = ∑ k : ι, B.repr y k * ∑ i : ↥T, c i * (B k : ↥T → ℝ) i := by
@@ -367,7 +370,8 @@ theorem exists_fullRowRank_submatrix_span_eq
             rw [hk, mul_zero]
       exact hc_ne (funext (Fintype.linearIndependent_iff.mp hlin c hsum))
     have hrank_coe : M_T.rank = Fintype.card T := by
-      rw [_root_.Matrix.rank, show LinearMap.range M_T.mulVecLin = R from rfl, hR_top, finrank_top,
+      rw [← _root_.Matrix.finrank_range_mulVecLin,
+        show LinearMap.range M_T.mulVecLin = R from rfl, hR_top, finrank_top,
         Module.finrank_pi ℝ]
     simpa [Fintype.card_coe] using hrank_coe
   exact ⟨T, hrank_full, hrank_full.symm.trans hrank_eq, hker_eq⟩
@@ -403,7 +407,7 @@ theorem exists_fullRowRank_binding_of_interior
   obtain ⟨w₀, hw₀, hQw₀⟩ := (mem_polyhedronHull_iff_of_nonempty hne).mp hx
   have hQle : Q.rank ≤ Fintype.card p := by
     have hrn := LinearMap.finrank_range_add_finrank_ker Q.mulVecLin
-    rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrn
+    rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrn
     omega
   have hstep : ∀ (r : ℕ), r ≤ Fintype.card p - Q.rank →
       ∃ (w : p → ℝ) (T : Finset m),
@@ -429,8 +433,8 @@ theorem exists_fullRowRank_binding_of_interior
           refine ⟨fun _ ↦ funext fun ⟨_, hi⟩ ↦ absurd hi (Finset.notMem_empty _), ?_⟩
           rintro rfl
           exact zero_mem _
-        rw [_root_.Matrix.rank, show LinearMap.range A0.mulVecLin = ⊥ from hrange0, finrank_bot,
-          Finset.card_empty]
+        rw [← _root_.Matrix.finrank_range_mulVecLin,
+          show LinearMap.range A0.mulVecLin = ⊥ from hrange0, finrank_bot, Finset.card_empty]
       · let A0 := A.submatrix (Subtype.val : (∅ : Finset m) → m) id
         have hker0 : LinearMap.ker A0.mulVecLin = ⊤ := by
           rw [eq_top_iff]
@@ -442,7 +446,7 @@ theorem exists_fullRowRank_binding_of_interior
             LinearMap.ker Q.mulVecLin := by
           rw [hker0, inf_top_eq]
         have hrn := LinearMap.finrank_range_add_finrank_ker Q.mulVecLin
-        rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrn
+        rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrn
         rw [hinf, Finset.card_empty]
         omega
     | succ r ih =>
@@ -485,7 +489,7 @@ theorem exists_fullRowRank_binding_of_interior
           exact hbind hjT
       let K' : Submodule ℝ (p → ℝ) := LinearMap.ker Q.mulVecLin ⊓ LinearMap.ker A_T'.mulVecLin
       let φ : K →ₗ[ℝ] ℝ :=
-        { toFun := fun u ↦ (A *ᵥ u.1) i
+        { toFun := fun u ↦ (A *ᵥ u.val) i
           map_add' := fun u₁ u₂ ↦ by simp [mulVec_add]
           map_smul' := fun c u ↦ by simp [mulVec_smul] }
       have hrangeφ : LinearMap.range φ = ⊤ := by
@@ -495,13 +499,14 @@ theorem exists_fullRowRank_binding_of_interior
         change (A *ᵥ ((c / (A *ᵥ v) i) • v)) i = c
         rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hAvi]
       let eK : LinearMap.ker φ ≃ₗ[ℝ] K' :=
-        { toFun := fun u ↦ ⟨u.1.1, u.1.2.1, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦ by
+        { toFun := fun u ↦ ⟨u.val.val, u.val.property.1, LinearMap.mem_ker.mpr
+            (funext fun ⟨j, hj⟩ ↦ by
             rcases Finset.mem_insert.mp hj with rfl | hjT
-            · exact LinearMap.mem_ker.mp u.2
-            · exact congrFun (LinearMap.mem_ker.mp u.1.2.2) ⟨j, hjT⟩)⟩
-          invFun := fun u ↦ ⟨⟨u.1, u.2.1, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦
-            congrFun (LinearMap.mem_ker.mp u.2.2) ⟨j, Finset.mem_insert_of_mem hj⟩)⟩,
-            congrFun (LinearMap.mem_ker.mp u.2.2) ⟨i, Finset.mem_insert_self i T⟩⟩
+            · exact LinearMap.mem_ker.mp u.property
+            · exact congrFun (LinearMap.mem_ker.mp u.val.property.2) ⟨j, hjT⟩)⟩
+          invFun := fun u ↦ ⟨⟨u.val, u.property.1, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦
+            congrFun (LinearMap.mem_ker.mp u.property.2) ⟨j, Finset.mem_insert_of_mem hj⟩)⟩,
+            congrFun (LinearMap.mem_ker.mp u.property.2) ⟨i, Finset.mem_insert_self i T⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
@@ -512,7 +517,7 @@ theorem exists_fullRowRank_binding_of_interior
         change Module.finrank ℝ K + Q.rank + T.card = Fintype.card p at hdim
         omega
       let ψ : LinearMap.ker A_T.mulVecLin →ₗ[ℝ] ℝ :=
-        { toFun := fun u ↦ (A *ᵥ u.1) i
+        { toFun := fun u ↦ (A *ᵥ u.val) i
           map_add' := fun u₁ u₂ ↦ by simp [mulVec_add]
           map_smul' := fun c u ↦ by simp [mulVec_smul] }
       have hrangeψ : LinearMap.range ψ = ⊤ := by
@@ -522,13 +527,13 @@ theorem exists_fullRowRank_binding_of_interior
         change (A *ᵥ ((c / (A *ᵥ v) i) • v)) i = c
         rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hAvi]
       let eA : LinearMap.ker ψ ≃ₗ[ℝ] LinearMap.ker A_T'.mulVecLin :=
-        { toFun := fun u ↦ ⟨u.1.1, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦ by
+        { toFun := fun u ↦ ⟨u.val.val, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦ by
             rcases Finset.mem_insert.mp hj with rfl | hjT
-            · exact LinearMap.mem_ker.mp u.2
-            · exact congrFun (LinearMap.mem_ker.mp u.1.2) ⟨j, hjT⟩)⟩
-          invFun := fun u ↦ ⟨⟨u.1, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦
-            congrFun (LinearMap.mem_ker.mp u.2) ⟨j, Finset.mem_insert_of_mem hj⟩)⟩,
-            congrFun (LinearMap.mem_ker.mp u.2) ⟨i, Finset.mem_insert_self i T⟩⟩
+            · exact LinearMap.mem_ker.mp u.property
+            · exact congrFun (LinearMap.mem_ker.mp u.val.property) ⟨j, hjT⟩)⟩
+          invFun := fun u ↦ ⟨⟨u.val, LinearMap.mem_ker.mpr (funext fun ⟨j, hj⟩ ↦
+            congrFun (LinearMap.mem_ker.mp u.property) ⟨j, Finset.mem_insert_of_mem hj⟩)⟩,
+            congrFun (LinearMap.mem_ker.mp u.property) ⟨i, Finset.mem_insert_self i T⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
@@ -537,7 +542,7 @@ theorem exists_fullRowRank_binding_of_interior
       rw [hrangeψ, finrank_top, Module.finrank_self, eA.finrank_eq] at hrnψ
       have hrnAT := LinearMap.finrank_range_add_finrank_ker A_T.mulVecLin
       have hrnAT' := LinearMap.finrank_range_add_finrank_ker A_T'.mulVecLin
-      rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrnAT hrnAT'
+      rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrnAT hrnAT'
       have hrank' : A_T'.rank = T'.card := by
         change A_T.rank = T.card at hrank
         omega
@@ -570,9 +575,9 @@ theorem unique_of_polyhedronBindingSet_ker_eq_bot
           (Subtype.val : T → {i // i ∉ polyhedronMaxAffineSet A b}) id) * V).mulVecLin = ⊥)
     {x : n → ℝ} {w₁ w₂ : p → ℝ}
     (hw₁ : w₁ ∈ A.halfspacePolyhedron b) (hQw₁ : Q *ᵥ w₁ = x)
-    (hT₁ : ∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b w₁)
+    (hT₁ : ∀ i ∈ T, i.val ∈ polyhedronBindingSet A b w₁)
     (hw₂ : w₂ ∈ A.halfspacePolyhedron b) (hQw₂ : Q *ᵥ w₂ = x)
-    (hT₂ : ∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b w₂) :
+    (hT₂ : ∀ i ∈ T, i.val ∈ polyhedronBindingSet A b w₂) :
     w₁ = w₂ := by
   let S := polyhedronMaxAffineSet A b
   let A_S := A.submatrix (Subtype.val : S → m) id
@@ -593,9 +598,9 @@ theorem unique_of_polyhedronBindingSet_ker_eq_bot
         (Subtype.val : T → {i // i ∉ S}) id) * V).mulVecLin := by
     rw [LinearMap.mem_ker, mulVecLin_apply, ← mulVec_mulVec, hVu]
     ext ⟨i, hi⟩
-    change (A *ᵥ (w₁ - w₂)) i.1 = 0
-    have h1 : (A *ᵥ w₁) i.1 = b i.1 := hT₁ i hi
-    have h2 : (A *ᵥ w₂) i.1 = b i.1 := hT₂ i hi
+    change (A *ᵥ (w₁ - w₂)) i.val = 0
+    have h1 : (A *ᵥ w₁) i.val = b i.val := hT₁ i hi
+    have h2 : (A *ᵥ w₂) i.val = b i.val := hT₂ i hi
     rw [mulVec_sub, Pi.sub_apply, h1, h2, sub_self]
   have hu_bot : u ∈ LinearMap.ker (Q * V).mulVecLin ⊓
       LinearMap.ker
@@ -623,7 +628,7 @@ theorem exists_fullRowRank_binding_polyhedronHull
     ∃ (w : p → ℝ) (T : Finset {i // i ∉ polyhedronMaxAffineSet A b}),
       w ∈ A.halfspacePolyhedron b ∧
       Q *ᵥ w = x ∧
-      (∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b w) ∧
+      (∀ i ∈ T, i.val ∈ polyhedronBindingSet A b w) ∧
       ((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id).submatrix
         (Subtype.val : T → {i // i ∉ polyhedronMaxAffineSet A b}) id).rank = T.card ∧
       min (A.rank - (A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id).rank)
@@ -634,7 +639,7 @@ theorem exists_fullRowRank_binding_polyhedronHull
           (((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id).submatrix
             (Subtype.val : T → {i // i ∉ polyhedronMaxAffineSet A b}) id) * V).mulVecLin = ⊥ ∧
       ∀ w' ∈ A.halfspacePolyhedron b, Q *ᵥ w' = x →
-        (∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b w') → w' = w := by
+        (∀ i ∈ T, i.val ∈ polyhedronBindingSet A b w') → w' = w := by
   classical
   let _ := Fintype.ofFinite m
   let _ := Fintype.ofFinite n
@@ -645,7 +650,7 @@ theorem exists_fullRowRank_binding_polyhedronHull
     polyhedronMaxAffineSet_subset_polyhedronBindingSet hξP
   let Q' := Q * V
   let A' := A_compl * V
-  let b' := (fun i : {i // i ∉ S} ↦ b i.1) - A_compl *ᵥ ξ
+  let b' := (fun i : {i // i ∉ S} ↦ b i.val) - A_compl *ᵥ ξ
   have hint' : (interior (A'.halfspacePolyhedron b')).Nonempty :=
     interior_reducedPolyhedron_nonempty A b hne ξ hξ V hd hVker hVA
   obtain ⟨w₀, hw₀, hQw₀⟩ := (mem_polyhedronHull_iff_of_nonempty hne).mp hx
@@ -670,7 +675,7 @@ theorem exists_fullRowRank_binding_polyhedronHull
           ((LinearMap.ker Q'.mulVecLin ⊔ LinearMap.ker A'.mulVecLin : Submodule ℝ (d → ℝ)))
     have hrnQ' := LinearMap.finrank_range_add_finrank_ker Q'.mulVecLin
     have hrnA' := LinearMap.finrank_range_add_finrank_ker A'.mulVecLin
-    rw [← _root_.Matrix.rank, Module.finrank_pi ℝ] at hrnQ' hrnA'
+    rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_pi ℝ] at hrnQ' hrnA'
     omega
   obtain ⟨hcard', hkerT'⟩ := hfull' hsub_le
   let w := ξ + V *ᵥ w'
@@ -680,7 +685,7 @@ theorem exists_fullRowRank_binding_polyhedronHull
     dsimp only [w]
     rw [mulVec_add, mulVec_mulVec, show Q * V = Q' from rfl, hQ'w']
     abel
-  have hT : ∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b w := by
+  have hT : ∀ i ∈ T, i.val ∈ polyhedronBindingSet A b w := by
     intro i hi
     exact (mem_polyhedronBindingSet_subspace_iff A b ξ V w' i).mp (hT' hi)
   let A_T := A_compl.submatrix (Subtype.val : T → {i // i ∉ S}) id
@@ -690,13 +695,9 @@ theorem exists_fullRowRank_binding_polyhedronHull
   have hrank : A_T.rank = T.card := by
     have hle1 : A_T.rank ≤ T.card := by
       have h := Submodule.finrank_le (LinearMap.range A_T.mulVecLin)
-      rw [← _root_.Matrix.rank, Module.finrank_pi ℝ, Fintype.card_coe] at h
+      rw [_root_.Matrix.finrank_range_mulVecLin, Module.finrank_pi ℝ, Fintype.card_coe] at h
       exact h
-    have hle2 : (A_T * V).rank ≤ A_T.rank := by
-      have hrange_le : LinearMap.range (A_T * V).mulVecLin ≤ LinearMap.range A_T.mulVecLin := by
-        rintro y ⟨u, rfl⟩
-        exact ⟨V *ᵥ u, by simp [mulVec_mulVec]⟩
-      exact Submodule.finrank_mono hrange_le
+    have hle2 : (A_T * V).rank ≤ A_T.rank := _root_.Matrix.rank_mul_le_left A_T V
     rw [hA'_sub] at hrank'
     omega
   have hcard : T.card = polyhedronDim A b - (Q * V).rank := by
@@ -739,7 +740,7 @@ theorem exists_sparse_polyhedral_least_squares
       (∀ β ∈ A.halfspacePolyhedron b,
         (1 / 2 : ℝ) * ‖WithLp.toLp 2 (y - X *ᵥ βhat)‖ ^ 2 ≤
           (1 / 2 : ℝ) * ‖WithLp.toLp 2 (y - X *ᵥ β)‖ ^ 2) ∧
-      (∀ i ∈ T, i.1 ∈ polyhedronBindingSet A b βhat) ∧
+      (∀ i ∈ T, i.val ∈ polyhedronBindingSet A b βhat) ∧
       ((A.submatrix (Subtype.val : {i // i ∉ polyhedronMaxAffineSet A b} → m) id).submatrix
         (Subtype.val : T → {i // i ∉ polyhedronMaxAffineSet A b}) id).rank = T.card ∧
       min (A.rank - (A.submatrix (Subtype.val : polyhedronMaxAffineSet A b → m) id).rank)

@@ -77,6 +77,11 @@ function algebras.
   `LinearRecurrence.toLaurent_wardPolyDeriv`, `LinearRecurrence.wardPolyDeriv_pow_X_pow`,
   `LinearRecurrence.wardPolyDeriv_pow_eq_zero_of_degree_le`,
   `LinearRecurrence.exists_wardPolyDeriv_pow_eq_zero`
+
+## References
+
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,7 +630,7 @@ theorem spectralRecurrenceDeriv_mul_fin_four (A : Fin 4 → R) (T : Fin 4 → (E
 on residual channel vectors. -/
 def spectralBilinForm {k : ℕ} (A : Fin k → R) (r s : Fin k) :
     (residualChannels r s → E) →ₗ[R] (residualChannels r s → E) →ₗ[R] E :=
-  LinearMap.mk₂ R (fun u v ↦ ∑ j : residualChannels r s, A j.1 • (u j * v j))
+  LinearMap.mk₂ R (fun u v ↦ ∑ j : residualChannels r s, A j.val • (u j * v j))
     (fun _ _ _ ↦ by simp only [Pi.add_apply, add_mul, smul_add, Finset.sum_add_distrib])
     (fun c _ _ ↦ by simp only [Pi.smul_apply, smul_mul_assoc, smul_comm (A _) c, Finset.smul_sum])
     (fun _ _ _ ↦ by simp only [Pi.add_apply, mul_add, smul_add, Finset.sum_add_distrib])
@@ -634,13 +639,13 @@ def spectralBilinForm {k : ℕ} (A : Fin k → R) (r s : Fin k) :
 /-- Defining formula for `LinearRecurrence.spectralBilinForm`. -/
 theorem spectralBilinForm_def {k : ℕ} (A : Fin k → R) (r s : Fin k)
     (u v : residualChannels r s → E) :
-    spectralBilinForm A r s u v = ∑ j : residualChannels r s, A j.1 • (u j * v j) := by rfl
+    spectralBilinForm A r s u v = ∑ j : residualChannels r s, A j.val • (u j * v j) := by rfl
 
 /-- Evaluation of `LinearRecurrence.spectralBilinForm`. -/
 @[simp, grind =]
 theorem spectralBilinForm_apply {k : ℕ} (A : Fin k → R) (r s : Fin k)
     (u v : residualChannels r s → E) :
-    spectralBilinForm A r s u v = ∑ j : residualChannels r s, A j.1 • (u j * v j) := by rfl
+    spectralBilinForm A r s u v = ∑ j : residualChannels r s, A j.val • (u j * v j) := by rfl
 
 /-- Under `∑ j, A j = 0`, the Leibniz defect equals `xInv` times `spectralBilinForm A r s`
 evaluated on the residual increment vectors. -/
@@ -649,7 +654,7 @@ theorem leibnizDefect_eq_mul_spectralBilinForm {k : ℕ} {A : Fin k → R}
     (r s : Fin k) (f g : E) :
     leibnizDefect A T xInv r s f g =
       xInv * spectralBilinForm A r s
-        (fun j ↦ spectralIncrement T j.1 r f) (fun j ↦ spectralIncrement T j.1 s g) := by
+        (fun j ↦ spectralIncrement T j.val r f) (fun j ↦ spectralIncrement T j.val s g) := by
   rw [leibnizDefect_eq_of_sum_eq_zero hA T xInv r s f g, spectralBilinForm_apply]
   exact congrArg (xInv * ·) (Finset.sum_coe_sort (residualChannels r s)
     (fun j ↦ A j • (spectralIncrement T j r f * spectralIncrement T j s g))).symm
@@ -661,7 +666,7 @@ theorem leibnizDefect_eq_zero_iff_spectralBilinForm {k : ℕ} {A : Fin k → R}
     (r s : Fin k) (f g : E) :
     leibnizDefect A T xInv r s f g = 0 ↔
       spectralBilinForm A r s
-        (fun j ↦ spectralIncrement T j.1 r f) (fun j ↦ spectralIncrement T j.1 s g) = 0 := by
+        (fun j ↦ spectralIncrement T j.val r f) (fun j ↦ spectralIncrement T j.val s g) = 0 := by
   rw [leibnizDefect_eq_mul_spectralBilinForm hA T xInv r s f g, hx.mul_left_eq_zero_iff]
 
 /-- **Cleared-denominator spectral quotient identity.** Over any commutative `R`-algebra `E`, if
@@ -914,7 +919,7 @@ theorem ward_tfae {k : ℕ} (A lam : Fin k → R) :
       have hc := congrArg (fun p : R[T;T⁻¹] ↦ p.coeff (-1)) h1
       simpa only [polyRecurrenceDeriv_one, ← LaurentPolynomial.single_eq_C_mul_T,
         AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same, AddMonoidAlgebra.coeff_zero,
-        Finsupp.coe_zero, Pi.zero_apply] using hc
+        FunLike.coe_zero, Pi.zero_apply] using hc
     rw [TauCeti.exists_toLaurent_eq_iff]
     intro m hm
     rw [polyRecurrenceDeriv_eq_sum]
@@ -927,7 +932,7 @@ theorem ward_tfae {k : ℕ} (A lam : Fin k → R) :
       | empty => simp
       | @insert a s ha ih =>
         rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-          Finsupp.add_apply, ih]
+          add_apply, ih]
     rw [hcoeff_sum]
     refine Finset.sum_eq_zero fun n _ ↦ ?_
     rw [← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]

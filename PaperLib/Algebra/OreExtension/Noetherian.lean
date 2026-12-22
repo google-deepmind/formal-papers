@@ -225,7 +225,7 @@ private lemma exists_common_left_denom [OreSet R⁰] {m : ℕ} (v : Fin m → R[
       · congr 1
         exact Subtype.ext htu.symm
       · rw [← htu]
-        exact (u * s₀).2
+        exact (u * s₀).property
     · rw [Fin.snoc_castSucc, h₀ j, OreLocalization.expand' (r₀ j) s₀ u, Submonoid.smul_def,
         smul_eq_mul]
 

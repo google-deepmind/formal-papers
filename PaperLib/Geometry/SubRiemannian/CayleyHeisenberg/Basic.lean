@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.HomogeneousGroup.Defs
 public import PaperLib.Analysis.MetricMeasure.AhlforsRegular
+public import PaperLib.Geometry.SubRiemannian.KoranyiGauge
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -36,7 +37,7 @@ and its left- and right-invariant horizontal and vertical vector fields.
   parameter-derivative intertwining under dilated translations.
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory Metric Set Topology
 open scoped ENNReal NNReal RealInnerProductSpace
@@ -60,7 +61,7 @@ section GroupStructure
 variable {n : ℕ}
 
 /-- The homogeneous dimension $Q = 2n + 2$ of the $(2n + 1)$-dimensional CR Heisenberg group. -/
-def homogDim (n : ℕ) : ℕ := 2 * n + 2
+@[expose] def homogDim (n : ℕ) : ℕ := 2 * n + 2
 
 /-- Definitional unfolding of `CRHeisenberg.homogDim`. -/
 theorem homogDim_def (n : ℕ) : homogDim n = 2 * n + 2 := rfl
@@ -125,7 +126,7 @@ instance instNontrivial : Nontrivial (CRHeisenberg n) :=
 
 /-- Anisotropic **Carnot dilation** $\delta_r(z, t) = (r z, r^2 t)$ as a group endomorphism of
 `CRHeisenberg n`. -/
-noncomputable def dilation (r : ℝ) : CRHeisenberg n →* CRHeisenberg n where
+@[expose] noncomputable def dilation (r : ℝ) : CRHeisenberg n →* CRHeisenberg n where
   toFun p := ⟨r • p.horiz, r ^ 2 * p.vert⟩
   map_one' := by ext <;> simp
   map_mul' p q := by
@@ -175,62 +176,57 @@ variable {n : ℕ}
 
 /-- The **Korányi–Cygan homogeneous norm**
 $\|(z, t)\|_{\mathrm{K}} = (\|z\|^4 + t^2)^{1/4}$ on `CRHeisenberg n`. -/
-noncomputable def koranyiNorm (p : CRHeisenberg n) : ℝ :=
-  √(√(‖p.horiz‖ ^ 4 + p.vert ^ 2))
+@[expose] noncomputable def koranyiNorm (p : CRHeisenberg n) : ℝ :=
+  PaperLib.koranyiGauge (‖p.horiz‖ ^ 2) p.vert
 
 /-- Definitional unfolding of `CRHeisenberg.koranyiNorm`. -/
 theorem koranyiNorm_def (p : CRHeisenberg n) :
-    koranyiNorm p = √(√(‖p.horiz‖ ^ 4 + p.vert ^ 2)) := rfl
+    koranyiNorm p = √(√(‖p.horiz‖ ^ 4 + p.vert ^ 2)) := by
+  rw [koranyiNorm, PaperLib.koranyiGauge_def, ← pow_mul]
 
 /-- Quarter-power representation `koranyiNorm p = (‖p.horiz‖ ^ 4 + p.vert ^ 2) ^ (1 / 4 : ℝ)`. -/
 theorem koranyiNorm_eq_rpow (p : CRHeisenberg n) :
     koranyiNorm p = (‖p.horiz‖ ^ 4 + p.vert ^ 2) ^ (1 / 4 : ℝ) := by
-  rw [koranyiNorm, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]; norm_num
+  rw [koranyiNorm, PaperLib.koranyiGauge_eq_rpow, ← pow_mul]
 
 /-- Nonnegativity of `CRHeisenberg.koranyiNorm`. -/
-theorem koranyiNorm_nonneg (p : CRHeisenberg n) : 0 ≤ koranyiNorm p := Real.sqrt_nonneg _
+theorem koranyiNorm_nonneg (p : CRHeisenberg n) : 0 ≤ koranyiNorm p :=
+  PaperLib.koranyiGauge_nonneg _ _
 
 @[simp, grind =] theorem koranyiNorm_one : koranyiNorm (1 : CRHeisenberg n) = 0 := by
-  simp [koranyiNorm]
+  simp [koranyiNorm, PaperLib.koranyiGauge_def]
 
 @[simp, grind =] theorem koranyiNorm_eq_zero_iff {p : CRHeisenberg n} :
     koranyiNorm p = 0 ↔ p = 1 := by
   refine ⟨fun h ↦ ?_, fun hp ↦ hp ▸ koranyiNorm_one⟩
-  have h2 := (Real.sqrt_eq_zero (by positivity)).mp ((Real.sqrt_eq_zero (Real.sqrt_nonneg _)).mp h)
-  have h4 : ‖p.horiz‖ ^ 4 = 0 := by
-    nlinarith [pow_nonneg (norm_nonneg p.horiz) 4, sq_nonneg p.vert]
-  have hh : p.horiz = 0 := norm_eq_zero.mp ((pow_eq_zero_iff (by norm_num)).mp h4)
-  ext <;> simp [hh, show p.vert = 0 by
-    nlinarith [pow_nonneg (norm_nonneg p.horiz) 4, sq_nonneg p.vert]]
+  obtain ⟨hh2, hv⟩ := (PaperLib.koranyiGauge_eq_zero_iff _ _).mp h
+  have hh : p.horiz = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hh2)
+  ext <;> simp [hh, hv]
 
 @[simp, grind =] theorem koranyiNorm_inv (p : CRHeisenberg n) :
-    koranyiNorm p⁻¹ = koranyiNorm p := by simp [koranyiNorm]
+    koranyiNorm p⁻¹ = koranyiNorm p := by
+  simp [koranyiNorm, PaperLib.koranyiGauge_def]
 
 /-- Degree-one homogeneity `koranyiNorm (dilation r p) = |r| * koranyiNorm p`. -/
 theorem koranyiNorm_dilation (r : ℝ) (p : CRHeisenberg n) :
     koranyiNorm (dilation r p) = |r| * koranyiNorm p := by
-  have h1 : ‖r • p.horiz‖ ^ 4 + (r ^ 2 * p.vert) ^ 2 = r ^ 4 * (‖p.horiz‖ ^ 4 + p.vert ^ 2) := by
-    rw [norm_smul, Real.norm_eq_abs, mul_pow, show |r| ^ 4 = r ^ 4 by
-      rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, sq_abs, ← pow_mul]]; ring
-  rw [koranyiNorm, dilation_horiz, dilation_vert, h1, Real.sqrt_mul (by positivity),
-    show √(r ^ 4) = r ^ 2 by rw [show r ^ 4 = (r ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg r)],
-    Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq_eq_abs, koranyiNorm]
+  rw [koranyiNorm, dilation_horiz, dilation_vert, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
+    PaperLib.koranyiGauge_mul, koranyiNorm]
 
 /-- Horizontal norm bound `‖p.horiz‖ ≤ koranyiNorm p`. -/
 theorem norm_horiz_le_koranyiNorm (p : CRHeisenberg n) : ‖p.horiz‖ ≤ koranyiNorm p := by
   refine le_of_sq_le_sq ?_ (koranyiNorm_nonneg p)
-  rw [koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
-  exact Real.le_sqrt_of_sq_le (by
-    rw [← pow_mul]; simp only [Nat.reduceMul]; linarith [sq_nonneg p.vert])
+  rw [koranyiNorm, PaperLib.koranyiGauge_sq_eq]
+  exact Real.le_sqrt_of_sq_le (by linarith [sq_nonneg p.vert])
 
 /-- Vertical coordinate bound `|p.vert| ≤ koranyiNorm p ^ 2`. -/
 theorem abs_vert_le_sq_koranyiNorm (p : CRHeisenberg n) : |p.vert| ≤ koranyiNorm p ^ 2 := by
-  rw [koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
-  exact Real.le_sqrt_of_sq_le (by rw [sq_abs]; linarith [pow_nonneg (norm_nonneg p.horiz) 4])
+  rw [koranyiNorm, PaperLib.koranyiGauge_sq_eq]
+  exact Real.le_sqrt_of_sq_le (by rw [sq_abs]; linarith [sq_nonneg (‖p.horiz‖ ^ 2)])
 
 /-- Purely vertical evaluation `koranyiNorm ⟨0, t⟩ = √|t|`. -/
 theorem koranyiNorm_mk_zero (t : ℝ) : koranyiNorm (⟨0, t⟩ : CRHeisenberg n) = √|t| := by
-  simp [koranyiNorm, Real.sqrt_sq_eq_abs]
+  simp [koranyiNorm, PaperLib.koranyiGauge_def, Real.sqrt_sq_eq_abs]
 
 /-- **Cygan's exact triangle inequality** on `CRHeisenberg n`:
 `koranyiNorm (p * q) ≤ koranyiNorm p + koranyiNorm q`. -/
@@ -238,8 +234,7 @@ theorem koranyiNorm_mul_le (p q : CRHeisenberg n) :
     koranyiNorm (p * q) ≤ koranyiNorm p + koranyiNorm q := by
   let W : CRHeisenberg n → ℂ := fun a ↦ ⟨‖a.horiz‖ ^ 2, a.vert⟩
   have hW_norm : ∀ a, ‖W a‖ = koranyiNorm a ^ 2 := fun a ↦ by
-    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm, Real.sq_sqrt (Real.sqrt_nonneg _)]
-    dsimp [W]; congr 1; ring
+    rw [Complex.norm_eq_sqrt_sq_add_sq, koranyiNorm, PaperLib.koranyiGauge_sq_eq]
   have hW_mul : W (p * q) = W p + W q + 2 * inner ℂ q.horiz p.horiz := by
     apply Complex.ext
     · dsimp [W]; simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
@@ -267,10 +262,10 @@ noncomputable instance instMetricSpace : MetricSpace (CRHeisenberg n) where
 /-- Definitional unfolding of the Korányi metric on `CRHeisenberg n`. -/
 theorem dist_def (p q : CRHeisenberg n) : dist p q = koranyiNorm (p⁻¹ * q) := rfl
 
-@[simp, grind =] theorem dist_one_left (p : CRHeisenberg n) : dist 1 p = koranyiNorm p := by
+@[grind =] theorem dist_one_left (p : CRHeisenberg n) : dist 1 p = koranyiNorm p := by
   simp [dist_def]
 
-@[simp, grind =] theorem dist_one_right (p : CRHeisenberg n) : dist p 1 = koranyiNorm p := by
+@[grind =] theorem dist_one_right (p : CRHeisenberg n) : dist p 1 = koranyiNorm p := by
   simp [dist_def]
 
 /-- Left translation by any `p : CRHeisenberg n` is an isometry. -/
@@ -319,7 +314,8 @@ private lemma abs_sub_vert_le_mul_of_dist_lt_one {p q : CRHeisenberg n} {A : ℝ
   linarith [mul_le_mul_of_nonneg_right hp hd_nn]
 
 /-- Coordinate homeomorphism `CRHeisenberg n ≃ₜ EuclideanSpace ℂ (Fin n) × ℝ`. -/
-noncomputable def homeomorphProd (n : ℕ) : CRHeisenberg n ≃ₜ EuclideanSpace ℂ (Fin n) × ℝ where
+@[expose] noncomputable def homeomorphProd (n : ℕ) :
+    CRHeisenberg n ≃ₜ EuclideanSpace ℂ (Fin n) × ℝ where
   toFun p := (p.horiz, p.vert)
   invFun a := ⟨a.1, a.2⟩
   left_inv _ := rfl
@@ -342,7 +338,8 @@ noncomputable def homeomorphProd (n : ℕ) : CRHeisenberg n ≃ₜ EuclideanSpac
           -a.2 + b.2 + 2 * (inner ℂ b.1 (-a.1)).im) :=
         (continuous_const.add continuous_snd).add (continuous_const.mul
           (Complex.continuous_im.comp (continuous_fst.inner continuous_const)))
-      exact ((hh.norm.pow 4).add (hv.pow 2)).sqrt.sqrt
+      dsimp only [f, koranyiNorm, PaperLib.koranyiGauge, mul_horiz, inv_horiz, mul_vert, inv_vert]
+      exact (((hh.norm.pow 2).pow 2).add (hv.pow 2)).sqrt.sqrt
     have hfa : f a = 0 := by simp [f]
     have htend : Tendsto f (𝓝 a) (𝓝 0) := hfa ▸ hf_cont.continuousAt
     rcases Metric.tendsto_nhds_nhds.mp htend ε hε with ⟨δ, hδ, hball⟩
@@ -411,7 +408,7 @@ section HomogeneousStructure
 variable {n : ℕ}
 
 /-- Real coordinate index equivalence `(Fin n ⊕ Fin n) ⊕ Unit ≃ Fin (2 * n + 1)`. -/
-def coordIdxEquiv (n : ℕ) : (Fin n ⊕ Fin n) ⊕ Unit ≃ Fin (2 * n + 1) :=
+@[expose] def coordIdxEquiv (n : ℕ) : (Fin n ⊕ Fin n) ⊕ Unit ≃ Fin (2 * n + 1) :=
   ((Equiv.sumCongr (Equiv.refl (Fin n)) (Equiv.refl (Fin n))).trans
     (finSumFinEquiv (m := n) (n := n))).sumCongr
       ⟨fun _ ↦ 0, fun _ ↦ (), fun _ ↦ rfl, fun _ ↦ Subsingleton.elim _ _⟩
@@ -424,21 +421,21 @@ theorem coordIdxEquiv_inr (n : ℕ) :
   ext; simp [coordIdxEquiv, finSumFinEquiv]
 
 /-- Real-coordinate forward map `CRHeisenberg n → (Fin (2 * n + 1) → ℝ)`. -/
-def coordsToFun (n : ℕ) (p : CRHeisenberg n) (i : Fin (2 * n + 1)) : ℝ :=
+@[expose] def coordsToFun (n : ℕ) (p : CRHeisenberg n) (i : Fin (2 * n + 1)) : ℝ :=
   match (coordIdxEquiv n).symm i with
   | Sum.inl (Sum.inl j) => (p.horiz j).re
   | Sum.inl (Sum.inr j) => (p.horiz j).im
   | Sum.inr () => p.vert
 
 /-- Real-coordinate inverse map `(Fin (2 * n + 1) → ℝ) → CRHeisenberg n`. -/
-def coordsInvFun (n : ℕ) (u : Fin (2 * n + 1) → ℝ) : CRHeisenberg n :=
+@[expose] def coordsInvFun (n : ℕ) (u : Fin (2 * n + 1) → ℝ) : CRHeisenberg n :=
   ⟨WithLp.toLp 2 fun j : Fin n ↦
       ⟨u (coordIdxEquiv n (Sum.inl (Sum.inl j))), u (coordIdxEquiv n (Sum.inl (Sum.inr j)))⟩,
     u (coordIdxEquiv n (Sum.inr ()))⟩
 
 /-- Real-coordinate homeomorphism `CRHeisenberg n ≃ₜ (Fin (2 * n + 1) → ℝ)` mapping
 `(z, t)` to `x_1, …, x_n, y_1, …, y_n, t`. -/
-noncomputable def coords (n : ℕ) : CRHeisenberg n ≃ₜ (Fin (2 * n + 1) → ℝ) where
+@[expose] noncomputable def coords (n : ℕ) : CRHeisenberg n ≃ₜ (Fin (2 * n + 1) → ℝ) where
   toFun := coordsToFun n
   invFun := coordsInvFun n
   left_inv p := by ext j; · apply Complex.ext <;> simp [coordsToFun, coordsInvFun]
@@ -485,7 +482,7 @@ noncomputable def coords (n : ℕ) : CRHeisenberg n ≃ₜ (Fin (2 * n + 1) → 
     ((coords n).symm u).vert = u (coordIdxEquiv n (Sum.inr ())) := rfl
 
 /-- Euclidean coordinate homeomorphism `CRHeisenberg n ≃ₜ EuclideanSpace ℝ (Fin (2 * n + 1))`. -/
-noncomputable def euclidCoords (n : ℕ) :
+@[expose] noncomputable def euclidCoords (n : ℕ) :
     CRHeisenberg n ≃ₜ EuclideanSpace ℝ (Fin (2 * n + 1)) :=
   (coords n).trans (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin (2 * n + 1) ↦ ℝ)).toHomeomorph.symm
 
@@ -588,7 +585,7 @@ theorem isMulRightInvariant_map_coords_symm (n : ℕ) :
       (h _).2.2, hu.1, hu.2.1, hu.2.2]; ring
 
 /-- Anisotropic dilation weights on `CRHeisenberg n`: `1` on horizontal and `2` on vertical. -/
-def dilationWeights (n : ℕ) (i : Fin (2 * n + 1)) : ℝ :=
+@[expose] def dilationWeights (n : ℕ) (i : Fin (2 * n + 1)) : ℝ :=
   match (coordIdxEquiv n).symm i with | Sum.inl _ => 1 | Sum.inr () => 2
 
 /-- `CRHeisenberg n` is a smooth homogeneous group of topological dimension `2 * n + 1`,
@@ -661,15 +658,18 @@ noncomputable instance instSmoothHomogeneousGroup (n : ℕ) :
     Finset.card_univ, Fintype.card_sum, Fintype.card_fin, Fintype.card_unit, nsmul_eq_mul, mul_one]
   push_cast; ring
 
+/-- For every `r : ℝ`, `HomogeneousGroup.dilation r` coincides with `CRHeisenberg.dilation r`. -/
+theorem dilation_eq_homogeneousGroup (r : ℝ) (p : CRHeisenberg n) :
+    dilation r p = HomogeneousGroup.dilation r p := by
+  change dilation r p = (coords n).symm (fun i ↦ r ^ dilationWeights n i * coords n p i)
+  ext j
+  · apply Complex.ext <;> simp [dilationWeights, Complex.real_smul]
+  · simp [dilationWeights]
+
 /-- For `r ≥ 0`, `HomogeneousGroup.dilation r` coincides with `CRHeisenberg.dilation r`. -/
-theorem homogeneousGroup_dilation_eq {r : ℝ} (hr : 0 ≤ r) (p : CRHeisenberg n) :
-    HomogeneousGroup.dilation r p = dilation r p := by
-  rcases hr.eq_or_lt with rfl | _
-  · simp
-  · change (coords n).symm (fun i ↦ r ^ dilationWeights n i * coords n p i) = dilation r p
-    ext j
-    · apply Complex.ext <;> simp [dilationWeights, Complex.real_smul]
-    · simp [dilationWeights]
+theorem homogeneousGroup_dilation_eq {r : ℝ} (_hr : 0 ≤ r) (p : CRHeisenberg n) :
+    HomogeneousGroup.dilation r p = dilation r p :=
+  (dilation_eq_homogeneousGroup r p).symm
 
 /-- `euclidCoords n` pushes forward `HomogeneousGroup.haarMeasure` to Lebesgue `volume` on
 `EuclideanSpace ℝ (Fin (2 * n + 1))`. -/
@@ -791,15 +791,15 @@ section VectorFields
 variable {n : ℕ}
 
 /-- One-parameter horizontal real curve `s ↦ ⟨s • e_j, 0⟩` in `CRHeisenberg n`. -/
-noncomputable def horizBasisRe (j : Fin n) (s : ℝ) : CRHeisenberg n :=
+@[expose] noncomputable def horizBasisRe (j : Fin n) (s : ℝ) : CRHeisenberg n :=
   ⟨s • EuclideanSpace.single j (1 : ℂ), 0⟩
 
 /-- One-parameter horizontal imaginary curve `s ↦ ⟨s • (i e_j), 0⟩` in `CRHeisenberg n`. -/
-noncomputable def horizBasisIm (j : Fin n) (s : ℝ) : CRHeisenberg n :=
+@[expose] noncomputable def horizBasisIm (j : Fin n) (s : ℝ) : CRHeisenberg n :=
   ⟨s • EuclideanSpace.single j Complex.I, 0⟩
 
 /-- One-parameter vertical central curve `s ↦ ⟨0, s⟩` in `CRHeisenberg n`. -/
-def vertBasis (s : ℝ) : CRHeisenberg n := ⟨0, s⟩
+@[expose] def vertBasis (s : ℝ) : CRHeisenberg n := ⟨0, s⟩
 
 @[simp, grind =] theorem horizBasisRe_zero (j : Fin n) : horizBasisRe j 0 = 1 := by
   ext <;> simp [horizBasisRe]
@@ -854,23 +854,25 @@ theorem vertBasis_mul (p : CRHeisenberg n) (s : ℝ) :
     vertBasis s * p = ⟨p.horiz, p.vert + s⟩ := by ext <;> simp [vertBasis, add_comm]
 
 /-- Left-invariant horizontal vector field $X_j = \partial_{x_j} + 2 y_j \partial_t$. -/
-noncomputable def leftX (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
+@[expose] noncomputable def leftX (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
   deriv (fun s : ℝ ↦ f (p * horizBasisRe j s)) 0
 
 /-- Left-invariant horizontal vector field $Y_j = \partial_{y_j} - 2 x_j \partial_t$. -/
-noncomputable def leftY (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
+@[expose] noncomputable def leftY (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
   deriv (fun s : ℝ ↦ f (p * horizBasisIm j s)) 0
 
 /-- Bi-invariant vertical vector field $T = \partial_t$. -/
-noncomputable def vertT (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
+@[expose] noncomputable def vertT (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
   deriv (fun s : ℝ ↦ f (p * vertBasis s)) 0
 
 /-- Right-invariant horizontal vector field $X_j^R = \partial_{x_j} - 2 y_j \partial_t$. -/
-noncomputable def rightX (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
+@[expose] noncomputable def rightX (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) :
+    ℝ :=
   deriv (fun s : ℝ ↦ f (horizBasisRe j s * p)) 0
 
 /-- Right-invariant horizontal vector field $Y_j^R = \partial_{y_j} + 2 x_j \partial_t$. -/
-noncomputable def rightY (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) : ℝ :=
+@[expose] noncomputable def rightY (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) :
+    ℝ :=
   deriv (fun s : ℝ ↦ f (horizBasisIm j s * p)) 0
 
 theorem leftX_def (j : Fin n) (f : CRHeisenberg n → ℝ) (p : CRHeisenberg n) :

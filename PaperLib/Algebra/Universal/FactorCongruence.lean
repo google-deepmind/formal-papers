@@ -424,22 +424,23 @@ theorem HasBooleanFactorCongruences.factorPair_unique (h : HasBooleanFactorCongr
     (h : HasBooleanFactorCongruences L M) :
     BooleanAlgebra {θ : L.Congruence M // θ.IsFactorCongruence} :=
   let lat : Lattice {θ : L.Congruence M // θ.IsFactorCongruence} :=
-    { le := fun a b ↦ a.1 ≤ b.1, lt := fun a b ↦ a.1 < b.1, le_refl := fun a ↦ le_refl a.1
+    { le := fun a b ↦ a.val ≤ b.val, lt := fun a b ↦ a.val < b.val, le_refl := fun a ↦ le_refl a.val
       le_trans := fun _ _ _ ↦ le_trans, lt_iff_le_not_ge := fun _ _ ↦ lt_iff_le_not_ge
       le_antisymm := fun _ _ h₁ h₂ ↦ Subtype.ext (le_antisymm h₁ h₂)
-      sup := fun a b ↦ ⟨a.1 ⊔ b.1, h.2.1 a.2 b.2⟩, sup_le := fun _ _ _ ↦ sup_le
-      le_sup_left := fun a b ↦ le_sup_left (a := a.1) (b := b.1)
-      le_sup_right := fun a b ↦ le_sup_right (a := a.1) (b := b.1)
-      inf := fun a b ↦ ⟨a.1 ⊓ b.1, h.1 a.2 b.2⟩, le_inf := fun _ _ _ ↦ le_inf
-      inf_le_left := fun a b ↦ inf_le_left (a := a.1) (b := b.1)
-      inf_le_right := fun a b ↦ inf_le_right (a := a.1) (b := b.1) }
-  let dlat := @DistribLattice.ofInfSupLe _ lat fun a b c ↦ (h.2.2 a.2 b.2 c.2).le
+      sup := fun a b ↦ ⟨a.val ⊔ b.val, h.2.1 a.property b.property⟩, sup_le := fun _ _ _ ↦ sup_le
+      le_sup_left := fun a b ↦ le_sup_left (a := a.val) (b := b.val)
+      le_sup_right := fun a b ↦ le_sup_right (a := a.val) (b := b.val)
+      inf := fun a b ↦ ⟨a.val ⊓ b.val, h.1 a.property b.property⟩, le_inf := fun _ _ _ ↦ le_inf
+      inf_le_left := fun a b ↦ inf_le_left (a := a.val) (b := b.val)
+      inf_le_right := fun a b ↦ inf_le_right (a := a.val) (b := b.val) }
+  let dlat := @DistribLattice.ofInfSupLe _ lat fun a b c ↦
+      (h.2.2 a.property b.property c.property).le
   { dlat with
     top := ⟨⊤, Congruence.isFactorCongruence_top⟩, bot := ⟨⊥, Congruence.isFactorCongruence_bot⟩
-    compl := fun a ↦ ⟨a.2.choose, a.1, a.2.choose_spec.symm⟩
-    le_top := fun a ↦ (le_top : a.1 ≤ ⊤), bot_le := fun a ↦ (bot_le : ⊥ ≤ a.1)
-    inf_compl_le_bot := fun a ↦ a.2.choose_spec.1.le
-    top_le_sup_compl := fun a ↦ a.2.choose_spec.sup_eq_top.ge }
+    compl := fun a ↦ ⟨a.property.choose, a.val, a.property.choose_spec.symm⟩
+    le_top := fun a ↦ (le_top : a.val ≤ ⊤), bot_le := fun a ↦ (bot_le : ⊥ ≤ a.val)
+    inf_compl_le_bot := fun a ↦ a.property.choose_spec.1.le
+    top_le_sup_compl := fun a ↦ a.property.choose_spec.sup_eq_top.ge }
 
 /-- De Morgan factor pair `(θ₁ ⊓ θ₂, θ₁' ⊔ θ₂')` under `HasBooleanFactorCongruences`. -/
 theorem HasBooleanFactorCongruences.isFactorPair_inf_sup (h : HasBooleanFactorCongruences L M)
@@ -451,9 +452,10 @@ theorem HasBooleanFactorCongruences.isFactorPair_inf_sup (h : HasBooleanFactorCo
   let b : {θ : L.Congruence M // θ.IsFactorCongruence} := ⟨θ₂, θ₂', h₂⟩
   let b' : {θ : L.Congruence M // θ.IsFactorCongruence} := ⟨θ₂', θ₂, h₂.symm⟩
   have hab : (a ⊓ b)ᶜ = a' ⊔ b' := by
-    rw [compl_inf, Subtype.ext (h.factorPair_unique h₁ a.2.choose_spec : a'.1 = (aᶜ).1),
-      Subtype.ext (h.factorPair_unique h₂ b.2.choose_spec : b'.1 = (bᶜ).1)]
-  have hpair : (a ⊓ b).1.IsFactorPair ((a ⊓ b)ᶜ).1 := (a ⊓ b).2.choose_spec; rwa [hab] at hpair
+    rw [compl_inf, Subtype.ext (h.factorPair_unique h₁ a.property.choose_spec : a'.val = (aᶜ).val),
+      Subtype.ext (h.factorPair_unique h₂ b.property.choose_spec : b'.val = (bᶜ).val)]
+  have hpair : (a ⊓ b).val.IsFactorPair ((a ⊓ b)ᶜ).val :=
+      (a ⊓ b).property.choose_spec; rwa [hab] at hpair
 
 /-- Dual De Morgan factor pair `(θ₁ ⊔ θ₂, θ₁' ⊓ θ₂')` under `HasBooleanFactorCongruences`. -/
 theorem HasBooleanFactorCongruences.isFactorPair_sup_inf (h : HasBooleanFactorCongruences L M)
@@ -659,8 +661,8 @@ private lemma isSemidegenerateClass_of_forall_isCompactElement_top
   let Wb : Bundled.{w} L.Structure := Bundled.of (c := L.Structure) W
   obtain ⟨F, hF⟩ := Congruence.isCompactElement_iff_exists_finset.mp
     (htop Wb (hV.substructure_mem (hV.pi_mem fun _ : I ↦ hA) W))
-  have hbound : ∀ p : F, ∃ N : ℕ, ∀ n : I, N ≤ n.down → p.1.1.1 n = s₀ ∧ p.1.2.1 n = s₀ :=
-    fun p ↦ let ⟨N₁, hN₁⟩ := p.1.1.2; let ⟨N₂, hN₂⟩ := p.1.2.2
+  have hbound : ∀ p : F, ∃ N : ℕ, ∀ n : I, N ≤ n.down → p.val.1.val n = s₀ ∧ p.val.2.val n = s₀ :=
+    fun p ↦ let ⟨N₁, hN₁⟩ := p.val.1.property; let ⟨N₂, hN₂⟩ := p.val.2.property
       ⟨max N₁ N₂, fun n hn ↦ ⟨hN₁ n ((le_max_left _ _).trans hn),
         hN₂ n ((le_max_right _ _).trans hn)⟩⟩
   choose bF hbF using hbound; let N₀ : ℕ := F.attach.sup bF; let idx₀ : I := ULift.up N₀
@@ -674,7 +676,7 @@ private lemma isSemidegenerateClass_of_forall_isCompactElement_top
     have : n.down = N₀ := congrArg ULift.down heq; omega
   let mkW (a : A) : Wb := ⟨Function.update (fun _ : I ↦ s₀) idx₀ a, N₀ + 1,
     fun n hn ↦ Function.update_of_ne (hne n hn) a (fun _ : I ↦ s₀)⟩
-  have hrel : (mkW x).1 idx₀ = (mkW y).1 idx₀ := hle_ker (Congruence.top_rel (mkW x) (mkW y))
+  have hrel : (mkW x).val idx₀ = (mkW y).val idx₀ := hle_ker (Congruence.top_rel (mkW x) (mkW y))
   simpa [mkW] using hrel
 
 /-- Every equational variety `V` with compact factor congruences is semidegenerate. -/
@@ -730,15 +732,15 @@ private lemma hasZeroOneTerms_of_isSemidegenerateClass (hV : IsEquationalVariety
   classical
   let e : Fin t.card ≃ t := t.equivFin.symm
   have hex : ∀ i : Fin t.card, ∃ p : L.Term Unit × L.Term Unit,
-      (e i).1 = Congruence.principal (p.1.realize (fun _ ↦ w₀)) (p.2.realize (fun _ ↦ w₀)) :=
-    fun i ↦ let ⟨r, s, hrs⟩ := htC (e i).2; ⟨(r, s), hrs⟩
+      (e i).val = Congruence.principal (p.1.realize (fun _ ↦ w₀)) (p.2.realize (fun _ ↦ w₀)) :=
+    fun i ↦ let ⟨r, s, hrs⟩ := htC (e i).property; ⟨(r, s), hrs⟩
   choose p hp using hex
   refine ⟨t.card, fun i ↦ (p i).1, fun i ↦ (p i).2, fun A hA w x y hw ↦ ?_⟩
   let φ : F →[L] A := FreeAlgebra.liftOfMem hA
     fun idx ↦ match idx.down with | 0 => w | 1 => x | 2 => y
   have hsup_le : t.sup id ≤ Congruence.ker φ := Finset.sup_le_iff.mpr fun ψ hψ ↦ by
     let i : Fin t.card := e.symm ⟨ψ, hψ⟩
-    have hψ_eq : ψ = (e i).1 := congrArg Subtype.val (e.apply_symm_apply ⟨ψ, hψ⟩).symm
+    have hψ_eq : ψ = (e i).val := congrArg Subtype.val (e.apply_symm_apply ⟨ψ, hψ⟩).symm
     rw [id_eq, hψ_eq, hp i, Congruence.principal_le_iff, Congruence.ker_rel,
       ← HomClass.realize_term φ, ← HomClass.realize_term φ,
       show φ ∘ (fun _ : Unit ↦ w₀) = fun _ : Unit ↦ w from funext fun _ ↦ rfl]; exact hw i

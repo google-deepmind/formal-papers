@@ -50,6 +50,11 @@ cubic at `d = 3`).
   `Projectivization.range_twistedCubic_eq_zeroLocus`: `2 × d` Hankel quadratic binomials,
   exact zero-locus characterization of `C_d` over every field `K` (`1 ≤ d`), and the three-quadric
   equations of the twisted cubic (`d = 3`).
+
+## References
+
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,16 +73,16 @@ variable {R : Type*} [CommSemiring R]
 /-- The homogeneous binary monomial map `m_d : (Fin 2 → R) → (Fin (d + 1) → R)` of degree `d`,
 sending `v = (v 0, v 1)` to `j ↦ v 0 ^ (d - j) * v 1 ^ j` (`0 ≤ j ≤ d`). -/
 def rationalNormalMonomials (d : ℕ) (v : Fin 2 → R) : Fin (d + 1) → R :=
-  fun j ↦ v 0 ^ (d - j.1) * v 1 ^ j.1
+  fun j ↦ v 0 ^ (d - j.val) * v 1 ^ j.val
 
 /-- Unfolding equation for `Projectivization.rationalNormalMonomials`. -/
 theorem rationalNormalMonomials_def (d : ℕ) (v : Fin 2 → R) :
-    rationalNormalMonomials d v = fun j : Fin (d + 1) ↦ v 0 ^ (d - j.1) * v 1 ^ j.1 := by rfl
+    rationalNormalMonomials d v = fun j : Fin (d + 1) ↦ v 0 ^ (d - j.val) * v 1 ^ j.val := by rfl
 
 /-- Coordinate evaluation of `Projectivization.rationalNormalMonomials`. -/
 @[simp, grind =]
 theorem rationalNormalMonomials_apply (d : ℕ) (v : Fin 2 → R) (j : Fin (d + 1)) :
-    rationalNormalMonomials d v j = v 0 ^ (d - j.1) * v 1 ^ j.1 := by rfl
+    rationalNormalMonomials d v j = v 0 ^ (d - j.val) * v 1 ^ j.val := by rfl
 
 /-- `Projectivization.rationalNormalMonomials d` is homogeneous of degree `d` under scalar
 multiplication. -/
@@ -86,10 +91,10 @@ theorem rationalNormalMonomials_smul (d : ℕ) (c : R) (v : Fin 2 → R) :
   ext j
   simp only [rationalNormalMonomials_apply, Pi.smul_apply, smul_eq_mul, mul_pow]
   calc
-    c ^ (d - j.1) * v 0 ^ (d - j.1) * (c ^ j.1 * v 1 ^ j.1)
-      = (c ^ (d - j.1) * c ^ j.1) * (v 0 ^ (d - j.1) * v 1 ^ j.1) := by ring
-    _ = c ^ d * (v 0 ^ (d - j.1) * v 1 ^ j.1) := by
-        rw [← pow_add, Nat.sub_add_cancel (Nat.le_of_lt_succ j.2)]
+    c ^ (d - j.val) * v 0 ^ (d - j.val) * (c ^ j.val * v 1 ^ j.val)
+      = (c ^ (d - j.val) * c ^ j.val) * (v 0 ^ (d - j.val) * v 1 ^ j.val) := by ring
+    _ = c ^ d * (v 0 ^ (d - j.val) * v 1 ^ j.val) := by
+        rw [← pow_add, Nat.sub_add_cancel (Nat.le_of_lt_succ j.isLt)]
 
 /-- Over a nontrivial commutative semiring without zero divisors, `rationalNormalMonomials d v` is
 nonzero whenever `v ≠ 0`. -/
@@ -113,7 +118,7 @@ theorem rationalNormalMonomials_zero_left (d : ℕ) (c : R) :
   ext j
   rcases eq_or_lt_of_le (Fin.le_last j) with rfl | hlt
   · simp
-  · have hj_lt : j.1 < d := by simpa only [Fin.lt_def, Fin.val_last] using hlt
+  · have hj_lt : j.val < d := by simpa only [Fin.lt_def, Fin.val_last] using hlt
     rw [rationalNormalMonomials_apply, Matrix.cons_val_zero,
       zero_pow (Nat.sub_ne_zero_of_lt hj_lt), zero_mul, Pi.single_eq_of_ne hlt.ne]
 
@@ -133,7 +138,7 @@ variable (K : Type*) [Field K]
 `[x₀ ^ d : x₀ ^ (d - 1) * x₁ : … : x₁ ^ d]`. -/
 def rationalNormalCurve (d : ℕ) : ℙ K (Fin 2 → K) → ℙ K (Fin (d + 1) → K) :=
   Projectivization.lift
-    (fun v ↦ mk K (rationalNormalMonomials d v.1) (rationalNormalMonomials_ne_zero d v.2))
+    (fun v ↦ mk K (rationalNormalMonomials d v.val) (rationalNormalMonomials_ne_zero d v.property))
     (by
       rintro ⟨-, ha⟩ ⟨w, hw⟩ t rfl
       exact (mk_eq_mk_iff' K _ _ _ _).mpr ⟨t ^ d, (rationalNormalMonomials_smul d t w).symm⟩)
@@ -141,7 +146,8 @@ def rationalNormalCurve (d : ℕ) : ℙ K (Fin 2 → K) → ℙ K (Fin (d + 1) �
 /-- Unfolding equation for `Projectivization.rationalNormalCurve`. -/
 theorem rationalNormalCurve_def (d : ℕ) :
     rationalNormalCurve K d = Projectivization.lift
-      (fun v ↦ mk K (rationalNormalMonomials d v.1) (rationalNormalMonomials_ne_zero d v.2))
+      (fun v ↦ mk K (rationalNormalMonomials d v.val)
+        (rationalNormalMonomials_ne_zero d v.property))
       (by
         rintro ⟨-, ha⟩ ⟨w, hw⟩ t rfl
         exact (mk_eq_mk_iff' K _ _ _ _).mpr
@@ -219,12 +225,13 @@ end RationalNormalCurveMap
 section BinaryVeroneseBridge
 
 private def binaryDegreeExponentEquiv (d : ℕ) : {α : Fin 2 → ℕ // ∑ i, α i = d} ≃ Fin (d + 1) where
-  toFun α := ⟨α.1 1, Nat.lt_succ_of_le (by have h := α.2; rw [Fin.sum_univ_two] at h; omega)⟩
-  invFun j := ⟨![d - j.1, j.1], by
+  toFun α :=
+    ⟨α.val 1, Nat.lt_succ_of_le (by have h := α.property; rw [Fin.sum_univ_two] at h; omega)⟩
+  invFun j := ⟨![d - j.val, j.val], by
     rw [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    exact Nat.sub_add_cancel (Nat.le_of_lt_succ j.2)⟩
+    exact Nat.sub_add_cancel (Nat.le_of_lt_succ j.isLt)⟩
   left_inv α := by
-    ext k; have h := α.2; rw [Fin.sum_univ_two] at h
+    ext k; have h := α.property; rw [Fin.sum_univ_two] at h
     fin_cases k
     · simp; omega
     · simp
@@ -245,7 +252,7 @@ theorem coe_veroneseTwoEquiv_apply (d : ℕ) (k : Fin (TauCeti.veroneseDim 2 d))
 /-- Inverse evaluation of `Projectivization.veroneseTwoEquiv` sends `j` to `![d - j, j]`. -/
 @[simp, grind =]
 theorem veroneseExponent_veroneseTwoEquiv_symm (d : ℕ) (j : Fin (d + 1)) :
-    TauCeti.veroneseExponent 2 d ((veroneseTwoEquiv d).symm j) = ![d - j.1, j.1] := by
+    TauCeti.veroneseExponent 2 d ((veroneseTwoEquiv d).symm j) = ![d - j.val, j.val] := by
   simp [veroneseTwoEquiv, binaryDegreeExponentEquiv]
 
 /-- The number of degree-`d` monomials in `2` variables is `d + 1`. -/
@@ -333,7 +340,7 @@ theorem inGeneralPosition_map_iff (φ : (Fin n → K) ≃ₗ[K] (Fin n → K))
   rw [inGeneralPosition_iff_rep, inGeneralPosition_iff_rep]
   have hrep : (fun i ↦ (map φ.toLinearMap φ.injective (p i)).rep) =
       fun i ↦ (u i : K) • φ ((p i).rep) := funext fun i ↦ (hu i).symm
-  rw [hrep, TauCeti.InGeneralPosition.smul_iff (fun i ↦ Units.ne_zero (u i)),
+  rw [hrep, TauCeti.inGeneralPosition_smul_iff (fun i ↦ Units.ne_zero (u i)),
     TauCeti.InGeneralPosition.comp_linearEquiv φ]
 
 end GeneralPosition
@@ -842,13 +849,13 @@ theorem eval_rationalNormalMonomials_hankelQuadric {R : Type*} [CommRing R] {d :
     (i j : Fin d) (v : Fin 2 → R) :
     eval (rationalNormalMonomials d v) (hankelQuadric R d i j) = 0 := by
   simp only [eval_hankelQuadric, rationalNormalMonomials_apply, Fin.val_castSucc, Fin.val_succ]
-  have hexp0 : (d - i.1) + (d - (j.1 + 1)) = (d - (i.1 + 1)) + (d - j.1) := by omega
-  have hexp1 : i.1 + (j.1 + 1) = (i.1 + 1) + j.1 := by omega
+  have hexp0 : (d - i.val) + (d - (j.val + 1)) = (d - (i.val + 1)) + (d - j.val) := by omega
+  have hexp1 : i.val + (j.val + 1) = (i.val + 1) + j.val := by omega
   calc
-    v 0 ^ (d - i.1) * v 1 ^ i.1 * (v 0 ^ (d - (j.1 + 1)) * v 1 ^ (j.1 + 1)) -
-        v 0 ^ (d - (i.1 + 1)) * v 1 ^ (i.1 + 1) * (v 0 ^ (d - j.1) * v 1 ^ j.1)
-      = v 0 ^ ((d - i.1) + (d - (j.1 + 1))) * v 1 ^ (i.1 + (j.1 + 1)) -
-          v 0 ^ ((d - (i.1 + 1)) + (d - j.1)) * v 1 ^ ((i.1 + 1) + j.1) := by
+    v 0 ^ (d - i.val) * v 1 ^ i.val * (v 0 ^ (d - (j.val + 1)) * v 1 ^ (j.val + 1)) -
+        v 0 ^ (d - (i.val + 1)) * v 1 ^ (i.val + 1) * (v 0 ^ (d - j.val) * v 1 ^ j.val)
+      = v 0 ^ ((d - i.val) + (d - (j.val + 1))) * v 1 ^ (i.val + (j.val + 1)) -
+          v 0 ^ ((d - (i.val + 1)) + (d - j.val)) * v 1 ^ ((i.val + 1) + j.val) := by
         simp only [pow_add]; ring
     _ = 0 := by rw [hexp0, hexp1, sub_self]
 
@@ -891,7 +898,7 @@ theorem range_rationalNormalCurve_eq_zeroLocus_hankelQuadric (K : Type*) [Field 
         refine ⟨mk K ![1, t] (by intro h; simpa using congrFun h 0), ?_⟩
         rw [rationalNormalCurve_mk_one]
         refine (mk_eq_mk_iff' K _ z _ hz).mpr ⟨(z 0)⁻¹, funext fun j ↦ ?_⟩
-        have hj := hgeom j.1 (Nat.le_of_lt_succ j.2)
+        have hj := hgeom j.val (Nat.le_of_lt_succ j.isLt)
         simp only [Pi.smul_apply, smul_eq_mul, Fin.eta, TauCeti.vandermondeVec_apply] at hj ⊢
         rw [hj, inv_mul_cancel_left₀ hz0]
       · have hzero_lt : ∀ r : ℕ, (hr : r < d) → z ⟨r, Nat.lt_succ_of_le hr.le⟩ = 0 := by
@@ -907,13 +914,13 @@ theorem range_rationalNormalCurve_eq_zeroLocus_hankelQuadric (K : Type*) [Field 
               z ⟨s + 1, Nat.lt_succ_of_le hs.le⟩ ^ 2 = 0)).1
         have hzd : z (Fin.last d) ≠ 0 := fun hzd0 ↦
           hz <| funext fun j ↦ (eq_or_lt_of_le (Fin.le_last j)).elim
-            (fun h ↦ h ▸ hzd0) (fun hlt ↦ hzero_lt j.1 hlt)
+            (fun h ↦ h ▸ hzd0) (fun hlt ↦ hzero_lt j.val hlt)
         refine ⟨mk K ![0, 1] (by intro h; simpa using congrFun h 1), ?_⟩
         rw [rationalNormalCurve_mk_zero_one]
         refine (mk_eq_mk_iff' K _ z _ hz).mpr ⟨(z (Fin.last d))⁻¹, funext fun j ↦ ?_⟩
         rcases eq_or_lt_of_le (Fin.le_last j) with rfl | hlt
         · simp [inv_mul_cancel₀ hzd]
-        · simp [Pi.single_eq_of_ne hlt.ne, hzero_lt j.1 hlt]
+        · simp [Pi.single_eq_of_ne hlt.ne, hzero_lt j.val hlt]
 
 /-- **Twisted Cubic Quadric Equations (`d = 3`)**: over every field `K`, the twisted cubic
 `Set.range (rationalNormalCurve K 3)` in `ℙ K (Fin 4 → K)` is cut out by the three quadratic

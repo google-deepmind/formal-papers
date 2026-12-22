@@ -53,6 +53,11 @@ product spaces:
   `InnerProductGeometry.cos_hermitianRealAngle_eq_cos_mul_cos`.
 * `OrthonormalBasis.pauliYBasisTwo`, `OrthonormalBasis.completeMUBTwo`,
   `OrthonormalBasis.isCompleteMUB_completeMUBTwo`.
+
+## References
+
+* Mikhail G. Katz, *Mutually unbiased bases via complex projective trigonometry*,
+  arXiv:2405.20873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,7 +497,7 @@ theorem IsMutuallyUnbiasedFamily.card_le_finrank_add_one
         Complex.ofReal_one]
       field_simp [hdC]
       ring
-  let Qsub : α × ι' → tracelessHermitianSubmodule ι := fun p ↦ ⟨Q p.1 p.2.1, hQ_mem p.1 p.2.1⟩
+  let Qsub : α × ι' → tracelessHermitianSubmodule ι := fun p ↦ ⟨Q p.1 p.2.val, hQ_mem p.1 p.2.val⟩
   have hQ_orth : ∀ a b, a ≠ b → ∀ i j, (Q a i * Q b j).trace = 0 := by
     intro a b hab i j
     have hinner : ‖⟪B a i, B b j⟫_ℂ‖ ^ 2 = dR⁻¹ := by
@@ -510,7 +515,7 @@ theorem IsMutuallyUnbiasedFamily.card_le_finrank_add_one
   have hlin : LinearIndependent ℝ Qsub := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
-    let X : α → Matrix ι ι ℂ := fun a ↦ ∑ i : ι', c (a, i) • Q a i.1
+    let X : α → Matrix ι ι ℂ := fun a ↦ ∑ i : ι', c (a, i) • Q a i.val
     have hX_sum : ∑ a : α, X a = 0 := by
       have h1 : (∑ p : α × ι', c p • Qsub p : Matrix ι ι ℂ) = 0 := by
         simpa using congrArg Subtype.val hc
@@ -518,14 +523,14 @@ theorem IsMutuallyUnbiasedFamily.card_le_finrank_add_one
       simpa [X, Qsub] using h1
     have hX_herm : ∀ a, (X a).IsHermitian := fun a ↦ by
       have hmem : X a ∈ tracelessHermitianSubmodule ι :=
-        Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hQ_mem a i.1)
+        Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hQ_mem a i.val)
       exact hmem.1
     have hX_orth : ∀ a b, a ≠ b → (X a * X b).trace = 0 := by
       intro a b hab
       simp only [X, Finset.sum_mul, Finset.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
         Matrix.trace_sum, Matrix.trace_smul]
       refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [hQ_orth a b hab j.1 i.1, smul_zero, smul_zero]
+      rw [hQ_orth a b hab j.val i.val, smul_zero, smul_zero]
     have htr_sq_sum : ∑ a : α, (X a * X a).trace.re = 0 := by
       have h0 : ((∑ a : α, X a) * (∑ b : α, X b)).trace = 0 := by
         rw [hX_sum, Matrix.zero_mul, Matrix.trace_zero]
@@ -573,18 +578,18 @@ theorem IsMutuallyUnbiasedFamily.card_le_finrank_add_one
             (e0.repr (B a k) : ι → ℂ) := by
       intro k
       have hsum_mulVec : (X a).mulVec (e0.repr (B a k)) =
-          ∑ j : ι', c (a, j) • ((Q a j.1).mulVec (e0.repr (B a k))) := by
+          ∑ j : ι', c (a, j) • ((Q a j.val).mulVec (e0.repr (B a k))) := by
         simp only [X, Matrix.sum_mulVec, Matrix.smul_mulVec]
       rw [hsum_mulVec]
       have hQ_mulVec : ∀ j : ι',
-          (Q a j.1).mulVec (e0.repr (B a k)) =
-            ⟪B a j.1, B a k⟫_ℂ • (e0.repr (B a j.1) : ι → ℂ) -
+          (Q a j.val).mulVec (e0.repr (B a k)) =
+            ⟪B a j.val, B a k⟫_ℂ • (e0.repr (B a j.val) : ι → ℂ) -
               (dR⁻¹ : ℝ) • (e0.repr (B a k) : ι → ℂ) := by
         intro j
         simp only [Q, Matrix.sub_mulVec, basisProjMatrix_mulVec_repr, Matrix.smul_mulVec,
           Matrix.one_mulVec]
       simp_rw [hQ_mulVec, smul_sub, Finset.sum_sub_distrib]
-      have h1 : ∑ j : ι', c (a, j) • (⟪B a j.1, B a k⟫_ℂ • (e0.repr (B a j.1) : ι → ℂ)) =
+      have h1 : ∑ j : ι', c (a, j) • (⟪B a j.val, B a k⟫_ℂ • (e0.repr (B a j.val) : ι → ℂ)) =
           ((if hk : k ≠ i₀ then c (a, ⟨k, hk⟩) else 0 : ℝ) : ℂ) •
             (e0.repr (B a k) : ι → ℂ) := by
         split_ifs with hk
@@ -596,12 +601,12 @@ theorem IsMutuallyUnbiasedFamily.card_le_finrank_add_one
             ext r
             simp [Complex.real_smul]
           · intro j _ hjk
-            have hne : j.1 ≠ k := fun h ↦ hjk (Subtype.ext h)
+            have hne : j.val ≠ k := fun h ↦ hjk (Subtype.ext h)
             rw [(B a).orthonormal.2 hne, zero_smul, smul_zero]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
         · simp only [Complex.ofReal_zero, zero_smul]
           refine Finset.sum_eq_zero fun j _ ↦ ?_
-          have hne : j.1 ≠ k := fun h ↦ j.2 (h.trans (not_not.mp hk))
+          have hne : j.val ≠ k := fun h ↦ j.property (h.trans (not_not.mp hk))
           rw [(B a).orthonormal.2 hne, zero_smul, smul_zero]
       have h2 : ∑ j : ι', c (a, j) • ((dR⁻¹ : ℝ) • (e0.repr (B a k) : ι → ℂ)) =
           (cbar : ℂ) • (e0.repr (B a k) : ι → ℂ) := by

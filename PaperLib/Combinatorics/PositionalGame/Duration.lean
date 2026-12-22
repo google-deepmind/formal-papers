@@ -86,6 +86,11 @@ corresponds to `b = 2`).
   `Combinatorics.exists_chooserDelays_fin_three`,
   `Combinatorics.pickerMinRounds_principalUpper_fin_three`,
   `Combinatorics.waiterClientMinRounds_hittingFamily_fin_three`
+
+## References
+
+* Vojtěch Dvořák, *Waiter-Client Triangle-Factor Game on the Edges of the Complete Graph*,
+  arXiv:2103.00066 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -186,8 +191,8 @@ inductive ChooserDelaysFrom [DecidableEq X] (b : ℕ) (ℱ : Set (Finset X)) :
       ChooserDelaysFrom b ℱ 0 S D
   | step {m : ℕ} {S D : Finset X} (hb : 0 < b) (hSafe : S ∉ ℱ)
       (resp : {Q : Finset X // Q ⊆ Finset.univ \ (S ∪ D) ∧ Q.card = b} → X)
-      (hMem : ∀ Q, resp Q ∈ Q.1)
-      (hNext : ∀ Q, ChooserDelaysFrom b ℱ m (insert (resp Q) S) (D ∪ Q.1.erase (resp Q))) :
+      (hMem : ∀ Q, resp Q ∈ Q.val)
+      (hNext : ∀ Q, ChooserDelaysFrom b ℱ m (insert (resp Q) S) (D ∪ Q.val.erase (resp Q))) :
       ChooserDelaysFrom b ℱ (m + 1) S D
 
 /-- Step introduction rule for `Combinatorics.ChooserDelaysFrom` from an existential response for
@@ -199,8 +204,8 @@ lemma ChooserDelaysFrom.of_forall_exists [DecidableEq X] {b m : ℕ} (hb : 0 < b
     ChooserDelaysFrom b ℱ (m + 1) S D := by
   classical
   have hEx : ∀ Q : {Q : Finset X // Q ⊆ Finset.univ \ (S ∪ D) ∧ Q.card = b},
-      ∃ q ∈ Q.1, ChooserDelaysFrom b ℱ m (insert q S) (D ∪ Q.1.erase q) :=
-    fun Q ↦ hResp Q.1 Q.2.1 Q.2.2
+      ∃ q ∈ Q.val, ChooserDelaysFrom b ℱ m (insert q S) (D ∪ Q.val.erase q) :=
+    fun Q ↦ hResp Q.val Q.property.1 Q.property.2
   exact ChooserDelaysFrom.step hb hSafe (fun Q ↦ (hEx Q).choose)
     (fun Q ↦ (hEx Q).choose_spec.1) (fun Q ↦ (hEx Q).choose_spec.2)
 

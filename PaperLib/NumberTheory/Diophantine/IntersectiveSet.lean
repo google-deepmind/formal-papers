@@ -30,6 +30,11 @@ intersective sets.
   `Int.isIntersective_insert_zero_iff`, `Int.isIntersective_diff_singleton_zero_iff`,
   `Int.not_isIntersective_singleton_zero`, `Int.IsIntersective.exists_dvd`: intersective sets of
   integers, basic permanence, non-vacuity, and existence of nonzero multiples of every $m \ge 1$.
+
+## References
+
+* Bhawesh Mishra, *Minimally Intersective Polynomials with Arbitrarily Many Quadratic Factors*,
+  arXiv:2102.09129 (2021) (source licensed under CC BY 4.0).
 -/
 
 namespace Int

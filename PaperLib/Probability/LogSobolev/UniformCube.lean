@@ -64,6 +64,11 @@ supported probability measures:
 * `MeasureTheory.Measure.not_logSobolevInequality_uniformMeasure_of_lt_zero`,
   `MeasureTheory.Measure.logSobolevInequality_uniformCube_zero_dim`: negative-constant obstruction
   and zero-dimensional base case.
+
+## References
+
+* Xia Huang, Dong Ye, *Asymptotically sharp Hardy-Rellich inequalities on lattices*,
+  arXiv:2607.23057 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,10 +543,10 @@ theorem LogSobolevInequality.entropy_sq_le_of_contDiff_one {d : ℕ}
   have hM₀_nn : 0 ≤ M₀ := (norm_nonneg (g 0)).trans (hM₀ 0)
   have hM₁_nn : 0 ≤ M₁ := (norm_nonneg (fderiv ℝ g 0)).trans (hM₁ 0)
   have hgn_bdd (n : ℕ) (x : E) : |gn n x| ≤ M₀ := by
-    simpa [Real.norm_eq_abs] using (ρ n).norm_normed_convolution_le (μ := ν) hM₀ x
+    simpa [Real.norm_eq_abs] using (ρ n).norm_normed_convolution_le (μ := ν) (.of_forall hM₀) x
   have hdgn_bdd (n : ℕ) (x : E) : ‖fderiv ℝ (gn n) x‖ ≤ M₁ := by
     rw [hgn_fderiv]
-    exact (ρ n).norm_normed_convolution_le (μ := ν) hM₁ x
+    exact (ρ n).norm_normed_convolution_le (μ := ν) (.of_forall hM₁) x
   obtain ⟨K_log, hK_log⟩ :=
     (isCompact_Icc (a := (0 : ℝ)) (b := M₀ ^ 2)).exists_bound_of_continuousOn
       Real.continuous_mul_log.continuousOn
@@ -611,7 +616,7 @@ theorem LogSobolevInequality.entropy_sq_le_of_contDiff_one {d : ℕ}
     hae.mono fun x hx ↦ by dsimp only; rw [hg_eq_f x hx]
   have hdg_ae : (fun x ↦ ‖fderiv ℝ g x‖ ^ 2) =ᵐ[μ] fun x ↦ ‖fderiv ℝ f x‖ ^ 2 :=
     hae.mono fun x hx ↦ by dsimp only; rw [hg_fderiv_eq_f x hx]
-  rwa [Measure.entropy_congr_ae hfg_ae, integral_congr_ae hdg_ae] at hg_ineq
+  rwa [Measure.entropy_congr_ae μ hfg_ae, integral_congr_ae hdg_ae] at hg_ineq
 
 /-- **Cube logarithmic Sobolev inequality for `C^1` observables**: for every `d : ℕ`, `R > 0`, and
 `f : EuclideanSpace ℝ (Fin d) → ℝ` with `ContDiff ℝ 1 f`, `uniformCube d R` satisfies the
@@ -666,7 +671,7 @@ theorem not_logSobolevInequality_uniformMeasure_of_lt_zero {a b C : ℝ} (hab : 
   have happly := hLSI.apply id contDiff_id hd_mem h2 h2log
   simp only [hderiv, one_pow, integral_const, probReal_univ, one_smul, mul_one] at happly
   have hnonneg : 0 ≤ μ.entropy (fun x : ℝ ↦ (id x) ^ 2) :=
-    Measure.entropy_nonneg (.of_forall fun _ ↦ sq_nonneg _) h2 h2log
+    Measure.entropy_nonneg μ (.of_forall fun _ ↦ sq_nonneg _) h2 h2log
   linarith
 
 /-- **Zero-dimensional cube base case**: in dimension `d = 0`, `EuclideanSpace ℝ (Fin 0)` is a

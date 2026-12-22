@@ -180,7 +180,7 @@ theorem finiteSubgraphSurv_mono_finset (G : SimpleGraph V) (rate : ℝ) {t : ℝ
   let : Fintype ↥(F₁ : Set V) := F₁.fintypeCoeSort
   let : Fintype ↥(F₂ : Set V) := F₂.fintypeCoeSort
   let φ : G.induce (F₁ : Set V) →g G.induce (F₂ : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, hF x.2⟩, map_rel' := fun {_ _} h ↦ h }
+    { toFun := fun x ↦ ⟨x.val, hF x.property⟩, map_rel' := fun {_ _} h ↦ h }
   have hφ : Function.Injective φ :=
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p := (· ∈ (F₂ : Set V)))) h)
   have hmap : (restrictFinset (F₁ : Set V) A).map ⟨φ, hφ⟩ = restrictFinset (F₂ : Set V) A := by
@@ -337,12 +337,12 @@ theorem exhaustionSurvProb_anti (G : SimpleGraph V) (rate : ℝ) {t₁ t₂ : �
 \theta_G^{\mathrm{cp}}(\lambda, A)$. -/
 theorem tendsto_exhaustionSurvProb_atTop (G : SimpleGraph V) (rate : ℝ) (A : Finset V) :
     Tendsto (fun t : ℝ ↦ exhaustionSurvProb G rate t A) atTop (𝓝 (contactTheta G rate A)) := by
-  let g : Set.Ici (0 : ℝ) → ℝ := fun x ↦ exhaustionSurvProb G rate x.1 A
-  have hg_anti : Antitone g := fun x y hxy ↦ exhaustionSurvProb_anti G rate x.2 hxy A
+  let g : Set.Ici (0 : ℝ) → ℝ := fun x ↦ exhaustionSurvProb G rate x.val A
+  have hg_anti : Antitone g := fun x y hxy ↦ exhaustionSurvProb_anti G rate x.property hxy A
   have hrange : Set.range g = (fun t : ℝ ↦ exhaustionSurvProb G rate t A) '' Set.Ici 0 := by
     ext y; simp [g]
   have hbdd : BddBelow (Set.range g) :=
-    ⟨0, by rintro _ ⟨x, rfl⟩; exact exhaustionSurvProb_nonneg G rate x.2 A⟩
+    ⟨0, by rintro _ ⟨x, rfl⟩; exact exhaustionSurvProb_nonneg G rate x.property A⟩
   have hlim : Tendsto g atTop (𝓝 (contactTheta G rate A)) := by
     rw [contactTheta_def, ← hrange, ← iInf]; exact tendsto_atTop_ciInf hg_anti hbdd
   rw [tendsto_order] at hlim ⊢; refine ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
@@ -383,7 +383,7 @@ theorem _root_.SimpleGraph.Hom.exhaustionSurvProb_le_of_injective
   let emb : W ↪ V := ⟨φ, hφ⟩; let F' : Finset V := F.map emb
   let : Fintype ↥(F : Set W) := F.fintypeCoeSort; let : Fintype ↥(F' : Set V) := F'.fintypeCoeSort
   let ψ : H.induce (F : Set W) →g G.induce (F' : Set V) :=
-    { toFun := fun x ↦ ⟨φ x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem emb x.2)⟩
+    { toFun := fun x ↦ ⟨φ x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem emb x.property)⟩
       map_rel' := fun {_ _} h ↦ φ.map_adj h }
   have hψ : Function.Injective ψ :=
     fun _ _ h ↦ Subtype.ext (hφ (congrArg (Subtype.val (p := (· ∈ (F' : Set V)))) h))
@@ -637,9 +637,9 @@ theorem exhaustionSurvProb_le_card_mul_exp (G : SimpleGraph V) (rate : ℝ) {Δ 
   have hdegF (x : ↥(F : Set V)) : ((G.induce (F : Set V)).neighborSet x).ncard ≤ Δ := by
     rw [G.neighborSet_induce]
     exact (Set.ncard_image_of_injective _ Subtype.val_injective).symm.trans_le
-      ((Set.ncard_le_ncard (Set.image_preimage_subset _ _) (hdeg x.1).1).trans (hdeg x.1).2)
+      ((Set.ncard_le_ncard (Set.image_preimage_subset _ _) (hdeg x.val).1).trans (hdeg x.val).2)
   have hcard : (restrictFinset (F : Set V) A).card = A.card :=
-    Finset.card_bij (fun (x : ↥(F : Set V)) _ ↦ x.1) (fun _ hx ↦ mem_restrictFinset.mp hx)
+    Finset.card_bij (fun (x : ↥(F : Set V)) _ ↦ x.val) (fun _ hx ↦ mem_restrictFinset.mp hx)
       (fun _ _ _ _ hxy ↦ Subtype.ext hxy) fun y hy ↦ ⟨⟨y, hAF hy⟩, mem_restrictFinset.mpr hy, rfl⟩
   obtain ⟨h₁, h₂⟩ := contactSemigroup_contactSurvObs_le_card_mul_exp (G.induce (F : Set V)) rate
     hdegF ht (restrictFinset (F : Set V) A)
@@ -776,7 +776,7 @@ theorem le_exhaustionSurvProbVert_of_adj {G : SimpleGraph V} {u v : V} (hadj : G
         rw [contactSemigroup_def, map_smul, Pi.smul_apply, smul_eq_mul, ← contactSemigroup_def]
       exact hlin.symm.le
     let φ : G.induce (F₀ : Set V) →g G.induce (F : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_insert_of_mem x.2⟩, map_rel' := fun {_ _} h ↦ h }
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_insert_of_mem x.property⟩, map_rel' := fun {_ _} h ↦ h }
     have hφ : Function.Injective φ :=
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p := (· ∈ (F : Set V)))) h)
     have hmap : (restrictFinset (F₀ : Set V) ({v} : Finset V)).map ⟨φ, hφ⟩ = {v'} := by

@@ -7,7 +7,16 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.OrderOfElement
 
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 
 /-!
 # Normal Forms, Closed-Disc Convergence, and Boundary Orbits of Unit-Disc Automorphisms
@@ -31,6 +40,11 @@ bilateral closed-disc iterate convergence, and boundary orbit injectivity for `T
   `TauCeti.unitDiscAut.ncard_fixedPts_boundary_zpow_le_two_of_not_elliptic`,
   `TauCeti.unitDiscAut.ncard_fixedPts_boundary_zpow_eq_one_of_isParabolicUnitDiscAut`,
   `TauCeti.unitDiscAut.injective_orbit_of_not_isFixedPt_of_not_elliptic`.
+
+## References
+
+* V. A. Anjali, P. Muthukumar, P. Shankar, *Singular inner eigenfunctions of composition
+  operators*, arXiv:2608.29722 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,7 +457,7 @@ theorem isParabolicUnitDiscAut_parabolicUnitDiscAut {β : ℝ} (hβ : β ≠ 0) 
         unitDiscAutFormula (parabolicUnitDiscAut β) z = z ↔ z = 1 := by
   have hfix1 : unitDiscAutBoundaryPerm (parabolicUnitDiscAut β) 1 = 1 := Subtype.ext (by
     rw [coe_unitDiscAutBoundaryPerm_apply,
-      unitDiscAutFormula_parabolicUnitDiscAut β (sphere_subset_closedBall (1 : Circle).2)]
+      unitDiscAutFormula_parabolicUnitDiscAut β (sphere_subset_closedBall (1 : Circle).property)]
     simp [Circle.coe_one])
   have hfix_cl : ∀ z ∈ closedBall (0 : ℂ) 1,
       unitDiscAutFormula (parabolicUnitDiscAut β) z = z ↔ z = 1 := fun z hz ↦ by
@@ -486,7 +500,7 @@ theorem isParabolicUnitDiscAut_parabolicUnitDiscAut {β : ℝ} (hβ : β ≠ 0) 
       ⟨fun hell ↦ let ⟨_, hz⟩ := isEllipticUnitDiscAut_iff.mp hell
         hne1 (eq_one_of_fixedPt_unitDisc_of_fixedPt_boundary hz hfix1),
         1, hfix1, fun p hp ↦ Subtype.ext
-          ((hfix_cl (p : ℂ) (sphere_subset_closedBall p.2)).mp (by
+          ((hfix_cl (p : ℂ) (sphere_subset_closedBall p.property)).mp (by
             simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hp))⟩,
     hderiv1, hfix_cl⟩
 
@@ -670,7 +684,7 @@ theorem exists_eq_parabolicUnitDiscAut_of_fixes_one {e : unitDiscAut}
     · exact heq
     · exact (not_parabolic_of_hyperbolic (isHyperbolic_of_disc_gt he_ne1 hs ha0 hgt) he).elim
   have h1_sq := (fixedPt_unitDiscAutFormula_iff_sq_eq hs ha0
-    (sphere_subset_closedBall (1 : Circle).2)).mp (by
+    (sphere_subset_closedBall (1 : Circle).property)).mp (by
       simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val h1)
   rw [Circle.coe_one, hdisc, Complex.ofReal_zero, zero_mul, sq_eq_zero_iff] at h1_sq
   have hca_eq : starRingEnd ℂ (a : ℂ) = -Complex.I * ((s : ℂ).im : ℂ) * (s : ℂ) := by
@@ -718,7 +732,7 @@ theorem exists_eq_parabolicUnitDiscAut_of_fixes_one {e : unitDiscAut}
   · have ha_rhs : (a : ℂ) = -Complex.I * (β : ℂ) / (2 - Complex.I * (β : ℂ)) := by
       rw [ha_eq, h2m]; dsimp only [β]; push_cast
       field_simp [hc_ne, hsc_ne]
-      linear_combination ((s : ℂ).im : ℂ) * hsc_mul
+      linear_combination hsc_mul
     change (a : ℂ) = (Complex.UnitDisc.mk (-Complex.I * (β : ℂ) / (2 - Complex.I * (β : ℂ)))
       (ha_rhs ▸ a.norm_lt_one) : ℂ)
     rw [Complex.UnitDisc.coe_mk]
@@ -980,7 +994,7 @@ theorem existsUnique_attracting_repelling_of_isHyperbolicUnitDiscAut {e : unitDi
         deriv (unitDiscAutFormula (unitDiscAutOfPosMultiplier hd_pos))
           (unitDiscAutFormula g (w : ℂ)) := fun w hw ↦ by
     have hgw_norm : ‖unitDiscAutFormula g (w : ℂ)‖ ≤ 1 :=
-      (mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere g w.2)).le
+      (mem_sphere_zero_iff_norm.mp (mapsTo_unitDiscAutFormula_sphere g w.property)).le
     have hfix_gw : unitDiscAutFormula (unitDiscAutOfPosMultiplier hd_pos)
         (unitDiscAutFormula g (w : ℂ)) = unitDiscAutFormula g (w : ℂ) := by
       have hperm : unitDiscAutBoundaryPerm (g * e * g⁻¹) (unitDiscAutBoundaryPerm g w) =
@@ -1054,13 +1068,13 @@ theorem existsUnique_attracting_repelling_of_isHyperbolicUnitDiscAut {e : unitDi
     hconv_top, hconv_bot⟩, fun ⟨p', q'⟩ ⟨hp'_f, hp'_d, hq'_f, hq'_d, _⟩ ↦ Prod.ext ?_ ?_⟩
   · have hp'_c : unitDiscAutFormula e (p' : ℂ) = (p' : ℂ) := by
       simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hp'_f
-    rcases (hfix_cl (p' : ℂ) (sphere_subset_closedBall p'.2)).mp hp'_c with
+    rcases (hfix_cl (p' : ℂ) (sphere_subset_closedBall p'.property)).mp hp'_c with
       h_eq | h_eq
     · exact Circle.ext h_eq
     · rw [h_eq] at hp'_d; linarith
   · have hq'_c : unitDiscAutFormula e (q' : ℂ) = (q' : ℂ) := by
       simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hq'_f
-    rcases (hfix_cl (q' : ℂ) (sphere_subset_closedBall q'.2)).mp hq'_c with
+    rcases (hfix_cl (q' : ℂ) (sphere_subset_closedBall q'.property)).mp hq'_c with
       h_eq | h_eq
     · rw [h_eq] at hq'_d; linarith
     · exact Circle.ext h_eq
@@ -1144,7 +1158,7 @@ theorem existsUnique_fixedPt_of_isParabolicUnitDiscAut {e : unitDiscAut}
       simp only [Function.comp_apply]
       rw [zpow_natCast, unitDiscAutFormula_pow e n h0_cl])
   exact ⟨p, ⟨hp_fix, hp_deriv, by rw [hp_deriv, norm_one], hfix_cl, hlu, hconv_top, hconv_bot⟩,
-    fun p' hp' ↦ Circle.ext ((hfix_cl (p' : ℂ) (sphere_subset_closedBall p'.2)).mp (by
+    fun p' hp' ↦ Circle.ext ((hfix_cl (p' : ℂ) (sphere_subset_closedBall p'.property)).mp (by
       simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hp'.1))⟩
 
 private lemma tendsto_neg_mul_neg_atTop {n : ℤ} (hn : n < 0) :
@@ -1255,22 +1269,22 @@ theorem fixedPt_boundary_zpow_iff_of_not_elliptic {e : unitDiscAut}
     have hgw_n : unitDiscAutFormula (parabolicUnitDiscAut ((n : ℝ) * β))
         (unitDiscAutFormula g (w : ℂ)) = unitDiscAutFormula g (w : ℂ) := by
       have hc := congrArg (unitDiscAutFormula g) hwn_c
-      rw [he_eq, conj_zpow_apply g (parabolicUnitDiscAut β) n (sphere_subset_closedBall w.2),
+      rw [he_eq, conj_zpow_apply g (parabolicUnitDiscAut β) n (sphere_subset_closedBall w.property),
         unitDiscAutFormula_apply_inv g
           (mapsTo_unitDiscAutFormula_closedBall _
-            (mapsTo_unitDiscAutFormula_closedBall g (sphere_subset_closedBall w.2))),
+            (mapsTo_unitDiscAutFormula_closedBall g (sphere_subset_closedBall w.property))),
         parabolicUnitDiscAut_zpow] at hc
       exact hc
     have hgw1 := (hmod_n _ (mapsTo_unitDiscAutFormula_closedBall g
-      (sphere_subset_closedBall w.2))).mp hgw_n
+      (sphere_subset_closedBall w.property))).mp hgw_n
     apply Subtype.ext
     rw [coe_unitDiscAutBoundaryPerm_apply, he_eq,
-      unitDiscAutFormula_mul (g⁻¹ * parabolicUnitDiscAut β) g (sphere_subset_closedBall w.2),
+      unitDiscAutFormula_mul (g⁻¹ * parabolicUnitDiscAut β) g (sphere_subset_closedBall w.property),
       unitDiscAutFormula_mul g⁻¹ (parabolicUnitDiscAut β)
-        (mapsTo_unitDiscAutFormula_closedBall g (sphere_subset_closedBall w.2)),
+        (mapsTo_unitDiscAutFormula_closedBall g (sphere_subset_closedBall w.property)),
       (hmod_1 _ (mapsTo_unitDiscAutFormula_closedBall g
-        (sphere_subset_closedBall w.2))).mpr hgw1,
-      unitDiscAutFormula_inv g (sphere_subset_closedBall w.2)]
+        (sphere_subset_closedBall w.property))).mpr hgw1,
+      unitDiscAutFormula_inv g (sphere_subset_closedBall w.property)]
 
 /-- For non-elliptic `e : unitDiscAut` and `n : ℤ` with `n ≠ 0`, `e ^ n` has at most `2` fixed
 points on `Circle`. -/
@@ -1288,7 +1302,7 @@ theorem ncard_fixedPts_boundary_zpow_le_two_of_not_elliptic {e : unitDiscAut}
     have hsub : {w : Circle | unitDiscAutBoundaryPerm e w = w} ⊆ {pq.1, pq.2} := fun w hw ↦ by
       have hw_c : unitDiscAutFormula e (w : ℂ) = (w : ℂ) := by
         simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw
-      rcases (hfix_cl (w : ℂ) (sphere_subset_closedBall w.2)).mp hw_c with h1 | h2
+      rcases (hfix_cl (w : ℂ) (sphere_subset_closedBall w.property)).mp hw_c with h1 | h2
       · exact Or.inl (Circle.ext h1)
       · exact Or.inr (Circle.ext h2)
     exact (ncard_le_ncard hsub (toFinite _)).trans (by rw [ncard_pair hpq])

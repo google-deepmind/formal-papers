@@ -18,7 +18,12 @@ import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.Nullstellensatz
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Homogeneous Differential Identity for $\mathbb{C}$-Elliptic First-Order Operators
@@ -47,6 +52,11 @@ V` from `(L - 1)`-st coordinate derivatives `∂^β (firstOrderApply A u)`.
   `PaperLib.OperatorBV.iteratedCoordDerivFun_comp_affine`,
   `PaperLib.OperatorBV.integral_smul_iteratedCoordDerivFun_eq`.
 * `PaperLib.OperatorBV.IsCEllipticSymbol.exists_homogeneous_deriv_identity`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,11 +478,12 @@ private theorem eval_monomial_smooth {E : Type*} [NormedAddCommGroup E] [InnerPr
     [FiniteDimensional ℝ E] (S : Subalgebra ℝ (Module.End ℝ (smoothSubmodule E)))
     (ev : MvPolynomial (Fin (Module.finrank ℝ E)) ℝ →+* S)
     (hX : ∀ i (f : smoothSubmodule E),
-      (S.val (ev (MvPolynomial.X i)) f).1 = fun x ↦ lineDeriv ℝ f.1 x (stdOrthonormalBasis ℝ E i))
+      (S.val (ev (MvPolynomial.X i)) f).val =
+          fun x ↦ lineDeriv ℝ f.val x (stdOrthonormalBasis ℝ E i))
     (γ : Fin (Module.finrank ℝ E) → ℕ) (f : smoothSubmodule E) :
-    (S.val (ev (∏ i, (MvPolynomial.X i) ^ (γ i))) f).1 = iteratedCoordDerivFun γ f.1 := by
+    (S.val (ev (∏ i, (MvPolynomial.X i) ^ (γ i))) f).val = iteratedCoordDerivFun γ f.val := by
   refine multiIndex_induction
-    (fun δ ↦ (S.val (ev (∏ i, (MvPolynomial.X i) ^ (δ i))) f).1 = iteratedCoordDerivFun δ f.1)
+    (fun δ ↦ (S.val (ev (∏ i, (MvPolynomial.X i) ^ (δ i))) f).val = iteratedCoordDerivFun δ f.val)
     (by simp [iteratedCoordDerivFun_zero]) (fun δ j ih ↦ ?_) γ
   have heq : ∏ i ∈ Finset.univ.erase j,
         (MvPolynomial.X i : MvPolynomial (Fin (Module.finrank ℝ E)) ℝ) ^
@@ -488,7 +499,7 @@ private theorem eval_monomial_smooth {E : Type*} [NormedAddCommGroup E] [InnerPr
         (fun i ↦ (MvPolynomial.X i : MvPolynomial _ ℝ) ^ (δ i)) (Finset.mem_univ j),
       Pi.add_apply, Pi.single_eq_same, pow_succ', heq]; ring
   rw [hprod, RingHom.map_mul, map_mul S.val, mul_apply_eq_comp, hX j, ih,
-    iteratedCoordDerivFun_add_single δ j (mem_smoothSubmodule_iff.mp f.2)]
+    iteratedCoordDerivFun_add_single δ j (mem_smoothSubmodule_iff.mp f.property)]
 end PolyHelpers
 
 section CEllipticIdentity
@@ -699,32 +710,34 @@ theorem IsCEllipticSymbol.exists_homogeneous_deriv_identity {A : E →L[ℝ] (V 
       (∏ i : Fin d, (MvPolynomial.X i : MvPolynomial (Fin d) ℝ) ^ (α i)) • 1 := by
     rw [hP_eq]; exact hP_spec.2
   let D : Fin d → Module.End ℝ (smoothSubmodule E) := fun i ↦
-    { toFun := fun f ↦ ⟨fun y ↦ lineDeriv ℝ f.1 y (bE i),
-        mem_smoothSubmodule_iff.mpr (contDiff_lineDeriv (mem_smoothSubmodule_iff.mp f.2) (bE i))⟩
+    { toFun := fun f ↦ ⟨fun y ↦ lineDeriv ℝ f.val y (bE i),
+        mem_smoothSubmodule_iff.mpr (contDiff_lineDeriv (mem_smoothSubmodule_iff.mp f.property)
+            (bE i))⟩
       map_add' := fun f g ↦ Subtype.ext <| funext fun y ↦ by
-        have hf := mem_smoothSubmodule_iff.mp f.2; have hg := mem_smoothSubmodule_iff.mp g.2
-        change lineDeriv ℝ (fun z ↦ f.1 z + g.1 z) y (bE i) =
-          lineDeriv ℝ f.1 y (bE i) + lineDeriv ℝ g.1 y (bE i)
+        have hf := mem_smoothSubmodule_iff.mp f.property; have hg :=
+            mem_smoothSubmodule_iff.mp g.property
+        change lineDeriv ℝ (fun z ↦ f.val z + g.val z) y (bE i) =
+          lineDeriv ℝ f.val y (bE i) + lineDeriv ℝ g.val y (bE i)
         rw [(hf.add hg |>.differentiable (by simp) y).lineDeriv_eq_fderiv,
           fderiv_fun_add (hf.differentiable (by simp) y) (hg.differentiable (by simp) y), add_apply,
           (hf.differentiable (by simp) y).lineDeriv_eq_fderiv,
           (hg.differentiable (by simp) y).lineDeriv_eq_fderiv]
       map_smul' := fun c f ↦ Subtype.ext <| funext fun y ↦ by
-        have hf := mem_smoothSubmodule_iff.mp f.2
-        change lineDeriv ℝ (fun z ↦ c • f.1 z) y (bE i) = c • lineDeriv ℝ f.1 y (bE i)
+        have hf := mem_smoothSubmodule_iff.mp f.property
+        change lineDeriv ℝ (fun z ↦ c • f.val z) y (bE i) = c • lineDeriv ℝ f.val y (bE i)
         rw [((hf.const_smul c).differentiable (by simp) y).lineDeriv_eq_fderiv,
           fderiv_fun_const_smul (hf.differentiable (by simp) y), smul_apply,
           (hf.differentiable (by simp) y).lineDeriv_eq_fderiv] }
   have hcomm : (Set.range D).Pairwise Commute := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _; ext f y
-    exact lineDeriv_comm (mem_smoothSubmodule_iff.mp f.2) (bE i) (bE j) y
+    exact lineDeriv_comm (mem_smoothSubmodule_iff.mp f.property) (bE i) (bE j) y
   let S := Algebra.adjoin ℝ (Set.range D)
   let _ : IsMulCommutative S := Algebra.isMulCommutative_adjoin ℝ hcomm
   let _ : CommSemiring S := { mul_comm := mul_comm }
   let evS : MvPolynomial (Fin d) ℝ →+* S := (MvPolynomial.aeval (R := ℝ) (S₁ := S)
     fun i ↦ ⟨D i, Algebra.subset_adjoin (Set.mem_range_self i)⟩).toRingHom
   have hX (i : Fin d) (f : smoothSubmodule E) :
-      (S.val (evS (MvPolynomial.X i)) f).1 = fun y ↦ lineDeriv ℝ f.1 y (bE i) := by
+      (S.val (evS (MvPolynomial.X i)) f).val = fun y ↦ lineDeriv ℝ f.val y (bE i) := by
     dsimp only [evS, D, bE]; rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X]
     rfl
   let u_vec : Fin N → smoothSubmodule E := fun j ↦
@@ -733,7 +746,7 @@ theorem IsCEllipticSymbol.exists_homogeneous_deriv_identity {A : E →L[ℝ] (V 
     mem_smoothSubmodule_iff.mpr ((innerSL ℝ (bW r)).contDiff.comp (contDiff_firstOrderApply A hu))⟩
   have hM_act (r : Fin k) : ∑ j : Fin N, S.val (evS (symbolMatrix A r j)) (u_vec j) = Au_vec r := by
     apply Subtype.ext; funext y
-    have hterm (j : Fin N) : (S.val (evS (symbolMatrix A r j)) (u_vec j)).1 y =
+    have hterm (j : Fin N) : (S.val (evS (symbolMatrix A r j)) (u_vec j)).val y =
         ∑ i : Fin d, ⟪bW r, A (bE i) (bV j)⟫_ℝ * ⟪bV j, fderiv ℝ u y (bE i)⟫_ℝ := by
       have hM : evS (symbolMatrix A r j) = ∑ i : Fin d,
           ⟨D i, Algebra.subset_adjoin (Set.mem_range_self i)⟩ *
@@ -772,11 +785,11 @@ theorem IsCEllipticSymbol.exists_homogeneous_deriv_identity {A : E →L[ℝ] (V 
           (fun hj ↦ absurd (Finset.mem_univ j) hj)]; simp
       rw [← hL_eq, matrix_mul_actVec_rect]
       exact Finset.sum_congr rfl fun r _ ↦ by simp only [Matrix.map_apply, hM_act r]
-    have hval := congrArg (fun f : smoothSubmodule E ↦ f.1 x) hdiag
-    have hLHS : (S.val (evS mon) (u_vec j)).1 x = ⟪bV j, iteratedCoordDerivFun α u x⟫_ℝ := by
+    have hval := congrArg (fun f : smoothSubmodule E ↦ f.val x) hdiag
+    have hLHS : (S.val (evS mon) (u_vec j)).val x = ⟪bV j, iteratedCoordDerivFun α u x⟫_ℝ := by
       rw [eval_monomial_smooth S evS hX α (u_vec j)]
       exact congrFun (iteratedCoordDerivFun_comp_clm (innerSL ℝ (bV j)) α hu) x
-    have hRHS_term (r : Fin k) : (S.val (evS (P_of α j r)) (Au_vec r)).1 x =
+    have hRHS_term (r : Fin k) : (S.val (evS (P_of α j r)) (Au_vec r)).val x =
         ∑ β ∈ multiIndicesEq d (L - 1), ((P_of α j r).coeff (Finsupp.equivFunOnFinite.symm β)) *
           ⟪bW r, iteratedCoordDerivFun β (firstOrderApply A u) x⟫_ℝ := by
       conv_lhs => rw [isHomogeneous_eq_sum_multiIndicesEq (hP_hom j r)]
@@ -786,7 +799,7 @@ theorem IsCEllipticSymbol.exists_homogeneous_deriv_identity {A : E →L[ℝ] (V 
       have hC : S.val (evS (MvPolynomial.C cβ)) =
           algebraMap ℝ (Module.End ℝ (smoothSubmodule E)) cβ := by dsimp only [evS]; simp
       rw [hC, Module.algebraMap_end_apply]
-      change cβ * (S.val (evS (∏ i : Fin d, (MvPolynomial.X i) ^ (β i))) (Au_vec r)).1 x = _
+      change cβ * (S.val (evS (∏ i : Fin d, (MvPolynomial.X i) ^ (β i))) (Au_vec r)).val x = _
       rw [eval_monomial_smooth S evS hX β (Au_vec r)]; congr 1
       exact congrFun
         (iteratedCoordDerivFun_comp_clm (innerSL ℝ (bW r)) β (contDiff_firstOrderApply A hu)) x

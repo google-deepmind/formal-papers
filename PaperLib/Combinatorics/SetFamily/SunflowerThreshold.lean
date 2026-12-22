@@ -71,6 +71,8 @@ records concrete `[Nontrivial]` separation and shadow-equality witnesses:
 - S. Jukna, *Extremal Combinatorics*, Springer, 2011, doi:10.1007/978-3-642-17364-6.
 - P. Frankl and N. Tokushige, *Extremal Problems for Finite Sets*, American Mathematical Society,
   2018, doi:10.1090/stml/086.
+* Ting-Wei Chao, Zixiang Xu, Chi Hoi Yip, Shengtong Zhang, *Uniform set systems with small
+  VC-dimension*, arXiv:2501.13850 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -337,7 +339,7 @@ theorem sunflowerThreshold_one_right {k : ℕ} (hk : 1 ≤ k) : sunflowerThresho
   refine Nat.eq_zero_of_le_zero (sunflowerThreshold_le_iff.mpr fun _ ℱ hsz hpos ↦ ?_)
   obtain ⟨A, hA⟩ := card_pos.mp hpos
   have hAne : A ≠ ∅ := by
-    rw [← nonempty_iff_ne_empty, ← card_pos, hsz hA]
+    rw [ne_empty_iff_nonempty, ← card_pos, hsz hA]
     omega
   refine ⟨{A}, singleton_subset_iff.mpr hA, card_singleton A, ?_⟩
   rw [coe_singleton, Sunflower.isProperSunflower_singleton]

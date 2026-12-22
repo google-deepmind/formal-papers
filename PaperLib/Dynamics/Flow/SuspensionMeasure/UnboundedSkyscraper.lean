@@ -227,7 +227,7 @@ private lemma summable_negMulLog_level {A : Type*} [MeasurableSpace A]
   · have h1 := negMulLog_le_two_sqrt (x := p) measureReal_nonneg
     have hsq : Real.sqrt p ≤ (Real.exp (-1 / 2)) ^ k :=
       (Real.sqrt_le_sqrt (not_le.mp hge).le).trans_eq <| by
-        rw [Real.sqrt_eq_rpow, ← Real.exp_mul, ← Real.exp_nat_mul]; congr 1; ring
+        rw [Real.sqrt_eq_rpow, ← Real.exp_mul, ← Real.exp_natCast_mul]; congr 1; ring
     linarith [mul_nonneg (Nat.cast_nonneg k) (measureReal_nonneg (μ := ν) (s := {a : A | m a = k}))]
 
 private lemma dynamicalPartitionEntropy_le_cond_dynRef {X : Type*} [MeasurableSpace X]
@@ -262,7 +262,7 @@ private lemma dynamicalPartitionEntropy_mono_le_abr {X : Type*} [MeasurableSpace
 
 private lemma finpartition_le_of_same_part_u {X : Type*} {P Q : Finpartition (Set.univ : Set X)}
     (h : ∀ A ∈ P.parts, ∀ x ∈ A, ∀ y ∈ A, ∀ B ∈ Q.parts, x ∈ B → y ∈ B) : P ≤ Q := fun A hA ↦ by
-  obtain ⟨x, hxA⟩ := Set.nonempty_iff_ne_empty.mpr (P.ne_bot hA)
+  obtain ⟨x, hxA⟩ := Set.ne_empty_iff_nonempty.mp (P.ne_bot hA)
   obtain ⟨B, hB, hxB⟩ := finpartition_exists_mem Q x
   exact ⟨B, hB, fun y hyA ↦ h A hA x hxA y hyA B hB hxB⟩
 
@@ -307,18 +307,19 @@ private noncomputable def partIdx {X : Type*} (P : Finpartition (Set.univ : Set 
   ⟨(finpartition_exists_mem P x).choose, (finpartition_exists_mem P x).choose_spec.1⟩
 
 private lemma mem_partIdx {X : Type*} (P : Finpartition (Set.univ : Set X)) (x : X) :
-    x ∈ (partIdx P x).1 := (finpartition_exists_mem P x).choose_spec.2
+    x ∈ (partIdx P x).val := (finpartition_exists_mem P x).choose_spec.2
 
 private lemma partIdx_eq_iff {X : Type*} (P : Finpartition (Set.univ : Set X))
-    (x : X) (E : P.parts) : partIdx P x = E ↔ x ∈ E.1 :=
+    (x : X) (E : P.parts) : partIdx P x = E ↔ x ∈ E.val :=
   ⟨fun h ↦ h ▸ mem_partIdx P x, fun hx ↦ Subtype.ext <| by
     by_contra hne
-    exact Set.disjoint_left.mp (P.disjoint (partIdx P x).2 E.2 hne) (mem_partIdx P x) hx⟩
+    exact Set.disjoint_left.mp (P.disjoint (partIdx P x).property E.property hne)
+        (mem_partIdx P x) hx⟩
 
 private lemma one_le_card_parts_u {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] (P : Finpartition (Set.univ : Set X)) : 1 ≤ P.parts.card := by
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
-  exact Finset.card_pos.mpr ⟨(partIdx P x).1, (partIdx P x).2⟩
+  exact Finset.card_pos.mpr ⟨(partIdx P x).val, (partIdx P x).property⟩
 
 private noncomputable def coarsenLabel {X : Type*} (Q : Finpartition (Set.univ : Set X))
     (E : Set X) (x : X) : Option Q.parts := by
@@ -336,10 +337,10 @@ private lemma measurableSet_of_mem_coarsenPart {X : Type*} [MeasurableSpace X]
   by_cases hx : x ∈ E
   · rw [show coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = E by ext y; simp [coarsenLabel, hx]]
     exact hE
-  · rw [show coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = (partIdx Q x).1 \ E by
+  · rw [show coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = (partIdx Q x).val \ E by
       ext y; simp only [mem_preimage, mem_singleton_iff, coarsenLabel, hx, ite_false, Set.mem_sdiff]
       by_cases hy : y ∈ E <;> simp [hy, partIdx_eq_iff]]
-    exact (hQ _ (partIdx Q x).2).diff hE
+    exact (hQ _ (partIdx Q x).property).diff hE
 
 private lemma fiber_entropy_le_log_card_u {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] {P : Finpartition (Set.univ : Set X)}
@@ -365,18 +366,18 @@ private lemma condPartitionEntropy_coarsenPart_le {X : Type*} [MeasurableSpace X
       μ.real C * ∑ B ∈ Q.parts, Real.negMulLog (μ.real (B ∩ C) / μ.real C) = 0 := by
     obtain ⟨x, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
     have hx : x ∉ E := fun hxE ↦ hCE (by ext y; simp [coarsenLabel, hxE])
-    have hsub : coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} ⊆ (partIdx Q x).1 := fun y hy ↦ by
+    have hsub : coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} ⊆ (partIdx Q x).val := fun y hy ↦ by
       by_cases hyE : y ∈ E
       · simp [coarsenLabel, hx, hyE] at hy
       · simpa [coarsenLabel, hx, hyE, partIdx_eq_iff] using hy
     by_cases hC0 : μ.real (coarsenLabel Q E ⁻¹' {coarsenLabel Q E x}) = 0
     · simp [hC0]
     · rw [Finset.sum_eq_zero fun B hB ↦ ?_, mul_zero]
-      by_cases hEq : B = (partIdx Q x).1
+      by_cases hEq : B = (partIdx Q x).val
       · rw [hEq, Set.inter_eq_right.mpr hsub, div_self hC0, Real.negMulLog_one]
       · have hemp : B ∩ coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = ∅ :=
           Set.disjoint_iff_inter_eq_empty.mp
-            ((Q.disjoint hB (partIdx Q x).2 hEq).mono Subset.rfl hsub)
+            ((Q.disjoint hB (partIdx Q x).property hEq).mono Subset.rfl hsub)
         rw [hemp, measureReal_empty, zero_div, Real.negMulLog_zero]
   by_cases hEmem : E ∈ (coarsenPart Q E).parts
   · rw [Finset.sum_eq_single E hzero (fun h ↦ absurd hEmem h)]
@@ -392,10 +393,10 @@ private lemma condPartitionEntropy_le_coarsenPart_right {X : Type*} [MeasurableS
     condPartitionEntropy μ P (coarsenPart Q E) ≤
       condPartitionEntropy μ P Q + μ.real E * Real.log (P.parts.card : ℝ) := by
   classical
-  let S := Q ⊓ Finpartition.bipartition E
+  let S := Q ⊓ Finpartition.splitPartition Set.univ E
   have hS_meas : ∀ C ∈ S.parts, MeasurableSet C := fun _ ↦
     Finpartition.measurableSet_of_mem_inf hQ fun _ ↦
-      Finpartition.measurableSet_of_mem_bipartition hE
+      Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hE
   have hS_le : condPartitionEntropy μ P S ≤ condPartitionEntropy μ P Q :=
     condPartitionEntropy_mono_right hP hS_meas inf_le_left
   rw [condPartitionEntropy_eq_sum_fiber_abr hP fun _ ↦ measurableSet_of_mem_coarsenPart hQ hE]
@@ -405,17 +406,17 @@ private lemma condPartitionEntropy_le_coarsenPart_right {X : Type*} [MeasurableS
     obtain ⟨hC_mem, hC_ne⟩ := Finset.mem_filter.mp hC
     obtain ⟨x, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC_mem
     have hx : x ∉ E := fun hxE ↦ hC_ne (by ext y; simp [coarsenLabel, hxE])
-    rw [show coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = (partIdx Q x).1 ∩ Eᶜ by
+    rw [show coarsenLabel Q E ⁻¹' {coarsenLabel Q E x} = (partIdx Q x).val ∩ Eᶜ by
         ext y; simp only [mem_preimage, mem_singleton_iff, coarsenLabel, hx, ite_false,
           mem_inter_iff, mem_compl_iff]
         by_cases hy : y ∈ E <;> simp [hy, partIdx_eq_iff],
       Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image]
-    have hEc : Eᶜ ∈ (Finpartition.bipartition E).parts :=
-      Finpartition.parts_bipartition E ▸ Finset.mem_erase.mpr
-        ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩,
-          Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
-    exact ⟨Set.nonempty_iff_ne_empty.mp ⟨x, mem_partIdx Q x, hx⟩,
-      ⟨(partIdx Q x).1, Eᶜ⟩, Finset.mem_product.mpr ⟨(partIdx Q x).2, hEc⟩, rfl⟩
+    have hEc : Eᶜ ∈ (Finpartition.splitPartition Set.univ E).parts := by
+      rw [Finpartition.parts_splitPartition, Set.bot_eq_empty, ← Set.compl_eq_univ_sdiff]
+      exact Finset.mem_erase.mpr ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩,
+        Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
+    exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, mem_partIdx Q x, hx⟩,
+      ⟨(partIdx Q x).val, Eᶜ⟩, Finset.mem_product.mpr ⟨(partIdx Q x).property, hEc⟩, rfl⟩
   have hsum_nonE := (Finset.sum_le_sum_of_subset_of_nonneg hnonE_sub fun C _ _ ↦
     mul_nonneg measureReal_nonneg <| Finset.sum_nonneg fun A _ ↦
       Real.negMulLog_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg)
@@ -439,12 +440,12 @@ private lemma condPartitionEntropy_le_coarsenPart_right {X : Type*} [MeasurableS
 
 private def skyMapSubU {A : Type*} (R : A → A) (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a) :
     skyscraperSpace m → skyscraperSpace m :=
-  fun p ↦ ⟨skyscraperMap R m p.1, by
+  fun p ↦ ⟨skyscraperMap R m p.val, by
     rw [skyscraperMap_apply, mem_skyscraperSpace_iff]; split_ifs with h; exacts [h, hm_pos _]⟩
 
 private lemma skyMapSubU_iterate {A : Type*} (R : A → A) (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a)
     (t : ℕ) (p : skyscraperSpace m) :
-    ((skyMapSubU R m hm_pos)^[t] p).1 = (skyscraperMap R m)^[t] p.1 := by
+    ((skyMapSubU R m hm_pos)^[t] p).val = (skyscraperMap R m)^[t] p.val := by
   induction t with
   | zero => rfl
   | succ t ih => simp only [Function.iterate_succ_apply', skyMapSubU, ih]
@@ -454,13 +455,13 @@ private def topInclU {A : Type*} (m : A → ℕ) (hm_pos : ∀ a, 1 ≤ m a) : A
 
 private noncomputable def topLbl {A : Type*} (m : A → ℕ) (P : Finpartition (Set.univ : Set A))
     (p : skyscraperSpace m) : Option P.parts := by
-  classical exact if p.1.2 + 1 = m p.1.1 then some (partIdx P p.1.1) else none
+  classical exact if p.val.2 + 1 = m p.val.1 then some (partIdx P p.val.1) else none
 
 private lemma topLbl_eq_iff_isTop {A : Type*} {m : A → ℕ} {P : Finpartition (Set.univ : Set A)}
     {p₁ p₂ : skyscraperSpace m} (hg : topLbl m P p₁ = topLbl m P p₂) :
-    (p₁.1.2 + 1 = m p₁.1.1 ↔ p₂.1.2 + 1 = m p₂.1.1) := by
+    (p₁.val.2 + 1 = m p₁.val.1 ↔ p₂.val.2 + 1 = m p₂.val.1) := by
   classical
-  by_cases h1 : p₁.1.2 + 1 = m p₁.1.1 <;> by_cases h2 : p₂.1.2 + 1 = m p₂.1.1 <;>
+  by_cases h1 : p₁.val.2 + 1 = m p₁.val.1 <;> by_cases h2 : p₂.val.2 + 1 = m p₂.val.1 <;>
     simp [topLbl, h1, h2] at hg ⊢
 
 private lemma measurableSet_of_mem_topLbl {A : Type*} [MeasurableSpace A] {m : A → ℕ}
@@ -470,18 +471,19 @@ private lemma measurableSet_of_mem_topLbl {A : Type*} [MeasurableSpace A] {m : A
     MeasurableSet C := by
   classical
   obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-  have htop : MeasurableSet {q : skyscraperSpace m | q.1.2 + 1 = m q.1.1} :=
-    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtype_coe)
-      (hm_meas.comp (measurable_fst.comp measurable_subtype_coe))
-  by_cases hp : p.1.2 + 1 = m p.1.1
+  have htop : MeasurableSet {q : skyscraperSpace m | q.val.2 + 1 = m q.val.1} :=
+    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtypeVal)
+      (hm_meas.comp (measurable_fst.comp measurable_subtypeVal))
+  by_cases hp : p.val.2 + 1 = m p.val.1
   · rw [show topLbl m P ⁻¹' {topLbl m P p} =
-        {q : skyscraperSpace m | q.1.1 ∈ (partIdx P p.1.1).1 ∧ q.1.2 + 1 = m q.1.1} by
+        {q : skyscraperSpace m | q.val.1 ∈ (partIdx P p.val.1).val ∧ q.val.2 + 1 = m q.val.1} by
       ext q; simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq, topLbl, hp, ite_true]
-      by_cases hq : q.1.2 + 1 = m q.1.1 <;> simp [hq, partIdx_eq_iff]]
-    exact ((measurable_fst.comp measurable_subtype_coe) (hP _ (partIdx P p.1.1).2)).inter htop
-  · rw [show topLbl m P ⁻¹' {topLbl m P p} = {q : skyscraperSpace m | ¬(q.1.2 + 1 = m q.1.1)} by
+      by_cases hq : q.val.2 + 1 = m q.val.1 <;> simp [hq, partIdx_eq_iff]]
+    exact ((measurable_fst.comp measurable_subtypeVal) (hP _
+        (partIdx P p.val.1).property)).inter htop
+  · rw [show topLbl m P ⁻¹' {topLbl m P p} = {q : skyscraperSpace m | ¬(q.val.2 + 1 = m q.val.1)} by
       ext q; simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq, topLbl, hp, ite_false]
-      by_cases hq : q.1.2 + 1 = m q.1.1 <;> simp [hq]]
+      by_cases hq : q.val.2 + 1 = m q.val.1 <;> simp [hq]]
     exact htop.compl
 
 private lemma skyscraperMap_climb_u {A : Type*} (R : A → A) (m : A → ℕ)
@@ -560,39 +562,39 @@ private lemma topPart_condEntropy_inter_top_eq {A : Type*} [MeasurableSpace A]
     {G : Finpartition (Set.univ : Set (skyscraperSpace m))}
     (hG : ∀ B ∈ G.parts, MeasurableSet B) :
     let μS : Measure (skyscraperSpace m) := (skyscraperMeasure ν m).comap Subtype.val
-    let TopS : Set (skyscraperSpace m) := {p | p.1.2 + 1 = m p.1.1}
+    let TopS : Set (skyscraperSpace m) := {p | p.val.2 + 1 = m p.val.1}
     condPartitionEntropy μS (Finpartition.ofFibers (topLbl m P))
-        (G ⊓ Finpartition.bipartition TopS) =
+        (G ⊓ Finpartition.splitPartition Set.univ TopS) =
       (∫ a, (m a : ℝ) ∂ν)⁻¹ * condPartitionEntropy ν P (G.preimage (topInclU m hm_pos)) := by
   classical
   intro μS TopS
   let ι := topInclU m hm_pos; let Ptop := Finpartition.ofFibers (topLbl m P)
-  let G' := G ⊓ Finpartition.bipartition TopS; let c : ℝ := (∫ a, (m a : ℝ) ∂ν)⁻¹
+  let G' := G ⊓ Finpartition.splitPartition Set.univ TopS; let c : ℝ := (∫ a, (m a : ℝ) ∂ν)⁻¹
   have hval_emb : MeasurableEmbedding (Subtype.val : skyscraperSpace m → A × ℕ) :=
-    MeasurableEmbedding.subtype_coe (measurableSet_lt measurable_snd (hm_meas.comp measurable_fst))
+    MeasurableEmbedding.subtypeVal (measurableSet_lt measurable_snd (hm_meas.comp measurable_fst))
   have hTop_meas : MeasurableSet TopS :=
-    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtype_coe)
-      (hm_meas.comp (measurable_fst.comp measurable_subtype_coe))
+    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtypeVal)
+      (hm_meas.comp (measurable_fst.comp measurable_subtypeVal))
   have hι_meas : Measurable ι :=
     (measurable_id.prodMk (hm_meas.sub measurable_const)).subtype_mk
   have hPtop_meas : ∀ C ∈ Ptop.parts, MeasurableSet C :=
     fun _ ↦ measurableSet_of_mem_topLbl hm_meas hP
   have hG'_meas : ∀ B ∈ G'.parts, MeasurableSet B := fun _ ↦
     Finpartition.measurableSet_of_mem_inf hG fun _ ↦
-      Finpartition.measurableSet_of_mem_bipartition hTop_meas
+      Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hTop_meas
   have hGι_meas : ∀ D ∈ (G.preimage ι).parts, MeasurableSet D :=
     fun _ ↦ Finpartition.measurableSet_of_mem_preimage hG hι_meas
   have _ : IsProbabilityMeasure (skyscraperMeasure ν m) :=
     isProbabilityMeasure_skyscraperMeasure_of_integrable hm_meas hm_pos hm_int
   have hμS_fin : IsFiniteMeasure μS := ⟨by
     rw [hval_emb.comap_apply, Set.image_univ, Subtype.range_coe]; exact measure_lt_top _ _⟩
-  have heq_ι {p : skyscraperSpace m} (hp : p.1.2 + 1 = m p.1.1) : p = ι p.1.1 :=
+  have heq_ι {p : skyscraperSpace m} (hp : p.val.2 + 1 = m p.val.1) : p = ι p.val.1 :=
     Subtype.ext (Prod.ext rfl (by dsimp [ι, topInclU]; omega))
   have hinj_top {U₁ U₂ : Set (skyscraperSpace m)} (h1 : U₁ ⊆ TopS) (h2 : U₂ ⊆ TopS)
       (hEq : ι ⁻¹' U₁ = ι ⁻¹' U₂) : U₁ = U₂ := by
     ext p; refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
-    · have hι := heq_ι (h1 hp); exact hι.symm ▸ (show p.1.1 ∈ ι ⁻¹' U₂ from hEq ▸ (hι ▸ hp))
-    · have hι := heq_ι (h2 hp); exact hι.symm ▸ (show p.1.1 ∈ ι ⁻¹' U₁ from hEq.symm ▸ (hι ▸ hp))
+    · have hι := heq_ι (h1 hp); exact hι.symm ▸ (show p.val.1 ∈ ι ⁻¹' U₂ from hEq ▸ (hι ▸ hp))
+    · have hι := heq_ι (h2 hp); exact hι.symm ▸ (show p.val.1 ∈ ι ⁻¹' U₁ from hEq.symm ▸ (hι ▸ hp))
   have hμS_top {U : Set (skyscraperSpace m)} (hU : MeasurableSet U) (hU_top : U ⊆ TopS) :
       μS.real U = c * ν.real (ι ⁻¹' U) := by
     rw [Measure.real, hval_emb.comap_apply,
@@ -612,24 +614,22 @@ private lemma topPart_condEntropy_inter_top_eq {A : Type*} [MeasurableSpace A]
       ∑ B ∈ G'Top, μS.real B * ∑ C ∈ Ptop.parts,
         Real.negMulLog (μS.real (C ∩ B) / μS.real B) by
     symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun B hB hBnot ↦ ?_
-    have hdisjB : Disjoint B TopS := by
-      obtain ⟨W, hW, hBW⟩ := (inf_le_right : G' ≤ Finpartition.bipartition TopS) hB
-      rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase
-        (Finpartition.parts_bipartition TopS ▸ hW)) with rfl | hW'
-      · exact absurd (Finset.mem_filter.mpr ⟨hB, hBW⟩) hBnot
-      · rw [Finset.mem_singleton.mp hW'] at hBW; exact Set.disjoint_left.mpr fun _ hp ↦ hBW hp
+    have hdisjB : Disjoint B TopS :=
+      (Finpartition.le_splitPartition_iff.mp
+        (inf_le_right : G' ≤ Finpartition.splitPartition Set.univ TopS) B hB).resolve_left
+        fun hsub ↦ hBnot (Finset.mem_filter.mpr ⟨hB, hsub⟩)
     by_cases hB0 : μS.real B = 0
     · simp [hB0]
     · rw [Finset.sum_eq_zero fun C hC ↦ ?_, mul_zero]
       obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-      by_cases hp : p.1.2 + 1 = m p.1.1
+      by_cases hp : p.val.2 + 1 = m p.val.1
       · rw [show topLbl m P ⁻¹' {topLbl m P p} ∩ B = ∅ by
           ext q; simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_empty_iff_false,
             iff_false, not_and]
           exact fun hq hqB ↦ Set.disjoint_left.mp hdisjB hqB ((topLbl_eq_iff_isTop hq).mpr hp),
           measureReal_empty, zero_div, Real.negMulLog_zero]
       · rw [Set.inter_eq_right.mpr (fun q hqB ↦ by
-            have hqnot : ¬(q.1.2 + 1 = m q.1.1) := Set.disjoint_left.mp hdisjB hqB
+            have hqnot : ¬(q.val.2 + 1 = m q.val.1) := Set.disjoint_left.mp hdisjB hqB
             simp [topLbl, hp, hqnot]), div_self hB0, Real.negMulLog_one]]
   have hc_pos : 0 < c :=
     inv_pos.mpr (zero_lt_one.trans_le (one_le_integral_nat_of_pos hm_pos hm_int))
@@ -637,36 +637,36 @@ private lemma topPart_condEntropy_inter_top_eq {A : Type*} [MeasurableSpace A]
     (fun B₁ hB₁ B₂ hB₂ hEq ↦ hinj_top (Finset.mem_filter.mp hB₁).2 (Finset.mem_filter.mp hB₂).2 hEq)
     ?_ ?_
   · intro B hB; have hB' := Finset.mem_filter.mp hB
-    obtain ⟨p, hpB⟩ := Set.nonempty_iff_ne_empty.mpr (G'.ne_bot hB'.1)
+    obtain ⟨p, hpB⟩ := Set.ne_empty_iff_nonempty.mp (G'.ne_bot hB'.1)
     obtain ⟨B₀, hB₀, hBB₀⟩ := (inf_le_left : G' ≤ G) hB'.1
     rw [show ι ⁻¹' B = ι ⁻¹' B₀ by
       ext a; refine ⟨fun ha ↦ hBB₀ ha, fun ha ↦ ?_⟩
       obtain ⟨⟨B₁, T₁⟩, hmem, hBT⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase
-        (Finpartition.parts_inf G (Finpartition.bipartition TopS) ▸ hB'.1))
+        (Finpartition.parts_inf G (Finpartition.splitPartition Set.univ TopS) ▸ hB'.1))
       have hB₁_eq : B₁ = B₀ := by
         by_contra hne
         exact Set.disjoint_left.mp (G.disjoint (Finset.mem_product.mp hmem).1 hB₀ hne)
           (hBT ▸ hpB).1 (hBB₀ hpB)
       have hT₁_eq : T₁ = TopS := by
         rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase
-          (Finpartition.parts_bipartition TopS ▸ (Finset.mem_product.mp hmem).2)) with rfl | hT'
-        · rfl
-        · exfalso; rw [Finset.mem_singleton.mp hT'] at hBT; exact (hBT ▸ hpB).2 (hB'.2 hpB)
+          (Finpartition.parts_splitPartition Set.univ TopS ▸
+            (Finset.mem_product.mp hmem).2)) with rfl | hT'
+        · exact Set.univ_inter TopS
+        · exfalso; rw [Finset.mem_singleton.mp hT'] at hBT; exact (hBT ▸ hpB).2.2 (hB'.2 hpB)
       rw [← hBT, hB₁_eq, hT₁_eq]; exact ⟨ha, Nat.sub_add_cancel (hm_pos a)⟩]
-    have hpι : ι p.1.1 = p := (heq_ι (hB'.2 hpB)).symm
+    have hpι : ι p.val.1 = p := (heq_ι (hB'.2 hpB)).symm
     exact Finpartition.mem_parts_preimage_iff.mpr
-      ⟨Set.nonempty_iff_ne_empty.mp ⟨p.1.1, by change ι p.1.1 ∈ B₀; rw [hpι]; exact hBB₀ hpB⟩,
+      ⟨Set.ne_empty_iff_nonempty.mpr ⟨p.val.1, by change ι p.val.1 ∈ B₀; rw [hpι]; exact hBB₀ hpB⟩,
         B₀, hB₀, rfl⟩
   · intro D hD
     obtain ⟨hDne, B₀, hB₀, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hD
-    obtain ⟨a, haB₀⟩ := Set.nonempty_iff_ne_empty.mpr hDne
-    have hTop_mem : TopS ∈ (Finpartition.bipartition TopS).parts :=
-      Finpartition.parts_bipartition TopS ▸ Finset.mem_erase.mpr
-        ⟨Set.nonempty_iff_ne_empty.mp ⟨ι a, Nat.sub_add_cancel (hm_pos a)⟩,
-          Finset.mem_insert_self _ _⟩
+    obtain ⟨a, haB₀⟩ := Set.ne_empty_iff_nonempty.mp hDne
+    have hTop_mem : TopS ∈ (Finpartition.splitPartition Set.univ TopS).parts :=
+      Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ TopS)
+        (Set.ne_empty_iff_nonempty.mpr ⟨ι a, Nat.sub_add_cancel (hm_pos a)⟩)
     have hmem : B₀ ∩ TopS ∈ G'.parts := by
       rw [Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image]
-      exact ⟨Set.nonempty_iff_ne_empty.mp ⟨ι a, haB₀, Nat.sub_add_cancel (hm_pos a)⟩,
+      exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨ι a, haB₀, Nat.sub_add_cancel (hm_pos a)⟩,
         ⟨B₀, TopS⟩, Finset.mem_product.mpr ⟨hB₀, hTop_mem⟩, rfl⟩
     refine ⟨B₀ ∩ TopS, Finset.mem_filter.mpr ⟨hmem, Set.inter_subset_right⟩, ?_⟩
     ext b; exact ⟨And.left, fun h ↦ ⟨h, Nat.sub_add_cancel (hm_pos b)⟩⟩
@@ -679,7 +679,7 @@ private lemma topPart_condEntropy_inter_top_eq {A : Type*} [MeasurableSpace A]
           ∑ C ∈ PtopTop, Real.negMulLog (μS.real (C ∩ B) / (c * ν.real (ι ⁻¹' B))) by
         symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun C hC hCnot ↦ ?_
         obtain ⟨p, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
-        have hpnot : ¬(p.1.2 + 1 = m p.1.1) := fun hp ↦
+        have hpnot : ¬(p.val.2 + 1 = m p.val.1) := fun hp ↦
           hCnot (Finset.mem_filter.mpr ⟨hC, fun _ hq ↦ (topLbl_eq_iff_isTop hq).mpr hp⟩)
         rw [show topLbl m P ⁻¹' {topLbl m P p} ∩ B = ∅ by
           ext q; simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_empty_iff_false,
@@ -691,12 +691,12 @@ private lemma topPart_condEntropy_inter_top_eq {A : Type*} [MeasurableSpace A]
           hinj_top (Finset.mem_filter.mp hC₁).2 (Finset.mem_filter.mp hC₂).2 hEq) ?_ ?_
       · intro C hC; have hC' := Finset.mem_filter.mp hC
         obtain ⟨q, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC'.1
-        have hqtop : q.1.2 + 1 = m q.1.1 := hC'.2 (Set.mem_singleton _)
-        rw [show ι ⁻¹' (topLbl m P ⁻¹' {topLbl m P q}) = (partIdx P q.1.1).1 by
+        have hqtop : q.val.2 + 1 = m q.val.1 := hC'.2 (Set.mem_singleton _)
+        rw [show ι ⁻¹' (topLbl m P ⁻¹' {topLbl m P q}) = (partIdx P q.val.1).val by
           ext a; simp only [mem_preimage, mem_singleton_iff, topLbl, hqtop, ite_true, ι, topInclU,
             Nat.sub_add_cancel (hm_pos a), Option.some.injEq, partIdx_eq_iff]]
-        exact (partIdx P q.1.1).2
-      · intro E hE; obtain ⟨a, haE⟩ := Set.nonempty_iff_ne_empty.mpr (P.ne_bot hE)
+        exact (partIdx P q.val.1).property
+      · intro E hE; obtain ⟨a, haE⟩ := Set.ne_empty_iff_nonempty.mp (P.ne_bot hE)
         refine ⟨topLbl m P ⁻¹' {topLbl m P (ι a)},
           Finset.mem_filter.mpr ⟨Finpartition.mem_ofFibers_parts.mpr ⟨ι a, rfl⟩,
             fun _ hq ↦ (topLbl_eq_iff_isTop hq).mpr (Nat.sub_add_cancel (hm_pos a))⟩, ?_⟩
@@ -744,20 +744,21 @@ private lemma partitionEntropy_ofFibers_eq {Ω β : Type*} [MeasurableSpace Ω] 
 
 private lemma skyMapSubU_climb_of_not_top {A : Type*} {R : A → A} {m : A → ℕ}
     (hm_pos : ∀ a, 1 ≤ m a) (p : skyscraperSpace m) (s : ℕ)
-    (h : ∀ k < s, ((skyMapSubU R m hm_pos)^[k] p).1.2 + 1 ≠ m ((skyMapSubU R m hm_pos)^[k] p).1.1) :
-    ((skyMapSubU R m hm_pos)^[s] p).1 = (p.1.1, p.1.2 + s) := by
+    (h : ∀ k < s, ((skyMapSubU R m hm_pos)^[k] p).val.2 +
+        1 ≠ m ((skyMapSubU R m hm_pos)^[k] p).val.1) :
+    ((skyMapSubU R m hm_pos)^[s] p).val = (p.val.1, p.val.2 + s) := by
   induction s with
   | zero => simp
   | succ s ih =>
     have hprev := ih fun k hk ↦ h k (Nat.lt_succ_of_lt hk)
-    have hlt : p.1.2 + s + 1 < m p.1.1 := by
+    have hlt : p.val.2 + s + 1 < m p.val.1 := by
       have hne := h s (Nat.lt_succ_self s)
-      have hlt' : ((skyMapSubU R m hm_pos)^[s] p).1.2 < m ((skyMapSubU R m hm_pos)^[s] p).1.1 :=
-        ((skyMapSubU R m hm_pos)^[s] p).2
+      have hlt' : ((skyMapSubU R m hm_pos)^[s] p).val.2 < m ((skyMapSubU R m hm_pos)^[s] p).val.1 :=
+        ((skyMapSubU R m hm_pos)^[s] p).property
       rw [hprev] at hne hlt'; dsimp only at hne hlt'; omega
     rw [Function.iterate_succ_apply',
-      show (skyMapSubU R m hm_pos ((skyMapSubU R m hm_pos)^[s] p)).1 =
-        skyscraperMap R m ((skyMapSubU R m hm_pos)^[s] p).1 from rfl,
+      show (skyMapSubU R m hm_pos ((skyMapSubU R m hm_pos)^[s] p)).val =
+        skyscraperMap R m ((skyMapSubU R m hm_pos)^[s] p).val from rfl,
       hprev, skyscraperMap_apply]; simp only [hlt, ite_true]; exact Prod.ext rfl (by omega)
 
 /-- **Unbounded-Height Kakutani Skyscraper Abramov Formula**: for any probability-preserving map
@@ -773,16 +774,16 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
   classical
   let S := skyscraperSpace m; let μS : Measure S := (skyscraperMeasure ν m).comap Subtype.val
   let FS := skyMapSubU R m hm_pos; let ι := topInclU m hm_pos
-  let TopS : Set S := {p | p.1.2 + 1 = m p.1.1}; let c : ℝ := (∫ a, (m a : ℝ) ∂ν)⁻¹
+  let TopS : Set S := {p | p.val.2 + 1 = m p.val.1}; let c : ℝ := (∫ a, (m a : ℝ) ∂ν)⁻¹
   have hI_pos : 0 < ∫ a, (m a : ℝ) ∂ν :=
     zero_lt_one.trans_le (one_le_integral_nat_of_pos hm_pos hm_int)
   have hc_pos : 0 < c := inv_pos.mpr hI_pos
   have hS_meas : MeasurableSet S := measurableSet_lt measurable_snd (hm_meas.comp measurable_fst)
   have hval_emb : MeasurableEmbedding (Subtype.val : S → A × ℕ) :=
-    MeasurableEmbedding.subtype_coe hS_meas
+    MeasurableEmbedding.subtypeVal hS_meas
   have hTop_meas : MeasurableSet TopS :=
-    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtype_coe)
-      (hm_meas.comp (measurable_fst.comp measurable_subtype_coe))
+    measurableSet_eq_fun ((measurable_snd.add_const (1 : ℕ)).comp measurable_subtypeVal)
+      (hm_meas.comp (measurable_fst.comp measurable_subtypeVal))
   have hι_meas : Measurable ι :=
     (measurable_id.prodMk (hm_meas.sub measurable_const)).subtype_mk
   have _ : IsProbabilityMeasure (skyscraperMeasure ν m) :=
@@ -795,13 +796,13 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
     rw [hval_emb.comap_apply, image_univ, Subtype.range_coe]
     have h := measure_add_measure_compl (μ := skyscraperMeasure ν m) hS_meas
     rwa [hS_full, add_zero, measure_univ] at h⟩
-  have hFS_meas : Measurable FS := (hF_mp.measurable.comp measurable_subtype_coe).subtype_mk
+  have hFS_meas : Measurable FS := (hF_mp.measurable.comp measurable_subtypeVal).subtype_mk
   have hFS_mp : MeasurePreserving FS μS μS := ⟨hFS_meas, Measure.ext fun E hE ↦ by
     rw [Measure.map_apply hFS_meas hE, hval_emb.comap_apply, hval_emb.comap_apply,
       ← hF_mp.measure_preimage (hval_emb.measurableSet_image.mpr hE).nullMeasurableSet,
       show Subtype.val '' (FS ⁻¹' E) = S ∩ skyscraperMap R m ⁻¹' (Subtype.val '' E) by
         ext p; simp only [mem_image, mem_preimage, mem_inter_iff]; constructor
-        · rintro ⟨q, hq, rfl⟩; exact ⟨q.2, FS q, hq, rfl⟩
+        · rintro ⟨q, hq, rfl⟩; exact ⟨q.property, FS q, hq, rfl⟩
         · rintro ⟨hp, q, hq, hEq⟩
           exact ⟨⟨p, hp⟩, by rwa [show FS ⟨p, hp⟩ = q from Subtype.ext hEq.symm], rfl⟩,
       measure_inter_of_compl_null_sky hS_full]⟩
@@ -825,13 +826,13 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
       rwa [ENNReal.toReal_ofReal (dynamicalPartitionEntropy_nonneg R P)] at h2
     rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_mul hc_pos.le, kolmogorovSinaiEntropy_def]
     refine iSup₂_le fun Q hQ ↦ ENNReal.ofReal_le_ofReal ?_
-    let E : ℕ → Set S := fun M ↦ {p : S | M < m p.1.1}
+    let E : ℕ → Set S := fun M ↦ {p : S | M < m p.val.1}
     have hE_meas (M : ℕ) : MeasurableSet (E M) :=
-      measurableSet_lt measurable_const (hm_meas.comp (measurable_fst.comp measurable_subtype_coe))
+      measurableSet_lt measurable_const (hm_meas.comp (measurable_fst.comp measurable_subtypeVal))
     have hE_tend : Tendsto (fun M ↦ μS.real (E M)) atTop (𝓝 0) :=
       tendsto_measureReal_iInter_empty hE_meas (fun _ _ h _ hp ↦ lt_of_le_of_lt h hp)
         (by ext p; simp only [mem_iInter, E, mem_ofPred_eq, mem_empty_iff_false, iff_false,
-              not_forall]; exact ⟨m p.1.1, lt_irrefl _⟩)
+              not_forall]; exact ⟨m p.val.1, lt_irrefl _⟩)
     have hlim : Tendsto (fun M ↦ μS.real (E M) * (Real.log (Q.parts.card : ℝ) + 2 * Real.log 2) +
         c * (kolmogorovSinaiEntropy R ν).toReal) atTop
         (𝓝 (c * (kolmogorovSinaiEntropy R ν).toReal)) := by
@@ -846,32 +847,32 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
         (add_le_add le_rfl (condPartitionEntropy_coarsenPart_le hQ (hE_meas M)))
     let sliceMap : A → Fin (M + 2) × (Fin M → Option Q.parts) := fun a ↦
       (⟨min (m a) (M + 1), Nat.lt_succ_of_le (min_le_right _ _)⟩,
-        fun j ↦ if h : j.1 < m a then some (partIdx Q ⟨(a, j.1), h⟩) else none)
+        fun j ↦ if h : j.val < m a then some (partIdx Q ⟨(a, j.val), h⟩) else none)
     let P := Finpartition.ofFibers sliceMap
     have hP_meas : ∀ D ∈ P.parts, MeasurableSet D := by
       intro D hD; obtain ⟨a, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hD
       rw [show sliceMap ⁻¹' {sliceMap a} =
           {b : A | min (m b) (M + 1) = min (m a) (M + 1)} ∩
-          ⋂ j : Fin M, if hj : j.1 < m a then
-            {b : A | j.1 < m b ∧ (b, j.1) ∈ Subtype.val '' (partIdx Q ⟨(a, j.1), hj⟩).1}
-          else {b : A | ¬(j.1 < m b)} by
+          ⋂ j : Fin M, if hj : j.val < m a then
+            {b : A | j.val < m b ∧ (b, j.val) ∈ Subtype.val '' (partIdx Q ⟨(a, j.val), hj⟩).val}
+          else {b : A | ¬(j.val < m b)} by
         ext b; simp only [mem_preimage, mem_singleton_iff, mem_inter_iff, mem_iInter, mem_ofPred_eq,
           sliceMap, Prod.mk.injEq, Fin.ext_iff, funext_iff]
         refine and_congr Iff.rfl (forall_congr' fun j ↦ ?_)
-        by_cases hj : j.1 < m a
+        by_cases hj : j.val < m a
         · simp only [hj, dite_true, mem_ofPred_eq]
-          by_cases hjb : j.1 < m b
+          by_cases hjb : j.val < m b
           · simp only [hjb, dite_true, true_and, Option.some.injEq, partIdx_eq_iff, mem_image]
-            exact ⟨fun h ↦ ⟨⟨(b, j.1), hjb⟩, h, rfl⟩,
-              fun ⟨q, hq, hEq⟩ ↦ (show q = ⟨(b, j.1), hjb⟩ from Subtype.ext hEq) ▸ hq⟩
+            exact ⟨fun h ↦ ⟨⟨(b, j.val), hjb⟩, h, rfl⟩,
+              fun ⟨q, hq, hEq⟩ ↦ (show q = ⟨(b, j.val), hjb⟩ from Subtype.ext hEq) ▸ hq⟩
           · simp [hjb]
-        · simp only [hj, dite_false, mem_ofPred_eq]; by_cases hjb : j.1 < m b <;> simp [hjb]]
+        · simp only [hj, dite_false, mem_ofPred_eq]; by_cases hjb : j.val < m b <;> simp [hjb]]
       refine (measurableSet_eq_fun (hm_meas.min measurable_const) measurable_const).inter
         (.iInter fun j ↦ ?_)
       split_ifs with hj
       · exact (measurableSet_lt measurable_const hm_meas).inter
           ((measurable_id.prodMk measurable_const)
-            (hval_emb.measurableSet_image.mpr (hQ _ (partIdx Q ⟨(a, j.1), hj⟩).2)))
+            (hval_emb.measurableSet_image.mpr (hQ _ (partIdx Q ⟨(a, j.val), hj⟩).property)))
       · exact (measurableSet_lt measurable_const hm_meas).compl
     let Ptop := Finpartition.ofFibers (topLbl m P)
     have hPtop_meas : ∀ C ∈ Ptop.parts, MeasurableSet C :=
@@ -883,7 +884,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           (Finpartition.mem_ofFibers_parts.mpr ⟨FS^[s] p₁, rfl⟩) (Set.mem_singleton _)
         exact (Set.mem_singleton_iff.mp hmem).symm
       have hcoarsen_eq : coarsenLabel Q (E M) p₁ = coarsenLabel Q (E M) p₂ := by
-        have hcase (q₁ q₂ : S) (hle : m q₁.1.1 ≤ M)
+        have hcase (q₁ q₂ : S) (hle : m q₁.val.1 ≤ M)
             (hlbl : ∀ s < M, topLbl m P (FS^[s] q₁) = topLbl m P (FS^[s] q₂)) :
             coarsenLabel Q (E M) q₁ = coarsenLabel Q (E M) q₂ := by
           rcases q₁ with ⟨⟨a₁, j₁⟩, hq1_lt⟩; dsimp only at hle
@@ -891,46 +892,46 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           set t₀ := m a₁ - 1 - j₁
           have ht₀ : t₀ < M := by omega
           have hnot1 (k : ℕ) (hk : k < t₀) :
-              (FS^[k] ⟨(a₁, j₁), hq1_lt⟩).1.2 + 1 ≠ m (FS^[k] ⟨(a₁, j₁), hq1_lt⟩).1.1 := by
+              (FS^[k] ⟨(a₁, j₁), hq1_lt⟩).val.2 + 1 ≠ m (FS^[k] ⟨(a₁, j₁), hq1_lt⟩).val.1 := by
             rw [skyMapSubU_iterate, skyscraperMap_climb_u R m (by omega)]; dsimp only; omega
-          have htop1 : (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).1 = (a₁, m a₁ - 1) := by
+          have htop1 : (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).val = (a₁, m a₁ - 1) := by
             rw [skyMapSubU_iterate, skyscraperMap_climb_u R m (by omega)]
             exact Prod.ext rfl (by omega)
-          have hnot2 (k : ℕ) (hk : k < t₀) : (FS^[k] q₂).1.2 + 1 ≠ m (FS^[k] q₂).1.1 :=
+          have hnot2 (k : ℕ) (hk : k < t₀) : (FS^[k] q₂).val.2 + 1 ≠ m (FS^[k] q₂).val.1 :=
             fun h ↦ hnot1 k hk ((topLbl_eq_iff_isTop (hlbl k (hk.trans ht₀))).mpr h)
-          have htop2_is : (FS^[t₀] q₂).1.2 + 1 = m (FS^[t₀] q₂).1.1 :=
+          have htop2_is : (FS^[t₀] q₂).val.2 + 1 = m (FS^[t₀] q₂).val.1 :=
             (topLbl_eq_iff_isTop (hlbl t₀ ht₀)).mp
               (by rw [htop1]; exact Nat.sub_add_cancel (hm_pos _))
           have hclimb2 := skyMapSubU_climb_of_not_top hm_pos q₂ t₀ hnot2
-          have hEq_P : partIdx P a₁ = partIdx P q₂.1.1 := by
+          have hEq_P : partIdx P a₁ = partIdx P q₂.val.1 := by
             have h1 := hlbl t₀ ht₀
-            have htop1_is : (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).1.2 + 1 =
-                m (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).1.1 := by
+            have htop1_is : (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).val.2 + 1 =
+                m (FS^[t₀] ⟨(a₁, j₁), hq1_lt⟩).val.1 := by
               rw [htop1]; exact Nat.sub_add_cancel (hm_pos _)
             simp only [topLbl, htop1_is, htop2_is, ite_true, Option.some.injEq] at h1
             rwa [htop1, hclimb2] at h1
-          have hslice : sliceMap a₁ = sliceMap q₂.1.1 := by
-            obtain ⟨a, ha⟩ := Finpartition.mem_ofFibers_parts.mp (partIdx P a₁).2
-            have h1 : a₁ ∈ (partIdx P a₁).1 := mem_partIdx P a₁
-            have h2 : q₂.1.1 ∈ (partIdx P a₁).1 := hEq_P ▸ mem_partIdx P q₂.1.1
+          have hslice : sliceMap a₁ = sliceMap q₂.val.1 := by
+            obtain ⟨a, ha⟩ := Finpartition.mem_ofFibers_parts.mp (partIdx P a₁).property
+            have h1 : a₁ ∈ (partIdx P a₁).val := mem_partIdx P a₁
+            have h2 : q₂.val.1 ∈ (partIdx P a₁).val := hEq_P ▸ mem_partIdx P q₂.val.1
             rw [← ha] at h1 h2
             exact (Set.mem_singleton_iff.mp h1).trans (Set.mem_singleton_iff.mp h2).symm
-          have hm_eq : m a₁ = m q₂.1.1 := by
-            have := congrArg (fun x ↦ x.1.1) hslice; dsimp [sliceMap] at this; omega
-          have hj_eq : j₁ = q₂.1.2 := by rw [hclimb2] at htop2_is; dsimp only at htop2_is; omega
+          have hm_eq : m a₁ = m q₂.val.1 := by
+            have := congrArg (fun x ↦ x.1.val) hslice; dsimp [sliceMap] at this; omega
+          have hj_eq : j₁ = q₂.val.2 := by rw [hclimb2] at htop2_is; dsimp only at htop2_is; omega
           have hq_eq : partIdx Q ⟨(a₁, j₁), hq1_lt⟩ = partIdx Q q₂ := by
             have hfn := congrFun (congrArg Prod.snd hslice) ⟨j₁, lt_of_lt_of_le hq1_lt' hle⟩
             dsimp [sliceMap] at hfn
-            have hq2_lt : j₁ < m q₂.1.1 := hm_eq ▸ hq1_lt'
+            have hq2_lt : j₁ < m q₂.val.1 := hm_eq ▸ hq1_lt'
             simp only [hq1_lt', hq2_lt, dite_true, Option.some.injEq] at hfn
-            rwa [show (⟨(q₂.1.1, j₁), hq2_lt⟩ : S) = q₂ from Subtype.ext (Prod.ext rfl hj_eq)]
+            rwa [show (⟨(q₂.val.1, j₁), hq2_lt⟩ : S) = q₂ from Subtype.ext (Prod.ext rfl hj_eq)]
               at hfn
           have hn1 : (⟨(a₁, j₁), hq1_lt⟩ : S) ∉ E M := not_lt.mpr hle
           have hn2 : q₂ ∉ E M := not_lt.mpr (hm_eq ▸ hle)
           simp [coarsenLabel, hn1, hn2, hq_eq]
-        by_cases h1 : m p₁.1.1 ≤ M
+        by_cases h1 : m p₁.val.1 ≤ M
         · exact hcase p₁ p₂ h1 hsame_lbl
-        · by_cases h2 : m p₂.1.1 ≤ M
+        · by_cases h2 : m p₂.val.1 ≤ M
           · exact (hcase p₂ p₁ h2 fun s hs ↦ (hsame_lbl s hs).symm).symm
           · have hp1E : p₁ ∈ E M := not_le.mp h1; have hp2E : p₂ ∈ E M := not_le.mp h2
             simp [coarsenLabel, hp1E, hp2E]
@@ -966,34 +967,33 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           (tendsto_const_nhds.mul (tendsto_const_nhds.add (hU_tend.mul_const _)))
       refine ge_of_tendsto hlim_r ((eventually_ge_atTop M).mono fun r hrM ↦ ?_)
       let Gr := (Ptop.dynamicalRefinement FS r).preimage FS
+      let TopPart := Finpartition.splitPartition Set.univ TopS
       have hGr_meas : ∀ B ∈ Gr.parts, MeasurableSet B := fun _ ↦
         Finpartition.measurableSet_of_mem_preimage
           (fun _ ↦ Ptop.measurableSet_of_mem_dynamicalRefinement hPtop_meas hFS_meas r) hFS_meas
       have hGr_split : condPartitionEntropy μS Ptop Gr ≤
-          condPartitionEntropy μS (Finpartition.bipartition TopS) Gr +
-            condPartitionEntropy μS Ptop (Gr ⊓ Finpartition.bipartition TopS) := by
+          condPartitionEntropy μS TopPart Gr + condPartitionEntropy μS Ptop (Gr ⊓ TopPart) := by
         have hanti : partitionEntropy μS (Ptop ⊓ Gr) ≤
-            partitionEntropy μS (Ptop ⊓ (Gr ⊓ Finpartition.bipartition TopS)) :=
+            partitionEntropy μS (Ptop ⊓ (Gr ⊓ TopPart)) :=
           partitionEntropy_anti (fun _ ↦ Finpartition.measurableSet_of_mem_inf hPtop_meas
             (fun _ ↦ Finpartition.measurableSet_of_mem_inf hGr_meas
-              fun _ ↦ Finpartition.measurableSet_of_mem_bipartition hTop_meas))
+              fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition
+                MeasurableSet.univ hTop_meas))
             (inf_le_inf_left Ptop inf_le_left)
         simp only [condPartitionEntropy_def]
-        rw [show Finpartition.bipartition TopS ⊓ Gr = Gr ⊓ Finpartition.bipartition TopS by ac_rfl]
+        rw [show TopPart ⊓ Gr = Gr ⊓ TopPart by ac_rfl]
         linarith
-      have hTop_err : condPartitionEntropy μS (Finpartition.bipartition TopS) Gr ≤
-          2 * μS.real (E M) * Real.log 2 := by
-        have hBip_meas : ∀ W ∈ (Finpartition.bipartition TopS).parts, MeasurableSet W := fun _ ↦
-          Finpartition.measurableSet_of_mem_bipartition hTop_meas
+      have hTop_err : condPartitionEntropy μS TopPart Gr ≤ 2 * μS.real (E M) * Real.log 2 := by
+        have hBip_meas : ∀ W ∈ TopPart.parts, MeasurableSet W := fun _ ↦
+          Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hTop_meas
         rw [condPartitionEntropy_eq_sum_fiber_abr hBip_meas hGr_meas]
         let bad := Gr.parts.filter fun B ↦ ¬(B ⊆ TopS ∨ Disjoint B TopS)
         have hsum_bad : ∑ B ∈ Gr.parts, μS.real B *
-            ∑ W ∈ (Finpartition.bipartition TopS).parts,
-              Real.negMulLog (μS.real (W ∩ B) / μS.real B) ≤
+            ∑ W ∈ TopPart.parts, Real.negMulLog (μS.real (W ∩ B) / μS.real B) ≤
             ∑ B ∈ bad, μS.real B * Real.log 2 := by
-          rw [show ∑ B ∈ Gr.parts, μS.real B * ∑ W ∈ (Finpartition.bipartition TopS).parts,
+          rw [show ∑ B ∈ Gr.parts, μS.real B * ∑ W ∈ TopPart.parts,
               Real.negMulLog (μS.real (W ∩ B) / μS.real B) =
-              ∑ B ∈ bad, μS.real B * ∑ W ∈ (Finpartition.bipartition TopS).parts,
+              ∑ B ∈ bad, μS.real B * ∑ W ∈ TopPart.parts,
                 Real.negMulLog (μS.real (W ∩ B) / μS.real B) by
             symm; refine Finset.sum_subset (Finset.filter_subset _ _) fun B hB hBnot ↦ ?_
             have hdich : B ⊆ TopS ∨ Disjoint B TopS := by
@@ -1002,12 +1002,13 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             · simp [hB0]
             · rw [Finset.sum_eq_zero fun W hW ↦ ?_, mul_zero]
               rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase
-                (Finpartition.parts_bipartition TopS ▸ hW)) with rfl | hW'
-              · rcases hdich with hsub | hdisj
+                (Finpartition.parts_splitPartition Set.univ TopS ▸ hW)) with rfl | hW'
+              · rw [Set.univ_inter]
+                rcases hdich with hsub | hdisj
                 · rw [Set.inter_eq_right.mpr hsub, div_self hB0, Real.negMulLog_one]
                 · rw [Set.disjoint_iff_inter_eq_empty.mp hdisj.symm, measureReal_empty, zero_div,
                     Real.negMulLog_zero]
-              · rw [Finset.mem_singleton.mp hW']
+              · rw [Finset.mem_singleton.mp hW', ← Set.compl_eq_univ_sdiff]
                 rcases hdich with hsub | hdisj
                 · rw [Set.disjoint_iff_inter_eq_empty.mp (disjoint_compl_left.mono_right hsub),
                     measureReal_empty, zero_div, Real.negMulLog_zero]
@@ -1016,11 +1017,9 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           refine Finset.sum_le_sum fun B hB ↦ ?_
           have hle := fiber_entropy_le_log_card_u (μ := μS) hBip_meas
             (hGr_meas B (Finset.mem_filter.mp hB).1)
-          have hcard2 : (Finpartition.bipartition TopS).parts.card ≤ 2 := by
-            rw [Finpartition.parts_bipartition]
-            exact (Finset.card_erase_le).trans Finset.card_le_two
-          have hcard1 : 1 ≤ (Finpartition.bipartition TopS).parts.card :=
-            one_le_card_parts_u (μ := μS) _
+          have hcard2 : TopPart.parts.card ≤ 2 :=
+            Finpartition.card_parts_splitPartition_le Set.univ TopS
+          have hcard1 : 1 ≤ TopPart.parts.card := one_le_card_parts_u (μ := μS) _
           exact hle.trans (mul_le_mul_of_nonneg_left
             (Real.log_le_log (by exact_mod_cast hcard1) (by exact_mod_cast hcard2))
             measureReal_nonneg)
@@ -1031,7 +1030,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           obtain ⟨p₁, hp₁B, hp₁_top⟩ := Set.not_disjoint_iff.mp hB_not.2
           obtain ⟨p₂, hp₂B, hp₂_not⟩ := Set.not_subset.mp hB_not.1
           have hcontra (q₁ q₂ : S) (hq₁ : q₁ ∈ B) (hq₂ : q₂ ∈ B) (h1top : q₁ ∈ TopS)
-              (h2not : q₂ ∉ TopS) (hmin : min (m (R q₁.1.1)) (m q₂.1.1) ≤ M) : False := by
+              (h2not : q₂ ∉ TopS) (hmin : min (m (R q₁.val.1)) (m q₂.val.1) ≤ M) : False := by
             rcases q₁ with ⟨⟨a₁, j₁⟩, hq1_lt⟩; rcases q₂ with ⟨⟨a₂, j₂⟩, hq2_lt⟩
             dsimp only at hmin hq1_lt hq2_lt
             have hsame (t : ℕ) (ht1 : 1 ≤ t) (ht2 : t ≤ r) :
@@ -1045,18 +1044,18 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             have ht1_pos : 1 ≤ t₁ := hm_pos _
             have ht2_pos : 1 ≤ t₂ := by omega
             have hq1_hit (t : ℕ) (h1 : 1 ≤ t) (h2 : t < t₁) :
-                (FS^[t] ⟨(a₁, j₁), hq1_lt⟩).1.2 + 1 ≠ m (FS^[t] ⟨(a₁, j₁), hq1_lt⟩).1.1 := by
+                (FS^[t] ⟨(a₁, j₁), hq1_lt⟩).val.2 + 1 ≠ m (FS^[t] ⟨(a₁, j₁), hq1_lt⟩).val.1 := by
               rw [skyMapSubU_iterate]; dsimp only
               rw [show (a₁, j₁) = (a₁, m a₁ - 1) from Prod.ext rfl (by omega),
                 skyscraperMap_top_le_u R m hm_pos a₁ h1 h2.le]; dsimp only; omega
-            have hq1_top : (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).1 = (R a₁, m (R a₁) - 1) := by
+            have hq1_top : (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).val = (R a₁, m (R a₁) - 1) := by
               rw [skyMapSubU_iterate]; dsimp only
               rw [show (a₁, j₁) = (a₁, m a₁ - 1) from Prod.ext rfl (by omega),
                 skyscraperMap_top_le_u R m hm_pos a₁ ht1_pos le_rfl]
             have hq2_hit (t : ℕ) (h1 : 1 ≤ t) (h2 : t < t₂) :
-                (FS^[t] ⟨(a₂, j₂), hq2_lt⟩).1.2 + 1 ≠ m (FS^[t] ⟨(a₂, j₂), hq2_lt⟩).1.1 := by
+                (FS^[t] ⟨(a₂, j₂), hq2_lt⟩).val.2 + 1 ≠ m (FS^[t] ⟨(a₂, j₂), hq2_lt⟩).val.1 := by
               rw [skyMapSubU_iterate, skyscraperMap_climb_u R m (by omega)]; dsimp only; omega
-            have hq2_top : (FS^[t₂] ⟨(a₂, j₂), hq2_lt⟩).1 = (a₂, m a₂ - 1) := by
+            have hq2_top : (FS^[t₂] ⟨(a₂, j₂), hq2_lt⟩).val = (a₂, m a₂ - 1) := by
               rw [skyMapSubU_iterate, skyscraperMap_climb_u R m (by omega)]
               exact Prod.ext rfl (by omega)
             have ht_eq : t₁ = t₂ := by
@@ -1072,32 +1071,32 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
                     (by rw [hq2_top]; exact Nat.sub_add_cancel (hm_pos _)))
             have hEq_P : partIdx P (R a₁) = partIdx P a₂ := by
               have h1 := hsame t₁ ht1_pos (by omega)
-              have ht1_is : (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).1.2 + 1 =
-                  m (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).1.1 := by
+              have ht1_is : (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).val.2 + 1 =
+                  m (FS^[t₁] ⟨(a₁, j₁), hq1_lt⟩).val.1 := by
                 rw [hq1_top]; exact Nat.sub_add_cancel (hm_pos _)
-              have ht2_is : (FS^[t₁] ⟨(a₂, j₂), hq2_lt⟩).1.2 + 1 =
-                  m (FS^[t₁] ⟨(a₂, j₂), hq2_lt⟩).1.1 := by
+              have ht2_is : (FS^[t₁] ⟨(a₂, j₂), hq2_lt⟩).val.2 + 1 =
+                  m (FS^[t₁] ⟨(a₂, j₂), hq2_lt⟩).val.1 := by
                 rw [ht_eq, hq2_top]; exact Nat.sub_add_cancel (hm_pos _)
               simp only [topLbl, ht1_is, ht2_is, ite_true, Option.some.injEq] at h1
               rwa [hq1_top, ht_eq, hq2_top] at h1
             have hslice : sliceMap (R a₁) = sliceMap a₂ := by
-              obtain ⟨a, ha⟩ := Finpartition.mem_ofFibers_parts.mp (partIdx P (R a₁)).2
-              have h1 : R a₁ ∈ (partIdx P (R a₁)).1 := mem_partIdx P (R a₁)
-              have h2 : a₂ ∈ (partIdx P (R a₁)).1 := hEq_P ▸ mem_partIdx P a₂
+              obtain ⟨a, ha⟩ := Finpartition.mem_ofFibers_parts.mp (partIdx P (R a₁)).property
+              have h1 : R a₁ ∈ (partIdx P (R a₁)).val := mem_partIdx P (R a₁)
+              have h2 : a₂ ∈ (partIdx P (R a₁)).val := hEq_P ▸ mem_partIdx P a₂
               rw [← ha] at h1 h2
               exact (Set.mem_singleton_iff.mp h1).trans (Set.mem_singleton_iff.mp h2).symm
             have hmin_eq : min (m (R a₁)) (M + 1) = min (m a₂) (M + 1) :=
-              congrArg (fun x ↦ x.1.1) hslice
+              congrArg (fun x ↦ x.1.val) hslice
             omega
           intro q hqB
           by_cases hq_top : q ∈ TopS
-          · right; change M < m (FS q).1.1
-            rw [show (FS q).1.1 = R q.1.1 by
-              have hq_is : q.1.2 + 1 = m q.1.1 := hq_top
+          · right; change M < m (FS q).val.1
+            rw [show (FS q).val.1 = R q.val.1 by
+              have hq_is : q.val.2 + 1 = m q.val.1 := hq_top
               simp [FS, skyMapSubU, skyscraperMap_apply, hq_is]]
             by_contra hle
             exact hcontra q p₂ hqB hp₂B hq_top hp₂_not (le_trans (min_le_left _ _) (not_lt.mp hle))
-          · left; change M < m q.1.1; by_contra hle
+          · left; change M < m q.val.1; by_contra hle
             exact hcontra p₁ q hp₁B hqB hp₁_top hq_top (le_trans (min_le_right _ _) (not_lt.mp hle))
         have hsum_bad_meas : ∑ B ∈ bad, μS.real B ≤ 2 * μS.real (E M) := by
           have hdisj : (bad : Set (Set S)).PairwiseDisjoint id := fun B₁ hB₁ B₂ hB₂ hne ↦
@@ -1128,11 +1127,11 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             have hlbl (t : ℕ) (h1 : 1 ≤ t) (h2 : t ≤ r) :
                 topLbl m P (FS^[t] (ι b₁)) = topLbl m P (FS^[t] (ι b₂)) :=
               topLbl_same_of_mem_Gr hm_pos hB hb₁ hb₂ h1 h2
-            have htop_at (a : A) (j : ℕ) : (FS^[retSum R m a j] (ι a)).1 =
+            have htop_at (a : A) (j : ℕ) : (FS^[retSum R m a j] (ι a)).val =
                 (R^[j] a, m (R^[j] a) - 1) := by
               rw [skyMapSubU_iterate]; exact skyscraperMap_retSum R m hm_pos a j
             have hbet (a : A) (t : ℕ) (h1 : retSum R m a k < t) (h2 : t < retSum R m a (k + 1)) :
-                (FS^[t] (ι a)).1.2 + 1 ≠ m (FS^[t] (ι a)).1.1 := by
+                (FS^[t] (ι a)).val.2 + 1 ≠ m (FS^[t] (ι a)).val.1 := by
               rw [skyMapSubU_iterate]
               exact (skyscraperMap_between_retSum R m hm_pos a k h1 h2).ne
             have hEq_succ : retSum R m b₁ (k + 1) = retSum R m b₂ (k + 1) := by
@@ -1151,9 +1150,9 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
                     (by rw [htop_at b₂ (k + 1)]; exact Nat.sub_add_cancel (hm_pos _)))
             have hP_succ : partIdx P (R^[k + 1] b₁) = partIdx P (R^[k + 1] b₂) := by
               set t := retSum R m b₁ (k + 1); have h1 := hlbl t (by omega) hk_le
-              have ht1 : (FS^[t] (ι b₁)).1.2 + 1 = m (FS^[t] (ι b₁)).1.1 := by
+              have ht1 : (FS^[t] (ι b₁)).val.2 + 1 = m (FS^[t] (ι b₁)).val.1 := by
                 rw [htop_at b₁ (k + 1)]; exact Nat.sub_add_cancel (hm_pos _)
-              have ht2 : (FS^[t] (ι b₂)).1.2 + 1 = m (FS^[t] (ι b₂)).1.1 := by
+              have ht2 : (FS^[t] (ι b₂)).val.2 + 1 = m (FS^[t] (ι b₂)).val.1 := by
                 rw [hEq_succ, htop_at b₂ (k + 1)]; exact Nat.sub_add_cancel (hm_pos _)
               simp only [topLbl, ht1, ht2, ite_true, Option.some.injEq] at h1
               rwa [htop_at b₁ (k + 1), hEq_succ, htop_at b₂ (k + 1)] at h1
@@ -1174,7 +1173,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             simp only [coarsenLabel, h1, h2, ite_false, Option.some.injEq]
             rw [eq_comm, partIdx_eq_iff]
             obtain ⟨_, V, hV, hEqV⟩ := Finpartition.mem_parts_preimage_iff.mp
-              (partIdx ((P.dynamicalRefinement R q).preimage R) a₁).2
+              (partIdx ((P.dynamicalRefinement R q).preimage R) a₁).property
             rw [← hEqV]; change R a₂ ∈ V
             have ha₁V : a₁ ∈ R ⁻¹' V :=
               hEqV.symm ▸ mem_partIdx ((P.dynamicalRefinement R q).preimage R) a₁
@@ -1197,8 +1196,8 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
       calc dynamicalPartitionEntropy FS μS Ptop
           ≤ condPartitionEntropy μS Ptop Gr :=
             dynamicalPartitionEntropy_le_cond_dynRef hFS_mp hPtop_meas r
-        _ ≤ condPartitionEntropy μS (Finpartition.bipartition TopS) Gr +
-              condPartitionEntropy μS Ptop (Gr ⊓ Finpartition.bipartition TopS) := hGr_split
+        _ ≤ condPartitionEntropy μS TopPart Gr +
+              condPartitionEntropy μS Ptop (Gr ⊓ TopPart) := hGr_split
         _ ≤ 2 * μS.real (E M) * Real.log 2 + c * condPartitionEntropy ν P (Gr.preimage ι) := by
             rw [topPart_condEntropy_inter_top_eq hm_meas hm_pos hm_int hP_meas hGr_meas]
             exact add_le_add hTop_err le_rfl
@@ -1290,11 +1289,11 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
       have hsplit : ∑ j : Fin (r + 2), Real.negMulLog (ν.real (tailMap ⁻¹' {j})) =
           Real.negMulLog (ν.real (tailMap ⁻¹' {0})) +
           Real.negMulLog (ν.real (tailMap ⁻¹' {Fin.last (r + 1)})) +
-          ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.1 ∧ j.1 < r + 1),
+          ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.val ∧ j.val < r + 1),
             Real.negMulLog (ν.real (tailMap ⁻¹' {j})) := by
         have hdisj : Finset.univ = insert (0 : Fin (r + 2))
             (insert (Fin.last (r + 1)) (Finset.univ.filter fun j : Fin (r + 2) ↦
-              0 < j.1 ∧ j.1 < r + 1)) := by
+              0 < j.val ∧ j.val < r + 1)) := by
           ext j; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
             true_iff, Fin.ext_iff, Fin.val_zero, Fin.val_last]; omega
         conv_lhs => rw [hdisj]
@@ -1312,17 +1311,17 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             (by norm_num))
         simp only [mem_preimage, mem_singleton_iff, tailMap] at ha
         by_contra hnot; have hnot' : ¬(M ≤ m a) := hnot; simp [hnot', Fin.ext_iff] at ha
-      have hmid_le : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.1 ∧ j.1 < r + 1),
+      have hmid_le : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.val ∧ j.val < r + 1),
           Real.negMulLog (ν.real (tailMap ⁻¹' {j})) ≤ ∑' k : ℕ, fLvl (M + k) := by
-        have hsub : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.1 ∧ j.1 < r + 1),
+        have hsub : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ 0 < j.val ∧ j.val < r + 1),
             Real.negMulLog (ν.real (tailMap ⁻¹' {j})) =
-            ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ M ≤ j.1 ∧ j.1 < r + 1),
+            ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ M ≤ j.val ∧ j.val < r + 1),
               Real.negMulLog (ν.real (tailMap ⁻¹' {j})) := by
           symm; refine Finset.sum_subset (fun j hj ↦ by
             have := (Finset.mem_filter.mp hj).2
             exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, this.2⟩) fun j hj hjnot ↦ ?_
           have h1 := (Finset.mem_filter.mp hj).2
-          have hltM : j.1 < M := by
+          have hltM : j.val < M := by
             by_contra hge
             exact hjnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, not_lt.mp hge, h1.2⟩)
           rw [show tailMap ⁻¹' {j} = ∅ by
@@ -1332,10 +1331,10 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
             · simp only [ha, ite_true, Fin.ext_iff]; omega
             · simp only [ha, ite_false, Fin.ext_iff, Fin.val_zero]; omega,
             measureReal_empty, Real.negMulLog_zero]
-        have hbij : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ M ≤ j.1 ∧ j.1 < r + 1),
+        have hbij : ∑ j ∈ Finset.univ.filter (fun j : Fin (r + 2) ↦ M ≤ j.val ∧ j.val < r + 1),
             Real.negMulLog (ν.real (tailMap ⁻¹' {j})) =
             ∑ k ∈ Finset.range (r + 1 - M), fLvl (M + k) := by
-          refine Finset.sum_bij (fun j _ ↦ j.1 - M)
+          refine Finset.sum_bij (fun j _ ↦ j.val - M)
             (fun j hj ↦ Finset.mem_range.mpr (by have := (Finset.mem_filter.mp hj).2; omega))
             (fun j₁ hj₁ j₂ hj₂ hEq ↦ Fin.ext (by
               have := (Finset.mem_filter.mp hj₁).2; have := (Finset.mem_filter.mp hj₂).2; omega))
@@ -1362,15 +1361,15 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           partIdx P (R^[k] a₁) = partIdx P (R^[k] a₂) ∧
           min (m (R^[k] a₁)) (r + 1) = min (m (R^[k] a₂)) (r + 1) := by
         have hmem_PB := same_part_of_mem_dynRef_u hC₀ ha₁ ha₂ (j := k - 1) (by omega)
-          (partIdx (P ⊓ B) (R^[k - 1] (R a₁))).2 (mem_partIdx (P ⊓ B) _)
+          (partIdx (P ⊓ B) (R^[k - 1] (R a₁))).property (mem_partIdx (P ⊓ B) _)
         have hiter (a : A) : R^[k - 1] (R a) = R^[k] a := by
           rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hk1]
         rw [hiter a₁, hiter a₂] at hmem_PB
-        obtain ⟨W₁, hW₁, hsub₁⟩ := (inf_le_left : P ⊓ B ≤ P) (partIdx (P ⊓ B) (R^[k] a₁)).2
+        obtain ⟨W₁, hW₁, hsub₁⟩ := (inf_le_left : P ⊓ B ≤ P) (partIdx (P ⊓ B) (R^[k] a₁)).property
         have hP_eq : partIdx P (R^[k] a₁) = partIdx P (R^[k] a₂) :=
           ((partIdx_eq_iff P _ ⟨W₁, hW₁⟩).mpr (hsub₁ (mem_partIdx (P ⊓ B) _))).trans
             ((partIdx_eq_iff P _ ⟨W₁, hW₁⟩).mpr (hsub₁ hmem_PB)).symm
-        obtain ⟨W₂, hW₂, hsub₂⟩ := (inf_le_right : P ⊓ B ≤ B) (partIdx (P ⊓ B) (R^[k] a₁)).2
+        obtain ⟨W₂, hW₂, hsub₂⟩ := (inf_le_right : P ⊓ B ≤ B) (partIdx (P ⊓ B) (R^[k] a₁)).property
         obtain ⟨aB, haB⟩ := Finpartition.mem_ofFibers_parts.mp hW₂
         have htail_eq : tailMap (R^[k] a₁) = tailMap (R^[k] a₂) := by
           have h1 : R^[k] a₁ ∈ W₂ := hsub₂ (mem_partIdx (P ⊓ B) _)
@@ -1378,7 +1377,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           rw [← haB] at h1 h2
           exact (Set.mem_singleton_iff.mp h1).trans (Set.mem_singleton_iff.mp h2).symm
         obtain ⟨W₃, hW₃, hsub₃⟩ := (inf_le_right : P ≤ Finpartition.ofFibers hMapM)
-          (partIdx P (R^[k] a₁)).2
+          (partIdx P (R^[k] a₁)).property
         obtain ⟨aM, haM⟩ := Finpartition.mem_ofFibers_parts.mp hW₃
         have hM_eq : hMapM (R^[k] a₁) = hMapM (R^[k] a₂) := by
           have h1 : R^[k] a₁ ∈ W₃ := hsub₃ (mem_partIdx P _)
@@ -1407,7 +1406,7 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
           have hmin := hmin_all (k + 1) (Nat.succ_pos k) hk_le
           simp only [retSum]; rw [ih hprev]; omega
       have htop_find (a : A) {t : ℕ} (ht1 : 1 ≤ t)
-          (htop : (FS^[t] (ι a)).1.2 + 1 = m (FS^[t] (ι a)).1.1) :
+          (htop : (FS^[t] (ι a)).val.2 + 1 = m (FS^[t] (ι a)).val.1) :
           ∃ k, 1 ≤ k ∧ k ≤ t ∧ retSum R m a k = t := by
         have haux : ∀ n, t < retSum R m a n → ∃ k, k < n ∧ retSum R m a k = t := by
           intro n; induction n with
@@ -1434,19 +1433,19 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
       have hiter (q : S) : FS^[j] (FS q) = FS^[j + 1] q := by rw [← Function.iterate_succ_apply]
       rw [hiter] at hj1 ⊢
       have hlbl_eq : topLbl m P (FS^[j + 1] (ι a₁)) = topLbl m P (FS^[j + 1] (ι a₂)) := by
-        by_cases h1 : (FS^[j + 1] (ι a₁)).1.2 + 1 = m (FS^[j + 1] (ι a₁)).1.1
+        by_cases h1 : (FS^[j + 1] (ι a₁)).val.2 + 1 = m (FS^[j + 1] (ι a₁)).val.1
         · obtain ⟨k, hk1, hkt, hEq⟩ := htop_find a₁ (show 1 ≤ j + 1 by omega) h1
           have hEq2 := hret_eq_gen a₁ a₂ (fun k' h1' h2' ↦ (hsame_PB k' h1' h2').2) k
             (hEq.le.trans (Nat.succ_le_of_lt hj))
-          have hf1 : (FS^[j + 1] (ι a₁)).1 = (R^[k] a₁, m (R^[k] a₁) - 1) := by
+          have hf1 : (FS^[j + 1] (ι a₁)).val = (R^[k] a₁, m (R^[k] a₁) - 1) := by
             rw [← hEq, skyMapSubU_iterate]; exact skyscraperMap_retSum R m hm_pos a₁ k
-          have hf2 : (FS^[j + 1] (ι a₂)).1 = (R^[k] a₂, m (R^[k] a₂) - 1) := by
+          have hf2 : (FS^[j + 1] (ι a₂)).val = (R^[k] a₂, m (R^[k] a₂) - 1) := by
             rw [← hEq, hEq2, skyMapSubU_iterate]; exact skyscraperMap_retSum R m hm_pos a₂ k
-          have h2 : (FS^[j + 1] (ι a₂)).1.2 + 1 = m (FS^[j + 1] (ι a₂)).1.1 := by
+          have h2 : (FS^[j + 1] (ι a₂)).val.2 + 1 = m (FS^[j + 1] (ι a₂)).val.1 := by
             rw [hf2]; exact Nat.sub_add_cancel (hm_pos _)
           simp only [topLbl, h1, h2, ite_true, Option.some.injEq]
           rw [hf1, hf2]; exact (hsame_PB k hk1 (hkt.trans (Nat.succ_le_of_lt hj))).1
-        · have h2 : ¬((FS^[j + 1] (ι a₂)).1.2 + 1 = m (FS^[j + 1] (ι a₂)).1.1) := by
+        · have h2 : ¬((FS^[j + 1] (ι a₂)).val.2 + 1 = m (FS^[j + 1] (ι a₂)).val.1) := by
             intro h2'; obtain ⟨k, _, _, hEq⟩ := htop_find a₂ (show 1 ≤ j + 1 by omega) h2'
             have hEq1 := hret_eq_gen a₂ a₁ (fun k' h1' h2' ↦ (hsame_PB k' h1' h2').2.symm) k
               (hEq.le.trans (Nat.succ_le_of_lt hj))
@@ -1482,7 +1481,8 @@ theorem kolmogorovSinaiEntropy_skyscraperMap_of_integrable {A : Type*} [Measurab
       (topPart_condEntropy_inter_top_eq hm_meas hm_pos hm_int hP_meas hGr_meas).symm).trans
       (condPartitionEntropy_mono_right hPtop_meas
         (fun _ ↦ Finpartition.measurableSet_of_mem_inf hGr_meas
-          fun _ ↦ Finpartition.measurableSet_of_mem_bipartition hTop_meas) inf_le_left)
+          fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hTop_meas)
+        inf_le_left)
 
 end UnboundedSkyscraper
 

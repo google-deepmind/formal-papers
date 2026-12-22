@@ -39,6 +39,12 @@ linear convergence under global metric sharpness, and `[Nontrivial H]` witnesses
   `exists_tendsto_restartedReflectedHalpern`, `exists_tendsto_restartedReflectedHalpern_ceil`,
   `exists_isMetricFirmlyNonexpansive_sharp_witness`,
   `exists_isMetricNonexpansive_not_firmly_lieder_sharp`.
+
+## References
+
+* Kay Barshad, Yair Censor, *Strong convergence, perturbation resilience and superiorization of
+  Generalized Modular String-Averaging with infinitely many input operators*, arXiv:2603.14270
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +122,8 @@ theorem isMetricFirmlyNonexpansive_def (M : H →L[ℝ] H) (T : H → H) :
       ∀ x y : H, metricNorm M (T x - T y) ^ 2 ≤ ⟪T x - T y, M (x - y)⟫_ℝ := Iff.rfl
 
 /-- At $M = \mathrm{id}_H$, `metricNorm` coincides with the Hilbert norm. -/
-@[simp] theorem metricNorm_id (x : H) : metricNorm (ContinuousLinearMap.id ℝ H) x = ‖x‖ := by
+@[simp, nolint simpNF]
+theorem metricNorm_id (x : H) : metricNorm (ContinuousLinearMap.id ℝ H) x = ‖x‖ := by
   rw [metricNorm_def, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq,
     Real.sqrt_sq (norm_nonneg x)]
 

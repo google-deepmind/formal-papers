@@ -50,6 +50,9 @@ and produces the corresponding inverse-root factorization
   Dissertationes Math. 95 (1972), Thm. 3.
 * G. W. Effinger and D. R. Hayes, *Additive Number Theory of Polynomials over a Finite Field*,
   Oxford Univ. Press, 1991, Thm. 5.6.
+* Ofir Gorodetsky, *Mean values of arithmetic functions in short intervals and in arithmetic
+  progressions in the large-degree limit*, arXiv:1810.00483 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -296,10 +299,10 @@ private lemma heckeWeightedPlaceSum_sub_hayesWeightedPrimeSum {F : Type*} [Field
         | none =>
           exact absurd (by simpa using congrArg (Place.ratFuncEquivMonicIrreducible F) hq) hv_ne
         | some q =>
-          have hqv : Place.adicOfIrreducible q.2.2 = v := by
+          have hqv : Place.adicOfIrreducible q.property.2 = v := by
             rw [← Place.ratFuncEquivMonicIrreducible_some F q, ← hq, Equiv.apply_symm_apply]
-          refine ⟨q.1, mem_monicIrreduciblesFinset.mpr ⟨q.2.1, q.2.2, ?_⟩, hqv⟩
-          rw [← Place.degree_adicOfIrreducible q.2.2, hqv,
+          refine ⟨q.val, mem_monicIrreduciblesFinset.mpr ⟨q.property.1, q.property.2, ?_⟩, hqv⟩
+          rw [← Place.degree_adicOfIrreducible q.property.2, hqv,
             (mem_placesOfDegreeFinset_iff hK).mp hv_d]
       · intro P hP
         rw [heckeValAtPoly_of_irreducible ξ (mem_monicIrreduciblesFinset.mp hP).2.1]

@@ -48,25 +48,30 @@ sequences, and the $\varepsilon$-eluder dimension $\dim_{\mathrm{E}}(F, \varepsi
 
 ## Source correspondence
 
-- Section `\label{sec:eluder-dimension}`, Definition `\label{def:eluder-class-width}`:
+- Section Definition:
   `ProbabilityTheory.classWidth`, `ProbabilityTheory.classWidth_nonneg`,
   `ProbabilityTheory.classWidth_le_iff`, `ProbabilityTheory.classWidth_mono`,
   `ProbabilityTheory.classWidth_le_two_mul`.
-- Definitions `\label{def:eluder-eps-indep}`, `\label{def:eluder-dim}`, Proposition
-  `\label{prop:eluder-basic}`: `ProbabilityTheory.IsEpsDependent`,
+- Definitions Proposition
+: `ProbabilityTheory.IsEpsDependent`,
   `ProbabilityTheory.IsEpsIndependent`, `ProbabilityTheory.IsEpsIndependentSeq`,
   `ProbabilityTheory.eluderDim`, `ProbabilityTheory.eluderDim_eq_strict`.
-- Theorem `\label{thm:eluder-finite}`, Proposition `\label{prop:eluder-three-func}`:
+- Theorem Proposition:
   `ProbabilityTheory.eluderDim_le_choose_two`,
   `ProbabilityTheory.exists_three_func_eluderDim_eq_three`.
-- Theorem `\label{thm:eluder-linear}`: `ProbabilityTheory.linearActionClass`,
+- Theorem: `ProbabilityTheory.linearActionClass`,
   `ProbabilityTheory.three_halves_pow_le_of_linear_isEpsIndependentSeq`,
   `ProbabilityTheory.eluderDim_linearClass_le`,
   `ProbabilityTheory.exists_nontrivial_linear_eluder_witness`.
-- Theorems `\label{thm:eluder-exceedance}`, `\label{thm:eluder-dyadic-sum}`:
+- Theorems:
   `ProbabilityTheory.sqConfidenceSet`, `ProbabilityTheory.card_classWidth_gt_le`,
   `ProbabilityTheory.sum_classWidth_le_of_bounded`,
   `ProbabilityTheory.sum_classWidth_le_of_half_sq_le`.
+
+## References
+
+* Karthik Sridharan, Seung Won Wilson Yoo, *Online Learning with Unknown Constraints*,
+  arXiv:2403.04033 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,14 +291,14 @@ theorem IsEpsIndependent.mono {U : Type*} {F₁ F₂ : Set (U → ℝ)} {ε : �
 def IsEpsIndependentSeq {U : Type*} (F : Set (U → ℝ)) (ε : ℝ) {m : ℕ}
     (seq : Fin m → U) : Prop :=
   ∀ i : Fin m, IsEpsIndependent F ε (seq i)
-    (List.ofFn (fun j : Fin i.1 ↦ seq ⟨j.1, lt_trans j.2 i.2⟩))
+    (List.ofFn (fun j : Fin i.val ↦ seq ⟨j.val, lt_trans j.isLt i.isLt⟩))
 
 /-- Definitional expansion of `IsEpsIndependentSeq`. -/
 theorem isEpsIndependentSeq_def {U : Type*} (F : Set (U → ℝ)) (ε : ℝ) {m : ℕ}
     (seq : Fin m → U) :
     IsEpsIndependentSeq F ε seq =
       (∀ i : Fin m, IsEpsIndependent F ε (seq i)
-        (List.ofFn (fun j : Fin i.1 ↦ seq ⟨j.1, lt_trans j.2 i.2⟩))) := by rfl
+        (List.ofFn (fun j : Fin i.val ↦ seq ⟨j.val, lt_trans j.isLt i.isLt⟩))) := by rfl
 
 /-- Every empty sequence is vacuously `ε`-independent. -/
 @[simp]
@@ -306,8 +311,10 @@ theorem isEpsIndependentSeq_iff_sq {U : Type*} (F : Set (U → ℝ)) {ε : ℝ} 
     {m : ℕ} (seq : Fin m → U) :
     IsEpsIndependentSeq F ε seq ↔
       ∀ i : Fin m, ∃ f ∈ F, ∃ f' ∈ F,
-        (∑ j : Fin i.1,
-          (f (seq ⟨j.1, lt_trans j.2 i.2⟩) - f' (seq ⟨j.1, lt_trans j.2 i.2⟩)) ^ 2) ≤ ε ^ 2 ∧
+        (∑ j : Fin i.val,
+          (f (seq ⟨j.val, lt_trans j.isLt i.isLt⟩) - f' (seq ⟨j.val,
+            lt_trans j.isLt i.isLt⟩)) ^ 2) ≤
+            ε ^ 2 ∧
         ε < |f (seq i) - f' (seq i)| := by
   simp only [isEpsIndependentSeq_def, isEpsIndependent_iff_exists_sq F hε,
     List.map_ofFn, Function.comp_def, List.sum_ofFn]
@@ -395,8 +402,8 @@ theorem eluderDim_singleton {U : Type*} (f : U → ℝ) (ε : ℝ) :
     rw [isEpsIndependentSeq_def] at hseq
     obtain ⟨g, hg, g', hg', hle, hlt⟩ := (isEpsIndependent_iff_exists _ _ _ _).mp (hseq 0)
     rw [Set.mem_singleton_iff.mp hg, Set.mem_singleton_iff.mp hg', sub_self] at hlt
-    linarith [Real.sqrt_nonneg ((List.ofFn (fun j : Fin (0 : Fin (k + 1)).1 ↦
-      seq ⟨j.1, lt_trans j.2 (0 : Fin (k + 1)).2⟩)).map (fun v ↦ (g v - g' v) ^ 2)).sum]
+    linarith [Real.sqrt_nonneg ((List.ofFn (fun j : Fin (0 : Fin (k + 1)).val ↦
+      seq ⟨j.val, lt_trans j.isLt (0 : Fin (k + 1)).isLt⟩)).map (fun v ↦ (g v - g' v) ^ 2)).sum]
 
 /-- Replacing `ε' ≥ ε` by the strict inequality `ε' > ε` in the definition of `eluderDim` yields
 the exact same value in `ℕ∞`. -/
@@ -410,7 +417,7 @@ theorem eluderDim_eq_strict {U : Type*} (F : Set (U → ℝ)) (ε : ℝ) :
   | succ k =>
     rw [isEpsIndependentSeq_def] at hseq
     have hex : ∀ i : Fin (k + 1), ∃ f ∈ F, ∃ f' ∈ F,
-        Real.sqrt ((List.ofFn (fun j : Fin i.1 ↦ seq ⟨j.1, lt_trans j.2 i.2⟩)).map
+        Real.sqrt ((List.ofFn (fun j : Fin i.val ↦ seq ⟨j.val, lt_trans j.isLt i.isLt⟩)).map
           (fun v ↦ (f v - f' v) ^ 2)).sum ≤ ε' ∧ ε' < f (seq i) - f' (seq i) :=
       fun i ↦ (isEpsIndependent_iff_exists _ _ _ _).mp (hseq i)
     choose f hf f' hf' hdist hgap using hex
@@ -470,9 +477,10 @@ theorem eluderDim_le_choose_two {U : Type*} {F : Set (U → ℝ)} (hF : F.Finite
         · rw [h1, h2]
         · rw [h1, h2]; ring
         · exact False.elim (hne a (h1.trans h2.symm))
-      have hterm := Finset.single_le_sum (f := fun k : Fin b.1 ↦
-        (f b (seq ⟨k.1, lt_trans k.2 b.2⟩) - f' b (seq ⟨k.1, lt_trans k.2 b.2⟩)) ^ 2)
-        (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ (⟨a.1, hab⟩ : Fin b.1))
+      have hterm := Finset.single_le_sum (f := fun k : Fin b.val ↦
+        (f b (seq ⟨k.val, lt_trans k.isLt b.isLt⟩) -
+          f' b (seq ⟨k.val, lt_trans k.isLt b.isLt⟩)) ^ 2)
+        (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ (⟨a.val, hab⟩ : Fin b.val))
       linarith [hsum b]
     rcases lt_or_gt_of_ne hne_ij with hlt | hgt
     · exact haux i j hlt hij
@@ -530,19 +538,19 @@ section LinearClass
 `{a : EuclideanSpace ℝ (Fin d) // ‖a‖ ≤ L}`. -/
 def linearActionClass (d : ℕ) (S L b : ℝ) :
     Set ({a : EuclideanSpace ℝ (Fin d) // ‖a‖ ≤ L} → ℝ) :=
-  {f | ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.1 - b}
+  {f | ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.val - b}
 
 /-- Definitional expansion of `linearActionClass`. -/
 theorem linearActionClass_def (d : ℕ) (S L b : ℝ) :
     linearActionClass d S L b =
-      {f | ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.1 - b} := by rfl
+      {f | ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.val - b} := by rfl
 
 /-- Membership characterization for `linearActionClass`. -/
 @[simp]
 theorem mem_linearActionClass_iff {d : ℕ} {S L b : ℝ}
     {f : {a : EuclideanSpace ℝ (Fin d) // ‖a‖ ≤ L} → ℝ} :
     f ∈ linearActionClass d S L b ↔
-      ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.1 - b := by
+      ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, f a = @inner ℝ _ _ w a.val - b := by
   rw [linearActionClass_def]; rfl
 
 private lemma inner_eq_dotProduct {d : ℕ} (u v : EuclideanSpace ℝ (Fin d)) :
@@ -607,11 +615,11 @@ theorem three_halves_pow_le_of_linear_isEpsIndependentSeq {d m : ℕ}
   let x : Fin m → Fin d → ℝ := fun i ↦ WithLp.ofLp (seq i)
   let V : ℕ → Matrix (Fin d) (Fin d) ℝ := fun k ↦
     lam • (1 : Matrix (Fin d) (Fin d) ℝ) +
-      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), Matrix.vecMulVec (x j) (x j)
+      ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), Matrix.vecMulVec (x j) (x j)
   have hV_step : ∀ k (hk : k < m), V (k + 1) = V k + Matrix.vecMulVec (x ⟨k, hk⟩) (x ⟨k, hk⟩) := by
     intro k hk; simp only [V, add_assoc]; congr 1
-    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.1 < k + 1) =
-        insert (⟨k, hk⟩ : Fin m) (Finset.univ.filter (fun j : Fin m ↦ j.1 < k)) := by
+    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.val < k + 1) =
+        insert (⟨k, hk⟩ : Fin m) (Finset.univ.filter (fun j : Fin m ↦ j.val < k)) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff]; omega
     rw [hfilt, Finset.sum_insert (by simp), add_comm]
@@ -625,7 +633,7 @@ theorem three_halves_pow_le_of_linear_isEpsIndependentSeq {d m : ℕ}
       simpa using (ih (Nat.le_of_succ_le hk)).add_vecMulVec_self_star (x ⟨k, Nat.lt_of_succ_le hk⟩)
   have hV_quad : ∀ k (v : Fin d → ℝ),
       v ⬝ᵥ ((V k).mulVec v) = lam * (v ⬝ᵥ v) +
-        ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), (v ⬝ᵥ x j) ^ 2 := by
+        ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), (v ⬝ᵥ x j) ^ 2 := by
     intro k v
     simp only [V, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.sum_mulVec,
       dotProduct_add, dotProduct_smul, dotProduct_sum, smul_eq_mul]
@@ -645,7 +653,7 @@ theorem three_halves_pow_le_of_linear_isEpsIndependentSeq {d m : ℕ}
       have hk_lt : k < m := Nat.lt_of_succ_le hk
       let idx : Fin m := ⟨k, hk_lt⟩
       have hVk_pd : (V k).PosDef := hV_posDef k (Nat.le_of_succ_le hk)
-      rw [hV_step k hk_lt, Matrix.det_add_vecMulVec hVk_pd.isUnit (x idx) (x idx)]
+      rw [hV_step k hk_lt, Matrix.det_add_vecMulVec_eq_mul hVk_pd.isUnit (x idx) (x idx)]
       obtain ⟨f, hf, f', hf', hsum, hgap⟩ :=
         (isEpsIndependentSeq_iff_sq F (le_of_lt hε'_pos) seq).mp hseq idx
       obtain ⟨w, hw, hfw⟩ := hF f hf
@@ -665,18 +673,19 @@ theorem three_halves_pow_le_of_linear_isEpsIndependentSeq {d m : ℕ}
       have hnum : ε' ^ 2 < (δ ⬝ᵥ x idx) ^ 2 := by
         rw [hδ_dot]
         exact sq_lt_sq.mpr (by rwa [abs_of_pos hε'_pos])
-      have hsum_eq : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < k), (δ ⬝ᵥ x j) ^ 2 =
+      have hsum_eq : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < k), (δ ⬝ᵥ x j) ^ 2 =
           ∑ j : Fin k,
-            (f (seq ⟨j.1, lt_trans j.2 hk_lt⟩) - f' (seq ⟨j.1, lt_trans j.2 hk_lt⟩)) ^ 2 := by
+            (f (seq ⟨j.val, lt_trans j.isLt hk_lt⟩) -
+              f' (seq ⟨j.val, lt_trans j.isLt hk_lt⟩)) ^ 2 := by
         let emb : Fin k ↪ Fin m :=
-          ⟨fun j ↦ ⟨j.1, lt_trans j.2 hk_lt⟩,
+          ⟨fun j ↦ ⟨j.val, lt_trans j.isLt hk_lt⟩,
             fun a b h ↦ Fin.ext (congrArg (Fin.val : Fin m → ℕ) h)⟩
-        have hmap : Finset.univ.filter (fun j : Fin m ↦ j.1 < k) = Finset.univ.map emb := by
+        have hmap : Finset.univ.filter (fun j : Fin m ↦ j.val < k) = Finset.univ.map emb := by
           ext j
-          refine ⟨fun hj ↦ Finset.mem_map.mpr ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩,
+          refine ⟨fun hj ↦ Finset.mem_map.mpr ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩,
             Finset.mem_univ _, rfl⟩, fun hj ↦ ?_⟩
           obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hj
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.isLt⟩
         rw [hmap, Finset.sum_map]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [hdiff, inner_eq_dotProduct]
@@ -702,7 +711,7 @@ theorem three_halves_pow_le_of_linear_isEpsIndependentSeq {d m : ℕ}
         _ ≤ (V k).det * (1 + x idx ⬝ᵥ ((V k)⁻¹.mulVec (x idx))) :=
           mul_le_mul_of_nonneg_left (by linarith) (le_of_lt hVk_pd.det_pos)
   have htr_le : (V m).trace ≤ (d : ℝ) * lam + (m : ℝ) * L ^ 2 := by
-    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.1 < m) = Finset.univ := by
+    have hfilt : Finset.univ.filter (fun j : Fin m ↦ j.val < m) = Finset.univ := by
       ext j; simp
     have htr : (V m).trace = (d : ℝ) * lam + ∑ j : Fin m, ‖seq j‖ ^ 2 := by
       simp only [V, hfilt, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_one,
@@ -750,12 +759,12 @@ theorem eluderDim_linearClass_le (d : ℕ) {S L b ε : ℝ} (hS : 0 < S) (hL : 0
         (isEpsIndependent_iff_exists _ _ _ _).mp (hseq 0)
       have hfeq : f (seq 0) = f' (seq 0) := by rw [hfw, hfw', Subsingleton.elim w w']
       rw [hfeq, sub_self] at hlt
-      linarith [Real.sqrt_nonneg ((List.ofFn (fun j : Fin (0 : Fin (k + 1)).1 ↦
-        seq ⟨j.1, lt_trans j.2 (0 : Fin (k + 1)).2⟩)).map (fun v ↦ (f v - f' v) ^ 2)).sum]
+      linarith [Real.sqrt_nonneg ((List.ofFn (fun j : Fin (0 : Fin (k + 1)).val ↦
+        seq ⟨j.val, lt_trans j.isLt (0 : Fin (k + 1)).isLt⟩)).map (fun v ↦ (f v - f' v) ^ 2)).sum]
   · refine eluderDim_le_iff.mpr fun m ε' hε' seq hseq ↦ ?_
     let Fext : Set (EuclideanSpace ℝ (Fin d) → ℝ) :=
       {g | ∃ w : EuclideanSpace ℝ (Fin d), ‖w‖ ≤ S ∧ ∀ a, g a = @inner ℝ _ _ w a - b}
-    have hseq_ext : IsEpsIndependentSeq Fext ε' (fun i ↦ (seq i).1) := by
+    have hseq_ext : IsEpsIndependentSeq Fext ε' (fun i ↦ (seq i).val) := by
       rw [isEpsIndependentSeq_def] at hseq ⊢
       intro i
       obtain ⟨f, ⟨w, hw, hfw⟩, f', ⟨w', hw', hfw'⟩, hdist, hgap⟩ :=
@@ -766,7 +775,7 @@ theorem eluderDim_linearClass_le (d : ℕ) {S L b ε : ℝ} (hS : 0 < S) (hL : 0
          by simpa [List.map_ofFn, Function.comp_def, hfw, hfw'] using hdist,
          by simpa [hfw, hfw'] using hgap⟩
     have hdet := three_halves_pow_le_of_linear_isEpsIndependentSeq hd hS hL hε hε'
-      (fun _ hg ↦ hg) (fun i ↦ (seq i).2) hseq_ext
+      (fun _ hg ↦ hg) (fun i ↦ (seq i).property) hseq_ext
     set A : ℝ := 4 * S ^ 2 * L ^ 2 / ε ^ 2
     have hA_pos : 0 < A := by positivity
     set c : ℝ := Real.log (3 / 2)
@@ -876,18 +885,18 @@ private lemma list_isEpsIndependentSeq_append {U : Type*} {F : Set (U → ℝ)} 
   rw [isEpsIndependentSeq_def] at hL ⊢
   intro i
   have hlen : (L ++ [t]).length = L.length + 1 := by simp
-  by_cases hi : i.1 < L.length
-  · have hget : (L ++ [t])[i] = L[i.1]'hi := List.getElem_append_left hi
-    have hpref : List.ofFn (fun j : Fin i.1 ↦
-        u ((L ++ [t])[j.1]'(lt_trans j.2 i.2))) =
-        List.ofFn (fun j : Fin i.1 ↦ u (L[j.1]'(lt_trans j.2 hi))) :=
-      congrArg List.ofFn (funext fun j : Fin i.1 ↦
-        congrArg u (List.getElem_append_left (lt_trans j.2 hi)))
-    simpa [hget, hpref] using hL ⟨i.1, hi⟩
-  · have hieq : i.1 = L.length := by omega
+  by_cases hi : i.val < L.length
+  · have hget : (L ++ [t])[i] = L[i.val]'hi := List.getElem_append_left hi
+    have hpref : List.ofFn (fun j : Fin i.val ↦
+        u ((L ++ [t])[j.val]'(lt_trans j.isLt i.isLt))) =
+        List.ofFn (fun j : Fin i.val ↦ u (L[j.val]'(lt_trans j.isLt hi))) :=
+      congrArg List.ofFn (funext fun j : Fin i.val ↦
+        congrArg u (List.getElem_append_left (lt_trans j.isLt hi)))
+    simpa [hget, hpref] using hL ⟨i.val, hi⟩
+  · have hieq : i.val = L.length := by omega
     have hget : (L ++ [t])[i] = t := by simp [hieq]
-    have hpref : List.ofFn (fun j : Fin i.1 ↦
-        u ((L ++ [t])[j.1]'(lt_trans j.2 i.2))) = L.map u := by
+    have hpref : List.ofFn (fun j : Fin i.val ↦
+        u ((L ++ [t])[j.val]'(lt_trans j.isLt i.isLt))) = L.map u := by
       refine List.ext_getElem (by simp [hieq]) fun n hn1 hn2 ↦ ?_
       simp only [List.getElem_ofFn, List.getElem_map]
       have hnL : n < L.length := by simpa using hn2
@@ -909,7 +918,7 @@ private lemma exists_dependent_buckets {U : Type*} {F₀ : Set (U → ℝ)} {u :
         (∀ r, ∀ s ∈ B r, s < t i) ∧ (∀ r, IsEpsDependent F₀ ε (u (t i)) ((B r).map u))) ∨
       (∃ B : Fin N → List ℕ,
         (∀ r, (B r).Nodup) ∧ (∀ r₁ r₂, r₁ ≠ r₂ → ∀ s, s ∈ B r₁ → s ∉ B r₂) ∧
-        (∀ r, ∀ s ∈ B r, ∃ p : Fin k, p.1 < j ∧ s = t p) ∧
+        (∀ r, ∀ s ∈ B r, ∃ p : Fin k, p.val < j ∧ s = t p) ∧
         (∑ r : Fin N, (B r).length) = j ∧
         (∀ r, IsEpsIndependentSeq F₀ ε (fun p : Fin (B r).length ↦ u ((B r)[p])))) := by
     intro j hj
@@ -1265,11 +1274,11 @@ theorem exists_nontrivial_linear_eluder_witness :
   have hseq : IsEpsIndependentSeq (linearActionClass 2 1 1 0) (1 / 2) seq := by
     rw [isEpsIndependentSeq_iff_sq _ (by norm_num)]
     intro i; fin_cases i
-    · exact ⟨fun a ↦ @inner ℝ _ _ e₀ a.1 - 0, ⟨e₀, he₀, fun _ ↦ rfl⟩,
-        fun a ↦ @inner ℝ _ _ 0 a.1 - 0, ⟨0, by simp, fun _ ↦ rfl⟩,
+    · exact ⟨fun a ↦ @inner ℝ _ _ e₀ a.val - 0, ⟨e₀, he₀, fun _ ↦ rfl⟩,
+        fun a ↦ @inner ℝ _ _ 0 a.val - 0, ⟨0, by simp, fun _ ↦ rfl⟩,
         by simp, by simp [seq, e₀]; norm_num⟩
-    · exact ⟨fun a ↦ @inner ℝ _ _ e₁ a.1 - 0, ⟨e₁, he₁, fun _ ↦ rfl⟩,
-        fun a ↦ @inner ℝ _ _ 0 a.1 - 0, ⟨0, by simp, fun _ ↦ rfl⟩,
+    · exact ⟨fun a ↦ @inner ℝ _ _ e₁ a.val - 0, ⟨e₁, he₁, fun _ ↦ rfl⟩,
+        fun a ↦ @inner ℝ _ _ 0 a.val - 0, ⟨0, by simp, fun _ ↦ rfl⟩,
         by simp [seq, e₀, e₁, EuclideanSpace.inner_single_left],
         by simp [seq, e₁]; norm_num⟩
   have hge : (2 : ℕ∞) ≤ eluderDim (linearActionClass 2 1 1 0) (1 / 2) :=

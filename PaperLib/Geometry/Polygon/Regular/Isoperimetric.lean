@@ -203,12 +203,12 @@ private noncomputable def dftRoot (n : ℕ) : ℂ := Complex.exp (2 * Real.pi * 
 private lemma dftRoot_ne_zero (n : ℕ) : dftRoot n ≠ 0 := Complex.exp_ne_zero _
 
 private lemma dftRoot_pow_self {n : ℕ} (hn : n ≠ 0) : dftRoot n ^ n = 1 := by
-  rw [dftRoot, ← Complex.exp_nat_mul,
+  rw [dftRoot, ← Complex.exp_natCast_mul,
     show (n : ℂ) * (2 * Real.pi * Complex.I / n) = 2 * Real.pi * Complex.I by
       field_simp [Nat.cast_ne_zero.mpr hn], Complex.exp_two_pi_mul_I]
 
 private lemma dftRoot_conj_zpow (n : ℕ) (e : ℤ) : conj (dftRoot n ^ e) = dftRoot n ^ (-e) := by
-  rw [dftRoot, ← Complex.exp_int_mul, ← Complex.exp_int_mul, ← Complex.exp_conj]; congr 1
+  rw [dftRoot, ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul, ← Complex.exp_conj]; congr 1
   simp only [map_mul, map_div₀, map_intCast, map_natCast, map_ofNat, Complex.conj_ofReal,
     Complex.conj_I, Int.cast_neg]; ring
 
@@ -239,7 +239,7 @@ private lemma dft_orthog_fin {n : ℕ} (hn : 1 ≤ n) (j k : Fin n) :
   simp only [hjk, ↓reduceIte]; have hn0 : n ≠ 0 := by omega
   have hne1 : dftRoot n ^ d ≠ 1 := fun h1 ↦ by
     obtain ⟨m, hm⟩ :=
-      Complex.exp_eq_one_iff.mp (by rwa [dftRoot, ← Complex.exp_int_mul] at h1)
+      Complex.exp_eq_one_iff.mp (by rwa [dftRoot, ← Complex.exp_intCast_mul] at h1)
     have hdm : (d : ℝ) / n = m := by
       simpa [Complex.div_ofReal] using congrArg Complex.re (mul_right_cancel₀
         (mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
@@ -300,7 +300,7 @@ private lemma dftCoeff_rotate {n : ℕ} (hn : n ≠ 0) (z : Fin n → ℂ) (m : 
 
 private lemma dftRoot_pow_eq_cos_add_sin (n m : ℕ) : dftRoot n ^ m =
     Real.cos (2 * Real.pi * m / n) + Real.sin (2 * Real.pi * m / n) * Complex.I := by
-  rw [dftRoot, ← Complex.exp_nat_mul, show (m : ℂ) * (2 * Real.pi * Complex.I / n) =
+  rw [dftRoot, ← Complex.exp_natCast_mul, show (m : ℂ) * (2 * Real.pi * Complex.I / n) =
     ((2 * Real.pi * m / n : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_mul_I,
     ← Complex.ofReal_cos, ← Complex.ofReal_sin]
 

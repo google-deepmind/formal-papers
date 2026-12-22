@@ -71,29 +71,29 @@ theorem IsBetterBinaryRelation.and {A : Type*} {P₁ P₂ : A → A → Prop}
   have hU_open : IsOpen U := by
     have hU_eq :
         U = ⋃ p : {q : A × A // P₁ q.1 q.2},
-          (φ ⁻¹' {p.1.1}) ∩ shiftMap ⁻¹' (φ ⁻¹' {p.1.2}) := by
+          (φ ⁻¹' {p.val.1}) ∩ shiftMap ⁻¹' (φ ⁻¹' {p.val.2}) := by
       ext X
       simp only [U, mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_preimage, mem_singleton_iff,
         Subtype.exists, Prod.exists]
       exact ⟨fun h ↦ ⟨φ X, φ (shiftMap X), h, rfl, rfl⟩,
         fun ⟨_, _, h, h₁, h₂⟩ ↦ h₁.symm ▸ h₂.symm ▸ h⟩
     rw [hU_eq]
-    exact isOpen_iUnion fun p ↦ (hφ p.1.1).inter ((hφ p.1.2).preimage continuous_shiftMap)
+    exact isOpen_iUnion fun p ↦ (hφ p.val.1).inter ((hφ p.val.2).preimage continuous_shiftMap)
   obtain ⟨Y, -, hYU⟩ :=
     hU_open.measurableSet.exists_infSubCube_subset_or_subset_compl InfSubNat.univ
   have hφY_open : ∀ a : A, IsOpen ((fun X : InfSubNat ↦ φ (infSubCubeHomeomorph Y X)) ⁻¹' {a}) :=
-    fun a ↦ (hφ a).preimage (continuous_subtype_val.comp (infSubCubeHomeomorph Y).continuous)
+    fun a ↦ (hφ a).preimage (continuous_subtypeVal.comp (infSubCubeHomeomorph Y).continuous)
   rcases hYU with hsub | hsubc
   · obtain ⟨X, hX₂⟩ := hP₂ (fun W ↦ φ (infSubCubeHomeomorph Y W)) hφY_open
-    let Z : InfSubNat := (infSubCubeHomeomorph Y X).1
-    exact ⟨Z, hsub (infSubCubeHomeomorph Y X).2,
+    let Z : InfSubNat := (infSubCubeHomeomorph Y X).val
+    exact ⟨Z, hsub (infSubCubeHomeomorph Y X).property,
       by simpa only [Z, shiftMap_coe_infSubCubeHomeomorph] using hX₂⟩
   · obtain ⟨X, hX₁⟩ := hP₁ (fun W ↦ φ (infSubCubeHomeomorph Y W)) hφY_open
-    let Z : InfSubNat := (infSubCubeHomeomorph Y X).1
+    let Z : InfSubNat := (infSubCubeHomeomorph Y X).val
     have hZ₁ : Z ∈ U := by
       change P₁ (φ Z) (φ (shiftMap Z))
       simpa only [Z, shiftMap_coe_infSubCubeHomeomorph] using hX₁
-    exact False.elim (hsubc (infSubCubeHomeomorph Y X).2 hZ₁)
+    exact False.elim (hsubc (infSubCubeHomeomorph Y X).property hZ₁)
 
 /-- Binary intersection closure of better-quasi-orders: if $P_1$ and $P_2$ are better-quasi-orders
 on $A$, then `fun a b ↦ P₁ a b ∧ P₂ a b` is a better-quasi-order on $A$. -/
@@ -197,11 +197,11 @@ private lemma exists_isBetterQuasiOrder_of_wellFoundedLT {A : Type*} [LinearOrde
       ⟨(_, _), ⟨hhull_mono (le_max_left m n) hm, hhull_mono (le_max_right m n) hn⟩, rfl⟩⟩
   let φ₀' : InfSubNat → A₀ := fun X ↦ ⟨φ₀ X, mem_iUnion.mpr ⟨0, X, rfl⟩⟩
   have hφ₀'_meas : IsDiscreteMeasurable φ₀' := fun q ↦ by
-    have hEq : φ₀' ⁻¹' {q} = φ₀ ⁻¹' {q.1} := by ext X; simp [φ₀', Subtype.ext_iff]
-    exact hEq ▸ (hφ₀_open q.1).measurableSet
-  let Q' : A₀ → A₀ → Prop := fun x y ↦ Q x.1 y.1
-  let R₁' : A₀ → A₀ → Prop := fun x y ↦ R₁ x.1 y.1
-  let prec' : A₀ → A₀ → Prop := fun x y ↦ x.1 < y.1 ∧ Q x.1 y.1
+    have hEq : φ₀' ⁻¹' {q} = φ₀ ⁻¹' {q.val} := by ext X; simp [φ₀', Subtype.ext_iff]
+    exact hEq ▸ (hφ₀_open q.val).measurableSet
+  let Q' : A₀ → A₀ → Prop := fun x y ↦ Q x.val y.val
+  let R₁' : A₀ → A₀ → Prop := fun x y ↦ R₁ x.val y.val
+  let prec' : A₀ → A₀ → Prop := fun x y ↦ x.val < y.val ∧ Q x.val y.val
   have hwf_prec' : WellFounded prec' :=
     Subrelation.wf (r := InvImage (· < ·) (Subtype.val : A₀ → A))
       (fun h ↦ h.1) (InvImage.wf Subtype.val (wellFounded_lt (α := A)))
@@ -215,20 +215,21 @@ private lemma exists_isBetterQuasiOrder_of_wellFoundedLT {A : Type*} [LinearOrde
     (hR₁_bbr.comap (f := (Subtype.val : A₀ → A))).exists_infSubCube_forall_of_isDiscreteMeasurable
       hφ_bad.1 Z
   let ψ : InfSubNat → A₀ := fun X ↦
-    ⟨skolem (φ X).1 (φ (shiftMap X)).1, hskolem_mem (φ X).2 (φ (shiftMap X)).2⟩
+    ⟨skolem (φ X).val (φ (shiftMap X)).val, hskolem_mem (φ X).property (φ (shiftMap X)).property⟩
   have hψ_meas : IsDiscreteMeasurable ψ :=
-    hφ_bad.1.comp₂_shiftMap (Q₂ := A₀) fun x y ↦ ⟨skolem x.1 y.1, hskolem_mem x.2 y.2⟩
+    hφ_bad.1.comp₂_shiftMap (Q₂ :=
+        A₀) fun x y ↦ ⟨skolem x.val y.val, hskolem_mem x.property y.property⟩
   have hψ_spec : ∀ {X : InfSubNat}, X ∈ infSubCube V →
       prec' (ψ X) (φ X) ∧ ¬ R₁' (ψ X) (φ (shiftMap X)) := by
     intro X hXV
-    have hR₁X : R₁ (φ X).1 (φ (shiftMap X)).1 := hV_good X hXV
-    have hnotQX : ¬ Q (φ X).1 (φ (shiftMap X)).1 := hφ_bad.2 X (infSubCube_mono hVZ hXV)
-    have hlt : (φ X).1 < (φ (shiftMap X)).1 :=
-      lt_of_le_of_ne hR₁X.1 fun hEq ↦ hnotQX (hEq ▸ pouzetRel_refl R₁ (φ X).1)
-    have hex : ∃ c : A, c < (φ X).1 ∧ Q c (φ X).1 ∧ ¬ R₁ c (φ (shiftMap X)).1 := by
+    have hR₁X : R₁ (φ X).val (φ (shiftMap X)).val := hV_good X hXV
+    have hnotQX : ¬ Q (φ X).val (φ (shiftMap X)).val := hφ_bad.2 X (infSubCube_mono hVZ hXV)
+    have hlt : (φ X).val < (φ (shiftMap X)).val :=
+      lt_of_le_of_ne hR₁X.1 fun hEq ↦ hnotQX (hEq ▸ pouzetRel_refl R₁ (φ X).val)
+    have hex : ∃ c : A, c < (φ X).val ∧ Q c (φ X).val ∧ ¬ R₁ c (φ (shiftMap X)).val := by
       by_contra! hall
       exact hnotQX (pouzetRel_iff.mpr (Or.inr ⟨hlt, hR₁X, hall⟩))
-    have hsk_eq : skolem (φ X).1 (φ (shiftMap X)).1 = Classical.choose hex := by
+    have hsk_eq : skolem (φ X).val (φ (shiftMap X)).val = Classical.choose hex := by
       simp only [skolem, hex, ↓reduceDIte]
     obtain ⟨hc_lt, hc_Q, hc_notR⟩ := Classical.choose_spec hex
     exact ⟨⟨by simpa [ψ, hsk_eq] using hc_lt, by simpa [ψ, hsk_eq] using hc_Q⟩,
@@ -321,7 +322,7 @@ theorem IsBetterBinaryRelation.dominatedSubword {α : Type*} {r : α → α → 
     exact (countable_range_of_forall_isOpen_preimage_singleton hφ₀_open).biUnion
       fun w _ ↦ w.toFinset.finite_toSet.countable
   have : Countable S := hS_count.to_subtype
-  let r' : S → S → Prop := fun x y ↦ r x.1 y.1
+  let r' : S → S → Prop := fun x y ↦ r x.val y.val
   let φ₀' : InfSubNat → List S := fun X ↦
     liftList (φ₀ X) (fun a ha ↦ ⟨φ₀ X, ⟨X, rfl⟩, ha⟩)
   have hφ₀'_meas : IsDiscreteMeasurable φ₀' := fun u ↦ by

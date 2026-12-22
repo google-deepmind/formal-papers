@@ -34,6 +34,11 @@ representations, and iterated wreath product classes on finite semigroups:
   `Semigroup.Covers.trans`, `Semigroup.Covers.wreath`, `Semigroup.Covers.to_divides`.
 - `Semigroup.InIteratedWreath`, `Semigroup.DividesIteratedWreath`,
   `Semigroup.CoveredByIteratedWreath`.
+
+## References
+
+* Michal Botur, Tomasz Kowalski, *Beyond wreath and block*, arXiv:2509.11610 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,22 +84,22 @@ lemma rightAction_rmul (X : Type*) (x : X) (f : EndRight X) :
 /-- Induced right action of a subsemigroup `U : Subsemigroup (EndRight X)` on `X`. -/
 def subsemigroupRightAction {X : Type*} (U : Subsemigroup (EndRight X)) :
     RightAction U X where
-  rmul x u := u.1.unop x
+  rmul x u := u.val.unop x
   rmul_assoc _ _ _ := rfl
 
 @[simp, grind =]
 lemma subsemigroupRightAction_rmul {X : Type*} (U : Subsemigroup (EndRight X))
-    (x : X) (u : U) : (subsemigroupRightAction U).rmul x u = u.1.unop x := rfl
+    (x : X) (u : U) : (subsemigroupRightAction U).rmul x u = u.val.unop x := rfl
 
 /-- Induced right action of a submonoid `M : Submonoid (EndRight X)` on `X`. -/
 def submonoidRightAction {X : Type*} (M : Submonoid (EndRight X)) :
     RightAction M X where
-  rmul x m := m.1.unop x
+  rmul x m := m.val.unop x
   rmul_assoc _ _ _ := rfl
 
 @[simp, grind =]
 lemma submonoidRightAction_rmul {X : Type*} (M : Submonoid (EndRight X))
-    (x : X) (m : M) : (submonoidRightAction M).rmul x m = m.1.unop x := rfl
+    (x : X) (m : M) : (submonoidRightAction M).rmul x m = m.val.unop x := rfl
 
 end EndRight
 
@@ -204,7 +209,7 @@ namespace Covers
 /-- Reflexivity of transformation covering. -/
 @[refl]
 theorem refl {S X : Type*} [Semigroup S] (act : RightAction S X) : Covers act act :=
-  ⟨Set.univ, fun y ↦ y.1, fun x ↦ ⟨⟨x, trivial⟩, rfl⟩,
+  ⟨Set.univ, fun y ↦ y.val, fun x ↦ ⟨⟨x, trivial⟩, rfl⟩,
     fun s ↦ ⟨s, fun _ _ ↦ trivial, fun _ _ ↦ rfl⟩⟩
 
 /-- Equivariant isomorphism of right actions induces a transformation covering. -/
@@ -213,7 +218,7 @@ theorem of_mulEquiv_right {S T X Y : Type*} [Semigroup S] [Semigroup T]
     (eS : S ≃* T) (eX : X ≃ Y)
     (hact : ∀ x s, eX (actS.rmul x s) = actT.rmul (eX x) (eS s)) :
     Covers actS actT :=
-  ⟨Set.univ, fun y ↦ eX.symm y.1, fun x ↦ ⟨⟨eX x, trivial⟩, eX.symm_apply_apply x⟩,
+  ⟨Set.univ, fun y ↦ eX.symm y.val, fun x ↦ ⟨⟨eX x, trivial⟩, eX.symm_apply_apply x⟩,
     fun s ↦ ⟨eS s, fun _ _ ↦ trivial, fun y _ ↦ eX.injective (by
       change eX (eX.symm (actT.rmul y (eS s))) = eX (actS.rmul (eX.symm y) s)
       rw [eX.apply_symm_apply, hact, eX.apply_symm_apply])⟩⟩
@@ -221,13 +226,13 @@ theorem of_mulEquiv_right {S T X Y : Type*} [Semigroup S] [Semigroup T]
 /-- A right action is covered by its pullback along an equivalence `Y ≃ X`. -/
 theorem of_equiv {S X Y : Type*} [Semigroup S] (act : RightAction S X) (e : Y ≃ X) :
     Covers act (act.congr e) :=
-  ⟨Set.univ, fun y ↦ e y.1, fun x ↦ ⟨⟨e.symm x, trivial⟩, e.apply_symm_apply x⟩,
+  ⟨Set.univ, fun y ↦ e y.val, fun x ↦ ⟨⟨e.symm x, trivial⟩, e.apply_symm_apply x⟩,
     fun s ↦ ⟨s, fun _ _ ↦ trivial, fun y _ ↦ by simp⟩⟩
 
 /-- The pullback of a right action along `Y ≃ X` is covered by the original action. -/
 theorem of_equiv_symm {S X Y : Type*} [Semigroup S] (act : RightAction S X) (e : Y ≃ X) :
     Covers (act.congr e) act :=
-  ⟨Set.univ, fun x ↦ e.symm x.1, fun y ↦ ⟨⟨e y, trivial⟩, e.symm_apply_apply y⟩,
+  ⟨Set.univ, fun x ↦ e.symm x.val, fun y ↦ ⟨⟨e y, trivial⟩, e.symm_apply_apply y⟩,
     fun s ↦ ⟨s, fun _ _ ↦ trivial, fun x _ ↦ by simp⟩⟩
 
 /-- Transitivity of transformation covering. -/
@@ -237,7 +242,7 @@ theorem trans {S T W X Y Z : Type*} [Semigroup S] [Semigroup T] [Semigroup W]
   rcases h₁ with ⟨Y₀, φ₁, hφ₁, hcov₁⟩
   rcases h₂ with ⟨Z₀, φ₂, hφ₂, hcov₂⟩
   let Z₁ : Set Z := {z : Z | ∃ hz : z ∈ Z₀, φ₂ ⟨z, hz⟩ ∈ Y₀}
-  let Φ : Z₁ → X := fun z ↦ φ₁ ⟨φ₂ ⟨z.1, z.2.1⟩, z.2.2⟩
+  let Φ : Z₁ → X := fun z ↦ φ₁ ⟨φ₂ ⟨z.val, z.property.1⟩, z.property.2⟩
   refine ⟨Z₁, Φ, fun x ↦ ?_, fun s ↦ ?_⟩
   · obtain ⟨⟨y, hy⟩, hyx⟩ := hφ₁ x
     obtain ⟨⟨z, hz⟩, hzy⟩ := hφ₂ y
@@ -273,7 +278,7 @@ theorem wreath {H₁ H₂ S₁ S₂ X₁ X₂ Y₁ Y₂ : Type*}
   rcases hH with ⟨Y₀, φH, hφH, hcovH⟩
   rcases hS with ⟨X₀, φS, hφS, hcovS⟩
   let Z₀ : Set (X₂ × Y₂) := {p | p.1 ∈ X₀ ∧ p.2 ∈ Y₀}
-  let Φ : Z₀ → X₁ × Y₁ := fun p ↦ (φS ⟨p.1.1, p.2.1⟩, φH ⟨p.1.2, p.2.2⟩)
+  let Φ : Z₀ → X₁ × Y₁ := fun p ↦ (φS ⟨p.val.1, p.property.1⟩, φH ⟨p.val.2, p.property.2⟩)
   refine ⟨Z₀, Φ, ?_, fun w ↦ ?_⟩
   · rintro ⟨x₁, y₁⟩
     obtain ⟨⟨x₂, hx₂⟩, hxs⟩ := hφS x₁
@@ -284,34 +289,34 @@ theorem wreath {H₁ H₂ S₁ S₂ X₁ X₂ Y₁ Y₂ : Type*}
         ∀ y (hy : y ∈ Y₀), φH ⟨actH₂.rmul y t, ht y hy⟩ = actH₁.rmul (φH ⟨y, hy⟩) h} :=
       fun h ↦ ⟨Classical.choose (hcovH h), Classical.choose_spec (hcovH h)⟩
     let fnH : X₂ → H₂ := fun x₂ ↦
-      if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).1 else Classical.arbitrary H₂
+      if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).val else Classical.arbitrary H₂
     refine ⟨⟨fnH, tS⟩, ?_, ?_⟩
     · rintro ⟨x₂, y₂⟩ ⟨hx₂, hy₂⟩
       refine ⟨htS₁ x₂ hx₂, ?_⟩
-      change actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).1
+      change actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).val
         else Classical.arbitrary H₂) ∈ Y₀
       rw [dite_eq_left hx₂]
-      exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).2.choose y₂ hy₂
+      exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).property.choose y₂ hy₂
     · rintro ⟨x₂, y₂⟩ ⟨hx₂, hy₂⟩
       apply Prod.ext
       · exact htS₂ x₂ hx₂
-      · change φH ⟨actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).1
+      · change φH ⟨actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).val
             else Classical.arbitrary H₂), _⟩ =
           actH₁.rmul (φH ⟨y₂, hy₂⟩) (w.fn (φS ⟨x₂, hx₂⟩))
         have hEq :
-            (⟨actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).1
+            (⟨actH₂.rmul y₂ (if hx : x₂ ∈ X₀ then (pickH (w.fn (φS ⟨x₂, hx⟩))).val
                 else Classical.arbitrary H₂), by
               change actH₂.rmul y₂ (fnH x₂) ∈ Y₀
               dsimp only [fnH]
               rw [dite_eq_left hx₂]
-              exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).2.choose y₂ hy₂⟩ : Y₀) =
-            ⟨actH₂.rmul y₂ (pickH (w.fn (φS ⟨x₂, hx₂⟩))).1,
-              (pickH (w.fn (φS ⟨x₂, hx₂⟩))).2.choose y₂ hy₂⟩ := by
+              exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).property.choose y₂ hy₂⟩ : Y₀) =
+            ⟨actH₂.rmul y₂ (pickH (w.fn (φS ⟨x₂, hx₂⟩))).val,
+              (pickH (w.fn (φS ⟨x₂, hx₂⟩))).property.choose y₂ hy₂⟩ := by
           apply Subtype.ext
           dsimp only
           rw [dite_eq_left hx₂]
         rw [hEq]
-        exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).2.choose_spec y₂ hy₂
+        exact (pickH (w.fn (φS ⟨x₂, hx₂⟩))).property.choose_spec y₂ hy₂
 
 /-- Covering a faithful transformation semigroup implies abstract semigroup divisibility
 `Semigroup.Divides S T`. -/
@@ -343,21 +348,21 @@ theorem to_divides {S T X Y : Type*} [Semigroup S] [Semigroup T]
             Subtype.ext (actT.rmul_assoc y t₁ t₂).symm
           rw [hm, heq₂ _ (ht₁ y hy), heq₁ y hy, actS.rmul_assoc] }
   refine ⟨U,
-    { toFun := fun u ↦ Classical.choose u.2
+    { toFun := fun u ↦ Classical.choose u.property
       map_mul' := fun u₁ u₂ ↦ by
-        apply uniq (u₁ * u₂).1
-        · exact Classical.choose_spec (u₁ * u₂).2
-        · obtain ⟨hs₁, heq₁⟩ := Classical.choose_spec u₁.2
-          obtain ⟨hs₂, heq₂⟩ := Classical.choose_spec u₂.2
+        apply uniq (u₁ * u₂).val
+        · exact Classical.choose_spec (u₁ * u₂).property
+        · obtain ⟨hs₁, heq₁⟩ := Classical.choose_spec u₁.property
+          obtain ⟨hs₂, heq₂⟩ := Classical.choose_spec u₂.property
           refine ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-          · change actT.rmul y (u₁.1 * u₂.1) ∈ Y₀
+          · change actT.rmul y (u₁.val * u₂.val) ∈ Y₀
             rw [← actT.rmul_assoc]
             exact hs₂ _ (hs₁ y hy)
-          · have hm : (⟨actT.rmul y (u₁ * u₂).1, by
-                change actT.rmul y (u₁.1 * u₂.1) ∈ Y₀
+          · have hm : (⟨actT.rmul y (u₁ * u₂).val, by
+                change actT.rmul y (u₁.val * u₂.val) ∈ Y₀
                 rw [← actT.rmul_assoc]; exact hs₂ _ (hs₁ y hy)⟩ : Y₀) =
-                ⟨actT.rmul (actT.rmul y u₁.1) u₂.1, hs₂ _ (hs₁ y hy)⟩ :=
-              Subtype.ext (actT.rmul_assoc y u₁.1 u₂.1).symm
+                ⟨actT.rmul (actT.rmul y u₁.val) u₂.val, hs₂ _ (hs₁ y hy)⟩ :=
+              Subtype.ext (actT.rmul_assoc y u₁.val u₂.val).symm
             rw [hm, heq₂ _ (hs₁ y hy), heq₁ y hy, actS.rmul_assoc] },
     fun s ↦ ?_⟩
   obtain ⟨t, ht₁, ht₂⟩ := hcov s

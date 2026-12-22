@@ -465,19 +465,19 @@ private theorem bochnerPlancherelEquiv_translateLp (a : EuclideanSpace ℝ (Fin 
     (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f
     (isClosed_eq ((Lp.bochnerPlancherelEquiv _ ℂ).continuous.comp T.continuous)
       ((modulateLp a).continuous.comp (Lp.bochnerPlancherelEquiv _ ℂ).continuous)) fun ψ ↦ ?_
-  have hψ2 : MemLp (ψ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := ψ.memLp 2 volume
+  have hψ2 : MemLp (ψ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := ψ.memLp 2 two_ne_zero volume
   have hsh1 : Integrable (fun x ↦ (ψ : EuclideanSpace ℝ (Fin d) → ℂ) (x - a)) volume :=
     ψ.integrable.comp_sub_right a
   have hsh2 : MemLp (fun x ↦ (ψ : EuclideanSpace ℝ (Fin d) → ℂ) (x - a)) 2 volume :=
     hψ2.comp_measurePreserving (measurePreserving_sub_right volume a)
   have hto : ψ.toLp 2 = hψ2.toLp (ψ : EuclideanSpace ℝ (Fin d) → ℂ) :=
-    Lp.ext_iff.mpr ((ψ.coeFn_toLp 2 volume).trans hψ2.coeFn_toLp.symm)
+    Lp.ext_iff.mpr ((ψ.coeFn_toLp (p := 2) two_ne_zero volume).trans hψ2.coeFn_toLp.symm)
   have htr : T (ψ.toLp 2) = hsh2.toLp (fun x ↦ ψ (x - a)) := Lp.ext_iff.mpr <| by
     have hq := (measurePreserving_sub_right
       (volume : Measure (EuclideanSpace ℝ (Fin d))) a).quasiMeasurePreserving
     filter_upwards [Lp.coeFn_compMeasurePreserving (ψ.toLp 2)
         (measurePreserving_sub_right volume a),
-      hq.ae_eq_comp (ψ.coeFn_toLp 2 volume), hsh2.coeFn_toLp] with x h1 h2 h3
+      hq.ae_eq_comp (ψ.coeFn_toLp (p := 2) two_ne_zero volume), hsh2.coeFn_toLp] with x h1 h2 h3
     exact h1.trans (h2.trans h3.symm)
   change Lp.bochnerPlancherelEquiv _ ℂ (T (ψ.toLp 2)) =
     modulateLp a (Lp.bochnerPlancherelEquiv _ ℂ (ψ.toLp 2))
@@ -527,7 +527,7 @@ private theorem integral_exp_freqBox (n : Fin d → ℤ) :
     ext x; by_cases hx : WithLp.toLp 2 x ∈ scaledBox d (2 * Real.pi) 0
     · rw [Set.indicator_of_mem hx, exp_I_inner_intVec_eq_prod]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      rw [Set.indicator_of_mem (by simpa [scaledBox] using hx j), ← Complex.exp_int_mul]
+      rw [Set.indicator_of_mem (by simpa [scaledBox] using hx j), ← Complex.exp_intCast_mul]
       congr 1; simp; ring
     · rw [Set.indicator_of_notMem hx]
       obtain ⟨j, hj⟩ : ∃ j : Fin d, x j ∉ Set.Ico (0 : ℝ) (2 * Real.pi) := by
@@ -734,7 +734,7 @@ theorem isRieszBasis_shiftBasis {φ : EuclideanSpace ℝ (Fin d) → ℂ} {m M :
         (Set.range (integerShiftLp hR.memLp_two)) : Set (Lp ℂ 2 volume)) := by
       have hmem : (f : Lp (α := EuclideanSpace ℝ (Fin d)) ℂ 2 volume) ∈
           ((Submodule.span ℂ (Set.range (integerShiftLp hR.memLp_two))).topologicalClosure :
-            Set (Lp ℂ 2 volume)) := f.2
+            Set (Lp ℂ 2 volume)) := f.property
       rwa [Submodule.topologicalClosure_coe] at hmem
     obtain ⟨g, hg, hdist⟩ := Metric.mem_closure_iff.1 hf ε hε
     have hgV : g ∈ shiftInvariantSubspace hR.memLp_two := Submodule.le_topologicalClosure _ hg
@@ -1283,7 +1283,7 @@ theorem hasSum_kerFun_shiftInvariantRKHS (x : EuclideanSpace ℝ (Fin d)) :
     refine tsum_congr fun k ↦ ?_
     rw [show (a k : ℂ) = conj (φ (x - intVec k)) from rfl, inner_smul_right, map_mul,
       inner_conj_symm, ← dualGeneratorShift_eq_dualFamily hw hφW hR]; simp [mul_comm]
-  simpa only [a, hker_eq, ← dualGeneratorShift_eq_dualFamily hw hφW hR] using hsyn
+  simpa only [a, lp.coe_mk, hker_eq, ← dualGeneratorShift_eq_dualFamily hw hφW hR] using hsyn
 /-- Pointwise evaluation of `RKHS.kerFun V x 1` at `y`:
 `RKHS.kerFun V x 1 y = ∑' k, conj (φ (x - intVec k)) * dualGenerator (y - intVec k)`. -/
 theorem kerFun_shiftInvariantRKHS_apply (x y : EuclideanSpace ℝ (Fin d)) :
@@ -1326,7 +1326,7 @@ theorem norm_kerFun_shiftInvariantRKHS_le (x : EuclideanSpace ℝ (Fin d)) :
     rw [hneg φd, hneg φ, ← b.tsum_norm_ofConv]
     simp_rw [show ∀ k : Fin d → ℤ, φd (x + intVec k) =
       ∑' l : Fin d → ℤ, b.ofConv l * a (k - l) from fun k ↦ tsum_congr fun l ↦ by
-        rw [show x + intVec k - intVec l = x + intVec (k - l) by rw [intVec_sub]; abel]]
+        rw [show x + intVec k - intVec l = x + intVec (k - l) by rw [intVec_sub]; abel]; rfl]
     exact ell1_conv_ell2_le b.ofConv a
   rw [← Real.sqrt_mul (norm_nonneg b)]; refine Real.le_sqrt_of_sq_le ?_
   rw [show ‖RKHS.kerFun (shiftInvariantSubspace hR.memLp_two) x 1‖ ^ 2 =
@@ -1407,7 +1407,7 @@ theorem hasShiftRieszBounds_unitTentFun : HasShiftRieszBounds unitTentFun (1 / 3
         simp only [fξ, g, norm_mul, Complex.norm_real, hexp1, mul_one,
           Real.norm_of_nonneg (le_max_right _ _)]
         exact max_le (by linarith [abs_nonneg (2 * t - 1)]) (by norm_num)
-  have hparseval := hasSum_sq_fourierCoeffOn (a := 0) (b := 1) zero_lt_one hL2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn (a := 0) (b := 1) zero_lt_one hL2
   have hint_sq : (∫ t in (0 : ℝ)..1, ‖fξ t‖ ^ 2) = 1 / 3 := by
     rw [intervalIntegral.integral_congr (g := fun t : ℝ ↦ (1 - |2 * t - 1|) ^ 2) fun t ht ↦ by
       rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht
@@ -1435,7 +1435,7 @@ theorem hasShiftRieszBounds_unitTentFun : HasShiftRieszBounds unitTentFun (1 / 3
                 (a := (1 / 2 : ℝ)) (b := 1), integral_pow]; norm_num]; norm_num
   have hcoeff_eq (n : ℤ) :
       2 * Real.pi * ‖bochnerFourier unitTentFun (ξ + (2 * Real.pi) • intVec (fun _ ↦ n))‖ ^ 2 =
-        ‖fourierCoeffOn (a := 0) (b := 1) zero_lt_one fξ n‖ ^ 2 := by
+        ‖AddCircle.fourierCoeffOn (a := 0) (b := 1) zero_lt_one fξ n‖ ^ 2 := by
     let v : EuclideanSpace ℝ (Fin 1) := ξ + (2 * Real.pi) • intVec (fun _ ↦ n)
     rw [bochnerFourier_def, finrank_euclideanSpace_fin, Nat.cast_one]
     have hpi_pos : (0 : ℝ) < 2 * Real.pi := by positivity
@@ -1453,12 +1453,13 @@ theorem hasShiftRieszBounds_unitTentFun : HasShiftRieszBounds unitTentFun (1 / 3
     have hpres : MeasurePreserving e1 volume volume :=
       ((MeasureTheory.volume_preserving_funUnique (Fin 1) ℝ).symm _).trans
         (PiLp.volume_preserving_toLp (Fin 1))
-    rw [← hpres.integral_comp e1.measurableEmbedding, fourierCoeffOn_eq_integral, sub_zero, div_one,
+    rw [← hpres.integral_comp e1.measurableEmbedding, AddCircle.fourierCoeffOn_eq_integral,
+        sub_zero, div_one,
       one_smul, intervalIntegral.integral_of_le zero_le_one, ← integral_indicator measurableSet_Ioc]
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     have he1 : (e1 t) 0 = t := rfl; dsimp only
     by_cases ht : t ∈ Set.Ioc (0 : ℝ) 1
-    · rw [Set.indicator_of_mem ht, fourier_coe_apply, smul_eq_mul,
+    · rw [Set.indicator_of_mem ht, AddCircle.fourier_coe_apply, smul_eq_mul,
         show ⟪e1 t, v⟫_ℝ = t * (ξ 0 + 2 * Real.pi * (n : ℝ)) by
           rw [PiLp.inner_apply, Fin.sum_univ_one]; simp [v, he1, mul_comm],
         unitTentFun_def, he1]; dsimp only [fξ, g]

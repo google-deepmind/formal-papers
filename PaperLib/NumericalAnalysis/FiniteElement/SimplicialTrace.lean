@@ -56,6 +56,11 @@ nondegenerate $d$-simplices in `EuclideanSpace ℝ (Fin d)` (`[NeZero d]`):
 * `FiniteElement.thinTriangle2D`, `FiniteElement.simplexInradius_refTriangle2D`,
   `FiniteElement.isShapeRegularSimplex_refTriangle2D`, `FiniteElement.trace_ratio_thinTriangle2D`,
   `FiniteElement.not_exists_uniform_discreteTrace_fin_two`.
+
+## References
+
+* Douglas R. Q. Pacheco, *Consistent splitting SAV schemes for finite element approximations of
+  incompressible flows*, arXiv:2503.20474 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

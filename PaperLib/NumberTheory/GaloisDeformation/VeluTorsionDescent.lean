@@ -227,12 +227,12 @@ theorem exists_isogenous_four_mul_prime_dvd_torsion
   · obtain ⟨P₀, hP₀_mem, hP₀_ne⟩ : ∃ P ∈ H, P ≠ 0 := by
       by_contra h; push Not at h; exact hH_bot (eq_bot_iff.mpr fun x hx ↦ h x hx)
     have hfix : ∀ σ : Field.absoluteGaloisGroup ℚ,
-        Affine.Point.map σ.toAlgHom P₀.1 = P₀.1 := fun σ ↦ by
+        Affine.Point.map σ.toAlgHom P₀.val = P₀.val := fun σ ↦ by
       simpa [coe_modPGaloisRep_apply] using congrArg Subtype.val (hsub σ P₀ hP₀_mem)
-    obtain ⟨R, hR⟩ := exists_rat_point_of_forall_galois_fixed E P₀.1 hfix
+    obtain ⟨R, hR⟩ := exists_rat_point_of_forall_galois_fixed E P₀.val hfix
     have hR_ne : R ≠ 0 := fun h0 ↦ hP₀_ne (Subtype.ext (by rw [← hR, h0, map_zero]; rfl))
     have hR_p : p • R = 0 := hmE_inj (by
-      rw [map_nsmul, map_zero, hR, AddSubgroup.torsionBy.nsmul_iff.mp P₀.2])
+      rw [map_nsmul, map_zero, hR, AddSubgroup.torsionBy.nsmul_iff.mp P₀.property])
     obtain ⟨S, hS_fin, hS_dvd⟩ := exists_subgroup_four_mul_prime_dvd_of_two_and_prime_torsion E hp
       hp2 P₁ P₂ R hP₁_ne hP₂_ne hP₁₂ hP₁_2 hP₂_2 hR_ne hR_p
     exact ⟨E, inferInstance, S, hS_fin, hS_dvd⟩
@@ -243,16 +243,16 @@ theorem exists_isogenous_four_mul_prime_dvd_torsion
     have _ : Finite (E.torsionPoints ℚ p) :=
       Nat.finite_of_card_ne_zero (by rw [hcard_tor]; exact pow_ne_zero 2 hp.ne_zero)
     have _ : Finite Φ := Finite.of_surjective
-      (fun x : H ↦ (⟨eSelf x.1.1, ⟨x.1.1, ⟨x.1, x.2, rfl⟩, rfl⟩⟩ : Φ))
+      (fun x : H ↦ (⟨eSelf x.val.val, ⟨x.val.val, ⟨x.val, x.property, rfl⟩, rfl⟩⟩ : Φ))
       (fun ⟨_, ⟨_, ⟨w, hw, rfl⟩, hy⟩⟩ ↦ ⟨⟨w, hw⟩, Subtype.ext hy⟩)
     have hΦ_inv : ∀ (σ : Gal(Ω/ℚ)) (P : (E.baseChange Ω).toAffine.Point),
         eSelf P ∈ Φ → eSelf (Multiplicative.toAdd (E.pointGaloisAction σ) P) ∈ Φ := by
       intro σ P ⟨z, ⟨w, hw, hzw⟩, heq⟩; rw [← hzw] at heq
-      have hPz : P = w.1 := eSelf.injective heq.symm
+      have hPz : P = w.val := eSelf.injective heq.symm
       let σg : Field.absoluteGaloisGroup ℚ := σ; rw [hPz, pointGaloisAction_apply]
-      refine ⟨(Multiplicative.toAdd (E.modPGaloisRep ℚ p σg) w).1,
+      refine ⟨(Multiplicative.toAdd (E.modPGaloisRep ℚ p σg) w).val,
         ⟨Multiplicative.toAdd (E.modPGaloisRep ℚ p σg) w, hH_inv σg w hw, rfl⟩, ?_⟩
-      change eSelf (Multiplicative.toAdd (E.modPGaloisRep ℚ p σg) w).1 = _
+      change eSelf (Multiplicative.toAdd (E.modPGaloisRep ℚ p σg) w).val = _
       rw [coe_modPGaloisRep_apply]
     obtain ⟨E', hE'⟩ := exists_baseChange_eq_veluCurve E Φ hΦ_inv
     have _ : (E'.baseChange Ω).IsElliptic := by rw [hE']; exact Affine.isElliptic_veluCurve _ Φ
@@ -279,7 +279,8 @@ theorem exists_isogenous_four_mul_prime_dvd_torsion
       apply hmE_inj; rw [map_zero]
       have hpPΩ : p • mE P = 0 := by
         obtain ⟨z, ⟨w, _, hzw⟩, heq⟩ := (hψ_ker (mE P)).mp (by rw [← hfφ_map P, hf0, map_zero])
-        rw [← hzw] at heq; rw [← eSelf.injective heq]; exact AddSubgroup.torsionBy.nsmul_iff.mp w.2
+        rw [← hzw] at heq; rw [← eSelf.injective heq]; exact AddSubgroup.torsionBy.nsmul_iff.mp
+            w.property
       have h2PΩ : 2 • mE P = 0 := by rw [← map_nsmul, h2P, map_zero]
       have h1 : (Nat.gcd 2 p) • mE P = 0 := by
         have hz : ((Nat.gcd 2 p : ℕ) : ℤ) • mE P = 0 := by
@@ -301,24 +302,25 @@ theorem exists_isogenous_four_mul_prime_dvd_torsion
         rw [hfφ_map, map_sub, map_sub, map_zero, ← hfφ_map, ← hfφ_map, h12, sub_self]))))
     obtain ⟨P₀, hP₀_not⟩ : ∃ P : E.torsionPoints ℚ p, P ∉ H := by
       by_contra h; push Not at h; exact hH_top (eq_top_iff.mpr fun x _ ↦ h x)
-    let RΩ := ψ.toPointHom P₀.1
+    let RΩ := ψ.toPointHom P₀.val
     have hRΩ_ne : RΩ ≠ 0 := fun h0 ↦ by
-      obtain ⟨z, ⟨w, hw, hzw⟩, heq⟩ := (hψ_ker P₀.1).mp h0; rw [← hzw] at heq
+      obtain ⟨z, ⟨w, hw, hzw⟩, heq⟩ := (hψ_ker P₀.val).mp h0; rw [← hzw] at heq
       exact hP₀_not ((Subtype.ext (eSelf.injective heq).symm : P₀ = w) ▸ hw)
     have hRΩ_p : p • RΩ = 0 := by
-      dsimp [RΩ]; rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P₀.2, map_zero]
+      dsimp [RΩ]; rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P₀.property, map_zero]
     have hRΩ_fix : ∀ σ : Field.absoluteGaloisGroup ℚ,
         Affine.Point.map σ.toAlgHom RΩ = RΩ := fun σ ↦ by
-      have hgal : Affine.Point.map σ.toAlgHom (ψ.toPointHom P₀.1) =
-          ψ.toPointHom (Affine.Point.map σ.toAlgHom P₀.1) := by
-        have h := Isogeny.Hom.pointMap_map_algebraMap_map (Isogeny.Hom.ofIsogeny φ) σ.toAlgHom P₀.1
+      have hgal : Affine.Point.map σ.toAlgHom (ψ.toPointHom P₀.val) =
+          ψ.toPointHom (Affine.Point.map σ.toAlgHom P₀.val) := by
+        have h := Isogeny.Hom.pointMap_map_algebraMap_map
+            (Isogeny.Hom.ofIsogeny φ) σ.toAlgHom P₀.val
         rw [Isogeny.Hom.ofIsogeny_map, hφ_map] at h
         rw [← Isogeny.Hom.pointMap_ofIsogeny_eq_toPointHom ψ,
           ← Isogeny.Hom.pointMap_ofIsogeny_eq_toPointHom ψ]; exact h.symm
       dsimp [RΩ]; rw [hgal, ← sub_eq_zero, ← map_sub, hψ_ker]
-      refine ⟨(Multiplicative.toAdd (E.modPGaloisRep ℚ p σ) P₀ - P₀).1,
+      refine ⟨(Multiplicative.toAdd (E.modPGaloisRep ℚ p σ) P₀ - P₀).val,
         ⟨Multiplicative.toAdd (E.modPGaloisRep ℚ p σ) P₀ - P₀, hquot σ P₀, rfl⟩, ?_⟩
-      change eSelf ((Multiplicative.toAdd (E.modPGaloisRep ℚ p σ) P₀).1 - P₀.1) = _
+      change eSelf ((Multiplicative.toAdd (E.modPGaloisRep ℚ p σ) P₀).val - P₀.val) = _
       rw [coe_modPGaloisRep_apply]
     obtain ⟨R, hR⟩ := exists_rat_point_of_forall_galois_fixed E' RΩ hRΩ_fix
     have hR_ne : R ≠ 0 := fun h0 ↦ hRΩ_ne (by rw [← hR, h0, map_zero])

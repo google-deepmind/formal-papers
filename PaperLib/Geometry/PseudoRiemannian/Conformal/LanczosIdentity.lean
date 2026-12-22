@@ -50,6 +50,11 @@ equipped with a nondegenerate (possibly indefinite) bilinear form:
   `LinearMap.BilinForm.minkowskiForm5`, `LinearMap.BilinForm.weylCounterexample5`,
   `LinearMap.BilinForm.isAlgebraicWeyl_weylCounterexample5`,
   `LinearMap.BilinForm.weylQuadContract_weylCounterexample5_ne_smul`.
+
+## References
+
+* Alfonso García-Parrado, *The $\mathcal{C}$-connection and the 4-dimensional Einstein spaces*,
+  arXiv:2409.17949 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

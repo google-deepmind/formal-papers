@@ -35,6 +35,11 @@ designation lemmas for arbitrary `WajsbergStarAlgebra` instances.
   `wsImp_mono`, `wsImp_self_posPart`, `wsImp_negPart_self`, `wsImp_self_negPart`,
   `not_isDesignated_wsNeg_one_of_nontrivial`, `wsOne_ne_wsZero_of_nontrivial`.
 - Positive and negative `[Nontrivial]` witnesses on `Set.Icc (-1 : ℝ) 1`.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

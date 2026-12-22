@@ -70,6 +70,8 @@ on top of `ascPochhammer` and `ordinaryHypergeometric` (`₂F₁`):
 * T. H. Koornwinder and J. V. Stokman, eds. (2021), *Encyclopedia of Special Functions: The
   Askey–Bateman Project, Vol. 2: Multivariable Special Functions*, Cambridge University Press,
   p. 90.
+* Kiyoshi Sogo, *An extension of Gauss's arithmetic-geometric mean (AGM) to three variables
+  iteration scheme*, arXiv:2406.13077 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,7 +258,10 @@ private lemma summable_norm_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] 
 private lemma tsum_prod_eq_tsum_antidiagonal {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
     [T3Space α] [ContinuousAdd α] {F : ℕ × ℕ → α} (hF : Summable F) :
     ∑' p : ℕ × ℕ, F p = ∑' k : ℕ, ∑ ij ∈ antidiagonal k, F ij := by
-  conv_rhs => congr; ext; rw [← Finset.sum_finset_coe, ← tsum_fintype (L := .unconditional _)]
+  conv_rhs =>
+    congr
+    · ext; rw [← Finset.sum_finset_coe, ← tsum_fintype (L := .unconditional _)]
+    · rfl
   rw [← Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.tsum_eq F]
   exact (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr hF).tsum_sigma'
     fun _ ↦ (hasSum_fintype _).summable
@@ -267,7 +272,10 @@ private lemma hasSum_antidiagonal_of_summable {α : Type*} [AddCommMonoid α] [T
   have hsigma : Summable (fun x : Σ k : ℕ, antidiagonal k ↦ F x.2) :=
     Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr hF
   have hsum_k : Summable (fun k : ℕ ↦ ∑ ij ∈ antidiagonal k, F ij) := by
-    conv => congr; ext; rw [← Finset.sum_finset_coe, ← tsum_fintype (L := .unconditional _)]
+    conv =>
+      congr
+      · ext; rw [← Finset.sum_finset_coe, ← tsum_fintype (L := .unconditional _)]
+      · rfl
     exact hsigma.sigma' fun _ ↦ (hasSum_fintype _).summable
   rw [tsum_prod_eq_tsum_antidiagonal hF]
   exact hsum_k.hasSum
@@ -785,8 +793,7 @@ theorem intervalIntegrable_appellF1EulerIntegrand {α : ℝ} (β β' : ℝ) {γ 
         u ^ (α - 1) * (1 - u) ^ (γ - α - 1) * (1 - x * u) ^ (-β) * (1 - y * u) ^ (-β'))
       volume 0 1 := by
   have hw : IntervalIntegrable (fun u : ℝ ↦ u ^ (α - 1) * (1 - u) ^ (γ - α - 1)) volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα (sub_pos.mpr hαγ) ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hα (sub_pos.mpr hαγ)
   have hlin_pos : ∀ z : ℝ, z < 1 → ∀ u ∈ Set.uIcc (0 : ℝ) 1, 0 < 1 - z * u := by
     intro z hz u hu
     rw [Set.uIcc_of_le zero_le_one] at hu

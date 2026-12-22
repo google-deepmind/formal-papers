@@ -12,19 +12,19 @@ which refines the Kővári–Sós–Turán leading coefficient from $(t - 1)^{1/
 establishes the asymptotically optimal constant $1/2$ for $K_{3, 3}$-free simple graphs:
 
 1. **Dependent-neighborhood common-subset counting**: in any $K_{s, t}$-free bipartite graph
-   `G ≤ completeBipartiteGraph V W` (`2 ≤ t`), fixing a right vertex `w : W` restricts common
+   `G ≤ completeBipartiteGraph V W` (`2 ≤ t`), fixing a right vertex `w: W` restricts common
    $s$-subsets to its neighborhood and bounds the codegree binomial sum over `w' ≠ w` by
    `(t - 2) * (G.degree (Sum.inr w)).choose s`.
 2. **Balanced bipartite quadratic and $K_{3, t}$ Zarankiewicz bounds**: combining the cubic
    falling-factorial estimate on codegrees, ordered-cherry Cauchy–Schwarz, and a vertex-wise
    weighted three-variable AM–GM inequality yields the quadratic edge inequality
-   `(#G.edgeFinset : ℝ) ^ 2 ≤ (((t - 2)^{1/3} m^{5/3} + m) * #G.edgeFinset + 2 m^3)` for all
+   `(#G.edgeFinset: ℝ) ^ 2 ≤ (((t - 2)^{1/3} m^{5/3} + m) * #G.edgeFinset + 2 m^3)` for all
    `2 ≤ t`, and the explicit upper bound
-   `(#G.edgeFinset : ℝ) ≤ (t - 2)^{1/3} m^{5/3} + 2 m^{4/3} + m` (and the matching bound on
+   `(#G.edgeFinset: ℝ) ≤ (t - 2)^{1/3} m^{5/3} + 2 m^{4/3} + m` (and the matching bound on
    `SimpleGraph.zarankiewicz m m 3 t`) for all `3 ≤ t`.
 3. **General simple-graph extremal bounds and $K_{3, 3}$ benchmarks**: passing through the
    bipartite double cover proves
-   `(extremalNumber n (completeBipartiteGraph (Fin 3) (Fin t)) : ℝ) ≤ (1/2) (t - 2)^{1/3} n^{5/3}
+   `(extremalNumber n (completeBipartiteGraph (Fin 3) (Fin t)): ℝ) ≤ (1/2) (t - 2)^{1/3} n^{5/3}
    + n^{4/3} + (1/2) n` for `3 ≤ t`, specializing at `t = 3` to
    `(1/2) n^{5/3} + n^{4/3} + (1/2) n`, alongside small-order benchmarks `ex(5, K_{3, 3}) = 10`,
    `¬ K_{3, 3}.Free K_6`, `ex(6, K_{3, 3}) ≤ 14`, and `z(3, 3; 3, 3) = 8`.
@@ -50,24 +50,24 @@ establishes the asymptotically optimal constant $1/2$ for $K_{3, 3}$-free simple
 
 ## Source correspondence
 
-All labels below refer to Subsection `\label{subsec:egt_furedi_zarankiewicz}` in
-`ZarankiewiczBound.tex` (`\label{sec:egt_zarankiewicz_bound}`):
+All labels below refer to Subsection in
+`ZarankiewiczBound.tex`:
 
-- `\label{lem:egt_furedi_dependent_counting}`:
+-
   `SimpleGraph.sum_choose_card_commonNeighbors_inr_le`,
   `SimpleGraph.sum_choose_three_card_commonNeighbors_inr_le`.
-- `\label{thm:egt_furedi_bipartite_bound}`:
+-
   `SimpleGraph.card_edgeFinset_sq_le_of_free_completeBipartiteGraph_three_bipartite`,
   `SimpleGraph.zarankiewicz_symm_three_sq_le`,
   `SimpleGraph.card_edgeFinset_le_of_free_completeBipartiteGraph_three_bipartite`,
   `SimpleGraph.zarankiewicz_symm_three_le`,
   `SimpleGraph.zarankiewicz_symm_three_three_le`.
-- `\label{cor:egt_furedi_extremal_number}`:
+-
   `SimpleGraph.extremalNumber_completeBipartiteGraph_three_le`,
   `SimpleGraph.card_edgeFinset_le_of_free_completeBipartiteGraph_three`,
   `SimpleGraph.extremalNumber_completeBipartiteGraph_three_three_le`,
   `SimpleGraph.card_edgeFinset_le_of_free_completeBipartiteGraph_three_three`.
-- `\label{prop:egt_furedi_k33_small}`:
+-
   `SimpleGraph.free_completeBipartiteGraph_three_three_of_card_lt_six`,
   `SimpleGraph.extremalNumber_five_completeBipartiteGraph_three_three`,
   `SimpleGraph.not_free_completeBipartiteGraph_three_three_top_fin_six`,
@@ -82,6 +82,8 @@ All labels below refer to Subsection `\label{subsec:egt_furedi_zarankiewicz}` in
   29–33.
 - W. G. Brown, *On graphs that do not contain a Thomsen graph*, Canad. Math. Bull. **9** (1966),
   281–285.
+* Ivan Livinsky, *A construction for bipatite Tur\'an numbers*, arXiv:2101.06726 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,8 +177,8 @@ private lemma card_rightCommonFinset_eq {V W : Type*} [Fintype V] [Fintype W]
     #(rightCommonFinset G w w') = Fintype.card (G.commonNeighbors (Sum.inr w) (Sum.inr w')) := by
   rw [← Fintype.card_coe]
   refine Fintype.card_congr
-    { toFun := fun v ↦ ⟨Sum.inl v.1, ?_⟩
-      invFun := fun x ↦ ⟨match x.1, x.2 with
+    { toFun := fun v ↦ ⟨Sum.inl v.val, ?_⟩
+      invFun := fun x ↦ ⟨match x.val, x.property with
         | Sum.inl v, _ => v
         | Sum.inr u, hx => False.elim (by
             have hcomp := hG hx.1
@@ -188,7 +190,7 @@ private lemma card_rightCommonFinset_eq {V W : Type*} [Fintype V] [Fintype W]
         · exfalso
           have hcomp := hG hx.1
           simp [completeBipartiteGraph_adj] at hcomp }
-  · have hv := (mem_filter.mp v.2).2
+  · have hv := (mem_filter.mp v.property).2
     exact ⟨hv.1.symm, hv.2.symm⟩
   · rcases x with ⟨v | u, hx⟩
     · simp only [rightCommonFinset, mem_filter, mem_univ, true_and]

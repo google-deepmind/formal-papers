@@ -165,7 +165,7 @@ theorem cubeSliceVol_bot {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < h j) :
     ext x
     simp only [mem_ofPred_eq, mem_univ, iff_true]
     have hx0 : (x : EuclideanSpace ℝ (Fin n)) = 0 :=
-      (Submodule.mem_bot ℝ).mp (hspan ▸ x.2)
+      (Submodule.mem_bot ℝ).mp (hspan ▸ x.property)
     intro j; simp [hx0]
   rw [cubeSliceVol, hsub]
   have hdim : Module.finrank ℝ (latSpan h (⊥ : Submodule ℤ (Fin n → ℤ))) = 0 := by
@@ -356,7 +356,7 @@ theorem lattice_box_ncard_ge {n d : ℕ} (hd : 0 < d)
     obtain ⟨g, hg, _⟩ :=
       ZSpan.exist_unique_vadd_mem_fundamentalDomain (e.ofZLatticeBasis ℝ L) (x + c)
     have hgL : (g : EuclideanSpace ℝ (Fin d)) ∈ L :=
-      (IsConcreteLE.le_iff.mp (Module.Basis.ofZLatticeBasis_span ℝ L e).le) g.2
+      (le_iff_mem_imp_mem.mp (Module.Basis.ofZLatticeBasis_span ℝ L e).le) g.property
     let y : EuclideanSpace ℝ (Fin d) := -(g : EuclideanSpace ℝ (Fin d))
     have hyL : y ∈ L := L.neg_mem hgL
     have hpP : x - y ∈ P := by
@@ -543,7 +543,8 @@ theorem lattice_box_sumset_mem {n r : ℕ}
   have hx_eq : x = ∑ i, c i • (e i : EuclideanSpace ℝ (Fin r)) := by
     have h := congrArg Subtype.val (e.sum_repr ⟨x, hxL⟩).symm
     simpa only [Submodule.coe_sum, SetLike.val_smul, c] using h
-  refine ⟨f, fun s ↦ ⟨Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (e i).2, fun j ↦ ?_⟩, ?_⟩
+  refine ⟨f, fun s ↦ ⟨Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _
+      (e i).property, fun j ↦ ?_⟩, ?_⟩
   · have hdiff : f s - ((t : ℝ)⁻¹ • x) =
         ∑ i, ((m s i : ℝ) - (c i : ℝ) / (t : ℝ)) • (e i : EuclideanSpace ℝ (Fin r)) := by
       conv_lhs => rw [hx_eq]
@@ -681,7 +682,7 @@ theorem weightedBox_minkowski_bounds {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (h
       nlinarith
   let T : EuclideanSpace ℝ (Fin r) ≃ₗᵢ[ℝ] latSpan h Λ := (latIso hhpos Λ).symm
   have hT_map : ∀ x : Λ, ((T (latRealizeMap hhpos Λ x) : latSpan h Λ) : EuclideanSpace ℝ (Fin n)) =
-      weightedEmbed h x.1 := fun x ↦ by
+      weightedEmbed h x.val := fun x ↦ by
     dsimp only [T]
     rw [latRealizeMap_eq_latIso, LinearIsometryEquiv.symm_apply_apply]
   have hcard_eq : ∀ R : ℝ,
@@ -698,7 +699,7 @@ theorem weightedBox_minkowski_bounds {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (h
     · rintro y ⟨hyB, hyL⟩
       rw [← range_latRealizeMap hhpos Λ] at hyL
       rcases hyL with ⟨x, rfl⟩
-      refine ⟨x.1, ⟨x.2, fun j ↦ ?_⟩, rfl⟩
+      refine ⟨x.val, ⟨x.property, fun j ↦ ?_⟩, rfl⟩
       rw [← hT_map x]; exact hyB j
   have hVpos : 0 < latCovolume h Λ := latCovolume_pos hhpos Λ
   have hCpos : 0 < cubeSliceVol h Λ := cubeSliceVol_pos hhpos Λ
@@ -736,7 +737,7 @@ theorem weightedBox_minkowski_bounds {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (h
     have hpre : ∀ s, ∃ y : Λ, latRealizeMap hhpos Λ y = f s := fun s ↦ by
       have hm := (hf s).1; rw [← range_latRealizeMap hhpos Λ] at hm; exact hm
     choose g hg using hpre
-    refine ⟨fun s ↦ (g s : Fin n → ℤ), fun s ↦ ⟨(g s).2, fun j ↦ ?_⟩, ?_⟩
+    refine ⟨fun s ↦ (g s : Fin n → ℤ), fun s ↦ ⟨(g s).property, fun j ↦ ?_⟩, ?_⟩
     · rw [← hT_map (g s), hg s]; exact (hf s).2 j
     · have hsum_sub : ∑ s, g s = ⟨x, hx.1⟩ := by
         apply latRealizeMap_injective hhpos Λ

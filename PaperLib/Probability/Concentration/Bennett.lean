@@ -683,7 +683,9 @@ theorem measureReal_sum_ge_eq_zero_of_sum_integral_sq_eq_zero (h_indep : iIndepF
     (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ = 0) (hε : 0 < ε) :
     μ.real {ω | ε ≤ ∑ i ∈ s, X i ω} = 0 := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
-  have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero hX hv
+  have hzero : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω = 0 :=
+    ((TauCeti.sum_integral_sq_eq_zero_iff fun i hi ↦ (hX i hi).integrable_sq).1 hv).mono
+      fun _ h ↦ Finset.sum_eq_zero h
   rw [measureReal_eq_zero_iff]
   refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)
   simp only [Set.mem_ofPred_eq] at hω ⊢

@@ -130,6 +130,9 @@ global predefined-time stabilization theorems under vanishing and non-vanishing 
 - E. Jimenez-Rodriguez, A. J. Munoz-Vazquez, J. D. Sanchez-Torres, M. Defoort, and
   A. G. Loukianov, *A Lyapunov-Like Characterization of Predefined-Time Stability*, IEEE Trans.
   Automat. Control **65** (2020), no. 11, 4922–4927, DOI `10.1109/TAC.2020.2967555`.
+* Alireza Mohammadi, Hafiz Malik, Masoud Abbaszadeh, *Generation of Wheel Lockup Attacks on
+  Nonlinear Dynamics of Vehicle Traction*, arXiv:2112.09229 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

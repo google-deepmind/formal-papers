@@ -34,6 +34,11 @@ unit-interval possibility distributions (`CompletePossibilityMeasure.ofDistribut
   `ProbabilityTheory.IsPossibilityDistribution`: complete possibility measures
   `A ↦ sSup (μ '' A)` induced by normalized unit-interval possibility distributions and membership
   distributions of fuzzy variables, with complement-dual necessity and $m_\lambda$ formulas.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

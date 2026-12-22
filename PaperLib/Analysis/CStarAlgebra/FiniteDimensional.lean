@@ -47,6 +47,12 @@ product $\prod_{i=1}^k M_{n_i}(\mathbb{C})$ of full complex matrix algebras.
   `CStarAlgebra.semisimple_and_wedderburn_prod_complex_matrixTwo`: sharpness witness for
   non-normal idempotents in $M_2(\mathbb{C})$ and non-commutative multi-block Wedderburn witness
   on $\mathbb{C} \times M_2(\mathbb{C})$.
+
+## References
+
+* Bojan Kuzma, Srdjan Stefanović, *Additive preservers of mutual strong Birkhoff-James
+  orthogonality on finite-dimensional $C^\ast$-algebras*, arXiv:2605.08096 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -743,8 +749,8 @@ private noncomputable instance instRingCentralCorner {z : A} (hz : IsStarProject
     (hzc : z ∈ Subsemigroup.center A) : Ring (centralCorner hz hzc) where
   __ := (inferInstance : NonUnitalRing (centralCorner hz hzc))
   __ := instOneCentralCorner hz hzc
-  one_mul x := Subtype.ext x.2
-  mul_one x := Subtype.ext ((Subsemigroup.mem_center_iff.mp hzc x.1).trans x.2)
+  one_mul x := Subtype.ext x.property
+  mul_one x := Subtype.ext ((Subsemigroup.mem_center_iff.mp hzc x.val).trans x.property)
 
 private noncomputable instance instNormedRingCentralCorner {z : A} (hz : IsStarProjection z)
     (hzc : z ∈ Subsemigroup.center A) : NormedRing (centralCorner hz hzc) where
@@ -836,12 +842,12 @@ private lemma isSimpleRing_centralCorner_of_min [FiniteDimensional ℂ A] {z : A
       change z * (z * a) = z * a
       rw [← mul_assoc, hz.1.isIdempotentElem.eq]
     have hez : (e : A) * z = (e : A) :=
-      (Subsemigroup.mem_center_iff.mp hz.2.1 (e : A)).trans e.2
+      (Subsemigroup.mem_center_iff.mp hz.2.1 (e : A)).trans e.property
     have hcommB : (⟨z * a, hza⟩ : B) * e = e * ⟨z * a, hza⟩ :=
       Subsemigroup.mem_center_iff.mp he_cent_B ⟨z * a, hza⟩
     have hcommA : (z * a) * (e : A) = (e : A) * (z * a) := congrArg Subtype.val hcommB
     calc
-      a * (e : A) = a * (z * (e : A)) := by rw [e.2]
+      a * (e : A) = a * (z * (e : A)) := by rw [e.property]
       _ = (a * z) * (e : A) := by rw [mul_assoc]
       _ = (z * a) * (e : A) := by rw [Subsemigroup.mem_center_iff.mp hz.2.1 a]
       _ = (e : A) * (z * a) := hcommA
@@ -907,10 +913,10 @@ theorem exists_starAlgEquiv_pi_matrix {A : Type*} [CStarAlgebra A] [FiniteDimens
           ext j
           change z j * ∑ i, (f i : A) = (f j : A)
           rw [Finset.mul_sum, Finset.sum_eq_single j]
-          · exact (f j).2
+          · exact (f j).property
           · intro i _ hij
             calc
-              z j * (f i : A) = z j * (z i * (f i : A)) := by rw [(f i).2]
+              z j * (f i : A) = z j * (z i * (f i : A)) := by rw [(f i).property]
               _ = (z j * z i) * (f i : A) := by rw [mul_assoc]
               _ = 0 := by rw [hz_orth hij.symm, zero_mul]
           · intro hnot

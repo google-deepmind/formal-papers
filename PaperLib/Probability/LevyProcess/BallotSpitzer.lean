@@ -662,58 +662,59 @@ private lemma aemeasurable_walkMax {Ω : Type*} [MeasurableSpace Ω] {P : Measur
   | succ m ih => exact (show walkMax ξ (m + 1) = fun ω ↦ max (walkMax ξ m ω) (walkSum ξ (m + 1) ω)
       by ext; simp) ▸ ih.sup (aemeasurable_walkSum hξ (m + 1))
 
-private def finPref {m : ℕ} (x : Fin m → ℝ) (r : ℕ) : ℝ := ∑ i : Fin m with i.1 < r, x i
+private def finPref {m : ℕ} (x : Fin m → ℝ) (r : ℕ) : ℝ := ∑ i : Fin m with i.val < r, x i
 
 private lemma measurable_finPref {m : ℕ} (r : ℕ) : Measurable (fun x : Fin m → ℝ ↦ finPref x r) :=
   Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
 
 private lemma finPref_eq_walkSum {Ω : Type*} (ξ : ℕ → Ω → ℝ) (s m r : ℕ) (hr : r ≤ m) (ω : Ω) :
-    finPref (fun i : Fin m ↦ ξ (s + i.1) ω) r = walkSum (fun i ↦ ξ (s + i)) r ω :=
-  Finset.sum_nbij (fun i ↦ i.1) (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+    finPref (fun i : Fin m ↦ ξ (s + i.val) ω) r = walkSum (fun i ↦ ξ (s + i)) r ω :=
+  Finset.sum_nbij (fun i ↦ i.val) (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h12 ↦ Fin.ext h12) (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) hr⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hj⟩, rfl⟩) (fun _ _ ↦ rfl)
 
 private noncomputable def preInd (f : ℝ → ℝ) (k : ℕ) (x : Fin k → ℝ) : ℝ :=
-  ({y : Fin k → ℝ | ∀ j : Fin k, finPref y j.1 < finPref y k}).indicator (fun y ↦ f (finPref y k)) x
+  ({y : Fin k → ℝ | ∀ j : Fin k,
+    finPref y j.val < finPref y k}).indicator (fun y ↦ f (finPref y k)) x
 
 private noncomputable def postInd (g : ℝ → ℝ) (m : ℕ) (x : Fin m → ℝ) : ℝ :=
-  ({y : Fin m → ℝ | ∀ r : Fin (m + 1), finPref y r.1 ≤ 0}).indicator (fun y ↦ g (finPref y m)) x
+  ({y : Fin m → ℝ | ∀ r : Fin (m + 1), finPref y r.val ≤ 0}).indicator (fun y ↦ g (finPref y m)) x
 
 private lemma measurable_preInd {f : ℝ → ℝ} (hf : Measurable f) (k : ℕ) : Measurable (preInd f k) :=
   (hf.comp (measurable_finPref k)).indicator (by
-    rw [show {y : Fin k → ℝ | ∀ j : Fin k, finPref y j.1 < finPref y k} =
-        ⋂ j : Fin k, {y | finPref y j.1 < finPref y k} by ext; simp]
+    rw [show {y : Fin k → ℝ | ∀ j : Fin k, finPref y j.val < finPref y k} =
+        ⋂ j : Fin k, {y | finPref y j.val < finPref y k} by ext; simp]
     exact MeasurableSet.iInter fun _ ↦
       measurableSet_lt (measurable_finPref _) (measurable_finPref _))
 
 private lemma measurable_postInd {g : ℝ → ℝ} (hg : Measurable g) (m : ℕ) :
     Measurable (postInd g m) :=
   (hg.comp (measurable_finPref m)).indicator (by
-    rw [show {y : Fin m → ℝ | ∀ r : Fin (m + 1), finPref y r.1 ≤ 0} =
-        ⋂ r : Fin (m + 1), {y | finPref y r.1 ≤ 0} by ext; simp]
+    rw [show {y : Fin m → ℝ | ∀ r : Fin (m + 1), finPref y r.val ≤ 0} =
+        ⋂ r : Fin (m + 1), {y | finPref y r.val ≤ 0} by ext; simp]
     exact MeasurableSet.iInter fun _ ↦ measurableSet_le (measurable_finPref _) measurable_const)
 
 private lemma walkMax_first_decomp {Ω : Type*} (ξ : ℕ → Ω → ℝ) (f g : ℝ → ℝ) (n : ℕ) (ω : Ω) :
     f (walkMax ξ n ω) * g (walkSum ξ n ω - walkMax ξ n ω) =
-      ∑ k ∈ Finset.range (n + 1), preInd f k (fun i : Fin k ↦ ξ i.1 ω) *
-        postInd g (n - k) (fun i : Fin (n - k) ↦ ξ (k + i.1) ω) := by
+      ∑ k ∈ Finset.range (n + 1), preInd f k (fun i : Fin k ↦ ξ i.val ω) *
+        postInd g (n - k) (fun i : Fin (n - k) ↦ ξ (k + i.val) ω) := by
   classical
-  have h0 : ∀ m r, r ≤ m → finPref (fun i : Fin m ↦ ξ i.1 ω) r = walkSum ξ r ω :=
+  have h0 : ∀ m r, r ≤ m → finPref (fun i : Fin m ↦ ξ i.val ω) r = walkSum ξ r ω :=
     fun m r hr ↦ by simpa using finPref_eq_walkSum ξ 0 m r hr ω
   have hex : ∃ k, k ≤ n ∧ walkSum ξ k ω = walkMax ξ n ω := by
     obtain ⟨k, hk, heq⟩ := Finset.exists_mem_eq_sup'
       ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ n)⟩ (fun j ↦ walkSum ξ j ω)
     exact ⟨k, Nat.lt_succ_iff.mp (Finset.mem_range.mp hk), heq.symm⟩
   let k₀ := Nat.find hex; have hk₀ := Nat.find_spec hex
-  have hpre₀ : (fun i : Fin k₀ ↦ ξ i.1 ω) ∈
-      {y : Fin k₀ → ℝ | ∀ j : Fin k₀, finPref y j.1 < finPref y k₀} := fun j ↦ by
-    rw [h0 k₀ j.1 j.2.le, h0 k₀ k₀ le_rfl, hk₀.2]
-    exact lt_of_le_of_ne (walkSum_le_walkMax ξ (le_trans j.2.le hk₀.1) ω)
-      (fun heq ↦ Nat.find_min hex j.2 ⟨le_trans j.2.le hk₀.1, heq⟩)
-  have hpost₀ : (fun i : Fin (n - k₀) ↦ ξ (k₀ + i.1) ω) ∈
-      {y : Fin (n - k₀) → ℝ | ∀ r : Fin (n - k₀ + 1), finPref y r.1 ≤ 0} := fun r ↦ by
-    rw [finPref_eq_walkSum ξ k₀ (n - k₀) r.1 (Nat.lt_succ_iff.mp r.2) ω]
-    have hle := walkSum_le_walkMax ξ (show k₀ + r.1 ≤ n by omega) ω
+  have hpre₀ : (fun i : Fin k₀ ↦ ξ i.val ω) ∈
+      {y : Fin k₀ → ℝ | ∀ j : Fin k₀, finPref y j.val < finPref y k₀} := fun j ↦ by
+    rw [h0 k₀ j.val j.isLt.le, h0 k₀ k₀ le_rfl, hk₀.2]
+    exact lt_of_le_of_ne (walkSum_le_walkMax ξ (le_trans j.isLt.le hk₀.1) ω)
+      (fun heq ↦ Nat.find_min hex j.isLt ⟨le_trans j.isLt.le hk₀.1, heq⟩)
+  have hpost₀ : (fun i : Fin (n - k₀) ↦ ξ (k₀ + i.val) ω) ∈
+      {y : Fin (n - k₀) → ℝ | ∀ r : Fin (n - k₀ + 1), finPref y r.val ≤ 0} := fun r ↦ by
+    rw [finPref_eq_walkSum ξ k₀ (n - k₀) r.val (Nat.lt_succ_iff.mp r.isLt) ω]
+    have hle := walkSum_le_walkMax ξ (show k₀ + r.val ≤ n by omega) ω
     rw [walkSum_add, ← hk₀.2] at hle; linarith
   rw [Finset.sum_eq_single k₀]
   · rw [preInd, postInd, Set.indicator_of_mem hpre₀, Set.indicator_of_mem hpost₀,
@@ -722,15 +723,15 @@ private lemma walkMax_first_decomp {Ω : Type*} (ξ : ℕ → Ω → ℝ) (f g :
     rw [show k₀ + (n - k₀) = n by omega, hk₀.2] at hsum; congr 2; linarith
   · intro k hk hne; have hkn := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     by_cases hlt : k < k₀
-    · have hnot : (fun i : Fin (n - k) ↦ ξ (k + i.1) ω) ∉
-          {y : Fin (n - k) → ℝ | ∀ r : Fin (n - k + 1), finPref y r.1 ≤ 0} := fun hpost ↦ by
+    · have hnot : (fun i : Fin (n - k) ↦ ξ (k + i.val) ω) ∉
+          {y : Fin (n - k) → ℝ | ∀ r : Fin (n - k + 1), finPref y r.val ≤ 0} := fun hpost ↦ by
         have hp := hpost ⟨k₀ - k, by omega⟩
         rw [finPref_eq_walkSum ξ k (n - k) (k₀ - k) (by omega) ω] at hp
         have hsum := walkSum_add ξ k (k₀ - k) ω; rw [show k + (k₀ - k) = k₀ by omega] at hsum
         have hlt' := hpre₀ ⟨k, hlt⟩; rw [h0 k₀ k hlt.le, h0 k₀ k₀ le_rfl] at hlt'; linarith
       rw [postInd, Set.indicator_of_notMem hnot, mul_zero]
-    · have hnot : (fun i : Fin k ↦ ξ i.1 ω) ∉
-          {y : Fin k → ℝ | ∀ j : Fin k, finPref y j.1 < finPref y k} := fun hpre ↦ by
+    · have hnot : (fun i : Fin k ↦ ξ i.val ω) ∉
+          {y : Fin k → ℝ | ∀ j : Fin k, finPref y j.val < finPref y k} := fun hpre ↦ by
         have hp := hpre ⟨k₀, lt_of_le_of_ne (le_of_not_gt hlt) hne.symm⟩
         rw [h0 k k₀ (by omega), h0 k k le_rfl] at hp; linarith [walkSum_le_walkMax ξ hkn ω, hk₀.2]
       rw [preInd, Set.indicator_of_notMem hnot, zero_mul]
@@ -742,35 +743,37 @@ private lemma discrete_wienerHopf_series_factor {Ω : Type*} [MeasurableSpace Ω
     {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
     (hfb : ∃ C, ∀ x, |f x| ≤ C) (hgb : ∃ C, ∀ x, |g x| ≤ C) :
     (∑' n : ℕ, p ^ n * ∫ ω, f (walkMax ξ n ω) * g (walkSum ξ n ω - walkMax ξ n ω) ∂P) =
-      (∑' k : ℕ, p ^ k * ∫ ω, preInd f k (fun i : Fin k ↦ ξ i.1 ω) ∂P) *
-      (∑' m : ℕ, p ^ m * ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.1 ω) ∂P) := by
+      (∑' k : ℕ, p ^ k * ∫ ω, preInd f k (fun i : Fin k ↦ ξ i.val ω) ∂P) *
+      (∑' m : ℕ, p ^ m * ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.val ω) ∂P) := by
   obtain ⟨Cf, hCf⟩ := hfb; obtain ⟨Cg, hCg⟩ := hgb
   have hCf_nn : 0 ≤ Cf := (abs_nonneg _).trans (hCf 0)
   have hCg_nn : 0 ≤ Cg := (abs_nonneg _).trans (hCg 0)
   have hae_ξ : ∀ i, AEMeasurable (ξ i) P := fun i ↦ (h_ident i).aemeasurable_fst
-  let Xk (k : ℕ) (ω : Ω) : ℝ := preInd f k (fun i : Fin k ↦ ξ i.1 ω)
-  let Ykm (k m : ℕ) (ω : Ω) : ℝ := postInd g m (fun i : Fin m ↦ ξ (k + i.1) ω)
+  let Xk (k : ℕ) (ω : Ω) : ℝ := preInd f k (fun i : Fin k ↦ ξ i.val ω)
+  let Ykm (k m : ℕ) (ω : Ω) : ℝ := postInd g m (fun i : Fin m ↦ ξ (k + i.val) ω)
   have hae_Xk : ∀ k, AEStronglyMeasurable (Xk k) P := fun k ↦
     ((measurable_preInd hf k).comp_aemeasurable
-      (AEMeasurable.of_eval fun i ↦ hae_ξ i.1)).aestronglyMeasurable
+      (AEMeasurable.of_eval fun i ↦ hae_ξ i.val)).aestronglyMeasurable
   have hae_Ykm : ∀ k m, AEStronglyMeasurable (Ykm k m) P := fun k m ↦
     ((measurable_postInd hg m).comp_aemeasurable
-      (AEMeasurable.of_eval fun i ↦ hae_ξ (k + i.1))).aestronglyMeasurable
+      (AEMeasurable.of_eval fun i ↦ hae_ξ (k + i.val))).aestronglyMeasurable
   have hindep_XY : ∀ k m, IndepFun (Xk k) (Ykm k m) P := fun k m ↦
     (h_indep.indepFun_finset₀ (Finset.range k) (Finset.Ico k (k + m))
       (Finset.disjoint_left.mpr fun _ h1 h2 ↦ by
         have := Finset.mem_range.mp h1; have := (Finset.mem_Ico.mp h2).1; omega) hae_ξ).comp
       ((measurable_preInd hf k).comp (Measurable.of_eval fun (i : Fin k) ↦
-        measurable_pi_apply (⟨i.1, Finset.mem_range.mpr i.2⟩ : Finset.range k)))
+        measurable_pi_apply (⟨i.val, Finset.mem_range.mpr i.isLt⟩ : Finset.range k)))
       ((measurable_postInd hg m).comp (Measurable.of_eval fun (i : Fin m) ↦
-        measurable_pi_apply (⟨k + i.1, Finset.mem_Ico.mpr
-          ⟨Nat.le_add_right k _, Nat.add_lt_add_left i.2 k⟩⟩ : Finset.Ico k (k + m))))
+        measurable_pi_apply (⟨k + i.val, Finset.mem_Ico.mpr
+          ⟨Nat.le_add_right k _, Nat.add_lt_add_left i.isLt k⟩⟩ : Finset.Ico k (k + m))))
   have hY_shift : ∀ k m, ∫ ω, Ykm k m ω ∂P = ∫ ω, Ykm 0 m ω ∂P := fun k m ↦ by
-    have hid : IdentDistrib (fun ω (i : Fin m) ↦ ξ (k + i.1) ω)
-        (fun ω (i : Fin m) ↦ ξ (0 + i.1) ω) P P :=
-      IdentDistrib.pi (fun i ↦ (h_ident (k + i.1)).trans (h_ident (0 + i.1)).symm)
-        (h_indep.precomp (g := fun i : Fin m ↦ k + i.1) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
-        (h_indep.precomp (g := fun i : Fin m ↦ 0 + i.1) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
+    have hid : IdentDistrib (fun ω (i : Fin m) ↦ ξ (k + i.val) ω)
+        (fun ω (i : Fin m) ↦ ξ (0 + i.val) ω) P P :=
+      IdentDistrib.pi (fun i ↦ (h_ident (k + i.val)).trans (h_ident (0 + i.val)).symm)
+        (h_indep.precomp (g :=
+          fun i : Fin m ↦ k + i.val) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
+        (h_indep.precomp (g :=
+          fun i : Fin m ↦ 0 + i.val) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
     exact (hid.comp (measurable_postInd hg m)).integral_eq
   have habs_ind : ∀ {α : Type} {s : Set α} {u : α → ℝ} {C : ℝ} {x : α},
       0 ≤ C → |u x| ≤ C → |s.indicator u x| ≤ C := fun {α s u C x} hC hu ↦ by
@@ -798,7 +801,7 @@ private lemma discrete_wienerHopf_series_factor {Ω : Type*} [MeasurableSpace Ω
           simpa [Real.norm_eq_abs] using hC k ω)).abs (integrable_const C) (hC k)).trans (by simp))
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg hp.1.le k)]
       nlinarith [hi, pow_nonneg hp.1.le k]) ((summable_geometric_of_lt_one hp.1.le hp.2).mul_left C)
-  simp_rw [hterm, show ∀ m, ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.1 ω) ∂P = ∫ ω, Ykm 0 m ω ∂P from
+  simp_rw [hterm, show ∀ m, ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.val ω) ∂P = ∫ ω, Ykm 0 m ω ∂P from
     fun m ↦ by simp [Ykm]]
   rw [tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm (hsum_bd hae_Xk hXk_bd)
     (hsum_bd (hae_Ykm 0) (hYkm_bd 0))]
@@ -827,10 +830,10 @@ theorem discrete_wienerHopf_factorization {Ω : Type*} [MeasurableSpace Ω] {P :
     measurable_const h1b h1b
   simp only [mul_one, one_mul, integral_const, probReal_univ, smul_eq_mul] at hf1 h1g h11
   rw [tsum_geometric_of_lt_one hp.1.le hp.2] at h11; rw [hfg, hf1, h1g]
-  set Uf := ∑' k : ℕ, p ^ k * ∫ ω, preInd f k (fun i : Fin k ↦ ξ i.1 ω) ∂P
-  set Vg := ∑' m : ℕ, p ^ m * ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.1 ω) ∂P
-  set U1 := ∑' k : ℕ, p ^ k * ∫ ω, preInd (fun _ ↦ 1) k (fun i : Fin k ↦ ξ i.1 ω) ∂P
-  set V1 := ∑' m : ℕ, p ^ m * ∫ ω, postInd (fun _ ↦ 1) m (fun i : Fin m ↦ ξ i.1 ω) ∂P
+  set Uf := ∑' k : ℕ, p ^ k * ∫ ω, preInd f k (fun i : Fin k ↦ ξ i.val ω) ∂P
+  set Vg := ∑' m : ℕ, p ^ m * ∫ ω, postInd g m (fun i : Fin m ↦ ξ i.val ω) ∂P
+  set U1 := ∑' k : ℕ, p ^ k * ∫ ω, preInd (fun _ ↦ 1) k (fun i : Fin k ↦ ξ i.val ω) ∂P
+  set V1 := ∑' m : ℕ, p ^ m * ∫ ω, postInd (fun _ ↦ 1) m (fun i : Fin m ↦ ξ i.val ω) ∂P
   have hnorm : (1 - p) * (U1 * V1) = 1 := by rw [← h11, mul_inv_cancel₀ (sub_ne_zero.mpr hp.2.ne')]
   calc (1 - p) * (Uf * Vg) = ((1 - p) * (U1 * V1)) * ((1 - p) * (Uf * Vg)) := by rw [hnorm, one_mul]
     _ = ((1 - p) * (Uf * V1)) * ((1 - p) * (U1 * Vg)) := by ring

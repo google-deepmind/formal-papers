@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
+public import PaperLib.NumericalAnalysis.LinearAlgebra.IterativeRefinement.LeastSquaresPerturbation
 public import PaperLib.NumericalAnalysis.LinearAlgebra.NumericalRank
 public import PaperLib.NumericalAnalysis.PseudoinverseConditioning
 public import Mathlib.Algebra.Order.Star.Real
@@ -13,14 +14,16 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 This module develops Euclidean perturbation theory, range-projection error estimates, and backward
 perturbation analysis for real linear least-squares problems `min_x ‖A x - b‖_2` on
 `Matrix m n ℝ` and `EuclideanSpace ℝ m`, built on `Matrix.spectralNorm`, `Matrix.pinv`,
-`Matrix.pinvL2CondNumber` (`PaperLib.NumericalAnalysis.PseudoinverseConditioning`),
+`PaperLib.Matrix.rectCondNumber` (`Matrix.pinvL2CondNumber`),
 `Matrix.pinv_mul_self_eq_one_of_mulVec_injective`
 (`PaperLib.NumericalAnalysis.LinearAlgebra.NumericalRank`), and `Matrix.IsLeastSquaresSol`:
 
 1. **Pseudoinverse spectral condition number identities (`Matrix.pinvL2CondNumber`)**:
-   bridge to `Matrix.spectralNorm` (`pinvL2CondNumber_eq_spectralNorm_mul`), together with
+   bridge to `PaperLib.Matrix.rectCondNumber` and `Matrix.spectralNorm`
+   (`pinvL2CondNumber_eq_rectCondNumber`, `pinvL2CondNumber_eq_spectralNorm_mul`), together with
    transpose, pseudoinverse, nonzero-scalar, nonzero-matrix division, and identity-matrix
-   invariance identities complementing `PaperLib.NumericalAnalysis.PseudoinverseConditioning`.
+   invariance identities delegating to
+   `PaperLib.NumericalAnalysis.LinearAlgebra.IterativeRefinement.LeastSquaresPerturbation`.
 2. **Direct LSQR range-projection error and stopping criterion bounds**:
    the exact identity `A A⁺ b - A x_bar = (A⁺)ᵀ Aᵀ (b - A x_bar)`, operator-norm bound
    `‖A A⁺ b - A x_bar‖ ≤ ‖A⁺‖_2 ‖Aᵀ r_bar‖`, Pythagorean residual splitting
@@ -33,20 +36,22 @@ perturbation analysis for real linear least-squares problems `min_x ‖A x - b�
    when `⟪r_bar, A x_bar⟫_ℝ = 0`.
 4. **Full-column-rank least-squares perturbation bounds (`Δb = 0`)**:
    preservation of full column rank and the pseudoinverse norm bound
-   `‖(A + E)⁺‖_2 ≤ ‖A⁺‖_2 / (1 - κ_2^+(A) ε)` under `‖E‖_2 ≤ ε ‖A‖_2` and `κ_2^+(A) ε < 1`,
-   forward solution sensitivity bounds (both the `‖A⁺‖_2` form and the `κ_2^+(A) / ‖A‖_2` form,
-   plus the consistent `A x = b` specialization), and range-projector / residual perturbation
-   bounds `‖r - r_hat‖ ≤ min 1 (κ_2^+(A) ε / (1 - κ_2^+(A) ε)) ‖b‖ ≤ 2 κ_2^+(A) ε ‖b‖`.
-5. **Non-vacuity and sharpness witnesses**:
-   concrete `Fin 3 × Fin 2` witnesses with `κ_2^+(A) = 2`, nonzero residual, and nontrivial
-   perturbations for both forward sensitivity and LSQR stopping, together with a sharpness witness
-   showing that `κ_2^+(A) ε = 1` admits a rank-deficient perturbation `A + E`.
+   `‖(A + E)⁺‖_2 ≤ ‖A⁺‖_2 / (1 - κ_2^+(A) ε)` under `‖E‖_2 ≤ ε ‖A‖_2` and `κ_2^+(A) ε < 1`
+   (via `PaperLib.Matrix.mulVec_injective_add_and_l2_opNorm_pinv_le`), forward solution sensitivity
+   bounds (both the `‖A⁺‖_2` form and the `κ_2^+(A) / ‖A‖_2` form, plus the consistent `A x = b`
+   specialization), and range-projector / residual perturbation bounds
+   `‖r - r_hat‖ ≤ min 1 (κ_2^+(A) ε / (1 - κ_2^+(A) ε)) ‖b‖ ≤ 2 κ_2^+(A) ε ‖b‖`.
+5. **Sharpness witness on `Fin 3 × Fin 2`**:
+   concrete `Fin 3 × Fin 2` witness showing that `κ_2^+(A) ε = 1` admits a rank-deficient
+   perturbation `A + E` (alongside internal non-vacuity checks for forward sensitivity and LSQR
+   stopping).
 
 ## Main declarations
 
-- `Matrix.pinvL2CondNumber_eq_spectralNorm_mul`, `Matrix.pinvL2CondNumber_transpose`,
-  `Matrix.pinvL2CondNumber_pinv`, `Matrix.pinvL2CondNumber_smul_of_ne_zero`,
-  `Matrix.pinvL2CondNumber_div_spectralNorm_of_ne_zero`, `Matrix.pinvL2CondNumber_one`.
+- `Matrix.pinvL2CondNumber_eq_rectCondNumber`, `Matrix.pinvL2CondNumber_eq_spectralNorm_mul`,
+  `Matrix.pinvL2CondNumber_transpose`, `Matrix.pinvL2CondNumber_pinv`,
+  `Matrix.pinvL2CondNumber_smul_of_ne_zero`, `Matrix.pinvL2CondNumber_div_spectralNorm_of_ne_zero`,
+  `Matrix.pinvL2CondNumber_one`.
 - `Matrix.rangeProj_sub_eq_pinv_transpose_mul`, `Matrix.norm_rangeProj_sub_le`,
   `Matrix.norm_sq_residual_eq_add`, `Matrix.norm_rangeProj_sub_le_of_lsqr_stop`,
   `Matrix.norm_rangeProj_sub_le_three_mul`.
@@ -59,9 +64,12 @@ perturbation analysis for real linear least-squares problems `min_x ‖A x - b�
   `Matrix.spectralNorm_pinv_add_le`, `Matrix.norm_pinv_add_apply_sub_le`,
   `Matrix.norm_pinv_add_apply_sub_le_cond_div_spectralNorm`,
   `Matrix.norm_pinv_add_apply_sub_le_of_consistent`, `Matrix.norm_residual_add_sub_le`.
-- `Matrix.exists_ls_perturbation_witness_fin_three_two`,
-  `Matrix.exists_lsqr_stopping_witness_fin_three_two`,
-  `Matrix.exists_rank_deficient_at_cond_mul_eq_one_fin_three_two`.
+- `Matrix.exists_rank_deficient_at_cond_mul_eq_one_fin_three_two`.
+
+## References
+
+* Haibo Li, *The Joint Bidiagonalization of a Matrix Pair with Inaccurate Inner Iterations*,
+  arXiv:2303.06943 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,9 +81,6 @@ namespace Matrix
 /-! ### Private Euclidean and algebraic helpers -/
 
 section PrivateHelpers
-
-private lemma conjTranspose_eq_transpose_real {m n : Type*} (A : Matrix m n ℝ) : Aᴴ = Aᵀ := by
-  ext i j; simp [Matrix.conjTranspose_apply]
 
 private lemma mul_toEuclideanLin_apply {l m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
     [DecidableEq n] (A : Matrix l m ℝ) (B : Matrix m n ℝ) (x : EuclideanSpace ℝ n) :
@@ -90,12 +95,12 @@ private lemma inner_toEuclideanLin_transpose {m n : Type*} [Fintype m] [Decidabl
     [Fintype n] [DecidableEq n] (A : Matrix m n ℝ)
     (x : EuclideanSpace ℝ n) (y : EuclideanSpace ℝ m) :
     ⟪A.toEuclideanLin x, y⟫_ℝ = ⟪x, Aᵀ.toEuclideanLin y⟫_ℝ := by
-  rw [← conjTranspose_eq_transpose_real, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
+  rw [← conjTranspose_eq_transpose_of_trivial A, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
     LinearMap.adjoint_inner_right]
 
 private lemma mul_pinv_transpose {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℝ) :
     (A * A.pinv)ᵀ = A * A.pinv := by
-  rw [← conjTranspose_eq_transpose_real, (isHermitian_mul_pinv A).eq]
+  rw [← conjTranspose_eq_transpose_of_trivial (A * A.pinv), (isHermitian_mul_pinv A).eq]
 
 private lemma pinv_transpose_mul_transpose {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℝ) : A.pinvᵀ * Aᵀ = A * A.pinv := by
@@ -216,20 +221,6 @@ private lemma one_sub_sq_mul_le_of_sq_add_sq_le {a b ρ : ℝ} (hρ0 : 0 ≤ ρ)
       _ = (1 - r₀ ^ 2) * (ρ * ((1 - a) ^ 2 + b ^ 2)) := by ring
   exact le_of_mul_le_mul_left hmul h1r0_pos
 
-private lemma pinv_smul_of_ne_zero {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    (A : Matrix m n 𝕜) {c : 𝕜} (hc : c ≠ 0) : (c • A).pinv = c⁻¹ • A.pinv := by
-  refine pinv_eq_iff_isMoorePenroseInverse.mpr ?_
-  rw [isMoorePenroseInverse_iff]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-      smul_smul, smul_smul, mul_assoc, mul_inv_cancel₀ hc, mul_one, mul_pinv_mul_self]
-  · rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-      smul_smul, smul_smul, mul_assoc, inv_mul_cancel₀ hc, mul_one, pinv_mul_self_mul_pinv]
-  · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc, one_smul]
-    exact isHermitian_mul_pinv A
-  · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ hc, one_smul]
-    exact isHermitian_pinv_mul A
-
 end PrivateHelpers
 
 /-! ### 1. Pseudoinverse spectral condition number identities -/
@@ -240,20 +231,23 @@ open scoped Matrix.Norms.L2Operator
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
+/-- Bridge identifying `Matrix.pinvL2CondNumber` with the canonical rectangular condition number
+carrier `PaperLib.Matrix.rectCondNumber`. -/
+theorem pinvL2CondNumber_eq_rectCondNumber (A : Matrix m n 𝕜) :
+    A.pinvL2CondNumber = PaperLib.Matrix.rectCondNumber A := by
+  rw [pinvL2CondNumber_def, PaperLib.Matrix.rectCondNumber_def]
+
 /-- Taking the Moore–Penrose pseudoinverse preserves `Matrix.pinvL2CondNumber`. -/
 @[simp, grind =] theorem pinvL2CondNumber_pinv (A : Matrix m n 𝕜) :
     A.pinv.pinvL2CondNumber = A.pinvL2CondNumber := by
-  rw [pinvL2CondNumber_def, pinvL2CondNumber_def, pinv_pinv, mul_comm]
+  rw [pinvL2CondNumber_eq_rectCondNumber, pinvL2CondNumber_eq_rectCondNumber,
+    PaperLib.Matrix.rectCondNumber_pinv]
 
 /-- Scaling by any nonzero scalar preserves `Matrix.pinvL2CondNumber`. -/
 theorem pinvL2CondNumber_smul_of_ne_zero (A : Matrix m n 𝕜) {c : 𝕜} (hc : c ≠ 0) :
     (c • A).pinvL2CondNumber = A.pinvL2CondNumber := by
-  rw [pinvL2CondNumber_def, pinvL2CondNumber_def, pinv_smul_of_ne_zero A hc, norm_smul,
-    norm_smul, norm_inv]
-  have hcn : ‖c‖ ≠ 0 := norm_ne_zero_iff.mpr hc
-  calc ‖c‖ * ‖A‖ * (‖c‖⁻¹ * ‖A.pinv‖)
-      = (‖c‖ * ‖c‖⁻¹) * (‖A‖ * ‖A.pinv‖) := by ring
-    _ = ‖A‖ * ‖A.pinv‖ := by rw [mul_inv_cancel₀ hcn, one_mul]
+  rw [pinvL2CondNumber_eq_rectCondNumber, pinvL2CondNumber_eq_rectCondNumber,
+    PaperLib.Matrix.rectCondNumber_smul_of_ne_zero A hc]
 
 end PinvL2CondNumberGeneral
 
@@ -264,7 +258,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 /-- On a nonempty finite index type, the identity matrix has `pinvL2CondNumber = 1`. -/
 @[simp, grind =] theorem pinvL2CondNumber_one [Nonempty n] :
     (1 : Matrix n n 𝕜).pinvL2CondNumber = 1 := by
-  rw [pinvL2CondNumber_eq_l2CondNumber_of_isUnit isUnit_one, l2CondNumber_one]
+  rw [pinvL2CondNumber_eq_rectCondNumber, PaperLib.Matrix.rectCondNumber_one]
 
 end PinvL2CondNumberGeneralSquare
 
@@ -280,7 +274,8 @@ theorem pinvL2CondNumber_eq_spectralNorm_mul (A : Matrix m n ℝ) :
 /-- Transposition of a real matrix preserves `Matrix.pinvL2CondNumber`. -/
 @[simp, grind =] theorem pinvL2CondNumber_transpose (A : Matrix m n ℝ) :
     Aᵀ.pinvL2CondNumber = A.pinvL2CondNumber := by
-  rw [← conjTranspose_eq_transpose_real, pinvL2CondNumber_conjTranspose]
+  rw [pinvL2CondNumber_eq_rectCondNumber, pinvL2CondNumber_eq_rectCondNumber,
+    PaperLib.Matrix.rectCondNumber_transpose]
 
 /-- For any nonzero real matrix `A`,
 `A.pinvL2CondNumber / spectralNorm A = spectralNorm A.pinv`. -/
@@ -529,7 +524,7 @@ theorem isLeastSquaresSol_add_lsqrBackwardPerturb (A : Matrix m n ℝ)
   classical
   set E := A.lsqrBackwardPerturb b x_bar
   set r_bar := b - A.toEuclideanLin x_bar
-  rw [isLeastSquaresSol_iff_normal_eq, conjTranspose_eq_transpose_real]
+  rw [isLeastSquaresSol_iff_normal_eq, conjTranspose_eq_transpose_of_trivial (A + E)]
   have hEx : ∃ c : ℝ, E.toEuclideanLin x_bar = c • r_bar := by
     by_cases hr : r_bar = 0
     · refine ⟨0, ?_⟩
@@ -592,38 +587,13 @@ section LeastSquaresPerturbationBounds
 
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-private lemma coercivity_add_of_mulVec_injective {A E : Matrix m n ℝ}
-    (hA : Function.Injective A.mulVec) {ε : ℝ}
-    (hE : spectralNorm E ≤ ε * spectralNorm A) (x : EuclideanSpace ℝ n) :
-    (1 - A.pinvL2CondNumber * ε) * ‖x‖ ≤ spectralNorm A.pinv * ‖(A + E).toEuclideanLin x‖ := by
-  have hleft : A.pinv * A = 1 := pinv_mul_self_eq_one_of_mulVec_injective hA
-  have hx_eq : x = A.pinv.toEuclideanLin ((A + E).toEuclideanLin x) -
-      A.pinv.toEuclideanLin (E.toEuclideanLin x) := by
-    rw [← map_sub, map_add, LinearMap.add_apply, add_sub_cancel_right, ← mul_toEuclideanLin_apply,
-      hleft, one_toEuclideanLin_apply]
-  have htri : ‖x‖ ≤ spectralNorm A.pinv * ‖(A + E).toEuclideanLin x‖ +
-      spectralNorm A.pinv * (spectralNorm E * ‖x‖) := by
-    calc ‖x‖
-        = ‖A.pinv.toEuclideanLin ((A + E).toEuclideanLin x) -
-            A.pinv.toEuclideanLin (E.toEuclideanLin x)‖ := congrArg norm hx_eq
-      _ ≤ ‖A.pinv.toEuclideanLin ((A + E).toEuclideanLin x)‖ +
-            ‖A.pinv.toEuclideanLin (E.toEuclideanLin x)‖ := norm_sub_le _ _
-      _ ≤ spectralNorm A.pinv * ‖(A + E).toEuclideanLin x‖ +
-            spectralNorm A.pinv * ‖E.toEuclideanLin x‖ :=
-            add_le_add (norm_toEuclideanLin_le_spectralNorm _ _)
-              (norm_toEuclideanLin_le_spectralNorm _ _)
-      _ ≤ spectralNorm A.pinv * ‖(A + E).toEuclideanLin x‖ +
-            spectralNorm A.pinv * (spectralNorm E * ‖x‖) :=
-            add_le_add le_rfl (mul_le_mul_of_nonneg_left (norm_toEuclideanLin_le_spectralNorm E x)
-              (spectralNorm_nonneg A.pinv))
-  have hprod : spectralNorm A.pinv * (spectralNorm E * ‖x‖) ≤ (A.pinvL2CondNumber * ε) * ‖x‖ := by
-    calc spectralNorm A.pinv * (spectralNorm E * ‖x‖)
-        ≤ spectralNorm A.pinv * ((ε * spectralNorm A) * ‖x‖) :=
-            mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_right hE (norm_nonneg x)) (spectralNorm_nonneg A.pinv)
-      _ = (A.pinvL2CondNumber * ε) * ‖x‖ := by
-            rw [pinvL2CondNumber_eq_spectralNorm_mul]; ring
-  linarith
+private lemma l2_opNorm_pinv_mul_le_of_spectralNorm_le {A E : Matrix m n ℝ} {ε : ℝ}
+    (hE : spectralNorm E ≤ ε * spectralNorm A) :
+    (open scoped Matrix.Norms.L2Operator in ‖A.pinv‖ * ‖E‖) ≤ A.pinvL2CondNumber * ε := by
+  open scoped Matrix.Norms.L2Operator in
+  calc ‖A.pinv‖ * ‖E‖ ≤ ‖A.pinv‖ * (ε * ‖A‖) :=
+        mul_le_mul_of_nonneg_left hE (norm_nonneg A.pinv)
+    _ = A.pinvL2CondNumber * ε := by rw [pinvL2CondNumber_def]; ring
 
 /-- **Full-column-rank stability under normwise perturbation**: if `A.mulVec` is injective,
 `spectralNorm E ≤ ε * spectralNorm A`, and `A.pinvL2CondNumber * ε < 1`, then `(A + E).mulVec` is
@@ -631,21 +601,9 @@ injective. -/
 theorem mulVec_injective_add_of_pinvL2CondNumber_mul_lt_one {A E : Matrix m n ℝ}
     (hA : Function.Injective A.mulVec) {ε : ℝ}
     (hE : spectralNorm E ≤ ε * spectralNorm A) (hκ : A.pinvL2CondNumber * ε < 1) :
-    Function.Injective (A + E).mulVec := by
-  intro u v huv
-  let x : EuclideanSpace ℝ n := WithLp.toLp 2 (u - v)
-  have hzero : (A + E).toEuclideanLin x = 0 := by
-    ext i
-    have hi := congrFun huv i
-    change ((A + E) *ᵥ (u - v)) i = 0
-    rw [mulVec_sub, Pi.sub_apply, hi, sub_self]
-  have hcoerc := coercivity_add_of_mulVec_injective hA hE x
-  rw [hzero, norm_zero, mul_zero] at hcoerc
-  have hx0 : ‖x‖ = 0 := le_antisymm (nonpos_of_mul_nonpos_right hcoerc (sub_pos.mpr hκ))
-    (norm_nonneg x)
-  have hx_eq : x = 0 := norm_eq_zero.mp hx0
-  ext j
-  exact sub_eq_zero.mp (congrArg (fun w : EuclideanSpace ℝ n ↦ w.ofLp j) hx_eq)
+    Function.Injective (A + E).mulVec :=
+  (PaperLib.Matrix.mulVec_injective_add_and_l2_opNorm_pinv_le hA
+    ((l2_opNorm_pinv_mul_le_of_spectralNorm_le hE).trans_lt hκ)).1
 
 /-- Under full column rank of `A`, `spectralNorm E ≤ ε * spectralNorm A`, and
 `A.pinvL2CondNumber * ε < 1`, the perturbed matrix satisfies `(A + E).rank = Fintype.card n`. -/
@@ -671,18 +629,11 @@ theorem pinv_add_mul_self_eq_one_of_pinvL2CondNumber_mul_lt_one {A E : Matrix m 
 theorem spectralNorm_pinv_add_le {A E : Matrix m n ℝ} (hA : Function.Injective A.mulVec) {ε : ℝ}
     (hE : spectralNorm E ≤ ε * spectralNorm A) (hκ : A.pinvL2CondNumber * ε < 1) :
     spectralNorm (A + E).pinv ≤ spectralNorm A.pinv / (1 - A.pinvL2CondNumber * ε) := by
-  have h1κ_pos : 0 < 1 - A.pinvL2CondNumber * ε := sub_pos.mpr hκ
-  refine (spectralNorm_le_iff (div_nonneg (spectralNorm_nonneg A.pinv) h1κ_pos.le)).mpr fun w ↦ ?_
-  let x : EuclideanSpace ℝ n := (A + E).pinv.toEuclideanLin w
-  have hcoerc := coercivity_add_of_mulVec_injective hA hE x
-  have hproj : ‖(A + E).toEuclideanLin x‖ ≤ ‖w‖ := by
-    dsimp only [x]
-    rw [← mul_toEuclideanLin_apply]
-    exact norm_mul_pinv_toEuclideanLin_le (A + E) w
-  have hle : (1 - A.pinvL2CondNumber * ε) * ‖x‖ ≤ spectralNorm A.pinv * ‖w‖ :=
-    hcoerc.trans (mul_le_mul_of_nonneg_left hproj (spectralNorm_nonneg A.pinv))
-  rw [div_mul_eq_mul_div, le_div_iff₀ h1κ_pos]
-  linarith
+  open scoped Matrix.Norms.L2Operator in
+  have hle : ‖A.pinv‖ * ‖E‖ ≤ A.pinvL2CondNumber * ε :=
+    l2_opNorm_pinv_mul_le_of_spectralNorm_le hE
+  exact (PaperLib.Matrix.mulVec_injective_add_and_l2_opNorm_pinv_le hA (hle.trans_lt hκ)).2.trans
+    (div_le_div_of_nonneg_left (norm_nonneg A.pinv) (sub_pos.mpr hκ) (sub_le_sub_left hle 1))
 
 /-- **Refined residual-forcing perturbation bound**: under full column rank of `A`, `0 ≤ ε`,
 `spectralNorm E ≤ ε * spectralNorm A`, and `A.pinvL2CondNumber * ε < 1`, the residual forcing term
@@ -1201,12 +1152,12 @@ private lemma pinvL2CondNumber_witnessA : witnessA.pinvL2CondNumber = 2 := by
   rw [pinvL2CondNumber_eq_spectralNorm_mul, spectralNorm_witnessA, spectralNorm_witnessA_pinv,
     mul_one]
 
-/-- **Non-vacuity witness for full-column-rank least-squares perturbation on `Fin 3 × Fin 2`**:
+/- **Non-vacuity witness for full-column-rank least-squares perturbation on `Fin 3 × Fin 2`**:
 there exist `A, E : Matrix (Fin 3) (Fin 2) ℝ`, `b : EuclideanSpace ℝ (Fin 3)`, and `ε ≥ 0` with
 `A.rank = 2`, `A.pinvL2CondNumber = 2`, nonzero optimal residual `r ≠ 0`, nonzero perturbation
 `E ≠ 0` satisfying `spectralNorm E ≤ ε * spectralNorm A` and `A.pinvL2CondNumber * ε < 1`, such
 that `(A + E).rank = 2` and both the least-squares solution and optimal residual strictly change. -/
-theorem exists_ls_perturbation_witness_fin_three_two :
+example :
     ∃ (A E : Matrix (Fin 3) (Fin 2) ℝ) (b : EuclideanSpace ℝ (Fin 3)) (ε : ℝ),
       Function.Injective A.mulVec ∧ A.rank = 2 ∧ A.pinvL2CondNumber = 2 ∧
       b - A.toEuclideanLin (A.pinv.toEuclideanLin b) ≠ 0 ∧
@@ -1253,7 +1204,8 @@ theorem exists_ls_perturbation_witness_fin_three_two :
     intro heq
     have hsol : (witnessA + E).IsLeastSquaresSol b (witnessA.pinv.toEuclideanLin b) := by
       rw [heq]; exact isLeastSquaresSol_pinv (witnessA + E) b
-    rw [isLeastSquaresSol_iff_normal_mulVec, conjTranspose_eq_transpose_real, hx_eq] at hsol
+    rw [isLeastSquaresSol_iff_normal_mulVec, conjTranspose_eq_transpose_of_trivial (witnessA + E),
+      hx_eq] at hsol
     have h1 := congrFun hsol 1
     simp [witnessA, E, b, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
       Fin.sum_univ_three] at h1
@@ -1280,12 +1232,12 @@ theorem exists_ls_perturbation_witness_fin_three_two :
   exact ⟨witnessA, E, b, 1 / 4, witnessA_mulVec_injective, hArank, pinvL2CondNumber_witnessA,
     hr_ne, hE_ne, by norm_num, hE_norm, hκ, hAE_inj, hAE_rank, hx_ne, hr_chg⟩
 
-/-- **Non-vacuity witness for LSQR stopping bounds and Paige–Saunders backward perturbation on
+/- **Non-vacuity witness for LSQR stopping bounds and Paige–Saunders backward perturbation on
 `Fin 3 × Fin 2`**: there exist `A : Matrix (Fin 3) (Fin 2) ℝ`, `b`, `x_bar`, and `τ ≥ 0` with
 `A.pinvL2CondNumber = 2`, `A.pinvL2CondNumber * τ < 1`, nonzero residual `r_bar ≠ 0`, nonzero
 range-projection error `(A * A.pinv) b ≠ A x_bar`, satisfying the relative normal-equation stopping
 criterion with nonzero backward perturbation `A.lsqrBackwardPerturb b x_bar ≠ 0`. -/
-theorem exists_lsqr_stopping_witness_fin_three_two :
+example :
     ∃ (A : Matrix (Fin 3) (Fin 2) ℝ) (b : EuclideanSpace ℝ (Fin 3))
       (x_bar : EuclideanSpace ℝ (Fin 2)) (τ : ℝ),
       A.pinvL2CondNumber = 2 ∧ 0 ≤ τ ∧ A.pinvL2CondNumber * τ < 1 ∧

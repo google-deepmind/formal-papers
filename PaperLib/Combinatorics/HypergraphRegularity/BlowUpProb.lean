@@ -397,14 +397,14 @@ theorem expVal_badEvent_lt_half {M x : ℕ}
     let extW (g : ∀ u : X, β) : β → β := fun u ↦ if h : u ∈ X then g ⟨u, h⟩ else u
     let term (g : ∀ u : X, β) : EmbedState α β → ℝ :=
       stateInd fun τ ↦ ∀ u ∈ X, cfg.isBadWitness τ F u (extW g u)
-    let piSet := Fintype.piFinset (fun u : X ↦ H.neighborFinset u.1)
+    let piSet := Fintype.piFinset (fun u : X ↦ H.neighborFinset u.val)
     have hpt : ∀ τ, stateInd (pairBad F X) τ ≤ ∑ g ∈ piSet, term g τ := by
       intro τ
       by_cases hp : pairBad F X τ
       · rw [stateInd_of_pos hp]
         rcases hp with ⟨w, hw, hwbad⟩
-        let g0 : ∀ u : X, β := fun u ↦ w u.1
-        have hg0 : g0 ∈ piSet := Fintype.mem_piFinset.2 fun u ↦ hw u.1 u.2
+        let g0 : ∀ u : X, β := fun u ↦ w u.val
+        have hg0 : g0 ∈ piSet := Fintype.mem_piFinset.2 fun u ↦ hw u.val u.property
         have hterm1 : term g0 τ = 1 := by
           refine stateInd_of_pos fun u hu ↦ ?_
           have heq : extW g0 u = w u := by simp [extW, hu, g0]
@@ -427,8 +427,8 @@ theorem expVal_badEvent_lt_half {M x : ℕ}
       have h1 : #piSet ≤ cfg.Δ ^ x := by
         rw [Fintype.card_piFinset]
         calc
-          ∏ u : X, #(H.neighborFinset u.1) ≤ ∏ _u : X, cfg.Δ :=
-            prod_le_prod fun u _ ↦ cfg.hΔ u.1
+          ∏ u : X, #(H.neighborFinset u.val) ≤ ∏ _u : X, cfg.Δ :=
+            prod_le_prod fun u _ ↦ cfg.hΔ u.val
           _ = cfg.Δ ^ Fintype.card X := by rw [prod_const, card_univ]
           _ = cfg.Δ ^ x := by rw [Fintype.card_coe, hXcard]
       exact_mod_cast h1

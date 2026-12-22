@@ -45,6 +45,12 @@ $\Lambda_{k+1} - \Lambda_k \ge c > 0$:
   `Complex.differentiable_muntzZeroProduct`, `Complex.muntzZeroProduct_apply_of_ne`
 * `Complex.norm_muntzZeroProduct_le`, `Complex.norm_muntzZeroProduct_self_pos`,
   `Complex.norm_muntzZeroProduct_self_ge`
+
+## References
+
+* Elias Zikkos, Gajath Gunatillake, *Hereditary completeness of Exponential systems
+  $\{e^{\lambda_n t}\}_{n=1}^{\infty}$ in their closed span in $L^2 (a, b)$ and Spectral
+  Synthesis*, arXiv:2401.01132 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,7 +304,7 @@ theorem norm_muntzZeroProduct_le {Λ : ℕ → ℝ} (hpos : ∀ k : ℕ, 0 < Λ 
         (g := fun k : ℕ ↦ 1 + (t k / δ) ^ 2)
         (fun _ _ ↦ zero_le_one) fun k _ ↦ le_add_of_nonneg_right (sq_nonneg (t k / δ))
     have hexp_N₀ : (Real.exp (δ * |w.re|)) ^ N₀ ≤ Real.exp ((α / 2) * |w.re|) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hN₀K : (N₀ : ℝ) * δ ≤ α / 2 := by
         dsimp only [δ]
@@ -407,7 +413,7 @@ private lemma prod_div_factorial_ge_exp {c L δ : ℝ} (hc : 0 < c) (hL : 0 < L)
         rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos (a : ℝ))]
         linarith
       have hpow_exp : (Real.exp (-1)) ^ a = Real.exp (-(a : ℝ)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       calc r ^ a = (c / (4 * L)) ^ a * ((a : ℝ) ^ a * (Real.exp (-1)) ^ a) := by
               rw [← mul_pow, ← mul_pow]
               congr 1

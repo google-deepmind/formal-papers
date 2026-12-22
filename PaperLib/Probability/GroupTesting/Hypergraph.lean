@@ -46,6 +46,11 @@ mass function $\mathcal{D}$ on the hyperedges of a finite hypergraph over a vert
 - `ProbabilityTheory.noisyOutcomePMF`, `ProbabilityTheory.noisyExpectedCost`,
   `ProbabilityTheory.noisySuccessProb`
 - `ProbabilityTheory.indepInfectionPMF`, `ProbabilityTheory.communityInfectionPMF`
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

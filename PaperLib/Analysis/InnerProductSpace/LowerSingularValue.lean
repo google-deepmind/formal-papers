@@ -42,6 +42,11 @@ this module defines the ascending (lower) variational singular values
   `ContinuousLinearMap.lowerSingularValue_eq_zero_of_lt_finrank_ker`,
   `ContinuousLinearMap.lowerSingularValue_pos_of_coercive_on_orthogonal`,
   `ContinuousLinearMap.abs_norm_sq_sub_norm_sq_le`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ private lemma exists_mem_ne_zero_of_finrank_lt_add {V W : Submodule 𝕜 E}
   have hsup : Module.finrank 𝕜 ↥(V ⊔ W) ≤ Module.finrank 𝕜 E := Submodule.finrank_le (V ⊔ W)
   have hinf_pos : 0 < Module.finrank 𝕜 ↥(V ⊓ W) := by omega
   obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hinf_pos
-  exact ⟨x.1, x.2, fun h0 ↦ hx (Subtype.ext h0)⟩
+  exact ⟨x.val, x.property, fun h0 ↦ hx (Subtype.ext h0)⟩
 
 /-- On a finite-dimensional inner product space `E`, `T.lowerSingularValue r` equals the
 descending singular value `(T : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1 - r)` whenever
@@ -130,21 +135,21 @@ theorem lowerSingularValue_finiteDim [FiniteDimensional 𝕜 E] [FiniteDimension
   let Wbot : Submodule 𝕜 E := b.spanIndices (sBot : Set (Fin M))
   have hsTop_card : sTop.card = r + 1 := by
     have hbij :
-        sTop = Finset.image (fun j : Fin (r + 1) ↦ ⟨k + j.1, by omega⟩) Finset.univ := by
+        sTop = Finset.image (fun j : Fin (r + 1) ↦ ⟨k + j.val, by omega⟩) Finset.univ := by
       ext i; simp only [sTop, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       constructor
       · intro hi
-        refine ⟨⟨i.1 - k, by omega⟩, Fin.ext ?_⟩
+        refine ⟨⟨i.val - k, by omega⟩, Fin.ext ?_⟩
         dsimp only; omega
       · rintro ⟨j, rfl⟩; dsimp only; omega
     rw [hbij, Finset.card_image_of_injective _ fun j₁ j₂ h ↦ by
       have := congrArg Fin.val h; exact Fin.ext (by dsimp at this; omega), Finset.card_fin]
   have hsBot_card : sBot.card = k + 1 := by
-    have hbij : sBot = Finset.image (fun j : Fin (k + 1) ↦ ⟨j.1, by omega⟩) Finset.univ := by
+    have hbij : sBot = Finset.image (fun j : Fin (k + 1) ↦ ⟨j.val, by omega⟩) Finset.univ := by
       ext i; simp only [sBot, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       constructor
-      · intro hi; exact ⟨⟨i.1, by omega⟩, Fin.ext rfl⟩
-      · rintro ⟨j, rfl⟩; exact Nat.le_of_lt_succ j.2
+      · intro hi; exact ⟨⟨i.val, by omega⟩, Fin.ext rfl⟩
+      · rintro ⟨j, rfl⟩; exact Nat.le_of_lt_succ j.isLt
     rw [hbij, Finset.card_image_of_injective _ fun j₁ j₂ h ↦ by
       have := congrArg Fin.val h; exact Fin.ext this, Finset.card_fin]
   have hVtop_dim : Module.finrank 𝕜 Vtop = r + 1 := by
@@ -184,9 +189,9 @@ theorem lowerSingularValue_eq_zero_of_lt_finrank_ker (T : E →L[𝕜] F) {r : �
     lowerSingularValue T r = 0 := by
   refine le_antisymm ?_ (lowerSingularValue_nonneg T r)
   let b := Module.finBasis 𝕜 T.ker
-  let e : Fin (r + 1) → E := fun i ↦ (b ⟨i.1, i.2.trans_le hr⟩).1
+  let e : Fin (r + 1) → E := fun i ↦ (b ⟨i.val, i.isLt.trans_le hr⟩).val
   have he_li : LinearIndependent 𝕜 e := by
-    have hsub : LinearIndependent 𝕜 fun i : Fin (r + 1) ↦ b ⟨i.1, i.2.trans_le hr⟩ :=
+    have hsub : LinearIndependent 𝕜 fun i : Fin (r + 1) ↦ b ⟨i.val, i.isLt.trans_le hr⟩ :=
       b.linearIndependent.comp _ fun i j h ↦ Fin.ext (by
         have := congrArg Fin.val h; exact this)
     exact hsub.map' T.ker.subtype (Submodule.ker_subtype T.ker)
@@ -195,7 +200,7 @@ theorem lowerSingularValue_eq_zero_of_lt_finrank_ker (T : E →L[𝕜] F) {r : �
   have hV_dim : Module.finrank 𝕜 V = r + 1 := by
     rw [finrank_span_eq_card he_li, Fintype.card_fin]
   have hV_ker : V ≤ T.ker := Submodule.span_le.mpr <| by
-    rintro _ ⟨i, rfl⟩; exact (b ⟨i.1, i.2.trans_le hr⟩).2
+    rintro _ ⟨i, rfl⟩; exact (b ⟨i.val, i.isLt.trans_le hr⟩).property
   exact lowerSingularValue_le_of_exists T le_rfl hV_fin hV_dim fun x hx ↦ by
     have hx0 : T x = 0 := LinearMap.mem_ker.mp (hV_ker hx)
     simp [hx0]
@@ -221,11 +226,11 @@ theorem lowerSingularValue_pos_of_coercive_on_orthogonal [CompleteSpace E] (T : 
     intro x hx
     by_contra hxne
     exact h x hxne (LinearMap.mem_ker.mp hx)
-  have hx_orth : x.1 ∈ (T.ker : Submodule 𝕜 E)ᗮ :=
+  have hx_orth : x.val ∈ (T.ker : Submodule 𝕜 E)ᗮ :=
     (Submodule.orthogonalProjectionOnto_eq_zero_iff (K := T.ker)).mp hpx
-  have hx1_ne : x.1 ≠ 0 := fun h0 ↦ hx0 (Subtype.ext h0)
-  have hnorm_pos : 0 < ‖x.1‖ := norm_pos_iff.mpr hx1_ne
-  exact le_of_mul_le_mul_right ((hc₀ x.1 hx_orth).trans (hb x.1 x.2)) hnorm_pos
+  have hx1_ne : x.val ≠ 0 := fun h0 ↦ hx0 (Subtype.ext h0)
+  have hnorm_pos : 0 < ‖x.val‖ := norm_pos_iff.mpr hx1_ne
+  exact le_of_mul_le_mul_right ((hc₀ x.val hx_orth).trans (hb x.val x.property)) hnorm_pos
 
 end LowerSingularValue
 

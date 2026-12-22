@@ -1,11 +1,13 @@
 module
 
 public import PaperLib.Analysis.ODE.Observability
+public import PaperLib.Probability.Distributions.PhaseType.Absorption
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Probability.Distributions.Exponential
 
 import PaperLib.Analysis.Matrix.HurwitzLyapunov
 import PaperLib.Analysis.ODE.RouthHurwitz
+import PaperLib.LinearAlgebra.Matrix.Metzler
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -25,13 +27,14 @@ times of finite-state continuous-time Markov chains (Cox 1955; Neuts 1981; Asmus
 Bladt and Nielsen 2017).
 
 This module develops the general, standardized, and phase-type representation hierarchy on arbitrary
-finite index types, establishes Hurwitz resolvent stability and exact matrix-resolvent Laplace
-transforms `(θ • 1 - T)⁻¹`, proves Cramer–adjugate rationality of the Laplace–Stieltjes transform,
-establishes similarity and reindexing invariance together with similarity standardization, proves
-strict positivity of every phase-type density on `(0, ∞)`, and constructs an explicit standardized
-order-3 oscillatory matrix-exponential law whose density `(5 / 3) * e ^ (-x) * cos² x` vanishes at
-`x = π / 2`, certifying strict inclusion of the phase-type class inside the matrix-exponential class
-across all finite state spaces.
+finite index types layered over the canonical phase-type absorption carriers in
+`PaperLib.Probability.Distributions.PhaseType.Absorption`: it establishes Hurwitz resolvent
+stability and exact matrix-resolvent Laplace transforms `(θ • 1 - T)⁻¹`, proves Cramer–adjugate
+rationality of the Laplace–Stieltjes transform, establishes similarity and reindexing invariance
+together with similarity standardization, proves strict positivity of every phase-type density on
+`(0, ∞)`, and constructs an explicit standardized order-3 oscillatory matrix-exponential law whose
+density `(5 / 3) * e ^ (-x) * cos² x` vanishes at `x = π / 2`, certifying strict inclusion of the
+phase-type class inside the matrix-exponential class across all finite state spaces.
 
 ## Main declarations
 
@@ -39,8 +42,7 @@ across all finite state spaces.
   `ProbabilityTheory.matrixExpMeasure`, `ProbabilityTheory.matrixExpLST`: Lebesgue density,
   survival function, Borel measure on `ℝ`, and matrix-resolvent Laplace–Stieltjes transform.
 * `Matrix.IsHurwitzStable.isHurwitzStable_sub_smul_one`,
-  `Matrix.IsHurwitzStable.isUnit_smul_one_sub`,
-  `Matrix.IsHurwitzStable.det_smul_one_sub_ne_zero`,
+  `Matrix.IsHurwitzStable.isUnit_smul_one_sub`, `Matrix.IsHurwitzStable.det_smul_one_sub_ne_zero`,
   `Matrix.isHurwitzStable_conj_inv_iff`: Hurwitz stability of shifted matrices `T - θ • 1` for
   `θ ≥ 0`, invertibility of `θ • 1 - T`, and similarity invariance of Hurwitz stability.
 * `ProbabilityTheory.IsMatrixExponentialRep`,
@@ -70,39 +72,41 @@ across all finite state spaces.
 
 Following M. Bladt and B. F. Nielsen, *Matrix-Exponential Distributions in Applied Probability*,
 Springer, 2017; D. R. Cox, 1955; M. F. Neuts, *Matrix-Geometric Solutions in Stochastic Models*,
-1981; S. Asmussen and M. Bladt, 1996:
-* `\label{sec:dist-matrix-exponential}`: module overview.
-* `\label{def:dist-me-carriers}`: `matrixExpDensity`, `matrixExpSurvival`, `matrixExpMeasure`,
+1981; S. Asmussen and M. Bladt, 1996.
+* module overview.
+* `matrixExpDensity`, `matrixExpSurvival`, `matrixExpMeasure`,
   `matrixExpLST`, `continuousOn_matrixExpDensity_Ioi`, `ae_pos_matrixExpMeasure`,
   `instNullSingletonClassMatrixExpMeasure`, `matrixExpMeasure_singleton`.
-* `\label{def:dist-me-representations}`: `IsMatrixExponentialRep`,
+* `IsMatrixExponentialRep`,
   `IsStandardizedMatrixExponentialRep`, `IsSubgenerator`, `IsPhaseTypeRep`.
-* `\label{thm:dist-me-hierarchy}`: `integral_Ioi_matrixExpDensity_standardized`,
+* `integral_Ioi_matrixExpDensity_standardized`,
   `IsStandardizedMatrixExponentialRep.isMatrixExponentialRep`,
   `IsMatrixExponentialRep.isProbabilityMeasure`,
   `IsStandardizedMatrixExponentialRep.measureReal_Ioi_matrixExpMeasure`,
   `IsSubgenerator.exp_smul_apply_nonneg`,
   `IsPhaseTypeRep.isStandardizedMatrixExponentialRep`, `IsPhaseTypeRep.density_pos_of_pos`.
-* `\label{thm:dist-me-laplace-rational}`: `Matrix.IsHurwitzStable.isHurwitzStable_sub_smul_one`,
+* `Matrix.IsHurwitzStable.isHurwitzStable_sub_smul_one`,
   `Matrix.IsHurwitzStable.isUnit_smul_one_sub`, `Matrix.IsHurwitzStable.det_smul_one_sub_ne_zero`,
   `integrableOn_exp_neg_mul_matrixExp_Ioi`, `integral_Ioi_exp_neg_mul_matrixExp`,
   `IsMatrixExponentialRep.integral_exp_neg_mul_matrixExpMeasure`,
   `IsMatrixExponentialRep.matrixExpLST_zero`, `matrixExpLSTNumer`,
   `degree_matrixExpLSTNumer_lt_charpoly`, `eq_zero_or_natDegree_matrixExpLSTNumer_lt`,
   `matrixExpLST_eq_eval_div_charpoly`, `exists_polynomial_matrixExpLST`.
-* `\label{thm:dist-me-similarity}`: `Matrix.isHurwitzStable_conj_inv_iff`,
+* `Matrix.isHurwitzStable_conj_inv_iff`,
   `matrixExpDensity_conj_inv`, `matrixExpMeasure_conj_inv`, `matrixExpLST_conj_inv`,
   `isMatrixExponentialRep_conj_inv_iff`,
   `IsMatrixExponentialRep.isStandardizedMatrixExponentialRep_conj_inv`,
   `matrixExpDensity_reindex`, `matrixExpLST_reindex`, `isMatrixExponentialRep_reindex_iff`,
   `isPhaseTypeRep_reindex_iff`.
-* `\label{thm:dist-me-witnesses}`: `expRepAlpha`, `expRepMatrix`, `isPhaseTypeRep_expRep`,
+* `expRepAlpha`, `expRepMatrix`, `isPhaseTypeRep_expRep`,
   `matrixExpMeasure_expRep`, `matrixExpLST_expRep`, `cosineSqAlpha`, `cosineSqMatrix`,
   `isHurwitzStable_cosineSqMatrix`, `matrixExpDensity_cosineSq_of_pos`,
   `matrixExpDensity_cosineSq_pi_div_two`, `isStandardizedMatrixExponentialRep_cosineSq`,
-  `not_exists_isPhaseTypeRep_eq_density_cosineSq`,
-  `not_exists_isPhaseTypeRep_eq_measure_cosineSq`,
+  `not_exists_isPhaseTypeRep_eq_density_cosineSq`, `not_exists_isPhaseTypeRep_eq_measure_cosineSq`,
   `not_isMatrixExponentialRep_of_not_hurwitz`, `not_isMatrixExponentialRep_one_fin_one`.
+* Osvaldo Angtuncio Hernández, Oscar Peralta, *Matrix Representations for Scale Functions of
+  Spectrally Negative Lévy Processes with Rational Jumps*, arXiv:2604.08889 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,16 +126,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 stability. -/
 theorem IsHurwitzStable.isHurwitzStable_sub_smul_one {T : Matrix ι ι ℝ} (hT : T.IsHurwitzStable)
     {θ : ℝ} (hθ : 0 ≤ θ) : (T - θ • (1 : Matrix ι ι ℝ)).IsHurwitzStable := by
-  rw [isHurwitzStable_iff_forall_eigenvector] at hT ⊢
-  intro z v hv hmv
+  rw [isHurwitzStable_iff_forall_eigenvector] at hT ⊢; intro z v hv hmv
   have hmap : (T - θ • (1 : Matrix ι ι ℝ)).map (algebraMap ℝ ℂ) =
       T.map (algebraMap ℝ ℂ) - (θ : ℂ) • (1 : Matrix ι ι ℂ) := by
     ext i j; by_cases hij : i = j <;> simp [hij]
   rw [hmap, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_iff_eq_add,
     ← add_smul] at hmv
   have hre : (z + (θ : ℂ)).re < 0 := hT (z + (θ : ℂ)) v hv hmv
-  simp only [Complex.add_re, Complex.ofReal_re] at hre
-  linarith
+  simp only [Complex.add_re, Complex.ofReal_re] at hre; linarith
 
 /-- For any Hurwitz-stable matrix `T` and `θ ≥ 0`, `θ • 1 - T` is a unit in `Matrix ι ι ℝ`. -/
 theorem IsHurwitzStable.isUnit_smul_one_sub {T : Matrix ι ι ℝ} (hT : T.IsHurwitzStable)
@@ -168,41 +170,34 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 associated with parameters `(α, T, t)` on a finite index type `ι`. -/
 noncomputable def matrixExpDensity (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) (x : ℝ) : ℝ :=
   if 0 < x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t) else 0
-
 theorem matrixExpDensity_def (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpDensity α T t =
       fun x ↦ if 0 < x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t) else 0 := by rfl
-
 @[simp, grind =]
 theorem matrixExpDensity_apply (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) (x : ℝ) :
     matrixExpDensity α T t x =
       if 0 < x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t) else 0 := by rfl
-
 /-- On `(0, ∞)`, `matrixExpDensity α T t x` equals `α ⬝ᵥ (exp (x • T) *ᵥ t)`. -/
 theorem matrixExpDensity_of_pos (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) {x : ℝ}
     (hx : 0 < x) :
     matrixExpDensity α T t x = α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t) := by
   rw [matrixExpDensity_apply, ite_eq_left_iff.mpr fun h ↦ absurd hx h]
-
 /-- On `(-∞, 0]`, `matrixExpDensity α T t x` vanishes. -/
 theorem matrixExpDensity_of_nonpos (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) {x : ℝ}
     (hx : x ≤ 0) :
     matrixExpDensity α T t x = 0 := by
   rw [matrixExpDensity_apply, ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hx)]
-
 private lemma continuous_dotProduct_exp_smul_mulVec (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     Continuous fun x : ℝ ↦ α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t) := by
   let instNormedAlg : NormedAlgebra ℚ (Matrix ι ι ℝ) := .restrictScalars ℚ ℝ _
   have hexp : Continuous fun x : ℝ ↦ NormedSpace.exp (x • T) :=
     NormedSpace.exp_continuous.comp (continuous_id.smul continuous_const)
   exact continuous_const.dotProduct (hexp.matrix_mulVec continuous_const)
-
 /-- The matrix-exponential density `matrixExpDensity α T t` is continuous on `(0, ∞)`. -/
 theorem continuousOn_matrixExpDensity_Ioi (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     ContinuousOn (matrixExpDensity α T t) (Ioi 0) :=
   (continuous_dotProduct_exp_smul_mulVec α T t).continuousOn.congr fun _ hx ↦
     matrixExpDensity_of_pos α T t hx
-
 /-- The matrix-exponential density `matrixExpDensity α T t` is Borel measurable on `ℝ`. -/
 theorem measurable_matrixExpDensity (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     Measurable (matrixExpDensity α T t) := by
@@ -214,26 +209,21 @@ theorem measurable_matrixExpDensity (α : ι → ℝ) (T : Matrix ι ι ℝ) (t 
 for `x < 0`). -/
 noncomputable def matrixExpSurvival (α : ι → ℝ) (T : Matrix ι ι ℝ) (x : ℝ) : ℝ :=
   if 0 ≤ x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ (fun _ ↦ 1)) else 1
-
 theorem matrixExpSurvival_def (α : ι → ℝ) (T : Matrix ι ι ℝ) :
     matrixExpSurvival α T =
       fun x ↦ if 0 ≤ x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ (fun _ ↦ 1)) else 1 := by rfl
-
 @[simp, grind =]
 theorem matrixExpSurvival_apply (α : ι → ℝ) (T : Matrix ι ι ℝ) (x : ℝ) :
     matrixExpSurvival α T x =
       if 0 ≤ x then α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ (fun _ ↦ 1)) else 1 := by rfl
-
 /-- On `[0, ∞)`, `matrixExpSurvival α T x` equals `α ⬝ᵥ (exp (x • T) *ᵥ 1)`. -/
 theorem matrixExpSurvival_of_nonneg (α : ι → ℝ) (T : Matrix ι ι ℝ) {x : ℝ} (hx : 0 ≤ x) :
     matrixExpSurvival α T x = α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ (fun _ ↦ 1)) := by
   rw [matrixExpSurvival_apply, ite_eq_left_iff.mpr fun h ↦ absurd hx h]
-
 /-- On `(-∞, 0)`, `matrixExpSurvival α T x` equals `1`. -/
 theorem matrixExpSurvival_of_neg (α : ι → ℝ) (T : Matrix ι ι ℝ) {x : ℝ} (hx : x < 0) :
     matrixExpSurvival α T x = 1 := by
   rw [matrixExpSurvival_apply, ite_eq_right_iff.mpr fun h ↦ absurd h (not_le.mpr hx)]
-
 /-- At `x = 0`, `matrixExpSurvival α T 0 = α ⬝ᵥ 1`. -/
 theorem matrixExpSurvival_zero (α : ι → ℝ) (T : Matrix ι ι ℝ) :
     matrixExpSurvival α T 0 = α ⬝ᵥ (fun _ ↦ 1) := by simp [matrixExpSurvival_apply]
@@ -242,12 +232,10 @@ theorem matrixExpSurvival_zero (α : ι → ℝ) (T : Matrix ι ι ℝ) :
 noncomputable def matrixExpMeasure (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) : Measure ℝ :=
   (volume.restrict (Ioi (0 : ℝ))).withDensity
     (fun x ↦ ENNReal.ofReal (matrixExpDensity α T t x))
-
 theorem matrixExpMeasure_def (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpMeasure α T t =
       (volume.restrict (Ioi (0 : ℝ))).withDensity
         (fun x ↦ ENNReal.ofReal (matrixExpDensity α T t x)) := by rfl
-
 /-- `matrixExpMeasure α T t` assigns zero mass to `(-∞, 0]`. -/
 theorem matrixExpMeasure_Iic_zero (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpMeasure α T t (Iic 0) = 0 := by
@@ -255,14 +243,12 @@ theorem matrixExpMeasure_Iic_zero (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : 
     Measure.restrict_restrict measurableSet_Iic]
   have hdisj : Iic (0 : ℝ) ∩ Ioi 0 = ∅ := by ext x; simp
   simp [hdisj]
-
 /-- Almost every point under `matrixExpMeasure α T t` is strictly positive. -/
 theorem ae_pos_matrixExpMeasure (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     ∀ᵐ x ∂matrixExpMeasure α T t, 0 < x := by
   rw [ae_iff]
   have hset : {x : ℝ | ¬ 0 < x} = Iic 0 := by ext x; simp
   exact hset ▸ matrixExpMeasure_Iic_zero α T t
-
 /-- Every singleton has measure zero under `matrixExpMeasure α T t`. -/
 theorem matrixExpMeasure_singleton (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) (y : ℝ) :
     matrixExpMeasure α T t {y} = 0 := by
@@ -271,7 +257,6 @@ theorem matrixExpMeasure_singleton (α : ι → ℝ) (T : Matrix ι ι ℝ) (t :
     rw [Measure.restrict_eq_zero, Measure.restrict_apply (measurableSet_singleton y)]
     exact measure_mono_null Set.inter_subset_left Real.volume_singleton
   simp [hzero]
-
 /-- `matrixExpMeasure α T t` assigns zero mass to every singleton. -/
 instance instNullSingletonClassMatrixExpMeasure (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     NullSingletonClass (matrixExpMeasure α T t) :=
@@ -289,18 +274,56 @@ private lemma matrix_neg_inv (A : Matrix ι ι ℝ) : (-A)⁻¹ = -A⁻¹ := by
 /-- Matrix-resolvent Laplace–Stieltjes transform `L(θ) = α ⬝ᵥ ((θ • 1 - T)⁻¹ *ᵥ t)`. -/
 noncomputable def matrixExpLST (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) (θ : ℝ) : ℝ :=
   α ⬝ᵥ ((θ • (1 : Matrix ι ι ℝ) - T)⁻¹ *ᵥ t)
-
 theorem matrixExpLST_def (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpLST α T t = fun θ ↦ α ⬝ᵥ ((θ • (1 : Matrix ι ι ℝ) - T)⁻¹ *ᵥ t) := by rfl
-
 @[simp, grind =]
 theorem matrixExpLST_apply (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) (θ : ℝ) :
     matrixExpLST α T t θ = α ⬝ᵥ ((θ • (1 : Matrix ι ι ℝ) - T)⁻¹ *ᵥ t) := by rfl
-
 /-- At `θ = 0`, `matrixExpLST α T t 0 = -(α ⬝ᵥ (T⁻¹ *ᵥ t))`. -/
 theorem matrixExpLST_zero (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpLST α T t 0 = -(α ⬝ᵥ (T⁻¹ *ᵥ t)) := by
   rw [matrixExpLST_apply, zero_smul, zero_sub, matrix_neg_inv, Matrix.neg_mulVec, dotProduct_neg]
+
+/-- On `(0, ∞)`, `matrixExpDensity α T (-T *ᵥ 1)` agrees with `phaseTypePDF α T`. -/
+theorem matrixExpDensity_eq_phaseTypePDF_of_pos (α : ι → ℝ) (T : Matrix ι ι ℝ) {x : ℝ}
+    (hx : 0 < x) :
+    matrixExpDensity α T (-T *ᵥ (fun _ ↦ 1)) x =
+      PaperLib.ProbabilityTheory.phaseTypePDF α T x := by
+  rw [matrixExpDensity_of_pos _ _ _ hx, PaperLib.ProbabilityTheory.phaseTypePDF_eq_dotProduct,
+    PaperLib.ProbabilityTheory.phaseTypeExitRate_eq_neg_mulVec_one]
+
+/-- On `[0, ∞)`, `matrixExpSurvival α T` agrees with `phaseTypeSurvival α T`. -/
+theorem matrixExpSurvival_eq_phaseTypeSurvival_of_nonneg (α : ι → ℝ) (T : Matrix ι ι ℝ) {x : ℝ}
+    (hx : 0 ≤ x) :
+    matrixExpSurvival α T x = PaperLib.ProbabilityTheory.phaseTypeSurvival α T x := by
+  rw [matrixExpSurvival_of_nonneg _ _ hx,
+    PaperLib.ProbabilityTheory.phaseTypeSurvival_eq_dotProduct]
+
+/-- The matrix-exponential measure with exit vector `-T *ᵥ 1` equals `phaseTypeMeasure α T`. -/
+theorem matrixExpMeasure_eq_phaseTypeMeasure (α : ι → ℝ) (T : Matrix ι ι ℝ) :
+    matrixExpMeasure α T (-T *ᵥ (fun _ ↦ 1)) =
+      PaperLib.ProbabilityTheory.phaseTypeMeasure α T := by
+  rw [matrixExpMeasure_def, PaperLib.ProbabilityTheory.phaseTypeMeasure_def]
+  ext s hs
+  rw [withDensity_apply _ hs, withDensity_apply _ hs, Measure.restrict_restrict hs,
+    ← lintegral_indicator (hs.inter measurableSet_Ioi), ← lintegral_indicator hs]
+  refine lintegral_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.mpr Real.volume_singleton] with x (hx : x ≠ 0)
+  by_cases hxs : x ∈ s <;> by_cases hx0 : 0 < x
+  · rw [Set.indicator_of_mem (Set.mem_inter hxs hx0), Set.indicator_of_mem hxs,
+      Set.indicator_of_mem hx0.le, matrixExpDensity_eq_phaseTypePDF_of_pos α T hx0]
+  · have hnot : ¬ (0 ≤ x) := fun h ↦ hx0 (lt_of_le_of_ne h hx.symm)
+    simp [hxs, hx0, hnot]
+  · simp [hxs]
+  · simp [hxs]
+
+/-- With exit vector `-T *ᵥ 1`, `matrixExpLST` pairs `α` with `phaseTypeResolvent T θ *ᵥ t₀`. -/
+theorem matrixExpLST_eq_phaseTypeResolvent (α : ι → ℝ) (T : Matrix ι ι ℝ) (θ : ℝ) :
+    matrixExpLST α T (-T *ᵥ (fun _ ↦ 1)) θ =
+      α ⬝ᵥ (PaperLib.ProbabilityTheory.phaseTypeResolvent T θ *ᵥ
+        PaperLib.ProbabilityTheory.phaseTypeExitRate T) := by
+  rw [matrixExpLST_apply, PaperLib.ProbabilityTheory.phaseTypeResolvent_def,
+    PaperLib.ProbabilityTheory.phaseTypeExitRate_eq_neg_mulVec_one]
 
 end Carriers
 
@@ -341,8 +364,7 @@ private lemma exp_smul_one_real (r : ℝ) :
   · subst hij
     have hpow : ∀ k : ℕ, ((r • (1 : Matrix ι ι ℝ)) ^ k) i i = r ^ k := fun k ↦ by
       rw [smul_pow, one_pow, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
-    simp only [hpow] at h1
-    simpa [Matrix.smul_apply] using h1.unique hreal
+    simp only [hpow] at h1; simpa [Matrix.smul_apply] using h1.unique hreal
   · have hpow : ∀ k : ℕ, ((r • (1 : Matrix ι ι ℝ)) ^ k) i j = 0 := fun k ↦ by
       rw [smul_pow, one_pow, Matrix.smul_apply, Matrix.one_apply_ne hij, smul_zero]
     simp only [hpow, mul_zero] at h1
@@ -394,12 +416,9 @@ private lemma integrableOn_dotProduct_exp_smul_Ioi {A : Matrix ι ι ℝ} (hA : 
     _ ≤ ∑ i : ι, ∑ j : ι, (|α i| * |t j|) * (K * Real.exp (-γ * x)) := by
         refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
         have hmul : |α i * NormedSpace.exp (x • A) i j * t j| =
-            (|α i| * |t j|) * |NormedSpace.exp (x • A) i j| := by
-          rw [abs_mul, abs_mul]; ring
-        rw [hmul]
-        exact mul_le_mul_of_nonneg_left (hexp i j) (by positivity)
-    _ = C * Real.exp (-γ * x) := by
-        simp only [C, Finset.sum_mul, mul_assoc]
+            (|α i| * |t j|) * |NormedSpace.exp (x • A) i j| := by rw [abs_mul, abs_mul]; ring
+        rw [hmul]; exact mul_le_mul_of_nonneg_left (hexp i j) (by positivity)
+    _ = C * Real.exp (-γ * x) := by simp only [C, Finset.sum_mul, mul_assoc]
 
 private lemma integral_Ioi_dotProduct_exp_smul {A : Matrix ι ι ℝ} (hA : A.IsHurwitzStable)
     (α t : ι → ℝ) {a : ℝ} (ha : 0 ≤ a) :
@@ -571,80 +590,123 @@ theorem IsStandardizedMatrixExponentialRep.measureReal_Ioi_matrixExpMeasure {α 
       (prob_compl_eq_zero_iff measurableSet_Ioi).mp hnull
     simp [Measure.real, huniv]
 
+/-- Every phase-type subgenerator `T` in the sense of `PaperLib.ProbabilityTheory` is Hurwitz
+stable. -/
+theorem isHurwitzStable_of_isPhaseTypeSubgenerator {T : Matrix ι ι ℝ}
+    (hT : PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator T) : T.IsHurwitzStable := by
+  rw [Matrix.isHurwitzStable_iff_forall_eigenvector]; intro z v hv hmv
+  obtain ⟨i_ne, hi_ne⟩ := Function.ne_iff.mp hv
+  obtain ⟨i₀, _, hmax⟩ := Finset.exists_max_image Finset.univ (fun i ↦ ‖v i‖)
+    ⟨i_ne, Finset.mem_univ i_ne⟩
+  have hnorm_pos : 0 < ‖v i₀‖ :=
+    lt_of_lt_of_le (norm_pos_iff.mpr hi_ne) (hmax i_ne (Finset.mem_univ _))
+  have hrow : (z - (T i₀ i₀ : ℂ)) * v i₀ =
+      ∑ j ∈ Finset.univ.erase i₀, (T i₀ j : ℂ) * v j := by
+    have hmul := congr_fun hmv i₀
+    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Complex.coe_algebraMap, Pi.smul_apply,
+      smul_eq_mul] at hmul
+    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)] at hmul
+    linear_combination -hmul
+  have hbound : ‖z - (T i₀ i₀ : ℂ)‖ * ‖v i₀‖ ≤
+      (∑ j ∈ Finset.univ.erase i₀, T i₀ j) * ‖v i₀‖ := by
+    calc ‖z - (T i₀ i₀ : ℂ)‖ * ‖v i₀‖
+        = ‖(z - (T i₀ i₀ : ℂ)) * v i₀‖ := (norm_mul _ _).symm
+      _ = ‖∑ j ∈ Finset.univ.erase i₀, (T i₀ j : ℂ) * v j‖ := by rw [hrow]
+      _ ≤ ∑ j ∈ Finset.univ.erase i₀, ‖(T i₀ j : ℂ) * v j‖ := norm_sum_le _ _
+      _ ≤ ∑ j ∈ Finset.univ.erase i₀, T i₀ j * ‖v i₀‖ := by
+          refine Finset.sum_le_sum fun j hj ↦ ?_
+          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg
+            (hT.offDiag (Finset.ne_of_mem_erase hj).symm)]
+          exact mul_le_mul_of_nonneg_left (hmax j (Finset.mem_univ j))
+            (hT.offDiag (Finset.ne_of_mem_erase hj).symm)
+      _ = (∑ j ∈ Finset.univ.erase i₀, T i₀ j) * ‖v i₀‖ := (Finset.sum_mul _ _ _).symm
+  have hnorm_le : ‖z - (T i₀ i₀ : ℂ)‖ ≤ -T i₀ i₀ := by
+    have h1 := le_of_mul_le_mul_right hbound hnorm_pos
+    have hsum := hT.row_sum_nonpos i₀
+    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)] at hsum; linarith
+  have hdiag : T i₀ i₀ < 0 := hT.diag_neg i₀
+  by_contra hge
+  push Not at hge
+  have hre : ‖z - (T i₀ i₀ : ℂ)‖ ≥ z.re - T i₀ i₀ := by
+    have ha := Complex.abs_re_le_norm (z - (T i₀ i₀ : ℂ))
+    simp only [Complex.sub_re, Complex.ofReal_re] at ha; exact le_trans (le_abs_self _) ha
+  have hzre : z.re = 0 := by linarith
+  have hns : Complex.normSq (z - (T i₀ i₀ : ℂ)) ≤ (-T i₀ i₀) ^ 2 := by
+    rw [Complex.normSq_eq_norm_sq]; exact pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2
+  simp only [Complex.normSq_apply, Complex.sub_re, Complex.ofReal_re, Complex.sub_im,
+    Complex.ofReal_im, hzre] at hns
+  have hzim : z.im = 0 := by nlinarith
+  have hz0 : z = 0 := Complex.ext hzre hzim; rw [hz0, zero_smul] at hmv
+  have hdetC : (T.map (algebraMap ℝ ℂ)).det ≠ 0 := by
+    change ((algebraMap ℝ ℂ).mapMatrix T).det ≠ 0
+    rw [← RingHom.map_det]
+    exact ((Matrix.isUnit_iff_isUnit_det T).mp hT.isUnit |>.map (algebraMap ℝ ℂ)).ne_zero
+  exact hv (Matrix.eq_zero_of_mulVec_eq_zero hdetC hmv)
+
 /-- A real square matrix `T` on a finite state space `ι` is a **Markov subgenerator** (transient
 sub-intensity matrix) if `T` is Hurwitz stable, its off-diagonal entries are nonnegative, and its
-exit-rate vector `-(T *ᵥ 1)` is entrywise nonnegative. -/
+exit-rate vector `-(T *ᵥ 1)` is entrywise nonnegative. Factored onto
+`PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator`. -/
 def IsSubgenerator (T : Matrix ι ι ℝ) : Prop :=
-  T.IsHurwitzStable ∧ (∀ i j, i ≠ j → 0 ≤ T i j) ∧ ∀ i, 0 ≤ -(T *ᵥ (fun _ ↦ 1)) i
-
-theorem isSubgenerator_def (T : Matrix ι ι ℝ) :
-    IsSubgenerator T =
-      (T.IsHurwitzStable ∧ (∀ i j, i ≠ j → 0 ≤ T i j) ∧ ∀ i, 0 ≤ -(T *ᵥ (fun _ ↦ 1)) i) := by rfl
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator T
 
 theorem isSubgenerator_iff {T : Matrix ι ι ℝ} :
     IsSubgenerator T ↔
-      T.IsHurwitzStable ∧ (∀ i j, i ≠ j → 0 ≤ T i j) ∧ ∀ i, 0 ≤ -(T *ᵥ (fun _ ↦ 1)) i := by rfl
+      T.IsHurwitzStable ∧ (∀ i j, i ≠ j → 0 ≤ T i j) ∧ ∀ i, 0 ≤ -(T *ᵥ (fun _ ↦ 1)) i := by
+  constructor
+  · intro hT
+    refine ⟨isHurwitzStable_of_isPhaseTypeSubgenerator hT, fun _ _ hij ↦ hT.offDiag hij, fun i ↦ ?_⟩
+    have h0 : -(T *ᵥ fun _ ↦ (1 : ℝ)) i = PaperLib.ProbabilityTheory.phaseTypeExitRate T i := by
+      simp [Matrix.mulVec, dotProduct, PaperLib.ProbabilityTheory.phaseTypeExitRate_def]
+    rw [h0]; exact PaperLib.ProbabilityTheory.phaseTypeExitRate_nonneg hT i
+  · rintro ⟨hH, hoff, hexit⟩
+    refine PaperLib.ProbabilityTheory.isPhaseTypeSubgenerator_iff.mpr
+      ⟨Matrix.isMetzler_iff.mpr hoff, fun i ↦ ?_, hH.isUnit⟩
+    have hi := hexit i; simp only [Matrix.mulVec, dotProduct, mul_one, neg_nonneg] at hi; exact hi
 
-private lemma pow_entry_nonneg_of_entry_nonneg {A : Matrix ι ι ℝ} (hA : ∀ i j, 0 ≤ A i j) :
-    ∀ (k : ℕ) (i j : ι), 0 ≤ (A ^ k) i j
-  | 0, i, j => by by_cases hij : i = j <;> simp [hij]
-  | k + 1, i, j => by
-    rw [pow_succ, Matrix.mul_apply]
-    exact Finset.sum_nonneg fun m _ ↦
-      mul_nonneg (pow_entry_nonneg_of_entry_nonneg hA k i m) (hA m j)
-
-private lemma nonneg_shift_entry {T : Matrix ι ι ℝ} (hoff : ∀ i j, i ≠ j → 0 ≤ T i j)
-    (i j : ι) :
-    0 ≤ (T + (∑ k : ι, |T k k|) • (1 : Matrix ι ι ℝ)) i j := by
-  by_cases hij : i = j
-  · subst hij
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
-    have hle : |T i i| ≤ ∑ k : ι, |T k k| :=
-      Finset.single_le_sum (fun k _ ↦ abs_nonneg (T k k)) (Finset.mem_univ i)
-    linarith [neg_abs_le (T i i)]
-  · simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne hij, smul_zero, add_zero]
-    exact hoff i j hij
+theorem isSubgenerator_def (T : Matrix ι ι ℝ) :
+    IsSubgenerator T =
+      (T.IsHurwitzStable ∧ (∀ i j, i ≠ j → 0 ≤ T i j) ∧ ∀ i, 0 ≤ -(T *ᵥ (fun _ ↦ 1)) i) :=
+  propext isSubgenerator_iff
 
 /-- For any subgenerator `T` and `x ≥ 0`, every entry of the transition semigroup `exp (x • T)` is
 nonnegative. -/
 theorem IsSubgenerator.exp_smul_apply_nonneg {T : Matrix ι ι ℝ} (hT : IsSubgenerator T)
     {x : ℝ} (hx : 0 ≤ x) (i j : ι) :
-    0 ≤ NormedSpace.exp (x • T) i j := by
-  let c : ℝ := ∑ k : ι, |T k k|
-  let A : Matrix ι ι ℝ := T + c • (1 : Matrix ι ι ℝ)
-  have hT_eq : T = A - c • (1 : Matrix ι ι ℝ) := by simp [A]
-  rw [hT_eq, exp_smul_sub_smul_one A c x, Matrix.smul_apply, smul_eq_mul]
-  refine mul_nonneg (Real.exp_nonneg _) ((hasSum_exp_entry (x • A) i j).nonneg fun k ↦ ?_)
-  rw [smul_pow, Matrix.smul_apply, smul_eq_mul]
-  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
-    (mul_nonneg (pow_nonneg hx k)
-      (pow_entry_nonneg_of_entry_nonneg (nonneg_shift_entry hT.2.1) k i j))
+    0 ≤ NormedSpace.exp (x • T) i j :=
+  PaperLib.ProbabilityTheory.exp_smul_apply_nonneg_of_isPhaseTypeSubgenerator hT hx i j
 
 /-- `(α, T)` is a continuous **phase-type representation** (with no mass at `0`) if `T` is a
 Markov subgenerator and `α` is an entrywise nonnegative probability vector (`α ⬝ᵥ 1 = 1`). -/
 def IsPhaseTypeRep (α : ι → ℝ) (T : Matrix ι ι ℝ) : Prop :=
-  IsSubgenerator T ∧ (∀ i, 0 ≤ α i) ∧ α ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1
-
-theorem isPhaseTypeRep_def (α : ι → ℝ) (T : Matrix ι ι ℝ) :
-    IsPhaseTypeRep α T =
-      (IsSubgenerator T ∧ (∀ i, 0 ≤ α i) ∧ α ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1) := by rfl
+  PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator T ∧
+    PaperLib.ProbabilityTheory.IsPhaseTypeInit α
 
 theorem isPhaseTypeRep_iff {α : ι → ℝ} {T : Matrix ι ι ℝ} :
     IsPhaseTypeRep α T ↔
-      IsSubgenerator T ∧ (∀ i, 0 ≤ α i) ∧ α ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1 := by rfl
+      IsSubgenerator T ∧ (∀ i, 0 ≤ α i) ∧ α ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1 := by
+  change (PaperLib.ProbabilityTheory.IsPhaseTypeSubgenerator T ∧
+      PaperLib.ProbabilityTheory.IsPhaseTypeInit α) ↔ _
+  simp only [PaperLib.ProbabilityTheory.isPhaseTypeInit_iff, dotProduct, mul_one]; rfl
+
+theorem isPhaseTypeRep_def (α : ι → ℝ) (T : Matrix ι ι ℝ) :
+    IsPhaseTypeRep α T =
+      (IsSubgenerator T ∧ (∀ i, 0 ≤ α i) ∧ α ⬝ᵥ (fun _ ↦ (1 : ℝ)) = 1) :=
+  propext isPhaseTypeRep_iff
 
 /-- Every phase-type representation `(α, T)` is a standardized matrix-exponential representation. -/
 theorem IsPhaseTypeRep.isStandardizedMatrixExponentialRep {α : ι → ℝ} {T : Matrix ι ι ℝ}
     (h : IsPhaseTypeRep α T) :
     IsStandardizedMatrixExponentialRep α T := by
-  refine ⟨h.1.1, h.2.2, fun x hx ↦ ?_⟩
-  simp only [dotProduct, Matrix.mulVec]
-  refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (h.2.1 i) ?_
-  refine Finset.sum_nonneg fun j _ ↦
-    mul_nonneg (h.1.exp_smul_apply_nonneg (le_of_lt hx) i j) ?_
-  change 0 ≤ (-T *ᵥ (fun _ ↦ (1 : ℝ))) j
-  rw [Matrix.neg_mulVec, Pi.neg_apply]
-  exact h.1.2.2 j
+  refine ⟨isHurwitzStable_of_isPhaseTypeSubgenerator h.1, ?_, fun x hx ↦ ?_⟩
+  · simpa [dotProduct] using h.2.sum_eq_one
+  · simp only [dotProduct, Matrix.mulVec]
+    refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (h.2.nonneg i) ?_
+    refine Finset.sum_nonneg fun j _ ↦
+      mul_nonneg (IsSubgenerator.exp_smul_apply_nonneg h.1 (le_of_lt hx) i j) ?_
+    change 0 ≤ (-T *ᵥ (fun _ ↦ (1 : ℝ))) j
+    rw [← PaperLib.ProbabilityTheory.phaseTypeExitRate_eq_neg_mulVec_one]
+    exact PaperLib.ProbabilityTheory.phaseTypeExitRate_nonneg h.1 j
 
 /-- Every phase-type representation `(α, T)` is a matrix-exponential representation with exit
 vector `-T *ᵥ 1`. -/
@@ -666,26 +728,23 @@ theorem IsPhaseTypeRep.density_pos_of_pos {α : ι → ℝ} {T : Matrix ι ι �
     0 < matrixExpDensity α T (-T *ᵥ (fun _ ↦ 1)) x := by
   have hrep := h.isMatrixExponentialRep
   refine lt_of_le_of_ne (hrep.density_nonneg x) fun hzero ↦ ?_
-  let c : ℝ := ∑ k : ι, |T k k|
+  obtain ⟨c, _, hA⟩ := (Matrix.isMetzler_iff_exists_add_smul_one_nonneg T).mp h.1.isMetzler
   let A : Matrix ι ι ℝ := T + c • (1 : Matrix ι ι ℝ)
-  have hA : ∀ i j, 0 ≤ A i j := nonneg_shift_entry h.1.2.1
   let s : ι → ℝ := -T *ᵥ (fun _ ↦ 1)
   have hs : ∀ j, 0 ≤ s j := fun j ↦ by
-    dsimp [s]; rw [Matrix.neg_mulVec, Pi.neg_apply]; exact h.1.2.2 j
+    dsimp [s]; rw [← PaperLib.ProbabilityTheory.phaseTypeExitRate_eq_neg_mulVec_one]
+    exact PaperLib.ProbabilityTheory.phaseTypeExitRate_nonneg h.1 j
   have hT_eq : T = A - c • (1 : Matrix ι ι ℝ) := by simp [A]
   have hxA_zero : α ⬝ᵥ (NormedSpace.exp (x • A) *ᵥ s) = 0 := by
     have hd : α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ s) = 0 := by
-      have hpos := matrixExpDensity_of_pos α T s hx
-      linarith
-    rw [hT_eq, exp_smul_sub_smul_one A c x, Matrix.smul_mulVec, dotProduct_smul,
-      smul_eq_mul] at hd
+      have hpos := matrixExpDensity_of_pos α T s hx; linarith
+    rw [hT_eq, exp_smul_sub_smul_one A c x, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul] at hd
     exact (mul_eq_zero.mp hd).resolve_left (Real.exp_pos _).ne'
   have hterm_nn : ∀ k : ℕ, 0 ≤ α ⬝ᵥ (A ^ k *ᵥ s) := fun k ↦ by
     simp only [dotProduct, Matrix.mulVec]
-    exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (h.2.1 i)
-      (Finset.sum_nonneg fun j _ ↦ mul_nonneg (pow_entry_nonneg_of_entry_nonneg hA k i j) (hs j))
-  have hsum_x := hasSum_dotProduct_exp_smul α A s x
-  rw [hxA_zero] at hsum_x
+    exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (h.2.nonneg i)
+      (Finset.sum_nonneg fun j _ ↦ mul_nonneg ((hA.pow k).apply i j) (hs j))
+  have hsum_x := hasSum_dotProduct_exp_smul α A s x; rw [hxA_zero] at hsum_x
   have hpow_zero : ∀ k : ℕ, α ⬝ᵥ (A ^ k *ᵥ s) = 0 := fun k ↦ by
     have hk_nn : ∀ m : ℕ, 0 ≤ (m.factorial : ℝ)⁻¹ * x ^ m * (α ⬝ᵥ (A ^ m *ᵥ s)) := fun m ↦
       mul_nonneg (mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (pow_nonneg hx.le m))
@@ -700,12 +759,10 @@ theorem IsPhaseTypeRep.density_pos_of_pos {α : ι → ℝ} {T : Matrix ι ι �
   have hall_zero : ∀ y > (0 : ℝ), α ⬝ᵥ (NormedSpace.exp (y • T) *ᵥ s) = 0 := fun y _ ↦ by
     have hyA : α ⬝ᵥ (NormedSpace.exp (y • A) *ᵥ s) = 0 := by
       have hsum_y := hasSum_dotProduct_exp_smul α A s y
-      simp only [hpow_zero, mul_zero] at hsum_y
-      exact hsum_y.unique hasSum_zero
+      simp only [hpow_zero, mul_zero] at hsum_y; exact hsum_y.unique hasSum_zero
     rw [hT_eq, exp_smul_sub_smul_one A c y, Matrix.smul_mulVec, dotProduct_smul, hyA, smul_zero]
   have hint_zero : ∫ y in Ioi (0 : ℝ), α ⬝ᵥ (NormedSpace.exp (y • T) *ᵥ s) = 0 := by
-    rw [setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ hall_zero y hy]
-    simp
+    rw [setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ hall_zero y hy]; simp
   linarith [hrep.2.2]
 
 end Representations
@@ -724,8 +781,7 @@ theorem integrableOn_exp_neg_mul_matrixExp_Ioi_of_hurwitz_sub (α : ι → ℝ) 
       (Ioi 0) := by
   refine (integrableOn_dotProduct_exp_smul_Ioi hTθ α t le_rfl).congr_fun (fun x _ ↦ ?_)
     measurableSet_Ioi
-  dsimp only
-  rw [exp_smul_sub_smul_one T θ x, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+  dsimp only; rw [exp_smul_sub_smul_one T θ x, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
 
 /-- Exact matrix-resolvent Laplace integral identity under `(T - θ • 1).IsHurwitzStable`. -/
 theorem integral_Ioi_exp_neg_mul_matrixExp_of_hurwitz_sub (α : ι → ℝ) {T : Matrix ι ι ℝ}
@@ -746,8 +802,7 @@ theorem integral_Ioi_exp_neg_mul_matrixExp_of_hurwitz_sub (α : ι → ℝ) {T :
 integrable on `(0, ∞)`. -/
 theorem integrableOn_exp_neg_mul_matrixExp_Ioi (α : ι → ℝ) {T : Matrix ι ι ℝ}
     (hT : T.IsHurwitzStable) (t : ι → ℝ) {θ : ℝ} (hθ : 0 ≤ θ) :
-    IntegrableOn (fun x : ℝ ↦ Real.exp (-θ * x) * (α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t)))
-      (Ioi 0) :=
+    IntegrableOn (fun x : ℝ ↦ Real.exp (-θ * x) * (α ⬝ᵥ (NormedSpace.exp (x • T) *ᵥ t))) (Ioi 0) :=
   integrableOn_exp_neg_mul_matrixExp_Ioi_of_hurwitz_sub α t
     (hT.isHurwitzStable_sub_smul_one hθ)
 
@@ -784,8 +839,7 @@ theorem IsMatrixExponentialRep.matrixExpLST_zero {α : ι → ℝ} {T : Matrix �
     (h : IsMatrixExponentialRep α T t) :
     matrixExpLST α T t 0 = 1 := by
   have h0 := integral_Ioi_exp_neg_mul_matrixExp α h.1 t le_rfl
-  simp only [neg_zero, zero_mul, Real.exp_zero, one_mul] at h0
-  exact h0.symm.trans h.2.2
+  simp only [neg_zero, zero_mul, Real.exp_zero, one_mul] at h0; exact h0.symm.trans h.2.2
 
 /-- Numerator polynomial `P(X) = ∑ i, ∑ j, C (α i * t j) * adjugate(X • 1 - T.map C) i j` in the
 Cramer–adjugate rational representation `matrixExpLST α T t θ = P(θ) / T.charpoly(θ)`. -/
@@ -824,8 +878,7 @@ private lemma natDegree_charmatrix_adjugate_lt (T : Matrix ι ι ℝ) (i j : ι)
   let k₀ : ι := σ.symm j
   rw [← Finset.mul_prod_erase Finset.univ (fun k ↦ B (σ k) k) (Finset.mem_univ k₀)]
   have hk₀ : (B (σ k₀) k₀).natDegree = 0 := by
-    have hsk : σ k₀ = j := Equiv.apply_symm_apply σ j
-    simp only [B, hsk, Matrix.updateRow_self]
+    have hsk : σ k₀ = j := Equiv.apply_symm_apply σ j; simp only [B, hsk, Matrix.updateRow_self]
     by_cases hik : k₀ = i
     · subst hik; simp
     · simp [Pi.single_eq_of_ne hik]
@@ -852,8 +905,7 @@ theorem eq_zero_or_natDegree_matrixExpLSTNumer_lt (α : ι → ℝ) (T : Matrix 
   · left; rw [matrixExpLSTNumer_def]; simp
   · right
     rw [not_isEmpty_iff] at hempty
-    have hcard : 0 < Fintype.card ι := Fintype.card_pos
-    rw [matrixExpLSTNumer_def]
+    have hcard : 0 < Fintype.card ι := Fintype.card_pos; rw [matrixExpLSTNumer_def]
     refine (Polynomial.natDegree_sum_le _ _).trans_lt ?_
     rw [Finset.fold_max_lt]
     refine ⟨hcard, fun i _ ↦ (Polynomial.natDegree_sum_le _ _).trans_lt ?_⟩
@@ -866,8 +918,7 @@ theorem eq_zero_or_natDegree_matrixExpLSTNumer_lt (α : ι → ℝ) (T : Matrix 
 theorem degree_matrixExpLSTNumer_lt_charpoly (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     (matrixExpLSTNumer α T t).degree < T.charpoly.degree := by
   have hQdeg : T.charpoly.degree = (Fintype.card ι : WithBot ℕ) := by
-    rw [Polynomial.degree_eq_natDegree T.charpoly_monic.ne_zero,
-      Matrix.charpoly_natDegree_eq_dim]
+    rw [Polynomial.degree_eq_natDegree T.charpoly_monic.ne_zero, Matrix.charpoly_natDegree_eq_dim]
   rw [hQdeg]
   rcases eq_zero_or_natDegree_matrixExpLSTNumer_lt α T t with h0 | hlt
   · rw [h0, Polynomial.degree_zero]; exact WithBot.bot_lt_coe _
@@ -882,8 +933,7 @@ theorem matrixExpLST_eq_eval_div_charpoly (α : ι → ℝ) (T : Matrix ι ι �
     rw [Matrix.eval_charpoly]; congr 1; ext i j; by_cases hij : i = j <;> simp [hij]
   have hmap : (Polynomial.evalRingHom θ).mapMatrix
       ((Polynomial.X : ℝ[X]) • (1 : Matrix ι ι ℝ[X]) - T.map Polynomial.C) =
-      θ • (1 : Matrix ι ι ℝ) - T := by
-    ext i j; by_cases hij : i = j <;> simp [hij]
+      θ • (1 : Matrix ι ι ℝ) - T := by ext i j; by_cases hij : i = j <;> simp [hij]
   have hadj : ∀ i j : ι,
       (Matrix.adjugate
         ((Polynomial.X : ℝ[X]) • (1 : Matrix ι ι ℝ[X]) -
@@ -1037,8 +1087,7 @@ theorem IsMatrixExponentialRep.isStandardizedMatrixExponentialRep_conj_inv {α :
 theorem matrixExpDensity_reindex (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpDensity (α ∘ e.symm) (Matrix.reindex e e T) (t ∘ e.symm) =
       matrixExpDensity α T t := by
-  ext x
-  simp only [matrixExpDensity_apply]
+  ext x; simp only [matrixExpDensity_apply]
   split_ifs
   · have hexp : NormedSpace.exp (x • Matrix.reindex e e T) =
         Matrix.reindex e e (NormedSpace.exp (x • T)) := by
@@ -1052,8 +1101,7 @@ theorem matrixExpDensity_reindex (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix �
         have hm := map_pow (Matrix.reindexAlgEquiv ℝ ℝ e) (x • T) k
         simp only [Matrix.coe_reindexAlgEquiv] at hm
         rw [← hm, Matrix.reindex_apply, Matrix.submatrix_apply]
-      simp only [hpow] at h1
-      exact h1.unique h2
+      simp only [hpow] at h1; exact h1.unique h2
     rw [hexp]
     simp only [dotProduct, Matrix.mulVec, Matrix.reindex_apply, Matrix.submatrix_apply,
       Function.comp_apply]
@@ -1079,8 +1127,7 @@ private lemma reindex_inv_eq (e : ι ≃ κ) (A : Matrix ι ι ℝ) :
 /-- Reindexing invariance of `matrixExpLST` along an equivalence `e : ι ≃ κ`. -/
 theorem matrixExpLST_reindex (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix ι ι ℝ) (t : ι → ℝ) :
     matrixExpLST (α ∘ e.symm) (Matrix.reindex e e T) (t ∘ e.symm) = matrixExpLST α T t := by
-  ext θ
-  simp only [matrixExpLST_apply]
+  ext θ; simp only [matrixExpLST_apply]
   have hsub : θ • (1 : Matrix κ κ ℝ) - Matrix.reindex e e T =
       Matrix.reindex e e (θ • (1 : Matrix ι ι ℝ) - T) := by
     ext i j; by_cases hij : i = j <;> simp [hij]
@@ -1091,8 +1138,7 @@ theorem matrixExpLST_reindex (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix ι ι
       (∑ j : κ, (θ • (1 : Matrix ι ι ℝ) - T)⁻¹ (e.symm i) (e.symm j) * t (e.symm j)) =
         ∑ j : ι, (θ • (1 : Matrix ι ι ℝ) - T)⁻¹ (e.symm i) j * t j :=
     fun i ↦ Equiv.sum_comp e.symm (fun j ↦ (θ • (1 : Matrix ι ι ℝ) - T)⁻¹ (e.symm i) j * t j)
-  simp only [hinner]
-  exact Equiv.sum_comp e.symm (fun i ↦ α i * ∑ j : ι, (θ • 1 - T)⁻¹ i j * t j)
+  simp only [hinner]; exact Equiv.sum_comp e.symm (fun i ↦ α i * ∑ j : ι, (θ • 1 - T)⁻¹ i j * t j)
 
 /-- Reindexing invariance of `IsMatrixExponentialRep` along `e : ι ≃ κ`. -/
 theorem isMatrixExponentialRep_reindex_iff (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix ι ι ℝ)
@@ -1130,8 +1176,7 @@ theorem isPhaseTypeRep_reindex_iff (e : ι ≃ κ) (α : ι → ℝ) (T : Matrix
   refine and_congr_right fun _ ↦ and_congr ?_ ?_
   · exact ⟨fun h i ↦ by simpa using h (e i), fun h i ↦ h (e.symm i)⟩
   · have hsum : (α ∘ e.symm) ⬝ᵥ (fun _ : κ ↦ (1 : ℝ)) = α ⬝ᵥ (fun _ : ι ↦ (1 : ℝ)) := by
-      simp only [dotProduct, Function.comp_apply, mul_one]
-      exact Equiv.sum_comp e.symm α
+      simp only [dotProduct, Function.comp_apply, mul_one]; exact Equiv.sum_comp e.symm α
     rw [hsum]
 
 end SimilarityInvariance
@@ -1142,38 +1187,30 @@ section Witnesses
 
 /-- Initial probability vector `α = 1` on `Fin 1` for the order-1 exponential distribution. -/
 def expRepAlpha : Fin 1 → ℝ := fun _ ↦ 1
-
 theorem expRepAlpha_def : expRepAlpha = fun _ : Fin 1 ↦ (1 : ℝ) := by rfl
-
 @[simp, grind =]
 theorem expRepAlpha_apply (i : Fin 1) : expRepAlpha i = 1 := by rfl
-
 /-- Order-1 subgenerator `T = (-μ)` on `Fin 1` for the rate-`μ` exponential distribution. -/
 def expRepMatrix (μ : ℝ) : Matrix (Fin 1) (Fin 1) ℝ := Matrix.of fun _ _ ↦ -μ
-
 theorem expRepMatrix_def (μ : ℝ) : expRepMatrix μ = Matrix.of fun _ _ : Fin 1 ↦ -μ := by rfl
-
 @[simp, grind =]
 theorem expRepMatrix_apply (μ : ℝ) (i j : Fin 1) : expRepMatrix μ i j = -μ := by rfl
-
 private lemma expRepMatrix_eq_smul_one (μ : ℝ) :
     expRepMatrix μ = (-μ) • (1 : Matrix (Fin 1) (Fin 1) ℝ) := by
   ext i j; fin_cases i; fin_cases j; simp
-
 /-- For `μ > 0`, `(expRepAlpha, expRepMatrix μ)` is a phase-type representation on `Fin 1`. -/
 theorem isPhaseTypeRep_expRep {μ : ℝ} (hμ : 0 < μ) :
     IsPhaseTypeRep expRepAlpha (expRepMatrix μ) := by
-  refine ⟨⟨?_, ?_, ?_⟩, fun _ ↦ zero_le_one, by simp [dotProduct]⟩
+  refine isPhaseTypeRep_iff.mpr
+    ⟨isSubgenerator_iff.mpr ⟨?_, ?_, ?_⟩, fun _ ↦ zero_le_one, by simp [dotProduct]⟩
   · rw [expRepMatrix_eq_smul_one, Matrix.isHurwitzStable_smul_one_iff]; linarith
   · intro i j hij; fin_cases i; fin_cases j; exact absurd rfl hij
   · intro i; fin_cases i; simp [Matrix.mulVec, dotProduct, hμ.le]
-
 /-- For `μ > 0`, `(expRepAlpha, expRepMatrix μ)` is a standardized matrix-exponential
 representation on `Fin 1`. -/
 theorem isStandardizedMatrixExponentialRep_expRep {μ : ℝ} (hμ : 0 < μ) :
     IsStandardizedMatrixExponentialRep expRepAlpha (expRepMatrix μ) :=
   (isPhaseTypeRep_expRep hμ).isStandardizedMatrixExponentialRep
-
 /-- For every `μ : ℝ`, the measure generated by `(expRepAlpha, expRepMatrix μ)` coincides with
 `ProbabilityTheory.expMeasure μ`. -/
 theorem matrixExpMeasure_expRep (μ : ℝ) :
@@ -1183,8 +1220,7 @@ theorem matrixExpMeasure_expRep (μ : ℝ) :
   refine withDensity_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   have hx0 : 0 < x := hx
-  rw [matrixExpDensity_of_pos _ _ _ hx0, exponentialPDF_of_nonneg hx0.le]
-  congr 1
+  rw [matrixExpDensity_of_pos _ _ _ hx0, exponentialPDF_of_nonneg hx0.le]; congr 1
   have hexp : NormedSpace.exp (x • expRepMatrix μ) =
       Real.exp (-μ * x) • (1 : Matrix (Fin 1) (Fin 1) ℝ) := by
     rw [expRepMatrix_eq_smul_one, smul_smul, mul_comm x (-μ), exp_smul_one_real]
@@ -1192,7 +1228,6 @@ theorem matrixExpMeasure_expRep (μ : ℝ) :
   simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_one, expRepAlpha_apply, Matrix.smul_apply,
     Matrix.one_apply_eq, Matrix.neg_apply, expRepMatrix_apply, smul_eq_mul]
   ring_nf
-
 /-- For `μ > 0` and `θ ≥ 0`, the Laplace–Stieltjes transform of the order-1 exponential
 representation equals `μ / (θ + μ)`. -/
 theorem matrixExpLST_expRep {μ : ℝ} (hμ : 0 < μ) {θ : ℝ} (hθ : 0 ≤ θ) :
@@ -1205,8 +1240,7 @@ theorem matrixExpLST_expRep {μ : ℝ} (hμ : 0 < μ) {θ : ℝ} (hθ : 0 ≤ θ
   have hinv : ((θ + μ) • (1 : Matrix (Fin 1) (Fin 1) ℝ))⁻¹ =
       (θ + μ)⁻¹ • (1 : Matrix (Fin 1) (Fin 1) ℝ) := by
     refine Matrix.inv_eq_right_inv ?_
-    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul, mul_inv_cancel₀ hne,
-      one_smul]
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul, mul_inv_cancel₀ hne, one_smul]
   rw [matrixExpLST_apply, hsub, hinv]
   simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_one, expRepAlpha_apply, Matrix.smul_apply,
     Matrix.one_apply_eq, Matrix.neg_apply, expRepMatrix_apply, smul_eq_mul, div_eq_mul_inv]
@@ -1216,15 +1250,12 @@ theorem matrixExpLST_expRep {μ : ℝ} (hμ : 0 < μ) {θ : ℝ} (hθ : 0 ≤ θ
 matrix-exponential distribution (note `α₃ 1 < 0`). -/
 noncomputable def cosineSqAlpha : Fin 3 → ℝ :=
   fun i ↦ if i = 0 then 5 / 6 else if i = 1 then -1 / 12 else 1 / 4
-
 theorem cosineSqAlpha_def :
     cosineSqAlpha = fun i : Fin 3 ↦
       if i = 0 then 5 / 6 else if i = 1 then -1 / 12 else 1 / 4 := by rfl
-
 @[simp, grind =]
 theorem cosineSqAlpha_apply (i : Fin 3) :
     cosineSqAlpha i = if i = 0 then 5 / 6 else if i = 1 then -1 / 12 else 1 / 4 := by rfl
-
 /-- Order-3 Hurwitz-stable damped-oscillator matrix `T₃` on `Fin 3` with spectrum
 `{-1, -1 + 2i, -1 - 2i}` generating the density `(5 / 3) * e ^ (-x) * cos² x`. -/
 def cosineSqMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -1233,14 +1264,12 @@ def cosineSqMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
     else if i = 1 ∧ j = 2 then 2
     else if i = 2 ∧ j = 1 then -2
     else 0
-
 theorem cosineSqMatrix_def :
     cosineSqMatrix = Matrix.of fun i j : Fin 3 ↦
       if i = j then -1
       else if i = 1 ∧ j = 2 then 2
       else if i = 2 ∧ j = 1 then -2
       else 0 := by rfl
-
 @[simp, grind =]
 theorem cosineSqMatrix_apply (i j : Fin 3) :
     cosineSqMatrix i j =
@@ -1248,7 +1277,6 @@ theorem cosineSqMatrix_apply (i j : Fin 3) :
       else if i = 1 ∧ j = 2 then 2
       else if i = 2 ∧ j = 1 then -2
       else 0 := by rfl
-
 /-- `cosineSqMatrix` is Hurwitz stable (verified via the `3 × 3` Routh–Hurwitz criterion:
 `trace = -3 < 0`, `principalMinorSum 2 = 7 > 0`, `det = -5 < 0`, and `-21 < -5`). -/
 theorem isHurwitzStable_cosineSqMatrix : cosineSqMatrix.IsHurwitzStable := by
@@ -1256,7 +1284,6 @@ theorem isHurwitzStable_cosineSqMatrix : cosineSqMatrix.IsHurwitzStable := by
   have htr : cosineSqMatrix.trace = -3 := by simp [Matrix.trace]
   have hdet : cosineSqMatrix.det = -5 := by rw [Matrix.det_fin_three]; simp; norm_num
   rw [htr, hdet]; simp; norm_num
-
 private lemma exp_smul_mulVec_eq_of_hasDerivAt {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℝ} {y : ℝ → ι → ℝ}
     (hy : ∀ (i : ι) (s : ℝ), HasDerivAt (fun r ↦ y r i) ((A *ᵥ y s) i) s) (x : ℝ) :
@@ -1280,8 +1307,7 @@ private lemma exp_smul_mulVec_eq_of_hasDerivAt {ι : Type*} [Fintype ι] [Decida
       exact (hij.mul (hy j s)).congr_deriv (by simp [Lij])
     refine hsum.congr_deriv ?_
     have hcancel := congr_fun (Matrix.mulVec_mulVec (y s) (NormedSpace.exp ((-s) • A)) A).symm i
-    simp only [Matrix.mulVec, dotProduct] at hcancel ⊢
-    rw [Finset.sum_add_distrib]
+    simp only [Matrix.mulVec, dotProduct] at hcancel ⊢; rw [Finset.sum_add_distrib]
     have hneg_sum : (∑ j : ι, -(NormedSpace.exp ((-s) • A) * A) i j * y s j) =
         -∑ j : ι, (NormedSpace.exp ((-s) • A) * A) i j * y s j := by
       simp [neg_mul, Finset.sum_neg_distrib]
@@ -1295,7 +1321,6 @@ private lemma exp_smul_mulVec_eq_of_hasDerivAt {ι : Type*} [Fintype ι] [Decida
   have hcomm : Commute (x • A) ((-x) • A) := ((Commute.refl A).smul_left x).smul_right (-x)
   rw [Matrix.mulVec_mulVec, ← NormedSpace.exp_add_of_commute hcomm, ← add_smul, add_neg_cancel,
     zero_smul, NormedSpace.exp_zero, Matrix.one_mulVec]
-
 private lemma cosineSq_trajectory (x : ℝ) :
     cosineSqAlpha ⬝ᵥ (NormedSpace.exp (x • cosineSqMatrix) *ᵥ (-cosineSqMatrix *ᵥ (fun _ ↦ 1))) =
       (5 / 3 : ℝ) * Real.exp (-x) * Real.cos x ^ 2 := by
@@ -1336,21 +1361,18 @@ private lemma cosineSq_trajectory (x : ℝ) :
   simp only [dotProduct, Fin.sum_univ_three, cosineSqAlpha_apply, y, Fin.isValue, ↓reduceIte,
     one_ne_zero, Fin.reduceEq]
   rw [Real.cos_two_mul]; ring
-
 /-- Explicit closed-form density `(5 / 3) * e ^ (-x) * cos² x` for `(cosineSqAlpha, cosineSqMatrix)`
 on `(0, ∞)`. -/
 theorem matrixExpDensity_cosineSq_of_pos {x : ℝ} (hx : 0 < x) :
     matrixExpDensity cosineSqAlpha cosineSqMatrix (-cosineSqMatrix *ᵥ (fun _ ↦ 1)) x =
       (5 / 3 : ℝ) * Real.exp (-x) * Real.cos x ^ 2 := by
   rw [matrixExpDensity_of_pos _ _ _ hx, cosineSq_trajectory]
-
 /-- At the interior point `x = π / 2 > 0`, the density of `(cosineSqAlpha, cosineSqMatrix)`
 vanishes. -/
 theorem matrixExpDensity_cosineSq_pi_div_two :
     matrixExpDensity cosineSqAlpha cosineSqMatrix (-cosineSqMatrix *ᵥ (fun _ ↦ 1))
         (Real.pi / 2) = 0 := by
   rw [matrixExpDensity_cosineSq_of_pos (div_pos Real.pi_pos two_pos), Real.cos_pi_div_two]; ring
-
 /-- `(cosineSqAlpha, cosineSqMatrix)` is a standardized matrix-exponential representation on
 `Fin 3`. -/
 theorem isStandardizedMatrixExponentialRep_cosineSq :
@@ -1358,7 +1380,6 @@ theorem isStandardizedMatrixExponentialRep_cosineSq :
   refine ⟨isHurwitzStable_cosineSqMatrix, ?_, fun x _ ↦ ?_⟩
   · simp only [dotProduct, Fin.sum_univ_three, cosineSqAlpha_apply]; norm_num
   · rw [cosineSq_trajectory]; positivity
-
 /-- `(cosineSqAlpha, cosineSqMatrix, -cosineSqMatrix *ᵥ 1)` is a matrix-exponential
 representation on `Fin 3`. -/
 theorem isMatrixExponentialRep_cosineSq :
@@ -1461,13 +1482,11 @@ theorem not_isMatrixExponentialRep_one_fin_one :
     Matrix.not_isHurwitzStable_one
   refine ⟨fun x _ ↦ by rw [hval x]; exact Real.exp_pos x, hnotH, ?_,
     not_isMatrixExponentialRep_of_not_hurwitz _ _ hnotH⟩
-  intro hint
-  rw [integrableOn_congr_fun (fun x _ ↦ hval x) measurableSet_Ioi] at hint
+  intro hint; rw [integrableOn_congr_fun (fun x _ ↦ hval x) measurableSet_Ioi] at hint
   have hconst : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Ioi (0 : ℝ)) := by
     refine hint.mono' measurable_const.aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    rw [Real.norm_eq_abs, abs_of_pos zero_lt_one]
-    exact Real.one_le_exp (le_of_lt hx)
+    rw [Real.norm_eq_abs, abs_of_pos zero_lt_one]; exact Real.one_le_exp (le_of_lt hx)
   rcases (integrableOn_const_iff (C := (1 : ℝ))).mp hconst with h0 | hfin
   · simp at h0
   · simp at hfin

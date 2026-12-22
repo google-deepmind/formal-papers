@@ -34,6 +34,11 @@ on `[0, 1]`, all proved under standard Lean axioms.
 * `PDE.TwoComponentDP.exists_hamiltonianSolutionOn_Icc_zero_one_of_small_w1Infty`,
   `PDE.TwoComponentDP.exists_solutionOn_Icc_zero_one_of_small_w1Infty`: existence and uniqueness
   on `[0, 1]` for initial data with small `W^{1,∞} × L^∞` norm.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

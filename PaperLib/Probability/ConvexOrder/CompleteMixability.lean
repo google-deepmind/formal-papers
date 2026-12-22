@@ -29,6 +29,12 @@ thresholds for decreasing densities and `Beta(1, β)`, and tail-splitting varian
   `decreasingDensity_ae_eq_const_of_half_le_mean`, `isCompletelyMixable_decreasingStepDensity`.
 * `variance_twoRegime_eq`, `variance_selfSimilar_tailSplit`, `tailSplitVar`, `expSmallLPPVar`,
   `paretoSmallLPPVar`.
+
+## References
+
+* Jinghui Chen, Edward Furman, X. Sheldon Lin, *Static marginal expected shortfall: Systemic
+  risk measurement under dependence uncertainty*, arXiv:2504.19953 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

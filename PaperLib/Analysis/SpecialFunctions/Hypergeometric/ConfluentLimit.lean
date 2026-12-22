@@ -43,6 +43,12 @@ of the first kind, and its small-argument asymptotic expansion:
 * `Complex.hypergeometric0F1_isBigO_sub_one_add`,
   `Complex.hypergeometric0F1_re_isBigO_sub_one_add`,
   `Complex.hypergeometric0F1_one_half_neg_sq`.
+
+## References
+
+* Amin Aboubrahim, Anastasiia Minenkova, Tomas Yonkers, *Hypergeometric solutions to coupled
+  Klein-Gordon equations in cosmology with small-field excursions*, arXiv:2610.18586 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

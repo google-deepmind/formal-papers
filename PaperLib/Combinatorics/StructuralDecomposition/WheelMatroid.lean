@@ -731,7 +731,7 @@ theorem ThreeConnected.exists_triad_of_triangle [M.Finite] (h3 : M.ThreeConnecte
   have hBC_card1 : (B ∩ C).ncard = 1 := by
     have hpos : 1 ≤ (B ∩ C).ncard := Nat.one_le_iff_ne_zero.mpr ((ncard_pos
       (M.ground_finite.subset (inter_subset_left.trans (hBE.trans sdiff_subset)))).mpr
-      (nonempty_iff_ne_empty.mpr hBC)).ne'
+      (ne_empty_iff_nonempty.mp hBC)).ne'
     have hsub_ef : {e, f} ⊆ M.E \ (B ∩ C) := by
       rw [hcomplBC]; exact insert_subset (mem_insert e _)
         (singleton_subset_iff.mpr (mem_insert_of_mem e (Or.inl hfA)))
@@ -913,7 +913,7 @@ private lemma eq_of_isBinary_of_independent_circuits {M₁ M₂ : Matroid α}
     · intro h c hc
       have hmem : (∑ i : Fin k, c i • v i) ∈ Submodule.span (ZMod 2) (Set.range v) :=
         Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-      have h0 : ∑ i : Fin k, c i • v i = 0 := h _ hmem fun e he ↦ hc e.1 e.2 (by
+      have h0 : ∑ i : Fin k, c i • v i = 0 := h _ hmem fun e he ↦ hc e.val e.property (by
         simpa [v, Finset.sum_apply, Pi.smul_apply, mul_ite] using he)
       exact funext (Fintype.linearIndependent_iff.mp hli c h0)
     · intro h z hz hsupp

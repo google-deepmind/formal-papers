@@ -393,10 +393,10 @@ private theorem contDiffOn_bromwichHalfPlane_param_aux {σ : ℝ} {U : Set ℝ} 
           filter_upwards [((isOpen_univ.prod hU).mem_nhds hp₀)] with p hp
           exact (integrable_param_vertical hU hF (by omega) hp.2 p.1).aestronglyMeasurable)
         (integrable_param_vertical hU hF (by omega) hp₀.2 t₀)
-        ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
           (ContinuousLinearMap.fst ℝ ℝ ℝ)).continuous.comp_aestronglyMeasurable
             hK'_int_t.aestronglyMeasurable |>.add
-          ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
             (ContinuousLinearMap.snd ℝ ℝ ℝ)).continuous.comp_aestronglyMeasurable
               hK'_int_x.aestronglyMeasurable))
         (Eventually.of_forall fun y p hp ↦ ?_)
@@ -412,13 +412,13 @@ private theorem contDiffOn_bromwichHalfPlane_param_aux {σ : ℝ} {U : Set ℝ} 
                 (((σ : ℂ) + (y : ℂ) * Complex.I) ^ j *
                   iteratedDeriv (k + 1) (F ((σ : ℂ) + (y : ℂ) * Complex.I)) x₀)) := by
           have hadd := integral_add
-            ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+            ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
               (ContinuousLinearMap.fst ℝ ℝ ℝ)).integrable_comp hK'_int_t)
-            ((ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+            ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
               (ContinuousLinearMap.snd ℝ ℝ ℝ)).integrable_comp hK'_int_x)
-          have h1 := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+          have h1 := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
             (ContinuousLinearMap.fst ℝ ℝ ℝ)).integral_comp_comm hK'_int_t
-          have h2 := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℂ
+          have h2 := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℂ
             (ContinuousLinearMap.snd ℝ ℝ ℝ)).integral_comp_comm hK'_int_x
           exact hadd.trans (congrArg₂ (· + ·) h1 h2)
         have hsm := hfd_int.const_smul ((2 * Real.pi)⁻¹ : ℝ)

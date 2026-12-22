@@ -81,17 +81,17 @@ instance instOrderTopInitialLe (b : α) : OrderTop (I.InitialLe b) where
   le_top _ := Subtype.mk_le_mk.mpr le_top
 
 @[simp]
-theorem coe_top_initialLt (b : α) : ((⊤ : I.InitialLt b).1 : CountableSupportPoset I) = ⊤ := rfl
+theorem coe_top_initialLt (b : α) : ((⊤ : I.InitialLt b).val : CountableSupportPoset I) = ⊤ := rfl
 
 @[simp]
-theorem coe_top_initialLe (b : α) : ((⊤ : I.InitialLe b).1 : CountableSupportPoset I) = ⊤ := rfl
+theorem coe_top_initialLe (b : α) : ((⊤ : I.InitialLe b).val : CountableSupportPoset I) = ⊤ := rfl
 
 /-- Underlying `InitialSegCond Q a` of `r : I.InitialLt a`. -/
 def InitialLt.toInitialSegCond {I : CountableSupportIter α Q} {a : α} (r : I.InitialLt a) :
-    InitialSegCond Q a := ⟨r.1.toCond, r.2⟩
+    InitialSegCond Q a := ⟨r.val.toCond, r.property⟩
 
 theorem InitialLt.toInitialSegCond_def {I : CountableSupportIter α Q} {a : α} (r : I.InitialLt a) :
-    r.toInitialSegCond = ⟨r.1.toCond, r.2⟩ := rfl
+    r.toInitialSegCond = ⟨r.val.toCond, r.property⟩ := rfl
 
 /-- Stagewise inequality `y ≤_{a, r} x` in `Q a` over `r : I.InitialLt a`. -/
 def StageLeLt (a : α) (r : I.InitialLt a) (y x : Q a) : Prop := I.StageLe a r.toInitialSegCond y x
@@ -132,19 +132,19 @@ theorem truncLt_def (b : α) (p : CountableSupportPoset I) :
     p.truncLt b = ⟨p.trunc b, fun _ hbc ↦ p.trunc_apply_of_ge hbc⟩ := rfl
 
 @[simp]
-theorem coe_truncLt (b : α) (p : CountableSupportPoset I) : (p.truncLt b).1 = p.trunc b := rfl
+theorem coe_truncLt (b : α) (p : CountableSupportPoset I) : (p.truncLt b).val = p.trunc b := rfl
 
 @[simp]
 theorem toInitialSegCond_truncLt (b : α) (p : CountableSupportPoset I) :
     CountableSupportIter.InitialLt.toInitialSegCond (p.truncLt b) = p.toCond.truncSeg b := rfl
 
 @[simp]
-theorem trunc_eq_self_of_initialLt {b : α} (u : I.InitialLt b) : u.1.trunc b = u.1 := by
+theorem trunc_eq_self_of_initialLt {b : α} (u : I.InitialLt b) : u.val.trunc b = u.val := by
   ext c; by_cases hc : c < b <;>
-    [simp [hc]; rw [trunc_apply_of_ge (le_of_not_gt hc), u.2 c (le_of_not_gt hc)]]
+    [simp [hc]; rw [trunc_apply_of_ge (le_of_not_gt hc), u.property c (le_of_not_gt hc)]]
 
 @[simp]
-theorem truncLt_coe_self {b : α} (u : I.InitialLt b) : u.1.truncLt b = u :=
+theorem truncLt_coe_self {b : α} (u : I.InitialLt b) : u.val.truncLt b = u :=
   Subtype.ext (trunc_eq_self_of_initialLt u)
 
 /-- Closed truncation `p ↾ (≤ b)` bundled in `I.InitialLe b`. -/
@@ -155,16 +155,16 @@ theorem truncLeSeg_def (b : α) (p : CountableSupportPoset I) :
     p.truncLeSeg b = ⟨p.truncLe b, fun _ hbc ↦ p.truncLe_apply_of_gt hbc⟩ := rfl
 
 @[simp]
-theorem coe_truncLeSeg (b : α) (p : CountableSupportPoset I) : (p.truncLeSeg b).1 = p.truncLe b :=
+theorem coe_truncLeSeg (b : α) (p : CountableSupportPoset I) : (p.truncLeSeg b).val = p.truncLe b :=
   rfl
 
 @[simp]
-theorem truncLe_eq_self_of_initialLe {b : α} (u : I.InitialLe b) : u.1.truncLe b = u.1 := by
-  ext c; by_cases hc : c ≤ b <;> [exact u.1.truncLe_apply_of_le hc;
-    exact (u.1.truncLe_apply_of_gt (lt_of_not_ge hc)).trans (u.2 c (lt_of_not_ge hc)).symm]
+theorem truncLe_eq_self_of_initialLe {b : α} (u : I.InitialLe b) : u.val.truncLe b = u.val := by
+  ext c; by_cases hc : c ≤ b <;> [exact u.val.truncLe_apply_of_le hc;
+    exact (u.val.truncLe_apply_of_gt (lt_of_not_ge hc)).trans (u.property c (lt_of_not_ge hc)).symm]
 
 @[simp]
-theorem truncLeSeg_coe_self {b : α} (u : I.InitialLe b) : u.1.truncLeSeg b = u :=
+theorem truncLeSeg_coe_self {b : α} (u : I.InitialLe b) : u.val.truncLeSeg b = u :=
   Subtype.ext (truncLe_eq_self_of_initialLe u)
 
 /-- Monotonicity of `p ↦ p.truncLt b`. -/
@@ -233,16 +233,16 @@ variable {α : Type u} [LinearOrder α] {Q : α → Type v} [∀ a, Top (Q a)]
 /-- Bundled open-initial-segment splice `spliceLt hb u p ∈ I.InitialLt β` (`b ≤ β`). -/
 noncomputable def spliceLt {b β : α} (hb : b ≤ β) (u : I.InitialLt b) (p : I.InitialLt β) :
     I.InitialLt β :=
-  ⟨CountableSupportPoset.splice b u.1 p.1, fun c hc ↦ by
-    rw [CountableSupportPoset.splice_apply_of_ge (hb.trans hc), p.2 c hc]⟩
+  ⟨CountableSupportPoset.splice b u.val p.val, fun c hc ↦ by
+    rw [CountableSupportPoset.splice_apply_of_ge (hb.trans hc), p.property c hc]⟩
 
 @[simp, grind =]
 theorem coe_spliceLt {b β : α} (hb : b ≤ β) (u : I.InitialLt b) (p : I.InitialLt β) :
-    (I.spliceLt hb u p).1 = CountableSupportPoset.splice b u.1 p.1 := rfl
+    (I.spliceLt hb u p).val = CountableSupportPoset.splice b u.val p.val := rfl
 
 /-- Truncating `I.spliceLt hb u p` below `b` recovers `u`. -/
 theorem truncLt_spliceLt {b β : α} (hb : b ≤ β) (u : I.InitialLt b) (p : I.InitialLt β) :
-    (I.spliceLt hb u p).1.truncLt b = u := Subtype.ext <| by
+    (I.spliceLt hb u p).val.truncLt b = u := Subtype.ext <| by
   rw [CountableSupportPoset.coe_truncLt, coe_spliceLt,
     CountableSupportPoset.trunc_splice_of_le le_rfl,
     CountableSupportPoset.trunc_eq_self_of_initialLt]
@@ -250,23 +250,23 @@ theorem truncLt_spliceLt {b β : α} (hb : b ≤ β) (u : I.InitialLt b) (p : I.
 /-- Bundled closed-initial-segment splice `spliceLe u t ∈ I.InitialLe a` agreeing with
 `u : I.InitialLt a` below `a` and `t : I.InitialLe a` at `a`. -/
 noncomputable def spliceLe {a : α} (u : I.InitialLt a) (t : I.InitialLe a) : I.InitialLe a :=
-  ⟨CountableSupportPoset.splice a u.1 t.1, fun c hc ↦ by
-    rw [CountableSupportPoset.splice_apply_of_ge hc.le, t.2 c hc]⟩
+  ⟨CountableSupportPoset.splice a u.val t.val, fun c hc ↦ by
+    rw [CountableSupportPoset.splice_apply_of_ge hc.le, t.property c hc]⟩
 
 @[simp, grind =]
 theorem coe_spliceLe {a : α} (u : I.InitialLt a) (t : I.InitialLe a) :
-    (I.spliceLe u t).1 = CountableSupportPoset.splice a u.1 t.1 := rfl
+    (I.spliceLe u t).val = CountableSupportPoset.splice a u.val t.val := rfl
 
 /-- Truncating `I.spliceLe u t` strictly below `a` recovers `u`. -/
 theorem truncLt_spliceLe {a : α} (u : I.InitialLt a) (t : I.InitialLe a) :
-    (I.spliceLe u t).1.truncLt a = u := Subtype.ext <| by
-  change (CountableSupportPoset.splice a u.1 t.1).trunc a = u.1
+    (I.spliceLe u t).val.truncLt a = u := Subtype.ext <| by
+  change (CountableSupportPoset.splice a u.val t.val).trunc a = u.val
   rw [CountableSupportPoset.trunc_splice_of_le le_rfl,
     CountableSupportPoset.trunc_eq_self_of_initialLt]
 
 /-- Evaluating `I.spliceLe u t` at stage `a` yields `t.1 a`. -/
 theorem spliceLe_apply_self {a : α} (u : I.InitialLt a) (t : I.InitialLe a) :
-    (I.spliceLe u t).1 a = t.1 a := CountableSupportPoset.splice_apply_of_ge le_rfl u.1 t.1
+    (I.spliceLe u t).val a = t.val a := CountableSupportPoset.splice_apply_of_ge le_rfl u.val t.val
 
 /-- Canonical order embedding `I.InitialLt b ↪o CountableSupportPoset I`. -/
 def inlLt (b : α) : I.InitialLt b ↪o CountableSupportPoset I := OrderEmbedding.subtype _
@@ -274,13 +274,13 @@ def inlLt (b : α) : I.InitialLt b ↪o CountableSupportPoset I := OrderEmbeddin
 theorem inlLt_def (b : α) : I.inlLt b = OrderEmbedding.subtype _ := rfl
 
 @[simp, grind =]
-theorem inlLt_apply (b : α) (u : I.InitialLt b) : I.inlLt b u = u.1 := rfl
+theorem inlLt_apply (b : α) (u : I.InitialLt b) : I.inlLt b u = u.val := rfl
 
 /-- For every `q : CountableSupportPoset I`, `q.truncLt b` is an `(I.inlLt b)`-reduct of `q`. -/
 theorem isReduct_inlLt_truncLt (b : α) (q : CountableSupportPoset I) :
     IsReduct (I.inlLt b) q (q.truncLt b) :=
-  isReduct_iff.mpr fun u hu ↦ compat_iff.mpr ⟨CountableSupportPoset.splice b u.1 q,
-    CountableSupportPoset.splice_le_left u.2 q, CountableSupportPoset.splice_le_right
+  isReduct_iff.mpr fun u hu ↦ compat_iff.mpr ⟨CountableSupportPoset.splice b u.val q,
+    CountableSupportPoset.splice_le_left u.property q, CountableSupportPoset.splice_le_right
       ((CountableSupportPoset.trunc_eq_self_of_initialLt u).trans_le (Subtype.coe_le_coe.mpr hu))⟩
 
 /-- Inclusion `I.inlLt b : I.InitialLt b → CountableSupportPoset I` is a complete embedding. -/
@@ -294,24 +294,24 @@ theorem isCompleteEmbedding_inlLt (b : α) : IsCompleteEmbedding (I.inlLt b) :=
 
 /-- Canonical order embedding `I.InitialLt b₁ ↪o I.InitialLt b₂` for `b₁ ≤ b₂`. -/
 def inlLtOfLe {b₁ b₂ : α} (h : b₁ ≤ b₂) : I.InitialLt b₁ ↪o I.InitialLt b₂ where
-  toFun u := ⟨u.1, fun c hc ↦ u.2 c (h.trans hc)⟩
-  inj' _ _ heq := Subtype.ext (congrArg (fun z : I.InitialLt b₂ ↦ z.1) heq)
+  toFun u := ⟨u.val, fun c hc ↦ u.property c (h.trans hc)⟩
+  inj' _ _ heq := Subtype.ext (congrArg (fun z : I.InitialLt b₂ ↦ z.val) heq)
   map_rel_iff' := Iff.rfl
 
 @[simp, grind =]
 theorem coe_inlLtOfLe {b₁ b₂ : α} (h : b₁ ≤ b₂) (u : I.InitialLt b₁) :
-    (I.inlLtOfLe h u).1 = u.1 := rfl
+    (I.inlLtOfLe h u).val = u.val := rfl
 
 /-- For `b₁ ≤ b₂`, `I.inlLtOfLe h : I.InitialLt b₁ → I.InitialLt b₂` is a complete embedding. -/
 theorem isCompleteEmbedding_inlLtOfLe {b₁ b₂ : α} (h : b₁ ≤ b₂) :
     IsCompleteEmbedding (I.inlLtOfLe h) :=
   ⟨(I.inlLtOfLe h).monotone,
     fun _ _ ⟨z, hz₁, hz₂⟩ ↦ (I.isCompleteEmbedding_inlLt b₁).compat_of_compat
-      (compat_iff.mpr ⟨z.1, Subtype.coe_le_coe.mpr hz₁, Subtype.coe_le_coe.mpr hz₂⟩),
-    fun q ↦ ⟨q.1.truncLt b₁, isReduct_iff.mpr fun u hu ↦
-      compat_iff.mpr ⟨⟨CountableSupportPoset.splice b₁ u.1 q.1, fun c hc ↦ by
-          rw [CountableSupportPoset.splice_apply_of_ge (h.trans hc), q.2 c hc]⟩,
-        Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_left u.2 q.1),
+      (compat_iff.mpr ⟨z.val, Subtype.coe_le_coe.mpr hz₁, Subtype.coe_le_coe.mpr hz₂⟩),
+    fun q ↦ ⟨q.val.truncLt b₁, isReduct_iff.mpr fun u hu ↦
+      compat_iff.mpr ⟨⟨CountableSupportPoset.splice b₁ u.val q.val, fun c hc ↦ by
+          rw [CountableSupportPoset.splice_apply_of_ge (h.trans hc), q.property c hc]⟩,
+        Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_left u.property q.val),
         Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_right
           ((CountableSupportPoset.trunc_eq_self_of_initialLt u).trans_le
             (Subtype.coe_le_coe.mpr hu)))⟩⟩⟩
@@ -322,13 +322,13 @@ def inlLe (b : α) : I.InitialLe b ↪o CountableSupportPoset I := OrderEmbeddin
 theorem inlLe_def (b : α) : I.inlLe b = OrderEmbedding.subtype _ := rfl
 
 @[simp, grind =]
-theorem inlLe_apply (b : α) (u : I.InitialLe b) : I.inlLe b u = u.1 := rfl
+theorem inlLe_apply (b : α) (u : I.InitialLe b) : I.inlLe b u = u.val := rfl
 
 /-- For every `q : CountableSupportPoset I`, `q.truncLeSeg b` is an `(I.inlLe b)`-reduct of `q`. -/
 theorem isReduct_inlLe_truncLeSeg (b : α) (q : CountableSupportPoset I) :
     IsReduct (I.inlLe b) q (q.truncLeSeg b) :=
-  isReduct_iff.mpr fun u hu ↦ compat_iff.mpr ⟨CountableSupportPoset.spliceAfter b u.1 q,
-    CountableSupportPoset.spliceAfter_le_left u.2 q,
+  isReduct_iff.mpr fun u hu ↦ compat_iff.mpr ⟨CountableSupportPoset.spliceAfter b u.val q,
+    CountableSupportPoset.spliceAfter_le_left u.property q,
     CountableSupportPoset.spliceAfter_le_right
       ((CountableSupportPoset.truncLe_eq_self_of_initialLe u).trans_le
         (Subtype.coe_le_coe.mpr hu))⟩
@@ -345,8 +345,8 @@ theorem isCompleteEmbedding_inlLe (b : α) : IsCompleteEmbedding (I.inlLe b) :=
 /-- Coordinate update `upd r y ∈ I.InitialLe a` extending `r : I.InitialLt a` by `y : Q a` at `a`.
 -/
 noncomputable def upd {a : α} (r : I.InitialLt a) (y : Q a) : I.InitialLe a :=
-  ⟨⟨⟨fun c ↦ if c < a then r.1 c else if h : c = a then h ▸ y else ⊤,
-      (r.1.toCond.countable_support'.insert a).mono fun c hc ↦ by
+  ⟨⟨⟨fun c ↦ if c < a then r.val c else if h : c = a then h ▸ y else ⊤,
+      (r.val.toCond.countable_support'.insert a).mono fun c hc ↦ by
         rcases lt_trichotomy c a with hca | rfl | hac
         · exact Set.mem_insert_of_mem a (by simpa [mem_support_iff, hca] using hc)
         · exact Set.mem_insert c _
@@ -354,32 +354,32 @@ noncomputable def upd {a : α} (r : I.InitialLt a) (y : Q a) : I.InitialLe a :=
     fun c hac ↦ by simp [not_lt.mpr hac.le, hac.ne']⟩
 
 theorem upd_def {a : α} (r : I.InitialLt a) (y : Q a) (c : α) :
-    (I.upd r y).1 c = if c < a then r.1 c else if h : c = a then h ▸ y else ⊤ := rfl
+    (I.upd r y).val c = if c < a then r.val c else if h : c = a then h ▸ y else ⊤ := rfl
 
 @[simp, grind =]
 theorem upd_apply_of_lt {a c : α} (h : c < a) (r : I.InitialLt a) (y : Q a) :
-    (I.upd r y).1 c = r.1 c := ite_eq_left h
+    (I.upd r y).val c = r.val c := ite_eq_left h
 
 @[simp, grind =]
 theorem upd_apply_self {a : α} (r : I.InitialLt a) (y : Q a) :
-    (I.upd r y).1 a = y := by simp [upd_def]
+    (I.upd r y).val a = y := by simp [upd_def]
 
 @[simp, grind =]
 theorem upd_apply_of_gt {a c : α} (h : a < c) (r : I.InitialLt a) (y : Q a) :
-    (I.upd r y).1 c = ⊤ := (I.upd r y).2 c h
+    (I.upd r y).val c = ⊤ := (I.upd r y).property c h
 
 @[simp]
-theorem truncLt_upd {a : α} (r : I.InitialLt a) (y : Q a) : (I.upd r y).1.truncLt a = r :=
+theorem truncLt_upd {a : α} (r : I.InitialLt a) (y : Q a) : (I.upd r y).val.truncLt a = r :=
   Subtype.ext (CountableSupportPoset.ext fun c ↦ by
     by_cases hc : c < a <;> [simp [hc]; rw [CountableSupportPoset.coe_truncLt,
-      CountableSupportPoset.trunc_apply_of_ge (le_of_not_gt hc), r.2 c (le_of_not_gt hc)]])
+      CountableSupportPoset.trunc_apply_of_ge (le_of_not_gt hc), r.property c (le_of_not_gt hc)]])
 
 @[simp]
 theorem upd_truncLt_self {a : α} (t : I.InitialLe a) :
-    I.upd (t.1.truncLt a) (t.1 a) = t :=
+    I.upd (t.val.truncLt a) (t.val a) = t :=
   Subtype.ext (CountableSupportPoset.ext fun c ↦ by
     rcases lt_trichotomy c a with hlt | rfl | hgt <;>
-      [simp [hlt]; simp; rw [upd_apply_of_gt I hgt, t.2 c hgt]])
+      [simp [hlt]; simp; rw [upd_apply_of_gt I hgt, t.property c hgt]])
 
 /-- Monotonicity of `I.upd r y` in `r : I.InitialLt a` and `y : Q a`. -/
 theorem upd_le_upd {a : α} {r' r : I.InitialLt a} {y' y : Q a} (hr : r' ≤ r)
@@ -403,22 +403,22 @@ theorem upd_mono_left {a : α} {r' r : I.InitialLt a} (hr : r' ≤ r) (b : Q a) 
 /-- Stagewise antichain mixing at stage `a : α`. -/
 def HasStageAntichainMixingAt (a : α) : Prop :=
   ∀ (x : Q a) (A : Set (I.InitialLt a)), IsAntichain Compat A →
-    ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.1 (y u) x) →
+    ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.val (y u) x) →
       ∃ yTilde : Q a, (∀ r : I.InitialLt a, I.StageLeLt a r yTilde x) ∧
-        ∀ u : A, I.StageLeLt a u.1 yTilde (y u) ∧ I.StageLeLt a u.1 (y u) yTilde
+        ∀ u : A, I.StageLeLt a u.val yTilde (y u) ∧ I.StageLeLt a u.val (y u) yTilde
 
 theorem hasStageAntichainMixingAt_def (a : α) : I.HasStageAntichainMixingAt a =
     ∀ (x : Q a) (A : Set (I.InitialLt a)), IsAntichain Compat A →
-      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.1 (y u) x) →
+      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.val (y u) x) →
         ∃ yTilde : Q a, (∀ r : I.InitialLt a, I.StageLeLt a r yTilde x) ∧
-          ∀ u : A, I.StageLeLt a u.1 yTilde (y u) ∧ I.StageLeLt a u.1 (y u) yTilde := rfl
+          ∀ u : A, I.StageLeLt a u.val yTilde (y u) ∧ I.StageLeLt a u.val (y u) yTilde := rfl
 
 @[simp, grind =]
 theorem hasStageAntichainMixingAt_iff {a : α} : I.HasStageAntichainMixingAt a ↔
     ∀ (x : Q a) (A : Set (I.InitialLt a)), IsAntichain Compat A →
-      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.1 (y u) x) →
+      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.val (y u) x) →
         ∃ yTilde : Q a, (∀ r : I.InitialLt a, I.StageLeLt a r yTilde x) ∧
-          ∀ u : A, I.StageLeLt a u.1 yTilde (y u) ∧ I.StageLeLt a u.1 (y u) yTilde := Iff.rfl
+          ∀ u : A, I.StageLeLt a u.val yTilde (y u) ∧ I.StageLeLt a u.val (y u) yTilde := Iff.rfl
 
 /-- Global stagewise antichain mixing across all stages `a : α` of `I`. -/
 def HasStageAntichainMixing : Prop := ∀ a : α, I.HasStageAntichainMixingAt a
@@ -429,9 +429,9 @@ theorem hasStageAntichainMixing_def :
 @[simp, grind =]
 theorem hasStageAntichainMixing_iff : I.HasStageAntichainMixing ↔
     ∀ (a : α) (x : Q a) (A : Set (I.InitialLt a)), IsAntichain Compat A →
-      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.1 (y u) x) →
+      ∀ y : A → Q a, (∀ u : A, I.StageLeLt a u.val (y u) x) →
         ∃ yTilde : Q a, (∀ r : I.InitialLt a, I.StageLeLt a r yTilde x) ∧
-          ∀ u : A, I.StageLeLt a u.1 yTilde (y u) ∧ I.StageLeLt a u.1 (y u) yTilde := Iff.rfl
+          ∀ u : A, I.StageLeLt a u.val yTilde (y u) ∧ I.StageLeLt a u.val (y u) yTilde := Iff.rfl
 
 /-- Every iteration satisfies `HasStageAntichainMixingAt a` at a least stage `IsBot a`, where
 `I.InitialLt a` is a subsingleton. -/
@@ -439,11 +439,12 @@ theorem hasStageAntichainMixingAt_of_isBot {a : α} (ha : IsBot a) :
     I.HasStageAntichainMixingAt a := by
   intro x A _ y hy
   have hsub : ∀ u v : I.InitialLt a, u = v := fun u v ↦
-    Subtype.ext (CountableSupportPoset.ext fun c ↦ (u.2 c (ha c)).trans (v.2 c (ha c)).symm)
+    Subtype.ext (CountableSupportPoset.ext fun c ↦ (u.property c (ha c)).trans (v.property c
+        (ha c)).symm)
   rcases A.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
-  · exact ⟨x, fun r ↦ I.stageLeLt_refl a r x, fun u ↦ False.elim u.2⟩
+  · exact ⟨x, fun r ↦ I.stageLeLt_refl a r x, fun u ↦ False.elim u.property⟩
   · refine ⟨y ⟨u₀, hu₀⟩, fun r ↦ hsub r u₀ ▸ hy ⟨u₀, hu₀⟩, fun u ↦ ?_⟩
-    have heq : u = ⟨u₀, hu₀⟩ := Subtype.ext (hsub u.1 u₀)
+    have heq : u = ⟨u₀, hu₀⟩ := Subtype.ext (hsub u.val u₀)
     subst heq
     exact ⟨I.stageLeLt_refl a u₀ _, I.stageLeLt_refl a u₀ _⟩
 
@@ -466,27 +467,29 @@ theorem StageProperStrategy.ext {I : CountableSupportIter α Q} {a : α}
 def StageProperStrategy.IsWinningFrom {I : CountableSupportIter α Q} {a : α}
     (σ : I.StageProperStrategy a) (x₀ : Q a) : Prop :=
   ∀ E : ℕ → DenseOpenSet (I.InitialLe a), ∃ yStar : Q a, I.StageLeLt a ⊤ yStar x₀ ∧
-    ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.1.truncLt a) (t.1 a) yStar →
+    ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.val.truncLt a) (t.val a) yStar →
       ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-        (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
-        I.StageLeLt a (t'.1.truncLt a) (t'.1 a) b ∧ I.upd (t'.1.truncLt a) b ∈ (E k).1
+        (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
+        I.StageLeLt a (t'.val.truncLt a) (t'.val a) b ∧ I.upd (t'.val.truncLt a) b ∈ (E k).val
 
 theorem StageProperStrategy.isWinningFrom_def {I : CountableSupportIter α Q} {a : α}
     (σ : I.StageProperStrategy a) (x₀ : Q a) : σ.IsWinningFrom x₀ =
     ∀ E : ℕ → DenseOpenSet (I.InitialLe a), ∃ yStar : Q a, I.StageLeLt a ⊤ yStar x₀ ∧
-      ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.1.truncLt a) (t.1 a) yStar →
+      ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.val.truncLt a) (t.val a) yStar →
         ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-          (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
-          I.StageLeLt a (t'.1.truncLt a) (t'.1 a) b ∧ I.upd (t'.1.truncLt a) b ∈ (E k).1 := rfl
+          (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
+          I.StageLeLt a (t'.val.truncLt a) (t'.val a) b ∧
+              I.upd (t'.val.truncLt a) b ∈ (E k).val := rfl
 
 @[simp, grind =]
 theorem StageProperStrategy.isWinningFrom_iff {I : CountableSupportIter α Q}
     {a : α} {σ : I.StageProperStrategy a} {x₀ : Q a} : σ.IsWinningFrom x₀ ↔
     ∀ E : ℕ → DenseOpenSet (I.InitialLe a), ∃ yStar : Q a, I.StageLeLt a ⊤ yStar x₀ ∧
-      ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.1.truncLt a) (t.1 a) yStar →
+      ∀ (k : ℕ) (t : I.InitialLe a), I.StageLeLt a (t.val.truncLt a) (t.val a) yStar →
         ∃ t' ≤ t, ∃ b ∈ ⋃ (n : ℕ) (hnk : k ≤ n),
-          (σ.move n (fun j : Fin (n + 1) ↦ E j.1) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
-          I.StageLeLt a (t'.1.truncLt a) (t'.1 a) b ∧ I.upd (t'.1.truncLt a) b ∈ (E k).1 := Iff.rfl
+          (σ.move n (fun j : Fin (n + 1) ↦ E j.val) ⟨k, Nat.lt_succ_of_le hnk⟩ : Set (Q a)),
+          I.StageLeLt a (t'.val.truncLt a) (t'.val a) b ∧
+              I.upd (t'.val.truncLt a) b ∈ (E k).val := Iff.rfl
 
 /-- Stage `a : α` is proper over `I.InitialLt a` if every `x₀ : Q a` admits a winning Player II
 fiber strategy `σ : I.StageProperStrategy a`. -/
@@ -514,59 +517,61 @@ variable {α : Type u} [LinearOrder α] {Q : α → Type v} [∀ a, Top (Q a)]
 `I.InitialLt a` associated with `E : DenseOpenSet (I.InitialLe a)` and `b : Q a`. -/
 def updDecisionDenseOpen {a : α} (E : DenseOpenSet (I.InitialLe a)) (b : Q a) :
     DenseOpenSet (I.InitialLt a) :=
-  ⟨{u | I.upd u b ∈ E.1 ∨ ∀ v ≤ u, I.upd v b ∉ E.1},
+  ⟨{u | I.upd u b ∈ E.val ∨ ∀ v ≤ u, I.upd v b ∉ E.val},
     isDense_iff.mpr fun u₀ ↦ by
-      by_cases h : ∃ v ≤ u₀, I.upd v b ∈ E.1
+      by_cases h : ∃ v ≤ u₀, I.upd v b ∈ E.val
       · obtain ⟨v, hvu₀, hvE⟩ := h; exact ⟨v, hvu₀, Or.inl hvE⟩
       · push Not at h; exact ⟨u₀, le_rfl, Or.inr h⟩,
-    fun _ _ hu'u hu ↦ hu.imp (fun hE ↦ E.2.2 (I.upd_mono_left hu'u b) hE)
+    fun _ _ hu'u hu ↦ hu.imp (fun hE ↦ E.property.2 (I.upd_mono_left hu'u b) hE)
       (fun hno v hvu' ↦ hno v (hvu'.trans hu'u))⟩
 
 @[simp, grind =]
 theorem mem_updDecisionDenseOpen_iff {a : α} {E : DenseOpenSet (I.InitialLe a)} {b : Q a}
     {u : I.InitialLt a} :
-    u ∈ (I.updDecisionDenseOpen E b).1 ↔ I.upd u b ∈ E.1 ∨ ∀ v ≤ u, I.upd v b ∉ E.1 := Iff.rfl
+    u ∈ (I.updDecisionDenseOpen E b).val ↔ I.upd u b ∈ E.val ∨ ∀ v ≤ u, I.upd v b ∉ E.val := Iff.rfl
 
 /-- Projection `{t ∈ P_{≤ γ} | ∃ d ∈ D, d ↾ (≤ γ) = t}` of a dense open set
 `D : DenseOpenSet (I.InitialLt β)` down to `I.InitialLe γ` for `γ < β`. -/
 def projDenseLe {γ β : α} (hγβ : γ < β) (D : DenseOpenSet (I.InitialLt β)) :
     DenseOpenSet (I.InitialLe γ) :=
-  ⟨{t | ∃ d ∈ D.1, d.1.truncLeSeg γ = t},
+  ⟨{t | ∃ d ∈ D.val, d.val.truncLeSeg γ = t},
     isDense_iff.mpr fun t₀ ↦ by
-      obtain ⟨d, hdt₀, hdD⟩ := isDense_iff.mp D.2.1 ⟨t₀.1, fun c hc ↦ t₀.2 c (hγβ.trans_le hc)⟩
-      exact ⟨d.1.truncLeSeg γ, (CountableSupportPoset.truncLeSeg_mono γ
+      obtain ⟨d, hdt₀, hdD⟩ :=
+          isDense_iff.mp D.property.1 ⟨t₀.val, fun c hc ↦ t₀.property c (hγβ.trans_le hc)⟩
+      exact ⟨d.val.truncLeSeg γ, (CountableSupportPoset.truncLeSeg_mono γ
         (Subtype.coe_le_coe.mpr hdt₀)).trans_eq (CountableSupportPoset.truncLeSeg_coe_self t₀),
         d, hdD, rfl⟩,
     fun _ t' ht't ⟨d, hdD, hdt⟩ ↦ by
       subst hdt
-      let d' : I.InitialLt β := ⟨CountableSupportPoset.spliceAfter γ t'.1 d.1, fun c hc ↦ by
-        rw [CountableSupportPoset.spliceAfter_apply_of_gt (hγβ.trans_le hc), d.2 c hc]⟩
+      let d' : I.InitialLt β := ⟨CountableSupportPoset.spliceAfter γ t'.val d.val, fun c hc ↦ by
+        rw [CountableSupportPoset.spliceAfter_apply_of_gt (hγβ.trans_le hc), d.property c hc]⟩
       have hd'd : d' ≤ d := Subtype.mk_le_mk.mpr (CountableSupportPoset.spliceAfter_le_right
         ((CountableSupportPoset.truncLe_eq_self_of_initialLe t').trans_le
           (Subtype.coe_le_coe.mpr ht't)))
-      refine ⟨d', D.2.2 hd'd hdD, Subtype.ext (CountableSupportPoset.ext fun c ↦ ?_)⟩
-      change d'.1.truncLe γ c = t'.1 c
+      refine ⟨d', D.property.2 hd'd hdD, Subtype.ext (CountableSupportPoset.ext fun c ↦ ?_)⟩
+      change d'.val.truncLe γ c = t'.val c
       by_cases hcγ : c ≤ γ
-      · exact (d'.1.truncLe_apply_of_le hcγ).trans
-          (CountableSupportPoset.spliceAfter_apply_of_le hcγ t'.1 d.1)
-      · exact (d'.1.truncLe_apply_of_gt (lt_of_not_ge hcγ)).trans
-          (t'.2 c (lt_of_not_ge hcγ)).symm⟩
+      · exact (d'.val.truncLe_apply_of_le hcγ).trans
+          (CountableSupportPoset.spliceAfter_apply_of_le hcγ t'.val d.val)
+      · exact (d'.val.truncLe_apply_of_gt (lt_of_not_ge hcγ)).trans
+          (t'.property c (lt_of_not_ge hcγ)).symm⟩
 
 @[simp, grind =]
 theorem mem_projDenseLe_iff {γ β : α} {hγβ : γ < β} {D : DenseOpenSet (I.InitialLt β)}
     {t : I.InitialLe γ} :
-    t ∈ (I.projDenseLe hγβ D).1 ↔ ∃ d ∈ D.1, d.1.truncLeSeg γ = t := Iff.rfl
+    t ∈ (I.projDenseLe hγβ D).val ↔ ∃ d ∈ D.val, d.val.truncLeSeg γ = t := Iff.rfl
 
 /-- Spliced decision dense-open set in `I.InitialLt b` (`b < β`) associated with
 `D : DenseOpenSet (I.InitialLt β)` and `p : I.InitialLt β`. -/
 def sliceDenseLt {b β : α} (hb : b < β) (D : DenseOpenSet (I.InitialLt β))
     (p : I.InitialLt β) : DenseOpenSet (I.InitialLt b) :=
-  ⟨{s | (∃ d ∈ D.1, d ≤ I.spliceLt hb.le s p ∧ d.1.truncLt b = s) ∨ ¬ Compat s (p.1.truncLt b)},
+  ⟨{s | (∃ d ∈ D.val, d ≤ I.spliceLt hb.le s p ∧
+      d.val.truncLt b = s) ∨ ¬ Compat s (p.val.truncLt b)},
     isDense_iff.mpr fun s₀ ↦ by
-      by_cases hc : Compat s₀ (p.1.truncLt b)
+      by_cases hc : Compat s₀ (p.val.truncLt b)
       · obtain ⟨s₁, hs₁₀, _⟩ := compat_iff.mp hc
-        obtain ⟨d, hdm, hdD⟩ := isDense_iff.mp D.2.1 (I.spliceLt hb.le s₁ p)
-        let s : I.InitialLt b := d.1.truncLt b
+        obtain ⟨d, hdm, hdD⟩ := isDense_iff.mp D.property.1 (I.spliceLt hb.le s₁ p)
+        let s : I.InitialLt b := d.val.truncLt b
         have hss₁ : s ≤ s₁ := (CountableSupportPoset.truncLt_mono b
           (Subtype.coe_le_coe.mpr hdm)).trans_eq (I.truncLt_spliceLt hb.le s₁ p)
         exact ⟨s, hss₁.trans hs₁₀, Or.inl ⟨d, hdD,
@@ -581,13 +586,14 @@ def sliceDenseLt {b β : α} (hb : b < β) (D : DenseOpenSet (I.InitialLt β))
         have hd'd : d' ≤ d := Subtype.mk_le_mk.mpr (CountableSupportPoset.splice_le_right
           ((CountableSupportPoset.trunc_eq_self_of_initialLt s').trans_le
             (Subtype.coe_le_coe.mpr hs's)))
-        refine ⟨d', D.2.2 hd'd hdD, Subtype.mk_le_mk.mpr fun a ↦ ?_, I.truncLt_spliceLt hb.le s' d⟩
+        refine ⟨d', D.property.2 hd'd hdD, Subtype.mk_le_mk.mpr fun a ↦ ?_, I.truncLt_spliceLt
+            hb.le s' d⟩
         by_cases hab : a < b
         · rw [CountableSupportPoset.splice_apply_of_lt hab,
             CountableSupportPoset.splice_apply_of_lt hab]
           exact I.stageLe_refl a _ _
         · have hba : b ≤ a := le_of_not_gt hab
-          change I.StageLe a _ (d'.1 a) (CountableSupportPoset.splice b s'.1 p.1 a)
+          change I.StageLe a _ (d'.val a) (CountableSupportPoset.splice b s'.val p.val a)
           rw [coe_spliceLt, CountableSupportPoset.splice_apply_of_ge hba,
             CountableSupportPoset.splice_apply_of_ge hba]
           have hda := Subtype.coe_le_coe.mpr hd_sp a
@@ -599,8 +605,9 @@ def sliceDenseLt {b β : α} (hb : b < β) (D : DenseOpenSet (I.InitialLt β))
 @[simp, grind =]
 theorem mem_sliceDenseLt_iff {b β : α} {hb : b < β} {D : DenseOpenSet (I.InitialLt β)}
     {p : I.InitialLt β} {s : I.InitialLt b} :
-    s ∈ (I.sliceDenseLt hb D p).1 ↔
-      (∃ d ∈ D.1, d ≤ I.spliceLt hb.le s p ∧ d.1.truncLt b = s) ∨ ¬ Compat s (p.1.truncLt b) :=
+    s ∈ (I.sliceDenseLt hb D p).val ↔
+      (∃ d ∈ D.val, d ≤ I.spliceLt hb.le s p ∧
+          d.val.truncLt b = s) ∨ ¬ Compat s (p.val.truncLt b) :=
   Iff.rfl
 
 end DenseProjections
@@ -623,11 +630,11 @@ theorem nontrivial_countableSupportPoset_constIter_nat_binaryTreeCond :
   let u₁ : I₀.InitialLt 1 :=
     ⟨⟨⟨fun n ↦ if n = 0 then ⟨[true]⟩ else ⊤, Set.to_countable _⟩⟩,
       fun c hc ↦ ite_eq_right (Nat.ne_of_gt hc)⟩
-  have hne : u₀.1 ≠ u₁.1 := fun h ↦ by
-    have h0 : u₀.1 0 = u₁.1 0 := congrArg (fun p : CountableSupportPoset I₀ ↦ p 0) h
+  have hne : u₀.val ≠ u₁.val := fun h ↦ by
+    have h0 : u₀.val 0 = u₁.val 0 := congrArg (fun p : CountableSupportPoset I₀ ↦ p 0) h
     have hlist : ([false] : List Bool) = [true] := congrArg BinaryTreeCond.val h0
     cases hlist
-  exact ⟨⟨u₀.1, u₁.1, hne⟩, ⟨u₀, u₁, fun h ↦ hne (congrArg Subtype.val h)⟩⟩
+  exact ⟨⟨u₀.val, u₁.val, hne⟩, ⟨u₀, u₁, fun h ↦ hne (congrArg Subtype.val h)⟩⟩
 
 /-- `[Nontrivial]` positive and negative witnesses for `HasStageAntichainMixingAt` on
 `constIter ℕ BinaryTreeCond`: stage `0` satisfies `HasStageAntichainMixingAt 0`, whereas the
@@ -646,9 +653,9 @@ theorem hasStageAntichainMixingAt_zero_and_not_one_constIter_nat_binaryTreeCond 
   have hnot_ft : ¬ Compat (⟨[false]⟩ : BinaryTreeCond) ⟨[true]⟩ := by
     rw [compat_binaryTreeCond_iff]; simp
   have hinc : ¬ Compat u₀ u₁ := fun ⟨z, hz₀, hz₁⟩ ↦ by
-    have h0 : z.1 0 ≤ ⟨[false]⟩ := Subtype.coe_le_coe.mpr hz₀ 0
-    have h1 : z.1 0 ≤ ⟨[true]⟩ := Subtype.coe_le_coe.mpr hz₁ 0
-    exact hnot_ft (compat_iff.mpr ⟨z.1 0, h0, h1⟩)
+    have h0 : z.val 0 ≤ ⟨[false]⟩ := Subtype.coe_le_coe.mpr hz₀ 0
+    have h1 : z.val 0 ≤ ⟨[true]⟩ := Subtype.coe_le_coe.mpr hz₁ 0
+    exact hnot_ft (compat_iff.mpr ⟨z.val 0, h0, h1⟩)
   let A : Set (I₀.InitialLt 1) := {u₀, u₁}
   have hanti : IsAntichain Compat A := isAntichain_compat_iff.mpr fun a ha b hb hne hc ↦ by
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
@@ -657,8 +664,8 @@ theorem hasStageAntichainMixingAt_zero_and_not_one_constIter_nat_binaryTreeCond 
     · exact hinc hc.symm
     · exact hne rfl
   classical
-  let y : A → BinaryTreeCond := fun u ↦ if u.1 = u₀ then ⟨[false]⟩ else ⟨[true]⟩
-  obtain ⟨yTilde, -, hy_eq⟩ := hmix ⊤ A hanti y fun u ↦ I₀.stageLeLt_top 1 u.1 (y u)
+  let y : A → BinaryTreeCond := fun u ↦ if u.val = u₀ then ⟨[false]⟩ else ⟨[true]⟩
+  obtain ⟨yTilde, -, hy_eq⟩ := hmix ⊤ A hanti y fun u ↦ I₀.stageLeLt_top 1 u.val (y u)
   have h₀ : yTilde ≤ y ⟨u₀, Or.inl rfl⟩ := (hy_eq ⟨u₀, Or.inl rfl⟩).1
   have h₁ : yTilde ≤ y ⟨u₁, Or.inr rfl⟩ := (hy_eq ⟨u₁, Or.inr rfl⟩).1
   have hu₁_ne : u₁ ≠ u₀ := fun h ↦ hinc (compat_iff.mpr ⟨u₀, le_rfl, h.symm.le⟩)

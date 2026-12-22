@@ -45,6 +45,12 @@ finite-set characterizations.
   `Group.isSofic_iff_forall_exists_fintype_card_lt`:
   intrinsic `(F, ε)`-sofic approximations, the `Prop`-valued class of sofic groups, non-vacuity and
   non-tautology witnesses on `Equiv.Perm (Fin 2)`, and equivalent characterizations.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -205,7 +211,7 @@ theorem normHammingDist_one_finRotate {m : ℕ} (hm : 2 ≤ m) :
     (1 : Equiv.Perm (Fin m)).normHammingDist (finRotate m) = 1 := by
   have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [normHammingDist_eq_movedNorm_div, inv_one, one_mul, movedNorm_apply,
-    support_finRotate_of_le hm, Finset.card_univ, Fintype.card_fin, div_self hm0]
+    supportFinset_finRotate_of_le hm, Finset.card_univ, Fintype.card_fin, div_self hm0]
 
 end NormHammingDist
 
@@ -639,12 +645,12 @@ theorem cutEquiv_def {α : Type*} (σ : Equiv.Perm α) (S : Finset α) (hS : σ.
 /-- Coercion formula for `Equiv.Perm.cutEquiv`. -/
 @[simp, grind =]
 theorem cutEquiv_apply_coe {α : Type*} (σ : Equiv.Perm α) (S : Finset α)
-    (hS : σ.IsInvariantFinset S) (x : S) : ((σ.cutEquiv S hS x : S) : α) = σ x.1 := rfl
+    (hS : σ.IsInvariantFinset S) (x : S) : ((σ.cutEquiv S hS x : S) : α) = σ x.val := rfl
 
 /-- Coercion formula for the inverse equivalence of `Equiv.Perm.cutEquiv`. -/
 @[simp, grind =]
 theorem cutEquiv_symm_apply_coe {α : Type*} (σ : Equiv.Perm α) (S : Finset α)
-    (hS : σ.IsInvariantFinset S) (x : S) : (((σ.cutEquiv S hS).symm x : S) : α) = σ⁻¹ x.1 := rfl
+    (hS : σ.IsInvariantFinset S) (x : S) : (((σ.cutEquiv S hS).symm x : S) : α) = σ⁻¹ x.val := rfl
 
 /-- The normalized fixed-point cut trace $|\{x \in S \mid \sigma(x) = x\}| / |S|$ of a permutation
 `σ : Equiv.Perm α` along a finite subset `S : Finset α` (taking the value `0` when `S = ∅`). -/
@@ -705,7 +711,7 @@ theorem cutTrace_eq_card_fixed_cutEquiv {α : Type*} [DecidableEq α] {σ : Equi
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
     exact Subtype.ext ha.2
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    exact ⟨x.1, Finset.mem_filter.mpr ⟨x.2, congr_arg Subtype.val hx⟩, Subtype.ext rfl⟩
+    exact ⟨x.val, Finset.mem_filter.mpr ⟨x.property, congr_arg Subtype.val hx⟩, Subtype.ext rfl⟩
 
 /-- Transporting `Equiv.Perm.cutEquiv` along any equivalence `e : S ≃ β` into a finite type `β`
 on a nonempty `σ`-invariant finite subset `S` identifies `cutTrace` with `permTrace`. -/

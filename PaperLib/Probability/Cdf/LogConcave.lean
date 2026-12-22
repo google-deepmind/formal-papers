@@ -42,6 +42,12 @@ log-normal families.
   `ProbabilityTheory.cdfPosThreshold_logNormalMeasure`,
   `ProbabilityTheory.continuousOn_logNormalPDFReal`,
   `ProbabilityTheory.logConcave_cdf_logNormalMeasure`.
+
+## References
+
+* Yanlin Qu, Ravi Kant, Yan Chen, Brendan Kitts, San Gultekin, et al., *Double Distributionally
+  Robust Bid Shading for First Price Auctions*, arXiv:2410.14864 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

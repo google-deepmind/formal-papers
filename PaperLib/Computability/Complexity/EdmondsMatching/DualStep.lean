@@ -1,7 +1,12 @@
 module
 
 public import PaperLib.Computability.Complexity.EdmondsMatching.Grow
+import Mathlib.Algebra.Ring.Divisibility.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Set
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Dual Update (Case 4)

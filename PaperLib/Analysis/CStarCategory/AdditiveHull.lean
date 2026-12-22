@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.CStarCategory.Basic
 
+import Mathlib.Algebra.Order.Star.Unitization
+import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.CStarAlgebra.Hom
 
 /-!
@@ -28,6 +30,11 @@ with finite $*$-direct sums uniquely up to natural unitary isomorphism
 * `CStarCategory.isDirectSum_inSingleton_complex_witness`,
   `CStarCategory.not_isDirectSum_zero_complex_witness`,
   `CStarCategory.not_isUnital_additiveHull_zeroAtInfty_nat`
+
+## References
+
+* Arthur Pander Maat, *An Eilenberg-Watts Theorem and Morita localization for Hilbert modules
+  over $C^*$-categories*, arXiv:2305.10859 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,22 +286,22 @@ private lemma colNorm_mulCol_le_sum {w : A.Obj} {xs ys : List A.Obj} (f : Additi
 noncomputable instance instNorm {xs ys : List A.Obj} : Norm (AdditiveHullHom A xs ys) where
   norm f := ↑(⨆ (w : A.Obj)
     (b : { b : ∀ i : Fin xs.length, A.Hom w (xs.get i) // colNorm A b ≤ 1 }),
-    (colNorm A (mulCol A f b.1)).toNNReal)
+    (colNorm A (mulCol A f b.val)).toNNReal)
 lemma norm_def {xs ys : List A.Obj} (f : AdditiveHullHom A xs ys) :
     ‖f‖ = ↑(⨆ (w : A.Obj) (b : { b : ∀ i : Fin xs.length, A.Hom w (xs.get i) // colNorm A b ≤ 1 }),
-      (colNorm A (mulCol A f b.1)).toNNReal) := rfl
+      (colNorm A (mulCol A f b.val)).toNNReal) := rfl
 private lemma bddAbove_inner {xs ys : List A.Obj} (f : AdditiveHullHom A xs ys) (w : A.Obj) :
     BddAbove (Set.range fun b : { b : ∀ i, A.Hom w (xs.get i) // colNorm A b ≤ 1 } ↦
-      (colNorm A (mulCol A f b.1)).toNNReal) :=
+      (colNorm A (mulCol A f b.val)).toNNReal) :=
   ⟨(∑ j, ∑ i, ‖f.entry j i‖).toNNReal,
-    fun _ ⟨b, hb⟩ ↦ hb ▸ Real.toNNReal_le_toNNReal (colNorm_mulCol_le_sum f b.1 b.2)⟩
+    fun _ ⟨b, hb⟩ ↦ hb ▸ Real.toNNReal_le_toNNReal (colNorm_mulCol_le_sum f b.val b.property)⟩
 private lemma bddAbove_outer {xs ys : List A.Obj} (f : AdditiveHullHom A xs ys) :
     BddAbove (Set.range fun w : A.Obj ↦
       ⨆ (b : { b : ∀ i, A.Hom w (xs.get i) // colNorm A b ≤ 1 }),
-        (colNorm A (mulCol A f b.1)).toNNReal) :=
+        (colNorm A (mulCol A f b.val)).toNNReal) :=
   ⟨(∑ j, ∑ i, ‖f.entry j i‖).toNNReal, by
     rintro _ ⟨w, rfl⟩; exact ciSup_le' fun b ↦
-      Real.toNNReal_le_toNNReal (colNorm_mulCol_le_sum f b.1 b.2)⟩
+      Real.toNNReal_le_toNNReal (colNorm_mulCol_le_sum f b.val b.property)⟩
 private lemma norm_nonneg' {xs ys : List A.Obj} (f : AdditiveHullHom A xs ys) : 0 ≤ ‖f‖ :=
   NNReal.coe_nonneg _
 private lemma colNorm_mulCol_le_norm {w : A.Obj} {xs ys : List A.Obj}
@@ -325,7 +332,7 @@ lemma norm_le_of_forall_colNorm_le {xs ys : List A.Obj} (f : AdditiveHullHom A x
     (hC : 0 ≤ C) (h : ∀ (w : A.Obj) (b : ∀ i : Fin xs.length, A.Hom w (xs.get i)),
       colNorm A b ≤ 1 → colNorm A (mulCol A f b) ≤ C) : ‖f‖ ≤ C := by
   rw [norm_def, ← Real.coe_toNNReal C hC, NNReal.coe_le_coe]
-  exact ciSup₂_le' fun w b ↦ Real.toNNReal_le_toNNReal (h w b.1 b.2)
+  exact ciSup₂_le' fun w b ↦ Real.toNNReal_le_toNNReal (h w b.val b.property)
 lemma norm_le_sum_norm_entry {xs ys : List A.Obj} (f : AdditiveHullHom A xs ys) :
     ‖f‖ ≤ ∑ j : Fin ys.length, ∑ i : Fin xs.length, ‖f.entry j i‖ :=
   norm_le_of_forall_colNorm_le f
@@ -661,14 +668,14 @@ def appendRightEmb {α : Type u} (xs ys : List α) : Fin ys.length ↪ Fin (xs +
     fun _ _ h ↦ Fin.ext (by
       have hv := congrArg Fin.val h; simp only [Fin.val_cast, Fin.val_natAdd] at hv; omega)⟩
 @[simp] lemma appendLeftEmb_val {α : Type u} (xs ys : List α) (i : Fin xs.length) :
-    (appendLeftEmb xs ys i).1 = i.1 := rfl
+    (appendLeftEmb xs ys i).val = i.val := rfl
 @[simp] lemma appendRightEmb_val {α : Type u} (xs ys : List α) (j : Fin ys.length) :
-    (appendRightEmb xs ys j).1 = xs.length + j.1 := rfl
+    (appendRightEmb xs ys j).val = xs.length + j.val := rfl
 lemma appendLeftEmb_get {α : Type u} (xs ys : List α) (i : Fin xs.length) :
     (xs ++ ys).get (appendLeftEmb xs ys i) = xs.get i := List.getElem_append_left i.isLt
 lemma appendRightEmb_get {α : Type u} (xs ys : List α) (j : Fin ys.length) :
     (xs ++ ys).get (appendRightEmb xs ys j) = ys.get j := by
-  change (xs ++ ys)[(appendRightEmb xs ys j).1] = ys[j.1]; simp
+  change (xs ++ ys)[(appendRightEmb xs ys j).val] = ys[j.val]; simp
 private lemma appendLeftEmb_ne_appendRightEmb {α : Type u} (xs ys : List α)
     (i : Fin xs.length) (j : Fin ys.length) : appendLeftEmb xs ys i ≠ appendRightEmb xs ys j := by
   intro h; have hv := congrArg Fin.val h
@@ -676,11 +683,12 @@ private lemma appendLeftEmb_ne_appendRightEmb {α : Type u} (xs ys : List α)
 private lemma append_cases {α : Type u} (xs ys : List α) (k : Fin (xs ++ ys).length) :
     (∃ m : Fin xs.length, appendLeftEmb xs ys m = k) ∨
       (∃ n : Fin ys.length, appendRightEmb xs ys n = k) := by
-  by_cases hk : k.1 < xs.length
-  · exact Or.inl ⟨⟨k.1, hk⟩, Fin.ext rfl⟩
-  · have hlen : k.1 < xs.length + ys.length := by simpa [List.length_append] using k.2
-    exact Or.inr ⟨⟨k.1 - xs.length, by omega⟩, Fin.ext (by simp only [appendRightEmb_val]; omega)⟩
+  by_cases hk : k.val < xs.length
+  · exact Or.inl ⟨⟨k.val, hk⟩, Fin.ext rfl⟩
+  · have hlen : k.val < xs.length + ys.length := by simpa [List.length_append] using k.isLt
+    exact Or.inr ⟨⟨k.val - xs.length, by omega⟩, Fin.ext (by simp only [appendRightEmb_val]; omega)⟩
 
+open scoped ComplexOrder in
 /-- The intrinsic additive hull `A.additiveHull` of a $C^*$-category `A`. Objects are finite lists
 of objects of `A`, morphisms are matrices of morphisms in `A`, and the norm is the column-pairing
 operator norm. -/
@@ -725,7 +733,7 @@ noncomputable def additiveHull (A : CStarCategory.{u, v}) : CStarCategory.{u, v}
       have h_pos_xs : 0 ≤ ff := (NonUnitalStarAlgHom.map_le_map_iff inl hinj).mp
         (by rw [map_zero, h_eq]; exact star_mul_self_nonneg Mf)
       have hpos_u : 0 ≤ (ff : Unitization ℂ ((additiveHullBanach A).Hom xs xs)) :=
-        Unitization.inr_nonneg_iff.mpr h_pos_xs
+        (Unitization.inr_nonneg_iff ℂ).mpr h_pos_xs
       have hre : z = (z.re : ℂ) := (IsSelfAdjoint.of_nonneg hpos_u).mem_spectrum_eq_re hz
       have hz_re : z.re ∈ spectrum ℝ (ff : Unitization ℂ ((additiveHullBanach A).Hom xs xs)) := by
         rw [← spectrum.algebraMap_mem_iff ℂ]; exact hre ▸ hz

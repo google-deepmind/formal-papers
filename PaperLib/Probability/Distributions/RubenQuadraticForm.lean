@@ -4,7 +4,8 @@ public import PaperLib.Probability.Distributions.RubenSeries
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 
-import TauCeti.Probability.Density
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Moments.Determinacy
@@ -38,6 +39,12 @@ together with the constant-shift $c_0 + \cdots$ corollaries.
 * `ProbabilityTheory.hasLaw_const_add_sum_mul_add_sq_gaussian`,
   `ProbabilityTheory.hasPDF_const_add_sum_mul_add_sq_gaussian`,
   `ProbabilityTheory.pdf_eq_rubenPDF_const_add_sum_mul_add_sq_gaussian`.
+
+## References
+
+* Ruyi Teng, Dan Wang, Wei Chen, Yulong Gao, *Quadratic Truncated Random Return in
+  Distributional LQR: Positive Definiteness, Density, and Log-Concavity*, arXiv:2510.23332
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -513,7 +520,7 @@ private theorem ruben_measure_and_nonneg [Nonempty ι] {β : ℝ} {lam : ι → 
     refine mem_interior.mpr ⟨Set.Ioo (-δ) δ, fun t ht ↦ ?_, isOpen_Ioo, h0_mem⟩
     simp only [integrableExpSet, Set.mem_ofPred_eq, id_eq]
     dsimp [ν1]
-    rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hfPos_meas.aemeasurable
+    rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hfPos_meas.aemeasurable
       (ae_of_all _ fun _ ↦ le_max_right _ _)]
     simpa only [smul_eq_mul] using (h_data t ht).1
   have hmgf_eq : mgf id ν1 =ᶠ[𝓝 0] mgf id ν2 := by
@@ -526,15 +533,15 @@ private theorem ruben_measure_and_nonneg [Nonempty ι] {β : ℝ} {lam : ι → 
       rw [TauCeti.integrableExpSet_sum_pi (fun i (u : ℝ) ↦ lam i * (u + η i) ^ 2)]
       exact Set.mem_iInter.mpr hgi_t
     have hνNeg_int : Integrable (fun x : ℝ ↦ Real.exp (t * x)) νNeg := by
-      rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hfNeg_meas.aemeasurable
+      rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hfNeg_meas.aemeasurable
         (ae_of_all _ fun _ ↦ le_max_right _ _)]
       simpa only [smul_eq_mul] using hneg_t
     have hm1 : mgf id ν1 t = ∫ x, fPos x * Real.exp (t * x) := by
-      rw [mgf, TauCeti.Probability.integral_withDensity_ofReal hfPos_meas.aemeasurable
+      rw [mgf, TauCeti.MeasureTheory.integral_withDensity_ofReal hfPos_meas.aemeasurable
         (ae_of_all _ fun _ ↦ le_max_right _ _)]
       simp only [id_eq, smul_eq_mul]
     have hmNeg : mgf id νNeg t = ∫ x, fNeg x * Real.exp (t * x) := by
-      rw [mgf, TauCeti.Probability.integral_withDensity_ofReal hfNeg_meas.aemeasurable
+      rw [mgf, TauCeti.MeasureTheory.integral_withDensity_ofReal hfNeg_meas.aemeasurable
         (ae_of_all _ fun _ ↦ le_max_right _ _)]
       simp only [id_eq, smul_eq_mul]
     have hm2 : mgf id ν2 t = mgf id μQ t + mgf id νNeg t :=
@@ -662,8 +669,8 @@ theorem hasPDF_sum_mul_add_sq_gaussian [Nonempty ι]
     (hβ : 0 < β) (hlam : ∀ i, 0 < lam i) (hc : ∀ i, |rubenC β lam i| < 1)
     (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (gaussianReal 0 1) P) :
     HasPDF (fun ω ↦ ∑ i, lam i * (Y i ω + η i) ^ 2) P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_rubenPDF β lam η).aemeasurable
-    (hasLaw_sum_mul_add_sq_gaussian η hβ hlam hc hindep hlaw)
+  (hasLaw_sum_mul_add_sq_gaussian η hβ hlam hc hindep hlaw).hasPDF
+    (measurable_rubenPDF β lam η).aemeasurable
 
 /-- The Lebesgue PDF of $\sum_{i \in \iota} \lambda_i (Y_i + \eta_i)^2$ agrees almost everywhere
 with `rubenPDF β lam η`. -/
@@ -673,8 +680,8 @@ theorem pdf_eq_rubenPDF_sum_mul_add_sq_gaussian [Nonempty ι]
     (hβ : 0 < β) (hlam : ∀ i, 0 < lam i) (hc : ∀ i, |rubenC β lam i| < 1)
     (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (gaussianReal 0 1) P) :
     pdf (fun ω ↦ ∑ i, lam i * (Y i ω + η i) ^ 2) P volume =ᵐ[volume] rubenPDF β lam η :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_rubenPDF β lam η).aemeasurable
-    (hasLaw_sum_mul_add_sq_gaussian η hβ hlam hc hindep hlaw)
+  (hasLaw_sum_mul_add_sq_gaussian η hβ hlam hc hindep hlaw).pdf_eq
+    (measurable_rubenPDF β lam η).aemeasurable
 
 private lemma map_add_left_withDensity_real (g : ℝ → ℝ≥0∞) (c₀ : ℝ) :
     (volume.withDensity g).map (fun x : ℝ ↦ c₀ + x) =
@@ -717,9 +724,8 @@ theorem hasPDF_const_add_sum_mul_add_sq_gaussian [Nonempty ι]
     (hβ : 0 < β) (hlam : ∀ i, 0 < lam i) (hc : ∀ i, |rubenC β lam i| < 1)
     (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (gaussianReal 0 1) P) :
     HasPDF (fun ω ↦ c₀ + ∑ i, lam i * (Y i ω + η i) ^ 2) P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  (hasLaw_const_add_sum_mul_add_sq_gaussian η c₀ hβ hlam hc hindep hlaw).hasPDF
     ((measurable_rubenPDF β lam η).comp (measurable_id.sub measurable_const)).aemeasurable
-    (hasLaw_const_add_sum_mul_add_sq_gaussian η c₀ hβ hlam hc hindep hlaw)
 
 /-- The Lebesgue PDF of $c_0 + \sum_{i \in \iota} \lambda_i (Y_i + \eta_i)^2$ agrees almost
 everywhere with `fun x ↦ rubenPDF β lam η (x - c₀)`. -/
@@ -730,9 +736,8 @@ theorem pdf_eq_rubenPDF_const_add_sum_mul_add_sq_gaussian [Nonempty ι]
     (hindep : iIndepFun Y P) (hlaw : ∀ i, HasLaw (Y i) (gaussianReal 0 1) P) :
     pdf (fun ω ↦ c₀ + ∑ i, lam i * (Y i ω + η i) ^ 2) P volume =ᵐ[volume]
       fun x ↦ rubenPDF β lam η (x - c₀) :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  (hasLaw_const_add_sum_mul_add_sq_gaussian η c₀ hβ hlam hc hindep hlaw).pdf_eq
     ((measurable_rubenPDF β lam η).comp (measurable_id.sub measurable_const)).aemeasurable
-    (hasLaw_const_add_sum_mul_add_sq_gaussian η c₀ hβ hlam hc hindep hlaw)
 
 end Distributions
 

@@ -51,6 +51,11 @@ and the localization $\mathbb{Q}[X]_{(\Phi_n(X))} \subset \mathbb{Q}(X)$:
   $\Phi_n(X)\,\mathbb{Q}[X]_{(\Phi_n(X))}$.
 - `QAnalogue.cyclotomic_dvd_centralQBinomSum_sub_cleared`: cleared-denominator form over
   $\mathbb{Q}[X]$.
+
+## References
+
+* Yifan Chen, Chang Xu, Xiaoxia Wang, *Some new results about $q$-trinomial coefficients*,
+  arXiv:2202.09781 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace QAnalogue
@@ -175,7 +180,7 @@ public lemma localizationAtPrimeToRatFunc_mk' (n : ℕ) [NeZero n] (p : ℚ[X])
       algebraMap ℚ[X] (RatFunc ℚ) p / algebraMap ℚ[X] (RatFunc ℚ) (s : ℚ[X]) := by
   let A := Localization.AtPrime (cyclotomicIdeal n)
   have hs_nzd : (s : ℚ[X]) ∈ nonZeroDivisors ℚ[X] :=
-    (cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s.2
+    (cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s.property
   have hs0 : algebraMap ℚ[X] (FractionRing ℚ[X]) (s : ℚ[X]) ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs_nzd
   have hspec : algebraMap A (FractionRing ℚ[X]) (IsLocalization.mk' A p s) *
@@ -208,10 +213,10 @@ public theorem localizationAtPrimeToRatFunc_injective (n : ℕ) [NeZero n] :
   rw [localizationAtPrimeToRatFunc_mk', localizationAtPrimeToRatFunc_mk'] at hxy
   have h1 : algebraMap ℚ[X] (RatFunc ℚ) (s₁ : ℚ[X]) ≠ 0 :=
     RatFunc.algebraMap_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp
-      ((cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s₁.2))
+      ((cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s₁.property))
   have h2 : algebraMap ℚ[X] (RatFunc ℚ) (s₂ : ℚ[X]) ≠ 0 :=
     RatFunc.algebraMap_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp
-      ((cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s₂.2))
+      ((cyclotomicIdeal n).primeCompl_le_nonZeroDivisors s₂.property))
   have hcross : algebraMap ℚ[X] (RatFunc ℚ) (p₁ * (s₂ : ℚ[X])) =
       algebraMap ℚ[X] (RatFunc ℚ) (p₂ * (s₁ : ℚ[X])) := by
     rw [map_mul, map_mul]
@@ -592,10 +597,10 @@ public theorem centralQBinomSum_mem_localization_atPrime (n : ℕ) [NeZero n] :
   have hn : 1 ≤ n := Nat.pos_of_ne_zero (NeZero.ne n)
   refine ⟨∑ k ∈ (Finset.Icc 1 (n / 2)).attach,
     IsLocalization.mk' (Localization.AtPrime (cyclotomicIdeal n))
-      (polyQBinom ℚ (2 * k.1 - 1) (k.1 - 1))
-      ⟨Polynomial.X ^ (k.1 * (k.1 - 1)) * polyQInt ℚ k.1,
-        denom_central_mem_primeCompl hn _ (Finset.mem_Icc.mp k.2).1
-          (by have := (Finset.mem_Icc.mp k.2).2; omega)⟩, ?_⟩
+      (polyQBinom ℚ (2 * k.val - 1) (k.val - 1))
+      ⟨Polynomial.X ^ (k.val * (k.val - 1)) * polyQInt ℚ k.val,
+        denom_central_mem_primeCompl hn _ (Finset.mem_Icc.mp k.property).1
+          (by have := (Finset.mem_Icc.mp k.property).2; omega)⟩, ?_⟩
   rw [map_sum]
   simp_rw [localizationAtPrimeToRatFunc_mk']
   rw [Finset.sum_attach (Finset.Icc 1 (n / 2)) fun m ↦
@@ -612,11 +617,11 @@ public theorem pentagonalQuotRatFunc_mem_localization_atPrime (n : ℕ) [NeZero 
   have hn : 1 ≤ n := Nat.pos_of_ne_zero (NeZero.ne n)
   refine ⟨∑ k ∈ (Finset.Icc 1 (n / 2)).attach,
     IsLocalization.mk' (Localization.AtPrime (cyclotomicIdeal n))
-      ((-1 : ℚ[X]) ^ (k.1 - 1) * Polynomial.X ^ (k.1 * (k.1 - 1) / 2) *
-        polyQBinom ℚ (n - k.1 - 1) (k.1 - 1))
-      ⟨polyQInt ℚ k.1,
-        polyQInt_mem_primeCompl hn (Finset.mem_Icc.mp k.2).1
-          (by have := (Finset.mem_Icc.mp k.2).2; omega)⟩, ?_⟩
+      ((-1 : ℚ[X]) ^ (k.val - 1) * Polynomial.X ^ (k.val * (k.val - 1) / 2) *
+        polyQBinom ℚ (n - k.val - 1) (k.val - 1))
+      ⟨polyQInt ℚ k.val,
+        polyQInt_mem_primeCompl hn (Finset.mem_Icc.mp k.property).1
+          (by have := (Finset.mem_Icc.mp k.property).2; omega)⟩, ?_⟩
   rw [map_sum]
   simp_rw [localizationAtPrimeToRatFunc_mk']
   rw [Finset.sum_attach (Finset.Icc 1 (n / 2)) fun m ↦
@@ -638,15 +643,15 @@ public theorem centralQBinomSum_sub_mem_map_cyclotomicIdeal (n : ℕ) [NeZero n]
   let A := Localization.AtPrime (cyclotomicIdeal n)
   let termDiff : {k // k ∈ Finset.Icc 1 (n / 2)} → A := fun k ↦
     IsLocalization.mk' A
-      (polyQBinom ℚ (2 * k.1 - 1) (k.1 - 1) -
-        (-1 : ℚ[X]) ^ (k.1 - 1) * Polynomial.X ^ (k.1 * (k.1 - 1) + k.1 * (k.1 - 1) / 2) *
-          polyQBinom ℚ (n - k.1 - 1) (k.1 - 1))
-      ⟨Polynomial.X ^ (k.1 * (k.1 - 1)) * polyQInt ℚ k.1,
-        denom_central_mem_primeCompl hn _ (Finset.mem_Icc.mp k.2).1
-          (by have := (Finset.mem_Icc.mp k.2).2; omega)⟩
+      (polyQBinom ℚ (2 * k.val - 1) (k.val - 1) -
+        (-1 : ℚ[X]) ^ (k.val - 1) * Polynomial.X ^ (k.val * (k.val - 1) + k.val * (k.val - 1) / 2) *
+          polyQBinom ℚ (n - k.val - 1) (k.val - 1))
+      ⟨Polynomial.X ^ (k.val * (k.val - 1)) * polyQInt ℚ k.val,
+        denom_central_mem_primeCompl hn _ (Finset.mem_Icc.mp k.property).1
+          (by have := (Finset.mem_Icc.mp k.property).2; omega)⟩
   refine ⟨∑ k ∈ (Finset.Icc 1 (n / 2)).attach, termDiff k, ?_, ?_⟩
   · refine Ideal.sum_mem _ fun k _ ↦ ?_
-    have hk := Finset.mem_Icc.mp k.2
+    have hk := Finset.mem_Icc.mp k.property
     rw [Localization.AtPrime.map_eq_maximalIdeal]
     dsimp only [termDiff]
     rw [IsLocalization.AtPrime.mk'_mem_maximal_iff A (cyclotomicIdeal n), mem_cyclotomicIdeal_iff]
@@ -655,24 +660,25 @@ public theorem centralQBinomSum_sub_mem_map_cyclotomicIdeal (n : ℕ) [NeZero n]
       ← Finset.sum_sub_distrib]
     have heq : ∀ k : {k // k ∈ Finset.Icc 1 (n / 2)},
         localizationAtPrimeToRatFunc n (termDiff k) =
-          algebraMap ℚ[X] (RatFunc ℚ) (polyQBinom ℚ (2 * k.1 - 1) (k.1 - 1)) /
-              algebraMap ℚ[X] (RatFunc ℚ) (Polynomial.X ^ (k.1 * (k.1 - 1)) * polyQInt ℚ k.1) -
+          algebraMap ℚ[X] (RatFunc ℚ) (polyQBinom ℚ (2 * k.val - 1) (k.val - 1)) /
+              algebraMap ℚ[X] (RatFunc ℚ) (Polynomial.X ^ (k.val * (k.val -
+                  1)) * polyQInt ℚ k.val) -
             algebraMap ℚ[X] (RatFunc ℚ)
-                ((-1 : ℚ[X]) ^ (k.1 - 1) * Polynomial.X ^ (k.1 * (k.1 - 1) / 2) *
-                  polyQBinom ℚ (n - k.1 - 1) (k.1 - 1)) /
-              algebraMap ℚ[X] (RatFunc ℚ) (polyQInt ℚ k.1) := by
+                ((-1 : ℚ[X]) ^ (k.val - 1) * Polynomial.X ^ (k.val * (k.val - 1) / 2) *
+                  polyQBinom ℚ (n - k.val - 1) (k.val - 1)) /
+              algebraMap ℚ[X] (RatFunc ℚ) (polyQInt ℚ k.val) := by
       intro k
-      have hk := Finset.mem_Icc.mp k.2
+      have hk := Finset.mem_Icc.mp k.property
       dsimp only [termDiff]
       rw [localizationAtPrimeToRatFunc_mk']
-      have hX0 : (RatFunc.X : RatFunc ℚ) ^ (k.1 * (k.1 - 1)) ≠ 0 :=
+      have hX0 : (RatFunc.X : RatFunc ℚ) ^ (k.val * (k.val - 1)) ≠ 0 :=
         pow_ne_zero _ RatFunc.X_ne_zero
-      have hqk : qInt (RatFunc.X : RatFunc ℚ) k.1 ≠ 0 := qInt_ratFunc_X_ne_zero hk.1
+      have hqk : qInt (RatFunc.X : RatFunc ℚ) k.val ≠ 0 := qInt_ratFunc_X_ne_zero hk.1
       have hden1 : algebraMap ℚ[X] (RatFunc ℚ)
-          (Polynomial.X ^ (k.1 * (k.1 - 1)) * polyQInt ℚ k.1) ≠ 0 := by
+          (Polynomial.X ^ (k.val * (k.val - 1)) * polyQInt ℚ k.val) ≠ 0 := by
         rw [map_mul, map_pow, RatFunc.algebraMap_X, algebraMap_polyQInt_ratFunc]
         exact mul_ne_zero hX0 hqk
-      have hden2 : algebraMap ℚ[X] (RatFunc ℚ) (polyQInt ℚ k.1) ≠ 0 := by
+      have hden2 : algebraMap ℚ[X] (RatFunc ℚ) (polyQInt ℚ k.val) ≠ 0 := by
         rw [algebraMap_polyQInt_ratFunc]
         exact hqk
       rw [div_sub_div _ _ hden1 hden2]
@@ -711,7 +717,7 @@ public theorem cyclotomic_dvd_centralQBinomSum_sub_cleared {n : ℕ} (hn : 1 ≤
   obtain ⟨z, hz, hz_eq⟩ := centralQBinomSum_sub_mem_maximalIdeal_atPrime n
   obtain ⟨⟨P, D⟩, hz_mk⟩ := IsLocalization.mk'_surjective (cyclotomicIdeal n).primeCompl z
   have hD_ndvd : ¬ Polynomial.cyclotomic n ℚ ∣ (D : ℚ[X]) := by
-    have hnot := Ideal.mem_primeCompl_iff.mp D.2
+    have hnot := Ideal.mem_primeCompl_iff.mp D.property
     rwa [mem_cyclotomicIdeal_iff] at hnot
   have hP_dvd : Polynomial.cyclotomic n ℚ ∣ P := by
     rw [← hz_mk, IsLocalization.AtPrime.mk'_mem_maximal_iff

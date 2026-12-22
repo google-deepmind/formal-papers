@@ -35,6 +35,11 @@ ideal closure of commutators of ideals.
 * `CompatibleLie.CompatibleLieAlgebra.commutatorSubalgebra`,
   `CompatibleLie.CompatibleLieAlgebra.commutatorIdeal`: subalgebra `⟦I, J⟧` for ideals `I, J` and
   ideal `⟦L, I⟧` for an ideal `I`.
+
+## References
+
+* Manuel Ladra, Bernardo Leite da Cunha, Samuel A. Lopes, *A classification of nilpotent
+  compatible Lie algebras*, arXiv:2406.04036 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ theorem range_subtypeHom : LinearMap.range (subtypeHom S).toLinearMap = S.toSubm
 @[expose]
 def linearEquiv : CompatibleLieSubalgebra.Elem S ≃ₗ[R] S.toSubmodule where
   toFun a := ⟨a.val, a.mem⟩
-  invFun a := ⟨a.1, a.2⟩
+  invFun a := ⟨a.val, a.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -642,7 +647,7 @@ theorem CompatibleLieAlgebra.center_toSubmodule_eq_inf_centers :
         (LieAlgebra.center R (CompatibleLieAlgebra.SecondLie L)).toSubmodule.map
           (CompatibleLieAlgebra.SecondLie.linearEquiv (R := R)).toLinearMap := by
   ext x
-  simp only [Submodule.mem_inf, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_inf, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     LieSubmodule.mem_toSubmodule, CompatibleLieAlgebra.FirstLie.linearEquiv_apply,
     CompatibleLieAlgebra.SecondLie.linearEquiv_apply,
     CompatibleLieAlgebra.mem_center_iff_mem_component_centers]

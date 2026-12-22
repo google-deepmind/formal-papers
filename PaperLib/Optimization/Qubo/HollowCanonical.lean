@@ -47,6 +47,12 @@ Ising spin transformation and Hamiltonian reduction, proved under standard Lean 
   `qubo_bipolarToBinary_eq_isingObj_add_const`, `isIsingMinSol_quboToIsing_iff`,
   `quboToIsingVec_hollowSymmMat`, `quboToIsingMat_hollowSymmMat`, `isingHamiltonian_eq_isingObj`,
   `exists_hollowSymmMat_ising_fin_two_witness`.
+
+## References
+
+* David Biesner, Thore Gerlach, Christian Bauckhage, Bernd Kliem, Rafet Sifa, *Solving Subset
+  Sum Problems using Quantum Inspired Optimization Algorithms with Applications in Auditing and
+  Financial Data Analysis*, arXiv:2211.02653 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

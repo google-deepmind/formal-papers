@@ -39,6 +39,12 @@ negative witnesses.
 - `ProbabilityTheory.exists_nontrivial_isMMixing`,
   `ProbabilityTheory.exists_nontrivial_not_isMMixing`: positive i.i.d. Rademacher witness and
   negative time-constant Rademacher witness on `[Nontrivial]` probability spaces.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -75,7 +81,7 @@ def IsMMixingFamily (p : ℝ) (X : ℤ → Ω → ℝ) (μ : Measure Ω)
       (∀ i : Fin r, (I i).Finite ∧ (I i).OrdConnected) →
       (∀ i : Fin r, 1 ≤ m i) →
       Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-      iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.1 ω) μ)
+      iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.val ω) μ)
 
 /-- Definitional equality for `ProbabilityTheory.IsMMixingFamily`. -/
 lemma isMMixingFamily_def (p : ℝ) (X : ℤ → Ω → ℝ) (μ : Measure Ω)
@@ -91,7 +97,7 @@ lemma isMMixingFamily_def (p : ℝ) (X : ℤ → Ω → ℝ) (μ : Measure Ω)
           (∀ i : Fin r, (I i).Finite ∧ (I i).OrdConnected) →
           (∀ i : Fin r, 1 ≤ m i) →
           Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-          iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.1 ω) μ)) := rfl
+          iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.val ω) μ)) := rfl
 
 @[grind =]
 lemma isMMixingFamily_iff {p : ℝ} {X : ℤ → Ω → ℝ} {μ : Measure Ω}
@@ -107,7 +113,7 @@ lemma isMMixingFamily_iff {p : ℝ} {X : ℤ → Ω → ℝ} {μ : Measure Ω}
           (∀ i : Fin r, (I i).Finite ∧ (I i).OrdConnected) →
           (∀ i : Fin r, 1 ≤ m i) →
           Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-          iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.1 ω) μ) := Iff.rfl
+          iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.val ω) μ) := Iff.rfl
 
 /-- `X : ℤ → Ω → ℝ` is $M_p$-mixing with deterministic rate `ϱ : ℕ → ℝ` under `μ` if there exists
 an approximating family `Ψ` satisfying `ProbabilityTheory.IsMMixingFamily p X μ Ψ ϱ`. -/
@@ -174,7 +180,7 @@ lemma IsMMixingFamily.iIndepFun_blocks (h : IsMMixingFamily p X μ Ψ ϱ) {r : �
     (I : Fin r → Set ℤ) (m : Fin r → ℕ)
     (hI : ∀ i : Fin r, (I i).Finite ∧ (I i).OrdConnected) (hm : ∀ i : Fin r, 1 ≤ m i)
     (hsep : Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j))) :
-    iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.1 ω) μ :=
+    iIndepFun (fun i ω (t : I i) ↦ Ψ (m i) t.val ω) μ :=
   h.2.2.2.2.2 r I m hI hm hsep
 
 /-- Real-valued $L^p$ norm bound `(eLpNorm (X t - Ψ m t) (ofReal p) μ).toReal ≤ ϱ m`. -/
@@ -226,8 +232,8 @@ theorem IsMMixingFamily.sub_const [IsFiniteMeasure μ] (h : IsMMixingFamily p X 
       ext ω; ring
     rw [hsub]
     exact h.eLpNorm_sub_le hm t
-  · have hcomp : (fun i ω (t : I i) ↦ Ψ (m i) t.1 ω - c) =
-        fun i ↦ (fun (v : I i → ℝ) (t : I i) ↦ v t - c) ∘ (fun ω (t : I i) ↦ Ψ (m i) t.1 ω) := rfl
+  · have hcomp : (fun i ω (t : I i) ↦ Ψ (m i) t.val ω - c) =
+        fun i ↦ (fun (v : I i → ℝ) (t : I i) ↦ v t - c) ∘ (fun ω (t : I i) ↦ Ψ (m i) t.val ω) := rfl
     rw [hcomp]
     refine (h.iIndepFun_blocks I m hI hm hsep).comp _ fun i ↦ ?_
     exact measurable_pi_iff.mpr fun t ↦ (measurable_pi_apply t).sub measurable_const
@@ -278,12 +284,12 @@ theorem IsMMixingFamily.iIndepFun_sum_blocks (h : IsMMixingFamily p X μ Ψ ϱ) 
     (hsep : Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j))) :
     iIndepFun (fun i ω ↦ ∑ t ∈ (hI i).1.toFinset, Ψ (m i) t ω) μ := by
   let S : ∀ i : Fin r, (I i → ℝ) → ℝ := fun i v ↦
-    ∑ t ∈ (hI i).1.toFinset.attach, v ⟨t.1, (hI i).1.mem_toFinset.mp t.2⟩
+    ∑ t ∈ (hI i).1.toFinset.attach, v ⟨t.val, (hI i).1.mem_toFinset.mp t.property⟩
   have hS_meas : ∀ i : Fin r, Measurable (S i) := fun i ↦
     Finset.measurable_sum _ fun t _ ↦
-      measurable_pi_apply (⟨t.1, (hI i).1.mem_toFinset.mp t.2⟩ : I i)
+      measurable_pi_apply (⟨t.val, (hI i).1.mem_toFinset.mp t.property⟩ : I i)
   have hcomp : (fun i ω ↦ ∑ t ∈ (hI i).1.toFinset, Ψ (m i) t ω) =
-      fun i ↦ S i ∘ (fun ω (t : I i) ↦ Ψ (m i) t.1 ω) := by
+      fun i ↦ S i ∘ (fun ω (t : I i) ↦ Ψ (m i) t.val ω) := by
     funext i ω
     exact (Finset.sum_attach (hI i).1.toFinset (fun t ↦ Ψ (m i) t ω)).symm
   rw [hcomp]
@@ -374,8 +380,8 @@ theorem IsMMixingFamily.comp_lipschitz {Ω : Type*} [MeasurableSpace Ω] {μ : M
       _ ≤ ENNReal.ofReal L * ENNReal.ofReal (ϱ m) := by
           gcongr; exact hX.eLpNorm_sub_le hm t
       _ = ENNReal.ofReal (L * ϱ m) := (ENNReal.ofReal_mul hL).symm
-  · have hcomp : (fun i ω (t : I i) ↦ h (Ψ (m i) t.1 ω)) =
-        fun i ↦ (fun (v : I i → ℝ) (t : I i) ↦ h (v t)) ∘ (fun ω (t : I i) ↦ Ψ (m i) t.1 ω) := rfl
+  · have hcomp : (fun i ω (t : I i) ↦ h (Ψ (m i) t.val ω)) =
+        fun i ↦ (fun (v : I i → ℝ) (t : I i) ↦ h (v t)) ∘ (fun ω (t : I i) ↦ Ψ (m i) t.val ω) := rfl
     rw [hcomp]
     refine (hX.iIndepFun_blocks I m hI hm hsep).comp _ fun i ↦ ?_
     exact measurable_pi_iff.mpr fun t ↦ hcont.measurable.comp (measurable_pi_apply t)
@@ -404,7 +410,7 @@ private lemma iIndepFun_finset_blocks {Ω : Type*} [MeasurableSpace Ω] {μ : Me
     [IsProbabilityMeasure μ] {ε : ℤ → Ω → ℝ} (hmeas : ∀ s : ℤ, Measurable (ε s))
     (hindep : iIndepFun ε μ) {r : ℕ} (J : Fin r → Finset ℤ)
     (hdisj : Pairwise (fun i j ↦ Disjoint (J i) (J j))) :
-    iIndepFun (fun i ω (s : J i) ↦ ε s.1 ω) μ := by
+    iIndepFun (fun i ω (s : J i) ↦ ε s.val ω) μ := by
   let σ : Type := Σ i : Fin r, J i
   have hinj : Function.Injective (fun p : σ ↦ (p.2 : ℤ)) := by
     rintro ⟨i, a, ha⟩ ⟨j, b, hb⟩ hab
@@ -415,10 +421,10 @@ private lemma iIndepFun_finset_blocks {Ω : Type*} [MeasurableSpace Ω] {μ : Me
     subst hij
     congr 1
     exact Subtype.ext hab
-  have hindσ : iIndepFun (fun p : σ ↦ ε p.2.1) μ := hindep.precomp hinj
-  have hmeasσ : ∀ p : σ, AEMeasurable (ε p.2.1) μ := fun p ↦ (hmeas p.2.1).aemeasurable
+  have hindσ : iIndepFun (fun p : σ ↦ ε p.2.val) μ := hindep.precomp hinj
+  have hmeasσ : ∀ p : σ, AEMeasurable (ε p.2.val) μ := fun p ↦ (hmeas p.2.val).aemeasurable
   rw [iIndepFun_iff_map_fun_eq_pi_map
-    (fun i ↦ AEMeasurable.of_eval fun s : J i ↦ (hmeas s.1).aemeasurable)]
+    (fun i ↦ AEMeasurable.of_eval fun s : J i ↦ (hmeas s.val).aemeasurable)]
   let e : ((p : σ) → ℝ) ≃ᵐ ((i : Fin r) → (s : J i) → ℝ) :=
     { toEquiv := Equiv.piCurry (fun (i : Fin r) (_ : J i) ↦ ℝ)
       measurable_toFun :=
@@ -426,10 +432,10 @@ private lemma iIndepFun_finset_blocks {Ω : Type*} [MeasurableSpace Ω] {μ : Me
           measurable_pi_apply (⟨i, s⟩ : σ)
       measurable_invFun :=
         measurable_pi_iff.mpr fun p ↦ (measurable_pi_apply p.2).comp (measurable_pi_apply p.1) }
-  have hprob : ∀ p : σ, IsProbabilityMeasure (μ.map (ε p.2.1)) := fun p ↦
-    ⟨by rw [Measure.map_apply (hmeas p.2.1) .univ, Set.preimage_univ, measure_univ]⟩
-  have he_map : (Measure.pi fun i : Fin r ↦ Measure.pi fun s : J i ↦ μ.map (ε s.1)).map e.symm =
-      Measure.pi fun p : σ ↦ μ.map (ε p.2.1) := by
+  have hprob : ∀ p : σ, IsProbabilityMeasure (μ.map (ε p.2.val)) := fun p ↦
+    ⟨by rw [Measure.map_apply (hmeas p.2.val) .univ, Set.preimage_univ, measure_univ]⟩
+  have he_map : (Measure.pi fun i : Fin r ↦ Measure.pi fun s : J i ↦ μ.map (ε s.val)).map e.symm =
+      Measure.pi fun p : σ ↦ μ.map (ε p.2.val) := by
     refine (Measure.pi_eq fun A hA ↦ ?_).symm
     rw [Measure.map_apply e.symm.measurable (.univ_pi hA)]
     have hpre : e.symm ⁻¹' Set.univ.pi A =
@@ -440,9 +446,9 @@ private lemma iIndepFun_finset_blocks {Ω : Type*} [MeasurableSpace Ω] {μ : Me
       exact ⟨fun h i s ↦ h ⟨i, s⟩, fun h ⟨i, s⟩ ↦ h i s⟩
     rw [hpre, Measure.pi_pi]
     simp_rw [Measure.pi_pi]
-    exact (Fintype.prod_sigma (fun p : σ ↦ μ.map (ε p.2.1) (A p))).symm
-  have hmap_lhs : μ.map (fun ω (i : Fin r) (s : J i) ↦ ε s.1 ω) =
-      (μ.map (fun ω (p : σ) ↦ ε p.2.1 ω)).map e := by
+    exact (Fintype.prod_sigma (fun p : σ ↦ μ.map (ε p.2.val) (A p))).symm
+  have hmap_lhs : μ.map (fun ω (i : Fin r) (s : J i) ↦ ε s.val ω) =
+      (μ.map (fun ω (p : σ) ↦ ε p.2.val ω)).map e := by
     rw [AEMeasurable.map_map_of_aemeasurable e.measurable.aemeasurable
       (AEMeasurable.of_eval hmeasσ)]
     rfl
@@ -453,7 +459,7 @@ private lemma iIndepFun_finset_blocks {Ω : Type*} [MeasurableSpace Ω] {μ : Me
   funext i
   exact ((hindσ.precomp (g := fun s : J i ↦ (⟨i, s⟩ : σ))
     (fun _ _ h ↦ by cases h; rfl)).map_fun_eq_pi_map
-      fun (s : J i) ↦ (hmeas s.1).aemeasurable).symm
+      fun (s : J i) ↦ (hmeas s.val).aemeasurable).symm
 
 /-- For separated finite integer intervals `I : Fin r → Set ℤ` with
 `max (m i) (m j) < intSetDist (I i) (I j)`, the causal innovation index sets
@@ -636,30 +642,32 @@ theorem isMMixingFamily_causalLinearProcess_pow {Ω : Type*} [MeasurableSpace Ω
       (hI i).1.toFinset.biUnion fun t ↦ Finset.Icc (t - (m i : ℤ)) t
     have hdisj : Pairwise (fun i j ↦ Disjoint (J i) (J j)) :=
       pairwise_disjoint_ar1_index_sets I m hI hsep
-    have hindJ : iIndepFun (fun i ω (s : J i) ↦ ε s.1 ω) μ :=
+    have hindJ : iIndepFun (fun i ω (s : J i) ↦ ε s.val ω) μ :=
       iIndepFun_finset_blocks hmeas hindep J hdisj
     have hmem_J : ∀ (i : Fin r) (t : I i) (k : ℕ), k ∈ Finset.range (m i + 1) →
-        t.1 - (k : ℤ) ∈ J i := fun i t k hk ↦ by
+        t.val - (k : ℤ) ∈ J i := fun i t k hk ↦ by
       rw [Finset.mem_biUnion]
-      refine ⟨t.1, (hI i).1.mem_toFinset.mpr t.2, Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
+      refine ⟨t.val, (hI i).1.mem_toFinset.mpr t.property, Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
       · have hk' : k ≤ m i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
         have hk_z : (k : ℤ) ≤ (m i : ℤ) := by exact_mod_cast hk'
         linarith
       · linarith [Nat.cast_nonneg (α := ℤ) k]
     let g : ∀ i : Fin r, (J i → ℝ) → (I i → ℝ) := fun i v t ↦
-      ∑ k ∈ (Finset.range (m i + 1)).attach, φ ^ k.1 * v ⟨t.1 - (k.1 : ℤ), hmem_J i t k.1 k.2⟩
+      ∑ k ∈ (Finset.range (m i +
+          1)).attach, φ ^ k.val * v ⟨t.val - (k.val : ℤ), hmem_J i t k.val k.property⟩
     have hg_meas : ∀ i : Fin r, Measurable (g i) := fun i ↦ by
       refine measurable_pi_iff.mpr fun t ↦ ?_
       exact Finset.measurable_sum _ fun k _ ↦
-        measurable_const.mul (measurable_pi_apply (⟨t.1 - (k.1 : ℤ), hmem_J i t k.1 k.2⟩ : J i))
+        measurable_const.mul (measurable_pi_apply (⟨t.val -
+            (k.val : ℤ), hmem_J i t k.val k.property⟩ : J i))
     have hcomp :
-        (fun i ω (t : I i) ↦ ∑ k ∈ Finset.range (m i + 1), φ ^ k * ε (t.1 - (k : ℤ)) ω) =
-        fun i ↦ g i ∘ (fun ω (s : J i) ↦ ε s.1 ω) := by
+        (fun i ω (t : I i) ↦ ∑ k ∈ Finset.range (m i + 1), φ ^ k * ε (t.val - (k : ℤ)) ω) =
+        fun i ↦ g i ∘ (fun ω (s : J i) ↦ ε s.val ω) := by
       funext i ω t
-      change ∑ k ∈ Finset.range (m i + 1), φ ^ k * ε (t.1 - (k : ℤ)) ω =
-        ∑ k ∈ (Finset.range (m i + 1)).attach, φ ^ k.1 * ε (t.1 - (k.1 : ℤ)) ω
+      change ∑ k ∈ Finset.range (m i + 1), φ ^ k * ε (t.val - (k : ℤ)) ω =
+        ∑ k ∈ (Finset.range (m i + 1)).attach, φ ^ k.val * ε (t.val - (k.val : ℤ)) ω
       exact (Finset.sum_attach (Finset.range (m i + 1))
-        (fun k ↦ φ ^ k * ε (t.1 - (k : ℤ)) ω)).symm
+        (fun k ↦ φ ^ k * ε (t.val - (k : ℤ)) ω)).symm
     rw [hcomp]
     exact hindJ.comp g hg_meas
 
@@ -738,12 +746,13 @@ theorem exists_nontrivial_isMMixing {p : ℝ} (hp : 1 ≤ p) :
       rw [Finset.disjoint_left]
       intro a hai haj
       exact Set.disjoint_left.mp hset ((hI i).1.mem_toFinset.mp hai) ((hI j).1.mem_toFinset.mp haj)
-    have hindJ : iIndepFun (fun i ω (s : J i) ↦ X s.1 ω) P :=
+    have hindJ : iIndepFun (fun i ω (s : J i) ↦ X s.val ω) P :=
       iIndepFun_finset_blocks hX_meas hX_indep J hdisj
     let g : ∀ i : Fin r, (J i → ℝ) → (I i → ℝ) := fun i v t ↦
-      v ⟨t.1, (hI i).1.mem_toFinset.mpr t.2⟩
+      v ⟨t.val, (hI i).1.mem_toFinset.mpr t.property⟩
     have hg_meas : ∀ i : Fin r, Measurable (g i) := fun i ↦
-      measurable_pi_iff.mpr fun t ↦ measurable_pi_apply (⟨t.1, (hI i).1.mem_toFinset.mpr t.2⟩ : J i)
+      measurable_pi_iff.mpr fun t ↦ measurable_pi_apply (⟨t.val,
+          (hI i).1.mem_toFinset.mpr t.property⟩ : J i)
     exact hindJ.comp g hg_meas
   have hvar : Var[X 0; P] = 1 := by
     have : ∀ b : Bool, IsFiniteMeasure ((2⁻¹ : ℝ≥0∞) • Measure.dirac b) := fun _ ↦ ⟨by simp⟩

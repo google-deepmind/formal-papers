@@ -233,7 +233,7 @@ private lemma intervalIntegrable_comp_Icc {E : Type*} [NormedAddCommGroup E] [Me
 
 private lemma memLp_of_eLpNorm'_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {f : Ω → ℝ} {q : ℝ} (hq : 0 < q) (hf_meas : Measurable f) (hlt : eLpNorm' f q P < ⊤) :
-    MemLp f (ENNReal.ofReal q) P := memLp_iff.mpr <| by
+    MemLp f (ENNReal.ofReal q) P := (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hq)).mpr <| by
   rwa [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top
     hf_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hq.le]
 

@@ -69,6 +69,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   and sets*, J. Lond. Math. Soc. (2014), `doi:10.1112/jlms/jdu031`.
 - B. Bárány, K. Simon, and B. Solomyak, *Self-Similar and Self-Affine Sets and Measures*,
   Math. Surveys Monogr., Amer. Math. Soc., 2023, `doi:10.1090/surv/276`.
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -790,7 +792,7 @@ private lemma exists_iifsMarkovOp_fixedPoint_of_isIFSInvariantMeasure [MetricSpa
     {r₀ : ℝ≥0} {w : ι → X → X} (hw : IsHyperbolicIFSWith r₀ w) {p : ι → ℝ}
     {K : Set X} (hK : K = (hw.attractor : Set X)) (hK_comp : IsCompact K)
     (w_sub : ι → hw.attractor → hw.attractor)
-    (hw_sub_val : ∀ i (x : hw.attractor), (w_sub i x : X) = w i x.1)
+    (hw_sub_val : ∀ i (x : hw.attractor), (w_sub i x : X) = w i x.val)
     (hcont_sub : Continuous (Function.uncurry w_sub))
     (p_proba : ProbabilityMeasure ι)
     (hp_meas : (p_proba : Measure ι) = ∑ i : ι, ENNReal.ofReal (p i) • Measure.dirac i)
@@ -799,7 +801,7 @@ private lemma exists_iifsMarkovOp_fixedPoint_of_isIFSInvariantMeasure [MetricSpa
       (m_sub : Measure hw.attractor).map Subtype.val = m ∧
       iifsMarkovOp w_sub hcont_sub.measurable p_proba m_sub = m_sub := by
   have hemb : MeasurableEmbedding (Subtype.val : hw.attractor → X) :=
-    MeasurableEmbedding.subtype_coe (hK ▸ hK_comp).isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal (hK ▸ hK_comp).isClosed.measurableSet
   have hm_compl : m (hw.attractor : Set X)ᶜ = 0 := measure_compl_attractor_eq_zero hw hm
   obtain ⟨hm_prob, _, _, hm_eq⟩ := hm
   let m_sub_raw : Measure hw.attractor := m.comap Subtype.val
@@ -848,7 +850,7 @@ private lemma exists_iifsMarkovOp_fixedPoint_of_isIFSInvariantMeasure [MetricSpa
         ext y
         constructor
         · rintro ⟨x, hxB, rfl⟩
-          exact ⟨⟨w_sub i x, hxB, hw_sub_val i x⟩, x.2⟩
+          exact ⟨⟨w_sub i x, hxB, hw_sub_val i x⟩, x.property⟩
         · rintro ⟨⟨z, hzB, hzw⟩, hyK⟩
           refine ⟨⟨y, hyK⟩, ?_, rfl⟩
           have hzeq : w_sub i ⟨y, hyK⟩ = z := Subtype.ext ((hw_sub_val i ⟨y, hyK⟩).trans hzw.symm)
@@ -905,12 +907,12 @@ theorem existsUnique_isIFSInvariantMeasure [MetricSpace X] [CompleteSpace X] [No
   let K_sub := hw.attractor
   have hK_sub_comp : CompactSpace K_sub := isCompact_iff_compactSpace.mp hK_comp
   have hK_sub_ne : Nonempty K_sub := hK_ne.to_subtype
-  let w_sub : ι → K_sub → K_sub := fun i x ↦ ⟨w i x.1, hwiK i (mem_image_of_mem _ x.2)⟩
+  let w_sub : ι → K_sub → K_sub := fun i x ↦ ⟨w i x.val, hwiK i (mem_image_of_mem _ x.property)⟩
   have hcont_sub : Continuous (Function.uncurry w_sub) := by
     rw [continuous_iff_continuousAt]; rintro ⟨i, x⟩
     have hi_open : ({i} : Set ι) ∈ 𝓝 i := isOpen_discrete _ |>.mem_nhds rfl
     have hcont_i : Continuous (fun y : K_sub ↦ w_sub i y) :=
-      Continuous.subtype_mk ((hw.lipschitzWith i).continuous.comp continuous_subtype_val) _
+      Continuous.subtype_mk ((hw.lipschitzWith i).continuous.comp continuous_subtypeVal) _
     exact (hcont_i.continuousAt.comp continuousAt_snd).congr_of_eventuallyEq
       (Filter.eventually_of_mem (prod_mem_nhds hi_open univ_mem) fun q hq ↦ by
         have hqi : q.1 = i := hq.1
@@ -923,7 +925,7 @@ theorem existsUnique_isIFSInvariantMeasure [MetricSpace X] [CompleteSpace X] [No
       simp [integral_const, Measure.real_def]
     rw [← hint_eq]
     exact isContractiveOnAverageWith_of_lipschitzWith hcont_sub (K := fun _ ↦ r₀)
-      (fun i x y ↦ (hw.lipschitzWith i).edist_le_mul x.1 y.1)
+      (fun i x y ↦ (hw.lipschitzWith i).edist_le_mul x.val y.val)
       (integrable_const _) (by simpa [hint_eq] using hw.lt_one)
   refine ⟨μ₀, hμ₀_inv, fun ν hν ↦ ?_⟩
   obtain ⟨μ₀_sub, hμ₀_push, hμ₀_fp⟩ :=

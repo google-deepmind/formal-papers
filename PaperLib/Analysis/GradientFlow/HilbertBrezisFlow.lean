@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.GradientFlow.EVI.Basic
 
 import PaperLib.Analysis.GradientFlow.EVIFunctional.Basic
@@ -50,6 +50,11 @@ continuous strong subgradient flows.
   subgradient flows on `[0, ∞)`.
 * `GradientFlow.existsUnique_brezis_subgradientFlow`: combined Brezis existence, regularity,
   energy dissipation, and uniqueness theorem.
+
+## References
+
+* Vassilis Apidopoulos, Cesare Molinari, Lorenzo Rosasco, Silvia Villa, *Regularization
+  properties of dual subgradient flow*, arXiv:2305.06682 (2023) (source licensed under CC0 1.0).
 -/
 
 open Filter MeasureTheory Set Topology

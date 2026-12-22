@@ -373,7 +373,7 @@ theorem zeroLocus_eq_empty_iff (I : HomogeneousIdeal 𝒜) :
     ⟨fun h ↦ by rw [h, vanishingIdeal_univ], fun h ↦ by
       rw [← (isClosed_zeroLocus 𝒜 (I : Set A)).closure_eq, ← zeroLocus_vanishingIdeal_eq_closure,
         h, HomogeneousIdeal.coe_top, zeroLocus_univ]⟩
-  rw [htop, vanishingIdeal_zeroLocus_eq_irrelevantColon_radical, HomogeneousIdeal.eq_top_iff,
+  rw [htop, vanishingIdeal_zeroLocus_eq_irrelevantColon_radical, ← HomogeneousIdeal.toIdeal_eq_top,
     HomogeneousIdeal.toIdeal_irrelevantColon, Submodule.colon_eq_top_iff_le]
   exact toIdeal_le_toIdeal_iff
 
@@ -472,16 +472,16 @@ def closedsOrderIso :
   toFun Z := ⟨vanishingIdeal ((OrderDual.ofDual Z : Closeds (ProjectiveSpectrum 𝒜)) :
       Set (ProjectiveSpectrum 𝒜)),
     isRadical_vanishingIdeal _, isSaturated_vanishingIdeal _⟩
-  invFun I := OrderDual.toDual ⟨zeroLocus 𝒜 (I.1 : Set A), isClosed_zeroLocus 𝒜 _⟩
+  invFun I := OrderDual.toDual ⟨zeroLocus 𝒜 (I.val : Set A), isClosed_zeroLocus 𝒜 _⟩
   left_inv Z := OrderDual.ofDual.injective <| Closeds.ext <|
     (zeroLocus_vanishingIdeal_eq_closure 𝒜
       ((OrderDual.ofDual Z : Closeds (ProjectiveSpectrum 𝒜)) : Set (ProjectiveSpectrum 𝒜))).trans
       (OrderDual.ofDual Z).isClosed.closure_eq
   right_inv I := Subtype.ext <| by
-    change vanishingIdeal (zeroLocus 𝒜 (I.1 : Set A)) = I.1
-    have hrad : I.1.radical = I.1 := HomogeneousIdeal.ext I.2.1.radical
+    change vanishingIdeal (zeroLocus 𝒜 (I.val : Set A)) = I.val
+    have hrad : I.val.radical = I.val := HomogeneousIdeal.ext I.property.1.radical
     rw [vanishingIdeal_zeroLocus_eq_irrelevantColon_radical, hrad]
-    exact HomogeneousIdeal.isSaturated_iff_irrelevantColon_eq_self.mp I.2.2
+    exact HomogeneousIdeal.isSaturated_iff_irrelevantColon_eq_self.mp I.property.2
   map_rel_iff' {Z₁ Z₂} := by
     change vanishingIdeal ((OrderDual.ofDual Z₁ : Closeds (ProjectiveSpectrum 𝒜)) :
         Set (ProjectiveSpectrum 𝒜)) ≤
@@ -502,7 +502,7 @@ theorem closedsOrderIso_def :
           Set (ProjectiveSpectrum 𝒜))) ∧
     (∀ I : {I : HomogeneousIdeal 𝒜 // I.toIdeal.IsRadical ∧ I.IsSaturated},
       ((OrderDual.ofDual ((closedsOrderIso 𝒜).symm I) : Closeds (ProjectiveSpectrum 𝒜)) :
-        Set (ProjectiveSpectrum 𝒜)) = zeroLocus 𝒜 (I.1 : Set A)) :=
+        Set (ProjectiveSpectrum 𝒜)) = zeroLocus 𝒜 (I.val : Set A)) :=
   ⟨fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem coe_closedsOrderIso_apply (Z : (Closeds (ProjectiveSpectrum 𝒜))ᵒᵈ) :
@@ -513,7 +513,7 @@ theorem closedsOrderIso_def :
 @[simp, grind =] theorem coe_ofDual_closedsOrderIso_symm_apply
     (I : {I : HomogeneousIdeal 𝒜 // I.toIdeal.IsRadical ∧ I.IsSaturated}) :
     ((OrderDual.ofDual ((closedsOrderIso 𝒜).symm I) : Closeds (ProjectiveSpectrum 𝒜)) :
-      Set (ProjectiveSpectrum 𝒜)) = zeroLocus 𝒜 (I.1 : Set A) := rfl
+      Set (ProjectiveSpectrum 𝒜)) = zeroLocus 𝒜 (I.val : Set A) := rfl
 
 /-- For any homogeneous ideal `I`, the projective zero locus `zeroLocus 𝒜 I` is irreducible if and
 only if its radical colon `I.radical.irrelevantColon` is a prime ideal of `A`. -/
@@ -723,7 +723,7 @@ theorem isRadical_and_not_isSaturated_irrelevant_rat :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule ℚ)).toIdeal.IsRadical ∧
       ¬ (HomogeneousIdeal.irrelevant (homogeneousSubmodule ℚ)).IsSaturated := by
   have hmax : (HomogeneousIdeal.irrelevant (homogeneousSubmodule ℚ)).toIdeal.IsMaximal := by
-    refine TauCeti.GradedAlgebra.isMaximal_toIdeal_irrelevant (homogeneousSubmodule ℚ) ?_
+    refine TauCeti.GradedAlgebra.isMaximal_toIdeal_irrelevant (k := ℚ) (homogeneousSubmodule ℚ) ?_
     rintro _ ⟨c, rfl⟩; exact Algebra.mem_bot.mpr ⟨c, rfl⟩
   refine ⟨hmax.isPrime.isRadical, fun hsat ↦ ?_⟩
   have h1 : (1 : ℚ[X]) ∈ HomogeneousIdeal.irrelevant (homogeneousSubmodule ℚ) :=

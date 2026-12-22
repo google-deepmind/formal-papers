@@ -226,7 +226,7 @@ theorem isPolytope_facetShadow {E : Type*} [NormedAddCommGroup E] [InnerProductS
     have ht_eq : t = ⟪x, u⟫ := by
       have hy0 : ⟪((proj x : (ℝ ∙ u)ᗮ) : E), u⟫ = 0 := by
         rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (proj x).2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (proj x).property
       rw [← hx', inner_add_left, hy0, zero_add, real_inner_smul_left,
         real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
     rw [← hxu, ← ht_eq, hx']; exact hS_sub x hxS
@@ -245,13 +245,13 @@ theorem isPolytope_facetShadow {E : Type*} [NormedAddCommGroup E] [InnerProductS
       rw [Finset.centerMass_eq_of_sum_1 _ id hw1, sum_inner] at hcm
       simp only [id_eq, real_inner_smul_left] at hcm
       have hy0 : ⟪(y : E), u⟫ = 0 := by
-        rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+        rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
       rw [inner_add_left, hy0, zero_add, real_inner_smul_left, real_inner_self_eq_norm_sq,
         hu, one_pow, mul_one] at hcm
       rw [← Finset.sum_mul, hw1, one_mul] at hsum_lt; linarith
     have hproj_y : proj ((y : E) + P.innerSupportFun u • u) = y := Subtype.ext <| by
       change (ℝ ∙ u)ᗮ.starProjection ((y : E) + P.innerSupportFun u • u) = (y : E)
-      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
         Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
     have hnot : ∀ x ∈ S, x ∉ Smax → w x = 0 := fun x hx hxnot ↦ hzero x hx <| lt_of_le_of_ne
       (P.inner_le_innerSupportFun u (hS_sub x hx)) (fun h ↦ hxnot (Finset.mem_filter.mpr ⟨hx, h⟩))
@@ -353,7 +353,7 @@ theorem facetBody_singleton {n : ℕ} {u : EuclideanSpace ℝ (Fin (n + 1))} (hu
     change (ℝ ∙ u)ᗮ.starProjection v + t • u = v; rw [ht]; abel
   have ht_eq : t = ⟪v, u⟫ := by
     have h0 : ⟪(pv : EuclideanSpace ℝ (Fin (n + 1))), u⟫ = 0 := by
-      rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp pv.2
+      rw [real_inner_comm]; exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp pv.property
     rw [← hv_eq, inner_add_left, h0, zero_add, real_inner_smul_left,
       real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
   have hsf : (ConvexBody.singleton v).innerSupportFun u = ⟪v, u⟫ := by
@@ -580,13 +580,14 @@ private lemma polytope_polynomial_and_nonneg (n : ℕ) :
           exact isPolytope_finset_sum Finset.univ (fun j ↦ (P j : Set E)) (fun j _ ↦ hP j)
         obtain ⟨U, hU_unit, hU_rep⟩ := exists_unit_finset_hrep_of_polytope _ hsum_poly ⟨0, h0sum⟩
         let raw : (Fin (n + 1) → Fin m) → ℝ := fun f ↦
-          ((n + 1 : ℝ))⁻¹ * ∑ u : U, (P (f 0)).innerSupportFun u.1 *
-            mixedVolume (fun a : Fin n ↦ ((facetBody (hU_unit u.1 u.2) (P (f a.succ)) :
+          ((n + 1 : ℝ))⁻¹ * ∑ u : U, (P (f 0)).innerSupportFun u.val *
+            mixedVolume (fun a : Fin n ↦ ((facetBody (hU_unit u.val u.property) (P (f a.succ)) :
               ConvexBody (EuclideanSpace ℝ (Fin n))) : Set (EuclideanSpace ℝ (Fin n))))
         have hraw_nn : ∀ f, 0 ≤ raw f := fun f ↦
           mul_nonneg (by positivity) (Finset.sum_nonneg fun u _ ↦ mul_nonneg
-            (le_trans (by simp) ((P (f 0)).inner_le_innerSupportFun u.1 (interior_subset (h0P _))))
-            ((ih m (fun j ↦ facetBody (hU_unit u.1 u.2) (P j))
+            (le_trans (by simp) ((P (f 0)).inner_le_innerSupportFun u.val (interior_subset
+                (h0P _))))
+            ((ih m (fun j ↦ facetBody (hU_unit u.val u.property) (P j))
               (fun j ↦ isPolytope_facetBody _ _ (hP j))).2 (fun a ↦ f a.succ)))
         have hraw_pos : ∀ (lam : Fin m → ℝ), (∀ j, 0 < lam j) →
             volume.real ((∑ j, lam j • P j : ConvexBody E) : Set E) =
@@ -598,20 +599,22 @@ private lemma polytope_polynomial_and_nonneg (n : ℕ) :
           rw [volumeReal_eq_sum_innerSupportFun_mul_facetShadow _ h0lam U hU_unit hrep_lam,
             ← Finset.sum_coe_sort U]
           have hterm : ∀ u : U,
-              (∑ j : Fin m, lam j • P j).innerSupportFun u.1 *
-                volume.real (facetShadow u.1 ((∑ j : Fin m, lam j • P j : ConvexBody E) : Set E)) =
+              (∑ j : Fin m, lam j • P j).innerSupportFun u.val *
+                volume.real (facetShadow u.val
+                    ((∑ j : Fin m, lam j • P j : ConvexBody E) : Set E)) =
               ∑ f : Fin (n + 1) → Fin m, (∏ a : Fin (n + 1), lam (f a)) *
-                ((P (f 0)).innerSupportFun u.1 *
-                  mixedVolume (fun a : Fin n ↦ ((facetBody (hU_unit u.1 u.2) (P (f a.succ)) :
+                ((P (f 0)).innerSupportFun u.val *
+                  mixedVolume (fun a : Fin n ↦ ((facetBody (hU_unit u.val u.property) (P
+                      (f a.succ)) :
                     ConvexBody (EuclideanSpace ℝ (Fin n))) : Set (EuclideanSpace ℝ (Fin n))))) := by
             intro u
             rw [ConvexBody.innerSupportFun_eq_supportFun_toDual, supportFun_finset_sum_convexBody,
-              volumeReal_facetShadow_eq_facetBody (hU_unit u.1 u.2),
-              facetBody_finset_sum (hU_unit u.1 u.2),
-              show (∑ j : Fin m, facetBody (hU_unit u.1 u.2) (lam j • P j)) =
-                ∑ j : Fin m, lam j • facetBody (hU_unit u.1 u.2) (P j) from
+              volumeReal_facetShadow_eq_facetBody (hU_unit u.val u.property),
+              facetBody_finset_sum (hU_unit u.val u.property),
+              show (∑ j : Fin m, facetBody (hU_unit u.val u.property) (lam j • P j)) =
+                ∑ j : Fin m, lam j • facetBody (hU_unit u.val u.property) (P j) from
                 Finset.sum_congr rfl fun j _ ↦ facetBody_smul _ (hlam j).le (P j),
-              (ih m (fun j ↦ facetBody (hU_unit u.1 u.2) (P j))
+              (ih m (fun j ↦ facetBody (hU_unit u.val u.property) (P j))
                 (fun j ↦ isPolytope_facetBody _ _ (hP j))).1 lam (fun j ↦ (hlam j).le)]
             simp_rw [ConvexBody.supportFun_smul_eq_mul_of_nonneg (hlam _).le,
               ← ConvexBody.innerSupportFun_eq_supportFun_toDual, Finset.sum_mul, Finset.mul_sum]
@@ -819,31 +822,32 @@ theorem volumeReal_smul_add_smul_eq_sum_choose_mul_mixedVolumePair {n : ℕ}
     let e2 : {i : Fin n // i ∉ T} ≃ {i : Fin n // i ∉ S} :=
       Fintype.equivOfCardEq (by simpa only [Fintype.card_subtype] using hc2)
     let e : Equiv.Perm (Fin n) :=
-      { toFun := fun i ↦ if hi : i ∈ T then (e1 ⟨i, hi⟩).1 else (e2 ⟨i, hi⟩).1
-        invFun := fun j ↦ if hj : j ∈ S then (e1.symm ⟨j, hj⟩).1 else (e2.symm ⟨j, hj⟩).1
+      { toFun := fun i ↦ if hi : i ∈ T then (e1 ⟨i, hi⟩).val else (e2 ⟨i, hi⟩).val
+        invFun := fun j ↦ if hj : j ∈ S then (e1.symm ⟨j, hj⟩).val else (e2.symm ⟨j, hj⟩).val
         left_inv := fun i ↦ by
           by_cases hi : i ∈ T
-          · simp only [hi, dite_true, (e1 ⟨i, hi⟩).2]
+          · simp only [hi, dite_true, (e1 ⟨i, hi⟩).property]
             exact congrArg Subtype.val (e1.symm_apply_apply ⟨i, hi⟩)
-          · simp only [hi, dite_false, (e2 ⟨i, hi⟩).2]
+          · simp only [hi, dite_false, (e2 ⟨i, hi⟩).property]
             exact congrArg Subtype.val (e2.symm_apply_apply ⟨i, hi⟩)
         right_inv := fun j ↦ by
           by_cases hj : j ∈ S
-          · simp only [hj, dite_true, (e1.symm ⟨j, hj⟩).2]
+          · simp only [hj, dite_true, (e1.symm ⟨j, hj⟩).property]
             exact congrArg Subtype.val (e1.apply_symm_apply ⟨j, hj⟩)
-          · simp only [hj, dite_false, (e2.symm ⟨j, hj⟩).2]
+          · simp only [hj, dite_false, (e2.symm ⟨j, hj⟩).property]
             exact congrArg Subtype.val (e2.apply_symm_apply ⟨j, hj⟩) }
     rw [mixedVolumePair_def, ← mixedVolume_comp_equiv _ e]
     congr 1; funext i; dsimp only [Function.comp_apply]
     by_cases hi : (i : ℕ) < S.card
     · have hiT : i ∈ T := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩
-      have heS : e i ∈ S := by simp only [e, Equiv.coe_fn_mk, hiT, dite_true]; exact (e1 ⟨i, hiT⟩).2
+      have heS : e i ∈ S := by
+          simp only [e, Equiv.coe_fn_mk, hiT, dite_true]; exact (e1 ⟨i, hiT⟩).property
       have hite : (if (i : ℕ) < S.card then (K : Set E) else (L : Set E)) = (K : Set E) := by
         simp [hi]
       rw [(Finset.mem_filter.mp heS).2]; exact hite.symm
     · have hiT : i ∉ T := by simp [T, hi]
       have heS : e i ∉ S := by
-        simp only [e, Equiv.coe_fn_mk, hiT, dite_false]; exact (e2 ⟨i, hiT⟩).2
+        simp only [e, Equiv.coe_fn_mk, hiT, dite_false]; exact (e2 ⟨i, hiT⟩).property
       have hne0 : f (e i) ≠ 0 := by simpa [S] using heS
       have hf1 : f (e i) = 1 := by
         generalize h : f (e i) = x at hne0 ⊢; fin_cases x <;> [contradiction; rfl]
@@ -1071,7 +1075,7 @@ theorem mixedVolume_update_add {n : ℕ}
     · right; ext a; simp only [Finset.mem_singleton]; exact ⟨hS a, fun h ↦ h ▸ hiS⟩
     · left; ext a; simp only [Finset.notMem_empty, iff_false]; exact fun ha ↦ hiS (hS a ha ▸ ha)
   dsimp only [Φ, id_eq]
-  rw [hfilt, Finset.sum_pair (Finset.empty_ne_singleton i)]
+  rw [hfilt, Finset.sum_pair (Finset.singleton_nonempty i).ne_empty.symm]
   congr 1 <;> (congr 1; funext a; by_cases hai : a = i <;> simp [hai])
 
 /-- Nonnegativity of `Convex.mixedVolume` on convex bodies. -/

@@ -5,10 +5,12 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.WeakDual
 
 import Mathlib.Analysis.Calculus.FDeriv.Linear
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.ClosedRangeCounterexample
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -142,7 +144,8 @@ def weakAdjointCLM (A : X →L[ℝ] Y) : WeakDual ℝ Y →L[ℝ] WeakDual ℝ X
   toLinearMap :=
     StrongDual.toWeakDual.toLinearMap.comp
       ((adjointCLM A).toLinearMap.comp WeakDual.toStrongDual.toLinearMap)
-  cont := WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (A x)
+  cont := WeakDual.continuous_of_continuous_eval fun x ↦
+    WeakDual.continuous_eval continuous_id (A x)
 
 /-- Definitional unfolding of `VariationalAnalysis.weakAdjointCLM`. -/
 theorem weakAdjointCLM_def (A : X →L[ℝ] Y) :
@@ -151,7 +154,7 @@ theorem weakAdjointCLM_def (A : X →L[ℝ] Y) :
           StrongDual.toWeakDual.toLinearMap.comp
             ((adjointCLM A).toLinearMap.comp WeakDual.toStrongDual.toLinearMap)
         cont := WeakDual.continuous_of_continuous_eval fun x ↦
-          WeakDual.eval_continuous (A x) } := rfl
+          WeakDual.continuous_eval continuous_id (A x) } := rfl
 
 /-- Pointwise evaluation of `weakAdjointCLM A yStar` at `x : X` yields `yStar (A x)`. -/
 @[simp, grind =]
@@ -273,7 +276,7 @@ theorem isClosed_range_weakAdjointCLM {A : X →L[ℝ] Y} (hsurj : Surjective A)
     simp [mem_range_weakAdjointCLM_iff_ker_le hsurj]
   rw [hEq]
   exact isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
-    isClosed_eq (WeakDual.eval_continuous (𝕜 := ℝ) v) continuous_const
+    isClosed_eq (WeakDual.continuous_eval continuous_id v) continuous_const
 
 /-- Weak-\* closedness of `Set.range (adjointCLM A)` pulled back to `WeakDual ℝ X` via
 `WeakDual.toStrongDual`, for surjective `A : X →L[ℝ] Y` between real Banach spaces. -/
@@ -318,7 +321,7 @@ theorem isClosed_preimage_add_range_adjointCLM_of_coercive {A : X →L[ℝ] Y} (
     (isClosed_range_weakAdjointCLM hsurj).add_left_of_isCompact hK_compact
   let U : Set (WeakDual ℝ X) := {φ : WeakDual ℝ X | -(φ d) < M}
   have hU_open : IsOpen U :=
-    isOpen_lt (WeakDual.eval_continuous d).neg continuous_const
+    isOpen_lt (WeakDual.continuous_eval continuous_id d).neg continuous_const
   have hφ₀U : φ₀ ∈ U := by
     change -(φ₀ d) < max (-(φ₀ d) + 1) 0
     exact (lt_add_one _).trans_le (le_max_left _ _)
@@ -761,7 +764,7 @@ private theorem not_isClosed_range_geomDiagonalL2 :
     let s : Finset ℕ := hfin.toFinset
     have hx_sum : x = ∑ i ∈ s, lp.single 2 i (x i) := by
       ext n
-      rw [lp.coeFn_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       simp only [lp.single_apply]
       rw [Finset.sum_pi_single]
       by_cases hn : n ∈ s

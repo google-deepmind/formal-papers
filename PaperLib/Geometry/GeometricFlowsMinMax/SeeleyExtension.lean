@@ -871,7 +871,7 @@ private theorem contDiffOn_genSeeleyExt_nat.{u} {E : Type u} [NormedAddCommGroup
         fun t ht z hz ↦ by simp [f₁, hvan t ht z hz]
       have h3 := contDiffOn_genSeeleyExt_nat n (R := max R 0 + 1) hw hm hφ hφ1 hφ2 hU hf₂_cd
         fun t ht z hz ↦ by simp [f₂, hvan t ht z hz]
-      have ha := ((ContinuousLinearMap.smulRightL ℝ (ℝ × E) F
+      have ha := ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × E) F
         (ContinuousLinearMap.fst ℝ ℝ E)).contDiff.of_le le_top).comp_contDiffOn (h1.add h2)
       have hb := (((ContinuousLinearMap.compL ℝ (ℝ × E) E F).flip
         (ContinuousLinearMap.snd ℝ ℝ E)).contDiff.of_le le_top).comp_contDiffOn h3

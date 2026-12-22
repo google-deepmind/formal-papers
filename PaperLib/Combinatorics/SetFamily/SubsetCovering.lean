@@ -32,6 +32,11 @@ probabilistic upper bound (1974), and exact evaluations in the degenerate and bo
 - `Finset.turanCoveringNumberOn_self`, `Finset.turanCoveringNumber_self`,
   `Finset.turanCoveringNumberOn_card`, `Finset.turanCoveringNumber_univ`,
   `Finset.turanCoveringNumber_four_three_two`: exact boundary and sharpness evaluations.
+
+## References
+
+* Ciprian Demeter, Ruixiang Zhang, *On the $N$-set occupancy problem*, arXiv:2403.10678 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,12 +401,12 @@ theorem turanCoveringNumberOn_univ (n k l : ℕ) :
 /-- Reduction of `turanCoveringNumberOn U k l` to `turanCoveringNumber U.card k l`. -/
 theorem turanCoveringNumberOn_eq_turanCoveringNumber {α : Type*} (U : Finset α) (k l : ℕ) :
     U.turanCoveringNumberOn k l = turanCoveringNumber U.card k l := by
-  let eU : Fin U.card ↪ α := ⟨fun i ↦ (U.equivFin.symm i).1, fun i j hij ↦ by
+  let eU : Fin U.card ↪ α := ⟨fun i ↦ (U.equivFin.symm i).val, fun i j hij ↦ by
     exact U.equivFin.symm.injective (Subtype.ext hij)⟩
   have hUimg : (Finset.univ : Finset (Fin U.card)).map eU = U := by
     ext x
     simp only [Finset.mem_map, Finset.mem_univ, true_and, eU]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (U.equivFin.symm i).2,
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (U.equivFin.symm i).property,
       fun hx ↦ ⟨U.equivFin ⟨x, hx⟩, congrArg Subtype.val (U.equivFin.symm_apply_apply ⟨x, hx⟩)⟩⟩
   conv_lhs => rw [← hUimg, turanCoveringNumberOn_map]
   rfl
@@ -563,21 +568,22 @@ private lemma exists_covering_with_uncovered_bound {n k l : ℕ} (hlk : l ≤ k)
   let ℒ : Finset (Finset (Fin n)) := (Finset.univ : Finset (Fin n)).powersetCard l
   let F := Fin x → {S : Finset (Fin n) // S ∈ ℬ}
   let uncovered : F → Finset (Finset (Fin n)) :=
-    fun f ↦ ℒ.filter (fun L ↦ ∀ i : Fin x, ¬ L ⊆ (f i).1)
+    fun f ↦ ℒ.filter (fun L ↦ ∀ i : Fin x, ¬ L ⊆ (f i).val)
   have hfiber : ∀ L ∈ ℒ,
-      ((Finset.univ : Finset F).filter (fun f ↦ ∀ i : Fin x, ¬ L ⊆ (f i).1)).card =
+      ((Finset.univ : Finset F).filter (fun f ↦ ∀ i : Fin x, ¬ L ⊆ (f i).val)).card =
         (n.choose k - (n - l).choose (k - l)) ^ x := by
     intro L hL
-    let eL : {f : F // ∀ i : Fin x, ¬ L ⊆ (f i).1} ≃
-        (Fin x → {S : {S : Finset (Fin n) // S ∈ ℬ} // ¬ L ⊆ S.1}) :=
-      { toFun := fun f i ↦ ⟨f.1 i, f.2 i⟩
-        invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun i ↦ (g i).2⟩
+    let eL : {f : F // ∀ i : Fin x, ¬ L ⊆ (f i).val} ≃
+        (Fin x → {S : {S : Finset (Fin n) // S ∈ ℬ} // ¬ L ⊆ S.val}) :=
+      { toFun := fun f i ↦ ⟨f.val i, f.property i⟩
+        invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun i ↦ (g i).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    let eS : {S : {S : Finset (Fin n) // S ∈ ℬ} // ¬ L ⊆ S.1} ≃
+    let eS : {S : {S : Finset (Fin n) // S ∈ ℬ} // ¬ L ⊆ S.val} ≃
         {S : Finset (Fin n) // S ∈ ℬ.filter (fun S ↦ ¬ L ⊆ S)} :=
-      { toFun := fun S ↦ ⟨S.1.1, Finset.mem_filter.mpr ⟨S.1.2, S.2⟩⟩
-        invFun := fun S ↦ ⟨⟨S.1, (Finset.mem_filter.mp S.2).1⟩, (Finset.mem_filter.mp S.2).2⟩
+      { toFun := fun S ↦ ⟨S.val.val, Finset.mem_filter.mpr ⟨S.val.property, S.property⟩⟩
+        invFun := fun S ↦ ⟨⟨S.val, (Finset.mem_filter.mp S.property).1⟩,
+          (Finset.mem_filter.mp S.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← Fintype.card_subtype, Fintype.card_congr eL, Fintype.card_fun, Fintype.card_fin,
@@ -585,11 +591,11 @@ private lemma exists_covering_with_uncovered_bound {n k l : ℕ} (hlk : l ≤ k)
   have hsum_uncov : ∑ f : F, (uncovered f).card =
       n.choose l * (n.choose k - (n - l).choose (k - l)) ^ x := by
     calc ∑ f : F, (uncovered f).card
-        = ∑ f : F, ∑ L ∈ ℒ, if (∀ i : Fin x, ¬ L ⊆ (f i).1) then 1 else 0 :=
+        = ∑ f : F, ∑ L ∈ ℒ, if (∀ i : Fin x, ¬ L ⊆ (f i).val) then 1 else 0 :=
           Finset.sum_congr rfl fun _ _ ↦ Finset.card_filter _ _
-      _ = ∑ L ∈ ℒ, ∑ f : F, if (∀ i : Fin x, ¬ L ⊆ (f i).1) then 1 else 0 := Finset.sum_comm
+      _ = ∑ L ∈ ℒ, ∑ f : F, if (∀ i : Fin x, ¬ L ⊆ (f i).val) then 1 else 0 := Finset.sum_comm
       _ = ∑ L ∈ ℒ, ((Finset.univ : Finset F).filter
-            (fun f ↦ ∀ i : Fin x, ¬ L ⊆ (f i).1)).card :=
+            (fun f ↦ ∀ i : Fin x, ¬ L ⊆ (f i).val)).card :=
           Finset.sum_congr rfl fun _ _ ↦ (Finset.card_filter _ _).symm
       _ = ∑ _L ∈ ℒ, (n.choose k - (n - l).choose (k - l)) ^ x :=
           Finset.sum_congr rfl fun L hL ↦ hfiber L hL
@@ -622,24 +628,24 @@ private lemma exists_covering_with_uncovered_bound {n k l : ℕ} (hlk : l ≤ k)
   have hpick_mem : ∀ L ∈ ℒ, pick L ∈ ℬ ∧ L ⊆ pick L := fun L hL ↦ by
     simpa [pick, hL] using Finset.mem_filter.mp (hsup_ne L hL).choose_spec
   let ℱ : Finset (Finset (Fin n)) :=
-    (Finset.univ.image (fun i : Fin x ↦ (f i).1)) ∪ (uncovered f).image pick
+    (Finset.univ.image (fun i : Fin x ↦ (f i).val)) ∪ (uncovered f).image pick
   have hℱ : (Finset.univ : Finset (Fin n)).IsSubsetCovering k l ℱ := by
     refine ⟨fun S hS ↦ ?_, fun L hL ↦ ?_⟩
     · rcases Finset.mem_union.mp hS with hS₀ | hS₁
       · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hS₀
-        exact Finset.mem_powersetCard.mp (f i).2
+        exact Finset.mem_powersetCard.mp (f i).property
       · obtain ⟨L, hLu, rfl⟩ := Finset.mem_image.mp hS₁
         exact Finset.mem_powersetCard.mp (hpick_mem L (Finset.mem_filter.mp hLu).1).1
-    · by_cases hcov : ∃ i : Fin x, L ⊆ (f i).1
+    · by_cases hcov : ∃ i : Fin x, L ⊆ (f i).val
       · obtain ⟨i, hi⟩ := hcov
-        exact ⟨(f i).1, Finset.mem_union_left _
+        exact ⟨(f i).val, Finset.mem_union_left _
           (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩), hi⟩
       · push Not at hcov
         exact ⟨pick L, Finset.mem_union_right _
           (Finset.mem_image.mpr ⟨L, Finset.mem_filter.mpr ⟨hL, hcov⟩, rfl⟩),
           (hpick_mem L hL).2⟩
   have hℱ_card : ℱ.card ≤ x + (uncovered f).card := by
-    calc ℱ.card ≤ (Finset.univ.image (fun i : Fin x ↦ (f i).1)).card +
+    calc ℱ.card ≤ (Finset.univ.image (fun i : Fin x ↦ (f i).val)).card +
           ((uncovered f).image pick).card := Finset.card_union_le _ _
       _ ≤ (Finset.univ : Finset (Fin x)).card + (uncovered f).card :=
         Nat.add_le_add Finset.card_image_le Finset.card_image_le

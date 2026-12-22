@@ -45,6 +45,11 @@ module is proved unconditionally under standard Lean axioms.
   constant-coefficient nonnegative-symbol operator `L = -∂_{x_0}^2` on `B_1(0) ⊆ ℝ^2` admits a
   bounded step-function distributional solution `u ∈ L^2_loc(B_1(0))` of `L u = 0` that fails to
   lie in `W^{2, 3}_loc(B_1(0))`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,11 +92,11 @@ theorem browder_dirichlet_ball_resolvent {N m : ℕ} (hN : 1 ≤ N) (hm : 1 ≤ 
       ∃ R : Lp ℂ p (volume.restrict (Metric.ball x₀ r)) →L[ℂ]
           dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
         (∀ f : Lp ℂ p (volume.restrict (Metric.ball x₀ r)),
-          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).1 +
-            (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
+          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).val +
+            (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
         (∀ u : dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
-          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1 +
-            (ζ : ℂ) • ComplexWkp.toLp u.1) = u) := by
+          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val +
+            (ζ : ℂ) • ComplexWkp.toLp u.val) = u) := by
   cases N with
   | zero => omega
   | succ d =>
@@ -125,17 +130,17 @@ theorem browder_dirichlet_shifted_coercive {N m : ℕ} (hN : 1 ≤ N) (hm : 1 �
     ∃ ζ₀ : ℝ, 0 < ζ₀ ∧ ∀ ζ : ℝ, ζ₀ ≤ ζ →
       ∃ k_s : ℝ, 0 < k_s ∧
         ∀ u : dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
-          ‖u.1‖ ≤ k_s *
-            ‖ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1 +
-              (ζ : ℂ) • ComplexWkp.toLp u.1‖ := by
+          ‖u.val‖ ≤ k_s *
+            ‖ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val +
+              (ζ : ℂ) • ComplexWkp.toLp u.val‖ := by
   obtain ⟨ζ₀, hζ₀, hres⟩ :=
     browder_dirichlet_ball_resolvent hN hm hp1 hp_top x₀ hr a ha_bdd ha_cont hell
   refine ⟨ζ₀, hζ₀, fun ζ hζ ↦ ?_⟩
   obtain ⟨R, _, hleft⟩ := hres ζ hζ
   refine ⟨‖R‖ + 1, by positivity, fun u ↦ ?_⟩
-  let rhs := ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1 +
-    (ζ : ℂ) • ComplexWkp.toLp u.1
-  calc ‖u.1‖ = ‖u‖ := rfl
+  let rhs := ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val +
+    (ζ : ℂ) • ComplexWkp.toLp u.val
+  calc ‖u.val‖ = ‖u‖ := rfl
     _ = ‖R rhs‖ := by rw [hleft u]
     _ ≤ ‖R‖ * ‖rhs‖ := R.le_opNorm rhs
     _ ≤ (‖R‖ + 1) * ‖rhs‖ :=
@@ -156,15 +161,15 @@ theorem browder_dirichlet_apriori_estimate {N m : ℕ} (hN : 1 ≤ N) (hm : 1 �
     (hell : IsStronglyEllipticOn (Metric.ball x₀ r) m a) :
     ∃ C : ℝ, 0 < C ∧
       ∀ u : dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
-        ‖u.1‖ ≤ C *
-          (‖ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1‖ +
-            ‖ComplexWkp.toLp u.1‖) := by
+        ‖u.val‖ ≤ C *
+          (‖ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val‖ +
+            ‖ComplexWkp.toLp u.val‖) := by
   obtain ⟨ζ₀, hζ₀, hcoerc⟩ :=
     browder_dirichlet_shifted_coercive hN hm hp1 hp_top x₀ hr a ha_bdd ha_cont hell
   obtain ⟨k_s, hk_s, hbound⟩ := hcoerc ζ₀ le_rfl
   refine ⟨k_s * max 1 ζ₀, by positivity, fun u ↦ ?_⟩
-  let Lu := ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1
-  let u0 := ComplexWkp.toLp u.1
+  let Lu := ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val
+  let u0 := ComplexWkp.toLp u.val
   have htri : ‖Lu + (ζ₀ : ℂ) • u0‖ ≤ max 1 ζ₀ * (‖Lu‖ + ‖u0‖) := by
     calc ‖Lu + (ζ₀ : ℂ) • u0‖
         ≤ ‖Lu‖ + ‖(ζ₀ : ℂ) • u0‖ := norm_add_le _ _
@@ -336,7 +341,7 @@ private lemma ellipticOpLpL_laplacianCoeffs_eq {N : ℕ}
       Finset.mem_image.2 ⟨i, Finset.mem_univ i, rfl⟩
     simp [emb, laplacianCoeffs_apply, himg]
   · intro α _ hα
-    have hnot : α.1 ∉ Finset.univ.image (fun j : Fin N ↦ (Pi.single j 2 : MultiIndex N)) := by
+    have hnot : α.val ∉ Finset.univ.image (fun j : Fin N ↦ (Pi.single j 2 : MultiIndex N)) := by
       intro hmem
       obtain ⟨j, _, hj⟩ := Finset.mem_image.1 hmem
       exact hα (Finset.mem_image.2 ⟨j, Finset.mem_univ j, Subtype.ext hj⟩)
@@ -466,17 +471,17 @@ private lemma inner_dirichlet_laplacian_eq_sum_norm_sq {N : ℕ}
       MemLp (laplacianCoeffs N α) ⊤
         (volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))))
     (u : dirichletDomainSubmodule volume U 2 1) :
-    inner ℂ (ComplexWkp.toLp u.1)
-        (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.1) =
+    inner ℂ (ComplexWkp.toLp u.val)
+        (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.val) =
       ∑ i : Fin N,
-        ((‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.1‖ ^ 2 : ℝ) :
+        ((‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.val‖ ^ 2 : ℝ) :
           ℂ) := by
-  let Lu := ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.1
+  let Lu := ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.val
   let Φ : ComplexWkp volume U 2 1 → ℂ := fun w ↦
     inner ℂ (ComplexWkp.toLp w) Lu -
       ∑ i : Fin N,
         inner ℂ (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) w)
-          (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.1)
+          (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.val)
   have hΦ_cont : Continuous Φ := by
     refine Continuous.sub
       (Continuous.inner ComplexWkp.toLp.continuous continuous_const) ?_
@@ -491,25 +496,25 @@ private lemma inner_dirichlet_laplacian_eq_sum_norm_sq {N : ℕ}
     change Φ (ComplexWkp.ofComplexTestFunction (μ := volume) (Ω := U) (p := 2) 1 φ) = 0
     simp only [Φ, sub_eq_zero]
     rw [show Lu = -∑ i : Fin N, weakMultiDeriv (Pi.single i 2)
-        (by simp [MultiIndex.degree_single]) u.1 from
-      ellipticOpLpL_laplacianCoeffs_eq U 2 ha_bdd u.1]
+        (by simp [MultiIndex.degree_single]) u.val from
+      ellipticOpLpL_laplacianCoeffs_eq U 2 ha_bdd u.val]
     rw [inner_neg_right, inner_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact inner_testFunction_weakMultiDeriv_single_two U i u.1 φ
-  have hv1_mem : ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.1 ∈
+    exact inner_testFunction_weakMultiDeriv_single_two U i u.val φ
+  have hv1_mem : ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.val ∈
       (complexWkp0Submodule volume U 2 1 : Set (ComplexWkp volume U 2 1)) :=
-    (hasZeroDirichletTraceM_def 1 (Nat.le_mul_of_pos_left 1 two_pos) u.1).1
-      (mem_dirichletDomainSubmodule_iff.1 u.2)
+    (hasZeroDirichletTraceM_def 1 (Nat.le_mul_of_pos_left 1 two_pos) u.val).1
+      (mem_dirichletDomainSubmodule_iff.1 u.property)
   rw [complexWkp0Submodule_eq_closure_range 1] at hv1_mem
-  have hΦ_v1 : Φ (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.1) = 0 :=
+  have hΦ_v1 : Φ (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.val) = 0 :=
     closure_minimal hΦ_range hΦ_closed hv1_mem
   have heq : inner ℂ
-        (ComplexWkp.toLp (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.1)) Lu =
+        (ComplexWkp.toLp (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.val)) Lu =
       ∑ i : Fin N,
         inner ℂ
           (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single])
-            (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.1))
-          (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.1) :=
+            (ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left 1 two_pos) u.val))
+          (weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.val) :=
     sub_eq_zero.1 hΦ_v1
   rw [ComplexWkp.toLp_lowerOrderLe] at heq
   rw [heq]
@@ -528,18 +533,18 @@ theorem dirichlet_laplacian_shift_coercive_l2 {N : ℕ}
         (volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))))
     (ζ : ℝ)
     (u : dirichletDomainSubmodule volume U 2 1) :
-    ζ * ‖ComplexWkp.toLp u.1‖ ≤
-      ‖ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.1 +
-        (ζ : ℂ) • ComplexWkp.toLp u.1‖ := by
-  let g := ComplexWkp.toLp u.1
-  let h := ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.1 + (ζ : ℂ) • g
+    ζ * ‖ComplexWkp.toLp u.val‖ ≤
+      ‖ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.val +
+        (ζ : ℂ) • ComplexWkp.toLp u.val‖ := by
+  let g := ComplexWkp.toLp u.val
+  let h := ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.val + (ζ : ℂ) • g
   by_cases hg0 : ‖g‖ = 0
   · rw [hg0, mul_zero]
     exact norm_nonneg h
   · have hg_pos : 0 < ‖g‖ := lt_of_le_of_ne (norm_nonneg g) (Ne.symm hg0)
     have hinner : inner ℂ g h =
         ((∑ i : Fin N,
-          ‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.1‖ ^ 2 : ℝ) :
+          ‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.val‖ ^ 2 : ℝ) :
             ℂ) +
           ((ζ * ‖g‖ ^ 2 : ℝ) : ℂ) := by
       dsimp only [g, h]
@@ -551,7 +556,7 @@ theorem dirichlet_laplacian_shift_coercive_l2 {N : ℕ}
     have hre : ζ * ‖g‖ ^ 2 ≤ (inner ℂ g h).re := by
       rw [hinner, Complex.add_re, Complex.ofReal_re, Complex.ofReal_re]
       have hgrad_nonneg : 0 ≤ ∑ i : Fin N,
-          ‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.1‖ ^ 2 :=
+          ‖weakMultiDeriv (Pi.single i 1) (by simp [MultiIndex.degree_single]) u.val‖ ^ 2 :=
         Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
       linarith
     have hcs : (inner ℂ g h).re ≤ ‖g‖ * ‖h‖ :=
@@ -571,27 +576,27 @@ theorem dirichlet_laplacian_shift_injective_l2 {N : ℕ}
     {ζ : ℝ} (hζ : 0 < ζ) :
     Function.Injective
       (fun u : dirichletDomainSubmodule volume U 2 1 ↦
-        ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.1 +
-          (ζ : ℂ) • ComplexWkp.toLp u.1) := by
+        ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u.val +
+          (ζ : ℂ) • ComplexWkp.toLp u.val) := by
   intro u₁ u₂ heq
   let w : dirichletDomainSubmodule volume U 2 1 := u₁ - u₂
-  have hw_eq : ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd w.1 +
-      (ζ : ℂ) • ComplexWkp.toLp w.1 = 0 := by
-    have hsub : w.1 = u₁.1 - u₂.1 := rfl
+  have hw_eq : ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd w.val +
+      (ζ : ℂ) • ComplexWkp.toLp w.val = 0 := by
+    have hsub : w.val = u₁.val - u₂.val := rfl
     rw [hsub, map_sub, map_sub, smul_sub]
-    calc ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₁.1 -
-          ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₂.1 +
-          ((ζ : ℂ) • ComplexWkp.toLp u₁.1 - (ζ : ℂ) • ComplexWkp.toLp u₂.1)
-        = (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₁.1 +
-            (ζ : ℂ) • ComplexWkp.toLp u₁.1) -
-          (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₂.1 +
-            (ζ : ℂ) • ComplexWkp.toLp u₂.1) := by abel
+    calc ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₁.val -
+          ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₂.val +
+          ((ζ : ℂ) • ComplexWkp.toLp u₁.val - (ζ : ℂ) • ComplexWkp.toLp u₂.val)
+        = (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₁.val +
+            (ζ : ℂ) • ComplexWkp.toLp u₁.val) -
+          (ellipticOpLpL U 2 1 (laplacianCoeffs N) ha_bdd u₂.val +
+            (ζ : ℂ) • ComplexWkp.toLp u₂.val) := by abel
       _ = 0 := sub_eq_zero.2 heq
   have hcoerc := dirichlet_laplacian_shift_coercive_l2 U ha_bdd ζ w
   rw [hw_eq, norm_zero] at hcoerc
-  have hnorm_zero : ‖ComplexWkp.toLp w.1‖ = 0 :=
+  have hnorm_zero : ‖ComplexWkp.toLp w.val‖ = 0 :=
     le_antisymm (nonpos_of_mul_nonpos_right hcoerc hζ) (norm_nonneg _)
-  have hw0 : w.1 = 0 :=
+  have hw0 : w.val = 0 :=
     ComplexWkp.toLp_injective (by rw [norm_eq_zero.1 hnorm_zero, map_zero])
   exact sub_eq_zero.1 (Subtype.ext hw0)
 

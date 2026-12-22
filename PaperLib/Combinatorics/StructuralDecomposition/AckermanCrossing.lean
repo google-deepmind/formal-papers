@@ -33,6 +33,11 @@ sharpness counterexamples on $K_2$ and $K_5$ under standard Lean axioms.
   `PaperLib.SimpleGraph.ackerman_linear_topologicalCrossingNumber_ge`,
   `PaperLib.SimpleGraph.ackerman_sharp_div_le_topologicalCrossingNumber`,
   `PaperLib.SimpleGraph.ackerman_div_le_topologicalCrossingNumber`.
+
+## References
+
+* Adrian Dumitrescu, *The Dirac--Goodman--Pollack Conjecture*, arXiv:2204.06101 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

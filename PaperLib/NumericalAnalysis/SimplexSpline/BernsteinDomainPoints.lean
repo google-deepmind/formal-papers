@@ -34,6 +34,11 @@ and minimal determining sets (`IsMinimalDeterminingSet`).
   `Geometry.SimplicialComplex.exists_isMinimalDeterminingSet`,
   `Geometry.SimplicialComplex.isMinimalDeterminingSet_map_affineEquiv_iff`,
   `Geometry.SimplicialComplex.isMinimalDeterminingSet_singleton_of_facets_eq_singleton`
+
+## References
+
+* Maritza Sirvent, Tatyana Sorokina, Nelly Villamizar, Beihui Yuan, *Multivariate polynomial
+  splines on generalized oranges*, arXiv:2307.09627 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,10 +54,10 @@ variable {F E : Type*} [AddCommGroup F] [Module ℝ F] [FiniteDimensional ℝ F]
 /-- Precomposition linear map `polyFunSubmodule E d →ₗ[ℝ] polyFunSubmodule F d` along `ψ`. -/
 noncomputable def polyFunCompAffineLM (ψ : F →ᵃ[ℝ] E) (d : ℕ) :
     Module.polyFunSubmodule E d →ₗ[ℝ] Module.polyFunSubmodule F d where
-  toFun p := ⟨p.1 ∘ ψ, by
+  toFun p := ⟨p.val ∘ ψ, by
     let eF := (Module.finBasis ℝ F).equivFun.toAffineEquiv
     let eE := (Module.finBasis ℝ E).equivFun.toAffineEquiv
-    obtain ⟨Q, hQ, hpQ⟩ := (Module.mem_polyFunSubmodule_iff_of_affineEquiv eE).mp p.2
+    obtain ⟨Q, hQ, hpQ⟩ := (Module.mem_polyFunSubmodule_iff_of_affineEquiv eE).mp p.property
     let g := eE.toAffineMap.comp (ψ.comp eF.symm.toAffineMap)
     let G : Fin (Module.finrank ℝ E) → MvPolynomial (Fin (Module.finrank ℝ F)) ℝ := fun i ↦
       MvPolynomial.C (g 0 i) + ∑ j, MvPolynomial.C (g.linear (Pi.single j 1) i) * MvPolynomial.X j
@@ -89,7 +94,7 @@ noncomputable def polyFunCompAffineLM (ψ : F →ᵃ[ℝ] E) (d : ℕ) :
 
 @[simp, grind =] theorem polyFunCompAffineLM_apply (ψ : F →ᵃ[ℝ] E) (d : ℕ)
     (p : Module.polyFunSubmodule E d) (y : F) :
-    (Module.polyFunCompAffineLM ψ d p).1 y = p.1 (ψ y) := by rfl
+    (Module.polyFunCompAffineLM ψ d p).val y = p.val (ψ y) := by rfl
 end AffineComp
 end Module
 
@@ -101,22 +106,22 @@ variable {E E' : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup E'] [Modul
 
 /-- For `0 < d`, the domain point `ξ^S_α ∈ E` of `α : SimplexMultiIndex k d` on `S`. -/
 noncomputable def bernsteinDomainPoint (S : Affine.Simplex ℝ E k) {d : ℕ} (_hd : 0 < d)
-    (α : SimplexMultiIndex k d) : E := ∑ a : Fin (k + 1), ((α.1 a : ℝ) / (d : ℝ)) • S.points a
+    (α : SimplexMultiIndex k d) : E := ∑ a : Fin (k + 1), ((α.val a : ℝ) / (d : ℝ)) • S.points a
 
 theorem bernsteinDomainPoint_def (S : Affine.Simplex ℝ E k) {d : ℕ} (hd : 0 < d)
     (α : SimplexMultiIndex k d) :
-    S.bernsteinDomainPoint hd α = ∑ a : Fin (k + 1), ((α.1 a : ℝ) / (d : ℝ)) • S.points a := by
+    S.bernsteinDomainPoint hd α = ∑ a : Fin (k + 1), ((α.val a : ℝ) / (d : ℝ)) • S.points a := by
   rfl
 
 private lemma sum_domainPoint_weights {d : ℕ} (hd : 0 < d) (α : SimplexMultiIndex k d) :
-    ∑ a : Fin (k + 1), ((α.1 a : ℝ) / (d : ℝ)) = 1 := by
+    ∑ a : Fin (k + 1), ((α.val a : ℝ) / (d : ℝ)) = 1 := by
   rw [← Finset.sum_div, ← Nat.cast_sum, α.sum_eq, div_self (Nat.cast_ne_zero.mpr hd.ne')]
 
 /-- Affine-combination form of `bernsteinDomainPoint`. -/
 theorem bernsteinDomainPoint_eq_affineCombination (S : Affine.Simplex ℝ E k) {d : ℕ}
     (hd : 0 < d) (α : SimplexMultiIndex k d) :
     S.bernsteinDomainPoint hd α =
-      Finset.univ.affineCombination ℝ S.points (fun a ↦ (α.1 a : ℝ) / (d : ℝ)) :=
+      Finset.univ.affineCombination ℝ S.points (fun a ↦ (α.val a : ℝ) / (d : ℝ)) :=
   (Finset.univ.affineCombination_eq_linear_combination S.points _
     (sum_domainPoint_weights hd α)).symm
 
@@ -160,7 +165,7 @@ theorem bernsteinDomainPoint_injective (S : Affine.Simplex ℝ E k) {d : ℕ} (h
 @[simp, grind =] theorem barycentricCoordAffine_bernsteinDomainPoint [FiniteDimensional ℝ E]
     (S : Affine.Simplex ℝ E k) (hdim : Module.finrank ℝ E = k) {d : ℕ} (hd : 0 < d)
     (α : SimplexMultiIndex k d) (a : Fin (k + 1)) :
-    S.barycentricCoordAffine hdim a (S.bernsteinDomainPoint hd α) = (α.1 a : ℝ) / (d : ℝ) :=
+    S.barycentricCoordAffine hdim a (S.bernsteinDomainPoint hd α) = (α.val a : ℝ) / (d : ℝ) :=
   S.barycentricCoordAffine_sum_smul hdim (sum_domainPoint_weights hd α) a
 
 /-- **Principal-lattice unisolvency at `bernsteinDomainPoint`** when `0 < d`. -/
@@ -183,7 +188,7 @@ theorem isUnisolvent_polyFunSubmodule_bernsteinDomainPoint [FiniteDimensional �
     (S.reindex σ).bernsteinDomainPoint hd (α.reindex σ) = S.bernsteinDomainPoint hd α := by
   simp only [bernsteinDomainPoint_def, reindex_points, Function.comp_apply,
     SimplexMultiIndex.reindex_apply]
-  exact Equiv.sum_comp σ.symm fun a ↦ ((α.1 a : ℝ) / (d : ℝ)) • S.points a
+  exact Equiv.sum_comp σ.symm fun a ↦ ((α.val a : ℝ) / (d : ℝ)) • S.points a
 
 /-- Affine covariance of `bernsteinDomainPoint` under an injective `f : E →ᵃ[ℝ] E'`. -/
 @[simp, grind =] theorem bernsteinDomainPoint_map (S : Affine.Simplex ℝ E k) (f : E →ᵃ[ℝ] E')
@@ -326,11 +331,12 @@ theorem faceBernsteinCoeff_def {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
 theorem faceBernsteinCoeff_congr_eqOn {E : Type*} [AddCommGroup E] [Module ℝ E]
     [FiniteDimensional ℝ E] {m d : ℕ} (S : Affine.Simplex ℝ E m) (α : SimplexMultiIndex m d)
     {p q : Module.polyFunSubmodule E d}
-    (heq : Set.EqOn p.1 q.1 (convexHull ℝ (Set.range S.points))) :
+    (heq : Set.EqOn p.val q.val (convexHull ℝ (Set.range S.points))) :
     S.faceBernsteinCoeff d α p = S.faceBernsteinCoeff d α q := by
   rw [faceBernsteinCoeff_def, faceBernsteinCoeff_def]; congr 1
   have h0 := (stdRefSimplex m).eq_zero_of_forall_apply_principalNode_eq_zero
-    (Module.finrank_fin_fun ℝ) (Module.polyFunCompAffineLM S.embedAffineMap d (p - q)).2 fun ν ↦ by
+    (Module.finrank_fin_fun ℝ)
+    (Module.polyFunCompAffineLM S.embedAffineMap d (p - q)).property fun ν ↦ by
       rw [← S.image_embedAffineMap_convexHull] at heq
       simpa [sub_eq_zero] using heq
         (Set.mem_image_of_mem _ ((stdRefSimplex m).principalNode_mem_convexHull ν))
@@ -349,18 +355,19 @@ theorem faceBernsteinCoeff_congr_eqOn {E : Type*} [AddCommGroup E] [Module ℝ E
 
 private def extendMultiIndex {t m d : ℕ} (emb : Fin (t + 1) ↪ Fin (m + 1))
     (β : SimplexMultiIndex t d) : SimplexMultiIndex m d :=
-  ⟨fun a ↦ ∑ i : Fin (t + 1), if emb i = a then β.1 i else 0, by
+  ⟨fun a ↦ ∑ i : Fin (t + 1), if emb i = a then β.val i else 0, by
     rw [Finset.sum_comm]
-    have h1 : ∀ i, (∑ a, if emb i = a then β.1 i else 0) = β.1 i := fun _ ↦ by simp
+    have h1 : ∀ i, (∑ a, if emb i = a then β.val i else 0) = β.val i := fun _ ↦ by simp
     simp_rw [h1]; exact β.sum_eq⟩
 
 private lemma extendMultiIndex_apply_emb {t m d : ℕ} (emb : Fin (t + 1) ↪ Fin (m + 1))
     (β : SimplexMultiIndex t d) (i : Fin (t + 1)) :
-    (extendMultiIndex emb β).1 (emb i) = β.1 i := by simp [extendMultiIndex, emb.injective.eq_iff]
+    (extendMultiIndex emb β).val (emb i) = β.val i := by
+  simp [extendMultiIndex, emb.injective.eq_iff]
 
 private lemma extendMultiIndex_apply_of_notMem {t m d : ℕ} (emb : Fin (t + 1) ↪ Fin (m + 1))
     (β : SimplexMultiIndex t d) {a : Fin (m + 1)} (ha : a ∉ Finset.univ.map emb) :
-    (extendMultiIndex emb β).1 a = 0 := by
+    (extendMultiIndex emb β).val a = 0 := by
   dsimp only [extendMultiIndex]
   exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.mpr fun h ↦
     (ha (Finset.mem_map.mpr ⟨i, Finset.mem_univ i, h⟩)).elim
@@ -426,7 +433,7 @@ private lemma faceBernsteinCoeff_subface {E : Type*} [AddCommGroup E] [Module �
         (S₀m.barycentricCoordAffine_sum_smul hdimm hw_sum a)
   refine (S₀t.eq_bernsteinCoeff_of_forall_eq_sum hdimt
     (c := fun δ ↦ S₀m.bernsteinCoeff hdimm d (extendMultiIndex emb δ) q) (fun u ↦ ?_) β).symm
-  change p.1 (T.embedAffineMap u) = _; rw [← hcomp u]; change q.1 (ψ u) = _
+  change p.val (T.embedAffineMap u) = _; rw [← hcomp u]; change q.val (ψ u) = _
   rw [S₀m.eq_sum_bernsteinCoeff_mul_bernsteinPoly hdimm d q (ψ u)]
   let embM : SimplexMultiIndex t d ↪ SimplexMultiIndex m d :=
     ⟨extendMultiIndex emb, extendMultiIndex_injective emb⟩
@@ -434,21 +441,21 @@ private lemma faceBernsteinCoeff_subface {E : Type*} [AddCommGroup E] [Module �
     Finset.sum_map]
   · refine Finset.sum_congr rfl fun δ _ ↦
       congrArg (S₀m.bernsteinCoeff hdimm d (extendMultiIndex emb δ) q * ·) ?_
-    have hmult : Nat.multinomial Finset.univ (extendMultiIndex emb δ).1 =
-        Nat.multinomial Finset.univ δ.1 := by
+    have hmult : Nat.multinomial Finset.univ (extendMultiIndex emb δ).val =
+        Nat.multinomial Finset.univ δ.val := by
       rw [Nat.multinomial, Nat.multinomial, (extendMultiIndex emb δ).sum_eq, δ.sum_eq]; congr 1
       rw [← Finset.prod_subset (Finset.subset_univ J) fun a _ ha ↦ by
         simp [extendMultiIndex_apply_of_notMem emb δ ha], Finset.prod_map]
       exact Finset.prod_congr rfl fun i _ ↦ by rw [extendMultiIndex_apply_emb]
-    have hprod : (∏ a, S₀m.barycentricCoordAffine hdimm a (ψ u) ^ (extendMultiIndex emb δ).1 a) =
-        ∏ i, S₀t.barycentricCoordAffine hdimt i u ^ δ.1 i := by
+    have hprod : (∏ a, S₀m.barycentricCoordAffine hdimm a (ψ u) ^ (extendMultiIndex emb δ).val a) =
+        ∏ i, S₀t.barycentricCoordAffine hdimt i u ^ δ.val i := by
       rw [← Finset.prod_subset (Finset.subset_univ J) fun a _ ha ↦ by
         simp [extendMultiIndex_apply_of_notMem emb δ ha], Finset.prod_map]
       exact Finset.prod_congr rfl fun i _ ↦ by
         simp [extendMultiIndex_apply_emb, hlam u (emb i), emb.injective.eq_iff]
     simp [embM, bernsteinPoly_def, hmult, hprod]
   · have hnot : ¬ γ.IsSupportedOn J := fun hsupp ↦ hγ <| Finset.mem_map.mpr
-      ⟨⟨γ.1 ∘ emb, (Finset.sum_map Finset.univ emb γ.1).symm.trans hsupp.sum_eq⟩,
+      ⟨⟨γ.val ∘ emb, (Finset.sum_map Finset.univ emb γ.val).symm.trans hsupp.sum_eq⟩,
         Finset.mem_univ _, Subtype.ext <| funext fun a ↦ by
           simp only [embM, Function.Embedding.coeFn_mk]
           by_cases ha : a ∈ J
@@ -543,8 +550,8 @@ theorem coe_faceDomainPoints_eq_range_bernsteinDomainPoint {σ : Finset E} {m d 
     (sum_points_eq_sum_finset S hS w).trans hsum⟩, by
       rw [Affine.Simplex.bernsteinDomainPoint_def, hξ]
       exact sum_points_eq_sum_finset S hS fun v ↦ ((w v : ℝ) / (d : ℝ)) • v⟩, fun ⟨α, hα⟩ ↦ ?_⟩
-  let w : E → ℕ := fun v ↦ ∑ a : Fin (m + 1), if S.points a = v then α.1 a else 0
-  have hw : ∀ a, w (S.points a) = α.1 a := fun a ↦ by simp [w, S.independent.injective.eq_iff]
+  let w : E → ℕ := fun v ↦ ∑ a : Fin (m + 1), if S.points a = v then α.val a else 0
+  have hw : ∀ a, w (S.points a) = α.val a := fun a ↦ by simp [w, S.independent.injective.eq_iff]
   refine ⟨w, fun v hv ↦ Finset.sum_eq_zero fun a _ ↦ ite_eq_right_iff.mpr fun h ↦
     (hv (Finset.mem_coe.mp (hS ▸ ⟨a, h⟩))).elim, ?_, ?_⟩
   · rw [← sum_points_eq_sum_finset S hS w]; simp_rw [hw]; exact α.sum_eq
@@ -689,7 +696,7 @@ private lemma mem_map_facets_iff_affineEquiv (Δ : Geometry.SimplicialComplex �
 theorem domainPoints_map_affineEquiv (Δ : Geometry.SimplicialComplex ℝ E) (hfin : Δ.faces.Finite)
     (Φ : E ≃ᵃ[ℝ] E') (d : ℕ) :
     (Δ.map Φ Φ.injective.injOn (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).domainPoints
-      (Δ.finite_faces_map hfin) d = (Δ.domainPoints hfin d).map Φ.toEquiv.toEmbedding := by
+      (finite_faces_map_iff.mpr hfin) d = (Δ.domainPoints hfin d).map Φ.toEquiv.toEmbedding := by
   ext y; simp only [mem_domainPoints_iff, mem_map_facets_iff_affineEquiv, Finset.mem_map,
     Equiv.coe_toEmbedding, AffineEquiv.coe_toEquiv]
   refine ⟨fun ⟨_, ⟨σ, hσ, rfl⟩, hy⟩ ↦ ?_, fun ⟨x, ⟨σ, hσ, hx⟩, hyx⟩ ↦ ?_⟩
@@ -702,20 +709,20 @@ theorem domainPoints_map_affineEquiv (Δ : Geometry.SimplicialComplex ℝ E) (hf
 theorem domainPoints_image_affineEquiv [DecidableEq E'] (Δ : Geometry.SimplicialComplex ℝ E)
     (hfin : Δ.faces.Finite) (Φ : E ≃ᵃ[ℝ] E') (d : ℕ) :
     (Δ.map Φ Φ.injective.injOn (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).domainPoints
-      (Δ.finite_faces_map hfin) d = (Δ.domainPoints hfin d).image Φ :=
+      (finite_faces_map_iff.mpr hfin) d = (Δ.domainPoints hfin d).image Φ :=
   (Δ.domainPoints_map_affineEquiv hfin Φ d).trans (Finset.map_eq_image _ _)
 
 private noncomputable def enumSimplexOfCard {F : Type*} [AddCommGroup F] [Module ℝ F]
     {τ : Finset F} (hind : AffineIndependent ℝ ((↑) : τ → F)) {m : ℕ} (hm : τ.card = m + 1) :
     Affine.Simplex ℝ F m :=
-  ⟨fun i ↦ ((τ.equivFinOfCardEq hm).symm i).1,
+  ⟨fun i ↦ ((τ.equivFinOfCardEq hm).symm i).val,
     (affineIndependent_equiv (τ.equivFinOfCardEq hm).symm).mpr hind⟩
 
 private lemma range_enumSimplexOfCard {F : Type*} [AddCommGroup F] [Module ℝ F] {τ : Finset F}
     (hind : AffineIndependent ℝ ((↑) : τ → F)) {m : ℕ} (hm : τ.card = m + 1) :
     Set.range (enumSimplexOfCard hind hm).points = (τ : Set F) := by
   ext x; simp only [enumSimplexOfCard, Set.mem_range, Finset.mem_coe]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((τ.equivFinOfCardEq hm).symm i).2,
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((τ.equivFinOfCardEq hm).symm i).property,
     fun hx ↦ ⟨τ.equivFinOfCardEq hm ⟨x, hx⟩, by simp⟩⟩
 
 private lemma exists_subface_emb {F : Type*} [AddCommGroup F] [Module ℝ F] {t m : ℕ}
@@ -731,14 +738,14 @@ private lemma exists_facet_enum_of_mem_domainPoints (hfin : Δ.faces.Finite) {d 
     (ξ : Δ.domainPoints hfin d) :
     ∃ (σ : Finset E) (_ : σ ∈ Δ.facets) (m : ℕ) (S : Affine.Simplex ℝ E m)
       (α : SimplexMultiIndex m d),
-      Set.range S.points = (σ : Set E) ∧ S.bernsteinDomainPoint hd α = ξ.1 := by
-  obtain ⟨σ, hσ, hξσ⟩ := (Δ.mem_domainPoints_iff).mp ξ.2
+      Set.range S.points = (σ : Set E) ∧ S.bernsteinDomainPoint hd α = ξ.val := by
+  obtain ⟨σ, hσ, hξσ⟩ := (Δ.mem_domainPoints_iff).mp ξ.property
   have hσ_face := Δ.facets_subset hσ
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero
     (Finset.card_ne_zero.mpr (Δ.nonempty_of_mem_faces hσ_face))
   let S := enumSimplexOfCard (Δ.indep hσ_face) hm
   have hS := range_enumSimplexOfCard (Δ.indep hσ_face) hm
-  obtain ⟨α, hα⟩ : ∃ α, S.bernsteinDomainPoint hd α = ξ.1 := by
+  obtain ⟨α, hα⟩ : ∃ α, S.bernsteinDomainPoint hd α = ξ.val := by
     rw [← Set.mem_range, ← coe_faceDomainPoints_eq_range_bernsteinDomainPoint hd S hS]; exact hξσ
   exact ⟨σ, hσ, m, S, α, hS, hα⟩
 end DomainPoints
@@ -755,7 +762,7 @@ private lemma faceBernsteinCoeff_eq_of_domainPoint_eq {d m m' : ℕ} (hd : 0 < d
     {α : SimplexMultiIndex m d} {α' : SimplexMultiIndex m' d}
     (hpt : S.bernsteinDomainPoint hd α = S'.bernsteinDomainPoint hd α')
     {p p' : Module.polyFunSubmodule E d}
-    (heq : Set.EqOn p.1 p'.1 (convexHull ℝ (τ : Set E) ∩ convexHull ℝ (τ' : Set E))) :
+    (heq : Set.EqOn p.val p'.val (convexHull ℝ (τ : Set E) ∩ convexHull ℝ (τ' : Set E))) :
     S.faceBernsteinCoeff d α p = S'.faceBernsteinCoeff d α' p' := by
   classical
   let η : Finset E := τ ∩ τ'
@@ -785,7 +792,7 @@ private lemma faceBernsteinCoeff_eq_of_domainPoint_eq {d m m' : ℕ} (hd : 0 < d
     (S.bernsteinDomainPoint_mem_face_iff hd
       ⟨emb₁ 0, Finset.mem_map.mpr ⟨0, Finset.mem_univ 0, rfl⟩⟩ α).mp (hJ₁_img.symm ▸ hξ_inter)
   let β : SimplexMultiIndex t d :=
-    ⟨α.1 ∘ emb₁, (Finset.sum_map Finset.univ emb₁ α.1).symm.trans hα_supp.sum_eq⟩
+    ⟨α.val ∘ emb₁, (Finset.sum_map Finset.univ emb₁ α.val).symm.trans hα_supp.sum_eq⟩
   have hα_eq : Affine.Simplex.extendMultiIndex emb₁ β = α := Subtype.ext <| funext fun a ↦ by
     by_cases ha : a ∈ J₁
     · obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp ha
@@ -804,10 +811,10 @@ private lemma faceBernsteinCoeff_eq_of_domainPoint_eq {d m m' : ℕ} (hd : 0 < d
 
 private noncomputable def evalDomainSplineCoeffAux (Δ : Geometry.SimplicialComplex ℝ E)
     (hfin : Δ.faces.Finite) (r d : ℕ) (f : Δ.splineSpace r d) (ξ : Δ.domainPoints hfin d) : ℝ :=
-  if hd : d = 0 then f.1 ⟨ξ.1, Δ.domainPoints_subset_space hfin d ξ.2⟩
+  if hd : d = 0 then f.val ⟨ξ.val, Δ.domainPoints_subset_space hfin d ξ.property⟩
   else
     let hex := exists_facet_enum_of_mem_domainPoints hfin (Nat.pos_of_ne_zero hd) ξ
-    let hp := ((Δ.mem_splineSpace_iff).mp f.2).2 hex.choose hex.choose_spec.choose
+    let hp := ((Δ.mem_splineSpace_iff).mp f.property).2 hex.choose hex.choose_spec.choose
     hex.choose_spec.choose_spec.choose_spec.choose.faceBernsteinCoeff d
       hex.choose_spec.choose_spec.choose_spec.choose_spec.choose ⟨hp.choose, hp.choose_spec.1⟩
 
@@ -815,7 +822,7 @@ private lemma evalDomainSplineCoeffAux_eq_faceBernsteinCoeff (hfin : Δ.faces.Fi
     (hd : 0 < d) (f : Δ.splineSpace r d) {τ : Finset E} (hτ : τ ∈ Δ.faces)
     (S : Affine.Simplex ℝ E m) (hS : Set.range S.points = (τ : Set E)) (α : SimplexMultiIndex m d)
     (p : Module.polyFunSubmodule E d)
-    (hp : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (τ : Set E) → f.1 x = p.1 x) :
+    (hp : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (τ : Set E) → f.val x = p.val x) :
     evalDomainSplineCoeffAux Δ hfin r d f
       ⟨S.bernsteinDomainPoint hd α, Δ.bernsteinDomainPoint_mem_domainPoints hd hτ S hS α⟩ =
       S.faceBernsteinCoeff d α p := by
@@ -824,7 +831,7 @@ private lemma evalDomainSplineCoeffAux_eq_faceBernsteinCoeff (hfin : Δ.faces.Fi
   simp only [evalDomainSplineCoeffAux, hd.ne', dite_false]
   let hex := exists_facet_enum_of_mem_domainPoints hfin hd ξ
   obtain ⟨hSσ, hα'⟩ := hex.choose_spec.choose_spec.choose_spec.choose_spec.choose_spec
-  let hpσ := ((Δ.mem_splineSpace_iff).mp f.2).2 hex.choose hex.choose_spec.choose
+  let hpσ := ((Δ.mem_splineSpace_iff).mp f.property).2 hex.choose hex.choose_spec.choose
   refine faceBernsteinCoeff_eq_of_domainPoint_eq hd (Δ.facets_subset hex.choose_spec.choose) hτ
     hex.choose_spec.choose_spec.choose_spec.choose hSσ S hS hα' fun x ⟨hxσ, hxτ⟩ ↦ ?_
   have hxs : x ∈ Δ.space := Δ.convexHull_subset_space hτ hxτ
@@ -840,8 +847,8 @@ noncomputable def bernsteinSplineCoeff (Δ : Geometry.SimplicialComplex ℝ E)
     rcases Nat.eq_zero_or_pos d with rfl | hd; · simp [evalDomainSplineCoeffAux]
     obtain ⟨σ, hσ, m, S, α, hS, hα⟩ := exists_facet_enum_of_mem_domainPoints hfin hd ξ
     have hσf := Δ.facets_subset hσ
-    obtain ⟨p₁, hp₁, hf₁⟩ := ((Δ.mem_splineSpace_iff).mp f₁.2).2 σ hσ
-    obtain ⟨p₂, hp₂, hf₂⟩ := ((Δ.mem_splineSpace_iff).mp f₂.2).2 σ hσ
+    obtain ⟨p₁, hp₁, hf₁⟩ := ((Δ.mem_splineSpace_iff).mp f₁.property).2 σ hσ
+    obtain ⟨p₂, hp₂, hf₂⟩ := ((Δ.mem_splineSpace_iff).mp f₂.property).2 σ hσ
     rw [show ξ = ⟨S.bernsteinDomainPoint hd α,
         Δ.bernsteinDomainPoint_mem_domainPoints hd hσf S hS α⟩ from Subtype.ext hα.symm,
       Pi.add_apply,
@@ -853,7 +860,7 @@ noncomputable def bernsteinSplineCoeff (Δ : Geometry.SimplicialComplex ℝ E)
     rcases Nat.eq_zero_or_pos d with rfl | hd; · simp [evalDomainSplineCoeffAux]
     obtain ⟨σ, hσ, m, S, α, hS, hα⟩ := exists_facet_enum_of_mem_domainPoints hfin hd ξ
     have hσf := Δ.facets_subset hσ
-    obtain ⟨p, hp, hf⟩ := ((Δ.mem_splineSpace_iff).mp f.2).2 σ hσ
+    obtain ⟨p, hp, hf⟩ := ((Δ.mem_splineSpace_iff).mp f.property).2 σ hσ
     rw [show ξ = ⟨S.bernsteinDomainPoint hd α,
         Δ.bernsteinDomainPoint_mem_domainPoints hd hσf S hS α⟩ from Subtype.ext hα.symm,
       RingHom.id_apply, Pi.smul_apply, smul_eq_mul,
@@ -865,7 +872,7 @@ noncomputable def bernsteinSplineCoeff (Δ : Geometry.SimplicialComplex ℝ E)
 @[simp, grind =] theorem bernsteinSplineCoeff_zero_apply (hfin : Δ.faces.Finite) (r : ℕ)
     (f : Δ.splineSpace r 0) (ξ : Δ.domainPoints hfin 0) :
     Δ.bernsteinSplineCoeff hfin r 0 f ξ =
-      f.1 ⟨ξ.1, Δ.domainPoints_subset_space hfin 0 ξ.2⟩ := by
+      f.val ⟨ξ.val, Δ.domainPoints_subset_space hfin 0 ξ.property⟩ := by
   simp [bernsteinSplineCoeff, evalDomainSplineCoeffAux]
 
 /-- **Face-level compatibility of `bernsteinSplineCoeff`** for `0 < d` (`τ ∈ Δ.faces`). -/
@@ -873,7 +880,7 @@ theorem bernsteinSplineCoeff_eq_faceBernsteinCoeff (hfin : Δ.faces.Finite) {r d
     (hd : 0 < d) (f : Δ.splineSpace r d) {τ : Finset E} (hτ : τ ∈ Δ.faces)
     (S : Affine.Simplex ℝ E m) (hS : Set.range S.points = (τ : Set E)) (α : SimplexMultiIndex m d)
     (p : Module.polyFunSubmodule E d)
-    (hp : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (τ : Set E) → f.1 x = p.1 x) :
+    (hp : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (τ : Set E) → f.val x = p.val x) :
     Δ.bernsteinSplineCoeff hfin r d f
       ⟨S.bernsteinDomainPoint hd α, Δ.bernsteinDomainPoint_mem_domainPoints hd hτ S hS α⟩ =
       S.faceBernsteinCoeff d α p :=
@@ -883,11 +890,12 @@ theorem bernsteinSplineCoeff_eq_faceBernsteinCoeff (hfin : Δ.faces.Finite) {r d
 theorem bernsteinSplineCoeff_bernsteinDomainPoint (hfin : Δ.faces.Finite)
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hdim : Module.finrank ℝ E = k)
     {r d : ℕ} (hd : 0 < d) (f : Δ.splineSpace r d) (σ : Δ.facets) (S : Affine.Simplex ℝ E k)
-    (hS : Set.range S.points = (σ.1 : Set E)) (α : SimplexMultiIndex k d)
+    (hS : Set.range S.points = (σ.val : Set E)) (α : SimplexMultiIndex k d)
     (hmem : S.bernsteinDomainPoint hd α ∈ Δ.domainPoints hfin d) :
     Δ.bernsteinSplineCoeff hfin r d f ⟨S.bernsteinDomainPoint hd α, hmem⟩ =
       S.bernsteinCoeff hdim d α (Δ.facetPoly hpure hdim f σ) := by
-  have h := Δ.bernsteinSplineCoeff_eq_faceBernsteinCoeff hfin hd f (Δ.facets_subset σ.2) S hS α
+  have h := Δ.bernsteinSplineCoeff_eq_faceBernsteinCoeff hfin hd f
+    (Δ.facets_subset σ.property) S hS α
     (Δ.facetPoly hpure hdim f σ) fun x hx ↦
       (Δ.facetPoly_apply_of_mem_convexHull hpure hdim f σ x hx).symm
   rwa [S.faceBernsteinCoeff_eq_bernsteinCoeff hdim d α] at h
@@ -896,11 +904,11 @@ theorem bernsteinSplineCoeff_bernsteinDomainPoint (hfin : Δ.faces.Finite)
 theorem bernsteinSplineCoeff_injective (hfin : Δ.faces.Finite) (r d : ℕ) :
     Function.Injective (Δ.bernsteinSplineCoeff hfin r d) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro f hf; rw [LinearMap.mem_ker] at hf; ext x
-  have hxs : x.1 ∈ ⋃ σ ∈ Δ.facets, convexHull ℝ (σ : Set E) :=
-    (Δ.space_eq_biUnion_facets_of_finite hfin) ▸ x.2
+  have hxs : x.val ∈ ⋃ σ ∈ Δ.facets, convexHull ℝ (σ : Set E) :=
+    (Δ.space_eq_biUnion_facets_of_finite hfin) ▸ x.property
   obtain ⟨σ, hσ, hxσ⟩ := Set.mem_iUnion₂.mp hxs
   have hσ_face := Δ.facets_subset hσ
-  obtain ⟨p, hp_mem, hfp⟩ := ((Δ.mem_splineSpace_iff).mp f.2).2 σ hσ
+  obtain ⟨p, hp_mem, hfp⟩ := ((Δ.mem_splineSpace_iff).mp f.property).2 σ hσ
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · obtain ⟨c, rfl⟩ := Module.mem_polyFunSubmodule_zero_iff.mp hp_mem
     have hσ_ne := Δ.nonempty_of_mem_faces hσ_face
@@ -924,11 +932,11 @@ theorem bernsteinSplineCoeff_injective (hfin : Δ.faces.Finite) (r d : ℕ) :
           ⟨S.bernsteinDomainPoint hd α, Δ.bernsteinDomainPoint_mem_domainPoints hd hσ_face S hS α⟩
         rw [Δ.bernsteinSplineCoeff_eq_faceBernsteinCoeff hfin hd f hσ_face S hS α ⟨p, hp_mem⟩ hfp,
           Affine.Simplex.faceBernsteinCoeff_def] at hval; simpa [q] using hval
-    have hx_img : x.1 ∈ S.embedAffineMap ''
+    have hx_img : x.val ∈ S.embedAffineMap ''
         convexHull ℝ (Set.range (Affine.Simplex.stdRefSimplex m).points) := by
       rw [S.image_embedAffineMap_convexHull, hS]; exact hxσ
     obtain ⟨u, _, hux⟩ := hx_img
-    have hqu : q.1 u = 0 := congrFun (congrArg Subtype.val hq0) u
+    have hqu : q.val u = 0 := congrFun (congrArg Subtype.val hq0) u
     simp only [q, Module.polyFunCompAffineLM_apply, hux] at hqu; simpa [hfp x hxσ] using hqu
 
 /-- Every `Δ.splineSpace r d` on a finite complex `Δ` is finite-dimensional over `ℝ`. -/
@@ -946,33 +954,37 @@ noncomputable def c0BernsteinEquiv (hfin : Δ.faces.Finite)
     ⟨Δ.bernsteinSplineCoeff_injective hfin 0 d, fun c ↦ by
       classical
       let Sσ : ∀ σ : Δ.facets, Affine.Simplex ℝ E k := fun σ ↦
-        enumSimplexOfCard (Δ.indep (Δ.facets_subset σ.2)) (Δ.card_of_mem_facets hpure σ.2)
-      have hSσ : ∀ σ : Δ.facets, Set.range (Sσ σ).points = (σ.1 : Set E) := fun σ ↦
-        range_enumSimplexOfCard (Δ.indep (Δ.facets_subset σ.2)) (Δ.card_of_mem_facets hpure σ.2)
+        enumSimplexOfCard (Δ.indep (Δ.facets_subset σ.property))
+          (Δ.card_of_mem_facets hpure σ.property)
+      have hSσ : ∀ σ : Δ.facets, Set.range (Sσ σ).points = (σ.val : Set E) := fun σ ↦
+        range_enumSimplexOfCard (Δ.indep (Δ.facets_subset σ.property))
+          (Δ.card_of_mem_facets hpure σ.property)
       let p : Δ.facets → Module.polyFunSubmodule E d := fun σ ↦ ∑ α : SimplexMultiIndex k d,
         c ⟨(Sσ σ).bernsteinDomainPoint hd α,
-          Δ.bernsteinDomainPoint_mem_domainPoints hd (Δ.facets_subset σ.2) (Sσ σ) (hSσ σ) α⟩ •
+          Δ.bernsteinDomainPoint_mem_domainPoints hd
+            (Δ.facets_subset σ.property) (Sσ σ) (hSσ σ) α⟩ •
           (Sσ σ).bernsteinBasis hdim d α
       have hp_coeff : ∀ (σ : Δ.facets) (α : SimplexMultiIndex k d),
           (Sσ σ).bernsteinCoeff hdim d α (p σ) = c ⟨(Sσ σ).bernsteinDomainPoint hd α,
-            Δ.bernsteinDomainPoint_mem_domainPoints hd (Δ.facets_subset σ.2) (Sσ σ) (hSσ σ) α⟩ :=
+            Δ.bernsteinDomainPoint_mem_domainPoints hd
+              (Δ.facets_subset σ.property) (Sσ σ) (hSσ σ) α⟩ :=
         fun σ α ↦ by simp [p, map_sum, map_smul, smul_eq_mul]
       have hglue : p ∈ LinearMap.range (Δ.facetPolyLM hpure hdim 0 d) := by
         rw [Δ.mem_range_facetPolyLM_zero_iff hfin hpure hdim d]; intro σ σ' x hx
-        let η : Finset E := σ.1 ∩ σ'.1
+        let η : Finset E := σ.val ∩ σ'.val
         have hxη : x ∈ convexHull ℝ (η : Set E) := by
-          simpa [η, Finset.coe_inter,
-            ← Δ.convexHull_inter_convexHull (Δ.facets_subset σ.2) (Δ.facets_subset σ'.2)] using hx
+          simpa [η, Finset.coe_inter, ← Δ.convexHull_inter_convexHull
+            (Δ.facets_subset σ.property) (Δ.facets_subset σ'.property)] using hx
         have hη_ne : η.Nonempty := by
           by_contra h
           rw [Finset.not_nonempty_iff_eq_empty.mp h, Finset.coe_empty, convexHull_empty] at hxη
           exact hxη
         have hη_face : η ∈ Δ.faces :=
-          Δ.down_closed (Δ.facets_subset σ.2) Finset.inter_subset_left hη_ne
+          Δ.down_closed (Δ.facets_subset σ.property) Finset.inter_subset_left hη_ne
         obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr hη_ne)
         let T := enumSimplexOfCard (Δ.indep hη_face) ht
         have hT := range_enumSimplexOfCard (Δ.indep hη_face) ht
-        have hcoeff_eq : ∀ (τ : Δ.facets), η ⊆ τ.1 → ∀ β : SimplexMultiIndex t d,
+        have hcoeff_eq : ∀ (τ : Δ.facets), η ⊆ τ.val → ∀ β : SimplexMultiIndex t d,
             T.faceBernsteinCoeff d β (p τ) = c ⟨T.bernsteinDomainPoint hd β,
               Δ.bernsteinDomainPoint_mem_domainPoints hd hη_face T hT β⟩ := fun τ hητ β ↦ by
           obtain ⟨emb, hemb⟩ := exists_subface_emb T (Sσ τ)
@@ -991,14 +1003,14 @@ noncomputable def c0BernsteinEquiv (hfin : Δ.faces.Finite)
           rw [T.image_embedAffineMap_convexHull, hT]; exact hxη
         obtain ⟨u, _, rfl⟩ := hx_img; exact congrFun (congrArg Subtype.val hpull_eq) u
       obtain ⟨f, hf⟩ := hglue; refine ⟨f, funext fun ξ ↦ ?_⟩
-      obtain ⟨σ₀, hσ₀, hξσ₀⟩ := (Δ.mem_domainPoints_iff).mp ξ.2
+      obtain ⟨σ₀, hσ₀, hξσ₀⟩ := (Δ.mem_domainPoints_iff).mp ξ.property
       let σ : Δ.facets := ⟨σ₀, hσ₀⟩
-      obtain ⟨α, hα⟩ : ∃ α, (Sσ σ).bernsteinDomainPoint hd α = ξ.1 := by
+      obtain ⟨α, hα⟩ : ∃ α, (Sσ σ).bernsteinDomainPoint hd α = ξ.val := by
         rw [← Set.mem_range, ← coe_faceDomainPoints_eq_range_bernsteinDomainPoint hd _ (hSσ σ)]
         exact hξσ₀
       have hfσ : Δ.facetPoly hpure hdim f σ = p σ := by simpa using congrFun hf σ
       rw [show ξ = ⟨(Sσ σ).bernsteinDomainPoint hd α,
-          Δ.bernsteinDomainPoint_mem_domainPoints hd (Δ.facets_subset σ.2) (Sσ σ) (hSσ σ) α⟩
+          Δ.bernsteinDomainPoint_mem_domainPoints hd (Δ.facets_subset σ.property) (Sσ σ) (hSσ σ) α⟩
           from Subtype.ext hα.symm,
         Δ.bernsteinSplineCoeff_bernsteinDomainPoint hfin hpure hdim hd f σ (Sσ σ) (hSσ σ) α,
         hfσ, hp_coeff σ α]⟩
@@ -1024,13 +1036,13 @@ theorem bernsteinSplineCoeff_splineSpaceAffineEquiv (Δ : Geometry.SimplicialCom
     Δ.bernsteinSplineCoeff hfin r d (Δ.splineSpaceAffineEquiv Φ r d g) ξ =
       (Δ.map Φ Φ.injective.injOn
         (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).bernsteinSplineCoeff
-          (Δ.finite_faces_map hfin) r d g ⟨Φ ξ.1, by
+          (finite_faces_map_iff.mpr hfin) r d g ⟨Φ ξ.val, by
             rw [Δ.domainPoints_map_affineEquiv hfin Φ d]
-            exact Finset.mem_map.mpr ⟨ξ.1, ξ.2, rfl⟩⟩ := by
+            exact Finset.mem_map.mpr ⟨ξ.val, ξ.property, rfl⟩⟩ := by
   let Δ' := Δ.map Φ Φ.injective.injOn (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)
-  have hfin' : Δ'.faces.Finite := Δ.finite_faces_map hfin
-  have hΦξ : Φ ξ.1 ∈ Δ'.domainPoints hfin' d := by
-    rw [Δ.domainPoints_map_affineEquiv hfin Φ d]; exact Finset.mem_map.mpr ⟨ξ.1, ξ.2, rfl⟩
+  have hfin' : Δ'.faces.Finite := finite_faces_map_iff.mpr hfin
+  have hΦξ : Φ ξ.val ∈ Δ'.domainPoints hfin' d := by
+    rw [Δ.domainPoints_map_affineEquiv hfin Φ d]; exact Finset.mem_map.mpr ⟨ξ.val, ξ.property, rfl⟩
   rcases Nat.eq_zero_or_pos d with rfl | hd; · simp [Δ.splineSpaceAffineEquiv_apply]
   obtain ⟨σ, hσ, m, S, α, hS, hα⟩ := exists_facet_enum_of_mem_domainPoints hfin hd ξ
   have hσ_face := Δ.facets_subset hσ
@@ -1041,12 +1053,12 @@ theorem bernsteinSplineCoeff_splineSpaceAffineEquiv (Δ : Geometry.SimplicialCom
   have hS' : Set.range S'.points = (σ' : Set E') := by
     change Set.range (Φ.toAffineMap ∘ S.points) = (σ' : Set E')
     rw [Set.range_comp, hS]; simp [σ', Finset.coe_map]
-  obtain ⟨q, hq, hgq⟩ := ((Δ'.mem_splineSpace_iff).mp g.2).2 σ' hσ'_facet
+  obtain ⟨q, hq, hgq⟩ := ((Δ'.mem_splineSpace_iff).mp g.property).2 σ' hσ'_facet
   have hpull_eqOn : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (σ : Set E) →
-      (Δ.splineSpaceAffineEquiv Φ r d g).1 x =
-        (Module.polyFunPullbackEquiv Φ d ⟨q, hq⟩).1 x := fun x hx ↦ by
+      (Δ.splineSpaceAffineEquiv Φ r d g).val x =
+        (Module.polyFunPullbackEquiv Φ d ⟨q, hq⟩).val x := fun x hx ↦ by
     rw [Δ.splineSpaceAffineEquiv_apply, Module.polyFunPullbackEquiv_apply]
-    refine hgq ⟨Φ x.1, by rw [Δ.space_map]; exact Set.mem_image_of_mem Φ x.2⟩ ?_
+    refine hgq ⟨Φ x.val, by rw [Δ.space_map]; exact Set.mem_image_of_mem Φ x.property⟩ ?_
     have hconv : (σ' : Set E') = Φ.toAffineMap '' (σ : Set E) := by simp [σ', Finset.coe_map]
     rw [hconv, ← AffineMap.image_convexHull]; exact Set.mem_image_of_mem Φ.toAffineMap hx
   have h0 : Δ.bernsteinSplineCoeff hfin r d (Δ.splineSpaceAffineEquiv Φ r d g) ξ =
@@ -1057,11 +1069,11 @@ theorem bernsteinSplineCoeff_splineSpaceAffineEquiv (Δ : Geometry.SimplicialCom
     (Δ.splineSpaceAffineEquiv Φ r d g) hσ_face S hS α
     (Module.polyFunPullbackEquiv Φ d ⟨q, hq⟩) hpull_eqOn
   have h2 := Δ'.bernsteinSplineCoeff_eq_faceBernsteinCoeff hfin' hd g hσ'_face S' hS' α ⟨q, hq⟩ hgq
-  have hpt : S'.bernsteinDomainPoint hd α = Φ ξ.1 :=
+  have hpt : S'.bernsteinDomainPoint hd α = Φ ξ.val :=
     hα ▸ S.bernsteinDomainPoint_map_affineEquiv Φ hd α
   have h3 : Δ'.bernsteinSplineCoeff hfin' r d g
       ⟨S'.bernsteinDomainPoint hd α, Δ'.bernsteinDomainPoint_mem_domainPoints hd hσ'_face S' hS' α⟩
-      = Δ'.bernsteinSplineCoeff hfin' r d g ⟨Φ ξ.1, hΦξ⟩ := congrArg _ (Subtype.ext hpt)
+      = Δ'.bernsteinSplineCoeff hfin' r d g ⟨Φ ξ.val, hΦξ⟩ := congrArg _ (Subtype.ext hpt)
   exact h0.trans <| h1.trans <|
     (S.faceBernsteinCoeff_map_affineEquiv Φ α ⟨q, hq⟩).symm.trans <| h2.symm.trans h3
 end GlobalBernsteinCoeff
@@ -1076,16 +1088,16 @@ variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 def IsDeterminingSet (Δ : Geometry.SimplicialComplex ℝ E) (hfin : Δ.faces.Finite)
     (r d : ℕ) (M : Finset E) : Prop :=
   ∃ hM : M ⊆ Δ.domainPoints hfin d, ∀ f : Δ.splineSpace r d,
-    (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩ = 0) → f = 0
+    (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩ = 0) → f = 0
 
 theorem isDeterminingSet_def (Δ : Geometry.SimplicialComplex ℝ E) (hfin : Δ.faces.Finite)
     (r d : ℕ) (M : Finset E) :
     Δ.IsDeterminingSet hfin r d M = ∃ hM : M ⊆ Δ.domainPoints hfin d, ∀ f : Δ.splineSpace r d,
-      (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩ = 0) → f = 0 := by rfl
+      (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩ = 0) → f = 0 := by rfl
 
 @[simp, grind =] theorem isDeterminingSet_iff {hfin : Δ.faces.Finite} {r d : ℕ} {M : Finset E} :
     Δ.IsDeterminingSet hfin r d M ↔ ∃ hM : M ⊆ Δ.domainPoints hfin d, ∀ f : Δ.splineSpace r d,
-      (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩ = 0) → f = 0 := by
+      (∀ x : M, Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩ = 0) → f = 0 := by
   rw [isDeterminingSet_def]
 
 /-- `M ⊆ Δ.domainPoints hfin d` is a **minimal determining set** (MDS) for `Δ.splineSpace r d` if
@@ -1093,23 +1105,24 @@ restriction of `bernsteinSplineCoeff` to `M` is bijective onto `M → ℝ`. -/
 def IsMinimalDeterminingSet (Δ : Geometry.SimplicialComplex ℝ E) (hfin : Δ.faces.Finite)
     (r d : ℕ) (M : Finset E) : Prop :=
   ∃ hM : M ⊆ Δ.domainPoints hfin d, Function.Bijective
-    (fun (f : Δ.splineSpace r d) (x : M) ↦ Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩)
+    (fun (f : Δ.splineSpace r d) (x : M) ↦ Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩)
 
 theorem isMinimalDeterminingSet_def (Δ : Geometry.SimplicialComplex ℝ E) (hfin : Δ.faces.Finite)
     (r d : ℕ) (M : Finset E) :
     Δ.IsMinimalDeterminingSet hfin r d M = ∃ hM : M ⊆ Δ.domainPoints hfin d,
       Function.Bijective (fun (f : Δ.splineSpace r d) (x : M) ↦
-        Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩) := by rfl
+        Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩) := by rfl
 
 @[simp, grind =] theorem isMinimalDeterminingSet_iff {hfin : Δ.faces.Finite} {r d : ℕ}
     {M : Finset E} :
     Δ.IsMinimalDeterminingSet hfin r d M ↔ ∃ hM : M ⊆ Δ.domainPoints hfin d,
       Function.Bijective (fun (f : Δ.splineSpace r d) (x : M) ↦
-        Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩) := by rw [isMinimalDeterminingSet_def]
+        Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩) := by
+  rw [isMinimalDeterminingSet_def]
 
 private noncomputable def restrictCoeffLM {hfin : Δ.faces.Finite} {r d : ℕ} {M : Finset E}
     (hM : M ⊆ Δ.domainPoints hfin d) : Δ.splineSpace r d →ₗ[ℝ] (M → ℝ) where
-  toFun f x := Δ.bernsteinSplineCoeff hfin r d f ⟨x.1, hM x.2⟩
+  toFun f x := Δ.bernsteinSplineCoeff hfin r d f ⟨x.val, hM x.property⟩
   map_add' _ _ := funext fun _ ↦ by simp
   map_smul' _ _ := funext fun _ ↦ by simp
 
@@ -1122,7 +1135,7 @@ noncomputable def IsMinimalDeterminingSet.equiv {hfin : Δ.faces.Finite} {r d : 
 @[simp, grind =] theorem IsMinimalDeterminingSet.equiv_apply {hfin : Δ.faces.Finite} {r d : ℕ}
     {M : Finset E} (hMDS : Δ.IsMinimalDeterminingSet hfin r d M) (f : Δ.splineSpace r d) (x : M) :
     hMDS.equiv f x = Δ.bernsteinSplineCoeff hfin r d f
-      ⟨x.1, (isMinimalDeterminingSet_iff.mp hMDS).choose x.2⟩ := by rfl
+      ⟨x.val, (isMinimalDeterminingSet_iff.mp hMDS).choose x.property⟩ := by rfl
 
 /-- `Δ.domainPoints hfin d` is always a determining set for `Δ.splineSpace r d`. -/
 theorem isDeterminingSet_domainPoints (hfin : Δ.faces.Finite) (r d : ℕ) :
@@ -1184,20 +1197,20 @@ private lemma exists_smaller_determiningSet_of_finrank_lt {hfin : Δ.faces.Finit
     have hle := hli.fintype_card_le_finrank
     rw [Subspace.dual_finrank_eq, Fintype.card_coe] at hle; exact not_lt_of_ge hle hlt
   obtain ⟨g, hg_sum, x₀, hgx₀⟩ := Fintype.not_linearIndependent_iff.mp hnot_li
-  refine ⟨M.erase x₀.1, isDeterminingSet_iff.mpr ⟨(Finset.erase_subset x₀.1 M).trans hM,
-    fun f hf ↦ hinj0 f fun x ↦ ?_⟩, Finset.card_erase_lt_of_mem x₀.2⟩
+  refine ⟨M.erase x₀.val, isDeterminingSet_iff.mpr ⟨(Finset.erase_subset x₀.val M).trans hM,
+    fun f hf ↦ hinj0 f fun x ↦ ?_⟩, Finset.card_erase_lt_of_mem x₀.property⟩
   by_cases hx : x = x₀
   · subst hx
-    have hsum0 : ∑ y : M, g y * Δ.bernsteinSplineCoeff hfin r d f ⟨y.1, hM y.2⟩ = 0 := by
+    have hsum0 : ∑ y : M, g y * Δ.bernsteinSplineCoeff hfin r d f ⟨y.val, hM y.property⟩ = 0 := by
       simpa [evalCoord, restrictCoeffLM, LinearMap.sum_apply] using LinearMap.congr_fun hg_sum f
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x)] at hsum0
     have herase : ∑ y ∈ Finset.univ.erase x,
-        g y * Δ.bernsteinSplineCoeff hfin r d f ⟨y.1, hM y.2⟩ = 0 :=
+        g y * Δ.bernsteinSplineCoeff hfin r d f ⟨y.val, hM y.property⟩ = 0 :=
       Finset.sum_eq_zero fun y hy ↦ by
-        have hy_ne : y.1 ≠ x.1 := fun hval ↦ (Finset.ne_of_mem_erase hy) (Subtype.ext hval)
-        simp [hf ⟨y.1, Finset.mem_erase.mpr ⟨hy_ne, y.2⟩⟩]
+        have hy_ne : y.val ≠ x.val := fun hval ↦ (Finset.ne_of_mem_erase hy) (Subtype.ext hval)
+        simp [hf ⟨y.val, Finset.mem_erase.mpr ⟨hy_ne, y.property⟩⟩]
     rw [herase, add_zero, mul_eq_zero] at hsum0; exact hsum0.resolve_left hgx₀
-  · exact hf ⟨x.1, Finset.mem_erase.mpr ⟨fun hval ↦ hx (Subtype.ext hval), x.2⟩⟩
+  · exact hf ⟨x.val, Finset.mem_erase.mpr ⟨fun hval ↦ hx (Subtype.ext hval), x.property⟩⟩
 
 /-- **Minimum-cardinality characterization of minimal determining sets**. -/
 theorem isMinimalDeterminingSet_iff_minimal_card {hfin : Δ.faces.Finite} {r d : ℕ}
@@ -1238,16 +1251,16 @@ theorem isDeterminingSet_map_affineEquiv_iff (Δ : Geometry.SimplicialComplex �
     (hfin : Δ.faces.Finite) (Φ : E ≃ᵃ[ℝ] E') (r d : ℕ) (M : Finset E) :
     (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).IsDeterminingSet
-        (Δ.finite_faces_map hfin) r d (M.map Φ.toEquiv.toEmbedding) ↔
+        (finite_faces_map_iff.mpr hfin) r d (M.map Φ.toEquiv.toEmbedding) ↔
       Δ.IsDeterminingSet hfin r d M := by
   let Δ' := Δ.map Φ Φ.injective.injOn (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)
-  have hfin' : Δ'.faces.Finite := Δ.finite_faces_map hfin
+  have hfin' : Δ'.faces.Finite := finite_faces_map_iff.mpr hfin
   simp only [isDeterminingSet_iff]; refine ⟨fun ⟨hM', hinj'⟩ ↦ ?_, fun ⟨hM, hinj⟩ ↦ ?_⟩
   · have hM : M ⊆ Δ.domainPoints hfin d := by
       rw [Δ.domainPoints_map_affineEquiv hfin Φ d] at hM'; exact Finset.map_subset_map.mp hM'
     refine ⟨hM, fun f hf ↦ ?_⟩
     have hg0 : (Δ.splineSpaceAffineEquiv Φ r d).symm f = 0 := hinj' _ fun y ↦ by
-      obtain ⟨x, hx, hyx⟩ := Finset.mem_map.mp y.2
+      obtain ⟨x, hx, hyx⟩ := Finset.mem_map.mp y.property
       have hΦx : Φ x ∈ Δ'.domainPoints hfin' d := by
         rw [Δ.domainPoints_map_affineEquiv hfin Φ d]; exact Finset.mem_map.mpr ⟨x, hM hx, rfl⟩
       have hcov : Δ.bernsteinSplineCoeff hfin r d
@@ -1256,7 +1269,8 @@ theorem isDeterminingSet_map_affineEquiv_iff (Δ : Geometry.SimplicialComplex �
         Δ.bernsteinSplineCoeff_splineSpaceAffineEquiv hfin Φ r d _ ⟨x, hM hx⟩
       rw [(Δ.splineSpaceAffineEquiv Φ r d).apply_symm_apply f] at hcov
       exact (congrArg (Δ'.bernsteinSplineCoeff hfin' r d _)
-        (Subtype.ext hyx : (⟨Φ x, hΦx⟩ : Δ'.domainPoints hfin' d) = ⟨y.1, hM' y.2⟩)).symm.trans
+        (Subtype.ext hyx :
+          (⟨Φ x, hΦx⟩ : Δ'.domainPoints hfin' d) = ⟨y.val, hM' y.property⟩)).symm.trans
         (hcov.symm.trans (hf ⟨x, hx⟩))
     simpa using congrArg (Δ.splineSpaceAffineEquiv Φ r d) hg0
   · have hM' : M.map Φ.toEquiv.toEmbedding ⊆ Δ'.domainPoints hfin' d := by
@@ -1264,15 +1278,15 @@ theorem isDeterminingSet_map_affineEquiv_iff (Δ : Geometry.SimplicialComplex �
     refine ⟨hM', fun g hg ↦ (Δ.splineSpaceAffineEquiv Φ r d).injective ?_⟩
     rw [map_zero]
     exact hinj (Δ.splineSpaceAffineEquiv Φ r d g) fun x ↦
-      (Δ.bernsteinSplineCoeff_splineSpaceAffineEquiv hfin Φ r d g ⟨x.1, hM x.2⟩).trans
-        (hg ⟨Φ x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩)
+      (Δ.bernsteinSplineCoeff_splineSpaceAffineEquiv hfin Φ r d g ⟨x.val, hM x.property⟩).trans
+        (hg ⟨Φ x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩)
 
 /-- **Affine covariance of `IsMinimalDeterminingSet`** under `Φ : E ≃ᵃ[ℝ] E'` for all `r, d : ℕ`. -/
 theorem isMinimalDeterminingSet_map_affineEquiv_iff (Δ : Geometry.SimplicialComplex ℝ E)
     (hfin : Δ.faces.Finite) (Φ : E ≃ᵃ[ℝ] E') (r d : ℕ) (M : Finset E) :
     (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).IsMinimalDeterminingSet
-        (Δ.finite_faces_map hfin) r d (M.map Φ.toEquiv.toEmbedding) ↔
+        (finite_faces_map_iff.mpr hfin) r d (M.map Φ.toEquiv.toEmbedding) ↔
       Δ.IsMinimalDeterminingSet hfin r d M := by
   rw [isMinimalDeterminingSet_iff_isDeterminingSet_and_card_eq_finrank,
     isMinimalDeterminingSet_iff_isDeterminingSet_and_card_eq_finrank,
@@ -1285,7 +1299,7 @@ theorem isMinimalDeterminingSet_image_affineEquiv_iff [DecidableEq E']
     (r d : ℕ) (M : Finset E) :
     (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).IsMinimalDeterminingSet
-        (Δ.finite_faces_map hfin) r d (M.image Φ) ↔
+        (finite_faces_map_iff.mpr hfin) r d (M.image Φ) ↔
       Δ.IsMinimalDeterminingSet hfin r d M := by
   have himg : M.image Φ = M.map Φ.toEquiv.toEmbedding := by
     rw [Finset.map_eq_image]; rfl
@@ -1300,7 +1314,8 @@ theorem isMinimalDeterminingSet_singleton_of_facets_eq_singleton (hfin : Δ.face
     Δ.domainPoints_of_facets_eq_singleton_singleton hfin hfacets 0
   have hsub : ({x₀} : Finset E) ⊆ Δ.domainPoints hfin 0 := hdom ▸ Finset.Subset.refl _
   refine isMinimalDeterminingSet_iff.mpr ⟨hsub, ⟨fun f₁ f₂ h ↦
-    Δ.bernsteinSplineCoeff_injective hfin r 0 <| funext fun ξ ↦ congrFun h ⟨ξ.1, hdom ▸ ξ.2⟩,
+    Δ.bernsteinSplineCoeff_injective hfin r 0 <| funext fun ξ ↦
+      congrFun h ⟨ξ.val, hdom ▸ ξ.property⟩,
     fun c ↦ ?_⟩⟩
   let val := c ⟨x₀, Finset.mem_singleton_self x₀⟩
   have hconst_mem : Function.const E val ∈ Module.polyFunSubmodule E 0 :=
@@ -1309,7 +1324,8 @@ theorem isMinimalDeterminingSet_singleton_of_facets_eq_singleton (hfin : Δ.face
     (Module.contDiff_of_mem_polyFunSubmodule hconst_mem).contDiffOn.of_le le_top
   refine ⟨⟨fun _ ↦ val, (Δ.mem_splineSpace_iff).mpr ⟨⟨Function.const E val, hcd, fun _ ↦ rfl⟩,
     fun _ _ ↦ ⟨Function.const E val, hconst_mem, fun _ _ ↦ rfl⟩⟩⟩, funext fun y ↦ ?_⟩
-  rw [show y = ⟨x₀, Finset.mem_singleton_self x₀⟩ from Subtype.ext (Finset.mem_singleton.mp y.2)]
+  rw [show y = ⟨x₀, Finset.mem_singleton_self x₀⟩ from
+    Subtype.ext (Finset.mem_singleton.mp y.property)]
   simp [val]
 end DeterminingSets
 end Geometry.SimplicialComplex

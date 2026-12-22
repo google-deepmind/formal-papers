@@ -174,7 +174,7 @@ theorem isReflection_and_mem_closure_iff_exists_conj {R : Set W}
           (fun y hy hy1 ↦ by
             change φ (⟨y, hy⟩⁻¹) = 1
             rw [map_inv, hy1, inv_one]) hx
-      exact hφ_s₀ (hall (csH.simple s₀).1 (csH.simple s₀).2)
+      exact hφ_s₀ (hall (csH.simple s₀).val (csH.simple s₀).property)
     obtain ⟨r, hrR, hφr⟩ := hexR
     have hrH : r ∈ H := Subgroup.subset_closure hrR
     have hr_H : csH.IsReflection ⟨r, hrH⟩ :=
@@ -187,7 +187,7 @@ theorem isReflection_and_mem_closure_iff_exists_conj {R : Set W}
       by_contra hnot
       exact hφs₁ ((oddComponentHom_simple_eq_one_iff csH s₀ s₁).mpr hnot)
     obtain ⟨w₁, hw₁⟩ := exists_conj_simple_of_oddReach csH hreach
-    refine ⟨(u * w₁ * v⁻¹ : H).1, (u * w₁ * v⁻¹ : H).2, r, hrR, ?_⟩
+    refine ⟨(u * w₁ * v⁻¹ : H).val, (u * w₁ * v⁻¹ : H).property, r, hrR, ?_⟩
     have hEqH : (⟨t, htH⟩ : H) = (u * w₁ * v⁻¹) * ⟨r, hrH⟩ * (u * w₁ * v⁻¹)⁻¹ := by
       rw [hu, hw₁, hv]; group
     exact congrArg Subtype.val hEqH
@@ -206,7 +206,7 @@ private lemma span_range_eq_top_of_mem {B' W' : Type*} [Group W']
     {M' : CoxeterMatrix B'} (cs' : CoxeterSystem M' W') {R' : Set W'}
     (hgen : Subgroup.closure R' = ⊤) (v : R' → (B' →₀ ℝ))
     (hv : ∀ r : R', ∀ x : B' →₀ ℝ,
-      cs'.geometricRepresentation r.1 x - x ∈ Submodule.span ℝ ({v r} : Set (B' →₀ ℝ))) :
+      cs'.geometricRepresentation r.val x - x ∈ Submodule.span ℝ ({v r} : Set (B' →₀ ℝ))) :
     Submodule.span ℝ (Set.range v) = ⊤ := by
   let U : Submodule ℝ (B' →₀ ℝ) := Submodule.span ℝ (Set.range v)
   let K : Subgroup W' :=
@@ -250,9 +250,9 @@ private lemma exists_span_eq_top_of_closure_isReflection {B' W' : Type*} [Group 
     (hR' : ∀ r ∈ R', cs'.IsReflection r) (hgen : Subgroup.closure R' = ⊤) :
     ∃ v : R' → (B' →₀ ℝ), Submodule.span ℝ (Set.range v) = ⊤ := by
   have hex : ∀ r : R', ∃ vr : B' →₀ ℝ, ∀ x : B' →₀ ℝ,
-      cs'.geometricRepresentation r.1 x - x ∈ Submodule.span ℝ ({vr} : Set (B' →₀ ℝ)) := by
+      cs'.geometricRepresentation r.val x - x ∈ Submodule.span ℝ ({vr} : Set (B' →₀ ℝ)) := by
     intro r
-    obtain ⟨u, s, hu⟩ := hR' r.1 r.2
+    obtain ⟨u, s, hu⟩ := hR' r.val r.property
     exact ⟨cs'.geometricRepresentation u (Finsupp.single s 1), fun x ↦
       hu ▸ conj_simple_sub_apply_mem_span cs' u s x⟩
   exact ⟨fun r ↦ Classical.choose (hex r),
@@ -265,22 +265,23 @@ private lemma exists_span_eq_top_of_reflection_closure {R : Set W}
   set H := Subgroup.closure R
   have hH : cs.IsReflectionSubgroup H :=
     cs.isReflectionSubgroup_iff_exists_subset.mpr ⟨R, hR, rfl⟩
-  let R' : Set H := {g : H | g.1 ∈ R}
+  let R' : Set H := {g : H | g.val ∈ R}
   have hR' : ∀ g ∈ R', (cs.reflectionSubgroupSystem hH).IsReflection g := fun g hg ↦
-    (cs.reflectionSubgroupSystem_isReflection_iff hH g).mpr (hR g.1 hg)
+    (cs.reflectionSubgroupSystem_isReflection_iff hH g).mpr (hR g.val hg)
   have hgen : Subgroup.closure R' = ⊤ := eq_top_iff.mpr fun g _ ↦
     Subgroup.closure_induction
       (p := fun y hy ↦ (⟨y, hy⟩ : H) ∈ Subgroup.closure R')
       (fun r hr ↦ Subgroup.subset_closure hr) (one_mem _)
       (fun _ _ _ _ ih₁ ih₂ ↦ mul_mem ih₁ ih₂)
-      (fun _ _ ih ↦ inv_mem ih) g.2
+      (fun _ _ ih ↦ inv_mem ih) g.property
   obtain ⟨v', hv'⟩ := exists_span_eq_top_of_closure_isReflection
     (cs.reflectionSubgroupSystem hH) hR' hgen
-  refine ⟨fun r ↦ v' ⟨⟨r.1, Subgroup.subset_closure r.2⟩, r.2⟩, ?_⟩
-  have hrange : Set.range (fun r : R ↦ v' ⟨⟨r.1, Subgroup.subset_closure r.2⟩, r.2⟩) =
+  refine ⟨fun r ↦ v' ⟨⟨r.val, Subgroup.subset_closure r.property⟩, r.property⟩, ?_⟩
+  have hrange : Set.range
+      (fun r : R ↦ v' ⟨⟨r.val, Subgroup.subset_closure r.property⟩, r.property⟩) =
       Set.range v' := by
     ext x
-    exact ⟨fun ⟨r, hr⟩ ↦ ⟨_, hr⟩, fun ⟨⟨g, hg⟩, hx⟩ ↦ ⟨⟨g.1, hg⟩, hx⟩⟩
+    exact ⟨fun ⟨r, hr⟩ ↦ ⟨_, hr⟩, fun ⟨⟨g, hg⟩, hx⟩ ↦ ⟨⟨g.val, hg⟩, hx⟩⟩
   rw [hrange, hv']
 
 /-- Dyer's theorem part (c), finiteness of canonical generators: any reflection subgroup generated
@@ -388,7 +389,7 @@ private noncomputable def dyerCoxeterMatrix {Δ : Set (B →₀ ℝ)} : CoxeterM
   classical
   let entry : Δ → Δ → ℕ := fun β γ ↦
     if β = γ then 1
-    else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m) then
+    else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m) then
       Classical.choose h
     else 0
   refine ⟨Matrix.of entry, ?_, ?_, ?_⟩
@@ -399,17 +400,17 @@ private noncomputable def dyerCoxeterMatrix {Δ : Set (B →₀ ℝ)} : CoxeterM
     · have hne' : γ ≠ β := Ne.symm heq
       simp only [heq, hne', ite_false]
       have hiff :
-          (∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.1 β.1 = -cos (π / m)) ↔
-            (∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m)) := by
-        simp only [M.geometricForm_comm γ.1 β.1]
-      by_cases h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m)
-      · have h' : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.1 β.1 = -cos (π / m) := hiff.mpr h
+          (∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.val β.val = -cos (π / m)) ↔
+            (∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m)) := by
+        simp only [M.geometricForm_comm γ.val β.val]
+      by_cases h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m)
+      · have h' : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.val β.val = -cos (π / m) := hiff.mpr h
         simp only [h', h, ↓reduceDIte]
         have hs' := Classical.choose_spec h'
         have hs := Classical.choose_spec h
         exact eq_of_neg_cos_pi_div_eq hs'.1 hs.1
-          (hs'.2.symm.trans ((M.geometricForm_comm γ.1 β.1).trans hs.2))
-      · have h' : ¬ ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.1 β.1 = -cos (π / m) :=
+          (hs'.2.symm.trans ((M.geometricForm_comm γ.val β.val).trans hs.2))
+      · have h' : ¬ ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm γ.val β.val = -cos (π / m) :=
           fun hc ↦ h (hiff.mp hc)
         simp only [h', h, ↓reduceDIte]
   · intro β; simp [entry]
@@ -422,24 +423,24 @@ private noncomputable def dyerCoxeterMatrix {Δ : Set (B →₀ ℝ)} : CoxeterM
 private lemma dyerCoxeterMatrix_isGeneralizedGram {Δ : Set (B →₀ ℝ)}
     (hΔ : cs.IsDyerSimpleRootSystem Δ) :
     (dyerCoxeterMatrix (M := M) (Δ := Δ)).IsGeneralizedGram
-      (fun β γ : Δ ↦ M.geometricForm β.1 γ.1) := by
+      (fun β γ : Δ ↦ M.geometricForm β.val γ.val) := by
   classical
   rw [CoxeterMatrix.isGeneralizedGram_iff]
-  refine ⟨fun β γ ↦ M.geometricForm_comm β.1 γ.1, fun β γ hne0 ↦ ?_, fun β γ h0 ↦ ?_⟩
+  refine ⟨fun β γ ↦ M.geometricForm_comm β.val γ.val, fun β γ hne0 ↦ ?_, fun β γ h0 ↦ ?_⟩
   · by_cases heq : β = γ
     · subst heq
       have hdiag : dyerCoxeterMatrix (M := M) (Δ := Δ) β β = 1 :=
         (dyerCoxeterMatrix (M := M) (Δ := Δ)).diagonal β
       rw [hdiag, Nat.cast_one, div_one, cos_pi, neg_neg]
       exact cs.geometricForm_self_of_mem_geometricRoots
-        (cs.mem_posGeometricRoots.mp (hΔ.1 β.2)).1
+        (cs.mem_posGeometricRoots.mp (hΔ.1 β.property)).1
     · change (if β = γ then 1
-        else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m) then
+        else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m) then
           Classical.choose h else 0) ≠ 0 at hne0
       simp only [heq, ↓reduceIte] at hne0
       split_ifs at hne0 with h
-      · change M.geometricForm β.1 γ.1 = -cos (π / (if β = γ then 1
-          else if h' : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m) then
+      · change M.geometricForm β.val γ.val = -cos (π / (if β = γ then 1
+          else if h' : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m) then
             Classical.choose h' else 0 : ℕ))
         simp only [heq, ↓reduceIte, h, ↓reduceDIte]
         exact (Classical.choose_spec h).2
@@ -449,44 +450,45 @@ private lemma dyerCoxeterMatrix_isGeneralizedGram {Δ : Set (B →₀ ℝ)}
       have := (dyerCoxeterMatrix (M := M) (Δ := Δ)).diagonal β
       omega
     change (if β = γ then 1
-      else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m) then
+      else if h : ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m) then
         Classical.choose h else 0) = 0 at h0
     simp only [hne, ↓reduceIte] at h0
-    have hnot : ¬ ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.1 γ.1 = -cos (π / m) := by
+    have hnot : ¬ ∃ m : ℕ, 2 ≤ m ∧ M.geometricForm β.val γ.val = -cos (π / m) := by
       intro h
       simp only [h, ↓reduceDIte] at h0
       have := (Classical.choose_spec h).1
       omega
-    exact (hΔ.2 β.1 β.2 γ.1 γ.2 (fun heq ↦ hne (Subtype.ext heq))).resolve_right hnot
+    exact (hΔ.2 β.val β.property γ.val γ.property (fun heq ↦ hne
+        (Subtype.ext heq))).resolve_right hnot
 
 private lemma linearCombination_pos_of_pos {Δ : Set (B →₀ ℝ)}
     (hΔ : Δ ⊆ cs.posGeometricRoots) {v : Δ →₀ ℝ} (hv : 0 < v) :
-    0 < Finsupp.linearCombination ℝ (fun β : Δ ↦ β.1) v := by
+    0 < Finsupp.linearCombination ℝ (fun β : Δ ↦ β.val) v := by
   have hsum_apply (s : Finset Δ) (f : Δ → B →₀ ℝ) (i : B) :
       (∑ β ∈ s, f β) i = ∑ β ∈ s, f β i := by
     induction s using Finset.cons_induction with
     | empty => simp
     | cons a s ha ih => simp [Finset.sum_cons]
   have hL_apply (i : B) :
-      Finsupp.linearCombination ℝ (fun β : Δ ↦ β.1) v i = ∑ β ∈ v.support, v β * β.1 i := by
+      Finsupp.linearCombination ℝ (fun β : Δ ↦ β.val) v i = ∑ β ∈ v.support, v β * β.val i := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum, hsum_apply]
-    simp [Finsupp.smul_apply]
-  have hnonneg : 0 ≤ Finsupp.linearCombination ℝ (fun β : Δ ↦ β.1) v := fun i ↦ by
-    rw [hL_apply, Finsupp.coe_zero, Pi.zero_apply]
+    simp [smul_apply]
+  have hnonneg : 0 ≤ Finsupp.linearCombination ℝ (fun β : Δ ↦ β.val) v := fun i ↦ by
+    rw [hL_apply, FunLike.coe_zero, Pi.zero_apply]
     exact Finset.sum_nonneg fun β _ ↦
-      mul_nonneg (hv.le β) ((cs.mem_posGeometricRoots.mp (hΔ β.2)).2.le i)
+      mul_nonneg (hv.le β) ((cs.mem_posGeometricRoots.mp (hΔ β.property)).2.le i)
   refine lt_of_le_of_ne hnonneg ?_
   intro hzero
   obtain ⟨β₀, hβ₀⟩ := Finsupp.support_nonempty_iff.mpr hv.ne'
   have hvβ₀ : 0 < v β₀ := lt_of_le_of_ne (hv.le β₀) (Finsupp.mem_support_iff.mp hβ₀).symm
-  have hβ₀_pos : 0 < β₀.1 := (cs.mem_posGeometricRoots.mp (hΔ β₀.2)).2
+  have hβ₀_pos : 0 < β₀.val := (cs.mem_posGeometricRoots.mp (hΔ β₀.property)).2
   obtain ⟨i₀, hi₀⟩ := Finsupp.support_nonempty_iff.mpr hβ₀_pos.ne'
-  have hβ₀i₀ : 0 < β₀.1 i₀ :=
+  have hβ₀i₀ : 0 < β₀.val i₀ :=
     lt_of_le_of_ne (hβ₀_pos.le i₀) (Finsupp.mem_support_iff.mp hi₀).symm
-  have hsum_pos : 0 < Finsupp.linearCombination ℝ (fun β : Δ ↦ β.1) v i₀ := by
+  have hsum_pos : 0 < Finsupp.linearCombination ℝ (fun β : Δ ↦ β.val) v i₀ := by
     rw [hL_apply]
     exact Finset.sum_pos'
-      (fun β _ ↦ mul_nonneg (hv.le β) ((cs.mem_posGeometricRoots.mp (hΔ β.2)).2.le i₀))
+      (fun β _ ↦ mul_nonneg (hv.le β) ((cs.mem_posGeometricRoots.mp (hΔ β.property)).2.le i₀))
       ⟨β₀, hβ₀, mul_pos hvβ₀ hβ₀i₀⟩
   rw [← hzero] at hsum_pos
   simp at hsum_pos
@@ -494,20 +496,21 @@ private lemma linearCombination_pos_of_pos {Δ : Set (B →₀ ℝ)}
 private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
     (hΔ : cs.IsDyerSimpleRootSystem Δ) :
     let R : Set W :=
-      {t : W | ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t}
+      {t : W | ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t}
     R ⊆ cs.canonicalGenerators (Subgroup.closure R) := by
   intro R
   set H := Subgroup.closure R
   have hR_refl : ∀ r ∈ R, cs.IsReflection r := by
-    rintro _ ⟨β, -, rfl⟩; exact (cs.reflectionOfPosRoot β).2
+    rintro _ ⟨β, -, rfl⟩; exact (cs.reflectionOfPosRoot β).property
   let MΔ : CoxeterMatrix Δ := dyerCoxeterMatrix (M := M) (Δ := Δ)
-  let c : Δ → Δ → ℝ := fun β γ ↦ M.geometricForm β.1 γ.1
+  let c : Δ → Δ → ℝ := fun β γ ↦ M.geometricForm β.val γ.val
   have hc : MΔ.IsGeneralizedGram c := dyerCoxeterMatrix_isGeneralizedGram cs hΔ
   let csΔ := MΔ.toCoxeterSystem
   let ρΔ := csΔ.generalizedRepresentation hc
-  let s : Δ → W := fun β ↦ (cs.reflectionOfPosRoot ⟨β.1, hΔ.1 β.2⟩).1
-  have hs_refl (β : Δ) : cs.IsReflection (s β) := (cs.reflectionOfPosRoot ⟨β.1, hΔ.1 β.2⟩).2
-  have hs_mem_R (β : Δ) : s β ∈ R := ⟨⟨β.1, hΔ.1 β.2⟩, β.2, rfl⟩
+  let s : Δ → W := fun β ↦ (cs.reflectionOfPosRoot ⟨β.val, hΔ.1 β.property⟩).val
+  have hs_refl (β : Δ) : cs.IsReflection (s β) :=
+      (cs.reflectionOfPosRoot ⟨β.val, hΔ.1 β.property⟩).property
+  have hs_mem_R (β : Δ) : s β ∈ R := ⟨⟨β.val, hΔ.1 β.property⟩, β.property, rfl⟩
   have hlift : MΔ.IsLiftable s := fun β γ ↦ by
     rcases eq_or_ne β γ with rfl | hne
     · rw [MΔ.diagonal, pow_one]; exact (hs_refl β).mul_self
@@ -519,20 +522,20 @@ private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
         rw [map_pow, map_mul, map_one]
         exact CoxeterMatrix.end_mul_pow_eq_one_of_bilinForm M.geometricForm_comm
           (cs.geometricForm_self_of_mem_geometricRoots
-            (cs.mem_posGeometricRoots.mp (hΔ.1 β.2)).1)
+            (cs.mem_posGeometricRoots.mp (hΔ.1 β.property)).1)
           (cs.geometricForm_self_of_mem_geometricRoots
-            (cs.mem_posGeometricRoots.mp (hΔ.1 γ.2)).1)
+            (cs.mem_posGeometricRoots.mp (hΔ.1 γ.property)).1)
           hm2 (((MΔ.isGeneralizedGram_iff).mp hc).2.1 β γ h0)
-          (cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨β.1, hΔ.1 β.2⟩)
-          (cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨γ.1, hΔ.1 γ.2⟩)
+          (cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨β.val, hΔ.1 β.property⟩)
+          (cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨γ.val, hΔ.1 γ.property⟩)
   let φ : MΔ.Group →* W := csΔ.lift ⟨s, hlift⟩
   have hφ_simple (β : Δ) : φ (csΔ.simple β) = s β := csΔ.lift_apply_simple hlift β
   have hH_le_range : H ≤ φ.range := by
     rw [Subgroup.closure_le]
     rintro _ ⟨β, hβΔ, rfl⟩
-    exact ⟨csΔ.simple ⟨β.1, hβΔ⟩, hφ_simple ⟨β.1, hβΔ⟩⟩
-  let L : (Δ →₀ ℝ) →ₗ[ℝ] (B →₀ ℝ) := Finsupp.linearCombination ℝ (fun β : Δ ↦ β.1)
-  have hL_single (β : Δ) : L (Finsupp.single β 1) = β.1 := by simp [L]
+    exact ⟨csΔ.simple ⟨β.val, hβΔ⟩, hφ_simple ⟨β.val, hβΔ⟩⟩
+  let L : (Δ →₀ ℝ) →ₗ[ℝ] (B →₀ ℝ) := Finsupp.linearCombination ℝ (fun β : Δ ↦ β.val)
+  have hL_single (β : Δ) : L (Finsupp.single β 1) = β.val := by simp [L]
   have hL_isom (u v : Δ →₀ ℝ) :
       M.geometricForm (L u) (L v) = CoxeterMatrix.generalizedForm c u v := by
     induction u using Finsupp.induction_linear with
@@ -555,10 +558,10 @@ private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
     | simple β =>
       rw [hφ_simple, csΔ.generalizedRepresentation_simple hc,
         CoxeterMatrix.generalizedReflection_apply, map_sub, map_smul, hL_single, ← hL_isom,
-        hL_single, cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨β.1, hΔ.1 β.2⟩]
+        hL_single, cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨β.val, hΔ.1 β.property⟩]
   rintro _ ⟨β₀, hβ₀Δ, rfl⟩
-  let β : Δ := ⟨β₀.1, hβ₀Δ⟩
-  have hsβ_eq : (cs.reflectionOfPosRoot β₀).1 = s β := rfl
+  let β : Δ := ⟨β₀.val, hβ₀Δ⟩
+  have hsβ_eq : (cs.reflectionOfPosRoot β₀).val = s β := rfl
   rw [hsβ_eq, cs.mem_canonicalGenerators]
   refine ⟨hs_refl β, Subgroup.subset_closure (hs_mem_R β), ?_⟩
   refine Set.Subset.antisymm ?_
@@ -576,7 +579,7 @@ private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
   obtain ⟨w, hwH, r, hrR, ht_eq⟩ :=
     (cs.isReflection_and_mem_closure_iff_exists_conj hR_refl).mp ⟨ht_refl, ht_H⟩
   obtain ⟨γ₀, hγ₀Δ, rfl⟩ := hrR
-  let γ : Δ := ⟨γ₀.1, hγ₀Δ⟩
+  let γ : Δ := ⟨γ₀.val, hγ₀Δ⟩
   obtain ⟨u₀, hu₀⟩ := hH_le_range hwH
   have hex_pos :
       ∃ u : MΔ.Group, 0 < ρΔ u (Finsupp.single γ 1) ∧ t = φ u * s γ * (φ u)⁻¹ := by
@@ -590,15 +593,16 @@ private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
           _ = w * s γ * s γ * (s γ * w⁻¹) := by group
   obtain ⟨u, hα_pos, ht_u⟩ := hex_pos
   set α' := ρΔ u (Finsupp.single γ 1)
-  have hLα_eq : L α' = cs.geometricRepresentation (φ u) γ.1 := by
+  have hLα_eq : L α' = cs.geometricRepresentation (φ u) γ.val := by
     simpa [α', hL_single] using hL_equiv u (Finsupp.single γ 1)
   have hLα_pos : L α' ∈ cs.posGeometricRoots :=
     cs.mem_posGeometricRoots.mpr
       ⟨hLα_eq ▸ (cs.geometricRepresentation_apply_mem_geometricRoots_iff (φ u)).mpr
-        (cs.mem_posGeometricRoots.mp (hΔ.1 γ.2)).1,
+        (cs.mem_posGeometricRoots.mp (hΔ.1 γ.property)).1,
         linearCombination_pos_of_pos cs hΔ.1 hα_pos⟩
   have hrefl_Lα : (cs.reflectionOfPosRoot ⟨L α', hLα_pos⟩ : W) = t := by
-    obtain ⟨w₀, i₀, hw₀⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp (hΔ.1 γ.2)).1
+    obtain ⟨w₀, i₀, hw₀⟩ :=
+        cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp (hΔ.1 γ.property)).1
     have hsγ_w₀ : s γ = w₀ * cs.simple i₀ * w₀⁻¹ := cs.reflectionOfPosRoot_coe_of_eq hw₀
     have horb : cs.geometricRepresentation (φ u * w₀) (Finsupp.single i₀ 1) = L α' := by
       rw [map_mul, mul_apply_eq_comp, hw₀, hLα_eq]
@@ -621,7 +625,7 @@ private lemma dyer_subset_canonicalGenerators {Δ : Set (B →₀ ℝ)}
       rw [← csΔ.generalizedRepresentation_simple hc β, hL_equiv, hφ_simple]
     rw [heq_L] at hpos_L
     exact lt_asymm hpos_L hneg_act
-  have hLα_β : L α' = β.1 := by rw [hα_eq, hL_single]
+  have hLα_β : L α' = β.val := by rw [hα_eq, hL_single]
   calc
     t = (cs.reflectionOfPosRoot ⟨L α', hLα_pos⟩ : W) := hrefl_Lα.symm
     _ = s β := congrArg (fun x : cs.posGeometricRoots ↦ (cs.reflectionOfPosRoot x : W))
@@ -634,18 +638,18 @@ theorem canonicalGenerators_closure_reflectionOfPosRoot_eq {Δ : Set (B →₀ �
     (hΔ : cs.IsDyerSimpleRootSystem Δ) :
     cs.canonicalGenerators
         (Subgroup.closure
-          {t : W | ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t}) =
-      {t : W | ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t} := by
+          {t : W | ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t}) =
+      {t : W | ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t} := by
   set R : Set W :=
-    {t : W | ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t}
+    {t : W | ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t}
   set H := Subgroup.closure R
   have hR_sub : R ⊆ cs.canonicalGenerators H := dyer_subset_canonicalGenerators cs hΔ
   have hR_refl : ∀ r ∈ R, cs.IsReflection r := by
-    rintro _ ⟨β, -, rfl⟩; exact (cs.reflectionOfPosRoot β).2
+    rintro _ ⟨β, -, rfl⟩; exact (cs.reflectionOfPosRoot β).property
   have hH : cs.IsReflectionSubgroup H :=
     cs.isReflectionSubgroup_iff_exists_subset.mpr ⟨R, hR_refl, rfl⟩
   let csH := cs.reflectionSubgroupSystem hH
-  let J : Set (cs.canonicalGenerators H) := {s | s.1 ∈ R}
+  let J : Set (cs.canonicalGenerators H) := {s | s.val ∈ R}
   have hpar_top : csH.parabolic J = csH.parabolic Set.univ := by
     rw [csH.parabolic_univ]
     refine eq_top_iff.mpr fun g _ ↦ ?_
@@ -653,7 +657,7 @@ theorem canonicalGenerators_closure_reflectionOfPosRoot_eq {Δ : Set (B →₀ �
       (p := fun x hx ↦ (⟨x, hx⟩ : H) ∈ csH.parabolic J)
       (fun r hr ↦ ?_) (one_mem _)
       (fun x y hx hy ihx ihy ↦ mul_mem ihx ihy)
-      (fun x hx ihx ↦ inv_mem ihx) g.2
+      (fun x hx ihx ↦ inv_mem ihx) g.property
     have hrcan : r ∈ cs.canonicalGenerators H := hR_sub hr
     have hsimp : (⟨r, Subgroup.subset_closure hr⟩ : H) = csH.simple ⟨r, hrcan⟩ :=
       Subtype.ext (cs.reflectionSubgroupSystem_simple hH ⟨r, hrcan⟩).symm
@@ -679,7 +683,7 @@ theorem exists_isDyerSimpleRootSystem_permThree :
       cs.IsDyerSimpleRootSystem Δ ∧
         let R :=
           {t : Equiv.Perm (Fin 3) |
-            ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t}
+            ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t}
         Nontrivial (Subgroup.closure R) ∧ cs.canonicalGenerators (Subgroup.closure R) = R := by
   intro cs
   let α₀ : Fin 2 →₀ ℝ := Finsupp.single 0 1
@@ -702,7 +706,7 @@ theorem exists_isDyerSimpleRootSystem_permThree :
   refine ⟨Δ, hΔ, ?_, cs.canonicalGenerators_closure_reflectionOfPosRoot_eq hΔ⟩
   let R :=
     {t : Equiv.Perm (Fin 3) |
-      ∃ β : cs.posGeometricRoots, β.1 ∈ Δ ∧ (cs.reflectionOfPosRoot β).1 = t}
+      ∃ β : cs.posGeometricRoots, β.val ∈ Δ ∧ (cs.reflectionOfPosRoot β).val = t}
   have hs0 : cs.simple 0 ∈ R :=
     ⟨⟨α₀, cs.single_mem_posGeometricRoots 0⟩, by simp [Δ], cs.reflectionOfPosRoot_single 0⟩
   exact ⟨⟨1, one_mem _⟩, ⟨cs.simple 0, Subgroup.subset_closure hs0⟩,

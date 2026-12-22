@@ -34,6 +34,11 @@ functions and Hardy spaces $H_p(G_m)$, and Fourier vanishing and $H_p$ bounds fo
   `PaperLib.VilenkinSystem.IsZeroMeanSimpleAtom`, `PaperLib.VilenkinSystem.IsSimpleAtom`: maximal
   function $f^*$, Hardy spaces $H_p(G_m)$, $p$-subadditivity, simple $p$-atom Fourier vanishing
   (sharp at $M_N + 1$), and $\|a\|_{H_p(G_m)} \le 1$.
+
+## References
+
+* George Tephnadze, *A note on the Vilenkin-Fourier coefficients*, arXiv:1410.7075 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 open scoped ENNReal Topology InnerProductSpace
@@ -79,7 +84,7 @@ variable {m : ℕ → ℕ}
 /-- Membership in $I_n(x)$ is equality of length-$n$ prefixes. -/
 theorem mem_vilenkinInterval_iff_vilenkinPrefix_eq {n : ℕ} {x y : VilenkinGroup m} :
     y ∈ vilenkinInterval m n x ↔ vilenkinPrefix m n y = vilenkinPrefix m n x := by
-  rw [mem_vilenkinInterval, funext_iff]; exact ⟨fun h k ↦ h k.1 k.2, fun h k hk ↦ h ⟨k, hk⟩⟩
+  rw [mem_vilenkinInterval, funext_iff]; exact ⟨fun h k ↦ h k.val k.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
 
 @[simp, grind =] theorem vilenkinCosetRep_apply_of_lt {n k : ℕ} (p : ∀ j : Fin n, ZMod (m j))
     (hk : k < n) : vilenkinCosetRep m p k = p ⟨k, hk⟩ := by simp [vilenkinCosetRep_def, hk]
@@ -87,7 +92,7 @@ theorem mem_vilenkinInterval_iff_vilenkinPrefix_eq {n : ℕ} {x y : VilenkinGrou
     (hk : n ≤ k) : vilenkinCosetRep m p k = 0 := by simp [vilenkinCosetRep_def, Nat.not_lt.2 hk]
 @[simp, grind =] theorem vilenkinPrefix_vilenkinCosetRep (m : ℕ → ℕ) {n : ℕ}
     (p : ∀ k : Fin n, ZMod (m k)) : vilenkinPrefix m n (vilenkinCosetRep m p) = p := by
-  ext k; simp [k.2]
+  ext k; simp [k.isLt]
 
 private lemma mem_vilenkinInterval_vilenkinCosetRep_self (n : ℕ) (x : VilenkinGroup m) :
     x ∈ vilenkinInterval m n (vilenkinCosetRep m (vilenkinPrefix m n x)) :=
@@ -147,7 +152,7 @@ theorem vilenkinFiltration_mono [IsVilenkinSeq m] : Monotone (vilenkinFiltration
   intro n₁ n₂ h
   rw [vilenkinFiltration_eq_comap_vilenkinPrefix, vilenkinFiltration_eq_comap_vilenkinPrefix,
     show vilenkinPrefix m n₁ =
-      (fun (p : ∀ k : Fin n₂, ZMod (m k)) (j : Fin n₁) ↦ p ⟨j.1, j.2.trans_le h⟩) ∘
+      (fun (p : ∀ k : Fin n₂, ZMod (m k)) (j : Fin n₁) ↦ p ⟨j.val, j.isLt.trans_le h⟩) ∘
         vilenkinPrefix m n₂ from rfl, ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono le_top
 
@@ -472,7 +477,9 @@ theorem eLpNorm_vilenkinCondExp_top_le [IsVilenkinSeq m] (n : ℕ) (f : Vilenkin
   · rw [eLpNorm_exponent_top (measurable_vilenkinCondExp n f).aestronglyMeasurable]
     refine eLpNormEssSup_le_of_ae_eNorm_bound (Filter.Eventually.of_forall fun x ↦ ?_)
     rw [← ofReal_norm]
-    exact (ENNReal.ofReal_le_ofReal (norm_vilenkinCondExp_le_eLpNorm_top hlt n x)).trans
+    exact (ENNReal.ofReal_le_ofReal
+      (norm_vilenkinCondExp_le_eLpNorm_top
+        ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 hlt) n x)).trans
       ENNReal.ofReal_toReal_le
 /-- $L^1$ contraction $\int_{G_m} \|E_n f\|\,d\mu_m \le \int_{G_m} \|f\|\,d\mu_m$. -/
 theorem integral_norm_vilenkinCondExp_le [IsVilenkinSeq m] {f : VilenkinGroup m → ℂ}
@@ -902,7 +909,7 @@ theorem exists_representing_fun_of_eLpNorm_two_bdd [IsVilenkinSeq m] (f : Vilenk
     memLp_one_iff_integrable.1 (hg_mem2.mono_exponent one_le_two)
   have hg_coeff : ∀ i, vilenkinFourierCoeff m g i = vilenkinMartingaleFourierCoeff m f i :=
     fun i ↦ by rw [← vilenkinHilbertBasis_repr_apply hg_mem2 i, hg_toLp,
-      LinearIsometryEquiv.apply_symm_apply]
+      LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   have hg_cond : ∀ n, vilenkinCondExp m n g = f n := fun n ↦ by
     rw [funext (vilenkinCondExp_eq_vilenkinPartialSum_vilenkinModulus hg_int n),
       ← vilenkinMartingalePartialSum_vilenkinModulus f n]
@@ -1241,7 +1248,8 @@ theorem IsZeroMeanSimpleAtomOn.of_pointwise [IsVilenkinSeq m] {p : ℝ} {N : ℕ
 /-- Every zero-mean simple $p$-atom on $I_N(z)$ belongs to $L^\infty(G_m, \mu_m)$. -/
 theorem IsZeroMeanSimpleAtomOn.memLp_top {p : ℝ} {N : ℕ} {z : VilenkinGroup m}
     {a : VilenkinGroup m → ℂ} (ha : IsZeroMeanSimpleAtomOn m p N z a) :
-    MemLp a ⊤ (vilenkinMeasure m) := ha.2.2.2.trans_lt ENNReal.ofReal_lt_top
+    MemLp a ⊤ (vilenkinMeasure m) :=
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (ha.2.2.2.trans_lt ENNReal.ofReal_lt_top)
 /-- Every zero-mean simple $p$-atom on $I_N(z)$ is Haar integrable on `VilenkinGroup m`. -/
 theorem IsZeroMeanSimpleAtomOn.integrable [IsVilenkinSeq m] {p : ℝ} {N : ℕ}
     {z : VilenkinGroup m} {a : VilenkinGroup m → ℂ} (ha : IsZeroMeanSimpleAtomOn m p N z a) :

@@ -430,11 +430,11 @@ private noncomputable def connectingBijZero {E B : SSet.{u}} [KanComplex B]
     exact hα_eq_α₁.trans hα₁_eq_α'
   · intro c
     induction c using π₀.rec with | mk f
-    obtain ⟨e⟩ := kanComplex_nonempty_edge_of_π₀_eq (hE₀.elim (π₀.mk e₀) (π₀.mk f.1))
+    obtain ⟨e⟩ := kanComplex_nonempty_edge_of_π₀_eq (hE₀.elim (π₀.mk e₀) (π₀.mk f.val))
     let σ : Δ[1] ⟶ E := yonedaEquiv.symm e.edge
     have hσ1 : stdSimplex.δ 1 ≫ σ = const e₀ := by
       rw [stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq, yonedaEquiv_symm_zero]
-    have hσ0 : stdSimplex.δ 0 ≫ σ = const f.1 := by
+    have hσ0 : stdSimplex.δ 0 ≫ σ = const f.val := by
       rw [stdSimplex.δ_comp_yonedaEquiv_symm, e.tgt_eq, yonedaEquiv_symm_zero]
     let α : B.PtSimplex 1 b₀ :=
       { map := σ ≫ q
@@ -444,7 +444,8 @@ private noncomputable def connectingBijZero {E B : SSet.{u}} [KanComplex B]
           fin_cases i
           · change (stdSimplex.δ 0 ≫ σ) ≫ q = stdSimplex.δ 0 ≫ const b₀
             rw [hσ0, const_comp, comp_const]
-            have hf0 : q.app (op ⦋0⦌) f.1 = b₀ := by simpa using (mem_fiber_iff q b₀ f.1).1 f.2
+            have hf0 : q.app (op ⦋0⦌) f.val = b₀ := by
+                simpa using (mem_fiber_iff q b₀ f.val).1 f.property
             rw [hf0]
           · change (stdSimplex.δ 1 ≫ σ) ≫ q = stdSimplex.δ 1 ≫ const b₀
             rw [hσ1, const_comp, comp_const] }
@@ -1128,18 +1129,18 @@ private lemma bijective_π_unit_connected :
     have hpm₀ : pM.app (op ⦋0⦌) m₀ = b₀ :=
       (minimal_hom_app_eq hMrp (pathSpaceBase B b₀)).trans (pathProj_base B b₀)
     let cP := pathSpaceContr B b₀
-    let contrM : (M : SSet.{u}) ⊗ Δ[1] ⟶ (M : SSet.{u}) := M.ι ▷ Δ[1] ≫ cP.1 ≫ r
+    let contrM : (M : SSet.{u}) ⊗ Δ[1] ⟶ (M : SSet.{u}) := M.ι ▷ Δ[1] ≫ cP.val ≫ r
     have hcontrM₀ : ι₀ ≫ contrM = const m₀ := by
-      rw [← Category.assoc, ι₀_comp, Category.assoc, ← Category.assoc ι₀, cP.2.1,
+      rw [← Category.assoc, ι₀_comp, Category.assoc, ← Category.assoc ι₀, cP.property.1,
         const_comp, comp_const]
     have hcontrM₁ : ι₁ ≫ contrM = 𝟙 (M : SSet.{u}) := by
-      rw [← Category.assoc, ι₁_comp, Category.assoc, ← Category.assoc ι₁, cP.2.2,
+      rw [← Category.assoc, ι₁_comp, Category.assoc, ← Category.assoc ι₁, cP.property.2,
         Category.id_comp, hMr]
     have : Fibration pM := hM_min.toFibration
     have : KanComplex (M : SSet.{u}) := isFibrant_of_fibration pM
     have hM_contr := subsingleton_π_of_contr contrM hcontrM₀ hcontrM₁
     let cSM := singToTopContr contrM hcontrM₀ hcontrM₁
-    have hSM_contr := subsingleton_π_of_contr cSM.1 cSM.2.1 cSM.2.2
+    have hSM_contr := subsingleton_π_of_contr cSM.val cSM.property.1 cSM.property.2
     let F := (fiber pM b₀ : SSet.{u})
     have hfib : ∀ b : B _⦋0⦌, Nonempty (F ≅ (fiber pM b : SSet.{u})) := fun b ↦
       nonempty_fiber_iso_of_π₀_eq pM (hBconn.elim (π₀.mk b₀) (π₀.mk b))
@@ -1225,18 +1226,18 @@ private lemma bijective_π_unit_connected :
     have hpm₀ : pM.app (op ⦋0⦌) m₀ = b₀ :=
       (minimal_hom_app_eq hMrp (pathSpaceBase B b₀)).trans (pathProj_base B b₀)
     let cP := pathSpaceContr B b₀
-    let contrM : (M : SSet.{u}) ⊗ Δ[1] ⟶ (M : SSet.{u}) := M.ι ▷ Δ[1] ≫ cP.1 ≫ r
+    let contrM : (M : SSet.{u}) ⊗ Δ[1] ⟶ (M : SSet.{u}) := M.ι ▷ Δ[1] ≫ cP.val ≫ r
     have hcontrM₀ : ι₀ ≫ contrM = const m₀ := by
-      rw [← Category.assoc, ι₀_comp, Category.assoc, ← Category.assoc ι₀, cP.2.1,
+      rw [← Category.assoc, ι₀_comp, Category.assoc, ← Category.assoc ι₀, cP.property.1,
         const_comp, comp_const]
     have hcontrM₁ : ι₁ ≫ contrM = 𝟙 (M : SSet.{u}) := by
-      rw [← Category.assoc, ι₁_comp, Category.assoc, ← Category.assoc ι₁, cP.2.2,
+      rw [← Category.assoc, ι₁_comp, Category.assoc, ← Category.assoc ι₁, cP.property.2,
         Category.id_comp, hMr]
     have : Fibration pM := hM_min.toFibration
     have : KanComplex (M : SSet.{u}) := isFibrant_of_fibration pM
     have hM_contr := subsingleton_π_of_contr contrM hcontrM₀ hcontrM₁
     let cSM := singToTopContr contrM hcontrM₀ hcontrM₁
-    have hSM_contr := subsingleton_π_of_contr cSM.1 cSM.2.1 cSM.2.2
+    have hSM_contr := subsingleton_π_of_contr cSM.val cSM.property.1 cSM.property.2
     let F := (fiber pM b₀ : SSet.{u})
     have hfib : ∀ b : B _⦋0⦌, Nonempty (F ≅ (fiber pM b : SSet.{u})) := fun b ↦
       nonempty_fiber_iso_of_π₀_eq pM (hBconn.elim (π₀.mk b₀) (π₀.mk b))

@@ -39,6 +39,11 @@ scoring rules on finite-dimensional coordinate spaces `n → ℝ`:
   `Optimization.efficacy`, `Optimization.directedCutoffDistance`,
   `Optimization.simpleCutScore`, `Optimization.scipCutScore`.
 - `Optimization.witness_fin_three_cut_measures`.
+
+## References
+
+* Mark Turner, Thorsten Koch, Felipe Serrano, Michael Winkler, *Adaptive Cut Selection in
+  Mixed-Integer Linear Programming*, arXiv:2202.10962 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

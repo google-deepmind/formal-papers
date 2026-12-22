@@ -76,7 +76,7 @@ theorem strictMono_chain_bound_of_isHolonomicFiltration {Γ : ℕ → Submodule 
   rcases eq_or_ne r 0 with rfl | hr0
   · simp
   choose x hx_mem hx_not using fun i : Fin r ↦
-    IsConcreteLE.exists_of_lt (hN i.castSucc_lt_succ)
+    exists_mem_notMem_of_lt (hN i.castSucc_lt_succ)
   choose dx hdx using fun i : Fin r ↦ mem_iSup_monotone_nat hΓ.mono htop (x i)
   let d : ℕ := Finset.univ.sup dx
   have hx_d : ∀ i : Fin r, x i ∈ Γ d := fun i ↦
@@ -112,7 +112,7 @@ theorem strictMono_chain_bound_of_isHolonomicFiltration {Γ : ℕ → Submodule 
     have hsq := choose_le_finrank_sq hΓQ hΓQ0 k
     let resπ : V i.succ →ₗ[K] M ⧸ N i.castSucc := (π.restrictScalars K).domRestrict (V i.succ)
     have hrange_eq : LinearMap.range resπ = ΓQ (2 * k) := by
-      ext y; exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, z.2, hz⟩, fun ⟨z, hz, hy⟩ ↦ ⟨⟨z, hz⟩, hy⟩⟩
+      ext y; exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, z.property, hz⟩, fun ⟨z, hz, hy⟩ ↦ ⟨⟨z, hz⟩, hy⟩⟩
     have hrn := LinearMap.finrank_range_add_finrank_ker resπ
     have hle_N : N i.castSucc ≤ N i.succ := (hN i.castSucc_lt_succ).le
     have hker_eq : LinearMap.ker resπ = (V i.castSucc).comap (V i.succ).subtype := by
@@ -120,8 +120,8 @@ theorem strictMono_chain_bound_of_isHolonomicFiltration {Γ : ℕ → Submodule 
       rw [Submodule.Quotient.mk_eq_zero]; exact ⟨fun h ↦ ⟨hz.1, h⟩, fun h ↦ h.2⟩
     have hker_dim : Module.finrank K (LinearMap.ker resπ) = Module.finrank K (V i.castSucc) := by
       rw [hker_eq]
-      exact ({ toFun := fun y ↦ ⟨y.1.1, y.2⟩
-               invFun := fun z ↦ ⟨⟨z.1, z.2.1, hle_N z.2.2⟩, z.2⟩
+      exact ({ toFun := fun y ↦ ⟨y.val.val, y.property⟩
+               invFun := fun z ↦ ⟨⟨z.val, z.property.1, hle_N z.property.2⟩, z.property⟩
                left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
                map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
         (V i.castSucc).comap (V i.succ).subtype ≃ₗ[K] V i.castSucc).finrank_eq
@@ -134,16 +134,16 @@ theorem strictMono_chain_bound_of_isHolonomicFiltration {Γ : ℕ → Submodule 
       (inf_le_inf_left _ (Submodule.restrictScalars_mono K (hN i.castSucc_lt_succ).le))
   have hsum_le : ∑ i : Fin r, mStep i ≤ Module.finrank K (V (Fin.last r)) := by
     have htele : ∀ s : ℕ, (hs : s ≤ r) →
-        ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.1 < s), mStep i + Module.finrank K (V 0) =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin r ↦ i.val < s), mStep i + Module.finrank K (V 0) =
           Module.finrank K (V ⟨s, Nat.lt_succ_of_le hs⟩) := by
       intro s; induction s with
       | zero =>
-        intro _; rw [show Finset.univ.filter (fun i : Fin r ↦ i.1 < 0) = ∅ by ext; simp]
+        intro _; rw [show Finset.univ.filter (fun i : Fin r ↦ i.val < 0) = ∅ by ext; simp]
         simp; rfl
       | succ s ih =>
         intro hs; let i₀ : Fin r := ⟨s, hs⟩
-        have hfilt : Finset.univ.filter (fun i : Fin r ↦ i.1 < s + 1) =
-            insert i₀ (Finset.univ.filter (fun i : Fin r ↦ i.1 < s)) := by
+        have hfilt : Finset.univ.filter (fun i : Fin r ↦ i.val < s + 1) =
+            insert i₀ (Finset.univ.filter (fun i : Fin r ↦ i.val < s)) := by
           ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff, i₀]; omega
         rw [hfilt, Finset.sum_insert (by simp [i₀]), add_assoc, ih (Nat.le_of_lt hs),
@@ -153,7 +153,7 @@ theorem strictMono_chain_bound_of_isHolonomicFiltration {Γ : ℕ → Submodule 
           show i₀.succ = ⟨s + 1, Nat.lt_succ_of_le hs⟩ from rfl] at hle0 ⊢
         omega
     have hfull := htele r le_rfl
-    rw [show Finset.univ.filter (fun i : Fin r ↦ i.1 < r) = Finset.univ by ext; simp] at hfull
+    rw [show Finset.univ.filter (fun i : Fin r ↦ i.val < r) = Finset.univ by ext; simp] at hfull
     change ∑ i : Fin r, mStep i + _ = Module.finrank K (V (Fin.last r)) at hfull; omega
   obtain ⟨i₀, _, hmin⟩ := Finset.exists_min_image Finset.univ mStep
     ⟨⟨0, Nat.pos_of_ne_zero hr0⟩, Finset.mem_univ _⟩
@@ -191,8 +191,8 @@ theorem IsHolonomic.isNoetherian (hM : IsHolonomic K σ M) :
   rw [isNoetherian_iff]
   exact RelEmbedding.wellFounded_iff_isEmpty.mpr ⟨fun f ↦ by
     let B := 9 ^ Fintype.card σ * (2 * Fintype.card σ).factorial * C ^ 2
-    let N : Fin ((B + 1) + 1) → Submodule (WeylAlgebra K σ) M := fun i ↦ f i.1
-    have hstrict : StrictMono N := fun i j hij ↦ f.map_rel_iff.mpr (show j.1 > i.1 from hij)
+    let N : Fin ((B + 1) + 1) → Submodule (WeylAlgebra K σ) M := fun i ↦ f i.val
+    have hstrict : StrictMono N := fun i j hij ↦ f.map_rel_iff.mpr (show j.val > i.val from hij)
     have hb := strictMono_chain_bound_of_isHolonomicFiltration hΓ htop hbound N hstrict
     have : B < (B + 1) ^ 2 := by nlinarith
     omega⟩
@@ -204,9 +204,9 @@ theorem IsHolonomic.isArtinian (hM : IsHolonomic K σ M) :
   obtain ⟨hΓ, htop, hfin, C, k₀, hbound⟩ := (isHolonomicFiltration_iff K σ Γ).mp hΓ
   exact RelEmbedding.wellFounded_iff_isEmpty.mpr ⟨fun f ↦ by
     let B := 9 ^ Fintype.card σ * (2 * Fintype.card σ).factorial * C ^ 2
-    let N : Fin ((B + 1) + 1) → Submodule (WeylAlgebra K σ) M := fun i ↦ f (B + 1 - i.1)
+    let N : Fin ((B + 1) + 1) → Submodule (WeylAlgebra K σ) M := fun i ↦ f (B + 1 - i.val)
     have hstrict : StrictMono N := fun i j hij ↦
-      f.map_rel_iff.mpr (show B + 1 - i.1 > B + 1 - j.1 by omega)
+      f.map_rel_iff.mpr (show B + 1 - i.val > B + 1 - j.val by omega)
     have hb := strictMono_chain_bound_of_isHolonomicFiltration hΓ htop hbound N hstrict
     have : B < (B + 1) ^ 2 := by nlinarith
     omega⟩
@@ -226,9 +226,9 @@ theorem IsHolonomic.of_injective {N : Type*} [AddCommGroup N] [Module K N]
   obtain ⟨hΓ, htop, hfin, C, k₀, hbound⟩ := (isHolonomicFiltration_iff K σ Γ).mp hΓ
   let ΓN : ℕ → Submodule K N := fun k ↦ (Γ k).comap (ι.restrictScalars K)
   let emb : ∀ k, ΓN k →ₗ[K] Γ k := fun k ↦
-    { toFun := fun x ↦ ⟨ι x.1, x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add ι x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext ((ι.restrictScalars K).map_smul r x.1) }
+    { toFun := fun x ↦ ⟨ι x.val, x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add ι x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext ((ι.restrictScalars K).map_smul r x.val) }
   have hemb : ∀ k, Function.Injective (emb k) := fun k _ _ hxy ↦
     Subtype.ext (hι (congrArg Subtype.val hxy))
   have hfinN : ∀ k, Module.Finite K (ΓN k) := fun k ↦ Module.Finite.of_injective (emb k) (hemb k)
@@ -313,11 +313,11 @@ private lemma exists_shift_domination_standard_sub [Finite σ]
     let K_m : Submodule K (ι_idx → bernsteinFiltration K σ m) :=
       (S.restrictScalars K).comap (evalY m)
     obtain ⟨B_m, hB_m⟩ := Module.Finite.fg_top (R := K) (M := K_m)
-    choose db hdb using fun b : B_m ↦ hΨ_exh (evalY m b.1.1) b.1.2
+    choose db hdb using fun b : B_m ↦ hΨ_exh (evalY m b.val.val) b.val.property
     refine ⟨Finset.univ.sup db, fun P hPS ↦ ?_⟩
     have hP_in : (⟨P, hPS⟩ : K_m) ∈ (⊤ : Submodule K K_m) := Submodule.mem_top
     rw [← hB_m] at hP_in
-    exact Submodule.span_induction (p := fun Q _ ↦ evalY m Q.1 ∈ Ψ (Finset.univ.sup db))
+    exact Submodule.span_induction (p := fun Q _ ↦ evalY m Q.val ∈ Ψ (Finset.univ.sup db))
       (fun Q hQ ↦ hΨ.mono (Finset.le_sup (f := db) (Finset.mem_univ ⟨Q, hQ⟩)) (hdb ⟨Q, hQ⟩))
       (by rw [Submodule.coe_zero, map_zero]; exact zero_mem _)
       (fun _ _ _ _ h₁ h₂ ↦ by rw [Submodule.coe_add, map_add]; exact add_mem h₁ h₂)
@@ -376,12 +376,12 @@ private lemma exists_shift_domination_standard_sub [Finite σ]
         · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hge
           obtain ⟨R, hRS, hRΨ, hR⟩ := ih r
           let aR : ι_idx → bernsteinFiltration K σ (p + r) := fun j ↦
-            ⟨a.1 * (R j).1, SetLike.mul_mem_graded a.2 (R j).2⟩
-          have haeval : evalY (p + r) aR = a.1 • evalY r R := by
+            ⟨a.val * (R j).val, SetLike.mul_mem_graded a.property (R j).property⟩
+          have haeval : evalY (p + r) aR = a.val • evalY r R := by
             simp only [evalY, stdGenEval_apply, Finset.smul_sum, aR]
-            exact Finset.sum_congr rfl fun j _ ↦ mul_smul a.1 (R j).1 (y j)
-          refine ⟨aR, haeval ▸ S.smul_mem a.1 hRS, ?_, fun j ↦ ?_⟩
-          · rw [haeval, show p + r + d₁ = p + (r + d₁) by omega]; exact hΨ.smul_mem a.2 hRΨ
+            exact Finset.sum_congr rfl fun j _ ↦ mul_smul a.val (R j).val (y j)
+          refine ⟨aR, haeval ▸ S.smul_mem a.val hRS, ?_, fun j ↦ ?_⟩
+          · rw [haeval, show p + r + d₁ = p + (r + d₁) by omega]; exact hΨ.smul_mem a.property hRΨ
           · change (DirectSum.of (Algebra.Filtration.GradedPiece (bernsteinFiltration K σ)) p
               (Algebra.Filtration.principalSymbol (bernsteinFiltration K σ) p a) * w j) (p + r) = _
             rw [of_mul_graded_apply, hR j, Algebra.Filtration.gradedMul_principalSymbol]
@@ -403,17 +403,17 @@ private lemma exists_shift_domination_standard_sub [Finite σ]
         hN₀ (max N₀ (k + 1)) (le_max_left N₀ (k + 1))
       rwa [← heq_U] at hmem
     obtain ⟨R, hRS, hRΨ, hR⟩ := hgood_span (symTuple (k + 1) P) hmem_span (k + 1)
-    have hdiff_prev : ∀ j : ι_idx, (P j).1 - (R j).1 ∈ bernsteinFiltration K σ k := fun j ↦ by
+    have hdiff_prev : ∀ j : ι_idx, (P j).val - (R j).val ∈ bernsteinFiltration K σ k := fun j ↦ by
       have hj := hR j
       simp only [symTuple, Algebra.Filtration.symbol_def, LinearMap.comp_apply,
         DirectSum.lof_eq_of, DirectSum.of_eq_same] at hj
       rwa [← sub_eq_zero, ← map_sub, Algebra.Filtration.principalSymbol_eq_zero_iff,
         Algebra.Filtration.prev_succ] at hj
-    let D_k : ι_idx → bernsteinFiltration K σ k := fun j ↦ ⟨(P j).1 - (R j).1, hdiff_prev j⟩
+    let D_k : ι_idx → bernsteinFiltration K σ k := fun j ↦ ⟨(P j).val - (R j).val, hdiff_prev j⟩
     have heval_diff : evalY k D_k = evalY (k + 1) P - evalY (k + 1) R := by
       simp only [evalY, stdGenEval_apply, D_k]
       rw [← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ sub_smul (P j).1 (R j).1 (y j)
+      exact Finset.sum_congr rfl fun j _ ↦ sub_smul (P j).val (R j).val (y j)
     have hD_Ψ : evalY k D_k ∈ Ψ (k + d₁) := ih D_k (heval_diff ▸ S.sub_mem hPS hRS)
     rw [show evalY (k + 1) P = evalY k D_k + evalY (k + 1) R by rw [heval_diff, sub_add_cancel]]
     exact add_mem (hΨ.mono (by omega) hD_Ψ) hRΨ
@@ -435,7 +435,7 @@ theorem isHolonomic_iff_of_shortExact
   have hQ_fg : (⊤ : Submodule (WeylAlgebra K σ) Q).FG :=
     have := hQ.moduleFinite; Module.Finite.fg_top (R := WeylAlgebra K σ) (M := Q)
   obtain ⟨sQ, hsQ⟩ := hQ_fg
-  choose y hy using fun q : sQ ↦ hπ q.1
+  choose y hy using fun q : sQ ↦ hπ q.val
   obtain ⟨ΓN, hΓN⟩ := (isHolonomic_iff K σ N).mp hN
   obtain ⟨hΓN, htopN, hfinN, CN, kN, hbN⟩ := (isHolonomicFiltration_iff K σ ΓN).mp hΓN
   obtain ⟨ΓQ, hΓQ⟩ := (isHolonomic_iff K σ Q).mp hQ

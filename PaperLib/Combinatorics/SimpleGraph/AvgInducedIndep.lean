@@ -44,6 +44,11 @@ formulation of the Friedgut–Kalai–Kindler average induced independence conje
   `SimpleGraph.friedgutKalaiKindlerAvgIndepConjectureFor_iff_forall_fintype`,
   `SimpleGraph.FriedgutKalaiKindlerAvgIndepConjecture`,
   `SimpleGraph.FriedgutKalaiKindlerAvgIndepConjecture.avgInducedIndepRatio_lt`.
+
+## References
+
+* Noga Alon, *Hitting all maximum independent sets*, arXiv:2103.05998 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -204,8 +209,8 @@ theorem avgInducedIndepNum_disjointUnion {ι : Type*} [Fintype ι] {W : ι → T
         ∑ i : ι, ((G i).induce (F i : Set (W i))).indepNum := by
     let e : (disjointUnion G).induce (Ψ F : Set (Σ i, W i)) ≃g
         disjointUnion (fun i ↦ (G i).induce (F i : Set (W i))) :=
-      { toFun := fun x ↦ ⟨x.1.1, ⟨x.1.2, (Finset.mem_sigma.mp x.2).2⟩⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ y.1, y.2.2⟩⟩
+      { toFun := fun x ↦ ⟨x.val.1, ⟨x.val.2, (Finset.mem_sigma.mp x.property).2⟩⟩
+        invFun := fun y ↦ ⟨⟨y.1, y.2.val⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ y.1, y.2.property⟩⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl
         map_rel_iff' := fun {a b} ↦ by

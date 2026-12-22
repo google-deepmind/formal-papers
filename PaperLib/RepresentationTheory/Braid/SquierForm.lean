@@ -127,9 +127,8 @@ theorem mem_squierRadical_pred_iff (n : ℕ) (t : R) (v : Fin (n - 1) → R) :
     v ∈ squierRadical (n - 1) t ↔ ∀ i : Fin (n - 1), reducedBurauColRow t i ⬝ᵥ v = 0 := by
   rw [mem_squierRadical_iff, funext_iff]
   refine forall_congr' fun i ↦ ?_
-  have hrow : (squierMatrix (n - 1) t).transpose i = reducedBurauColRow t i := by
-    ext j; rw [Matrix.transpose_apply, squierMatrix_pred_apply]
-  rw [Matrix.mulVec, hrow, Pi.zero_apply]
+  simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, squierMatrix_pred_apply,
+    Pi.zero_apply]
 
 /-- The **Hermitian Squier matrix** `S_m(s) = s⁻¹ • H_m(s²)` associated to a unit square root
 `s : Rˣ` of the Burau parameter `t = s²`. -/
@@ -398,7 +397,7 @@ def reducedBurauColLinearEquiv (m : ℕ) (t : R) : (Fin m → R) ≃ₗ[R] (Fin 
     rw [hy, Matrix.mulVec_mulVec, burauCoordMatrix_mul_burauColMatrix, Matrix.one_mulVec]
   right_inv x := by
     dsimp only
-    have hx := (mem_reducedBurauSpace_iff (m + 1) t _).mp (reducedBurauSpaceEquiv m t x).2
+    have hx := (mem_reducedBurauSpace_iff (m + 1) t _).mp (reducedBurauSpaceEquiv m t x).property
     rw [burauColMatrix_mulVec_burauCoordMatrix_mulVec (m + 1) t _ hx]
     simpa only [reducedBurauSpaceEquiv_symm_apply] using
       (reducedBurauSpaceEquiv m t).symm_apply_apply x
@@ -569,7 +568,7 @@ theorem pow_smul_eq_squierAdjointVec_of_mem_squierRadical (m : ℕ) (t : Rˣ)
           simp only [Finset.sum_range_succ, pow_succ]; ring
         simpa only [← mul_assoc, Units.inv_mul, one_mul] using
           congrArg (((t⁻¹ : Rˣ) : R) * ·) hstep
-  ext i; simpa only [Pi.smul_apply, smul_eq_mul] using hcoord i.1 i.2
+  ext i; simpa only [Pi.smul_apply, smul_eq_mul] using hcoord i.val i.isLt
 
 end CommRing
 

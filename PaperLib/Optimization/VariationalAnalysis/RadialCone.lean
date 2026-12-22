@@ -53,6 +53,12 @@ topological and seminormed vector spaces:
   `VariationalAnalysis.posTangentConeAt_ssubset_closedRadialCone_pair_zero_one`,
   `VariationalAnalysis.posTangentConeAt_ssubset_closedRadialCone_parabola_zero`,
   `VariationalAnalysis.closedBall_euclidean_witness`.
+
+## References
+
+* Gulcin Dinc Yalcin, Refail Kasimbeyli, *On radially epidifferentiable functions and regularity
+  conditions in nonconvex optimization*, arXiv:2209.02118 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

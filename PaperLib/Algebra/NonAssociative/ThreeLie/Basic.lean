@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 /-!
 # 3-Lie Algebras, Morphisms, Subalgebras, Derivations, and Representations
@@ -13,25 +14,29 @@ import Mathlib.Tactic.FinCases
 This module introduces Filippov's 3-Lie rings and 3-Lie algebras over arbitrary commutative rings
 `R`, bundled homomorphisms, equivalences, subalgebras, derivations (forming a Lie algebra under the
 commutator bracket), Kasymov representations `(V; ρ)` via alternating maps `L [⋀^Fin 2]→ₗ[R]
-Module.End R V` and exterior squares `⋀[R]^2 L`, and the canonical three-dimensional non-abelian
-3-Lie algebra `ThreeLie.CanonicalThreeDim R`.
+Module.End R V` and exterior squares `⋀[R]^2 L`, and the canonical three- and four-dimensional
+non-abelian 3-Lie algebras `ThreeLie.CanonicalThreeDim R` and `ThreeLie.CanonicalFourDim R`.
 
 ## Main declarations
 
 - `ThreeLie.Ring`, `ThreeLie.Algebra`: ternary alternating algebras satisfying the Filippov
-  fundamental identity, together with `ThreeLie.Algebra.bracketAlt` and
-  `ThreeLie.Algebra.bracketWedge`.
+  fundamental identity, together with `ThreeLie.Algebra.bracketAlt`,
+  `ThreeLie.Algebra.leftMulAlt`, and `ThreeLie.Algebra.bracketWedge`.
 - `ThreeLie.alt3ToWedgeLM`: canonical `R`-linear embedding of `3`-alternating maps into
   `⋀[R]^2 L →ₗ[R] L →ₗ[R] V`.
-- `ThreeLie.Hom`, `ThreeLie.Equiv`, `ThreeLie.Subalgebra`: morphisms, equivalences, and
-  subalgebras of 3-Lie algebras.
+- `ThreeLie.Hom`, `ThreeLie.Equiv`, `ThreeLie.Subalgebra`, `ThreeLie.Subalgebra.map`:
+  morphisms, equivalences, and subalgebras of 3-Lie algebras.
 - `ThreeLie.Derivation`, `ThreeLie.Derivation.ad`, `ThreeLie.Derivation.adWedge`: derivations of a
   3-Lie algebra with their commutator Lie algebra structure and inner derivations.
 - `ThreeLie.Rep`, `ThreeLie.Rep.trivial`, `ThreeLie.Rep.adjoint`, `ThreeLie.Rep.ofHom`:
   representations of 3-Lie algebras in the sense of Kasymov.
-- `ThreeLie.CanonicalThreeDim`: concrete 3-dimensional 3-Lie algebra `[e₀, e₁, e₂] = e₀` over any
-  commutative ring `R`.
--/
+- `ThreeLie.CanonicalThreeDim`, `ThreeLie.CanonicalFourDim`: concrete 3- and 4-dimensional
+  non-abelian 3-Lie algebras over any commutative ring `R`.
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Twisted Rota-Baxter operators on 3-Lie algebras and NS-3-Lie
+  algebras*, arXiv:2107.13950 (2021) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -196,6 +201,27 @@ instance instThreeLieAlgebraInt : Algebra ℤ L where
 
 end Basic
 
+/-- Transport a `ThreeLie.Ring` structure backward along an additive equivalence `e : L₁ ≃+ L₂`. -/
+@[expose, instance_reducible]
+def ofAddEquiv {L₁ : Type*} {L₂ : Type*} [AddCommGroup L₁] [Ring L₂] (e : L₁ ≃+ L₂) :
+    Ring L₁ where
+  toAddCommGroup := ‹AddCommGroup L₁›
+  bracket x y z := e.symm ⦃e x, e y, e z⦄
+  add_bracket x₁ x₂ y z := by simp [add_bracket]
+  bracket_add_mid x y₁ y₂ z := by simp [bracket_add_mid]
+  bracket_add_right x y z₁ z₂ := by simp [bracket_add_right]
+  bracket_self_left x z := by simp [bracket_self_left]
+  bracket_self_right x y := by simp [bracket_self_right]
+  fundamental_identity x₁ x₂ x₃ x₄ x₅ := by
+    simp only [AddEquiv.apply_symm_apply]
+    rw [fundamental_identity]
+    simp only [map_add]
+
+/-- Evaluation of the transported bracket from `ThreeLie.Ring.ofAddEquiv`. -/
+@[simp] theorem ofAddEquiv_bracket {L₁ : Type*} {L₂ : Type*} [AddCommGroup L₁] [Ring L₂]
+    (e : L₁ ≃+ L₂) (x y z : L₁) :
+    (ofAddEquiv e).bracket x y z = e.symm ⦃e x, e y, e z⦄ := by rfl
+
 end Ring
 
 namespace Algebra
@@ -240,35 +266,48 @@ def bracketAlt : L [⋀^Fin 3]→ₗ[R] L where
     bracketAlt R L v = ⦃v 0, v 1, v 2⦄ := by rfl
 
 variable (R L) in
+/-- Left multiplication `(x, y) ↦ ⦃x, y, ·⦄` as an alternating `R`-bilinear map
+`L [⋀^Fin 2]→ₗ[R] Module.End R L`. -/
+def leftMulAlt : L [⋀^Fin 2]→ₗ[R] Module.End R L where
+  toFun v :=
+    { toFun := fun z ↦ ⦃v 0, v 1, z⦄
+      map_add' := fun z₁ z₂ ↦ Ring.bracket_add_right (v 0) (v 1) z₁ z₂
+      map_smul' := fun r z ↦ by simp }
+  map_update_add' := by
+    intro dec v i x y
+    have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
+    subst hdec
+    ext z
+    fin_cases i
+    · simp [Ring.add_bracket]
+    · simp [Ring.bracket_add_mid]
+  map_update_smul' := by
+    intro dec v i r x
+    have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
+    subst hdec
+    ext z
+    fin_cases i <;> simp
+  map_eq_zero_of_eq' := fun v i j h hij ↦ LinearMap.ext fun z ↦ by
+    rcases i with ⟨i, hi⟩
+    rcases j with ⟨j, hj⟩
+    interval_cases i <;> interval_cases j
+    · exact absurd rfl hij
+    · exact (congrArg (⦃·, v 1, z⦄) h).trans (Ring.bracket_self_left (v 1) z)
+    · exact (congrArg (⦃v 0, ·, z⦄) h).trans (Ring.bracket_self_left (v 0) z)
+    · exact absurd rfl hij
+
+/-- Evaluating `leftMulAlt R L` on `![x, y]` and `z` yields `⦃x, y, z⦄`. -/
+@[simp, grind =] theorem leftMulAlt_apply (x y z : L) :
+    leftMulAlt R L ![x, y] z = ⦃x, y, z⦄ := by rfl
+
+variable (R L) in
 /-- The ternary bracket viewed as an `R`-bilinear map `⋀[R]^2 L →ₗ[R] L →ₗ[R] L`. -/
 noncomputable def bracketWedge : ⋀[R]^2 L →ₗ[R] L →ₗ[R] L :=
-  exteriorPower.alternatingMapLinearEquiv
-    { toFun := fun v ↦
-        { toFun := fun z ↦ ⦃v 0, v 1, z⦄
-          map_add' := fun z₁ z₂ ↦ Ring.bracket_add_right (v 0) (v 1) z₁ z₂
-          map_smul' := fun r z ↦ by simp }
-      map_update_add' := by
-        intro dec v i x y
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i
-        · simp [Ring.add_bracket]
-        · simp [Ring.bracket_add_mid]
-      map_update_smul' := by
-        intro dec v i r x
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i <;> simp
-      map_eq_zero_of_eq' := fun v i j h hij ↦ LinearMap.ext fun z ↦ by
-        rcases i with ⟨i, hi⟩
-        rcases j with ⟨j, hj⟩
-        interval_cases i <;> interval_cases j
-        · exact absurd rfl hij
-        · exact (congrArg (⦃·, v 1, z⦄) h).trans (Ring.bracket_self_left (v 1) z)
-        · exact (congrArg (⦃v 0, ·, z⦄) h).trans (Ring.bracket_self_left (v 0) z)
-        · exact absurd rfl hij }
+  exteriorPower.alternatingMapLinearEquiv (leftMulAlt R L)
+
+/-- Definitional characterization of `ThreeLie.Algebra.bracketWedge`. -/
+theorem bracketWedge_def :
+    bracketWedge R L = exteriorPower.alternatingMapLinearEquiv (leftMulAlt R L) := by rfl
 
 /-- Evaluating `bracketWedge R L` on an elementary wedge `ιMulti R 2 ![x, y]` yields
 `z ↦ ⦃x, y, z⦄`. -/
@@ -278,7 +317,44 @@ noncomputable def bracketWedge : ⋀[R]^2 L →ₗ[R] L →ₗ[R] L :=
   rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
   rfl
 
+/-- Every element `X ∈ ⋀[R]^2 L` acts via `bracketWedge R L X` as a derivation of the ternary
+bracket. -/
+theorem bracketWedge_bracket (X : ⋀[R]^2 L) (z₁ z₂ z₃ : L) :
+    bracketWedge R L X ⦃z₁, z₂, z₃⦄ =
+      ⦃bracketWedge R L X z₁, z₂, z₃⦄ +
+      ⦃z₁, bracketWedge R L X z₂, z₃⦄ +
+      ⦃z₁, z₂, bracketWedge R L X z₃⦄ := by
+  have hmem : X ∈ Submodule.span R
+      (Set.range (exteriorPower.ιMulti R 2 : (Fin 2 → L) → ⋀[R]^2 L)) := by
+    rw [exteriorPower.ιMulti_span]; trivial
+  refine Submodule.span_induction ?_ ?_ ?_ ?_ hmem
+  · rintro _ ⟨v, rfl⟩
+    have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+    rw [hv]
+    simp only [bracketWedge_ιMulti]
+    exact Ring.fundamental_identity (v 0) (v 1) z₁ z₂ z₃
+  · simp
+  · intro X₁ X₂ _ _ h₁ h₂
+    simp only [map_add, LinearMap.add_apply, Ring.add_bracket, Ring.bracket_add_mid,
+      Ring.bracket_add_right, h₁, h₂]
+    abel
+  · intro r X₁ _ h₁
+    simp only [map_smul, LinearMap.smul_apply, smul_bracket_apply, bracket_smul_mid,
+      bracket_smul_right, h₁, smul_add]
+
 end Basic
+
+/-- Transport a `ThreeLie.Algebra R` structure backward along an `R`-linear equivalence
+`e : L₁ ≃ₗ[R] L₂`. -/
+@[expose, instance_reducible]
+def ofLinearEquiv {R : Type u} {L₁ : Type*} {L₂ : Type*} [CommRing R] [AddCommGroup L₁]
+    [Module R L₁] [Ring L₂] [Algebra R L₂] (e : L₁ ≃ₗ[R] L₂) :
+    @Algebra R L₁ _ (Ring.ofAddEquiv e.toAddEquiv) :=
+  letI : Ring L₁ := Ring.ofAddEquiv e.toAddEquiv
+  { toModule := ‹Module R L₁›
+    smul_bracket r x y z := by
+      change e.symm ⦃e (r • x), e y, e z⦄ = r • e.symm ⦃e x, e y, e z⦄
+      simp }
 
 end Algebra
 
@@ -286,17 +362,10 @@ section AltWedgeBridge
 
 variable {R : Type u} {L : Type v} {V : Type w}
 
-private lemma update_cons3_zero (a b c d : L) :
-    Function.update ![a, b, c] 0 d = ![d, b, c] := by
-  ext i; fin_cases i <;> rfl
-
-private lemma update_cons3_one (a b c d : L) :
-    Function.update ![a, b, c] 1 d = ![a, d, c] := by
-  ext i; fin_cases i <;> rfl
-
-private lemma update_cons3_two (a b c d : L) :
-    Function.update ![a, b, c] 2 d = ![a, b, d] := by
-  ext i; fin_cases i <;> rfl
+private lemma update_cons3_eq (a b c : L) (i : Fin 3) (d : L) :
+    Function.update ![a, b, c] i d =
+      match i with | 0 => ![d, b, c] | 1 => ![a, d, c] | 2 => ![a, b, d] := by
+  ext j; fin_cases i <;> fin_cases j <;> rfl
 
 variable [CommRing R] [AddCommGroup L] [Module R L] [AddCommGroup V] [Module R V]
 
@@ -304,39 +373,23 @@ private def alt3CurryAlt2 (Φ : L [⋀^Fin 3]→ₗ[R] V) : L [⋀^Fin 2]→ₗ[
   toFun v :=
     { toFun := fun z ↦ Φ ![v 0, v 1, z]
       map_add' := fun z₁ z₂ ↦ by
-        have h := Φ.map_update_add ![v 0, v 1, z₁] 2 z₁ z₂
-        rwa [update_cons3_two, update_cons3_two, update_cons3_two] at h
+        simpa [update_cons3_eq] using Φ.map_update_add ![v 0, v 1, z₁] 2 z₁ z₂
       map_smul' := fun r z ↦ by
-        have h := Φ.map_update_smul ![v 0, v 1, z] 2 r z
-        rwa [update_cons3_two, update_cons3_two] at h }
+        simpa [update_cons3_eq] using Φ.map_update_smul ![v 0, v 1, z] 2 r z }
   map_update_add' := by
     intro dec v i x y
-    have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-    subst hdec
-    ext z
-    fin_cases i
-    · have h := Φ.map_update_add ![x, v 1, z] 0 x y
-      rw [update_cons3_zero, update_cons3_zero, update_cons3_zero] at h
-      simpa [Function.update_apply] using h
-    · have h := Φ.map_update_add ![v 0, x, z] 1 x y
-      rw [update_cons3_one, update_cons3_one, update_cons3_one] at h
-      simpa [Function.update_apply] using h
+    obtain rfl : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
+    ext z; fin_cases i
+    · simpa [update_cons3_eq, Function.update_apply] using Φ.map_update_add ![x, v 1, z] 0 x y
+    · simpa [update_cons3_eq, Function.update_apply] using Φ.map_update_add ![v 0, x, z] 1 x y
   map_update_smul' := by
     intro dec v i r x
-    have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-    subst hdec
-    ext z
-    fin_cases i
-    · have h := Φ.map_update_smul ![x, v 1, z] 0 r x
-      rw [update_cons3_zero, update_cons3_zero] at h
-      simpa [Function.update_apply] using h
-    · have h := Φ.map_update_smul ![v 0, x, z] 1 r x
-      rw [update_cons3_one, update_cons3_one] at h
-      simpa [Function.update_apply] using h
+    obtain rfl : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
+    ext z; fin_cases i
+    · simpa [update_cons3_eq, Function.update_apply] using Φ.map_update_smul ![x, v 1, z] 0 r x
+    · simpa [update_cons3_eq, Function.update_apply] using Φ.map_update_smul ![v 0, x, z] 1 r x
   map_eq_zero_of_eq' v i j h hij := LinearMap.ext fun z ↦ by
-    rcases i with ⟨i, hi⟩
-    rcases j with ⟨j, hj⟩
-    interval_cases i <;> interval_cases j
+    fin_cases i <;> fin_cases j
     · exact absurd rfl hij
     · exact Φ.map_eq_zero_of_eq ![v 0, v 1, z] (i := 0) (j := 1) h (by decide)
     · exact Φ.map_eq_zero_of_eq ![v 0, v 1, z] (i := 0) (j := 1) h.symm (by decide)
@@ -647,7 +700,7 @@ theorem bracket_mem (S : Subalgebra R L) {x y z : L} (hx : x ∈ S) (hy : y ∈ 
 
 /-- Induced `ThreeLie.Ring` instance on a 3-Lie subalgebra. -/
 instance instThreeLieRing (S : Subalgebra R L) : Ring ↥S where
-  bracket x y z := ⟨⦃x.1, y.1, z.1⦄, S.bracket_mem x.2 y.2 z.2⟩
+  bracket x y z := ⟨⦃x.val, y.val, z.val⦄, S.bracket_mem x.property y.property z.property⟩
   add_bracket _ _ _ _ := Subtype.ext (Ring.add_bracket _ _ _ _)
   bracket_add_mid _ _ _ _ := Subtype.ext (Ring.bracket_add_mid _ _ _ _)
   bracket_add_right _ _ _ _ := Subtype.ext (Ring.bracket_add_right _ _ _ _)
@@ -690,6 +743,18 @@ def equivOfEq {S₁ S₂ : Subalgebra R L} (h : S₁ = S₂) : Equiv R S₁ S₂
 /-- Applying `equivOfEq h` preserves underlying elements. -/
 @[simp] theorem coe_equivOfEq {S₁ S₂ : Subalgebra R L} (h : S₁ = S₂) (x : S₁) :
     ((equivOfEq h x : S₂) : L) = x := by rfl
+
+/-- The image of a 3-Lie subalgebra under a 3-Lie algebra homomorphism. -/
+def map {L₂ : Type w} [Ring L₂] [Algebra R L₂] (f : Hom R L L₂) (S : Subalgebra R L) :
+    Subalgebra R L₂ where
+  toSubmodule := S.toSubmodule.map f.toLinearMap
+  bracket_mem' := by
+    rintro _ _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ ⟨z, hz, rfl⟩
+    exact ⟨⦃x, y, z⦄, S.bracket_mem hx hy hz, f.map_bracket x y z⟩
+
+/-- Membership in the image subalgebra `S.map f`. -/
+@[simp, grind =] theorem mem_map {L₂ : Type w} [Ring L₂] [Algebra R L₂] (f : Hom R L L₂)
+    (S : Subalgebra R L) (y : L₂) : y ∈ S.map f ↔ ∃ x ∈ S, f x = y := Iff.rfl
 
 end Basic
 
@@ -751,9 +816,7 @@ instance instZero : Zero (Derivation R L) :=
   ⟨{ toLinearMap := 0, map_bracket_deriv' := fun _ _ _ ↦ by simp }⟩
 
 @[simp] theorem coe_zero : ⇑(0 : Derivation R L) = 0 := by rfl
-
 @[simp] theorem toLinearMap_zero : ((0 : Derivation R L) : L →ₗ[R] L) = 0 := by rfl
-
 instance instInhabited : Inhabited (Derivation R L) := ⟨0⟩
 
 instance instAdd : Add (Derivation R L) where
@@ -767,7 +830,6 @@ instance instAdd : Add (Derivation R L) where
         abel }
 
 @[simp] theorem coe_add (D₁ D₂ : Derivation R L) : ⇑(D₁ + D₂) = ⇑D₁ + ⇑D₂ := by rfl
-
 @[simp] theorem toLinearMap_add (D₁ D₂ : Derivation R L) :
     ((D₁ + D₂ : Derivation R L) : L →ₗ[R] L) = (D₁ : L →ₗ[R] L) + (D₂ : L →ₗ[R] L) := by rfl
 
@@ -780,7 +842,6 @@ instance instNeg : Neg (Derivation R L) where
         abel }
 
 @[simp] theorem coe_neg (D : Derivation R L) : ⇑(-D) = -⇑D := by rfl
-
 @[simp] theorem toLinearMap_neg (D : Derivation R L) :
     ((-D : Derivation R L) : L →ₗ[R] L) = -(D : L →ₗ[R] L) := by rfl
 
@@ -795,7 +856,6 @@ instance instSub : Sub (Derivation R L) where
         abel }
 
 @[simp] theorem coe_sub (D₁ D₂ : Derivation R L) : ⇑(D₁ - D₂) = ⇑D₁ - ⇑D₂ := by rfl
-
 @[simp] theorem toLinearMap_sub (D₁ D₂ : Derivation R L) :
     ((D₁ - D₂ : Derivation R L) : L →ₗ[R] L) = (D₁ : L →ₗ[R] L) - (D₂ : L →ₗ[R] L) := by rfl
 
@@ -905,30 +965,18 @@ def ad (x y : L) : Derivation R L where
 variable (R L) in
 /-- Inner derivations bundled as an `R`-linear map `⋀[R]^2 L →ₗ[R] ThreeLie.Derivation R L`. -/
 noncomputable def adWedge : ⋀[R]^2 L →ₗ[R] Derivation R L :=
+  let hcoe : ∀ w : Fin 2 → L, (ad R L (w 0) (w 1) : L →ₗ[R] L) = Algebra.leftMulAlt R L w :=
+    fun _ ↦ LinearMap.ext fun _ ↦ rfl
   exteriorPower.alternatingMapLinearEquiv
     { toFun := fun v ↦ ad R L (v 0) (v 1)
-      map_update_add' := by
-        intro dec v i x y
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i
-        · simp [Ring.add_bracket]
-        · simp [Ring.bracket_add_mid]
-      map_update_smul' := by
-        intro dec v i r x
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i <;> simp
-      map_eq_zero_of_eq' := fun v i j h hij ↦ ext fun z ↦ by
-        rcases i with ⟨i, hi⟩
-        rcases j with ⟨j, hj⟩
-        interval_cases i <;> interval_cases j
-        · exact absurd rfl hij
-        · exact (congrArg (⦃·, v 1, z⦄) h).trans (Ring.bracket_self_left (v 1) z)
-        · exact (congrArg (⦃v 0, ·, z⦄) h).trans (Ring.bracket_self_left (v 0) z)
-        · exact absurd rfl hij }
+      map_update_add' := fun v i x y ↦ toLinearMap_injective <| by
+        simpa only [toLinearMap_add, hcoe] using (Algebra.leftMulAlt R L).map_update_add v i x y
+      map_update_smul' := fun v i r x ↦ toLinearMap_injective <| by
+        simpa only [toLinearMap_smul, hcoe, RingHom.id_apply] using
+          (Algebra.leftMulAlt R L).map_update_smul v i r x
+      map_eq_zero_of_eq' := fun v i j h hij ↦ toLinearMap_injective <| by
+        simpa only [toLinearMap_zero, hcoe] using
+          (Algebra.leftMulAlt R L).map_eq_zero_of_eq v h hij }
 
 /-- Evaluating `adWedge R L` on an elementary wedge `x ∧ y` recovers `ad R L x y`. -/
 @[simp, grind =] theorem adWedge_ιMulti (x y : L) :
@@ -952,13 +1000,12 @@ structure Rep (R : Type u) (L : Type v) (V : Type w) [CommRing R] [Ring L] [Alge
   /-- Alternating bilinear action `L × L → End_R(V)`. -/
   toAlt : L [⋀^Fin 2]→ₗ[R] Module.End R V
   /-- First Kasymov identity: `[ρ(x₁, x₂), ρ(x₃, x₄)] = ρ([x₁, x₂, x₃], x₄) + ρ(x₃, [x₁, x₂, x₄])`.
-  -/
+-/
   lie_act' : ∀ x₁ x₂ x₃ x₄ : L,
     toAlt ![x₁, x₂] ∘ₗ toAlt ![x₃, x₄] - toAlt ![x₃, x₄] ∘ₗ toAlt ![x₁, x₂] =
       toAlt ![⦃x₁, x₂, x₃⦄, x₄] + toAlt ![x₃, ⦃x₁, x₂, x₄⦄]
   /-- Second Kasymov identity:
-  `ρ([x₁, x₂, x₃], x₄) = ρ(x₁, x₂) ∘ ρ(x₃, x₄) + ρ(x₂, x₃) ∘ ρ(x₁, x₄) + ρ(x₃, x₁) ∘ ρ(x₂, x₄)`.
-  -/
+  `ρ([x₁, x₂, x₃], x₄) = ρ(x₁, x₂) ∘ ρ(x₃, x₄) + ρ(x₂, x₃) ∘ ρ(x₁, x₄) + ρ(x₃, x₁) ∘ ρ(x₂, x₄)`. -/
   act_bracket' : ∀ x₁ x₂ x₃ x₄ : L,
     toAlt ![⦃x₁, x₂, x₃⦄, x₄] =
       toAlt ![x₁, x₂] ∘ₗ toAlt ![x₃, x₄] +
@@ -1083,12 +1130,38 @@ theorem act_swap (ρ : Rep R L V) (x y : L) : ρ.act x y = -ρ.act y x := by
 noncomputable def wedgeAct (ρ : Rep R L V) : ⋀[R]^2 L →ₗ[R] Module.End R V :=
   exteriorPower.alternatingMapLinearEquiv ρ.toAlt
 
+/-- Definitional characterization of `ThreeLie.Rep.wedgeAct`. -/
+theorem wedgeAct_def (ρ : Rep R L V) :
+    ρ.wedgeAct = exteriorPower.alternatingMapLinearEquiv ρ.toAlt := by rfl
+
 /-- Evaluating `ρ.wedgeAct` on an elementary 2-wedge `x ∧ y` gives `ρ.act x y`. -/
 @[simp, grind =] theorem wedgeAct_ιMulti (ρ : Rep R L V) (x y : L) :
     ρ.wedgeAct (exteriorPower.ιMulti R 2 ![x, y]) = ρ.act x y := by
   unfold wedgeAct
   rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, toAlt_apply]
   rfl
+
+/-- Commutator identity for `wedgeAct` with `Algebra.bracketWedge`. -/
+theorem wedgeAct_act (ρ : Rep R L V) (X : ⋀[R]^2 L) (z₁ z₂ : L) (v : V) :
+    ρ.wedgeAct X (ρ.act z₁ z₂ v) =
+      ρ.act (Algebra.bracketWedge R L X z₁) z₂ v +
+      ρ.act z₁ (Algebra.bracketWedge R L X z₂) v +
+      ρ.act z₁ z₂ (ρ.wedgeAct X v) := by
+  have hmem : X ∈ Submodule.span R
+      (Set.range (exteriorPower.ιMulti R 2 : (Fin 2 → L) → ⋀[R]^2 L)) := by
+    rw [exteriorPower.ιMulti_span]; trivial
+  refine Submodule.span_induction ?_ ?_ ?_ ?_ hmem
+  · rintro _ ⟨w, rfl⟩
+    have hw : w = ![w 0, w 1] := by ext i; fin_cases i <;> rfl
+    rw [hw]
+    simp only [wedgeAct_ιMulti, Algebra.bracketWedge_ιMulti]
+    exact eq_add_of_sub_eq (ρ.act_act_sub (w 0) (w 1) z₁ z₂ v)
+  · simp
+  · intro X₁ X₂ _ _ h₁ h₂
+    simp only [map_add, LinearMap.add_apply, act_add_left, act_add_right, h₁, h₂]
+    abel
+  · intro r X₁ _ h₁
+    simp only [map_smul, LinearMap.smul_apply, act_smul_left, act_smul_right, h₁, smul_add]
 
 variable (R L V) in
 /-- Trivial representation of `L` on `V` with vanishing action. -/
@@ -1106,30 +1179,7 @@ instance instInhabited : Inhabited (Rep R L V) := ⟨trivial R L V⟩
 variable (R L) in
 /-- Adjoint representation `(L; ad)` of a 3-Lie algebra `L` on itself. -/
 def adjoint : Rep R L L where
-  toAlt :=
-    { toFun := fun v ↦ (Derivation.ad R L (v 0) (v 1) : L →ₗ[R] L)
-      map_update_add' := by
-        intro dec v i x y
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i
-        · simp [Ring.add_bracket]
-        · simp [Ring.bracket_add_mid]
-      map_update_smul' := by
-        intro dec v i r x
-        have hdec : dec = instDecidableEqFin 2 := Subsingleton.elim _ _
-        subst hdec
-        ext z
-        fin_cases i <;> simp
-      map_eq_zero_of_eq' := fun v i j h hij ↦ LinearMap.ext fun z ↦ by
-        rcases i with ⟨i, hi⟩
-        rcases j with ⟨j, hj⟩
-        interval_cases i <;> interval_cases j
-        · exact absurd rfl hij
-        · exact (congrArg (⦃·, v 1, z⦄) h).trans (Ring.bracket_self_left (v 1) z)
-        · exact (congrArg (⦃v 0, ·, z⦄) h).trans (Ring.bracket_self_left (v 0) z)
-        · exact absurd rfl hij }
+  toAlt := Algebra.leftMulAlt R L
   lie_act' x₁ x₂ x₃ x₄ := LinearMap.ext fun x₅ ↦ by
     change ⦃x₁, x₂, ⦃x₃, x₄, x₅⦄⦄ - ⦃x₃, x₄, ⦃x₁, x₂, x₅⦄⦄ =
       ⦃⦃x₁, x₂, x₃⦄, x₄, x₅⦄ + ⦃x₃, ⦃x₁, x₂, x₄⦄, x₅⦄
@@ -1206,25 +1256,17 @@ section AlgebraStructure
 variable {R : Type u} [CommRing R]
 
 instance instZero : Zero (CanonicalThreeDim R) := ⟨⟨0⟩⟩
-
 instance instAdd : Add (CanonicalThreeDim R) := ⟨fun x y ↦ ⟨x.toFun + y.toFun⟩⟩
-
 instance instNeg : Neg (CanonicalThreeDim R) := ⟨fun x ↦ ⟨-x.toFun⟩⟩
-
 instance instSub : Sub (CanonicalThreeDim R) := ⟨fun x y ↦ ⟨x.toFun - y.toFun⟩⟩
-
 instance instSMulNat : SMul ℕ (CanonicalThreeDim R) := ⟨fun n x ↦ ⟨n • x.toFun⟩⟩
-
 instance instSMulInt : SMul ℤ (CanonicalThreeDim R) := ⟨fun k x ↦ ⟨k • x.toFun⟩⟩
-
 instance instSMul : SMul R (CanonicalThreeDim R) := ⟨fun r x ↦ ⟨r • x.toFun⟩⟩
-
 instance instInhabited : Inhabited (CanonicalThreeDim R) := ⟨0⟩
 
 omit [CommRing R] in
 /-- Injectivity of `CanonicalThreeDim.toFun`. -/
-theorem toFun_injective :
-    Function.Injective (toFun : CanonicalThreeDim R → Fin 3 → R) :=
+theorem toFun_injective : Function.Injective (toFun : CanonicalThreeDim R → Fin 3 → R) :=
   fun _ _ h ↦ ext fun i ↦ congrFun h i
 
 instance instAddCommGroup : AddCommGroup (CanonicalThreeDim R) :=
@@ -1233,36 +1275,25 @@ instance instAddCommGroup : AddCommGroup (CanonicalThreeDim R) :=
 
 instance instModule : Module R (CanonicalThreeDim R) :=
   (toFun_injective (R := R)).module R
-    { toFun := toFun, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
-    (fun _ _ ↦ rfl)
+    { toFun := toFun, map_zero' := rfl, map_add' := fun _ _ ↦ rfl } (fun _ _ ↦ rfl)
 
 variable (R) in
 /-- `R`-linear equivalence between `CanonicalThreeDim R` and `Fin 3 → R`. -/
 def toFin3 : CanonicalThreeDim R ≃ₗ[R] (Fin 3 → R) where
-  toFun := toFun
-  invFun := mk
-  left_inv _ := by rfl
-  right_inv _ := by rfl
-  map_add' _ _ := by rfl
-  map_smul' _ _ := by rfl
+  toFun := toFun; invFun := mk
+  left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 @[simp] theorem toFin3_apply (x : CanonicalThreeDim R) (i : Fin 3) :
     toFin3 R x i = x.toFun i := by rfl
-
 @[simp] theorem toFin3_symm_apply (v : Fin 3 → R) (i : Fin 3) :
     ((toFin3 R).symm v).toFun i = v i := by rfl
-
 @[simp] theorem zero_toFun (i : Fin 3) : (0 : CanonicalThreeDim R).toFun i = 0 := by rfl
-
 @[simp] theorem add_toFun (x y : CanonicalThreeDim R) (i : Fin 3) :
     (x + y).toFun i = x.toFun i + y.toFun i := by rfl
-
 @[simp] theorem neg_toFun (x : CanonicalThreeDim R) (i : Fin 3) :
     (-x).toFun i = -x.toFun i := by rfl
-
 @[simp] theorem sub_toFun (x y : CanonicalThreeDim R) (i : Fin 3) :
     (x - y).toFun i = x.toFun i - y.toFun i := by rfl
-
 @[simp] theorem smul_toFun (r : R) (x : CanonicalThreeDim R) (i : Fin 3) :
     (r • x).toFun i = r * x.toFun i := by rfl
 
@@ -1277,50 +1308,26 @@ private lemma det3_fi (x₁ x₂ x₃ x₄ x₅ : CanonicalThreeDim R) :
       det3 ⟨![det3 x₁ x₂ x₃, 0, 0]⟩ x₄ x₅ +
         det3 x₃ ⟨![det3 x₁ x₂ x₄, 0, 0]⟩ x₅ +
         det3 x₃ x₄ ⟨![det3 x₁ x₂ x₅, 0, 0]⟩ := by
-  simp only [det3, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-  ring
+  simp only [det3, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring
 
 /-- `ThreeLie.Ring` instance on `CanonicalThreeDim R` via `[x, y, z] = det(x, y, z) • e₀`. -/
 instance instThreeLieRing : Ring (CanonicalThreeDim R) where
   bracket x y z := ⟨![det3 x y z, 0, 0]⟩
-  add_bracket x₁ x₂ y z := ext fun i ↦ by
-    fin_cases i
-    · simp [det3]; ring
-    · simp
-    · simp
-  bracket_add_mid x y₁ y₂ z := ext fun i ↦ by
-    fin_cases i
-    · simp [det3]; ring
-    · simp
-    · simp
-  bracket_add_right x y z₁ z₂ := ext fun i ↦ by
-    fin_cases i
-    · simp [det3]; ring
-    · simp
-    · simp
-  bracket_self_left x z := ext fun i ↦ by
-    fin_cases i
-    · simp [det3]; ring
-    · simp
-    · simp
-  bracket_self_right x y := ext fun i ↦ by
-    fin_cases i
-    · simp [det3]; ring
-    · simp
-    · simp
+  add_bracket _ _ _ _ := ext fun i ↦ by fin_cases i <;> first | (simp; done) | (simp [det3]; ring)
+  bracket_add_mid _ _ _ _ := ext fun i ↦ by
+    fin_cases i <;> first | (simp; done) | (simp [det3]; ring)
+  bracket_add_right _ _ _ _ := ext fun i ↦ by
+    fin_cases i <;> first | (simp; done) | (simp [det3]; ring)
+  bracket_self_left _ _ := ext fun i ↦ by fin_cases i <;> first | (simp; done) | (simp [det3]; ring)
+  bracket_self_right _ _ := ext fun i ↦ by
+    fin_cases i <;> first | (simp; done) | (simp [det3]; ring)
   fundamental_identity x₁ x₂ x₃ x₄ x₅ := ext fun i ↦ by
-    fin_cases i
-    · simpa using det3_fi x₁ x₂ x₃ x₄ x₅
-    · simp
-    · simp
+    fin_cases i <;> first | (simp; done) | simpa using det3_fi x₁ x₂ x₃ x₄ x₅
 
 /-- `ThreeLie.Algebra R` instance on `CanonicalThreeDim R`. -/
 instance instThreeLieAlgebra : Algebra R (CanonicalThreeDim R) where
-  smul_bracket r x y z := ext fun i ↦ by
-    fin_cases i <;> dsimp [Ring.bracket]
-    · simp [det3]; ring
-    · simp
-    · simp
+  smul_bracket _ _ _ _ := ext fun i ↦ by
+    fin_cases i <;> dsimp [Ring.bracket] <;> first | (simp; done) | (simp [det3]; ring)
 
 /-- Coordinate formula for the bracket on `CanonicalThreeDim R`. -/
 @[simp] theorem bracket_toFun (x y z : CanonicalThreeDim R) (i : Fin 3) :
@@ -1329,8 +1336,7 @@ instance instThreeLieAlgebra : Algebra R (CanonicalThreeDim R) where
         x.toFun 0 * (y.toFun 1 * z.toFun 2 - y.toFun 2 * z.toFun 1) -
           x.toFun 1 * (y.toFun 0 * z.toFun 2 - y.toFun 2 * z.toFun 0) +
           x.toFun 2 * (y.toFun 0 * z.toFun 1 - y.toFun 1 * z.toFun 0)
-      else 0 := by
-  fin_cases i <;> rfl
+      else 0 := by fin_cases i <;> rfl
 
 variable (R) in
 /-- Standard `i`-th basis vector of `CanonicalThreeDim R`. -/
@@ -1339,8 +1345,7 @@ def basisVec (i : Fin 3) : CanonicalThreeDim R := ⟨Pi.single i 1⟩
 /-- Coordinate evaluation of `basisVec R i`. -/
 @[simp] theorem basisVec_toFun (i j : Fin 3) :
     (basisVec R i).toFun j = if j = i then 1 else 0 := by
-  dsimp [basisVec]
-  simp [Pi.single_apply]
+  dsimp [basisVec]; simp [Pi.single_apply]
 
 /-- Fundamental basis bracket `[e₀, e₁, e₂] = e₀` in `CanonicalThreeDim R`. -/
 @[simp] theorem bracket_basisVec_zero_one_two :
@@ -1362,5 +1367,132 @@ theorem exists_bracket_ne_zero [Nontrivial R] :
 end AlgebraStructure
 
 end CanonicalThreeDim
+
+/-! ### Canonical 4-dimensional simple 3-Lie algebra -/
+
+/-- Canonical 4-dimensional simple 3-Lie algebra `A₄` over a commutative ring `R`, with standard
+basis `e₀, e₁, e₂, e₃` and ternary cross-product bracket `[e_i, e_j, e_k] = ε_{ijkl} e_l`. -/
+structure CanonicalFourDim (R : Type u) where
+  /-- Coordinate tuple in `Fin 4 → R`. -/
+  toFun : Fin 4 → R
+
+namespace CanonicalFourDim
+
+/-- Two elements of `CanonicalFourDim R` are equal if all coordinates coincide. -/
+@[ext] theorem ext {R : Type u} {x y : CanonicalFourDim R} (h : ∀ i, x.toFun i = y.toFun i) :
+    x = y := by cases x; cases y; congr; exact funext h
+
+section AlgebraStructure
+
+variable {R : Type u} [CommRing R]
+
+instance instZero : Zero (CanonicalFourDim R) := ⟨⟨0⟩⟩
+instance instAdd : Add (CanonicalFourDim R) := ⟨fun x y ↦ ⟨x.toFun + y.toFun⟩⟩
+instance instNeg : Neg (CanonicalFourDim R) := ⟨fun x ↦ ⟨-x.toFun⟩⟩
+instance instSub : Sub (CanonicalFourDim R) := ⟨fun x y ↦ ⟨x.toFun - y.toFun⟩⟩
+instance instSMulNat : SMul ℕ (CanonicalFourDim R) := ⟨fun n x ↦ ⟨n • x.toFun⟩⟩
+instance instSMulInt : SMul ℤ (CanonicalFourDim R) := ⟨fun k x ↦ ⟨k • x.toFun⟩⟩
+instance instSMul : SMul R (CanonicalFourDim R) := ⟨fun r x ↦ ⟨r • x.toFun⟩⟩
+instance instInhabited : Inhabited (CanonicalFourDim R) := ⟨0⟩
+
+omit [CommRing R] in
+/-- Injectivity of `CanonicalFourDim.toFun`. -/
+theorem toFun_injective : Function.Injective (toFun : CanonicalFourDim R → Fin 4 → R) :=
+  fun _ _ h ↦ ext fun i ↦ congrFun h i
+
+instance instAddCommGroup : AddCommGroup (CanonicalFourDim R) :=
+  (toFun_injective (R := R)).addCommGroup toFun rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+
+instance instModule : Module R (CanonicalFourDim R) :=
+  (toFun_injective (R := R)).module R
+    { toFun := toFun, map_zero' := rfl, map_add' := fun _ _ ↦ rfl } (fun _ _ ↦ rfl)
+
+variable (R) in
+/-- `R`-linear equivalence between `CanonicalFourDim R` and `Fin 4 → R`. -/
+@[expose] def toFin4 : CanonicalFourDim R ≃ₗ[R] (Fin 4 → R) where
+  toFun := toFun; invFun := mk
+  left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
+
+@[simp] theorem toFin4_apply (x : CanonicalFourDim R) (i : Fin 4) :
+    toFin4 R x i = x.toFun i := by rfl
+@[simp] theorem toFin4_symm_apply (v : Fin 4 → R) (i : Fin 4) :
+    ((toFin4 R).symm v).toFun i = v i := by rfl
+@[simp] theorem zero_toFun (i : Fin 4) : (0 : CanonicalFourDim R).toFun i = 0 := by rfl
+@[simp] theorem add_toFun (x y : CanonicalFourDim R) (i : Fin 4) :
+    (x + y).toFun i = x.toFun i + y.toFun i := by rfl
+@[simp] theorem neg_toFun (x : CanonicalFourDim R) (i : Fin 4) :
+    (-x).toFun i = -x.toFun i := by rfl
+@[simp] theorem sub_toFun (x y : CanonicalFourDim R) (i : Fin 4) :
+    (x - y).toFun i = x.toFun i - y.toFun i := by rfl
+@[simp] theorem smul_toFun (r : R) (x : CanonicalFourDim R) (i : Fin 4) :
+    (r • x).toFun i = r * x.toFun i := by rfl
+
+/-- Coordinate-wise ternary cross product on `CanonicalFourDim R`. -/
+@[expose] def cross4 (x y z : CanonicalFourDim R) (i : Fin 4) : R :=
+  let f := x.toFun; let g := y.toFun; let h := z.toFun
+  match i with
+  | 0 => -(f 1 * (g 2 * h 3 - g 3 * h 2) - f 2 * (g 1 * h 3 - g 3 * h 1) +
+      f 3 * (g 1 * h 2 - g 2 * h 1))
+  | 1 => f 0 * (g 2 * h 3 - g 3 * h 2) - f 2 * (g 0 * h 3 - g 3 * h 0) +
+      f 3 * (g 0 * h 2 - g 2 * h 0)
+  | 2 => -(f 0 * (g 1 * h 3 - g 3 * h 1) - f 1 * (g 0 * h 3 - g 3 * h 0) +
+      f 3 * (g 0 * h 1 - g 1 * h 0))
+  | 3 => f 0 * (g 1 * h 2 - g 2 * h 1) - f 1 * (g 0 * h 2 - g 2 * h 0) +
+      f 2 * (g 0 * h 1 - g 1 * h 0)
+
+private lemma cross4_fi (x₁ x₂ x₃ x₄ x₅ : CanonicalFourDim R) (i : Fin 4) :
+    cross4 x₁ x₂ ⟨cross4 x₃ x₄ x₅⟩ i =
+      cross4 ⟨cross4 x₁ x₂ x₃⟩ x₄ x₅ i + cross4 x₃ ⟨cross4 x₁ x₂ x₄⟩ x₅ i +
+        cross4 x₃ x₄ ⟨cross4 x₁ x₂ x₅⟩ i := by
+  fin_cases i <;> dsimp only [cross4] <;> ring
+
+/-- `ThreeLie.Ring` instance on `CanonicalFourDim R` via the ternary cross product. -/
+instance instThreeLieRing : Ring (CanonicalFourDim R) where
+  bracket x y z := ⟨cross4 x y z⟩
+  add_bracket _ _ _ _ := ext fun i ↦ by fin_cases i <;> simp [cross4] <;> ring
+  bracket_add_mid _ _ _ _ := ext fun i ↦ by fin_cases i <;> simp [cross4] <;> ring
+  bracket_add_right _ _ _ _ := ext fun i ↦ by fin_cases i <;> simp [cross4] <;> ring
+  bracket_self_left _ _ := ext fun i ↦ by fin_cases i <;> simp [cross4] <;> ring
+  bracket_self_right _ _ := ext fun i ↦ by fin_cases i <;> simp [cross4] <;> ring
+  fundamental_identity x₁ x₂ x₃ x₄ x₅ := by exact ext (cross4_fi x₁ x₂ x₃ x₄ x₅)
+
+/-- `ThreeLie.Algebra R` instance on `CanonicalFourDim R`. -/
+instance instThreeLieAlgebra : Algebra R (CanonicalFourDim R) where
+  smul_bracket _ _ _ _ := ext fun i ↦ by
+    fin_cases i <;> dsimp [Ring.bracket] <;> simp [cross4] <;> ring
+
+/-- Coordinate formula for the bracket on `CanonicalFourDim R`. -/
+@[simp] theorem bracket_toFun (x y z : CanonicalFourDim R) (i : Fin 4) :
+    ⦃x, y, z⦄.toFun i = cross4 x y z i := by rfl
+
+variable (R) in
+/-- Standard `i`-th basis vector of `CanonicalFourDim R`. -/
+def basisVec (i : Fin 4) : CanonicalFourDim R := ⟨Pi.single i 1⟩
+
+/-- Coordinate evaluation of `basisVec R i`. -/
+@[simp] theorem basisVec_toFun (i j : Fin 4) :
+    (basisVec R i).toFun j = if j = i then 1 else 0 := by
+  dsimp [basisVec]; simp [Pi.single_apply]
+
+/-- Fundamental basis bracket `[e₀, e₁, e₂] = e₃` in `CanonicalFourDim R`. -/
+@[simp] theorem bracket_basisVec_zero_one_two :
+    ⦃basisVec R 0, basisVec R 1, basisVec R 2⦄ = basisVec R 3 := by
+  ext i; fin_cases i <;> simp [cross4]
+
+/-- Fundamental basis bracket `[e₁, e₂, e₃] = -e₀` in `CanonicalFourDim R`. -/
+@[simp] theorem bracket_basisVec_one_two_three :
+    ⦃basisVec R 1, basisVec R 2, basisVec R 3⦄ = -basisVec R 0 := by
+  ext i; fin_cases i <;> simp [cross4]
+
+/-- Over any nontrivial commutative ring `R`, `CanonicalFourDim R` has a nonvanishing bracket. -/
+theorem exists_bracket_ne_zero [Nontrivial R] :
+    ∃ x y z : CanonicalFourDim R, ⦃x, y, z⦄ ≠ 0 := by
+  refine ⟨basisVec R 0, basisVec R 1, basisVec R 2, fun h ↦ one_ne_zero (α := R) ?_⟩
+  simpa using congrArg (fun u : CanonicalFourDim R ↦ u.toFun 3) h
+
+end AlgebraStructure
+
+end CanonicalFourDim
 
 end ThreeLie

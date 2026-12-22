@@ -11,26 +11,23 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Section
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Geometry.Manifold.Instances.Stiefel.Homogeneous
+import TauCeti.Topology.Grassmannian.StiefelFibration.ForgetLast
 
 /-!
 # The Stiefel Manifold under the One-Parameter $\beta$-Riemannian Metric Family
 
 Develops the topological, matrix-coordinate, and Riemannian geometry of the real Stiefel manifold
 $\mathrm{St}(E, k) = \{v : \mathrm{Fin}\, k \to E \mid \mathrm{Orthonormal}\; \mathbb{R}\; v\}$
-(`TauCeti.stiefel`) and its Euclidean matrix model
-$\mathrm{St}(\iota, p) = \{U \in \mathbb{R}^{\iota \times p} \mid U^\top U = I_p\}$ equipped with
-the one-parameter family of $\beta$-Riemannian metrics ($\beta > 0$):
-$$
-  g_\beta(\Delta_1, \Delta_2)
-  = \mathrm{tr}\!\left(\Delta_1^\top (I - (1 - \beta) U U^\top) \Delta_2\right)
-  = \beta \langle U^\top \Delta_1, U^\top \Delta_2 \rangle_F
-    + \langle (I - U U^\top) \Delta_1, (I - U U^\top) \Delta_2 \rangle_F,
-$$
-interpolating between the canonical homogeneous metric at $\beta = 1/2$ and the induced ambient
-Euclidean (Frobenius) metric at $\beta = 1$ (Edelman, Arias, and Smith 1998; Absil, Mahony, and
-Sepulchre 2008; Hüper, Markina, and Silva Leite 2021; Zimmermann and Hüper 2022; Mataigne, Absil,
-and Miolane 2026).
+(`TauCeti.stiefel`) and its Euclidean matrix model $\mathrm{St}(\iota, p) = \{U \in
+\mathbb{R}^{\iota \times p} \mid U^\top U = I_p\}$ equipped with the one-parameter family of
+$\beta$-Riemannian metrics ($\beta > 0$): $$ g_\beta(\Delta_1, \Delta_2) =
+\mathrm{tr}\!\left(\Delta_1^\top (I - (1 - \beta) U U^\top) \Delta_2\right) = \beta \langle U^\top
+\Delta_1, U^\top \Delta_2 \rangle_F + \langle (I - U U^\top) \Delta_1, (I - U U^\top) \Delta_2
+\rangle_F, $$ interpolating between the canonical homogeneous metric at $\beta = 1/2$ and the
+induced ambient Euclidean (Frobenius) metric at $\beta = 1$ (Edelman, Arias, and Smith 1998; Absil,
+Mahony, and Sepulchre 2008; Hüper, Markina, and Silva Leite 2021; Zimmermann and Hüper 2022;
+Mataigne, Absil, and Miolane 2026).
 
 ## Main declarations
 
@@ -41,15 +38,21 @@ and Miolane 2026).
   `Stiefel.contMDiff_toMatrix`, `Stiefel.injective_mfderiv_toMatrix`, `Stiefel.tangentToMatrix`,
   `Stiefel.transpose_toMatrix_mul_tangentToMatrix_add`, `Stiefel.mem_range_tangentToMatrix_iff`,
   `Stiefel.codRestrict_stiefel_of_matrix`, `Stiefel.tangentToMatrix_curveVelocity_ofMatrix`.
-* `Stiefel.betaAmbientBilin`, `Stiefel.betaAmbientBilinDeriv`,
+* `Stiefel.betaFrameBilin`, `Stiefel.betaFrameBilinearSection`, `Stiefel.betaFrameMetric`,
+  `Stiefel.betaFrameMetric_inner`, `Stiefel.betaAmbientBilin`, `Stiefel.betaAmbientBilinDeriv`,
   `Stiefel.hasFDerivAt_betaAmbientBilin`, `Stiefel.betaAmbientBilin_self_eq`,
   `Stiefel.betaAmbientBilin_self_bounds`, `Stiefel.betaMetric`, `Stiefel.WithBetaMetric`,
   `Stiefel.toWithBeta`, `Stiefel.ofWithBeta`, `Stiefel.withBetaTangentToMatrix`,
   `Stiefel.inner_withBetaMetric`, `Stiefel.norm_sq_withBetaMetric`,
   `Stiefel.norm_withBetaMetric_one`.
 * `Stiefel.betaPathELength`, `Stiefel.betaEDist`, `Stiefel.betaDist`, `Stiefel.betaCurveLength`,
-  `Stiefel.betaPathELength_eq_ofReal_betaCurveLength`, and concrete witnesses on
-  $\mathrm{St}(3, 2)$.
+  `Stiefel.betaPathELength_eq_ofReal_betaCurveLength`.
+
+## References
+
+* Simon Mataigne, P.-A. Absil, Nina Miolane, *Bounds on geodesic distances on the Stiefel
+  manifold for a family of Riemannian metrics*, arXiv:2408.07072 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -66,8 +69,7 @@ underlying `Matrix.frobeniusSeminormedAddCommGroup` (which is definitionally the
 topology), analogous to `Matrix.linftyOpTopologicalSpace`. -/
 scoped instance instMatrixFrobeniusTopologicalSpace (m n : Type*) [Fintype m] [Fintype n]
     (α : Type*) [SeminormedAddCommGroup α] : TopologicalSpace (Matrix m n α) :=
-  (Matrix.frobeniusSeminormedAddCommGroup (m := m) (n := n) (α := α)).toPseudoMetricSpace
-    |>.toUniformSpace |>.toTopologicalSpace
+  Matrix.frobeniusTopologicalSpace m n α
 
 /-! ### 1. Model space and boundaryless corners for `TauCeti.stiefel` -/
 
@@ -97,250 +99,30 @@ section PathConnected
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-private def planarRot (x u : E) (φ : ℝ) (z : E) : E :=
-  (z - ⟪x, z⟫_ℝ • x - ⟪u, z⟫_ℝ • u) +
-    (Real.cos φ * ⟪x, z⟫_ℝ - Real.sin φ * ⟪u, z⟫_ℝ) • x +
-    (Real.sin φ * ⟪x, z⟫_ℝ + Real.cos φ * ⟪u, z⟫_ℝ) • u
-
-private lemma planarRot_zero (x u z : E) : planarRot x u 0 z = z := by
-  simp only [planarRot, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, sub_zero, zero_add]
-  abel
-
-private lemma planarRot_of_orth {x u z : E} (hx : ⟪x, z⟫_ℝ = 0) (hu : ⟪u, z⟫_ℝ = 0) (φ : ℝ) :
-    planarRot x u φ z = z := by
-  simp [planarRot, hx, hu]
-
-private lemma planarRot_self_left {x u : E} (hx : ‖x‖ = 1) (hxu : ⟪x, u⟫_ℝ = 0) (φ : ℝ) :
-    planarRot x u φ x = Real.cos φ • x + Real.sin φ • u := by
-  have hxx : ⟪x, x⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hx, one_pow]
-  have hux : ⟪u, x⟫_ℝ = 0 := by rw [real_inner_comm, hxu]
-  rw [planarRot, hxx, hux]
-  simp only [one_smul, zero_smul, sub_self, sub_zero, zero_add, mul_one, mul_zero, add_zero]
-
-private lemma inner_planarRot {x u : E} (hx : ‖x‖ = 1) (hu : ‖u‖ = 1) (hxu : ⟪x, u⟫_ℝ = 0)
-    (φ : ℝ) (z₁ z₂ : E) :
-    ⟪planarRot x u φ z₁, planarRot x u φ z₂⟫_ℝ = ⟪z₁, z₂⟫_ℝ := by
-  have hxx : ⟪x, x⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hx, one_pow]
-  have huu : ⟪u, u⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
-  have hux : ⟪u, x⟫_ℝ = 0 := by rw [real_inner_comm, hxu]
-  set a₁ := ⟪x, z₁⟫_ℝ
-  set b₁ := ⟪u, z₁⟫_ℝ
-  set a₂ := ⟪x, z₂⟫_ℝ
-  set b₂ := ⟪u, z₂⟫_ℝ
-  set r₁ := z₁ - a₁ • x - b₁ • u
-  set r₂ := z₂ - a₂ • x - b₂ • u
-  have hr₁x : ⟪r₁, x⟫_ℝ = 0 := by
-    simp only [r₁, inner_sub_left, real_inner_smul_left, hxx, hux]
-    rw [real_inner_comm x z₁]
-    ring
-  have hr₁u : ⟪r₁, u⟫_ℝ = 0 := by
-    simp only [r₁, inner_sub_left, real_inner_smul_left, hxu, huu]
-    rw [real_inner_comm u z₁]
-    ring
-  have hr₂x : ⟪x, r₂⟫_ℝ = 0 := by
-    simp only [r₂, inner_sub_right, real_inner_smul_right, hxx, hxu]
-    ring
-  have hr₂u : ⟪u, r₂⟫_ℝ = 0 := by
-    simp only [r₂, inner_sub_right, real_inner_smul_right, hux, huu]
-    ring
-  have hz₁ : z₁ = r₁ + a₁ • x + b₁ • u := by simp [r₁]; abel
-  have hz₂ : z₂ = r₂ + a₂ • x + b₂ • u := by simp [r₂]; abel
-  have hexp (c₁ d₁ c₂ d₂ : ℝ) :
-      ⟪r₁ + c₁ • x + d₁ • u, r₂ + c₂ • x + d₂ • u⟫_ℝ =
-        ⟪r₁, r₂⟫_ℝ + c₁ * c₂ + d₁ * d₂ := by
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      hr₁x, hr₁u, hr₂x, hr₂u, hxx, huu, hxu, hux]
-    ring
-  have h1 := hexp (Real.cos φ * a₁ - Real.sin φ * b₁) (Real.sin φ * a₁ + Real.cos φ * b₁)
-    (Real.cos φ * a₂ - Real.sin φ * b₂) (Real.sin φ * a₂ + Real.cos φ * b₂)
-  have h2 : ⟪z₁, z₂⟫_ℝ = ⟪r₁, r₂⟫_ℝ + a₁ * a₂ + b₁ * b₂ := by
-    conv_lhs => rw [hz₁, hz₂]
-    exact hexp a₁ b₁ a₂ b₂
-  change ⟪r₁ + _ • x + _ • u, r₂ + _ • x + _ • u⟫_ℝ = ⟪z₁, z₂⟫_ℝ
-  rw [h1, h2]
-  have hcs := Real.cos_sq_add_sin_sq φ
-  linear_combination (a₁ * a₂ + b₁ * b₂) * hcs
-
-private lemma exists_orth_unit_in_submodule_of_two_le_finrank [FiniteDimensional ℝ E]
-    {W : Submodule ℝ E} (hW : 2 ≤ Module.finrank ℝ W) {x y : E}
-    (hxW : x ∈ W) (hyW : y ∈ W) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
-    ∃ (u : E) (θ : ℝ), u ∈ W ∧ ‖u‖ = 1 ∧ ⟪x, u⟫_ℝ = 0 ∧
-      Real.cos θ • x + Real.sin θ • u = y := by
-  set c := ⟪x, y⟫_ℝ
-  set w := y - c • x
-  have hc_abs : |c| ≤ 1 := by
-    simpa [c, hx, hy] using abs_real_inner_le_norm x y
-  have hc_le : -1 ≤ c ∧ c ≤ 1 := abs_le.mp hc_abs
-  have hwW : w ∈ W := W.sub_mem hyW (W.smul_mem c hxW)
-  by_cases hw0 : w = 0
-  · have hy_eq : y = c • x := sub_eq_zero.mp hw0
-    have hc_norm : |c| = 1 := by
-      have h1 : ‖c • x‖ = 1 := hy_eq ▸ hy
-      rwa [norm_smul, Real.norm_eq_abs, hx, mul_one] at h1
-    let xW : W := ⟨x, hxW⟩
-    have hxW_ne : xW ≠ 0 := fun h0 ↦ by
-      have : x = 0 := congrArg Subtype.val h0
-      simp [this] at hx
-    let L : Submodule ℝ W := ℝ ∙ xW
-    have hfinL : Module.finrank ℝ L = 1 := finrank_span_singleton hxW_ne
-    have hsum := L.finrank_add_finrank_orthogonal
-    have hpos : 0 < Module.finrank ℝ Lᗮ := by omega
-    let bL := Module.finBasis ℝ Lᗮ
-    let uL : Lᗮ := bL ⟨0, hpos⟩
-    let uW : W := uL.1
-    have hu_ne : (uW : E) ≠ 0 := fun h0 ↦
-      bL.ne_zero ⟨0, hpos⟩ (Subtype.ext (Subtype.ext h0))
-    let u : E := ‖(uW : E)‖⁻¹ • (uW : E)
-    have huW' : u ∈ W := W.smul_mem _ uW.2
-    have hu_norm : ‖u‖ = 1 := by
-      simp [u, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hu_ne)]
-    have hxu : ⟪x, u⟫_ℝ = 0 := by
-      have h0 : ⟪xW, uW⟫_ℝ = 0 :=
-        (Submodule.mem_orthogonal_singleton_iff_inner_right).mp uL.2
-      have h0' : ⟪x, (uW : E)⟫_ℝ = 0 := h0
-      simp [u, real_inner_smul_right, h0']
-    rcases eq_or_eq_neg_of_abs_eq hc_norm with hc1 | hcm1
-    · refine ⟨u, 0, huW', hu_norm, hxu, ?_⟩
-      simp [hy_eq, hc1]
-    · refine ⟨u, Real.pi, huW', hu_norm, hxu, ?_⟩
-      simp [hy_eq, hcm1]
-  · have hw_ne : ‖w‖ ≠ 0 := norm_ne_zero_iff.mpr hw0
-    let u : E := ‖w‖⁻¹ • w
-    let θ : ℝ := Real.arccos c
-    have huW : u ∈ W := W.smul_mem _ hwW
-    have hu_norm : ‖u‖ = 1 := by simp [u, norm_smul, inv_mul_cancel₀ hw_ne]
-    have hxx : ⟪x, x⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hx, one_pow]
-    have hyy : ⟪y, y⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hy, one_pow]
-    have hxw : ⟪x, w⟫_ℝ = 0 := by
-      simp only [w, inner_sub_right, real_inner_smul_right, hxx]
-      ring
-    have hxu : ⟪x, u⟫_ℝ = 0 := by simp [u, real_inner_smul_right, hxw]
-    have hw_sq : ‖w‖ ^ 2 = 1 - c ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq]
-      simp only [w, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-        hyy, hxx]
-      rw [real_inner_comm x y]
-      ring
-    have hsin : Real.sin θ = ‖w‖ := by
-      rw [show θ = Real.arccos c from rfl, Real.sin_arccos, ← hw_sq,
-        Real.sqrt_sq (norm_nonneg w)]
-    have hcos : Real.cos θ = c := Real.cos_arccos hc_le.1 hc_le.2
-    refine ⟨u, θ, huW, hu_norm, hxu, ?_⟩
-    rw [hcos, hsin]
-    simp only [u, smul_smul, mul_inv_cancel₀ hw_ne, one_smul, w]
-    abel
-
-private lemma joined_stiefel_of_agree_prefix [FiniteDimensional ℝ E] {k : ℕ}
-    (hk : k < Module.finrank ℝ E) :
-    ∀ (m : ℕ) {v w : TauCeti.stiefel E k},
-      (∀ i : Fin k, i.1 < k - m → v.1 i = w.1 i) → Joined v w
-  | 0, v, w, hagree => by
-    have hvw : v = w := Subtype.ext <| funext fun i ↦ hagree i (by omega)
-    exact hvw ▸ Joined.refl w
-  | m + 1, v, w, hagree => by
-    classical
-    by_cases hkm : k < m + 1
-    · exact joined_stiefel_of_agree_prefix hk m fun i hi ↦ by omega
-    · push Not at hkm
-      set j : ℕ := k - (m + 1)
-      have hj_lt : j < k := by omega
-      have hj_succ : k - m = j + 1 := by omega
-      let j₀ : Fin k := ⟨j, hj_lt⟩
-      let f : Fin j → E := fun i ↦ v.1 ⟨i.1, by omega⟩
-      let S : Submodule ℝ E := Submodule.span ℝ (Set.range f)
-      let W : Submodule ℝ E := Sᗮ
-      have hfinS : Module.finrank ℝ S ≤ j := by
-        calc Module.finrank ℝ S ≤ (Set.range f).toFinset.card := finrank_span_le_card (Set.range f)
-          _ = Fintype.card (Set.range f) := Set.toFinset_card (Set.range f)
-          _ ≤ Fintype.card (Fin j) := Fintype.card_range_le f
-          _ = j := Fintype.card_fin j
-      have hfinW : 2 ≤ Module.finrank ℝ W := by
-        have hsum := S.finrank_add_finrank_orthogonal
-        rw [show Sᗮ = W from rfl] at hsum
-        omega
-      have hv_orth := TauCeti.mem_stiefel_iff.mp v.2
-      have hw_orth := TauCeti.mem_stiefel_iff.mp w.2
-      have hxW : v.1 j₀ ∈ W := by
-        rw [Submodule.mem_orthogonal]
-        intro s hs
-        refine Submodule.span_induction (fun z hz ↦ ?_) (by simp)
-          (fun _ _ _ _ h₁ h₂ ↦ by rw [inner_add_left, h₁, h₂, add_zero])
-          (fun r _ _ h₁ ↦ by rw [real_inner_smul_left, h₁, mul_zero]) hs
-        rcases hz with ⟨i, rfl⟩
-        exact hv_orth.2 (fun heq ↦ i.2.ne (congrArg Fin.val heq))
-      have hyW : w.1 j₀ ∈ W := by
-        rw [Submodule.mem_orthogonal]
-        intro s hs
-        refine Submodule.span_induction (fun z hz ↦ ?_) (by simp)
-          (fun _ _ _ _ h₁ h₂ ↦ by rw [inner_add_left, h₁, h₂, add_zero])
-          (fun r _ _ h₁ ↦ by rw [real_inner_smul_left, h₁, mul_zero]) hs
-        rcases hz with ⟨i, rfl⟩
-        have hfw : f i = w.1 ⟨i.1, by omega⟩ := hagree ⟨i.1, by omega⟩ i.2
-        rw [hfw]
-        exact hw_orth.2 (fun heq ↦ i.2.ne (congrArg Fin.val heq))
-      obtain ⟨u, θ, huW, hu_norm, hxu, hrot_end⟩ :=
-        exists_orth_unit_in_submodule_of_two_le_finrank hfinW hxW hyW
-          (hv_orth.1 j₀) (hw_orth.1 j₀)
-      let γ : ℝ → TauCeti.stiefel E k := fun t ↦
-        ⟨fun i ↦ planarRot (v.1 j₀) u (t * θ) (v.1 i), by
-          rw [TauCeti.mem_stiefel_iff, orthonormal_iff_ite]
-          intro i₁ i₂
-          rw [inner_planarRot (hv_orth.1 j₀) hu_norm hxu]
-          exact orthonormal_iff_ite.mp hv_orth i₁ i₂⟩
-      have hγ_cont : Continuous γ :=
-        continuous_induced_rng.mpr <| continuous_pi fun i ↦ by
-          change Continuous fun t : ℝ ↦
-            (v.1 i - ⟪v.1 j₀, v.1 i⟫_ℝ • v.1 j₀ - ⟪u, v.1 i⟫_ℝ • u) +
-              (Real.cos (t * θ) * ⟪v.1 j₀, v.1 i⟫_ℝ - Real.sin (t * θ) * ⟪u, v.1 i⟫_ℝ) • v.1 j₀ +
-              (Real.sin (t * θ) * ⟪v.1 j₀, v.1 i⟫_ℝ + Real.cos (t * θ) * ⟪u, v.1 i⟫_ℝ) • u
-          fun_prop
-      have hγ0 : γ 0 = v := Subtype.ext <| funext fun i ↦ by simp [γ, planarRot_zero]
-      have hjoin_v : Joined v (γ 1) :=
-        ⟨{ toFun := fun t ↦ γ t.1
-           continuous_toFun := hγ_cont.comp continuous_subtype_val
-           source' := hγ0
-           target' := rfl }⟩
-      refine hjoin_v.trans (joined_stiefel_of_agree_prefix hk m fun i hi ↦ ?_)
-      rw [hj_succ] at hi
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi_lt | hi_eq
-      · have hmemS : v.1 i ∈ S := Submodule.subset_span ⟨⟨i.1, hi_lt⟩, rfl⟩
-        have h1 : ⟪v.1 j₀, v.1 i⟫_ℝ = 0 := by
-          rw [real_inner_comm]
-          exact (S.mem_orthogonal (v.1 j₀)).mp hxW _ hmemS
-        have h2 : ⟪u, v.1 i⟫_ℝ = 0 := by
-          rw [real_inner_comm]
-          exact (S.mem_orthogonal u).mp huW _ hmemS
-        change planarRot (v.1 j₀) u (1 * θ) (v.1 i) = w.1 i
-        rw [planarRot_of_orth h1 h2, hagree i hi_lt]
-      · have hi_eq' : i = j₀ := Fin.ext hi_eq
-        subst hi_eq'
-        change planarRot (v.1 j₀) u (1 * θ) (v.1 j₀) = w.1 j₀
-        rw [one_mul, planarRot_self_left (hv_orth.1 j₀) hxu, hrot_end]
+/-- When $k < \dim_{\mathbb{R}} E$, the Stiefel manifold `TauCeti.stiefel E k` is a
+`PathConnectedSpace`. -/
+theorem pathConnectedSpace_of_lt [FiniteDimensional ℝ E] {k : ℕ} (hk : k < Module.finrank ℝ E) :
+    PathConnectedSpace (TauCeti.stiefel E k) := by
+  let e : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := (stdOrthonormalBasis ℝ E).repr
+  let hE :
+      TauCeti.stiefel E k ≃ₜ TauCeti.stiefel (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) k :=
+    (Homeomorph.piCongrRight fun _ ↦ e.toHomeomorph).subtype fun v ↦ by
+      simp [TauCeti.mem_stiefel_iff, orthonormal_iff_ite, e.inner_map_map]
+  let h := hE.trans (TauCeti.stiefel.finiteOrthonormalFrameHomeomorph k (Module.finrank ℝ E))
+  let _ := TauCeti.finiteOrthonormalFrame.pathConnectedSpace (𝕜 := ℝ) hk
+  exact h.symm.surjective.pathConnectedSpace h.symm.continuous
 
 /-- When $k < \dim_{\mathbb{R}} E$, the Stiefel set `TauCeti.stiefel E k` is path-connected in
 `Fin k → E`. -/
 theorem isPathConnected_stiefel [FiniteDimensional ℝ E] {k : ℕ} (hk : k < Module.finrank ℝ E) :
-    IsPathConnected (TauCeti.stiefel E k) := by
-  rw [isPathConnected_iff_pathConnectedSpace]
-  have hne : Nonempty (TauCeti.stiefel E k) :=
-    ((TauCeti.nonempty_stiefel (E := E) (k := k)).mpr hk.le).to_subtype
-  exact
-    { nonempty := hne
-      joined := fun v w ↦
-        joined_stiefel_of_agree_prefix hk k fun _ hi ↦ by simp at hi }
-
-/-- When $k < \dim_{\mathbb{R}} E$, the Stiefel manifold `TauCeti.stiefel E k` is a
-`PathConnectedSpace`. -/
-theorem pathConnectedSpace_of_lt [FiniteDimensional ℝ E] {k : ℕ} (hk : k < Module.finrank ℝ E) :
-    PathConnectedSpace (TauCeti.stiefel E k) :=
-  isPathConnected_iff_pathConnectedSpace.mp (isPathConnected_stiefel hk)
+    IsPathConnected (TauCeti.stiefel E k) :=
+  isPathConnected_iff_pathConnectedSpace.mpr (pathConnectedSpace_of_lt hk)
 
 /-- When $k < \dim_{\mathbb{R}} E$, the Stiefel manifold `TauCeti.stiefel E k` is a
 `PreconnectedSpace`. -/
 theorem preconnectedSpace_of_lt [FiniteDimensional ℝ E] {k : ℕ} (hk : k < Module.finrank ℝ E) :
     PreconnectedSpace (TauCeti.stiefel E k) := by
-  let _ : PathConnectedSpace (TauCeti.stiefel E k) := pathConnectedSpace_of_lt hk
-  infer_instance
+  let _ := pathConnectedSpace_of_lt hk; infer_instance
 
 /-- For $p < n$, the Euclidean Stiefel manifold `TauCeti.stiefel (EuclideanSpace ℝ (Fin n)) p` is
 path-connected. -/
@@ -366,18 +148,16 @@ open scoped Matrix.Norms.Frobenius
 in `EuclideanSpace ℝ ι`. -/
 def toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) : Matrix ι (Fin p) ℝ :=
-  Matrix.of fun i j ↦ (U.1 j).ofLp i
+  Matrix.of fun i j ↦ (U.val j).ofLp i
 
 theorem toMatrix_def {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    toMatrix U = Matrix.of fun i j ↦ (U.1 j).ofLp i := by
-  rfl
+    toMatrix U = Matrix.of fun i j ↦ (U.val j).ofLp i := by rfl
 
 @[simp, grind =]
 theorem toMatrix_apply {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) (i : ι) (j : Fin p) :
-    toMatrix U i j = (U.1 j).ofLp i := by
-  rfl
+    toMatrix U i j = (U.val j).ofLp i := by rfl
 
 /-- Orthonormal $p$-frame in `EuclideanSpace ℝ ι` constructed from a matrix
 $M \in \mathbb{R}^{\iota \times p}$ satisfying $M^\top M = I_p$. -/
@@ -386,36 +166,28 @@ def ofMatrix {ι : Type*} [Fintype ι] {p : ℕ} (M : Matrix ι (Fin p) ℝ) (hM
   ⟨fun j ↦ WithLp.toLp 2 fun i ↦ M i j, by
     rw [TauCeti.mem_stiefel_iff, orthonormal_iff_ite]
     intro j₁ j₂
-    have hij := congr_fun (congr_fun hM j₁) j₂
-    simpa [PiLp.inner_apply, RCLike.inner_apply, Matrix.mul_apply, Matrix.one_apply,
-      mul_comm] using hij⟩
+    simpa [PiLp.inner_apply, RCLike.inner_apply, Matrix.mul_apply, Matrix.one_apply, mul_comm] using
+      congr_fun (congr_fun hM j₁) j₂⟩
 
-theorem ofMatrix_def {ι : Type*} [Fintype ι] {p : ℕ} (M : Matrix ι (Fin p) ℝ)
-    (hM : Mᵀ * M = 1) :
-    (ofMatrix M hM : Fin p → EuclideanSpace ℝ ι) = fun j ↦ WithLp.toLp 2 fun i ↦ M i j := by
-  rfl
+theorem ofMatrix_def {ι : Type*} [Fintype ι] {p : ℕ} (M : Matrix ι (Fin p) ℝ) (hM : Mᵀ * M = 1) :
+    (ofMatrix M hM : Fin p → EuclideanSpace ℝ ι) = fun j ↦ WithLp.toLp 2 fun i ↦ M i j := by rfl
 
 @[simp]
 theorem coe_ofMatrix_apply {ι : Type*} [Fintype ι] {p : ℕ} (M : Matrix ι (Fin p) ℝ)
-    (hM : Mᵀ * M = 1) (j : Fin p) (i : ι) :
-    ((ofMatrix M hM).1 j).ofLp i = M i j := by
-  rfl
+    (hM : Mᵀ * M = 1) (j : Fin p) (i : ι) : ((ofMatrix M hM).val j).ofLp i = M i j := by rfl
 
 @[simp]
 theorem toMatrix_ofMatrix {ι : Type*} [Fintype ι] {p : ℕ} (M : Matrix ι (Fin p) ℝ)
-    (hM : Mᵀ * M = 1) : toMatrix (ofMatrix M hM) = M := by
-  ext i j
-  rfl
+    (hM : Mᵀ * M = 1) : toMatrix (ofMatrix M hM) = M := by ext i j; rfl
 
 /-- Every Stiefel frame matrix satisfies $U^\top U = I_p$. -/
 @[simp]
 theorem transpose_toMatrix_mul_self {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) : (toMatrix U)ᵀ * toMatrix U = 1 := by
-  have hU := orthonormal_iff_ite.mp (TauCeti.mem_stiefel_iff.mp U.2)
+  have hU := orthonormal_iff_ite.mp (TauCeti.mem_stiefel_iff.mp U.property)
   ext j₁ j₂
-  have hij := hU j₁ j₂
-  simpa [PiLp.inner_apply, RCLike.inner_apply, Matrix.mul_apply, Matrix.one_apply,
-    mul_comm] using hij
+  simpa [PiLp.inner_apply, RCLike.inner_apply, Matrix.mul_apply, Matrix.one_apply, mul_comm] using
+    hU j₁ j₂
 
 @[simp]
 theorem ofMatrix_toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
@@ -426,14 +198,12 @@ theorem ofMatrix_toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
 /-- `Stiefel.toMatrix` is injective. -/
 theorem toMatrix_injective {ι : Type*} [Fintype ι] {p : ℕ} :
     Function.Injective (toMatrix (ι := ι) (p := p)) := fun U V h ↦ by
-  rw [← ofMatrix_toMatrix U, ← ofMatrix_toMatrix V]
-  congr 1
+  rw [← ofMatrix_toMatrix U, ← ofMatrix_toMatrix V]; congr 1
 
 @[simp]
 theorem toMatrix_inj {ι : Type*} [Fintype ι] {p : ℕ}
     {U V : TauCeti.stiefel (EuclideanSpace ℝ ι) p} :
-    toMatrix U = toMatrix V ↔ U = V :=
-  toMatrix_injective.eq_iff
+    toMatrix U = toMatrix V ↔ U = V := toMatrix_injective.eq_iff
 
 /-- Every Stiefel frame matrix has orthonormal columns. -/
 theorem isOrthonormalCols_toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
@@ -443,8 +213,7 @@ theorem isOrthonormalCols_toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
 /-- Every Stiefel frame matrix belongs to `Matrix.stiefelMatrixSet ι (Fin p)`. -/
 theorem toMatrix_mem_stiefelMatrixSet {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    toMatrix U ∈ Matrix.stiefelMatrixSet ι (Fin p) :=
-  isOrthonormalCols_toMatrix U
+    toMatrix U ∈ Matrix.stiefelMatrixSet ι (Fin p) := isOrthonormalCols_toMatrix U
 
 /-- Entrywise squared Frobenius norm of a Stiefel frame matrix equals $p$. -/
 theorem frobenius_norm_sq_toMatrix {ι : Type*} [Fintype ι] {p : ℕ}
@@ -482,19 +251,16 @@ def ambientMatrixEquiv (ι : Type*) [Fintype ι] (p : ℕ) :
 @[simp]
 theorem ambientMatrixEquiv_apply {ι : Type*} [Fintype ι] {p : ℕ}
     (v : Fin p → EuclideanSpace ℝ ι) (i : ι) (j : Fin p) :
-    ambientMatrixEquiv ι p v i j = (v j).ofLp i := by
-  rfl
+    ambientMatrixEquiv ι p v i j = (v j).ofLp i := by rfl
 
 @[simp]
 theorem ambientMatrixEquiv_symm_apply {ι : Type*} [Fintype ι] {p : ℕ}
     (M : Matrix ι (Fin p) ℝ) (j : Fin p) :
-    (ambientMatrixEquiv ι p).symm M j = WithLp.toLp 2 fun i ↦ M i j := by
-  rfl
+    (ambientMatrixEquiv ι p).symm M j = WithLp.toLp 2 fun i ↦ M i j := by rfl
 
 theorem toMatrix_eq_ambientMatrixEquiv_coe {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    toMatrix U = ambientMatrixEquiv ι p (U : Fin p → EuclideanSpace ℝ ι) := by
-  rfl
+    toMatrix U = ambientMatrixEquiv ι p (U : Fin p → EuclideanSpace ℝ ι) := by rfl
 
 /-- `Stiefel.toMatrix` is `C^r` for every smoothness order `r : ℕ∞ω` (including analytic `ω`). -/
 theorem contMDiff_toMatrix {ι : Type*} [Fintype ι] {p : ℕ} {r : ℕ∞ω} :
@@ -517,9 +283,8 @@ private lemma mvfderiv_toMatrix_eq {ι : Type*} [Fintype ι] {p : ℕ}
   have hc := TauCeti.mvfderiv_comp_apply_of_differentiableAt
     (ambientMatrixEquiv ι p).differentiableAt hd v
   rw [show toMatrix (ι := ι) (p := p) =
-      ⇑(ambientMatrixEquiv ι p) ∘ ((↑) : TauCeti.stiefel (EuclideanSpace ℝ ι) p → _) from rfl]
-  rw [hc, (ambientMatrixEquiv ι p).fderiv]
-  rfl
+      ⇑(ambientMatrixEquiv ι p) ∘ ((↑) : TauCeti.stiefel (EuclideanSpace ℝ ι) p → _) from rfl,
+    hc, (ambientMatrixEquiv ι p).fderiv]; rfl
 
 /-- The manifold differential of `Stiefel.toMatrix` is injective at every point (`toMatrix` is a
 smooth immersion). -/
@@ -542,8 +307,7 @@ def tangentToMatrix {ι : Type*} [Fintype ι] {p : ℕ}
 theorem tangentToMatrix_def {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p)
     (v : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) U) :
-    tangentToMatrix U v = mvfderiv (modelCorners (EuclideanSpace ℝ ι) p) toMatrix U v := by
-  rfl
+    tangentToMatrix U v = mvfderiv (modelCorners (EuclideanSpace ℝ ι) p) toMatrix U v := by rfl
 
 /-- Linear-map bundling of `Stiefel.tangentToMatrix U`. -/
 def tangentToMatrixCLM {ι : Type*} [Fintype ι] {p : ℕ}
@@ -555,8 +319,7 @@ def tangentToMatrixCLM {ι : Type*} [Fintype ι] {p : ℕ}
 theorem tangentToMatrixCLM_apply {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p)
     (v : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) U) :
-    tangentToMatrixCLM U v = tangentToMatrix U v := by
-  rfl
+    tangentToMatrixCLM U v = tangentToMatrix U v := by rfl
 
 @[simp]
 theorem tangentToMatrix_zero {ι : Type*} [Fintype ι] {p : ℕ}
@@ -592,7 +355,7 @@ theorem tangentToMatrix_eq_zero_iff {ι : Type*} [Fintype ι] {p : ℕ}
 
 private lemma gramSym2Deriv_ambientMatrixEquiv_symm_iff {ι : Type*} [Fintype ι] {p : ℕ}
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) (Δ : Matrix ι (Fin p) ℝ) :
-    TauCeti.gramSym2Deriv (EuclideanSpace ℝ ι) p U.1 ((ambientMatrixEquiv ι p).symm Δ) = 0 ↔
+    TauCeti.gramSym2Deriv (EuclideanSpace ℝ ι) p U.val ((ambientMatrixEquiv ι p).symm Δ) = 0 ↔
       (toMatrix U)ᵀ * Δ + Δᵀ * toMatrix U = 0 := by
   rw [funext_iff, Sym2.forall]
   refine ⟨fun h ↦ Matrix.ext fun j₁ j₂ ↦ ?_, fun h j₁ j₂ ↦ ?_⟩
@@ -611,7 +374,8 @@ theorem transpose_toMatrix_mul_tangentToMatrix_add {ι : Type*} [Fintype ι] {p 
     (toMatrix U)ᵀ * tangentToMatrix U v + (tangentToMatrix U v)ᵀ * toMatrix U = 0 := by
   rw [← gramSym2Deriv_ambientMatrixEquiv_symm_iff, tangentToMatrix_def, mvfderiv_toMatrix_eq,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousLinearEquiv.symm_apply_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact TauCeti.gramSym2Deriv_mfderiv_coe_stiefel U v
 
 /-- Characterization of the tangent space in matrix coordinates:
@@ -622,13 +386,13 @@ theorem mem_range_tangentToMatrix_iff {ι : Type*} [Fintype ι] {p : ℕ}
     (∃ v, tangentToMatrix U v = Δ) ↔ (toMatrix U)ᵀ * Δ + Δᵀ * toMatrix U = 0 := by
   refine ⟨fun ⟨v, hv⟩ ↦ hv ▸ transpose_toMatrix_mul_tangentToMatrix_add U v, fun hΔ ↦ ?_⟩
   have hker : (ambientMatrixEquiv ι p).symm Δ ∈
-      LinearMap.ker (TauCeti.gramSym2Deriv (EuclideanSpace ℝ ι) p U.1).toLinearMap :=
+      LinearMap.ker (TauCeti.gramSym2Deriv (EuclideanSpace ℝ ι) p U.val).toLinearMap :=
     (gramSym2Deriv_ambientMatrixEquiv_symm_iff U Δ).mpr hΔ
   rw [← TauCeti.range_mfderiv_coe_stiefel U] at hker
   rcases hker with ⟨v, hv⟩
   refine ⟨v, ?_⟩
   rw [tangentToMatrix_def, mvfderiv_toMatrix_eq, ContinuousLinearMap.comp_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   change ambientMatrixEquiv ι p
     ((mfderiv (modelCorners (EuclideanSpace ℝ ι) p) 𝓘(ℝ, Fin p → EuclideanSpace ℝ ι)
       Subtype.val U).toLinearMap v) = Δ
@@ -642,7 +406,7 @@ theorem codRestrict_stiefel_of_matrix {E' H N : Type*} [NormedAddCommGroup E'] [
     (hg : ContMDiff I 𝓘(ℝ, Matrix ι (Fin p) ℝ) r g) (hgk : ∀ x, (g x)ᵀ * g x = 1) :
     ContMDiff I (modelCorners (EuclideanSpace ℝ ι) p) r (fun x ↦ ofMatrix (g x) (hgk x)) :=
   ContMDiff.codRestrict_stiefel ((ambientMatrixEquiv ι p).symm.contDiff.contMDiff.comp hg)
-    fun x ↦ (ofMatrix (g x) (hgk x)).2
+    fun x ↦ (ofMatrix (g x) (hgk x)).property
 
 /-- For a `C^1` curve $\gamma : \mathbb{R} \to \mathbb{R}^{\iota \times p}$ with
 $\gamma(t)^\top \gamma(t) = I_p$, the velocity of the lifted Stiefel curve `t ↦ ofMatrix (γ t) _`
@@ -714,12 +478,10 @@ private def outerQuadBilin (ι : Type*) [Fintype ι] (p : ℕ) :
             simp [Matrix.transpose_add, Matrix.mul_add, Matrix.add_mul, Matrix.trace_add]
           map_smul' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
             simp [Matrix.transpose_smul, Matrix.mul_smul, Matrix.smul_mul] }
-      map_add' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦
-        ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
-          simp [Matrix.add_mul, Matrix.mul_add, Matrix.trace_add]
-      map_smul' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦
-        ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
-          simp [Matrix.smul_mul, Matrix.mul_smul] }
+      map_add' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦
+        ContinuousLinearMap.ext fun _ ↦ by simp [Matrix.add_mul, Matrix.mul_add, Matrix.trace_add]
+      map_smul' := fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦
+        ContinuousLinearMap.ext fun _ ↦ by simp [Matrix.smul_mul, Matrix.mul_smul] }
 
 @[simp]
 private lemma frobTraceBilin_apply {ι : Type*} [Fintype ι] {p : ℕ}
@@ -922,6 +684,209 @@ private lemma contMDiffAt_ambient_bilinear_section {F : Type*} [NormedAddCommGro
   rw [htriv]
   exact hb.contMDiff.contMDiffAt
 
+section FrameBetaMetric
+
+private def realInnerBilin (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    E →L[ℝ] E →L[ℝ] ℝ where
+  toFun v := innerSL ℝ (E := E) v
+  map_add' _ _ := by ext z; simp
+  map_smul' _ _ := by ext z; simp
+  cont := (innerSL ℝ (E := E)).continuous
+
+@[simp]
+private lemma realInnerBilin_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (v w : E) : realInnerBilin E v w = inner ℝ v w := rfl
+
+private def stiefelProjCLM (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (k : ℕ) (j : Fin k) : (Fin k → E) →L[ℝ] E :=
+  ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k ↦ E) j
+
+private def stiefelFrobBilin (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (k : ℕ) :
+    (Fin k → E) →L[ℝ] (Fin k → E) →L[ℝ] ℝ :=
+  ∑ j : Fin k, (realInnerBilin E).bilinearComp (stiefelProjCLM E k j) (stiefelProjCLM E k j)
+
+private def stiefelPairLin (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (i j : Fin k) : (Fin k → E) →L[ℝ] ((Fin k → E) →L[ℝ] ℝ) :=
+  ((ContinuousLinearMap.compL ℝ (Fin k → E) E ℝ).flip (stiefelProjCLM E k j)).comp
+    ((realInnerBilin E).comp (stiefelProjCLM E k i))
+
+/-- Ambient symmetric $\beta$-bilinear form on `Fin k → E` for any real inner product space `E`:
+$B_\beta^{\mathrm{frame}}(x)(u, w) = \sum_j \langle u_j, w_j \rangle -
+(1 - \beta)\sum_{i,j} \langle x_i, u_j \rangle \langle x_i, w_j \rangle$. -/
+def betaFrameBilin (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (k : ℕ)
+    (β : ℝ) (x : Fin k → E) : (Fin k → E) →L[ℝ] (Fin k → E) →L[ℝ] ℝ :=
+  stiefelFrobBilin E k - (1 - β) • ∑ i : Fin k, ∑ j : Fin k,
+    (ContinuousLinearMap.mul ℝ ℝ).bilinearComp
+      (stiefelPairLin E i j x) (stiefelPairLin E i j x)
+
+@[simp]
+theorem betaFrameBilin_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (β : ℝ) (x u w : Fin k → E) :
+    betaFrameBilin E k β x u w = (∑ j : Fin k, inner ℝ (u j) (w j)) -
+      (1 - β) * ∑ i : Fin k, ∑ j : Fin k, inner ℝ (x i) (u j) * inner ℝ (x i) (w j) := by
+  simp only [betaFrameBilin, stiefelFrobBilin, stiefelPairLin, stiefelProjCLM, sub_apply,
+    smul_apply, sum_apply, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply, realInnerBilin_apply,
+    ContinuousLinearMap.proj_apply, ContinuousLinearMap.mul_apply', smul_eq_mul, Finset.mul_sum]
+
+theorem betaFrameBilin_symm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (β : ℝ) (x u w : Fin k → E) :
+    betaFrameBilin E k β x u w = betaFrameBilin E k β x w u := by
+  simp only [betaFrameBilin_apply]
+  congr 1
+  · exact Finset.sum_congr rfl fun _ _ ↦ real_inner_comm _ _
+  · congr 1; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
+theorem betaFrameBilin_one {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (x u w : Fin k → E) :
+    betaFrameBilin E k 1 x u w = ∑ j : Fin k, inner ℝ (u j) (w j) := by simp
+
+theorem contDiff_betaFrameBilin {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (β : ℝ) {r : WithTop ℕ∞} : ContDiff ℝ r (betaFrameBilin E k β) := by
+  refine contDiff_const.sub ((contDiff_const (c := (1 - β))).smul (ContDiff.sum fun i _ ↦
+    ContDiff.sum fun j _ ↦ ?_))
+  rw [← contDiffOn_univ]
+  exact ContDiffOn.clm_bilinearComp contDiffOn_const
+    (stiefelPairLin E i j).contDiff.contDiffOn (stiefelPairLin E i j).contDiff.contDiffOn
+
+private lemma sum_inner_sq_le_norm_sq_of_orthonormal {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {k : ℕ} {x : Fin k → E} (hx : Orthonormal ℝ x) (v : E) :
+    ∑ i : Fin k, inner ℝ (x i) v ^ 2 ≤ ‖v‖ ^ 2 := by
+  have h0 : 0 ≤ ‖v - ∑ i : Fin k, inner ℝ (x i) v • x i‖ ^ 2 := sq_nonneg _
+  have hsum : inner ℝ v (∑ i : Fin k, inner ℝ (x i) v • x i) =
+      ∑ i : Fin k, inner ℝ (x i) v ^ 2 := by
+    simp only [inner_sum, real_inner_smul_right, real_inner_comm v]
+    exact Finset.sum_congr rfl fun i _ ↦ (sq _).symm
+  have hnorm : ‖∑ i : Fin k, inner ℝ (x i) v • x i‖ ^ 2 = ∑ i : Fin k, inner ℝ (x i) v ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, sum_inner]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [real_inner_smul_left, inner_sum]
+    simp [real_inner_smul_right, orthonormal_iff_ite.1 hx i, sq]
+  rw [norm_sub_sq_real, hsum, hnorm] at h0; linarith
+
+private lemma norm_sq_le_sum_norm_sq_pi {E : Type*} [NormedAddCommGroup E] {k : ℕ}
+    (u : Fin k → E) : ‖u‖ ^ 2 ≤ ∑ j : Fin k, ‖u j‖ ^ 2 := by
+  have hsqrt : ‖u‖ ≤ √(∑ j : Fin k, ‖u j‖ ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2
+    fun j ↦ Real.le_sqrt_of_sq_le
+      (Finset.single_le_sum (fun i _ ↦ sq_nonneg ‖u i‖) (Finset.mem_univ j))
+  calc ‖u‖ ^ 2 ≤ (√(∑ j : Fin k, ‖u j‖ ^ 2)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hsqrt 2
+    _ = ∑ j : Fin k, ‖u j‖ ^ 2 := Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+
+/-- Sharp two-sided bounds on `Stiefel.betaFrameBilin` at any orthonormal frame
+`x ∈ TauCeti.stiefel E k`. -/
+theorem betaFrameBilin_self_bounds {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} (β : ℝ) {x : Fin k → E} (hx : x ∈ TauCeti.stiefel E k) (u : Fin k → E) :
+    min 1 β * (∑ j : Fin k, ‖u j‖ ^ 2) ≤ betaFrameBilin E k β x u u ∧
+      betaFrameBilin E k β x u u ≤ max 1 β * (∑ j : Fin k, ‖u j‖ ^ 2) := by
+  have hle : ∑ i : Fin k, ∑ j : Fin k, inner ℝ (x i) (u j) * inner ℝ (x i) (u j) ≤
+      ∑ j : Fin k, ‖u j‖ ^ 2 := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    simpa only [sq] using
+      sum_inner_sq_le_norm_sq_of_orthonormal (TauCeti.mem_stiefel_iff.1 hx) (u j)
+  have hnn : 0 ≤ ∑ i : Fin k, ∑ j : Fin k, inner ℝ (x i) (u j) * inner ℝ (x i) (u j) :=
+    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
+  have hnorm : ∑ j : Fin k, inner ℝ (u j) (u j) = ∑ j : Fin k, ‖u j‖ ^ 2 :=
+    Finset.sum_congr rfl fun j _ ↦ real_inner_self_eq_norm_sq (u j)
+  rw [betaFrameBilin_apply, hnorm]
+  set S := ∑ j : Fin k, ‖u j‖ ^ 2
+  set V := ∑ i : Fin k, ∑ j : Fin k, inner ℝ (x i) (u j) * inner ℝ (x i) (u j)
+  rw [show S - (1 - β) * V = (S - V) + β * V by ring]
+  exact ⟨by nlinarith [min_le_left 1 β, min_le_right 1 β, sub_nonneg.mpr hle],
+    by nlinarith [le_max_left 1 β, le_max_right 1 β, sub_nonneg.mpr hle]⟩
+
+/-- Strict positivity of `Stiefel.betaFrameBilin` at any orthonormal frame when $\beta > 0$. -/
+theorem betaFrameBilin_self_pos {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {k : ℕ} {β : ℝ} (hβ : 0 < β) {x : Fin k → E} (hx : x ∈ TauCeti.stiefel E k)
+    {u : Fin k → E} (hu : u ≠ 0) : 0 < betaFrameBilin E k β x u u := by
+  have hmin : 0 < min 1 β := lt_min zero_lt_one hβ
+  exact (mul_pos hmin (sq_pos_of_pos (norm_pos_iff.mpr hu))).trans_le
+    ((mul_le_mul_of_nonneg_left (norm_sq_le_sum_norm_sq_pi u) hmin.le).trans
+      (betaFrameBilin_self_bounds β hx u).1)
+
+/-- Smooth bilinear section on `TauCeti.stiefel E k` obtained by pulling back
+`Stiefel.betaFrameBilin` along the subtype inclusion `(↑) : TauCeti.stiefel E k → Fin k → E`. -/
+def betaFrameBilinearSection (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (k : ℕ) (β : ℝ) :
+    TauCeti.Manifold.BilinearSection (modelCorners E k) (modelSpace E k)
+      (fun U : TauCeti.stiefel E k ↦ TangentSpace (modelCorners E k) U) ℝ (∞ : ℕ∞ω) where
+  toFun U :=
+    (ContinuousLinearMap.precomp ℝ
+      (mfderiv (modelCorners E k) 𝓘(ℝ, Fin k → E) ((↑) : TauCeti.stiefel E k → Fin k → E) U)).comp
+      ((ambientTangentBilin (betaFrameBilin E k β) U.val).comp
+        (mfderiv (modelCorners E k) 𝓘(ℝ, Fin k → E) ((↑) : TauCeti.stiefel E k → Fin k → E) U))
+  contMDiff_toFun U₀ := Bundle.contMDiffAt_bilinearForm_pullback
+    (contMDiffAt_ambient_bilinear_section (contDiff_betaFrameBilin β) U₀.val)
+    ((TauCeti.contMDiff_coe_stiefel E k).contMDiffAt)
+
+@[simp]
+theorem betaFrameBilinearSection_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {k : ℕ} (β : ℝ) (U : TauCeti.stiefel E k)
+    (v w : TangentSpace (modelCorners E k) U) :
+    betaFrameBilinearSection E k β U v w =
+      betaFrameBilin E k β U.val
+        (mvfderiv (modelCorners E k) ((↑) : TauCeti.stiefel E k → Fin k → E) U v)
+        (mvfderiv (modelCorners E k) ((↑) : TauCeti.stiefel E k → Fin k → E) U w) := by rfl
+
+/-- Smooth one-parameter $\beta$-Riemannian metric (`ContMDiffRiemannianMetric ... ∞`) on
+`TauCeti.stiefel E k` for any finite-dimensional real inner product space `E` and $\beta > 0$. -/
+def betaFrameMetric (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (k : ℕ) (β : ℝ) (hβ : 0 < β) :
+    ContMDiffRiemannianMetric (modelCorners E k) ∞ (modelSpace E k)
+      (fun U : TauCeti.stiefel E k ↦ TangentSpace (modelCorners E k) U) :=
+  Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection (betaFrameBilinearSection E k β) <| by
+    rw [TauCeti.Manifold.mem_positiveDefiniteBilinearSections]
+    refine ⟨?_, fun U v hv ↦ ?_⟩
+    · rw [TauCeti.Manifold.mem_symmetricBilinearSections]
+      intro U v w
+      rw [betaFrameBilinearSection_apply, betaFrameBilinearSection_apply, betaFrameBilin_symm]
+    · rw [betaFrameBilinearSection_apply]
+      exact betaFrameBilin_self_pos hβ U.property
+        ((map_ne_zero_iff _ (TauCeti.injective_mfderiv_coe_stiefel U)).2 hv)
+
+@[simp]
+theorem betaFrameMetric_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {k : ℕ} {β : ℝ} (hβ : 0 < β) (U : TauCeti.stiefel E k)
+    (v w : TangentSpace (modelCorners E k) U) :
+    (betaFrameMetric E k β hβ).inner U v w =
+      betaFrameBilin E k β U.val
+        (mvfderiv (modelCorners E k) ((↑) : TauCeti.stiefel E k → Fin k → E) U v)
+        (mvfderiv (modelCorners E k) ((↑) : TauCeti.stiefel E k → Fin k → E) U w) := by
+  rw [betaFrameMetric, Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
+    betaFrameBilinearSection_apply]
+
+/-- On `EuclideanSpace ℝ ι`, `Stiefel.betaFrameBilin` coincides with `Stiefel.betaAmbientBilin`
+under `Stiefel.ambientMatrixEquiv`. -/
+theorem betaFrameBilin_euclidean_eq_betaAmbientBilin {ι : Type*} [Fintype ι] {p : ℕ} (β : ℝ)
+    (x u w : Fin p → EuclideanSpace ℝ ι) :
+    betaFrameBilin (EuclideanSpace ℝ ι) p β x u w =
+      betaAmbientBilin ι p β (ambientMatrixEquiv ι p x)
+        (ambientMatrixEquiv ι p u) (ambientMatrixEquiv ι p w) := by
+  classical
+  rw [betaFrameBilin_apply, betaAmbientBilin_apply]
+  have h1 : ((ambientMatrixEquiv ι p u)ᵀ * (ambientMatrixEquiv ι p w)).trace =
+      ∑ j : Fin p, inner ℝ (u j) (w j) := by
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply,
+      ambientMatrixEquiv_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have h2 :
+      ((ambientMatrixEquiv ι p u)ᵀ * (ambientMatrixEquiv ι p x * (ambientMatrixEquiv ι p x)ᵀ) *
+        ambientMatrixEquiv ι p w).trace =
+      ∑ i : Fin p, ∑ j : Fin p, inner ℝ (x i) (u j) * inner ℝ (x i) (w j) := by
+    rw [show (ambientMatrixEquiv ι p u)ᵀ *
+        (ambientMatrixEquiv ι p x * (ambientMatrixEquiv ι p x)ᵀ) * ambientMatrixEquiv ι p w =
+        ((ambientMatrixEquiv ι p u)ᵀ * ambientMatrixEquiv ι p x) *
+          ((ambientMatrixEquiv ι p x)ᵀ * ambientMatrixEquiv ι p w) by simp [Matrix.mul_assoc]]
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply,
+      ambientMatrixEquiv_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+    congr 1; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, h1, h2]
+
+end FrameBetaMetric
+
 /-- Smooth bilinear section on `TauCeti.stiefel (EuclideanSpace ℝ ι) p` obtained by pulling back
 `Stiefel.betaAmbientBilin` along `Stiefel.toMatrix`. -/
 def betaBilinearSection (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) :
@@ -934,19 +899,17 @@ def betaBilinearSection (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) :
       (mfderiv (modelCorners (EuclideanSpace ℝ ι) p) 𝓘(ℝ, Matrix ι (Fin p) ℝ) toMatrix U)).comp
       ((ambientTangentBilin (betaAmbientBilin ι p β) (toMatrix U)).comp
         (mfderiv (modelCorners (EuclideanSpace ℝ ι) p) 𝓘(ℝ, Matrix ι (Fin p) ℝ) toMatrix U))
-  contMDiff_toFun U₀ :=
-    Bundle.contMDiffAt_bilinearForm_pullback
-      (contMDiffAt_ambient_bilinear_section
-        (contDiff_betaAmbientBilin β (r := (∞ : WithTop ℕ∞))) (toMatrix U₀))
-      (contMDiff_toMatrix (ι := ι) (p := p) (r := (∞ : ℕ∞ω) + 1) U₀)
+  contMDiff_toFun U₀ := Bundle.contMDiffAt_bilinearForm_pullback
+    (contMDiffAt_ambient_bilinear_section (contDiff_betaAmbientBilin β (r := (∞ : WithTop ℕ∞)))
+      (toMatrix U₀))
+    (contMDiff_toMatrix (ι := ι) (p := p) (r := (∞ : ℕ∞ω) + 1) U₀)
 
 @[simp]
 theorem betaBilinearSection_apply {ι : Type*} [Fintype ι] {p : ℕ} (β : ℝ)
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p)
     (v w : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) U) :
     betaBilinearSection ι p β U v w =
-      betaAmbientBilin ι p β (toMatrix U) (tangentToMatrix U v) (tangentToMatrix U w) := by
-  rfl
+      betaAmbientBilin ι p β (toMatrix U) (tangentToMatrix U v) (tangentToMatrix U w) := by rfl
 
 /-- Smooth one-parameter $\beta$-Riemannian metric (`ContMDiffRiemannianMetric ... ∞`) on the
 Euclidean Stiefel manifold `TauCeti.stiefel (EuclideanSpace ℝ ι) p` for $\beta > 0$. -/
@@ -955,15 +918,10 @@ def betaMetric (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β) :
       (modelSpace (EuclideanSpace ℝ ι) p)
       (fun U : TauCeti.stiefel (EuclideanSpace ℝ ι) p ↦
         TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) U) :=
-  Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection (betaBilinearSection ι p β) <| by
-    rw [TauCeti.Manifold.mem_positiveDefiniteBilinearSections]
-    refine ⟨?_, fun U v hv ↦ ?_⟩
-    · rw [TauCeti.Manifold.mem_symmetricBilinearSections]
-      intro U v w
-      rw [betaBilinearSection_apply, betaBilinearSection_apply, betaAmbientBilin_symm]
-    · rw [betaBilinearSection_apply]
-      exact betaAmbientBilin_self_pos hβ (transpose_toMatrix_mul_self U)
-        (tangentToMatrix_eq_zero_iff.not.mpr hv)
+  betaFrameMetric (EuclideanSpace ℝ ι) p β hβ
+
+theorem betaMetric_eq_betaFrameMetric (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β) :
+    betaMetric ι p β hβ = betaFrameMetric (EuclideanSpace ℝ ι) p β hβ := by rfl
 
 @[simp]
 theorem betaMetric_inner {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
@@ -971,13 +929,14 @@ theorem betaMetric_inner {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0
     (v w : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) U) :
     (betaMetric ι p β hβ).inner U v w =
       betaAmbientBilin ι p β (toMatrix U) (tangentToMatrix U v) (tangentToMatrix U w) := by
-  rw [betaMetric, Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
-    betaBilinearSection_apply]
+  rw [betaMetric, betaFrameMetric_inner, betaFrameBilin_euclidean_eq_betaAmbientBilin,
+    toMatrix_eq_ambientMatrixEquiv_coe]
+  simp only [tangentToMatrix_def, mvfderiv_toMatrix_eq, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- The Stiefel manifold equipped with the chosen $\beta$-Riemannian metric via
 `TauCeti.WithMetric`. -/
-abbrev WithBetaMetric (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β) :
-    Type _ :=
+abbrev WithBetaMetric (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β) : Type _ :=
   TauCeti.WithMetric (betaMetric ι p β hβ)
 
 /-- Wrap a Stiefel frame $U$ as a point of `Stiefel.WithBetaMetric ι p β hβ`. -/
@@ -987,39 +946,32 @@ def toWithBeta {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
 
 /-- Underlying Stiefel frame of a point in `Stiefel.WithBetaMetric ι p β hβ`. -/
 def ofWithBeta {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} {hβ : 0 < β}
-    (x : WithBetaMetric ι p β hβ) : TauCeti.stiefel (EuclideanSpace ℝ ι) p :=
-  x.ofWithMetric
+    (x : WithBetaMetric ι p β hβ) : TauCeti.stiefel (EuclideanSpace ℝ ι) p := x.ofWithMetric
 
 theorem toWithBeta_def {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    toWithBeta hβ U = TauCeti.WithMetric.toWithMetric (betaMetric ι p β hβ) U := by
-  rfl
+    toWithBeta hβ U = TauCeti.WithMetric.toWithMetric (betaMetric ι p β hβ) U := by rfl
 
 theorem ofWithBeta_def {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} {hβ : 0 < β}
-    (x : WithBetaMetric ι p β hβ) : ofWithBeta x = x.ofWithMetric := by
-  rfl
+    (x : WithBetaMetric ι p β hβ) : ofWithBeta x = x.ofWithMetric := by rfl
 
 @[simp]
 theorem ofWithBeta_toWithBeta {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
     (hβ : 0 < β) (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    ofWithBeta (toWithBeta hβ U) = U := by
-  rfl
+    ofWithBeta (toWithBeta hβ U) = U := by rfl
 
 @[simp]
 theorem ofWithMetric_toWithBeta {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
     (hβ : 0 < β) (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    (toWithBeta hβ U).ofWithMetric = U := by
-  rfl
+    (toWithBeta hβ U).ofWithMetric = U := by rfl
 
 @[simp]
 theorem toWithBeta_ofWithBeta {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
-    {hβ : 0 < β} (x : WithBetaMetric ι p β hβ) : toWithBeta hβ (ofWithBeta x) = x := by
-  rfl
+    {hβ : 0 < β} (x : WithBetaMetric ι p β hβ) : toWithBeta hβ (ofWithBeta x) = x := by rfl
 
 @[simp]
 theorem toWithBeta_ofWithMetric {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
-    {hβ : 0 < β} (x : WithBetaMetric ι p β hβ) : toWithBeta hβ x.ofWithMetric = x := by
-  rfl
+    {hβ : 0 < β} (x : WithBetaMetric ι p β hβ) : toWithBeta hβ x.ofWithMetric = x := by rfl
 
 @[simp]
 theorem toWithBeta_inj {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} {hβ : 0 < β}
@@ -1063,18 +1015,15 @@ def withBetaTangentToMatrix {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} {hβ 
 theorem withBetaTangentToMatrix_def {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
     {hβ : 0 < β} (x : WithBetaMetric ι p β hβ)
     (v : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) x) :
-    withBetaTangentToMatrix x v =
-      tangentToMatrix x.ofWithMetric
-        (mfderiv (modelCorners (EuclideanSpace ℝ ι) p) (modelCorners (EuclideanSpace ℝ ι) p)
-          TauCeti.WithMetric.ofWithMetric x v) := by
-  rfl
+    withBetaTangentToMatrix x v = tangentToMatrix x.ofWithMetric
+      (mfderiv (modelCorners (EuclideanSpace ℝ ι) p) (modelCorners (EuclideanSpace ℝ ι) p)
+        TauCeti.WithMetric.ofWithMetric x v) := by rfl
 
 theorem withBetaTangentToMatrix_eq_mvfderiv {ι : Type*} [Fintype ι] {p : ℕ}
     {β : ℝ} {hβ : 0 < β} (x : WithBetaMetric ι p β hβ)
     (v : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) x) :
-    withBetaTangentToMatrix x v =
-      mvfderiv (modelCorners (EuclideanSpace ℝ ι) p)
-        (toMatrix ∘ TauCeti.WithMetric.ofWithMetric) x v := by
+    withBetaTangentToMatrix x v = mvfderiv (modelCorners (EuclideanSpace ℝ ι) p)
+      (toMatrix ∘ TauCeti.WithMetric.ofWithMetric) x v := by
   rw [withBetaTangentToMatrix_def, tangentToMatrix_def,
     TauCeti.WithMetric.mvfderiv_comp_ofWithMetric_apply]
 
@@ -1083,8 +1032,7 @@ theorem withBetaTangentToMatrix_injective {ι : Type*} [Fintype ι] {p : ℕ}
     {β : ℝ} {hβ : 0 < β} (x : WithBetaMetric ι p β hβ) :
     Function.Injective (withBetaTangentToMatrix x) :=
   (tangentToMatrix_injective x.ofWithMetric).comp <| by
-    rw [TauCeti.WithMetric.mfderiv_ofWithMetric]
-    exact Function.injective_id
+    rw [TauCeti.WithMetric.mfderiv_ofWithMetric]; exact Function.injective_id
 
 /-- Characterization of the image of `Stiefel.withBetaTangentToMatrix x`. -/
 theorem mem_range_withBetaTangentToMatrix_iff {ι : Type*} [Fintype ι] {p : ℕ}
@@ -1102,9 +1050,8 @@ theorem mem_range_withBetaTangentToMatrix_iff {ι : Type*} [Fintype ι] {p : ℕ
 theorem inner_withBetaMetric {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ}
     {hβ : 0 < β} (x : WithBetaMetric ι p β hβ)
     (v w : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) x) :
-    inner ℝ v w =
-      betaAmbientBilin ι p β (toMatrix x.ofWithMetric)
-        (withBetaTangentToMatrix x v) (withBetaTangentToMatrix x w) := by
+    inner ℝ v w = betaAmbientBilin ι p β (toMatrix x.ofWithMetric)
+      (withBetaTangentToMatrix x v) (withBetaTangentToMatrix x w) := by
   rw [TauCeti.WithMetric.inner_def, betaMetric_inner, withBetaTangentToMatrix_def,
     withBetaTangentToMatrix_def]
 
@@ -1113,10 +1060,9 @@ Frobenius components. -/
 theorem norm_sq_withBetaMetric {ι : Type*} [Fintype ι] [DecidableEq ι] {p : ℕ} {β : ℝ}
     {hβ : 0 < β} (x : WithBetaMetric ι p β hβ)
     (v : TangentSpace (modelCorners (EuclideanSpace ℝ ι) p) x) :
-    ‖v‖ ^ 2 =
-      β * ‖(toMatrix x.ofWithMetric)ᵀ * withBetaTangentToMatrix x v‖ ^ 2 +
-        ‖(1 - toMatrix x.ofWithMetric * (toMatrix x.ofWithMetric)ᵀ) *
-          withBetaTangentToMatrix x v‖ ^ 2 := by
+    ‖v‖ ^ 2 = β * ‖(toMatrix x.ofWithMetric)ᵀ * withBetaTangentToMatrix x v‖ ^ 2 +
+      ‖(1 - toMatrix x.ofWithMetric * (toMatrix x.ofWithMetric)ᵀ) *
+        withBetaTangentToMatrix x v‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, inner_withBetaMetric,
     betaAmbientBilin_self_eq β (transpose_toMatrix_mul_self x.ofWithMetric)]
 
@@ -1149,8 +1095,7 @@ theorem betaPathELength_def (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ 
     (γ : ℝ → TauCeti.stiefel (EuclideanSpace ℝ ι) p) (a b : ℝ) :
     betaPathELength ι p β hβ γ a b =
       Manifold.pathELength (modelCorners (EuclideanSpace ℝ ι) p)
-        (fun t ↦ toWithBeta hβ (γ t)) a b := by
-  rfl
+        (fun t ↦ toWithBeta hβ (γ t)) a b := by rfl
 
 /-- Extended Riemannian geodesic distance $d_\beta^{\mathrm{ext}}(U, \tilde{U}) \in [0, \infty]$
 on $\mathrm{St}(\iota, p)$. -/
@@ -1162,8 +1107,7 @@ theorem betaEDist_def (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < 
     (U Ũ : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
     betaEDist ι p β hβ U Ũ =
       Manifold.riemannianEDist (modelCorners (EuclideanSpace ℝ ι) p)
-        (toWithBeta hβ U) (toWithBeta hβ Ũ) := by
-  rfl
+        (toWithBeta hβ U) (toWithBeta hβ Ũ) := by rfl
 
 /-- Real-valued $\beta$-Riemannian geodesic distance $d_\beta(U, \tilde{U}) \in \mathbb{R}$ on
 $\mathrm{St}(\iota, p)$ (`(betaEDist ...).toReal`). -/
@@ -1173,38 +1117,31 @@ def betaDist (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β)
 
 theorem betaDist_def (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (hβ : 0 < β)
     (U Ũ : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
-    betaDist ι p β hβ U Ũ = (betaEDist ι p β hβ U Ũ).toReal := by
-  rfl
+    betaDist ι p β hβ U Ũ = (betaEDist ι p β hβ U Ũ).toReal := by rfl
 
 /-- Ambient interval-integral arc-length functional
 $\int_0^1 \sqrt{B_\beta(\gamma(t))(\gamma'(t), \gamma'(t))}\,dt$ for matrix curves on $[0, 1]$. -/
-def betaCurveLength (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ)
-    (γ : ℝ → Matrix ι (Fin p) ℝ) : ℝ :=
+def betaCurveLength (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (γ : ℝ → Matrix ι (Fin p) ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, √(betaAmbientBilin ι p β (γ t) (deriv γ t) (deriv γ t))
 
-theorem betaCurveLength_def (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ)
-    (γ : ℝ → Matrix ι (Fin p) ℝ) :
+theorem betaCurveLength_def (ι : Type*) [Fintype ι] (p : ℕ) (β : ℝ) (γ : ℝ → Matrix ι (Fin p) ℝ) :
     betaCurveLength ι p β γ =
-      ∫ t in (0 : ℝ)..1, √(betaAmbientBilin ι p β (γ t) (deriv γ t) (deriv γ t)) := by
-  rfl
+      ∫ t in (0 : ℝ)..1, √(betaAmbientBilin ι p β (γ t) (deriv γ t) (deriv γ t)) := by rfl
 
 @[simp]
 theorem betaEDist_self {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
     (U : TauCeti.stiefel (EuclideanSpace ℝ ι) p) : betaEDist ι p β hβ U U = 0 := by
-  rw [betaEDist_def]
-  exact Manifold.riemannianEDist_self
+  rw [betaEDist_def]; exact Manifold.riemannianEDist_self
 
 theorem betaEDist_comm {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
     (U Ũ : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
     betaEDist ι p β hβ U Ũ = betaEDist ι p β hβ Ũ U := by
-  rw [betaEDist_def, betaEDist_def]
-  exact Manifold.riemannianEDist_comm
+  rw [betaEDist_def, betaEDist_def]; exact Manifold.riemannianEDist_comm
 
 theorem betaEDist_triangle {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
     (U V W : TauCeti.stiefel (EuclideanSpace ℝ ι) p) :
     betaEDist ι p β hβ U W ≤ betaEDist ι p β hβ U V + betaEDist ι p β hβ V W := by
-  rw [betaEDist_def, betaEDist_def, betaEDist_def]
-  exact Manifold.riemannianEDist_triangle
+  rw [betaEDist_def, betaEDist_def, betaEDist_def]; exact Manifold.riemannianEDist_triangle
 
 @[simp]
 theorem betaDist_self {ι : Type*} [Fintype ι] {p : ℕ} {β : ℝ} (hβ : 0 < β)
@@ -1253,11 +1190,9 @@ theorem betaEDist_le_betaPathELength {ι : Type*} [Fintype ι] {p : ℕ} {β : �
     (h0 : γ 0 = U) (h1 : γ 1 = Ũ) :
     betaEDist ι p β hβ U Ũ ≤ betaPathELength ι p β hβ γ 0 1 := by
   rw [betaEDist_def, betaPathELength_def]
-  have hlift : ContMDiffOn 𝓘(ℝ, ℝ) (modelCorners (EuclideanSpace ℝ ι) p) 1
-      (fun t ↦ toWithBeta hβ (γ t)) (Icc 0 1) :=
-    (TauCeti.WithMetric.contMDiff_toWithMetric (g := betaMetric ι p β hβ)).comp_contMDiffOn hγ
-  exact Manifold.riemannianEDist_le_pathELength hlift (congrArg (toWithBeta hβ) h0)
-    (congrArg (toWithBeta hβ) h1) zero_le_one
+  exact Manifold.riemannianEDist_le_pathELength
+    ((TauCeti.WithMetric.contMDiff_toWithMetric (g := betaMetric ι p β hβ)).comp_contMDiffOn hγ)
+    (congrArg (toWithBeta hβ) h0) (congrArg (toWithBeta hβ) h1) zero_le_one
 
 /-- Equivalence between `Stiefel.betaPathELength` on $[0, 1]$ for a `C^1` Stiefel curve $\gamma$
 and the Bochner interval integral `Stiefel.betaCurveLength` of its matrix trajectory
@@ -1270,8 +1205,7 @@ theorem betaPathELength_eq_ofReal_betaCurveLength {ι : Type*} [Fintype ι]
   have hγW : ContMDiffOn 𝓘(ℝ, ℝ) (modelCorners (EuclideanSpace ℝ ι) p) 1 γW (Icc 0 1) :=
     (TauCeti.WithMetric.contMDiff_toWithMetric (g := betaMetric ι p β hβ)).comp_contMDiffOn hγ
   rw [betaPathELength_def,
-    hγW.pathELength_eq_ofReal_integral_norm_curveVelocityWithin subset_rfl,
-    betaCurveLength_def]
+    hγW.pathELength_eq_ofReal_integral_norm_curveVelocityWithin subset_rfl, betaCurveLength_def]
   congr 1
   rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
     integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
@@ -1279,27 +1213,18 @@ theorem betaPathELength_eq_ofReal_betaCurveLength {ι : Type*} [Fintype ι]
   have hnhds : Icc (0 : ℝ) 1 ∈ 𝓝 t :=
     Filter.mem_of_superset (Ioo_mem_nhds ht.1 ht.2) Ioo_subset_Icc_self
   have hvelW : TauCeti.Manifold.curveVelocityWithin (modelCorners (EuclideanSpace ℝ ι) p)
-      γW (Icc 0 1) t =
-      TauCeti.Manifold.curveVelocity (modelCorners (EuclideanSpace ℝ ι) p) γW t :=
+      γW (Icc 0 1) t = TauCeti.Manifold.curveVelocity (modelCorners (EuclideanSpace ℝ ι) p) γW t :=
     TauCeti.Manifold.curveVelocityWithin_of_mem_nhds hnhds
-  have hderiv : deriv (toMatrix ∘ γ) t =
-      withBetaTangentToMatrix (γW t)
-        (TauCeti.Manifold.curveVelocity (modelCorners (EuclideanSpace ℝ ι) p) γW t) := by
-    have hγWAt : MDifferentiableAt 𝓘(ℝ, ℝ) (modelCorners (EuclideanSpace ℝ ι) p) γW t :=
-      (hγW.contMDiffAt hnhds).mdifferentiableAt one_ne_zero
-    have hc : HasDerivAt ((toMatrix ∘ TauCeti.WithMetric.ofWithMetric) ∘ γW)
-        (mvfderiv (modelCorners (EuclideanSpace ℝ ι) p)
-          (toMatrix ∘ TauCeti.WithMetric.ofWithMetric) (γW t)
-          (TauCeti.Manifold.curveVelocity (modelCorners (EuclideanSpace ℝ ι) p) γW t)) t :=
-      TauCeti.Manifold.hasDerivAt_comp_curve
-        (((contMDiff_toMatrix (ι := ι) (p := p) (r := 1)).comp
-          TauCeti.WithMetric.contMDiff_ofWithMetric).mdifferentiableAt one_ne_zero)
-        (TauCeti.Manifold.hasMFDerivAt_curveVelocity hγWAt)
-    rw [withBetaTangentToMatrix_eq_mvfderiv]
-    exact hc.deriv
+  have hderiv : deriv (toMatrix ∘ γ) t = withBetaTangentToMatrix (γW t)
+      (TauCeti.Manifold.curveVelocity (modelCorners (EuclideanSpace ℝ ι) p) γW t) := by
+    have hc := TauCeti.Manifold.hasDerivAt_comp_curve
+      (((contMDiff_toMatrix (ι := ι) (p := p) (r := 1)).comp
+        TauCeti.WithMetric.contMDiff_ofWithMetric).mdifferentiableAt one_ne_zero)
+      (TauCeti.Manifold.hasMFDerivAt_curveVelocity
+        ((hγW.contMDiffAt hnhds).mdifferentiableAt one_ne_zero))
+    rw [withBetaTangentToMatrix_eq_mvfderiv]; exact hc.deriv
   rw [hvelW, ← Real.sqrt_sq (norm_nonneg _), ← real_inner_self_eq_norm_sq, inner_withBetaMetric,
-    hderiv]
-  rfl
+    hderiv]; rfl
 
 /-- Real-valued counterpart of `Stiefel.betaPathELength_eq_ofReal_betaCurveLength`. -/
 theorem toReal_betaPathELength_eq_betaCurveLength {ι : Type*} [Fintype ι]
@@ -1319,8 +1244,7 @@ theorem betaDist_le_betaCurveLength {ι : Type*} [Fintype ι] {p : ℕ} {β : �
     betaDist ι p β hβ U Ũ ≤ betaCurveLength ι p β (toMatrix ∘ γ) := by
   rw [betaDist_def, ← toReal_betaPathELength_eq_betaCurveLength hβ hγ]
   refine ENNReal.toReal_mono ?_ (betaEDist_le_betaPathELength hβ hγ h0 h1)
-  rw [betaPathELength_eq_ofReal_betaCurveLength hβ hγ]
-  exact ENNReal.ofReal_ne_top
+  rw [betaPathELength_eq_ofReal_betaCurveLength hβ hγ]; exact ENNReal.ofReal_ne_top
 
 end BetaDistance
 
@@ -1331,21 +1255,17 @@ section Witnesses
 open scoped Matrix.Norms.Frobenius
 
 /-- Standard $3 \times 2$ orthonormal frame $U_0 = [e_1, e_2] \in \mathrm{St}(3, 2)$. -/
-def standardFrameFin32 : Matrix (Fin 3) (Fin 2) ℝ :=
-  Matrix.of ![![1, 0], ![0, 1], ![0, 0]]
+def standardFrameFin32 : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of ![![1, 0], ![0, 1], ![0, 0]]
 
 /-- Nonzero vertical tangent matrix $\Delta_{\mathrm{vert}} = U_0 \begin{pmatrix} 0 & -1 \\ 1 & 0
 \end{pmatrix}$ at `standardFrameFin32`. -/
-def verticalTangentFin32 : Matrix (Fin 3) (Fin 2) ℝ :=
-  Matrix.of ![![0, -1], ![1, 0], ![0, 0]]
+def verticalTangentFin32 : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of ![![0, -1], ![1, 0], ![0, 0]]
 
 /-- Nonzero horizontal tangent matrix $\Delta_{\mathrm{horiz}} = e_3 e_1^\top$ at
 `standardFrameFin32`. -/
-def horizontalTangentFin32 : Matrix (Fin 3) (Fin 2) ℝ :=
-  Matrix.of ![![0, 0], ![0, 0], ![1, 0]]
+def horizontalTangentFin32 : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of ![![0, 0], ![0, 0], ![1, 0]]
 
-theorem transpose_standardFrameFin32_mul_self :
-    standardFrameFin32ᵀ * standardFrameFin32 = 1 := by
+theorem transpose_standardFrameFin32_mul_self : standardFrameFin32ᵀ * standardFrameFin32 = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [standardFrameFin32, Matrix.mul_apply, Fin.sum_univ_three]
 
@@ -1359,8 +1279,7 @@ theorem betaAmbientBilin_vertical_fin32 (β : ℝ) :
   simp only [standardFrameFin32, verticalTangentFin32, Matrix.trace, Matrix.diag_apply,
     Matrix.mul_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
     Matrix.transpose_apply, Fin.sum_univ_three, Fin.sum_univ_two, smul_eq_mul]
-  norm_num
-  ring
+  norm_num; ring
 
 /-- On the horizontal direction `horizontalTangentFin32`, $B_\beta(U_0)(\Delta, \Delta) = 1$
 independently of $\beta$. -/
@@ -1373,30 +1292,22 @@ theorem betaAmbientBilin_horizontal_fin32 (β : ℝ) :
     Matrix.transpose_apply, Fin.sum_univ_three, Fin.sum_univ_two, smul_eq_mul]
   norm_num
 
-/-- Joint manifold witness on `WithBetaMetric (Fin 3) 2`: there exist genuine tangent vectors
-$v_{\mathrm{vert}}, v_{\mathrm{horiz}}$ on $\mathrm{St}(3, 2)$ whose squared norms are $(1, 1)$
-at $\beta = 1/2$ and $(2, 1)$ at $\beta = 1$. -/
-theorem norm_sq_withBetaMetric_witness_fin32 :
+private theorem norm_sq_withBetaMetric_witness_fin32 :
     let hhalf : (0 : ℝ) < 1 / 2 := by norm_num
     let U₀ : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 :=
       ofMatrix standardFrameFin32 transpose_standardFrameFin32_mul_self
     (∃ v₁ v₂ : TangentSpace (modelCorners (EuclideanSpace ℝ (Fin 3)) 2) (toWithBeta hhalf U₀),
       ‖v₁‖ ^ 2 = 1 ∧ ‖v₂‖ ^ 2 = 1 ∧ v₁ ≠ v₂) ∧
     (∃ w₁ w₂ : TangentSpace (modelCorners (EuclideanSpace ℝ (Fin 3)) 2)
-        (toWithBeta zero_lt_one U₀),
-      ‖w₁‖ ^ 2 = 2 ∧ ‖w₂‖ ^ 2 = 1) := by
+        (toWithBeta zero_lt_one U₀), ‖w₁‖ ^ 2 = 2 ∧ ‖w₂‖ ^ 2 = 1) := by
   intro hhalf U₀
   have hvert_tan :
       (toMatrix U₀)ᵀ * verticalTangentFin32 + verticalTangentFin32ᵀ * toMatrix U₀ = 0 := by
-    rw [toMatrix_ofMatrix]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
+    rw [toMatrix_ofMatrix]; ext i j; fin_cases i <;> fin_cases j <;>
       simp [standardFrameFin32, verticalTangentFin32, Matrix.mul_apply, Fin.sum_univ_three]
   have hhoriz_tan :
       (toMatrix U₀)ᵀ * horizontalTangentFin32 + horizontalTangentFin32ᵀ * toMatrix U₀ = 0 := by
-    rw [toMatrix_ofMatrix]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
+    rw [toMatrix_ofMatrix]; ext i j; fin_cases i <;> fin_cases j <;>
       simp [standardFrameFin32, horizontalTangentFin32, Matrix.mul_apply, Fin.sum_univ_three]
   obtain ⟨v₁, hv₁⟩ := (mem_range_withBetaTangentToMatrix_iff
     (x := toWithBeta hhalf U₀) (Δ := verticalTangentFin32)).mpr hvert_tan
@@ -1406,19 +1317,16 @@ theorem norm_sq_withBetaMetric_witness_fin32 :
     (x := toWithBeta zero_lt_one U₀) (Δ := verticalTangentFin32)).mpr hvert_tan
   obtain ⟨w₂, hw₂⟩ := (mem_range_withBetaTangentToMatrix_iff
     (x := toWithBeta zero_lt_one U₀) (Δ := horizontalTangentFin32)).mpr hhoriz_tan
-  refine ⟨⟨v₁, v₂, ?_, ?_, ?_⟩, ⟨w₁, w₂, ?_, ?_⟩⟩
+  refine ⟨⟨v₁, v₂, ?_, ?_, fun heq ↦ ?_⟩, ⟨w₁, w₂, ?_, ?_⟩⟩
   · rw [← real_inner_self_eq_norm_sq, inner_withBetaMetric, hv₁, ofWithMetric_toWithBeta,
-      toMatrix_ofMatrix, betaAmbientBilin_vertical_fin32]
-    norm_num
+      toMatrix_ofMatrix, betaAmbientBilin_vertical_fin32]; norm_num
   · rw [← real_inner_self_eq_norm_sq, inner_withBetaMetric, hv₂, ofWithMetric_toWithBeta,
       toMatrix_ofMatrix, betaAmbientBilin_horizontal_fin32]
-  · intro heq
-    have hmat : verticalTangentFin32 = horizontalTangentFin32 := hv₁ ▸ hv₂ ▸ congrArg _ heq
+  · have hmat : verticalTangentFin32 = horizontalTangentFin32 := hv₁ ▸ hv₂ ▸ congrArg _ heq
     have h20 := congr_fun (congr_fun hmat 2) 0
     simp [verticalTangentFin32, horizontalTangentFin32] at h20
   · rw [← real_inner_self_eq_norm_sq, inner_withBetaMetric, hw₁, ofWithMetric_toWithBeta,
-      toMatrix_ofMatrix, betaAmbientBilin_vertical_fin32]
-    norm_num
+      toMatrix_ofMatrix, betaAmbientBilin_vertical_fin32]; norm_num
   · rw [← real_inner_self_eq_norm_sq, inner_withBetaMetric, hw₂, ofWithMetric_toWithBeta,
       toMatrix_ofMatrix, betaAmbientBilin_horizontal_fin32]
 

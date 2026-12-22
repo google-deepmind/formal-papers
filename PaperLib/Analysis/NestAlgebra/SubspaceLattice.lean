@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.VonNeumannAlgebra.ProjectionComparison
 public import Mathlib.Order.CompleteSublattice
-public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 
 /-!
 # Subspace Lattices, Nests, and Strong-Operator Projection Topology
@@ -111,7 +112,7 @@ theorem sSup_orthogonal (s : Set (ClosedSubmodule 𝕜 H)) : ⨆ K ∈ s, Kᗮ =
 
 /-- Whenever `P < Q` in `ClosedSubmodule 𝕜 H`, there is a unit vector in `Q ⊓ Pᗮ`. -/
 theorem exists_norm_eq_one_of_lt (h : P < Q) : ∃ x : H, x ∈ Q ∧ x ∈ Pᗮ ∧ ‖x‖ = 1 := by
-  obtain ⟨y, hyQ, hyP⟩ := IsConcreteLE.not_le_iff_exists.mp (not_le_of_gt h)
+  obtain ⟨y, hyQ, hyP⟩ := not_le_iff_exists_mem_notMem.mp (not_le_of_gt h)
   set z : H := y - P.toSubmodule.starProjection y
   have hzP : z ∈ Pᗮ := P.toSubmodule.sub_starProjection_mem_orthogonal y
   have hzQ : z ∈ Q := Q.sub_mem hyQ (h.le (P.toSubmodule.starProjection_apply_mem y))
@@ -245,14 +246,14 @@ theorem mul_proj_eq_zero_iff_le_ker (K : ClosedSubmodule 𝕜 H) (T : H →L[�
 
 /-- Closed range of an orthogonal projection in `StarProjection.starProjectionSet (H →L[𝕜] H)`. -/
 def ofStarProjection (p : StarProjection.starProjectionSet (H →L[𝕜] H)) : ClosedSubmodule 𝕜 H :=
-  ⟨p.1.range, ContinuousLinearMap.IsIdempotentElem.isClosed_range p.2.isIdempotentElem⟩
+  ⟨p.val.range, ContinuousLinearMap.IsIdempotentElem.isClosed_range p.property.isIdempotentElem⟩
 
 @[simp] lemma toSubmodule_ofStarProjection (p : StarProjection.starProjectionSet (H →L[𝕜] H)) :
-    (ofStarProjection p).toSubmodule = p.1.range := rfl
+    (ofStarProjection p).toSubmodule = p.val.range := rfl
 
 @[simp] lemma proj_ofStarProjection (p : StarProjection.starProjectionSet (H →L[𝕜] H)) :
-    (ofStarProjection p).proj = p.1 := by
-  obtain ⟨_, hp⟩ := isStarProjection_iff_eq_starProjection_range.mp p.2; exact hp.symm
+    (ofStarProjection p).proj = p.val := by
+  obtain ⟨_, hp⟩ := isStarProjection_iff_eq_starProjection_range.mp p.property; exact hp.symm
 
 /-- Canonical order isomorphism between `ClosedSubmodule 𝕜 H` and
 `StarProjection.starProjectionSet (H →L[𝕜] H)` under `StarProjection.starProjectionPartialOrder`. -/
@@ -434,19 +435,19 @@ private lemma sSup_mem_of_sup_isClosed_toSOT (hbot : ⊥ ∈ L)
     (hsup : ∀ P ∈ L, ∀ Q ∈ L, P ⊔ Q ∈ L) (hclosed : IsClosed (ClosedSubmodule.toSOT '' L))
     (hS : S ⊆ L) : sSup S ∈ L := by
   classical
-  let f : Finset S → ClosedSubmodule 𝕜 H := fun F ↦ ⨆ p ∈ F, p.1
+  let f : Finset S → ClosedSubmodule 𝕜 H := fun F ↦ ⨆ p ∈ F, p.val
   have hf_mem : ∀ F : Finset S, f F ∈ L := fun F ↦ Finset.induction_on F (by simpa [f] using hbot)
     fun a F _ ih ↦ by
-      have hstep : f (insert a F) = a.1 ⊔ f F :=
+      have hstep : f (insert a F) = a.val ⊔ f F :=
         le_antisymm (iSup₂_le fun p hp ↦ (Finset.mem_insert.mp hp).elim (fun h ↦ h ▸ le_sup_left)
-            fun hpF ↦ le_sup_of_le_right (le_biSup (fun q : S ↦ q.1) hpF))
-          (sup_le (le_biSup (fun q : S ↦ q.1) (Finset.mem_insert_self a F))
+            fun hpF ↦ le_sup_of_le_right (le_biSup (fun q : S ↦ q.val) hpF))
+          (sup_le (le_biSup (fun q : S ↦ q.val) (Finset.mem_insert_self a F))
             (biSup_mono (Finset.subset_insert a F)))
-      rw [hstep]; exact hsup a.1 (hS a.2) (f F) ih
+      rw [hstep]; exact hsup a.val (hS a.property) (f F) ih
   have hf_sup : ⨆ F : Finset S, f F = sSup S :=
-    le_antisymm (iSup_le fun _ ↦ iSup₂_le fun a _ ↦ le_sSup a.2)
+    le_antisymm (iSup_le fun _ ↦ iSup₂_le fun a _ ↦ le_sSup a.property)
       (sSup_le fun P hP ↦ le_iSup_of_le ({⟨P, hP⟩} : Finset S)
-        (le_biSup (fun q : S ↦ q.1) (Finset.mem_singleton_self ⟨P, hP⟩)))
+        (le_biSup (fun q : S ↦ q.val) (Finset.mem_singleton_self ⟨P, hP⟩)))
   have htend : Tendsto (fun F : Finset S ↦ (f F).toSOT) atTop (𝓝 ((sSup S).toSOT)) := by
     rw [← hf_sup]; exact ClosedSubmodule.tendsto_toSOT_iSup_of_directed fun _ _ hF ↦ biSup_mono hF
   obtain ⟨R, hRL, hReq⟩ :=
@@ -832,9 +833,10 @@ private lemma exists_lt_dist_proj_of_predProj_eq {L : Set (ClosedSubmodule 𝕜 
   have : Nonempty S := ⟨⟨⊥, hL.isSubspaceLattice.bot_mem, hbot⟩⟩
   have : IsDirectedOrder S := ⟨fun ⟨A, hA⟩ ⟨B, hB⟩ ↦
     (hL.total hA.1 hB.1).elim (fun h ↦ ⟨⟨B, hB⟩, h, le_rfl⟩) fun h ↦ ⟨⟨A, hA⟩, le_rfl, h⟩⟩
-  have hsup : ⨆ q : S, q.1 = P := by rw [← hpred, predProj_def, sSup_eq_iSup']
-  have htend : Tendsto (fun q : S ↦ q.1.proj y) atTop (𝓝 y) := by
-    have h := ClosedSubmodule.tendsto_proj_iSup_of_directed (P := fun q : S ↦ q.1) (fun _ _ h ↦ h) y
+  have hsup : ⨆ q : S, q.val = P := by rw [← hpred, predProj_def, sSup_eq_iSup']
+  have htend : Tendsto (fun q : S ↦ q.val.proj y) atTop (𝓝 y) := by
+    have h := ClosedSubmodule.tendsto_proj_iSup_of_directed (P :=
+        fun q : S ↦ q.val) (fun _ _ h ↦ h) y
     rwa [hsup, (ClosedSubmodule.proj_apply_eq_self_iff P).mpr hy] at h
   obtain ⟨⟨Q, hQL, hQP⟩, hdist⟩ := ((Metric.tendsto_nhds.mp htend) ε hε).exists
   exact ⟨Q, hQL, hQP, hdist⟩
@@ -862,7 +864,7 @@ theorem IsNest.exists_strictMono_iSup_eq_of_predProj_eq [SeparableSpace H]
     obtain ⟨R₀, hR₀L, hQR₀, hR₀P⟩ := hgt
     have hε : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
     choose R hRL hRP hRdist using
-      fun k : Fin (n + 1) ↦ exists_lt_dist_proj_of_predProj_eq hL hbot hpred (d k).2 hε
+      fun k : Fin (n + 1) ↦ exists_lt_dist_proj_of_predProj_eq hL hbot hpred (d k).property hε
     let F : Finset (Fin (n + 1)) := Finset.univ
     have hchain_sup : ∀ s : Finset (Fin (n + 1)), R₀ ⊔ s.sup R ∈ L ∧ R₀ ⊔ s.sup R < P := fun s ↦
       Finset.induction_on s (by simpa using ⟨hR₀L, hR₀P⟩) fun a s _ ih ↦ by
@@ -878,38 +880,39 @@ theorem IsNest.exists_strictMono_iSup_eq_of_predProj_eq [SeparableSpace H]
     exact lt_of_le_of_lt (dist_proj_antitone hRk_le (d k : H)) (hRdist ⟨k, Nat.lt_succ_of_le hk⟩)
   have hbase : ∃ Q₀ ∈ L, Q₀ < P ∧ dist (Q₀.proj (d 0 : H)) (d 0 : H) < 1 := by
     simpa only [Nat.cast_zero, zero_add, div_one] using
-      exists_lt_dist_proj_of_predProj_eq hL hbot hpred (d 0).2 zero_lt_one
+      exists_lt_dist_proj_of_predProj_eq hL hbot hpred (d 0).property zero_lt_one
   let State := {Q : ClosedSubmodule 𝕜 H // Q ∈ L ∧ Q < P}
   let seq : ℕ → State := Nat.rec ⟨hbase.choose, hbase.choose_spec.1, hbase.choose_spec.2.1⟩
     fun n prev ↦
-      let h := hstep (n + 1) prev.1 prev.2.1 prev.2.2
+      let h := hstep (n + 1) prev.val prev.property.1 prev.property.2
       ⟨h.choose, h.choose_spec.1, h.choose_spec.2.2.1⟩
-  have hseq_lt : ∀ n, (seq n).1 < (seq (n + 1)).1 := fun n ↦
-    (hstep (n + 1) (seq n).1 (seq n).2.1 (seq n).2.2).choose_spec.2.1
+  have hseq_lt : ∀ n, (seq n).val < (seq (n + 1)).val := fun n ↦
+    (hstep (n + 1) (seq n).val (seq n).property.1 (seq n).property.2).choose_spec.2.1
   have hseq_dist : ∀ n k, k ≤ n →
-      dist ((seq n).1.proj (d k : H)) (d k : H) < 1 / (n + 1 : ℝ) := by
+      dist ((seq n).val.proj (d k : H)) (d k : H) < 1 / (n + 1 : ℝ) := by
     intro n; cases n with
     | zero => intro k hk; obtain rfl : k = 0 := Nat.eq_zero_of_le_zero hk
               simpa [seq] using hbase.choose_spec.2.2
     | succ m => intro k hk
                 simpa [seq] using
-                  (hstep (m + 1) (seq m).1 (seq m).2.1 (seq m).2.2).choose_spec.2.2.2 k hk
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2.1, strictMono_nat_of_lt_succ hseq_lt,
-    fun n ↦ (seq n).2.2, le_antisymm (iSup_le fun n ↦ (seq n).2.2.le) fun y hy ↦ ?_⟩
+                  (hstep (m + 1) (seq m).val (seq m).property.1
+                      (seq m).property.2).choose_spec.2.2.2 k hk
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property.1, strictMono_nat_of_lt_succ hseq_lt,
+    fun n ↦ (seq n).property.2, le_antisymm (iSup_le fun n ↦ (seq n).property.2.le) fun y hy ↦ ?_⟩
   have hclosed_pre : IsClosed ((Subtype.val : P → H) ⁻¹'
-      ((⨆ n, (seq n).1 : ClosedSubmodule 𝕜 H) : Set H)) :=
-    (⨆ n, (seq n).1).isClosed.preimage continuous_subtype_val
+      ((⨆ n, (seq n).val : ClosedSubmodule 𝕜 H) : Set H)) :=
+    (⨆ n, (seq n).val).isClosed.preimage continuous_subtypeVal
   have hrange_sub : Set.range d ⊆
-      (Subtype.val : P → H) ⁻¹' ((⨆ n, (seq n).1 : ClosedSubmodule 𝕜 H) : Set H) := by
+      (Subtype.val : P → H) ⁻¹' ((⨆ n, (seq n).val : ClosedSubmodule 𝕜 H) : Set H) := by
     rintro _ ⟨k, rfl⟩
-    have htend_dk : Tendsto (fun n ↦ (seq (n + k)).1.proj (d k : H)) atTop (𝓝 (d k : H)) := by
+    have htend_dk : Tendsto (fun n ↦ (seq (n + k)).val.proj (d k : H)) atTop (𝓝 (d k : H)) := by
       rw [Metric.tendsto_atTop]; intro ε hε; obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
       refine ⟨N, fun n hn ↦ ?_⟩
       have hle2 : (1 : ℝ) / ((n + k : ℕ) + 1 : ℝ) ≤ 1 / (N + 1 : ℝ) := by
         gcongr; exact_mod_cast le_trans hn (Nat.le_add_right n k)
       exact lt_trans (lt_of_lt_of_le (hseq_dist (n + k) k (Nat.le_add_left k n)) hle2) hN
-    exact (⨆ m, (seq m).1).isClosed.mem_of_tendsto htend_dk (Eventually.of_forall fun n ↦
-      (le_iSup (fun m ↦ (seq m).1) (n + k)) (ClosedSubmodule.proj_apply_mem _ _))
+    exact (⨆ m, (seq m).val).isClosed.mem_of_tendsto htend_dk (Eventually.of_forall fun n ↦
+      (le_iSup (fun m ↦ (seq m).val) (n + k)) (ClosedSubmodule.proj_apply_mem _ _))
   exact closure_minimal hrange_sub hclosed_pre (hd ⟨y, hy⟩)
 
 /-- **Dual Buhagiar–Chetcuti–Weber countable coinitiality**: in a nest `L` on a separable Hilbert
@@ -958,15 +961,15 @@ theorem not_isContinuousNest_of_finiteDimensional [FiniteDimensional 𝕜 H] [No
   let State := {P : ClosedSubmodule 𝕜 H // P ∈ L ∧ P < ⊤}
   let chain : ℕ → State := Nat.rec ⟨⊥, hL.isNest.isSubspaceLattice.bot_mem, hbot_lt_top⟩
     fun _ prev ↦
-      let h := hstep prev.1 prev.2.1 prev.2.2
+      let h := hstep prev.val prev.property.1 prev.property.2
       ⟨h.choose, h.choose_spec.1, h.choose_spec.2.2⟩
-  have hstrict : ∀ n, (chain n).1 < (chain (n + 1)).1 := fun n ↦
-    (hstep (chain n).1 (chain n).2.1 (chain n).2.2).choose_spec.2.1
-  have hdim_ge : ∀ n, n ≤ Module.finrank 𝕜 (chain n).1.toSubmodule := by
+  have hstrict : ∀ n, (chain n).val < (chain (n + 1)).val := fun n ↦
+    (hstep (chain n).val (chain n).property.1 (chain n).property.2).choose_spec.2.1
+  have hdim_ge : ∀ n, n ≤ Module.finrank 𝕜 (chain n).val.toSubmodule := by
     intro n; induction n with
     | zero => exact Nat.zero_le _
     | succ k ih => have := Submodule.finrank_lt_finrank_of_lt (hstrict k); omega
-  have := Submodule.finrank_le (chain (Module.finrank 𝕜 H + 1)).1.toSubmodule
+  have := Submodule.finrank_le (chain (Module.finrank 𝕜 H + 1)).val.toSubmodule
   have := hdim_ge (Module.finrank 𝕜 H + 1); omega
 
 end Witnesses

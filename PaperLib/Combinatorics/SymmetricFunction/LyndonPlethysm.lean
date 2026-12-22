@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.SymmetricFunction.CompletedPlethysm
 public import PaperLib.Combinatorics.SymmetricFunction.KroneckerComul
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.Algebra.Coalgebra.Conilpotent
 
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Factorization.Basic
@@ -37,7 +38,6 @@ This module develops Hall-adjoint skew-plethysm operators and Lyndon symmetric f
 ## Main declarations
 
 - `TauCeti.SymmetricFunction.adjPlethysmToCompleted`,
-  `TauCeti.SymmetricFunction.iterComul`,
   `TauCeti.SymmetricFunction.adjPlethysmToCompleted_sum`,
   `TauCeti.SymmetricFunction.adjPlethysmToCompleted_natCast_smul_one`,
   `TauCeti.SymmetricFunction.adjPlethysmToCompleted_totalH`: general adjoint skew-plethysm into
@@ -50,6 +50,11 @@ This module develops Hall-adjoint skew-plethysm operators and Lyndon symmetric f
   `TauCeti.SymmetricFunction.adjPlethysmCompleted_totalLyndon`,
   `TauCeti.SymmetricFunction.adjPlethysmCompleted_totalLyndonTail_apply_eq_zero_of_two_mul_lt`:
   Lyndon symmetric functions, $\mathbb{Z}$-integrality, and Lyndon skew-plethysm factorization.
+
+## References
+
+* Christopher Ryba, *Kronecker Comultiplication of Stable Characters and Restriction From
+  $S_{mn}$ to $S_m \times S_n$*, arXiv:2112.01456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,12 +62,6 @@ public section
 namespace TauCeti.SymmetricFunction
 
 open DirectSum Finset MvPolynomial TensorProduct
-
-private theorem hallInner_ext_left {R : Type*} [CommRing R] {x y : SymmetricFunction R}
-    (h : ∀ z, hallInner R x z = hallInner R y z) : x = y := by
-  rw [← sub_eq_zero]
-  refine (nondegenerate_hallInner (R := R)).1 (x - y) fun z ↦ ?_
-  rw [map_sub, LinearMap.sub_apply, h z, sub_self]
 
 private theorem of_eq_sum_stableSchur {R : Type*} [CommRing R] (m : ℕ)
     (v : stableSymmetricSubmodule R m) :
@@ -133,16 +132,16 @@ $\langle f[G^\perp], h \rangle = \langle f, h[G] \rangle$ for all $f, h \in \Lam
       by_cases hkn : k ≤ n
       · rw [Finset.sum_eq_single k]
         · rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single ν]
-          · rw [map_smul, LinearMap.smul_apply, hallInner_of_same, stableHallInner_stableSchur,
+          · rw [map_smul, LinearMap.smul_apply, hallInner_of_of, stableHallInner_stableSchur,
               ite_eq_left rfl, smul_eq_mul, mul_one, ← plethysmCompletedHom_apply]
           · intro μ _ hμν
-            rw [map_smul, LinearMap.smul_apply, hallInner_of_same, stableHallInner_stableSchur,
+            rw [map_smul, LinearMap.smul_apply, hallInner_of_of, stableHallInner_stableSchur,
               ite_eq_right hμν, smul_zero]
           · intro hnot; exact absurd (Finset.mem_univ ν) hnot
         · intro m _ hmk
           rw [map_sum, LinearMap.sum_apply]
           exact Finset.sum_eq_zero fun μ _ ↦ by
-            rw [map_smul, LinearMap.smul_apply, hallInner_of_ne hmk, smul_zero]
+            rw [map_smul, LinearMap.smul_apply, hallInner_of_of_of_ne hmk, smul_zero]
         · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hkn)) hnot
       · have hnk : n < k := Nat.lt_of_not_le hkn
         rw [Finset.sum_eq_zero fun m hm ↦ ?_]
@@ -151,7 +150,7 @@ $\langle f[G^\perp], h \rangle = \langle f, h[G] \rangle$ for all $f, h \in \Lam
         · have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
           rw [map_sum, LinearMap.sum_apply]
           exact Finset.sum_eq_zero fun μ _ ↦ by
-            rw [map_smul, LinearMap.smul_apply, hallInner_of_ne (by omega), smul_zero]
+            rw [map_smul, LinearMap.smul_apply, hallInner_of_of_of_ne (by omega), smul_zero]
 
 /-- **Degree non-increase of $f[G^\perp]$**: if $f$ vanishes above degree $D$, then $f[G^\perp]$
 vanishes above degree $D$. -/
@@ -192,7 +191,7 @@ theorem adjPlethysmCompleted_add (G H : CompletedSymmetricFunction R)
       LinearMap.mul' R (SymmetricFunction R)
         (TensorProduct.map (adjPlethysmCompleted R G hG0) (adjPlethysmCompleted R H hH0)
           (Coalgebra.comul (R := R) f)) := by
-  refine hallInner_ext_left fun u ↦ ?_
+  refine hallInner_injective <| LinearMap.ext fun u ↦ ?_
   rw [hallInner_adjPlethysmCompleted, plethysmCompleted_add_right]
   have hbi_symm : ∀ (w₁ w₂ : BiSym R), biHallInner R w₁ w₂ = biHallInner R w₂ w₁ := by
     intro w₁ w₂
@@ -291,11 +290,8 @@ theorem adjPlethysmCompleted_add (G H : CompletedSymmetricFunction R)
 /-- Right plethysm by $p_1$ is the identity algebra endomorphism of $\Lambda_R$. -/
 @[simp, grind =] theorem plethysmRightHom_of_stablePsum_one :
     plethysmRightHom R (DirectSum.of _ 1 (stablePsum R one_ne_zero)) =
-      AlgHom.id R (SymmetricFunction R) := by
-  refine algHom_ext_psum fun k ↦ ?_
-  rw [plethysmRightHom_apply, plethysm_of_stablePsum, adamsOp_of_stablePsum, AlgHom.id_apply]
-  refine ext_specialization fun d ↦ ?_
-  simp [specialization_of, coe_stableSymmetricProj_stablePsum]
+      AlgHom.id R (SymmetricFunction R) :=
+  AlgHom.ext plethysm_p1_right
 
 /-- Right plethysm $f[p_1] = f$. -/
 @[grind =] theorem plethysm_of_stablePsum_one (f : SymmetricFunction R) :
@@ -315,7 +311,7 @@ theorem adjPlethysmCompleted_add (G H : CompletedSymmetricFunction R)
     (f : SymmetricFunction R) :
     adjPlethysmCompleted R
       (ofSymmetricFunction R (DirectSum.of _ 1 (stablePsum R one_ne_zero))) h0 f = f := by
-  refine hallInner_ext_left fun h ↦ ?_
+  refine hallInner_injective <| LinearMap.ext fun h ↦ ?_
   rw [hallInner_adjPlethysmCompleted, plethysmCompleted_ofSymmetricFunction_p1,
     hallInnerCompleted_ofSymmetricFunction]
 
@@ -443,32 +439,6 @@ private theorem hallInnerCompleted_ext_right {R : Type*} [CommRing R]
   exact nondegenerate_hallInnerCompleted.mp fun z ↦ by
     rw [hallInnerCompleted_sub_right, h z, sub_self]
 
-private theorem hallInner_one_right {R : Type*} [CommRing R] (f : SymmetricFunction R) :
-    hallInner R f 1 = Coalgebra.counit (R := R) f := by
-  induction f using DirectSum.induction_on with
-  | zero => simp
-  | add f₁ f₂ hf₁ hf₂ => simp [hf₁, hf₂]
-  | of n fn =>
-    rcases eq_or_ne n 0 with rfl | hn0
-    · obtain ⟨c, rfl⟩ := exists_smul_stableSymmetricOne fn
-      have h1 : (1 : SymmetricFunction R) =
-          DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) 0
-            (stableSchur R (Nat.Partition.indiscrete 0)) := by
-        rw [stableSchur_partition_zero, of_stableSymmetricOne]
-      have hlhs : hallInner R
-          (DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) 0 (c • stableSymmetricOne R)) 1 =
-          c := by
-        rw [DirectSum.of_smul, map_smul, LinearMap.smul_apply, of_stableSymmetricOne, h1,
-          hallInner_of_same, stableHallInner_stableSchur, ite_eq_left rfl, smul_eq_mul, mul_one]
-      have hrhs : Coalgebra.counit (R := R)
-          (DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) 0 (c • stableSymmetricOne R)) =
-          c := by
-        rw [DirectSum.of_smul, of_stableSymmetricOne, ← Algebra.algebraMap_eq_smul_one,
-          ← Bialgebra.counitAlgHom_apply, AlgHom.commutes, Algebra.algebraMap_self,
-          RingHom.id_apply]
-      exact hlhs.trans hrhs.symm
-    · rw [← of_stableSymmetricOne, hallInner_of_ne hn0, counit_of_ne_zero R hn0]
-
 private theorem hallInnerCompleted_algebraMap {R : Type*} [CommRing R] (f : SymmetricFunction R)
     (c : R) :
     hallInnerCompleted f (algebraMap R (CompletedSymmetricFunction R) c) =
@@ -476,45 +446,6 @@ private theorem hallInnerCompleted_algebraMap {R : Type*} [CommRing R] (f : Symm
   rw [Algebra.algebraMap_eq_smul_one, ← map_one (ofSymmetricFunction R),
     ← map_smul (ofSymmetricFunction R), hallInnerCompleted_ofSymmetricFunction, map_smul,
     smul_eq_mul, hallInner_one_right, mul_comm]
-
-/-- **Iterated comultiplication $\Delta^d : \Lambda_R \to_R \bigotimes_{i=0}^d \Lambda_R$**:
-for $d = 0$ the canonical embedding $\Lambda_R \hookrightarrow \bigotimes_{i : \mathrm{Fin}\,1}
-\Lambda_R$, and recursively $(\mathrm{id} \otimes \Delta^{d-1}) \circ \Delta$. -/
-@[expose] noncomputable def iterComul (R : Type*) [CommRing R] :
-    (d : ℕ) → SymmetricFunction R →ₗ[R] ⨂[R] (_ : Fin (d + 1)), SymmetricFunction R
-  | 0 => (PiTensorProduct.subsingletonEquiv (R := R) (s := fun _ : Fin 1 ↦ SymmetricFunction R)
-      (0 : Fin 1)).symm.toLinearMap
-  | d + 1 =>
-    (TensorProduct.lift
-      ((PiTensorProduct.lift (R := R) (s := fun _ : Fin (d + 1) ↦ SymmetricFunction R)
-          (E := ⨂[R] (_ : Fin (d + 2)), SymmetricFunction R)).toLinearMap.comp
-        ((PiTensorProduct.tprod R
-          (s := fun _ : Fin (d + 2) ↦ SymmetricFunction R)).curryLeft))).comp
-      ((iterComul R d).lTensor (SymmetricFunction R) ∘ₗ Coalgebra.comul (R := R))
-
-private theorem piTensor_cons_tmul_tprod {R : Type*} [CommRing R] {d : ℕ}
-    (a : SymmetricFunction R) (v : Fin d → SymmetricFunction R) :
-    TensorProduct.lift
-        ((PiTensorProduct.lift (R := R) (s := fun _ : Fin d ↦ SymmetricFunction R)
-            (E := ⨂[R] (_ : Fin (d + 1)), SymmetricFunction R)).toLinearMap.comp
-          ((PiTensorProduct.tprod R
-            (s := fun _ : Fin (d + 1) ↦ SymmetricFunction R)).curryLeft))
-        (a ⊗ₜ[R] PiTensorProduct.tprod R v) =
-      PiTensorProduct.tprod R (Fin.cons a v : Fin (d + 1) → SymmetricFunction R) := by
-  simp
-
-private theorem iterComul_zero {R : Type*} [CommRing R] (f : SymmetricFunction R) :
-    iterComul R 0 f = PiTensorProduct.tprod R (fun _ ↦ f) :=
-  PiTensorProduct.subsingletonEquiv_symm_apply' (0 : Fin 1) f
-
-private theorem iterComul_succ {R : Type*} [CommRing R] (d : ℕ) (f : SymmetricFunction R) :
-    iterComul R (d + 1) f =
-      TensorProduct.lift
-        ((PiTensorProduct.lift (R := R) (s := fun _ : Fin (d + 1) ↦ SymmetricFunction R)
-            (E := ⨂[R] (_ : Fin (d + 2)), SymmetricFunction R)).toLinearMap.comp
-          ((PiTensorProduct.tprod R
-            (s := fun _ : Fin (d + 2) ↦ SymmetricFunction R)).curryLeft))
-        ((iterComul R d).lTensor (SymmetricFunction R) (Coalgebra.comul (R := R) f)) := rfl
 
 private noncomputable def hallInnerCompletedLM {R : Type*} [CommRing R]
     (A : CompletedSymmetricFunction R) : SymmetricFunction R →ₗ[R] R where
@@ -740,31 +671,39 @@ theorem adjPlethysmToCompleted_add (G H : CompletedSymmetricFunction R) (f : Sym
     | add _ _ hx hy => simp only [map_add, hallInnerCompleted_add_right, hx, hy]
   rw [hlhs, hrhs]
 
-private theorem piTensor_mul_map_consPiTensor (d : ℕ)
-    (g : Fin (d + 2) → CompletedSymmetricFunction R)
-    (a : SymmetricFunction R) (t : ⨂[R] (_ : Fin (d + 1)), SymmetricFunction R) :
+private theorem piTensor_mul_map_mulEquiv (d : ℕ)
+    (g : Fin (d + 1 + 1) → CompletedSymmetricFunction R)
+    (t : TensorPower R (d + 1) (SymmetricFunction R)) (b : SymmetricFunction R) :
     PiTensorProduct.lift
-        (MultilinearMap.mkPiAlgebraFin R (d + 2) (CompletedSymmetricFunction R))
+        (MultilinearMap.mkPiAlgebraFin R (d + 1 + 1) (CompletedSymmetricFunction R))
         (PiTensorProduct.map (fun i ↦ adjPlethysmToCompleted R (g i))
-          (TensorProduct.lift
-            ((PiTensorProduct.lift (R := R) (s := fun _ : Fin (d + 1) ↦ SymmetricFunction R)
-                (E := ⨂[R] (_ : Fin (d + 2)), SymmetricFunction R)).toLinearMap.comp
-              ((PiTensorProduct.tprod R
-                (s := fun _ : Fin (d + 2) ↦ SymmetricFunction R)).curryLeft))
-            (a ⊗ₜ[R] t))) =
-      adjPlethysmToCompleted R (g 0) a *
-        PiTensorProduct.lift
+          (TensorPower.mulEquiv (n := d + 1) (m := 1)
+            (t ⊗ₜ[R] (TauCeti.TensorPower.oneEquiv R (SymmetricFunction R)).symm b))) =
+      PiTensorProduct.lift
           (MultilinearMap.mkPiAlgebraFin R (d + 1) (CompletedSymmetricFunction R))
-          (PiTensorProduct.map (fun i ↦ adjPlethysmToCompleted R (g i.succ)) t) := by
+          (PiTensorProduct.map (fun i ↦ adjPlethysmToCompleted R (g i.castSucc)) t) *
+        adjPlethysmToCompleted R (g (Fin.last (d + 1))) b := by
   induction t using PiTensorProduct.induction_on with
   | smul_tprod r v =>
-    simp only [TensorProduct.tmul_smul, map_smul, mul_smul_comm]
+    rw [← TensorProduct.smul_tmul']
+    simp only [map_smul, smul_mul_assoc]
     congr 1
-    rw [piTensor_cons_tmul_tprod, PiTensorProduct.map_tprod, PiTensorProduct.lift.tprod,
+    rw [TauCeti.TensorPower.oneEquiv_symm_apply, ← TensorPower.gMul_def,
+      TensorPower.tprod_mul_tprod, PiTensorProduct.map_tprod, PiTensorProduct.lift.tprod,
       MultilinearMap.mkPiAlgebraFin_apply, PiTensorProduct.map_tprod, PiTensorProduct.lift.tprod,
-      MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_succ, List.prod_cons]
-    simp [Fin.cons_zero, Fin.cons_succ]
-  | add _ _ hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy, mul_add]
+      MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_succ', List.prod_concat]
+    congr 1
+    · congr 2
+      funext i
+      change adjPlethysmToCompleted R (g (Fin.castAdd 1 i))
+          (Fin.append v (fun _ : Fin 1 ↦ b) (Fin.castAdd 1 i)) =
+        adjPlethysmToCompleted R (g (Fin.castAdd 1 i)) (v i)
+      rw [Fin.append_left]
+    · change adjPlethysmToCompleted R (g (Fin.natAdd (d + 1) (0 : Fin 1)))
+          (Fin.append v (fun _ : Fin 1 ↦ b) (Fin.natAdd (d + 1) (0 : Fin 1))) =
+        adjPlethysmToCompleted R (g (Fin.natAdd (d + 1) (0 : Fin 1))) b
+      rw [Fin.append_right]
+  | add _ _ hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy, add_mul]
 
 /-- **Proposition 2.4 (iterated coproduct formula for general $g = g_0 + \cdots + g_d$,
 allowing $g_0 \neq 0$)**:
@@ -775,20 +714,23 @@ theorem adjPlethysmToCompleted_sum :
       adjPlethysmToCompleted R (∑ i, g i) f =
         PiTensorProduct.lift
           (MultilinearMap.mkPiAlgebraFin R (d + 1) (CompletedSymmetricFunction R))
-          (PiTensorProduct.map (fun i ↦ adjPlethysmToCompleted R (g i)) (iterComul R d f))
+          (PiTensorProduct.map (fun i ↦ adjPlethysmToCompleted R (g i))
+            ((Coalgebra.comul (R := R)).iteratedComul d f))
   | 0, g, f => by
     have hsum : (∑ i : Fin (0 + 1), g i) = g 0 := Fin.sum_univ_one g
-    rw [hsum, iterComul_zero, PiTensorProduct.map_tprod, PiTensorProduct.lift.tprod,
-      MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_succ, List.ofFn_zero, List.prod_cons,
-      List.prod_nil, mul_one]
+    rw [hsum, LinearMap.iteratedComul_zero, LinearEquiv.coe_toLinearMap,
+      TauCeti.TensorPower.oneEquiv_symm_apply, PiTensorProduct.map_tprod,
+      PiTensorProduct.lift.tprod, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_succ,
+      List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
   | d + 1, g, f => by
-    rw [Fin.sum_univ_succ, adjPlethysmToCompleted_add, iterComul_succ]
+    rw [Fin.sum_univ_castSucc, adjPlethysmToCompleted_add, LinearMap.iteratedComul_succ]
+    simp only [LinearMap.comp_apply]
     induction (Coalgebra.comul (R := R) f) using TensorProduct.inductionOn with
     | tmul a b =>
-      simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.lTensor_tmul,
-        piTensor_mul_map_consPiTensor]
+      simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, LinearEquiv.coe_toLinearMap,
+        piTensor_mul_map_mulEquiv]
       congr 1
-      exact adjPlethysmToCompleted_sum d (fun i ↦ g i.succ) b
+      exact adjPlethysmToCompleted_sum d (fun i ↦ g i.castSucc) a
     | add _ _ hx hy => simp only [map_add, hx, hy]
 
 /-- **Polynomial homogeneous-component specialization of Proposition 2.4**: for any $g \in
@@ -802,7 +744,7 @@ theorem adjPlethysmToCompleted_ofSymmetricFunction_sum {d : ℕ} (g : SymmetricF
         (PiTensorProduct.map
           (fun i : Fin (d + 1) ↦
             adjPlethysmToCompleted R (ofSymmetricFunction R (DirectSum.of _ (i : ℕ) (g i))))
-          (iterComul R d f)) := by
+          ((Coalgebra.comul (R := R)).iteratedComul d f)) := by
   have hg_sum : ofSymmetricFunction R g =
       ∑ i : Fin (d + 1), ofSymmetricFunction R (DirectSum.of _ (i : ℕ) (g i)) := by
     refine CompletedSymmetricFunction.ext <| funext fun k ↦ ?_
@@ -835,7 +777,10 @@ theorem plethysmCompleted_natCast_smul_one (m : ℕ) (h : SymmetricFunction R) :
   let rhs : SymmetricFunction R →ₐ[R] CompletedSymmetricFunction R :=
     (Algebra.ofId R (CompletedSymmetricFunction R)).comp
       (evalMultiset (Multiset.replicate m (1 : R)))
-  have heq : lhs = rhs := algHom_ext_psum fun k ↦ by
+  have heq : lhs = rhs := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change lhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      rhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     dsimp only [lhs, rhs]
     rw [AlgHom.comp_apply, Algebra.ofId_apply, evalMultiset_of_stablePsum,
       plethysmCompletedHom_apply, plethysmCompleted_of_stablePsum,
@@ -983,9 +928,9 @@ $L_n = \frac{1}{n} \sum_{d \mid n} \mu(d) p_d^{n/d}$ (and $L_0 = 0$). -/
   if _hn : n = 0 then 0
   else (algebraMap ℚ R (n : ℚ)⁻¹) •
     (∑ d ∈ n.divisors.attach,
-      (ArithmeticFunction.moebius d.1 : R) •
-        (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.1
-          (stablePsum R (Nat.pos_of_mem_divisors d.2).ne')) ^ (n / d.1)) n
+      (ArithmeticFunction.moebius d.val : R) •
+        (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.val
+          (stablePsum R (Nat.pos_of_mem_divisors d.property).ne')) ^ (n / d.val)) n
 
 variable {R}
 
@@ -1019,12 +964,13 @@ private theorem exists_of_of_stablePsum_pow :
 theorem of_lyndonSymm {n : ℕ} (hn : n ≠ 0) :
     DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n (lyndonSymm R n) =
       (algebraMap ℚ R (n : ℚ)⁻¹) • ∑ d ∈ n.divisors.attach,
-        (ArithmeticFunction.moebius d.1 : R) •
-          (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.1
-            (stablePsum R (Nat.pos_of_mem_divisors d.2).ne')) ^ (n / d.1) := by
+        (ArithmeticFunction.moebius d.val : R) •
+          (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.val
+            (stablePsum R (Nat.pos_of_mem_divisors d.property).ne')) ^ (n / d.val) := by
   have hp_pow : ∀ d : {d // d ∈ n.divisors}, ∃ u : stableSymmetricSubmodule R n,
-      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.1
-        (stablePsum R (Nat.pos_of_mem_divisors d.2).ne')) ^ (n / d.1) = DirectSum.of _ n u := by
+      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.val
+        (stablePsum R (Nat.pos_of_mem_divisors d.property).ne')) ^ (n / d.val) =
+            DirectSum.of _ n u := by
     rintro ⟨d, hd⟩
     have hd_dvd : d ∣ n := Nat.dvd_of_mem_divisors hd
     have hq_pos : 1 ≤ n / d :=
@@ -1036,10 +982,10 @@ theorem of_lyndonSymm {n : ℕ} (hn : n ≠ 0) :
     generalize d * (n / d) = k at hmul u; subst hmul; rfl
   choose u hu using hp_pow
   let S : stableSymmetricSubmodule R n :=
-    ∑ d ∈ n.divisors.attach, (ArithmeticFunction.moebius d.1 : R) • u d
-  have hS : (∑ d ∈ n.divisors.attach, (ArithmeticFunction.moebius d.1 : R) •
-      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.1
-        (stablePsum R (Nat.pos_of_mem_divisors d.2).ne')) ^ (n / d.1)) =
+    ∑ d ∈ n.divisors.attach, (ArithmeticFunction.moebius d.val : R) • u d
+  have hS : (∑ d ∈ n.divisors.attach, (ArithmeticFunction.moebius d.val : R) •
+      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.val
+        (stablePsum R (Nat.pos_of_mem_divisors d.property).ne')) ^ (n / d.val)) =
       DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n S := by
     rw [map_sum (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n)]
     exact Finset.sum_congr rfl fun d _ ↦ by rw [hu d, DirectSum.of_smul]
@@ -1058,9 +1004,9 @@ $L_2 = e_2$. -/
   have hm1 : ArithmeticFunction.moebius 1 = 1 := by simp [ArithmeticFunction.moebius]
   have hm2 : ArithmeticFunction.moebius 2 = -1 := by
     simpa using ArithmeticFunction.moebius_apply_prime Nat.prime_two
-  have hsum : (∑ d ∈ (2 : ℕ).divisors.attach, (ArithmeticFunction.moebius d.1 : R) •
-      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.1
-        (stablePsum R (Nat.pos_of_mem_divisors d.2).ne')) ^ (2 / d.1)) =
+  have hsum : (∑ d ∈ (2 : ℕ).divisors.attach, (ArithmeticFunction.moebius d.val : R) •
+      (DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) d.val
+        (stablePsum R (Nat.pos_of_mem_divisors d.property).ne')) ^ (2 / d.val)) =
       (DirectSum.of _ 1 (stablePsum R one_ne_zero)) ^ 2 -
         DirectSum.of _ 2 (stablePsum R h2) := by
     rw [hatt, Finset.sum_pair (by decide)]
@@ -1401,9 +1347,9 @@ theorem exists_integral_lyndonSymm (n : ℕ) :
     (stableSymmetricProjEquiv R le_rfl (lyndonSymm R n) : MvPolynomial (Fin n) R)
   rw [h1, stableSymmetricProjEquiv_apply]
   have hP_proj : P.map (Int.castRingHom R) =
-      ∑ x ∈ n.divisors.attach, (ArithmeticFunction.moebius x.1 : R) •
-        specialization R n ((DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) x.1
-          (stablePsum R (Nat.pos_of_mem_divisors x.2).ne')) ^ (n / x.1)) := by
+      ∑ x ∈ n.divisors.attach, (ArithmeticFunction.moebius x.val : R) •
+        specialization R n ((DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) x.val
+          (stablePsum R (Nat.pos_of_mem_divisors x.property).ne')) ^ (n / x.val)) := by
     have hmp : ∀ k, (psum (Fin n) ℤ k).map (Int.castRingHom R) = psum (Fin n) R k := fun k ↦ by
       simp [psum]
     simp only [P, map_sum, map_zsmul, map_pow, hmp, specialization_of,

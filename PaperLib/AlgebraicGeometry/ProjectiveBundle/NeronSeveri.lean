@@ -451,7 +451,7 @@ $P_{\xi, F}^\perp \oplus (R \times R) \simeq_R M$ induced by a symmetric relativ
 pair $(\xi, F)$ of degree $d$. -/
 def planeOrthogonalEquiv {B : LinearMap.BilinForm R M} {d : R} {ξ F : M} (hSymm : B.IsSymm)
     (h : IsHyperbolicSectionFibrePair B d ξ F) : (planeOrthogonal B ξ F × (R × R)) ≃ₗ[R] M where
-  toFun p := p.1.1 + p.2.1 • ξ + p.2.2 • F
+  toFun p := p.1.val + p.2.1 • ξ + p.2.2 • F
   invFun x := (⟨planeOrthogonalProj B d ξ F x, h.planeOrthogonalProj_mem hSymm x⟩,
     (B x F, B x ξ - d * B x F))
   map_add' p₁ p₂ := by simp [add_smul]; abel
@@ -475,7 +475,7 @@ def planeOrthogonalEquiv {B : LinearMap.BilinForm R M} {d : R} {ξ F : M} (hSymm
 @[simp, grind =] theorem planeOrthogonalEquiv_apply {B : LinearMap.BilinForm R M} {d : R}
     {ξ F : M} (hSymm : B.IsSymm) (h : IsHyperbolicSectionFibrePair B d ξ F)
     (p : planeOrthogonal B ξ F × (R × R)) :
-    planeOrthogonalEquiv hSymm h p = p.1.1 + p.2.1 • ξ + p.2.2 • F := rfl
+    planeOrthogonalEquiv hSymm h p = p.1.val + p.2.1 • ξ + p.2.2 • F := rfl
 
 /-- Inverse formula for `planeOrthogonalEquiv`, splitting $x$ into its orthogonal projection and
 $(\xi, F)$-coordinates. -/
@@ -491,7 +491,7 @@ theorem bilin_planeOrthogonalEquiv {B : LinearMap.BilinForm R M} {d : R} {ξ F :
     (hSymm : B.IsSymm) (h : IsHyperbolicSectionFibrePair B d ξ F)
     (p₁ p₂ : planeOrthogonal B ξ F × (R × R)) :
     B (planeOrthogonalEquiv hSymm h p₁) (planeOrthogonalEquiv hSymm h p₂) =
-      B p₁.1.1 p₂.1.1 + (d * p₁.2.1 * p₂.2.1 + p₁.2.1 * p₂.2.2 + p₁.2.2 * p₂.2.1) := by
+      B p₁.1.val p₂.1.val + (d * p₁.2.1 * p₂.2.1 + p₁.2.1 * p₂.2.2 + p₁.2.2 * p₂.2.1) := by
   rcases p₁ with ⟨⟨u₁, hu₁⟩, ⟨a₁, b₁⟩⟩; rcases p₂ with ⟨⟨u₂, hu₂⟩, ⟨a₂, b₂⟩⟩
   rcases (mem_planeOrthogonal_iff B ξ F u₁).mp hu₁ with ⟨hu₁ξ, hu₁F⟩
   rcases (mem_planeOrthogonal_iff B ξ F u₂).mp hu₂ with ⟨hu₂ξ, hu₂F⟩

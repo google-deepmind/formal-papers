@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.BMetricSpace.Basic
+public import PaperLib.Topology.MetricSpace.RegularSemimetric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.MeanInequalities
@@ -9,12 +10,14 @@ import Mathlib.Tactic
 /-!
 # Suprametric Spaces, Generalized Distance Hierarchy, and Separating Witnesses
 
-Building on `PaperLib.Topology.BMetricSpace.Basic`, this module develops the Berzig–Berinde–Păcurar
+Building on `PaperLib.Topology.BMetricSpace.Basic` and
+`PaperLib.Topology.MetricSpace.RegularSemimetric`, this module develops the Berzig–Berinde–Păcurar
 suprametric and $b$-suprametric hierarchy of generalized distance spaces $(X, d)$, its embeddings
 and boundary equivalences, the weighted AM-GM reduction of interpolative metrics to $b$-metrics,
 and canonical complete exponential separating witnesses on $\mathbb{R}$:
 
-1. **Generalized distance hierarchy**: `PaperLib.BMetric.IsSemiMetric`,
+1. **Generalized distance hierarchy**: `PaperLib.BMetric.IsSemiMetric` (compatibility alias for
+   `Metric.IsSemimetric` from `PaperLib.Topology.MetricSpace.RegularSemimetric`),
    `PaperLib.BMetric.IsStrongBMetric`, `PaperLib.BMetric.IsBSuprametric`,
    `PaperLib.BMetric.IsSuprametric`, `PaperLib.BMetric.IsStrongBSuprametric`,
    `PaperLib.BMetric.IsInterpolativeMetric`, and `PaperLib.BMetric.IsNonnegInterpolativeMetric`.
@@ -75,6 +78,8 @@ and canonical complete exponential separating witnesses on $\mathbb{R}$:
   Partial Metric Spaces*, Mathematics 6 (2018), no. 11, 256, DOI: 10.3390/math6110256.
 - W. A. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer, Cham, 2014,
   DOI: 10.1007/978-3-319-10927-5.
+* Hassan Khandani, *Interpolative Metrics Are Not New: A Study of Generalized Contractions in
+  b-Suprametric Spaces*, arXiv:2506.11205 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,49 +96,49 @@ section Hierarchy
 
 variable {X : Type*}
 
-/-- A function $d : X \times X \to \mathbb{R}$ is a *semimetric* (in the generalized metric-space
-sense of Wilson–Fréchet) if it is nonnegative, vanishes if and only if its arguments coincide,
-and is symmetric. -/
-@[expose]
-def IsSemiMetric (d : X → X → ℝ) : Prop :=
-  (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ ∀ x y, d x y = d y x
+/-- Compatibility alias for `Metric.IsSemimetric`: a function $d : X \times X \to \mathbb{R}$ is
+a *semimetric* (in the generalized metric-space sense of Wilson–Fréchet) if it is nonnegative,
+vanishes if and only if its arguments coincide, and is symmetric. -/
+abbrev IsSemiMetric (d : X → X → ℝ) : Prop :=
+  Metric.IsSemimetric d
 
 /-- Definitional unfolding of `PaperLib.BMetric.IsSemiMetric`. -/
 lemma isSemiMetric_def (d : X → X → ℝ) :
     IsSemiMetric d =
-      ((∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ ∀ x y, d x y = d y x) := rfl
+      ((∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ ∀ x y, d x y = d y x) :=
+  Metric.isSemimetric_def d
 
 /-- Unfolding characterization of `PaperLib.BMetric.IsSemiMetric`. -/
-@[grind =]
 lemma isSemiMetric_iff {d : X → X → ℝ} :
     IsSemiMetric d ↔
-      (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ ∀ x y, d x y = d y x := Iff.rfl
+      (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ ∀ x y, d x y = d y x :=
+  Metric.isSemimetric_iff
 
 /-- Every semimetric takes nonnegative values. -/
 lemma IsSemiMetric.nonneg {d : X → X → ℝ} (hd : IsSemiMetric d) (x y : X) : 0 ≤ d x y :=
-  hd.1 x y
+  Metric.IsSemimetric.nonneg hd x y
 
 /-- A semimetric vanishes if and only if its arguments coincide. -/
 lemma IsSemiMetric.eq_zero_iff {d : X → X → ℝ} (hd : IsSemiMetric d) {x y : X} :
     d x y = 0 ↔ x = y :=
-  hd.2.1 x y
+  Metric.IsSemimetric.eq_zero_iff hd
 
 /-- Self-distance vanishes in any semimetric space. -/
 lemma IsSemiMetric.self {d : X → X → ℝ} (hd : IsSemiMetric d) (x : X) : d x x = 0 :=
-  hd.eq_zero_iff.mpr rfl
+  Metric.IsSemimetric.self hd x
 
 /-- Distinct points in a semimetric space have strictly positive distance. -/
 lemma IsSemiMetric.pos_of_ne {d : X → X → ℝ} (hd : IsSemiMetric d) {x y : X} (hxy : x ≠ y) :
     0 < d x y :=
-  lt_of_le_of_ne (hd.nonneg x y) (Ne.symm (mt hd.eq_zero_iff.mp hxy))
+  Metric.IsSemimetric.pos_of_ne hd hxy
 
 /-- Symmetry of a semimetric. -/
 lemma IsSemiMetric.symm {d : X → X → ℝ} (hd : IsSemiMetric d) (x y : X) : d x y = d y x :=
-  hd.2.2 x y
+  Metric.IsSemimetric.comm hd x y
 
 /-- Every metric space $(X, \mathrm{dist})$ is a semimetric space. -/
 theorem isSemiMetric_dist [MetricSpace X] : IsSemiMetric (dist : X → X → ℝ) :=
-  ⟨fun _ _ ↦ dist_nonneg, fun _ _ ↦ dist_eq_zero, dist_comm⟩
+  Metric.isSemimetric_dist X
 
 /-- On any nontrivial carrier, the identically zero function is not a semimetric. -/
 theorem not_isSemiMetric_const_zero [Nontrivial X] :
@@ -550,7 +555,7 @@ variable {X : Type*}
 /-- Every $b$-metric is a semimetric. -/
 theorem IsBMetric.isSemiMetric {s : ℝ} {d : X → X → ℝ} (hd : IsBMetric s d) :
     IsSemiMetric d :=
-  ⟨hd.nonneg, fun _ _ ↦ hd.eq_zero_iff, hd.symm⟩
+  isSemiMetric_iff.mpr ⟨hd.nonneg, fun _ _ ↦ hd.eq_zero_iff, hd.symm⟩
 
 /-- Characterization of `_root_.BMetric.IsBMetric` via `PaperLib.BMetric.IsSemiMetric`. -/
 theorem isBMetric_iff_isSemiMetric {s : ℝ} {d : X → X → ℝ} :
@@ -827,7 +832,9 @@ lemma expSuprametric_symm (x y : ℝ) : expSuprametric x y = expSuprametric y x 
 
 /-- `PaperLib.BMetric.expSuprametric` is a suprametric on $\mathbb{R}$ with constant $c = 1$. -/
 theorem isSuprametric_one_expSuprametric : IsSuprametric 1 expSuprametric := by
-  refine ⟨zero_le_one, ⟨expSuprametric_nonneg, fun x y ↦ ?_, expSuprametric_symm⟩, fun x y z ↦ ?_⟩
+  refine ⟨zero_le_one,
+    isSemiMetric_iff.mpr ⟨expSuprametric_nonneg, fun x y ↦ ?_, expSuprametric_symm⟩,
+    fun x y z ↦ ?_⟩
   · rw [expSuprametric_apply, sub_eq_zero, Real.exp_eq_one_iff, abs_eq_zero, sub_eq_zero]
   · simp only [expSuprametric_apply]
     have htri : |x - y| ≤ |x - z| + |z - y| := abs_sub_le x z y
@@ -908,7 +915,8 @@ lemma sqExpBSuprametric_self (x : ℝ) : sqExpBSuprametric x x = 0 := by
 theorem isBSuprametric_four_two_sqExpBSuprametric : IsBSuprametric 4 2 sqExpBSuprametric := by
   have heq : ∀ x y, sqExpBSuprametric x y = expSuprametric x y ^ 2 := fun _ _ ↦ rfl
   refine ⟨by norm_num, by norm_num,
-    ⟨fun x y ↦ sq_nonneg _, fun x y ↦ ?_, fun x y ↦ ?_⟩, fun x y z ↦ ?_⟩
+    isSemiMetric_iff.mpr ⟨fun x y ↦ sq_nonneg _, fun x y ↦ ?_, fun x y ↦ ?_⟩,
+    fun x y z ↦ ?_⟩
   · rw [heq, sq_eq_zero_iff, isSuprametric_one_expSuprametric.eq_zero_iff]
   · simp only [heq, expSuprametric_symm x y]
   · simp only [heq]

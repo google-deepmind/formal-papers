@@ -225,15 +225,15 @@ theorem fixedAddSubgroup_map_addEquivAutCongr (e : V ≃+ W) (D : Subgroup (V �
 /-- For a finite additive group $V$ and $D \le (V \simeq_{\mathbb{Z}} V)$, the number of nonzero
 fixed vectors equals $|\mathbf{C}_V(D)| - 1$. -/
 theorem card_nonzero_fixedAddSubgroup_eq [Finite V] {D : Subgroup (V ≃ₗ[ℤ] V)} :
-    Nat.card {v : {v : V // v ≠ 0} // v.1 ∈ fixedAddSubgroup D} =
+    Nat.card {v : {v : V // v ≠ 0} // v.val ∈ fixedAddSubgroup D} =
       Nat.card (fixedAddSubgroup D) - 1 := by
   classical
   have : Fintype V := Fintype.ofFinite V
   have : Fintype (fixedAddSubgroup D) := Fintype.ofFinite (fixedAddSubgroup D)
-  let e : {v : {v : V // v ≠ 0} // v.1 ∈ fixedAddSubgroup D} ≃
+  let e : {v : {v : V // v ≠ 0} // v.val ∈ fixedAddSubgroup D} ≃
       {x : fixedAddSubgroup D // x ≠ 0} :=
-    { toFun := fun v ↦ ⟨⟨v.1.1, v.2⟩, fun h ↦ v.1.2 (congrArg Subtype.val h)⟩
-      invFun := fun x ↦ ⟨⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩, x.1.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val.val, v.property⟩, fun h ↦ v.val.property (congrArg Subtype.val h)⟩
+      invFun := fun x ↦ ⟨⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩, x.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
@@ -414,7 +414,7 @@ to `PaperLib.SemilinearGroup.semilinearAddAut` at $(a, \sigma)$ recovers $(a, \s
 `PaperLib.SemilinearGroup.semilinearEquivSemidirect` evaluates in $R$ to $g(1)$. -/
 @[simp, grind =] theorem coe_left_semilinearEquivSemidirect_symm_apply (g : semilinearGroup R) :
     (((semilinearEquivSemidirect R).symm g).left : R) = (g : R ≃ₗ[ℤ] R) 1 := by
-  obtain ⟨⟨a, σ⟩, hg⟩ := mem_semilinearGroup_iff.mp g.2
+  obtain ⟨⟨a, σ⟩, hg⟩ := mem_semilinearGroup_iff.mp g.property
   have hsub : g = ⟨semilinearAddAut a σ, semilinearAddAut_mem_semilinearGroup a σ⟩ :=
     Subtype.ext (hg.symm.trans (semilinearHom_def R ⟨a, σ⟩))
   rw [hsub, semilinearEquivSemidirect_symm_semilinearAddAut]
@@ -588,29 +588,29 @@ $E^{\langle \sigma \rangle}$ onto `PaperLib.SemilinearGroup.fixedSubmodule` $K\ 
 noncomputable def fixedFieldLinearEquivFixedSubmodule {a : Eˣ} {σ : Gal(E/K)} {v₀ : E}
     (hv₀ : v₀ ≠ 0) (hfix : v₀ ∈ fixedSubmodule K a σ) :
     IntermediateField.fixedField (Subgroup.zpowers σ) ≃ₗ[K] fixedSubmodule K a σ where
-  toFun x := ⟨v₀ * x.1, by
+  toFun x := ⟨v₀ * x.val, by
     rw [mem_fixedSubmodule_iff, map_mul]
-    have hx : σ x.1 = x.1 :=
-      (IntermediateField.mem_fixedField_iff (Subgroup.zpowers σ) x.1).mp x.2 σ
+    have hx : σ x.val = x.val :=
+      (IntermediateField.mem_fixedField_iff (Subgroup.zpowers σ) x.val).mp x.property σ
         (Subgroup.mem_zpowers σ)
     have hv : (a : E) * σ v₀ = v₀ := hfix
     rw [hx, ← mul_assoc, hv]⟩
-  invFun y := ⟨v₀⁻¹ * y.1, by
+  invFun y := ⟨v₀⁻¹ * y.val, by
     rw [IntermediateField.mem_fixedField_iff]
     intro τ hτ
-    have hσ : σ ∈ MulAction.stabilizer Gal(E/K) (v₀⁻¹ * y.1) := by
+    have hσ : σ ∈ MulAction.stabilizer Gal(E/K) (v₀⁻¹ * y.val) := by
       rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_mul, map_inv₀]
-      have hy : (a : E) * σ y.1 = y.1 := y.2
+      have hy : (a : E) * σ y.val = y.val := y.property
       have hv : (a : E) * σ v₀ = v₀ := hfix
       have hσv₀ : σ v₀ ≠ 0 := (map_ne_zero σ).mpr hv₀
       have ha : (a : E) = v₀ * (σ v₀)⁻¹ := (eq_mul_inv_iff_mul_eq₀ hσv₀).mpr hv
-      calc (σ v₀)⁻¹ * σ y.1 = v₀⁻¹ * (v₀ * (σ v₀)⁻¹ * σ y.1) := by
+      calc (σ v₀)⁻¹ * σ y.val = v₀⁻¹ * (v₀ * (σ v₀)⁻¹ * σ y.val) := by
             rw [← mul_assoc, ← mul_assoc, inv_mul_cancel₀ hv₀, one_mul]
-        _ = v₀⁻¹ * y.1 := by rw [← ha, hy]
+        _ = v₀⁻¹ * y.val := by rw [← ha, hy]
     exact Subgroup.zpowers_le.mpr hσ hτ⟩
-  left_inv x := Subtype.ext (inv_mul_cancel_left₀ hv₀ x.1)
-  right_inv y := Subtype.ext (mul_inv_cancel_left₀ hv₀ y.1)
-  map_add' x y := Subtype.ext (mul_add v₀ x.1 y.1)
+  left_inv x := Subtype.ext (inv_mul_cancel_left₀ hv₀ x.val)
+  right_inv y := Subtype.ext (mul_inv_cancel_left₀ hv₀ y.val)
+  map_add' x y := Subtype.ext (mul_add v₀ x.val y.val)
   map_smul' c x := Subtype.ext (by simp [Algebra.smul_def, mul_left_comm])
 
 /-- Definitional underlying function of
@@ -618,7 +618,7 @@ noncomputable def fixedFieldLinearEquivFixedSubmodule {a : Eˣ} {σ : Gal(E/K)} 
 lemma fixedFieldLinearEquivFixedSubmodule_def {a : Eˣ} {σ : Gal(E/K)} {v₀ : E}
     (hv₀ : v₀ ≠ 0) (hfix : v₀ ∈ fixedSubmodule K a σ) :
     (fun x : IntermediateField.fixedField (Subgroup.zpowers σ) ↦
-      (fixedFieldLinearEquivFixedSubmodule K hv₀ hfix x : E)) = fun x ↦ v₀ * x.1 := by
+      (fixedFieldLinearEquivFixedSubmodule K hv₀ hfix x : E)) = fun x ↦ v₀ * x.val := by
   rfl
 
 /-- Coercing `PaperLib.SemilinearGroup.fixedFieldLinearEquivFixedSubmodule` applied to $x$ into $E$
@@ -626,7 +626,7 @@ yields $v_0 \cdot x$. -/
 @[simp, grind =] theorem coe_fixedFieldLinearEquivFixedSubmodule_apply {a : Eˣ} {σ : Gal(E/K)}
     {v₀ : E} (hv₀ : v₀ ≠ 0) (hfix : v₀ ∈ fixedSubmodule K a σ)
     (x : IntermediateField.fixedField (Subgroup.zpowers σ)) :
-    (fixedFieldLinearEquivFixedSubmodule K hv₀ hfix x : E) = v₀ * x.1 := by
+    (fixedFieldLinearEquivFixedSubmodule K hv₀ hfix x : E) = v₀ * x.val := by
   rfl
 
 /-- Coercing the inverse of `PaperLib.SemilinearGroup.fixedFieldLinearEquivFixedSubmodule` applied
@@ -634,7 +634,7 @@ to $y$ into $E$ yields $v_0^{-1} \cdot y$. -/
 @[simp, grind =] theorem coe_fixedFieldLinearEquivFixedSubmodule_symm_apply {a : Eˣ} {σ : Gal(E/K)}
     {v₀ : E} (hv₀ : v₀ ≠ 0) (hfix : v₀ ∈ fixedSubmodule K a σ)
     (y : fixedSubmodule K a σ) :
-    ((fixedFieldLinearEquivFixedSubmodule K hv₀ hfix).symm y : E) = v₀⁻¹ * y.1 := by
+    ((fixedFieldLinearEquivFixedSubmodule K hv₀ hfix).symm y : E) = v₀⁻¹ * y.val := by
   rfl
 
 end SemilinearAlgLinearEquivAndFixedSubmodule
@@ -794,10 +794,10 @@ theorem natCard_conj_orbit_le_of_comm_ker {G C : Type*} [Group G] [Group C] [Fin
     {y : G} (hcomm : ∀ s ∈ S, s * y = y * s) :
     Nat.card {x : G | ∃ h ∈ H, h * y * h⁻¹ = x} ≤ Nat.card C := by
   refine Nat.card_le_card_of_injective
-    (fun z : {x : G | ∃ h ∈ H, h * y * h⁻¹ = x} ↦ π ⟨z.2.choose, z.2.choose_spec.1⟩)
+    (fun z : {x : G | ∃ h ∈ H, h * y * h⁻¹ = x} ↦ π ⟨z.property.choose, z.property.choose_spec.1⟩)
     (fun z₁ z₂ hπ ↦ Subtype.ext ?_)
-  have h1 := z₁.2.choose_spec.2
-  have h2 := z₂.2.choose_spec.2
+  have h1 := z₁.property.choose_spec.2
+  have h2 := z₂.property.choose_spec.2
   rw [← h1, ← h2]
   exact conj_eq_of_apply_eq_of_comm_ker π hker hcomm hπ
 

@@ -92,6 +92,12 @@ lengths `L : ℕ → Ω → ℕ`, real-valued cycle rewards `R : ℕ → Ω → 
   `ProbabilityTheory.one_sub_integral_pow_zero_eq_zero`,
   `ProbabilityTheory.not_summable_discountedRenewalTerm_at_one`,
   `ProbabilityTheory.not_summable_discountedRenewalTerm_zero_length`
+
+## References
+
+* Paulo da Costa, Peter Verleijsdonk, Simon Voorberg, Alp Akcay, Stella Kapodistria, et al.,
+  *Policies for the Dynamic Traveling Maintainer Problem with Alerts*, arXiv:2105.15119 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -911,7 +917,7 @@ theorem integral_pow_succ_geometricMeasure {p : unitInterval} (hp0 : 0 < (p : �
     (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
     ∫ n : ℕ, γ ^ (n + 1) ∂(geometricMeasure p) = (p : ℝ) * γ / (1 - (1 - (p : ℝ)) * γ) := by
   have hp_ne : p ≠ 0 := fun h ↦ by simp [h] at hp0
-  have hp_le : (p : ℝ) ≤ 1 := p.2.2
+  have hp_le : (p : ℝ) ≤ 1 := p.property.2
   have h1p0 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 hp_le
   have h1p1 : 1 - (p : ℝ) < 1 := sub_lt_self 1 hp0
   have hr0 : 0 ≤ (1 - (p : ℝ)) * γ := mul_nonneg h1p0 hγ0

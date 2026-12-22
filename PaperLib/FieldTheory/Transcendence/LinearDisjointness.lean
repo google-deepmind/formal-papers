@@ -3,6 +3,8 @@ module
 public import Mathlib.FieldTheory.LinearDisjoint
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 
+import Mathlib.RingTheory.MvPolynomial.Tower
+
 /-!
 # Transcendental Field Intersections, Linear Disjointness, and Finiteness Descent
 
@@ -96,7 +98,7 @@ theorem exists_common_mvPolynomial_denom_of_mem_adjoin_range {κ : Type*}
       MvPolynomial.aeval X Q ≠ 0 ∧
         ∀ j ∈ s, (c j : Ω) * MvPolynomial.aeval X Q = MvPolynomial.aeval X (P j) := by
   classical
-  choose P₀ Q₀ hQ₀ hPQ₀ using fun j ↦ exists_mvPolynomial_div_of_mem_adjoin_range (c j).2
+  choose P₀ Q₀ hQ₀ hPQ₀ using fun j ↦ exists_mvPolynomial_div_of_mem_adjoin_range (c j).property
   refine ⟨∏ i ∈ s, Q₀ i, fun j ↦ P₀ j * ∏ i ∈ s.erase j, Q₀ i, ?_, fun j hj ↦ ?_⟩
   · rw [map_prod]
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hQ₀ i
@@ -251,7 +253,7 @@ theorem finiteDimensional_of_adjoin_algebraicIndependent
   let L_X := adjoin K_X (L : Set Ω)
   let b := Module.Basis.ofVectorSpace K L
   have hb : LinearIndependent K_X (fun i : Module.Basis.ofVectorSpaceIndex K L ↦
-      (⟨(b i : Ω), subset_adjoin K_X (L : Set Ω) (b i).2⟩ : L_X)) := by
+      (⟨(b i : Ω), subset_adjoin K_X (L : Set Ω) (b i).property⟩ : L_X)) := by
     have h_omega := linearIndependent_adjoin_of_algebraicIndependent L hX b.linearIndependent
     exact LinearIndependent.of_comp L_X.val.toLinearMap h_omega
   have : Finite (Module.Basis.ofVectorSpaceIndex K L) := hb.finite_of_isNoetherian
@@ -287,7 +289,7 @@ theorem finiteDimensional_of_le_of_algebraicIndependent
   let E_rel : IntermediateField ↥((adjoin K₁ (Set.range Z)).restrictScalars K) Ω :=
     extendScalars hMN
   have hb : LinearIndependent ↥((adjoin K₁ (Set.range Z)).restrictScalars K)
-      (fun i ↦ (⟨(b i : Ω), hLN (b i).2⟩ : E_rel)) :=
+      (fun i ↦ (⟨(b i : Ω), hLN (b i).property⟩ : E_rel)) :=
     LinearIndependent.of_comp E_rel.val.toLinearMap h_omega
   have : Finite (Module.Basis.ofVectorSpaceIndex K₁ L') := hb.finite_of_isNoetherian
   exact Module.Finite.of_basis b
@@ -332,7 +334,7 @@ theorem inf_sup_adjoin_range_eq_of_algebraicIndependent
       exact hz.2
     have hz_bot : z ∈ (⊥ : IntermediateField K Ω) := h_bot ▸ ⟨hz.1, hz_adjoin⟩
     obtain ⟨c, rfl⟩ := mem_bot.mp hz_bot
-    exact c.2
+    exact c.property
   · exact le_inf hKN le_sup_left
 
 end RelativeTranscendentalIntersection

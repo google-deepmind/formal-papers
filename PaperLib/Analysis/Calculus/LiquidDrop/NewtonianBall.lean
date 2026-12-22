@@ -5,7 +5,8 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.BoundedVariation.Ball
-import TauCeti.Analysis.BoundedVariation.Isoperimetric
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 import TauCeti.Geometry.Euclidean.Volume.Polar
@@ -62,6 +63,11 @@ Three-dimensional potential-theoretic and geometric foundations for Gamow's liqu
   `PaperLib.LiquidDrop.mul_volume_le_liquidDropEnergy_fin_three`: 3D screening, cubic interpolation,
   and
   uniform linear energy lower bound.
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

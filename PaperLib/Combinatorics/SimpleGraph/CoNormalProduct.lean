@@ -76,6 +76,9 @@ power `G.coNormalPow m` on `Fin m → V`, two tuples `u, v` are adjacent if and 
   CRC Press, Boca Raton, FL, 2011, `doi:10.1201/b10959`.
 * Andries E. Brouwer and Willem H. Haemers, *Spectra of Graphs*, Universitext, Springer,
   New York, 2011, `doi:10.1007/978-1-4614-1939-6`.
+* Anushko Chattopadhyay, Ambuj, Rakesh Das, Smritikana Patra, Chitrak Roychowdhury, et al.,
+  *Conclusive Identification Via Noisy Classical Channel: Superactivation and Quantum
+  Advantage*, arXiv:2604.00089 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -562,50 +565,50 @@ theorem le_orthogonalRank_of_isNClique [Fintype V] {G : _root_.SimpleGraph V}
   let d := G.orthogonalRank
   obtain ⟨f, hf0, hforth⟩ := (hasOrthogonalRep_def G d).mp G.hasOrthogonalRep_orthogonalRank
   -- Step 1: Show `(f u)_{u ∈ s}` is linearly independent over `ℂ` by taking inner products.
-  have hli : LinearIndependent ℂ (fun u : s ↦ f u.1) := by
+  have hli : LinearIndependent ℂ (fun u : s ↦ f u.val) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc w
-    have hzero : ∑ j : Fin d, star (f w.1 j) * (∑ u : s, c u • f u.1) j = 0 := by
+    have hzero : ∑ j : Fin d, star (f w.val j) * (∑ u : s, c u • f u.val) j = 0 := by
       rw [hc]; simp
     have hswap :
-        ∑ j : Fin d, star (f w.1 j) * (∑ u : s, c u • f u.1) j =
-          ∑ u : s, c u * (∑ j : Fin d, star (f w.1 j) * f u.1 j) := by
-      calc ∑ j : Fin d, star (f w.1 j) * (∑ u : s, c u • f u.1) j
-          = ∑ j : Fin d, ∑ u : s, c u * (star (f w.1 j) * f u.1 j) := by
+        ∑ j : Fin d, star (f w.val j) * (∑ u : s, c u • f u.val) j =
+          ∑ u : s, c u * (∑ j : Fin d, star (f w.val j) * f u.val j) := by
+      calc ∑ j : Fin d, star (f w.val j) * (∑ u : s, c u • f u.val) j
+          = ∑ j : Fin d, ∑ u : s, c u * (star (f w.val j) * f u.val j) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [Finset.sum_apply, Finset.mul_sum]
             refine Finset.sum_congr rfl fun u _ ↦ ?_
             simp only [Pi.smul_apply, smul_eq_mul]
             ring
-        _ = ∑ u : s, ∑ j : Fin d, c u * (star (f w.1 j) * f u.1 j) := Finset.sum_comm
-        _ = ∑ u : s, c u * (∑ j : Fin d, star (f w.1 j) * f u.1 j) := by
+        _ = ∑ u : s, ∑ j : Fin d, c u * (star (f w.val j) * f u.val j) := Finset.sum_comm
+        _ = ∑ u : s, c u * (∑ j : Fin d, star (f w.val j) * f u.val j) := by
             refine Finset.sum_congr rfl fun u _ ↦ ?_
             rw [← Finset.mul_sum]
     have hsingle :
-        ∑ u : s, c u * (∑ j : Fin d, star (f w.1 j) * f u.1 j) =
-          c w * (∑ j : Fin d, star (f w.1 j) * f w.1 j) := by
+        ∑ u : s, c u * (∑ j : Fin d, star (f w.val j) * f u.val j) =
+          c w * (∑ j : Fin d, star (f w.val j) * f w.val j) := by
       refine Finset.sum_eq_single w (fun u _ huw ↦ ?_) (fun h ↦ absurd (Finset.mem_univ w) h)
-      have hne : w.1 ≠ u.1 := fun heq ↦ huw (Subtype.ext heq.symm)
-      rw [hforth w.1 u.1 (hs.1 w.2 u.2 hne), mul_zero]
-    have hprod : c w * (∑ j : Fin d, star (f w.1 j) * f w.1 j) = 0 := by
+      have hne : w.val ≠ u.val := fun heq ↦ huw (Subtype.ext heq.symm)
+      rw [hforth w.val u.val (hs.isClique w.property u.property hne), mul_zero]
+    have hprod : c w * (∑ j : Fin d, star (f w.val j) * f w.val j) = 0 := by
       rw [← hsingle, ← hswap, hzero]
-    have hnorm_ne : ∑ j : Fin d, star (f w.1 j) * f w.1 j ≠ 0 := by
-      obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin d, f w.1 j₀ ≠ 0 := Function.ne_iff.mp (hf0 w.1)
-      have hpos : 0 < ∑ j : Fin d, Complex.normSq (f w.1 j) :=
+    have hnorm_ne : ∑ j : Fin d, star (f w.val j) * f w.val j ≠ 0 := by
+      obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin d, f w.val j₀ ≠ 0 := Function.ne_iff.mp (hf0 w.val)
+      have hpos : 0 < ∑ j : Fin d, Complex.normSq (f w.val j) :=
         lt_of_lt_of_le (Complex.normSq_pos.mpr hj₀)
-          (Finset.single_le_sum (fun j _ ↦ Complex.normSq_nonneg (f w.1 j)) (Finset.mem_univ j₀))
+          (Finset.single_le_sum (fun j _ ↦ Complex.normSq_nonneg (f w.val j)) (Finset.mem_univ j₀))
       have hcast :
-          ∑ j : Fin d, star (f w.1 j) * f w.1 j =
-            ((∑ j : Fin d, Complex.normSq (f w.1 j) : ℝ) : ℂ) := by
+          ∑ j : Fin d, star (f w.val j) * f w.val j =
+            ((∑ j : Fin d, Complex.normSq (f w.val j) : ℝ) : ℂ) := by
         rw [Complex.ofReal_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simpa [mul_comm] using Complex.mul_conj (f w.1 j)
+        simpa [mul_comm] using Complex.mul_conj (f w.val j)
       rw [hcast]
       exact Complex.ofReal_ne_zero.mpr (ne_of_gt hpos)
     exact (mul_eq_zero.mp hprod).resolve_right hnorm_ne
   -- Step 2: Compare `|s| = k` against `finrank ℂ (Fin d → ℂ) = d`.
   have hcard : Fintype.card s ≤ Module.finrank ℂ (Fin d → ℂ) := hli.fintype_card_le_finrank
-  rw [Fintype.card_coe, hs.2, Module.finrank_fin_fun] at hcard
+  rw [Fintype.card_coe, hs.card_eq, Module.finrank_fin_fun] at hcard
   exact hcard
 
 /-- The clique number is a lower bound on the complex orthogonal rank: $\omega(G) \le \xi(G)$. -/

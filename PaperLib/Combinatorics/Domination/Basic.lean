@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.ErdosHajnal.KleitmanWinston
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
 
 import Mathlib.Algebra.Polynomial.BigOperators
 
@@ -18,10 +17,9 @@ Hosoya and Merrifield–Simmons indices on canonical Mathlib `SimpleGraph` carri
   `SimpleGraph.finsetNeighborFinset`, `SimpleGraph.finsetClosedNeighborFinset`,
   `SimpleGraph.setClosedNeighborSet_eq_biUnion_closedNeighborSet`,
   `SimpleGraph.finsetClosedNeighborFinset_eq_biUnion_closedNeighborFinset`.
-- **Domination** (building on `SimpleGraph.IsDominatingSet`, `SimpleGraph.isDominatingSet_iff`,
-  `SimpleGraph.isDominatingSet_univ`, and `SimpleGraph.IsDominatingSet.mono` from
-  `CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet`):
-  `SimpleGraph.isDominatingSet_empty_iff`,
+- **Domination**: `SimpleGraph.IsDominatingSet`, `SimpleGraph.isDominatingSet_iff`,
+  `SimpleGraph.isDominatingSet_univ`, `SimpleGraph.IsDominatingSet.mono`,
+  `SimpleGraph.IsDominatingSet.nonempty`, `SimpleGraph.isDominatingSet_empty_iff`,
   `SimpleGraph.isDominatingSet_iff_setClosedNeighborSet_eq_univ`,
   `SimpleGraph.isDominatingSet_coe_iff_finsetClosedNeighborFinset_eq_univ`,
   `SimpleGraph.IsDominatingSet.of_le`, `SimpleGraph.Iso.isDominatingSet_image_iff`,
@@ -51,7 +49,7 @@ Hosoya and Merrifield–Simmons indices on canonical Mathlib `SimpleGraph` carri
   `SimpleGraph.eval_one_independencePolynomial`, `SimpleGraph.Iso.merrifieldSimmonsIndex_eq`.
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -62,6 +60,7 @@ section Neighborhoods
 variable {V W : Type*}
 
 /-- The closed neighborhood $N[v] = N(v) \cup \{v\}$ of a vertex `v` in `G`. -/
+@[expose]
 def closedNeighborSet (G : SimpleGraph V) (v : V) : Set V := insert v (G.neighborSet v)
 
 lemma closedNeighborSet_def (G : SimpleGraph V) (v : V) :
@@ -101,6 +100,7 @@ lemma Iso.image_closedNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G
     · exact ⟨e.symm w, Or.inr (e.map_adj_iff.mp (by simpa using hadj)), e.apply_symm_apply w⟩
 
 /-- The closed neighborhood $N[v]$ of a vertex `v` as a `Finset V`. -/
+@[expose]
 noncomputable def closedNeighborFinset [Fintype V] [DecidableEq V] (G : SimpleGraph V) (v : V) :
     Finset V := by classical exact insert v (G.neighborFinset v)
 
@@ -130,6 +130,7 @@ lemma closedNeighborFinset_top [Fintype V] [DecidableEq V] (v : V) :
   ext w; by_cases h : w = v <;> simp [h, Ne.symm]
 
 /-- The open neighborhood $N(S) = \bigcup_{v \in S} N(v)$ of a vertex set `S`. -/
+@[expose]
 def setNeighborSet (G : SimpleGraph V) (S : Set V) : Set V := ⋃ v ∈ S, G.neighborSet v
 
 lemma setNeighborSet_def (G : SimpleGraph V) (S : Set V) :
@@ -147,6 +148,7 @@ lemma setNeighborSet_singleton (G : SimpleGraph V) (v : V) :
     G.setNeighborSet {v} = G.neighborSet v := by ext; simp
 
 /-- The closed neighborhood $N[S] = N(S) \cup S$ of a vertex set `S`. -/
+@[expose]
 def setClosedNeighborSet (G : SimpleGraph V) (S : Set V) : Set V := G.setNeighborSet S ∪ S
 
 lemma setClosedNeighborSet_def (G : SimpleGraph V) (S : Set V) :
@@ -172,6 +174,7 @@ theorem setClosedNeighborSet_eq_biUnion_closedNeighborSet (G : SimpleGraph V) (S
     fun ⟨v, hv, h⟩ ↦ h.elim (fun h ↦ Or.inl (h ▸ hv)) fun hadj ↦ Or.inr ⟨v, hv, hadj⟩⟩
 
 /-- The open neighborhood $N(S)$ of a vertex finset `S` as a `Finset V`. -/
+@[expose]
 noncomputable def finsetNeighborFinset [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (S : Finset V) : Finset V := by classical exact S.biUnion fun v ↦ G.neighborFinset v
 
@@ -197,6 +200,7 @@ lemma finsetNeighborFinset_singleton [Fintype V] [DecidableEq V] (G : SimpleGrap
     [Fintype (G.neighborSet v)] : G.finsetNeighborFinset {v} = G.neighborFinset v := by ext; simp
 
 /-- The closed neighborhood $N[S] = N(S) \cup S$ of a vertex finset `S` as a `Finset V`. -/
+@[expose]
 noncomputable def finsetClosedNeighborFinset [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (S : Finset V) : Finset V := G.finsetNeighborFinset S ∪ S
 
@@ -237,7 +241,38 @@ section Domination
 
 variable {V W : Type*}
 
-attribute [simp] isDominatingSet_univ
+/-- A set `S` of vertices **dominates** `G` when every vertex lies in `S` or is adjacent to a
+vertex of `S`. -/
+@[expose]
+def IsDominatingSet (G : SimpleGraph V) (S : Set V) : Prop :=
+  ∀ v, v ∈ S ∨ ∃ s ∈ S, G.Adj v s
+
+theorem isDominatingSet_iff {G : SimpleGraph V} {S : Set V} :
+    G.IsDominatingSet S ↔ ∀ v, v ∈ S ∨ ∃ s ∈ S, G.Adj v s :=
+  Iff.rfl
+
+instance {G : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (S : Finset V) :
+    Decidable (G.IsDominatingSet (S : Set V)) :=
+  decidable_of_iff (∀ v, v ∈ S ∨ ∃ s ∈ S, G.Adj v s) (by
+    simp only [isDominatingSet_iff, Finset.mem_coe])
+
+/-- The set of all vertices dominates every graph. -/
+@[simp]
+theorem isDominatingSet_univ (G : SimpleGraph V) : G.IsDominatingSet Set.univ :=
+  fun v ↦ Or.inl (Set.mem_univ v)
+
+/-- A superset of a dominating set is dominating. -/
+theorem IsDominatingSet.mono {G : SimpleGraph V} {S T : Set V} (h : G.IsDominatingSet S)
+    (hST : S ⊆ T) : G.IsDominatingSet T :=
+  fun v ↦ (h v).imp (fun hv ↦ hST hv) fun ⟨s, hs, hvs⟩ ↦ ⟨s, hST hs, hvs⟩
+
+/-- A dominating set of a graph with a vertex is nonempty. -/
+theorem IsDominatingSet.nonempty {G : SimpleGraph V} {S : Set V} [Nonempty V]
+    (h : G.IsDominatingSet S) : S.Nonempty := by
+  obtain ⟨v⟩ := ‹Nonempty V›
+  rcases h v with hv | ⟨s, hs, -⟩
+  · exact ⟨v, hv⟩
+  · exact ⟨s, hs⟩
 
 @[simp]
 lemma isDominatingSet_empty_iff (G : SimpleGraph V) : G.IsDominatingSet ∅ ↔ IsEmpty V := by
@@ -286,6 +321,7 @@ theorem exists_not_isDominatingSet_nontrivial [Nontrivial V] (G : SimpleGraph V)
 /-- The **domination number** $\gamma(G)$ of a finite graph `G`: the minimum cardinality of a
 dominating set in `G`. Because `Finset.univ` always dominates, the infimum is over a nonempty set
 of natural numbers. -/
+@[expose]
 noncomputable def dominationNumber [Fintype V] (G : SimpleGraph V) : ℕ :=
   sInf {k | k ≤ Fintype.card V ∧ ∃ S : Finset V, G.IsDominatingSet (S : Set V) ∧ S.card = k}
 
@@ -353,6 +389,7 @@ private lemma sum_X_pow_card_eq_sum_range {α : Type*} [Fintype α] (ℱ : Finse
     Finset.sum_const, nsmul_eq_mul, ← Polynomial.C_eq_natCast]
 
 /-- The finset of all dominating subsets of a finite graph `G`. -/
+@[expose]
 noncomputable def dominatingFinsets [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by
   classical exact Finset.univ.filter fun S : Finset V ↦ G.IsDominatingSet (S : Set V)
 
@@ -364,6 +401,7 @@ lemma univ_mem_dominatingFinsets [Fintype V] (G : SimpleGraph V) :
     Finset.univ ∈ G.dominatingFinsets := by simp
 
 /-- The family $\mathcal{D}(G, i)$ of dominating sets of cardinality `i` in `G`. -/
+@[expose]
 noncomputable def dominatingSetsOfCard [Fintype V] (G : SimpleGraph V) (i : ℕ) :
     Finset (Finset V) := by
   classical exact G.dominatingFinsets.filter fun S ↦ S.card = i
@@ -374,6 +412,7 @@ lemma mem_dominatingSetsOfCard [Fintype V] (G : SimpleGraph V) (i : ℕ) (S : Fi
   classical simp [dominatingSetsOfCard]
 
 /-- The number $d(G, i) = |\mathcal{D}(G, i)|$ of dominating sets of cardinality `i` in `G`. -/
+@[expose]
 noncomputable def dominationCount [Fintype V] (G : SimpleGraph V) (i : ℕ) : ℕ :=
   (G.dominatingSetsOfCard i).card
 
@@ -409,6 +448,7 @@ lemma dominationCount_zero_of_isEmpty [Fintype V] [IsEmpty V] (G : SimpleGraph V
     G.dominationCount 0 = 1 := by simpa [Fintype.card_eq_zero] using G.dominationCount_card_univ
 
 /-- The **domination polynomial** $D(G, x) = \sum_{i = \gamma(G)}^{|V(G)|} d(G, i) x^i$. -/
+@[expose]
 noncomputable def dominationPolynomial [Fintype V] (G : SimpleGraph V) : Polynomial ℤ :=
   ∑ i ∈ Finset.Icc G.dominationNumber (Fintype.card V),
     Polynomial.C (G.dominationCount i : ℤ) * Polynomial.X ^ i
@@ -466,29 +506,29 @@ lemma dominationPolynomial_bot_unit : (⊥ : SimpleGraph Unit).dominationPolynom
   dominationPolynomial_of_unique ⊥
 
 /-- Graph isomorphism induces an equivalence of dominating finsets. -/
-@[simps!]
+@[expose, simps!]
 def Iso.dominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : G.dominatingFinsets ≃ H.dominatingFinsets where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    simpa [Finset.coe_map] using (e.isDominatingSet_image_iff (S.1 : Set V)).mpr
-      ((G.mem_dominatingFinsets S.1).mp S.2)⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    simpa [Finset.coe_map] using (e.symm.isDominatingSet_image_iff (T.1 : Set W)).mpr
-      ((H.mem_dominatingFinsets T.1).mp T.2)⟩
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    simpa [Finset.coe_map] using (e.isDominatingSet_image_iff (S.val : Set V)).mpr
+      ((G.mem_dominatingFinsets S.val).mp S.property)⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    simpa [Finset.coe_map] using (e.symm.isDominatingSet_image_iff (T.val : Set W)).mpr
+      ((H.mem_dominatingFinsets T.val).mp T.property)⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
 /-- Graph isomorphism induces an equivalence of cardinality-`i` dominating finsets. -/
-@[simps!]
+@[expose, simps!]
 def Iso.dominatingSetsOfCardEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (i : ℕ) :
     G.dominatingSetsOfCard i ≃ H.dominatingSetsOfCard i where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    have hS := (G.mem_dominatingSetsOfCard i S.1).mp S.2
-    simpa [Finset.coe_map, hS.2] using (e.isDominatingSet_image_iff (S.1 : Set V)).mpr hS.1⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    have hT := (H.mem_dominatingSetsOfCard i T.1).mp T.2
-    simpa [Finset.coe_map, hT.2] using (e.symm.isDominatingSet_image_iff (T.1 : Set W)).mpr hT.1⟩
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    have hS := (G.mem_dominatingSetsOfCard i S.val).mp S.property
+    simpa [Finset.coe_map, hS.2] using (e.isDominatingSet_image_iff (S.val : Set V)).mpr hS.1⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    have hT := (H.mem_dominatingSetsOfCard i T.val).mp T.property
+    simpa [Finset.coe_map, hT.2] using (e.symm.isDominatingSet_image_iff (T.val : Set W)).mpr hT.1⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -513,6 +553,7 @@ variable {V W : Type*}
 
 /-- A set of unordered vertex pairs `M : Set (Sym2 V)` is a **matching set** in `G` if every
 element of `M` is an edge of `G` and any two distinct edges in `M` are vertex-disjoint. -/
+@[expose]
 def IsMatchingSet (G : SimpleGraph V) (M : Set (Sym2 V)) : Prop :=
   M ⊆ G.edgeSet ∧ M.Pairwise fun e₁ e₂ ↦ Disjoint (e₁ : Set V) (e₂ : Set V)
 
@@ -538,8 +579,8 @@ private lemma isMatchingSet_image_imp {G : SimpleGraph V} {H : SimpleGraph W} (e
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
   have hd := Set.disjoint_left.mp (hM.2 hx hy fun h ↦ hxy (congrArg (Sym2.map e) h))
   rw [Set.disjoint_left]; intro w hwx hwy
-  induction x with | h a b =>
-  induction y with | h c d =>
+  induction x with | mk a b =>
+  induction y with | mk c d =>
   simp only [Sym2.map_mk, SetLike.mem_coe, Sym2.mem_iff] at hwx hwy
   rcases hwx with rfl | rfl
   · rcases hwy with h | h <;> exact hd (by simp) (by simp [e.injective h] : a ∈ _)
@@ -564,6 +605,7 @@ theorem exists_not_isMatchingSet_nontrivial [Nontrivial V] (G : SimpleGraph V) :
   obtain ⟨u, _, _⟩ := exists_pair_ne V; exact ⟨{s(u, u)}, by simp⟩
 
 /-- The finset of all matchings (as edge finsets) of a finite graph `G`. -/
+@[expose]
 noncomputable def matchingFinsets [Fintype V] (G : SimpleGraph V) : Finset (Finset (Sym2 V)) := by
   classical exact Finset.univ.filter fun M : Finset (Sym2 V) ↦ G.IsMatchingSet (M : Set (Sym2 V))
 
@@ -575,19 +617,20 @@ lemma mem_matchingFinsets [Fintype V] (G : SimpleGraph V) (M : Finset (Sym2 V)) 
 lemma empty_mem_matchingFinsets [Fintype V] (G : SimpleGraph V) : ∅ ∈ G.matchingFinsets := by simp
 
 /-- Graph isomorphism induces an equivalence of matching finsets. -/
-@[simps!]
+@[expose, simps!]
 def Iso.matchingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : G.matchingFinsets ≃ H.matchingFinsets where
-  toFun M := ⟨M.1.map e.toEquiv.toEmbedding.sym2Map, by
-    simpa [Finset.coe_map] using (e.isMatchingSet_image_iff (M.1 : Set (Sym2 V))).mpr
-      ((G.mem_matchingFinsets M.1).mp M.2)⟩
-  invFun N := ⟨N.1.map e.symm.toEquiv.toEmbedding.sym2Map, by
-    simpa [Finset.coe_map] using (e.symm.isMatchingSet_image_iff (N.1 : Set (Sym2 W))).mpr
-      ((H.mem_matchingFinsets N.1).mp N.2)⟩
+  toFun M := ⟨M.val.map e.toEquiv.toEmbedding.sym2Map, by
+    simpa [Finset.coe_map] using (e.isMatchingSet_image_iff (M.val : Set (Sym2 V))).mpr
+      ((G.mem_matchingFinsets M.val).mp M.property)⟩
+  invFun N := ⟨N.val.map e.symm.toEquiv.toEmbedding.sym2Map, by
+    simpa [Finset.coe_map] using (e.symm.isMatchingSet_image_iff (N.val : Set (Sym2 W))).mpr
+      ((H.mem_matchingFinsets N.val).mp N.property)⟩
   left_inv M := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp [Sym2.map_map]
   right_inv N := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp [Sym2.map_map]
 
 /-- The **Hosoya index** $Z(G)$ of a finite graph `G`: the total number of matchings in `G`. -/
+@[expose]
 noncomputable def hosoyaIndex [Fintype V] (G : SimpleGraph V) : ℕ := G.matchingFinsets.card
 
 lemma hosoyaIndex_def [Fintype V] (G : SimpleGraph V) :
@@ -602,6 +645,7 @@ lemma Iso.hosoyaIndex_eq [Fintype V] [Fintype W] {G : SimpleGraph V} {H : Simple
   exact Fintype.card_congr e.matchingFinsetsEquiv
 
 /-- The **matching generating polynomial** $\sum_{M} x^{|M|}$ of a finite graph `G`. -/
+@[expose]
 noncomputable def matchingGeneratingPolynomial [Fintype V] (G : SimpleGraph V) : Polynomial ℤ :=
   ∑ M ∈ G.matchingFinsets, Polynomial.X ^ M.card
 
@@ -622,6 +666,7 @@ lemma Iso.matchingGeneratingPolynomial_eq [Fintype V] [Fintype W] {G : SimpleGra
     dsimp [Iso.matchingFinsetsEquiv]; rw [Finset.card_map]
 
 /-- The finset of all independent vertex subsets of a finite graph `G`. -/
+@[expose]
 noncomputable def indepFinsets [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by
   classical exact Finset.univ.filter fun I : Finset V ↦ G.IsIndepSet (I : Set V)
 
@@ -634,6 +679,7 @@ lemma empty_mem_indepFinsets [Fintype V] (G : SimpleGraph V) : ∅ ∈ G.indepFi
 
 /-- The **Merrifield–Simmons index** $i(G)$ of a finite graph `G`: the total number of
 independent sets in `G`. -/
+@[expose]
 noncomputable def merrifieldSimmonsIndex [Fintype V] (G : SimpleGraph V) : ℕ := G.indepFinsets.card
 
 lemma merrifieldSimmonsIndex_def [Fintype V] (G : SimpleGraph V) :
@@ -643,6 +689,7 @@ lemma one_le_merrifieldSimmonsIndex [Fintype V] (G : SimpleGraph V) :
     1 ≤ G.merrifieldSimmonsIndex := Finset.card_pos.mpr ⟨∅, by simp⟩
 
 /-- The **independence polynomial** $\sum_{I} x^{|I|}$ of a finite graph `G`. -/
+@[expose]
 noncomputable def independencePolynomial [Fintype V] (G : SimpleGraph V) : Polynomial ℤ :=
   ∑ I ∈ G.indepFinsets, Polynomial.X ^ I.card
 
@@ -720,7 +767,7 @@ theorem hosoyaIndex_top_fin_two : (⊤ : SimpleGraph (Fin 2)).hosoyaIndex = 2 :=
     ext M
     simp only [mem_matchingFinsets, isMatchingSet_iff, Finset.mem_insert, Finset.mem_singleton]
     refine ⟨fun ⟨hsub, _⟩ ↦ Finset.subset_singleton_iff.mp fun e he ↦ by
-      induction e with | h a b =>
+      induction e with | mk a b =>
       have hadj : (⊤ : SimpleGraph (Fin 2)).Adj a b := by simpa using hsub (Finset.mem_coe.mpr he)
       fin_cases a <;> fin_cases b <;> simp_all, fun h ↦ ?_⟩
     rcases h with rfl | rfl <;> simp

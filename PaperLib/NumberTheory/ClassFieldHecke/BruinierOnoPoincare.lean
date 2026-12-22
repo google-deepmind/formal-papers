@@ -553,11 +553,11 @@ public theorem summable_bot_row_inv_normSq_sq_of_inj {ι : Type*} (γ : ι → S
   refine (hpair.comp_injective hinj).congr fun i ↦ ?_
   have hne : ¬(γ i 1 0 = 0 ∧ γ i 1 1 = 0) := by
     intro ⟨h10, h11⟩
-    have hdet : (γ i).1 0 0 * (γ i).1 1 1 - (γ i).1 0 1 * (γ i).1 1 0 = 1 := by
-      have h := (γ i).2
+    have hdet : (γ i).val 0 0 * (γ i).val 1 1 - (γ i).val 0 1 * (γ i).val 1 0 = 1 := by
+      have h := (γ i).property
       rwa [Matrix.det_fin_two] at h
-    have h10' : (γ i).1 1 0 = 0 := h10
-    have h11' : (γ i).1 1 1 = 0 := h11
+    have h10' : (γ i).val 1 0 = 0 := h10
+    have h11' : (γ i).val 1 1 = 0 := h11
     rw [h10', h11'] at hdet
     omega
   simp only [Function.comp_apply, hne, ↓reduceIte]

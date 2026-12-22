@@ -32,6 +32,11 @@ complete.
   `MeasureTheory.Lorentz.mulCLM`, `MeasureTheory.Lorentz.compOfMapLeSmul`,
   `MeasureTheory.Lorentz.exists_nontrivial_banach_witness`: `Lp` equivalence, indicators,
   multiplication and precomposition operators, and witness.
+
+## References
+
+* Gopal Datt, Daljeet Singh Bajaj, *Ascent and Descent of Weighted Composition Operators on
+  Lorentz spaces*, arXiv:2404.16491 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -332,7 +337,7 @@ def toLorentz (f : α → E) (hf : MemLorentz f p q μ) : Lorentz E p q μ :=
   ⟨AEEqFun.mk f (memLorentz_iff.1 hf).1, hf.eLorentzNorm_mk_lt_top⟩
 
 theorem toLorentz_val {f : α → E} (hf : MemLorentz f p q μ) :
-    (hf.toLorentz f).1 = AEEqFun.mk f (memLorentz_iff.1 hf).1 := rfl
+    (hf.toLorentz f).val = AEEqFun.mk f (memLorentz_iff.1 hf).1 := rfl
 
 theorem coeFn_toLorentz {f : α → E} (hf : MemLorentz f p q μ) : hf.toLorentz f =ᵐ[μ] f :=
   AEEqFun.coeFn_mk _ _
@@ -686,7 +691,7 @@ instance instCompleteSpace [CompleteSpace E] [Fact (1 < p)] [Fact (1 ≤ q)] :
   rcases eq_or_ne p ∞ with rfl | hptop
   · rcases eq_or_ne q ∞ with rfl | hqtop
     · let e : Lorentz E ∞ ∞ μ ≃ᵢ Lp E ∞ μ :=
-        { toFun := fun f ↦ ⟨(f : α →ₘ[μ] E), by rw [Lp.mem_Lp_iff_eLpNorm_lt_top,
+        { toFun := fun f ↦ ⟨(f : α →ₘ[μ] E), by rw [Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero hp0,
             eLpNorm_exponent_top (Lorentz.aestronglyMeasurable f),
             ← eLorentzNorm_top_top_eq_eLpNormEssSup]; exact eLorentzNorm_lt_top f⟩
           invFun := fun g ↦ ⟨(g : α →ₘ[μ] E), by
@@ -775,7 +780,8 @@ variable {α β 𝕜 E : Type*} [MeasurableSpace α] [MeasurableSpace β] {p q :
 /-- **Diagonal equivalence `L^{p,p}(μ; E) ≃L[𝕜] L^p(μ; E)`** for `1 < p ≤ ∞`. -/
 def equivLp (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     (p : ℝ≥0∞) [Fact (1 < p)] (μ : Measure α) : Lorentz E p p μ ≃L[𝕜] Lp E p μ :=
-  ({ toFun := fun f ↦ ⟨(f : α →ₘ[μ] E), by rw [Lp.mem_Lp_iff_eLpNorm_lt_top,
+  ({ toFun := fun f ↦ ⟨(f : α →ₘ[μ] E), by rw [Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero
+      (zero_lt_one.trans (Fact.out : 1 < p)).ne',
       ← eLorentzNorm_same_eq_eLpNorm (Lorentz.aestronglyMeasurable f)]; exact eLorentzNorm_lt_top f⟩
      invFun := fun g ↦ ⟨(g : α →ₘ[μ] E), by rw [mem_Lorentz_iff_eLorentzNorm_lt_top,
       eLorentzNorm_same_eq_eLpNorm (Lp.aestronglyMeasurable g)]; exact Lp.eLpNorm_lt_top g⟩
@@ -989,28 +995,28 @@ def compOfMapLeSmul {C : ℝ≥0∞} (T : α → β) (hT : Measurable T) (hC : C
     (hmap : μ.map T ≤ C • ν) : Lorentz E p q ν →L[𝕜] Lorentz E p q μ :=
   let hqmp : QuasiMeasurePreserving T μ ν :=
     ⟨hT.aemeasurable, Measure.absolutelyContinuous_of_le_smul hmap⟩
-  let toL (g : Lorentz E p q ν) : Lorentz E p q μ := ⟨g.1.compQuasiMeasurePreserving T hqmp, by
+  let toL (g : Lorentz E p q ν) : Lorentz E p q μ := ⟨g.val.compQuasiMeasurePreserving T hqmp, by
     rw [mem_Lorentz_iff_eLorentzNorm_lt_top,
-      eLorentzNorm_congr_ae (g.1.coeFn_compQuasiMeasurePreserving hqmp) p q]
+      eLorentzNorm_congr_ae (g.val.coeFn_compQuasiMeasurePreserving hqmp) p q]
     exact (eLorentzNorm_comp_le_of_map_le_smul hT hC hmap g p q).trans_lt (ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC) (eLorentzNorm_lt_top g))⟩
   LinearMap.mkContinuous
     { toFun := toL
       map_add' := fun g₁ g₂ ↦ ext <| by
-        filter_upwards [((g₁ + g₂ : Lorentz E p q ν).1.coeFn_compQuasiMeasurePreserving hqmp),
-          coeFn_add (toL g₁) (toL g₂), g₁.1.coeFn_compQuasiMeasurePreserving hqmp,
-          g₂.1.coeFn_compQuasiMeasurePreserving hqmp, hqmp.ae (coeFn_add g₁ g₂)] with
+        filter_upwards [((g₁ + g₂ : Lorentz E p q ν).val.coeFn_compQuasiMeasurePreserving hqmp),
+          coeFn_add (toL g₁) (toL g₂), g₁.val.coeFn_compQuasiMeasurePreserving hqmp,
+          g₂.val.coeFn_compQuasiMeasurePreserving hqmp, hqmp.ae (coeFn_add g₁ g₂)] with
             x h1 h2 h3 h4 ha; simp only [toL, h1, h2, Pi.add_apply, h3, h4, Function.comp_apply, ha]
       map_smul' := fun c g ↦ ext <| by
-        filter_upwards [((c • g : Lorentz E p q ν).1.coeFn_compQuasiMeasurePreserving hqmp),
-          coeFn_smul c (toL g), g.1.coeFn_compQuasiMeasurePreserving hqmp,
+        filter_upwards [((c • g : Lorentz E p q ν).val.coeFn_compQuasiMeasurePreserving hqmp),
+          coeFn_smul c (toL g), g.val.coeFn_compQuasiMeasurePreserving hqmp,
           hqmp.ae (coeFn_smul c g)] with x h1 h2 h3 hs
         simp only [toL, RingHom.id_apply, h1, h2, Pi.smul_apply, h3, Function.comp_apply, hs] }
     (C.toReal ^ (p⁻¹).toReal) fun g ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk, toL]; rw [norm_def, norm_def]
       refine (ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_lt_top_of_nonneg
         ENNReal.toReal_nonneg hC).ne (eMaximalLorentzNorm_ne_top g))
-        ((eMaximalLorentzNorm_congr_ae (g.1.coeFn_compQuasiMeasurePreserving hqmp) p q).trans_le
+        ((eMaximalLorentzNorm_congr_ae (g.val.coeFn_compQuasiMeasurePreserving hqmp) p q).trans_le
           (eMaximalLorentzNorm_comp_le_of_map_le_smul hT hC hmap g p q))).trans_eq
         (by rw [ENNReal.toReal_mul, ENNReal.toReal_rpow])
 
@@ -1018,7 +1024,7 @@ def compOfMapLeSmul {C : ℝ≥0∞} (T : α → β) (hT : Measurable T) (hC : C
 theorem coeFn_compOfMapLeSmul {C : ℝ≥0∞} (T : α → β) (hT : Measurable T) (hC : C ≠ ∞)
     (hmap : μ.map T ≤ C • ν) (g : Lorentz E p q ν) :
     ⇑(compOfMapLeSmul (𝕜 := 𝕜) T hT hC hmap g) =ᵐ[μ] g ∘ T :=
-  g.1.coeFn_compQuasiMeasurePreserving
+  g.val.coeFn_compQuasiMeasurePreserving
     ⟨hT.aemeasurable, Measure.absolutelyContinuous_of_le_smul hmap⟩
 
 theorem norm_compOfMapLeSmul_le {C : ℝ≥0∞} (T : α → β) (hT : Measurable T) (hC : C ≠ ∞)

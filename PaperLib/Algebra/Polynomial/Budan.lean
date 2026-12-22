@@ -14,6 +14,7 @@ import PaperLib.Algebra.Polynomial.RuleOfSigns
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Eval.OneSided
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
@@ -46,23 +47,42 @@ ordered real closed fields, extending `Mathlib.Algebra.Polynomial.RuleOfSigns`,
   `Polynomial.eventually_nhdsWithin_Ioi_budanVariations_eq`,
   `Polynomial.exists_even_jump_budanVariations_left`: local right-continuity and left-hand
   multiplicity-plus-even-defect jumps over any ordered field.
-* `Polynomial.exists_add_two_mul_eq_budanVariations_sub`, `Polynomial.budanVariations_antitone`,
+* `Polynomial.exists_add_two_mul_add_eq_budanVariations`,
+  `Polynomial.exists_add_two_mul_eq_budanVariations_sub`, `Polynomial.budanVariations_antitone`,
+  `Polynomial.exists_even_roots_countP_Ioc_eq_budanVariations_sub_int`,
   `Polynomial.roots_countP_Ioc_le_budanVariations_sub`,
   `Polynomial.even_budanVariations_sub_roots_countP_Ioc`,
+  `Polynomial.exists_add_two_mul_add_eq_budanVariations_Ioo`,
+  `Polynomial.exists_add_two_mul_eq_budanVariations_sub_Ioo`,
+  `Polynomial.exists_even_roots_countP_Ioo_eq_budanVariations_sub_int`,
+  `Polynomial.roots_countP_Ioo_le_budanVariations_sub`,
+  `Polynomial.even_budanVariations_sub_roots_countP_Ioo`,
+  `Polynomial.exists_add_two_mul_add_eq_budanVariations_Icc`,
+  `Polynomial.exists_add_two_mul_eq_budanVariations_sub_Icc`,
+  `Polynomial.roots_countP_Icc_le_budanVariations_sub`,
+  `Polynomial.even_budanVariations_sub_roots_countP_Icc`,
+  `Polynomial.exists_atTop_budanVariations_eq_zero`,
+  `Polynomial.exists_add_two_mul_eq_budanVariations_gt`,
+  `Polynomial.even_budanVariations_sub_roots_countP_gt`,
+  `Polynomial.exists_add_two_mul_eq_signVariations_of_isRealClosed`,
+  `Polynomial.even_signVariations_sub_roots_countP_pos_of_isRealClosed`,
   `Polynomial.not_isRoot_of_mem_Ioc_of_budanVariations_eq`,
   `Polynomial.not_isRoot_of_mem_Icc_of_budanVariations_eq`,
   `Polynomial.eval_pos_of_mem_Icc_of_budanVariations_eq`,
   `Polynomial.existsUnique_root_Ioc_of_budanVariations_eq_succ`: the Budan–Fourier theorem with
-  exact multiplicity parity, monotonicity, interval nonvanishing and positivity certificates, and
-  unique simple root isolation over any ordered real closed field (in particular `ℝ`).
-* `Polynomial.budan_quartic_witness`, `Polynomial.budan_quartic_real_certificate`,
-  `Polynomial.budan_left_endpoint_sharpness_witness`,
-  `Polynomial.budan_rational_non_realClosed_sharpness_witness`: degree-`4` witness with positive
-  even defect, real isolation and positivity certificates, left-endpoint root sharpness, and a
-  rational counterexample showing real closedness cannot be dropped.
+  exact multiplicity parity on half-open, open, and closed intervals, Descartes parity,
+  monotonicity, interval nonvanishing and positivity certificates, and unique simple root isolation
+  over any ordered real closed field (in particular `ℝ`).
+* `Polynomial.budan_quartic_real_certificate`: real isolation and positivity certificates for a
+  degree-`4` polynomial with positive even defect.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, *Koebe's theorem for trinomials with fold
+  symmetry*, arXiv:2206.01697 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Polynomial
 
@@ -78,7 +98,7 @@ section Semiring
 variable {R : Type*} [Semiring R]
 
 /-- The Budan sequence of iterated formal derivatives `[P, P', …, P^{(P.natDegree)}]`. -/
-noncomputable def budanSeq (P : R[X]) : List R[X] :=
+@[expose] noncomputable def budanSeq (P : R[X]) : List R[X] :=
   (List.range (P.natDegree + 1)).map (fun k ↦ derivative^[k] P)
 
 /-- Definitional formula for `Polynomial.budanSeq`. -/
@@ -193,7 +213,7 @@ variable {R : Type*} [Semiring R] [LinearOrder R]
 
 /-- The Budan variation count `V_P(x)` of a polynomial `P` at `x`: the number of sign variations
 in the evaluated sequence `[P(x), P'(x), …, P^{(P.natDegree)}(x)]`. -/
-noncomputable def budanVariations (P : R[X]) (x : R) : ℕ :=
+@[expose] noncomputable def budanVariations (P : R[X]) (x : R) : ℕ :=
   ((budanSeq P).map (fun q ↦ q.eval x)).signVariations
 
 /-- Definitional formula for `Polynomial.budanVariations`. -/
@@ -299,10 +319,8 @@ section TaylorBridge
 theorem budanVariations_eq_signVariations_taylor {R : Type*} [Semiring R] [LinearOrder R]
     [IsStrictOrderedRing R] (P : R[X]) (x : R) :
     budanVariations P x = (taylor x P).signVariations := by
-  by_cases hP : P = 0
-  · subst hP; simp
-  have hT : taylor x P ≠ 0 := (taylor_eq_zero x P).not.mpr hP
-  rw [budanVariations_def, signVariations_eq_signVariations_map_coeff hT, natDegree_taylor]
+  rw [budanVariations_def,
+    signVariations_eq_signVariations_map_coeff_range (natDegree_taylor P x).le]
   apply List.signVariations_congr
   simp only [budanSeq_def, List.map_map, Function.comp_def]
   refine List.map_congr_left fun k _ ↦ ?_
@@ -446,7 +464,7 @@ private lemma local_budan_jumps (x : R) :
   | 0, p, hx => by
     have hx0 : p.eval x ≠ 0 := by simpa using hx
     refine ⟨?_, ?_, 0, ?_⟩
-    · simp [derivChain, List.firstSign_singleton, derivSignRight_eq_sign_eval p hx0]
+    · simp [derivChain, List.firstSign_singleton, signRight_of_eval_ne_zero hx0]
     · simp [derivChain]
     · simp [derivChain, rootMultiplicity_eq_zero hx0]
   | k + 1, p, hx => by
@@ -465,7 +483,8 @@ private lemma local_budan_jumps (x : R) :
         List.firstSign ((derivChain p.derivative (k + 1)).map (·.derivSignRight x)) =
           p.derivative.derivSignRight x := by
       rw [derivChain, List.map_cons,
-        List.firstSign_cons_of_ne_zero _ ((derivSignRight_eq_zero_iff _ _).not.mpr hpd)]
+        List.firstSign_cons_of_ne_zero _
+          (derivSignRight_eq_signRight p.derivative x ▸ signRight_eq_zero_iff.not.mpr hpd)]
       cases p.derivative.derivSignRight x <;> decide
     have hfirst_L :
         List.firstSign ((derivChain p.derivative (k + 1)).map (·.derivSignLeft x)) =
@@ -537,7 +556,8 @@ private lemma local_budan_jumps (x : R) :
             signVariationsAt (derivChain p (k + 2)) x := by
         rw [hR_step, hAt_step, hR_eq, ih_right]
       have hs0 : SignType.sign (p.eval x) ≠ 0 := sign_ne_zero.mpr hpx
-      have hs1 : p.derivative.derivSignRight x ≠ 0 := (derivSignRight_eq_zero_iff _ _).not.mpr hpd
+      have hs1 : p.derivative.derivSignRight x ≠ 0 :=
+        derivSignRight_eq_signRight p.derivative x ▸ signRight_eq_zero_iff.not.mpr hpd
       obtain ⟨δ, hδ⟩ := sign_even_jump_arith (SignType.sign (p.eval x))
         (p.derivative.derivSignRight x) hs0 hs1 (p.derivative.rootMultiplicity x)
       refine ⟨hfirst_out, hR_out, δ + d, ?_⟩
@@ -838,20 +858,108 @@ theorem even_budanVariations_sub_roots_countP_Ioc (P : R[X]) {a b : R} (hab : a 
   refine ⟨d, ?_⟩
   omega
 
+/-- **Budan–Fourier Theorem (`ℤ` subtraction form on `(a, b]`)**: for every `P : R[X]` and
+`a ≤ b`, there exists an even `ν : ℕ` with
+`(P.roots.countP (fun r ↦ a < r ∧ r ≤ b) : ℤ) =`
+`(budanVariations P a : ℤ) - (budanVariations P b : ℤ) - (ν : ℤ)`. -/
+theorem exists_even_roots_countP_Ioc_eq_budanVariations_sub_int (P : R[X]) {a b : R} (hab : a ≤ b) :
+    ∃ ν : ℕ, Even ν ∧
+      (P.roots.countP (fun r ↦ a < r ∧ r ≤ b) : ℤ) =
+        (budanVariations P a : ℤ) - (budanVariations P b : ℤ) - (ν : ℤ) := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_add_eq_budanVariations P hab
+  exact ⟨2 * d, even_two_mul d, by omega⟩
+
+omit [IsStrictOrderedRing R] [IsRealClosed R] in
+private lemma roots_countP_Ioo_eq_Ioc {P : R[X]} (a b : R) (hb : P.eval b ≠ 0) :
+    P.roots.countP (fun r ↦ a < r ∧ r < b) = P.roots.countP (fun r ↦ a < r ∧ r ≤ b) := by
+  rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter]
+  congr 1
+  refine Multiset.filter_congr fun r hrP ↦ ?_
+  have hne : r ≠ b := fun hrb ↦ hb (hrb ▸ isRoot_of_mem_roots hrP)
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2.le⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2.lt_of_ne hne⟩⟩
+
+/-- **Budan–Fourier Theorem (open interval `(a, b)`, additive form)**: when `a ≤ b` and
+`P.eval b ≠ 0`, there exists `d : ℕ` such that
+`P.roots.countP (fun r ↦ a < r ∧ r < b) + 2 * d + budanVariations P b = budanVariations P a`. -/
+theorem exists_add_two_mul_add_eq_budanVariations_Ioo (P : R[X]) {a b : R} (hab : a ≤ b)
+    (hb : P.eval b ≠ 0) :
+    ∃ d : ℕ,
+      P.roots.countP (fun r ↦ a < r ∧ r < b) + 2 * d + budanVariations P b =
+        budanVariations P a := by
+  rw [roots_countP_Ioo_eq_Ioc a b hb]
+  exact exists_add_two_mul_add_eq_budanVariations P hab
+
+/-- **Budan–Fourier Theorem (open interval `(a, b)`, subtraction form)**: when `a ≤ b` and
+`P.eval b ≠ 0`, there exists `d : ℕ` with
+`P.roots.countP (fun r ↦ a < r ∧ r < b) + 2 * d = budanVariations P a - budanVariations P b`. -/
+theorem exists_add_two_mul_eq_budanVariations_sub_Ioo (P : R[X]) {a b : R} (hab : a ≤ b)
+    (hb : P.eval b ≠ 0) :
+    ∃ d : ℕ,
+      P.roots.countP (fun r ↦ a < r ∧ r < b) + 2 * d =
+        budanVariations P a - budanVariations P b := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_add_eq_budanVariations_Ioo P hab hb
+  exact ⟨d, by omega⟩
+
+/-- **Budan–Fourier Theorem (open interval `(a, b)`, `ℤ` form)**: when `a ≤ b` and
+`P.eval b ≠ 0`, there exists an even `ν : ℕ` such that
+`Z_P(a, b) = V_P(a) - V_P(b) - ν` in `ℤ`. -/
+theorem exists_even_roots_countP_Ioo_eq_budanVariations_sub_int (P : R[X]) {a b : R} (hab : a ≤ b)
+    (hb : P.eval b ≠ 0) :
+    ∃ ν : ℕ, Even ν ∧
+      (P.roots.countP (fun r ↦ a < r ∧ r < b) : ℤ) =
+        (budanVariations P a : ℤ) - (budanVariations P b : ℤ) - (ν : ℤ) := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_add_eq_budanVariations_Ioo P hab hb
+  exact ⟨2 * d, even_two_mul d, by omega⟩
+
+/-- Open-interval Budan–Fourier upper bound when `P.eval b ≠ 0`. -/
+theorem roots_countP_Ioo_le_budanVariations_sub (P : R[X]) {a b : R} (hab : a ≤ b)
+    (hb : P.eval b ≠ 0) :
+    P.roots.countP (fun r ↦ a < r ∧ r < b) ≤ budanVariations P a - budanVariations P b := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_eq_budanVariations_sub_Ioo P hab hb
+  omega
+
+/-- Open-interval Budan–Fourier parity when `P.eval b ≠ 0`. -/
+theorem even_budanVariations_sub_roots_countP_Ioo (P : R[X]) {a b : R} (hab : a ≤ b)
+    (hb : P.eval b ≠ 0) :
+    Even (budanVariations P a - budanVariations P b -
+      P.roots.countP (fun r ↦ a < r ∧ r < b)) := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_eq_budanVariations_sub_Ioo P hab hb
+  exact ⟨d, by omega⟩
+
+omit [IsStrictOrderedRing R] [IsRealClosed R] in
+private lemma roots_countP_Icc_eq_Ioc {P : R[X]} (a b : R) (ha : P.eval a ≠ 0) :
+    P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) = P.roots.countP (fun r ↦ a < r ∧ r ≤ b) := by
+  have hP : P ≠ 0 := fun h0 ↦ ha (by simp [h0])
+  rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter]
+  congr 1
+  refine Multiset.filter_congr fun r hrP ↦ ?_
+  have hrne : r ≠ a := fun h ↦ ha (h ▸ (mem_roots hP).mp hrP)
+  exact ⟨fun ⟨har, hrb⟩ ↦ ⟨har.lt_of_ne hrne.symm, hrb⟩, fun ⟨har, hrb⟩ ↦ ⟨har.le, hrb⟩⟩
+
+/-- Closed-interval Budan–Fourier additive parity identity when `P.eval a ≠ 0`. -/
+theorem exists_add_two_mul_add_eq_budanVariations_Icc {P : R[X]} {a b : R} (hab : a ≤ b)
+    (ha : P.eval a ≠ 0) :
+    ∃ d : ℕ,
+      P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) + 2 * d + budanVariations P b =
+        budanVariations P a := by
+  rw [roots_countP_Icc_eq_Ioc a b ha]
+  exact exists_add_two_mul_add_eq_budanVariations P hab
+
+/-- Closed-interval Budan–Fourier subtraction parity identity when `P.eval a ≠ 0`. -/
+theorem exists_add_two_mul_eq_budanVariations_sub_Icc {P : R[X]} {a b : R} (hab : a ≤ b)
+    (ha : P.eval a ≠ 0) :
+    ∃ d : ℕ,
+      P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) + 2 * d =
+        budanVariations P a - budanVariations P b := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_add_eq_budanVariations_Icc hab ha
+  exact ⟨d, by omega⟩
+
 /-- Closed-interval Budan–Fourier upper bound when the left endpoint is not a root (`P.eval a ≠ 0`).
 -/
 theorem roots_countP_Icc_le_budanVariations_sub {P : R[X]} {a b : R} (hab : a ≤ b)
     (ha : P.eval a ≠ 0) :
     P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) ≤ budanVariations P a - budanVariations P b := by
-  have hP : P ≠ 0 := fun h0 ↦ ha (by simp [h0])
-  have heq :
-      P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) = P.roots.countP (fun r ↦ a < r ∧ r ≤ b) := by
-    rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter]
-    congr 1
-    refine Multiset.filter_congr fun r hrP ↦ ?_
-    have hrne : r ≠ a := fun h ↦ ha (h ▸ (mem_roots hP).mp hrP)
-    exact ⟨fun ⟨har, hrb⟩ ↦ ⟨har.lt_of_ne hrne.symm, hrb⟩, fun ⟨har, hrb⟩ ↦ ⟨har.le, hrb⟩⟩
-  rw [heq]
+  rw [roots_countP_Icc_eq_Ioc a b ha]
   exact roots_countP_Ioc_le_budanVariations_sub P hab
 
 /-- Closed-interval Budan–Fourier parity when the left endpoint is not a root (`P.eval a ≠ 0`). -/
@@ -859,15 +967,7 @@ theorem even_budanVariations_sub_roots_countP_Icc {P : R[X]} {a b : R} (hab : a 
     (ha : P.eval a ≠ 0) :
     Even (budanVariations P a - budanVariations P b -
       P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b)) := by
-  have hP : P ≠ 0 := fun h0 ↦ ha (by simp [h0])
-  have heq :
-      P.roots.countP (fun r ↦ a ≤ r ∧ r ≤ b) = P.roots.countP (fun r ↦ a < r ∧ r ≤ b) := by
-    rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter]
-    congr 1
-    refine Multiset.filter_congr fun r hrP ↦ ?_
-    have hrne : r ≠ a := fun h ↦ ha (h ▸ (mem_roots hP).mp hrP)
-    exact ⟨fun ⟨har, hrb⟩ ↦ ⟨har.lt_of_ne hrne.symm, hrb⟩, fun ⟨har, hrb⟩ ↦ ⟨har.le, hrb⟩⟩
-  rw [heq]
+  rw [roots_countP_Icc_eq_Ioc a b ha]
   exact even_budanVariations_sub_roots_countP_Ioc P hab
 
 end BudanFourier
@@ -970,6 +1070,18 @@ theorem exists_add_two_mul_eq_budanVariations_gt (P : R[X]) (a : R) :
 theorem even_budanVariations_sub_roots_countP_gt (P : R[X]) (a : R) :
     Even (budanVariations P a - P.roots.countP (a < ·)) := by
   obtain ⟨d, hd⟩ := exists_add_two_mul_eq_budanVariations_gt P a
+  exact ⟨d, by omega⟩
+
+/-- **Descartes' rule of signs (parity form)** over any ordered real closed field: there exists
+`d : ℕ` such that `P.roots.countP (0 < ·) + 2 * d = P.signVariations`. -/
+theorem exists_add_two_mul_eq_signVariations_of_isRealClosed (P : R[X]) :
+    ∃ d : ℕ, P.roots.countP (0 < ·) + 2 * d = P.signVariations := by
+  simpa only [budanVariations_zero_right] using exists_add_two_mul_eq_budanVariations_gt P 0
+
+/-- Over any ordered real closed field, `P.signVariations - P.roots.countP (0 < ·)` is even. -/
+theorem even_signVariations_sub_roots_countP_pos_of_isRealClosed (P : R[X]) :
+    Even (P.signVariations - P.roots.countP (0 < ·)) := by
+  obtain ⟨d, hd⟩ := exists_add_two_mul_eq_signVariations_of_isRealClosed P
   exact ⟨d, by omega⟩
 
 /-- If `P ≠ 0`, `a ≤ b`, and `budanVariations P a = budanVariations P b`, then `P` has no root in
@@ -1153,11 +1265,12 @@ private lemma budanVariations_quartic_of_signs {R : Type*} [CommRing R] [LinearO
   · simpa using h4
   · omega
 
-/-- **Domain-authentic degree-`4` Budan–Fourier witness**: over any ordered field `R`,
-`P = (X - 1) * (X - 2) * (X^2 + 1)` has `natDegree = 4`, roots `{1, 2}` (`countP = 2` on `(0, 3]`),
-`budanVariations P 0 = 4`, `budanVariations P 3 = 0` (exhibiting positive even defect `2 * 1 = 2`),
-`budanVariations P (3 / 2) = 1` (isolating `2` on `(3/2, 3]`), and `budanVariations P 4 = 0`. -/
-theorem budan_quartic_witness {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
+-- Degree-`4` Budan–Fourier witness over any ordered field `R`:
+-- `P = (X - 1) * (X - 2) * (X^2 + 1)` has `natDegree = 4`, roots `{1, 2}` (`countP = 2` on
+-- `(0, 3]`), `budanVariations P 0 = 4`, `budanVariations P 3 = 0` (even defect `2`),
+-- `budanVariations P (3 / 2) = 1`, and `budanVariations P 4 = 0`.
+private theorem budan_quartic_witness {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
     let P : R[X] := (X - 1) * (X - 2) * (X ^ 2 + 1)
     P.natDegree = 4 ∧
       P.roots = ({1, 2} : Multiset R) ∧
@@ -1253,10 +1366,9 @@ theorem budan_quartic_real_certificate :
     (by norm_num : (3 : ℝ) ≤ 4) hP3 (hV3.trans hV4.symm)
   exact ⟨huniq, hpos⟩
 
-/-- **Left-endpoint sharpness witness**: over any ordered field `R`, `X` satisfies
-`budanVariations X 0 = 0 = budanVariations X 1`, yet `0 ∈ [0, 1]` is a root of `X`; thus
-`P.eval a ≠ 0` is essential for extending `(a, b]` nonvanishing to `[a, b]`. -/
-theorem budan_left_endpoint_sharpness_witness {R : Type*} [Field R] [LinearOrder R]
+-- Left-endpoint sharpness witness: over any ordered field `R`, `X` satisfies
+-- `budanVariations X 0 = 0 = budanVariations X 1`, yet `0 ∈ [0, 1]` is a root of `X`.
+private theorem budan_left_endpoint_sharpness_witness {R : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] :
     budanVariations (X : R[X]) 0 = 0 ∧
       budanVariations (X : R[X]) 1 = 0 ∧
@@ -1282,10 +1394,9 @@ theorem budan_left_endpoint_sharpness_witness {R : Type*} [Field R] [LinearOrder
     decide
   exact ⟨h0, h1, ⟨le_rfl, zero_le_one⟩, by simp⟩
 
-/-- **Real-closedness sharpness witness**: over `ℚ` (which is not real closed),
-`P = X^2 - 2 : ℚ[X]` satisfies `budanVariations P 1 = 1` and `budanVariations P 2 = 0`, yet `P`
-has no roots in `ℚ`, making the defect `1 - 0 - 0 = 1` odd. -/
-theorem budan_rational_non_realClosed_sharpness_witness :
+-- Real-closedness sharpness witness: over `ℚ` (not real closed), `P = X^2 - 2 : ℚ[X]`
+-- satisfies `budanVariations P 1 = 1` and `budanVariations P 2 = 0` with no rational roots.
+private theorem budan_rational_non_realClosed_sharpness_witness :
     let P : ℚ[X] := X ^ 2 - 2
     budanVariations P 1 = 1 ∧
       budanVariations P 2 = 0 ∧
@@ -1310,21 +1421,16 @@ theorem budan_rational_non_realClosed_sharpness_witness :
     have hs :
         ((List.ofFn fun k : Fin 3 ↦ (derivative^[k.val] P).eval 1).map SignType.sign) =
           [-1, 1, 1] := by
-      refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
-      simp only [List.length_map, List.length_ofFn] at hi₁
-      rcases i with _ | _ | _ | i
-      · have he : (derivative^[0] P).eval 1 = -1 := by dsimp [P]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_neg (by norm_num)
-      · have he : (derivative^[1] P).eval 1 = 2 := by
-          rw [Function.iterate_one, hder1]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_pos (by norm_num)
-      · have he : (derivative^[2] P).eval 1 = 2 := by
-          rw [Function.iterate_succ_apply', Function.iterate_one, hder2]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_pos (by norm_num)
-      · omega
+      rw [List.map_ofFn, List.ofFn_succ, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero]
+      have e0 : (derivative^[0] P).eval 1 = -1 := by dsimp [P]; norm_num
+      have e1 : (derivative^[1] P).eval 1 = 2 := by
+        rw [Function.iterate_one, hder1]; norm_num
+      have e2 : (derivative^[2] P).eval 1 = 2 := by
+        rw [Function.iterate_succ_apply', Function.iterate_one, hder2]; norm_num
+      change [SignType.sign ((derivative^[0] P).eval 1),
+        SignType.sign ((derivative^[1] P).eval 1),
+        SignType.sign ((derivative^[2] P).eval 1)] = [-1, 1, 1]
+      rw [e0, e1, e2, sign_neg (by norm_num), sign_pos (by norm_num)]
     rw [hs]
     decide
   have hV2 : budanVariations P 2 = 0 := by
@@ -1332,21 +1438,16 @@ theorem budan_rational_non_realClosed_sharpness_witness :
     have hs :
         ((List.ofFn fun k : Fin 3 ↦ (derivative^[k.val] P).eval 2).map SignType.sign) =
           [1, 1, 1] := by
-      refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
-      simp only [List.length_map, List.length_ofFn] at hi₁
-      rcases i with _ | _ | _ | i
-      · have he : (derivative^[0] P).eval 2 = 2 := by dsimp [P]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_pos (by norm_num)
-      · have he : (derivative^[1] P).eval 2 = 4 := by
-          rw [Function.iterate_one, hder1]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_pos (by norm_num)
-      · have he : (derivative^[2] P).eval 2 = 2 := by
-          rw [Function.iterate_succ_apply', Function.iterate_one, hder2]; norm_num
-        rw [List.getElem_map, List.getElem_ofFn, Fin.val_mk, he]
-        exact sign_pos (by norm_num)
-      · omega
+      rw [List.map_ofFn, List.ofFn_succ, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero]
+      have e0 : (derivative^[0] P).eval 2 = 2 := by dsimp [P]; norm_num
+      have e1 : (derivative^[1] P).eval 2 = 4 := by
+        rw [Function.iterate_one, hder1]; norm_num
+      have e2 : (derivative^[2] P).eval 2 = 2 := by
+        rw [Function.iterate_succ_apply', Function.iterate_one, hder2]; norm_num
+      change [SignType.sign ((derivative^[0] P).eval 2),
+        SignType.sign ((derivative^[1] P).eval 2),
+        SignType.sign ((derivative^[2] P).eval 2)] = [1, 1, 1]
+      rw [e0, e1, e2, sign_pos (by norm_num), sign_pos (by norm_num)]
     rw [hs]
     decide
   have hno_rat : ∀ r : ℚ, r ^ 2 ≠ 2 := by
@@ -1394,4 +1495,3 @@ theorem budan_rational_non_realClosed_sharpness_witness :
 end Witnesses
 
 end Polynomial
-

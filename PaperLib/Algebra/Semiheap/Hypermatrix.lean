@@ -36,6 +36,11 @@ the orthogonal group representation `orthogonalRep`.
   `Hypermatrix.orthogonalRep_ternaryProd₂`, `Hypermatrix.orthogonalRep_ternaryProd₃`,
   `Hypermatrix.orthogonalRep_ternaryProd₄`: orthogonal group representation on `Hypermatrix 3 V R`,
   product equivariance, and induced `TernaryAlgEquiv` automorphisms with biunit transport.
+
+## References
+
+* Viktor Abramov, *Biunits of ternary algebra of hypermatrices*, arXiv:2405.17907 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace Hypermatrix
@@ -893,7 +898,7 @@ def orthogonalRep (V R : Type*) [Fintype V] [DecidableEq V] [CommRing R] :
   toFun g :=
     { toFun := fun A m ↦
         ∑ i : V, ∑ j : V, ∑ k : V,
-          g.1 (m 0) i * g.1 (m 1) j * g.1 (m 2) k * tripleEntry A i j k
+          g.val (m 0) i * g.val (m 1) j * g.val (m 2) k * tripleEntry A i j k
       map_add' := fun A B ↦ funext fun _ ↦ by
         simp [tripleEntry_add, mul_add, Finset.sum_add_distrib]
       map_smul' := fun r A ↦ funext fun _ ↦ by
@@ -906,30 +911,31 @@ def orthogonalRep (V R : Type*) [Fintype V] [DecidableEq V] [CommRing R] :
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, tripleEntry_def, tripleIdx_self]
   map_mul' g h := LinearMap.ext fun A ↦ funext fun m ↦ by
     change (∑ i : V, ∑ j : V, ∑ k : V,
-      (g.1 * h.1) (m 0) i * (g.1 * h.1) (m 1) j * (g.1 * h.1) (m 2) k * tripleEntry A i j k) =
-      ∑ a : V, ∑ b : V, ∑ c : V, g.1 (m 0) a * g.1 (m 1) b * g.1 (m 2) c *
+      (g.val * h.val) (m 0) i * (g.val * h.val) (m 1) j * (g.val * h.val)
+          (m 2) k * tripleEntry A i j k) =
+      ∑ a : V, ∑ b : V, ∑ c : V, g.val (m 0) a * g.val (m 1) b * g.val (m 2) c *
         tripleEntry (fun idx ↦ ∑ i : V, ∑ j : V, ∑ k : V,
-          h.1 (idx 0) i * h.1 (idx 1) j * h.1 (idx 2) k * tripleEntry A i j k) a b c
+          h.val (idx 0) i * h.val (idx 1) j * h.val (idx 2) k * tripleEntry A i j k) a b c
     simp only [Matrix.mul_apply, tripleEntry_def, tripleIdx_zero, tripleIdx_one, tripleIdx_two]
-    exact orthogonalRep_mul_aux g.1 h.1 (tripleEntry A) (m 0) (m 1) (m 2)
+    exact orthogonalRep_mul_aux g.val h.val (tripleEntry A) (m 0) (m 1) (m 2)
 
 /-- Coordinate formula for `orthogonalRep V R g A` at multi-index `m : Fin 3 → V`. -/
 theorem orthogonalRep_apply {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
     (g : Matrix.orthogonalGroup V R) (A : Hypermatrix 3 V R) (m : Fin 3 → V) :
     orthogonalRep V R g A m =
       ∑ i : V, ∑ j : V, ∑ k : V,
-        g.1 (m 0) i * g.1 (m 1) j * g.1 (m 2) k * tripleEntry A i j k := rfl
+        g.val (m 0) i * g.val (m 1) j * g.val (m 2) k * tripleEntry A i j k := rfl
 
 /-- Entrywise formula for `tripleEntry (orthogonalRep V R g A) p r s`. -/
 theorem orthogonalRep_entry {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
     (g : Matrix.orthogonalGroup V R) (A : Hypermatrix 3 V R) (p r s : V) :
     tripleEntry (orthogonalRep V R g A) p r s =
       ∑ i : V, ∑ j : V, ∑ k : V,
-        g.1 p i * g.1 r j * g.1 s k * tripleEntry A i j k := rfl
+        g.val p i * g.val r j * g.val s k * tripleEntry A i j k := rfl
 
 private lemma sum_orthogonal_col_mul {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
     (g : Matrix.orthogonalGroup V R) (a b : V) :
-    ∑ u : V, g.1 u a * g.1 u b = if a = b then 1 else 0 := by
+    ∑ u : V, g.val u a * g.val u b = if a = b then 1 else 0 := by
   have hg := congrFun (congrFun ((Matrix.mem_orthogonalGroup_iff' V R).mp g.prop) a) b
   simpa [Matrix.mul_apply, Matrix.one_apply] using hg
 
@@ -1075,7 +1081,7 @@ theorem orthogonalRep_ternaryProd₁ {V R : Type*} [Fintype V] [DecidableEq V] [
   refine tripleExt fun p r s ↦ ?_; symm
   simp only [tripleEntry_def, ternaryProd₁_apply, tripleIdx_zero, tripleIdx_one, tripleIdx_two,
     orthogonalRep_apply]
-  exact orthogonal_contract_left g.1 (sum_orthogonal_col_mul g)
+  exact orthogonal_contract_left g.val (sum_orthogonal_col_mul g)
     (tripleEntry A) (tripleEntry B) (tripleEntry C) p r s
 
 /-- Orthogonal equivariance of `ternaryProd₂`. -/
@@ -1087,12 +1093,12 @@ theorem orthogonalRep_ternaryProd₂ {V R : Type*} [Fintype V] [DecidableEq V] [
   simp only [tripleEntry_def, ternaryProd₂_apply, tripleIdx_zero, tripleIdx_one, tripleIdx_two,
     orthogonalRep_apply]
   have hB (w v u : V) :
-      (∑ n : V, ∑ m : V, ∑ l : V, g.1 w n * g.1 v m * g.1 u l * B (tripleIdx n m l)) =
-      ∑ n : V, ∑ l : V, ∑ m : V, g.1 w n * g.1 u l * g.1 v m * B (tripleIdx n m l) := by
+      (∑ n : V, ∑ m : V, ∑ l : V, g.val w n * g.val v m * g.val u l * B (tripleIdx n m l)) =
+      ∑ n : V, ∑ l : V, ∑ m : V, g.val w n * g.val u l * g.val v m * B (tripleIdx n m l) := by
     refine Finset.sum_congr rfl fun _ _ ↦ ?_; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   simp_rw [hB]
-  exact orthogonal_contract_left g.1 (sum_orthogonal_col_mul g)
+  exact orthogonal_contract_left g.val (sum_orthogonal_col_mul g)
     (tripleEntry A) (fun n l m ↦ tripleEntry B n m l) (tripleEntry C) p r s
 
 /-- Orthogonal equivariance of `ternaryProd₃`. -/
@@ -1104,11 +1110,11 @@ theorem orthogonalRep_ternaryProd₃ {V R : Type*} [Fintype V] [DecidableEq V] [
   simp only [tripleEntry_def, ternaryProd₃_apply, tripleIdx_zero, tripleIdx_one, tripleIdx_two,
     orthogonalRep_apply]
   have hB (w v u : V) :
-      (∑ n : V, ∑ m : V, ∑ l : V, g.1 w n * g.1 v m * g.1 u l * B (tripleIdx n m l)) =
-      ∑ m : V, ∑ n : V, ∑ l : V, g.1 v m * g.1 w n * g.1 u l * B (tripleIdx n m l) := by
+      (∑ n : V, ∑ m : V, ∑ l : V, g.val w n * g.val v m * g.val u l * B (tripleIdx n m l)) =
+      ∑ m : V, ∑ n : V, ∑ l : V, g.val v m * g.val w n * g.val u l * B (tripleIdx n m l) := by
     rw [Finset.sum_comm]; exact sum3_congr fun _ _ _ ↦ by ring
   simp_rw [hB]
-  exact orthogonal_contract_right g.1 (sum_orthogonal_col_mul g)
+  exact orthogonal_contract_right g.val (sum_orthogonal_col_mul g)
     (tripleEntry A) (fun m n l ↦ tripleEntry B n m l) (tripleEntry C) p r s
 
 /-- Orthogonal equivariance of `ternaryProd₄`. -/
@@ -1119,7 +1125,7 @@ theorem orthogonalRep_ternaryProd₄ {V R : Type*} [Fintype V] [DecidableEq V] [
   refine tripleExt fun p r s ↦ ?_; symm
   simp only [tripleEntry_def, ternaryProd₄_apply, tripleIdx_zero, tripleIdx_one, tripleIdx_two,
     orthogonalRep_apply]
-  exact orthogonal_contract_right g.1 (sum_orthogonal_col_mul g)
+  exact orthogonal_contract_right g.val (sum_orthogonal_col_mul g)
     (tripleEntry A) (tripleEntry B) (tripleEntry C) p r s
 
 /-- Auxiliary constructor bundling `orthogonalRep V R g` as a `TernaryAlgEquiv` on a hypermatrix

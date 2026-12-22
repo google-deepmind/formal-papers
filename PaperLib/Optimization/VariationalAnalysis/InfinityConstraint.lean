@@ -30,6 +30,11 @@ inequality-equality constraint systems on real inner product spaces, extending
 
 - `VariationalAnalysis.innerDirInfNormalCone_constraintSet_subset`.
 - `VariationalAnalysis.exists_nontrivial_innerDirInfNormalCone_constraintSet`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,11 +211,11 @@ private lemma isLocallyLipschitzAt_inner_neg_sub {H : Type*} [NormedAddCommGroup
 private lemma subseq_compact_pair {H α : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [FiniteDimensional ℝ H] (K : Finset α) {C : ℝ} {L : K → ℝ}
     {μ : ℕ → α → ℝ} {g : ℕ → α → H} (hμ : ∀ k, ∀ r ∈ K, 0 ≤ μ k r ∧ μ k r ≤ C)
-    (hg : ∀ (k : ℕ) (r : K), g k r.1 ∈ Metric.closedBall (0 : H) (L r)) :
+    (hg : ∀ (k : ℕ) (r : K), g k r.val ∈ Metric.closedBall (0 : H) (L r)) :
     ∃ (μ_lim : K → ℝ) (g_lim : K → H) (ψ : ℕ → ℕ), StrictMono ψ ∧
       (∀ r : K, 0 ≤ μ_lim r ∧ μ_lim r ≤ C) ∧
-      (∀ r : K, Tendsto (fun k ↦ μ (ψ k) r.1) atTop (𝓝 (μ_lim r))) ∧
-      (∀ r : K, Tendsto (fun k ↦ g (ψ k) r.1) atTop (𝓝 (g_lim r))) ∧
+      (∀ r : K, Tendsto (fun k ↦ μ (ψ k) r.val) atTop (𝓝 (μ_lim r))) ∧
+      (∀ r : K, Tendsto (fun k ↦ g (ψ k) r.val) atTop (𝓝 (g_lim r))) ∧
       Tendsto (fun k ↦ ∑ r ∈ K, μ (ψ k) r • g (ψ k) r) atTop
         (𝓝 (∑ r : K, μ_lim r • g_lim r)) := by
   have hS_comp : IsCompact ((Set.univ.pi fun _ : K ↦ Set.Icc (0 : ℝ) C) ×ˢ
@@ -218,15 +223,15 @@ private lemma subseq_compact_pair {H α : Type*} [NormedAddCommGroup H] [InnerPr
     (isCompact_univ_pi fun _ ↦ isCompact_Icc).prod
       (isCompact_univ_pi fun r ↦ isCompact_closedBall (0 : H) (L r))
   obtain ⟨⟨μ_lim, g_lim⟩, hlim_mem, ψ, hψ_mono, ha_lim⟩ := hS_comp.tendsto_subseq
-    (x := fun k : ℕ ↦ (fun r : K ↦ μ k r.1, fun r : K ↦ g k r.1))
-    (fun k ↦ ⟨fun r _ ↦ hμ k r.1 r.2, fun r _ ↦ hg k r⟩)
-  have hμ_tend : ∀ r : K, Tendsto (fun k ↦ μ (ψ k) r.1) atTop (𝓝 (μ_lim r)) := fun r ↦
+    (x := fun k : ℕ ↦ (fun r : K ↦ μ k r.val, fun r : K ↦ g k r.val))
+    (fun k ↦ ⟨fun r _ ↦ hμ k r.val r.property, fun r _ ↦ hg k r⟩)
+  have hμ_tend : ∀ r : K, Tendsto (fun k ↦ μ (ψ k) r.val) atTop (𝓝 (μ_lim r)) := fun r ↦
     (continuous_apply r).continuousAt.tendsto.comp (continuous_fst.continuousAt.tendsto.comp ha_lim)
-  have hg_tend : ∀ r : K, Tendsto (fun k ↦ g (ψ k) r.1) atTop (𝓝 (g_lim r)) := fun r ↦
+  have hg_tend : ∀ r : K, Tendsto (fun k ↦ g (ψ k) r.val) atTop (𝓝 (g_lim r)) := fun r ↦
     (continuous_apply r).continuousAt.tendsto.comp (continuous_snd.continuousAt.tendsto.comp ha_lim)
   refine ⟨μ_lim, g_lim, ψ, hψ_mono, fun r ↦ hlim_mem.1 r (mem_univ _), hμ_tend, hg_tend, ?_⟩
   have heq : (fun k ↦ ∑ r ∈ K, μ (ψ k) r • g (ψ k) r) =
-      fun k ↦ ∑ r : K, μ (ψ k) r.1 • g (ψ k) r.1 :=
+      fun k ↦ ∑ r : K, μ (ψ k) r.val • g (ψ k) r.val :=
     funext fun k ↦ (Finset.sum_coe_sort K fun r ↦ μ (ψ k) r • g (ψ k) r).symm
   rw [heq]; exact tendsto_finset_sum_nhds Finset.univ fun r _ ↦ (hμ_tend r).smul (hg_tend r)
 
@@ -238,7 +243,7 @@ variable {H α : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Finite
 
 private lemma localMin_penalty_subdiff
     (K : Finset α) (hK : K.Nonempty) [Nonempty K] {φ : α → H → ℝ} {xk ξk z : H} {c₀ ε : ℝ}
-    (hc₀ : 0 < c₀) (hε : 0 < ε) (hφ_loc : ∀ r : K, IsLocallyLipschitzAt (φ r.1) z)
+    (hc₀ : 0 < c₀) (hε : 0 < ε) (hφ_loc : ∀ r : K, IsLocallyLipschitzAt (φ r.val) z)
     (hz_lmin : IsLocalMin
       (fun y ↦ -⟪ξk, y - xk⟫_ℝ + (2 * ε) * ‖y - xk‖ + c₀ * max (K.sup' hK fun r ↦ φ r y) 0) z) :
     ∃ (μ : α → ℝ) (g : α → H),
@@ -248,7 +253,7 @@ private lemma localMin_penalty_subdiff
   classical
   let P : H → ℝ := fun y ↦ max (K.sup' hK fun r ↦ φ r y) 0
   have hP_nonneg : ∀ y : H, 0 ≤ P y := fun _ ↦ le_max_right _ _
-  let ψ_idx : Option K → H → ℝ := fun idx y ↦ match idx with | none => 0 | some r => c₀ * φ r.1 y
+  let ψ_idx : Option K → H → ℝ := fun idx y ↦ match idx with | none => 0 | some r => c₀ * φ r.val y
   have hsup_eq : ∀ y : H,
       c₀ * P y = Finset.univ.sup' Finset.univ_nonempty (fun idx ↦ ψ_idx idx y) := fun y ↦ by
     refine le_antisymm ?_ ?_
@@ -262,7 +267,7 @@ private lemma localMin_penalty_subdiff
       | some r =>
         dsimp [ψ_idx, P]
         exact mul_le_mul_of_nonneg_left
-          ((Finset.le_sup' (fun j ↦ φ j y) r.2).trans (le_max_left _ _)) hc₀.le
+          ((Finset.le_sup' (fun j ↦ φ j y) r.property).trans (le_max_left _ _)) hc₀.le
   let f_vec : Fin 3 → H → ℝ :=
     ![fun y ↦ -⟪ξk, y - xk⟫_ℝ, fun y ↦ (2 * ε) * ‖y - xk‖,
       fun y ↦ Finset.univ.sup' Finset.univ_nonempty fun idx ↦ ψ_idx idx y]
@@ -299,7 +304,7 @@ private lemma localMin_penalty_subdiff
   obtain ⟨w, hw_props, hv2_mem⟩ := Set.mem_iUnion₂.1
     (innerLimitingSubdiff_sup'_subset hψ_lip (hvs_mem 2 (Finset.mem_univ 2)))
   have hsum_opt : (fun y ↦ ((∑ idx : Option K, w idx * ψ_idx idx y : ℝ) : EReal)) =
-      fun y ↦ ((∑ r : K, (w (some r) * c₀) * φ r.1 y : ℝ) : EReal) :=
+      fun y ↦ ((∑ r : K, (w (some r) * c₀) * φ r.val y : ℝ) : EReal) :=
     funext fun y ↦ by congr 1; rw [Fintype.sum_option]; simp [ψ_idx, mul_assoc]
   rw [hsum_opt] at hv2_mem
   obtain ⟨gs_sub, hgs_sub_mem, hgs_sub_sum⟩ := mem_finset_sum_set Finset.univ _
@@ -313,7 +318,7 @@ private lemma localMin_penalty_subdiff
       (hφ_loc r)] at hm
     obtain ⟨g_r, hg_r, heq⟩ := Set.mem_smul_set.1 hm
     exact ⟨g_r, hg_r, heq.symm⟩ :
-    ∀ r : K, ∃ g_r ∈ innerLimitingSubdiff (fun y ↦ (φ r.1 y : EReal)) z,
+    ∀ r : K, ∃ g_r ∈ innerLimitingSubdiff (fun y ↦ (φ r.val y : EReal)) z,
       gs_sub r = (w (some r) * c₀) • g_r)
   refine ⟨fun r ↦ if hr : r ∈ K then w (some ⟨r, hr⟩) * c₀ else 0,
     fun r ↦ if hr : r ∈ K then g_sub ⟨r, hr⟩ else 0,
@@ -333,7 +338,7 @@ private lemma penalty_approx_step
     (K : Finset α) (hK : K.Nonempty) {φ : α → H → ℝ} {u xk ξk : H} {R₀ δ₀ : ℝ}
     {Lr : K → ℝ} (hLr : ∀ r : K, 0 < Lr r)
     (hlip : ∀ r : K, ∀ a ∈ dirInfNhds R₀ δ₀ u, ∀ b ∈ dirInfNhds R₀ δ₀ u,
-      |φ r.1 a - φ r.1 b| ≤ Lr r * ‖a - b‖)
+      |φ r.val a - φ r.val b| ≤ Lr r * ‖a - b‖)
     (hxk_int : xk ∈ interior (dirInfNhds R₀ δ₀ u))
     (hξk_fre : ξk ∈ innerFrechetNormalCone {x : H | ∀ r ∈ K, φ r x ≤ 0} xk)
     {ε : ℝ} (hε : 0 < ε) :
@@ -351,7 +356,7 @@ private lemma penalty_approx_step
   have hρ_pos : 0 < ρ := lt_min (half_pos hr_int) (lt_min (half_pos hδ_fr) hε)
   have hcb_int : Metric.closedBall xk ρ ⊆ interior (dirInfNhds R₀ δ₀ u) := fun y hy ↦
     hr_int_sub (Metric.closedBall_subset_ball ((min_le_left _ _).trans_lt (half_lt_self hr_int)) hy)
-  have hφ_loc : ∀ z ∈ Metric.closedBall xk ρ, ∀ r : K, IsLocallyLipschitzAt (φ r.1) z :=
+  have hφ_loc : ∀ z ∈ Metric.closedBall xk ρ, ∀ r : K, IsLocallyLipschitzAt (φ r.val) z :=
     fun z hz r ↦ ⟨Lr r, (hLr r).le, dirInfNhds R₀ δ₀ u,
       mem_interior_iff_mem_nhds.1 (hcb_int hz), hlip r⟩
   let P : H → ℝ := fun y ↦ max (K.sup' hK fun r ↦ φ r y) 0
@@ -592,8 +597,8 @@ theorem innerDirInfNormalCone_constraintSet_subset
         have hlip_raw : ∀ r : K,
             ∃ L > (0 : ℝ), ∃ R > (0 : ℝ), ∃ δ > (0 : ℝ),
               ∀ a ∈ dirInfNhds R δ u, ∀ b ∈ dirInfNhds R δ u,
-                |(match r.1 with | Sum.inl i => g i a | Sum.inr j => h j a) -
-                 (match r.1 with | Sum.inl i => g i b | Sum.inr j => h j b)| ≤
+                |(match r.val with | Sum.inl i => g i a | Sum.inr j => h j a) -
+                 (match r.val with | Sum.inl i => g i b | Sum.inr j => h j b)| ≤
                   L * ‖a - b‖ := by
           rintro ⟨rval, hr⟩
           cases rval with
@@ -617,7 +622,7 @@ theorem innerDirInfNormalCone_constraintSet_subset
           dirInfNhds_mono (Finset.le_sup' Rr (Finset.mem_univ r))
             (Finset.inf'_le δr (Finset.mem_univ r))
         have hlip_φ : ∀ r : K, ∀ a ∈ dirInfNhds R₀ δ₀ u, ∀ b ∈ dirInfNhds R₀ δ₀ u,
-            |φ r.1 a - φ r.1 b| ≤ Lr r * ‖a - b‖ := fun r a ha b hb ↦ by
+            |φ r.val a - φ r.val b| ≤ Lr r * ‖a - b‖ := fun r a ha b hb ↦ by
           rcases r with ⟨rval, hr⟩
           cases rval with
           | inl i =>
@@ -640,7 +645,7 @@ theorem innerDirInfNormalCone_constraintSet_subset
         have hz_dir : dirTendstoAtInf z u :=
           dirTendstoAtInf_of_sub_tendsto_zero hx_dir
             (squeeze_zero (fun _ ↦ norm_nonneg _) hz_dist tendsto_inv_nat)
-        have hφ_loc : ∀ (k : ℕ) (r : K), IsLocallyLipschitzAt (φ r.1) (z k) := fun k r ↦
+        have hφ_loc : ∀ (k : ℕ) (r : K), IsLocallyLipschitzAt (φ r.val) (z k) := fun k r ↦
           ⟨Lr r, (hLr r).le, dirInfNhds R₀ δ₀ u, mem_interior_iff_mem_nhds.1 (hz_int k),
             fun a ha b hb ↦ hlip_φ r a ha b hb⟩
         choose μ₀ gs₀ hμ₀_nn hgs₀_mem hξ_approx₀ using fun k : ℕ ↦
@@ -653,11 +658,12 @@ theorem innerDirInfNormalCone_constraintSet_subset
           fun j hj a ha b hb ↦ by
             rw [show -h j a - -h j b = -(h j a - h j b) by ring, abs_neg]
             exact hh_lip_nhd j hj a ha b hb
-        have hh_loc : ∀ (k : ℕ) (j : J), IsLocallyLipschitzAt (h j.1) (z k) := fun k j ↦
-          ⟨Lr ⟨Sum.inr j.1, hmemJ j.1 j.2⟩, (hLr ⟨Sum.inr j.1, hmemJ j.1 j.2⟩).le,
-            dirInfNhds R₀ δ₀ u, mem_interior_iff_mem_nhds.1 (hz_int k), hh_lip_nhd j.1 j.2⟩
+        have hh_loc : ∀ (k : ℕ) (j : J), IsLocallyLipschitzAt (h j.val) (z k) := fun k j ↦
+          ⟨Lr ⟨Sum.inr j.val, hmemJ j.val j.property⟩,
+              (hLr ⟨Sum.inr j.val, hmemJ j.val j.property⟩).le,
+            dirInfNhds R₀ δ₀ u, mem_interior_iff_mem_nhds.1 (hz_int k), hh_lip_nhd j.val j.property⟩
         choose αJ vJ hαJ_nn _ hgs₀_eq hvJ_mem using fun (k : ℕ) (j : J) ↦
-          abs_subdiff_branch (hh_loc k j) (hgs₀_mem k (Sum.inr j.1) (hmemJ j.1 j.2))
+          abs_subdiff_branch (hh_loc k j) (hgs₀_mem k (Sum.inr j.val) (hmemJ j.val j.property))
         let μ : ℕ → ι ⊕ κ → ℝ := fun k r ↦ match r with
           | Sum.inl i => μ₀ k (Sum.inl i)
           | Sum.inr j => if hj : j ∈ J then μ₀ k (Sum.inr j) * αJ k ⟨j, hj⟩ else 0
@@ -686,18 +692,18 @@ theorem innerDirInfNormalCone_constraintSet_subset
             gs k (Sum.inr j) ∈ innerLimitingSubdiff (fun y ↦ (h j y : EReal)) (z k) ∪
               innerLimitingSubdiff (fun y ↦ (-h j y : EReal)) (z k) := fun k j hj ↦ by
           simp only [gs, hj, ↓reduceDIte]; exact hvJ_mem k ⟨j, hj⟩
-        have hg_bnd : ∀ (k : ℕ) (r : K), gs k r.1 ∈ Metric.closedBall (0 : H) (Lr r) :=
+        have hg_bnd : ∀ (k : ℕ) (r : K), gs k r.val ∈ Metric.closedBall (0 : H) (Lr r) :=
           fun k r ↦ by
             rw [Metric.mem_closedBall, dist_zero_right]
-            rcases Finset.mem_disjSum.1 r.2 with ⟨i, hi, hri⟩ | ⟨j, hj, hrj⟩
-            · have hi' : gs k r.1 = gs k (Sum.inl i) := by rw [← hri]
+            rcases Finset.mem_disjSum.1 r.property with ⟨i, hi, hri⟩ | ⟨j, hj, hrj⟩
+            · have hi' : gs k r.val = gs k (Sum.inl i) := by rw [← hri]
               rw [hi']
               have hlip_i : ∀ a ∈ dirInfNhds R₀ δ₀ u, ∀ b ∈ dirInfNhds R₀ δ₀ u,
                   |g i a - g i b| ≤ Lr r * ‖a - b‖ := fun a ha b hb ↦ by
                 have h1 := hlip_φ r a ha b hb; simpa [φ, ← hri] using h1
               exact norm_le_of_mem_innerLimitingSubdiff_lipschitzOn (hLr r).le
                 (mem_interior_iff_mem_nhds.1 (hz_int k)) hlip_i (hgsI_mem k i hi)
-            · have hj' : gs k r.1 = gs k (Sum.inr j) := by rw [← hrj]
+            · have hj' : gs k r.val = gs k (Sum.inr j) := by rw [← hrj]
               rw [hj']
               have hLr_eq : Lr ⟨Sum.inr j, hmemJ j hj⟩ = Lr r := by congr 1; exact Subtype.ext hrj
               rcases hgs_union k j hj with hpos | hneg
@@ -720,7 +726,7 @@ theorem innerDirInfNormalCone_constraintSet_subset
         let M : ℕ → ℝ := fun k ↦ ∑ r ∈ K, μ k r
         have hM_nn : ∀ k, 0 ≤ M k := fun k ↦ Finset.sum_nonneg fun r hr ↦ hμ_nn k r hr
         have hsub_memI : ∀ {φ_sub : ℕ → ℕ} {g_lim : K → H}, StrictMono φ_sub →
-            (∀ r : K, Tendsto (fun k ↦ gs (φ_sub k) r.1) atTop (𝓝 (g_lim r))) →
+            (∀ r : K, Tendsto (fun k ↦ gs (φ_sub k) r.val) atTop (𝓝 (g_lim r))) →
             ∀ i (hi : i ∈ I), g_lim ⟨Sum.inl i, hmemI i hi⟩ ∈
               innerDirInfLimitingSubdiff (fun x ↦ (g i x : EReal)) u := by
           intro φ_sub g_lim hφ_mono hg_lim_tend i hi
@@ -730,7 +736,7 @@ theorem innerDirInfNormalCone_constraintSet_subset
             dirTendstoAtInf_subseq hz_dir hφ_mono.tendsto_atTop,
             hg_lim_tend ⟨Sum.inl i, hmemI i hi⟩⟩
         have hsub_memJ : ∀ {φ_sub : ℕ → ℕ} {g_lim : K → H}, StrictMono φ_sub →
-            (∀ r : K, Tendsto (fun k ↦ gs (φ_sub k) r.1) atTop (𝓝 (g_lim r))) →
+            (∀ r : K, Tendsto (fun k ↦ gs (φ_sub k) r.val) atTop (𝓝 (g_lim r))) →
             ∀ j (hj : j ∈ J), g_lim ⟨Sum.inr j, hmemJ j hj⟩ ∈
               innerDirInfLimitingSubdiff (fun x ↦ (h j x : EReal)) u ∪
                 innerDirInfLimitingSubdiff (fun x ↦ (-h j x : EReal)) u := by
@@ -844,9 +850,9 @@ theorem innerDirInfNormalCone_constraintSet_subset
                 · exact Finset.sum_congr rfl fun j hj ↦ by simp [hj, hmemJ j hj]
               rw [add_zero, h1, tendsto_nhds_unique hsum_lim hscaled_zero])
           have hsum_μ_one : ∑ r : K, μ_lim r = 1 := by
-            have h1 : Tendsto (fun k ↦ ∑ r : K, μ' (ψ k) r.1) atTop (𝓝 (∑ r : K, μ_lim r)) :=
+            have h1 : Tendsto (fun k ↦ ∑ r : K, μ' (ψ k) r.val) atTop (𝓝 (∑ r : K, μ_lim r)) :=
               tendsto_finset_sum_nhds Finset.univ fun r _ ↦ hμ_lim_tend r
-            have h2 : (fun k ↦ ∑ r : K, μ' (ψ k) r.1) = fun _ ↦ (1 : ℝ) :=
+            have h2 : (fun k ↦ ∑ r : K, μ' (ψ k) r.val) = fun _ ↦ (1 : ℝ) :=
               funext fun k ↦ (Finset.sum_coe_sort K (fun r ↦ μ' (ψ k) r)).trans (hμ'_sum1 (ψ k))
             rw [h2] at h1; exact tendsto_nhds_unique h1 tendsto_const_nhds
           have hsum_μ_zero : ∑ r : K, μ_lim r = 0 := by
@@ -854,9 +860,9 @@ theorem innerDirInfNormalCone_constraintSet_subset
                 (∑ i ∈ I, if hi : i ∈ I then μ_lim ⟨Sum.inl i, hmemI i hi⟩ else 0) +
                   (∑ j ∈ J, if hj : j ∈ J then μ_lim ⟨Sum.inr j, hmemJ j hj⟩ else 0) := by
               have hL : (∑ r : K, μ_lim r) =
-                  ∑ r : K, (if hr : r.1 ∈ K then μ_lim ⟨r.1, hr⟩ else 0) :=
-                Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
-              have hR : (∑ r : K, (if hr : r.1 ∈ K then μ_lim ⟨r.1, hr⟩ else 0)) =
+                  ∑ r : K, (if hr : r.val ∈ K then μ_lim ⟨r.val, hr⟩ else 0) :=
+                Finset.sum_congr rfl fun r _ ↦ by simp [r.property]
+              have hR : (∑ r : K, (if hr : r.val ∈ K then μ_lim ⟨r.val, hr⟩ else 0)) =
                   ∑ r ∈ K, (if hr : r ∈ K then μ_lim ⟨r, hr⟩ else 0) :=
                 Finset.sum_coe_sort K (fun r ↦ if hr : r ∈ K then μ_lim ⟨r, hr⟩ else 0)
               rw [hL, hR]

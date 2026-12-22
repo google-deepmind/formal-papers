@@ -27,6 +27,11 @@ semirings, extending `PaperLib.RingTheory.Submodule.Prime` and
   ideal of `R`, additive closure criterion `Submodule.isPrimal_iff_add_notMem`, and proofs that
   every primary and every prime subsemimodule is primal.
 * Concrete separating witnesses over `ZMod 12`, `ZMod 6`, `ℤ`, and `ℤ × ℤ`.
+
+## References
+
+* Amartya Goswami, *Some classes of subsemimodule spaces*, arXiv:2303.00267 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,9 +116,9 @@ theorem isWeaklyPrime_comap_equiv_iff {M' : Type*} [AddCommMonoid M'] [Module R 
     ⟨fun h r y hne hry ↦ ?_, fun h r x hne hrx ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := e.surjective y
     exact h (fun h0 ↦ hne (by rw [← map_smul, h0, map_zero]))
-      (by simpa only [mem_comap, LinearEquiv.coe_coe, map_smul] using hry)
+      (by simpa only [mem_comap, LinearEquiv.coe_toLinearMap, map_smul] using hry)
   · exact h (by rw [← map_smul]; exact (map_ne_zero_iff e e.injective).mpr hne)
-      (by simpa only [mem_comap, LinearEquiv.coe_coe, map_smul] using hrx)
+      (by simpa only [mem_comap, LinearEquiv.coe_toLinearMap, map_smul] using hrx)
 
 /-- Pushing forward a subsemimodule along an `R`-linear equivalence preserves and reflects weak
 primality. -/

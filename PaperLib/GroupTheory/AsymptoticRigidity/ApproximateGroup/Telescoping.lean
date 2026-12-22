@@ -102,13 +102,13 @@ theorem noncommProgression_finCons_subset {k : ℕ} (u₀ : G) (u : Fin k → G)
   · simp [evalSignedWord_def, List.map_map, Function.comp_def]
 
 theorem noncommProgression_tailGen_subset {r : ℕ} (u : Fin r → G) (j : Fin r)
-    {N : Fin r → ℝ} {N_tail : Fin (r - (j.1 + 1)) → ℝ}
+    {N : Fin r → ℝ} {N_tail : Fin (r - (j.val + 1)) → ℝ}
     (hN : ∀ i : Fin r, 0 ≤ N i) (ht : ∀ m, N_tail m ≤ N (tailIdx j m)) :
     noncommProgression (tailGen u j) N_tail ⊆ noncommProgression u N := by
   rintro _ ⟨w, hw, rfl⟩
   refine ⟨w.map fun p ↦ (tailIdx j p.1, p.2), fun i ↦ ?_, ?_⟩
-  · by_cases hi : j.1 < i.1
-    · let m : Fin (r - (j.1 + 1)) := ⟨i.1 - (j.1 + 1), by omega⟩
+  · by_cases hi : j.val < i.val
+    · let m : Fin (r - (j.val + 1)) := ⟨i.val - (j.val + 1), by omega⟩
       have hmi : tailIdx j m = i := by ext; simp [m, val_tailIdx]; omega
       have hcnt : ((w.map fun p ↦ (tailIdx j p.1, p.2)).countP fun p ↦ p.1 == i) =
           w.countP (fun p ↦ p.1 == m) := by
@@ -278,13 +278,13 @@ theorem Nilprogression.isUpperTriangular_tail {r : ℕ} (P₀ : Nilprogression G
       (fun m ↦ P₀.scale (tailIdx k m))).IsUpperTriangular C := by
   intro a b hab b₁ b₂
   have hlt : tailIdx k a < tailIdx k b := by
-    change (tailIdx k a).1 < (tailIdx k b).1
+    change (tailIdx k a).val < (tailIdx k b).val
     simp only [val_tailIdx]
     exact Nat.add_lt_add_left hab _
   obtain ⟨w, hw_cnt, hw_eval⟩ := hut (tailIdx k a) (tailIdx k b) hlt b₁ b₂
-  have heq_len : r - (k.1 + 1) - (b.1 + 1) = r - ((tailIdx k b).1 + 1) := by
+  have heq_len : r - (k.val + 1) - (b.val + 1) = r - ((tailIdx k b).val + 1) := by
     simp only [val_tailIdx]; omega
-  let e : Fin (r - ((tailIdx k b).1 + 1)) ≃ Fin (r - (k.1 + 1) - (b.1 + 1)) :=
+  let e : Fin (r - ((tailIdx k b).val + 1)) ≃ Fin (r - (k.val + 1) - (b.val + 1)) :=
     finCongr heq_len.symm
   refine ⟨w.map fun p ↦ (e p.1, p.2), fun m ↦ ?_, ?_⟩
   · have hcnt : ((w.map fun p ↦ (e p.1, p.2)).countP fun p ↦ p.1 == m) =
@@ -298,7 +298,7 @@ theorem Nilprogression.isUpperTriangular_tail {r : ℕ} (P₀ : Nilprogression G
     have hidx : tailIdx (tailIdx k b) (e.symm m) = tailIdx k (tailIdx b m) := by
       apply Fin.ext
       simp only [val_tailIdx]
-      change k.1 + 1 + b.1 + 1 + m.1 = k.1 + 1 + (b.1 + 1 + m.1)
+      change k.val + 1 + b.val + 1 + m.val = k.val + 1 + (b.val + 1 + m.val)
       omega
     have hsc : tailScale P₀.scale C (tailIdx k a) (tailIdx k b) (e.symm m) =
         tailScale (fun l ↦ P₀.scale (tailIdx k l)) C a b m := by
@@ -313,33 +313,33 @@ theorem Nilprogression.isUpperTriangular_tail {r : ℕ} (P₀ : Nilprogression G
     have hidx : tailIdx k (tailIdx b (e p.1)) = tailIdx (tailIdx k b) p.1 := by
       apply Fin.ext
       simp only [val_tailIdx]
-      change k.1 + 1 + (b.1 + 1 + p.1.1) = k.1 + 1 + b.1 + 1 + p.1.1
+      change k.val + 1 + (b.val + 1 + p.1.val) = k.val + 1 + b.val + 1 + p.1.val
       omega
     simp only [tailGen_apply]
     rw [hidx]
 
 private lemma evalOrderedBox_split_at {r : ℕ} (u : Fin r → G) (m : Fin r → ℤ) (k : Fin r) :
     evalOrderedBox u m =
-      (List.ofFn fun i : Fin k.1 ↦ u ⟨i.1, by omega⟩ ^ m ⟨i.1, by omega⟩).prod *
+      (List.ofFn fun i : Fin k.val ↦ u ⟨i.val, by omega⟩ ^ m ⟨i.val, by omega⟩).prod *
         u k ^ m k *
         evalOrderedBox (tailGen u k) (fun j ↦ m (tailIdx k j)) := by
   let f : Fin r → G := fun i ↦ u i ^ m i
   have h1 : List.ofFn f =
-      (List.ofFn fun i : Fin k.1 ↦ f ⟨i.1, by omega⟩) ++
-        f k :: List.ofFn fun j : Fin (r - (k.1 + 1)) ↦ f (tailIdx k j) := by
+      (List.ofFn fun i : Fin k.val ↦ f ⟨i.val, by omega⟩) ++
+        f k :: List.ofFn fun j : Fin (r - (k.val + 1)) ↦ f (tailIdx k j) := by
     refine List.ext_getElem ?_ fun n h₁ h₂ ↦ ?_
     · simp only [List.length_ofFn, List.length_append, List.length_cons]
       omega
     · rw [List.getElem_ofFn]
-      by_cases hlt : n < k.1
+      by_cases hlt : n < k.val
       · rw [List.getElem_append_left (by simpa using hlt), List.getElem_ofFn]
       · rw [List.getElem_append_right (by simpa using le_of_not_gt hlt)]
         simp only [List.length_ofFn]
-        by_cases heq : n = k.1
+        by_cases heq : n = k.val
         · subst heq
           simp only [Nat.sub_self, List.getElem_cons_zero]
-        · have hgt : k.1 < n := by omega
-          have hpos : n - k.1 = (n - (k.1 + 1)) + 1 := by omega
+        · have hgt : k.val < n := by omega
+          have hpos : n - k.val = (n - (k.val + 1)) + 1 := by omega
           simp only [hpos, List.getElem_cons_succ, List.getElem_ofFn]
           congr 1; ext; simp [val_tailIdx]; omega
   rw [evalOrderedBox_def, h1, List.prod_append, List.prod_cons, ← mul_assoc, evalOrderedBox_def]
@@ -367,17 +367,17 @@ theorem exists_evalOrderedBox_eq_one_of_eq {r : ℕ} (P₀ : Nilprogression G r)
     rw [hemp] at this; exact Finset.notMem_empty i this
   let k : Fin r := Sdiff.min' hSne
   have hk_ne : m₁ k ≠ m₂ k := (Finset.mem_filter.mp (Finset.min'_mem Sdiff hSne)).2
-  have hk_min : ∀ i : Fin r, i.1 < k.1 → m₁ i = m₂ i := fun i hi ↦ by
+  have hk_min : ∀ i : Fin r, i.val < k.val → m₁ i = m₂ i := fun i hi ↦ by
     by_contra hne_i
     have hmem : i ∈ Sdiff := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne_i⟩
     have hle : k ≤ i := Finset.min'_le Sdiff i hmem
     exact not_lt_of_ge hle hi
   rw [evalOrderedBox_split_at P₀.gen m₁ k, evalOrderedBox_split_at P₀.gen m₂ k] at heq
   have hpref :
-      (List.ofFn fun i : Fin k.1 ↦ P₀.gen ⟨i.1, by omega⟩ ^ m₁ ⟨i.1, by omega⟩).prod =
-        (List.ofFn fun i : Fin k.1 ↦ P₀.gen ⟨i.1, by omega⟩ ^ m₂ ⟨i.1, by omega⟩).prod := by
+      (List.ofFn fun i : Fin k.val ↦ P₀.gen ⟨i.val, by omega⟩ ^ m₁ ⟨i.val, by omega⟩).prod =
+        (List.ofFn fun i : Fin k.val ↦ P₀.gen ⟨i.val, by omega⟩ ^ m₂ ⟨i.val, by omega⟩).prod := by
     congr 1; apply congrArg List.ofFn; funext i
-    rw [hk_min ⟨i.1, by omega⟩ i.2]
+    rw [hk_min ⟨i.val, by omega⟩ i.isLt]
   rw [hpref, mul_assoc, mul_assoc] at heq
   have heq' := mul_left_cancel heq
   set t₁ : G := evalOrderedBox (tailGen P₀.gen k) (fun j ↦ m₁ (tailIdx k j))
@@ -398,7 +398,7 @@ theorem exists_evalOrderedBox_eq_one_of_eq {r : ℕ} (P₀ : Nilprogression G r)
     rw [← inv_noncommProgression]
     exact Set.inv_mem_inv.mpr
       (evalOrderedBox_mem_noncommProgression_of_abs_le _ fun j ↦ abs_le.mpr (hm₂ (tailIdx k j)))
-  let Ptail : Nilprogression G (r - (k.1 + 1)) :=
+  let Ptail : Nilprogression G (r - (k.val + 1)) :=
     ⟨tailGen P₀.gen k, fun j ↦ P₀.scale (tailIdx k j)⟩
   have hprod_mem : t₁ * t₂⁻¹ ∈ Ptail.progression := by
     refine noncommProgression_mono_scale (tailGen P₀.gen k) (fun j ↦ ?_)
@@ -407,27 +407,28 @@ theorem exists_evalOrderedBox_eq_one_of_eq {r : ℕ} (P₀ : Nilprogression G r)
   obtain ⟨c, hc_eval, hc_bd⟩ := Ptail.exists_evalOrderedBox_of_isUpperTriangular hC
     (fun j ↦ hscale (tailIdx k j)) (P₀.isUpperTriangular_tail hut k) hprod_mem
   let e : Fin r → ℤ := fun i ↦
-    if hlt : i.1 < k.1 then 0
+    if hlt : i.val < k.val then 0
     else if heqi : i = k then m₁ k - m₂ k
-    else c ⟨i.1 - (k.1 + 1), by omega⟩
+    else c ⟨i.val - (k.val + 1), by omega⟩
   have hek : e k = m₁ k - m₂ k := by simp [e]
   have he_ne : e ≠ 0 := fun h0 ↦ hk_ne (sub_eq_zero.mp (by simpa [hek] using congrFun h0 k))
   have hB1 : 1 ≤ hallCollectBound r C := one_le_hallCollectBound r hC
   refine ⟨e, he_ne, ?_, fun i ↦ ?_⟩
   · rw [evalOrderedBox_split_at P₀.gen e k]
     have hp1 :
-        (List.ofFn fun i : Fin k.1 ↦ P₀.gen ⟨i.1, by omega⟩ ^ e ⟨i.1, by omega⟩).prod = 1 := by
+        (List.ofFn fun i : Fin k.val ↦ P₀.gen ⟨i.val, by omega⟩ ^ e ⟨i.val, by omega⟩).prod =
+            1 := by
       have hfn :
-          (fun i : Fin k.1 ↦ P₀.gen ⟨i.1, by omega⟩ ^ e ⟨i.1, by omega⟩) = fun _ ↦ 1 := by
+          (fun i : Fin k.val ↦ P₀.gen ⟨i.val, by omega⟩ ^ e ⟨i.val, by omega⟩) = fun _ ↦ 1 := by
         funext i
-        have hi0 : e ⟨i.1, by omega⟩ = 0 := by
+        have hi0 : e ⟨i.val, by omega⟩ = 0 := by
           dsimp only [e]; split_ifs with h; · rfl
-          all_goals exact absurd i.2 h
+          all_goals exact absurd i.isLt h
         rw [hi0, zpow_zero]
       rw [hfn, List.ofFn_const, List.prod_replicate, one_pow]
-    have htail_e : (fun j : Fin (r - (k.1 + 1)) ↦ e (tailIdx k j)) = c := by
+    have htail_e : (fun j : Fin (r - (k.val + 1)) ↦ e (tailIdx k j)) = c := by
       funext j
-      have hnotlt : ¬ (tailIdx k j).1 < k.1 := by simp only [val_tailIdx]; omega
+      have hnotlt : ¬ (tailIdx k j).val < k.val := by simp only [val_tailIdx]; omega
       have hne_k : tailIdx k j ≠ k := by
         intro h; have := congrArg Fin.val h; simp only [val_tailIdx] at this; omega
       simp only [e, hnotlt, ↓reduceDIte, hne_k]
@@ -445,15 +446,15 @@ theorem exists_evalOrderedBox_eq_one_of_eq {r : ℕ} (P₀ : Nilprogression G r)
         have := abs_sub ((m₁ k : ℝ)) ((m₂ k : ℝ))
         linarith
       exact habs.trans (le_mul_of_one_le_left (le_of_lt (hscale k)) hB1)
-    · have hgt : k.1 < i.1 := by
-        have hne' : i.1 ≠ k.1 := fun h ↦ heqi (Fin.ext h)
+    · have hgt : k.val < i.val := by
+        have hne' : i.val ≠ k.val := fun h ↦ heqi (Fin.ext h)
         omega
-      let j : Fin (r - (k.1 + 1)) := ⟨i.1 - (k.1 + 1), by omega⟩
+      let j : Fin (r - (k.val + 1)) := ⟨i.val - (k.val + 1), by omega⟩
       have hji : tailIdx k j = i := by ext; simp [j, val_tailIdx]; omega
       have hcj := hc_bd j
       dsimp only [Ptail] at hcj
       rw [hji] at hcj
-      have hmono := hallCollectBound_mono_rank_const (by omega : r - (k.1 + 1) ≤ r) hC le_rfl
+      have hmono := hallCollectBound_mono_rank_const (by omega : r - (k.val + 1) ≤ r) hC le_rfl
       exact hcj.trans (mul_le_mul_of_nonneg_right hmono (le_of_lt (hscale i)))
 
 end ProgressionAlgebra
@@ -570,12 +571,12 @@ theorem tendsto_natFloor_mul_div_ultra {Mseq : ℕ → ℕ} {t : ℝ} (ht : 0 < 
     exact ⟨by linarith, h1⟩
 
 private lemma ultraGroup_mk_pow_t {x : ∀ n, seq.G n} {g : M.liftSubgroup}
-    (hxg : UltraGroup.mk x = g.1.1) (j : ℕ) :
-    UltraGroup.mk (fun n ↦ x n ^ j) = (g ^ j).1.1 := by
+    (hxg : UltraGroup.mk x = g.val.val) (j : ℕ) :
+    UltraGroup.mk (fun n ↦ x n ^ j) = (g ^ j).val.val := by
   induction j with
   | zero => exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_zero _)
   | succ m ih =>
-    have h1 : (g ^ (m + 1)).1.1 = (g ^ m).1.1 * g.1.1 := by simp [pow_succ]
+    have h1 : (g ^ (m + 1)).val.val = (g ^ m).val.val * g.val.val := by simp [pow_succ]
     rw [h1, ← ih, ← hxg]
     exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ pow_succ _ m)
 
@@ -583,7 +584,7 @@ private lemma ultraGroup_mk_pow_t {x : ∀ n, seq.G n} {g : M.liftSubgroup}
 and satisfies `gleasonNorm (S.B n) (xy n) ≤ α` a.e., then
 `gleasonNorm M.D.U₀ (M.projL g) ≤ (2 / F.δ) * α`. -/
 theorem FiniteGleasonFrame.gleasonNorm_projL_le_of_eventually_le (F : FiniteGleasonFrame S)
-    {g : M.liftSubgroup} {xy : ∀ n, seq.G n} (hxy : UltraGroup.mk xy = g.1.1)
+    {g : M.liftSubgroup} {xy : ∀ n, seq.G n} (hxy : UltraGroup.mk xy = g.val.val)
     {α : ℝ} (hα : 0 ≤ α)
     (hle : ∀ᶠ n in (ultraFilter : Filter ℕ), gleasonNorm (S.B n) (xy n) ≤ α) :
     gleasonNorm M.D.U₀ (M.projL g) ≤ (2 / F.δ) * α := by
@@ -608,7 +609,7 @@ theorem FiniteGleasonFrame.gleasonNorm_projL_le_of_eventually_le (F : FiniteGlea
     · push Not at hbig
       let m : ℕ := ⌊F.δ / (2 * α)⌋₊
       have hpow : ∀ j : ℕ, j < m + 1 → (M.projL g) ^ j ∈ M.D.U₀ := fun j hj ↦ by
-        have hmemB : (g ^ j).1.1 ∈ ultraSet S.B := by
+        have hmemB : (g ^ j).val.val ∈ ultraSet S.B := by
           rw [← ultraGroup_mk_pow_t hxy j]
           refine (F.escape_sum.and hle).mono fun n ⟨hδn, hlen⟩ ↦ ?_
           refine mem_of_gleasonNorm_lt hδn ((gleasonNorm_pow_le (S.B n) (xy n) j).trans_lt ?_)
@@ -620,8 +621,8 @@ theorem FiniteGleasonFrame.gleasonNorm_projL_le_of_eventually_le (F : FiniteGlea
             _ ≤ (F.δ / (2 * α)) * α := mul_le_mul_of_nonneg_right hj_le (le_of_lt hα_pos)
             _ = F.δ / 2 := by field_simp [ne_of_gt hα_pos]
             _ < F.δ := by linarith [F.δ_pos]
-        obtain ⟨hbd', hG₀', hUout⟩ := S.mem_Uout_of_mem_ultraSet_B (g ^ j).1.1 hmemB
-        have hsub : (⟨⟨(g ^ j).1.1, hbd'⟩, hG₀'⟩ : M.liftSubgroup) = g ^ j :=
+        obtain ⟨hbd', hG₀', hUout⟩ := S.mem_Uout_of_mem_ultraSet_B (g ^ j).val.val hmemB
+        have hsub : (⟨⟨(g ^ j).val.val, hbd'⟩, hG₀'⟩ : M.liftSubgroup) = g ^ j :=
           Subtype.ext (Subtype.ext rfl)
         rw [hsub, map_pow] at hUout
         have h1 : S.Uout ⊆ M.D.U₀ := by
@@ -650,7 +651,7 @@ theorem FiniteGleasonFrame.norm_oneParam_le (F : FiniteGleasonFrame S)
     (hpos : ∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (u n))
     (hX : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        u n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        u n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • X)) :
     ‖X‖ ≤ 2 / M.D.δ := by
   let t : ℝ := M.D.δ / (2 * (‖X‖ + 1))
@@ -764,7 +765,7 @@ theorem FiniteGleasonFrame.exists_infinitesimal_dir_outside (F : FiniteGleasonFr
       ∀ t : ℝ, ∃ h : M.liftSubgroup,
         UltraGroup.mk (fun n ↦
           g n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (g n)⌋₊ : ℕ) : ℝ)⌋) =
-          h.1.1 ∧
+          h.val.val ∧
         M.projL h = LieSpace.exp (t • X) := by
   classical
   have hY_ex : ∃ Y : LieSpace M.D, Y ∉ V := by
@@ -803,15 +804,15 @@ theorem FiniteGleasonFrame.exists_infinitesimal_dir_outside (F : FiniteGleasonFr
   let z₀ : M.liftSubgroup := (M.projL_surjective (LieSpace.exp (t₀ • Y))).choose
   have hz₀_proj : M.projL z₀ = LieSpace.exp (t₀ • Y) :=
     (M.projL_surjective (LieSpace.exp (t₀ • Y))).choose_spec
-  let w₀ : ∀ n, seq.G n := (UltraGroup.mk_surjective z₀.1.1).choose
-  have hw₀_eq : UltraGroup.mk w₀ = z₀.1.1 := (UltraGroup.mk_surjective z₀.1.1).choose_spec
+  let w₀ : ∀ n, seq.G n := (UltraGroup.mk_surjective z₀.val.val).choose
+  have hw₀_eq : UltraGroup.mk w₀ = z₀.val.val := (UltraGroup.mk_surjective z₀.val.val).choose_spec
   let z_seq : ℕ → M.liftSubgroup := fun m ↦
     (M.projL_surjective (LieSpace.exp ((t₀ / ((m + 1 : ℕ) : ℝ)) • Y))).choose
   have hz_proj : ∀ m, M.projL (z_seq m) = LieSpace.exp ((t₀ / ((m + 1 : ℕ) : ℝ)) • Y) :=
     fun m ↦ (M.projL_surjective _).choose_spec
-  let x_seq : ℕ → ∀ n, seq.G n := fun m ↦ (UltraGroup.mk_surjective (z_seq m).1.1).choose
-  have hx_eq : ∀ m, UltraGroup.mk (x_seq m) = (z_seq m).1.1 :=
-    fun m ↦ (UltraGroup.mk_surjective (z_seq m).1.1).choose_spec
+  let x_seq : ℕ → ∀ n, seq.G n := fun m ↦ (UltraGroup.mk_surjective (z_seq m).val.val).choose
+  have hx_eq : ∀ m, UltraGroup.mk (x_seq m) = (z_seq m).val.val :=
+    fun m ↦ (UltraGroup.mk_surjective (z_seq m).val.val).choose_spec
   let c₁ : ℝ := (F.δ * M.D.δ * t₀ * ‖Y‖) / 8
   let c₂ : ℝ := (2 * t₀ * ‖Y‖) / rIn
   have hc₁_pos : 0 < c₁ := by have := F.δ_pos; have := M.D.δ_pos; positivity
@@ -863,9 +864,9 @@ theorem FiniteGleasonFrame.exists_infinitesimal_dir_outside (F : FiniteGleasonFr
     have hpow : ∀ᶠ n in (ultraFilter : Filter ℕ),
         gleasonNorm (S.B n) (x_seq m n ^ (m + 1) * (w₀ n)⁻¹) < 1 / ((m + 1 : ℕ) : ℝ) := by
       have hmk : UltraGroup.mk (fun n ↦ x_seq m n ^ (m + 1) * (w₀ n)⁻¹) =
-          (z_seq m ^ (m + 1) * z₀⁻¹).1.1 := by
+          (z_seq m ^ (m + 1) * z₀⁻¹).val.val := by
         have h1 :
-            (z_seq m ^ (m + 1) * z₀⁻¹).1.1 = (z_seq m ^ (m + 1)).1.1 * (z₀.1.1)⁻¹ := rfl
+            (z_seq m ^ (m + 1) * z₀⁻¹).val.val = (z_seq m ^ (m + 1)).val.val * (z₀.val.val)⁻¹ := rfl
         rw [h1, ← ultraGroup_mk_pow_t (hx_eq m) (m + 1), ← hw₀_eq]
         rfl
       have hproj1 : M.projL (z_seq m ^ (m + 1) * z₀⁻¹) = 1 := by
@@ -956,7 +957,7 @@ theorem FiniteGleasonFrame.exists_infinitesimal_dir_outside (F : FiniteGleasonFr
     F.tendsto_gleasonNorm_zero_iff_projL_eq_one.mp hdiff_lim
   have hh_rel : h₁ * z₀⁻¹ = h₂ := by
     apply Subtype.ext; apply Subtype.ext
-    change h₁.1.1 * (z₀.1.1)⁻¹ = h₂.1.1
+    change h₁.val.val * (z₀.val.val)⁻¹ = h₂.val.val
     rw [← hh₁_eq, ← hw₀_eq, ← hh₂_eq]
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     change g n ^ ((d n + 1 : ℕ) : ℤ) * (w₀ n)⁻¹ = g n ^ (d n + 1) * (w₀ n)⁻¹

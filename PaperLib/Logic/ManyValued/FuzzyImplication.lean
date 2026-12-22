@@ -562,8 +562,8 @@ theorem hasContraposition_symm_lukasiewiczImplication :
 theorem continuous_lukasiewiczImplication :
     Continuous (fun p : I × I ↦ lukasiewiczImplication p.1 p.2) :=
   Continuous.subtype_mk (continuous_const.min
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).add
-      (continuous_subtype_val.comp continuous_snd))) _
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).add
+      (continuous_subtypeVal.comp continuous_snd))) _
 
 /-- The Łukasiewicz implication is right-continuous in its second variable. -/
 theorem isRightContinuousSecond_lukasiewiczImplication :
@@ -636,11 +636,11 @@ theorem continuous_goguenImplication_right (x : I) : Continuous (goguenImplicati
     rw [heq]; exact continuous_const
   · have hxp : 0 < x := unitInterval.pos_iff_ne_zero.mpr hx
     have hmem : ∀ y : I, min ((y : ℝ) / x) 1 ∈ Set.Icc (0 : ℝ) 1 := fun y ↦ by
-      rw [← coe_goguenImplication_of_pos hxp y]; exact (goguenImplication x y).2
+      rw [← coe_goguenImplication_of_pos hxp y]; exact (goguenImplication x y).property
     have heq : goguenImplication x = fun y ↦ ⟨min ((y : ℝ) / x) 1, hmem y⟩ :=
       funext fun y ↦ Subtype.ext (coe_goguenImplication_of_pos hxp y)
     rw [heq]
-    exact Continuous.subtype_mk ((continuous_subtype_val.div_const (x : ℝ)).min continuous_const)
+    exact Continuous.subtype_mk ((continuous_subtypeVal.div_const (x : ℝ)).min continuous_const)
       hmem
 
 /-- The Goguen implication is right-continuous in its second variable. -/
@@ -740,9 +740,9 @@ theorem hasContraposition_symm_reichenbachImplication :
 theorem continuous_reichenbachImplication :
     Continuous (fun p : I × I ↦ reichenbachImplication p.1 p.2) :=
   Continuous.subtype_mk
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).add
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd))) _
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).add
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd))) _
 
 /-- The Reichenbach implication is right-continuous in its second variable. -/
 theorem isRightContinuousSecond_reichenbachImplication :

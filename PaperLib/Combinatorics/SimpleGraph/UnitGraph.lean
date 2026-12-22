@@ -53,6 +53,11 @@ unit in `R`:
 * `SimpleGraph.isBipartiteWith_unitGraph_zmod_of_even`,
   `SimpleGraph.isBipartite_unitGraph_zmod_of_even`,
   `SimpleGraph.not_isBipartite_unitGraph_zmod_of_odd_of_three_lt`.
+
+## References
+
+* Rupali S. Jain, B. Surendranath Reddy, Wajid M. Shaikh, *Construction of Linear Codes from the
+  Unit Graph $G(\mathbb{Z}_{n})$*, arXiv:2307.05169 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,19 +140,19 @@ section DegreesAndEdges
 
 private noncomputable def unitGraphNeighborEquiv {R : Type*} [Ring R] (x : R) :
     {u : Rˣ // (u : R) ≠ 2 * x} ≃ (unitGraph R).neighborSet x where
-  toFun u := ⟨(u.1 : R) - x, by
-    refine ⟨fun hxy ↦ u.2 ?_, ?_⟩
-    · have h2 : x + x = (u.1 : R) := by
+  toFun u := ⟨(u.val : R) - x, by
+    refine ⟨fun hxy ↦ u.property ?_, ?_⟩
+    · have h2 : x + x = (u.val : R) := by
         calc
-          x + x = x + ((u.1 : R) - x) := by rw [← hxy]
-          _ = (u.1 : R) := add_sub_cancel x (u.1 : R)
+          x + x = x + ((u.val : R) - x) := by rw [← hxy]
+          _ = (u.val : R) := add_sub_cancel x (u.val : R)
       simpa [two_mul] using h2.symm
     · rw [add_sub_cancel]
-      exact u.1.isUnit⟩
-  invFun y := ⟨y.2.2.unit, by
+      exact u.val.isUnit⟩
+  invFun y := ⟨y.property.2.unit, by
     intro heq
-    apply y.2.1.symm
-    have heq' : x + y.1 = x + x := by simpa [two_mul] using heq
+    apply y.property.1.symm
+    have heq' : x + y.val = x + x := by simpa [two_mul] using heq
     exact add_left_cancel heq'⟩
   left_inv u := by ext; simp
   right_inv y := by ext; simp

@@ -45,6 +45,11 @@ All theorems are proved under standard Lean axioms.
 - `MultiIndex.euclideanDeriv`, `MultiIndex.euclideanDeriv_ridge`, `MultiIndex.ScalarDiffOp`,
   `MultiIndex.ScalarDiffOp.order`, `MultiIndex.ScalarDiffOp.apply`,
   `MultiIndex.ScalarDiffOp.apply_ridge`.
+
+## References
+
+* Nicolas Resch, Chen Yuan, Yihan Zhang, *Zero-Rate Thresholds and New Capacity Bounds for
+  List-Decoding and List-Recovery*, arXiv:2210.07754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

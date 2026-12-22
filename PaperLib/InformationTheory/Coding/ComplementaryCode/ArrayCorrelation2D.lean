@@ -42,6 +42,12 @@ Foundational theory of two-dimensional aperiodic correlation for $M \times N$ co
   `PaperLib.InformationTheory.card_le_of_isZCACS2D_of_dvd`,
   `PaperLib.InformationTheory.isOptimalZCACS2D_of_dvd`: aperiodic 2D-ZCACS set-size bounds and
   divisible optimality criterion.
+
+## References
+
+* Gobinda Ghosh, Sudhan Majhi, Shubhabrata Paul, *A Direct Construction of Optimal 2D-ZCACS with
+  Flexible Array Size and Large Set Size*, arXiv:2301.02400 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

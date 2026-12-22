@@ -458,53 +458,53 @@ theorem colorful_helly {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDimens
 /-! ### Tverberg's partition theorem and simplex-multiplicity sharpness -/
 
 private lemma sarkaria_vec_sum {r : ℕ} (hr : 2 ≤ r) (a : Fin (r - 1)) :
-    ∑ k : Fin r, (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+    ∑ k : Fin r, (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
   let k_last : Fin r := ⟨r - 1, by omega⟩
-  let k_a : Fin r := ⟨a.1, by omega⟩
+  let k_a : Fin r := ⟨a.val, by omega⟩
   have hka_mem : k_a ∈ Finset.univ.erase k_last :=
-    Finset.mem_erase.mpr ⟨fun heq ↦ by have : a.1 = r - 1 := congrArg Fin.val heq; omega,
+    Finset.mem_erase.mpr ⟨fun heq ↦ by have : a.val = r - 1 := congrArg Fin.val heq; omega,
       Finset.mem_univ _⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k_last), ← Finset.add_sum_erase _ _ hka_mem]
   have hrest : ∑ k ∈ (Finset.univ.erase k_last).erase k_a,
-      (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+      (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
     refine Finset.sum_eq_zero fun k hk ↦ ?_
     have hne_a : k ≠ k_a := (Finset.mem_erase.mp hk).1
     have hne_last : k ≠ k_last := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hk)).1
-    have hlt : k.1 < r - 1 := by
-      have := k.2; have : k.1 ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
-    have hne_val : k.1 ≠ a.1 := fun h ↦ hne_a (Fin.ext h)
+    have hlt : k.val < r - 1 := by
+      have := k.isLt; have : k.val ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
+    have hne_val : k.val ≠ a.val := fun h ↦ hne_a (Fin.ext h)
     simp [hlt, hne_val]
   rw [hrest]
-  simp [k_last, k_a, a.2]
+  simp [k_last, k_a, a.isLt]
 
 private lemma sarkaria_vec_rel {r : ℕ} (hr : 2 ≤ r) (c : Fin r → ℝ)
     (hc : ∀ a : Fin (r - 1),
-      ∑ k : Fin r, c k * (if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1) = 0)
+      ∑ k : Fin r, c k * (if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1) = 0)
     (k₁ k₂ : Fin r) : c k₁ = c k₂ := by
   let k_last : Fin r := ⟨r - 1, by omega⟩
   suffices h_eq_last : ∀ k : Fin r, c k = c k_last from (h_eq_last k₁).trans (h_eq_last k₂).symm
   intro k
-  by_cases hlt : k.1 < r - 1
-  · let a : Fin (r - 1) := ⟨k.1, hlt⟩
+  by_cases hlt : k.val < r - 1
+  · let a : Fin (r - 1) := ⟨k.val, hlt⟩
     have h0 := hc a
     have hk_mem : k ∈ Finset.univ.erase k_last :=
-      Finset.mem_erase.mpr ⟨fun heq ↦ by have : k.1 = r - 1 := congrArg Fin.val heq; omega,
+      Finset.mem_erase.mpr ⟨fun heq ↦ by have : k.val = r - 1 := congrArg Fin.val heq; omega,
         Finset.mem_univ _⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k_last),
       ← Finset.add_sum_erase _ _ hk_mem] at h0
     have hrest : ∑ j ∈ (Finset.univ.erase k_last).erase k,
-        c j * (if j.1 < r - 1 then (if j.1 = a.1 then (1 : ℝ) else 0) else -1) = 0 := by
+        c j * (if j.val < r - 1 then (if j.val = a.val then (1 : ℝ) else 0) else -1) = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       have hne_k : j ≠ k := (Finset.mem_erase.mp hj).1
       have hne_last : j ≠ k_last := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hj)).1
-      have hjlt : j.1 < r - 1 := by
-        have := j.2; have : j.1 ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
-      have hne_val : j.1 ≠ k.1 := fun h ↦ hne_k (Fin.ext h)
+      have hjlt : j.val < r - 1 := by
+        have := j.isLt; have : j.val ≠ r - 1 := fun h ↦ hne_last (Fin.ext h); omega
+      have hne_val : j.val ≠ k.val := fun h ↦ hne_k (Fin.ext h)
       simp [a, hjlt, hne_val]
     rw [hrest] at h0
     simp only [k_last, lt_self_iff_false, ↓reduceIte, a, hlt] at h0
     linarith
-  · exact congrArg c (Fin.ext (by change k.1 = r - 1; have := k.2; omega))
+  · exact congrArg c (Fin.ext (by change k.val = r - 1; have := k.isLt; omega))
 
 /-- **Tverberg's partition theorem**: in a finite-dimensional real vector space `E` of dimension
 `d = Module.finrank ℝ E`, for any `r ≥ 1`, any finite index type `I` with
@@ -534,20 +534,20 @@ theorem tverberg_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDi
       (by simpa [N] using hcard)
   let y : I → Fin (d + 1) → ℝ := fun i ↦ Fin.lastCases 1 (eE (f i))
   let v : Fin r → Fin (r - 1) → ℝ := fun k a ↦
-    if k.1 < r - 1 then (if k.1 = a.1 then (1 : ℝ) else 0) else -1
+    if k.val < r - 1 then (if k.val = a.val then (1 : ℝ) else 0) else -1
   let U := Fin (r - 1) × Fin (d + 1) → ℝ
   let tensor : (Fin (r - 1) → ℝ) → (Fin (d + 1) → ℝ) → U := fun u w p ↦ u p.1 * w p.2
-  let S : J → Set U := fun i ↦ Set.range (fun k : Fin r ↦ tensor (v k) (y i.1))
+  let S : J → Set U := fun i ↦ Set.range (fun k : Fin r ↦ tensor (v k) (y i.val))
   have h0_in_S : ∀ i : J, (0 : U) ∈ convexHull ℝ (S i) := fun i ↦ by
     let w_unif : Fin r → ℝ := fun _ ↦ (r : ℝ)⁻¹
     have hw1 : ∑ k : Fin r, w_unif k = 1 := by simp [w_unif, Nat.cast_ne_zero.mpr hr_pos.ne']
     refine mem_convexHull_of_exists_fintype w_unif
-      (fun k ↦ tensor (v k) (y i.1)) (fun _ ↦ by positivity) hw1 (fun k ↦ mem_range_self k) ?_
+      (fun k ↦ tensor (v k) (y i.val)) (fun _ ↦ by positivity) hw1 (fun k ↦ mem_range_self k) ?_
     ext ⟨a, b⟩
     rw [Finset.sum_apply]
-    change ∑ k : Fin r, (r : ℝ)⁻¹ * (v k a * y i.1 b) = 0
-    calc ∑ k : Fin r, (r : ℝ)⁻¹ * (v k a * y i.1 b)
-        = (r : ℝ)⁻¹ * (∑ k : Fin r, v k a) * y i.1 b := by
+    change ∑ k : Fin r, (r : ℝ)⁻¹ * (v k a * y i.val b) = 0
+    calc ∑ k : Fin r, (r : ℝ)⁻¹ * (v k a * y i.val b)
+        = (r : ℝ)⁻¹ * (∑ k : Fin r, v k a) * y i.val b := by
             rw [Finset.mul_sum, Finset.sum_mul]
             exact Finset.sum_congr rfl fun k _ ↦ by ring
       _ = 0 := by rw [sarkaria_vec_sum hr2 a]; ring
@@ -560,13 +560,13 @@ theorem tverberg_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDi
   obtain ⟨α, hα0, hα1, hαsum⟩ := exists_fintype_weights_of_mem_convexHull_range h0z
   let Jpart : Fin r → Finset J := fun k ↦ Finset.univ.filter (fun i : J ↦ κ i = k)
   have hc_const : ∀ (b : Fin (d + 1)) (k₁ k₂ : Fin r),
-      (∑ i ∈ Jpart k₁, α i * y i.1 b) = ∑ i ∈ Jpart k₂, α i * y i.1 b := fun b ↦
-    sarkaria_vec_rel hr2 (fun k ↦ ∑ i ∈ Jpart k, α i * y i.1 b) fun a ↦ by
+      (∑ i ∈ Jpart k₁, α i * y i.val b) = ∑ i ∈ Jpart k₂, α i * y i.val b := fun b ↦
+    sarkaria_vec_rel hr2 (fun k ↦ ∑ i ∈ Jpart k, α i * y i.val b) fun a ↦ by
       have h0ab : ∑ i : J, α i * z i (a, b) = 0 := by
         have h0 : (∑ i : J, α i • z i : Fin (r - 1) × Fin (d + 1) → ℝ) (a, b) = 0 := by
           rw [hαsum]; rfl
         rwa [Finset.sum_apply] at h0
-      have hrew : ∀ i : J, α i * z i (a, b) = α i * y i.1 b * v (κ i) a := fun i ↦ by
+      have hrew : ∀ i : J, α i * z i (a, b) = α i * y i.val b * v (κ i) a := fun i ↦ by
         rw [← hκ i]; dsimp only [tensor]; ring
       simp_rw [hrew] at h0ab
       rw [← Finset.sum_fiberwise_of_maps_to (g := κ) (t := Finset.univ)
@@ -578,7 +578,7 @@ theorem tverberg_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDi
   have hβ_val : ∀ k : Fin r, ∑ i ∈ Jpart k, α i = (r : ℝ)⁻¹ := fun k ↦ by
     have hβ_eq : ∀ m : Fin r, ∑ i ∈ Jpart m, α i = ∑ i ∈ Jpart k, α i := fun m ↦ by
       have h := hc_const (Fin.last d) m k
-      have hy_last : ∀ i : J, y i.1 (Fin.last d) = 1 := fun _ ↦ Fin.lastCases_last
+      have hy_last : ∀ i : J, y i.val (Fin.last d) = 1 := fun _ ↦ Fin.lastCases_last
       simpa only [hy_last, mul_one] using h
     have hsum_all : ∑ m : Fin r, ∑ i ∈ Jpart m, α i = 1 := by
       rw [Finset.sum_fiberwise_of_maps_to (g := κ) (t := Finset.univ)
@@ -594,28 +594,29 @@ theorem tverberg_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDi
     have hval := hβ_val k
     rw [hemp, Finset.sum_empty] at hval
     linarith [inv_pos.mpr (Nat.cast_pos.mpr hr_pos : (0 : ℝ) < r)]
-  let p_common : E := eE.symm (fun j : Fin d ↦ (r : ℝ) * ∑ i ∈ Jpart k0, α i * eE (f i.1) j)
+  let p_common : E := eE.symm (fun j : Fin d ↦ (r : ℝ) * ∑ i ∈ Jpart k0, α i * eE (f i.val) j)
   have hp_in_Jpart : ∀ k : Fin r,
       p_common ∈ convexHull ℝ (f '' ((Jpart k).image Subtype.val : Set I)) := fun k ↦ by
     have hw_sum1 : ∑ i ∈ Jpart k, (r : ℝ) * α i = 1 := by
       rw [← Finset.mul_sum, hβ_val k, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr_pos.ne')]
-    have hp_eq : ∑ i ∈ Jpart k, ((r : ℝ) * α i) • f i.1 = p_common := by
+    have hp_eq : ∑ i ∈ Jpart k, ((r : ℝ) * α i) • f i.val = p_common := by
       apply eE.injective; ext j
       simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, p_common,
         LinearEquiv.apply_symm_apply]
       have hcj := hc_const j.castSucc k k0
-      have hy_cast : ∀ i : J, y i.1 j.castSucc = eE (f i.1) j := fun _ ↦ Fin.lastCases_castSucc j
+      have hy_cast : ∀ i : J, y i.val j.castSucc = eE (f i.val) j :=
+          fun _ ↦ Fin.lastCases_castSucc j
       simp_rw [hy_cast] at hcj
       rw [← hcj, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [← hp_eq, ← Finset.centerMass_eq_of_sum_1 (Jpart k) (fun i : J ↦ f i.1) hw_sum1]
+    rw [← hp_eq, ← Finset.centerMass_eq_of_sum_1 (Jpart k) (fun i : J ↦ f i.val) hw_sum1]
     exact (Jpart k).centerMass_mem_convexHull (fun i _ ↦ mul_nonneg (by positivity) (hα0 i))
       (by linarith) fun i hi ↦
         Set.mem_image_of_mem f (Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hi))
   let baseP : Fin r → Set I := fun k ↦ ((Jpart k).image Subtype.val : Set I)
   let P : Fin r → Set I := fun k ↦ if k = k0 then baseP k0 ∪ (J : Set I)ᶜ else baseP k
   have hbase_sub_J : ∀ k, baseP k ⊆ (J : Set I) := fun k x hx ↦ by
-    obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact y.2
+    obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact y.property
   have hbase_disj : Pairwise (Disjoint on baseP) := fun k₁ k₂ hne ↦ by
     dsimp only [Function.onFun]; rw [Set.disjoint_iff]
     rintro _ ⟨h₁, h₂⟩
@@ -637,7 +638,7 @@ theorem tverberg_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDi
   · intro k; dsimp only [P]
     obtain ⟨x, hx⟩ := hJpart_ne k
     have hne_k : (baseP k).Nonempty :=
-      ⟨x.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hx)⟩
+      ⟨x.val, Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hx)⟩
     split_ifs with hk
     · exact hk ▸ hne_k.mono Set.subset_union_left
     · exact hne_k

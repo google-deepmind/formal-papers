@@ -40,6 +40,11 @@ standard Lean axioms.
   `NormedSpace.separableSpace_strongDual_of_szlenkIndex_ne_top`,
   `NormedSpace.hasPCP_of_weakSzlenkIndex_lt_top`,
   `NormedSpace.isWCG_of_surjective_inclusionInDoubleDual`, `NormedSpace.IsWCG.quotient`.
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ private def topoDeriv (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y) : Set Y :=
 
 private def topoIter (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y) (α : Ordinal.{u}) : Set Y :=
   Ordinal.limitRecOn α K (fun _ S ↦ topoDeriv d ε S)
-    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.1 γ.2)
+    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.val γ.property)
 
 private def topoIndexAt (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y) : WithTop Ordinal.{u} :=
   @dite _ (∃ α : Ordinal.{u}, topoIter.{u} d ε K α = ∅) (Classical.propDecidable _)
@@ -75,7 +80,7 @@ private theorem topoIter_add_one (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y) (�
 
 private theorem topoIter_limit (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y) {α : Ordinal.{u}}
     (hα : Order.IsSuccLimit α) :
-    topoIter.{u} d ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, topoIter.{u} d ε K β.1 :=
+    topoIter.{u} d ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, topoIter.{u} d ε K β.val :=
   Ordinal.limitRecOn_limit α _ _ _ hα
 
 private theorem topoDeriv_subset {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} : topoDeriv d ε K ⊆ K :=
@@ -94,10 +99,15 @@ private theorem isClosed_topoDeriv {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} 
       hz (topoDeriv_subset hzD)
 
 private theorem isClosed_topoIter {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} (hK : IsClosed K)
-    (α : Ordinal.{u}) : IsClosed (topoIter.{u} d ε K α) :=
-  Ordinal.limitRecOn α (by simpa [topoIter_zero] using hK)
-    (fun _ ih ↦ by rw [topoIter_add_one]; exact isClosed_topoDeriv ih)
-    (fun _ hβ ih ↦ by rw [topoIter_limit d ε K hβ]; exact isClosed_iInter fun γ ↦ ih γ.1 γ.2)
+    (α : Ordinal.{u}) : IsClosed (topoIter.{u} d ε K α) := by
+  induction α using Ordinal.limitRecOn with
+  | zero => simpa [topoIter_zero] using hK
+  | add_one _ ih =>
+    rw [topoIter_add_one]
+    exact isClosed_topoDeriv ih
+  | limit _ hβ ih =>
+    rw [topoIter_limit d ε K hβ]
+    exact isClosed_iInter fun γ ↦ ih γ.val γ.property
 
 private theorem topoDeriv_mono {d : Y → Y → ℝ} {ε : ℝ} {K₁ K₂ : Set Y} (h : K₁ ⊆ K₂) :
     topoDeriv d ε K₁ ⊆ topoDeriv d ε K₂ :=
@@ -109,7 +119,8 @@ private theorem topoIter_mono {d : Y → Y → ℝ} {ε : ℝ} {K₁ K₂ : Set 
   Ordinal.limitRecOn α (by simpa [topoIter_zero] using h)
     (fun _ ih ↦ by rw [topoIter_add_one, topoIter_add_one]; exact topoDeriv_mono ih)
     (fun _ hβ ih ↦ by
-      rw [topoIter_limit d ε K₁ hβ, topoIter_limit d ε K₂ hβ]; exact iInter_mono fun γ ↦ ih γ.1 γ.2)
+      rw [topoIter_limit d ε K₁ hβ,
+        topoIter_limit d ε K₂ hβ]; exact iInter_mono fun γ ↦ ih γ.val γ.property)
 
 private theorem topoIter_antitone_ord {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} {α β : Ordinal.{u}}
     (h : α ≤ β) : topoIter.{u} d ε K β ⊆ topoIter.{u} d ε K α :=
@@ -125,7 +136,8 @@ private theorem topoIter_antitone_ord {d : Y → Y → ℝ} {ε : ℝ} {K : Set 
       rcases eq_or_lt_of_le hα with rfl | hlt
       · exact Subset.rfl
       · rw [topoIter_limit d ε K hγ]
-        exact iInter_subset (fun δ : {δ : Ordinal.{u} // δ < γ} ↦ topoIter.{u} d ε K δ.1) ⟨α, hlt⟩))
+        exact iInter_subset (fun δ : {δ : Ordinal.{u} // δ < γ} ↦ topoIter.{u} d ε K δ.val) ⟨α,
+          hlt⟩))
     α h
 
 private theorem topoIter_subset {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} (α : Ordinal.{u}) :
@@ -145,7 +157,8 @@ private theorem topoIter_antitone_eps {d : Y → Y → ℝ} {ε₁ ε₂ : ℝ} 
       rw [topoIter_add_one, topoIter_add_one]
       exact (topoDeriv_antitone_eps h).trans (topoDeriv_mono ih))
     (fun _ hβ ih ↦ by
-      rw [topoIter_limit d ε₂ K hβ, topoIter_limit d ε₁ K hβ]; exact iInter_mono fun γ ↦ ih γ.1 γ.2)
+      rw [topoIter_limit d ε₂ K hβ,
+        topoIter_limit d ε₁ K hβ]; exact iInter_mono fun γ ↦ ih γ.val γ.property)
 
 private theorem topoIter_eq_of_topoDeriv_eq {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} {β : Ordinal.{u}}
     (hfix : topoDeriv d ε (topoIter.{u} d ε K β) = topoIter.{u} d ε K β) :
@@ -160,24 +173,25 @@ private theorem topoIter_eq_of_topoDeriv_eq {d : Y → Y → ℝ} {ε : ℝ} {K 
       · rfl
       · rw [topoIter_limit d ε K hδ]
         refine Subset.antisymm
-          (iInter_subset (fun η : {η : Ordinal.{u} // η < δ} ↦ topoIter.{u} d ε K η.1) ⟨β, hlt⟩)
+          (iInter_subset (fun η : {η : Ordinal.{u} // η < δ} ↦ topoIter.{u} d ε K η.val) ⟨β, hlt⟩)
           (subset_iInter fun η ↦ ?_)
-        rcases le_or_gt β η.1 with hle | hgt
-        · rw [ih η.1 η.2 hle]
+        rcases le_or_gt β η.val with hle | hgt
+        · rw [ih η.val η.property hle]
         · exact topoIter_antitone_ord hgt.le)
 
 private theorem lt_topoIndexAt_iff {d : Y → Y → ℝ} {ε : ℝ} {K : Set Y} {α : Ordinal.{u}} :
     (α : WithTop Ordinal.{u}) < topoIndexAt.{u} d ε K ↔ (topoIter.{u} d ε K α).Nonempty := by
   dsimp [topoIndexAt]; split_ifs with hex
   · rw [WithTop.coe_lt_coe]
-    refine ⟨fun hlt ↦ nonempty_iff_ne_empty.mpr fun hemp ↦
+    refine ⟨fun hlt ↦ ne_empty_iff_nonempty.mp fun hemp ↦
       not_le_of_gt hlt (csInf_le (OrderBot.bddBelow _) hemp), fun hne ↦ ?_⟩
     by_contra! hle
     have hmem : topoIter.{u} d ε K (sInf {β : Ordinal.{u} | topoIter.{u} d ε K β = ∅}) = ∅ :=
       csInf_mem (s := {β : Ordinal.{u} | topoIter.{u} d ε K β = ∅}) hex
     have hsub := topoIter_antitone_ord (d := d) (ε := ε) (K := K) hle
     rw [hmem, subset_empty_iff] at hsub; exact hne.ne_empty hsub
-  · simp only [WithTop.coe_lt_top, true_iff, nonempty_iff_ne_empty]; exact fun hemp ↦ hex ⟨α, hemp⟩
+  · simp only [WithTop.coe_lt_top, true_iff, ← ne_empty_iff_nonempty]
+    exact fun hemp ↦ hex ⟨α, hemp⟩
 
 private theorem image_topoDeriv_subset {Z : Type*} [TopologicalSpace Z] {dY : Y → Y → ℝ}
     {dZ : Z → Z → ℝ} (φ : Y ≃ₜ Z) {εY εZ : ℝ}
@@ -197,13 +211,13 @@ private theorem image_topoIter_subset {Z : Type*} [TopologicalSpace Z] {dY : Y �
       exact (image_topoDeriv_subset φ hdist _).trans (topoDeriv_mono ih))
     (fun _ hβ ih ↦ by
       rw [topoIter_limit dY εY K hβ, topoIter_limit dZ εZ (φ '' K) hβ]
-      exact subset_iInter fun γ ↦ (Set.image_mono (iInter_subset _ γ)).trans (ih γ.1 γ.2))
+      exact subset_iInter fun γ ↦ (Set.image_mono (iInter_subset _ γ)).trans (ih γ.val γ.property))
 
 private theorem diff_topoIter_subset_iUnion (d : Y → Y → ℝ) (ε : ℝ) (K : Set Y)
     (α : Ordinal.{u}) :
     K \ topoIter.{u} d ε K α ⊆
       ⋃ β : {β : Ordinal.{u} // β < α},
-        (topoIter.{u} d ε K β.1 \ topoIter.{u} d ε K (Order.succ β.1)) :=
+        (topoIter.{u} d ε K β.val \ topoIter.{u} d ε K (Order.succ β.val)) :=
   Ordinal.limitRecOn α (by simp [topoIter_zero])
     (fun γ ih w ⟨hwK, hwS⟩ ↦ by
       rw [← Order.succ_eq_add_one] at hwS ⊢
@@ -248,7 +262,7 @@ theorem szlenkDeriv_def (ε : ℝ) (K : Set (WeakDual 𝕜 X)) :
 /-- Transfinite weak$^*$ Szlenk iterates of `K ⊆ WeakDual 𝕜 X` at scale `ε`. -/
 def szlenkIter (ε : ℝ) (K : Set (WeakDual 𝕜 X)) (α : Ordinal.{u}) : Set (WeakDual 𝕜 X) :=
   Ordinal.limitRecOn α K (fun _ S ↦ szlenkDeriv 𝕜 ε S)
-    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.1 γ.2)
+    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.val γ.property)
 
 /-- Zero-th weak$^*$ Szlenk iterate. -/
 @[simp] theorem szlenkIter_zero (ε : ℝ) (K : Set (WeakDual 𝕜 X)) : szlenkIter 𝕜 ε K 0 = K :=
@@ -267,7 +281,7 @@ theorem szlenkIter_succ (ε : ℝ) (K : Set (WeakDual 𝕜 X)) (α : Ordinal.{u}
 /-- Limit-ordinal weak$^*$ Szlenk iterate. -/
 theorem szlenkIter_limit (ε : ℝ) (K : Set (WeakDual 𝕜 X)) {α : Ordinal.{u}}
     (hα : Order.IsSuccLimit α) :
-    szlenkIter 𝕜 ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, szlenkIter 𝕜 ε K β.1 :=
+    szlenkIter 𝕜 ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, szlenkIter 𝕜 ε K β.val :=
   Ordinal.limitRecOn_limit α _ _ _ hα
 
 /-- Localized weak$^*$ Szlenk index of `K ⊆ WeakDual 𝕜 X` at scale `ε`. -/
@@ -297,7 +311,7 @@ def weakStarClosedUnitBall (𝕜 : Type*) (X : Type u) [RCLike 𝕜] [NormedAddC
 /-- The Szlenk index `Sz(X)` of a normed `𝕜`-vector space `X`. -/
 def szlenkIndex (𝕜 : Type*) (X : Type u) [RCLike 𝕜] [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] : WithTop Ordinal.{u} :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, szlenkIndexAt 𝕜 ε.1 (weakStarClosedUnitBall 𝕜 X)
+  ⨆ ε : {ε : ℝ // 0 < ε}, szlenkIndexAt 𝕜 ε.val (weakStarClosedUnitBall 𝕜 X)
 
 section WeakDefs
 
@@ -316,7 +330,7 @@ theorem weakSzlenkDeriv_def (ε : ℝ) (K : Set (WeakSpace 𝕜 X)) :
 /-- Transfinite weak Szlenk iterates of `K ⊆ WeakSpace 𝕜 X` at scale `ε`. -/
 def weakSzlenkIter (ε : ℝ) (K : Set (WeakSpace 𝕜 X)) (α : Ordinal.{u}) : Set (WeakSpace 𝕜 X) :=
   Ordinal.limitRecOn α K (fun _ S ↦ weakSzlenkDeriv 𝕜 ε S)
-    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.1 γ.2)
+    (fun β _ IH ↦ ⋂ γ : {γ : Ordinal.{u} // γ < β}, IH γ.val γ.property)
 
 /-- Zero-th weak Szlenk iterate. -/
 @[simp] theorem weakSzlenkIter_zero (ε : ℝ) (K : Set (WeakSpace 𝕜 X)) :
@@ -335,7 +349,7 @@ theorem weakSzlenkIter_succ (ε : ℝ) (K : Set (WeakSpace 𝕜 X)) (α : Ordina
 /-- Limit-ordinal weak Szlenk iterate. -/
 theorem weakSzlenkIter_limit (ε : ℝ) (K : Set (WeakSpace 𝕜 X)) {α : Ordinal.{u}}
     (hα : Order.IsSuccLimit α) :
-    weakSzlenkIter 𝕜 ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, weakSzlenkIter 𝕜 ε K β.1 :=
+    weakSzlenkIter 𝕜 ε K α = ⋂ β : {β : Ordinal.{u} // β < α}, weakSzlenkIter 𝕜 ε K β.val :=
   Ordinal.limitRecOn_limit α _ _ _ hα
 
 /-- Localized weak Szlenk index of `K ⊆ WeakSpace 𝕜 X` at scale `ε`. -/
@@ -365,7 +379,7 @@ def weakClosedUnitBall (𝕜 : Type*) (X : Type u) [RCLike 𝕜] [NormedAddCommG
 /-- The weak Szlenk index of a normed `𝕜`-vector space `X`. -/
 def weakSzlenkIndex (𝕜 : Type*) (X : Type u) [RCLike 𝕜] [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] : WithTop Ordinal.{u} :=
-  ⨆ ε : {ε : ℝ // 0 < ε}, weakSzlenkIndexAt 𝕜 ε.1 (weakClosedUnitBall 𝕜 X)
+  ⨆ ε : {ε : ℝ // 0 < ε}, weakSzlenkIndexAt 𝕜 ε.val (weakClosedUnitBall 𝕜 X)
 
 /-- The Point of Continuity Property (`PCP`): every nonempty weakly closed norm-bounded subset of
 `X` admits nonempty relatively weakly open slices of arbitrarily small norm diameter. -/
@@ -467,10 +481,11 @@ private def weakDualScaledHomeomorph {𝕜 : Type*} {X Y : Type u} [RCLike 𝕜]
   left_inv w := by apply WeakDual.toStrongDual.injective; ext y; simp [hc]
   right_inv w := by apply WeakDual.toStrongDual.injective; ext x; simp [hc]
   continuous_toFun :=
-    (WeakDual.continuous_of_continuous_eval fun x ↦ WeakDual.eval_continuous (e x)).const_smul c
+    (WeakDual.continuous_of_continuous_eval fun x ↦
+      WeakDual.continuous_eval continuous_id (e x)).const_smul c
   continuous_invFun :=
     (WeakDual.continuous_of_continuous_eval fun y ↦
-      WeakDual.eval_continuous (e.symm y)).const_smul c⁻¹
+      WeakDual.continuous_eval continuous_id (e.symm y)).const_smul c⁻¹
 
 private theorem szlenkIndex_le_of_cle {𝕜 : Type*} {X Y : Type u} [RCLike 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
@@ -529,30 +544,30 @@ theorem szlenkIndex_le_one_of_finiteDimensional {𝕜 : Type*} {X : Type u} [RCL
   have : ProperSpace (StrongDual 𝕜 X) := FiniteDimensional.proper_rclike 𝕜 (StrongDual 𝕜 X)
   let Bstrong : Set (StrongDual 𝕜 X) := Metric.closedBall (0 : StrongDual 𝕜 X) 1
   have : CompactSpace Bstrong := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
-  let j : Bstrong → WeakDual 𝕜 X := fun f ↦ StrongDual.toWeakDual f.1
+  let j : Bstrong → WeakDual 𝕜 X := fun f ↦ StrongDual.toWeakDual f.val
   have hj_cont : Continuous j := WeakDual.continuous_of_continuous_eval fun x ↦
-    (ContinuousLinearMap.apply 𝕜 𝕜 x).continuous.comp continuous_subtype_val
+    (ContinuousLinearMap.apply 𝕜 𝕜 x).continuous.comp continuous_subtypeVal
   have hj_emb : Topology.IsClosedEmbedding j :=
     hj_cont.isClosedEmbedding fun _ _ h ↦ Subtype.ext (StrongDual.toWeakDual.injective h)
   have hderiv : szlenkDeriv 𝕜 ε (weakStarClosedUnitBall 𝕜 X) = ∅ := by
     rw [eq_empty_iff_forall_notMem]; intro w ⟨hwB, hVw⟩
     let f₀ : Bstrong := ⟨WeakDual.toStrongDual w, hwB⟩
-    have hopen_sub : IsOpen {g : Bstrong | ‖g.1 - f₀.1‖ < ε / 2} :=
-      isOpen_lt (continuous_subtype_val.sub continuous_const).norm continuous_const
+    have hopen_sub : IsOpen {g : Bstrong | ‖g.val - f₀.val‖ < ε / 2} :=
+      isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const
     obtain ⟨U, hUopen, hUpre⟩ := hj_emb.toIsInducing.isOpen_iff.mp hopen_sub
     have hwU : w ∈ U := by
       rw [← (by simp [j, f₀] : j f₀ = w)]; change f₀ ∈ j ⁻¹' U; rw [hUpre]; simp [half_pos hε]
     obtain ⟨u, ⟨huU, huB⟩, v, ⟨hvU, hvB⟩, huv⟩ := hVw U (hUopen.mem_nhds hwU)
-    have hu_lt : ‖WeakDual.toStrongDual u - f₀.1‖ < ε / 2 := by
+    have hu_lt : ‖WeakDual.toStrongDual u - f₀.val‖ < ε / 2 := by
       have hm : (⟨WeakDual.toStrongDual u, huB⟩ : Bstrong) ∈ j ⁻¹' U := by simp [j, huU]
       rwa [hUpre] at hm
-    have hv_lt : ‖WeakDual.toStrongDual v - f₀.1‖ < ε / 2 := by
+    have hv_lt : ‖WeakDual.toStrongDual v - f₀.val‖ < ε / 2 := by
       have hm : (⟨WeakDual.toStrongDual v, hvB⟩ : Bstrong) ∈ j ⁻¹' U := by simp [j, hvU]
       rwa [hUpre] at hm
     have htri : ‖WeakDual.toStrongDual u - WeakDual.toStrongDual v‖ < ε := calc
       ‖WeakDual.toStrongDual u - WeakDual.toStrongDual v‖
-          = ‖(WeakDual.toStrongDual u - f₀.1) - (WeakDual.toStrongDual v - f₀.1)‖ := by abel_nf
-      _ ≤ ‖WeakDual.toStrongDual u - f₀.1‖ + ‖WeakDual.toStrongDual v - f₀.1‖ := norm_sub_le _ _
+          = ‖(WeakDual.toStrongDual u - f₀.val) - (WeakDual.toStrongDual v - f₀.val)‖ := by abel_nf
+      _ ≤ ‖WeakDual.toStrongDual u - f₀.val‖ + ‖WeakDual.toStrongDual v - f₀.val‖ := norm_sub_le _ _
       _ < ε := by linarith
     exact not_lt_of_ge htri.le huv
   have hiter1 : szlenkIter 𝕜 ε (weakStarClosedUnitBall 𝕜 X) 1 = ∅ := by
@@ -582,21 +597,22 @@ private theorem countable_szlenk_slice_net {𝕜 : Type*} {X : Type u} [RCLike �
       ∀ w ∈ K \ szlenkDeriv 𝕜 ε K, ∃ f ∈ F, ‖WeakDual.toStrongDual w - f‖ ≤ ε := by
   let B := weakStarClosedUnitBall 𝕜 X
   have : SecondCountableTopology B := secondCountable_weakStarClosedUnitBall
-  let D : Set B := {b : B | b.1 ∈ K \ szlenkDeriv 𝕜 ε K}
+  let D : Set B := {b : B | b.val ∈ K \ szlenkDeriv 𝕜 ε K}
   have : SecondCountableTopology D := Subtype.secondCountableTopology _
-  have hnhds : ∀ x : D, ∃ V ∈ 𝓝 x.1.1,
+  have hnhds : ∀ x : D, ∃ V ∈ 𝓝 x.val.val,
       ∀ u ∈ V ∩ K, ∀ v ∈ V ∩ K, ‖WeakDual.toStrongDual u - WeakDual.toStrongDual v‖ ≤ ε := by
-    intro x; obtain ⟨hxK, hxD⟩ := x.2; rw [mem_szlenkDeriv_iff, not_and, not_forall] at hxD
+    intro x; obtain ⟨hxK, hxD⟩ := x.property; rw [mem_szlenkDeriv_iff, not_and, not_forall] at hxD
     obtain ⟨V, hV⟩ := hxD hxK; push Not at hV; exact ⟨V, hV.1, hV.2⟩
   choose V hVnhds hVdiam using hnhds
-  have hcover : ∀ x : D, {y : D | y.1.1 ∈ V x} ∈ 𝓝 x :=
-    fun x ↦ (continuous_subtype_val.comp continuous_subtype_val).continuousAt (hVnhds x)
+  have hcover : ∀ x : D, {y : D | y.val.val ∈ V x} ∈ 𝓝 x :=
+    fun x ↦ (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt (hVnhds x)
   obtain ⟨s, hs_cnt, hs_univ⟩ := TopologicalSpace.countable_cover_nhds hcover
-  refine ⟨(fun x : D ↦ WeakDual.toStrongDual x.1.1) '' s, hs_cnt.image _, fun w hw ↦ ?_⟩
-  have hmem : (⟨⟨w, hKB hw.1⟩, hw⟩ : D) ∈ ⋃ x ∈ s, {y : D | y.1.1 ∈ V x} := by rw [hs_univ]; trivial
+  refine ⟨(fun x : D ↦ WeakDual.toStrongDual x.val.val) '' s, hs_cnt.image _, fun w hw ↦ ?_⟩
+  have hmem : (⟨⟨w, hKB hw.1⟩, hw⟩ : D) ∈ ⋃ x ∈ s, {y : D | y.val.val ∈ V x} := by
+    rw [hs_univ]; trivial
   obtain ⟨x, hxs, hwx⟩ := mem_iUnion₂.mp hmem
-  exact ⟨WeakDual.toStrongDual x.1.1, ⟨x, hxs, rfl⟩,
-    hVdiam x w ⟨hwx, hw.1⟩ x.1.1 ⟨mem_of_mem_nhds (hVnhds x), x.2.1⟩⟩
+  exact ⟨WeakDual.toStrongDual x.val.val, ⟨x, hxs, rfl⟩,
+    hVdiam x w ⟨hwx, hw.1⟩ x.val.val ⟨mem_of_mem_nhds (hVnhds x), x.property.1⟩⟩
 
 private theorem countable_stopping_ordinal {𝕜 : Type*} {X : Type u} [RCLike 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [SeparableSpace X] {ε : ℝ}
@@ -611,26 +627,26 @@ private theorem countable_stopping_ordinal {𝕜 : Type*} {X : Type u} [RCLike �
   have hα₀_empty : szlenkIter 𝕜 ε B α₀ = ∅ :=
     csInf_mem (s := {α : Ordinal.{u} | szlenkIter 𝕜 ε B α = ∅}) hex
   have hstrict : ∀ β : {β : Ordinal.{u} // β < α₀},
-      (szlenkIter 𝕜 ε B β.1 \ szlenkIter 𝕜 ε B (Order.succ β.1)).Nonempty := by
-    intro ⟨β, hβ⟩; rw [nonempty_iff_ne_empty, Ne, sdiff_eq_empty]; intro hsub
+      (szlenkIter 𝕜 ε B β.val \ szlenkIter 𝕜 ε B (Order.succ β.val)).Nonempty := by
+    intro ⟨β, hβ⟩; rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty]; intro hsub
     have heq : szlenkDeriv 𝕜 ε (szlenkIter 𝕜 ε B β) = szlenkIter 𝕜 ε B β := by
       rw [← szlenkIter_succ]; exact Subset.antisymm (szlenkIter_antitone_ord (Order.le_succ β)) hsub
     exact not_le_of_gt hβ (csInf_le (OrderBot.bddBelow _)
       ((topoIter_eq_of_topoDeriv_eq heq α₀ hβ.le).symm.trans hα₀_empty))
   have hbasis := TopologicalSpace.isBasis_countableBasis B
   have hexU : ∀ β : {β : Ordinal.{u} // β < α₀}, ∃ U : TopologicalSpace.countableBasis B,
-      ∃ x ∈ szlenkIter 𝕜 ε B β.1, ∃ hxB : x ∈ B, (⟨x, hxB⟩ : B) ∈ U.1 ∧
-        ∀ y : B, y ∈ U.1 → y.1 ∉ szlenkIter 𝕜 ε B (Order.succ β.1) := by
-    intro β; obtain ⟨x, hxβ, hx_not⟩ := hstrict β; have hxB : x ∈ B := topoIter_subset β.1 hxβ
-    have hopen : IsOpen {y : B | y.1 ∉ szlenkIter 𝕜 ε B (Order.succ β.1)} :=
-      (isClosed_szlenkIter hBclosed (Order.succ β.1)).isOpen_compl.preimage continuous_subtype_val
+      ∃ x ∈ szlenkIter 𝕜 ε B β.val, ∃ hxB : x ∈ B, (⟨x, hxB⟩ : B) ∈ U.val ∧
+        ∀ y : B, y ∈ U.val → y.val ∉ szlenkIter 𝕜 ε B (Order.succ β.val) := by
+    intro β; obtain ⟨x, hxβ, hx_not⟩ := hstrict β; have hxB : x ∈ B := topoIter_subset β.val hxβ
+    have hopen : IsOpen {y : B | y.val ∉ szlenkIter 𝕜 ε B (Order.succ β.val)} :=
+      (isClosed_szlenkIter hBclosed (Order.succ β.val)).isOpen_compl.preimage continuous_subtypeVal
     obtain ⟨U, hUbasis, hxU, hUsub⟩ := hbasis.exists_subset_of_mem_open
       (show (⟨x, hxB⟩ : B) ∈ _ from hx_not) hopen
     exact ⟨⟨U, hUbasis⟩, x, hxβ, hxB, hxU, fun y hy ↦ hUsub hy⟩
   choose U x hx_mem hxB hxU hUdisj using hexU
   have hlt_ne : ∀ {β₁ β₂ : {β : Ordinal.{u} // β < α₀}}, β₁ < β₂ → U β₁ ≠ U β₂ := by
     intro β₁ β₂ hlt hEq
-    have hx₂_in : x β₂ ∈ szlenkIter 𝕜 ε B (Order.succ β₁.1) :=
+    have hx₂_in : x β₂ ∈ szlenkIter 𝕜 ε B (Order.succ β₁.val) :=
       szlenkIter_antitone_ord (Order.succ_le_of_lt hlt) (hx_mem β₂)
     exact hUdisj β₁ ⟨x β₂, hxB β₂⟩ (congrArg Subtype.val hEq ▸ hxU β₂) hx₂_in
   have hinj : Function.Injective U := fun β₁ β₂ hEq ↦
@@ -649,7 +665,7 @@ theorem separableSpace_strongDual_of_szlenkIndex_ne_top {𝕜 : Type*} {X : Type
       ∀ f : StrongDual 𝕜 X, ‖f‖ ≤ 1 → ∃ g ∈ Fn, ‖f - g‖ ≤ 1 / ((n : ℝ) + 1) := by
     intro n; let εn : ℝ := 1 / ((n : ℝ) + 1); have hεn : 0 < εn := by positivity
     have hlt_top : szlenkIndexAt 𝕜 εn B < ⊤ :=
-      lt_of_le_of_lt (le_iSup (fun e : {e : ℝ // 0 < e} ↦ szlenkIndexAt 𝕜 e.1 B) ⟨εn, hεn⟩)
+      lt_of_le_of_lt (le_iSup (fun e : {e : ℝ // 0 < e} ↦ szlenkIndexAt 𝕜 e.val B) ⟨εn, hεn⟩)
         (lt_top_iff_ne_top.mpr h)
     have hex : ∃ α : Ordinal.{u}, szlenkIter 𝕜 εn B α = ∅ := by
       by_contra hno; exact hlt_top.ne (dite_eq_right_of_eq_false (eq_false hno))
@@ -658,7 +674,7 @@ theorem separableSpace_strongDual_of_szlenkIndex_ne_top {𝕜 : Type*} {X : Type
       csInf_mem (s := {α : Ordinal.{u} | szlenkIter 𝕜 εn B α = ∅}) hex
     have : Countable {β : Ordinal.{u} // β < α₀} := countable_stopping_ordinal hex
     choose Fβ hFβ_cnt hFβ_approx using fun β : {β : Ordinal.{u} // β < α₀} ↦
-      countable_szlenk_slice_net (𝕜 := 𝕜) (X := X) (ε := εn) (topoIter_subset β.1)
+      countable_szlenk_slice_net (𝕜 := 𝕜) (X := X) (ε := εn) (topoIter_subset β.val)
     refine ⟨⋃ β : {β : Ordinal.{u} // β < α₀}, Fβ β, countable_iUnion hFβ_cnt, fun f hf ↦ ?_⟩
     let w : WeakDual 𝕜 X := StrongDual.toWeakDual f
     have hwB : w ∈ B \ szlenkIter 𝕜 εn B α₀ := by
@@ -723,14 +739,14 @@ theorem hasPCP_of_weakSzlenkIndex_lt_top {𝕜 : Type*} {X : Type u} [RCLike �
   let δ : ℝ := ε / R; have hδ : 0 < δ := div_pos hε hRpos
   have hlt_top : weakSzlenkIndexAt 𝕜 δ (weakClosedUnitBall 𝕜 X) < ⊤ :=
     lt_of_le_of_lt (le_iSup (fun e : {e : ℝ // 0 < e} ↦
-      weakSzlenkIndexAt 𝕜 e.1 (weakClosedUnitBall 𝕜 X)) ⟨δ, hδ⟩) h
+      weakSzlenkIndexAt 𝕜 e.val (weakClosedUnitBall 𝕜 X)) ⟨δ, hδ⟩) h
   have hex : ∃ α : Ordinal.{u}, weakSzlenkIter 𝕜 δ (weakClosedUnitBall 𝕜 X) α = ∅ := by
     by_contra hno; exact hlt_top.ne (dite_eq_right_of_eq_false (eq_false hno))
   obtain ⟨α, hα⟩ := hex
   have hC'_empty : weakSzlenkIter 𝕜 δ C' α = ∅ :=
     subset_empty_iff.mp ((topoIter_mono hC'_sub α).trans hα.le)
   have hslice_ne : (C' \ weakSzlenkDeriv 𝕜 δ C').Nonempty := by
-    rw [nonempty_iff_ne_empty, Ne, sdiff_eq_empty]; intro hsub
+    rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty]; intro hsub
     have hfix : weakSzlenkDeriv 𝕜 δ (weakSzlenkIter 𝕜 δ C' 0) = weakSzlenkIter 𝕜 δ C' 0 := by
       rw [weakSzlenkIter_zero]; exact Subset.antisymm topoDeriv_subset hsub
     have heq := topoIter_eq_of_topoDeriv_eq hfix α (OrderBot.bot_le α)

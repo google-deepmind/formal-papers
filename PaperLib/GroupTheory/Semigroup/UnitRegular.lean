@@ -67,6 +67,11 @@ separation witnesses:
 - `Semigroup.isUnitRegular_endOp_fin2`,
   `Semigroup.isRegular_endOp_nat_and_not_isUnitRegular`,
   `Semigroup.withOne_zmod3_isRegular_and_not_isUnitRegular`.
+
+## References
+
+* Mosarof Sarkar, Shubh N. Singh, *Semigroups of transformations whose characters belong to a
+  given semigroup*, arXiv:2310.19414 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,13 +404,13 @@ theorem IsTransversal.cardinal_compl_eq {X : Type*} {r : Setoid X} {T₁ T₂ : 
       · rw [hσ_neg hne₁ hx₂'] at hσeq
         exact hx₂' hσeq
   refine Cardinal.mk_congr
-    { toFun := fun x ↦ ⟨σ x.1, fun hmem ↦ x.2 ((hσ_mem x.1).mpr hmem)⟩
-      invFun := fun y ↦ ⟨σ y.1, fun hmem ↦ by
-        have hσy : σ (σ y.1) ∈ T₂ := (hσ_mem (σ y.1)).mp hmem
-        rw [hσ_invol y.1] at hσy
-        exact y.2 hσy⟩
-      left_inv := fun x ↦ Subtype.ext (hσ_invol x.1)
-      right_inv := fun y ↦ Subtype.ext (hσ_invol y.1) }
+    { toFun := fun x ↦ ⟨σ x.val, fun hmem ↦ x.property ((hσ_mem x.val).mpr hmem)⟩
+      invFun := fun y ↦ ⟨σ y.val, fun hmem ↦ by
+        have hσy : σ (σ y.val) ∈ T₂ := (hσ_mem (σ y.val)).mp hmem
+        rw [hσ_invol y.val] at hσy
+        exact y.property hσy⟩
+      left_inv := fun x ↦ Subtype.ext (hσ_invol x.val)
+      right_inv := fun y ↦ Subtype.ext (hσ_invol y.val) }
 
 end Transversal
 
@@ -565,14 +570,14 @@ theorem endOp_greenJLE_iff_card_range_le {X : Type*} {α β : Function.End X} :
       exact ⟨β (u.unop x), ⟨u.unop x, rfl⟩, hcomp x⟩
     exact (Cardinal.mk_le_mk_of_subset hsub).trans Cardinal.mk_image_le
   · obtain ⟨ι⟩ := (Cardinal.le_def (Set.range α) (Set.range β)).mp h
-    let u : Function.End X := fun x ↦ Classical.choose (ι ⟨α x, x, rfl⟩).2
+    let u : Function.End X := fun x ↦ Classical.choose (ι ⟨α x, x, rfl⟩).property
     let v : Function.End X := fun z ↦
-      if hz : ∃ w : Set.range α, (ι w).1 = z then (Classical.choose hz).1 else z
+      if hz : ∃ w : Set.range α, (ι w).val = z then (Classical.choose hz).val else z
     refine ⟨MulOpposite.op u, MulOpposite.op v, MulOpposite.unop_injective (funext fun x ↦ ?_)⟩
     change v (β (u x)) = α x
-    have hβu : β (u x) = (ι ⟨α x, x, rfl⟩).1 :=
-      Classical.choose_spec (ι ⟨α x, x, rfl⟩).2
-    have hex : ∃ w : Set.range α, (ι w).1 = β (u x) := ⟨⟨α x, x, rfl⟩, hβu.symm⟩
+    have hβu : β (u x) = (ι ⟨α x, x, rfl⟩).val :=
+      Classical.choose_spec (ι ⟨α x, x, rfl⟩).property
+    have hex : ∃ w : Set.range α, (ι w).val = β (u x) := ⟨⟨α x, x, rfl⟩, hβu.symm⟩
     have hch : Classical.choose hex = ⟨α x, x, rfl⟩ :=
       ι.injective (Subtype.ext ((Classical.choose_spec hex).trans hβu))
     simp only [v, hex, ↓reduceDIte, hch]
@@ -593,14 +598,14 @@ theorem endOp_greenD_iff_card_range_eq {X : Type*} {α β : Function.End X} :
   classical
   refine ⟨fun h ↦ endOp_greenJ_iff_card_range_eq.mp h.greenJ, fun h ↦ ?_⟩
   obtain ⟨e⟩ := Cardinal.eq.mp h
-  let γ : Function.End X := fun x ↦ (e.symm ⟨β x, x, rfl⟩).1
+  let γ : Function.End X := fun x ↦ (e.symm ⟨β x, x, rfl⟩).val
   refine ⟨MulOpposite.op γ, ?_, ?_⟩
   · rw [endOp_greenL_iff_range_eq]
     ext y
-    refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ (e.symm ⟨β x, x, rfl⟩).2⟩
-    obtain ⟨x, hx⟩ := (e ⟨y, hy⟩).2
+    refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ (e.symm ⟨β x, x, rfl⟩).property⟩
+    obtain ⟨x, hx⟩ := (e ⟨y, hy⟩).property
     refine ⟨x, ?_⟩
-    change (e.symm ⟨β x, x, rfl⟩).1 = y
+    change (e.symm ⟨β x, x, rfl⟩).val = y
     have hbx : (⟨β x, x, rfl⟩ : Set.range β) = e ⟨y, hy⟩ := Subtype.ext hx
     rw [hbx, Equiv.symm_apply_apply]
   · rw [endOp_greenR_iff_ker_eq]
@@ -639,10 +644,10 @@ theorem isUnitRegularElem_endOp_iff_collapseCard_eq_deficitCard {X : Type*} {α 
     rw [Function.collapseCard_eq_cardinal_compl hT, Function.deficitCard_def]
     symm
     refine Cardinal.mk_congr
-      { toFun := fun y ↦ ⟨e y.1, fun ⟨x, hx⟩ ↦ y.2 ⟨x, e.injective hx⟩⟩
-        invFun := fun z ↦ ⟨e.symm z.1, fun ⟨x, hx⟩ ↦ z.2 ⟨x, e.eq_symm_apply.mp hx⟩⟩
-        left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.1)
-        right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1) }
+      { toFun := fun y ↦ ⟨e y.val, fun ⟨x, hx⟩ ↦ y.property ⟨x, e.injective hx⟩⟩
+        invFun := fun z ↦ ⟨e.symm z.val, fun ⟨x, hx⟩ ↦ z.property ⟨x, e.eq_symm_apply.mp hx⟩⟩
+        left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.val)
+        right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val) }
   · let T : Set X := Set.range (Quotient.out : Quotient (Setoid.ker α) → X)
     obtain ⟨eCompl⟩ := Cardinal.eq.mp h.symm
     let eRange : ↑(Set.range α) ≃ ↑T :=
@@ -662,12 +667,12 @@ theorem isUnitRegularElem_endOp_iff_collapseCard_eq_deficitCard {X : Type*} {α 
     have hx_mem : α x ∈ Set.range α := ⟨x, rfl⟩
     have hsum : (Equiv.Set.sumCompl (Set.range α)).symm (α x) = Sum.inl ⟨α x, hx_mem⟩ :=
       Equiv.Set.sumCompl_symm_apply_of_mem hx_mem
-    have hσ_apply : σ (α x) = (eRange ⟨α x, hx_mem⟩).1 := by
+    have hσ_apply : σ (α x) = (eRange ⟨α x, hx_mem⟩).val := by
       simp only [σ, Equiv.trans_apply, hsum, Equiv.sumCongr_apply, Sum.map_inl,
         Equiv.Set.sumCompl_apply_inl]
     have hq : (Setoid.quotientKerEquivRange α).symm ⟨α x, hx_mem⟩ = Quotient.mk (Setoid.ker α) x :=
       (Setoid.quotientKerEquivRange α).symm_apply_eq.mpr rfl
-    have heRange : (eRange ⟨α x, hx_mem⟩).1 = (Quotient.mk (Setoid.ker α) x).out := by
+    have heRange : (eRange ⟨α x, hx_mem⟩).val = (Quotient.mk (Setoid.ker α) x).out := by
       simp only [eRange, Equiv.trans_apply, hq]; rfl
     dsimp only [τ]
     rw [hσ_apply, heRange]

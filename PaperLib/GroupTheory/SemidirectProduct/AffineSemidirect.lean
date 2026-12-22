@@ -187,12 +187,12 @@ variable (H V) in
 /-- Canonical multiplicative isomorphism $L_0(H, V) \simeq* H$ between
 `AffineSemidirectGroup.leviSubgroup` and $H$. -/
 def leviSubgroupMulEquiv : leviSubgroup H V ≃* H where
-  toFun g := g.1.levi
+  toFun g := g.val.levi
   invFun h := ⟨⟨h, 0⟩, rfl⟩
   left_inv g := by
     ext
     · rfl
-    · exact g.2.symm
+    · exact g.property.symm
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
@@ -200,12 +200,12 @@ variable (H V) in
 /-- Definitional unfolding of `AffineSemidirectGroup.leviSubgroupMulEquiv`. -/
 lemma leviSubgroupMulEquiv_def :
     leviSubgroupMulEquiv H V =
-      { toFun := fun g ↦ g.1.levi
+      { toFun := fun g ↦ g.val.levi
         invFun := fun h ↦ ⟨⟨h, 0⟩, rfl⟩
         left_inv := fun g ↦ by
           ext
           · rfl
-          · exact g.2.symm
+          · exact g.property.symm
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl } :=
   rfl
@@ -213,7 +213,7 @@ lemma leviSubgroupMulEquiv_def :
 /-- Evaluation of `AffineSemidirectGroup.leviSubgroupMulEquiv`. -/
 @[simp, grind =]
 lemma leviSubgroupMulEquiv_apply (g : leviSubgroup H V) :
-    leviSubgroupMulEquiv H V g = g.1.levi := rfl
+    leviSubgroupMulEquiv H V g = g.val.levi := rfl
 
 /-- Evaluation of the inverse of `AffineSemidirectGroup.leviSubgroupMulEquiv`. -/
 @[simp, grind =]
@@ -256,37 +256,37 @@ variable (H V) in
 /-- Canonical multiplicative isomorphism $U_0(H, V) \simeq* \mathrm{Multiplicative}\, V$ between
 `AffineSemidirectGroup.unipotentSubgroup` and `Multiplicative V`. -/
 def unipotentSubgroupMulEquiv : unipotentSubgroup H V ≃* Multiplicative V where
-  toFun u := Multiplicative.ofAdd u.1.rad
+  toFun u := Multiplicative.ofAdd u.val.rad
   invFun v := ⟨⟨1, Multiplicative.toAdd v⟩, rfl⟩
   left_inv u := by
     ext
-    · exact u.2.symm
+    · exact u.property.symm
     · rfl
   right_inv _ := rfl
   map_mul' u₁ u₂ := by
-    have hu₁ : u₁.1.levi = 1 := u₁.2
+    have hu₁ : u₁.val.levi = 1 := u₁.property
     rw [Subgroup.coe_mul, mul_rad, hu₁, one_smul, ofAdd_add]
 
 variable (H V) in
 /-- Definitional unfolding of `AffineSemidirectGroup.unipotentSubgroupMulEquiv`. -/
 lemma unipotentSubgroupMulEquiv_def :
     unipotentSubgroupMulEquiv H V =
-      { toFun := fun u ↦ Multiplicative.ofAdd u.1.rad
+      { toFun := fun u ↦ Multiplicative.ofAdd u.val.rad
         invFun := fun v ↦ ⟨⟨1, Multiplicative.toAdd v⟩, rfl⟩
         left_inv := fun u ↦ by
           ext
-          · exact u.2.symm
+          · exact u.property.symm
           · rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun u₁ u₂ ↦ by
-          have hu₁ : u₁.1.levi = 1 := u₁.2
+          have hu₁ : u₁.val.levi = 1 := u₁.property
           rw [Subgroup.coe_mul, mul_rad, hu₁, one_smul, ofAdd_add] } :=
   rfl
 
 /-- Evaluation of `AffineSemidirectGroup.unipotentSubgroupMulEquiv`. -/
 @[simp, grind =]
 lemma unipotentSubgroupMulEquiv_apply (u : unipotentSubgroup H V) :
-    unipotentSubgroupMulEquiv H V u = Multiplicative.ofAdd u.1.rad := rfl
+    unipotentSubgroupMulEquiv H V u = Multiplicative.ofAdd u.val.rad := rfl
 
 /-- Evaluation of the inverse of `AffineSemidirectGroup.unipotentSubgroupMulEquiv`. -/
 @[simp, grind =]

@@ -10,7 +10,8 @@ import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.ZMod.Units
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -70,6 +71,11 @@ axioms, zero `megatheorem`).
   `Nat.toZModPow_collatzStartPadic_mul`, `Nat.toZModPow_collatzStartPadic_eq`,
   `Nat.collatzStartPadic_collatzExponentCode`, `Nat.collatzExponentCode_five`,
   `Nat.collatzStartPadic_const_one`.
+
+## References
+
+* Oliver Kramer, *Adaptive Search in Collatz Exponent-Code Space via 2-adic and 3-adic
+  Constraints*, arXiv:2607.10041 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

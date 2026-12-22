@@ -45,14 +45,14 @@ section FinAppendHelpers
 indices of `rs' ++ [b]` with those of `rs'`. -/
 def finCastAppend {α : Type u} (rs' : List α) (b : α) :
     Fin rs'.length ↪ Fin (rs' ++ [b]).length :=
-  ⟨fun i ↦ ⟨i.1, by simp⟩, fun _ _ hij ↦ Fin.ext (Fin.mk.inj hij)⟩
+  ⟨fun i ↦ ⟨i.val, by simp⟩, fun _ _ hij ↦ Fin.ext (Fin.mk.inj hij)⟩
 
 lemma finCastAppend_def {α : Type u} (rs' : List α) (b : α) :
-    finCastAppend rs' b = ⟨fun i ↦ ⟨i.1, by simp⟩, fun _ _ hij ↦ Fin.ext (Fin.mk.inj hij)⟩ := by
+    finCastAppend rs' b = ⟨fun i ↦ ⟨i.val, by simp⟩, fun _ _ hij ↦ Fin.ext (Fin.mk.inj hij)⟩ := by
   rfl
 
 @[simp] lemma finCastAppend_val {α : Type u} (rs' : List α) (b : α) (i : Fin rs'.length) :
-    (finCastAppend rs' b i).1 = i.1 := by rfl
+    (finCastAppend rs' b i).val = i.val := by rfl
 
 /-- The final index of `rs' ++ [b]` corresponding to the appended element `b`. -/
 def finLastAppend {α : Type u} (rs' : List α) (b : α) : Fin (rs' ++ [b]).length :=
@@ -62,11 +62,11 @@ lemma finLastAppend_def {α : Type u} (rs' : List α) (b : α) :
     finLastAppend rs' b = ⟨rs'.length, by simp⟩ := by rfl
 
 @[simp] lemma finLastAppend_val {α : Type u} (rs' : List α) (b : α) :
-    (finLastAppend rs' b).1 = rs'.length := by rfl
+    (finLastAppend rs' b).val = rs'.length := by rfl
 
 /-- Accessing `rs' ++ [b]` at `finCastAppend rs' b i` returns `rs'[i]`. -/
 lemma getElem_finCastAppend {α : Type u} (rs' : List α) (b : α) (i : Fin rs'.length) :
-    (rs' ++ [b])[finCastAppend rs' b i] = rs'[i] := List.getElem_append_left i.2
+    (rs' ++ [b])[finCastAppend rs' b i] = rs'[i] := List.getElem_append_left i.isLt
 
 /-- Accessing `rs' ++ [b]` at `finLastAppend rs' b` returns `b`. -/
 lemma getElem_finLastAppend {α : Type u} (rs' : List α) (b : α) :
@@ -89,8 +89,8 @@ lemma extendSnoc_def {α : Type u} (rs' : List α) (b : α)
     (β : Fin rs'.length →₀ ℕ) (j : ℕ) (i : Fin rs'.length) :
     extendSnoc rs' b β j (finCastAppend rs' b i) = β i := by
   classical
-  have hne : finLastAppend rs' b ≠ finCastAppend rs' b i := fun h ↦ ne_of_gt i.2 (Fin.mk.inj h)
-  rw [extendSnoc_def, Finsupp.add_apply, Finsupp.embDomain_apply_self,
+  have hne : finLastAppend rs' b ≠ finCastAppend rs' b i := fun h ↦ ne_of_gt i.isLt (Fin.mk.inj h)
+  rw [extendSnoc_def, add_apply, Finsupp.embDomain_apply_self,
     Finsupp.single_eq_of_ne hne.symm, add_zero]
 
 /-- Evaluating `extendSnoc rs' b β j` at the final index `finLastAppend rs' b` returns `j`. -/
@@ -98,7 +98,7 @@ lemma extendSnoc_def {α : Type u} (rs' : List α) (b : α)
     (β : Fin rs'.length →₀ ℕ) (j : ℕ) :
     extendSnoc rs' b β j (finLastAppend rs' b) = j := by
   have hnot : finLastAppend rs' b ∉ Set.range (finCastAppend rs' b) :=
-    fun ⟨i, hi⟩ ↦ ne_of_gt i.2 (Fin.mk.inj hi).symm
+    fun ⟨i, hi⟩ ↦ ne_of_gt i.isLt (Fin.mk.inj hi).symm
   simp [extendSnoc_def, Finsupp.embDomain_of_notMem_range _ _ _ hnot]
 
 /-- Restrict a multi-index `γ : Fin (rs' ++ [b]).length →₀ ℕ` to the initial indices
@@ -128,9 +128,9 @@ lemma restrictInit_def {α : Type u} (rs' : List α) (b : α)
     (γ : Fin (rs' ++ [b]).length →₀ ℕ) :
     extendSnoc rs' b (restrictInit rs' b γ) (γ (finLastAppend rs' b)) = γ := by
   ext k
-  by_cases hk : k.1 < rs'.length
-  · exact extendSnoc_cast rs' b _ _ ⟨k.1, hk⟩
-  · have hklen : k.1 = rs'.length := by have := k.2; simp at this; omega
+  by_cases hk : k.val < rs'.length
+  · exact extendSnoc_cast rs' b _ _ ⟨k.val, hk⟩
+  · have hklen : k.val = rs'.length := by have := k.isLt; simp at this; omega
     rw [show k = finLastAppend rs' b from Fin.ext hklen, extendSnoc_last]
 
 /-- The total degree of `extendSnoc rs' b β j` equals `β.degree + j`. -/
@@ -151,33 +151,35 @@ most `s` by splitting off the last exponent `j ≤ s` and the initial multi-inde
 lemma sum_degree_append_le {α : Type u} {M : Type v} [AddCommMonoid M]
     (rs' : List α) (b : α) {d s : ℕ} (hs : s ≤ d)
     (m : {γ : Fin (rs' ++ [b]).length →₀ ℕ // γ.degree = d} → M)
-    (hsupp : ∀ γ, s < γ.1 (finLastAppend rs' b) → m γ = 0) :
-    ∑ γ, m γ = ∑ p : Σ j : Fin (s + 1), {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1},
-      m ⟨extendSnoc rs' b p.2.1 p.1.1, by
-        have := Nat.le_trans (Nat.le_of_lt_succ p.1.2) hs
-        rw [degree_extendSnoc, p.2.2]; omega⟩ := by
+    (hsupp : ∀ γ, s < γ.val (finLastAppend rs' b) → m γ = 0) :
+    ∑ γ, m γ = ∑ p : Σ j : Fin (s + 1), {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val},
+      m ⟨extendSnoc rs' b p.2.val p.1.val, by
+        have := Nat.le_trans (Nat.le_of_lt_succ p.1.isLt) hs
+        rw [degree_extendSnoc, p.2.property]; omega⟩ := by
   classical symm
-  let g : (Σ j : Fin (s + 1), {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1}) →
+  let g : (Σ j : Fin (s + 1), {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val}) →
       {γ : Fin (rs' ++ [b]).length →₀ ℕ // γ.degree = d} :=
-    fun p ↦ ⟨extendSnoc rs' b p.2.1 p.1.1, by
-      have := Nat.le_trans (Nat.le_of_lt_succ p.1.2) hs; rw [degree_extendSnoc, p.2.2]; omega⟩
+    fun p ↦ ⟨extendSnoc rs' b p.2.val p.1.val, by
+      have := Nat.le_trans
+          (Nat.le_of_lt_succ p.1.isLt) hs; rw [degree_extendSnoc, p.2.property]; omega⟩
   have hg_inj : Function.Injective g := by
     rintro ⟨j₁, β₁⟩ ⟨j₂, β₂⟩ h12
-    have hval : extendSnoc rs' b β₁.1 j₁.1 = extendSnoc rs' b β₂.1 j₂.1 := congrArg Subtype.val h12
+    have hval : extendSnoc rs' b β₁.val j₁.val = extendSnoc rs' b β₂.val j₂.val :=
+        congrArg Subtype.val h12
     obtain rfl : j₁ = j₂ := Fin.ext (by
       simpa only [extendSnoc_last] using DFunLike.congr_fun hval (finLastAppend rs' b))
     exact congrArg (Sigma.mk j₁) (Subtype.ext (by
       simpa only [restrictInit_extendSnoc] using congrArg (restrictInit rs' b) hval))
   rw [← Finset.sum_image (f := m) fun _ _ _ _ hxy ↦ hg_inj hxy]
   refine Finset.sum_subset (Finset.subset_univ _) fun γ _ hnot ↦ ?_
-  by_cases hle : γ.1 (finLastAppend rs' b) ≤ s
+  by_cases hle : γ.val (finLastAppend rs' b) ≤ s
   · exfalso; apply hnot; rw [Finset.mem_image]
-    have hdeg_eq := degree_extendSnoc rs' b (restrictInit rs' b γ.1) (γ.1 (finLastAppend rs' b))
-    rw [extendSnoc_restrictInit, γ.2] at hdeg_eq
-    have hdeg_sub : (restrictInit rs' b γ.1).degree = d - γ.1 (finLastAppend rs' b) := by omega
-    exact ⟨⟨⟨γ.1 (finLastAppend rs' b), Nat.lt_succ_of_le hle⟩,
-      ⟨restrictInit rs' b γ.1, hdeg_sub⟩⟩, Finset.mem_univ _,
-      Subtype.ext (extendSnoc_restrictInit rs' b γ.1)⟩
+    have hdeg_eq := degree_extendSnoc rs' b (restrictInit rs' b γ.val) (γ.val (finLastAppend rs' b))
+    rw [extendSnoc_restrictInit, γ.property] at hdeg_eq
+    have hdeg_sub : (restrictInit rs' b γ.val).degree = d - γ.val (finLastAppend rs' b) := by omega
+    exact ⟨⟨⟨γ.val (finLastAppend rs' b), Nat.lt_succ_of_le hle⟩,
+      ⟨restrictInit rs' b γ.val, hdeg_sub⟩⟩, Finset.mem_univ _,
+      Subtype.ext (extendSnoc_restrictInit rs' b γ.val)⟩
   · exact hsupp γ (not_le.mp hle)
 
 end FinAppendHelpers
@@ -200,10 +202,11 @@ private lemma isSMulRegular_quotient_ofList_pow_of_isWeaklyQuasiRegular
     have hxk := (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mp ih x
       (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ k)) hbx)
     obtain ⟨y, -, rfl⟩ := (mem_ofList_pow_smul_iff_exists_sum rs' k ⊤ x).mp hxk
-    have hb_sum : ∑ β, evalMonomial rs' β.1 • (b • y β) ∈
+    have hb_sum : ∑ β, evalMonomial rs' β.val • (b • y β) ∈
         (Ideal.ofList rs' ^ (k + 1)) • (⊤ : Submodule R M) := by
-      rwa [show ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = k}, evalMonomial rs' β.1 • (b • y β) =
-        b • ∑ β, evalMonomial rs' β.1 • y β from
+      rwa [show ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree =
+          k}, evalMonomial rs' β.val • (b • y β) =
+        b • ∑ β, evalMonomial rs' β.val • y β from
         (Finset.smul_sum.trans (Finset.sum_congr rfl fun β _ ↦ smul_comm _ _ _)).symm]
     have hby := isWeaklyQuasiRegular_iff.mp hq k (fun β ↦ b • y β) hb_sum
     have hy : ∀ β, y β ∈ Ideal.ofList rs' • (⊤ : Submodule R M) := fun β ↦
@@ -228,48 +231,48 @@ private lemma isWeaklyQuasiRegular_append_singleton_succ {rs' : List R} {b : R} 
     (hb : IsSMulRegular (M ⧸ (Ideal.ofList rs' • ⊤ : Submodule R M)) b)
     (hsd : s + 1 ≤ d)
     (ih : ∀ m : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} → M,
-      (∀ α, s < α.1 (finLastAppend rs' b) → m α = 0) →
-      ∑ α, evalMonomial (rs' ++ [b]) α.1 • m α = 0 →
+      (∀ α, s < α.val (finLastAppend rs' b) → m α = 0) →
+      ∑ α, evalMonomial (rs' ++ [b]) α.val • m α = 0 →
       ∀ α, m α ∈ Ideal.ofList (rs' ++ [b]) • (⊤ : Submodule R M))
     (m : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} → M)
-    (hsupp : ∀ α, s + 1 < α.1 (finLastAppend rs' b) → m α = 0)
-    (hm : ∑ α, evalMonomial (rs' ++ [b]) α.1 • m α = 0) :
+    (hsupp : ∀ α, s + 1 < α.val (finLastAppend rs' b) → m α = 0)
+    (hm : ∑ α, evalMonomial (rs' ++ [b]) α.val • m α = 0) :
     ∀ α, m α ∈ Ideal.ofList (rs' ++ [b]) • (⊤ : Submodule R M) := by
   classical
   have hle_I : Ideal.ofList rs' ≤ Ideal.ofList (rs' ++ [b]) := by
     rw [Ideal.ofList_append]; exact le_sup_left
   have hb_mem_I : b ∈ Ideal.ofList (rs' ++ [b]) := Ideal.subset_span (by simp)
   have hsum_split := sum_degree_append_le rs' b hsd
-    (fun β ↦ evalMonomial (rs' ++ [b]) β.1 • m β) (fun β hgt ↦ by rw [hsupp β hgt, smul_zero])
+    (fun β ↦ evalMonomial (rs' ++ [b]) β.val • m β) (fun β hgt ↦ by rw [hsupp β hgt, smul_zero])
   rw [hm, Fintype.sum_sigma, Fin.sum_univ_castSucc] at hsum_split
   set topSlice : {β : Fin rs'.length →₀ ℕ // β.degree = d - (s + 1)} → M :=
-    fun β ↦ m ⟨extendSnoc rs' b β.1 (s + 1), by rw [degree_extendSnoc, β.2]; omega⟩
-  have htop_eq : ∑ β, evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 (s + 1)) • topSlice β =
-      b ^ (s + 1) • ∑ β, evalMonomial rs' β.1 • topSlice β := by
+    fun β ↦ m ⟨extendSnoc rs' b β.val (s + 1), by rw [degree_extendSnoc, β.property]; omega⟩
+  have htop_eq : ∑ β, evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val (s + 1)) • topSlice β =
+      b ^ (s + 1) • ∑ β, evalMonomial rs' β.val • topSlice β := by
     rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun β _ ↦ ?_
     rw [evalMonomial_extendSnoc, mul_comm, mul_smul]
   have hlow_mem : ∑ j : Fin (s + 1),
-      ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.1},
-        evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.castSucc.1) •
-          m ⟨extendSnoc rs' b β.1 j.castSucc.1, by
+      ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.val},
+        evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.castSucc.val) •
+          m ⟨extendSnoc rs' b β.val j.castSucc.val, by
             have := Nat.le_trans (Nat.le_of_lt j.castSucc_lt_last) hsd
-            rw [degree_extendSnoc, β.2]; omega⟩ ∈
+            rw [degree_extendSnoc, β.property]; omega⟩ ∈
       (Ideal.ofList rs' ^ (d - (s + 1) + 1)) • (⊤ : Submodule R M) :=
     Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun β _ ↦ by
       rw [evalMonomial_extendSnoc, mul_smul]
-      have hpow : d - (s + 1) + 1 ≤ β.1.degree := by
-        have hjlt : j.castSucc.1 < s + 1 := j.2; rw [β.2]; omega
+      have hpow : d - (s + 1) + 1 ≤ β.val.degree := by
+        have hjlt : j.castSucc.val < s + 1 := j.isLt; rw [β.property]; omega
       exact Submodule.smul_mem_smul
-        (Ideal.pow_le_pow_right hpow (evalMonomial_mem_pow rs' β.1)) Submodule.mem_top
-  have hbs_mem : b ^ (s + 1) • ∑ β, evalMonomial rs' β.1 • topSlice β ∈
+        (Ideal.pow_le_pow_right hpow (evalMonomial_mem_pow rs' β.val)) Submodule.mem_top
+  have hbs_mem : b ^ (s + 1) • ∑ β, evalMonomial rs' β.val • topSlice β ∈
       (Ideal.ofList rs' ^ (d - (s + 1) + 1)) • (⊤ : Submodule R M) := by
-    have heq_neg : b ^ (s + 1) • ∑ β, evalMonomial rs' β.1 • topSlice β =
+    have heq_neg : b ^ (s + 1) • ∑ β, evalMonomial rs' β.val • topSlice β =
         -(∑ j : Fin (s + 1),
-          ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.1},
-            evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.castSucc.1) •
-              m ⟨extendSnoc rs' b β.1 j.castSucc.1, by
+          ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.val},
+            evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.castSucc.val) •
+              m ⟨extendSnoc rs' b β.val j.castSucc.val, by
                 have := Nat.le_trans (Nat.le_of_lt j.castSucc_lt_last) hsd
-                rw [degree_extendSnoc, β.2]; omega⟩) := by
+                rw [degree_extendSnoc, β.property]; omega⟩) := by
       rw [← htop_eq]; exact eq_neg_of_add_eq_zero_right hsum_split.symm
     rw [heq_neg]; exact neg_mem hlow_mem
   have hslice_mem := (isSMulRegular_quotient_iff_mem_of_smul_mem _ (b ^ (s + 1))).mp
@@ -281,89 +284,89 @@ private lemma isWeaklyQuasiRegular_append_singleton_succ {rs' : List R} {b : R} 
       (Ideal.ofList_eq_span_range_getElem rs' ▸ htop_mem_I' β)
   let absorb : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} → M := fun α ↦
     ∑ β, ∑ i : Fin rs'.length,
-      if extendSnoc rs' b (β.1 + Finsupp.single i 1) s = α.1 then b • c β i else 0
-  have habsorb_supp : ∀ α, s < α.1 (finLastAppend rs' b) → absorb α = 0 := fun α hgt ↦
+      if extendSnoc rs' b (β.val + Finsupp.single i 1) s = α.val then b • c β i else 0
+  have habsorb_supp : ∀ α, s < α.val (finLastAppend rs' b) → absorb α = 0 := fun α hgt ↦
     Finset.sum_eq_zero fun β _ ↦ Finset.sum_eq_zero fun i _ ↦ by
-      simp [show extendSnoc rs' b (β.1 + Finsupp.single i 1) s ≠ α.1 from fun heq ↦ by
+      simp [show extendSnoc rs' b (β.val + Finsupp.single i 1) s ≠ α.val from fun heq ↦ by
         have hlast := DFunLike.congr_fun heq (finLastAppend rs' b)
         rw [extendSnoc_last] at hlast; omega]
-  have habsorb_sum : ∑ α, evalMonomial (rs' ++ [b]) α.1 • absorb α =
-      b ^ (s + 1) • ∑ β, evalMonomial rs' β.1 • topSlice β := by
+  have habsorb_sum : ∑ α, evalMonomial (rs' ++ [b]) α.val • absorb α =
+      b ^ (s + 1) • ∑ β, evalMonomial rs' β.val • topSlice β := by
     simp only [absorb, Finset.smul_sum]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
     rw [Finset.sum_comm, ← hc β, Finset.smul_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     let γ : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} :=
-      ⟨extendSnoc rs' b (β.1 + Finsupp.single i 1) s, by
-        rw [degree_extendSnoc, map_add, β.2, Finsupp.degree_single]; omega⟩
+      ⟨extendSnoc rs' b (β.val + Finsupp.single i 1) s, by
+        rw [degree_extendSnoc, map_add, β.property, Finsupp.degree_single]; omega⟩
     rw [Finset.sum_eq_single γ
-      (fun α _ hαγ ↦ by simp [show extendSnoc rs' b (β.1 + Finsupp.single i 1) s ≠ α.1 from
+      (fun α _ hαγ ↦ by simp [show extendSnoc rs' b (β.val + Finsupp.single i 1) s ≠ α.val from
         fun hval ↦ hαγ (Subtype.ext hval.symm)])
       (fun hnot ↦ False.elim (hnot (Finset.mem_univ γ)))]
     simp only [γ, ↓reduceIte, evalMonomial_extendSnoc, evalMonomial_add, evalMonomial_single,
       pow_one]
-    change (evalMonomial rs' β.1 * rs'[i] * b ^ s) • (b • c β i) =
-      b ^ (s + 1) • (evalMonomial rs' β.1 • (rs'[i] • c β i))
+    change (evalMonomial rs' β.val * rs'[i] * b ^ s) • (b • c β i) =
+      b ^ (s + 1) • (evalMonomial rs' β.val • (rs'[i] • c β i))
     rw [← mul_smul, ← mul_smul, ← mul_smul]; congr 1; ring
   let m' : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} → M := fun α ↦
-    if α.1 (finLastAppend rs' b) ≤ s then m α + absorb α else 0
-  have hm'_supp : ∀ α, s < α.1 (finLastAppend rs' b) → m' α = 0 := fun α hgt ↦
+    if α.val (finLastAppend rs' b) ≤ s then m α + absorb α else 0
+  have hm'_supp : ∀ α, s < α.val (finLastAppend rs' b) → m' α = 0 := fun α hgt ↦
     by simp [m', not_le.mpr hgt]
-  have hm'_sum : ∑ α, evalMonomial (rs' ++ [b]) α.1 • m' α = 0 := by
+  have hm'_sum : ∑ α, evalMonomial (rs' ++ [b]) α.val • m' α = 0 := by
     have hsplit_m' := sum_degree_append_le rs' b (Nat.le_of_succ_le hsd)
-      (fun α ↦ evalMonomial (rs' ++ [b]) α.1 • m' α)
+      (fun α ↦ evalMonomial (rs' ++ [b]) α.val • m' α)
       (fun α hgt ↦ by rw [hm'_supp α hgt, smul_zero])
     have hsplit_abs := sum_degree_append_le rs' b (Nat.le_of_succ_le hsd)
-      (fun α ↦ evalMonomial (rs' ++ [b]) α.1 • absorb α)
+      (fun α ↦ evalMonomial (rs' ++ [b]) α.val • absorb α)
       (fun α hgt ↦ by rw [habsorb_supp α hgt, smul_zero])
     rw [hsplit_m', Fintype.sum_sigma]
     have h_eq_sum :
-        (∑ j : Fin (s + 1), ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1},
-          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.1) •
-            m' ⟨extendSnoc rs' b β.1 j.1, by
-              have := Nat.le_trans (Nat.le_of_lt_succ j.2) (Nat.le_of_succ_le hsd)
-              rw [degree_extendSnoc, β.2]; omega⟩) =
-        (∑ j : Fin (s + 1), ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.1},
-          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.castSucc.1) •
-            m ⟨extendSnoc rs' b β.1 j.castSucc.1, by
+        (∑ j : Fin (s + 1), ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val},
+          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.val) •
+            m' ⟨extendSnoc rs' b β.val j.val, by
+              have := Nat.le_trans (Nat.le_of_lt_succ j.isLt) (Nat.le_of_succ_le hsd)
+              rw [degree_extendSnoc, β.property]; omega⟩) =
+        (∑ j : Fin (s + 1), ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.castSucc.val},
+          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.castSucc.val) •
+            m ⟨extendSnoc rs' b β.val j.castSucc.val, by
               have := Nat.le_trans (Nat.le_of_lt j.castSucc_lt_last) hsd
-              rw [degree_extendSnoc, β.2]; omega⟩) +
-        ∑ α, evalMonomial (rs' ++ [b]) α.1 • absorb α := by
+              rw [degree_extendSnoc, β.property]; omega⟩) +
+        ∑ α, evalMonomial (rs' ++ [b]) α.val • absorb α := by
       rw [hsplit_abs, Fintype.sum_sigma, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      change ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1},
-          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.1) •
-            m' ⟨extendSnoc rs' b β.1 j.1, _⟩ =
-        (∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1},
-          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.1) •
-            m ⟨extendSnoc rs' b β.1 j.1, _⟩) +
-        (∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.1},
-          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 j.1) •
-            absorb ⟨extendSnoc rs' b β.1 j.1, _⟩)
+      change ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val},
+          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.val) •
+            m' ⟨extendSnoc rs' b β.val j.val, _⟩ =
+        (∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val},
+          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.val) •
+            m ⟨extendSnoc rs' b β.val j.val, _⟩) +
+        (∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d - j.val},
+          evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val j.val) •
+            absorb ⟨extendSnoc rs' b β.val j.val, _⟩)
       rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun β _ ↦ ?_
-      have hj_le : (extendSnoc rs' b β.1 j.1) (finLastAppend rs' b) ≤ s := by
-        rw [extendSnoc_last]; exact Nat.le_of_lt_succ j.2
+      have hj_le : (extendSnoc rs' b β.val j.val) (finLastAppend rs' b) ≤ s := by
+        rw [extendSnoc_last]; exact Nat.le_of_lt_succ j.isLt
       simp only [m', hj_le, ↓reduceIte, smul_add]
     rw [h_eq_sum, habsorb_sum, ← htop_eq]; exact hsum_split.symm
   have hm'_mem := ih m' hm'_supp hm'_sum
   have habsorb_mem : ∀ α, absorb α ∈ Ideal.ofList (rs' ++ [b]) • (⊤ : Submodule R M) := fun α ↦
     Submodule.sum_mem _ fun β _ ↦ Submodule.sum_mem _ fun i _ ↦ by
-      by_cases hcond : extendSnoc rs' b (β.1 + Finsupp.single i 1) s = α.1
+      by_cases hcond : extendSnoc rs' b (β.val + Finsupp.single i 1) s = α.val
       · simp only [hcond, ↓reduceIte]; exact Submodule.smul_mem_smul hb_mem_I Submodule.mem_top
       · simp [hcond]
   intro α
-  by_cases hle : α.1 (finLastAppend rs' b) ≤ s
+  by_cases hle : α.val (finLastAppend rs' b) ≤ s
   · have h1 := hm'_mem α; simp only [m', hle, ↓reduceIte] at h1
     simpa only [add_sub_cancel_right] using sub_mem h1 (habsorb_mem α)
-  · by_cases heq : α.1 (finLastAppend rs' b) = s + 1
-    · have hdeg_init : (restrictInit rs' b α.1).degree = d - (s + 1) := by
-        have hd := degree_extendSnoc rs' b (restrictInit rs' b α.1) (α.1 (finLastAppend rs' b))
-        rw [extendSnoc_restrictInit, α.2, heq] at hd; omega
-      have hα_eq : α = ⟨extendSnoc rs' b (restrictInit rs' b α.1) (s + 1),
+  · by_cases heq : α.val (finLastAppend rs' b) = s + 1
+    · have hdeg_init : (restrictInit rs' b α.val).degree = d - (s + 1) := by
+        have hd := degree_extendSnoc rs' b (restrictInit rs' b α.val) (α.val (finLastAppend rs' b))
+        rw [extendSnoc_restrictInit, α.property, heq] at hd; omega
+      have hα_eq : α = ⟨extendSnoc rs' b (restrictInit rs' b α.val) (s + 1),
           by rw [degree_extendSnoc, hdeg_init]; omega⟩ :=
-        Subtype.ext (by simpa only [heq] using (extendSnoc_restrictInit rs' b α.1).symm)
+        Subtype.ext (by simpa only [heq] using (extendSnoc_restrictInit rs' b α.val).symm)
       exact hα_eq ▸ Submodule.smul_mono_left hle_I
-        (htop_mem_I' ⟨restrictInit rs' b α.1, hdeg_init⟩)
+        (htop_mem_I' ⟨restrictInit rs' b α.val, hdeg_init⟩)
     · rw [hsupp α (by omega)]; exact Submodule.zero_mem _
 
 private lemma isWeaklyQuasiRegular_append_singleton {rs' : List R} {b : R}
@@ -374,34 +377,35 @@ private lemma isWeaklyQuasiRegular_append_singleton {rs' : List R} {b : R}
   rw [isWeaklyQuasiRegular_iff_eq_zero]; intro d
   suffices hstep : ∀ s ≤ d,
       ∀ m : {α : Fin (rs' ++ [b]).length →₀ ℕ // α.degree = d} → M,
-        (∀ α, s < α.1 (finLastAppend rs' b) → m α = 0) →
-        ∑ α, evalMonomial (rs' ++ [b]) α.1 • m α = 0 →
+        (∀ α, s < α.val (finLastAppend rs' b) → m α = 0) →
+        ∑ α, evalMonomial (rs' ++ [b]) α.val • m α = 0 →
         ∀ α, m α ∈ Ideal.ofList (rs' ++ [b]) • (⊤ : Submodule R M) from
     fun m hm α ↦ hstep d le_rfl m
-      (fun β hgt ↦ False.elim (not_le.mpr hgt ((Finsupp.le_degree _ β.1).trans_eq β.2))) hm α
+      (fun β hgt ↦ False.elim (not_le.mpr hgt
+          ((Finsupp.le_degree _ β.val).trans_eq β.property))) hm α
   intro s; induction s with
   | zero =>
     intro h0d m hsupp hm α
     have hsum0 := sum_degree_append_le rs' b h0d
-      (fun β ↦ evalMonomial (rs' ++ [b]) β.1 • m β) (fun β hgt ↦ by rw [hsupp β hgt, smul_zero])
+      (fun β ↦ evalMonomial (rs' ++ [b]) β.val • m β) (fun β hgt ↦ by rw [hsupp β hgt, smul_zero])
     rw [hm, Fintype.sum_sigma, Fin.sum_univ_one] at hsum0
     have hsum_eq : ∑ β : {β : Fin rs'.length →₀ ℕ // β.degree = d},
-        evalMonomial rs' β.1 •
-          m ⟨extendSnoc rs' b β.1 0, by rw [degree_extendSnoc, β.2, add_zero]⟩ = 0 := by
+        evalMonomial rs' β.val •
+          m ⟨extendSnoc rs' b β.val 0, by rw [degree_extendSnoc, β.property, add_zero]⟩ = 0 := by
       refine (Finset.sum_congr rfl fun β _ ↦ ?_).trans hsum0.symm
-      change _ = evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.1 0) • _
+      change _ = evalMonomial (rs' ++ [b]) (extendSnoc rs' b β.val 0) • _
       rw [evalMonomial_extendSnoc, pow_zero, mul_one]; rfl
     have hrel := isWeaklyQuasiRegular_iff_eq_zero.mp hq d _ hsum_eq
     have hle_I : Ideal.ofList rs' ≤ Ideal.ofList (rs' ++ [b]) := by
       rw [Ideal.ofList_append]; exact le_sup_left
-    by_cases hα0 : α.1 (finLastAppend rs' b) = 0
-    · have hdeg_init : (restrictInit rs' b α.1).degree = d := by
-        have hd := degree_extendSnoc rs' b (restrictInit rs' b α.1) (α.1 (finLastAppend rs' b))
-        rw [extendSnoc_restrictInit, α.2, hα0, add_zero] at hd; exact hd.symm
-      have hα_eq : α = ⟨extendSnoc rs' b (restrictInit rs' b α.1) 0,
+    by_cases hα0 : α.val (finLastAppend rs' b) = 0
+    · have hdeg_init : (restrictInit rs' b α.val).degree = d := by
+        have hd := degree_extendSnoc rs' b (restrictInit rs' b α.val) (α.val (finLastAppend rs' b))
+        rw [extendSnoc_restrictInit, α.property, hα0, add_zero] at hd; exact hd.symm
+      have hα_eq : α = ⟨extendSnoc rs' b (restrictInit rs' b α.val) 0,
           by rw [degree_extendSnoc, hdeg_init, add_zero]⟩ :=
-        Subtype.ext (by simpa only [hα0] using (extendSnoc_restrictInit rs' b α.1).symm)
-      exact hα_eq ▸ Submodule.smul_mono_left hle_I (hrel ⟨restrictInit rs' b α.1, hdeg_init⟩)
+        Subtype.ext (by simpa only [hα0] using (extendSnoc_restrictInit rs' b α.val).symm)
+      exact hα_eq ▸ Submodule.smul_mono_left hle_I (hrel ⟨restrictInit rs' b α.val, hdeg_init⟩)
     · rw [hsupp α (Nat.pos_of_ne_zero hα0)]; exact Submodule.zero_mem _
   | succ s ih =>
     exact fun hsd m hsupp hm ↦

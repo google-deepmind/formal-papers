@@ -181,15 +181,15 @@ theorem tendsto_dilate_talentiProfileD1p0_at_one {n : ℕ} {p : ℝ} (hp : 1 < p
     have hae_of_nu {P : E → Prop} (h : ∀ᵐ x ∂nu, P x) : ∀ᵐ x ∂(volume : Measure E), P x :=
       (ae_restrict_iff' MeasurableSet.univ).mp h |>.mono fun _ hx ↦ hx trivial
     set gV : Lp E pE nu := (talentiProfileD1p0 n p : Lp E pE nu)
-    have hsub_ae := hae_of_nu (Lp.coeFn_sub (nu.dilateLp pE lam hlam gV) gV)
-    have hdil_ae := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) hlam gV)
+    have hsub_ae := hae_of_nu (Lp.coeFn_sub (nu.dilateLp ℝ pE lam hlam gV) gV)
+    have hdil_ae := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) (𝕜 := ℝ) hlam gV)
     have hV_ae := coe_talentiProfileD1p0_ae (n := n) hp hpn
     have hVs_ae :=
       (Measure.quasiMeasurePreserving_smul volume (inv_ne_zero hlam.ne')).ae_eq_comp hV_ae
     filter_upwards [hsub_ae, hdil_ae, hV_ae, hVs_ae] with y h1 h2 h3 h4
     have hcoe : ((D1p0.dilate volume pE lam hlam (talentiProfileD1p0 n p) -
         talentiProfileD1p0 n p : D1p0 volume ⊤ pE) : Lp E pE nu) =
-        nu.dilateLp pE lam hlam gV - gV := by
+        nu.dilateLp ℝ pE lam hlam gV - gV := by
       rw [Submodule.coe_sub, D1p0.coe_dilate]
     rw [hcoe, h1, Pi.sub_apply, h2, h3, finrank_euclideanSpace_fin, ENNReal.toReal_ofReal hp0.le]
     dsimp only [G, gV, Function.comp_apply] at h4 ⊢
@@ -343,7 +343,7 @@ private lemma rescaled_remainder_sobolevEmbeddingL_ae {n : ℕ} {p c lam : ℝ}
   have hae_of_nu {P : E → Prop} (h : ∀ᵐ x ∂nu, P x) : ∀ᵐ x ∂(volume : Measure E), P x :=
     (ae_restrict_iff' MeasurableSet.univ).mp h |>.mono fun _ hx ↦ hx trivial
   let g1 := nu.translateLp psE y₀ fu
-  let g2 := nu.dilateLp psE lam⁻¹ (inv_pos.mpr hlam_pos) g1
+  let g2 := nu.dilateLp ℝ psE lam⁻¹ (inv_pos.mpr hlam_pos) g1
   have hmap : D1p0.sobolevEmbeddingL hexp v =
       c⁻¹ • g2 - D1p0.sobolevEmbeddingL hexp (talentiProfileD1p0 n p) := by
     dsimp only [v, g2, g1, fu, hexp, psE, pE, nu]
@@ -352,7 +352,7 @@ private lemma rescaled_remainder_sobolevEmbeddingL_ae {n : ℕ} {p c lam : ℝ}
   have hsub := hae_of_nu (Lp.coeFn_sub (c⁻¹ • g2)
     (D1p0.sobolevEmbeddingL hexp (talentiProfileD1p0 n p)))
   have hsm := hae_of_nu (Lp.coeFn_smul c⁻¹ g2)
-  have hdil := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) (inv_pos.mpr hlam_pos) g1)
+  have hdil := hae_of_nu (Measure.coeFn_dilateLp (μ := nu) (𝕜 := ℝ) (inv_pos.mpr hlam_pos) g1)
   have htr := hae_of_nu (Measure.coeFn_translateLp (mu := nu) y₀ fu)
   have htr_comp := (Measure.quasiMeasurePreserving_smul volume hlam_pos.ne').ae_eq_comp htr
   filter_upwards [hsub, hsm, hdil, htr_comp, sobolevEmbeddingL_talentiProfileD1p0_ae hp hpn]

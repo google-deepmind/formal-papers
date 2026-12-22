@@ -343,7 +343,7 @@ each added constant $a \in A$ to `RealExpansionFunc.constSym a.1`. -/
 def withConstantsToRealExpansion (F : Real.FunctionFamily) (A : Set ℝ) :
     (realExpansion F)[[A]] →ᴸ realExpansion F where
   onFunction
-    | 0, Sum.inl s => s | 0, Sum.inr a => RealExpansionFunc.constSym a.1
+    | 0, Sum.inl s => s | 0, Sum.inr a => RealExpansionFunc.constSym a.val
     | _ + 1, Sum.inl s => s | _ + 1, Sum.inr a => a.elim
   onRelation | _, Sum.inl r => r | _, Sum.inr a => a.elim
 
@@ -354,7 +354,7 @@ def withConstantsToRealExpansion (F : Real.FunctionFamily) (A : Set ℝ) :
 @[simp, grind =] lemma withConstantsToRealExpansion_onFunction_inr_zero (F : Real.FunctionFamily)
     (A : Set ℝ) (a : A) :
     (withConstantsToRealExpansion F A).onFunction (n := 0) (Sum.inr a) =
-      RealExpansionFunc.constSym a.1 := rfl
+      RealExpansionFunc.constSym a.val := rfl
 
 @[simp, grind =] lemma withConstantsToRealExpansion_onRelation_inl (F : Real.FunctionFamily)
     (A : Set ℝ) {n : ℕ} (r : (realExpansion F).Relations n) :

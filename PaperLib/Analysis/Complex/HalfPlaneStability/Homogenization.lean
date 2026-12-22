@@ -115,13 +115,13 @@ theorem coeff_optionHomogenize {R : Type*} [CommSemiring R] (d : ℕ) (f : MvPol
     simp_rw [rename_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one]
     rw [coeff_sum]
     have hmon_eq : ∀ u : ι →₀ ℕ,
-        u.mapDomain Option.some + Finsupp.single none (d - j) = s ↔
+        s = u.mapDomain Option.some + Finsupp.single none (d - j) ↔
           u = m ∧ s none = d - j := fun u ↦
       ⟨fun h ↦ ⟨by ext i; simpa [Finsupp.mapDomain_apply_of_injective (Option.some_injective ι),
-          Finsupp.single_eq_of_ne (Option.some_ne_none i), m] using congrArg (· (some i)) h,
+          Finsupp.single_eq_of_ne (Option.some_ne_none i), m] using congrArg (· (some i)) h.symm,
         by have h0 := Finsupp.mapDomain_of_notMem_range u none option_none_notMem_range_some
-           simpa [h0] using (congrArg (· none) h).symm⟩,
-       fun ⟨hu_eq, hsn⟩ ↦ by rw [hu_eq, ← hsn]; exact (optionFinsupp_decomp s).symm⟩
+           simpa [h0] using congrArg (· none) h⟩,
+       fun ⟨hu_eq, hsn⟩ ↦ by rw [hu_eq, ← hsn]; exact optionFinsupp_decomp s⟩
     have hsum_u : ∀ u ∈ g.support,
         (monomial (u.mapDomain Option.some + Finsupp.single none (d - j)) (g.coeff u)).coeff s =
           if u = m then (if s none = d - j then g.coeff m else 0) else 0 := fun u _ ↦ by
@@ -227,21 +227,21 @@ theorem optionHomogenize_eq_mul_X_none_pow {R : Type*} [CommSemiring R] {d' d : 
       ⟨fun hu ↦ by
         ext (_ | i)
         · have hn := congrArg (· none) hu
-          simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hn; rw [hs'_none]; omega
+          simp only [add_apply, Finsupp.single_eq_same] at hn; rw [hs'_none]; omega
         · simpa [Finsupp.single_eq_of_ne (Option.some_ne_none i), hs'_some] using
             congrArg (· (some i)) hu,
        fun hu_eq ↦ by
         rw [hu_eq]; ext (_ | i)
-        · rw [Finsupp.add_apply, hs'_none, Finsupp.single_eq_same]; omega
-        · rw [Finsupp.add_apply, hs'_some, Finsupp.single_eq_of_ne (Option.some_ne_none i),
+        · rw [add_apply, hs'_none, Finsupp.single_eq_same]; omega
+        · rw [add_apply, hs'_some, Finsupp.single_eq_of_ne (Option.some_ne_none i),
             add_zero]⟩
     have hcongr : ∀ u ∈ H'.support,
         (monomial (u + Finsupp.single none (d - d')) (H'.coeff u)).coeff s =
           if u = s' then H'.coeff s' else 0 := fun u _ ↦ by
       rw [coeff_monomial]
       by_cases hu : u = s'
-      · subst hu; rw [ite_eq_left (heq_u s' |>.mpr rfl), ite_eq_left rfl]
-      · rw [ite_eq_right (mt (heq_u u).mp hu), ite_eq_right hu]
+      · subst hu; rw [ite_eq_left (heq_u s' |>.mpr rfl).symm, ite_eq_left rfl]
+      · rw [ite_eq_right (fun h ↦ hu ((heq_u u).mp h.symm)), ite_eq_right hu]
     rw [Finset.sum_congr rfl hcongr, Finset.sum_ite_eq']
     have hH'_coeff : H'.coeff s' = if s'.degree = d' then f.coeff m else 0 := by
       rw [coeff_optionHomogenize, hs'_comap]
@@ -261,7 +261,7 @@ theorem optionHomogenize_eq_mul_X_none_pow {R : Type*} [CommSemiring R] {d' d : 
       Finset.sum_eq_zero fun u _ ↦ by
         rw [coeff_monomial]; refine ite_eq_right fun hu ↦ hsn ?_
         have hn := congrArg (· none) hu
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hn; omega
+        simp only [add_apply, Finsupp.single_eq_same] at hn; omega
     rw [hsum0]
     split_ifs with hsd
     · have hm_gt : f.totalDegree < ∑ i ∈ m.support, m i := by

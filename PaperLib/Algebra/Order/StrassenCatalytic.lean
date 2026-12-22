@@ -39,6 +39,12 @@ on `Order.asymptoticSemiringRank` and `Order.asymptoticSemiringSubrank`.
 - `Order.asymptoticSemiringRank_le_of_catalytic`,
   `Order.le_asymptoticSemiringSubrank_of_catalytic`: rational bounds on `R̃(a)` and `Q̃(a)` from
   inequalities in `Order.StrassenAlgebra S`.
+
+## References
+
+* Yeow Meng Chee, Quoc Tung Le, Hoang Ta, *On the Asymptotic Nonnegative Rank of Matrices and
+  its Applications in Information Theory*, arXiv:2308.07187 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -427,7 +433,7 @@ private lemma grothendieckAddGroup_sub_eq_sub_iff {P₁ N₁ P₂ N₂ : S} :
   rw [hsub P₁ N₁, hsub P₂ N₂, AddLocalization.mk_eq_mk_iff, AddLocalization.r_iff_exists]
   constructor
   · rintro ⟨W, hW⟩
-    exact ⟨W.1, by simpa [add_comm, add_left_comm, add_assoc] using hW⟩
+    exact ⟨W.val, by simpa [add_comm, add_left_comm, add_assoc] using hW⟩
   · rintro ⟨W, hW⟩
     exact ⟨⟨W, AddSubmonoid.mem_top W⟩, by simpa [add_comm, add_left_comm, add_assoc] using hW⟩
 
@@ -858,7 +864,7 @@ theorem catalytic_soundness [IsStrassenPreorder S] {N P : S}
     (isLocalizedModule_iff_isBaseChange (nonZeroDivisors ℤ) ℚ _).mpr hbc
   obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_iff_exists (nonZeroDivisors ℤ)
     (TensorProduct.mk ℤ ℚ (Algebra.GrothendieckAddGroup S) 1)).mp hx
-  have hc_ne : (c : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp c.2
+  have hc_ne : (c : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp c.property
   let t : ℕ := (c : ℤ).natAbs
   have ht_pos : 0 < t := Int.natAbs_pos.mpr hc_ne
   have htz : t • (m • (Algebra.GrothendieckAddGroup.ofRingHom P -

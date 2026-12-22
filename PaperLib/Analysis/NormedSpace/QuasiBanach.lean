@@ -40,6 +40,11 @@ direct-regime *a priori* and *a posteriori* error bounds when `K * c < 1`, and t
 * `NormedSpace.EllHalfTwo`: $\ell^{1/2}_2$ with `‖(a, b)‖ = (√|a| + √|b|)²`,
   `isQuasiNorm_ellHalfTwo`, `not_isQuasiNorm_ellHalfTwo_of_lt_two`, `isQuasiComplete_ellHalfTwo`,
   and positive/negative contraction witnesses.
+
+## References
+
+* Jan Lang, Ales Nekvinda, *Embeddings between Lorenz sequence spaces are strictly singular*,
+  arXiv:2104.00471 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

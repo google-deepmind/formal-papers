@@ -34,6 +34,11 @@ cone-graph Laplacian submatrix realization, proved under standard Lean axioms.
   `SimpleGraph.Iso.doublyStochMatrix_reindex`, `SimpleGraph.Iso.doublyStochMatrix_apply`,
   `SimpleGraph.modLapMatrix_bot`, `SimpleGraph.doublyStochMatrix_bot`, and
   `SimpleGraph.doublyStochMatrix_top_apply`.
+
+## References
+
+* Enide Andrade, Geir Dahl, *Doubly Stochastic Matrices and Modified Laplacian Matrices of
+  Graphs*, arXiv:2509.18773 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

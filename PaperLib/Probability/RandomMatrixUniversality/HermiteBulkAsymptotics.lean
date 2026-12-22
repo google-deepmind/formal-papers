@@ -234,29 +234,6 @@ theorem abs_inv_sqrt_stirlingSeq_sub_le {N : ℕ} (hN : 1 ≤ N) :
     _ = (1 / (24 * Real.pi ^ ((1 : ℝ) / 4))) / (N : ℝ) := by
         field_simp [(Real.rpow_pos_of_pos Real.pi_pos _).ne', hNpos.ne']; ring
 
-/-- Elementary bound `‖exp z - 1‖ ≤ ‖z‖` for `z.re ≤ 0`. -/
-theorem norm_exp_sub_one_le_of_re_nonpos {z : ℂ} (hre : z.re ≤ 0) :
-    ‖Complex.exp z - 1‖ ≤ ‖z‖ := by
-  have hderiv : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      HasDerivAt (fun s : ℝ ↦ Complex.exp ((s : ℂ) * z)) (z * Complex.exp ((t : ℂ) * z)) t :=
-    fun t _ ↦ by
-      have h1 : HasDerivAt (fun s : ℝ ↦ (s : ℂ) * z) z t := by
-        simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).mul_const z
-      simpa [mul_comm] using h1.cexp
-  have hbound : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖z * Complex.exp ((t : ℂ) * z)‖ ≤ ‖z‖ := fun t ht ↦ by
-    rw [norm_mul, Complex.norm_exp]
-    have hret : ((t : ℂ) * z).re ≤ 0 := by
-      simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-      exact mul_nonpos_of_nonneg_of_nonpos ht.1 hre
-    exact mul_le_of_le_one_right (norm_nonneg z) (Real.exp_le_one_iff.mpr hret)
-  have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun s : ℝ ↦ Complex.exp ((s : ℂ) * z))
-    (f' := fun t : ℝ ↦ z * Complex.exp ((t : ℂ) * z))
-    (s := Set.Icc (0 : ℝ) 1) (x := (0 : ℝ)) (y := (1 : ℝ)) (C := ‖z‖)
-    (fun t ht ↦ (hderiv t ht).hasDerivWithinAt) hbound (convex_Icc 0 1)
-    (by simp) (by simp)
-  simpa [Real.norm_eq_abs] using hmvt
-
 /-- Any odd complex-valued function on `ℝ` has vanishing Bochner integral. -/
 theorem integral_odd_eq_zero {f : ℝ → ℂ} (hodd : ∀ x : ℝ, f (-x) = -f x) :
     ∫ x : ℝ, f x = 0 := by
@@ -341,7 +318,7 @@ theorem integral_gaussian_complex_bulk {θ : ℝ} (hθ0 : 0 < θ) (hθpi : θ < 
       rw [← Complex.ofReal_pow, Real.sq_sqrt (div_nonneg Real.pi_pos.le hsin.le),
         Complex.ofReal_div]
     rw [show w ^ 2 = (r : ℂ) ^ 2 * Complex.exp (-(Complex.I * (α : ℂ))) by
-      simp only [w, mul_pow, ← Complex.exp_nat_mul]; congr 2; simp only [α]; push_cast; ring]
+      simp only [w, mul_pow, ← Complex.exp_natCast_mul]; congr 2; simp only [α]; push_cast; ring]
     rw [hr2, Complex.exp_neg]
     simp only [b]; field_simp [hsinC, hexp_ne]
   have hw_re : 0 < w.re := by
@@ -607,7 +584,7 @@ theorem hermiteFunction_bulk_shifted_eq {N k : ℕ} (hN1 : 1 ≤ N) (hk : k ≤ 
   have hst_fac : (N.factorial : ℝ) =
       Stirling.stirlingSeq N * Real.sqrt (2 * (N : ℝ)) * (N : ℝ) ^ N * Real.exp (-(N : ℝ)) := by
     rw [Stirling.stirlingSeq]
-    have hexpN : (Real.exp 1) ^ N = Real.exp (N : ℝ) := by rw [← Real.exp_nat_mul, mul_one]
+    have hexpN : (Real.exp 1) ^ N = Real.exp (N : ℝ) := by rw [← Real.exp_natCast_mul, mul_one]
     rw [div_pow, hexpN, Real.exp_neg]
     field_simp [(by positivity : Real.sqrt (2 * (N : ℝ)) ≠ 0), (Real.exp_pos (N : ℝ)).ne']
   have hshift := hermite_fourier_integral_shift (N - k) y c
@@ -731,7 +708,7 @@ theorem hermiteFunction_bulk_shifted_eq {N k : ℕ} (hN1 : 1 ≤ N) (hk : k ≤ 
         rw [Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_natCast,
           ← Real.rpow_mul hNpos.le, ← Real.rpow_mul hNpos.le, mul_comm]
       have hexp_sq : Real.exp (-(N : ℝ)) = (Real.exp (-((N : ℝ) / 2))) ^ 2 := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [hst_fac, hexp_sq,
         show Stirling.stirlingSeq N * Real.sqrt (2 * (N : ℝ)) * (N : ℝ) ^ N *
             (Real.exp (-((N : ℝ) / 2))) ^ 2 * Real.sqrt Real.pi =
@@ -969,7 +946,7 @@ theorem exp_neg_mul_rpow_le {c : ℝ} (hc : 0 < c) {N : ℕ} (hN : 1 ≤ N) :
       _ = (24 / (c / 2) ^ 4) * Real.exp ((c / 2) * (N : ℝ) ^ ((1 : ℝ) / 5)) := by ring
   have hsq_exp : Real.exp (-c * (N : ℝ) ^ ((1 : ℝ) / 5)) =
       (Real.exp (-(c / 2) * (N : ℝ) ^ ((1 : ℝ) / 5))) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   have hsq_rpow : ((N : ℝ) ^ ((3 : ℝ) / 4)) ^ 2 = (N : ℝ) ^ ((3 : ℝ) / 2) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hNpos.le]; norm_num
   rw [hsq_exp]
@@ -1023,17 +1000,17 @@ theorem norm_outer_bulkIntegrand_integral_le {δ : ℝ} (hδ0 : 0 < δ) (hδpi :
       have h1 : (Real.sin θ ^ 2 - u ^ 2) / 2 ≤ 1 / 2 := by nlinarith [sq_nonneg u]
       have hexp2 : Real.exp (1 / 2) ≤ 2 := by
         have hsq : Real.exp (1 / 2) ^ 2 ≤ (2 : ℝ) ^ 2 := by
-          rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+          rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
         nlinarith [Real.exp_pos (1 / 2)]
       calc Real.exp ((k : ℝ) * ((Real.sin θ ^ 2 - u ^ 2) / 2))
           ≤ Real.exp ((k : ℝ) * (1 / 2)) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k))
-        _ = (Real.exp (1 / 2)) ^ k := by rw [← Real.exp_nat_mul]
+        _ = (Real.exp (1 / 2)) ^ k := by rw [← Real.exp_natCast_mul]
         _ ≤ (2 : ℝ) ^ k := pow_le_pow_left₀ (Real.exp_pos _).le hexp2 k
   have hnorm_split : ∀ u : ℝ, ‖bulkIntegrand N k θ u‖ =
       (Real.sqrt (Real.cos θ ^ 2 + u ^ 2) * Real.exp ((Real.sin θ ^ 2 - u ^ 2) / 2)) ^ (N - k) *
         Real.exp ((k : ℝ) * ((Real.sin θ ^ 2 - u ^ 2) / 2)) := fun u ↦ by
-    rw [norm_bulkIntegrand_eq, mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+    rw [norm_bulkIntegrand_eq, mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
     congr 2; rw [Nat.cast_sub (by omega : k ≤ N)]; ring
   have hpt1 : ∀ u ∈ S1, ‖bulkIntegrand N k θ u‖ ≤
       (2 : ℝ) ^ k * Real.exp (-cδ * (N : ℝ) ^ ((1 : ℝ) / 5)) := fun u hu ↦ by
@@ -1041,7 +1018,7 @@ theorem norm_outer_bulkIntegrand_integral_le {δ : ℝ} (hδ0 : 0 < δ) (hδpi :
     have hbase := sqrt_cos_sq_add_sq_mul_exp_le hθ0 hθpi (u := u) hu.1.le
     simp only [hu.2.1, ↓reduceIte] at hbase
     have hpow := (pow_le_pow_left₀ (by positivity) hbase (N - k)).trans_eq
-      (Real.exp_nat_mul _ (N - k)).symm
+      (Real.exp_natCast_mul (N - k) _).symm
     have hsinθ_pos : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ0 hθpi
     have ht_lb : Real.sin δ * rN ≤ |u ^ 2 - Real.sin θ ^ 2| := by
       have hu_add : 0 < u + Real.sin θ := by linarith [hu.1]
@@ -1076,7 +1053,7 @@ theorem norm_outer_bulkIntegrand_integral_le {δ : ℝ} (hδ0 : 0 < δ) (hδpi :
     have hbase := sqrt_cos_sq_add_sq_mul_exp_le hθ0 hθpi (u := u) (by linarith [hu.1])
     simp only [not_le.mpr hu.1, ↓reduceIte] at hbase
     have hpow := (pow_le_pow_left₀ (by positivity) hbase (N - k)).trans_eq
-      (Real.exp_nat_mul _ (N - k)).symm
+      (Real.exp_natCast_mul (N - k) _).symm
     have hrpow_le : (N : ℝ) ^ ((1 : ℝ) / 5) ≤ (N : ℝ) := by
       simpa using Real.rpow_le_rpow_of_exponent_le hNge1 (by norm_num : (1 : ℝ) / 5 ≤ 1)
     have hexp_le : Real.exp (((N - k : ℕ) : ℝ) * (-(1 / 20 : ℝ) - (u ^ 2 - 4) / 4)) ≤

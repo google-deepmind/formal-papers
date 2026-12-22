@@ -33,6 +33,11 @@ and negative witnesses over `ZMod 3`.
   `LatinSquare.isPartialLatinHypercube_iff_dist_ge_two`.
 * `LatinSquare.exists_isLatinHypercube_and_not_finThree`,
   `LatinSquare.exists_isPartialLatinHypercube_and_not_finThree`.
+
+## References
+
+* Vladimir N. Potapov, *Embedding in MDS codes and Latin cubes*, arXiv:2109.14962 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

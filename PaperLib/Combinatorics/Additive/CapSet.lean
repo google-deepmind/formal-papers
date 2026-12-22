@@ -22,6 +22,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Slice Rank, Cap Sets, and Quantitative Zero-Sum Triple Counting
@@ -68,6 +69,11 @@ bound for cap sets in `Fin d → ZMod 3`, and the quantitative lower bound on ze
 * `hasSliceRankLe_diag_finTwo`, `not_hasSliceRankLe_diag_finTwo_one`,
   `Finset.isCapSet_finTwo_unitSquare`, `Finset.not_isCapSet_finTwo_line`,
   `Finset.card_zeroSumTriples_univ_finOne`: non-vacuity and sharpness witnesses.
+
+## References
+
+* W. T. Gowers, *The slice rank of a direct sum*, arXiv:2105.08394 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,28 +113,6 @@ theorem HasSliceRankLe.mono {I K : Type*} [CommSemiring K] {T : I → I → I �
   rcases h with ⟨r₁, r₂, r₃, hle, rest⟩
   exact ⟨r₁, r₂, r₃, hle.trans hrs, rest⟩
 
-private lemma matrix_rank_add_le {I K : Type*} [Field K] [Fintype I]
-    (A B : Matrix I I K) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  have hle : LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩
-    exact Submodule.add_mem_sup ⟨v, rfl⟩ ⟨v, rfl⟩
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hmono := Submodule.finrank_mono hle
-  omega
-
-private lemma matrix_rank_sum_le {I K α : Type*} [Field K] [Fintype I]
-    (s : Finset α) (F : α → Matrix I I K) :
-    (∑ a ∈ s, F a).rank ≤ ∑ a ∈ s, (F a).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (matrix_rank_add_le (F a) (∑ b ∈ s, F b)).trans (Nat.add_le_add_left ih _)
-
 private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintype I]
     [DecidableEq K] (V : Submodule K (I → K)) :
     ∃ c ∈ V, Module.finrank K V ≤ (Finset.univ.filter fun x : I ↦ c x ≠ 0).card := by
@@ -146,7 +130,7 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
   by_contra hlt
   push Not at hlt
   let ρ : V →ₗ[K] ({x // x ∈ S} → K) :=
-    { toFun := fun v s ↦ v.1 s.1
+    { toFun := fun v s ↦ v.val s.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_pos : 0 < Module.finrank K (LinearMap.ker ρ) := by
@@ -157,13 +141,13 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
     omega
   have hker_ne : LinearMap.ker ρ ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hker_pos; omega
   obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  have hv_zero_on_S : ∀ x ∈ S, v.1 x = 0 := fun x hx ↦ congrFun hv_ker ⟨x, hx⟩
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, v.1 x₀ ≠ 0 := by
+  have hv_zero_on_S : ∀ x ∈ S, v.val x = 0 := fun x hx ↦ congrFun hv_ker ⟨x, hx⟩
+  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : I, v.val x₀ ≠ 0 := by
     by_contra hall; push Not at hall; exact hv_ne (Subtype.ext (funext hall))
   have hx₀_notMem : x₀ ∉ S := fun hx₀S ↦ hx₀ (hv_zero_on_S x₀ hx₀S)
   have hc_x₀ : c x₀ = 0 := by
     by_contra hne; exact hx₀_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-  let S' : Finset I := Finset.univ.filter fun x : I ↦ (c + v.1) x ≠ 0
+  let S' : Finset I := Finset.univ.filter fun x : I ↦ (c + v.val) x ≠ 0
   have hsub : S ⊂ S' := by
     rw [Finset.ssubset_iff_of_subset]
     · refine ⟨x₀, ?_, hx₀_notMem⟩
@@ -174,7 +158,7 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
         hv_zero_on_S x hx, add_zero]
       exact (Finset.mem_filter.mp hx).2
   have hcard_lt : S.card < S'.card := Finset.card_lt_card hsub
-  have hcard_le : S'.card ≤ S.card := hc_card.symm ▸ hc_max (c + v.1) (V.add_mem hcV v.2)
+  have hcard_le : S'.card ≤ S.card := hc_card.symm ▸ hc_max (c + v.val) (V.add_mem hcV v.property)
   omega
 
 /-- **Tao's Slice Rank Lemma**: over any field `K` and finite index type `I`, if a three-tensor
@@ -254,11 +238,11 @@ theorem HasSliceRankLe.diag_card_le {I K : Type*} [Field K] [Fintype I]
     rw [h1, zero_add, h2, h3]
   have hM_rank_le : M.rank ≤ r₂ + r₃ := by
     rw [hM_decomp]
-    refine (matrix_rank_add_le _ _).trans (Nat.add_le_add ?_ ?_)
-    · exact (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
-    · exact (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
+    refine (Matrix.rank_add_le _ _).trans (Nat.add_le_add ?_ ?_)
+    · exact (Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le _ _ _)
+        Cardinal.natCast_lt_aleph0).trans_eq (by simp)
+    · exact (Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le _ _ _)
+        Cardinal.natCast_lt_aleph0).trans_eq (by simp)
   omega
 
 end SliceRank
@@ -396,7 +380,7 @@ private lemma one_sub_add_add_sq_eq_sum_fin7 (a b c : ZMod 3) :
 private lemma capSetTensor_hasSliceRankLe {d : ℕ} (A : Finset (Fin d → ZMod 3)) :
     HasSliceRankLe
       (fun x y z : {x : Fin d → ZMod 3 // x ∈ A} ↦
-        ∏ i : Fin d, ((1 : ZMod 3) - (x.1 i + y.1 i + z.1 i) ^ 2))
+        ∏ i : Fin d, ((1 : ZMod 3) - (x.val i + y.val i + z.val i) ^ 2))
       (3 * capSetMonomialCount d) := by
   classical
   let I := {x : Fin d → ZMod 3 // x ∈ A}
@@ -433,31 +417,31 @@ private lemma capSetTensor_hasSliceRankLe {d : ℕ} (A : Finset (Fin d → ZMod 
   let Mlow : Finset (Fin d → Fin 3) := Finset.univ.filter fun μ ↦ degSum μ ≤ 2 * d / 3
   let eM : Fin (capSetMonomialCount d) ≃ {μ // μ ∈ Mlow} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; rfl)).symm
-  let mon : (Fin d → Fin 3) → I → ZMod 3 := fun μ x ↦ ∏ i : Fin d, (x.1 i) ^ (μ i : ℕ)
+  let mon : (Fin d → Fin 3) → I → ZMod 3 := fun μ x ↦ ∏ i : Fin d, (x.val i) ^ (μ i : ℕ)
   let cProd : (Fin d → Fin 7) → ZMod 3 := fun φ ↦ ∏ i : Fin d, singleCoordCoeff7 (φ i)
   have hfiber : ∀ (S : Finset (Fin d → Fin 7)) (p : (Fin d → Fin 7) → Fin d → Fin 3)
       (hp : ∀ φ ∈ S, p φ ∈ Mlow) (u : I) (r : (Fin d → Fin 7) → ZMod 3),
       ∑ φ ∈ S, mon (p φ) u * r φ =
         ∑ a : Fin (capSetMonomialCount d),
-          mon (eM a).1 u * ∑ φ ∈ S.filter (fun φ ↦ p φ = (eM a).1), r φ := by
+          mon (eM a).val u * ∑ φ ∈ S.filter (fun φ ↦ p φ = (eM a).val), r φ := by
     intro S p hp u r
     rw [← Finset.sum_fiberwise_of_maps_to hp, ← Finset.sum_coe_sort Mlow, ← Equiv.sum_comp eM]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun φ hφ ↦ by rw [(Finset.mem_filter.mp hφ).2]
   refine ⟨capSetMonomialCount d, capSetMonomialCount d, capSetMonomialCount d, by omega,
-    (fun a x ↦ mon (eM a).1 x),
-    (fun a y z ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).1),
+    (fun a x ↦ mon (eM a).val x),
+    (fun a y z ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).val),
       cProd φ * mon (proj₂ φ) y * mon (proj₃ φ) z),
-    (fun b y ↦ mon (eM b).1 y),
-    (fun b x z ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).1),
+    (fun b y ↦ mon (eM b).val y),
+    (fun b x z ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).val),
       cProd φ * mon (proj₁ φ) x * mon (proj₃ φ) z),
-    (fun c z ↦ mon (eM c).1 z),
-    (fun c x y ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).1),
+    (fun c z ↦ mon (eM c).val z),
+    (fun c x y ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).val),
       cProd φ * mon (proj₁ φ) x * mon (proj₂ φ) y), ?_⟩
   intro x y z
   dsimp only
-  have hT_expand : (∏ i : Fin d, ((1 : ZMod 3) - (x.1 i + y.1 i + z.1 i) ^ 2)) =
+  have hT_expand : (∏ i : Fin d, ((1 : ZMod 3) - (x.val i + y.val i + z.val i) ^ 2)) =
       ∑ φ ∈ Ω, cProd φ * mon (proj₁ φ) x * mon (proj₂ φ) y * mon (proj₃ φ) z := by
     simp only [one_sub_add_add_sq_eq_sum_fin7, singleCoordTerm_eq]
     rw [Fintype.prod_sum]
@@ -492,23 +476,23 @@ theorem Finset.IsCapSet.card_le_three_mul_capSetMonomialCount {d : ℕ}
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
   let I := {x : Fin d → ZMod 3 // x ∈ A}
   let T : I → I → I → ZMod 3 :=
-    fun x y z ↦ ∏ i : Fin d, ((1 : ZMod 3) - (x.1 i + y.1 i + z.1 i) ^ 2)
+    fun x y z ↦ ∏ i : Fin d, ((1 : ZMod 3) - (x.val i + y.val i + z.val i) ^ 2)
   have hdiag : ∀ x : I, T x x x ≠ 0 := fun x ↦ by
     have hprod : T x x x = 1 := Finset.prod_eq_one fun i _ ↦ by
-      have h0 : x.1 i + x.1 i + x.1 i = 0 := by
-        simpa [Pi.add_apply, Pi.zero_apply] using congrFun (Finset.add_self_add_self_zmod3 x.1) i
+      have h0 : x.val i + x.val i + x.val i = 0 := by
+        simpa [Pi.add_apply, Pi.zero_apply] using congrFun (Finset.add_self_add_self_zmod3 x.val) i
       rw [h0, one_sub_sq_zmod3]; simp
     rw [hprod]; exact one_ne_zero
   have hoff : ∀ x y z : I, T x y z ≠ 0 → x = y ∧ y = z := fun x y z hne ↦ by
-    have hsum0 : x.1 + y.1 + z.1 = 0 := by
+    have hsum0 : x.val + y.val + z.val = 0 := by
       ext i
       simp only [Pi.add_apply, Pi.zero_apply]
-      have hi : (1 : ZMod 3) - (x.1 i + y.1 i + z.1 i) ^ 2 ≠ 0 :=
+      have hi : (1 : ZMod 3) - (x.val i + y.val i + z.val i) ^ 2 ≠ 0 :=
         fun hzero ↦ hne (Finset.prod_eq_zero (Finset.mem_univ i) hzero)
       rw [one_sub_sq_zmod3] at hi
       by_contra hne0
       simp [hne0] at hi
-    rcases hA x.1 x.2 y.1 y.2 z.1 z.2 hsum0 with ⟨hxy, hyz⟩
+    rcases hA x.val x.property y.val y.property z.val z.property hsum0 with ⟨hxy, hyz⟩
     exact ⟨Subtype.ext hxy, Subtype.ext hyz⟩
   simpa only [I, Fintype.card_coe] using
     (capSetTensor_hasSliceRankLe A).diag_card_le hdiag hoff
@@ -750,7 +734,7 @@ private lemma injMatrices_card_pos {d M : ℕ} (hdM : d ≤ M) : 0 < (injMatrice
   simp only [injMatrices, Finset.mem_filter, Finset.mem_univ, true_and]
   intro u v huv
   ext j
-  have h := congrFun huv ⟨j.1, lt_of_lt_of_le j.2 hdM⟩
+  have h := congrFun huv ⟨j.val, lt_of_lt_of_le j.isLt hdM⟩
   simp only [Matrix.mulVec, dotProduct, Matrix.of_apply] at h
   have hsum : ∀ w : Fin d → ZMod 3,
       ∑ k : Fin d, (if (j : ℕ) = (k : ℕ) then (1 : ZMod 3) else 0) * w k = w j := fun w ↦ by
@@ -1128,35 +1112,36 @@ private lemma card_zeroSumTriples_tensorPow {M : ℕ} (k : ℕ) (X : Finset (Fin
   let e : {t // t ∈ Finset.zeroSumTriples (tensorPow k X)} ≃
       (Fin k → {t // t ∈ Finset.zeroSumTriples X}) :=
     { toFun := fun t i ↦
-        ⟨((tensorCurryEquiv k M).symm t.1.1 i,
-          (tensorCurryEquiv k M).symm t.1.2.1 i,
-          (tensorCurryEquiv k M).symm t.1.2.2 i), by
-          rcases Finset.mem_zeroSumTriples.mp t.2 with ⟨h1, h2, h3, hsum⟩
+        ⟨((tensorCurryEquiv k M).symm t.val.1 i,
+          (tensorCurryEquiv k M).symm t.val.2.1 i,
+          (tensorCurryEquiv k M).symm t.val.2.2 i), by
+          rcases Finset.mem_zeroSumTriples.mp t.property with ⟨h1, h2, h3, hsum⟩
           refine Finset.mem_zeroSumTriples.mpr
             ⟨(hmem _).mp h1 i, (hmem _).mp h2 i, (hmem _).mp h3 i, ?_⟩
           have hmap := congrArg (tensorCurryEquiv k M).symm hsum
           simp only [map_add, map_zero] at hmap
           exact congrFun hmap i⟩
       invFun := fun f ↦
-        ⟨(tensorCurryEquiv k M (fun i ↦ (f i).1.1),
-          tensorCurryEquiv k M (fun i ↦ (f i).1.2.1),
-          tensorCurryEquiv k M (fun i ↦ (f i).1.2.2)), by
+        ⟨(tensorCurryEquiv k M (fun i ↦ (f i).val.1),
+          tensorCurryEquiv k M (fun i ↦ (f i).val.2.1),
+          tensorCurryEquiv k M (fun i ↦ (f i).val.2.2)), by
           refine Finset.mem_zeroSumTriples.mpr
-            ⟨(hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp (f i).2).1,
-             (hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp (f i).2).2.1,
-             (hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp (f i).2).2.2.1, ?_⟩
+            ⟨(hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp (f i).property).1,
+             (hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp (f i).property).2.1,
+             (hmem _).mpr fun i ↦ by simpa using (Finset.mem_zeroSumTriples.mp
+                 (f i).property).2.2.1, ?_⟩
           rw [← map_add, ← map_add]
-          have h0 : (fun i : Fin k ↦ (f i).1.1) + (fun i : Fin k ↦ (f i).1.2.1) +
-              (fun i : Fin k ↦ (f i).1.2.2) = 0 := by
-            ext i j; exact congrFun (Finset.mem_zeroSumTriples.mp (f i).2).2.2.2 j
+          have h0 : (fun i : Fin k ↦ (f i).val.1) + (fun i : Fin k ↦ (f i).val.2.1) +
+              (fun i : Fin k ↦ (f i).val.2.2) = 0 := by
+            ext i j; exact congrFun (Finset.mem_zeroSumTriples.mp (f i).property).2.2.2 j
           rw [h0, map_zero]⟩
       left_inv := fun t ↦ Subtype.ext <| Prod.ext ((tensorCurryEquiv k M).apply_symm_apply _)
         (Prod.ext ((tensorCurryEquiv k M).apply_symm_apply _)
           ((tensorCurryEquiv k M).apply_symm_apply _))
       right_inv := fun f ↦ funext fun i ↦ Subtype.ext <| Prod.ext
-        (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).1.1)) i)
-        (Prod.ext (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).1.2.1)) i)
-          (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).1.2.2)) i)) }
+        (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).val.1)) i)
+        (Prod.ext (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).val.2.1)) i)
+          (congrFun ((tensorCurryEquiv k M).symm_apply_apply (fun i ↦ (f i).val.2.2)) i)) }
   simpa only [Fintype.card_coe, Fintype.card_pi, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin] using Fintype.card_congr e
 

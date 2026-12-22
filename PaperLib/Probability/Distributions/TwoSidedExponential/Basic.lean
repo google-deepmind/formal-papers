@@ -14,6 +14,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -46,13 +48,18 @@ This module develops the one-parameter and two-parameter two-sided exponential p
   `ProbabilityTheory.expLpConst`, `ProbabilityTheory.measureLpNorm_normTwoSidedExpMeasure_one`,
   `ProbabilityTheory.continuousOn_integral_abs_rpow_normTwoSidedExpMeasure`,
   `ProbabilityTheory.integral_abs_rpow_twoSidedExpMeasure_one`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Set TauCeti.Probability
+open MeasureTheory ProbabilityTheory Set TauCeti.MeasureTheory TauCeti.Probability
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory
@@ -402,8 +409,8 @@ Lebesgue probability density. -/
 theorem hasPDF_of_hasLaw_twoSidedExpMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b)
     (hX : HasLaw X (twoSidedExpMeasure a b) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_twoSidedExpPDF a b).aemeasurable
-    (twoSidedExpMeasure_eq_withDensity ha hb hab ▸ hX)
+  (twoSidedExpMeasure_eq_withDensity ha hb hab ▸ hX).hasPDF
+    (measurable_twoSidedExpPDF a b).aemeasurable
 
 /-- For independent unit-rate exponential variables `E₁, E₂`, `a * (E₁ - 1) - b * (E₂ - 1)` has
 law `twoSidedExpMeasure a b`. -/
@@ -598,7 +605,7 @@ theorem measureReal_Ioi_twoSidedExpMeasure {a b : ℝ} (hb0 : 0 ≤ b) (hba : b 
   rw [twoSidedExpMeasure_eq_withDensity ha.le hb0 hab,
     show twoSidedExpPDF a b = fun x ↦ ENNReal.ofReal (twoSidedExpPDFReal a b x) from rfl,
     measureReal_withDensity_ofReal (ae_of_all _ (twoSidedExpPDFReal_nonneg a b))
-      measurableSet_Ioi (integrable_twoSidedExpPDFReal a b).aemeasurable.restrict,
+      measurableSet_Ioi.nullMeasurableSet (integrable_twoSidedExpPDFReal a b).aemeasurable.restrict,
     setIntegral_congr_fun measurableSet_Ioi (fun x hx ↦ twoSidedExpPDFReal_eq_on_Ioi hb0 hba ha hx),
     integral_const_mul]
   have hexp1 : ∫ x in Ioi (0 : ℝ), a⁻¹ * Real.exp (-(a⁻¹ * x)) = 1 := by
@@ -1024,62 +1031,6 @@ theorem measureLpNorm_normTwoSidedExpMeasure_one_apply :
 
 /-! ### Section 5: Explicit `L_p` Moment Formula and Continuity -/
 
-private lemma ae_pos_expMeasure_one : ∀ᵐ x ∂expMeasure (1 : ℝ), 0 < x := by
-  have hpdf : exponentialPDF 1 =
-      fun x : ℝ ↦ ENNReal.ofReal (if 0 ≤ x then 1 * Real.exp (-(1 * x)) else 0) :=
-    funext (exponentialPDF_eq (r := 1))
-  have hmeas : Measurable (exponentialPDF 1) := by
-    rw [hpdf]
-    exact (Measurable.ite measurableSet_Ici (by fun_prop) measurable_const).ennreal_ofReal
-  rw [expMeasure_eq_withDensity, ae_iff,
-    withDensity_apply _ (measurableSet_setOfPred.mpr (by fun_prop)),
-    lintegral_eq_zero_iff hmeas]
-  filter_upwards [ae_restrict_mem (measurableSet_setOfPred.mpr (by fun_prop)),
-    compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with x hx hne
-  have hlt : x < 0 := lt_of_le_of_ne (not_lt.mp hx) hne
-  simp [hpdf, not_le.mpr hlt]
-
-private lemma integrableOn_rpow_mul_exp_neg_mul_Ioi {p r : ℝ} (hp : -1 < p) (hr : 0 < r) :
-    IntegrableOn (fun x : ℝ ↦ x ^ p * Real.exp (-(r * x))) (Ioi 0) := by
-  have hgam : IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * u ^ ((p + 1) - 1)) (Ioi 0) :=
-    Real.GammaIntegral_convergent (by linarith)
-  have hcomp : IntegrableOn (fun x : ℝ ↦ Real.exp (-(r * x)) * (r * x) ^ ((p + 1) - 1))
-      (Ioi 0) := by
-    have h := (integrableOn_Ioi_comp_mul_left_iff
-      (fun u : ℝ ↦ Real.exp (-u) * u ^ ((p + 1) - 1)) 0 hr).mpr (by simpa using hgam)
-    simpa using h
-  refine IntegrableOn.congr_fun (Integrable.const_mul hcomp (r ^ (-p))) (fun x hx ↦ ?_)
-    measurableSet_Ioi
-  have hx0 : 0 < x := mem_Ioi.mp hx
-  simp only [add_sub_cancel_right]
-  rw [Real.mul_rpow hr.le hx0.le]
-  have hrpow : r ^ (-p) * r ^ p = 1 := by
-    rw [← Real.rpow_add hr, neg_add_cancel, Real.rpow_zero]
-  calc r ^ (-p) * (Real.exp (-(r * x)) * (r ^ p * x ^ p))
-      = (r ^ (-p) * r ^ p) * (x ^ p * Real.exp (-(r * x))) := by ring
-    _ = x ^ p * Real.exp (-(r * x)) := by rw [hrpow, one_mul]
-
-private lemma integrable_rpow_expMeasure_one {p : ℝ} (hp : -1 < p) :
-    Integrable (fun x : ℝ ↦ x ^ p) (expMeasure 1) := by
-  have hpdf : exponentialPDF 1 =
-      fun x : ℝ ↦ ENNReal.ofReal (if 0 ≤ x then 1 * Real.exp (-(1 * x)) else 0) :=
-    funext (exponentialPDF_eq (r := 1))
-  rw [expMeasure_eq_withDensity, hpdf, integrable_withDensity_iff
-    (Measurable.ite measurableSet_Ici (by fun_prop) measurable_const).ennreal_ofReal (by simp)]
-  rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
-  have hIic : IntegrableOn (fun x : ℝ ↦ x ^ p * (exponentialPDF 1 x).toReal) (Iic 0) := by
-    rw [integrableOn_congr_set_ae (Iio_ae_eq_Iic (μ := volume)).symm]
-    refine (integrableOn_zero (μ := volume) (s := Iio 0)).congr_fun
-      (fun x hx ↦ ?_) measurableSet_Iio
-    simp [hpdf, not_le.mpr (mem_Iio.mp hx)]
-  have hIoi : IntegrableOn (fun x : ℝ ↦ x ^ p * (exponentialPDF 1 x).toReal) (Ioi 0) := by
-    refine IntegrableOn.congr_fun (integrableOn_rpow_mul_exp_neg_mul_Ioi hp one_pos)
-      (fun x hx ↦ ?_) measurableSet_Ioi
-    have hx0 : 0 < x := mem_Ioi.mp hx
-    simp [hpdf, hx0.le, ENNReal.toReal_ofReal (Real.exp_pos _).le]
-  rw [hpdf] at hIic hIoi
-  exact hIic.union hIoi
-
 /-- For `t ∈ [0, 1]` and `-1 < p`, `|x| ^ p` is integrable with respect to `twoSidedExpMeasure 1 t`.
 -/
 theorem integrable_abs_rpow_twoSidedExpMeasure_one {t p : ℝ} (ht : t ∈ Icc 0 1) (hp : -1 < p) :
@@ -1109,11 +1060,12 @@ theorem integrable_abs_rpow_twoSidedExpMeasure_one {t p : ℝ} (ht : t ∈ Icc 0
       ring
     have hIoi0 : IntegrableOn (fun x : ℝ ↦ twoSidedExpPDFReal 1 t x * |x| ^ p) (Ioi 0) := by
       refine IntegrableOn.congr_fun
-        (Integrable.const_mul (integrableOn_rpow_mul_exp_neg_mul_Ioi hp one_pos)
+        (Integrable.const_mul
+          (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi (a := p + 1) (by linarith) one_pos)
           (Real.exp (t - 1) / (1 + t))) (fun x hx ↦ ?_) measurableSet_Ioi
       have hx0 : 0 < x := mem_Ioi.mp hx
       have h2s := twoSidedExpPDFReal_of_le zero_lt_one ht.1 (by linarith [ht.2] : -(1 - t) ≤ x)
-      rw [h2s, abs_of_pos hx0, div_one, one_mul,
+      rw [h2s, abs_of_pos hx0, div_one, one_mul, add_sub_cancel_right,
         show -(x + 1 - t) = (t - 1) + (-x) by ring, Real.exp_add]
       ring
     exact hIoc.union hIoi0
@@ -1123,9 +1075,10 @@ theorem integrable_abs_rpow_twoSidedExpMeasure_one {t p : ℝ} (ht : t ∈ Icc 0
     · refine (integrableOn_zero (μ := volume) (s := Iio (0 - 1))).congr_fun
         (fun x hx ↦ ?_) measurableSet_Iio
       rw [twoSidedExpPDFReal_zero_right_of_lt zero_lt_one (by linarith [mem_Iio.mp hx]), zero_mul]
-    · have hint0 : IntegrableOn (fun u : ℝ ↦ u ^ p * Real.exp (-(t⁻¹ * u))) (Ioi (1 - t)) :=
-        (integrableOn_rpow_mul_exp_neg_mul_Ioi hp (inv_pos.mpr ht0)).mono_set
-          (Ioi_subset_Ioi (sub_nonneg.mpr ht.2))
+    · have hint0 : IntegrableOn (fun u : ℝ ↦ u ^ ((p + 1) - 1) * Real.exp (-(t⁻¹ * u)))
+          (Ioi (1 - t)) :=
+        (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi (a := p + 1) (by linarith)
+          (inv_pos.mpr ht0)).mono_set (Ioi_subset_Ioi (sub_nonneg.mpr ht.2))
       have hint1 : IntegrableOn (fun x : ℝ ↦ (-x) ^ p * Real.exp (t⁻¹ * x)) (Iic (t - 1)) := by
         rw [IntegrableOn, ← Measure.map_neg_eq_self (volume : Measure ℝ),
           Measure.restrict_map measurable_neg measurableSet_Iic,
@@ -1353,7 +1306,7 @@ theorem continuousOn_integral_abs_rpow_normTwoSidedExpMeasure {q : ℝ} (hq : -1
     · intro t _
       exact (by fun_prop : Measurable fun x : ℝ ↦ (t * x + (1 - t)) ^ q).aestronglyMeasurable
     · intro t ht
-      filter_upwards [ae_pos_expMeasure_one] with x hx
+      filter_upwards [ae_pos_expMeasure 1] with x hx
       have hpos : 0 < t * x + (1 - t) := by
         rcases le_or_gt x 1 with hx1 | hx1
         · have h1 : (1 - t) * x ≤ (1 - t) * 1 := mul_le_mul_of_nonneg_left hx1 (by linarith [ht.2])
@@ -1382,8 +1335,8 @@ theorem continuousOn_integral_abs_rpow_normTwoSidedExpMeasure {q : ℝ} (hq : -1
           linarith
         linarith [Real.rpow_le_one_of_one_le_of_nonpos hle hq0.le]
     · have _ : IsProbabilityMeasure (expMeasure (1 : ℝ)) := isProbabilityMeasure_expMeasure one_pos
-      exact (integrable_rpow_expMeasure_one hq).add (integrable_const 1)
-    · filter_upwards [ae_pos_expMeasure_one] with x hx
+      exact ((integrable_rpow_expMeasure_iff one_pos q).mpr hq).add (integrable_const 1)
+    · filter_upwards [ae_pos_expMeasure 1] with x hx
       refine ContinuousOn.rpow_const
         ((continuousOn_id.mul continuousOn_const).add (continuousOn_const.sub continuousOn_id))
         fun t ht ↦ Or.inl ?_

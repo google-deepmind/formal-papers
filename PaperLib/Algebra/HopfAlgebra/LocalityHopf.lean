@@ -42,6 +42,11 @@ standard Lean axioms (Clavier, Guo, Paycha, and Zhang, *Eur. J. Math.* **5**, 20
 * `Locality.polynomialLocalityGradedBialgebra`, `Locality.polynomialRatLocalityGradedBialgebra`,
   `Locality.polynomialRat_connectedGraded_localityHopf_witness`: concrete polynomial connected
   graded locality Hopf algebra witness.
+
+## References
+
+* Li Guo, Wenchuan Hu, Hongyu Xiang, Bin Zhang, *Hopf algebras for the shuffle algebra and
+  fractions from multiple zeta values*, arXiv:2401.01372 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -333,10 +338,11 @@ theorem localConv_apply_of_eq_sum {f g : B →ₗ[R] B}
     (hs : LocalityCoalgebra.comul (R := R) b = (s.map fun p ↦ p.1 ⊗ₜ[R] p.2).sum)
     (hloc : ∀ p ∈ s, IsLocal p.1 p.2) :
     localConv f g hfg b =
-      (s.attach.map fun p ↦ lmul (f p.1.1) (g p.1.2) (hfg (hloc p.1 p.2))).sum := by
+      (s.attach.map fun p ↦ lmul (f p.val.1) (g p.val.2) (hfg (hloc p.val p.property))).sum := by
   have h1 : LocalityCoalgebra.comulToLocalTensor (R := R) b =
       (s.attach.map fun p ↦
-        (⟨p.1.1 ⊗ₜ[R] p.1.2, tmul_mem_localTensor (hloc p.1 p.2)⟩ : localTensor R B)).sum := by
+        (⟨p.val.1 ⊗ₜ[R] p.val.2, tmul_mem_localTensor
+            (hloc p.val p.property)⟩ : localTensor R B)).sum := by
     apply Subtype.ext
     rw [LocalityCoalgebra.coe_comulToLocalTensor, hs, coe_list_sum, List.map_map]
     exact (congrArg List.sum (List.attach_map_val (f := fun p : B × B ↦ p.1 ⊗ₜ[R] p.2))).symm
@@ -345,8 +351,9 @@ theorem localConv_apply_of_eq_sum {f g : B →ₗ[R] B}
   refine congrArg List.sum (List.map_congr_left fun p _ ↦ ?_)
   simp only [Function.comp_def]
   have h2 : localTensorMap hfg
-      (⟨p.1.1 ⊗ₜ[R] p.1.2, tmul_mem_localTensor (hloc p.1 p.2)⟩ : localTensor R B) =
-      ⟨f p.1.1 ⊗ₜ[R] g p.1.2, tmul_mem_localTensor (hfg (hloc p.1 p.2))⟩ := by ext; simp
+      (⟨p.val.1 ⊗ₜ[R] p.val.2, tmul_mem_localTensor (hloc p.val p.property)⟩ : localTensor R B) =
+      ⟨f p.val.1 ⊗ₜ[R] g p.val.2, tmul_mem_localTensor (hfg (hloc p.val p.property))⟩ := by
+          ext; simp
   rw [h2, lmulTensor_tmul]
 
 private lemma exists_comul_list (b : B) :
@@ -406,8 +413,8 @@ theorem localConv_unitCounit_left {f : B →ₗ[R] B} (hf : PreservesPolar f) :
       (LocalityCoalgebra.comul (R := R) b)) = b := by
     rw [LocalityCoalgebra.rTensor_counit_comul]; simp
   have hsum : (s.attach.map fun p ↦
-      lmul ((unitLinearMap R B ∘ₗ LocalityCoalgebra.counit) p.1.1) (f p.1.2)
-        (preservesPolar_unitCounit.isLocal_apply hf (hs p.1 p.2))).sum =
+      lmul ((unitLinearMap R B ∘ₗ LocalityCoalgebra.counit) p.val.1) (f p.val.2)
+        (preservesPolar_unitCounit.isLocal_apply hf (hs p.val p.property))).sum =
       f ((TensorProduct.lid R B) (LinearMap.rTensor B (LocalityCoalgebra.counit (R := R))
         (LocalityCoalgebra.comul (R := R) b))) := by
     rw [hcs, map_list_sum, map_list_sum, map_list_sum, List.map_map, List.map_map, List.map_map]
@@ -428,8 +435,8 @@ theorem localConv_unitCounit_right {f : B →ₗ[R] B} (hf : PreservesPolar f) :
       (LocalityCoalgebra.comul (R := R) b)) = b := by
     rw [LocalityCoalgebra.lTensor_counit_comul]; simp
   have hsum : (s.attach.map fun p ↦
-      lmul (f p.1.1) ((unitLinearMap R B ∘ₗ LocalityCoalgebra.counit) p.1.2)
-        (hf.isLocal_apply preservesPolar_unitCounit (hs p.1 p.2))).sum =
+      lmul (f p.val.1) ((unitLinearMap R B ∘ₗ LocalityCoalgebra.counit) p.val.2)
+        (hf.isLocal_apply preservesPolar_unitCounit (hs p.val p.property))).sum =
       f ((TensorProduct.rid R B) (LinearMap.lTensor B (LocalityCoalgebra.counit (R := R))
         (LocalityCoalgebra.comul (R := R) b))) := by
     rw [hcs, map_list_sum, map_list_sum, map_list_sum, List.map_map, List.map_map, List.map_map]
@@ -537,7 +544,8 @@ theorem localConv_assoc {f g h : B →ₗ[R] B} (hf : PreservesPolar f) (hg : Pr
         (hL : ∀ q ∈ L, q.1 ∈ polar ({p.2} : Set B) ∧ q.2 ∈ polar ({p.2} : Set B) ∧
           IsLocal q.1 q.2),
         IsLocal (L.attach.map fun q ↦
-          lmul (f q.1.1) (g q.1.2) (hf.isLocal_apply hg (hL q.1 q.2).2.2)).sum (h p.2) := by
+          lmul (f q.val.1) (g q.val.2) (hf.isLocal_apply hg (hL q.val q.property).2.2)).sum
+              (h p.2) := by
       intro L hL
       induction L with
       | nil => simp
@@ -549,10 +557,11 @@ theorem localConv_assoc {f g h : B →ₗ[R] B} (hf : PreservesPolar f) (hg : Pr
             (hf.isLocal_apply hh (mem_polar_singleton_iff.mp hq.1))
             (hg.isLocal_apply hh (mem_polar_singleton_iff.mp hq.2.1)))
           (ihL fun r hr ↦ hL r (List.mem_cons_of_mem _ hr))
-    refine ⟨(sp.attach.map fun q ↦ (⟨q.1.1 ⊗ₜ[R] (q.1.2 ⊗ₜ[R] p.2),
-      tmul_mem_localTripleTensor (hsp q.1 q.2).2.2
-        (mem_polar_singleton_iff.mp (hsp q.1 q.2).1)
-        (mem_polar_singleton_iff.mp (hsp q.1 q.2).2.1)⟩ : localTripleTensor R B)).sum, ?_, ?_⟩
+    refine ⟨(sp.attach.map fun q ↦ (⟨q.val.1 ⊗ₜ[R] (q.val.2 ⊗ₜ[R] p.2),
+      tmul_mem_localTripleTensor (hsp q.val q.property).2.2
+        (mem_polar_singleton_iff.mp (hsp q.val q.property).1)
+        (mem_polar_singleton_iff.mp
+            (hsp q.val q.property).2.1)⟩ : localTripleTensor R B)).sum, ?_, ?_⟩
     · rw [coe_list_sum, List.map_map, hcsp]
       change _ = (TensorProduct.assoc R B B B)
         ((TensorProduct.mk R (B ⊗[R] B) B).flip p.2 (sp.map fun q ↦ q.1 ⊗ₜ[R] q.2).sum)
@@ -600,7 +609,7 @@ theorem localConv_assoc {f g h : B →ₗ[R] B} (hf : PreservesPolar f) (hg : Pr
         (hL : ∀ q ∈ L, q.1 ∈ polar ({p.1} : Set B) ∧ q.2 ∈ polar ({p.1} : Set B) ∧
           IsLocal q.1 q.2),
         IsLocal (f p.1) (L.attach.map fun q ↦
-          lmul (g q.1.1) (h q.1.2) (hg.isLocal_apply hh (hL q.1 q.2).2.2)).sum := by
+          lmul (g q.val.1) (h q.val.2) (hg.isLocal_apply hh (hL q.val q.property).2.2)).sum := by
       intro L hL
       induction L with
       | nil => simp
@@ -613,10 +622,11 @@ theorem localConv_assoc {f g h : B →ₗ[R] B} (hf : PreservesPolar f) (hg : Pr
             (hf.isLocal_apply hh (isLocal_symm (mem_polar_singleton_iff.mp hq.2.1)))
             (hg.isLocal_apply hh hq.2.2))
           (ihL fun r hr ↦ hL r (List.mem_cons_of_mem _ hr))
-    refine ⟨(sp.attach.map fun q ↦ (⟨p.1 ⊗ₜ[R] (q.1.1 ⊗ₜ[R] q.1.2),
-      tmul_mem_localTripleTensor (isLocal_symm (mem_polar_singleton_iff.mp (hsp q.1 q.2).1))
-        (isLocal_symm (mem_polar_singleton_iff.mp (hsp q.1 q.2).2.1))
-        (hsp q.1 q.2).2.2⟩ : localTripleTensor R B)).sum, ?_, ?_⟩
+    refine ⟨(sp.attach.map fun q ↦ (⟨p.1 ⊗ₜ[R] (q.val.1 ⊗ₜ[R] q.val.2),
+      tmul_mem_localTripleTensor (isLocal_symm (mem_polar_singleton_iff.mp
+          (hsp q.val q.property).1))
+        (isLocal_symm (mem_polar_singleton_iff.mp (hsp q.val q.property).2.1))
+        (hsp q.val q.property).2.2⟩ : localTripleTensor R B)).sum, ?_, ?_⟩
     · rw [coe_list_sum, List.map_map, hcsp]
       change _ = TensorProduct.mk R B (B ⊗[R] B) p.1 (sp.map fun q ↦ q.1 ⊗ₜ[R] q.2).sum
       rw [map_list_sum, List.map_map]
@@ -655,31 +665,31 @@ theorem localConv_assoc {f g h : B →ₗ[R] B} (hf : PreservesPolar f) (hg : Pr
             (hf.isLocal_apply hh (isLocal_symm (mem_polar_singleton_iff.mp hq.2.1)))
             (hg.isLocal_apply hh hq.2.2)]
         · exact ih hqs
-  let tL_sum : localTripleTensor R B := (s.attach.map fun p ↦ (hL_term p.1 p.2).choose).sum
-  let tR_sum : localTripleTensor R B := (s.attach.map fun p ↦ (hR_term p.1 p.2).choose).sum
+  let tL_sum : localTripleTensor R B := (s.attach.map fun p ↦ (hL_term p.val p.property).choose).sum
+  let tR_sum : localTripleTensor R B := (s.attach.map fun p ↦ (hR_term p.val p.property).choose).sum
   have htL_coe : (tL_sum : B ⊗[R] (B ⊗[R] B)) =
       (TensorProduct.assoc R B B B) (LinearMap.rTensor B (LocalityCoalgebra.comul (R := R))
         (LocalityCoalgebra.comul (R := R) b)) := by
     rw [coe_list_sum, List.map_map, hcs, map_list_sum, map_list_sum, List.map_map, List.map_map]
     refine congrArg List.sum ((List.map_congr_left fun p _ ↦
-      (hL_term p.1 p.2).choose_spec.1).trans (List.attach_map_val (f := fun x : B × B ↦
+      (hL_term p.val p.property).choose_spec.1).trans (List.attach_map_val (f := fun x : B × B ↦
         (TensorProduct.assoc R B B B) (LocalityCoalgebra.comul (R := R) x.1 ⊗ₜ[R] x.2))))
   have htR_coe : (tR_sum : B ⊗[R] (B ⊗[R] B)) =
       LinearMap.lTensor B (LocalityCoalgebra.comul (R := R))
         (LocalityCoalgebra.comul (R := R) b) := by
     rw [coe_list_sum, List.map_map, hcs, map_list_sum, List.map_map]
     refine congrArg List.sum ((List.map_congr_left fun p _ ↦
-      (hR_term p.1 p.2).choose_spec.1).trans (List.attach_map_val (f := fun x : B × B ↦
+      (hR_term p.val p.property).choose_spec.1).trans (List.attach_map_val (f := fun x : B × B ↦
         x.1 ⊗ₜ[R] LocalityCoalgebra.comul (R := R) x.2)))
   have ht_eq : tL_sum = tR_sum := Subtype.ext (htL_coe.trans (hcoassoc.trans htR_coe.symm))
   have hμL : μ₃ tL_sum = localConv (localConv f g fun _ _ hab ↦ hf.isLocal_apply hg hab) h
       (fun _ _ hab ↦ (hf.localConv hg).isLocal_apply hh hab) b := by
     rw [localConv_apply_of_eq_sum _ b s hcs hs, map_list_sum, List.map_map]
-    exact congrArg List.sum (List.map_congr_left fun p _ ↦ (hL_term p.1 p.2).choose_spec.2)
+    exact congrArg List.sum (List.map_congr_left fun p _ ↦ (hL_term p.val p.property).choose_spec.2)
   have hμR : μ₃ tR_sum = localConv f (localConv g h fun _ _ hab ↦ hg.isLocal_apply hh hab)
       (fun _ _ hab ↦ hf.isLocal_apply (hg.localConv hh) hab) b := by
     rw [localConv_apply_of_eq_sum _ b s hcs hs, map_list_sum, List.map_map]
-    exact congrArg List.sum (List.map_congr_left fun p _ ↦ (hR_term p.1 p.2).choose_spec.2)
+    exact congrArg List.sum (List.map_congr_left fun p _ ↦ (hR_term p.val p.property).choose_spec.2)
   rw [← hμL, ← hμR, ht_eq]
 
 end Convolution
@@ -822,17 +832,17 @@ def augEndConvPowAux : ℕ → {f : B →ₗ[R] B // PreservesPolar f}
   | 0 => ⟨unitLinearMap R B ∘ₗ LocalityCoalgebra.counit, preservesPolar_unitCounit⟩
   | m + 1 =>
     let prev := augEndConvPowAux m
-    ⟨localConv (augEnd R B) prev.1
-        (fun _ _ hab ↦ augEnd_preservesPolar.isLocal_apply prev.2 hab),
-      augEnd_preservesPolar.localConv prev.2⟩
+    ⟨localConv (augEnd R B) prev.val
+        (fun _ _ hab ↦ augEnd_preservesPolar.isLocal_apply prev.property hab),
+      augEnd_preservesPolar.localConv prev.property⟩
 
 variable (R B) in
 /-- `m`-th locality convolution power `Φ^{* m} : B →ₗ[R] B` of `augEnd R B`. -/
-def augEndConvPow (m : ℕ) : B →ₗ[R] B := (augEndConvPowAux R B m).1
+def augEndConvPow (m : ℕ) : B →ₗ[R] B := (augEndConvPowAux R B m).val
 
 /-- Every convolution power `augEndConvPow R B m` preserves polars. -/
 theorem augEndConvPow_preservesPolar (m : ℕ) : PreservesPolar (augEndConvPow R B m) :=
-  (augEndConvPowAux R B m).2
+  (augEndConvPowAux R B m).property
 
 /-- Zeroth convolution power `Φ^{* 0} = u ∘ ε`. -/
 theorem augEndConvPow_zero :
@@ -1123,7 +1133,7 @@ theorem exists_takeuchiLocalityAntipode_trunc (b : B) :
   refine ⟨N, fun m hm ↦ ?_, ?_⟩
   · rw [hb_eq, map_sum]
     exact Finset.sum_eq_zero fun n hn ↦
-      augEndConvPow_eq_zero_of_lt ℬ (e.symm b n).2
+      augEndConvPow_eq_zero_of_lt ℬ (e.symm b n).property
         (lt_of_le_of_lt (Finset.le_sup (f := id) hn) hm)
   · calc takeuchiLocalityAntipode R B ℬ b
         = ∑ n ∈ (e.symm b).support, takeuchiLocalityAntipode R B ℬ (e.symm b n : B) := by
@@ -1132,11 +1142,12 @@ theorem exists_takeuchiLocalityAntipode_trunc (b : B) :
       _ = ∑ n ∈ (e.symm b).support,
             ∑ m ∈ Finset.range N, (-1 : ℤ) ^ m • augEndConvPow R B m (e.symm b n : B) := by
           refine Finset.sum_congr rfl fun n hn ↦ ?_
-          rw [takeuchiLocalityAntipode_apply_of_mem ℬ (e.symm b n).2]
+          rw [takeuchiLocalityAntipode_apply_of_mem ℬ (e.symm b n).property]
           refine Finset.sum_subset
             (Finset.range_mono (Nat.succ_le_succ (Finset.le_sup (f := id) hn))) fun m _ hmn ↦ ?_
           rw [Finset.mem_range, not_lt] at hmn
-          rw [augEndConvPow_eq_zero_of_lt ℬ (e.symm b n).2 (Nat.lt_of_succ_le hmn), smul_zero]
+          rw [augEndConvPow_eq_zero_of_lt ℬ (e.symm b n).property
+              (Nat.lt_of_succ_le hmn), smul_zero]
       _ = ∑ m ∈ Finset.range N,
             ∑ n ∈ (e.symm b).support, (-1 : ℤ) ^ m • augEndConvPow R B m (e.symm b n : B) :=
           Finset.sum_comm
@@ -1189,7 +1200,7 @@ theorem takeuchiLocalityAntipode_conv_id :
     rw [localConv_apply_of_eq_sum _ b s hcs hs, localConv_apply_of_eq_sum _ b s hcs hs]
     congr 1; exact List.map_congr_left fun p _ ↦
       lmul_congr_left
-        (hM_eq p.1.1 (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p.1, p.2, rfl⟩))) _ _
+        (hM_eq p.val.1 (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p.val, p.property, rfl⟩))) _ _
   rw [hconv_eq, localConv_takeuchiTrunc_id, LinearMap.sub_apply, LinearMap.smul_apply,
     hM_zero b List.mem_cons_self M le_rfl, smul_zero, sub_zero]
 
@@ -1210,7 +1221,7 @@ theorem id_conv_takeuchiLocalityAntipode :
     rw [localConv_apply_of_eq_sum _ b s hcs hs, localConv_apply_of_eq_sum _ b s hcs hs]
     congr 1; exact List.map_congr_left fun p _ ↦
       lmul_congr_right
-        (hM_eq p.1.2 (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p.1, p.2, rfl⟩))) _ _
+        (hM_eq p.val.2 (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p.val, p.property, rfl⟩))) _ _
   rw [hconv_eq, localConv_id_takeuchiTrunc, LinearMap.sub_apply, LinearMap.smul_apply,
     hM_zero b List.mem_cons_self M le_rfl, smul_zero, sub_zero]
 

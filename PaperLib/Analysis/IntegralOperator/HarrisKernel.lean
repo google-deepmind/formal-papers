@@ -41,6 +41,12 @@ Harris's uniform iterated positivity predicate `MeasureTheory.IsHarrisKernel`.
   `MeasureTheory.IsHarrisKernel.bdd`, `MeasureTheory.IsHarrisKernel.exists_pos_iteratedKernel`,
   `MeasureTheory.IsHarrisKernel.flip`, `MeasureTheory.IsHarrisKernel.mono`,
   `MeasureTheory.isHarrisKernel_of_pos_bdd`.
+
+## References
+
+* Michel Dekking, Karoly Simon, Balazs Szekely, Nora Szekeres, *The interior of randomly
+  perturbed self-similar sets on the line*, arXiv:2305.00246 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

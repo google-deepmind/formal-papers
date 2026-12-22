@@ -8,7 +8,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 import PaperLib.Analysis.OperatorSpace.Choi
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -51,6 +51,12 @@ and explicit qubit witnesses.
   `Matrix.measureAndPrepareMap`, `Matrix.isQuantumChannel_measureAndPrepareMap`,
   `Matrix.exists_qubit_mutuallyUnbiased_sharpPOVMs`,
   `Matrix.exists_depolarizingMap_not_isQuantumChannel`.
+
+## References
+
+* C. Carmeli, T. Heinosaari, A. Toigo, *Postponing the choice: advantage of deferred
+  measurements in quantum information processing*, arXiv:2502.19871 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

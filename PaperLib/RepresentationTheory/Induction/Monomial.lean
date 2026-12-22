@@ -89,7 +89,7 @@ theorem ker_ind_le_normalCore_map_ker [Nontrivial V] :
     have hnotrel : ¬(QuotientGroup.rightRel H).r 1 g := by
       rw [QuotientGroup.rightRel_apply]
       simpa using hgH
-    have heq := congrArg (fun z ↦ (Rep.indToCoind (Rep.of ρ) z).1 1) (hmk v₀)
+    have heq := congrArg (fun z ↦ (Rep.indToCoind (Rep.of ρ) z).val 1) (hmk v₀)
     rw [congrFun (TauCeti.indToCoind_mk (A := Rep.of ρ) g v₀) 1,
       congrFun (TauCeti.indToCoind_mk (A := Rep.of ρ) 1 v₀) 1,
       Rep.indToCoindAux_of_not_rel (A := Rep.of ρ) g 1 v₀ hnotrel,
@@ -98,7 +98,7 @@ theorem ker_ind_le_normalCore_map_ker [Nontrivial V] :
   refine Subgroup.mem_map.mpr ⟨⟨g, hgH⟩, ?_, rfl⟩
   rw [← inv_mem_iff, MonoidHom.mem_ker]
   ext v
-  apply Representation.IndV.mk_one_injective H ρ
+  apply Representation.IndV.mk_one_injective H.subtype_injective ρ
   rw [TauCeti.indV_mk_apply_inv H.subtype ρ ⟨g, hgH⟩ 1 v, Subgroup.coe_subtype, mul_one,
     _root_.one_apply_eq_self]
   exact hmk v
@@ -117,33 +117,6 @@ theorem ker_ind_le_subgroup [Nontrivial V] :
   exact (Subgroup.normalCore_le _).trans (Subgroup.map_subtype_le ρ.ker)
 
 end KernelNormalCore
-
-/-- Over any commutative semiring, the representation kernel of `ofLinearCharacter χ`
-equals the character kernel `χ.ker`. -/
-@[simp, grind =]
-theorem ker_ofLinearCharacter {k : Type u} {G : Type v} [CommSemiring k] [Group G]
-    (χ : G →* kˣ) : (Representation.ofLinearCharacter χ).ker = χ.ker := by
-  ext g
-  simp only [MonoidHom.mem_ker, LinearMap.ext_iff, ofLinearCharacter_apply,
-    _root_.one_apply_eq_self]
-  refine ⟨fun h ↦ Units.ext ?_, fun h x ↦ by rw [h, Units.val_one, one_mul]⟩
-  simpa using h 1
-
-/-- Equivariantly isomorphic group representations over a semiring have identical kernels. -/
-theorem Equiv.ker_eq {R G V₁ V₂ : Type*} [Semiring R] [Group G]
-    [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂]
-    {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂}
-    (e : ρ₁.Equiv ρ₂) : ρ₁.ker = ρ₂.ker := by
-  ext g
-  simp only [MonoidHom.mem_ker, LinearMap.ext_iff, _root_.one_apply_eq_self]
-  refine ⟨fun h y ↦ ?_, fun h x ↦ e.injective ?_⟩
-  · obtain ⟨x, rfl⟩ := e.surjective y
-    have hi : e.toLinearEquiv (ρ₁ g x) = ρ₂ g (e.toLinearEquiv x) :=
-      Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
-    rw [← hi, h x]
-  · have hi : e.toLinearEquiv (ρ₁ g x) = ρ₂ g (e.toLinearEquiv x) :=
-      Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
-    rw [hi, h (e.toLinearEquiv x)]
 
 end Representation
 
@@ -174,14 +147,14 @@ noncomputable def indFDRepTopResIso (W : FDRep k G) :
   let toCoind : W →ₗ[k]
       Representation.coindV (⊤ : Subgroup G).subtype ((forget₂ (FDRep k _) (Rep k _)).obj Wtop).ρ :=
     { toFun w := ⟨fun g ↦ W.ρ g w, fun s g ↦ by
-        change W.ρ (s.1 * g) w = W.ρ s.1 (W.ρ g w)
+        change W.ρ (s.val * g) w = W.ρ s.val (W.ρ g w)
         rw [map_mul, mul_apply_eq_comp]⟩
       map_add' w₁ w₂ := by ext g; exact map_add (W.ρ g) w₁ w₂
       map_smul' c w := by ext g; exact map_smul (W.ρ g) c w }
   let fromCoind :
       Representation.coindV (⊤ : Subgroup G).subtype ((forget₂ (FDRep k _) (Rep k _)).obj Wtop).ρ
         →ₗ[k] W :=
-    { toFun f := f.1 1
+    { toFun f := f.val 1
       map_add' f₁ f₂ := rfl
       map_smul' c f := rfl }
   let linEquiv : W ≃ₗ[k]
@@ -190,8 +163,8 @@ noncomputable def indFDRepTopResIso (W : FDRep k G) :
     LinearEquiv.ofLinearMap toCoind fromCoind
       (by
         ext f g
-        have hf := f.2 ⟨g, Subgroup.mem_top g⟩ 1
-        change f.1 (g * 1) = W.ρ g (f.1 1) at hf
+        have hf := f.property ⟨g, Subgroup.mem_top g⟩ 1
+        change f.val (g * 1) = W.ρ g (f.val 1) at hf
         rw [mul_one] at hf
         exact hf.symm)
       (by

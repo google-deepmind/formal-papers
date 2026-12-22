@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.LinearAlgebra.FreeAlgebra
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 import Mathlib.Data.ZMod.Basic
@@ -321,7 +322,7 @@ variable {A : Type*} [Semiring A] [Algebra R A]
 $S \subseteq A$ over a commutative ring $R$. -/
 noncomputable def Algebra.IsGeneratingSet.quotientKerAlgEquiv {S : Set A}
     (hS : Algebra.IsGeneratingSet R S) :
-    (FreeAlgebra R S ⧸ RingHom.ker (FreeAlgebra.evalSet R S)) ≃ₐ[R] A :=
+    (FreeAlgebra R S ⧸ RingHom.ker (FreeAlgebra.evalSet R S : FreeAlgebra R S →+* A)) ≃ₐ[R] A :=
   Ideal.quotientKerAlgEquivOfSurjective hS
 
 /-- Explicit definition of `Algebra.IsGeneratingSet.quotientKerAlgEquiv`. -/
@@ -538,9 +539,11 @@ theorem Algebra.isAssocFinitelyPresented_iff_exists_ringQuot_finset {A : Type*} 
     refine ⟨?_, fun hz ↦ ⟨z, 0, ⟨z, hz, rfl, rfl⟩, sub_zero z⟩⟩
     rintro ⟨x, y, ⟨w, hw, rfl, rfl⟩, rfl⟩
     simpa using hw
-  have hker_eq : RingHom.ker (RingQuot.mkAlgHom R r) = RingHom.ker φ := by
+  have hker_eq : RingHom.ker (RingQuot.mkAlgHom R r).toRingHom = RingHom.ker φ.toRingHom := by
     ext z
-    rw [RingHom.mem_ker, RingHom.mem_ker, ← TwoSidedIdeal.mem_ker, ← TwoSidedIdeal.mem_ker,
+    rw [RingHom.mem_ker, RingHom.mem_ker]
+    change RingQuot.mkAlgHom R r z = 0 ↔ φ z = 0
+    rw [← TwoSidedIdeal.mem_ker, ← TwoSidedIdeal.mem_ker,
       ker_ringQuot_mkAlgHom_eq_span, hset, hker]
   let e1 := Ideal.quotientKerAlgEquivOfSurjective (RingQuot.mkAlgHom_surjective R r)
   let e2 := Ideal.quotientKerAlgEquivOfSurjective hsurj
@@ -607,15 +610,15 @@ lemma Algebra.exists_nontrivial_not_isAssocFinitelyPresented :
   have hcard : Fintype.card (Fin n → ZMod 2) < Fintype.card (Fin (2 ^ n + 1)) := by
     simp
   obtain ⟨a, b, hab, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun (k : Fin (2 ^ n + 1)) (i : Fin n) ↦ φ (FreeAlgebra.ι (ZMod 2) i) k.1) hcard
-  let evA : (ℕ → ZMod 2) →ₐ[ZMod 2] ZMod 2 := Pi.evalAlgHom _ _ a.1
-  let evB : (ℕ → ZMod 2) →ₐ[ZMod 2] ZMod 2 := Pi.evalAlgHom _ _ b.1
+    (fun (k : Fin (2 ^ n + 1)) (i : Fin n) ↦ φ (FreeAlgebra.ι (ZMod 2) i) k.val) hcard
+  let evA : (ℕ → ZMod 2) →ₐ[ZMod 2] ZMod 2 := Pi.evalAlgHom _ _ a.val
+  let evB : (ℕ → ZMod 2) →ₐ[ZMod 2] ZMod 2 := Pi.evalAlgHom _ _ b.val
   have hcomp : evA.comp φ = evB.comp φ := by
     ext i
     exact congrFun heq i
-  obtain ⟨u, hu⟩ := hsurj (fun k ↦ if k = a.1 then 1 else 0)
+  obtain ⟨u, hu⟩ := hsurj (fun k ↦ if k = a.val then 1 else 0)
   have h1 : evA (φ u) = evB (φ u) := DFunLike.congr_fun hcomp u
-  have hab' : b.1 ≠ a.1 := fun h ↦ hab (Fin.ext h.symm)
+  have hab' : b.val ≠ a.val := fun h ↦ hab (Fin.ext h.symm)
   simp only [evA, evB, Pi.evalAlgHom_apply, hu, ite_true] at h1
   exact one_ne_zero (h1.trans (ite_eq_right hab'))
 

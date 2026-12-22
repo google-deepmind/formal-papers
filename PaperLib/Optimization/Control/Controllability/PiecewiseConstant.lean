@@ -63,6 +63,11 @@ time-invariant systems and parameter-indexed linear ensembles over compact topol
   `Dynamics.ensembleBlockDiagDrift`, `Dynamics.ensembleStackedInput`,
   `Dynamics.IsUniformlyEnsembleControllable.isControllable_subensemble`,
   `Dynamics.exists_uniformlyEnsembleControllable_and_not_unitInterval`.
+
+## References
+
+* Wei Miao, Gong Cheng, Jr-Shin Li, *On Uniform Ensemble Controllability of Diagonalizable
+  Linear Ensemble Systems*, arXiv:2112.14301 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,7 +264,7 @@ theorem isPiecewiseConstantOn_iff_exists_monotone_partition {U : Type*} {u : ℝ
     let i₀ : Fin (N + 1) := S.max' ⟨0, h0S⟩
     have hi₀_lt : t i₀ < s := (Finset.mem_filter.mp (S.max'_mem ⟨0, h0S⟩)).2
     have hi₀_ne_last : i₀ ≠ Fin.last N := fun h ↦ (htl ▸ h ▸ hi₀_lt).not_gt hs.1.2
-    let k : Fin N := ⟨i₀.1, Nat.lt_of_le_of_ne (Fin.is_le i₀) (fun hv ↦ hi₀_ne_last (Fin.ext hv))⟩
+    let k : Fin N := ⟨i₀.val, Nat.lt_of_le_of_ne (Fin.is_le i₀) (fun hv ↦ hi₀_ne_last (Fin.ext hv))⟩
     have hk_cast : k.castSucc = i₀ := Fin.ext rfl
     have hk_succ_ge : s ≤ t k.succ := by
       by_contra hlt_s; push Not at hlt_s
@@ -277,12 +282,12 @@ theorem isPiecewiseConstantOn_piecewiseConstFun {U : Type*} (a b : ℝ) {N : ℕ
   rcases le_or_gt b a with hba | hab
   · exact IsPiecewiseConstantOn.of_le _ hba
   · rw [isPiecewiseConstantOn_iff_exists_monotone_partition hab.le]
-    refine ⟨N, fun i ↦ timeGridNode a b N i.1, fun k ↦ u k.1, timeGridNode_zero a b N,
+    refine ⟨N, fun i ↦ timeGridNode a b N i.val, fun k ↦ u k.val, timeGridNode_zero a b N,
       timeGridNode_eq_right a b hN.ne', fun _ _ hij ↦ monotone_timeGridNode hab.le N hij,
       fun k s hs ↦ ?_⟩
     dsimp only at hs ⊢
     rw [Fin.val_castSucc, Fin.val_succ,
-      ← uIoo_of_le (monotone_timeGridNode hab.le N (Nat.le_succ k.1))] at hs
+      ← uIoo_of_le (monotone_timeGridNode hab.le N (Nat.le_succ k.val))] at hs
     exact piecewiseConstFun_apply_of_mem_uIoo hab.ne hN u hs
 
 /-- Clamped uniform time-grid interpolants `clampedPiecewiseConstFun a b N u` (`0 < N`) satisfy
@@ -292,12 +297,12 @@ theorem isPiecewiseConstantOn_clampedPiecewiseConstFun {U : Type*} (a b : ℝ) {
   rcases le_or_gt b a with hba | hab
   · exact IsPiecewiseConstantOn.of_le _ hba
   · rw [isPiecewiseConstantOn_iff_exists_monotone_partition hab.le]
-    refine ⟨N, fun i ↦ timeGridNode a b N i.1, fun k ↦ u k.1, timeGridNode_zero a b N,
+    refine ⟨N, fun i ↦ timeGridNode a b N i.val, fun k ↦ u k.val, timeGridNode_zero a b N,
       timeGridNode_eq_right a b hN.ne', fun _ _ hij ↦ monotone_timeGridNode hab.le N hij,
       fun k s hs ↦ ?_⟩
     dsimp only at hs ⊢
     rw [Fin.val_castSucc, Fin.val_succ,
-      ← uIoo_of_le (monotone_timeGridNode hab.le N (Nat.le_succ k.1))] at hs
+      ← uIoo_of_le (monotone_timeGridNode hab.le N (Nat.le_succ k.val))] at hs
     exact clampedPiecewiseConstFun_apply_of_mem_uIoo hab.ne hN k.isLt u hs
 
 private lemma intervalIntegrable_partition_step {U E : Type*} [NormedAddCommGroup E]
@@ -353,7 +358,7 @@ theorem IsPiecewiseConstantOn.integral_eq_sum_of_partition {U E : Type*}
   have hτN : τ N = b := by simp only [τ, Nat.lt_succ_self, ↓reduceDIte]; exact htl
   rw [hτ0, hτN] at hsum; rw [← hsum, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [τ, Nat.lt_succ_of_lt k.2, Nat.succ_lt_succ k.2, ↓reduceDIte]
+  simp only [τ, Nat.lt_succ_of_lt k.isLt, Nat.succ_lt_succ k.isLt, ↓reduceDIte]
   have hle : t k.castSucc ≤ t k.succ := hmono (Fin.castSucc_le_succ k)
   refine intervalIntegral.integral_congr_uIoo fun s hs ↦ ?_
   change s ∈ uIoo (t k.castSucc) (t k.succ) at hs
@@ -1026,7 +1031,7 @@ theorem hasSum_ensembleKrylovGen_eq_ensembleKernel (A : C(K, Matrix n n ℝ))
     have hAβ : ‖A β‖ ≤ M_A := (hC_A β (mem_univ β)).trans (le_max_left _ _)
     have hBvβ : ‖B β *ᵥ v‖ ≤ ‖Bv‖ := by
       simpa [Bv, ensembleKrylovGen_apply] using Bv.norm_coe_le_norm β
-    simp only [term, ContinuousMap.coe_smul, Pi.smul_apply, ensembleKrylovGen_apply,
+    simp only [term, FunLike.coe_smul, Pi.smul_apply, ensembleKrylovGen_apply,
       norm_smul, Real.norm_eq_abs, abs_div, abs_pow, Nat.abs_cast, ← Matrix.mulVec_mulVec]
     rcases isEmpty_or_nonempty n with hn | hn
     · rw [Subsingleton.elim ((A β) ^ k *ᵥ (B β *ᵥ v)) 0, norm_zero, mul_zero]; exact hbound_nn
@@ -1087,7 +1092,7 @@ theorem ensembleTrajectory_apply_of_intervalIntegrable (A : C(K, Matrix n n ℝ)
       Matrix.linearVariationOfConstants (A β) (fun s ↦ B β *ᵥ u s) 0 (X₀ β) t := by
   let evβ : C(K, n → ℝ) →L[ℝ] (n → ℝ) := ContinuousMap.evalCLM ℝ β
   have hint := intervalIntegrable_ensembleKernel_of_intervalIntegrable A B hu
-  simp only [ensembleTrajectory_def, ContinuousMap.add_apply, ensembleHomogeneousFlow_apply,
+  simp only [ensembleTrajectory_def, add_apply, ensembleHomogeneousFlow_apply,
     Matrix.linearVariationOfConstants_def, sub_zero]
   exact congrArg (NormedSpace.exp (t • A β) *ᵥ X₀ β + ·) (evβ.intervalIntegral_comp_comm hint).symm
 
@@ -1301,7 +1306,7 @@ theorem IsUniformlyEnsembleControllable.isControllable_apply
     hctrl ε hε (ContinuousMap.const K x₀) (ContinuousMap.const K x_F)
   have hle := (ensembleTrajectory A B (ContinuousMap.const K x₀) u T -
     ContinuousMap.const K x_F).norm_coe_le_norm β
-  rw [ContinuousMap.sub_apply,
+  rw [sub_apply,
     ensembleTrajectory_apply_of_isPiecewiseConstantOn A B _ hT.le hu β,
     ContinuousMap.const_apply, ContinuousMap.const_apply] at hle
   exact ⟨T, hT, u, hu, hle.trans_lt hdist⟩
@@ -1375,7 +1380,8 @@ theorem IsUniformlyEnsembleControllable.isControllable_subensemble
     let S : Set K := Set.range ι
     have hS_fin : S.Finite := Set.finite_range ι
     have _ : DiscreteTopology S := hS_fin.to_subtype.instDiscreteTopology
-    let yS : C(S, n → ℝ) := ⟨fun x i ↦ y (Classical.choose x.2, i), continuous_of_discreteTopology⟩
+    let yS : C(S, n → ℝ) :=
+        ⟨fun x i ↦ y (Classical.choose x.property, i), continuous_of_discreteTopology⟩
     obtain ⟨g, hg⟩ := yS.exists_restrict_eq hS_fin.isClosed
     refine ⟨g, funext fun p ↦ ?_⟩
     have hpS : ι p.1 ∈ S := ⟨p.1, rfl⟩
@@ -1420,7 +1426,7 @@ theorem exists_uniformlyEnsembleControllable_and_not_unitInterval :
   refine ⟨?_, ?_⟩
   · let A_pos : C(K₀, Matrix (Fin 1) (Fin 1) ℝ) :=
       ContinuousMap.mk (fun β ↦ Matrix.of fun _ _ ↦ (β : ℝ))
-        (continuous_pi fun _ ↦ continuous_pi fun _ ↦ continuous_subtype_val)
+        (continuous_pi fun _ ↦ continuous_pi fun _ ↦ continuous_subtypeVal)
     refine ⟨A_pos, B₁, isUniformlyEnsembleControllable_iff_topologicalClosure_eq_top.mpr ?_⟩
     rw [Submodule.eq_top_iff']; intro X_F
     let f_scalar : C(K₀, ℝ) :=
@@ -1445,14 +1451,14 @@ theorem exists_uniformlyEnsembleControllable_and_not_unitInterval :
         have hA_val : A_pos β 0 0 = (β : ℝ) := rfl
         simp [Matrix.mulVec, dotProduct, hA_val, pow_succ']
     have hg_eval : ∀ β : K₀, g_poly β 0 = p.eval (β : ℝ) := fun β ↦ by
-      simp only [g_poly, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul,
+      simp only [g_poly, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
         Pi.smul_apply, ensembleKrylovGen_apply, hpow_beta, smul_eq_mul,
         Polynomial.eval_eq_sum_range]
     refine ⟨g_poly, hg_mem, ?_⟩
     rw [dist_comm, dist_eq_norm, (g_poly - X_F).norm_lt_iff hε]; intro β
     rw [pi_norm_lt_iff hε]; intro i; fin_cases i
     have hpβ := (p.toContinuousMapOn K₀ - f_scalar).norm_lt_iff hε |>.mp hp β
-    simpa [ContinuousMap.sub_apply, hg_eval β, f_scalar, sub_eq_neg_add, abs_sub_comm] using hpβ
+    simpa [sub_apply, hg_eval β, f_scalar, sub_eq_neg_add, abs_sub_comm] using hpβ
   · let A_neg : C(K₀, Matrix (Fin 1) (Fin 1) ℝ) := ContinuousMap.const K₀ 1
     refine ⟨A_neg, B₁, fun β ↦ ?_, fun hctrl ↦ ?_⟩
     · rw [Matrix.isControllable_iff, Submodule.eq_top_iff']; intro x
@@ -1470,7 +1476,7 @@ theorem exists_uniformlyEnsembleControllable_and_not_unitInterval :
           (fun _ _ _ _ h₁ h₂ ↦ by rw [map_add, h₁, h₂, add_zero])
           (fun c _ _ hf ↦ by rw [map_smul, hf, smul_zero]) hg
       let target : C(K₀, Fin 1 → ℝ) :=
-        ContinuousMap.mk (fun β _ ↦ (β : ℝ)) (continuous_pi fun _ ↦ continuous_subtype_val)
+        ContinuousMap.mk (fun β _ ↦ (β : ℝ)) (continuous_pi fun _ ↦ continuous_subtypeVal)
       have h0 := (mem_topologicalClosure_iff_forall_dual_eq_zero _ target).mp
         (by rw [htop]; trivial) φ hφ_span
       simp [φ, target] at h0

@@ -25,6 +25,11 @@ means `π α`, pairwise covariances on `ΓNeg α` and `ΓPos α`, and second-ord
   `lam ≥ 0` (handling both `lam = 0` and `0 < lam`, as well as zero-mean summands).
 * `ProbabilityTheory.tvDist_map_sum_indicator_poissonMeasure_le_of_monotoneCoupling`:
   total-variation (`tvDist ≤ 2 * ...`) Barbour–Holst–Janson monotone coupling inequality.
+
+## References
+
+* Dudley Stark, *Poisson approximations of the number of fixed points in random multiset
+  permutations*, arXiv:2608.00710 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

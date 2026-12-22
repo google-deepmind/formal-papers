@@ -42,6 +42,12 @@ and block-weighted product-space splitting without finite-dimensionality assumpt
 ## Formalization Notes
 
 None.
+
+## References
+
+* Demyan Yarmoshik, Alexander Rogozin, Oleg. O. Khamisov, Pavel Dvurechensky, Alexander
+  Gasnikov, *Decentralized convex optimization under affine constraints for power systems
+  control*, arXiv:2203.16686 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -480,14 +486,16 @@ noncomputable def blockScaleCLM (w : ι → ℝ) : PiLp 2 H →L[ℝ] PiLp 2 H :
 
 /-- Continuous linear equivalence scaling coordinate `i` of `PiLp 2 H` by `Real.sqrt (w i)`. -/
 noncomputable def blockScaleCLE {w : ι → ℝ} (hw : ∀ i, 0 < w i) : PiLp 2 H ≃L[ℝ] PiLp 2 H :=
-  ContinuousLinearEquiv.equivOfInverse (blockScaleCLM w) (blockScaleCLM (fun i ↦ (w i)⁻¹))
-    (fun x ↦ by
-      ext i; change Real.sqrt (w i)⁻¹ • (Real.sqrt (w i) • x i) = x i
-      rw [smul_smul, ← Real.sqrt_mul (inv_nonneg.mpr (hw i).le), inv_mul_cancel₀ (hw i).ne',
-        Real.sqrt_one, one_smul])
-    (fun y ↦ by
-      ext i; change Real.sqrt (w i) • (Real.sqrt (w i)⁻¹ • y i) = y i
+  ContinuousLinearEquiv.ofContinuousLinearMap (blockScaleCLM w) (blockScaleCLM (fun i ↦ (w i)⁻¹))
+    (by
+      ext y i
+      change Real.sqrt (w i) • (Real.sqrt (w i)⁻¹ • y i) = y i
       rw [smul_smul, ← Real.sqrt_mul (hw i).le, mul_inv_cancel₀ (hw i).ne',
+        Real.sqrt_one, one_smul])
+    (by
+      ext x i
+      change Real.sqrt (w i)⁻¹ • (Real.sqrt (w i) • x i) = x i
+      rw [smul_smul, ← Real.sqrt_mul (inv_nonneg.mpr (hw i).le), inv_mul_cancel₀ (hw i).ne',
         Real.sqrt_one, one_smul])
 
 /-- Forward coordinate evaluation of `Optimization.blockScaleCLE`. -/
@@ -621,10 +629,10 @@ theorem eq_weightedProjStep_iff {K : Set (PiLp 2 H)} (hne : K.Nonempty) (hclosed
 
 private noncomputable def smulCLE {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {c : ℝ} (hc : 0 < c) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (c • ContinuousLinearMap.id ℝ E) (c⁻¹ • ContinuousLinearMap.id ℝ E)
-    (fun v ↦ by change c⁻¹ • (c • v) = v; rw [smul_smul, inv_mul_cancel₀ hc.ne', one_smul])
-    (fun v ↦ by change c • (c⁻¹ • v) = v; rw [smul_smul, mul_inv_cancel₀ hc.ne', one_smul])
+    (by ext v; change c • (c⁻¹ • v) = v; rw [smul_smul, mul_inv_cancel₀ hc.ne', one_smul])
+    (by ext v; change c⁻¹ • (c • v) = v; rw [smul_smul, inv_mul_cancel₀ hc.ne', one_smul])
 
 private lemma metricProj_smul_image {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {S : Set E} (hne : S.Nonempty) (hclosed : IsClosed S) (hconv : Convex ℝ S)

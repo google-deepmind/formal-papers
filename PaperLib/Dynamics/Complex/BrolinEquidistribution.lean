@@ -20,7 +20,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 # Brolin's Equidistribution Theorem for Complex Quadratic Maps
 
 This module formalizes the normalized iterated preimage measures
-$\mu_{c,w,n} := 2^{-n} \sum_{q_c^{\circ n}(z) = w} \delta_z$ (counted with multiplicity) for
+$\mu_{c,w,n}:= 2^{-n} \sum_{q_c^{\circ n}(z) = w} \delta_z$ (counted with multiplicity) for
 complex quadratic polynomials $q_c(z) = z^2 + c$, proves Brolin's equidistribution theorem toward
 the canonical equilibrium measure supported on the Julia set $\mathcal{J}(q_c)$ (H. Brolin,
 *Ark. Mat.* **6** (1965), 103–144, Theorem 16.1; cf. L. Carleson and T. W. Gamelin,
@@ -48,20 +48,25 @@ results are proved unconditionally under standard Lean axioms.
 
 ## Source correspondence
 
-- `\label{sec:brolin-equidistribution}`: module overview of iterated quadratic preimage measures
+- module overview of iterated quadratic preimage measures
   and Brolin's equidistribution theorem.
-- `\label{def:quadratic-preimage-measure}`: `Dynamics.quadraticPreimageMeasure`,
+- `Dynamics.quadraticPreimageMeasure`,
   `Dynamics.quadraticPreimageMeasure_def`,
   `Dynamics.isProbabilityMeasure_quadraticPreimageMeasure`,
   `Dynamics.integral_quadraticPreimageMeasure`,
   `Dynamics.quadraticPreimageMeasure_apply_eq_zero_of_disjoint`.
-- `\label{thm:brolin-equidistribution-quadratic}`: `Dynamics.brolin_equidistribution_quadratic`.
-- `\label{cor:brolin-backward-orbit-density}`:
+- `Dynamics.brolin_equidistribution_quadratic`.
+-
   `Dynamics.juliaSet_subset_closure_preimage_quadraticMap`.
-- `\label{prop:brolin-base-and-sharpness}`:
+-
   `Dynamics.juliaSet_subset_closure_preimage_quadraticMap_zero_one`,
   `Dynamics.not_juliaSet_subset_closure_preimage_quadraticMap_zero_zero`,
   `Dynamics.not_exists_measure_equidistributed_zero_zero`.
+
+## References
+
+* Shaosong Liu, *Fisher zeros and critical behavior for the Ising model on Sierpinski gasket*,
+  arXiv:2312.05414 (2023) (source licensed under CC0 1.0).
 -/
 
 open Complex Filter MeasureTheory Metric PaperLib.Dynamics PaperLib.MeasureTheory Polynomial Set
@@ -844,7 +849,7 @@ theorem juliaSet_subset_closure_preimage_quadraticMap_zero_one :
   have hw_iter : (Complex.quadraticMap 0)^[j] w = 1 := by
     rw [quadraticMap_zero_iterate]
     dsimp only [w, α]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have h2c : ((2 : ℂ) ^ j) ≠ 0 := pow_ne_zero j (by norm_num)
     have hexp : (((2 ^ j : ℕ) : ℂ) * ((2 * Real.pi * (k : ℝ) / (2 : ℝ) ^ j : ℝ) : ℂ) *
         Complex.I) = (k : ℂ) * (2 * Real.pi * Complex.I) := by

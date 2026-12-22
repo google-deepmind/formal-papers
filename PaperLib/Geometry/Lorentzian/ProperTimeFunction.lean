@@ -45,6 +45,11 @@ axioms.
   `Manifold.encodesCausality_of_isProperTimeFunction`,
   `Manifold.exists_encodesCausality_minkowski_witness`: global causality encoding for locally
   anti-Lipschitz time functions with Cauchy level sets or properness, plus a Minkowski witness.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

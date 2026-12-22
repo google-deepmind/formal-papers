@@ -58,6 +58,12 @@ $(d - 1)$-distance independent sets in `SimpleGraph.pathGraph n` and `SimpleGrap
   `SimpleGraph.ncard_isNDistIndepSet_cycleGraph_of_lt`,
   `SimpleGraph.isNDistIndepSet_one_cycleGraph_iff_mem_cyclicallyStableFinsets`,
   `SimpleGraph.kaplansky_witnesses`.
+
+## References
+
+* Hacène Belbachir, Asma Recioui, Abdelhakim Ait-Zai, *Circular s-choice parking functions: an
+  exact closed formula via rotational symmetry*, arXiv:2609.23607 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -201,7 +207,7 @@ theorem lowerBoundedSumTuples_eq_empty_iff {k d B : ℕ} :
     intro κ hκ
     rw [mem_lowerBoundedSumTuples_iff] at hκ
     have hsum : k * d ≤ ∑ i : Fin k, κ i := by
-      calc k * d = ∑ _ : Fin k, d := by simp [smul_eq_mul]
+      calc k * d = ∑ _ : Fin k, d := by simp
         _ ≤ ∑ i : Fin k, κ i := Finset.sum_le_sum fun i _ ↦ hκ.1 i
     omega
 
@@ -270,7 +276,7 @@ theorem circularGapIncrements_eq_empty_iff {m s d : ℕ} (hs : 1 ≤ s) (hd : 1 
     intro κ hκ
     rw [mem_circularGapIncrements_iff] at hκ
     have hsum : (s - 1) * d ≤ ∑ i : Fin (s - 1), κ i := by
-      calc (s - 1) * d = ∑ _ : Fin (s - 1), d := by simp [smul_eq_mul]
+      calc (s - 1) * d = ∑ _ : Fin (s - 1), d := by simp
         _ ≤ ∑ i : Fin (s - 1), κ i := Finset.sum_le_sum fun i _ ↦ hκ.1 i
     have hmul : d + (s - 1) * d = s * d := by
       calc d + (s - 1) * d = (s - 1) * d + d := add_comm _ _
@@ -294,11 +300,11 @@ section OrderedCircularTuples
 
 /-- Partial sum of the first `j` increments of `κ : Fin k → ℕ`. -/
 def prefixGapSum {k : ℕ} (κ : Fin k → ℕ) (j : Fin (k + 1)) : ℕ :=
-  ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.1 < j.1, κ i
+  ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.val < j.val, κ i
 
 /-- Definitional unfolding of `Combinatorics.prefixGapSum`. -/
 theorem prefixGapSum_def {k : ℕ} (κ : Fin k → ℕ) (j : Fin (k + 1)) :
-    prefixGapSum κ j = ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.1 < j.1, κ i :=
+    prefixGapSum κ j = ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ i.val < j.val, κ i :=
   rfl
 
 @[simp, grind =]
@@ -314,8 +320,8 @@ theorem prefixGapSum_last {k : ℕ} (κ : Fin k → ℕ) :
 theorem prefixGapSum_succ {k : ℕ} (κ : Fin k → ℕ) (j : Fin k) :
     prefixGapSum κ j.succ = prefixGapSum κ j.castSucc + κ j := by
   have hpart :
-      (Finset.univ.filter fun i : Fin k ↦ i.1 < j.succ.1) =
-        insert j (Finset.univ.filter fun i : Fin k ↦ i.1 < j.castSucc.1) := by
+      (Finset.univ.filter fun i : Fin k ↦ i.val < j.succ.val) =
+        insert j (Finset.univ.filter fun i : Fin k ↦ i.val < j.castSucc.val) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.val_succ,
       Fin.val_castSucc]
@@ -327,7 +333,7 @@ theorem prefixGapSum_succ {k : ℕ} (κ : Fin k → ℕ) (j : Fin k) :
     · rintro (rfl | h)
       · exact Nat.lt_succ_self _
       · exact Nat.lt_succ_of_lt h
-  have hnot : j ∉ Finset.univ.filter fun i : Fin k ↦ i.1 < j.castSucc.1 := by
+  have hnot : j ∉ Finset.univ.filter fun i : Fin k ↦ i.val < j.castSucc.val := by
     simp [Fin.val_castSucc]
   rw [prefixGapSum, hpart, Finset.sum_insert hnot, add_comm, prefixGapSum]
 
@@ -338,18 +344,18 @@ theorem prefixGapSum_le_last {k : ℕ} (κ : Fin k → ℕ) (j : Fin (k + 1)) :
 
 theorem prefixGapSum_sub_eq {k : ℕ} (κ : Fin k → ℕ) {j₁ j₂ : Fin (k + 1)} (h : j₁ ≤ j₂) :
     prefixGapSum κ j₂ - prefixGapSum κ j₁ =
-      ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1, κ i := by
+      ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ j₁.val ≤ i.val ∧ i.val < j₂.val, κ i := by
   have hpart :
-      (Finset.univ.filter fun i : Fin k ↦ i.1 < j₂.1) =
-        (Finset.univ.filter fun i : Fin k ↦ i.1 < j₁.1) ∪
-          (Finset.univ.filter fun i : Fin k ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1) := by
+      (Finset.univ.filter fun i : Fin k ↦ i.val < j₂.val) =
+        (Finset.univ.filter fun i : Fin k ↦ i.val < j₁.val) ∪
+          (Finset.univ.filter fun i : Fin k ↦ j₁.val ≤ i.val ∧ i.val < j₂.val) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
-    have hj : j₁.1 ≤ j₂.1 := h
+    have hj : j₁.val ≤ j₂.val := h
     omega
   have hdisj :
-      Disjoint (Finset.univ.filter fun i : Fin k ↦ i.1 < j₁.1)
-        (Finset.univ.filter fun i : Fin k ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1) := by
+      Disjoint (Finset.univ.filter fun i : Fin k ↦ i.val < j₁.val)
+        (Finset.univ.filter fun i : Fin k ↦ j₁.val ≤ i.val ∧ i.val < j₂.val) := by
     rw [Finset.disjoint_left]
     intro i h1 h2
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
@@ -360,12 +366,12 @@ theorem prefixGapSum_sub_eq {k : ℕ} (κ : Fin k → ℕ) {j₁ j₂ : Fin (k +
 theorem prefixGapSum_strictMono {k : ℕ} {κ : Fin k → ℕ} (hκ : ∀ i, 1 ≤ κ i) :
     StrictMono (prefixGapSum κ) := by
   intro j₁ j₂ hlt
-  have hmem : (⟨j₁.1, by omega⟩ : Fin k) ∈
-      Finset.univ.filter fun i : Fin k ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1 := by
+  have hmem : (⟨j₁.val, by omega⟩ : Fin k) ∈
+      Finset.univ.filter fun i : Fin k ↦ j₁.val ≤ i.val ∧ i.val < j₂.val := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨le_rfl, hlt⟩
-  have hpos : 0 < ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1, κ i :=
-    lt_of_lt_of_le (hκ ⟨j₁.1, by omega⟩)
+  have hpos : 0 < ∑ i ∈ Finset.univ.filter fun i : Fin k ↦ j₁.val ≤ i.val ∧ i.val < j₂.val, κ i :=
+    lt_of_lt_of_le (hκ ⟨j₁.val, by omega⟩)
       (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hmem)
   have hsub := prefixGapSum_sub_eq κ hlt.le
   have hle : prefixGapSum κ j₁ ≤ prefixGapSum κ j₂ := by
@@ -378,11 +384,11 @@ theorem prefixGapSum_strictMono {k : ℕ} {κ : Fin k → ℕ} (hκ : ∀ i, 1 �
 /-- The ordered circular `s`-tuple `(a, a + k₁, ..., a + (k₁ + ... + k_{s-1}))` in `Fin m`
 associated to anchor `a : Fin m` and increment vector `κ : Fin (s - 1) → ℕ`. -/
 def circularGapTuple {m s : ℕ} [NeZero m] (a : Fin m) (κ : Fin (s - 1) → ℕ) : Fin s → Fin m :=
-  fun j ↦ a + Fin.ofNat m (prefixGapSum κ ⟨j.1, by omega⟩)
+  fun j ↦ a + Fin.ofNat m (prefixGapSum κ ⟨j.val, by omega⟩)
 
 /-- Definitional unfolding of `Combinatorics.circularGapTuple`. -/
 theorem circularGapTuple_def {m s : ℕ} [NeZero m] (a : Fin m) (κ : Fin (s - 1) → ℕ) (j : Fin s) :
-    circularGapTuple a κ j = a + Fin.ofNat m (prefixGapSum κ ⟨j.1, by omega⟩) :=
+    circularGapTuple a κ j = a + Fin.ofNat m (prefixGapSum κ ⟨j.val, by omega⟩) :=
   rfl
 
 @[simp, grind =]
@@ -394,11 +400,11 @@ theorem circularGapTuple_zero {m s : ℕ} [NeZero m] (hs : 1 ≤ s) (a : Fin m)
 
 theorem circularGapTuple_succ {m s : ℕ} [NeZero m] (a : Fin m) (κ : Fin (s - 1) → ℕ)
     (i : Fin (s - 1)) :
-    circularGapTuple a κ ⟨i.1 + 1, by omega⟩ =
-      circularGapTuple a κ ⟨i.1, by omega⟩ + Fin.ofNat m (κ i) := by
+    circularGapTuple a κ ⟨i.val + 1, by omega⟩ =
+      circularGapTuple a κ ⟨i.val, by omega⟩ + Fin.ofNat m (κ i) := by
   simp only [circularGapTuple]
-  have hidx : (⟨i.1 + 1, by omega⟩ : Fin (s - 1 + 1)) = i.succ := rfl
-  have hidx0 : (⟨i.1, by omega⟩ : Fin (s - 1 + 1)) = i.castSucc := rfl
+  have hidx : (⟨i.val + 1, by omega⟩ : Fin (s - 1 + 1)) = i.succ := rfl
+  have hidx0 : (⟨i.val, by omega⟩ : Fin (s - 1 + 1)) = i.castSucc := rfl
   rw [hidx, hidx0, prefixGapSum_succ]
   have hadd :
       Fin.ofNat m (prefixGapSum κ i.castSucc + κ i) =
@@ -453,8 +459,8 @@ theorem circularGapTuple_injOn (m : ℕ) [NeZero m] {s d : ℕ} (hs : 1 ≤ s) (
   subst ha
   suffices hκ : κ₁ = κ₂ by simp [hκ]
   ext i
-  have hsucc := congrFun heq ⟨i.1 + 1, by omega⟩
-  have hcur := congrFun heq ⟨i.1, by omega⟩
+  have hsucc := congrFun heq ⟨i.val + 1, by omega⟩
+  have hcur := congrFun heq ⟨i.val, by omega⟩
   rw [circularGapTuple_succ, circularGapTuple_succ, hcur] at hsucc
   have hcast : Fin.ofNat m (κ₁ i) = Fin.ofNat m (κ₂ i) := add_left_cancel hsucc
   have hlt1 : κ₁ i < m := by
@@ -484,7 +490,7 @@ theorem circularGapTuples_eq_empty_iff {m s d : ℕ} [NeZero m] (hs : 1 ≤ s) (
     circularGapTuples m s d = ∅ ↔ m < s * d := by
   rw [circularGapTuples, Finset.image_eq_empty, Finset.product_eq_empty,
     circularGapIncrements_eq_empty_iff hs hd]
-  simp [Finset.univ_eq_empty_iff]
+  simp
 
 /-- Exact cardinality of `Combinatorics.circularGapTuples` for `1 ≤ s` and `1 ≤ d`. -/
 theorem card_circularGapTuples {m s d : ℕ} [NeZero m] (hs : 1 ≤ s) (hd : 1 ≤ d) :
@@ -514,14 +520,14 @@ private theorem circularGapTuple_injective {m s d : ℕ} [NeZero m] (hd : 1 ≤ 
   rw [mem_circularGapIncrements_iff] at hκ
   have hpos : ∀ i, 1 ≤ κ i := fun i ↦ le_trans hd (hκ.1 i)
   intro j₁ j₂ heq
-  have hcast : Fin.ofNat m (prefixGapSum κ ⟨j₁.1, by omega⟩) =
-      Fin.ofNat m (prefixGapSum κ ⟨j₂.1, by omega⟩) :=
+  have hcast : Fin.ofNat m (prefixGapSum κ ⟨j₁.val, by omega⟩) =
+      Fin.ofNat m (prefixGapSum κ ⟨j₂.val, by omega⟩) :=
     add_left_cancel heq
-  have hlt1 : prefixGapSum κ ⟨j₁.1, by omega⟩ < m := by
-    have := prefixGapSum_le_last κ ⟨j₁.1, by omega⟩
+  have hlt1 : prefixGapSum κ ⟨j₁.val, by omega⟩ < m := by
+    have := prefixGapSum_le_last κ ⟨j₁.val, by omega⟩
     omega
-  have hlt2 : prefixGapSum κ ⟨j₂.1, by omega⟩ < m := by
-    have := prefixGapSum_le_last κ ⟨j₂.1, by omega⟩
+  have hlt2 : prefixGapSum κ ⟨j₂.val, by omega⟩ < m := by
+    have := prefixGapSum_le_last κ ⟨j₂.val, by omega⟩
     omega
   have hval := congrArg Fin.val hcast
   rw [Fin.val_ofNat, Fin.val_ofNat, Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at hval
@@ -558,21 +564,21 @@ theorem isNDistIndepSet_tupleSupport_of_mem_circularGapTuples {m s d : ℕ} [NeZ
   · have hjne : j₁ ≠ j₂ := fun h ↦ hne (congrArg _ h)
     have hgt : j₂ < j₁ := lt_of_le_of_ne (not_lt.mp hlt) hjne.symm
     simpa [min_comm] using this j₂ j₁ hne.symm hgt
-  let S₁ := prefixGapSum κ ⟨j₁.1, by omega⟩
-  let S₂ := prefixGapSum κ ⟨j₂.1, by omega⟩
+  let S₁ := prefixGapSum κ ⟨j₁.val, by omega⟩
+  let S₂ := prefixGapSum κ ⟨j₂.val, by omega⟩
   have hS₁₂ : S₁ ≤ S₂ := by
     have hpos : ∀ i, 1 ≤ κ i := fun i ↦ le_trans hd (hκ.1 i)
     exact (prefixGapSum_strictMono hpos hlt).le
   let Δ := S₂ - S₁
   have hΔ_ge : d ≤ Δ := by
     have hsub := prefixGapSum_sub_eq κ
-      (show (⟨j₁.1, by omega⟩ : Fin (s - 1 + 1)) ≤ ⟨j₂.1, by omega⟩ from hlt.le)
-    have hmem : (⟨j₁.1, by omega⟩ : Fin (s - 1)) ∈
-        Finset.univ.filter fun i : Fin (s - 1) ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1 := by
+      (show (⟨j₁.val, by omega⟩ : Fin (s - 1 + 1)) ≤ ⟨j₂.val, by omega⟩ from hlt.le)
+    have hmem : (⟨j₁.val, by omega⟩ : Fin (s - 1)) ∈
+        Finset.univ.filter fun i : Fin (s - 1) ↦ j₁.val ≤ i.val ∧ i.val < j₂.val := by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact ⟨le_rfl, hlt⟩
-    calc d ≤ κ ⟨j₁.1, by omega⟩ := hκ.1 _
-      _ ≤ ∑ i ∈ Finset.univ.filter fun i : Fin (s - 1) ↦ j₁.1 ≤ i.1 ∧ i.1 < j₂.1, κ i :=
+    calc d ≤ κ ⟨j₁.val, by omega⟩ := hκ.1 _
+      _ ≤ ∑ i ∈ Finset.univ.filter fun i : Fin (s - 1) ↦ j₁.val ≤ i.val ∧ i.val < j₂.val, κ i :=
           Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hmem
       _ = Δ := hsub.symm
   have hΔ_le : Δ ≤ m - d := by
@@ -627,7 +633,7 @@ private theorem shiftedSortedTuple_zero {m s : ℕ} [NeZero m] (hs : 1 ≤ s) {S
     have hmem : (0 : Fin m) ∈ Set.range emb := by
       rw [Finset.range_orderEmbOfFin]; exact h0T
     obtain ⟨j, hj⟩ := hmem
-    have h0j : (⟨0, hs⟩ : Fin s) ≤ j := Nat.zero_le j.1
+    have h0j : (⟨0, hs⟩ : Fin s) ≤ j := Nat.zero_le j.val
     exact (emb.monotone h0j).trans_eq hj
   exact Nat.eq_zero_of_le_zero (Fin.le_def.mp hle)
 
@@ -650,7 +656,7 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
     rw [Finset.card_image_of_injective _ (fun _ _ h ↦ sub_left_inj.mp h), hScard]
   let emb := T.orderEmbOfFin hTcard
   let u : Fin s → ℕ := shiftedSortedTuple hScard a
-  let κ : Fin (s - 1) → ℕ := fun i ↦ u ⟨i.1 + 1, by omega⟩ - u ⟨i.1, by omega⟩
+  let κ : Fin (s - 1) → ℕ := fun i ↦ u ⟨i.val + 1, by omega⟩ - u ⟨i.val, by omega⟩
   have hu_mono : StrictMono u := shiftedSortedTuple_strictMono hScard a
   have hu_val : ∀ j : Fin s, u j = (emb j).val := fun _ ↦ rfl
   have hmem_S : ∀ j : Fin s, a + emb j ∈ S := fun j ↦ by
@@ -660,22 +666,22 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
     exact hy_eq ▸ hyS
   have hκ_ge : ∀ i : Fin (s - 1), d ≤ κ i := by
     intro i
-    have hi_lt : (emb ⟨i.1, by omega⟩).val < (emb ⟨i.1 + 1, by omega⟩).val :=
-      hu_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
-    have hne : a + emb ⟨i.1 + 1, by omega⟩ ≠ a + emb ⟨i.1, by omega⟩ := fun heq ↦ by
+    have hi_lt : (emb ⟨i.val, by omega⟩).val < (emb ⟨i.val + 1, by omega⟩).val :=
+      hu_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
+    have hne : a + emb ⟨i.val + 1, by omega⟩ ≠ a + emb ⟨i.val, by omega⟩ := fun heq ↦ by
       have hv := congrArg Fin.val (add_left_cancel heq)
       omega
-    have hg := hgap _ (hmem_S ⟨i.1 + 1, by omega⟩) _ (hmem_S ⟨i.1, by omega⟩) hne
-    have hsub : (a + emb ⟨i.1 + 1, by omega⟩) - (a + emb ⟨i.1, by omega⟩) =
-        emb ⟨i.1 + 1, by omega⟩ - emb ⟨i.1, by omega⟩ := by
+    have hg := hgap _ (hmem_S ⟨i.val + 1, by omega⟩) _ (hmem_S ⟨i.val, by omega⟩) hne
+    have hsub : (a + emb ⟨i.val + 1, by omega⟩) - (a + emb ⟨i.val, by omega⟩) =
+        emb ⟨i.val + 1, by omega⟩ - emb ⟨i.val, by omega⟩ := by
       rw [add_sub_add_left_eq_sub]
-    have hval_sub : ((a + emb ⟨i.1 + 1, by omega⟩) - (a + emb ⟨i.1, by omega⟩)).val = κ i := by
-      rw [hsub, Fin.coe_sub_iff_le.mpr (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ i.1)))]
+    have hval_sub : ((a + emb ⟨i.val + 1, by omega⟩) - (a + emb ⟨i.val, by omega⟩)).val = κ i := by
+      rw [hsub, Fin.coe_sub_iff_le.mpr (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ i.val)))]
       rfl
     have hmin := le_trans hg (min_le_left _ _)
     rw [hval_sub] at hmin
     exact hmin
-  have hpref_u : ∀ j : Fin s, prefixGapSum κ ⟨j.1, by omega⟩ = u j := by
+  have hpref_u : ∀ j : Fin s, prefixGapSum κ ⟨j.val, by omega⟩ = u j := by
     intro ⟨jv, hjv⟩
     induction jv with
     | zero =>
@@ -686,7 +692,7 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
       have hjv' : jv < s := Nat.lt_of_succ_lt hjv
       have hjidx : (⟨jv + 1, by omega⟩ : Fin (s - 1 + 1)) =
           (⟨jv, by omega⟩ : Fin (s - 1)).succ := rfl
-      have hcast : (⟨(⟨jv, hjv'⟩ : Fin s).1, by omega⟩ : Fin (s - 1 + 1)) =
+      have hcast : (⟨(⟨jv, hjv'⟩ : Fin s).val, by omega⟩ : Fin (s - 1 + 1)) =
           (⟨jv, by omega⟩ : Fin (s - 1)).castSucc := rfl
       rw [hjidx, prefixGapSum_succ, ← hcast, ih hjv']
       have hle : u ⟨jv, hjv'⟩ ≤ u ⟨jv + 1, hjv⟩ :=
@@ -737,7 +743,7 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
   rw [mem_tupleSupport_iff]
   constructor
   · rintro ⟨j, rfl⟩
-    have htu : Fin.ofNat m (prefixGapSum κ ⟨j.1, by omega⟩) = emb j := by
+    have htu : Fin.ofNat m (prefixGapSum κ ⟨j.val, by omega⟩) = emb j := by
       rw [hpref_u j, hu_val]
       exact Fin.ext (by rw [Fin.val_ofNat, Nat.mod_eq_of_lt (emb j).isLt])
     rw [circularGapTuple, htu]
@@ -748,7 +754,7 @@ private theorem circularGapIncrements_of_isNDistIndepSet {m s d : ℕ} [NeZero m
       rw [Finset.range_orderEmbOfFin]; exact hyT
     obtain ⟨j, hj⟩ := hy_range
     refine ⟨j, ?_⟩
-    have htu : Fin.ofNat m (prefixGapSum κ ⟨j.1, by omega⟩) = emb j := by
+    have htu : Fin.ofNat m (prefixGapSum κ ⟨j.val, by omega⟩) = emb j := by
       rw [hpref_u j, hu_val]
       exact Fin.ext (by rw [Fin.val_ofNat, Nat.mod_eq_of_lt (emb j).isLt])
     rw [circularGapTuple, htu, hj, add_sub_cancel]
@@ -776,8 +782,8 @@ theorem card_filter_circularGapTuples_tupleSupport_eq {m s d : ℕ} [NeZero m]
     have hκ₁' := hκ₁
     have hκ₂' := hκ₂
     rw [mem_circularGapIncrements_iff] at hκ₁' hκ₂'
-    let g₁ : Fin s → ℕ := fun j ↦ prefixGapSum κ₁ ⟨j.1, by omega⟩
-    let g₂ : Fin s → ℕ := fun j ↦ prefixGapSum κ₂ ⟨j.1, by omega⟩
+    let g₁ : Fin s → ℕ := fun j ↦ prefixGapSum κ₁ ⟨j.val, by omega⟩
+    let g₂ : Fin s → ℕ := fun j ↦ prefixGapSum κ₂ ⟨j.val, by omega⟩
     have him12 : Finset.univ.image g₁ = Finset.univ.image g₂ := by
       let f : Fin m → ℕ := fun x ↦ (x - a₁).val
       have him_eq : (tupleSupport (circularGapTuple a₁ κ₁)).image f =
@@ -785,21 +791,21 @@ theorem card_filter_circularGapTuples_tupleSupport_eq {m s d : ℕ} [NeZero m]
         rw [hsup₁, hsup₂]
       have hsub : ∀ κ : Fin (s - 1) → ℕ, κ ∈ circularGapIncrements m s d →
           (tupleSupport (circularGapTuple a₁ κ)).image f =
-            Finset.univ.image fun j : Fin s ↦ prefixGapSum κ ⟨j.1, by omega⟩ := by
+            Finset.univ.image fun j : Fin s ↦ prefixGapSum κ ⟨j.val, by omega⟩ := by
         intro κ hκ
         rw [mem_circularGapIncrements_iff] at hκ
         ext z
         simp only [Finset.mem_image, mem_tupleSupport_iff, f, circularGapTuple]
         constructor
         · rintro ⟨x, ⟨j, rfl⟩, rfl⟩
-          have hlt : prefixGapSum κ ⟨j.1, by omega⟩ < m := by
-            have := prefixGapSum_le_last κ ⟨j.1, by omega⟩; omega
+          have hlt : prefixGapSum κ ⟨j.val, by omega⟩ < m := by
+            have := prefixGapSum_le_last κ ⟨j.val, by omega⟩; omega
           refine ⟨j, Finset.mem_univ _, ?_⟩
           rw [add_sub_cancel_left, Fin.val_ofNat, Nat.mod_eq_of_lt hlt]
         · rintro ⟨j, _, rfl⟩
-          have hlt : prefixGapSum κ ⟨j.1, by omega⟩ < m := by
-            have := prefixGapSum_le_last κ ⟨j.1, by omega⟩; omega
-          refine ⟨a₁ + Fin.ofNat m (prefixGapSum κ ⟨j.1, by omega⟩), ⟨j, rfl⟩, ?_⟩
+          have hlt : prefixGapSum κ ⟨j.val, by omega⟩ < m := by
+            have := prefixGapSum_le_last κ ⟨j.val, by omega⟩; omega
+          refine ⟨a₁ + Fin.ofNat m (prefixGapSum κ ⟨j.val, by omega⟩), ⟨j, rfl⟩, ?_⟩
           rw [add_sub_cancel_left, Fin.val_ofNat, Nat.mod_eq_of_lt hlt]
       rw [hsub κ₁ hκ₁, hsub κ₂ hκ₂] at him_eq
       exact him_eq
@@ -807,10 +813,10 @@ theorem card_filter_circularGapTuples_tupleSupport_eq {m s d : ℕ} [NeZero m]
     have hpos2 : ∀ i, 1 ≤ κ₂ i := fun i ↦ le_trans hd (hκ₂'.1 i)
     have hg1_mono : StrictMono g₁ := fun j₁ j₂ h ↦
       prefixGapSum_strictMono hpos1
-        (show (⟨j₁.1, by omega⟩ : Fin (s - 1 + 1)) < ⟨j₂.1, by omega⟩ from h)
+        (show (⟨j₁.val, by omega⟩ : Fin (s - 1 + 1)) < ⟨j₂.val, by omega⟩ from h)
     have hg2_mono : StrictMono g₂ := fun j₁ j₂ h ↦
       prefixGapSum_strictMono hpos2
-        (show (⟨j₁.1, by omega⟩ : Fin (s - 1 + 1)) < ⟨j₂.1, by omega⟩ from h)
+        (show (⟨j₁.val, by omega⟩ : Fin (s - 1 + 1)) < ⟨j₂.val, by omega⟩ from h)
     let T := Finset.univ.image g₁
     have hTcard : T.card = s := by
       rw [Finset.card_image_of_injective _ hg1_mono.injective, Finset.card_univ, Fintype.card_fin]
@@ -825,10 +831,10 @@ theorem card_filter_circularGapTuples_tupleSupport_eq {m s d : ℕ} [NeZero m]
       exact hg1_eq.trans hg2_eq.symm
     have hκ_eq : κ₁ = κ₂ := by
       ext i
-      have hsucc := congrFun hg_eq ⟨i.1 + 1, by omega⟩
-      have hcur := congrFun hg_eq ⟨i.1, by omega⟩
-      have hidx : (⟨i.1 + 1, by omega⟩ : Fin (s - 1 + 1)) = i.succ := rfl
-      have hidx0 : (⟨i.1, by omega⟩ : Fin (s - 1 + 1)) = i.castSucc := rfl
+      have hsucc := congrFun hg_eq ⟨i.val + 1, by omega⟩
+      have hcur := congrFun hg_eq ⟨i.val, by omega⟩
+      have hidx : (⟨i.val + 1, by omega⟩ : Fin (s - 1 + 1)) = i.succ := rfl
+      have hidx0 : (⟨i.val, by omega⟩ : Fin (s - 1 + 1)) = i.castSucc := rfl
       dsimp only [g₁, g₂] at hsucc hcur
       rw [hidx, prefixGapSum_succ, prefixGapSum_succ, ← hidx0, hcur] at hsucc
       exact add_left_cancel hsucc
@@ -874,7 +880,7 @@ theorem isNDistIndepSet_pathGraph_iff {n s d : ℕ} (hd : 1 ≤ d) {S : Finset (
 
 private lemma pathGraph_gap_mul_add {n s d : ℕ} (hd : 1 ≤ d) {S : Finset (Fin n)}
     (hS : (pathGraph n).IsNDistIndepSet (d - 1) s S) {a b : Fin s} (hab : a ≤ b) :
-    (S.orderEmbOfFin hS.card_eq a).val + (b.1 - a.1) * d ≤
+    (S.orderEmbOfFin hS.card_eq a).val + (b.val - a.val) * d ≤
       (S.orderEmbOfFin hS.card_eq b).val := by
   have hS' := (isNDistIndepSet_pathGraph_iff hd).mp hS
   let emb := S.orderEmbOfFin hS.card_eq
@@ -912,48 +918,48 @@ private lemma pathGraph_gap_mul_add {n s d : ℕ} (hd : 1 ≤ d) {S : Finset (Fi
 
 private lemma pathGraph_compressed_strictMono {n s d : ℕ} (hd : 1 ≤ d) {S : Finset (Fin n)}
     (hS : (pathGraph n).IsNDistIndepSet (d - 1) s S) :
-    StrictMono fun r : Fin s ↦ (S.orderEmbOfFin hS.card_eq r).val - r.1 * (d - 1) := by
+    StrictMono fun r : Fin s ↦ (S.orderEmbOfFin hS.card_eq r).val - r.val * (d - 1) := by
   intro r₁ r₂ hlt
-  have h1s : r₁.1 < s := r₁.isLt
-  let z : Fin s := ⟨0, lt_of_le_of_lt (Nat.zero_le r₁.1) h1s⟩
-  have hz0 : z ≤ r₁ := Nat.zero_le r₁.1
-  obtain ⟨t, ht⟩ : ∃ t, r₂.1 = r₁.1 + (t + 1) := ⟨r₂.1 - r₁.1 - 1, by omega⟩
+  have h1s : r₁.val < s := r₁.isLt
+  let z : Fin s := ⟨0, lt_of_le_of_lt (Nat.zero_le r₁.val) h1s⟩
+  have hz0 : z ≤ r₁ := Nat.zero_le r₁.val
+  obtain ⟨t, ht⟩ : ∃ t, r₂.val = r₁.val + (t + 1) := ⟨r₂.val - r₁.val - 1, by omega⟩
   have hgap1 := pathGraph_gap_mul_add hd hS hz0
   have hgap12 := pathGraph_gap_mul_add hd hS hlt.le
-  change (S.orderEmbOfFin hS.card_eq z).val + (r₁.1 - 0) * d ≤
+  change (S.orderEmbOfFin hS.card_eq z).val + (r₁.val - 0) * d ≤
     (S.orderEmbOfFin hS.card_eq r₁).val at hgap1
   rw [Nat.sub_zero] at hgap1
   rw [ht, Nat.add_sub_cancel_left] at hgap12
-  have hmul1 : r₁.1 * (d - 1) ≤ r₁.1 * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
-  have hmul2 : r₂.1 * (d - 1) = r₁.1 * (d - 1) + (t + 1) * (d - 1) := by rw [ht, Nat.add_mul]
+  have hmul1 : r₁.val * (d - 1) ≤ r₁.val * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
+  have hmul2 : r₂.val * (d - 1) = r₁.val * (d - 1) + (t + 1) * (d - 1) := by rw [ht, Nat.add_mul]
   have hmul_sub : (t + 1) * (d - 1) + (t + 1) = (t + 1) * d := by
     rw [← Nat.mul_add_one, Nat.sub_add_cancel hd]
-  have hr₁_ge : r₁.1 * (d - 1) ≤ (S.orderEmbOfFin hS.card_eq r₁).val := le_trans hmul1 (by omega)
-  change (S.orderEmbOfFin hS.card_eq r₁).val - r₁.1 * (d - 1) <
-    (S.orderEmbOfFin hS.card_eq r₂).val - r₂.1 * (d - 1)
+  have hr₁_ge : r₁.val * (d - 1) ≤ (S.orderEmbOfFin hS.card_eq r₁).val := le_trans hmul1 (by omega)
+  change (S.orderEmbOfFin hS.card_eq r₁).val - r₁.val * (d - 1) <
+    (S.orderEmbOfFin hS.card_eq r₂).val - r₂.val * (d - 1)
   omega
 
 private lemma pathGraph_compressed_lt {n k d : ℕ} (hd : 1 ≤ d) {S : Finset (Fin n)}
     (hS : (pathGraph n).IsNDistIndepSet (d - 1) (k + 1) S) (r : Fin (k + 1)) :
-    (S.orderEmbOfFin hS.card_eq r).val - r.1 * (d - 1) < n - k * (d - 1) := by
+    (S.orderEmbOfFin hS.card_eq r).val - r.val * (d - 1) < n - k * (d - 1) := by
   let z : Fin (k + 1) := ⟨0, Nat.succ_pos k⟩
-  have hgap0 := pathGraph_gap_mul_add hd hS (show z ≤ r from Nat.zero_le r.1)
-  change (S.orderEmbOfFin hS.card_eq z).val + (r.1 - 0) * d ≤
+  have hgap0 := pathGraph_gap_mul_add hd hS (show z ≤ r from Nat.zero_le r.val)
+  change (S.orderEmbOfFin hS.card_eq z).val + (r.val - 0) * d ≤
     (S.orderEmbOfFin hS.card_eq r).val at hgap0
   rw [Nat.sub_zero] at hgap0
   have hrlast : r ≤ (⟨k, Nat.lt_succ_self k⟩ : Fin (k + 1)) := Nat.le_of_lt_succ r.isLt
   have hgap_last := pathGraph_gap_mul_add hd hS hrlast
-  change (S.orderEmbOfFin hS.card_eq r).val + (k - r.1) * d ≤
+  change (S.orderEmbOfFin hS.card_eq r).val + (k - r.val) * d ≤
     (S.orderEmbOfFin hS.card_eq ⟨k, Nat.lt_succ_self k⟩).val at hgap_last
   have hn_last : (S.orderEmbOfFin hS.card_eq ⟨k, Nat.lt_succ_self k⟩).val < n :=
     (S.orderEmbOfFin hS.card_eq ⟨k, Nat.lt_succ_self k⟩).isLt
-  have hmul1 : r.1 * (d - 1) ≤ r.1 * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
-  have hrk : r.1 ≤ k := Nat.le_of_lt_succ r.isLt
-  have hmul_k : k * (d - 1) = r.1 * (d - 1) + (k - r.1) * (d - 1) := by
+  have hmul1 : r.val * (d - 1) ≤ r.val * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
+  have hrk : r.val ≤ k := Nat.le_of_lt_succ r.isLt
+  have hmul_k : k * (d - 1) = r.val * (d - 1) + (k - r.val) * (d - 1) := by
     rw [← Nat.add_mul, Nat.add_sub_cancel' hrk]
-  have hmul_kr : (k - r.1) * (d - 1) ≤ (k - r.1) * d :=
+  have hmul_kr : (k - r.val) * (d - 1) ≤ (k - r.val) * d :=
     Nat.mul_le_mul_left _ (Nat.sub_le d 1)
-  have hr_le : r.1 * (d - 1) ≤ (S.orderEmbOfFin hS.card_eq r).val := le_trans hmul1 (by omega)
+  have hr_le : r.val * (d - 1) ≤ (S.orderEmbOfFin hS.card_eq r).val := le_trans hmul1 (by omega)
   omega
 
 private lemma ncard_isNDistIndepSet_pathGraph_zero {n d : ℕ} :
@@ -1008,7 +1014,7 @@ theorem ncard_isNDistIndepSet_pathGraph (n s d : ℕ) (hd : 1 ≤ d) :
       let m := n - k * (d - 1)
       let compress (S : Finset (Fin n)) (hS : (pathGraph n).IsNDistIndepSet (d - 1) s S) :
           Fin s → Fin m := fun r ↦
-        ⟨(S.orderEmbOfFin hS.card_eq r).val - r.1 * (d - 1),
+        ⟨(S.orderEmbOfFin hS.card_eq r).val - r.val * (d - 1),
           pathGraph_compressed_lt hd hS r⟩
       have hcompress_mono (S : Finset (Fin n))
           (hS : (pathGraph n).IsNDistIndepSet (d - 1) s S) :
@@ -1051,30 +1057,30 @@ theorem ncard_isNDistIndepSet_pathGraph (n s d : ℕ) (hd : 1 ≤ d) :
           ext r
           have hr := congrArg Fin.val (congrFun hcomp_eq r)
           have h1 := pathGraph_gap_mul_add hd hS₁'
-            (show (⟨0, Nat.succ_pos k⟩ : Fin s) ≤ r from Nat.zero_le r.1)
+            (show (⟨0, Nat.succ_pos k⟩ : Fin s) ≤ r from Nat.zero_le r.val)
           have h2 := pathGraph_gap_mul_add hd hS₂'
-            (show (⟨0, Nat.succ_pos k⟩ : Fin s) ≤ r from Nat.zero_le r.1)
-          have hmul : r.1 * (d - 1) ≤ r.1 * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
+            (show (⟨0, Nat.succ_pos k⟩ : Fin s) ≤ r from Nat.zero_le r.val)
+          have hmul : r.val * (d - 1) ≤ r.val * d := Nat.mul_le_mul_left _ (Nat.sub_le d 1)
           dsimp only [compress] at hr
-          change (S₁.orderEmbOfFin hS₁'.card_eq ⟨0, Nat.succ_pos k⟩).val + (r.1 - 0) * d ≤
+          change (S₁.orderEmbOfFin hS₁'.card_eq ⟨0, Nat.succ_pos k⟩).val + (r.val - 0) * d ≤
             (S₁.orderEmbOfFin hS₁'.card_eq r).val at h1
-          change (S₂.orderEmbOfFin hS₂'.card_eq ⟨0, Nat.succ_pos k⟩).val + (r.1 - 0) * d ≤
+          change (S₂.orderEmbOfFin hS₂'.card_eq ⟨0, Nat.succ_pos k⟩).val + (r.val - 0) * d ≤
             (S₂.orderEmbOfFin hS₂'.card_eq r).val at h2
           rw [Nat.sub_zero] at h1 h2
-          have hle1 : r.1 * (d - 1) ≤ (S₁.orderEmbOfFin hS₁'.card_eq r).val :=
+          have hle1 : r.val * (d - 1) ≤ (S₁.orderEmbOfFin hS₁'.card_eq r).val :=
             le_trans hmul (by omega)
-          have hle2 : r.1 * (d - 1) ≤ (S₂.orderEmbOfFin hS₂'.card_eq r).val :=
+          have hle2 : r.val * (d - 1) ≤ (S₂.orderEmbOfFin hS₂'.card_eq r).val :=
             le_trans hmul (by omega)
           omega
         rw [hemb_eq]
       · rw [Finset.mem_powersetCard] at hT
         let embT := T.orderEmbOfFin hT.2
         let f : Fin s → Fin n := fun r ↦
-          ⟨(embT r).val + r.1 * (d - 1), by
-            have hrk : r.1 ≤ k := Nat.le_of_lt_succ r.isLt
-            have hle_m : (embT r).val ≤ m - 1 - (k - r.1) := by
+          ⟨(embT r).val + r.val * (d - 1), by
+            have hrk : r.val ≤ k := Nat.le_of_lt_succ r.isLt
+            have hle_m : (embT r).val ≤ m - 1 - (k - r.val) := by
               have htail : ∀ a b : Fin s, a ≤ b →
-                  (embT a).val + (b.1 - a.1) ≤ (embT b).val := by
+                  (embT a).val + (b.val - a.val) ≤ (embT b).val := by
                 intro ⟨av, hav⟩ ⟨bv, hbv⟩ hab
                 have habv : av ≤ bv := hab
                 change (embT ⟨av, hav⟩).val + (bv - av) ≤ (embT ⟨bv, hbv⟩).val
@@ -1090,22 +1096,22 @@ theorem ncard_isNDistIndepSet_pathGraph (n s d : ℕ) (hd : 1 ≤ d) :
                   rw [Nat.add_sub_cancel_left] at hih ⊢
                   omega
               have hlast := htail r ⟨k, Nat.lt_succ_self k⟩ hrk
-              change (embT r).val + (k - r.1) ≤ (embT ⟨k, Nat.lt_succ_self k⟩).val at hlast
+              change (embT r).val + (k - r.val) ≤ (embT ⟨k, Nat.lt_succ_self k⟩).val at hlast
               have hm_last := (embT ⟨k, Nat.lt_succ_self k⟩).isLt
               omega
-            have hmul_k : k * (d - 1) = r.1 * (d - 1) + (k - r.1) * (d - 1) := by
+            have hmul_k : k * (d - 1) = r.val * (d - 1) + (k - r.val) * (d - 1) := by
               rw [← Nat.add_mul, Nat.add_sub_cancel' hrk]
-            have hkr : k - r.1 ≤ (k - r.1) * d := Nat.le_mul_of_pos_right _ hd
-            have hmul_kr : k - r.1 + (k - r.1) * (d - 1) = (k - r.1) * d := by
-              calc k - r.1 + (k - r.1) * (d - 1)
-                  = (k - r.1) * 1 + (k - r.1) * (d - 1) := by rw [mul_one]
-                _ = (k - r.1) * (1 + (d - 1)) := by rw [Nat.mul_add]
-                _ = (k - r.1) * d := by rw [Nat.add_sub_cancel' hd]
+            have hkr : k - r.val ≤ (k - r.val) * d := Nat.le_mul_of_pos_right _ hd
+            have hmul_kr : k - r.val + (k - r.val) * (d - 1) = (k - r.val) * d := by
+              calc k - r.val + (k - r.val) * (d - 1)
+                  = (k - r.val) * 1 + (k - r.val) * (d - 1) := by rw [mul_one]
+                _ = (k - r.val) * (1 + (d - 1)) := by rw [Nat.mul_add]
+                _ = (k - r.val) * d := by rw [Nat.add_sub_cancel' hd]
             omega⟩
         have hf_mono : StrictMono f := fun r₁ r₂ hlt ↦ by
           have hltT : (embT r₁).val < (embT r₂).val := embT.strictMono hlt
-          have hle_mul : r₁.1 * (d - 1) ≤ r₂.1 * (d - 1) := Nat.mul_le_mul_right _ hlt.le
-          change (embT r₁).val + r₁.1 * (d - 1) < (embT r₂).val + r₂.1 * (d - 1)
+          have hle_mul : r₁.val * (d - 1) ≤ r₂.val * (d - 1) := Nat.mul_le_mul_right _ hlt.le
+          change (embT r₁).val + r₁.val * (d - 1) < (embT r₂).val + r₂.val * (d - 1)
           omega
         let S := Finset.univ.image f
         have hScard : S.card = s := by
@@ -1126,17 +1132,17 @@ theorem ncard_isNDistIndepSet_pathGraph (n s d : ℕ) (hd : 1 ≤ d) :
               rw [← Int.natAbs_neg, neg_sub]
             exact hsym ▸ hres
           have hltT : (embT r₁).val < (embT r₂).val := embT.strictMono hlt
-          have hstep : r₁.1 + 1 ≤ r₂.1 := hlt
-          have hmul_le : r₁.1 * (d - 1) + (d - 1) ≤ r₂.1 * (d - 1) := by
-            calc r₁.1 * (d - 1) + (d - 1) = (r₁.1 + 1) * (d - 1) := by rw [Nat.succ_mul]
-              _ ≤ r₂.1 * (d - 1) := Nat.mul_le_mul_right _ hstep
+          have hstep : r₁.val + 1 ≤ r₂.val := hlt
+          have hmul_le : r₁.val * (d - 1) + (d - 1) ≤ r₂.val * (d - 1) := by
+            calc r₁.val * (d - 1) + (d - 1) = (r₁.val + 1) * (d - 1) := by rw [Nat.succ_mul]
+              _ ≤ r₂.val * (d - 1) := Nat.mul_le_mul_right _ hstep
           change d ≤ Int.natAbs (((f r₁).val : ℤ) - ((f r₂).val : ℤ))
           dsimp only [f]
-          have hltf : (embT r₁).val + r₁.1 * (d - 1) + d ≤ (embT r₂).val + r₂.1 * (d - 1) := by
+          have hltf : (embT r₁).val + r₁.val * (d - 1) + d ≤ (embT r₂).val + r₂.val * (d - 1) := by
             omega
-          have hnat : Int.natAbs ((((embT r₁).val + r₁.1 * (d - 1) : ℕ) : ℤ) -
-              (((embT r₂).val + r₂.1 * (d - 1) : ℕ) : ℤ)) =
-              ((embT r₂).val + r₂.1 * (d - 1)) - ((embT r₁).val + r₁.1 * (d - 1)) := by
+          have hnat : Int.natAbs ((((embT r₁).val + r₁.val * (d - 1) : ℕ) : ℤ) -
+              (((embT r₂).val + r₂.val * (d - 1) : ℕ) : ℤ)) =
+              ((embT r₂).val + r₂.val * (d - 1)) - ((embT r₁).val + r₁.val * (d - 1)) := by
             omega
           omega
         refine ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hS_indep⟩, ?_⟩
@@ -1145,7 +1151,7 @@ theorem ncard_isNDistIndepSet_pathGraph (n s d : ℕ) (hd : 1 ≤ d) :
             (fun r ↦ Finset.mem_image.mpr ⟨r, Finset.mem_univ _, rfl⟩) hf_mono
         have hcomp_eq : compress S hS_indep = embT := by
           ext r
-          change (S.orderEmbOfFin hS_indep.card_eq r).val - r.1 * (d - 1) = (embT r).val
+          change (S.orderEmbOfFin hS_indep.card_eq r).val - r.val * (d - 1) = (embT r).val
           rw [← hf_emb]
           dsimp only [f]
           omega

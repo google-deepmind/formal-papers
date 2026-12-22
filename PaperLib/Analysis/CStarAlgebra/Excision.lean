@@ -44,6 +44,11 @@ $\lim_u \|e_u x e_u - f(x) e_u^2\| = 0$ for all $x \in A$.
   pure-state excision theorem.
 * `CStarAlgebra.exists_pure_state_and_excising_net_cstarMatrix_two`: explicit `[Nontrivial]`
   noncommutative witness on $M_2(\mathbb{C})$ for the vector state $e_{00}$.
+
+## References
+
+* Yongqi Fan, Xiaofei Qi, Jinchuan Hou, *Algebraic Maximal Numerical Range and its preservers of
+  Triple Products on $C^*$-Algebras*, arXiv:2607.12623 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,10 +362,10 @@ theorem unitizationExtend_mem_extremePoints_stateSpace {f : WeakDual ℂ A}
   let ψ₂ : WeakDual ℂ A := TauCeti.pullbackFunctional A inrH φ₂
   have hψ₁_pos : ∀ a : A, 0 ≤ a → 0 ≤ ψ₁ a := fun a ha ↦ by
     rw [TauCeti.pullbackFunctional_apply]
-    exact TauCeti.map_nonneg_of_mem_stateSpace hφ₁ (Unitization.inr_nonneg_iff.mpr ha)
+    exact TauCeti.map_nonneg_of_mem_stateSpace hφ₁ ((Unitization.inr_nonneg_iff ℂ).mpr ha)
   have hψ₂_pos : ∀ a : A, 0 ≤ a → 0 ≤ ψ₂ a := fun a ha ↦ by
     rw [TauCeti.pullbackFunctional_apply]
-    exact TauCeti.map_nonneg_of_mem_stateSpace hφ₂ (Unitization.inr_nonneg_iff.mpr ha)
+    exact TauCeti.map_nonneg_of_mem_stateSpace hφ₂ ((Unitization.inr_nonneg_iff ℂ).mpr ha)
   have hψ₁_le : ‖WeakDual.toStrongDual ψ₁‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a ↦ by
       rw [one_mul, WeakDual.toStrongDual_apply, TauCeti.pullbackFunctional_apply]
@@ -815,14 +820,14 @@ theorem exists_isSelfAdjoint_gnsStarAlgHom_apply_eq {f : WeakDual ℂ A}
     (⟨hstep0.choose, hstep0.choose_spec.1, hstep0.choose_spec.2.1,
       by simpa using hstep0.choose_spec.2.2.1, fun hn ↦ False.elim (hn rfl)⟩)
     (fun n prev ↦
-      let h_ex := hstep n prev.1.1 prev.2.1 prev.2.2.2.1
-      ⟨(prev.1.1 + h_ex.choose, h_ex.choose),
-        prev.2.1.add h_ex.choose_spec.1, h_ex.choose_spec.1, h_ex.choose_spec.2.2,
+      let h_ex := hstep n prev.val.1 prev.property.1 prev.property.2.2.1
+      ⟨(prev.val.1 + h_ex.choose, h_ex.choose),
+        prev.property.1.add h_ex.choose_spec.1, h_ex.choose_spec.1, h_ex.choose_spec.2.2,
         fun _ ↦ h_ex.choose_spec.2.1⟩)
-  let d : ℕ → A := fun n ↦ (seq n).1.2
-  have hd_sa : ∀ n : ℕ, IsSelfAdjoint (d n) := fun n ↦ (seq n).2.2.1
-  have hd_norm : ∀ n : ℕ, n ≠ 0 → ‖d n‖ ≤ 2 * (4 : ℝ)⁻¹ ^ n := fun n hn ↦ (seq n).2.2.2.2 hn
-  have hsum_eq : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), d k = (seq n).1.1 := by
+  let d : ℕ → A := fun n ↦ (seq n).val.2
+  have hd_sa : ∀ n : ℕ, IsSelfAdjoint (d n) := fun n ↦ (seq n).property.2.1
+  have hd_norm : ∀ n : ℕ, n ≠ 0 → ‖d n‖ ≤ 2 * (4 : ℝ)⁻¹ ^ n := fun n hn ↦ (seq n).property.2.2.2 hn
+  have hsum_eq : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), d k = (seq n).val.1 := by
     intro n
     induction n with
     | zero => simp [d, seq, hstep0.choose_spec.2.2.2]
@@ -861,7 +866,7 @@ theorem exists_isSelfAdjoint_gnsStarAlgHom_apply_eq {f : WeakDual ℂ A}
           (tendsto_add_atTop_nat 1)
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hpow
       rw [hsum_eq n, norm_sub_rev]
-      exact (seq n).2.2.2.1.le
+      exact (seq n).property.2.2.1.le
     exact tendsto_nhds_unique h1 h2
   exact ⟨a, ha_sa, ha_eq⟩
 
@@ -937,8 +942,8 @@ theorem mem_ker_iff_exists_add_star_leftKernel {f : WeakDual ℂ A}
       exact ⟨y, hy_mem, z, hz_mem, by simp [z, hh_sa.star_eq]⟩
     let h : A := (ℜ x : A)
     let k : A := (ℑ x : A)
-    have hh_sa : IsSelfAdjoint h := (ℜ x).2
-    have hk_sa : IsSelfAdjoint k := (ℑ x).2
+    have hh_sa : IsSelfAdjoint h := (ℜ x).property
+    have hk_sa : IsSelfAdjoint k := (ℑ x).property
     have hf_star : f (star x) = 0 := by
       rw [map_star_of_mem_stateSpace hf.1, hfx, star_zero]
     have hfh : f h = 0 := by
@@ -1096,9 +1101,9 @@ private lemma unitizationExtend_mul_sqrt_eq {A : Type*} [NonUnitalCStarAlgebra A
     have hsq : ‖s‖ ^ 2 = 1 := by
       rw [sq, ← CStarRing.norm_star_mul_self, hs_sa.star_eq, hss, hc_norm]
     nlinarith [norm_nonneg s]
-  have hs₁_0 : 0 ≤ s₁ := Unitization.inr_nonneg_iff.mpr hs0
+  have hs₁_0 : 0 ≤ s₁ := (Unitization.inr_nonneg_iff ℂ).mpr hs0
   have hs₁_norm : ‖s₁‖ = 1 := (Unitization.norm_inr (𝕜 := ℂ) s).trans hs_norm
-  have hc₁_0 : 0 ≤ c₁ := Unitization.inr_nonneg_iff.mpr hc0
+  have hc₁_0 : 0 ≤ c₁ := (Unitization.inr_nonneg_iff ℂ).mpr hc0
   have hc₁_norm : ‖c₁‖ = 1 := (Unitization.norm_inr (𝕜 := ℂ) c).trans hc_norm
   have hs₁_sq : s₁ * s₁ = c₁ := by simp [s₁, c₁, ← Unitization.inr_mul, hss]
   have h1s_sq_le : (1 - s₁) * (1 - s₁) ≤ 1 - c₁ := by
@@ -1182,7 +1187,7 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
       rw [sq, ← CStarRing.norm_star_mul_self, hs_sa.star_eq, hss, hc_norm]
     nlinarith [norm_nonneg s]
   let s₁ : A⁺¹ := (s : A⁺¹)
-  have hs₁_sa : IsSelfAdjoint s₁ := (Unitization.inr_nonneg_iff.mpr hs0).isSelfAdjoint
+  have hs₁_sa : IsSelfAdjoint s₁ := ((Unitization.inr_nonneg_iff ℂ).mpr hs0).isSelfAdjoint
   have hs₁_norm : ‖s₁‖ = 1 := (Unitization.norm_inr (𝕜 := ℂ) s).trans hs_norm
   have hs₁_sq : s₁ * s₁ = (c : A⁺¹) := by simp [s₁, ← Unitization.inr_mul, hss]
   obtain ⟨hf_ext_s_left, hf_ext_s_right, hd_mem_B⟩ :=
@@ -1211,36 +1216,37 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
     exact (mem_leftKernel_iff f hf.1).mp (hL_ideal.mul_mem s hsbL)
   let Λ : Type u := {u : B // 0 ≤ u ∧ ‖u‖ < 1}
   have hΛ_dir : IsDirected Λ (· ≤ ·) := ⟨fun a b ↦ by
-    have ha : (a.1 : B) ∈ {x : B | 0 ≤ x} ∩ Metric.ball 0 1 :=
-      ⟨a.2.1, by simpa [Metric.mem_ball, dist_zero_right] using a.2.2⟩
-    have hb : (b.1 : B) ∈ {x : B | 0 ≤ x} ∩ Metric.ball 0 1 :=
-      ⟨b.2.1, by simpa [Metric.mem_ball, dist_zero_right] using b.2.2⟩
-    obtain ⟨z, ⟨hz0, hz1⟩, haz, hbz⟩ := CStarAlgebra.directedOn_nonneg_ball a.1 ha b.1 hb
+    have ha : (a.val : B) ∈ {x : B | 0 ≤ x} ∩ Metric.ball 0 1 :=
+      ⟨a.property.1, by simpa [Metric.mem_ball, dist_zero_right] using a.property.2⟩
+    have hb : (b.val : B) ∈ {x : B | 0 ≤ x} ∩ Metric.ball 0 1 :=
+      ⟨b.property.1, by simpa [Metric.mem_ball, dist_zero_right] using b.property.2⟩
+    obtain ⟨z, ⟨hz0, hz1⟩, haz, hbz⟩ := CStarAlgebra.directedOn_nonneg_ball a.val ha b.val hb
     exact ⟨⟨z, hz0, by simpa [Metric.mem_ball, dist_zero_right] using hz1⟩, haz, hbz⟩⟩
   have hΛ_ne : Nonempty Λ := ⟨⟨0, le_rfl, by simp⟩⟩
-  let e : Λ → A := fun u ↦ c - s * (u.1 : A) * s
+  let e : Λ → A := fun u ↦ c - s * (u.val : A) * s
   have he_anti : Antitone e := fun u₁ u₂ hu ↦ by
-    rw [← sub_nonneg, show e u₁ - e u₂ = s * ((u₂.1 : A) - (u₁.1 : A)) * s by
+    rw [← sub_nonneg, show e u₁ - e u₂ = s * ((u₂.val : A) - (u₁.val : A)) * s by
       simp only [e]; noncomm_ring]
-    exact hs_sa.conjugate_nonneg (sub_nonneg.mpr (show (u₁.1 : A) ≤ (u₂.1 : A) from hu))
+    exact hs_sa.conjugate_nonneg (sub_nonneg.mpr (show (u₁.val : A) ≤ (u₂.val : A) from hu))
   have he_nonneg : ∀ u : Λ, 0 ≤ e u := fun u ↦ by
-    rw [← Unitization.inr_nonneg_iff]
-    have hu_A0 : (0 : A) ≤ (u.1 : A) := u.2.1
-    have hu_A1 : ‖((u.1 : A) : A⁺¹)‖ ≤ 1 := by
-      rw [Unitization.norm_inr]; exact u.2.2.le
-    have hu_ball : ((u.1 : A) : A⁺¹) ≤ 1 :=
-      (CStarAlgebra.norm_le_one_iff_of_nonneg _ (Unitization.inr_nonneg_iff.mpr hu_A0)).mp hu_A1
-    have he_inr : (e u : A⁺¹) = s₁ * (1 - ((u.1 : A) : A⁺¹)) * s₁ := by
+    rw [← Unitization.inr_nonneg_iff ℂ]
+    have hu_A0 : (0 : A) ≤ (u.val : A) := u.property.1
+    have hu_A1 : ‖((u.val : A) : A⁺¹)‖ ≤ 1 := by
+      rw [Unitization.norm_inr]; exact u.property.2.le
+    have hu_ball : ((u.val : A) : A⁺¹) ≤ 1 :=
+      (CStarAlgebra.norm_le_one_iff_of_nonneg _
+        ((Unitization.inr_nonneg_iff ℂ).mpr hu_A0)).mp hu_A1
+    have he_inr : (e u : A⁺¹) = s₁ * (1 - ((u.val : A) : A⁺¹)) * s₁ := by
       simp only [e, s₁, ← hss, Unitization.inr_sub, Unitization.inr_mul]
       noncomm_ring
     rw [he_inr]
     exact hs₁_sa.conjugate_nonneg (sub_nonneg.mpr hu_ball)
   have he_le_c : ∀ u : Λ, e u ≤ c := fun u ↦ by
-    rw [← sub_nonneg, show c - e u = s * (u.1 : A) * s by simp only [e]; noncomm_ring]
-    exact hs_sa.conjugate_nonneg (show (0 : A) ≤ (u.1 : A) from u.2.1)
+    rw [← sub_nonneg, show c - e u = s * (u.val : A) * s by simp only [e]; noncomm_ring]
+    exact hs_sa.conjugate_nonneg (show (0 : A) ≤ (u.val : A) from u.property.1)
   have hfe : ∀ u : Λ, f (e u) = 1 := fun u ↦ by
-    have hfu : f (u.1 : A) = 0 := map_eq_zero_of_mem_hereditaryKernel hf.1 u.1.2
-    change (WeakDual.toStrongDual f) (c - s * (u.1 : A) * s) = 1
+    have hfu : f (u.val : A) = 0 := map_eq_zero_of_mem_hereditaryKernel hf.1 u.val.property
+    change (WeakDual.toStrongDual f) (c - s * (u.val : A) * s) = 1
     rw [map_sub, WeakDual.toStrongDual_apply, WeakDual.toStrongDual_apply, hfc, hf_sas, hfu,
       sub_zero]
   have he_norm : ∀ u : Λ, ‖e u‖ = 1 := fun u ↦ by
@@ -1252,19 +1258,19 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
         _ ≤ ‖WeakDual.toStrongDual f‖ * ‖e u‖ := (WeakDual.toStrongDual f).le_opNorm (e u)
         _ = ‖e u‖ := by rw [TauCeti.norm_toStrongDual_of_mem_stateSpace hf.1, one_mul]
     exact le_antisymm hle hge
-  have h_tend_B : Tendsto (fun u : Λ ↦ u.1) atTop (CStarAlgebra.approximateUnit B) := by
+  have h_tend_B : Tendsto (fun u : Λ ↦ u.val) atTop (CStarAlgebra.approximateUnit B) := by
     rw [(CStarAlgebra.hasBasis_approximateUnit B).tendsto_right_iff]
     intro a ha
     refine eventually_atTop.mpr ⟨⟨a, ha⟩, fun u hu ↦ ⟨hu, ?_⟩⟩
     rw [Metric.mem_closedBall, dist_zero_right]
-    exact u.2.2.le
+    exact u.property.2.le
   have hlB := CStarAlgebra.increasingApproximateUnit B
   have h_tend_mul_right (b : B) :
-      Tendsto (fun u : Λ ↦ ‖(b : A) - (u.1 : A) * (b : A)‖) atTop (𝓝 0) :=
+      Tendsto (fun u : Λ ↦ ‖(b : A) - (u.val : A) * (b : A)‖) atTop (𝓝 0) :=
     (tendsto_iff_norm_sub_tendsto_zero.mp ((hlB.tendsto_mul_right b).comp h_tend_B)).congr
       fun u ↦ by rw [norm_sub_rev]; rfl
   have h_tend_mul_left (b : B) :
-      Tendsto (fun u : Λ ↦ ‖(b : A) - (b : A) * (u.1 : A)‖) atTop (𝓝 0) :=
+      Tendsto (fun u : Λ ↦ ‖(b : A) - (b : A) * (u.val : A)‖) atTop (𝓝 0) :=
     (tendsto_iff_norm_sub_tendsto_zero.mp ((hlB.tendsto_mul_left b).comp h_tend_B)).congr
       fun u ↦ by rw [norm_sub_rev]; rfl
   have h_left_ideal_tendsto {y : A} (hy : y ∈ L) :
@@ -1272,7 +1278,7 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
     let by_elem : B := ⟨(star y * y) * s,
       h_mul_s_B (star_mul_self_mem_hereditaryKernel_of_mem_leftKernel hf.1 hy)⟩
     have hbound : ∀ u : Λ,
-        ‖e u * y * e u‖ ≤ Real.sqrt ‖(by_elem : A) - (by_elem : A) * (u.1 : A)‖ := by
+        ‖e u * y * e u‖ ≤ Real.sqrt ‖(by_elem : A) - (by_elem : A) * (u.val : A)‖ := by
       intro u
       have heu_sa : star (e u) = e u := (he_nonneg u).isSelfAdjoint.star_eq
       have h1 : ‖e u * y * e u‖ ≤ ‖y * e u‖ := by
@@ -1282,15 +1288,15 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
         calc ‖e u * star y * (y * e u)‖ = ‖e u * ((star y * y) * e u)‖ := by noncomm_ring
           _ ≤ ‖e u‖ * ‖(star y * y) * e u‖ := norm_mul_le _ _
           _ = ‖(star y * y) * e u‖ := by rw [he_norm u, one_mul]
-      have h3 : ‖(star y * y) * e u‖ ≤ ‖(by_elem : A) - (by_elem : A) * (u.1 : A)‖ := by
+      have h3 : ‖(star y * y) * e u‖ ≤ ‖(by_elem : A) - (by_elem : A) * (u.val : A)‖ := by
         have hinr : (((star y * y) * e u : A) : A⁺¹) =
-            (((by_elem : A) - (by_elem : A) * (u.1 : A) : A) : A⁺¹) * s₁ := by
+            (((by_elem : A) - (by_elem : A) * (u.val : A) : A) : A⁺¹) * s₁ := by
           simp only [by_elem, e, s₁, ← hss, Unitization.inr_sub, Unitization.inr_mul]
           noncomm_ring
         rw [← Unitization.norm_inr (𝕜 := ℂ) ((star y * y) * e u), hinr]
         exact (norm_mul_le _ _).trans_eq (by rw [Unitization.norm_inr, hs₁_norm, mul_one])
       exact h1.trans (Real.le_sqrt_of_sq_le (h2.trans h3))
-    have hsqrt : Tendsto (fun u : Λ ↦ Real.sqrt ‖(by_elem : A) - (by_elem : A) * (u.1 : A)‖)
+    have hsqrt : Tendsto (fun u : Λ ↦ Real.sqrt ‖(by_elem : A) - (by_elem : A) * (u.val : A)‖)
         atTop (𝓝 0) := by
       simpa only [Real.sqrt_zero, Function.comp_def] using
         (Real.continuous_sqrt.tendsto 0).comp (h_tend_mul_left by_elem)
@@ -1308,10 +1314,10 @@ theorem exists_excising_net_of_mem_extremePoints_stateSpace
       _ = f x • c + y + star z := by abel
   let dB : B := ⟨s - s * c, hd_mem_B⟩
   have h_tend_c : Tendsto (fun u : Λ ↦ ‖e u * c - e u‖) atTop (𝓝 0) := by
-    have hbound : ∀ u : Λ, ‖e u * c - e u‖ ≤ ‖(dB : A) - (u.1 : A) * (dB : A)‖ := by
+    have hbound : ∀ u : Λ, ‖e u * c - e u‖ ≤ ‖(dB : A) - (u.val : A) * (dB : A)‖ := by
       intro u
       have hinr : ((e u * c - e u : A) : A⁺¹) =
-          s₁ * (((dB : A) - (u.1 : A) * (dB : A) : A) : A⁺¹) * (-1) := by
+          s₁ * (((dB : A) - (u.val : A) * (dB : A) : A) : A⁺¹) * (-1) := by
         simp only [dB, e, s₁, ← hss, Unitization.inr_sub, Unitization.inr_mul]
         noncomm_ring
       rw [← Unitization.norm_inr (𝕜 := ℂ) (e u * c - e u), hinr, mul_neg, mul_one, norm_neg]

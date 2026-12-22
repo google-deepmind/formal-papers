@@ -206,7 +206,7 @@ theorem measurableSet_globalSurvivalEvent [Countable V] (G : SimpleGraph V) (rat
 theorem measurableSet_localSurvivalEvent [Countable V] (G : SimpleGraph V) (rate : ℝ) (A : Set V)
     (x : V) : MeasurableSet (localSurvivalEvent G rate A x) := by
   have heq : localSurvivalEvent G rate A x = ⋂ N : ℕ, ⋃ q : {q : ℚ // (N : ℝ) < (q : ℝ)},
-      {ω | x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A (q.1 : ℝ)} := by
+      {ω | x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A (q.val : ℝ)} := by
     ext ω
     simp only [mem_localSurvivalEvent_iff, Set.mem_iInter, Set.mem_iUnion, Subtype.exists,
       Set.mem_ofPred_eq]
@@ -241,7 +241,7 @@ theorem measurableSet_localSurvivalEvent [Countable V] (G : SimpleGraph V) (rate
       exact ⟨(q : ℝ), hN.trans_lt hNq, hx⟩
   rw [heq]
   exact MeasurableSet.iInter fun _ ↦ MeasurableSet.iUnion fun q ↦
-    measurableSet_mem_infectedSet G rate A x (ft := fun _ ↦ (q.1 : ℝ)) measurable_const
+    measurableSet_mem_infectedSet G rate A x (ft := fun _ ↦ (q.val : ℝ)) measurable_const
 
 /-- Exact identification of `(contactGraphicalMeasure V).real (globalSurvivalEvent G rate A)` with
 `contactTheta G rate A` for any finite initial set `A : Finset V` on a countable graph `G`. -/

@@ -553,7 +553,7 @@ private theorem sum_inv_absNorm_class_le_imaginary {E : Type*} [Field E] [Number
     rw [show linComb2 u₁ u₂ a c = ((σ (x : E)).re, (σ (x : E)).im) by
       rw [hac]; ext <;> simp [linComb2, u₁, u₂], ← hnorm_eq, hnx]
   choose gen hgen_ne hgen_ex hgen_norm using hex_gen
-  let S : Finset (ℤ × ℤ) := S_c.attach.image fun 𝔞 ↦ gen 𝔞.1 𝔞.2
+  let S : Finset (ℤ × ℤ) := S_c.attach.image fun 𝔞 ↦ gen 𝔞.val 𝔞.property
   have hsum_eq : ∑ 𝔞 ∈ S_c, ((Ideal.absNorm 𝔞 : ℝ))⁻¹ =
       ∑ p ∈ S, M / normSq2 (linComb2 u₁ u₂ p.1 p.2) := by
     rw [← Finset.sum_attach S_c, Finset.sum_image fun ⟨𝔞₁, h₁⟩ _ ⟨𝔞₂, h₂⟩ _ heq ↦ by
@@ -742,7 +742,8 @@ private theorem sum_inv_absNorm_class_le_real {E : Type*} [Field E] [NumberField
       by linarith [Nat.lt_floor_add_one (lx / 2)]⟩⟩
   choose sec gen hsec_lt hgen_ne hgen_ex using hex_gen
   have hsector (k : ℕ) :
-      ∑ 𝔞 ∈ S_c.attach.filter (fun 𝔞 ↦ sec 𝔞.1 𝔞.2 = k), ((Ideal.absNorm 𝔞.1 : ℝ))⁻¹ ≤ 1360 := by
+      ∑ 𝔞 ∈ S_c.attach.filter (fun 𝔞 ↦ sec 𝔞.val 𝔞.property =
+        k), ((Ideal.absNorm 𝔞.val : ℝ))⁻¹ ≤ 1360 := by
     let fk : ℝ := Real.exp (-(k : ℝ))
     let gk : ℝ := Real.exp (k : ℝ)
     have hfg : fk * gk = 1 := by simp [fk, gk, ← Real.exp_add]
@@ -764,26 +765,26 @@ private theorem sum_inv_absNorm_class_le_real {E : Type*} [Field E] [NumberField
       nlinarith [sq_nonneg (|fk * (σ₁ (x : E)).re| - |gk * (σ₂ (x : E)).re|),
         sq_abs (fk * (σ₁ (x : E)).re), sq_abs (gk * (σ₂ (x : E)).re),
         abs_mul (fk * (σ₁ (x : E)).re) (gk * (σ₂ (x : E)).re)]
-    let Fk := S_c.attach.filter (fun 𝔞 ↦ sec 𝔞.1 𝔞.2 = k)
-    let Sk : Finset (ℤ × ℤ) := Fk.image fun 𝔞 ↦ gen 𝔞.1 𝔞.2
+    let Fk := S_c.attach.filter (fun 𝔞 ↦ sec 𝔞.val 𝔞.property = k)
+    let Sk : Finset (ℤ × ℤ) := Fk.image fun 𝔞 ↦ gen 𝔞.val 𝔞.property
     have hnorm_sector (𝔞 : {x // x ∈ S_c}) (h𝔞 : 𝔞 ∈ Fk) :
-        normSq2 (linComb2 u₁k u₂k (gen 𝔞.1 𝔞.2).1 (gen 𝔞.1 𝔞.2).2) ≤
-          10 * ((Ideal.absNorm 𝔞.1 : ℝ) * M) := by
-      obtain ⟨x, _, hac, hprod, hlo, hhi⟩ := hgen_ex 𝔞.1 𝔞.2
+        normSq2 (linComb2 u₁k u₂k (gen 𝔞.val 𝔞.property).1 (gen 𝔞.val 𝔞.property).2) ≤
+          10 * ((Ideal.absNorm 𝔞.val : ℝ) * M) := by
+      obtain ⟨x, _, hac, hprod, hlo, hhi⟩ := hgen_ex 𝔞.val 𝔞.property
       rw [(Finset.mem_filter.mp h𝔞).2] at hlo hhi
-      rw [show linComb2 u₁k u₂k (gen 𝔞.1 𝔞.2).1 (gen 𝔞.1 𝔞.2).2 =
+      rw [show linComb2 u₁k u₂k (gen 𝔞.val 𝔞.property).1 (gen 𝔞.val 𝔞.property).2 =
           (fk * (σ₁ (x : E)).re, gk * (σ₂ (x : E)).re) by
         rw [hac]; ext <;> simp [linComb2, u₁k, u₂k, u₁, u₂] <;> ring]
       set y₁ : ℝ := |fk * (σ₁ (x : E)).re|
       set y₂ : ℝ := |gk * (σ₂ (x : E)).re|
-      have hpr : y₁ * y₂ = (Ideal.absNorm 𝔞.1 : ℝ) * M := by
+      have hpr : y₁ * y₂ = (Ideal.absNorm 𝔞.val : ℝ) * M := by
         dsimp only [y₁, y₂]; rw [← abs_mul,
           show (fk * (σ₁ (x : E)).re) * (gk * (σ₂ (x : E)).re) =
             (fk * gk) * ((σ₁ (x : E)).re * (σ₂ (x : E)).re) by ring, hfg, one_mul, hprod]
       have hpr_pos : 0 < y₁ * y₂ := by
         rw [hpr]; exact mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero
-          (Ideal.absNorm_ne_zero_of_nonZeroDivisors ⟨𝔞.1,
-            mem_nonZeroDivisors_of_ne_zero (hSc 𝔞.1 𝔞.2).1⟩))) hM_pos
+          (Ideal.absNorm_ne_zero_of_nonZeroDivisors ⟨𝔞.val,
+            mem_nonZeroDivisors_of_ne_zero (hSc 𝔞.val 𝔞.property).1⟩))) hM_pos
       have hy1_pos : 0 < y₁ := pos_of_mul_pos_left hpr_pos (abs_nonneg _)
       have hy2_pos : 0 < y₂ := pos_of_mul_pos_right hpr_pos (abs_nonneg _)
       have hrat_eq : y₁ / y₂ =
@@ -809,7 +810,7 @@ private theorem sum_inv_absNorm_class_le_real {E : Type*} [Field E] [NumberField
       have hsq_eq : normSq2 (fk * (σ₁ (x : E)).re, gk * (σ₂ (x : E)).re) = y₁ ^ 2 + y₂ ^ 2 := by
         simp only [normSq2, y₁, y₂, sq_abs]
       rw [hsq_eq]; nlinarith
-    have hsum_le : ∑ 𝔞 ∈ Fk, ((Ideal.absNorm 𝔞.1 : ℝ))⁻¹ ≤
+    have hsum_le : ∑ 𝔞 ∈ Fk, ((Ideal.absNorm 𝔞.val : ℝ))⁻¹ ≤
         10 * ∑ p ∈ Sk, M / normSq2 (linComb2 u₁k u₂k p.1 p.2) := by
       rw [Finset.mul_sum, Finset.sum_image fun ⟨𝔞₁, h₁⟩ _ ⟨𝔞₂, h₂⟩ _ heq ↦ by
         obtain ⟨x₁, hs₁, he₁, _⟩ := hgen_ex 𝔞₁ h₁; obtain ⟨x₂, hs₂, he₂, _⟩ := hgen_ex 𝔞₂ h₂
@@ -817,17 +818,18 @@ private theorem sum_inv_absNorm_class_le_real {E : Type*} [Field E] [NumberField
         exact Subtype.ext (mul_right_cancel₀ (nonZeroDivisors.coe_ne_zero 𝔟)
           (by rw [hs₁, hs₂, hx_eq]))]
       refine Finset.sum_le_sum fun 𝔞 h𝔞 ↦ ?_
-      have hnorm_pos := hM_pos.trans_le (hmin_k _ _ (hgen_ne 𝔞.1 𝔞.2))
-      have hNpos : (0 : ℝ) < (Ideal.absNorm 𝔞.1 : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero
-        (Ideal.absNorm_ne_zero_of_nonZeroDivisors ⟨𝔞.1,
-          mem_nonZeroDivisors_of_ne_zero (hSc 𝔞.1 𝔞.2).1⟩))
+      have hnorm_pos := hM_pos.trans_le (hmin_k _ _ (hgen_ne 𝔞.val 𝔞.property))
+      have hNpos : (0 : ℝ) < (Ideal.absNorm 𝔞.val : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero
+        (Ideal.absNorm_ne_zero_of_nonZeroDivisors ⟨𝔞.val,
+          mem_nonZeroDivisors_of_ne_zero (hSc 𝔞.val 𝔞.property).1⟩))
       rw [inv_eq_one_div, mul_div_assoc', div_le_div_iff₀ hNpos hnorm_pos, one_mul]
       linarith [hnorm_sector 𝔞 h𝔞]
     have hlat := sum_inv_normSq_le_of_lattice2D u₁k u₂k (R := 10 * (D : ℝ))
       (by rw [hVk]; positivity) hM_pos (by linarith) hmin_k Sk fun p hp ↦ by
         obtain ⟨𝔞, h𝔞, rfl⟩ := Finset.mem_image.mp hp
-        refine ⟨hgen_ne 𝔞.1 𝔞.2, (hnorm_sector 𝔞 h𝔞).trans ?_⟩
-        have hNle : (Ideal.absNorm 𝔞.1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast (hSc 𝔞.1 𝔞.2).2.2
+        refine ⟨hgen_ne 𝔞.val 𝔞.property, (hnorm_sector 𝔞 h𝔞).trans ?_⟩
+        have hNle : (Ideal.absNorm 𝔞.val : ℝ) ≤ (D : ℝ) := by
+          exact_mod_cast (hSc 𝔞.val 𝔞.property).2.2
         nlinarith
     rw [hVk, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 10)] at hlat
     have hsimp : Real.sqrt 10 * Real.sqrt (D : ℝ) * (M / (1 * Real.sqrt (D : ℝ) * M)) =
@@ -838,7 +840,7 @@ private theorem sum_inv_absNorm_class_le_real {E : Type*} [Field E] [NumberField
     linarith
   have htotal : ∑ 𝔞 ∈ S_c, ((Ideal.absNorm 𝔞 : ℝ))⁻¹ ≤ 1360 * (K : ℝ) := by
     rw [← Finset.sum_attach S_c, ← Finset.sum_fiberwise_of_maps_to
-      (fun 𝔞 _ ↦ Finset.mem_range.mpr (hsec_lt 𝔞.1 𝔞.2))]
+      (fun 𝔞 _ ↦ Finset.mem_range.mpr (hsec_lt 𝔞.val 𝔞.property))]
     exact (Finset.sum_le_sum fun k _ ↦ hsector k).trans (by simp [mul_comm])
   have hK_le : (K : ℝ) ≤ (1 + 1 / quadRegMin) * R_E := by
     have hceil : (K : ℝ) < R_E + 1 := Nat.ceil_lt_add_one hR_pos.le
@@ -861,17 +863,17 @@ private theorem sum_dedekindZetaCoeff_div_le {E : Type*} [Field E] [NumberField 
       quadIdealSumConst * (NumberField.classNumber E : ℝ) * NumberField.Units.regulator E := by
   classical
   set D : ℕ := (NumberField.discr E).natAbs
-  let Iset : Finset ((Ideal (𝓞 E))⁰) := (Finset.Icc 1 D).biUnion (TauCeti.normFiber E)
+  let Iset : Finset ((Ideal (𝓞 E))⁰) := (Finset.Icc 1 D).biUnion (Ideal.absNormFiber (𝓞 E))
   have hsum_ideals :
       ∑ n ∈ Finset.Icc 1 D, (TauCeti.dedekindZetaCoeff E n : ℝ) / (n : ℝ) =
         ∑ 𝔞 ∈ Iset, ((Ideal.absNorm (𝔞 : Ideal (𝓞 E)) : ℝ))⁻¹ := by
     rw [Finset.sum_biUnion fun n₁ _ n₂ _ hne ↦ Finset.disjoint_left.mpr fun 𝔞 h1 h2 ↦
-      hne (((TauCeti.mem_normFiber E).mp h1).symm.trans ((TauCeti.mem_normFiber E).mp h2))]
+      hne ((Ideal.mem_absNormFiber.mp h1).symm.trans (Ideal.mem_absNormFiber.mp h2))]
     refine Finset.sum_congr rfl fun n hn ↦ ?_
     have hn0 : n ≠ 0 := by simp only [Finset.mem_Icc] at hn; omega
-    rw [← TauCeti.card_normFiber_eq_dedekindZetaCoeff E hn0, div_eq_mul_inv,
+    rw [← TauCeti.card_absNormFiber_eq_dedekindZetaCoeff E hn0, div_eq_mul_inv,
       ← nsmul_eq_mul, ← Finset.sum_const]
-    exact Finset.sum_congr rfl fun 𝔞 h𝔞 ↦ by rw [(TauCeti.mem_normFiber E).mp h𝔞]
+    exact Finset.sum_congr rfl fun 𝔞 h𝔞 ↦ by rw [Ideal.mem_absNormFiber.mp h𝔞]
   rw [hsum_ideals, ← Finset.sum_fiberwise_of_maps_to (g := ClassGroup.mk0) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _)]
   have hclass_bound (c : ClassGroup (𝓞 E)) :
@@ -888,7 +890,7 @@ private theorem sum_dedekindZetaCoeff_div_le {E : Type*} [Field E] [NumberField 
       obtain ⟨hI, hcl⟩ := Finset.mem_filter.mp hmem
       obtain ⟨n, hn, hfib⟩ := Finset.mem_biUnion.mp hI
       exact ⟨nonZeroDivisors.coe_ne_zero 𝔞₀, hcl,
-        ((TauCeti.mem_normFiber E).mp hfib).le.trans (Finset.mem_Icc.mp hn).2⟩
+        (Ideal.mem_absNormFiber.mp hfib).le.trans (Finset.mem_Icc.mp hn).2⟩
     have hsig := NumberField.InfinitePlace.card_add_two_mul_card_eq_rank E
     rcases (show NumberField.InfinitePlace.nrRealPlaces E = 0 ∨
         NumberField.InfinitePlace.nrComplexPlaces E = 0 by omega) with hr0 | hc0

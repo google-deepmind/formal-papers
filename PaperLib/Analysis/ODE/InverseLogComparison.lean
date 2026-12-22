@@ -66,6 +66,11 @@ inverse-logarithmic and shifted-Riccati universal upper bounds:
   `ODE.exists_inv_add_inv_mul_sub_zero_kappa_sharpness`,
   `ODE.exists_inv_add_inv_mul_sub_discontinuous_witness`,
   `ODE.exists_inv_zero_left_saturation_witness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -15,9 +15,11 @@ This module develops reusable Layer 3 extremal graph theory for asymmetric bipar
 Kővári–Sós–Turán / Zarankiewicz upper bounds, rectangle-free subsets of finite Cartesian products,
 and Sidon subsets of finite product sets and sumsets:
 
-1. **Bipartite handshaking, symmetry, and star counting**: degree-sum identities for bipartite
-   subgraphs `G ≤ completeBipartiteGraph V W`, symmetry
-   `zarankiewicz m n s t = zarankiewicz n m t s`, and the star-counting bound
+1. **Bipartite handshaking, symmetry, monotonicity, and star counting**: degree-sum identities for
+   bipartite subgraphs `G ≤ completeBipartiteGraph V W`, symmetry
+   `zarankiewicz m n s t = zarankiewicz n m t s`, part-size monotonicity
+   `zarankiewicz_mono`, `zarankiewicz_mono_left`, `zarankiewicz_mono_right` for `1 ≤ s`, `1 ≤ t`,
+   and the star-counting bound
    `∑ w : W, (G.degree (Sum.inr w)).choose s ≤ (t - 1) * (Fintype.card V).choose s` for
    $K_{s, t}$-free bipartite graphs.
 2. **General asymmetric Kővári–Sós–Turán bounds**: for all `1 ≤ s`, `1 ≤ t` and every
@@ -37,7 +39,9 @@ and Sidon subsets of finite product sets and sumsets:
 
 ## Main declarations
 
-- `SimpleGraph.completeBipartiteGraphSwapIso`, `SimpleGraph.zarankiewicz_comm`
+- `SimpleGraph.completeBipartiteGraphSwapIso`, `SimpleGraph.zarankiewicz_comm`,
+  `SimpleGraph.zarankiewicz_mono`, `SimpleGraph.zarankiewicz_mono_left`,
+  `SimpleGraph.zarankiewicz_mono_right`
 - `SimpleGraph.isBipartiteWith_of_le_completeBipartiteGraph`,
   `SimpleGraph.sum_degree_inl_eq_card_edgeFinset`, `SimpleGraph.sum_degree_inr_eq_card_edgeFinset`
 - `SimpleGraph.sum_choose_degree_inr_le_of_free_completeBipartiteGraph`,
@@ -50,7 +54,8 @@ and Sidon subsets of finite product sets and sumsets:
   `SimpleGraph.card_edgeFinset_le_mul_sqrt_add_of_free_completeBipartiteGraph_two_two`,
   `SimpleGraph.card_edgeFinset_le_mul_sqrt_add_of_free_cycleGraph_four`,
   `SimpleGraph.zarankiewicz_two_two_le`, `SimpleGraph.zarankiewicz_two_two_le_swap`
-- `SimpleGraph.zarankiewicz_one_one`, `SimpleGraph.zarankiewicz_two_two_two_two`,
+- `SimpleGraph.zarankiewicz_one_one`, `SimpleGraph.exists_inl_inr_of_isCompleteBetween`,
+  `SimpleGraph.exists_rect_of_k22_isContained`, `SimpleGraph.zarankiewicz_two_two_two_two`,
   `SimpleGraph.zarankiewicz_three_three_two_two`
 - `Finset.IsRectFree`, `Finset.isRectFree_def`, `Finset.isRectFree_iff`,
   `Finset.IsRectFree.instDecidable`, `Finset.IsRectFree.mono`, `Finset.isRectFree_empty`,
@@ -74,9 +79,11 @@ and Sidon subsets of finite product sets and sumsets:
 - T. Kővári, V. T. Sós, and P. Turán, *On a problem of K. Zarankiewicz*, Colloq. Math. **3**
   (1954), 50–57.
 - Y. Zhao, *Graph Theory and Additive Combinatorics*, Cambridge University Press (2023), §1.4.
+* Isabel McGuigan, Katherine Pan, *Bipartite and Euclidean Gallai-Ramsey Theory*,
+  arXiv:2410.07634 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -87,7 +94,7 @@ namespace SimpleGraph
 section BipartiteHandshaking
 
 /-- Explicit graph isomorphism swapping the two vertex parts of a complete bipartite graph. -/
-def completeBipartiteGraphSwapIso (V W : Type*) :
+@[expose] def completeBipartiteGraphSwapIso (V W : Type*) :
     completeBipartiteGraph V W ≃g completeBipartiteGraph W V where
   toEquiv := Equiv.sumComm V W
   map_rel_iff' {x y} := by
@@ -129,6 +136,71 @@ private lemma zarankiewicz_le_comm (m n s t : ℕ) :
 theorem zarankiewicz_comm (m n s t : ℕ) :
     zarankiewicz m n s t = zarankiewicz n m t s :=
   le_antisymm (zarankiewicz_le_comm m n s t) (zarankiewicz_le_comm n m t s)
+
+/-- Monotonicity of `zarankiewicz m n s t` in the part sizes `m` and `n` whenever `1 ≤ s` and
+`1 ≤ t`. (The assumption `1 ≤ s` and `1 ≤ t` is necessary: `K_{0, 3}` has no edges, so
+`zarankiewicz 1 1 0 3 = 1` whereas `zarankiewicz 2 2 0 3 = 0`.) -/
+theorem zarankiewicz_mono {m₁ m₂ n₁ n₂ s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ t)
+    (hm : m₁ ≤ m₂) (hn : n₁ ≤ n₂) :
+    zarankiewicz m₁ n₁ s t ≤ zarankiewicz m₂ n₂ s t := by
+  classical
+  rw [zarankiewicz_le_iff (Fintype.card_fin m₁) (Fintype.card_fin n₁)
+    (Fintype.card_fin s) (Fintype.card_fin t)]
+  intro G _ hG hfree
+  let f : Fin m₁ ⊕ Fin n₁ ↪ Fin m₂ ⊕ Fin n₂ :=
+    Function.Embedding.sumMap (Fin.castLEEmb hm) (Fin.castLEEmb hn)
+  let G' : SimpleGraph (Fin m₂ ⊕ Fin n₂) := G.map f
+  have hG' : G' ≤ completeBipartiteGraph (Fin m₂) (Fin n₂) := by
+    intro x y hxy
+    rcases hxy with ⟨_, a, b, hab, rfl, rfl⟩
+    have hcomp := hG hab
+    cases a <;> cases b <;> simp [f, completeBipartiteGraph_adj] at hcomp ⊢
+  have hfree' : (completeBipartiteGraph (Fin s) (Fin t)).Free G' := by
+    rintro ⟨c⟩
+    have himg : ∀ x : Fin s ⊕ Fin t, ∃ u : Fin m₁ ⊕ Fin n₁, f u = c x := by
+      intro x
+      cases x with
+      | inl i =>
+        have hadj : (completeBipartiteGraph (Fin s) (Fin t)).Adj (.inl i) (.inr ⟨0, ht⟩) := by
+          simp [completeBipartiteGraph_adj]
+        obtain ⟨_, u, _, _, hu, _⟩ := c.toHom.map_adj hadj
+        exact ⟨u, hu⟩
+      | inr j =>
+        have hadj : (completeBipartiteGraph (Fin s) (Fin t)).Adj (.inr j) (.inl ⟨0, hs⟩) := by
+          simp [completeBipartiteGraph_adj]
+        obtain ⟨_, u, _, _, hu, _⟩ := c.toHom.map_adj hadj
+        exact ⟨u, hu⟩
+    choose g hg using himg
+    exact hfree ⟨{
+      toHom := {
+        toFun := g
+        map_rel' := fun {x y} hadj ↦ by
+          obtain ⟨_, u, v, huv, hu, hv⟩ := c.toHom.map_adj hadj
+          rw [← f.injective (hu.trans (hg x).symm), ← f.injective (hv.trans (hg y).symm)]
+          exact huv }
+      injective' := fun x y hxy ↦ c.injective (by
+        change c x = c y
+        change g x = g y at hxy
+        rw [← hg x, ← hg y, hxy]) }⟩
+  have hle := (zarankiewicz_le_iff (Fintype.card_fin m₂) (Fintype.card_fin n₂)
+    (Fintype.card_fin s) (Fintype.card_fin t) (zarankiewicz m₂ n₂ s t)).mp le_rfl hG' hfree'
+  have hcard : #G.edgeFinset = #G'.edgeFinset := by
+    simp [G']
+  omega
+
+/-- Monotonicity of `zarankiewicz` in the left part size for positive forbidden part sizes
+`1 ≤ s` and `1 ≤ t`. -/
+theorem zarankiewicz_mono_left {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) {s t : ℕ}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) :
+    zarankiewicz m₁ n s t ≤ zarankiewicz m₂ n s t :=
+  zarankiewicz_mono hs ht hm le_rfl
+
+/-- Monotonicity of `zarankiewicz` in the right part size for positive forbidden part sizes
+`1 ≤ s` and `1 ≤ t`. -/
+theorem zarankiewicz_mono_right (m : ℕ) {n₁ n₂ : ℕ} (hn : n₁ ≤ n₂) {s t : ℕ}
+    (hs : 1 ≤ s) (ht : 1 ≤ t) :
+    zarankiewicz m n₁ s t ≤ zarankiewicz m n₂ s t :=
+  zarankiewicz_mono hs ht le_rfl hn
 
 /-- Any subgraph of `completeBipartiteGraph V W` is bipartite with parts `Set.range Sum.inl` and
 `Set.range Sum.inr`. -/
@@ -603,7 +675,9 @@ theorem zarankiewicz_one_one (m n : ℕ) : zarankiewicz m n 1 1 = 0 := by
   have hstar := sum_choose_degree_inr_le_of_free_completeBipartiteGraph hG hfree
   simpa [sum_degree_inr_eq_card_edgeFinset hG] using hstar
 
-private lemma exists_inl_inr_of_isCompleteBetween {V W : Type*} {G : SimpleGraph (V ⊕ W)}
+/-- In any bipartite graph `G ≤ completeBipartiteGraph V W`, two nonempty completely joined
+subsets `L, R` must lie in opposite vertex parts `V` and `W`. -/
+theorem exists_inl_inr_of_isCompleteBetween {V W : Type*} {G : SimpleGraph (V ⊕ W)}
     (hG : G ≤ completeBipartiteGraph V W) {L R : Finset (V ⊕ W)}
     (hL : L.Nonempty) (hR : R.Nonempty) (hcomp : G.IsCompleteBetween L R) :
     (∀ x ∈ L, ∃ v : V, x = Sum.inl v) ∧ (∀ y ∈ R, ∃ w : W, y = Sum.inr w) ∨
@@ -644,7 +718,9 @@ private lemma exists_inl_inr_of_isCompleteBetween {V W : Type*} {G : SimpleGraph
     | inl v => simp [completeBipartiteGraph_adj] at hadj
     | inr w => exact ⟨w, rfl⟩
 
-private lemma exists_rect_of_k22_isContained {V W : Type*} {G : SimpleGraph (V ⊕ W)}
+/-- Any copy of `K_{2, 2}` inside a bipartite graph `G ≤ completeBipartiteGraph V W` yields
+distinct vertices `v₁ ≠ v₂` in `V` and `w₁ ≠ w₂` in `W` forming a complete `2 × 2` rectangle. -/
+theorem exists_rect_of_k22_isContained {V W : Type*} {G : SimpleGraph (V ⊕ W)}
     (hG : G ≤ completeBipartiteGraph V W)
     (hcont : completeBipartiteGraph (Fin 2) (Fin 2) ⊑ G) :
     ∃ (v₁ v₂ : V) (w₁ w₂ : W), v₁ ≠ v₂ ∧ w₁ ≠ w₂ ∧
@@ -765,7 +841,7 @@ variable {α β : Type*}
 
 /-- A finite subset `E : Finset (α × β)` is *rectangle-free* if it contains no axis-aligned
 $2 \times 2$ rectangle `{(b₁, c₁), (b₁, c₂), (b₂, c₁), (b₂, c₂)}` with `b₁ ≠ b₂` and `c₁ ≠ c₂`. -/
-def IsRectFree (E : Finset (α × β)) : Prop :=
+@[expose] def IsRectFree (E : Finset (α × β)) : Prop :=
   ∀ ⦃b₁ b₂ : α⦄ ⦃c₁ c₂ : β⦄, b₁ ≠ b₂ → c₁ ≠ c₂ →
     (b₁, c₁) ∈ E → (b₁, c₂) ∈ E → (b₂, c₁) ∈ E → (b₂, c₂) ∉ E
 
@@ -785,8 +861,8 @@ theorem isRectFree_iff {E : Finset (α × β)} :
   Iff.rfl
 
 /-- Decidability of `Finset.IsRectFree` when both coordinates have decidable equality. -/
-instance IsRectFree.instDecidable [DecidableEq α] [DecidableEq β] (E : Finset (α × β)) :
-    Decidable E.IsRectFree :=
+instance IsRectFree.instDecidable [DecidableEq α] [DecidableEq β]
+    (E : Finset (α × β)) : Decidable E.IsRectFree :=
   decidable_of_iff
     (∀ p ∈ E, ∀ q ∈ E, p.1 ≠ q.1 → p.2 ≠ q.2 → (p.1, q.2) ∈ E → (q.1, p.2) ∉ E)
     ⟨fun h b₁ b₂ c₁ c₂ hb hc h11 h12 h21 h22 ↦
@@ -824,12 +900,12 @@ theorem IsRectFree.swap {E : Finset (α × β)} (hE : E.IsRectFree) :
 
 /-- The canonical bipartite incidence graph on `↥B ⊕ ↥C` associated with a finite relation
 `E : Finset (α × β)`, with an edge between `Sum.inl b` and `Sum.inr c` iff `(b.1, c.1) ∈ E`. -/
-def bipartiteGraph (E : Finset (α × β)) (B : Finset α) (C : Finset β) :
+@[expose] def bipartiteGraph (E : Finset (α × β)) (B : Finset α) (C : Finset β) :
     SimpleGraph (↥B ⊕ ↥C) where
   Adj x y :=
     match x, y with
-    | .inl b, .inr c => (b.1, c.1) ∈ E
-    | .inr c, .inl b => (b.1, c.1) ∈ E
+    | .inl b, .inr c => (b.val, c.val) ∈ E
+    | .inr c, .inl b => (b.val, c.val) ∈ E
     | _, _ => False
   symm := ⟨by rintro (b | c) (b' | c') h <;> exact h⟩
   loopless := ⟨by rintro (b | c) h <;> exact h⟩
@@ -839,8 +915,8 @@ theorem bipartiteGraph_def (E : Finset (α × β)) (B : Finset α) (C : Finset �
     E.bipartiteGraph B C = {
       Adj x y :=
         match x, y with
-        | .inl b, .inr c => (b.1, c.1) ∈ E
-        | .inr c, .inl b => (b.1, c.1) ∈ E
+        | .inl b, .inr c => (b.val, c.val) ∈ E
+        | .inr c, .inl b => (b.val, c.val) ∈ E
         | _, _ => False
       symm := ⟨by rintro (b | c) (b' | c') h <;> exact h⟩
       loopless := ⟨by rintro (b | c) h <;> exact h⟩
@@ -850,13 +926,13 @@ theorem bipartiteGraph_def (E : Finset (α × β)) (B : Finset α) (C : Finset �
 @[simp, grind =]
 theorem bipartiteGraph_adj_inl_inr (E : Finset (α × β)) (B : Finset α) (C : Finset β)
     (b : ↥B) (c : ↥C) :
-    (E.bipartiteGraph B C).Adj (Sum.inl b) (Sum.inr c) ↔ (b.1, c.1) ∈ E :=
+    (E.bipartiteGraph B C).Adj (Sum.inl b) (Sum.inr c) ↔ (b.val, c.val) ∈ E :=
   Iff.rfl
 
 @[simp, grind =]
 theorem bipartiteGraph_adj_inr_inl (E : Finset (α × β)) (B : Finset α) (C : Finset β)
     (c : ↥C) (b : ↥B) :
-    (E.bipartiteGraph B C).Adj (Sum.inr c) (Sum.inl b) ↔ (b.1, c.1) ∈ E :=
+    (E.bipartiteGraph B C).Adj (Sum.inr c) (Sum.inl b) ↔ (b.val, c.val) ∈ E :=
   Iff.rfl
 
 @[simp]
@@ -886,21 +962,21 @@ theorem card_edgeFinset_bipartiteGraph {B : Finset α} {C : Finset β} {E : Fins
   have hle := bipartiteGraph_le_completeBipartiteGraph E B C
   rw [← SimpleGraph.sum_degree_inl_eq_card_edgeFinset hle]
   have hdeg : ∀ b : ↥B,
-      (E.bipartiteGraph B C).degree (Sum.inl b) = #(C.filter fun c ↦ (b.1, c) ∈ E) := by
+      (E.bipartiteGraph B C).degree (Sum.inl b) = #(C.filter fun c ↦ (b.val, c) ∈ E) := by
     intro b
     rw [← SimpleGraph.card_neighborFinset_eq_degree]
     have hnb :
         (E.bipartiteGraph B C).neighborFinset (Sum.inl b) =
-          (C.attach.filter fun c : ↥C ↦ (b.1, c.1) ∈ E).map ⟨Sum.inr, Sum.inr_injective⟩ := by
+          (C.attach.filter fun c : ↥C ↦ (b.val, c.val) ∈ E).map ⟨Sum.inr, Sum.inr_injective⟩ := by
       ext x
       cases x with
       | inl b' => simp
       | inr c => simp
     rw [hnb, Finset.card_map]
-    refine Finset.card_bij (fun c _ ↦ c.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun c _ ↦ c.val) ?_ ?_ ?_
     · intro c hc
       simp only [mem_filter, mem_attach, true_and] at hc
-      exact mem_filter.mpr ⟨c.2, hc⟩
+      exact mem_filter.mpr ⟨c.property, hc⟩
     · intro c₁ _ c₂ _ h
       exact Subtype.ext h
     · intro c hc
@@ -908,7 +984,7 @@ theorem card_edgeFinset_bipartiteGraph {B : Finset α} {C : Finset β} {E : Fins
       exact ⟨⟨c, hc.1⟩, mem_filter.mpr ⟨mem_attach _ _, hc.2⟩, rfl⟩
   simp_rw [hdeg]
   have hsum :
-      ∑ b : ↥B, #(C.filter fun c ↦ (b.1, c) ∈ E) = #((B ×ˢ C).filter fun p ↦ p ∈ E) := by
+      ∑ b : ↥B, #(C.filter fun c ↦ (b.val, c) ∈ E) = #((B ×ˢ C).filter fun p ↦ p ∈ E) := by
     rw [Finset.univ_eq_attach, Finset.sum_attach B (fun b ↦ #(C.filter fun c ↦ (b, c) ∈ E))]
     simp_rw [Finset.card_filter]
     rw [Finset.sum_product]
@@ -1004,13 +1080,13 @@ private lemma exists_rectFree_of_isMulSidon_of_subset_mul {B C A' : Finset M}
     (hA' : (A' : Set M).IsMulSidon) (hsub : A' ⊆ B * C) :
     ∃ E : Finset (M × M), E ⊆ B ×ˢ C ∧ E.IsRectFree ∧ #E = #A' := by
   classical
-  have hrep : ∀ a : ↥A', ∃ p : M × M, p ∈ B ×ˢ C ∧ p.1 * p.2 = a.1 := by
+  have hrep : ∀ a : ↥A', ∃ p : M × M, p ∈ B ×ˢ C ∧ p.1 * p.2 = a.val := by
     intro a
-    rcases mem_mul.mp (hsub a.2) with ⟨b, hb, c, hc, hbc⟩
+    rcases mem_mul.mp (hsub a.property) with ⟨b, hb, c, hc, hbc⟩
     exact ⟨(b, c), mem_product.mpr ⟨hb, hc⟩, hbc⟩
   let f : ↥A' → M × M := fun a ↦ Classical.choose (hrep a)
   have hf_mem : ∀ a : ↥A', f a ∈ B ×ˢ C := fun a ↦ (Classical.choose_spec (hrep a)).1
-  have hf_mul : ∀ a : ↥A', (f a).1 * (f a).2 = a.1 := fun a ↦ (Classical.choose_spec (hrep a)).2
+  have hf_mul : ∀ a : ↥A', (f a).1 * (f a).2 = a.val := fun a ↦ (Classical.choose_spec (hrep a)).2
   have hf_inj : Function.Injective f := by
     intro a₁ a₂ h
     apply Subtype.ext
@@ -1026,14 +1102,14 @@ private lemma exists_rectFree_of_isMulSidon_of_subset_mul {B C A' : Finset M}
     rcases mem_map.mp h21 with ⟨a₂₁, _, ha₂₁⟩
     rcases mem_map.mp h22 with ⟨a₂₂, _, ha₂₂⟩
     simp only [Function.Embedding.coeFn_mk] at ha₁₁ ha₁₂ ha₂₁ ha₂₂
-    have hm₁₁ : b₁ * c₁ = a₁₁.1 := by simpa [ha₁₁] using hf_mul a₁₁
-    have hm₁₂ : b₁ * c₂ = a₁₂.1 := by simpa [ha₁₂] using hf_mul a₁₂
-    have hm₂₁ : b₂ * c₁ = a₂₁.1 := by simpa [ha₂₁] using hf_mul a₂₁
-    have hm₂₂ : b₂ * c₂ = a₂₂.1 := by simpa [ha₂₂] using hf_mul a₂₂
-    have heq : a₁₁.1 * a₂₂.1 = a₁₂.1 * a₂₁.1 := by
+    have hm₁₁ : b₁ * c₁ = a₁₁.val := by simpa [ha₁₁] using hf_mul a₁₁
+    have hm₁₂ : b₁ * c₂ = a₁₂.val := by simpa [ha₁₂] using hf_mul a₁₂
+    have hm₂₁ : b₂ * c₁ = a₂₁.val := by simpa [ha₂₁] using hf_mul a₂₁
+    have hm₂₂ : b₂ * c₂ = a₂₂.val := by simpa [ha₂₂] using hf_mul a₂₂
+    have heq : a₁₁.val * a₂₂.val = a₁₂.val * a₂₁.val := by
       rw [← hm₁₁, ← hm₂₂, ← hm₁₂, ← hm₂₁]
       ac_rfl
-    rcases hA' a₁₁.2 a₂₂.2 a₁₂.2 a₂₁.2 heq with ⟨h1, _⟩ | ⟨h1, _⟩
+    rcases hA' a₁₁.property a₂₂.property a₁₂.property a₂₁.property heq with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact hc (mul_left_cancel (hm₁₁.trans (h1.trans hm₁₂.symm)))
     · exact hb (mul_right_cancel (hm₁₁.trans (h1.trans hm₂₁.symm)))
   · simp [E]

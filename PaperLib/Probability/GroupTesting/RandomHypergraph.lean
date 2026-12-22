@@ -42,6 +42,11 @@ bounds, and averaged dense lower bounds, using only standard Lean axioms:
    `ProbabilityTheory.tendsto_sparse_randomHypergraph_bad_event_bound`,
    `ProbabilityTheory.tendsto_sparse_randomHypergraph_bad_event_prob_of_ratio_tendsto`,
    `ProbabilityTheory.exists_randomUniformHypergraph_witness`.
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,8 +84,8 @@ private lemma card_subtype_card_eq (n d : ℕ) :
     Fintype.card {e : Finset (Fin n) // e.card = d} = Nat.choose n d := by
   let eqv : {e : Finset (Fin n) // e.card = d} ≃
       ↥(Finset.powersetCard d (Finset.univ : Finset (Fin n))) :=
-    ⟨fun u ↦ ⟨u.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.2⟩⟩,
-     fun u ↦ ⟨u.1, (Finset.mem_powersetCard.mp u.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun u ↦ ⟨u.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.property⟩⟩,
+     fun u ↦ ⟨u.val, (Finset.mem_powersetCard.mp u.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr eqv, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
     Fintype.card_fin]
 
@@ -102,9 +107,9 @@ private lemma randomUniformHypergraphPMF_apply_of_subset (n d : ℕ) (r : ℝ)
     (hE : E ⊆ Finset.powersetCard d Finset.univ) :
     randomUniformHypergraphPMF n d r hr0 hr1 E =
       indepInfectionPMF (fun _ : {e : Finset (Fin n) // e.card = d} ↦ r) (fun _ ↦ ⟨hr0, hr1⟩)
-        (Finset.univ.filter (fun u : {e : Finset (Fin n) // e.card = d} ↦ u.1 ∈ E)) := by
+        (Finset.univ.filter (fun u : {e : Finset (Fin n) // e.card = d} ↦ u.val ∈ E)) := by
   let U := {e : Finset (Fin n) // e.card = d}
-  let A₀ : Finset U := Finset.univ.filter (fun u : U ↦ u.1 ∈ E)
+  let A₀ : Finset U := Finset.univ.filter (fun u : U ↦ u.val ∈ E)
   have hf_inj : Function.Injective (fun A : Finset U ↦ A.image Subtype.val) :=
     Finset.image_injective Subtype.val_injective
   have hfA₀ : A₀.image Subtype.val = E := by
@@ -134,7 +139,7 @@ lemma randomUniformHypergraphPMF_apply_of_not_subset (n d : ℕ) (r : ℝ)
   refine Finset.sum_eq_zero fun A _ ↦ ?_
   have hne : E ≠ A.image Subtype.val := fun h ↦ hE fun e he ↦ by
     rcases Finset.mem_image.mp (h ▸ he) with ⟨u, _, rfl⟩
-    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.2⟩
+    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.property⟩
   split_ifs with h
   · exact absurd h hne
   · rfl
@@ -146,7 +151,7 @@ lemma randomUniformHypergraphPMF_toReal_of_subset (n d : ℕ) (r : ℝ)
     (randomUniformHypergraphPMF n d r hr0 hr1 E).toReal =
       r ^ E.card * (1 - r) ^ (Nat.choose n d - E.card) := by
   let U := {e : Finset (Fin n) // e.card = d}
-  let A₀ : Finset U := Finset.univ.filter (fun u : U ↦ u.1 ∈ E)
+  let A₀ : Finset U := Finset.univ.filter (fun u : U ↦ u.val ∈ E)
   have hA₀_img : A₀.image Subtype.val = E := by
     ext e; simp only [A₀, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨_, hu, he⟩ ↦ he ▸ hu,
@@ -221,7 +226,7 @@ theorem expected_card_randomUniformHypergraph (n d : ℕ) (r : ℝ)
       E ∉ Finset.univ.image f →
         (randomUniformHypergraphPMF n d r hr0 hr1 E).toReal * (E.card : ℝ) = 0 := fun E _ hE ↦ by
     have hnot : ¬ E ⊆ Finset.powersetCard d Finset.univ := fun hsub ↦ hE <|
-      Finset.mem_image.mpr ⟨Finset.univ.filter (fun u : U ↦ u.1 ∈ E), Finset.mem_univ _, by
+      Finset.mem_image.mpr ⟨Finset.univ.filter (fun u : U ↦ u.val ∈ E), Finset.mem_univ _, by
         ext e; simp only [f, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨_, hu, he⟩ ↦ he ▸ hu,
           fun he ↦ ⟨⟨e, (Finset.mem_powersetCard.mp (hsub he)).2⟩, he, rfl⟩⟩⟩
@@ -234,8 +239,8 @@ theorem expected_card_randomUniformHypergraph (n d : ℕ) (r : ℝ)
         (p A).toReal * (A.card : ℝ) := fun A ↦ by
     have hsub : f A ⊆ Finset.powersetCard d Finset.univ := fun e he ↦ by
       rcases Finset.mem_image.mp he with ⟨u, _, rfl⟩
-      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.2⟩
-    have hA_filt : Finset.univ.filter (fun u : U ↦ u.1 ∈ f A) = A := by
+      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.property⟩
+    have hA_filt : Finset.univ.filter (fun u : U ↦ u.val ∈ f A) = A := by
       ext u; simp only [f, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       exact ⟨fun ⟨_, hv, he⟩ ↦ Subtype.ext he ▸ hv, fun hu ↦ ⟨u, hu, rfl⟩⟩
     rw [randomUniformHypergraphPMF_apply_of_subset n d r hr0 hr1 hsub, hA_filt,
@@ -368,7 +373,7 @@ theorem randomUniformHypergraph_disjoint_avoid_prob {n d : ℕ} {r : ℝ}
   classical
   let U := {e : Finset (Fin n) // e.card = d}
   let f : Finset U → Finset (Finset (Fin n)) := fun A ↦ A.image Subtype.val
-  let G : ι → Finset U := fun i ↦ Finset.univ.filter (fun u : U ↦ u.1 ∈ F i)
+  let G : ι → Finset U := fun i ↦ Finset.univ.filter (fun u : U ↦ u.val ∈ F i)
   have hG_img : ∀ i, (G i).image Subtype.val = F i := fun i ↦ by
     ext e; simp only [G, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨_, hu, he⟩ ↦ he ▸ hu,
@@ -389,7 +394,7 @@ theorem randomUniformHypergraph_disjoint_avoid_prob {n d : ℕ} {r : ℝ}
         (if ∀ i, ¬ F i ⊆ E then (randomUniformHypergraphPMF n d r hr0 hr1 E).toReal else 0) =
           0 := fun E _ hE ↦ by
     have hnot : ¬ E ⊆ Finset.powersetCard d Finset.univ := fun hsub ↦ hE <|
-      Finset.mem_image.mpr ⟨Finset.univ.filter (fun u : U ↦ u.1 ∈ E), Finset.mem_univ _, by
+      Finset.mem_image.mpr ⟨Finset.univ.filter (fun u : U ↦ u.val ∈ E), Finset.mem_univ _, by
         ext e; simp only [f, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨_, hu, he⟩ ↦ he ▸ hu,
           fun he ↦ ⟨⟨e, (Finset.mem_powersetCard.mp (hsub he)).2⟩, he, rfl⟩⟩⟩
@@ -403,8 +408,8 @@ theorem randomUniformHypergraph_disjoint_avoid_prob {n d : ℕ} {r : ℝ}
           ∏ u ∈ (Finset.univ : Finset U), if u ∈ A then r else 1 - r else 0 := fun A ↦ by
     have hsub : f A ⊆ Finset.powersetCard d Finset.univ := fun e he ↦ by
       rcases Finset.mem_image.mp he with ⟨u, _, rfl⟩
-      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.2⟩
-    have hA_filt : Finset.univ.filter (fun u : U ↦ u.1 ∈ f A) = A := by
+      exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, u.property⟩
+    have hA_filt : Finset.univ.filter (fun u : U ↦ u.val ∈ f A) = A := by
       ext u; simp only [f, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
       exact ⟨fun ⟨_, hv, he⟩ ↦ Subtype.ext he ▸ hv, fun hu ↦ ⟨u, hu, rfl⟩⟩
     have hp_eq : (randomUniformHypergraphPMF n d r hr0 hr1 (f A)).toReal =
@@ -750,10 +755,10 @@ theorem dense_randomHypergraph_exists_clique_prob {n d : ℕ} {r : ℝ}
   let k : ℕ := n / (d + 1)
   have hkn : k * (d + 1) ≤ n := Nat.div_mul_le_self n (d + 1)
   let S : Fin k → Finset (Fin n) := fun i ↦ Finset.univ.map
-    ⟨fun j : Fin (d + 1) ↦ ⟨i.1 * (d + 1) + j.1, by
-      calc i.1 * (d + 1) + j.1 < i.1 * (d + 1) + (d + 1) := by omega
-        _ = (i.1 + 1) * (d + 1) := by ring
-        _ ≤ k * (d + 1) := Nat.mul_le_mul_right _ i.2
+    ⟨fun j : Fin (d + 1) ↦ ⟨i.val * (d + 1) + j.val, by
+      calc i.val * (d + 1) + j.val < i.val * (d + 1) + (d + 1) := by omega
+        _ = (i.val + 1) * (d + 1) := by ring
+        _ ≤ k * (d + 1) := Nat.mul_le_mul_right _ i.isLt
         _ ≤ n := hkn⟩,
      fun _ _ h ↦ Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)⟩
   have hS_card : ∀ i : Fin k, (S i).card = d + 1 := fun i ↦ by simp [S]
@@ -761,16 +766,16 @@ theorem dense_randomHypergraph_exists_clique_prob {n d : ℕ} {r : ℝ}
     rw [Finset.disjoint_left]; intro v hvi hvj
     simp only [S, Finset.mem_map, Finset.mem_univ, true_and] at hvi hvj
     rcases hvi with ⟨a, ha⟩; rcases hvj with ⟨b, hb⟩
-    have hval : i.1 * (d + 1) + a.1 = j.1 * (d + 1) + b.1 :=
+    have hval : i.val * (d + 1) + a.val = j.val * (d + 1) + b.val :=
       congrArg Fin.val (ha.trans hb.symm)
     rcases lt_or_gt_of_ne (fun h ↦ hij (Fin.ext h)) with hlt | hgt
-    · have ha' : a.1 < d + 1 := a.2
-      have h1 : i.1 * (d + 1) + (d + 1) = (i.1 + 1) * (d + 1) := by ring
-      have h2 : (i.1 + 1) * (d + 1) ≤ j.1 * (d + 1) := Nat.mul_le_mul_right _ hlt
+    · have ha' : a.val < d + 1 := a.isLt
+      have h1 : i.val * (d + 1) + (d + 1) = (i.val + 1) * (d + 1) := by ring
+      have h2 : (i.val + 1) * (d + 1) ≤ j.val * (d + 1) := Nat.mul_le_mul_right _ hlt
       omega
-    · have hb' : b.1 < d + 1 := b.2
-      have h1 : j.1 * (d + 1) + (d + 1) = (j.1 + 1) * (d + 1) := by ring
-      have h2 : (j.1 + 1) * (d + 1) ≤ i.1 * (d + 1) := Nat.mul_le_mul_right _ hgt
+    · have hb' : b.val < d + 1 := b.isLt
+      have h1 : j.val * (d + 1) + (d + 1) = (j.val + 1) * (d + 1) := by ring
+      have h2 : (j.val + 1) * (d + 1) ≤ i.val * (d + 1) := Nat.mul_le_mul_right _ hgt
       omega
   let F : Fin k → Finset (Finset (Fin n)) := fun i ↦ Finset.powersetCard d (S i)
   have hF_card : ∀ i : Fin k, (F i).card = d + 1 := fun i ↦ by

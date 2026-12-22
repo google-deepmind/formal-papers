@@ -51,6 +51,12 @@ sample energy identity.
   expansions, and Parseval sample energy identity.
 * `MeasureTheory.sincSampleFun_zero_bandLimited`, `MeasureTheory.sincSampleLp_ne_zero`:
   concrete non-vacuity witnesses.
+
+## References
+
+* Vikash K. Sahu, Waseem Z. Lone, Amit K. Verma, *Special-Affine Wavelets: Multi-Resolution
+  Analysis and Function Approximation in L^2(R)*, arXiv:2510.09612 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -460,7 +466,7 @@ private theorem orthogonal_span_range_sincSampleSubspace {Ω : ℝ} (hΩ : 0 < �
   set fHat : Lp ℂ 2 (volume : Measure ℝ) := Lp.bochnerPlancherelEquiv ℝ ℂ (f : Lp ℂ 2 volume)
   have hnegΩ : -Ω < Ω := by linarith
   have hlen : Ω - -Ω = 2 * Ω := by ring
-  have hcoeff : ∀ k : ℤ, fourierCoeffOn hnegΩ (fHat : ℝ → ℂ) k = 0 := fun k ↦ by
+  have hcoeff : ∀ k : ℤ, AddCircle.fourierCoeffOn hnegΩ (fHat : ℝ → ℂ) k = 0 := fun k ↦ by
     have horth : ⟪sincSampleLp Ω hΩ (-k), (f : Lp ℂ 2 volume)⟫_ℂ = 0 := by
       have hmem : sincSampleSubspace Ω hΩ (-k) ∈
           Submodule.span ℂ (Set.range (sincSampleSubspace Ω hΩ)) :=
@@ -471,14 +477,15 @@ private theorem orthogonal_span_range_sincSampleSubspace {Ω : ℝ} (hΩ : 0 < �
         (∫ ξ : ℝ,
           ⟪(Lp.bochnerPlancherelEquiv ℝ ℂ (sincSampleLp Ω hΩ (-k))) ξ, fHat ξ⟫_ℂ) =
         (((Real.sqrt (2 * Ω))⁻¹ : ℝ) : ℂ) *
-          ∫ ξ in Icc (-Ω) Ω, fourier (-k) (ξ : AddCircle (Ω - -Ω)) • fHat ξ := by
+          ∫ ξ in Icc (-Ω) Ω, AddCircle.fourier (-k) (ξ : AddCircle (Ω - -Ω)) • fHat ξ := by
       rw [← integral_const_mul, ← integral_indicator measurableSet_Icc]
       refine integral_congr_ae ?_
       filter_upwards [coeFn_bochnerPlancherelEquiv_sincSampleLp hΩ (-k)] with ξ hξ
       rw [hξ]
       by_cases hmem : ξ ∈ Icc (-Ω) Ω
       · simp only [sincSampleSpectrum_apply, Set.indicator_of_mem hmem, RCLike.inner_apply,
-          map_mul, Complex.conj_ofReal, ← Complex.exp_conj, smul_eq_mul, fourier_coe_apply, hlen]
+          map_mul, Complex.conj_ofReal, ← Complex.exp_conj, smul_eq_mul,
+              AddCircle.fourier_coe_apply, hlen]
         have hconj_arg :
             (starRingEnd ℂ) (-(((ξ * (((-k : ℤ) : ℝ) * Real.pi / Ω) : ℝ) : ℂ) * Complex.I)) =
               2 * ↑Real.pi * Complex.I * ↑(-k) * ↑ξ / ↑(2 * Ω) := by
@@ -492,9 +499,10 @@ private theorem orthogonal_span_range_sincSampleSubspace {Ω : ℝ} (hΩ : 0 < �
     rw [hinner_eq, mul_eq_zero] at horth
     have hscale_ne : (((Real.sqrt (2 * Ω))⁻¹ : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (inv_ne_zero (Real.sqrt_pos.mpr (by positivity)).ne')
-    have hint0 : (∫ ξ in Icc (-Ω) Ω, fourier (-k) (ξ : AddCircle (Ω - -Ω)) • fHat ξ) = 0 :=
+    have hint0 : (∫ ξ in Icc (-Ω) Ω, AddCircle.fourier (-k) (ξ : AddCircle (Ω - -Ω)) • fHat ξ) =
+        0 :=
       horth.resolve_left hscale_ne
-    rw [fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le hnegΩ.le,
+    rw [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le hnegΩ.le,
       Measure.restrict_congr_set Ioc_ae_eq_Icc, hint0, smul_zero]
   have hzero_Ioc : (fHat : ℝ → ℂ) =ᵐ[volume.restrict (Ioc (-Ω) Ω)] 0 :=
     IntegrableOn.ae_eq_zero_of_forall_fourierCoeffOn_eq_zero hnegΩ
@@ -504,7 +512,7 @@ private theorem orthogonal_span_range_sincSampleSubspace {Ω : ℝ} (hΩ : 0 < �
   have hfHat_zero : fHat = 0 := by
     refine Lp.ext ?_
     have h1 := (ae_restrict_iff' measurableSet_Icc).mp hzero_Icc
-    have hf_out := Lp.isBandLimited_iff.mp (Lp.mem_bandLimitedSubspace.mp f.2)
+    have hf_out := Lp.isBandLimited_iff.mp (Lp.mem_bandLimitedSubspace.mp f.property)
     filter_upwards [h1, hf_out, Lp.coeFn_zero ℂ 2 (volume : Measure ℝ)] with ξ hξ_in hξ_out h0
     rw [h0]
     by_cases hmem : ξ ∈ Icc (-Ω) Ω

@@ -20,6 +20,7 @@ import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Map
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Conorm
@@ -104,21 +105,21 @@ noncomputable instance instFieldDescendedField (k : Type u) (K : Type v) [Field 
     [Algebra k K] (r n : ℕ) : Field (DescendedField k K r n) :=
   let S := descendedSubfield k K r n; let D := DescendedField k K r n
   let _ : Zero D := ⟨⟨0, S.zero_mem⟩⟩; let _ : One D := ⟨⟨1, S.one_mem⟩⟩
-  let _ : Add D := ⟨fun x y ↦ ⟨_, S.add_mem x.2 y.2⟩⟩
-  let _ : Mul D := ⟨fun x y ↦ ⟨_, S.mul_mem x.2 y.2⟩⟩
-  let _ : Neg D := ⟨fun x ↦ ⟨_, S.neg_mem x.2⟩⟩; let _ : Inv D := ⟨fun x ↦ ⟨_, S.inv_mem x.2⟩⟩
-  let _ : Sub D := ⟨fun x y ↦ ⟨_, S.sub_mem x.2 y.2⟩⟩
-  let _ : Div D := ⟨fun x y ↦ ⟨_, S.div_mem x.2 y.2⟩⟩
-  let _ : Pow D ℕ := ⟨fun x m ↦ ⟨_, S.pow_mem x.2 m⟩⟩
-  let _ : Pow D ℤ := ⟨fun x m ↦ ⟨_, S.zpow_mem x.2 m⟩⟩
+  let _ : Add D := ⟨fun x y ↦ ⟨_, S.add_mem x.mem y.mem⟩⟩
+  let _ : Mul D := ⟨fun x y ↦ ⟨_, S.mul_mem x.mem y.mem⟩⟩
+  let _ : Neg D := ⟨fun x ↦ ⟨_, S.neg_mem x.mem⟩⟩; let _ : Inv D := ⟨fun x ↦ ⟨_, S.inv_mem x.mem⟩⟩
+  let _ : Sub D := ⟨fun x y ↦ ⟨_, S.sub_mem x.mem y.mem⟩⟩
+  let _ : Div D := ⟨fun x y ↦ ⟨_, S.div_mem x.mem y.mem⟩⟩
+  let _ : Pow D ℕ := ⟨fun x m ↦ ⟨_, S.pow_mem x.mem m⟩⟩
+  let _ : Pow D ℤ := ⟨fun x m ↦ ⟨_, S.zpow_mem x.mem m⟩⟩
   let _ : NatCast D := ⟨fun m ↦ ⟨_, natCast_mem S m⟩⟩
   let _ : IntCast D := ⟨fun m ↦ ⟨_, intCast_mem S m⟩⟩
   let _ : NNRatCast D := ⟨fun q ↦ ⟨_, SubfieldClass.nnratCast_mem S q⟩⟩
   let _ : RatCast D := ⟨fun q ↦ ⟨_, SubfieldClass.ratCast_mem S q⟩⟩
-  let _ : SMul ℕ D := ⟨fun m x ↦ ⟨_, nsmul_mem x.2 m⟩⟩
-  let _ : SMul ℤ D := ⟨fun m x ↦ ⟨_, zsmul_mem x.2 m⟩⟩
-  let _ : SMul ℚ≥0 D := ⟨fun q x ↦ ⟨_, SubfieldClass.nnqsmul_mem S q x.2⟩⟩
-  let _ : SMul ℚ D := ⟨fun q x ↦ ⟨_, SubfieldClass.qsmul_mem S q x.2⟩⟩
+  let _ : SMul ℕ D := ⟨fun m x ↦ ⟨_, nsmul_mem x.mem m⟩⟩
+  let _ : SMul ℤ D := ⟨fun m x ↦ ⟨_, zsmul_mem x.mem m⟩⟩
+  let _ : SMul ℚ≥0 D := ⟨fun q x ↦ ⟨_, SubfieldClass.nnqsmul_mem S q x.mem⟩⟩
+  let _ : SMul ℚ D := ⟨fun q x ↦ ⟨_, SubfieldClass.qsmul_mem S q x.mem⟩⟩
   val_injective.field DescendedField.val rfl rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
@@ -332,8 +333,8 @@ theorem adjoin_dgen_eq_top (k : Type u) (K : Type v) [Field k] [Field K] [Algebr
       rintro x (⟨c, rfl⟩ | ⟨j, rfl⟩)
       · refine ⟨algebraMap k (DescendedField k K r (n + 1)) c, ?_, rfl⟩
         rw [IsScalarTower.algebraMap_apply k (DescendedField k K r n)]; exact E.algebraMap_mem _
-      · rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ j.2) with hlt | hlast
-        · exact ⟨algebraMap _ _ (dgen k K r n ⟨j.1, hlt⟩), E.algebraMap_mem _,
+      · rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ j.isLt) with hlt | hlast
+        · exact ⟨algebraMap _ _ (dgen k K r n ⟨j.val, hlt⟩), E.algebraMap_mem _,
             by simp [dgen_castSucc]⟩
         · exact ⟨_, IntermediateField.mem_adjoin_simple_self _ _,
             by simp [(Fin.ext hlast : j = Fin.last (n + 1))]⟩) :
@@ -351,14 +352,14 @@ private theorem mem_of_fullField_le_map {K : Type v} [Field K] {r n : ℕ}
     nth_rw 1 [fullField_def]; rw [IntermediateField.adjoin_le_iff]; rintro _ ⟨i, hi, rfl⟩
     exact ⟨gen K r n ⟨i, Nat.lt_succ_of_le (Set.mem_Iic.mp hi)⟩,
       (IntermediateField.mem_restrictScalars K).mpr (hgen _), coe_gen K r n _⟩ :
-    fullField K r n ≤ (S.restrictScalars K).map (fullField K r n).val) x.2)
+    fullField K r n ≤ (S.restrictScalars K).map (fullField K r n).val) x.property)
   (Subtype.ext hwx : w = x) ▸ hw
 
 /-- `fullField K r n` is the constant-field extension `DescendedField k K r n · K`. -/
 theorem constantCompositum_descendedField_eq_top (k : Type u) (K : Type v) [Field k] [Field K]
     [Algebra k K] (r n : ℕ) :
     TauCeti.constantCompositum (DescendedField k K r n) K (fullField K r n) = ⊤ :=
-  TauCeti.constantCompositum_eq_top_of_adjoin_eq_top _ _ _ (eq_top_iff.mpr fun x _ ↦
+  (TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top _ _ _).mpr (eq_top_iff.mpr fun x _ ↦
     mem_of_fullField_le_map _ x fun j ↦ IntermediateField.subset_adjoin K _ ⟨dgen k K r n j, rfl⟩)
 
 /-- When `k = K`, the descended tower agrees with the full tower via a `K`-algebra
@@ -370,7 +371,10 @@ noncomputable def descendedFieldSelfEquivFullField (K : Type u) [Field K] (r n :
     by simpa [Algebra.algebraMap_self] using algebraMap_base_mem_descendedSubfield K K r n c)
     x (gen_mem_descendedSubfield K K r n)⟩
   left_inv _ := DescendedField.ext rfl; right_inv _ := rfl; map_mul' := val_mul
-  map_add' := val_add; commutes' c := by rw [val_algebraMap_base, Algebra.algebraMap_self]; rfl
+  map_add' := val_add
+  map_smul' c x := by
+    rw [Algebra.smul_def, Algebra.smul_def, val_mul, val_algebraMap_base, Algebra.algebraMap_self]
+    rfl
 
 @[simp] theorem descendedFieldSelfEquivFullField_apply (K : Type u) [Field K] (r n : ℕ)
     (x : DescendedField K K r n) : descendedFieldSelfEquivFullField K r n x = x.val := by
@@ -662,7 +666,7 @@ theorem ramificationIdx_fullFieldInftyPlace_over_descended (k : Type u) {K : Typ
 `-(r ^ (n - j))`. -/
 theorem ord_descendedInftyPlace_dgen (k : Type u) {K : Type v} [Field k] [Field K] [Fintype K]
     [Algebra k K] {r : ℕ} (hr : Fintype.card K = r ^ 2) {n : ℕ} (j : Fin (n + 1)) :
-    (descendedInftyPlace k hr n).ord (dgen k K r n j) = -(r ^ (n - j.1) : ℤ) := by
+    (descendedInftyPlace k hr n).ord (dgen k K r n j) = -(r ^ (n - j.val) : ℤ) := by
   let _ := fullFieldBaseAlgebra k K r n; have _ := fullFieldBase_isScalarTower k K r n
   let _ := fullField_finiteDimensional_over_descendedField (K := K) k r n
   have _ := descendedField_isScalarTower_fullField k K r n
@@ -912,7 +916,7 @@ theorem trace_mem_riemannRochSpace_descended (k : Type u) {K : Type v} [Field k]
   rw [map_smul, TauCeti.trace_algebraMap_of_constantCompositum_eq_top
     (descendedField_isIntegrallyClosedIn k hr n)
     (constantCompositum_descendedField_eq_top k K r n), smul_eq_mul, mul_comm, ← Algebra.smul_def]
-  exact Submodule.smul_mem _ _ (b i).2
+  exact Submodule.smul_mem _ _ (b i).property
 
 /-- **Appendix A trace descent (surjectivity)**: every element `f ∈ L(μ P_∞)` is the field
 trace `Tr_{F_n / D_n}(g)` of some `g ∈ L(μ P'_∞)`. -/

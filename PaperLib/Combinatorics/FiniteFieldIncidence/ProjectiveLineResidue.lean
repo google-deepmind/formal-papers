@@ -104,7 +104,7 @@ theorem ncard_projectivization_of_finrank_two {F V : Type*} [Field F] [Finite F]
     · rintro ⟨Q, rfl⟩
       induction Q using Projectivization.ind with | h v hv =>
       simp only [f, Projectivization.map_mk, SetLike.mem_coe, Submodule.mk_mem_projectivization_iff]
-      exact v.2
+      exact v.property
     · intro hP
       induction P using Projectivization.ind with | h v hv =>
       rw [SetLike.mem_coe, Submodule.mk_mem_projectivization_iff] at hP
@@ -325,20 +325,20 @@ by `Fin 3 → K` and columns indexed by `S × K`, where `S ⊆ ℙ F (Fin 3 → 
 noncomputable def projIncidenceMatrix {R : Type*} [Semiring R] [DecidableEq K]
     (S : Set (ℙ F (Fin 3 → F))) : Matrix (Fin 3 → K) (S × K) R :=
   Matrix.of fun x pu ↦
-    if ∑ i : Fin 3, algebraMap F K (pu.1.1.rep i) * x i = pu.2 then 1 else 0
+    if ∑ i : Fin 3, algebraMap F K (pu.1.val.rep i) * x i = pu.2 then 1 else 0
 
 theorem projIncidenceMatrix_def {R : Type*} [Semiring R] [DecidableEq K]
     (S : Set (ℙ F (Fin 3 → F))) :
     projIncidenceMatrix (K := K) (R := R) S =
       Matrix.of fun x pu ↦
-        if ∑ i : Fin 3, algebraMap F K (pu.1.1.rep i) * x i = pu.2 then 1 else 0 :=
+        if ∑ i : Fin 3, algebraMap F K (pu.1.val.rep i) * x i = pu.2 then 1 else 0 :=
   rfl
 
 @[simp, grind =]
 theorem projIncidenceMatrix_apply {R : Type*} [Semiring R] [DecidableEq K]
     (S : Set (ℙ F (Fin 3 → F))) (x : Fin 3 → K) (pu : S × K) :
     projIncidenceMatrix (K := K) (R := R) S x pu =
-      if ∑ i : Fin 3, algebraMap F K (pu.1.1.rep i) * x i = pu.2 then 1 else 0 :=
+      if ∑ i : Fin 3, algebraMap F K (pu.1.val.rep i) * x i = pu.2 then 1 else 0 :=
   rfl
 
 /-- Gram matrix entry formula for the projective incidence matrix over an arbitrary semiring `R`:
@@ -354,12 +354,12 @@ theorem projIncidenceMatrix_mul_transpose_apply {R : Type*} [Fintype K] [Decidab
       ∑ u : K,
         projIncidenceMatrix (K := K) (R := R) S x (P, u) *
           (projIncidenceMatrix (K := K) (R := R) S)ᵀ (P, u) y =
-        if ∑ i : Fin 3, algebraMap F K (P.1.rep i) * (x i - y i) = 0 then (1 : R) else 0 := by
+        if ∑ i : Fin 3, algebraMap F K (P.val.rep i) * (x i - y i) = 0 then (1 : R) else 0 := by
     intro P
     simp only [Matrix.transpose_apply, projIncidenceMatrix_apply]
-    set sx : K := ∑ i : Fin 3, algebraMap F K (P.1.rep i) * x i
-    set sy : K := ∑ i : Fin 3, algebraMap F K (P.1.rep i) * y i
-    have hdiff : ∑ i : Fin 3, algebraMap F K (P.1.rep i) * (x i - y i) = sx - sy := by
+    set sx : K := ∑ i : Fin 3, algebraMap F K (P.val.rep i) * x i
+    set sy : K := ∑ i : Fin 3, algebraMap F K (P.val.rep i) * y i
+    have hdiff : ∑ i : Fin 3, algebraMap F K (P.val.rep i) * (x i - y i) = sx - sy := by
       simp [sx, sy, mul_sub, Finset.sum_sub_distrib]
     rw [Finset.sum_eq_single sx]
     · simp only [↓reduceIte, one_mul, hdiff, sub_eq_zero]
@@ -373,9 +373,9 @@ theorem projIncidenceMatrix_mul_transpose_apply {R : Type*} [Fintype K] [Decidab
   let f : S → ℙ F (Fin 3 → F) := Subtype.val
   have hcard :
       (Finset.univ.filter fun P : S ↦
-          ∑ i : Fin 3, algebraMap F K (P.1.rep i) * (x i - y i) = 0).card =
+          ∑ i : Fin 3, algebraMap F K (P.val.rep i) * (x i - y i) = 0).card =
         (f '' ((Finset.univ.filter fun P : S ↦
-            ∑ i : Fin 3, algebraMap F K (P.1.rep i) * (x i - y i) = 0) : Set S)).ncard := by
+            ∑ i : Fin 3, algebraMap F K (P.val.rep i) * (x i - y i) = 0) : Set S)).ncard := by
     rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
   rw [hcard]
   congr 1
@@ -443,9 +443,9 @@ private lemma blowup_linIndep_pows (pb : PowerBasis F K) (hdim : 3 ≤ pb.dim) (
       d 2 • pb.basis ⟨2, by omega⟩ = 0 := by
     simpa [Algebra.smul_def, PowerBasis.coe_basis] using hsum0
   ext j
-  have hrepr := congrArg (fun x ↦ pb.basis.repr x ⟨j.1, by omega⟩) hcomb
-  simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
-    Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, map_zero, Finsupp.coe_zero,
+  have hrepr := congrArg (fun x ↦ pb.basis.repr x ⟨j.val, by omega⟩) hcomb
+  simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, map_zero, FunLike.coe_zero,
     Pi.zero_apply] at hrepr
   fin_cases j <;> simpa using hrepr
 
@@ -491,9 +491,9 @@ private lemma blowup_repr_zero_mul_pow_eq_zero (pb : PowerBasis F K) {k : ℕ} (
     omega
   | zero => simp
   | add x y _ _ ihx ihy =>
-    rw [add_mul, map_add, Finsupp.add_apply, ihx, ihy, add_zero]
+    rw [add_mul, map_add, add_apply, ihx, ihy, add_zero]
   | smul c x _ ihx =>
-    rw [smul_mul_assoc, map_smul, Finsupp.smul_apply, ihx, smul_zero]
+    rw [smul_mul_assoc, map_smul, smul_apply, ihx, smul_zero]
 
 private lemma blowup_one_not_mem_span (pb : PowerBasis F K) {k : ℕ} (hk : k + 3 ≤ pb.dim)
     (z : Fin 3 → K)
@@ -509,7 +509,7 @@ private lemma blowup_one_not_mem_span (pb : PowerBasis F K) {k : ℕ} (hk : k + 
   have hrepr := congrArg (fun x ↦ pb.basis.repr x ⟨0, by omega⟩) heq
   have hone : (1 : K) = pb.basis ⟨0, by omega⟩ := by
     simp [PowerBasis.coe_basis]
-  rw [map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, show z 0 * pb.gen = z 0 * pb.gen ^ 1
+  rw [map_add, map_add, add_apply, add_apply, show z 0 * pb.gen = z 0 * pb.gen ^ 1
     by simp, h0, h1, h2, zero_add, zero_add, hone, Module.Basis.repr_self,
     Finsupp.single_eq_same] at hrepr
   exact zero_ne_one hrepr
@@ -779,9 +779,9 @@ private lemma blowup_avoid_V_inter_mem (pb : PowerBasis F K)
     exact blowup_one_not_mem_span pb hk z hz hsum1
   let g : {P : ℙ F (Fin 3 → F) // P ∈ S ∩ (W.projectivization : Set (ℙ F (Fin 3 → F)))} →
       ℙ K (Fin 3 → K) := fun P ↦
-    pt (P.1, ⟨ψ (embedVec (F := F) (K := K) P.1.rep), by
-      have hPW := P.2.2
-      rw [SetLike.mem_coe, ← P.1.mk_rep, Submodule.mk_mem_projectivization_iff] at hPW
+    pt (P.val, ⟨ψ (embedVec (F := F) (K := K) P.val.rep), by
+      have hPW := P.property.2
+      rw [SetLike.mem_coe, ← P.val.mk_rep, Submodule.mk_mem_projectivization_iff] at hPW
       exact hPW⟩)
   have hg_inj : Function.Injective g := fun P Q h ↦ Subtype.ext (Prod.mk.inj (hpt_inj h)).1
   have hg_range : Set.range g =
@@ -789,7 +789,7 @@ private lemma blowup_avoid_V_inter_mem (pb : PowerBasis F K)
     ext X
     constructor
     · rintro ⟨P, rfl⟩
-      refine ⟨⟨(P.1, _), ⟨P.2.1, Set.mem_univ _⟩, rfl⟩, ?_⟩
+      refine ⟨⟨(P.val, _), ⟨P.property.1, Set.mem_univ _⟩, rfl⟩, ?_⟩
       change Projectivization.mk K _ _ ∈ L.projectivization
       rw [Submodule.mk_mem_projectivization_iff, hψ_ker, map_sub, map_smul, hψ_v0,
         smul_eq_mul, mul_one, sub_self]
@@ -801,7 +801,7 @@ private lemma blowup_avoid_V_inter_mem (pb : PowerBasis F K)
         rw [SetLike.mem_coe, ← P.mk_rep, Submodule.mk_mem_projectivization_iff]
         change ψ (embedVec (F := F) (K := K) P.rep) ∈ U
         rw [hXL]
-        exact u.2
+        exact u.property
       refine ⟨⟨P, ⟨hPS, hPW⟩⟩, ?_⟩
       dsimp only [g]
       congr 1
@@ -1112,23 +1112,23 @@ theorem exists_affineOrbitSteps_length_le {p : ℕ} [Fact p.Prime] {η : ZMod p}
   let n := Nat.find hex
   obtain ⟨steps, hlen, heval⟩ := Nat.find_spec hex
   refine ⟨steps, ?_, heval⟩
-  let v : Fin (n + 1) → ZMod p := fun i ↦ affineOrbitEval η (steps.take i.1) x₀
+  let v : Fin (n + 1) → ZMod p := fun i ↦ affineOrbitEval η (steps.take i.val) x₀
   have hv_inj : Function.Injective v := by
     intro i j hij
     by_contra hne
     wlog hlt : i < j generalizing i j
     · exact this hij.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
-    let steps' : List Bool := steps.take i.1 ++ steps.drop j.1
+    let steps' : List Bool := steps.take i.val ++ steps.drop j.val
     have hlen' : steps'.length < n := by
       simp only [steps', List.length_append, List.length_take, List.length_drop, hlen]
-      have hi : i.1 < j.1 := hlt
-      have hj : j.1 ≤ n := Nat.lt_succ_iff.mp j.2
+      have hi : i.val < j.val := hlt
+      have hj : j.val ≤ n := Nat.lt_succ_iff.mp j.isLt
       omega
     have heval' : affineOrbitEval η steps' x₀ = d₀ := by
       simp only [steps', affineOrbitEval_append]
-      change affineOrbitEval η (steps.drop j.1) (v i) = d₀
+      change affineOrbitEval η (steps.drop j.val) (v i) = d₀
       rw [hij]
-      change affineOrbitEval η (steps.drop j.1) (affineOrbitEval η (steps.take j.1) x₀) = d₀
+      change affineOrbitEval η (steps.drop j.val) (affineOrbitEval η (steps.take j.val) x₀) = d₀
       rw [← affineOrbitEval_append, List.take_append_drop, heval]
     exact Nat.find_min hex hlen' ⟨steps', rfl, heval'⟩
   have hcard := Fintype.card_le_of_injective v hv_inj

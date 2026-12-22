@@ -59,6 +59,11 @@ Extensions of `PaperLib.InformationTheory.ChannelCapacity` and
   `InformationTheory.isWeaklySymmetricChannel_binarySymmetricChannel`,
   `InformationTheory.boolZChannel`, `InformationTheory.not_isWeaklySymmetricChannel_boolZChannel`,
   `InformationTheory.exists_row_entropy_eq_not_isWeaklySymmetricChannel`.
+
+## References
+
+* Simon R. Blackburn, Jessica Claridge, *The Capacity of a Finite Field Matrix Channel*,
+  arXiv:2210.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

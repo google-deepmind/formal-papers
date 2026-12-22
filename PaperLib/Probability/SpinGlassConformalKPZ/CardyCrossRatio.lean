@@ -614,13 +614,13 @@ theorem eqOn_closure_of_isCardyTriangleMap {D : Set ℂ} {a b c : ℂ} {φ₁ φ
     rw [continuousOn_iff_continuous_domRestrict]
     have hEq : (closure equilateralTriangle).domRestrict gInv =
         fun y : closure equilateralTriangle ↦
-          ((hHomeo.symm ⟨y.1, hgim.symm ▸ y.2⟩ : closure (ball (0 : ℂ) 1)) : ℂ) := by
+          ((hHomeo.symm ⟨y.val, hgim.symm ▸ y.property⟩ : closure (ball (0 : ℂ) 1)) : ℂ) := by
       ext y
-      change Function.invFunOn g (closedBall 0 1) y.1 = _
+      change Function.invFunOn g (closedBall 0 1) y.val = _
       rw [TauCeti.coe_closureHomeomorph_symm_apply, hclB]
     rw [hEq]
-    exact continuous_subtype_val.comp (hHomeo.symm.continuous.comp
-      (Continuous.subtype_mk continuous_subtype_val _))
+    exact continuous_subtypeVal.comp (hHomeo.symm.continuous.comp
+      (Continuous.subtype_mk continuous_subtypeVal _))
   have hgInv_bij_open : BijOn gInv equilateralTriangle (ball 0 1) := by
     refine ⟨fun w hw ↦ ?_, fun w₁ hw₁ w₂ hw₂ h ↦ ?_, fun z hz ↦ ⟨g z, hgb.mapsTo hz, ?_⟩⟩
     · rw [hgInv_eq_open hw]; exact hgb.surjOn.mapsTo_invFunOn hw
@@ -750,13 +750,13 @@ theorem IsUnitIntervalReparam.symm {α : ℝ → ℝ} (hα : IsUnitIntervalRepar
     rw [continuousOn_iff_continuous_domRestrict]
     have hEq : (Icc (0 : ℝ) 1).domRestrict β = fun y : Icc (0 : ℝ) 1 ↦ (e.symm y : ℝ) := by
       ext y
-      have hαe : α (e.symm y : ℝ) = y.1 := by
+      have hαe : α (e.symm y : ℝ) = y.val := by
         have h := congrArg Subtype.val (e.apply_symm_apply y)
         exact h
-      exact hα.1.injOn (hbij.mapsTo y.2) (e.symm y).2
-        ((hα.1.surjOn.rightInvOn_invFunOn y.2).trans hαe.symm)
+      exact hα.1.injOn (hbij.mapsTo y.property) (e.symm y).property
+        ((hα.1.surjOn.rightInvOn_invFunOn y.property).trans hαe.symm)
     rw [hEq]
-    exact continuous_subtype_val.comp e.symm.continuous
+    exact continuous_subtypeVal.comp e.symm.continuous
   exact ⟨hbij, hcont, hmono⟩
 
 /-- Uniform-modulo-reparametrization distance on curves $[0, 1] \to \mathbb{C}$, defined as

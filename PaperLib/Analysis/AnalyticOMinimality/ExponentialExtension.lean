@@ -275,7 +275,7 @@ theorem exists_extension_oneStep_of_saturated
     ∃ (E : (realExpansion anStarExpLogFamily).Substructure M)
       (g : E ↪[realExpansion anStarExpLogFamily] N)
       (hBE : B ≤ E),
-      b ∈ E ∧ ∀ a : B, g ⟨(a : M), hBE a.2⟩ = f a := by
+      b ∈ E ∧ ∀ a : B, g ⟨(a : M), hBE a.property⟩ = f a := by
   have hOrdM : L_anStar.OrderedStructure M := orderedStructure_anStar_of_expLog
   have hRefM : RealExpansionField anStarFamily M := realExpansionField_anStar_of_expLog (M := M)
   have hUM : M ⊨ (realExpansionTheory anStarFamily).universalConsequences :=
@@ -346,13 +346,13 @@ theorem exists_extension_oneStep_of_saturated
         ⟨hlt_mp a, fun hfa ↦ by
           rcases lt_trichotomy (a : M) u with h1 | h2 | h3
           · exact h1
-          · exact absurd (h2 ▸ a.2) huB
+          · exact absurd (h2 ▸ a.property) huB
           · exact absurd (hfa.trans (hgt_mp a h3)) (lt_irrefl _)⟩
       have hcut_gt : ∀ a : B, u < (a : M) ↔ u' < f a := fun a ↦
         ⟨hgt_mp a, fun hfa ↦ by
           rcases lt_trichotomy u (a : M) with h1 | h2 | h3
           · exact h1
-          · exact absurd (h2.symm ▸ a.2) huB
+          · exact absurd (h2.symm ▸ a.property) huB
           · exact absurd (hfa.trans (hlt_mp a h3)) (lt_irrefl _)⟩
       obtain ⟨E, g, hBE, huE, hgf, _⟩ :=
         exists_immediate_extension_of_sameCut B f hcut_lt hcut_gt hu_val
@@ -388,7 +388,7 @@ theorem exists_extension_oneStep_of_saturated
         hnot ⟨c, hcB, hc0, valEquiv_trans (valEquiv_symm (valEquiv_abs_left (b - d))) hveq⟩
       have hv_good : Good v := by
         have hd_cl : (d : M) ∈ Substructure.closure L_expLog ((B : Set M) ∪ {v}) :=
-          Substructure.subset_closure (Or.inl d.2)
+          Substructure.subset_closure (Or.inl d.property)
         have hv_cl : v ∈ Substructure.closure L_expLog ((B : Set M) ∪ {v}) :=
           Substructure.subset_closure (Or.inr rfl)
         rcases lt_or_gt_of_ne hne with hneg | hpos
@@ -432,7 +432,7 @@ theorem exists_extension_oneStep_of_saturated
         have hu_cl : u ∈ Substructure.closure L_expLog ((B : Set M) ∪ {v}) := by
           change logM st.val ∈ _
           rw [hrec]
-          refine substructure_add_mem _ (Substructure.subset_closure (Or.inl d.2)) ?_
+          refine substructure_add_mem _ (Substructure.subset_closure (Or.inl d.property)) ?_
           cases s
           · exact substructure_neg_mem _ (Substructure.subset_closure (Or.inr rfl))
           · exact Substructure.subset_closure (Or.inr rfl)
@@ -448,7 +448,8 @@ theorem exists_extension_oneStep_of_saturated
           exact ⟨n, by simpa only [v, u, abs_abs] using hn⟩
         have hveq : ValEquiv st.val (expM (d : M)) :=
           (valEquiv_iff_isBoundedVal_logM_sub st.pos (expM_pos (d : M))).mpr hbdd'
-        exact st.notVal ⟨expM (d : M), substructure_expM_mem B d.2, (expM_pos (d : M)).ne', hveq⟩
+        exact st.notVal ⟨expM (d : M), substructure_expM_mem B d.property, (expM_pos
+            (d : M)).ne', hveq⟩
       exact ⟨d, s, ⟨v, hv_pos, hv_not, hv_good⟩, hv_inf, hrec⟩
     let stepD : TowerState M B b → B := fun st ↦ (hstep_ex st).choose
     let stepS : TowerState M B b → Bool := fun st ↦ (hstep_ex st).choose_spec.choose
@@ -552,10 +553,10 @@ theorem exists_extension_oneStep_of_saturated
             cases hsk : s k
             · simp only [hsk, Bool.false_eq_true, ↓reduceIte] at hlog_lt
               let v₀ : B := ⟨(d k : M) - logM (a : M),
-                substructure_sub_mem B (d k).2 (substructure_logM_mem B a.2)⟩
+                substructure_sub_mem B (d k).property (substructure_logM_mem B a.property)⟩
               have hv₀ : x (k + 1) < (v₀ : M) := by dsimp only [v₀]; linarith
               have hfv₀ : f v₀ = f (d k) - logM (f a) := by
-                rw [embedding_map_sub f (d k) ⟨logM (a : M), substructure_logM_mem B a.2⟩,
+                rw [embedding_map_sub f (d k) ⟨logM (a : M), substructure_logM_mem B a.property⟩,
                   embedding_map_logM f a]
               have hmono : ∀ z : N, z < f v₀ → f a < pushStep k z := fun z hz ↦ by
                 rw [hfv₀] at hz
@@ -570,10 +571,10 @@ theorem exists_extension_oneStep_of_saturated
               · exact Or.inr (Or.inr ⟨v, hkr ▸ hv, fun w hw ↦ hmono _ (h3 w hw)⟩)
             · simp only [hsk, ↓reduceIte] at hlog_lt
               let u₀ : B := ⟨logM (a : M) - (d k : M),
-                substructure_sub_mem B (substructure_logM_mem B a.2) (d k).2⟩
+                substructure_sub_mem B (substructure_logM_mem B a.property) (d k).property⟩
               have hu₀ : (u₀ : M) < x (k + 1) := by dsimp only [u₀]; linarith
               have hfu₀ : f u₀ = logM (f a) - f (d k) := by
-                rw [embedding_map_sub f ⟨logM (a : M), substructure_logM_mem B a.2⟩ (d k),
+                rw [embedding_map_sub f ⟨logM (a : M), substructure_logM_mem B a.property⟩ (d k),
                   embedding_map_logM f a]
               have hmono : ∀ z : N, f u₀ < z → f a < pushStep k z := fun z hz ↦ by
                 rw [hfu₀] at hz
@@ -597,10 +598,10 @@ theorem exists_extension_oneStep_of_saturated
           cases hsk : s k
           · simp only [hsk, Bool.false_eq_true, ↓reduceIte] at hlog_lt
             let u₀ : B := ⟨(d k : M) - logM (a : M),
-              substructure_sub_mem B (d k).2 (substructure_logM_mem B a.2)⟩
+              substructure_sub_mem B (d k).property (substructure_logM_mem B a.property)⟩
             have hu₀ : (u₀ : M) < x (k + 1) := by dsimp only [u₀]; linarith
             have hfu₀ : f u₀ = f (d k) - logM (f a) := by
-              rw [embedding_map_sub f (d k) ⟨logM (a : M), substructure_logM_mem B a.2⟩,
+              rw [embedding_map_sub f (d k) ⟨logM (a : M), substructure_logM_mem B a.property⟩,
                 embedding_map_logM f a]
             have hmono : ∀ z : N, f u₀ < z → pushStep k z < f a := fun z hz ↦ by
               rw [hfu₀] at hz
@@ -615,10 +616,10 @@ theorem exists_extension_oneStep_of_saturated
             · exact Or.inr (Or.inr ⟨v, hkr ▸ hv, fun w hw ↦ hmono _ (h3 w hw)⟩)
           · simp only [hsk, ↓reduceIte] at hlog_lt
             let v₀ : B := ⟨logM (a : M) - (d k : M),
-              substructure_sub_mem B (substructure_logM_mem B a.2) (d k).2⟩
+              substructure_sub_mem B (substructure_logM_mem B a.property) (d k).property⟩
             have hv₀ : x (k + 1) < (v₀ : M) := by dsimp only [v₀]; linarith
             have hfv₀ : f v₀ = logM (f a) - f (d k) := by
-              rw [embedding_map_sub f ⟨logM (a : M), substructure_logM_mem B a.2⟩ (d k),
+              rw [embedding_map_sub f ⟨logM (a : M), substructure_logM_mem B a.property⟩ (d k),
                 embedding_map_logM f a]
             have hmono : ∀ z : N, z < f v₀ → pushStep k z < f a := fun z hz ↦ by
               rw [hfv₀] at hz
@@ -763,13 +764,13 @@ theorem exists_extension_oneStep_of_saturated
       ⟨hlt_mp k a, fun hfa ↦ by
         rcases lt_trichotomy (a : M) (x k) with h1 | h2 | h3
         · exact h1
-        · exact absurd (h2 ▸ a.2) (hx_notB k)
+        · exact absurd (h2 ▸ a.property) (hx_notB k)
         · exact absurd (hfa.trans (hgt_mp k a h3)) (lt_irrefl _)⟩
     have hcut_gt : ∀ k (a : B), x k < (a : M) ↔ x' k < f a := fun k a ↦
       ⟨hgt_mp k a, fun hfa ↦ by
         rcases lt_trichotomy (x k) (a : M) with h1 | h2 | h3
         · exact h1
-        · exact absurd (h2.symm ▸ a.2) (hx_notB k)
+        · exact absurd (h2.symm ▸ a.property) (hx_notB k)
         · exact absurd (hfa.trans (hlt_mp k a h3)) (lt_irrefl _)⟩
     obtain ⟨E, g, hBE, hx0E, hgf, _⟩ :=
       exists_logTower_extension B f x x' d s hx_pos hx'_pos hx_notVal hx_inf
@@ -854,41 +855,42 @@ omit [(realExpansion anStarFamily).Structure M] [anStarToExpLog.IsExpansionOn M]
   [(realExpansion anStarFamily).Structure N] [anStarToExpLog.IsExpansionOn N] in
 private noncomputable def realSubstructureEmb :
     realSubstructure M ↪[L_expLog] N where
-  toFun x := dmmEmbed anStarExpLogFamily N x.2.choose
+  toFun x := dmmEmbed anStarExpLogFamily N x.property.choose
   inj' x y h := by
     have hch := realEmbed_injective (F := anStarExpLogFamily) (M := N) h
     apply Subtype.ext
-    rw [← x.2.choose_spec, ← y.2.choose_spec, hch]
+    rw [← x.property.choose_spec, ← y.property.choose_spec, hch]
   map_fun' {n} fn x := by
-    let r : Fin n → ℝ := fun i ↦ (x i).2.choose
-    have hr : ∀ i, dmmEmbed anStarExpLogFamily M (r i) = (x i).1 := fun i ↦ (x i).2.choose_spec
-    have hval : (funMap (L := L_expLog) fn x : realSubstructure M).1 =
+    let r : Fin n → ℝ := fun i ↦ (x i).property.choose
+    have hr : ∀ i, dmmEmbed anStarExpLogFamily M (r i) = (x i).val :=
+        fun i ↦ (x i).property.choose_spec
+    have hval : (funMap (L := L_expLog) fn x : realSubstructure M).val =
         dmmEmbed anStarExpLogFamily M (funMap (L := L_expLog) fn r) := by
-      change funMap (L := L_expLog) fn (fun i ↦ (x i).1) = _
+      change funMap (L := L_expLog) fn (fun i ↦ (x i).val) = _
       rw [← funMap_realEmbed_expLog fn r]
       exact congrArg (funMap (L := L_expLog) fn) (funext fun i ↦ (hr i).symm)
-    have hch : (funMap (L := L_expLog) fn x : realSubstructure M).2.choose =
+    have hch : (funMap (L := L_expLog) fn x : realSubstructure M).property.choose =
         funMap (L := L_expLog) fn r :=
       realEmbed_injective (F := anStarExpLogFamily) (M := M)
-        ((funMap (L := L_expLog) fn x : realSubstructure M).2.choose_spec.trans hval)
+        ((funMap (L := L_expLog) fn x : realSubstructure M).property.choose_spec.trans hval)
     change dmmEmbed anStarExpLogFamily N _ = _
     rw [hch, ← funMap_realEmbed_expLog fn r]
     rfl
   map_rel' {n} rel x := by
     cases rel
-    have hargM : (fun i : Fin 2 ↦ (x i).1) =
-        ![dmmEmbed anStarExpLogFamily M (x 0).2.choose,
-          dmmEmbed anStarExpLogFamily M (x 1).2.choose] := by
+    have hargM : (fun i : Fin 2 ↦ (x i).val) =
+        ![dmmEmbed anStarExpLogFamily M (x 0).property.choose,
+          dmmEmbed anStarExpLogFamily M (x 1).property.choose] := by
       ext i; fin_cases i
-      · exact (x 0).2.choose_spec.symm
-      · exact (x 1).2.choose_spec.symm
-    have hargN : (fun i : Fin 2 ↦ dmmEmbed anStarExpLogFamily N (x i).2.choose) =
-        ![dmmEmbed anStarExpLogFamily N (x 0).2.choose,
-          dmmEmbed anStarExpLogFamily N (x 1).2.choose] := by
+      · exact (x 0).property.choose_spec.symm
+      · exact (x 1).property.choose_spec.symm
+    have hargN : (fun i : Fin 2 ↦ dmmEmbed anStarExpLogFamily N (x i).property.choose) =
+        ![dmmEmbed anStarExpLogFamily N (x 0).property.choose,
+          dmmEmbed anStarExpLogFamily N (x 1).property.choose] := by
       ext i; fin_cases i <;> rfl
     change RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2)
-        (fun i ↦ dmmEmbed anStarExpLogFamily N (x i).2.choose) ↔
-      RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2) (fun i ↦ (x i).1)
+        (fun i ↦ dmmEmbed anStarExpLogFamily N (x i).property.choose) ↔
+      RelMap (L := L_expLog) (RealExpansionRel.leSym : L_expLog.Relations 2) (fun i ↦ (x i).val)
     rw [hargM, hargN, relMap_leSym_iff, relMap_leSym_iff, realEmbed_le_iff, realEmbed_le_iff]
 
 private lemma realEmbed_mem_realSubstructure (K : Type*) [L_expLog.Structure K]

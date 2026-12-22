@@ -5,16 +5,6 @@ Authors: PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Albert Gevorgyan, "Towards the standard
-   Majorana representations of 3-transposition groups", arXiv:2203.10801,
-   https://arxiv.org/abs/2203.10801. Original paper copyright (c) 2022 the author(s), licensed
-   under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties
-   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
-   statements and proofs translated and formalized in Lean 4; no endorsement by the original
-   authors is implied.
--/
-
 public import PaperLib.GroupTheory.Perm.ThreeTransposition.Basic
 public import PaperLib.LinearAlgebra.BilinearForm.Transvection
 public import PaperLib.LinearAlgebra.QuadraticForm.BinaryType
@@ -68,6 +58,11 @@ Lean axioms.
 - `Group.not_isSimpleGroup_commutator_perm_four`,
   `Group.center_ne_bot_and_simple_commutator_perm_three_prod_two`: unconditional sharpness witnesses
   when either `IsSimpleGroup (commutator G)` or `Subgroup.center G = ⊥` is omitted.
+
+## References
+
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,8 +184,8 @@ from the connected order-3 Coxeter diagram and the odd-length (`63`-letter) rela
 `(a b c d e f h)^9 = 1` of `fi23Presentation`. -/
 theorem hom_fi23Group_zmod2_eq_one (ψ : Fi23Group →* Multiplicative (ZMod 2)) :
     ψ = 1 := by
-  let f := (TauCeti.Sporadic.fi23Presentation.homEquiv ψ).1
-  have hf := (TauCeti.Sporadic.fi23Presentation.homEquiv ψ).2
+  let f := (TauCeti.Sporadic.fi23Presentation.homEquiv ψ).val
+  have hf := (TauCeti.Sporadic.fi23Presentation.homEquiv ψ).property
   have hlen : TauCeti.Sporadic.fi23Presentation.generatorCount = 10 :=
     TauCeti.Sporadic.fi23Presentation_generatorCount
   let idx (k : ℕ) (hk : k < 10) : Fin TauCeti.Sporadic.fi23Presentation.generatorCount :=
@@ -247,7 +242,7 @@ theorem hom_fi23Group_zmod2_eq_one (ψ : Fi23Group →* Multiplicative (ZMod 2))
             rw [← pow_mul, ← pow_succ]
       _ = f (idx 0 (by omega)) := by rw [hsq, one_pow, one_mul]
   rw [h9eq] at h9
-  have hall : ∀ k : Fin 10, f (idx k.1 k.2) = 1 := fun k ↦ by
+  have hall : ∀ k : Fin 10, f (idx k.val k.isLt) = 1 := fun k ↦ by
     fin_cases k
     · exact h9
     · exact h01.symm.trans h9
@@ -265,7 +260,7 @@ theorem hom_fi23Group_zmod2_eq_one (ψ : Fi23Group →* Multiplicative (ZMod 2))
   ext i
   rw [TauCeti.Sporadic.fi23Presentation.homEquiv_apply 1]
   change f i = 1
-  have hi : i = idx (Fin.cast hlen i).1 (Fin.cast hlen i).2 := by ext; rfl
+  have hi : i = idx (Fin.cast hlen i).val (Fin.cast hlen i).isLt := by ext; rfl
   rw [hi]; exact hall _
 
 /-- **No 3-transposition homomorphism `Fi23Group →* Fi24Group` exists**: every transposition in
@@ -341,7 +336,7 @@ theorem exists_lift_chain_of_centralizerQuot {G : Type*} [Group G] {D : Set G}
     rw [QuotientGroup.eq_one_iff, hZ_mem]
     exact Or.inr (Subtype.ext hxl)
   choose x hxD hxmk hxne using hex
-  refine ⟨fun i ↦ (x i : G), fun i ↦ Subgroup.mem_centralizer_iff.mp (x i).2 l rfl,
+  refine ⟨fun i ↦ (x i : G), fun i ↦ Subgroup.mem_centralizer_iff.mp (x i).property l rfl,
     ⟨fun i ↦ hxD i, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩, hxne, fun i ↦ ?_⟩
   · exact hc.2.1 (by rw [← hxmk i, ← hxmk j, Subtype.ext hij])
   · constructor
@@ -411,7 +406,7 @@ def doubleToSingleCentralizerQuot {G : Type*} [Group G] (D : Set G) (d₁ d₂ :
     { toFun := fun g ↦ ⟨(g : G), Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
         rw [Set.mem_singleton_iff] at hy; subst y
         exact Subgroup.mem_centralizer_iff.mp
-          (generatedDoubleCentralizer_le_centralizer D d₁ d₂ g.2) d₁ (Or.inl rfl)⟩
+          (generatedDoubleCentralizer_le_centralizer D d₁ d₂ g.property) d₁ (Or.inl rfl)⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
 
@@ -420,7 +415,7 @@ transposition chain in `generatedDoubleCentralizer G D (c 0) (c 1)` on indices `
 theorem isTranspositionChain_generatedDoubleCentralizer {G : Type*} [Group G] {D : Set G}
     {k : ℕ} {c : Fin (k + 3) → G} (hc : IsTranspositionChain D c) :
     IsTranspositionChain (generatedDoubleCentralizerSet D (c 0) (c 1))
-      (fun i : Fin k ↦ ⟨c ⟨i.1 + 3, by omega⟩, Subgroup.subset_closure ⟨hc.1 _,
+      (fun i : Fin k ↦ ⟨c ⟨i.val + 3, by omega⟩, Subgroup.subset_closure ⟨hc.1 _,
         Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
           rcases hy with rfl | rfl
           · exact ((hc.2.2 _ _ (by simp)).mpr (by simp)).eq
@@ -429,7 +424,7 @@ theorem isTranspositionChain_generatedDoubleCentralizer {G : Type*} [Group G] {D
   · have := hc.2.1 (congrArg Subtype.val h)
     simp only [Fin.ext_iff] at this
     exact Fin.ext (by omega)
-  · have hne : (⟨i.1 + 3, by omega⟩ : Fin (k + 3)) ≠ ⟨j.1 + 3, by omega⟩ := by
+  · have hne : (⟨i.val + 3, by omega⟩ : Fin (k + 3)) ≠ ⟨j.val + 3, by omega⟩ := by
       simp only [ne_eq, Fin.ext_iff]; exact fun h ↦ hij (Fin.ext (by omega))
     have hiff := hc.2.2 _ _ hne; simp only at hiff
     exact ⟨fun hcomm ↦ by
@@ -464,11 +459,11 @@ theorem isTranspositionChain_doubleToSingleCentralizerQuot {G : Type*} [Group G]
     · rintro (rfl | rfl); exacts [⟨0, zpow_zero _⟩, ⟨1, zpow_one _⟩]
   have hcomm_d2 : ∀ i : Fin m, Commute d₂ (c i : G) := fun i ↦
     Subgroup.mem_centralizer_iff.mp
-      (generatedDoubleCentralizer_le_centralizer D d₁ d₂ (c i).2) d₂ (Or.inr rfl)
+      (generatedDoubleCentralizer_le_centralizer D d₁ d₂ (c i).property) d₂ (Or.inr rfl)
   let cC (i : Fin m) : C := ⟨(c i : G), Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
     rw [Set.mem_singleton_iff] at hy; subst y
     exact Subgroup.mem_centralizer_iff.mp
-      (generatedDoubleCentralizer_le_centralizer D d₁ d₂ (c i).2) d₁ (Or.inl rfl)⟩
+      (generatedDoubleCentralizer_le_centralizer D d₁ d₂ (c i).property) d₁ (Or.inl rfl)⟩
   have hmap_eq : ∀ i : Fin m,
       doubleToSingleCentralizerQuot D d₁ d₂ (c i) =
         QuotientGroup.mk' (Subgroup.zpowers d₁C) (cC i) := fun _ ↦ rfl
@@ -531,10 +526,10 @@ attribute [local instance] fact_prime_two_defs
 
 /-- Standard symplectic partner involution `2r ↔ 2r + 1` on `Fin (2 * m)`. -/
 def stdSymplecticPartner {m : ℕ} (i : Fin (2 * m)) : Fin (2 * m) :=
-  ⟨if i.1 % 2 = 0 then i.1 + 1 else i.1 - 1, by split_ifs <;> omega⟩
+  ⟨if i.val % 2 = 0 then i.val + 1 else i.val - 1, by split_ifs <;> omega⟩
 
 theorem stdSymplecticPartner_val {m : ℕ} (i : Fin (2 * m)) :
-    (stdSymplecticPartner i).1 = if i.1 % 2 = 0 then i.1 + 1 else i.1 - 1 :=
+    (stdSymplecticPartner i).val = if i.val % 2 = 0 then i.val + 1 else i.val - 1 :=
   rfl
 
 @[simp]
@@ -562,14 +557,14 @@ theorem isAlt_stdSymplecticFormZMod2 (m : ℕ) : (stdSymplecticFormZMod2 m).IsAl
     { toFun := stdSymplecticPartner, invFun := stdSymplecticPartner
       left_inv := stdSymplecticPartner_involutive, right_inv := stdSymplecticPartner_involutive }
   let evenTerm : Fin (2 * m) → ZMod 2 := fun i ↦
-    if i.1 % 2 = 0 then x i * x (stdSymplecticPartner i) else 0
+    if i.val % 2 = 0 then x i * x (stdSymplecticPartner i) else 0
   have hpair (i : Fin (2 * m)) :
       evenTerm i + evenTerm (stdSymplecticPartner i) = x i * x (stdSymplecticPartner i) := by
-    by_cases hi : i.1 % 2 = 0
-    · have hp : (stdSymplecticPartner i).1 % 2 ≠ 0 := by
+    by_cases hi : i.val % 2 = 0
+    · have hp : (stdSymplecticPartner i).val % 2 ≠ 0 := by
         dsimp [stdSymplecticPartner]; rw [ite_eq_left_iff.mpr (fun h ↦ absurd hi h)]; omega
       simp [evenTerm, hi, hp]
-    · have hp : (stdSymplecticPartner i).1 % 2 = 0 := by
+    · have hp : (stdSymplecticPartner i).val % 2 = 0 := by
         dsimp [stdSymplecticPartner]; rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hi)]; omega
       simp [evenTerm, hi, hp, stdSymplecticPartner_involutive, mul_comm]
   have hsum_eq : ∑ i : Fin (2 * m), x i * x (stdSymplecticPartner i) =
@@ -671,12 +666,12 @@ theorem stdOrthPlusZMod3_def (n : ℕ) :
 /-- Standard quadratic form of discriminant $-1$ (for $n \ge 1$) over `ZMod 3`. -/
 def stdOrthMinusZMod3 (n : ℕ) : QuadraticForm (ZMod 3) (Fin n → ZMod 3) :=
   -∑ i : Fin n,
-    (if i.1 + 1 = n then (-1 : ZMod 3) else 1) • QuadraticMap.sq.comp (LinearMap.proj i)
+    (if i.val + 1 = n then (-1 : ZMod 3) else 1) • QuadraticMap.sq.comp (LinearMap.proj i)
 
 theorem stdOrthMinusZMod3_def (n : ℕ) :
     stdOrthMinusZMod3 n =
       -∑ i : Fin n,
-        (if i.1 + 1 = n then (-1 : ZMod 3) else 1) • QuadraticMap.sq.comp (LinearMap.proj i) :=
+        (if i.val + 1 = n then (-1 : ZMod 3) else 1) • QuadraticMap.sq.comp (LinearMap.proj i) :=
   rfl
 
 /-- Set of orthogonal reflections of norm `π` in `TauCeti.QuadraticMap.orthogonalGroup Q` over
@@ -888,14 +883,14 @@ theorem not_isSimpleGroup_commutator_perm_four :
   let K : Subgroup (commutator (Equiv.Perm (Fin 4))) :=
     { carrier := {g | (g : Equiv.Perm (Fin 4)) ^ 2 = 1}
       one_mem' := by simp
-      mul_mem' := fun {a b} ha hb ↦ hmul_even a.1 b.1
-        (Equiv.Perm.mem_alternatingGroup.mp (alternatingGroup.commutator_perm_le a.2))
-        (Equiv.Perm.mem_alternatingGroup.mp (alternatingGroup.commutator_perm_le b.2)) ha hb
-      inv_mem' := fun {a} ha ↦ by change (a.1⁻¹) ^ 2 = 1; rw [inv_pow, ha, inv_one] }
+      mul_mem' := fun {a b} ha hb ↦ hmul_even a.val b.val
+        (Equiv.Perm.mem_alternatingGroup.mp (alternatingGroup.commutator_perm_le a.property))
+        (Equiv.Perm.mem_alternatingGroup.mp (alternatingGroup.commutator_perm_le b.property)) ha hb
+      inv_mem' := fun {a} ha ↦ by change (a.val⁻¹) ^ 2 = 1; rw [inv_pow, ha, inv_one] }
   let _ : K.Normal := ⟨fun n hn g ↦ by
     change ((g * n * g⁻¹ : commutator (Equiv.Perm (Fin 4))) : Equiv.Perm (Fin 4)) ^ 2 = 1
     have hn2 : (n : Equiv.Perm (Fin 4)) ^ 2 = 1 := hn
-    calc (g.1 * n.1 * g.1⁻¹) ^ 2 = g.1 * n.1 ^ 2 * g.1⁻¹ := by rw [sq, sq]; group
+    calc (g.val * n.val * g.val⁻¹) ^ 2 = g.val * n.val ^ 2 * g.val⁻¹ := by rw [sq, sq]; group
       _ = 1 := by rw [hn2, mul_one, mul_inv_cancel]⟩
   rcases hsimple.eq_bot_or_eq_top_of_normal K with hbot | htop
   · let a1 : Equiv.Perm (Fin 4) := Equiv.swap 0 1 * Equiv.swap 1 2
@@ -1035,9 +1030,9 @@ theorem center_ne_bot_and_simple_commutator_perm_three_prod_two :
         (fun x y _ _ hx hy ↦ by simpa using mul_mem hx hy)
         (fun x _ hx ↦ by simpa using inv_mem hx) hq
     let eComm : commutator G ≃ commutator (Equiv.Perm (Fin 3)) :=
-      { toFun := fun p ↦ ⟨p.1.1, hfst_mem p.1 p.2⟩
-        invFun := fun q ↦ ⟨(q.1, 1), hinl_mem q.1 q.2⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (hsnd1 p.1 p.2).symm)
+      { toFun := fun p ↦ ⟨p.val.1, hfst_mem p.val p.property⟩
+        invFun := fun q ↦ ⟨(q.val, 1), hinl_mem q.val q.property⟩
+        left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (hsnd1 p.val p.property).symm)
         right_inv := fun _ ↦ Subtype.ext rfl }
     have hcard : Nat.card (commutator G) = 3 :=
       (Nat.card_congr eComm).trans card_commutator_perm_three

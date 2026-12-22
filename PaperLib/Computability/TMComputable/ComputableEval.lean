@@ -157,21 +157,21 @@ end HeadDir
 namespace FinitaryTMState
 
 /-- Natural-number encoding of `FinitaryTMState n`: `halt ↦ 0` and `work i ↦ i.1 + 1`. -/
-def encodeNat {n : ℕ} : FinitaryTMState n → ℕ | .halt => 0 | .work i => i.1 + 1
+def encodeNat {n : ℕ} : FinitaryTMState n → ℕ | .halt => 0 | .work i => i.val + 1
 
 /-- Definitional equality for `FinitaryTMState.encodeNat`. -/
 lemma encodeNat_def {n : ℕ} (q : FinitaryTMState n) :
-    q.encodeNat = match q with | .halt => 0 | .work i => i.1 + 1 := rfl
+    q.encodeNat = match q with | .halt => 0 | .work i => i.val + 1 := rfl
 
 @[simp, grind =] lemma encodeNat_halt (n : ℕ) :
     (FinitaryTMState.halt : FinitaryTMState n).encodeNat = 0 := rfl
 
 @[simp, grind =] lemma encodeNat_work {n : ℕ} (i : Fin n) :
-    (FinitaryTMState.work i).encodeNat = i.1 + 1 := rfl
+    (FinitaryTMState.work i).encodeNat = i.val + 1 := rfl
 
 /-- Every encoded control state in `FinitaryTMState n` is strictly less than `n + 1`. -/
 theorem encodeNat_lt {n : ℕ} (q : FinitaryTMState n) : q.encodeNat < n + 1 := by
-  cases q with | halt => exact Nat.succ_pos n | work i => exact Nat.succ_lt_succ i.2
+  cases q with | halt => exact Nat.succ_pos n | work i => exact Nat.succ_lt_succ i.isLt
 
 /-- A control state encodes to `0` if and only if it is `FinitaryTMState.halt`. -/
 @[simp, grind =] theorem encodeNat_eq_zero_iff {n : ℕ} (q : FinitaryTMState n) :
@@ -197,7 +197,7 @@ lemma decodeNat_def (n k : ℕ) :
   cases q with
   | halt => simp [decodeNat_def]
   | work i =>
-    have hmod : (i.1 + 1) % (n + 1) = i.1 + 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ i.2)
+    have hmod : (i.val + 1) % (n + 1) = i.val + 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ i.isLt)
     rw [encodeNat_work, decodeNat_def, dite_eq_left (by omega)]
     exact congrArg FinitaryTMState.work (Fin.ext (by dsimp only; omega))
 
@@ -365,21 +365,21 @@ end FinitaryTM
 /-- Decodes an arbitrary `code : ℕ` into an $n$-work-state machine `FinitaryTM n`. -/
 def decodeFinitaryTM (n code : ℕ) : FinitaryTM n where
   initState := FinitaryTMState.decodeNat n code
-  trans i b := FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.1 b)
+  trans i b := FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.val b)
 
 /-- Definitional equality for `decodeFinitaryTM`. -/
 lemma decodeFinitaryTM_def (n code : ℕ) :
     decodeFinitaryTM n code =
       { initState := FinitaryTMState.decodeNat n code
         trans := fun i b ↦
-          FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.1 b) } := rfl
+          FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.val b) } := rfl
 
 @[simp, grind =] lemma decodeFinitaryTM_initState (n code : ℕ) :
     (decodeFinitaryTM n code).initState = FinitaryTMState.decodeNat n code := rfl
 
 @[simp, grind =] lemma decodeFinitaryTM_trans (n code : ℕ) (i : Fin n) (b : Bool) :
     (decodeFinitaryTM n code).trans i b =
-      FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.1 b) := rfl
+      FinitaryTM.decodeTransEntry n (FinitaryTM.transEntryNat n code i.val b) := rfl
 
 /-- Encodes `M : FinitaryTM n` as a natural number strictly below `numEncodedFinitaryTM n`. -/
 def encodeFinitaryTM {n : ℕ} (M : FinitaryTM n) : ℕ :=
@@ -411,15 +411,15 @@ theorem encodeFinitaryTM_lt {n : ℕ} (M : FinitaryTM n) :
     rw [decodeFinitaryTM_trans, FinitaryTM.transEntryNat_def, encodeFinitaryTM_def, add_comm,
       Nat.mul_add_div (Nat.succ_pos n), Nat.div_eq_of_lt hinit, add_zero,
       FinitaryTM.encodeTableNat_def]
-    have hidx : 2 * i.1 + b.toNat < 2 * n := by cases b <;> dsimp [Bool.toNat] <;> omega
+    have hidx : 2 * i.val + b.toNat < 2 * n := by cases b <;> dsimp [Bool.toNat] <;> omega
     have hdigit := sum_range_base_div_mod (B := 6 * (n + 1)) (m := 2 * n) (by omega)
       (f := fun j ↦ if hj : j < 2 * n then
         FinitaryTM.encodeTransEntry (M.trans ⟨j / 2, by omega⟩ (decide (j % 2 = 1))) else 0)
       (fun j hj ↦ by rw [dite_eq_left hj]; exact FinitaryTM.encodeTransEntry_lt _) hidx
     rw [hdigit, dite_eq_left hidx]
-    have hfin : (⟨(2 * i.1 + b.toNat) / 2, by omega⟩ : Fin n) = i :=
+    have hfin : (⟨(2 * i.val + b.toNat) / 2, by omega⟩ : Fin n) = i :=
       Fin.ext (by cases b <;> dsimp [Bool.toNat] <;> omega)
-    have hbool : decide ((2 * i.1 + b.toNat) % 2 = 1) = b := by cases b <;> simp [Bool.toNat]
+    have hbool : decide ((2 * i.val + b.toNat) % 2 = 1) = b := by cases b <;> simp [Bool.toNat]
     rw [hfin, hbool, FinitaryTM.decodeTransEntry_encodeTransEntry]
 
 /-- Re-encoding `decodeFinitaryTM n code` recovers `code` when `code < numEncodedFinitaryTM n`. -/
@@ -459,23 +459,23 @@ theorem exists_code_lt_decodeFinitaryTM_eq {n : ℕ} (M : FinitaryTM n) :
 /-- Explicit bijection between `FinitaryTM n` and `Fin (numEncodedFinitaryTM n)`. -/
 def equivFinEncodedFinitaryTM (n : ℕ) : FinitaryTM n ≃ Fin (numEncodedFinitaryTM n) where
   toFun M := ⟨encodeFinitaryTM M, encodeFinitaryTM_lt M⟩
-  invFun c := decodeFinitaryTM n c.1
+  invFun c := decodeFinitaryTM n c.val
   left_inv M := decodeFinitaryTM_encodeFinitaryTM M
-  right_inv c := Fin.ext (encodeFinitaryTM_decodeFinitaryTM c.2)
+  right_inv c := Fin.ext (encodeFinitaryTM_decodeFinitaryTM c.isLt)
 
 /-- Definitional equality for `equivFinEncodedFinitaryTM`. -/
 lemma equivFinEncodedFinitaryTM_def (n : ℕ) :
     equivFinEncodedFinitaryTM n =
-      ⟨fun M ↦ ⟨encodeFinitaryTM M, encodeFinitaryTM_lt M⟩, fun c ↦ decodeFinitaryTM n c.1,
+      ⟨fun M ↦ ⟨encodeFinitaryTM M, encodeFinitaryTM_lt M⟩, fun c ↦ decodeFinitaryTM n c.val,
         decodeFinitaryTM_encodeFinitaryTM,
-        fun c ↦ Fin.ext (encodeFinitaryTM_decodeFinitaryTM c.2)⟩ := rfl
+        fun c ↦ Fin.ext (encodeFinitaryTM_decodeFinitaryTM c.isLt)⟩ := rfl
 
 @[simp, grind =] lemma equivFinEncodedFinitaryTM_apply {n : ℕ} (M : FinitaryTM n) :
-    (equivFinEncodedFinitaryTM n M).1 = encodeFinitaryTM M := rfl
+    (equivFinEncodedFinitaryTM n M).val = encodeFinitaryTM M := rfl
 
 @[simp, grind =] lemma equivFinEncodedFinitaryTM_symm_apply {n : ℕ}
     (c : Fin (numEncodedFinitaryTM n)) :
-    (equivFinEncodedFinitaryTM n).symm c = decodeFinitaryTM n c.1 := rfl
+    (equivFinEncodedFinitaryTM n).symm c = decodeFinitaryTM n c.val := rfl
 
 end MachineCoding
 
@@ -619,7 +619,7 @@ private lemma evalStepNat_correspondence (n code cfg : ℕ)
   | work i =>
     rw [FinitaryTMState.encodeNat_work] at hstate
     have hne : cfg.unpair.1 ≠ 0 := by omega
-    have hsub : cfg.unpair.1 - 1 = i.1 := by omega
+    have hsub : cfg.unpair.1 - 1 = i.val := by omega
     have hbit : cfg.unpair.2.unpair.2.testBit cfg.unpair.2.unpair.1 = tape head := by
       rw [hhead, htape head]
     rw [ite_eq_right hne, step_work, decodeFinitaryTM_trans, decodeTransEntry_def]

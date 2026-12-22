@@ -67,6 +67,11 @@ interactions with spectral and Stone spaces:
   `ZeroDimensionalSpace.separation_tfae`, `TopologicalSpace.IsStoneSpace.spectralSpace`,
   `TopologicalSpace.isStoneSpace_spectral_tfae`.
 - Concrete witnesses on `Prop`, `CofiniteTopology ℕ`, `Bool`, `Option ℕ`, and `Fin 3`.
+
+## References
+
+* J. Abuhlail, A. Alfaraj, *Lower Separation Axioms for X-top Lattices*, arXiv:2510.22355 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,7 +502,7 @@ theorem tQuarterSpace_iff_tFSpace : TQuarterSpace X ↔ TFSpace X := by
         have hnot : y ∉ kerPoint x := fun hyk ↦
           hne (by rw [isKerneledPoint_iff.mp hx_ker] at hyk; exact hyk)
         simpa [mem_kerPoint_iff] using hnot
-      choose U hUo hxU hyU using fun y : F ↦ hex y.1 y.2
+      choose U hUo hxU hyU using fun y : F ↦ hex y.val y.property
       have hfin : Finite F := hFfin
       refine Or.inl ⟨⋂ y : F, U y, isOpen_iInter_of_finite fun y ↦ hUo y,
         Set.singleton_subset_iff.mpr (Set.mem_iInter.mpr fun y ↦ hxU y), ?_⟩
@@ -853,8 +858,8 @@ theorem SpectralSpace.quasiHausdorffSpace {X : Type*} [TopologicalSpace X] [Spec
         {S ∈ t | WithTopology.toTopology (constructibleTopology X) y ∈ S}
       have hftx : Finite tx := htfin.subset fun _ h ↦ h.1
       have hfty : Finite ty := htfin.subset fun _ h ↦ h.1
-      let U : Set X := ⋂ S : tx, WithTopology.toTopology (constructibleTopology X) ⁻¹' S.1
-      let V : Set X := ⋂ S : ty, WithTopology.toTopology (constructibleTopology X) ⁻¹' S.1
+      let U : Set X := ⋂ S : tx, WithTopology.toTopology (constructibleTopology X) ⁻¹' S.val
+      let V : Set X := ⋂ S : ty, WithTopology.toTopology (constructibleTopology X) ⁻¹' S.val
       have hU_open : IsOpen U := isOpen_iInter_of_finite fun ⟨S, hSt, _⟩ ↦ by
         rcases htK hSt with ⟨W, hWo, _, _, rfl⟩
         exact hWo

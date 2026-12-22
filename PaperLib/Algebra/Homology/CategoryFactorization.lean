@@ -52,6 +52,11 @@ subfactorization corollaries.
   `CategoryTheory.FunctorHomology.CategoryFactorization.torGroupoidIso`,
   `CategoryTheory.FunctorHomology.CategoryFactorization.subfactorizationRightModuleIso`: groupoid
   dualization `B_B` and restriction along subfactorizations.
+
+## References
+
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,7 +588,7 @@ private lemma restrictLeftFreeRepDescApp_single (c : C)
           (Finsupp.single (sigmaFreeRepObjEquiv.{r} F c x u).2
             ((Shrink.linearEquiv k k).symm 1)) := by
   dsimp only [restrictLeftFreeRepDescApp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   change (Finsupp.lsum k _) ((sigmaFreeRepObjLinearEquiv.{r} k F c x) (Finsupp.single u a)) = _
   rw [sigmaFreeRepObjLinearEquiv, Finsupp.domLCongr_single, Finsupp.lsum_single]; rfl
 

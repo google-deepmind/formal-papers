@@ -40,6 +40,12 @@ Hamming-diameter corollaries (`Discrepancy.exists_mem_hammingDist_le_of_isProbDi
 - `Discrepancy.exists_mem_hammingDist_le_of_isProbDist`,
   `Discrepancy.exists_mem_hammingDist_ge_of_exp_le_card`: two-distribution Hamming proximity and
   large-subset Hamming diameter lower bound.
+
+## References
+
+* Tomasz Kobos, Marin Varivoda, *A Complex Analogue of Spencer's Six Standard Deviations Theorem
+  and the Complex Banach-Mazur Distance*, arXiv:2602.12868 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

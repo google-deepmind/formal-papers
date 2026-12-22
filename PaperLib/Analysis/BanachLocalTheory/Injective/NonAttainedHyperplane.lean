@@ -28,6 +28,11 @@ retraction onto $Y_0$, established under standard Lean axioms:
   `lp.isbellSemadeniFunctional`, `NormedSpace.exists_closed_hyperplane_lp_infty_two_not_attained`.
 - `NormedSpace.exists_closed_hyperplane_lp_infty_relativeProjectionConstant_not_attained`,
   `NormedSpace.exists_closed_hyperplane_lp_infty_isBanachPlusInjective_not_isBanachInjective`.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *$(λ^+)$-injective Banach spaces*, arXiv:2603.09710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,8 +63,7 @@ theorem indicatorLp_def (𝕜 : Type u) [RCLike 𝕜] (A : Set ℕ) :
 theorem indicatorLp_apply {𝕜 : Type u} [RCLike 𝕜] (A : Set ℕ) [DecidablePred (· ∈ A)] (n : ℕ) :
     indicatorLp 𝕜 A n = if n ∈ A then 1 else 0 := by
   rw [indicatorLp_def]
-  dsimp only
-  split_ifs <;> simp
+  split_ifs with h <;> simp [h]
 
 /-- Norm bound `‖indicatorLp 𝕜 A‖ ≤ 1`. -/
 theorem norm_indicatorLp_le {𝕜 : Type u} [RCLike 𝕜] (A : Set ℕ) : ‖indicatorLp 𝕜 A‖ ≤ 1 := by
@@ -97,7 +101,7 @@ noncomputable def ultrafilterEvalDual (𝕜 : Type u) [RCLike 𝕜] (F : Ultrafi
           (fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero y n) F
         have hxy : Tendsto (fun n ↦ (x + y) n) (F : Filter ℕ)
             (𝓝 ((F.map fun n ↦ x n).lim + (F.map fun n ↦ y n).lim)) := by
-          simpa [lp.coeFn_add, Pi.add_apply] using hx.add hy
+          simpa [FunLike.coe_add, Pi.add_apply] using hx.add hy
         exact ultrafilter_lim_eq_of_bounded
           (fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero (x + y) n) hxy
       map_smul' := fun c x ↦ by
@@ -105,7 +109,7 @@ noncomputable def ultrafilterEvalDual (𝕜 : Type u) [RCLike 𝕜] (F : Ultrafi
           (fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero x n) F
         have hcx : Tendsto (fun n ↦ (c • x) n) (F : Filter ℕ)
             (𝓝 (c * (F.map fun n ↦ x n).lim)) := by
-          simpa [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] using tendsto_const_nhds.mul hx
+          simpa [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using tendsto_const_nhds.mul hx
         rw [RingHom.id_apply, smul_eq_mul]
         exact ultrafilter_lim_eq_of_bounded
           (fun n ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero (c • x) n) hcx }
@@ -146,7 +150,8 @@ noncomputable def cesaroUltrafilterDual (𝕜 : Type u) [RCLike 𝕜] (W : Ultra
         have hx := tendsto_ultrafilter_of_bounded (norm_cesaroSeq_le x) W
         have hy := tendsto_ultrafilter_of_bounded (norm_cesaroSeq_le y) W
         have hseq : cesaroSeq (x + y) = fun n ↦ cesaroSeq x n + cesaroSeq y n := by
-          ext n; simp only [cesaroSeq, lp.coeFn_add, Pi.add_apply, Finset.sum_add_distrib, mul_add]
+          ext n
+          simp only [cesaroSeq, FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib, mul_add]
         have hxy : Tendsto (cesaroSeq (x + y)) (W : Filter ℕ)
             (𝓝 ((W.map (cesaroSeq x)).lim + (W.map (cesaroSeq y)).lim)) := by
           rw [hseq]; exact hx.add hy
@@ -155,7 +160,7 @@ noncomputable def cesaroUltrafilterDual (𝕜 : Type u) [RCLike 𝕜] (W : Ultra
         have hx := tendsto_ultrafilter_of_bounded (norm_cesaroSeq_le x) W
         have hseq : cesaroSeq (c • x) = fun n ↦ c * cesaroSeq x n := by
           ext n
-          simp only [cesaroSeq, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
+          simp only [cesaroSeq, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
           ring
         have hcx : Tendsto (cesaroSeq (c • x)) (W : Filter ℕ)
             (𝓝 (c * (W.map (cesaroSeq x)).lim)) := by
@@ -322,7 +327,7 @@ theorem le_re_cesaroUltrafilterDual {W : Ultrafilter ℕ} {x : lp (fun _ : ℕ �
     (ha : ∀ n : ℕ, a ≤ RCLike.re (x n)) :
     a ≤ RCLike.re (cesaroUltrafilterDual 𝕜 W x) := by
   have hle := re_cesaroUltrafilterDual_le (W := W) (x := -x) (b := -a) fun n ↦ by
-    simpa [lp.coeFn_neg, Pi.neg_apply, map_neg] using neg_le_neg (ha n)
+    simpa [FunLike.coe_neg, Pi.neg_apply, map_neg] using neg_le_neg (ha n)
   simpa [map_neg, neg_le_neg_iff] using hle
 
 /-- Monotonicity of `re (cesaroUltrafilterDual 𝕜 W ·)` under pointwise real-part order. -/
@@ -330,7 +335,7 @@ theorem re_cesaroUltrafilterDual_mono {W : Ultrafilter ℕ} {x y : lp (fun _ : �
     (hxy : ∀ n : ℕ, RCLike.re (x n) ≤ RCLike.re (y n)) :
     RCLike.re (cesaroUltrafilterDual 𝕜 W x) ≤ RCLike.re (cesaroUltrafilterDual 𝕜 W y) := by
   have h := le_re_cesaroUltrafilterDual (W := W) (x := y - x) (a := 0) fun n ↦ by
-    simpa [lp.coeFn_sub, Pi.sub_apply, map_sub] using sub_nonneg.2 (hxy n)
+    simpa [FunLike.coe_sub, Pi.sub_apply, map_sub] using sub_nonneg.2 (hxy n)
   simpa [map_sub, sub_nonneg] using h
 
 /-- Value of `cesaroUltrafilterDual 𝕜 W` on `indicatorLp` of a cofinite set is `1`. -/

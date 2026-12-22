@@ -61,6 +61,11 @@ concentration, and corner-corridor positivity are established in follow-up modul
   `ProbabilityTheory.measurable_brownianSeparableGraphonClass`:
   joint and slice Borel measurability of the continuum order, level function, random permuton,
   sampled permutation kernel, and random cographon class.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma measurable_sInf_Icc_of_measurable {α : Type*} [MeasurableSpace α
     (hf : Measurable f) (ha : Measurable a) (hb : Measurable b) (hab : ∀ x, a x ≤ b x) :
     Measurable (fun x ↦ sInf (f x '' Set.Icc (a x) (b x))) := by
   let D := {p : C(unitInterval, ℝ) × unitInterval × unitInterval // p.2.1 ≤ p.2.2}
-  have hc : Continuous (fun d : D ↦ sInf (d.1.1 '' Set.Icc d.1.2.1 d.1.2.2)) :=
+  have hc : Continuous (fun d : D ↦ sInf (d.val.1 '' Set.Icc d.val.2.1 d.val.2.2)) :=
     continuousOn_iff_continuous_domRestrict.mp sInf_Icc_continuousOn
   have hg : Measurable (fun x : α ↦ (⟨(f x, a x, b x), hab x⟩ : D)) :=
     Measurable.subtype_mk (hf.prodMk (ha.prodMk hb))
@@ -204,7 +209,8 @@ private lemma unique_min_iff_forall_nat (e : C(unitInterval, ℝ)) {a b : unitIn
   · intro huniq n hn
     let u := Set.projIcc (0 : ℝ) 1 zero_le_one ((m : ℝ) + 1 / ((n : ℝ) + 1))
     have hu_coe : (u : ℝ) = (m : ℝ) + 1 / ((n : ℝ) + 1) := by
-      rw [Set.coe_projIcc, min_eq_right (hn.trans b.2.2), max_eq_right (by positivity [m.2.1])]
+      rw [Set.coe_projIcc, min_eq_right (hn.trans b.property.2), max_eq_right
+          (by positivity [m.property.1])]
     have hub : u ≤ b := Subtype.coe_le_coe.mp (hu_coe ▸ hn)
     rw [min_eq_left hub]
     obtain ⟨t, ht, hmin⟩ := sInf_image_Icc_mem e hub
@@ -224,8 +230,8 @@ private lemma unique_min_iff_forall_nat (e : C(unitInterval, ℝ)) {a b : unitIn
     have hlt := hall n (hle_t.trans ht.2)
     let u := Set.projIcc (0 : ℝ) 1 zero_le_one ((m : ℝ) + 1 / ((n : ℝ) + 1))
     have hu_coe : (u : ℝ) = (m : ℝ) + 1 / ((n : ℝ) + 1) := by
-      rw [Set.coe_projIcc, min_eq_right ((hle_t.trans ht.2).trans b.2.2),
-        max_eq_right (by positivity [m.2.1])]
+      rw [Set.coe_projIcc, min_eq_right ((hle_t.trans ht.2).trans b.property.2),
+        max_eq_right (by positivity [m.property.1])]
     have hut : u ≤ t := Subtype.coe_le_coe.mp (hu_coe ▸ hle_t)
     have hge : sInf (e '' Set.Icc (min u b) b) ≤ e t :=
       csInf_le (isCompact_image_Icc e (min u b) b).bddBelow
@@ -249,8 +255,8 @@ theorem measurableSet_unique_interior_min :
   have hm : Measurable (fun q : E ↦ intervalArgmin q.1 (a' q) q.2.2) :=
     measurable_intervalArgmin.comp (measurable_fst.prodMk (ha'.prodMk hb))
   have hm_coe : Measurable (fun q : E ↦ (intervalArgmin q.1 (a' q) q.2.2 : ℝ)) :=
-    continuous_subtype_val.measurable.comp hm
-  have hb_coe : Measurable (fun q : E ↦ (q.2.2 : ℝ)) := continuous_subtype_val.measurable.comp hb
+    continuous_subtypeVal.measurable.comp hm
+  have hb_coe : Measurable (fun q : E ↦ (q.2.2 : ℝ)) := continuous_subtypeVal.measurable.comp hb
   have hsInf_ab := measurable_sInf_Icc_of_measurable measurable_fst ha' hb fun _ ↦ min_le_right _ _
   have hu : MeasurableSet {q : E |
       ∀ n : ℕ, (intervalArgmin q.1 (a' q) q.2.2 : ℝ) + 1 / ((n : ℝ) + 1) ≤ (q.2.2 : ℝ) →
@@ -375,8 +381,8 @@ private lemma measurable_brownianSeparableGraphon_uncurry :
   let Ω := (C(unitInterval, ℝ) × (ℕ → Bool)) × I × I
   have hx : Measurable (fun q : Ω ↦ q.2.1) := measurable_fst.comp measurable_snd
   have hy : Measurable (fun q : Ω ↦ q.2.2) := measurable_snd.comp measurable_snd
-  have hxR : Measurable (fun q : Ω ↦ (q.2.1 : ℝ)) := continuous_subtype_val.measurable.comp hx
-  have hyR : Measurable (fun q : Ω ↦ (q.2.2 : ℝ)) := continuous_subtype_val.measurable.comp hy
+  have hxR : Measurable (fun q : Ω ↦ (q.2.1 : ℝ)) := continuous_subtypeVal.measurable.comp hx
+  have hyR : Measurable (fun q : Ω ↦ (q.2.2 : ℝ)) := continuous_subtypeVal.measurable.comp hy
   have hrel_yx : MeasurableSet {q : Ω | brownianSeparableRel q.1.1 q.1.2 (q.2.2 : ℝ) (q.2.1 : ℝ)} :=
     measurableSet_brownianSeparableRel.preimage (measurable_fst.prodMk (hyR.prodMk hxR))
   have hrel_xy : MeasurableSet {q : Ω | brownianSeparableRel q.1.1 q.1.2 (q.2.1 : ℝ) (q.2.2 : ℝ)} :=
@@ -617,7 +623,7 @@ theorem asymm_brownianSeparableRel {e : C(unitInterval, ℝ)} {S : ℕ → Bool}
 
 private lemma projIcc_coe_unitInterval (u : unitInterval) :
     Set.projIcc (0 : ℝ) 1 zero_le_one (u : ℝ) = u := by
-  ext; rw [Set.coe_projIcc, min_eq_right u.2.2, max_eq_right u.2.1]
+  ext; rw [Set.coe_projIcc, min_eq_right u.property.2, max_eq_right u.property.1]
 
 /-- Characterization of `brownianSeparableRel e S (u : ℝ) (v : ℝ)` for `u, v : unitInterval`. -/
 theorem brownianSeparableRel_coe_iff (e : C(unitInterval, ℝ)) (S : ℕ → Bool)
@@ -645,7 +651,8 @@ theorem brownianSeparableRel_coe_iff (e : C(unitInterval, ℝ)) (S : ℕ → Boo
   have hidx : excursionMinIdx e (min u v) (max u v) = excursionMinIdx e u v := by
     simp only [excursionMinIdx_def, min_eq_left min_le_max, max_eq_right min_le_max]
   rw [brownianSeparableRel_def]
-  simp only [u.2, v.2, true_and, ne_eq, Subtype.ext_iff, hm_min, hm_max, hidx, Subtype.coe_lt_coe]
+  simp only [u.property, v.property, true_and, ne_eq, Subtype.ext_iff, hm_min, hm_max, hidx,
+      Subtype.coe_lt_coe]
 
 private lemma excursionMinIdx_eq_of_intervalArgmin_eq (e : C(unitInterval, ℝ))
     {a₁ b₁ a₂ b₂ : unitInterval}
@@ -674,13 +681,13 @@ private lemma apply_ne_of_disjoint_Ioo_of_isGoodExcursionPath {e : C(unitInterva
   obtain ⟨s₁, hs₁m, hs₁b⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₁.2)
   obtain ⟨r₂, hr₂a, hr₂m⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₂.1)
   obtain ⟨s₂, hs₂m, hs₂b⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₂.2)
-  have hr₁0 : 0 < r₁ := (Rat.cast_pos (K := ℝ)).mp (a₁.2.1.trans_lt hr₁a)
+  have hr₁0 : 0 < r₁ := (Rat.cast_pos (K := ℝ)).mp (a₁.property.1.trans_lt hr₁a)
   have hr₁s₁ : r₁ ≤ s₁ := (Rat.cast_le (K := ℝ)).mp (hr₁m.le.trans hs₁m.le)
   have hs₁r₂ : s₁ < r₂ := (Rat.cast_lt (K := ℝ)).mp
     (hs₁b.trans (lt_of_le_of_lt (Subtype.coe_le_coe.mpr hb₁a₂) hr₂a))
   have hr₂s₂ : r₂ ≤ s₂ := (Rat.cast_le (K := ℝ)).mp (hr₂m.le.trans hs₂m.le)
   have hs₂1 : s₂ < 1 :=
-    (Rat.cast_lt (K := ℝ)).mp ((hs₂b.trans_le b₂.2.2).trans_eq Rat.cast_one.symm)
+    (Rat.cast_lt (K := ℝ)).mp ((hs₂b.trans_le b₂.property.2).trans_eq Rat.cast_one.symm)
   let pR (q : ℚ) := Set.projIcc (0 : ℝ) 1 zero_le_one (q : ℝ)
   have hcoe (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1) : (pR q : ℝ) = (q : ℝ) := by
     dsimp [pR]

@@ -321,15 +321,16 @@ theorem chainsMap₁_innerConj_sub (A : Rep.{u} k G) (g : G) (w : G →₀ A) :
 
 /-- On `1`-cycles `z`, inner conjugation differs by `(d₂₁ A) (innerConjChainHomotopy₁ A g z.1)`. -/
 theorem coe_mapCycles₁_innerConj_sub (A : Rep.{u} k G) (g : G) (z : cycles₁ A) :
-    (mapCycles₁ (MulAut.conj g).toMonoidHom (innerConjResHom A g) z).1 - z.1 =
-      (d₂₁ A).hom (innerConjChainHomotopy₁ A g z.1) := by
-  rw [coe_mapCycles₁, chainsMap₁_innerConj_sub, show (d₁₀ A).hom z.1 = 0 from z.2,
+    (mapCycles₁ (MulAut.conj g).toMonoidHom (innerConjResHom A g) z).val - z.val =
+      (d₂₁ A).hom (innerConjChainHomotopy₁ A g z.val) := by
+  rw [coe_mapCycles₁, chainsMap₁_innerConj_sub, show (d₁₀ A).hom z.val = 0 from z.property,
     Finsupp.single_zero, add_zero]
 
 /-- On `1`-cycles `z : cycles₁ A`, `(mapCycles₁ ... z).1 - z.1` lies in `boundaries₁ A`. -/
 theorem coe_mapCycles₁_innerConj_sub_mem_boundaries₁ (A : Rep.{u} k G) (g : G) (z : cycles₁ A) :
-    (mapCycles₁ (MulAut.conj g).toMonoidHom (innerConjResHom A g) z).1 - z.1 ∈ boundaries₁ A := by
-  rw [coe_mapCycles₁_innerConj_sub]; exact ⟨innerConjChainHomotopy₁ A g z.1, rfl⟩
+    (mapCycles₁ (MulAut.conj g).toMonoidHom (innerConjResHom A g) z).val -
+        z.val ∈ boundaries₁ A := by
+  rw [coe_mapCycles₁_innerConj_sub]; exact ⟨innerConjChainHomotopy₁ A g z.val, rfl⟩
 
 end CompatiblePairs
 
@@ -425,7 +426,7 @@ theorem conjActMap_eq_id_of_mem (A : Rep.{u} k G) (N : Subgroup G) [N.Normal]
 
 @[simp, grind =] theorem conjActMap_coe (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] (x : N)
     (n : ℕ) : conjActMap A N (x : G) n = 𝟙 (groupHomology (Rep.res N.subtype A) n) :=
-  conjActMap_eq_id_of_mem A N x.2 n
+  conjActMap_eq_id_of_mem A N x.property n
 
 /-- Conjugation by `g : G` on `Hₙ(N, Res_N A)` as a `k`-linear automorphism. -/
 noncomputable def conjActLinearEquiv (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] (g : G) (n : ℕ) :
@@ -718,42 +719,43 @@ namespace DihedralThree
 open groupCohomology.DihedralThree
   (normalSubgroup trivialRep reflElem rotGen rotElem rotElem_mem_normalSubgroup)
 
-private lemma rotGen_left_toAdd_ne_zero : rotGen.1.left.toAdd ≠ 0 := fun h ↦
+private lemma rotGen_left_toAdd_ne_zero : rotGen.val.left.toAdd ≠ 0 := fun h ↦
   groupCohomology.DihedralThree.rotElem_ne_one <| by
     have hr : rotElem.right = 1 := rotElem_mem_normalSubgroup
     have hl : rotElem.left = 1 := Multiplicative.toAdd.injective h
     ext <;> simp [hl, hr]
 
 private lemma rotGen_left_toAdd_mul_self :
-    rotGen.1.left.toAdd * rotGen.1.left.toAdd = 1 := by
+    rotGen.val.left.toAdd * rotGen.val.left.toAdd = 1 := by
   have hne := rotGen_left_toAdd_ne_zero
-  generalize rotGen.1.left.toAdd = c at hne ⊢
+  generalize rotGen.val.left.toAdd = c at hne ⊢
   revert c hne; decide
 
 /-- Canonical multiplicative isomorphism `normalSubgroup ≃* Multiplicative (ZMod 3)` sending
 `rotGen` to `Multiplicative.ofAdd 1`. -/
 def normalMulEquiv : normalSubgroup ≃* Multiplicative (ZMod 3) where
-  toFun n := Multiplicative.ofAdd (rotGen.1.left.toAdd * n.1.left.toAdd)
-  invFun z := ⟨SemidirectProduct.inl (Multiplicative.ofAdd (rotGen.1.left.toAdd * z.toAdd)), rfl⟩
+  toFun n := Multiplicative.ofAdd (rotGen.val.left.toAdd * n.val.left.toAdd)
+  invFun z := ⟨SemidirectProduct.inl (Multiplicative.ofAdd (rotGen.val.left.toAdd * z.toAdd)), rfl⟩
   left_inv n := Subtype.ext <| by
-    have hr : n.1.right = 1 := n.2
+    have hr : n.val.right = 1 := n.property
     ext
-    · change Multiplicative.ofAdd (rotGen.1.left.toAdd * (rotGen.1.left.toAdd * n.1.left.toAdd)) =
-        n.1.left
+    · change Multiplicative.ofAdd (rotGen.val.left.toAdd *
+        (rotGen.val.left.toAdd * n.val.left.toAdd)) =
+        n.val.left
       rw [← mul_assoc, rotGen_left_toAdd_mul_self, one_mul, ofAdd_toAdd]
     · simp [hr]
   right_inv z := by
-    change Multiplicative.ofAdd (rotGen.1.left.toAdd * (rotGen.1.left.toAdd * z.toAdd)) = z
+    change Multiplicative.ofAdd (rotGen.val.left.toAdd * (rotGen.val.left.toAdd * z.toAdd)) = z
     rw [← mul_assoc, rotGen_left_toAdd_mul_self, one_mul, ofAdd_toAdd]
   map_mul' x y := by
-    have hx : x.1.right = 1 := x.2
+    have hx : x.val.right = 1 := x.property
     apply Multiplicative.toAdd.injective
     simp only [toAdd_ofAdd, toAdd_mul, Subgroup.coe_mul, SemidirectProduct.mul_left, hx, map_one,
       MulAut.one_apply, mul_add]
 
 /-- `normalMulEquiv` maps `rotGen` to `Multiplicative.ofAdd 1`. -/
 @[simp] theorem normalMulEquiv_rotGen : normalMulEquiv rotGen = Multiplicative.ofAdd 1 := by
-  change Multiplicative.ofAdd (rotGen.1.left.toAdd * rotGen.1.left.toAdd) = _
+  change Multiplicative.ofAdd (rotGen.val.left.toAdd * rotGen.val.left.toAdd) = _
   rw [rotGen_left_toAdd_mul_self]
 
 /-- Canonical additive isomorphism `Additive (Abelianization normalSubgroup) ≃+ ZMod 3`. -/

@@ -82,6 +82,9 @@ difference limit lemma. All results are proved under standard Lean axioms (`prop
   and semigroups in Banach spaces*, Houston Journal of Mathematics **4** (1978), 1–9.
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, Cham (2017), doi:10.1007/978-3-319-48311-5.
+* Shucheng Kang, Heng Yang, *Local Second-Order Limit Dynamics of the Alternating Direction
+  Method of Multipliers for Semidefinite Programming*, arXiv:2602.20103 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -314,7 +317,7 @@ convex cone. -/
   zero_mem' := by
     have hT0 : T 0 = 0 := by simpa using hhom 0 le_rfl 0
     exact subset_closure ⟨0, by simp [hT0]⟩
-  smul_mem' c {_} hw := by exact smul_mem_closure_range_sub hhom c.2 hw
+  smul_mem' c {_} hw := by exact smul_mem_closure_range_sub hhom c.val_nonneg hw
   add_mem' {w₁ w₂} hw₁ hw₂ := by
     have hmid : (1 / 2 : ℝ) • w₁ + (1 / 2 : ℝ) • w₂ ∈ closure (Set.range fun x ↦ x - T x) :=
       convex_closure_range_sub hT hw₁ hw₂ (by norm_num) (by norm_num) (by norm_num)
@@ -418,7 +421,7 @@ theorem minimalDisplacement_mem {T : H → H}
 private lemma norm_zero_sub_minimalDisplacement_eq_iInf {T : H → H}
     (hT : ∀ x y : H, ‖T x - T y‖ ^ 2 + ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2) :
     ‖(0 : H) - minimalDisplacement hT‖ =
-      ⨅ w : ↥(closure (Set.range fun x ↦ x - T x)), ‖(0 : H) - w.1‖ :=
+      ⨅ w : ↥(closure (Set.range fun x ↦ x - T x)), ‖(0 : H) - w.val‖ :=
   (exists_norm_eq_iInf_of_complete_convex (nonempty_closure_range_sub T)
     (isClosed_closure_range_sub T).isComplete (convex_closure_range_sub hT) 0).choose_spec.2
 
@@ -429,7 +432,7 @@ theorem norm_minimalDisplacement_le {T : H → H}
     {w : H} (hw : w ∈ closure (Set.range fun x ↦ x - T x)) :
     ‖minimalDisplacement hT‖ ≤ ‖w‖ := by
   have hbdd : BddBelow (Set.range fun u : ↥(closure (Set.range fun x ↦ x - T x)) ↦
-      ‖(0 : H) - u.1‖) := ⟨0, by rintro _ ⟨u, rfl⟩; exact norm_nonneg _⟩
+      ‖(0 : H) - u.val‖) := ⟨0, by rintro _ ⟨u, rfl⟩; exact norm_nonneg _⟩
   have hle := ciInf_le hbdd ⟨w, hw⟩
   rw [← norm_zero_sub_minimalDisplacement_eq_iInf hT] at hle
   simpa using hle
@@ -527,7 +530,7 @@ theorem neg_minimalDisplacement_add_const_eq_polar_proj {T : H → H}
     rw [eq_minimalDisplacement_iff, closure_range_sub_add_const]
     refine ⟨⟨K.proj c, K.proj_mem c, rfl⟩, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
-    have hbdd : BddBelow (Set.range fun u : ↥(K : Set H) ↦ ‖c - u.1‖) :=
+    have hbdd : BddBelow (Set.range fun u : ↥(K : Set H) ↦ ‖c - u.val‖) :=
       ⟨0, by rintro _ ⟨u, rfl⟩; exact norm_nonneg _⟩
     have hle : ‖c - K.proj c‖ ≤ ‖c - z‖ := by
       rw [K.norm_sub_proj_eq_iInf c]
@@ -780,7 +783,7 @@ product space, the fixed-point set $\mathrm{Fix}(T)$ forms a proper convex cone.
   zero_mem' := by change T 0 = 0; simpa using hhom 0 le_rfl 0
   smul_mem' c {x} hx := by
     change T ((c : ℝ) • x) = (c : ℝ) • x
-    rw [hhom c c.2 x, hx.eq]
+    rw [hhom c c.val_nonneg x, hx.eq]
   add_mem' {x y} hx hy := by
     have hmid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y ∈ Function.fixedPoints T :=
       convex_fixedPoints_of_isFirmlyNonexpansive hT hx hy (by norm_num) (by norm_num) (by norm_num)

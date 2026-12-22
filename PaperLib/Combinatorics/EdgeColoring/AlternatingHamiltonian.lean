@@ -30,6 +30,12 @@ hypothesis-sharpness counterexamples, and specializations under standard Lean ax
   `Graph.not_hasAlternatingHamiltonianCycle_k3TwoColoredGraph`: sharpness counterexamples under
   standard Lean axioms showing that connectedness, the closed-alternating condition, and the
   existence of an alternating cycle factor are each indispensable.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +99,7 @@ private lemma fourCyclePairColor_symm (u v : Fin 4) :
   simp only [fourCyclePairColor, min_comm u v, max_comm u v]
 
 private def fourCycleColoring : fourCycleGraph.TwoEdgeColoring :=
-  fun e ↦ Sym2.lift ⟨fourCyclePairColor, fourCyclePairColor_symm⟩ e.1
+  fun e ↦ Sym2.lift ⟨fourCyclePairColor, fourCyclePairColor_symm⟩ e.val
 
 private lemma fourCycleGraph_isLink {u v : Fin 4} (hadj : fourCycleSimpleGraph.Adj u v) :
     fourCycleGraph.IsLink s(u, v) u v := by
@@ -299,7 +305,7 @@ def twoDigonUnionGraph : Graph (Fin 4) (Fin 4) where
 
 /-- Alternating `2`-edge-coloring of `twoDigonUnionGraph`. -/
 def twoDigonUnionColoring : twoDigonUnionGraph.TwoEdgeColoring :=
-  fun e ↦ twoDigonColors e.1
+  fun e ↦ twoDigonColors e.val
 
 private lemma twoDigonUnion_adj_side {u v : Fin 4} (h : twoDigonUnionGraph.Adj u v) :
     (u.val < 2 ↔ v.val < 2) := by
@@ -478,7 +484,7 @@ def twoDigonBridgeGraph : Graph (Fin 4) (Fin 5) where
 
 /-- Alternating `2`-edge-coloring of `twoDigonBridgeGraph`. -/
 def twoDigonBridgeColoring : twoDigonBridgeGraph.TwoEdgeColoring :=
-  fun e ↦ twoDigonBridgeColors e.1
+  fun e ↦ twoDigonBridgeColors e.val
 
 private lemma twoDigonBridge_step_parity {e : Fin 5} {u v : Fin 4}
     (h : twoDigonBridgeGraph.IsLink e u v) :
@@ -637,11 +643,11 @@ theorem vertexSet_k3TwoColoredGraph : V(k3TwoColoredGraph) = Set.univ := by
 
 /-- A `2`-edge-coloring of `K₃` on `Fin 3`: `s(0, 1)` and `s(0, 2)` blue, `s(1, 2)` red. -/
 def k3TwoColoredColoring : k3TwoColoredGraph.TwoEdgeColoring :=
-  fun e ↦ if e.1 = s(1, 2) then .red else .blue
+  fun e ↦ if e.val = s(1, 2) then .red else .blue
 
 @[simp]
 theorem k3TwoColoredColoring_apply (e : E(k3TwoColoredGraph)) :
-    k3TwoColoredColoring e = if e.1 = s(1, 2) then .red else .blue := by rfl
+    k3TwoColoredColoring e = if e.val = s(1, 2) then .red else .blue := by rfl
 
 /-- Sharpness of `HasAlternatingCycleFactor`: `k3TwoColoredGraph` is loopless, connected, and
 closed-alternating, yet admits no alternating cycle factor and no alternating Hamiltonian cycle. -/

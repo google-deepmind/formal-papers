@@ -60,12 +60,12 @@ positive and negative witnesses.
 
 ## Source correspondence
 
-- `\label{thm:hg_star_chibounded}`, `\label{thm:hg_star_forest_chibounded}` (corresponding also to
-  `\label{kaibounded}` of `arXiv:1711.01483`): Section 4 (`optionStarGraphChiBound`,
+- (corresponding also to
+ of `arXiv:1711.01483`): Section 4 (`optionStarGraphChiBound`,
   `colorable_of_optionStarGraph_free_of_cliqueFree`, `starForestChiBound`,
   `colorable_of_starForest_free_of_cliqueFree`, `isChiBoundedFor_optionStarGraph`,
   `isChiBoundedFor_starForest`).
-- `\label{rem:hg_chibounded_witnesses}`: Section 5 (`isChiBoundedForWith_top_fin_two`,
+- Section 5 (`isChiBoundedForWith_top_fin_two`,
   `not_isChiBoundedForWith_top_fin_three_zero`, `radiusTwoTree_two_one_witness`).
 -/
 
@@ -198,7 +198,7 @@ lemma Colorable.induce {G : SimpleGraph V} {n : ℕ} (h : G.Colorable n) (s : Se
 /-- Colorability of induced subgraphs is antitone in the vertex subset. -/
 lemma Colorable.induce_mono {G : SimpleGraph V} {s t : Set V} {n : ℕ}
     (h : (G.induce t).Colorable n) (hst : s ⊆ t) : (G.induce s).Colorable n :=
-  h.of_hom ⟨fun x ↦ ⟨x.1, hst x.2⟩, fun hadj ↦ hadj⟩
+  h.of_hom ⟨fun x ↦ ⟨x.val, hst x.property⟩, fun hadj ↦ hadj⟩
 
 /-- An induced subgraph on a finite subset of cardinality at most `n` is `n`-colorable. -/
 lemma colorable_induce_of_natCard_le {G : SimpleGraph V} {s : Set V} {n : ℕ} [Finite s]
@@ -216,11 +216,11 @@ theorem colorable_induce_of_subset_union {G : SimpleGraph V} {s t₁ t₂ : Set 
   obtain ⟨C₂⟩ := h₂
   let C : (G.induce s).Coloring (Fin c₁ ⊕ Fin c₂) :=
     Coloring.mk
-      (fun v ↦ if hv : v.1 ∈ t₁ then Sum.inl (C₁ ⟨v.1, hv⟩)
-        else Sum.inr (C₂ ⟨v.1, (hst v.2).resolve_left hv⟩))
+      (fun v ↦ if hv : v.val ∈ t₁ then Sum.inl (C₁ ⟨v.val, hv⟩)
+        else Sum.inr (C₂ ⟨v.val, (hst v.property).resolve_left hv⟩))
       (by
         intro u v hadj
-        by_cases hu : u.1 ∈ t₁ <;> by_cases hv : v.1 ∈ t₁
+        by_cases hu : u.val ∈ t₁ <;> by_cases hv : v.val ∈ t₁
         · simp only [hu, hv, ↓reduceDIte]
           exact Sum.inl_injective.ne (C₁.valid hadj)
         · simp [hu, hv]
@@ -530,7 +530,7 @@ private lemma eq_of_adj_of_adj_of_isAcyclic {W : Type*} {T : SimpleGraph W} (hA 
   have hp2 : (Walk.cons hrw (Walk.cons hwv Walk.nil)).IsPath := by
     rw [Walk.isPath_def]
     simp [hrw.ne, hwv.ne, hrv]
-  have heq := congrArg (fun p : T.Path r v ↦ p.1.snd)
+  have heq := congrArg (fun p : T.Path r v ↦ p.val.snd)
     ((hA.subsingleton_path r v).elim ⟨_, hp1⟩ ⟨_, hp2⟩)
   simpa using heq
 
@@ -543,7 +543,7 @@ private lemma not_adj_of_adj_of_adj_of_isAcyclic {W : Type*} {T : SimpleGraph W}
   have hp2 : (Walk.cons hrv Walk.nil).IsPath := by
     rw [Walk.isPath_def]
     simp [hrv.ne]
-  have hlen := congrArg (fun p : T.Path r v ↦ p.1.length)
+  have hlen := congrArg (fun p : T.Path r v ↦ p.val.length)
     ((hA.subsingleton_path r v).elim ⟨_, hp1⟩ ⟨_, hp2⟩)
   simp at hlen
 
@@ -562,7 +562,7 @@ private lemma not_adj_layer_two_of_isAcyclic {W : Type*} {T : SimpleGraph W} (hA
     have hp2 : (Walk.cons hrpv (Walk.cons hpvv Walk.nil)).IsPath := by
       rw [Walk.isPath_def]
       simp [hrpv.ne, hrv, hpvv.ne]
-    have hlen := congrArg (fun p : T.Path r v ↦ p.1.length)
+    have hlen := congrArg (fun p : T.Path r v ↦ p.val.length)
       ((hA.subsingleton_path r v).elim ⟨_, hp1⟩ ⟨_, hp2⟩)
     simp at hlen
 
@@ -699,16 +699,16 @@ theorem colorable_of_optionStarGraph_free_of_cliqueFree {V : Type*} [Finite V]
           rw [Fintype.card_fin, Fintype.card_coe]; exact hle
         let φ : Option (Fin k) → V
           | none => v
-          | some j => (g j).1.1
+          | some j => (g j).val.val
         have hφ_inj : Function.Injective φ := by
           rintro (_ | j₁) (_ | j₂) h
           · rfl
           · dsimp [φ] at h
-            have hv : G.Adj v (g j₂).1.1 := (g j₂).1.2
+            have hv : G.Adj v (g j₂).val.val := (g j₂).val.property
             rw [← h] at hv
             exact (G.loopless.irrefl v hv).elim
           · dsimp [φ] at h
-            have hv : G.Adj v (g j₁).1.1 := (g j₁).1.2
+            have hv : G.Adj v (g j₁).val.val := (g j₁).val.property
             rw [h] at hv
             exact (G.loopless.irrefl v hv).elim
           · exact congrArg some (g.injective (Subtype.ext (Subtype.ext h)))
@@ -717,13 +717,13 @@ theorem colorable_of_optionStarGraph_free_of_cliqueFree {V : Type*} [Finite V]
           rintro (_ | j₁) (_ | j₂)
           · simp [φ, optionStarGraph]
           · simp only [φ, optionStarGraph_adj_none_some, iff_true]
-            exact (g j₂).1.2
+            exact (g j₂).val.property
           · simp only [φ, optionStarGraph_adj_some_none, iff_true]
-            exact ((g j₁).1.2).symm
+            exact ((g j₁).val.property).symm
           · simp only [φ, not_optionStarGraph_adj_some_some, iff_false]
             intro hadj
-            have hcol1 : col (g j₁).1 = i := (Finset.mem_filter.mp (g j₁).2).2
-            have hcol2 : col (g j₂).1 = i := (Finset.mem_filter.mp (g j₂).2).2
+            have hcol1 : col (g j₁).val = i := (Finset.mem_filter.mp (g j₁).property).2
+            have hcol2 : col (g j₂).val = i := (Finset.mem_filter.mp (g j₂).property).2
             exact col.valid hadj (hcol1.trans hcol2.symm)
         exact hS ⟨⟨⟨φ, hφ_inj⟩, hφ_rel⟩⟩
       have hcard : Nat.card (G.neighborSet v) ≤ (k - 1) * c := by
@@ -837,10 +837,10 @@ theorem colorable_of_starForest_free_of_cliqueFree {V : Type*} [Finite V]
           have hS₃_free : (G.induce S₃).IsInducedSubgraphFree (starForest (n + 1) k) := by
             intro ⟨ψ⟩
             let Φ : Fin (n + 2) × Option (Fin k) → V := fun p ↦
-              Fin.lastCases (φ p.2) (fun i ↦ (ψ (i, p.2)).1) p.1
+              Fin.lastCases (φ p.2) (fun i ↦ (ψ (i, p.2)).val) p.1
             have hΦ_last : ∀ x, Φ (Fin.last (n + 1), x) = φ x := fun x ↦ by
               simp [Φ]
-            have hΦ_cast : ∀ (i : Fin (n + 1)) x, Φ (i.castSucc, x) = (ψ (i, x)).1 := fun i x ↦ by
+            have hΦ_cast : ∀ (i : Fin (n + 1)) x, Φ (i.castSucc, x) = (ψ (i, x)).val := fun i x ↦ by
               simp [Φ]
             have hΦ_inj : Function.Injective Φ := by
               rintro ⟨i₁, x₁⟩ ⟨i₂, x₂⟩ heq
@@ -851,11 +851,11 @@ theorem colorable_of_starForest_free_of_cliqueFree {V : Type*} [Finite V]
                   exact Prod.ext rfl (φ.injective h)
                 · rw [hΦ_last, hΦ_cast] at h
                   have hmem : φ x₁ ∈ A := Finset.mem_image.mpr ⟨x₁, Finset.mem_univ _, rfl⟩
-                  exact ((ψ (i₂', x₂)).2.1 (h ▸ hmem)).elim
+                  exact ((ψ (i₂', x₂)).property.1 (h ▸ hmem)).elim
               · refine Fin.lastCases (fun h ↦ ?_) (fun i₂' h ↦ ?_)
                 · rw [hΦ_cast, hΦ_last] at h
                   have hmem : φ x₂ ∈ A := Finset.mem_image.mpr ⟨x₂, Finset.mem_univ _, rfl⟩
-                  exact ((ψ (i₁', x₁)).2.1 (h.symm ▸ hmem)).elim
+                  exact ((ψ (i₁', x₁)).property.1 (h.symm ▸ hmem)).elim
                 · rw [hΦ_cast, hΦ_cast] at h
                   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (ψ.injective (Subtype.ext h))
                   rfl
@@ -868,16 +868,16 @@ theorem colorable_of_starForest_free_of_cliqueFree {V : Type*} [Finite V]
                 · simp [hΦ_last, φ.map_rel_iff]
                 · rw [hΦ_last, hΦ_cast]
                   have hmem : φ x₁ ∈ A := Finset.mem_image.mpr ⟨x₁, Finset.mem_univ _, rfl⟩
-                  have hna : ¬ G.Adj (φ x₁) (ψ (i₂', x₂)).1 := (ψ (i₂', x₂)).2.2 _ hmem
+                  have hna : ¬ G.Adj (φ x₁) (ψ (i₂', x₂)).val := (ψ (i₂', x₂)).property.2 _ hmem
                   simp [hna, (Fin.castSucc_ne_last i₂').symm]
               · refine Fin.lastCases ?_ fun i₂' ↦ ?_
                 · rw [hΦ_cast, hΦ_last]
                   have hmem : φ x₂ ∈ A := Finset.mem_image.mpr ⟨x₂, Finset.mem_univ _, rfl⟩
-                  have hna : ¬ G.Adj (ψ (i₁', x₁)).1 (φ x₂) :=
-                    fun h ↦ (ψ (i₁', x₁)).2.2 _ hmem h.symm
+                  have hna : ¬ G.Adj (ψ (i₁', x₁)).val (φ x₂) :=
+                    fun h ↦ (ψ (i₁', x₁)).property.2 _ hmem h.symm
                   simp [hna, Fin.castSucc_ne_last i₁']
                 · rw [hΦ_cast, hΦ_cast]
-                  have hrel : G.Adj (ψ (i₁', x₁)).1 (ψ (i₂', x₂)).1 ↔
+                  have hrel : G.Adj (ψ (i₁', x₁)).val (ψ (i₂', x₂)).val ↔
                       (starForest (n + 1) k).Adj (i₁', x₁) (i₂', x₂) := ψ.map_rel_iff
                   simpa [Fin.castSucc_inj] using hrel
             exact hS ⟨⟨⟨Φ, hΦ_inj⟩, hΦ_rel⟩⟩

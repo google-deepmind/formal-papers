@@ -145,7 +145,7 @@ theorem stdParabolicSystem_def (J : Set B) :
 /-- Simple reflections of `stdParabolicSystem cs J` coerce to those of `cs`. -/
 @[simp, grind =]
 theorem stdParabolicSystem_simple (J : Set B) (i : J) :
-    ((stdParabolicSystem cs J).simple i : W) = cs.simple i.1 :=
+    ((stdParabolicSystem cs J).simple i : W) = cs.simple i.val :=
   cs.parabolicSystem_simple J i
 
 /-- Word products in `stdParabolicSystem cs J` coerce to word products in `cs`. -/
@@ -158,7 +158,7 @@ theorem stdParabolicSystem_wordProd (J : Set B) (ω : List J) :
 restriction of `cs.length`. -/
 @[simp, grind =]
 theorem stdParabolicSystem_length (J : Set B) (x : stdParabolicSubgroup cs J) :
-    (stdParabolicSystem cs J).length x = cs.length x.1 :=
+    (stdParabolicSystem cs J).length x = cs.length x.val :=
   cs.parabolicSystem_length J x
 
 /-- A word in `J` is reduced in `stdParabolicSystem cs J` iff its image is reduced in `cs`. -/
@@ -171,7 +171,7 @@ theorem stdParabolicSystem_isReduced_iff (J : Set B) (ω : List J) :
 @[simp, grind =]
 theorem stdParabolicSystem_isRightDescent_iff (J : Set B) (x : stdParabolicSubgroup cs J)
     (i : J) :
-    (stdParabolicSystem cs J).IsRightDescent x i ↔ cs.IsRightDescent x.1 i.1 := by
+    (stdParabolicSystem cs J).IsRightDescent x i ↔ cs.IsRightDescent x.val i.val := by
   simp only [CoxeterSystem.IsRightDescent, stdParabolicSystem_length, Subgroup.coe_mul,
     stdParabolicSystem_simple]
 
@@ -179,7 +179,7 @@ theorem stdParabolicSystem_isRightDescent_iff (J : Set B) (x : stdParabolicSubgr
 @[simp, grind =]
 theorem stdParabolicSystem_isLeftDescent_iff (J : Set B) (x : stdParabolicSubgroup cs J)
     (i : J) :
-    (stdParabolicSystem cs J).IsLeftDescent x i ↔ cs.IsLeftDescent x.1 i.1 := by
+    (stdParabolicSystem cs J).IsLeftDescent x i ↔ cs.IsLeftDescent x.val i.val := by
   simp only [CoxeterSystem.IsLeftDescent, stdParabolicSystem_length, Subgroup.coe_mul,
     stdParabolicSystem_simple]
 
@@ -368,52 +368,52 @@ theorem parabolicFactorization_def (J : Set B) :
 @[simp, grind =]
 theorem parabolicFactorization_symm_apply (J : Set B)
     (p : {u : W // IsRightMinimalRep cs J u} × stdParabolicSubgroup cs J) :
-    (parabolicFactorization cs J).symm p = p.1.1 * p.2.1 :=
+    (parabolicFactorization cs J).symm p = p.1.val * p.2.val :=
   cs.minimalCosetRepProdParabolicEquiv_apply J p
 
 /-- Multiplying the two components of `parabolicFactorization cs J w` recovers `w`. -/
 theorem parabolicFactorization_fst_mul_snd (J : Set B) (w : W) :
-    (parabolicFactorization cs J w).1.1 * (parabolicFactorization cs J w).2.1 = w := by
+    (parabolicFactorization cs J w).1.val * (parabolicFactorization cs J w).2.val = w := by
   have h := (parabolicFactorization cs J).symm_apply_apply w
   rwa [parabolicFactorization_symm_apply] at h
 
 /-- The first factor of `parabolicFactorization cs J w` is `cs.minimalCosetRep J w`. -/
 @[simp, grind =]
 theorem parabolicFactorization_fst_eq (J : Set B) (w : W) :
-    (parabolicFactorization cs J w).1.1 = cs.minimalCosetRep J w := by
+    (parabolicFactorization cs J w).1.val = cs.minimalCosetRep J w := by
   rw [cs.eq_minimalCosetRep_iff]
-  refine ⟨(parabolicFactorization cs J w).1.2, ?_⟩
+  refine ⟨(parabolicFactorization cs J w).1.property, ?_⟩
   have hmul := parabolicFactorization_fst_mul_snd cs J w
-  have heq : w⁻¹ * (parabolicFactorization cs J w).1.1 =
-      ((parabolicFactorization cs J w).2.1)⁻¹ := by
+  have heq : w⁻¹ * (parabolicFactorization cs J w).1.val =
+      ((parabolicFactorization cs J w).2.val)⁻¹ := by
     calc
-      w⁻¹ * (parabolicFactorization cs J w).1.1
-          = ((parabolicFactorization cs J w).1.1 * (parabolicFactorization cs J w).2.1)⁻¹ *
-              (parabolicFactorization cs J w).1.1 := by rw [hmul]
-      _ = ((parabolicFactorization cs J w).2.1)⁻¹ := by group
+      w⁻¹ * (parabolicFactorization cs J w).1.val
+          = ((parabolicFactorization cs J w).1.val * (parabolicFactorization cs J w).2.val)⁻¹ *
+              (parabolicFactorization cs J w).1.val := by rw [hmul]
+      _ = ((parabolicFactorization cs J w).2.val)⁻¹ := by group
   rw [heq]
-  exact inv_mem (parabolicFactorization cs J w).2.2
+  exact inv_mem (parabolicFactorization cs J w).2.property
 
 /-- The second factor of `parabolicFactorization cs J w` is `(cs.minimalCosetRep J w)⁻¹ * w`. -/
 @[simp, grind =]
 theorem parabolicFactorization_snd_eq (J : Set B) (w : W) :
-    (parabolicFactorization cs J w).2.1 = (cs.minimalCosetRep J w)⁻¹ * w := by
+    (parabolicFactorization cs J w).2.val = (cs.minimalCosetRep J w)⁻¹ * w := by
   have hmul := parabolicFactorization_fst_mul_snd cs J w
   rw [parabolicFactorization_fst_eq] at hmul
   calc
-    (parabolicFactorization cs J w).2.1
+    (parabolicFactorization cs J w).2.val
         = (cs.minimalCosetRep J w)⁻¹ *
-            (cs.minimalCosetRep J w * (parabolicFactorization cs J w).2.1) := by group
+            (cs.minimalCosetRep J w * (parabolicFactorization cs J w).2.val) := by group
     _ = (cs.minimalCosetRep J w)⁻¹ * w := by rw [hmul]
 
 /-- Uniqueness of the parabolic factorization `w = u * v` with `u ∈ W^J` and `v ∈ W_J`. -/
 theorem parabolicFactorization_unique {J : Set B} {w u v : W}
     (hu : IsRightMinimalRep cs J u) (hv : v ∈ stdParabolicSubgroup cs J) (hw : w = u * v) :
-    (parabolicFactorization cs J w).1.1 = u ∧ (parabolicFactorization cs J w).2.1 = v := by
+    (parabolicFactorization cs J w).1.val = u ∧ (parabolicFactorization cs J w).2.val = v := by
   have hp : parabolicFactorization cs J w = (⟨u, hu⟩, ⟨v, hv⟩) := by
     apply (parabolicFactorization cs J).symm.injective
     simp [hw]
-  exact ⟨congrArg (fun p ↦ p.1.1) hp, congrArg (fun p ↦ p.2.1) hp⟩
+  exact ⟨congrArg (fun p ↦ p.1.val) hp, congrArg (fun p ↦ p.2.val) hp⟩
 
 /-- **Length additivity for parabolic factorization**: if `u ∈ W^J` and `v ∈ W_J`, then
 `ℓ(u * v) = ℓ(u) + ℓ(v)`. -/
@@ -425,11 +425,11 @@ theorem length_parabolic_add {J : Set B} {u v : W} (hu : IsRightMinimalRep cs J 
 /-- Coxeter length splits additively across `parabolicFactorization cs J w`. -/
 theorem length_parabolicFactorization (J : Set B) (w : W) :
     cs.length w =
-      cs.length (parabolicFactorization cs J w).1.1 +
-        cs.length (parabolicFactorization cs J w).2.1 := by
+      cs.length (parabolicFactorization cs J w).1.val +
+        cs.length (parabolicFactorization cs J w).2.val := by
   conv_lhs => rw [← parabolicFactorization_fst_mul_snd cs J w]
-  exact length_parabolic_add cs (parabolicFactorization cs J w).1.2
-    (parabolicFactorization cs J w).2.2
+  exact length_parabolic_add cs (parabolicFactorization cs J w).1.property
+    (parabolicFactorization cs J w).2.property
 
 /-- Left-sided parabolic decomposition `W ≃ stdParabolicSubgroup cs J × ^J W`. -/
 noncomputable def leftParabolicFactorization (J : Set B) :
@@ -444,13 +444,13 @@ theorem leftParabolicFactorization_def (J : Set B) :
 @[simp, grind =]
 theorem leftParabolicFactorization_symm_apply (J : Set B)
     (p : stdParabolicSubgroup cs J × {v : W // IsLeftMinimalRep cs J v}) :
-    (leftParabolicFactorization cs J).symm p = p.1.1 * p.2.1 :=
+    (leftParabolicFactorization cs J).symm p = p.1.val * p.2.val :=
   cs.parabolicProdEquiv_apply J p
 
 /-- Multiplying the components of `leftParabolicFactorization cs J w` recovers `w`. -/
 @[simp, grind =]
 theorem leftParabolicFactorization_fst_mul_snd (J : Set B) (w : W) :
-    (leftParabolicFactorization cs J w).1.1 * (leftParabolicFactorization cs J w).2.1 = w := by
+    (leftParabolicFactorization cs J w).1.val * (leftParabolicFactorization cs J w).2.val = w := by
   have h := (leftParabolicFactorization cs J).symm_apply_apply w
   rwa [leftParabolicFactorization_symm_apply] at h
 
@@ -465,25 +465,25 @@ theorem length_leftParabolic_add {J : Set B} {x v : W}
 `stdParabolicSystem cs J`. -/
 theorem isRightMinimalRep_mul_iff_of_subset {I J : Set B} (hIJ : I ⊆ J) {x : W}
     (hx : IsRightMinimalRep cs J x) (y : stdParabolicSubgroup cs J) :
-    IsRightMinimalRep cs I (x * y.1) ↔
-      IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.1 ∈ I} y := by
+    IsRightMinimalRep cs I (x * y.val) ↔
+      IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.val ∈ I} y := by
   rw [isRightMinimalRep_iff_not_isRightDescent, isRightMinimalRep_iff_not_isRightDescent]
   constructor
   · intro hxy j hj
     rw [stdParabolicSystem_isRightDescent_iff]
     intro hdesc
-    have hmul : cs.length (x * y.1 * cs.simple j.1) < cs.length (x * y.1) := by
-      have hy' : y.1 * cs.simple j.1 ∈ stdParabolicSubgroup cs J :=
-        mul_mem y.2 (cs.simple_mem_parabolic j.2)
-      rw [mul_assoc, length_parabolic_add cs hx hy', length_parabolic_add cs hx y.2]
+    have hmul : cs.length (x * y.val * cs.simple j.val) < cs.length (x * y.val) := by
+      have hy' : y.val * cs.simple j.val ∈ stdParabolicSubgroup cs J :=
+        mul_mem y.property (cs.simple_mem_parabolic j.property)
+      rw [mul_assoc, length_parabolic_add cs hx hy', length_parabolic_add cs hx y.property]
       exact Nat.add_lt_add_left hdesc _
-    exact hxy j.1 hj hmul
+    exact hxy j.val hj hmul
   · intro hy i hi
     have hiJ : i ∈ J := hIJ hi
-    have hnot : ¬ cs.IsRightDescent y.1 i := by
+    have hnot : ¬ cs.IsRightDescent y.val i := by
       have h := hy ⟨i, hiJ⟩ hi
       rwa [stdParabolicSystem_isRightDescent_iff] at h
-    exact cs.not_isRightDescent_mul_of_isMinimalCosetRep hx y.2
+    exact cs.not_isRightDescent_mul_of_isMinimalCosetRep hx y.property
       (cs.simple_mem_parabolic hiJ) hnot
 
 /-- **Transitive / nested parabolic decomposition (`I ⊆ J`)**: every minimal coset representative
@@ -492,18 +492,20 @@ noncomputable def nestedMinimalRepEquiv {I J : Set B} (hIJ : I ⊆ J) :
     {u : W // IsRightMinimalRep cs I u} ≃
       {x : W // IsRightMinimalRep cs J x} ×
         {y : stdParabolicSubgroup cs J //
-          IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.1 ∈ I} y} where
+          IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.val ∈ I} y} where
   toFun u :=
-    let p := parabolicFactorization cs J u.1
-    ⟨p.1, ⟨p.2, (isRightMinimalRep_mul_iff_of_subset cs hIJ p.1.2 p.2).mp
-      (by simpa [p] using u.2)⟩⟩
+    let p := parabolicFactorization cs J u.val
+    ⟨p.1, ⟨p.2, (isRightMinimalRep_mul_iff_of_subset cs hIJ p.1.property p.2).mp
+      (by simpa [p] using u.property)⟩⟩
   invFun q :=
-    ⟨q.1.1 * q.2.1.1, (isRightMinimalRep_mul_iff_of_subset cs hIJ q.1.2 q.2.1).mpr q.2.2⟩
+    ⟨q.1.val * q.2.val.val,
+        (isRightMinimalRep_mul_iff_of_subset cs hIJ q.1.property q.2.val).mpr q.2.property⟩
   left_inv u := by
     ext
     simp
   right_inv q := by
-    have huniq := parabolicFactorization_unique cs q.1.2 q.2.1.2 (w := q.1.1 * q.2.1.1) rfl
+    have huniq := parabolicFactorization_unique cs q.1.property q.2.val.property (w :=
+        q.1.val * q.2.val.val) rfl
     ext
     · exact huniq.1
     · exact huniq.2
@@ -513,24 +515,24 @@ noncomputable def nestedMinimalRepEquiv {I J : Set B} (hIJ : I ⊆ J) :
 theorem nestedMinimalRepEquiv_symm_apply {I J : Set B} (hIJ : I ⊆ J)
     (q : {x : W // IsRightMinimalRep cs J x} ×
       {y : stdParabolicSubgroup cs J //
-        IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.1 ∈ I} y}) :
-    ((nestedMinimalRepEquiv cs hIJ).symm q : W) = q.1.1 * q.2.1.1 := by rfl
+        IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.val ∈ I} y}) :
+    ((nestedMinimalRepEquiv cs hIJ).symm q : W) = q.1.val * q.2.val.val := by rfl
 
 /-- Multiplying the two factors of `nestedMinimalRepEquiv cs hIJ u` recovers `u`. -/
 @[simp, grind =]
 theorem nestedMinimalRepEquiv_fst_mul_snd {I J : Set B} (hIJ : I ⊆ J)
     (u : {u : W // IsRightMinimalRep cs I u}) :
-    (nestedMinimalRepEquiv cs hIJ u).1.1 * (nestedMinimalRepEquiv cs hIJ u).2.1.1 = u.1 :=
-  parabolicFactorization_fst_mul_snd cs J u.1
+    (nestedMinimalRepEquiv cs hIJ u).1.val * (nestedMinimalRepEquiv cs hIJ u).2.val.val = u.val :=
+  parabolicFactorization_fst_mul_snd cs J u.val
 
 /-- Coxeter length is additive across the nested parabolic decomposition `W^I ≃ W^J × (W_J)^I`. -/
 theorem length_nestedMinimalRepEquiv {I J : Set B} (hIJ : I ⊆ J)
     (u : {u : W // IsRightMinimalRep cs I u}) :
-    cs.length u.1 =
-      cs.length (nestedMinimalRepEquiv cs hIJ u).1.1 +
-        (stdParabolicSystem cs J).length (nestedMinimalRepEquiv cs hIJ u).2.1 := by
+    cs.length u.val =
+      cs.length (nestedMinimalRepEquiv cs hIJ u).1.val +
+        (stdParabolicSystem cs J).length (nestedMinimalRepEquiv cs hIJ u).2.val := by
   rw [stdParabolicSystem_length, ← length_parabolic_add cs
-    (nestedMinimalRepEquiv cs hIJ u).1.2 (nestedMinimalRepEquiv cs hIJ u).2.1.2,
+    (nestedMinimalRepEquiv cs hIJ u).1.property (nestedMinimalRepEquiv cs hIJ u).2.val.property,
     nestedMinimalRepEquiv_fst_mul_snd]
 
 end ParabolicFactorization
@@ -559,7 +561,7 @@ theorem isRightMaximalRep_iff_length_lt {J : Set B} {w : W} :
 element `w₀(J)` if and only if every `s ∈ J` is a right descent of `v`. -/
 theorem eq_parabolicLongestElement_iff_forall_isRightDescent {J : Set B}
     [Finite (stdParabolicSubgroup cs J)] (v : stdParabolicSubgroup cs J) :
-    v = (stdParabolicSystem cs J).longestElement ↔ ∀ s ∈ J, cs.IsRightDescent v.1 s := by
+    v = (stdParabolicSystem cs J).longestElement ↔ ∀ s ∈ J, cs.IsRightDescent v.val s := by
   constructor
   · rintro rfl s hs
     have hdesc := (stdParabolicSystem cs J).isLongest_longestElement.isRightDescent ⟨s, hs⟩
@@ -602,7 +604,7 @@ theorem eq_parabolicLongestElement_iff_forall_isRightDescent {J : Set B}
         rw [← (stdParabolicSystem cs J).length_inv, hEq]
       rw [CoxeterSystem.IsLeftDescent, hinv_eq, hinv2] at hj
       rcases (stdParabolicSystem cs J).length_mul_simple v j with h | h <;> omega
-    have hdesc := hv j.1 j.2
+    have hdesc := hv j.val j.property
     rw [← stdParabolicSystem_isRightDescent_iff cs J v j, CoxeterSystem.IsRightDescent] at hdesc
     omega
 
@@ -617,14 +619,14 @@ theorem isRightMaximalRep_iff_exists_isRightMinimalRep_mul_longestElement {J : S
   · intro hx
     let u := (parabolicFactorization cs J x).1
     let v := (parabolicFactorization cs J x).2
-    refine ⟨u.1, u.2, ?_⟩
+    refine ⟨u.val, u.property, ?_⟩
     have hv_eq : v = (stdParabolicSystem cs J).longestElement := by
       rw [eq_parabolicLongestElement_iff_forall_isRightDescent]
       intro s hs
       by_contra hnot
-      have hmul := cs.not_isRightDescent_mul_of_isMinimalCosetRep u.2 v.2
+      have hmul := cs.not_isRightDescent_mul_of_isMinimalCosetRep u.property v.property
         (cs.simple_mem_parabolic hs) hnot
-      have hxv : u.1 * v.1 = x := parabolicFactorization_fst_mul_snd cs J x
+      have hxv : u.val * v.val = x := parabolicFactorization_fst_mul_snd cs J x
       rw [hxv] at hmul
       exact hmul (hx s hs)
     rw [← hv_eq]
@@ -632,7 +634,7 @@ theorem isRightMaximalRep_iff_exists_isRightMinimalRep_mul_longestElement {J : S
   · rintro ⟨u, hu, rfl⟩ s hs
     rw [CoxeterSystem.IsRightDescent, mul_assoc]
     have hw0_mem : ((stdParabolicSystem cs J).longestElement : W) ∈ stdParabolicSubgroup cs J :=
-      (stdParabolicSystem cs J).longestElement.2
+      (stdParabolicSystem cs J).longestElement.property
     have hws_mem : ((stdParabolicSystem cs J).longestElement : W) * cs.simple s ∈
         stdParabolicSubgroup cs J :=
       mul_mem hw0_mem (cs.simple_mem_parabolic hs)
@@ -649,7 +651,7 @@ theorem length_mul_le_length_mul_parabolicLongestElement {J : Set B}
     (hu : IsRightMinimalRep cs J u) (hv : v ∈ stdParabolicSubgroup cs J) :
     cs.length (u * v) ≤ cs.length (u * ((stdParabolicSystem cs J).longestElement : W)) := by
   rw [length_parabolic_add cs hu hv,
-    length_parabolic_add cs hu (stdParabolicSystem cs J).longestElement.2]
+    length_parabolic_add cs hu (stdParabolicSystem cs J).longestElement.property]
   have hle := (stdParabolicSystem cs J).length_le_length_longestElement ⟨v, hv⟩
   rw [stdParabolicSystem_length, stdParabolicSystem_length] at hle
   exact Nat.add_le_add_left hle _
@@ -670,7 +672,7 @@ theorem longestElement_parabolic_factorization [Finite W] (J : Set B) :
   obtain ⟨u, hu, heq⟩ :=
     (isRightMaximalRep_iff_exists_isRightMinimalRep_mul_longestElement cs).mp hmax
   have huniq := parabolicFactorization_unique cs hu
-    (stdParabolicSystem cs J).longestElement.2 heq
+    (stdParabolicSystem cs J).longestElement.property heq
   rw [parabolicFactorization_fst_eq] at huniq
   have hu_eq : u = cs.minimalCosetRep J cs.longestElement := huniq.1.symm
   rw [hu_eq] at heq
@@ -686,7 +688,7 @@ theorem longestElement_parabolic_factorization [Finite W] (J : Set B) :
         cs.length ((stdParabolicSystem cs J).longestElement : W) := by
     conv_lhs => rw [heq]
     exact length_parabolic_add cs (cs.isMinimalCosetRep_minimalCosetRep J cs.longestElement)
-      (stdParabolicSystem cs J).longestElement.2
+      (stdParabolicSystem cs J).longestElement.property
   exact ⟨heq, hmin_eq, hlen⟩
 
 /-- In a finite Coxeter group, `w₀^J = cs.minimalCosetRep J cs.longestElement` has length at
@@ -697,7 +699,7 @@ theorem length_le_length_longestQuotientRep [Finite W] {J : Set B} {u : W}
   have h1 := (longestElement_parabolic_factorization cs J).2.2
   have h2 := cs.length_le_length_longestElement
     (u * ((stdParabolicSystem cs J).longestElement : W))
-  rw [length_parabolic_add cs hu (stdParabolicSystem cs J).longestElement.2] at h2
+  rw [length_parabolic_add cs hu (stdParabolicSystem cs J).longestElement.property] at h2
   omega
 
 /-- In a finite Coxeter group, the map `u ↦ w₀ * u * w₀(J)` preserves `W^J`. -/
@@ -708,7 +710,7 @@ theorem isRightMinimalRep_longestElement_mul_mul_parabolicLongestElement [Finite
   rw [isRightMinimalRep_iff_length_lt]
   intro s hs
   have hw0J_mem : ((stdParabolicSystem cs J).longestElement : W) ∈ stdParabolicSubgroup cs J :=
-    (stdParabolicSystem cs J).longestElement.2
+    (stdParabolicSystem cs J).longestElement.property
   have hw0Js_mem : ((stdParabolicSystem cs J).longestElement : W) * cs.simple s ∈
       stdParabolicSubgroup cs J :=
     mul_mem hw0J_mem (cs.simple_mem_parabolic hs)
@@ -736,11 +738,11 @@ representatives `W^J` of a finite Coxeter group. -/
 noncomputable def quotientOpposition [Finite W] (J : Set B) :
     {u : W // IsRightMinimalRep cs J u} ≃ {u : W // IsRightMinimalRep cs J u} where
   toFun u :=
-    ⟨cs.longestElement * u.1 * ((stdParabolicSystem cs J).longestElement : W),
-      isRightMinimalRep_longestElement_mul_mul_parabolicLongestElement cs u.2⟩
+    ⟨cs.longestElement * u.val * ((stdParabolicSystem cs J).longestElement : W),
+      isRightMinimalRep_longestElement_mul_mul_parabolicLongestElement cs u.property⟩
   invFun u :=
-    ⟨cs.longestElement * u.1 * ((stdParabolicSystem cs J).longestElement : W),
-      isRightMinimalRep_longestElement_mul_mul_parabolicLongestElement cs u.2⟩
+    ⟨cs.longestElement * u.val * ((stdParabolicSystem cs J).longestElement : W),
+      isRightMinimalRep_longestElement_mul_mul_parabolicLongestElement cs u.property⟩
   left_inv u := by
     ext
     have hJ : ((stdParabolicSystem cs J).longestElement : W) *
@@ -748,12 +750,12 @@ noncomputable def quotientOpposition [Finite W] (J : Set B) :
       congrArg Subtype.val (stdParabolicSystem cs J).longestElement_mul_self
     calc
       cs.longestElement *
-          (cs.longestElement * u.1 * ((stdParabolicSystem cs J).longestElement : W)) *
+          (cs.longestElement * u.val * ((stdParabolicSystem cs J).longestElement : W)) *
           ((stdParabolicSystem cs J).longestElement : W)
-          = (cs.longestElement * cs.longestElement) * u.1 *
+          = (cs.longestElement * cs.longestElement) * u.val *
               (((stdParabolicSystem cs J).longestElement : W) *
                 ((stdParabolicSystem cs J).longestElement : W)) := by group
-      _ = u.1 := by rw [cs.longestElement_mul_self, hJ, one_mul, mul_one]
+      _ = u.val := by rw [cs.longestElement_mul_self, hJ, one_mul, mul_one]
   right_inv u := by
     ext
     have hJ : ((stdParabolicSystem cs J).longestElement : W) *
@@ -761,19 +763,19 @@ noncomputable def quotientOpposition [Finite W] (J : Set B) :
       congrArg Subtype.val (stdParabolicSystem cs J).longestElement_mul_self
     calc
       cs.longestElement *
-          (cs.longestElement * u.1 * ((stdParabolicSystem cs J).longestElement : W)) *
+          (cs.longestElement * u.val * ((stdParabolicSystem cs J).longestElement : W)) *
           ((stdParabolicSystem cs J).longestElement : W)
-          = (cs.longestElement * cs.longestElement) * u.1 *
+          = (cs.longestElement * cs.longestElement) * u.val *
               (((stdParabolicSystem cs J).longestElement : W) *
                 ((stdParabolicSystem cs J).longestElement : W)) := by group
-      _ = u.1 := by rw [cs.longestElement_mul_self, hJ, one_mul, mul_one]
+      _ = u.val := by rw [cs.longestElement_mul_self, hJ, one_mul, mul_one]
 
 /-- Evaluation of `quotientOpposition cs J` on the underlying group element. -/
 @[simp, grind =]
 theorem quotientOpposition_apply_val [Finite W] (J : Set B)
     (u : {u : W // IsRightMinimalRep cs J u}) :
-    (quotientOpposition cs J u).1 =
-      cs.longestElement * u.1 * ((stdParabolicSystem cs J).longestElement : W) := by rfl
+    (quotientOpposition cs J u).val =
+      cs.longestElement * u.val * ((stdParabolicSystem cs J).longestElement : W) := by rfl
 
 /-- `quotientOpposition cs J` is an involution. -/
 @[simp]
@@ -786,14 +788,14 @@ theorem quotientOpposition_involutive [Finite W] (J : Set B)
 `ℓ(w₀ u w₀(J)) + ℓ(u) = ℓ(w₀^J)`. -/
 theorem length_quotientOpposition [Finite W] (J : Set B)
     (u : {u : W // IsRightMinimalRep cs J u}) :
-    cs.length (quotientOpposition cs J u).1 + cs.length u.1 =
+    cs.length (quotientOpposition cs J u).val + cs.length u.val =
       cs.length (cs.minimalCosetRep J cs.longestElement) := by
   have h1 := cs.length_longestElement_mul_add_length
-    (u.1 * ((stdParabolicSystem cs J).longestElement : W))
-  rw [length_parabolic_add cs u.2 (stdParabolicSystem cs J).longestElement.2] at h1
+    (u.val * ((stdParabolicSystem cs J).longestElement : W))
+  rw [length_parabolic_add cs u.property (stdParabolicSystem cs J).longestElement.property] at h1
   have h2 := (longestElement_parabolic_factorization cs J).2.2
-  have hassoc : cs.longestElement * (u.1 * ((stdParabolicSystem cs J).longestElement : W)) =
-      (quotientOpposition cs J u).1 := by
+  have hassoc : cs.longestElement * (u.val * ((stdParabolicSystem cs J).longestElement : W)) =
+      (quotientOpposition cs J u).val := by
     simp [quotientOpposition_apply_val, mul_assoc]
   rw [hassoc] at h1
   omega
@@ -808,8 +810,8 @@ theorem length_eq_length_longestQuotientRep_iff [Finite W] {J : Set B} {u : W}
   · intro hlen
     have h1 := length_quotientOpposition cs J ⟨u, hu⟩
     simp only at h1
-    have hzero : cs.length (quotientOpposition cs J ⟨u, hu⟩).1 = 0 := by omega
-    have hone : (quotientOpposition cs J ⟨u, hu⟩).1 = 1 := cs.length_eq_zero_iff.mp hzero
+    have hzero : cs.length (quotientOpposition cs J ⟨u, hu⟩).val = 0 := by omega
+    have hone : (quotientOpposition cs J ⟨u, hu⟩).val = 1 := cs.length_eq_zero_iff.mp hzero
     rw [quotientOpposition_apply_val] at hone
     have hw0J_sq : ((stdParabolicSystem cs J).longestElement : W) *
         ((stdParabolicSystem cs J).longestElement : W) = 1 :=
@@ -832,26 +834,26 @@ theorem length_eq_length_longestQuotientRep_iff [Finite W] {J : Set B} {u : W}
 Coxeter system relative to `J ⊆ B`. -/
 noncomputable def quotientPoincarePoly [Finite W] (J : Set B) : Polynomial ℤ :=
   let _ : Fintype {u : W // IsRightMinimalRep cs J u} := Fintype.ofFinite _
-  ∑ u : {u : W // IsRightMinimalRep cs J u}, Polynomial.X ^ cs.length u.1
+  ∑ u : {u : W // IsRightMinimalRep cs J u}, Polynomial.X ^ cs.length u.val
 
 /-- Explicit finite-sum formula for `quotientPoincarePoly cs J`. -/
 theorem quotientPoincarePoly_eq_sum [Finite W] (J : Set B)
     [Fintype {u : W // IsRightMinimalRep cs J u}] :
     quotientPoincarePoly cs J =
-      ∑ u : {u : W // IsRightMinimalRep cs J u}, Polynomial.X ^ cs.length u.1 := by
+      ∑ u : {u : W // IsRightMinimalRep cs J u}, Polynomial.X ^ cs.length u.val := by
   rw [quotientPoincarePoly, Subsingleton.elim (Fintype.ofFinite _) ‹_›]
 
 /-- The `k`-th coefficient of `quotientPoincarePoly cs J` counts elements of `W^J` of length `k`. -/
 theorem coeff_quotientPoincarePoly [Finite W] (J : Set B) (k : ℕ) :
     (quotientPoincarePoly cs J).coeff k =
-      (Nat.card {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.1 = k} : ℤ) := by
+      (Nat.card {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.val = k} : ℤ) := by
   classical
   have : Fintype {u : W // IsRightMinimalRep cs J u} := Fintype.ofFinite _
   rw [quotientPoincarePoly_eq_sum, Polynomial.finsetSum_coeff, Nat.card_eq_fintype_card,
     Fintype.card_subtype, ← Finset.sum_boole]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [Polynomial.coeff_X_pow]
-  by_cases h : cs.length u.1 = k
+  by_cases h : cs.length u.val = k
   · simp [h]
   · simp [h, Ne.symm h]
 
@@ -882,12 +884,12 @@ theorem poincarePolynomial_parabolic_dvd [Finite W] (J : Set B) :
 theorem quotientPoincarePoly_nested [Finite W] {I J : Set B} (hIJ : I ⊆ J) :
     quotientPoincarePoly cs I =
       quotientPoincarePoly cs J *
-        quotientPoincarePoly (stdParabolicSystem cs J) {j : J | j.1 ∈ I} := by
+        quotientPoincarePoly (stdParabolicSystem cs J) {j : J | j.val ∈ I} := by
   classical
   have : Fintype {u : W // IsRightMinimalRep cs I u} := Fintype.ofFinite _
   have : Fintype {x : W // IsRightMinimalRep cs J x} := Fintype.ofFinite _
   have : Fintype {y : stdParabolicSubgroup cs J //
-      IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.1 ∈ I} y} := Fintype.ofFinite _
+      IsRightMinimalRep (stdParabolicSystem cs J) {j : J | j.val ∈ I} y} := Fintype.ofFinite _
   rw [quotientPoincarePoly_eq_sum, quotientPoincarePoly_eq_sum, quotientPoincarePoly_eq_sum,
     Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv (nestedMinimalRepEquiv cs hIJ) _ _ fun u ↦ ?_
@@ -939,22 +941,22 @@ theorem natDegree_quotientPoincarePoly [Finite W] (J : Set B) :
   have hle : (quotientPoincarePoly cs J).natDegree ≤ d := by
     refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ ?_
     rw [coeff_quotientPoincarePoly]
-    have hempty : IsEmpty {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.1 = k} :=
+    have hempty : IsEmpty {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.val = k} :=
       ⟨fun ⟨u, hu⟩ ↦ by
-        have hbound := length_le_length_longestQuotientRep cs u.2
+        have hbound := length_le_length_longestQuotientRep cs u.property
         omega⟩
     simp
   have hge : d ≤ (quotientPoincarePoly cs J).natDegree := by
     refine Polynomial.le_natDegree_of_ne_zero ?_
     rw [coeff_quotientPoincarePoly]
     have hcard :
-        Nat.card {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.1 = d} = 1 := by
+        Nat.card {u : {u : W // IsRightMinimalRep cs J u} // cs.length u.val = d} = 1 := by
       rw [Nat.card_eq_one_iff_unique]
       refine ⟨⟨fun a b ↦ ?_⟩, ⟨⟨⟨cs.minimalCosetRep J cs.longestElement,
         cs.isMinimalCosetRep_minimalCosetRep J cs.longestElement⟩, rfl⟩⟩⟩
       ext
-      have ha := (length_eq_length_longestQuotientRep_iff cs a.1.2).mp a.2
-      have hb := (length_eq_length_longestQuotientRep_iff cs b.1.2).mp b.2
+      have ha := (length_eq_length_longestQuotientRep_iff cs a.val.property).mp a.property
+      have hb := (length_eq_length_longestQuotientRep_iff cs b.val.property).mp b.property
       exact ha.trans hb.symm
     rw [hcard]
     norm_num

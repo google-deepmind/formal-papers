@@ -187,7 +187,7 @@ theorem BoundaryGraphChart.gradient_height_eq (C : BoundaryGraphChart n) (hn : 0
   refine ext_inner_right ℝ fun v ↦ ?_
   rw [inner_gradient_left, hdiff.fderiv]
   simp only [sub_apply, ContinuousLinearMap.comp_apply, tangentialCoordCLM, verticalCoordCLM,
-    LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_coe,
+    LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, LinearMap.coe_mk, AddHom.coe_mk]
   rw [← inner_gradient_left, BoundaryGraphChart.inwardNormal_apply,
     ← C.rotation.inner_map_map, C.rotation.apply_symm_apply]
@@ -222,7 +222,7 @@ private lemma fderivDivergence_conj_linearIsometryEquiv
       pi.hasFDerivAt.comp y hconj_fd
     rw [hpi.fderiv]
     simp only [ContinuousLinearMap.comp_apply, pi, PiLp.proj_apply,
-      LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_coe,
+      LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv]
     have hsing : ⟪EuclideanSpace.single i (1 : ℝ),
         Q (A (Q.symm (EuclideanSpace.single i 1)))⟫_ℝ =
@@ -330,10 +330,10 @@ private lemma shear_div_identity (hn : 0 < n)
       fun q ↦ @euclideanSplitJoin n (WithLp.ofLp q).2 ((WithLp.ofLp q).1 + ψ (WithLp.ofLp q).2)
     let Gvert : WithLp 2 (ℝ × E') → ℝ :=
       fun q ↦ verticalCoord (F (Φ q)) -
-        ∑ i : Fin (n - 1), F (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+        ∑ i : Fin (n - 1), F (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
           gradient ψ (WithLp.ofLp q).2 i
     let Gtan : Fin (n - 1) → WithLp 2 (ℝ × E') → ℝ :=
-      fun i q ↦ F (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
+      fun i q ↦ F (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
     fderivDivergence F (Φ p) =
       fderiv ℝ Gvert p (WithLp.toLp 2 (1, (0 : E'))) +
         ∑ i : Fin (n - 1),
@@ -386,12 +386,12 @@ private lemma shear_div_identity (hn : 0 < n)
     exact hd1.unique hd2
   have hΦ_dir_tan : ∀ i : Fin (n - 1),
       fderiv ℝ Φ p (WithLp.toLp 2 (0, EuclideanSpace.single i 1)) =
-        EuclideanSpace.single ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1 +
+        EuclideanSpace.single ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1 +
           gradient ψ y' i • EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1 := by
     intro i
     let ei : E' := EuclideanSpace.single i 1
     let ei_n : EuclideanSpace ℝ (Fin n) :=
-      EuclideanSpace.single ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1
+      EuclideanSpace.single ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1
     let en : EuclideanSpace ℝ (Fin n) :=
       EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1
     have hd1 : HasDerivAt (fun τ : ℝ ↦ Φ (WithLp.toLp 2 (s, y' + τ • ei)))
@@ -415,12 +415,12 @@ private lemma shear_div_identity (hn : 0 < n)
           smul_eq_mul, ei, ei_n, en, EuclideanSpace.single, PiLp.single_apply]
         split_ifs with h1 h2 h3 h3 h2 h3 h3
         · exfalso; have := congrArg Fin.val h3; dsimp at this; omega
-        · have hj : (⟨j.1, h1⟩ : Fin (n - 1)) = i :=
+        · have hj : (⟨j.val, h1⟩ : Fin (n - 1)) = i :=
             Fin.ext (by simpa using congrArg Fin.val h2)
           rw [hj, WithLp.ofLp_add, Pi.add_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
             PiLp.ofLp_single, Pi.single_eq_same, mul_one]; ring
         · exfalso; have := congrArg Fin.val h3; dsimp at this; omega
-        · have hj : (⟨j.1, h1⟩ : Fin (n - 1)) ≠ i :=
+        · have hj : (⟨j.val, h1⟩ : Fin (n - 1)) ≠ i :=
             fun h ↦ h2 (Fin.ext (by simpa using congrArg Fin.val h))
           rw [WithLp.ofLp_add, Pi.add_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul,
             PiLp.ofLp_single, Pi.single_eq_of_ne hj, mul_zero, add_zero]; ring
@@ -446,28 +446,28 @@ private lemma shear_div_identity (hn : 0 < n)
       |>.differentiable one_ne_zero (Φ p)
   have htan_deriv : ∀ i : Fin (n - 1),
       fderiv ℝ (Gtan i) p (WithLp.toLp 2 (0, EuclideanSpace.single i 1)) =
-        fderiv ℝ (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
-          (EuclideanSpace.single ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1) +
+        fderiv ℝ (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
+          (EuclideanSpace.single ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ 1) +
         gradient ψ y' i *
-          fderiv ℝ (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
+          fderiv ℝ (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
             (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) := by
     intro i
-    have hcomp := (hF_diff ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩).hasFDerivAt.comp p
+    have hcomp := (hF_diff ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩).hasFDerivAt.comp p
       hΦ_diff.hasFDerivAt
     have hGtan_eq : Gtan i =
-        (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) ∘ Φ := rfl
+        (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) ∘ Φ := rfl
     rw [hGtan_eq, hcomp.fderiv, ContinuousLinearMap.comp_apply, hΦ_dir_tan i, map_add, map_smul,
       smul_eq_mul]
   have hvert_deriv : fderiv ℝ Gvert p (WithLp.toLp 2 (1, (0 : E'))) =
       fderiv ℝ (fun x ↦ F x ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) (Φ p)
         (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) -
       ∑ i : Fin (n - 1),
-        fderiv ℝ (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
+        fderiv ℝ (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
           (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) * gradient ψ y' i := by
     have hGvert_line : (fun τ : ℝ ↦ Gvert (WithLp.toLp 2 (τ, y'))) =
         fun τ ↦ F (Φ (WithLp.toLp 2 (τ, y'))) ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ -
           ∑ i : Fin (n - 1),
-            F (Φ (WithLp.toLp 2 (τ, y'))) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+            F (Φ (WithLp.toLp 2 (τ, y'))) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
               gradient ψ y' i := by
       funext τ; simp [Gvert, verticalCoord_apply_of_pos hn]
     have hGvert_diff : DifferentiableAt ℝ Gvert p := by
@@ -477,11 +477,11 @@ private lemma shear_div_identity (hn : 0 < n)
             hΦ_diff.hasFDerivAt)).differentiableAt
       have hgrad_c1 : ContDiff ℝ 1 (gradient ψ) := TauCeti.PDE.contDiff_gradient (k := 1) hψ
       have hsum_d : DifferentiableAt ℝ (fun q ↦ ∑ i : Fin (n - 1),
-          F (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+          F (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
             gradient ψ (WithLp.ofLp q).2 i) p := by
         refine DifferentiableAt.fun_sum fun i _ ↦ ?_
         have h1 : DifferentiableAt ℝ
-            (fun q ↦ F (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) p :=
+            (fun q ↦ F (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) p :=
           ((hF_diff _).hasFDerivAt.comp p hΦ_diff.hasFDerivAt).differentiableAt
         have h2 : DifferentiableAt ℝ (fun q : WithLp 2 (ℝ × E') ↦
             gradient ψ (WithLp.ofLp q).2 i) p :=
@@ -500,17 +500,17 @@ private lemma shear_div_identity (hn : 0 < n)
         (fderiv ℝ (fun x ↦ F x ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) (Φ p)
           (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) -
         ∑ i : Fin (n - 1),
-          fderiv ℝ (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
+          fderiv ℝ (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
             (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) *
               gradient ψ y' i) s := by
       rw [hGvert_line]
       have hterm1 := (hF_diff ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩).hasFDerivAt.comp_hasDerivAt s
         hΦ_line_deriv
       have hterm2 : HasDerivAt (fun τ : ℝ ↦ ∑ i : Fin (n - 1),
-          F (Φ (WithLp.toLp 2 (τ, y'))) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+          F (Φ (WithLp.toLp 2 (τ, y'))) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
             gradient ψ y' i)
           (∑ i : Fin (n - 1),
-            fderiv ℝ (fun x ↦ F x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
+            fderiv ℝ (fun x ↦ F x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩) (Φ p)
               (EuclideanSpace.single ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ 1) *
                 gradient ψ y' i) s :=
         HasDerivAt.fun_sum fun i _ ↦
@@ -526,7 +526,7 @@ private lemma shear_div_identity (hn : 0 < n)
     rw [Fin.sum_univ_castSucc]
     simp only [Nat.add_sub_cancel]
     have hcast : ∀ i : Fin m,
-        (⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le (m + 1) 1)⟩ : Fin (m + 1)) = i.castSucc :=
+        (⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le (m + 1) 1)⟩ : Fin (m + 1)) = i.castSucc :=
       fun _ ↦ rfl
     have hlast : (⟨m, Nat.sub_lt hn zero_lt_one⟩ : Fin (m + 1)) = Fin.last m := rfl
     simp_rw [hcast, hlast]
@@ -722,10 +722,10 @@ theorem BoundaryGraphChart.integral_fderivDivergence_eq (C : BoundaryGraphChart 
       ((WithLp.ofLp q).1 + C.profile (WithLp.ofLp q).2)
   let Gvert : WithLp 2 (ℝ × E') → ℝ :=
     fun q ↦ verticalCoord (Ftilde (Φ q)) -
-      ∑ i : Fin (n - 1), Ftilde (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+      ∑ i : Fin (n - 1), Ftilde (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
         gradient C.profile (WithLp.ofLp q).2 i
   let Gtan : Fin (n - 1) → WithLp 2 (ℝ × E') → ℝ :=
-    fun i q ↦ Ftilde (Φ q) ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
+    fun i q ↦ Ftilde (Φ q) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
   let toProd : WithLp 2 (ℝ × E') ≃L[ℝ] (ℝ × E') :=
     WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E'
   have hΦ_c1 : ContDiff ℝ 1 Φ := by
@@ -742,7 +742,7 @@ theorem BoundaryGraphChart.integral_fderivDivergence_eq (C : BoundaryGraphChart 
     exact (splitProdLIE hn).toContinuousLinearEquiv.contDiff.comp
       (toProd.symm.contDiff.comp (h1.prodMk h2))
   have hGtan_c1 : ∀ i : Fin (n - 1), ContDiff ℝ 1 (Gtan i) := fun i ↦
-    (EuclideanSpace.proj ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ :
+    (EuclideanSpace.proj ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ :
       EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).contDiff.comp (hFtilde_c1.comp hΦ_c1)
   have hGvert_c1 : ContDiff ℝ 1 Gvert := by
     have h1 : ContDiff ℝ 1 (fun q ↦ verticalCoord (Ftilde (Φ q))) :=
@@ -850,10 +850,10 @@ theorem BoundaryGraphChart.integral_fderivDivergence_eq (C : BoundaryGraphChart 
   have hsum : ∑ i : Fin (n - 1),
       gradient C.profile y' i *
         C.rotation (F (C.fromCoord (@euclideanSplitJoin n y' (C.profile y'))))
-          ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ =
+          ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ =
       ∑ i : Fin (n - 1),
         C.rotation (F (C.fromCoord (@euclideanSplitJoin n y' (C.profile y'))))
-          ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
+          ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ *
           gradient C.profile y' i :=
     Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   rw [hsum]

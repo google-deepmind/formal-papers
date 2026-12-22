@@ -49,6 +49,11 @@ establishes three base-case and hypothesis-sharpness witnesses.
   `Graph.exists_isBalancedDetachment_bouquet_complete`,
   `Graph.not_exists_isBalancedDetachment_bouquet_eta_one`: base-case and hypothesis-sharpness
   witnesses.
+
+## References
+
+* Stacie Baumann, Mika Olufemi, Stafford Yerger, *Embedding equitable (s,p)-edge-colorings of
+  $K_n$*, arXiv:2610.07546 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,11 +626,11 @@ private lemma multiset_pair_eq_pair_iff {α : Type*} (a b x y : α) :
   · rw [Multiset.pair_comm] at h; exact .inr ⟨rfl, by simpa using h⟩
 
 private abbrev PeeledOrRaw (V₀ : Type v) (η₀ : V₀ → ℕ) (S : Finset V₀) : Type v :=
-  (Σ w : {w : V₀ // w ∉ S}, Fin (η₀ w.1)) ⊕ {w : V₀ // w ∈ S}
+  (Σ w : {w : V₀ // w ∉ S}, Fin (η₀ w.val)) ⊕ {w : V₀ // w ∈ S}
 
 private def amalgProj {V₀ : Type v} (η₀ : V₀ → ℕ) (S : Finset V₀) :
     PeeledOrRaw V₀ η₀ S → V₀ :=
-  Sum.elim (fun x ↦ x.1.1) (fun y ↦ y.1)
+  Sum.elim (fun x ↦ x.1.val) (fun y ↦ y.val)
 
 private structure PeelInv {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     [Fintype V₀] [DecidableEq V₀]
@@ -633,34 +638,34 @@ private structure PeelInv {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     (S : Finset V₀) (L : LoopedMultigraph (PeeledOrRaw V₀ η₀ S) E₀) : Prop where
   verts : L.verts = Finset.univ
   amalg : L.mapVerts (amalgProj η₀ S) Finset.univ (fun _ _ ↦ Finset.mem_univ _) = L₀
-  loopTwo_peeled : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.1)),
+  loopTwo_peeled : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.val)),
     L.loopTwoMult (.inl ⟨w, i⟩) = 0
-  colorDeg : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.1)) (ℓ : κ),
+  colorDeg : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.val)) (ℓ : κ),
     FloorRing.ApproxEq (((L.colorSubgraph c₀ ℓ).degree (.inl ⟨w, i⟩) : ℤ) : ℚ)
-      (((L₀.colorSubgraph c₀ ℓ).degree w.1 : ℚ) / (η₀ w.1 : ℕ))
-  internalMult : ∀ (w : {w : V₀ // w ∉ S}), 2 ≤ η₀ w.1 →
-    ∀ i j : Fin (η₀ w.1), i ≠ j →
+      (((L₀.colorSubgraph c₀ ℓ).degree w.val : ℚ) / (η₀ w.val : ℕ))
+  internalMult : ∀ (w : {w : V₀ // w ∉ S}), 2 ≤ η₀ w.val →
+    ∀ i j : Fin (η₀ w.val), i ≠ j →
       FloorRing.ApproxEq ((L.edgeMult (.inl ⟨w, i⟩) (.inl ⟨w, j⟩) : ℤ) : ℚ)
-        ((L₀.loopTwoMult w.1 : ℚ) / ((η₀ w.1).choose 2 : ℕ))
-  crossPR : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.1)) (z : {z : V₀ // z ∈ S}),
+        ((L₀.loopTwoMult w.val : ℚ) / ((η₀ w.val).choose 2 : ℕ))
+  crossPR : ∀ (w : {w : V₀ // w ∉ S}) (i : Fin (η₀ w.val)) (z : {z : V₀ // z ∈ S}),
     FloorRing.ApproxEq ((L.edgeMult (.inl ⟨w, i⟩) (.inr z) : ℤ) : ℚ)
-      ((L₀.edgeMult w.1 z.1 : ℚ) / (η₀ w.1 : ℕ))
+      ((L₀.edgeMult w.val z.val : ℚ) / (η₀ w.val : ℕ))
   crossPP : ∀ (w z : {w : V₀ // w ∉ S}), w ≠ z →
-    ∀ (i : Fin (η₀ w.1)) (j : Fin (η₀ z.1)),
+    ∀ (i : Fin (η₀ w.val)) (j : Fin (η₀ z.val)),
       FloorRing.ApproxEq ((L.edgeMult (.inl ⟨w, i⟩) (.inl ⟨z, j⟩) : ℤ) : ℚ)
-        ((L₀.edgeMult w.1 z.1 : ℚ) / ((η₀ w.1 * η₀ z.1 : ℕ)))
+        ((L₀.edgeMult w.val z.val : ℚ) / ((η₀ w.val * η₀ z.val : ℕ)))
 
 private lemma peelInv_filter_raw {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     [Fintype V₀] [DecidableEq V₀]
     {L₀ : LoopedMultigraph V₀ E₀} {c₀ : E₀ → κ} {η₀ : V₀ → ℕ} {S : Finset V₀}
     {L : LoopedMultigraph (PeeledOrRaw V₀ η₀ S) E₀}
     (inv : PeelInv L₀ c₀ η₀ S L) (u : {x : V₀ // x ∈ S}) :
-    L.verts.filter (fun v ↦ amalgProj η₀ S v = u.1) = {.inr u} := by
+    L.verts.filter (fun v ↦ amalgProj η₀ S v = u.val) = {.inr u} := by
   classical
   ext v
   simp only [inv.verts, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
   rcases v with ⟨⟨x, hx⟩, i⟩ | y
-  · exact ⟨fun h ↦ (hx ((show x = u.1 from h) ▸ u.2)).elim, fun h ↦ by cases h⟩
+  · exact ⟨fun h ↦ (hx ((show x = u.val from h) ▸ u.property)).elim, fun h ↦ by cases h⟩
   · exact ⟨fun h ↦ congrArg Sum.inr (Subtype.ext h), fun h ↦ congrArg Subtype.val (Sum.inr.inj h)⟩
 
 private lemma peelInv_loopTwo_raw {V₀ : Type v} {E₀ : Type w} {κ : Type t}
@@ -668,9 +673,9 @@ private lemma peelInv_loopTwo_raw {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     {L₀ : LoopedMultigraph V₀ E₀} {c₀ : E₀ → κ} {η₀ : V₀ → ℕ} {S : Finset V₀}
     {L : LoopedMultigraph (PeeledOrRaw V₀ η₀ S) E₀}
     (inv : PeelInv L₀ c₀ η₀ S L) (u : {x : V₀ // x ∈ S}) :
-    L.loopTwoMult (.inr u) = L₀.loopTwoMult u.1 := by
+    L.loopTwoMult (.inr u) = L₀.loopTwoMult u.val := by
   classical
-  have hm := congr_arg (fun K ↦ 2 * K.loopTwoMult u.1) inv.amalg
+  have hm := congr_arg (fun K ↦ 2 * K.loopTwoMult u.val) inv.amalg
   rw [LoopedMultigraph.two_mul_mapVerts_loopTwoMult, peelInv_filter_raw inv u,
     Finset.sum_singleton, Finset.sum_singleton, Finset.erase_singleton,
     Finset.sum_empty, add_zero] at hm
@@ -681,9 +686,9 @@ private lemma peelInv_colorDeg_raw {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     {L₀ : LoopedMultigraph V₀ E₀} {c₀ : E₀ → κ} {η₀ : V₀ → ℕ} {S : Finset V₀}
     {L : LoopedMultigraph (PeeledOrRaw V₀ η₀ S) E₀}
     (inv : PeelInv L₀ c₀ η₀ S L) (u : {x : V₀ // x ∈ S}) (ℓ : κ) :
-    (L.colorSubgraph c₀ ℓ).degree (.inr u) = (L₀.colorSubgraph c₀ ℓ).degree u.1 := by
+    (L.colorSubgraph c₀ ℓ).degree (.inr u) = (L₀.colorSubgraph c₀ ℓ).degree u.val := by
   classical
-  have hm := congr_arg (fun K ↦ (K.colorSubgraph c₀ ℓ).degree u.1) inv.amalg
+  have hm := congr_arg (fun K ↦ (K.colorSubgraph c₀ ℓ).degree u.val) inv.amalg
   rwa [LoopedMultigraph.mapVerts_colorSubgraph, LoopedMultigraph.mapVerts_degree,
     LoopedMultigraph.colorSubgraph_verts, peelInv_filter_raw inv u, Finset.sum_singleton] at hm
 
@@ -692,15 +697,15 @@ private lemma peelInv_edgeMult_raw_raw {V₀ : Type v} {E₀ : Type w} {κ : Typ
     {L₀ : LoopedMultigraph V₀ E₀} {c₀ : E₀ → κ} {η₀ : V₀ → ℕ} {S : Finset V₀}
     {L : LoopedMultigraph (PeeledOrRaw V₀ η₀ S) E₀}
     (inv : PeelInv L₀ c₀ η₀ S L) {u v : {x : V₀ // x ∈ S}} (huv : u ≠ v) :
-    L.edgeMult (.inr u) (.inr v) = L₀.edgeMult u.1 v.1 := by
+    L.edgeMult (.inr u) (.inr v) = L₀.edgeMult u.val v.val := by
   classical
-  have hm := congr_arg (fun K ↦ K.edgeMult u.1 v.1) inv.amalg
-  change (L.mapVerts (amalgProj η₀ S) Finset.univ _).edgeMult (amalgProj η₀ S (.inr u)) v.1 =
-    L₀.edgeMult u.1 v.1 at hm
+  have hm := congr_arg (fun K ↦ K.edgeMult u.val v.val) inv.amalg
+  change (L.mapVerts (amalgProj η₀ S) Finset.univ _).edgeMult (amalgProj η₀ S (.inr u)) v.val =
+    L₀.edgeMult u.val v.val at hm
   rw [L.mapVerts_edgeMult_singleton_left _ _ _
     (inv.verts ▸ Finset.mem_univ (Sum.inr u : PeeledOrRaw V₀ η₀ S)) rfl
     (fun w _ hw ↦ by
-      have hmem : w ∈ L.verts.filter (fun z ↦ amalgProj η₀ S z = u.1) :=
+      have hmem : w ∈ L.verts.filter (fun z ↦ amalgProj η₀ S z = u.val) :=
         Finset.mem_filter.mpr ⟨inv.verts ▸ Finset.mem_univ w, hw⟩
       rwa [peelInv_filter_raw inv u, Finset.mem_singleton] at hmem)
     (fun h ↦ huv (Subtype.ext h)), peelInv_filter_raw inv v, Finset.sum_singleton] at hm
@@ -722,17 +727,17 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     L.exists_detachment_approxEq hα₀ c₀ (hη_pos α)
   let Rest := {u : PeeledOrRaw V₀ η₀ S // u ∈ L.verts ∧ u ≠ α₀}
   let S' := S.erase α
-  let liftPeeled (w : {x : V₀ // x ∉ S}) (i : Fin (η₀ w.1)) : Rest :=
+  let liftPeeled (w : {x : V₀ // x ∉ S}) (i : Fin (η₀ w.val)) : Rest :=
     ⟨.inl ⟨w, i⟩, inv.verts ▸ Finset.mem_univ _, by simp [α₀]⟩
   let liftRaw (z : {x : V₀ // x ∈ S'}) : Rest :=
-    ⟨.inr ⟨z.1, Finset.mem_of_mem_erase z.2⟩, inv.verts ▸ Finset.mem_univ _,
-      fun h ↦ Finset.ne_of_mem_erase z.2 (congrArg Subtype.val (Sum.inr.inj h))⟩
+    ⟨.inr ⟨z.val, Finset.mem_of_mem_erase z.property⟩, inv.verts ▸ Finset.mem_univ _,
+      fun h ↦ Finset.ne_of_mem_erase z.property (congrArg Subtype.val (Sum.inr.inj h))⟩
   let eStep : Rest ⊕ Fin (η₀ α) ≃ PeeledOrRaw V₀ η₀ S' :=
     { toFun := fun
-        | .inl ⟨.inl ⟨w, i⟩, _⟩ => .inl ⟨⟨w.1, fun h ↦ w.2 (Finset.mem_of_mem_erase h)⟩, i⟩
+        | .inl ⟨.inl ⟨w, i⟩, _⟩ => .inl ⟨⟨w.val, fun h ↦ w.property (Finset.mem_of_mem_erase h)⟩, i⟩
         | .inl ⟨.inr z, h⟩ =>
-          .inr ⟨z.1, Finset.mem_erase.mpr
-            ⟨fun hza ↦ h.2 (congrArg Sum.inr (Subtype.ext hza)), z.2⟩⟩
+          .inr ⟨z.val, Finset.mem_erase.mpr
+            ⟨fun hza ↦ h.2 (congrArg Sum.inr (Subtype.ext hza)), z.property⟩⟩
         | .inr i => .inl ⟨⟨α, Finset.notMem_erase α S⟩, i⟩
       invFun := fun
         | .inl ⟨⟨x, hx⟩, i⟩ =>
@@ -759,7 +764,7 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
   have hamalg' : L'.mapVerts (amalgProj η₀ S') Finset.univ (fun _ _ ↦ Finset.mem_univ _) = L₀ := by
     have h1 : L'.mapVerts (amalgProj η₀ S') Finset.univ (fun _ _ ↦ Finset.mem_univ _) =
         (F.mapVerts (Sum.elim Subtype.val (fun _ : Fin (η₀ α) ↦ α₀)) L.verts
-          (fun w _ ↦ match w with | .inl u => u.2.1 | .inr _ => hα₀)).mapVerts
+          (fun w _ ↦ match w with | .inl u => u.property.1 | .inr _ => hα₀)).mapVerts
           (amalgProj η₀ S) Finset.univ (fun _ _ ↦ Finset.mem_univ _) := by
       refine LoopedMultigraph.ext rfl rfl (funext fun e ↦ ?_)
       simp only [L', LoopedMultigraph.mapVerts_endpts, Multiset.map_map]
@@ -769,14 +774,14 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
       (Sum.inl ⟨⟨α, hx⟩, i⟩ : PeeledOrRaw V₀ η₀ S') = eStep (.inr i) := rfl
   have hPeeled_eq_old {x : V₀} {hx : x ∉ S'} (hxS : x ∉ S) (i : Fin (η₀ x)) :
       (Sum.inl ⟨⟨x, hx⟩, i⟩ : PeeledOrRaw V₀ η₀ S') = eStep (.inl (liftPeeled ⟨x, hxS⟩ i)) := rfl
-  have hne_liftPeeled {w : {x : V₀ // x ∉ S}} {i j : Fin (η₀ w.1)} (hij : i ≠ j) :
+  have hne_liftPeeled {w : {x : V₀ // x ∉ S}} {i j : Fin (η₀ w.val)} (hij : i ≠ j) :
       liftPeeled w i ≠ liftPeeled w j := fun h ↦
     hij (eq_of_heq (Sigma.ext_iff.mp (Sum.inl.inj (Subtype.ext_iff.mp h))).2)
-  have hne_liftPP {w z : {x : V₀ // x ∉ S}} (hne : w.1 ≠ z.1)
-      (i : Fin (η₀ w.1)) (j : Fin (η₀ z.1)) :
+  have hne_liftPP {w z : {x : V₀ // x ∉ S}} (hne : w.val ≠ z.val)
+      (i : Fin (η₀ w.val)) (j : Fin (η₀ z.val)) :
       liftPeeled w i ≠ liftPeeled z j :=
-    fun h ↦ hne (congrArg (fun r : Rest ↦ amalgProj η₀ S r.1) h)
-  have hl2' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.1)),
+    fun h ↦ hne (congrArg (fun r : Rest ↦ amalgProj η₀ S r.val) h)
+  have hl2' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.val)),
       L'.loopTwoMult (.inl ⟨w, i⟩) = 0 := by
     rintro ⟨x, hx⟩ i
     by_cases hxa : x = α
@@ -798,9 +803,9 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
       rw [hPeeled_eq_old hxS i, F.mapVerts_loopTwoMult_of_injOn _ heStep_inj (hF_det.1 _),
         hF_det.loopTwoMult_inl hα₀ (liftPeeled ⟨x, hxS⟩ i)]
       exact inv.loopTwo_peeled ⟨x, hxS⟩ i
-  have hcol' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.1)) (ℓ : κ),
+  have hcol' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.val)) (ℓ : κ),
       FloorRing.ApproxEq (((L'.colorSubgraph c₀ ℓ).degree (.inl ⟨w, i⟩) : ℤ) : ℚ)
-        (((L₀.colorSubgraph c₀ ℓ).degree w.1 : ℚ) / (η₀ w.1 : ℕ)) := by
+        (((L₀.colorSubgraph c₀ ℓ).degree w.val : ℚ) / (η₀ w.val : ℕ)) := by
     rintro ⟨x, hx⟩ i ℓ
     by_cases hxa : x = α
     · cases hxa
@@ -818,10 +823,10 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
           (F.colorSubgraph c₀ ℓ).mapVerts_degree_of_injOn _ heStep_inj (hF_det.1 _)]
         exact (hF_det.colorSubgraph c₀ ℓ).degree_inl hα₀ (liftPeeled ⟨x, hxS⟩ i)
       rw [hdeg]; exact inv.colorDeg ⟨x, hxS⟩ i ℓ
-  have hint' : ∀ (w : {x : V₀ // x ∉ S'}), 2 ≤ η₀ w.1 →
-      ∀ i j : Fin (η₀ w.1), i ≠ j →
+  have hint' : ∀ (w : {x : V₀ // x ∉ S'}), 2 ≤ η₀ w.val →
+      ∀ i j : Fin (η₀ w.val), i ≠ j →
         FloorRing.ApproxEq ((L'.edgeMult (.inl ⟨w, i⟩) (.inl ⟨w, j⟩) : ℤ) : ℚ)
-          ((L₀.loopTwoMult w.1 : ℚ) / ((η₀ w.1).choose 2 : ℕ)) := by
+          ((L₀.loopTwoMult w.val : ℚ) / ((η₀ w.val).choose 2 : ℕ)) := by
     rintro ⟨x, hx⟩ hη i j hij
     by_cases hxa : x = α
     · cases hxa
@@ -835,24 +840,24 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
           (fun h ↦ hne_liftPeeled hij (Sum.inl.inj h)),
         hF_det.edgeMult_inl_inl hα₀]
       exact inv.internalMult ⟨x, hxS⟩ hη i j hij
-  have hPR' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.1)) (z : {x : V₀ // x ∈ S'}),
+  have hPR' : ∀ (w : {x : V₀ // x ∉ S'}) (i : Fin (η₀ w.val)) (z : {x : V₀ // x ∈ S'}),
       FloorRing.ApproxEq ((L'.edgeMult (.inl ⟨w, i⟩) (.inr z) : ℤ) : ℚ)
-        ((L₀.edgeMult w.1 z.1 : ℚ) / (η₀ w.1 : ℕ)) := by
+        ((L₀.edgeMult w.val z.val : ℚ) / (η₀ w.val : ℕ)) := by
     rintro ⟨x, hx⟩ i z
     have heqz : (Sum.inr z : PeeledOrRaw V₀ η₀ S') = eStep (.inl (liftRaw z)) := rfl
     by_cases hxa : x = α
     · cases hxa
       rw [hPeeled_eq_α i, heqz, F.mapVerts_edgeMult_of_injOn _ heStep_inj (hF_det.1 _) (hF_det.1 _)
         (by simp), ← peelInv_edgeMult_raw_raw inv (u := ⟨α, hα⟩)
-        (v := ⟨z.1, Finset.mem_of_mem_erase z.2⟩)
-        (fun h ↦ (Finset.ne_of_mem_erase z.2).symm (congrArg Subtype.val h))]
+        (v := ⟨z.val, Finset.mem_of_mem_erase z.property⟩)
+        (fun h ↦ (Finset.ne_of_mem_erase z.property).symm (congrArg Subtype.val h))]
       exact hF_eu i (liftRaw z)
     · have hxS : x ∉ S := fun h ↦ hx (Finset.mem_erase.mpr ⟨hxa, h⟩)
       rw [hPeeled_eq_old hxS i, heqz,
         F.mapVerts_edgeMult_of_injOn _ heStep_inj (hF_det.1 _) (hF_det.1 _)
           (fun h ↦ by cases Sum.inl.inj h),
         hF_det.edgeMult_inl_inl hα₀]
-      exact inv.crossPR ⟨x, hxS⟩ i ⟨z.1, Finset.mem_of_mem_erase z.2⟩
+      exact inv.crossPR ⟨x, hxS⟩ i ⟨z.val, Finset.mem_of_mem_erase z.property⟩
   have hPP_new_old : ∀ {hx : α ∉ S'} {z : V₀} (hzS : z ∉ S), z ≠ α →
       ∀ (i : Fin (η₀ α)) (j : Fin (η₀ z)),
         FloorRing.ApproxEq
@@ -866,9 +871,9 @@ private lemma peel_step {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     rw [L.edgeMult_comm, L₀.edgeMult_comm] at h1
     exact approxEq_mul_chain (hη_pos z) (hη_pos α) h1 (hF_eu i (liftPeeled ⟨z, hzS⟩ j))
   have hPP' : ∀ (w z : {x : V₀ // x ∉ S'}), w ≠ z →
-      ∀ (i : Fin (η₀ w.1)) (j : Fin (η₀ z.1)),
+      ∀ (i : Fin (η₀ w.val)) (j : Fin (η₀ z.val)),
         FloorRing.ApproxEq ((L'.edgeMult (.inl ⟨w, i⟩) (.inl ⟨z, j⟩) : ℤ) : ℚ)
-          ((L₀.edgeMult w.1 z.1 : ℚ) / ((η₀ w.1 * η₀ z.1 : ℕ))) := by
+          ((L₀.edgeMult w.val z.val : ℚ) / ((η₀ w.val * η₀ z.val : ℕ))) := by
     rintro ⟨wx, hwx⟩ ⟨zx, hzx⟩ hwz i j
     have hne : wx ≠ zx := fun h ↦ hwz (Subtype.ext h)
     by_cases hwa : wx = α
@@ -906,9 +911,9 @@ private lemma peel_all {V₀ : Type v} {E₀ : Type w} {κ : Type t}
       exact ih (S.erase α) (by rw [Finset.card_erase_of_mem hα, hk]; rfl) L' inv'
   let eInit : V₀ ≃ PeeledOrRaw V₀ η₀ Finset.univ :=
     { toFun := fun w ↦ .inr ⟨w, Finset.mem_univ w⟩
-      invFun := fun | .inl x => (x.1.2 (Finset.mem_univ x.1.1)).elim | .inr y => y.1
+      invFun := fun | .inl x => (x.1.property (Finset.mem_univ x.1.val)).elim | .inr y => y.val
       left_inv := fun _ ↦ rfl
-      right_inv := fun | .inl x => (x.1.2 (Finset.mem_univ x.1.1)).elim | .inr _ => rfl }
+      right_inv := fun | .inl x => (x.1.property (Finset.mem_univ x.1.val)).elim | .inr _ => rfl }
   let Linit := L₀.mapVerts eInit Finset.univ (fun _ _ ↦ Finset.mem_univ _)
   have hamalg_init : Linit.mapVerts (amalgProj η₀ Finset.univ) Finset.univ
       (fun _ _ ↦ Finset.mem_univ _) = L₀ := by
@@ -918,11 +923,11 @@ private lemma peel_all {V₀ : Type v} {E₀ : Type w} {κ : Type t}
     rw [hcomp, Multiset.map_id]
   exact hind (Finset.univ : Finset V₀).card Finset.univ rfl Linit
     ⟨rfl, hamalg_init,
-      fun w _ ↦ (w.2 (Finset.mem_univ w.1)).elim,
-      fun w _ _ ↦ (w.2 (Finset.mem_univ w.1)).elim,
-      fun w _ _ _ _ ↦ (w.2 (Finset.mem_univ w.1)).elim,
-      fun w _ _ ↦ (w.2 (Finset.mem_univ w.1)).elim,
-      fun w _ _ _ _ ↦ (w.2 (Finset.mem_univ w.1)).elim⟩
+      fun w _ ↦ (w.property (Finset.mem_univ w.val)).elim,
+      fun w _ _ ↦ (w.property (Finset.mem_univ w.val)).elim,
+      fun w _ _ _ _ ↦ (w.property (Finset.mem_univ w.val)).elim,
+      fun w _ _ ↦ (w.property (Finset.mem_univ w.val)).elim,
+      fun w _ _ _ _ ↦ (w.property (Finset.mem_univ w.val)).elim⟩
 
 end BahmanianRodgerProof
 
@@ -945,23 +950,23 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
   let E₀ := E(G')
   have : Fintype V₀ := Fintype.ofFinite V₀
   have : Fintype E₀ := Fintype.ofFinite E₀
-  let κ := {k : γ // ∃ e : E₀, c e.1 = k}
+  let κ := {k : γ // ∃ e : E₀, c e.val = k}
   have : Finite κ :=
-    Finite.of_surjective (fun e : E₀ ↦ (⟨c e.1, e, rfl⟩ : κ)) fun ⟨_, e, hk⟩ ↦ ⟨e, Subtype.ext hk⟩
-  let c₀ : E₀ → κ := fun e ↦ ⟨c e.1, e, rfl⟩
-  let η₀ : V₀ → ℕ := fun w ↦ η w.1
+    Finite.of_surjective (fun e : E₀ ↦ (⟨c e.val, e, rfl⟩ : κ)) fun ⟨_, e, hk⟩ ↦ ⟨e, Subtype.ext hk⟩
+  let c₀ : E₀ → κ := fun e ↦ ⟨c e.val, e, rfl⟩
+  let η₀ : V₀ → ℕ := fun w ↦ η w.val
   let endptOf (e : E₀) : V₀ × V₀ :=
-    let h := G'.exists_isLink_of_mem_edgeSet e.2
+    let h := G'.exists_isLink_of_mem_edgeSet e.property
     (⟨h.choose, h.choose_spec.choose_spec.left_mem⟩,
       ⟨h.choose_spec.choose, h.choose_spec.choose_spec.right_mem⟩)
-  have hendptOf_spec (e : E₀) : G'.IsLink e.1 (endptOf e).1.1 (endptOf e).2.1 :=
-    (G'.exists_isLink_of_mem_edgeSet e.2).choose_spec.choose_spec
+  have hendptOf_spec (e : E₀) : G'.IsLink e.val (endptOf e).1.val (endptOf e).2.val :=
+    (G'.exists_isLink_of_mem_edgeSet e.property).choose_spec.choose_spec
   let L₀ : LoopedMultigraph V₀ E₀ :=
     { verts := Finset.univ, edges := Finset.univ, endpts := fun e ↦ {(endptOf e).1, (endptOf e).2}
       card_endpts := fun _ _ ↦ Or.inr (Multiset.card_pair _ _)
       endpts_subset_verts := fun _ _ _ _ ↦ Finset.mem_univ _
       endpts_eq_zero_of_notMem := fun e he ↦ (he (Finset.mem_univ e)).elim }
-  have hL₀_endpts_iff (e : E₀) (w z : V₀) : L₀.endpts e = {w, z} ↔ G'.IsLink e.1 w.1 z.1 := by
+  have hL₀_endpts_iff (e : E₀) (w z : V₀) : L₀.endpts e = {w, z} ↔ G'.IsLink e.val w.val z.val := by
     have hlink := hendptOf_spec e
     change ({(endptOf e).1, (endptOf e).2} : Multiset V₀) = {w, z} ↔ _
     rw [multiset_pair_eq_pair_iff]
@@ -970,52 +975,52 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
     rcases hlink.eq_and_eq_or_eq_and_eq h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩
     · exact Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩
-  have hL₀_loopTwo (w : V₀) : L₀.loopTwoMult w = (G'.loopSet w.1).ncard := by
+  have hL₀_loopTwo (w : V₀) : L₀.loopTwoMult w = (G'.loopSet w.val).ncard := by
     rw [LoopedMultigraph.loopTwoMult_eq_card_filter, ← Set.ncard_coe_finset]
-    refine Set.ncard_congr (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Set.ncard_congr (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ⟨⟨e, he.edge_mem⟩, Finset.mem_coe.mpr
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hL₀_endpts_iff _ w w).mpr he⟩), rfl⟩)
     simp only [Finset.mem_coe, Finset.mem_filter, hL₀_endpts_iff] at he
     exact he.2
-  have hL₀_edgeMult (w z : V₀) : L₀.edgeMult w z = G'.edgeMultiplicity w.1 z.1 := by
+  have hL₀_edgeMult (w z : V₀) : L₀.edgeMult w z = G'.edgeMultiplicity w.val z.val := by
     rw [LoopedMultigraph.edgeMult_eq_card_filter, Graph.edgeMultiplicity_def,
       ← Set.ncard_coe_finset]
-    refine Set.ncard_congr (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Set.ncard_congr (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ?_)
     · simp only [Finset.mem_coe, Finset.mem_filter, hL₀_endpts_iff] at he
-      exact (G'.mem_linkEdgeSet_iff w.1 z.1 e.1).mpr he.2
-    · have hl := (G'.mem_linkEdgeSet_iff w.1 z.1 e).mp he
+      exact (G'.mem_linkEdgeSet_iff w.val z.val e.val).mpr he.2
+    · have hl := (G'.mem_linkEdgeSet_iff w.val z.val e).mp he
       exact ⟨⟨e, hl.edge_mem⟩, Finset.mem_coe.mpr
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hL₀_endpts_iff _ w z).mpr hl⟩), rfl⟩
   have hL₀_colorDeg (w : V₀) (ℓ : κ) :
-      (L₀.colorSubgraph c₀ ℓ).degree w = (G'.edgeColorSubgraph c ℓ.1).degree w.1 := by
+      (L₀.colorSubgraph c₀ ℓ).degree w = (G'.edgeColorSubgraph c ℓ.val).degree w.val := by
     rw [LoopedMultigraph.colorSubgraph_degree_eq,
-      (G'.edgeColorSubgraph c ℓ.1).degree_eq_ncard_add_ncard_of_finite w.1]
+      (G'.edgeColorSubgraph c ℓ.val).degree_eq_ncard_add_ncard_of_finite w.val]
     have hcard_eq : ∀ (S : Set β) (P : E₀ → Prop) [DecidablePred P],
-        (∀ e : E₀, P e ↔ e.1 ∈ S) → (∀ e ∈ S, e ∈ E(G')) →
-        (S ∩ c ⁻¹' {ℓ.1}).ncard = ((Finset.univ.filter fun e : E₀ ↦ c₀ e = ℓ).filter P).card := by
+        (∀ e : E₀, P e ↔ e.val ∈ S) → (∀ e ∈ S, e ∈ E(G')) →
+        (S ∩ c ⁻¹' {ℓ.val}).ncard = ((Finset.univ.filter fun e : E₀ ↦ c₀ e = ℓ).filter P).card := by
       intro S P _ hP hSE
       rw [← Set.ncard_coe_finset]; symm
-      refine Set.ncard_congr (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+      refine Set.ncard_congr (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun e he ↦ ⟨⟨e, hSE e he.1⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext he.2⟩, (hP _).mpr he.1⟩), rfl⟩)
       simp only [Finset.mem_coe, Finset.mem_filter] at he
       exact ⟨(hP e).mp he.2, congrArg Subtype.val he.1.2⟩
-    have hinc := hcard_eq (G'.incidenceSet w.1) (fun e : E₀ ↦ G'.Inc e.1 w.1)
+    have hinc := hcard_eq (G'.incidenceSet w.val) (fun e : E₀ ↦ G'.Inc e.val w.val)
       (fun _ ↦ Iff.rfl) (fun _ h ↦ h.edge_mem)
-    have hloop := hcard_eq (G'.loopSet w.1) (fun e : E₀ ↦ G'.IsLoopAt e.1 w.1)
+    have hloop := hcard_eq (G'.loopSet w.val) (fun e : E₀ ↦ G'.IsLoopAt e.val w.val)
       (fun _ ↦ Iff.rfl) (fun _ h ↦ h.edge_mem)
     rw [incidenceSet_edgeColorSubgraph, loopSet_edgeColorSubgraph, hinc, hloop,
       Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib]
     change ∑ e ∈ Finset.univ.filter (fun e : E₀ ↦ c₀ e = ℓ), (L₀.endpts e).count w = _
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     have hlink := hendptOf_spec e
-    have hinc_iff : G'.Inc e.1 w.1 ↔ (endptOf e).1 = w ∨ (endptOf e).2 = w :=
+    have hinc_iff : G'.Inc e.val w.val ↔ (endptOf e).1 = w ∨ (endptOf e).2 = w :=
       ⟨fun ⟨_, hx⟩ ↦ by
         rcases hlink.eq_and_eq_or_eq_and_eq hx with ⟨h, _⟩ | ⟨_, h⟩ <;>
           [exact .inl (Subtype.ext h); exact .inr (Subtype.ext h)],
         by rintro (rfl | rfl); exacts [⟨_, hlink⟩, ⟨_, hlink.symm⟩]⟩
-    have hloop_iff : G'.IsLoopAt e.1 w.1 ↔ (endptOf e).1 = w ∧ (endptOf e).2 = w :=
+    have hloop_iff : G'.IsLoopAt e.val w.val ↔ (endptOf e).1 = w ∧ (endptOf e).2 = w :=
       ⟨fun hl ↦ by
         rcases hlink.eq_and_eq_or_eq_and_eq hl with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
           exact ⟨Subtype.ext h1, Subtype.ext h2⟩,
@@ -1024,8 +1029,8 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
     rw [Multiset.insert_eq_cons, Multiset.count_cons, Multiset.count_singleton]
     by_cases hu : (endptOf e).1 = w <;> by_cases hv : (endptOf e).2 = w <;>
       simp [hinc_iff, hloop_iff, hu, hv] <;> simp [Ne.symm, hu, hv]
-  obtain ⟨Lf, invf⟩ := peel_all L₀ rfl c₀ η₀ (fun w ↦ hη_pos w.1 w.2)
-    (fun w h1 ↦ by rw [hL₀_loopTwo, hη_loop w.1 w.2 h1, Set.ncard_empty])
+  obtain ⟨Lf, invf⟩ := peel_all L₀ rfl c₀ η₀ (fun w ↦ hη_pos w.val w.property)
+    (fun w h1 ↦ by rw [hL₀_loopTwo, hη_loop w.val w.property h1, Set.ncard_empty])
   have hLf_edges : Lf.edges = Finset.univ := by
     simpa [L₀] using congr_arg LoopedMultigraph.edges invf.amalg
   have hLf_card_two (e : E₀) : (Lf.endpts e).card = 2 := by
@@ -1033,27 +1038,29 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
   have hLf_loopTwo_zero (x : PeeledOrRaw V₀ η₀ ∅) : Lf.loopTwoMult x = 0 := by
     rcases x with ⟨w, i⟩ | y
     · exact invf.loopTwo_peeled w i
-    · exact (Finset.notMem_empty y.1 y.2).elim
-  let fibEquiv (w : V₀) : Fin (η₀ w) ≃ {u : U // φ u.1 = w.1} := by
-    have : Fintype ↥(U ∩ φ ⁻¹' {w.1}) := (hφ_card w.1 w.2).1.fintype
-    have hcard : Fintype.card ↥(U ∩ φ ⁻¹' {w.1}) = η₀ w := by
+    · exact (Finset.notMem_empty y.val y.property).elim
+  let fibEquiv (w : V₀) : Fin (η₀ w) ≃ {u : U // φ u.val = w.val} := by
+    have : Fintype ↥(U ∩ φ ⁻¹' {w.val}) := (hφ_card w.val w.property).1.fintype
+    have hcard : Fintype.card ↥(U ∩ φ ⁻¹' {w.val}) = η₀ w := by
       rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
-      exact (hφ_card w.1 w.2).2
+      exact (hφ_card w.val w.property).2
     exact (Fintype.equivFinOfCardEq hcard).symm.trans
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
-        invFun := fun u ↦ ⟨u.1.1, u.1.2, u.2⟩
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
+        invFun := fun u ↦ ⟨u.val.val, u.val.property, u.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   let ePR : PeeledOrRaw V₀ η₀ ∅ ≃ Σ w : V₀, Fin (η₀ w) :=
-    { toFun := fun | .inl ⟨w, i⟩ => ⟨w.1, i⟩ | .inr y => (Finset.notMem_empty y.1 y.2).elim
+    { toFun := fun
+        | .inl ⟨w, i⟩ => ⟨w.val, i⟩
+        | .inr y => (Finset.notMem_empty y.val y.property).elim
       invFun := fun ⟨w, i⟩ ↦ .inl ⟨⟨w, Finset.notMem_empty w⟩, i⟩
-      left_inv := fun | .inl ⟨_, _⟩ => rfl | .inr y => (Finset.notMem_empty y.1 y.2).elim
+      left_inv := fun | .inl ⟨_, _⟩ => rfl | .inr y => (Finset.notMem_empty y.val y.property).elim
       right_inv := fun _ ↦ rfl }
-  let eFibU : (Σ w : V₀, {u : U // φ u.1 = w.1}) ≃ U :=
-    { toFun := fun ⟨_, u⟩ ↦ u.1
-      invFun := fun u ↦ ⟨⟨φ u.1, hU_maps u.1 u.2⟩, ⟨u, rfl⟩⟩
+  let eFibU : (Σ w : V₀, {u : U // φ u.val = w.val}) ≃ U :=
+    { toFun := fun ⟨_, u⟩ ↦ u.val
+      invFun := fun u ↦ ⟨⟨φ u.val, hU_maps u.val u.property⟩, ⟨u, rfl⟩⟩
       left_inv := fun ⟨w, ⟨u, hu⟩⟩ ↦ by
-        have hw : (⟨φ u.1, hU_maps u.1 u.2⟩ : V₀) = w := Subtype.ext hu
+        have hw : (⟨φ u.val, hU_maps u.val u.property⟩ : V₀) = w := Subtype.ext hu
         cases hw; rfl
       right_inv := fun _ ↦ rfl }
   let eU : PeeledOrRaw V₀ η₀ ∅ ≃ U :=
@@ -1061,10 +1068,10 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
   have heU_symm_eq {u : α} (hu : u ∈ U) : eU.symm ⟨u, hu⟩ =
       .inl ⟨⟨⟨φ u, hU_maps u hu⟩, Finset.notMem_empty _⟩,
         (fibEquiv ⟨φ u, hU_maps u hu⟩).symm ⟨⟨u, hu⟩, rfl⟩⟩ := rfl
-  have heU_proj (x : PeeledOrRaw V₀ η₀ ∅) : φ (eU x).1 = (amalgProj η₀ ∅ x).1 := by
+  have heU_proj (x : PeeledOrRaw V₀ η₀ ∅) : φ (eU x).val = (amalgProj η₀ ∅ x).val := by
     rcases x with ⟨⟨w, _⟩, i⟩ | y
-    · exact (fibEquiv w i).2
-    · exact (Finset.notMem_empty y.1 y.2).elim
+    · exact (fibEquiv w i).property
+    · exact (Finset.notMem_empty y.val y.property).elim
   let G : Graph α β :=
     { vertexSet := U, edgeSet := E(G')
       IsLink e u v := ∃ (he : e ∈ E(G')) (hu : u ∈ U) (hv : v ∈ U),
@@ -1081,7 +1088,7 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
       edge_mem_iff_exists_isLink e :=
         ⟨fun he ↦ by
           obtain ⟨a, b, hab⟩ := Multiset.card_eq_two.mp (hLf_card_two ⟨e, he⟩)
-          exact ⟨(eU a).1, (eU b).1, he, (eU a).2, (eU b).2, by simpa using hab⟩,
+          exact ⟨(eU a).val, (eU b).val, he, (eU a).property, (eU b).property, by simpa using hab⟩,
          fun h ↦ by rcases h with ⟨_, _, he, _, _, _⟩; exact he⟩
       left_mem_of_isLink _ _ _ h := by rcases h with ⟨_, hu, _, _⟩; exact hu }
   have hG_loopless : G.Loopless := ⟨fun e u h ↦ by
@@ -1107,13 +1114,14 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
       ← Set.ncard_coe_finset]
     refine Set.ncard_congr (fun e he ↦ ⟨e, ((G.mem_linkEdgeSet_iff u v e).mp he).edge_mem⟩)
       (fun e he ↦ ?_) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun e he ↦ ⟨e.1, (G.mem_linkEdgeSet_iff u v e.1).mpr
-        ⟨e.2, hu, hv, (Finset.mem_filter.mp (Finset.mem_coe.mp he)).2⟩, Subtype.eta e e.2⟩)
+      (fun e he ↦ ⟨e.val, (G.mem_linkEdgeSet_iff u v e.val).mpr
+        ⟨e.property, hu, hv, (Finset.mem_filter.mp (Finset.mem_coe.mp he)).2⟩,
+        Subtype.eta e e.property⟩)
     simp only [Finset.mem_coe, Finset.mem_filter, hLf_edges, Finset.mem_univ, true_and]
     exact ((G.mem_linkEdgeSet_iff u v e).mp he).2.2.2
   refine ⟨G, rfl, hG_det, hG_loopless, hφ_card, ?_, ?_, ?_⟩
   · intro w hw u hu hφu k
-    by_cases hk : ∃ e : E₀, c e.1 = k
+    by_cases hk : ∃ e : E₀, c e.val = k
     · let ℓ : κ := ⟨k, hk⟩
       have hdeg_eq : (G.edgeColorSubgraph c k).degree u =
           (Lf.colorSubgraph c₀ ℓ).degree (eU.symm ⟨u, hu⟩) := by
@@ -1126,16 +1134,16 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
             ((Finset.univ.filter fun e : E₀ ↦ c₀ e = ℓ).filter
               fun e : E₀ ↦ eU.symm ⟨u, hu⟩ ∈ Lf.endpts e).card := by
           rw [← Set.ncard_coe_finset]; symm
-          refine Set.ncard_congr (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+          refine Set.ncard_congr (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun e he ↦ ?_)
           · simp only [Finset.mem_coe, Finset.mem_filter] at he
             obtain ⟨a, b, hab⟩ := Multiset.card_eq_two.mp (hLf_card_two e)
-            have hce : c e.1 = k := congrArg Subtype.val he.1.2
+            have hce : c e.val = k := congrArg Subtype.val he.1.2
             rw [hab] at he
             rw [incidenceSet_edgeColorSubgraph]
             rcases (by simpa using he.2 : eU.symm ⟨u, hu⟩ = a ∨ eU.symm ⟨u, hu⟩ = b) with h1 | h1
-            · exact ⟨⟨(eU b).1, e.2, hu, (eU b).2, by simpa [h1] using hab⟩, hce⟩
-            · exact ⟨⟨(eU a).1, e.2, hu, (eU a).2,
+            · exact ⟨⟨(eU b).val, e.property, hu, (eU b).property, by simpa [h1] using hab⟩, hce⟩
+            · exact ⟨⟨(eU a).val, e.property, hu, (eU a).property,
                 by simpa [h1] using hab.trans (Multiset.pair_comm a b)⟩, hce⟩
           · rw [incidenceSet_edgeColorSubgraph] at he
             rcases he with ⟨⟨_, he_mem, _, _, hend⟩, hce⟩
@@ -1166,7 +1174,7 @@ theorem bahmanianRodger_detachment {α : Type u} {α' : Type v} {β : Type w} {�
       cases hφz; rfl
     have hne_i : (fibEquiv ⟨w, hw⟩).symm ⟨⟨u, hu⟩, hφu⟩ ≠
         (fibEquiv ⟨w, hw⟩).symm ⟨⟨u', hu'⟩, hφu'⟩ := fun h ↦
-      hne (by simpa using congrArg (fun x ↦ (fibEquiv ⟨w, hw⟩ x).1.1) h)
+      hne (by simpa using congrArg (fun x ↦ (fibEquiv ⟨w, hw⟩ x).val.val) h)
     rw [hG_edgeMult hu hu', hfib_eq u hu hφu, hfib_eq u' hu' hφu', ← hL₀_loopTwo ⟨w, hw⟩,
       approxDiv_iff_intCast_approxEq_div (Nat.choose_pos hη)]
     exact invf.internalMult ⟨⟨w, hw⟩, Finset.notMem_empty _⟩ hη _ _ hne_i
@@ -1327,18 +1335,19 @@ theorem isBalancedDetachment_id_of_loopless {α : Type u} {β : Type v} {γ : Ty
 
 private def completeBouquetDetachment (n : ℕ) :
     Graph (Fin n) {s : Sym2 (Fin n) // ¬ s.IsDiag} where
-  vertexSet := Set.univ; edgeSet := Set.univ; IsLink e u v := e.1 = s(u, v)
+  vertexSet := Set.univ; edgeSet := Set.univ; IsLink e u v := e.val = s(u, v)
   isLink_symm _ _ := ⟨fun _ _ h ↦ h.trans Sym2.eq_swap⟩
   eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h₁ h₂ := by
     rcases Sym2.eq_iff.mp (h₁.symm.trans h₂) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       [exact Or.inl rfl; exact Or.inr rfl]
   edge_mem_iff_exists_isLink e := by
-    simp only [Set.mem_univ, true_iff]; exact Sym2.inductionOn e.1 fun u v ↦ ⟨u, v, rfl⟩
+    simp only [Set.mem_univ, true_iff]; exact Sym2.inductionOn e.val fun u v ↦ ⟨u, v, rfl⟩
   left_mem_of_isLink _ _ _ _ := Set.mem_univ _
 
 private theorem loopless_completeBouquetDetachment (n : ℕ) :
     (completeBouquetDetachment n).Loopless :=
-  ⟨fun e u h ↦ e.2 (by change e.1 = s(u, u) at h; rw [h]; exact Sym2.mk_isDiag_iff.mpr rfl)⟩
+  ⟨fun e u h ↦ e.property
+    (by change e.val = s(u, u) at h; rw [h]; exact Sym2.mk_isDiag_iff.mpr rfl)⟩
 
 private theorem degree_completeBouquetDetachment {n : ℕ} (u : Fin n) :
     (completeBouquetDetachment n).degree u = n - 1 := by
@@ -1356,8 +1365,8 @@ private theorem degree_completeBouquetDetachment {n : ℕ} (u : Fin n) :
         rcases Sym2.eq_iff.mp (congrArg Subtype.val heq) with ⟨_, rfl⟩ | ⟨_, hv₁u⟩
         · rfl
         · exact (hv₁ hv₁u).elim)
-      (fun e ⟨v, hv⟩ ↦ ⟨v, fun hvu ↦ e.2 (by
-        change e.1 = s(u, v) at hv; rw [hv, hvu]; exact Sym2.mk_isDiag_iff.mpr rfl),
+      (fun e ⟨v, hv⟩ ↦ ⟨v, fun hvu ↦ e.property (by
+        change e.val = s(u, v) at hv; rw [hv, hvu]; exact Sym2.mk_isDiag_iff.mpr rfl),
         Subtype.ext (Eq.symm hv)⟩)
   have hcompl : ({v : Fin n | v ≠ u} : Set (Fin n)) = (Set.univ : Set (Fin n)) \ {u} := by
     ext v; simp
@@ -1369,8 +1378,8 @@ private theorem ncard_nonDiag_sym2_fin (n : ℕ) :
   rw [Set.ncard_univ, Nat.card_eq_fintype_card]
   have heq : Fintype.card {s : Sym2 (Fin n) // ¬ s.IsDiag} =
       Fintype.card (⊤ : SimpleGraph (Fin n)).edgeSet :=
-    Fintype.card_congr ⟨fun e ↦ ⟨e.1, by simp [e.2]⟩, fun e ↦ ⟨e.1, by simpa using e.2⟩,
-      fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Fintype.card_congr ⟨fun e ↦ ⟨e.val, by simp [e.property]⟩,
+      fun e ↦ ⟨e.val, by simpa using e.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [heq, ← SimpleGraph.edgeFinset_card, SimpleGraph.card_edgeFinset_top_eq_card_choose_two,
     Fintype.card_fin]
 

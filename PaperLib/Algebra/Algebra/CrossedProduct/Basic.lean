@@ -207,10 +207,10 @@ private noncomputable def skewSingleOneAlgHom : D →ₐ[k] SkewMonoidAlgebra D 
 
 private noncomputable def toSkewMonoidAlgebra :
     Algebra (CrossedSystem.ofAction k D G) →ₐ[k] SkewMonoidAlgebra D G :=
-  lift (skewSingleOneAlgHom k D G) (SkewMonoidAlgebra.of D G)
-    (fun g d ↦ by simp [skewSingleOneAlgHom, SkewMonoidAlgebra.singleOneRingHom])
-    (fun g h ↦ by simp [skewSingleOneAlgHom, SkewMonoidAlgebra.singleOneRingHom])
-    (map_one (SkewMonoidAlgebra.of D G))
+  lift ⟨(skewSingleOneAlgHom k D G, SkewMonoidAlgebra.of D G),
+    (fun g d ↦ by simp [skewSingleOneAlgHom, SkewMonoidAlgebra.singleOneRingHom]),
+    (fun g h ↦ by simp [skewSingleOneAlgHom, SkewMonoidAlgebra.singleOneRingHom]),
+    (map_one (SkewMonoidAlgebra.of D G))⟩
 
 @[simp] private lemma toSkewMonoidAlgebra_smul_basis (g : G) (d : D) :
     toSkewMonoidAlgebra k D G (d • basis (CrossedSystem.ofAction k D G) g) =
@@ -292,15 +292,15 @@ variable {k : Type u} {G : Type w} [CommSemiring k] [Monoid G]
 
 private noncomputable def toTwistedMonoidAlgebra :
     Algebra (CrossedSystem.ofFactorSet α) →ₐ[k] twistedMonoidAlgebra k G α :=
-  lift (_root_.Algebra.ofId k (twistedMonoidAlgebra k G α))
-    (fun g ↦ TauCeti.TwistedMonoidAlgebra.of g)
+  lift ⟨(_root_.Algebra.ofId k (twistedMonoidAlgebra k G α),
+    fun g ↦ TauCeti.TwistedMonoidAlgebra.of g),
     (fun g r ↦ by
       rw [CrossedSystem.ofFactorSet_action, AlgEquiv.coe_refl, id_eq, _root_.Algebra.ofId_apply]
-      exact (_root_.Algebra.commutes r (TauCeti.TwistedMonoidAlgebra.of g)).symm)
+      exact (_root_.Algebra.commutes r (TauCeti.TwistedMonoidAlgebra.of g)).symm),
     (fun g h ↦ by
       rw [CrossedSystem.ofFactorSet_factor, TauCeti.TwistedMonoidAlgebra.of_mul_of,
-        _root_.Algebra.ofId_apply, ← _root_.Algebra.smul_def])
-    TauCeti.TwistedMonoidAlgebra.of_one
+        _root_.Algebra.ofId_apply, ← _root_.Algebra.smul_def]),
+    TauCeti.TwistedMonoidAlgebra.of_one⟩
 
 private noncomputable def fromTwistedMonoidAlgebra :
     twistedMonoidAlgebra k G α →ₐ[k] Algebra (CrossedSystem.ofFactorSet α) :=
@@ -362,8 +362,8 @@ variable (k : Type u) (D : Type v) (G : Type w)
 
 private noncomputable def toMonoidAlgebra :
     Algebra (CrossedSystem.trivial k D G) →ₐ[k] MonoidAlgebra D G :=
-  lift (MonoidAlgebra.singleOneAlgHom (R := k) (A := D) (M := G)) (MonoidAlgebra.of D G)
-    (fun g d ↦ by simp) (fun g h ↦ by simp) (map_one (MonoidAlgebra.of D G))
+  lift ⟨(MonoidAlgebra.singleOneAlgHom (R := k) (A := D) (M := G), MonoidAlgebra.of D G),
+    (fun g d ↦ by simp), (fun g h ↦ by simp), (map_one (MonoidAlgebra.of D G))⟩
 
 @[simp] private lemma toMonoidAlgebra_smul_basis (g : G) (d : D) :
     toMonoidAlgebra k D G (d • basis (CrossedSystem.trivial k D G) g) =
@@ -467,23 +467,23 @@ variable {K : Type u} {L : Type v} [CommSemiring K] [CommRing L] [_root_.Algebra
 private noncomputable def fromNormalizedCrossedSystem
     (z : TwoCocycle K L) (hz : z.toFun 1 1 = 1) :
     TauCeti.CrossedSystem.Algebra (TwoCocycle.toCrossedSystem z hz) →ₐ[K] CrossedProduct z :=
-  TauCeti.CrossedSystem.Algebra.lift (inc z) (basis z)
-    (fun σ x ↦ by rw [TwoCocycle.toCrossedSystem_action]; exact basis_mul_inc σ x)
-    (fun σ τ ↦ by rw [TwoCocycle.toCrossedSystem_factor]; exact basis_mul_basis σ τ)
-    (by rw [basis_one, hz, Units.val_one, map_one])
+  TauCeti.CrossedSystem.Algebra.lift ⟨(inc z, basis z),
+    (fun σ x ↦ by rw [TwoCocycle.toCrossedSystem_action]; exact basis_mul_inc σ x),
+    (fun σ τ ↦ by rw [TwoCocycle.toCrossedSystem_factor]; exact basis_mul_basis σ τ),
+    (by simp only [basis_one, hz, Units.val_one, map_one])⟩
 
 private noncomputable def toNormalizedCrossedSystem
     (z : TwoCocycle K L) (hz : z.toFun 1 1 = 1) :
     CrossedProduct z →ₐ[K] TauCeti.CrossedSystem.Algebra (TwoCocycle.toCrossedSystem z hz) :=
-  lift (TauCeti.CrossedSystem.Algebra.inc (TwoCocycle.toCrossedSystem z hz))
-    (TauCeti.CrossedSystem.Algebra.basis (TwoCocycle.toCrossedSystem z hz))
+  lift ⟨(TauCeti.CrossedSystem.Algebra.inc (TwoCocycle.toCrossedSystem z hz),
+    TauCeti.CrossedSystem.Algebra.basis (TwoCocycle.toCrossedSystem z hz)),
     (fun σ x ↦ by
       simpa only [TwoCocycle.toCrossedSystem_action] using
-        TauCeti.CrossedSystem.Algebra.basis_mul_inc (c := TwoCocycle.toCrossedSystem z hz) σ x)
+        TauCeti.CrossedSystem.Algebra.basis_mul_inc (c := TwoCocycle.toCrossedSystem z hz) σ x),
     (fun σ τ ↦ by
       simpa only [TwoCocycle.toCrossedSystem_factor] using
-        TauCeti.CrossedSystem.Algebra.basis_mul_basis (c := TwoCocycle.toCrossedSystem z hz) σ τ)
-    (by simp [hz])
+        TauCeti.CrossedSystem.Algebra.basis_mul_basis (c := TwoCocycle.toCrossedSystem z hz) σ τ),
+    (by simp [hz])⟩
 
 /-- Canonical `K`-algebra isomorphism between the noncommutative crossed-product model
 `TauCeti.CrossedSystem.Algebra (TwoCocycle.toCrossedSystem z hz)` of a normalized Galois
@@ -648,7 +648,7 @@ private theorem isUnit_inc_iff_aux (d : D) : IsUnit (inc c d) ↔ IsUnit d := by
     rw [one_def, Module.Basis.repr_self, Finsupp.single_eq_same]
   refine ⟨⟨d, (basis c).repr (↑u⁻¹ : Algebra c) 1, ?_, ?_⟩, rfl⟩
   · have h1 : d • (↑u⁻¹ : Algebra c) = 1 := by rw [smul_def, ← hu, Units.mul_inv]
-    simpa only [map_smul, Finsupp.smul_apply, smul_eq_mul, hrepr1] using
+    simpa only [map_smul, smul_apply, smul_eq_mul, hrepr1] using
       congrArg (fun a ↦ (basis c).repr a 1) h1
   · have h2 : (↑u⁻¹ : Algebra c) * inc c d = 1 := by rw [← hu, Units.inv_mul]
     have hrepr : ∀ a : Algebra c, (basis c).repr (a * inc c d) 1 = (basis c).repr a 1 * d := by
@@ -658,7 +658,7 @@ private theorem isUnit_inc_iff_aux (d : D) : IsUnit (inc c d) ↔ IsUnit d := by
       | add a b ha hb => simp [add_mul, ha, hb]
       | smul_basis g e =>
         rw [smul_mul_assoc, basis_mul_inc, ← smul_def, smul_smul]
-        simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+        simp only [map_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul]
         by_cases hg : g = 1
         · subst hg; simp
         · simp [Finsupp.single_eq_of_ne (Ne.symm hg)]
@@ -749,7 +749,7 @@ theorem isUnit_basis (σ : L ≃ₐ[K] L) : IsUnit (basis z σ) := (basisUnit z 
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun hx ↦ hx.map (inc z)⟩
   have h1 : x • (↑u⁻¹ : CrossedProduct z) = 1 := by rw [smul_def, ← hu, Units.mul_inv]
   have h1' := congrArg (fun a ↦ (basis z).repr a 1) h1
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, one_def, Module.Basis.repr_self,
+  simp only [map_smul, smul_apply, smul_eq_mul, one_def, Module.Basis.repr_self,
     Finsupp.single_eq_same, mul_one] at h1'
   exact IsUnit.of_mul_eq_one ((basis z).repr (↑u⁻¹ : CrossedProduct z) 1 * z.toFun 1 1) <| by
     rw [← mul_assoc, h1', Units.inv_mul]
@@ -812,30 +812,30 @@ private lemma inv_basisUnit_mul_inv (c' : CrossedSystem k D G) (g h : G) :
     congrArg (fun u : (Algebra c')ˣ ↦ (↑u⁻¹ : Algebra c')) hb
 
 private noncomputable def opInvToOp : Algebra c.opInv →ₐ[k] (Algebra c)ᵐᵒᵖ :=
-  lift (AlgHom.op (inc c)) (fun g ↦ op (↑(basisUnit c g)⁻¹ : Algebra c))
+  lift ⟨(AlgHom.op (inc c), fun g ↦ op (↑(basisUnit c g)⁻¹ : Algebra c)),
     (fun g d ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.op_apply_apply, TauCeti.CrossedSystem.opInv_action]
-      exact mul_inv_conj_eq (basisUnit c g) _ _ (basis_mul_inc (c := c) g d.unop))
+      exact mul_inv_conj_eq (basisUnit c g) _ _ (basis_mul_inc (c := c) g d.unop)),
     (fun g h ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.op_apply_apply, TauCeti.CrossedSystem.opInv_factor]
-      exact inv_basisUnit_mul_inv c g h)
-    (unop_injective <| by simp [show basisUnit c 1 = 1 from Units.ext basis_one])
+      exact inv_basisUnit_mul_inv c g h),
+    (unop_injective <| by simp [show basisUnit c 1 = 1 from Units.ext basis_one])⟩
 
 private noncomputable def toOpInvOp : Algebra c →ₐ[k] (Algebra c.opInv)ᵐᵒᵖ :=
-  lift ((AlgHom.op (inc c.opInv)).comp (AlgEquiv.opOp k D).toAlgHom)
-    (fun g ↦ op (↑(basisUnit c.opInv g)⁻¹ : Algebra c.opInv))
+  lift ⟨((AlgHom.op (inc c.opInv)).comp (AlgEquiv.opOp k D).toAlgHom,
+    fun g ↦ op (↑(basisUnit c.opInv g)⁻¹ : Algebra c.opInv)),
     (fun g d ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.opOp_apply]
       refine mul_inv_conj_eq (basisUnit c.opInv g) _ _ ?_
       rw [val_basisUnit]
       simpa only [TauCeti.CrossedSystem.opInv_action, unop_op] using
-        basis_mul_inc (c := c.opInv) g (op d))
+        basis_mul_inc (c := c.opInv) g (op d)),
     (fun g h ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.opOp_apply]
-      simpa only [val_inv_opInv_factor] using inv_basisUnit_mul_inv c.opInv g h)
-    (unop_injective <| by simp [show basisUnit c.opInv 1 = 1 from Units.ext basis_one])
+      simpa only [val_inv_opInv_factor] using inv_basisUnit_mul_inv c.opInv g h),
+    (unop_injective <| by simp [show basisUnit c.opInv 1 = 1 from Units.ext basis_one])⟩
 
 @[simp] private lemma opInvToOp_inc (d : Dᵐᵒᵖ) :
     opInvToOp c (inc c.opInv d) = op (inc c d.unop) := by simp [opInvToOp]
@@ -925,37 +925,37 @@ private lemma cp_inv_basisUnit_one (z : TwoCocycle K L) :
 
 private noncomputable def invToOp (z : TwoCocycle K L) :
     CrossedProduct z⁻¹ →ₐ[K] (CrossedProduct z)ᵐᵒᵖ :=
-  lift ((AlgHom.op (inc z)).comp (AlgEquiv.toOpposite K L).toAlgHom)
-    (fun σ ↦ op (↑(basisUnit z σ)⁻¹ : CrossedProduct z))
+  lift ⟨((AlgHom.op (inc z)).comp (AlgEquiv.toOpposite K L).toAlgHom,
+    fun σ ↦ op (↑(basisUnit z σ)⁻¹ : CrossedProduct z)),
     (fun σ x ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply]
-      exact mul_inv_conj_eq (basisUnit z σ) _ _ (basis_mul_inc (c := z) σ x))
+      exact mul_inv_conj_eq (basisUnit z σ) _ _ (basis_mul_inc (c := z) σ x)),
     (fun σ τ ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply, TauCeti.TwoCocycle.toFun_inv]
-      exact cp_inv_basisUnit_mul_inv z σ τ)
+      exact cp_inv_basisUnit_mul_inv z σ τ),
     (unop_injective <| by
       simp only [unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply, TauCeti.TwoCocycle.toFun_inv]
-      exact cp_inv_basisUnit_one z)
+      exact cp_inv_basisUnit_one z)⟩
 
 private noncomputable def toInvOp (z : TwoCocycle K L) :
     CrossedProduct z →ₐ[K] (CrossedProduct z⁻¹)ᵐᵒᵖ :=
-  lift ((AlgHom.op (inc z⁻¹)).comp (AlgEquiv.toOpposite K L).toAlgHom)
-    (fun σ ↦ op (↑(basisUnit z⁻¹ σ)⁻¹ : CrossedProduct z⁻¹))
+  lift ⟨((AlgHom.op (inc z⁻¹)).comp (AlgEquiv.toOpposite K L).toAlgHom,
+    fun σ ↦ op (↑(basisUnit z⁻¹ σ)⁻¹ : CrossedProduct z⁻¹)),
     (fun σ x ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply]
-      exact mul_inv_conj_eq (basisUnit z⁻¹ σ) _ _ (basis_mul_inc (c := z⁻¹) σ x))
+      exact mul_inv_conj_eq (basisUnit z⁻¹ σ) _ _ (basis_mul_inc (c := z⁻¹) σ x)),
     (fun σ τ ↦ unop_injective <| by
       simp only [unop_mul, unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply]
-      simpa only [TauCeti.TwoCocycle.toFun_inv, inv_inv] using cp_inv_basisUnit_mul_inv z⁻¹ σ τ)
+      simpa only [TauCeti.TwoCocycle.toFun_inv, inv_inv] using cp_inv_basisUnit_mul_inv z⁻¹ σ τ),
     (unop_injective <| by
       simp only [unop_op, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
         AlgHom.op_apply_apply, AlgEquiv.toOpposite_apply]
-      simpa only [TauCeti.TwoCocycle.toFun_inv, inv_inv] using cp_inv_basisUnit_one z⁻¹)
+      simpa only [TauCeti.TwoCocycle.toFun_inv, inv_inv] using cp_inv_basisUnit_one z⁻¹)⟩
 
 @[simp] private lemma invToOp_inc (z : TwoCocycle K L) (x : L) :
     invToOp z (inc z⁻¹ x) = op (inc z x) := by simp [invToOp]
@@ -1044,7 +1044,7 @@ open _root_.TauCeti.CrossedSystem.Algebra
 section Witnesses
 
 private def ratProdSwapAlgEquiv : (ℚ × ℚ) ≃ₐ[ℚ] (ℚ × ℚ) :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ rfl
+  AlgEquiv.ofCommutes (e := RingEquiv.prodComm) fun _ ↦ rfl
 
 private def ratProdSwapAutHom :
     Multiplicative (ZMod 2) →* ((ℚ × ℚ) ≃ₐ[ℚ] (ℚ × ℚ)) where

@@ -72,6 +72,11 @@ Cauchy-tail sharpness counterexamples.
     `EuclideanSpace ℝ (Fin 1)` showing that dropping `TauCeti.HasFiniteMoment 2 μ` via a Cauchy
     source density ($\nabla^2 V \preccurlyeq 2 I$) and Gaussian target makes $\varphi \in L^1(\mu)$
     impossible for every Schrödinger potential solving the $\nu$-marginal equation.
+
+## References
+
+* Pablo López-Rivera, *A uniform rate of convergence for the entropic potentials in the
+  quadratic Euclidean setting*, arXiv:2502.00084 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,8 +96,9 @@ private lemma memLp_rpow_of_integrable {α : Type*} [MeasurableSpace α] {μ : M
     {f : α → ℝ} {p : ℝ} (hp : 0 < p) (hf_meas : Measurable f)
     (hf_nonneg : ∀ x, 0 ≤ f x) (hf_int : Integrable (fun x ↦ f x ^ p) μ) :
     MemLp f (ENNReal.ofReal p) μ := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-    ENNReal.ofReal_ne_top hf_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+      ENNReal.ofReal_ne_top hf_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
   have heq : (fun x ↦ ‖f x‖ₑ ^ p) = fun x ↦ ENNReal.ofReal (f x ^ p) := by
     ext x

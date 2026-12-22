@@ -50,6 +50,11 @@ for nondegenerate mean-zero walks.
   `ProbabilityTheory.const_zero_walk_summable_spitzer`,
   `ProbabilityTheory.neg_const_walk_summable_spitzer`: canonical Rademacher witness and
   sharpness counterexamples for nondegeneracy and zero-mean hypotheses.
+
+## References
+
+* Andrius Grigutis, Arvydas Karbonskis, Jonas Šiaulys, *Ruin probability for renewal risk models
+  with neutral net profit condition*, arXiv:2306.01502 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -71,14 +76,14 @@ private lemma measurable_walkSum {X : ℕ → Ω → ℝ} (hmeas : ∀ n, Measur
 
 private lemma indepFun_prefix_shift {X : ℕ → Ω → ℝ} (hmeas : ∀ n, Measurable (X n))
     (hind : iIndepFun X P) (r : ℕ) :
-    IndepFun (fun ω (i : Fin r) ↦ X i.1 ω) (fun ω (i : ℕ) ↦ X (r + i) ω) P := by
+    IndepFun (fun ω (i : Fin r) ↦ X i.val ω) (fun ω (i : ℕ) ↦ X (r + i) ω) P := by
   have hind_set := hind.indepFun_set {i : ℕ | i < r} {i : ℕ | r ≤ i}
     (Set.disjoint_left.mpr fun _ h1 h2 ↦ by
       change _ < r at h1; change r ≤ _ at h2; omega) hmeas
-  let φ₁ : ({i : ℕ | i < r} → ℝ) → (Fin r → ℝ) := fun u i ↦ u ⟨i.1, i.2⟩
+  let φ₁ : ({i : ℕ | i < r} → ℝ) → (Fin r → ℝ) := fun u i ↦ u ⟨i.val, i.isLt⟩
   let φ₂ : ({i : ℕ | r ≤ i} → ℝ) → (ℕ → ℝ) := fun u i ↦ u ⟨r + i, Nat.le_add_right r i⟩
   have hφ₁ : Measurable φ₁ := measurable_pi_iff.mpr fun i ↦
-    measurable_pi_apply (⟨i.1, i.2⟩ : {i : ℕ | i < r})
+    measurable_pi_apply (⟨i.val, i.isLt⟩ : {i : ℕ | i < r})
   have hφ₂ : Measurable φ₂ := measurable_pi_iff.mpr fun i ↦
     measurable_pi_apply (⟨r + i, Nat.le_add_right r i⟩ : {i : ℕ | r ≤ i})
   exact hind_set.comp hφ₁ hφ₂
@@ -469,10 +474,11 @@ theorem negDrift_walk_persistNonpos_pos_and_summable [IsProbabilityMeasure P]
     have heq := (identDistrib_shift_seq hind hident r).measure_mem_eq (hE_seq_meas M)
     rw [← hB_eq, ← hE_eq] at heq
     simpa [measureReal_def, heq] using hM_pos
-  have hA_pre : A = (fun ω (i : Fin r) ↦ X i.1 ω) ⁻¹' {v : Fin r → ℝ | ∀ i : Fin r, v i ≤ -δ} := by
+  have hA_pre : A = (fun ω (i : Fin r) ↦ X i.val ω) ⁻¹' {v : Fin r →
+      ℝ | ∀ i : Fin r, v i ≤ -δ} := by
     ext ω
     simp only [A, Finset.mem_range, Set.mem_preimage, Set.mem_ofPred_eq]
-    exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+    exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩
   have hA_fin_meas : MeasurableSet {v : Fin r → ℝ | ∀ i : Fin r, v i ≤ -δ} := by
     rw [show {v : Fin r → ℝ | ∀ i : Fin r, v i ≤ -δ} = ⋂ i : Fin r, {v : Fin r → ℝ | v i ≤ -δ} by
       ext v; simp]
@@ -559,7 +565,7 @@ private lemma sum_range_mul_shift_le (a b : ℕ → ℝ) (N : ℕ) (ha : ∀ k, 
 
 private def firstVisitIcoBlock (k : ℕ) (x δ : ℝ) : Set (Fin k → ℝ) :=
   (⋂ j ∈ (Finset.univ : Finset (Fin k)),
-    ({v : Fin k → ℝ | x ≤ finPrefSum v j.1} ∩ {v : Fin k → ℝ | finPrefSum v j.1 < x + δ})ᶜ) ∩
+    ({v : Fin k → ℝ | x ≤ finPrefSum v j.val} ∩ {v : Fin k → ℝ | finPrefSum v j.val < x + δ})ᶜ) ∩
   ({v : Fin k → ℝ | x ≤ finPrefSum v k} ∩ {v : Fin k → ℝ | finPrefSum v k < x + δ})
 
 private lemma measurableSet_firstVisitIcoBlock (k : ℕ) (x δ : ℝ) :
@@ -569,7 +575,7 @@ private lemma measurableSet_firstVisitIcoBlock (k : ℕ) (x δ : ℝ) :
     fun r ↦ (measurableSet_le measurable_const (measurable_finPrefSum r)).inter
       (measurableSet_lt (measurable_finPrefSum r) measurable_const)
   dsimp only [firstVisitIcoBlock]
-  exact (Finset.measurableSet_biInter _ fun j _ ↦ (hIco j.1).compl).inter (hIco k)
+  exact (Finset.measurableSet_biInter _ fun j _ ↦ (hIco j.val).compl).inter (hIco k)
 
 private lemma measureReal_firstVisit_inter_eq
     {X : ℕ → Ω → ℝ} (hmeas : ∀ n, Measurable (X n)) (hind : iIndepFun X P)
@@ -579,16 +585,16 @@ private lemma measureReal_firstVisit_inter_eq
       walkSum X k ω ∈ Set.Ico x (x + δ)}) :
     P.real (Ak ∩ {ω | |walkSum X m ω - walkSum X k ω| < δ}) =
       P.real Ak * P.real {ω | |walkSum X (m - k) ω| < δ} := by
-  have hA_pre : Ak = (fun ω (i : Fin k) ↦ X i.1 ω) ⁻¹' (firstVisitIcoBlock k x δ) := by
+  have hA_pre : Ak = (fun ω (i : Fin k) ↦ X i.val ω) ⁻¹' (firstVisitIcoBlock k x δ) := by
     rw [hAk]
     ext ω
     simp only [firstVisitIcoBlock, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_inter_iff,
       Set.mem_iInter, Finset.mem_univ, true_implies, Set.mem_compl_iff, ← Set.mem_Ico]
-    have h0 : ∀ j ≤ k, finPrefSum (fun i : Fin k ↦ X i.1 ω) j = walkSum X j ω := fun j hj ↦ by
+    have h0 : ∀ j ≤ k, finPrefSum (fun i : Fin k ↦ X i.val ω) j = walkSum X j ω := fun j hj ↦ by
       simpa using finPrefSum_eq_walkSum X 0 k j hj ω
     rw [h0 k le_rfl]
     exact and_congr
-      ⟨fun h j ↦ by rw [h0 j.1 j.2.le]; exact h j.1 j.2,
+      ⟨fun h j ↦ by rw [h0 j.val j.isLt.le]; exact h j.val j.isLt,
        fun h j hj ↦ by rw [← h0 j hj.le]; exact h ⟨j, hj⟩⟩
       Iff.rfl
   let W : Set (ℕ → ℝ) := (fun v : ℕ → ℝ ↦ |∑ i ∈ Finset.range (m - k), v i|) ⁻¹' Set.Iio δ
@@ -607,10 +613,10 @@ private lemma measureReal_firstVisit_inter_eq
     (firstVisitIcoBlock k x δ) W (measurableSet_firstVisitIcoBlock k x δ) hW_meas
   have hid_km := (identDistrib_shift_seq hind hident k).measure_mem_eq hW_meas
   calc P.real (Ak ∩ {ω | |walkSum X m ω - walkSum X k ω| < δ})
-      = (P (((fun ω (i : Fin k) ↦ X i.1 ω) ⁻¹' (firstVisitIcoBlock k x δ)) ∩
+      = (P (((fun ω (i : Fin k) ↦ X i.val ω) ⁻¹' (firstVisitIcoBlock k x δ)) ∩
           ((fun ω (i : ℕ) ↦ X (k + i) ω) ⁻¹' W))).toReal := by
         rw [hA_pre, hdiff_pre]; rfl
-    _ = (P ((fun ω (i : Fin k) ↦ X i.1 ω) ⁻¹' (firstVisitIcoBlock k x δ))).toReal *
+    _ = (P ((fun ω (i : Fin k) ↦ X i.val ω) ⁻¹' (firstVisitIcoBlock k x δ))).toReal *
           (P ((fun ω (i : ℕ) ↦ X i ω) ⁻¹' W)).toReal := by
         rw [hind_km, hid_km, ENNReal.toReal_mul]
     _ = P.real Ak * P.real {ω | |walkSum X (m - k) ω| < δ} := by
@@ -892,7 +898,7 @@ private lemma meanZero_walk_prob_forall_le_half_eq_zero [IsProbabilityMeasure P]
     ((fun v : Fin k → ℝ ↦ ∑ j ∈ Finset.range k,
       ({u : Fin k → ℝ | |finPrefSum u j| < δ}.indicator (fun _ ↦ (1 : ℕ)) v)) ⁻¹' {M}) ∩
       ((fun v : Fin k → ℝ ↦ |finPrefSum v k|) ⁻¹' Set.Iio δ) ∩
-      ⋂ j : Fin k, (((fun v : Fin k → ℝ ↦ |finPrefSum v j.1|) ⁻¹' Set.Iio δ)ᶜ ∪
+      ⋂ j : Fin k, (((fun v : Fin k → ℝ ↦ |finPrefSum v j.val|) ⁻¹' Set.Iio δ)ᶜ ∪
         ((fun v : Fin k → ℝ ↦ v j) ⁻¹' Set.Iic a))
   have hV_meas : ∀ M k, MeasurableSet (V M k) := fun M k ↦ by
     have hcnt_meas : Measurable (fun v : Fin k → ℝ ↦ ∑ j ∈ Finset.range k,
@@ -904,11 +910,11 @@ private lemma meanZero_walk_prob_forall_le_half_eq_zero [IsProbabilityMeasure P]
         (measurable_finPrefSum k)))).inter
       (MeasurableSet.iInter fun j ↦
         ((measurableSet_Iio.preimage (continuous_abs.measurable.comp
-          (measurable_finPrefSum j.1))).compl).union
+          (measurable_finPrefSum j.val))).compl).union
           (measurableSet_Iic.preimage (measurable_pi_apply j)))
   have hV_mem : ∀ M k (v : Fin k → ℝ), v ∈ V M k ↔
       ((Finset.range k).filter fun j ↦ |finPrefSum v j| < δ).card = M ∧
-        |finPrefSum v k| < δ ∧ ∀ j : Fin k, |finPrefSum v j.1| < δ → v j ≤ a := fun M k v ↦ by
+        |finPrefSum v k| < δ ∧ ∀ j : Fin k, |finPrefSum v j.val| < δ → v j ≤ a := fun M k v ↦ by
     have hcnt_eq : (∑ j ∈ Finset.range k,
         ({u : Fin k → ℝ | |finPrefSum u j| < δ}.indicator (fun _ ↦ (1 : ℕ)) v)) =
         ((Finset.range k).filter fun j ↦ |finPrefSum v j| < δ).card := by
@@ -920,27 +926,27 @@ private lemma meanZero_walk_prob_forall_le_half_eq_zero [IsProbabilityMeasure P]
     rw [and_assoc]
     refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
     exact ⟨fun h j hj ↦ (h j).resolve_left (not_not.mpr hj), fun h j ↦
-      if hj : |finPrefSum v j.1| < δ then Or.inr (h j hj) else Or.inl hj⟩
-  have hU_pre : ∀ M k, U M k = (fun ω (i : Fin k) ↦ X i.1 ω) ⁻¹' (V M k) := fun M k ↦ by
+      if hj : |finPrefSum v j.val| < δ then Or.inr (h j hj) else Or.inl hj⟩
+  have hU_pre : ∀ M k, U M k = (fun ω (i : Fin k) ↦ X i.val ω) ⁻¹' (V M k) := fun M k ↦ by
     ext ω
     rw [Set.mem_preimage, hV_mem M k]
     simp only [U, C, Set.mem_ofPred_eq]
-    have h0 : ∀ j ≤ k, finPrefSum (fun i : Fin k ↦ X i.1 ω) j = walkSum X j ω := fun j hj ↦ by
+    have h0 : ∀ j ≤ k, finPrefSum (fun i : Fin k ↦ X i.val ω) j = walkSum X j ω := fun j hj ↦ by
       simpa using finPrefSum_eq_walkSum X 0 k j hj ω
     have hcard : ((Finset.range k).filter fun j ↦ |walkSum X j ω| < δ).card =
         ((Finset.range k).filter fun j ↦
-          |finPrefSum (fun i : Fin k ↦ X i.1 ω) j| < δ).card := by
+          |finPrefSum (fun i : Fin k ↦ X i.val ω) j| < δ).card := by
       congr 1; ext j
       simp only [Finset.mem_filter, Finset.mem_range]
       exact ⟨fun ⟨hj, hlt⟩ ↦ ⟨hj, by rwa [h0 j hj.le]⟩,
         fun ⟨hj, hlt⟩ ↦ ⟨hj, by rwa [h0 j hj.le] at hlt⟩⟩
     rw [hcard, h0 k le_rfl]
     refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
-    exact ⟨fun h j hj ↦ h j.1 j.2 (by rwa [← h0 j.1 j.2.le]),
+    exact ⟨fun h j hj ↦ h j.val j.isLt (by rwa [← h0 j.val j.isLt.le]),
       fun h j hj hlt ↦ h ⟨j, hj⟩ (by rwa [h0 j hj.le])⟩
   have hU_meas : ∀ M k, MeasurableSet (U M k) := fun M k ↦ by
     rw [hU_pre M k]
-    exact (hV_meas M k).preimage (measurable_pi_iff.mpr fun i ↦ hmeas i.1)
+    exact (hV_meas M k).preimage (measurable_pi_iff.mpr fun i ↦ hmeas i.val)
   have hU_disj : ∀ M, Pairwise fun k₁ k₂ ↦ Disjoint (U M k₁) (U M k₂) := fun M k₁ k₂ hne ↦ by
     dsimp only
     rw [Set.disjoint_left]
@@ -961,13 +967,13 @@ private lemma meanZero_walk_prob_forall_le_half_eq_zero [IsProbabilityMeasure P]
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · exact hlt_sub hlt h1.1 h2.1 h1.2.1
     · exact hlt_sub hlt h2.1 h1.1 h2.2.1
-  have hind_Uk : ∀ k, IndepFun (fun ω (i : Fin k) ↦ X i.1 ω) (X k) P := fun k ↦ by
+  have hind_Uk : ∀ k, IndepFun (fun ω (i : Fin k) ↦ X i.val ω) (X k) P := fun k ↦ by
     have hind_set := hind.indepFun_finset (Finset.range k) {k}
       (Finset.disjoint_singleton_right.mpr Finset.notMem_range_self) hmeas
-    let φ₁ : (Finset.range k → ℝ) → (Fin k → ℝ) := fun u i ↦ u ⟨i.1, Finset.mem_range.mpr i.2⟩
+    let φ₁ : (Finset.range k → ℝ) → (Fin k → ℝ) := fun u i ↦ u ⟨i.val, Finset.mem_range.mpr i.isLt⟩
     let φ₂ : (({k} : Finset ℕ) → ℝ) → ℝ := fun u ↦ u ⟨k, Finset.mem_singleton_self k⟩
     have hφ₁ : Measurable φ₁ := measurable_pi_iff.mpr fun i ↦
-      measurable_pi_apply (⟨i.1, Finset.mem_range.mpr i.2⟩ : Finset.range k)
+      measurable_pi_apply (⟨i.val, Finset.mem_range.mpr i.isLt⟩ : Finset.range k)
     have hφ₂ : Measurable φ₂ :=
       measurable_pi_apply (⟨k, Finset.mem_singleton_self k⟩ : ({k} : Finset ℕ))
     exact hind_set.comp hφ₁ hφ₂

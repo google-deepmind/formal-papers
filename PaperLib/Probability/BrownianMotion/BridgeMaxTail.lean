@@ -62,6 +62,11 @@ standard Brownian bridge `bridgeRunningMaxAbs T W ω = sup_{t ∈ [0, T]} |brown
   `ProbabilityTheory.IsBrownianReal.integral_exp_mul_bridgeRunningMaxAbs_le`,
   `ProbabilityTheory.IsBrownianReal.integrable_bridgeRunningMaxAbs_pow`.
 * `ProbabilityTheory.exists_gluedWiener_bridgeRunningMaxAbs_witness`.
+
+## References
+
+* Pierre Yves Gaudreau Lamarre, Promit Ghosal, Wenxuan Li, Yuchen Liao, *Rigidity of the
+  Stochastic Airy Operator*, arXiv:2112.10607 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -461,12 +466,12 @@ theorem identDistrib_bridgeRunningMaxAbs_scaling (hW : IsBrownianReal W P)
       intro I
       dsimp [Q]
       have hrest_meas : Measurable (I.restrict : (ℚ → ℝ) → (I → ℝ)) :=
-        measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+        measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
       rw [Measure.map_map hrest_meas hΦ_R_meas, Measure.map_map hrest_meas hΦ_L_meas]
       classical
       let J : Finset ℝ≥0 := I.image fun q : ℚ ↦ (q : ℝ).toNNReal
       let pull : (J → ℝ) → (I → ℝ) :=
-        fun y i ↦ y ⟨(i.1 : ℝ).toNNReal, Finset.mem_image_of_mem _ i.2⟩
+        fun y i ↦ y ⟨(i.val : ℝ).toNNReal, Finset.mem_image_of_mem _ i.property⟩
       have hpull_meas : Measurable pull :=
         measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       have hcomp_L : I.restrict ∘ Φ_L =

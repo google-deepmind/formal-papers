@@ -63,6 +63,11 @@ $\tau_2 \subseteq \tau_1$. Thus paper inclusions $\mathfrak{Z}_n \subseteq \math
   contains `semigroupZariskiTopology S`.
 * `RaggedMatrix`, `RaggedMatrix.niceZariskiSet`, `RaggedMatrix.exists_nice_raggedMatrix_eq`:
   ragged matrices and minimal-degree normalization on cancellative monoids.
+
+## References
+
+* S. Bardyla, L. Elliott, J. D. Mitchell, Y. Péresse, *A note on intrinsic topologies of
+  groups*, arXiv:2506.11500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -335,12 +340,12 @@ theorem discreteTopology_groupZariski_iff_exists_bounded :
     obtain ⟨T, hTfin, hTsub, h1T, hTsub1⟩ := hgen ({1} : Set G) h1 rfl
     have hex : ∀ V ∈ T, ∃ p : GroupPolynomial G, V = {x : G | p.eval x ≠ 1} := fun V hVT =>
       hTsub hVT
-    choose P hP using fun V : T => hex V.1 V.2
+    choose P hP using fun V : T => hex V.val V.property
     let : Fintype T := hTfin.fintype
     let d : ℕ := Finset.sup (Finset.univ : Finset T) (fun V => (P V).degree)
     refine ⟨d, (discreteTopology_boundedGroupZariski_iff d).mpr ?_⟩
     have hopen : @IsOpen G (boundedGroupZariskiTopology G d) (⋂₀ T) := by
-      have heqT : ⋂₀ T = ⋂ V : T, V.1 := by
+      have heqT : ⋂₀ T = ⋂ V : T, V.val := by
         ext x
         simp
       rw [heqT]
@@ -1289,7 +1294,7 @@ theorem exists_isNice_eq [CancelMonoid M] [Nontrivial M] {n : ℕ} (A B : Ragged
   classical
   let pairs : List (MonoidPolynomial M × MonoidPolynomial M) :=
     (List.finRange n).filterMap fun i => normalizeRowPair (A.rows i) (B.rows i)
-  refine ⟨pairs.length, ⟨fun j => (pairs[j.1]).1⟩, ⟨fun j => (pairs[j.1]).2⟩, ?_, ?_⟩
+  refine ⟨pairs.length, ⟨fun j => (pairs[j.val]).1⟩, ⟨fun j => (pairs[j.val]).2⟩, ?_, ?_⟩
   · ext x
     simp only [mem_zariskiSet_iff]
     constructor
@@ -1306,11 +1311,11 @@ theorem exists_isNice_eq [CancelMonoid M] [Nontrivial M] {n : ℕ} (A B : Ragged
         rw [hj.2] at hj'
         exact (normalizeRowPair_some hopt).1 x |>.mp hj'
     · intro hA j
-      have hmem : pairs[j.1] ∈ pairs := List.getElem_mem j.2
+      have hmem : pairs[j.val] ∈ pairs := List.getElem_mem j.isLt
       obtain ⟨i, _, hopt⟩ := List.mem_filterMap.mp hmem
       exact (normalizeRowPair_some hopt).1 x |>.mpr (hA i)
   · intro j
-    have hmem : pairs[j.1] ∈ pairs := List.getElem_mem j.2
+    have hmem : pairs[j.val] ∈ pairs := List.getElem_mem j.isLt
     obtain ⟨i, _, hopt⟩ := List.mem_filterMap.mp hmem
     obtain ⟨_, hdeg, hhead⟩ := normalizeRowPair_some hopt
     refine ⟨hdeg, ?_⟩

@@ -47,6 +47,18 @@ Lin–Lu–Yau curvature and Jost–Münch weighted augmented Forman duality are
 - `SimpleGraph.exists_pos_ollivierRicci_finThree`,
   `SimpleGraph.exists_zero_ollivierRicci_finThree`, `SimpleGraph.ollivierRicci_top_finFour`,
   `SimpleGraph.exists_neg_ollivierRicci_finFive`.
+
+## References
+
+* Micaletto & Nigrelli (2026), From Proxy to Certificate: Two-Sided Ollivier-Ricci Bounds from
+  Balanced Forman Curvature, arXiv:2603.13535 / https://github.com/GiorgioMB/BF-OR-Lean, prior
+  Lean 4 + Mathlib mechanization of Ollivier-Ricci curvature on graphs.
+* Ollivier (2009), Ricci curvature of Markov chains on metric spaces, J. Funct. Anal. 256(3),
+  foundational definition of Ollivier-Ricci curvature.
+* Jost & Liu (2014), Ollivier's Ricci curvature, local clustering and curvature-dimension
+  inequalities on graphs, Discrete Comput. Geom. 51(2), source of jostLiu_lower_bound.
+* Prior mechanization — Lean 4 + Mathlib: Giorgio Micaletto & Tebe Nigrelli, BF-OR-Lean
+  (https://github.com/GiorgioMB/BF-OR-Lean, arXiv:2603.13535)
 -/
 
 @[expose] public section
@@ -165,7 +177,7 @@ noncomputable def graphInfPotential {S : Finset V} (hS : S.Nonempty) (u : V)
   classical
   exact if G.Reachable u z then
     (Finset.univ : Finset S).inf' (Finset.univ_nonempty_iff.2 ⟨⟨hS.choose, hS.choose_spec⟩⟩)
-      fun y ↦ (G.dist z y.1 : ℝ) - ψ y
+      fun y ↦ (G.dist z y.val : ℝ) - ψ y
   else 0
 
 /-- Evaluation of `graphInfPotential` at any vertex reachable from `u`. -/
@@ -173,7 +185,7 @@ theorem graphInfPotential_of_reachable {S : Finset V} (hS : S.Nonempty) (u : V)
     (ψ : S → ℝ) {z : V} (hz : G.Reachable u z) :
     G.graphInfPotential hS u ψ z =
       (Finset.univ : Finset S).inf' (Finset.univ_nonempty_iff.2 ⟨⟨hS.choose, hS.choose_spec⟩⟩)
-        fun y ↦ (G.dist z y.1 : ℝ) - ψ y := by
+        fun y ↦ (G.dist z y.val : ℝ) - ψ y := by
   classical simp [graphInfPotential, hz]
 
 /-- `graphInfPotential` is `1`-Lipschitz on every edge of `G`. -/
@@ -190,12 +202,12 @@ theorem lipschitz_graphInfPotential {S : Finset V} (hS : S.Nonempty) (u : V) (ψ
         G.graphInfPotential hS u ψ p - G.graphInfPotential hS u ψ q ≤ 1 := fun p q hp hq hpq ↦ by
       rw [G.graphInfPotential_of_reachable hS u ψ hp, G.graphInfPotential_of_reachable hS u ψ hq,
         sub_le_iff_le_add]
-      obtain ⟨y₀, _, hy₀⟩ := Finset.exists_mem_eq_inf' hne (fun y : S ↦ (G.dist q y.1 : ℝ) - ψ y)
+      obtain ⟨y₀, _, hy₀⟩ := Finset.exists_mem_eq_inf' hne (fun y : S ↦ (G.dist q y.val : ℝ) - ψ y)
       rw [hy₀]
-      refine (Finset.inf'_le (fun y : S ↦ (G.dist p y.1 : ℝ) - ψ y) (Finset.mem_univ y₀)).trans ?_
-      have htri := hpq.reachable.dist_triangle_left y₀.1
+      refine (Finset.inf'_le (fun y : S ↦ (G.dist p y.val : ℝ) - ψ y) (Finset.mem_univ y₀)).trans ?_
+      have htri := hpq.reachable.dist_triangle_left y₀.val
       rw [SimpleGraph.dist_eq_one_iff_adj.2 hpq] at htri
-      have : (G.dist p y₀.1 : ℝ) ≤ 1 + (G.dist q y₀.1 : ℝ) := by exact_mod_cast htri
+      have : (G.dist p y₀.val : ℝ) ≤ 1 + (G.dist q y₀.val : ℝ) := by exact_mod_cast htri
       linarith
     exact abs_le.2 ⟨by linarith [hsub b a (hreq.1 ha) ha hab.symm], hsub a b ha (hreq.1 ha) hab⟩
   · simp [graphInfPotential, ha, show ¬ G.Reachable u b from fun h ↦ ha (hreq.2 h)]
@@ -272,7 +284,7 @@ theorem isProbabilityMeasure_neighborUniformMeasure {v : V} (hpos : 0 < G.degree
 private lemma neighborUniformMeasure_eq_finiteProbMeasure {v : V} (hpos : 0 < G.degree v) :
     G.neighborUniformMeasure v =
       MeasureTheory.finiteProbMeasure
-        (fun w : G.neighborFinset v ↦ toGraphMetric G w.1) (fun _ ↦ (G.degree v : ℝ)⁻¹) := by
+        (fun w : G.neighborFinset v ↦ toGraphMetric G w.val) (fun _ ↦ (G.degree v : ℝ)⁻¹) := by
   rw [neighborUniformMeasure_def, MeasureTheory.finiteProbMeasure_def, Finset.smul_sum,
     ← Finset.sum_coe_sort (G.neighborFinset v)]
   exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -425,13 +437,13 @@ theorem wassersteinEDist_neighborUniformMeasure_comm (u v : V) :
           G.neighborUniformMeasure_eq_finiteProbMeasure hb]
         obtain ⟨W, hW, hWeq⟩ := MeasureTheory.exists_isDiscreteCoupling_wassersteinEDist_rpow_eq
           (p := 1) one_ne_zero ENNReal.one_ne_top
-          (fun x : G.neighborFinset a ↦ toGraphMetric G x.1)
-          (fun y : G.neighborFinset b ↦ toGraphMetric G y.1)
+          (fun x : G.neighborFinset a ↦ toGraphMetric G x.val)
+          (fun y : G.neighborFinset b ↦ toGraphMetric G y.val)
           (G.isWeightVec_neighborUniform ha) (G.isWeightVec_neighborUniform hb)
         have hle := MeasureTheory.wassersteinEDist_finiteProbMeasure_rpow_le_of_isDiscreteCoupling
           (p := 1) one_ne_zero ENNReal.one_ne_top
-          (fun y : G.neighborFinset b ↦ toGraphMetric G y.1)
-          (fun x : G.neighborFinset a ↦ toGraphMetric G x.1)
+          (fun y : G.neighborFinset b ↦ toGraphMetric G y.val)
+          (fun x : G.neighborFinset a ↦ toGraphMetric G x.val)
           (MeasureTheory.isDiscreteCoupling_symm hW)
         simp only [ENNReal.toReal_one, ENNReal.rpow_one] at hWeq hle
         rw [hWeq]
@@ -475,8 +487,8 @@ theorem wassersteinEDist_neighborUniformMeasure_le_three {u v : V} (huv : G.Adj 
     G.neighborUniformMeasure_eq_finiteProbMeasure hv]
   have hle := MeasureTheory.wassersteinEDist_finiteProbMeasure_rpow_le_of_isDiscreteCoupling
     (p := 1) one_ne_zero ENNReal.one_ne_top
-    (fun x : G.neighborFinset u ↦ toGraphMetric G x.1)
-    (fun y : G.neighborFinset v ↦ toGraphMetric G y.1)
+    (fun x : G.neighborFinset u ↦ toGraphMetric G x.val)
+    (fun y : G.neighborFinset v ↦ toGraphMetric G y.val)
     (MeasureTheory.isDiscreteCoupling_mul
       (G.isWeightVec_neighborUniform hu) (G.isWeightVec_neighborUniform hv))
   simp only [ENNReal.toReal_one, ENNReal.rpow_one] at hle
@@ -484,14 +496,15 @@ theorem wassersteinEDist_neighborUniformMeasure_le_three {u v : V} (huv : G.Adj 
   have hnn : (0 : ℝ) ≤ (G.degree u : ℝ)⁻¹ * (G.degree v : ℝ)⁻¹ := by positivity
   calc (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v,
           ENNReal.ofReal ((G.degree u : ℝ)⁻¹ * (G.degree v : ℝ)⁻¹) *
-            EDist.edist (toGraphMetric G x.1) (toGraphMetric G y.1))
+            EDist.edist (toGraphMetric G x.val) (toGraphMetric G y.val))
       ≤ ∑ _x : G.neighborFinset u, ∑ _y : G.neighborFinset v,
           ENNReal.ofReal ((G.degree u : ℝ)⁻¹ * (G.degree v : ℝ)⁻¹) * 3 :=
         Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ by
           gcongr; rw [edist_withGraphMetric, ofGraphMetric_toGraphMetric,
             ofGraphMetric_toGraphMetric]
           exact (ENat.toENNReal_mono (G.edist_le_three_of_adj_of_adj huv
-            ((G.mem_neighborFinset u x.1).1 x.2) ((G.mem_neighborFinset v y.1).1 y.2))).trans_eq
+            ((G.mem_neighborFinset u x.val).1 x.property)
+                ((G.mem_neighborFinset v y.val).1 y.property))).trans_eq
             (by simp)
     _ = ENNReal.ofReal (∑ _x : G.neighborFinset u, ∑ _y : G.neighborFinset v,
           (G.degree u : ℝ)⁻¹ * (G.degree v : ℝ)⁻¹) * 3 := by
@@ -524,18 +537,18 @@ private lemma neighborSubPMF_toReal {v : V} (hpos : 0 < G.degree v) (x : G.neigh
 private lemma sum_ofReal_mul_edist_eq_ofReal_cost {u v : V} (huv : G.Adj u v)
     (W : G.neighborFinset u → G.neighborFinset v → ℝ) (hW : ∀ x y, 0 ≤ W x y) :
     (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v,
-      ENNReal.ofReal (W x y) * EDist.edist (toGraphMetric G x.1) (toGraphMetric G y.1)) =
+      ENNReal.ofReal (W x y) * EDist.edist (toGraphMetric G x.val) (toGraphMetric G y.val)) =
       ENNReal.ofReal (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v,
-        (G.dist x.1 y.1 : ℝ) * W x y) := by
+        (G.dist x.val y.val : ℝ) * W x y) := by
   rw [ENNReal.ofReal_sum_of_nonneg (fun x _ ↦ Finset.sum_nonneg fun y _ ↦
     mul_nonneg (Nat.cast_nonneg _) (hW x y))]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [ENNReal.ofReal_sum_of_nonneg (fun y _ ↦ mul_nonneg (Nat.cast_nonneg _) (hW x y))]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  have hr := G.reachable_of_adj_of_adj huv ((G.mem_neighborFinset u x.1).1 x.2)
-    ((G.mem_neighborFinset v y.1).1 y.2)
+  have hr := G.reachable_of_adj_of_adj huv ((G.mem_neighborFinset u x.val).1 x.property)
+    ((G.mem_neighborFinset v y.val).1 y.property)
   rw [edist_withGraphMetric, ofGraphMetric_toGraphMetric, ofGraphMetric_toGraphMetric,
-    ← hr.coe_dist_eq_edist, ENat.toENNReal_coe, mul_comm (G.dist x.1 y.1 : ℝ),
+    ← hr.coe_dist_eq_edist, ENat.toENNReal_coe, mul_comm (G.dist x.val y.val : ℝ),
     ENNReal.ofReal_mul (hW x y), ENNReal.ofReal_natCast]
 
 private lemma wassersteinEDist_toReal_le_subTransport_cost {u v : V} (huv : G.Adj u v)
@@ -543,13 +556,13 @@ private lemma wassersteinEDist_toReal_le_subTransport_cost {u v : V} (huv : G.Ad
       (G.neighborSubPMF (G.degree_pos_of_adj huv))
       (G.neighborSubPMF (G.degree_pos_of_adj huv.symm))) :
     (TauCeti.wassersteinEDist 1 (G.neighborUniformMeasure u) (G.neighborUniformMeasure v)).toReal ≤
-      A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) := by
+      A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) := by
   have hu := G.degree_pos_of_adj huv
   have hv := G.degree_pos_of_adj huv.symm
   have hle := MeasureTheory.wassersteinEDist_finiteProbMeasure_rpow_le_of_isDiscreteCoupling
     (p := 1) one_ne_zero ENNReal.one_ne_top
-    (fun x : G.neighborFinset u ↦ toGraphMetric G x.1)
-    (fun y : G.neighborFinset v ↦ toGraphMetric G y.1)
+    (fun x : G.neighborFinset u ↦ toGraphMetric G x.val)
+    (fun y : G.neighborFinset v ↦ toGraphMetric G y.val)
     (W := fun x y ↦ A.toRealFun (x, y))
     ⟨fun x y ↦ A.toRealFun_nonneg (x, y),
       fun x ↦ by simpa [neighborSubPMF_toReal] using A.sum_toRealFun_row x,
@@ -559,9 +572,10 @@ private lemma wassersteinEDist_toReal_le_subTransport_cost {u v : V} (huv : G.Ad
     ← G.neighborUniformMeasure_eq_finiteProbMeasure hv,
     G.sum_ofReal_mul_edist_eq_ofReal_cost huv _ (fun x y ↦ A.toRealFun_nonneg (x, y)),
     show (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v,
-        (G.dist x.1 y.1 : ℝ) * A.toRealFun (x, y)) = A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) by
+        (G.dist x.val y.val : ℝ) * A.toRealFun (x, y)) =
+            A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) by
       rw [A.cost_def, Fintype.sum_prod_type]] at hle
-  have hnn : 0 ≤ A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) := by
+  have hnn : 0 ≤ A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) := by
     rw [A.cost_def]
     exact Finset.sum_nonneg fun q _ ↦ mul_nonneg (Nat.cast_nonneg _) (A.toRealFun_nonneg q)
   simpa [ENNReal.toReal_ofReal hnn] using ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
@@ -570,15 +584,15 @@ private lemma exists_subTransport_cost_eq_wassersteinEDist {u v : V} (huv : G.Ad
     ∃ A : TauCeti.TransportMatrix
         (G.neighborSubPMF (G.degree_pos_of_adj huv))
         (G.neighborSubPMF (G.degree_pos_of_adj huv.symm)),
-      A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) =
+      A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) =
         (TauCeti.wassersteinEDist 1
           (G.neighborUniformMeasure u) (G.neighborUniformMeasure v)).toReal := by
   have hu := G.degree_pos_of_adj huv
   have hv := G.degree_pos_of_adj huv.symm
   obtain ⟨W, hW, hWeq⟩ := MeasureTheory.exists_isDiscreteCoupling_wassersteinEDist_rpow_eq
     (p := 1) one_ne_zero ENNReal.one_ne_top
-    (fun x : G.neighborFinset u ↦ toGraphMetric G x.1)
-    (fun y : G.neighborFinset v ↦ toGraphMetric G y.1)
+    (fun x : G.neighborFinset u ↦ toGraphMetric G x.val)
+    (fun y : G.neighborFinset v ↦ toGraphMetric G y.val)
     (G.isWeightVec_neighborUniform hu) (G.isWeightVec_neighborUniform hv)
   let A := TauCeti.TransportMatrix.ofRealFun (μ := G.neighborSubPMF hu) (ν := G.neighborSubPMF hv)
     (f := fun p ↦ W p.1 p.2) ⟨fun p ↦ hW.nonneg p.1 p.2,
@@ -589,10 +603,10 @@ private lemma exists_subTransport_cost_eq_wassersteinEDist {u v : V} (huv : G.Ad
   rw [← G.neighborUniformMeasure_eq_finiteProbMeasure hu,
     ← G.neighborUniformMeasure_eq_finiteProbMeasure hv,
     G.sum_ofReal_mul_edist_eq_ofReal_cost huv W hW.nonneg,
-    show (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v, (G.dist x.1 y.1 : ℝ) * W x y) =
-      A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) by
+    show (∑ x : G.neighborFinset u, ∑ y : G.neighborFinset v, (G.dist x.val y.val : ℝ) * W x y) =
+      A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) by
         rw [TauCeti.TransportMatrix.cost_ofRealFun, Fintype.sum_prod_type]] at hWeq
-  have hnn : 0 ≤ A.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) := by
+  have hnn : 0 ≤ A.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) := by
     rw [TauCeti.TransportMatrix.cost_ofRealFun]
     exact Finset.sum_nonneg fun q _ ↦ mul_nonneg (Nat.cast_nonneg _) (hW.nonneg q.1 q.2)
   rw [hWeq, ENNReal.toReal_ofReal hnn]
@@ -625,7 +639,7 @@ theorem exists_lipschitz_avg_sub_avg_eq_wassersteinEDist_toReal {u v : V} (huv :
   classical
   have hu := G.degree_pos_of_adj huv
   have hv := G.degree_pos_of_adj huv.symm
-  let c : G.neighborFinset u × G.neighborFinset v → ℝ := fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)
+  let c : G.neighborFinset u × G.neighborFinset v → ℝ := fun p ↦ (G.dist p.1.val p.2.val : ℝ)
   obtain ⟨A, φ, ψ, hAmin, hfeas, heq⟩ :=
     TauCeti.exists_cost_eq_finiteDualValue c (G.neighborSubPMF hu) (G.neighborSubPMF hv)
   obtain ⟨Aopt, hAopt⟩ := G.exists_subTransport_cost_eq_wassersteinEDist huv
@@ -644,7 +658,8 @@ theorem exists_lipschitz_avg_sub_avg_eq_wassersteinEDist_toReal {u v : V} (huv :
     rw [neighborSubPMF_toReal]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     dsimp only [f]
-    rw [G.graphInfPotential_of_reachable hS u ψ ((G.mem_neighborFinset u x.1).1 x.2).reachable]
+    rw [G.graphInfPotential_of_reachable hS u ψ
+        ((G.mem_neighborFinset u x.val).1 x.property).reachable]
     exact Finset.le_inf' _ _ fun y _ ↦ by linarith [hfeas x y]
   have h2 : (∑ y : G.neighborFinset v, (G.neighborSubPMF hv y).toReal * ψ y) ≤
       -((G.degree v : ℝ)⁻¹ * ∑ y ∈ G.neighborFinset v, f y) := by
@@ -654,8 +669,8 @@ theorem exists_lipschitz_avg_sub_avg_eq_wassersteinEDist_toReal {u v : V} (huv :
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     dsimp only [f]
     rw [G.graphInfPotential_of_reachable hS u ψ
-      (huv.reachable.trans ((G.mem_neighborFinset v y.1).1 y.2).reachable)]
-    have hle := Finset.inf'_le (fun z : G.neighborFinset v ↦ (G.dist y.1 z.1 : ℝ) - ψ z)
+      (huv.reachable.trans ((G.mem_neighborFinset v y.val).1 y.property).reachable)]
+    have hle := Finset.inf'_le (fun z : G.neighborFinset v ↦ (G.dist y.val z.val : ℝ) - ψ z)
       (Finset.mem_univ y)
     simp only [SimpleGraph.dist_self, Nat.cast_zero, zero_sub] at hle; linarith
   linarith
@@ -679,8 +694,8 @@ private lemma cost_eq_sub_cost_of_vanish [Fintype V] {u v : V}
     (A : TauCeti.TransportMatrix μ ν) (A' : TauCeti.TransportMatrix μ' ν')
     (hL : ∀ x y, x ∉ G.neighborFinset u → A x y = 0)
     (hR : ∀ x y, y ∉ G.neighborFinset v → A x y = 0)
-    (hEq : ∀ (x : G.neighborFinset u) (y : G.neighborFinset v), A x.1 y.1 = A' x y) :
-    A.cost (fun p ↦ (G.dist p.1 p.2 : ℝ)) = A'.cost (fun p ↦ (G.dist p.1.1 p.2.1 : ℝ)) := by
+    (hEq : ∀ (x : G.neighborFinset u) (y : G.neighborFinset v), A x.val y.val = A' x y) :
+    A.cost (fun p ↦ (G.dist p.1 p.2 : ℝ)) = A'.cost (fun p ↦ (G.dist p.1.val p.2.val : ℝ)) := by
   rw [TauCeti.TransportMatrix.cost_def, TauCeti.TransportMatrix.cost_def,
     Fintype.sum_prod_type, Fintype.sum_prod_type,
     ← Finset.sum_subset (Finset.subset_univ (G.neighborFinset u)) (fun x _ hx ↦
@@ -688,7 +703,7 @@ private lemma cost_eq_sub_cost_of_vanish [Fintype V] {u v : V}
     ← Finset.sum_coe_sort (G.neighborFinset u)]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← Finset.sum_subset (Finset.subset_univ (G.neighborFinset v)) (fun y _ hy ↦ by
-      simp [TauCeti.TransportMatrix.toRealFun_apply, hR x.1 y hy]),
+      simp [TauCeti.TransportMatrix.toRealFun_apply, hR x.val y hy]),
     ← Finset.sum_coe_sort (G.neighborFinset v)]
   exact Finset.sum_congr rfl fun y _ ↦ by simp [TauCeti.TransportMatrix.toRealFun_apply, hEq x y]
 
@@ -711,8 +726,8 @@ theorem wassersteinEDist_neighborUniformMeasure_toReal_eq_sInf_transportMatrix [
     if hx : x ∈ G.neighborFinset u then
       if hy : y ∈ G.neighborFinset v then Asub ⟨x, hx⟩ ⟨y, hy⟩ else 0
     else 0
-  have hmat_pos : ∀ (x : G.neighborFinset u) (y : G.neighborFinset v), mat x.1 y.1 = Asub x y :=
-    fun x y ↦ by dsimp only [mat]; rw [dite_eq_left x.2, dite_eq_left y.2]
+  have hmat_pos : ∀ (x : G.neighborFinset u) (y : G.neighborFinset v), mat x.val y.val = Asub x y :=
+    fun x y ↦ by dsimp only [mat]; rw [dite_eq_left x.property, dite_eq_left y.property]
   have hmat_zL : ∀ x y, x ∉ G.neighborFinset u → mat x y = 0 := fun x y hx ↦ by
     dsimp only [mat]; rw [dite_eq_right hx]
   have hmat_zR : ∀ x y, y ∉ G.neighborFinset v → mat x y = 0 := fun x y hy ↦ by
@@ -752,19 +767,19 @@ theorem wassersteinEDist_neighborUniformMeasure_toReal_eq_sInf_transportMatrix [
       ite_eq_right (fun h ↦ hy ((G.mem_neighborFinset v y).2 h))] at hle
     exact le_antisymm hle zero_le
   let Bsub : TauCeti.TransportMatrix (G.neighborSubPMF hu) (G.neighborSubPMF hv) :=
-    { matrix x y := B x.1 y.1
+    { matrix x y := B x.val y.val
       row_sum x := by
-        rw [show (∑ y : G.neighborFinset v, B x.1 y.1) = ∑ y : V, B x.1 y by
-            rw [Finset.sum_coe_sort (G.neighborFinset v) (fun y ↦ B x.1 y)]
-            exact Finset.sum_subset (Finset.subset_univ _) fun y _ hy ↦ hBzR x.1 y hy,
+        rw [show (∑ y : G.neighborFinset v, B x.val y.val) = ∑ y : V, B x.val y by
+            rw [Finset.sum_coe_sort (G.neighborFinset v) (fun y ↦ B x.val y)]
+            exact Finset.sum_subset (Finset.subset_univ _) fun y _ hy ↦ hBzR x.val y hy,
           B.row_sum, G.neighborUniformPMF_apply_eq_ite]
-        simp [(G.mem_neighborFinset u x.1).1 x.2, neighborSubPMF]
+        simp [(G.mem_neighborFinset u x.val).1 x.property, neighborSubPMF]
       col_sum y := by
-        rw [show (∑ x : G.neighborFinset u, B x.1 y.1) = ∑ x : V, B x y.1 by
-            rw [Finset.sum_coe_sort (G.neighborFinset u) (fun x ↦ B x y.1)]
-            exact Finset.sum_subset (Finset.subset_univ _) fun x _ hx ↦ hBzL x y.1 hx,
+        rw [show (∑ x : G.neighborFinset u, B x.val y.val) = ∑ x : V, B x y.val by
+            rw [Finset.sum_coe_sort (G.neighborFinset u) (fun x ↦ B x y.val)]
+            exact Finset.sum_subset (Finset.subset_univ _) fun x _ hx ↦ hBzL x y.val hx,
           B.col_sum, G.neighborUniformPMF_apply_eq_ite]
-        simp [(G.mem_neighborFinset v y.1).1 y.2, neighborSubPMF] }
+        simp [(G.mem_neighborFinset v y.val).1 y.property, neighborSubPMF] }
   rw [G.cost_eq_sub_cost_of_vanish B Bsub hBzL hBzR (fun _ _ ↦ rfl)]
   exact G.wassersteinEDist_toReal_le_subTransport_cost huv Bsub
 
@@ -951,12 +966,15 @@ theorem ollivierRicci_of_isAcyclic {G : SimpleGraph V} [G.LocallyFinite]
     calc (1 : ℝ) = ∑ q : G.neighborFinset u × G.neighborFinset v, 1 * A.toRealFun q := by
           simp only [one_mul]; exact A.sum_toRealFun.symm
       _ ≤ ∑ q : G.neighborFinset u × G.neighborFinset v,
-          (G.dist q.1.1 q.2.1 : ℝ) * A.toRealFun q :=
+          (G.dist q.1.val q.2.val : ℝ) * A.toRealFun q :=
         Finset.sum_le_sum fun q _ ↦ mul_le_mul_of_nonneg_right (by
-          have hne : q.1.1 ≠ q.2.1 := fun h ↦ not_adj_and_adj_of_isAcyclic hacyc huv
-            ((G.mem_neighborFinset u q.1.1).1 q.1.2) (h ▸ (G.mem_neighborFinset v q.2.1).1 q.2.2)
-          exact_mod_cast (G.reachable_of_adj_of_adj huv ((G.mem_neighborFinset u q.1.1).1 q.1.2)
-            ((G.mem_neighborFinset v q.2.1).1 q.2.2)).pos_dist_of_ne hne) (A.toRealFun_nonneg q)
+          have hne : q.1.val ≠ q.2.val := fun h ↦ not_adj_and_adj_of_isAcyclic hacyc huv
+            ((G.mem_neighborFinset u q.1.val).1 q.1.property) (h ▸
+                (G.mem_neighborFinset v q.2.val).1 q.2.property)
+          exact_mod_cast (G.reachable_of_adj_of_adj huv
+              ((G.mem_neighborFinset u q.1.val).1 q.1.property)
+            ((G.mem_neighborFinset v q.2.val).1 q.2.property)).pos_dist_of_ne hne)
+                (A.toRealFun_nonneg q)
   obtain ⟨f, hlip, _, hval⟩ := exists_bridge_potential_of_isAcyclic hacyc huv
   have hW_ge_two := hval ▸ G.avg_sub_avg_le_wassersteinEDist_toReal huv hlip
   rcases le_total 0 (1 - (G.degree u : ℝ)⁻¹ - (G.degree v : ℝ)⁻¹) with h | h
@@ -1082,8 +1100,7 @@ theorem exists_neg_ollivierRicci_finFive :
         Walk.getVert_length] at h2
       have hne : r.getVert 1 ≠ r.getVert (r.length - 1) := fun heq ↦ by
         have hlt := hr.three_le_length
-        have := hr.getVert_injOn (by simp only [Set.mem_ofPred_eq]; omega)
-          (by simp only [Set.mem_ofPred_eq]; omega) heq; omega
+        have := hr.getVert_injOn ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ heq; omega
       rw [← T.card_neighborFinset_eq_degree]
       exact Finset.one_lt_card.2 ⟨r.getVert 1, (T.mem_neighborFinset _ _).2 h1,
         r.getVert (r.length - 1), (T.mem_neighborFinset _ _).2 h2.symm, hne⟩

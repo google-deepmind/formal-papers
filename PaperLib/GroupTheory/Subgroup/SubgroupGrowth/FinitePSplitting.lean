@@ -52,12 +52,12 @@ private lemma char_in_normal_is_normal {G : Type*} [Group G] {H : Subgroup G} [H
   refine ⟨fun x hx g ↦ ?_⟩
   rcases hx with ⟨y, hy, rfl⟩
   let φ : H ≃* H :=
-    { toFun := fun z ↦ ⟨g * z.1 * g⁻¹, ‹H.Normal›.conj_mem z.1 z.2 g⟩
-      invFun := fun z ↦ ⟨g⁻¹ * z.1 * g, by simpa using ‹H.Normal›.conj_mem z.1 z.2 g⁻¹⟩
-      left_inv := fun z ↦ Subtype.ext (by change g⁻¹ * (g * z.1 * g⁻¹) * g = z.1; group)
-      right_inv := fun z ↦ Subtype.ext (by change g * (g⁻¹ * z.1 * g) * g⁻¹ = z.1; group)
+    { toFun := fun z ↦ ⟨g * z.val * g⁻¹, ‹H.Normal›.conj_mem z.val z.property g⟩
+      invFun := fun z ↦ ⟨g⁻¹ * z.val * g, by simpa using ‹H.Normal›.conj_mem z.val z.property g⁻¹⟩
+      left_inv := fun z ↦ Subtype.ext (by change g⁻¹ * (g * z.val * g⁻¹) * g = z.val; group)
+      right_inv := fun z ↦ Subtype.ext (by change g * (g⁻¹ * z.val * g) * g⁻¹ = z.val; group)
       map_mul' := fun a b ↦ Subtype.ext (by
-        change g * (a.1 * b.1) * g⁻¹ = (g * a.1 * g⁻¹) * (g * b.1 * g⁻¹); group) }
+        change g * (a.val * b.val) * g⁻¹ = (g * a.val * g⁻¹) * (g * b.val * g⁻¹); group) }
   have hfix := Subgroup.Characteristic.fixed ‹K.Characteristic› φ⁻¹
   have hy' : φ y ∈ K :=
     (congrArg (fun S : Subgroup H ↦ φ y ∈ S) hfix).mp (by simpa using hy)
@@ -144,57 +144,61 @@ private lemma comm_map_on_quotient {E : Type*} [Group E] (A B : Subgroup E)
     (hBab : ∀ u ∈ B, ∀ v ∈ B, ⁅u, v⁆ ∈ A) (x : E) :
     let Q := B ⧸ A.subgroupOf B
     ∃ φ : Q →* Q, ∀ b : B, φ (QuotientGroup.mk b) =
-      QuotientGroup.mk ⟨⁅x, b.1⁆, by
+      QuotientGroup.mk ⟨⁅x, b.val⁆, by
         rw [commutatorElement_def]
-        exact B.mul_mem (‹B.Normal›.conj_mem b.1 b.2 x) (B.inv_mem b.2)⟩ := by
+        exact B.mul_mem (‹B.Normal›.conj_mem b.val b.property x) (B.inv_mem b.property)⟩ := by
   intro Q
-  have hmem : ∀ b : B, ⁅x, b.1⁆ ∈ B := fun b ↦ by
+  have hmem : ∀ b : B, ⁅x, b.val⁆ ∈ B := fun b ↦ by
     rw [commutatorElement_def]
-    exact B.mul_mem (‹B.Normal›.conj_mem b.1 b.2 x) (B.inv_mem b.2)
+    exact B.mul_mem (‹B.Normal›.conj_mem b.val b.property x) (B.inv_mem b.property)
   let ψ : B →* Q :=
-    { toFun := fun b ↦ QuotientGroup.mk ⟨⁅x, b.1⁆, hmem b⟩
+    { toFun := fun b ↦ QuotientGroup.mk ⟨⁅x, b.val⁆, hmem b⟩
       map_one' := by
         change QuotientGroup.mk (⟨⁅x, (1 : E)⁆, hmem 1⟩ : B) = 1
         rw [QuotientGroup.eq_one_iff]
         change ⁅x, (1 : E)⁆ ∈ A
         simp
       map_mul' := fun u v ↦ by
-        change QuotientGroup.mk (⟨⁅x, u.1 * v.1⁆, _⟩ : B) =
-          QuotientGroup.mk (⟨⁅x, u.1⁆, hmem u⟩ : B) * QuotientGroup.mk (⟨⁅x, v.1⁆, hmem v⟩ : B)
+        change QuotientGroup.mk (⟨⁅x, u.val * v.val⁆, _⟩ : B) =
+          QuotientGroup.mk (⟨⁅x, u.val⁆, hmem u⟩ : B) * QuotientGroup.mk (⟨⁅x, v.val⁆, hmem v⟩ : B)
         rw [← QuotientGroup.mk_mul, QuotientGroup.eq]
-        change (⁅x, u.1 * v.1⁆)⁻¹ * (⁅x, u.1⁆ * ⁅x, v.1⁆) ∈ A
-        have hxv : x * v.1 * x⁻¹ ∈ B := ‹B.Normal›.conj_mem v.1 v.2 x
+        change (⁅x, u.val * v.val⁆)⁻¹ * (⁅x, u.val⁆ * ⁅x, v.val⁆) ∈ A
+        have hxv : x * v.val * x⁻¹ ∈ B := ‹B.Normal›.conj_mem v.val v.property x
         let π := QuotientGroup.mk' A
         have hπ_ab : ∀ a ∈ B, ∀ b ∈ B, π a * π b = π b * π a := fun a ha b hb ↦ by
           rw [← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement,
             QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
           exact hBab a ha b hb
-        have hπ_eq : π ⁅x, u.1 * v.1⁆ = π (⁅x, u.1⁆ * ⁅x, v.1⁆) := by
+        have hπ_eq : π ⁅x, u.val * v.val⁆ = π (⁅x, u.val⁆ * ⁅x, v.val⁆) := by
           simp only [commutatorElement_def, map_mul, map_inv]
-          have hc1' : (π v.1)⁻¹ * (π u.1)⁻¹ = (π u.1)⁻¹ * (π v.1)⁻¹ := by
-            rw [← map_inv, ← map_inv]; exact hπ_ab _ (B.inv_mem v.2) _ (B.inv_mem u.2)
-          have hc2' : (π x * π v.1 * (π x)⁻¹) * (π u.1)⁻¹ =
-              (π u.1)⁻¹ * (π x * π v.1 * (π x)⁻¹) := by
-            have := hπ_ab _ hxv _ (B.inv_mem u.2)
+          have hc1' : (π v.val)⁻¹ * (π u.val)⁻¹ = (π u.val)⁻¹ * (π v.val)⁻¹ := by
+            rw [← map_inv, ← map_inv]; exact hπ_ab _ (B.inv_mem v.property) _ (B.inv_mem u.property)
+          have hc2' : (π x * π v.val * (π x)⁻¹) * (π u.val)⁻¹ =
+              (π u.val)⁻¹ * (π x * π v.val * (π x)⁻¹) := by
+            have := hπ_ab _ hxv _ (B.inv_mem u.property)
             simpa [map_mul, map_inv] using this
-          calc π x * (π u.1 * π v.1) * (π x)⁻¹ * (π u.1 * π v.1)⁻¹
-              = (π x * π u.1 * (π x)⁻¹) * ((π x * π v.1 * (π x)⁻¹) * ((π v.1)⁻¹ * (π u.1)⁻¹)) := by
+          calc π x * (π u.val * π v.val) * (π x)⁻¹ * (π u.val * π v.val)⁻¹
+              = (π x * π u.val * (π x)⁻¹) * ((π x * π v.val * (π x)⁻¹) * ((π v.val)⁻¹ *
+                  (π u.val)⁻¹)) := by
                 group
-            _ = (π x * π u.1 * (π x)⁻¹) * (((π x * π v.1 * (π x)⁻¹) * (π u.1)⁻¹) * (π v.1)⁻¹) := by
+            _ = (π x * π u.val * (π x)⁻¹) * (((π x * π v.val * (π x)⁻¹) * (π u.val)⁻¹) *
+                (π v.val)⁻¹) := by
                 rw [hc1']; group
-            _ = (π x * π u.1 * (π x)⁻¹) * (((π u.1)⁻¹ * (π x * π v.1 * (π x)⁻¹)) * (π v.1)⁻¹) := by
+            _ = (π x * π u.val * (π x)⁻¹) * (((π u.val)⁻¹ * (π x * π v.val * (π x)⁻¹)) *
+                (π v.val)⁻¹) := by
                 rw [hc2']
-            _ = π x * π u.1 * (π x)⁻¹ * (π u.1)⁻¹ * (π x * π v.1 * (π x)⁻¹ * (π v.1)⁻¹) := by
+            _ = π x * π u.val * (π x)⁻¹ * (π u.val)⁻¹ * (π x * π v.val * (π x)⁻¹ *
+                (π v.val)⁻¹) := by
                 group
-        have h1 : π ((⁅x, u.1 * v.1⁆)⁻¹ * (⁅x, u.1⁆ * ⁅x, v.1⁆)) = 1 := by
+        have h1 : π ((⁅x, u.val * v.val⁆)⁻¹ * (⁅x, u.val⁆ * ⁅x, v.val⁆)) = 1 := by
           rw [map_mul, map_inv, hπ_eq, inv_mul_cancel]
         rwa [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h1 }
   have hker : A.subgroupOf B ≤ ψ.ker := fun a ha ↦ by
-    change QuotientGroup.mk (⟨⁅x, a.1⁆, hmem a⟩ : B) = 1
+    change QuotientGroup.mk (⟨⁅x, a.val⁆, hmem a⟩ : B) = 1
     rw [QuotientGroup.eq_one_iff]
-    change ⁅x, a.1⁆ ∈ A
+    change ⁅x, a.val⁆ ∈ A
     rw [commutatorElement_def]
-    exact A.mul_mem (‹A.Normal›.conj_mem a.1 ha x) (A.inv_mem ha)
+    exact A.mul_mem (‹A.Normal›.conj_mem a.val ha x) (A.inv_mem ha)
   exact ⟨QuotientGroup.lift (A.subgroupOf B) ψ hker, fun _ ↦ rfl⟩
 
 private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
@@ -232,7 +236,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
   let E := C_hi ⧸ B_in
   let qE : C_hi →* E := QuotientGroup.mk' B_in
   let Wbar : Fin (k + 1) → Subgroup Gbar := fun m ↦
-    B₀ ⊔ ⨆ (j : Fin k) (_ : j.1 < m.1), M j
+    B₀ ⊔ ⨆ (j : Fin k) (_ : j.val < m.val), M j
   have hWbar_le_Uhi : ∀ m : Fin (k + 1), Wbar m ≤ Uhi := fun m ↦
     sup_le hB₀_le_Uhi (iSup₂_le fun j _ ↦ hMle j)
   have hWbar_Hinv : ∀ m : Fin (k + 1), ∀ h ∈ Hbar, ∀ x ∈ Wbar m, h * x * h⁻¹ ∈ Wbar m := by
@@ -242,40 +246,40 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
       · intro u hu; exact Subgroup.mem_sup_left (‹B₀.Normal›.conj_mem u hu h)
       · intro u hu
         exact Subgroup.mem_sup_right
-          (le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < m.1) ↦ M j) j hj (hMH j h hh u hu))
+          (le_iSup₂ (f := fun (j : Fin k) (_ : j.val < m.val) ↦ M j) j hj (hMH j h hh u hu))
     exact hle hx
   let M_E : Fin (k + 1) → Subgroup E := fun m ↦ ((Wbar m).subgroupOf C_hi).map qE
   have hME_0 : M_E 0 = ⊥ := eq_bot_iff.mpr (by
     rintro _ ⟨a, ha, rfl⟩
     rw [Subgroup.mem_bot, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
     have hW0 : Wbar 0 = B₀ := by simp [Wbar]
-    change a.1 ∈ B₀
+    change a.val ∈ B₀
     exact hW0 ▸ ha)
   have hME_mono : ∀ m : Fin k, M_E m.castSucc ≤ M_E m.succ := fun m ↦
     Subgroup.map_mono (Subgroup.subgroupOf_mono C_hi
       (sup_le_sup_left (iSup₂_le fun j hj ↦
-        le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < m.succ.1) ↦ M j) j
+        le_iSup₂ (f := fun (j : Fin k) (_ : j.val < m.succ.val) ↦ M j) j
           (Nat.lt_succ_of_lt hj)) _))
   have hME_norm : ∀ m : Fin (k + 1), (M_E m).Normal := fun m ↦ by
     have hWn : ((Wbar m).subgroupOf C_hi).Normal :=
-      ⟨fun a ha g ↦ hWbar_Hinv m g.1 (hChi_le_H g.2) a.1 ha⟩
+      ⟨fun a ha g ↦ hWbar_Hinv m g.val (hChi_le_H g.property) a.val ha⟩
     exact hWn.map qE (QuotientGroup.mk'_surjective B_in)
   have hWlast : Wbar (Fin.last k) = Uhi := by
     rw [hUhi_decomp]
     exact congrArg (B₀ ⊔ ·) (le_antisymm (iSup₂_le fun j _ ↦ le_iSup _ j) (iSup_le fun j ↦
-      le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < (Fin.last k).1) ↦ M j) j j.2))
+      le_iSup₂ (f := fun (j : Fin k) (_ : j.val < (Fin.last k).val) ↦ M j) j j.isLt))
   have hME_fin : Finite (M_E (Fin.last k)) := by
     have hWfin : Finite ((Wbar (Fin.last k)).subgroupOf C_hi) := by
       refine Finite.of_injective
         (fun a : (Wbar (Fin.last k)).subgroupOf C_hi ↦
-          (⟨a.1.1, hUhi_le_Fbar (hWlast ▸ a.2)⟩ : Fbar))
+          (⟨a.val.val, hUhi_le_Fbar (hWlast ▸ a.property)⟩ : Fbar))
         (fun a b h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h)))
     exact Finite.of_surjective (qE.subgroupMap _) (qE.subgroupMap_surjective _)
   have hME_ab : ∀ m : Fin k, ∀ u ∈ M_E m.succ, ∀ v ∈ M_E m.succ, ⁅u, v⁆ ∈ M_E m.castSucc := by
     rintro m _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
     rw [← map_commutatorElement]
-    have hc : ⁅a.1, b.1⁆ ∈ Ulo :=
-      hFbar_cent a.1 (hUhi_le_Fbar (hWbar_le_Uhi m.succ ha)) b.1 (hWbar_le_Uhi m.succ hb)
+    have hc : ⁅a.val, b.val⁆ ∈ Ulo :=
+      hFbar_cent a.val (hUhi_le_Fbar (hWbar_le_Uhi m.succ ha)) b.val (hWbar_le_Uhi m.succ hb)
     exact ⟨⁅a, b⁆, Subgroup.mem_sup_left (hUlo_le_B₀ hc), rfl⟩
   have hME_comm : ∀ m : Fin k, ∀ g ∈ commutator E, ∀ u ∈ M_E m.succ,
       ⁅g, u⁆ ∈ M_E m.castSucc := by
@@ -289,19 +293,19 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
     obtain ⟨d, hd, rfl⟩ := hg
     obtain ⟨a, ha, rfl⟩ := hu
     rw [← map_commutatorElement]
-    have hdF : d.1 ∈ Fbar := by
+    have hdF : d.val ∈ Fbar := by
       have hle : (commutator C_hi).map (Subgroup.inclusion hChi_le_H) ≤ commutator Hbar := by
         rw [commutator_def, Subgroup.map_commutator]
         exact Subgroup.commutator_mono le_top le_top
       exact hcomm_Hbar (hle ⟨d, hd, rfl⟩)
-    have hc : ⁅d.1, a.1⁆ ∈ Ulo := hFbar_cent d.1 hdF a.1 (hWbar_le_Uhi m.succ ha)
+    have hc : ⁅d.val, a.val⁆ ∈ Ulo := hFbar_cent d.val hdF a.val (hWbar_le_Uhi m.succ ha)
     exact ⟨⁅d, a⁆, Subgroup.mem_sup_left (hUlo_le_B₀ hc), rfl⟩
   have hME_Mk : ∀ m : Fin k, ∀ u ∈ M_E (Fin.last k), ∀ v ∈ M_E m.succ,
       ⁅u, v⁆ ∈ M_E m.castSucc := by
     rintro m _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
     rw [← map_commutatorElement]
-    have hc : ⁅a.1, b.1⁆ ∈ Ulo :=
-      hFbar_cent a.1 (hUhi_le_Fbar (hWlast ▸ ha)) b.1 (hWbar_le_Uhi m.succ hb)
+    have hc : ⁅a.val, b.val⁆ ∈ Ulo :=
+      hFbar_cent a.val (hUhi_le_Fbar (hWlast ▸ ha)) b.val (hWbar_le_Uhi m.succ hb)
     exact ⟨⁅a, b⁆, Subgroup.mem_sup_left (hUlo_le_B₀ hc), rfl⟩
   let ψ_nil : C_hi →* E ⧸ M_E (Fin.last k) := (QuotientGroup.mk' (M_E (Fin.last k))).comp qE
   have hψ_nil_ker : ψ_nil.ker = Uhi.subgroupOf C_hi := by
@@ -312,7 +316,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
     constructor
     · rintro ⟨b, hb, hba⟩
       have hdiff : b⁻¹ * a ∈ B_in := QuotientGroup.eq.mp hba
-      have ha_eq : a.1 = b.1 * (b⁻¹ * a).1 := by simp
+      have ha_eq : a.val = b.val * (b⁻¹ * a).val := by simp
       rw [ha_eq]
       exact Uhi.mul_mem (hWlast ▸ hb) (hB₀_le_Uhi hdiff)
     · intro ha; exact ⟨a, hWlast.symm ▸ ha, rfl⟩
@@ -323,7 +327,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
   have hE_nil : Group.IsNilpotent (E ⧸ M_E (Fin.last k)) := by
     have : Group.IsNilpotent (C_hi ⧸ Uhi.subgroupOf C_hi) := hChi_nil
     exact Group.nilpotent_of_mulEquiv eE_quot
-  have hx_ex : ∀ m : Fin k, ∃ x : C_hi, ∃ f ∈ Fbar, x.1 * f = a_bar m := fun m ↦ by
+  have hx_ex : ∀ m : Fin k, ∃ x : C_hi, ∃ f ∈ Fbar, x.val * f = a_bar m := fun m ↦ by
     have hm : a_bar m ∈ C_hi ⊔ Fbar := by rw [hChi_sup_F]; exact ha_H m
     obtain ⟨x, hx, f, hf, hxf⟩ := mem_sup_of_normal hm
     exact ⟨⟨x, hx⟩, f, hf, hxf⟩
@@ -341,18 +345,18 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
       obtain ⟨a_u, ha_u, rfl⟩ := hu
       have hWsucc : Wbar m.succ = Wbar m.castSucc ⊔ M m := by
         refine le_antisymm ?_ (sup_le (sup_le_sup_left (iSup₂_le fun j hj ↦
-          le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < m.succ.1) ↦ M j) j
+          le_iSup₂ (f := fun (j : Fin k) (_ : j.val < m.succ.val) ↦ M j) j
             (Nat.lt_succ_of_lt hj)) _)
           (le_sup_of_le_right
-            (le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < m.succ.1) ↦ M j) m
-              (Nat.lt_succ_self m.1))))
+            (le_iSup₂ (f := fun (j : Fin k) (_ : j.val < m.succ.val) ↦ M j) m
+              (Nat.lt_succ_self m.val))))
         refine sup_le (le_sup_left.trans le_sup_left) (iSup₂_le fun j hj ↦ ?_)
-        by_cases hlt : j.1 < m.1
-        · exact (le_iSup₂ (f := fun (j : Fin k) (_ : j.1 < m.castSucc.1) ↦ M j) j hlt).trans
+        by_cases hlt : j.val < m.val
+        · exact (le_iSup₂ (f := fun (j : Fin k) (_ : j.val < m.castSucc.val) ↦ M j) j hlt).trans
             (le_sup_right.trans le_sup_left)
         · have hjm : j = m := Fin.ext (by simp at hj; omega)
           rw [hjm]; exact le_sup_right
-      have ha_in : a_u.1 ∈ Wbar m.castSucc ⊔ M m := hWsucc ▸ ha_u
+      have ha_in : a_u.val ∈ Wbar m.castSucc ⊔ M m := hWsucc ▸ ha_u
       have hM_norm_aux : ∀ y ∈ Wbar m.castSucc ⊔ M m,
           ∃ w ∈ Wbar m.castSucc, ∃ y' ∈ M m, w * y' = y := by
         intro y hy
@@ -386,7 +390,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
           · intro w hw; exact ⟨w, hw, 1, (M m).one_mem, mul_one w⟩
           · intro y' hy'; exact ⟨1, (Wbar m.castSucc).one_mem, y', hy', one_mul y'⟩
         exact hle hy
-      obtain ⟨w, hwW, y', hy'M, hwy'⟩ := hM_norm_aux a_u.1 ha_in
+      obtain ⟨w, hwW, y', hy'M, hwy'⟩ := hM_norm_aux a_u.val ha_in
       obtain ⟨z', hz'M, hact⟩ := hMbar_surj m y' hy'M
       have hz'W : z' ∈ Wbar m.succ := hWsucc ▸ Subgroup.mem_sup_right hz'M
       have hz'Chi : z' ∈ C_hi := hUhi_le_Chi (hWbar_le_Uhi m.succ hz'W)
@@ -395,30 +399,30 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
       rw [hφ zE, QuotientGroup.eq]
       change ⁅qE (xC m), qE ⟨z', hz'Chi⟩⁆⁻¹ * qE a_u ∈ M_E m.castSucc
       rw [← map_commutatorElement, ← map_inv, ← map_mul]
-      have hcomm_diff : ⁅(xC m).1, z'⁆⁻¹ * ⁅a_bar m, z'⁆ ∈ Ulo := by
+      have hcomm_diff : ⁅(xC m).val, z'⁆⁻¹ * ⁅a_bar m, z'⁆ ∈ Ulo := by
         have hxf := hxC_eq m
         have hfz : ⁅fC m, z'⁆ ∈ Ulo :=
           hFbar_cent (fC m) (hfC m) z' (hWbar_le_Uhi m.succ hz'W)
-        have hrel : ⁅(xC m).1, z'⁆⁻¹ * ⁅a_bar m, z'⁆ =
-            (z' * (xC m).1 * z'⁻¹) * ⁅fC m, z'⁆ * (z' * (xC m).1 * z'⁻¹)⁻¹ := by
+        have hrel : ⁅(xC m).val, z'⁆⁻¹ * ⁅a_bar m, z'⁆ =
+            (z' * (xC m).val * z'⁻¹) * ⁅fC m, z'⁆ * (z' * (xC m).val * z'⁻¹)⁻¹ := by
           rw [← hxf]; simp only [commutatorElement_def]; group
         rw [hrel]
-        exact ‹Ulo.Normal›.conj_mem _ hfz (z' * (xC m).1 * z'⁻¹)
-      have hmemW : ⁅(xC m).1, z'⁆⁻¹ * a_u.1 ∈ Wbar m.castSucc := by
-        have h1 : ⁅(xC m).1, z'⁆⁻¹ * a_u.1 =
-            (⁅(xC m).1, z'⁆⁻¹ * w * ⁅(xC m).1, z'⁆) *
-            (⁅(xC m).1, z'⁆⁻¹ * ⁅a_bar m, z'⁆) *
+        exact ‹Ulo.Normal›.conj_mem _ hfz (z' * (xC m).val * z'⁻¹)
+      have hmemW : ⁅(xC m).val, z'⁆⁻¹ * a_u.val ∈ Wbar m.castSucc := by
+        have h1 : ⁅(xC m).val, z'⁆⁻¹ * a_u.val =
+            (⁅(xC m).val, z'⁆⁻¹ * w * ⁅(xC m).val, z'⁆) *
+            (⁅(xC m).val, z'⁆⁻¹ * ⁅a_bar m, z'⁆) *
             (⁅a_bar m, z'⁆⁻¹ * (⁅a_bar m, z'⁆ * y'⁻¹)⁻¹ * ⁅a_bar m, z'⁆) := by
           rw [← hwy']; group
-        have hcomm_H : ⁅(xC m).1, z'⁆⁻¹ ∈ Hbar := by
+        have hcomm_H : ⁅(xC m).val, z'⁆⁻¹ ∈ Hbar := by
           refine Hbar.inv_mem ?_
           rw [commutatorElement_def]
-          have hxH : (xC m).1 ∈ Hbar := hChi_le_H (xC m).2
+          have hxH : (xC m).val ∈ Hbar := hChi_le_H (xC m).property
           have hzH : z' ∈ Hbar := hFbar_le_Hbar (hUhi_le_Fbar (hMle m hz'M))
           exact Hbar.mul_mem (Hbar.mul_mem (Hbar.mul_mem hxH hzH) (Hbar.inv_mem hxH))
             (Hbar.inv_mem hzH)
-        have h2 : ⁅(xC m).1, z'⁆⁻¹ * w * ⁅(xC m).1, z'⁆ ∈ Wbar m.castSucc := by
-          simpa using hWbar_Hinv m.castSucc ⁅(xC m).1, z'⁆⁻¹ hcomm_H w hwW
+        have h2 : ⁅(xC m).val, z'⁆⁻¹ * w * ⁅(xC m).val, z'⁆ ∈ Wbar m.castSucc := by
+          simpa using hWbar_Hinv m.castSucc ⁅(xC m).val, z'⁆⁻¹ hcomm_H w hwW
         have h3 : ⁅a_bar m, z'⁆⁻¹ * (⁅a_bar m, z'⁆ * y'⁻¹)⁻¹ * ⁅a_bar m, z'⁆ ∈ Ulo := by
           simpa using ‹Ulo.Normal›.conj_mem _ (Ulo.inv_mem hact) ⁅a_bar m, z'⁆⁻¹
         rw [h1]
@@ -434,7 +438,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
           induction t generalizing b with
           | zero => have : a = b := Fin.ext (by omega); rw [this]
           | succ t iht =>
-            let b' : Fin k := ⟨a.1 + t, by omega⟩
+            let b' : Fin k := ⟨a.val + t, by omega⟩
             have hb' : b'.succ = b := Fin.ext (by simp [b']; omega)
             exact (iht b'.castSucc (Fin.le_def.mpr (by simp [b'])) (by simp [b'])).trans
               (hb' ▸ hME_mono b')
@@ -456,7 +460,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
       hME_comm hME_Mk hE_nil (fun m ↦ qE (xC m)) hME_fix
   let C_lo_in : Subgroup C_hi := C_E.comap qE
   let C_lo : Subgroup Gbar := C_lo_in.map C_hi.subtype
-  have hClo_le_Chi : C_lo ≤ C_hi := by rintro _ ⟨a, _, rfl⟩; exact a.2
+  have hClo_le_Chi : C_lo ≤ C_hi := by rintro _ ⟨a, _, rfl⟩; exact a.property
   have hB₀_le_Clo : B₀ ≤ C_lo := fun b hb ↦ by
     refine ⟨⟨b, hB₀_le_Chi hb⟩, ?_, rfl⟩
     change qE ⟨b, hB₀_le_Chi hb⟩ ∈ C_E
@@ -472,7 +476,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
     have hgu : (⟨g, hg⟩ : C_hi) * u⁻¹ ∈ C_lo_in := by
       change qE (⟨g, hg⟩ * u⁻¹) ∈ C_E
       rw [map_mul, map_inv, ← hcu, mul_inv_cancel_right]; exact hcE
-    have hg_eq : g = (⟨g, hg⟩ * u⁻¹).1 * u.1 := by simp
+    have hg_eq : g = (⟨g, hg⟩ * u⁻¹).val * u.val := by simp
     rw [hg_eq]
     exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨_, hgu, rfl⟩)
       (Subgroup.mem_sup_right (hWlast ▸ huW))
@@ -526,7 +530,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
     have hCE'_sup : C_E' ⊔ M_E (Fin.last k) = ⊤ := by
       refine eq_top_iff.mpr fun q _ ↦ ?_
       obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective B_in q
-      have ha : a.1 ∈ C_lo' ⊔ Uhi := hClo'_sup.symm ▸ a.2
+      have ha : a.val ∈ C_lo' ⊔ Uhi := hClo'_sup.symm ▸ a.property
       obtain ⟨c, hc, u, hu, hcu⟩ := mem_sup_of_normal ha
       have ha_eq : a = ⟨c, hClo'_le hc⟩ * ⟨u, hUhi_le_Chi hu⟩ := Subtype.ext hcu.symm
       rw [ha_eq, map_mul]
@@ -535,15 +539,15 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
     have hCE'_inf : C_E' ⊓ M_E (Fin.last k) = ⊥ := eq_bot_iff.mpr (by
       rintro _ ⟨⟨a, haC', hqa⟩, ⟨b, hbW, hqb⟩⟩
       have hdiff : b⁻¹ * a ∈ B_in := QuotientGroup.eq.mp (hqb.trans hqa.symm)
-      have haU : a.1 ∈ Uhi := by
-        have : a.1 = b.1 * (b⁻¹ * a).1 := by simp
+      have haU : a.val ∈ Uhi := by
+        have : a.val = b.val * (b⁻¹ * a).val := by simp
         rw [this]; exact Uhi.mul_mem (hWlast ▸ hbW) (hB₀_le_Uhi hdiff)
-      have haB : a.1 ∈ B₀ := hClo'_inf ▸ ⟨haC', haU⟩
+      have haB : a.val ∈ B₀ := hClo'_inf ▸ ⟨haC', haU⟩
       rw [Subgroup.mem_bot, ← hqa, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
       exact haB)
     obtain ⟨_, ⟨f₂, hf₂W, rfl⟩, hconj_E⟩ := hCE_conj C_E C_E' hCE_sup hCE_inf hCE'_sup hCE'_inf
-    have hf₂F : f₂.1 ∈ Fbar := hUhi_le_Fbar (hWlast ▸ hf₂W)
-    have hClo_f₂ : C_lo.map (MulAut.conj f₂.1).toMonoidHom = C_lo' := by
+    have hf₂F : f₂.val ∈ Fbar := hUhi_le_Fbar (hWlast ▸ hf₂W)
+    have hClo_f₂ : C_lo.map (MulAut.conj f₂.val).toMonoidHom = C_lo' := by
       ext x
       simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
       constructor
@@ -557,7 +561,7 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
           exact this ▸ ha'
         obtain ⟨b, hbC', hbq⟩ := h1
         have hdiff : b⁻¹ * (f₂ * ⟨a, haChi⟩ * f₂⁻¹) ∈ B_in := QuotientGroup.eq.mp hbq
-        have hx_eq : f₂.1 * a * f₂.1⁻¹ = b.1 * (b⁻¹ * (f₂ * ⟨a, haChi⟩ * f₂⁻¹)).1 := by simp
+        have hx_eq : f₂.val * a * f₂.val⁻¹ = b.val * (b⁻¹ * (f₂ * ⟨a, haChi⟩ * f₂⁻¹)).val := by simp
         rw [hx_eq]
         exact C_lo'.mul_mem hbC' (hB₀_le_Clo' hdiff)
       · intro hx'
@@ -566,20 +570,21 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
           rw [hconj_E]; exact ⟨⟨x, hxChi⟩, hx', rfl⟩
         obtain ⟨cE, hcE, hceq⟩ := h1
         obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective B_in cE
-        have haClo : a.1 ∈ C_lo := ⟨a, hcE, rfl⟩
+        have haClo : a.val ∈ C_lo := ⟨a, hcE, rfl⟩
         have hq_eq : qE (f₂ * a * f₂⁻¹) = qE ⟨x, hxChi⟩ := by
           rw [map_mul, map_mul, map_inv]
           simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, qE] using hceq
         have hdiff : (f₂ * a * f₂⁻¹)⁻¹ * ⟨x, hxChi⟩ ∈ B_in := QuotientGroup.eq.mp hq_eq
-        let b : Gbar := a.1 * (f₂.1⁻¹ * ((f₂.1 * a.1 * f₂.1⁻¹)⁻¹ * x) * f₂.1)
+        let b : Gbar := a.val * (f₂.val⁻¹ * ((f₂.val * a.val * f₂.val⁻¹)⁻¹ * x) * f₂.val)
         have hbClo : b ∈ C_lo :=
-          C_lo.mul_mem haClo (hB₀_le_Clo (by simpa using ‹B₀.Normal›.conj_mem _ hdiff f₂.1⁻¹))
+          C_lo.mul_mem haClo (hB₀_le_Clo (by simpa using ‹B₀.Normal›.conj_mem _ hdiff f₂.val⁻¹))
         refine ⟨b, hbClo, ?_⟩
-        change f₂.1 * (a.1 * (f₂.1⁻¹ * ((f₂.1 * a.1 * f₂.1⁻¹)⁻¹ * x) * f₂.1)) * f₂.1⁻¹ = x
+        change f₂.val * (a.val * (f₂.val⁻¹ *
+            ((f₂.val * a.val * f₂.val⁻¹)⁻¹ * x) * f₂.val)) * f₂.val⁻¹ = x
         group
-    refine ⟨f₁ * f₂.1, Fbar.mul_mem hf₁F hf₂F, ?_⟩
-    have hcomp1 : (MulAut.conj (f₁ * f₂.1)).toMonoidHom =
-        (MulAut.conj f₁).toMonoidHom.comp (MulAut.conj f₂.1).toMonoidHom := by
+    refine ⟨f₁ * f₂.val, Fbar.mul_mem hf₁F hf₂F, ?_⟩
+    have hcomp1 : (MulAut.conj (f₁ * f₂.val)).toMonoidHom =
+        (MulAut.conj f₁).toMonoidHom.comp (MulAut.conj f₂.val).toMonoidHom := by
       ext x; simp [MulAut.conj_apply, mul_assoc]
     have hcomp2 : (MulAut.conj g).toMonoidHom =
         (MulAut.conj f₁).toMonoidHom.comp (MulAut.conj h).toMonoidHom := by
@@ -603,17 +608,17 @@ private lemma descent_step_split {Gbar : Type*} [Group Gbar] {k : ℕ}
       rw [← map_inv, ← map_mul, ← map_mul]
       constructor
       · intro h1
-        have hmem : h * a.1 * h⁻¹ ∈ C_lo := by
-          rw [← hnorm]; exact ⟨a.1, ⟨a, h1, rfl⟩, rfl⟩
+        have hmem : h * a.val * h⁻¹ ∈ C_lo := by
+          rw [← hnorm]; exact ⟨a.val, ⟨a, h1, rfl⟩, rfl⟩
         obtain ⟨b', hb'C, hbe⟩ := hmem
         have : ⟨h, hh_Chi⟩ * a * ⟨h, hh_Chi⟩⁻¹ = b' := Subtype.ext hbe.symm
         exact this ▸ hb'C
       · intro h1
-        have hmem : (⟨h, hh_Chi⟩ * a * ⟨h, hh_Chi⟩⁻¹).1 ∈ C_lo := ⟨_, h1, rfl⟩
+        have hmem : (⟨h, hh_Chi⟩ * a * ⟨h, hh_Chi⟩⁻¹).val ∈ C_lo := ⟨_, h1, rfl⟩
         rw [← hnorm] at hmem
         obtain ⟨b, hbC, hbe⟩ := hmem
         simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at hbe
-        have hab : a.1 = b := mul_left_cancel (mul_right_cancel hbe.symm)
+        have hab : a.val = b := mul_left_cancel (mul_right_cancel hbe.symm)
         obtain ⟨b', hb'C, rfl⟩ := hbC
         have : a = b' := Subtype.ext hab
         exact this ▸ hb'C
@@ -652,7 +657,7 @@ private lemma descent_step_series {Gbar : Type*} [Group Gbar] {r R_hi : ℕ}
       QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
       Subgroup.coe_inclusion]
     constructor
-    · intro haU; exact hClo_inf_Uhi ▸ ⟨a.2, haU⟩
+    · intro haU; exact hClo_inf_Uhi ▸ ⟨a.property, haU⟩
     · intro haB; exact hB₀_le_Uhi haB
   have hψ_top_surj : Function.Surjective ψ_top := fun q ↦ by
     obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
@@ -676,8 +681,8 @@ private lemma descent_step_series {Gbar : Type*} [Group Gbar] {r R_hi : ℕ}
     · intro ha; exact ⟨a, ha, rfl⟩
     · rintro ⟨b, hbB, hba⟩
       have hdiff : b⁻¹ * a ∈ Ulo.subgroupOf C_lo := QuotientGroup.eq.mp hba
-      change a.1 ∈ B₀
-      have : a.1 = b.1 * (b⁻¹ * a).1 := by simp
+      change a.val ∈ B₀
+      have : a.val = b.val * (b⁻¹ * a).val := by simp
       rw [this]; exact B₀.mul_mem hbB (hUlo_le_B₀ hdiff)
   have hψ_Qlo_surj : Function.Surjective ψ_Qlo := fun q ↦ by
     obtain ⟨a, ha⟩ := hψ_top_surj q
@@ -696,7 +701,7 @@ private lemma descent_step_series {Gbar : Type*} [Group Gbar] {r R_hi : ℕ}
       induction t generalizing b with
       | zero => have : a = b := Fin.ext (by omega); rw [this]
       | succ t iht =>
-        let b' : Fin r := ⟨a.1 + t, by omega⟩
+        let b' : Fin r := ⟨a.val + t, by omega⟩
         have hb' : b'.succ = b := Fin.ext (by simp [b']; omega)
         exact (iht b'.castSucc (Fin.le_def.mpr (by simp [b'])) (by simp [b'])).trans
           (hb' ▸ hBfmono b')
@@ -708,23 +713,23 @@ private lemma descent_step_series {Gbar : Type*} [Group Gbar] {r R_hi : ℕ}
       bot_eq := eq_bot_iff.mpr (by
         rintro _ ⟨a, ha, rfl⟩
         rw [Subgroup.mem_bot, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-        change a.1 ∈ Ulo
+        change a.val ∈ Ulo
         exact hBf0 ▸ ha)
       top_eq := by simp [B_Qlo, hBftop]
       mono := fun j ↦ Subgroup.map_mono (Subgroup.subgroupOf_mono C_lo (hBfmono j))
       normal := fun j ↦ by
         have hjn : ((B_flag j).subgroupOf C_lo).Normal :=
-          ⟨fun a ha g ↦ hBfH j g.1 (hChi_le_H (hClo_le_Chi g.2)) a.1 ha⟩
+          ⟨fun a ha g ↦ hBfH j g.val (hChi_le_H (hClo_le_Chi g.property)) a.val ha⟩
         exact hjn.map qlo (QuotientGroup.mk'_surjective _)
       central := fun j q hq g ↦ by
         obtain ⟨a, ha, rfl⟩ := hq
         obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective _ g
         rw [← map_commutatorElement]
-        exact ⟨⁅a, b⁆, hBfcent j b.1 (hChi_le_H (hClo_le_Chi b.2)) a.1 ha, rfl⟩
+        exact ⟨⁅a, b⁆, hBfcent j b.val (hChi_le_H (hClo_le_Chi b.property)) a.val ha, rfl⟩
       gen_mem := fun j ↦ ⟨⟨b_gen j, hBf_le_Clo j.succ (hbmem j)⟩, hbmem j, rfl⟩
       gen_cover := fun j q hq ↦ by
         obtain ⟨a, ha, rfl⟩ := hq
-        obtain ⟨u, hu, m, hxm⟩ := hbcov j a.1 ha
+        obtain ⟨u, hu, m, hxm⟩ := hbcov j a.val ha
         let uC : C_lo := ⟨u, hBf_le_Clo j.castSucc hu⟩
         refine ⟨qlo uC, ⟨uC, hu, rfl⟩, m, ?_⟩
         rw [← map_zpow, ← map_mul]
@@ -806,17 +811,15 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
     exact Subgroup.mul_mem _ (Subgroup.mem_sup_left hc) (Subgroup.mem_sup_right hf)
   -- Step 2: Upper central series U 0 ≤ U 1 ≤ ... ≤ U c = F of F (each G-normal)!
   obtain ⟨c, hc⟩ := Group.IsNilpotent.nilpotent' (G := F)
-  let U : Fin (c + 1) → Subgroup G := fun i ↦ (Subgroup.upperCentralSeries F i.1).map F.subtype
-  have hU_norm : ∀ i : Fin (c + 1), (U i).Normal := fun i ↦ by
-    have : (Subgroup.upperCentralSeries F i.1).Characteristic :=
-      upperCentralSeries_characteristic i.1
-    exact char_in_normal_is_normal (Subgroup.upperCentralSeries F i.1)
+  let U : Fin (c + 1) → Subgroup G := fun i ↦ (Subgroup.upperCentralSeries F i.val).map F.subtype
+  have hU_norm : ∀ i : Fin (c + 1), (U i).Normal := fun i ↦
+    char_in_normal_is_normal (Subgroup.upperCentralSeries F i.val)
   have hU_bot : U 0 = ⊥ := by simp [U, Subgroup.upperCentralSeries_zero]
   have hU_top : U (Fin.last c) = F := by
     simp only [U, Fin.val_last, hc, Subgroup.map_top, Subgroup.range_subtype]
-  have hU_le_F : ∀ i : Fin (c + 1), U i ≤ F := fun i ↦ by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hU_le_F : ∀ i : Fin (c + 1), U i ≤ F := fun i ↦ by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hU_mono : ∀ i : Fin c, U i.castSucc ≤ U i.succ := fun i ↦
-    Subgroup.map_mono (Subgroup.upperCentralSeries_mono F (Nat.le_succ i.1))
+    Subgroup.map_mono (Subgroup.upperCentralSeries_mono F (Nat.le_succ i.val))
   -- Apply exists_good_prime_layer to each layer i : Fin c!
   have hlayer : ∀ i : Fin c,
       ∃ (r D : ℕ) (δ : Fin k → ℕ) (B₀ : Subgroup G) (B_flag : Fin (r + 1) → Subgroup G)
@@ -833,7 +836,7 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
         (∀ m, U i.castSucc ≤ M m ∧ M m ≤ U i.succ) ∧
         (∀ m, ∀ h ∈ H, ∀ x ∈ M m, h * x * h⁻¹ ∈ M m) ∧
         (∀ u ∈ U i.succ, u ^ D ∈ B₀ ⊔ ⨆ m : Fin k, M m) ∧
-        (∀ m : Fin k, ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).1, z⁆ * (y ^ δ m)⁻¹ ∈ U i.castSucc) := by
+        (∀ m : Fin k, ∀ y ∈ M m, ∃ z ∈ M m, ⁅(a m).val, z⁆ * (y ^ δ m)⁻¹ ∈ U i.castSucc) := by
     intro i
     have : (U i.castSucc).Normal := hU_norm i.castSucc
     have : (U i.succ).Normal := hU_norm i.succ
@@ -845,18 +848,18 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
       exact Group.IsPolycyclic.fg
     have hF_cent : ∀ f ∈ F, ∀ u ∈ U i.succ, ⁅f, u⁆ ∈ U i.castSucc := by
       rintro f hf _ ⟨u, hu, rfl⟩
-      have h1 : ⁅u, ⟨f, hf⟩⁆ ∈ Subgroup.upperCentralSeries F i.1 :=
+      have h1 : ⁅u, ⟨f, hf⟩⁆ ∈ Subgroup.upperCentralSeries F i.val :=
         Subgroup.mem_upperCentralSeries_succ_iff.mp hu ⟨f, hf⟩
-      have h2 : ⁅(⟨f, hf⟩ : F), u⁆ ∈ Subgroup.upperCentralSeries F i.1 := by
+      have h2 : ⁅(⟨f, hf⟩ : F), u⁆ ∈ Subgroup.upperCentralSeries F i.val := by
         have hrel : ⁅(⟨f, hf⟩ : F), u⁆ = ⁅u, ⟨f, hf⟩⁆⁻¹ := by
           simp [commutatorElement_def, mul_assoc]
-        rw [hrel]; exact (Subgroup.upperCentralSeries F i.1).inv_mem h1
+        rw [hrel]; exact (Subgroup.upperCentralSeries F i.val).inv_mem h1
       exact ⟨⁅(⟨f, hf⟩ : F), u⁆, h2, rfl⟩
     have hU_tf : ∀ u ∈ U i.succ, ∀ n : ℕ, 0 < n → u ^ n ∈ U i.castSucc → u ∈ U i.castSucc := by
       rintro _ ⟨u, hu, rfl⟩ n hn ⟨v, hv, hvu⟩
       have huv : u ^ n = v := Subtype.ext (by simpa using hvu.symm)
-      have hu_in : u ∈ Subgroup.upperCentralSeries F i.1 :=
-        upperCentralSeries_torsionFree_step hF_tf i.1 u hu n hn (huv ▸ hv)
+      have hu_in : u ∈ Subgroup.upperCentralSeries F i.val :=
+        upperCentralSeries_torsionFree_step hF_tf i.val u hu n hn (huv ▸ hv)
       exact ⟨u, hu_in, rfl⟩
     obtain ⟨r, D, δ, B₀, B_flag, b_gen, M, hD, hδ, hB₀n, hU0B, hBU1, hBf0, hBftop, hBfmono, _,
       hBfH, hBfcent, hbmem, hbcov, hMbound, hMH, hDpow, hδact⟩ :=
@@ -965,13 +968,13 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
   have hFbar_cent_Ubar : ∀ i : Fin c, ∀ f ∈ Fbar, ∀ u ∈ Ubar i.succ, ⁅f, u⁆ ∈ Ubar i.castSucc := by
     rintro i _ ⟨f, hf, rfl⟩ _ ⟨u, ⟨u', hu', rfl⟩, rfl⟩
     rw [← map_commutatorElement]
-    have h1 : ⁅u', ⟨f, hf⟩⁆ ∈ Subgroup.upperCentralSeries F i.1 :=
+    have h1 : ⁅u', ⟨f, hf⟩⁆ ∈ Subgroup.upperCentralSeries F i.val :=
       Subgroup.mem_upperCentralSeries_succ_iff.mp hu' ⟨f, hf⟩
-    have h2 : ⁅(⟨f, hf⟩ : F), u'⁆ ∈ Subgroup.upperCentralSeries F i.1 := by
+    have h2 : ⁅(⟨f, hf⟩ : F), u'⁆ ∈ Subgroup.upperCentralSeries F i.val := by
       have hrel : ⁅(⟨f, hf⟩ : F), u'⁆ = ⁅u', ⟨f, hf⟩⁆⁻¹ := by
         simp [commutatorElement_def, mul_assoc]
-      rw [hrel]; exact (Subgroup.upperCentralSeries F i.1).inv_mem h1
-    exact ⟨⁅f, u'.1⁆, ⟨⁅(⟨f, hf⟩ : F), u'⁆, h2, rfl⟩, rfl⟩
+      rw [hrel]; exact (Subgroup.upperCentralSeries F i.val).inv_mem h1
+    exact ⟨⁅f, u'.val⁆, ⟨⁅(⟨f, hf⟩ : F), u'⁆, h2, rfl⟩, rfl⟩
   -- Key p-group surjectivity consequences at every layer i : Fin c!
   have hUbar_decomp : ∀ i : Fin c, Ubar i.succ = B₀bar i ⊔ ⨆ m : Fin k, Mbar i m := by
     intro i
@@ -981,7 +984,7 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
       Finite.of_injective (Subgroup.inclusion (hUbar_le_Fbar i.succ))
         (Subgroup.inclusion_injective _)
     have hUp : IsPGroup p (Ubar i.succ) := fun z ↦ by
-      obtain ⟨n, hn⟩ := hFbar_p ⟨z.1, hUbar_le_Fbar i.succ z.2⟩
+      obtain ⟨n, hn⟩ := hFbar_p ⟨z.val, hUbar_le_Fbar i.succ z.property⟩
       exact ⟨n, Subtype.ext (by simpa using congrArg Subtype.val hn)⟩
     obtain ⟨⟨z, hzU⟩, hzpow⟩ := isPGroup_surj_pow hUp (hp_cop_D i) ⟨x, hx⟩
     have hzx : z ^ D i = x := congrArg Subtype.val hzpow
@@ -993,13 +996,13 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
     rw [← hmap_sup]
     exact ⟨u ^ D i, hmem, rfl⟩
   have hMbar_surj : ∀ (i : Fin c) (m : Fin k) (y : Gbar), y ∈ Mbar i m →
-      ∃ z ∈ Mbar i m, ⁅π (a m).1, z⁆ * y⁻¹ ∈ Ubar i.castSucc := by
+      ∃ z ∈ Mbar i m, ⁅π (a m).val, z⁆ * y⁻¹ ∈ Ubar i.castSucc := by
     intro i m y hy
     have hMleF : Mbar i m ≤ Fbar := (Subgroup.map_mono (hMbound i m).2).trans (hUbar_le_Fbar i.succ)
     have hMfin : Finite (Mbar i m) :=
       Finite.of_injective (Subgroup.inclusion hMleF) (Subgroup.inclusion_injective _)
     have hMp : IsPGroup p (Mbar i m) := fun z ↦ by
-      obtain ⟨n, hn⟩ := hFbar_p ⟨z.1, hMleF z.2⟩
+      obtain ⟨n, hn⟩ := hFbar_p ⟨z.val, hMleF z.property⟩
       exact ⟨n, Subtype.ext (by simpa using congrArg Subtype.val hn)⟩
     obtain ⟨⟨w, hwM⟩, hwpow⟩ := isPGroup_surj_pow hMp (hp_cop_δ i m) ⟨y, hy⟩
     have hwy : w ^ δ i m = y := congrArg Subtype.val hwpow
@@ -1007,7 +1010,7 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
     obtain ⟨z₀, hz₀M, hact⟩ := hδact i m y₀ hy₀M
     refine ⟨π z₀, ⟨z₀, hz₀M, rfl⟩, ?_⟩
     rw [← hwy, ← map_pow, ← map_inv, ← map_commutatorElement, ← map_mul]
-    exact ⟨⁅(a m).1, z₀⁆ * (y₀ ^ δ i m)⁻¹, hact, rfl⟩
+    exact ⟨⁅(a m).val, z₀⁆ * (y₀ ^ δ i m)⁻¹, hact, rfl⟩
   -- Step 5: Descending induction on n = 0, ..., c constructing C_n ≤ Hbar with Ubar (c - n) ≤ C_n!
   have hdesc : ∀ (n : ℕ) (hn : n ≤ c),
       let idx : Fin (c + 1) := ⟨c - n, by omega⟩
@@ -1062,8 +1065,8 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
           hClo_self⟩ :=
         descent_step_split Hbar Fbar (Ubar i.castSucc) (B₀bar i) (Ubar i.succ) C_hi
           hFbar_le_Hbar (hUbar_le_Fbar i.succ) (hU0Bbar i) (hBU1bar i) hUhi_le_Chi hChi_le_H
-          hChi_sup_F hFbar_fin hcomm_Hbar (hFbar_cent_Ubar i) (Mbar i) (fun m ↦ π (a m).1)
-          (fun m ↦ ⟨(a m).1, (a m).2, rfl⟩) (fun m ↦ Subgroup.map_mono (hMbound i m).2)
+          hChi_sup_F hFbar_fin hcomm_Hbar (hFbar_cent_Ubar i) (Mbar i) (fun m ↦ π (a m).val)
+          (fun m ↦ ⟨(a m).val, (a m).property, rfl⟩) (fun m ↦ Subgroup.map_mono (hMbound i m).2)
           hMbar_Hinv (hUbar_decomp i) (hMbar_surj i) hChi_nil hChi_conj hChi_self
       have hBfH_bar : ∀ j : Fin (r i + 1), ∀ h ∈ Hbar, ∀ x ∈ (B_flag i j).map π,
           h * x * h⁻¹ ∈ (B_flag i j).map π := by
@@ -1150,7 +1153,7 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
       Subgroup.coe_subtype, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
       Subgroup.mem_subgroupOf]
     constructor
-    · intro hdH; exact hCbar_eq_inf.symm ▸ ⟨d.2, hdH⟩
+    · intro hdH; exact hCbar_eq_inf.symm ▸ ⟨d.property, hdH⟩
     · intro hdC; exact hCbar_le_Hbar hdC
   have hGbar_Hbar_card : Nat.card (Gbar ⧸ Hbar) = H.index := by
     let φ_GH : G →* Gbar ⧸ Hbar := (QuotientGroup.mk' Hbar).comp π
@@ -1185,28 +1188,28 @@ theorem exists_good_prime_splitting {G : Type*} [Group G] (H F : Subgroup G)
   -- HasNoPPrimeTorsion p Cbar!
   have hCbar_no_p' : HasNoPPrimeTorsion p Cbar := by
     intro x m hm hcop hxm
-    have hxF : x.1 ∈ Fbar := by
-      let q : Hbar ⧸ Fbar.subgroupOf Hbar := QuotientGroup.mk ⟨x.1, hCbar_le_Hbar x.2⟩
+    have hxF : x.val ∈ Fbar := by
+      let q : Hbar ⧸ Fbar.subgroupOf Hbar := QuotientGroup.mk ⟨x.val, hCbar_le_Hbar x.property⟩
       have hqm : q ^ m = 1 := by
         rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-        have : (⟨x.1, hCbar_le_Hbar x.2⟩ : Hbar) ^ m = 1 :=
+        have : (⟨x.val, hCbar_le_Hbar x.property⟩ : Hbar) ^ m = 1 :=
           Subtype.ext (by simpa using congrArg Subtype.val hxm)
         rw [this]; exact (Fbar.subgroupOf Hbar).one_mem
       have hqm' : (eHF.symm q) ^ m = 1 := by rw [← map_pow, hqm, map_one]
       have hq1' : eHF.symm q = 1 := hHF_tf (eHF.symm q) m hm hqm'
       have hq1 : q = 1 := by
         have := congrArg eHF hq1'; simpa using this
-      exact (QuotientGroup.eq_one_iff (⟨x.1, hCbar_le_Hbar x.2⟩ : Hbar)).mp hq1
+      exact (QuotientGroup.eq_one_iff (⟨x.val, hCbar_le_Hbar x.property⟩ : Hbar)).mp hq1
     obtain ⟨e, he⟩ := IsPGroup.iff_card.mp hFbar_p
-    have hdvd1 : orderOf (⟨x.1, hxF⟩ : Fbar) ∣ p ^ e := he ▸ orderOf_dvd_natCard _
-    have hdvd2 : orderOf (⟨x.1, hxF⟩ : Fbar) ∣ m :=
+    have hdvd1 : orderOf (⟨x.val, hxF⟩ : Fbar) ∣ p ^ e := he ▸ orderOf_dvd_natCard _
+    have hdvd2 : orderOf (⟨x.val, hxF⟩ : Fbar) ∣ m :=
       orderOf_dvd_of_pow_eq_one (Subtype.ext (by simpa using congrArg Subtype.val hxm))
     obtain ⟨t, _, ht⟩ := (Nat.dvd_prime_pow hp_prime).mp hdvd1
     have ht0 : t = 0 := by
       by_contra htne
       have hpm : p ∣ m := dvd_trans (dvd_pow_self p htne) (ht ▸ hdvd2)
       exact hp_prime.not_dvd_one ((Nat.Prime.coprime_iff_not_dvd hp_prime).mp hcop hpm |>.elim)
-    have hord1 : orderOf (⟨x.1, hxF⟩ : Fbar) = 1 := by rw [ht, ht0, pow_zero]
+    have hord1 : orderOf (⟨x.val, hxF⟩ : Fbar) = 1 := by rw [ht, ht0, pow_zero]
     exact Subtype.ext (by simpa using congrArg Subtype.val (orderOf_eq_one_iff.mp hord1))
   exact ⟨Dbar, Cbar, hDbar_sup_Fbar, hCbar_eq_inf, hCbar_fi, hCbar_cop, hCbar_no_p', ⟨hS_Cbar⟩⟩
 

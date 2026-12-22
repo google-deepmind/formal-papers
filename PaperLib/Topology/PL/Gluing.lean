@@ -141,17 +141,17 @@ theorem isPLOn_iff_of_locallyFinite_isConvexPolyhedron {ι : Type*} {P : ι → 
   have hU' : U ∩ (⋂ i ∈ Jno, (P i)ᶜ) ∈ 𝓝 x :=
     inter_mem hU ((Finset.iInter_mem_sets Jno).mpr fun i hi ↦
       (hP i).isClosed.isOpen_compl.mem_nhds (Finset.mem_filter.mp hi).2)
-  have hPLx : ∀ i : Jx, ∃ W ∈ 𝓝 x, IsPiecewiseAffineOn f ((s ∩ P i.1) ∩ W) := fun i ↦ by
-    have hxi : x ∈ s ∩ P i.1 := ⟨hx, (Finset.mem_filter.mp i.2).2⟩
-    obtain ⟨V, hV, hPA⟩ := isPLOn_iff.mp (hf i.1) x hxi
+  have hPLx : ∀ i : Jx, ∃ W ∈ 𝓝 x, IsPiecewiseAffineOn f ((s ∩ P i.val) ∩ W) := fun i ↦ by
+    have hxi : x ∈ s ∩ P i.val := ⟨hx, (Finset.mem_filter.mp i.property).2⟩
+    obtain ⟨V, hV, hPA⟩ := isPLOn_iff.mp (hf i.val) x hxi
     obtain ⟨W, hW, hWV⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hV
     exact ⟨W, hW, hPA.mono fun y hy ↦ hWV ⟨hy.2, hy.1⟩⟩
   choose W hW hPA using hPLx
   let U₀ : Set E := (U ∩ ⋂ i ∈ Jno, (P i)ᶜ) ∩ ⋂ i : Jx, W i
   have hU₀ : U₀ ∈ 𝓝 x := inter_mem hU' (Filter.iInter_mem.mpr hW)
   refine ⟨s ∩ U₀, inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds hU₀),
-    isPiecewiseAffineOn_of_finite_isConvexPolyhedron_cover (ι := Jx) (P := fun i ↦ P i.1)
-      (fun i ↦ hP i.1) ?_ ?_⟩
+    isPiecewiseAffineOn_of_finite_isConvexPolyhedron_cover (ι := Jx) (P := fun i ↦ P i.val)
+      (fun i ↦ hP i.val) ?_ ?_⟩
   · rintro y ⟨hys, ⟨hyU, hyJno⟩, -⟩
     obtain ⟨i, hyP⟩ := mem_iUnion.mp (hcov hys)
     have hiJ : i ∈ hJ.toFinset := hJ.mem_toFinset.mpr ⟨y, hyP, hyU⟩

@@ -45,6 +45,11 @@ standard Lean axioms:
 * `RankMetric.exists_fin_two_zmod_two_isMRD_and_isMTR`,
   `RankMetric.exists_fin_two_rat_isMRD_and_isMTR`,
   `RankMetric.exists_fin_three_zmod_two_isMRD_and_not_isMTR`.
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -477,11 +482,9 @@ end CodeTensorRank
 
 section ConcreteWitnesses
 
-private lemma rank_pos_of_ne_zero {F m n : Type*} [Field F] [Fintype n]
-    {M : Matrix m n F} (hM : M ≠ 0) : 0 < M.rank := by
-  have h := rankDist_eq_zero_iff (A := M) (B := 0)
-  rw [rankDist_apply, sub_zero] at h
-  exact Nat.pos_of_ne_zero (mt h.mp hM)
+private lemma rank_pos_of_ne_zero {F m n : Type*} [Field F] [Finite n]
+    {M : Matrix m n F} (hM : M ≠ 0) : 0 < M.rank :=
+  Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hM)
 
 private lemma zmod_two_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
   fin_cases x <;> [left; right] <;> rfl

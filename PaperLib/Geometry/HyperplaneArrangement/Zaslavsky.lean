@@ -33,6 +33,11 @@ region level counts of finite real affine arrangements `A : Finset (AffineHyperp
 - **Euclidean benchmark and hypothesis-sharpness witnesses**: `euclidLineXZero`, `euclidLineXOne`,
   `euclidLineYZero`, `euclidParallelLines`, `regionCount_euclidParallelLines`,
   `regionLevelCount_euclidParallelLines`, `regionLevelCount_insert_not_parallel_counterexample`.
+
+## References
+
+* Ningxin Zhang, *Characteristic Polynomials of Deformations of Coxeter Arrangements via levels
+  of regions*, arXiv:2411.03756 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ instance instSetLike : SetLike (Region A) V := ⟨Subtype.val, fun _ _ h ↦ Sub
 @[ext] theorem ext (h : ∀ x, x ∈ R₁ ↔ x ∈ R₂) : R₁ = R₂ := SetLike.ext h
 
 /-- Underlying `IsRegion` witness for `R : Region A`. -/
-theorem isRegion : IsRegion A (R : Set V) := R.2
+theorem isRegion : IsRegion A (R : Set V) := R.property
 
 /-- Every region of `A` is nonempty. -/
 theorem nonempty : (R : Set V).Nonempty :=
@@ -210,29 +215,29 @@ private lemma convex_gt_halfspace (f : V →ₗ[ℝ] ℝ) (c : ℝ) : Convex ℝ
 
 /-- Open sign chamber of `A` associated with `σ : ↥A → Bool` relative to `toDualPair`. -/
 noncomputable def openSignChamber (A : Finset (AffineHyperplane ℝ V)) (σ : ↥A → Bool) : Set V :=
-  openPolyhedron (fun H : ↥A ↦ if σ H then H.1.toDualPair.1 else -H.1.toDualPair.1)
-    (fun H : ↥A ↦ if σ H then H.1.toDualPair.2 else -H.1.toDualPair.2)
+  openPolyhedron (fun H : ↥A ↦ if σ H then H.val.toDualPair.1 else -H.val.toDualPair.1)
+    (fun H : ↥A ↦ if σ H then H.val.toDualPair.2 else -H.val.toDualPair.2)
 
 lemma openSignChamber_def (A : Finset (AffineHyperplane ℝ V)) (σ : ↥A → Bool) :
     openSignChamber A σ =
-      openPolyhedron (fun H : ↥A ↦ if σ H then H.1.toDualPair.1 else -H.1.toDualPair.1)
-        (fun H : ↥A ↦ if σ H then H.1.toDualPair.2 else -H.1.toDualPair.2) := by rfl
+      openPolyhedron (fun H : ↥A ↦ if σ H then H.val.toDualPair.1 else -H.val.toDualPair.1)
+        (fun H : ↥A ↦ if σ H then H.val.toDualPair.2 else -H.val.toDualPair.2) := by rfl
 
 @[simp, grind =] theorem mem_openSignChamber_iff {A : Finset (AffineHyperplane ℝ V)}
     {σ : ↥A → Bool} {x : V} : x ∈ openSignChamber A σ ↔ ∀ H : ↥A,
-      if σ H then H.1.toDualPair.2 < H.1.toDualPair.1 x
-      else H.1.toDualPair.1 x < H.1.toDualPair.2 := by
+      if σ H then H.val.toDualPair.2 < H.val.toDualPair.1 x
+      else H.val.toDualPair.1 x < H.val.toDualPair.2 := by
   rw [openSignChamber_def, mem_openPolyhedron_iff]
   exact forall_congr' fun H ↦ by cases σ H <;> simp
 
 private noncomputable def signVecOfPoint (A : Finset (AffineHyperplane ℝ V)) (x : V) :
-    ↥A → Bool := by classical exact fun H ↦ decide (H.1.toDualPair.2 < H.1.toDualPair.1 x)
+    ↥A → Bool := by classical exact fun H ↦ decide (H.val.toDualPair.2 < H.val.toDualPair.1 x)
 
 private lemma mem_openSignChamber_signVecOfPoint {A : Finset (AffineHyperplane ℝ V)} {x : V}
     (hx : x ∈ setAffineComplement A) : x ∈ openSignChamber A (signVecOfPoint A x) := by
   classical rw [mem_openSignChamber_iff]; intro H
-  have hne := (mem_iff_toDualPair_eq H.1 x).not.mp (hx H.1 H.2); dsimp [signVecOfPoint]
-  by_cases hlt : H.1.toDualPair.2 < H.1.toDualPair.1 x
+  have hne := (mem_iff_toDualPair_eq H.val x).not.mp (hx H.val H.property); dsimp [signVecOfPoint]
+  by_cases hlt : H.val.toDualPair.2 < H.val.toDualPair.1 x
   · simp [hlt]
   · simp [hlt, lt_of_le_of_ne (not_lt.mp hlt) hne]
 
@@ -317,10 +322,10 @@ private lemma connectedComponentIn_eq_openSignChamber {A : Finset (AffineHyperpl
     connectedComponentIn (setAffineComplement A) x = openSignChamber A σ := by
   have hUM : openSignChamber A σ ⊆ setAffineComplement A := by
     rw [setAffineComplement_eq_iUnion_openSignChamber]; exact Set.subset_iUnion _ σ
-  let V_open : Set V := ⋃ ρ : {ρ : ↥A → Bool // ρ ≠ σ}, openSignChamber A ρ.1
+  let V_open : Set V := ⋃ ρ : {ρ : ↥A → Bool // ρ ≠ σ}, openSignChamber A ρ.val
   refine connectedComponentIn_eq_of_isPreconnected_isOpen V_open hx hUM (fun z hz ↦ ?_)
     (convex_openSignChamber A σ).isPreconnected (isOpen_openSignChamber A σ)
-    (isOpen_iUnion fun ρ ↦ isOpen_openSignChamber A ρ.1) ?_
+    (isOpen_iUnion fun ρ ↦ isOpen_openSignChamber A ρ.val) ?_
   · have hzM := connectedComponentIn_subset _ x hz
     rw [setAffineComplement_eq_iUnion_openSignChamber, Set.mem_iUnion] at hzM
     obtain ⟨ρ, hzρ⟩ := hzM
@@ -353,7 +358,8 @@ noncomputable def regionEquivSignChamber (A : Finset (AffineHyperplane ℝ V)) :
     Region A ≃ {σ : ↥A → Bool // (openSignChamber A σ).Nonempty} where
   toFun R := ⟨signVecOfPoint A R.nonempty.some, ⟨R.nonempty.some, mem_openSignChamber_signVecOfPoint
     (R.subset_setAffineComplement R.nonempty.some_mem)⟩⟩
-  invFun s := ⟨openSignChamber A s.1, (isRegion_iff_exists_openSignChamber A _).mpr ⟨s.1, s.2, rfl⟩⟩
+  invFun s := ⟨openSignChamber A s.val,
+      (isRegion_iff_exists_openSignChamber A _).mpr ⟨s.val, s.property, rfl⟩⟩
   left_inv R := SetLike.coe_injective <| by
     have hxR : R.nonempty.some ∈ R := R.nonempty.some_mem
     change openSignChamber A (signVecOfPoint A R.nonempty.some) = (R : Set V)
@@ -362,8 +368,9 @@ noncomputable def regionEquivSignChamber (A : Finset (AffineHyperplane ℝ V)) :
       ← coe_regionOfPoint (R.subset_setAffineComplement hxR), ← eq_regionOfPoint_of_mem hxR]
   right_inv s := Subtype.ext <| by
     let R : Region A :=
-      ⟨openSignChamber A s.1, (isRegion_iff_exists_openSignChamber A _).mpr ⟨s.1, s.2, rfl⟩⟩
-    have hx_s : R.nonempty.some ∈ openSignChamber A s.1 := R.nonempty.some_mem
+      ⟨openSignChamber A s.val,
+          (isRegion_iff_exists_openSignChamber A _).mpr ⟨s.val, s.property, rfl⟩⟩
+    have hx_s : R.nonempty.some ∈ openSignChamber A s.val := R.nonempty.some_mem
     by_contra hne; exact Set.disjoint_left.mp (disjoint_openSignChamber hne)
       (mem_openSignChamber_signVecOfPoint (R.subset_setAffineComplement hx_s)) hx_s
 
@@ -521,7 +528,7 @@ private lemma mem_setAffineComplement_iff_mem_restrictAlong
       AffineHyperplane.mem_map_iff, e.symm_apply_apply, ← hEq, mem_restrictHyperplane_iff] at he
     exact hx H hHA he
   · have hne : H ≠ H₀ := fun h ↦ hH₀ (h ▸ hHA)
-    have hinter : ((H₀ : Set V) ∩ (H : Set V)).Nonempty := ⟨x.1, x.2, hxH⟩
+    have hinter : ((H₀ : Set V) ∩ (H : Set V)).Nonempty := ⟨x.val, x.property, hxH⟩
     let K₀ : AffineHyperplane ℝ ↥H₀ := restrictHyperplane hne hinter
     have hK₀ : K₀.map e ∈ restrictAlong A H₀ e := by
       rw [mem_restrictAlong_iff, ← AffineHyperplane.map_symm, Equiv.symm_apply_apply]
@@ -548,10 +555,10 @@ private lemma isRegion_slice_restrictAlong
       simpa using (mem_setAffineComplement_iff_mem_restrictAlong hH₀ e (e.symm w)).mp
         (Region.subset_setAffineComplement S hw)
   have hcont : Continuous g := g.continuous_of_finiteDimensional
-  let V_open : Set W := ⋃ T : {T : Region A // T ≠ R}, g ⁻¹' (T.1 : Set V)
+  let V_open : Set W := ⋃ T : {T : Region A // T ≠ R}, g ⁻¹' (T.val : Set V)
   refine ⟨w₀, hsubM R hw₀_pre, (connectedComponentIn_eq_of_isPreconnected_isOpen V_open hw₀_pre
     (hsubM R) (fun z hz ↦ ?_) (R.convex.affine_preimage g).isPreconnected
-    (R.isOpen.preimage hcont) (isOpen_iUnion fun T ↦ T.1.isOpen.preimage hcont) ?_).symm⟩
+    (R.isOpen.preimage hcont) (isOpen_iUnion fun T ↦ T.val.isOpen.preimage hcont) ?_).symm⟩
   · have hzM := connectedComponentIn_subset _ w₀ hz
     have hgzM : (e.symm z : V) ∈ setAffineComplement A :=
       (mem_setAffineComplement_iff_mem_restrictAlong hH₀ e (e.symm z)).mpr (by simpa using hzM)
@@ -568,17 +575,18 @@ noncomputable def splitRegionEquivRestrict
     {A : Finset (AffineHyperplane ℝ V)} {H₀ : AffineHyperplane ℝ V} (hH₀ : H₀ ∉ A)
     (e : ↥H₀ ≃ᵃ[ℝ] W) :
     {R : Region A // ((R : Set V) ∩ (H₀ : Set V)).Nonempty} ≃ Region (restrictAlong A H₀ e) where
-  toFun s := ⟨e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (s.1 : Set V)),
-    isRegion_slice_restrictAlong hH₀ e s.1 s.2⟩
+  toFun s := ⟨e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (s.val : Set V)),
+    isRegion_slice_restrictAlong hH₀ e s.val s.property⟩
   invFun Q :=
     have hgwM : (e.symm Q.nonempty.some : V) ∈ setAffineComplement A :=
       (mem_setAffineComplement_iff_mem_restrictAlong hH₀ e (e.symm Q.nonempty.some)).mpr
         (by simpa using Q.subset_setAffineComplement Q.nonempty.some_mem)
     ⟨regionOfPoint hgwM, ⟨(e.symm Q.nonempty.some : V), mem_regionOfPoint_self hgwM,
-      (e.symm Q.nonempty.some).2⟩⟩
+      (e.symm Q.nonempty.some).property⟩⟩
   left_inv s := Subtype.ext <| by
     let S_img : Region (restrictAlong A H₀ e) :=
-      ⟨e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (s.1 : Set V)), isRegion_slice_restrictAlong hH₀ e s.1 s.2⟩
+      ⟨e '' ((Subtype.val : ↥H₀ →
+          V) ⁻¹' (s.val : Set V)), isRegion_slice_restrictAlong hH₀ e s.val s.property⟩
     obtain ⟨x, hxR, hxw⟩ := S_img.nonempty.some_mem
     exact (eq_regionOfPoint_of_mem (by rw [← hxw, e.symm_apply_apply]; exact hxR)).symm
   right_inv Q := by
@@ -589,7 +597,7 @@ noncomputable def splitRegionEquivRestrict
     let Q' : Region (restrictAlong A H₀ e) :=
       ⟨e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (regionOfPoint hgwM : Set V)),
         isRegion_slice_restrictAlong hH₀ e (regionOfPoint hgwM)
-          ⟨(e.symm w : V), mem_regionOfPoint_self hgwM, (e.symm w).2⟩⟩
+          ⟨(e.symm w : V), mem_regionOfPoint_self hgwM, (e.symm w).property⟩⟩
     exact (eq_regionOfPoint_of_mem (R := Q')
       ⟨e.symm w, mem_regionOfPoint_self hgwM, e.apply_symm_apply w⟩).trans
       (eq_regionOfPoint_of_mem hwQ).symm
@@ -598,7 +606,7 @@ noncomputable def splitRegionEquivRestrict
     {A : Finset (AffineHyperplane ℝ V)} {H₀ : AffineHyperplane ℝ V} (hH₀ : H₀ ∉ A)
     (e : ↥H₀ ≃ᵃ[ℝ] W) (s : {R : Region A // ((R : Set V) ∩ (H₀ : Set V)).Nonempty}) :
     (splitRegionEquivRestrict hH₀ e s : Set W) =
-      e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (s.1 : Set V)) := by rfl
+      e '' ((Subtype.val : ↥H₀ → V) ⁻¹' (s.val : Set V)) := by rfl
 
 private lemma split_gt_nonempty {A : Finset (AffineHyperplane ℝ V)}
     {R : Region A} {f : V →ₗ[ℝ] ℝ} (hf : f ≠ 0) {c : ℝ} (hinter : ∃ x₀ ∈ (R : Set V), f x₀ = c) :
@@ -670,7 +678,7 @@ private lemma coe_regionInsertFun_inl (R : Region A)
 private lemma coe_regionInsertFun_inr
     (s : {R : Region A // ((R : Set V) ∩ (H₀ : Set V)).Nonempty}) :
     (regionInsertFun A H₀ f c hf_ne hH₀_iff (Sum.inr s) : Set V) =
-      (s.1 : Set V) ∩ {x : V | f s.1 x < c s.1} := by
+      (s.val : Set V) ∩ {x : V | f s.val x < c s.val} := by
   rcases s with ⟨R, hR⟩
   change (R : Set V) ∩ {x : V | -c R < (-f R) x} = (R : Set V) ∩ {x : V | f R x < c R}
   ext x; simp
@@ -748,7 +756,7 @@ private lemma card_restrictAlong_lt {U Q : Type*} [AddCommGroup U] [Module ℝ U
   rw [restrictAlong_def, card_mapAffine]
   let S := A.filter fun H ↦ H ≠ H₀ ∧ ((H₀ : Set U) ∩ (H : Set U)).Nonempty
   let φ : ↥S → AffineHyperplane ℝ ↥H₀ := fun x ↦
-    restrictHyperplane (Finset.mem_filter.mp x.2).2.1 (Finset.mem_filter.mp x.2).2.2
+    restrictHyperplane (Finset.mem_filter.mp x.property).2.1 (Finset.mem_filter.mp x.property).2.2
   have hsub : restrictAffine A H₀ ⊆ S.attach.image φ := fun K' hK' ↦ by
     obtain ⟨H, hHA, hne, hinter, rfl⟩ := mem_restrictAffine_iff.mp hK'
     exact Finset.mem_image.mpr ⟨⟨H, Finset.mem_filter.mpr ⟨hHA, hne, hinter⟩⟩,
@@ -797,8 +805,9 @@ theorem regionLevel_eq_finrank_of_zero_mem {A : Finset (AffineHyperplane ℝ V)}
   obtain ⟨σ, _, hEq⟩ := (isRegion_iff_exists_openSignChamber A (R : Set V)).mp R.isRegion
   refine subsetLevel_eq_finrank_of_isOpen_addCone R.nonempty R.isOpen fun x hx y hy t ht ↦ ?_
   rw [hEq, mem_openSignChamber_iff] at hx hy ⊢; intro H
-  have hc0 : H.1.toDualPair.2 = 0 := by
-    have h0H := (mem_iff_toDualPair_eq H.1 0).mp (h0 H.1 H.2); rwa [map_zero, eq_comm] at h0H
+  have hc0 : H.val.toDualPair.2 = 0 := by
+    have h0H := (mem_iff_toDualPair_eq H.val 0).mp
+        (h0 H.val H.property); rwa [map_zero, eq_comm] at h0H
   have hxH := hx H; have hyH := hy H; rw [hc0] at hxH hyH ⊢
   cases h : σ H
   · rw [h] at hxH hyH; simp only [Bool.false_eq_true, ↓reduceIte, map_add, map_smul,
@@ -831,11 +840,11 @@ private lemma subsetLevel_outer_eq_regionLevel
     {A : Finset (AffineHyperplane ℝ V)} {R : Region A} {σ : ↥A → Bool}
     (hRσ : (R : Set V) = openSignChamber A σ) (i₁ : ↥A) {c : ℝ}
     (hne_out : ((R : Set V) ∩ {x : V |
-      c < (if σ i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1) x}).Nonempty) :
+      c < (if σ i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1) x}).Nonempty) :
     subsetLevel ((R : Set V) ∩ {x : V |
-      c < (if σ i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1) x}) = regionLevel R := by
-  let gA : ↥A → (V →ₗ[ℝ] ℝ) := fun j ↦ if σ j then j.1.toDualPair.1 else -j.1.toDualPair.1
-  let dA : ↥A → ℝ := fun j ↦ if σ j then j.1.toDualPair.2 else -j.1.toDualPair.2
+      c < (if σ i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1) x}) = regionLevel R := by
+  let gA : ↥A → (V →ₗ[ℝ] ℝ) := fun j ↦ if σ j then j.val.toDualPair.1 else -j.val.toDualPair.1
+  let dA : ↥A → ℝ := fun j ↦ if σ j then j.val.toDualPair.2 else -j.val.toDualPair.2
   have hEq_out : (R : Set V) ∩ {x : V | c < gA i₁ x} = openPolyhedron
       (fun o : Option ↥A ↦ o.casesOn (gA i₁) gA) (fun o ↦ o.casesOn c dA) := by
     ext x; rw [Set.mem_inter_iff, hRσ, openSignChamber_def, mem_openPolyhedron_iff,
@@ -855,15 +864,16 @@ private lemma subsetLevel_mid_eq_regionLevel_split
     {A : Finset (AffineHyperplane ℝ V)} {H₀ : AffineHyperplane ℝ V} (hH₀ : H₀ ∉ A)
     (e : ↥H₀ ≃ᵃ[ℝ] W) {R : Region A} {σ : ↥A → Bool} (hRσ : (R : Set V) = openSignChamber A σ)
     (i₁ : ↥A) {c : ℝ}
-    (hker : LinearMap.ker (if σ i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1) = H₀.direction)
+    (hker : LinearMap.ker (if σ i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1) =
+        H₀.direction)
     (hR : ((R : Set V) ∩ (H₀ : Set V)).Nonempty)
     (hne_mid : ((R : Set V) ∩ {x : V |
-      (if σ i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1) x < c}).Nonempty) :
+      (if σ i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1) x < c}).Nonempty) :
     subsetLevel ((R : Set V) ∩ {x : V |
-      (if σ i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1) x < c}) =
+      (if σ i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1) x < c}) =
       regionLevel (splitRegionEquivRestrict hH₀ e ⟨R, hR⟩) := by
-  let gA : ↥A → (V →ₗ[ℝ] ℝ) := fun j ↦ if σ j then j.1.toDualPair.1 else -j.1.toDualPair.1
-  let dA : ↥A → ℝ := fun j ↦ if σ j then j.1.toDualPair.2 else -j.1.toDualPair.2
+  let gA : ↥A → (V →ₗ[ℝ] ℝ) := fun j ↦ if σ j then j.val.toDualPair.1 else -j.val.toDualPair.1
+  let dA : ↥A → ℝ := fun j ↦ if σ j then j.val.toDualPair.2 else -j.val.toDualPair.2
   let gMid : Option ↥A → (V →ₗ[ℝ] ℝ) := fun o ↦ o.casesOn (-gA i₁) gA
   let g : W →ᵃ[ℝ] V := H₀.subtype.comp e.symm.toAffineMap
   have hg_apply : ∀ w : W, g w = g.linear w + g 0 := fun w ↦
@@ -879,9 +889,9 @@ private lemma subsetLevel_mid_eq_regionLevel_split
   have hEq_W : (splitRegionEquivRestrict hH₀ e ⟨R, hR⟩ : Set W) = openPolyhedron gW dW := by
     ext w; rw [coe_splitRegionEquivRestrict, Set.mem_image, mem_openPolyhedron_iff]
     refine ⟨fun ⟨x, hxR, hxw⟩ j ↦ ?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
-    · subst hxw; have hxj : dA j < gA j x.1 := mem_openPolyhedron_iff.mp
+    · subst hxw; have hxj : dA j < gA j x.val := mem_openPolyhedron_iff.mp
         (by rw [← openSignChamber_def, ← hRσ]; exact hxR) j
-      have hgx' := congrArg (gA j) ((hg_apply (e x)).symm.trans (by simp [g] : g (e x) = x.1))
+      have hgx' := congrArg (gA j) ((hg_apply (e x)).symm.trans (by simp [g] : g (e x) = x.val))
       rw [map_add] at hgx'; change dA j - gA j (g 0) < gA j (g.linear (e x)); linarith
     · change (e.symm w : V) ∈ (R : Set V); rw [hRσ, openSignChamber_def, mem_openPolyhedron_iff]
       intro j; have hwj : dA j - gA j (g 0) < gA j (g.linear w) := hw j
@@ -932,7 +942,7 @@ theorem regionLevelCount_insert_of_parallel [DecidableEq (AffineHyperplane ℝ V
   let a : Region A → ℝ := fun R ↦ if σR R i₁ then (u : ℝ) else -(u : ℝ)
   have ha_ne : ∀ R : Region A, a R ≠ 0 := fun R ↦ by dsimp [a]; split_ifs <;> simp [u.ne_zero]
   let f : Region A → (V →ₗ[ℝ] ℝ) := fun R ↦
-    if σR R i₁ then i₁.1.toDualPair.1 else -i₁.1.toDualPair.1
+    if σR R i₁ then i₁.val.toDualPair.1 else -i₁.val.toDualPair.1
   let c : Region A → ℝ := fun R ↦ a R * H₀.toDualPair.2
   have hf_eq_smul : ∀ R : Region A, f R = a R • H₀.toDualPair.1 := fun R ↦ by
     dsimp [f, a, i₁]; rw [hu]; split_ifs <;> simp [neg_smul]
@@ -967,7 +977,8 @@ theorem regionLevelCount_insert_of_parallel [DecidableEq (AffineHyperplane ℝ V
       {Q : Region (restrictAlong A H₀ e) // regionLevel Q = k}) ≃
       {s : Region A ⊕ Region (restrictAlong A H₀ e) //
         Sum.elim regionLevel regionLevel s = k} :=
-    { toFun := fun x ↦ x.elim (fun r ↦ ⟨Sum.inl r.1, r.2⟩) (fun q ↦ ⟨Sum.inr q.1, q.2⟩)
+    { toFun := fun x ↦ x.elim (fun r ↦ ⟨Sum.inl r.val, r.property⟩)
+        (fun q ↦ ⟨Sum.inr q.val, q.property⟩)
       invFun := fun s ↦ match s with
         | ⟨Sum.inl r, hr⟩ => Sum.inl ⟨r, hr⟩
         | ⟨Sum.inr q, hq⟩ => Sum.inr ⟨q, hq⟩

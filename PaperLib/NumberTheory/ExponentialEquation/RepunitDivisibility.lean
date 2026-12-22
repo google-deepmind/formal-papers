@@ -44,6 +44,12 @@ $p \equiv 1 \pmod{2l}$.
 - `Nat.repunit_three_three_witness`, `Nat.repunit_four_three_witness`,
   `Nat.padicValNat_two_repunit_sharpness`, `Nat.pow_add_one_dvd_one_base_sharpness`: concrete
   positive and hypothesis-sharpness witnesses.
+
+## References
+
+* Maohua Le, Gökhan Soydan, *On the Ternary Purely Exponential Diophantine Equation
+  $(ak)^x+(bk)^y=((a+b)k)^z$ with Prime Powers $a$ and $b$*, arXiv:2308.12094 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

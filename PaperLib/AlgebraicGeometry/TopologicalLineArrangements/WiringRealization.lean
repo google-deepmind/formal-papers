@@ -30,6 +30,11 @@ vertices.
   complete incidence characterization.
 - `LineArrangement.isCrossingPseudolineArrangement_triangleWiringDiagram`: concrete `3`-pseudoline
   non-vacuity witness.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,15 +48,15 @@ section CrossesAtLocality
 
 private noncomputable def openIntervalHomeoReal (r : ℝ) (hr : 0 < r) :
     {t : ℝ // |t| < r} ≃ₜ ℝ where
-  toFun t := t.1 / (r - |t.1|)
+  toFun t := t.val / (r - |t.val|)
   invFun y := ⟨r * y / (1 + |y|), by
     have hden : 0 < 1 + |y| := by positivity
     rw [abs_div, abs_mul, abs_of_pos hr, abs_of_pos hden, div_lt_iff₀ hden]
     nlinarith [abs_nonneg y]⟩
   left_inv t := Subtype.ext (by
     dsimp only
-    have hsub : 0 < r - |t.1| := sub_pos.mpr t.2
-    have hden : 0 < 1 + |t.1 / (r - |t.1|)| := by positivity
+    have hsub : 0 < r - |t.val| := sub_pos.mpr t.property
+    have hden : 0 < 1 + |t.val / (r - |t.val|)| := by positivity
     rw [abs_div, abs_of_pos hsub]
     field_simp [hsub.ne', hden.ne']
     ring)
@@ -65,8 +70,8 @@ private noncomputable def openIntervalHomeoReal (r : ℝ) (hr : 0 < r) :
     rw [hsub]
     field_simp [hr.ne', hden.ne']
   continuous_toFun := by
-    refine continuous_subtype_val.div ?_ fun t ↦ (sub_pos.mpr t.2).ne'
-    exact continuous_const.sub (continuous_abs.comp continuous_subtype_val)
+    refine continuous_subtypeVal.div ?_ fun t ↦ (sub_pos.mpr t.property).ne'
+    exact continuous_const.sub (continuous_abs.comp continuous_subtypeVal)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     refine (continuous_const.mul continuous_id).div ?_ fun y ↦ by positivity
@@ -74,26 +79,26 @@ private noncomputable def openIntervalHomeoReal (r : ℝ) (hr : 0 < r) :
 
 private lemma openIntervalHomeoReal_eq_zero_iff {r : ℝ} (hr : 0 < r)
     (t : {t : ℝ // |t| < r}) :
-    openIntervalHomeoReal r hr t = 0 ↔ t.1 = 0 := by
-  change t.1 / (r - |t.1|) = 0 ↔ t.1 = 0
+    openIntervalHomeoReal r hr t = 0 ↔ t.val = 0 := by
+  change t.val / (r - |t.val|) = 0 ↔ t.val = 0
   rw [div_eq_zero_iff]
-  exact ⟨fun h ↦ h.resolve_right (sub_pos.mpr t.2).ne', fun h ↦ Or.inl h⟩
+  exact ⟨fun h ↦ h.resolve_right (sub_pos.mpr t.property).ne', fun h ↦ Or.inl h⟩
 
 private noncomputable def openBoxHomeoPlane (r : ℝ) (hr : 0 < r) :
     {v : Fin 2 → ℝ // ∀ i, |v i| < r} ≃ₜ (Fin 2 → ℝ) where
-  toFun v i := openIntervalHomeoReal r hr ⟨v.1 i, v.2 i⟩
-  invFun y := ⟨fun i ↦ ((openIntervalHomeoReal r hr).symm (y i)).1,
-    fun i ↦ ((openIntervalHomeoReal r hr).symm (y i)).2⟩
+  toFun v i := openIntervalHomeoReal r hr ⟨v.val i, v.property i⟩
+  invFun y := ⟨fun i ↦ ((openIntervalHomeoReal r hr).symm (y i)).val,
+    fun i ↦ ((openIntervalHomeoReal r hr).symm (y i)).property⟩
   left_inv v := Subtype.ext (funext fun i ↦
-    congrArg Subtype.val ((openIntervalHomeoReal r hr).left_inv ⟨v.1 i, v.2 i⟩))
+    congrArg Subtype.val ((openIntervalHomeoReal r hr).left_inv ⟨v.val i, v.property i⟩))
   right_inv y := funext fun i ↦ (openIntervalHomeoReal r hr).right_inv (y i)
   continuous_toFun := continuous_pi fun i ↦
     (openIntervalHomeoReal r hr).continuous.comp
       (((continuous_apply i).comp
-        (continuous_subtype_val (p := fun v : Fin 2 → ℝ ↦ ∀ j, |v j| < r))).subtype_mk
-        fun v ↦ v.2 i)
+        (continuous_subtypeVal (p := fun v : Fin 2 → ℝ ↦ ∀ j, |v j| < r))).subtype_mk
+        fun v ↦ v.property i)
   continuous_invFun := Continuous.subtype_mk (continuous_pi fun i ↦
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       ((openIntervalHomeoReal r hr).symm.continuous.comp (continuous_apply i))) _
 
 /-- Locality of transverse crossings: if `M₁` and `M₂` cross transversely at `p`, and `L₁, L₂`
@@ -106,8 +111,8 @@ theorem CrossesAt.congr_nhds {X : Type*} [TopologicalSpace X]
     CrossesAt L₁ L₂ p := by
   rw [crossesAt_iff] at hM ⊢
   obtain ⟨U, hU, hpU, φ, hφ0, hM₁, hM₂⟩ := hM
-  let V₀ : Set ↥U := {u : ↥U | u.1 ∈ W}
-  have himg_open : IsOpen (φ '' V₀) := φ.isOpen_image.mpr (hW.preimage continuous_subtype_val)
+  let V₀ : Set ↥U := {u : ↥U | u.val ∈ W}
+  have himg_open : IsOpen (φ '' V₀) := φ.isOpen_image.mpr (hW.preimage continuous_subtypeVal)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp himg_open 0 ⟨⟨p, hpU⟩, hpW, hφ0⟩
   let B : Set (Fin 2 → ℝ) := {v : Fin 2 → ℝ | ∀ i, |v i| < r}
   have hB_eq : B = Metric.ball (0 : Fin 2 → ℝ) r := by
@@ -117,42 +122,42 @@ theorem CrossesAt.congr_nhds {X : Type*} [TopologicalSpace X]
   let Usub : Set ↥U := φ ⁻¹' B
   have hUsub_open : IsOpen Usub := (hB_eq ▸ Metric.isOpen_ball).preimage φ.continuous
   let U' : Set X := Subtype.val '' Usub
-  have hU'_open : IsOpen U' := hU.isOpenMap_subtype_val Usub hUsub_open
+  have hU'_open : IsOpen U' := hU.isOpenMap_subtypeVal Usub hUsub_open
   have hpU' : p ∈ U' := ⟨⟨p, hpU⟩, by simp [Usub, B, hφ0, hr], rfl⟩
-  have hU'_sub_U : U' ⊆ U := fun _ ⟨u, _, hux⟩ ↦ hux ▸ u.2
+  have hU'_sub_U : U' ⊆ U := fun _ ⟨u, _, hux⟩ ↦ hux ▸ u.property
   have hU'_sub_W : U' ⊆ W := by
     rintro _ ⟨u, huB, rfl⟩
     have hu_ball : φ u ∈ Metric.ball (0 : Fin 2 → ℝ) r := hB_eq ▸ (show φ u ∈ B from huB)
     obtain ⟨u', hu'W, hφeq⟩ := hball hu_ball
     have hu_eq : u' = u := φ.injective hφeq
     exact hu_eq ▸ hu'W
-  have hψ₁_mem : ∀ q : ↥U', φ ⟨q.1, hU'_sub_U q.2⟩ ∈ B := fun q ↦ by
-    obtain ⟨u, huB, hux⟩ := q.2
-    exact (show (⟨q.1, hU'_sub_U q.2⟩ : ↥U) = u from Subtype.ext hux.symm) ▸ huB
-  have hψ₁_inv : ∀ v : ↥B, (φ.symm v.1).1 ∈ U' := fun v ↦
-    ⟨φ.symm v.1, by simp [Usub, v.2], rfl⟩
+  have hψ₁_mem : ∀ q : ↥U', φ ⟨q.val, hU'_sub_U q.property⟩ ∈ B := fun q ↦ by
+    obtain ⟨u, huB, hux⟩ := q.property
+    exact (show (⟨q.val, hU'_sub_U q.property⟩ : ↥U) = u from Subtype.ext hux.symm) ▸ huB
+  have hψ₁_inv : ∀ v : ↥B, (φ.symm v.val).val ∈ U' := fun v ↦
+    ⟨φ.symm v.val, by simp [Usub, v.property], rfl⟩
   let ψ₁ : ↥U' ≃ₜ ↥B :=
-    { toFun := fun q ↦ ⟨φ ⟨q.1, hU'_sub_U q.2⟩, hψ₁_mem q⟩
-      invFun := fun v ↦ ⟨(φ.symm v.1).1, hψ₁_inv v⟩
+    { toFun := fun q ↦ ⟨φ ⟨q.val, hU'_sub_U q.property⟩, hψ₁_mem q⟩
+      invFun := fun v ↦ ⟨(φ.symm v.val).val, hψ₁_inv v⟩
       left_inv := fun q ↦ Subtype.ext (by simp)
       right_inv := fun v ↦ Subtype.ext (by simp)
       continuous_toFun := (φ.continuous.comp
-        ((continuous_subtype_val (p := (· ∈ U'))).subtype_mk
-          fun q ↦ hU'_sub_U q.2)).subtype_mk hψ₁_mem
-      continuous_invFun := (continuous_subtype_val.comp
+        ((continuous_subtypeVal (p := (· ∈ U'))).subtype_mk
+          fun q ↦ hU'_sub_U q.property)).subtype_mk hψ₁_mem
+      continuous_invFun := (continuous_subtypeVal.comp
         (φ.symm.continuous.comp
-          (continuous_subtype_val (p := (· ∈ B))))).subtype_mk hψ₁_inv }
+          (continuous_subtypeVal (p := (· ∈ B))))).subtype_mk hψ₁_inv }
   let ψ : ↥U' ≃ₜ (Fin 2 → ℝ) := ψ₁.trans (openBoxHomeoPlane r hr)
   refine ⟨U', hU'_open, hpU', ψ, ?_, ?_, ?_⟩
   · ext i
     have hp0 : (φ ⟨p, hpU⟩) i = 0 := congrFun hφ0 i
     exact (openIntervalHomeoReal_eq_zero_iff hr _).mpr hp0
   · intro q
-    rw [h₁ q.1 (hU'_sub_W q.2), hM₁ ⟨q.1, hU'_sub_U q.2⟩]
-    exact (openIntervalHomeoReal_eq_zero_iff hr ⟨(φ ⟨q.1, hU'_sub_U q.2⟩) 1, _⟩).symm
+    rw [h₁ q.val (hU'_sub_W q.property), hM₁ ⟨q.val, hU'_sub_U q.property⟩]
+    exact (openIntervalHomeoReal_eq_zero_iff hr ⟨(φ ⟨q.val, hU'_sub_U q.property⟩) 1, _⟩).symm
   · intro q
-    rw [h₂ q.1 (hU'_sub_W q.2), hM₂ ⟨q.1, hU'_sub_U q.2⟩]
-    exact (openIntervalHomeoReal_eq_zero_iff hr ⟨(φ ⟨q.1, hU'_sub_U q.2⟩) 0, _⟩).symm
+    rw [h₂ q.val (hU'_sub_W q.property), hM₂ ⟨q.val, hU'_sub_U q.property⟩]
+    exact (openIntervalHomeoReal_eq_zero_iff hr ⟨(φ ⟨q.val, hU'_sub_U q.property⟩) 0, _⟩).symm
 
 end CrossesAtLocality
 
@@ -238,13 +243,13 @@ private lemma continuous_shearMap {δ : ℝ → ℝ} (hcont : Continuous δ)
   rw [Projectivization.isQuotientMap_mk'.continuous_iff]
   have hcomp : shearMap δ ∘ Projectivization.mk' ℝ =
       fun v : {v : Fin 3 → ℝ // v ≠ 0} ↦
-        Projectivization.mk ℝ (shearVec δ v.1) (shearVec_ne_zero δ v.2) := by
+        Projectivization.mk ℝ (shearVec δ v.val) (shearVec_ne_zero δ v.property) := by
     ext v
     rw [Function.comp_apply, Projectivization.mk'_eq_mk, shearMap_mk]
   rw [hcomp]
   exact Projectivization.continuous_mk
-    ((continuous_shearVec hcont hbdd).comp continuous_subtype_val)
-    (fun v ↦ shearVec_ne_zero δ v.2)
+    ((continuous_shearVec hcont hbdd).comp continuous_subtypeVal)
+    (fun v ↦ shearVec_ne_zero δ v.property)
 
 private noncomputable def shearHomeomorph {δ : ℝ → ℝ} (hcont : Continuous δ)
     (hbdd : ∃ B : ℝ, ∀ t : ℝ, |δ t| ≤ B) :
@@ -513,7 +518,7 @@ noncomputable def lineEquiv : Fin (n + 1) ≃ ↥W.arrangement :=
   Equiv.ofInjective W.lineOf W.lineOf_injective
 
 @[simp]
-lemma coe_lineEquiv (a : Fin (n + 1)) : (W.lineEquiv a).1 = W.lineOf a := by
+lemma coe_lineEquiv (a : Fin (n + 1)) : (W.lineEquiv a).val = W.lineOf a := by
   unfold lineEquiv; rfl
 
 private def openInf : Set (ℙ ℝ (Fin 3 → ℝ)) :=
@@ -539,14 +544,14 @@ private lemma mem_openInf_mk {v : Fin 3 → ℝ} (hv : v ≠ 0) :
 private lemma isOpen_openInf : IsOpen W.openInf := by
   rw [← Projectivization.isQuotientMap_mk'.isOpen_preimage]
   have hpre : Projectivization.mk' ℝ ⁻¹' W.openInf =
-      {v : {v : Fin 3 → ℝ // v ≠ 0} | ((W.numEvents : ℝ) + 1) * |v.1 2| < |v.1 0|} := by
+      {v : {v : Fin 3 → ℝ // v ≠ 0} | ((W.numEvents : ℝ) + 1) * |v.val 2| < |v.val 0|} := by
     ext v
-    rw [Set.mem_preimage, Projectivization.mk'_eq_mk, W.mem_openInf_mk v.2]
+    rw [Set.mem_preimage, Projectivization.mk'_eq_mk, W.mem_openInf_mk v.property]
     rfl
   rw [hpre]
   exact isOpen_lt
-    (continuous_const.mul (continuous_abs.comp ((continuous_apply 2).comp continuous_subtype_val)))
-    (continuous_abs.comp ((continuous_apply 0).comp continuous_subtype_val))
+    (continuous_const.mul (continuous_abs.comp ((continuous_apply 2).comp continuous_subtypeVal)))
+    (continuous_abs.comp ((continuous_apply 0).comp continuous_subtypeVal))
 
 private lemma infVertexPt_mem_openInf (s : ℤ) : infVertexPt s ∈ W.openInf := by
   rw [infVertexPt, W.mem_openInf_mk]; simp
@@ -578,13 +583,13 @@ private lemma isOpen_openEventStrip (t : Fin W.numEvents) : IsOpen (W.openEventS
   let U₂ := Projectivization.affineOpen (K := ℝ) (2 : Fin 3)
   have hU₂ : IsOpen U₂ := Projectivization.isOpen_affineOpen (K := ℝ) (2 : Fin 3)
   let S : Set ↥U₂ :=
-    {u : ↥U₂ | (t.val : ℝ) < Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.1 0 ∧
-      Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.1 0 < (t.val : ℝ) + 1}
+    {u : ↥U₂ | (t.val : ℝ) < Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.val 0 ∧
+      Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.val 0 < (t.val : ℝ) + 1}
   have hchart_cont : Continuous fun u : ↥U₂ ↦
-      Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.1 0 :=
+      Projectivization.affineChart (K := ℝ) (2 : Fin 3) u.val 0 :=
     (continuous_apply 0).comp
       ((Projectivization.continuousOn_affineChart (K := ℝ) (2 : Fin 3)).comp_continuous
-        continuous_subtype_val fun u ↦ u.2)
+        continuous_subtypeVal fun u ↦ u.property)
   have hS_open : IsOpen S :=
     (isOpen_lt continuous_const hchart_cont).inter (isOpen_lt hchart_cont continuous_const)
   have heq : W.openEventStrip t = Subtype.val '' S := by
@@ -593,7 +598,7 @@ private lemma isOpen_openEventStrip (t : Fin W.numEvents) : IsOpen (W.openEventS
     exact ⟨fun ⟨hq, h1, h2⟩ ↦ ⟨q, hq, ⟨h1, h2⟩, rfl⟩,
       fun ⟨_, hq, ⟨h1, h2⟩, hEq⟩ ↦ hEq ▸ ⟨hq, h1, h2⟩⟩
   rw [heq]
-  exact hU₂.isOpenMap_subtype_val S hS_open
+  exact hU₂.isOpenMap_subtypeVal S hS_open
 
 private lemma eventVertexPt_mem_openEventStrip (t : Fin W.numEvents) :
     W.eventVertexPt t ∈ W.openEventStrip t := by
@@ -766,7 +771,7 @@ for each realized asymptotic slope `s ∈ Set.range W.slope`. -/
 /-- Point in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ associated with a `VertexIndex` of `W`. -/
 noncomputable def vertexPt : W.VertexIndex → ℙ ℝ (Fin 3 → ℝ)
   | Sum.inl t => W.eventVertexPt t
-  | Sum.inr s => infVertexPt s.1
+  | Sum.inr s => infVertexPt s.val
 
 private lemma vertexPt_injective : Function.Injective W.vertexPt := by
   rintro (t₁ | s₁) (t₂ | s₂) h
@@ -896,15 +901,15 @@ noncomputable def vertexEquiv : W.VertexIndex ≃ ↥(vertices W.arrangement) :=
     (Set.equivOfEq W.vertices_arrangement_eq_range.symm)
 
 @[simp]
-lemma coe_vertexEquiv (v : W.VertexIndex) : (W.vertexEquiv v).1 = W.vertexPt v := by
+lemma coe_vertexEquiv (v : W.VertexIndex) : (W.vertexEquiv v).val = W.vertexPt v := by
   unfold vertexEquiv; rfl
 
 /-- Exact point-line incidence characterization between `W.vertexEquiv` and `W.lineEquiv`. -/
 theorem mem_vertexEquiv_iff (v : W.VertexIndex) (a : Fin (n + 1)) :
-    (W.vertexEquiv v).1 ∈ (W.lineEquiv a).1 ↔
+    (W.vertexEquiv v).val ∈ (W.lineEquiv a).val ↔
       match v with
       | Sum.inl t => ∃ i : Fin n, a = i.castSucc ∧ W.inEvent t i
-      | Sum.inr s => a = Fin.last n ∨ ∃ i : Fin n, a = i.castSucc ∧ W.slope i = s.1 := by
+      | Sum.inr s => a = Fin.last n ∨ ∃ i : Fin n, a = i.castSucc ∧ W.slope i = s.val := by
   rw [coe_vertexEquiv, coe_lineEquiv]
   rcases v with t | s
   · cases a using Fin.lastCases with
@@ -919,7 +924,7 @@ theorem mem_vertexEquiv_iff (v : W.VertexIndex) (a : Fin (n + 1)) :
   · cases a using Fin.lastCases with
     | last =>
       rw [vertexPt, lineOf_last]
-      exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ infVertexPt_mem_infinityLine s.1⟩
+      exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ infVertexPt_mem_infinityLine s.val⟩
     | cast i =>
       rw [vertexPt, lineOf_castSucc, W.infVertexPt_mem_wireLine_iff]
       refine ⟨fun h ↦ Or.inr ⟨i, rfl, h⟩, ?_⟩

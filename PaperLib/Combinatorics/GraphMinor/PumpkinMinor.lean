@@ -282,10 +282,10 @@ theorem IsVertexPumpkinModel.connected_union {G : SimpleGraph V} {r : ℕ} {A B 
   obtain ⟨u₀, hu₀, v₀, hv₀, hadj⟩ := h.exists_adj_cross hr
   have hbr : (G.induce (A ∪ B)).Reachable ⟨u₀, Or.inl hu₀⟩ ⟨v₀, Or.inr hv₀⟩ := Adj.reachable hadj
   have to_u₀ : ∀ x : (A ∪ B : Set V), (G.induce (A ∪ B)).Reachable ⟨u₀, Or.inl hu₀⟩ x := fun x ↦
-    x.2.elim
-      (fun hxA ↦ (h.connected_left.preconnected ⟨u₀, hu₀⟩ ⟨x.1, hxA⟩).map
+    x.property.elim
+      (fun hxA ↦ (h.connected_left.preconnected ⟨u₀, hu₀⟩ ⟨x.val, hxA⟩).map
         (G.induceHomOfLE Set.subset_union_left).toHom)
-      (fun hxB ↦ hbr.trans ((h.connected_right.preconnected ⟨v₀, hv₀⟩ ⟨x.1, hxB⟩).map
+      (fun hxB ↦ hbr.trans ((h.connected_right.preconnected ⟨v₀, hv₀⟩ ⟨x.val, hxB⟩).map
         (G.induceHomOfLE Set.subset_union_right).toHom))
   exact (connected_iff _).mpr ⟨fun a b ↦ (to_u₀ a).symm.trans (to_u₀ b), ⟨⟨u₀, Or.inl hu₀⟩⟩⟩
 
@@ -316,7 +316,7 @@ theorem IsVertexPumpkinModel.map_induce {G : SimpleGraph V} {S : Set V} {r : ℕ
       G.crossEdges (Subtype.val '' A) (Subtype.val '' B) := by
     ext e; constructor
     · rintro ⟨_, ⟨heE, u, hu, v, hv, rfl⟩, rfl⟩
-      exact ⟨heE, u.1, ⟨u, hu, rfl⟩, v.1, ⟨v, hv, rfl⟩, rfl⟩
+      exact ⟨heE, u.val, ⟨u, hu, rfl⟩, v.val, ⟨v, hv, rfl⟩, rfl⟩
     · rintro ⟨heE, _, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩
       exact ⟨s(u, v), ⟨heE, u, hu, v, hv, rfl⟩, rfl⟩
   refine ⟨h.nonempty_left.image _, h.nonempty_right.image _,
@@ -332,8 +332,8 @@ theorem IsVertexPumpkinModel.comap_induce {G : SimpleGraph V} {S : Set V} {r : �
   have dropC : ∀ {C : Set V}, C ⊆ S → (G.induce C).Connected →
       ((G.induce S).induce (Subtype.val ⁻¹' C)).Connected := fun {C} hCS hC ↦ by
     let φ : (G.induce S).induce (Subtype.val ⁻¹' C) ≃g G.induce C :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, hCS y.2⟩, y.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, hCS y.property⟩, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -344,7 +344,7 @@ theorem IsVertexPumpkinModel.comap_induce {G : SimpleGraph V} {S : Set V} {r : �
   have heq : Sym2.map (Subtype.val : S → V) ''
       (G.induce S).crossEdges (Subtype.val ⁻¹' A) (Subtype.val ⁻¹' B) = G.crossEdges A B := by
     ext e; constructor
-    · rintro ⟨_, ⟨heE, u, hu, v, hv, rfl⟩, rfl⟩; exact ⟨heE, u.1, hu, v.1, hv, rfl⟩
+    · rintro ⟨_, ⟨heE, u, hu, v, hv, rfl⟩, rfl⟩; exact ⟨heE, u.val, hu, v.val, hv, rfl⟩
     · rintro ⟨heE, u, hu, v, hv, rfl⟩
       exact ⟨s(⟨u, hAS hu⟩, ⟨v, hBS hv⟩), ⟨heE, ⟨u, hAS hu⟩, hu, ⟨v, hBS hv⟩, hv, rfl⟩, rfl⟩
   rw [← (Sym2.map.injective Subtype.val_injective).injOn.encard_image, heq]
@@ -441,7 +441,7 @@ lemma isEdgePumpkinModel_iff {G : SimpleGraph V} {r : ℕ} {M : G.Subgraph} :
 def subgraphInduceIsoSpanningCoe {G : SimpleGraph V} (M : G.Subgraph) (S : Set V) :
     (M.induce S).coe ≃g M.spanningCoe.induce S where
   toEquiv := Equiv.refl S
-  map_rel_iff' := @fun x y ↦ ⟨fun h ↦ ⟨x.2, y.2, h⟩, fun h ↦ h.2.2⟩
+  map_rel_iff' := @fun x y ↦ ⟨fun h ↦ ⟨x.property, y.property, h⟩, fun h ↦ h.2.2⟩
 
 /-- `(M.induce S).Connected` is equivalent to `(M.spanningCoe.induce S).Connected`. -/
 theorem subgraph_induce_connected_iff_spanningCoe {G : SimpleGraph V} (M : G.Subgraph) (S : Set V) :
@@ -481,7 +481,8 @@ theorem IsVertexPumpkinModel.isEdgePumpkinModel_induce_union {G : SimpleGraph V}
   have liftC : ∀ {C : Set V}, C ⊆ A ∪ B → (G.induce C).Connected → (M.induce C).Connected :=
     fun {C} hsub hC ↦
       let ι : G.induce C →g (M.induce C).coe :=
-        { toFun := id, map_rel' := @fun x y hadj ↦ ⟨x.2, y.2, hsub x.2, hsub y.2, hadj⟩ }
+        { toFun := id, map_rel' :=
+          @fun x y hadj ↦ ⟨x.property, y.property, hsub x.property, hsub y.property, hadj⟩ }
       Subgraph.connected_iff'.mpr <|
         (connected_iff _).mpr ⟨fun a b ↦ (hC.preconnected a b).map ι, hC.nonempty⟩
   refine ⟨A, B, rfl, h.nonempty_left, h.nonempty_right, h.disjoint,
@@ -520,16 +521,16 @@ theorem IsEdgePumpkinModel.connected {G : SimpleGraph V} {r : ℕ} {M : G.Subgra
   have hsubA : A ⊆ M.verts := hv ▸ Set.subset_union_left
   have hsubB : B ⊆ M.verts := hv ▸ Set.subset_union_right
   let ιA : (M.induce A).coe →g M.coe :=
-    { toFun := fun z ↦ ⟨z.1, hsubA z.2⟩, map_rel' := fun hadj ↦ hadj.2.2 }
+    { toFun := fun z ↦ ⟨z.val, hsubA z.property⟩, map_rel' := fun hadj ↦ hadj.2.2 }
   let ιB : (M.induce B).coe →g M.coe :=
-    { toFun := fun z ↦ ⟨z.1, hsubB z.2⟩, map_rel' := fun hadj ↦ hadj.2.2 }
+    { toFun := fun z ↦ ⟨z.val, hsubB z.property⟩, map_rel' := fun hadj ↦ hadj.2.2 }
   have hbr : M.coe.Reachable ⟨u, hsubA huA⟩ ⟨v, hsubB hvB⟩ :=
     Adj.reachable (Subgraph.mem_edgeSet.mp hMe)
   have to_u : ∀ x : M.verts, M.coe.Reachable ⟨u, hsubA huA⟩ x := fun x ↦ by
-    have hx : x.1 ∈ A ∪ B := hv.symm ▸ x.2
+    have hx : x.val ∈ A ∪ B := hv.symm ▸ x.property
     rcases hx with hxA | hxB
-    · exact (hcA.coe.preconnected ⟨u, huA⟩ ⟨x.1, hxA⟩).map ιA
-    · exact hbr.trans ((hcB.coe.preconnected ⟨v, hvB⟩ ⟨x.1, hxB⟩).map ιB)
+    · exact (hcA.coe.preconnected ⟨u, huA⟩ ⟨x.val, hxA⟩).map ιA
+    · exact hbr.trans ((hcB.coe.preconnected ⟨v, hvB⟩ ⟨x.val, hxB⟩).map ιB)
   exact Subgraph.connected_iff'.mpr <|
     (connected_iff _).mpr ⟨fun a b ↦ (to_u a).symm.trans (to_u b), ⟨⟨u, hsubA huA⟩⟩⟩
 
@@ -547,7 +548,7 @@ theorem IsEdgePumpkinModel.exists_mem_edgeSet_incident {G : SimpleGraph V} {r : 
   obtain ⟨w, hw, hwv⟩ := hother
   obtain ⟨p⟩ := hconn.coe.preconnected ⟨v, hv⟩ ⟨w, hw⟩
   have hnil : ¬ p.Nil := Walk.not_nil_of_ne fun heq ↦ hwv (congrArg Subtype.val heq).symm
-  exact ⟨s(v, p.snd.1), Subgraph.mem_edgeSet.mpr (p.adj_snd hnil), Sym2.mem_mk_left _ _⟩
+  exact ⟨s(v, p.snd.val), Subgraph.mem_edgeSet.mpr (p.adj_snd hnil), Sym2.mem_mk_left _ _⟩
 
 /-- For `1 ≤ r`, every edge $\theta_r$-model has a nonempty edge set. -/
 theorem IsEdgePumpkinModel.nonempty_edgeSet {G : SimpleGraph V} {r : ℕ} {M : G.Subgraph}
@@ -568,9 +569,9 @@ theorem IsEdgePumpkinModel.map_induce {G : SimpleGraph V} {S : Set V} {r : ℕ}
   have liftC : ∀ C : Set S, (M.induce C).Connected →
       ((M.map f).induce (Subtype.val '' C)).Connected := fun C hC ↦ by
     let φ : (M.induce C).coe →g ((M.map f).induce (Subtype.val '' C)).coe :=
-      { toFun := fun x ↦ ⟨x.1.1, x.1, x.2, rfl⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val, x.property, rfl⟩
         map_rel' := @fun x y hadj ↦
-          ⟨⟨x.1, x.2, rfl⟩, ⟨y.1, y.2, rfl⟩, x.1, y.1, hadj.2.2, rfl, rfl⟩ }
+          ⟨⟨x.val, x.property, rfl⟩, ⟨y.val, y.property, rfl⟩, x.val, y.val, hadj.2.2, rfl, rfl⟩ }
     have hsurj : Function.Surjective φ := fun ⟨_, u, huC, rfl⟩ ↦ ⟨⟨u, huC⟩, rfl⟩
     obtain ⟨x₀⟩ := hC.coe.nonempty
     exact Subgraph.connected_iff'.mpr <| (connected_iff _).mpr
@@ -587,7 +588,7 @@ theorem IsEdgePumpkinModel.map_induce {G : SimpleGraph V} {S : Set V} {r : ℕ}
     ext e; constructor
     · rintro ⟨_, ⟨heM, heE, a, ha, b, hb, rfl⟩, rfl⟩
       exact ⟨(Subgraph.edgeSet_map _ _).symm ▸ ⟨s(a, b), heM, rfl⟩, heE,
-        a.1, ⟨a, ha, rfl⟩, b.1, ⟨b, hb, rfl⟩, rfl⟩
+        a.val, ⟨a, ha, rfl⟩, b.val, ⟨b, hb, rfl⟩, rfl⟩
     · rintro ⟨heM, heE, _, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
       rw [Subgraph.edgeSet_map] at heM
       obtain ⟨e', he'M, he'eq⟩ := heM
@@ -608,8 +609,8 @@ theorem IsEdgePumpkinModel.comap_induce {G : SimpleGraph V} {S : Set V} {r : ℕ
   have dropC : ∀ {C : Set V}, C ⊆ S → (M.induce C).Connected →
       ((M.comap f).induce (Subtype.val ⁻¹' C)).Connected := fun {C} hCS hC ↦ by
     let φ : (M.induce C).coe →g ((M.comap f).induce (Subtype.val ⁻¹' C)).coe :=
-      { toFun := fun x ↦ ⟨⟨x.1, hCS x.2⟩, x.2⟩
-        map_rel' := @fun x y hadj ↦ ⟨x.2, y.2, M.adj_sub hadj.2.2, hadj.2.2⟩ }
+      { toFun := fun x ↦ ⟨⟨x.val, hCS x.property⟩, x.property⟩
+        map_rel' := @fun x y hadj ↦ ⟨x.property, y.property, M.adj_sub hadj.2.2, hadj.2.2⟩ }
     have hsurj : Function.Surjective φ := fun ⟨⟨u, _⟩, huC⟩ ↦ ⟨⟨u, huC⟩, rfl⟩
     obtain ⟨x₀⟩ := hC.coe.nonempty
     exact Subgraph.connected_iff'.mpr <| (connected_iff _).mpr
@@ -625,7 +626,8 @@ theorem IsEdgePumpkinModel.comap_induce {G : SimpleGraph V} {S : Set V} {r : ℕ
       M.edgeSet ∩ G.crossEdges A B := by
     ext e; constructor
     · rintro ⟨_, ⟨heM, heE, a, ha, b, hb, rfl⟩, rfl⟩
-      exact ⟨Subgraph.mem_edgeSet.mpr (Subgraph.mem_edgeSet.mp heM).2, heE, a.1, ha, b.1, hb, rfl⟩
+      exact ⟨Subgraph.mem_edgeSet.mpr (Subgraph.mem_edgeSet.mp heM).2, heE, a.val, ha, b.val, hb,
+        rfl⟩
     · rintro ⟨heM, heE, a, ha, b, hb, rfl⟩
       exact ⟨s(⟨a, hAS ha⟩, ⟨b, hBS hb⟩),
         ⟨⟨G.mem_edgeSet.mp heE, Subgraph.mem_edgeSet.mp heM⟩, heE,
@@ -696,7 +698,7 @@ theorem isEdgePumpkinModel_starSubtreeModel {G : SimpleGraph V} {v : V} {T : G.S
     G.IsEdgePumpkinModel r (G.starSubtreeModel v T M) := by
   let S := G.starSubtreeModel v T M
   let ι : T.coe →g (S.induce T.verts).coe :=
-    { toFun := id, map_rel' := @fun x y h ↦ ⟨x.2, y.2, Or.inl h⟩ }
+    { toFun := id, map_rel' := @fun x y h ↦ ⟨x.property, y.property, Or.inl h⟩ }
   have hTne : T.verts.Nonempty := let ⟨⟨x, hx⟩⟩ := hT.coe.nonempty; ⟨x, hx⟩
   have hconnB : (S.induce T.verts).Connected := Subgraph.connected_iff'.mpr <|
     (connected_iff _).mpr ⟨fun a b ↦ (hT.coe.preconnected a b).map ι, hT.coe.nonempty⟩

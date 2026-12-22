@@ -301,7 +301,7 @@ noncomputable def Subgroup.mulEquivProdOfNormalIsComplement {G : Type*} [Group G
        map_one' := mul_one 1
        map_mul' := fun x y ↦ by
          have hcomm := Subgroup.commute_of_normal_of_disjoint A B inferInstance inferInstance
-           hcompl.disjoint (y.1 : G) (x.2 : G) y.1.2 x.2.2
+           hcompl.disjoint (y.1 : G) (x.2 : G) y.1.property x.2.property
          rw [Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul, Subgroup.coe_mul, mul_assoc,
            ← mul_assoc (y.1 : G), hcomm.eq, mul_assoc, mul_assoc] } : A × B →* G)
     hcompl
@@ -640,28 +640,29 @@ theorem IsPGroup.normalizedElementOrderSum_le_one {P : Type*} [Group P] [Finite 
 /-- Canonical direct-product isomorphism between a chosen family of Sylow subgroups of a finite
 nilpotent group $G$ and $G$. -/
 noncomputable def Group.IsNilpotent.sylowChoiceDirectProductEquiv {G : Type*} [Group G]
-    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.1 G) :
+    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.val G) :
     (∀ p : (Nat.card G).primeFactors, (P p : Subgroup G)) ≃* G :=
-  let _ (p : (Nat.card G).primeFactors) : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
-  let _ (p : (Nat.card G).primeFactors) : Unique (Sylow p.1 G) :=
+  let _ (p : (Nat.card G).primeFactors) : Fact p.val.Prime :=
+      ⟨Nat.prime_of_mem_primeFactors p.property⟩
+  let _ (p : (Nat.card G).primeFactors) : Unique (Sylow p.val G) :=
     Sylow.unique_of_normal (P p) inferInstance
   (MulEquiv.piCongrRight fun p ↦
     (MulEquiv.subgroupCongr
-      (congrArg (fun Q : Sylow p.1 G ↦ (Q : Subgroup G)) (Unique.eq_default (P p)))).trans
-      (MulEquiv.piUnique (fun Q : Sylow p.1 G ↦ (Q : Subgroup G))).symm).trans
+      (congrArg (fun Q : Sylow p.val G ↦ (Q : Subgroup G)) (Unique.eq_default (P p)))).trans
+      (MulEquiv.piUnique (fun Q : Sylow p.val G ↦ (Q : Subgroup G))).symm).trans
     (Sylow.directProductOfNormal fun _ ↦ inferInstance)
 
 /-- For every finite nilpotent group $G$ and Sylow choice $P$,
 $\psi'(G) = \prod_{p \mid |G|} \psi'(P_p)$. -/
 theorem Group.IsNilpotent.normalizedElementOrderSum_eq_prod_sylow {G : Type*} [Group G]
-    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.1 G) :
+    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.val G) :
     Group.normalizedElementOrderSum G =
       ∏ p : (Nat.card G).primeFactors, Group.normalizedElementOrderSum (P p : Subgroup G) := by
   rw [← Group.normalizedElementOrderSum_congr (Group.IsNilpotent.sylowChoiceDirectProductEquiv P)]
   refine Group.normalizedElementOrderSum_pi_of_pairwise_coprime fun p q hpq ↦ ?_
-  have : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
-  have : Fact q.1.Prime := ⟨Nat.prime_of_mem_primeFactors q.2⟩
-  exact IsPGroup.coprime_card_of_ne p.1 q.1 (fun h ↦ hpq (Subtype.ext h)) _ _
+  have : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
+  have : Fact q.val.Prime := ⟨Nat.prime_of_mem_primeFactors q.property⟩
+  exact IsPGroup.coprime_card_of_ne p.val q.val (fun h ↦ hpq (Subtype.ext h)) _ _
     (P p).isPGroup (P q).isPGroup
 
 /-- For finite nilpotent $G$ and Sylow $p$-subgroup $P \le G$, $\psi'(G) \le \psi'(P)$. -/
@@ -669,12 +670,13 @@ theorem Group.IsNilpotent.normalizedElementOrderSum_le_sylow {G : Type*} [Group 
     [Finite G] [Group.IsNilpotent G] {p : ℕ} [Fact p.Prime] (P : Sylow p G) :
     Group.normalizedElementOrderSum G ≤ Group.normalizedElementOrderSum P := by
   classical
-  let Q : (q : (Nat.card G).primeFactors) → Sylow q.1 G := fun q ↦ by
-    have : Fact q.1.Prime := ⟨Nat.prime_of_mem_primeFactors q.2⟩; exact default
+  let Q : (q : (Nat.card G).primeFactors) → Sylow q.val G := fun q ↦ by
+    have : Fact q.val.Prime := ⟨Nat.prime_of_mem_primeFactors q.property⟩; exact default
   have hprod_le_one : ∀ s : Finset (Nat.card G).primeFactors,
       ∏ r ∈ s, Group.normalizedElementOrderSum (Q r : Subgroup G) ≤ 1 := fun s ↦
     Finset.prod_le_one₀ (fun r _ ↦ (Group.normalizedElementOrderSum_pos _).le) fun r _ ↦
-      IsPGroup.normalizedElementOrderSum_le_one (Nat.prime_of_mem_primeFactors r.2) (Q r).isPGroup
+      IsPGroup.normalizedElementOrderSum_le_one (Nat.prime_of_mem_primeFactors r.property)
+          (Q r).isPGroup
   by_cases hp : p ∈ (Nat.card G).primeFactors
   · let p₀ : (Nat.card G).primeFactors := ⟨p, hp⟩
     rw [Group.IsNilpotent.normalizedElementOrderSum_eq_prod_sylow Q,
@@ -740,7 +742,7 @@ theorem Monoid.seven_mul_elementOrderSum_subgroup_le_of_isCyclic_odd_card {H : T
   have hb_lt_a : b < a := by
     have hfac_mul : n.factorization p = m.factorization p + (n / m).factorization p := by
       conv_lhs => rw [← Nat.mul_div_cancel' hK_dvd]
-      rw [Nat.factorization_mul hm_ne (by omega : n / m ≠ 0), Finsupp.add_apply]
+      rw [Nat.factorization_mul hm_ne (by omega : n / m ≠ 0), add_apply]
     have hq_fac : 0 < (n / m).factorization p := hp.factorization_pos_of_dvd (by omega) hp_dvd_q
     omega
   have hpa_dvd : p ^ a ∣ n := Nat.ordProj_dvd n p; have hpb_dvd : p ^ b ∣ m := Nat.ordProj_dvd m p

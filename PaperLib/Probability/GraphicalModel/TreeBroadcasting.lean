@@ -19,6 +19,8 @@ Bayes optimality, and leaf spin-sum moments on finite regular trees indexed by `
   Ann. Probab. **32** (2004), no. 3B, 2630–2649.
 - E. Mossel, J. Neeman, A. Sly, *Belief propagation, robust reconstruction and optimal recovery
   of block models*, Ann. Appl. Probab. **26** (2016), no. 4, 2211–2256.
+* Samuel B. Hopkins, Anqi Li, *Adversarially-Robust Inference on Trees via Belief Propagation*,
+  arXiv:2404.00768 (2024) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 namespace ProbabilityTheory
@@ -183,8 +185,8 @@ theorem one_sub_edgeKeepProb_coe (ε : ℝ) : 1 - (edgeKeepProb ε : ℝ) = (edg
 /-- Binary PMF on `Bool` with clamped spin bias $b \in \mathbb{R}$. -/
 noncomputable def biasPMF (b : ℝ) : PMF Bool := PMF.ofFintype (fun c ↦
   if c then ENNReal.ofReal (edgeKeepProb b : ℝ) else ENNReal.ofReal (1 - (edgeKeepProb b : ℝ)))
-  (by rw [Fintype.sum_bool]; simp [← ENNReal.ofReal_add (edgeKeepProb b).2.1 (sub_nonneg.mpr
-    (edgeKeepProb b).2.2)])
+  (by rw [Fintype.sum_bool]; simp [← ENNReal.ofReal_add (edgeKeepProb b).property.1 (sub_nonneg.mpr
+    (edgeKeepProb b).property.2)])
 @[simp, grind =] theorem biasPMF_apply_true (b : ℝ) :
     biasPMF b true = ENNReal.ofReal (edgeKeepProb b : ℝ) := rfl
 @[simp, grind =] theorem biasPMF_apply_false (b : ℝ) :
@@ -261,8 +263,8 @@ theorem map_not_edgeStepPMF (ε : ℝ) (b : Bool) :
 theorem bind_biasPMF_zero_edgeStepPMF (ε : ℝ) : (biasPMF 0).bind (edgeStepPMF ε) = biasPMF 0 := by
   ext c; rw [PMF.bind_apply, tsum_fintype, Fintype.sum_bool, biasPMF_zero_apply true,
     biasPMF_zero_apply false, biasPMF_zero_apply c, ← mul_add]; cases c <;> simp [edgeStepPMF_def,
-    ← one_sub_edgeKeepProb_coe ε, ← ENNReal.ofReal_add, (edgeKeepProb ε).2.1,
-    sub_nonneg.mpr (edgeKeepProb ε).2.2]
+    ← one_sub_edgeKeepProb_coe ε, ← ENNReal.ofReal_add, (edgeKeepProb ε).property.1,
+    sub_nonneg.mpr (edgeKeepProb ε).property.2]
 section BroadcastFamily
 variable (ι : Type*) [Fintype ι]
 /-- Conditional tree broadcast law on `TreeNode ι t → Bool` given root spin $b$. -/

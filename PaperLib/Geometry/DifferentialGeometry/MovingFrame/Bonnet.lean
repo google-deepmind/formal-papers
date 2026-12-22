@@ -49,6 +49,12 @@ uniqueness theorem for `C¹` coframes and connection one-forms in `ℝ³`:
   `MovingFrame.exists_pseudospherical_surface_beltrami`,
   `MovingFrame.not_isSurfaceFrameFormsOn_beltrami_zero_secondFund`,
   `MovingFrame.not_exists_realizesSurfaceFrameOn_beltrami_zero_secondFund`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -222,7 +228,7 @@ theorem contDiffOn_two_frame_of_realizes {W : Set (ℝ × ℝ)} (hW : IsOpen W)
   let toCLM : Λ¹ →L[ℝ] ((ℝ × ℝ) →L[ℝ] ℝ) :=
     (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := ℝ × ℝ) (F := ℝ)
       (0 : Fin 1)).symm.toContinuousLinearEquiv
-  let smulL := ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℝ³
+  let smulL := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℝ³
   have hclm_smul {α : Ω¹} {f : ℝ × ℝ → ℝ³}
       (hα : ContDiffOn ℝ 1 α W) (hf : ContDiffOn ℝ 1 f W) :
       ContDiffOn ℝ 1 (fun q ↦ (toCLM (α q)).smulRight (f q)) W :=
@@ -325,10 +331,10 @@ private lemma mixed_fderiv_vector_expansion {W : Set (ℝ × ℝ)} (hW : IsOpen 
     hfr.inner_t_n, hfr.inner_n_t, hfr.inner_t_b, hfr.inner_b_t, hfr.inner_n_b, hfr.inner_b_n]
     at hc1 hc2 hc3
   refine ⟨?_, ?_, ?_⟩ <;>
-    rw [planeTwoForm_ext_iff, ContinuousAlternatingMap.add_apply,
+    rw [planeTwoForm_ext_iff, _root_.add_apply,
       ContinuousAlternatingMap.wedge_apply_one_one,
       ContinuousAlternatingMap.wedge_apply_one_one] <;>
-    (conv_rhs => simp only [ContinuousAlternatingMap.neg_apply, h10, h01])
+    (conv_rhs => simp only [_root_.neg_apply, h10, h01])
   · linear_combination hc1
   · linear_combination hc2
   · linear_combination hc3
@@ -492,22 +498,22 @@ theorem connMatrix_compatibility_of_isSurfaceFrameFormsOn {U : Set (ℝ × ℝ)}
       deriv (fun t ↦ coeffDx ω₁₂ (p.1, t)) p.2 =
       -(coeffDx ω₁₃ p * coeffDy ω₂₃ p - coeffDy ω₁₃ p * coeffDx ω₂₃ p) := by
     have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hg12
-    rwa [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd12, ContinuousAlternatingMap.smul_apply,
+    rwa [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd12, _root_.smul_apply,
       wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one,
-      ContinuousAlternatingMap.neg_apply, wedge_apply_std_basis] at h
+      _root_.neg_apply, wedge_apply_std_basis] at h
   have he13 : deriv (fun x ↦ coeffDy ω₁₃ (x, p.2)) p.1 -
       deriv (fun t ↦ coeffDx ω₁₃ (p.1, t)) p.2 =
       coeffDx ω₁₂ p * coeffDy ω₂₃ p - coeffDy ω₁₂ p * coeffDx ω₂₃ p := by
     have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hc13
-    rwa [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd13, ContinuousAlternatingMap.smul_apply,
+    rwa [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd13, _root_.smul_apply,
       wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one, wedge_apply_std_basis] at h
   have he23 : deriv (fun x ↦ coeffDy ω₂₃ (x, p.2)) p.1 -
       deriv (fun t ↦ coeffDx ω₂₃ (p.1, t)) p.2 =
       -(coeffDx ω₁₂ p) * coeffDy ω₁₃ p + coeffDy ω₁₂ p * coeffDx ω₁₃ p := by
     have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hc23
-    rw [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd23, ContinuousAlternatingMap.smul_apply,
+    rw [extDeriv_eq_smul_realPlaneDx_wedge_realPlaneDy hd23, _root_.smul_apply,
       wedge_realPlaneDx_realPlaneDy_std, smul_eq_mul, mul_one,
-      wedge_neg_left, ContinuousAlternatingMap.neg_apply, wedge_apply_std_basis] at h; linarith
+      wedge_neg_left, _root_.neg_apply, wedge_apply_std_basis] at h; linarith
   ext i j
   change (deriv (fun x ↦ connMatrixDy ω₁₂ ω₁₃ ω₂₃ (x, p.2)) p.1) i j -
       (deriv (fun t ↦ connMatrixDx ω₁₂ ω₁₃ ω₂₃ (p.1, t)) p.2) i j = _
@@ -860,8 +866,8 @@ theorem exists_realizesSurfaceFrameOn_of_isSurfaceFrameFormsOn
     refine ⟨fun q hq ↦ ((rowCLM i).hasFDerivAt.comp q (hF_fderiv q hq)).differentiableAt
       |>.differentiableWithinAt, by simp, ?_⟩
     rw [contDiffOn_zero]
-    let L1 := ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.fst ℝ ℝ ℝ)
-    let L2 := ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.snd ℝ ℝ ℝ)
+    let L1 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.fst ℝ ℝ ℝ)
+    let L2 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.snd ℝ ℝ ℝ)
     have hA_cont := (contDiffOn_connMatrixDx hω₁₂ hω₁₃ hω₂₃).continuousOn.mono hW_U
     have hB_cont := (contDiffOn_connMatrixDy hω₁₂ hω₁₃ hω₂₃).continuousOn.mono hW_U
     refine ((L1.continuous.comp_continuousOn
@@ -942,7 +948,7 @@ theorem exists_realizesSurfaceFrameOn_of_isSurfaceFrameFormsOn
         -(coeffDx ω₂ q * coeffDy ω₁₂ q - coeffDy ω₂ q * coeffDx ω₁₂ q) := by
       have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hs1
       rwa [TauCeti.extDeriv_apply_pair_of_differentiableAt hdω₁ (1, 0) (0, 1),
-        wedge_neg_right, ContinuousAlternatingMap.neg_apply, wedge_apply_std_basis] at h
+        wedge_neg_right, _root_.neg_apply, wedge_apply_std_basis] at h
     have hc_e2 : fderiv ℝ (coeffDy ω₂) q (1, 0) - fderiv ℝ (coeffDx ω₂) q (0, 1) =
         coeffDx ω₁ q * coeffDy ω₁₂ q - coeffDy ω₁ q * coeffDx ω₁₂ q := by
       have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hs2
@@ -951,7 +957,7 @@ theorem exists_realizesSurfaceFrameOn_of_isSurfaceFrameFormsOn
     have hc_e3 : (coeffDx ω₁ q * coeffDy ω₁₃ q - coeffDy ω₁ q * coeffDx ω₁₃ q) +
         (coeffDx ω₂ q * coeffDy ω₂₃ q - coeffDy ω₂ q * coeffDx ω₂₃ q) = 0 := by
       have h := congrArg (fun η : Λ² ↦ η ![(1, 0), (0, 1)]) hs3
-      rwa [ContinuousAlternatingMap.add_apply, wedge_apply_std_basis, wedge_apply_std_basis] at h
+      rwa [_root_.add_apply, wedge_apply_std_basis, wedge_apply_std_basis] at h
     ext k; simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, ← coeffDx_def, ← coeffDy_def]
     have hk1 := congrArg (fun c : ℝ ↦ c * (e₁ q).ofLp k) hc_e1
     have hk2 := congrArg (fun c : ℝ ↦ c * (e₂ q).ofLp k) hc_e2
@@ -1008,8 +1014,8 @@ theorem exists_realizesSurfaceFrameOn_of_isSurfaceFrameFormsOn
     rw [show (2 : WithTop ℕ∞) = (1 : WithTop ℕ∞) + 1 from rfl,
       contDiffOn_succ_iff_fderiv_of_isOpen hW_open]
     refine ⟨fun q hq ↦ (hσ_fderiv q hq).differentiableAt.differentiableWithinAt, by simp, ?_⟩
-    let L1 := ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.fst ℝ ℝ ℝ)
-    let L2 := ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.snd ℝ ℝ ℝ)
+    let L1 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.fst ℝ ℝ ℝ)
+    let L2 := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) ℝ³ (ContinuousLinearMap.snd ℝ ℝ ℝ)
     exact ((L1.contDiff.comp_contDiffOn hPσ_c1).add
       (L2.contDiff.comp_contDiffOn hQσ_c1)).congr fun q hq ↦
         ContinuousLinearMap.ext fun v ↦ by rw [(hσ_fderiv q hq).fderiv]; rfl
@@ -1353,7 +1359,8 @@ theorem isPseudosphericalTriadOn_beltrami :
       (differentiableAt_const (0 : ℝ)) hQ]; simp
   refine ⟨by rw [hd1, wedge_eq_smul_realPlaneDx_wedge_realPlaneDy beltramiOmega12 beltramiOmega2 p]
              simp [beltramiOmega12, beltramiOmega2, sq],
-    by rw [hd2, show beltramiOmega12 = beltramiOmega1 from rfl, wedge_self_one],
+    by rw [hd2, show beltramiOmega12 = beltramiOmega1 from rfl,
+         ContinuousAlternatingMap.wedge_self_of_odd (by decide)],
     by rw [show beltramiOmega12 = beltramiOmega1 from rfl, hd1,
          wedge_eq_smul_realPlaneDx_wedge_realPlaneDy beltramiOmega1 beltramiOmega2 p]
        simp [beltramiOmega1, beltramiOmega2, sq]⟩
@@ -1438,7 +1445,7 @@ theorem not_isSurfaceFrameFormsOn_beltrami_zero_secondFund :
   have hd12 : extDeriv beltramiOmega12 (0, 2) =
       ((2 : ℝ)⁻¹ ^ 2) • ((Prod.realPlaneDx (0, 2)).wedge (Prod.realPlaneDy (0, 2))) :=
     extDeriv_inv_snd_dx (by norm_num)
-  rw [hd12, Pi.zero_apply, wedge_zero_left, neg_zero,
+  rw [hd12, Pi.zero_apply, ContinuousAlternatingMap.wedge_zero_left, neg_zero,
     smul_wedge_realPlaneDx_realPlaneDy_eq_zero_iff] at hgauss; norm_num at hgauss
 
 /-- **Local non-realizability of the Gauss-obstructed quintuple.** Around every point
@@ -1455,7 +1462,8 @@ theorem not_exists_realizesSurfaceFrameOn_beltrami_zero_secondFund
     (contDiffOn_beltrami_forms.2.2.1.mono inter_subset_right)
     contDiffOn_const contDiffOn_const p₀ ⟨hpW, hp₀⟩).2.2.2.1
   have ht : p₀.2 ≠ 0 := by have h1 : 1 < p₀.2 := hp₀; linarith
-  rw [beltramiOmega12, extDeriv_inv_snd_dx ht, Pi.zero_apply, wedge_zero_left, neg_zero,
+  rw [beltramiOmega12, extDeriv_inv_snd_dx ht, Pi.zero_apply,
+    ContinuousAlternatingMap.wedge_zero_left, neg_zero,
     smul_wedge_realPlaneDx_realPlaneDy_eq_zero_iff] at hgauss
   exact pow_ne_zero 2 (inv_ne_zero ht) hgauss
 

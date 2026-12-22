@@ -31,6 +31,12 @@ in arithmetic progressions.
   for $X \ge 3$.
 - `Nat.card_primesMod_le_mul_div_totient_log`: explicit Brun--Titchmarsh upper bound
   $\pi(X; d, a) \le 18 X / (\varphi(d) \log X)$ for $X \ge 3$ and $d^2 \le X$.
+
+## References
+
+* Alex Kontorovich, Xin Zhang, *On the Local-Global Conjecture for Combinatorial Period Lengths
+  of Closed Billiards on the Regular Pentagon*, arXiv:2409.10682 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -230,7 +236,7 @@ theorem sum_Icc_div_le_prod_inv_sub {f : ℕ → ℝ} (hf1 : f 1 = 1)
   have hsum_img :
       (∑ n ∈ Icc 1 N, ∏ p ∈ P, (f p / (p : ℝ)) ^ (n.factorization p)) =
         ∑ e ∈ (Icc 1 N).image emb,
-          ∏ p ∈ P.attach, (f p.1 / (p.1 : ℝ)) ^ (e p.1 p.2) := by
+          ∏ p ∈ P.attach, (f p.val / (p.val : ℝ)) ^ (e p.val p.property) := by
     rw [Finset.sum_image hemb_inj]
     exact Finset.sum_congr rfl fun n _ ↦
       (Finset.prod_attach P (fun p ↦ (f p / (p : ℝ)) ^ (n.factorization p))).symm
@@ -240,7 +246,7 @@ theorem sum_Icc_div_le_prod_inv_sub {f : ℕ → ℝ} (hf1 : f 1 = 1)
     exact hemb_mem n hn
   have hpi_eq :
       (∑ e ∈ P.pi (fun _ ↦ range K),
-          ∏ p ∈ P.attach, (f p.1 / (p.1 : ℝ)) ^ (e p.1 p.2)) =
+          ∏ p ∈ P.attach, (f p.val / (p.val : ℝ)) ^ (e p.val p.property)) =
         ∏ p ∈ P, ∑ k ∈ range K, (f p / (p : ℝ)) ^ k :=
     (Finset.prod_sum (s := P) (t := fun _ ↦ range K)
       (f := fun p k ↦ (f p / (p : ℝ)) ^ k)).symm
@@ -249,11 +255,11 @@ theorem sum_Icc_div_le_prod_inv_sub {f : ℕ → ℝ} (hf1 : f 1 = 1)
         ≤ ∑ n ∈ Icc 1 N, ∏ p ∈ P, (f p / (p : ℝ)) ^ (n.factorization p) :=
       Finset.sum_le_sum hterm
     _ = ∑ e ∈ (Icc 1 N).image emb,
-          ∏ p ∈ P.attach, (f p.1 / (p.1 : ℝ)) ^ (e p.1 p.2) := hsum_img
+          ∏ p ∈ P.attach, (f p.val / (p.val : ℝ)) ^ (e p.val p.property) := hsum_img
     _ ≤ ∑ e ∈ P.pi (fun _ ↦ range K),
-          ∏ p ∈ P.attach, (f p.1 / (p.1 : ℝ)) ^ (e p.1 p.2) :=
+          ∏ p ∈ P.attach, (f p.val / (p.val : ℝ)) ^ (e p.val p.property) :=
       Finset.sum_le_sum_of_subset_of_nonneg himg_sub fun e _ _ ↦
-        Finset.prod_nonneg fun p _ ↦ pow_nonneg (div_nonneg (hf0 p.1) (Nat.cast_nonneg p.1)) _
+        Finset.prod_nonneg fun p _ ↦ pow_nonneg (div_nonneg (hf0 p.val) (Nat.cast_nonneg p.val)) _
     _ = ∏ p ∈ P, ∑ k ∈ range K, (f p / (p : ℝ)) ^ k := hpi_eq
     _ ≤ ∏ p ∈ P, (1 - f p / (p : ℝ))⁻¹ := by
       refine Finset.prod_le_prod₀

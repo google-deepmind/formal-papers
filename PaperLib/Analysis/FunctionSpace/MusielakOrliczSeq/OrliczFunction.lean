@@ -83,6 +83,8 @@ This module develops finite-valued continuous convex Orlicz functions on `[0, �
   doi:10.4064/sm-48-3-271-289]
 * [A. Kamińska, *Uniform rotundity of Musielak-Orlicz sequence spaces*, Journal of Approximation
   Theory 47 (1986), no. 4, 302–322, doi:10.1016/0021-9045(86)90020-1]
+* Evgeniya Burtseva, Lech Maligranda, *A new result on boundedness of the Riesz potential in
+  central Morrey-Orlicz spaces*, arXiv:2302.09538 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

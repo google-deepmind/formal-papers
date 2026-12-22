@@ -105,27 +105,29 @@ theorem exists_eq_forall_mem_Icc_eq_picard_of_continuousOn
       ContinuousOn (fun τ ↦ f τ (extCurve γ τ)) (Icc tmin tmax) :=
     continuousOn_comp hf_cont (hext_cont γ).continuousOn fun τ _ ↦ hext_mem γ τ
   have hint (γ : C(Icc tmin tmax, E)) (t : Icc tmin tmax) :
-      IntervalIntegrable (fun τ ↦ f τ (extCurve γ τ)) volume t₀ t.1 :=
-    (hcomp_cont γ).mono (uIcc_subset_Icc ht₀ t.2) |>.intervalIntegrable
+      IntervalIntegrable (fun τ ↦ f τ (extCurve γ τ)) volume t₀ t.val :=
+    (hcomp_cont γ).mono (uIcc_subset_Icc ht₀ t.property) |>.intervalIntegrable
   let Lnn : ℝ≥0 := ⟨L, hL⟩
   have hlip_pic (γ : C(Icc tmin tmax, E)) :
-      LipschitzWith Lnn (fun t : Icc tmin tmax ↦ picard f t₀ x₀ (extCurve γ) t.1) := by
+      LipschitzWith Lnn (fun t : Icc tmin tmax ↦ picard f t₀ x₀ (extCurve γ) t.val) := by
     refine LipschitzWith.of_dist_le_mul fun t₁ t₂ ↦ ?_
     rw [dist_eq_norm, picard_apply, picard_apply, add_sub_add_left_eq_sub,
       integral_interval_sub_left (hint γ t₁) (hint γ t₂), Subtype.dist_eq, Real.dist_eq]
     refine intervalIntegral.norm_integral_le_of_norm_le_const fun τ hτ ↦ ?_
-    have hτ' : τ ∈ Icc tmin tmax := uIoc_subset_uIcc.trans (uIcc_subset_Icc t₂.2 t₁.2) hτ
+    have hτ' : τ ∈ Icc tmin tmax :=
+      uIoc_subset_uIcc.trans (uIcc_subset_Icc t₂.property t₁.property) hτ
     exact hf_bound τ hτ' _ (hext_mem γ τ)
   let P (γ : C(Icc tmin tmax, E)) : C(Icc tmin tmax, E) :=
-    ⟨fun t ↦ picard f t₀ x₀ (extCurve γ) t.1, (hlip_pic γ).continuous⟩
+    ⟨fun t ↦ picard f t₀ x₀ (extCurve γ) t.val, (hlip_pic γ).continuous⟩
   have hP_t₀ (γ : C(Icc tmin tmax, E)) : P γ t₀' = x₀ := by simp [P, t₀']
   have hP_ball (γ : C(Icc tmin tmax, E)) (t : Icc tmin tmax) : P γ t ∈ closedBall x₀ a := by
     rw [mem_closedBall, ← hP_t₀ γ]
     calc dist (P γ t) (P γ t₀')
       _ ≤ Lnn * dist t t₀' := (hlip_pic γ).dist_le_mul t t₀'
-      _ = L * |t.1 - t₀| := by
-        change L * dist t t₀' = L * |t.1 - t₀|; rw [Subtype.dist_eq, Real.dist_eq]
-      _ ≤ L * max (tmax - t₀) (t₀ - tmin) := by gcongr; exact abs_sub_le_max_sub t.2.1 t.2.2 t₀
+      _ = L * |t.val - t₀| := by
+        change L * dist t t₀' = L * |t.val - t₀|; rw [Subtype.dist_eq, Real.dist_eq]
+      _ ≤ L * max (tmax - t₀) (t₀ - tmin) := by
+        gcongr; exact abs_sub_le_max_sub t.property.1 t.property.2 t₀
       _ ≤ a := hmul
   let Cset : Set C(Icc tmin tmax, E) :=
     {γ | γ t₀' = x₀ ∧ ∀ t : Icc tmin tmax, γ t ∈ closedBall x₀ a}
@@ -142,9 +144,9 @@ theorem exists_eq_forall_mem_Icc_eq_picard_of_continuousOn
   have hC_conv : Convex ℝ Cset := by
     intro γ₁ hγ₁ γ₂ hγ₂ c₁ c₂ hc₁ hc₂ hsum
     refine ⟨?_, fun t ↦ ?_⟩
-    · simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, hγ₁.1, hγ₂.1, ← add_smul,
+    · simp only [add_apply, smul_apply, hγ₁.1, hγ₂.1, ← add_smul,
         hsum, one_smul]
-    · simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply]
+    · simp only [add_apply, smul_apply]
       exact convex_closedBall x₀ a (hγ₁.2 t) (hγ₂.2 t) hc₁ hc₂ hsum
   have hC_ne : Cset.Nonempty :=
     ⟨ContinuousMap.const _ x₀, rfl, fun _ ↦ mem_closedBall_self ha⟩
@@ -163,14 +165,14 @@ theorem exists_eq_forall_mem_Icc_eq_picard_of_continuousOn
     rw [ContinuousMap.dist_lt_iff hε]
     intro t
     rw [dist_eq_norm]
-    have hsub : P γ' t - P γ t = ∫ τ in t₀..t.1, (f τ (extCurve γ' τ) - f τ (extCurve γ τ)) := by
+    have hsub : P γ' t - P γ t = ∫ τ in t₀..t.val, (f τ (extCurve γ' τ) - f τ (extCurve γ τ)) := by
       simp only [P, ContinuousMap.coe_mk, picard_apply, add_sub_add_left_eq_sub]
       exact (intervalIntegral.integral_sub (hint γ' t) (hint γ t)).symm
     rw [hsub]
-    have hbound_int : ‖∫ τ in t₀..t.1, (f τ (extCurve γ' τ) - f τ (extCurve γ τ))‖ ≤
-        ε' * |t.1 - t₀| := by
+    have hbound_int : ‖∫ τ in t₀..t.val, (f τ (extCurve γ' τ) - f τ (extCurve γ τ))‖ ≤
+        ε' * |t.val - t₀| := by
       refine intervalIntegral.norm_integral_le_of_norm_le_const fun τ hτ ↦ ?_
-      have hτ' : τ ∈ Icc tmin tmax := uIoc_subset_uIcc.trans (uIcc_subset_Icc ht₀ t.2) hτ
+      have hτ' : τ ∈ Icc tmin tmax := uIoc_subset_uIcc.trans (uIcc_subset_Icc ht₀ t.property) hτ
       have hdist_ret : dist (τ, extCurve γ' τ) (τ, extCurve γ τ) < δ := by
         rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
         have hd1 : dist (γ' (projIcc tmin tmax hle τ)) (γ (projIcc tmin tmax hle τ)) < δ / 2 :=
@@ -183,21 +185,21 @@ theorem exists_eq_forall_mem_Icc_eq_picard_of_continuousOn
       rw [← dist_eq_norm]
       exact (huc_δ (τ, extCurve γ' τ) ⟨hτ', hext_mem γ' τ⟩
         (τ, extCurve γ τ) ⟨hτ', hext_mem γ τ⟩ hdist_ret).le
-    have habs_le : |t.1 - t₀| ≤ tmax - tmin :=
-      abs_sub_le_iff.mpr ⟨by linarith [t.2.2, ht₀.1], by linarith [t.2.1, ht₀.2]⟩
-    calc ‖∫ τ in t₀..t.1, (f τ (extCurve γ' τ) - f τ (extCurve γ τ))‖
-      _ ≤ ε' * |t.1 - t₀| := hbound_int
+    have habs_le : |t.val - t₀| ≤ tmax - tmin :=
+      abs_sub_le_iff.mpr ⟨by linarith [t.property.2, ht₀.1], by linarith [t.property.1, ht₀.2]⟩
+    calc ‖∫ τ in t₀..t.val, (f τ (extCurve γ' τ) - f τ (extCurve γ τ))‖
+      _ ≤ ε' * |t.val - t₀| := hbound_int
       _ ≤ ε' * (tmax - tmin) := mul_le_mul_of_nonneg_left habs_le hε'.le
       _ < ε' * (tmax - tmin + 1) := by gcongr; linarith
       _ = ε := div_mul_cancel₀ ε (by linarith)
   have hP_compact : IsCompact (closure (P '' Cset)) := by
-    have hequi : Equicontinuous (fun γ : Cset ↦ ⇑(P γ.1)) :=
-      (LipschitzWith.uniformEquicontinuous (fun γ : Cset ↦ ⇑(P γ.1)) Lnn
-        fun γ ↦ hlip_pic γ.1).equicontinuous
+    have hequi : Equicontinuous (fun γ : Cset ↦ ⇑(P γ.val)) :=
+      (LipschitzWith.uniformEquicontinuous (fun γ : Cset ↦ ⇑(P γ.val)) Lnn
+        fun γ ↦ hlip_pic γ.val).equicontinuous
     have hrange := ArzelaAscoli.isCompact_closure_range_of_equicontinuous
-      (f := fun γ : Cset ↦ P γ.1) hequi
-      (fun t ↦ ⟨closedBall x₀ a, isCompact_closedBall x₀ a, fun γ ↦ hP_ball γ.1 t⟩)
-    have himg : P '' Cset = range (fun γ : Cset ↦ P γ.1) := image_eq_range P Cset
+      (f := fun γ : Cset ↦ P γ.val) hequi
+      (fun t ↦ ⟨closedBall x₀ a, isCompact_closedBall x₀ a, fun γ ↦ hP_ball γ.val t⟩)
+    have himg : P '' Cset = range (fun γ : Cset ↦ P γ.val) := image_eq_range P Cset
     rwa [himg]
   obtain ⟨γ, hγC, hfix⟩ := TauCeti.schauderFixedPoint_closedConvex_continuousOn
     hC_closed hC_conv hC_ne hP_cont.continuousOn hP_maps hP_compact

@@ -45,6 +45,12 @@ type $l$:
   `SymplecticGroup.not_hasSymplecticShearFactorization_four_fromBlocks_antiDiag`,
   `SymplecticGroup.exists_mem_not_hasSymplecticShearFactorization_four_of_two_le_card`: length-$4$
   symmetry obstruction and anti-diagonal transvection witness for $|l| \ge 2$.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -385,7 +391,8 @@ theorem exists_mem_fromBlocks_diagonal_not_hasSymplecticShearFactorization_three
         ¬ HasSymplecticShearFactorization 3 (fromBlocks A 0 0 D) := by
   have : Nontrivial l := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨i, j, hij⟩ := exists_pair_ne l
-  refine ⟨transvection i j 1, transvection j i (-1), fromBlocks_diagonal_mem ?_,
+  refine ⟨transvection i j 1, transvection j i (-1),
+    SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr ?_,
     not_hasSymplecticShearFactorization_three_fromBlocks_diagonal ?_⟩
   · have hAt : (transvection i j (1 : R))ᵀ = transvection j i 1 := by simp [transvection]
     rw [hAt, transvection_mul_transvection_same j i hij.symm]; simp

@@ -15,7 +15,8 @@
 
 """Unified Formal Papers Lake cache fetcher (`lake exe cache get`).
 
-Fetches prebuilt artifacts for Mathlib, TauCeti (R2), and PaperLib (GCS).
+Fetches prebuilt artifacts for Mathlib, TauCeti (R2), public Cslib, public
+CslibFrontier, and PaperLib (GCS).
 Supports two mutually exclusive modes:
   - ``--lazy`` (default): download and register artifacts into ``LAKE_CACHE_DIR``
     without bulk unpacking; Lake unpacks only required ``.olean`` files at build time.
@@ -30,48 +31,329 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
+try:
+    import resource
+except ImportError:  # pragma: no cover
+    resource = None  # type: ignore[assignment]
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+try:
+    import tomllib  # Python 3.11+
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None  # type: ignore[assignment]
 from typing import Sequence
 import urllib.error
 import urllib.request
 
-from lake_cache_common import (
-    ARTIFACT_REF_RE,
-    HASH_RE,
-    LTAR_NAME_RE,
-    MAX_JSON_BYTES,
-    REV_RE,
-    SHA256_RE,
-    SUPPORTED_MODULE_MANIFEST_SCHEMAS,
-    CacheError,
-    RepoScopeMeta,
-    build_artifacts_prefix,
-    build_module_manifest_object_path,
-    build_revision_object_path,
-    discover_lake_cache_dir,
-    normalize_bucket_name,
-    raise_open_file_limit,
-    raise_stack_limit,
-    read_package_name,
-    read_toolchain,
-    resolve_scope_metadata,
-    sha256_file,
-    validate_mod_rel,
-    validate_repo_slug,
-)
+HASH_RE = re.compile(r"^[0-9a-f]{16,64}$")
+LTAR_NAME_RE = re.compile(r"^([0-9a-f]{16,64})\.ltar$")
+ARTIFACT_REF_RE = re.compile(r"^([0-9a-f]{16,64})(?:\.([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*))?$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+REV_RE = re.compile(r"^[0-9a-f]{40}$")
+REPO_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+ARTIFACT_CONTENT_TYPE = "application/vnd.reservoir.artifact"
+REVISION_CONTENT_TYPE = "application/vnd.reservoir.outputs+json-lines"
+MODULE_MANIFEST_CONTENT_TYPE = "application/gzip"
+MODULE_MANIFEST_SCHEMA = "formal-papers.modules.v1"
+SUPPORTED_MODULE_MANIFEST_SCHEMAS = frozenset({MODULE_MANIFEST_SCHEMA})
+GCS_PUBLIC_BASE = "https://storage.googleapis.com"
+MAX_JSON_BYTES = 256 * 1024 * 1024
+
+
+class CacheError(RuntimeError):
+    """Raised on invalid configuration, manifest data, or cache I/O failure."""
+
+
+@dataclass(frozen=True)
+class RepoScopeMeta:
+    """Lake revision scope flags matching Lake/Config/Cache.lean & Env.lean."""
+
+    platform_independent: bool
+    fixed_toolchain: bool
+    platform: str | None
+    toolchain: str | None
+
+
+def normalize_bucket_name(raw: str) -> str:
+    bucket = raw.strip().removeprefix("gs://").strip("/")
+    if not bucket or "/" in bucket:
+        raise CacheError(f"Invalid GCS bucket name: {raw!r}")
+    return bucket
+
+
+def validate_repo_slug(repo: str) -> str:
+    slug = repo.strip().strip("/")
+    if not REPO_RE.fullmatch(slug):
+        raise CacheError(
+            f"Invalid --repo {repo!r}; expected <owner>/<repo> without path traversal."
+        )
+    return slug
+
+
+def escape_toolchain_dir(toolchain: str) -> str:
+    return toolchain.strip().replace("/", "--").replace(":", "---")
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(65536):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def validate_mod_rel(raw: str) -> str:
+    if not isinstance(raw, str) or not raw:
+        raise CacheError(f"Invalid module path {raw!r}: expected non-empty string.")
+    if "\\" in raw or "\x00" in raw:
+        raise CacheError(f"Invalid module path {raw!r}: unexpected separator or NUL.")
+    if raw.startswith("/") or raw.endswith("/") or "//" in raw:
+        raise CacheError(f"Invalid module path {raw!r}: malformed slashes.")
+    for part in raw.split("/"):
+        if not part or part in {".", ".."}:
+            raise CacheError(f"Invalid module path component in {raw!r}.")
+    return raw
+
+
+def _parse_bool_from_toml_text(text: str, key: str) -> bool | None:
+    match = re.search(rf"(?m)^\s*{re.escape(key)}\s*=\s*(true|false)\b", text)
+    return (match.group(1) == "true") if match else None
+
+
+def read_lakefile_flags(work_dir: Path) -> tuple[bool, bool]:
+    toml_path = work_dir / "lakefile.toml"
+    if toml_path.is_file():
+        raw = toml_path.read_text(encoding="utf-8")
+        if tomllib is not None:
+            data = tomllib.loads(raw)
+            pkg = data.get("package")
+            pkg_dict = pkg if isinstance(pkg, dict) else {}
+            platform_ind = bool(
+                data.get("platformIndependent", pkg_dict.get("platformIndependent", False))
+            )
+            fixed_tc = bool(
+                data.get("fixedToolchain", pkg_dict.get("fixedToolchain", False))
+                or data.get("bootstrap", pkg_dict.get("bootstrap", False))
+            )
+            return platform_ind, fixed_tc
+        return (
+            bool(_parse_bool_from_toml_text(raw, "platformIndependent")),
+            bool(
+                _parse_bool_from_toml_text(raw, "fixedToolchain")
+                or _parse_bool_from_toml_text(raw, "bootstrap")
+            ),
+        )
+    lean_path = work_dir / "lakefile.lean"
+    if lean_path.is_file():
+        raw = lean_path.read_text(encoding="utf-8")
+        return (
+            bool(re.search(r"\bplatformIndependent\s*:=\s*true\b", raw)),
+            bool(
+                re.search(r"\bfixedToolchain\s*:=\s*true\b", raw)
+                or re.search(r"\bbootstrap\s*:=\s*true\b", raw)
+            ),
+        )
+    raise CacheError(
+        f"No lakefile.toml or lakefile.lean found in work directory: {work_dir}"
+    )
+
+
+def read_package_name(work_dir: Path) -> str | None:
+    toml_path = work_dir / "lakefile.toml"
+    if toml_path.is_file():
+        raw = toml_path.read_text(encoding="utf-8")
+        if tomllib is not None:
+            data = tomllib.loads(raw)
+            pkg = data.get("package")
+            pkg_dict = pkg if isinstance(pkg, dict) else {}
+            name = data.get("name", pkg_dict.get("name"))
+            if isinstance(name, str) and name.strip():
+                return name.strip()
+        if m := re.search(r'(?m)^\s*name\s*=\s*"([^"]+)"', raw):
+            return m.group(1).strip()
+    lean_path = work_dir / "lakefile.lean"
+    if lean_path.is_file():
+        raw = lean_path.read_text(encoding="utf-8")
+        if m := re.search(r"(?m)^\s*package\s+(?:«([^»]+)»|([A-Za-z0-9_']+))", raw):
+            return (m.group(1) or m.group(2)).strip()
+    return None
+
+
+def read_toolchain(work_dir: Path, root: Path) -> str:
+    cur = work_dir.resolve()
+    root_resolved = root.resolve()
+    while True:
+        tc_file = cur / "lean-toolchain"
+        if tc_file.is_file() and (val := tc_file.read_text(encoding="utf-8").strip()):
+            return val
+        if cur == root_resolved or cur.parent == cur:
+            break
+        cur = cur.parent
+    if os.environ.get("ELAN_TOOLCHAIN"):
+        return os.environ["ELAN_TOOLCHAIN"].strip()
+    proc = subprocess.run(
+        ["lean", "--version"],
+        cwd=str(work_dir),
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode == 0 and (m := re.search(r"version\s+([^\s,]+)", proc.stdout)):
+        ver = m.group(1)
+        return ver if ver.startswith("leanprover/") else f"leanprover/lean4:v{ver.lstrip('v')}"
+    raise CacheError(f"Could not determine Lean toolchain for {work_dir}")
+
+
+def detect_lean_platform(work_dir: Path) -> str:
+    proc = subprocess.run(
+        ["lean", "--stdin"],
+        cwd=str(work_dir),
+        input="#eval IO.println System.Platform.target\n",
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode == 0:
+        if lines := [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]:
+            return lines[-1]
+    raise CacheError(
+        f"Could not detect Lean System.Platform.target in {work_dir}: {proc.stderr.strip()}"
+    )
+
+
+def resolve_scope_metadata(
+    *,
+    work_dir: Path,
+    root: Path,
+    platform_independent_override: bool | None = None,
+    fixed_toolchain_override: bool | None = None,
+    explicit_platform: str | None = None,
+    explicit_toolchain: str | None = None,
+) -> RepoScopeMeta:
+    lakefile_pi, lakefile_ft = read_lakefile_flags(work_dir)
+    platform_independent = (
+        lakefile_pi if platform_independent_override is None else platform_independent_override
+    )
+    fixed_toolchain = (
+        lakefile_ft if fixed_toolchain_override is None else fixed_toolchain_override
+    )
+    platform = (
+        None if platform_independent else (explicit_platform or detect_lean_platform(work_dir))
+    )
+    toolchain = (
+        None if fixed_toolchain else (explicit_toolchain or read_toolchain(work_dir, root))
+    )
+    return RepoScopeMeta(
+        platform_independent=platform_independent,
+        fixed_toolchain=fixed_toolchain,
+        platform=platform,
+        toolchain=toolchain,
+    )
+
+
+def build_scoped_object_path(
+    *, kind: str, repo: str, rev: str, ext: str, scope: RepoScopeMeta
+) -> str:
+    if not REV_RE.fullmatch(rev):
+        raise CacheError(f"Expected 40-char lowercase git SHA, got {rev!r}")
+    parts = [kind, repo]
+    if not scope.platform_independent:
+        if not scope.platform:
+            raise CacheError("Platform string is required when platformIndependent is false.")
+        parts.extend(["pt", scope.platform])
+    if not scope.fixed_toolchain:
+        if not scope.toolchain:
+            raise CacheError("Toolchain string is required when fixedToolchain is false.")
+        parts.extend(["tc", escape_toolchain_dir(scope.toolchain)])
+    parts.append(f"{rev}.{ext}")
+    return "/".join(parts)
+
+
+def build_revision_object_path(*, repo: str, rev: str, scope: RepoScopeMeta) -> str:
+    return build_scoped_object_path(kind="revisions", repo=repo, rev=rev, ext="jsonl", scope=scope)
+
+
+def build_module_manifest_object_path(*, repo: str, rev: str, scope: RepoScopeMeta) -> str:
+    return build_scoped_object_path(kind="modules", repo=repo, rev=rev, ext="jsonl.gz", scope=scope)
+
+
+def build_artifacts_prefix(*, repo: str) -> str:
+    return f"artifacts/{repo}"
+
+
+def discover_lake_cache_dir(
+    *, explicit: str | Path | None, toolchain: str | None, work_dir: Path
+) -> Path:
+    if explicit is not None and (raw := str(explicit).strip()):
+        return Path(raw).expanduser().resolve()
+    env_dir = os.environ.get("LAKE_CACHE_DIR")
+    if env_dir is not None:
+        if env_dir.strip():
+            return Path(env_dir.strip()).expanduser().resolve()
+        return (work_dir / ".lake" / "cache").resolve()
+    tc = (toolchain or os.environ.get("ELAN_TOOLCHAIN") or "").strip()
+    if tc:
+        escaped_tc = escape_toolchain_dir(tc)
+        elan_env = os.environ.get("ELAN_HOME")
+        elan_disabled = os.environ.get("ELAN") is not None and not os.environ["ELAN"].strip()
+        if not elan_disabled:
+            if elan_env and elan_env.strip():
+                return (
+                    Path(elan_env.strip()).expanduser() / "toolchains" / escaped_tc / "lake" / "cache"
+                ).resolve()
+            default_tc_dir = Path.home() / ".elan" / "toolchains" / escaped_tc
+            if default_tc_dir.is_dir():
+                return (default_tc_dir / "lake" / "cache").resolve()
+    if (xdg := os.environ.get("XDG_CACHE_HOME")) and xdg.strip():
+        return (Path(xdg.strip()).expanduser() / "lake").resolve()
+    return (Path.home() / ".cache" / "lake").resolve()
+
+
+def raise_stack_limit() -> None:
+    if resource is None or not hasattr(resource, "RLIMIT_STACK"):
+        return
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+        target = resource.RLIM_INFINITY if hard == resource.RLIM_INFINITY else hard
+        if soft != target:
+            resource.setrlimit(resource.RLIMIT_STACK, (target, hard))
+    except (OSError, ValueError):
+        pass
+
+
+def raise_open_file_limit(desired: int = 65536) -> None:
+    if resource is None or not hasattr(resource, "RLIMIT_NOFILE"):
+        return
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        cap = desired if hard == resource.RLIM_INFINITY else min(desired, hard)
+        if soft != resource.RLIM_INFINITY and soft < cap:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (cap, hard))
+    except (OSError, ValueError):
+        pass
+
+
+def link_or_copy(src: Path, dst: Path) -> None:
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copyfile(src, dst)
 
 USER_AGENT = "formal-papers-lake-cache/2.0"
 CACHE_SERVICE_NAME = "formal-papers-cache"
 TAUCETI_REPO = "TauCetiProject/TauCeti"
 TAUCETI_BASE = "https://cache.taucetiproject.org"
+CSLIB_REPO = "leanprover/cslib"
+CSLIB_FRONTIER_REPO = "cslib-community/cslib-frontier"
 DEFAULT_BUCKET = "formal-papers-cache"
 DEFAULT_REPO = "google-deepmind/formal-papers"
 DEFAULT_MAX_REVS = 50
@@ -118,7 +400,16 @@ class LayerSpec:
     rev: str | None = None
 
 
-def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
+@dataclass(frozen=True)
+class _ManifestPkg:
+    dep_name: str
+    pkg_dir: Path
+    pkg_type: str | None
+    url: str | None
+    rev: str | None
+
+
+def _http_get_with_status(url: str, *, accept_missing: bool = False) -> tuple[bytes | None, int]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     last_err: Exception | None = None
     for attempt in range(1, HTTP_RETRIES + 1):
@@ -127,10 +418,10 @@ def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
                 body = resp.read(MAX_JSON_BYTES + 1)
                 if len(body) > MAX_JSON_BYTES:
                     raise CacheError(f"Response from {url} exceeds {MAX_JSON_BYTES} bytes")
-                return body
+                return body, int(getattr(resp, "status", 200) or 200)
         except urllib.error.HTTPError as exc:
             if accept_missing and exc.code in (403, 404):
-                return None
+                return None, int(exc.code)
             last_err = exc
             if exc.code < 500 and exc.code != 429:
                 break
@@ -139,6 +430,11 @@ def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
         if attempt < HTTP_RETRIES:
             time.sleep(attempt)
     raise CacheError(f"GET {url} failed: {last_err}")
+
+
+def _http_get(url: str, *, accept_missing: bool = False) -> bytes | None:
+    body, _ = _http_get_with_status(url, accept_missing=accept_missing)
+    return body
 
 
 def _candidate_revs(target_dir: Path, explicit_rev: str | None, max_revs: int) -> list[str]:
@@ -164,24 +460,30 @@ def _probe_revision(
 ) -> tuple[str, bytes, bytes | None]:
     base = base_url.rstrip("/")
 
-    def get_rev(rev: str) -> bytes | None:
-        return _http_get(f"{base}/{build_revision_object_path(repo=repo, rev=rev, scope=scope)}", accept_missing=True)
+    def get_rev(rev: str) -> tuple[bytes | None, int, str]:
+        rel = build_revision_object_path(repo=repo, rev=rev, scope=scope)
+        body, status = _http_get_with_status(f"{base}/{rel}", accept_missing=True)
+        return body, status, rel
 
-    matched_rev, matched_bytes = revs[0], get_rev(revs[0])
+    matched_rev = revs[0]
+    matched_bytes, first_status, first_rel = get_rev(revs[0])
     if matched_bytes is None:
         matched_rev = ""
         for i in range(1, len(revs), 8):
             chunk = revs[i : i + 8]
             with ThreadPoolExecutor(max_workers=len(chunk)) as pool:
-                bodies = list(pool.map(get_rev, chunk))
-            for rev, body in zip(chunk, bodies):
+                results = list(pool.map(get_rev, chunk))
+            for rev, (body, _, _) in zip(chunk, results):
                 if body is not None:
                     matched_rev, matched_bytes = rev, body
                     break
             if matched_bytes is not None:
                 break
     if not matched_rev or matched_bytes is None:
-        raise CacheError(f"No cached revision found for {repo} across {len(revs)} commit(s) at {base}")
+        raise CacheError(
+            f"No cached revision found for {repo} across {len(revs)} commit(s) at {base} "
+            f"(HTTP {first_status} for {first_rel})"
+        )
 
     mod_path = build_module_manifest_object_path(repo=repo, rev=matched_rev, scope=scope)
     mod_bytes = _http_get(f"{base}/{mod_path}", accept_missing=True)
@@ -376,33 +678,126 @@ def download_artifacts(
     return cached, downloaded
 
 
-def _resolve_manifest_dep_name(root_dir: Path, target_dir: Path) -> str | None:
-    """Resolve the consuming workspace's dependency name for ``target_dir`` from ``lake-manifest.json``."""
+def _strip_guillemets(name: str) -> str:
+    return name[1:-1] if len(name) >= 2 and name.startswith("«") and name.endswith("»") else name
+
+
+def _load_manifest(root_dir: Path) -> tuple[Path, list[_ManifestPkg]]:
+    """Parse ``packagesDir`` and package entries from ``root_dir/lake-manifest.json``."""
     resolved_root = root_dir.resolve()
-    resolved_target = target_dir.resolve()
-    if resolved_target == resolved_root:
-        return None
+    default_pkgs_dir = resolved_root / ".lake" / "packages"
     manifest_path = resolved_root / "lake-manifest.json"
     if not manifest_path.is_file():
-        return None
+        return default_pkgs_dir, []
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return None
+        return default_pkgs_dir, []
     if not isinstance(manifest, dict):
-        return None
-    pkgs_dir = resolved_root / str(manifest.get("packagesDir") or ".lake/packages")
+        return default_pkgs_dir, []
+
+    raw_pkgs_dir = manifest.get("packagesDir")
+    pkgs_dir = (
+        (resolved_root / raw_pkgs_dir).resolve()
+        if isinstance(raw_pkgs_dir, str) and raw_pkgs_dir.strip()
+        else default_pkgs_dir
+    )
+    entries: list[_ManifestPkg] = []
     for pkg in manifest.get("packages") or []:
         if not isinstance(pkg, dict) or not isinstance(pkg.get("name"), str):
             continue
-        raw_name = pkg["name"]
-        dep_name = raw_name[1:-1] if len(raw_name) >= 2 and raw_name.startswith("«") and raw_name.endswith("»") else raw_name
-        pkg_dir = (resolved_root / pkg["dir"]) if (isinstance(pkg.get("dir"), str) and pkg["dir"]) else (pkgs_dir / dep_name)
+        dep_name = _strip_guillemets(pkg["name"])
+        pkg_dir = (
+            (resolved_root / pkg["dir"])
+            if (isinstance(pkg.get("dir"), str) and pkg["dir"])
+            else (pkgs_dir / dep_name)
+        )
         if isinstance(pkg.get("subDir"), str) and pkg["subDir"]:
             pkg_dir = pkg_dir / pkg["subDir"]
-        if pkg_dir.resolve() == resolved_target:
-            return dep_name
+        raw_type = pkg.get("type")
+        pkg_type = raw_type.strip().lower() if isinstance(raw_type, str) and raw_type.strip() else None
+        raw_url = pkg.get("url")
+        url = raw_url.strip() if isinstance(raw_url, str) and raw_url.strip() else None
+        raw_rev = pkg.get("rev")
+        rev = (
+            raw_rev.strip().lower()
+            if isinstance(raw_rev, str) and REV_RE.fullmatch(raw_rev.strip().lower())
+            else None
+        )
+        entries.append(
+            _ManifestPkg(dep_name=dep_name, pkg_dir=pkg_dir, pkg_type=pkg_type, url=url, rev=rev)
+        )
+    return pkgs_dir, entries
+
+
+def _find_manifest_pkg(root_dir: Path, target_dir: Path) -> _ManifestPkg | None:
+    resolved_target = target_dir.resolve()
+    _, entries = _load_manifest(root_dir)
+    for entry in entries:
+        if entry.pkg_dir.resolve() == resolved_target:
+            return entry
     return None
+
+
+def _resolve_manifest_dep_name(root_dir: Path, target_dir: Path) -> str | None:
+    """Resolve the consuming workspace's dependency name for ``target_dir`` from ``lake-manifest.json``."""
+    resolved_root = root_dir.resolve()
+    if target_dir.resolve() == resolved_root:
+        return None
+    entry = _find_manifest_pkg(resolved_root, target_dir)
+    return entry.dep_name if entry is not None else None
+
+
+def _manifest_pkg_url(root_dir: Path, target_dir: Path) -> str | None:
+    """Resolve a dependency's git URL from ``lake-manifest.json`` when present."""
+    entry = _find_manifest_pkg(root_dir, target_dir)
+    return entry.url if entry is not None else None
+
+
+def _normalize_github_repo(url: str) -> str | None:
+    """Return lowercase ``owner/repo`` for a public GitHub URL, else ``None``."""
+    s = url.strip().rstrip("/")
+    if s.endswith(".git"):
+        s = s[:-4]
+    for prefix in ("https://github.com/", "http://github.com/", "git@github.com:", "ssh://git@github.com/"):
+        if s.lower().startswith(prefix):
+            slug = s[len(prefix):].strip("/")
+            return slug.lower() if slug.count("/") == 1 else None
+    return None
+
+
+def _git_toplevel(path: Path) -> Path | None:
+    proc = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+        text=True, capture_output=True, check=False,
+    )
+    top = proc.stdout.strip()
+    return Path(top).resolve() if proc.returncode == 0 and top else None
+
+
+def _is_public_github_repo(
+    root_dir: Path,
+    target_dir: Path,
+    expected_repo: str,
+    *,
+    root_git_top: Path | None = None,
+) -> bool:
+    """Ensure a dependency points to the expected public GitHub repo before reading public cache."""
+    entry = _find_manifest_pkg(root_dir, target_dir)
+    url = entry.url if entry is not None else None
+    if url is None:
+        dep_top = _git_toplevel(target_dir)
+        ws_top = root_git_top if root_git_top is not None else _git_toplevel(root_dir)
+        if dep_top is not None and dep_top != ws_top:
+            proc = subprocess.run(
+                ["git", "-C", str(target_dir), "remote", "get-url", "origin"],
+                text=True, capture_output=True, check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                url = proc.stdout.strip()
+    if url is None:
+        return not (entry is not None and entry.pkg_type == "path")
+    return _normalize_github_repo(url) == expected_repo.lower()
 
 
 def register_outputs(
@@ -796,7 +1191,11 @@ def fetch_layer(
     }
 
 
-def _git_head(path: Path) -> str | None:
+def _git_head(path: Path, *, exclude_toplevel: Path | None = None) -> str | None:
+    if exclude_toplevel is not None:
+        dep_top = _git_toplevel(path)
+        if dep_top is None or dep_top == exclude_toplevel:
+            return None
     proc = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], text=True, capture_output=True, check=False)
     rev = proc.stdout.strip().lower()
     return rev if proc.returncode == 0 and REV_RE.fullmatch(rev) else None
@@ -817,20 +1216,90 @@ def _fetch_mathlib(root_dir: Path, *, force: bool) -> None:
         print(f"warning: Mathlib cache fetch failed in {root_dir}", file=sys.stderr)
 
 
-def discover_layers(root_dir: Path, *, gcs_base: str, root_repo: str, explicit_repo: bool, skip_tauceti: bool, skip_formal_papers: bool) -> list[LayerSpec]:
-    packages_dir = root_dir / ".lake" / "packages"
+def _resolve_dep_pkg(
+    packages_dir: Path,
+    manifest_pkgs: Sequence[_ManifestPkg],
+    names: Sequence[str],
+    *,
+    exclude_dir: Path | None = None,
+) -> tuple[Path | None, str | None]:
+    """Find an installed dependency directory and manifest rev by package name."""
+    by_name = {entry.dep_name: entry for entry in manifest_pkgs}
+    excluded = exclude_dir.resolve() if exclude_dir is not None else None
+    for name in names:
+        entry = by_name.get(name)
+        if entry is not None:
+            if entry.pkg_dir.is_dir() and (excluded is None or entry.pkg_dir.resolve() != excluded):
+                return entry.pkg_dir, entry.rev
+            continue
+        cand = packages_dir / name
+        if cand.is_dir() and (excluded is None or cand.resolve() != excluded):
+            return cand, None
+    return None, None
+
+
+def discover_layers(
+    root_dir: Path,
+    *,
+    gcs_base: str,
+    root_repo: str,
+    explicit_repo: bool,
+    skip_tauceti: bool,
+    skip_cslib: bool = False,
+    skip_cslib_frontier: bool = False,
+    skip_formal_papers: bool,
+) -> list[LayerSpec]:
+    packages_dir, manifest_pkgs = _load_manifest(root_dir)
+    root_git_top = _git_toplevel(root_dir)
     layers: list[LayerSpec] = []
-    if not skip_tauceti and (tc := packages_dir / "TauCeti").is_dir():
-        layers.append(LayerSpec(target_dir=tc, repo=TAUCETI_REPO, base_url=TAUCETI_BASE, rev=_git_head(tc)))
+    if not skip_tauceti:
+        tc, tc_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("TauCeti",))
+        if tc is not None:
+            layers.append(
+                LayerSpec(
+                    target_dir=tc,
+                    repo=TAUCETI_REPO,
+                    base_url=TAUCETI_BASE,
+                    rev=_git_head(tc, exclude_toplevel=root_git_top) or tc_rev,
+                )
+            )
+    if not skip_cslib:
+        cslib, cslib_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("cslib",))
+        if cslib is not None and _is_public_github_repo(root_dir, cslib, CSLIB_REPO, root_git_top=root_git_top):
+            layers.append(
+                LayerSpec(
+                    target_dir=cslib,
+                    repo=CSLIB_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(cslib, exclude_toplevel=root_git_top) or cslib_rev,
+                )
+            )
+    if not skip_cslib_frontier:
+        cf, cf_rev = _resolve_dep_pkg(packages_dir, manifest_pkgs, ("cslib-frontier",))
+        if cf is not None and _is_public_github_repo(root_dir, cf, CSLIB_FRONTIER_REPO, root_git_top=root_git_top):
+            layers.append(
+                LayerSpec(
+                    target_dir=cf,
+                    repo=CSLIB_FRONTIER_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(cf, exclude_toplevel=root_git_top) or cf_rev,
+                )
+            )
     if not skip_formal_papers:
-        dep_found = False
-        for name in ("PaperLib", "FormalPapers", "formal-papers"):
-            cand = packages_dir / name
-            if cand.is_dir() and cand.resolve() != root_dir.resolve():
-                dep_found = True
-                layers.append(LayerSpec(target_dir=cand, repo=DEFAULT_REPO, base_url=gcs_base, rev=_git_head(cand)))
-                break
-        if not dep_found or explicit_repo or read_package_name(root_dir) == "FormalPapers":
+        pl_dir, pl_rev = _resolve_dep_pkg(
+            packages_dir, manifest_pkgs, ("PaperLib", "FormalPapers", "formal-papers"), exclude_dir=root_dir
+        )
+        dep_found = pl_dir is not None
+        if pl_dir is not None:
+            layers.append(
+                LayerSpec(
+                    target_dir=pl_dir,
+                    repo=DEFAULT_REPO,
+                    base_url=gcs_base,
+                    rev=_git_head(pl_dir, exclude_toplevel=root_git_top) or pl_rev,
+                )
+            )
+        if not dep_found or explicit_repo or read_package_name(root_dir) in ("PaperLib", "FormalPapers"):
             layers.append(LayerSpec(target_dir=root_dir, repo=root_repo, base_url=gcs_base, rev=None))
     return layers
 
@@ -866,15 +1335,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent, help="Workspace root directory.")
     p.add_argument("--cache-dir", type=Path, default=None, help="Override LAKE_CACHE_DIR.")
     p.add_argument("--env-file", type=Path, default=None, help="Write `export LAKE_*=...` lines.")
-    p.add_argument("--bucket", default=os.environ.get("FORMAL_PAPERS_CACHE_BUCKET", DEFAULT_BUCKET))
+    p.add_argument("--bucket", default=(os.environ.get("FORMAL_PAPERS_CACHE_BUCKET") or "").strip() or DEFAULT_BUCKET)
     p.add_argument("--repo", default=None, help=f"Cache repo slug (default: {DEFAULT_REPO}).")
     p.add_argument("--force", action="store_true", help="Re-verify/re-download and force re-unpack.")
     p.add_argument("--skip-mathlib", action="store_true")
-    p.add_argument("--skip-tauceti", action="store_true")
-    p.add_argument("--skip-formal-papers", action="store_true")
+    p.add_argument("--skip-tauceti", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_TAUCETI_R2") == "1")
+    p.add_argument("--skip-cslib", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CSLIB") == "1")
+    p.add_argument("--skip-cslib-frontier", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CSLIB_FRONTIER") == "1")
+    p.add_argument("--skip-formal-papers", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CACHE") == "1")
     p.add_argument("--parallel-downloads", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_PARALLEL_DOWNLOADS") or DEFAULT_PARALLEL_DOWNLOADS))
     p.add_argument("--add-shards", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_ADD_SHARDS") or DEFAULT_ADD_SHARDS))
-    p.add_argument("--unpack-jobs", type=int, default=min(64, max(4, os.cpu_count() or 8)))
+    p.add_argument("--unpack-jobs", type=int, default=int(os.environ.get("FORMAL_PAPERS_CACHE_UNPACK_JOBS") or min(64, max(4, os.cpu_count() or 8))))
     return p.parse_args(argv)
 
 
@@ -886,15 +1357,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise CacheError(f"No lakefile.toml or lakefile.lean found in {root_dir}")
 
     elan_bin = Path.home() / ".elan" / "bin"
-    if elan_bin.is_dir():
-        os.environ["PATH"] = f"{elan_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+    cur_path = os.environ.get("PATH", "")
+    if elan_bin.is_dir() and str(elan_bin) not in cur_path.split(os.pathsep):
+        os.environ["PATH"] = f"{cur_path}{os.pathsep}{elan_bin}" if cur_path else str(elan_bin)
 
     if not args.skip_mathlib:
         _fetch_mathlib(root_dir, force=args.force)
 
-    packages_dir = root_dir / ".lake" / "packages"
-    if not (packages_dir / "TauCeti").is_dir() and shutil.which("lake"):
-        subprocess.run(["lake", "resolve-deps"], cwd=str(root_dir), check=False)
+    packages_dir, manifest_pkgs = _load_manifest(root_dir)
+    if shutil.which("lake"):
+        expected_dep_names: set[str] = set()
+        if not args.skip_tauceti:
+            expected_dep_names.add("TauCeti")
+        if not args.skip_cslib:
+            expected_dep_names.add("cslib")
+        if not args.skip_cslib_frontier:
+            expected_dep_names.add("cslib-frontier")
+        if not args.skip_formal_papers:
+            expected_dep_names.update(("PaperLib", "FormalPapers", "formal-papers"))
+        if manifest_pkgs:
+            missing_expected = any(
+                entry.dep_name in expected_dep_names and not entry.pkg_dir.is_dir()
+                for entry in manifest_pkgs
+            )
+        else:
+            missing_expected = (
+                bool(expected_dep_names)
+                and not (root_dir / "lake-manifest.json").is_file()
+                and not (packages_dir / "TauCeti").is_dir()
+            )
+        if missing_expected:
+            subprocess.run(["lake", "resolve-deps"], cwd=str(root_dir), check=False)
+            packages_dir, _ = _load_manifest(root_dir)
 
     explicit_repo = args.repo is not None or bool(os.environ.get("FORMAL_PAPERS_CACHE_REPOSITORY"))
     root_repo = validate_repo_slug(args.repo or os.environ.get("FORMAL_PAPERS_CACHE_REPOSITORY") or DEFAULT_REPO)
@@ -902,7 +1396,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     layers = discover_layers(
         root_dir, gcs_base=gcs_base, root_repo=root_repo, explicit_repo=explicit_repo,
-        skip_tauceti=args.skip_tauceti, skip_formal_papers=args.skip_formal_papers,
+        skip_tauceti=args.skip_tauceti, skip_cslib=args.skip_cslib,
+        skip_cslib_frontier=args.skip_cslib_frontier, skip_formal_papers=args.skip_formal_papers,
     )
     if not layers:
         return 0

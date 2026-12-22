@@ -52,6 +52,8 @@ axioms.
   `doi:10.1201/b13150`.
 * Christian Genest, Johanna Nešlehová, and Jean-François Quessy, *Tests of symmetry for bivariate
   copulas*, Ann. Inst. Statist. Math. (2011), `doi:10.1007/s10463-011-0337-6`.
+* Jialing Han, Yu-Ning Li, *Approximate Factor Model with S-vine Copula Structure*,
+  arXiv:2508.11619 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

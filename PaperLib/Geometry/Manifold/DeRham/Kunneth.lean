@@ -40,6 +40,11 @@ hypothesis lives in `PaperLib.Geometry.Manifold.DeRham.KunnethCounterexample`.
   `Manifold.DeRham.kunnethAlgEquivOfCompactLeft`,
   `Manifold.DeRham.kunnethAlgEquivOfCompactRight`: compact-factor corollaries derived from
   `finiteDimensional_deRhamCohomology_of_compact`.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -105,26 +110,26 @@ private theorem kunnethDegreeMap_bijective_iSup_disjoint {I : ModelWithCorners �
       (pairwise_disjoint_prodUnivOpens hU) k)).trans
     (LinearEquiv.piCongrRight fun m ↦
       deRhamCohomology.equivOfDiffeomorph (prodUnivOpensDiffeomorph (U m)) k)
-  let eFlip : (∀ p : Fin (k + 1), ∀ m : ℕ, deRhamCohomology I ↥(U m) p.1 ⊗[ℝ]
-        deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
-      ∀ m : ℕ, ∀ p : Fin (k + 1), deRhamCohomology I ↥(U m) p.1 ⊗[ℝ]
-        deRhamCohomology J N (k - p.1) :=
+  let eFlip : (∀ p : Fin (k + 1), ∀ m : ℕ, deRhamCohomology I ↥(U m) p.val ⊗[ℝ]
+        deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
+      ∀ m : ℕ, ∀ p : Fin (k + 1), deRhamCohomology I ↥(U m) p.val ⊗[ℝ]
+        deRhamCohomology J N (k - p.val) :=
     { toFun := fun f m p ↦ f p m, invFun := fun g p m ↦ g m p,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let eStep (p : Fin (k + 1)) :=
-    (LinearEquiv.rTensor (deRhamCohomology J N (k - p.1))
-      (deRhamCohomologyISupEquivOfDisjoint (I := I) U hU p.1)).trans
-      (piTensorRightEquivOfFinite (fun m ↦ deRhamCohomology I ↥(U m) p.1)
-        (deRhamCohomology J N (k - p.1)))
+    (LinearEquiv.rTensor (deRhamCohomology J N (k - p.val))
+      (deRhamCohomologyISupEquivOfDisjoint (I := I) U hU p.val)).trans
+      (piTensorRightEquivOfFinite (fun m ↦ deRhamCohomology I ↥(U m) p.val)
+        (deRhamCohomology J N (k - p.val)))
   let eDom := (DirectSum.congrLinearEquiv eStep).trans <|
     (DirectSum.linearEquivFunOnFintype ℝ (Fin (k + 1)) _).trans <|
       eFlip.trans (LinearEquiv.piCongrRight fun m ↦
         (DirectSum.linearEquivFunOnFintype ℝ (Fin (k + 1))
-          (fun p : Fin (k + 1) ↦ deRhamCohomology I ↥(U m) p.1 ⊗[ℝ]
-            deRhamCohomology J N (k - p.1))).symm)
-  let piK : (∀ m, ⨁ p : Fin (k + 1), deRhamCohomology I ↥(U m) p.1 ⊗[ℝ]
-        deRhamCohomology J N (k - p.1)) →ₗ[ℝ]
+          (fun p : Fin (k + 1) ↦ deRhamCohomology I ↥(U m) p.val ⊗[ℝ]
+            deRhamCohomology J N (k - p.val))).symm)
+  let piK : (∀ m, ⨁ p : Fin (k + 1), deRhamCohomology I ↥(U m) p.val ⊗[ℝ]
+        deRhamCohomology J N (k - p.val)) →ₗ[ℝ]
       ∀ m, deRhamCohomology (I.prod J) (↥(U m) × N) k :=
     LinearMap.pi fun m ↦ (kunnethDegreeMap I J ↥(U m) N k).comp (LinearMap.proj m)
   have hpi_bij : Function.Bijective piK :=
@@ -137,7 +142,7 @@ private theorem kunnethDegreeMap_bijective_iSup_disjoint {I : ModelWithCorners �
             (eCod.toLinearMap.comp (kunnethDegreeMap I J ↥(⨆ i, U i) N k)) =
           (LinearMap.proj m).comp (piK.comp eDom.toLinearMap) :=
         DirectSum.linearMap_ext ℝ fun p ↦ TensorProduct.ext' fun a b ↦ by
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.proj_apply, piK,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.proj_apply, piK,
             LinearMap.pi_apply]
           have hL : eCod (kunnethDegreeMap I J ↥(⨆ i, U i) N k
                 (DirectSum.lof ℝ (Fin (k + 1)) _ p (a ⊗ₜ[ℝ] b))) m =
@@ -190,7 +195,7 @@ theorem kunnethDegreeMap_bijective [FiniteDimensional ℝ E] [FiniteDimensional 
     opens_bootstrap_of_convex_model I
       (fun V : Opens H ↦ ∀ j, Function.Bijective (kunnethDegreeMap I J ↥V N j))
       (fun W : Opens M ↦ ∀ j, Function.Bijective (kunnethDegreeMap I J ↥W N j))
-      (fun j ↦ let _ : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.2⟩
+      (fun j ↦ let _ : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.property⟩
         kunnethDegreeMap_bijective_of_isEmpty j)
       (fun V hV j ↦ kunnethDegreeMap_bijective_of_convex V hV j)
       (fun U V hU hV hUV j ↦ by
@@ -199,7 +204,7 @@ theorem kunnethDegreeMap_bijective [FiniteDimensional ℝ E] [FiniteDimensional 
         have : SigmaCompactSpace H := sigmaCompactSpace_of_locallyCompact_secondCountable
         exact kunnethDegreeMap_bijective_sup U V hU hV hUV j)
       (fun U hU hUm j ↦ kunnethDegreeMap_bijective_iSup_disjoint U hU hUm j)
-      (fun j ↦ let _ : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+      (fun j ↦ let _ : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
         kunnethDegreeMap_bijective_of_isEmpty j)
       (fun U V ⟨Φ⟩ hV j ↦ kunnethDegreeMap_bijective_of_diffeomorph Φ j (hV j))
       (fun U V hU hV hUV j ↦ kunnethDegreeMap_bijective_sup U V hU hV hUV j)
@@ -214,7 +219,7 @@ def kunnethDegreeEquiv [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N] [SigmaCompactSpace N]
     [∀ q, Module.Finite ℝ (deRhamCohomology J N q)] (k : ℕ) :
     (⨁ p : Fin (k + 1),
-        deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
+        deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
       deRhamCohomology (I.prod J) (M × N) k :=
   LinearEquiv.ofBijective (kunnethDegreeMap I J M N k) (kunnethDegreeMap_bijective I J M N k)
 
@@ -224,7 +229,7 @@ theorem kunnethDegreeEquiv_apply [FiniteDimensional ℝ E] [FiniteDimensional �
     [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N] [SigmaCompactSpace N]
     [∀ q, Module.Finite ℝ (deRhamCohomology J N q)] (k : ℕ)
-    (x : ⨁ p : Fin (k + 1), deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) :
+    (x : ⨁ p : Fin (k + 1), deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) :
     kunnethDegreeEquiv I J M N k x = kunnethDegreeMap I J M N k x := by
   rw [kunnethDegreeEquiv, LinearEquiv.ofBijective_apply]
 
@@ -250,7 +255,7 @@ def kunnethDegreeEquivRight [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N] [SigmaCompactSpace N]
     [∀ p, Module.Finite ℝ (deRhamCohomology I M p)] (k : ℕ) :
     (⨁ p : Fin (k + 1),
-        deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
+        deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
       deRhamCohomology (I.prod J) (M × N) k :=
   LinearEquiv.ofBijective (kunnethDegreeMap I J M N k) (kunnethDegreeMap_bijective_left I J M N k)
 
@@ -293,7 +298,7 @@ def kunnethDegreeEquivOfCompactLeft [FiniteDimensional ℝ E] [FiniteDimensional
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N] [SigmaCompactSpace N]
     (k : ℕ) :
     (⨁ p : Fin (k + 1),
-        deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
+        deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
       deRhamCohomology (I.prod J) (M × N) k :=
   have : ∀ p, Module.Finite ℝ (deRhamCohomology I M p) :=
     finiteDimensional_deRhamCohomology_of_compact I
@@ -306,7 +311,7 @@ def kunnethDegreeEquivOfCompactRight [FiniteDimensional ℝ E] [FiniteDimensiona
     [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N] [CompactSpace N]
     (k : ℕ) :
     (⨁ p : Fin (k + 1),
-        deRhamCohomology I M p.1 ⊗[ℝ] deRhamCohomology J N (k - p.1)) ≃ₗ[ℝ]
+        deRhamCohomology I M p.val ⊗[ℝ] deRhamCohomology J N (k - p.val)) ≃ₗ[ℝ]
       deRhamCohomology (I.prod J) (M × N) k :=
   have : ∀ q, Module.Finite ℝ (deRhamCohomology J N q) :=
     finiteDimensional_deRhamCohomology_of_compact J

@@ -37,6 +37,12 @@ perturbation lemmas:
   `Matrix.tendsto_sisoFreqResp_atTop_zero`, `Matrix.tendsto_sisoFreqResp_atBot_zero`,
   `Matrix.exists_lt_of_isHurwitzStable_forall_re_lt`,
   `Matrix.exists_pos_hurwitz_add_smul_and_re_lt`.
+
+## References
+
+* Nikita Savin, Elena Ambrosovskaya, Dmitry Romaev, Anton Proskurnikov, *Assessing Linear
+  Control Strategies for Zero-Speed Fin Roll Damping*, arXiv:2507.05867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

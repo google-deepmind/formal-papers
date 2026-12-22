@@ -8,7 +8,8 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
 
 /-!
 # Householder Reflections, Givens Rotations, and Unitary Hessenberg–QR Reduction
@@ -108,7 +109,7 @@ theorem IsUnitaryCols.mulVecLin_injective [CommSemiring 𝕜] [StarRing 𝕜]
 /-- Under `StrongRankCondition`, `Q.IsUnitaryCols` implies `Q.rank = Fintype.card n`. -/
 theorem IsUnitaryCols.rank_eq_card [CommSemiring 𝕜] [StarRing 𝕜] [StrongRankCondition 𝕜]
     {Q : Matrix m n 𝕜} (hQ : Q.IsUnitaryCols) : Q.rank = Fintype.card n := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj hQ.mulVecLin_injective,
+  rw [← Q.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hQ.mulVecLin_injective,
     Module.finrank_fintype_fun_eq_card]
 
 /-- Under `StrongRankCondition`, `Q.IsUnitaryCols` implies `Fintype.card n ≤ Fintype.card m`. -/
@@ -522,7 +523,7 @@ private lemma givensMatrix_unitary_and_det [Fintype I] [DecidableEq I]
   let e := (Equiv.sumCompl (fun i : I ↦ i = p ∨ i = q)).symm
   let e₂ : Fin 2 ≃ {i : I // i = p ∨ i = q} :=
     { toFun := fun k ↦ if k = 0 then ⟨p, Or.inl rfl⟩ else ⟨q, Or.inr rfl⟩
-      invFun := fun x ↦ if x.1 = p then 0 else 1
+      invFun := fun x ↦ if x.val = p then 0 else 1
       left_inv := fun k ↦ by fin_cases k <;> simp [hpq.symm]
       right_inv := fun ⟨x, hx⟩ ↦ by rcases hx with rfl | rfl <;> simp [hpq.symm] }
   let eFull := (Equiv.sumCongr e₂ (Equiv.refl _)).trans e.symm
@@ -532,12 +533,15 @@ private lemma givensMatrix_unitary_and_det [Fintype I] [DecidableEq I]
     ext (i | i) (j | j)
     · fin_cases i <;> fin_cases j <;> simp [eFull, e, e₂, B, givensMatrix, hpq.symm]
     · fin_cases i <;> simp [eFull, e, e₂, givensMatrix,
-        show j.1 ≠ p from fun h ↦ j.2 (Or.inl h), show j.1 ≠ q from fun h ↦ j.2 (Or.inr h)]
+        show j.val ≠ p from fun h ↦ j.property (Or.inl h), show j.val ≠ q from fun h ↦ j.property
+            (Or.inr h)]
     · fin_cases j <;> simp [eFull, e, e₂, givensMatrix,
-        show i.1 ≠ p from fun h ↦ i.2 (Or.inl h), show i.1 ≠ q from fun h ↦ i.2 (Or.inr h)]
+        show i.val ≠ p from fun h ↦ i.property (Or.inl h), show i.val ≠ q from fun h ↦ i.property
+            (Or.inr h)]
     · rw [reindex_apply, Equiv.symm_symm, submatrix_apply, fromBlocks_apply₂₂, Matrix.one_apply]
       simp [eFull, e, givensMatrix, Subtype.ext_iff,
-        show i.1 ≠ p from fun h ↦ i.2 (Or.inl h), show i.1 ≠ q from fun h ↦ i.2 (Or.inr h)]
+        show i.val ≠ p from fun h ↦ i.property (Or.inl h), show i.val ≠ q from fun h ↦ i.property
+            (Or.inr h)]
   have hBB : Bᴴ * B = 1 := by
     ext i j; rw [Matrix.mul_apply, Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;>

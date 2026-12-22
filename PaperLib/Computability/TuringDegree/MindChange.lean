@@ -5,6 +5,7 @@ public import TauCeti.Computability.Approximation.Limit
 
 import PaperLib.Computability.TuringDegree.Basic
 import TauCeti.Computability.Enumeration.Code
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 
@@ -554,7 +555,7 @@ private theorem exists_monotone_counter_of_rePred {E : ℕ → Set ℕ} [∀ k, 
       rePred_iff_exists_stages.1 (hRE n n.lt_succ_self)
     let r : ℕ → ℕ → ℕ := fun s x ↦ cond (decide (x ∈ St s)) 1 0
     have hr_comp : Computable₂ r := Computable.cond
-      (computablePred_mem_of_computable_equivBitIndices hSt_comp).decide
+      (TauCeti.computablePred_mem_of_computable_equivBitIndices hSt_comp).decide
       (Computable.const 1) (Computable.const 0)
     refine ⟨fun s x ↦ c₀ s x + r s x, Primrec.nat_add.to_comp.comp hc₀ hr_comp,
       fun x ↦ by simp [r, h0₀ x, hSt_zero],
@@ -804,20 +805,22 @@ theorem isOmegaCE_univ : IsOmegaCE Set.univ :=
 /-- The `ω`-c.e. subsets `{A : Set ℕ // IsOmegaCE A}` form a Boolean algebra under `∅`, `Set.univ`,
 `∪`, `∩`, `\`, and `ᶜ`. -/
 instance instBooleanAlgebraSubtypeIsOmegaCE : BooleanAlgebra {A : Set ℕ // IsOmegaCE A} where
-  sup a b := ⟨a.1 ∪ b.1, a.2.union b.2⟩; le_sup_left _ _ := Subtype.mk_le_mk.2 Set.subset_union_left
+  sup a b := ⟨a.val ∪ b.val, a.property.union b.property⟩
+  le_sup_left _ _ := Subtype.mk_le_mk.2 Set.subset_union_left
   le_sup_right _ _ := Subtype.mk_le_mk.2 Set.subset_union_right
   sup_le _ _ _ h₁ h₂ := Subtype.mk_le_mk.2 (Set.union_subset h₁ h₂)
-  inf a b := ⟨a.1 ∩ b.1, a.2.inter b.2⟩; inf_le_left _ _ := Subtype.mk_le_mk.2 Set.inter_subset_left
+  inf a b := ⟨a.val ∩ b.val, a.property.inter b.property⟩
+  inf_le_left _ _ := Subtype.mk_le_mk.2 Set.inter_subset_left
   inf_le_right _ _ := Subtype.mk_le_mk.2 Set.inter_subset_right
   le_inf _ _ _ h₁ h₂ := Subtype.mk_le_mk.2 (Set.subset_inter h₁ h₂)
-  le_sup_inf a b c := Subtype.mk_le_mk.2 (le_sup_inf (x := a.1) (y := b.1) (z := c.1))
-  top := ⟨Set.univ, isOmegaCE_univ⟩; le_top a := Subtype.mk_le_mk.2 (Set.subset_univ a.1)
-  bot := ⟨∅, isOmegaCE_empty⟩; bot_le a := Subtype.mk_le_mk.2 (Set.empty_subset a.1)
-  compl a := ⟨a.1ᶜ, a.2.compl⟩; sdiff a b := ⟨a.1 \ b.1, a.2.sdiff b.2⟩
-  himp a b := ⟨b.1 ∪ a.1ᶜ, b.2.union a.2.compl⟩
+  le_sup_inf a b c := Subtype.mk_le_mk.2 (le_sup_inf (x := a.val) (y := b.val) (z := c.val))
+  top := ⟨Set.univ, isOmegaCE_univ⟩; le_top a := Subtype.mk_le_mk.2 (Set.subset_univ a.val)
+  bot := ⟨∅, isOmegaCE_empty⟩; bot_le a := Subtype.mk_le_mk.2 (Set.empty_subset a.val)
+  compl a := ⟨a.valᶜ, a.property.compl⟩; sdiff a b := ⟨a.val \ b.val, a.property.sdiff b.property⟩
+  himp a b := ⟨b.val ∪ a.valᶜ, b.property.union a.property.compl⟩
   inf_compl_le_bot _ := Subtype.mk_le_mk.2 (by simp)
   top_le_sup_compl _ := Subtype.mk_le_mk.2 (by simp)
-  sdiff_eq a b := Subtype.ext (Set.sdiff_eq (s := a.1) (t := b.1)); himp_eq _ _ := rfl
+  sdiff_eq a b := Subtype.ext (Set.sdiff_eq (s := a.val) (t := b.val)); himp_eq _ _ := rfl
 
 /-- Every `ω`-c.e. set is Turing reducible to `(∅ : Set ℕ).jump`. -/
 theorem IsOmegaCE.turingReducible_jump_empty {A : Set ℕ} (hA : IsOmegaCE A) :

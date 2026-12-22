@@ -31,6 +31,11 @@ diameter bound `w < diam(P)`.
   opposite side at distance `w`.
 * `TauCeti.UpperHalfPlane.CompactConvexPolygon.IsOrdinaryReduced.width_lt_diam`: unconditional
   strict lower bound `w < Metric.diam P.carrier`.
+
+## References
+
+* Ádám Sagmeister, *On the area of ordinary hyperbolic reduced polygons*, arXiv:2403.11360
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

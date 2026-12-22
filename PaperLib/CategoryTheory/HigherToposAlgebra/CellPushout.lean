@@ -106,41 +106,6 @@ lemma isQuotientMap_sumElim_of_isPushout {P X Y Z : TopCat.{u}}
     ext z; exact iff_of_eq (congrArg (· ∈ U) (hdesc_id z))
   rwa [hpre_eq] at hpre_desc
 
-/-- Restricting a quotient map to the preimage of an open set yields a quotient map. -/
-lemma isQuotientMap_restrict_of_isOpen {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {q : X → Y} (hq : Topology.IsQuotientMap q) {W : Set Y}
-    (hW : IsOpen W) :
-    Topology.IsQuotientMap
-      (fun x : (q ⁻¹' W : Set X) ↦ (⟨q x.1, x.2⟩ : W)) := by
-  let qW : (q ⁻¹' W : Set X) → W := fun x ↦ ⟨q x.1, x.2⟩
-  refine (Topology.isQuotientMap_iff _).2
-    ⟨Topology.isCoinducing_iff.2 fun U ↦ ⟨fun hpre ↦ ?_, fun hU ↦ ?_⟩,
-      fun ⟨y, hy⟩ ↦ ?_⟩
-  · rw [isOpen_induced_iff] at hpre ⊢
-    obtain ⟨V, hV, hVeq⟩ := hpre
-    refine ⟨Subtype.val '' U, ?_, by ext ⟨y, hy⟩; simp⟩
-    rw [← hq.isCoinducing.isOpen_preimage]
-    have hEq : q ⁻¹' (Subtype.val '' U) = (q ⁻¹' W) ∩ V := by
-      ext x
-      constructor
-      · rintro ⟨⟨y, hy⟩, hyU, hxy⟩
-        have hxW : x ∈ q ⁻¹' W := by change q x ∈ W; rw [← hxy]; exact hy
-        have hxV : (⟨x, hxW⟩ : (q ⁻¹' W : Set X)) ∈ Subtype.val ⁻¹' V := by
-          rw [hVeq]; change qW ⟨x, hxW⟩ ∈ U
-          convert hyU using 1; exact Subtype.ext hxy.symm
-        exact ⟨hxW, hxV⟩
-      · rintro ⟨hxW, hxV⟩
-        have hxU : qW ⟨x, hxW⟩ ∈ U := by
-          have : (⟨x, hxW⟩ : (q ⁻¹' W : Set X)) ∈ qW ⁻¹' U := by
-            rw [← hVeq]; exact hxV
-          exact this
-        exact ⟨qW ⟨x, hxW⟩, hxU, rfl⟩
-    rw [hEq]
-    exact (hW.preimage hq.continuous).inter hV
-  · exact hU.preimage (hq.continuous.subtype_map fun _ hx ↦ hx)
-  · obtain ⟨x, rfl⟩ := hq.surjective y
-    exact ⟨⟨x, hy⟩, rfl⟩
-
 /-- For a continuous surjection `q : X → Y` from a compact space to a T2 space and ANY topological
 space `Z`, `Prod.map q id : X × Z → Y × Z` is a quotient map. -/
 lemma isQuotientMap_prodMap_id_of_compact_t2 {X Y Z : Type*} [TopologicalSpace X]
@@ -162,14 +127,14 @@ lemma continuous_of_isQuotientMap_sumElim {X Y Z T : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [TopologicalSpace Z] [TopologicalSpace T]
     {f : X → Z} {g : Y → Z} (hq : Topology.IsQuotientMap (Sum.elim f g))
     {W : Set Z} (hW : IsOpen W) (h : W → T)
-    (hf : Continuous fun x : (f ⁻¹' W : Set X) ↦ h ⟨f x.1, x.2⟩)
-    (hg : Continuous fun y : (g ⁻¹' W : Set Y) ↦ h ⟨g y.1, y.2⟩) :
+    (hf : Continuous fun x : (f ⁻¹' W : Set X) ↦ h ⟨f x.val, x.property⟩)
+    (hg : Continuous fun y : (g ⁻¹' W : Set Y) ↦ h ⟨g y.val, y.property⟩) :
     Continuous h := by
-  have hqW := isQuotientMap_restrict_of_isOpen hq hW
+  have hqW := hq.restrictPreimage_isOpen hW
   rw [hqW.continuous_iff]
   let e : ((f ⁻¹' W : Set X) ⊕ (g ⁻¹' W : Set Y)) ≃ₜ
       ((Sum.elim f g) ⁻¹' W : Set (X ⊕ Y)) :=
-    { toFun := Sum.elim (fun x ↦ ⟨Sum.inl x.1, x.2⟩) (fun y ↦ ⟨Sum.inr y.1, y.2⟩)
+    { toFun := Sum.elim (fun x ↦ ⟨Sum.inl x.val, x.property⟩) (fun y ↦ ⟨Sum.inr y.val, y.property⟩)
       invFun := fun z ↦ match z with
         | ⟨Sum.inl x, hx⟩ => Sum.inl ⟨x, hx⟩
         | ⟨Sum.inr y, hy⟩ => Sum.inr ⟨y, hy⟩
@@ -177,8 +142,8 @@ lemma continuous_of_isQuotientMap_sumElim {X Y Z T : Type*} [TopologicalSpace X]
       right_inv := by rintro ⟨x | y, hxy⟩ <;> rfl
       continuous_toFun := by
         refine Continuous.sumElim ?_ ?_
-        · exact (continuous_inl.comp continuous_subtype_val).subtype_mk _
-        · exact (continuous_inr.comp continuous_subtype_val).subtype_mk _
+        · exact (continuous_inl.comp continuous_subtypeVal).subtype_mk _
+        · exact (continuous_inr.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := by
         refine continuous_def.2 fun U hU ↦ ?_
         rw [isOpen_sum_iff] at hU
@@ -195,8 +160,7 @@ lemma continuous_of_isQuotientMap_sumElim {X Y Z T : Type*} [TopologicalSpace X]
         · simp only [Set.mem_preimage, Set.mem_union, Set.mem_image, Sum.inr.injEq,
             exists_eq_right, reduceCtorEq, and_false, exists_false, false_or]
           exact Set.ext_iff.1 hU₂eq ⟨y, hxy⟩ }
-  have hcomp : Continuous ((h ∘ fun x : ((Sum.elim f g) ⁻¹' W : Set (X ⊕ Y)) ↦
-      (⟨Sum.elim f g x.1, x.2⟩ : W)) ∘ e) := by
+  have hcomp : Continuous ((h ∘ W.restrictPreimage (Sum.elim f g)) ∘ e) := by
     convert Continuous.sumElim hf hg using 1
     funext x; rcases x with ⟨x, hx⟩ | ⟨y, hy⟩ <;> rfl
   simpa [Function.comp_assoc] using hcomp.comp e.symm.continuous
@@ -210,16 +174,16 @@ lemma continuous_prod_of_sumElim_compact_t2 {X Y Z F T : Type*} [TopologicalSpac
     {f : X → Z} {g : Y → Z} (hf_cont : Continuous f) (hg_cont : Continuous g)
     (hsurj : Function.Surjective (Sum.elim f g))
     {W : Set Z} (hW : IsOpen W) (h : W × F → T)
-    (h1 : Continuous fun p : (f ⁻¹' W : Set X) × F ↦ h (⟨f p.1.1, p.1.2⟩, p.2))
-    (h2 : Continuous fun p : (g ⁻¹' W : Set Y) × F ↦ h (⟨g p.1.1, p.1.2⟩, p.2)) :
+    (h1 : Continuous fun p : (f ⁻¹' W : Set X) × F ↦ h (⟨f p.1.val, p.1.property⟩, p.2))
+    (h2 : Continuous fun p : (g ⁻¹' W : Set Y) × F ↦ h (⟨g p.1.val, p.1.property⟩, p.2)) :
     Continuous h := by
   have hq : Topology.IsQuotientMap (Prod.map (Sum.elim f g) (id : F → F)) :=
     isQuotientMap_prodMap_id_of_compact_t2 (Continuous.sumElim hf_cont hg_cont) hsurj
   have hW' : IsOpen (W ×ˢ (Set.univ : Set F)) := hW.prod isOpen_univ
-  have hqW := isQuotientMap_restrict_of_isOpen hq hW'
+  have hqW := hq.restrictPreimage_isOpen hW'
   let eW : (W ×ˢ (Set.univ : Set F) : Set (Z × F)) ≃ₜ W × F :=
-    { toFun p := (⟨p.1.1, p.2.1⟩, p.1.2)
-      invFun p := ⟨(p.1.1, p.2), p.1.2, trivial⟩
+    { toFun p := (⟨p.val.1, p.property.1⟩, p.val.2)
+      invFun p := ⟨(p.1.val, p.2), p.1.property, trivial⟩
       left_inv _ := rfl
       right_inv _ := rfl
       continuous_toFun := by fun_prop
@@ -231,8 +195,8 @@ lemma continuous_prod_of_sumElim_compact_t2 {X Y Z F T : Type*} [TopologicalSpac
       ((Prod.map (Sum.elim f g) (id : F → F)) ⁻¹' (W ×ˢ (Set.univ : Set F)) :
         Set ((X ⊕ Y) × F)) :=
     { toFun := Sum.elim
-        (fun p ↦ ⟨(Sum.inl p.1.1, p.2), p.1.2, trivial⟩)
-        (fun p ↦ ⟨(Sum.inr p.1.1, p.2), p.1.2, trivial⟩)
+        (fun p ↦ ⟨(Sum.inl p.1.val, p.2), p.1.property, trivial⟩)
+        (fun p ↦ ⟨(Sum.inr p.1.val, p.2), p.1.property, trivial⟩)
       invFun := fun z ↦ match z with
         | ⟨(Sum.inl x, t), hx, _⟩ => Sum.inl (⟨x, hx⟩, t)
         | ⟨(Sum.inr y, t), hy, _⟩ => Sum.inr (⟨y, hy⟩, t)
@@ -240,18 +204,18 @@ lemma continuous_prod_of_sumElim_compact_t2 {X Y Z F T : Type*} [TopologicalSpac
       right_inv := by rintro ⟨⟨x | y, t⟩, hxy, _⟩ <;> rfl
       continuous_toFun := by
         refine Continuous.sumElim ?_ ?_
-        · exact ((continuous_inl.comp (continuous_subtype_val.comp continuous_fst)).prodMk
+        · exact ((continuous_inl.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
             continuous_snd).subtype_mk _
-        · exact ((continuous_inr.comp (continuous_subtype_val.comp continuous_fst)).prodMk
+        · exact ((continuous_inr.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
             continuous_snd).subtype_mk _
       continuous_invFun := by
         refine continuous_def.2 fun U hU ↦ ?_
         rw [isOpen_sum_iff] at hU
         have h1_ind : Topology.IsInducing
-            (fun p : (f ⁻¹' W : Set X) × F ↦ (p.1.1, p.2)) :=
+            (fun p : (f ⁻¹' W : Set X) × F ↦ (p.1.val, p.2)) :=
           Topology.IsInducing.subtypeVal.prodMap Topology.IsInducing.id
         have h2_ind : Topology.IsInducing
-            (fun p : (g ⁻¹' W : Set Y) × F ↦ (p.1.1, p.2)) :=
+            (fun p : (g ⁻¹' W : Set Y) × F ↦ (p.1.val, p.2)) :=
           Topology.IsInducing.subtypeVal.prodMap Topology.IsInducing.id
         obtain ⟨U₁, hU₁, hU₁eq⟩ := h1_ind.isOpen_iff.1 hU.1
         obtain ⟨U₂, hU₂, hU₂eq⟩ := h2_ind.isOpen_iff.1 hU.2
@@ -279,10 +243,9 @@ lemma continuous_prod_of_sumElim_compact_t2 {X Y Z F T : Type*} [TopologicalSpac
               exact (Set.ext_iff.1 hU₂eq (⟨y, hxy⟩, t')).1 hmem
           · intro hmem
             exact Or.inr ⟨(y, t), (Set.ext_iff.1 hU₂eq (⟨y, hxy⟩, t)).2 hmem, rfl⟩ }
-  have hcomp : Continuous (((h ∘ eW) ∘ fun x : ((Prod.map (Sum.elim f g) (id : F → F)) ⁻¹'
-      (W ×ˢ (Set.univ : Set F)) : Set ((X ⊕ Y) × F)) ↦
-      (⟨Prod.map (Sum.elim f g) (id : F → F) x.1, x.2⟩ :
-        (W ×ˢ Set.univ : Set (Z × F)))) ∘ eDom) := by
+  have hcomp : Continuous (((h ∘ eW) ∘
+      (W ×ˢ (Set.univ : Set F)).restrictPreimage (Prod.map (Sum.elim f g) (id : F → F))) ∘
+      eDom) := by
     convert Continuous.sumElim h1 h2 using 1
     funext p; rcases p with ⟨⟨x, hx⟩, t⟩ | ⟨⟨y, hy⟩, t⟩ <;> rfl
   simpa [Function.comp_assoc] using hcomp.comp eDom.symm.continuous
@@ -302,7 +265,7 @@ lemma exists_single_cell_pushout {B : SSet.{u}} (σ : B.N)
   classical
   let n := σ.dim
   let φ : (Δ[n] : SSet.{u}) ⟶ B := yonedaEquiv.symm σ.simplex
-  let A : B.Subcomplex := ⨆ (τ : {τ : B.N // τ ≠ σ}), τ.1.subcomplex
+  let A : B.Subcomplex := ⨆ (τ : {τ : B.N // τ ≠ σ}), τ.val.subcomplex
   have hmem : ∀ {m : ℕ} (x : B _⦋m⦌), x ∈ A.obj (op ⦋m⦌) ↔ (S.mk x).toN ≠ σ := by
     intro m x
     simp only [A, Subfunctor.iSup_obj, Set.mem_iUnion]
@@ -323,25 +286,25 @@ lemma exists_single_cell_pushout {B : SSet.{u}} (σ : B.N)
     induction k using SimplexCategory.rec with | _ m =>
     rw [hmem]
     intro hEq
-    change (S.mk (φ.app (op ⦋m⦌) y.1)).toN = σ at hEq
-    have hmem_bd : y.1 ∈ (∂Δ[n]).obj (op ⦋m⦌) := y.2
-    obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range y.1).1 hmem_bd
-    have hmap : φ.app (op ⦋m⦌) y.1 = B.map (stdSimplex.objEquiv y.1).op σ.simplex := by
+    change (S.mk (φ.app (op ⦋m⦌) y.val)).toN = σ at hEq
+    have hmem_bd : y.val ∈ (∂Δ[n]).obj (op ⦋m⦌) := y.property
+    obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range y.val).1 hmem_bd
+    have hmap : φ.app (op ⦋m⦌) y.val = B.map (stdSimplex.objEquiv y.val).op σ.simplex := by
       simp [φ, yonedaEquiv_symm_app]
-    have hEpi : Epi (stdSimplex.objEquiv y.1) := by
+    have hEpi : Epi (stdSimplex.objEquiv y.val) := by
       -- Since `(S.mk (φ y)).toN = σ`, `y.1` has image containing all vertices of `Δ[n]`.
-      have hle : σ.subcomplex ≤ (S.mk (φ.app (op ⦋m⦌) y.1)).subcomplex := by
+      have hle : σ.subcomplex ≤ (S.mk (φ.app (op ⦋m⦌) y.val)).subcomplex := by
         rw [← hEq, S.subcomplex_toN]
       obtain ⟨g, hg⟩ : ∃ g : (op ⦋m⦌) ⟶ (op ⦋n⦌),
-          B.map g (φ.app (op ⦋m⦌) y.1) = σ.simplex :=
+          B.map g (φ.app (op ⦋m⦌) y.val) = σ.simplex :=
         (Subcomplex.ofSimplex_le_iff _ _).1 hle
       rw [hmap, ← comp_apply, ← B.map_comp] at hg
-      have hge : (stdSimplex.objEquiv y.1).op ≫ g = (g.unop ≫ stdSimplex.objEquiv y.1).op := rfl
+      have hge : (stdSimplex.objEquiv y.val).op ≫ g = (g.unop ≫ stdSimplex.objEquiv y.val).op := rfl
       rw [hge] at hg
-      have heq_f : 𝟙 ⦋n⦌ = g.unop ≫ stdSimplex.objEquiv y.1 :=
+      have heq_f : 𝟙 ⦋n⦌ = g.unop ≫ stdSimplex.objEquiv y.val :=
         B.unique_nonDegenerate_map σ.simplex (𝟙 ⦋n⦌) ⟨σ.simplex, σ.nonDegenerate⟩
           (by rw [op_id, B.map_id]; rfl)
-          (g.unop ≫ stdSimplex.objEquiv y.1) ⟨σ.simplex, σ.nonDegenerate⟩ hg.symm
+          (g.unop ≫ stdSimplex.objEquiv y.val) ⟨σ.simplex, σ.nonDegenerate⟩ hg.symm
       exact SimplexCategory.epi_iff_surjective.2 fun i ↦
         ⟨g.unop.toOrderHom i, by
           have := congrArg (fun u : ⦋n⦌ ⟶ ⦋n⦌ ↦ u.toOrderHom i) heq_f.symm
@@ -526,8 +489,8 @@ lemma isPushout_pullback_single_cell {E B : SSet.{u}} (p : E ⟶ B)
           (∂Δ[n].ι ≫ φ).app m ((pullback.snd p (∂Δ[n].ι ≫ φ)).app m z) at hc
         have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hφ_bd m)
           ((pullback.snd p (∂Δ[n].ι ≫ φ)).app m z)
-        change (φ_bd.app m _).1 = (∂Δ[n].ι ≫ φ).app m _ at h1
-        rw [hc, ← h1]; exact (φ_bd.app m _).2)
+        change (φ_bd.app m _).val = (∂Δ[n].ι ≫ φ).app m _ at h1
+        rw [hc, ← h1]; exact (φ_bd.app m _).property)
     IsPushout i_Δ i_A (pullback.fst p φ) E_A.ι := by
   classical
   intro E_A E_Δ E_bd i_Δ i_A
@@ -539,8 +502,8 @@ lemma isPushout_pullback_single_cell {E B : SSet.{u}} (p : E ⟶ B)
     intro m y hny hy
     apply hny
     have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hφ_bd m) ⟨y, hy⟩
-    change (φ_bd.app m ⟨y, hy⟩).1 = φ.app m y at h1
-    rw [← h1]; exact (φ_bd.app m ⟨y, hy⟩).2
+    change (φ_bd.app m ⟨y, hy⟩).val = φ.app m y at h1
+    rw [← h1]; exact (φ_bd.app m ⟨y, hy⟩).property
   -- Helper: `φ.app m` maps `Δ[n]_m \ ∂Δ[n]_m` injectively outside `A_m`.
   have hmem_bd_of_mem_A : ∀ {m : SimplexCategoryᵒᵖ} {y : (Δ[n] : SSet.{u}).obj m},
       φ.app m y ∈ A.obj m → y ∈ (∂Δ[n]).obj m := by
@@ -602,16 +565,16 @@ lemma isPushout_pullback_single_cell {E B : SSet.{u}} (p : E ⟶ B)
         exfalso; apply he
         have : (∂Δ[n].ι.app (op ⦋k⦌) ≫ φ.app (op ⦋k⦌)) a = p.app (op ⦋k⦌) e := ha
         have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hφ_bd (op ⦋k⦌)) a
-        change (φ_bd.app (op ⦋k⦌) a).1 =
+        change (φ_bd.app (op ⦋k⦌) a).val =
           (∂Δ[n].ι.app (op ⦋k⦌) ≫ φ.app (op ⦋k⦌)) a at h1
-        rw [← this, ← h1]; exact (φ_bd.app (op ⦋k⦌) a).2
+        rw [← this, ← h1]; exact (φ_bd.app (op ⦋k⦌) a).property
       | some j =>
         cases j with
         | left => exact ⟨a, ha⟩
         | right =>
           exfalso; apply he
           have : A.ι.app (op ⦋k⦌) a = p.app (op ⦋k⦌) e := ha
-          rw [← this]; exact a.2
+          rw [← this]; exact a.property
     obtain ⟨y, hy⟩ := hsurj
     let e_map : (Δ[k] : SSet.{u}) ⟶ E := yonedaEquiv.symm e
     let y_map : (Δ[k] : SSet.{u}) ⟶ Δ[n] := yonedaEquiv.symm y
@@ -684,7 +647,7 @@ lemma isPushout_pullback_single_cell {E B : SSet.{u}} (p : E ⟶ B)
     · apply Subtype.ext
       have hiA : i_A ≫ E_A.ι = pullback.fst p (∂Δ[n].ι ≫ φ) := Subcomplex.lift_ι _ _
       have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app hiA (op ⦋k⦌)) w
-      change (i_A.app (op ⦋k⦌) w).1 =
+      change (i_A.app (op ⦋k⦌) w).val =
         (pullback.fst p (∂Δ[n].ι ≫ φ)).app (op ⦋k⦌) w at h1
       rw [h1]
       dsimp only [w]
@@ -766,66 +729,40 @@ lemma isPushout_pullback_single_cell {E B : SSet.{u}} (p : E ⟶ B)
       conv_lhs => rw [← hz]
       exact ConcreteCategory.congr_hom (NatTrans.congr_app hu1 m) _
 
-/-- Restriction of a minimal Kan fibration `p : E ⟶ B` to a subcomplex `A : B.Subcomplex`. -/
-noncomputable def preimageProj {E B : SSet.{u}} (p : E ⟶ B) (A : B.Subcomplex) :
-    (A.preimage p : SSet.{u}) ⟶ A :=
-  Subcomplex.lift ((A.preimage p).ι ≫ p) (by
-    rintro m _ ⟨e, rfl⟩; exact e.2)
-
-lemma isPullback_preimageProj {E B : SSet.{u}} (p : E ⟶ B) (A : B.Subcomplex) :
-    IsPullback (A.preimage p).ι (preimageProj p A) p A.ι where
-  w := (Subcomplex.lift_ι _ _).symm
-  isLimit' := ⟨PullbackCone.IsLimit.mk _
-    (fun s ↦ Subcomplex.lift s.fst (by
-      rintro m _ ⟨z, rfl⟩
-      rw [Subcomplex.preimage_obj, Set.mem_preimage]
-      have hc := ConcreteCategory.congr_hom (NatTrans.congr_app s.condition m) z
-      change p.app m (s.fst.app m z) = (s.snd.app m z).1 at hc
-      rw [hc]; exact (s.snd.app m z).2))
-    (fun s ↦ Subcomplex.lift_ι _ _)
-    (fun s ↦ by
-      ext m z
-      apply Subtype.ext
-      exact ConcreteCategory.congr_hom (NatTrans.congr_app s.condition m) z)
-    (fun s u hu _ ↦ by
-      ext m z
-      apply Subtype.ext
-      exact ConcreteCategory.congr_hom (NatTrans.congr_app hu m) z)⟩
-
 /-- Homeomorphism `|A.preimage p| ≃ₜ {z : |E| × |A| // |p| z.1 = |A.ι| z.2}` for finite `A`. -/
 noncomputable def toTopPreimageHomeo {E B : SSet.{u}} (p : E ⟶ B) (A : B.Subcomplex)
     [A.toSSet.Finite] :
     |(A.preimage p : SSet.{u})| ≃ₜ {z : |E| × |A| // toTop.map p z.1 = toTop.map A.ι z.2} :=
-  (TopCat.homeoOfIso (toTop.mapIso (isPullback_preimageProj p A).isoPullback)).trans
+  (TopCat.homeoOfIso (toTop.mapIso (Subcomplex.isPullback_fromPreimage p A).isoPullback)).trans
     (toTopPullbackHomeo p A.ι)
 
 @[simp]
 lemma toTopPreimageHomeo_apply {E B : SSet.{u}} (p : E ⟶ B) (A : B.Subcomplex)
     [A.toSSet.Finite] (x : |(A.preimage p : SSet.{u})|) :
-    (toTopPreimageHomeo p A x).1 =
-      (toTop.map (A.preimage p).ι x, toTop.map (preimageProj p A) x) := by
+    (toTopPreimageHomeo p A x).val =
+      (toTop.map (A.preimage p).ι x, toTop.map (A.fromPreimage p) x) := by
   dsimp [toTopPreimageHomeo]
   rw [toTopPullbackHomeo_apply]
   ext
   · change toTop.map (pullback.fst p A.ι)
-      (toTop.map (isPullback_preimageProj p A).isoPullback.hom x) = _
+      (toTop.map (Subcomplex.isPullback_fromPreimage p A).isoPullback.hom x) = _
     rw [← ConcreteCategory.comp_apply, ← toTop.map_comp, IsPullback.isoPullback_hom_fst]
   · change toTop.map (pullback.snd p A.ι)
-      (toTop.map (isPullback_preimageProj p A).isoPullback.hom x) = _
+      (toTop.map (Subcomplex.isPullback_fromPreimage p A).isoPullback.hom x) = _
     rw [← ConcreteCategory.comp_apply, ← toTop.map_comp, IsPullback.isoPullback_hom_snd]
 
 /-- The radial projection of `{z : |Δ[k + 1]| | 1 / 2 < ‖dHomeo z‖}` onto `|∂Δ[k + 1]|`. -/
 noncomputable def stdSimplexDiskMap (k : ℕ) (z : |(Δ[k + 1] : SSet.{u})|) :
     EuclideanSpace ℝ (Fin (k + 1)) :=
-  ((toTopStdSimplexIsoDisk.{u} (k + 1)).hom z).down.1
+  ((toTopStdSimplexIsoDisk.{u} (k + 1)).hom z).down.val
 
 lemma stdSimplexDiskMap_apply (k : ℕ) (z : |(Δ[k + 1] : SSet.{u})|) :
-    stdSimplexDiskMap.{u} k z = ((toTopStdSimplexIsoDisk.{u} (k + 1)).hom z).down.1 := by
+    stdSimplexDiskMap.{u} k z = ((toTopStdSimplexIsoDisk.{u} (k + 1)).hom z).down.val := by
   rfl
 
 lemma continuous_stdSimplexDiskMap (k : ℕ) :
     Continuous (stdSimplexDiskMap.{u} k) :=
-  continuous_subtype_val.comp (continuous_uliftDown.comp
+  continuous_subtypeVal.comp (continuous_uliftDown.comp
     (toTopStdSimplexIsoDisk.{u} (k + 1)).hom.hom.continuous)
 
 lemma norm_stdSimplexDiskMap_eq_one_iff (k : ℕ) (z : |(Δ[k + 1] : SSet.{u})|) :

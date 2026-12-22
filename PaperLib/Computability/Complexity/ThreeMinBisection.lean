@@ -3,6 +3,9 @@ module
 public import PaperLib.Computability.Complexity.ThreeMinBisection.Gadget
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Set
 
 /-!
 # NP-Completeness of Cubic Minimum Bisection (`ThreeMinBisection`)
@@ -15,7 +18,7 @@ a bisection of the original graph of width `≤ k`) and concluding `ThreeMinBise
 
 * `PaperLib.Complexity.MinBisection.torusReductionGraph_backward`: backward soundness.
 * `PaperLib.Complexity.MinBisection.toThreeMinBisection_mem_iff`: reduction correctness.
-* `PaperLib.Complexity.ThreeMinBisection_npComplete`: `NPComplete encMinBisection
+* `PaperLib.Complexity.ThreeMinBisection_npComplete`: `IsNPComplete encodeMinBisection
   ThreeMinBisection`.
 
 ## References
@@ -30,14 +33,61 @@ public section
 
 namespace PaperLib.Complexity
 
-open Cslib.Complexity Turing.MultiTapeTM ComputableInPolyTime
+open _root_.Computability PaperLib.Computability
 
 namespace MinBisection
 
-private theorem getD_mem_of_lt {l : List ℕ} {i : ℕ} (hi : i < l.length) :
-    l.getD i 0 ∈ l := by
-  rw [List.getD_eq_getElem _ _ hi]
-  exact List.getElem_mem hi
+private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : ℕ}
+    (hf : ∀ a, (f a).length = m) : ∀ (L : List α) (k j : ℕ), j < m →
+    (L.flatMap f)[k * m + j]? = (L[k]?).bind fun a ↦ (f a)[j]?
+  | [], _, _, _ => by simp
+  | a :: _, 0, j, hj => by
+    simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem?_cons_zero, Option.bind_some]
+    exact List.getElem?_append_left (hf a ▸ hj)
+  | a :: as, k + 1, j, hj => by
+    rw [List.flatMap_cons, List.getElem?_append_right (by rw [hf]; nlinarith),
+      show (k + 1) * m + j - (f a).length = k * m + j by rw [hf, Nat.add_one_mul]; omega]
+    exact getElem?_flatMap_const hf as k j hj
+
+private lemma getD_encodeFinGraph (G : _root_.SimpleGraph.FinGraph) (i j : Fin G.1) :
+    (_root_.SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
+      let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
+  rw [List.getD_eq_getElem?_getD, _root_.SimpleGraph.encodeFinGraph_def,
+    getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
+
+private lemma length_filter_lt_of_pairwise :
+    ∀ {L : List ℕ} (_ : L.Pairwise (· < ·)) {i : ℕ} (hi : i < L.length),
+      (L.filter fun w ↦ decide (w < L[i]'hi)).length = i
+  | [], _, _, hi => nomatch hi
+  | a :: t, hp, 0, _ => by
+    rw [List.pairwise_cons] at hp
+    simp only [List.getElem_cons_zero, List.filter_cons, lt_irrefl, decide_false,
+      Bool.false_eq_true, ↓reduceIte]
+    exact List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun x hx ↦ by
+      simp only [decide_eq_true_eq, not_lt]; exact le_of_lt (hp.1 x hx))
+  | a :: t, hp, i + 1, hi => by
+    rw [List.pairwise_cons] at hp
+    have hi' : i < t.length := Nat.lt_of_succ_lt_succ hi
+    have hlt : a < t[i]'hi' := hp.1 _ (List.getElem_mem hi')
+    simp only [List.getElem_cons_succ, List.filter_cons, decide_eq_true_eq, hlt, ↓reduceIte,
+      List.length_cons]
+    exact congrArg Nat.succ (length_filter_lt_of_pairwise hp.2 hi')
+
+private lemma torusVid_coords {K : ℕ} (u : ℕ) {r c t : ℕ} (hK : 0 < K) (hr : r < K) (hc : c < K)
+    (ht : t < 4) :
+    torusVid K u r c t % 4 = t ∧
+    (torusVid K u r c t / 4) % K = c ∧
+    (torusVid K u r c t / 4 / K) % K = r ∧
+    torusVid K u r c t / 4 / K / K = u := by
+  have h1 : torusVid K u r c t / 4 = (u * K + r) * K + c := by
+    rw [torusVid_eq]; omega
+  have h2 : torusVid K u r c t / 4 / K = u * K + r := by
+    rw [h1, Nat.mul_comm _ K, Nat.mul_add_div hK, Nat.div_eq_of_lt hc, add_zero]
+  refine ⟨by rw [torusVid_eq]; omega, ?_, ?_, ?_⟩
+  · rw [h1, Nat.mul_comm _ K, Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
+  · rw [h2, Nat.mul_comm _ K, Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+  · rw [h2, Nat.mul_comm _ K, Nat.mul_add_div hK, Nat.div_eq_of_lt hr, add_zero]
 
 private theorem ne_succ_mod {a K : ℕ} (hK : 2 ≤ K) (ha : a < K)
     (h : a = (a + 1) % K) : False := by
@@ -281,64 +331,85 @@ private theorem torus_pair_no_reverse {K n : ℕ} (hK_ge : 8 ≤ K) (hK_pos : 0 
        have hb := torusVid_injective hK_pos hj1 hj1 (by omega) hi2 hi2 (by omega) h2;
        omega)
 
-/-- Backward soundness of `torusReductionGraph`: any bisection of width `≤ 2 * x.bound` on
-`torusReductionGraph x.graph` induces a bisection of `x.graph` of width `≤ x.bound`. -/
+/-- Backward soundness of `torusReductionGraph`: any bisection of width `≤ 2 * x.2` on
+`torusReductionGraph x.1` induces a bisection of `x.1` of width `≤ x.2`. -/
 theorem torusReductionGraph_backward (x : MinBisectionInstance)
-    (hbig : ¬ (x.graph.distinctVertices.length * x.graph.distinctVertices.length ≤ x.bound))
-    (hmem : ⟨torusReductionGraph x.graph, 2 * x.bound⟩ ∈ ThreeMinBisection) :
+    (hbig : ¬ (x.1.1 * x.1.1 ≤ x.2))
+    (hmem : (torusReductionGraph x.1, 2 * x.2) ∈ ThreeMinBisection) :
     x ∈ MinBisection := by
   classical
-  set V := x.graph.distinctVertices
-  set n := V.length
+  rcases x with ⟨G, B⟩
+  dsimp only at hbig hmem ⊢
+  set n := G.1
   set K := 4 * n * n + 8
+  set bits := _root_.SimpleGraph.encodeFinGraph G
   have hK_ge : 8 ≤ K := by omega
   have hK_pos : 0 < K := by omega
-  let nbrs := fun u =>
-    (List.range n).filter fun v => x.graph.adjBool (V.getD u 0) (V.getD v 0)
-  let internalEdges := (List.range n).flatMap fun u => torusGadgetEdges K u (nbrs u).length
+  let nbrs (u : ℕ) : List ℕ :=
+    (List.range n).filter fun v => bits.getD (u * n + v) false
   let crossEdges := (List.range n).flatMap fun u =>
     ((List.range n).filter fun v =>
-      decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
+      decide (u < v) && bits.getD (u * n + v) false).flatMap fun v =>
         let i := (nbrs u).idxOf v
         let j := (nbrs v).idxOf u
         [(torusVid K u i i 0, torusVid K v j j 0),
          (torusVid K u i i 1, torusVid K v j j 1)]
-  set G' : Graph := ⟨List.range (4 * K * K * n), internalEdges ++ crossEdges⟩
-  have hV_nd : V.Nodup := Graph.nodup_distinctVertices x.graph
-  have hV_inj : ∀ {i j}, i < n → j < n → V.getD i 0 = V.getD j 0 → i = j :=
-    fun {i j} hi hj h => by
-      have h1 : V[i] = V[j] := by
-        rw [List.getD_eq_getElem _ 0 hi, List.getD_eq_getElem _ 0 hj] at h; exact h
-      exact congrArg Fin.val ((List.nodup_iff_injective_getElem.mp hV_nd)
-        (a₁ := ⟨i, hi⟩) (a₂ := ⟨j, hj⟩) h1)
+  have hadj_bit : ∀ {u v : ℕ} (hu : u < n) (hv : v < n),
+      bits.getD (u * n + v) false = true ↔ G.2.Adj ⟨u, hu⟩ ⟨v, hv⟩ := fun {u v} hu hv => by
+    dsimp only [bits]
+    rw [getD_encodeFinGraph G ⟨u, hu⟩ ⟨v, hv⟩]
+    simp
   have hnbrs_len : ∀ u < n, (nbrs u).length < K := fun u _ => by
     have h1 : (nbrs u).length ≤ (List.range n).length := List.length_filter_le _ _
     rw [List.length_range] at h1; dsimp only [K]; nlinarith
-  have hnbrs_nd : ∀ u, (nbrs u).Nodup := fun u => List.nodup_range.filter _
-  have hmem_nbrs : ∀ u v, v ∈ nbrs u ↔
-    v < n ∧ x.graph.toSimpleGraph.Adj (V.getD u 0) (V.getD v 0) :=
-    fun u v => by simp [nbrs, Graph.adjBool_eq_true_iff]
-  have hidx_lt : ∀ u v, u < n → v < n → x.graph.toSimpleGraph.Adj (V.getD u 0) (V.getD v 0) →
-      (nbrs u).idxOf v < (nbrs u).length := fun u v _ hv hadj =>
-    List.idxOf_lt_length_of_mem ((hmem_nbrs u v).mpr ⟨hv, hadj⟩)
+  have hmem_nbrs : ∀ {u v : ℕ} (hu : u < n),
+      v ∈ nbrs u ↔ ∃ hv : v < n, G.2.Adj ⟨u, hu⟩ ⟨v, hv⟩ := fun {u v} hu => by
+    simp only [nbrs, List.mem_filter, List.mem_range]
+    exact ⟨fun ⟨hv, hb⟩ => ⟨hv, (hadj_bit hu hv).mp hb⟩,
+      fun ⟨hv, ha⟩ => ⟨hv, (hadj_bit hu hv).mpr ha⟩⟩
+  have hidx_lt : ∀ {u v : ℕ} (hu : u < n) (hv : v < n),
+      G.2.Adj ⟨u, hu⟩ ⟨v, hv⟩ → (nbrs u).idxOf v < (nbrs u).length := fun {u v} hu hv hadj =>
+    List.idxOf_lt_length_of_mem ((hmem_nbrs hu).mpr ⟨hv, hadj⟩)
   have hidx_inj : ∀ u v1 v2, v1 ∈ nbrs u → v2 ∈ nbrs u →
       (nbrs u).idxOf v1 = (nbrs u).idxOf v2 → v1 = v2 := fun u v1 v2 h1 _ heq =>
     (List.idxOf_inj h1).mp heq
-  have hG'_verts : G'.vertices = List.range (4 * K * K * n) := rfl
-  have hG'_eq : torusReductionGraph x.graph = G' := rfl
-  rw [hG'_eq] at hmem
-  have ⟨hG'_wf1, hG'_wf2, hG'_3reg⟩ := torusReductionGraph_wf_and_3reg x
-  have hG'_wf : G'.vertices.Nodup ∧ (∀ e ∈ G'.edges, e.1 ∈ G'.vertices ∧ e.2 ∈ G'.vertices) :=
-    ⟨hG'_wf1, hG'_wf2⟩
-  rcases hmem with ⟨_, _, _, hS'_mem⟩
-  obtain ⟨S', hS'sub, hS'card, hS'cut⟩ := (mem_MinBisection_iff _).mp hS'_mem
-  have hG'_len : G'.distinctVertices.length = 4 * K * K * n := by
-    rw [Graph.length_distinctVertices, List.toFinset_card_of_nodup hG'_wf.1, hG'_verts,
-      List.length_range]
+  have hrank_eq_idxOf : ∀ {u v : ℕ} (hu : u < n) (hv : v < n),
+      G.2.Adj ⟨u, hu⟩ ⟨v, hv⟩ →
+      ((List.range n).filter fun w =>
+        decide (w < v) && bits.getD (u * n + w) false).length = (nbrs u).idxOf v := by
+    intro u v hu hv hadj
+    have hmem_v : v ∈ nbrs u := (hmem_nbrs hu).mpr ⟨hv, hadj⟩
+    have hi : (nbrs u).idxOf v < (nbrs u).length := List.idxOf_lt_length_of_mem hmem_v
+    have hget : (nbrs u)[(nbrs u).idxOf v]'hi = v := List.getElem_idxOf hi
+    have hpw : (nbrs u).Pairwise (· < ·) := List.pairwise_lt_range.filter _
+    have hfilt : ((List.range n).filter fun w =>
+        decide (w < v) && bits.getD (u * n + w) false) =
+        (nbrs u).filter fun w => decide (w < v) := by
+      dsimp only [nbrs]; rw [List.filter_filter]
+    rw [hfilt]
+    conv_lhs => rw [← hget]
+    exact length_filter_lt_of_pairwise hpw hi
+  rcases hmem with ⟨_, hS'_mem⟩
+  rw [MinBisection, mem_minBisectionLanguage_iff] at hS'_mem
+  dsimp only at hS'_mem
+  obtain ⟨_, S'_fin, hS'card_fin, hS'cut_fin⟩ := hS'_mem
+  change 2 * S'_fin.card = 4 * K * K * n at hS'card_fin
+  let _ := Classical.decRel (torusReductionGraph G).2.Adj
+  let _ := Classical.decRel G.2.Adj
+  rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite, ← Finset.sum_product',
+    ← Finset.card_filter] at hS'cut_fin
+  let cutSet := (S'_fin ×ˢ S'_finᶜ).filter fun p => (torusReductionGraph G).2.Adj p.1 p.2
+  have hS'cut_le : cutSet.card ≤ 2 * B := hS'cut_fin
+  let S' : Finset ℕ := S'_fin.image Fin.val
   have hS'card_eq : S'.card = 2 * K * K * n := by
-    rw [hG'_len] at hS'card; linarith
+    have h1 : S'.card = S'_fin.card := Finset.card_image_of_injective _ Fin.val_injective
+    have h2 : 4 * K * K * n = 2 * (2 * K * K * n) := by ring
+    omega
   have hS'lt : ∀ w ∈ S', w < 4 * K * K * n := fun w hw => by
-    simpa [G'] using hS'sub w hw
+    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hw; exact a.isLt
+  have hmem_S' : ∀ a : Fin (torusReductionGraph G).1, a.val ∈ S' ↔ a ∈ S'_fin := fun a => by
+    simp only [S', Finset.mem_image]
+    exact ⟨fun ⟨b, hb, hba⟩ => Fin.ext hba ▸ hb, fun ha => ⟨a, ha, rfl⟩⟩
   -- Define gadget vertex sets and minority sets
   let Hu (u : ℕ) : Finset ℕ :=
     (Finset.range (4 * K * K)).image fun m => u * (4 * K * K) + m
@@ -391,23 +462,13 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
     · have h1 : (w1 ∈ Hu u \ Su u) ↔ w1 ∉ S' := by simp [Su, hw1]
       have h2 : (w2 ∈ Hu u \ Su u) ↔ w2 ∉ S' := by simp [Su, hw2]
       by_cases hs1 : w1 ∈ S' <;> by_cases hs2 : w2 ∈ S' <;> simp [h1, h2, hs1, hs2]
-  -- Sum of `intCut u` + crossing cross-edges ≤ cut of `S'` in `G'` ≤ 2 * x.bound
+  -- Sum of `intCut u` + crossing cross-edges ≤ cut of `S'` in `torusReductionGraph G` ≤ 2 * B
   have hcross_pairs_bound :
       let crossCut :=
-        (((List.range n).flatMap fun u =>
-          ((List.range n).filter fun v =>
-            decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap fun v =>
-            let i := (nbrs u).idxOf v
-            let j := (nbrs v).idxOf u
-            [(torusVid K u i i 0, torusVid K v j j 0),
-             (torusVid K u i i 1, torusVid K v j j 1)]).filter fun e =>
-          decide (e.1 ∈ S') != decide (e.2 ∈ S')).length
-      ((List.range n).map intCut).sum + crossCut ≤
-        (G'.induced.interedges (S'.subtype (· ∈ G'.vertices))
-          (S'.subtype (· ∈ G'.vertices))ᶜ).card := by
+        (crossEdges.filter fun e => decide (e.1 ∈ S') != decide (e.2 ∈ S')).length
+      ((List.range n).map intCut).sum + crossCut ≤ cutSet.card := by
     intro crossCut
-    -- Build a duplicate-free list of oriented crossing pairs `(w1, w2)` in `G'` with `w1 ∈
-    -- S', w2 ∉ S'`
+    -- Build a duplicate-free list of oriented crossing pairs `(w1, w2)` with `w1 ∈ S', w2 ∉ S'`
     let orient (e : ℕ × ℕ) : ℕ × ℕ := if e.1 ∈ S' then e else (e.2, e.1)
     let intListOf := torusIntList K isInA
     let crossList := (crossEdges.filter fun e => decide (e.1 ∈ S') != decide (e.2 ∈ S'))
@@ -419,22 +480,22 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
       simp only [allPairs, List.length_map, List.length_append, List.length_flatMap,
         hlen_int]; rfl
     rw [← hlen_all]
-    -- Show allPairs maps injectively into G'.induced.interedges S' S'ᶜ
+    -- Show allPairs maps into `(S'_fin ×ˢ S'_finᶜ).filter Adj`
     have hsub_inter : ∀ p ∈ allPairs,
-        p.1 ∈ G'.vertices ∧ p.2 ∈ G'.vertices ∧ G'.toSimpleGraph.Adj p.1 p.2 ∧
+        p.1 < 4 * K * K * n ∧ p.2 < 4 * K * K * n ∧ torusAdjBool G p.1 p.2 = true ∧
           p.1 ∈ S' ∧ p.2 ∉ S' := by
       intro p hp
       obtain ⟨e, he, rfl⟩ := List.mem_map.mp hp
-      have he_edge : e.1 ∈ G'.vertices ∧ e.2 ∈ G'.vertices ∧
-          G'.toSimpleGraph.Adj e.1 e.2 ∧
+      have he_edge : e.1 < 4 * K * K * n ∧ e.2 < 4 * K * K * n ∧
+          torusAdjBool G e.1 e.2 = true ∧
             (decide (e.1 ∈ S') != decide (e.2 ∈ S')) = true := by
         rw [List.mem_append] at he
         rcases he with hi | hc
         · obtain ⟨u, hu, heu⟩ := List.mem_flatMap.mp hi
           rw [List.mem_range] at hu
           have hsub_int : ∀ a b, (a, b) ∈ intListOf u →
-              (a, b) ∈ internalEdges ∧ a ∈ Hu u ∧ b ∈ Hu u ∧
-                (isInA u a != isInA u b) = true := by
+              a < 4 * K * K * n ∧ b < 4 * K * K * n ∧ torusAdjBool G a b = true ∧
+                a ∈ Hu u ∧ b ∈ Hu u ∧ (isInA u a != isInA u b) = true := by
             intro a b hab
             simp only [intListOf, torusIntList, List.mem_append, List.mem_flatMap, List.mem_map,
               List.mem_filter, List.mem_range, Prod.mk.injEq] at hab
@@ -442,59 +503,130 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
               rfl⟩)⟩) |
                 ⟨c, hc, (⟨r, ⟨hr, htr⟩, rfl, rfl⟩ | ⟨r, ⟨hr, htr⟩, rfl, rfl⟩)⟩) |
                 ⟨⟨r, c⟩, ⟨⟨r', hr, c', hc, heq⟩, htr⟩, rfl, rfl⟩
-            · exact ⟨List.mem_flatMap.mpr ⟨u, List.mem_range.mpr hu,
-                List.mem_flatMap.mpr ⟨r, List.mem_range.mpr hr,
-                  List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, by
-                    rw [torusCellEdges_eq]; split_ifs <;> simp⟩⟩⟩,
+            · have ha := torusVid_coords u hK_pos hr hc (by omega : 0 < 4)
+              have hb := torusVid_coords u hK_pos hr hc (by omega : 2 < 4)
+              refine ⟨torusVid_lt hu hr hc (by omega), torusVid_lt hu hr hc (by omega), ?_,
                 hHu_mem u hu r hr c hc 0 (by omega), hHu_mem u hu r hr c hc 2 (by omega), htr⟩
-            · exact ⟨List.mem_flatMap.mpr ⟨u, List.mem_range.mpr hu,
-                List.mem_flatMap.mpr ⟨r, List.mem_range.mpr hr,
-                  List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, by
-                    rw [torusCellEdges_eq]; split_ifs <;> simp⟩⟩⟩,
-                hHu_mem u hu r hr c hc 2 (by omega),
-                hHu_mem u hu r hr ((c + 1) % K) (Nat.mod_lt _ hK_pos) 0 (by omega), htr⟩
-            · exact ⟨List.mem_flatMap.mpr ⟨u, List.mem_range.mpr hu,
-                List.mem_flatMap.mpr ⟨r, List.mem_range.mpr hr,
-                  List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, by
-                    rw [torusCellEdges_eq]; split_ifs <;> simp⟩⟩⟩,
+              simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+              left
+              exact ⟨by rw [ha.2.2.2, hb.2.2.2],
+                Or.inl (by
+                  dsimp only [torusCellDirAdj]
+                  rw [ha.1, ha.2.1, ha.2.2.1, hb.1, hb.2.1, hb.2.2.1]; simp)⟩
+            · have hc' : (c + 1) % K < K := Nat.mod_lt _ hK_pos
+              have ha := torusVid_coords u hK_pos hr hc (by omega : 2 < 4)
+              have hb := torusVid_coords u hK_pos hr hc' (by omega : 0 < 4)
+              refine ⟨torusVid_lt hu hr hc (by omega), torusVid_lt hu hr hc' (by omega), ?_,
+                hHu_mem u hu r hr c hc 2 (by omega), hHu_mem u hu r hr _ hc' 0 (by omega), htr⟩
+              simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+              left
+              exact ⟨by rw [ha.2.2.2, hb.2.2.2],
+                Or.inl (by
+                  dsimp only [torusCellDirAdj]
+                  rw [ha.1, ha.2.1, ha.2.2.1, hb.1, hb.2.1, hb.2.2.1]; simp; rfl)⟩
+            · have ha := torusVid_coords u hK_pos hr hc (by omega : 1 < 4)
+              have hb := torusVid_coords u hK_pos hr hc (by omega : 3 < 4)
+              refine ⟨torusVid_lt hu hr hc (by omega), torusVid_lt hu hr hc (by omega), ?_,
                 hHu_mem u hu r hr c hc 1 (by omega), hHu_mem u hu r hr c hc 3 (by omega), htr⟩
-            · exact ⟨List.mem_flatMap.mpr ⟨u, List.mem_range.mpr hu,
-                List.mem_flatMap.mpr ⟨r, List.mem_range.mpr hr,
-                  List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, by
-                    rw [torusCellEdges_eq]; split_ifs <;> simp⟩⟩⟩,
-                hHu_mem u hu r hr c hc 3 (by omega),
-                hHu_mem u hu ((r + 1) % K) (Nat.mod_lt _ hK_pos) c hc 1 (by omega), htr⟩
+              simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+              left
+              exact ⟨by rw [ha.2.2.2, hb.2.2.2],
+                Or.inl (by
+                  dsimp only [torusCellDirAdj]
+                  rw [ha.1, ha.2.1, ha.2.2.1, hb.1, hb.2.1, hb.2.2.1]; simp)⟩
+            · have hr' : (r + 1) % K < K := Nat.mod_lt _ hK_pos
+              have ha := torusVid_coords u hK_pos hr hc (by omega : 3 < 4)
+              have hb := torusVid_coords u hK_pos hr' hc (by omega : 1 < 4)
+              refine ⟨torusVid_lt hu hr hc (by omega), torusVid_lt hu hr' hc (by omega), ?_,
+                hHu_mem u hu r hr c hc 3 (by omega), hHu_mem u hu _ hr' c hc 1 (by omega), htr⟩
+              simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+              left
+              exact ⟨by rw [ha.2.2.2, hb.2.2.2],
+                Or.inl (by
+                  dsimp only [torusCellDirAdj]
+                  rw [ha.1, ha.2.1, ha.2.2.1, hb.1, hb.2.1, hb.2.2.1]; simp; rfl)⟩
             · obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
-              exact ⟨List.mem_flatMap.mpr ⟨u, List.mem_range.mpr hu,
-                List.mem_flatMap.mpr ⟨r', List.mem_range.mpr hr,
-                  List.mem_flatMap.mpr ⟨c', List.mem_range.mpr hc, by
-                    rw [torusCellEdges_eq]; split_ifs <;> simp⟩⟩⟩,
-                hHu_mem u hu r' hr c' hc 2 (by omega),
-                hHu_mem u hu r' hr c' hc 3 (by omega), htr⟩
-          obtain ⟨hmem_e, haH, hbH, htr⟩ := hsub_int e.1 e.2 heu
-          have hne_e : e.1 ≠ e.2 := by
-            intro h; rw [h] at htr; simp at htr
-          have heG := hG'_wf.2 e (List.mem_append_left _ hmem_e)
-          refine ⟨heG.1, heG.2, (Graph.toSimpleGraph_adj).mpr ⟨hne_e,
-            Or.inl (List.mem_append_left _ hmem_e)⟩, ?_⟩
+              have ha := torusVid_coords u hK_pos hr hc (by omega : 2 < 4)
+              have hb := torusVid_coords u hK_pos hr hc (by omega : 3 < 4)
+              refine ⟨torusVid_lt hu hr hc (by omega), torusVid_lt hu hr hc (by omega), ?_,
+                hHu_mem u hu r' hr c' hc 2 (by omega), hHu_mem u hu r' hr c' hc 3 (by omega), htr⟩
+              simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+              left
+              exact ⟨by rw [ha.2.2.2, hb.2.2.2],
+                Or.inl (by
+                  dsimp only [torusCellDirAdj]
+                  rw [ha.1, ha.2.1, ha.2.2.1, hb.1, hb.2.1, hb.2.2.1]; simp)⟩
+          obtain ⟨hlt1, hlt2, hadj, haH, hbH, htr⟩ := hsub_int e.1 e.2 heu
+          refine ⟨hlt1, hlt2, hadj, ?_⟩
           rwa [← hisInA_xor u hu e.1 haH e.2 hbH]
         · rw [List.mem_filter] at hc
-          have heG := hG'_wf.2 e (List.mem_append_right _ hc.1)
-          have hne_e : e.1 ≠ e.2 := fun h => by have := hc.2; rw [h] at this; simp at this
-          exact ⟨heG.1, heG.2, (Graph.toSimpleGraph_adj).mpr ⟨hne_e,
-            Or.inl (List.mem_append_right _ hc.1)⟩, hc.2⟩
+          obtain ⟨u, hu, heu⟩ := List.mem_flatMap.mp hc.1
+          rw [List.mem_range] at hu
+          obtain ⟨v, hv, hev⟩ := List.mem_flatMap.mp heu
+          simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at hv
+          have hadj_uv : G.2.Adj ⟨u, hu⟩ ⟨v, hv.1⟩ := (hadj_bit hu hv.1).mp hv.2.2
+          have hi := (hidx_lt hu hv.1 hadj_uv).trans (hnbrs_len u hu)
+          have hj := (hidx_lt hv.1 hu hadj_uv.symm).trans (hnbrs_len v hv.1)
+          have hru := hrank_eq_idxOf hu hv.1 hadj_uv
+          have hrv := hrank_eq_idxOf hv.1 hu hadj_uv.symm
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hev
+          rcases hev with heq | heq
+          · have h1 : e.1 = torusVid K u ((nbrs u).idxOf v) ((nbrs u).idxOf v) 0 :=
+              congrArg Prod.fst heq
+            have h2 : e.2 = torusVid K v ((nbrs v).idxOf u) ((nbrs v).idxOf u) 0 :=
+              congrArg Prod.snd heq
+            rw [h1, h2]
+            have ha := torusVid_coords u hK_pos hi hi (by omega : 0 < 4)
+            have hb := torusVid_coords v hK_pos hj hj (by omega : 0 < 4)
+            refine ⟨torusVid_lt hu hi hi (by omega), torusVid_lt hv.1 hj hj (by omega), ?_,
+              by rw [← h1, ← h2]; exact hc.2⟩
+            simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true',
+              decide_eq_true_eq, decide_eq_false_iff_not]
+            right
+            refine ⟨⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+            · rw [ha.2.2.2, hb.2.2.2]; omega
+            · rw [ha.2.2.2]; exact hu
+            · rw [hb.2.2.2]; exact hv.1
+            · rw [ha.2.2.2, hb.2.2.2]; exact hv.2.2
+            · rw [ha.2.2.1, ha.2.2.2, hb.2.2.2]; exact hru.symm
+            · rw [ha.2.1, ha.2.2.2, hb.2.2.2]; exact hru.symm
+            · rw [hb.2.2.1, ha.2.2.2, hb.2.2.2]; exact hrv.symm
+            · rw [hb.2.1, ha.2.2.2, hb.2.2.2]; exact hrv.symm
+            · left; exact ⟨ha.1, hb.1⟩
+          · have h1 : e.1 = torusVid K u ((nbrs u).idxOf v) ((nbrs u).idxOf v) 1 :=
+              congrArg Prod.fst heq
+            have h2 : e.2 = torusVid K v ((nbrs v).idxOf u) ((nbrs v).idxOf u) 1 :=
+              congrArg Prod.snd heq
+            rw [h1, h2]
+            have ha := torusVid_coords u hK_pos hi hi (by omega : 1 < 4)
+            have hb := torusVid_coords v hK_pos hj hj (by omega : 1 < 4)
+            refine ⟨torusVid_lt hu hi hi (by omega), torusVid_lt hv.1 hj hj (by omega), ?_,
+              by rw [← h1, ← h2]; exact hc.2⟩
+            simp only [torusAdjBool, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true',
+              decide_eq_true_eq, decide_eq_false_iff_not]
+            right
+            refine ⟨⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+            · rw [ha.2.2.2, hb.2.2.2]; omega
+            · rw [ha.2.2.2]; exact hu
+            · rw [hb.2.2.2]; exact hv.1
+            · rw [ha.2.2.2, hb.2.2.2]; exact hv.2.2
+            · rw [ha.2.2.1, ha.2.2.2, hb.2.2.2]; exact hru.symm
+            · rw [ha.2.1, ha.2.2.2, hb.2.2.2]; exact hru.symm
+            · rw [hb.2.2.1, ha.2.2.2, hb.2.2.2]; exact hrv.symm
+            · rw [hb.2.1, ha.2.2.2, hb.2.2.2]; exact hrv.symm
+            · right; exact ⟨ha.1, hb.1⟩
       dsimp only [orient]
       split_ifs with h1
       · refine ⟨he_edge.1, he_edge.2.1, he_edge.2.2.1, h1, ?_⟩
         intro h2; have := he_edge.2.2.2; simp [h1, h2] at this
-      · refine ⟨he_edge.2.1, he_edge.1, he_edge.2.2.1.symm, ?_, h1⟩
+      · have hsymm : torusAdjBool G e.2 e.1 = true :=
+          (show (torusReductionGraph G).2.Adj ⟨e.1, he_edge.1⟩ ⟨e.2, he_edge.2.1⟩ from
+            he_edge.2.2.1).symm
+        refine ⟨he_edge.2.1, he_edge.1, hsymm, ?_, h1⟩
         have := he_edge.2.2.2; simp only [h1, decide_false, Bool.false_bne,
           decide_eq_true_eq] at this; exact this
     -- Check `allPairs.Nodup` (no two distinct entries produce the same unordered pair)
     have hnd_all : allPairs.Nodup := by
-      -- Every entry of `((List.range n).flatMap intListOf) ++ crossList` has a distinct
-      -- unordered pair `{e.1, e.2}`
-      -- characterized by `(min_type, indices)`!
       have hkey_inj : ∀ (p q : ℕ × ℕ), p ∈ ((List.range n).flatMap intListOf) ++ crossList →
           q ∈ ((List.range n).flatMap intListOf) ++ crossList →
           (p = q ∨ (p.1 = q.2 ∧ p.2 = q.1)) → p = q := by
@@ -526,10 +658,10 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
               rw [List.mem_range] at hu
               obtain ⟨v, hv, hev⟩ := List.mem_flatMap.mp heu
               simp only [List.mem_filter, List.mem_range, Bool.and_eq_true,
-                decide_eq_true_eq,
-                Graph.adjBool_eq_true_iff] at hv
-              have hi := (hidx_lt u v hu hv.1 hv.2.2).trans (hnbrs_len u hu)
-              have hj := (hidx_lt v u hv.1 hu hv.2.2.symm).trans (hnbrs_len v hv.1)
+                decide_eq_true_eq] at hv
+              have hadj := (hadj_bit hu hv.1).mp hv.2.2
+              have hi := (hidx_lt hu hv.1 hadj).trans (hnbrs_len u hu)
+              have hj := (hidx_lt hv.1 hu hadj.symm).trans (hnbrs_len v hv.1)
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hev
               exact ⟨u, hu, v, hv.1, hv.2.1, _, hi, _, hj, hev⟩
           exact torus_pair_no_reverse hK_ge hK_pos (hdir p hp) (hdir q hq) h1 h2
@@ -543,10 +675,9 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
             rw [List.nodup_flatMap]
             refine ⟨fun v hv => ?_, ?_⟩
             · simp only [List.mem_filter, List.mem_range, Bool.and_eq_true,
-              decide_eq_true_eq,
-                Graph.adjBool_eq_true_iff] at hv
-              have hi := (hidx_lt u v hu hv.1 hv.2.2).trans (hnbrs_len u hu)
-              have hj := (hidx_lt v u hv.1 hu hv.2.2.symm).trans (hnbrs_len v hv.1)
+                decide_eq_true_eq] at hv
+              have hadj := (hadj_bit hu hv.1).mp hv.2.2
+              have hi := (hidx_lt hu hv.1 hadj).trans (hnbrs_len u hu)
               simp only [List.nodup_cons, List.mem_singleton, List.not_mem_nil, not_false_eq_true,
                 List.nodup_nil, Prod.mk.injEq, and_true]
               intro h; have :=
@@ -554,10 +685,11 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
             · refine (List.nodup_range.filter _).pairwise_of_forall_ne fun v1 hv1 v2 hv2 hne => ?_
               intro p hp1 hp2
               simp only [List.mem_filter, List.mem_range, Bool.and_eq_true,
-                decide_eq_true_eq,
-                Graph.adjBool_eq_true_iff] at hv1 hv2
-              have hj1 := (hidx_lt v1 u hv1.1 hu hv1.2.2.symm).trans (hnbrs_len v1 hv1.1)
-              have hj2 := (hidx_lt v2 u hv2.1 hu hv2.2.2.symm).trans (hnbrs_len v2 hv2.1)
+                decide_eq_true_eq] at hv1 hv2
+              have hadj1 := (hadj_bit hu hv1.1).mp hv1.2.2
+              have hadj2 := (hadj_bit hu hv2.1).mp hv2.2.2
+              have hj1 := (hidx_lt hv1.1 hu hadj1.symm).trans (hnbrs_len v1 hv1.1)
+              have hj2 := (hidx_lt hv2.1 hu hadj2.symm).trans (hnbrs_len v2 hv2.1)
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hp1 hp2
               rcases hp1 with rfl | rfl <;> rcases hp2 with h2 | h2
               · exact hne (torusVid_injective hK_pos hj1 hj1 (by omega) hj2 hj2 (by omega)
@@ -572,12 +704,11 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
             intro p hp1 hp2
             rw [List.mem_range] at hu1 hu2
             simp only [List.mem_flatMap, List.mem_filter, List.mem_range, Bool.and_eq_true,
-              decide_eq_true_eq, Graph.adjBool_eq_true_iff, List.mem_cons, List.not_mem_nil,
-                or_false] at hp1 hp2
-            obtain ⟨v1, ⟨hv1, huv1, hadj1⟩, rfl | rfl⟩ := hp1 <;>
-              obtain ⟨v2, ⟨hv2, huv2, hadj2⟩, h2 | h2⟩ := hp2 <;>
-              (have hi1 := (hidx_lt u1 v1 hu1 hv1 hadj1).trans (hnbrs_len u1 hu1);
-               have hi2 := (hidx_lt u2 v2 hu2 hv2 hadj2).trans (hnbrs_len u2 hu2);
+              decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at hp1 hp2
+            obtain ⟨v1, ⟨hv1, huv1, hb1⟩, rfl | rfl⟩ := hp1 <;>
+              obtain ⟨v2, ⟨hv2, huv2, hb2⟩, h2 | h2⟩ := hp2 <;>
+              (have hi1 := (hidx_lt hu1 hv1 ((hadj_bit hu1 hv1).mp hb1)).trans (hnbrs_len u1 hu1);
+               have hi2 := (hidx_lt hu2 hv2 ((hadj_bit hu2 hv2).mp hb2)).trans (hnbrs_len u2 hu2);
                exact hne (torusVid_injective hK_pos hi1 hi1 (by omega) hi2 hi2 (by omega)
                  (Prod.mk.inj h2).1).1)
         · intro p hp q hq heq; subst heq
@@ -586,10 +717,10 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
           obtain ⟨u2, hu2, hq1⟩ := List.mem_flatMap.mp (List.mem_filter.mp hq).1
           rw [List.mem_range] at hu2
           obtain ⟨v2, hv2, hq2⟩ := List.mem_flatMap.mp hq1
-          simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq,
-            Graph.adjBool_eq_true_iff] at hv2
-          have hi2 := (hidx_lt u2 v2 hu2 hv2.1 hv2.2.2).trans (hnbrs_len u2 hu2)
-          have hj2 := (hidx_lt v2 u2 hv2.1 hu2 hv2.2.2.symm).trans (hnbrs_len v2 hv2.1)
+          simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at hv2
+          have hadj2 := (hadj_bit hu2 hv2.1).mp hv2.2.2
+          have hi2 := (hidx_lt hu2 hv2.1 hadj2).trans (hnbrs_len u2 hu2)
+          have hj2 := (hidx_lt hv2.1 hu2 hadj2.symm).trans (hnbrs_len v2 hv2.1)
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hq2
           rcases hq2 with rfl | rfl
           · have h1 := torusVid_div K u2 _ _ 0 hi2 hi2 (by omega)
@@ -605,22 +736,23 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
       · exact Or.inr (Prod.mk.inj hor)
       · exact Or.inr ⟨(Prod.mk.inj hor).2, (Prod.mk.inj hor).1⟩
       · exact Or.inl (Prod.ext (Prod.mk.inj hor).2 (Prod.mk.inj hor).1)
-    rw [← List.toFinset_card_of_nodup hnd_all,
-        ← Finset.card_map ((Function.Embedding.subtype (· ∈ G'.vertices)).prodMap
-          (Function.Embedding.subtype (· ∈ G'.vertices)))]
-    refine Finset.card_le_card fun p hp => ?_
+    rw [← List.toFinset_card_of_nodup hnd_all]
+    refine (Finset.card_le_card (t := cutSet.image (fun q => (q.1.val, q.2.val)))
+      fun p hp => ?_).trans Finset.card_image_le
     rcases p with ⟨w1, w2⟩
-    have hmem := List.mem_toFinset.mp hp
-    obtain ⟨hw1, hw2, hadj, hw1S, hw2S⟩ := hsub_inter (w1, w2) hmem
-    exact Finset.mem_map.mpr ⟨(⟨w1, hw1⟩, ⟨w2, hw2⟩),
-      by simp [SimpleGraph.interedges, Rel.mem_interedges_iff, hw1S, hw2S, hadj], rfl⟩
+    have hmem_p := List.mem_toFinset.mp hp
+    obtain ⟨hw1, hw2, hadj, hw1S, hw2S⟩ := hsub_inter (w1, w2) hmem_p
+    refine Finset.mem_image.mpr ⟨(⟨w1, hw1⟩, ⟨w2, hw2⟩), ?_, rfl⟩
+    refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, hadj⟩
+    · exact (hmem_S' ⟨w1, hw1⟩).mp hw1S
+    · rw [Finset.mem_compl]; intro h2; exact hw2S ((hmem_S' ⟨w2, hw2⟩).mpr h2)
   -- Now apply our clean row/col/cd analysis to EVERY gadget u < n!
   have hsum_int_lt : ((List.range n).map intCut).sum < K / 2 := by
     have h1 := hcross_pairs_bound
-    have h2 := hS'cut
+    have h2 := hS'cut_le
     dsimp only at h1 h2
     have h4nn : 4 * n * n = 4 * (n * n) := by ring
-    have : ((List.range n).map intCut).sum ≤ 2 * x.bound := by omega
+    have : ((List.range n).map intCut).sum ≤ 2 * B := by omega
     omega
   have hAu_analysis : ∀ u < n, (Au u).card ≤ K * intCut u ∧
       (((Finset.range (nbrs u).length).filter fun i => isInA u (torusVid K u i i 0) =
@@ -743,35 +875,25 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
       have h2KK : 2 * K * K = 2 * (K * K) := by ring
       have hKK : 0 < K * K := Nat.mul_pos hK_pos hK_pos
       omega
-  -- Finally, prove `2 * |cut_G(T)| ≤ |crossCut| + ∑_u |A_u ∩ P_u| ≤ 2 * x.bound`!
-  let T : Finset ℕ := Tidx.image fun u => V.getD u 0
-  have hT_sub : ∀ v ∈ T, v ∈ x.graph.vertices := by
-    intro v hv
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv
-    have hu' : u < n := Finset.mem_range.mp (Finset.mem_filter.mp hu).1
-    exact Graph.mem_distinctVertices.mp (getD_mem_of_lt hu')
+  -- Finally, prove `2 * |cut_G(T)| ≤ |crossCut| + ∑_u |A_u ∩ P_u| ≤ 2 * B`!
+  let T : Finset (Fin n) := Finset.univ.filter fun u => u.val ∈ Tidx
   have hT_card_eq : T.card = Tidx.card := by
-    refine Finset.card_image_of_injOn fun u1 hu1 u2 hu2 h => ?_
-    exact hV_inj (Finset.mem_range.mp (Finset.mem_filter.mp hu1).1)
-      (Finset.mem_range.mp (Finset.mem_filter.mp hu2).1) h
-  have hT_iff : ∀ u < n, V.getD u 0 ∈ T ↔ u ∈ Tidx := by
-    intro u hu
-    simp only [T, Finset.mem_image]
-    exact ⟨fun ⟨u', hu',
-      h⟩ => hV_inj (Finset.mem_range.mp (Finset.mem_filter.mp hu').1) hu h ▸ hu',
-      fun huT => ⟨u, huT, rfl⟩⟩
+    refine Finset.card_bij (fun u _ => u.val)
+      (fun u hu => (Finset.mem_filter.mp hu).2)
+      (fun u1 _ u2 _ h => Fin.ext h)
+      (fun w hw => ⟨⟨w, Finset.mem_range.mp (Finset.mem_filter.mp hw).1⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩, rfl⟩)
   -- Count crossing edges of G for T:
   let Gcross := ((List.range n).flatMap fun u =>
     ((List.range n).filter fun v =>
-      decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).map fun v => (u,
+      decide (u < v) && bits.getD (u * n + v) false).map fun v => (u,
         v)).filter fun e =>
     decide (e.1 ∈ Tidx) != decide (e.2 ∈ Tidx)
-  have hGcross_eq : (x.graph.induced.interedges (T.subtype (· ∈ x.graph.vertices))
-      (T.subtype (· ∈ x.graph.vertices))ᶜ).card = Gcross.length := by
-    -- Biject with Gcross via `e ↦ if e.1 ∈ Tidx then (V.getD e.1 0, V.getD e.2 0) else
-    -- (V.getD e.2 0, V.getD e.1 0)`
+  have hGcross_eq : G.2.unitCutCapacity T = Gcross.length := by
+    rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite, ← Finset.sum_product',
+      ← Finset.card_filter]
     let mapE (e : ℕ × ℕ) : ℕ × ℕ :=
-      if e.1 ∈ Tidx then (V.getD e.1 0, V.getD e.2 0) else (V.getD e.2 0, V.getD e.1 0)
+      if e.1 ∈ Tidx then e else (e.2, e.1)
     have hnd_Gc : (Gcross.map mapE).Nodup := by
       have hnd0 : Gcross.Nodup := by
         refine List.Nodup.filter _ ?_
@@ -782,62 +904,63 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
         obtain ⟨_, _, h2⟩ := List.mem_map.mp hp2
         exact hne (Prod.mk.inj h2).1.symm
       refine hnd0.map_on fun e1 he1 e2 he2 h => ?_
-      have hlt1 : e1.1 < n ∧ e1.2 < n ∧ e1.1 < e1.2 := by
+      have hlt1 : e1.1 < e1.2 := by
         simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
           Bool.and_eq_true, decide_eq_true_eq] at he1
-        obtain ⟨⟨u, hu, v, ⟨hv, huv, _⟩, rfl⟩, _⟩ := he1
-        exact ⟨hu, hv, huv⟩
-      have hlt2 : e2.1 < n ∧ e2.2 < n ∧ e2.1 < e2.2 := by
+        obtain ⟨⟨u, _, v, ⟨_, huv, _⟩, rfl⟩, _⟩ := he1; exact huv
+      have hlt2 : e2.1 < e2.2 := by
         simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
           Bool.and_eq_true, decide_eq_true_eq] at he2
-        obtain ⟨⟨u, hu, v, ⟨hv, huv, _⟩, rfl⟩, _⟩ := he2
-        exact ⟨hu, hv, huv⟩
+        obtain ⟨⟨u, _, v, ⟨_, huv, _⟩, rfl⟩, _⟩ := he2; exact huv
       dsimp only [mapE] at h
       split_ifs at h with h1 h2
-      · exact Prod.ext (hV_inj hlt1.1 hlt2.1 (Prod.mk.inj h).1)
-          (hV_inj hlt1.2.1 hlt2.2.1 (Prod.mk.inj h).2)
-      · have := hV_inj hlt1.1 hlt2.2.1 (Prod.mk.inj h).1
-        have := hV_inj hlt1.2.1 hlt2.1 (Prod.mk.inj h).2
-        omega
-      · have := hV_inj hlt1.2.1 hlt2.1 (Prod.mk.inj h).1
-        have := hV_inj hlt1.1 hlt2.2.1 (Prod.mk.inj h).2
-        omega
-      · exact Prod.ext (hV_inj hlt1.1 hlt2.1 (Prod.mk.inj h).2)
-          (hV_inj hlt1.2.1 hlt2.2.1 (Prod.mk.inj h).1)
-    rw [← List.length_map mapE]
-    refine SimpleMaxCut.card_interedges_eq_length x.graph T hnd_Gc fun ⟨a, b⟩ => ?_
-    simp only [List.mem_map, Gcross, List.mem_filter, List.mem_flatMap, List.mem_range,
-      Bool.and_eq_true, decide_eq_true_eq, Graph.adjBool_eq_true_iff]
-    constructor
-    · rintro ⟨⟨u, v⟩, ⟨⟨u', hu', v', ⟨hv', huv', hadj'⟩, heq⟩, htr⟩, hmap⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
-      dsimp only [mapE] at hmap
-      split_ifs at hmap with huT
-      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmap
-        have hvT : v' ∉ Tidx := fun h => by simp [huT, h] at htr
-        exact ⟨Graph.mem_distinctVertices.mp (getD_mem_of_lt hu'),
-          Graph.mem_distinctVertices.mp (getD_mem_of_lt hv'), hadj',
-          (hT_iff u' hu').mpr huT, fun h => hvT ((hT_iff v' hv').mp h)⟩
-      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmap
-        have hvT : v' ∈ Tidx := by
-          simp only [huT, decide_false, Bool.false_bne, decide_eq_true_eq] at htr; exact htr
-        exact ⟨Graph.mem_distinctVertices.mp (getD_mem_of_lt hv'),
-          Graph.mem_distinctVertices.mp (getD_mem_of_lt hu'), hadj'.symm,
-          (hT_iff v' hv').mpr hvT, fun h => huT ((hT_iff u' hu').mp h)⟩
-    · rintro ⟨ha, hb, hadj, haT, hbT⟩
-      obtain ⟨u, hu, rfl⟩ := List.mem_iff_getElem.mp (Graph.mem_distinctVertices.mpr ha)
-      obtain ⟨v, hv, rfl⟩ := List.mem_iff_getElem.mp (Graph.mem_distinctVertices.mpr hb)
-      have hgu : V.getD u 0 = V[u] := List.getD_eq_getElem _ 0 hu
-      have hgv : V.getD v 0 = V[v] := List.getD_eq_getElem _ 0 hv
-      rw [← hgu] at hadj haT; rw [← hgv] at hadj hbT
-      have huT : u ∈ Tidx := (hT_iff u hu).mp haT
-      have hvT : v ∉ Tidx := fun h => hbT ((hT_iff v hv).mpr h)
-      have hne : u ≠ v := fun h => hvT (h ▸ huT)
+      · exact h
+      · have := Prod.mk.inj h; omega
+      · have := Prod.mk.inj h; omega
+      · exact Prod.ext (Prod.mk.inj h).2 (Prod.mk.inj h).1
+    rw [← List.length_map mapE, ← List.toFinset_card_of_nodup hnd_Gc]
+    refine Finset.card_bij (fun p _ => (p.1.val, p.2.val))
+      (fun p hp => ?_)
+      (fun p1 _ p2 _ h => Prod.ext (Fin.ext (Prod.mk.inj h).1) (Fin.ext (Prod.mk.inj h).2))
+      (fun q hq => ?_)
+    · obtain ⟨hp_prod, hadj⟩ := Finset.mem_filter.mp hp
+      obtain ⟨haT, hbTc⟩ := Finset.mem_product.mp hp_prod
+      have haT' : p.1.val ∈ Tidx := (Finset.mem_filter.mp haT).2
+      have hbT' : p.2.val ∉ Tidx := fun h =>
+        Finset.mem_compl.mp hbTc (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+      have hne : p.1.val ≠ p.2.val := fun h => hbT' (h ▸ haT')
+      rw [List.mem_toFinset, List.mem_map]
       rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-      · exact ⟨(u, v), ⟨⟨u, hu, v, ⟨hv, hlt, hadj⟩, rfl⟩, by simp [huT, hvT]⟩,
-          by dsimp only [mapE]; simp only [huT, ↓reduceIte, hgu, hgv]; rfl⟩
-      · exact ⟨(v, u), ⟨⟨v, hv, u, ⟨hu, hgt, hadj.symm⟩, rfl⟩, by simp [huT, hvT]⟩,
-          by dsimp only [mapE]; simp only [hvT, ↓reduceIte, hgu, hgv]; rfl⟩
+      · refine ⟨(p.1.val, p.2.val), ?_, by simp [mapE, haT']⟩
+        simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
+          Bool.and_eq_true, decide_eq_true_eq]
+        exact ⟨⟨p.1.val, p.1.isLt, p.2.val, ⟨p.2.isLt, hlt,
+          (hadj_bit p.1.isLt p.2.isLt).mpr hadj⟩, rfl⟩, by simp [haT', hbT']⟩
+      · refine ⟨(p.2.val, p.1.val), ?_, by simp [mapE, hbT']⟩
+        simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
+          Bool.and_eq_true, decide_eq_true_eq]
+        exact ⟨⟨p.2.val, p.2.isLt, p.1.val, ⟨p.1.isLt, hgt,
+          (hadj_bit p.2.isLt p.1.isLt).mpr hadj.symm⟩, rfl⟩, by simp [haT', hbT']⟩
+    · rw [List.mem_toFinset, List.mem_map] at hq
+      obtain ⟨⟨u, v⟩, huv_mem, rfl⟩ := hq
+      simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
+        Bool.and_eq_true, decide_eq_true_eq] at huv_mem
+      obtain ⟨⟨u', hu', v', ⟨hv', _, hbit⟩, heq⟩, htr⟩ := huv_mem
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
+      have hadj := (hadj_bit hu' hv').mp hbit
+      dsimp only [mapE]
+      split_ifs with huT
+      · have hvT : v' ∉ Tidx := fun h => by simp [huT, h] at htr
+        refine ⟨(⟨u', hu'⟩, ⟨v', hv'⟩), ?_, rfl⟩
+        refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, hadj⟩
+        · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, huT⟩
+        · rw [Finset.mem_compl]; intro h; exact hvT (Finset.mem_filter.mp h).2
+      · have hvT : v' ∈ Tidx := by
+          simp only [huT, decide_false, Bool.false_bne, decide_eq_true_eq] at htr; exact htr
+        refine ⟨(⟨v', hv'⟩, ⟨u', hu'⟩), ?_, rfl⟩
+        refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, hadj.symm⟩
+        · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvT⟩
+        · rw [Finset.mem_compl]; intro h; exact huT (Finset.mem_filter.mp h).2
   -- For every `e = (u, v) ∈ Gcross`, its 2 cross-edges are either in `crossCut` OR hit a
   -- port in `Au u` or `Au v`!
   have h2Gcross : 2 * Gcross.length ≤
@@ -880,30 +1003,30 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
     have hsplit_Gc : good.card + bad.card = 2 * Gcross.length := by
       rw [← hGcPair_card]; exact Finset.card_filter_add_card_filter_not _
     have hGcPair_mem : ∀ p ∈ GcPair,
-        p.1.1 < n ∧ p.1.2 < n ∧ p.1.1 < p.1.2 ∧
-        x.graph.toSimpleGraph.Adj (V.getD p.1.1 0) (V.getD p.1.2 0) ∧
+        ∃ (hu : p.1.1 < n) (hv : p.1.2 < n), p.1.1 < p.1.2 ∧
+        G.2.Adj ⟨p.1.1, hu⟩ ⟨p.1.2, hv⟩ ∧
         (decide (p.1.1 ∈ Tidx) != decide (p.1.2 ∈ Tidx)) = true ∧
         (p.2 = 0 ∨ p.2 = 1) := by
       intro p hp
       obtain ⟨he, ht⟩ := Finset.mem_product.mp hp
       rw [List.mem_toFinset] at he
       simp only [Gcross, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range,
-        Bool.and_eq_true, decide_eq_true_eq, Graph.adjBool_eq_true_iff] at he
-      obtain ⟨⟨u, hu, v, ⟨hv, huv, hadj⟩, heq⟩, htr⟩ := he
+        Bool.and_eq_true, decide_eq_true_eq] at he
+      obtain ⟨⟨u, hu, v, ⟨hv, huv, hbit⟩, heq⟩, htr⟩ := he
       rcases p with ⟨⟨a, b⟩, t⟩
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
       simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-      exact ⟨hu, hv, huv, hadj, htr, ht⟩
+      exact ⟨hu, hv, huv, (hadj_bit hu hv).mp hbit, htr, ht⟩
     have hgood_le : good.card ≤
         (crossEdges.filter fun e => decide (e.1 ∈ S') != decide (e.2 ∈ S')).length := by
       have hce_inj : Set.InjOn ceOf ↑good := by
         intro p1 hp1 p2 hp2 hce
         obtain ⟨hu1, hv1, _, hadj1, _, ht1⟩ := hGcPair_mem p1 (Finset.mem_filter.mp hp1).1
         obtain ⟨hu2, hv2, _, hadj2, _, ht2⟩ := hGcPair_mem p2 (Finset.mem_filter.mp hp2).1
-        have hi1 := (hidx_lt _ _ hu1 hv1 hadj1).trans (hnbrs_len _ hu1)
-        have hj1 := (hidx_lt _ _ hv1 hu1 hadj1.symm).trans (hnbrs_len _ hv1)
-        have hi2 := (hidx_lt _ _ hu2 hv2 hadj2).trans (hnbrs_len _ hu2)
-        have hj2 := (hidx_lt _ _ hv2 hu2 hadj2.symm).trans (hnbrs_len _ hv2)
+        have hi1 := (hidx_lt hu1 hv1 hadj1).trans (hnbrs_len _ hu1)
+        have hj1 := (hidx_lt hv1 hu1 hadj1.symm).trans (hnbrs_len _ hv1)
+        have hi2 := (hidx_lt hu2 hv2 hadj2).trans (hnbrs_len _ hu2)
+        have hj2 := (hidx_lt hv2 hu2 hadj2.symm).trans (hnbrs_len _ hv2)
         have h1 := torusVid_injective hK_pos hi1 hi1 (by omega) hi2 hi2 (by omega)
           (Prod.mk.inj hce).1
         have h2 := torusVid_injective hK_pos hj1 hj1 (by omega) hj2 hj2 (by omega)
@@ -920,9 +1043,8 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
         refine ⟨?_, hpcross⟩
         refine List.mem_flatMap.mpr ⟨p.1.1, List.mem_range.mpr hu,
           List.mem_flatMap.mpr ⟨p.1.2, ?_, ?_⟩⟩
-        · simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq,
-            Graph.adjBool_eq_true_iff]
-          exact ⟨hv, huv, hadj⟩
+        · simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq]
+          exact ⟨hv, huv, (hadj_bit hu hv).mpr hadj⟩
         · rcases ht with h0 | h1
           · simp [ceOf, h0]
           · simp [ceOf, h1]
@@ -942,9 +1064,9 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
         obtain ⟨hpG, hpbad⟩ := Finset.mem_filter.mp hp
         obtain ⟨hu, hv, huv, hadj, htr, ht⟩ := hGcPair_mem p hpG
         have hi_lt : (nbrs p.1.1).idxOf p.1.2 < (nbrs p.1.1).length :=
-          hidx_lt _ _ hu hv hadj
+          hidx_lt hu hv hadj
         have hj_lt : (nbrs p.1.2).idxOf p.1.1 < (nbrs p.1.2).length :=
-          hidx_lt _ _ hv hu hadj.symm
+          hidx_lt hv hu hadj.symm
         have hiK : (nbrs p.1.1).idxOf p.1.2 < K := hi_lt.trans (hnbrs_len _ hu)
         have hjK : (nbrs p.1.2).idxOf p.1.1 < K := hj_lt.trans (hnbrs_len _ hv)
         have hmem1 : (ceOf p).1 ∈ Hu p.1.1 := hHu_mem _ hu _ hiK _ hiK p.2 (by omega)
@@ -1000,10 +1122,10 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
         intro p1 hp1 p2 hp2 hfeq
         obtain ⟨hu1, hv1, huv1, hadj1, _, _⟩ := hGcPair_mem p1 (Finset.mem_filter.mp hp1).1
         obtain ⟨hu2, hv2, huv2, hadj2, _, _⟩ := hGcPair_mem p2 (Finset.mem_filter.mp hp2).1
-        have hm1 : p1.1.2 ∈ nbrs p1.1.1 := (hmem_nbrs _ _).mpr ⟨hv1, hadj1⟩
-        have hm1' : p1.1.1 ∈ nbrs p1.1.2 := (hmem_nbrs _ _).mpr ⟨hu1, hadj1.symm⟩
-        have hm2 : p2.1.2 ∈ nbrs p2.1.1 := (hmem_nbrs _ _).mpr ⟨hv2, hadj2⟩
-        have hm2' : p2.1.1 ∈ nbrs p2.1.2 := (hmem_nbrs _ _).mpr ⟨hu2, hadj2.symm⟩
+        have hm1 : p1.1.2 ∈ nbrs p1.1.1 := (hmem_nbrs hu1).mpr ⟨hv1, hadj1⟩
+        have hm1' : p1.1.1 ∈ nbrs p1.1.2 := (hmem_nbrs hv1).mpr ⟨hu1, hadj1.symm⟩
+        have hm2 : p2.1.2 ∈ nbrs p2.1.1 := (hmem_nbrs hu2).mpr ⟨hv2, hadj2⟩
+        have hm2' : p2.1.1 ∈ nbrs p2.1.2 := (hmem_nbrs hv2).mpr ⟨hu2, hadj2.symm⟩
         rcases p1 with ⟨⟨u1, v1⟩, t1⟩; rcases p2 with ⟨⟨u2, v2⟩, t2⟩
         dsimp only [f] at hfeq
         dsimp only at huv1 huv2 hm1 hm1' hm2 hm2'
@@ -1025,13 +1147,13 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
         _ ≤ portA.card := Finset.card_le_card hf_sub
         _ ≤ ((List.range n).map intCut).sum := hportA_card
     omega
-  -- Conclude `x ∈ MinBisection`
-  rw [mem_MinBisection_iff]
-  refine ⟨T, hT_sub, by rw [hT_card_eq, hT_card], ?_⟩
+  -- Conclude `(G, B) ∈ MinBisection`
+  rw [MinBisection, mem_minBisectionLanguage_iff]
+  dsimp only
+  refine ⟨⟨Tidx.card, by change n = _; rw [← hT_card]; ring⟩, T, by rw [hT_card_eq, hT_card], ?_⟩
   rw [hGcross_eq]
   have h1 := hcross_pairs_bound
-  have h2 := hS'cut
-  dsimp only [crossEdges] at h2Gcross
+  have h2 := hS'cut_le
   dsimp only at h1 h2
   omega
 
@@ -1039,95 +1161,60 @@ theorem torusReductionGraph_backward (x : MinBisectionInstance)
 theorem toThreeMinBisection_mem_iff (x : MinBisectionInstance) :
     toThreeMinBisection x ∈ ThreeMinBisection ↔ x ∈ MinBisection := by
   classical
-  simp only [toThreeMinBisection_eq]
-  set V := x.graph.distinctVertices
-  set n := V.length
+  rcases x with ⟨G, B⟩
+  unfold toThreeMinBisection
+  dsimp only
+  set n := G.1
   by_cases hn0 : n = 0
-  · simp only [hn0, beq_self_eq_true, ↓reduceIte]
+  · simp only [hn0, ↓reduceIte]
     refine ⟨fun _ => ?_, fun _ => threeYesInstance_mem⟩
-    rw [mem_MinBisection_iff]
-    refine ⟨∅, fun _ h => by simp at h, by dsimp only [n, V] at hn0; simp [hn0],
-      by
-        have hsub : (∅ : Finset ℕ).subtype (· ∈ x.graph.vertices) = ∅ := by
-          ext ⟨v, hv⟩; simp
-        rw [hsub]
-        simp [SimpleGraph.interedges, Rel.interedges]⟩
-  · have hn0b : (n == 0) = false := beq_false_of_ne hn0
-    by_cases heven : n % 2 = 0
-    · have hevenb : (n % 2 == 0) = true := beq_iff_eq.mpr heven
-      by_cases hbig : n * n ≤ x.bound
-      · simp only [hn0b, hevenb, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hbig, decide_true]
-        refine ⟨fun _ => ?_, fun _ => threeYesInstance_mem⟩
-        rw [mem_MinBisection_iff]
-        let half := (List.range (n / 2)).map (fun i => V.getD i 0)
-        have hV_nd : V.Nodup := Graph.nodup_distinctVertices x.graph
-        have hhalf_nd : half.Nodup := by
-          refine List.nodup_range.map_on fun i hi j hj h => ?_
-          rw [List.mem_range] at hi hj
-          have h1 : V[i] = V[j] := by
-            rw [List.getD_eq_getElem _ 0 (by omega : i < n),
-                List.getD_eq_getElem _ 0 (by omega : j < n)] at h; exact h
-          exact congrArg Fin.val ((List.nodup_iff_injective_getElem.mp hV_nd)
-            (a₁ := ⟨i, by omega⟩) (a₂ := ⟨j, by omega⟩) h1)
-        refine ⟨half.toFinset, fun v hv => ?_, ?_, ?_⟩
-        · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hv)
-          rw [List.mem_range] at hi
-          exact Graph.mem_distinctVertices.mp (getD_mem_of_lt (by dsimp only [n, V] at hi; omega))
-        · rw [List.toFinset_card_of_nodup hhalf_nd, List.length_map, List.length_range]
-          dsimp only [n, V] at heven ⊢; omega
-        · have hle : (x.graph.induced.interedges
-              (half.toFinset.subtype (· ∈ x.graph.vertices))
-              (half.toFinset.subtype (· ∈ x.graph.vertices))ᶜ).card ≤ n * n := by
-            have hsub : x.graph.induced.interedges
-                (half.toFinset.subtype (· ∈ x.graph.vertices))
-                (half.toFinset.subtype (· ∈ x.graph.vertices))ᶜ ⊆ Finset.univ ×ˢ Finset.univ :=
-              fun _ _ => by simp
-            have := Finset.card_le_card hsub
-            rw [Finset.card_product, Finset.card_univ, Graph.card_vertexSubtype,
-              ← Graph.length_distinctVertices] at this
-            exact this
-          omega
-      · have hred : (if (n == 0) = true then threeYesInstance
-          else if (!(n % 2 == 0)) = true then threeNoInstance
-          else if decide (n * n ≤ x.bound) = true then threeYesInstance
-          else ⟨⟨List.range (4 * (4 * n * n + 8) * (4 * n * n + 8) * n),
-            ((List.range n).flatMap fun u => torusGadgetEdges (4 * n * n + 8) u
-              ((List.range n).filter fun v =>
-                x.graph.adjBool (V.getD u 0) (V.getD v 0)).length)
-            ++ ((List.range n).flatMap fun u =>
-              ((List.range n).filter fun v =>
-                decide (u < v) && x.graph.adjBool (V.getD u 0) (V.getD v 0)).flatMap
-                fun v =>
-                  let nbrs := fun w => (List.range n).filter fun z =>
-                    x.graph.adjBool (V.getD w 0) (V.getD z 0)
-                  let i := (nbrs u).idxOf v
-                  let j := (nbrs v).idxOf u
-                  [(torusVid (4 * n * n + 8) u i i 0,
-                    torusVid (4 * n * n + 8) v j j 0),
-                   (torusVid (4 * n * n + 8) u i i 1,
-                    torusVid (4 * n * n + 8) v j j 1)])⟩,
-            2 * x.bound⟩) = ⟨torusReductionGraph x.graph, 2 * x.bound⟩ := by
-          simp only [hn0b, hevenb, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
-            decide_eq_false hbig, torusReductionGraph_eq]
-          dsimp only [n, V]
-        rw [hred]
-        exact ⟨torusReductionGraph_backward x hbig, torusReductionGraph_forward x⟩
-    · have hodd : (n % 2 == 0) = false := beq_false_of_ne heven
-      simp only [hn0b, hodd, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+    rw [MinBisection, mem_minBisectionLanguage_iff]
+    dsimp only
+    refine ⟨⟨0, by omega⟩, ∅, by simp [n] at hn0 ⊢; omega, ?_⟩
+    rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite]
+    simp
+  · by_cases hodd : n % 2 ≠ 0
+    · simp only [hn0, ↓reduceIte, ite_eq_left hodd]
       refine ⟨fun h => absurd h threeNoInstance_notMem, fun h => ?_⟩
-      obtain ⟨S, _, hcard, _⟩ := (mem_MinBisection_iff x).mp h
-      dsimp only [n, V] at heven; omega
+      rw [MinBisection, mem_minBisectionLanguage_iff] at h
+      dsimp only at h
+      obtain ⟨⟨m, hm⟩, _⟩ := h
+      omega
+    · by_cases hbig : n * n ≤ B
+      · simp only [hn0, ↓reduceIte, ite_eq_right hodd, ite_eq_left hbig]
+        refine ⟨fun _ => ?_, fun _ => threeYesInstance_mem⟩
+        rw [MinBisection, mem_minBisectionLanguage_iff]
+        dsimp only
+        let S : Finset (Fin n) := Finset.univ.filter fun i => i.val < n / 2
+        have hScard : S.card = n / 2 := by
+          rw [← Finset.card_range (n / 2)]
+          refine Finset.card_bij (fun i _ => i.val)
+            (fun i hi => Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+            (fun _ _ _ _ h => Fin.ext h)
+            (fun k hk => ⟨⟨k, by have := Finset.mem_range.mp hk; omega⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hk⟩, rfl⟩)
+        refine ⟨⟨n / 2, by omega⟩, S, by rw [hScard]; omega, ?_⟩
+        rw [PaperLib.SimpleGraph.unitCutCapacity_eq_sum_ite, ← Finset.sum_product',
+          ← Finset.card_filter]
+        refine (Finset.card_le_card (t := (Finset.univ ×ˢ Finset.univ : Finset (Fin n × Fin n)))
+          fun _ _ => Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩).trans ?_
+        rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
+        exact hbig
+      · simp only [hn0, ↓reduceIte, ite_eq_right hodd, ite_eq_right hbig]
+        exact ⟨torusReductionGraph_backward (G, B) hbig, torusReductionGraph_forward (G, B)⟩
 
 theorem polyTimeReducible_MinBisection_ThreeMinBisection :
-    PolyTimeReducible encMinBisection encMinBisection MinBisection ThreeMinBisection :=
-  ⟨toThreeMinBisection, computableInPolyTime_toThreeMinBisection,
-    fun x => (toThreeMinBisection_mem_iff x).symm⟩
+    PolyTimeManyOneReducible encodeMinBisection encodeMinBisection
+      MinBisection ThreeMinBisection :=
+  polyTimeManyOneReducible_iff.mpr
+    ⟨toThreeMinBisection, computableInPolyTime_toThreeMinBisection,
+      fun x => (toThreeMinBisection_mem_iff x).symm⟩
 
 end MinBisection
 
 /-- Cubic Minimum Bisection (`ThreeMinBisection`) is `NP`-complete. -/
-theorem ThreeMinBisection_npComplete : NPComplete encMinBisection ThreeMinBisection :=
-  ⟨MinBisection.threeMinBisection_mem_NP,
-    MinBisection_npComplete.2.trans MinBisection.polyTimeReducible_MinBisection_ThreeMinBisection⟩
+theorem ThreeMinBisection_npComplete : IsNPComplete encodeMinBisection ThreeMinBisection :=
+  MinBisection_npComplete.of_manyOneReducible MinBisection.threeMinBisection_mem_NP
+    MinBisection.polyTimeReducible_MinBisection_ThreeMinBisection
 
 end PaperLib.Complexity

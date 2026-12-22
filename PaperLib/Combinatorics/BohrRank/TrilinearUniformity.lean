@@ -34,6 +34,11 @@ continuous endomorphisms:
   trilinear Fourier uniformity bounds via Parseval and finite-index dual fiber counting.
 - `TopologicalAddGroup.containsBohrSetOfRank_roth_integral_of_zero_pos`:
   Bohr-set stability of positive trilinear correlation averages around `0`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -427,7 +432,7 @@ theorem norm_haarTrilinearAvg_le_third (φ₁ φ₂ : K →ₜ+ K)
             then haarFourierCoeff f₁ ξ * haarFourierCoeff f₂ (χ * ξ⁻¹) else 0 := fun χ ↦ by
     have hχ_meas : Measurable (fun z : K ↦ star (χ (Multiplicative.ofAdd z) : ℂ)) :=
       (continuous_star.comp
-        (continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd))).measurable
+        (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd))).measurable
     have hp_pair : Integrable (fun p : K × K ↦ f₁ (p.2 + φ₂ p.1) * f₂ (p.2 - φ₁ p.1) *
         star (χ (Multiplicative.ofAdd p.2) : ℂ)) (μ.prod μ) :=
       (trilinear_prod_integrable hf₁ hf₂ hχ_meas hC₁ hC₂
@@ -454,7 +459,7 @@ theorem norm_haarTrilinearAvg_le_third (φ₁ φ₂ : K →ₜ+ K)
           have hv_meas : Measurable v :=
             (continuous_star.measurable.comp
               (hf₂.comp (continuous_id.sub continuous_const).measurable)).mul
-              (continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd)).measurable
+              (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd)).measurable
           have hv_lp : MemLp v 2 μ := MemLp.of_bound hv_meas.aestronglyMeasurable C₂
             (Eventually.of_forall fun z ↦ by
               dsimp only [v]; rw [norm_mul, norm_star, Circle.norm_coe, mul_one]; exact hC₂ _)
@@ -514,21 +519,21 @@ theorem norm_haarTrilinearAvg_le_third (φ₁ φ₂ : K →ₜ+ K)
                   (Multiplicative.ofAdd t) : Circle) : ℂ)
           have hsupp : ∀ ξ ∉ S_supp, ∀ t, term ξ t = 0 := fun ξ hξ t ↦ by
             simp [term, Classical.not_not.mp hξ]
-          have hsum_t : ∀ t, (∑' ξ, term ξ t) = ∑' ξ : S_supp, term ξ.1 t := fun t ↦
+          have hsum_t : ∀ t, (∑' ξ, term ξ t) = ∑' ξ : S_supp, term ξ.val t := fun t ↦
             (tsum_subtype_eq_of_support_subset fun ξ h ↦ by
               by_contra hnot; exact h (hsupp ξ hnot t)).symm
-          have hsum_int : (∑' ξ, ∫ t, term ξ t ∂μ) = ∑' ξ : S_supp, ∫ t, term ξ.1 t ∂μ :=
+          have hsum_int : (∑' ξ, ∫ t, term ξ t ∂μ) = ∑' ξ : S_supp, ∫ t, term ξ.val t ∂μ :=
             (tsum_subtype_eq_of_support_subset fun ξ h ↦ by
               by_contra hnot; exact h (by simp [show ∀ t, term ξ t = 0 from hsupp ξ hnot])).symm
-          have hint_t : ∀ ξ : S_supp, Integrable (term ξ.1) μ := fun ξ ↦
+          have hint_t : ∀ ξ : S_supp, Integrable (term ξ.val) μ := fun ξ ↦
             (continuous_const.mul
-              (continuous_subtype_val.comp
+              (continuous_subtypeVal.comp
                 ((map_continuous _).comp continuous_ofAdd))).integrable_of_hasCompactSupport
               (.of_compactSpace _)
-          have hnorm_sum : Summable (fun ξ : S_supp ↦ ∫ t, ‖term ξ.1 t‖ ∂μ) := by
-            rw [show (fun ξ : S_supp ↦ ∫ t, ‖term ξ.1 t‖ ∂μ) =
+          have hnorm_sum : Summable (fun ξ : S_supp ↦ ∫ t, ‖term ξ.val t‖ ∂μ) := by
+            rw [show (fun ξ : S_supp ↦ ∫ t, ‖term ξ.val t‖ ∂μ) =
                 fun ξ : S_supp ↦
-                  ‖haarFourierCoeff f₁ ξ.1‖ * ‖haarFourierCoeff f₂ (χ * ξ.1⁻¹)‖ from
+                  ‖haarFourierCoeff f₁ ξ.val‖ * ‖haarFourierCoeff f₂ (χ * ξ.val⁻¹)‖ from
               funext fun ξ ↦ by
                 simp only [term, norm_mul, Circle.norm_coe, mul_one, integral_const, smul_eq_mul,
                   Measure.real, measure_univ, ENNReal.toReal_one, one_mul]]
@@ -545,9 +550,9 @@ theorem norm_haarTrilinearAvg_le_third (φ₁ φ₂ : K →ₜ+ K)
                 (((summable_norm_haarFourierCoeff_sq hf₁_lp).add hinv_sum).div_const 2)
             exact hfull.subtype (· ∈ S_supp)
           calc ∫ t, (∑' ξ, term ξ t) ∂μ
-              = ∫ t, (∑' ξ : S_supp, term ξ.1 t) ∂μ :=
+              = ∫ t, (∑' ξ : S_supp, term ξ.val t) ∂μ :=
                 integral_congr_ae (Eventually.of_forall hsum_t)
-            _ = ∑' ξ : S_supp, ∫ t, term ξ.1 t ∂μ :=
+            _ = ∑' ξ : S_supp, ∫ t, term ξ.val t ∂μ :=
                 (integral_tsum_of_summable_integral_norm hint_t hnorm_sum).symm
             _ = ∑' ξ, ∫ t, term ξ t ∂μ := hsum_int.symm
             _ = ∑' ξ, haarFourierCoeff f₁ ξ * haarFourierCoeff f₂ (χ * ξ⁻¹) *

@@ -60,10 +60,10 @@ theorem exists_degree_one_prime_isArithFrobAt {K L : Type*} [Field K] [NumberFie
       (Q : 𝔭.asIdeal.primesOver (𝓞 L)),
       𝔭 ∉ S ∧
       (Ideal.absNorm 𝔭.asIdeal).Prime ∧
-      IsArithFrobAt (𝓞 K) σ Q.1 ∧
+      IsArithFrobAt (𝓞 K) σ Q.val ∧
       (∀ (P : Ideal (𝓞 L)) [P.IsPrime] [P.LiesOver 𝔭.asIdeal],
         Algebra.IsUnramifiedAt (𝓞 K) P) ∧
-      ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 L) ∈ Q.1 := by
+      ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 L) ∈ Q.val := by
   let C : ConjClasses (L ≃ₐ[K] L) := ConjClasses.mk σ
   have hden := NumberField.Chebotarev.hasDirichletDensity_frobeniusPrimeSet K L C
   have hden1 := TauCeti.hasDirichletDensity_inter_compl_higherDegreePrimes_iff.mpr hden
@@ -81,9 +81,9 @@ theorem exists_degree_one_prime_isArithFrobAt {K L : Type*} [Field K] [NumberFie
       Algebra.IsUnramifiedAt (𝓞 K) P :=
     fun P _ _ ↦ NumberField.Chebotarev.isUnramifiedAt_of_mem_frobeniusPrimeSet h𝔭_frob P
   have hp_mem_p : ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 K) ∈ 𝔭.asIdeal := Ideal.absNorm_mem 𝔭.asIdeal
-  have hp_mem_Q : ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 L) ∈ Q.1 := by
-    have hlo : Q.1.LiesOver 𝔭.asIdeal := Q.2.2
-    have hmem := (Ideal.mem_of_liesOver Q.1 𝔭.asIdeal ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 K)).mp
+  have hp_mem_Q : ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 L) ∈ Q.val := by
+    have hlo : Q.val.LiesOver 𝔭.asIdeal := Q.property.2
+    have hmem := (Ideal.mem_of_liesOver Q.val 𝔭.asIdeal ((Ideal.absNorm 𝔭.asIdeal : ℕ) : 𝓞 K)).mp
       hp_mem_p
     simpa [map_natCast] using hmem
   exact ⟨𝔭, Q, fun h ↦ h𝔭_notS (Finset.mem_coe.mpr h), hp_prime, hQ_frob, hur, hp_mem_Q⟩
@@ -169,7 +169,7 @@ private theorem matToGL_smul_eq_self_iff (M : Matrix (Fin 2) (Fin 2) ℤ) (hM : 
   constructor <;> intro h <;> linear_combination -h
 
 private theorem quadratic_eq_zero_of_root {n : ℕ} [NeZero n] (f : posDef n) :
-    (f.1.a : ℂ) * (root f : ℂ) ^ 2 + (f.1.b : ℂ) * (root f : ℂ) + (f.1.c : ℂ) = 0 := by
+    (f.val.a : ℂ) * (root f : ℂ) ^ 2 + (f.val.b : ℂ) * (root f : ℂ) + (f.val.c : ℂ) = 0 := by
   have h := (eq_root_iff f (root f)).mp rfl
   simpa [mul_comm, mul_left_comm, mul_assoc] using h
 
@@ -214,13 +214,13 @@ private theorem unique_primitive_posDef_of_quadratic {f₁ f₂ : BinaryQuadrati
 discriminant. -/
 theorem eq_of_root_eq_root {n₁ n₂ : ℕ} [NeZero n₁] [NeZero n₂]
     (f₁ : ↥(posDef n₁ ⊓ primitiveForms (-n₁))) (f₂ : ↥(posDef n₂ ⊓ primitiveForms (-n₂)))
-    (h : root ⟨f₁.1, f₁.2.1⟩ = root ⟨f₂.1, f₂.2.1⟩) : n₁ = n₂ := by
-  obtain ⟨hD₁, ha₁, hp₁⟩ := (mem_posDef_inf_primitiveForms n₁).mp f₁.2
-  obtain ⟨hD₂, ha₂, hp₂⟩ := (mem_posDef_inf_primitiveForms n₂).mp f₂.2
-  have hq₁ := quadratic_eq_zero_of_root ⟨f₁.1, f₁.2.1⟩
-  have hq₂ := quadratic_eq_zero_of_root ⟨f₂.1, f₂.2.1⟩
+    (h : root ⟨f₁.val, f₁.property.1⟩ = root ⟨f₂.val, f₂.property.1⟩) : n₁ = n₂ := by
+  obtain ⟨hD₁, ha₁, hp₁⟩ := (mem_posDef_inf_primitiveForms n₁).mp f₁.property
+  obtain ⟨hD₂, ha₂, hp₂⟩ := (mem_posDef_inf_primitiveForms n₂).mp f₂.property
+  have hq₁ := quadratic_eq_zero_of_root ⟨f₁.val, f₁.property.1⟩
+  have hq₂ := quadratic_eq_zero_of_root ⟨f₂.val, f₂.property.1⟩
   rw [h] at hq₁
-  have hfeq : f₁.1 = f₂.1 := unique_primitive_posDef_of_quadratic hp₁ hp₂ ha₁ ha₂ hq₁ hq₂
+  have hfeq : f₁.val = f₂.val := unique_primitive_posDef_of_quadratic hp₁ hp₂ ha₁ ha₂ hq₁ hq₂
   rw [hfeq] at hD₁
   have hneg : (-(n₁ : ℤ)) = -(n₂ : ℤ) := hD₁.symm.trans hD₂
   omega
@@ -248,52 +248,52 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
       0 ↔ normFormRep n m := by
   induction q using Quotient.inductionOn with | h f =>
   rw [singularModulus_mk]
-  obtain ⟨hD, ha, hprim⟩ := (mem_posDef_inf_primitiveForms n).mp f.2
+  obtain ⟨hD, ha, hprim⟩ := (mem_posDef_inf_primitiveForms n).mp f.property
   obtain ⟨u, v, w, huvw⟩ := hprim.exists_linearCombination_eq_one
-  set τ : ℍ := root ⟨f.1, f.2.1⟩
-  have hquad : (f.1.a : ℂ) * (τ : ℂ) ^ 2 + (f.1.b : ℂ) * (τ : ℂ) + (f.1.c : ℂ) = 0 :=
-    quadratic_eq_zero_of_root ⟨f.1, f.2.1⟩
+  set τ : ℍ := root ⟨f.val, f.property.1⟩
+  have hquad : (f.val.a : ℂ) * (τ : ℂ) ^ 2 + (f.val.b : ℂ) * (τ : ℂ) + (f.val.c : ℂ) = 0 :=
+    quadratic_eq_zero_of_root ⟨f.val, f.property.1⟩
   have hm0 : 0 < m := by omega
   rw [ModularForm.evalBivar_modularPoly_eq_zero_iff hm0 τ τ]
-  have hdisc : f.1.b ^ 2 - 4 * f.1.a * f.1.c = -(n : ℤ) := by
+  have hdisc : f.val.b ^ 2 - 4 * f.val.a * f.val.c = -(n : ℤ) := by
     simpa [discrim_def, discrim] using hD
   constructor
   · rintro ⟨M, hdet, hMprim, hfix⟩
     have hfix' := (matToGL_smul_eq_self_iff M (by rw [hdet]; exact_mod_cast hm0) τ).mp hfix
-    have hlin : ((f.1.a * (M 1 1 - M 0 0) - f.1.b * M 1 0 : ℤ) : ℂ) * (τ : ℂ) +
-        ((-f.1.a * M 0 1 - f.1.c * M 1 0 : ℤ) : ℂ) = 0 := by
+    have hlin : ((f.val.a * (M 1 1 - M 0 0) - f.val.b * M 1 0 : ℤ) : ℂ) * (τ : ℂ) +
+        ((-f.val.a * M 0 1 - f.val.c * M 1 0 : ℤ) : ℂ) = 0 := by
       push_cast at hfix' ⊢
-      linear_combination (f.1.a : ℂ) * hfix' - (M 1 0 : ℂ) * hquad
+      linear_combination (f.val.a : ℂ) * hfix' - (M 1 0 : ℂ) * hquad
     have him := congrArg Complex.im hlin
     simp only [Complex.add_im, Complex.mul_im, Complex.intCast_re, Complex.intCast_im, zero_mul,
       add_zero, Complex.zero_im] at him
-    have h1R : ((f.1.a * (M 1 1 - M 0 0) - f.1.b * M 1 0 : ℤ) : ℝ) = 0 :=
+    have h1R : ((f.val.a * (M 1 1 - M 0 0) - f.val.b * M 1 0 : ℤ) : ℝ) = 0 :=
       (mul_eq_zero.mp him).resolve_right τ.im_pos.ne'
-    have h1Z : f.1.a * (M 1 1 - M 0 0) = f.1.b * M 1 0 :=
+    have h1Z : f.val.a * (M 1 1 - M 0 0) = f.val.b * M 1 0 :=
       sub_eq_zero.mp (Int.cast_eq_zero.mp h1R)
-    have h2C : ((-f.1.a * M 0 1 - f.1.c * M 1 0 : ℤ) : ℂ) = 0 := by
+    have h2C : ((-f.val.a * M 0 1 - f.val.c * M 1 0 : ℤ) : ℂ) = 0 := by
       simpa [h1Z] using hlin
-    have h2Z : -(f.1.a * M 0 1) = f.1.c * M 1 0 := by
+    have h2Z : -(f.val.a * M 0 1) = f.val.c * M 1 0 := by
       have h2 := Int.cast_eq_zero.mp h2C
       linarith
-    have ha_dvd : f.1.a ∣ M 1 0 := by
+    have ha_dvd : f.val.a ∣ M 1 0 := by
       refine ⟨u * M 1 0 + v * (M 1 1 - M 0 0) - w * M 0 1, ?_⟩
       linear_combination -M 1 0 * huvw - v * h1Z - w * h2Z
     obtain ⟨y, hy⟩ := ha_dvd
-    have hsub : M 1 1 - M 0 0 = f.1.b * y :=
+    have hsub : M 1 1 - M 0 0 = f.val.b * y :=
       mul_left_cancel₀ ha.ne' (by rw [h1Z, hy]; ring)
-    have h01 : M 0 1 = -f.1.c * y :=
-      mul_left_cancel₀ ha.ne' (by linear_combination -h2Z - f.1.c * hy)
+    have h01 : M 0 1 = -f.val.c * y :=
+      mul_left_cancel₀ ha.ne' (by linear_combination -h2Z - f.val.c * hy)
     have hdet' : M 0 0 * M 1 1 - M 0 1 * M 1 0 = (m : ℤ) := by
       simpa [Matrix.det_fin_two] using hdet
     by_cases h4 : 4 ∣ n
-    · have hb_even : 2 ∣ f.1.b := by
-        have h4b : (4 : ℤ) ∣ f.1.b ^ 2 := by
+    · have hb_even : 2 ∣ f.val.b := by
+        have h4b : (4 : ℤ) ∣ f.val.b ^ 2 := by
           obtain ⟨k, hk⟩ := h4
-          refine ⟨f.1.a * f.1.c - k, ?_⟩
+          refine ⟨f.val.a * f.val.c - k, ?_⟩
           have hkZ : (n : ℤ) = 4 * (k : ℤ) := by exact_mod_cast hk
           linarith
-        have h2b : (2 : ℤ) ∣ f.1.b ^ 2 := dvd_trans (by decide : (2 : ℤ) ∣ 4) h4b
+        have h2b : (2 : ℤ) ∣ f.val.b ^ 2 := dvd_trans (by decide : (2 : ℤ) ∣ 4) h4b
         exact Int.prime_two.dvd_or_dvd (by simpa [sq] using h2b) |>.elim id id
       obtain ⟨b₀, hb₀⟩ := hb_even
       have hsub' : M 1 1 - M 0 0 = 2 * (b₀ * y) := by rw [hsub, hb₀]; ring
@@ -312,10 +312,10 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
       have hrep : x ^ 2 + ((n / 4 : ℕ) : ℤ) * y ^ 2 = (m : ℤ) := by
         have hn4 : 4 * ((n / 4 : ℕ) : ℤ) = (n : ℤ) := by
           exact_mod_cast Nat.mul_div_cancel' h4
-        have hdet2 : x ^ 2 - b₀ ^ 2 * y ^ 2 + f.1.a * f.1.c * y ^ 2 = (m : ℤ) := by
+        have hdet2 : x ^ 2 - b₀ ^ 2 * y ^ 2 + f.val.a * f.val.c * y ^ 2 = (m : ℤ) := by
           rw [← hdet', h00, h11, h01, hy]; ring
         have h4eq : 4 * (x ^ 2 + ((n / 4 : ℕ) : ℤ) * y ^ 2) = 4 * (m : ℤ) := by
-          linear_combination 4 * hdet2 + y ^ 2 * (hn4 + hdisc) - (f.1.b + 2 * b₀) * y ^ 2 * hb₀
+          linear_combination 4 * hdet2 + y ^ 2 * (hn4 + hdisc) - (f.val.b + 2 * b₀) * y ^ 2 * hb₀
         linarith
       have hy0 : y ≠ 0 := by
         intro hyz
@@ -326,9 +326,9 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
           rcases Int.natAbs_eq x with hx1 | hx1 <;> rw [hx1, this] <;> norm_num
         omega
       exact ⟨x, y, hgcd, hy0, by simp only [h4, ↓reduceIte]; exact hrep⟩
-    · have hb_odd : f.1.b % 2 = 1 := odd_b_of_not_four_dvd hn h4 hdisc
-      set b₀ : ℤ := (f.1.b - 1) / 2
-      have hb₀ : f.1.b = 2 * b₀ + 1 := by omega
+    · have hb_odd : f.val.b % 2 = 1 := odd_b_of_not_four_dvd hn h4 hdisc
+      set b₀ : ℤ := (f.val.b - 1) / 2
+      have hb₀ : f.val.b = 2 * b₀ + 1 := by omega
       set x : ℤ := M 0 0 + b₀ * y
       have h00 : M 0 0 = x - b₀ * y := by omega
       have hsub' : M 1 1 - M 0 0 = (2 * b₀ + 1) * y := by rw [hsub, hb₀]
@@ -345,11 +345,12 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
         have hn4 : 4 * (((n + 1) / 4 : ℕ) : ℤ) = (n : ℤ) + 1 := by
           have hdiv : 4 ∣ (n + 1) := by omega
           exact_mod_cast Nat.mul_div_cancel' hdiv
-        have hdet2 : x ^ 2 + x * y - (b₀ ^ 2 + b₀) * y ^ 2 + f.1.a * f.1.c * y ^ 2 = (m : ℤ) := by
+        have hdet2 : x ^ 2 + x * y - (b₀ ^ 2 + b₀) * y ^ 2 + f.val.a * f.val.c * y ^ 2 =
+            (m : ℤ) := by
           rw [← hdet', h00, h11, h01, hy]; ring
         have h4eq : 4 * (x ^ 2 + x * y + (((n + 1) / 4 : ℕ) : ℤ) * y ^ 2) = 4 * (m : ℤ) := by
           linear_combination 4 * hdet2 + y ^ 2 * (hn4 + hdisc) -
-            (f.1.b + 2 * b₀ + 1) * y ^ 2 * hb₀
+            (f.val.b + 2 * b₀ + 1) * y ^ 2 * hb₀
         linarith
       have hy0 : y ≠ 0 := by
         intro hyz
@@ -363,36 +364,37 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
   · rintro ⟨x, y, hgcd, _, hrep⟩
     by_cases h4 : 4 ∣ n
     · simp only [h4, ↓reduceIte] at hrep
-      have hb_even : 2 ∣ f.1.b := by
+      have hb_even : 2 ∣ f.val.b := by
         obtain ⟨k, hk⟩ := h4
         have hkZ : (n : ℤ) = 4 * (k : ℤ) := by exact_mod_cast hk
-        have h2b : (2 : ℤ) ∣ f.1.b ^ 2 := ⟨2 * f.1.a * f.1.c - 2 * k, by linarith⟩
+        have h2b : (2 : ℤ) ∣ f.val.b ^ 2 := ⟨2 * f.val.a * f.val.c - 2 * k, by linarith⟩
         exact Int.prime_two.dvd_or_dvd (by simpa [sq] using h2b) |>.elim id id
       obtain ⟨b₀, hb₀⟩ := hb_even
-      let M : Matrix (Fin 2) (Fin 2) ℤ := !![x - b₀ * y, -f.1.c * y; f.1.a * y, x + b₀ * y]
+      let M : Matrix (Fin 2) (Fin 2) ℤ := !![x - b₀ * y, -f.val.c * y; f.val.a * y, x + b₀ * y]
       have hdet : M.det = (m : ℤ) := by
         have hn4 : 4 * ((n / 4 : ℕ) : ℤ) = (n : ℤ) := by
           exact_mod_cast Nat.mul_div_cancel' h4
         simp only [M, Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
           Matrix.cons_val_fin_one, Matrix.cons_val_one]
-        have h4eq : 4 * ((x - b₀ * y) * (x + b₀ * y) - -f.1.c * y * (f.1.a * y)) = 4 * (m : ℤ) := by
-          linear_combination 4 * hrep - y ^ 2 * (hn4 + hdisc) + (f.1.b + 2 * b₀) * y ^ 2 * hb₀
+        have h4eq : 4 * ((x - b₀ * y) * (x + b₀ * y) - -f.val.c * y * (f.val.a * y)) =
+            4 * (m : ℤ) := by
+          linear_combination 4 * hrep - y ^ 2 * (hn4 + hdisc) + (f.val.b + 2 * b₀) * y ^ 2 * hb₀
         linarith
       have hMprim : ModularForm.IsPrimitiveMatrix M := by
         rw [ModularForm.isPrimitiveMatrix_iff_forall_dvd]
         intro d h00 h01 h10 h11
         simp only [M, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
           Matrix.cons_val_fin_one, Matrix.cons_val_one] at h00 h01 h10 h11
-        have hby : (d : ℤ) ∣ f.1.b * y := by
-          have : f.1.b * y = (x + b₀ * y) - (x - b₀ * y) := by linear_combination y * hb₀
+        have hby : (d : ℤ) ∣ f.val.b * y := by
+          have : f.val.b * y = (x + b₀ * y) - (x - b₀ * y) := by linear_combination y * hb₀
           rw [this]
           exact dvd_sub h11 h00
-        have hcy : (d : ℤ) ∣ f.1.c * y := by
-          have : f.1.c * y = -(-f.1.c * y) := by ring
+        have hcy : (d : ℤ) ∣ f.val.c * y := by
+          have : f.val.c * y = -(-f.val.c * y) := by ring
           rw [this]
           exact dvd_neg.mpr h01
         have hdy : (d : ℤ) ∣ y := by
-          have : y = u * (f.1.a * y) + v * (f.1.b * y) + w * (f.1.c * y) := by
+          have : y = u * (f.val.a * y) + v * (f.val.b * y) + w * (f.val.c * y) := by
             linear_combination -y * huvw
           rw [this]
           exact dvd_add (dvd_add (dvd_mul_of_dvd_right h10 _) (dvd_mul_of_dvd_right hby _))
@@ -406,14 +408,14 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
       simp only [M, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
         Matrix.cons_val_fin_one, Matrix.cons_val_one]
       push_cast
-      have hb₀C : (f.1.b : ℂ) = 2 * (b₀ : ℂ) := by exact_mod_cast hb₀
+      have hb₀C : (f.val.b : ℂ) = 2 * (b₀ : ℂ) := by exact_mod_cast hb₀
       linear_combination (y : ℂ) * hquad - (y : ℂ) * (τ : ℂ) * hb₀C
     · simp only [h4, ↓reduceIte] at hrep
-      have hb_odd : f.1.b % 2 = 1 := odd_b_of_not_four_dvd hn h4 hdisc
-      set b₀ : ℤ := (f.1.b - 1) / 2
-      have hb₀ : f.1.b = 2 * b₀ + 1 := by omega
+      have hb_odd : f.val.b % 2 = 1 := odd_b_of_not_four_dvd hn h4 hdisc
+      set b₀ : ℤ := (f.val.b - 1) / 2
+      have hb₀ : f.val.b = 2 * b₀ + 1 := by omega
       let M : Matrix (Fin 2) (Fin 2) ℤ :=
-        !![x - b₀ * y, -f.1.c * y; f.1.a * y, x + (b₀ + 1) * y]
+        !![x - b₀ * y, -f.val.c * y; f.val.a * y, x + (b₀ + 1) * y]
       have hdet : M.det = (m : ℤ) := by
         have hn4 : 4 * (((n + 1) / 4 : ℕ) : ℤ) = (n : ℤ) + 1 := by
           have hdiv : 4 ∣ (n + 1) := by omega
@@ -421,25 +423,26 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
         simp only [M, Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
           Matrix.cons_val_fin_one, Matrix.cons_val_one]
         have h4eq :
-            4 * ((x - b₀ * y) * (x + (b₀ + 1) * y) - -f.1.c * y * (f.1.a * y)) = 4 * (m : ℤ) := by
+            4 * ((x - b₀ * y) * (x + (b₀ + 1) * y) - -f.val.c * y * (f.val.a * y)) =
+                4 * (m : ℤ) := by
           linear_combination 4 * hrep - y ^ 2 * (hn4 + hdisc) +
-            (f.1.b + 2 * b₀ + 1) * y ^ 2 * hb₀
+            (f.val.b + 2 * b₀ + 1) * y ^ 2 * hb₀
         linarith
       have hMprim : ModularForm.IsPrimitiveMatrix M := by
         rw [ModularForm.isPrimitiveMatrix_iff_forall_dvd]
         intro d h00 h01 h10 h11
         simp only [M, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
           Matrix.cons_val_fin_one, Matrix.cons_val_one] at h00 h01 h10 h11
-        have hby : (d : ℤ) ∣ f.1.b * y := by
-          have : f.1.b * y = (x + (b₀ + 1) * y) - (x - b₀ * y) := by linear_combination y * hb₀
+        have hby : (d : ℤ) ∣ f.val.b * y := by
+          have : f.val.b * y = (x + (b₀ + 1) * y) - (x - b₀ * y) := by linear_combination y * hb₀
           rw [this]
           exact dvd_sub h11 h00
-        have hcy : (d : ℤ) ∣ f.1.c * y := by
-          have : f.1.c * y = -(-f.1.c * y) := by ring
+        have hcy : (d : ℤ) ∣ f.val.c * y := by
+          have : f.val.c * y = -(-f.val.c * y) := by ring
           rw [this]
           exact dvd_neg.mpr h01
         have hdy : (d : ℤ) ∣ y := by
-          have : y = u * (f.1.a * y) + v * (f.1.b * y) + w * (f.1.c * y) := by
+          have : y = u * (f.val.a * y) + v * (f.val.b * y) + w * (f.val.c * y) := by
             linear_combination -y * huvw
           rw [this]
           exact dvd_add (dvd_add (dvd_mul_of_dvd_right h10 _) (dvd_mul_of_dvd_right hby _))
@@ -453,7 +456,7 @@ theorem evalBivar_modularPoly_singularModulus_self_iff (n : ℕ) [NeZero n]
       simp only [M, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
         Matrix.cons_val_fin_one, Matrix.cons_val_one]
       push_cast
-      have hb₀C : (f.1.b : ℂ) = 2 * (b₀ : ℂ) + 1 := by exact_mod_cast hb₀
+      have hb₀C : (f.val.b : ℂ) = 2 * (b₀ : ℂ) + 1 := by exact_mod_cast hb₀
       linear_combination (y : ℂ) * hquad - (y : ℂ) * (τ : ℂ) * hb₀C
 
 /-- Reverse characterization: if `Φ_m(j(τ), j(τ)) = 0` for some `m ≥ 2`, then `j(τ)` is a singular
@@ -582,7 +585,8 @@ theorem exists_singularModulus_of_evalBivar_modularPoly_self_eq_zero {m : ℕ} (
     hn₁_eq ▸ f.discrim_emod_four_eq_zero_or_one
   let f₁ : ↥(posDef n₁ ⊓ primitiveForms (-n₁)) :=
     ⟨f, (mem_posDef_inf_primitiveForms n₁).mpr ⟨hn₁_eq, hfa_pos, hprim⟩⟩
-  have hroot : τ = root ⟨f₁.1, f₁.2.1⟩ := (eq_root_iff ⟨f₁.1, f₁.2.1⟩ τ).mpr hquad_f
+  have hroot : τ = root ⟨f₁.val, f₁.property.1⟩ :=
+      (eq_root_iff ⟨f₁.val, f₁.property.1⟩ τ).mpr hquad_f
   refine ⟨n₁, hNe, hn₁_mod, Quotient.mk _ f₁, ?_⟩
   rw [singularModulus_mk, ← hroot]
 
@@ -786,12 +790,14 @@ theorem exists_prime_normFormRep (n : ℕ) [NeZero n]
   have hJmem : 𝔭.asIdeal ∈ GlobalNumberFields.integralIdealsPrimeTo O.conductorModulus :=
     mem_integralIdealsPrimeTo_conductorModulus_of_notMem_primesDividing O hN h𝔭S
   let J : GlobalNumberFields.integralIdealsPrimeTo O.conductorModulus := ⟨𝔭.asIdeal, hJmem⟩
-  have hQ_prime : Q.1.IsPrime := Q.2.1
-  have hQ_over : Q.1.LiesOver (J : Ideal (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0))) := Q.2.2
-  have hQ_unram : Algebra.IsUnramifiedAt (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) Q.1 := hur Q.1
+  have hQ_prime : Q.val.IsPrime := Q.property.1
+  have hQ_over : Q.val.LiesOver (J : Ideal (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0))) :=
+      Q.property.2
+  have hQ_unram : Algebra.IsUnramifiedAt (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) Q.val :=
+      hur Q.val
   have hArtin_frob : IsArithFrobAt (𝓞 (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0))
-      (ClassFieldTheory.ringClassArtinEquiv O (O.picClass J)) Q.1 :=
-    ClassFieldTheory.isArithFrobAt_ringClassArtinEquiv_picClass O J Q.1
+      (ClassFieldTheory.ringClassArtinEquiv O (O.picClass J)) Q.val :=
+    ClassFieldTheory.isArithFrobAt_ringClassArtinEquiv_picClass O J Q.val
   have hArtin_one : ClassFieldTheory.ringClassArtinEquiv O (O.picClass J) = 1 :=
     NumberField.isArithFrobAt_eq_of_isUnramifiedAt hArtin_frob hQ_frob
   have hpic_one : O.picClass J = 1 :=
@@ -962,15 +968,16 @@ private theorem singularModulus_ne_zero_of_seven_le {n : ℕ} [NeZero n] (hn7 : 
     exact ⟨by norm_num [discrim_def, discrim], by norm_num,
       by norm_num [isPrimitive_iff, content_def]⟩
   let f₃ : ↥(posDef 3 ⊓ primitiveForms (-(3 : ℕ))) := ⟨⟨1, 1, 1⟩, h3⟩
-  have hroot3 : root ⟨f₃.1, f₃.2.1⟩ = UpperHalfPlane.ρ := by
+  have hroot3 : root ⟨f₃.val, f₃.property.1⟩ = UpperHalfPlane.ρ := by
     refine UpperHalfPlane.ext_re_im ?_ ?_
     · rw [re_root, UpperHalfPlane.re_ρ]; norm_num
     · rw [im_root]; simp [f₃, UpperHalfPlane.ρ]
-  have hj : ModularForm.j (root ⟨f.1, f.2.1⟩) = ModularForm.j (root ⟨f₃.1, f₃.2.1⟩) := by
+  have hj : ModularForm.j (root ⟨f.val, f.property.1⟩) =
+      ModularForm.j (root ⟨f₃.val, f₃.property.1⟩) := by
     rw [h0, hroot3, ModularForm.j_ρ]
   obtain ⟨γ, hγ⟩ := ModularGroup.j_eq_j_iff.mp hj.symm
-  have hγf : root ⟨(γ • f₃).1, (γ • f₃).2.1⟩ = root ⟨f.1, f.2.1⟩ := by
-    change root (γ • ⟨f₃.1, f₃.2.1⟩) = _
+  have hγf : root ⟨(γ • f₃).val, (γ • f₃).property.1⟩ = root ⟨f.val, f.property.1⟩ := by
+    change root (γ • ⟨f₃.val, f₃.property.1⟩) = _
     rw [root_smul, hγ]
   have heq : 3 = n := eq_of_root_eq_root (γ • f₃) f hγf
   omega
@@ -985,17 +992,18 @@ private theorem singularModulus_ne_1728_of_seven_le {n : ℕ} [NeZero n] (hn7 : 
     exact ⟨by norm_num [discrim_def, discrim], by norm_num,
       by norm_num [isPrimitive_iff, content_def]⟩
   let f₄ : ↥(posDef 4 ⊓ primitiveForms (-(4 : ℕ))) := ⟨⟨1, 0, 1⟩, h4⟩
-  have hroot4 : root ⟨f₄.1, f₄.2.1⟩ = UpperHalfPlane.I := by
+  have hroot4 : root ⟨f₄.val, f₄.property.1⟩ = UpperHalfPlane.I := by
     refine UpperHalfPlane.ext_re_im ?_ ?_
     · rw [re_root]; norm_num
     · rw [im_root]
       rw [show ((4 : ℕ) : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
       norm_num [f₄]
-  have hj : ModularForm.j (root ⟨f.1, f.2.1⟩) = ModularForm.j (root ⟨f₄.1, f₄.2.1⟩) := by
+  have hj : ModularForm.j (root ⟨f.val, f.property.1⟩) =
+      ModularForm.j (root ⟨f₄.val, f₄.property.1⟩) := by
     rw [h0, hroot4, ModularForm.j_I]
   obtain ⟨γ, hγ⟩ := ModularGroup.j_eq_j_iff.mp hj.symm
-  have hγf : root ⟨(γ • f₄).1, (γ • f₄).2.1⟩ = root ⟨f.1, f.2.1⟩ := by
-    change root (γ • ⟨f₄.1, f₄.2.1⟩) = _
+  have hγf : root ⟨(γ • f₄).val, (γ • f₄).property.1⟩ = root ⟨f.val, f.property.1⟩ := by
+    change root (γ • ⟨f₄.val, f₄.property.1⟩) = _
     rw [root_smul, hγ]
   have heq : 4 = n := eq_of_root_eq_root (γ • f₄) f hγf
   omega

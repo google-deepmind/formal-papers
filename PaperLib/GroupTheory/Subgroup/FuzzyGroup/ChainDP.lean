@@ -57,6 +57,11 @@ to Tărnăuceanu–Bentea equivalence classes of fuzzy subgroups and normal fuzz
   `PaperLib.FuzzySubgroup.natCard_chain_eq_two_mul_chainDPLoop`,
   `PaperLib.NormalFuzzySubgroup.natCard_chain_eq_two_mul_chainDPLoop`,
   `PaperLib.FuzzySubgroup.not_natCard_chain_eq_two_mul_chainDPLoop_subsingleton`.
+
+## References
+
+* Marek Hyčko, *An algorithm for counting number of all (normal) fuzzy subgroups in $U_{6n}$*,
+  arXiv:2402.12543 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,26 +136,26 @@ private lemma chainWithMin_heq_of_eq
 private noncomputable def chainWithMinSuccEquiv (S : Finset α) (i : ℕ) (hi : 1 ≤ i) (x : α)
     (hxS : x ∈ S) :
     ChainWithMin S (i + 1) x ≃
-      Σ y : {y : α // y ∈ S.filter (fun y ↦ x < y)}, ChainWithMin S i y.1 where
+      Σ y : {y : α // y ∈ S.filter (fun y ↦ x < y)}, ChainWithMin S i y.val where
   toFun C :=
     by
-      have hcard_erase : (C.1.carrier.erase x).card = i := by
-        rw [Finset.card_erase_of_mem C.2.2.1, C.2.1]
+      have hcard_erase : (C.val.carrier.erase x).card = i := by
+        rw [Finset.card_erase_of_mem C.property.2.1, C.property.1]
         simp
-      have hne : (C.1.carrier.erase x).Nonempty :=
+      have hne : (C.val.carrier.erase x).Nonempty :=
         Finset.card_pos.mp (by rw [hcard_erase]; exact hi)
-      have hex := C.1.exists_least (Finset.erase_subset x C.1.carrier) hne
+      have hex := C.val.exists_least (Finset.erase_subset x C.val.carrier) hne
       let y : α := Classical.choose hex
       have hyspec := Classical.choose_spec hex
-      have hyerase : y ∈ C.1.carrier.erase x := hyspec.1
-      have hymin : ∀ z ∈ C.1.carrier.erase x, y ≤ z := hyspec.2
+      have hyerase : y ∈ C.val.carrier.erase x := hyspec.1
+      have hymin : ∀ z ∈ C.val.carrier.erase x, y ≤ z := hyspec.2
       obtain ⟨hyne, hyC⟩ := Finset.mem_erase.mp hyerase
-      have hxy : x < y := lt_of_le_of_ne (C.2.2.2 y hyC) (Ne.symm hyne)
+      have hxy : x < y := lt_of_le_of_ne (C.property.2.2 y hyC) (Ne.symm hyne)
       have hxntop : x ≠ ⊤ := fun h ↦ not_le_of_gt (h ▸ hxy) le_top
-      refine ⟨⟨y, Finset.mem_filter.mpr ⟨C.1.subset hyC, hxy⟩⟩,
-        ⟨⟨C.1.carrier.erase x, (Finset.erase_subset x C.1.carrier).trans C.1.subset,
-          Finset.mem_erase.mpr ⟨hxntop.symm, C.1.top_mem⟩,
-          C.1.isChain.mono (Finset.erase_subset x C.1.carrier)⟩,
+      refine ⟨⟨y, Finset.mem_filter.mpr ⟨C.val.subset hyC, hxy⟩⟩,
+        ⟨⟨C.val.carrier.erase x, (Finset.erase_subset x C.val.carrier).trans C.val.subset,
+          Finset.mem_erase.mpr ⟨hxntop.symm, C.val.top_mem⟩,
+          C.val.isChain.mono (Finset.erase_subset x C.val.carrier)⟩,
           hcard_erase, hyerase, hymin⟩⟩
   invFun p :=
     by
@@ -171,7 +176,7 @@ private noncomputable def chainWithMinSuccEquiv (S : Finset α) (i : ℕ) (hi : 
       · exact le_rfl
       · exact hmin_all z hz'
   left_inv C :=
-    Subtype.ext (TopChain.ext (Finset.insert_erase C.2.2.1))
+    Subtype.ext (TopChain.ext (Finset.insert_erase C.property.2.1))
   right_inv p := by
     rcases p with ⟨⟨y, hyfilt⟩, ⟨C', hcard', hyC', hymin'⟩⟩
     rcases Finset.mem_filter.mp hyfilt with ⟨_, hxy⟩
@@ -214,18 +219,19 @@ theorem chainDP_eq_card (S : Finset α) (hTop : ⊤ ∈ S) {i : ℕ} (hi : 1 ≤
           subst hy
           exact le_rfl⟩,
         fun C ↦ ?_⟩).symm
-      exact Subtype.ext ((C.1.eq_singletonTop_iff_card_eq_one hTop).mpr C.2.1)
+      exact Subtype.ext ((C.val.eq_singletonTop_iff_card_eq_one hTop).mpr C.property.1)
     · simp only [hxtop, ↓reduceIte]
       refine (Fintype.card_eq_zero_iff.mpr ⟨fun C ↦ ?_⟩).symm
-      have h1 : C.1 = singletonTop hTop := (C.1.eq_singletonTop_iff_card_eq_one hTop).mpr C.2.1
-      have hmem := C.2.2.1
+      have h1 : C.val = singletonTop hTop :=
+          (C.val.eq_singletonTop_iff_card_eq_one hTop).mpr C.property.1
+      have hmem := C.property.2.1
       rw [h1, carrier_singletonTop, Finset.mem_singleton] at hmem
       exact hxtop hmem
   | succ k hk ih =>
     rw [chainDP_succ S hk x, Fintype.card_congr (chainWithMinSuccEquiv S k hk x hxS),
       Fintype.card_sigma, ← Finset.sum_coe_sort (S.filter (fun y ↦ x < y))]
     refine Finset.sum_congr rfl (fun y _ ↦ ?_)
-    exact ih (Finset.mem_filter.mp y.2).1
+    exact ih (Finset.mem_filter.mp y.property).1
 
 omit [DecidableEq α] [DecidableRel (· < · : α → α → Prop)] in
 private lemma topChainDecomp_heq
@@ -235,15 +241,15 @@ private lemma topChainDecomp_heq
     (h1 : C.carrier.card = i ∧ x ∈ C.carrier ∧ ∀ z ∈ C.carrier, x ≤ z)
     (h2 : C.carrier.card = j ∧ y ∈ C.carrier ∧ ∀ z ∈ C.carrier, y ≤ z) :
     HEq (⟨⟨i, hi⟩, ⟨⟨x, hxS⟩, ⟨C, h1⟩⟩⟩ :
-        Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.1 x.1)
+        Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.val x.val)
       (⟨⟨j, hj⟩, ⟨⟨y, hyS⟩, ⟨C, h2⟩⟩⟩ :
-        Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.1 x.1) := by
+        Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.val x.val) := by
   subst hij
   subst hxy
   rfl
 
 private noncomputable def topChainDecompEquiv (S : Finset α) :
-    TopChain S ≃ Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.1 x.1 where
+    TopChain S ≃ Σ i : Finset.Ico 1 (S.card + 1), Σ x : S, ChainWithMin S i.val x.val where
   toFun C :=
     by
       have hpos : 1 ≤ C.carrier.card := C.nonempty.card_pos
@@ -253,7 +259,7 @@ private noncomputable def topChainDecompEquiv (S : Finset α) :
       have hspec := Classical.choose_spec hex
       exact ⟨⟨C.carrier.card, Finset.mem_Ico.mpr ⟨hpos, Nat.lt_succ_of_le hle⟩⟩,
         ⟨m, C.subset hspec.1⟩, ⟨C, rfl, hspec.1, hspec.2⟩⟩
-  invFun p := p.2.2.1
+  invFun p := p.2.2.val
   left_inv _ := rfl
   right_inv p := by
     rcases p with ⟨⟨i, hi⟩, ⟨m, hmS⟩, ⟨C, hcard, hmC, hmmin⟩⟩
@@ -269,14 +275,14 @@ theorem properChainCount_eq_card (S : Finset α) (hTop : ⊤ ∈ S) {i : ℕ} (h
     [DecidableRel (· ≤ · : α → α → Prop)] :
     properChainCount S i = Fintype.card {C : TopChain S // C.carrier.card = i} := by
   classical
-  let e : {C : TopChain S // C.carrier.card = i} ≃ Σ x : S, ChainWithMin S i x.1 :=
+  let e : {C : TopChain S // C.carrier.card = i} ≃ Σ x : S, ChainWithMin S i x.val :=
     { toFun := fun C ↦
         by
-          have hex := C.1.exists_least (Finset.Subset.refl C.1.carrier) C.1.nonempty
+          have hex := C.val.exists_least (Finset.Subset.refl C.val.carrier) C.val.nonempty
           let m : α := Classical.choose hex
           have hspec := Classical.choose_spec hex
-          exact ⟨⟨m, C.1.subset hspec.1⟩, ⟨C.1, C.2, hspec.1, hspec.2⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, p.2.2.1⟩
+          exact ⟨⟨m, C.val.subset hspec.1⟩, ⟨C.val, C.property, hspec.1, hspec.2⟩⟩
+      invFun := fun p ↦ ⟨p.2.val, p.2.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun p ↦ by
         rcases p with ⟨⟨m, hmS⟩, ⟨C, hcard, hmC, hmmin⟩⟩
@@ -287,7 +293,7 @@ theorem properChainCount_eq_card (S : Finset α) (hTop : ⊤ ∈ S) {i : ℕ} (h
           exact le_antisymm (hspec.2 m hmC) (hmmin _ hspec.1)
         exact Sigma.ext (Subtype.ext hm') (chainWithMin_heq_of_eq hm' rfl _ _) }
   rw [properChainCount, Fintype.card_congr e, Fintype.card_sigma, ← Finset.sum_coe_sort S]
-  exact Finset.sum_congr rfl (fun x _ ↦ chainDP_eq_card S hTop hi x.2)
+  exact Finset.sum_congr rfl (fun x _ ↦ chainDP_eq_card S hTop hi x.property)
 
 /-- No top-ended chain in `S` can have cardinality exceeding `S.card`. -/
 lemma properChainCount_eq_zero_of_lt (S : Finset α) (hTop : ⊤ ∈ S) {i : ℕ} (hi : S.card < i) :
@@ -296,7 +302,7 @@ lemma properChainCount_eq_zero_of_lt (S : Finset α) (hTop : ⊤ ∈ S) {i : ℕ
   have hi1 : 1 ≤ i := le_trans (Finset.card_pos.mpr ⟨⊤, hTop⟩) (le_of_lt hi)
   rw [properChainCount_eq_card S hTop hi1, Fintype.card_eq_zero_iff]
   refine ⟨fun C ↦ ?_⟩
-  have hle : C.1.carrier.card ≤ S.card := Finset.card_le_card C.1.subset
+  have hle : C.val.carrier.card ≤ S.card := Finset.card_le_card C.val.subset
   omega
 
 /-- Stabilization of chain counts: once `properChainCount S k = 0` for some `k ≥ 1`, all higher
@@ -550,15 +556,15 @@ theorem chainDPLoop_eq_card (S : Finset α) (hTop : ⊤ ∈ S)
   rw [Fintype.card_congr (topChainDecompEquiv S), Fintype.card_sigma]
   rw [← Finset.sum_coe_sort (Finset.Ico 1 (S.card + 1))]
   refine Finset.sum_congr rfl (fun i _ ↦ ?_)
-  rw [properChainCount_eq_card S hTop (Finset.mem_Ico.mp i.2).1]
-  let e : {C : TopChain S // C.carrier.card = i} ≃ Σ x : S, ChainWithMin S i x.1 :=
+  rw [properChainCount_eq_card S hTop (Finset.mem_Ico.mp i.property).1]
+  let e : {C : TopChain S // C.carrier.card = i} ≃ Σ x : S, ChainWithMin S i x.val :=
     { toFun := fun C ↦
         by
-          have hex := C.1.exists_least (Finset.Subset.refl C.1.carrier) C.1.nonempty
+          have hex := C.val.exists_least (Finset.Subset.refl C.val.carrier) C.val.nonempty
           let m : α := Classical.choose hex
           have hspec := Classical.choose_spec hex
-          exact ⟨⟨m, C.1.subset hspec.1⟩, ⟨C.1, C.2, hspec.1, hspec.2⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, p.2.2.1⟩
+          exact ⟨⟨m, C.val.subset hspec.1⟩, ⟨C.val, C.property, hspec.1, hspec.2⟩⟩
+      invFun := fun p ↦ ⟨p.2.val, p.2.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun p ↦ by
         rcases p with ⟨⟨m, hmS⟩, ⟨C, hcard, hmC, hmmin⟩⟩
@@ -613,18 +619,18 @@ end LoopDefinitions
 private def filterLtEquiv {α β : Type*} [LT α] [LT β]
     [DecidableRel (· < · : α → α → Prop)] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1) (x : S) :
-    {y : α // y ∈ S.filter (fun y ↦ x.1 < y)} ≃
-      {y : β // y ∈ T.filter (fun y ↦ (e x).1 < y)} where
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val) (x : S) :
+    {y : α // y ∈ S.filter (fun y ↦ x.val < y)} ≃
+      {y : β // y ∈ T.filter (fun y ↦ (e x).val < y)} where
   toFun y :=
-    have hy := Finset.mem_filter.mp y.2
-    ⟨(e ⟨y.1, hy.1⟩).1, Finset.mem_filter.mpr
-      ⟨(e ⟨y.1, hy.1⟩).2, (hlt x ⟨y.1, hy.1⟩).mp hy.2⟩⟩
+    have hy := Finset.mem_filter.mp y.property
+    ⟨(e ⟨y.val, hy.1⟩).val, Finset.mem_filter.mpr
+      ⟨(e ⟨y.val, hy.1⟩).property, (hlt x ⟨y.val, hy.1⟩).mp hy.2⟩⟩
   invFun z :=
-    have hz := Finset.mem_filter.mp z.2
-    ⟨(e.symm ⟨z.1, hz.1⟩).1, Finset.mem_filter.mpr
-      ⟨(e.symm ⟨z.1, hz.1⟩).2,
-        (hlt x (e.symm ⟨z.1, hz.1⟩)).mpr (by rw [e.apply_symm_apply]; exact hz.2)⟩⟩
+    have hz := Finset.mem_filter.mp z.property
+    ⟨(e.symm ⟨z.val, hz.1⟩).val, Finset.mem_filter.mpr
+      ⟨(e.symm ⟨z.val, hz.1⟩).property,
+        (hlt x (e.symm ⟨z.val, hz.1⟩)).mpr (by rw [e.apply_symm_apply]; exact hz.2)⟩⟩
   left_inv y := by ext; simp
   right_inv z := by ext; simp
 
@@ -635,27 +641,27 @@ theorem chainDP_congr {α β : Type*} [PartialOrder α] [OrderTop α]
     [PartialOrder β] [OrderTop β]
     [DecidableEq β] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (htop : ∀ x : S, x.1 = ⊤ ↔ (e x).1 = ⊤)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1)
+    (htop : ∀ x : S, x.val = ⊤ ↔ (e x).val = ⊤)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val)
     (i : ℕ) (x : S) :
-    chainDP S i x.1 = chainDP T i (e x).1 := by
+    chainDP S i x.val = chainDP T i (e x).val := by
   induction i generalizing x with
   | zero => simp [chainDP]
   | succ k ih =>
     cases k with
     | zero =>
       rw [chainDP_one, chainDP_one]
-      by_cases hx : x.1 = ⊤
+      by_cases hx : x.val = ⊤
       · simp [hx, (htop x).mp hx]
-      · have hx' : (e x).1 ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
+      · have hx' : (e x).val ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
         simp [hx, hx']
     | succ m =>
       rw [chainDP_succ S (Nat.succ_pos m), chainDP_succ T (Nat.succ_pos m),
-        ← Finset.sum_coe_sort (S.filter (fun y ↦ x.1 < y)),
-        ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).1 < y))]
+        ← Finset.sum_coe_sort (S.filter (fun y ↦ x.val < y)),
+        ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).val < y))]
       refine Fintype.sum_equiv (filterLtEquiv e hlt x) _ _ (fun y ↦ ?_)
-      have hy := Finset.mem_filter.mp y.2
-      exact ih ⟨y.1, hy.1⟩
+      have hy := Finset.mem_filter.mp y.property
+      exact ih ⟨y.val, hy.1⟩
 
 /-- Order-preserving bijection invariance of `properChainCount`. -/
 theorem properChainCount_congr {α β : Type*} [PartialOrder α] [OrderTop α]
@@ -663,8 +669,8 @@ theorem properChainCount_congr {α β : Type*} [PartialOrder α] [OrderTop α]
     [PartialOrder β] [OrderTop β]
     [DecidableEq β] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (htop : ∀ x : S, x.1 = ⊤ ↔ (e x).1 = ⊤)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1)
+    (htop : ∀ x : S, x.val = ⊤ ↔ (e x).val = ⊤)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val)
     (i : ℕ) :
     properChainCount S i = properChainCount T i := by
   rw [properChainCount, properChainCount, ← Finset.sum_coe_sort S, ← Finset.sum_coe_sort T]
@@ -673,9 +679,9 @@ theorem properChainCount_congr {α β : Type*} [PartialOrder α] [OrderTop α]
 private lemma chainDPLoopAux_congr {α β : Type*} [LT α] [LT β]
     [DecidableRel (· < · : α → α → Prop)] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val)
     (fuel : ℕ) (dpS : α → ℕ) (dpT : β → ℕ)
-    (hdp : ∀ x : S, dpS x.1 = dpT (e x).1) (s : ℕ) (acc : ℕ) :
+    (hdp : ∀ x : S, dpS x.val = dpT (e x).val) (s : ℕ) (acc : ℕ) :
     chainDPLoopAux S fuel dpS s acc = chainDPLoopAux T fuel dpT s acc := by
   induction fuel generalizing dpS dpT hdp s acc with
   | zero => simp [chainDPLoopAux]
@@ -686,13 +692,13 @@ private lemma chainDPLoopAux_congr {α β : Type*} [LT α] [LT β]
     · dsimp only
       let dpS' : α → ℕ := fun x ↦ ∑ y ∈ S.filter (fun y ↦ x < y), dpS y
       let dpT' : β → ℕ := fun x ↦ ∑ y ∈ T.filter (fun y ↦ x < y), dpT y
-      have hdp' : ∀ x : S, dpS' x.1 = dpT' (e x).1 := by
+      have hdp' : ∀ x : S, dpS' x.val = dpT' (e x).val := by
         intro x
         dsimp only [dpS', dpT']
-        rw [← Finset.sum_coe_sort (S.filter (fun y ↦ x.1 < y)),
-          ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).1 < y))]
+        rw [← Finset.sum_coe_sort (S.filter (fun y ↦ x.val < y)),
+          ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).val < y))]
         exact Fintype.sum_equiv (filterLtEquiv e hlt x) _ _
-          (fun y ↦ hdp ⟨y.1, (Finset.mem_filter.mp y.2).1⟩)
+          (fun y ↦ hdp ⟨y.val, (Finset.mem_filter.mp y.property).1⟩)
       have hs' : (∑ x ∈ S, dpS' x) = ∑ x ∈ T, dpT' x := by
         rw [← Finset.sum_coe_sort S, ← Finset.sum_coe_sort T]
         exact Fintype.sum_equiv e _ _ hdp'
@@ -702,9 +708,9 @@ private lemma chainDPLoopAux_congr {α β : Type*} [LT α] [LT β]
 private lemma chainDPLoopListAux_congr {α β : Type*} [LT α] [LT β]
     [DecidableRel (· < · : α → α → Prop)] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val)
     (fuel : ℕ) (dpS : α → ℕ) (dpT : β → ℕ)
-    (hdp : ∀ x : S, dpS x.1 = dpT (e x).1) (s : ℕ) :
+    (hdp : ∀ x : S, dpS x.val = dpT (e x).val) (s : ℕ) :
     chainDPLoopListAux S fuel dpS s = chainDPLoopListAux T fuel dpT s := by
   induction fuel generalizing dpS dpT hdp s with
   | zero => simp [chainDPLoopListAux]
@@ -715,13 +721,13 @@ private lemma chainDPLoopListAux_congr {α β : Type*} [LT α] [LT β]
     · dsimp only
       let dpS' : α → ℕ := fun x ↦ ∑ y ∈ S.filter (fun y ↦ x < y), dpS y
       let dpT' : β → ℕ := fun x ↦ ∑ y ∈ T.filter (fun y ↦ x < y), dpT y
-      have hdp' : ∀ x : S, dpS' x.1 = dpT' (e x).1 := by
+      have hdp' : ∀ x : S, dpS' x.val = dpT' (e x).val := by
         intro x
         dsimp only [dpS', dpT']
-        rw [← Finset.sum_coe_sort (S.filter (fun y ↦ x.1 < y)),
-          ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).1 < y))]
+        rw [← Finset.sum_coe_sort (S.filter (fun y ↦ x.val < y)),
+          ← Finset.sum_coe_sort (T.filter (fun y ↦ (e x).val < y))]
         exact Fintype.sum_equiv (filterLtEquiv e hlt x) _ _
-          (fun y ↦ hdp ⟨y.1, (Finset.mem_filter.mp y.2).1⟩)
+          (fun y ↦ hdp ⟨y.val, (Finset.mem_filter.mp y.property).1⟩)
       have hs' : (∑ x ∈ S, dpS' x) = ∑ x ∈ T, dpT' x := by
         rw [← Finset.sum_coe_sort S, ← Finset.sum_coe_sort T]
         exact Fintype.sum_equiv e _ _ hdp'
@@ -734,22 +740,24 @@ theorem chainDPLoop_congr {α β : Type*} [PartialOrder α] [OrderTop α]
     [PartialOrder β] [OrderTop β]
     [DecidableEq β] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (htop : ∀ x : S, x.1 = ⊤ ↔ (e x).1 = ⊤)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1) :
+    (htop : ∀ x : S, x.val = ⊤ ↔ (e x).val = ⊤)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val) :
     chainDPLoop S = chainDPLoop T := by
   have hcard : S.card = T.card := by
     rw [← Fintype.card_coe S, ← Fintype.card_coe T]
     exact Fintype.card_congr e
-  have hdp1 : ∀ x : S, (if x.1 = ⊤ then 1 else 0) = (if (e x).1 = ⊤ then 1 else 0) := by
+  have hdp1 : ∀ x : S, (if x.val = ⊤ then 1 else 0) = (if (e x).val = ⊤ then 1 else 0) := by
     intro x
-    by_cases hx : x.1 = ⊤
+    by_cases hx : x.val = ⊤
     · simp [hx, (htop x).mp hx]
-    · have hx' : (e x).1 ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
+    · have hx' : (e x).val ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
       simp [hx, hx']
   have hs1 : (∑ x ∈ S, if x = ⊤ then 1 else 0) = (∑ x ∈ T, if x = ⊤ then 1 else 0) := by
     rw [← Finset.sum_coe_sort S, ← Finset.sum_coe_sort T]
     exact Fintype.sum_equiv e _ _ hdp1
-  rw [chainDPLoop, chainDPLoop, hcard, hs1]
+  rw [chainDPLoop, chainDPLoop]
+  dsimp only
+  rw [hcard, hs1]
   exact chainDPLoopAux_congr e hlt T.card _ _ hdp1 _ _
 
 /-- Order-preserving bijection invariance of `chainDPLoopList`: if `e : S ≃ T` preserves `⊤`
@@ -759,22 +767,24 @@ theorem chainDPLoopList_congr {α β : Type*} [PartialOrder α] [OrderTop α]
     [PartialOrder β] [OrderTop β]
     [DecidableEq β] [DecidableRel (· < · : β → β → Prop)]
     {S : Finset α} {T : Finset β} (e : S ≃ T)
-    (htop : ∀ x : S, x.1 = ⊤ ↔ (e x).1 = ⊤)
-    (hlt : ∀ x y : S, x.1 < y.1 ↔ (e x).1 < (e y).1) :
+    (htop : ∀ x : S, x.val = ⊤ ↔ (e x).val = ⊤)
+    (hlt : ∀ x y : S, x.val < y.val ↔ (e x).val < (e y).val) :
     chainDPLoopList S = chainDPLoopList T := by
   have hcard : S.card = T.card := by
     rw [← Fintype.card_coe S, ← Fintype.card_coe T]
     exact Fintype.card_congr e
-  have hdp1 : ∀ x : S, (if x.1 = ⊤ then 1 else 0) = (if (e x).1 = ⊤ then 1 else 0) := by
+  have hdp1 : ∀ x : S, (if x.val = ⊤ then 1 else 0) = (if (e x).val = ⊤ then 1 else 0) := by
     intro x
-    by_cases hx : x.1 = ⊤
+    by_cases hx : x.val = ⊤
     · simp [hx, (htop x).mp hx]
-    · have hx' : (e x).1 ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
+    · have hx' : (e x).val ≠ ⊤ := fun h ↦ hx ((htop x).mpr h)
       simp [hx, hx']
   have hs1 : (∑ x ∈ S, if x = ⊤ then 1 else 0) = (∑ x ∈ T, if x = ⊤ then 1 else 0) := by
     rw [← Finset.sum_coe_sort S, ← Finset.sum_coe_sort T]
     exact Fintype.sum_equiv e _ _ hdp1
-  rw [chainDPLoopList, chainDPLoopList, hcard, hs1]
+  rw [chainDPLoopList, chainDPLoopList]
+  dsimp only
+  rw [hcard, hs1]
   exact chainDPLoopListAux_congr e hlt (T.card + 1) _ _ hdp1 _
 
 end LoopAlgorithm

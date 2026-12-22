@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.FiniteSimpleGroup.PrimitiveSocle
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 
+import Mathlib.GroupTheory.QuotientGroup.Simple
 import PaperLib.GroupTheory.FiniteSimpleGroup.OddOrder
 import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.Complement.Local
@@ -60,6 +61,11 @@ outer automorphism groups, and Schur–Zassenhaus complement and element conjuga
   Feit–Thompson odd-order solvability.
 - Concrete `[Nontrivial]` witnesses and sharpness counterexamples on `Equiv.Perm (Fin 3)`,
   `Equiv.Perm (Fin 4)`, `Equiv.Perm (Fin 5)`, and `alternatingGroup (Fin 5)`.
+
+## References
+
+* Vishnuram Arumugam, *Large Ree groups acting point and line-primitively on finite generalised
+  quadrangles*, arXiv:2610.39690 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +182,7 @@ def centralizerFixedBySubMulAction (Ω : Type*) [MulAction G Ω] (g : G) :
   smul_mem' c x hx := by
     rw [mem_fixedBy] at hx ⊢
     have hcomm : g * (c : G) = (c : G) * g :=
-      (Subgroup.mem_centralizer_singleton_iff.mp c.2).symm
+      (Subgroup.mem_centralizer_singleton_iff.mp c.property).symm
     change g • ((c : G) • x) = (c : G) • x
     rw [← mul_smul, hcomm, mul_smul, hx]
 
@@ -220,7 +226,7 @@ theorem isPretransitive_centralizer_fixedBy_iff [IsPretransitive G Ω]
       rw [mem_stabilizer_iff, mul_smul, hc_val, smul_inv_smul]
     refine ⟨k * (c : G), hkcmem, ?_⟩
     have hcomm : (c : G) * g = g * (c : G) :=
-      Subgroup.mem_centralizer_singleton_iff.mp c.2
+      Subgroup.mem_centralizer_singleton_iff.mp c.property
     calc (k * (c : G)) * g * (k * (c : G))⁻¹
         = k * ((c : G) * g) * (c : G)⁻¹ * k⁻¹ := by group
       _ = k * (g * (c : G)) * (c : G)⁻¹ * k⁻¹ := by rw [hcomm]
@@ -303,8 +309,8 @@ theorem natCard_fixedBy_mul_natCard_centralizer_inf_stabilizer {g : G} {α : Ω}
       Nat.card ((stabilizer G α).subgroupOf (Subgroup.centralizer ({g} : Set G))) =
         Nat.card (Subgroup.centralizer ({g} : Set G) ⊓ stabilizer G α : Subgroup G) := by
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-        invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [← hsub, Subgroup.index_mul_card]
@@ -330,14 +336,14 @@ theorem natCard_centralizer_stabilizer_eq_natCard_inf {g : G} {α : Ω}
           stabilizer G α)} : Set (stabilizer G α))) =
       Nat.card (Subgroup.centralizer ({g} : Set G) ⊓ stabilizer G α : Subgroup G) := by
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, ?_, x.1.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, ?_⟩
+    { toFun := fun x ↦ ⟨x.val.val, ?_, x.val.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, ?_⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   · exact Subgroup.mem_centralizer_singleton_iff.mpr
-      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp x.2))
+      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp x.property))
   · exact Subgroup.mem_centralizer_singleton_iff.mpr
-      (Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp x.2.1))
+      (Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp x.property.1))
 
 end CentralizerFixedBy
 
@@ -603,14 +609,14 @@ private lemma isComplement'_map_quotient_right {G : Type*} [Group G] {N K P₁ :
 private lemma isSolvable_map_subgroup {G G' : Type*} [Group G] [Group G'] {N : Subgroup G}
     [Group.IsSolvable N] (f : G →* G') : Group.IsSolvable (N.map f) :=
   Group.isSolvable_of_surjective (f := (f.domRestrict N).codRestrict (N.map f)
-    fun x ↦ Subgroup.mem_map_of_mem f x.2) fun ⟨_, hy⟩ ↦ by
+    fun x ↦ Subgroup.mem_map_of_mem f x.property) fun ⟨_, hy⟩ ↦ by
       obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hy
       exact ⟨⟨x, hx⟩, rfl⟩
 
 private lemma natCard_map_dvd {G G' : Type*} [Group G] [Group G'] (N : Subgroup G) (f : G →* G') :
     Nat.card (N.map f) ∣ Nat.card N :=
   Subgroup.card_dvd_of_surjective (f := (f.domRestrict N).codRestrict (N.map f)
-    fun x ↦ Subgroup.mem_map_of_mem f x.2) fun ⟨_, hy⟩ ↦ by
+    fun x ↦ Subgroup.mem_map_of_mem f x.property) fun ⟨_, hy⟩ ↦ by
       obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hy
       exact ⟨⟨x, hx⟩, rfl⟩
 
@@ -652,7 +658,7 @@ private lemma isMinimalNormal_isPGroup_of_isSolvable {G : Type*} [Group G] [Fini
   have hPeq : P.map N.subtype = N :=
     (hNmin.eq_bot_or_eq_self hPmap_norm (Subgroup.map_subtype_le P)).resolve_left hPne
   refine ⟨N, p, hNnorm, hNmin.ne_bot, hp, fun x ↦ ?_⟩
-  have hx : (x : G) ∈ P.map N.subtype := hPeq.symm ▸ x.2
+  have hx : (x : G) ∈ P.map N.subtype := hPeq.symm ▸ x.property
   obtain ⟨y, hyP, hyx⟩ := Subgroup.mem_map.mp hx
   exact Subtype.ext hyx ▸ hyP
 
@@ -662,7 +668,7 @@ private noncomputable def complementQuotientEquiv {G : Type*} [Group G]
     [(N.subgroupOf H).Normal] : (H ⧸ N.subgroupOf H) ≃* Pbar := by
   let q := QuotientGroup.mk' N
   let f : H →* Pbar :=
-    (q.domRestrict H).codRestrict Pbar fun x ↦ hHK ▸ Subgroup.mem_map_of_mem q x.2
+    (q.domRestrict H).codRestrict Pbar fun x ↦ hHK ▸ Subgroup.mem_map_of_mem q x.property
   have hf_surj : Function.Surjective f := fun ⟨y, hy⟩ ↦ by
     obtain ⟨x, hxH, hxy⟩ := Subgroup.mem_map.mp (hHK.symm ▸ hy)
     exact ⟨⟨x, hxH⟩, Subtype.ext hxy⟩
@@ -757,7 +763,7 @@ private lemma sylow_step_of_isSolvable_right {G : Type*} [Group G] [Finite G]
       simp
     exact (Pbar.one_lt_card_iff_ne_bot.mpr hPbar_ne).ne'
       ((Nat.card_congr hM₁_equiv_Pbar.symm.toEquiv).trans hcard1)
-  exact ⟨H, M ⊓ H, h, h.2, hH_norm, hNH, hP₁_ne, hmap_eq, rfl⟩
+  exact ⟨H, M ⊓ H, h, h.property, hH_norm, hNH, hP₁_ne, hmap_eq, rfl⟩
 
 private lemma le_normalizer_inf_of_normal {G : Type*} [Group G] {K H : Subgroup G}
     [hH : H.Normal] : K ≤ Subgroup.normalizer ((K ⊓ H : Subgroup G) : Set G) := by
@@ -1143,9 +1149,9 @@ private lemma natCard_conjClasses_orderOf_le_of_exists_mem_conj (K : Subgroup G)
     Nat.card {c : ConjClasses G // c.orderOf = d} ≤
       Nat.card {c : ConjClasses K // c.orderOf = d} := by
   let f : {c : ConjClasses K // c.orderOf = d} → {c : ConjClasses G // c.orderOf = d} :=
-    fun c ↦ ⟨ConjClasses.map K.subtype c.1, by
-      obtain ⟨k, hk⟩ := ConjClasses.exists_rep c.1
-      have hord : _root_.orderOf k = d := by rw [← ConjClasses.orderOf_mk, hk, c.2]
+    fun c ↦ ⟨ConjClasses.map K.subtype c.val, by
+      obtain ⟨k, hk⟩ := ConjClasses.exists_rep c.val
+      have hord : _root_.orderOf k = d := by rw [← ConjClasses.orderOf_mk, hk, c.property]
       rw [← hk]
       change (ConjClasses.mk (k : G)).orderOf = d
       rw [ConjClasses.orderOf_mk, Subgroup.orderOf_coe, hord]⟩
@@ -1238,8 +1244,8 @@ theorem perm_fin_three_fixedBy_swap_witness :
       (Subgroup.centralizer ({g} : Set (Equiv.Perm (Fin 3))))
       (MulAction.fixedBy (Fin 3) g) := by
     refine ⟨fun x y ↦ ⟨1, Subtype.ext ?_⟩⟩
-    have hx : (x : Fin 3) = 0 := Set.mem_singleton_iff.mp (hfix ▸ x.2)
-    have hy : (y : Fin 3) = 0 := Set.mem_singleton_iff.mp (hfix ▸ y.2)
+    have hx : (x : Fin 3) = 0 := Set.mem_singleton_iff.mp (hfix ▸ x.property)
+    have hy : (y : Fin 3) = 0 := Set.mem_singleton_iff.mp (hfix ▸ y.property)
     simp [hx, hy]
   have hcard_cent :
       Nat.card (Subgroup.centralizer ({g} : Set (Equiv.Perm (Fin 3)))) = 2 := by

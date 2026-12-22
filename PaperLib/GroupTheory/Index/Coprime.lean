@@ -63,6 +63,11 @@ equivalences.
 - `AddSubgroup.int_coprime_zmultiples_index_witness`,
   `AddSubgroup.int_noncoprime_zmultiples_index_witness`:
   concrete non-vacuity and sharpness witnesses on `ℤ`.
+
+## References
+
+* Nir Lazarovich, *Finite index rigidity of hyperbolic groups*, arXiv:2302.04484 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,8 +199,8 @@ theorem right_mul_coe_eq_univ_iff_relIndex_eq_index {H K : Subgroup G} [H.Finite
       exact hab
   have hf_inj : Function.Injective f := by
     intro q₁ q₂ hq
-    induction q₁ using Quotient.inductionOn' with | h k₁ =>
-    induction q₂ using Quotient.inductionOn' with | h k₂ =>
+    induction q₁ using Quotient.inductionOn with | h k₁ =>
+    induction q₂ using Quotient.inductionOn with | h k₂ =>
     apply Quotient.sound'
     rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
     exact QuotientGroup.leftRel_apply.mp (Quotient.exact' hq)
@@ -205,11 +210,11 @@ theorem right_mul_coe_eq_univ_iff_relIndex_eq_index {H K : Subgroup G} [H.Finite
       ext g
       simp only [Set.mem_univ, iff_true]
       obtain ⟨q, hq⟩ := hsurj (QuotientGroup.mk g)
-      induction q using Quotient.inductionOn' with | h k =>
+      induction q using Quotient.inductionOn with | h k =>
       have hk : (k : G)⁻¹ * g ∈ H := QuotientGroup.eq.mp hq
-      exact Set.mem_mul.mpr ⟨k, k.2, (k : G)⁻¹ * g, hk, by simp⟩
+      exact Set.mem_mul.mpr ⟨k, k.property, (k : G)⁻¹ * g, hk, by simp⟩
     · intro hmul q
-      induction q using Quotient.inductionOn' with | h g =>
+      induction q using Quotient.inductionOn with | h g =>
       have hg : g ∈ (K : Set G) * (H : Set G) := by rw [hmul]; trivial
       rcases Set.mem_mul.mp hg with ⟨k, hk, h, hh, rfl⟩
       refine ⟨QuotientGroup.mk ⟨k, hk⟩, ?_⟩
@@ -324,7 +329,7 @@ theorem ordProj_natCard_eq_of_not_dvd_index (S : Subgroup G) {p : ℕ} (hS : ¬ 
   have hS₀ : S.index ≠ 0 := fun h ↦ hS (h ▸ dvd_zero p)
   rcases eq_or_ne (Nat.card S) 0 with h | h
   · simp [← S.card_mul_index, h]
-  rw [← S.card_mul_index, Nat.factorization_mul h hS₀, Finsupp.add_apply,
+  rw [← S.card_mul_index, Nat.factorization_mul h hS₀, add_apply,
     Nat.factorization_eq_zero_of_not_dvd hS, add_zero]
 
 /-- Tower preservation of `p`-parts for subgroup indices: for `A ≤ B ≤ G`, if `p` does not divide
@@ -336,7 +341,7 @@ theorem ordProj_index_eq_of_not_dvd_relIndex {A B : Subgroup G} (h : A ≤ B) {p
   have hrel₀ : A.relIndex B ≠ 0 := fun h0 ↦ hp (h0 ▸ dvd_zero p)
   rcases eq_or_ne B.index 0 with hB0 | hB0
   · simp [← A.relIndex_mul_index h, hB0]
-  rw [← A.relIndex_mul_index h, Nat.factorization_mul hrel₀ hB0, Finsupp.add_apply,
+  rw [← A.relIndex_mul_index h, Nat.factorization_mul hrel₀ hB0, add_apply,
     Nat.factorization_eq_zero_of_not_dvd hp, zero_add]
 
 end PrimePart

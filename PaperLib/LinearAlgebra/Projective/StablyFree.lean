@@ -530,7 +530,7 @@ theorem nonempty_ker_prod_self_linearEquiv {R : Type*} [Ring R] {n : ℕ}
     Nonempty ((LinearMap.ker φ × R) ≃ₗ[R] (Fin n → R)) := by
   obtain ⟨v, hv⟩ := hφ 1
   exact ⟨((LinearMap.exact_subtype_ker_map φ).splitSurjectiveEquiv Subtype.val_injective
-    ⟨LinearMap.toSpanSingleton R (Fin n → R) v, LinearMap.ext fun r ↦ by simp [hv]⟩).1.symm⟩
+    ⟨LinearMap.toSpanSingleton R (Fin n → R) v, LinearMap.ext fun r ↦ by simp [hv]⟩).val.symm⟩
 
 /-- The kernel of any surjective left $R$-linear functional $\varphi : R^n \to R$ over a ring $R$
 is finitely generated. -/
@@ -785,7 +785,7 @@ def kerFinTwoEquiv {R : Type*} [CommRing R] (φ : (Fin 2 → R) →ₗ[R] R) (x 
     apply Subtype.ext
     ext i
     fin_cases i <;> simp [smul_eq_mul] <;> ring
-  invFun u := u.1 1 * x - u.1 0 * y
+  invFun u := u.val 1 * x - u.val 0 * y
   left_inv c := by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     calc
@@ -825,7 +825,7 @@ theorem coe_kerFinTwoEquiv_apply (φ : (Fin 2 → R) →ₗ[R] R) (x y : R)
 @[simp, grind =]
 theorem kerFinTwoEquiv_symm_apply (φ : (Fin 2 → R) →ₗ[R] R) (x y : R)
     (hxy : φ ![1, 0] * x + φ ![0, 1] * y = 1) (u : LinearMap.ker φ) :
-    (kerFinTwoEquiv φ x y hxy).symm u = u.1 1 * x - u.1 0 * y := by rfl
+    (kerFinTwoEquiv φ x y hxy).symm u = u.val 1 * x - u.val 0 * y := by rfl
 
 /-- Over a commutative ring $R$, the kernel of any surjective linear functional
 $\varphi : R^2 \to R$ is $R$-linearly isomorphic to $R$. -/

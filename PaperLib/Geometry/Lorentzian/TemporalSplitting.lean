@@ -20,7 +20,10 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Geometry.Manifold.RegularValue.Level
+import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
@@ -284,8 +287,8 @@ private theorem isCompleteVectorField_normalizedTemporalField
     rw [contMDiffOn_infty]
     intro m
     let _ : IsManifold I (m + 1 : ℕ) X := IsManifold.of_le (n := ∞) (by simp)
-    exact (contMDiffOn_succ_of_isMIntegralCurveOn m isOpen_maximalIntegralCurveInterval.uniqueDiffOn
-      hσ_int (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+    exact (contMDiffOn_succ_of_isMIntegralCurveOn m hσ_int
+      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
       fun _ _ ↦ (hW_sm.of_le (by simp)).contMDiffAt).of_le (by exact_mod_cast Nat.le_succ m)
   have hnorm_W : ∀ {t : ℝ}, t ∈ J →
       ‖curveVelocity I (WithMetric.toWithMetric g_R ∘ σ) t‖ = 1 := fun {t} ht ↦ by
@@ -573,12 +576,10 @@ theorem hasSmoothSpacetimeSplitting_of_isSmoothCauchyTemporalFunction {n : ℕ}
     (EuclideanSpace.equiv (Fin n) ℝ).symm
   let eLinDiff : (Fin n → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin n → ℝ), 𝓡 n⟯ EuclideanSpace ℝ (Fin n) :=
     eLin.toDiffeomorph
-  let cModel : ChartedSpace (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) :=
-    eLinDiff.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
   let M : Type u := ZeroSlice T
   let equivM : M ≃ M₀ :=
     { toFun := fun z ↦ ⟨z.val, z.prop⟩
-      invFun := fun z ↦ ⟨z.1, z.2⟩
+      invFun := fun z ↦ ⟨z.val, z.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   let topM : TopologicalSpace M := TopologicalSpace.induced equivM inferInstance
@@ -589,13 +590,13 @@ theorem hasSmoothSpacetimeSplitting_of_isSmoothCauchyTemporalFunction {n : ℕ}
   let cM_fin : ChartedSpace (Fin n → ℝ) M := homeoM.pullbackChartedSpace
   have sM_fin : IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ M := homeoM.pullback_isManifold 𝓘(ℝ, Fin n → ℝ) ∞
   let cM : ChartedSpace (EuclideanSpace ℝ (Fin n)) M :=
-    ChartedSpace.comp (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) M
+    eLinDiff.toHomeomorph.chartedSpaceComp M
   have sM : IsManifold (𝓡 n) ∞ M := eLinDiff.isManifold_chartedSpaceComp M
   let diffM : M ≃ₘ^∞⟮𝓡 n, 𝓘(ℝ, Fin n → ℝ)⟯ M₀ :=
     homeoM.toDiffeomorphOfChartAt eLin.symm (fun p ↦ Eventually.of_forall fun q ↦ by
       change chartAt (Fin n → ℝ) (homeoM p) (homeoM q) =
         eLin.symm ((@chartAt (EuclideanSpace ℝ (Fin n)) _ M topM cM p) q)
-      rw [chartAt_comp]
+      rw [Homeomorph.chartAt_chartedSpaceComp]
       change chartAt (Fin n → ℝ) (homeoM p) (homeoM q) =
         eLin.symm (eLin ((@chartAt (Fin n → ℝ) _ M topM cM_fin p) q))
       rw [ContinuousLinearEquiv.symm_apply_apply]

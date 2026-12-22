@@ -58,6 +58,11 @@ with well-founded reverse move relation `WellFounded (flip G.Adj)` and out-local
 - `Digraph.misereGrundy_nimHeap`, `Digraph.conwayPair_nimHeap`, `Digraph.nimHeap_isForced`,
   `Digraph.nimHeap_isMiserable`, `Digraph.nimHeap_isPet`, `Digraph.nimHeap_isTame`,
   `Digraph.exists_fin_four_isPet_and_not_isForced`, `Digraph.exists_fin_five_not_isTame`
+
+## References
+
+* Eric Gottlieb, Dawood Khatana, Matjaž Krnc, Peter Muršič, Ismael Qureshi, *Row Impartial
+  Terminus*, arXiv:2509.03390 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ private lemma not_nonempty_outNeighborSet_of_isSink {G : Digraph V} {s : V} (hs 
 
 private lemma not_isSink_iff_nonempty_outNeighborSet {G : Digraph V} {s : V} :
     ¬ G.IsSink s ↔ (G.outNeighborSet s).Nonempty := by
-  rw [isSink_iff_outNeighborSet_eq_empty, Set.nonempty_iff_ne_empty]
+  rw [isSink_iff_outNeighborSet_eq_empty, ← ne_eq, Set.ne_empty_iff_nonempty]
 
 /-- The *misère Grundy function* `G.misereGrundy hwf hfin : V → ℕ` of a well-founded out-locally
 finite impartial game digraph `G`, defined recursively along reverse moves as `1` at terminal
@@ -89,7 +94,7 @@ noncomputable def misereGrundy (G : Digraph V) (hwf : WellFounded (flip G.Adj))
   hwf.fix fun s f ↦ by
     classical
     exact if _hs : (G.outNeighborSet s).Nonempty then
-      ((hfin s).toFinset.attach.image fun t ↦ f t.1 ((hfin s).mem_toFinset.mp t.2)).mex
+      ((hfin s).toFinset.attach.image fun t ↦ f t.val ((hfin s).mem_toFinset.mp t.property)).mex
     else 1
 
 /-- Recursive unfolding of `Digraph.misereGrundy` via `Nat.mex` over `G.outNeighborSet s` at
@@ -104,7 +109,7 @@ lemma misereGrundy_def (G : Digraph V) (hwf : WellFounded (flip G.Adj))
   classical
   conv_lhs => rw [misereGrundy, WellFounded.fix_eq]
   change (if _hs : (G.outNeighborSet s).Nonempty then
-      ((hfin s).toFinset.attach.image fun t ↦ G.misereGrundy hwf hfin t.1).mex
+      ((hfin s).toFinset.attach.image fun t ↦ G.misereGrundy hwf hfin t.val).mex
     else 1) = _
   by_cases hs : (G.outNeighborSet s).Nonempty
   · rw [dite_eq_left hs, ite_eq_left hs, Finset.mex_def, Nat.mex_def]
@@ -256,9 +261,9 @@ theorem Iso.conwayPair_eq {W : Type*} {G : Digraph V} {H : Digraph W} (φ : G.Is
 
 private lemma Induce.isSink_iff_of_forwardClosed {G : Digraph V} {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S) (x : S) :
-    (G.induce S).IsSink x ↔ G.IsSink x.1 := by
-  refine ⟨fun hx t hxt ↦ ?_, fun hx y hxy ↦ hx y.1 (induce_adj.mp hxy)⟩
-  have htS : t ∈ S := hS x.2 hxt
+    (G.induce S).IsSink x ↔ G.IsSink x.val := by
+  refine ⟨fun hx t hxt ↦ ?_, fun hx y hxy ↦ hx y.val (induce_adj.mp hxy)⟩
+  have htS : t ∈ S := hS x.property hxt
   exact hx ⟨t, htS⟩ (induce_adj.mpr hxt)
 
 /-- On a forward-closed vertex subset `S` (`s ∈ S → G.Adj s t → t ∈ S`), the normal Grundy value
@@ -267,14 +272,14 @@ theorem Induce.grundy_eq {G : Digraph V} (hwf : WellFounded (flip G.Adj))
     (hfin : G.IsOutLocallyFinite) {S : Set V} (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (hfinS : (G.induce S).IsOutLocallyFinite)
     (x : S) :
-    (G.induce S).grundy hwfS hfinS x = G.grundy hwf hfin x.1 := by
+    (G.induce S).grundy hwfS hfinS x = G.grundy hwf hfin x.val := by
   induction x using hwfS.induction with
   | h x ih =>
     refine grundy_eq_iff.mpr ⟨fun y hxy ↦ ?_, fun b hb ↦ ?_⟩
     · rw [ih y hxy]
       exact grundy_ne_of_adj (induce_adj.mp hxy)
     · obtain ⟨t, hxt, hgt⟩ := exists_adj_grundy_eq hb
-      have htS : t ∈ S := hS x.2 hxt
+      have htS : t ∈ S := hS x.property hxt
       exact ⟨⟨t, htS⟩, induce_adj.mpr hxt, (ih ⟨t, htS⟩ (induce_adj.mpr hxt)).trans hgt⟩
 
 /-- On a forward-closed vertex subset `S` (`s ∈ S → G.Adj s t → t ∈ S`), the misère Grundy value
@@ -283,10 +288,10 @@ theorem Induce.misereGrundy_eq {G : Digraph V} (hwf : WellFounded (flip G.Adj))
     (hfin : G.IsOutLocallyFinite) {S : Set V} (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (hfinS : (G.induce S).IsOutLocallyFinite)
     (x : S) :
-    (G.induce S).misereGrundy hwfS hfinS x = G.misereGrundy hwf hfin x.1 := by
+    (G.induce S).misereGrundy hwfS hfinS x = G.misereGrundy hwf hfin x.val := by
   induction x using hwfS.induction with
   | h x ih =>
-    by_cases hx : G.IsSink x.1
+    by_cases hx : G.IsSink x.val
     · have hxS : (G.induce S).IsSink x := (Induce.isSink_iff_of_forwardClosed hS x).mpr hx
       rw [misereGrundy_eq_one_of_isSink hxS, misereGrundy_eq_one_of_isSink hx]
     · have hxS : ¬ (G.induce S).IsSink x :=
@@ -295,7 +300,7 @@ theorem Induce.misereGrundy_eq {G : Digraph V} (hwf : WellFounded (flip G.Adj))
       · rw [ih y hxy]
         exact misereGrundy_ne_of_adj (induce_adj.mp hxy)
       · obtain ⟨t, hxt, hgt⟩ := exists_adj_misereGrundy_eq hx hb
-        have htS : t ∈ S := hS x.2 hxt
+        have htS : t ∈ S := hS x.property hxt
         exact ⟨⟨t, htS⟩, induce_adj.mpr hxt, (ih ⟨t, htS⟩ (induce_adj.mpr hxt)).trans hgt⟩
 
 /-- On a forward-closed vertex subset `S` (`s ∈ S → G.Adj s t → t ∈ S`), the Conway pair of
@@ -304,7 +309,7 @@ theorem Induce.conwayPair_eq {G : Digraph V} (hwf : WellFounded (flip G.Adj))
     (hfin : G.IsOutLocallyFinite) {S : Set V} (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (hfinS : (G.induce S).IsOutLocallyFinite)
     (x : S) :
-    (G.induce S).conwayPair hwfS hfinS x = G.conwayPair hwf hfin x.1 := by
+    (G.induce S).conwayPair hwfS hfinS x = G.conwayPair hwf hfin x.val := by
   rw [conwayPair_def, conwayPair_def, Induce.grundy_eq hwf hfin hS hwfS hfinS x,
     Induce.misereGrundy_eq hwf hfin hS hwfS hfinS x]
 

@@ -9,6 +9,7 @@ public import PaperLib.Probability.SpinGlassConformalKPZ.TASEPCornerGrowth
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Semicontinuity.Basic
+public import TauCeti.Analysis.PDE.HeatKernel.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -42,11 +43,10 @@ hypograph space $\mathrm{UC}$, and Matetski–Quastel–Remenik Brownian-scatter
   `kpzHeightScale_inv_cancel`, `kpzSpaceTimeScale`, `TendstoInHypograph`, `IsUCHypographTopology`,
   `ucSpatialShift`, `ucHeightShift`, `ucAffineShift`, `ucHeightAffineShift`.
 - **Brownian, $\mathrm{Airy}_2$, & scattering**: `IsTwoSidedBrownian`, `extendedAiryKernel`,
-  `IsStationaryAiry2`, `kpzAiryEvolutionKernel`, `kpzDiffusivityTwoHeatKernel`,
-  `kpzBrownianHypographHitKernel`, `kpzBrownianScatteringExtKernel`, `kpzFredholmDomainMeasure`,
-  `kpzRescaledInitialHeight`, `kpzRescaledHeight`, `TendstoUniformlyInHypographOn`,
-  `IsKPZFixedPointProcess`, `HasKPZBrownianStationarity`, `HasKPZCompactTimeScalingLimit`,
-  `IsKPZFixedPointUniversal`.
+  `IsStationaryAiry2`, `kpzAiryEvolutionKernel`, `kpzBrownianHypographHitKernel`,
+  `kpzBrownianScatteringExtKernel`, `kpzFredholmDomainMeasure`, `kpzRescaledInitialHeight`,
+  `kpzRescaledHeight`, `TendstoUniformlyInHypographOn`, `IsKPZFixedPointProcess`,
+  `HasKPZBrownianStationarity`, `HasKPZCompactTimeScalingLimit`, `IsKPZFixedPointUniversal`.
 -/
 
 @[expose] public section
@@ -603,14 +603,14 @@ theorem memUC_narrowWedgeUC : MemUC narrowWedgeUC := by
     · exact bot_le
 /-- Canonical narrow-wedge element $\mathfrak{d}_0 \in \mathrm{UC}$. -/
 noncomputable def narrowWedgeHeight : UCHeight := ⟨narrowWedgeUC, memUC_narrowWedgeUC⟩
-@[simp] lemma narrowWedgeHeight_val : narrowWedgeHeight.1 = narrowWedgeUC := rfl
+@[simp] lemma narrowWedgeHeight_val : narrowWedgeHeight.val = narrowWedgeUC := rfl
 /-- Flat zero initial height function $\mathfrak{h}_0^{\mathrm{flat}}(x) \equiv 0$. -/
 def flatUC (_ : ℝ) : WithBot ℝ := ((0 : ℝ) : WithBot ℝ)
 @[simp] lemma flatUC_apply (x : ℝ) : flatUC x = ((0 : ℝ) : WithBot ℝ) := rfl
 theorem memUC_flatUC : MemUC flatUC := memUC_const 0
 /-- Canonical flat element $0 \in \mathrm{UC}$. -/
 def flatHeight : UCHeight := ⟨flatUC, memUC_flatUC⟩
-@[simp] lemma flatHeight_val : flatHeight.1 = flatUC := rfl
+@[simp] lemma flatHeight_val : flatHeight.val = flatUC := rfl
 theorem narrowWedgeHeight_ne_flatHeight : narrowWedgeHeight ≠ flatHeight := fun h ↦ by
   have h1 := congrFun (congrArg Subtype.val h) 1; simp at h1
 instance instNontrivialUCHeight : Nontrivial UCHeight :=
@@ -679,9 +679,9 @@ theorem kpzSpatialScale_mul (α β : ℝ) (h : ℝ → WithBot ℝ) :
 /-- Bundled KPZ scaling operator $\mathcal{S}_\alpha : \mathrm{UC} \to \mathrm{UC}$ ($\alpha > 0$).
 -/
 noncomputable def kpzHeightScale (α : ℝ) (hα : 0 < α) (h : UCHeight) : UCHeight :=
-  ⟨kpzSpatialScale α h.1, h.2.kpzSpatialScale hα⟩
+  ⟨kpzSpatialScale α h.val, h.property.kpzSpatialScale hα⟩
 @[simp] lemma kpzHeightScale_val (α : ℝ) (hα : 0 < α) (h : UCHeight) :
-    (kpzHeightScale α hα h).1 = kpzSpatialScale α h.1 := rfl
+    (kpzHeightScale α hα h).val = kpzSpatialScale α h.val := rfl
 theorem kpzHeightScale_mul {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (h : UCHeight) :
     kpzHeightScale α hα (kpzHeightScale β hβ h) = kpzHeightScale (α * β) (mul_pos hα hβ) h := by
   ext1; simp [kpzSpatialScale_mul]
@@ -789,15 +789,15 @@ lemma ucSpatialShift_def (c : ℝ) (h : ℝ → WithBot ℝ) (x : ℝ) :
     ucSpatialShift c h x = h (x + c) := rfl
 /-- Lifted spatial translation on `UCHeight`. -/
 def ucHeightShift (c : ℝ) (h : UCHeight) : UCHeight :=
-  ⟨ucSpatialShift c h.1, by
-    obtain ⟨husc, ⟨x₀, hx₀⟩, C, hC, hCbd⟩ := (memUC_iff _).mp h.2
+  ⟨ucSpatialShift c h.val, by
+    obtain ⟨husc, ⟨x₀, hx₀⟩, C, hC, hCbd⟩ := (memUC_iff _).mp h.property
     refine (memUC_iff _).mpr ⟨husc.comp (continuous_id.add continuous_const),
       ⟨x₀ - c, by simp [ucSpatialShift_def, hx₀]⟩, C * (1 + |c|), by positivity, fun x ↦ ?_⟩
     refine (hCbd (x + c)).trans (WithBot.coe_le_coe.mpr ?_)
     rw [mul_assoc]; exact mul_le_mul_of_nonneg_left
       (by nlinarith [abs_add_le x c, abs_nonneg x, abs_nonneg c]) hC.le⟩
 @[simp] lemma ucHeightShift_val (c : ℝ) (h : UCHeight) :
-    (ucHeightShift c h).1 = ucSpatialShift c h.1 := rfl
+    (ucHeightShift c h).val = ucSpatialShift c h.val := rfl
 
 /-- Affine drift-and-height shift $h(x) + (\rho x + c)$ on extended height functions. -/
 def ucAffineShift (ρ c : ℝ) (h : ℝ → WithBot ℝ) (x : ℝ) : WithBot ℝ :=
@@ -806,17 +806,17 @@ lemma ucAffineShift_def (ρ c : ℝ) (h : ℝ → WithBot ℝ) (x : ℝ) :
     ucAffineShift ρ c h x = WithBot.map (fun y ↦ y + (ρ * x + c)) (h x) := rfl
 /-- Lifted affine drift-and-height shift on `UCHeight`. -/
 def ucHeightAffineShift (ρ c : ℝ) (h : UCHeight) : UCHeight :=
-  ⟨ucAffineShift ρ c h.1, by
-    obtain ⟨husc, ⟨x₀, hx₀⟩, C, hC, hCbd⟩ := (memUC_iff h.1).mp h.2
-    refine (memUC_iff _).mpr ⟨fun x b hb ↦ ?_, ⟨x₀, by cases h0 : h.1 x₀ with
+  ⟨ucAffineShift ρ c h.val, by
+    obtain ⟨husc, ⟨x₀, hx₀⟩, C, hC, hCbd⟩ := (memUC_iff h.val).mp h.property
+    refine (memUC_iff _).mpr ⟨fun x b hb ↦ ?_, ⟨x₀, by cases h0 : h.val x₀ with
       | bot => exact (hx₀ h0).elim
       | coe y => simp only [ucAffineShift_def, h0, WithBot.map_coe]; exact WithBot.coe_ne_bot⟩,
       C + |ρ| + |c|, by positivity, fun x ↦ ?_⟩
     · induction b using WithBot.recBotCoe with
       | bot => exact (not_lt_bot hb).elim
       | coe r =>
-        obtain ⟨m, hm1, hm2⟩ : ∃ m : ℝ, h.1 x < (m : WithBot ℝ) ∧ m + (ρ * x + c) < r := by
-          cases hxh : h.1 x with
+        obtain ⟨m, hm1, hm2⟩ : ∃ m : ℝ, h.val x < (m : WithBot ℝ) ∧ m + (ρ * x + c) < r := by
+          cases hxh : h.val x with
           | bot => exact ⟨r - (ρ * x + c) - 1, WithBot.bot_lt_coe _, by linarith⟩
           | coe y =>
             have hlt : y + (ρ * x + c) < r := WithBot.coe_lt_coe.mp
@@ -824,13 +824,13 @@ def ucHeightAffineShift (ρ c : ℝ) (h : UCHeight) : UCHeight :=
             exact ⟨(y + (r - (ρ * x + c))) / 2, WithBot.coe_lt_coe.mpr (by linarith), by linarith⟩
         filter_upwards [husc x m hm1, (by fun_prop : ContinuousAt (fun z : ℝ ↦ m + (ρ * z + c))
           x).eventually (Iio_mem_nhds hm2)] with z hz1 hz2
-        cases hzh : h.1 z with
+        cases hzh : h.val z with
         | bot => simp [ucAffineShift_def, hzh]
         | coe y =>
-          rw [hzh, WithBot.coe_lt_coe] at hz1
-          simp only [ucAffineShift_def, hzh, WithBot.map_coe, WithBot.coe_lt_coe]
+          rw [gt_iff_lt, hzh, WithBot.coe_lt_coe] at hz1
+          simp only [gt_iff_lt, ucAffineShift_def, hzh, WithBot.map_coe, WithBot.coe_lt_coe]
           linarith [show m + (ρ * z + c) < r from hz2]
-    · cases hxh : h.1 x with
+    · cases hxh : h.val x with
       | bot => simp [ucAffineShift_def, hxh]
       | coe y =>
         have hy : y ≤ C * (1 + |x|) := WithBot.coe_le_coe.mp (hxh ▸ hCbd x)
@@ -838,7 +838,7 @@ def ucHeightAffineShift (ρ c : ℝ) (h : UCHeight) : UCHeight :=
         have h2 : ρ * x ≤ |ρ| * |x| := by simpa [abs_mul] using le_abs_self (ρ * x)
         nlinarith [le_abs_self c, abs_nonneg ρ, abs_nonneg c, abs_nonneg x]⟩
 @[simp] lemma ucHeightAffineShift_val (ρ c : ℝ) (h : UCHeight) :
-    (ucHeightAffineShift ρ c h).1 = ucAffineShift ρ c h.1 := rfl
+    (ucHeightAffineShift ρ c h).val = ucAffineShift ρ c h.val := rfl
 
 end UCHypographSpace
 
@@ -1020,14 +1020,6 @@ theorem integral_kpzAiryEvolutionKernel_narrowWedge_eq (u v : ℝ) :
       extendedAiryKernel 0 u 0 v := by
   rw [extendedAiryKernel_diag]; congr 1; ext w; simp [kpzAiryEvolutionKernel_def, sub_neg_eq_add]
 
-/-- Diffusivity-$2$ Brownian transition density $(4\pi\Delta x)^{-1/2}\exp(-(z_2 - z_1)^2 /
-(4\Delta x))$ for $\Delta x > 0$. -/
-noncomputable def kpzDiffusivityTwoHeatKernel (Δx z₁ z₂ : ℝ) : ℝ :=
-  if 0 < Δx then
-    (4 * Real.pi * Δx) ^ (-(1 / 2 : ℝ)) * Real.exp (-((z₂ - z₁) ^ 2) / (4 * Δx)) else 0
-lemma kpzDiffusivityTwoHeatKernel_def (Δx z₁ z₂ : ℝ) : kpzDiffusivityTwoHeatKernel Δx z₁ z₂ =
-    if 0 < Δx then
-      (4 * Real.pi * Δx) ^ (-(1 / 2 : ℝ)) * Real.exp (-((z₂ - z₁) ^ 2) / (4 * Δx)) else 0 := rfl
 /-- Canonical standard Brownian bridge on $[0, 1]$ constructed from `brownianBridge 1
 gluedWienerProcess` on `stdWienerInfinitePi`. -/
 noncomputable def kpzCanonicalBridge (u : ℝ) (ω : ℕ → C(unitInterval, ℝ)) : ℝ :=
@@ -1058,22 +1050,22 @@ lemma kpzBrownianBridgePath_def (d₁ d₂ z₁ z₂ : ℝ) (b : ℝ → ℝ) (y
 /-- Matetski–Quastel–Remenik diffusivity-$2$ Brownian hypograph hitting kernel
 $P_{d_1, d_2}^{\mathrm{hit}(\mathfrak{h}_0)}(z_1, z_2)$ on $[d_1, d_2]$. -/
 noncomputable def kpzBrownianHypographHitKernel (h₀ : UCHeight) (d₁ d₂ z₁ z₂ : ℝ) : ℝ :=
-  if d₁ < d₂ then kpzDiffusivityTwoHeatKernel (d₂ - d₁) z₁ z₂ *
+  if d₁ < d₂ then TauCeti.heatKernel (d₂ - d₁) (z₂ - z₁) *
     stdWienerInfinitePi.real {ω | ∃ y ∈ Icc d₁ d₂,
-      (kpzBrownianBridgePath d₁ d₂ z₁ z₂ (fun u ↦ kpzCanonicalBridge u ω) y : WithBot ℝ) ≤ h₀.1 y}
+      (kpzBrownianBridgePath d₁ d₂ z₁ z₂ (fun u ↦ kpzCanonicalBridge u ω) y : WithBot ℝ) ≤ h₀.val y}
   else 0
 lemma kpzBrownianHypographHitKernel_def (h₀ : UCHeight) (d₁ d₂ z₁ z₂ : ℝ) :
     kpzBrownianHypographHitKernel h₀ d₁ d₂ z₁ z₂ =
-      if d₁ < d₂ then kpzDiffusivityTwoHeatKernel (d₂ - d₁) z₁ z₂ *
+      if d₁ < d₂ then TauCeti.heatKernel (d₂ - d₁) (z₂ - z₁) *
         stdWienerInfinitePi.real {ω | ∃ y ∈ Icc d₁ d₂,
           (kpzBrownianBridgePath d₁ d₂ z₁ z₂ (fun u ↦ kpzCanonicalBridge u ω) y : WithBot ℝ) ≤
-            h₀.1 y} else 0 := rfl
+            h₀.val y} else 0 := rfl
 /-- For `narrowWedgeHeight` on $[d_1, d_2]$ with $d_1 < 0 < d_2$, `kpzBrownianHypographHitKernel`
 reduces to the diffusivity-$2$ Brownian bridge hitting $(-\infty, 0]$ at the origin. -/
 theorem kpzBrownianHypographHitKernel_narrowWedgeHeight {d₁ d₂ : ℝ} (hd₁ : d₁ < 0)
     (hd₂ : 0 < d₂) (z₁ z₂ : ℝ) :
     kpzBrownianHypographHitKernel narrowWedgeHeight d₁ d₂ z₁ z₂ =
-      kpzDiffusivityTwoHeatKernel (d₂ - d₁) z₁ z₂ * stdWienerInfinitePi.real
+      TauCeti.heatKernel (d₂ - d₁) (z₂ - z₁) * stdWienerInfinitePi.real
         {ω | kpzBrownianBridgePath d₁ d₂ z₁ z₂ (fun u ↦ kpzCanonicalBridge u ω) 0 ≤ 0} := by
   simp only [kpzBrownianHypographHitKernel_def, hd₁.trans hd₂, ↓reduceIte]
   congr 2; ext ω; simp only [mem_ofPred]
@@ -1101,11 +1093,11 @@ $\mathbf{K}_{t, \mathrm{ext}}^{\mathrm{hyp}(\mathfrak{h}_0)}$ on $\{1, \dots, m\
 noncomputable def kpzBrownianScatteringExtKernel (h₀ : UCHeight) (t : ℝ) {m : ℕ}
     (x : Fin m → ℝ) (p q : Fin m × ℝ) : ℝ :=
   limUnder atTop (fun L : ℝ ↦ kpzBrownianScatteringTruncated h₀ t L (x p.1) (x q.1) p.2 q.2) -
-    if x p.1 < x q.1 then kpzDiffusivityTwoHeatKernel (x q.1 - x p.1) p.2 q.2 else 0
+    if x p.1 < x q.1 then TauCeti.heatKernel (x q.1 - x p.1) (q.2 - p.2) else 0
 lemma kpzBrownianScatteringExtKernel_def (h₀ : UCHeight) (t : ℝ) {m : ℕ}
     (x : Fin m → ℝ) (p q : Fin m × ℝ) : kpzBrownianScatteringExtKernel h₀ t x p q =
       limUnder atTop (fun L : ℝ ↦ kpzBrownianScatteringTruncated h₀ t L (x p.1) (x q.1) p.2 q.2) -
-        if x p.1 < x q.1 then kpzDiffusivityTwoHeatKernel (x q.1 - x p.1) p.2 q.2 else 0 := rfl
+        if x p.1 < x q.1 then TauCeti.heatKernel (x q.1 - x p.1) (q.2 - p.2) else 0 := rfl
 
 /-- Diffusively rescaled initial TASEP height profile
 $\mathfrak{h}_0^\varepsilon(x) = \varepsilon^{1/2} h_0(\lfloor 2\varepsilon^{-1} x \rfloor)$. -/
@@ -1233,13 +1225,13 @@ def IsKPZFixedPointProcess (τ : TopologicalSpace UCHeight) {Ω : Type u} [Measu
           ∫ ω' in {ω | (fun i ↦ frakH h₀ (s i) ω) ∈ A},
             μ.real {ω | frakH (frakH h₀ u ω') t ω ∈ E} ∂μ) ∧
     (∀ (h₀ : UCHeight) (s t : ℝ), 0 ≤ s → 0 < t → ∀ (m : ℕ) (x a : Fin m → ℝ),
-      μ.real {ω | ∀ i, (frakH h₀ (s + t) ω).1 (x i) ≤ (a i : ℝ)} =
-        ∫ ω', μ.real {ω | ∀ i, (frakH (frakH h₀ s ω') t ω).1 (x i) ≤ (a i : ℝ)} ∂μ) ∧
+      μ.real {ω | ∀ i, (frakH h₀ (s + t) ω).val (x i) ≤ (a i : ℝ)} =
+        ∫ ω', μ.real {ω | ∀ i, (frakH (frakH h₀ s ω') t ω).val (x i) ≤ (a i : ℝ)} ∂μ) ∧
     ∀ (h₀ : UCHeight) (t : ℝ), 0 < t → ∀ (m : ℕ) (x : Fin m → ℝ), StrictMono x →
       (∀ p q : Fin m × ℝ, ∃ c : ℝ,
         Tendsto (fun L : ℝ ↦ kpzBrownianScatteringTruncated h₀ t L (x p.1) (x q.1) p.2 q.2)
           atTop (nhds c)) ∧
-      ∀ a : Fin m → ℝ, μ.real {ω | ∀ i, (frakH h₀ t ω).1 (x i) ≤ (a i : ℝ)} =
+      ∀ a : Fin m → ℝ, μ.real {ω | ∀ i, (frakH h₀ t ω).val (x i) ≤ (a i : ℝ)} =
         fredholmDet (kpzFredholmDomainMeasure a) (kpzBrownianScatteringExtKernel h₀ t x)
 
 /-- Distributional stationarity of two-sided diffusivity-$2$ Brownian motion with drift $\rho$
@@ -1252,8 +1244,8 @@ def HasKPZBrownianStationarity (τ : TopologicalSpace UCHeight) {Ω : Type u}
       (@MeasurableSpace.pi UCHeight (fun _ ↦ ℝ → UCHeight)
         (fun _ ↦ @MeasurableSpace.pi ℝ (fun _ ↦ UCHeight) (fun _ ↦ @borel UCHeight τ)))
       B₀ (fun ω h₀ t ↦ frakH h₀ t ω) μ ∧
-    (∀ᵐ ω ∂μ, ∀ x, (B₀ ω).1 x = ↑(Real.sqrt 2 * B x ω + ρ * x)) ∧
-    (∀ t : ℝ, 0 ≤ t → ∀ᵐ ω ∂μ, ∀ x, (frakH (B₀ ω) t ω).1 x = ↑(H_B t x ω)) ∧
+    (∀ᵐ ω ∂μ, ∀ x, (B₀ ω).val x = ↑(Real.sqrt 2 * B x ω + ρ * x)) ∧
+    (∀ t : ℝ, 0 ≤ t → ∀ᵐ ω ∂μ, ∀ x, (frakH (B₀ ω) t ω).val x = ↑(H_B t x ω)) ∧
     ∀ (t : ℝ), 0 ≤ t → ∀ (k : ℕ) (x : Fin k → ℝ),
       IdentDistrib (fun ω i ↦ H_B t (x i) ω - H_B t 0 ω)
         (fun ω i ↦ Real.sqrt 2 * B (x i) ω + ρ * x i) μ μ
@@ -1264,7 +1256,7 @@ def HasKPZCompactTimeScalingLimit (τ : TopologicalSpace UCHeight) {Ω : Type u}
     [MeasurableSpace Ω] (μ : Measure Ω) (frakH : UCHeight → ℝ → Ω → UCHeight) : Prop :=
   ∀ (ε : ℕ → ℝ) (h₀ : ℕ → ℤ → ℤ) (h_init : UCHeight),
     (∀ n, 0 < ε n) → Tendsto ε atTop (nhds 0) →
-    TendstoInHypograph (fun n ↦ kpzRescaledInitialHeight (ε n) (h₀ n)) h_init.1 →
+    TendstoInHypograph (fun n ↦ kpzRescaledInitialHeight (ε n) (h₀ n)) h_init.val →
     (∃ C : ℝ, 0 < C ∧ ∀ n x,
       kpzRescaledInitialHeight (ε n) (h₀ n) x ≤ ((C * (1 + |x|) : ℝ) : WithBot ℝ)) →
     ∀ (Ω_n : ℕ → Type u) (mΩ_n : ∀ n, MeasurableSpace (Ω_n n))
@@ -1287,14 +1279,14 @@ def HasKPZCompactTimeScalingLimit (τ : TopologicalSpace UCHeight) {Ω : Type u}
               (fun ω i ↦ H_c (s i) ω) (fun ω i ↦ frakH h_init (s i) ω) μ_c μ) ∧
           ∀ᵐ ω ∂μ_c, TendstoUniformlyInHypographOn
             (fun n s ↦ kpzRescaledHeight (ε n) (fun u y ↦ tasepHeightProfile (η_c n u ω) y) s)
-            (fun s ↦ (H_c s ω).1) T) ∧
+            (fun s ↦ (H_c s ω).val) T) ∧
       ∀ (t : ℝ), 0 < t → ∀ (m : ℕ) (x a : Fin m → ℝ),
         (∀ i, ContinuousAt (fun b : ℝ ↦
-          μ.real {ω | (frakH h_init t ω).1 (x i) ≤ (b : ℝ)}) (a i)) →
+          μ.real {ω | (frakH h_init t ω).val (x i) ≤ (b : ℝ)}) (a i)) →
         Tendsto (fun n : ℕ ↦ (@Measure.real (Ω_n n) (mΩ_n n) (μ_n n)) {ω | ∀ i,
           kpzRescaledHeight (ε n) (fun s y ↦ tasepHeightProfile (η n s ω) y)
             t (x i) ≤ (a i : ℝ)})
-          atTop (nhds (μ.real {ω | ∀ i, (frakH h_init t ω).1 (x i) ≤ (a i : ℝ)}))
+          atTop (nhds (μ.real {ω | ∀ i, (frakH h_init t ω).val (x i) ≤ (a i : ℝ)}))
 
 /-- Full Matetski–Quastel–Remenik KPZ fixed-point universality specification on `UCHeight`. -/
 def IsKPZFixedPointUniversal (τ : TopologicalSpace UCHeight) {Ω : Type u} [MeasurableSpace Ω]
@@ -1320,11 +1312,11 @@ def IsKPZFixedPointUniversal (τ : TopologicalSpace UCHeight) {Ω : Type u} [Mea
         IdentDistrib
           (fun ω i ↦ withBotToEReal
             ((kpzHeightScale α hα
-              (frakH (kpzHeightScale α⁻¹ (inv_pos.mpr hα) h₀) (α ^ 3 * t i) ω)).1 (y i)))
-          (fun ω i ↦ withBotToEReal ((frakH h₀ (t i) ω).1 (y i))) μ μ) ∧
+              (frakH (kpzHeightScale α⁻¹ (inv_pos.mpr hα) h₀) (α ^ 3 * t i) ω)).val (y i)))
+          (fun ω i ↦ withBotToEReal ((frakH h₀ (t i) ω).val (y i))) μ μ) ∧
     HasKPZBrownianStationarity τ μ frakH ∧ HasKPZCompactTimeScalingLimit τ μ frakH ∧
     ∃ 𝒜₂ : Ω → ℝ → ℝ, IsStationaryAiry2 μ 𝒜₂ ∧
-      ∀ ω y, (frakH narrowWedgeHeight 1 ω).1 y = ↑(𝒜₂ ω y - y ^ 2)
+      ∀ ω y, (frakH narrowWedgeHeight 1 ω).val y = ↑(𝒜₂ ω y - y ^ 2)
 
 section
 variable {τ : TopologicalSpace UCHeight} {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -1365,7 +1357,7 @@ lemma IsKPZFixedPointProcess.chapmanKolmogorov (h : IsKPZFixedPointProcess τ μ
         (fun _ ↦ @borel UCHeight τ))) hE
 lemma IsKPZFixedPointProcess.measureReal_le_eq_fredholmDet (h : IsKPZFixedPointProcess τ μ frakH)
     (h₀ : UCHeight) {t : ℝ} (ht : 0 < t) {m : ℕ} {x : Fin m → ℝ} (hx : StrictMono x)
-    (a : Fin m → ℝ) : μ.real {ω | ∀ i, (frakH h₀ t ω).1 (x i) ≤ (a i : ℝ)} =
+    (a : Fin m → ℝ) : μ.real {ω | ∀ i, (frakH h₀ t ω).val (x i) ≤ (a i : ℝ)} =
       fredholmDet (kpzFredholmDomainMeasure a) (kpzBrownianScatteringExtKernel h₀ t x) :=
   (h.2.2.2.2.2.2.2 h₀ t ht m x hx).2 a
 lemma IsKPZFixedPointUniversal.isUCHypographTopology (h : IsKPZFixedPointUniversal τ μ frakH) :
@@ -1382,12 +1374,12 @@ lemma IsKPZFixedPointUniversal.identDistrib_scale_eval (h : IsKPZFixedPointUnive
     IdentDistrib
       (fun ω i ↦ withBotToEReal
         ((kpzHeightScale α hα
-          (frakH (kpzHeightScale α⁻¹ (inv_pos.mpr hα) h₀) (α ^ 3 * t i) ω)).1 (y i)))
-      (fun ω i ↦ withBotToEReal ((frakH h₀ (t i) ω).1 (y i))) μ μ :=
+          (frakH (kpzHeightScale α⁻¹ (inv_pos.mpr hα) h₀) (α ^ 3 * t i) ω)).val (y i)))
+      (fun ω i ↦ withBotToEReal ((frakH h₀ (t i) ω).val (y i))) μ μ :=
   (h.2.2.2.1 α hα h₀ k t ht).2 y
 lemma IsKPZFixedPointUniversal.exists_stationaryAiry2 (h : IsKPZFixedPointUniversal τ μ frakH) :
     ∃ 𝒜₂ : Ω → ℝ → ℝ, IsStationaryAiry2 μ 𝒜₂ ∧
-      ∀ ω y, (frakH narrowWedgeHeight 1 ω).1 y = ↑(𝒜₂ ω y - y ^ 2) := h.2.2.2.2.2.2
+      ∀ ω y, (frakH narrowWedgeHeight 1 ω).val y = ↑(𝒜₂ ω y - y ^ 2) := h.2.2.2.2.2.2
 
 end
 

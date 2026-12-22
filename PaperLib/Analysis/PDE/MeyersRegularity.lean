@@ -65,6 +65,11 @@ Main public definitions and results in `namespace EllipticPDE`:
   symmetric $K$-elliptic coefficient matrix and nontrivial $W^{1,p}$ solution.
 
 All results in this module are proved under standard Lean axioms.
+
+## References
+
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -170,9 +175,7 @@ private theorem w1pGradientLp_sub {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
       EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) =ᵐ[volume]
       (TauCeti.W1p.gradient u : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) -
         (TauCeti.W1p.gradient v : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)) := by
-    rw [TauCeti.W1p.gradient_sub]
-    simpa only [Opens.coe_top, Measure.restrict_univ] using
-      Lp.coeFn_sub (TauCeti.W1p.gradient u) (TauCeti.W1p.gradient v)
+    simpa only [Opens.coe_top, Measure.restrict_univ] using TauCeti.W1p.gradient_sub_ae u v
   filter_upwards [w1pGradientLp_ae_eq (u - v), w1pGradientLp_ae_eq u, w1pGradientLp_ae_eq v,
     Lp.coeFn_sub (w1pGradientLp u) (w1pGradientLp v), hsub] with x h₁ h₂ h₃ h₄ h₅
   rw [h₁, h₄, Pi.sub_apply, h₂, h₃, h₅, Pi.sub_apply]
@@ -374,7 +377,7 @@ private theorem rieszTensorVectorLp_two_grad_testFunction {d : ℕ} (hd : 2 ≤ 
     intro j; apply Lp.ext
     filter_upwards [coeFn_compLpL 2 Complex.ofRealCLM _,
       coeFn_compLpL 2 (EuclideanSpace.proj j : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) E₂,
-      hE₂_ae, (∂_{e j} ψc).coeFn_toLp 2 volume] with x h₁ h₂ h₃ h₄
+      hE₂_ae, (∂_{e j} ψc).coeFn_toLp (p := 2) (by norm_num) volume] with x h₁ h₂ h₃ h₄
     rw [h₁, h₂, h₄, Complex.ofRealCLM_apply]
     change ((E₂ x) j : ℂ) = ∂_{e j} ψc x
     rw [h₃, gradient_apply_eq_fderiv, lineDeriv_testToSchwartzC]
@@ -414,7 +417,7 @@ private theorem rieszTensorVectorLp_two_grad_testFunction {d : ℕ} (hd : 2 ≤ 
           Lp.coeFn_lpSMul (r := 2) (TauCeti.rieszSymbolLp (e j))
             ((𝓕 (∂_{e j} ψc)).toLp 2 (volume : Measure _)),
           TauCeti.coeFn_rieszSymbolLp (e i), TauCeti.coeFn_rieszSymbolLp (e j),
-          (𝓕 (∂_{e j} ψc)).coeFn_toLp 2 volume] with ξ h₁ h₂ h₃ h₄ h₅
+          (𝓕 (∂_{e j} ψc)).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h₁ h₂ h₃ h₄ h₅
         rw [h₁, Pi.smul_apply', h₂, Pi.smul_apply', h₃, h₄, h₅, smul_eq_mul, smul_eq_mul]
       have hsum_ae :
           ((∑ j : Fin d, MeasureTheory.Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ
@@ -445,7 +448,7 @@ private theorem rieszTensorVectorLp_two_grad_testFunction {d : ℕ} (hd : 2 ≤ 
           SchwartzMap.toLp_fourier_eq (∂_{e i} ψc)
         rw [hfour]
         filter_upwards [Lp.coeFn_neg ((𝓕 (∂_{e i} ψc)).toLp 2 (volume : Measure _)),
-          (𝓕 (∂_{e i} ψc)).coeFn_toLp 2 volume] with ξ h₁ h₂
+          (𝓕 (∂_{e i} ψc)).coeFn_toLp (p := 2) (by norm_num) volume] with ξ h₁ h₂
         rw [h₁, Pi.neg_apply, h₂]
       filter_upwards [hsum_ae, hrhs_ae, hne0] with ξ h₁ h₂ hξ
       rw [h₁, h₂]
@@ -636,7 +639,8 @@ theorem rieszReflectionLp_eq_self_of_weakDivZero (d : ℕ) (hd : 2 ≤ d) (p : �
           · subst hki
             filter_upwards [coeFn_compLpL 2 Complex.ofRealCLM _,
               coeFn_compLpL 2 (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) Φ₂,
-              hΦ_mem2.coeFn_toLp, (Δ ψc).coeFn_toLp 2 volume] with x h₁ h₂ h₃ h₄
+              hΦ_mem2.coeFn_toLp,
+              (Δ ψc).coeFn_toLp (p := 2) (by norm_num) volume] with x h₁ h₂ h₃ h₄
             rw [h₁, h₂, h₄, Complex.ofRealCLM_apply]
             change ((Φ₂ x) k : ℂ) = Δ ψc x
             rw [h₃, laplacian_testToSchwartzC]; simp [Φfun]
@@ -679,7 +683,7 @@ theorem rieszReflectionLp_eq_self_of_weakDivZero (d : ℕ) (hd : 2 ≤ d) (p : �
             ENNReal.ofNat_ne_top Φ₂ j,
           ae_all_iff.2 hterm_k,
           Lp.coeFn_neg ((∂_{e j} (∂_{e i} ψc)).toLp 2 (volume : Measure _)),
-          (∂_{e j} (∂_{e i} ψc)).coeFn_toLp 2 volume] with x h₁ h₂ h₃ h₄
+          (∂_{e j} (∂_{e i} ψc)).coeFn_toLp (p := 2) (by norm_num) volume] with x h₁ h₂ h₃ h₄
         apply Complex.ofReal_injective
         rw [h₁, Complex.ofReal_sum]
         have hsum :
@@ -988,7 +992,7 @@ private theorem weakDivZero_of_isWeakDivSolution {d : ℕ} {K : ℝ} {p : ℝ≥
         exact norm_inner_le_norm (𝕜 := ℝ) (G x) (∇ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x))
       zero_lt_one
     simp only [ENNReal.coe_one, one_mul] at h
-    exact memLp_iff.2
+    exact (memLp_iff_eLpNorm_of_pos zero_lt_one).2
       (h.trans_lt (ENNReal.mul_lt_top (Lp.memLp G).eLpNorm_lt_top hgrad_memq.eLpNorm_lt_top))
   have hME_eq :
       ∫ x : EuclideanSpace ℝ (Fin d), ⟪ME x, ∇ (φ : EuclideanSpace ℝ (Fin d) → ℝ) x⟫_ℝ =
@@ -1292,13 +1296,13 @@ theorem exists_nontrivial_weakDivSolution (d : ℕ) (hd : 2 ≤ d)
   have hKpos : 0 < K := by linarith
   have hKinv_le_K : K⁻¹ ≤ K := (inv_le_one_of_one_le₀ hK.le).trans hK.le
   let M₀ : Matrix (Fin d) (Fin d) ℝ :=
-    Matrix.diagonal fun i : Fin d ↦ if i.1 = 0 then K else K⁻¹
+    Matrix.diagonal fun i : Fin d ↦ if i.val = 0 then K else K⁻¹
   let M : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ := fun _ ↦ M₀
   have hM : IsSymmetricUniformlyElliptic K M := by
     refine ⟨measurable_const, fun _ ↦ (isSymmetricElliptic_iff K M₀).2
       ⟨hK.le, Matrix.isSymm_diagonal _, fun ξ ↦ ?_⟩⟩
     have hquad : ξ ⬝ᵥ (M₀ *ᵥ ξ) =
-        ∑ i : Fin d, (if i.1 = 0 then K else K⁻¹) * (ξ i) ^ 2 := by
+        ∑ i : Fin d, (if i.val = 0 then K else K⁻¹) * (ξ i) ^ 2 := by
       simp only [M₀, Matrix.mulVec_diagonal, dotProduct]
       refine Finset.sum_congr rfl fun i _ ↦ ?_; ring
     have hnorm : ‖ξ‖ ^ 2 = ∑ i : Fin d, (ξ i) ^ 2 := by

@@ -35,6 +35,11 @@ Toeplitz kernels and model spaces,
   `Hardy.isNearlyBackwardShiftInvariant_ker_toeplitz`,
   `Hardy.mem_ker_toeplitz_of_eq_toeplitz_of_isInnerMultiplier`: near invariance of Toeplitz
   kernels under all inner Toeplitz operators and stability under division by inner factors.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,7 +46,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory Set TopologicalSpace intervalIntegral
+open Filter MeasureTheory Set TopologicalSpace
 open scoped ENNReal Interval Topology
 
 private lemma isFiniteMeasure_Ioo (a b : ℝ) : IsFiniteMeasure (volume.restrict (Ioo a b)) :=

@@ -44,6 +44,11 @@ Dalal, Mukherjee, and Patra, *Discrete Mathematics* 347 (2024), 113728):
   `MulEquiv.reducedOrderSuperCommutingGraphIso`,
   `MulEquiv.reducedOrderSuperCommutingGraphIso_apply`,
   `MulEquiv.reducedOrderSuperCommutingGraphIso_symm_apply`.
+
+## References
+
+* Janko Bra ci c, Bojan Kuzma, *On the diameter of a super-order-commuting graph*,
+  arXiv:2401.14335 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,7 +166,7 @@ theorem isUniversal_orderSuperCommutingGraph_of_orderOf_eq {x y : G}
 @[simp, grind =]
 theorem reducedOrderSuperCommutingGraph_adj {x y : (orderSuperCommutingGraph G).ReducedVerts} :
     (reducedOrderSuperCommutingGraph G).Adj x y ↔
-      (orderSuperCommutingGraph G).Adj x.1 y.1 := Iff.rfl
+      (orderSuperCommutingGraph G).Adj x.val y.val := Iff.rfl
 
 end ImplicitGroup
 
@@ -269,18 +274,18 @@ noncomputable def reducedOrderSuperCommutingGraphIso (e : G ≃* H) :
 theorem reducedOrderSuperCommutingGraphIso_apply (e : G ≃* H)
     (x : (Group.orderSuperCommutingGraph G).ReducedVerts) :
     e.reducedOrderSuperCommutingGraphIso x =
-      ⟨e x.1, fun hd ↦
-        x.2 (e.orderSuperCommutingGraphIso.isUniversal_iff.mp
-          (e.orderSuperCommutingGraphIso_apply x.1 ▸ hd))⟩ := by ext; rfl
+      ⟨e x.val, fun hd ↦
+        x.property (e.orderSuperCommutingGraphIso.isUniversal_iff.mp
+          (e.orderSuperCommutingGraphIso_apply x.val ▸ hd))⟩ := by ext; rfl
 
 /-- Inverse evaluation rule for `MulEquiv.reducedOrderSuperCommutingGraphIso`. -/
 @[simp]
 theorem reducedOrderSuperCommutingGraphIso_symm_apply (e : G ≃* H)
     (y : (Group.orderSuperCommutingGraph H).ReducedVerts) :
     e.reducedOrderSuperCommutingGraphIso.symm y =
-      ⟨e.symm y.1, fun hd ↦
-        y.2 (e.orderSuperCommutingGraphIso.symm.isUniversal_iff.mp
-          (e.orderSuperCommutingGraphIso_symm_apply y.1 ▸ hd))⟩ := by ext; rfl
+      ⟨e.symm y.val, fun hd ↦
+        y.property (e.orderSuperCommutingGraphIso.symm.isUniversal_iff.mp
+          (e.orderSuperCommutingGraphIso_symm_apply y.val ▸ hd))⟩ := by ext; rfl
 
 end GraphIso
 

@@ -51,7 +51,7 @@ section GridAssembly
 
 theorem pvc_numVars_pos_of_clauses_pos {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.clauses.length) :
     1 ≤ Φ.numVars := by
-  have hv := (Φ.clauses[0]'(by omega)).1.1.2
+  have hv := (Φ.clauses[0]'(by omega)).1.1.isLt
   omega
 
 theorem pvcRows_ge_five {Φ : ThreeSATInstance} (hM : 1 ≤ Φ.clauses.length) :
@@ -84,9 +84,9 @@ theorem pvcLitVar_lt_numVars {Φ : ThreeSATInstance} {j : ℕ} (hj : j < Φ.clau
     (t : ℕ) : pvcLitVar Φ j t < Φ.numVars := by
   dsimp only [pvcLitVar]
   split_ifs with h0 h1
-  · rw [clauseLit1Var_of_lt hj]; exact (Φ.clauses[j]'hj).1.1.2
-  · rw [clauseLit2Var_of_lt hj]; exact (Φ.clauses[j]'hj).2.1.1.2
-  · rw [clauseLit3Var_of_lt hj]; exact (Φ.clauses[j]'hj).2.2.1.2
+  · rw [clauseLit1Var_of_lt hj]; exact (Φ.clauses[j]'hj).1.1.isLt
+  · rw [clauseLit2Var_of_lt hj]; exact (Φ.clauses[j]'hj).2.1.1.isLt
+  · rw [clauseLit3Var_of_lt hj]; exact (Φ.clauses[j]'hj).2.2.1.isLt
 
 /-- Natural-number code (`0 .. 9`) of the planar subcubic tile placed at `(r, c)` for `Φ`. -/
 @[expose] def pvcTileKindNat (Φ : ThreeSATInstance) (r c : ℕ) : ℕ :=
@@ -150,7 +150,7 @@ theorem pvcLitVar_lt_numVars {Φ : ThreeSATInstance} {j : ℕ} (hj : j < Φ.clau
 /-- Assembled $(3M + 2) \times (2V + 1) \times 66$-vertex planar cubic grid graph for `Φ`. -/
 @[expose] def pvcNonemptyGraph (Φ : ThreeSATInstance) :
     SimpleGraph (Fin (pvcRows Φ * pvcCols Φ * 66)) where
-  Adj u v := pvcGridAdjBool Φ u.1 v.1 = true
+  Adj u v := pvcGridAdjBool Φ u.val v.val = true
   symm := ⟨fun u v h ↦ by
     simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
       Bool.or_eq_true] at h ⊢
@@ -160,7 +160,7 @@ theorem pvcLitVar_lt_numVars {Φ : ThreeSATInstance} {j : ℕ} (hj : j < Φ.clau
 /-- Computable `DecidableRel` instance for `(pvcNonemptyGraph Φ).Adj`. -/
 instance instDecidableRelPvcNonemptyGraph (Φ : ThreeSATInstance) :
     DecidableRel (pvcNonemptyGraph Φ).Adj :=
-  fun u v ↦ decEq (pvcGridAdjBool Φ u.1 v.1) true
+  fun u v ↦ decEq (pvcGridAdjBool Φ u.val v.val) true
 
 /-- Bundled `SimpleGraph.FinGraph` of `pvcNonemptyGraph Φ`. -/
 @[expose] def pvcNonemptyFinGraph (Φ : ThreeSATInstance) : SimpleGraph.FinGraph :=
@@ -168,7 +168,7 @@ instance instDecidableRelPvcNonemptyGraph (Φ : ThreeSATInstance) :
 
 /-- Sum of per-tile independent-set budgets across the `pvcRows Φ × pvcCols Φ` grid. -/
 @[expose] def pvcTotalBudget (Φ : ThreeSATInstance) : ℕ :=
-  ∑ r : Fin (pvcRows Φ), ∑ c : Fin (pvcCols Φ), pvcTileBudget (pvcTileKind Φ r.1 c.1)
+  ∑ r : Fin (pvcRows Φ), ∑ c : Fin (pvcCols Φ), pvcTileBudget (pvcTileKind Φ r.val c.val)
 
 /-- Vertex-cover threshold `N - pvcTotalBudget Φ` on `pvcNonemptyFinGraph Φ`. -/
 @[expose] def pvcNonemptyTarget (Φ : ThreeSATInstance) : ℕ :=
@@ -193,27 +193,27 @@ private lemma mul_add_mod_eq' {q b r : ℕ} (hr : r < b) : (q * b + r) % b = r :
 /-- Global vertex index `(r * pvcCols Φ + c) * 66 + s` in `pvcNonemptyGraph Φ`. -/
 @[expose] def pvcVid (Φ : ThreeSATInstance) {r c : ℕ} (hr : r < pvcRows Φ) (hc : c < pvcCols Φ)
     (s : Fin 66) : Fin (pvcRows Φ * pvcCols Φ * 66) :=
-  ⟨(r * pvcCols Φ + c) * 66 + s.1, by
+  ⟨(r * pvcCols Φ + c) * 66 + s.val, by
     have hr1 : r + 1 ≤ pvcRows Φ := hr
     have hcell : r * pvcCols Φ + c + 1 ≤ pvcRows Φ * pvcCols Φ := by nlinarith
-    have hs : s.1 < 66 := s.2
+    have hs : s.val < 66 := s.isLt
     nlinarith⟩
 
 /-- Cell row index `(u / 66) / pvcCols Φ` of a grid vertex `u`. -/
 @[expose] def pvcRow (Φ : ThreeSATInstance) (u : Fin (pvcRows Φ * pvcCols Φ * 66)) : ℕ :=
-  (u.1 / 66) / pvcCols Φ
+  (u.val / 66) / pvcCols Φ
 
 /-- Cell column index `(u / 66) % pvcCols Φ` of a grid vertex `u`. -/
 @[expose] def pvcCol (Φ : ThreeSATInstance) (u : Fin (pvcRows Φ * pvcCols Φ * 66)) : ℕ :=
-  (u.1 / 66) % pvcCols Φ
+  (u.val / 66) % pvcCols Φ
 
 /-- Intra-tile slot `u % 66 : Fin 66` of a grid vertex `u`. -/
 @[expose] def pvcSlot (Φ : ThreeSATInstance) (u : Fin (pvcRows Φ * pvcCols Φ * 66)) : Fin 66 :=
-  ⟨u.1 % 66, Nat.mod_lt u.1 (by decide)⟩
+  ⟨u.val % 66, Nat.mod_lt u.val (by decide)⟩
 
 theorem pvcRow_lt (Φ : ThreeSATInstance) (u : Fin (pvcRows Φ * pvcCols Φ * 66)) :
     pvcRow Φ u < pvcRows Φ := by
-  have hcell : u.1 / 66 < pvcRows Φ * pvcCols Φ := Nat.div_lt_of_lt_mul (by linarith [u.2])
+  have hcell : u.val / 66 < pvcRows Φ * pvcCols Φ := Nat.div_lt_of_lt_mul (by linarith [u.isLt])
   exact Nat.div_lt_of_lt_mul (by linarith)
 
 theorem pvcCol_lt (Φ : ThreeSATInstance) (u : Fin (pvcRows Φ * pvcCols Φ * 66)) :
@@ -225,9 +225,9 @@ theorem pvcVid_row_col_slot (Φ : ThreeSATInstance)
     pvcVid Φ (pvcRow_lt Φ u) (pvcCol_lt Φ u) (pvcSlot Φ u) = u := by
   apply Fin.ext
   dsimp only [pvcVid, pvcRow, pvcCol, pvcSlot]
-  have hc : (u.1 / 66) / pvcCols Φ * pvcCols Φ + (u.1 / 66) % pvcCols Φ = u.1 / 66 := by
-    rw [Nat.mul_comm]; exact Nat.div_add_mod (u.1 / 66) (pvcCols Φ)
-  rw [hc, Nat.mul_comm, Nat.div_add_mod u.1 66]
+  have hc : (u.val / 66) / pvcCols Φ * pvcCols Φ + (u.val / 66) % pvcCols Φ = u.val / 66 := by
+    rw [Nat.mul_comm]; exact Nat.div_add_mod (u.val / 66) (pvcCols Φ)
+  rw [hc, Nat.mul_comm, Nat.div_add_mod u.val 66]
 
 private lemma eq_of_pvcRow_pvcCol_pvcSlot_eq {Φ : ThreeSATInstance}
     {u v : Fin (pvcRows Φ * pvcCols Φ * 66)}
@@ -238,15 +238,15 @@ private lemma eq_of_pvcRow_pvcCol_pvcSlot_eq {Φ : ThreeSATInstance}
 
 @[simp] theorem pvcRow_pvcVid (Φ : ThreeSATInstance) {r c : ℕ} (hr : r < pvcRows Φ)
     (hc : c < pvcCols Φ) (s : Fin 66) : pvcRow Φ (pvcVid Φ hr hc s) = r := by
-  dsimp only [pvcRow, pvcVid]; rw [mul_add_div_eq' s.2, mul_add_div_eq' hc]
+  dsimp only [pvcRow, pvcVid]; rw [mul_add_div_eq' s.isLt, mul_add_div_eq' hc]
 
 @[simp] theorem pvcCol_pvcVid (Φ : ThreeSATInstance) {r c : ℕ} (hr : r < pvcRows Φ)
     (hc : c < pvcCols Φ) (s : Fin 66) : pvcCol Φ (pvcVid Φ hr hc s) = c := by
-  dsimp only [pvcCol, pvcVid]; rw [mul_add_div_eq' s.2, mul_add_mod_eq' hc]
+  dsimp only [pvcCol, pvcVid]; rw [mul_add_div_eq' s.isLt, mul_add_mod_eq' hc]
 
 @[simp] theorem pvcSlot_pvcVid (Φ : ThreeSATInstance) {r c : ℕ} (hr : r < pvcRows Φ)
     (hc : c < pvcCols Φ) (s : Fin 66) : pvcSlot Φ (pvcVid Φ hr hc s) = s := by
-  apply Fin.ext; dsimp only [pvcSlot, pvcVid]; exact mul_add_mod_eq' s.2
+  apply Fin.ext; dsimp only [pvcSlot, pvcVid]; exact mul_add_mod_eq' s.isLt
 
 theorem pvcVid_inj {Φ : ThreeSATInstance} {r₁ c₁ r₂ c₂ : ℕ}
     {hr₁ : r₁ < pvcRows Φ} {hc₁ : c₁ < pvcCols Φ} {hr₂ : r₂ < pvcRows Φ} {hc₂ : c₂ < pvcCols Φ}
@@ -258,33 +258,34 @@ theorem pvcVid_inj {Φ : ThreeSATInstance} {r₁ c₁ r₂ c₂ : ℕ}
   exact ⟨hr, hc, hs⟩
 
 theorem pvcDirAdj_iff (Φ : ThreeSATInstance) (u v : Fin (pvcRows Φ * pvcCols Φ * 66)) :
-    pvcDirAdj Φ u.1 v.1 = true ↔
+    pvcDirAdj Φ u.val v.val = true ↔
       (pvcRow Φ u = pvcRow Φ v ∧ pvcCol Φ u = pvcCol Φ v ∧
         ((pvcTileGraph (pvcTileKind Φ (pvcRow Φ u) (pvcCol Φ u))).Adj (pvcSlot Φ u) (pvcSlot Φ v) ∨
-         (pvcRow Φ u = 0 ∧ (pvcSlot Φ u).1 = 0 ∧ (pvcSlot Φ v).1 = 1) ∨
-         (pvcRow Φ u = pvcRows Φ - 1 ∧ (pvcSlot Φ u).1 = 2 ∧ (pvcSlot Φ v).1 = 3) ∨
-         (pvcCol Φ u = 0 ∧ (pvcSlot Φ u).1 = 4 ∧ (pvcSlot Φ v).1 = 5) ∨
-         (pvcCol Φ u = pvcCols Φ - 1 ∧ (pvcSlot Φ u).1 = 6 ∧ (pvcSlot Φ v).1 = 7))) ∨
+         (pvcRow Φ u = 0 ∧ (pvcSlot Φ u).val = 0 ∧ (pvcSlot Φ v).val = 1) ∨
+         (pvcRow Φ u = pvcRows Φ - 1 ∧ (pvcSlot Φ u).val = 2 ∧ (pvcSlot Φ v).val = 3) ∨
+         (pvcCol Φ u = 0 ∧ (pvcSlot Φ u).val = 4 ∧ (pvcSlot Φ v).val = 5) ∨
+         (pvcCol Φ u = pvcCols Φ - 1 ∧ (pvcSlot Φ u).val = 6 ∧ (pvcSlot Φ v).val = 7))) ∨
       (pvcRow Φ v = pvcRow Φ u + 1 ∧ pvcCol Φ v = pvcCol Φ u ∧
-        (((pvcSlot Φ u).1 = 2 ∧ (pvcSlot Φ v).1 = 0) ∨
-         ((pvcSlot Φ u).1 = 3 ∧ (pvcSlot Φ v).1 = 1))) ∨
+        (((pvcSlot Φ u).val = 2 ∧ (pvcSlot Φ v).val = 0) ∨
+         ((pvcSlot Φ u).val = 3 ∧ (pvcSlot Φ v).val = 1))) ∨
       (pvcRow Φ v = pvcRow Φ u ∧ pvcCol Φ v = pvcCol Φ u + 1 ∧
-        (((pvcSlot Φ u).1 = 6 ∧ (pvcSlot Φ v).1 = 4) ∨
-         ((pvcSlot Φ u).1 = 7 ∧ (pvcSlot Φ v).1 = 5))) := by
-  have htk : pvcTileKindNat Φ ((u.1 / 66) / pvcCols Φ) ((u.1 / 66) % pvcCols Φ) < 10 :=
-    (pvcTileKind Φ _ _).2
-  have hsu : u.1 % 66 < 66 := Nat.mod_lt u.1 (by decide)
-  have hsv : v.1 % 66 < 66 := Nat.mod_lt v.1 (by decide)
+        (((pvcSlot Φ u).val = 6 ∧ (pvcSlot Φ v).val = 4) ∨
+         ((pvcSlot Φ u).val = 7 ∧ (pvcSlot Φ v).val = 5))) := by
+  have htk : pvcTileKindNat Φ ((u.val / 66) / pvcCols Φ) ((u.val / 66) % pvcCols Φ) < 10 :=
+    (pvcTileKind Φ _ _).isLt
+  have hsu : u.val % 66 < 66 := Nat.mod_lt u.val (by decide)
+  have hsv : v.val % 66 < 66 := Nat.mod_lt v.val (by decide)
   have htadj :
-      pvcTileAdjNat (pvcTileKindNat Φ ((u.1 / 66) / pvcCols Φ) ((u.1 / 66) % pvcCols Φ))
-        (u.1 % 66) (v.1 % 66) =
-      decide ((pvcTileGraph (pvcTileKind Φ ((u.1 / 66) / pvcCols Φ) ((u.1 / 66) % pvcCols Φ))).Adj
-        ⟨u.1 % 66, hsu⟩ ⟨v.1 % 66, hsv⟩) := by
+      pvcTileAdjNat (pvcTileKindNat Φ ((u.val / 66) / pvcCols Φ) ((u.val / 66) % pvcCols Φ))
+        (u.val % 66) (v.val % 66) =
+      decide ((pvcTileGraph (pvcTileKind Φ ((u.val / 66) / pvcCols Φ)
+          ((u.val / 66) % pvcCols Φ))).Adj
+        ⟨u.val % 66, hsu⟩ ⟨v.val % 66, hsv⟩) := by
     simp only [pvcTileAdjNat, htk, hsu, hsv, and_self, ↓reduceDIte]
     exact pvcTileAdjBool_eq_decide_adj _ _ _
   dsimp only [pvcDirAdj, pvcRow, pvcCol, pvcSlot]
   rw [htadj]
-  simp only [u.2, v.2, decide_true, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
+  simp only [u.isLt, v.isLt, decide_true, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
     decide_eq_true_eq, and_assoc, or_assoc]
 
 theorem pvcAdj_same_cell_iff {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRows Φ)
@@ -292,7 +293,7 @@ theorem pvcAdj_same_cell_iff {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRo
     (pvcNonemptyGraph Φ).Adj (pvcVid Φ hr hc s₁) (pvcVid Φ hr hc s₂) ↔
       (pvcCappedTileGraph (pvcTileKind Φ r c) (pvcBorderCaps Φ r c)).Adj s₁ s₂ := by
   let u := pvcVid Φ hr hc s₁; let v := pvcVid Φ hr hc s₂
-  change pvcGridAdjBool Φ u.1 v.1 = true ↔ _
+  change pvcGridAdjBool Φ u.val v.val = true ↔ _
   simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true, pvcDirAdj_iff, pvcCappedTileGraph_adj, pvcCapEdge_def]
   rw [pvcRow_pvcVid, pvcRow_pvcVid, pvcCol_pvcVid, pvcCol_pvcVid,
@@ -317,7 +318,7 @@ theorem pvcAdj_same_cell_iff {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRo
       · omega
   · intro hcap
     have hne_s : s₁ ≠ s₂ := (pvcCappedTileGraph _ _).ne_of_adj hcap
-    have hne_uv : u.1 ≠ v.1 := fun heq ↦ hne_s (pvcVid_inj (Fin.ext heq)).2.2
+    have hne_uv : u.val ≠ v.val := fun heq ↦ hne_s (pvcVid_inj (Fin.ext heq)).2.2
     refine ⟨hne_uv, ?_⟩
     rcases hcap with ht | ⟨d, hd, hp⟩
     · exact Or.inl (Or.inl ⟨rfl, rfl, Or.inl ht⟩)
@@ -334,11 +335,11 @@ theorem pvcAdj_same_cell_iff {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRo
 
 theorem pvcAdj_vert_link {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRows Φ)
     (hr1 : r + 1 < pvcRows Φ) (hc : c < pvcCols Φ) {s₁ s₂ : Fin 66}
-    (hs : (s₁.1 = 2 ∧ s₂.1 = 0) ∨ (s₁.1 = 3 ∧ s₂.1 = 1)) :
+    (hs : (s₁.val = 2 ∧ s₂.val = 0) ∨ (s₁.val = 3 ∧ s₂.val = 1)) :
     (pvcNonemptyGraph Φ).Adj (pvcVid Φ hr hc s₁) (pvcVid Φ hr1 hc s₂) := by
   let u := pvcVid Φ hr hc s₁; let v := pvcVid Φ hr1 hc s₂
-  have hne : u.1 ≠ v.1 := fun heq ↦ by have := (pvcVid_inj (Fin.ext heq)).1; omega
-  change pvcGridAdjBool Φ u.1 v.1 = true
+  have hne : u.val ≠ v.val := fun heq ↦ by have := (pvcVid_inj (Fin.ext heq)).1; omega
+  change pvcGridAdjBool Φ u.val v.val = true
   simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true]
   refine ⟨hne, Or.inl ((pvcDirAdj_iff Φ u v).mpr (Or.inr (Or.inl ?_)))⟩
@@ -348,11 +349,11 @@ theorem pvcAdj_vert_link {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRows �
 
 theorem pvcAdj_horiz_link {Φ : ThreeSATInstance} {r c : ℕ} (hr : r < pvcRows Φ)
     (hc : c < pvcCols Φ) (hc1 : c + 1 < pvcCols Φ) {s₁ s₂ : Fin 66}
-    (hs : (s₁.1 = 6 ∧ s₂.1 = 4) ∨ (s₁.1 = 7 ∧ s₂.1 = 5)) :
+    (hs : (s₁.val = 6 ∧ s₂.val = 4) ∨ (s₁.val = 7 ∧ s₂.val = 5)) :
     (pvcNonemptyGraph Φ).Adj (pvcVid Φ hr hc s₁) (pvcVid Φ hr hc1 s₂) := by
   let u := pvcVid Φ hr hc s₁; let v := pvcVid Φ hr hc1 s₂
-  have hne : u.1 ≠ v.1 := fun heq ↦ by have := (pvcVid_inj (Fin.ext heq)).2.1; omega
-  change pvcGridAdjBool Φ u.1 v.1 = true
+  have hne : u.val ≠ v.val := fun heq ↦ by have := (pvcVid_inj (Fin.ext heq)).2.1; omega
+  change pvcGridAdjBool Φ u.val v.val = true
   simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
     Bool.or_eq_true]
   refine ⟨hne, Or.inl ((pvcDirAdj_iff Φ u v).mpr (Or.inr (Or.inr ?_)))⟩
@@ -385,7 +386,7 @@ private def portExtraNeighbor (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.len
 
 private lemma pvcSlot_portExtraNeighbor_lt_eight (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.length)
     {r c : ℕ} (hr : r < pvcRows Φ) (hc : c < pvcCols Φ) (p : Fin 8) :
-    (pvcSlot Φ (portExtraNeighbor Φ hM hr hc p)).1 < 8 := by
+    (pvcSlot Φ (portExtraNeighbor Φ hM hr hc p)).val < 8 := by
   fin_cases p <;> dsimp [portExtraNeighbor] <;> split_ifs <;> rw [pvcSlot_pvcVid] <;> decide
 
 private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.length)
@@ -394,7 +395,7 @@ private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.leng
     (pvcNonemptyGraph Φ).Adj (pvcVid Φ hr hc s) w ↔
       (∃ s' : Fin 66, w = pvcVid Φ hr hc s' ∧
         (pvcTileGraph (pvcTileKind Φ r c)).Adj s s') ∨
-      ∃ hp : s.1 < 8, w = portExtraNeighbor Φ hM hr hc ⟨s.1, hp⟩ := by
+      ∃ hp : s.val < 8, w = portExtraNeighbor Φ hM hr hc ⟨s.val, hp⟩ := by
   let u := pvcVid Φ hr hc s
   have hw_eq := (pvcVid_row_col_slot Φ w).symm
   let rw := pvcRow Φ w; let cw := pvcCol Φ w; let sw := pvcSlot Φ w
@@ -403,7 +404,7 @@ private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.leng
   have _ := pvcRows_ge_five hM; have _ := pvcCols_ge_three hM
   constructor
   · intro hadj
-    change pvcGridAdjBool Φ u.1 w.1 = true at hadj
+    change pvcGridAdjBool Φ u.val w.val = true at hadj
     simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
       Bool.or_eq_true, pvcDirAdj_iff] at hadj
     rw [pvcRow_pvcVid, pvcCol_pvcVid, pvcSlot_pvcVid] at hadj
@@ -412,42 +413,42 @@ private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.leng
         ⟨hr_eq, hc_eq, hh⟩
       · subst hr_eq hc_eq; exact Or.inl ⟨sw, hw_eq, ht⟩
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs0 : (⟨s.1, by omega⟩ : Fin 8) = 0 := Fin.ext hb0.2.1
+        have hs0 : (⟨s.val, by omega⟩ : Fin 8) = 0 := Fin.ext hb0.2.1
         rw [hs0, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [hb0.1, ↓reduceIte, hb0.2.2, ← hr_eq, ← hc_eq]
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs2 : (⟨s.1, by omega⟩ : Fin 8) = 2 := Fin.ext hb1.2.1
+        have hs2 : (⟨s.val, by omega⟩ : Fin 8) = 2 := Fin.ext hb1.2.1
         have hnot : ¬ r + 1 < pvcRows Φ := by omega
         rw [hs2, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [hnot, ↓reduceDIte, hb1.2.2, ← hr_eq, ← hc_eq]
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs4 : (⟨s.1, by omega⟩ : Fin 8) = 4 := Fin.ext hb2.2.1
+        have hs4 : (⟨s.val, by omega⟩ : Fin 8) = 4 := Fin.ext hb2.2.1
         rw [hs4, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [hb2.1, ↓reduceIte, hb2.2.2, ← hr_eq, ← hc_eq]
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs6 : (⟨s.1, by omega⟩ : Fin 8) = 6 := Fin.ext hb3.2.1
+        have hs6 : (⟨s.val, by omega⟩ : Fin 8) = 6 := Fin.ext hb3.2.1
         have hnot : ¬ c + 1 < pvcCols Φ := by omega
         rw [hs6, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [hnot, ↓reduceDIte, hb3.2.2, ← hr_eq, ← hc_eq]
       · rcases hv with ⟨hs2, hsw0⟩ | ⟨hs3, hsw1⟩
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 2 := Fin.ext hs2
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 2 := Fin.ext hs2
           have hr1 : r + 1 < pvcRows Φ := hr_eq ▸ hrw
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hr1, ↓reduceDIte, hsw0, hr_eq, hc_eq]; rfl
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 3 := Fin.ext hs3
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 3 := Fin.ext hs3
           have hr1 : r + 1 < pvcRows Φ := hr_eq ▸ hrw
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hr1, ↓reduceDIte, hsw1, hr_eq, hc_eq]
       · rcases hh with ⟨hs6, hsw4⟩ | ⟨hs7, hsw5⟩
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 6 := Fin.ext hs6
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 6 := Fin.ext hs6
           have hc1 : c + 1 < pvcCols Φ := hc_eq ▸ hcw
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hc1, ↓reduceDIte, hsw4, hr_eq, hc_eq]
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 7 := Fin.ext hs7
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 7 := Fin.ext hs7
           have hc1 : c + 1 < pvcCols Φ := hc_eq ▸ hcw
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hc1, ↓reduceDIte, hsw5, hr_eq, hc_eq]
@@ -455,45 +456,45 @@ private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.leng
         ⟨hr_eq, hc_eq, hh⟩
       · subst hr_eq hc_eq; exact Or.inl ⟨sw, hw_eq, ht.symm⟩
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs1 : (⟨s.1, by omega⟩ : Fin 8) = 1 := Fin.ext hb0.2.2
+        have hs1 : (⟨s.val, by omega⟩ : Fin 8) = 1 := Fin.ext hb0.2.2
         rw [hs1, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [← hr_eq, ← hc_eq, hb0.1, ↓reduceIte, hb0.2.1]; rfl
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs3 : (⟨s.1, by omega⟩ : Fin 8) = 3 := Fin.ext hb1.2.2
+        have hs3 : (⟨s.val, by omega⟩ : Fin 8) = 3 := Fin.ext hb1.2.2
         have hnot : ¬ pvcRow Φ w + 1 < pvcRows Φ := by omega
         rw [hs3, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [← hr_eq, ← hc_eq, hnot, ↓reduceDIte, hb1.2.1]
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs5 : (⟨s.1, by omega⟩ : Fin 8) = 5 := Fin.ext hb2.2.2
+        have hs5 : (⟨s.val, by omega⟩ : Fin 8) = 5 := Fin.ext hb2.2.2
         rw [hs5, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [← hr_eq, ← hc_eq, hb2.1, ↓reduceIte, hb2.2.1]
       · refine Or.inr ⟨by omega, ?_⟩
-        have hs7 : (⟨s.1, by omega⟩ : Fin 8) = 7 := Fin.ext hb3.2.2
+        have hs7 : (⟨s.val, by omega⟩ : Fin 8) = 7 := Fin.ext hb3.2.2
         have hnot : ¬ pvcCol Φ w + 1 < pvcCols Φ := by omega
         rw [hs7, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
         simp only [← hr_eq, ← hc_eq, hnot, ↓reduceDIte, hb3.2.1]
       · rcases hv with ⟨hsw2, hs0⟩ | ⟨hsw3, hs1⟩
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 0 := Fin.ext hs0
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 0 := Fin.ext hs0
           have hr0 : r ≠ 0 := by omega
           have hr_sub : pvcRow Φ w = r - 1 := by omega
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hr0, ↓reduceIte, hsw2, hr_sub, hc_eq]
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 1 := Fin.ext hs1
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 1 := Fin.ext hs1
           have hr0 : r ≠ 0 := by omega
           have hr_sub : pvcRow Φ w = r - 1 := by omega
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hr0, ↓reduceIte, hsw3, hr_sub, hc_eq]
       · rcases hh with ⟨hsw6, hs4⟩ | ⟨hsw7, hs5⟩
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 4 := Fin.ext hs4
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 4 := Fin.ext hs4
           have hc0 : c ≠ 0 := by omega
           have hc_sub : pvcCol Φ w = c - 1 := by omega
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
           simp only [hc0, ↓reduceIte, hsw6, hr_eq, hc_sub]
         · refine Or.inr ⟨by omega, ?_⟩
-          have hsp : (⟨s.1, by omega⟩ : Fin 8) = 5 := Fin.ext hs5
+          have hsp : (⟨s.val, by omega⟩ : Fin 8) = 5 := Fin.ext hs5
           have hc0 : c ≠ 0 := by omega
           have hc_sub : pvcCol Φ w = c - 1 := by omega
           rw [hsp, hw_eq]; apply Fin.ext; dsimp [portExtraNeighbor, pvcVid]
@@ -502,7 +503,8 @@ private lemma adj_pvcVid_iff (Φ : ThreeSATInstance) (hM : 1 ≤ Φ.clauses.leng
     · exact (pvcAdj_same_cell_iff hr hc s s').mpr (Or.inl htile)
     · have hp_or : s = 0 ∨ s = 1 ∨ s = 2 ∨ s = 3 ∨ s = 4 ∨ s = 5 ∨ s = 6 ∨ s = 7 := by
         simp only [Fin.ext_iff]
-        change s.1 = 0 ∨ s.1 = 1 ∨ s.1 = 2 ∨ s.1 = 3 ∨ s.1 = 4 ∨ s.1 = 5 ∨ s.1 = 6 ∨ s.1 = 7
+        change s.val = 0 ∨ s.val = 1 ∨ s.val = 2 ∨ s.val = 3 ∨ s.val = 4 ∨ s.val = 5 ∨
+            s.val = 6 ∨ s.val = 7
         omega
       rcases hp_or with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · dsimp [portExtraNeighbor]; split_ifs with h0
@@ -567,15 +569,15 @@ private lemma isRegularOfDegree_three_pvcNonemptyGraph {Φ : ThreeSATInstance}
   let emb : Fin 66 ↪ Fin (pvcRows Φ * pvcCols Φ * 66) :=
     ⟨pvcVid Φ hr hc, fun _ _ h ↦ (pvcVid_inj h).2.2⟩
   let intra := ((pvcTileGraph (pvcTileKind Φ r c)).neighborFinset s).map emb
-  by_cases hs8 : s.1 < 8
-  · let mate := portExtraNeighbor Φ hM hr hc ⟨s.1, hs8⟩
+  by_cases hs8 : s.val < 8
+  · let mate := portExtraNeighbor Φ hM hr hc ⟨s.val, hs8⟩
     have hnot_mem : mate ∉ intra := by
       rw [Finset.mem_map]; rintro ⟨s', hs'_nb, h_eq⟩
       rw [SimpleGraph.mem_neighborFinset] at hs'_nb
-      have hs'8 : 8 ≤ s'.1 := by
+      have hs'8 : 8 ≤ s'.val := by
         by_contra hlt; push Not at hlt
         exact pvcTileGraph_not_adj_ports _ hs8 hlt hs'_nb
-      have hslt := pvcSlot_portExtraNeighbor_lt_eight Φ hM hr hc ⟨s.1, hs8⟩
+      have hslt := pvcSlot_portExtraNeighbor_lt_eight Φ hM hr hc ⟨s.val, hs8⟩
       have hslot_eq : pvcSlot Φ mate = s' := by
         rw [← h_eq]; exact pvcSlot_pvcVid Φ hr hc s'
       rw [hslot_eq] at hslt; omega
@@ -721,7 +723,7 @@ private inductive DirEdgeGeom (Φ : ThreeSATInstance) (u v : Fin (pvcRows Φ * p
       (hx1 : 80 * (pvcCol Φ u : ℝ) + 1 < z.re) (hx2 : z.re < 80 * (pvcCol Φ u : ℝ) + 79)
       (hy1 : 80 * (pvcRow Φ u : ℝ) + 1 < z.im) (hy2 : z.im < 80 * (pvcRow Φ u : ℝ) + 79)
   | cap (d : Fin 4) (hr : pvcRow Φ v = pvcRow Φ u) (hc : pvcCol Φ v = pvcCol Φ u)
-      (hsu : (pvcSlot Φ u).1 = 2 * d.1) (hsv : (pvcSlot Φ v).1 = 2 * d.1 + 1)
+      (hsu : (pvcSlot Φ u).val = 2 * d.val) (hsv : (pvcSlot Φ v).val = 2 * d.val + 1)
       (hx1 : 80 * (pvcCol Φ u : ℝ) + 1 ≤ z.re) (hx2 : z.re ≤ 80 * (pvcCol Φ u : ℝ) + 79)
       (hy1 : 80 * (pvcRow Φ u : ℝ) + 1 ≤ z.im) (hy2 : z.im ≤ 80 * (pvcRow Φ u : ℝ) + 79)
       (hside :
@@ -734,16 +736,16 @@ private inductive DirEdgeGeom (Φ : ThreeSATInstance) (u v : Fin (pvcRows Φ * p
         (d = 3 ∧ z.re = 80 * (pvcCol Φ u : ℝ) + 79 ∧
           80 * (pvcRow Φ u : ℝ) + 35 < z.im ∧ z.im < 80 * (pvcRow Φ u : ℝ) + 45))
   | vlink (b : Bool) (hr : pvcRow Φ v = pvcRow Φ u + 1) (hc : pvcCol Φ v = pvcCol Φ u)
-      (hsu : (pvcSlot Φ u).1 = if b then 3 else 2) (hsv : (pvcSlot Φ v).1 = if b then 1 else 0)
+      (hsu : (pvcSlot Φ u).val = if b then 3 else 2) (hsv : (pvcSlot Φ v).val = if b then 1 else 0)
       (hx : z.re = 80 * (pvcCol Φ u : ℝ) + if b then 45 else 35)
       (hy1 : 80 * (pvcRow Φ u : ℝ) + 79 < z.im) (hy2 : z.im < 80 * (pvcRow Φ u : ℝ) + 81)
   | hlink (b : Bool) (hr : pvcRow Φ v = pvcRow Φ u) (hc : pvcCol Φ v = pvcCol Φ u + 1)
-      (hsu : (pvcSlot Φ u).1 = if b then 7 else 6) (hsv : (pvcSlot Φ v).1 = if b then 5 else 4)
+      (hsu : (pvcSlot Φ u).val = if b then 7 else 6) (hsv : (pvcSlot Φ v).val = if b then 5 else 4)
       (hx1 : 80 * (pvcCol Φ u : ℝ) + 79 < z.re) (hx2 : z.re < 80 * (pvcCol Φ u : ℝ) + 81)
       (hy : z.im = 80 * (pvcRow Φ u : ℝ) + if b then 45 else 35)
 
 private lemma dirEdgeGeom_of_mem_seg {Φ : ThreeSATInstance}
-    {u v : Fin (pvcRows Φ * pvcCols Φ * 66)} (hdir : pvcDirAdj Φ u.1 v.1 = true) {z : ℂ}
+    {u v : Fin (pvcRows Φ * pvcCols Φ * 66)} (hdir : pvcDirAdj Φ u.val v.val = true) {z : ℂ}
     (hz : z ∈ _root_.Path.segment (intPointToComplex (pvcGridCoords Φ u))
       (intPointToComplex (pvcGridCoords Φ v)) '' Set.Ioo (0 : unitInterval) 1) :
     DirEdgeGeom Φ u v z := by
@@ -855,7 +857,7 @@ private lemma dirEdgeGeom_of_mem_seg {Φ : ThreeSATInstance}
       exact .hlink true hr_eq hc_eq h7 h5 hx1 hx2 hy
 
 private lemma not_mem_dir_seg {Φ : ThreeSATInstance}
-    {u v : Fin (pvcRows Φ * pvcCols Φ * 66)} (hdir : pvcDirAdj Φ u.1 v.1 = true)
+    {u v : Fin (pvcRows Φ * pvcCols Φ * 66)} (hdir : pvcDirAdj Φ u.val v.val = true)
     (w : Fin (pvcRows Φ * pvcCols Φ * 66)) :
     intPointToComplex (pvcGridCoords Φ w) ∉
       _root_.Path.segment (intPointToComplex (pvcGridCoords Φ u))
@@ -936,7 +938,7 @@ private lemma not_mem_dir_seg {Φ : ThreeSATInstance}
 
 private lemma disjoint_dir_segs {Φ : ThreeSATInstance}
     {u₁ v₁ u₂ v₂ : Fin (pvcRows Φ * pvcCols Φ * 66)}
-    (hd₁ : pvcDirAdj Φ u₁.1 v₁.1 = true) (hd₂ : pvcDirAdj Φ u₂.1 v₂.1 = true)
+    (hd₁ : pvcDirAdj Φ u₁.val v₁.val = true) (hd₂ : pvcDirAdj Φ u₂.val v₂.val = true)
     (hne : s(u₁, v₁) ≠ s(u₂, v₂)) :
     Disjoint
       (_root_.Path.segment (intPointToComplex (pvcGridCoords Φ u₁))
@@ -1061,7 +1063,7 @@ private lemma isStraightLinePlanar_pvcNonemptyGraph (Φ : ThreeSATInstance) :
     fun u v h ↦ _root_.Path.segment_injective_of_ne (hinj.ne h.ne),
     fun u v _ ↦ by rw [← _root_.Path.segment_symm, _root_.Path.symm_range], ?_, ?_⟩⟩
   · intro u v huv w hz
-    change pvcGridAdjBool Φ u.1 v.1 = true at huv
+    change pvcGridAdjBool Φ u.val v.val = true at huv
     simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
       Bool.or_eq_true] at huv
     rcases huv.2 with hd | hd
@@ -1069,8 +1071,8 @@ private lemma isStraightLinePlanar_pvcNonemptyGraph (Φ : ThreeSATInstance) :
     · rw [segment_image_Ioo_symm (ν v) (ν u)] at hz
       exact not_mem_dir_seg hd w hz
   · intro u₁ v₁ u₂ v₂ h₁ h₂ hne
-    change pvcGridAdjBool Φ u₁.1 v₁.1 = true at h₁
-    change pvcGridAdjBool Φ u₂.1 v₂.1 = true at h₂
+    change pvcGridAdjBool Φ u₁.val v₁.val = true at h₁
+    change pvcGridAdjBool Φ u₂.val v₂.val = true at h₂
     simp only [pvcGridAdjBool, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
       Bool.or_eq_true] at h₁ h₂
     rcases h₁.2 with hd₁ | hd₁ <;> rcases h₂.2 with hd₂ | hd₂
@@ -1260,7 +1262,7 @@ private lemma punctured_preconnected_pvcNonemptyGraph {Φ : ThreeSATInstance}
         pvcCappedTileGraph_exists_reachable_uncapped_port (pvcTileKind Φ r c)
           (pvcBorderCaps Φ r c) hSN rem s hs_ne
       let mkSub : ↑({rem}ᶜ : Set (Fin 66)) → ↑({z}ᶜ : Set _) := fun q ↦
-        ⟨pvcVid Φ hr hc q.1, fun h ↦ q.2 (by
+        ⟨pvcVid Φ hr hc q.val, fun h ↦ q.property (by
           have := congrArg (pvcSlot Φ) h; rwa [pvcSlot_pvcVid] at this)⟩
       have hlift : ∀ {a b : ↑({rem}ᶜ : Set (Fin 66))},
           ((pvcCappedTileGraph (pvcTileKind Φ r c) (pvcBorderCaps Φ r c)).induce
@@ -1270,9 +1272,9 @@ private lemma punctured_preconnected_pvcNonemptyGraph {Φ : ThreeSATInstance}
         induction W with
         | nil => exact SimpleGraph.Reachable.refl _
         | @cons x y q hadj _ ih =>
-          change (pvcCappedTileGraph _ _).Adj x.1 y.1 at hadj
+          change (pvcCappedTileGraph _ _).Adj x.val y.val at hadj
           have hg : ((pvcNonemptyGraph Φ).induce ({z}ᶜ : Set _)).Adj (mkSub x) (mkSub y) :=
-            (pvcAdj_same_cell_iff hr hc x.1 y.1).mpr hadj
+            (pvcAdj_same_cell_iff hr hc x.val y.val).mpr hadj
           exact hg.reachable.trans ih
       have hreach_p := hlift hwalk_loc
       have hx_eq : (⟨u, hu_ne⟩ : ↑({z}ᶜ : Set _)) = mkSub ⟨s, hs_ne⟩ :=
@@ -1280,7 +1282,8 @@ private lemma punctured_preconnected_pvcNonemptyGraph {Φ : ThreeSATInstance}
       rw [hx_eq]
       have hp_or : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 ∨ p = 7 := by
         simp only [Fin.ext_iff]
-        change p.1 = 0 ∨ p.1 = 1 ∨ p.1 = 2 ∨ p.1 = 3 ∨ p.1 = 4 ∨ p.1 = 5 ∨ p.1 = 6 ∨ p.1 = 7
+        change p.val = 0 ∨ p.val = 1 ∨ p.val = 2 ∨ p.val = 3 ∨ p.val = 4 ∨ p.val = 5 ∨
+            p.val = 6 ∨ p.val = 7
         omega
       rcases hp_or with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · have hr_ne0 : r ≠ 0 := by simpa [pvcBorderCaps] using hpc

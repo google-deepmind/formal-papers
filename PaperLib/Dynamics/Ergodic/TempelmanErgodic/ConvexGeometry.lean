@@ -164,7 +164,7 @@ private lemma exists_linearIndependent_mem_of_span_eq_top {m : ℕ} (A₀ : Set 
     Module.Basis.finite_index_of_rank_lt_aleph0 B' (Module.rank_lt_aleph0 ℝ (Fin m → ℝ))
   let e : Fin m ≃ s := (Finite.equivFinOfCardEq
     (by simpa using Module.finrank_eq_nat_card_basis B' : m = Nat.card s).symm).symm
-  exact ⟨fun i ↦ (e i).1, fun i ↦ hsA (e i).2, hs_ind.comp e e.injective⟩
+  exact ⟨fun i ↦ (e i).val, fun i ↦ hsA (e i).property, hs_ind.comp e e.injective⟩
 
 /-- Universal difference-set volume doubling for bounded positive-volume convex sets in
 `Fin m → ℝ` (`m ≥ 1`), with explicit constant `(8 * m : ℝ) ^ m` and without measurability
@@ -212,15 +212,15 @@ theorem volume_sub_self_le_of_convex_pos {m : ℕ} (hm : 0 < m) {A : Set (Fin m 
   have hM_det_pos : 0 < |M.det| := lt_trans (half_pos hD_pos) hv_gt
   have hMt_unit : IsUnit M.transpose.det := by
     rw [Matrix.det_transpose]; exact (abs_pos.mp hM_det_pos).isUnit
-  let L : (Fin m → ℝ) ≃L[ℝ] (Fin m → ℝ) := (LinearEquiv.ofLinearMap (Matrix.toLin' M.transpose)
-    (Matrix.toLin' M.transpose⁻¹) (by rw [← Matrix.toLin'_mul, Matrix.mul_nonsing_inv _ hMt_unit,
-      Matrix.toLin'_one]) (by rw [← Matrix.toLin'_mul, Matrix.nonsing_inv_mul _ hMt_unit,
-      Matrix.toLin'_one])).toContinuousLinearEquiv
+  let L : (Fin m → ℝ) ≃L[ℝ] (Fin m → ℝ) := (LinearEquiv.ofLinearMap M.transpose.mulVecLin
+    M.transpose⁻¹.mulVecLin (by rw [← Matrix.mulVecLin_mul, Matrix.mul_nonsing_inv _ hMt_unit,
+      Matrix.mulVecLin_one]) (by rw [← Matrix.mulVecLin_mul, Matrix.nonsing_inv_mul _ hMt_unit,
+      Matrix.mulVecLin_one])).toContinuousLinearEquiv
   have hL_det : |LinearMap.det (L : (Fin m → ℝ) →ₗ[ℝ] (Fin m → ℝ))| = |M.det| := by
-    change |LinearMap.det (Matrix.toLin' M.transpose)| = |M.det|
-    rw [LinearMap.det_toLin', Matrix.det_transpose]
+    change |LinearMap.det M.transpose.mulVecLin| = |M.det|
+    rw [Matrix.det_mulVecLin, Matrix.det_transpose]
   have hL_single : ∀ i : Fin m, L (Pi.single i (1 : ℝ)) = v i :=
-    fun i ↦ by ext j; simp [L, Matrix.toLin'_apply, Matrix.mulVec_single, M]
+    fun i ↦ by ext j; simp [L, Matrix.mulVec_single, M]
   have hL_apply : ∀ y : Fin m → ℝ, L y = ∑ i : Fin m, y i • M i := fun y ↦ by
     conv_lhs => rw [show y = ∑ i : Fin m, y i • Pi.single i (1 : ℝ) by
       ext j; simp [Finset.sum_apply, Pi.single_apply], map_sum]

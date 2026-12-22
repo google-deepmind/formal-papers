@@ -72,6 +72,12 @@ projections, and projection-norm infima under conjugation by linear isometric eq
   `PaperLib.Submodule.exists_isMinimalProjection_iff_map`,
   `PaperLib.Submodule.sInf_norm_projectionsOnto_map`: isometric conjugation of continuous linear
   endomorphisms and transport of minimal projections.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *A forgotten theorem of Pe{\l}czy\'nski:
+  $(\lambda+)$-injective spaces need not be $\lambda$-injective -- the case $\lambda\in (1,2]$*,
+  arXiv:2201.07837 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,11 +290,11 @@ theorem isLambdaInjective_lp_infty (𝕜 : Type u) [RCLike 𝕜] (I : Type v) :
 
 private lemma toLpInftyUnitBall_memℓp {𝕜 : Type u} [RCLike 𝕜] {X : Type v}
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] (x : X) :
-    Memℓp (fun f : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ f.1 x) ∞ :=
+    Memℓp (fun f : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ f.val x) ∞ :=
   memℓp_infty ⟨‖x‖, by
     rintro _ ⟨f, rfl⟩
-    have hf : ‖f.1‖ ≤ 1 := mem_closedBall_zero_iff.1 f.2
-    calc ‖f.1 x‖ ≤ ‖f.1‖ * ‖x‖ := f.1.le_opNorm x
+    have hf : ‖f.val‖ ≤ 1 := mem_closedBall_zero_iff.1 f.property
+    calc ‖f.val x‖ ≤ ‖f.val‖ * ‖x‖ := f.val.le_opNorm x
       _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right hf (norm_nonneg x)
       _ = ‖x‖ := one_mul ‖x‖⟩
 
@@ -298,17 +304,17 @@ to evaluation `f ↦ f.1 x` on the closed unit ball of `StrongDual 𝕜 X`. -/
 noncomputable def toLpInftyUnitBall (𝕜 : Type u) [RCLike 𝕜] (X : Type v)
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] :
     X →ₗᵢ[𝕜] lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) ∞ where
-  toFun x := ⟨fun f ↦ f.1 x, toLpInftyUnitBall_memℓp x⟩
-  map_add' x y := lp.ext (funext fun f ↦ map_add f.1 x y)
-  map_smul' c x := lp.ext (funext fun f ↦ map_smul f.1 c x)
+  toFun x := ⟨fun f ↦ f.val x, toLpInftyUnitBall_memℓp x⟩
+  map_add' x y := lp.ext (funext fun f ↦ map_add f.val x y)
+  map_smul' c x := lp.ext (funext fun f ↦ map_smul f.val c x)
   norm_map' x := by
     let u : lp (fun _ : Metric.closedBall (0 : StrongDual 𝕜 X) 1 ↦ 𝕜) ∞ :=
-      ⟨fun f ↦ f.1 x, toLpInftyUnitBall_memℓp x⟩
+      ⟨fun f ↦ f.val x, toLpInftyUnitBall_memℓp x⟩
     change ‖u‖ = ‖x‖
     refine le_antisymm ?_ ?_
     · refine lp.norm_le_of_forall_le (norm_nonneg x) fun f ↦ ?_
-      have hf : ‖f.1‖ ≤ 1 := mem_closedBall_zero_iff.1 f.2
-      calc ‖f.1 x‖ ≤ ‖f.1‖ * ‖x‖ := f.1.le_opNorm x
+      have hf : ‖f.val‖ ≤ 1 := mem_closedBall_zero_iff.1 f.property
+      calc ‖f.val x‖ ≤ ‖f.val‖ * ‖x‖ := f.val.le_opNorm x
         _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right hf (norm_nonneg x)
         _ = ‖x‖ := one_mul ‖x‖
     · obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' 𝕜 x
@@ -323,7 +329,7 @@ noncomputable def toLpInftyUnitBall (𝕜 : Type u) [RCLike 𝕜] (X : Type v)
 theorem toLpInftyUnitBall_apply {𝕜 : Type u} [RCLike 𝕜] {X : Type v}
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] (x : X)
     (f : Metric.closedBall (0 : StrongDual 𝕜 X) 1) :
-    toLpInftyUnitBall 𝕜 X x f = f.1 x :=
+    toLpInftyUnitBall 𝕜 X x f = f.val x :=
   (rfl)
 
 /-- Every `μ`-injective Banach space `X` over `𝕜` (`[RCLike 𝕜]`) admits a continuous linear
@@ -547,7 +553,7 @@ example :
     intro hcomp
     have hclosed : IsClosed (c00 : Set (lp (fun _ : ℕ ↦ ℝ) ∞)) := by
       have hc :=
-        (completeSpace_iff_isComplete_range isometry_subtype_coe.isUniformInducing).mp hcomp
+        (completeSpace_iff_isComplete_range isometry_subtypeVal.isUniformInducing).mp hcomp
       simpa using hc.isClosed
     let y : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun n ↦ (2 : ℝ)⁻¹ ^ n, memℓp_infty ⟨1, by
       rintro _ ⟨n, rfl⟩
@@ -774,14 +780,14 @@ theorem relativeProjectionConstant_eq_iInf_projectionsOnto (Y : Submodule 𝕜 X
   refine le_antisymm ?_ ?_
   · refine le_iInf₂ fun P hP ↦ ?_
     let R : X →L[𝕜] Y := P.codRestrict Y fun x ↦ hP.1 ⟨x, rfl⟩
-    have hR : ∀ y : Y, R y = y := fun y ↦ Subtype.ext (hP.2 y y.2)
+    have hR : ∀ y : Y, R y = y := fun y ↦ Subtype.ext (hP.2 y y.property)
     refine (Y.relativeProjectionConstant_le_of_retraction R hR).trans_eq ?_
     rw [← ofReal_norm, ← ofReal_norm, norm_codRestrict_eq]
   · rw [Y.le_relativeProjectionConstant_iff]
     intro R hR
     let P : X →L[𝕜] X := Y.subtypeL.comp R
     have hP : P ∈ projectionsOnto Y :=
-      ⟨by rintro _ ⟨x, rfl⟩; exact (R x).2, fun y hy ↦ congrArg Subtype.val (hR ⟨y, hy⟩)⟩
+      ⟨by rintro _ ⟨x, rfl⟩; exact (R x).property, fun y hy ↦ congrArg Subtype.val (hR ⟨y, hy⟩)⟩
     refine (iInf₂_le P hP).trans_eq ?_
     rw [← ofReal_norm, ← ofReal_norm, norm_subtypeL_comp_eq]
 
@@ -898,13 +904,13 @@ theorem isLambdaInjective_iff_exists_projectionOnto (Y : Submodule 𝕜 X) [Comp
   · rintro ⟨R, hR, hRnorm⟩
     refine ⟨Y.subtypeL.comp R, ⟨?_, ?_⟩, ?_⟩
     · rintro _ ⟨x, rfl⟩
-      exact (R x).2
+      exact (R x).property
     · intro y hy
       exact congrArg Subtype.val (hR ⟨y, hy⟩)
     · rwa [norm_subtypeL_comp_eq]
   · rintro ⟨P, hP, hPnorm⟩
     let R : X →L[𝕜] Y := P.codRestrict Y fun x ↦ hP.1 ⟨x, rfl⟩
-    refine ⟨R, fun y ↦ Subtype.ext (hP.2 y y.2), ?_⟩
+    refine ⟨R, fun y ↦ Subtype.ext (hP.2 y y.property), ?_⟩
     rwa [norm_codRestrict_eq]
 
 end InjectivityBridge

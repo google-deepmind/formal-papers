@@ -21,8 +21,8 @@ across four core themes in the general and metric theory of Bourbaki-proper maps
    indexed products (`isProperMap_prodMap_iff_isEmpty_or`, `isProperMap_pi_map_iff_isEmpty_or`).
 2. **Separation-free topological fiber products**: base change of proper maps in topological
    pullbacks `{q : X × Y // f q.1 = g q.2}` without any Hausdorff or diagonal-closedness
-   assumptions (`IsProperMap.fiberProd_fst`, `IsProperMap.fiberProd_snd`,
-   `IsProperMap.fiberProd_base`).
+   assumptions (`IsProperMap.fiberProd_fst`, `IsProperMap.fiberProd_base`, complementing
+   `TauCeti`'s `IsProperMap.pullback_snd`).
 3. **Local compactness reflection, separation preservation, and metrizability**: reflection of
    `WeaklyLocallyCompactSpace` and `LocallyCompactSpace` to the domain of an arbitrary proper map
    (`IsProperMap.weaklyLocallyCompactSpace_of_codomain`,
@@ -48,7 +48,7 @@ across four core themes in the general and metric theory of Bourbaki-proper maps
 - `IsProperMap.of_isEmpty`, `IsProperMap.of_pi_map`, `isProperMap_pi_map_iff`,
   `isProperMap_prodMap_iff_isEmpty_or`, `isProperMap_pi_map_iff_isEmpty_or`: empty-domain properness
   and indexed/unconditional product characterizations.
-- `IsProperMap.fiberProd_fst`, `IsProperMap.fiberProd_snd`, `IsProperMap.fiberProd_base`:
+- `IsProperMap.fiberProd_fst`, `IsProperMap.fiberProd_base`:
   separation-free proper base change in topological fiber products.
 - `IsProperMap.weaklyLocallyCompactSpace_of_codomain`,
   `IsProperMap.locallyCompactSpace_of_codomain`: reflection of weak local compactness and local
@@ -163,33 +163,20 @@ and `g : Y → Z` is proper, then the first projection from the topological fibe
 `{q : X × Y // f q.1 = g q.2}` to `X` is proper, with no separation assumptions on `X`, `Y`, or
 `Z`. -/
 theorem IsProperMap.fiberProd_fst {f : X → Z} {g : Y → Z} (hf : Continuous f)
-    (hg : IsProperMap g) : IsProperMap (fun q : {q : X × Y // f q.1 = g q.2} ↦ q.1.1) := by
+    (hg : IsProperMap g) : IsProperMap (fun q : {q : X × Y // f q.1 = g q.2} ↦ q.val.1) := by
   have hj : IsEmbedding (fun x : X ↦ (x, f x)) :=
     .of_comp (continuous_id.prodMk hf) continuous_fst .id
-  refine (isProperMap_id.prodMap hg).of_isEmbedding_of_range_eq IsEmbedding.subtypeVal hj ?_ ?_
-  · ext q <;> simp [q.2]
+  refine (isProperMap_id.prodMap hg).of_isEmbedding_of_range_eq
+    IsEmbedding.subtypeVal.isInducing hj ?_ ?_
+  · ext q <;> simp [q.property]
   · ext ⟨x, y⟩
     simp [eq_comm]
-
-/-- Symmetric base change in a topological fiber product: if `f : X → Z` is proper and `g : Y → Z`
-is continuous, then the second projection from `{q : X × Y // f q.1 = g q.2}` to `Y` is proper,
-with no separation assumptions on `X`, `Y`, or `Z`. -/
-theorem IsProperMap.fiberProd_snd {f : X → Z} {g : Y → Z} (hf : IsProperMap f)
-    (hg : Continuous g) : IsProperMap (fun q : {q : X × Y // f q.1 = g q.2} ↦ q.1.2) := by
-  let e : {q : X × Y // f q.1 = g q.2} ≃ₜ {q : Y × X // g q.1 = f q.2} :=
-    { toFun := fun q ↦ ⟨q.1.swap, q.2.symm⟩
-      invFun := fun q ↦ ⟨q.1.swap, q.2.symm⟩
-      left_inv := fun q ↦ by ext <;> rfl
-      right_inv := fun q ↦ by ext <;> rfl
-      continuous_toFun := (continuous_swap.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_swap.comp continuous_subtype_val).subtype_mk _ }
-  exact (hf.fiberProd_fst hg).comp e.isProperMap
 
 /-- If both `f : X → Z` and `g : Y → Z` are proper, then the composite map
 `q ↦ f q.1.1` from the topological fiber product `{q : X × Y // f q.1 = g q.2}` to the base `Z` is
 proper, with no separation assumptions on `X`, `Y`, or `Z`. -/
 theorem IsProperMap.fiberProd_base {f : X → Z} {g : Y → Z} (hf : IsProperMap f)
-    (hg : IsProperMap g) : IsProperMap (fun q : {q : X × Y // f q.1 = g q.2} ↦ f q.1.1) :=
+    (hg : IsProperMap g) : IsProperMap (fun q : {q : X × Y // f q.1 = g q.2} ↦ f q.val.1) :=
   hf.comp (hg.fiberProd_fst hf.continuous)
 
 end FiberProduct

@@ -48,6 +48,11 @@ and finite-set families:
   `BooleanFunction.totalInfluence_const_ge_bkkkl_max_of_isUpperSet`: BKKKL for increasing events
   under `ProbabilityTheory.bernoulliHomMeasure`.
 - `BooleanFunction.exists_bkkkl_witness_fin_two`: non-vacuity witness on `Fin 2`.
+
+## References
+
+* Natalia Cardona-Tobón, Anja Sturm, Jan M. Swart, *A min-max random game on a graph that is not
+  a tree*, arXiv:2409.02660 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,12 +391,12 @@ private def sliceSplitEquiv {X : Type*} [DecidableEq X] {K : ℕ} {x : X} {s : F
     {B : Finset (X × Fin K) // B ⊆ insert x s ×ˢ (Finset.univ : Finset (Fin K))} ≃
       {B₁ : Finset (X × Fin K) // B₁ ⊆ s ×ˢ (Finset.univ : Finset (Fin K))} ×
         Finset (Fin K) where
-  toFun B := (⟨B.1 ∩ (s ×ˢ Finset.univ), Finset.inter_subset_right⟩, blockFiber x B.1)
+  toFun B := (⟨B.val ∩ (s ×ˢ Finset.univ), Finset.inter_subset_right⟩, blockFiber x B.val)
   invFun q :=
-    ⟨q.1.1 ∪ q.2.map (slicePointEmb x K), by
+    ⟨q.1.val ∪ q.2.map (slicePointEmb x K), by
       intro ⟨y, b⟩ hy
       rcases Finset.mem_union.mp hy with h1 | h2
-      · have hyIn := Finset.mem_product.mp (q.1.2 h1)
+      · have hyIn := Finset.mem_product.mp (q.1.property h1)
         exact Finset.mem_product.mpr ⟨Finset.mem_insert_of_mem hyIn.1, hyIn.2⟩
       · obtain ⟨c, _, hc⟩ := Finset.mem_map.mp h2
         rw [slicePointEmb_apply] at hc
@@ -400,7 +405,7 @@ private def sliceSplitEquiv {X : Type*} [DecidableEq X] {K : ℕ} {x : X} {s : F
         simp⟩
   left_inv B := by
     apply Subtype.ext; ext ⟨y, b⟩
-    have hB := B.2
+    have hB := B.property
     simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_product, Finset.mem_univ, and_true,
       true_and, Finset.mem_map, slicePointEmb_apply, blockFiber, Finset.mem_filter, Prod.mk.injEq]
     constructor
@@ -471,7 +476,7 @@ private lemma pBiasedLocalExpect_sliceMap {X : Type*} [DecidableEq X] [Fintype X
           F (sliceMap K r B ∩ insert x s))]
       rw [Fintype.sum_equiv emb _ (fun q ↦
         (1 / 2 : ℝ) ^ ((s ×ˢ (Finset.univ : Finset (Fin K))).card + K) *
-          F (sliceMap K r (q.1.1 ∪ q.2.map (slicePointEmb x K)) ∩ insert x s)) ?_]
+          F (sliceMap K r (q.1.val ∪ q.2.map (slicePointEmb x K)) ∩ insert x s)) ?_]
       · rw [Fintype.sum_prod_type, Finset.sum_subtype (s ×ˢ (Finset.univ : Finset (Fin K))).powerset
           (fun _ ↦ Finset.mem_powerset) (fun B₁ ↦ pBiasedLocalWeight (1 / 2 : ℝ) (s ×ˢ Finset.univ)
             B₁ * ((1 / 2 : ℝ) ^ K * ∑ T : Finset (Fin K),
@@ -483,7 +488,7 @@ private lemma pBiasedLocalExpect_sliceMap {X : Type*} [DecidableEq X] [Fintype X
       · intro B
         rw [pBiasedLocalWeight_half, hCardIns]
         change _ = (1 / 2 : ℝ) ^ ((s ×ˢ Finset.univ).card + K) *
-          F (sliceMap K r (emb.symm (emb B)).1 ∩ insert x s)
+          F (sliceMap K r (emb.symm (emb B)).val ∩ insert x s)
         rw [Equiv.symm_apply_apply]
     rw [hSumSub]
     have hInner : ∀ B₁ ∈ (s ×ˢ (Finset.univ : Finset (Fin K))).powerset,
@@ -606,7 +611,7 @@ private lemma pBiasedCoordInf_sliceFamily {X : Type*} [DecidableEq X] [Fintype X
       {B : Finset (X × Fin K) // B ⊆ insert x₀ U ×ˢ (Finset.univ : Finset (Fin K))} :=
     { toFun := fun B ↦
         ⟨B, by rw [Finset.insert_erase (Finset.mem_univ x₀)]; exact Finset.subset_univ B⟩
-      invFun := fun B ↦ B.1
+      invFun := fun B ↦ B.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let fullEquiv := univEquiv.trans ((sliceSplitEquiv hx₀U).trans (Equiv.prodComm _ _))
@@ -711,22 +716,22 @@ private lemma pBiasedCoordInf_sliceFamily {X : Type*} [DecidableEq X] [Fintype X
   change pBiasedLocalExpect (1 / 2 : ℝ) Finset.univ P = _
   rw [pBiasedLocalExpect_univ]
   rw [Fintype.sum_equiv fullEquiv _ (fun q ↦
-    (1 / 2 : ℝ) ^ K * (pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) q.2.1 *
-      P (q.2.1 ∪ q.1.map (slicePointEmb x₀ K)))) ?_]
+    (1 / 2 : ℝ) ^ K * (pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) q.2.val *
+      P (q.2.val ∪ q.1.map (slicePointEmb x₀ K)))) ?_]
   · rw [Fintype.sum_prod_type]
     have hFact : (∑ T : Finset (Fin K), ∑ B₂ : {B₂ : Finset (X × Fin K) // B₂ ⊆ U ×ˢ Finset.univ},
-          (1 / 2 : ℝ) ^ K * (pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.1 *
-            P (B₂.1 ∪ T.map (slicePointEmb x₀ K)))) =
+          (1 / 2 : ℝ) ^ K * (pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.val *
+            P (B₂.val ∪ T.map (slicePointEmb x₀ K)))) =
         (∑ T : Finset (Fin K), if T ∈ sliceFlipSet K r b₀ then (1 / 2 : ℝ) ^ K else 0) *
           (∑ B₂ : {B₂ : Finset (X × Fin K) // B₂ ⊆ U ×ˢ Finset.univ},
-            pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.1 *
-              if (insert x₀ (sliceMap K r B₂.1 ∩ U) ∈ ℱ) ≠
-                  ((sliceMap K r B₂.1 ∩ U).erase x₀ ∈ ℱ) then (1 : ℝ) else 0) := by
+            pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.val *
+              if (insert x₀ (sliceMap K r B₂.val ∩ U) ∈ ℱ) ≠
+                  ((sliceMap K r B₂.val ∩ U).erase x₀ ∈ ℱ) then (1 : ℝ) else 0) := by
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun B₂ _ ↦ ?_
-      rw [hPInd T B₂.1 B₂.2]
+      rw [hPInd T B₂.val B₂.property]
       by_cases hT : T ∈ sliceFlipSet K r b₀ <;> simp [hT]
     rw [hFact]
     have hS1 : (∑ T : Finset (Fin K),
@@ -736,9 +741,9 @@ private lemma pBiasedCoordInf_sliceFamily {X : Type*} [DecidableEq X] [Fintype X
         show (Finset.univ.filter (· ∈ sliceFlipSet K r b₀)) = sliceFlipSet K r b₀ by ext T; simp,
         nsmul_eq_mul, one_div, inv_pow, div_eq_mul_inv]
     have hS2 : (∑ B₂ : {B₂ : Finset (X × Fin K) // B₂ ⊆ U ×ˢ Finset.univ},
-        pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.1 *
-          if (insert x₀ (sliceMap K r B₂.1 ∩ U) ∈ ℱ) ≠
-              ((sliceMap K r B₂.1 ∩ U).erase x₀ ∈ ℱ) then (1 : ℝ) else 0) =
+        pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ) B₂.val *
+          if (insert x₀ (sliceMap K r B₂.val ∩ U) ∈ ℱ) ≠
+              ((sliceMap K r B₂.val ∩ U).erase x₀ ∈ ℱ) then (1 : ℝ) else 0) =
         pBiasedCoordInf ((r : ℝ) / 2 ^ K) x₀ ℱ := by
       rw [← hRHS, ← pBiasedLocalExpect_sliceMap hr U
           (fun A ↦ if (insert x₀ A ∈ ℱ) ≠ (A.erase x₀ ∈ ℱ) then (1 : ℝ) else 0),
@@ -752,12 +757,12 @@ private lemma pBiasedCoordInf_sliceFamily {X : Type*} [DecidableEq X] [Fintype X
   · intro B
     have hW1 : pBiasedWeight (1 / 2 : ℝ) B =
         (1 / 2 : ℝ) ^ K * pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ)
-          (fullEquiv B).2.1 := by
+          (fullEquiv B).2.val := by
       rw [← pBiasedLocalWeight_univ, pBiasedLocalWeight_half, pBiasedLocalWeight_half,
         Finset.card_univ, hCardUniv, pow_add]
     rw [hW1]
     change _ = (1 / 2 : ℝ) ^ K * (pBiasedLocalWeight (1 / 2 : ℝ) (U ×ˢ Finset.univ)
-      (fullEquiv B).2.1 * P (fullEquiv.symm (fullEquiv B)))
+      (fullEquiv B).2.val * P (fullEquiv.symm (fullEquiv B)))
     rw [Equiv.symm_apply_apply, mul_assoc]
 
 private lemma pBiasedTotalInf_ge_bkkkl_dyadic {X : Type*} [Fintype X] {K r : ℕ}
@@ -1120,7 +1125,7 @@ theorem totalInfluence_const_ge_bkkkl_of_isUpperSet {ι : Type*} [Fintype ι]
       ProbabilityTheory.totalInfluence (fun _ ↦ p) A := by
   rw [bernoulliHomMeasure_real_eq_pBiasedMeasure,
     totalInfluence_const_eq_pBiasedTotalInf_of_isUpperSet p hA]
-  refine pBiasedTotalInf_ge_bkkkl p.2 (boolSupportFamily A) hJ fun i ↦ ?_
+  refine pBiasedTotalInf_ge_bkkkl p.property (boolSupportFamily A) hJ fun i ↦ ?_
   rw [← coordInfluence_const_eq_pBiasedCoordInf_of_isUpperSet p hA i]
   exact hInf i
 

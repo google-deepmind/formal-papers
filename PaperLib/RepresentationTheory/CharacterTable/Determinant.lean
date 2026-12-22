@@ -183,11 +183,11 @@ theorem even_nonRealClassCount [Finite G] : Even (nonRealClassCount G) := by
   have hsq : τ ^ 2 = 1 := by
     ext C
     simp [τ, sq]
-  have hsupp : nonRealClassCount G = τ.support.card := by
+  have hsupp : nonRealClassCount G = τ.supportFinset.card := by
     rw [nonRealClassCount_eq_card_filter]
     exact congrArg Finset.card (by ext C; simp [τ])
   rw [hsupp]
-  exact even_iff_two_dvd.mpr (Equiv.Perm.two_dvd_card_support hsq)
+  exact even_iff_two_dvd.mpr (Equiv.Perm.two_dvd_card_supportFinset hsq)
 
 /-- Twice the number of non-real class pairs recovers the non-real class count:
 $2 s(G) = n_{\mathrm{nr}}(G)$. -/
@@ -207,7 +207,7 @@ theorem sign_inv_conjClasses [Fintype (ConjClasses G)] [DecidableEq (ConjClasses
   have hsum : τ.cycleType.sum = 2 * τ.cycleType.card := by
     conv_lhs => rw [Equiv.Perm.cycleType_of_pow_prime_eq_one hsq]
     rw [Multiset.sum_replicate, smul_eq_mul, mul_comm]
-  have hsupp : nonRealClassCount G = τ.support.card := by
+  have hsupp : nonRealClassCount G = τ.supportFinset.card := by
     rw [nonRealClassCount_eq_card_filter]
     exact congrArg Finset.card (by ext C; simp [τ])
   have hpairs : nonRealClassPairs G = τ.cycleType.card := by

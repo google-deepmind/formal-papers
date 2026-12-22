@@ -29,6 +29,11 @@ multidimensional sieve:
    - `sum_selbergSupport_discrepancy_le`: unified Cauchy--Schwarz reduction of cross-coprime
      double sums of discrepancies to squarefree Bombieri--Vinogradov sums.
    - `piBetaCoprime_one_sub_le` and `sum_selbergSupport_inv_totient_lcm_le`.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -392,13 +397,13 @@ private lemma div_totient_le_log_of_squarefree {m R : ℕ} (hR : 1 ≤ R)
 private lemma sum_piFinset_const_prod {k : ℕ} (S : Finset ℕ) (g : ℕ → ℝ) :
     (∑ s ∈ Fintype.piFinset (fun _ : Fin k ↦ S), ∏ i : Fin k, g (s i)) =
       (∑ t ∈ S, g t) ^ k := by
-  have h := Fintype.prod_sum (fun (_ : Fin k) (t : S) ↦ g t.1)
+  have h := Fintype.prod_sum (fun (_ : Fin k) (t : S) ↦ g t.val)
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
   rw [← Finset.sum_coe_sort S g, h]
   refine Finset.sum_bij (fun s hs i ↦ ⟨s i, Fintype.mem_piFinset.mp hs i⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun s₁ _ s₂ _ heq ↦ by ext i; exact congrArg Subtype.val (congrFun heq i))
-    (fun f _ ↦ ⟨fun i ↦ (f i).1, Fintype.mem_piFinset.mpr fun i ↦ (f i).2, by ext i; rfl⟩)
+    (fun f _ ↦ ⟨fun i ↦ (f i).val, Fintype.mem_piFinset.mpr fun i ↦ (f i).property, by ext i; rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Uniform pointwise bound on `Nat.selbergTupleLambda`:
@@ -775,7 +780,7 @@ private lemma lcmProd_props {d W R₁ R₂ : ℕ} {v₁' v₂' : Fin d → ℕ}
       (Nat.lcm_ne_zero h1_ne h2_ne)).mpr hr2 r
     rw [Nat.factorization_lcm h1_ne h2_ne, Finsupp.sup_apply] at hp_le
     have hrr : (r * r).factorization r = 2 := by
-      rw [← sq, Nat.factorization_pow, Finsupp.smul_apply, hr.factorization_self]; norm_num
+      rw [← sq, Nat.factorization_pow, smul_apply, hr.factorization_self]; norm_num
     rw [hrr] at hp_le
     rcases le_sup_iff.mp hp_le with h | h
     · exact h1i r hr (by rw [← sq]; exact (hr.pow_dvd_iff_le_factorization h1_ne).mpr h)

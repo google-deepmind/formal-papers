@@ -1023,7 +1023,7 @@ theorem isHomogeneous_map_mvPolynomialEvalZero {n : ℕ}
       rw [← DirectSum.sum_support_decompose (mvPolynomialIntegerGrade K (n + 1)) a, Ideal.mem_comap,
         map_sum]
       exact Submodule.sum_mem _ fun p _ ↦ Ideal.subset_span
-        ⟨_, ⟨hI p ha, p, (DirectSum.decompose _ a p).2⟩, rfl⟩
+        ⟨_, ⟨hI p ha, p, (DirectSum.decompose _ a p).property⟩, rfl⟩
     · rintro _ ⟨a, ⟨ha, _⟩, rfl⟩
       exact Ideal.mem_map_of_mem _ ha
   rw [hgen]

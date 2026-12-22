@@ -32,6 +32,11 @@ output distributions (`BooleanFunction.outputJointPMF`, `BooleanFunction.outputJ
 - Marginals & KL: `BooleanFunction.marginalPos`, `BooleanFunction.marginalNeg`,
   `BooleanFunction.crossCorrCoeff`, `BooleanFunction.klDiv_realOutputJointMeasure_eq_of_unbiased`,
   `BooleanFunction.klDiv_realOutputJointMeasure_eq_of_isLevelK`.
+
+## References
+
+* Jun Chen, Shun Watanabe, Lei Yu, *On The Most Discriminative Boolean Functions for Correlated
+  Sources*, arXiv:2607.28162 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -669,7 +674,7 @@ theorem crossCorrCoeff_eq_sum (f g : Ω[ι] → ℝ) (ρ : ℝ) : crossCorrCoeff
     Finset.card_empty, pow_zero, one_mul, mul_comm (fourierCoeff f ∅) (fourierCoeff g ∅),
     add_sub_cancel_left]
   congr 1; refine Finset.sum_congr ?_ fun S _ ↦ by ring
-  ext S; simp [Finset.nonempty_iff_ne_empty]
+  ext S; simp [Finset.ne_empty_iff_nonempty]
 
 /-- Symmetry of `BooleanFunction.crossCorrCoeff` in $f$ and $g$. -/
 theorem crossCorrCoeff_comm (f g : Ω[ι] → ℝ) (ρ : ℝ) :

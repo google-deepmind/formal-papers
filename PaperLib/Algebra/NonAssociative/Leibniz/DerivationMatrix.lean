@@ -46,6 +46,12 @@ representations in finite bases, and exhibits a non-abelian derivation algebra w
 - `CyclicLeibniz.gradingDeriv`, `CyclicLeibniz.shiftDeriv`,
   `CyclicLeibniz.not_isLieAbelian_derivationLieAlgebra`: explicit witness over every nontrivial
   commutative ring showing `derivationLieAlgebra R (CyclicLeibniz R)` is non-abelian.
+
+## References
+
+* Leonid A. Kurdachenko, Oleksandr O. Pypka, Mykola M. Semko, *Derivation Algebras of
+  Three-Dimensional Leibniz Algebras: A Complete Description*, arXiv:2609.24323 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,7 +118,7 @@ namespace derivationLieAlgebra
 @[simp] theorem leibniz (D : derivationLieAlgebra R L) (x y : L) :
     (D : Module.End R L) ⁅x, y⁆ =
       ⁅(D : Module.End R L) x, y⁆ + ⁅x, (D : Module.End R L) y⁆ :=
-  D.2 x y
+  D.property x y
 
 /-- Two derivations of `L` are equal if their underlying endomorphisms agree pointwise on `L`. -/
 @[ext] theorem ext {D E : derivationLieAlgebra R L}
@@ -271,7 +277,7 @@ variable [LeftLeibnizRing L₂] [LeftLeibnizAlgebra R L₂]
   refine le_antisymm ?_ ?_
   · rw [Submodule.map_le_iff_le_comap, leibnizKernel_def, Submodule.span_le]
     rintro _ ⟨x, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearEquiv.coe_coe,
+    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       LeftLeibnizAlgebra.leibnizKernel_def]
     exact Submodule.subset_span ⟨e x, (e.map_lie x x).symm⟩
   · rw [leibnizKernel_def, Submodule.span_le]
@@ -420,7 +426,7 @@ derivation Lie subalgebra `LeftLeibnizAlgebra.derivationLieAlgebra R L` of `Modu
 def equivDerivationLieAlgebra :
     LeftLeibnizDerivation R L ≃ₗ⁅R⁆ LeftLeibnizAlgebra.derivationLieAlgebra R L where
   toFun D := ⟨D.toLinearMap, D.leibniz'⟩
-  invFun D := ⟨(D : Module.End R L), D.2⟩
+  invFun D := ⟨(D : Module.End R L), D.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   map_lie' := rfl

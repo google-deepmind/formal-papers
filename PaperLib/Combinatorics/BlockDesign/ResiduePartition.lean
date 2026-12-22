@@ -36,6 +36,11 @@ conditions ensuring that cyclic shifts preserve and reflect group membership.
   - `BlockDesign.withOffsets`, `BlockDesign.shiftAlignsPartition`,
     `BlockDesign.mem_withOffsets_exists`, `BlockDesign.cyclicShiftNatAux_of_mem_withOffsets`,
     `BlockDesign.sameGroup_cyclicShiftNat_iff`.
+
+## References
+
+* Anthony D. Forbes, *Group divisible designs with block size five: direct constructions*,
+  arXiv:2211.14124 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -125,14 +130,14 @@ section ResidueIntervalPartition
 /-- The finite group partition of `Fin (resIntervalTotal P)` determined by the residue-class
 interval specification `P`. -/
 def resIntervalGroups (P : List (ℕ × ℕ)) : Finset (Finset (Fin (resIntervalTotal P))) :=
-  ((Finset.univ : Finset (Fin (resIntervalTotal P))).image fun x ↦ resIntervalGroup P x.1).image
-    fun g ↦ Finset.univ.filter fun x ↦ resIntervalGroup P x.1 = g
+  ((Finset.univ : Finset (Fin (resIntervalTotal P))).image fun x ↦ resIntervalGroup P x.val).image
+    fun g ↦ Finset.univ.filter fun x ↦ resIntervalGroup P x.val = g
 
 lemma resIntervalGroups_def (P : List (ℕ × ℕ)) :
     resIntervalGroups P =
       ((Finset.univ : Finset (Fin (resIntervalTotal P))).image fun x ↦
-        resIntervalGroup P x.1).image fun g ↦
-          Finset.univ.filter fun x ↦ resIntervalGroup P x.1 = g := by
+        resIntervalGroup P x.val).image fun g ↦
+          Finset.univ.filter fun x ↦ resIntervalGroup P x.val = g := by
   rfl
 
 lemma resIntervalTotal_nil : resIntervalTotal [] = 0 := rfl
@@ -167,6 +172,7 @@ private lemma resIntervalGroupAux_add_idx (P : List (ℕ × ℕ)) (idx k x : ℕ
 `Fin (resIntervalTotal P)`. -/
 theorem isGroupPartition_resIntervalGroups (P : List (ℕ × ℕ)) :
     IsGroupPartition (resIntervalGroups P) := by
+  rw [isGroupPartition_iff]
   refine ⟨?_, ?_⟩
   · intro H hH
     rw [resIntervalGroups_def, mem_image] at hH
@@ -175,21 +181,21 @@ theorem isGroupPartition_resIntervalGroups (P : List (ℕ × ℕ)) :
     exact ⟨x, mem_filter.mpr ⟨mem_univ x, rfl⟩⟩
   · intro x
     refine ⟨Finset.univ.filter (fun y : Fin (resIntervalTotal P) ↦
-        resIntervalGroup P y.1 = resIntervalGroup P x.1), ⟨?_, ?_⟩, ?_⟩
+        resIntervalGroup P y.val = resIntervalGroup P x.val), ⟨?_, ?_⟩, ?_⟩
     · rw [resIntervalGroups_def]
       exact mem_image_of_mem _ (mem_image_of_mem _ (mem_univ x))
     · exact mem_filter.mpr ⟨mem_univ x, rfl⟩
     · rintro H ⟨hH, hxH⟩
       rw [resIntervalGroups_def, mem_image] at hH
       rcases hH with ⟨g, _, rfl⟩
-      have hgx : resIntervalGroup P x.1 = g := (mem_filter.mp hxH).2
+      have hgx : resIntervalGroup P x.val = g := (mem_filter.mp hxH).2
       rw [hgx]
 
 /-- Two points of `Fin (resIntervalTotal P)` lie in the same group of `resIntervalGroups P` if and
 only if they share the same `resIntervalGroup P` label. -/
 @[simp, grind =]
 theorem sameGroup_resIntervalGroups_iff (P : List (ℕ × ℕ)) (x y : Fin (resIntervalTotal P)) :
-    sameGroup (resIntervalGroups P) x y ↔ resIntervalGroup P x.1 = resIntervalGroup P y.1 := by
+    sameGroup (resIntervalGroups P) x y ↔ resIntervalGroup P x.val = resIntervalGroup P y.val := by
   constructor
   · rintro ⟨H, hH, hxH, hyH⟩
     rw [resIntervalGroups_def, mem_image] at hH
@@ -197,7 +203,7 @@ theorem sameGroup_resIntervalGroups_iff (P : List (ℕ × ℕ)) (x y : Fin (resI
     exact (mem_filter.mp hxH).2.trans (mem_filter.mp hyH).2.symm
   · intro hxy
     refine ⟨Finset.univ.filter (fun z : Fin (resIntervalTotal P) ↦
-        resIntervalGroup P z.1 = resIntervalGroup P x.1), ?_, ?_, ?_⟩
+        resIntervalGroup P z.val = resIntervalGroup P x.val), ?_, ?_, ?_⟩
     · rw [resIntervalGroups_def]
       exact mem_image_of_mem _ (mem_image_of_mem _ (mem_univ x))
     · exact mem_filter.mpr ⟨mem_univ x, rfl⟩
@@ -206,21 +212,22 @@ theorem sameGroup_resIntervalGroups_iff (P : List (ℕ × ℕ)) (x y : Fin (resI
 private lemma resIntervalGroups_map_card_eq_labels (P : List (ℕ × ℕ)) :
     (resIntervalGroups P).val.map Finset.card =
       ((Finset.univ : Finset (Fin (resIntervalTotal P))).image
-        fun x ↦ resIntervalGroup P x.1).val.map
+        fun x ↦ resIntervalGroup P x.val).val.map
           fun g ↦ #(Finset.univ.filter fun x : Fin (resIntervalTotal P) ↦
-            resIntervalGroup P x.1 = g) := by
+            resIntervalGroup P x.val = g) := by
   rw [resIntervalGroups_def]
   set labels := (Finset.univ : Finset (Fin (resIntervalTotal P))).image
-    fun x ↦ resIntervalGroup P x.1
+    fun x ↦ resIntervalGroup P x.val
   have hinj : Set.InjOn (fun g : ℕ × ℕ ↦
-      Finset.univ.filter fun x : Fin (resIntervalTotal P) ↦ resIntervalGroup P x.1 = g) labels := by
+      Finset.univ.filter fun x : Fin (resIntervalTotal P) ↦ resIntervalGroup P x.val =
+          g) labels := by
     intro g₁ hg₁ g₂ hg₂ heq
     rcases mem_image.mp hg₁ with ⟨x, _, rfl⟩
     have hx₁ : x ∈ Finset.univ.filter
-        (fun y : Fin (resIntervalTotal P) ↦ resIntervalGroup P y.1 = resIntervalGroup P x.1) :=
+        (fun y : Fin (resIntervalTotal P) ↦ resIntervalGroup P y.val = resIntervalGroup P x.val) :=
       mem_filter.mpr ⟨mem_univ x, rfl⟩
     have hx₂ : x ∈ Finset.univ.filter
-        (fun y : Fin (resIntervalTotal P) ↦ resIntervalGroup P y.1 = g₂) := by
+        (fun y : Fin (resIntervalTotal P) ↦ resIntervalGroup P y.val = g₂) := by
       dsimp only at heq
       rw [← heq]
       exact hx₁
@@ -251,10 +258,11 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
     set v := resIntervalTotal ((l, m) :: rest)
     set v' := resIntervalTotal rest
     have hv : v = l + v' := rfl
-    set labels := (Finset.univ : Finset (Fin v)).image fun x ↦ resIntervalGroup ((l, m) :: rest) x.1
+    set labels := (Finset.univ : Finset (Fin v)).image fun x ↦ resIntervalGroup
+        ((l, m) :: rest) x.val
     set headLabels : Finset (ℕ × ℕ) := (Finset.range m).image (0, ·)
     set tailLabels : Finset (ℕ × ℕ) :=
-      ((Finset.univ : Finset (Fin v')).image fun x ↦ resIntervalGroup rest x.1).image
+      ((Finset.univ : Finset (Fin v')).image fun x ↦ resIntervalGroup rest x.val).image
         fun g ↦ (g.1 + 1, g.2)
     have hres_cons : ∀ x : ℕ, resIntervalGroup ((l, m) :: rest) x =
         if x < l then (0, x % m)
@@ -280,32 +288,32 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
         rw [hres_cons] at hx
         split_ifs at hx with hxl
         · left
-          refine ⟨x.1 % m, Nat.mod_lt _ hm, hx⟩
+          refine ⟨x.val % m, Nat.mod_lt _ hm, hx⟩
         · right
-          have hlt : x.1 - l < v' := by have := x.2; omega
-          refine ⟨resIntervalGroup rest (x.1 - l), ⟨⟨x.1 - l, hlt⟩, rfl⟩, hx⟩
+          have hlt : x.val - l < v' := by have := x.isLt; omega
+          refine ⟨resIntervalGroup rest (x.val - l), ⟨⟨x.val - l, hlt⟩, rfl⟩, hx⟩
       · rintro (⟨r', hr', heq⟩ | ⟨g, ⟨y, rfl⟩, heq⟩)
         · have hrl : r' < v := by omega
           refine ⟨⟨r', hrl⟩, ?_⟩
           have hr_lt : r' < l := by omega
           simp only [hres_cons, hr_lt, ↓reduceIte, Nat.mod_eq_of_lt hr']
           exact heq
-        · have hyl : l + y.1 < v := by have := y.2; omega
-          refine ⟨⟨l + y.1, hyl⟩, ?_⟩
-          have hnot : ¬ l + y.1 < l := by omega
+        · have hyl : l + y.val < v := by have := y.isLt; omega
+          refine ⟨⟨l + y.val, hyl⟩, ?_⟩
+          have hnot : ¬ l + y.val < l := by omega
           simp only [hres_cons, hnot, ↓reduceIte, Nat.add_sub_cancel_left]
           exact heq
     rw [hlabels_eq, Finset.disjUnion_val, Multiset.map_add]
     congr 1
     · have hhead_card : ∀ g ∈ headLabels,
-          #(Finset.univ.filter fun x : Fin v ↦ resIntervalGroup ((l, m) :: rest) x.1 = g) =
+          #(Finset.univ.filter fun x : Fin v ↦ resIntervalGroup ((l, m) :: rest) x.val = g) =
             l / m := by
         intro g hg
         rcases mem_image.mp hg with ⟨r, hr, rfl⟩
         rw [mem_range] at hr
         rw [← Fintype.card_fin (l / m)]
         refine Finset.card_bij
-          (fun x hx ↦ (⟨x.1 / m, ?_⟩ : Fin (l / m))) ?_ ?_ ?_
+          (fun x hx ↦ (⟨x.val / m, ?_⟩ : Fin (l / m))) ?_ ?_ ?_
         · have hgx := (mem_filter.mp hx).2
           rw [hres_cons] at hgx
           split_ifs at hgx with hxl
@@ -318,24 +326,24 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
           rw [hres_cons] at h1 h2
           split_ifs at h1 with hxl1
           · split_ifs at h2 with hxl2
-            · have hr1 : x₁.1 % m = r := congrArg Prod.snd h1
-              have hr2 : x₂.1 % m = r := congrArg Prod.snd h2
-              have hq : x₁.1 / m = x₂.1 / m := congrArg Fin.val heq
+            · have hr1 : x₁.val % m = r := congrArg Prod.snd h1
+              have hr2 : x₂.val % m = r := congrArg Prod.snd h2
+              have hq : x₁.val / m = x₂.val / m := congrArg Fin.val heq
               ext
-              have hd1 := Nat.div_add_mod x₁.1 m
-              have hd2 := Nat.div_add_mod x₂.1 m
+              have hd1 := Nat.div_add_mod x₁.val m
+              have hd2 := Nat.div_add_mod x₂.val m
               rw [hq, hr1] at hd1
               rw [hr2] at hd2
               omega
             · exfalso; have := congrArg Prod.fst h2; omega
           · exfalso; have := congrArg Prod.fst h1; omega
         · intro q _
-          have hlt_l : m * q.1 + r < l := by
-            calc m * q.1 + r < m * q.1 + m := by omega
-              _ = m * (q.1 + 1) := by ring
-              _ ≤ m * (l / m) := Nat.mul_le_mul_left m q.2
+          have hlt_l : m * q.val + r < l := by
+            calc m * q.val + r < m * q.val + m := by omega
+              _ = m * (q.val + 1) := by ring
+              _ ≤ m * (l / m) := Nat.mul_le_mul_left m q.isLt
               _ = l := hdiv
-          refine ⟨⟨m * q.1 + r, by omega⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+          refine ⟨⟨m * q.val + r, by omega⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
           · simp only [hres_cons, hlt_l, ↓reduceIte]
             congr 1
             rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
@@ -343,13 +351,13 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
             simp [Nat.mul_add_div hm, Nat.div_eq_of_lt hr]
       have hmap_const : headLabels.val.map
           (fun g ↦ #(Finset.univ.filter fun x : Fin v ↦
-            resIntervalGroup ((l, m) :: rest) x.1 = g)) =
+            resIntervalGroup ((l, m) :: rest) x.val = g)) =
           headLabels.val.map (fun _ ↦ l / m) :=
         Multiset.map_congr rfl fun g hg ↦ hhead_card g hg
       have hhead_len : #headLabels = m := by
         rw [Finset.card_image_of_injective _ (fun a b h ↦ by simpa using h), Finset.card_range]
       rw [hmap_const, Multiset.map_const', Finset.card_val, hhead_len]
-    · set baseLabels := (Finset.univ : Finset (Fin v')).image fun x ↦ resIntervalGroup rest x.1
+    · set baseLabels := (Finset.univ : Finset (Fin v')).image fun x ↦ resIntervalGroup rest x.val
       have hinj_shift : Set.InjOn (fun g : ℕ × ℕ ↦ (g.1 + 1, g.2)) baseLabels := by
         intro g₁ _ g₂ _ h
         dsimp only at h
@@ -358,12 +366,12 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
       rw [Finset.image_val_of_injOn hinj_shift, Multiset.map_map]
       refine Multiset.map_congr rfl fun g _ ↦ ?_
       dsimp only [Function.comp_apply]
-      refine Finset.card_bij (fun x hx ↦ (⟨x.1 - l, ?_⟩ : Fin v')) ?_ ?_ ?_
+      refine Finset.card_bij (fun x hx ↦ (⟨x.val - l, ?_⟩ : Fin v')) ?_ ?_ ?_
       · have hgx := (mem_filter.mp hx).2
         rw [hres_cons] at hgx
         split_ifs at hgx with hxl
         · exfalso; have := congrArg Prod.fst hgx; omega
-        · have := x.2; omega
+        · have := x.isLt; omega
       · intro x hx
         have hgx := (mem_filter.mp hx).2
         rw [hres_cons] at hgx
@@ -382,13 +390,13 @@ theorem resIntervalGroups_map_card (P : List (ℕ × ℕ)) (hP : resIntervalVali
         · exfalso; have := congrArg Prod.fst h1; omega
         · split_ifs at h2 with hxl2
           · exfalso; have := congrArg Prod.fst h2; omega
-          · have hsub : x₁.1 - l = x₂.1 - l := congrArg Fin.val heq
+          · have hsub : x₁.val - l = x₂.val - l := congrArg Fin.val heq
             ext; omega
       · intro y hy
         have hgy := (mem_filter.mp hy).2
-        have hlt : l + y.1 < v := by have := y.2; omega
-        refine ⟨⟨l + y.1, hlt⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
-        · have hnot : ¬ l + y.1 < l := by omega
+        have hlt : l + y.val < v := by have := y.isLt; omega
+        refine ⟨⟨l + y.val, hlt⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+        · have hnot : ¬ l + y.val < l := by omega
           simp only [hres_cons, hnot, ↓reduceIte, Nat.add_sub_cancel_left, hgy]
         · ext; simp
 
@@ -587,17 +595,17 @@ lemma cyclicShiftNat_inj {C : List (ℕ × ℕ)} (hC : shiftCompsValid C = true)
 noncomputable def cyclicShiftEquiv (C : List (ℕ × ℕ)) (hC : shiftCompsValid C = true)
     (v : ℕ) (hv : shiftTotal C = v) (j : ℕ) : Fin v ≃ Fin v :=
   Equiv.ofBijective
-    (fun x : Fin v ↦ ⟨cyclicShiftNat C j x.1, by
-      have hlt := cyclicShiftNat_lt hC j (show x.1 < shiftTotal C by have := x.2; omega)
+    (fun x : Fin v ↦ ⟨cyclicShiftNat C j x.val, by
+      have hlt := cyclicShiftNat_lt hC j (show x.val < shiftTotal C by have := x.isLt; omega)
       omega⟩)
     (Finite.injective_iff_bijective.mp fun x y hxy ↦ Fin.ext <|
-      cyclicShiftNat_inj hC j (show x.1 < shiftTotal C by have := x.2; omega)
-        (show y.1 < shiftTotal C by have := y.2; omega) (congrArg Fin.val hxy))
+      cyclicShiftNat_inj hC j (show x.val < shiftTotal C by have := x.isLt; omega)
+        (show y.val < shiftTotal C by have := y.isLt; omega) (congrArg Fin.val hxy))
 
 @[simp]
 lemma cyclicShiftEquiv_apply_val (C : List (ℕ × ℕ)) (hC : shiftCompsValid C = true)
     (v : ℕ) (hv : shiftTotal C = v) (j : ℕ) (x : Fin v) :
-    (cyclicShiftEquiv C hC v hv j x).1 = cyclicShiftNat C j x.1 := by
+    (cyclicShiftEquiv C hC v hv j x).val = cyclicShiftNat C j x.val := by
   rfl
 
 /-- Every point `x` in `[off, off + ∑ a_i)` lies in some offset-annotated span of `withOffsets`. -/

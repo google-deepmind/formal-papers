@@ -42,6 +42,11 @@ subgraphs of $G \boxtimes G$, $G \times G$, and $G \square G$.
   `directVertexSpan_pathGraph`, `cartesianVertexSpan_pathGraph`.
 - **Witnesses**: `vertexSpan_pathGraph_two_witness`, `vertexSpan_pathGraph_three_witness`,
   `vertexSpan_top_fin_three_witness`, `vertexSpan_bot_fin_two_witness`.
+
+## References
+
+* Ravi Tandon, *Strengthening Recursive Constructions for Zero-Error Shannon Capacity*,
+  arXiv:2608.30273 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,12 +277,12 @@ theorem Subgraph.Connected.exists_isStrictTraversalPair [Finite V]
   obtain ⟨v, w, hw⟩ :=
     exists_walk_covering_list hconn.coe ⟨p₀, hp₀⟩ (Finset.univ : Finset H.verts).toList
   have hrange : Set.range (fun i : Fin (w.length + 1) ↦
-      ((w.getVert i.1).1.1, (w.getVert i.1).1.2)) = H.verts := by
+      ((w.getVert i.val).val.1, (w.getVert i.val).val.2)) = H.verts := by
     ext p; simp only [Set.mem_range, Prod.mk.eta]
-    refine ⟨by rintro ⟨i, rfl⟩; exact (w.getVert i.1).2, fun hp ↦ ?_⟩
+    refine ⟨by rintro ⟨i, rfl⟩; exact (w.getVert i.val).property, fun hp ↦ ?_⟩
     obtain ⟨k, hget, hk⟩ := Walk.mem_support_iff_exists_getVert.mp (hw ⟨p, hp⟩ (by simp))
     exact ⟨⟨k, Nat.lt_succ_of_le hk⟩, congrArg Subtype.val hget⟩
-  refine ⟨w.length + 1, fun i ↦ (w.getVert i.1).1.1, fun i ↦ (w.getVert i.1).1.2,
+  refine ⟨w.length + 1, fun i ↦ (w.getVert i.val).val.1, fun i ↦ (w.getVert i.val).val.2,
     ⟨connected_pathGraph_add_one w.length, ?_, ?_, ?_⟩, ?_⟩
   · intro a; obtain ⟨b, hab⟩ := (Subgraph.spansBothFactors_iff.mp hspan a).1
     rw [← hrange] at hab; obtain ⟨i, hi⟩ := hab; exact ⟨i, congrArg Prod.fst hi⟩
@@ -285,15 +290,15 @@ theorem Subgraph.Connected.exists_isStrictTraversalPair [Finite V]
     rw [← hrange] at hab; obtain ⟨i, hi⟩ := hab; exact ⟨i, congrArg Prod.snd hi⟩
   · intro i j hij
     rcases pathGraph_adj.mp hij with h1 | h2
-    · have hadj := w.adj_getVert_succ (by omega : i.1 < w.length); rw [h1] at hadj
+    · have hadj := w.adj_getVert_succ (by omega : i.val < w.length); rw [h1] at hadj
       exact H.adj_sub hadj
-    · have hadj := w.adj_getVert_succ (by omega : j.1 < w.length); rw [h2] at hadj
+    · have hadj := w.adj_getVert_succ (by omega : j.val < w.length); rw [h2] at hadj
       exact (H.adj_sub hadj).symm
   · have hset : (Set.range fun i : Fin (w.length + 1) ↦
-        G.dist (w.getVert i.1).1.1 (w.getVert i.1).1.2) =
+        G.dist (w.getVert i.val).val.1 (w.getVert i.val).val.2) =
         (fun p : V × V ↦ G.dist p.1 p.2) '' H.verts :=
       (Set.range_comp (fun p : V × V ↦ G.dist p.1 p.2)
-        (fun i : Fin (w.length + 1) ↦ ((w.getVert i.1).1.1, (w.getVert i.1).1.2))).trans
+        (fun i : Fin (w.length + 1) ↦ ((w.getVert i.val).val.1, (w.getVert i.val).val.2))).trans
         (congrArg _ hrange)
     rw [pairDistMin_def, Subgraph.projDistMin_def, hset]
 
@@ -329,7 +334,7 @@ theorem traversalSpanSet_eq_traversalPairDistSet {V : Type u} (G : SimpleGraph V
         IsTraversalPair P K f g ∧ G.pairDistMin f g = d} := by
   ext d; refine ⟨?_, fun ⟨W, K, f, g, hp, hd⟩ ↦ hd ▸ hp.pairDistMin_mem_traversalSpanSet G⟩
   rintro ⟨H, ⟨hconn, hspan⟩, rfl⟩
-  refine ⟨H.verts, H.coe, fun p ↦ p.1.1, fun p ↦ p.1.2,
+  refine ⟨H.verts, H.coe, fun p ↦ p.val.1, fun p ↦ p.val.2,
     ⟨hconn.coe, ?_, ?_, fun _ _ hxy ↦ Or.inl (H.adj_sub hxy)⟩, ?_⟩
   · intro a; obtain ⟨b, hab⟩ := (Subgraph.spansBothFactors_iff.mp hspan a).1
     exact ⟨⟨(a, b), hab⟩, rfl⟩
@@ -488,7 +493,7 @@ private lemma subgraph_map_connected {α β : Type*} {P₁ : SimpleGraph α} {P�
   obtain ⟨p₀, hp₀⟩ := hH.nonempty
   have : Nonempty (H.map f).verts := ⟨⟨f p₀, p₀, hp₀, rfl⟩⟩
   let φ : H.coe →g (H.map f).coe :=
-    ⟨fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩, fun hadj ↦ ⟨_, _, hadj, rfl, rfl⟩⟩
+    ⟨fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩, fun hadj ↦ ⟨_, _, hadj, rfl, rfl⟩⟩
   refine ⟨⟨?_⟩⟩
   rintro ⟨_, p, hp, rfl⟩ ⟨_, q, hq, rfl⟩
   exact (hH.coe ⟨p, hp⟩ ⟨q, hq⟩).map φ
@@ -682,7 +687,7 @@ private lemma exists_oppositeColor_tensorSubgraph [Nontrivial V] {G : SimpleGrap
     obtain ⟨v₀, hv₀⟩ := exists_adj_of_connected_nontrivial hT.connected u₀
     have : Nonempty HT.verts := ⟨⟨(u₀, v₀), c.valid hv₀⟩⟩
     let swapHom : HT.coe →g HT.coe :=
-      ⟨fun p ↦ ⟨(p.1.2, p.1.1), p.2.symm⟩, fun ⟨⟨h1, h2⟩, hne⟩ ↦ ⟨⟨h2, h1⟩, hne.symm⟩⟩
+      ⟨fun p ↦ ⟨(p.val.2, p.val.1), p.property.symm⟩, fun ⟨⟨h1, h2⟩, hne⟩ ↦ ⟨⟨h2, h1⟩, hne.symm⟩⟩
     refine ⟨⟨?_⟩⟩
     rintro ⟨⟨u₁, v₁⟩, h1⟩ ⟨⟨u₂, v₂⟩, h2⟩
     obtain ⟨v₁', hv₁'⟩ := exists_adj_of_connected_nontrivial hT.connected v₁
@@ -811,7 +816,7 @@ theorem offDiagVert_def (G : SimpleGraph V) {u v : V} (h : u ≠ v) :
     G.offDiagVert h = ⟨(u, v), h⟩ := rfl
 
 @[simp, grind =] theorem offDiagVert_val (G : SimpleGraph V) {u v : V} (h : u ≠ v) :
-    (G.offDiagVert h).1 = (u, v) := rfl
+    (G.offDiagVert h).val = (u, v) := rfl
 
 /-- Any walk `w : G.Walk a₁ a₂` avoiding `b` lifts to reachability in `G.offDiagBoxSubgraph.coe`
 along the first coordinate. -/
@@ -908,9 +913,9 @@ private lemma pathGraph_projDistMin_le_of_step {n : ℕ} (hn : n ≠ 0)
   obtain ⟨w⟩ := hH.coe ⟨(v0, y0), hy0⟩ ⟨(v1, y1), hy1⟩
   have h1 : 0 ≤ ((v1.val : ℤ) - y1.val) := by have := y1.isLt; simp only [v1]; omega
   obtain ⟨x, _, hφx⟩ := exists_mem_support_abs_le_of_step_le
-    (fun x : H.verts ↦ (x.1.1.val : ℤ) - x.1.2.val) k
+    (fun x : H.verts ↦ (x.val.1.val : ℤ) - x.val.2.val) k
     (fun a b hab ↦ hstep (H.adj_sub hab)) w (by simp [v0]) h1
-  exact ⟨x.1, x.2, hφx⟩
+  exact ⟨x.val, x.property, hφx⟩
 
 /-- Every path graph `pathGraph n` has strong vertex span at most `1`. -/
 theorem strongVertexSpan_pathGraph_le_one (n : ℕ) : (pathGraph n).strongVertexSpan ≤ 1 := by

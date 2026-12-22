@@ -271,7 +271,7 @@ theorem connected_induce_biUnion_of_star_pub [Fintype V] [DecidableEq V] {H : Si
         ⟨b, Finset.mem_biUnion.mpr ⟨C, hCS, hb⟩⟩ := by
     obtain ⟨w⟩ := hconn C hCS ⟨a, ha⟩ ⟨b, hb⟩
     let f : H.induce (C : Set V) →g H.induce (U : Set V) :=
-      ⟨fun x ↦ ⟨x.1, Finset.mem_biUnion.mpr ⟨C, hCS, x.2⟩⟩, fun h ↦ h⟩
+      ⟨fun x ↦ ⟨x.val, Finset.mem_biUnion.mpr ⟨C, hCS, x.property⟩⟩, fun h ↦ h⟩
     exact ⟨w.map f⟩
   rw [connected_iff_exists_forall_reachable]
   refine ⟨⟨v₀, hv₀U⟩, fun ⟨v, hvU⟩ ↦ ?_⟩
@@ -880,7 +880,7 @@ theorem clusterComps_props [Fintype V] [DecidableEq V] {H : SimpleGraph V} [Deci
     intro K hK
     rw [hcomp_def] at hK
     rcases Finset.mem_image.mp hK with ⟨x, -, rfl⟩
-    exact ⟨⟨x.1, (hmem_comp x x.1).mpr ⟨x.2, Reachable.refl x⟩⟩,
+    exact ⟨⟨x.val, (hmem_comp x x.val).mpr ⟨x.property, Reachable.refl x⟩⟩,
       fun C hC ↦ ((hmem_comp x C).mp hC).1⟩
   have hdisj : (clusterComps H D : Set (Finset (Finset V))).PairwiseDisjoint id := by
     intro K₁ hK₁ K₂ hK₂ hne
@@ -928,10 +928,10 @@ theorem clusterComps_props [Fintype V] [DecidableEq V] {H : SimpleGraph V} [Deci
     intro K hK
     have hK' : K ∈ D.attach.image compOf := hcomp_def ▸ hK
     rcases Finset.mem_image.mp hK' with ⟨x₀, -, rfl⟩
-    obtain ⟨v₀, hv₀⟩ := hpart.1 x₀.1 (hD x₀.2)
+    obtain ⟨v₀, hv₀⟩ := hpart.1 x₀.val (hD x₀.property)
     let U : Finset V := (compOf x₀).biUnion id
     have hv₀U : v₀ ∈ U := Finset.mem_biUnion.mpr
-      ⟨x₀.1, (hmem_comp x₀ x₀.1).mpr ⟨x₀.2, Reachable.refl x₀⟩, hv₀⟩
+      ⟨x₀.val, (hmem_comp x₀ x₀.val).mpr ⟨x₀.property, Reachable.refl x₀⟩, hv₀⟩
     have hreach_in (C : Finset V) (hCK : C ∈ compOf x₀)
         {a b : V} (ha : a ∈ C) (hb : b ∈ C) :
         (H.induce (U : Set V)).Reachable ⟨a, Finset.mem_biUnion.mpr ⟨C, hCK, ha⟩⟩
@@ -939,14 +939,14 @@ theorem clusterComps_props [Fintype V] [DecidableEq V] {H : SimpleGraph V} [Deci
       have hCπ : C ∈ π := hD ((hmem_comp x₀ C).mp hCK).1
       obtain ⟨w⟩ := hC_conn C hCπ ⟨a, ha⟩ ⟨b, hb⟩
       let f : H.induce (C : Set V) →g H.induce (U : Set V) :=
-        ⟨fun z ↦ ⟨z.1, Finset.mem_biUnion.mpr ⟨C, hCK, z.2⟩⟩, fun h ↦ h⟩
+        ⟨fun z ↦ ⟨z.val, Finset.mem_biUnion.mpr ⟨C, hCK, z.property⟩⟩, fun h ↦ h⟩
       exact ⟨w.map f⟩
     have hreach_walk : ∀ (x y : D) (w : G.Walk x y) (hx : G.Reachable x₀ x)
-        (a : V) (ha : a ∈ x.1) (b : V) (hb : b ∈ y.1),
+        (a : V) (ha : a ∈ x.val) (b : V) (hb : b ∈ y.val),
         (H.induce (U : Set V)).Reachable
-          ⟨a, Finset.mem_biUnion.mpr ⟨x.1, (hmem_comp x₀ x.1).mpr ⟨x.2, hx⟩, ha⟩⟩
+          ⟨a, Finset.mem_biUnion.mpr ⟨x.val, (hmem_comp x₀ x.val).mpr ⟨x.property, hx⟩, ha⟩⟩
           ⟨b, Finset.mem_biUnion.mpr
-            ⟨y.1, (hmem_comp x₀ y.1).mpr ⟨y.2, hx.trans w.reachable⟩, hb⟩⟩ := by
+            ⟨y.val, (hmem_comp x₀ y.val).mpr ⟨y.property, hx.trans w.reachable⟩, hb⟩⟩ := by
       intro x y w
       induction w with
       | nil =>
@@ -960,17 +960,17 @@ theorem clusterComps_props [Fintype V] [DecidableEq V] {H : SimpleGraph V} [Deci
           rw [mem_edgeBetween] at he
           rcases he.2 with ⟨hp, hq⟩ | ⟨hp, hq⟩
           · have hpU : p ∈ U :=
-              Finset.mem_biUnion.mpr ⟨x.1, (hmem_comp x₀ x.1).mpr ⟨x.2, hx⟩, hp⟩
+              Finset.mem_biUnion.mpr ⟨x.val, (hmem_comp x₀ x.val).mpr ⟨x.property, hx⟩, hp⟩
             have hqU : q ∈ U :=
-              Finset.mem_biUnion.mpr ⟨y.1, (hmem_comp x₀ y.1).mpr ⟨y.2, hy⟩, hq⟩
-            exact (hreach_in x.1 ((hmem_comp x₀ x.1).mpr ⟨x.2, hx⟩) ha hp).trans
+              Finset.mem_biUnion.mpr ⟨y.val, (hmem_comp x₀ y.val).mpr ⟨y.property, hy⟩, hq⟩
+            exact (hreach_in x.val ((hmem_comp x₀ x.val).mpr ⟨x.property, hx⟩) ha hp).trans
               ((Adj.reachable (show (H.induce (U : Set V)).Adj ⟨p, hpU⟩ ⟨q, hqU⟩ from
                 he.1)).trans (ih hy q hq b hb))
           · have hqU : q ∈ U :=
-              Finset.mem_biUnion.mpr ⟨x.1, (hmem_comp x₀ x.1).mpr ⟨x.2, hx⟩, hq⟩
+              Finset.mem_biUnion.mpr ⟨x.val, (hmem_comp x₀ x.val).mpr ⟨x.property, hx⟩, hq⟩
             have hpU : p ∈ U :=
-              Finset.mem_biUnion.mpr ⟨y.1, (hmem_comp x₀ y.1).mpr ⟨y.2, hy⟩, hp⟩
-            exact (hreach_in x.1 ((hmem_comp x₀ x.1).mpr ⟨x.2, hx⟩) ha hq).trans
+              Finset.mem_biUnion.mpr ⟨y.val, (hmem_comp x₀ y.val).mpr ⟨y.property, hy⟩, hp⟩
+            exact (hreach_in x.val ((hmem_comp x₀ x.val).mpr ⟨x.property, hx⟩) ha hq).trans
               ((Adj.reachable (show (H.induce (U : Set V)).Adj ⟨q, hqU⟩ ⟨p, hpU⟩ from
                 he.1.symm)).trans (ih hy p hp b hb))
     rw [connected_iff_exists_forall_reachable]

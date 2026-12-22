@@ -57,6 +57,12 @@ conjecture asserting that every homogeneous Riemannian manifold with harmonic cu
   and Physics, Vol. 177 (2022), 104521, Conjecture 1.
 - A. Besse, *Einstein Manifolds*, Ergebnisse der Mathematik und ihrer Grenzgebiete (3), Vol. 10,
   Springer-Verlag (1987), Chapter 16 (harmonic curvature and Codazzi Ricci tensors).
+
+## References
+
+* Ilyes Aberaouze, Mohamed Boucetta, *Left-invariant Codazzi tensors and harmonic curvature on
+  Lie groups endowed with a left invariant Lorentzian metric*, arXiv:2402.16381 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section

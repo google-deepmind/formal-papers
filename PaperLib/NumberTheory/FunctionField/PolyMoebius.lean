@@ -6,6 +6,7 @@ module
 
 public import PaperLib.NumberTheory.FunctionField.PolyDirichletL
 public import PaperLib.NumberTheory.FunctionField.PolyPrimeSums
+public import PaperLib.NumberTheory.FunctionField.PolynomialDirichlet.Moebius
 
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 
@@ -17,9 +18,11 @@ Arithmetic factorization and Möbius sieve tools over polynomial rings $\mathbb{
 1. **Square-times-squarefree factorization** (`Polynomial.sqPart`, `Polynomial.sqFreePart`):
    constructive decomposition `f = sqPart f ^ 2 * sqFreePart f` for monic polynomials over a field,
    with uniqueness and square/squarefree characterizations.
-2. **Polynomial Möbius function** (`Polynomial.monicPolyMoebius`): $(-1)^{\omega(f)}$ on monic
-   squarefree polynomials and $0$ otherwise, divisor cancellation, coprime multiplicativity, and
-   the squarefree indicator sieve.
+2. **Polynomial Möbius wrapper** (`Polynomial.monicPolyMoebius`): factored onto the canonical
+   `PaperLib.Polynomial.polyMoebius` from
+   `PaperLib.NumberTheory.FunctionField.PolynomialDirichlet.Moebius`, giving $(-1)^{\omega(f)}$ on
+   monic squarefree polynomials and $0$ otherwise, divisor cancellation, coprime multiplicativity,
+   and the squarefree indicator sieve.
 3. **Symmetric quadratic reciprocity** (`Polynomial.quadDirichletChar_eval_comm`):
    $\chi_A(B) = \chi_B(A)$ for monic $A, B \in \mathbb{F}_q[X]$ when
    $|\mathbb{F}_q| \equiv 1 \pmod{4}$.
@@ -34,10 +37,6 @@ public section
 open scoped BigOperators
 
 namespace Polynomial
-
-private lemma two_le_card_real (Fq : Type*) [Field Fq] [Finite Fq] :
-    (2 : ℝ) ≤ (Nat.card Fq : ℝ) := by
-  have hcard : 2 ≤ Nat.card Fq := Finite.one_lt_card; exact_mod_cast hcard
 
 private lemma associated_monicNormalize {F : Type*} [Field F] {f : F[X]} (hf : f ≠ 0) :
     (C f.leadingCoeff⁻¹ * f).Monic ∧ Associated f (C f.leadingCoeff⁻¹ * f) := by
@@ -233,27 +232,6 @@ theorem sqPart_eq_one_iff_squarefree {f : F[X]} (hf : f.Monic) :
   have hd := monic_sq_mul_squarefree_part hf; rw [h1, one_pow, one_mul] at hd
   exact hd ▸ squarefree_sqFreePart hf.ne_zero
 
-private lemma sq_dvd_iff_dvd_sqPart {M C : F[X]} (hM : M.Monic) (hC : C.Monic) :
-    C ^ 2 ∣ M ↔ C ∣ sqPart M := by
-  classical
-  refine ⟨fun hC2 ↦ ?_, fun hCsq ↦ (pow_dvd_pow_of_dvd hCsq 2).trans
-    ⟨sqFreePart M, (monic_sq_mul_squarefree_part hM).symm⟩⟩
-  have hfac := (dvd_iff_normalizedFactors_le_normalizedFactors (pow_ne_zero 2 hC.ne_zero)
-    hM.ne_zero).mp hC2
-  rw [normalizedFactors_pow] at hfac
-  have hM_fac : normalizedFactors M =
-      2 • normalizedFactors (sqPart M) + normalizedFactors (sqFreePart M) := by
-    conv_lhs => rw [← monic_sq_mul_squarefree_part hM]
-    rw [normalizedFactors_mul (pow_ne_zero 2 (sqPart_monic hM.ne_zero).ne_zero)
-      (sqFreePart_monic hM.ne_zero).ne_zero, normalizedFactors_pow]
-  have hn := (squarefree_iff_nodup_normalizedFactors (sqFreePart_monic hM.ne_zero).ne_zero).mp
-    (squarefree_sqFreePart hM.ne_zero)
-  refine (dvd_iff_normalizedFactors_le_normalizedFactors hC.ne_zero
-    (sqPart_monic hM.ne_zero).ne_zero).mpr (Multiset.le_iff_count.mpr fun P ↦ ?_)
-  have hle := Multiset.le_iff_count.mp hfac P
-  rw [hM_fac, Multiset.count_add, Multiset.count_nsmul, Multiset.count_nsmul] at hle
-  have := Multiset.nodup_iff_count_le_one.mp hn P; omega
-
 end SquareSquarefreeFactorization
 
 /-! ### 2. Polynomial Möbius Function and Divisor Sieve -/
@@ -263,16 +241,42 @@ section PolyMoebius
 open UniqueFactorizationMonoid
 variable {Fq : Type*} [Field Fq] [Finite Fq]
 
-/-- Polynomial Möbius function on `Fq[X]`: `(-1) ^ (monicIrredDivisors f).card` when `f` is monic
-and squarefree, and `0` otherwise. -/
-@[expose] noncomputable def monicPolyMoebius (f : Fq[X]) : ℂ := by
-  classical exact if f.Monic ∧ Squarefree f then (-1 : ℂ) ^ (monicIrredDivisors f).card else 0
+/-- Polynomial Möbius function on `Fq[X]`, factored onto `PaperLib.Polynomial.polyMoebius`:
+`(-1) ^ (monicIrredDivisors f).card` when `f` is monic and squarefree, and `0` otherwise. -/
+@[expose] noncomputable def monicPolyMoebius (f : Fq[X]) : ℂ :=
+  let _ := ‹Finite Fq›
+  by classical exact if f.Monic then (PaperLib.Polynomial.polyMoebius f : ℂ) else 0
+
+/-- On monic polynomials, `monicPolyMoebius` agrees with `PaperLib.Polynomial.polyMoebius`. -/
+theorem monicPolyMoebius_eq_polyMoebius {f : Fq[X]} (hf : f.Monic) :
+    monicPolyMoebius f = (PaperLib.Polynomial.polyMoebius f : ℂ) := by
+  classical unfold monicPolyMoebius; exact ite_eq_left hf
+
+private lemma card_monicIrredDivisors_eq_polyOmega {f : Fq[X]} (hf : f ≠ 0) :
+    (monicIrredDivisors f).card = PaperLib.Polynomial.polyOmega f := by
+  classical
+  have heq : monicIrredDivisors f = (normalizedFactors f).toFinset := by
+    ext P
+    rw [mem_monicIrredDivisors hf, Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hf]
+    exact ⟨fun ⟨hm, hi, hd⟩ ↦ ⟨hi, hm, hd⟩, fun ⟨hi, hm, hd⟩ ↦ ⟨hm, hi, hd⟩⟩
+  rw [heq, PaperLib.Polynomial.polyOmega_def, ite_eq_right hf]
 
 /-- Definitional unfolding of `monicPolyMoebius`. -/
 theorem monicPolyMoebius_def (f : Fq[X]) [Decidable (f.Monic ∧ Squarefree f)] :
     monicPolyMoebius f =
       if f.Monic ∧ Squarefree f then (-1 : ℂ) ^ (monicIrredDivisors f).card else 0 := by
-  classical unfold monicPolyMoebius; split_ifs <;> rfl
+  classical
+  by_cases hm : f.Monic
+  · rw [monicPolyMoebius_eq_polyMoebius hm]
+    by_cases hs : Squarefree f
+    · rw [ite_eq_left (⟨hm, hs⟩ : f.Monic ∧ Squarefree f),
+        PaperLib.Polynomial.polyMoebius_of_squarefree hm.ne_zero hs, Int.cast_pow, Int.cast_neg,
+        Int.cast_one, ← PaperLib.Polynomial.polyOmega_eq_polyBigOmega_of_squarefree hs,
+        card_monicIrredDivisors_eq_polyOmega hm.ne_zero]
+    · rw [ite_eq_right (fun h : f.Monic ∧ Squarefree f ↦ hs h.2),
+        PaperLib.Polynomial.polyMoebius_eq_zero_of_not_squarefree hs, Int.cast_zero]
+  · unfold monicPolyMoebius; dsimp only
+    rw [ite_eq_right hm, ite_eq_right (fun h : f.Monic ∧ Squarefree f ↦ hm h.1)]
 
 @[simp, grind =] theorem monicPolyMoebius_of_not_monic {f : Fq[X]} (hf : ¬ f.Monic) :
     monicPolyMoebius f = 0 := by classical simp [monicPolyMoebius_def, hf]
@@ -291,11 +295,14 @@ theorem monicPolyMoebius_of_monic_squarefree {f : Fq[X]} (hm : f.Monic) (hs : Sq
   exact hm.2.1.not_isUnit (isUnit_of_dvd_one hm.2.2)
 
 @[simp, grind =] theorem monicPolyMoebius_one : monicPolyMoebius (1 : Fq[X]) = 1 := by
-  rw [monicPolyMoebius_of_monic_squarefree monic_one squarefree_one]; simp
+  rw [monicPolyMoebius_eq_polyMoebius monic_one, PaperLib.Polynomial.polyMoebius_one, Int.cast_one]
 
 /-- `‖monicPolyMoebius f‖ ≤ 1` for every `f : Fq[X]`. -/
 theorem norm_monicPolyMoebius_le_one (f : Fq[X]) : ‖monicPolyMoebius f‖ ≤ 1 := by
-  classical rw [monicPolyMoebius_def]; split_ifs <;> simp
+  by_cases hf : f.Monic
+  · rw [monicPolyMoebius_eq_polyMoebius hf, Complex.norm_intCast]
+    exact_mod_cast PaperLib.Polynomial.abs_polyMoebius_le_one f
+  · rw [monicPolyMoebius_of_not_monic hf, norm_zero]; exact zero_le_one
 
 /-- `monicIrredDivisors P = {P}` for any monic irreducible `P`. -/
 @[simp, grind =] theorem monicIrredDivisors_irreducible {P : Fq[X]} (hPm : P.Monic)
@@ -307,95 +314,24 @@ theorem norm_monicPolyMoebius_le_one (f : Fq[X]) : ‖monicPolyMoebius f‖ ≤ 
 /-- `monicPolyMoebius P = -1` for any monic irreducible `P`. -/
 @[simp, grind =] theorem monicPolyMoebius_irreducible {P : Fq[X]} (hPm : P.Monic)
     (hPi : Irreducible P) : monicPolyMoebius P = -1 := by
-  rw [monicPolyMoebius_of_monic_squarefree hPm hPi.squarefree,
-    monicIrredDivisors_irreducible hPm hPi, Finset.card_singleton, pow_one]
+  rw [monicPolyMoebius_eq_polyMoebius hPm, PaperLib.Polynomial.polyMoebius_irreducible hPi,
+    Int.cast_neg, Int.cast_one]
 
 /-- Prime-power evaluation of `monicPolyMoebius`: `1` at `k = 0`, `-1` at `k = 1`, `0` at
 `k ≥ 2`. -/
 theorem monicPolyMoebius_prime_pow {P : Fq[X]} (hPm : P.Monic) (hPi : Irreducible P) (k : ℕ) :
     monicPolyMoebius (P ^ k) = if k = 0 then 1 else if k = 1 then -1 else 0 := by
-  rcases k with _ | _ | k
-  · simp
-  · simpa using monicPolyMoebius_irreducible hPm hPi
-  · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-    exact monicPolyMoebius_of_not_squarefree fun hsf ↦ hPi.not_isUnit (hsf P ⟨P ^ k, by ring⟩)
-
-private lemma monicIrredDivisors_mul_of_ne_zero [DecidableEq Fq] {f g : Fq[X]}
-    (hf : f ≠ 0) (hg : g ≠ 0) :
-    monicIrredDivisors (f * g) = monicIrredDivisors f ∪ monicIrredDivisors g := by
-  ext P; rw [Finset.mem_union, mem_monicIrredDivisors (mul_ne_zero hf hg),
-    mem_monicIrredDivisors hf, mem_monicIrredDivisors hg]
-  exact ⟨fun ⟨hPm, hPi, hPfg⟩ ↦ (hPi.prime.dvd_or_dvd hPfg).imp
-      (fun h ↦ ⟨hPm, hPi, h⟩) (fun h ↦ ⟨hPm, hPi, h⟩),
-    fun h ↦ h.elim (fun ⟨hPm, hPi, hPf⟩ ↦ ⟨hPm, hPi, dvd_mul_of_dvd_left hPf g⟩)
-      (fun ⟨hPm, hPi, hPg⟩ ↦ ⟨hPm, hPi, dvd_mul_of_dvd_right hPg f⟩)⟩
+  rw [monicPolyMoebius_eq_polyMoebius (hPm.pow k),
+    PaperLib.Polynomial.polyMoebius_prime_pow hPi k]
+  split_ifs <;> simp
 
 /-- Multiplicativity of `monicPolyMoebius` on monic coprime polynomials. -/
 theorem monicPolyMoebius_mul_of_isCoprime {f g : Fq[X]} (hf : f.Monic) (hg : g.Monic)
     (hcop : IsCoprime f g) :
     monicPolyMoebius (f * g) = monicPolyMoebius f * monicPolyMoebius g := by
-  classical
-  by_cases hsf : Squarefree f
-  · by_cases hsg : Squarefree g
-    · have hdisj : Disjoint (monicIrredDivisors f) (monicIrredDivisors g) := by
-        rw [Finset.disjoint_left]; intro P hPf hPg
-        have hf' := (mem_monicIrredDivisors hf.ne_zero).mp hPf
-        have hg' := (mem_monicIrredDivisors hg.ne_zero).mp hPg
-        exact hf'.2.1.not_isUnit (hcop.isUnit_of_dvd' hf'.2.2 hg'.2.2)
-      rw [monicPolyMoebius_of_monic_squarefree (hf.mul hg)
-          (squarefree_mul_iff.mpr ⟨hcop.isRelPrime, hsf, hsg⟩),
-        monicPolyMoebius_of_monic_squarefree hf hsf, monicPolyMoebius_of_monic_squarefree hg hsg,
-        monicIrredDivisors_mul_of_ne_zero hf.ne_zero hg.ne_zero,
-        Finset.card_union_of_disjoint hdisj, pow_add]
-    · rw [monicPolyMoebius_of_not_squarefree (fun h ↦ hsg h.of_mul_right),
-        monicPolyMoebius_of_not_squarefree hsg, mul_zero]
-  · rw [monicPolyMoebius_of_not_squarefree (fun h ↦ hsf h.of_mul_left),
-      monicPolyMoebius_of_not_squarefree hsf, zero_mul]
-
-private lemma sum_powerset_neg_one {α : Type*} [DecidableEq α] (T : Finset α) :
-    ∑ S ∈ T.powerset, (-1 : ℂ) ^ S.card = if T = ∅ then 1 else 0 := by
-  induction T using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.powerset_insert, Finset.sum_union, ih, ite_eq_right (Finset.insert_ne_empty a s)]
-    · have hbij : ∑ S ∈ s.powerset.image (insert a), (-1 : ℂ) ^ S.card =
-          -∑ S ∈ s.powerset, (-1 : ℂ) ^ S.card := by
-        rw [Finset.sum_image, ← Finset.sum_neg_distrib]
-        · exact Finset.sum_congr rfl fun S hS ↦ by
-            rw [Finset.card_insert_of_notMem (fun h ↦ ha (Finset.mem_powerset.mp hS h)), pow_succ']
-            ring
-        · intro S₁ h₁ S₂ h₂ heq
-          simpa [Finset.erase_insert (fun h ↦ ha (Finset.mem_powerset.mp h₁ h)),
-            Finset.erase_insert (fun h ↦ ha (Finset.mem_powerset.mp h₂ h))] using
-              congrArg (fun u ↦ u.erase a) heq
-      rw [hbij, ih]; split_ifs <;> ring
-    · rw [Finset.disjoint_left]; rintro S hS1 hS2; obtain ⟨U, _, rfl⟩ := Finset.mem_image.mp hS2
-      exact ha (Finset.mem_powerset.mp hS1 (Finset.mem_insert_self a U))
-
-private lemma card_monicIrredDivisors_prod_subset {T : Finset Fq[X]}
-    (hT : ∀ P ∈ T, P.Monic ∧ Irreducible P) : monicIrredDivisors (∏ P ∈ T, P) = T := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => simp
-  | @insert P s hPs ih =>
-    obtain ⟨hPm, hPi⟩ := hT P (Finset.mem_insert_self P s)
-    have hs_mon : (∏ Q ∈ s, Q).Monic :=
-      monic_prod_of_monic s _ fun Q hQ ↦ (hT Q (Finset.mem_insert_of_mem hQ)).1
-    rw [Finset.prod_insert hPs, monicIrredDivisors_mul_of_ne_zero hPm.ne_zero hs_mon.ne_zero,
-      monicIrredDivisors_irreducible hPm hPi,
-      ih (fun Q hQ ↦ hT Q (Finset.mem_insert_of_mem hQ)), Finset.singleton_union]
-
-private lemma monicIrredDivisors_eq_empty_iff {M : Fq[X]} (hM : M.Monic) :
-    monicIrredDivisors M = ∅ ↔ M = 1 := by
-  refine ⟨fun hempty ↦ ?_, by rintro rfl; exact monicIrredDivisors_one⟩
-  by_contra hne1
-  have hnu : ¬ IsUnit M :=
-    fun hu ↦ hne1 (eq_one_of_monic_natDegree_zero hM (natDegree_eq_zero_of_isUnit hu))
-  obtain ⟨P₀, hPi₀, hPM⟩ := WfDvdMonoid.exists_irreducible_factor hnu hM.ne_zero
-  obtain ⟨hPm, hPass⟩ := associated_monicNormalize hPi₀.ne_zero
-  have hPmem : C P₀.leadingCoeff⁻¹ * P₀ ∈ monicIrredDivisors M :=
-    (mem_monicIrredDivisors hM.ne_zero).mpr ⟨hPm, hPass.irreducible hPi₀, hPass.symm.dvd.trans hPM⟩
-  rw [hempty] at hPmem; exact Finset.notMem_empty _ hPmem
+  rw [monicPolyMoebius_eq_polyMoebius (hf.mul hg), monicPolyMoebius_eq_polyMoebius hf,
+    monicPolyMoebius_eq_polyMoebius hg, PaperLib.Polynomial.polyMoebius_mul_of_isCoprime hcop,
+    Int.cast_mul]
 
 /-- The product of any subset of `monicIrredDivisors M` divides `M`. -/
 theorem prod_dvd_of_subset_monicIrredDivisors {M : Fq[X]} (hM : M ≠ 0)
@@ -417,54 +353,17 @@ theorem prod_dvd_of_subset_monicIrredDivisors {M : Fq[X]} (hM : M ≠ 0)
 `∑ C ∈ monicDivisors M, monicPolyMoebius C = if M = 1 then 1 else 0`. -/
 theorem sum_monicDivisors_monicPolyMoebius {M : Fq[X]} (hM : M.Monic) [Decidable (M = 1)] :
     ∑ C ∈ monicDivisors M, monicPolyMoebius C = if M = 1 then 1 else 0 := by
-  classical
-  have hdec : ‹Decidable (M = 1)› = Classical.propDecidable (M = 1) := Subsingleton.elim _ _
-  subst hdec
-  rw [← Finset.sum_filter_add_sum_filter_not (monicDivisors M) Squarefree,
-    Finset.sum_eq_zero (fun C hC ↦ monicPolyMoebius_of_not_squarefree (Finset.mem_filter.mp hC).2),
-    add_zero]
-  let T := monicIrredDivisors M
-  have hT_prop : ∀ P ∈ T, P.Monic ∧ Irreducible P := fun P hP ↦
-    let h := (mem_monicIrredDivisors hM.ne_zero).mp hP; ⟨h.1, h.2.1⟩
-  have hbij : ∑ C ∈ (monicDivisors M).filter Squarefree, monicPolyMoebius C =
-      ∑ S ∈ T.powerset, (-1 : ℂ) ^ S.card := by
-    refine (Finset.sum_bij (fun S _ ↦ ∏ P ∈ S, P) ?_ ?_ ?_ ?_).symm
-    · intro S hS; have hST := Finset.mem_powerset.mp hS
-      exact Finset.mem_filter.mpr ⟨(mem_monicDivisors_of_ne_zero hM.ne_zero).mpr
-        ⟨monic_prod_of_monic S _ fun P hP ↦ (hT_prop P (hST hP)).1,
-          prod_dvd_of_subset_monicIrredDivisors hM.ne_zero hST⟩,
-        squarefree_prod_monic_irreducibles_ens S fun P hP ↦ hT_prop P (hST hP)⟩
-    · intro S₁ h₁ S₂ h₂ heq
-      rw [← card_monicIrredDivisors_prod_subset
-          (fun P hP ↦ hT_prop P (Finset.mem_powerset.mp h₁ hP)),
-        ← card_monicIrredDivisors_prod_subset
-          (fun P hP ↦ hT_prop P (Finset.mem_powerset.mp h₂ hP)), heq]
-    · intro C hC; obtain ⟨hC_div, hCs⟩ := Finset.mem_filter.mp hC
-      obtain ⟨hCm, hCM⟩ := (mem_monicDivisors_of_ne_zero hM.ne_zero).mp hC_div
-      let S := monicIrredDivisors C; let F := normalizedFactors C
-      have hST : S ⊆ T := fun P hP ↦ by
-        obtain ⟨hPm, hPi, hPC⟩ := (mem_monicIrredDivisors hCm.ne_zero).mp hP
-        exact (mem_monicIrredDivisors hM.ne_zero).mpr ⟨hPm, hPi, hPC.trans hCM⟩
-      have hnodup := (squarefree_iff_nodup_normalizedFactors hCm.ne_zero).mp hCs
-      have hFS : F.toFinset = S := by
-        ext P; rw [Multiset.mem_toFinset, mem_monicIrredDivisors hCm.ne_zero]
-        exact ⟨fun hP ↦ ⟨monic_of_mem_normalizedFactors hP, irreducible_of_normalized_factor P hP,
-          dvd_of_mem_normalizedFactors hP⟩, fun ⟨hPm, hPi, hPC⟩ ↦
-          (mem_normalizedFactors_iff' hCm.ne_zero).mpr ⟨hPi, hPm.normalize_eq_self, hPC⟩⟩
-      refine ⟨S, Finset.mem_powerset.mpr hST, ?_⟩
-      rw [← hFS]; refine eq_of_monic_of_associated (monic_prod_of_monic _ _ fun P hP ↦
-        monic_of_mem_normalizedFactors (Multiset.mem_toFinset.mp hP)) hCm ?_
-      change Associated (F.toFinset.val.map fun x ↦ x).prod C
-      rw [Multiset.map_id', show F.toFinset.val = F from hnodup.dedup]
-      exact prod_normalizedFactors hCm.ne_zero
-    · intro S hS; have hST := Finset.mem_powerset.mp hS
-      rw [monicPolyMoebius_of_monic_squarefree
-          (monic_prod_of_monic S _ fun P hP ↦ (hT_prop P (hST hP)).1)
-          (squarefree_prod_monic_irreducibles_ens S fun P hP ↦ hT_prop P (hST hP)),
-        card_monicIrredDivisors_prod_subset fun P hP ↦ hT_prop P (hST hP)]
-  rw [hbij, sum_powerset_neg_one T]
-  have hT_emp : T = ∅ ↔ M = 1 := monicIrredDivisors_eq_empty_iff hM
-  by_cases hM1 : M = 1 <;> simp [hT_emp, hM1]
+  have hsum : ∑ C ∈ monicDivisors M, monicPolyMoebius C =
+      ((∑ C ∈ monicDivisors M, PaperLib.Polynomial.polyMoebius C : ℤ) : ℂ) := by
+    rw [Int.cast_sum]
+    refine Finset.sum_congr rfl fun C hC ↦ ?_
+    exact monicPolyMoebius_eq_polyMoebius ((mem_monicDivisors_of_ne_zero hM.ne_zero).mp hC).1
+  rw [hsum, PaperLib.Polynomial.sum_monicDivisors_polyMoebius hM.ne_zero]
+  have hdeg : M.natDegree = 0 ↔ M = 1 :=
+    ⟨eq_one_of_monic_natDegree_zero hM, by rintro rfl; simp⟩
+  by_cases hM1 : M = 1
+  · simp [hM1]
+  · simp [hM1, mt hdeg.mp hM1]
 
 /-- **Squarefree indicator via `monicPolyMoebius`**: for every monic `M : Fq[X]`,
 `∑ C ∈ (monicDivisors M).filter (fun C ↦ C ^ 2 ∣ M), monicPolyMoebius C` equals `1` if
@@ -473,23 +372,15 @@ theorem sum_monicDivisors_sq_dvd_monicPolyMoebius {M : Fq[X]} (hM : M.Monic)
     [DecidablePred (fun C : Fq[X] ↦ C ^ 2 ∣ M)] [Decidable (Squarefree M)] :
     ∑ C ∈ (monicDivisors M).filter (fun C ↦ C ^ 2 ∣ M), monicPolyMoebius C =
       if Squarefree M then 1 else 0 := by
-  classical
-  have h1 : ‹DecidablePred (fun C : Fq[X] ↦ C ^ 2 ∣ M)› =
-      fun C ↦ Classical.propDecidable (C ^ 2 ∣ M) := Subsingleton.elim _ _
-  have h2 : ‹Decidable (Squarefree M)› = Classical.propDecidable (Squarefree M) :=
-    Subsingleton.elim _ _
-  subst h1; subst h2
-  have hfilt : (monicDivisors M).filter (fun C ↦ C ^ 2 ∣ M) = monicDivisors (sqPart M) := by
-    ext C; rw [Finset.mem_filter, mem_monicDivisors_of_ne_zero hM.ne_zero,
-      mem_monicDivisors_of_ne_zero (sqPart_monic hM.ne_zero).ne_zero]
-    exact ⟨fun ⟨⟨hCm, _⟩, hC2⟩ ↦ ⟨hCm, (sq_dvd_iff_dvd_sqPart hM hCm).mp hC2⟩,
-      fun ⟨hCm, hCsq⟩ ↦ let hC2 := (sq_dvd_iff_dvd_sqPart hM hCm).mpr hCsq
-        ⟨⟨hCm, (dvd_pow_self C two_ne_zero).trans hC2⟩, hC2⟩⟩
-  rw [hfilt, sum_monicDivisors_monicPolyMoebius (sqPart_monic hM.ne_zero)]
-  have heq := sqPart_eq_one_iff_squarefree hM
-  by_cases hsf : Squarefree M
-  · simp [hsf, heq.mpr hsf]
-  · simp [hsf, mt heq.mp hsf]
+  have hsum : ∑ C ∈ (monicDivisors M).filter (fun C ↦ C ^ 2 ∣ M), monicPolyMoebius C =
+      ((∑ C ∈ (monicDivisors M).filter (fun C ↦ C ^ 2 ∣ M),
+        PaperLib.Polynomial.polyMoebius C : ℤ) : ℂ) := by
+    rw [Int.cast_sum]
+    refine Finset.sum_congr rfl fun C hC ↦ ?_
+    exact monicPolyMoebius_eq_polyMoebius
+      ((mem_monicDivisors_of_ne_zero hM.ne_zero).mp (Finset.mem_filter.mp hC).1).1
+  rw [hsum, PaperLib.Polynomial.sum_monicDivisors_sq_dvd_polyMoebius hM.ne_zero]
+  split_ifs <;> simp
 
 end PolyMoebius
 

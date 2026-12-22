@@ -80,12 +80,12 @@ theorem isOfFinOrder_of_mem_finitary {σ : Perm α} (hσ : σ ∈ finitary α) :
   set S : _root_.Set α := {x : α | σ x ≠ x}
   let _ : Fintype S := hfin.fintype
   let σS : Perm S :=
-    { toFun := fun x ↦ ⟨σ x.1, fun h ↦ x.2 (σ.injective h)⟩
-      invFun := fun x ↦ ⟨σ⁻¹ x.1, fun h ↦ x.2 (by have h' := congrArg σ h; simpa using h')⟩
-      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.1) }
+    { toFun := fun x ↦ ⟨σ x.val, fun h ↦ x.property (σ.injective h)⟩
+      invFun := fun x ↦ ⟨σ⁻¹ x.val, fun h ↦ x.property (by have h' := congrArg σ h; simpa using h')⟩
+      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (σ.apply_symm_apply x.val) }
   obtain ⟨d, hd_pos, hd_eq⟩ := isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite σS)
-  have hpowS : ∀ (k : ℕ) (x : S), (σ ^ k) x.1 = ((σS ^ k) x).1 := fun k ↦ by
+  have hpowS : ∀ (k : ℕ) (x : S), (σ ^ k) x.val = ((σS ^ k) x).val := fun k ↦ by
     induction k with
     | zero => intro _; rfl
     | succ k ih => intro x; rw [pow_succ', Perm.mul_apply, ih, pow_succ', Perm.mul_apply]; rfl
@@ -100,7 +100,7 @@ theorem isOfFinOrder_of_mem_finitary {σ : Perm α} (hσ : σ ∈ finitary α) :
 
 /-- Every element of the subgroup `Equiv.Perm.finitary α` has finite order. -/
 theorem isOfFinOrder_finitary (σ : finitary α) : IsOfFinOrder σ :=
-  Submonoid.isOfFinOrder_coe.mp (isOfFinOrder_of_mem_finitary σ.2)
+  Submonoid.isOfFinOrder_coe.mp (isOfFinOrder_of_mem_finitary σ.property)
 
 /-- On any infinite type `α`, `Equiv.Perm.finitary α` is not finitely generated. -/
 theorem not_fg_finitary [Infinite α] : ¬ Group.FG (finitary α) := by
@@ -108,7 +108,8 @@ theorem not_fg_finitary [Infinite α] : ¬ Group.FG (finitary α) := by
   rcases Group.fg_iff.mp hfg with ⟨S, hS_gen, hS_fin⟩
   let U : _root_.Set α := ⋃ g ∈ S, {x : α | (g : Perm α) x ≠ x}
   have hU_fin : U.Finite := hS_fin.biUnion fun g _ ↦
-    (mem_finitary.mp g.2).subset fun x hx ↦ by simpa [MulAction.mem_fixedBy, smul_def] using hx
+    (mem_finitary.mp g.property).subset fun x hx ↦ by simpa [MulAction.mem_fixedBy,
+      smul_def] using hx
   let H : Subgroup (finitary α) :=
     { carrier := {g : finitary α | {x : α | (g : Perm α) x ≠ x} ⊆ U}
       one_mem' := by simp
@@ -307,17 +308,17 @@ namespace HoughtonGroup
 
 /-- The unique ray-shift vector $t(\sigma) \in \mathbb{Z}^n$ of $\sigma \in \mathcal{G}_n$. -/
 noncomputable def shift {n : ℕ} (σ : HoughtonGroup n) : Fin n → ℤ :=
-  (mem_houghtonGroup_iff.mp σ.2).choose
+  (mem_houghtonGroup_iff.mp σ.property).choose
 
 /-- Definitional characterization of `HoughtonGroup.shift`. -/
 theorem shift_def {n : ℕ} (σ : HoughtonGroup n) :
-    shift σ = (mem_houghtonGroup_iff.mp σ.2).choose := by rfl
+    shift σ = (mem_houghtonGroup_iff.mp σ.property).choose := by rfl
 
 /-- Every element `σ : HoughtonGroup n` is an eventual ray shift with shift vector `shift σ`. -/
 @[simp]
 theorem isEventuallyRayShift_shift {n : ℕ} (σ : HoughtonGroup n) :
     (σ : Equiv.Perm (HoughtonRaySet n)).IsEventuallyRayShift (shift σ) :=
-  (mem_houghtonGroup_iff.mp σ.2).choose_spec
+  (mem_houghtonGroup_iff.mp σ.property).choose_spec
 
 /-- `shift σ = t` holds if and only if `σ` is an eventual ray shift with vector `t`. -/
 theorem shift_eq_iff {n : ℕ} {σ : HoughtonGroup n} {t : Fin n → ℤ} :
@@ -509,7 +510,7 @@ theorem houghtonGroup_one_eq_finitary :
 
 /-- Every element of `HoughtonGroup 1` has finite order. -/
 theorem isOfFinOrder_houghtonGroup_one (σ : HoughtonGroup 1) : IsOfFinOrder σ :=
-  isOfFinOrder_of_mem_finitary (by rw [← houghtonGroup_one_eq_finitary]; exact σ.2)
+  isOfFinOrder_of_mem_finitary (by rw [← houghtonGroup_one_eq_finitary]; exact σ.property)
 
 /-- For `[NeZero n]`, `HoughtonRaySet n` is infinite. -/
 instance instInfiniteRaySet (n : ℕ) [NeZero n] : Infinite (HoughtonRaySet n) := by
@@ -541,8 +542,8 @@ instance instInfinite (n : ℕ) [NeZero n] : Infinite (HoughtonGroup n) := by
 
 /-- Parity-swapping involution on ray `0` of `HoughtonRaySet n`, fixing all other rays pointwise. -/
 private def rayZeroParitySwap (n : ℕ) : Equiv.Perm (HoughtonRaySet n) where
-  toFun x := if x.1.1 = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x
-  invFun x := if x.1.1 = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x
+  toFun x := if x.1.val = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x
+  invFun x := if x.1.val = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x
   left_inv x := by
     rcases x with ⟨i, m⟩; dsimp only; split_ifs <;> first | rfl | (ext <;> [rfl; omega])
   right_inv x := by
@@ -551,7 +552,7 @@ private def rayZeroParitySwap (n : ℕ) : Equiv.Perm (HoughtonRaySet n) where
 /-- Definitional formula for `HoughtonGroup.rayZeroParitySwap`. -/
 private theorem rayZeroParitySwap_def (n : ℕ) (x : HoughtonRaySet n) :
     rayZeroParitySwap n x =
-      if x.1.1 = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x := by rfl
+      if x.1.val = 0 then (x.1, if x.2 % 2 = 0 then x.2 + 1 else x.2 - 1) else x := by rfl
 
 /-- For `[NeZero n]`, `rayZeroParitySwap n` does not belong to `HoughtonGroup n`. -/
 private theorem rayZeroParitySwap_notMem (n : ℕ) [NeZero n] :
@@ -576,59 +577,60 @@ theorem houghtonGroup_lt_top (n : ℕ) [NeZero n] : HoughtonGroup n < ⊤ :=
 theorem pos_of_fin_pred {n : ℕ} (r : Fin (n - 1)) : 0 < n := by have := r.isLt; omega
 
 /-- Existence of `r : Fin (n - 1)` implies `r.1 + 1 < n`. -/
-theorem succ_lt_of_fin_pred {n : ℕ} (r : Fin (n - 1)) : r.1 + 1 < n := by have := r.isLt; omega
+theorem succ_lt_of_fin_pred {n : ℕ} (r : Fin (n - 1)) : r.val + 1 < n := by have := r.isLt; omega
 
 /-- Underlying permutation of the $r$-th standard ray-translation generator $g_{r+1}$
 (`r : Fin (n - 1)`), translating ray `0` downward into `(r + 1, 0)`, translating ray `r + 1`
 upward, and fixing all other rays pointwise. -/
 def genPerm {n : ℕ} (r : Fin (n - 1)) : Equiv.Perm (HoughtonRaySet n) where
   toFun x :=
-    if x.1.1 = 0 then
-      if x.2 = 0 then (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0) else (⟨0, pos_of_fin_pred r⟩, x.2 - 1)
-    else if x.1.1 = r.1 + 1 then (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, x.2 + 1) else x
+    if x.1.val = 0 then
+      if x.2 = 0 then (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0) else (⟨0, pos_of_fin_pred r⟩, x.2 - 1)
+    else if x.1.val = r.val + 1 then (⟨r.val + 1, succ_lt_of_fin_pred r⟩, x.2 + 1) else x
   invFun x :=
-    if x.1.1 = 0 then (⟨0, pos_of_fin_pred r⟩, x.2 + 1)
-    else if x.1.1 = r.1 + 1 then
-      if x.2 = 0 then (⟨0, pos_of_fin_pred r⟩, 0) else (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, x.2 - 1)
+    if x.1.val = 0 then (⟨0, pos_of_fin_pred r⟩, x.2 + 1)
+    else if x.1.val = r.val + 1 then
+      if x.2 = 0 then (⟨0, pos_of_fin_pred r⟩, 0) else (⟨r.val + 1, succ_lt_of_fin_pred r⟩, x.2 - 1)
     else x
   left_inv x := by
     rcases x with ⟨⟨j, hj⟩, m⟩
     by_cases h0 : j = 0
     · subst h0; cases m <;> simp
-    · by_cases hr : j = r.1 + 1
+    · by_cases hr : j = r.val + 1
       · subst hr; simp
       · simp [h0, hr]
   right_inv x := by
     rcases x with ⟨⟨j, hj⟩, m⟩
     by_cases h0 : j = 0
     · subst h0; simp
-    · by_cases hr : j = r.1 + 1
+    · by_cases hr : j = r.val + 1
       · subst hr; cases m <;> simp
       · simp [h0, hr]
 
 /-- Definitional evaluation formula for `HoughtonGroup.genPerm`. -/
 theorem genPerm_def {n : ℕ} (r : Fin (n - 1)) (x : HoughtonRaySet n) :
     genPerm r x =
-      if x.1.1 = 0 then
-        if x.2 = 0 then (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0)
+      if x.1.val = 0 then
+        if x.2 = 0 then (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0)
         else (⟨0, pos_of_fin_pred r⟩, x.2 - 1)
-      else if x.1.1 = r.1 + 1 then (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, x.2 + 1) else x := by rfl
+      else if x.1.val = r.val + 1 then (⟨r.val + 1, succ_lt_of_fin_pred r⟩, x.2 + 1) else x := by
+        rfl
 
 @[simp, grind =]
 theorem genPerm_zero_zero {n : ℕ} (r : Fin (n - 1)) (h0 : 0 < n) :
-    genPerm r (⟨0, h0⟩, 0) = (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
+    genPerm r (⟨0, h0⟩, 0) = (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
 
 @[simp, grind =]
 theorem genPerm_zero_succ {n : ℕ} (r : Fin (n - 1)) (h0 : 0 < n) (m : ℕ) :
     genPerm r (⟨0, h0⟩, m + 1) = (⟨0, h0⟩, m) := by rfl
 
 @[simp, grind =]
-theorem genPerm_ray {n : ℕ} (r : Fin (n - 1)) (hr : r.1 + 1 < n) (m : ℕ) :
-    genPerm r (⟨r.1 + 1, hr⟩, m) = (⟨r.1 + 1, hr⟩, m + 1) := by
+theorem genPerm_ray {n : ℕ} (r : Fin (n - 1)) (hr : r.val + 1 < n) (m : ℕ) :
+    genPerm r (⟨r.val + 1, hr⟩, m) = (⟨r.val + 1, hr⟩, m + 1) := by
   rw [genPerm_def]; dsimp; split_ifs <;> first | omega | rfl
 
-theorem genPerm_of_ne {n : ℕ} (r : Fin (n - 1)) {j : Fin n} (hj0 : j.1 ≠ 0)
-    (hjr : j.1 ≠ r.1 + 1) (m : ℕ) : genPerm r (j, m) = (j, m) := by
+theorem genPerm_of_ne {n : ℕ} (r : Fin (n - 1)) {j : Fin n} (hj0 : j.val ≠ 0)
+    (hjr : j.val ≠ r.val + 1) (m : ℕ) : genPerm r (j, m) = (j, m) := by
   rw [genPerm_def]; dsimp only; split_ifs <;> first | contradiction | rfl
 
 @[simp, grind =]
@@ -636,25 +638,25 @@ theorem genPerm_inv_zero {n : ℕ} (r : Fin (n - 1)) (h0 : 0 < n) (m : ℕ) :
     (genPerm r)⁻¹ (⟨0, h0⟩, m) = (⟨0, h0⟩, m + 1) := by rfl
 
 @[simp, grind =]
-theorem genPerm_inv_ray_zero {n : ℕ} (r : Fin (n - 1)) (hr : r.1 + 1 < n) :
-    (genPerm r)⁻¹ (⟨r.1 + 1, hr⟩, 0) = (⟨0, pos_of_fin_pred r⟩, 0) := by
-  change (genPerm r).symm (⟨r.1 + 1, hr⟩, 0) = _
+theorem genPerm_inv_ray_zero {n : ℕ} (r : Fin (n - 1)) (hr : r.val + 1 < n) :
+    (genPerm r)⁻¹ (⟨r.val + 1, hr⟩, 0) = (⟨0, pos_of_fin_pred r⟩, 0) := by
+  change (genPerm r).symm (⟨r.val + 1, hr⟩, 0) = _
   dsimp [genPerm]; split_ifs <;> first | omega | rfl
 
 @[simp, grind =]
-theorem genPerm_inv_ray_succ {n : ℕ} (r : Fin (n - 1)) (hr : r.1 + 1 < n) (m : ℕ) :
-    (genPerm r)⁻¹ (⟨r.1 + 1, hr⟩, m + 1) = (⟨r.1 + 1, hr⟩, m) := by
-  change (genPerm r).symm (⟨r.1 + 1, hr⟩, m + 1) = _
+theorem genPerm_inv_ray_succ {n : ℕ} (r : Fin (n - 1)) (hr : r.val + 1 < n) (m : ℕ) :
+    (genPerm r)⁻¹ (⟨r.val + 1, hr⟩, m + 1) = (⟨r.val + 1, hr⟩, m) := by
+  change (genPerm r).symm (⟨r.val + 1, hr⟩, m + 1) = _
   dsimp [genPerm]; split_ifs <;> first | omega | rfl
 
-theorem genPerm_inv_of_ne {n : ℕ} (r : Fin (n - 1)) {j : Fin n} (hj0 : j.1 ≠ 0)
-    (hjr : j.1 ≠ r.1 + 1) (m : ℕ) : (genPerm r)⁻¹ (j, m) = (j, m) := by
+theorem genPerm_inv_of_ne {n : ℕ} (r : Fin (n - 1)) {j : Fin n} (hj0 : j.val ≠ 0)
+    (hjr : j.val ≠ r.val + 1) (m : ℕ) : (genPerm r)⁻¹ (j, m) = (j, m) := by
   change (genPerm r).symm (j, m) = (j, m)
   dsimp [genPerm]; split_ifs <;> first | contradiction | rfl
 
 private theorem isEventuallyRayShift_genPerm {n : ℕ} (r : Fin (n - 1)) :
     (genPerm r).IsEventuallyRayShift
-      (fun i : Fin n ↦ if i.1 = 0 then -1 else if i.1 = r.1 + 1 then 1 else 0) := by
+      (fun i : Fin n ↦ if i.val = 0 then -1 else if i.val = r.val + 1 then 1 else 0) := by
   rw [Equiv.Perm.isEventuallyRayShift_iff_exists_nat_bound]
   refine ⟨1, fun ⟨j, hj⟩ m hm ↦ ?_⟩
   rw [genPerm_def]; dsimp only
@@ -679,30 +681,30 @@ theorem coe_gen {n : ℕ} (r : Fin (n - 1)) :
 
 @[simp, grind =]
 theorem shift_gen {n : ℕ} (r : Fin (n - 1)) (i : Fin n) :
-    shift (gen r) i = if i.1 = 0 then -1 else if i.1 = r.1 + 1 then 1 else 0 :=
+    shift (gen r) i = if i.val = 0 then -1 else if i.val = r.val + 1 then 1 else 0 :=
   congrFun (shift_eq_iff.mpr (isEventuallyRayShift_genPerm r) : shift (gen r) = _) i
 
 /-- `HoughtonGroup.gen` is injective in the ray index `r : Fin (n - 1)`. -/
 theorem gen_injective {n : ℕ} : Function.Injective (gen (n := n)) := by
   intro r₁ r₂ h
-  have hs := congrFun (congrArg shift h) ⟨r₁.1 + 1, succ_lt_of_fin_pred r₁⟩
+  have hs := congrFun (congrArg shift h) ⟨r₁.val + 1, succ_lt_of_fin_pred r₁⟩
   simp only [shift_gen, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] at hs
   split_ifs at hs with h12 <;> [exact Fin.ext (by omega); omega]
 
 /-- Transposition in `HoughtonGroup n` interchanging `(0, 0)` and `(r + 1, 0)`. -/
 def betaRay {n : ℕ} (r : Fin (n - 1)) : HoughtonGroup n :=
-  ⟨Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0),
+  ⟨Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0),
     finitary_le_houghtonGroup n (Equiv.Perm.mem_finitary.mpr finite_compl_fixedBy_swap)⟩
 
 /-- Definitional coercion formula for `HoughtonGroup.betaRay`. -/
 theorem betaRay_def {n : ℕ} (r : Fin (n - 1)) :
     (betaRay r : Equiv.Perm (HoughtonRaySet n)) =
-      Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
+      Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
 
 @[simp, grind =]
 theorem coe_betaRay {n : ℕ} (r : Fin (n - 1)) :
     ((betaRay r : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) =
-      Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
+      Equiv.swap (⟨0, pos_of_fin_pred r⟩, 0) (⟨r.val + 1, succ_lt_of_fin_pred r⟩, 0) := by rfl
 
 @[simp, grind =]
 theorem shift_betaRay {n : ℕ} (r : Fin (n - 1)) : shift (betaRay r) = 0 :=
@@ -774,35 +776,35 @@ private theorem shift_prod_finRange_eq {n : ℕ} (hn : 2 ≤ n)
     (f : Fin (n - 1) → HoughtonGroup n) (hf : ∀ r, shift (f r) = shift (gen r))
     {v : Fin n → ℤ} (hv : ∑ i : Fin n, v i = 0) :
     shift (((List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-      f r ^ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩).prod) = v := by
+      f r ^ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩).prod) = v := by
   set σ₀ : HoughtonGroup n :=
     ((List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-      f r ^ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩).prod
-  have htail : ∀ i : Fin n, i.1 ≠ 0 → shift σ₀ i = v i := by
+      f r ^ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩).prod
+  have htail : ∀ i : Fin n, i.val ≠ 0 → shift σ₀ i = v i := by
     intro i hi0
     have hmap : shift σ₀ =
-        ∑ r : Fin (n - 1), v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩ • shift (gen r) := by
+        ∑ r : Fin (n - 1), v ⟨r.val + 1, succ_lt_of_fin_pred r⟩ • shift (gen r) := by
       rw [shift_list_prod, List.map_map, Fin.sum_univ_def]; congr 1
       exact List.map_congr_left fun r _ ↦ by simp [Function.comp_apply, hf r]
     have hsum : shift σ₀ i =
-        ∑ r : Fin (n - 1), (v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩ • shift (gen r)) i := by
+        ∑ r : Fin (n - 1), (v ⟨r.val + 1, succ_lt_of_fin_pred r⟩ • shift (gen r)) i := by
       rw [hmap]
       exact map_sum (Pi.evalAddMonoidHom (fun _ : Fin n ↦ ℤ) i)
-        (fun r : Fin (n - 1) ↦ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩ • shift (gen r)) Finset.univ
+        (fun r : Fin (n - 1) ↦ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩ • shift (gen r)) Finset.univ
     rw [hsum]
     have hi_lt := i.isLt
-    let r₀ : Fin (n - 1) := ⟨i.1 - 1, by omega⟩
+    let r₀ : Fin (n - 1) := ⟨i.val - 1, by omega⟩
     rw [Finset.sum_eq_single r₀]
-    · have hr₀ : i.1 = r₀.1 + 1 := by dsimp only [r₀]; omega
-      have hfin : (⟨r₀.1 + 1, succ_lt_of_fin_pred r₀⟩ : Fin n) = i := Fin.ext hr₀.symm
+    · have hr₀ : i.val = r₀.val + 1 := by dsimp only [r₀]; omega
+      have hfin : (⟨r₀.val + 1, succ_lt_of_fin_pred r₀⟩ : Fin n) = i := Fin.ext hr₀.symm
       simp only [Pi.smul_apply, shift_gen, hr₀, Nat.add_eq_zero_iff, one_ne_zero, and_false,
         ↓reduceIte, hfin, smul_eq_mul, mul_one]
     · intro r _ hne
-      have hne' : i.1 ≠ r.1 + 1 := fun heq ↦ hne (Fin.ext (by dsimp only [r₀]; omega))
+      have hne' : i.val ≠ r.val + 1 := fun heq ↦ hne (Fin.ext (by dsimp only [r₀]; omega))
       simp only [Pi.smul_apply, shift_gen, hi0, hne', ↓reduceIte, smul_zero]
     · intro hr₀; exact absurd (Finset.mem_univ r₀) hr₀
   funext i
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · let i₀ : Fin n := ⟨0, by omega⟩
     rw [show i = i₀ from Fin.ext hi0]
     have h1 := Finset.add_sum_erase Finset.univ (shift σ₀) (Finset.mem_univ i₀)
@@ -820,14 +822,14 @@ theorem exists_shift_eq_of_sum_eq_zero {n : ℕ} {v : Fin n → ℤ} (hv : ∑ i
     ∃ σ : HoughtonGroup n, shift σ = v := by
   by_cases hn : 2 ≤ n
   · exact ⟨((List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-        gen r ^ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩).prod,
+        gen r ^ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩).prod,
       shift_prod_finRange_eq hn gen (fun _ ↦ rfl) hv⟩
   · refine ⟨1, ?_⟩
     rw [shift_one]; funext i; have hi := i.isLt; have hn1 : n = 1 := by omega
     subst hn1; rw [Fin.sum_univ_one] at hv; rwa [Pi.zero_apply, Subsingleton.elim i 0, eq_comm]
 
 private def rayLineEmb {n : ℕ} (r : Fin (n - 1)) (k : ℤ) : HoughtonRaySet n :=
-  if 0 ≤ k then (⟨r.1 + 1, succ_lt_of_fin_pred r⟩, k.toNat)
+  if 0 ≤ k then (⟨r.val + 1, succ_lt_of_fin_pred r⟩, k.toNat)
   else (⟨0, pos_of_fin_pred r⟩, (-k - 1).toNat)
 
 private theorem genPerm_rayLineEmb {n : ℕ} (r : Fin (n - 1)) (k : ℤ) :
@@ -858,7 +860,7 @@ private theorem genPerm_zpow_rayLineEmb {n : ℕ} (r : Fin (n - 1)) (d k : ℤ) 
     rw [mul_inv_cancel, Equiv.Perm.one_apply, genPerm_rayLineEmb]; congr 1; omega
 
 private theorem genPerm_zpow_of_ne {n : ℕ} (r : Fin (n - 1)) (d : ℤ) {j : Fin n}
-    (hj0 : j.1 ≠ 0) (hjr : j.1 ≠ r.1 + 1) (m : ℕ) : ((genPerm r) ^ d) (j, m) = (j, m) := by
+    (hj0 : j.val ≠ 0) (hjr : j.val ≠ r.val + 1) (m : ℕ) : ((genPerm r) ^ d) (j, m) = (j, m) := by
   induction d using Int.induction_on with
   | zero => simp
   | succ k ih => rw [zpow_add_one, Equiv.Perm.mul_apply, genPerm_of_ne r hj0 hjr, ih]
@@ -875,15 +877,15 @@ theorem commutator_gen_zero_one {n : ℕ} (hn : 3 ≤ n) :
       Equiv.swap (⟨1, by omega⟩, 0) (⟨2, by omega⟩, 0) := by
   refine Equiv.ext fun ⟨j, m⟩ ↦ ?_
   simp only [Subgroup.coe_mul, InvMemClass.coe_inv, coe_gen, Equiv.Perm.mul_apply]
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0]
     have hne1 : ((⟨0, by omega⟩ : Fin n), m) ≠ (⟨1, by omega⟩, 0) := fun h ↦ by
-      have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.1) h; simp at hv
+      have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.val) h; simp at hv
     have hne2 : ((⟨0, by omega⟩ : Fin n), m) ≠ (⟨2, by omega⟩, 0) := fun h ↦ by
-      have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.1) h; simp at hv
+      have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.val) h; simp at hv
     rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2, genPerm_inv_zero, genPerm_inv_zero,
       genPerm_zero_succ, genPerm_zero_succ]
-  · by_cases hj1 : j.1 = 1
+  · by_cases hj1 : j.val = 1
     · rw [show j = ⟨1, by omega⟩ from Fin.ext hj1,
         genPerm_inv_of_ne ⟨1, by omega⟩ (by simp) (by simp)]
       cases m with
@@ -893,10 +895,10 @@ theorem commutator_gen_zero_one {n : ℕ} (hn : 3 ≤ n) :
       | succ k =>
         have hne1 : ((⟨1, by omega⟩ : Fin n), k + 1) ≠ (⟨1, by omega⟩, 0) := by simp
         have hne2 : ((⟨1, by omega⟩ : Fin n), k + 1) ≠ (⟨2, by omega⟩, 0) := fun h ↦ by
-          have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.1) h; simp at hv
+          have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.val) h; simp at hv
         rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2, genPerm_inv_ray_succ ⟨0, by omega⟩ (by omega),
           genPerm_of_ne ⟨1, by omega⟩ (by simp) (by simp), genPerm_ray ⟨0, by omega⟩ (by omega)]
-    · by_cases hj2 : j.1 = 2
+    · by_cases hj2 : j.val = 2
       · rw [show j = ⟨2, by omega⟩ from Fin.ext hj2]
         cases m with
         | zero =>
@@ -904,15 +906,15 @@ theorem commutator_gen_zero_one {n : ℕ} (hn : 3 ≤ n) :
             genPerm_inv_zero, genPerm_zero_succ, genPerm_zero_zero]
         | succ k =>
           have hne1 : ((⟨2, by omega⟩ : Fin n), k + 1) ≠ (⟨1, by omega⟩, 0) := fun h ↦ by
-            have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.1) h; simp at hv
+            have hv := congrArg (fun p : HoughtonRaySet n ↦ p.1.val) h; simp at hv
           have hne2 : ((⟨2, by omega⟩ : Fin n), k + 1) ≠ (⟨2, by omega⟩, 0) := by simp
           rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2,
             genPerm_inv_ray_succ ⟨1, by omega⟩ (by omega),
             genPerm_inv_of_ne ⟨0, by omega⟩ (by simp) (by simp),
             genPerm_ray ⟨1, by omega⟩ (by omega),
             genPerm_of_ne ⟨0, by omega⟩ (by simp) (by simp)]
-      · have hne1 : (j, m) ≠ (⟨1, by omega⟩, 0) := fun h ↦ hj1 (congrArg (·.1.1) h)
-        have hne2 : (j, m) ≠ (⟨2, by omega⟩, 0) := fun h ↦ hj2 (congrArg (·.1.1) h)
+      · have hne1 : (j, m) ≠ (⟨1, by omega⟩, 0) := fun h ↦ hj1 (congrArg (·.1.val) h)
+        have hne2 : (j, m) ≠ (⟨2, by omega⟩, 0) := fun h ↦ hj2 (congrArg (·.1.val) h)
         rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2,
           genPerm_inv_of_ne ⟨1, by omega⟩ hj0 (by dsimp; omega),
           genPerm_inv_of_ne ⟨0, by omega⟩ hj0 (by dsimp; omega),
@@ -996,21 +998,21 @@ theorem finitarySubgroup_le_closure_genFinset {n : ℕ} (hn : 2 ≤ n) :
         exact SubmonoidClass.swap_mem_trans K' hc (Equiv.swap_comm x₀ x₂ ▸ hsw02)
       have hall_x₀ : ∀ x : HoughtonRaySet n, Equiv.swap x x₀ ∈ K' := by
         rintro ⟨j, m⟩
-        by_cases hj0 : j.1 = 0
+        by_cases hj0 : j.val = 0
         · have heq : (j, m) = rayLineEmb r₀ (-((m : ℤ) + 1)) := by
             simp only [rayLineEmb, show ¬ (0 ≤ -((m : ℤ) + 1)) by omega, ↓reduceIte]
             exact Prod.ext (Fin.ext hj0) (by omega)
           rw [heq]; exact hray01 (-((m : ℤ) + 1))
-        · by_cases hj1 : j.1 = 1
+        · by_cases hj1 : j.val = 1
           · have heq : (j, m) = rayLineEmb r₀ (m : ℤ) := by
               simp only [rayLineEmb, Nat.cast_nonneg m, ↓reduceIte]
               exact Prod.ext (Fin.ext hj1) (by simp)
             rw [heq]; exact hray01 (m : ℤ)
           · have hj_lt := j.isLt
-            let r : Fin (n - 1) := ⟨j.1 - 1, by omega⟩
+            let r : Fin (n - 1) := ⟨j.val - 1, by omega⟩
             have hc := hconjK' (K'.zpow_mem (hgenK' r) ((m : ℤ) + 1))
               (show Equiv.swap (rayLineEmb r (-1)) x₁ ∈ K' from hsw01)
-            have hr1 : (1 : ℕ) ≠ r.1 + 1 := by dsimp only [r]; omega
+            have hr1 : (1 : ℕ) ≠ r.val + 1 := by dsimp only [r]; omega
             rw [genPerm_zpow_rayLineEmb, show (-1 : ℤ) + ((m : ℤ) + 1) = (m : ℤ) by omega,
               genPerm_zpow_of_ne r ((m : ℤ) + 1) (j := ⟨1, by omega⟩) (by simp) hr1] at hc
             have heq : rayLineEmb r (m : ℤ) = (j, m) := by
@@ -1033,7 +1035,7 @@ theorem closure_genFinset_eq_top {n : ℕ} (hn : 2 ≤ n) :
   let K := Subgroup.closure (genFinset n hn : Set (HoughtonGroup n))
   let σ₀ : HoughtonGroup n :=
     ((List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-      gen r ^ shift σ ⟨r.1 + 1, succ_lt_of_fin_pred r⟩).prod
+      gen r ^ shift σ ⟨r.val + 1, succ_lt_of_fin_pred r⟩).prod
   have hσ₀_mem : σ₀ ∈ K := K.list_prod_mem fun x hx ↦ by
     rcases List.mem_map.mp hx with ⟨r, -, rfl⟩
     exact K.zpow_mem (Subgroup.subset_closure (gen_mem_genFinset hn r)) _
@@ -1115,7 +1117,7 @@ def basepoint (n : ℕ) [NeZero n] : HoughtonRaySet n := (⟨0, NeZero.pos n⟩,
 theorem basepoint_def (n : ℕ) [NeZero n] : basepoint n = (⟨0, NeZero.pos n⟩, 0) := by rfl
 
 @[simp, grind =]
-theorem basepoint_fst_val (n : ℕ) [NeZero n] : (basepoint n).1.1 = 0 := by rfl
+theorem basepoint_fst_val (n : ℕ) [NeZero n] : (basepoint n).1.val = 0 := by rfl
 
 @[simp, grind =]
 theorem basepoint_snd (n : ℕ) [NeZero n] : (basepoint n).2 = 0 := by rfl
@@ -1167,9 +1169,9 @@ theorem exists_mem_baseStabilizer_apply_eq {n : ℕ} [NeZero n] {x y : HoughtonR
 /-- Restricted left action of `baseStabilizer n` on `{x : HoughtonRaySet n // x ≠ basepoint n}`. -/
 instance instMulActionBaseStabilizerCompl (n : ℕ) [NeZero n] :
     MulAction (baseStabilizer n) {x : HoughtonRaySet n // x ≠ basepoint n} where
-  smul σ x := ⟨((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) x.1, fun h ↦
-    x.2 (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)).injective
-      (h.trans (mem_baseStabilizer_iff.mp σ.2).symm))⟩
+  smul σ x := ⟨((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) x.val, fun h ↦
+    x.property (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)).injective
+      (h.trans (mem_baseStabilizer_iff.mp σ.property).symm))⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
 
@@ -1177,7 +1179,7 @@ instance instMulActionBaseStabilizerCompl (n : ℕ) [NeZero n] :
 instance instIsPretransitiveBaseStabilizerCompl (n : ℕ) [NeZero n] :
     MulAction.IsPretransitive (baseStabilizer n) {x : HoughtonRaySet n // x ≠ basepoint n} where
   exists_smul_eq x y := by
-    obtain ⟨σ, hσ, hxy⟩ := exists_mem_baseStabilizer_apply_eq x.2 y.2
+    obtain ⟨σ, hσ, hxy⟩ := exists_mem_baseStabilizer_apply_eq x.property y.property
     exact ⟨⟨σ, hσ⟩, Subtype.ext hxy⟩
 
 /-- **Two-orbit decomposition of $X_n$ under $H_n$**: for `[NeZero n]`, the `baseStabilizer n`-orbit
@@ -1218,13 +1220,13 @@ theorem shift_stabilizerGen {n : ℕ} (r : Fin (n - 1)) :
 
 /-- `stabilizerGen r` fixes pointwise every ray outside `{0, r + 1}`. -/
 theorem stabilizerGen_apply_of_ne {n : ℕ} (r : Fin (n - 1)) {j : Fin n}
-    (hj0 : j.1 ≠ 0) (hjr : j.1 ≠ r.1 + 1) (m : ℕ) :
+    (hj0 : j.val ≠ 0) (hjr : j.val ≠ r.val + 1) (m : ℕ) :
     (((stabilizerGen r : baseStabilizer n) : HoughtonGroup n) :
       Equiv.Perm (HoughtonRaySet n)) (j, m) = (j, m) := by
   simp only [coe_stabilizerGen, Subgroup.coe_mul, coe_betaRay, coe_gen, Equiv.Perm.mul_apply,
     genPerm_of_ne r hj0 hjr]
-  exact Equiv.swap_apply_of_ne_of_ne (fun h ↦ hj0 (congrArg (·.1.1) h))
-    (fun h ↦ hjr (congrArg (·.1.1) h))
+  exact Equiv.swap_apply_of_ne_of_ne (fun h ↦ hj0 (congrArg (·.1.val) h))
+    (fun h ↦ hjr (congrArg (·.1.val) h))
 
 /-- For `3 ≤ n`, every stabilizer shift generator `stabilizerGen r` fixes infinitely many points
 of `HoughtonRaySet n`. -/
@@ -1232,9 +1234,9 @@ theorem infinite_fixedPoints_stabilizerGen {n : ℕ} (hn : 3 ≤ n) (r : Fin (n 
     {x : HoughtonRaySet n |
       (((stabilizerGen r : baseStabilizer n) : HoughtonGroup n) :
         Equiv.Perm (HoughtonRaySet n)) x = x}.Infinite := by
-  let j : Fin n := if r.1 = 0 then ⟨2, by omega⟩ else ⟨1, by omega⟩
-  have hj0 : j.1 ≠ 0 := by dsimp only [j]; split_ifs <;> simp
-  have hjr : j.1 ≠ r.1 + 1 := by
+  let j : Fin n := if r.val = 0 then ⟨2, by omega⟩ else ⟨1, by omega⟩
+  have hj0 : j.val ≠ 0 := by dsimp only [j]; split_ifs <;> simp
+  have hjr : j.val ≠ r.val + 1 := by
     have hr := r.isLt; dsimp only [j]; split_ifs <;> simp <;> omega
   refine Set.Infinite.mono (s := Set.range fun m : ℕ ↦ (j, m)) ?_
     (Set.infinite_range_of_injective fun _ _ h ↦ (Prod.mk.inj h).2)
@@ -1249,11 +1251,11 @@ theorem exists_mem_baseStabilizer_shift_eq {n : ℕ} {v : Fin n → ℤ}
   by_cases hn : 2 ≤ n
   · let L : List (baseStabilizer n) :=
       (List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-        stabilizerGen r ^ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩
+        stabilizerGen r ^ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩
     refine ⟨L.prod, ?_⟩
     have hcoe : ((L.prod : baseStabilizer n) : HoughtonGroup n) =
         ((List.finRange (n - 1)).map fun r : Fin (n - 1) ↦
-          (stabilizerGen r : HoughtonGroup n) ^ v ⟨r.1 + 1, succ_lt_of_fin_pred r⟩).prod := by
+          (stabilizerGen r : HoughtonGroup n) ^ v ⟨r.val + 1, succ_lt_of_fin_pred r⟩).prod := by
       change (baseStabilizer n).subtype L.prod = _
       rw [map_list_prod]; dsimp only [L]; rw [List.map_map]; rfl
     rw [hcoe]
@@ -1266,7 +1268,7 @@ theorem exists_mem_baseStabilizer_shift_eq {n : ℕ} {v : Fin n → ℤ}
 
 /-- In `HoughtonGroup 2`, `beta (le_refl 2) * gen 0` belongs to `baseStabilizer 2`. -/
 theorem beta_mul_gen_mem_baseStabilizer_two : beta (le_refl 2) * gen 0 ∈ baseStabilizer 2 := by
-  simpa [beta_def] using (stabilizerGen (n := 2) 0).2
+  simpa [beta_def] using (stabilizerGen (n := 2) 0).property
 
 @[simp, grind =]
 theorem shift_beta_mul_gen_two_zero :
@@ -1286,29 +1288,29 @@ theorem range_shift_zero_baseStabilizer_two :
   Set.eq_univ_of_forall surjective_shift_zero_baseStabilizer_two
 
 private def rayZeroUp (n : ℕ) (x : HoughtonRaySet n) : HoughtonRaySet n :=
-  if x.1.1 = 0 then (x.1, x.2 + 1) else x
+  if x.1.val = 0 then (x.1, x.2 + 1) else x
 
 private def rayZeroDown (n : ℕ) (x : HoughtonRaySet n) : HoughtonRaySet n :=
-  if x.1.1 = 0 then (x.1, x.2 - 1) else x
+  if x.1.val = 0 then (x.1, x.2 - 1) else x
 
 private theorem rayZeroDown_rayZeroUp (n : ℕ) (x : HoughtonRaySet n) :
     rayZeroDown n (rayZeroUp n x) = x := by
   rcases x with ⟨i, m⟩; dsimp only [rayZeroUp, rayZeroDown]; split_ifs <;> simp
 
 private theorem rayZeroUp_rayZeroDown {n : ℕ} {x : HoughtonRaySet n}
-    (hx : ¬ (x.1.1 = 0 ∧ x.2 = 0)) : rayZeroUp n (rayZeroDown n x) = x := by
+    (hx : ¬ (x.1.val = 0 ∧ x.2 = 0)) : rayZeroUp n (rayZeroDown n x) = x := by
   rcases x with ⟨i, m⟩; dsimp only [rayZeroUp, rayZeroDown] at hx ⊢
   split_ifs with h
   · exact Prod.ext rfl (by omega)
   · rfl
 
 private theorem not_isOrigin_rayZeroUp (n : ℕ) (x : HoughtonRaySet n) :
-    ¬ ((rayZeroUp n x).1.1 = 0 ∧ (rayZeroUp n x).2 = 0) := by
+    ¬ ((rayZeroUp n x).1.val = 0 ∧ (rayZeroUp n x).2 = 0) := by
   rcases x with ⟨i, m⟩; dsimp only [rayZeroUp]; split_ifs with h <;> simp [h]
 
 private theorem not_isOrigin_apply_of_mem_baseStabilizer {n : ℕ} {σ : HoughtonGroup n}
-    (hσ : σ ∈ baseStabilizer n) {x : HoughtonRaySet n} (hx : ¬ (x.1.1 = 0 ∧ x.2 = 0)) :
-    ¬ (((σ : Equiv.Perm (HoughtonRaySet n)) x).1.1 = 0 ∧
+    (hσ : σ ∈ baseStabilizer n) {x : HoughtonRaySet n} (hx : ¬ (x.1.val = 0 ∧ x.2 = 0)) :
+    ¬ (((σ : Equiv.Perm (HoughtonRaySet n)) x).1.val = 0 ∧
         ((σ : Equiv.Perm (HoughtonRaySet n)) x).2 = 0) := by
   rintro ⟨h1, h2⟩
   have h0 : 0 < n := by have := ((σ : Equiv.Perm (HoughtonRaySet n)) x).1.isLt; omega
@@ -1326,14 +1328,14 @@ private def compressStabilizerPerm {n : ℕ} (σ : baseStabilizer n) :
   left_inv x := by
     dsimp only
     rw [rayZeroUp_rayZeroDown
-      (not_isOrigin_apply_of_mem_baseStabilizer σ.2 (not_isOrigin_rayZeroUp n x))]
+      (not_isOrigin_apply_of_mem_baseStabilizer σ.property (not_isOrigin_rayZeroUp n x))]
     change rayZeroDown n ((((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))⁻¹ *
       ((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))) (rayZeroUp n x)) = x
     rw [inv_mul_cancel, Equiv.Perm.one_apply, rayZeroDown_rayZeroUp]
   right_inv x := by
     dsimp only
     rw [rayZeroUp_rayZeroDown
-      (not_isOrigin_apply_of_mem_baseStabilizer (σ⁻¹ : baseStabilizer n).2
+      (not_isOrigin_apply_of_mem_baseStabilizer (σ⁻¹ : baseStabilizer n).property
         (not_isOrigin_rayZeroUp n x))]
     change rayZeroDown n ((((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) *
       ((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))⁻¹) (rayZeroUp n x)) = x
@@ -1341,8 +1343,8 @@ private def compressStabilizerPerm {n : ℕ} (σ : baseStabilizer n) :
 
 private def expandStabilizerPerm {n : ℕ} (τ : Equiv.Perm (HoughtonRaySet n)) :
     Equiv.Perm (HoughtonRaySet n) where
-  toFun x := if x.1.1 = 0 ∧ x.2 = 0 then x else rayZeroUp n (τ (rayZeroDown n x))
-  invFun x := if x.1.1 = 0 ∧ x.2 = 0 then x else rayZeroUp n (τ⁻¹ (rayZeroDown n x))
+  toFun x := if x.1.val = 0 ∧ x.2 = 0 then x else rayZeroUp n (τ (rayZeroDown n x))
+  invFun x := if x.1.val = 0 ∧ x.2 = 0 then x else rayZeroUp n (τ⁻¹ (rayZeroDown n x))
   left_inv x := by
     dsimp only; split_ifs with h1 h2
     · rfl
@@ -1369,18 +1371,18 @@ private theorem isEventuallyRayShift_compressStabilizerPerm {n : ℕ} (σ : base
         rayZeroDown n (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))
           (rayZeroUp n (i, m))) := rfl
     rw [heval]
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [show i = ⟨0, hn⟩ from Fin.ext hi0]
       have hup : rayZeroUp n (⟨0, hn⟩, m) = (⟨0, hn⟩, m + 1) := rfl
       rw [hup]
       obtain ⟨h1, h2⟩ := hM ⟨0, hn⟩ (m + 1) (by omega)
       have h10 : (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))
-          (⟨0, hn⟩, m + 1)).1.1 = 0 := by rw [h1]
+          (⟨0, hn⟩, m + 1)).1.val = 0 := by rw [h1]
       simp only [rayZeroDown, h10, ↓reduceIte]; exact ⟨h1, by omega⟩
     · have hup : rayZeroUp n (i, m) = (i, m) := by simp [rayZeroUp, hi0]
       rw [hup]
       obtain ⟨h1, h2⟩ := hM i m (by omega)
-      have h10 : (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) (i, m)).1.1 ≠ 0 := by
+      have h10 : (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) (i, m)).1.val ≠ 0 := by
         rw [h1]; exact hi0
       simp only [rayZeroDown, h10, ↓reduceIte]; exact ⟨h1, h2⟩
   · exact ⟨0, fun i ↦ absurd i.isLt (by omega)⟩
@@ -1391,21 +1393,21 @@ private theorem isEventuallyRayShift_expandStabilizerPerm {n : ℕ} (τ : Hought
     Equiv.Perm.isEventuallyRayShift_iff_exists_nat_bound.mp (isEventuallyRayShift_shift τ)
   rw [Equiv.Perm.isEventuallyRayShift_iff_exists_nat_bound]
   refine ⟨M + 1, fun i m hm ↦ ?_⟩
-  have hm0 : ¬ (i.1 = 0 ∧ m = 0) := by omega
+  have hm0 : ¬ (i.val = 0 ∧ m = 0) := by omega
   have heval : expandStabilizerPerm (τ : Equiv.Perm (HoughtonRaySet n)) (i, m) =
       rayZeroUp n ((τ : Equiv.Perm (HoughtonRaySet n)) (rayZeroDown n (i, m))) := by
     simp [expandStabilizerPerm, hm0]
   rw [heval]
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · have hdown : rayZeroDown n (i, m) = (i, m - 1) := by simp [rayZeroDown, hi0]
     rw [hdown]
     obtain ⟨h1, h2⟩ := hM i (m - 1) (by omega)
-    have h10 : ((τ : Equiv.Perm (HoughtonRaySet n)) (i, m - 1)).1.1 = 0 := by rw [h1]; exact hi0
+    have h10 : ((τ : Equiv.Perm (HoughtonRaySet n)) (i, m - 1)).1.val = 0 := by rw [h1]; exact hi0
     simp only [rayZeroUp, h10, ↓reduceIte]; exact ⟨h1, by omega⟩
   · have hdown : rayZeroDown n (i, m) = (i, m) := by simp [rayZeroDown, hi0]
     rw [hdown]
     obtain ⟨h1, h2⟩ := hM i m (by omega)
-    have h10 : ((τ : Equiv.Perm (HoughtonRaySet n)) (i, m)).1.1 ≠ 0 := by rw [h1]; exact hi0
+    have h10 : ((τ : Equiv.Perm (HoughtonRaySet n)) (i, m)).1.val ≠ 0 := by rw [h1]; exact hi0
     simp only [rayZeroUp, h10, ↓reduceIte]; exact ⟨h1, h2⟩
 
 /-- **Self-similarity group isomorphism $H_n \simeq* \mathcal{G}_n$**: conjugation by the ray-`0`
@@ -1418,19 +1420,19 @@ def baseStabilizerMulEquiv (n : ℕ) : baseStabilizer n ≃* HoughtonGroup n whe
     mem_houghtonGroup_iff.mpr ⟨_, isEventuallyRayShift_expandStabilizerPerm τ⟩⟩,
     (baseStabilizer_def n _).mpr fun _ ↦ rfl⟩
   left_inv σ := Subtype.ext <| Subtype.ext <| Equiv.ext fun x ↦ by
-    change (if x.1.1 = 0 ∧ x.2 = 0 then x else
+    change (if x.1.val = 0 ∧ x.2 = 0 then x else
       rayZeroUp n (rayZeroDown n (((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))
         (rayZeroUp n (rayZeroDown n x))))) =
       ((σ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n)) x
     split_ifs with hx
     · have h0 : 0 < n := by have := x.1.isLt; omega
       have hx_eq : x = (⟨0, h0⟩, 0) := Prod.ext (Fin.ext hx.1) hx.2
-      rw [hx_eq, (baseStabilizer_def n _).mp σ.2 h0]
+      rw [hx_eq, (baseStabilizer_def n _).mp σ.property h0]
     · rw [rayZeroUp_rayZeroDown hx,
-        rayZeroUp_rayZeroDown (not_isOrigin_apply_of_mem_baseStabilizer σ.2 hx)]
+        rayZeroUp_rayZeroDown (not_isOrigin_apply_of_mem_baseStabilizer σ.property hx)]
   right_inv τ := Subtype.ext <| Equiv.ext fun x ↦ by
     have hno := not_isOrigin_rayZeroUp n x
-    change rayZeroDown n (if (rayZeroUp n x).1.1 = 0 ∧ (rayZeroUp n x).2 = 0 then rayZeroUp n x
+    change rayZeroDown n (if (rayZeroUp n x).1.val = 0 ∧ (rayZeroUp n x).2 = 0 then rayZeroUp n x
       else rayZeroUp n ((τ : Equiv.Perm (HoughtonRaySet n)) (rayZeroDown n (rayZeroUp n x)))) =
       (τ : Equiv.Perm (HoughtonRaySet n)) x
     simp only [hno, ↓reduceIte, rayZeroDown_rayZeroUp]
@@ -1441,7 +1443,7 @@ def baseStabilizerMulEquiv (n : ℕ) : baseStabilizer n ≃* HoughtonGroup n whe
         (rayZeroUp n (rayZeroDown n (((σ₂ : HoughtonGroup n) : Equiv.Perm (HoughtonRaySet n))
           (rayZeroUp n x)))))
     rw [rayZeroUp_rayZeroDown
-      (not_isOrigin_apply_of_mem_baseStabilizer σ₂.2 (not_isOrigin_rayZeroUp n x))]
+      (not_isOrigin_apply_of_mem_baseStabilizer σ₂.property (not_isOrigin_rayZeroUp n x))]
 
 /-- `baseStabilizerMulEquiv n` preserves the ray-shift vector `shift`. -/
 @[simp, grind =]

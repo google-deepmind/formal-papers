@@ -88,6 +88,8 @@ standard Lean axioms.
   (1988), Astérisque 161–162, 165–186.
 - C. L. Stewart and R. Tijdeman, *On the Oesterlé–Masser conjecture*, Monatsh. Math. 102 (1986),
   251–257.
+* Luis H. Gallardo, Joshua Zelinsky, *A Note on a Result of Makowski*, arXiv:2310.07077 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

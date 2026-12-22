@@ -4,31 +4,31 @@ public import PaperLib.Analysis.SemilinearEllipticSplitting.LionsVanishing
 public import PaperLib.Analysis.SemilinearEllipticSplitting.ProfileSplitting
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 
-import PaperLib.Analysis.Variational.DirectMethod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weak Compactness and Brezis--Lieb Splitting
 
-Hilbert weak sequential compactness and norm splitting on `H₀¹(Ω)` and `H¹(ℝ^N)`, local strong
-`L²` convergence and diagonal a.e. convergence subsequences, weak nullity of receding translations,
-and the Brezis--Lieb lemma plus Nemytskii derivative splitting for `|u|^{p-2} u`.
+Hilbert norm splitting on `H₀¹(Ω)` and `H¹(ℝ^N)`, local strong `L²` convergence and diagonal a.e.
+convergence subsequences, weak nullity of receding translations, and the Brezis--Lieb lemma plus
+Nemytskii derivative splitting for `|u|^{p-2} u`.
 
 ## Main declarations
 
-* `TauCeti.exists_weak_tendsto_subseq`, `TauCeti.tendsto_toWeakSpace_translateUniv_zero`,
+* `TauCeti.tendsto_toWeakSpace_translateUniv_zero`,
   `TauCeti.tendsto_setIntegral_sq_sub_zero_of_weak`, `TauCeti.exists_subseq_ae_tendsto_of_weak`:
-  weak compactness, receding translations, local Rellich convergence, and a.e. subsequences.
+  receding translations, local Rellich convergence, and a.e. subsequences.
 * `TauCeti.brezisLieb_tendsto`, `TauCeti.nemytskii_integrable_and_bound`,
   `TauCeti.nemytskii_splitting_dual`, `TauCeti.nemytskii_weak_tendsto`: Brezis--Lieb and
   Nemytskii derivative splitting.
@@ -53,23 +53,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 section WeakCompactness
 
-/-- Every norm-bounded sequence in `H₀¹(Ω)` admits a weakly convergent subsequence. -/
-theorem exists_weak_tendsto_subseq {N : ℕ} {Omega : Opens ℝ^[N]} {u : ℕ → H₀¹(Omega)}
-    (hbdd : ∃ M : ℝ, ∀ n, ‖u n‖ ≤ M) :
-    ∃ (u₀ : H₀¹(Omega)) (φ : ℕ → ℕ), StrictMono φ ∧
-      Tendsto (fun n ↦ toWeakSpace ℝ H₀¹(Omega) (u (φ n))) atTop
-        (𝓝 (toWeakSpace ℝ H₀¹(Omega) u₀)) := by
-  obtain ⟨M, hM⟩ := hbdd
-  have hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ H₀¹(Omega)) :=
-    surjective_inclusionInDoubleDual_of_innerProductSpace
-  have hcmp : IsCompact (toWeakSpace ℝ H₀¹(Omega) '' closedBall (0 : H₀¹(Omega)) M) :=
-    isCompact_toWeakSpace_closedBall hrefl 0 M
-  have hseq := isSeqCompact_toWeakSpace_of_isCompact hcmp
-    (x := fun n ↦ toWeakSpace ℝ H₀¹(Omega) (u n))
-    (fun n ↦ ⟨u n, mem_closedBall_zero_iff.mpr (hM n), rfl⟩)
-  obtain ⟨_, ⟨u₀, _, rfl⟩, φ, hφ, hlim⟩ := hseq
-  exact ⟨u₀, φ, hφ, hlim⟩
-
 /-- Weak convergence in a real inner product space implies convergence of inner products. -/
 theorem tendsto_inner_of_weak {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {u : ℕ → H} {u₀ : H}
@@ -93,15 +76,6 @@ theorem tendsto_norm_sq_sub_of_weak {H : Type*} [NormedAddCommGroup H] [InnerPro
     (hinner.const_mul 2).sub tendsto_const_nhds
   rwa [real_inner_self_eq_norm_sq, show 2 * ‖u₀‖ ^ 2 - ‖u₀‖ ^ 2 = ‖u₀‖ ^ 2 by ring] at hlim
 
-/-- Continuous linear maps preserve weak convergence. -/
-theorem tendsto_toWeakSpace_clm {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (T : E →L[ℝ] F) {u : ℕ → E} {u₀ : E}
-    (hw : Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 (toWeakSpace ℝ E u₀))) :
-    Tendsto (fun n ↦ toWeakSpace ℝ F (T (u n))) atTop (𝓝 (toWeakSpace ℝ F (T u₀))) := by
-  rw [tendsto_toWeakSpace_iff_forall_eval_tendsto] at hw ⊢
-  intro f
-  exact hw (f.comp T)
-
 /-- Weak convergence in `H₀¹(Ω)` implies `L²`-value norm-squared splitting. -/
 theorem tendsto_value_norm_sq_sub_of_weak {N : ℕ} {Omega : Opens ℝ^[N]} {u : ℕ → H₀¹(Omega)}
     {u₀ : H₀¹(Omega)}
@@ -110,8 +84,8 @@ theorem tendsto_value_norm_sq_sub_of_weak {N : ℕ} {Omega : Opens ℝ^[N]} {u :
     Tendsto (fun n ↦ ‖W1p.value (u n : H¹(Omega))‖ ^ 2 -
         ‖W1p.value ((u n - u₀ : H₀¹(Omega)) : H¹(Omega))‖ ^ 2) atTop
       (𝓝 (‖W1p.value (u₀ : H¹(Omega))‖ ^ 2)) := by
-  have hwv := tendsto_toWeakSpace_clm (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)) hw
-  simpa only [W1p0.valueL_apply, Submodule.coe_sub, W1p.value_sub] using
+  have hwv := (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)).tendsto_toWeakSpace_comp hw
+  simpa only [W1p0.valueL_apply, Submodule.coe_sub, map_sub] using
     tendsto_norm_sq_sub_of_weak hwv
 
 /-- Weak convergence in `H₀¹(Ω)` implies `L²`-gradient norm-squared splitting. -/
@@ -123,11 +97,11 @@ theorem tendsto_gradient_norm_sq_sub_of_weak {N : ℕ} {Omega : Opens ℝ^[N]} {
         ‖W1p.gradient ((u n - u₀ : H₀¹(Omega)) : H¹(Omega))‖ ^ 2) atTop
       (𝓝 (‖W1p.gradient (u₀ : H¹(Omega))‖ ^ 2)) := by
   let G : H₀¹(Omega) →L[ℝ] Lp ℝ^[N] 2 (volume.restrict (Omega : Set ℝ^[N])) :=
-    (W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).comp
+    (W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtypeL
-  have hwg := tendsto_toWeakSpace_clm G hw
-  simpa only [G, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, W1p.gradientL_apply,
-    Submodule.coe_sub, ← W1p.gradientL_apply, map_sub] using tendsto_norm_sq_sub_of_weak hwg
+  have hwg := G.tendsto_toWeakSpace_comp hw
+  simpa only [G, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    Submodule.coe_sub, map_sub] using tendsto_norm_sq_sub_of_weak hwg
 
 /-- Weak convergence in `H₀¹(Ω)` implies inner-product convergence for values and gradients. -/
 theorem tendsto_value_and_gradient_inner_of_weak {N : ℕ} {Omega : Opens ℝ^[N]} {u : ℕ → H₀¹(Omega)}
@@ -139,14 +113,14 @@ theorem tendsto_value_and_gradient_inner_of_weak {N : ℕ} {Omega : Opens ℝ^[N
     Tendsto (fun n ↦ ⟪W1p.gradient (u n : H¹(Omega)), W1p.gradient (v : H¹(Omega))⟫_ℝ) atTop
       (𝓝 ⟪W1p.gradient (u₀ : H¹(Omega)), W1p.gradient (v : H¹(Omega))⟫_ℝ) := by
   refine ⟨?_, ?_⟩
-  · have hwv := tendsto_toWeakSpace_clm (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)) hw
+  · have hwv := (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)).tendsto_toWeakSpace_comp hw
     simpa only [W1p0.valueL_apply] using tendsto_inner_of_weak hwv (W1p.value (v : H¹(Omega)))
   · let G : H₀¹(Omega) →L[ℝ] Lp ℝ^[N] 2 (volume.restrict (Omega : Set ℝ^[N])) :=
-      (W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).comp
+      (W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).comp
         (w1p0Submodule volume Omega 2).toSubmodule.subtypeL
-    have hwg := tendsto_toWeakSpace_clm G hw
-    simpa only [G, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      W1p.gradientL_apply] using tendsto_inner_of_weak hwg (W1p.gradient (v : H¹(Omega)))
+    have hwg := G.tendsto_toWeakSpace_comp hw
+    simpa only [G, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
+      tendsto_inner_of_weak hwg (W1p.gradient (v : H¹(Omega)))
 
 /-- Local Rellich compactness: weak convergence `f_n ⇀ f₀` in `H¹(ℝ^N)` yields strong `L²`
 convergence on every ball `ball 0 R`. -/
@@ -162,11 +136,11 @@ theorem tendsto_setIntegral_sq_sub_zero_of_weak {N : ℕ} {f : ℕ → H₀¹(�
       closure_ball_subset_closedBall
   have hBtop : closure (B : Set ℝ^[N]) ⊆ (⊤Ω[N] : Set ℝ^[N]) := subset_univ _
   let K : H₀¹(⊤Ω[N]) →L[ℝ] Lp ℝ 2 (volume.restrict (B : Set ℝ^[N])) :=
-    ((W1p.valueL (mu := volume) (Omega := B) (p := 2)).comp
+    ((W1p.value (mu := volume) (Omega := B) (p := 2)).comp
       (W1p.restrictL (le_top : B ≤ ⊤Ω[N]))).comp
       (w1p0Submodule volume ⊤Ω[N] 2).toSubmodule.subtypeL
   have hK : IsCompactOperator K :=
-    (W1p.isCompactOperator_valueL_restrictL (mu := volume) (Omega := ⊤Ω[N]) (V := B) (p := 2)
+    (W1p.isCompactOperator_value_restrictL (mu := volume) (Omega := ⊤Ω[N]) (V := B) (p := 2)
       hBc hBtop).comp_clm _
   have hstrong : Tendsto (fun n ↦ K (f n)) atTop (𝓝 (K f₀)) :=
     ContinuousLinearMap.isDunfordPettis_def.mp hK.isDunfordPettis hw
@@ -180,8 +154,7 @@ theorem tendsto_setIntegral_sq_sub_zero_of_weak {N : ℕ} {f : ℕ → H₀¹(�
   have hsub : ball (0 : ℝ^[N]) R ⊆ (B : Set ℝ^[N]) := ball_subset_ball (le_max_left R 1)
   have hKn : ∀ u : H₀¹(⊤Ω[N]),
       K u = W1p.value (W1p.restrictL (le_top : B ≤ ⊤Ω[N]) (u : H¹(⊤Ω[N]))) :=
-    fun _ ↦ by simp only [K, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      W1p.valueL_apply]
+    fun _ ↦ rfl
   have hKeq :
       (K (f n) - K f₀ : Lp ℝ 2 (volume.restrict (B : Set ℝ^[N]))) =ᵐ[volume.restrict
         (B : Set ℝ^[N])]
@@ -336,12 +309,10 @@ private lemma inner_eq_value_add_gradient {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
     have h := W1p0.norm_sq_eq (u + v)
     have hv_eq : W1p.value ((u + v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
         W1p.value (u : H¹(⊤Ω[N])) + W1p.value (v : H¹(⊤Ω[N])) :=
-      (congrArg W1p.value (Submodule.coe_add u v)).trans (W1p.value_add _ _)
+      (congrArg W1p.value (Submodule.coe_add u v)).trans (map_add W1p.value _ _)
     have hg_eq : W1p.gradient ((u + v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
         W1p.gradient (u : H¹(⊤Ω[N])) + W1p.gradient (v : H¹(⊤Ω[N])) :=
-      (congrArg W1p.gradient (Submodule.coe_add u v)).trans
-        ((W1p.gradientL_apply _).symm.trans ((map_add W1p.gradientL _ _).trans
-          (congrArg₂ (· + ·) (W1p.gradientL_apply _) (W1p.gradientL_apply _))))
+      (congrArg W1p.gradient (Submodule.coe_add u v)).trans (map_add W1p.gradient _ _)
     exact h.trans (congrArg₂ (fun a b ↦ ‖a‖ ^ 2 + ‖b‖ ^ 2) hv_eq hg_eq)
   linarith
 

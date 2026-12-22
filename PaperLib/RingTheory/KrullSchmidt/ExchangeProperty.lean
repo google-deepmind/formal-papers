@@ -10,11 +10,13 @@ import TauCeti.LinearAlgebra.Projection
 This module develops the module-theoretic exchange framework underlying Krull–Schmidt–Azumaya
 theory beyond finite length, complementing `TauCeti.RingTheory.KrullSchmidt`:
 
-1. **Noetherian indecomposable decompositions**: dual to `TauCeti`'s Artinian existence theorem,
-   ascending well-founded induction on the complement `K` of a direct summand `Q` decomposes every
-   complemented submodule — and hence every Noetherian module — into a finite direct sum of
-   indecomposable submodules (`Module.exists_finset_isIndecomposableModule_of_isCompl`,
-   `Module.exists_isInternal_isIndecomposableModule_of_isNoetherian`).
+1. **Noetherian indecomposable decompositions**: building on
+   `TauCeti.RingTheory.KrullSchmidt.Existence`
+   (`TauCeti.exists_isInternal_isIndecomposableModule_of_isNoetherian` and
+   `Submodule.acc_isProperDirectSummand_of_isNoetherian`), we record the external direct-sum
+   equivalence and indecomposable direct-summand corollaries for Noetherian modules
+   (`Module.exists_linearEquiv_directSum_isIndecomposableModule_of_isNoetherian`,
+   `Module.exists_isCompl_isIndecomposableModule_of_isNoetherian`).
 2. **Crawley–Jónsson's 2-exchange property** (`Module.HasTwoExchange`): a module `M` has the
    2-exchange property when, in every ambient module `X = M' ⊕ N = B₁ ⊕ B₂` in the same universe
    with `M ≃ₗ[A] M'`, there exist `C₁ ≤ B₁` and `C₂ ≤ B₂` satisfying `X = M' ⊕ (C₁ ⊔ C₂)`.
@@ -32,12 +34,9 @@ theory beyond finite length, complementing `TauCeti.RingTheory.KrullSchmidt`:
 
 ## Main declarations
 
-* `Module.exists_finset_isIndecomposableModule_of_isCompl`,
-  `Module.exists_finset_isIndecomposableModule_sup_eq_top`,
-  `Module.exists_isInternal_isIndecomposableModule_of_isNoetherian`,
-  `Module.exists_linearEquiv_directSum_isIndecomposableModule_of_isNoetherian`,
-  `Module.exists_isCompl_isIndecomposableModule_of_isNoetherian`: Noetherian existence of finite
-  indecomposable decompositions and indecomposable direct summands.
+* `Module.exists_linearEquiv_directSum_isIndecomposableModule_of_isNoetherian`,
+  `Module.exists_isCompl_isIndecomposableModule_of_isNoetherian`: Noetherian external direct-sum
+  equivalence and indecomposable direct-summand corollaries.
 * `Module.HasTwoExchange`, `Module.hasTwoExchange_iff`, `Module.hasTwoExchange_of_subsingleton`,
   `Module.instHasTwoExchangeSubsingleton`, `Module.HasTwoExchange.of_linearEquiv`,
   `Module.hasTwoExchange_congr`: Crawley–Jónsson's 2-exchange property, subsingleton (zero-module)
@@ -68,60 +67,13 @@ section Noetherian
 
 variable {A : Type u} {M : Type v} [Ring A] [AddCommGroup M] [Module A M]
 
-private lemma isCompl_and_lt_sup_of_isCompl {Q K Q₁ Q₂ : Submodule A M} (hQK : IsCompl Q K)
-    (hQ₁ : Q₁ < Q) (hQ₂ : Q₂ < Q) (hd : Disjoint Q₁ Q₂) (hs : Q₁ ⊔ Q₂ = Q) :
-    IsCompl Q₁ (K ⊔ Q₂) ∧ K < K ⊔ Q₂ := by
-  have hQ₂0 : Q₂ ≠ ⊥ := fun h ↦ hQ₁.ne (by rw [← hs, h, sup_bot_eq])
-  refine ⟨⟨by rw [sup_comm]; exact hd.disjoint_sup_right_of_disjoint_sup_left (hs ▸ hQK.disjoint),
-    codisjoint_iff.mpr <| by rw [← hQK.sup_eq_top, ← hs]; ac_rfl⟩,
-    left_lt_sup.mpr fun h ↦ hQ₂0 ((hQK.disjoint.mono_left hQ₂.le).eq_bot_of_le h)⟩
-
-/-- Every direct summand `Q` of a Noetherian `A`-module `M` (witnessed by `IsCompl Q K`) is the
-supremum of a `Finset.SupIndep` finite set of indecomposable submodules of `M`. -/
-theorem exists_finset_isIndecomposableModule_of_isCompl [IsNoetherian A M]
-    {Q K : Submodule A M} (hQK : IsCompl Q K) :
-    ∃ s : Finset (Submodule A M), (∀ P ∈ s, TauCeti.IsIndecomposableModule A P) ∧
-      s.SupIndep id ∧ s.sup id = Q := by
-  classical
-  induction K using WellFoundedGT.induction generalizing Q with
-  | ind K ih =>
-  rcases eq_or_ne Q ⊥ with rfl | hQ
-  · exact ⟨∅, by simp, Finset.supIndep_empty _, by simp⟩
-  by_cases hind : TauCeti.IsIndecomposableModule A Q
-  · exact ⟨{Q}, by simpa using hind, Finset.supIndep_singleton _ _, by simp⟩
-  obtain ⟨Q₁, Q₂, hQ₁, hQ₂, hd, hs⟩ :=
-    TauCeti.exists_lt_lt_of_not_isIndecomposableModule hQ hind
-  obtain ⟨hcompl₁, hlt₂⟩ := isCompl_and_lt_sup_of_isCompl hQK hQ₁ hQ₂ hd hs
-  obtain ⟨hcompl₂, hlt₁⟩ :=
-    isCompl_and_lt_sup_of_isCompl hQK hQ₂ hQ₁ hd.symm (sup_comm Q₂ Q₁ ▸ hs)
-  obtain ⟨s₁, hs₁, hs₁i, hs₁s⟩ := ih (K ⊔ Q₂) hlt₂ hcompl₁
-  obtain ⟨s₂, hs₂, hs₂i, hs₂s⟩ := ih (K ⊔ Q₁) hlt₁ hcompl₂
-  refine ⟨s₁ ∪ s₂, fun P hP ↦ (Finset.mem_union.mp hP).elim (hs₁ P) (hs₂ P),
-    hs₁i.union hs₂i (by rwa [hs₁s, hs₂s]), by rw [Finset.sup_union, hs₁s, hs₂s, hs]⟩
-
-/-- Every Noetherian `A`-module `M` is spanned by a `Finset.SupIndep` finite set of indecomposable
-submodules. -/
-theorem exists_finset_isIndecomposableModule_sup_eq_top [IsNoetherian A M] :
-    ∃ s : Finset (Submodule A M), (∀ P ∈ s, TauCeti.IsIndecomposableModule A P) ∧
-      s.SupIndep id ∧ s.sup id = ⊤ :=
-  exists_finset_isIndecomposableModule_of_isCompl isCompl_top_bot
-
-/-- **Noetherian existence of an indecomposable decomposition**: every Noetherian `A`-module is the
-internal direct sum of a finite set of indecomposable submodules. -/
-theorem exists_isInternal_isIndecomposableModule_of_isNoetherian [IsNoetherian A M] :
-    ∃ s : Finset (Submodule A M), (∀ P ∈ s, TauCeti.IsIndecomposableModule A P) ∧
-      DirectSum.IsInternal fun P : s ↦ (P : Submodule A M) := by
-  obtain ⟨s, hs, hsi, hss⟩ := exists_finset_isIndecomposableModule_sup_eq_top (A := A) (M := M)
-  refine ⟨s, hs, (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-    ⟨hsi.independent, ?_⟩⟩
-  simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hss
-
 /-- Every Noetherian `A`-module is linearly equivalent to the external direct sum of a finite set
 of indecomposable submodules. -/
 theorem exists_linearEquiv_directSum_isIndecomposableModule_of_isNoetherian [IsNoetherian A M] :
     ∃ s : Finset (Submodule A M), (∀ P ∈ s, TauCeti.IsIndecomposableModule A P) ∧
       Nonempty (M ≃ₗ[A] ⨁ P : s, (P : Submodule A M)) := by
-  obtain ⟨s, hs, hsi⟩ := exists_isInternal_isIndecomposableModule_of_isNoetherian (A := A) (M := M)
+  obtain ⟨s, hs, hsi⟩ :=
+    TauCeti.exists_isInternal_isIndecomposableModule_of_isNoetherian (A := A) (M := M)
   exact ⟨s, hs,
     ⟨(LinearEquiv.ofBijective (DirectSum.coeLinearMap fun P : s ↦ (P : Submodule A M)) hsi).symm⟩⟩
 
@@ -129,8 +81,10 @@ theorem exists_linearEquiv_directSum_isIndecomposableModule_of_isNoetherian [IsN
 theorem exists_isCompl_isIndecomposableModule_of_isNoetherian [IsNoetherian A M] [Nontrivial M] :
     ∃ P Q : Submodule A M, IsCompl P Q ∧ TauCeti.IsIndecomposableModule A P := by
   classical
-  obtain ⟨s, hs, hsi, hss⟩ := exists_finset_isIndecomposableModule_sup_eq_top (A := A) (M := M)
-  obtain ⟨P, hP⟩ : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun he ↦
+  obtain ⟨s, hs, hsi, hss⟩ :=
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq_of_acc (⊤ : Submodule A M)
+      (Submodule.acc_isProperDirectSummand_of_isNoetherian (⊤ : Submodule A M))
+  obtain ⟨P, hP⟩ : s.Nonempty := Finset.ne_empty_iff_nonempty.mp fun he ↦
     top_ne_bot (α := Submodule A M) (by simpa [he] using hss.symm)
   exact ⟨P, (s.erase P).sup id, hsi.isCompl_sup_erase hss hP, hs P hP⟩
 
@@ -220,7 +174,7 @@ private lemma split_summand_of_isUnit_projectionOnto {X : Type w} [AddCommGroup 
     refine le_antisymm (sup_le ((LinearMap.range_comp_le_range _ _).trans (by simp)) inf_le_left)
       fun b hb ↦ ?_
     obtain ⟨m, hm⟩ := hbij.2 (pM b)
-    have hc : b - α m ∈ C₁ := ⟨B₁.sub_mem hb (π₁ m).2, LinearMap.mem_ker.mpr <| by
+    have hc : b - α m ∈ C₁ := ⟨B₁.sub_mem hb (π₁ m).property, LinearMap.mem_ker.mpr <| by
       rw [map_sub, show pM (α m) = u m from rfl, hm, sub_self]⟩
     simpa only [add_sub_cancel] using Submodule.add_mem_sup (LinearMap.mem_range_self α m) hc
   refine ⟨hdKC, hsKC, hinj, Submodule.disjoint_def.mpr ?_, codisjoint_iff.mpr ?_⟩
@@ -240,7 +194,7 @@ private lemma split_summand_of_isUnit_projectionOnto {X : Type w} [AddCommGroup 
     rintro _ ⟨m, rfl⟩
     rw [show α m = (m : X) - (π₂ m : X) from
       eq_sub_of_add_eq (Submodule.projection_add_projection_eq_self hB (m : X)), sub_eq_add_neg]
-    exact Submodule.add_mem_sup m.2 (Submodule.mem_sup_right (B₂.neg_mem (π₂ m).2))
+    exact Submodule.add_mem_sup m.property (Submodule.mem_sup_right (B₂.neg_mem (π₂ m).property))
 
 section Warfield
 
@@ -391,9 +345,9 @@ theorem HasTwoExchange.prod {M₁ M₂ : Type v} [AddCommGroup M₁] [Module A M
   have hs₁₂ : M₁' ⊔ M₂' = M' := by
     refine le_antisymm (sup_le ?_ ?_) fun x hx ↦ ?_
     · rintro _ ⟨m₁, rfl⟩
-      exact (e (m₁, 0)).2
+      exact (e (m₁, 0)).property
     · rintro _ ⟨m₂, rfl⟩
-      exact (e (0, m₂)).2
+      exact (e (0, m₂)).property
     · obtain ⟨⟨m₁, m₂⟩, hm⟩ := e.surjective ⟨x, hx⟩
       have hx' : eX (m₁, 0) + eX (0, m₂) = x := by
         rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
@@ -412,7 +366,8 @@ theorem HasTwoExchange.prod {M₁ M₂ : Type v} [AddCommGroup M₁] [Module A M
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro m₂ hm₂
     exact Subtype.ext <|
-      Submodule.disjoint_def.mp hd₁₂ (m₂ : X) (by simpa [pS] using LinearMap.mem_ker.mp hm₂) m₂.2
+      Submodule.disjoint_def.mp hd₁₂ (m₂ : X)
+        (by simpa [pS] using LinearMap.mem_ker.mp hm₂) m₂.property
   have hrange_pS₂ : LinearMap.range (pS.domRestrict M₂') = M₂'' := by
     ext
     simp [M₂'']
@@ -446,7 +401,7 @@ theorem HasTwoExchange.prod {M₁ M₂ : Type v} [AddCommGroup M₁] [Module A M
     refine ⟨Submodule.disjoint_def.mpr fun s hs₁ hs₂ ↦ Subtype.ext
       (Submodule.disjoint_def.mp (hB.disjoint.mono hC₁' hC₂') (s : X) hs₁ hs₂),
       codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun s ↦ ?_)⟩
-    obtain ⟨c₁, hc₁, c₂, hc₂, hcs⟩ := Submodule.mem_sup.mp s.2
+    obtain ⟨c₁, hc₁, c₂, hc₂, hcs⟩ := Submodule.mem_sup.mp s.property
     exact Submodule.mem_sup.mpr ⟨⟨c₁, le_sup_left (a := C₁') hc₁⟩, hc₁,
       ⟨c₂, le_sup_right (b := C₂') hc₂⟩, hc₂, Subtype.ext hcs⟩
   obtain ⟨D₁, hD₁, D₂, hD₂, hMD⟩ := h₂.exists_le_isCompl hM₂''N'' hB' ⟨e₂''⟩

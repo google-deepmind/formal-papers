@@ -52,6 +52,11 @@ hypercubes `Fin n → Fin k` (and general product spaces `ι → α`):
   `Combinatorics.le_antiHalesJewett`, `Combinatorics.Line.exists_fin_mono_line_ge`: exact
   anti-Hales--Jewett numbers, bounds, exact edge values, Hales--Jewett dimension monotonicity, and
   `[3]^1` / `[2]^2` benchmark witnesses.
+
+## References
+
+* Michael Zheng, *Rainbow Combinatorial Lines in Hypercubes*, arXiv:2410.12192 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -516,7 +521,7 @@ theorem IsAntiHalesJewett.exists_isRainbow_of_range_card {k n r : ℕ} {κ : Typ
     fun v ↦ equiv ⟨C v, Finset.mem_image_of_mem C (Finset.mem_univ v)⟩
   have hsurj : Function.Surjective C' := by
     intro y
-    obtain ⟨v, _, hv⟩ := Finset.mem_image.mp (equiv.symm y).2
+    obtain ⟨v, _, hv⟩ := Finset.mem_image.mp (equiv.symm y).property
     refine ⟨v, ?_⟩
     have hsub : (⟨C v, Finset.mem_image_of_mem C (Finset.mem_univ v)⟩ : img) = equiv.symm y :=
       Subtype.ext hv
@@ -544,9 +549,9 @@ theorem isAntiHalesJewett_iff_forall_range_card.{u} {k n r : ℕ} :
 theorem IsAntiHalesJewett.mono_colors {k n r r' : ℕ} (hr : 1 ≤ r) (hrr' : r ≤ r')
     (h : IsAntiHalesJewett k n r) : IsAntiHalesJewett k n r' := by
   intro C hC
-  let q : Fin r' → Fin r := fun y ↦ if hy : y.1 < r then ⟨y.1, hy⟩ else ⟨0, hr⟩
+  let q : Fin r' → Fin r := fun y ↦ if hy : y.val < r then ⟨y.val, hy⟩ else ⟨0, hr⟩
   have hq : Function.Surjective q := fun y ↦
-    ⟨⟨y.1, lt_of_lt_of_le y.2 hrr'⟩, by simp [q]⟩
+    ⟨⟨y.val, lt_of_lt_of_le y.isLt hrr'⟩, by simp [q]⟩
   obtain ⟨l, hl⟩ := h (q ∘ C) (hq.comp hC)
   exact ⟨l, hl.of_comp q⟩
 
@@ -640,9 +645,9 @@ theorem antiHalesJewett_one_right {k : ℕ} (hk : 1 ≤ k) : antiHalesJewett k 1
     · suffices hnot : ¬ IsAntiHalesJewett k 1 (k - 1) from
         by have hlt := (lt_antiHalesJewett_iff (by omega : 1 ≤ k - 1)).mpr hnot; omega
       rw [not_isAntiHalesJewett_iff]
-      let f : Fin k → Fin (k - 1) := fun i ↦ ⟨min i.1 (k - 2), by omega⟩
-      refine ⟨fun v ↦ f (v 0), fun y ↦ ⟨fun _ ↦ ⟨y.1, by omega⟩, ?_⟩, fun l hl ↦ ?_⟩
-      · ext; simp [f, show y.1 ≤ k - 2 by omega]
+      let f : Fin k → Fin (k - 1) := fun i ↦ ⟨min i.val (k - 2), by omega⟩
+      refine ⟨fun v ↦ f (v 0), fun y ↦ ⟨fun _ ↦ ⟨y.val, by omega⟩, ?_⟩, fun l hl ↦ ?_⟩
+      · ext; simp [f, show y.val ≤ k - 2 by omega]
       · have h0 : l.idxFun 0 = none := by
           obtain ⟨j, hj⟩ := l.proper
           rwa [Subsingleton.elim j 0] at hj
@@ -660,10 +665,10 @@ theorem le_antiHalesJewett {k n : ℕ} (hn : 1 ≤ n) : k ≤ antiHalesJewett k 
   · suffices hnot : ¬ IsAntiHalesJewett k n (k - 1) from
       by have hlt := (lt_antiHalesJewett_iff (by omega : 1 ≤ k - 1)).mpr hnot; omega
     rw [not_isAntiHalesJewett_iff]
-    let f : Fin k → Fin (k - 1) := fun i ↦ ⟨min i.1 (k - 2), by omega⟩
+    let f : Fin k → Fin (k - 1) := fun i ↦ ⟨min i.val (k - 2), by omega⟩
     let i₀ : Fin n := ⟨0, hn⟩
-    refine ⟨fun v ↦ f (v i₀), fun y ↦ ⟨fun _ ↦ ⟨y.1, by omega⟩, ?_⟩, fun l hl ↦ ?_⟩
-    · ext; simp [f, show y.1 ≤ k - 2 by omega]
+    refine ⟨fun v ↦ f (v i₀), fun y ↦ ⟨fun _ ↦ ⟨y.val, by omega⟩, ?_⟩, fun l hl ↦ ?_⟩
+    · ext; simp [f, show y.val ≤ k - 2 by omega]
     · cases hi : l.idxFun i₀ with
       | some a =>
         have h01 : (⟨0, by omega⟩ : Fin k) ≠ ⟨1, by omega⟩ :=
@@ -690,17 +695,17 @@ theorem exists_fin_mono_line_ge (k r : ℕ) (hk : 1 ≤ k) :
   refine ⟨N₀, fun N hN C ↦ ?_⟩
   let a₀ : Fin k := ⟨0, hk⟩
   let extend : (Fin N₀ → Fin k) → (Fin N → Fin k) :=
-    fun v i ↦ if hi : i.1 < N₀ then v ⟨i.1, hi⟩ else a₀
+    fun v i ↦ if hi : i.val < N₀ then v ⟨i.val, hi⟩ else a₀
   obtain ⟨l₀, c, hc⟩ := hN₀ (C ∘ extend)
   let l : Line (Fin k) (Fin N) :=
-    { idxFun := fun i ↦ if hi : i.1 < N₀ then l₀.idxFun ⟨i.1, hi⟩ else some a₀
+    { idxFun := fun i ↦ if hi : i.val < N₀ then l₀.idxFun ⟨i.val, hi⟩ else some a₀
       proper :=
         let ⟨j, hj⟩ := l₀.proper
         ⟨Fin.castLE hN j, by simp [hj]⟩ }
   refine ⟨l, c, fun x ↦ ?_⟩
   have hlx : l x = extend (l₀ x) := by
     ext i
-    by_cases hi : i.1 < N₀ <;> simp [l, extend, hi]
+    by_cases hi : i.val < N₀ <;> simp [l, extend, hi]
   simpa [hlx] using hc x
 
 end Line
@@ -726,7 +731,7 @@ private lemma isRainbow_of_apply_ne_fin2 {κ : Type*} {C : (Fin 2 → Fin 2) →
 /-- Negative benchmark on `[3]^1`: `2` colors do not guarantee a rainbow line in `[3]^1`. -/
 theorem not_isAntiHalesJewett_three_one_two : ¬ IsAntiHalesJewett 3 1 2 := by
   rw [not_isAntiHalesJewett_iff]
-  let C : (Fin 1 → Fin 3) → Fin 2 := fun v ↦ if (v 0).1 = 0 then 0 else 1
+  let C : (Fin 1 → Fin 3) → Fin 2 := fun v ↦ if (v 0).val = 0 then 0 else 1
   refine ⟨C, ?_, fun l hl ↦ ?_⟩
   · rintro ⟨_ | _ | m, hm⟩
     · exact ⟨fun _ ↦ 0, by simp [C]⟩

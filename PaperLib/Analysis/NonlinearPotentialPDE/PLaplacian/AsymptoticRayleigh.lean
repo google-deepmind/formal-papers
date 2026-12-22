@@ -13,7 +13,10 @@ import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Asymptotic `(p, q)`-Rayleigh Quotients and Convergence to the First Infinity-Eigenvalue
@@ -30,11 +33,11 @@ asymptotic `L^∞` unit-norm preservation for uniformly convergent `L^{q_k}`-nor
   `TauCeti.PDE.W1p.norm_gradient_le_liminf_of_tendsto_toWeakSpace`,
   `TauCeti.PDE.W1p0.norm_gradient_le_liminf_of_tendsto_toWeakSpace`:
   weak sequential lower semicontinuity of norms and Sobolev gradients.
-* `TauCeti.PDE.W1p.ofExponentLEL`, `TauCeti.PDE.W1p0.ofExponentLE`:
-  continuous linear exponent-lowering maps `W^{1,q}(Ω, m) →L[ℝ] W^{1,p}(Ω, m)` and
-  `W^{1,q}_0(Ω, m) →L[ℝ] W^{1,p}_0(Ω, m)` for `1 ≤ p ≤ q` on finite-measure domains, with
-  `W1p0.coe_ofExponentLE`, `W1p0.value_ofExponentLE_ae`, `W1p0.gradient_ofExponentLE_ae`,
-  `W1p0.norm_gradient_ofExponentLE_le`.
+* `TauCeti.PDE.W1p0.value_ofExponentLEL_ae`, `TauCeti.PDE.W1p0.gradient_ofExponentLEL_ae`,
+  `TauCeti.PDE.W1p0.norm_gradient_ofExponentLEL_le`:
+  value, weak-gradient, and Hölder gradient-norm corollaries for the upstream exponent-lowering
+  map `TauCeti.W1p0.ofExponentLEL : W^{1,q}_0(Ω, m) →L[ℝ] W^{1,p}_0(Ω, m)` for `1 ≤ p ≤ q` on
+  finite-measure domains.
 * `TauCeti.PDE.W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact`:
   sharp exact-constant Lipschitz limit for bounded-gradient sequences in `W^{1,p_k}_0(Ω, m)` as
   `p_k → ∞`, with Lipschitz constant at most `liminf ‖∇ u_k‖_{L^{p_k}(Ω)}`.
@@ -107,11 +110,8 @@ theorem W1p.norm_gradient_le_liminf_of_tendsto_toWeakSpace {u : ℕ → W1p m Ω
       (𝓝 (toWeakSpace ℝ (W1p m Ω p) u_lim))) :
     ‖W1p.gradient u_lim‖ ≤ Filter.liminf (fun k ↦ ‖W1p.gradient (u k)‖) atTop := by
   have hgrad : Tendsto (fun k ↦ toWeakSpace ℝ (Lp E p (m.restrict Ω)) (W1p.gradient (u k)))
-      atTop (𝓝 (toWeakSpace ℝ (Lp E p (m.restrict Ω)) (W1p.gradient u_lim))) := by
-    rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto] at hlim ⊢
-    intro ℓ
-    simpa only [ContinuousLinearMap.comp_apply, W1p.gradientL_apply] using
-      hlim (ℓ.comp (W1p.gradientL (mu := m) (Omega := Ω) (p := p)))
+      atTop (𝓝 (toWeakSpace ℝ (Lp E p (m.restrict Ω)) (W1p.gradient u_lim))) :=
+    (W1p.gradient (mu := m) (Omega := Ω) (p := p)).tendsto_toWeakSpace_comp hlim
   exact norm_le_liminf_of_tendsto_toWeakSpace hgrad
 
 /-- Weak convergence in `W^{1,p}_0(Ω, m)` implies weak lower semicontinuity of the gradient `L^p`
@@ -152,115 +152,34 @@ private lemma inv_toReal_sub_nonneg (hpq : p ≤ q) :
     have hp_top : p ≠ ∞ := ne_top_of_le_ne_top hq_top hpq
     exact one_div_le_one_div_of_le (ENNReal.toReal_pos hp0 hp_top) (ENNReal.toReal_mono hq_top hpq)
 
-omit [FiniteDimensional ℝ E] in
-/-- Quantitative Hölder norm bound for `W1p.ofExponentLE`. -/
-private lemma norm_w1p_ofExponentLE_le (hpq : p ≤ q) (u : W1p m Ω q) :
-    ‖W1p.ofExponentLE hpq u‖ ≤
-      (m.real (Ω : Set E)) ^ (1 / p.toReal - 1 / q.toReal) * ‖u‖ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hexp : 0 ≤ 1 / p.toReal - 1 / q.toReal := inv_toReal_sub_nonneg hpq
-  have hm_fin : m (Ω : Set E) ≠ ∞ := by
-    simpa only [Measure.restrict_apply_univ] using measure_ne_top (m.restrict (Ω : Set E)) univ
-  have hle : eLpNorm ((W1p.ofExponentLE hpq u : Sobolev1JetLp m Ω p) : E → Sobolev1Jet E) p
-      (m.restrict Ω) ≤
-      eLpNorm ((u : Sobolev1JetLp m Ω q) : E → Sobolev1Jet E) q (m.restrict Ω) *
-        (m.restrict Ω univ) ^ (1 / p.toReal - 1 / q.toReal) := by
-    have hae : ((W1p.ofExponentLE hpq u : Sobolev1JetLp m Ω p) : E → Sobolev1Jet E)
-        =ᵐ[m.restrict Ω] ((u : Sobolev1JetLp m Ω q) : E → Sobolev1Jet E) := by
-      simp only [W1p.coe_ofExponentLE, Lp.coeFn_ofExponentLEL]
-      exact EventuallyEq.rfl
-    rw [eLpNorm_congr_ae hae]
-    exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
-  have hfin_rhs :
-      eLpNorm ((u : Sobolev1JetLp m Ω q) : E → Sobolev1Jet E) q (m.restrict Ω) *
-        (m.restrict Ω univ) ^ (1 / p.toReal - 1 / q.toReal) ≠ ∞ :=
-    ENNReal.mul_ne_top (Lp.eLpNorm_ne_top _)
-      (ENNReal.rpow_ne_top_of_nonneg hexp
-        (by simpa only [Measure.restrict_apply_univ] using hm_fin))
-  have hto := ENNReal.toReal_mono hfin_rhs hle
-  rw [ENNReal.toReal_mul, Measure.restrict_apply_univ, ← ENNReal.toReal_rpow,
-    ← Lp.norm_def, ← Lp.norm_def, mul_comm] at hto
-  exact hto
-
-/-- The continuous linear exponent-lowering inclusion `W^{1,q}(Ω, m) →L[ℝ] W^{1,p}(Ω, m)` for
-`1 ≤ p ≤ q` on a finite-measure open domain `Ω`. -/
-def W1p.ofExponentLEL (hpq : p ≤ q) : W1p m Ω q →L[ℝ] W1p m Ω p :=
-  LinearMap.mkContinuous
-    { toFun := W1p.ofExponentLE hpq
-      map_add' := W1p.ofExponentLE_add hpq
-      map_smul' := W1p.ofExponentLE_smul hpq }
-    ((m.real (Ω : Set E)) ^ (1 / p.toReal - 1 / q.toReal))
-    (norm_w1p_ofExponentLE_le hpq)
-
-omit [FiniteDimensional ℝ E] in
-/-- Definitional unfolding of `W1p.ofExponentLEL`. -/
-@[simp]
-theorem W1p.ofExponentLEL_apply (hpq : p ≤ q) (u : W1p m Ω q) :
-    W1p.ofExponentLEL hpq u = W1p.ofExponentLE hpq u := by
-  rfl
-
-/-- `W1p.ofExponentLE` sends embedded test functions to the same test function at exponent `p`. -/
-private lemma w1p_ofExponentLE_ofTestFunctionₗ (hpq : p ≤ q) (φ : 𝓓(Ω, ℝ)) :
-    W1p.ofExponentLE hpq (W1p.ofTestFunctionₗ m Ω q φ) = W1p.ofTestFunctionₗ m Ω p φ := by
-  apply W1p.ext_value
-  apply Lp.ext
-  rw [W1p.coeFn_value_ofExponentLE]
-  exact (W1p.value_ofTestFunctionₗ_ae φ).trans (W1p.value_ofTestFunctionₗ_ae φ).symm
-
-/-- `W1p.ofExponentLE` preserves membership in `w1p0Submodule`. -/
-private lemma w1p_ofExponentLE_mem_w1p0Submodule (hpq : p ≤ q) {u : W1p m Ω q}
-    (hu : u ∈ w1p0Submodule m Ω q) :
-    W1p.ofExponentLE hpq u ∈ w1p0Submodule m Ω p := by
-  have hsub : (w1p0Submodule m Ω q : Set (W1p m Ω q)) ⊆
-      (W1p.ofExponentLEL (m := m) (Ω := Ω) hpq) ⁻¹'
-        (w1p0Submodule m Ω p : Set (W1p m Ω p)) := by
-    refine w1p0Submodule_subset_of_isClosed
-      ((w1p0Submodule m Ω p).isClosed.preimage (W1p.ofExponentLEL hpq).continuous) fun φ ↦ ?_
-    change W1p.ofExponentLE hpq (W1p.ofTestFunctionₗ m Ω q φ) ∈ w1p0Submodule m Ω p
-    rw [w1p_ofExponentLE_ofTestFunctionₗ]
-    exact W1p.ofTestFunctionₗ_mem_w1p0Submodule φ
-  exact hsub hu
-
-/-- The continuous linear exponent-lowering inclusion
-`W^{1,q}_0(Ω, m) →L[ℝ] W^{1,p}_0(Ω, m)` for `1 ≤ p ≤ q` when `m Ω < ∞`. -/
-def W1p0.ofExponentLE (hpq : p ≤ q) : W1p0 m Ω q →L[ℝ] W1p0 m Ω p :=
-  ContinuousLinearMap.codRestrict
-    ((W1p.ofExponentLEL (m := m) (Ω := Ω) hpq).comp (w1p0Submodule m Ω q).toSubmodule.subtypeL)
-    (w1p0Submodule m Ω p).toSubmodule
-    fun u ↦ w1p_ofExponentLE_mem_w1p0Submodule hpq u.2
-
-/-- Coercion of `W1p0.ofExponentLE` to `W^{1,p}(Ω, m)`. -/
-@[simp]
-theorem W1p0.coe_ofExponentLE (hpq : p ≤ q) (u : W1p0 m Ω q) :
-    (W1p0.ofExponentLE hpq u : W1p m Ω p) = W1p.ofExponentLE hpq (u : W1p m Ω q) := by
-  rfl
-
 /-- Lowering the exponent in `W^{1,p}_0` preserves the value almost everywhere on `Ω`. -/
-theorem W1p0.value_ofExponentLE_ae (hpq : p ≤ q) (u : W1p0 m Ω q) :
-    ⇑(W1p.value (W1p0.ofExponentLE hpq u : W1p m Ω p)) =ᵐ[m.restrict Ω]
-      W1p.value (u : W1p m Ω q) :=
-  EventuallyEq.of_eq (W1p.coeFn_value_ofExponentLE hpq (u : W1p m Ω q))
+theorem W1p0.value_ofExponentLEL_ae (hpq : p ≤ q) (u : W1p0 m Ω q) :
+    ⇑(W1p.value (W1p0.ofExponentLEL hpq u : W1p m Ω p)) =ᵐ[m.restrict Ω]
+      W1p.value (u : W1p m Ω q) := by
+  rw [W1p0.coe_ofExponentLEL]
+  exact EventuallyEq.of_eq (W1p.coeFn_value_ofExponentLE hpq (u : W1p m Ω q))
 
 /-- Lowering the exponent in `W^{1,p}_0` preserves the weak gradient almost everywhere on `Ω`. -/
-theorem W1p0.gradient_ofExponentLE_ae (hpq : p ≤ q) (u : W1p0 m Ω q) :
-    ⇑(W1p.gradient (W1p0.ofExponentLE hpq u : W1p m Ω p)) =ᵐ[m.restrict Ω]
-      W1p.gradient (u : W1p m Ω q) :=
-  EventuallyEq.of_eq (W1p.coeFn_gradient_ofExponentLE hpq (u : W1p m Ω q))
+theorem W1p0.gradient_ofExponentLEL_ae (hpq : p ≤ q) (u : W1p0 m Ω q) :
+    ⇑(W1p.gradient (W1p0.ofExponentLEL hpq u : W1p m Ω p)) =ᵐ[m.restrict Ω]
+      W1p.gradient (u : W1p m Ω q) := by
+  rw [W1p0.coe_ofExponentLEL]
+  exact EventuallyEq.of_eq (W1p.coeFn_gradient_ofExponentLE hpq (u : W1p m Ω q))
 
-/-- Hölder norm bound for the weak gradient under `W1p0.ofExponentLE`:
-`‖∇(ofExponentLE hpq u)‖_{L^p(Ω)} ≤ m(Ω)^{1/p - 1/q} ‖∇ u‖_{L^q(Ω)}`. -/
-theorem W1p0.norm_gradient_ofExponentLE_le (hpq : p ≤ q) (u : W1p0 m Ω q) :
-    ‖W1p.gradient (W1p0.ofExponentLE hpq u : W1p m Ω p)‖ ≤
+/-- Hölder norm bound for the weak gradient under `W1p0.ofExponentLEL`:
+`‖∇(ofExponentLEL hpq u)‖_{L^p(Ω)} ≤ m(Ω)^{1/p - 1/q} ‖∇ u‖_{L^q(Ω)}`. -/
+theorem W1p0.norm_gradient_ofExponentLEL_le (hpq : p ≤ q) (u : W1p0 m Ω q) :
+    ‖W1p.gradient (W1p0.ofExponentLEL hpq u : W1p m Ω p)‖ ≤
       (m.real (Ω : Set E)) ^ (1 / p.toReal - 1 / q.toReal) *
         ‖W1p.gradient (u : W1p m Ω q)‖ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
   have hexp : 0 ≤ 1 / p.toReal - 1 / q.toReal := inv_toReal_sub_nonneg hpq
   have hm_fin : m (Ω : Set E) ≠ ∞ := by
     simpa only [Measure.restrict_apply_univ] using measure_ne_top (m.restrict (Ω : Set E)) univ
-  have hle : eLpNorm (W1p.gradient (W1p0.ofExponentLE hpq u : W1p m Ω p)) p (m.restrict Ω) ≤
+  have hle : eLpNorm (W1p.gradient (W1p0.ofExponentLEL hpq u : W1p m Ω p)) p (m.restrict Ω) ≤
       eLpNorm (W1p.gradient (u : W1p m Ω q)) q (m.restrict Ω) *
         (m.restrict Ω univ) ^ (1 / p.toReal - 1 / q.toReal) := by
-    rw [eLpNorm_congr_ae (W1p0.gradient_ofExponentLE_ae hpq u)]
+    rw [eLpNorm_congr_ae (W1p0.gradient_ofExponentLEL_ae hpq u)]
     exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
   have hfin_rhs :
       eLpNorm (W1p.gradient (u : W1p m Ω q)) q (m.restrict Ω) *
@@ -446,7 +365,7 @@ private lemma lipschitzWith_of_ae_norm_gradient_le {Ω : Opens E} {p₀ : ℝ≥
       filter_upwards [hg_memInf.coeFn_toLp] with x hx
       rw [hx]
   have hgrad_le : ‖W1p.gradient u_inf‖ ≤ L := by
-    refine Lp.norm_top_le_of_ae_bound hL ?_
+    refine Lp.norm_le_of_ae_bound_top hL ?_
     have hcoe : (W1p.gradient u_inf : E → E) =ᵐ[m.restrict ((⊤ : Opens E) : Set E)]
         g_ext := by
       simpa only [u_inf, W1p.gradient_mk] using hg_memInf.coeFn_toLp
@@ -464,8 +383,9 @@ private lemma lipschitzWith_of_ae_norm_gradient_le {Ω : Opens E} {p₀ : ℝ≥
       simpa only [Opens.coe_top, Measure.restrict_univ] using
         W1p.ae_eq_preciseRepresentative u_inf
     have h2 : (W1p.value u_inf : E → ℝ) =ᵐ[m] u_c := by
-      simpa only [u_inf, W1p.value_mk, Opens.coe_top, Measure.restrict_univ] using
-        hu_memInf.coeFn_toLp
+      have h2' : (W1p.value u_inf : E → ℝ) =ᵐ[m.restrict ((⊤ : Opens E) : Set E)] u_c := by
+        simpa only [u_inf, W1p.value_mk] using hu_memInf.coeFn_toLp
+      simpa only [Opens.coe_top, Measure.restrict_univ] using h2'
     exact h1.symm.trans h2
   rw [hprec_eq] at hlip_prec
   have hnn : ‖W1p.gradient u_inf‖₊ ≤ Real.toNNReal L := by
@@ -590,7 +510,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
   have hbdd_at_exp : ∀ (r : ℝ≥0) [Fact (1 ≤ (r : ℝ≥0∞))] (N : ℕ)
       (hN : ∀ j ≥ N, r ≤ ps (φ j)),
       ∃ C : ℝ, ∀ j,
-        ‖W1p0.ofExponentLE (m := m) (Ω := Ω) (p := (r : ℝ≥0∞))
+        ‖W1p0.ofExponentLEL (mu := m) (Omega := Ω) (p := (r : ℝ≥0∞))
           (q := (ps (φ (j + N)) : ℝ≥0∞))
           (by exact_mod_cast (hN (j + N) (Nat.le_add_left N j)))
           (us (φ (j + N)))‖ ≤ C := by
@@ -603,7 +523,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
     set k := φ (j + N)
     have hr_le : (r : ℝ≥0∞) ≤ (ps k : ℝ≥0∞) := by
       exact_mod_cast hN (j + N) (Nat.le_add_left N j)
-    let w := W1p0.ofExponentLE (m := m) (Ω := Ω) hr_le (us k)
+    let w := W1p0.ofExponentLEL (mu := m) (Omega := Ω) hr_le (us k)
     have hr1 : (1 : ℝ≥0∞) ≤ (r : ℝ≥0∞) := Fact.out
     have hr_pos : 0 < (r : ℝ) := by
       have : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr1
@@ -612,7 +532,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
         (m.real (Ω : Set E)) ^ (1 / (r : ℝ)) * B_val := by
       have hae : ∀ᵐ x ∂m.restrict Ω,
           ‖W1p.value (w : W1p m Ω (r : ℝ≥0∞)) x‖ ≤ B_val := by
-        filter_upwards [W1p0.value_ofExponentLE_ae hr_le (us k),
+        filter_upwards [W1p0.value_ofExponentLEL_ae hr_le (us k),
           W1p0.value_ae_eq_morreyRep (hp₀.trans_le (hps_ge k)) (us k)] with x hx1 hx2
         rw [hx1, hx2, Real.norm_eq_abs]
         exact (W1p0.abs_morreyRep_le_uniform_diam hp₀ (hps_ge k) hΩ (us k) x).trans
@@ -626,7 +546,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
       rwa [hm_eq, ENNReal.coe_toReal, ← one_div] at h1
     have hgrad_le : ‖W1p.gradient (w : W1p m Ω (r : ℝ≥0∞))‖ ≤
         max 1 (m.real (Ω : Set E)) ^ (1 / (r : ℝ)) * M := by
-      have h1 := W1p0.norm_gradient_ofExponentLE_le hr_le (us k)
+      have h1 := W1p0.norm_gradient_ofExponentLEL_le hr_le (us k)
       have hexp_nonneg : 0 ≤ 1 / ((r : ℝ≥0∞)).toReal - 1 / ((ps k : ℝ≥0∞)).toReal :=
         inv_toReal_sub_nonneg hr_le
       have hexp_le :
@@ -645,7 +565,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
       (add_le_add hval_le hgrad_le)
   -- Extract weak limit `u_∞ ∈ W^{1,p₀}_0(Ω)`
   let v₀ : ℕ → W1p0 m Ω (p₀ : ℝ≥0∞) := fun j ↦
-    W1p0.ofExponentLE (m := m) (Ω := Ω) (by exact_mod_cast hps_ge (φ j)) (us (φ j))
+    W1p0.ofExponentLEL (mu := m) (Omega := Ω) (by exact_mod_cast hps_ge (φ j)) (us (φ j))
   have hv₀_bdd : IsBounded (range v₀) := by
     obtain ⟨C, hC⟩ := hbdd_at_exp p₀ 0 (fun j _ ↦ hps_ge (φ j))
     exact isBounded_iff_forall_norm_le.2 ⟨C, by rintro _ ⟨j, rfl⟩; simpa [v₀] using hC j⟩
@@ -653,7 +573,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
     w1p0_exists_subseq_tendsto_toWeakSpace hp₀_gt1 ENNReal.coe_ne_top hv₀_bdd
   have hu_inf_val : W1p.value (u_inf : W1p m Ω (p₀ : ℝ≥0∞)) =ᵐ[m.restrict Ω] u_lim :=
     value_ae_eq_of_tendsto_toWeakSpace_of_tendstoUniformlyOn hΩ ENNReal.coe_ne_top hu_inf_weak
-      (fun j ↦ (W1p0.value_ofExponentLE_ae _ (us (φ (σ₀ j)))).trans
+      (fun j ↦ (W1p0.value_ofExponentLEL_ae _ (us (φ (σ₀ j)))).trans
         (W1p0.value_ae_eq_morreyRep (hp₀.trans_le (hps_ge (φ (σ₀ j)))) (us (φ (σ₀ j)))))
       hu_cont.continuousOn (tendstoUniformlyOn_comp_index hu_unif_cl hσ₀_mono.tendsto_atTop)
   -- Step 4: For every `r ≥ p₀`, bound `eLpNorm (∇ u_inf) r` by `m(Ω)^{1/r} * L`.
@@ -672,7 +592,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
       (hpsφ_top.eventually (eventually_ge_atTop (r : ℝ))))
     have hN_nn : ∀ j ≥ N, r ≤ ps (φ j) := fun j hj ↦ by exact_mod_cast hN j hj
     let vr : ℕ → W1p0 m Ω (r : ℝ≥0∞) := fun j ↦
-      W1p0.ofExponentLE (m := m) (Ω := Ω)
+      W1p0.ofExponentLEL (mu := m) (Omega := Ω)
         (by exact_mod_cast hN_nn (j + N) (Nat.le_add_left N j)) (us (φ (j + N)))
     have hvr_bdd : IsBounded (range vr) := by
       obtain ⟨C, hC⟩ := hbdd_at_exp r N hN_nn
@@ -681,24 +601,24 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
       w1p0_exists_subseq_tendsto_toWeakSpace hr_gt1 ENNReal.coe_ne_top hvr_bdd
     have hwr_val : W1p.value (wr : W1p m Ω (r : ℝ≥0∞)) =ᵐ[m.restrict Ω] u_lim :=
       value_ae_eq_of_tendsto_toWeakSpace_of_tendstoUniformlyOn hΩ ENNReal.coe_ne_top hwr_weak
-        (fun j ↦ (W1p0.value_ofExponentLE_ae _ (us (φ (σr j + N)))).trans
+        (fun j ↦ (W1p0.value_ofExponentLEL_ae _ (us (φ (σr j + N)))).trans
           (W1p0.value_ae_eq_morreyRep
             (hp₀.trans_le (hps_ge (φ (σr j + N)))) (us (φ (σr j + N)))))
         hu_cont.continuousOn
         (tendstoUniformlyOn_comp_index hu_unif_cl
           ((tendsto_add_atTop_nat N).comp hσr_mono.tendsto_atTop))
     have hwr_eq_uinf :
-        W1p0.ofExponentLE (m := m) (Ω := Ω) (by exact_mod_cast hr_ge) wr = u_inf := by
+        W1p0.ofExponentLEL (mu := m) (Omega := Ω) (by exact_mod_cast hr_ge) wr = u_inf := by
       apply Subtype.ext
       apply W1p.ext_value
       apply Lp.ext
-      exact (W1p0.value_ofExponentLE_ae (by exact_mod_cast hr_ge) wr).trans
+      exact (W1p0.value_ofExponentLEL_ae (by exact_mod_cast hr_ge) wr).trans
         (hwr_val.trans hu_inf_val.symm)
     have hgrad_ae_eq :
         (W1p.gradient (u_inf : W1p m Ω (p₀ : ℝ≥0∞)) : E → E) =ᵐ[m.restrict Ω]
           (W1p.gradient (wr : W1p m Ω (r : ℝ≥0∞)) : E → E) := by
       rw [← hwr_eq_uinf]
-      exact W1p0.gradient_ofExponentLE_ae (by exact_mod_cast hr_ge) wr
+      exact W1p0.gradient_ofExponentLEL_ae (by exact_mod_cast hr_ge) wr
     have hnorm_wr_le : ‖W1p.gradient (wr : W1p m Ω (r : ℝ≥0∞))‖ ≤
         (m.real (Ω : Set E)) ^ (1 / (r : ℝ)) * L := by
       have hlsc := W1p0.norm_gradient_le_liminf_of_tendsto_toWeakSpace hwr_weak
@@ -706,7 +626,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
           (m.real (Ω : Set E)) ^ (1 / (r : ℝ) - 1 / (ps (φ (σr j + N)) : ℝ)) *
             ‖W1p.gradient
               (us (φ (σr j + N)) : W1p m Ω (ps (φ (σr j + N)) : ℝ≥0∞))‖ := fun j ↦ by
-        have h1 := W1p0.norm_gradient_ofExponentLE_le (m := m) (Ω := Ω) (p := (r : ℝ≥0∞))
+        have h1 := W1p0.norm_gradient_ofExponentLEL_le (m := m) (Ω := Ω) (p := (r : ℝ≥0∞))
           (by exact_mod_cast hN_nn (σr j + N) (Nat.le_add_left N (σr j)))
           (us (φ (σr j + N)))
         simpa only [vr, ENNReal.coe_toReal] using h1
@@ -758,7 +678,7 @@ theorem W1p0.exists_subseq_tendstoUniformlyOn_lipschitz_exact {Ω : Opens E}
           have hΩ_empty : (Ω : Set E) = ∅ := by
             by_contra hne
             have hpos : 0 < m.real (Ω : Set E) :=
-              ENNReal.toReal_pos (Ω.isOpen.measure_pos m (Set.nonempty_iff_ne_empty.2 hne)).ne'
+              ENNReal.toReal_pos (Ω.isOpen.measure_pos m (Set.ne_empty_iff_nonempty.1 hne)).ne'
                 hΩ.measure_lt_top.ne
             linarith
           have h0 : L = 0 := by
@@ -1080,7 +1000,7 @@ theorem infinityFirstEigenvalue_le_liminf_pqFirstEigenvalue_rpow {Ω : Opens E}
       have hv_val : W1p.value ((c⁻¹ • b : W1p0 m Ω pk) : W1p m Ω pk) =
           c⁻¹ • W1p.value (b : W1p m Ω pk) := by
         change W1p.value (c⁻¹ • (b : W1p m Ω pk)) = _
-        rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+        rw [map_smul]
       have hsmul_ae :
           (W1p.value ((c⁻¹ • b : W1p0 m Ω pk) : W1p m Ω pk) : E → ℝ) =ᵐ[m.restrict Ω]
             c⁻¹ • (W1p.value (b : W1p m Ω pk) : E → ℝ) :=
@@ -1279,8 +1199,8 @@ theorem tendsto_pqFirstEigenvalue_rpow {Ω : Opens E}
     (hΩ_ne : (Ω : Set E).Nonempty) (hΩ_bdd : IsBounded (Ω : Set E)) :
     Tendsto
       (fun pq : { p : ℝ≥0 // 1 ≤ p } × { q : ℝ≥0 // 1 ≤ q } ↦
-        have : Fact (1 ≤ ((pq.1.1 : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast pq.1.2⟩
-        pqFirstEigenvalue m Ω (pq.1.1 : ℝ≥0∞) (pq.2.1 : ℝ≥0∞) ^ (1 / (pq.1.1 : ℝ)))
+        have : Fact (1 ≤ ((pq.1.val : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast pq.1.property⟩
+        pqFirstEigenvalue m Ω (pq.1.val : ℝ≥0∞) (pq.2.val : ℝ≥0∞) ^ (1 / (pq.1.val : ℝ)))
       (atTop ×ˢ atTop) (𝓝 (infinityFirstEigenvalue (Ω : Set E))) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -1295,28 +1215,28 @@ theorem tendsto_pqFirstEigenvalue_rpow {Ω : Opens E}
   let Msub : { p : ℝ≥0 // 1 ≤ p } := ⟨M, hM1⟩
   refine Filter.mem_prod_iff.2 ⟨Ici Msub, eventually_ge_atTop Msub,
     Ici Msub, eventually_ge_atTop Msub, fun ⟨p, q⟩ ⟨hp, hq⟩ ↦ ?_⟩
-  have : Fact (1 ≤ ((p.1 : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast p.2⟩
-  have hp_ge : max M₁ M₂ ≤ (p.1 : ℝ) := by
-    have h1 : (M : ℝ) ≤ (p.1 : ℝ) := by exact_mod_cast hp
+  have : Fact (1 ≤ ((p.val : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast p.property⟩
+  have hp_ge : max M₁ M₂ ≤ (p.val : ℝ) := by
+    have h1 : (M : ℝ) ≤ (p.val : ℝ) := by exact_mod_cast hp
     have h2 : max M₁ M₂ ≤ (M : ℝ) := by
       rw [Real.coe_toNNReal _ (by positivity)]
       exact le_max_left _ _
     exact h2.trans h1
-  have hq_ge : max M₁ M₂ ≤ (q.1 : ℝ) := by
-    have h1 : (M : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast hq
+  have hq_ge : max M₁ M₂ ≤ (q.val : ℝ) := by
+    have h1 : (M : ℝ) ≤ (q.val : ℝ) := by exact_mod_cast hq
     have h2 : max M₁ M₂ ≤ (M : ℝ) := by
       rw [Real.coe_toNNReal _ (by positivity)]
       exact le_max_left _ _
     exact h2.trans h1
-  have hup := hM₁ (p.1 : ℝ≥0∞) (q.1 : ℝ≥0∞) ENNReal.coe_ne_top ENNReal.coe_ne_top
+  have hup := hM₁ (p.val : ℝ≥0∞) (q.val : ℝ≥0∞) ENNReal.coe_ne_top ENNReal.coe_ne_top
     (by simpa only [ENNReal.coe_toReal] using (le_max_left M₁ M₂).trans hp_ge)
     (by simpa only [ENNReal.coe_toReal] using (le_max_left M₁ M₂).trans hq_ge)
-  have hlo := hM₂ (p.1 : ℝ≥0∞) (q.1 : ℝ≥0∞) ENNReal.coe_ne_top (by exact_mod_cast q.2)
+  have hlo := hM₂ (p.val : ℝ≥0∞) (q.val : ℝ≥0∞) ENNReal.coe_ne_top (by exact_mod_cast q.property)
     ENNReal.coe_ne_top
     (by simpa only [ENNReal.coe_toReal] using (le_max_right M₁ M₂).trans hp_ge)
     (by simpa only [ENNReal.coe_toReal] using (le_max_right M₁ M₂).trans hq_ge)
   simp only [ENNReal.coe_toReal] at hup hlo
-  change dist (pqFirstEigenvalue m Ω (p.1 : ℝ≥0∞) (q.1 : ℝ≥0∞) ^ (1 / (p.1 : ℝ)))
+  change dist (pqFirstEigenvalue m Ω (p.val : ℝ≥0∞) (q.val : ℝ≥0∞) ^ (1 / (p.val : ℝ)))
       (infinityFirstEigenvalue (Ω : Set E)) < ε
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
@@ -1345,9 +1265,9 @@ asymptotic `(p, q)`-eigenvalue limit `Λ_{p, q}(B(0, 1))^{1/p} → 1` holds unco
 theorem tendsto_pqFirstEigenvalue_rpow_unitIntervalBallR1 :
     Tendsto
       (fun pq : { p : ℝ≥0 // 1 ≤ p } × { q : ℝ≥0 // 1 ≤ q } ↦
-        have : Fact (1 ≤ ((pq.1.1 : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast pq.1.2⟩
+        have : Fact (1 ≤ ((pq.1.val : ℝ≥0) : ℝ≥0∞)) := ⟨by exact_mod_cast pq.1.property⟩
         pqFirstEigenvalue (volume : Measure (EuclideanSpace ℝ (Fin 1))) unitIntervalBallR1
-          (pq.1.1 : ℝ≥0∞) (pq.2.1 : ℝ≥0∞) ^ (1 / (pq.1.1 : ℝ)))
+          (pq.1.val : ℝ≥0∞) (pq.2.val : ℝ≥0∞) ^ (1 / (pq.1.val : ℝ)))
       (atTop ×ˢ atTop) (𝓝 1) := by
   have hne : (unitIntervalBallR1 : Set (EuclideanSpace ℝ (Fin 1))).Nonempty :=
     ⟨0, by simp [unitIntervalBallR1_def]⟩

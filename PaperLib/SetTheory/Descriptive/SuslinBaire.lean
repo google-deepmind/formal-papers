@@ -47,6 +47,11 @@ schemes, and analytic sets:
   `MeasureTheory.AnalyticSet.exists_isOpen_isMeagre_symmDiff`,
   `MeasureTheory.AnalyticSet.exists_not_isMeagre_fiber_of_not_isMeagre`: Marczewski's theorem for
   analytic and coanalytic sets and non-meager analytic fiber existence.
+
+## References
+
+* N. H. Bingham, A. J. Ostaszewski, *The Gołąb-Schinzel and Goldie functional equations in
+  Banach algebras*, arXiv:2105.07794 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,16 +202,16 @@ then `suslinKernel P` also has the property of Baire. -/
 theorem baireMeasurableSet_suslinKernel {P : List ℕ → Set X}
     (hP : ∀ s : List ℕ, BaireMeasurableSet (P s)) :
     BaireMeasurableSet (suslinKernel P) := by
-  let Q : List ℕ → Set X := fun s ↦ ⋂ k : Fin (s.length + 1), P (s.take k.1)
+  let Q : List ℕ → Set X := fun s ↦ ⋂ k : Fin (s.length + 1), P (s.take k.val)
   have hQ : ∀ s : List ℕ, BaireMeasurableSet (Q s) :=
-    fun s ↦ BaireMeasurableSet.iInter fun k ↦ hP (s.take k.1)
+    fun s ↦ BaireMeasurableSet.iInter fun k ↦ hP (s.take k.val)
   have hKerEq : suslinKernel P =
       {x : X | ∃ α : ℕ → ℕ, ∀ n : ℕ, x ∈ Q (List.ofFn fun i : Fin n ↦ α i)} := by
     ext x
     simp only [mem_suslinKernel_iff, mem_ofPred_eq, Q, mem_iInter]
     refine ⟨fun ⟨α, hα⟩ ↦ ⟨α, fun n k ↦ ?_⟩, fun ⟨α, hα⟩ ↦ ⟨α, fun n ↦ ?_⟩⟩
     · rw [take_ofFn_nat]
-      exact hα (min k.1 n)
+      exact hα (min k.val n)
     · have hk : n < (List.ofFn fun i : Fin n ↦ α i).length + 1 := by simp
       have hmem := hα n ⟨n, hk⟩
       rwa [take_ofFn_nat, Nat.min_self] at hmem
@@ -291,18 +296,19 @@ theorem baireMeasurableSet_suslinKernel {P : List ℕ → Set X}
         x ∈ baireOpenHull (relKer (s ++ [nextM s hs])) :=
       fun s hs ↦ (hstep s hs).2.choose_spec
     let state : ℕ → {s : List ℕ // x ∈ baireOpenHull (relKer s)} := fun n ↦
-      Nat.rec ⟨[], hx0⟩ (fun _ st ↦ ⟨st.1 ++ [nextM st.1 st.2], hnextM st.1 st.2⟩) n
-    let α : ℕ → ℕ := fun n ↦ nextM (state n).1 (state n).2
-    have hstate_eq : ∀ n : ℕ, (state n).1 = (List.ofFn fun i : Fin n ↦ α i) := by
+      Nat.rec ⟨[], hx0⟩ (fun _ st ↦ ⟨st.val ++ [nextM st.val st.property], hnextM st.val
+          st.property⟩) n
+    let α : ℕ → ℕ := fun n ↦ nextM (state n).val (state n).property
+    have hstate_eq : ∀ n : ℕ, (state n).val = (List.ofFn fun i : Fin n ↦ α i) := by
       intro n
       induction n with
       | zero => simp [state]
       | succ n ih =>
-        change (state n).1 ++ [α n] = List.ofFn fun i : Fin (n + 1) ↦ α i
+        change (state n).val ++ [α n] = List.ofFn fun i : Fin (n + 1) ↦ α i
         rw [ofFn_succ_append, ← ih]
     refine hxNotRel ⟨α, by simp, fun n ↦ ?_⟩
     rw [← hstate_eq n]
-    exact (hstep (state n).1 (state n).2).1
+    exact (hstep (state n).val (state n).property).1
   have hsymm : symmDiff (relKer []) (baireOpenHull (relKer [])) ⊆
       (relKer [] \ baireOpenHull (relKer [])) ∪ E :=
     union_subset_union_right _ hHull_diff_sub

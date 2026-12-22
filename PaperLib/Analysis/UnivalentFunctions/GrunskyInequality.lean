@@ -6,10 +6,11 @@ import PaperLib.Analysis.UnivalentFunctions.FaberGrunsky
 import PaperLib.NumberTheory.ModularForms.FaberPolynomial
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import TauCeti.Analysis.Contour.Winding.Number.Affine
 import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
@@ -41,6 +42,11 @@ bound.
   `Complex.summable_grunsky_ineq_of_isSchlicht`,
   `Complex.tsum_grunsky_ineq_le_of_isSchlicht`: full $\ell^2$ Grunsky inequality
   $\sum_{q=1}^\infty q |\sum_{p=1}^\infty \omega_{p,q} x_p|^2 \le \sum_{p=1}^\infty |x_p|^2 / p$.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Improvements of certain results of the class $\mathcal{S}$
+  of univalent functions*, arXiv:2411.13102 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +234,7 @@ private lemma jordanSign_inv_schlicht_circleMap {f : ℂ → ℂ} (hf : IsSchlic
       exact hprod.inv₀ fun p hp ↦ mul_ne_zero (circleMap_zero_ne_zero hr0.ne' p.2)
         (dslope_ne_zero_of_isSchlicht hf (hmem_ball p.1 hp.1 p.2) (mem_ball_self one_pos))
     have hpw : ∀ s ∈ Set.Icc (0 : ℝ) 1,
-        TauCeti.IsPiecewiseC1On (H s) 0 (2 * Real.pi) := by
+        AbsolutelyContinuousOnInterval (H s) 0 (2 * Real.pi) := by
       intro s hs
       have hcd : ContDiff ℝ 1 (H s) := by
         have harg : ContDiff ℝ 1 (fun θ : ℝ ↦ (s : ℂ) * circleMap 0 r θ) :=
@@ -240,7 +246,7 @@ private lemma jordanSign_inv_schlicht_circleMap {f : ℂ → ℂ} (hf : IsSchlic
         exact ((contDiff_circleMap 0 r).mul hd_comp).inv fun θ ↦
           mul_ne_zero (circleMap_zero_ne_zero hr0.ne' θ)
             (dslope_ne_zero_of_isSchlicht hf (hmem_ball s hs θ) (mem_ball_self one_pos))
-      exact TauCeti.IsPiecewiseC1On.of_contDiffOn hcd.contDiffOn
+      exact hcd.contDiffOn.absolutelyContinuousOnInterval
     have hH_closed : ∀ s ∈ Set.Icc (0 : ℝ) 1, H s 0 = H s (2 * Real.pi) := by
       intro s _
       dsimp [H]
@@ -433,22 +439,25 @@ private lemma signedArea_poly_inv_schlicht_circleMap_nonpos {f : ℂ → ℂ} (h
 /-! ### Finite Grunsky inequality -/
 
 private lemma fourierCoeffOn_const_smul_2pi (c : ℂ) (g : ℝ → ℂ) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ c • g θ) n =
-      c • fourierCoeffOn Real.two_pi_pos g n := by
-  simp only [fourierCoeffOn_eq_integral, smul_comm _ c, intervalIntegral.integral_smul]
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ c • g θ) n =
+      c • AddCircle.fourierCoeffOn Real.two_pi_pos g n := by
+  simp only [AddCircle.fourierCoeffOn_eq_integral, smul_comm _ c, intervalIntegral.integral_smul]
 
 private lemma fourierCoeffOn_sub_2pi {g₁ g₂ : ℝ → ℂ}
     (hg₁ : IntervalIntegrable g₁ volume 0 (2 * Real.pi))
     (hg₂ : IntervalIntegrable g₂ volume 0 (2 * Real.pi)) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g₁ θ - g₂ θ) n =
-      fourierCoeffOn Real.two_pi_pos g₁ n - fourierCoeffOn Real.two_pi_pos g₂ n := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ g₁ θ - g₂ θ) n =
+      AddCircle.fourierCoeffOn Real.two_pi_pos g₁ n -
+        AddCircle.fourierCoeffOn Real.two_pi_pos g₂ n := by
   have h1 : IntervalIntegrable (fun θ : ℝ ↦
-      fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • g₁ θ) volume 0 (2 * Real.pi) :=
-    hg₁.continuousOn_smul ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
+      AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • g₁ θ) volume 0 (2 * Real.pi) :=
+    hg₁.continuousOn_smul
+      ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
   have h2 : IntervalIntegrable (fun θ : ℝ ↦
-      fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • g₂ θ) volume 0 (2 * Real.pi) :=
-    hg₂.continuousOn_smul ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
-  simp only [fourierCoeffOn_eq_integral, smul_sub, intervalIntegral.integral_sub h1 h2]
+      AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) • g₂ θ) volume 0 (2 * Real.pi) :=
+    hg₂.continuousOn_smul
+      ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
+  simp only [AddCircle.fourierCoeffOn_eq_integral, smul_sub, intervalIntegral.integral_sub h1 h2]
 
 private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht f)
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (M : ℕ) (x : ℕ → ℂ) :
@@ -457,7 +466,7 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
       Polynomial.C (x p / (p : ℂ)) * Polynomial.faberPoly c p
     let γ : ℝ → ℂ := fun θ ↦ P.eval (f (circleMap 0 r θ))⁻¹
     (∀ n : ℤ,
-      fourierCoeffOn Real.two_pi_pos γ n =
+      AddCircle.fourierCoeffOn Real.two_pi_pos γ n =
         if n < -(M : ℤ) then 0
         else if n < 0 then (x (-n).toNat / ((-n).toNat : ℂ)) * (r : ℂ) ^ n
         else if n = 0 then 0
@@ -519,22 +528,22 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
         = ‖x p‖ * (‖grunskyCoeff f p (q' + 1)‖ * r ^ (q' + 1)) := by ring
       _ ≤ ‖x p‖ * (‖grunskyCoeff f p (q' + 1)‖ * R ^ (q' + 1)) := by gcongr
   have hint_series : HasSum
-      (fun q' : ℕ ↦ fourierCoeffOn Real.two_pi_pos
+      (fun q' : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ : ℝ ↦ -((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
           circleMap 0 r θ ^ (q' + 1))) n)
-      (fourierCoeffOn Real.two_pi_pos
+      (AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ : ℝ ↦ γ θ - ∑ p ∈ Finset.Icc 1 M, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n) := by
-    simp only [fourierCoeffOn_eq_integral]
+    simp only [AddCircle.fourierCoeffOn_eq_integral]
     have hmul_const := intervalIntegral.hasSum_integral_of_dominated_convergence
       (a := 0) (b := 2 * Real.pi)
       (bound := fun q' : ℕ ↦ fun _ : ℝ ↦
         ∑ p ∈ Finset.Icc 1 M, ‖grunskyCoeff f p (q' + 1) * x p‖ * r ^ (q' + 1))
       (F := fun q' : ℕ ↦ fun θ : ℝ ↦
-        fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
+        AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
           (-((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
             circleMap 0 r θ ^ (q' + 1))))
       (fun q' ↦ (Continuous.aestronglyMeasurable
-        (((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).smul
+        (((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).smul
           (continuous_const.mul ((continuous_circleMap 0 r).pow (q' + 1))).neg)))
       (fun q' ↦ Eventually.of_forall fun θ _ ↦ ?_)
       (Eventually.of_forall fun _ _ ↦ hdom_summable)
@@ -542,8 +551,8 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
       (Eventually.of_forall fun θ _ ↦ (hγ_hasSum θ).const_smul _)
     · simpa [smul_eq_mul, Finset.mul_sum] using hmul_const.mul_left ((1 : ℂ) / (2 * Real.pi - 0))
     · rw [smul_eq_mul, norm_mul]
-      have hf_norm : ‖fourier (-n) (θ : AddCircle (2 * Real.pi - 0))‖ = 1 := by
-        rw [fourier_coe_apply]
+      have hf_norm : ‖AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0))‖ = 1 := by
+        rw [AddCircle.fourier_coe_apply]
         have harg : 2 * ↑Real.pi * I * ↑(-n) * ↑θ / ↑(2 * Real.pi - (0 : ℝ)) =
             (((2 * Real.pi * (-n : ℤ) * θ / (2 * Real.pi - 0)) : ℝ) : ℂ) * I := by
           push_cast; ring
@@ -553,7 +562,7 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
         (norm_sum_le (Finset.Icc 1 M) (fun p ↦ grunskyCoeff f p (q' + 1) * x p))
         (pow_nonneg hr0.le (q' + 1))).trans_eq (Finset.sum_mul _ _ _)
   have hterm_fc : ∀ q' : ℕ,
-      fourierCoeffOn Real.two_pi_pos
+      AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ : ℝ ↦ -((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
           circleMap 0 r θ ^ (q' + 1))) n =
       if n = ((q' + 1 : ℕ) : ℤ) then
@@ -564,10 +573,10 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
         circleMap 0 r θ ^ (q' + 1))) =
         fun θ : ℝ ↦ (-((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
           (r : ℂ) ^ (q' + 1))) •
-          (fourier ((q' + 1 : ℕ) : ℤ) (θ : AddCircle (2 * Real.pi - 0)) : ℂ) := by
+          (AddCircle.fourier ((q' + 1 : ℕ) : ℤ) (θ : AddCircle (2 * Real.pi - 0)) : ℂ) := by
       ext θ
-      rw [fourier_coe_apply]
-      simp only [sub_zero, circleMap, zero_add, mul_pow, ← Complex.exp_nat_mul, smul_eq_mul]
+      rw [AddCircle.fourier_coe_apply]
+      simp only [sub_zero, circleMap, zero_add, mul_pow, ← Complex.exp_natCast_mul, smul_eq_mul]
       have hexp : Complex.exp (2 * ↑Real.pi * I * ↑((q' + 1 : ℕ) : ℤ) * ↑θ / ↑(2 * Real.pi)) =
           Complex.exp (↑(q' + 1) * (↑θ * I)) := by
         have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
@@ -576,17 +585,17 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
     rw [hfun, fourierCoeffOn_const_smul_2pi, TauCeti.fourierCoeffOn_fourier]
     simp [Pi.single_apply]
   have hneg_fc : ∀ p ∈ Finset.Icc 1 M,
-      fourierCoeffOn Real.two_pi_pos
+      AddCircle.fourierCoeffOn Real.two_pi_pos
         (fun θ : ℝ ↦ (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n =
       if n = -((p : ℕ) : ℤ) then (x p / (p : ℂ)) * (r : ℂ) ^ (-((p : ℕ) : ℤ)) else 0 := by
     intro p _
     have hfun : (fun θ : ℝ ↦ (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) =
         fun θ : ℝ ↦ ((x p / (p : ℂ)) * (r : ℂ) ^ (-((p : ℕ) : ℤ))) •
-          (fourier (-((p : ℕ) : ℤ)) (θ : AddCircle (2 * Real.pi - 0)) : ℂ) := by
+          (AddCircle.fourier (-((p : ℕ) : ℤ)) (θ : AddCircle (2 * Real.pi - 0)) : ℂ) := by
       ext θ
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       simp only [sub_zero, circleMap, zero_add, mul_inv_rev, mul_pow, inv_pow,
-        ← Complex.exp_nat_mul, ← Complex.exp_neg, zpow_neg, zpow_natCast, smul_eq_mul]
+        ← Complex.exp_natCast_mul, ← Complex.exp_neg, zpow_neg, zpow_natCast, smul_eq_mul]
       have hexp : Complex.exp (2 * ↑Real.pi * I * ↑(-((p : ℕ) : ℤ)) * ↑θ / ↑(2 * Real.pi)) =
           Complex.exp (-(↑p * (↑θ * I))) := by
         have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
@@ -610,20 +619,20 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
       volume 0 (2 * Real.pi) :=
     hsing_cont.intervalIntegrable 0 (2 * Real.pi)
   have hsplit := fourierCoeffOn_sub_2pi hγ_int hsing_int n
-  have hsing_fc : fourierCoeffOn Real.two_pi_pos
+  have hsing_fc : AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ : ℝ ↦ ∑ p ∈ Finset.Icc 1 M, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n =
       if n < -(M : ℤ) then 0
       else if n < 0 then (x (-n).toNat / ((-n).toNat : ℂ)) * (r : ℂ) ^ n
       else 0 := by
     have hsum_fc : ∀ s : Finset ℕ,
-        fourierCoeffOn Real.two_pi_pos
+        AddCircle.fourierCoeffOn Real.two_pi_pos
           (fun θ : ℝ ↦ ∑ p ∈ s, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n =
-        ∑ p ∈ s, fourierCoeffOn Real.two_pi_pos
+        ∑ p ∈ s, AddCircle.fourierCoeffOn Real.two_pi_pos
           (fun θ : ℝ ↦ (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n := by
       intro s
       induction s using Finset.induction_on with
       | empty =>
-        simp [fourierCoeffOn_eq_integral]
+        simp [AddCircle.fourierCoeffOn_eq_integral]
       | @insert a s has ih =>
         simp_rw [Finset.sum_insert has]
         have ha_int : IntervalIntegrable
@@ -636,24 +645,25 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
           (continuousOn_univ.mp (continuousOn_finsetSum _ fun p _ ↦ continuousOn_const.mul
             (((continuous_circleMap 0 r).inv₀ (circleMap_zero_ne_zero hr0.ne')).continuousOn.pow
               p))).intervalIntegrable 0 (2 * Real.pi)
-        have hadd : fourierCoeffOn Real.two_pi_pos
+        have hadd : AddCircle.fourierCoeffOn Real.two_pi_pos
             (fun θ : ℝ ↦ (x a / (a : ℂ)) * (circleMap 0 r θ)⁻¹ ^ a +
               ∑ p ∈ s, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n =
-            fourierCoeffOn Real.two_pi_pos
+            AddCircle.fourierCoeffOn Real.two_pi_pos
               (fun θ : ℝ ↦ (x a / (a : ℂ)) * (circleMap 0 r θ)⁻¹ ^ a) n +
-            fourierCoeffOn Real.two_pi_pos
+            AddCircle.fourierCoeffOn Real.two_pi_pos
               (fun θ : ℝ ↦ ∑ p ∈ s, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n := by
           have hi1 : IntervalIntegrable (fun θ : ℝ ↦
-              fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
+              AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
                 ((x a / (a : ℂ)) * (circleMap 0 r θ)⁻¹ ^ a)) volume 0 (2 * Real.pi) :=
             ha_int.continuousOn_smul
-              ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
+              ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
           have hi2 : IntervalIntegrable (fun θ : ℝ ↦
-              fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
+              AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) •
                 ∑ p ∈ s, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) volume 0 (2 * Real.pi) :=
             hs_int.continuousOn_smul
-              ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
-          simp only [fourierCoeffOn_eq_integral, smul_add, intervalIntegral.integral_add hi1 hi2]
+              ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)).continuousOn
+          simp only [AddCircle.fourierCoeffOn_eq_integral, smul_add,
+            intervalIntegral.integral_add hi1 hi2]
         rw [hadd, ih]
     rw [hsum_fc (Finset.Icc 1 M), Finset.sum_congr rfl hneg_fc]
     split_ifs with hltM hlt0
@@ -670,13 +680,13 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
     · refine Finset.sum_eq_zero fun p hp ↦ ?_
       have hp1 := (Finset.mem_Icc.mp hp).1
       rw [ite_eq_right (by omega)]
-  have hpos_fc : fourierCoeffOn Real.two_pi_pos
+  have hpos_fc : AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ : ℝ ↦ γ θ - ∑ p ∈ Finset.Icc 1 M, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n =
       if 0 < n then -((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p n.toNat * x p) * (r : ℂ) ^ n)
       else 0 := by
     split_ifs with hpos
     · have hsingle : HasSum
-          (fun q' : ℕ ↦ fourierCoeffOn Real.two_pi_pos
+          (fun q' : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos
             (fun θ : ℝ ↦ -((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
               circleMap 0 r θ ^ (q' + 1))) n)
           (-((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p n.toNat * x p) * (r : ℂ) ^ n)) := by
@@ -695,7 +705,7 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
         · rw [ite_eq_right (by omega), ite_eq_right hq]
       exact hint_series.unique hsingle
     · have hzero : HasSum
-          (fun q' : ℕ ↦ fourierCoeffOn Real.two_pi_pos
+          (fun q' : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos
             (fun θ : ℝ ↦ -((∑ p ∈ Finset.Icc 1 M, grunskyCoeff f p (q' + 1) * x p) *
               circleMap 0 r θ ^ (q' + 1))) n) 0 := by
         have h0 : HasSum (fun _ : ℕ ↦ (0 : ℂ)) 0 := hasSum_zero
@@ -703,7 +713,7 @@ private lemma fourierCoeffOn_grunskyTestPoly {f : ℂ → ℂ} (hf : IsSchlicht 
         rw [hterm_fc, ite_eq_right (by omega)]
       exact hint_series.unique hzero
   rw [hsplit] at hpos_fc
-  have hsub := congrArg (· + fourierCoeffOn Real.two_pi_pos
+  have hsub := congrArg (· + AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ : ℝ ↦ ∑ p ∈ Finset.Icc 1 M, (x p / (p : ℂ)) * (circleMap 0 r θ)⁻¹ ^ p) n)
     hpos_fc
   simp only [sub_add_cancel] at hsub
@@ -787,7 +797,7 @@ private lemma grunsky_ineq_finite_core {f : ℂ → ℂ} (hf : IsSchlicht f)
       (Eventually.of_forall fun θ _ ↦ hderiv θ) hclosed
       ((hcont_d.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
         Ioc_subset_Icc_self).mono_exponent le_top)
-    have hfc : ∀ n : ℤ, fourierCoeffOn Real.two_pi_pos γ n =
+    have hfc : ∀ n : ℤ, AddCircle.fourierCoeffOn Real.two_pi_pos γ n =
         if n < -(M : ℤ) then 0
         else if n < 0 then (x (-n).toNat / ((-n).toNat : ℂ)) * (r : ℂ) ^ n
         else if n = 0 then 0
@@ -797,21 +807,21 @@ private lemma grunsky_ineq_finite_core {f : ℂ → ℂ} (hf : IsSchlicht f)
       rw [hP_def] at h0
       exact h0
     have hneg_sum : Summable (fun n : ℕ ↦ Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) :=
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) :=
       harea.summable.comp_injective fun _ _ hmn ↦ by omega
     have hpos_sum : Summable (fun n : ℕ ↦ Real.pi * ((n : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
       harea.summable.comp_injective fun _ _ hmn ↦ by omega
     have heq := harea.unique (HasSum.of_nat_of_neg_add_one
-      (f := fun n : ℤ ↦ Real.pi * (n : ℝ) * ‖fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2)
+      (f := fun n : ℤ ↦ Real.pi * (n : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2)
       hpos_sum.hasSum hneg_sum.hasSum)
     have hneg_val : (∑' n : ℕ, Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
         -(Real.pi * ∑ p ∈ Finset.Icc 1 M, ‖x p‖ ^ 2 / (p : ℝ) * (r ^ (2 * p))⁻¹) := by
       have hfin : (∑' n : ℕ, Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-          ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
+          ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
           ∑ n ∈ Finset.range M, Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-            ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 := by
+            ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2 := by
         refine tsum_eq_sum fun n hn ↦ ?_
         have hnM : M ≤ n := not_lt.mp (Finset.mem_range.not.mp hn)
         rw [hfc (-((n : ℤ) + 1)), ite_eq_left (by omega)]
@@ -845,7 +855,7 @@ private lemma grunsky_ineq_finite_core {f : ℂ → ℂ} (hf : IsSchlicht f)
     have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
     have hSA_nonpos := signedArea_poly_inv_schlicht_circleMap_nonpos hf hr0 hr1 P
     have hpart_le : ∑ q ∈ Finset.range N, Real.pi * (((q + 1 : ℕ) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ ((q + 1 : ℕ) : ℤ)‖ ^ 2 ≤
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ ((q + 1 : ℕ) : ℤ)‖ ^ 2 ≤
         Real.pi * ∑ p ∈ Finset.Icc 1 M, ‖x p‖ ^ 2 / (p : ℝ) * (r ^ (2 * p))⁻¹ := by
       have hle1 := hpos_shifted.summable.sum_le_tsum (Finset.range N) (fun q _ ↦ by positivity)
       rw [hpos_shifted.tsum_eq] at hle1

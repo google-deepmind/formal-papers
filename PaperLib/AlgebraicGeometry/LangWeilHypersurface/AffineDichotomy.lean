@@ -2,8 +2,8 @@ module
 
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CafureMatera
 
-import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProjectiveHypersurface.SchwartzZippel
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.UltraproductZeroLocus
+import TauCeti.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.Algebra.Field.TransferInstance
 import Mathlib.Data.Fintype.EquivFin
 
@@ -120,18 +120,18 @@ theorem affineCommonZeroCard_map_ringEquiv {K : Type*} [CommSemiring K] [Fintype
     affineCommonZeroCard K (fun j ↦ (P j).map e.toRingHom) = affineCommonZeroCard F P := by
   rw [affineCommonZeroCard_eq_natCard, affineCommonZeroCard_eq_natCard]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨e.symm ∘ x.1, fun j ↦ e.injective ?_⟩
-      invFun := fun x ↦ ⟨e ∘ x.1, fun j ↦ ?_⟩
-      left_inv := fun x ↦ Subtype.ext (funext fun i ↦ e.apply_symm_apply (x.1 i))
-      right_inv := fun x ↦ Subtype.ext (funext fun i ↦ e.symm_apply_apply (x.1 i)) }
-  · have hev : e (eval (e.symm ∘ x.1) (P j)) = eval x.1 ((P j).map e.toRingHom) := by
+    { toFun := fun x ↦ ⟨e.symm ∘ x.val, fun j ↦ e.injective ?_⟩
+      invFun := fun x ↦ ⟨e ∘ x.val, fun j ↦ ?_⟩
+      left_inv := fun x ↦ Subtype.ext (funext fun i ↦ e.apply_symm_apply (x.val i))
+      right_inv := fun x ↦ Subtype.ext (funext fun i ↦ e.symm_apply_apply (x.val i)) }
+  · have hev : e (eval (e.symm ∘ x.val) (P j)) = eval x.val ((P j).map e.toRingHom) := by
       rw [eval_map, eval]
-      simpa [Function.comp_def] using (hom_eval₂ (P j) (RingHom.id F) e.toRingHom (e.symm ∘ x.1))
-    rw [hev, x.2 j, map_zero]
-  · have hev : eval (e ∘ x.1) ((P j).map e.toRingHom) = e (eval x.1 (P j)) := by
+      simpa [Function.comp_def] using (hom_eval₂ (P j) (RingHom.id F) e.toRingHom (e.symm ∘ x.val))
+    rw [hev, x.property j, map_zero]
+  · have hev : eval (e ∘ x.val) ((P j).map e.toRingHom) = e (eval x.val (P j)) := by
       rw [eval_map, eval]
-      simpa [Function.comp_def] using (hom_eval₂ (P j) (RingHom.id F) e.toRingHom x.1).symm
-    rw [hev, x.2 j, map_zero]
+      simpa [Function.comp_def] using (hom_eval₂ (P j) (RingHom.id F) e.toRingHom x.val).symm
+    rw [hev, x.property j, map_zero]
 
 end CommonZeroAPI
 
@@ -151,8 +151,8 @@ private lemma card_affineZero_monic_and_baseZero_le {F : Type*} [Field F] [Finty
     Finset.univ.filter fun v ↦ eval v H = 0 ∧ eval (v ∘ Option.some) W = 0
   let B : Finset (Fin s → F) := Finset.univ.filter fun t ↦ eval t W = 0
   have hB_card : B.card ≤ W.totalDegree * Fintype.card F ^ (s - 1) := by
-    simpa [B, Fintype.card_subtype, Fintype.card_fin] using
-      card_affineZero_le_totalDegree_mul_pow (L := F) (σ := Fin s) hW
+    simpa [B, Fintype.piFinset_univ, Fintype.card_fin, Nat.mul_comm] using
+      card_filter_piFinset_eval_eq_zero_le hW Finset.univ
   have hS_sub : S ⊆ B.biUnion fun t ↦
       ((Polynomial.map (eval t) (optionEquivLeft F (Fin s) H)).roots.toFinset).image
         (fun y ↦ Option.elim' y t) := by
@@ -210,66 +210,67 @@ private lemma affineHypersurfaceCard_le_commonZero_add_bad {F : Type*} [Field F]
   have hsplit : Fintype.card All = Fintype.card Good + Fintype.card Bad := by
     let e : All ≃ Good ⊕ Bad :=
       { toFun := fun v ↦
-          if h : eval (v.1 ∘ Option.some) (b * R) = 0 then Sum.inr ⟨v.1, v.2, h⟩
-          else Sum.inl ⟨v.1, v.2, h⟩
-        invFun := fun s ↦ Sum.elim (fun g ↦ ⟨g.1, g.2.1⟩) (fun b' ↦ ⟨b'.1, b'.2.1⟩) s
+          if h : eval (v.val ∘ Option.some) (b * R) = 0 then Sum.inr ⟨v.val, v.property, h⟩
+          else Sum.inl ⟨v.val, v.property, h⟩
+        invFun := fun s ↦ Sum.elim (fun g ↦ ⟨g.val, g.property.1⟩)
+            (fun b' ↦ ⟨b'.val, b'.property.1⟩) s
         left_inv := fun v ↦ by
-          by_cases h : eval (v.1 ∘ Option.some) (b * R) = 0
+          by_cases h : eval (v.val ∘ Option.some) (b * R) = 0
           · simp only [dite_eq_left h, Sum.elim_inr]; rfl
           · simp only [dite_eq_right h, Sum.elim_inl]; rfl
         right_inv := fun s ↦ by
           cases s with
-          | inl g => dsimp only [Sum.elim_inl]; rw [dite_eq_right g.2.2]
-          | inr b' => dsimp only [Sum.elim_inr]; rw [dite_eq_left b'.2.2] }
+          | inl g => dsimp only [Sum.elim_inl]; rw [dite_eq_right g.property.2]
+          | inr b' => dsimp only [Sum.elim_inr]; rw [dite_eq_left b'.property.2] }
     rw [Fintype.card_congr e, Fintype.card_sum]
   let φ : Good → {x : Fin m → F // ∀ j, eval x (P j) = 0} := fun v ↦
-    ⟨fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b, fun j ↦ by
-      have hb_ne : eval v.1 (rename Option.some b) ≠ 0 := by
-        rw [eval_rename]; exact fun h0 ↦ v.2.2 (by simp [map_mul, h0])
-      have h0 : eval v.1 (rationalSubst (P j) a (rename Option.some b)) = 0 := by
-        rw [hQP j, map_mul, v.2.1, mul_zero]
-      rw [eval_rationalSubst (P j) a (rename Option.some b) v.1 hb_ne] at h0
+    ⟨fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b, fun j ↦ by
+      have hb_ne : eval v.val (rename Option.some b) ≠ 0 := by
+        rw [eval_rename]; exact fun h0 ↦ v.property.2 (by simp [map_mul, h0])
+      have h0 : eval v.val (rationalSubst (P j) a (rename Option.some b)) = 0 := by
+        rw [hQP j, map_mul, v.property.1, mul_zero]
+      rw [eval_rationalSubst (P j) a (rename Option.some b) v.val hb_ne] at h0
       simpa [eval_rename] using (mul_eq_zero.mp h0).resolve_left (pow_ne_zero _ hb_ne)⟩
   have hcoord : ∀ (v : Good) (idx : Option (Fin s)) (c : MvPolynomial (Fin m) F)
       (Q : MvPolynomial (Option (Fin s)) F),
       (rename Option.some b) ^ d.totalDegree * rationalSubst c a (rename Option.some b) -
         X idx * (rename Option.some b) ^ c.totalDegree *
           rationalSubst d a (rename Option.some b) = Q * H →
-      v.1 idx = eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) c /
-        eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) d := by
+      v.val idx = eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) c /
+        eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) d := by
     intro v idx c Q hident
-    have hb_ne : eval v.1 (rename Option.some b) ≠ 0 := by
-      rw [eval_rename]; exact fun h0 ↦ v.2.2 (by simp [map_mul, h0])
-    have hR_ne : eval v.1 (rename Option.some R) ≠ 0 := by
-      rw [eval_rename]; exact fun h0 ↦ v.2.2 (by simp [map_mul, h0])
-    have hD_ne : eval v.1 (rationalSubst d a (rename Option.some b)) ≠ 0 := fun hD0 ↦ by
-      have h := congrArg (eval v.1) hbezout
-      simp only [map_add, map_mul, v.2.1, hD0, mul_zero, add_zero] at h; exact hR_ne h.symm
-    rw [eval_rationalSubst d a (rename Option.some b) v.1 hb_ne] at hD_ne
-    have hdx_ne : eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) d ≠ 0 := by
+    have hb_ne : eval v.val (rename Option.some b) ≠ 0 := by
+      rw [eval_rename]; exact fun h0 ↦ v.property.2 (by simp [map_mul, h0])
+    have hR_ne : eval v.val (rename Option.some R) ≠ 0 := by
+      rw [eval_rename]; exact fun h0 ↦ v.property.2 (by simp [map_mul, h0])
+    have hD_ne : eval v.val (rationalSubst d a (rename Option.some b)) ≠ 0 := fun hD0 ↦ by
+      have h := congrArg (eval v.val) hbezout
+      simp only [map_add, map_mul, v.property.1, hD0, mul_zero, add_zero] at h; exact hR_ne h.symm
+    rw [eval_rationalSubst d a (rename Option.some b) v.val hb_ne] at hD_ne
+    have hdx_ne : eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) d ≠ 0 := by
       simpa [eval_rename] using right_ne_zero_of_mul hD_ne
-    have hpow_ne : (eval v.1 (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) ≠ 0 :=
+    have hpow_ne : (eval v.val (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) ≠ 0 :=
       pow_ne_zero _ hb_ne
-    have h0 := congrArg (eval v.1) hident
-    simp only [map_sub, map_mul, map_pow, eval_X, v.2.1, mul_zero, sub_eq_zero] at h0
-    rw [eval_rationalSubst c a (rename Option.some b) v.1 hb_ne,
-      eval_rationalSubst d a (rename Option.some b) v.1 hb_ne] at h0
-    have h0' : (eval v.1 (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) *
-        eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) c =
-        (eval v.1 (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) *
-        (v.1 idx * eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) d) := by
+    have h0 := congrArg (eval v.val) hident
+    simp only [map_sub, map_mul, map_pow, eval_X, v.property.1, mul_zero, sub_eq_zero] at h0
+    rw [eval_rationalSubst c a (rename Option.some b) v.val hb_ne,
+      eval_rationalSubst d a (rename Option.some b) v.val hb_ne] at h0
+    have h0' : (eval v.val (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) *
+        eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) c =
+        (eval v.val (rename Option.some b)) ^ (d.totalDegree + c.totalDegree) *
+        (v.val idx * eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) d) := by
       simp only [eval_rename] at h0 ⊢; rw [pow_add]
-      calc _ = (eval (v.1 ∘ Option.some) b) ^ d.totalDegree *
-            ((eval (v.1 ∘ Option.some) b) ^ c.totalDegree *
-              eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) c) := by ring
-        _ = v.1 idx * (eval (v.1 ∘ Option.some) b) ^ c.totalDegree *
-            ((eval (v.1 ∘ Option.some) b) ^ d.totalDegree *
-              eval (fun i ↦ eval v.1 (a i) / eval (v.1 ∘ Option.some) b) d) := h0
+      calc _ = (eval (v.val ∘ Option.some) b) ^ d.totalDegree *
+            ((eval (v.val ∘ Option.some) b) ^ c.totalDegree *
+              eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) c) := by ring
+        _ = v.val idx * (eval (v.val ∘ Option.some) b) ^ c.totalDegree *
+            ((eval (v.val ∘ Option.some) b) ^ d.totalDegree *
+              eval (fun i ↦ eval v.val (a i) / eval (v.val ∘ Option.some) b) d) := h0
         _ = _ := by ring
     exact (eq_div_iff hdx_ne).mpr (mul_left_cancel₀ hpow_ne h0').symm
   have hφ_inj : Function.Injective φ := fun v₁ v₂ hEq ↦ by
-    have hfun : (fun i ↦ eval v₁.1 (a i) / eval (v₁.1 ∘ Option.some) b) =
-        (fun i ↦ eval v₂.1 (a i) / eval (v₂.1 ∘ Option.some) b) :=
+    have hfun : (fun i ↦ eval v₁.val (a i) / eval (v₁.val ∘ Option.some) b) =
+        (fun i ↦ eval v₂.val (a i) / eval (v₂.val ∘ Option.some) b) :=
       funext fun i ↦ congrFun (congrArg Subtype.val hEq) i
     apply Subtype.ext; ext idx; cases idx with
     | none => rw [hcoord v₁ none c0 Qy hQy, hcoord v₂ none c0 Qy hQy, hfun]
@@ -304,7 +305,8 @@ private lemma infinite_commonZero_of_ultraproduct {m r d : ℕ} {u : Ultrafilter
       rw [affineCommonZeroCard_eq_natCard, ← Fintype.card_eq_nat_card] at h1; omega
     obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (by simpa using hcard :
       Fintype.card (Fin N) ≤ Fintype.card {x : Fin m → F k // ∀ j, eval x (Pk k j) = 0})
-    exact ⟨fun t ↦ (e t).1, fun a b hab ↦ e.injective (Subtype.ext hab), fun t j ↦ (e t).2 j⟩
+    exact ⟨fun t ↦ (e t).val, fun a b hab ↦ e.injective (Subtype.ext hab), fun t j ↦
+        (e t).property j⟩
   let pts : (k : ℕ) → Fin N → (Fin m → F k) := fun k ↦
     if hk : N ≤ k then (hpts k hk).choose else fun _ _ ↦ 0
   let xK : Fin N → (Fin m → K) := fun t i ↦ ((fun k ↦ pts k t i : (k : ℕ) → F k) : K)
@@ -408,8 +410,8 @@ private lemma eventually_optionEquivLeft_monic_and_natDegree {u : Ultrafilter �
     · have hnotH : m.optionElim eDeg ∉ H.support := fun hmem ↦ mem_support_iff.mp hmem <| by
         rw [← hopt_coeff, show (optionEquivLeft _ (Fin s) H).coeff eDeg =
           (optionEquivLeft _ (Fin s) H).leadingCoeff from rfl, hH_monic.leadingCoeff,
-          coeff_one, ite_eq_right (Ne.symm hm)]
-      rw [notMem_support_iff.mp fun h ↦ hnotH (hH_s k h), coeff_one, ite_eq_right (Ne.symm hm)]
+          coeff_one, ite_eq_right hm]
+      rw [notMem_support_iff.mp fun h ↦ hnotH (hH_s k h), coeff_one, ite_eq_right hm]
   have hnd : (optionEquivLeft (F k) (Fin s) (Hk k)).natDegree = eDeg :=
     le_antisymm (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr hdeg_le)
       (Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff_e]; exact one_ne_zero))
@@ -764,7 +766,7 @@ theorem affineCommonZeroCard_point_witness (F : Type u) [Field F] [Fintype F] :
 theorem affineCommonZeroCard_hyperplane_witness (F : Type u) [Field F] [Fintype F] :
     affineCommonZeroCard F (![X 0] : Fin 1 → MvPolynomial (Fin 2) F) = Fintype.card F := by
   let e : {x : Fin 2 → F // ∀ j : Fin 1, eval x (![X 0] j) = 0} ≃ F :=
-    { toFun := fun x ↦ x.1 1
+    { toFun := fun x ↦ x.val 1
       invFun := fun y ↦ ⟨![0, y], fun j ↦ by fin_cases j; simp⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         apply Subtype.ext; ext i; fin_cases i

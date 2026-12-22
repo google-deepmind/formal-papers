@@ -962,7 +962,7 @@ def minorSubmatrix (A : Matrix (Fin N) (Fin N) ℂ) (T : Finset (Fin N)) :
 
 theorem minorSubmatrix_apply (A : Matrix (Fin N) (Fin N) ℂ) (T : Finset (Fin N))
     (a b : {x : Fin N // x ∉ T}) :
-    minorSubmatrix A T a b = A a.1 b.1 := by
+    minorSubmatrix A T a b = A a.val b.val := by
   rfl
 
 /-- Zero-padded resolvent `G^{(T)}(z)` of the principal submatrix `minorSubmatrix A T`, indexed by
@@ -1091,11 +1091,11 @@ theorem sum_norm_minorResolvent_apply_sq {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
         have hmem : j ∈ T := not_not.mp (Finset.mem_filter.mp hj).2
         simp [minorResolvent_apply_of_mem_right A T z i hmem]
     rw [hzero, add_zero]
-    refine (Finset.sum_bij (fun (j : {a : Fin N // a ∉ T}) _ ↦ j.1)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+    refine (Finset.sum_bij (fun (j : {a : Fin N // a ∉ T}) _ ↦ j.val)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
-      (fun j _ ↦ by rw [minorResolvent_apply_of_notMem A T z hi j.2])).symm
+      (fun j _ ↦ by rw [minorResolvent_apply_of_notMem A T z hi j.property])).symm
   rw [hsum, minorResolvent_apply_of_notMem A T z hi hi]
   exact (isHermitian_minorSubmatrix hA T).sum_norm_inv_sub_smul_one_apply_sq hz ⟨i, hi⟩
 
@@ -1126,13 +1126,13 @@ theorem norm_minorResolvent_apply_sub_le {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
 
 private def minorInsertEquiv (T : Finset (Fin N)) {i : Fin N} (hi : i ∉ T) :
     {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩} ≃ {b : Fin N // b ∉ insert i T} where
-  toFun a := ⟨a.1.1, by
+  toFun a := ⟨a.val.val, by
     intro hm
     rcases Finset.mem_insert.mp hm with h | ht
-    · exact a.2 (Subtype.ext h)
-    · exact a.1.2 ht⟩
-  invFun b := ⟨⟨b.1, fun ht ↦ b.2 (Finset.mem_insert_of_mem ht)⟩,
-    fun h ↦ b.2 (Finset.mem_insert.mpr (Or.inl (congr_arg Subtype.val h)))⟩
+    · exact a.property (Subtype.ext h)
+    · exact a.val.property ht⟩
+  invFun b := ⟨⟨b.val, fun ht ↦ b.property (Finset.mem_insert_of_mem ht)⟩,
+    fun h ↦ b.property (Finset.mem_insert.mpr (Or.inl (congr_arg Subtype.val h)))⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1159,13 +1159,13 @@ private lemma minorSubmatrix_insert_equiv {A : Matrix (Fin N) (Fin N) ℂ} (hA :
 
 private lemma sum_notMem_insert_eq {f : Fin N → ℂ} {T : Finset (Fin N)} {i : Fin N}
     (hi : i ∉ T) (hzero : ∀ a ∈ insert i T, f a = 0) :
-    ∑ a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩}, f a.1.1 = ∑ a : Fin N, f a := by
+    ∑ a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩}, f a.val.val = ∑ a : Fin N, f a := by
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun a : Fin N ↦ a ∉ insert i T)]
   have h0 : ∑ a ∈ Finset.univ.filter (fun a : Fin N ↦ ¬ a ∉ insert i T), f a = 0 :=
     Finset.sum_eq_zero fun a ha ↦ hzero a (not_not.mp (Finset.mem_filter.mp ha).2)
   rw [h0, add_zero]
-  refine Finset.sum_bij (fun a _ ↦ a.1.1)
-    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (minorInsertEquiv T hi a).2⟩)
+  refine Finset.sum_bij (fun a _ ↦ a.val.val)
+    (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (minorInsertEquiv T hi a).property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h))
     (fun b hb ↦ ⟨(minorInsertEquiv T hi).symm ⟨b, (Finset.mem_filter.mp hb).2⟩,
       Finset.mem_univ _, rfl⟩)
@@ -1180,27 +1180,27 @@ theorem inv_minorResolvent_self_eq {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHe
         A i a * minorResolvent A (insert i T) z a b * A b i := by
   rw [minorResolvent_apply_of_notMem A T z hi hi,
     (isHermitian_minorSubmatrix hA T).inv_inv_sub_smul_one_apply_self (by simpa using hz)
-      ⟨i, hi⟩, minorSubmatrix_insert_equiv hA T hz hi]
+      ⟨i, hi⟩, Matrix.minorResolvent_def, minorSubmatrix_insert_equiv hA T hz hi]
   congr 1
   simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Matrix.submatrix_apply, Finset.mul_sum]
   have houter : ∑ a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩},
       ∑ b : {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩},
-        star (minorSubmatrix A T a.1 ⟨i, hi⟩) *
+        star (minorSubmatrix A T a.val ⟨i, hi⟩) *
           ((minorSubmatrix A (insert i T) - z • 1)⁻¹
             (minorInsertEquiv T hi a) (minorInsertEquiv T hi b) *
-            minorSubmatrix A T b.1 ⟨i, hi⟩) =
+            minorSubmatrix A T b.val ⟨i, hi⟩) =
       ∑ a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩},
-        ∑ b : Fin N, A i a.1.1 * minorResolvent A (insert i T) z a.1.1 b * A b i := by
+        ∑ b : Fin N, A i a.val.val * minorResolvent A (insert i T) z a.val.val b * A b i := by
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     refine (Finset.sum_congr rfl fun b _ ↦ ?_).trans (sum_notMem_insert_eq hi fun b hb ↦ by
-      rw [minorResolvent_apply_of_mem_right A (insert i T) z a.1.1 hb]; ring)
-    have ha : a.1.1 ∉ insert i T := (minorInsertEquiv T hi a).2
-    have hb : b.1.1 ∉ insert i T := (minorInsertEquiv T hi b).2
+      rw [minorResolvent_apply_of_mem_right A (insert i T) z a.val.val hb]; ring)
+    have ha : a.val.val ∉ insert i T := (minorInsertEquiv T hi a).property
+    have hb : b.val.val ∉ insert i T := (minorInsertEquiv T hi b).property
     rw [minorResolvent_apply_of_notMem A (insert i T) z ha hb]
-    change star (A a.1.1 i) *
-      ((minorSubmatrix A (insert i T) - z • 1)⁻¹ ⟨a.1.1, ha⟩ ⟨b.1.1, hb⟩ *
-        A b.1.1 i) = _
-    rw [hA.apply i a.1.1, mul_assoc]
+    change star (A a.val.val i) *
+      ((minorSubmatrix A (insert i T) - z • 1)⁻¹ ⟨a.val.val, ha⟩ ⟨b.val.val, hb⟩ *
+        A b.val.val i) = _
+    rw [hA.apply i a.val.val, mul_assoc]
   rw [houter]
   exact sum_notMem_insert_eq
     (f := fun a ↦ ∑ b : Fin N, A i a * minorResolvent A (insert i T) z a b * A b i) hi
@@ -1231,44 +1231,45 @@ theorem minorResolvent_offDiag_eq_left {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.
     · exact hj ht
   have hsys (m : {a : Fin N // a ∉ insert i T}) :
       ∑ l : {a : Fin N // a ∉ insert i T},
-          minorResolvent A T z i l.1 * (B' - z • 1) l m =
-        -minorResolvent A T z i i * A i m.1 := by
-    have hm_notT : m.1 ∉ T := fun ht ↦ m.2 (Finset.mem_insert_of_mem ht)
-    have hm_ne_i : m.1 ≠ i := fun h ↦ m.2 (Finset.mem_insert.mpr (Or.inl h))
-    have h1 := congr_fun (congr_fun hmul ⟨i, hi⟩) ⟨m.1, hm_notT⟩
+          minorResolvent A T z i l.val * (B' - z • 1) l m =
+        -minorResolvent A T z i i * A i m.val := by
+    have hm_notT : m.val ∉ T := fun ht ↦ m.property (Finset.mem_insert_of_mem ht)
+    have hm_ne_i : m.val ≠ i := fun h ↦ m.property (Finset.mem_insert.mpr (Or.inl h))
+    have h1 := congr_fun (congr_fun hmul ⟨i, hi⟩) ⟨m.val, hm_notT⟩
     rw [Matrix.mul_apply,
       show (1 : Matrix {a : Fin N // a ∉ T} {a : Fin N // a ∉ T} ℂ)
-        ⟨i, hi⟩ ⟨m.1, hm_notT⟩ = 0 by simp [Subtype.ext_iff, hm_ne_i.symm],
+        ⟨i, hi⟩ ⟨m.val, hm_notT⟩ = 0 by simp [Subtype.ext_iff, hm_ne_i.symm],
       ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ ⟨i, hi⟩)] at h1
-    have hdiag : R ⟨i, hi⟩ ⟨i, hi⟩ * (B - z • 1) ⟨i, hi⟩ ⟨m.1, hm_notT⟩ =
-        minorResolvent A T z i i * A i m.1 := by
+    have hdiag : R ⟨i, hi⟩ ⟨i, hi⟩ * (B - z • 1) ⟨i, hi⟩ ⟨m.val, hm_notT⟩ =
+        minorResolvent A T z i i * A i m.val := by
       rw [minorResolvent_apply_of_notMem A T z hi hi]
       simp [R, B, minorSubmatrix, Subtype.ext_iff, hm_ne_i.symm]
     have hrest : ∑ l ∈ Finset.univ.erase ⟨i, hi⟩,
-          R ⟨i, hi⟩ l * (B - z • 1) l ⟨m.1, hm_notT⟩ =
+          R ⟨i, hi⟩ l * (B - z • 1) l ⟨m.val, hm_notT⟩ =
         ∑ l : {a : Fin N // a ∉ insert i T},
-          minorResolvent A T z i l.1 * (B' - z • 1) l m := by
+          minorResolvent A T z i l.val * (B' - z • 1) l m := by
       refine (Finset.sum_bij (fun (l : {a : Fin N // a ∉ insert i T}) _ ↦
-          (⟨l.1, fun ht ↦ l.2 (Finset.mem_insert_of_mem ht)⟩ : {a : Fin N // a ∉ T}))
+          (⟨l.val, fun ht ↦ l.property (Finset.mem_insert_of_mem ht)⟩ : {a : Fin N // a ∉ T}))
         (fun l _ ↦ Finset.mem_erase.mpr ⟨fun h ↦
-          l.2 (Finset.mem_insert.mpr (Or.inl (congr_arg Subtype.val h))), Finset.mem_univ _⟩)
+          l.property (Finset.mem_insert.mpr (Or.inl (congr_arg Subtype.val h))), Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦
           Subtype.ext (congr_arg (Subtype.val : {a : Fin N // a ∉ T} → Fin N) h))
-        (fun l hl ↦ ⟨⟨l.1, fun hm ↦ by
+        (fun l hl ↦ ⟨⟨l.val, fun hm ↦ by
             rcases Finset.mem_insert.mp hm with h | ht
             · exact (Finset.mem_erase.mp hl).1 (Subtype.ext h)
-            · exact l.2 ht⟩,
+            · exact l.property ht⟩,
           Finset.mem_univ _, rfl⟩)
         (fun l _ ↦ ?_)).symm
-      rw [minorResolvent_apply_of_notMem A T z hi (fun ht ↦ l.2 (Finset.mem_insert_of_mem ht))]
+      rw [minorResolvent_apply_of_notMem A T z hi (fun ht ↦ l.property
+          (Finset.mem_insert_of_mem ht))]
       simp [R, B, B', minorSubmatrix, Matrix.one_apply, Subtype.ext_iff]
     rw [hdiag, hrest] at h1
     linear_combination h1
   have hvec : minorResolvent A T z i j =
       -minorResolvent A T z i i *
-        ∑ k : {a : Fin N // a ∉ insert i T}, A i k.1 * R' k ⟨j, hj'⟩ := by
+        ∑ k : {a : Fin N // a ∉ insert i T}, A i k.val * R' k ⟨j, hj'⟩ := by
     have h1 : minorResolvent A T z i j =
-        ∑ l : {a : Fin N // a ∉ insert i T}, minorResolvent A T z i l.1 *
+        ∑ l : {a : Fin N // a ∉ insert i T}, minorResolvent A T z i l.val *
           (1 : Matrix {a : Fin N // a ∉ insert i T}
             {a : Fin N // a ∉ insert i T} ℂ) l ⟨j, hj'⟩ := by
       simp [Matrix.one_apply]
@@ -1277,8 +1278,8 @@ theorem minorResolvent_offDiag_eq_left {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.
     rw [Finset.sum_comm]
     have hstep (k : {a : Fin N // a ∉ insert i T}) :
         ∑ l : {a : Fin N // a ∉ insert i T},
-            minorResolvent A T z i l.1 * ((B' - z • 1) l k * R' k ⟨j, hj'⟩) =
-          (-minorResolvent A T z i i * A i k.1) * R' k ⟨j, hj'⟩ := by
+            minorResolvent A T z i l.val * ((B' - z • 1) l k * R' k ⟨j, hj'⟩) =
+          (-minorResolvent A T z i i * A i k.val) * R' k ⟨j, hj'⟩ := by
       rw [← hsys k, Finset.sum_mul]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     simp_rw [hstep, mul_assoc]
@@ -1290,11 +1291,11 @@ theorem minorResolvent_offDiag_eq_left {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.
       have hmem : k ∈ insert i T := not_not.mp (Finset.mem_filter.mp hk).2
       rw [minorResolvent_apply_of_mem_left A (insert i T) z hmem, mul_zero]
   rw [h0, add_zero]
-  exact Finset.sum_bij (fun k _ ↦ k.1)
-    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+  exact Finset.sum_bij (fun k _ ↦ k.val)
+    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun k hk ↦ ⟨⟨k, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
-    (fun k _ ↦ by rw [minorResolvent_apply_of_notMem A (insert i T) z k.2 hj'])
+    (fun k _ ↦ by rw [minorResolvent_apply_of_notMem A (insert i T) z k.property hj'])
 
 /-- **First off-diagonal Schur identity (column expansion)**: for `i, j ∉ T` with `i ≠ j`,
 `G^{(T)}_{ij} = -(∑ k, G^{(T ∪ {j})}_{ik} * A_{kj}) * G^{(T)}_{jj}`. -/
@@ -1393,7 +1394,7 @@ theorem minorResolvent_rank_one_update {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.
     ⟨⟨j, hj⟩, fun h ↦ hjk (congr_arg Subtype.val h)⟩
   have hminor := (isHermitian_minorSubmatrix hA T).inv_sub_smul_one_apply_minor hz ⟨k, hk⟩ pi pj
   rw [minorSubmatrix_insert_equiv hA T hz hk] at hminor
-  have hL : (minorSubmatrix A T - z • 1)⁻¹ pi.1 pj.1 = minorResolvent A T z i j :=
+  have hL : (minorSubmatrix A T - z • 1)⁻¹ pi.val pj.val = minorResolvent A T z i j :=
     (minorResolvent_apply_of_notMem A T z hi hj).symm
   have hR0 : (minorSubmatrix A (insert k T) - z • 1)⁻¹.submatrix
       (minorInsertEquiv T hk) (minorInsertEquiv T hk) pi pj =
@@ -1406,25 +1407,25 @@ theorem minorResolvent_rank_one_update {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.
   have hcol : (((minorSubmatrix A (insert k T) - z • 1)⁻¹.submatrix
       (minorInsertEquiv T hk) (minorInsertEquiv T hk) *ᵥ
       fun a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨k, hk⟩} ↦
-        minorSubmatrix A T a.1 ⟨k, hk⟩) pi) =
+        minorSubmatrix A T a.val ⟨k, hk⟩) pi) =
       ∑ b : Fin N, minorResolvent A (insert k T) z i b * A b k := by
     simp only [Matrix.mulVec, dotProduct, Matrix.submatrix_apply]
     refine (Finset.sum_congr rfl fun b _ ↦ ?_).trans (sum_notMem_insert_eq hk fun b hb ↦ by
       rw [minorResolvent_apply_of_mem_right A (insert k T) z i hb, zero_mul])
-    have hb : b.1.1 ∉ insert k T := (minorInsertEquiv T hk b).2
+    have hb : b.val.val ∉ insert k T := (minorInsertEquiv T hk b).property
     rw [minorResolvent_apply_of_notMem A (insert k T) z hi' hb]; rfl
   have hrow : ((star (fun a : {a : {b : Fin N // b ∉ T} // a ≠ ⟨k, hk⟩} ↦
-      minorSubmatrix A T a.1 ⟨k, hk⟩) ᵥ*
+      minorSubmatrix A T a.val ⟨k, hk⟩) ᵥ*
       (minorSubmatrix A (insert k T) - z • 1)⁻¹.submatrix
         (minorInsertEquiv T hk) (minorInsertEquiv T hk)) pj) =
       ∑ a : Fin N, A k a * minorResolvent A (insert k T) z a j := by
     simp only [Matrix.vecMul, dotProduct, Pi.star_apply, Matrix.submatrix_apply]
     refine (Finset.sum_congr rfl fun a _ ↦ ?_).trans (sum_notMem_insert_eq hk fun a ha ↦ by
       rw [minorResolvent_apply_of_mem_left A (insert k T) z ha j, mul_zero])
-    have ha : a.1.1 ∉ insert k T := (minorInsertEquiv T hk a).2
+    have ha : a.val.val ∉ insert k T := (minorInsertEquiv T hk a).property
     rw [minorResolvent_apply_of_notMem A (insert k T) z ha hj']
-    change star (A a.1.1 k) * _ = _
-    rw [hA.apply k a.1.1]; rfl
+    change star (A a.val.val k) * _ = _
+    rw [hA.apply k a.val.val]; rfl
   have hGik := minorResolvent_offDiag_eq_right hA T hz hi hk hik
   have hGkj := minorResolvent_offDiag_eq_left hA T hz hk hj hjk.symm
   rw [hL, hR0, hRkk, hcol, hrow] at hminor
@@ -1453,11 +1454,11 @@ theorem norm_trace_minorResolvent_sub_le {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
       Finset.sum_eq_zero fun a ha ↦
         minorResolvent_apply_of_mem_left A U z (not_not.mp (Finset.mem_filter.mp ha).2) a
     rw [h0, add_zero]
-    exact (Finset.sum_bij (fun (a : {b : Fin N // b ∉ U}) _ ↦ a.1)
-      (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+    exact (Finset.sum_bij (fun (a : {b : Fin N // b ∉ U}) _ ↦ a.val)
+      (fun a _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩)
-      (fun a _ ↦ by rw [minorResolvent_apply_of_notMem A U z a.2 a.2])).symm
+      (fun a _ ↦ by rw [minorResolvent_apply_of_notMem A U z a.property a.property])).symm
   have hinv := minorSubmatrix_insert_equiv hA T hz.ne' hi
   have htr_sub : (minorSubmatrix A (insert i T) - z • 1)⁻¹.trace =
       (((minorSubmatrix A T).submatrix (↑) (↑) :
@@ -1484,7 +1485,7 @@ theorem norm_trace_minorResolvent_sub_le {A : Matrix (Fin N) (Fin N) ℂ} (hA : 
       ‖((((minorSubmatrix A T).submatrix (↑) (↑) :
           Matrix {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩}
             {a : {b : Fin N // b ∉ T} // a ≠ ⟨i, hi⟩} ℂ) - z • 1)⁻¹ *ᵥ
-          fun a ↦ minorSubmatrix A T a.1 ⟨i, hi⟩) j‖ ^ 2 = (w.im / ‖w‖ ^ 2) / z.im := by
+          fun a ↦ minorSubmatrix A T a.val ⟨i, hi⟩) j‖ ^ 2 = (w.im / ‖w‖ ^ 2) / z.im := by
     rw [← him_neg_inv, h2]; field_simp [hz.ne']
   calc ‖w‖ * _
       ≤ ‖w‖ * ((w.im / ‖w‖ ^ 2) / z.im) :=

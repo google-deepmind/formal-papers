@@ -67,6 +67,12 @@ and concrete positive-definite matrix path families.
   `Matrix.varyingEigenspaceCov_noncommuting_finTwo_witness`,
   `Matrix.spatialGradient_inner_log_finTwo_witness`,
   `Matrix.not_differentiableAt_inv_singular_finTwo_witness`.
+
+## References
+
+* Zheyuan Hu, Zhongqiang Zhang, George Em Karniadakis, Kenji Kawaguchi, *Score-Based
+  Physics-Informed Neural Networks for High-Dimensional Fokker-Planck Equations*,
+  arXiv:2402.07465 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

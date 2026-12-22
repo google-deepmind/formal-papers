@@ -315,7 +315,7 @@ theorem exists_arrival_le_riskReserve {Ω : Type*} {u c : ℝ} {N : ℝ → Ω �
   · rcases h_case with h_abs | hU
     · exact (hbdd h_abs).elim
     · refine ⟨0, by simp [h0, ht], ?_⟩
-      have hN_t : N t ω = 0 := by rw [hN t, csSup_of_not_bddAbove hbdd, csSup_empty, bot_eq_zero]
+      have hN_t : N t ω = 0 := by rw [hN t, csSup_of_not_bddAbove hbdd, sSup_empty, bot_eq_zero]
       rw [h0, riskReserve_apply, riskReserve_apply, hN_t, Finset.range_zero, Finset.sum_empty]
       have h_nn := Finset.sum_nonneg fun i (_ : i ∈ Finset.range (N 0 ω)) ↦ hU i
       nlinarith
@@ -675,16 +675,20 @@ private lemma infinitePi_map_consSeq {α : Type*} [MeasurableSpace α] (ν : Mea
     cases n with
     | zero => split_ifs at h0; exact h0
     | succ k => simpa [consSeq] using hs' k hn
-  rw [Measure.map_apply measurable_consSeq (.pi s.countable_toSet fun _ _ ↦ ht _), h_pre,
-    Measure.prod_prod, Measure.infinitePi_pi _ fun k _ ↦ ht (k + 1)]
+  have ht' : ∀ k ∈ s', MeasurableSet (t (k + 1)) := fun k hk ↦
+    ht (k + 1) ((Finset.mem_preimage (f := Nat.succ)).mp hk)
+  rw [Measure.map_apply measurable_consSeq (.pi s.countable_toSet ht), h_pre,
+    Measure.prod_prod, Measure.infinitePi_pi _ ht']
   by_cases h0 : 0 ∈ s
   · have hs_eq : s = insert 0 (s'.map ⟨Nat.succ, Nat.succ_injective⟩) := by
       ext n; cases n <;> simp [s', h0]
-    rw [ite_eq_left h0, hs_eq, Finset.prod_insert (by simp), Finset.prod_map]
+    rw [ite_eq_left h0]
+    conv_rhs => rw [hs_eq, Finset.prod_insert (by simp), Finset.prod_map]
     rfl
   · have hs_eq : s = s'.map ⟨Nat.succ, Nat.succ_injective⟩ := by
       ext n; cases n <;> simp [s', h0]
-    rw [ite_eq_right h0, measure_univ, one_mul, hs_eq, Finset.prod_map]
+    rw [ite_eq_right h0, measure_univ, one_mul]
+    conv_rhs => rw [hs_eq, Finset.prod_map]
     rfl
 
 /-- Pushforward of an arbitrary indexed product of product probability measures under
@@ -700,7 +704,7 @@ theorem infinitePi_prod_map_arrowProdEquivProdArrow
   have hsymm : ((Measure.infinitePi μ).prod (Measure.infinitePi ν)).map e.symm =
       Measure.infinitePi fun i ↦ (μ i).prod (ν i) := by
     refine Measure.eq_infinitePi (fun i ↦ (μ i).prod (ν i)) fun s t ht ↦ ?_
-    rw [Measure.map_apply e.symm.measurable (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+    rw [Measure.map_apply e.symm.measurable (MeasurableSet.pi s.countable_toSet ht)]
     let Φ : ((ι → α) × (ι → β)) → ((i : s) → α × β) := fun p i ↦ (p.1 i, p.2 i)
     have hΦ : Φ = (MeasurableEquiv.arrowProdEquivProdArrow α β s).symm ∘
         Prod.map (Finset.restrict s) (Finset.restrict s) := by
@@ -715,7 +719,8 @@ theorem infinitePi_prod_map_arrowProdEquivProdArrow
         Measure.infinitePi_map_restrict, Measure.infinitePi_map_restrict]
       exact (measurePreserving_arrowProdEquivProdArrow α β s
         (fun i : s ↦ μ i) (fun i : s ↦ ν i)).symm.map_eq
-    rw [hpre, ← Measure.map_apply (by fun_prop) (.univ_pi fun i : s ↦ ht i), hmap, Measure.pi_pi]
+    rw [hpre, ← Measure.map_apply (by fun_prop) (.univ_pi fun i : s ↦ ht i i.property), hmap,
+      Measure.pi_pi]
     exact s.prod_coe_sort (fun i ↦ ((μ i).prod (ν i)) (t i))
   rw [← hsymm, Measure.map_map e.measurable e.symm.measurable]
   simp

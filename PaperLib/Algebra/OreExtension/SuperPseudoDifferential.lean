@@ -38,6 +38,11 @@ and odd evaluations of Lie traces, and uniqueness modulo total derivatives.
   `SuperPseudoDiffOp.lieTraceEquivQuotDual`,
   `SuperPseudoDiffOp.eq_smul_ordIntegralTrace_of_field`: vanishing of odd supertraces on `Ψ₁`
   and uniqueness of both supertraces and ordinary Lie traces on `Ψ₁` modulo total derivatives.
+
+## References
+
+* Dimitry Leites, Irina Shchepochkina, *Supertraces on queerified algebras*, arXiv:2302.11857
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +241,7 @@ instance instGradedAlgebraGrading : GradedAlgebra (grading R F₀) :=
 theorem isSuperderivation_superDeriv (δ₀ : Derivation R F₀ F₀) :
     Superalgebra.IsSuperderivation (grading R F₀) 1 (superDeriv R F₀ δ₀) := by
   refine (Superalgebra.isSuperderivation_iff (𝒜 := grading R F₀)).mpr
-    ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun i u hu ↦ ?_, fun i u hu v ↦ ?_⟩
+    ⟨LinearMap.isHomogeneous_def.mpr fun i u hu ↦ ?_, fun i u hu v ↦ ?_⟩
   · rcases Superalgebra.eq_zero_or_eq_one i with rfl | rfl
     · rw [zero_add, mem_grading_one_iff, superDeriv_apply]
       exact (mem_grading_zero_iff R F₀).mp hu
@@ -358,7 +363,7 @@ super-pseudo-differential operators with `2 × 2` matrices over `PseudoDiffOp δ
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp] theorem toMatrixAlgEquiv_apply (P : SuperPseudoDiffOp δ₀) :
     toMatrixAlgEquiv δ₀ P = P.toMatrix := rfl
@@ -583,7 +588,7 @@ instance instDecompositionGrading : DirectSum.Decomposition (grading R F₀ δ�
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases Superalgebra.eq_zero_or_eq_one i with rfl | rfl
-      · have hy := mem_grading_zero_iff.mp y.2
+      · have hy := mem_grading_zero_iff.mp y.property
         have h0 : p0 (y : SuperPseudoDiffOp δ₀) = y := Subtype.ext <| SuperPseudoDiffOp.ext <| by
           refine Matrix.ext fun a b ↦ ?_
           rcases fin1_sum_eq a with rfl | rfl <;> rcases fin1_sum_eq b with rfl | rfl
@@ -599,7 +604,7 @@ instance instDecompositionGrading : DirectSum.Decomposition (grading R F₀ δ�
           · exact hy.2
           · rfl
         rw [h0, h1, map_zero, add_zero]
-      · have hy := mem_grading_one_iff.mp y.2
+      · have hy := mem_grading_one_iff.mp y.property
         have h0 : p0 (y : SuperPseudoDiffOp δ₀) = 0 := Subtype.ext <| SuperPseudoDiffOp.ext <| by
           refine Matrix.ext fun a b ↦ ?_
           rcases fin1_sum_eq a with rfl | rfl <;> rcases fin1_sum_eq b with rfl | rfl
@@ -1159,13 +1164,13 @@ theorem supertrace_eq_comp_maninRadulQuotientSupertrace
 def supertraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F₀} (hx : δ₀ x = 1) :
     supertraceSubmodule δ₀ ≃ₗ[R] ((F₀ ⧸ LinearMap.range δ₀.toLinearMap) →ₗ[R] R) where
   toFun T :=
-    Classical.choose (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.2).exists
+    Classical.choose (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.property).exists
   invFun φ := ⟨φ.comp (maninRadulQuotientSupertrace δ₀), fun _ _ _ _ hP hQ ↦ by
     simp only [LinearMap.comp_apply, maninRadulQuotientSupertrace_supercomm_eq_zero hP hQ,
       map_zero]⟩
   left_inv T := Subtype.ext
     (Classical.choose_spec
-      (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.2).exists).symm
+      (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.property).exists).symm
   right_inv φ := by
     have hu := supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx
       (fun _ _ _ _ hP hQ ↦ by
@@ -1176,23 +1181,23 @@ def supertraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : 
             (Superalgebra.supercommutator i j P Q) = 0)
     exact hu.unique (Classical.choose_spec hu.exists) rfl
   map_add' T₁ T₂ := by
-    have hu := supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx (T₁ + T₂).2
+    have hu := supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx (T₁ + T₂).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext X
     have h1 := LinearMap.congr_fun
       (Classical.choose_spec
-        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T₁.2).exists) X
+        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T₁.property).exists) X
     have h2 := LinearMap.congr_fun
       (Classical.choose_spec
-        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T₂.2).exists) X
+        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T₂.property).exists) X
     simp [h1, h2]
   map_smul' r T := by
-    have hu := supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx (r • T).2
+    have hu := supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx (r • T).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext X
     have h1 := LinearMap.congr_fun
       (Classical.choose_spec
-        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.2).exists) X
+        (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.property).exists) X
     simp [h1]
 
 @[simp] theorem supertraceEquivQuotDual_symm_apply (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R))
@@ -1206,7 +1211,7 @@ theorem supertraceEquivQuotDual_apply_comp (hinv : ∀ n : ℕ, 0 < n → IsUnit
     (supertraceEquivQuotDual hinv hx T).comp (maninRadulQuotientSupertrace δ₀) =
       (T : SuperPseudoDiffOp δ₀ →ₗ[R] R) :=
   (Classical.choose_spec
-    (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.2).exists).symm
+    (supertrace_eq_comp_maninRadulQuotientSupertrace hinv hx T.property).exists).symm
 
 /-- Integral-supertrace uniqueness over a commutative ring `R`: if positive naturals are units in
 `R`, `δ₀ x = 1`, `int e₀ = 1`, and `LinearMap.ker int ≤ LinearMap.range δ₀.toLinearMap`, then
@@ -1266,31 +1271,31 @@ theorem lieTrace_eq_comp_ordQuotientTrace (hinv : ∀ n : ℕ, 0 < n → IsUnit 
 `\exists x : F₀, δ₀ x = 1`. -/
 def lieTraceEquivQuotDual (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R)) {x : F₀} (hx : δ₀ x = 1) :
     lieTraceSubmodule δ₀ ≃ₗ[R] ((F₀ ⧸ LinearMap.range δ₀.toLinearMap) →ₗ[R] R) where
-  toFun T := Classical.choose (lieTrace_eq_comp_ordQuotientTrace hinv hx T.2).exists
+  toFun T := Classical.choose (lieTrace_eq_comp_ordQuotientTrace hinv hx T.property).exists
   invFun φ := ⟨φ.comp (ordQuotientTrace δ₀), fun P Q ↦ by
     simp only [LinearMap.comp_apply, ordQuotientTrace_mul_comm]⟩
   left_inv T := Subtype.ext
-    (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.2).exists).symm
+    (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.property).exists).symm
   right_inv φ := by
     have hu := lieTrace_eq_comp_ordQuotientTrace hinv hx
       (fun P Q ↦ by simp only [LinearMap.comp_apply, ordQuotientTrace_mul_comm] :
         ∀ P Q, (φ.comp (ordQuotientTrace δ₀)) (P * Q) = (φ.comp (ordQuotientTrace δ₀)) (Q * P))
     exact hu.unique (Classical.choose_spec hu.exists) rfl
   map_add' T₁ T₂ := by
-    have hu := lieTrace_eq_comp_ordQuotientTrace hinv hx (T₁ + T₂).2
+    have hu := lieTrace_eq_comp_ordQuotientTrace hinv hx (T₁ + T₂).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext X
     have h1 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T₁.2).exists) X
+      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T₁.property).exists) X
     have h2 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T₂.2).exists) X
+      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T₂.property).exists) X
     simp [h1, h2]
   map_smul' r T := by
-    have hu := lieTrace_eq_comp_ordQuotientTrace hinv hx (r • T).2
+    have hu := lieTrace_eq_comp_ordQuotientTrace hinv hx (r • T).property
     refine hu.unique (Classical.choose_spec hu.exists) ?_
     ext X
     have h1 := LinearMap.congr_fun
-      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.2).exists) X
+      (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.property).exists) X
     simp [h1]
 
 @[simp] theorem lieTraceEquivQuotDual_symm_apply (hinv : ∀ n : ℕ, 0 < n → IsUnit (n : R))
@@ -1303,7 +1308,7 @@ theorem lieTraceEquivQuotDual_apply_comp (hinv : ∀ n : ℕ, 0 < n → IsUnit (
     {x : F₀} (hx : δ₀ x = 1) (T : lieTraceSubmodule δ₀) :
     (lieTraceEquivQuotDual hinv hx T).comp (ordQuotientTrace δ₀) =
       (T : SuperPseudoDiffOp δ₀ →ₗ[R] R) :=
-  (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.2).exists).symm
+  (Classical.choose_spec (lieTrace_eq_comp_ordQuotientTrace hinv hx T.property).exists).symm
 
 /-- Integral ordinary Lie-trace uniqueness over a commutative ring `R`: if positive naturals are
 units in `R`, `δ₀ x = 1`, `int e₀ = 1`, and `LinearMap.ker int ≤ LinearMap.range δ₀.toLinearMap`,

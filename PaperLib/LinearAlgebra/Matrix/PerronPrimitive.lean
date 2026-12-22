@@ -58,6 +58,11 @@ infrastructure (`TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible`):
   `Matrix.IsPrimitive.tendsto_inv_pow_mul_sum_mulVec_pow`
 * `Matrix.finTwoPrimitive`, `Matrix.finTwoPrimitive_properties`,
   `Matrix.finTwoDiagSharpness`, `Matrix.finTwoDiagSharpness_properties`
+
+## References
+
+* James Evans, *The Entropy and Hausdorff Dimension of self-similar sets*, arXiv:2012.00177
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -586,21 +591,22 @@ theorem finTwoDiagSharpness_properties :
     let S : Set (Fin 2) := {0}
     have _ : Nonempty S := ⟨⟨0, rfl⟩⟩
     have hsub_nn : ∀ i j : S, 0 ≤ submatrixClass finTwoDiagSharpness S i j :=
-      fun i j ↦ hnn i.1 j.1
+      fun i j ↦ hnn i.val j.val
     have hsub_irr : (submatrixClass finTwoDiagSharpness S).IsIrreducible := by
       rw [isIrreducible_iff_forall_hasAccess hsub_nn]
       intro i j
-      obtain rfl : i = ⟨0, rfl⟩ := Subtype.ext i.2
-      obtain rfl : j = ⟨0, rfl⟩ := Subtype.ext j.2
+      obtain rfl : i = ⟨0, rfl⟩ := Subtype.ext i.property
+      obtain rfl : j = ⟨0, rfl⟩ := Subtype.ext j.property
       refine ⟨1, le_rfl, ?_⟩
       rw [pow_one, submatrixClass_apply]
       norm_num [finTwoDiagSharpness]
     have hsub_eig : submatrixClass finTwoDiagSharpness S *ᵥ (fun _ : S ↦ (1 : ℝ)) =
         (2 : ℝ) • (fun _ : S ↦ (1 : ℝ)) := by
       ext i
-      obtain rfl : i = ⟨0, rfl⟩ := Subtype.ext i.2
+      obtain rfl : i = ⟨0, rfl⟩ := Subtype.ext i.property
       have huniv : (Finset.univ : Finset S) = {⟨0, rfl⟩} := by
-        ext x; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]; exact Subtype.ext x.2
+        ext x; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]; exact Subtype.ext
+            x.property
       simp only [mulVec, dotProduct, huniv, Finset.sum_singleton, submatrixClass_apply,
         Pi.smul_apply, smul_eq_mul, mul_one]
       norm_num [finTwoDiagSharpness]

@@ -30,6 +30,11 @@ identities:
 * `QCalculus.summable_jackson_qBeta_two_series_left`,
   `QCalculus.summable_jackson_qBeta_two_series_right`, `QCalculus.tsum_jackson_qBeta_two_series`.
 * `QCalculus.tsum_jackson_qBeta_two_series_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,8 +272,8 @@ private lemma degree_prod_one_sub_C_mul_X_le {R : Type*} [CommRing R] [Nontrivia
 
 private noncomputable def qBetaNodes (a c q : ℝ) (N : ℕ) :
     Fin (N + 1) ⊕ Fin (N + 1) → ℝ
-  | Sum.inl k => (a * q ^ (k.1 + 1))⁻¹
-  | Sum.inr k => (c * q ^ (k.1 + 1))⁻¹
+  | Sum.inl k => (a * q ^ (k.val + 1))⁻¹
+  | Sum.inr k => (c * q ^ (k.val + 1))⁻¹
 
 private noncomputable def qBetaPoly (u v q : ℝ) (N : ℕ) : Polynomial ℝ :=
   (∏ m ∈ Finset.range (N + 1), (1 - Polynomial.C (u * q ^ (m + 2)) * Polynomial.X)) *
@@ -288,59 +293,60 @@ private lemma qBetaNodes_injective {a c q : ℝ} (hac : a * c < 0) (hq0 : 0 < q)
   · have hpow := mul_left_cancel₀ ha0 h
     exact congrArg Sum.inl (Fin.ext (Nat.succ.inj ((pow_right_strictAnti₀ hq0 hq1).injective hpow)))
   · exfalso
-    have hmul : a ^ 2 * q ^ (k₁.1 + 1) = (a * c) * q ^ (k₂.1 + 1) := by linear_combination a * h
-    have hpos : 0 < a ^ 2 * q ^ (k₁.1 + 1) := mul_pos (sq_pos_of_ne_zero ha0) (pow_pos hq0 _)
-    have hneg : (a * c) * q ^ (k₂.1 + 1) < 0 := mul_neg_of_neg_of_pos hac (pow_pos hq0 _)
+    have hmul : a ^ 2 * q ^ (k₁.val + 1) = (a * c) * q ^ (k₂.val + 1) := by linear_combination a * h
+    have hpos : 0 < a ^ 2 * q ^ (k₁.val + 1) := mul_pos (sq_pos_of_ne_zero ha0) (pow_pos hq0 _)
+    have hneg : (a * c) * q ^ (k₂.val + 1) < 0 := mul_neg_of_neg_of_pos hac (pow_pos hq0 _)
     linarith
   · exfalso
-    have hmul : c ^ 2 * q ^ (k₁.1 + 1) = (a * c) * q ^ (k₂.1 + 1) := by linear_combination c * h
-    have hpos : 0 < c ^ 2 * q ^ (k₁.1 + 1) := mul_pos (sq_pos_of_ne_zero hc0) (pow_pos hq0 _)
-    have hneg : (a * c) * q ^ (k₂.1 + 1) < 0 := mul_neg_of_neg_of_pos hac (pow_pos hq0 _)
+    have hmul : c ^ 2 * q ^ (k₁.val + 1) = (a * c) * q ^ (k₂.val + 1) := by linear_combination c * h
+    have hpos : 0 < c ^ 2 * q ^ (k₁.val + 1) := mul_pos (sq_pos_of_ne_zero hc0) (pow_pos hq0 _)
+    have hneg : (a * c) * q ^ (k₂.val + 1) < 0 := mul_neg_of_neg_of_pos hac (pow_pos hq0 _)
     linarith
   · have hpow := mul_left_cancel₀ hc0 h
     exact congrArg Sum.inr (Fin.ext (Nat.succ.inj ((pow_right_strictAnti₀ hq0 hq1).injective hpow)))
 
 private lemma prod_univ_fin_erase {M : Type*} [CommMonoid M] {N : ℕ}
     (k : Fin (N + 1)) (g : ℕ → M) :
-    (∏ m ∈ (Finset.univ : Finset (Fin (N + 1))).erase k, g m.1) =
-      (∏ m ∈ Finset.range k.1, g m) *
-        ∏ r ∈ Finset.range (N - k.1), g (k.1 + 1 + r) := by
-  have hbij1 : (∏ m ∈ ((Finset.univ : Finset (Fin (N + 1))).erase k).filter (fun m ↦ m.1 < k.1),
-      g m.1) = ∏ m ∈ Finset.range k.1, g m :=
-    Finset.prod_nbij (fun m ↦ m.1)
+    (∏ m ∈ (Finset.univ : Finset (Fin (N + 1))).erase k, g m.val) =
+      (∏ m ∈ Finset.range k.val, g m) *
+        ∏ r ∈ Finset.range (N - k.val), g (k.val + 1 + r) := by
+  have hbij1 : (∏ m ∈ ((Finset.univ : Finset (Fin (N + 1))).erase k).filter (fun m ↦ m.val < k.val),
+      g m.val) = ∏ m ∈ Finset.range k.val, g m :=
+    Finset.prod_nbij (fun m ↦ m.val)
       (fun m hm ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hm).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun j hj ↦ by
-        have hjk : j < k.1 := Finset.mem_range.mp hj
+        have hjk : j < k.val := Finset.mem_range.mp hj
         refine ⟨⟨j, by omega⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr
           ⟨Finset.mem_erase.mpr ⟨fun h ↦ (ne_of_lt hjk (congrArg Fin.val h)).elim,
             Finset.mem_univ _⟩, hjk⟩), rfl⟩)
       (fun _ _ ↦ rfl)
-  have hbij2 : (∏ m ∈ ((Finset.univ : Finset (Fin (N + 1))).erase k).filter (fun m ↦ ¬ m.1 < k.1),
-      g m.1) = ∏ r ∈ Finset.range (N - k.1), g (k.1 + 1 + r) := by
+  have hbij2 : (∏ m ∈ ((Finset.univ : Finset (Fin (N +
+      1))).erase k).filter (fun m ↦ ¬ m.val < k.val),
+      g m.val) = ∏ r ∈ Finset.range (N - k.val), g (k.val + 1 + r) := by
     symm
     refine Finset.prod_nbij'
-      (fun r ↦ if hr : r < N - k.1 then ⟨k.1 + 1 + r, by omega⟩ else k)
-      (fun m ↦ m.1 - (k.1 + 1)) ?_ ?_ ?_ ?_ ?_
+      (fun r ↦ if hr : r < N - k.val then ⟨k.val + 1 + r, by omega⟩ else k)
+      (fun m ↦ m.val - (k.val + 1)) ?_ ?_ ?_ ?_ ?_
     · intro r hr
-      have hr' : r < N - k.1 := Finset.mem_range.mp hr
+      have hr' : r < N - k.val := Finset.mem_range.mp hr
       simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true,
         hr', ↓reduceDIte]
       exact ⟨fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega, by omega⟩
     · intro m hm
       simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true] at hm
-      have hne : m.1 ≠ k.1 := fun h ↦ hm.1 (Fin.ext h)
+      have hne : m.val ≠ k.val := fun h ↦ hm.1 (Fin.ext h)
       exact Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega))
     · intro r hr
-      have hr' : r < N - k.1 := Finset.mem_range.mp hr
+      have hr' : r < N - k.val := Finset.mem_range.mp hr
       simp only [hr', ↓reduceDIte]; omega
     · intro m hm
       simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true] at hm
-      have hne : m.1 ≠ k.1 := fun h ↦ hm.1 (Fin.ext h)
-      have hlt : m.1 - (k.1 + 1) < N - k.1 := by omega
+      have hne : m.val ≠ k.val := fun h ↦ hm.1 (Fin.ext h)
+      have hlt : m.val - (k.val + 1) < N - k.val := by omega
       simp only [hlt, ↓reduceDIte]; ext; dsimp; omega
     · intro r hr
-      have hr' : r < N - k.1 := Finset.mem_range.mp hr
+      have hr' : r < N - k.val := Finset.mem_range.mp hr
       simp only [hr', ↓reduceDIte]
   rw [← hbij1, ← hbij2, Finset.prod_filter_mul_prod_filter_not]
 
@@ -444,17 +450,17 @@ private lemma lagrange_term_inl_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
     (qBetaPoly (a * c) (a * b) q N).eval (qBetaNodes a c q N (Sum.inl k)) /
         (∏ j ∈ (Finset.univ : Finset (Fin (N + 1) ⊕ Fin (N + 1))).erase (Sum.inl k),
           (1 - qBetaNodes a c q N (Sum.inl k) / qBetaNodes a c q N j)) =
-      (qPochhammer (b * q) q (N - k.1) * qPochhammer (c * q) q (N - k.1 + 1) /
-          (qPochhammer q q (N - k.1) * qPochhammer (a⁻¹ * c) q (N - k.1 + 1))) *
-        (((∏ i ∈ Finset.range k.1, (a * q - a * c⁻¹ * q * q ^ i)) *
-            (∏ i ∈ Finset.range k.1, (a * b * c⁻¹ * q - a * c⁻¹ * q * q ^ i)) /
-          (qPochhammer q q k.1 * qPochhammer (a * c⁻¹ * q) q k.1)) *
-          (q / (a * c⁻¹ * q)) ^ k.1) := by
+      (qPochhammer (b * q) q (N - k.val) * qPochhammer (c * q) q (N - k.val + 1) /
+          (qPochhammer q q (N - k.val) * qPochhammer (a⁻¹ * c) q (N - k.val + 1))) *
+        (((∏ i ∈ Finset.range k.val, (a * q - a * c⁻¹ * q * q ^ i)) *
+            (∏ i ∈ Finset.range k.val, (a * b * c⁻¹ * q - a * c⁻¹ * q * q ^ i)) /
+          (qPochhammer q q k.val * qPochhammer (a * c⁻¹ * q) q k.val)) *
+          (q / (a * c⁻¹ * q)) ^ k.val) := by
   have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hac
   have hc0 : c ≠ 0 := fun h ↦ by simp [h] at hac
   have hq_ne : q ≠ 0 := hq0.ne'
-  set kv := k.1
-  have hkvN : kv ≤ N := Nat.le_of_lt_succ k.2
+  set kv := k.val
+  have hkvN : kv ≤ N := Nat.le_of_lt_succ k.isLt
   have hnum1 : (∏ m ∈ Finset.range (N + 1),
       (1 - (a * c) * q ^ (m + 2) * (a * q ^ (kv + 1))⁻¹)) =
       (q ^ (kv.choose 2))⁻¹ * (∏ i ∈ Finset.range kv, (q ^ i - c)) *
@@ -495,7 +501,7 @@ private lemma lagrange_term_inl_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
         ((-1 : ℝ) ^ kv * (q ^ ((kv + 1).choose 2))⁻¹ * qPochhammer q q kv) *
           qPochhammer q q (N - kv) := by
     change (∏ j ∈ (Finset.univ : Finset (Fin (N + 1))).erase k,
-        (1 - (a * q ^ (kv + 1))⁻¹ / (a * q ^ (j.1 + 1))⁻¹)) = _
+        (1 - (a * q ^ (kv + 1))⁻¹ / (a * q ^ (j.val + 1))⁻¹)) = _
     rw [prod_univ_fin_erase k (fun m ↦ 1 - (a * q ^ (kv + 1))⁻¹ / (a * q ^ (m + 1))⁻¹)]
     congr 1
     · have hh := prod_one_sub_ratio_head ha0 ha0 hq_ne kv
@@ -509,7 +515,7 @@ private lemma lagrange_term_inl_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
         (q ^ ((kv + 1).choose 2))⁻¹ * (∏ i ∈ Finset.range (kv + 1), (q ^ i - a⁻¹ * c)) *
           qPochhammer (a⁻¹ * c * q) q (N - kv) := by
     change (∏ j : Fin (N + 1),
-        (1 - (a * q ^ (kv + 1))⁻¹ / (c * q ^ (j.1 + 1))⁻¹)) = _
+        (1 - (a * q ^ (kv + 1))⁻¹ / (c * q ^ (j.val + 1))⁻¹)) = _
     rw [Fin.prod_univ_eq_prod_range (fun m ↦ 1 - (a * q ^ (kv + 1))⁻¹ / (c * q ^ (m + 1))⁻¹)
       (N + 1)]
     have hcr := prod_one_sub_ratio_cross (u := a) (v := c) ha0 hq_ne hkvN
@@ -574,7 +580,7 @@ private lemma lagrange_term_inl_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
     fun m ↦ qPochhammer_self_ne_zero_of_norm_lt_one (by rwa [Real.norm_of_nonneg hq0.le]) m
   have haic_split : (1 - a⁻¹ * c) * qPochhammer (a⁻¹ * c * q) q (N - kv) =
       qPochhammer (a⁻¹ * c) q (N - kv + 1) :=
-    (TauCeti.qPochhammer_succ_left (a⁻¹ * c) q (N - kv)).symm
+    (TauCeti.qPochhammer_succ' (a⁻¹ * c) q (N - kv)).symm
   have hch_eq : q ^ ((kv + 1).choose 2) = q ^ (kv.choose 2) * q ^ kv := by
     rw [choose_two_succ', pow_add]
   have hq_pow_ne : q ^ (kv.choose 2) ≠ 0 := pow_ne_zero _ hq_ne
@@ -702,12 +708,12 @@ private lemma lagrange_term_inr_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
     (qBetaPoly (a * c) (a * b) q N).eval (qBetaNodes a c q N (Sum.inr k)) /
         (∏ j ∈ (Finset.univ : Finset (Fin (N + 1) ⊕ Fin (N + 1))).erase (Sum.inr k),
           (1 - qBetaNodes a c q N (Sum.inr k) / qBetaNodes a c q N j)) =
-      (qPochhammer (a * q) q (N - k.1 + 1) * qPochhammer (a * b * c⁻¹ * q) q (N - k.1) /
-          (qPochhammer q q (N - k.1) * qPochhammer (a * c⁻¹) q (N - k.1 + 1))) *
-        (((∏ i ∈ Finset.range k.1, (b * q - a⁻¹ * c * q * q ^ i)) *
-            (∏ i ∈ Finset.range k.1, (c * q - a⁻¹ * c * q * q ^ i)) /
-          (qPochhammer q q k.1 * qPochhammer (a⁻¹ * c * q) q k.1)) *
-          (q / (a⁻¹ * c * q)) ^ k.1) := by
+      (qPochhammer (a * q) q (N - k.val + 1) * qPochhammer (a * b * c⁻¹ * q) q (N - k.val) /
+          (qPochhammer q q (N - k.val) * qPochhammer (a * c⁻¹) q (N - k.val + 1))) *
+        (((∏ i ∈ Finset.range k.val, (b * q - a⁻¹ * c * q * q ^ i)) *
+            (∏ i ∈ Finset.range k.val, (c * q - a⁻¹ * c * q * q ^ i)) /
+          (qPochhammer q q k.val * qPochhammer (a⁻¹ * c * q) q k.val)) *
+          (q / (a⁻¹ * c * q)) ^ k.val) := by
   have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hac
   have hc0 : c ≠ 0 := fun h ↦ by simp [h] at hac
   have hca : c * a < 0 := by rwa [mul_comm]
@@ -738,13 +744,13 @@ private lemma lagrange_term_inr_eq {a b c q : ℝ} (hac : a * c < 0) (hq0 : 0 < 
   have h4 : c * a⁻¹ * q = a⁻¹ * c * q := by ring
   have h5 : c⁻¹ * a = a * c⁻¹ := by ring
   rw [h5, h4]
-  have h6 : (∏ i ∈ Finset.range k.1, (c * (a * b * c⁻¹) * a⁻¹ * q - a⁻¹ * c * q * q ^ i)) =
-      ∏ i ∈ Finset.range k.1, (b * q - a⁻¹ * c * q * q ^ i) :=
+  have h6 : (∏ i ∈ Finset.range k.val, (c * (a * b * c⁻¹) * a⁻¹ * q - a⁻¹ * c * q * q ^ i)) =
+      ∏ i ∈ Finset.range k.val, (b * q - a⁻¹ * c * q * q ^ i) :=
     Finset.prod_congr rfl fun i _ ↦ by rw [h3]
   rw [h6,
-    mul_comm (qPochhammer (a * b * c⁻¹ * q) q (N - k.1)) (qPochhammer (a * q) q (N - k.1 + 1)),
-    mul_comm (∏ i ∈ Finset.range k.1, (c * q - a⁻¹ * c * q * q ^ i))
-      (∏ i ∈ Finset.range k.1, (b * q - a⁻¹ * c * q * q ^ i))]
+    mul_comm (qPochhammer (a * b * c⁻¹ * q) q (N - k.val)) (qPochhammer (a * q) q (N - k.val + 1)),
+    mul_comm (∏ i ∈ Finset.range k.val, (c * q - a⁻¹ * c * q * q ^ i))
+      (∏ i ∈ Finset.range k.val, (b * q - a⁻¹ * c * q * q ^ i))]
 
 /-- Summability of the first ${}_2\phi_1(q)$ series in Jackson's three-parameter $q$-beta
 two-series identity. -/
@@ -913,11 +919,11 @@ theorem tsum_jackson_qBeta_two_series {a b c q : ℝ}
     rw [← hlag]
     congr 1
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk_le : k.1 ≤ N := Nat.le_of_lt_succ k.2
+      have hk_le : k.val ≤ N := Nat.le_of_lt_succ k.isLt
       dsimp only [L1]; simp only [hk_le, ↓reduceIte]
       exact (lagrange_term_inl_eq hac hq0 hq1 N k).symm
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk_le : k.1 ≤ N := Nat.le_of_lt_succ k.2
+      have hk_le : k.val ≤ N := Nat.le_of_lt_succ k.isLt
       dsimp only [L2]; simp only [hk_le, ↓reduceIte]
       exact (lagrange_term_inr_eq hac hq0 hq1 N k).symm
   obtain ⟨M1a, hM1a_pos, hM1a⟩ :=

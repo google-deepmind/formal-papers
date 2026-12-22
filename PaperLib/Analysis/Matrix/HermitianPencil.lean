@@ -5,9 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Matrix.GeneralizedSpectrum
 public import PaperLib.Analysis.Matrix.HermitianInverse
-
-import PaperLib.Analysis.Matrix.CongruenceDiag
 
 /-!
 # Hermitian Definite Matrix Pencils and Generalized Rayleigh Quotient Minimization
@@ -17,7 +16,7 @@ For finite Hermitian matrices `A` and positive-definite matrices `B` over an `RC
 generalized Rayleigh quotient `Matrix.pencilRayleigh A B v`, the variational smallest generalized
 eigenvalue `Matrix.minPencilEigenvalue A B`, equivalence of Rayleigh minimizers and minimal
 generalized eigenvectors, reduction to standard Hermitian `minEigenvalue` under `B = C * Cᴴ`,
-and concrete `Fin 2` complex witnesses.
+and concrete `Fin 2` complex examples.
 
 ## Main declarations
 
@@ -48,12 +47,14 @@ and concrete `Fin 2` complex witnesses.
   `Matrix.isHermitianPencilEigenpair_iff_mul_conjTranspose`,
   `Matrix.minPencilEigenvalue_eq_minEigenvalue_of_mul_conjTranspose`,
   `Matrix.IsHermitian.minPencilEigenvalue_one`.
-- **`Fin 2` complex witnesses**: `Matrix.hermitianPencil_fin_two_witness`,
-  `Matrix.hermitianPencil_indefinite_sharpness_witness`,
-  `Matrix.hermitianPencil_nonHermitian_sharpness_witness`.
+
+## References
+
+* Maria Laura Battagliola, Oscar Peralta, *Least-Variable Harmonic Matrix-Exponential
+  Distributions*, arXiv:2609.14612 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -69,6 +70,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
 /-- Generalized Rayleigh quotient of `(A, B)` at `v`:
 `RCLike.re (star v ⬝ᵥ (A *ᵥ v)) / RCLike.re (star v ⬝ᵥ (B *ᵥ v))`. -/
+@[expose]
 def pencilRayleigh (A B : Matrix n n 𝕜) (v : n → 𝕜) : ℝ :=
   RCLike.re (star v ⬝ᵥ (A *ᵥ v)) / RCLike.re (star v ⬝ᵥ (B *ᵥ v))
 
@@ -150,30 +152,35 @@ section GeneralizedEigenpairs
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
 /-- `IsHermitianPencilEigenpair A B μ v` holds when `v ≠ 0` and `A *ᵥ v = μ • (B *ᵥ v)`. -/
+@[expose]
 def IsHermitianPencilEigenpair (A B : Matrix n n 𝕜) (μ : 𝕜) (v : n → 𝕜) : Prop :=
-  v ≠ 0 ∧ A *ᵥ v = μ • (B *ᵥ v)
+  PaperLib.Matrix.IsPencilEigenpair A B μ v
 
 /-- Unfolded definition of `Matrix.IsHermitianPencilEigenpair`. -/
 theorem isHermitianPencilEigenpair_def (A B : Matrix n n 𝕜) (μ : 𝕜) (v : n → 𝕜) :
-    IsHermitianPencilEigenpair A B μ v = (v ≠ 0 ∧ A *ᵥ v = μ • (B *ᵥ v)) := rfl
+    IsHermitianPencilEigenpair A B μ v = (v ≠ 0 ∧ A *ᵥ v = μ • (B *ᵥ v)) :=
+  PaperLib.Matrix.isPencilEigenpair_def A B μ v
 
-@[simp, grind =]
+@[grind =]
 theorem isHermitianPencilEigenpair_iff {A B : Matrix n n 𝕜} {μ : 𝕜} {v : n → 𝕜} :
-    IsHermitianPencilEigenpair A B μ v ↔ v ≠ 0 ∧ A *ᵥ v = μ • (B *ᵥ v) := Iff.rfl
+    IsHermitianPencilEigenpair A B μ v ↔ v ≠ 0 ∧ A *ᵥ v = μ • (B *ᵥ v) :=
+  PaperLib.Matrix.isPencilEigenpair_iff
 
 /-- Nonzero eigenvector projection of `Matrix.IsHermitianPencilEigenpair`. -/
 theorem IsHermitianPencilEigenpair.ne_zero {A B : Matrix n n 𝕜} {μ : 𝕜} {v : n → 𝕜}
-    (h : IsHermitianPencilEigenpair A B μ v) : v ≠ 0 := h.1
+    (h : IsHermitianPencilEigenpair A B μ v) : v ≠ 0 :=
+  PaperLib.Matrix.IsPencilEigenpair.ne_zero h
 
 /-- Generalized eigenvalue equation projection of `Matrix.IsHermitianPencilEigenpair`. -/
 theorem IsHermitianPencilEigenpair.mulVec_eq {A B : Matrix n n 𝕜} {μ : 𝕜} {v : n → 𝕜}
-    (h : IsHermitianPencilEigenpair A B μ v) : A *ᵥ v = μ • (B *ᵥ v) := h.2
+    (h : IsHermitianPencilEigenpair A B μ v) : A *ᵥ v = μ • (B *ᵥ v) :=
+  PaperLib.Matrix.IsPencilEigenpair.mulVec_eq h
 
 /-- Generalized eigenpairs are preserved under nonzero scalar multiplication of the eigenvector. -/
 theorem IsHermitianPencilEigenpair.smul {A B : Matrix n n 𝕜} {μ : 𝕜} {v : n → 𝕜}
     (h : IsHermitianPencilEigenpair A B μ v) {c : 𝕜} (hc : c ≠ 0) :
     IsHermitianPencilEigenpair A B μ (c • v) :=
-  ⟨smul_ne_zero hc h.ne_zero, by rw [mulVec_smul, mulVec_smul, h.mulVec_eq, smul_comm]⟩
+  PaperLib.Matrix.IsPencilEigenpair.smul h hc
 
 /-- Congruence covariance of generalized eigenpairs under an invertible matrix `P`. -/
 theorem isHermitianPencilEigenpair_conjTranspose_mul_mul_iff [DecidableEq n]
@@ -244,19 +251,20 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
 
 /-- Variational smallest generalized eigenvalue of `(A, B)`: the infimum of
 `Matrix.pencilRayleigh A B v` over all nonzero vectors `v : n → 𝕜`. -/
+@[expose]
 def minPencilEigenvalue (A B : Matrix n n 𝕜) : ℝ :=
-  sInf (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1)
+  sInf (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val)
 
 /-- Unfolded definition of `Matrix.minPencilEigenvalue`. -/
 theorem minPencilEigenvalue_def (A B : Matrix n n 𝕜) :
     minPencilEigenvalue A B =
-      sInf (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1) := rfl
+      sInf (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val) := rfl
 
 private lemma rayleighRange_eq_of_congruence [DecidableEq n] {A B P : Matrix n n 𝕜} {d : n → ℝ}
     (hP : IsUnit P) (hPBP : Pᴴ * B * P = 1) (hPAP : Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)) :
-    (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1) =
+    (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val) =
       Set.range fun y : {y : n → 𝕜 // y ≠ 0} ↦
-        pencilRayleigh (diagonal (RCLike.ofReal ∘ d)) 1 y.1 := by
+        pencilRayleigh (diagonal (RCLike.ofReal ∘ d)) 1 y.val := by
   have hP_inj := mulVec_injective_of_isUnit hP
   have hP_det := (isUnit_iff_isUnit_det P).mp hP
   ext r
@@ -285,7 +293,7 @@ with invertible `P`, the generalized Rayleigh quotient range is bounded below. -
 theorem bddBelow_range_pencilRayleigh_of_congruence [DecidableEq n]
     {A B P : Matrix n n 𝕜} {d : n → ℝ} (hP : IsUnit P) (hPBP : Pᴴ * B * P = 1)
     (hPAP : Pᴴ * A * P = diagonal (RCLike.ofReal ∘ d)) :
-    BddBelow (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1) := by
+    BddBelow (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val) := by
   rw [rayleighRange_eq_of_congruence hP hPBP hPAP]
   rcases isEmpty_or_nonempty n with _ | _
   · exact ⟨0, by rintro _ ⟨⟨y, hy⟩, rfl⟩; exact absurd (Subsingleton.elim y 0) hy⟩
@@ -305,7 +313,7 @@ theorem exists_min_pencilEigenvalue_of_congruence [DecidableEq n] [Nonempty n]
   have hle : ∀ i, d j₀ ≤ d i := fun i ↦ hj₀ i (Finset.mem_univ i)
   have hleast_d : IsLeast (Set.range d) (d j₀) := ⟨⟨j₀, rfl⟩, by rintro _ ⟨i, rfl⟩; exact hle i⟩
   have hleast_R :
-      IsLeast (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1) (d j₀) := by
+      IsLeast (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val) (d j₀) := by
     rw [rayleighRange_eq_of_congruence hP hPBP hPAP]
     exact ⟨⟨⟨Pi.single j₀ 1, by simp⟩, pencilRayleigh_diagonal_one_single d j₀⟩,
       by rintro _ ⟨⟨y, hy⟩, rfl⟩; exact le_pencilRayleigh_diagonal_one hle hy⟩
@@ -324,9 +332,10 @@ theorem minPencilEigenvalue_eq_sInf_of_congruence [DecidableEq n] [Nonempty n]
 positive definite. -/
 theorem IsHermitian.bddBelow_range_pencilRayleigh {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.PosDef) :
-    BddBelow (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.1) := by
+    BddBelow (Set.range fun v : {v : n → 𝕜 // v ≠ 0} ↦ pencilRayleigh A B v.val) := by
   classical
-  obtain ⟨P, d, hP, hPBP, hPAP⟩ := hB.exists_simultaneous_conjTranspose_congruence_diag hA
+  obtain ⟨P, d, hVd, hP⟩ := PaperLib.Matrix.PosDef.exists_isHermitianPencilEigenbasis hB hA
+  obtain ⟨hPBP, hPAP⟩ := PaperLib.Matrix.isHermitianPencilEigenbasis_iff.mp hVd
   exact bddBelow_range_pencilRayleigh_of_congruence hP hPBP hPAP
 
 /-- **Variational lower bound**: for Hermitian `A` and positive-definite `B`,
@@ -373,7 +382,8 @@ theorem IsHermitian.exists_isHermitianPencilEigenpair_minPencilEigenvalue [Nonem
       IsHermitianPencilEigenpair A B (RCLike.ofReal (minPencilEigenvalue A B)) v ∧
         pencilRayleigh A B v = minPencilEigenvalue A B := by
   classical
-  obtain ⟨P, d, hP, hPBP, hPAP⟩ := hB.exists_simultaneous_conjTranspose_congruence_diag hA
+  obtain ⟨P, d, hVd, hP⟩ := PaperLib.Matrix.PosDef.exists_isHermitianPencilEigenbasis hB hA
+  obtain ⟨hPBP, hPAP⟩ := PaperLib.Matrix.isHermitianPencilEigenbasis_iff.mp hVd
   obtain ⟨j₀, hj₀_eq, _, _⟩ := exists_min_pencilEigenvalue_of_congruence hP hPBP hPAP
   have hv_pair : IsHermitianPencilEigenpair (Pᴴ * A * P) (Pᴴ * B * P)
       (RCLike.ofReal (minPencilEigenvalue A B)) (Pi.single j₀ 1) := by
@@ -396,7 +406,8 @@ theorem IsHermitian.pencilRayleigh_eq_minPencilEigenvalue_iff [Nonempty n]
       IsHermitianPencilEigenpair A B (RCLike.ofReal (minPencilEigenvalue A B)) v := by
   classical
   refine ⟨fun heq ↦ ?_, fun hp ↦ (hp.re_eq_pencilRayleigh hB).symm.trans (RCLike.ofReal_re _)⟩
-  obtain ⟨P, d, hP, hPBP, hPAP⟩ := hB.exists_simultaneous_conjTranspose_congruence_diag hA
+  obtain ⟨P, d, hVd, hP⟩ := PaperLib.Matrix.PosDef.exists_isHermitianPencilEigenbasis hB hA
+  obtain ⟨hPBP, hPAP⟩ := PaperLib.Matrix.isHermitianPencilEigenbasis_iff.mp hVd
   obtain ⟨j₀, hj₀_eq, _, hj₀_le⟩ := exists_min_pencilEigenvalue_of_congruence hP hPBP hPAP
   exact isHermitianPencilEigenpair_of_congruence_minimizer hP hPBP hPAP
     (fun i ↦ hj₀_eq.symm ▸ hj₀_le i) hv heq
@@ -504,11 +515,11 @@ private lemma finTwo_isHermitian_of {A : Matrix (Fin 2) (Fin 2) ℂ}
 private lemma complex_ofReal_re_I_ne : (RCLike.ofReal (RCLike.re Complex.I) : ℂ) ≠ Complex.I :=
   fun h ↦ by simpa using congr_arg Complex.im h
 
-/-- **Nontrivial `2 × 2` complex Hermitian definite pencil witness**: for the non-commuting
+/- **Nontrivial `2 × 2` complex Hermitian definite pencil witness**: for the non-commuting
 non-diagonal complex matrices `A = [[2, I], [-I, 0]]` and `B = [[2, I], [-I, 2]]`, `A` is Hermitian,
 `B` is positive definite, `v = ![1, 2 * I]` is a minimizing generalized eigenvector with eigenvalue
 `-1 / 3`, and `minPencilEigenvalue A B = -1 / 3`. -/
-theorem hermitianPencil_fin_two_witness :
+example :
     let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦
       if i = 0 then (if j = 0 then 2 else Complex.I) else (if j = 0 then -Complex.I else 0)
     let B : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦
@@ -574,14 +585,14 @@ theorem hermitianPencil_fin_two_witness :
     IsLeast.csInf_eq ⟨⟨⟨v, hv.ne_zero⟩, hray_v⟩, by rintro _ ⟨⟨x, hx⟩, rfl⟩; exact hlow x hx⟩,
     hray_v⟩
 
-/-- **Indefinite metric sharpness witness**: for Hermitian invertible `B = diagonal ![1, -1]`,
+/- **Indefinite metric sharpness witness**: for Hermitian invertible `B = diagonal ![1, -1]`,
 `pencilRayleigh 1 B` is not bounded below on nonzero vectors, and `(A₀, B)` with
 `A₀ = [[0, 1], [1, 0]]` admits the non-real generalized eigenvalue `Complex.I`. -/
-theorem hermitianPencil_indefinite_sharpness_witness :
+example :
     let B : Matrix (Fin 2) (Fin 2) ℂ := diagonal ![1, -1]
     let A₀ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦ if i = j then 0 else 1
     B.IsHermitian ∧ IsUnit B ∧ ¬ B.PosDef ∧
-      ¬ BddBelow (Set.range fun v : {v : Fin 2 → ℂ // v ≠ 0} ↦ pencilRayleigh 1 B v.1) ∧
+      ¬ BddBelow (Set.range fun v : {v : Fin 2 → ℂ // v ≠ 0} ↦ pencilRayleigh 1 B v.val) ∧
       A₀.IsHermitian ∧ IsHermitianPencilEigenpair A₀ B Complex.I ![1, Complex.I] ∧
       (RCLike.ofReal (RCLike.re Complex.I) : ℂ) ≠ Complex.I := by
   dsimp only
@@ -597,7 +608,7 @@ theorem hermitianPencil_indefinite_sharpness_witness :
     simp [B, mulVec_diagonal, dotProduct, Fin.sum_univ_two] at h1
     norm_num at h1
   have hnotBdd :
-      ¬ BddBelow (Set.range fun v : {v : Fin 2 → ℂ // v ≠ 0} ↦ pencilRayleigh 1 B v.1) := by
+      ¬ BddBelow (Set.range fun v : {v : Fin 2 → ℂ // v ≠ 0} ↦ pencilRayleigh 1 B v.val) := by
     rintro ⟨M, hM⟩
     obtain ⟨k, hk⟩ := exists_nat_gt (-M)
     let vk : Fin 2 → ℂ := ![(k : ℂ), ((k : ℂ) + 1)]
@@ -628,10 +639,10 @@ theorem hermitianPencil_indefinite_sharpness_witness :
     · simp [mulVec, dotProduct, Fin.sum_univ_two, hA10, hA11, B]
   exact ⟨hBH, hBunit, hBnot, hnotBdd, hA₀, hpair, complex_ofReal_re_I_ne⟩
 
-/-- **Non-Hermitian `A` sharpness witness**: for the real skew-symmetric matrix
+/- **Non-Hermitian `A` sharpness witness**: for the real skew-symmetric matrix
 `A = [[0, 1], [-1, 0]]` and positive-definite `B = 1`, `(A, 1)` admits the non-real generalized
 eigenvalue `Complex.I`. -/
-theorem hermitianPencil_nonHermitian_sharpness_witness :
+example :
     let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j ↦
       if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -1 else 0
     ¬ A.IsHermitian ∧ (1 : Matrix (Fin 2) (Fin 2) ℂ).PosDef ∧

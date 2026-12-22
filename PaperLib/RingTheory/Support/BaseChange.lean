@@ -204,7 +204,7 @@ theorem IsLocalizedModule.mem_support_restrictScalars_iff (S : Submonoid R)
       IsLocalizedModule.exists_of_eq (S := S) (f := f) (hfrm.trans f.map_zero.symm)
     rw [smul_zero, Submonoid.smul_def, ← mul_smul] at hs
     have hrq : r ∉ q.asIdeal := fun hmem ↦ hr (hqp hmem)
-    have hsq : (s : R) ∉ q.asIdeal := fun hmem ↦ Set.disjoint_left.mp hdisj hmem s.2
+    have hsq : (s : R) ∉ q.asIdeal := fun hmem ↦ Set.disjoint_left.mp hdisj hmem s.property
     have hsrq : (s : R) * r ∉ q.asIdeal :=
       fun hmem ↦ (q.isPrime.mem_or_mem hmem).elim hsq hrq
     exact hm ((s : R) * r) hsrq hs

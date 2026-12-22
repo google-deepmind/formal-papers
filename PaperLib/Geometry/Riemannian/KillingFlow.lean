@@ -121,6 +121,11 @@ Riemannian manifolds:
 * `TauCeti.Manifold.exists_compact_killingFlow_witness`,
   `TauCeti.Manifold.exists_incomplete_killingFlow_witness`,
   `TauCeti.Manifold.exists_noncompact_killingFlow_no_recurrence_witness`: concrete witnesses.
+
+## References
+
+* Vicent Gimeno, Jose M. Sotoca, *Geometric approach to non-relativistic Quantum Dynamics of
+  mixed states*, arXiv:1302.1333 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -393,27 +398,27 @@ theorem IsKillingField.isLocalRiemannianIsometry_flowOf_restrict
     IsLocalRiemannianIsometry I I (fun y : U ↦ flowOf X t y) where
   contMDiff y :=
     (contMDiffAt_flowOf_comp (n := (⊤ : ℕ∞)) (by simp) hX.contMDiff contMDiffAt_const
-      contMDiffAt_id (hU y y.2)).comp y (contMDiff_subtype_val (x := y))
+      contMDiffAt_id (hU y y.property)).comp y (contMDiff_subtypeVal (x := y))
   isInvertible_mfderiv y := by
     have hX1 : CMDiff 1 (T% X) := hX.contMDiff.of_le (by simp)
     have hdt : MDifferentiableAt I I (flowOf X t) (y : M) :=
       (contMDiffAt_flowOf_comp le_rfl hX1 contMDiffAt_const contMDiffAt_id
-        (hU y y.2)).mdifferentiableAt one_ne_zero
+        (hU y y.property)).mdifferentiableAt one_ne_zero
     rw [show (fun z : U ↦ flowOf X t z) = flowOf X t ∘ (Subtype.val : U → M) from rfl,
-      mfderiv_comp y hdt (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
+      mfderiv_comp y hdt (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
       mfderiv_subtype_val]
-    exact (isInvertible_mfderiv_flowOf hX1 (hU y y.2)).comp
+    exact (isInvertible_mfderiv_flowOf hX1 (hU y y.property)).comp
       ⟨tangentSpaceOpenEquiv (I := I) y, rfl⟩
   inner_mfderiv y v w := by
     have hX1 : CMDiff 1 (T% X) := hX.contMDiff.of_le (by simp)
     have hdt : MDifferentiableAt I I (flowOf X t) (y : M) :=
       (contMDiffAt_flowOf_comp le_rfl hX1 contMDiffAt_const contMDiffAt_id
-        (hU y y.2)).mdifferentiableAt one_ne_zero
+        (hU y y.property)).mdifferentiableAt one_ne_zero
     rw [show (fun z : U ↦ flowOf X t z) = flowOf X t ∘ (Subtype.val : U → M) from rfl,
-      mfderiv_comp_apply y hdt (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
-      mfderiv_comp_apply y hdt (contMDiff_subtype_val.mdifferentiableAt one_ne_zero),
+      mfderiv_comp_apply y hdt (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
+      mfderiv_comp_apply y hdt (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
       mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      hX.inner_mfderiv_flowOf (hU y y.2), inner_tangentSpace_open]
+      hX.inner_mfderiv_flowOf (hU y y.property), inner_tangentSpace_open]
     rfl
 
 open scoped TauCeti in
@@ -493,7 +498,7 @@ open scoped TauCeti in
 local Riemannian isometry into `M`. -/
 theorem isLocalRiemannianIsometry_subtypeVal (U : Opens M) :
     IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
-  contMDiff := contMDiff_subtype_val
+  contMDiff := contMDiff_subtypeVal
   isInvertible_mfderiv x := ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
   inner_mfderiv x v w := by
     rw [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe, inner_tangentSpace_open]
@@ -666,7 +671,7 @@ theorem IsKillingField.isGeodesicCurveOn_of_isMIntegralCurveOn_of_self_eq_zero
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hγ2 : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s :=
-    contMDiffOn_two_of_isMIntegralCurveOn hs hγ fun t _ ↦
+    contMDiffOn_two_of_isMIntegralCurveOn hγ fun t _ ↦
       (hX.contMDiff.of_le (by simp)).contMDiffAt
   refine ⟨hs, hγ2, fun r hr ↦ ?_⟩
   have heqOn : EqOn (curveVelocityWithin I γ s) (fun t ↦ X (γ t)) s := fun t ht ↦
@@ -723,7 +728,7 @@ theorem riemannianVolume_open_eq_comap (U : Opens M) [LindelofSpace U] :
   refine eq_riemannianVolume_iff.2 fun α ↦ ?_
   ext s hs
   have hemb : MeasurableEmbedding (Subtype.val : U → M) :=
-    MeasurableEmbedding.subtype_coe U.isOpen.measurableSet
+    MeasurableEmbedding.subtypeVal U.isOpen.measurableSet
   have hsα : MeasurableSet (s ∩ (chartAt H α).source) :=
     hs.inter (chartAt H α).open_source.measurableSet
   have hsub_map : MapsTo (Subtype.val : U → M) (s ∩ (chartAt H α).source)
@@ -738,8 +743,9 @@ theorem riemannianVolume_open_eq_comap (U : Opens M) [LindelofSpace U] :
     Measure.restrict_apply hs]
   refine chartRiemannianVolume_image_of_inner_mfderiv hsα
     Subtype.val_injective.injOn inter_subset_right hsub_map
-    fun y _ v w ↦ by rw [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      inner_tangentSpace_open]; rfl
+    (fun y _ v w ↦ by rw [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
+      inner_tangentSpace_open]; rfl)
+    rfl
 
 open scoped TauCeti in
 /-- For any subset `s` of an open submanifold `U : Opens M`, the Riemannian volume of `s` in `U`
@@ -747,7 +753,7 @@ equals the ambient Riemannian volume of `Subtype.val '' s`. -/
 theorem riemannianVolume_open_eq (U : Opens M) [LindelofSpace U] (s : Set U) :
     riemannianVolume I U s = riemannianVolume I M (Subtype.val '' s) := by
   have hemb : MeasurableEmbedding (Subtype.val : U → M) :=
-    MeasurableEmbedding.subtype_coe U.isOpen.measurableSet
+    MeasurableEmbedding.subtypeVal U.isOpen.measurableSet
   rw [riemannianVolume_open_eq_comap U, hemb.comap_apply]
 
 open scoped TauCeti in
@@ -1208,7 +1214,7 @@ theorem exists_compact_killingFlow_witness :
             (Real.contDiff_sin.mul contDiff_const)).smul contDiff_const).add
             (((Real.contDiff_sin.mul contDiff_const).add
               (Real.contDiff_cos.mul contDiff_const)).smul contDiff_const)
-        exact hcoe_smooth.contMDiff.codRestrict_sphere (n := 1) fun r ↦ (γ r).2
+        exact hcoe_smooth.contMDiff.codRestrict_sphere (n := 1) fun r ↦ (γ r).property
       have hmd : MDifferentiableAt 𝓘(ℝ) (𝓡 1) γ s := (hγ_smooth s).mdifferentiableAt (by simp)
       have hvel_eq : curveVelocity (𝓡 1) γ s = circleRotationField (γ s) := by
         apply injective_mvfderiv_subtypeVal_sphere (γ s)
@@ -1340,7 +1346,7 @@ theorem exists_incomplete_killingFlow_witness :
       exact heq.symm
     have hlt : ‖γ 1‖ < 1 := by
       simpa only [openUnitDisk, Opens.mem_mk, Metric.mem_ball, dist_zero_right, γ, ι] using
-        (flowOf (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) X 1 x₀).2
+        (flowOf (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) X 1 x₀).property
     rw [hγ_eq 1, one_smul, hv₀_norm] at hlt
     exact lt_irrefl (1 : ℝ) hlt
   have hfin : IsFiniteMeasure (riemannianVolume 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) openUnitDisk) := by

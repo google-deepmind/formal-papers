@@ -32,19 +32,19 @@ theorem card_tuples_image_card_le (N M s : ℕ) (hs : s ≤ M) :
   classical
   let A := Finset.univ.filter fun f : Fin M → Fin N ↦ (Finset.univ.image f).card = s
   let emb (f : A) : (Fin M → Fin s) × (Fin s → Fin N) :=
-    let e := (Finset.univ.image f.1).orderIsoOfFin (Finset.mem_filter.mp f.2).2
-    (fun r ↦ e.symm ⟨f.1 r, Finset.mem_image_of_mem f.1 (Finset.mem_univ r)⟩, fun j ↦ (e j).1)
+    let e := (Finset.univ.image f.val).orderIsoOfFin (Finset.mem_filter.mp f.property).2
+    (fun r ↦ e.symm ⟨f.val r, Finset.mem_image_of_mem f.val (Finset.mem_univ r)⟩, fun j ↦ (e j).val)
   have hinj : Function.Injective emb := by
     intro f₁ f₂ heq
     apply Subtype.ext; funext r
     have h1 := congrFun (congrArg Prod.fst heq) r
     have h2 := congrFun (congrArg Prod.snd heq)
-      (((Finset.univ.image f₁.1).orderIsoOfFin (Finset.mem_filter.mp f₁.2).2).symm
-        ⟨f₁.1 r, Finset.mem_image_of_mem f₁.1 (Finset.mem_univ r)⟩)
+      (((Finset.univ.image f₁.val).orderIsoOfFin (Finset.mem_filter.mp f₁.property).2).symm
+        ⟨f₁.val r, Finset.mem_image_of_mem f₁.val (Finset.mem_univ r)⟩)
     dsimp only [emb] at h1 h2
-    have hl : ((Finset.univ.image f₁.1).orderIsoOfFin (Finset.mem_filter.mp f₁.2).2
-        (((Finset.univ.image f₁.1).orderIsoOfFin (Finset.mem_filter.mp f₁.2).2).symm
-          ⟨f₁.1 r, Finset.mem_image_of_mem f₁.1 (Finset.mem_univ r)⟩)).1 = f₁.1 r := by simp
+    have hl : ((Finset.univ.image f₁.val).orderIsoOfFin (Finset.mem_filter.mp f₁.property).2
+        (((Finset.univ.image f₁.val).orderIsoOfFin (Finset.mem_filter.mp f₁.property).2).symm
+          ⟨f₁.val r, Finset.mem_image_of_mem f₁.val (Finset.mem_univ r)⟩)).val = f₁.val r := by simp
     rw [hl, h1] at h2
     simpa using h2
   calc A.card = Fintype.card A := (Fintype.card_coe A).symm
@@ -121,7 +121,7 @@ theorem fluctuation_averaging_moment_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
   have hsmall_nat : (((2 * p : ℕ) : ℝ) + 1) ^ 2 *
       (4096 * (Φ_rem + 3 * (N : ℝ) ^ (-stage2OffExp ε))) ≤ 1 / 300 := by
     simpa [Nat.cast_mul, Nat.cast_ofNat] using hsmall
-  let conj : Fin (2 * p) → Bool := fun r ↦ decide (p ≤ r.1)
+  let conj : Fin (2 * p) → Bool := fun r ↦ decide (p ≤ r.val)
   let L_of (i_tup : Fin (2 * p) → Fin N) : Finset (Fin N) :=
     (Finset.univ.image i_tup).filter fun k ↦
       (Finset.univ.filter fun r : Fin (2 * p) ↦ i_tup r = k).card = 1
@@ -254,14 +254,14 @@ theorem fluctuation_averaging_moment_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
     rw [hlhs]; congr 1
     have hprod_split (i_tup : Fin (2 * p) → Fin N) :
         ∏ r : Fin (2 * p), (GueResFac.unexp ∅).eval E z (i_tup r) (conj r) g =
-          (∏ j : Fin p, rowFluct E (i_tup ⟨j.1, by omega⟩)
-              (fun g' ↦ (E.res g' z (i_tup ⟨j.1, by omega⟩) (i_tup ⟨j.1, by omega⟩))⁻¹) g) *
-          (∏ j : Fin p, star (rowFluct E (i_tup ⟨p + j.1, by omega⟩)
-              (fun g' ↦ (E.res g' z (i_tup ⟨p + j.1, by omega⟩) (i_tup ⟨p + j.1, by omega⟩))⁻¹)
+          (∏ j : Fin p, rowFluct E (i_tup ⟨j.val, by omega⟩)
+              (fun g' ↦ (E.res g' z (i_tup ⟨j.val, by omega⟩) (i_tup ⟨j.val, by omega⟩))⁻¹) g) *
+          (∏ j : Fin p, star (rowFluct E (i_tup ⟨p + j.val, by omega⟩)
+              (fun g' ↦ (E.res g' z (i_tup ⟨p + j.val, by omega⟩) (i_tup ⟨p + j.val, by omega⟩))⁻¹)
                 g)) := by
       have hfe (r : Fin (2 * p)) :
           (GueResFac.unexp ∅).eval E z (i_tup r) (conj r) g =
-            if p ≤ r.1 then star (rowFluct E (i_tup r)
+            if p ≤ r.val then star (rowFluct E (i_tup r)
               (fun g' ↦ (E.res g' z (i_tup r) (i_tup r))⁻¹) g)
             else rowFluct E (i_tup r) (fun g' ↦ (E.res g' z (i_tup r) (i_tup r))⁻¹) g := by
         rw [GueResFac.eval_def]
@@ -270,48 +270,48 @@ theorem fluctuation_averaging_moment_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
           funext fun g' ↦ by rw [GueResFac.evalBody_unexp, minorRes_empty]
         rw [hbe]; dsimp only [conj]; simp
       simp_rw [hfe]
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun r : Fin (2 * p) ↦ r.1 < p)]
+      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun r : Fin (2 * p) ↦ r.val < p)]
       congr 1
-      · refine Finset.prod_bij (fun r hr ↦ ⟨r.1, (Finset.mem_filter.mp hr).2⟩)
+      · refine Finset.prod_bij (fun r hr ↦ ⟨r.val, (Finset.mem_filter.mp hr).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun r₁ _ r₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-          (fun j _ ↦ ⟨⟨j.1, by omega⟩, by simp, by ext; simp⟩)
+          (fun j _ ↦ ⟨⟨j.val, by omega⟩, by simp, by ext; simp⟩)
           (fun r hr ↦ by
-            have hlt : r.1 < p := (Finset.mem_filter.mp hr).2
+            have hlt : r.val < p := (Finset.mem_filter.mp hr).2
             rw [ite_eq_right (not_le.mpr hlt)])
       · refine Finset.prod_bij (fun r hr ↦
-            ⟨r.1 - p, by have := r.2; have := (Finset.mem_filter.mp hr).2; omega⟩)
+            ⟨r.val - p, by have := r.isLt; have := (Finset.mem_filter.mp hr).2; omega⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun r₁ hr₁ r₂ hr₂ h ↦ by
-            have h1 : p ≤ r₁.1 := not_lt.mp (Finset.mem_filter.mp hr₁).2
-            have h2 : p ≤ r₂.1 := not_lt.mp (Finset.mem_filter.mp hr₂).2
-            have hv : r₁.1 - p = r₂.1 - p := congrArg Fin.val h
+            have h1 : p ≤ r₁.val := not_lt.mp (Finset.mem_filter.mp hr₁).2
+            have h2 : p ≤ r₂.val := not_lt.mp (Finset.mem_filter.mp hr₂).2
+            have hv : r₁.val - p = r₂.val - p := congrArg Fin.val h
             exact Fin.ext (by omega))
-          (fun j _ ↦ ⟨⟨p + j.1, by omega⟩, by simp, by ext; simp⟩)
+          (fun j _ ↦ ⟨⟨p + j.val, by omega⟩, by simp, by ext; simp⟩)
           (fun r hr ↦ by
-            have hge : p ≤ r.1 := not_lt.mp (Finset.mem_filter.mp hr).2
+            have hge : p ≤ r.val := not_lt.mp (Finset.mem_filter.mp hr).2
             rw [ite_eq_left hge]
-            have hidx : (⟨p + (r.1 - p), by omega⟩ : Fin (2 * p)) = r :=
+            have hidx : (⟨p + (r.val - p), by omega⟩ : Fin (2 * p)) = r :=
               Fin.ext (by dsimp; omega)
             rw [hidx])
     simp_rw [hprod_split]
     let e_tup : ((Fin p → Fin N) × (Fin p → Fin N)) ≃ (Fin (2 * p) → Fin N) :=
-      { toFun := fun ⟨f₁, f₂⟩ r ↦ if h : r.1 < p then f₁ ⟨r.1, h⟩ else f₂ ⟨r.1 - p, by omega⟩
-        invFun := fun f ↦ (fun j ↦ f ⟨j.1, by omega⟩, fun j ↦ f ⟨p + j.1, by omega⟩)
+      { toFun := fun ⟨f₁, f₂⟩ r ↦ if h : r.val < p then f₁ ⟨r.val, h⟩ else f₂ ⟨r.val - p, by omega⟩
+        invFun := fun f ↦ (fun j ↦ f ⟨j.val, by omega⟩, fun j ↦ f ⟨p + j.val, by omega⟩)
         left_inv := fun ⟨f₁, f₂⟩ ↦ by
           ext j
-          · simp [j.2]
-          · have : ¬ (p + j.1 < p) := by omega
+          · simp [j.isLt]
+          · have : ¬ (p + j.val < p) := by omega
             simp [this]
         right_inv := fun f ↦ by
           funext r; dsimp only; split_ifs with h
           · rfl
           · exact congrArg f (Fin.ext (by dsimp; omega)) }
     have hsum_eq : ∑ i_tup ∈ Tuples,
-        ((∏ j : Fin p, rowFluct E (i_tup ⟨j.1, by omega⟩)
-            (fun g' ↦ (E.res g' z (i_tup ⟨j.1, by omega⟩) (i_tup ⟨j.1, by omega⟩))⁻¹) g) *
-         (∏ j : Fin p, star (rowFluct E (i_tup ⟨p + j.1, by omega⟩)
-            (fun g' ↦ (E.res g' z (i_tup ⟨p + j.1, by omega⟩) (i_tup ⟨p + j.1, by omega⟩))⁻¹)
+        ((∏ j : Fin p, rowFluct E (i_tup ⟨j.val, by omega⟩)
+            (fun g' ↦ (E.res g' z (i_tup ⟨j.val, by omega⟩) (i_tup ⟨j.val, by omega⟩))⁻¹) g) *
+         (∏ j : Fin p, star (rowFluct E (i_tup ⟨p + j.val, by omega⟩)
+            (fun g' ↦ (E.res g' z (i_tup ⟨p + j.val, by omega⟩) (i_tup ⟨p + j.val, by omega⟩))⁻¹)
               g))) =
         (∑ f₁ ∈ Finset.univ.filter (fun f : Fin p → Fin N ↦ ∀ j, f j ∈ V_good),
           ∏ j : Fin p, rowFluct E (f₁ j) (fun g' ↦ (E.res g' z (f₁ j) (f₁ j))⁻¹) g) *
@@ -335,9 +335,9 @@ theorem fluctuation_averaging_moment_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
             e_tup.apply_symm_apply f⟩)
         (fun ⟨f₁, f₂⟩ _ ↦ by
           congr 1
-          · refine Finset.prod_congr rfl fun j _ ↦ ?_; simp [e_tup, j.2]
+          · refine Finset.prod_congr rfl fun j _ ↦ ?_; simp [e_tup, j.isLt]
           · refine Finset.prod_congr rfl fun j _ ↦ ?_
-            have : ¬ (p + j.1 < p) := by omega
+            have : ¬ (p + j.val < p) := by omega
             simp [e_tup, this])).symm
     rw [hsum_eq]
     have hpow_sum (φ : Fin N → ℂ) :
@@ -474,7 +474,7 @@ theorem fluctuation_averaging_moment_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
         set Fb := Tuples.filter fun f ↦ ((L_of f).card, (Finset.univ.image f).card) = (ℓ, s)
         by_cases hemp : Fb = ∅
         · rw [hemp, Finset.sum_empty, mul_zero]; positivity
-        · obtain ⟨f₀, hf₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+        · obtain ⟨f₀, hf₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
           have hf₀_eq := (Finset.mem_filter.mp hf₀).2
           have h2s : 2 * s ≤ 2 * p + ℓ := by
             have hL_eq : (L_of f₀).card = ℓ := congrArg Prod.fst hf₀_eq

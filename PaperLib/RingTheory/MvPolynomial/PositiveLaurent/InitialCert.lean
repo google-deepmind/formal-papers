@@ -26,6 +26,11 @@ This module proves that for a finitely generated `(k + 1)`-variable Laurent subm
 `  IsPosLaurentTuple h`
 
 is equivalent to the existence of an explicit finite rational certificate `IsE0BadCert`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,11 +68,11 @@ theorem coeff_facePoly (k n : ℕ) (H : List ((Fin n → ℤ) × ℤ)) (code : �
   · rw [Finset.sum_eq_single β]
     · split_ifs <;> simp
     · intro γ _ hne
-      split_ifs <;> simp [hne]
+      split_ifs <;> simp [hne.symm]
     · intro hnot; exact (hnot hβ).elim
   · rw [MvPolynomial.notMem_support_iff.mp hβ, ite_self]
     refine Finset.sum_eq_zero fun γ hγ ↦ ?_
-    have hne : γ ≠ β := fun h ↦ hβ (h ▸ hγ)
+    have hne : β ≠ γ := fun h ↦ hβ (h ▸ hγ)
     split_ifs <;> simp [hne]
 
 @[simp]
@@ -163,7 +168,7 @@ private lemma coeff_rename_succ_eq_zero {m : ℕ} {R : Type*} [CommSemiring R]
   obtain ⟨β, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
   rw [MvPolynomial.rename_monomial, MvPolynomial.coeff_monomial] at hne
   split_ifs at hne with heq
-  · rw [← heq]
+  · rw [heq]
     exact Finsupp.mapDomain_of_notMem_range β 0 fun ⟨j, hj⟩ ↦ Fin.succ_ne_zero j hj
   · exact (hne rfl).elim
 
@@ -532,7 +537,7 @@ theorem e0_bad_of_isE0BadCert {k n : ℕ}
                   realWeightInitialForm Ws (MvPolynomial.map φ b)) = 0 := by
               ext α
               rw [MvPolynomial.coeff_weightedHomogeneousComponent,
-                AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+                AddMonoidAlgebra.coeff_zero, zero_apply]
               split_ifs with h1
               · rw [MvPolynomial.coeff_mul]
                 refine Finset.sum_eq_zero fun xy hxy ↦ ?_
@@ -727,12 +732,13 @@ private lemma exists_cell_of_ltOf {k n : ℕ}
         linarith
       nlinarith
     linarith
-  let δp : { p // p ∈ ltPairs } → ℝ := fun p ↦ (hlt_gap p.1 p.2).choose
-  have hδp_pos : ∀ p : { p // p ∈ ltPairs }, 0 < δp p := fun p ↦ (hlt_gap p.1 p.2).choose_spec.1
+  let δp : { p // p ∈ ltPairs } → ℝ := fun p ↦ (hlt_gap p.val p.property).choose
+  have hδp_pos : ∀ p : { p // p ∈ ltPairs }, 0 < δp p :=
+      fun p ↦ (hlt_gap p.val p.property).choose_spec.1
   have hδp_spec : ∀ p : { p // p ∈ ltPairs }, ∀ q : Fin n → ℚ,
       (∀ i, |(q i : ℝ) - s₀ i| < δp p) →
-      affineEval n (diffHyperplane k n (m_s0.degree p.1.1) p.1.2) (fun i ↦ (q i : ℝ)) < 0 :=
-    fun p ↦ (hlt_gap p.1 p.2).choose_spec.2
+      affineEval n (diffHyperplane k n (m_s0.degree p.val.1) p.val.2) (fun i ↦ (q i : ℝ)) < 0 :=
+    fun p ↦ (hlt_gap p.val p.property).choose_spec.2
   let Sδ : Finset ℝ := insert (1 : ℝ) (Finset.univ.image fun p : { p // p ∈ ltPairs } ↦ δp p)
   let δ : ℝ := Sδ.min' (Finset.insert_nonempty _ _)
   have hδ_pos : 0 < δ := by
@@ -1023,7 +1029,7 @@ theorem isE0BadCert_of_e0_bad {k n : ℕ}
       ∃ (W : Fin (k + 1 + n) → ℕ) (B : List (MvPolynomial (Fin (k + 1 + n)) ℚ)),
         IsGBCert (MonomialOrder.lex.weightRefinement W) S_sat B ∧
         (∀ b ∈ B, ∃ e : ℕ, ∀ β ∈ b.support, zDegFin k n β = e) ∧
-        ∀ s : Fin n → ℝ, ltOf s = L.1 →
+        ∀ s : Fin n → ℝ, ltOf s = L.val →
           ∀ b ∈ B, ∀ β ∈ b.support,
             realWeight (e0ShiftWeight k n s) β ≤
               realWeight (e0ShiftWeight k n s)
@@ -1039,7 +1045,7 @@ theorem isE0BadCert_of_e0_bad {k n : ℕ}
   have hzhom_of : ∀ L : { L // L ∈ Set.range ltOf },
       ∀ b ∈ B_of L, ∃ e : ℕ, ∀ β ∈ b.support, zDegFin k n β = e :=
     fun L ↦ (hcell_ex L).choose_spec.choose_spec.2.1
-  have hcone_of : ∀ L : { L // L ∈ Set.range ltOf }, ∀ s : Fin n → ℝ, ltOf s = L.1 →
+  have hcone_of : ∀ L : { L // L ∈ Set.range ltOf }, ∀ s : Fin n → ℝ, ltOf s = L.val →
       ∀ b ∈ B_of L, ∀ β ∈ b.support,
         realWeight (e0ShiftWeight k n s) β ≤
           realWeight (e0ShiftWeight k n s)

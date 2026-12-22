@@ -528,8 +528,8 @@ private lemma softMinDist_ramp_bound {n : ℕ} (pts : ℕ → EuclideanSpace ℝ
 private lemma tendsto_softMinDist_infDist {n : ℕ}
     {K : Set (EuclideanSpace ℝ (Fin n))} (hK_ne : K.Nonempty)
     {ptsK : ℕ → K} (hdense : DenseRange ptsK) (x : EuclideanSpace ℝ (Fin n)) :
-    Tendsto (fun M ↦ softMinDist (fun m ↦ (ptsK m).1) M x) atTop (𝓝 (infDist x K)) := by
-  let pts : ℕ → EuclideanSpace ℝ (Fin n) := fun m ↦ (ptsK m).1
+    Tendsto (fun M ↦ softMinDist (fun m ↦ (ptsK m).val) M x) atTop (𝓝 (infDist x K)) := by
+  let pts : ℕ → EuclideanSpace ℝ (Fin n) := fun m ↦ (ptsK m).val
   let dM : ℕ → EuclideanSpace ℝ (Fin n) → ℝ := finsetMinDist pts
   rw [Metric.tendsto_atTop]
   intro ε hε
@@ -558,7 +558,7 @@ private lemma tendsto_softMinDist_infDist {n : ℕ}
     Finset.mem_range.mpr (Nat.lt_succ_of_le ((le_max_left m₀ N₁).trans hM))
   have hd_lo : infDist x K ≤ dM M x :=
     Finset.le_inf' (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero M)) (fun m ↦ ‖x - pts m‖)
-      fun m _ ↦ by rw [← dist_eq_norm]; exact infDist_le_dist_of_mem (ptsK m).2
+      fun m _ ↦ by rw [← dist_eq_norm]; exact infDist_le_dist_of_mem (ptsK m).property
   have hd_hi : dM M x < infDist x K + 2 * ε / 3 := (Finset.inf'_le _ hm_le).trans_lt hpts_m0
   have herr := hN₁ M ((le_max_right m₀ N₁).trans hM)
   have herr_nn : 0 ≤ max (Real.log ((M : ℝ) + 1) / ((M : ℝ) + 1) ^ 2) (((M : ℝ) + 1)⁻¹) :=

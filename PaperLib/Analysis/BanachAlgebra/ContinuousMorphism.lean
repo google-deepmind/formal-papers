@@ -11,10 +11,10 @@ import TauCeti.Analysis.Normed.Algebra.Unitization.Basic
 # Continuous Non-Unital Algebra Morphisms and Topological Equivalences
 
 This module develops bundled continuous non-unital `R`-algebra homomorphisms
-(`ContinuousNonUnitalAlgHom`, denoted `A →ₙA[R] B` in scope `ContinuousNonUnitalAlg`) and
-topological non-unital `R`-algebra isomorphisms (`ContinuousNonUnitalAlgEquiv`, denoted `A ≃ₙA[R] B`
-in scope `ContinuousNonUnitalAlg`), extending `NonUnitalAlgHom` (`A →ₙₐ[R] B`) and
-`NonUnitalAlgEquiv` (`A ≃ₙₐ[R] B`) with continuity and homeomorphism structure.
+(`ContinuousNonUnitalAlgHom`, denoted `A →ₙA[R] B` in scope `PaperLib.ContinuousNonUnitalAlg`)
+and topological non-unital `R`-algebra isomorphisms (`ContinuousNonUnitalAlgEquiv`, denoted
+`A ≃ₙA[R] B` in scope `PaperLib.ContinuousNonUnitalAlg`), extending `NonUnitalAlgHom`
+(`A →ₙₐ[R] B`) and `NonUnitalAlgEquiv` (`A ≃ₙₐ[R] B`) with continuity and homeomorphism structure.
 
 We establish the Banach Bounded Inverse constructor (`ContinuousNonUnitalAlgEquiv.ofBijective`)
 upgrading bijective continuous non-unital algebra morphisms between Banach algebras to topological
@@ -38,14 +38,19 @@ equivalences, and functoriality of the external $\ell^1$-unitization
   homomorphism onto its range as an isometric `ContinuousNonUnitalAlgEquiv`.
 - `ContinuousNonUnitalAlgEquiv.prodCongr`, `ContinuousNonUnitalAlgEquiv.subalgebraMap`:
   coordinatewise direct-product congruence and subalgebra image equivalence.
-- `WithLp.unitizationFstL`, `WithLp.unitizationContinuousAlgHom`,
-  `WithLp.unitizationContinuousAlgEquivCongr`: bounded scalar-part projection and functoriality of
-  the external $\ell^1$-unitization `WithLp 1 (Unitization 𝕜 A)`.
+- `WithLp.unitizationContinuousAlgHom`, `WithLp.unitizationContinuousAlgEquivCongr`: functoriality
+  of the external $\ell^1$-unitization `WithLp 1 (Unitization 𝕜 A)`.
+
+## References
+
+* Yemon Choi, *Triviality of the generalized Lau product associated to a Banach algebra
+  homomorphism*, arXiv:1511.07868 (2015) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set Topology
+open scoped NonUnitalAlgEquiv
 
 /-! ### Continuous non-unital algebra homomorphisms -/
 
@@ -63,10 +68,10 @@ add_decl_doc ContinuousNonUnitalAlgHom.toNonUnitalAlgHom
 
 /-- Scoped notation `A →ₙA[R] B` for continuous non-unital `R`-algebra homomorphisms from `A` to
 `B`. -/
-scoped[ContinuousNonUnitalAlg]
-notation:25 A " →ₙA[" R "] " B => ContinuousNonUnitalAlgHom R A B
+scoped[PaperLib.ContinuousNonUnitalAlg] notation:25 A " →ₙA[" R "] " B =>
+  ContinuousNonUnitalAlgHom R A B
 
-open scoped ContinuousNonUnitalAlg
+open scoped PaperLib.ContinuousNonUnitalAlg
 
 namespace ContinuousNonUnitalAlgHom
 
@@ -88,6 +93,7 @@ instance instFunLike : FunLike (A →ₙA[R] B) A B where
     exact DFunLike.coe_injective h
 
 /-- `ContinuousNonUnitalAlgHom` satisfies `NonUnitalAlgHomClass`. -/
+@[expose]
 instance instNonUnitalAlgHomClass : NonUnitalAlgHomClass (A →ₙA[R] B) R A B where
   map_smulₛₗ f := map_smul f.toNonUnitalAlgHom
   map_add f := map_add f.toNonUnitalAlgHom
@@ -95,6 +101,7 @@ instance instNonUnitalAlgHomClass : NonUnitalAlgHomClass (A →ₙA[R] B) R A B 
   map_mul f := map_mul f.toNonUnitalAlgHom
 
 /-- `ContinuousNonUnitalAlgHom` satisfies `ContinuousMapClass`. -/
+@[expose]
 instance instContinuousMapClass : ContinuousMapClass (A →ₙA[R] B) A B where
   map_continuous f := f.cont
 
@@ -123,6 +130,7 @@ protected theorem continuous (f : A →ₙA[R] B) : Continuous f := f.cont
 
 variable (R A) in
 /-- The identity map as a continuous non-unital `R`-algebra homomorphism. -/
+@[expose]
 protected def id : A →ₙA[R] A where
   toNonUnitalAlgHom := NonUnitalAlgHom.id R A
   cont := continuous_id
@@ -137,6 +145,7 @@ theorem coe_id : ⇑(ContinuousNonUnitalAlgHom.id R A) = _root_.id := rfl
 theorem id_apply (a : A) : ContinuousNonUnitalAlgHom.id R A a = a := rfl
 
 /-- Composition of continuous non-unital `R`-algebra homomorphisms. -/
+@[expose]
 def comp (g : B →ₙA[R] C) (f : A →ₙA[R] B) : A →ₙA[R] C where
   toNonUnitalAlgHom := g.toNonUnitalAlgHom.comp f.toNonUnitalAlgHom
   cont := g.continuous.comp f.continuous
@@ -173,12 +182,14 @@ theorem coe_zero : ⇑(0 : A →ₙA[R] B) = 0 := rfl
 
 variable (R A B) in
 /-- First coordinate projection from a product of topological non-unital `R`-algebras. -/
+@[expose]
 def fst : A × B →ₙA[R] A where
   toNonUnitalAlgHom := NonUnitalAlgHom.fst R A B
   cont := continuous_fst
 
 variable (R A B) in
 /-- Second coordinate projection from a product of topological non-unital `R`-algebras. -/
+@[expose]
 def snd : A × B →ₙA[R] B where
   toNonUnitalAlgHom := NonUnitalAlgHom.snd R A B
   cont := continuous_snd
@@ -190,6 +201,7 @@ theorem fst_apply (x : A × B) : fst R A B x = x.1 := rfl
 theorem snd_apply (x : A × B) : snd R A B x = x.2 := rfl
 
 /-- Coordinatewise product of two continuous non-unital `R`-algebra homomorphisms. -/
+@[expose]
 def prod (f : A →ₙA[R] B) (g : A →ₙA[R] C) : A →ₙA[R] B × C where
   toNonUnitalAlgHom := f.toNonUnitalAlgHom.prod g.toNonUnitalAlgHom
   cont := f.continuous.prodMk g.continuous
@@ -206,6 +218,7 @@ variable {R A B : Type*} [Semiring R]
   [NonUnitalNonAssocSemiring B] [TopologicalSpace B] [Module R B]
 
 /-- Reinterpret a continuous non-unital `R`-algebra homomorphism as a continuous linear map. -/
+@[expose]
 def toContinuousLinearMap (f : A →ₙA[R] B) : A →L[R] B where
   toFun := f
   map_add' := map_add f
@@ -234,6 +247,7 @@ variable {R A B : Type*} [CommSemiring R]
 
 /-- Corestrict a continuous non-unital `R`-algebra homomorphism onto a non-unital subalgebra
 containing its image. -/
+@[expose]
 def codRestrict (f : A →ₙA[R] B) (S : NonUnitalSubalgebra R B) (hf : ∀ a, f a ∈ S) :
     A →ₙA[R] S where
   toFun a := ⟨f a, hf a⟩
@@ -268,6 +282,7 @@ end Isometry
 end ContinuousNonUnitalAlgHom
 
 /-- Forget unit preservation on a `ContinuousAlgHom` to obtain a `ContinuousNonUnitalAlgHom`. -/
+@[expose]
 def ContinuousAlgHom.toContinuousNonUnitalAlgHom {R A B : Type*} [CommSemiring R]
     [Semiring A] [TopologicalSpace A] [Algebra R A]
     [Semiring B] [TopologicalSpace B] [Algebra R B] (f : A →A[R] B) : A →ₙA[R] B where
@@ -288,11 +303,12 @@ theorem ContinuousAlgHom.toContinuousNonUnitalAlgHom_apply {R A B : Type*} [Comm
 
 /-- The subtype inclusion of a non-unital subalgebra as a continuous non-unital algebra
 homomorphism. -/
+@[expose]
 def NonUnitalSubalgebra.subtypeContinuous {R A : Type*} [CommSemiring R]
     [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [Module R A]
     (S : NonUnitalSubalgebra R A) : S →ₙA[R] A where
   toNonUnitalAlgHom := NonUnitalSubalgebraClass.subtype S
-  cont := continuous_subtype_val
+  cont := continuous_subtypeVal
 
 @[simp, grind =]
 theorem NonUnitalSubalgebra.subtypeContinuous_apply {R A : Type*} [CommSemiring R]
@@ -315,8 +331,8 @@ add_decl_doc ContinuousNonUnitalAlgEquiv.toHomeomorph
 
 /-- Scoped notation `A ≃ₙA[R] B` for topological non-unital `R`-algebra isomorphisms between `A`
 and `B`. -/
-scoped[ContinuousNonUnitalAlg]
-notation:50 A " ≃ₙA[" R "] " B => ContinuousNonUnitalAlgEquiv R A B
+scoped[PaperLib.ContinuousNonUnitalAlg] notation:50 A " ≃ₙA[" R "] " B =>
+  ContinuousNonUnitalAlgEquiv R A B
 
 namespace ContinuousNonUnitalAlgEquiv
 
@@ -338,13 +354,15 @@ instance instEquivLike : EquivLike (A ≃ₙA[R] B) A B where
     rcases e₂ with ⟨⟨⟨⟨_, _, _, _⟩, _, _⟩, _⟩, _, _⟩
     congr
 
-/-- `ContinuousNonUnitalAlgEquiv` satisfies `NonUnitalAlgEquivClass`. -/
-instance instNonUnitalAlgEquivClass : NonUnitalAlgEquivClass (A ≃ₙA[R] B) R A B where
+/-- `ContinuousNonUnitalAlgEquiv` satisfies `AlgEquivClass`. -/
+@[expose]
+instance instNonUnitalAlgEquivClass : AlgEquivClass (A ≃ₙA[R] B) R A B where
   map_mul e := e.map_mul'
   map_add e := e.map_add'
   map_smulₛₗ e := e.map_smul'
 
 /-- `ContinuousNonUnitalAlgEquiv` satisfies `HomeomorphClass`. -/
+@[expose]
 instance instHomeomorphClass : HomeomorphClass (A ≃ₙA[R] B) A B where
   map_continuous e := e.continuous_toFun
   inv_continuous e := e.continuous_invFun
@@ -378,7 +396,7 @@ theorem isClosed_image (e : A ≃ₙA[R] B) {s : Set A} : IsClosed (e '' s) ↔ 
 
 variable (R A) in
 /-- The identity map as a topological non-unital `R`-algebra isomorphism. -/
-@[refl]
+@[expose, refl]
 protected def refl : A ≃ₙA[R] A where
   toNonUnitalAlgEquiv := NonUnitalAlgEquiv.refl R A
   continuous_toFun := continuous_id
@@ -394,7 +412,7 @@ theorem coe_refl : ⇑(ContinuousNonUnitalAlgEquiv.refl R A) = id := rfl
 theorem refl_apply (a : A) : ContinuousNonUnitalAlgEquiv.refl R A a = a := rfl
 
 /-- The inverse of a topological non-unital `R`-algebra isomorphism. -/
-@[symm]
+@[expose, symm]
 nonrec def symm (e : A ≃ₙA[R] B) : B ≃ₙA[R] A where
   toNonUnitalAlgEquiv := e.toNonUnitalAlgEquiv.symm
   continuous_toFun := e.continuous_invFun
@@ -423,7 +441,7 @@ theorem symm_apply_apply (e : A ≃ₙA[R] B) (a : A) : e.symm (e a) = a :=
 theorem continuous_symm (e : A ≃ₙA[R] B) : Continuous e.symm := e.continuous_invFun
 
 /-- Composition of topological non-unital `R`-algebra isomorphisms. -/
-@[trans]
+@[expose, trans]
 def trans (e₁ : A ≃ₙA[R] B) (e₂ : B ≃ₙA[R] C) : A ≃ₙA[R] C where
   toNonUnitalAlgEquiv := e₁.toNonUnitalAlgEquiv.trans e₂.toNonUnitalAlgEquiv
   continuous_toFun := e₂.continuous.comp e₁.continuous
@@ -447,6 +465,7 @@ variable {R A B : Type*}
 
 /-- Reinterpret a topological non-unital `R`-algebra isomorphism as a
 `ContinuousNonUnitalAlgHom`. -/
+@[expose]
 def toContinuousNonUnitalAlgHom [Monoid R]
     [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [DistribMulAction R A]
     [NonUnitalNonAssocSemiring B] [TopologicalSpace B] [DistribMulAction R B]
@@ -467,6 +486,7 @@ theorem toContinuousNonUnitalAlgHom_apply [Monoid R]
     (e : A ≃ₙA[R] B) (a : A) : e.toContinuousNonUnitalAlgHom a = e a := rfl
 
 /-- Reinterpret a topological non-unital `R`-algebra isomorphism as a `ContinuousLinearEquiv`. -/
+@[expose]
 def toContinuousLinearEquiv [Semiring R]
     [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [Module R A]
     [NonUnitalNonAssocSemiring B] [TopologicalSpace B] [Module R B]
@@ -500,6 +520,7 @@ theorem toContinuousLinearEquiv_symm_apply [Semiring R]
 
 /-- Construct a `ContinuousNonUnitalAlgEquiv` from two mutually inverse continuous non-unital
 `R`-algebra homomorphisms. -/
+@[expose]
 def ofContinuousNonUnitalAlgHom [Monoid R]
     [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [DistribMulAction R A]
     [NonUnitalNonAssocSemiring B] [TopologicalSpace B] [DistribMulAction R B]
@@ -536,6 +557,7 @@ section Constructors
 /-- **Banach Bounded Inverse Theorem for non-unital Banach algebras**: any bijective continuous
 non-unital `𝕜`-algebra homomorphism between complete normed algebras over a nontrivially normed
 field `𝕜` has a continuous inverse and therefore defines a `ContinuousNonUnitalAlgEquiv`. -/
+@[expose]
 noncomputable def ofBijective {𝕜 A B : Type*} [NontriviallyNormedField 𝕜]
     [NonUnitalNormedRing A] [NormedSpace 𝕜 A] [CompleteSpace A]
     [NonUnitalNormedRing B] [NormedSpace 𝕜 B] [CompleteSpace B]
@@ -566,6 +588,7 @@ theorem ofBijective_apply {𝕜 A B : Type*} [NontriviallyNormedField 𝕜]
 /-- Corestrict an isometric non-unital `R`-algebra homomorphism `f : A →ₙA[R] B` between normed
 algebras onto its range `f.toNonUnitalAlgHom.range`, yielding an isometric topological non-unital
 algebra isomorphism. -/
+@[expose]
 noncomputable def ofIsometry {R A B : Type*} [CommSemiring R]
     [NonUnitalNormedRing A] [Module R A]
     [NonUnitalNormedRing B] [Module R B]
@@ -604,6 +627,7 @@ theorem isometry_ofIsometry {R A B : Type*} [CommSemiring R]
   fun x y ↦ hf x y
 
 /-- Coordinatewise product congruence of two topological non-unital `R`-algebra isomorphisms. -/
+@[expose]
 def prodCongr {R A₁ B₁ A₂ B₂ : Type*}
     [Add A₁] [Add B₁] [Add A₂] [Add B₂] [Mul A₁] [Mul B₁] [Mul A₂] [Mul B₂]
     [SMul R A₁] [SMul R B₁] [SMul R A₂] [SMul R B₂]
@@ -638,14 +662,15 @@ theorem prodCongr_symm_apply {R A₁ B₁ A₂ B₂ : Type*}
 
 /-- Restrict a topological non-unital `R`-algebra isomorphism `e : A ≃ₙA[R] B` to a non-unital
 subalgebra `S : NonUnitalSubalgebra R A` onto its image `S.map e` in `B`. -/
+@[expose]
 def subalgebraMap {R A B : Type*} [CommSemiring R]
     [NonUnitalNonAssocSemiring A] [TopologicalSpace A] [Module R A]
     [NonUnitalNonAssocSemiring B] [TopologicalSpace B] [Module R B]
     (e : A ≃ₙA[R] B) (S : NonUnitalSubalgebra R A) :
     S ≃ₙA[R] S.map e.toNonUnitalAlgEquiv.toNonUnitalAlgHom where
-  toFun x := ⟨e x, x, x.2, rfl⟩
+  toFun x := ⟨e x, x, x.property, rfl⟩
   invFun y := ⟨e.symm y, by
-    rcases y.2 with ⟨x, hx, hxy⟩
+    rcases y.property with ⟨x, hx, hxy⟩
     have hval : e.symm (y : B) = x := by
       rw [← hxy]
       exact e.symm_apply_apply x
@@ -655,8 +680,8 @@ def subalgebraMap {R A B : Type*} [CommSemiring R]
   map_mul' x y := Subtype.ext (map_mul e (x : A) (y : A))
   map_add' x y := Subtype.ext (map_add e (x : A) (y : A))
   map_smul' r x := Subtype.ext (map_smul e r (x : A))
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.continuous_symm.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.continuous_symm.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =]
 theorem coe_subalgebraMap_apply {R A B : Type*} [CommSemiring R]
@@ -683,6 +708,7 @@ end Constructors
 end ContinuousNonUnitalAlgEquiv
 
 /-- Forget unit preservation on a `ContinuousAlgEquiv` to obtain a `ContinuousNonUnitalAlgEquiv`. -/
+@[expose]
 def ContinuousAlgEquiv.toContinuousNonUnitalAlgEquiv {R A B : Type*} [CommSemiring R]
     [Semiring A] [TopologicalSpace A] [Algebra R A]
     [Semiring B] [TopologicalSpace B] [Algebra R B] (e : A ≃A[R] B) : A ≃ₙA[R] B where
@@ -718,29 +744,6 @@ theorem ContinuousAlgEquiv.toContinuousNonUnitalAlgEquiv_symm_apply {R A B : Typ
 
 namespace WithLp
 
-section UnitizationFst
-
-variable {𝕜 A : Type*} [NormedField 𝕜] [NonUnitalNormedRing A] [NormedSpace 𝕜 A]
-
-variable (𝕜 A) in
-/-- The scalar-part coordinate projection `u ↦ (ofLp u).fst` on the external $\ell^1$-unitization
-as a contractive bounded linear functional. -/
-noncomputable def unitizationFstL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] 𝕜 :=
-  LinearMap.mkContinuous
-    { toFun u := (ofLp u).fst
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-    1 fun u ↦ by
-      change ‖(ofLp u).fst‖ ≤ 1 * ‖u‖
-      rw [one_mul, unitization_norm_def]
-      exact le_add_of_nonneg_right (norm_nonneg (ofLp u).snd)
-
-@[simp, grind =]
-theorem unitizationFstL_apply (u : WithLp 1 (Unitization 𝕜 A)) :
-    unitizationFstL 𝕜 A u = (ofLp u).fst := rfl
-
-end UnitizationFst
-
 section UnitizationFunctor
 
 variable {𝕜 A B : Type*} [NormedField 𝕜]
@@ -749,6 +752,7 @@ variable {𝕜 A B : Type*} [NormedField 𝕜]
 
 /-- Lift a continuous non-unital `𝕜`-algebra homomorphism `f : A →ₙA[𝕜] B` to a continuous unital
 `𝕜`-algebra homomorphism between the external $\ell^1$-unitizations. -/
+@[expose]
 noncomputable def unitizationContinuousAlgHom (f : A →ₙA[𝕜] B) :
     WithLp 1 (Unitization 𝕜 A) →A[𝕜] WithLp 1 (Unitization 𝕜 B) where
   toFun u := toLp 1 (Unitization.inl (ofLp u).fst + (f (ofLp u).snd : Unitization 𝕜 B))
@@ -770,13 +774,13 @@ noncomputable def unitizationContinuousAlgHom (f : A →ₙA[𝕜] B) :
   cont := by
     have h_eq : (fun u : WithLp 1 (Unitization 𝕜 A) ↦
         toLp 1 (Unitization.inl (ofLp u).fst + (f (ofLp u).snd : Unitization 𝕜 B))) =
-        fun u ↦ unitizationFstL 𝕜 A u • (1 : WithLp 1 (Unitization 𝕜 B)) +
+        fun u ↦ unitizationFstA 𝕜 A u • (1 : WithLp 1 (Unitization 𝕜 B)) +
           unitizationInrL 𝕜 B (f (unitizationSndL 𝕜 A u)) := by
       ext1 u
       apply (unitizationAlgEquiv 𝕜).injective
       ext <;> simp [← Algebra.algebraMap_eq_smul_one, Unitization.algebraMap_eq_inl]
     rw [h_eq]
-    exact ((unitizationFstL 𝕜 A).continuous.smul continuous_const).add
+    exact ((unitizationFstA 𝕜 A).continuous.smul continuous_const).add
       ((unitizationInrL 𝕜 B).continuous.comp (f.continuous.comp (unitizationSndL 𝕜 A).continuous))
 
 @[simp, grind =]
@@ -799,6 +803,7 @@ theorem snd_ofLp_unitizationContinuousAlgHom (f : A →ₙA[𝕜] B) (u : WithLp
 /-- Functoriality of the external $\ell^1$-unitization under topological non-unital `𝕜`-algebra
 isomorphisms: `e : A ≃ₙA[𝕜] B` lifts to
 `WithLp 1 (Unitization 𝕜 A) ≃A[𝕜] WithLp 1 (Unitization 𝕜 B)`. -/
+@[expose]
 noncomputable def unitizationContinuousAlgEquivCongr (e : A ≃ₙA[𝕜] B) :
     WithLp 1 (Unitization 𝕜 A) ≃A[𝕜] WithLp 1 (Unitization 𝕜 B) :=
   let fwd := unitizationContinuousAlgHom e.toContinuousNonUnitalAlgHom
@@ -813,7 +818,7 @@ noncomputable def unitizationContinuousAlgEquivCongr (e : A ≃ₙA[𝕜] B) :
       ext <;> simp [fwd, inv, Unitization.inl_fst_add_inr_snd_eq]
     map_mul' := map_mul fwd
     map_add' := map_add fwd
-    commutes' := fwd.commutes
+    map_smul' := map_smul fwd
     continuous_toFun := fwd.continuous
     continuous_invFun := inv.continuous }
 

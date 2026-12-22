@@ -1,12 +1,13 @@
 module
 
+public import PaperLib.Combinatorics.ExtremalGraphTheory.FamilyExtremal
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Basic
 
-import PaperLib.Combinatorics.SpectralGraph.GeneralizedCospectral
+import PaperLib.Combinatorics.SpectralGraph.SpectralProjection
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -23,10 +24,11 @@ axioms:
 
 1. **Family and even-cycle extremal numbers (`SimpleGraph.familyExtremalNumber`,
    `SimpleGraph.evenCycleExtremalNumber`)**: universe-polymorphic Turán number `ex(n; F)` of an
-   indexed family of forbidden graphs `F = (F_i)_{i ∈ ι}`, specialized to
-   `evenCycleExtremalNumber n ℓ = ex(n; {C_4, C_6, ..., C_{2ℓ}})`, with full supremum
-   characterizations, monotonicity, and reduction to `SimpleGraph.extremalNumber n (cycleGraph 4)`
-   at `ℓ = 2`.
+   indexed family of forbidden graphs `F = (F_i)_{i ∈ ι}`, factored onto the canonical
+   `SimpleGraph.exFamily` (`PaperLib.Combinatorics.ExtremalGraphTheory.FamilyExtremal`) and
+   specialized to `evenCycleExtremalNumber n ℓ = ex(n; {C_4, C_6, ..., C_{2ℓ}})`, with full
+   supremum characterizations, monotonicity, and reduction to
+   `SimpleGraph.extremalNumber n (cycleGraph 4)` at `ℓ = 2`.
 2. **Lam–Verstraëte even-cycle Turán theorem (`SimpleGraph.card_edgeFinset_le_of_free_evenCycles`,
    `SimpleGraph.extremalNumber_free_evenCycles_le`)**: for `ℓ ≥ 3` (and more generally `ℓ ≥ 2`),
    every finite `{C_4, C_6, ..., C_{2ℓ}}`-free simple graph `G` satisfies
@@ -42,8 +44,8 @@ axioms:
 
 ## Main declarations
 
-- `SimpleGraph.familyExtremalNumber`, `SimpleGraph.familyExtremalNumber_def`,
-  `SimpleGraph.familyExtremalNumber_of_fintypeCard_eq`,
+- `SimpleGraph.familyExtremalNumber`, `SimpleGraph.familyExtremalNumber_eq_exFamily`,
+  `SimpleGraph.familyExtremalNumber_def`, `SimpleGraph.familyExtremalNumber_of_fintypeCard_eq`,
   `SimpleGraph.card_edgeFinset_le_familyExtremalNumber`,
   `SimpleGraph.familyExtremalNumber_le_iff`, `SimpleGraph.familyExtremalNumber_le_iff_of_nonneg`,
   `SimpleGraph.familyExtremalNumber_le_extremalNumber`, `SimpleGraph.familyExtremalNumber_punit`.
@@ -62,6 +64,11 @@ axioms:
   `SimpleGraph.isBigO_evenCycleExtremalNumber`.
 - `SimpleGraph.free_evenCycles_cycleGraph_five`,
   `SimpleGraph.free_cycleGraph_four_and_not_free_evenCycles_cycleGraph_six`.
+
+## References
+
+* Jun Gao, Xizhi Liu, Jie Ma, Oleg Pikhurko, *Phase Transition of Degenerate Turán Problems in
+  \({p}\)-Norms*, arXiv:2411.15579 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,25 +87,30 @@ private lemma card_edgeFinset_congr {V : Type*} {G : SimpleGraph V}
     @Finset.card _ (@edgeFinset V G inst₁) = @Finset.card _ (@edgeFinset V G inst₂) := by
   rw [Subsingleton.elim inst₁ inst₂]
 
-private lemma bddAbove_familyExtremalSet {V : Type*} [Fintype V] {ι : Type*} {W : ι → Type*}
-    (F : ∀ i, SimpleGraph (W i)) :
-    BddAbove {m : ℕ | ∃ (G : SimpleGraph V) (_ : DecidableRel G.Adj),
-      (∀ i, (F i).Free G) ∧ G.edgeFinset.card = m} :=
-  ⟨(Fintype.card V).choose 2, fun _ ⟨G, _, _, hm⟩ ↦ hm ▸ G.card_edgeFinset_le_card_choose_two⟩
-
 /-- The **family extremal number** `ex(n; F)` of a natural number `n` and an indexed family
-`F : ∀ i, SimpleGraph (W i)` of forbidden simple graphs is the maximum number of edges in a simple
-graph on `Fin n` that is `(F i)`-free for every `i : ι`. -/
+`F : ∀ i, SimpleGraph (W i)` of forbidden simple graphs, factored onto `SimpleGraph.exFamily`
+applied to the finite canonical realizations of `F`. -/
 noncomputable def familyExtremalNumber (n : ℕ) {ι : Type*} {W : ι → Type*}
     (F : ∀ i, SimpleGraph (W i)) : ℕ :=
-  sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
-    (∀ i, (F i).Free G) ∧ G.edgeFinset.card = m}
+  exFamily n { P : Σ m : ℕ, SimpleGraph (Fin m) | ∃ i, Nonempty (P.2 ≃g F i) }
+
+/-- `SimpleGraph.familyExtremalNumber` coincides with the canonical `SimpleGraph.exFamily` on
+the finite canonical realizations of `F`. -/
+theorem familyExtremalNumber_eq_exFamily (n : ℕ) {ι : Type*} {W : ι → Type*}
+    (F : ∀ i, SimpleGraph (W i)) :
+    familyExtremalNumber n F =
+      exFamily n { P : Σ m : ℕ, SimpleGraph (Fin m) | ∃ i, Nonempty (P.2 ≃g F i) } := by
+  rfl
 
 theorem familyExtremalNumber_def (n : ℕ) {ι : Type*} {W : ι → Type*}
     (F : ∀ i, SimpleGraph (W i)) :
     familyExtremalNumber n F =
       sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
-        (∀ i, (F i).Free G) ∧ G.edgeFinset.card = m} := by rfl
+        (∀ i, (F i).Free G) ∧ G.edgeFinset.card = m} := by
+  rw [familyExtremalNumber_eq_exFamily,
+    exFamily_eq_sSup_card_of_fintypeCard_eq (Fintype.card_fin n)]
+  congr 1; ext m
+  simp only [Set.mem_ofPred_eq, familyFree_setOf_exists_iso_iff]
 
 /-- Characterization of `familyExtremalNumber` on any finite vertex type `V` of cardinality `n`. -/
 theorem familyExtremalNumber_of_fintypeCard_eq {V : Type*} [Fintype V] {n : ℕ}
@@ -106,16 +118,9 @@ theorem familyExtremalNumber_of_fintypeCard_eq {V : Type*} [Fintype V] {n : ℕ}
     familyExtremalNumber n F =
       sSup {m : ℕ | ∃ (G : SimpleGraph V) (_ : DecidableRel G.Adj),
         (∀ i, (F i).Free G) ∧ G.edgeFinset.card = m} := by
-  classical
-  let e := Fintype.equivFinOfCardEq hc
-  rw [familyExtremalNumber_def]
+  rw [familyExtremalNumber_eq_exFamily, exFamily_eq_sSup_card_of_fintypeCard_eq hc]
   congr 1; ext m
-  refine ⟨fun ⟨G, _, hG, hm⟩ ↦ ⟨G.map e.symm, inferInstance,
-      fun i ↦ (free_congr .refl (.map e.symm G)).mp (hG i),
-      (Iso.map e.symm G).card_edgeFinset_eq.symm.trans hm⟩,
-    fun ⟨G, _, hG, hm⟩ ↦ ⟨G.map e, inferInstance,
-      fun i ↦ (free_congr .refl (.map e G)).mp (hG i),
-      (Iso.map e G).card_edgeFinset_eq.symm.trans hm⟩⟩
+  simp only [Set.mem_ofPred_eq, familyFree_setOf_exists_iso_iff]
 
 /-- Every `F`-free simple graph `G` on `V` has at most `familyExtremalNumber (Fintype.card V) F`
 edges. -/
@@ -124,9 +129,8 @@ theorem card_edgeFinset_le_familyExtremalNumber {V : Type*} [Fintype V]
     {F : ∀ i, SimpleGraph (W i)} (hG : ∀ i, (F i).Free G) :
     G.edgeFinset.card ≤ familyExtremalNumber (Fintype.card V) F := by
   classical
-  rw [familyExtremalNumber_of_fintypeCard_eq rfl]
-  exact le_csSup (bddAbove_familyExtremalSet F)
-    ⟨G, inferInstance, hG, card_edgeFinset_congr G.fintypeEdgeSet _⟩
+  rw [card_edgeFinset_congr _ G.fintypeEdgeSet, familyExtremalNumber_eq_exFamily]
+  exact card_edgeFinset_le_exFamily_of_fintype ((familyFree_setOf_exists_iso_iff F G).mpr hG)
 
 /-- `familyExtremalNumber (Fintype.card V) F ≤ m` iff every `F`-free graph on `V` has at most `m`
 edges. -/
@@ -135,9 +139,8 @@ theorem familyExtremalNumber_le_iff {V : Type*} [Fintype V] {ι : Type*} {W : ι
     familyExtremalNumber (Fintype.card V) F ≤ m ↔
       ∀ ⦃G : SimpleGraph V⦄ [DecidableRel G.Adj],
         (∀ i, (F i).Free G) → G.edgeFinset.card ≤ m := by
-  rw [familyExtremalNumber_of_fintypeCard_eq rfl, csSup_le_iff' (bddAbove_familyExtremalSet F)]
-  exact ⟨fun h G _ hG ↦ h G.edgeFinset.card ⟨G, inferInstance, hG, rfl⟩,
-    fun h _ ⟨G, _, hG, hm⟩ ↦ hm ▸ h hG⟩
+  rw [familyExtremalNumber_eq_exFamily, exFamily_le_iff_of_fintype]
+  simp only [familyFree_setOf_exists_iso_iff]
 
 /-- Floor-semiring bound criterion for `familyExtremalNumber`. -/
 theorem familyExtremalNumber_le_iff_of_nonneg {V : Type*} [Fintype V] {R : Type*}
@@ -169,21 +172,22 @@ theorem familyExtremalNumber_punit (n : ℕ) {W : Type*} (H : SimpleGraph W) :
     exact card_edgeFinset_le_familyExtremalNumber (F := fun _ : PUnit ↦ H) fun _ ↦ hG
 
 /-- The **even-cycle extremal number** `ex(n; {C_4, C_6, ..., C_{2ℓ}})` is the maximum number of
-edges in a simple graph on `Fin n` containing no even cycle of length `4, 6, ..., 2ℓ`. -/
+edges in a simple graph on `Fin n` containing no even cycle of length `4, 6, ..., 2ℓ`, factored
+onto `SimpleGraph.familyExtremalNumber` (and hence `SimpleGraph.exFamily`). -/
 noncomputable def evenCycleExtremalNumber (n ℓ : ℕ) : ℕ :=
-  sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
-    (∀ k : ℕ, 2 ≤ k → k ≤ ℓ → (cycleGraph (2 * k)).Free G) ∧ G.edgeFinset.card = m}
-
-theorem evenCycleExtremalNumber_def (n ℓ : ℕ) :
-    evenCycleExtremalNumber n ℓ =
-      sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
-        (∀ k : ℕ, 2 ≤ k → k ≤ ℓ → (cycleGraph (2 * k)).Free G) ∧ G.edgeFinset.card = m} := by rfl
+  familyExtremalNumber n (fun k : Set.Icc 2 ℓ ↦ cycleGraph (2 * (k : ℕ)))
 
 /-- `evenCycleExtremalNumber n ℓ` agrees with `familyExtremalNumber` over `Set.Icc 2 ℓ`. -/
 theorem evenCycleExtremalNumber_eq_familyExtremalNumber (n ℓ : ℕ) :
     evenCycleExtremalNumber n ℓ =
       familyExtremalNumber n (fun k : Set.Icc 2 ℓ ↦ cycleGraph (2 * (k : ℕ))) := by
-  rw [evenCycleExtremalNumber_def, familyExtremalNumber_def]
+  rfl
+
+theorem evenCycleExtremalNumber_def (n ℓ : ℕ) :
+    evenCycleExtremalNumber n ℓ =
+      sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)) (_ : DecidableRel G.Adj),
+        (∀ k : ℕ, 2 ≤ k → k ≤ ℓ → (cycleGraph (2 * k)).Free G) ∧ G.edgeFinset.card = m} := by
+  rw [evenCycleExtremalNumber_eq_familyExtremalNumber, familyExtremalNumber_def]
   congr 1; ext m
   simp [Subtype.forall, Set.mem_Icc, and_imp]
 
@@ -291,29 +295,29 @@ private lemma adjMatrix_pow_nonneg {V : Type*} [Fintype V] [DecidableEq V]
 private lemma induce_adjMatrix_pow_le {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (U : Set V) [DecidablePred (· ∈ U)]
     (k : ℕ) (u v : U) :
-    (((G.induce U).adjMatrix ℝ) ^ k) u v ≤ ((G.adjMatrix ℝ) ^ k) u.1 v.1 := by
+    (((G.induce U).adjMatrix ℝ) ^ k) u v ≤ ((G.adjMatrix ℝ) ^ k) u.val v.val := by
   induction k generalizing u v with
   | zero =>
     by_cases h : u = v
     · subst h; simp
-    · have h1 : u.1 ≠ v.1 := fun heq ↦ h (Subtype.ext heq)
+    · have h1 : u.val ≠ v.val := fun heq ↦ h (Subtype.ext heq)
       simp [h, h1]
   | succ k ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
     let emb : U ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
     calc ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * (G.induce U).adjMatrix ℝ w v
-        ≤ ∑ w : U, ((G.adjMatrix ℝ) ^ k) u.1 w.1 * G.adjMatrix ℝ w.1 v.1 := by
+        ≤ ∑ w : U, ((G.adjMatrix ℝ) ^ k) u.val w.val * G.adjMatrix ℝ w.val v.val := by
           refine Finset.sum_le_sum fun w _ ↦ ?_
-          have hadj_eq : (G.induce U).adjMatrix ℝ w v = G.adjMatrix ℝ w.1 v.1 := by
+          have hadj_eq : (G.induce U).adjMatrix ℝ w v = G.adjMatrix ℝ w.val v.val := by
             simp [adjMatrix_apply]
           rw [hadj_eq]
           exact mul_le_mul_of_nonneg_right (ih u w)
             (by simp only [adjMatrix_apply]; split_ifs <;> norm_num)
-      _ = ∑ w ∈ Finset.univ.map emb, ((G.adjMatrix ℝ) ^ k) u.1 w * G.adjMatrix ℝ w v.1 := by
+      _ = ∑ w ∈ Finset.univ.map emb, ((G.adjMatrix ℝ) ^ k) u.val w * G.adjMatrix ℝ w v.val := by
           rw [Finset.sum_map]; rfl
-      _ ≤ ∑ w : V, ((G.adjMatrix ℝ) ^ k) u.1 w * G.adjMatrix ℝ w v.1 :=
+      _ ≤ ∑ w : V, ((G.adjMatrix ℝ) ^ k) u.val w * G.adjMatrix ℝ w v.val :=
           Finset.sum_le_univ_sum_of_nonneg fun w ↦
-            mul_nonneg (adjMatrix_pow_nonneg G k u.1 w)
+            mul_nonneg (adjMatrix_pow_nonneg G k u.val w)
               (by simp only [adjMatrix_apply]; split_ifs <;> norm_num)
 
 private lemma hasDerivAt_quadForm {V : Type*} [Fintype V]
@@ -361,10 +365,10 @@ private lemma continuous_finset_sum_real {α ι : Type*} [TopologicalSpace α] (
 
 private lemma sum_compl_singleton {V : Type*} [Fintype V] [DecidableEq V] (v₀ : V)
     (f : V → ℝ) (hf₀ : f v₀ = 0) :
-    (∑ u : ({v₀}ᶜ : Set V), f u.1) = ∑ v : V, f v := by
+    (∑ u : ({v₀}ᶜ : Set V), f u.val) = ∑ v : V, f v := by
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ v₀), hf₀, add_zero]
-  exact Finset.sum_bij (fun (u : ({v₀}ᶜ : Set V)) _ ↦ u.1)
-    (fun u _ ↦ Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩)
+  exact Finset.sum_bij (fun (u : ({v₀}ᶜ : Set V)) _ ↦ u.val)
+    (fun u _ ↦ Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.mp hv).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -422,8 +426,8 @@ private lemma blakley_roy_quadForm.{u} {V : Type u} [Fintype V] [DecidableEq V]
     by_cases hzero : ∃ v₀ : V, xs v₀ = 0
     · obtain ⟨v₀, hv₀⟩ := hzero
       let U : Set V := ({v₀}ᶜ : Set V)
-      let y : U → ℝ := fun u ↦ xs u.1
-      have hy_nonneg : ∀ u : U, 0 ≤ y u := fun u ↦ hxs_nonneg u.1
+      let y : U → ℝ := fun u ↦ xs u.val
+      have hy_nonneg : ∀ u : U, 0 ≤ y u := fun u ↦ hxs_nonneg u.val
       have hy_norm : y ⬝ᵥ y = 1 := by
         simp only [dotProduct, y]
         rw [sum_compl_singleton v₀ (fun v ↦ xs v * xs v) (by simp [hv₀])]; exact hxs_norm
@@ -433,28 +437,28 @@ private lemma blakley_roy_quadForm.{u} {V : Type u} [Fintype V] [DecidableEq V]
       have hih := ih (Fintype.card U) hUcard rfl (G.induce U) hy_nonneg hy_norm
       have h1eq : y ⬝ᵥ ((G.induce U).adjMatrix ℝ *ᵥ y) = xs ⬝ᵥ (A *ᵥ xs) := by
         simp only [dotProduct, Matrix.mulVec, y]
-        have hinner : ∀ u : U, (∑ w : U, (G.induce U).adjMatrix ℝ u w * xs w.1) =
-            ∑ w : V, A u.1 w * xs w := fun u ↦ by
-          have heq : (fun w : U ↦ (G.induce U).adjMatrix ℝ u w * xs w.1) =
-              fun w : U ↦ A u.1 w.1 * xs w.1 := by ext w; simp [A, adjMatrix_apply]
-          rw [heq, sum_compl_singleton v₀ (fun w ↦ A u.1 w * xs w) (by simp [hv₀])]
+        have hinner : ∀ u : U, (∑ w : U, (G.induce U).adjMatrix ℝ u w * xs w.val) =
+            ∑ w : V, A u.val w * xs w := fun u ↦ by
+          have heq : (fun w : U ↦ (G.induce U).adjMatrix ℝ u w * xs w.val) =
+              fun w : U ↦ A u.val w.val * xs w.val := by ext w; simp [A, adjMatrix_apply]
+          rw [heq, sum_compl_singleton v₀ (fun w ↦ A u.val w * xs w) (by simp [hv₀])]
         simp_rw [hinner]
         exact sum_compl_singleton v₀ (fun u ↦ xs u * ∑ w : V, A u w * xs w) (by simp [hv₀])
       have hkle : y ⬝ᵥ (((G.induce U).adjMatrix ℝ ^ k) *ᵥ y) ≤ xs ⬝ᵥ ((A ^ k) *ᵥ xs) := by
         simp only [dotProduct, Matrix.mulVec]
         let emb : U ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
         calc ∑ u : U, y u * ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * y w
-            ≤ ∑ u : U, xs u.1 * ∑ w : V, ((A ^ k) u.1 w) * xs w := by
+            ≤ ∑ u : U, xs u.val * ∑ w : V, ((A ^ k) u.val w) * xs w := by
               refine Finset.sum_le_sum fun u _ ↦ mul_le_mul_of_nonneg_left ?_ (hy_nonneg u)
               calc ∑ w : U, (((G.induce U).adjMatrix ℝ) ^ k) u w * y w
-                  ≤ ∑ w : U, ((A ^ k) u.1 w.1) * xs w.1 :=
+                  ≤ ∑ w : U, ((A ^ k) u.val w.val) * xs w.val :=
                     Finset.sum_le_sum fun w _ ↦
                       mul_le_mul_of_nonneg_right (induce_adjMatrix_pow_le G U k u w) (hy_nonneg w)
-                _ = ∑ w ∈ Finset.univ.map emb, ((A ^ k) u.1 w) * xs w := by
+                _ = ∑ w ∈ Finset.univ.map emb, ((A ^ k) u.val w) * xs w := by
                     rw [Finset.sum_map]; rfl
-                _ ≤ ∑ w : V, ((A ^ k) u.1 w) * xs w :=
+                _ ≤ ∑ w : V, ((A ^ k) u.val w) * xs w :=
                     Finset.sum_le_univ_sum_of_nonneg fun w ↦
-                      mul_nonneg (adjMatrix_pow_nonneg G k u.1 w) (hxs_nonneg w)
+                      mul_nonneg (adjMatrix_pow_nonneg G k u.val w) (hxs_nonneg w)
           _ = ∑ u ∈ Finset.univ.map emb, xs u * ∑ w : V, ((A ^ k) u w) * xs w := by
               rw [Finset.sum_map]; rfl
           _ ≤ ∑ u : V, xs u * ∑ w : V, ((A ^ k) u w) * xs w :=
@@ -600,10 +604,10 @@ private lemma blakley_roy_quadForm.{u} {V : Type u} [Fintype V] [DecidableEq V]
           (by rw [dotProduct]; exact Finset.sum_nonneg fun v _ ↦ mul_self_nonneg _)
     linarith
 
-private lemma mul_pow_avgDegree_le_adjWalkCount {V : Type*} [Fintype V] [DecidableEq V]
+private lemma mul_pow_avgDegree_le_sum_adjMatrix_pow {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
     (Fintype.card V : ℝ) * ((2 * (G.edgeFinset.card : ℝ)) / (Fintype.card V : ℝ)) ^ ℓ ≤
-      (G.adjWalkCount ℓ : ℝ) := by
+      ((∑ u : V, ∑ v : V, ((G.adjMatrix ℕ) ^ ℓ) u v : ℕ) : ℝ) := by
   have hnR : (0 : ℝ) < (Fintype.card V : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
   let c : ℝ := (Real.sqrt (Fintype.card V : ℝ))⁻¹
   let x : V → ℝ := fun _ ↦ c
@@ -613,14 +617,27 @@ private lemma mul_pow_avgDegree_le_adjWalkCount {V : Type*} [Fintype V] [Decidab
   have hx_norm : x ⬝ᵥ x = 1 := by
     simp only [x, dotProduct, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hc_sq,
       mul_inv_cancel₀ hnR.ne']
+  have hmap : ∀ m : ℕ, ((G.adjMatrix ℕ) ^ m).map (Nat.castRingHom ℝ) = (G.adjMatrix ℝ) ^ m := by
+    intro m
+    rw [← RingHom.mapMatrix_apply, map_pow, RingHom.mapMatrix_apply]
+    congr 1; ext i j; simp only [Matrix.map_apply, adjMatrix_apply]; split_ifs <;> simp
   have hquad : ∀ m : ℕ, x ⬝ᵥ ((G.adjMatrix ℝ ^ m) *ᵥ x) =
-      (G.adjWalkCount m : ℝ) / (Fintype.card V : ℝ) := fun m ↦ by
+      ((∑ u : V, ∑ v : V, ((G.adjMatrix ℕ) ^ m) u v : ℕ) : ℝ) / (Fintype.card V : ℝ) := fun m ↦ by
     have hx_eq : x = c • (1 : V → ℝ) := by ext; simp [x]
+    have hdot : (1 : V → ℝ) ⬝ᵥ ((G.adjMatrix ℝ ^ m) *ᵥ (1 : V → ℝ)) =
+        ((∑ u : V, ∑ v : V, ((G.adjMatrix ℕ) ^ m) u v : ℕ) : ℝ) := by
+      simp only [Nat.cast_sum, dotProduct, Matrix.mulVec, Pi.one_apply, one_mul, mul_one]
+      refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
+      simpa using congrArg (fun M : Matrix V V ℝ ↦ M u v) (hmap m).symm
     rw [hx_eq, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
-      ← G.adjWalkCount_cast_eq_dotProduct ℝ m, ← mul_assoc, hc_sq, inv_mul_eq_div]
+      hdot, ← mul_assoc, hc_sq, inv_mul_eq_div]
   have hbr := blakley_roy_quadForm G hℓ hx_nonneg hx_norm
   have h1 := hquad 1
-  rw [pow_one, G.adjWalkCount_one, Nat.cast_mul, Nat.cast_two] at h1
+  have hsum1 : ∑ u : V, ∑ v : V, ((G.adjMatrix ℕ) ^ 1) u v = 2 * G.edgeFinset.card := by
+    rw [pow_one, ← G.sum_degrees_eq_twice_card_edges]
+    exact Finset.sum_congr rfl fun _ _ ↦ by
+      simp [adjMatrix_apply, ← G.card_neighborFinset_eq_degree, neighborFinset]
+  rw [pow_one, hsum1, Nat.cast_mul, Nat.cast_two] at h1
   rwa [h1, hquad ℓ, le_div_iff₀ hnR, mul_comm] at hbr
 
 end WalkLowerBound
@@ -1034,12 +1051,12 @@ private lemma sum_nongeodesic_adjMatrix_pow_le {V : Type*} [Fintype V] [Decidabl
             calc 2 * Δ ^ r + 2 * (r - 1) * Δ ^ r = 2 * (1 + (r - 1)) * Δ ^ r := by ring
               _ = 2 * r * Δ ^ r := by rw [show 1 + (r - 1) = r by omega]
 
-private lemma adjWalkCount_le_card_sq_add {V : Type*} [Fintype V] [DecidableEq V]
+private lemma sum_adjMatrix_pow_le_card_sq_add {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {ℓ Δ : ℕ} (hℓ : 1 ≤ ℓ)
     (hfree : ∀ k : ℕ, 2 ≤ k → k ≤ ℓ → (cycleGraph (2 * k)).Free G)
     (hΔ : ∀ u : V, G.degree u ≤ Δ) :
-    G.adjWalkCount ℓ ≤ Fintype.card V ^ 2 + 2 * (ℓ - 1) * Fintype.card V * Δ ^ (ℓ - 1) := by
-  rw [G.adjWalkCount_def]
+    ∑ u : V, ∑ v : V, ((G.adjMatrix ℕ) ^ ℓ) u v ≤
+      Fintype.card V ^ 2 + 2 * (ℓ - 1) * Fintype.card V * Δ ^ (ℓ - 1) := by
   have hrow : ∀ v₀ : V, ∑ v : V, ((G.adjMatrix ℕ) ^ ℓ) v₀ v ≤
       Fintype.card V + 2 * (ℓ - 1) * Δ ^ (ℓ - 1) := fun v₀ ↦ by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
@@ -1231,14 +1248,14 @@ theorem card_edgeFinset_le_of_free_evenCycles_of_two_le.{u} {V : Type u} [Fintyp
     have hΔ_real : (Δ : ℝ) ≤ (2 : ℝ) ^ (ℓ - 1) * (n : ℝ) ^ (1 / (ℓ : ℝ)) := by
       obtain ⟨u₀, hu₀⟩ := H.exists_maximal_degree_vertex
       dsimp only [Δ]; rw [hu₀]; exact hdeg_ub_real u₀
-    -- Step 3: Upper bound on `H.adjWalkCount ℓ`.
-    have hwalk_ub_nat := adjWalkCount_le_card_sq_add hℓ1 hH hΔ_deg
+    -- Step 3: Upper bound on total `ℓ`-walks.
+    have hwalk_ub_nat := sum_adjMatrix_pow_le_card_sq_add hℓ1 hH hΔ_deg
     rw [hcard] at hwalk_ub_nat
-    have hwalk_ub : (H.adjWalkCount ℓ : ℝ) ≤
+    have hwalk_ub : ((∑ u : W, ∑ v : W, ((H.adjMatrix ℕ) ^ ℓ) u v : ℕ) : ℝ) ≤
         (n : ℝ) ^ 2 +
           2 * ((ℓ - 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((ℓ - 1) ^ 2) *
             (n : ℝ) ^ (2 - 1 / (ℓ : ℝ)) := by
-      have hcast : (H.adjWalkCount ℓ : ℝ) ≤
+      have hcast : ((∑ u : W, ∑ v : W, ((H.adjMatrix ℕ) ^ ℓ) u v : ℕ) : ℝ) ≤
           (n : ℝ) ^ 2 + 2 * ((ℓ - 1 : ℕ) : ℝ) * (n : ℝ) * (Δ : ℝ) ^ (ℓ - 1) := by
         exact_mod_cast hwalk_ub_nat
       have hΔ_pow : (Δ : ℝ) ^ (ℓ - 1) ≤
@@ -1265,8 +1282,8 @@ theorem card_edgeFinset_le_of_free_evenCycles_of_two_le.{u} {V : Type u} [Fintyp
           _ = 2 * ((ℓ - 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((ℓ - 1) ^ 2) *
                 (n : ℝ) ^ (2 - 1 / (ℓ : ℝ)) := by rw [← hn_exp]; ring
       linarith
-    -- Step 4: Lower bound on `H.adjWalkCount ℓ` via Blakley–Roy and contradiction.
-    have hwalk_lb := mul_pow_avgDegree_le_adjWalkCount H hℓ1
+    -- Step 4: Lower bound on total `ℓ`-walks via Blakley–Roy and contradiction.
+    have hwalk_lb := mul_pow_avgDegree_le_sum_adjMatrix_pow H hℓ1
     rw [hcard] at hwalk_lb
     have hdbar_gt : (n : ℝ) ^ (1 / (ℓ : ℝ)) + 2 * (2 : ℝ) ^ (ℓ ^ 2) <
         (2 * (H.edgeFinset.card : ℝ)) / (n : ℝ) := by
@@ -1294,7 +1311,7 @@ theorem card_edgeFinset_le_of_free_evenCycles_of_two_le.{u} {V : Type u} [Fintyp
       linarith
     have hmul_lb : (n : ℝ) ^ 2 +
         2 * (ℓ : ℝ) * (2 : ℝ) ^ (ℓ ^ 2) * (n : ℝ) ^ (2 - 1 / (ℓ : ℝ)) <
-        (H.adjWalkCount ℓ : ℝ) := by
+        ((∑ u : W, ∑ v : W, ((H.adjMatrix ℕ) ^ ℓ) u v : ℕ) : ℝ) := by
       have hm := mul_lt_mul_of_pos_left hpow_gt hnR_pos
       have hn_exp :
           (n : ℝ) * (n : ℝ) ^ (1 - 1 / (ℓ : ℝ)) = (n : ℝ) ^ (2 - 1 / (ℓ : ℝ)) := by
@@ -1305,7 +1322,7 @@ theorem card_edgeFinset_le_of_free_evenCycles_of_two_le.{u} {V : Type u} [Fintyp
               2 * (ℓ : ℝ) * (2 : ℝ) ^ (ℓ ^ 2) * (n : ℝ) ^ (1 - 1 / (ℓ : ℝ))) := by
             rw [← hn_exp]; ring
         _ < (n : ℝ) * ((2 * (H.edgeFinset.card : ℝ)) / (n : ℝ)) ^ ℓ := hm
-        _ ≤ (H.adjWalkCount ℓ : ℝ) := hwalk_lb
+        _ ≤ ((∑ u : W, ∑ v : W, ((H.adjMatrix ℕ) ^ ℓ) u v : ℕ) : ℝ) := hwalk_lb
     have hcoeff_lt : 2 * ((ℓ - 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((ℓ - 1) ^ 2) <
         2 * (ℓ : ℝ) * (2 : ℝ) ^ (ℓ ^ 2) := by
       have hpow_le : (2 : ℝ) ^ ((ℓ - 1) ^ 2) ≤ (2 : ℝ) ^ (ℓ ^ 2) :=

@@ -42,6 +42,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * D. Maclagan and B. Sturmfels, *Introduction to Tropical Geometry*, Grad. Stud. Math. 161,
   Amer. Math. Soc., 2015, `doi:10.1090/gsm/161`.
 * J. Song, *Internat. J. Algebra Comput.* 32 (2022), no. 8, 1575–1594.
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -859,7 +861,7 @@ private lemma inGen_ray_piece {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
   | edge e u => simp [rayCoordFun, hsum]
   | ray r' u =>
     by_cases hr : r' = r
-    · subst hr; simpa [rayCoordFun] using (hform u.1 u.2.le).symm
+    · subst hr; simpa [rayCoordFun] using (hform u.val u.property.le).symm
     · simp [rayCoordFun, hr, hsum]
 
 private lemma inGen_edge_half_left {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
@@ -918,27 +920,28 @@ private lemma inGen_edge_half_left {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
   | edge e' u =>
     by_cases he : e' = e
     · subst he
-      by_cases hu : u.1 ≤ L / 2
+      by_cases hu : u.val ≤ L / 2
       · right
-        have hmem : u.1 ∈ Set.Icc 0 (L / 2) := ⟨u.2.1.le, hu⟩
-        have hAe : edgeTentAFun Γ e' (.edge e' u) = u.1 := by
+        have hmem : u.val ∈ Set.Icc 0 (L / 2) := ⟨u.property.1.le, hu⟩
+        have hAe : edgeTentAFun Γ e' (.edge e' u) = u.val := by
           rw [← Γ.graph.edgeMap_coe_Ioo e' u,
-            edgeTentAFun_edgeMap Γ e' ⟨u.2.1.le, u.2.2.le⟩, min_eq_left (by linarith [hu])]
+            edgeTentAFun_edgeMap Γ e' ⟨u.property.1.le, u.property.2.le⟩, min_eq_left
+                (by linarith [hu])]
         have hFx : (s₀ : ℝ) * edgeTentAFun Γ e' (.edge e' u) +
             ∑ j : Fin m, (Δj j : ℝ) * max (edgeTentAFun Γ e' (.edge e' u) - tj j) 0 =
-            h (Γ.graph.edgeMap e' u.1) + (K : ℝ) * Ce (Γ.graph.edgeMap e' u.1) := by
-          rw [hAe, ← hform u.1 hmem]
-        have hCe_eq : Ce (.edge e' u) = Ce (Γ.graph.edgeMap e' u.1) := by
+            h (Γ.graph.edgeMap e' u.val) + (K : ℝ) * Ce (Γ.graph.edgeMap e' u.val) := by
+          rw [hAe, ← hform u.val hmem]
+        have hCe_eq : Ce (.edge e' u) = Ce (Γ.graph.edgeMap e' u.val) := by
           rw [Γ.graph.edgeMap_coe_Ioo e' u]
-        have hbd := abs_le.mp ((hK u.1 hmem).trans
-          (mul_le_mul_of_nonneg_left (hCe_ge u.1 hmem) (Nat.cast_nonneg K)))
+        have hbd := abs_le.mp ((hK u.val hmem).trans
+          (mul_le_mul_of_nonneg_left (hCe_ge u.val hmem) (Nat.cast_nonneg K)))
         refine ⟨by rw [hFx]; linarith [hbd.1], by rw [hFx, hCe_eq]; push_cast; linarith [hbd.2], ?_⟩
         rw [hFx, hCe_eq]
         simp only [edgeProfileFun, MetricGraph.mkFun_edge, ↓reduceIte, hu, L]; ring
       · left
         push Not at hu
         have hCe0 : Ce (.edge e' u) = 0 := by
-          rw [← Γ.graph.edgeMap_coe_Ioo e' u]; exact hCe_zero_right u.1 ⟨hu.le, u.2.2.le⟩
+          rw [← Γ.graph.edgeMap_coe_Ioo e' u]; exact hCe_zero_right u.val ⟨hu.le, u.property.2.le⟩
         exact ⟨by simp [edgeProfileFun, not_le.mpr hu, L], hCe0⟩
     · left; simp [Ce, edgeTentBFun, edgeTentAFun, edgeProfileFun, he]
 
@@ -1001,19 +1004,20 @@ private lemma inGen_edge_half_right {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
   | edge e' u =>
     by_cases he : e' = e
     · subst he
-      by_cases hu : L / 2 ≤ u.1
+      by_cases hu : L / 2 ≤ u.val
       · right
-        set s := L - u.1
-        have hs_mem : s ∈ Set.Icc 0 (L / 2) := ⟨by linarith [u.2.2], by linarith⟩
-        have hLs : L - s = u.1 := by dsimp only [s]; ring
+        set s := L - u.val
+        have hs_mem : s ∈ Set.Icc 0 (L / 2) := ⟨by linarith [u.property.2], by linarith⟩
+        have hLs : L - s = u.val := by dsimp only [s]; ring
         have hAe : edgeTentAFun Γ e' (.edge e' u) = s := by
           rw [← Γ.graph.edgeMap_coe_Ioo e' u,
-            edgeTentAFun_edgeMap Γ e' ⟨u.2.1.le, u.2.2.le⟩, min_eq_right (by linarith [hu])]
+            edgeTentAFun_edgeMap Γ e' ⟨u.property.1.le, u.property.2.le⟩, min_eq_right
+                (by linarith [hu])]
         have hFx : (s₀ : ℝ) * edgeTentAFun Γ e' (.edge e' u) +
             ∑ j : Fin m, (Δj j : ℝ) * max (edgeTentAFun Γ e' (.edge e' u) - tj j) 0 =
-            h (Γ.graph.edgeMap e' u.1) + (K : ℝ) * Ce' (Γ.graph.edgeMap e' u.1) := by
+            h (Γ.graph.edgeMap e' u.val) + (K : ℝ) * Ce' (Γ.graph.edgeMap e' u.val) := by
           rw [hAe, ← hform s hs_mem, hLs]
-        have hCe_eq : Ce' (.edge e' u) = Ce' (Γ.graph.edgeMap e' u.1) := by
+        have hCe_eq : Ce' (.edge e' u) = Ce' (Γ.graph.edgeMap e' u.val) := by
           rw [Γ.graph.edgeMap_coe_Ioo e' u]
         have hbd := abs_le.mp ((hK s hs_mem).trans
           (mul_le_mul_of_nonneg_left (hCe'_ge s hs_mem) (Nat.cast_nonneg K)))
@@ -1024,7 +1028,7 @@ private lemma inGen_edge_half_right {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
       · left
         push Not at hu
         have hCe0 : Ce' (.edge e' u) = 0 := by
-          rw [← Γ.graph.edgeMap_coe_Ioo e' u]; exact hCe'_zero_left u.1 ⟨u.2.1.le, hu.le⟩
+          rw [← Γ.graph.edgeMap_coe_Ioo e' u]; exact hCe'_zero_left u.val ⟨u.property.1.le, hu.le⟩
         exact ⟨by simp [edgeProfileFun, not_le.mpr hu, L], hCe0⟩
     · left; simp [Ce', edgeTentB'Fun, edgeTentAFun, edgeProfileFun, he]
 
@@ -1100,7 +1104,7 @@ private lemma inGen_edge_piece {Γ : TropicalCurve V BEdge Ray} {n : ℕ}
       by_cases he : e' = e
       · subst he
         simp only [edgeProfileFun, MetricGraph.mkFun_edge, ↓reduceIte]
-        rcases lt_trichotomy u.1 (Γ.graph.edgeLen e' / 2) with hlt | heq | hgt
+        rcases lt_trichotomy u.val (Γ.graph.edgeLen e' / 2) with hlt | heq | hgt
         · simp [hlt.le, not_le.mpr hlt, Γ.graph.edgeMap_coe_Ioo e' u]
         · have hu_eq : h (.edge e' u) = 0 := by
             rw [← Γ.graph.edgeMap_coe_Ioo e' u, heq]; exact hhmid

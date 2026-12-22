@@ -364,7 +364,7 @@ projective line `Projectivization k (k × k)`, projecting to the second factor w
 $r \mapsto (q, r)$. -/
 def productRulingFibreEquiv (k : Type*) [Field k] (q : Projectivization k (k × k)) :
     productRulingFibre k q ≃ Projectivization k (k × k) where
-  toFun x := x.1.2
+  toFun x := x.val.2
   invFun r := ⟨(q, r), rfl⟩
   left_inv := fun ⟨⟨_, _⟩, hq⟩ ↦ Subtype.ext (Prod.ext hq.symm rfl)
   right_inv _ := rfl
@@ -372,7 +372,7 @@ def productRulingFibreEquiv (k : Type*) [Field k] (q : Projectivization k (k × 
 /-- Definitional unfolding of `productRulingFibreEquiv k q` as an explicit equivalence. -/
 theorem productRulingFibreEquiv_def (k : Type*) [Field k] (q : Projectivization k (k × k)) :
     productRulingFibreEquiv k q =
-      { toFun := fun x ↦ x.1.2
+      { toFun := fun x ↦ x.val.2
         invFun := fun r ↦ ⟨(q, r), rfl⟩
         left_inv := fun ⟨⟨_, _⟩, hq⟩ ↦ Subtype.ext (Prod.ext hq.symm rfl)
         right_inv := fun _ ↦ rfl } := rfl
@@ -380,7 +380,7 @@ theorem productRulingFibreEquiv_def (k : Type*) [Field k] (q : Projectivization 
 /-- Forward formula for `productRulingFibreEquiv k q`, projecting to the second coordinate. -/
 @[simp, grind =] theorem productRulingFibreEquiv_apply (k : Type*) [Field k]
     (q : Projectivization k (k × k)) (x : productRulingFibre k q) :
-    productRulingFibreEquiv k q x = x.1.2 := rfl
+    productRulingFibreEquiv k q x = x.val.2 := rfl
 
 /-- Inverse formula for `productRulingFibreEquiv k q`, sending `r` to `⟨(q, r), rfl⟩`. -/
 @[simp, grind =] theorem productRulingFibreEquiv_symm_apply (k : Type*) [Field k]

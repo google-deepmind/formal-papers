@@ -21,6 +21,11 @@ a global maximum $|T(\theta_0)| = \max_{\theta \in \mathbb{R}} |T(\theta)|$.
   $-\pi \le \theta_- < 0 < \theta_+ \le \pi$ of $S(\theta) = T(\theta_0 + \theta)/T(\theta_0)$
   with $0 < S(\theta) < 1$ on $(\theta_-, 0) \cup (0, \theta_+)$ and the pointwise slope majorant
   $\pm S'(\theta) \ge n S(\theta)^{1 - 1/(2n)} \sqrt{1 - S(\theta)^{1/n}}$.
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

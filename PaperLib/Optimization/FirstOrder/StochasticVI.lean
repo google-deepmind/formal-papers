@@ -57,6 +57,11 @@ variational inequality methods on strongly monotone operators:
   `Optimization.stochasticProjectedVI_mse_le`.
 - **Witnesses**: `Optimization.exists_stochasticProjectedVI_witness`,
   `Optimization.exists_stochasticVIStep_not_tendsto_of_not_stronglyMonotone`.
+
+## References
+
+* Xiuyuan Cheng, Tingnan Gong, Yao Xie, *Point processes with event time uncertainty*,
+  arXiv:2411.02694 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -27,6 +27,12 @@ path when `X` avoids both endpoints).
   augmentation, showing `2 ≤ G.hamPathCount a b` when `X` avoids `a` and `b`.
 * Concrete witnesses on `Fin 1`, `Fin 4`, `Fin 5`, and `Fin 6` verifying non-vacuity and
   hypothesis sharpness.
+
+## References
+
+* Jorik Jooken, Carol T. Zamfirescu, *Counting Hamiltonian paths between prescribed vertices in
+  traceable graphs with a forbidden induced subgraph*, arXiv:2606.02279 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,34 +257,34 @@ private lemma mem_posaVerts_iff {V : Type*} [Fintype V] [DecidableEq V]
 private noncomputable def posaEnd {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) : V :=
-  Classical.choose (mem_posaVerts_iff.mp S.2).2.2.2
+  Classical.choose (mem_posaVerts_iff.mp S.property).2.2.2
 
 private lemma posaEnd_mem_NR {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) : posaEnd S ∈ NR :=
-  (Classical.choose_spec (mem_posaVerts_iff.mp S.2).2.2.2).1
+  (Classical.choose_spec (mem_posaVerts_iff.mp S.property).2.2.2).1
 
 private noncomputable def posaPath {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) : G.Walk x₀ (posaEnd S) :=
-  Classical.choose (Classical.choose_spec (mem_posaVerts_iff.mp S.2).2.2.2).2
+  Classical.choose (Classical.choose_spec (mem_posaVerts_iff.mp S.property).2.2.2).2
 
 private lemma posaPath_isHamiltonian {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) : (posaPath S).IsHamiltonian :=
-  (Classical.choose_spec (Classical.choose_spec (mem_posaVerts_iff.mp S.2).2.2.2).2).1
+  (Classical.choose_spec (Classical.choose_spec (mem_posaVerts_iff.mp S.property).2.2.2).2).1
 
 private lemma mem_iff_mem_posaPath_edges {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) (e : Sym2 V) :
-    e ∈ S.1 ↔ e ∈ (posaPath S).edges :=
-  (Classical.choose_spec (Classical.choose_spec (mem_posaVerts_iff.mp S.2).2.2.2).2).2 e
+    e ∈ S.val ↔ e ∈ (posaPath S).edges :=
+  (Classical.choose_spec (Classical.choose_spec (mem_posaVerts_iff.mp S.property).2.2.2).2).2 e
 
 private lemma posaEnd_eq_of {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (hx₀ : x₀ ∈ X) (hNR_disj : ∀ y ∈ NR, y ∉ X)
     (S : posaVerts X R E' NR G x₀ y₁) {z : V} (hz : z ∈ NR) (p : G.Walk x₀ z)
-    (hp : p.IsHamiltonian) (hSp : ∀ e, e ∈ S.1 ↔ e ∈ p.edges) :
+    (hp : p.IsHamiltonian) (hSp : ∀ e, e ∈ S.val ↔ e ∈ p.edges) :
     ∃ h : posaEnd S = z, posaPath S = p.copy rfl h.symm :=
   eq_end_and_walk_of_edges_eq (posaPath_isHamiltonian S) hp
     (fun h ↦ hNR_disj _ (posaEnd_mem_NR S) (h.symm ▸ hx₀))
@@ -290,12 +296,12 @@ private noncomputable def posaCand {V : Type*} [Fintype V] [DecidableEq V]
     (S : posaVerts X R E' NR G x₀ y₁) : Finset V := by
   classical
   exact Finset.univ.filter fun u ↦
-    u ∈ X ∧ u ≠ x₀ ∧ s(posaEnd S, u) ∈ E' ∧ s(posaEnd S, u) ∉ S.1
+    u ∈ X ∧ u ≠ x₀ ∧ s(posaEnd S, u) ∈ E' ∧ s(posaEnd S, u) ∉ S.val
 
 private lemma mem_posaCand_iff {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     {S : posaVerts X R E' NR G x₀ y₁} {u : V} :
-    u ∈ posaCand S ↔ u ∈ X ∧ u ≠ x₀ ∧ s(posaEnd S, u) ∈ E' ∧ s(posaEnd S, u) ∉ S.1 := by
+    u ∈ posaCand S ↔ u ∈ X ∧ u ≠ x₀ ∧ s(posaEnd S, u) ∈ E' ∧ s(posaEnd S, u) ∉ S.val := by
   classical
   simp [posaCand]
 
@@ -307,7 +313,7 @@ private noncomputable def posaNextEnd {V : Type*} [Fintype V] [DecidableEq V]
 private noncomputable def posaStepFinset {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
     (S : posaVerts X R E' NR G x₀ y₁) (u : V) (hu : u ∈ (posaPath S).support) : Finset (Sym2 V) :=
-  insert s(posaEnd S, u) (S.1.erase s(u, posaNextEnd S u hu))
+  insert s(posaEnd S, u) (S.val.erase s(u, posaNextEnd S u hu))
 
 private lemma posaStep_spec {V : Type*} [Fintype V] [DecidableEq V]
     {X : Set V} {R E' : Finset (Sym2 V)} {NR : Finset V} {G : SimpleGraph V} {x₀ y₁ : V}
@@ -322,10 +328,10 @@ private lemma posaStep_spec {V : Type*} [Fintype V] [DecidableEq V]
       posaNextEnd S u hu_supp ∈ NR ∧
       p'.IsHamiltonian ∧
       (∀ e, e ∈ posaStepFinset S u hu_supp ↔ e ∈ p'.edges) ∧
-      ((posaStepFinset S u hu_supp) \ S.1 = {s(posaEnd S, u)}) := by
+      ((posaStepFinset S u hu_supp) \ S.val = {s(posaEnd S, u)}) := by
   classical
   obtain ⟨huX, hux₀, hzuE', hzuS⟩ := mem_posaCand_iff.mp hu_cand
-  have hS := mem_posaVerts_iff.mp S.2
+  have hS := mem_posaVerts_iff.mp S.property
   have hp := posaPath_isHamiltonian S
   have hu_supp : u ∈ (posaPath S).support := hp.mem_support u
   let p := posaPath S
@@ -364,7 +370,7 @@ private lemma posaStep_spec {V : Type*} [Fintype V] [DecidableEq V]
   have hnext_def : posaNextEnd S u hu_supp = r.snd := rfl
   have hp'_edges : ∀ e, e ∈ posaStepFinset S u hu_supp ↔ e ∈ p'.edges := fun e ↦ by
     rw [posaStepFinset, hnext_def]
-    change e ∈ insert s(z, u) (S.1.erase s(u, r.snd)) ↔ e ∈ p'.edges
+    change e ∈ insert s(z, u) (S.val.erase s(u, r.snd)) ↔ e ∈ p'.edges
     rw [Finset.mem_insert, Finset.mem_erase, mem_iff_mem_posaPath_edges]
     have hp'_ed : p'.edges = q.edges ++ s(z, u) :: r.tail.edges.reverse := by
       dsimp only [p']
@@ -417,7 +423,7 @@ private lemma posaStep_spec {V : Type*} [Fintype V] [DecidableEq V]
       intro heq
       rw [heq] at heX
       exact heX u (Sym2.mem_mk_left u r.snd) huX
-  have hsdiff : (posaStepFinset S u hu_supp) \ S.1 = {s(z, u)} := by
+  have hsdiff : (posaStepFinset S u hu_supp) \ S.val = {s(z, u)} := by
     ext e
     simp only [posaStepFinset, hnext_def, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase,
       Finset.mem_singleton]
@@ -445,7 +451,7 @@ private lemma posaStep_ne_self {V : Type*} [Fintype V] [DecidableEq V]
     (S : posaVerts X R E' NR G x₀ y₁) (u : V) (hu_cand : u ∈ posaCand S) :
     posaStep hNR_disj hE'_sub hE'_NR S u hu_cand ≠ S := by
   intro heq
-  have hmem : s(posaEnd S, u) ∈ (posaStep hNR_disj hE'_sub hE'_NR S u hu_cand).1 := by
+  have hmem : s(posaEnd S, u) ∈ (posaStep hNR_disj hE'_sub hE'_NR S u hu_cand).val := by
     simp [posaStep, posaStepFinset]
   rw [heq] at hmem
   exact (mem_posaCand_iff.mp hu_cand).2.2.2 hmem
@@ -460,8 +466,8 @@ private lemma posaStep_inj {V : Type*} [Fintype V] [DecidableEq V]
       posaStep hNR_disj hE'_sub hE'_NR S u₂ h₂) : u₁ = u₂ := by
   have hs1 := (posaStep_spec hNR_disj hE'_sub hE'_NR S h₁).2.2.2.2
   have hs2 := (posaStep_spec hNR_disj hE'_sub hE'_NR S h₂).2.2.2.2
-  have hval : (posaStep hNR_disj hE'_sub hE'_NR S u₁ h₁).1 =
-      (posaStep hNR_disj hE'_sub hE'_NR S u₂ h₂).1 := congrArg Subtype.val heq
+  have hval : (posaStep hNR_disj hE'_sub hE'_NR S u₁ h₁).val =
+      (posaStep hNR_disj hE'_sub hE'_NR S u₂ h₂).val := congrArg Subtype.val heq
   change posaStepFinset S u₁ _ = posaStepFinset S u₂ _ at hval
   have hsing : ({s(posaEnd S, u₁)} : Finset (Sym2 V)) = {s(posaEnd S, u₂)} := by
     rw [← hs1, ← hs2, hval]
@@ -492,9 +498,9 @@ private lemma posaStep_invol {V : Type*} [Fintype V] [DecidableEq V]
   let S' := posaStep hNR_disj hE'_sub hE'_NR S u hu_cand
   have huNext_NR : uNext ∈ NR := hspec.2.1
   have hp'_ham : p'.IsHamiltonian := hspec.2.2.1
-  have hp'_edges : ∀ e, e ∈ S'.1 ↔ e ∈ p'.edges := hspec.2.2.2.1
+  have hp'_edges : ∀ e, e ∈ S'.val ↔ e ∈ p'.edges := hspec.2.2.2.1
   obtain ⟨hz', hp'copy⟩ := posaEnd_eq_of hx₀ hNR_disj S' huNext_NR p' hp'_ham hp'_edges
-  have hmem_uNext : s(u, uNext) ∈ S.1 := by
+  have hmem_uNext : s(u, uNext) ∈ S.val := by
     have hr_nil : ¬ r.Nil := Walk.not_nil_of_ne fun h ↦
       hNR_disj z (posaEnd_mem_NR S) (by change posaEnd S ∈ X; rw [← h]; exact huX)
     rw [mem_iff_mem_posaPath_edges]
@@ -502,8 +508,8 @@ private lemma posaStep_invol {V : Type*} [Fintype V] [DecidableEq V]
     rw [← p.take_spec hu_supp, Walk.edges_append, List.mem_append]
     exact .inr (r.mk_start_snd_mem_edges hr_nil)
   have hmem_uNext_E' : s(uNext, u) ∈ E' := by
-    rw [Sym2.eq_swap]; exact (mem_posaVerts_iff.mp S.2).1 hmem_uNext
-  have hnotmem_S' : s(uNext, u) ∉ S'.1 := by
+    rw [Sym2.eq_swap]; exact (mem_posaVerts_iff.mp S.property).1 hmem_uNext
+  have hnotmem_S' : s(uNext, u) ∉ S'.val := by
     rw [hp'_edges]
     have hnodup : p.edges.Nodup := (posaPath_isHamiltonian S).isPath.isTrail.edges_nodup
     have hr_nil : ¬ r.Nil := Walk.not_nil_of_ne fun h ↦
@@ -558,10 +564,10 @@ private lemma posaStep_invol {V : Type*} [Fintype V] [DecidableEq V]
     rw [h1, hcopy_drop, hsnd_copy, hp'_drop]
     dsimp only [t]
     rw [Walk.snd_cons]
-  change posaStepFinset S' u hu_supp' = S.1
+  change posaStepFinset S' u hu_supp' = S.val
   rw [posaStepFinset, posaNextEnd, hdrop_eq, hz']
-  have hS'_eq : S'.1 = insert s(z, u) (S.1.erase s(u, uNext)) := rfl
-  have hnot_er : s(u, z) ∉ S.1.erase s(u, uNext) := fun h ↦
+  have hS'_eq : S'.val = insert s(z, u) (S.val.erase s(u, uNext)) := rfl
+  have hnot_er : s(u, z) ∉ S.val.erase s(u, uNext) := fun h ↦
     (mem_posaCand_iff.mp hu_cand).2.2.2 (Sym2.eq_swap ▸ Finset.mem_of_mem_erase h)
   rw [hS'_eq, Sym2.eq_swap (a := z) (b := u), Finset.erase_insert hnot_er,
     Sym2.eq_swap (a := uNext) (b := u), Finset.insert_erase hmem_uNext]
@@ -704,21 +710,21 @@ theorem exists_isHamiltonianCycle_ne_edges_of_redGreen {V : Type*} [DecidableEq 
       have hRz := incFinset_card_of_isHamiltonianCycle hc₀ z
       rw [show R = c₀.edges.toFinset from rfl]
       omega
-    have hSz_card : (incFinset S.1 z).card = 1 := by
-      have hset : S.1 = (posaPath S).edges.toFinset := by
+    have hSz_card : (incFinset S.val z).card = 1 := by
+      have hset : S.val = (posaPath S).edges.toFinset := by
         ext e; rw [List.mem_toFinset]; exact mem_iff_mem_posaPath_edges S e
       rw [hset]
       exact (incFinset_path_end (posaPath_isHamiltonian S).isPath
         (fun h ↦ hNR_disj z hz_NR (by change posaEnd S ∈ X; rw [← h]; exact hx₀))).2
-    let Next : Finset V := incFinset E' z \ incFinset S.1 z
+    let Next : Finset V := incFinset E' z \ incFinset S.val z
     have hNext_card : Next.card = 2 := by
-      have hsub := incFinset_subset_of_subset (mem_posaVerts_iff.mp S.2).1 z
+      have hsub := incFinset_subset_of_subset (mem_posaVerts_iff.mp S.property).1 z
       rw [Finset.card_sdiff_of_subset hsub, hE'z_card, hSz_card]
     have hNext_sub_X : ∀ w ∈ Next, w ∈ X := fun w hw ↦ by
       rw [Finset.mem_sdiff, mem_incFinset, mem_incFinset] at hw
       rcases Finset.mem_union.mp hw.1 with hwR | hwG
       · by_contra hwX
-        exact hw.2 ((mem_posaVerts_iff.mp S.2).2.2.1 s(z, w) hwR (fun v hv ↦ by
+        exact hw.2 ((mem_posaVerts_iff.mp S.property).2.2.1 s(z, w) hwR (fun v hv ↦ by
           rcases Sym2.mem_iff.mp hv with rfl | rfl
           · exact hNR_disj z hz_NR
           · exact hwX))
@@ -753,12 +759,12 @@ theorem exists_isHamiltonianCycle_ne_edges_of_redGreen {V : Type*} [DecidableEq 
             exact (cyc.rotate_edges r (hcyc.mem_support r)).mem_iff.symm
           rw [heq1, huniq cyc_r hcyc_r]
           exact hc₀_edges.symm
-        have h_ins : insert s(z, x₀) S.1 = R := by
+        have h_ins : insert s(z, x₀) S.val = R := by
           rw [← hcyc_R]
           ext e
           simp only [cyc, Walk.edges_cons, List.toFinset_cons, Finset.mem_insert,
             List.mem_toFinset, mem_iff_mem_posaPath_edges]
-        have hS_erase : S.1 = R.erase s(z, x₀) := by
+        have hS_erase : S.val = R.erase s(z, x₀) := by
           rw [← h_ins, Finset.erase_insert hx₀S]
         have hz_inc : z ∈ incFinset R x₀ := by
           rw [mem_incFinset, Sym2.eq_swap, ← h_ins]
@@ -770,7 +776,7 @@ theorem exists_isHamiltonianCycle_ne_edges_of_redGreen {V : Type*} [DecidableEq 
           exact hz_inc
         have hz_ne_y₁ : z ≠ y₁ := fun heq ↦ by
           rw [heq, Sym2.eq_swap] at hx₀S
-          exact hx₀S (mem_posaVerts_iff.mp S.2).2.1
+          exact hx₀S (mem_posaVerts_iff.mp S.property).2.1
         have hz_eq : z = y₀ := hz_pair.resolve_left hz_ne_y₁
         apply Subtype.ext
         rw [hS_erase, hz_eq, Sym2.eq_swap]

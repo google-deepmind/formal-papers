@@ -55,6 +55,12 @@ evolutionary mean dynamics (Sandholm, *Population Games and Evolutionary Dynamic
 - `GameTheory.bestResponseSetDynamic`, `GameTheory.zero_mem_bestResponseSetDynamic_iff`,
   `GameTheory.projectionDynamic`, `GameTheory.projectionDynamic_eq_self_of_mem_tangentConeAt`,
   `GameTheory.projectionDynamic_satisfiesNashStationarity`: best-response and projection dynamics.
+
+## References
+
+* Ezzat Elokda, Saverio Bolognani, Andrea Censi, Florian Dörfler, Emilio Frazzoli, *Dynamic
+  Population Games: A Tractable Intersection of Mean-Field Games and Population Games*,
+  arXiv:2104.14662 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

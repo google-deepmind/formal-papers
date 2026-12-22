@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.GroupTheory.Nilpotent.LocallyNilpotent
 public import PaperLib.GroupTheory.Nilpotent.MalcevBasis
+public import PaperLib.GroupTheory.QuotientGroup.Saturation
 public import PaperLib.GroupTheory.Torsion.ReducedUlm
+public import Mathlib.GroupTheory.Nilpotent
 
 import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Algebra.Polynomial.Roots
 
@@ -31,6 +31,11 @@ isolator, and any homomorphism `G₁ →* G₂` extends uniquely to `Group.Malce
   `Group.MalcevRat.liftHom_id`, `Group.MalcevRat.liftHom_comp`,
   `Group.MalcevRat.liftHom_injective`, `Group.MalcevRat.liftHom_powℚ`
 - `Group.not_isDivisible_heisenberg_int`, `Group.malcevRat_heisenberg_int_witness`
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots II. Closures*, arXiv:2306.06114 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,17 +189,20 @@ noncomputable def MalcevRat.inv {ha : IsMalcevBasis a} (x : MalcevRat ha) : Malc
 
 private noncomputable def mulPolyComp {σ : Type*} (ha : IsMalcevBasis a)
     (F₁ F₂ : Fin m → MvPolynomial σ ℚ) (i : Fin m) : MvPolynomial σ ℚ :=
-  MvPolynomial.bind₁ (Sum.elim F₁ F₂) (mulPoly ha i)
+  MvPolynomial.aeval (Sum.elim F₁ F₂) (mulPoly ha i)
 
 private noncomputable def zpowPolyComp {σ : Type*} (ha : IsMalcevBasis a)
     (F : Fin m → MvPolynomial σ ℚ) (Q : MvPolynomial σ ℚ) (i : Fin m) : MvPolynomial σ ℚ :=
-  MvPolynomial.bind₁ (Sum.elim F (fun _ ↦ Q)) (zpowPoly ha i)
+  MvPolynomial.aeval (Sum.elim F (fun _ ↦ Q)) (zpowPoly ha i)
 
-private lemma eval_bind₁_rat {σ τ : Type*} (v : σ → ℚ) (g : τ → MvPolynomial σ ℚ)
+private lemma eval_aeval_rat {σ τ : Type*} (v : σ → ℚ) (g : τ → MvPolynomial σ ℚ)
     (φ : MvPolynomial τ ℚ) :
-    MvPolynomial.eval v (MvPolynomial.bind₁ g φ) =
-      MvPolynomial.eval (fun i ↦ MvPolynomial.eval v (g i)) φ :=
-  MvPolynomial.eval₂Hom_bind₁ (RingHom.id ℚ) v g φ
+    MvPolynomial.eval v (MvPolynomial.aeval g φ) =
+      MvPolynomial.eval (fun i ↦ MvPolynomial.eval v (g i)) φ := by
+  have hcomp : (MvPolynomial.eval v).comp (algebraMap ℚ (MvPolynomial σ ℚ)) = RingHom.id ℚ := by
+    ext q; simp
+  rw [MvPolynomial.map_aeval, hcomp]
+  rfl
 
 private lemma eval_mulPolyComp {σ : Type*} (ha : IsMalcevBasis a)
     (F₁ F₂ : Fin m → MvPolynomial σ ℚ) (v : σ → ℚ) (i : Fin m) :
@@ -204,7 +212,7 @@ private lemma eval_mulPolyComp {σ : Type*} (ha : IsMalcevBasis a)
   have hsum : (fun x ↦ MvPolynomial.eval v (Sum.elim F₁ F₂ x)) =
       Sum.elim (fun j ↦ MvPolynomial.eval v (F₁ j)) (fun j ↦ MvPolynomial.eval v (F₂ j)) := by
     ext (j | j) <;> rfl
-  rw [mulPolyComp, eval_bind₁_rat, hsum]; rfl
+  rw [mulPolyComp, eval_aeval_rat, hsum]; rfl
 
 private lemma eval_zpowPolyComp {σ : Type*} (ha : IsMalcevBasis a)
     (F : Fin m → MvPolynomial σ ℚ) (Q : MvPolynomial σ ℚ) (v : σ → ℚ) (i : Fin m) :
@@ -214,7 +222,7 @@ private lemma eval_zpowPolyComp {σ : Type*} (ha : IsMalcevBasis a)
   have hsum : (fun x : Fin m ⊕ Unit ↦ MvPolynomial.eval v (Sum.elim F (fun _ ↦ Q) x)) =
       Sum.elim (fun j ↦ MvPolynomial.eval v (F j)) (fun _ ↦ MvPolynomial.eval v Q) := by
     ext (j | ⟨⟩) <;> rfl
-  rw [zpowPolyComp, eval_bind₁_rat, hsum]; rfl
+  rw [zpowPolyComp, eval_aeval_rat, hsum]; rfl
 
 private lemma eval_mulPolyComp_int {σ : Type*} (ha : IsMalcevBasis a)
     {F₁ F₂ : Fin m → MvPolynomial σ ℚ} {v : σ → ℤ} {g₁ g₂ : G}
@@ -223,7 +231,7 @@ private lemma eval_mulPolyComp_int {σ : Type*} (ha : IsMalcevBasis a)
     (i : Fin m) :
     MvPolynomial.eval (fun s ↦ (v s : ℚ)) (mulPolyComp ha F₁ F₂ i) =
       (ha.coords (g₁ * g₂) i : ℚ) := by
-  rw [mulPolyComp, eval_bind₁_rat]
+  rw [mulPolyComp, eval_aeval_rat]
   have hsum : (fun x : Fin m ⊕ Fin m ↦
       MvPolynomial.eval (fun s ↦ (v s : ℚ)) (Sum.elim F₁ F₂ x)) =
       Sum.elim (fun j ↦ (ha.coords g₁ j : ℚ)) (fun j ↦ (ha.coords g₂ j : ℚ)) := by
@@ -236,7 +244,7 @@ private lemma eval_zpowPolyComp_int {σ : Type*} (ha : IsMalcevBasis a)
     (hQ : MvPolynomial.eval (fun s ↦ (v s : ℚ)) Q = (z : ℚ)) (i : Fin m) :
     MvPolynomial.eval (fun s ↦ (v s : ℚ)) (zpowPolyComp ha F Q i) =
       (ha.coords (g ^ z) i : ℚ) := by
-  rw [zpowPolyComp, eval_bind₁_rat]
+  rw [zpowPolyComp, eval_aeval_rat]
   have hsum : (fun x : Fin m ⊕ Unit ↦
       MvPolynomial.eval (fun s ↦ (v s : ℚ)) (Sum.elim F (fun _ ↦ Q) x)) =
       Sum.elim (fun j ↦ (ha.coords g j : ℚ)) (fun _ ↦ (z : ℚ)) := by
@@ -540,28 +548,36 @@ private lemma mul_coords_lt_zero (i : Fin (m + 1)) {x y : MalcevRat ha}
   rw [eval_mulPolyComp, hx', hy', map_zero] at heq
   simpa [MalcevRat.mul_eq, MalcevRat.mk_coords] using heq
 
-private lemma inv_coords_lt_zero (i : Fin (m + 1)) {x : MalcevRat ha}
-    (hx : ∀ j : Fin m, j.val < i.val → x.coords j = 0) :
-    ∀ j : Fin m, j.val < i.val → x⁻¹.coords j = 0 := by
+private lemma powℚ_coords_lt_zero (i : Fin (m + 1)) {x : MalcevRat ha}
+    (hx : ∀ j : Fin m, j.val < i.val → x.coords j = 0) (q : ℚ) :
+    ∀ j : Fin m, j.val < i.val → (MalcevRat.powℚ x q).coords j = 0 := by
   intro j hj
-  let X₀ : Fin m → MvPolynomial (Fin m) ℚ := maskVars i.val MvPolynomial.X
-  have heq := mvPolynomial_eval_eq_of_eval_int_eq (P := zpowPolyComp ha X₀ (-1) j) (Q := 0)
+  let X₀ : Fin m → MvPolynomial (Fin m ⊕ Unit) ℚ :=
+    maskVars i.val fun l ↦ MvPolynomial.X (Sum.inl l)
+  let Q₀ : MvPolynomial (Fin m ⊕ Unit) ℚ := MvPolynomial.X (Sum.inr ())
+  have heq := mvPolynomial_eval_eq_of_eval_int_eq (P := zpowPolyComp ha X₀ Q₀ j) (Q := 0)
     (fun v ↦ by
-      let u : Fin m → ℤ := fun l ↦ if i.val ≤ l.val then v l else 0
-      rw [eval_zpowPolyComp_int ha (g := malcevProd a u) (z := -1)
+      let u : Fin m → ℤ := fun l ↦ if i.val ≤ l.val then v (Sum.inl l) else 0
+      rw [eval_zpowPolyComp_int ha (g := malcevProd a u) (z := v (Sum.inr ()))
         (fun l ↦ by
           by_cases hl : i.val ≤ l.val <;> simp [X₀, maskVars, hl, u, ha.coords_malcevProd])
-        (by simp)]
-      have hmem : (malcevProd a u) ^ (-1 : ℤ) ∈ malcevSubgroup a i :=
+        (by simp [Q₀])]
+      have hmem : (malcevProd a u) ^ v (Sum.inr ()) ∈ malcevSubgroup a i :=
         zpow_mem (coords_malcevProd_mem_sub a i _) _
       rw [(ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero i _).mp hmem j hj]; simp)
-    x.coords
-  have hx' : (fun l ↦ MvPolynomial.eval x.coords (X₀ l)) = x.coords := by
+    (Sum.elim x.coords fun _ ↦ q)
+  have hx' : (fun l ↦ MvPolynomial.eval (Sum.elim x.coords fun _ ↦ q) (X₀ l)) = x.coords := by
     ext l; by_cases hl : i.val ≤ l.val
     · simp [X₀, maskVars, hl]
     · simp [X₀, maskVars, hl, hx l (Nat.lt_of_not_le hl)]
-  rw [eval_zpowPolyComp, map_neg, map_one, hx', map_zero] at heq
-  simpa [MalcevRat.inv_eq_powℚ, MalcevRat.mk_coords] using heq
+  have hq' : MvPolynomial.eval (Sum.elim x.coords fun _ ↦ q) Q₀ = q := by simp [Q₀]
+  rw [eval_zpowPolyComp, hx', hq', map_zero] at heq
+  simpa [MalcevRat.mk_coords] using heq
+
+private lemma inv_coords_lt_zero (i : Fin (m + 1)) {x : MalcevRat ha}
+    (hx : ∀ j : Fin m, j.val < i.val → x.coords j = 0) :
+    ∀ j : Fin m, j.val < i.val → x⁻¹.coords j = 0 :=
+  MalcevRat.inv_eq_powℚ x ▸ powℚ_coords_lt_zero ha i hx (-1)
 
 private lemma comm_coords_lt_zero (i : Fin m) (g : MalcevRat ha) {y : MalcevRat ha}
     (hy : ∀ j : Fin m, j.val < i.castSucc.val → y.coords j = 0) :
@@ -633,6 +649,15 @@ private lemma ratTrailingSubgroup_commutator (i : Fin m) :
       ratTrailingSubgroup ha i.succ := by
   rw [Subgroup.commutator_le]
   exact fun g _ y hy ↦ comm_coords_lt_zero ha i g hy
+
+private lemma ratTrailingSubgroup_normal (i : Fin m) :
+    (ratTrailingSubgroup ha i.succ).Normal where
+  conj_mem y hy g := by
+    have hcomm : ⁅g, y⁆ ∈ ratTrailingSubgroup ha i.succ :=
+      comm_coords_lt_zero ha i g fun j hj ↦ hy j (lt_trans hj (Nat.lt_succ_self _))
+    have hmul : ⁅g, y⁆ * y = g * y * g⁻¹ := by
+      rw [commutatorElement_def, mul_assoc, inv_mul_cancel, mul_one]
+    exact hmul ▸ mul_mem hcomm hy
 
 private lemma lcs_le_ratTrailingSubgroup :
     ∀ i : ℕ, (hi : i ≤ m) →
@@ -755,11 +780,14 @@ theorem MalcevRat.isolator_range_incl_eq_top (ha : IsMalcevBasis a) :
   rw [eq_top_iff]; intro x _; rw [← MalcevRat.prod_powℚ_incl_coords ha x]
   refine Subgroup.list_prod_mem _ fun y hy ↦ ?_
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hy
-  rw [Subgroup.mem_isolator_iff_exists_pow_mem]
+  rw [Subgroup.mem_isolator_iff]
+  intro K hHK hKsat
   let q := x.coords i
-  refine ⟨q.den, q.pos, a i ^ q.num, ?_⟩
-  rw [MalcevRat.npow_eq_powℚ, MalcevRat.powℚ_mul, Rat.mul_den_eq_num,
-    ← MalcevRat.zpow_eq_powℚ, ← map_zpow]
+  have hpow : MalcevRat.powℚ (MalcevRat.incl ha (a i)) q ^ q.den ∈ K := by
+    refine hHK ⟨a i ^ q.num, ?_⟩
+    rw [MalcevRat.npow_eq_powℚ, MalcevRat.powℚ_mul, Rat.mul_den_eq_num,
+      ← MalcevRat.zpow_eq_powℚ, ← map_zpow]
+  exact (Submonoid.powSaturated_iff_npow.mp hKsat q.den _ hpow).resolve_left q.pos.ne'
 
 /-- Canonical extension of a group homomorphism `f : G₁ →* G₂` to rational Mal'cev completions
 `MalcevRat ha₁ →* MalcevRat ha₂`. -/
@@ -886,11 +914,21 @@ theorem MalcevRat.liftHom_comp_incl {G₁ G₂ : Type*} [Group G₁] [Group G₂
     (MalcevRat.liftHom ha₁ ha₂ f).comp (MalcevRat.incl ha₁) = (MalcevRat.incl ha₂).comp f :=
   MonoidHom.ext (MalcevRat.liftHom_incl ha₁ ha₂ f)
 
-/-- Two homomorphisms from `MalcevRat ha₁` into a torsion-free locally nilpotent group `H`
+private lemma MalcevRat.pow_injective {ha : IsMalcevBasis a} {n : ℕ} (hn : 0 < n) :
+    Function.Injective (fun x : MalcevRat ha ↦ x ^ n) := by
+  intro x y hxy
+  change x ^ n = y ^ n at hxy
+  have h := congrArg (fun z ↦ MalcevRat.powℚ z (1 / (n : ℚ))) hxy
+  rw [MalcevRat.npow_eq_powℚ, MalcevRat.npow_eq_powℚ, MalcevRat.powℚ_mul, MalcevRat.powℚ_mul,
+    mul_one_div_cancel (Nat.cast_ne_zero.mpr hn.ne'), MalcevRat.powℚ_one,
+    MalcevRat.powℚ_one] at h
+  exact h
+
+/-- Two homomorphisms from `MalcevRat ha₁` into a group `H` with unique positive integer roots
 that agree on `MalcevRat.incl ha₁` are equal everywhere. -/
 theorem MalcevRat.eq_of_comp_incl_eq {G₁ H : Type*} [Group G₁] [Group H]
-    [IsLocallyNilpotent H] [IsMulTorsionFree H] {m₁ : ℕ} {a₁ : Fin m₁ → G₁}
-    (ha₁ : IsMalcevBasis a₁) {φ₁ φ₂ : MalcevRat ha₁ →* H}
+    {m₁ : ℕ} {a₁ : Fin m₁ → G₁} (ha₁ : IsMalcevBasis a₁) {φ₁ φ₂ : MalcevRat ha₁ →* H}
+    (hpow : ∀ {n : ℕ}, 0 < n → Function.Injective (fun y : H ↦ y ^ n))
     (h : φ₁.comp (MalcevRat.incl ha₁) = φ₂.comp (MalcevRat.incl ha₁)) : φ₁ = φ₂ := by
   let E : Subgroup (MalcevRat ha₁) := MonoidHom.eqLocus φ₁ φ₂
   have hle : (MalcevRat.incl ha₁).range ≤ E := by
@@ -903,8 +941,7 @@ theorem MalcevRat.eq_of_comp_incl_eq {G₁ H : Type*} [Group G₁] [Group H]
     · right
       change φ₁ (x ^ n) = φ₂ (x ^ n) at hxn
       rw [map_pow, map_pow] at hxn
-      exact Group.pow_injective_of_isLocallyNilpotent_of_isMulTorsionFree
-        (Nat.pos_of_ne_zero hn) hxn
+      exact hpow (Nat.pos_of_ne_zero hn) hxn
   have htop : ⊤ ≤ E := by
     rw [← MalcevRat.isolator_range_incl_eq_top ha₁]; exact Subgroup.isolator_le hle hsat
   exact MonoidHom.ext fun x ↦ htop (Subgroup.mem_top x)
@@ -916,7 +953,8 @@ theorem MalcevRat.liftHom_eq_of_comp_incl {G₁ G₂ : Type*} [Group G₁] [Grou
     (f : G₁ →* G₂) {φ : MalcevRat ha₁ →* MalcevRat ha₂}
     (h : φ.comp (MalcevRat.incl ha₁) = (MalcevRat.incl ha₂).comp f) :
     φ = MalcevRat.liftHom ha₁ ha₂ f :=
-  MalcevRat.eq_of_comp_incl_eq ha₁ (h.trans (MalcevRat.liftHom_comp_incl ha₁ ha₂ f).symm)
+  MalcevRat.eq_of_comp_incl_eq ha₁ (fun hn ↦ MalcevRat.pow_injective hn)
+    (h.trans (MalcevRat.liftHom_comp_incl ha₁ ha₂ f).symm)
 
 /-- Identity functoriality: `MalcevRat.liftHom ha ha (MonoidHom.id G) = MonoidHom.id _`. -/
 @[simp]
@@ -935,15 +973,99 @@ theorem MalcevRat.liftHom_comp {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂
   rw [MonoidHom.comp_assoc, MalcevRat.liftHom_comp_incl, ← MonoidHom.comp_assoc,
     MalcevRat.liftHom_comp_incl, MonoidHom.comp_assoc]
 
+private lemma list_ofFn_prod_eq_mul_of_lt_one {M : Type*} [Monoid M] :
+    ∀ {k : ℕ} (f : Fin k → M) (i : Fin k),
+      (∀ l : Fin k, l.val < i.val → f l = 1) →
+      (List.ofFn f).prod =
+        f i * (List.ofFn fun l : Fin k ↦ if i.val < l.val then f l else 1).prod
+  | 0, _, i, _ => Fin.elim0 i
+  | k + 1, f, i, h => by
+    induction i using Fin.cases with
+    | zero =>
+      simp only [List.ofFn_succ, List.prod_cons, Fin.val_zero, lt_self_iff_false, ↓reduceIte,
+        one_mul, Fin.val_succ, Nat.zero_lt_succ]
+    | succ i' =>
+      have h0 : f 0 = 1 := h 0 (Nat.zero_lt_succ _)
+      rw [List.ofFn_succ, List.prod_cons, h0, one_mul,
+        list_ofFn_prod_eq_mul_of_lt_one (fun l : Fin k ↦ f l.succ) i'
+          (fun l hl ↦ h l.succ (Nat.succ_lt_succ hl)),
+        List.ofFn_succ, List.prod_cons]
+      simp [Fin.val_succ]
+
+private lemma exists_pow_mem_range_incl (ha : IsMalcevBasis a) (x : MalcevRat ha) :
+    ∃ n : ℕ, 0 < n ∧ ∃ g : G, MalcevRat.incl ha g = x ^ n := by
+  have hstep : ∀ j : ℕ, (hj : j ≤ m) →
+      ∃ n : ℕ, 0 < n ∧ ∃ g : G,
+        (MalcevRat.incl ha g)⁻¹ * x ^ n ∈
+          ratTrailingSubgroup ha ⟨j, Nat.lt_succ_of_le hj⟩ := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      exact ⟨1, Nat.one_pos, 1, fun l hl ↦ absurd hl (Nat.not_lt_zero _)⟩
+    | succ j ih =>
+      intro hj
+      obtain ⟨n, hn, g, hr⟩ := ih (Nat.le_of_succ_le hj)
+      let i : Fin m := ⟨j, hj⟩
+      let r : MalcevRat ha := (MalcevRat.incl ha g)⁻¹ * x ^ n
+      have hxr : x ^ n = MalcevRat.incl ha g * r := eq_mul_of_inv_mul_eq rfl
+      let q : ℚ := r.coords i
+      let u : MalcevRat ha := MalcevRat.powℚ (MalcevRat.incl ha (a i)) q
+      have hu_inv_r : u⁻¹ * r ∈ ratTrailingSubgroup ha i.succ := by
+        have hrfact : r = u * (List.ofFn fun l : Fin m ↦
+            if i.val < l.val then MalcevRat.powℚ (MalcevRat.incl ha (a l)) (r.coords l)
+            else 1).prod :=
+          (MalcevRat.prod_powℚ_incl_coords ha r).symm.trans
+            (list_ofFn_prod_eq_mul_of_lt_one
+              (fun l : Fin m ↦ MalcevRat.powℚ (MalcevRat.incl ha (a l)) (r.coords l)) i
+              fun l hl ↦ by rw [hr l hl, MalcevRat.powℚ_zero])
+        have htail : (List.ofFn fun l : Fin m ↦
+            if i.val < l.val then MalcevRat.powℚ (MalcevRat.incl ha (a l)) (r.coords l)
+            else 1).prod ∈ ratTrailingSubgroup ha i.succ := by
+          refine Subgroup.list_prod_mem _ fun y hy ↦ ?_
+          obtain ⟨l, rfl⟩ := List.mem_ofFn.mp hy
+          split_ifs with hl
+          · refine powℚ_coords_lt_zero ha i.succ (fun t ht ↦ ?_) (r.coords l)
+            rw [MalcevRat.incl_apply_coords]
+            have hmem : a l ∈ malcevSubgroup a i.succ := a_mem_malcevSubgroup a hl
+            rw [(ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero i.succ _).mp hmem t ht]
+            simp
+          · exact one_mem _
+        exact (inv_mul_eq_iff_eq_mul.mpr hrfact).symm ▸ htail
+      have : (ratTrailingSubgroup ha i.succ).Normal := ratTrailingSubgroup_normal ha i
+      let π := QuotientGroup.mk' (ratTrailingSubgroup ha i.succ)
+      have hcomm_π : Commute (π (MalcevRat.incl ha g)) (π r) := by
+        have h1 : π (MalcevRat.incl ha g * r * (MalcevRat.incl ha g)⁻¹ * r⁻¹) = 1 :=
+          (QuotientGroup.eq_one_iff _).mpr (comm_coords_lt_zero ha i (MalcevRat.incl ha g) hr)
+        simp only [map_mul, map_inv] at h1
+        exact mul_inv_eq_iff_eq_mul.mp (mul_inv_eq_one.mp h1)
+      have hπr : π r = π u := (QuotientGroup.eq.mpr hu_inv_r).symm
+      have hud : u ^ q.den = MalcevRat.incl ha (a i ^ q.num) := by
+        dsimp only [u]
+        rw [MalcevRat.npow_eq_powℚ, MalcevRat.powℚ_mul, Rat.mul_den_eq_num,
+          ← MalcevRat.zpow_eq_powℚ, ← map_zpow]
+      have hπeq : π (MalcevRat.incl ha (g ^ q.den * a i ^ q.num)) = π (x ^ (n * q.den)) := by
+        calc π (MalcevRat.incl ha (g ^ q.den * a i ^ q.num))
+            = π (MalcevRat.incl ha g) ^ q.den * π u ^ q.den := by
+              rw [map_mul, map_mul, map_pow, map_pow, ← hud, map_pow]
+          _ = π (MalcevRat.incl ha g) ^ q.den * π r ^ q.den := by rw [hπr]
+          _ = (π (MalcevRat.incl ha g) * π r) ^ q.den := (hcomm_π.mul_pow q.den).symm
+          _ = π (x ^ (n * q.den)) := by rw [← map_mul, ← hxr, ← map_pow, ← pow_mul]
+      exact ⟨n * q.den, Nat.mul_pos hn q.pos, g ^ q.den * a i ^ q.num,
+        QuotientGroup.eq.mp hπeq⟩
+  obtain ⟨n, hn, g, hbot⟩ := hstep m le_rfl
+  refine ⟨n, hn, g, ?_⟩
+  have h1 : (MalcevRat.incl ha g)⁻¹ * x ^ n = 1 := by
+    ext l; exact hbot l l.isLt
+  exact inv_mul_eq_one.mp h1
+
 /-- Injectivity of `f : G₁ →* G₂` implies injectivity of `MalcevRat.liftHom ha₁ ha₂ f`. -/
 theorem MalcevRat.liftHom_injective {G₁ G₂ : Type*} [Group G₁] [Group G₂] {m₁ m₂ : ℕ}
     {a₁ : Fin m₁ → G₁} {a₂ : Fin m₂ → G₂} (ha₁ : IsMalcevBasis a₁) (ha₂ : IsMalcevBasis a₂)
     {f : G₁ →* G₂} (hf : Function.Injective f) :
     Function.Injective (MalcevRat.liftHom ha₁ ha₂ f) := by
   rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]; intro x hx
-  have hx_iso : x ∈ (MalcevRat.incl ha₁).range.isolator :=
-    MalcevRat.isolator_range_incl_eq_top ha₁ ▸ Subgroup.mem_top x
-  obtain ⟨n, hn, g, hgn⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp hx_iso
+  obtain ⟨n, hn, g, hgn⟩ := exists_pow_mem_range_incl ha₁ x
   have hincl : MalcevRat.incl ha₂ (f g) = 1 := by
     rw [← MalcevRat.liftHom_incl ha₁ ha₂ f g, hgn, map_pow, MonoidHom.mem_ker.mp hx, one_pow]
   have hfg1 : f g = 1 :=
@@ -958,7 +1080,7 @@ theorem MalcevRat.liftHom_powℚ {G₁ G₂ : Type*} [Group G₁] [Group G₂] {
     (f : G₁ →* G₂) (x : MalcevRat ha₁) (q : ℚ) :
     MalcevRat.liftHom ha₁ ha₂ f (MalcevRat.powℚ x q) =
       MalcevRat.powℚ (MalcevRat.liftHom ha₁ ha₂ f x) q := by
-  apply Group.pow_injective_of_isLocallyNilpotent_of_isMulTorsionFree (n := q.den) q.pos
+  apply MalcevRat.pow_injective q.pos
   change (MalcevRat.liftHom ha₁ ha₂ f (MalcevRat.powℚ x q)) ^ q.den =
     (MalcevRat.powℚ (MalcevRat.liftHom ha₁ ha₂ f x) q) ^ q.den
   rw [← map_pow, MalcevRat.npow_eq_powℚ, MalcevRat.npow_eq_powℚ,

@@ -1,29 +1,26 @@
 module
 
-public import PaperLib.Probability.Independence.KolmogorovMaximal.OneSeries
+public import PaperLib.Probability.Independence.Kronecker
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import PaperLib.Probability.Independence.CesaroStrongLaw.KolmogorovSLLN
+import PaperLib.Probability.Independence.CesaroStrongLaw.Summation
 import Mathlib.Analysis.PSeries
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Moments.Variance
 
 /-!
-# Kronecker's Lemma and Kolmogorov's Strong Law of Large Numbers
+# Kolmogorov's Strong Law of Large Numbers
 
-Kronecker's summation-by-parts lemma in real normed spaces and Kolmogorov's strong law of large
+Linear-weight (`b k = k + 1` and `n⁻¹`-normalized) forms of Kolmogorov's strong law of large
 numbers for mutually independent (not necessarily identically distributed) random vectors in
-$\mathbb{R}^d$ and real-valued random variables under standard Lean axioms.
+$\mathbb{R}^d$ and real-valued random variables under standard Lean axioms, factored onto the
+general-weight theory in `PaperLib.Probability.Independence.CesaroStrongLaw.KolmogorovSLLN` and
+`PaperLib.Probability.Independence.Kronecker`.
 
 ## Main declarations
 
-* `ProbabilityTheory.tendsto_inv_smul_sum_zero_of_tendsto_sum_inv_smul`,
-  `ProbabilityTheory.tendsto_inv_mul_sum_zero_of_tendsto_sum_div`: Kronecker's lemma via Abel
-  summation by parts and Cesàro means of convergent sequences.
 * `ProbabilityTheory.strong_law_ae_of_summable_variance_div_sq`,
   `ProbabilityTheory.strong_law_ae_sub_mean_of_summable_variance_div_sq`,
   `ProbabilityTheory.strong_law_ae_of_bdd_norm_sq`: Kolmogorov's strong law of large numbers in
@@ -35,68 +32,25 @@ $\mathbb{R}^d$ and real-valued random variables under standard Lean axioms.
   `ProbabilityTheory.strong_law_ae_real_of_bdd_variance`,
   `ProbabilityTheory.strong_law_ae_real_of_uniform_bdd`: scalar real specializations under
   summable scaled variances, uniformly bounded variances, and uniform pointwise bounds.
-* `ProbabilityTheory.exists_rademacher_strong_law_witness`,
-  `ProbabilityTheory.tendsto_inv_mul_sum_rademacher_infinitePi_ae`,
-  `ProbabilityTheory.exists_indep_not_summable_variance_div_sq_not_tendsto_zero`: non-vacuity
-  witness on the infinite Rademacher product space and a sharpness counterexample showing that the
+* `ProbabilityTheory.tendsto_inv_mul_sum_rademacher_infinitePi_ae`,
+  `ProbabilityTheory.exists_indep_not_summable_variance_div_sq_not_tendsto_zero`: coordinate strong
+  law on the infinite Rademacher product space and sharpness counterexample showing that the
   condition $\sum_{k = 0}^\infty (k + 1)^{-2} \mathrm{Var}(X_k) < \infty$ cannot be dropped.
+
+## References
+
+* V. Kadets, O. Zavarzina, *Strong Law of Large Numbers for Random Sets in Banach spaces*,
+  arXiv:2410.04832 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open MeasureTheory Filter Set
 open scoped Topology
+
 namespace ProbabilityTheory
 
-/-! ### 1. Kronecker's Lemma -/
-
-section Kronecker
-
-/-- **Kronecker's Lemma** in a real normed vector space: if a sequence $(a_k)_{k \in \mathbb{N}}$
-in $E$ satisfies $\sum_{k < N} (k + 1)^{-1} a_k \to S$ as $N \to \infty$, then the Cesàro averages
-$N^{-1} \sum_{k < N} a_k$ converge to $0$. -/
-theorem tendsto_inv_smul_sum_zero_of_tendsto_sum_inv_smul
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a : ℕ → E} {S : E}
-    (ha : Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, ((k : ℝ) + 1)⁻¹ • a k) atTop (𝓝 S)) :
-    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ • ∑ k ∈ Finset.range N, a k) atTop (𝓝 0) := by
-  let b : ℕ → E := fun n ↦ ∑ k ∈ Finset.range n, ((k : ℝ) + 1)⁻¹ • a k
-  have hab : ∀ N : ℕ, ∑ k ∈ Finset.range N, a k = (N : ℝ) • b N - ∑ k ∈ Finset.range N, b k := by
-    intro N
-    induction N with
-    | zero => simp [b]
-    | succ N ih =>
-      have hk : ((N : ℝ) + 1) ≠ 0 := by positivity
-      have hdiff : b (N + 1) - b N = ((N : ℝ) + 1)⁻¹ • a N := by
-        simp [b, Finset.sum_range_succ]
-      have haN : a N = ((N : ℝ) + 1) • (b (N + 1) - b N) := by
-        rw [hdiff, smul_smul, mul_inv_cancel₀ hk, one_smul]
-      rw [Finset.sum_range_succ, ih, haN, Finset.sum_range_succ, smul_sub]
-      push_cast
-      simp_rw [add_smul, one_smul]
-      abel
-  have hcesaro : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ • ∑ k ∈ Finset.range N, b k) atTop (𝓝 S) :=
-    ha.cesaro_smul
-  have hsub :
-      Tendsto (fun N : ℕ ↦ b N - (N : ℝ)⁻¹ • ∑ k ∈ Finset.range N, b k) atTop (𝓝 0) := by
-    simpa only [sub_self] using ha.sub hcesaro
-  refine hsub.congr' ?_
-  filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hN)
-  rw [hab N, smul_sub, smul_smul, inv_mul_cancel₀ hN0, one_smul]
-
-/-- Scalar real specialization of **Kronecker's Lemma**: if $\sum_{k < N} a_k / (k + 1) \to S$,
-then $N^{-1} \sum_{k < N} a_k \to 0$ as $N \to \infty$. -/
-theorem tendsto_inv_mul_sum_zero_of_tendsto_sum_div
-    {a : ℕ → ℝ} {S : ℝ}
-    (ha : Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, a k / ((k : ℝ) + 1)) atTop (𝓝 S)) :
-    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ k ∈ Finset.range N, a k) atTop (𝓝 0) := by
-  simpa only [smul_eq_mul, div_eq_inv_mul] using
-    tendsto_inv_smul_sum_zero_of_tendsto_sum_inv_smul (E := ℝ) (a := a) (S := S)
-      (by simpa only [smul_eq_mul, ← div_eq_inv_mul] using ha)
-
-end Kronecker
-
-/-! ### 2. Kolmogorov's Strong Law in `EuclideanSpace ℝ (Fin d)` -/
+/-! ### 1. Kolmogorov's Strong Law in `EuclideanSpace ℝ (Fin d)` -/
 
 section EuclideanStrongLaw
 
@@ -106,6 +60,28 @@ private lemma summable_const_div_nat_succ_sq (C : ℝ) :
     simpa only [Nat.cast_add, Nat.cast_one] using
       (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
   simpa only [div_eq_mul_inv, one_mul] using h1.mul_left C
+
+private lemma tendsto_inv_smul_of_tendsto_add_one_inv_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : ℕ → E}
+    (hs : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • s n) atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • s n) atTop (𝓝 0) := by
+  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / (n : ℝ)) atTop (𝓝 1) := by
+    have hinv : Tendsto (fun n : ℕ ↦ (1 : ℝ) + (n : ℝ)⁻¹) atTop (𝓝 1) := by
+      simpa using tendsto_const_nhds.add
+        (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ)))
+    refine hinv.congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    field_simp [hn0]
+  have hsmul : Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1) / (n : ℝ)) •
+      (((n : ℝ) + 1)⁻¹ • s n)) atTop (𝓝 ((1 : ℝ) • (0 : E))) :=
+    hratio.smul hs
+  rw [one_smul] at hsmul
+  refine hsmul.congr' ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
+  rw [smul_smul]
+  congr 1
+  field_simp [hn0, hn1]
 
 /-- **Kolmogorov's Strong Law of Large Numbers** for centered mutually independent random vectors
 in $\mathbb{R}^d$: if $(X_k)_{k \in \mathbb{N}}$ are mutually independent, mean-zero, and
@@ -118,23 +94,15 @@ theorem strong_law_ae_of_summable_variance_div_sq
     (hmean : ∀ k, ∫ ω, X k ω ∂μ = 0)
     (hsum : Summable fun k : ℕ ↦ (∫ ω, ‖X k ω‖ ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ k ∈ Finset.range n, X k ω) atTop (𝓝 0) := by
-  let Y : ℕ → Ω → EuclideanSpace ℝ (Fin d) := fun k ω ↦ ((k : ℝ) + 1)⁻¹ • X k ω
-  have hY_ind : iIndepFun Y μ :=
-    hind.comp (fun k (v : EuclideanSpace ℝ (Fin d)) ↦ ((k : ℝ) + 1)⁻¹ • v)
-      fun k ↦ (continuous_const_smul (((k : ℝ) + 1)⁻¹)).measurable
-  have hY_Lp : ∀ k, MemLp (Y k) 2 μ := fun k ↦ (hLp k).const_smul ((k : ℝ) + 1)⁻¹
-  have hY_mean : ∀ k, ∫ ω, Y k ω ∂μ = 0 := fun k ↦ by
-    simp only [Y, integral_smul, hmean k, smul_zero]
-  have hY_sq : ∀ k, ∫ ω, ‖Y k ω‖ ^ 2 ∂μ = (∫ ω, ‖X k ω‖ ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2 := by
-    intro k
-    have hk_nonneg : (0 : ℝ) ≤ ((k : ℝ) + 1)⁻¹ := by positivity
-    simp_rw [Y, norm_smul, Real.norm_of_nonneg hk_nonneg, mul_pow, inv_pow,
-      integral_const_mul, div_eq_inv_mul]
-  have hY_sum : Summable fun k ↦ ∫ ω, ‖Y k ω‖ ^ 2 ∂μ := by
-    simpa only [hY_sq] using hsum
-  filter_upwards [ae_exists_tendsto_sum_range_of_summable_norm_sq hY_ind hY_Lp hY_mean hY_sum]
-    with ω ⟨S, hS⟩
-  exact tendsto_inv_smul_sum_zero_of_tendsto_sum_inv_smul hS
+  let b : ℕ → ℝ := fun k ↦ (k : ℝ) + 1
+  have hb0 : 0 < b 0 := by norm_num [b]
+  have hb_mono : Monotone b := fun _ _ hjk ↦ add_le_add_left (Nat.cast_le.mpr hjk) 1
+  have hb_top : Tendsto b atTop atTop :=
+    tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
+  filter_upwards
+    [PaperLib.ProbabilityTheory.ae_tendsto_inv_smul_sum_range_zero_of_summable_norm_sq_div
+      hind hLp hmean hb0 hb_mono hb_top hsum] with ω hω
+  exact tendsto_inv_smul_of_tendsto_add_one_inv_smul hω
 
 /-- **Kolmogorov's Strong Law of Large Numbers** in $\mathbb{R}^d$ for not necessarily centered
 mutually independent square-integrable random vectors: if
@@ -179,7 +147,7 @@ theorem strong_law_ae_of_bdd_norm_sq
 
 end EuclideanStrongLaw
 
-/-! ### 3. Scalar Real Specializations -/
+/-! ### 2. Scalar Real Specializations -/
 
 section RealStrongLaw
 
@@ -194,27 +162,23 @@ theorem strong_law_ae_real_of_summable_variance_div_sq
     ∀ᵐ ω ∂μ, Tendsto
       (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, (X k ω - ∫ ω', X k ω' ∂μ))
       atTop (𝓝 0) := by
-  let e : ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1) := (OrthonormalBasis.singleton (Fin 1) ℝ).repr
-  let Z : ℕ → Ω → EuclideanSpace ℝ (Fin 1) := fun k ω ↦ e (X k ω - ∫ ω', X k ω' ∂μ)
-  have hZ_ind : iIndepFun Z μ :=
-    hind.comp (fun k (x : ℝ) ↦ e (x - ∫ ω', X k ω' ∂μ))
-      fun k ↦ e.continuous.measurable.comp (measurable_id.sub measurable_const)
-  have hZ_Lp : ∀ k, MemLp (Z k) 2 μ := fun k ↦
-    e.toContinuousLinearEquiv.toContinuousLinearMap.comp_memLp' ((hLp k).sub (memLp_const _))
-  have hZ_mean : ∀ k, ∫ ω, Z k ω ∂μ = 0 := fun k ↦ by
-    have hZ_eq : Z k = fun ω ↦ e.toLinearIsometry (X k ω - ∫ ω', X k ω' ∂μ) := rfl
-    rw [hZ_eq, e.toLinearIsometry.integral_comp_comm,
-      integral_sub ((hLp k).integrable one_le_two) (integrable_const _),
-      integral_const, probReal_univ, smul_eq_mul, one_mul, sub_self, map_zero]
-  have hZ_sq : ∀ k ω, ‖Z k ω‖ ^ 2 = (X k ω - ∫ ω', X k ω' ∂μ) ^ 2 := fun k ω ↦ by
-    simp only [Z, e.norm_map, Real.norm_eq_abs, sq_abs]
-  have hZ_sum : Summable fun k : ℕ ↦ (∫ ω, ‖Z k ω‖ ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2 :=
-    hsum.congr fun k ↦ by simp only [hZ_sq]
-  filter_upwards [strong_law_ae_of_summable_variance_div_sq hZ_ind hZ_Lp hZ_mean hZ_sum]
-    with ω hω
-  have hcont : ContinuousAt e.symm 0 := e.symm.continuous.continuousAt
-  simpa only [map_zero] using (hcont.tendsto.comp hω).congr fun n ↦ by
-    simp only [Function.comp_apply, map_smul, map_sum, e.symm_apply_apply, Z, smul_eq_mul]
+  let Y : ℕ → Ω → ℝ := fun k ω ↦ X k ω - ∫ ω', X k ω' ∂μ
+  have hY_ind : iIndepFun Y μ :=
+    hind.comp (fun k (x : ℝ) ↦ x - ∫ ω', X k ω' ∂μ) fun _ ↦ measurable_id.sub_const _
+  have hY_Lp : ∀ k, MemLp (Y k) 2 μ := fun k ↦ (hLp k).sub (memLp_const _)
+  have hY_mean : ∀ k, ∫ ω, Y k ω ∂μ = 0 := fun k ↦ by
+    dsimp only [Y]
+    rw [integral_sub ((hLp k).integrable one_le_two) (integrable_const _),
+      integral_const, probReal_univ, smul_eq_mul, one_mul, sub_self]
+  let b : ℕ → ℝ := fun k ↦ (k : ℝ) + 1
+  have hb0 : 0 < b 0 := by norm_num [b]
+  have hb_mono : Monotone b := fun _ _ hjk ↦ add_le_add_left (Nat.cast_le.mpr hjk) 1
+  have hb_top : Tendsto b atTop atTop :=
+    tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
+  filter_upwards
+    [PaperLib.ProbabilityTheory.ae_tendsto_inv_mul_sum_range_zero_of_summable_sq_div
+      hY_ind hY_Lp hY_mean hb0 hb_mono hb_top hsum] with ω hω
+  simpa only [smul_eq_mul] using tendsto_inv_smul_of_tendsto_add_one_inv_smul (E := ℝ) hω
 
 /-- Variance-notation form of `strong_law_ae_real_of_summable_variance_div_sq`. -/
 theorem strong_law_ae_real_of_summable_var_div_sq
@@ -267,68 +231,34 @@ theorem strong_law_ae_real_of_uniform_bdd
 
 end RealStrongLaw
 
-/-! ### 4. Non-Vacuity Witness and Sharpness Counterexample -/
+/-! ### 3. Non-Vacuity Witness and Sharpness Counterexample -/
 
 section WitnessAndSharpness
 
-private noncomputable def clampUnit (x : ℝ) : ℝ := max (-1 : ℝ) (min 1 x)
-
-private lemma measurable_clampUnit : Measurable clampUnit := by
-  unfold clampUnit
-  fun_prop
-
-private lemma abs_clampUnit_le_one (x : ℝ) : |clampUnit x| ≤ 1 :=
-  abs_le.mpr ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
-
-private lemma clampUnit_neg_one : clampUnit (-1) = -1 := by
-  simp [clampUnit]
-
-private lemma clampUnit_one : clampUnit 1 = 1 := by
-  simp [clampUnit]
-
-private lemma integral_clampUnit_rademacher :
-    ∫ x, clampUnit x ∂TauCeti.Probability.rademacherMeasure = 0 := by
-  rw [TauCeti.Probability.integral_rademacherMeasure, clampUnit_neg_one, clampUnit_one]
-  norm_num
-
-private lemma integral_clampUnit_sq_rademacher :
-    ∫ x, clampUnit x ^ 2 ∂TauCeti.Probability.rademacherMeasure = 1 := by
-  rw [TauCeti.Probability.integral_rademacherMeasure, clampUnit_neg_one, clampUnit_one]
-  norm_num
-
-private lemma integral_clampUnit_eval_infinitePi (k : ℕ) :
-    ∫ ω, clampUnit (ω k)
-      ∂(Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) = 0 := by
-  rw [← integral_map (measurable_pi_apply k).aemeasurable
-    measurable_clampUnit.aestronglyMeasurable,
-    Measure.infinitePi_map_eval, integral_clampUnit_rademacher]
-
-private lemma ae_eval_eq_one_or_neg_one_infinitePi :
-    ∀ᵐ ω ∂(Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)),
-      ∀ k : ℕ, ω k = 1 ∨ ω k = -1 := by
-  rw [ae_all_iff]
-  intro k
-  exact TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
-    (Measure.infinitePi_map_eval (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) k)
-
-/-- Non-vacuity witness on the infinite Rademacher product space
-`Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)`: there exists a centered,
-uniformly bounded, mutually independent sequence of real random variables satisfying every
-hypothesis and the conclusion of `strong_law_ae_real_of_uniform_bdd`. -/
-theorem exists_rademacher_strong_law_witness :
+-- Non-vacuity witness on the infinite Rademacher product space
+-- `Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)` for
+-- `strong_law_ae_real_of_uniform_bdd`.
+example :
     ∃ X : ℕ → (ℕ → ℝ) → ℝ,
       let μ := Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)
       iIndepFun X μ ∧ (∀ k, AEMeasurable (X k) μ) ∧ (∃ M : ℝ, ∀ k ω, |X k ω| ≤ M) ∧
         (∀ k, ∫ ω, X k ω ∂μ = 0) ∧
         (∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X k ω) atTop (𝓝 0)) := by
   let μ := Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)
-  let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ clampUnit (ω k)
-  have hind : iIndepFun X μ :=
-    iIndepFun_infinitePi (X := fun (_ : ℕ) (x : ℝ) ↦ clampUnit x) fun _ ↦ measurable_clampUnit
+  let c : ℝ → ℝ := fun x ↦ max (-1 : ℝ) (min 1 x)
+  have hc_meas : Measurable c := by unfold c; fun_prop
+  have hc_bdd : ∀ x, |c x| ≤ 1 := fun x ↦
+    abs_le.mpr ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ c (ω k)
+  have hind : iIndepFun X μ := iIndepFun_infinitePi (X := fun _ ↦ c) fun _ ↦ hc_meas
   have hmeas : ∀ k, AEMeasurable (X k) μ := fun k ↦
-    (measurable_clampUnit.comp (measurable_pi_apply k)).aemeasurable
-  have hbdd : ∃ M : ℝ, ∀ k ω, |X k ω| ≤ M := ⟨1, fun _ ω ↦ abs_clampUnit_le_one (ω _)⟩
-  have hmean : ∀ k, ∫ ω, X k ω ∂μ = 0 := integral_clampUnit_eval_infinitePi
+    (hc_meas.comp (measurable_pi_apply k)).aemeasurable
+  have hbdd : ∃ M : ℝ, ∀ k ω, |X k ω| ≤ M := ⟨1, fun _ ω ↦ hc_bdd (ω _)⟩
+  have hmean : ∀ k, ∫ ω, X k ω ∂μ = 0 := fun k ↦ by
+    dsimp only [X]
+    rw [← integral_map (measurable_pi_apply k).aemeasurable hc_meas.aestronglyMeasurable,
+      Measure.infinitePi_map_eval, TauCeti.Probability.integral_rademacherMeasure]
+    norm_num [c]
   have hslln := strong_law_ae_real_of_uniform_bdd hind hmeas hbdd
   refine ⟨X, hind, hmeas, hbdd, hmean, ?_⟩
   filter_upwards [hslln] with ω hω
@@ -340,19 +270,13 @@ Rademacher product measure
 theorem tendsto_inv_mul_sum_rademacher_infinitePi_ae :
     ∀ᵐ ω ∂(Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)),
       Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, ω k) atTop (𝓝 0) := by
-  let μ := Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)
-  let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ clampUnit (ω k)
-  have hind : iIndepFun X μ :=
-    iIndepFun_infinitePi (X := fun (_ : ℕ) (x : ℝ) ↦ clampUnit x) fun _ ↦ measurable_clampUnit
-  have hmeas : ∀ k, AEMeasurable (X k) μ := fun k ↦
-    (measurable_clampUnit.comp (measurable_pi_apply k)).aemeasurable
-  have hbdd : ∃ M : ℝ, ∀ k ω, |X k ω| ≤ M := ⟨1, fun _ ω ↦ abs_clampUnit_le_one (ω _)⟩
-  have hslln := strong_law_ae_real_of_uniform_bdd hind hmeas hbdd
-  filter_upwards [hslln, ae_eval_eq_one_or_neg_one_infinitePi] with ω hω hsign
-  have hcongr : ∀ k, X k ω - ∫ ω', X k ω' ∂μ = ω k := fun k ↦ by
-    rw [integral_clampUnit_eval_infinitePi, sub_zero]
-    rcases hsign k with h1 | h1 <;> simp [X, h1, clampUnit_one, clampUnit_neg_one]
-  simpa only [hcongr] using hω
+  let v : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 (fun _ ↦ (1 : ℝ))
+  filter_upwards [(ae_tendsto_rademacher_smul_div_atTop v).1] with ω hω
+  have hcoord :
+      Tendsto (fun N : ℕ ↦ ((N : ℝ) + 1)⁻¹ * ∑ k ∈ Finset.range N, ω k) atTop (𝓝 0) := by
+    have h := (PiLp.continuous_apply 2 (fun _ : Fin 1 ↦ ℝ) 0).continuousAt.tendsto.comp hω
+    simpa [v, Function.comp_def, smul_eq_mul] using h
+  simpa only [smul_eq_mul] using tendsto_inv_smul_of_tendsto_add_one_inv_smul (E := ℝ) hcoord
 
 /-- Sharpness witness for Kolmogorov's Strong Law: the scaled Rademacher process
 $X_k = (k + 1)\varepsilon_k$ on the infinite Rademacher product space is mutually independent,
@@ -372,82 +296,36 @@ theorem exists_indep_not_summable_variance_div_sq_not_tendsto_zero :
         (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, (X k ω - ∫ ω', X k ω' ∂μ))
         atTop (𝓝 0) := by
   let μ := Measure.infinitePi (fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)
-  let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ ((k : ℝ) + 1) * clampUnit (ω k)
-  have hind : iIndepFun X μ :=
-    iIndepFun_infinitePi (X := fun (k : ℕ) (x : ℝ) ↦ ((k : ℝ) + 1) * clampUnit x)
-      fun k ↦ measurable_const.mul measurable_clampUnit
-  have hLp : ∀ k, MemLp (X k) 2 μ := fun k ↦ by
-    refine MemLp.of_bound
-      ((measurable_const.mul measurable_clampUnit).comp
-        (measurable_pi_apply k)).aestronglyMeasurable
-      ((k : ℝ) + 1) (ae_of_all μ fun ω ↦ ?_)
-    have hk : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hk]
-    exact mul_le_of_le_one_right hk (abs_clampUnit_le_one (ω k))
-  have hmean : ∀ k, ∫ ω, X k ω ∂μ = 0 := fun k ↦ by
-    dsimp only [μ, X]
-    rw [integral_const_mul, integral_clampUnit_eval_infinitePi, mul_zero]
-  have hvar : ∀ k, (∫ ω, (X k ω - ∫ ω', X k ω' ∂μ) ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2 = 1 := by
-    intro k
-    have hk_ne : ((k : ℝ) + 1) ^ 2 ≠ 0 := by positivity
-    have hsq : ∫ ω, (clampUnit (ω k)) ^ 2 ∂μ = 1 := by
-      dsimp only [μ]
-      rw [← integral_map (φ := fun ω : ℕ → ℝ ↦ ω k) (f := fun x : ℝ ↦ clampUnit x ^ 2)
-        (measurable_pi_apply k).aemeasurable
-        (measurable_clampUnit.pow_const 2).aestronglyMeasurable,
-        Measure.infinitePi_map_eval, integral_clampUnit_sq_rademacher]
-    rw [hmean k]
-    simp only [sub_zero, X, mul_pow, integral_const_mul]
-    rw [hsq, mul_one, div_self hk_ne]
+  let Z : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ (k : ℝ) * ω k
+  let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ Z (k + 1) ω
+  obtain ⟨hindZ, hLpZ, hmeanZ, hvarZ, _, hdivZ⟩ :=
+    PaperLib.ProbabilityTheory.rademacher_mul_not_summable_var_div
+  have hind : iIndepFun X μ := hindZ.precomp (g := (· + 1)) (add_left_injective 1)
+  have hLp : ∀ k, MemLp (X k) 2 μ := fun k ↦ hLpZ (k + 1)
+  have hmean : ∀ k, ∫ ω, X k ω ∂μ = 0 := fun k ↦ hmeanZ (k + 1)
+  have hvar : ∀ k, (∫ ω, (X k ω - ∫ ω', X k ω' ∂μ) ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2 = 1 := fun k ↦ by
+    simpa only [X, Z, Nat.cast_add, Nat.cast_one] using hvarZ (k + 1) (Nat.le_add_left 1 k)
   have hnot_sum : ¬ Summable (fun k : ℕ ↦
       (∫ ω, (X k ω - ∫ ω', X k ω' ∂μ) ^ 2 ∂μ) / ((k : ℝ) + 1) ^ 2) := by
     simp_rw [hvar]
     intro hsum
-    have h0 : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 0) := hsum.tendsto_atTop_zero
-    exact one_ne_zero (tendsto_const_nhds_iff.mp h0)
+    exact one_ne_zero (tendsto_const_nhds_iff.mp hsum.tendsto_atTop_zero)
   have hnot_tendsto_ae : ∀ᵐ ω ∂μ, ¬ Tendsto
       (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, (X k ω - ∫ ω', X k ω' ∂μ))
       atTop (𝓝 0) := by
-    filter_upwards [ae_eval_eq_one_or_neg_one_infinitePi] with ω hsign hT
-    let A : ℕ → ℝ := fun n ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X k ω
-    have hA : Tendsto A atTop (𝓝 0) := by
-      simpa only [A, hmean, sub_zero] using hT
-    have hratio : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
-      have hinv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp
-          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      have h1 : Tendsto (fun n : ℕ ↦ 1 - ((n : ℝ) + 1)⁻¹) atTop (𝓝 (1 - 0)) :=
-        tendsto_const_nhds.sub hinv
-      rw [sub_zero] at h1
-      refine h1.congr fun n ↦ ?_
-      have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-      field_simp [hn1]
-      ring
-    have hdiff : Tendsto (fun n : ℕ ↦ A (n + 1) - ((n : ℝ) / ((n : ℝ) + 1)) * A n)
-        atTop (𝓝 0) := by
-      simpa only [mul_zero, sub_zero] using ((tendsto_add_atTop_iff_nat 1).mpr hA).sub
-        (hratio.mul hA)
-    have hev : Tendsto (fun n : ℕ ↦ ω n) atTop (𝓝 0) := by
-      refine hdiff.congr' ?_
-      filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)
-      have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-      have hclamp : clampUnit (ω n) = ω n := by
-        rcases hsign n with h1 | h1 <;> simp [h1, clampUnit_one, clampUnit_neg_one]
-      simp only [A, Finset.sum_range_succ, Nat.cast_add, Nat.cast_one]
-      have hdiv : ((n : ℝ) / ((n : ℝ) + 1)) * ((n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X k ω) =
-          ((n : ℝ) + 1)⁻¹ * ∑ k ∈ Finset.range n, X k ω := by
-        field_simp [hn0, hn1]
-      rw [mul_add, hdiv, add_sub_cancel_left]
-      simp only [X, hclamp]
-      field_simp [hn1]
-    have habs : Tendsto (fun n : ℕ ↦ |ω n|) atTop (𝓝 0) := by
-      simpa only [abs_zero] using hev.abs
-    have hconst : (fun n : ℕ ↦ |ω n|) = fun _ ↦ (1 : ℝ) := by
-      ext n
-      rcases hsign n with h1 | h1 <;> simp [h1]
-    rw [hconst] at habs
-    exact one_ne_zero (tendsto_const_nhds_iff.mp habs)
+    filter_upwards [hdivZ] with ω hω hT
+    refine hω 0 (hT.congr fun n ↦ ?_)
+    rw [PaperLib.ProbabilityTheory.cesaroMean_real_eq]
+    congr 1
+    have hIcc : ∑ l ∈ Finset.Icc 1 n, (l : ℝ) * ω l =
+        ∑ k ∈ Finset.range n, ((k + 1 : ℕ) : ℝ) * ω (k + 1) := by
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        rw [Finset.sum_Icc_succ_top (Nat.le_add_left 1 n), ih, Finset.sum_range_succ]
+    rw [hIcc]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    simp only [X, Z, hmean k, sub_zero]
   have hnot_ae : ¬ ∀ᵐ ω ∂μ, Tendsto
       (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, (X k ω - ∫ ω', X k ω' ∂μ))
       atTop (𝓝 0) := by

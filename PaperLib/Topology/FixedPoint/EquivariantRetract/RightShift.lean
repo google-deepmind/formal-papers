@@ -60,6 +60,8 @@ theory:
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics, Walter de Gruyter,
   Berlin, 1987, DOI `10.1515/9783110858372`.
 * N. Weaver, *Lipschitz Algebras*, World Scientific, Singapore, 1999, DOI `10.1142/4100`.
+* Pavel S. Gevorgyan, *Yu. M. Smirnov's General Equivariant Shape Theory*, arXiv:2307.06012
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,21 +540,22 @@ variable {G : Type v} {E : Type u} [_root_.TopologicalSpace G] [NormedAddCommGro
 
 instance instZero : Zero (RightShiftSpace G E) := ⟨⟨0⟩⟩
 
-instance instAdd : Add (RightShiftSpace G E) := ⟨fun φ ψ ↦ ⟨φ.1 + ψ.1⟩⟩
+instance instAdd : Add (RightShiftSpace G E) := ⟨fun φ ψ ↦ ⟨φ.toContinuousMap + ψ.toContinuousMap⟩⟩
 
-instance instNeg : Neg (RightShiftSpace G E) := ⟨fun φ ↦ ⟨-φ.1⟩⟩
+instance instNeg : Neg (RightShiftSpace G E) := ⟨fun φ ↦ ⟨-φ.toContinuousMap⟩⟩
 
-instance instSub : Sub (RightShiftSpace G E) := ⟨fun φ ψ ↦ ⟨φ.1 - ψ.1⟩⟩
+instance instSub : Sub (RightShiftSpace G E) := ⟨fun φ ψ ↦ ⟨φ.toContinuousMap - ψ.toContinuousMap⟩⟩
 
-@[simp, grind =] theorem toContinuousMap_zero : (0 : RightShiftSpace G E).1 = 0 := rfl
+@[simp, grind =] theorem toContinuousMap_zero : (0 : RightShiftSpace G E).toContinuousMap = 0 := rfl
 
 @[simp, grind =] theorem toContinuousMap_add (φ ψ : RightShiftSpace G E) :
-    (φ + ψ).1 = φ.1 + ψ.1 := rfl
+    (φ + ψ).toContinuousMap = φ.toContinuousMap + ψ.toContinuousMap := rfl
 
-@[simp, grind =] theorem toContinuousMap_neg (φ : RightShiftSpace G E) : (-φ).1 = -φ.1 := rfl
+@[simp, grind =] theorem toContinuousMap_neg (φ : RightShiftSpace G E) : (-φ).toContinuousMap =
+    -φ.toContinuousMap := rfl
 
 @[simp, grind =] theorem toContinuousMap_sub (φ ψ : RightShiftSpace G E) :
-    (φ - ψ).1 = φ.1 - ψ.1 := rfl
+    (φ - ψ).toContinuousMap = φ.toContinuousMap - ψ.toContinuousMap := rfl
 
 instance instAddCommGroup : AddCommGroup (RightShiftSpace G E) where
   nsmul := nsmulRec
@@ -566,10 +569,10 @@ instance instAddCommGroup : AddCommGroup (RightShiftSpace G E) where
 
 variable [NormedSpace ℝ E]
 
-instance instSMulReal : SMul ℝ (RightShiftSpace G E) := ⟨fun c φ ↦ ⟨c • φ.1⟩⟩
+instance instSMulReal : SMul ℝ (RightShiftSpace G E) := ⟨fun c φ ↦ ⟨c • φ.toContinuousMap⟩⟩
 
 @[simp, grind =] theorem toContinuousMap_smul (c : ℝ) (φ : RightShiftSpace G E) :
-    (c • φ).1 = c • φ.1 := rfl
+    (c • φ).toContinuousMap = c • φ.toContinuousMap := rfl
 
 instance instModule : Module ℝ (RightShiftSpace G E) where
   one_smul a := by ext g; exact one_smul ℝ (a g)

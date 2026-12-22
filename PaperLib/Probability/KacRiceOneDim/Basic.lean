@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -39,6 +40,11 @@ compact intervals:
   `eventually_dyadicSignChanges_eq_ncard`, `exists_dyadicSignChanges_eq_ncard_linear_witness`,
   `not_dyadicSignChanges_eq_ncard_sq_witness`,
   `not_dyadicSignChanges_le_ncard_infinite_zeros_witness`
+
+## References
+
+* Louis Gass, *Variance of the number of zeros of dependent Gaussian trigonometric polynomials*,
+  arXiv:2103.08002 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +209,7 @@ private lemma memLp_four_and_tendsto_L2_slope (hY : IsGaussianProcess Y P)
       Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _),
       show (4 : ℕ) = 2 * 2 from rfl, pow_mul, sq_abs, ← pow_mul]
   have hW_memLp4 : MemLp W 4 P := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
       hW_meas.aestronglyMeasurable, heq_enorm]
     exact lt_of_le_of_lt hW_lint4 ENNReal.ofReal_lt_top
   refine ⟨hW_memLp4, ?_⟩
@@ -673,8 +679,7 @@ theorem hasLaw_multivariateGaussian_of_hasGaussianLaw {ι : Type*} [Fintype ι] 
   · ext x y
     rw [TauCeti.covarianceBilin_eq_covMatrix (P.map X) IsGaussian.memLp_two_id x y,
       covarianceBilin_multivariateGaussian hS]
-    simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
-      dotProduct_comm]
+    simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, dotProduct_comm]
 
 private lemma multivariateGaussianPDFReal_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) (x : EuclideanSpace ℝ ι) :
@@ -1072,15 +1077,16 @@ theorem dyadicSignChanges_le_encard {a b : ℝ} (hab : a < b) (p : ℕ) {f : ℝ
       linarith [(hz_mem k₁ hk₁).2, (hz_mem k₂ hk₂).1, heq]
     · have hle := (dyadicGridPoint_strictMono hab p).monotone h21
       linarith [(hz_mem k₂ hk₂).2, (hz_mem k₁ hk₁).1, heq]
-  calc (S.card : ℕ∞) = (S.attach.image fun k ↦ z k.1 k.2).card := by
+  calc (S.card : ℕ∞) = (S.attach.image fun k ↦ z k.val k.property).card := by
         rw [Finset.card_image_of_injective _ (fun a b hab ↦
-          Subtype.ext (hinj a.1 a.2 b.1 b.2 hab)), Finset.card_attach]
-    _ = ((S.attach.image fun k ↦ z k.1 k.2 : Finset ℝ) : Set ℝ).encard := by
+          Subtype.ext (hinj a.val a.property b.val b.property hab)), Finset.card_attach]
+    _ = ((S.attach.image fun k ↦ z k.val k.property : Finset ℝ) : Set ℝ).encard := by
         rw [Set.encard_coe_eq_coe_finsetCard]
     _ ≤ {t ∈ Set.Icc a b | f t = 0}.encard := by
         refine Set.encard_le_encard fun x hx ↦ ?_
         rcases Finset.mem_image.1 hx with ⟨k, _, rfl⟩
-        exact ⟨hsub_icc k.1 k.2 (Set.Ioo_subset_Icc_self (hz_mem k.1 k.2)), hz_zero k.1 k.2⟩
+        exact ⟨hsub_icc k.val k.property (Set.Ioo_subset_Icc_self (hz_mem k.val k.property)),
+          hz_zero k.val k.property⟩
 
 /-- When the zero set on `[a, b]` is finite, `dyadicSignChanges` is bounded above by `Set.ncard`
 of the zero set. -/
@@ -1099,14 +1105,14 @@ theorem finite_zeroSet_of_no_double_zero {a b : ℝ} {f : ℝ → ℝ}
   by_contra hinf
   have hinf' : Set.Infinite {t ∈ Set.Icc a b | f t = 0} := hinf
   let u : ℕ ↪ {t ∈ Set.Icc a b | f t = 0} := hinf'.natEmbedding
-  obtain ⟨t₀, ht₀_mem, φ, hφ_mono, hφ_lim⟩ := isCompact_Icc.tendsto_subseq fun n ↦ (u n).2.1
-  let v : ℕ → ℝ := fun n ↦ (u (φ n)).1
+  obtain ⟨t₀, ht₀_mem, φ, hφ_mono, hφ_lim⟩ := isCompact_Icc.tendsto_subseq fun n ↦ (u n).property.1
+  let v : ℕ → ℝ := fun n ↦ (u (φ n)).val
   have hv_inj : Function.Injective v :=
     Subtype.val_injective.comp (u.injective.comp hφ_mono.injective)
   have hf_zero : f t₀ = 0 := tendsto_nhds_unique
     ((hf_cont t₀ ht₀_mem).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      hφ_lim (Eventually.of_forall fun n ↦ (u (φ n)).2.1)))
-    (tendsto_const_nhds.congr fun n ↦ ((u (φ n)).2.2).symm)
+      hφ_lim (Eventually.of_forall fun n ↦ (u (φ n)).property.1)))
+    (tendsto_const_nhds.congr fun n ↦ ((u (φ n)).property.2).symm)
   have hderiv_ne : deriv f t₀ ≠ 0 := hf_ndz t₀ ht₀_mem hf_zero
   have hdiff_t₀ : DifferentiableAt ℝ f t₀ := by
     by_contra hnot; exact hderiv_ne (deriv_zero_of_not_differentiableAt hnot)
@@ -1118,7 +1124,7 @@ theorem finite_zeroSet_of_no_double_zero {a b : ℝ} {f : ℝ → ℝ}
     · exact Eventually.of_forall fun n h ↦ hnone ⟨n, h⟩
   have hslope_zero : Tendsto (fun n ↦ (f (v n) - f t₀) / (v n - t₀)) atTop (𝓝 0) :=
     tendsto_const_nhds.congr' (Eventually.of_forall fun n ↦ by
-      simp [v, (u (φ n)).2.2, hf_zero])
+      simp [v, (u (φ n)).property.2, hf_zero])
   exact hderiv_ne (tendsto_nhds_unique (hslope.comp
     (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hφ_lim hv_ne)) hslope_zero)
 
@@ -1141,7 +1147,7 @@ theorem eventually_dyadicSignChanges_eq_ncard {a b : ℝ} (hab : a < b) {f : ℝ
     have hle := dyadicSignChanges_le_ncard hab p hf_cont hfin
     rw [hZ_ncard, hZ_empty, Finset.card_empty] at hle
     rw [hZ_empty, Finset.card_empty]; exact Nat.eq_zero_of_le_zero hle
-  have hZ_ne : Z.Nonempty := Finset.nonempty_iff_ne_empty.2 hZ_empty
+  have hZ_ne : Z.Nonempty := Finset.ne_empty_iff_nonempty.1 hZ_empty
   have hδz : ∀ z ∈ Z, ∃ δ > 0, ∀ u v, z - δ < u → u < z → z < v → v < z + δ → f u * f v < 0 := by
     intro z hz
     have hd_ne := hf_ndz z (hfin.mem_toFinset.1 hz).1 (hfin.mem_toFinset.1 hz).2
@@ -1167,10 +1173,10 @@ theorem eventually_dyadicSignChanges_eq_ncard {a b : ℝ} (hab : a < b) {f : ℝ
     have hmul := mul_neg_of_pos_of_neg hquot huv_neg
     rwa [div_mul_cancel₀ _ huv_neg.ne] at hmul
   choose δ hδ_pos hδ_prop using fun z (hz : z ∈ Z) ↦ hδz z hz
-  let δ_min : ℝ := (Z.attach.image fun z ↦ δ z.1 z.2).min' (by simpa using hZ_ne)
+  let δ_min : ℝ := (Z.attach.image fun z ↦ δ z.val z.property).min' (by simpa using hZ_ne)
   have hδ_min_pos : 0 < δ_min := by
     rw [Finset.lt_min'_iff]; rintro x hx; rcases Finset.mem_image.1 hx with ⟨z, _, rfl⟩
-    exact hδ_pos z.1 z.2
+    exact hδ_pos z.val z.property
   let sep_set : Finset ℝ := insert (b - a) (Z.offDiag.image fun p ↦ |p.1 - p.2|)
   let δ_sep : ℝ := sep_set.min' (Finset.insert_nonempty _ _)
   have hδ_sep_pos : 0 < δ_sep := by
@@ -1200,7 +1206,7 @@ theorem eventually_dyadicSignChanges_eq_ncard {a b : ℝ} (hab : a < b) {f : ℝ
   have ha0 : f a ≠ 0 := by simpa using hf_grid 0 0 (by simp)
   have hb0 : f b ≠ 0 := dyadicGridPoint_pow_two a b 0 ▸ hf_grid 0 (2 ^ 0) le_rfl
   have hloc : ∀ z : Z, ∃ k ∈ S,
-      z.1 ∈ Set.Ioo (dyadicGridPoint a b p k) (dyadicGridPoint a b p (k + 1)) := fun ⟨z, hz⟩ ↦ by
+      z.val ∈ Set.Ioo (dyadicGridPoint a b p k) (dyadicGridPoint a b p (k + 1)) := fun ⟨z, hz⟩ ↦ by
     have hza : a < z := lt_of_le_of_ne (hfin.mem_toFinset.1 hz).1.1 fun h ↦
       ha0 (h ▸ (hfin.mem_toFinset.1 hz).2)
     have hzb : z < b := lt_of_le_of_ne (hfin.mem_toFinset.1 hz).1.2 fun h ↦
@@ -1223,7 +1229,7 @@ theorem eventually_dyadicSignChanges_eq_ncard {a b : ℝ} (hab : a < b) {f : ℝ
     have hsub_len : dyadicGridPoint a b p (k + 1) - dyadicGridPoint a b p k < δ z hz := by
       rw [dyadicGridPoint_sub]
       exact hp_step.trans_le ((min_le_left _ _).trans (Finset.min'_le
-        (Z.attach.image fun w ↦ δ w.1 w.2) (δ z hz)
+        (Z.attach.image fun w ↦ δ w.val w.property) (δ z hz)
         (Finset.mem_image.2 ⟨⟨z, hz⟩, Finset.mem_attach Z ⟨z, hz⟩, rfl⟩)))
     exact ⟨k, Finset.mem_filter.2 ⟨Finset.mem_range.2 hk_range,
       hδ_prop z hz _ _ (by linarith) hk_lt hk_succ_gt (by linarith)⟩, hk_lt, hk_succ_gt⟩
@@ -1231,17 +1237,17 @@ theorem eventually_dyadicSignChanges_eq_ncard {a b : ℝ} (hab : a < b) {f : ℝ
   have hge : Z.card ≤ S.card := by
     have hinj : Function.Injective idx := fun z₁ z₂ heq ↦ by
       by_contra hne
-      have hpair : (z₁.1, z₂.1) ∈ Z.offDiag :=
-        Finset.mem_offDiag.2 ⟨z₁.2, z₂.2, fun h ↦ hne (Subtype.ext h)⟩
-      have hdist_ge : δ₀ ≤ |z₁.1 - z₂.1| := (min_le_right _ _).trans
+      have hpair : (z₁.val, z₂.val) ∈ Z.offDiag :=
+        Finset.mem_offDiag.2 ⟨z₁.property, z₂.property, fun h ↦ hne (Subtype.ext h)⟩
+      have hdist_ge : δ₀ ≤ |z₁.val - z₂.val| := (min_le_right _ _).trans
         (Finset.min'_le _ _ (Finset.mem_insert_of_mem
-          (Finset.mem_image.2 ⟨(z₁.1, z₂.1), hpair, rfl⟩)))
+          (Finset.mem_image.2 ⟨(z₁.val, z₂.val), hpair, rfl⟩)))
       have h1 := hidx_ioo z₁
       have h2 := hidx_ioo z₂
       rw [← heq] at h2
       have hlen : dyadicGridPoint a b p (idx z₁ + 1) - dyadicGridPoint a b p (idx z₁) < δ₀ := by
         rw [dyadicGridPoint_sub]; exact hp_step
-      have hdist_lt : |z₁.1 - z₂.1| < δ₀ := by
+      have hdist_lt : |z₁.val - z₂.val| < δ₀ := by
         rw [abs_sub_lt_iff]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
       linarith
     calc Z.card = (Z.attach.image idx).card := by
@@ -1384,7 +1390,7 @@ theorem exists_isGaussianProcess_no_double_zero_witness :
   have hgp : IsGaussianProcess Y P := by
     refine ⟨fun I ↦ ?_⟩
     let L0 : (ℝ × ℝ) →ₗ[ℝ] (I → ℝ) :=
-      { toFun ω t := ω.1 * Real.cos t.1 + ω.2 * Real.sin t.1
+      { toFun ω t := ω.1 * Real.cos t.val + ω.2 * Real.sin t.val
         map_add' _ _ := by ext t; simp; ring
         map_smul' _ _ := by ext t; simp; ring }
     rw [show (fun ω ↦ I.restrict (Y · ω)) = L0.toContinuousLinearMap ∘ id by ext ω t; simp [L0, Y]]

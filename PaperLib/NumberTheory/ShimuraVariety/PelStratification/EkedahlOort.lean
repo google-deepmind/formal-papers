@@ -235,10 +235,10 @@ between left minimal coset representatives `{}^J W` and minimal left-coset repre
 @[expose]
 def leftMinimalCosetRepEquiv (J : Set B) :
     {w : W // IsLeftMinimalCosetRep cs J w} ≃ {u : W // cs.IsMinimalCosetRep J u} where
-  toFun w := ⟨w.1⁻¹, (isLeftMinimalCosetRep_iff_inv_isMinimalCosetRep cs).mp w.2⟩
-  invFun u := ⟨u.1⁻¹, (isMinimalCosetRep_iff_inv_isLeftMinimalCosetRep cs).mp u.2⟩
-  left_inv w := Subtype.ext (inv_inv w.1)
-  right_inv u := Subtype.ext (inv_inv u.1)
+  toFun w := ⟨w.val⁻¹, (isLeftMinimalCosetRep_iff_inv_isMinimalCosetRep cs).mp w.property⟩
+  invFun u := ⟨u.val⁻¹, (isMinimalCosetRep_iff_inv_isLeftMinimalCosetRep cs).mp u.property⟩
+  left_inv w := Subtype.ext (inv_inv w.val)
+  right_inv u := Subtype.ext (inv_inv u.val)
 
 /-- Coercing the forward image under `leftMinimalCosetRepEquiv` to `W` returns `w⁻¹`. -/
 @[simp, grind =]
@@ -256,7 +256,7 @@ theorem leftMinimalCosetRepEquiv_symm_apply_coe (J : Set B)
 theorem length_leftMinimalCosetRepEquiv (J : Set B)
     (w : {w : W // IsLeftMinimalCosetRep cs J w}) :
     cs.length (leftMinimalCosetRepEquiv cs J w : W) = cs.length (w : W) :=
-  cs.length_inv w.1
+  cs.length_inv w.val
 
 /-- Group inversion `^J W ≃ W^J` is an order isomorphism for the strong Bruhat order. -/
 theorem bruhatLE_leftMinimalCosetRepEquiv_iff (J : Set B)
@@ -273,14 +273,14 @@ right cosets of `cs.parabolic J`, with explicit section induced by `leftMinimalC
 noncomputable def leftMinimalCosetRepEquivQuotient (J : Set B) :
     {w : W // IsLeftMinimalCosetRep cs J w} ≃
       Quotient (QuotientGroup.rightRel (cs.parabolic J)) where
-  toFun w := Quotient.mk'' w.1
+  toFun w := Quotient.mk'' w.val
   invFun := Quotient.lift
     (fun w ↦ ⟨leftMinimalCosetRep cs J w, isLeftMinimalCosetRep_leftMinimalCosetRep cs J w⟩)
     (fun _ _ hab ↦ Subtype.ext <|
       (leftMinimalCosetRep_eq_leftMinimalCosetRep_iff cs).mpr
         ((QuotientGroup.rightRel_apply).mp hab))
-  left_inv w := Subtype.ext w.2.leftMinimalCosetRep_eq
-  right_inv q := Quotient.inductionOn' q fun w ↦ Quotient.sound' <|
+  left_inv w := Subtype.ext w.property.leftMinimalCosetRep_eq
+  right_inv q := Quotient.inductionOn q fun w ↦ Quotient.sound' <|
     (QuotientGroup.rightRel_apply).mpr (mul_inv_leftMinimalCosetRep_mem cs J w)
 
 /-- Forward application of `leftMinimalCosetRepEquivQuotient` sends `w` to its right coset. -/
@@ -578,16 +578,16 @@ elementary sequences and `{0, 1}^g` (`Fin g → Bool`). -/
 @[expose]
 def elementarySeqEquivBool (g : ℕ) :
     {φ : Fin (g + 1) → ℕ // IsElementarySeq φ} ≃ (Fin g → Bool) where
-  toFun φ := stepIndicator φ.1
+  toFun φ := stepIndicator φ.val
   invFun δ := ⟨elementarySeqOfBool δ, isElementarySeq_elementarySeqOfBool δ⟩
-  left_inv φ := Subtype.ext φ.2.elementarySeqOfBool_stepIndicator
+  left_inv φ := Subtype.ext φ.property.elementarySeqOfBool_stepIndicator
   right_inv δ := stepIndicator_elementarySeqOfBool δ
 
 /-- Forward application of `PaperLib.EkedahlOort.elementarySeqEquivBool`. -/
 @[simp, grind =]
 theorem elementarySeqEquivBool_apply {g : ℕ}
     (φ : {φ : Fin (g + 1) → ℕ // IsElementarySeq φ}) :
-    elementarySeqEquivBool g φ = stepIndicator φ.1 := rfl
+    elementarySeqEquivBool g φ = stepIndicator φ.val := rfl
 
 /-- Coercing the inverse image under `PaperLib.EkedahlOort.elementarySeqEquivBool` gives
 `elementarySeqOfBool δ`. -/

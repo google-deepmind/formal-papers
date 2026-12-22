@@ -46,6 +46,11 @@ coupled degenerate systems.
   `Dynamics.schur_complement_const_of_det_zero`,
   `Dynamics.hasDerivAt_partialLegendre_eq_zero_of_det_zero`,
   `Dynamics.degenerateCoupledLagrangian`.
+
+## References
+
+* Eleonora Svanberg, *Theories with higher-order time derivatives and the Ostrogradsky ghost*,
+  arXiv:2211.14319 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,8 +142,7 @@ theorem fderiv_apply_eq_sum_coordPartials {F : (Fin m → ℝ) × (Fin m → ℝ
         ∑ i : Fin m, coordVelPartial i F z * v.2 i := by
   have hv : v = (∑ i : Fin m, v.1 i • (Pi.single i (1 : ℝ), (0 : Fin m → ℝ))) +
       (∑ i : Fin m, v.2 i • ((0 : Fin m → ℝ), Pi.single i (1 : ℝ))) := by
-    ext j <;> [change v.1 j = _; change v.2 j = _] <;>
-      simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+    ext j <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
   conv_lhs => rw [hv]
   rw [map_add, map_sum, map_sum]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ ↦ ?_) (Finset.sum_congr rfl fun i _ ↦ ?_)

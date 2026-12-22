@@ -100,6 +100,11 @@ quadratic Euclidean Wasserstein space $W_2(\mathbb{R}^d)$:
   `MeasureTheory.ae_sum_smul_brenierMap_eq_id_of_isWassersteinBarycenter`.
 - `MeasureTheory.exists_isBarycentricCodingRegular_ball`,
   `MeasureTheory.exists_isBarycentricCodingRegular_univ_gaussian`.
+
+## References
+
+* Marshall Mueller, Shuchin Aeron, James M. Murphy, Abiy Tasissa, *Geometric Sparse Coding in
+  Wasserstein Space*, arXiv:2210.12135 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

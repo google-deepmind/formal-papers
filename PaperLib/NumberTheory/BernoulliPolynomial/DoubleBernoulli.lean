@@ -1,9 +1,11 @@
 module
 
 public import Mathlib.NumberTheory.Bernoulli
+public import PaperLib.NumberTheory.Bernoulli.Norlund
+public import PaperLib.NumberTheory.BernoulliPolynomial.BernoulliBarnes
 public import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 
-import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Taylor
 
 /-!
@@ -14,10 +16,13 @@ Bernoulli polynomials $B_n^{(2)}(\gamma \mid \alpha, \beta)$ and their smooth ex
 generating kernel $\Phi(t; \gamma \mid \alpha, \beta)$ on $\mathbb{R}$, under standard Lean axioms,
 providing the analytic foundations for the meromorphic continuation of the two-dimensional Barnes
 zeta function:
-* `Real.doubleBernoulli` defines the generalized two-period Bernoulli polynomials
+* `Real.doubleBernoulli` realizes the generalized two-period Bernoulli polynomials
   $B_n^{(2)}(\gamma \mid \alpha, \beta)$ for all $n \in \mathbb{N}$ and
-  $\gamma, \alpha, \beta \in \mathbb{R}$ as the double binomial convolution against classical
-  Bernoulli numbers $B_j$ (with $B_1 = -1 / 2$);
+  $\gamma, \alpha, \beta \in \mathbb{R}$ as the two-parameter specialization
+  `(PaperLib.Polynomial.weightedNorlundBernoulli n ![α, β]).eval γ` (and hence the $\alpha\beta$
+  multiple of `Polynomial.bernoulliBarnes` when $\alpha, \beta \ne 0$), with
+  `Real.doubleBernoulli_def` recovering the double binomial convolution against classical Bernoulli
+  numbers $B_j$ (with $B_1 = -1 / 2$);
 * `Real.barnesGeneratingKernel` defines the smooth generating kernel
   $\Phi(t; \gamma \mid \alpha, \beta)$ globally on $\mathbb{R}$ via `dslope Real.exp 0` for
   $\alpha > 0$ and $\beta > 0$ (guarded to `0` otherwise), taking the removable-singularity value
@@ -31,14 +36,16 @@ zeta function:
   remainder bounds on $[0, 1]$, and large-argument exponential bounds on $[1, \infty)$;
 * global polynomial identities for $B_n^{(2)}(\gamma \mid \alpha, \beta)$ on $\mathbb{R}^3$
   (period symmetry, scaling homogeneity, Appell derivative in $\gamma$, complement reflection
-  symmetry via real-analytic continuation from $(0, \infty)^2$, odd-index complement cancellation,
-  and midpoint vanishing), explicit closed forms for $n = 0, 1, 2, 3$, and an even-index
-  non-cancellation sharpness witness.
+  symmetry via `PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_sub`, odd-index complement
+  cancellation, and midpoint vanishing), explicit closed forms for $n = 0, 1, 2, 3$, and an
+  even-index non-cancellation sharpness witness.
 
 ## Main declarations
 
-* `Real.doubleBernoulli`, `Real.doubleBernoulli_def`: generalized two-period Bernoulli polynomials
-  $B_n^{(2)}(\gamma \mid \alpha, \beta)$.
+* `Real.doubleBernoulli`, `Real.doubleBernoulli_eq_eval_weightedNorlundBernoulli`,
+  `Real.doubleBernoulli_eq_mul_eval_bernoulliBarnes`, `Real.doubleBernoulli_def`: generalized
+  two-period Bernoulli polynomials $B_n^{(2)}(\gamma \mid \alpha, \beta)$ and canonical bridges to
+  `PaperLib.Polynomial.weightedNorlundBernoulli` and `Polynomial.bernoulliBarnes`.
 * `Real.barnesGeneratingKernel`, `Real.barnesGeneratingKernel_def`,
   `Real.barnesGeneratingKernel_of_pos`, `Real.barnesGeneratingKernel_of_not_pos`,
   `Real.barnesGeneratingKernel_zero`, `Real.barnesGeneratingKernel_of_ne_zero`,
@@ -60,6 +67,11 @@ zeta function:
 * `Real.doubleBernoulli_zero`, `Real.doubleBernoulli_one`, `Real.doubleBernoulli_two`,
   `Real.doubleBernoulli_three`, `Real.doubleBernoulli_two_add_complement_ne_zero`: explicit
   low-degree closed forms ($n = 0, 1, 2, 3$) and even-index sharpness witness.
+
+## References
+
+* J. S. Dowker, *Casimir energy for elliptic fixed points*, arXiv:2311.12708 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,20 +85,68 @@ namespace Real
 
 /-- The generalized two-period (double) Bernoulli polynomial $B_n^{(2)}(\gamma \mid \alpha, \beta)$
 of degree $n \in \mathbb{N}$ for real shift $\gamma$ and periods $\alpha, \beta \in \mathbb{R}$,
-defined via the classical Bernoulli numbers `bernoulli` (with `bernoulli 1 = -1/2`). -/
+realized as the two-parameter specialization of `PaperLib.Polynomial.weightedNorlundBernoulli`. -/
 noncomputable def doubleBernoulli (n : ℕ) (γ α β : ℝ) : ℝ :=
-  ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * γ ^ (n - i) *
-    ∑ j ∈ Finset.range (i + 1),
-      (i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) * α ^ j * β ^ (i - j)
+  (PaperLib.Polynomial.weightedNorlundBernoulli n ![α, β]).eval γ
 
-/-- Definitional unfolding of `Real.doubleBernoulli`. -/
+/-- Canonical bridge to `PaperLib.Polynomial.weightedNorlundBernoulli`:
+`Real.doubleBernoulli n γ α β = (PaperLib.Polynomial.weightedNorlundBernoulli n ![α, β]).eval γ`.
+-/
+theorem doubleBernoulli_eq_eval_weightedNorlundBernoulli (n : ℕ) (γ α β : ℝ) :
+    doubleBernoulli n γ α β =
+      (PaperLib.Polynomial.weightedNorlundBernoulli n ![α, β]).eval γ := by
+  rfl
+
+/-- Bridge to `Polynomial.bernoulliBarnes` for nonzero periods $\alpha, \beta \ne 0$:
+`Real.doubleBernoulli n γ α β` equals
+`α * β * (Polynomial.bernoulliBarnes ![Units.mk0 α hα, Units.mk0 β hβ] n).eval γ`. -/
+theorem doubleBernoulli_eq_mul_eval_bernoulliBarnes (n : ℕ) (γ : ℝ) {α β : ℝ}
+    (hα : α ≠ 0) (hβ : β ≠ 0) :
+    doubleBernoulli n γ α β =
+      α * β * (Polynomial.bernoulliBarnes ![Units.mk0 α hα, Units.mk0 β hβ] n).eval γ := by
+  let u : Fin 2 → ℝˣ := ![Units.mk0 α hα, Units.mk0 β hβ]
+  have hu : (fun i : Fin 2 ↦ (u i : ℝ)) = ![α, β] := by
+    ext i; fin_cases i <;> rfl
+  have hprod : α * β * (∏ i : Fin 2, (↑(u i)⁻¹ : ℝ)) = 1 := by
+    simp only [u, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Units.val_inv_eq_inv_val, Units.val_mk0]
+    field_simp [hα, hβ]
+  rw [Polynomial.bernoulliBarnes_eq_C_mul_weightedNorlundBernoulli, Polynomial.eval_mul,
+    Polynomial.eval_C, hu, ← mul_assoc, hprod, one_mul,
+    doubleBernoulli_eq_eval_weightedNorlundBernoulli]
+
+/-- Definitional unfolding of `Real.doubleBernoulli` as a double binomial convolution against
+classical Bernoulli numbers `bernoulli` (with `bernoulli 1 = -1/2`). -/
 theorem doubleBernoulli_def (n : ℕ) (γ α β : ℝ) :
     doubleBernoulli n γ α β =
       ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * γ ^ (n - i) *
         ∑ j ∈ Finset.range (i + 1),
           (i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) *
             α ^ j * β ^ (i - j) := by
-  rfl
+  let e : Fin 1 ⊕ Fin 1 ≃ Fin 2 :=
+    { toFun := Sum.elim (fun _ ↦ 0) (fun _ ↦ 1)
+      invFun := fun i ↦ if i = 0 then Sum.inl 0 else Sum.inr 0
+      left_inv := fun x ↦ by rcases x with i | i <;> simp [Subsingleton.elim i 0]
+      right_inv := fun i ↦ by fin_cases i <;> rfl }
+  have hcomp : ![α, β] ∘ e = Sum.elim (fun _ : Fin 1 ↦ α) (fun _ : Fin 1 ↦ β) := by
+    ext x; rcases x with i | i <;> rfl
+  have h1 : ∀ (k : ℕ) (c : ℝ),
+      (PaperLib.Polynomial.weightedNorlundBernoulli k (fun _ : Fin 1 ↦ c)).eval 0 =
+        c ^ k * (bernoulli k : ℝ) := fun k c ↦ by
+    have hmul := PaperLib.Polynomial.eval_weightedNorlundBernoulli_finOne_mul k c (0 : ℝ)
+    rw [mul_zero] at hmul
+    rw [hmul, ← map_zero (algebraMap ℚ ℝ), Polynomial.aeval_algebraMap_apply_eq_algebraMap_eval,
+      Polynomial.bernoulli_eval_zero, eq_ratCast]
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    PaperLib.Polynomial.eval_weightedNorlundBernoulli_eq_sum_eval_zero]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← PaperLib.Polynomial.weightedNorlundBernoulli_comp_equiv e i ![α, β], hcomp,
+    PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_elim, mul_assoc,
+    mul_comm _ (γ ^ (n - i)), ← mul_assoc]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [h1 j α, h1 (i - j) β]
+  ring
 
 /-! ### Smooth Barnes exponential generating kernel -/
 
@@ -493,88 +553,34 @@ theorem barnesGeneratingKernel_le_of_one_le (γ : ℝ) {α β : ℝ} (hα : 0 < 
 `γ α β : ℝ`. -/
 theorem doubleBernoulli_swap (n : ℕ) (γ α β : ℝ) :
     doubleBernoulli n γ β α = doubleBernoulli n γ α β := by
-  simp only [doubleBernoulli_def]
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg ((n.choose i : ℝ) * γ ^ (n - i) * ·) ?_
-  have href := Finset.sum_range_reflect
-    (fun j ↦ (i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) *
-      β ^ j * α ^ (i - j)) (i + 1)
-  simp only [Nat.add_sub_cancel] at href
-  rw [← href]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [Finset.mem_range_succ_iff] at hj
-  rw [Nat.sub_sub_self hj, Nat.choose_symm hj]
-  ring
+  let e : Fin 2 ≃ Fin 2 := Equiv.swap 0 1
+  have hcomp : ![α, β] ∘ e = ![β, α] := by
+    ext i; fin_cases i <;> rfl
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    doubleBernoulli_eq_eval_weightedNorlundBernoulli, ← hcomp,
+    PaperLib.Polynomial.weightedNorlundBernoulli_comp_equiv e n ![α, β]]
 
 /-- Scaling homogeneity `B_n^{(2)}(c γ | c α, c β) = c ^ n * B_n^{(2)}(γ | α, β)` for all
 `n : ℕ` and `c γ α β : ℝ`. -/
 theorem doubleBernoulli_smul (n : ℕ) (c γ α β : ℝ) :
     doubleBernoulli n (c * γ) (c * α) (c * β) = c ^ n * doubleBernoulli n γ α β := by
-  rw [doubleBernoulli_def, doubleBernoulli_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.mem_range_succ_iff] at hi
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [Finset.mem_range_succ_iff] at hj
-  rw [mul_pow c γ, mul_pow c α, mul_pow c β]
-  have hpow : c ^ (n - i) * (c ^ j * c ^ (i - j)) = c ^ n := by
-    rw [← pow_add, ← pow_add, Nat.add_sub_of_le hj, Nat.sub_add_cancel hi]
-  calc
-    (n.choose i : ℝ) * (c ^ (n - i) * γ ^ (n - i)) *
-        ((i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) *
-          (c ^ j * α ^ j) * (c ^ (i - j) * β ^ (i - j)))
-      = (c ^ (n - i) * (c ^ j * c ^ (i - j))) *
-          ((n.choose i : ℝ) * γ ^ (n - i) *
-            ((i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) *
-              α ^ j * β ^ (i - j))) := by ring
-    _ = c ^ n *
-          ((n.choose i : ℝ) * γ ^ (n - i) *
-            ((i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) *
-              α ^ j * β ^ (i - j))) := by rw [hpow]
+  have hsmul : c • ![α, β] = ![c * α, c * β] := by
+    ext i; fin_cases i <;> simp
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    doubleBernoulli_eq_eval_weightedNorlundBernoulli, ← hsmul,
+    PaperLib.Polynomial.eval_weightedNorlundBernoulli_smul]
 
 /-- Appell derivative identity for `Real.doubleBernoulli` with respect to the shift parameter `γ`:
 `HasDerivAt (fun x ↦ doubleBernoulli (n + 1) x α β) ((n + 1) * doubleBernoulli n γ α β) γ`. -/
 theorem hasDerivAt_doubleBernoulli (n : ℕ) (γ α β : ℝ) :
     HasDerivAt (fun x : ℝ ↦ doubleBernoulli (n + 1) x α β)
       (((n + 1 : ℕ) : ℝ) * doubleBernoulli n γ α β) γ := by
-  let C : ℕ → ℝ := fun i ↦
-    ∑ j ∈ Finset.range (i + 1),
-      (i.choose j : ℝ) * (bernoulli j : ℝ) * (bernoulli (i - j) : ℝ) * α ^ j * β ^ (i - j)
   have hfun : (fun x : ℝ ↦ doubleBernoulli (n + 1) x α β) =
-      fun x : ℝ ↦ (∑ i ∈ Finset.range (n + 1),
-        ((n + 1).choose i : ℝ) * x ^ (n + 1 - i) * C i) + C (n + 1) := by
-    ext x
-    rw [doubleBernoulli_def, Finset.sum_range_succ]
-    simp [C]
+      fun x : ℝ ↦ (PaperLib.Polynomial.weightedNorlundBernoulli (n + 1) ![α, β]).eval x := rfl
   rw [hfun]
-  have hsum_deriv : HasDerivAt
-      (fun x : ℝ ↦ ∑ i ∈ Finset.range (n + 1),
-        ((n + 1).choose i : ℝ) * x ^ (n + 1 - i) * C i)
-      (∑ i ∈ Finset.range (n + 1),
-        ((n + 1).choose i : ℝ) * (((n + 1 - i : ℕ) : ℝ) * γ ^ (n - i)) * C i) γ := by
-    refine HasDerivAt.fun_sum fun i hi ↦ ?_
-    rw [Finset.mem_range_succ_iff] at hi
-    have hpow : HasDerivAt (fun x : ℝ ↦ x ^ (n + 1 - i))
-        (((n + 1 - i : ℕ) : ℝ) * γ ^ (n - i)) γ := by
-      have hp := hasDerivAt_pow (n + 1 - i) γ
-      rwa [show n + 1 - i - 1 = n - i by omega] at hp
-    exact (hpow.const_mul (((n + 1).choose i : ℝ))).mul_const (C i)
-  refine (hsum_deriv.add_const (C (n + 1))).congr_deriv ?_
-  rw [doubleBernoulli_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.mem_range_succ_iff] at hi
-  have hbinom_nat : (n + 1).choose i * (n + 1 - i) = (n + 1) * n.choose i := by
-    have h1 := Nat.add_one_mul_choose_eq n (n - i)
-    rw [show n - i + 1 = n + 1 - i by omega, Nat.choose_symm hi,
-      Nat.choose_symm (by omega : i ≤ n + 1)] at h1
-    exact h1.symm
-  have hbinom : (((n + 1).choose i : ℝ) * ((n + 1 - i : ℕ) : ℝ)) =
-      ((n + 1 : ℕ) : ℝ) * (n.choose i : ℝ) := by
-    exact_mod_cast hbinom_nat
-  dsimp only [C]
-  calc
-    ((n + 1).choose i : ℝ) * (((n + 1 - i : ℕ) : ℝ) * γ ^ (n - i)) * C i
-      = (((n + 1).choose i : ℝ) * ((n + 1 - i : ℕ) : ℝ)) * γ ^ (n - i) * C i := by ring
-    _ = ((n + 1 : ℕ) : ℝ) * ((n.choose i : ℝ) * γ ^ (n - i) * C i) := by rw [hbinom]; ring
+  refine (Polynomial.hasDerivAt _ γ).congr_deriv ?_
+  rw [PaperLib.Polynomial.derivative_weightedNorlundBernoulli_add_one, Polynomial.eval_mul,
+    Polynomial.eval_C, doubleBernoulli_eq_eval_weightedNorlundBernoulli]
 
 /-- Explicit derivative
 `deriv (fun x ↦ doubleBernoulli (n + 1) x α β) γ = (n + 1) * doubleBernoulli n γ α β`. -/
@@ -585,71 +591,15 @@ theorem deriv_doubleBernoulli (n : ℕ) (γ α β : ℝ) :
 
 /-! ### Complement reflection symmetry and odd-index vanishing -/
 
-private lemma doubleBernoulli_complement_of_pos (n : ℕ) (γ : ℝ) {α β : ℝ} (hα : 0 < α)
-    (hβ : 0 < β) :
-    doubleBernoulli n (α + β - γ) α β = (-1 : ℝ) ^ n * doubleBernoulli n γ α β := by
-  have hrefl : barnesGeneratingKernel (α + β - γ) α β =
-      fun t : ℝ ↦ barnesGeneratingKernel γ α β (-t) :=
-    funext (barnesGeneratingKernel_complement γ α β)
-  have hd := congr_fun (congr_arg (iteratedDeriv n) hrefl) 0
-  rw [iteratedDeriv_comp_neg, neg_zero, smul_eq_mul,
-    iteratedDeriv_barnesGeneratingKernel_zero (α + β - γ) hα hβ n,
-    iteratedDeriv_barnesGeneratingKernel_zero γ hα hβ n] at hd
-  have hne : (-1 : ℝ) ^ n / (α * β) ≠ 0 :=
-    div_ne_zero (pow_ne_zero n (by norm_num)) (mul_ne_zero hα.ne' hβ.ne')
-  exact mul_left_cancel₀ hne (by linear_combination hd)
-
-private lemma analyticOnNhd_doubleBernoulli_left (n : ℕ) (f : ℝ → ℝ) (hf : ContDiff ℝ ω f)
-    (β : ℝ) :
-    AnalyticOnNhd ℝ (fun α : ℝ ↦ doubleBernoulli n (f α) α β) univ := by
-  have hcd : ContDiff ℝ ω (fun α : ℝ ↦ doubleBernoulli n (f α) α β) := by
-    simp only [doubleBernoulli_def]
-    refine ContDiff.sum fun i _ ↦ (contDiff_const.mul (hf.pow (n - i))).mul ?_
-    exact ContDiff.sum fun j _ ↦ (contDiff_const.mul (contDiff_id.pow j)).mul contDiff_const
-  exact hcd.analyticOnNhd
-
-private lemma eq_zero_of_analyticOnNhd_of_pos {g : ℝ → ℝ} (hg : AnalyticOnNhd ℝ g univ)
-    (hpos : ∀ x : ℝ, 0 < x → g x = 0) :
-    ∀ x : ℝ, g x = 0 := by
-  have hev : ∀ᶠ x : ℝ in 𝓝[≠] (1 : ℝ), g x = 0 := by
-    filter_upwards [nhdsWithin_le_nhds (isOpen_Ioi.mem_nhds zero_lt_one)] with x hx
-    exact hpos x hx
-  have heq := hg.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ
-    (mem_univ (1 : ℝ)) hev.frequently
-  exact fun x ↦ heq (mem_univ x)
-
 /-- Complement reflection symmetry
 `B_n^{(2)}(α + β - γ | α, β) = (-1) ^ n * B_n^{(2)}(γ | α, β)` for all `n : ℕ` and
 `γ α β : ℝ`. -/
 theorem doubleBernoulli_complement (n : ℕ) (γ α β : ℝ) :
     doubleBernoulli n (α + β - γ) α β = (-1 : ℝ) ^ n * doubleBernoulli n γ α β := by
-  have h_left_pos : ∀ (α' : ℝ) {β' : ℝ}, 0 < β' →
-      doubleBernoulli n (α' + β' - γ) α' β' = (-1 : ℝ) ^ n * doubleBernoulli n γ α' β' := by
-    intro α' β' hβ'
-    let g₁ : ℝ → ℝ := fun x ↦
-      doubleBernoulli n (x + β' - γ) x β' - (-1 : ℝ) ^ n * doubleBernoulli n γ x β'
-    have hg₁ : AnalyticOnNhd ℝ g₁ univ :=
-      (analyticOnNhd_doubleBernoulli_left n (fun x ↦ x + β' - γ)
-        ((contDiff_id.add contDiff_const).sub contDiff_const) β').sub
-        ((analyticOnNhd_const (v := (-1 : ℝ) ^ n)).mul
-          (analyticOnNhd_doubleBernoulli_left n (fun _ ↦ γ) contDiff_const β'))
-    exact sub_eq_zero.mp (eq_zero_of_analyticOnNhd_of_pos hg₁
-      (fun x hx ↦ sub_eq_zero.mpr (doubleBernoulli_complement_of_pos n γ hx hβ')) α')
-  let g₂ : ℝ → ℝ := fun y ↦
-    doubleBernoulli n (y + α - γ) y α - (-1 : ℝ) ^ n * doubleBernoulli n γ y α
-  have hg₂ : AnalyticOnNhd ℝ g₂ univ :=
-    (analyticOnNhd_doubleBernoulli_left n (fun y ↦ y + α - γ)
-      ((contDiff_id.add contDiff_const).sub contDiff_const) α).sub
-      ((analyticOnNhd_const (v := (-1 : ℝ) ^ n)).mul
-        (analyticOnNhd_doubleBernoulli_left n (fun _ ↦ γ) contDiff_const α))
-  have hpos₂ : ∀ y : ℝ, 0 < y → g₂ y = 0 := fun y hy ↦ by
-    dsimp only [g₂]
-    rw [doubleBernoulli_swap n _ α y, doubleBernoulli_swap n γ α y,
-      show y + α - γ = α + y - γ by ring]
-    exact sub_eq_zero.mpr (h_left_pos α hy)
-  have hz₂ := sub_eq_zero.mp (eq_zero_of_analyticOnNhd_of_pos hg₂ hpos₂ β)
-  rwa [doubleBernoulli_swap n _ α β, doubleBernoulli_swap n γ α β,
-    show β + α - γ = α + β - γ by ring] at hz₂
+  have hsum : (∑ i : Fin 2, ![α, β] i) = α + β := by simp [Fin.sum_univ_two]
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    doubleBernoulli_eq_eval_weightedNorlundBernoulli, ← hsum,
+    PaperLib.Polynomial.eval_weightedNorlundBernoulli_sum_sub]
 
 /-- Odd-index complement negation
 `B_{2k+1}^{(2)}(α + β - γ | α, β) = -B_{2k+1}^{(2)}(γ | α, β)` for all `k : ℕ` and
@@ -683,14 +633,17 @@ private lemma bernoulli_three_eq_zero : bernoulli 3 = 0 :=
 /-- Closed form `B_0^{(2)}(γ | α, β) = 1`. -/
 @[simp, grind =]
 theorem doubleBernoulli_zero (γ α β : ℝ) : doubleBernoulli 0 γ α β = 1 := by
-  simp [doubleBernoulli_def]
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    PaperLib.Polynomial.weightedNorlundBernoulli_zero, Polynomial.eval_one]
 
 /-- Closed form `B_1^{(2)}(γ | α, β) = γ - (α + β) / 2`. -/
 theorem doubleBernoulli_one (γ α β : ℝ) :
     doubleBernoulli 1 γ α β = γ - (α + β) / 2 := by
-  simp only [doubleBernoulli_def, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-    zero_add]
-  norm_num [bernoulli_zero, bernoulli_one]
+  rw [doubleBernoulli_eq_eval_weightedNorlundBernoulli,
+    PaperLib.Polynomial.weightedNorlundBernoulli_one, Polynomial.eval_sub,
+    Polynomial.eval_X, Polynomial.eval_C, Fin.sum_univ_two]
+  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, eq_ratCast]
+  norm_num
   ring
 
 /-- Closed form `B_2^{(2)}(γ | α, β) = γ ^ 2 - (α + β) * γ + (α ^ 2 + 3 * α * β + β ^ 2) / 6`. -/

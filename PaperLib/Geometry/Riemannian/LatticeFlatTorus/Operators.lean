@@ -45,6 +45,11 @@ their scaling laws under lattice dilations `B ↦ c • B`.
   `UnitAddTorus.hessian_latticeTorus_smul`,
   `UnitAddTorus.laplaceBeltrami_latticeTorus_smul`: scaling of Riemannian operators under
   `B ↦ c • B`.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -633,7 +638,7 @@ private lemma mdifferentiableAt_section_ofWithMetric {B : Matrix (Fin d) (Fin d)
   change MDifferentiableAt (TorusModel d) (TorusModel d).tangent
       (fun w ↦ (⟨w, X' w⟩ : TangentBundle (TorusModel d) (LatticeFlatTorus hB)))
       (WithMetric.toWithMetric (latticeFlatMetric hB) z)
-  rw [mdifferentiableAt_section]
+  rw [mdifferentiableAt_section_iff]
   have hfun : (fun b : LatticeFlatTorus hB ↦
         (trivializationAt (Fin d → ℝ) (TangentSpace (TorusModel d))
           (WithMetric.toWithMetric (latticeFlatMetric hB) z) ⟨b, X' b⟩).2) =
@@ -644,7 +649,7 @@ private lemma mdifferentiableAt_section_ofWithMetric {B : Matrix (Fin d) (Fin d)
       (X' b)
   rw [hfun]
   exact WithMetric.mdifferentiableAt_comp_ofWithMetric_iff.2
-    ((mdifferentiableAt_section (TorusModel d) X).1 hX)
+    ((mdifferentiableAt_section_iff (TorusModel d) X).1 hX)
 
 /-- Scaling invariance of the Levi-Civita connection under `B ↦ c • B` (`c ≠ 0`). -/
 theorem leviCivitaConnection_latticeTorus_smul {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0)

@@ -31,6 +31,11 @@ of membership in the row space `{Mᵀ *ᵥ ρ | ρ : Fin κ → K}`.
   `Matrix.borderedMatrix`, `Matrix.borderedMatrix_det_eq_sub`,
   `Matrix.cramerRowMultiplier`, `Matrix.sum_cramerRowMultiplier_castLE`,
   `Matrix.mulVec_transpose_eq_iff_borderedMatrix_det_eq_zero`.
+
+## References
+
+* Federico Talamucci, *On the commutation of variation and differentiation in nonholonomic
+  Systems: A Chetaev-based approach*, arXiv:2602.03869 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,16 +62,16 @@ theorem indIdx_apply (hκ : κ ≤ n) (j : Fin (n - κ)) :
 
 /-- Underlying natural-number value of `Matrix.indIdx`. -/
 @[simp, grind =]
-theorem val_indIdx (hκ : κ ≤ n) (j : Fin (n - κ)) : (indIdx hκ j).1 = κ + j.1 := by rfl
+theorem val_indIdx (hκ : κ ≤ n) (j : Fin (n - κ)) : (indIdx hκ j).val = κ + j.val := by rfl
 
 /-- Injectivity of `Matrix.indIdx`. -/
 theorem indIdx_injective (hκ : κ ≤ n) : Function.Injective (indIdx hκ) :=
-  fun i j hij ↦ Fin.ext (Nat.add_left_cancel (show κ + i.1 = κ + j.1 from congrArg Fin.val hij))
+  fun i j hij ↦ Fin.ext (Nat.add_left_cancel (show κ + i.val = κ + j.val from congrArg Fin.val hij))
 
 /-- Disjointness of leading (`Fin.castLE hκ`) and trailing (`Matrix.indIdx hκ`) column indices. -/
 theorem castLE_ne_indIdx (hκ : κ ≤ n) (r : Fin κ) (j : Fin (n - κ)) :
     Fin.castLE hκ r ≠ indIdx hκ j := by
-  intro h; have hval : r.1 = κ + j.1 := by simpa using congrArg Fin.val h
+  intro h; have hval : r.val = κ + j.val := by simpa using congrArg Fin.val h
   omega
 
 /-- Decomposition of a sum over `Fin n` into leading (`Fin κ`) and trailing (`Fin (n - κ)`)
@@ -588,18 +593,18 @@ theorem exists_mulVec_eq_zero_of_leadMinor_ne_zero
   let A : Matrix (Fin κ) (Fin κ) K := M.submatrix id (Fin.castLE hκ)
   let b : Fin κ → K := -∑ j : Fin (n - κ), w j • (fun ν ↦ M ν (indIdx hκ j))
   let v : Fin n → K := fun h ↦
-    if hlt : h.1 < κ then A.det⁻¹ * Matrix.cramer A b ⟨h.1, hlt⟩
-    else w ⟨h.1 - κ, Nat.lt_sub_iff_add_lt'.mpr (by omega)⟩
+    if hlt : h.val < κ then A.det⁻¹ * Matrix.cramer A b ⟨h.val, hlt⟩
+    else w ⟨h.val - κ, Nat.lt_sub_iff_add_lt'.mpr (by omega)⟩
   have hind : ∀ j : Fin (n - κ), v (indIdx hκ j) = w j := fun j ↦ by
     dsimp only [v]
-    rw [dite_eq_right (show ¬(indIdx hκ j).1 < κ by simp)]
+    rw [dite_eq_right (show ¬(indIdx hκ j).val < κ by simp)]
     exact congrArg w (Fin.ext (by simp))
   refine ⟨v, ?_, hind⟩
   ext ν
   rw [Pi.zero_apply, mulVec, dotProduct, sum_fin_eq_sum_castLE_add_ind hκ]
   have hlead : ∀ r : Fin κ, v (Fin.castLE hκ r) = A.det⁻¹ * Matrix.cramer A b r := fun r ↦ by
     dsimp only [v]
-    rw [dite_eq_left (show (Fin.castLE hκ r).1 < κ by simp)]
+    rw [dite_eq_left (show (Fin.castLE hκ r).val < κ by simp)]
     rfl
   simp_rw [hlead, hind, show ∀ r : Fin κ, M ν (Fin.castLE hκ r) = A ν r from fun _ ↦ rfl]
   rw [show ∑ r : Fin κ, A ν r * (A.det⁻¹ * Matrix.cramer A b r) =
@@ -711,16 +716,16 @@ theorem mulVec_transpose_eq_iff_borderedMatrix_det_eq_zero
       _ = β (indIdx hκ i) * M.leadMinor hκ := by rw [← hβ (indIdx hκ i)]
   · ext k
     rw [mulVec, dotProduct]
-    by_cases hk : k.1 < κ
-    · let r : Fin κ := ⟨k.1, hk⟩
+    by_cases hk : k.val < κ
+    · let r : Fin κ := ⟨k.val, hk⟩
       have hkr : k = Fin.castLE hκ r := Fin.ext (by simp [r])
       rw [hkr]
       calc ∑ μ : Fin κ, Mᵀ (Fin.castLE hκ r) μ * M.cramerRowMultiplier hκ β μ
           = ∑ μ : Fin κ, M.cramerRowMultiplier hκ β μ * M μ (Fin.castLE hκ r) :=
               Finset.sum_congr rfl fun μ _ ↦ mul_comm _ _
         _ = β (Fin.castLE hκ r) := sum_cramerRowMultiplier_castLE M hκ β hD r
-    · have hge : κ ≤ k.1 := Nat.le_of_not_lt hk
-      let i : Fin (n - κ) := ⟨k.1 - κ, Nat.sub_lt_left_of_lt_add hge (by omega)⟩
+    · have hge : κ ≤ k.val := Nat.le_of_not_lt hk
+      let i : Fin (n - κ) := ⟨k.val - κ, Nat.sub_lt_left_of_lt_add hge (by omega)⟩
       have hki : k = indIdx hκ i := Fin.ext (by simp [i, Nat.add_sub_of_le hge])
       rw [hki]
       have hbi := hbord i

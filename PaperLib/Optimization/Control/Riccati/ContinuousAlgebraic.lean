@@ -57,6 +57,12 @@ Continuous-time LQR and control-affine HJB theory, continuous-time algebraic Ric
   `Matrix.not_isStabilizingCARE_neg_sqrtTwo_smul_one_fin_two`,
   `Matrix.exists_isStabilizingCARE_and_not_fin_two`,
   `Matrix.care_sensitivity_fin_two_witness`, `Real.artanhPenalty_legendre_witness`.
+
+## References
+
+* Anant Joshi, Amirhossein Taghvaei, Prashant G. Mehta, Sean P. Meyn, *Controlled Interacting
+  Particle Algorithms for Simulation-based Reinforcement Learning*, arXiv:2107.01244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

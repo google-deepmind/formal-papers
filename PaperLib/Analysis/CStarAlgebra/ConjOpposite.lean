@@ -49,6 +49,8 @@ Lean axioms.
 * Richard V. Kadison, *Isometries of operator algebras*,
   Ann. of Math. **54** (1951), no. 2, 325–338,
   DOI: `10.2307/1969534`.
+* Markus Frembs, Eric G. Cavalcanti, *Variations on the Choi-Jamiolkowski isomorphism*,
+  arXiv:2211.16533 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

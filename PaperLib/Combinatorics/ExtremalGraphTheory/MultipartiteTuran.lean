@@ -42,6 +42,8 @@ reduction when $\chi(F) = k \ge 2$, with odd-cycle corollaries and a $P_4$ sharp
 
 * A. A. Zykov, Mat. Sb. **66** (1949), 163–188; E. Győri, J. Pach, and M. Simonovits, Graphs
   Combin. **7** (1991), 31–37; D. Gerbner and C. Palmer, European J. Math. **5** (2019), 1159–1176.
+* Dániel Gerbner, *Generalized Turán problems for $K_{2,t}$*, arXiv:2107.10610 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -353,7 +355,8 @@ private lemma labelledCopyCount_le_add_card_sdiff {V W : Type*} [Fintype V] [Dec
     rw [labelledCopyCount_eq_card_copy, ← Fintype.card_coe]
     exact Fintype.card_le_of_injective
       (fun f : {f : Copy H G // f ∈ univ.filter p} ↦
-        (⟨⟨f.1, fun {x y} hxy ↦ (mem_filter.mp f.2).2 x y hxy⟩, f.1.injective⟩ : Copy H G'))
+        (⟨⟨f.val, fun {x y} hxy ↦
+            (mem_filter.mp f.property).2 x y hxy⟩, f.val.injective⟩ : Copy H G'))
       fun _ _ heq ↦ Subtype.ext (Copy.ext fun w ↦ DFunLike.congr_fun heq w)
   let PairsW : Finset (W × W) := univ.filter fun q ↦ q.1 ≠ q.2
   let DiffOrd : Finset (V × V) := univ.filter fun e ↦ G.Adj e.1 e.2 ∧ ¬G'.Adj e.1 e.2
@@ -374,12 +377,12 @@ private lemma labelledCopyCount_le_add_card_sdiff {V W : Type*} [Fintype V] [Dec
         ⟨(mem_filter.mp (mem_product.mp hqe).1).2.symm, mem_univ _⟩),
         card_erase_of_mem (mem_univ _), card_univ, Nat.sub_sub]
     rw [← Fintype.card_coe, ← hT]
-    exact Fintype.card_le_of_injective (fun f z ↦ f.1 z.1) fun f₁ f₂ heq ↦ Subtype.ext <|
+    exact Fintype.card_le_of_injective (fun f z ↦ f.val z.val) fun f₁ f₂ heq ↦ Subtype.ext <|
       Copy.ext fun w ↦ by
         by_cases h₁ : w = qe.1.1
-        · rw [h₁, (mem_filter.mp f₁.2).2.1, (mem_filter.mp f₂.2).2.1]
+        · rw [h₁, (mem_filter.mp f₁.property).2.1, (mem_filter.mp f₂.property).2.1]
         · by_cases h₂ : w = qe.1.2
-          · rw [h₂, (mem_filter.mp f₁.2).2.2, (mem_filter.mp f₂.2).2.2]
+          · rw [h₂, (mem_filter.mp f₁.property).2.2, (mem_filter.mp f₂.property).2.2]
           · exact congr_fun heq ⟨w, mem_erase.mpr ⟨h₂, mem_erase.mpr ⟨h₁, mem_univ w⟩⟩⟩
   have hPairsW : #PairsW = Fintype.card W * (Fintype.card W - 1) := by
     have hdiag : (univ.filter fun q : W × W ↦ ¬q.1 ≠ q.2) = univ.image fun x : W ↦ (x, x) := by

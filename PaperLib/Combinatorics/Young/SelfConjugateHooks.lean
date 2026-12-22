@@ -52,6 +52,11 @@ self-conjugate partitions:
   `Nat.Partition.selfConjugateHookSeries_eq_even`, `Nat.Partition.selfConjugateHookSeries_eq_odd`:
   generating series and rational product formulas.
 - `Nat.Partition.selfConjugate_witnesses`: concrete evaluations and sharpness witnesses.
+
+## References
+
+* Catherine H. Cossaboom, *Hook length biases for self-conjugate partitions and partitions with
+  distinct odd parts*, arXiv:2406.18480 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,14 +262,14 @@ theorem ofFrobeniusDiag_frobArmsFinset_of_transpose_eq {μ : YoungDiagram}
 /-- Canonical bijection between self-conjugate Young diagrams (`μ.transpose = μ`) and finite
 subsets of `ℕ`. -/
 @[expose] def selfConjugateEquivFinset : {μ : YoungDiagram // μ.transpose = μ} ≃ Finset ℕ where
-  toFun μ := μ.1.frobArmsFinset
+  toFun μ := μ.val.frobArmsFinset
   invFun S := ⟨ofFrobeniusDiag S, transpose_ofFrobeniusDiag S⟩
-  left_inv μ := Subtype.ext (ofFrobeniusDiag_frobArmsFinset_of_transpose_eq μ.2)
+  left_inv μ := Subtype.ext (ofFrobeniusDiag_frobArmsFinset_of_transpose_eq μ.property)
   right_inv S := frobArmsFinset_ofFrobeniusDiag S
 
 @[simp]
 theorem selfConjugateEquivFinset_apply (μ : {μ : YoungDiagram // μ.transpose = μ}) :
-    selfConjugateEquivFinset μ = μ.1.frobArmsFinset := rfl
+    selfConjugateEquivFinset μ = μ.val.frobArmsFinset := rfl
 
 @[simp]
 theorem selfConjugateEquivFinset_symm_apply_coe (S : Finset ℕ) :
@@ -296,12 +301,6 @@ end YoungDiagram
 
 namespace Nat.Partition
 
-/-- Compatibility of self-conjugacy between `Nat.Partition` and `YoungDiagram`. -/
-theorem ofPartition_transpose_eq_iff {n : ℕ} {p : n.Partition} :
-    (YoungDiagram.ofPartition p).transpose = YoungDiagram.ofPartition p ↔ p.conjugate = p := by
-  rw [← YoungDiagram.ofPartition_conjugate]
-  exact ⟨fun h ↦ YoungDiagram.ofPartition_injective h, fun h ↦ congrArg YoungDiagram.ofPartition h⟩
-
 /-- The finite set of self-conjugate partitions of `n` (`p.conjugate = p`). -/
 @[expose] def selfConjugates (n : ℕ) : Finset n.Partition :=
   Finset.univ.filter fun p : n.Partition ↦ p.conjugate = p
@@ -325,7 +324,7 @@ private theorem div_two_injOn_odd {q : Multiset ℕ} (hq : ∀ m ∈ q, ¬ Even 
 private theorem sum_frobArmsFinset_eq_of_mem_selfConjugates {n : ℕ} {p : n.Partition}
     (hp : p ∈ selfConjugates n) :
     ∑ a ∈ (YoungDiagram.ofPartition p).frobArmsFinset, (2 * a + 1) = n := by
-  have hsc := ofPartition_transpose_eq_iff.mpr (mem_selfConjugates.mp hp)
+  have hsc := conjugate_eq_self_iff.mp (mem_selfConjugates.mp hp)
   rw [← YoungDiagram.card_eq_sum_frobArmsFinset_of_transpose_eq hsc, YoungDiagram.card_ofPartition]
 
 private theorem card_ofFrobeniusDiag_image_div_two {n : ℕ} {q : n.Partition}
@@ -353,25 +352,25 @@ distinct odd parts, sending a self-conjugate partition `p` to
 def selfConjugatesEquivOddDistincts (n : ℕ) :
     {p : n.Partition // p ∈ selfConjugates n} ≃ {q : n.Partition // q ∈ oddDistincts n} where
   toFun p :=
-    let S := (YoungDiagram.ofPartition p.1).frobArmsFinset
+    let S := (YoungDiagram.ofPartition p.val).frobArmsFinset
     ⟨{ parts := S.val.map (2 * · + 1)
        parts_pos := by intro m hm; obtain ⟨a, _, rfl⟩ := Multiset.mem_map.mp hm; omega
-       parts_sum := sum_frobArmsFinset_eq_of_mem_selfConjugates p.2 },
+       parts_sum := sum_frobArmsFinset_eq_of_mem_selfConjugates p.property },
      Finset.mem_inter.mpr ⟨by
       simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and]
       intro m hm; obtain ⟨a, _, rfl⟩ := Multiset.mem_map.mp hm; simp, by
       simp only [distincts, Finset.mem_filter, Finset.mem_univ, true_and]
       exact S.nodup.map two_mul_add_one_inj⟩⟩
   invFun q :=
-    let S := q.1.parts.toFinset.image (· / 2)
-    ⟨(YoungDiagram.ofFrobeniusDiag S).toPartition (card_ofFrobeniusDiag_image_div_two q.2), by
-      rw [mem_selfConjugates, ← ofPartition_transpose_eq_iff,
-        YoungDiagram.ofPartition_toPartition]
+    let S := q.val.parts.toFinset.image (· / 2)
+    ⟨(YoungDiagram.ofFrobeniusDiag S).toPartition
+        (card_ofFrobeniusDiag_image_div_two q.property), by
+      rw [mem_selfConjugates, conjugate_eq_self_iff, YoungDiagram.ofPartition_toPartition]
       exact YoungDiagram.transpose_ofFrobeniusDiag S⟩
   left_inv p := by
     obtain ⟨p, hp⟩ := p; apply Subtype.ext; apply YoungDiagram.ofPartition_injective
     dsimp only; rw [YoungDiagram.ofPartition_toPartition]
-    have hsc := ofPartition_transpose_eq_iff.mpr (mem_selfConjugates.mp hp)
+    have hsc := conjugate_eq_self_iff.mp (mem_selfConjugates.mp hp)
     have himg :
         ((YoungDiagram.ofPartition p).frobArmsFinset.val.map (2 * · + 1)).toFinset.image (· / 2) =
           (YoungDiagram.ofPartition p).frobArmsFinset := by
@@ -404,15 +403,15 @@ def selfConjugatesEquivOddDistincts (n : ℕ) :
 @[simp]
 theorem selfConjugatesEquivOddDistincts_apply_parts (n : ℕ)
     (p : {p : n.Partition // p ∈ selfConjugates n}) :
-    (selfConjugatesEquivOddDistincts n p).1.parts =
-      (YoungDiagram.ofPartition p.1).frobArmsFinset.val.map (2 * · + 1) := by
+    (selfConjugatesEquivOddDistincts n p).val.parts =
+      (YoungDiagram.ofPartition p.val).frobArmsFinset.val.map (2 * · + 1) := by
   dsimp [selfConjugatesEquivOddDistincts]
 
 /-- Characterization of part membership under `Nat.Partition.selfConjugatesEquivOddDistincts`. -/
 theorem mem_parts_selfConjugatesEquivOddDistincts_iff {n : ℕ}
     (p : {p : n.Partition // p ∈ selfConjugates n}) {m : ℕ} :
-    m ∈ (selfConjugatesEquivOddDistincts n p).1.parts ↔
-      Odd m ∧ m / 2 ∈ (YoungDiagram.ofPartition p.1).frobArmsFinset := by
+    m ∈ (selfConjugatesEquivOddDistincts n p).val.parts ↔
+      Odd m ∧ m / 2 ∈ (YoungDiagram.ofPartition p.val).frobArmsFinset := by
   rw [selfConjugatesEquivOddDistincts_apply_parts, Multiset.mem_map]; constructor
   · rintro ⟨a, ha, rfl⟩
     exact ⟨⟨a, rfl⟩, by rw [show (2 * a + 1) / 2 = a by omega]; exact ha⟩
@@ -422,15 +421,15 @@ theorem mem_parts_selfConjugatesEquivOddDistincts_iff {n : ℕ}
 @[simp]
 theorem selfConjugatesEquivOddDistincts_symm_apply_ofPartition (n : ℕ)
     (q : {q : n.Partition // q ∈ oddDistincts n}) :
-    YoungDiagram.ofPartition ((selfConjugatesEquivOddDistincts n).symm q).1 =
-      YoungDiagram.ofFrobeniusDiag (q.1.parts.toFinset.image (· / 2)) := by
+    YoungDiagram.ofPartition ((selfConjugatesEquivOddDistincts n).symm q).val =
+      YoungDiagram.ofFrobeniusDiag (q.val.parts.toFinset.image (· / 2)) := by
   dsimp [selfConjugatesEquivOddDistincts]; rw [YoungDiagram.ofPartition_toPartition]
 
 /-- Frobenius arm characterization of the inverse Sylvester map. -/
 theorem frobArmsFinset_selfConjugatesEquivOddDistincts_symm (n : ℕ)
     (q : {q : n.Partition // q ∈ oddDistincts n}) :
-    (YoungDiagram.ofPartition ((selfConjugatesEquivOddDistincts n).symm q).1).frobArmsFinset =
-      q.1.parts.toFinset.image (· / 2) := by
+    (YoungDiagram.ofPartition ((selfConjugatesEquivOddDistincts n).symm q).val).frobArmsFinset =
+      q.val.parts.toFinset.image (· / 2) := by
   rw [selfConjugatesEquivOddDistincts_symm_apply_ofPartition,
     YoungDiagram.frobArmsFinset_ofFrobeniusDiag]
 
@@ -462,7 +461,7 @@ private theorem mem_betaSet_iff_shiftedBetaSet_neg_one (μ : YoungDiagram) (u : 
   · rintro ⟨hle, ⟨i, hi⟩⟩; rw [intBetaNumber_apply] at hi
     have hi_lt : i < μ.colLen 0 := by
       by_contra hge
-      have h0 : μ.rowLen i = 0 := rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hge); omega
+      have h0 : μ.rowLen i = 0 := rowLen_eq_zero_iff.mpr (Nat.not_lt.mp hge); omega
     exact ⟨μ.firstColHook i, firstColHook_mem_betaSet hi_lt,
       by rw [μ.firstColHook_eq_rowLen_add hi_lt]; omega⟩
 
@@ -1053,23 +1052,23 @@ private def finsetWeightEquivSelfConjugate (m N : ℕ) (hN : m ≤ N) :
     {S : Finset ℕ // S ∈ (Finset.range N).powerset.filter (fun S ↦ oddWeight S = m)} ≃
       {p : m.Partition // p ∈ selfConjugates m} where
   toFun S :=
-    have hcard : (YoungDiagram.ofFrobeniusDiag S.1).card = m := by
-      rw [YoungDiagram.card_ofFrobeniusDiag]; exact (Finset.mem_filter.mp S.2).2
-    ⟨(YoungDiagram.ofFrobeniusDiag S.1).toPartition hcard, by
-      rw [mem_selfConjugates, ← ofPartition_transpose_eq_iff,
-        YoungDiagram.ofPartition_toPartition]
-      exact YoungDiagram.transpose_ofFrobeniusDiag S.1⟩
+    have hcard : (YoungDiagram.ofFrobeniusDiag S.val).card = m := by
+      rw [YoungDiagram.card_ofFrobeniusDiag]; exact (Finset.mem_filter.mp S.property).2
+    ⟨(YoungDiagram.ofFrobeniusDiag S.val).toPartition hcard, by
+      rw [mem_selfConjugates, conjugate_eq_self_iff, YoungDiagram.ofPartition_toPartition]
+      exact YoungDiagram.transpose_ofFrobeniusDiag S.val⟩
   invFun p :=
-    ⟨(YoungDiagram.ofPartition p.1).frobArmsFinset,
+    ⟨(YoungDiagram.ofPartition p.val).frobArmsFinset,
       Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr
-        (mem_range_of_mem_of_oddWeight_le (sum_frobArmsFinset_eq_of_mem_selfConjugates p.2) hN),
-        sum_frobArmsFinset_eq_of_mem_selfConjugates p.2⟩⟩
+        (mem_range_of_mem_of_oddWeight_le
+            (sum_frobArmsFinset_eq_of_mem_selfConjugates p.property) hN),
+        sum_frobArmsFinset_eq_of_mem_selfConjugates p.property⟩⟩
   left_inv S := by
     ext a; simp [YoungDiagram.ofPartition_toPartition, YoungDiagram.frobArmsFinset_ofFrobeniusDiag]
   right_inv p := by
     apply Subtype.ext; apply YoungDiagram.ofPartition_injective
     rw [YoungDiagram.ofPartition_toPartition]
-    have hsc := ofPartition_transpose_eq_iff.mpr (mem_selfConjugates.mp p.2)
+    have hsc := conjugate_eq_self_iff.mp (mem_selfConjugates.mp p.property)
     exact YoungDiagram.ofFrobeniusDiag_frobArmsFinset_of_transpose_eq hsc
 
 private theorem coeff_subsetSeries_eq_oddDistinctsSeries (R : Type*) [CommRing R] {n N : ℕ}
@@ -1110,7 +1109,7 @@ private theorem coeff_hookSubsetSum_eq_selfConjugateHookSeries (R : Type*) [Comm
   refine Finset.sum_equiv (finsetWeightEquivSelfConjugate m N (hm.trans hN)) (by simp) ?_
   intro S _; dsimp [finsetWeightEquivSelfConjugate]
   rw [hookCount_def, YoungDiagram.ofPartition_toPartition,
-    YoungDiagram.hookCount_eq_of_transpose_eq (YoungDiagram.transpose_ofFrobeniusDiag S.1) ht,
+    YoungDiagram.hookCount_eq_of_transpose_eq (YoungDiagram.transpose_ofFrobeniusDiag S.val) ht,
     YoungDiagram.frobArmsFinset_ofFrobeniusDiag, hookFrob]
 
 private theorem coeff_sum_Ico_erase_eq {R : Type*} [CommRing R] {t n N : ℕ}
@@ -1286,7 +1285,7 @@ private theorem selfConjugateHookCount_eq_sum_finsetWeight {t : ℕ} (ht : 1 ≤
   refine (Finset.sum_equiv (finsetWeightEquivSelfConjugate n n le_rfl) (by simp) ?_).symm
   intro S _; dsimp [finsetWeightEquivSelfConjugate]
   rw [hookCount_def, YoungDiagram.ofPartition_toPartition,
-    YoungDiagram.hookCount_eq_of_transpose_eq (YoungDiagram.transpose_ofFrobeniusDiag S.1) ht,
+    YoungDiagram.hookCount_eq_of_transpose_eq (YoungDiagram.transpose_ofFrobeniusDiag S.val) ht,
     YoungDiagram.frobArmsFinset_ofFrobeniusDiag, hookFrob]
 
 /-- Concrete evaluations, non-vacuity/non-tautology witnesses, `Even` vs `Odd` distinction, and

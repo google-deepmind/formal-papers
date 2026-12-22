@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Complex.HardySpace.HalfPlaneHilbert
 public import PaperLib.Analysis.Complex.HardySpace.HalfPlane
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.Fourier.Hardy.DiskFunction
@@ -16,13 +17,19 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
-# Cayley Transform and the Hilbert Hardy Space $H^2(\mathbb{C}_+)$
+# Cayley Transform and Compatibility Carrier for $H^2(\mathbb{C}_+)$
 
-This module constructs the Cayley unitary isomorphism between the unit-disc Hardy Hilbert space
-`TauCeti.HardySpace` ($H^2(\mathbb{T}) \subseteq L^2(\mathbb{T}, m)$) and the open right
-half-plane Hardy Hilbert space `Hardy.HalfPlaneHardy`
-($H^2(\mathbb{C}_+) \subseteq L^2(\mathbb{R}, \mathrm{d}y)$), together with the analytic
-extension `Hardy.HalfPlaneHardy.halfPlaneFunction` on `Complex.openRightHalfPlane`.
+This module constructs the Cayley boundary change of variables, the unitary isomorphism
+`Hardy.cayleyL2Equiv : L^2(\mathbb{T}, m) \simeq_{\ell_i} L^2(\mathbb{R}, \mathrm{d}y)`, and
+the compatibility carrier `Hardy.HalfPlaneHardy` ($\subseteq L^2(\mathbb{R}, \mathrm{d}y)$)
+factored via `Hardy.halfPlaneHardyEquiv` onto the canonical half-plane Hardy Hilbert space
+`Complex.HalfPlaneHardySpace` (defined in
+`PaperLib.Analysis.Complex.HardySpace.HalfPlaneHilbert`).
+
+**Deprecation notice:** `Hardy.halfPlaneHardySubmodule`, `Hardy.HalfPlaneHardy`, and
+`Hardy.cayleyHardyEquiv` are compatibility wrappers onto `Complex.HalfPlaneHardySpace` and
+`Complex.HalfPlaneHardySpace.cayleyEquiv`. New developments should use `Complex.HalfPlaneHardySpace`
+directly.
 
 ## Main declarations
 
@@ -35,15 +42,21 @@ extension `Hardy.HalfPlaneHardy.halfPlaneFunction` on `Complex.openRightHalfPlan
   `Hardy.ae_comp_cayleyRealToCircle_iff`, `Hardy.ae_comp_cayleyBoundaryToReal_iff`.
 - Unitary $L^2$ isomorphism:
   `Hardy.cayleyL2Equiv`, `Hardy.cayleyL2Equiv_ae`, `Hardy.cayleyL2Equiv_symm_ae`.
-- Half-plane Hardy space and analytic extension:
-  `Hardy.halfPlaneHardySubmodule`, `Hardy.HalfPlaneHardy`,
+- Half-plane Hardy compatibility carrier & analytic extension:
+  `Hardy.halfPlaneHardySubmodule`, `Hardy.HalfPlaneHardy`, `Hardy.halfPlaneHardyEquiv`,
   `Hardy.isClosed_halfPlaneHardySubmodule`, `Hardy.cayleyHardyEquiv`,
   `Hardy.HalfPlaneHardy.halfPlaneFunction`,
+  `Hardy.HalfPlaneHardy.halfPlaneFunction_eq_halfPlaneHardySpace`,
   `Hardy.HalfPlaneHardy.analyticOnNhd_halfPlaneFunction`,
   `Hardy.HalfPlaneHardy.differentiableOn_halfPlaneFunction`,
   `Hardy.HalfPlaneHardy.eqOn_halfPlaneFunction_zero_iff`,
   `Hardy.HalfPlaneHardy.norm_halfPlaneFunction_le`,
   `Hardy.HalfPlaneHardy.ae_eq_of_tendsto_halfPlaneFunction`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +82,7 @@ private lemma haar_vol : (volume : Measure UnitAddCircle) = μT := by
   simp [μT, AddCircle.volume_eq_smul_haarAddCircle]
 
 private lemma cont_toC : Continuous toC :=
-  continuous_subtype_val.comp AddCircle.continuous_toCircle
+  continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 /-! ### Cayley Transform Maps and Domain Geometry -/
 
@@ -288,7 +301,7 @@ theorem measurable_cayleyBoundaryToReal : Measurable cayleyBoundaryToReal := by
   have htan : Measurable Real.tan := by
     rw [show Real.tan = fun x ↦ Real.sin x / Real.cos x from funext Real.tan_eq_sin_div_cos]
     exact Real.continuous_sin.measurable.div Real.continuous_cos.measurable
-  exact (htan.comp (measurable_const.mul (measurable_subtype_coe.comp
+  exact (htan.comp (measurable_const.mul (measurable_subtypeVal.comp
     (AddCircle.measurableEquivIoc (T := 1) (-1 / 2)).measurable))).neg
 
 /-- `cayleyBoundaryToReal` is a left inverse to `cayleyRealToCircle` on all of $\mathbb{R}$. -/
@@ -308,7 +321,7 @@ theorem cayleyRealToCircle_cayleyBoundaryToReal {t : UnitAddCircle}
     (ht : t ≠ ((1 / 2 : ℝ) : UnitAddCircle)) :
     cayleyRealToCircle (cayleyBoundaryToReal t) = t := by
   set x := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) t : ℝ)
-  have hx : x ∈ Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) t).2
+  have hx : x ∈ Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := (AddCircle.equivIoc (1 : ℝ) (-1 / 2) t).property
   have hx_coe : (x : UnitAddCircle) = t := AddCircle.coe_equivIoc
   have hx_lt : x < 1 / 2 := by
     by_contra hge
@@ -593,7 +606,7 @@ private lemma eLpNorm_cayleyL2FwdFn {h : UnitAddCircle → ℂ} (hh : AEStrongly
 
 private lemma memLp_cayleyL2FwdFn (h : L2T) :
     MemLp (cayleyL2FwdFn h) 2 (volume : Measure ℝ) := by
-  rw [memLp_iff, eLpNorm_cayleyL2FwdFn (Lp.aestronglyMeasurable h)]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_cayleyL2FwdFn (Lp.aestronglyMeasurable h)]
   exact Lp.eLpNorm_lt_top h
 
 private lemma cayleyL2FwdFn_cayleyL2InvFn (g : ℝ → ℂ) (y : ℝ) :
@@ -627,7 +640,7 @@ private lemma memLp_cayleyL2InvFn (g : L2R) : MemLp (cayleyL2InvFn g) 2 μT := b
   have hmeas : AEStronglyMeasurable (cayleyL2InvFn g) μT :=
     hwt.aestronglyMeasurable.mul
       (aestronglyMeasurable_comp_cayleyBoundaryToReal (Lp.aestronglyMeasurable g))
-  rw [memLp_iff, ← eLpNorm_cayleyL2FwdFn hmeas,
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← eLpNorm_cayleyL2FwdFn hmeas,
     show cayleyL2FwdFn (cayleyL2InvFn g) = (g : ℝ → ℂ) from funext (cayleyL2FwdFn_cayleyL2InvFn g)]
   exact Lp.eLpNorm_lt_top g
 
@@ -693,22 +706,361 @@ theorem cayleyL2Equiv_symm_ae (g : Lp ℂ 2 (volume : Measure ℝ)) :
 
 end CayleyL2
 
-/-! ### Half-Plane Hardy Space and Analytic Extension -/
+/-! ### Compatibility Carrier Factored onto `Complex.HalfPlaneHardySpace` -/
 
 section HalfPlaneHardySpace
 
-/-- The open right half-plane Hilbert Hardy space $H^2(\mathbb{C}_+)$, realized as the image of
-`TauCeti.hardySubmodule` inside `Lp ℂ 2 (volume : Measure ℝ)` under `Hardy.cayleyL2Equiv`. -/
-def halfPlaneHardySubmodule : Submodule ℂ (Lp ℂ 2 (volume : Measure ℝ)) :=
-  Submodule.map cayleyL2Equiv.toLinearMap hardySubmodule
+private abbrev L2Im := Lp ℂ 2 Complex.imagAxisMeasure
 
-/-- The Hilbert Hardy space $H^2(\mathbb{C}_+)$ of the open right half-plane, inheriting its
-norm and inner product from `Lp ℂ 2 (volume : Measure ℝ)`. -/
+private lemma integral_norm_sq_Lp {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (f : Lp ℂ 2 μ) : ∫ t : α, ‖f t‖ ^ 2 ∂μ = ‖f‖ ^ 2 := by
+  have h := L2.inner_def (𝕜 := ℂ) f f
+  rw [inner_self_eq_norm_sq_to_K, show (fun t : α ↦ ⟪f t, f t⟫_ℂ) =
+      fun t : α ↦ ((‖f t‖ ^ 2 : ℝ) : ℂ) by ext t; simp [inner_self_eq_norm_sq_to_K],
+    integral_complex_ofReal] at h
+  simpa [← Complex.ofReal_pow] using congrArg Complex.re h.symm
+
+private lemma integral_norm_sq_toLp {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℂ} (hf : MemLp f 2 μ) : ∫ t : α, ‖f t‖ ^ 2 ∂μ = ‖hf.toLp f‖ ^ 2 := by
+  rw [← integral_norm_sq_Lp (hf.toLp f)]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun _ h ↦ by dsimp only; rw [h])
+
+private def imagAxisToRealFn (f : ℂ → ℂ) (y : ℝ) : ℂ :=
+  ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * f (Complex.I * (y : ℂ))
+
+private def realToImagAxisFn (g : ℝ → ℂ) (s : ℂ) : ℂ :=
+  (Real.sqrt (2 * Real.pi) : ℂ) * g s.im
+
+private lemma aestronglyMeasurable_imagAxisParam {f : ℂ → ℂ}
+    (hf : AEStronglyMeasurable f Complex.imagAxisMeasure) :
+    AEStronglyMeasurable (fun y : ℝ ↦ f (Complex.I * (y : ℂ))) volume := by
+  have hc₀ : ENNReal.ofReal (2 * Real.pi)⁻¹ ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr (inv_pos.mpr Real.two_pi_pos)).ne'
+  have hac : Measure.map Complex.imagAxisParam volume ≪ Complex.imagAxisMeasure := by
+    rw [Complex.imagAxisMeasure_def]
+    refine Measure.AbsolutelyContinuous.mk fun s _ hs ↦ ?_
+    change ENNReal.ofReal (2 * Real.pi)⁻¹ * (Measure.map Complex.imagAxisParam volume) s = 0 at hs
+    exact (mul_eq_zero.mp hs).resolve_left hc₀
+  rw [show (fun y : ℝ ↦ f (Complex.I * (y : ℂ))) = f ∘ Complex.imagAxisParam from
+    funext fun y ↦ by rw [Function.comp_apply, Complex.imagAxisParam_def]]
+  exact Complex.measurableEmbedding_imagAxisParam.aestronglyMeasurable_map_iff.mp (hf.mono_ac hac)
+
+private lemma memLp_imagAxisToRealFn (f : L2Im) : MemLp (imagAxisToRealFn f) 2 volume := by
+  have hae : AEStronglyMeasurable (imagAxisToRealFn f) volume :=
+    (aestronglyMeasurable_imagAxisParam (Lp.aestronglyMeasurable f)).const_mul _
+  have hint_f : Integrable (fun y : ℝ ↦ ‖f (Complex.I * (y : ℂ))‖ ^ 2) volume :=
+    Complex.integrable_imagAxisMeasure_iff.mp
+      ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable f)).mp (Lp.memLp f))
+  refine (memLp_two_iff_integrable_sq_norm hae).mpr ?_
+  have heq : (fun y : ℝ ↦ ‖imagAxisToRealFn f y‖ ^ 2) =
+      fun y : ℝ ↦ (2 * Real.pi)⁻¹ * ‖f (Complex.I * (y : ℂ))‖ ^ 2 := funext fun y ↦ by
+    rw [imagAxisToRealFn, norm_mul, mul_pow, norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt Real.two_pi_pos.le]
+  rw [heq]; exact hint_f.const_mul _
+
+private lemma memLp_realToImagAxisFn (g : L2R) :
+    MemLp (realToImagAxisFn g) 2 Complex.imagAxisMeasure := by
+  have hcomp : (realToImagAxisFn g) ∘ Complex.imagAxisParam =
+      fun y : ℝ ↦ (Real.sqrt (2 * Real.pi) : ℂ) * g y := by
+    ext y; simp [realToImagAxisFn, Complex.imagAxisParam_def]
+  have haes_map : AEStronglyMeasurable (realToImagAxisFn g)
+      (Measure.map Complex.imagAxisParam volume) :=
+    Complex.measurableEmbedding_imagAxisParam.aestronglyMeasurable_map_iff.mpr
+      (hcomp ▸ (Lp.aestronglyMeasurable g).const_mul _)
+  have haes : AEStronglyMeasurable (realToImagAxisFn g) Complex.imagAxisMeasure := by
+    rw [Complex.imagAxisMeasure_def]; exact haes_map.smul_measure _
+  refine (memLp_two_iff_integrable_sq_norm haes).mpr (Complex.integrable_imagAxisMeasure_iff.mpr ?_)
+  have hint_g : Integrable (fun y : ℝ ↦ ‖g y‖ ^ 2) volume :=
+    (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).mp (Lp.memLp g)
+  have heq : (fun y : ℝ ↦ ‖realToImagAxisFn g (Complex.I * (y : ℂ))‖ ^ 2) =
+      fun y : ℝ ↦ (2 * Real.pi) * ‖g y‖ ^ 2 := funext fun y ↦ by
+    rw [realToImagAxisFn, norm_mul, mul_pow, Complex.norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt Real.two_pi_pos.le]
+    simp
+  rw [heq]; exact hint_g.const_mul _
+
+private def imagAxisToRealL2Equiv : L2Im ≃ₗᵢ[ℂ] L2R where
+  toFun f := (memLp_imagAxisToRealFn f).toLp (imagAxisToRealFn f)
+  invFun g := (memLp_realToImagAxisFn g).toLp (realToImagAxisFn g)
+  map_add' f₁ f₂ := by
+    apply Lp.ext
+    filter_upwards [(memLp_imagAxisToRealFn (f₁ + f₂)).coeFn_toLp,
+      Lp.coeFn_add ((memLp_imagAxisToRealFn f₁).toLp _) ((memLp_imagAxisToRealFn f₂).toLp _),
+      (memLp_imagAxisToRealFn f₁).coeFn_toLp, (memLp_imagAxisToRealFn f₂).coeFn_toLp,
+      Complex.ae_imagAxisMeasure_iff.mp (Lp.coeFn_add f₁ f₂)] with y h12 hadd h1 h2 hc
+    simp only [h12, hadd, Pi.add_apply, h1, h2, imagAxisToRealFn, hc, mul_add]
+  map_smul' c f := by
+    apply Lp.ext
+    filter_upwards [(memLp_imagAxisToRealFn (c • f)).coeFn_toLp,
+      Lp.coeFn_smul c ((memLp_imagAxisToRealFn f).toLp _), (memLp_imagAxisToRealFn f).coeFn_toLp,
+      Complex.ae_imagAxisMeasure_iff.mp (Lp.coeFn_smul c f)] with y hcf hsm hf hc
+    simp only [hcf, hsm, RingHom.id_apply, Pi.smul_apply, smul_eq_mul, hf, imagAxisToRealFn, hc]
+    ring
+  left_inv f := by
+    apply Lp.ext; rw [Complex.ae_imagAxisMeasure_iff]
+    have hsqrt : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.two_pi_pos).ne'
+    filter_upwards [Complex.ae_imagAxisMeasure_iff.mp
+        (memLp_realToImagAxisFn ((memLp_imagAxisToRealFn f).toLp _)).coeFn_toLp,
+      (memLp_imagAxisToRealFn f).coeFn_toLp] with y hy1 hy2
+    rw [hy1]; dsimp only [realToImagAxisFn]
+    simp only [Complex.mul_im, Complex.I_im, Complex.ofReal_re, one_mul, Complex.I_re,
+      Complex.ofReal_im, mul_zero, zero_add]
+    rw [hy2, imagAxisToRealFn]; field_simp [hsqrt]
+  right_inv g := by
+    apply Lp.ext
+    have hsqrt : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.two_pi_pos).ne'
+    filter_upwards [(memLp_imagAxisToRealFn ((memLp_realToImagAxisFn g).toLp _)).coeFn_toLp,
+      Complex.ae_imagAxisMeasure_iff.mp (memLp_realToImagAxisFn g).coeFn_toLp] with y hy1 hy2
+    rw [hy1, imagAxisToRealFn, hy2, realToImagAxisFn]
+    simp only [Complex.mul_im, Complex.I_im, Complex.ofReal_re, one_mul, Complex.I_re,
+      Complex.ofReal_im, mul_zero, zero_add]
+    field_simp [hsqrt]
+  norm_map' f := by
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+    change ‖(memLp_imagAxisToRealFn f).toLp (imagAxisToRealFn f)‖ ^ 2 = ‖f‖ ^ 2
+    rw [← integral_norm_sq_toLp (memLp_imagAxisToRealFn f), ← integral_norm_sq_Lp f,
+      Complex.integral_imagAxisMeasure_eq, smul_eq_mul]
+    have heq : (fun y : ℝ ↦ ‖imagAxisToRealFn f y‖ ^ 2) =
+        fun y : ℝ ↦ (2 * Real.pi)⁻¹ * ‖f (Complex.I * (y : ℂ))‖ ^ 2 := funext fun y ↦ by
+      rw [imagAxisToRealFn, norm_mul, mul_pow, norm_inv, Complex.norm_real,
+        Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt Real.two_pi_pos.le]
+    rw [heq, integral_const_mul]
+
+private lemma imagAxisToRealL2Equiv_ae (f : L2Im) :
+    (imagAxisToRealL2Equiv f : ℝ → ℂ) =ᵐ[volume]
+      fun y : ℝ ↦ ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * f (Complex.I * (y : ℂ)) :=
+  (memLp_imagAxisToRealFn f).coeFn_toLp
+
+private lemma coe_reproducingKernel_ae (a : Metric.ball (0 : ℂ) 1) :
+    ((HardySpace.reproducingKernel a : L2T) : UnitAddCircle → ℂ) =ᵐ[μT]
+      fun t : UnitAddCircle ↦ (1 - star (a : ℂ) * toC t)⁻¹ := by
+  let k := HardySpace.reproducingKernel a
+  let ρ : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 2)
+  have hρ_pos (n : ℕ) : 0 < ρ n := by
+    have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 :=
+      one_div_le_one_div_of_le (by norm_num) (by linarith)
+    dsimp only [ρ]; linarith
+  have hρ_lt (n : ℕ) : ρ n < 1 := sub_lt_self 1 (by positivity)
+  have hρ_lim : Tendsto ρ atTop (𝓝[<] 1) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (by
+      have h1 : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 2)) atTop (𝓝 0) :=
+        ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp
+          (tendsto_add_atTop_nat 1)).congr fun n ↦ by
+            simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
+      simpa only [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub h1)
+      (Eventually.of_forall hρ_lt)
+  obtain ⟨ns, hns_mono, hns_ae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero
+      (k.tendsto_eLpNorm_diskFunction_sub.comp hρ_lim)).exists_seq_tendsto_ae
+  have hns_lim : Tendsto (ρ ∘ ns) atTop (𝓝 1) :=
+    (tendsto_nhdsWithin_iff.mp hρ_lim).1.comp hns_mono.tendsto_atTop
+  refine hns_ae.mono fun t ht ↦ ?_
+  have hrew (n : ℕ) : k.diskFunction ((ρ (ns n) : ℂ) * toC t) =
+      (1 - star (a : ℂ) * ((ρ (ns n) : ℂ) * toC t))⁻¹ := by
+    have hlt : ‖(ρ (ns n) : ℂ) * toC t‖ < 1 := by
+      rw [norm_mul, Complex.norm_of_nonneg (hρ_pos _).le, Circle.norm_coe, mul_one]
+      exact hρ_lt _
+    exact HardySpace.diskFunction_reproducingKernel a hlt
+  have ha_lt : ‖(a : ℂ)‖ < 1 := mem_ball_zero_iff.mp a.property
+  have hne : 1 - star (a : ℂ) * toC t ≠ 0 := fun h0 ↦ by
+    have h1 : star (a : ℂ) * toC t = 1 := (sub_eq_zero.mp h0).symm
+    have h2 : ‖star (a : ℂ) * toC t‖ = 1 := by rw [h1, norm_one]
+    rw [norm_mul, norm_star, Circle.norm_coe, mul_one] at h2; linarith
+  have hlim2 : Tendsto (fun n : ℕ ↦ k.diskFunction ((ρ (ns n) : ℂ) * toC t)) atTop
+      (𝓝 (1 - star (a : ℂ) * toC t)⁻¹) := by
+    simp_rw [hrew]
+    refine (tendsto_const_nhds.sub (tendsto_const_nhds.mul
+      (by simpa using ((Complex.continuous_ofReal.tendsto 1).comp hns_lim).mul_const (toC t)))).inv₀
+      hne
+  exact tendsto_nhds_unique ht hlim2
+
+private def cayleyKer (u : Complex.openRightHalfPlane) : HardySpace :=
+  ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) •
+    HardySpace.reproducingKernel ⟨cayleyHalfPlaneToDisk u, cayleyHalfPlaneToDisk_mem_ball
+        u.property⟩
+
+private lemma topologicalClosure_span_cayleyKer :
+    (Submodule.span ℂ (Set.range cayleyKer)).topologicalClosure = ⊤ := by
+  rw [Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
+  intro f hf; refine (HardySpace.eqOn_diskFunction_zero_iff f).mp fun z hz ↦ ?_
+  let u : Complex.openRightHalfPlane :=
+    ⟨cayleyDiskToHalfPlane z, cayleyDiskToHalfPlane_mem_openRightHalfPlane hz⟩
+  have horth : ⟪cayleyKer u, f⟫_ℂ = 0 :=
+    (Submodule.mem_orthogonal _ _).mp hf (cayleyKer u) (Submodule.subset_span ⟨u, rfl⟩)
+  have hu_ne : 1 + (u : ℂ) ≠ 0 :=
+    one_add_ne_zero_of_re_pos (Complex.mem_openRightHalfPlane_iff.mp u.property)
+  have hne : star ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) ≠ 0 := by
+    rw [star_div₀, Complex.star_def, Complex.conj_ofReal, map_add, map_one, Complex.conj_conj]
+    exact div_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr zero_lt_two).ne') hu_ne
+  dsimp only [cayleyKer] at horth
+  rw [inner_smul_left, HardySpace.inner_reproducingKernel] at horth
+  have hpt : f.diskFunction (cayleyHalfPlaneToDisk u) = 0 := (mul_eq_zero.mp horth).resolve_left hne
+  rwa [show cayleyHalfPlaneToDisk (u : ℂ) = z from
+    cayleyHalfPlaneToDisk_cayleyDiskToHalfPlane
+      (one_add_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hz))] at hpt
+
+private lemma cayleyEquiv_cayleyKer (u : Complex.openRightHalfPlane) :
+    Complex.HalfPlaneHardySpace.cayleyEquiv (cayleyKer u) =
+      Complex.HalfPlaneHardySpace.reproducingKernel u := by
+  rw [Complex.HalfPlaneHardySpace.eq_reproducingKernel_iff]
+  intro f
+  rw [← Complex.HalfPlaneHardySpace.cayleyEquiv.apply_symm_apply f,
+    Complex.HalfPlaneHardySpace.cayleyEquiv.inner_map_map,
+    Complex.HalfPlaneHardySpace.halfPlaneFunction_cayleyEquiv _ u.property]
+  dsimp only [cayleyKer]
+  rw [inner_smul_left, HardySpace.inner_reproducingKernel, ← cayleyHalfPlaneToDisk_def]
+  simp
+
+private lemma imagAxisToRealL2Equiv_cayleyEquiv (h : HardySpace) :
+    imagAxisToRealL2Equiv
+        ((Complex.HalfPlaneHardySpace.cayleyEquiv h : Complex.HalfPlaneHardySpace) : L2Im) =
+      cayleyL2Equiv (h : L2T) := by
+  let T₁ : HardySpace →L[ℂ] L2R :=
+    (imagAxisToRealL2Equiv.toLinearIsometry.toContinuousLinearMap.comp
+      Complex.halfPlaneHardySubmodule.subtypeL).comp
+      Complex.HalfPlaneHardySpace.cayleyEquiv.toLinearIsometry.toContinuousLinearMap
+  let T₂ : HardySpace →L[ℂ] L2R :=
+    cayleyL2Equiv.toLinearIsometry.toContinuousLinearMap.comp hardySubmodule.subtypeL
+  change T₁ h = T₂ h
+  suffices hker : ∀ u : Complex.openRightHalfPlane, T₁ (cayleyKer u) = T₂ (cayleyKer u) by
+    have hle : (Submodule.span ℂ (Set.range cayleyKer)).topologicalClosure ≤
+        LinearMap.ker ((T₁ - T₂ : HardySpace →L[ℂ] L2R) : HardySpace →ₗ[ℂ] L2R) :=
+      Submodule.topologicalClosure_minimal _
+        (Submodule.span_le.mpr (by rintro _ ⟨u, rfl⟩; simp [hker u]))
+        (isClosed_singleton.preimage (T₁ - T₂).continuous)
+    have hmem : h ∈ LinearMap.ker ((T₁ - T₂ : HardySpace →L[ℂ] L2R) : HardySpace →ₗ[ℂ] L2R) := by
+      rw [topologicalClosure_span_cayleyKer] at hle; exact hle trivial
+    exact sub_eq_zero.mp hmem
+  intro u
+  apply Lp.ext
+  have hLHS : (T₁ (cayleyKer u) : ℝ → ℂ) =ᵐ[volume]
+      fun y : ℝ ↦ ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * (Complex.I * (y : ℂ) + star (u : ℂ))⁻¹ := by
+    let r := Complex.HalfPlaneHardySpace.reproducingKernel u
+    obtain ⟨v, hv_pos, hv_lim, hv_ae⟩ :=
+      Complex.HalfPlaneHardySpace.exists_seq_tendsto_halfPlaneFunction_canonicalExt_ae r
+    have hker_eq : Complex.HalfPlaneHardySpace.cayleyEquiv (cayleyKer u) = r :=
+      cayleyEquiv_cayleyKer u
+    filter_upwards [imagAxisToRealL2Equiv_ae
+        ((Complex.HalfPlaneHardySpace.cayleyEquiv (cayleyKer u) :
+          Complex.HalfPlaneHardySpace) : L2Im),
+      Complex.HalfPlaneHardySpace.canonicalExt_imagAxisParam_ae r, hv_ae] with y h1 h2 h3
+    change (imagAxisToRealL2Equiv ((Complex.HalfPlaneHardySpace.cayleyEquiv (cayleyKer u) :
+      Complex.HalfPlaneHardySpace) : L2Im) : ℝ → ℂ) y = _
+    have hy_ne : Complex.I * (y : ℂ) + star (u : ℂ) ≠ 0 := fun h0 ↦ by
+      have hre := congrArg Complex.re h0
+      simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.ofReal_re, zero_mul,
+        Complex.I_im, Complex.ofReal_im, mul_zero, sub_zero, Complex.star_def, Complex.conj_re,
+        zero_add, Complex.zero_re] at hre
+      linarith [Complex.mem_openRightHalfPlane_iff.mp u.property]
+    have htend : Tendsto (fun k : ℕ ↦ r.halfPlaneFunction ((v k : ℂ) + Complex.I * (y : ℂ)))
+        atTop (𝓝 ((Complex.I * (y : ℂ) + star (u : ℂ))⁻¹)) := by
+      have hcongr : (fun k : ℕ ↦ r.halfPlaneFunction ((v k : ℂ) + Complex.I * (y : ℂ))) =
+          fun k : ℕ ↦ (((v k : ℂ) + Complex.I * (y : ℂ)) + star (u : ℂ))⁻¹ := funext fun k ↦
+        Complex.HalfPlaneHardySpace.halfPlaneFunction_reproducingKernel u
+          (Complex.mem_openRightHalfPlane_iff.mpr (by simpa using hv_pos k))
+      rw [hcongr]
+      have hlim_v : Tendsto (fun k : ℕ ↦ (v k : ℂ) + Complex.I * (y : ℂ) + star (u : ℂ))
+          atTop (𝓝 (0 + Complex.I * (y : ℂ) + star (u : ℂ))) :=
+        (((Complex.continuous_ofReal.tendsto 0).comp hv_lim).add tendsto_const_nhds).add
+          tendsto_const_nhds
+      rw [zero_add] at hlim_v
+      exact hlim_v.inv₀ hy_ne
+    have hcan : Complex.HalfPlaneHardySpace.canonicalExt r (Complex.I * (y : ℂ)) =
+        (Complex.I * (y : ℂ) + star (u : ℂ))⁻¹ := tendsto_nhds_unique h3 htend
+    rw [h1, hker_eq, ← h2, hcan]
+  have hRHS : (T₂ (cayleyKer u) : ℝ → ℂ) =ᵐ[volume]
+      fun y : ℝ ↦ ((Real.sqrt (2 * Real.pi))⁻¹ : ℂ) * (Complex.I * (y : ℂ) + star (u : ℂ))⁻¹ := by
+    let a : Metric.ball (0 : ℂ) 1 :=
+      ⟨cayleyHalfPlaneToDisk u, cayleyHalfPlaneToDisk_mem_ball u.property⟩
+    have ha_ae : ((cayleyKer u : L2T) : UnitAddCircle → ℂ) =ᵐ[μT] fun t : UnitAddCircle ↦
+        ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) * (1 - star (a : ℂ) * toC t)⁻¹ := by
+      change (((((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ))) •
+        HardySpace.reproducingKernel a : HardySpace) : L2T) : UnitAddCircle → ℂ) =ᵐ[μT] _
+      filter_upwards [Lp.coeFn_smul ((Real.sqrt 2 : ℂ) / (1 + star (u : ℂ)))
+        (HardySpace.reproducingKernel a : L2T), coe_reproducingKernel_ae a] with t h1 h2
+      rw [Submodule.coe_smul, h1, Pi.smul_apply, smul_eq_mul, h2]
+    filter_upwards [cayleyL2Equiv_ae (cayleyKer u : L2T),
+      ae_comp_cayleyRealToCircle_iff.mpr ha_ae] with y h1 h2
+    change (cayleyL2Equiv (cayleyKer u : L2T) : ℝ → ℂ) y = _
+    rw [h1, h2]
+    dsimp only [toC, a]
+    rw [toCircle_cayleyRealToCircle, Complex.star_def, ← cayleyHalfPlaneToDisk_conj,
+      ← Complex.star_def, cayleyHalfPlaneToDisk_def, cayleyHalfPlaneToDisk_def]
+    have hpi : (Real.sqrt Real.pi : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
+    have h2 : (Real.sqrt 2 : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr zero_lt_two).ne'
+    have h2pi : (Real.sqrt (2 * Real.pi) : ℂ) = (Real.sqrt 2 : ℂ) * (Real.sqrt Real.pi : ℂ) := by
+      exact_mod_cast Real.sqrt_mul zero_le_two Real.pi
+    have h2sq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
+      exact_mod_cast Real.mul_self_sqrt zero_le_two
+    have hy_ne : (1 : ℂ) + Complex.I * (y : ℂ) ≠ 0 := one_add_I_mul_ne_zero y
+    have hu_ne : (1 : ℂ) + star (u : ℂ) ≠ 0 :=
+      one_add_ne_zero_of_re_pos (by simpa using Complex.mem_openRightHalfPlane_iff.mp u.property)
+    have hsum_ne : Complex.I * (y : ℂ) + star (u : ℂ) ≠ 0 := fun h0 ↦ by
+      have hre := congrArg Complex.re h0; simp only [Complex.add_re, Complex.mul_re, Complex.I_re,
+        Complex.ofReal_re, zero_mul, Complex.I_im, Complex.ofReal_im, mul_zero, sub_zero,
+        Complex.star_def, Complex.conj_re, zero_add, Complex.zero_re] at hre
+      linarith [Complex.mem_openRightHalfPlane_iff.mp u.property]
+    have hnum : 1 - (1 - star (u : ℂ)) / (1 + star (u : ℂ)) *
+        ((1 - Complex.I * (y : ℂ)) / (1 + Complex.I * (y : ℂ))) =
+        2 * (Complex.I * (y : ℂ) + star (u : ℂ)) /
+          ((1 + star (u : ℂ)) * (1 + Complex.I * (y : ℂ))) := by
+      field_simp [hu_ne, hy_ne]; ring
+    rw [hnum, inv_div, h2pi]
+    have hfac : ((Real.sqrt 2 : ℂ) * (Real.sqrt Real.pi : ℂ)) ≠ 0 := mul_ne_zero h2 hpi
+    field_simp [hpi, h2, hy_ne, hu_ne, hsum_ne, hfac]
+    rw [sq, h2sq]
+  exact hLHS.trans hRHS.symm
+
+/-- Deprecated compatibility submodule for `H²(ℂ_+)` in `Lp ℂ 2 (volume : Measure ℝ)`, factored
+as the image of `Complex.halfPlaneHardySubmodule` under the canonical axis normalization
+`L²(imagAxisMeasure) ≃ₗᵢ[ℂ] L²(ℝ)`. New code should use `Complex.halfPlaneHardySubmodule`. -/
+def halfPlaneHardySubmodule : Submodule ℂ (Lp ℂ 2 (volume : Measure ℝ)) :=
+  Submodule.map imagAxisToRealL2Equiv.toLinearMap Complex.halfPlaneHardySubmodule
+
+/-- Deprecated compatibility alias for `Complex.HalfPlaneHardySpace` inside
+`Lp ℂ 2 (volume : Measure ℝ)`. New code should use `Complex.HalfPlaneHardySpace`. -/
 abbrev HalfPlaneHardy := ↥halfPlaneHardySubmodule
 
-/-- Explicit definitional formula for `Hardy.halfPlaneHardySubmodule`. -/
+/-- Canonical unitary equivalence `Complex.HalfPlaneHardySpace ≃ₗᵢ[ℂ] Hardy.HalfPlaneHardy`
+bridging the compatibility carrier back to `Complex.HalfPlaneHardySpace`. -/
+def halfPlaneHardyEquiv : Complex.HalfPlaneHardySpace ≃ₗᵢ[ℂ] HalfPlaneHardy where
+  __ := LinearEquiv.ofBijective
+    (imagAxisToRealL2Equiv.toLinearMap.comp Complex.halfPlaneHardySubmodule.subtype |>.codRestrict
+      halfPlaneHardySubmodule fun f ↦ ⟨(f : L2Im), f.property, rfl⟩)
+    ⟨fun _ _ h ↦ Subtype.ext (imagAxisToRealL2Equiv.injective (congrArg Subtype.val h)),
+      fun ⟨_, f, hf, hfg⟩ ↦ ⟨⟨f, hf⟩, Subtype.ext hfg⟩⟩
+  norm_map' f := imagAxisToRealL2Equiv.norm_map (f : L2Im)
+
+/-- Almost-everywhere boundary formula for `Hardy.halfPlaneHardyEquiv`. -/
+theorem coe_halfPlaneHardyEquiv_ae (f : Complex.HalfPlaneHardySpace) :
+    (((halfPlaneHardyEquiv f : HalfPlaneHardy) : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) =ᵐ[volume]
+      fun y : ℝ ↦
+        (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) *
+          (f : Lp ℂ 2 Complex.imagAxisMeasure) (Complex.I * (y : ℂ)) := by
+  change (imagAxisToRealL2Equiv (f : L2Im) : ℝ → ℂ) =ᵐ[volume] _
+  simpa only [Complex.ofReal_inv] using imagAxisToRealL2Equiv_ae (f : L2Im)
+
+/-- Explicit characterization identifying `Hardy.halfPlaneHardySubmodule` with the image of
+`TauCeti.hardySubmodule` under `Hardy.cayleyL2Equiv`. -/
 theorem halfPlaneHardySubmodule_def :
-    halfPlaneHardySubmodule = Submodule.map cayleyL2Equiv.toLinearMap hardySubmodule := by rfl
+    halfPlaneHardySubmodule = Submodule.map cayleyL2Equiv.toLinearMap hardySubmodule := by
+  ext g
+  simp only [halfPlaneHardySubmodule, Submodule.mem_map]
+  constructor
+  · rintro ⟨f, hf, hfg⟩
+    let h := Complex.HalfPlaneHardySpace.cayleyEquiv.symm ⟨f, hf⟩
+    refine ⟨(h : L2T), h.property, ?_⟩
+    have hmap := imagAxisToRealL2Equiv_cayleyEquiv h
+    rw [LinearIsometryEquiv.apply_symm_apply] at hmap
+    exact hmap.symm.trans hfg
+  · rintro ⟨h, hh, rfl⟩
+    refine ⟨(Complex.HalfPlaneHardySpace.cayleyEquiv ⟨h, hh⟩ : L2Im),
+      (Complex.HalfPlaneHardySpace.cayleyEquiv ⟨h, hh⟩).property, ?_⟩
+    exact imagAxisToRealL2Equiv_cayleyEquiv ⟨h, hh⟩
 
 /-- Membership in `Hardy.halfPlaneHardySubmodule` is equivalent to membership of the Cayley
 pullback in `TauCeti.hardySubmodule`. -/
@@ -730,43 +1082,45 @@ theorem cayleyL2Equiv_mem_halfPlaneHardySubmodule_iff
 theorem isClosed_halfPlaneHardySubmodule :
     IsClosed (halfPlaneHardySubmodule : Set (Lp ℂ 2 (volume : Measure ℝ))) := by
   have hpre : (halfPlaneHardySubmodule : Set (Lp ℂ 2 (volume : Measure ℝ))) =
-      cayleyL2Equiv.symm ⁻¹' (hardySubmodule : Set L2T) := by
-    ext g; exact mem_halfPlaneHardySubmodule_iff g
+      imagAxisToRealL2Equiv.symm ⁻¹' (Complex.halfPlaneHardySubmodule : Set L2Im) := by
+    ext g
+    refine ⟨fun ⟨f, hf, hfg⟩ ↦ ?_, fun hg ↦ ⟨imagAxisToRealL2Equiv.symm g, hg, by simp⟩⟩
+    rw [← hfg]; simpa using hf
   rw [hpre]
-  exact isClosed_hardySubmodule.preimage cayleyL2Equiv.symm.continuous
+  exact Complex.isClosed_halfPlaneHardySubmodule.preimage imagAxisToRealL2Equiv.symm.continuous
 
 /-- The half-plane Hardy space `Hardy.HalfPlaneHardy` is a complete Hilbert space. -/
 instance instCompleteSpaceHalfPlaneHardy : CompleteSpace HalfPlaneHardy :=
   isClosed_halfPlaneHardySubmodule.completeSpace_coe
 
-/-- The unitary Cayley isomorphism $H^2(\mathbb{D}) \simeq_{\ell_i} H^2(\mathbb{C}_+)$ restricting
-`Hardy.cayleyL2Equiv` to `TauCeti.HardySpace` and `Hardy.HalfPlaneHardy`. -/
-def cayleyHardyEquiv : HardySpace ≃ₗᵢ[ℂ] HalfPlaneHardy where
-  toFun h := ⟨cayleyL2Equiv (h : L2T), (cayleyL2Equiv_mem_halfPlaneHardySubmodule_iff h).mpr h.2⟩
-  invFun g := ⟨cayleyL2Equiv.symm (g : L2R), (mem_halfPlaneHardySubmodule_iff g).mp g.2⟩
-  map_add' h₁ h₂ := Subtype.ext (map_add cayleyL2Equiv (h₁ : L2T) (h₂ : L2T))
-  map_smul' c h := Subtype.ext (map_smul cayleyL2Equiv c (h : L2T))
-  left_inv h := Subtype.ext (cayleyL2Equiv.symm_apply_apply (h : L2T))
-  right_inv g := Subtype.ext (cayleyL2Equiv.apply_symm_apply (g : L2R))
-  norm_map' h := cayleyL2Equiv.norm_map (h : L2T)
+/-- Deprecated compatibility isomorphism `TauCeti.HardySpace ≃ₗᵢ[ℂ] Hardy.HalfPlaneHardy`
+factored as `Complex.HalfPlaneHardySpace.cayleyEquiv.trans Hardy.halfPlaneHardyEquiv`. -/
+def cayleyHardyEquiv : HardySpace ≃ₗᵢ[ℂ] HalfPlaneHardy :=
+  Complex.HalfPlaneHardySpace.cayleyEquiv.trans halfPlaneHardyEquiv
 
 /-- Coercing `cayleyHardyEquiv h` to `Lp ℂ 2 volume` equals applying `cayleyL2Equiv`. -/
 @[simp, grind =] theorem coe_cayleyHardyEquiv (h : HardySpace) :
     ((cayleyHardyEquiv h : HalfPlaneHardy) : Lp ℂ 2 (volume : Measure ℝ)) =
-      cayleyL2Equiv (h : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by rfl
+      cayleyL2Equiv (h : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
+  change imagAxisToRealL2Equiv
+      ((Complex.HalfPlaneHardySpace.cayleyEquiv h : Complex.HalfPlaneHardySpace) : L2Im) =
+    cayleyL2Equiv (h : L2T)
+  exact imagAxisToRealL2Equiv_cayleyEquiv h
 
 /-- Coercing `cayleyHardyEquiv.symm g` to circle `L²` equals applying `cayleyL2Equiv.symm`. -/
 @[simp, grind =] theorem coe_cayleyHardyEquiv_symm (g : HalfPlaneHardy) :
     ((cayleyHardyEquiv.symm g : HardySpace) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
-      cayleyL2Equiv.symm (g : Lp ℂ 2 (volume : Measure ℝ)) := by rfl
+      cayleyL2Equiv.symm (g : Lp ℂ 2 (volume : Measure ℝ)) := by
+  symm; rw [LinearIsometryEquiv.symm_apply_eq, ← coe_cayleyHardyEquiv,
+    LinearIsometryEquiv.apply_symm_apply]
 
 /-- Almost-everywhere boundary formula for `cayleyHardyEquiv`. -/
 theorem cayleyHardyEquiv_ae (h : HardySpace) :
     (((cayleyHardyEquiv h : HalfPlaneHardy) : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) =ᵐ[volume]
       fun y : ℝ ↦
         (1 / ((Real.sqrt Real.pi : ℂ) * (1 + Complex.I * (y : ℂ)))) *
-          (h : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (cayleyRealToCircle y) :=
-  cayleyL2Equiv_ae h
+          (h : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (cayleyRealToCircle y) := by
+  rw [coe_cayleyHardyEquiv]; exact cayleyL2Equiv_ae h
 
 /-- Almost-everywhere boundary formula for `cayleyHardyEquiv.symm`. -/
 theorem cayleyHardyEquiv_symm_ae (g : HalfPlaneHardy) :
@@ -774,8 +1128,8 @@ theorem cayleyHardyEquiv_symm_ae (g : HalfPlaneHardy) :
       Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) : UnitAddCircle → ℂ) =ᵐ[AddCircle.haarAddCircle]
       fun t : UnitAddCircle ↦
         ((2 * (Real.sqrt Real.pi : ℂ)) / (1 + (AddCircle.toCircle t : ℂ))) *
-          (g : Lp ℂ 2 (volume : Measure ℝ)) (cayleyBoundaryToReal t) :=
-  cayleyL2Equiv_symm_ae g
+          (g : Lp ℂ 2 (volume : Measure ℝ)) (cayleyBoundaryToReal t) := by
+  rw [coe_cayleyHardyEquiv_symm]; exact cayleyL2Equiv_symm_ae g
 
 /-- `cayleyL2Equiv` intertwines the orthogonal projections onto `hardySubmodule` and
 `halfPlaneHardySubmodule`. -/
@@ -806,6 +1160,29 @@ theorem halfPlaneFunction_def (s : ℂ) :
       (1 / ((Real.sqrt Real.pi : ℂ) * (1 + s))) *
         (cayleyHardyEquiv.symm g).diskFunction (cayleyHalfPlaneToDisk s) := by rfl
 
+/-- Identification of `Hardy.HalfPlaneHardy.halfPlaneFunction` with
+`Complex.HalfPlaneHardySpace.halfPlaneFunction` on `Complex.openRightHalfPlane` via
+`Hardy.halfPlaneHardyEquiv`. -/
+theorem halfPlaneFunction_eq_halfPlaneHardySpace {s : ℂ} (hs : s ∈ Complex.openRightHalfPlane) :
+    g.halfPlaneFunction s =
+      (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) *
+        (halfPlaneHardyEquiv.symm g).halfPlaneFunction s := by
+  have hsymm : cayleyHardyEquiv.symm g =
+      Complex.HalfPlaneHardySpace.cayleyEquiv.symm (halfPlaneHardyEquiv.symm g) := rfl
+  rw [halfPlaneFunction_def, hsymm]
+  have heq := Complex.HalfPlaneHardySpace.halfPlaneFunction_cayleyEquiv
+    (Complex.HalfPlaneHardySpace.cayleyEquiv.symm (halfPlaneHardyEquiv.symm g)) hs
+  rw [LinearIsometryEquiv.apply_symm_apply] at heq
+  rw [heq, ← cayleyHalfPlaneToDisk_def]
+  have hpi : (Real.sqrt Real.pi : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
+  have h2 : (Real.sqrt 2 : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr zero_lt_two).ne'
+  have h2pi : (Real.sqrt (2 * Real.pi) : ℂ) = (Real.sqrt 2 : ℂ) * (Real.sqrt Real.pi : ℂ) := by
+    exact_mod_cast Real.sqrt_mul zero_le_two Real.pi
+  have hs1 : 1 + s ≠ 0 := one_add_ne_zero_of_re_pos (Complex.mem_openRightHalfPlane_iff.mp hs)
+  rw [Complex.ofReal_inv, h2pi]; field_simp [hpi, h2, hs1]
+
 /-- Evaluating `halfPlaneFunction` on `cayleyHardyEquiv h` directly in terms of `h.diskFunction`. -/
 @[simp] theorem halfPlaneFunction_cayleyHardyEquiv (h : HardySpace) (s : ℂ) :
     (cayleyHardyEquiv h).halfPlaneFunction s =
@@ -826,13 +1203,13 @@ theorem diskFunction_cayleyHardyEquiv_symm {z : ℂ} (hz : 1 + z ≠ 0) :
 /-- The half-plane function of `g` is analytic on `Complex.openRightHalfPlane`. -/
 theorem analyticOnNhd_halfPlaneFunction :
     AnalyticOnNhd ℂ g.halfPlaneFunction Complex.openRightHalfPlane := by
-  have hwt : AnalyticOnNhd ℂ (fun s : ℂ ↦ (1 : ℂ) / ((Real.sqrt Real.pi : ℂ) * (1 + s)))
+  have han : AnalyticOnNhd ℂ
+      (fun s : ℂ ↦ (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) *
+        (halfPlaneHardyEquiv.symm g).halfPlaneFunction s)
       Complex.openRightHalfPlane :=
-    analyticOnNhd_const.div (analyticOnNhd_const.mul (analyticOnNhd_const.add analyticOnNhd_id))
-      fun _ hs ↦ mul_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne')
-        (one_add_ne_zero_of_re_pos (Complex.mem_openRightHalfPlane_iff.mp hs))
-  exact hwt.mul ((cayleyHardyEquiv.symm g).analyticOnNhd_diskFunction.comp
-    analyticOnNhd_cayleyHalfPlaneToDisk fun _ hs ↦ cayleyHalfPlaneToDisk_mem_ball hs)
+    analyticOnNhd_const.mul (halfPlaneHardyEquiv.symm g).analyticOnNhd_halfPlaneFunction
+  exact han.congr Complex.isOpen_openRightHalfPlane
+    (fun _ hs ↦ (g.halfPlaneFunction_eq_halfPlaneHardySpace hs).symm)
 
 /-- The half-plane function of `g` is holomorphic on `Complex.openRightHalfPlane`. -/
 theorem differentiableOn_halfPlaneFunction :
@@ -851,28 +1228,29 @@ theorem differentiableOn_halfPlaneFunction :
 /-- `halfPlaneFunction` is additive on the open right half-plane. -/
 theorem halfPlaneFunction_add {s : ℂ} (hs : 0 < s.re) :
     (g₁ + g₂).halfPlaneFunction s = g₁.halfPlaneFunction s + g₂.halfPlaneFunction s := by
-  rw [halfPlaneFunction_def, map_add,
-    HardySpace.diskFunction_add _ _ (norm_cayleyHalfPlaneToDisk_lt_one hs),
-    halfPlaneFunction_def, halfPlaneFunction_def, mul_add]
+  have hs' : s ∈ Complex.openRightHalfPlane := Complex.mem_openRightHalfPlane_iff.mpr hs
+  simp only [halfPlaneFunction_eq_halfPlaneHardySpace _ hs', map_add,
+    Complex.HalfPlaneHardySpace.halfPlaneFunction_add, mul_add]
 
 /-- `halfPlaneFunction` preserves subtraction on the open right half-plane. -/
 theorem halfPlaneFunction_sub {s : ℂ} (hs : 0 < s.re) :
     (g₁ - g₂).halfPlaneFunction s = g₁.halfPlaneFunction s - g₂.halfPlaneFunction s := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℂ g₂, halfPlaneFunction_add _ _ hs,
-    halfPlaneFunction_smul, neg_one_mul, ← sub_eq_add_neg]
+  have hs' : s ∈ Complex.openRightHalfPlane := Complex.mem_openRightHalfPlane_iff.mpr hs
+  simp only [halfPlaneFunction_eq_halfPlaneHardySpace _ hs', map_sub,
+    Complex.HalfPlaneHardySpace.halfPlaneFunction_sub, mul_sub]
 
 /-- A half-plane Hardy function is uniquely determined by its holomorphic extension on
 $\mathbb{C}_+$: it vanishes on `Complex.openRightHalfPlane` if and only if $g = 0$. -/
 theorem eqOn_halfPlaneFunction_zero_iff :
     Set.EqOn g.halfPlaneFunction 0 Complex.openRightHalfPlane ↔ g = 0 := by
-  refine ⟨fun h ↦ ?_, fun h _ _ ↦ h ▸ halfPlaneFunction_zero _⟩
-  have hdisk : Set.EqOn (cayleyHardyEquiv.symm g).diskFunction 0 (Metric.ball 0 1) :=
-    fun z hz ↦ by
-      rw [diskFunction_cayleyHardyEquiv_symm g
-        (one_add_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hz)),
-        h (cayleyDiskToHalfPlane_mem_openRightHalfPlane hz)]; simp
-  exact cayleyHardyEquiv.symm.injective
-    (((HardySpace.eqOn_diskFunction_zero_iff _).mp hdisk).trans (map_zero _).symm)
+  have hsqrt : (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (inv_ne_zero (Real.sqrt_pos.mpr Real.two_pi_pos).ne')
+  refine ⟨fun h ↦ halfPlaneHardyEquiv.symm.injective ?_, fun h _ _ ↦ h ▸ halfPlaneFunction_zero _⟩
+  rw [map_zero, Complex.HalfPlaneHardySpace.eq_zero_iff_forall_halfPlaneFunction_eq_zero]
+  intro s hs
+  have h0 := h hs
+  rw [g.halfPlaneFunction_eq_halfPlaneHardySpace hs, Pi.zero_apply] at h0
+  exact (mul_eq_zero.mp h0).resolve_left hsqrt
 
 /-- Two elements of $H^2(\mathbb{C}_+)$ with equal half-plane functions on $\mathbb{C}_+$ are
 equal. -/
@@ -888,26 +1266,21 @@ theorem eq_of_eqOn_halfPlaneFunction {g₁ g₂ : HalfPlaneHardy}
 $s \in \mathbb{C}_+$. -/
 theorem norm_halfPlaneFunction_le {s : ℂ} (hs : 0 < s.re) :
     ‖g.halfPlaneFunction s‖ ≤ ‖g‖ / (2 * Real.sqrt (Real.pi * s.re)) := by
-  have hne : 1 + s ≠ 0 := one_add_ne_zero_of_re_pos hs
-  have h1s : 0 < ‖1 + s‖ := norm_pos_iff.mpr hne
-  have hdisk := (cayleyHardyEquiv.symm g).norm_diskFunction_le
-    (norm_cayleyHalfPlaneToDisk_lt_one hs)
-  rw [LinearIsometryEquiv.norm_map] at hdisk
-  have hsqrt : Real.sqrt (1 - ‖cayleyHalfPlaneToDisk s‖ ^ 2) = 2 * Real.sqrt s.re / ‖1 + s‖ := by
-    rw [one_sub_norm_sq_cayleyHalfPlaneToDisk hne, Real.sqrt_div (by positivity),
-      Real.sqrt_mul (by norm_num), Real.sqrt_sq h1s.le,
-      show Real.sqrt 4 = 2 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-  rw [halfPlaneFunction_def, norm_mul, norm_div, norm_one, norm_mul,
-    Complex.norm_of_nonneg (Real.sqrt_nonneg _)]
-  calc 1 / (Real.sqrt Real.pi * ‖1 + s‖) *
-        ‖(cayleyHardyEquiv.symm g).diskFunction (cayleyHalfPlaneToDisk s)‖
-      ≤ 1 / (Real.sqrt Real.pi * ‖1 + s‖) *
-          (‖g‖ / Real.sqrt (1 - ‖cayleyHalfPlaneToDisk s‖ ^ 2)) := by gcongr
+  have hs' : s ∈ Complex.openRightHalfPlane := Complex.mem_openRightHalfPlane_iff.mpr hs
+  have hmain := (halfPlaneHardyEquiv.symm g).norm_halfPlaneFunction_le hs'
+  rw [halfPlaneHardyEquiv.symm.norm_map] at hmain
+  rw [g.halfPlaneFunction_eq_halfPlaneHardySpace hs', norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (by positivity)]
+  calc (Real.sqrt (2 * Real.pi))⁻¹ * ‖(halfPlaneHardyEquiv.symm g).halfPlaneFunction s‖
+      ≤ (Real.sqrt (2 * Real.pi))⁻¹ * (‖g‖ / Real.sqrt (2 * s.re)) := by gcongr
     _ = ‖g‖ / (2 * Real.sqrt (Real.pi * s.re)) := by
-        rw [hsqrt, Real.sqrt_mul Real.pi_pos.le]
-        have hpi_ne : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-        have hre_ne : Real.sqrt s.re ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
-        field_simp [hpi_ne, hre_ne, h1s.ne']
+        have h1 : Real.sqrt (2 * Real.pi) * Real.sqrt (2 * s.re) =
+            2 * Real.sqrt (Real.pi * s.re) := by
+          rw [← Real.sqrt_mul (by positivity),
+            show 2 * Real.pi * (2 * s.re) = 2 ^ 2 * (Real.pi * s.re) by ring,
+            Real.sqrt_mul (sq_nonneg 2), Real.sqrt_sq (by norm_num)]
+        rw [← h1, div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_comm (Real.sqrt (2 * Real.pi))⁻¹]
+        ring
 
 /-- **Boundary-limit identification.** If `g.halfPlaneFunction s` converges along $\mathbb{C}_+$
 to $b(y)$ as $s \to i y$ for almost every $y \in \mathbb{R}$, then $b$ is an almost-everywhere
@@ -917,65 +1290,31 @@ theorem ae_eq_of_tendsto_halfPlaneFunction {b : ℝ → ℂ}
       Tendsto g.halfPlaneFunction (𝓝[Complex.openRightHalfPlane] (Complex.I * (y : ℂ)))
         (𝓝 (b y))) :
     ((g : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) =ᵐ[volume] b := by
-  set h : HardySpace := cayleyHardyEquiv.symm g
-  let ρ0 : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 2)
-  have hρ0_pos (n : ℕ) : 0 < ρ0 n := by
-    have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 :=
-      one_div_le_one_div_of_le (by norm_num) (by linarith)
-    dsimp only [ρ0]; linarith
-  have hρ0_lt (n : ℕ) : ρ0 n < 1 := sub_lt_self 1 (by positivity)
-  have hρ0_lim : Tendsto ρ0 atTop (𝓝[<] 1) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (by
-      have h1 : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 2)) atTop (𝓝 0) :=
-        ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)).congr
-          fun n ↦ by simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
-      simpa only [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub h1)
-      (Eventually.of_forall hρ0_lt)
-  obtain ⟨ns, hns_mono, hns_ae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero
-      (h.tendsto_eLpNorm_diskFunction_sub.comp hρ0_lim)).exists_seq_tendsto_ae
-  have hns_lim : Tendsto (ρ0 ∘ ns) atTop (𝓝 1) :=
-    (tendsto_nhdsWithin_iff.mp hρ0_lim).1.comp hns_mono.tendsto_atTop
-  have hpull := ae_comp_cayleyRealToCircle_iff.mpr hns_ae
-  have hg_ae : ((g : L2R) : ℝ → ℂ) =ᵐ[volume] fun y : ℝ ↦
-      (1 / ((Real.sqrt Real.pi : ℂ) * (1 + Complex.I * (y : ℂ)))) *
-        (h : L2T) (cayleyRealToCircle y) := by
-    have htmp := cayleyHardyEquiv_ae h; rwa [LinearIsometryEquiv.apply_symm_apply] at htmp
-  filter_upwards [hb, hpull, hg_ae] with y hyb hyp hyval
-  let z : ℕ → ℂ := fun n ↦ (ρ0 (ns n) : ℂ) * toC (cayleyRealToCircle y)
-  let s : ℕ → ℂ := fun n ↦ cayleyDiskToHalfPlane (z n)
-  have hz_ball (n : ℕ) : z n ∈ Metric.ball (0 : ℂ) 1 := by
-    rw [mem_ball_zero_iff]; dsimp only [z]
-    rw [norm_mul, Complex.norm_of_nonneg (hρ0_pos _).le, Circle.norm_coe, mul_one]; exact hρ0_lt _
-  have hz_lim : Tendsto z atTop (𝓝 (toC (cayleyRealToCircle y))) := by
-    simpa using ((Complex.continuous_ofReal.tendsto 1).comp hns_lim).mul_const _
-  have hs_lim : Tendsto s atTop (𝓝 (Complex.I * (y : ℂ))) := by
-    have hcont : ContinuousAt cayleyDiskToHalfPlane (toC (cayleyRealToCircle y)) :=
-      (continuousAt_const.sub continuousAt_id).div (continuousAt_const.add continuousAt_id)
-        (one_add_toCircle_ne_zero (cayleyRealToCircle_ne_half y))
-    change Tendsto (cayleyDiskToHalfPlane ∘ z) atTop (𝓝 (Complex.I * (y : ℂ)))
-    simpa only [cayleyDiskToHalfPlane_toCircle_cayleyRealToCircle] using hcont.tendsto.comp hz_lim
-  have hlim1 : Tendsto (fun n ↦ g.halfPlaneFunction (s n)) atTop (𝓝 (b y)) :=
-    hyb.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hs_lim
-      (Eventually.of_forall fun n ↦ cayleyDiskToHalfPlane_mem_openRightHalfPlane (hz_ball n)))
-  have hlim2 : Tendsto (fun n ↦ g.halfPlaneFunction (s n)) atTop (𝓝 ((g : L2R) y)) := by
-    have hpi : (Real.sqrt Real.pi : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-    have hrew (n : ℕ) : g.halfPlaneFunction (s n) =
-        ((1 + z n) / (2 * (Real.sqrt Real.pi : ℂ))) * h.diskFunction (z n) := by
-      have hz1 : 1 + z n ≠ 0 := one_add_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp (hz_ball n))
-      rw [halfPlaneFunction_def, show cayleyHalfPlaneToDisk (s n) = z n from
-        cayleyHalfPlaneToDisk_cayleyDiskToHalfPlane hz1, one_add_cayleyDiskToHalfPlane hz1]
-      change (1 / ((Real.sqrt Real.pi : ℂ) * (2 / (1 + z n)))) * h.diskFunction (z n) = _
-      field_simp [hpi, hz1]
-    simp_rw [hrew]
-    have hval : (1 + toC (cayleyRealToCircle y)) / (2 * (Real.sqrt Real.pi : ℂ)) =
-        1 / ((Real.sqrt Real.pi : ℂ) * (1 + Complex.I * (y : ℂ))) := by
-      dsimp only [toC]
-      rw [toCircle_cayleyRealToCircle, one_add_cayleyHalfPlaneToDisk (one_add_I_mul_ne_zero y)]
-      have hiy := one_add_I_mul_ne_zero y; field_simp [hpi, hiy]
-    rw [hyval, ← hval]
-    exact ((tendsto_const_nhds.add hz_lim).div_const _).mul hyp
+  let f := halfPlaneHardyEquiv.symm g
+  obtain ⟨u, hu_pos, hu_lim, hu_ae⟩ :=
+    Complex.HalfPlaneHardySpace.exists_seq_tendsto_halfPlaneFunction_canonicalExt_ae f
+  have hcan := Complex.HalfPlaneHardySpace.canonicalExt_imagAxisParam_ae f
+  have hcoe : ((g : L2R) : ℝ → ℂ) =ᵐ[volume]
+      fun y : ℝ ↦ (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) *
+        (f : L2Im) (Complex.I * (y : ℂ)) := by
+    have h1 := coe_halfPlaneHardyEquiv_ae f
+    rwa [LinearIsometryEquiv.apply_symm_apply] at h1
+  filter_upwards [hb, hu_ae, hcan, hcoe] with y hyb hyu hyc hyg
+  let s : ℕ → ℂ := fun k ↦ (u k : ℂ) + Complex.I * (y : ℂ)
+  have hs_mem (k : ℕ) : s k ∈ Complex.openRightHalfPlane := by
+    rw [Complex.mem_openRightHalfPlane_iff]; dsimp only [s]; simp [hu_pos k]
+  have hs_lim : Tendsto s atTop (𝓝[Complex.openRightHalfPlane] (Complex.I * (y : ℂ))) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (by simpa using ((Complex.continuous_ofReal.tendsto 0).comp hu_lim).add tendsto_const_nhds)
+      (Eventually.of_forall hs_mem)
+  have hlim1 : Tendsto (fun k ↦ g.halfPlaneFunction (s k)) atTop (𝓝 (b y)) := hyb.comp hs_lim
+  have hlim2 : Tendsto (fun k ↦ g.halfPlaneFunction (s k)) atTop (𝓝 ((g : L2R) y)) := by
+    rw [hyg, ← hyc]
+    have heq : (fun k ↦ g.halfPlaneFunction (s k)) =
+        fun k ↦ (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) * f.halfPlaneFunction (s k) :=
+      funext fun k ↦ g.halfPlaneFunction_eq_halfPlaneHardySpace (hs_mem k)
+    rw [heq]
+    exact tendsto_const_nhds.mul hyu
   exact tendsto_nhds_unique hlim2 hlim1
 
 /-- **Boundary evaluation for continuous extensions.** If $F : \mathbb{C} \to \mathbb{C}$ agrees

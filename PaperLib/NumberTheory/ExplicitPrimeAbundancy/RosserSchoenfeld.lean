@@ -24,7 +24,7 @@ Schoenfeld:
 * `Nat.HasRosserSchoenfeldPrimeLowerBound`, `Nat.HasRosserSchoenfeldNthPrimeLowerBound`,
   `Nat.RosserSchoenfeldPrimeCountingBound`, `Nat.RosserSchoenfeldNthPrimeBound`, parameter
   monotonicity, and unconditional witnesses ($c = 1 / 8$, $\neg c = 4$, $\neg c = 20$);
-* architectural context (`\label{rem:epa-rosser-schoenfeld-arch}`): deriving $c = 1$ down to
+* architectural context: deriving $c = 1$ down to
   $x = 59$ and $n \ge 0$ rests on the explicit Riemann–von Mangoldt zero-counting formula,
   certified isolation of the first $3.5 \times 10^6$ critical-line zeros of $\zeta(s)$, an explicit
   classical zero-free region, and Mellin–Perron smoothing with partial summation;
@@ -477,18 +477,18 @@ private lemma div_lt_log_of_pow_lt {x : ℝ} {a b : ℕ} (hx : 0 < x) (hb : 0 < 
     (h : (68 / 25 : ℝ) ^ a < x ^ b) : (a : ℝ) / b < Real.log x := by
   have hb_pos : (0 : ℝ) < b := by exact_mod_cast hb
   have hexp_le : Real.exp a ≤ (68 / 25 : ℝ) ^ a := by
-    rw [← mul_one (a : ℝ), Real.exp_nat_mul]
+    rw [← mul_one (a : ℝ), Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) a
-  have hpow_eq : x ^ b = Real.exp (b * Real.log x) := by rw [Real.exp_nat_mul, Real.exp_log hx]
+  have hpow_eq : x ^ b = Real.exp (b * Real.log x) := by rw [Real.exp_natCast_mul, Real.exp_log hx]
   exact (div_lt_iff₀ hb_pos).mpr (by linarith [Real.exp_lt_exp.mp (hexp_le.trans_lt (hpow_eq ▸ h))])
 
 private lemma log_lt_div_of_pow_lt {x : ℝ} {a b : ℕ} (hx : 0 < x) (hb : 0 < b)
     (h : x ^ b < (2718 / 1000 : ℝ) ^ a) : Real.log x < (a : ℝ) / b := by
   have hb_pos : (0 : ℝ) < b := by exact_mod_cast hb
   have hexp_ge : (2718 / 1000 : ℝ) ^ a ≤ Real.exp a := by
-    rw [← mul_one (a : ℝ), Real.exp_nat_mul]
+    rw [← mul_one (a : ℝ), Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) a
-  have hpow_eq : x ^ b = Real.exp (b * Real.log x) := by rw [Real.exp_nat_mul, Real.exp_log hx]
+  have hpow_eq : x ^ b = Real.exp (b * Real.log x) := by rw [Real.exp_natCast_mul, Real.exp_log hx]
   exact (lt_div_iff₀ hb_pos).mpr (by linarith [Real.exp_lt_exp.mp ((hpow_eq ▸ h).trans_le hexp_ge)])
 
 /-- Integer specialization of `Nat.RosserSchoenfeldPrimeCountingBound` ($m \ge 59$). -/

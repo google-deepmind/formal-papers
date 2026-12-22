@@ -35,6 +35,11 @@ existence spectrum (`n ≡ 1 [MOD 6]` or `n ≡ 3 [MOD 6]`) under standard Lean 
   `SteinerTriple.exists_nonempty_isSteinerTriple_iff`,
   `SteinerTriple.exists_nonempty_isSteinerTriple_fin_iff`: complete Steiner triple existence
   spectrum under standard Lean axioms.
+
+## References
+
+* R. H. Hammack, P. C. Kainen, *Factorization of Platonic Polytopes into canonical spheres*,
+  arXiv:2108.07867 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

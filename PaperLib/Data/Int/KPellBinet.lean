@@ -49,6 +49,11 @@ unconditional integer-indexed and natural-indexed Binet power-sum formulas
   `Int.IsKPellSequence.eq_sum_kPellBinetCoeff_mul_zpow`,
   `Int.IsKPellSequence.eq_kPellBinetSum_kPellBinetCoeff`: Binet power sums and unconditional Binet
   formulas for $n \ge 2 - k$ and $n \in \mathbb{N}$.
+
+## References
+
+* Bibhu Prasad Tripathy, Bijan Kumar Patel, *Common terms of generalized Pell and Narayana's
+  cows sequences*, arXiv:2307.03919 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -487,8 +492,8 @@ theorem exists_kPellRootEnumeration {k : ℕ} (hk : 2 ≤ k) :
     rw [hcast, aeval_kPellRoot hk, Complex.ofReal_zero]
   let j₀ : Fin k := e₀ ⟨(kPellRoot k : ℂ), hα_mem⟩
   let e : Fin k ≃ pC.roots.toFinset := (Equiv.swap ⟨0, by omega⟩ j₀).trans e₀.symm
-  refine ⟨fun i ↦ (e i).1, Subtype.val_injective.comp e.injective, fun i ↦ ?_, ?_⟩
-  · have hmem := (e i).2
+  refine ⟨fun i ↦ (e i).val, Subtype.val_injective.comp e.injective, fun i ↦ ?_, ?_⟩
+  · have hmem := (e i).property
     rwa [Multiset.mem_toFinset, Polynomial.mem_roots hpC_monic.ne_zero, Polynomial.IsRoot.def,
       Polynomial.eval_map_algebraMap] at hmem
   · dsimp [e, j₀]
@@ -516,26 +521,26 @@ theorem map_kPellCharPoly_eq_nodal {k : ℕ} {F : Type*} [Field F]
 $(z^{k-1}, z^{k-2}, \dots, 1)^\top$ is an eigenvector of $M_k$ over $R$ with eigenvalue $z$. -/
 theorem kPellCompanionMatrix_map_mulVec_geom {k : ℕ} (hk : 2 ≤ k) {R : Type*} [CommRing R]
     {z : R} (hz : aeval z (kPellCharPoly k) = 0) :
-    ((kPellCompanionMatrix k).map (algebraMap ℤ R)) *ᵥ (fun j : Fin k ↦ z ^ (k - 1 - j.1)) =
-      z • (fun j : Fin k ↦ z ^ (k - 1 - j.1)) := by
+    ((kPellCompanionMatrix k).map (algebraMap ℤ R)) *ᵥ (fun j : Fin k ↦ z ^ (k - 1 - j.val)) =
+      z • (fun j : Fin k ↦ z ^ (k - 1 - j.val)) := by
   ext i
   rw [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp only [Matrix.map_apply, kPellCompanionMatrix_apply, hi, ↓reduceIte]
     let j0 : Fin k := ⟨0, by omega⟩
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j0)]
-    have hj0 : (algebraMap ℤ R (if j0.1 = 0 then (2 : ℤ) else 1)) * z ^ (k - 1 - j0.1) =
+    have hj0 : (algebraMap ℤ R (if j0.val = 0 then (2 : ℤ) else 1)) * z ^ (k - 1 - j0.val) =
         2 * z ^ (k - 1) := by simp [j0]
     have hrest : (∑ j ∈ Finset.univ.erase j0,
-        (algebraMap ℤ R (if j.1 = 0 then (2 : ℤ) else 1)) * z ^ (k - 1 - j.1)) =
+        (algebraMap ℤ R (if j.val = 0 then (2 : ℤ) else 1)) * z ^ (k - 1 - j.val)) =
         ∑ m ∈ range (k - 1), z ^ m := by
-      refine sum_bij (fun j _ ↦ k - 1 - j.1)
+      refine sum_bij (fun j _ ↦ k - 1 - j.val)
         (fun j hj ↦ by
-          have : j.1 ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Fin.ext h)
+          have : j.val ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Fin.ext h)
           exact mem_range.mpr (by omega))
         (fun j₁ hj₁ j₂ hj₂ _ ↦ by
-          have : j₁.1 ≠ 0 := fun h ↦ (mem_erase.mp hj₁).1 (Fin.ext h)
-          have : j₂.1 ≠ 0 := fun h ↦ (mem_erase.mp hj₂).1 (Fin.ext h)
+          have : j₁.val ≠ 0 := fun h ↦ (mem_erase.mp hj₁).1 (Fin.ext h)
+          have : j₂.val ≠ 0 := fun h ↦ (mem_erase.mp hj₂).1 (Fin.ext h)
           exact Fin.ext (by omega))
         (fun m hm ↦ by
           have := mem_range.mp hm
@@ -544,7 +549,7 @@ theorem kPellCompanionMatrix_map_mulVec_geom {k : ℕ} (hk : 2 ≤ k) {R : Type*
           dsimp [j0] at hval
           omega)
         (fun j hj ↦ by
-          have hjne : j.1 ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Fin.ext h)
+          have hjne : j.val ≠ 0 := fun h ↦ (mem_erase.mp hj).1 (Fin.ext h)
           simp [hjne])
     have hz_eq : z ^ k = 2 * z ^ (k - 1) + ∑ m ∈ range (k - 1), z ^ m := by
       have h := hz
@@ -552,12 +557,12 @@ theorem kPellCompanionMatrix_map_mulVec_geom {k : ℕ} (hk : 2 ≤ k) {R : Type*
       linear_combination h
     rw [hj0, hrest, Nat.sub_zero, ← pow_succ', show k - 1 + 1 = k by omega, hz_eq]
   · simp only [Matrix.map_apply, kPellCompanionMatrix_apply, hi, ↓reduceIte]
-    let j1 : Fin k := ⟨i.1 - 1, by omega⟩
+    let j1 : Fin k := ⟨i.val - 1, by omega⟩
     rw [Fintype.sum_eq_single j1 (fun j hj ↦ by
-      simp [show j.1 + 1 ≠ i.1 from fun h ↦ hj (Fin.ext (by dsimp [j1]; omega))])]
-    simp only [show j1.1 + 1 = i.1 by dsimp [j1]; omega, ↓reduceIte, map_one, one_mul]
+      simp [show j.val + 1 ≠ i.val from fun h ↦ hj (Fin.ext (by dsimp [j1]; omega))])]
+    simp only [show j1.val + 1 = i.val by dsimp [j1]; omega, ↓reduceIte, map_one, one_mul]
     dsimp [j1]
-    rw [← pow_succ', show k - 1 - i.1 + 1 = k - 1 - (i.1 - 1) by omega]
+    rw [← pow_succ', show k - 1 - i.val + 1 = k - 1 - (i.val - 1) by omega]
 
 /-- For $k \ge 2$, the characteristic polynomial (`Matrix.charpoly`) of the companion matrix $M_k$
 (`Int.kPellCompanionMatrix`) equals $\Psi_k(X)$ (`Int.kPellCharPoly`). -/
@@ -575,7 +580,7 @@ theorem charpoly_kPellCompanionMatrix {k : ℕ} (hk : 2 ≤ k) :
     (by simp [hqC_deg]) (by simp [hqC_deg])
     (by rw [hqC_monic.leadingCoeff, Lagrange.nodal_monic.leadingCoeff]) fun idx hidx ↦ ?_
   rw [Lagrange.eval_nodal_at_node hidx, Matrix.eval_charpoly]
-  let v : Fin k → ℂ := fun j ↦ (α idx) ^ (k - 1 - j.1)
+  let v : Fin k → ℂ := fun j ↦ (α idx) ^ (k - 1 - j.val)
   have hv_ne : v ≠ 0 := fun h0 ↦ by
     have hlast := congr_fun h0 ⟨k - 1, by omega⟩
     simp [v] at hlast

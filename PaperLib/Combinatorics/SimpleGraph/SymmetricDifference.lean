@@ -54,6 +54,12 @@ speed in hereditary graph classes under standard Lean axioms:
 - `SimpleGraph.contiguity_pathGraph_three`, `SimpleGraph.contiguity_pathGraph_four`,
   `SimpleGraph.symmDiff_pathGraph_four`, `SimpleGraph.symmDiff_pathGraph_four_le_two`,
   `SimpleGraph.contiguity_completeGraph_fin_three`, `SimpleGraph.hIndex_completeGraph_fin_four`.
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,19 +99,19 @@ theorem Iso.symmDiffPair_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g 
     H.symmDiffPair (e x) (e y) = G.symmDiffPair x y := by
   rw [symmDiffPair_def, symmDiffPair_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   refine Nat.card_congr
-    { toFun := fun z ↦ ⟨e.symm z.1, ?_⟩
-      invFun := fun z ↦ ⟨e z.1, ?_⟩
-      left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1) }
-  · obtain ⟨hzx, hzy, hadj⟩ := z.2
+    { toFun := fun z ↦ ⟨e.symm z.val, ?_⟩
+      invFun := fun z ↦ ⟨e z.val, ?_⟩
+      left_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val) }
+  · obtain ⟨hzx, hzy, hadj⟩ := z.property
     refine ⟨fun h ↦ hzx (by simpa using congrArg e h),
       fun h ↦ hzy (by simpa using congrArg e h), ?_⟩
-    have hx : G.Adj x (e.symm z.1) ↔ H.Adj (e x) z.1 := by
+    have hx : G.Adj x (e.symm z.val) ↔ H.Adj (e x) z.val := by
       rw [← e.map_rel_iff, e.apply_symm_apply]
-    have hy : G.Adj y (e.symm z.1) ↔ H.Adj (e y) z.1 := by
+    have hy : G.Adj y (e.symm z.val) ↔ H.Adj (e y) z.val := by
       rw [← e.map_rel_iff, e.apply_symm_apply]
     tauto
-  · obtain ⟨hzx, hzy, hadj⟩ := z.2
+  · obtain ⟨hzx, hzy, hadj⟩ := z.property
     exact ⟨fun h ↦ hzx (e.injective h), fun h ↦ hzy (e.injective h), by
       rw [e.map_rel_iff, e.map_rel_iff]; exact hadj⟩
 
@@ -232,7 +238,7 @@ theorem Iso.hasSymmDiffLE_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃
 @[simp, grind =]
 theorem hasSymmDiffLE_compl_iff (G : SimpleGraph V) (d : ℕ) :
     Gᶜ.HasSymmDiffLE d ↔ G.HasSymmDiffLE d := by
-  simp only [hasSymmDiffLE_iff_subtype, ← compl_induce, symmDiffPair_compl]
+  simp only [hasSymmDiffLE_iff_subtype, induce_compl, symmDiffPair_compl]
 
 /-- The edgeless graph `⊥` satisfies `HasSymmDiffLE d` for all `d`. -/
 @[simp]
@@ -382,14 +388,15 @@ theorem HasContiguityLE.mono {G : SimpleGraph V} {k₁ k₂ : ℕ} (h : G.HasCon
   obtain ⟨n, σ, hord⟩ := h
   refine ⟨n, σ, fun v ↦ ?_⟩
   obtain ⟨P, hP_int, hP_eq⟩ := hord v
-  refine ⟨fun r ↦ if hr : r.1 < k₁ then P ⟨r.1, hr⟩ else ∅, fun r ↦ ?_, ?_⟩
+  refine ⟨fun r ↦ if hr : r.val < k₁ then P ⟨r.val, hr⟩ else ∅, fun r ↦ ?_, ?_⟩
   · dsimp only; split_ifs with hr
-    · exact hP_int ⟨r.1, hr⟩
+    · exact hP_int ⟨r.val, hr⟩
     · exact isIntervalInFin_empty n
   · rw [hP_eq]; ext i; simp only [Set.mem_iUnion]
-    refine ⟨fun ⟨r, hi⟩ ↦ ⟨⟨r.1, r.2.trans_le hk⟩, by simpa [r.2] using hi⟩, fun ⟨r, hi⟩ ↦ ?_⟩
+    refine ⟨fun ⟨r, hi⟩ ↦ ⟨⟨r.val, r.isLt.trans_le hk⟩, by simpa [r.isLt] using hi⟩, fun ⟨r, hi⟩ ↦
+        ?_⟩
     split_ifs at hi with hr
-    · exact ⟨⟨r.1, hr⟩, hi⟩
+    · exact ⟨⟨r.val, hr⟩, hi⟩
     · exact False.elim hi
 
 /-- `SimpleGraph.HasContiguityLE` is downward-closed under induced graph embeddings: restricting a
@@ -403,16 +410,16 @@ theorem HasContiguityLE.of_embedding {G : SimpleGraph V} {H : SimpleGraph W} {k 
   let m : ℕ := T.card
   let oIso : Fin m ≃o T := T.orderIsoOfFin rfl
   let emb : Fin m ↪o Fin n := T.orderEmbOfFin rfl
-  have hemb_apply : ∀ j : Fin m, (oIso j).1 = emb j := fun _ ↦ rfl
+  have hemb_apply : ∀ j : Fin m, (oIso j).val = emb j := fun _ ↦ rfl
   let eRange : T ≃ Set.range f :=
-    { toFun := fun i ↦ ⟨σ i.1, (Finset.mem_filter.mp i.2).2⟩
-      invFun := fun y ↦ ⟨σ.symm y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
-      left_inv := fun i ↦ Subtype.ext (σ.symm_apply_apply i.1)
-      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1) }
+    { toFun := fun i ↦ ⟨σ i.val, (Finset.mem_filter.mp i.property).2⟩
+      invFun := fun y ↦ ⟨σ.symm y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
+      left_inv := fun i ↦ Subtype.ext (σ.symm_apply_apply i.val)
+      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val) }
   let eV : V ≃ Set.range f := Equiv.ofInjective f f.injective
   let τ : Fin m ≃ V := oIso.toEquiv.trans (eRange.trans eV.symm)
   have hfτ : ∀ j : Fin m, f (τ j) = σ (emb j) := fun j ↦ by
-    have h1 : (eV (τ j)).1 = f (τ j) := rfl
+    have h1 : (eV (τ j)).val = f (τ j) := rfl
     rw [← h1]; simp [τ, eRange, hemb_apply]
   refine ⟨m, τ, fun v ↦ ?_⟩
   obtain ⟨P, hP_int, hP_eq⟩ := hord (f v)
@@ -502,8 +509,8 @@ theorem contiguity_bot : (⊥ : SimpleGraph V).contiguity = 0 := by
 
 private lemma ncard_exit_le_one_of_isIntervalInFin {n : ℕ} {I : Set (Fin n)}
     (hI : IsIntervalInFin I) :
-    {t : Fin (n - 1) | (⟨t.1, by omega⟩ : Fin n) ∈ I ∧
-      (⟨t.1 + 1, by omega⟩ : Fin n) ∉ I}.ncard ≤ 1 := by
+    {t : Fin (n - 1) | (⟨t.val, by omega⟩ : Fin n) ∈ I ∧
+      (⟨t.val + 1, by omega⟩ : Fin n) ∉ I}.ncard ≤ 1 := by
   refine (Set.ncard_le_one_iff (Set.toFinite _)).mpr fun {t₁ t₂} ht₁ ht₂ ↦ ?_
   by_contra hne
   wlog hlt : t₁ < t₂ generalizing t₁ t₂
@@ -513,8 +520,8 @@ private lemma ncard_exit_le_one_of_isIntervalInFin {n : ℕ} {I : Set (Fin n)}
 
 private lemma ncard_enter_le_one_of_isIntervalInFin {n : ℕ} {I : Set (Fin n)}
     (hI : IsIntervalInFin I) :
-    {t : Fin (n - 1) | (⟨t.1, by omega⟩ : Fin n) ∉ I ∧
-      (⟨t.1 + 1, by omega⟩ : Fin n) ∈ I}.ncard ≤ 1 := by
+    {t : Fin (n - 1) | (⟨t.val, by omega⟩ : Fin n) ∉ I ∧
+      (⟨t.val + 1, by omega⟩ : Fin n) ∈ I}.ncard ≤ 1 := by
   refine (Set.ncard_le_one_iff (Set.toFinite _)).mpr fun {t₁ t₂} ht₁ ht₂ ↦ ?_
   by_contra hne
   wlog hlt : t₁ < t₂ generalizing t₁ t₂
@@ -534,19 +541,19 @@ private lemma ncard_iUnion_fin_le_sum {k m : ℕ} (A : Fin k → Set (Fin m)) :
 
 private lemma ncard_transitions_le_two_mul {n k : ℕ} {P : Fin k → Set (Fin n)}
     (hP : ∀ r, IsIntervalInFin (P r)) :
-    {t : Fin (n - 1) | ((⟨t.1, by omega⟩ : Fin n) ∈ ⋃ r, P r) ↔
-      ((⟨t.1 + 1, by omega⟩ : Fin n) ∉ ⋃ r, P r)}.ncard ≤ 2 * k := by
+    {t : Fin (n - 1) | ((⟨t.val, by omega⟩ : Fin n) ∈ ⋃ r, P r) ↔
+      ((⟨t.val + 1, by omega⟩ : Fin n) ∉ ⋃ r, P r)}.ncard ≤ 2 * k := by
   let A : Fin k → Set (Fin (n - 1)) := fun r ↦
-    {t : Fin (n - 1) | (⟨t.1, by omega⟩ : Fin n) ∈ P r ∧ (⟨t.1 + 1, by omega⟩ : Fin n) ∉ P r}
+    {t : Fin (n - 1) | (⟨t.val, by omega⟩ : Fin n) ∈ P r ∧ (⟨t.val + 1, by omega⟩ : Fin n) ∉ P r}
   let B : Fin k → Set (Fin (n - 1)) := fun r ↦
-    {t : Fin (n - 1) | (⟨t.1, by omega⟩ : Fin n) ∉ P r ∧ (⟨t.1 + 1, by omega⟩ : Fin n) ∈ P r}
-  have hsub : {t : Fin (n - 1) | ((⟨t.1, by omega⟩ : Fin n) ∈ ⋃ r, P r) ↔
-      ((⟨t.1 + 1, by omega⟩ : Fin n) ∉ ⋃ r, P r)} ⊆ (⋃ r, A r) ∪ (⋃ r, B r) := by
+    {t : Fin (n - 1) | (⟨t.val, by omega⟩ : Fin n) ∉ P r ∧ (⟨t.val + 1, by omega⟩ : Fin n) ∈ P r}
+  have hsub : {t : Fin (n - 1) | ((⟨t.val, by omega⟩ : Fin n) ∈ ⋃ r, P r) ↔
+      ((⟨t.val + 1, by omega⟩ : Fin n) ∉ ⋃ r, P r)} ⊆ (⋃ r, A r) ∪ (⋃ r, B r) := by
     intro t ht; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_union] at ht ⊢
-    by_cases h0 : ∃ r, (⟨t.1, by omega⟩ : Fin n) ∈ P r
+    by_cases h0 : ∃ r, (⟨t.val, by omega⟩ : Fin n) ∈ P r
     · have h1 := ht.mp h0; push Not at h1
       obtain ⟨r, hr⟩ := h0; exact Or.inl ⟨r, hr, h1 r⟩
-    · have h1 : ∃ r, (⟨t.1 + 1, by omega⟩ : Fin n) ∈ P r := by
+    · have h1 : ∃ r, (⟨t.val + 1, by omega⟩ : Fin n) ∈ P r := by
         by_contra hnot; exact h0 (ht.mpr hnot)
       push Not at h0; obtain ⟨r, hr⟩ := h1; exact Or.inr ⟨r, h0 r, hr⟩
   have hA_le : (⋃ r, A r).ncard ≤ k :=
@@ -577,19 +584,19 @@ theorem exists_symmDiffPair_le_two_mul_of_hasContiguityLE [Finite V] {G : Simple
     have hle := G.symmDiffPair_le_natCard_sub_two hxy
     exact ⟨σ ⟨0, by omega⟩, σ ⟨1, by omega⟩, hxy, by omega⟩
   · push Not at hsmall
-    let u : Fin (n - 1) → Fin n := fun t ↦ ⟨t.1, by omega⟩
-    let v : Fin (n - 1) → Fin n := fun t ↦ ⟨t.1 + 1, by omega⟩
+    let u : Fin (n - 1) → Fin n := fun t ↦ ⟨t.val, by omega⟩
+    let v : Fin (n - 1) → Fin n := fun t ↦ ⟨t.val + 1, by omega⟩
     let Tr : Fin n → Fin (n - 1) → Prop := fun j t ↦
       G.Adj (σ j) (σ (u t)) ↔ ¬ G.Adj (σ j) (σ (v t))
     have hterm_le : ∀ t : Fin (n - 1),
         G.symmDiffPair (σ (u t)) (σ (v t)) ≤ {j : Fin n | Tr j t}.ncard := fun t ↦ by
       rw [symmDiffPair_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
       refine Nat.card_le_card_of_injective
-        (fun z ↦ ⟨σ.symm z.1, ?_⟩) (fun _ _ heq ↦ Subtype.ext <|
+        (fun z ↦ ⟨σ.symm z.val, ?_⟩) (fun _ _ heq ↦ Subtype.ext <|
           σ.symm.injective (congrArg Subtype.val heq))
-      have hz := z.2.2.2
+      have hz := z.property.2.2
       simp only [Set.mem_ofPred_eq, Tr, σ.apply_symm_apply]
-      rwa [G.adj_comm z.1 (σ (u t)), G.adj_comm z.1 (σ (v t))]
+      rwa [G.adj_comm z.val (σ (u t)), G.adj_comm z.val (σ (v t))]
     have hrow_le : ∀ j : Fin n, {t : Fin (n - 1) | Tr j t}.ncard ≤ 2 * k := fun j ↦ by
       obtain ⟨P, hP_int, hP_eq⟩ := hord (σ j)
       have hset : {t : Fin (n - 1) | Tr j t} =
@@ -846,7 +853,7 @@ private noncomputable def transportInducedGraph {Y : GraphClass} (hY : IsGraphCl
 private lemma transportInducedGraph_adj {Y : GraphClass} (hY : IsGraphClass Y) {n : ℕ}
     (S : Set (Fin n)) (G : SimpleGraph (Fin n)) (hGY : Y (G.induce S)) {u v : Fin n}
     (hu : u ∈ S) (hv : v ∈ S) :
-    (transportInducedGraph hY S G hGY).1.Adj (setEquivFin S ⟨u, hu⟩) (setEquivFin S ⟨v, hv⟩) ↔
+    (transportInducedGraph hY S G hGY).val.Adj (setEquivFin S ⟨u, hu⟩) (setEquivFin S ⟨v, hv⟩) ↔
       G.Adj u v := by simp [transportInducedGraph]
 
 private abbrev ElimCode (Y : GraphClass) (n L : ℕ) : Type :=
@@ -873,7 +880,7 @@ private lemma card_filterFinset {n : ℕ} (A : Set (Fin n)) :
 
 private noncomputable def encodeSmallSubset {n : ℕ} (L : ℕ) (A : Set (Fin n)) :
     Fin L → Option (Fin n) := fun i ↦
-  if h : i.1 < (filterFinset A).card then some ((filterFinset A).equivFin.symm ⟨i.1, h⟩).1
+  if h : i.val < (filterFinset A).card then some ((filterFinset A).equivFin.symm ⟨i.val, h⟩).val
   else none
 
 private lemma exists_encodeSmallSubset_iff {n L : ℕ} {A : Set (Fin n)} (hA : A.ncard ≤ L)
@@ -882,12 +889,12 @@ private lemma exists_encodeSmallSubset_iff {n L : ℕ} {A : Set (Fin n)} (hA : A
   constructor
   · rintro ⟨i, hi⟩
     dsimp [encodeSmallSubset] at hi; split_ifs at hi with hlt
-    have hmem := ((filterFinset A).equivFin.symm ⟨i.1, hlt⟩).2
+    have hmem := ((filterFinset A).equivFin.symm ⟨i.val, hlt⟩).property
     rw [Option.some.inj hi] at hmem
     exact (mem_filterFinset A z).mp hmem
   · intro hz
     let idx := (filterFinset A).equivFin ⟨z, (mem_filterFinset A z).mpr hz⟩
-    exact ⟨⟨idx.1, lt_of_lt_of_le idx.2 hF_card⟩, by simp [encodeSmallSubset, idx]⟩
+    exact ⟨⟨idx.val, lt_of_lt_of_le idx.isLt hF_card⟩, by simp [encodeSmallSubset, idx]⟩
 
 private def decodeStepRel {n L : ℕ} (st : Option (ElimStep n L))
     (Rnext : Fin n → Fin n → Prop) (u v : Fin n) : Prop :=
@@ -914,7 +921,7 @@ private noncomputable def decodeTerminalRel {Y : GraphClass} {n L : ℕ}
   | none => False
   | some H =>
     ∃ (hu : u ∈ elimSet code.1 n) (hv : v ∈ elimSet code.1 n),
-      H.1.Adj (setEquivFin (elimSet code.1 n) ⟨u, hu⟩) (setEquivFin (elimSet code.1 n) ⟨v, hv⟩)
+      H.val.Adj (setEquivFin (elimSet code.1 n) ⟨u, hu⟩) (setEquivFin (elimSet code.1 n) ⟨v, hv⟩)
 
 private noncomputable def decodeElimAdj {Y : GraphClass} {n L : ℕ}
     (code : ElimCode Y n L) (u v : Fin n) : Prop :=
@@ -922,15 +929,15 @@ private noncomputable def decodeElimAdj {Y : GraphClass} {n L : ℕ}
 
 private noncomputable def lowDegStep {n : ℕ} (L : ℕ) (G : SimpleGraph (Fin n)) (S : Set (Fin n))
     (x : S) : ElimStep n L :=
-  (x.1, false, x.1, false, encodeSmallSubset L {z : Fin n | z ∈ S ∧ z ≠ x.1 ∧ G.Adj x.1 z})
+  (x.val, false, x.val, false, encodeSmallSubset L {z : Fin n | z ∈ S ∧ z ≠ x.val ∧ G.Adj x.val z})
 
 private lemma decodeStepRel_lowDegStep {n d L : ℕ} (hd : d ≤ L) (G : SimpleGraph (Fin n))
     (S : Set (Fin n)) (x : S) (hx : ((G.induce S).neighborSet x).ncard ≤ d)
     (Rnext : Fin n → Fin n → Prop)
-    (hR : ∀ u ∈ S \ {x.1}, ∀ v ∈ S \ {x.1}, Rnext u v ↔ G.Adj u v) :
+    (hR : ∀ u ∈ S \ {x.val}, ∀ v ∈ S \ {x.val}, Rnext u v ↔ G.Adj u v) :
     ∀ u ∈ S, ∀ v ∈ S, decodeStepRel (some (lowDegStep L G S x)) Rnext u v ↔ G.Adj u v := by
-  have hN_le : {z : Fin n | z ∈ S ∧ z ≠ x.1 ∧ G.Adj x.1 z}.ncard ≤ L := by
-    have hN_eq : {z : Fin n | z ∈ S ∧ z ≠ x.1 ∧ G.Adj x.1 z} =
+  have hN_le : {z : Fin n | z ∈ S ∧ z ≠ x.val ∧ G.Adj x.val z}.ncard ≤ L := by
+    have hN_eq : {z : Fin n | z ∈ S ∧ z ≠ x.val ∧ G.Adj x.val z} =
         Subtype.val '' ((G.induce S).neighborSet x) := by
       ext z; simp only [Set.mem_ofPred_eq, Set.mem_image, mem_neighborSet, induce_adj]
       exact ⟨fun ⟨hzS, _, hadj⟩ ↦ ⟨⟨z, hzS⟩, hadj, rfl⟩,
@@ -943,29 +950,30 @@ private lemma decodeStepRel_lowDegStep {n d L : ℕ} (hd : d ≤ L) (G : SimpleG
   by_cases huv : u = v
   · subst huv; simp
   · simp only [huv, ↓reduceIte]
-    by_cases hux : u = x.1
+    by_cases hux : u = x.val
     · subst hux; simp only [↓reduceIte, exists_encodeSmallSubset_iff hN_le v]
       exact ⟨fun h ↦ h.2.2, fun hadj ↦ ⟨hv, Ne.symm huv, hadj⟩⟩
     · simp only [hux, ↓reduceIte]
-      by_cases hvx : v = x.1
+      by_cases hvx : v = x.val
       · subst hvx
-        simp only [↓reduceIte, exists_encodeSmallSubset_iff hN_le u, G.adj_comm u x.1]
+        simp only [↓reduceIte, exists_encodeSmallSubset_iff hN_le u, G.adj_comm u x.val]
         exact ⟨fun h ↦ h.2.2, fun hadj ↦ ⟨hu, huv, hadj⟩⟩
       · simp only [hvx, ↓reduceIte]; exact hR u ⟨hu, hux⟩ v ⟨hv, hvx⟩
 
 private noncomputable def lowSymmDiffStep {n : ℕ} (L : ℕ) (G : SimpleGraph (Fin n))
     (S : Set (Fin n)) (x y : S) : ElimStep n L := by
   classical
-  exact (x.1, true, y.1, decide (G.Adj x.1 y.1), encodeSmallSubset L
-    {z : Fin n | z ∈ S ∧ z ≠ x.1 ∧ z ≠ y.1 ∧ (G.Adj x.1 z ↔ ¬ G.Adj y.1 z)})
+  exact (x.val, true, y.val, decide (G.Adj x.val y.val), encodeSmallSubset L
+    {z : Fin n | z ∈ S ∧ z ≠ x.val ∧ z ≠ y.val ∧ (G.Adj x.val z ↔ ¬ G.Adj y.val z)})
 
 private lemma decodeStepRel_lowSymmDiffStep {n s L : ℕ} (hs : s ≤ L) (G : SimpleGraph (Fin n))
     (S : Set (Fin n)) (x y : S) (hxy : x ≠ y) (hsd : (G.induce S).symmDiffPair x y ≤ s)
     (Rnext : Fin n → Fin n → Prop)
-    (hR : ∀ u ∈ S \ {x.1}, ∀ v ∈ S \ {x.1}, Rnext u v ↔ G.Adj u v) :
+    (hR : ∀ u ∈ S \ {x.val}, ∀ v ∈ S \ {x.val}, Rnext u v ↔ G.Adj u v) :
     ∀ u ∈ S, ∀ v ∈ S, decodeStepRel (some (lowSymmDiffStep L G S x y)) Rnext u v ↔ G.Adj u v := by
   classical
-  let D : Set (Fin n) := {z : Fin n | z ∈ S ∧ z ≠ x.1 ∧ z ≠ y.1 ∧ (G.Adj x.1 z ↔ ¬ G.Adj y.1 z)}
+  let D : Set (Fin n) :=
+      {z : Fin n | z ∈ S ∧ z ≠ x.val ∧ z ≠ y.val ∧ (G.Adj x.val z ↔ ¬ G.Adj y.val z)}
   have hD_le : D.ncard ≤ L := by
     have hD_eq : D = Subtype.val ''
         {w : S | w ≠ x ∧ w ≠ y ∧ ((G.induce S).Adj x w ↔ ¬ (G.induce S).Adj y w)} := by
@@ -976,34 +984,34 @@ private lemma decodeStepRel_lowSymmDiffStep {n s L : ℕ} (hs : s ≤ L) (G : Si
           fun h ↦ hwy (Subtype.ext (hwz ▸ h)), hwz ▸ hadj⟩⟩
     rw [hD_eq, Set.ncard_image_of_injective _ Subtype.val_injective, ← symmDiffPair_def]
     exact hsd.trans hs
-  have hy_mem : y.1 ∈ S \ {x.1} := ⟨y.2, fun h ↦ hxy (Subtype.ext h.symm)⟩
-  have hside : ∀ z ∈ S, z ≠ x.1 →
-      ((if z = y.1 then decide (G.Adj x.1 y.1) = true
-        else ((∃ i, encodeSmallSubset L D i = some z) ↔ ¬ Rnext y.1 z)) ↔ G.Adj x.1 z) :=
+  have hy_mem : y.val ∈ S \ {x.val} := ⟨y.property, fun h ↦ hxy (Subtype.ext h.symm)⟩
+  have hside : ∀ z ∈ S, z ≠ x.val →
+      ((if z = y.val then decide (G.Adj x.val y.val) = true
+        else ((∃ i, encodeSmallSubset L D i = some z) ↔ ¬ Rnext y.val z)) ↔ G.Adj x.val z) :=
     fun z hzS hzx ↦ by
       split_ifs with hzy
       · subst hzy; simp
-      · rw [exists_encodeSmallSubset_iff hD_le z, hR y.1 hy_mem z ⟨hzS, hzx⟩]
-        have hD_mem : z ∈ D ↔ (G.Adj x.1 z ↔ ¬ G.Adj y.1 z) := by simp [D, hzS, hzx, hzy]
+      · rw [exists_encodeSmallSubset_iff hD_le z, hR y.val hy_mem z ⟨hzS, hzx⟩]
+        have hD_mem : z ∈ D ↔ (G.Adj x.val z ↔ ¬ G.Adj y.val z) := by simp [D, hzS, hzx, hzy]
         rw [hD_mem]; tauto
   intro u hu v hv
   dsimp only [decodeStepRel, lowSymmDiffStep]
   change (if u = v then False
-    else if u = x.1 then
-      (if v = y.1 then decide (G.Adj x.1 y.1) = true
-        else ((∃ i, encodeSmallSubset L D i = some v) ↔ ¬ Rnext y.1 v))
-    else if v = x.1 then
-      (if u = y.1 then decide (G.Adj x.1 y.1) = true
-        else ((∃ i, encodeSmallSubset L D i = some u) ↔ ¬ Rnext y.1 u))
+    else if u = x.val then
+      (if v = y.val then decide (G.Adj x.val y.val) = true
+        else ((∃ i, encodeSmallSubset L D i = some v) ↔ ¬ Rnext y.val v))
+    else if v = x.val then
+      (if u = y.val then decide (G.Adj x.val y.val) = true
+        else ((∃ i, encodeSmallSubset L D i = some u) ↔ ¬ Rnext y.val u))
     else Rnext u v) ↔ G.Adj u v
   by_cases huv : u = v
   · subst huv; simp
   · simp only [huv, ↓reduceIte]
-    by_cases hux : u = x.1
+    by_cases hux : u = x.val
     · subst hux; simp only [↓reduceIte]; exact hside v hv (Ne.symm huv)
     · simp only [hux, ↓reduceIte]
-      by_cases hvx : v = x.1
-      · subst hvx; simp only [↓reduceIte, G.adj_comm u x.1]; exact hside u hu hux
+      by_cases hvx : v = x.val
+      · subst hvx; simp only [↓reduceIte, G.adj_comm u x.val]; exact hside u hu hux
       · simp only [hvx, ↓reduceIte]; exact hR u ⟨hu, hux⟩ v ⟨hv, hvx⟩
 
 private noncomputable def chooseElimStep {X Y : GraphClass} {d s n : ℕ}
@@ -1042,13 +1050,13 @@ private lemma chooseElimStep_spec {X Y : GraphClass} {d s n : ℕ}
   dsimp [chooseElimStep]
   split_ifs with hstop hdeg
   · exact hstop
-  · exact ⟨(Classical.choose hdeg).2,
+  · exact ⟨(Classical.choose hdeg).property,
       decodeStepRel_lowDegStep (le_max_left d s) G S _ (Classical.choose_spec hdeg)⟩
   · push Not at hstop
     have hsd : ∃ x y : S, x ≠ y ∧ (G.induce S).symmDiffPair x y ≤ s :=
       ((helim n G hG S hstop.1).resolve_left hstop.2).resolve_left hdeg
     obtain ⟨hxy, hxy_sd⟩ := Classical.choose_spec (Classical.choose_spec hsd)
-    exact ⟨(Classical.choose hsd).2,
+    exact ⟨(Classical.choose hsd).property,
       decodeStepRel_lowSymmDiffStep (le_max_right d s) G S _ _ hxy hxy_sd⟩
 
 private noncomputable def buildElimSet {X Y : GraphClass} {d s n : ℕ}
@@ -1076,7 +1084,7 @@ private lemma exists_elimCode {X Y : GraphClass} (hY : IsGraphClass Y) {d s n : 
     ∃ code : ElimCode Y n (max d s), ∀ u v : Fin n, G.Adj u v ↔ decodeElimAdj code u v := by
   classical
   let trace : Fin n → Option (ElimStep n (max d s)) :=
-    fun k ↦ chooseElimStep helim G hG (buildElimSet helim G hG k.1)
+    fun k ↦ chooseElimStep helim G hG (buildElimSet helim G hG k.val)
   have helim_eq : ∀ k : ℕ, elimSet trace k = buildElimSet helim G hG k := fun k ↦ by
     induction k with
     | zero => rfl
@@ -1261,7 +1269,7 @@ theorem hasAtMostFactorialSpeed_of_degree_or_symmDiff_elimination {X Y : GraphCl
     fun n hn ↦ ?_
   have hfin : Finite (ElimCode Y n (max d s)) := finite_elimCode Y n (max d s)
   have hex : ∀ G : labeledGraphsInClass X n,
-      ∃ code : ElimCode Y n (max d s), ∀ u v : Fin n, G.1.Adj u v ↔ decodeElimAdj code u v :=
+      ∃ code : ElimCode Y n (max d s), ∀ u v : Fin n, G.val.Adj u v ↔ decodeElimAdj code u v :=
     fun ⟨G, hG⟩ ↦ exists_elimCode hY helim G hG
   let enc : labeledGraphsInClass X n → ElimCode Y n (max d s) := fun G ↦ Classical.choose (hex G)
   have henc_inj : Function.Injective enc := fun G₁ G₂ heq ↦ by

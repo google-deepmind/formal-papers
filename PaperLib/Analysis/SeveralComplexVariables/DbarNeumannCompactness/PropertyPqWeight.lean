@@ -27,11 +27,16 @@ and by `M` on `Ω \ K`.
 * `PaperLib.Complex.exists_propertyPq_global_weight`: global bounded $C^2$ Property $(P_q)$ weight
   with a uniform bound `B` independent of `M`, built by composing a smooth convex ramp with
   `φ + δ⁻¹ * r`, where `r` is the Diederich–Fornaess bounded $C^2$ plurisubharmonic exhaustion.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open Complex ComplexConjugate Filter Finset InnerProductSpace Metric Set TauCeti TopologicalSpace
+open Complex ComplexConjugate Filter Finset InnerProductSpace Metric Set TopologicalSpace
 open scoped ComplexOrder ContDiff Matrix Topology
 
 namespace PaperLib.Complex
@@ -639,19 +644,10 @@ private lemma deriv_sigmaRamp_nonneg (t : ℝ) : 0 ≤ deriv sigmaRamp t := by
   rw [deriv_sigmaRamp]
   exact mul_nonneg (inv_nonneg.2 (expNegInvGlue.nonneg _)) (expNegInvGlue.nonneg _)
 
-private lemma expNegInvGlue_mono : Monotone expNegInvGlue := by
-  intro a b hab
-  by_cases ha : a ≤ 0
-  · rw [expNegInvGlue.zero_of_nonpos ha]; exact expNegInvGlue.nonneg _
-  · push Not at ha
-    have hb : 0 < b := lt_of_lt_of_le ha hab
-    simp only [expNegInvGlue, ha.not_ge, hb.not_ge, ↓reduceIte]
-    exact Real.exp_le_exp.2 (neg_le_neg (inv_anti₀ ha hab))
-
 private lemma iteratedDeriv_two_sigmaRamp_nonneg (t : ℝ) : 0 ≤ iteratedDeriv 2 sigmaRamp t := by
   rw [iteratedDeriv_succ, iteratedDeriv_one, funext deriv_sigmaRamp]
   have hmono : Monotone (fun s : ℝ ↦ (expNegInvGlue (1 / 2))⁻¹ * expNegInvGlue (s + 1)) :=
-    fun _ _ hab ↦ mul_le_mul_of_nonneg_left (expNegInvGlue_mono (by linarith))
+    fun _ _ hab ↦ mul_le_mul_of_nonneg_left (expNegInvGlue.monotone (by linarith))
       (inv_nonneg.2 (expNegInvGlue.nonneg _))
   exact hmono.deriv_nonneg
 
@@ -680,7 +676,7 @@ private lemma sigmaRamp_nonneg (t : ℝ) : 0 ≤ sigmaRamp t := by
 private lemma one_le_deriv_sigmaRamp {t : ℝ} (ht : -1 / 2 ≤ t) : 1 ≤ deriv sigmaRamp t := by
   rw [deriv_sigmaRamp]
   have hpos : 0 < expNegInvGlue (1 / 2) := expNegInvGlue.pos_of_pos (by norm_num)
-  have hge : expNegInvGlue (1 / 2) ≤ expNegInvGlue (t + 1) := expNegInvGlue_mono (by linarith)
+  have hge : expNegInvGlue (1 / 2) ≤ expNegInvGlue (t + 1) := expNegInvGlue.monotone (by linarith)
   calc (1 : ℝ) = (expNegInvGlue (1 / 2))⁻¹ * expNegInvGlue (1 / 2) :=
         (inv_mul_cancel₀ hpos.ne').symm
     _ ≤ (expNegInvGlue (1 / 2))⁻¹ * expNegInvGlue (t + 1) :=

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -99,7 +100,7 @@ private def embSplitEquiv (k n : ℕ) :
   toFun φ := ⟨Fin.castSuccEmb.trans φ, ⟨φ (Fin.last k), by
     simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
     intro j hj; exact Fin.castSucc_ne_last j (φ.injective hj)⟩⟩
-  invFun p := ⟨Fin.snoc (α := fun _ ↦ Fin n) p.1 p.2.1, snoc_injective p.1 p.2.2⟩
+  invFun p := ⟨Fin.snoc (α := fun _ ↦ Fin n) p.1 p.2.val, snoc_injective p.1 p.2.property⟩
   left_inv φ := Function.Embedding.ext fun i ↦ Fin.lastCases (by simp) (fun _ ↦ by simp) i
   right_inv p := by
     rcases p with ⟨φ', ⟨l, hl⟩⟩; dsimp only
@@ -116,16 +117,16 @@ private lemma sum_emb_succ_prod {α : Type*} [CommRing α] {k n : ℕ}
         (∏ j : Fin k, F j.castSucc (φ' j)) * F (Fin.last k) (φ' r) := by
   have h1 : ∑ φ : Fin (k + 1) ↪ Fin n, ∏ j : Fin (k + 1), F j (φ j) =
       ∑ p : Σ φ' : Fin k ↪ Fin n, {l : Fin n // l ∉ Finset.univ.image φ'},
-        (∏ j : Fin k, F j.castSucc (p.1 j)) * F (Fin.last k) p.2.1 :=
+        (∏ j : Fin k, F j.castSucc (p.1 j)) * F (Fin.last k) p.2.val :=
     Fintype.sum_equiv (embSplitEquiv k n) _ _ fun φ ↦ by rw [Fin.prod_univ_castSucc]; rfl
   rw [h1, Fintype.sum_sigma]
   have h2 (φ' : Fin k ↪ Fin n) :
       ∑ l : {l : Fin n // l ∉ Finset.univ.image φ'},
-          (∏ j : Fin k, F j.castSucc (φ' j)) * F (Fin.last k) l.1 =
+          (∏ j : Fin k, F j.castSucc (φ' j)) * F (Fin.last k) l.val =
         (∏ j : Fin k, F j.castSucc (φ' j)) *
           ((∑ l : Fin n, F (Fin.last k) l) - ∑ r : Fin k, F (Fin.last k) (φ' r)) := by
     rw [← Finset.mul_sum]; congr 1
-    have hs : ∑ l : {l : Fin n // l ∉ Finset.univ.image φ'}, F (Fin.last k) l.1 =
+    have hs : ∑ l : {l : Fin n // l ∉ Finset.univ.image φ'}, F (Fin.last k) l.val =
         ∑ l ∈ Finset.univ \ Finset.univ.image φ', F (Fin.last k) l := by
       rw [← Finset.sum_coe_sort (Finset.univ \ Finset.univ.image φ')]
       exact Fintype.sum_equiv
@@ -335,7 +336,7 @@ private lemma coe_symPart_of_selfAdjoint {n : ℕ}
       Matrix (Fin n) (Fin n) ℝ) = X := by
   have hX : (X : Matrix (Fin n) (Fin n) ℝ)ᵀ = X := by
     simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      isSelfAdjoint_iff.mp X.2
+      isSelfAdjoint_iff.mp X.property
   ext i j
   have hij : (X : Matrix (Fin n) (Fin n) ℝ) j i = (X : Matrix (Fin n) (Fin n) ℝ) i j :=
     congr_fun₂ hX i j
@@ -384,7 +385,7 @@ private lemma map_ofReal_one (n : ℕ) :
 private lemma exists_orth_diag {n : ℕ} (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     ∃ U : Matrix (Fin n) (Fin n) ℝ, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧
       (A : Matrix (Fin n) (Fin n) ℝ) = U * Matrix.diagonal (selfAdjointEigenvalues A) * Uᵀ := by
-  let hA := isHermitian_iff_isSelfAdjoint.mpr A.2
+  let hA := isHermitian_iff_isSelfAdjoint.mpr A.property
   let W : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
   have hWWt : W * Wᵀ = 1 := by
     simpa [W, star_eq_conjTranspose] using Unitary.coe_mul_star_self hA.eigenvectorUnitary
@@ -1010,7 +1011,7 @@ private noncomputable def toFlatSelfAdjointCLM (n : ℕ) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   cont := continuous_pi fun p ↦
-    (continuous_apply p.2).comp ((continuous_apply p.1).comp continuous_subtype_val)
+    (continuous_apply p.2).comp ((continuous_apply p.1).comp continuous_subtypeVal)
 
 /-- **Compactly supported $C^\infty$ symmetric spectral smoothness**: for every $n \in \mathbb{N}$
 and every $S_n$-invariant $h \in C^\infty_c(\mathbb{R}^n, \mathbb{R})$, the spectral composition

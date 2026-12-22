@@ -93,9 +93,9 @@ def prodPoissonAlgHomEquiv (BQ : Q →ₗ[R] Q →ₗ[R] Q)
     {ψ : Q →ₐ[R] P₁ × P₂ // IsPoissonAlgHom BQ (prodPoisson B₁ B₂) ψ} ≃
       {φ₁ : Q →ₐ[R] P₁ // IsPoissonAlgHom BQ B₁ φ₁} ×
         {φ₂ : Q →ₐ[R] P₂ // IsPoissonAlgHom BQ B₂ φ₂} where
-  toFun ψ := (⟨(AlgHom.fst R P₁ P₂).comp ψ.1, (isPoissonAlgHom_fst B₁ B₂).comp ψ.2⟩,
-    ⟨(AlgHom.snd R P₁ P₂).comp ψ.1, (isPoissonAlgHom_snd B₁ B₂).comp ψ.2⟩)
-  invFun φ := ⟨φ.1.1.prod φ.2.1, isPoissonAlgHom_prod_iff.mpr ⟨φ.1.2, φ.2.2⟩⟩
+  toFun ψ := (⟨(AlgHom.fst R P₁ P₂).comp ψ.val, (isPoissonAlgHom_fst B₁ B₂).comp ψ.property⟩,
+    ⟨(AlgHom.snd R P₁ P₂).comp ψ.val, (isPoissonAlgHom_snd B₁ B₂).comp ψ.property⟩)
+  invFun φ := ⟨φ.1.val.prod φ.2.val, isPoissonAlgHom_prod_iff.mpr ⟨φ.1.property, φ.2.property⟩⟩
   left_inv _ := by ext <;> rfl
   right_inv _ := by ext <;> rfl
 
@@ -105,8 +105,8 @@ theorem prodPoissonAlgHomEquiv_apply (BQ : Q →ₗ[R] Q →ₗ[R] Q)
     (B₁ : P₁ →ₗ[R] P₁ →ₗ[R] P₁) (B₂ : P₂ →ₗ[R] P₂ →ₗ[R] P₂)
     (ψ : {ψ : Q →ₐ[R] P₁ × P₂ // IsPoissonAlgHom BQ (prodPoisson B₁ B₂) ψ}) :
     prodPoissonAlgHomEquiv BQ B₁ B₂ ψ =
-      (⟨(AlgHom.fst R P₁ P₂).comp ψ.1, (isPoissonAlgHom_fst B₁ B₂).comp ψ.2⟩,
-        ⟨(AlgHom.snd R P₁ P₂).comp ψ.1, (isPoissonAlgHom_snd B₁ B₂).comp ψ.2⟩) := by rfl
+      (⟨(AlgHom.fst R P₁ P₂).comp ψ.val, (isPoissonAlgHom_fst B₁ B₂).comp ψ.property⟩,
+        ⟨(AlgHom.snd R P₁ P₂).comp ψ.val, (isPoissonAlgHom_snd B₁ B₂).comp ψ.property⟩) := by rfl
 
 /-- Backward evaluation formula for `LinearMap.prodPoissonAlgHomEquiv`. -/
 @[simp, grind =]
@@ -115,7 +115,7 @@ theorem prodPoissonAlgHomEquiv_symm_apply (BQ : Q →ₗ[R] Q →ₗ[R] Q)
     (φ₁ : {φ₁ : Q →ₐ[R] P₁ // IsPoissonAlgHom BQ B₁ φ₁})
     (φ₂ : {φ₂ : Q →ₐ[R] P₂ // IsPoissonAlgHom BQ B₂ φ₂}) :
     (prodPoissonAlgHomEquiv BQ B₁ B₂).symm (φ₁, φ₂) =
-      ⟨φ₁.1.prod φ₂.1, isPoissonAlgHom_prod_iff.mpr ⟨φ₁.2, φ₂.2⟩⟩ := by rfl
+      ⟨φ₁.val.prod φ₂.val, isPoissonAlgHom_prod_iff.mpr ⟨φ₁.property, φ₂.property⟩⟩ := by rfl
 
 /-- Tensor product `R`-bilinear bracket on `P₁ ⊗[R] P₂` given on pure tensors by
 `{f₁ ⊗ f₂, g₁ ⊗ g₂} = {f₁, g₁}₁ ⊗ (f₂ * g₂) + (f₁ * g₁) ⊗ {f₂, g₂}₂`. -/

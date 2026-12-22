@@ -12,7 +12,7 @@ shows that for any non-maximal supercharacter theory of `C_n = Multiplicative (Z
 neither a nontrivial direct-product theory nor a nontrivial `Δ`-product, every minimal nontrivial
 supernormal subgroup has prime cardinality (`prime_card_of_minimal_isSupernormal`) and every maximal
 proper supernormal subgroup has prime index (`prime_index_of_maximal_isSupernormal`)
-(`\label{subsec:rt-rep-sc-minimal-supernormal}`).
+.
 -/
 
 public section
@@ -624,13 +624,13 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
         ext x; simp [hKS]
       · obtain ⟨z₀, hz₀K⟩ := 𝒯.nonempty_of_mem_superclasses hK
         obtain ⟨⟨x₀, y₀⟩, hxy₀⟩ := hbij.2 ⟨z₀, hK_sub hz₀K⟩
-        have hz₀_eq : x₀.1 * y₀.1 = z₀ := congrArg Subtype.val hxy₀
-        let L := zmodSuperclassOf 𝒯 y₀.1
-        have hL_mem : L ∈ 𝒯.superclasses := zmodSuperclassOf_mem 𝒯 y₀.1
-        have hy₀L : y₀.1 ∈ L := self_mem_zmodSuperclassOf 𝒯 y₀.1
+        have hz₀_eq : x₀.val * y₀.val = z₀ := congrArg Subtype.val hxy₀
+        let L := zmodSuperclassOf 𝒯 y₀.val
+        have hL_mem : L ∈ 𝒯.superclasses := zmodSuperclassOf_mem 𝒯 y₀.val
+        have hy₀L : y₀.val ∈ L := self_mem_zmodSuperclassOf 𝒯 y₀.val
         have hL_sub_Q : L ⊆ (Q₁ : Set C_n) :=
           (SupercharacterTheory.subset_or_disjoint_of_isSupernormal hQ₁_sup hL_mem).resolve_right
-            (Set.not_disjoint_iff.mpr ⟨y₀.1, hy₀L, y₀.2⟩)
+            (Set.not_disjoint_iff.mpr ⟨y₀.val, hy₀L, y₀.property⟩)
         -- `U_ML := {g | (setSum ℂ M₁ * setSum ℂ L).coeff g ≠ 0}` contains `z₀`, so `K ⊆ S * L`:
         let U_ML : Set C_n := {g : C_n | (setSum ℂ (M₁ : Set C_n) * setSum ℂ L).coeff g ≠ 0}
         have hU_ML : IsSuperclassUnion 𝒯 U_ML :=
@@ -640,7 +640,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
                 (isSupernormal_iff_isSuperclassUnion.mp hM₁_sup)) _
               (Submodule.subset_span ⟨L, hL_mem, rfl⟩)) (· ≠ 0)
         have hz₀_UML : z₀ ∈ U_ML :=
-          hz₀_eq ▸ coeff_setSum_mul_ne_zero_of_mem x₀.2 hy₀L
+          hz₀_eq ▸ coeff_setSum_mul_ne_zero_of_mem x₀.property hy₀L
         have hK_UML : K ⊆ U_ML := hU_ML.subset_of_inter_nonempty hK ⟨z₀, hz₀K, hz₀_UML⟩
         have hK_SL : K ⊆ S * L := fun z hz ↦ by
           obtain ⟨m, hm, l, hl, rfl⟩ := exists_mem_mul_of_coeff_setSum_mul_ne_zero (hK_UML hz)
@@ -661,10 +661,11 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
             (Set.ncard_image_of_injective _ (mul_right_injective z₀)).trans
               ((Nat.card_coe_set_eq (M₁ : Set C_n)).symm.trans (card_zmodSubgroup hm₁_dvd))
           have hcos := Set.eq_of_subset_of_ncard_le Set.inter_subset_right (hc.symm ▸ hEq.ge)
-          have hy₀_in : y₀.1 ∈ (fun h ↦ z₀ * h) '' (M₁ : Set C_n) :=
-            ⟨x₀.1⁻¹, M₁.inv_mem x₀.2, by dsimp only; rw [← hz₀_eq, mul_comm x₀.1 y₀.1]; group⟩
+          have hy₀_in : y₀.val ∈ (fun h ↦ z₀ * h) '' (M₁ : Set C_n) :=
+            ⟨x₀.val⁻¹, M₁.inv_mem x₀.property, by
+              dsimp only; rw [← hz₀_eq, mul_comm x₀.val y₀.val]; group⟩
           rw [← hcos] at hy₀_in
-          exact Set.disjoint_left.mp hdisj_Q hy₀_in.1 y₀.2
+          exact Set.disjoint_left.mp hdisj_Q hy₀_in.1 y₀.property
         -- Exclude `s_K = 1`:
         have hs_ne1 : s_K ≠ 1 := fun hs1 ↦ by
           -- First show every `x ∈ S` appears as the `M₁`-component of some element of `K`:
@@ -673,11 +674,11 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
             (isCentralSubalgebra_iff.mp 𝒯.isCentralSubalgebra_span_setSum).2.2 _
               (Submodule.subset_span ⟨K, hK, rfl⟩) _
               (Submodule.subset_span ⟨L⁻¹, inv_mem_superclasses hL_mem, rfl⟩)
-          have hx₀_S : x₀.1 ∈ S :=
-            ⟨x₀.2, fun hx1 ↦ Set.disjoint_left.mp hdisj_Q hz₀K
-              (by rw [← hz₀_eq, hx1, one_mul]; exact y₀.2)⟩
-          have hZ₁_x₀ : Z₁.coeff x₀.1 ≠ 0 := by
-            have hmul : z₀ * y₀.1⁻¹ = x₀.1 := by rw [← hz₀_eq]; group
+          have hx₀_S : x₀.val ∈ S :=
+            ⟨x₀.property, fun hx1 ↦ Set.disjoint_left.mp hdisj_Q hz₀K
+              (by rw [← hz₀_eq, hx1, one_mul]; exact y₀.property)⟩
+          have hZ₁_x₀ : Z₁.coeff x₀.val ≠ 0 := by
+            have hmul : z₀ * y₀.val⁻¹ = x₀.val := by rw [← hz₀_eq]; group
             exact hmul ▸ coeff_setSum_mul_ne_zero_of_mem hz₀K (Set.inv_mem_inv.mpr hy₀L)
           let g_m := zmodLayerGen n m₁
           have hgm_ord : orderOf g_m = m₁ :=
@@ -688,7 +689,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
              fun h1 ↦ by rw [h1, orderOf_one] at hgm_ord; omega⟩
           have hZ₁_gm : Z₁.coeff g_m ≠ 0 := by
             rw [← (mem_span_setSum_iff 𝒯.isPartition_superclasses).mp hZ₁_mem S hS_mem
-              x₀.1 hx₀_S g_m hgm_S]
+              x₀.val hx₀_S g_m hgm_S]
             exact hZ₁_x₀
           obtain ⟨z₁, hz₁K, l₁_inv, hl₁_inv, hzl_eq⟩ :=
             exists_mem_mul_of_coeff_setSum_mul_ne_zero hZ₁_gm
@@ -776,14 +777,14 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
             (isSuperclassUnion_iff_setSum_mem.mp
               (isSupernormal_iff_isSuperclassUnion.mp hM₁_sup)) _
             (Submodule.subset_span ⟨K, hK, rfl⟩)
-        have hZ₂_y₀ : Z₂.coeff y₀.1 ≠ 0 := by
-          have hmul : x₀.1⁻¹ * z₀ = y₀.1 := by rw [← hz₀_eq]; group
-          exact hmul ▸ coeff_setSum_mul_ne_zero_of_mem (M₁.inv_mem x₀.2) hz₀K
+        have hZ₂_y₀ : Z₂.coeff y₀.val ≠ 0 := by
+          have hmul : x₀.val⁻¹ * z₀ = y₀.val := by rw [← hz₀_eq]; group
+          exact hmul ▸ coeff_setSum_mul_ne_zero_of_mem (M₁.inv_mem x₀.property) hz₀K
         refine ⟨L, hL_mem, hL_sub_Q, Set.Subset.antisymm hK_SL ?_⟩
         rintro _ ⟨x, hxS, y, hyL, rfl⟩
         have hZ₂_y : Z₂.coeff y ≠ 0 := by
           rwa [← (mem_span_setSum_iff 𝒯.isPartition_superclasses).mp hZ₂_mem L hL_mem
-            y₀.1 hy₀L y hyL]
+            y₀.val hy₀L y hyL]
         obtain ⟨m₀, hm₀M, z_y, hzyK, hmzy⟩ := exists_mem_mul_of_coeff_setSum_mul_ne_zero hZ₂_y
         have hcos_eq : (fun h ↦ z_y * h) '' (M₁ : Set C_n) =
             (fun h ↦ y * h) '' (M₁ : Set C_n) := by
@@ -820,7 +821,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
     (by rw [card_zmodSubgroup hm₁_dvd]; omega)
   have hnt_Q₁ : Nontrivial Q₁ := (Subgroup.nontrivial_iff_ne_bot Q₁).mpr hQ₁_bot
   let φ_top : M₁ × Q₁ →* zmodSubgroup n (m₁ * q₁) :=
-    { toFun := fun p : M₁ × Q₁ ↦ ⟨p.1.1 * p.2.1, htop.symm ▸ Set.mem_univ _⟩
+    { toFun := fun p : M₁ × Q₁ ↦ ⟨p.1.val * p.2.val, htop.symm ▸ Set.mem_univ _⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun p q ↦ Subtype.ext (by simp [mul_mul_mul_comm]) }
   let e_top : M₁ × Q₁ ≃* C_n :=
@@ -845,7 +846,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
       · ext z; constructor
         · rintro ⟨⟨x, y⟩, ⟨hx1, hyK⟩, rfl⟩
           have hx_eq : x = 1 := Set.mem_singleton_iff.mp hx1
-          change x.1 * y.1 ∈ K
+          change x.val * y.val ∈ K
           rw [hx_eq, Subgroup.coe_one, one_mul]; exact hyK
         · intro hzK
           exact ⟨(1, ⟨z, hKQ hzK⟩), ⟨Set.mem_singleton 1, hzK⟩, one_mul z⟩
@@ -854,7 +855,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
       · rwa [Set.image_preimage_eq_of_subset (fun x hx ↦ ⟨⟨x, hLQ hx⟩, rfl⟩)]
       · ext z; constructor
         · rintro ⟨⟨x, y⟩, ⟨hx1, hyL⟩, rfl⟩
-          exact ⟨x.1, ⟨x.2, fun h1 ↦ hx1 (Subtype.ext h1)⟩, y.1, hyL, rfl⟩
+          exact ⟨x.val, ⟨x.property, fun h1 ↦ hx1 (Subtype.ext h1)⟩, y.val, hyL, rfl⟩
         · rintro ⟨x, ⟨hxM, hx1⟩, y, hyL, rfl⟩
           exact ⟨(⟨x, hxM⟩, ⟨y, hLQ hyL⟩), ⟨fun h1 ↦ hx1 (congrArg Subtype.val h1), hyL⟩, rfl⟩
   · rintro ⟨P₀, ⟨K₁, hK₁, K₂, hK₂, rfl⟩, rfl⟩
@@ -863,14 +864,14 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
         ext z; constructor
         · rintro ⟨⟨x, y⟩, ⟨hx1, hy2⟩, rfl⟩
           have hx_eq : x = 1 := Set.mem_singleton_iff.mp hx1
-          exact ⟨y, hy2, by change y.1 = x.1 * y.1; rw [hx_eq, Subgroup.coe_one, one_mul]⟩
+          exact ⟨y, hy2, by change y.val = x.val * y.val; rw [hx_eq, Subgroup.coe_one, one_mul]⟩
         · rintro ⟨y, hy2, rfl⟩
-          exact ⟨(1, y), ⟨Set.mem_singleton 1, hy2⟩, one_mul y.1⟩
+          exact ⟨(1, y), ⟨Set.mem_singleton 1, hy2⟩, one_mul y.val⟩
       rwa [himg]
     · have himg : e_top '' (({(1 : M₁)}ᶜ) ×ˢ K₂) = S * ((Subtype.val : Q₁ → C_n) '' K₂) := by
         ext z; constructor
         · rintro ⟨⟨x, y⟩, ⟨hx1, hy2⟩, rfl⟩
-          exact ⟨x.1, ⟨x.2, fun h1 ↦ hx1 (Subtype.ext h1)⟩, y.1, ⟨y, hy2, rfl⟩, rfl⟩
+          exact ⟨x.val, ⟨x.property, fun h1 ↦ hx1 (Subtype.ext h1)⟩, y.val, ⟨y, hy2, rfl⟩, rfl⟩
         · rintro ⟨x, ⟨hxM, hx1⟩, _, ⟨y, hy2, rfl⟩, rfl⟩
           exact ⟨(⟨x, hxM⟩, y), ⟨fun h1 ↦ hx1 (congrArg Subtype.val h1), hy2⟩, rfl⟩
       rw [himg]
@@ -895,14 +896,14 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
         obtain ⟨y₀', _, rfl⟩ := hy₀
         exact Subgroup.mul_mem _
           ((le_sup_left (a := M₁)) hx₀S.1)
-          ((le_sup_right (b := Q₁)) y₀'.2)
+          ((le_sup_right (b := Q₁)) y₀'.property)
       rcases hpart C hC hC_sub with hCQ | ⟨L, hL, hLQ, hCSL⟩
       · exfalso
         have hxyQ := hCQ hxyC
         obtain ⟨y₀', _, rfl⟩ := hy₀
         have hx₀Q : x₀ ∈ Q₁ := by
-          have h1 : x₀ = (x₀ * y₀'.1) * y₀'.1⁻¹ := by group
-          rw [h1]; exact Q₁.mul_mem hxyQ (Q₁.inv_mem y₀'.2)
+          have h1 : x₀ = (x₀ * y₀'.val) * y₀'.val⁻¹ := by group
+          rw [h1]; exact Q₁.mul_mem hxyQ (Q₁.inv_mem y₀'.property)
         have hx₀1 : x₀ = 1 := Subgroup.mem_bot.mp (hinf ▸ ⟨hx₀S.1, hx₀Q⟩)
         exact hx₀S.2 hx₀1
       · rw [hCSL] at hxyC
@@ -913,7 +914,7 @@ private theorem superclasses_in_coprime_sup {n m₁ q₁ q_cop : ℕ} [NeZero n]
             (⟨y₁, hLQ hy₁L⟩ : Q₁) = y₀' :=
           Prod.ext_iff.mp
             (@hbij.1 (⟨x₁, hx₁S.1⟩, ⟨y₁, hLQ hy₁L⟩) (⟨x₀, hx₀S.1⟩, y₀') (Subtype.ext heq))
-        have hy_eq : y₁ = y₀'.1 := congrArg Subtype.val hpair.2
+        have hy_eq : y₁ = y₀'.val := congrArg Subtype.val hpair.2
         have hL_eq : (Subtype.val : Q₁ → C_n) '' K₂ = L :=
           Setoid.eq_of_mem_eqv_class 𝒯.isPartition_superclasses.2
             hK₂ ⟨y₀', hy₀'K₂, rfl⟩ hL (hy_eq ▸ hy₁L)
@@ -1203,10 +1204,10 @@ theorem prime_card_of_minimal_isSupernormal {n : ℕ} [NeZero n]
   have hm₁_N₁ : m₁ ∣ N₁ := hcop_mq.dvd_of_dvd_mul_right (hNq_eq.symm ▸ hm₁_dvd)
   have hq_dvd : q_cop ∣ n := hNq_eq ▸ dvd_mul_left q_cop N₁
   -- Largest `𝒯`-supernormal subgroup `Q₁ ≤ zmodSubgroup n q_cop`:
-  let Q₁_sub := ⨆ (H : {H : Subgroup C_n // H ≤ zmodSubgroup n q_cop ∧ 𝒯.IsSupernormal H}), H.1
+  let Q₁_sub := ⨆ (H : {H : Subgroup C_n // H ≤ zmodSubgroup n q_cop ∧ 𝒯.IsSupernormal H}), H.val
   have hQ₁_sup : 𝒯.IsSupernormal Q₁_sub :=
-    isSupernormal_iSup_of_commGroup fun H ↦ H.2.2
-  have hQ₁_le_q : Q₁_sub ≤ zmodSubgroup n q_cop := iSup_le fun H ↦ H.2.1
+    isSupernormal_iSup_of_commGroup fun H ↦ H.property.2
+  have hQ₁_le_q : Q₁_sub ≤ zmodSubgroup n q_cop := iSup_le fun H ↦ H.property.1
   obtain ⟨hq₁_n, hQ₁_eq⟩ := eq_zmodSubgroup_card Q₁_sub
   set q₁ := Nat.card Q₁_sub
   have hq₁_q : q₁ ∣ q_cop := by
@@ -1216,7 +1217,7 @@ theorem prime_card_of_minimal_isSupernormal {n : ℕ} [NeZero n]
   have hQ₁_max : ∀ H : Subgroup C_n, 𝒯.IsSupernormal H → H ≤ zmodSubgroup n q_cop →
       H ≤ zmodSubgroup n q₁ := fun H hHs hHle ↦
     hQ₁_eq ▸ le_iSup (fun (S₀ : {H : Subgroup C_n // H ≤ zmodSubgroup n q_cop ∧ 𝒯.IsSupernormal H})
-      ↦ S₀.1) ⟨H, hHle, hHs⟩
+      ↦ S₀.val) ⟨H, hHle, hHs⟩
   obtain ⟨hpart_Mstar, hMstar_ne_top_fn⟩ :=
     superclasses_in_coprime_sup hm₁4 hcomp_m₁ hm₁_dvd hq_dvd hq₁_q hcop_mq hM₁_z_sup hQ₁_z_sup
       hmin_z hS_z_mem

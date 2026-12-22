@@ -30,6 +30,11 @@ This module develops the ring-general power-sum structure on `TauCeti.SymmetricF
   `SymPowerSum.vars_mvPartitionMonomial_lt`
 - `SymPowerSum.psumAlgHom`, `SymPowerSum.psumAlgHom_def`, `SymPowerSum.psumAlgHom_X`,
   `SymPowerSum.psumAlgHom_mvPartitionMonomial`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +70,7 @@ theorem natCast_mul_of_stableEsymm_eq_sum (k : ℕ) :
   congr 1
   refine (Finset.sum_bij (s := (Finset.univ : Finset (Fin k)))
     (t := Finset.filter (·.1 < k) (Finset.antidiagonal k))
-    (fun i _ ↦ (i.1, k - i.1))
+    (fun i _ ↦ (i.val, k - i.val))
     (fun i _ ↦ mem_filter.mpr ⟨mem_antidiagonal.mpr (Nat.add_sub_cancel' i.isLt.le), i.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (congrArg Prod.fst h))
     (fun a ha ↦ ⟨⟨a.1, (mem_filter.mp ha).2⟩, Finset.mem_univ _,
@@ -111,13 +116,13 @@ $$p_{n+1} = (n + 1) h_{n+1} - \sum_{i = 0}^{n - 1} h_{i + 1} p_{n - i}.$$ -/
 theorem of_stablePsum_eq_natCast_mul_stableHsymm_sub (n : ℕ) :
     DirectSum.of _ (n + 1) (stablePsum R (Nat.succ_ne_zero n)) =
       ((n + 1 : ℕ) : SymmetricFunction R) * DirectSum.of _ (n + 1) (stableHsymm R (n + 1)) -
-        ∑ i : Fin n, DirectSum.of _ (i.1 + 1) (stableHsymm R (i.1 + 1)) *
-          DirectSum.of _ (n - i.1) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) := by
+        ∑ i : Fin n, DirectSum.of _ (i.val + 1) (stableHsymm R (i.val + 1)) *
+          DirectSum.of _ (n - i.val) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) := by
   have h := natCast_mul_of_stableHsymm_eq_sum (R := R) (n + 1)
   rw [Fin.sum_univ_succ] at h
-  have h0 : (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (0 : Fin (n + 1)).1
-        (stableHsymm R (0 : Fin (n + 1)).1) : SymmetricFunction R) *
-      DirectSum.of _ (n + 1 - (0 : Fin (n + 1)).1)
+  have h0 : (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (0 : Fin (n + 1)).val
+        (stableHsymm R (0 : Fin (n + 1)).val) : SymmetricFunction R) *
+      DirectSum.of _ (n + 1 - (0 : Fin (n + 1)).val)
         (stablePsum R (Nat.sub_ne_zero_of_lt (0 : Fin (n + 1)).isLt)) =
       DirectSum.of _ (n + 1) (stablePsum R (Nat.succ_ne_zero n)) := by
     change (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) 0 (stableHsymm R 0) :
@@ -126,14 +131,14 @@ theorem of_stablePsum_eq_natCast_mul_stableHsymm_sub (n : ℕ) :
     rw [stableHsymm_zero, of_stableSymmetricOne, one_mul]
     exact of_stablePsum_congr (Nat.sub_zero (n + 1)) _ (Nat.succ_ne_zero n)
   have hsum : (∑ i : Fin n,
-        (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) i.succ.1
-          (stableHsymm R i.succ.1) : SymmetricFunction R) *
-          DirectSum.of _ (n + 1 - i.succ.1)
+        (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) i.succ.val
+          (stableHsymm R i.succ.val) : SymmetricFunction R) *
+          DirectSum.of _ (n + 1 - i.succ.val)
             (stablePsum R (Nat.sub_ne_zero_of_lt i.succ.isLt))) =
       ∑ i : Fin n,
-        (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (i.1 + 1)
-          (stableHsymm R (i.1 + 1)) : SymmetricFunction R) *
-          DirectSum.of _ (n - i.1) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) := by
+        (DirectSum.of (fun m ↦ ↥(stableSymmetricSubmodule R m)) (i.val + 1)
+          (stableHsymm R (i.val + 1)) : SymmetricFunction R) *
+          DirectSum.of _ (n - i.val) (stablePsum R (Nat.sub_ne_zero_of_lt i.isLt)) := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [Fin.val_succ]
     congr 1
@@ -254,8 +259,8 @@ private lemma multiset_map_eq_pmap {α : Type*} (s : Multiset ℕ)
 
 /-- Evaluating `psumAlgHom R` on `mvPartitionMonomial R μ` yields $p_\mu$. -/
 @[simp, grind =] theorem psumAlgHom_mvPartitionMonomial {n : ℕ} (μ : n.Partition) :
-    psumAlgHom R (mvPartitionMonomial R μ) = DirectSum.of _ n (stablePsumPartBases R μ) := by
-  rw [mvPartitionMonomial_def, map_multiset_prod, of_stablePsumPart_bases, Multiset.map_map]
+    psumAlgHom R (mvPartitionMonomial R μ) = DirectSum.of _ n (stablePsumPart R μ) := by
+  rw [mvPartitionMonomial_def, map_multiset_prod, of_stablePsumPart, Multiset.map_map]
   congr 1
   have hlhs : (μ.parts.map
       ((psumAlgHom R : MvPolynomial ℕ+ R → SymmetricFunction R) ∘

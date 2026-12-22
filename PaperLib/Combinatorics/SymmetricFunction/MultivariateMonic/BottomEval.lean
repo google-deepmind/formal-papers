@@ -33,6 +33,11 @@ It also establishes the non-vacuity and concrete specialization witnesses
 - `MvPolynomial.laguerreTransDet_bot`, `MvPolynomial.laguerrePsiCoeff_bot`
 - `MvPolynomial.multivariateClassical_witness_two_one`,
   `MvPolynomial.multivariateHermite_witness_ones_two`
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset MvPolynomial TauCeti

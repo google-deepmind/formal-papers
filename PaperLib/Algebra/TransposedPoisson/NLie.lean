@@ -39,6 +39,11 @@ commutative ring `R`, without assuming a multiplicative identity on `L`:
 * `AlternatingMap.TransposedPoissonNLieConjecture`,
   `AlternatingMap.transposedPoissonNLieConjecture_iff`,
   `AlternatingMap.TransposedPoissonNLieConjecture.apply`
+
+## References
+
+* Junyuan Huang, Xueqing Chen, Zhiqi Chen, Ming Ding, *On a conjecture of transposed Poisson
+  $n$-Lie algebras*, arXiv:2312.04010 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

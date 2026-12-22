@@ -34,13 +34,13 @@ hyperbolic Perron–Frobenius golden-ratio unique-state witness.
 namespace Order
 
 private lemma transpose_map_mul_inv {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ) :
-    (A.1.transpose.map (Int.cast : ℤ → ℝ)) * (((A⁻¹).1.transpose).map Int.cast) = 1 :=
+    (A.val.transpose.map (Int.cast : ℤ → ℝ)) * (((A⁻¹).val.transpose).map Int.cast) = 1 :=
   (Matrix.map_mul (f := Int.castRingHom ℝ)).symm.trans <| by
     rw [← Matrix.transpose_mul, Units.inv_mul, Matrix.transpose_one]
     exact Matrix.map_one _ Int.cast_zero Int.cast_one
 
 private lemma inv_transpose_map_mul {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ) :
-    (((A⁻¹).1.transpose).map (Int.cast : ℤ → ℝ)) * (A.1.transpose.map Int.cast) = 1 :=
+    (((A⁻¹).val.transpose).map (Int.cast : ℤ → ℝ)) * (A.val.transpose.map Int.cast) = 1 :=
   (Matrix.map_mul (f := Int.castRingHom ℝ)).symm.trans <| by
     rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]
     exact Matrix.map_one _ Int.cast_zero Int.cast_one
@@ -68,8 +68,8 @@ def unimodularCumul {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ
 transition matrix `simplicialTransMatrix`. -/
 lemma val_unimodularCumul_eq_transMatrix {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (k : ℕ) :
-    (unimodularCumul A k).1 =
-      simplicialTransMatrix (fun _ ↦ n) (fun j ↦ (A j).1) 0 k (Nat.zero_le k) := by
+    (unimodularCumul A k).val =
+      simplicialTransMatrix (fun _ ↦ n) (fun j ↦ (A j).val) 0 k (Nat.zero_le k) := by
   induction k with
   | zero => simp
   | succ k ih => rw [unimodularCumul_succ, Units.val_mul,
@@ -77,20 +77,20 @@ lemma val_unimodularCumul_eq_transMatrix {n : ℕ}
 
 private lemma simplicialTransMatrix_unimodular_eq {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) {i j : ℕ} (hij : i ≤ j) :
-    simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).1) i j hij =
-      (unimodularCumul A j * (unimodularCumul A i)⁻¹).1 := by
-  have hmul := simplicialTransMatrix_mul (fun _ ↦ n) (fun k ↦ (A k).1) (Nat.zero_le i) hij
+    simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).val) i j hij =
+      (unimodularCumul A j * (unimodularCumul A i)⁻¹).val := by
+  have hmul := simplicialTransMatrix_mul (fun _ ↦ n) (fun k ↦ (A k).val) (Nat.zero_le i) hij
   rw [← val_unimodularCumul_eq_transMatrix A i, ← val_unimodularCumul_eq_transMatrix A j] at hmul
-  calc simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).1) i j hij
-      = (simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).1) i j hij *
-          (unimodularCumul A i).1) * ((unimodularCumul A i)⁻¹).1 := by
+  calc simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).val) i j hij
+      = (simplicialTransMatrix (fun _ ↦ n) (fun k ↦ (A k).val) i j hij *
+          (unimodularCumul A i).val) * ((unimodularCumul A i)⁻¹).val := by
         rw [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
-    _ = (unimodularCumul A j * (unimodularCumul A i)⁻¹).1 := by rw [hmul, Units.val_mul]
+    _ = (unimodularCumul A j * (unimodularCumul A i)⁻¹).val := by rw [hmul, Units.val_mul]
 
 private lemma pullback_transMap_eq {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
     {i j : ℕ} (hij : i ≤ j) (x : Fin n → ℤ) :
     (unimodularCumul A j)⁻¹.intPiAddEquiv
-      (simplicialTransMap (fun _ ↦ n) (fun k ↦ (A k).1) i j hij x) =
+      (simplicialTransMap (fun _ ↦ n) (fun k ↦ (A k).val) i j hij x) =
       (unimodularCumul A i)⁻¹.intPiAddEquiv x := by
   rw [simplicialTransMap_apply, simplicialTransMatrix_unimodular_eq A hij,
     Matrix.GeneralLinearGroup.intPiAddEquiv_apply, Matrix.GeneralLinearGroup.intPiAddEquiv_apply,
@@ -98,7 +98,7 @@ private lemma pullback_transMap_eq {n : ℕ} (A : ℕ → Matrix.GeneralLinearGr
 
 /-- Unimodular union cone `P_uni(A) = ⋃_k C_k⁻¹(ℤ_+^n)` on `Fin n → ℤ`. -/
 def unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) : AddSubmonoid (Fin n → ℤ) where
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) : AddSubmonoid (Fin n → ℤ) where
   carrier := ⋃ k : ℕ, (unimodularCumul A k)⁻¹.intPiAddEquiv ''
     (stdSimplicialCone n : Set (Fin n → ℤ))
   zero_mem' := Set.mem_iUnion.mpr ⟨0, 0, fun _ ↦ le_rfl, map_zero _⟩
@@ -107,31 +107,32 @@ def unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n)
     obtain ⟨k₂, u₂, hu₂, rfl⟩ := Set.mem_iUnion.mp hy
     let k := max k₁ k₂
     have hk₁ : k₁ ≤ k := le_max_left _ _; have hk₂ : k₂ ≤ k := le_max_right _ _
-    let v₁ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1) k₁ k hk₁ u₁
-    let v₂ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1) k₂ k hk₂ u₂
+    let v₁ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val) k₁ k hk₁ u₁
+    let v₂ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val) k₂ k hk₂ u₂
     have hv₁ := mulVec_mem_stdSimplicialCone
-      (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).1) hA hk₁) hu₁
+      (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).val) hA hk₁) hu₁
     have hv₂ := mulVec_mem_stdSimplicialCone
-      (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).1) hA hk₂) hu₂
+      (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).val) hA hk₂) hu₂
     refine Set.mem_iUnion.mpr ⟨k, v₁ + v₂, (stdSimplicialCone n).add_mem hv₁ hv₂, ?_⟩
     rw [map_add, pullback_transMap_eq A hk₁, pullback_transMap_eq A hk₂]
 
 /-- Definitional carrier formula for `Order.unimodularUnionCone`. -/
 theorem unimodularUnionCone_def {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) :
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) :
     (unimodularUnionCone A hA : Set (Fin n → ℤ)) =
       ⋃ k : ℕ, (unimodularCumul A k)⁻¹.intPiAddEquiv ''
         (stdSimplicialCone n : Set (Fin n → ℤ)) := rfl
 
 /-- Membership characterization of `Order.unimodularUnionCone`. -/
 @[simp, grind =] theorem mem_unimodularUnionCone_iff {n : ℕ}
-    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} {hA : ∀ k i j, 0 ≤ (A k).1 i j} {x : Fin n → ℤ} :
+    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} {hA : ∀ k i j, 0 ≤ (A k).val i j} {x : Fin n →
+        ℤ} :
     x ∈ unimodularUnionCone A hA ↔ ∃ (k : ℕ) (y : Fin n → ℤ), y ∈ stdSimplicialCone n ∧
       (unimodularCumul A k)⁻¹.intPiAddEquiv y = x := by simp [unimodularUnionCone]
 
 /-- Join characterization `unimodularUnionCone A hA = ⨆ k, (stdSimplicialCone n).map (C_k⁻¹)`. -/
 theorem unimodularUnionCone_eq_iSup {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) :
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) :
     unimodularUnionCone A hA =
       ⨆ k : ℕ, (stdSimplicialCone n).map (unimodularCumul A k)⁻¹.intPiAddEquiv.toAddMonoidHom := by
   refine le_antisymm (fun x hx ↦ ?_) (iSup_le fun k x ⟨y, hy, hyx⟩ ↦
@@ -141,18 +142,18 @@ theorem unimodularUnionCone_eq_iSup {n : ℕ} (A : ℕ → Matrix.GeneralLinearG
 
 /-- `Order.unimodularUnionCone A hA` is pointed on `Fin n → ℤ`. -/
 theorem isPointed_unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) : (unimodularUnionCone A hA).IsPointed := by
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) : (unimodularUnionCone A hA).IsPointed := by
   intro x hx hnx
   obtain ⟨k₁, y₁, hy₁, rfl⟩ := mem_unimodularUnionCone_iff.mp hx
   obtain ⟨k₂, y₂, hy₂, heq⟩ := mem_unimodularUnionCone_iff.mp hnx
   let k := max k₁ k₂
   have hk₁ : k₁ ≤ k := le_max_left _ _; have hk₂ : k₂ ≤ k := le_max_right _ _
-  set z₁ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1) k₁ k hk₁ y₁
-  set z₂ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1) k₂ k hk₂ y₂
+  set z₁ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val) k₁ k hk₁ y₁
+  set z₂ := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val) k₂ k hk₂ y₂
   have hz₁ : z₁ ∈ stdSimplicialCone n := mulVec_mem_stdSimplicialCone
-    (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).1) hA hk₁) hy₁
+    (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).val) hA hk₁) hy₁
   have hz₂ : z₂ ∈ stdSimplicialCone n := mulVec_mem_stdSimplicialCone
-    (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).1) hA hk₂) hy₂
+    (simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).val) hA hk₂) hy₂
   have hsum : (unimodularCumul A k)⁻¹.intPiAddEquiv (z₁ + z₂) = 0 := by
     rw [map_add, pullback_transMap_eq A hk₁, pullback_transMap_eq A hk₂, heq, add_neg_cancel]
   have hz0 := (map_eq_zero_iff _ (unimodularCumul A k)⁻¹.intPiAddEquiv.injective).mp hsum
@@ -165,7 +166,7 @@ theorem isPointed_unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinea
 
 /-- Registered `Fact` instance for `Order.isPointed_unimodularUnionCone`. -/
 instance instFactIsPointedUnimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) : Fact (unimodularUnionCone A hA).IsPointed :=
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) : Fact (unimodularUnionCone A hA).IsPointed :=
   ⟨isPointed_unimodularUnionCone A hA⟩
 
 /-- Stage-`k` `ℤ`-linear pullback `x ↦ C_k⁻¹ x`. -/
@@ -177,34 +178,34 @@ def unimodularStagePullback {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fi
 /-- Compatibility of `Order.unimodularStagePullback` along `Order.simplicialTransMap`. -/
 lemma unimodularStagePullback_compat {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
     (i j : ℕ) (hij : i ≤ j) (x : Fin n → ℤ) :
-    unimodularStagePullback A j (simplicialTransMap (fun _ ↦ n) (fun k ↦ (A k).1) i j hij x) =
+    unimodularStagePullback A j (simplicialTransMap (fun _ ↦ n) (fun k ↦ (A k).val) i j hij x) =
       unimodularStagePullback A i x :=
   pullback_transMap_eq A hij x
 
 private lemma lift_unimodularStagePullback_simplicialOf {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (k : ℕ) (x : Fin n → ℤ) :
     DirectLimit.Module.lift ℤ ℕ (fun _ ↦ Fin n → ℤ)
-      (simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1)) (unimodularStagePullback A)
+      (simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val)) (unimodularStagePullback A)
       (unimodularStagePullback_compat A)
-      (simplicialOf (fun _ ↦ n) (fun j ↦ (A j).1) k x) =
+      (simplicialOf (fun _ ↦ n) (fun j ↦ (A j).val) k x) =
       (unimodularCumul A k)⁻¹.intPiAddEquiv x := by
   rw [simplicialOf_def]
   exact DirectLimit.Module.lift_of (G := fun _ : ℕ ↦ Fin n → ℤ)
-    (f := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1))
+    (f := simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val))
     (unimodularStagePullback A) (unimodularStagePullback_compat A) (i := k) x
 
 /-- Canonical additive isomorphism between the unimodular simplicial direct limit and `ℤⁿ`. -/
 noncomputable def unimodularSimplicialAddEquiv {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) :
-    SimplicialLimitGroup (fun _ ↦ n) (fun k ↦ (A k).1) ≃+ (Fin n → ℤ) where
+    SimplicialLimitGroup (fun _ ↦ n) (fun k ↦ (A k).val) ≃+ (Fin n → ℤ) where
   toFun := DirectLimit.Module.lift ℤ ℕ (fun _ ↦ Fin n → ℤ)
-    (simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).1)) (unimodularStagePullback A)
+    (simplicialTransMap (fun _ ↦ n) (fun j ↦ (A j).val)) (unimodularStagePullback A)
     (unimodularStagePullback_compat A)
-  invFun := simplicialOf (fun _ ↦ n) (fun j ↦ (A j).1) 0
+  invFun := simplicialOf (fun _ ↦ n) (fun j ↦ (A j).val) 0
   left_inv g := by
-    obtain ⟨k, x, rfl⟩ := exists_simplicialOf (fun _ ↦ n) (fun j ↦ (A j).1) g
+    obtain ⟨k, x, rfl⟩ := exists_simplicialOf (fun _ ↦ n) (fun j ↦ (A j).val) g
     rw [lift_unimodularStagePullback_simplicialOf A k x,
-      ← simplicialOf_transMap (fun _ ↦ n) (fun j ↦ (A j).1) (Nat.zero_le k)
+      ← simplicialOf_transMap (fun _ ↦ n) (fun j ↦ (A j).val) (Nat.zero_le k)
         ((unimodularCumul A k)⁻¹.intPiAddEquiv x)]
     congr 1
     rw [simplicialTransMap_apply, ← val_unimodularCumul_eq_transMatrix A k,
@@ -217,7 +218,7 @@ noncomputable def unimodularSimplicialAddEquiv {n : ℕ}
 /-- Action of `Order.unimodularSimplicialAddEquiv` on stage-`k` representatives. -/
 @[simp] theorem unimodularSimplicialAddEquiv_simplicialOf {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (k : ℕ) (x : Fin n → ℤ) :
-    unimodularSimplicialAddEquiv A (simplicialOf (fun _ ↦ n) (fun j ↦ (A j).1) k x) =
+    unimodularSimplicialAddEquiv A (simplicialOf (fun _ ↦ n) (fun j ↦ (A j).val) k x) =
       (unimodularCumul A k)⁻¹.intPiAddEquiv x :=
   lift_unimodularStagePullback_simplicialOf A k x
 
@@ -225,13 +226,13 @@ noncomputable def unimodularSimplicialAddEquiv {n : ℕ}
 @[simp] theorem unimodularSimplicialAddEquiv_symm_apply {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (x : Fin n → ℤ) :
     (unimodularSimplicialAddEquiv A).symm x =
-      simplicialOf (fun _ ↦ n) (fun k ↦ (A k).1) 0 x := rfl
+      simplicialOf (fun _ ↦ n) (fun k ↦ (A k).val) 0 x := rfl
 
 /-- Canonical order isomorphism identifying the unimodular simplicial direct limit with
 `WithCone (unimodularUnionCone A hA)` via stage pullbacks `x ↦ C_k⁻¹ x`. -/
 noncomputable def unimodularSimplicialOrderAddMonoidIso {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j) :
-    WithCone (simplicialLimitCone (fun _ ↦ n) (fun k ↦ (A k).1) hA) ≃+o
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j) :
+    WithCone (simplicialLimitCone (fun _ ↦ n) (fun k ↦ (A k).val) hA) ≃+o
       WithCone (unimodularUnionCone A hA) :=
   WithCone.orderAddMonoidIsoMk (unimodularSimplicialAddEquiv A) fun g ↦
     ⟨fun hg ↦ by
@@ -240,7 +241,7 @@ noncomputable def unimodularSimplicialOrderAddMonoidIso {n : ℕ}
           ((unimodularCumul A k)⁻¹.intPiAddEquiv y) :=
         ((unimodularSimplicialAddEquiv A).symm_apply_eq.mpr heq).symm
       rw [hg_eq, unimodularSimplicialAddEquiv_symm_apply,
-        ← simplicialOf_transMap (fun _ ↦ n) (fun j ↦ (A j).1) (Nat.zero_le k)
+        ← simplicialOf_transMap (fun _ ↦ n) (fun j ↦ (A j).val) (Nat.zero_le k)
           ((unimodularCumul A k)⁻¹.intPiAddEquiv y)]
       refine mem_simplicialLimitCone_iff.mpr ⟨k, y, hy, ?_⟩
       congr 1; rw [simplicialTransMap_apply, ← val_unimodularCumul_eq_transMatrix A k,
@@ -253,23 +254,23 @@ noncomputable def unimodularSimplicialOrderAddMonoidIso {n : ℕ}
 
 /-- Unwrapped evaluation formula for `Order.unimodularSimplicialOrderAddMonoidIso`. -/
 @[simp] theorem ofCone_unimodularSimplicialOrderAddMonoidIso_apply {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     (k : ℕ) (x : Fin n → ℤ) :
     WithCone.ofCone (unimodularUnionCone A hA)
       (unimodularSimplicialOrderAddMonoidIso A hA
-        (simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).1) hA k x)) =
+        (simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).val) hA k x)) =
       (unimodularCumul A k)⁻¹.intPiAddEquiv x := by
   rw [unimodularSimplicialOrderAddMonoidIso, WithCone.ofCone_orderAddMonoidIsoMk_apply,
     ofCone_simplicialOrderHom_apply, unimodularSimplicialAddEquiv_simplicialOf]
 
 /-- Inverse action of `Order.unimodularSimplicialOrderAddMonoidIso` on `WithCone.toCone`. -/
 @[simp] theorem unimodularSimplicialOrderAddMonoidIso_symm_toCone {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     (x : Fin n → ℤ) :
     (unimodularSimplicialOrderAddMonoidIso A hA).symm
       (WithCone.toCone (unimodularUnionCone A hA) x) =
-      simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).1) hA 0 x := by
-  apply (WithCone.ofCone (simplicialLimitCone (fun _ ↦ n) (fun j ↦ (A j).1) hA)).injective
+      simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).val) hA 0 x := by
+  apply (WithCone.ofCone (simplicialLimitCone (fun _ ↦ n) (fun j ↦ (A j).val) hA)).injective
   rw [unimodularSimplicialOrderAddMonoidIso, WithCone.orderAddMonoidIsoMk_symm_toCone,
     WithCone.ofCone_toCone, unimodularSimplicialAddEquiv_symm_apply,
     ofCone_simplicialOrderHom_apply]
@@ -277,23 +278,23 @@ noncomputable def unimodularSimplicialOrderAddMonoidIso {n : ℕ}
 /-- When every `A_k ∈ GL (Fin n) ℤ` is nonnegative, `WithCone (unimodularUnionCone A hA)` is a
 dimension group. -/
 theorem isDimensionGroup_withCone_unimodularUnionCone {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j) :
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j) :
     IsDimensionGroup (WithCone (unimodularUnionCone A hA)) :=
   (unimodularSimplicialOrderAddMonoidIso A hA).isDimensionGroup_iff.mp
-    (isDimensionGroup_withCone_simplicialLimitCone (fun _ ↦ n) (fun k ↦ (A k).1) hA)
+    (isDimensionGroup_withCone_simplicialLimitCone (fun _ ↦ n) (fun k ↦ (A k).val) hA)
 
 private lemma exists_pos_entry_in_row {n : ℕ} (B : Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hB : ∀ i j, 0 ≤ B.1 i j) (i : Fin n) : ∃ j : Fin n, 1 ≤ B.1 i j := by
+    (hB : ∀ i j, 0 ≤ B.val i j) (i : Fin n) : ∃ j : Fin n, 1 ≤ B.val i j := by
   by_contra hall; push Not at hall
-  have hzero : ∀ j : Fin n, B.1 i j = 0 := fun j ↦ by have := hB i j; have := hall j; omega
+  have hzero : ∀ j : Fin n, B.val i j = 0 := fun j ↦ by have := hB i j; have := hall j; omega
   have hid := congrFun (congrFun B.val_inv i) i; simp [Matrix.mul_apply, hzero] at hid
 
 /-- Every `u₀ ∈ ℤ_{>0}^n` is an order unit in `WithCone (unimodularUnionCone A hA)`. -/
 theorem isOrderUnit_unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ)
-    (hA : ∀ k i j, 0 ≤ (A k).1 i j) {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
+    (hA : ∀ k i j, 0 ≤ (A k).val i j) {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
     IsOrderUnit (WithCone.toCone (unimodularUnionCone A hA) u₀) := by
   have himg : unimodularSimplicialOrderAddMonoidIso A hA
-      (simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).1) hA 0 u₀) =
+      (simplicialOrderHom (fun _ ↦ n) (fun j ↦ (A j).val) hA 0 u₀) =
       WithCone.toCone (unimodularUnionCone A hA) u₀ :=
     (WithCone.ofCone (unimodularUnionCone A hA)).injective (by simp)
   rw [← himg, (unimodularSimplicialOrderAddMonoidIso A hA).isOrderUnit_map_iff]
@@ -304,13 +305,13 @@ theorem isOrderUnit_unimodularUnionCone {n : ℕ} (A : ℕ → Matrix.GeneralLin
 def unimodularDualConeInter {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) :
     Set (Fin n → ℝ) :=
   ⋂ k : ℕ, (fun q : Fin n → ℝ ↦
-    ((unimodularCumul A k).1.transpose.map (Int.cast : ℤ → ℝ)).mulVec q) '' {q | ∀ i, 0 ≤ q i}
+    ((unimodularCumul A k).val.transpose.map (Int.cast : ℤ → ℝ)).mulVec q) '' {q | ∀ i, 0 ≤ q i}
 
 /-- Definitional formula for `Order.unimodularDualConeInter`. -/
 theorem unimodularDualConeInter_def {n : ℕ} (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) :
     unimodularDualConeInter A =
       ⋂ k : ℕ, (fun q : Fin n → ℝ ↦
-        ((unimodularCumul A k).1.transpose.map (Int.cast : ℤ → ℝ)).mulVec q) ''
+        ((unimodularCumul A k).val.transpose.map (Int.cast : ℤ → ℝ)).mulVec q) ''
           {q | ∀ i, 0 ≤ q i} := rfl
 
 /-- Coordinatewise characterization of `Order.unimodularDualConeInter`. -/
@@ -318,10 +319,10 @@ theorem unimodularDualConeInter_def {n : ℕ} (A : ℕ → Matrix.GeneralLinearG
     {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} {w : Fin n → ℝ} :
     w ∈ unimodularDualConeInter A ↔
       ∀ (k : ℕ) (i : Fin n),
-        0 ≤ ((((unimodularCumul A k)⁻¹).1.transpose.map (Int.cast : ℤ → ℝ)).mulVec w) i := by
+        0 ≤ ((((unimodularCumul A k)⁻¹).val.transpose.map (Int.cast : ℤ → ℝ)).mulVec w) i := by
   simp only [unimodularDualConeInter, Set.mem_iInter, Set.mem_image, Set.mem_ofPred_eq]
   refine forall_congr' fun k ↦ ⟨fun ⟨q, hq, hqw⟩ ↦ ?_, fun hw ↦
-    ⟨(((unimodularCumul A k)⁻¹).1.transpose.map Int.cast).mulVec w, hw, ?_⟩⟩
+    ⟨(((unimodularCumul A k)⁻¹).val.transpose.map Int.cast).mulVec w, hw, ?_⟩⟩
   · rw [← hqw, Matrix.mulVec_mulVec, inv_transpose_map_mul, Matrix.one_mulVec]; exact hq
   · rw [Matrix.mulVec_mulVec, transpose_map_mul_inv, Matrix.one_mulVec]
 
@@ -329,21 +330,21 @@ theorem unimodularDualConeInter_def {n : ℕ} (A : ℕ → Matrix.GeneralLinearG
 `K*(A)`. -/
 def unimodularWeightSeqEquivDualCone {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (u₀ : Fin n → ℤ) :
-    SimplicialWeightSeq (fun _ ↦ n) (fun k ↦ (A k).1) u₀ ≃
+    SimplicialWeightSeq (fun _ ↦ n) (fun k ↦ (A k).val) u₀ ≃
       {w : Fin n → ℝ // w ∈ unimodularDualConeInter A ∧ ∑ i, w i * (u₀ i : ℝ) = 1} where
-  toFun p := ⟨p.1 0, ⟨Set.mem_iInter.mpr fun k ↦ ⟨p.1 k, p.2.1 k,
-    val_unimodularCumul_eq_transMatrix A k ▸ weight_transMatrix_mulVec p.2 (Nat.zero_le k)⟩,
-    p.2.2.2⟩⟩
+  toFun p := ⟨p.val 0, ⟨Set.mem_iInter.mpr fun k ↦ ⟨p.val k, p.property.1 k,
+    val_unimodularCumul_eq_transMatrix A k ▸ weight_transMatrix_mulVec p.property (Nat.zero_le k)⟩,
+    p.property.2.2⟩⟩
   invFun w :=
-    ⟨fun k ↦ ((((unimodularCumul A k)⁻¹).1.transpose).map (Int.cast : ℤ → ℝ)).mulVec w.1,
-      mem_unimodularDualConeInter_iff.mp w.2.1,
+    ⟨fun k ↦ ((((unimodularCumul A k)⁻¹).val.transpose).map (Int.cast : ℤ → ℝ)).mulVec w.val,
+      mem_unimodularDualConeInter_iff.mp w.property.1,
       fun k ↦ by
         dsimp only
         rw [unimodularCumul_succ, mul_inv_rev, Units.val_mul, Matrix.transpose_mul,
-          show (((A k)⁻¹).1.transpose * ((unimodularCumul A k)⁻¹).1.transpose).map
+          show (((A k)⁻¹).val.transpose * ((unimodularCumul A k)⁻¹).val.transpose).map
               (Int.cast : ℤ → ℝ) =
-            ((A k)⁻¹).1.transpose.map Int.cast *
-              ((unimodularCumul A k)⁻¹).1.transpose.map Int.cast from
+            ((A k)⁻¹).val.transpose.map Int.cast *
+              ((unimodularCumul A k)⁻¹).val.transpose.map Int.cast from
             Matrix.map_mul (f := Int.castRingHom ℝ),
           Matrix.mulVec_mulVec, ← Matrix.mul_assoc,
           transpose_map_mul_inv (A k), Matrix.one_mul],
@@ -351,12 +352,14 @@ def unimodularWeightSeqEquivDualCone {n : ℕ}
         dsimp only
         rw [unimodularCumul_zero, inv_one, Units.val_one, Matrix.transpose_one,
           Matrix.map_one _ Int.cast_zero Int.cast_one, Matrix.one_mulVec]
-        exact w.2.2⟩
+        exact w.property.2⟩
   left_inv p := Subtype.ext (funext fun k ↦ funext fun i ↦ by
-    have hk : ((unimodularCumul A k).1.transpose.map (Int.cast : ℤ → ℝ)).mulVec (p.1 k) = p.1 0 :=
-      val_unimodularCumul_eq_transMatrix A k ▸ weight_transMatrix_mulVec p.2 (Nat.zero_le k)
+    have hk : ((unimodularCumul A k).val.transpose.map (Int.cast : ℤ →
+        ℝ)).mulVec (p.val k) = p.val 0 :=
+      val_unimodularCumul_eq_transMatrix A k ▸ weight_transMatrix_mulVec p.property (Nat.zero_le k)
     exact congrFun (by rw [← hk, Matrix.mulVec_mulVec, inv_transpose_map_mul, Matrix.one_mulVec] :
-      ((((unimodularCumul A k)⁻¹).1.transpose).map (Int.cast : ℤ → ℝ)).mulVec (p.1 0) = p.1 k) i)
+      ((((unimodularCumul A k)⁻¹).val.transpose).map (Int.cast : ℤ →
+          ℝ)).mulVec (p.val 0) = p.val k) i)
   right_inv w := Subtype.ext (funext fun i ↦ by
     dsimp only
     rw [unimodularCumul_zero, inv_one, Units.val_one, Matrix.transpose_one,
@@ -365,55 +368,55 @@ def unimodularWeightSeqEquivDualCone {n : ℕ}
 /-- Evaluation at stage `0` identifies normalized states on `WithCone (unimodularUnionCone A hA)`
 bijectively with `{w ∈ K*(A) | ⟨w, u₀⟩ = 1}`. -/
 noncomputable def dimensionStateUnimodularEquivDualCone {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     (u₀ : Fin n → ℤ) :
     DimensionState (WithCone.toCone (unimodularUnionCone A hA) u₀) ≃
       {w : Fin n → ℝ // w ∈ unimodularDualConeInter A ∧ ∑ i : Fin n, w i * (u₀ i : ℝ) = 1} :=
   (DimensionState.congr (unimodularSimplicialOrderAddMonoidIso A hA)
     ((WithCone.ofCone (unimodularUnionCone A hA)).injective (by simp))).trans
-    ((dimensionStateSimplicialEquivWeightSeq (fun _ ↦ n) (fun k ↦ (A k).1) hA u₀).trans
+    ((dimensionStateSimplicialEquivWeightSeq (fun _ ↦ n) (fun k ↦ (A k).val) hA u₀).trans
       (unimodularWeightSeqEquivDualCone A u₀))
 
 /-- Underlying initial weight vector of `Order.unimodularWeightSeqEquivDualCone A u₀ p`. -/
 @[simp] theorem unimodularWeightSeqEquivDualCone_apply {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (u₀ : Fin n → ℤ)
-    (p : SimplicialWeightSeq (fun _ ↦ n) (fun k ↦ (A k).1) u₀) :
-    (unimodularWeightSeqEquivDualCone A u₀ p : Fin n → ℝ) = p.1 0 := rfl
+    (p : SimplicialWeightSeq (fun _ ↦ n) (fun k ↦ (A k).val) u₀) :
+    (unimodularWeightSeqEquivDualCone A u₀ p : Fin n → ℝ) = p.val 0 := rfl
 
 /-- Stage-`0` vector of `(Order.unimodularWeightSeqEquivDualCone A u₀).symm w`. -/
 @[simp] theorem unimodularWeightSeqEquivDualCone_symm_zero {n : ℕ}
     (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (u₀ : Fin n → ℤ)
     (w : {w : Fin n → ℝ // w ∈ unimodularDualConeInter A ∧ ∑ i, w i * (u₀ i : ℝ) = 1}) :
-    ((unimodularWeightSeqEquivDualCone A u₀).symm w).1 0 = w.1 := by
-  change ((((unimodularCumul A 0)⁻¹).1.transpose).map (Int.cast : ℤ → ℝ)).mulVec w.1 = w.1
+    ((unimodularWeightSeqEquivDualCone A u₀).symm w).val 0 = w.val := by
+  change ((((unimodularCumul A 0)⁻¹).val.transpose).map (Int.cast : ℤ → ℝ)).mulVec w.val = w.val
   rw [unimodularCumul_zero, inv_one, Units.val_one, Matrix.transpose_one,
     Matrix.map_one _ Int.cast_zero Int.cast_one, Matrix.one_mulVec]
 
 /-- Coordinate evaluation of `Order.dimensionStateUnimodularEquivDualCone`. -/
 @[simp] theorem coe_dimensionStateUnimodularEquivDualCone_apply {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     (u₀ : Fin n → ℤ) (s : DimensionState (WithCone.toCone (unimodularUnionCone A hA) u₀))
     (i : Fin n) :
     (dimensionStateUnimodularEquivDualCone A hA u₀ s : Fin n → ℝ) i =
-      s.1 (WithCone.toCone (unimodularUnionCone A hA) (Pi.single i 1)) := by
+      s.val (WithCone.toCone (unimodularUnionCone A hA) (Pi.single i 1)) := by
   rw [dimensionStateUnimodularEquivDualCone, Equiv.trans_apply, Equiv.trans_apply,
     unimodularWeightSeqEquivDualCone_apply, dimensionStateSimplicialEquivWeightSeq_apply,
     DimensionState.congr_apply]
   have heq : unimodularSimplicialOrderAddMonoidIso A hA
-      (simplicialOrderHom (fun _ ↦ n) (fun k ↦ (A k).1) hA 0 (Pi.single i 1)) =
+      (simplicialOrderHom (fun _ ↦ n) (fun k ↦ (A k).val) hA 0 (Pi.single i 1)) =
       WithCone.toCone (unimodularUnionCone A hA) (Pi.single i 1) :=
     (WithCone.ofCone (unimodularUnionCone A hA)).injective (by simp)
-  exact congrArg s.1 heq
+  exact congrArg s.val heq
 
 /-- Evaluation of the inverse of `Order.dimensionStateUnimodularEquivDualCone` on `WithCone.toCone`.
 -/
 @[simp] theorem dimensionStateUnimodularEquivDualCone_symm_toCone {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     (u₀ : Fin n → ℤ)
     (w : {w : Fin n → ℝ // w ∈ unimodularDualConeInter A ∧ ∑ i : Fin n, w i * (u₀ i : ℝ) = 1})
     (x : Fin n → ℤ) :
-    ((dimensionStateUnimodularEquivDualCone A hA u₀).symm w).1
-        (WithCone.toCone (unimodularUnionCone A hA) x) = ∑ i, (x i : ℝ) * w.1 i := by
+    ((dimensionStateUnimodularEquivDualCone A hA u₀).symm w).val
+        (WithCone.toCone (unimodularUnionCone A hA) x) = ∑ i, (x i : ℝ) * w.val i := by
   rw [dimensionStateUnimodularEquivDualCone, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
     DimensionState.congr_symm_apply, unimodularSimplicialOrderAddMonoidIso_symm_toCone,
     dimensionStateSimplicialEquivWeightSeq_symm_apply, unimodularWeightSeqEquivDualCone_symm_zero]
@@ -421,21 +424,21 @@ noncomputable def dimensionStateUnimodularEquivDualCone {n : ℕ}
 /-- When `0 < n`, every `A_k ∈ GL (Fin n) ℤ` is nonnegative, and `u₀ ∈ ℤ_{>0}^n`,
 `WithCone (unimodularUnionCone A hA)` admits a normalized state via Cantor's theorem. -/
 theorem nonempty_dimensionState_unimodular {n : ℕ} (hn : 0 < n)
-    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} (hA : ∀ k i j, 0 ≤ (A k).val i j)
     {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
     Nonempty (DimensionState (WithCone.toCone (unimodularUnionCone A hA) u₀)) := by
   let t : ℕ → Set (Fin n → ℝ) := fun k ↦
-    {w | (∀ i, 0 ≤ ((((unimodularCumul A k)⁻¹).1.transpose.map (Int.cast : ℤ → ℝ)).mulVec w) i) ∧
+    {w | (∀ i, 0 ≤ ((((unimodularCumul A k)⁻¹).val.transpose.map (Int.cast : ℤ → ℝ)).mulVec w) i) ∧
       ∑ i, w i * (u₀ i : ℝ) = 1}
   have ht_anti : ∀ k, t (k + 1) ⊆ t k := fun k w ⟨hw_nn, hw_u⟩ ↦ ⟨fun i ↦ by
-    have hstep : ((((unimodularCumul A k)⁻¹).1.transpose).map (Int.cast : ℤ → ℝ)).mulVec w =
-        (((A k).1.transpose).map Int.cast).mulVec
-          (((((unimodularCumul A (k + 1))⁻¹).1.transpose).map Int.cast).mulVec w) := by
+    have hstep : ((((unimodularCumul A k)⁻¹).val.transpose).map (Int.cast : ℤ → ℝ)).mulVec w =
+        (((A k).val.transpose).map Int.cast).mulVec
+          (((((unimodularCumul A (k + 1))⁻¹).val.transpose).map Int.cast).mulVec w) := by
       rw [unimodularCumul_succ, mul_inv_rev, Units.val_mul, Matrix.transpose_mul,
-        show (((A k)⁻¹).1.transpose * ((unimodularCumul A k)⁻¹).1.transpose).map
+        show (((A k)⁻¹).val.transpose * ((unimodularCumul A k)⁻¹).val.transpose).map
             (Int.cast : ℤ → ℝ) =
-          ((A k)⁻¹).1.transpose.map Int.cast *
-            ((unimodularCumul A k)⁻¹).1.transpose.map Int.cast from
+          ((A k)⁻¹).val.transpose.map Int.cast *
+            ((unimodularCumul A k)⁻¹).val.transpose.map Int.cast from
           Matrix.map_mul (f := Int.castRingHom ℝ),
         Matrix.mulVec_mulVec, ← Matrix.mul_assoc,
         transpose_map_mul_inv (A k), Matrix.one_mul]
@@ -444,20 +447,20 @@ theorem nonempty_dimensionState_unimodular {n : ℕ} (hn : 0 < n)
     hw_u⟩
   have ht_ne : ∀ k, (t k).Nonempty := fun k ↦ by
     let i₀ : Fin n := ⟨0, hn⟩; let Ck := unimodularCumul A k
-    have hCk_nn : ∀ a b, 0 ≤ Ck.1 a b := val_unimodularCumul_eq_transMatrix A k ▸
-      simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).1) hA (Nat.zero_le k)
+    have hCk_nn : ∀ a b, 0 ≤ Ck.val a b := val_unimodularCumul_eq_transMatrix A k ▸
+      simplicialTransMatrix_nonneg (r := fun _ ↦ n) (M := fun j ↦ (A j).val) hA (Nat.zero_le k)
     obtain ⟨j₀, hj₀⟩ := exists_pos_entry_in_row Ck hCk_nn i₀
-    let dk : Fin n → ℤ := Ck.1.mulVec u₀
+    let dk : Fin n → ℤ := Ck.val.mulVec u₀
     have hdk_pos : 0 < (dk i₀ : ℝ) := by
-      have hge : 1 ≤ dk i₀ := (by have := hu₀ j₀; nlinarith : 1 ≤ Ck.1 i₀ j₀ * u₀ j₀).trans
+      have hge : 1 ≤ dk i₀ := (by have := hu₀ j₀; nlinarith : 1 ≤ Ck.val i₀ j₀ * u₀ j₀).trans
         (Finset.single_le_sum (fun j _ ↦ mul_nonneg (hCk_nn i₀ j) (zero_le_one.trans (hu₀ j)))
           (Finset.mem_univ j₀))
       exact_mod_cast zero_lt_one.trans_le hge
     let q : Fin n → ℝ := Pi.single i₀ (1 / (dk i₀ : ℝ))
-    refine ⟨(Ck.1.transpose.map Int.cast).mulVec q, fun i ↦ ?_, ?_⟩
+    refine ⟨(Ck.val.transpose.map Int.cast).mulVec q, fun i ↦ ?_, ?_⟩
     · rw [Matrix.mulVec_mulVec, inv_transpose_map_mul, Matrix.one_mulVec]
       by_cases hi : i = i₀ <;> simp [q, hi, hdk_pos.le]
-    · have hswap : ∑ i : Fin n, ((Ck.1.transpose.map Int.cast).mulVec q) i * (u₀ i : ℝ) =
+    · have hswap : ∑ i : Fin n, ((Ck.val.transpose.map Int.cast).mulVec q) i * (u₀ i : ℝ) =
           ∑ j : Fin n, q j * (dk j : ℝ) := by
         dsimp only [dk, Matrix.mulVec, dotProduct]
         simp only [Matrix.transpose_apply, Matrix.map_apply, Finset.sum_mul, Int.cast_sum,
@@ -468,7 +471,7 @@ theorem nonempty_dimensionState_unimodular {n : ℕ} (hn : 0 < n)
       · intro j _ hji; simp [q, Pi.single_eq_of_ne hji]
       · intro hi; exact False.elim (hi (Finset.mem_univ i₀))
   have ht_cl : ∀ k, IsClosed (t k) := fun k ↦ by
-    have heq : t k = (⋂ i, {w | 0 ≤ ((((unimodularCumul A k)⁻¹).1.transpose.map
+    have heq : t k = (⋂ i, {w | 0 ≤ ((((unimodularCumul A k)⁻¹).val.transpose.map
         (Int.cast : ℤ → ℝ)).mulVec w) i}) ∩ {w | ∑ i, w i * (u₀ i : ℝ) = 1} := by ext; simp [t]
     rw [heq]; refine IsClosed.inter (isClosed_iInter fun i ↦ isClosed_le continuous_const ?_)
       (isClosed_eq (continuous_finsetSum _ fun i _ ↦ (continuous_apply i).mul continuous_const)
@@ -494,18 +497,18 @@ theorem nonempty_dimensionState_unimodular {n : ℕ} (hn : 0 < n)
 
 /-- Cantor nonemptiness of `{w ∈ K*(A) | ⟨w, u₀⟩ = 1}` for `0 < n`, `A_k ≥ 0`, `u₀ ∈ ℤ_{>0}^n`. -/
 theorem nonempty_dualConeInter_normalized {n : ℕ} (hn : 0 < n)
-    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    {A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ} (hA : ∀ k i j, 0 ≤ (A k).val i j)
     {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
     ({w : Fin n → ℝ |
       w ∈ unimodularDualConeInter A ∧ ∑ i : Fin n, w i * (u₀ i : ℝ) = 1}).Nonempty := by
   obtain ⟨s⟩ := nonempty_dimensionState_unimodular hn hA hu₀
-  exact ⟨(dimensionStateUnimodularEquivDualCone A hA u₀ s).1,
-    (dimensionStateUnimodularEquivDualCone A hA u₀ s).2⟩
+  exact ⟨(dimensionStateUnimodularEquivDualCone A hA u₀ s).val,
+    (dimensionStateUnimodularEquivDualCone A hA u₀ s).property⟩
 
 /-- Single-ray characterization of unique normalized states on `WithCone (unimodularUnionCone A hA)`
 with `u₀ ∈ ℤ_{>0}^n`. -/
 theorem existsUnique_dimensionState_unimodular_iff_dualConeInter_eq_ray {n : ℕ}
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
     (∃! s : DimensionState (WithCone.toCone (unimodularUnionCone A hA) u₀), s = s) ↔
       ∃ v : Fin n → ℝ, v ≠ 0 ∧
@@ -555,7 +558,7 @@ theorem existsUnique_dimensionState_unimodular_iff_dualConeInter_eq_ray {n : ℕ
 
 /-- Single-ray characterization of `Order.stateSpace` subsingleton on `unimodularUnionCone`. -/
 theorem stateSpace_unimodular_subsingleton_iff_dualConeInter_eq_ray {n : ℕ} (hn : 0 < n)
-    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).1 i j)
+    (A : ℕ → Matrix.GeneralLinearGroup (Fin n) ℤ) (hA : ∀ k i j, 0 ≤ (A k).val i j)
     {u₀ : Fin n → ℤ} (hu₀ : ∀ i : Fin n, 1 ≤ u₀ i) :
     (stateSpace (WithCone.toCone (unimodularUnionCone A hA) u₀)).Subsingleton ↔
       ∃ v : Fin n → ℝ, v ≠ 0 ∧
@@ -563,7 +566,8 @@ theorem stateSpace_unimodular_subsingleton_iff_dualConeInter_eq_ray {n : ℕ} (h
   rw [← existsUnique_dimensionState_unimodular_iff_dualConeInter_eq_ray A hA hu₀]
   obtain ⟨s₀⟩ := nonempty_dimensionState_unimodular hn hA hu₀
   let E := dimensionStateEquivStateSpace (WithCone.toCone (unimodularUnionCone A hA) u₀)
-  exact ⟨fun hsub ↦ ⟨s₀, rfl, fun s _ ↦ E.injective (Subtype.ext (hsub (E s).2 (E s₀).2))⟩,
+  exact ⟨fun hsub ↦ ⟨s₀, rfl, fun s _ ↦ E.injective (Subtype.ext (hsub (E s).property
+      (E s₀).property))⟩,
     fun ⟨s, _, huniq⟩ f₁ hf₁ f₂ hf₂ ↦ congrArg Subtype.val
       (E.symm.injective ((huniq (E.symm ⟨f₁, hf₁⟩) rfl).trans
         (huniq (E.symm ⟨f₂, hf₂⟩) rfl).symm))⟩
@@ -577,29 +581,29 @@ def hyperbolicUnimodularMatrix : Matrix.GeneralLinearGroup (Fin 2) ℤ where
 
 /-- Underlying integer matrix of `Order.hyperbolicUnimodularMatrix`. -/
 @[simp] theorem hyperbolicUnimodularMatrix_val :
-    hyperbolicUnimodularMatrix.1 =
+    hyperbolicUnimodularMatrix.val =
       Matrix.of (fun i j : Fin 2 ↦ if i = 0 ∧ j = 0 then 2 else 1) := rfl
 
 /-- Every entry of `Order.hyperbolicUnimodularMatrix` is nonnegative. -/
 theorem hyperbolicUnimodularMatrix_nonneg (i j : Fin 2) :
-    0 ≤ hyperbolicUnimodularMatrix.1 i j := by
+    0 ≤ hyperbolicUnimodularMatrix.val i j := by
   fin_cases i <;> fin_cases j <;> simp [hyperbolicUnimodularMatrix]
 
 /-- `Order.hyperbolicUnimodularMatrix` is not the identity matrix in `GL (Fin 2) ℤ`. -/
 theorem hyperbolicUnimodularMatrix_ne_one : hyperbolicUnimodularMatrix ≠ 1 := fun h ↦ by
-  have h00 : hyperbolicUnimodularMatrix.1 0 0 =
-      (1 : Matrix.GeneralLinearGroup (Fin 2) ℤ).1 0 0 := by rw [h]
+  have h00 : hyperbolicUnimodularMatrix.val 0 0 =
+      (1 : Matrix.GeneralLinearGroup (Fin 2) ℤ).val 0 0 := by rw [h]
   simp [hyperbolicUnimodularMatrix] at h00
 
 private lemma inv_transpose_pow_map {n : ℕ} (A : Matrix.GeneralLinearGroup (Fin n) ℤ) (k : ℕ) :
-    (((A ^ k)⁻¹).1.transpose.map (Int.cast : ℤ → ℝ)) =
-      ((A⁻¹).1.transpose.map (Int.cast : ℤ → ℝ)) ^ k := by
+    (((A ^ k)⁻¹).val.transpose.map (Int.cast : ℤ → ℝ)) =
+      ((A⁻¹).val.transpose.map (Int.cast : ℤ → ℝ)) ^ k := by
   induction k with
   | zero => ext i j; by_cases h : i = j <;> simp [h]
   | succ k ih =>
     rw [pow_succ, mul_inv_rev, Units.val_mul, Matrix.transpose_mul,
-      show (((A ^ k)⁻¹).1.transpose * (A⁻¹).1.transpose).map (Int.cast : ℤ → ℝ) =
-        ((A ^ k)⁻¹).1.transpose.map Int.cast * (A⁻¹).1.transpose.map Int.cast from
+      show (((A ^ k)⁻¹).val.transpose * (A⁻¹).val.transpose).map (Int.cast : ℤ → ℝ) =
+        ((A ^ k)⁻¹).val.transpose.map Int.cast * (A⁻¹).val.transpose.map Int.cast from
         Matrix.map_mul (f := Int.castRingHom ℝ),
       ih, pow_succ]
 
@@ -610,7 +614,7 @@ theorem unimodularDualConeInter_hyperbolic_eq_ray :
       {w : Fin 2 → ℝ | ∃ c : ℝ, 0 ≤ c ∧ w = c • ![(1 + Real.sqrt 5) / 2, 1]} := by
   set φ : ℝ := (1 + Real.sqrt 5) / 2; set lam : ℝ := (3 + Real.sqrt 5) / 2
   set Ainv : Matrix (Fin 2) (Fin 2) ℝ :=
-    (hyperbolicUnimodularMatrix⁻¹).1.transpose.map (Int.cast : ℤ → ℝ)
+    (hyperbolicUnimodularMatrix⁻¹).val.transpose.map (Int.cast : ℤ → ℝ)
   have hsq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have hφ_pos : 0 < φ := by dsimp [φ]; positivity
   have hlam_gt : 1 < lam := by
@@ -687,7 +691,7 @@ theorem unimodularDualConeInter_hyperbolic_eq_ray :
 /-- Explicit Perron–Frobenius projective weight sequence
 `w_k = ((3 + √5)/2)^{-(k+1)} ((1 + √5)/2, 1)` for `A = ((2, 1), (1, 1))` and `u₀ = (1, 1)`. -/
 noncomputable def hyperbolicUnimodularWeightSeq :
-    SimplicialWeightSeq (fun _ ↦ 2) (fun _ ↦ hyperbolicUnimodularMatrix.1) ![1, 1] :=
+    SimplicialWeightSeq (fun _ ↦ 2) (fun _ ↦ hyperbolicUnimodularMatrix.val) ![1, 1] :=
   ⟨fun k ↦ ((3 + Real.sqrt 5) / 2)⁻¹ ^ (k + 1) • ![(1 + Real.sqrt 5) / 2, 1], by
     have hsq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
     have hlam_ne : (3 + Real.sqrt 5) / 2 ≠ 0 := by positivity
@@ -729,7 +733,7 @@ noncomputable def hyperbolicUnimodularWeightSeq :
 
 /-- Stage-`k` value of `Order.hyperbolicUnimodularWeightSeq`. -/
 @[simp] theorem hyperbolicUnimodularWeightSeq_apply (k : ℕ) :
-    hyperbolicUnimodularWeightSeq.1 k =
+    hyperbolicUnimodularWeightSeq.val k =
       ((3 + Real.sqrt 5) / 2)⁻¹ ^ (k + 1) • ![(1 + Real.sqrt 5) / 2, 1] := rfl
 
 /-- The stationary hyperbolic unimodular cone `(ℤ², ⋃_k A^{-k}(ℤ_+²), (1, 1))` admits a unique
@@ -752,24 +756,24 @@ theorem stateSpace_hyperbolicUnimodular_eq_singleton :
       {fun x ↦ ∑ i : Fin 2,
         (WithCone.ofCone (unimodularUnionCone (fun _ ↦ hyperbolicUnimodularMatrix)
           (fun _ ↦ hyperbolicUnimodularMatrix_nonneg)) x i : ℝ) *
-          (hyperbolicUnimodularWeightSeq.1 0 i)} := by
+          (hyperbolicUnimodularWeightSeq.val 0 i)} := by
   let C := unimodularUnionCone (fun _ ↦ hyperbolicUnimodularMatrix)
     (fun _ ↦ hyperbolicUnimodularMatrix_nonneg)
   let s₀ := (dimensionStateUnimodularEquivDualCone (fun _ ↦ hyperbolicUnimodularMatrix)
     (fun _ ↦ hyperbolicUnimodularMatrix_nonneg) ![1, 1]).symm
     (unimodularWeightSeqEquivDualCone (fun _ ↦ hyperbolicUnimodularMatrix) ![1, 1]
       hyperbolicUnimodularWeightSeq)
-  have hs₀ : (⇑s₀.1 : WithCone C → ℝ) =
-      fun x ↦ ∑ i : Fin 2, (WithCone.ofCone C x i : ℝ) * (hyperbolicUnimodularWeightSeq.1 0 i) :=
+  have hs₀ : (⇑s₀.val : WithCone C → ℝ) =
+      fun x ↦ ∑ i : Fin 2, (WithCone.ofCone C x i : ℝ) * (hyperbolicUnimodularWeightSeq.val 0 i) :=
     funext fun x ↦ by
       conv_lhs => rw [(WithCone.toCone_ofCone C x).symm]
       exact dimensionStateUnimodularEquivDualCone_symm_toCone (fun _ ↦ hyperbolicUnimodularMatrix)
         (fun _ ↦ hyperbolicUnimodularMatrix_nonneg) ![1, 1] _ (WithCone.ofCone C x)
   ext f; simp only [mem_stateSpace_iff, Set.mem_singleton_iff]
   obtain ⟨_, _, huniq⟩ := existsUnique_dimensionState_hyperbolicUnimodular
-  exact ⟨fun ⟨s, hsu, hsf⟩ ↦ hsf ▸ (congrArg (fun t : DimensionState _ ↦ (t.1 : WithCone C → ℝ))
+  exact ⟨fun ⟨s, hsu, hsf⟩ ↦ hsf ▸ (congrArg (fun t : DimensionState _ ↦ (t.val : WithCone C → ℝ))
       ((huniq ⟨s, hsu⟩ rfl).trans (huniq s₀ rfl).symm)).trans hs₀,
-    fun hf ↦ ⟨s₀.1, s₀.2, hs₀.trans hf.symm⟩⟩
+    fun hf ↦ ⟨s₀.val, s₀.property, hs₀.trans hf.symm⟩⟩
 end UnimodularLimits
 
 end Order

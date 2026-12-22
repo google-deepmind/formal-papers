@@ -42,6 +42,12 @@ open unit hypercubes $[0, 1]^D$ and $(0, 1)^D$ in `EuclideanSpace ℝ (Fin D)`.
   two-dimensional ruled transfinite interpolation map and Jacobian determinant with positivity,
   global surjectivity and injectivity, closed/open square bijectivity, $C^n$ and analytic
   regularity, and witnesses.
+
+## References
+
+* Vladimir Fanaskov, Tianchi Yu, Alexander Rudikov, Ivan Oseledets, *General Covariance Data
+  Augmentation for Neural PDE Solvers*, arXiv:2301.12730 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -169,14 +175,14 @@ theorem continuousOn_invFunOn_Icc {y z : ℝ → ℝ} (hcont : ContinuousOn y (S
     (hz_maps : Set.MapsTo z (Set.Icc 0 1) (Set.Icc 0 1)) (hyz : Set.RightInvOn z y (Set.Icc 0 1)) :
     ContinuousOn z (Set.Icc 0 1) := by
   have he : Continuous hbij.equiv :=
-    (continuousOn_iff_continuous_domRestrict.mp hcont).subtype_mk fun x ↦ hbij.mapsTo x.2
+    (continuousOn_iff_continuous_domRestrict.mp hcont).subtype_mk fun x ↦ hbij.mapsTo x.property
   have : CompactSpace (Set.Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.mp isCompact_Icc
   let h : Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (0 : ℝ) 1 := he.homeoOfEquivCompactToT2
   rw [continuousOn_iff_continuous_domRestrict,
     show (Set.Icc (0 : ℝ) 1).domRestrict z = Subtype.val ∘ h.symm from funext fun t ↦
-      (hbij.injOn (h.symm t).2 (hz_maps t.2)
-        ((congrArg Subtype.val (h.apply_symm_apply t)).trans (hyz t.2).symm)).symm]
-  exact continuous_subtype_val.comp h.symm.continuous
+      (hbij.injOn (h.symm t).property (hz_maps t.property)
+        ((congrArg Subtype.val (h.apply_symm_apply t)).trans (hyz t.property).symm)).symm]
+  exact continuous_subtypeVal.comp h.symm.continuous
 
 /-- Derivative of a one-dimensional inverse $z$ of a continuous strictly monotone map $y$ on
 $[0, 1]$ at an interior image point. -/
@@ -310,26 +316,26 @@ def trigNormConst (β : ℝ) : ℝ := ∑ k : Fin N, (|c k| + |d k|) + β
 
 /-- Normalized trigonometric probability density on $[0, 1]$. -/
 noncomputable def trigDensity (β ξ : ℝ) : ℝ :=
-  1 + (∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-    d k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))) / trigNormConst c d β
+  1 + (∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+    d k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))) / trigNormConst c d β
 
 /-- Closed-form analytic cumulative distribution function of `trigDensity c d β`. -/
 noncomputable def trigCdf (β ξ : ℝ) : ℝ :=
-  ξ + (∑ k : Fin N, (c k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-    d k * (1 - Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))) /
-      (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ))) / trigNormConst c d β
+  ξ + (∑ k : Fin N, (c k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+    d k * (1 - Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))) /
+      (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ))) / trigNormConst c d β
 
 lemma trigNormConst_def (β : ℝ) :
     trigNormConst c d β = ∑ k : Fin N, (|c k| + |d k|) + β := by rfl
 
 lemma trigDensity_def (β ξ : ℝ) : trigDensity c d β ξ =
-    1 + (∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-      d k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))) / trigNormConst c d β := by rfl
+    1 + (∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+      d k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))) / trigNormConst c d β := by rfl
 
 lemma trigCdf_def (β ξ : ℝ) : trigCdf c d β ξ =
-    ξ + (∑ k : Fin N, (c k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-      d k * (1 - Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))) /
-        (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ))) / trigNormConst c d β := by rfl
+    ξ + (∑ k : Fin N, (c k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+      d k * (1 - Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))) /
+        (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ))) / trigNormConst c d β := by rfl
 
 /-- Positivity of `trigNormConst c d β` when $\beta > 0$. -/
 theorem trigNormConst_pos {β : ℝ} (hβ : 0 < β) : 0 < trigNormConst c d β := by
@@ -342,14 +348,14 @@ theorem trigDensity_lower_bound {β : ℝ} (hβ : 0 < β) (ξ : ℝ) :
     β / trigNormConst c d β ≤ trigDensity c d β ξ := by
   have hC := trigNormConst_pos c d hβ
   have hsum : -(∑ k : Fin N, (|c k| + |d k|)) ≤
-      ∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-        d k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ)) := by
+      ∑ k : Fin N, (c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+        d k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ)) := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_le_sum fun k _ ↦ by
       have hc := neg_abs_le_mul_of_abs_le_one (c k)
-        (Real.abs_cos_le_one (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))
+        (Real.abs_cos_le_one (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))
       have hd := neg_abs_le_mul_of_abs_le_one (d k)
-        (Real.abs_sin_le_one (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ))
+        (Real.abs_sin_le_one (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ))
       linarith
   rw [trigDensity_def, one_add_div hC.ne']
   exact div_le_div_of_nonneg_right (by rw [trigNormConst_def]; linarith) hC.le
@@ -361,13 +367,13 @@ theorem trigDensity_pos {β : ℝ} (hβ : 0 < β) (ξ : ℝ) : 0 < trigDensity c
 /-- Exact derivative of `trigCdf c d β` is `trigDensity c d β`. -/
 theorem hasDerivAt_trigCdf (β ξ : ℝ) : HasDerivAt (trigCdf c d β) (trigDensity c d β ξ) ξ := by
   have hsum := HasDerivAt.fun_sum fun k (_ : k ∈ (Finset.univ : Finset (Fin N))) ↦ show
-      HasDerivAt (fun x ↦ (c k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * x) +
-        d k * (1 - Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * x))) /
-          (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)))
-        (c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ) +
-          d k * Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ)) ξ from by
-    set ω : ℝ := 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)
-    have hω : ω ≠ 0 := two_pi_nat_succ_ne_zero k.1
+      HasDerivAt (fun x ↦ (c k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * x) +
+        d k * (1 - Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * x))) /
+          (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)))
+        (c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ) +
+          d k * Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ)) ξ from by
+    set ω : ℝ := 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)
+    have hω : ω ≠ 0 := two_pi_nat_succ_ne_zero k.val
     have hlin : HasDerivAt (fun x ↦ ω * x) ω ξ := by simpa using (hasDerivAt_id ξ).const_mul ω
     have hsin : HasDerivAt (fun x ↦ Real.sin (ω * x)) (Real.cos (ω * ξ) * ω) ξ :=
       (Real.hasDerivAt_sin (ω * ξ)).comp ξ hlin
@@ -387,8 +393,8 @@ theorem trigCdf_zero (β : ℝ) : trigCdf c d β 0 = 0 := by simp [trigCdf_def]
 @[simp, grind =]
 theorem trigCdf_one (β : ℝ) : trigCdf c d β 1 = 1 := by
   rw [trigCdf_def, Finset.sum_eq_zero fun k _ ↦ ?_, zero_div, add_zero]
-  have harg : 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * 1 =
-      0 + ((k.1 + 1 : ℕ) : ℝ) * (2 * Real.pi) := by ring
+  have harg : 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * 1 =
+      0 + ((k.val + 1 : ℕ) : ℝ) * (2 * Real.pi) := by ring
   rw [harg, Real.sin_add_nat_mul_two_pi, Real.cos_add_nat_mul_two_pi]; simp
 
 /-- `trigCdf c d β` coincides with `unitCdf (trigDensity c d β)`. -/
@@ -418,11 +424,11 @@ theorem analyticOnNhd_trigCdf (β : ℝ) : AnalyticOnNhd ℝ (trigCdf c d β) Se
   unfold trigCdf
   simp_rw [div_eq_mul_inv (b := trigNormConst c d β)]
   refine analyticAt_id.fun_add ((Finset.analyticAt_fun_sum _ fun k _ ↦ ?_).fun_mul analyticAt_const)
-  have hlin : AnalyticAt ℝ (fun x ↦ 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * x) ξ :=
+  have hlin : AnalyticAt ℝ (fun x ↦ 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * x) ξ :=
     analyticAt_const.fun_mul analyticAt_id
   exact ((analyticAt_const.fun_mul (Real.analyticAt_sin.comp hlin)).fun_add
     (analyticAt_const.fun_mul (analyticAt_const.fun_sub (Real.analyticAt_cos.comp hlin)))).div
-    analyticAt_const (two_pi_nat_succ_ne_zero k.1)
+    analyticAt_const (two_pi_nat_succ_ne_zero k.val)
 
 /-- `trigCdf c d β` is smooth (and real-analytic) on $\mathbb{R}$. -/
 theorem contDiff_trigCdf (β : ℝ) : ContDiff ℝ ⊤ (trigCdf c d β) :=
@@ -438,26 +444,26 @@ variable {N : ℕ}
 
 /-- Phase-shifted cosine probability density on $[0, 1]$. -/
 noncomputable def phaseCosDensity (β : ℝ) (c φ : Fin N → ℝ) (ξ : ℝ) : ℝ :=
-  (β + ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k)) / β
+  (β + ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k)) / β
 
 /-- Closed-form analytic cumulative distribution function of `phaseCosDensity β c φ`. -/
 noncomputable def phaseCosCdf (β : ℝ) (c φ : Fin N → ℝ) (ξ : ℝ) : ℝ :=
-  ξ + (∑ k : Fin N, c k / (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)) *
-    (Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k) - Real.sin (φ k))) / β
+  ξ + (∑ k : Fin N, c k / (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)) *
+    (Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k) - Real.sin (φ k))) / β
 
 lemma phaseCosDensity_def (β : ℝ) (c φ : Fin N → ℝ) (ξ : ℝ) : phaseCosDensity β c φ ξ =
-    (β + ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k)) / β := by rfl
+    (β + ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k)) / β := by rfl
 
 lemma phaseCosCdf_def (β : ℝ) (c φ : Fin N → ℝ) (ξ : ℝ) : phaseCosCdf β c φ ξ =
-    ξ + (∑ k : Fin N, c k / (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)) *
-      (Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k) - Real.sin (φ k))) / β := by rfl
+    ξ + (∑ k : Fin N, c k / (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)) *
+      (Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k) - Real.sin (φ k))) / β := by rfl
 
 /-- Uniform lower bound $(\beta - \sum_k |c_k|) / \beta \le \mathrm{phaseCosDensity}(\beta, c,
 \varphi, \xi)$ for $\beta > 0$. -/
 theorem phaseCosDensity_lower_bound {β : ℝ} (hβ : 0 < β) (c φ : Fin N → ℝ) (ξ : ℝ) :
     (β - ∑ k : Fin N, |c k|) / β ≤ phaseCosDensity β c φ ξ := by
   have hsum : -(∑ k : Fin N, |c k|) ≤
-      ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k) := by
+      ∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k) := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_le_sum fun k _ ↦ neg_abs_le_mul_of_abs_le_one (c k) (Real.abs_cos_le_one _)
   rw [phaseCosDensity_def]; exact div_le_div_of_nonneg_right (by linarith) hβ.le
@@ -466,11 +472,11 @@ theorem phaseCosDensity_lower_bound {β : ℝ} (hβ : 0 < β) (c φ : Fin N → 
 theorem hasDerivAt_phaseCosCdf {β : ℝ} (hβ : β ≠ 0) (c φ : Fin N → ℝ) (ξ : ℝ) :
     HasDerivAt (phaseCosCdf β c φ) (phaseCosDensity β c φ ξ) ξ := by
   have hsum := HasDerivAt.fun_sum fun k (_ : k ∈ (Finset.univ : Finset (Fin N))) ↦ show
-      HasDerivAt (fun x ↦ c k / (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)) *
-        (Real.sin (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * x + φ k) - Real.sin (φ k)))
-        (c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k)) ξ from by
-    set ω : ℝ := 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ)
-    have hω : ω ≠ 0 := two_pi_nat_succ_ne_zero k.1
+      HasDerivAt (fun x ↦ c k / (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)) *
+        (Real.sin (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * x + φ k) - Real.sin (φ k)))
+        (c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k)) ξ from by
+    set ω : ℝ := 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ)
+    have hω : ω ≠ 0 := two_pi_nat_succ_ne_zero k.val
     have hlin : HasDerivAt (fun x ↦ ω * x + φ k) ω ξ := by
       simpa using ((hasDerivAt_id ξ).const_mul ω).add_const (φ k)
     have hsin : HasDerivAt (fun x ↦ Real.sin (ω * x + φ k) - Real.sin (φ k))
@@ -479,7 +485,7 @@ theorem hasDerivAt_phaseCosCdf {β : ℝ} (hβ : β ≠ 0) (c φ : Fin N → ℝ
     convert hsin.const_mul (c k / ω) using 1
     field_simp [hω]
   have hcomb : HasDerivAt (phaseCosCdf β c φ)
-      (1 + (∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * ξ + φ k)) / β) ξ :=
+      (1 + (∑ k : Fin N, c k * Real.cos (2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * ξ + φ k)) / β) ξ :=
     (hasDerivAt_id ξ).fun_add (hsum.div_const β)
   rwa [← div_self hβ, ← add_div] at hcomb
 
@@ -495,8 +501,8 @@ theorem phaseCosCdf_zero (β : ℝ) (c φ : Fin N → ℝ) : phaseCosCdf β c φ
 @[simp, grind =]
 theorem phaseCosCdf_one (β : ℝ) (c φ : Fin N → ℝ) : phaseCosCdf β c φ 1 = 1 := by
   rw [phaseCosCdf_def, Finset.sum_eq_zero fun k _ ↦ ?_, zero_div, add_zero]
-  have harg : 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * 1 + φ k =
-      φ k + ((k.1 + 1 : ℕ) : ℝ) * (2 * Real.pi) := by ring
+  have harg : 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * 1 + φ k =
+      φ k + ((k.val + 1 : ℕ) : ℝ) * (2 * Real.pi) := by ring
   rw [harg, Real.sin_add_nat_mul_two_pi]; ring
 
 /-- `phaseCosCdf β c φ` coincides with `unitCdf (phaseCosDensity β c φ)` when $\beta \ne 0$. -/
@@ -541,7 +547,7 @@ theorem analyticOnNhd_phaseCosCdf (β : ℝ) (c φ : Fin N → ℝ) :
   unfold phaseCosCdf
   simp_rw [div_eq_mul_inv (b := β)]
   refine analyticAt_id.fun_add ((Finset.analyticAt_fun_sum _ fun k _ ↦ ?_).fun_mul analyticAt_const)
-  have hlin : AnalyticAt ℝ (fun x ↦ 2 * Real.pi * ((k.1 + 1 : ℕ) : ℝ) * x + φ k) ξ :=
+  have hlin : AnalyticAt ℝ (fun x ↦ 2 * Real.pi * ((k.val + 1 : ℕ) : ℝ) * x + φ k) ξ :=
     (analyticAt_const.fun_mul analyticAt_id).fun_add analyticAt_const
   exact analyticAt_const.fun_mul ((Real.analyticAt_sin.comp hlin).fun_sub analyticAt_const)
 

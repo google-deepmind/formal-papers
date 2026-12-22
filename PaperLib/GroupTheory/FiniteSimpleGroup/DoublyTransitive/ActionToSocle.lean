@@ -65,8 +65,8 @@ private lemma socle_eq_of_isAlmostSimple_of_normal_isSimpleGroup {K : Type*} [Gr
         _ = x * y := by simp
     have hNbot : N = ⊥ := eq_bot_iff.mpr (hcent.trans hS.centralizer_eq_bot.le)
     obtain ⟨a, b, hab⟩ := (inferInstance : Nontrivial N)
-    exact hab (Subtype.ext ((Subgroup.mem_bot.mp (hNbot ▸ a.2)).trans
-      (Subgroup.mem_bot.mp (hNbot ▸ b.2)).symm))
+    exact hab (Subtype.ext ((Subgroup.mem_bot.mp (hNbot ▸ a.property)).trans
+      (Subgroup.mem_bot.mp (hNbot ▸ b.property)).symm))
   have hNle : N ≤ Subgroup.socle K := by
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal ((Subgroup.socle K).subgroupOf N) with h0 | h1
     · exfalso
@@ -97,12 +97,12 @@ private lemma socle_eq_of_isAlmostSimple_of_normal_isSimpleGroup {K : Type*} [Gr
 private lemma natCard_pslTwoEight_dvd_504 :
     Nat.card PaperLib.ValidLieTypeIndex.pslTwoEight.Group ∣ 504 := by
   let q8 : TauCeti.PrimePower := ⟨2, 3, Nat.prime_two, by decide⟩
-  have hv8 : (TauCeti.LieTypeIndex.A 1 q8).Valid := PaperLib.ValidLieTypeIndex.pslTwoEight.2
+  have hv8 : (TauCeti.LieTypeIndex.A 1 q8).Valid := PaperLib.ValidLieTypeIndex.pslTwoEight.property
   let d8 := TauCeti.TypeALieIndex.ofA 1 q8 hv8
-  have hchar8 : d8.1.characteristic = 2 := TauCeti.LieTypeIndex.characteristic_A 1 q8
-  have hexp8 : d8.1.fieldExponent = 3 := TauCeti.LieTypeIndex.fieldExponent_A 1 q8
-  have : Fact d8.1.characteristic.Prime := ⟨by rw [hchar8]; exact Nat.prime_two⟩
-  let F8 := GaloisField d8.1.characteristic d8.1.fieldExponent
+  have hchar8 : d8.val.characteristic = 2 := TauCeti.LieTypeIndex.characteristic_A 1 q8
+  have hexp8 : d8.val.fieldExponent = 3 := TauCeti.LieTypeIndex.fieldExponent_A 1 q8
+  have : Fact d8.val.characteristic.Prime := ⟨by rw [hchar8]; exact Nat.prime_two⟩
+  let F8 := GaloisField d8.val.characteristic d8.val.fieldExponent
   have : Fintype F8 := Fintype.ofFinite F8
   let eA : Matrix.ProjectiveSpecialLinearGroup (Fin 2) F8 ≃*
       PaperLib.ValidLieTypeIndex.pslTwoEight.Group :=
@@ -145,8 +145,8 @@ private lemma natCard_pslTwoEight_dvd_504 :
       exact ⟨u, SemidirectProduct.ext hu rfl⟩
   have hdvd := Subgroup.card_dvd_of_injective f hinj
   have hcardF8 : Fintype.card F8 = 8 := by
-    have hne : d8.1.fieldExponent ≠ 0 := by rw [hexp8]; decide
-    have hc := GaloisField.card d8.1.characteristic d8.1.fieldExponent hne
+    have hne : d8.val.fieldExponent ≠ 0 := by rw [hexp8]; decide
+    have hc := GaloisField.card d8.val.characteristic d8.val.fieldExponent hne
     rw [Nat.card_eq_fintype_card] at hc
     exact hc.trans (by rw [hchar8, hexp8]; decide)
   have hcardPGL : Nat.card (Matrix.ProjGenLinGroup (Fin 2) F8) = 504 := by
@@ -160,11 +160,11 @@ private lemma natCard_pslTwoEight_le_504 :
 private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
     (g : PaperLib.ValidLieTypeIndex.pslTwoEight.Group) (hg : g ^ 4 = 1) : g ^ 2 = 1 := by
   let q8 : TauCeti.PrimePower := ⟨2, 3, Nat.prime_two, by decide⟩
-  have hv8 : (TauCeti.LieTypeIndex.A 1 q8).Valid := PaperLib.ValidLieTypeIndex.pslTwoEight.2
+  have hv8 : (TauCeti.LieTypeIndex.A 1 q8).Valid := PaperLib.ValidLieTypeIndex.pslTwoEight.property
   let d8 := TauCeti.TypeALieIndex.ofA 1 q8 hv8
-  have hchar8 : d8.1.characteristic = 2 := TauCeti.LieTypeIndex.characteristic_A 1 q8
-  have : Fact d8.1.characteristic.Prime := ⟨by rw [hchar8]; exact Nat.prime_two⟩
-  let F8 := GaloisField d8.1.characteristic d8.1.fieldExponent
+  have hchar8 : d8.val.characteristic = 2 := TauCeti.LieTypeIndex.characteristic_A 1 q8
+  have : Fact d8.val.characteristic.Prime := ⟨by rw [hchar8]; exact Nat.prime_two⟩
+  let F8 := GaloisField d8.val.characteristic d8.val.fieldExponent
   let eA : Matrix.ProjectiveSpecialLinearGroup (Fin 2) F8 ≃*
       PaperLib.ValidLieTypeIndex.pslTwoEight.Group :=
     TauCeti.ValidLieTypeIndex.projectiveSpecialLinearEquivGroupA 1 q8 hv8
@@ -186,7 +186,7 @@ private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
     (Matrix.linearToGammaLinear 2 F8 (A ^ 4).toGL) = 1 at hker
   rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hker
   obtain ⟨u, hu⟩ := hker
-  have hA4mat : (A.1 ^ 4 : Matrix (Fin 2) (Fin 2) F8) = Matrix.scalar (Fin 2) (u : F8) := by
+  have hA4mat : (A.val ^ 4 : Matrix (Fin 2) (Fin 2) F8) = Matrix.scalar (Fin 2) (u : F8) := by
     have hleft : Matrix.GeneralLinearGroup.scalar (Fin 2) u = (A ^ 4).toGL :=
       congrArg SemidirectProduct.left hu
     have hval := congrArg (fun M : GL (Fin 2) F8 ↦ (M : Matrix (Fin 2) (Fin 2) F8)) hleft.symm
@@ -194,12 +194,12 @@ private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
       Matrix.GeneralLinearGroup.coe_scalar] using hval
   have hdet4 : ((u : F8)) ^ 2 = 1 := by
     have hd := congrArg Matrix.det hA4mat
-    rw [Matrix.det_pow, A.2, one_pow, Matrix.scalar_apply, Matrix.det_diagonal,
+    rw [Matrix.det_pow, A.property, one_pow, Matrix.scalar_apply, Matrix.det_diagonal,
       Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hd
     exact hd.symm
   have hchar2 : (2 : F8) = 0 := by
     have h2 : ((2 : ℕ) : F8) = 0 := by
-      rw [← hchar8]; exact CharP.cast_eq_zero F8 d8.1.characteristic
+      rw [← hchar8]; exact CharP.cast_eq_zero F8 d8.val.characteristic
     exact_mod_cast h2
   have hu1 : (u : F8) = 1 := by
     have hsq : ((u : F8) + 1) ^ 2 = 0 := by
@@ -212,12 +212,12 @@ private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
     calc (u : F8) = ((u : F8) + 1) + 1 - 2 := by ring
       _ = 0 + 1 - 0 := by rw [hadd0, hchar2]
       _ = 1 := by ring
-  have hA4 : A.1 ^ 4 = 1 := by
+  have hA4 : A.val ^ 4 = 1 := by
     rw [hA4mat, hu1, map_one]
-  set a := A.1 0 0; set b := A.1 0 1; set c := A.1 1 0; set d := A.1 1 1
+  set a := A.val 0 0; set b := A.val 0 1; set c := A.val 1 0; set d := A.val 1 1
   have hdetA : a * d - b * c = 1 := by
-    have := A.2; rwa [Matrix.det_fin_two] at this
-  have hch : A.1 ^ 2 = (a + d) • A.1 + 1 := by
+    have := A.property; rwa [Matrix.det_fin_two] at this
+  have hch : A.val ^ 2 = (a + d) • A.val + 1 := by
     have hbc : b * c = a * d + 1 := by
       calc b * c = a * d - (a * d - b * c) := by ring
         _ = a * d - 1 := by rw [hdetA]
@@ -230,17 +230,17 @@ private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
     · ring
     · ring
     · linear_combination hbc
-  have hA4_exp : A.1 ^ 4 = (a + d) ^ 2 • A.1 ^ 2 + 1 := by
+  have hA4_exp : A.val ^ 4 = (a + d) ^ 2 • A.val ^ 2 + 1 := by
     have h2smul : ∀ (M : Matrix (Fin 2) (Fin 2) F8), (2 : F8) • M = 0 := fun M ↦ by
       rw [hchar2, zero_smul]
-    calc A.1 ^ 4 = A.1 ^ 2 * A.1 ^ 2 := by rw [← pow_add]
-      _ = ((a + d) • A.1 + 1) * ((a + d) • A.1 + 1) := by rw [hch]
-      _ = ((a + d) ^ 2 • A.1 ^ 2 + (a + d) • A.1) + ((a + d) • A.1 + 1) := by
+    calc A.val ^ 4 = A.val ^ 2 * A.val ^ 2 := by rw [← pow_add]
+      _ = ((a + d) • A.val + 1) * ((a + d) • A.val + 1) := by rw [hch]
+      _ = ((a + d) ^ 2 • A.val ^ 2 + (a + d) • A.val) + ((a + d) • A.val + 1) := by
         rw [add_mul, mul_add, mul_add, one_mul, mul_one, mul_one, smul_mul_smul_comm, ← sq, ← sq]
-      _ = (a + d) ^ 2 • A.1 ^ 2 + ((2 : F8) • ((a + d) • A.1) + 1) := by
-        rw [add_assoc, ← add_assoc ((a + d) • A.1), ← two_smul F8]
-      _ = (a + d) ^ 2 • A.1 ^ 2 + 1 := by rw [h2smul, zero_add]
-  have htr_sq : (a + d) ^ 2 • A.1 ^ 2 = 0 := by
+      _ = (a + d) ^ 2 • A.val ^ 2 + ((2 : F8) • ((a + d) • A.val) + 1) := by
+        rw [add_assoc, ← add_assoc ((a + d) • A.val), ← two_smul F8]
+      _ = (a + d) ^ 2 • A.val ^ 2 + 1 := by rw [h2smul, zero_add]
+  have htr_sq : (a + d) ^ 2 • A.val ^ 2 = 0 := by
     have h0 := hA4_exp.symm.trans hA4
     ext i j
     have hij := congrFun (congrFun h0 i) j
@@ -249,13 +249,13 @@ private lemma pslTwoEight_sq_eq_one_of_pow_four_eq_one
   have htr0 : a + d = 0 := by
     by_contra hne
     have hne2 : (a + d) ^ 2 ≠ 0 := pow_ne_zero 2 hne
-    have hA2_zero : A.1 ^ 2 = 0 := by
+    have hA2_zero : A.val ^ 2 = 0 := by
       ext i j
       have hij := congrFun (congrFun htr_sq i) j
       simp only [Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul, mul_eq_zero] at hij
       exact hij.resolve_left hne2
-    have hdet0 : Matrix.det (A.1 ^ 2) = 0 := by rw [hA2_zero, Matrix.det_zero]
-    rw [Matrix.det_pow, A.2, one_pow] at hdet0
+    have hdet0 : Matrix.det (A.val ^ 2) = 0 := by rw [hA2_zero, Matrix.det_zero]
+    rw [Matrix.det_pow, A.property, one_pow] at hdet0
     exact one_ne_zero hdet0
   have hA2_one : A ^ 2 = 1 := Subtype.ext <| by
     rw [Matrix.SpecialLinearGroup.coe_pow, Matrix.SpecialLinearGroup.coe_one, hch, htr0,
@@ -278,11 +278,11 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
         _ = q.card := (TauCeti.PrimePower.card_def q).symm
         _ = 3 ^ 1 := by rw [hq3, pow_one]
   have hv : (TauCeti.LieTypeIndex.twistedA 2 q).Valid :=
-    (PaperLib.ValidLieTypeIndex.psuThree q hq).2
+    (PaperLib.ValidLieTypeIndex.psuThree q hq).property
   let d := TauCeti.TypeALieIndex.ofTwistedA 2 q hv
   let eF := TauCeti.TypeALieIndex.specialUnitaryEquivFixedPoints 2 q hv
   let eG : TauCeti.DerivedCentralQuotient
-      ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) ≃*
+      ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) ≃*
       (PaperLib.ValidLieTypeIndex.psuThree q hq).Group :=
     (TauCeti.DerivedCentralQuotient.congr eF).trans <|
       TauCeti.FixedPointCandidate.congr (MulEquiv.refl _) <|
@@ -290,26 +290,26 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
           (TauCeti.GraphTwistedIndex.steinberg_twistedA hv).symm.trans
             (TauCeti.ValidLieTypeIndex.steinberg_twistedA hv).symm
   suffices ∃ g : TauCeti.DerivedCentralQuotient
-      ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)), g ^ 4 = 1 ∧ g ^ 2 ≠ 1 by
+      ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)), g ^ 4 = 1 ∧ g ^ 2 ≠ 1 by
     obtain ⟨g, h4, h2⟩ := this
     exact ⟨eG g, by rw [← map_pow, h4, map_one], fun h ↦ h2 (eG.injective (by
       rw [map_pow, map_one]; exact h))⟩
-  have hchar_eq : d.1.characteristic = 3 :=
+  have hchar_eq : d.val.characteristic = 3 :=
     (TauCeti.LieTypeIndex.characteristic_twistedA 2 q).trans hp3
-  have hexp_eq : d.1.fieldExponent = 1 :=
+  have hexp_eq : d.val.fieldExponent = 1 :=
     (TauCeti.LieTypeIndex.fieldExponent_twistedA 2 q).trans hexp1
-  have : Fact d.1.characteristic.Prime := ⟨by rw [hchar_eq]; exact Nat.prime_three⟩
-  let K := GaloisField d.1.characteristic (d.1.fieldExponent * 2)
+  have : Fact d.val.characteristic.Prime := ⟨by rw [hchar_eq]; exact Nat.prime_three⟩
+  let K := GaloisField d.val.characteristic (d.val.fieldExponent * 2)
   have : Fintype K := Fintype.ofFinite K
-  have hford_eq : d.1.fieldOrder = 3 := by
-    rw [d.1.fieldOrder_eq_characteristic_pow, hchar_eq, hexp_eq, pow_one]
+  have hford_eq : d.val.fieldOrder = 3 := by
+    rw [d.val.fieldOrder_eq_characteristic_pow, hchar_eq, hexp_eq, pow_one]
   have hcardK : Nat.card K = 9 := by
-    have h1 : d.1.fieldExponent * 2 ≠ 0 := by rw [hexp_eq]; decide
-    have hc := GaloisField.card d.1.characteristic (d.1.fieldExponent * 2) h1
+    have h1 : d.val.fieldExponent * 2 ≠ 0 := by rw [hexp_eq]; decide
+    have hc := GaloisField.card d.val.characteristic (d.val.fieldExponent * 2) h1
     exact hc.trans (by rw [hchar_eq, hexp_eq]; decide)
   have hchar3 : (3 : K) = 0 := by
     have h3 : ((3 : ℕ) : K) = 0 := by
-      rw [← hchar_eq]; exact CharP.cast_eq_zero K d.1.characteristic
+      rw [← hchar_eq]; exact CharP.cast_eq_zero K d.val.characteristic
     exact_mod_cast h3
   have hneg1_ne : (-1 : K) ≠ 1 := by
     intro h
@@ -357,29 +357,29 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     ext r c
     rw [TauCeti.typeAGraphConjugator_apply]
     fin_cases r <;> fin_cases c <;> simp
-  have hXmem : Xsl ∈ TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := by
+  have hXmem : Xsl ∈ TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := by
     rw [TauCeti.ValidLieTypeIndex.mem_fixedSubgroup_galoisFieldTwistedFrobenius_iff, hford_eq, hQ]
     ext r c
     fin_cases r <;> fin_cases c <;>
       simp [Xsl, Xmat, Matrix.mul_apply, Fin.sum_univ_three, hi3]
-  have hYmem : Ysl ∈ TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := by
+  have hYmem : Ysl ∈ TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := by
     rw [TauCeti.ValidLieTypeIndex.mem_fixedSubgroup_galoisFieldTwistedFrobenius_iff, hford_eq, hQ]
     ext r c
     fin_cases r <;> fin_cases c <;>
       simp [Ysl, Ymat, Matrix.mul_apply, Fin.sum_univ_three, hi3]
-  have hZmem : Zsl ∈ TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := by
+  have hZmem : Zsl ∈ TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := by
     rw [TauCeti.ValidLieTypeIndex.mem_fixedSubgroup_galoisFieldTwistedFrobenius_iff, hford_eq, hQ]
     ext r c
     fin_cases r <;> fin_cases c <;>
       simp [Zsl, Zmat, Matrix.mul_apply, Fin.sum_univ_three]
     linear_combination -hchar3
-  let X : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := ⟨Xsl, hXmem⟩
-  let Y : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := ⟨Ysl, hYmem⟩
-  let Z : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := ⟨Zsl, hZmem⟩
-  let gF : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) := X * Y * X⁻¹ * Y⁻¹
-  have hgF_comm : gF ∈ commutator ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) :=
+  let X : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := ⟨Xsl, hXmem⟩
+  let Y : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := ⟨Ysl, hYmem⟩
+  let Z : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := ⟨Zsl, hZmem⟩
+  let gF : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) := X * Y * X⁻¹ * Y⁻¹
+  have hgF_comm : gF ∈ commutator ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) :=
     Subgroup.commutator_mem_commutator (Subgroup.mem_top X) (Subgroup.mem_top Y)
-  have hXinv : (Xsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 =
+  have hXinv : (Xsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val =
       Matrix.of ![![1, 0, -i], ![0, 1, 0], ![0, 0, 1]] := by
     let Xim : Matrix (Fin 3) (Fin 3) K := Matrix.of ![![1, 0, -i], ![0, 1, 0], ![0, 0, 1]]
     have hmul : Xmat * Xim = 1 := by
@@ -389,7 +389,7 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     have h1 : Xsl * ⟨Xim, hdetXi⟩ = 1 := Subtype.ext hmul
     have hinv : Xsl⁻¹ = ⟨Xim, hdetXi⟩ := inv_eq_of_mul_eq_one_right h1
     exact congrArg Subtype.val hinv
-  have hYinv : (Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 =
+  have hYinv : (Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val =
       Matrix.of ![![1, 0, 0], ![0, 1, 0], ![-i, 0, 1]] := by
     let Yim : Matrix (Fin 3) (Fin 3) K := Matrix.of ![![1, 0, 0], ![0, 1, 0], ![-i, 0, 1]]
     have hmul : Ymat * Yim = 1 := by
@@ -399,26 +399,26 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     have h1 : Ysl * ⟨Yim, hdetYi⟩ = 1 := Subtype.ext hmul
     have hinv : Ysl⁻¹ = ⟨Yim, hdetYi⟩ := inv_eq_of_mul_eq_one_right h1
     exact congrArg Subtype.val hinv
-  have hgMat : (gF.1 : Matrix (Fin 3) (Fin 3) K) =
+  have hgMat : (gF.val : Matrix (Fin 3) (Fin 3) K) =
       Matrix.of ![![1, 0, i], ![0, 1, 0], ![-i, 0, -1]] := by
     have hi2' : i * i = -1 := by rw [← sq, hi2]
     have h2neg1 : (1 : K) + 1 = -1 := by linear_combination hchar3
     have hXY : Xmat * Ymat = Matrix.of ![![0, 0, i], ![0, 1, 0], ![i, 0, 1]] := by
       ext r c; fin_cases r <;> fin_cases c <;>
         simp [Xmat, Ymat, Matrix.mul_apply, Fin.sum_univ_three, hi2']
-    have hXiYi : (Xsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 *
-        (Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 =
+    have hXiYi : (Xsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val *
+        (Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val =
         Matrix.of ![![0, 0, -i], ![0, 1, 0], ![-i, 0, 1]] := by
       rw [hXinv, hYinv]
       ext r c; fin_cases r <;> fin_cases c <;>
         simp [Matrix.mul_apply, Fin.sum_univ_three, hi2']
-    change (Xsl * Ysl * Xsl⁻¹ * Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 = _
+    change (Xsl * Ysl * Xsl⁻¹ * Ysl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val = _
     simp only [Matrix.SpecialLinearGroup.coe_mul, mul_assoc]
     rw [← mul_assoc (Xsl : Matrix (Fin 3) (Fin 3) K), show (Xsl : Matrix (Fin 3) (Fin 3) K) = Xmat
       from rfl, show (Ysl : Matrix (Fin 3) (Fin 3) K) = Ymat from rfl, hXY, hXiYi]
     ext r c; fin_cases r <;> fin_cases c <;>
       simp [Matrix.mul_apply, Fin.sum_univ_three, hi2', h2neg1]
-  have hg2Mat : ((gF ^ 2).1 : Matrix (Fin 3) (Fin 3) K) =
+  have hg2Mat : ((gF ^ 2).val : Matrix (Fin 3) (Fin 3) K) =
       Matrix.of ![![-1, 0, 0], ![0, 1, 0], ![0, 0, -1]] := by
     rw [sq, Subgroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hgMat]
     ext r c; fin_cases r <;> fin_cases c <;>
@@ -430,11 +430,11 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     rw [h4, Subgroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hg2Mat]
     ext r c; fin_cases r <;> fin_cases c <;>
       simp [Matrix.mul_apply, Fin.sum_univ_three]
-  let hF : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2) :=
+  let hF : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2) :=
     gF ^ 2 * Z * (gF ^ 2)⁻¹ * Z⁻¹
-  have hhF_comm : hF ∈ commutator ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) :=
+  have hhF_comm : hF ∈ commutator ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) :=
     Subgroup.commutator_mem_commutator (Subgroup.mem_top (gF ^ 2)) (Subgroup.mem_top Z)
-  have hZinv : (Zsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).1 =
+  have hZinv : (Zsl⁻¹ : Matrix.SpecialLinearGroup (Fin 3) K).val =
       Matrix.of ![![1, -1, -1], ![0, 1, -1], ![0, 0, 1]] := by
     let Zim : Matrix (Fin 3) (Fin 3) K := Matrix.of ![![1, -1, -1], ![0, 1, -1], ![0, 0, 1]]
     have hmul : Zmat * Zim = 1 := by
@@ -445,11 +445,11 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     have h1 : Zsl * ⟨Zim, hdetZi⟩ = 1 := Subtype.ext hmul
     have hinv : Zsl⁻¹ = ⟨Zim, hdetZi⟩ := inv_eq_of_mul_eq_one_right h1
     exact congrArg Subtype.val hinv
-  have hg2inv : ((gF ^ 2)⁻¹ : TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) =
+  have hg2inv : ((gF ^ 2)⁻¹ : TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) =
       gF ^ 2 := by
     apply inv_eq_of_mul_eq_one_right
     simpa only [← pow_add] using hg4
-  have hh01 : (hF.1 : Matrix (Fin 3) (Fin 3) K) 0 1 = 1 := by
+  have hh01 : (hF.val : Matrix (Fin 3) (Fin 3) K) 0 1 = 1 := by
     have hh_eq : hF = gF ^ 2 * Z * gF ^ 2 * Z⁻¹ := by
       change gF ^ 2 * Z * (gF ^ 2)⁻¹ * Z⁻¹ = _
       rw [hg2inv]
@@ -458,9 +458,9 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
       Matrix.SpecialLinearGroup.coe_mul, hg2Mat, Subgroup.coe_inv, hZinv]
     simp [Z, Zsl, Zmat, Matrix.mul_apply, Fin.sum_univ_three]
     linear_combination -hchar3
-  let gC : commutator ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) :=
+  let gC : commutator ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) :=
     ⟨gF, hgF_comm⟩
-  let hC : commutator ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) :=
+  let hC : commutator ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) :=
     ⟨hF, hhF_comm⟩
   refine ⟨(gC : TauCeti.DerivedCentralQuotient _), ?_, ?_⟩
   · have h4C : gC ^ 4 = 1 := Subtype.ext hg4
@@ -469,13 +469,13 @@ private lemma exists_order_four_in_psuThree_three (q : TauCeti.PrimePower) (hq :
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at h2
     have hcomm : hC * gC ^ 2 = gC ^ 2 * hC := (Subgroup.mem_center_iff.mp h2) hC
     have hmat := congrFun (congrFun (congrArg (fun x :
-        commutator ↥(TauCeti.fixedSubgroup (d.1.galoisFieldTwistedFrobenius 2)) ↦
-        (x.1.1 : Matrix (Fin 3) (Fin 3) K)) hcomm) 0) 1
-    have hg2' : (gF.1 : Matrix (Fin 3) (Fin 3) K) ^ 2 =
+        commutator ↥(TauCeti.fixedSubgroup (d.val.galoisFieldTwistedFrobenius 2)) ↦
+        (x.val.val : Matrix (Fin 3) (Fin 3) K)) hcomm) 0) 1
+    have hg2' : (gF.val : Matrix (Fin 3) (Fin 3) K) ^ 2 =
         Matrix.of ![![-1, 0, 0], ![0, 1, 0], ![0, 0, -1]] := by
       simpa only [Subgroup.coe_pow, Matrix.SpecialLinearGroup.coe_pow] using hg2Mat
-    have hmat' : (hF.1 : Matrix (Fin 3) (Fin 3) K) 0 1 =
-        -(hF.1 : Matrix (Fin 3) (Fin 3) K) 0 1 := by
+    have hmat' : (hF.val : Matrix (Fin 3) (Fin 3) K) 0 1 =
+        -(hF.val : Matrix (Fin 3) (Fin 3) K) 0 1 := by
       simpa [hC, gC, hg2', Matrix.mul_apply, Fin.sum_univ_three] using hmat
     rw [hh01] at hmat'
     exact hneg1_ne hmat'.symm
@@ -509,11 +509,11 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
       have : A_sub.Normal := by
         constructor
         intro x hx g
-        change g.1 * x.1 * g.1⁻¹ ∈ alternatingGroup Ω
-        exact (inferInstance : (alternatingGroup Ω).Normal).conj_mem x.1 hx g.1
+        change g.val * x.val * g.val⁻¹ ∈ alternatingGroup Ω
+        exact (inferInstance : (alternatingGroup Ω).Normal).conj_mem x.val hx g.val
       let eA : A_sub ≃* alternatingGroup Ω :=
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun a ↦ ⟨⟨a.1, hAltLe a.2⟩, a.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun a ↦ ⟨⟨a.val, hAltLe a.property⟩, a.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl }
@@ -524,15 +524,15 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
         (Subgroup.equivMapOfInjective _ φR.toMonoidHom φR.injective).trans <|
           (MulEquiv.subgroupCongr (φR.map_socle.trans hSocR)).trans <|
             eA.trans <|
-              { toFun := fun a ↦ ⟨Equiv.permCongr eΩ a.1, by
+              { toFun := fun a ↦ ⟨Equiv.permCongr eΩ a.val, by
                   rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_permCongr]
-                  exact Equiv.Perm.mem_alternatingGroup.mp a.2⟩
-                invFun := fun a ↦ ⟨Equiv.permCongr eΩ.symm a.1, by
+                  exact Equiv.Perm.mem_alternatingGroup.mp a.property⟩
+                invFun := fun a ↦ ⟨Equiv.permCongr eΩ.symm a.val, by
                   rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_permCongr]
-                  exact Equiv.Perm.mem_alternatingGroup.mp a.2⟩
+                  exact Equiv.Perm.mem_alternatingGroup.mp a.property⟩
                 left_inv := fun a ↦ Subtype.ext (by ext x; simp)
                 right_inv := fun a ↦ Subtype.ext (by ext x; simp)
-                map_mul' := fun a b ↦ Subtype.ext (Equiv.permCongr_mul eΩ a.1 b.1) }
+                map_mul' := fun a b ↦ Subtype.ext (Equiv.permCongr_mul eΩ a.val b.val) }
       exact Or.inl ⟨h5, ⟨eSoc⟩⟩
     · exact Or.inr (Or.inl ⟨h15, hA7⟩)
     · have : Fact q.p.Prime := ⟨q.prime_p⟩
@@ -555,8 +555,8 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
       have : P_sub.Normal := by
         constructor
         intro x hx g
-        change g.1 * x.1 * g.1⁻¹ ∈ fPSL.range
-        exact ‹fPSL.range.Normal›.conj_mem x.1 hx g.1
+        change g.val * x.val * g.val⁻¹ ∈ fPSL.range
+        exact ‹fPSL.range.Normal›.conj_mem x.val hx g.val
       have : IsSimpleGroup
           (Matrix.ProjectiveSpecialLinearGroup (Fin d) (GaloisField q.p q.exponent)) := by
         rcases eq_or_lt_of_le hd with rfl | hd3
@@ -570,8 +570,8 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
         (MonoidHom.ofInjective
           (Matrix.ProjectiveSpecialLinearGroup.toProjectiveGammaLinear_injective d
             (GaloisField q.p q.exponent))).trans
-          { toFun := fun x ↦ ⟨⟨x.1, hPSL x.2⟩, x.2⟩
-            invFun := fun x ↦ ⟨x.1.1, x.2⟩
+          { toFun := fun x ↦ ⟨⟨x.val, hPSL x.property⟩, x.property⟩
+            invFun := fun x ↦ ⟨x.val.val, x.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_mul' := fun _ _ ↦ rfl }
@@ -650,11 +650,11 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
       have : A_sub.Normal := by
         constructor
         intro x hx g
-        change g.1 * x.1 * g.1⁻¹ ∈ alternatingGroup Ω
-        exact (inferInstance : (alternatingGroup Ω).Normal).conj_mem x.1 hx g.1
+        change g.val * x.val * g.val⁻¹ ∈ alternatingGroup Ω
+        exact (inferInstance : (alternatingGroup Ω).Normal).conj_mem x.val hx g.val
       let eA : A_sub ≃* alternatingGroup Ω :=
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-          invFun := fun a ↦ ⟨⟨a.1, hAltLe a.2⟩, a.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+          invFun := fun a ↦ ⟨⟨a.val, hAltLe a.property⟩, a.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl }
@@ -738,8 +738,8 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
       have : P_sub.Normal := by
         constructor
         intro x hx g
-        change g.1 * x.1 * g.1⁻¹ ∈ fPSL.range
-        exact ‹fPSL.range.Normal›.conj_mem x.1 hx g.1
+        change g.val * x.val * g.val⁻¹ ∈ fPSL.range
+        exact ‹fPSL.range.Normal›.conj_mem x.val hx g.val
       have : IsSimpleGroup
           (Matrix.ProjectiveSpecialLinearGroup (Fin 2) (GaloisField q.p q.exponent)) :=
         Matrix.ProjectiveSpecialLinearGroup.isSimpleGroup_of_four_le_natCard (by omega)
@@ -748,8 +748,8 @@ theorem MulAction.isAlmostSimpleTwoTransitive_of_isAlmostSimpleTwoTransitiveActi
         (MonoidHom.ofInjective
           (Matrix.ProjectiveSpecialLinearGroup.toProjectiveGammaLinear_injective 2
             (GaloisField q.p q.exponent))).trans
-          { toFun := fun x ↦ ⟨⟨x.1, hPSL x.2⟩, x.2⟩
-            invFun := fun x ↦ ⟨x.1.1, x.2⟩
+          { toFun := fun x ↦ ⟨⟨x.val, hPSL x.property⟩, x.property⟩
+            invFun := fun x ↦ ⟨x.val.val, x.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_mul' := fun _ _ ↦ rfl }

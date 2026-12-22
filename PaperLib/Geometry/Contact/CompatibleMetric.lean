@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.Geometry.Symplectic.Transport
 public import TauCeti.LinearAlgebra.BilinearForm.Contact
 
@@ -232,7 +232,7 @@ theorem coe_kerProj_apply {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1) 
 theorem kerProj_coe {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1) (u : LinearMap.ker η) :
     kerProj hηξ (u : V) = u := by
   ext
-  simp [LinearMap.mem_ker.mp u.2]
+  simp [LinearMap.mem_ker.mp u.property]
 
 /-- The horizontal projection `kerProj hηξ` vanishes on `ξ`. -/
 @[simp, grind =]
@@ -310,7 +310,8 @@ and almost complex structures on the hyperplane `ker η`. -/
 def kerAlmostComplexEquiv {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1) :
     { S : AlmostContactStructure V // S.ξ = ξ ∧ S.η = η } ≃
       AlmostComplexStructure (LinearMap.ker η) where
-  toFun S := S.1.kerAlmostComplex.transport (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker S.2.2))
+  toFun S :=
+    S.val.kerAlmostComplex.transport (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker S.property.2))
   invFun J := ⟨ofKerAlmostComplex hηξ J, rfl, rfl⟩
   left_inv := by
     rintro ⟨⟨φ, ξ', η', hηξ', hφ⟩, rfl, rfl⟩
@@ -329,7 +330,7 @@ def kerAlmostComplexEquiv {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1) 
 @[simp, grind =]
 theorem coe_kerAlmostComplexEquiv_apply {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1)
     (S : { S : AlmostContactStructure V // S.ξ = ξ ∧ S.η = η }) (u : LinearMap.ker η) :
-    (kerAlmostComplexEquiv hηξ S u : V) = S.1.φ u := by
+    (kerAlmostComplexEquiv hηξ S u : V) = S.val.φ u := by
   rcases S with ⟨S, rfl, rfl⟩
   rfl
 
@@ -338,7 +339,7 @@ theorem coe_kerAlmostComplexEquiv_apply {η : Module.Dual ℝ V} {ξ : V} (hηξ
 @[simp, grind =]
 theorem kerAlmostComplexEquiv_symm_apply {η : Module.Dual ℝ V} {ξ : V} (hηξ : η ξ = 1)
     (J : AlmostComplexStructure (LinearMap.ker η)) :
-    ((kerAlmostComplexEquiv hηξ).symm J).1 = ofKerAlmostComplex hηξ J :=
+    ((kerAlmostComplexEquiv hηξ).symm J).val = ofKerAlmostComplex hηξ J :=
   rfl
 
 /-! ### Compatible Almost Contact Metric Structures -/
@@ -573,7 +574,7 @@ theorem compatible_kerAlmostComplex (hS : S.Compatible B) (hB : B.IsAlt) :
     intro u w
     exact hS.apply_φ_φ u w
   · intro u hu
-    exact hS.pos_of_mem_ker u.2 (Subtype.coe_ne_coe.mpr hu)
+    exact hS.pos_of_mem_ker u.property (Subtype.coe_ne_coe.mpr hu)
 
 end General
 

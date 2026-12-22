@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.MeasureTheory.Measure.OuterMeasure
 public import Mathlib.MeasureTheory.Measure.Regular
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 
 import PaperLib.Analysis.Distribution.TemperedSupport
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -26,7 +27,7 @@ spaces:
 1. **Locally finite sets (`Set.BallFinite`)**: characterization via bounded sets and, in proper
    metric spaces, equivalence with closedness and discrete subspace topology.
 2. **Order-zero distributions, discrete measures, and crystalline measures**: distributional
-   support `TemperedDistribution.distSupport`, local `C⁰` seminorm bounds
+   support `Distribution.dsupport`, local `C⁰` seminorm bounds
    `TemperedDistribution.IsOrderZero`, discrete measures `TemperedDistribution.IsDiscreteMeasure`,
    and crystalline measures `TemperedDistribution.IsCrystallineMeasure` with Fourier invariance.
 3. **Outer-regular Borel variation measure (`TemperedDistribution.variationMeasure`)**:
@@ -44,6 +45,11 @@ spaces:
    ball-finite support from discrete measures.
 
 Standard Lean axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Serhii Favorov, *The crystalline measure that is not a Fourier Quasicrystal*, arXiv:2401.01121
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,12 +125,12 @@ theorem ballFinite_iff_isClosed_and_discreteTopology {X : Type*} [MetricSpace X]
     exact ⟨fun hyU ↦ hUS x ⟨hyU, hy⟩, fun hyx ↦ hyx ▸ hxU x⟩
   · rintro ⟨hSc, _⟩ x r
     have hKc : IsCompact (S ∩ Metric.closedBall x r) := (isCompact_closedBall x r).inter_left hSc
-    have hopen : ∀ y : S, ∃ V : Set X, IsOpen V ∧ V ∩ S = {y.1} := fun y ↦ by
+    have hopen : ∀ y : S, ∃ V : Set X, IsOpen V ∧ V ∩ S = {y.val} := fun y ↦ by
       obtain ⟨V, hVo, hVS⟩ := isOpen_induced_iff.mp (isOpen_discrete ({y} : Set S))
       refine ⟨V, hVo, ext fun z ↦ ⟨fun ⟨hzV, hzS⟩ ↦ ?_, fun hzy ↦ ?_⟩⟩
       · have hm : (⟨z, hzS⟩ : S) ∈ Subtype.val ⁻¹' V := hzV
         rwa [hVS, mem_singleton_iff, Subtype.mk.injEq] at hm
-      · subst hzy; have hm : y ∈ ({y} : Set S) := rfl; rw [← hVS] at hm; exact ⟨hm, y.2⟩
+      · subst hzy; have hm : y ∈ ({y} : Set S) := rfl; rw [← hVS] at hm; exact ⟨hm, y.property⟩
     classical
     let V : X → Set X := fun y ↦ if hy : y ∈ S then (hopen ⟨y, hy⟩).choose else ∅
     have hVS : ∀ y (hy : y ∈ S), V y ∩ S = {y} := fun y hy ↦ by
@@ -152,39 +158,6 @@ end Set
 namespace TemperedDistribution
 section Definitions
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The distributional support of a tempered distribution `u : 𝓢'(E, ℂ)`, defined as the
-complement of the union of all open subsets of `E` on which `u` vanishes. -/
-def distSupport (u : 𝓢'(E, ℂ)) : Set E := Distribution.dsupport u
-
-/-- Definitional unfolding of `TemperedDistribution.distSupport`. -/
-theorem distSupport_def (u : 𝓢'(E, ℂ)) : u.distSupport = Distribution.dsupport u := by
-  unfold distSupport; rfl
-
-/-- `TemperedDistribution.distSupport` is the complement of the union of all open sets on which
-`u` annihilates Schwartz functions supported inside them. -/
-theorem distSupport_eq_compl_sUnion (u : 𝓢'(E, ℂ)) :
-    u.distSupport = (⋃₀ { U : Set E | IsOpen U ∧
-      ∀ φ : 𝓢(E, ℂ), tsupport (φ : E → ℂ) ⊆ U → u φ = 0 })ᶜ := by
-  rw [distSupport_def, ← compl_compl (Distribution.dsupport u), Distribution.dsupport_compl_eq]
-  congr 1; ext U; simp [Distribution.IsVanishingOn, and_comm]
-
-/-- The distributional support of every tempered distribution is closed. -/
-theorem isClosed_distSupport (u : 𝓢'(E, ℂ)) : IsClosed u.distSupport := by
-  rw [distSupport_def]; exact Distribution.isClosed_dsupport
-
-/-- A point `x` lies in `u.distSupport` if and only if every open neighborhood of `x` supports a
-Schwartz function on which `u` does not vanish. -/
-theorem mem_distSupport_iff (u : 𝓢'(E, ℂ)) (x : E) :
-    x ∈ u.distSupport ↔ ∀ U : Set E, IsOpen U → x ∈ U →
-      ∃ φ : 𝓢(E, ℂ), tsupport (φ : E → ℂ) ⊆ U ∧ u φ ≠ 0 := by
-  rw [distSupport_def, Distribution.mem_dsupport_iff_forall_exists_ne]
-  exact ⟨fun h U hU hx ↦ h U hx hU, fun h U hx hU ↦ h U hU hx⟩
-
-/-- A tempered distribution has empty distributional support if and only if it is zero. -/
-theorem distSupport_eq_empty_iff [FiniteDimensional ℝ E] (u : 𝓢'(E, ℂ)) :
-    u.distSupport = ∅ ↔ u = 0 := by
-  rw [distSupport_def]; exact TemperedDistribution.dsupport_eq_empty_iff u
 
 /-- A tempered distribution `u : 𝓢'(E, ℂ)` has *order zero* if on every compact set `K ⊆ E` it
 is bounded by a constant times the `C⁰` sup-norm on Schwartz functions supported in `K`. -/
@@ -256,15 +229,15 @@ theorem isOrderZero_toTemperedDistribution [MeasurableSpace E] [BorelSpace E]
 
 /-- A tempered distribution `u : 𝓢'(E, ℂ)` is a *discrete measure* if it has order zero and its
 distributional support is ball-finite. -/
-def IsDiscreteMeasure (u : 𝓢'(E, ℂ)) : Prop := u.IsOrderZero ∧ u.distSupport.BallFinite
+def IsDiscreteMeasure (u : 𝓢'(E, ℂ)) : Prop := u.IsOrderZero ∧ (Distribution.dsupport u).BallFinite
 
 /-- Definitional unfolding of `TemperedDistribution.IsDiscreteMeasure`. -/
 theorem isDiscreteMeasure_def (u : 𝓢'(E, ℂ)) :
-    u.IsDiscreteMeasure ↔ u.IsOrderZero ∧ u.distSupport.BallFinite := Iff.rfl
+    u.IsDiscreteMeasure ↔ u.IsOrderZero ∧ (Distribution.dsupport u).BallFinite := Iff.rfl
 
 /-- Characterization of `TemperedDistribution.IsDiscreteMeasure`. -/
 @[simp, grind =] theorem isDiscreteMeasure_iff {u : 𝓢'(E, ℂ)} :
-    u.IsDiscreteMeasure ↔ u.IsOrderZero ∧ u.distSupport.BallFinite := Iff.rfl
+    u.IsDiscreteMeasure ↔ u.IsOrderZero ∧ (Distribution.dsupport u).BallFinite := Iff.rfl
 
 private def reflectCLM : 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) :=
   SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ (E := E))
@@ -310,18 +283,19 @@ private lemma isDiscreteMeasure_fourier_fourier {u : 𝓢'(E, ℂ)} (hu : u.IsDi
     exact hb (reflectCLM φ) M hM (closure_minimal (fun x hx ↦
       ⟨-x, hsupp (subset_tsupport _ hx), neg_neg x⟩)
       ((Homeomorph.neg E).isClosed_image.mpr hK.isClosed)) fun x ↦ hbd (-x)
-  · have hsupp : (𝓕 (𝓕 u)).distSupport ⊆ Neg.neg '' u.distSupport := by
-      intro x hx; rw [mem_distSupport_iff] at hx; by_contra hnx
-      obtain ⟨φ, hφs, hφne⟩ := hx _
-        ((Homeomorph.neg E).isClosed_image.mpr u.isClosed_distSupport).isOpen_compl hnx
+  · have hsupp :
+        Distribution.dsupport (𝓕 (𝓕 u) : 𝓢'(E, ℂ)) ⊆ Neg.neg '' Distribution.dsupport u := by
+      intro x hx; rw [Distribution.mem_dsupport_iff_forall_exists_ne] at hx; by_contra hnx
+      obtain ⟨φ, hφs, hφne⟩ := hx _ hnx
+        ((Homeomorph.neg E).isClosed_image.mpr Distribution.isClosed_dsupport).isOpen_compl
       apply hφne; rw [fourier_fourier_apply]
       refine apply_eq_zero_of_disjoint_dsupport (disjoint_left.mpr fun y hy hu ↦
         hφs (closure_minimal (t := Neg.neg ⁻¹' tsupport (φ : E → ℂ))
           (fun z hz ↦ subset_tsupport (φ : E → ℂ) hz)
           ((isClosed_tsupport (φ : E → ℂ)).preimage continuous_neg) hy) ⟨y, hu, rfl⟩)
     refine Set.BallFinite.subset (fun x r ↦ ?_) hsupp
-    have heq : (Neg.neg '' u.distSupport) ∩ Metric.ball x r =
-        Neg.neg '' (u.distSupport ∩ Metric.ball (-x) r) := by
+    have heq : (Neg.neg '' Distribution.dsupport u) ∩ Metric.ball x r =
+        Neg.neg '' (Distribution.dsupport u ∩ Metric.ball (-x) r) := by
       ext y; simp only [mem_inter_iff, mem_image, Metric.mem_ball]; refine ⟨?_, ?_⟩
       · rintro ⟨⟨z, hz, rfl⟩, hd⟩
         exact ⟨z, ⟨hz, by rwa [← dist_neg_neg (-z) x, neg_neg] at hd⟩, rfl⟩
@@ -365,17 +339,17 @@ private abbrev VarTest (U : Set E) :=
 
 private instance (U : Set E) : Nonempty (VarTest U) := ⟨⟨0, by simp, by simp⟩⟩
 
-private def openVar (u : 𝓢'(E, ℂ)) (U : Set E) : ℝ≥0∞ := ⨆ φ : VarTest U, ENNReal.ofReal ‖u φ.1‖
+private def openVar (u : 𝓢'(E, ℂ)) (U : Set E) : ℝ≥0∞ := ⨆ φ : VarTest U, ENNReal.ofReal ‖u φ.val‖
 
 private lemma openVar_empty (u : 𝓢'(E, ℂ)) : openVar u ∅ = 0 := iSup_eq_bot.mpr fun φ ↦ by
-  have hφ0 : φ.1 = 0 := by
-    ext x; have hs := φ.2.1; rw [subset_empty_iff] at hs
+  have hφ0 : φ.val = 0 := by
+    ext x; have hs := φ.property.1; rw [subset_empty_iff] at hs
     exact image_eq_zero_of_notMem_tsupport (by simp [hs])
   simp [hφ0]
 
 private lemma openVar_mono (u : 𝓢'(E, ℂ)) {U V : Set E} (hUV : U ⊆ V) :
     openVar u U ≤ openVar u V :=
-  iSup_le fun φ ↦ le_iSup_of_le ⟨φ.1, φ.2.1.trans hUV, φ.2.2⟩ le_rfl
+  iSup_le fun φ ↦ le_iSup_of_le ⟨φ.val, φ.property.1.trans hUV, φ.property.2⟩ le_rfl
 
 private lemma le_openVar {u : 𝓢'(E, ℂ)} {U : Set E} {φ : 𝓢(E, ℂ)}
     (hsupp : tsupport (φ : E → ℂ) ⊆ U) (hbd : ∀ x, ‖φ x‖ ≤ 1) :
@@ -412,7 +386,8 @@ private lemma openVar_iUnion_le (u : 𝓢'(E, ℂ)) {U : ℕ → Set E} (hU : �
     fun N ↦ SchwartzMap.smulLeftCLM ℂ (fun x ↦ (χ (((2 : ℝ) ^ N)⁻¹ • x) : ℂ)) φ
   refine le_of_tendsto'
     ((ENNReal.continuous_ofReal.comp (continuous_norm.comp u.continuous)).continuousAt.tendsto.comp
-      (SchwartzMap.tendsto_smulLeftCLM_contDiffBump_two_pow χ φ)) fun N ↦ ?_
+      (SchwartzMap.tendsto_smulLeftCLM_contDiffBump
+        (tendsto_pow_atTop_atTop_of_one_lt one_lt_two) χ φ)) fun N ↦ ?_
   obtain ⟨hφNa, hφNc⟩ := bumpTrunc_props φ N
   have hφNs : tsupport (φN N : E → ℂ) ⊆ ⋃ i, U i := (closure_minimal (fun x hx ↦ by
     rw [Function.mem_support, hφNa, mul_ne_zero_iff] at hx; exact subset_tsupport _ hx.2)
@@ -422,7 +397,7 @@ private lemma openVar_iUnion_le (u : 𝓢'(E, ℂ)) {U : ℕ → Set E} (hU : �
     exact (mul_le_mul χ.le_one (hbd x) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
   obtain ⟨s, hs⟩ := hφNc.isCompact.elim_finite_subcover U hU hφNs
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E)
-    (isClosed_tsupport (φN N : E → ℂ)) (fun i : s ↦ U i.1) (fun i ↦ hU i.1) fun x hx ↦ by
+    (isClosed_tsupport (φN N : E → ℂ)) (fun i : s ↦ U i.val) (fun i ↦ hU i.val) fun x hx ↦ by
       obtain ⟨i, his, hxi⟩ := mem_iUnion₂.mp (hs hx); exact mem_iUnion.mpr ⟨⟨i, his⟩, hxi⟩
   let ψ : s → 𝓢(E, ℂ) := fun i ↦
     ((hφNc.smul_left (f := fun x ↦ (ρ i x : ℂ))).toSchwartzMap
@@ -436,7 +411,7 @@ private lemma openVar_iUnion_le (u : 𝓢'(E, ℂ)) {U : ℕ → Set E} (hU : �
         simpa only [finsum_eq_sum_of_fintype] using ρ.sum_eq_one hx
       rw [← Complex.ofReal_sum, hsum, Complex.ofReal_one, one_mul]
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hψb : ∀ i : s, ENNReal.ofReal ‖u (ψ i)‖ ≤ openVar u (U i.1) := fun i ↦ by
+  have hψb : ∀ i : s, ENNReal.ofReal ‖u (ψ i)‖ ≤ openVar u (U i.val) := fun i ↦ by
     refine le_openVar ((tsupport_smul_subset_left _ _).trans
       ((tsupport_comp_subset Complex.ofReal_zero (ρ i : E → ℝ)).trans (hρ i))) fun x ↦ ?_
     rw [hψa, norm_mul, Complex.norm_real, Real.norm_of_nonneg (ρ.nonneg i x)]
@@ -445,7 +420,7 @@ private lemma openVar_iUnion_le (u : 𝓢'(E, ℂ)) {U : ℕ → Set E} (hU : �
     _ ≤ ENNReal.ofReal (∑ i : s, ‖u (ψ i)‖) := ENNReal.ofReal_le_ofReal (norm_sum_le _ _)
     _ = ∑ i : s, ENNReal.ofReal ‖u (ψ i)‖ :=
         ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _
-    _ ≤ ∑ i : s, openVar u (U i.1) := Finset.sum_le_sum fun i _ ↦ hψb i
+    _ ≤ ∑ i : s, openVar u (U i.val) := Finset.sum_le_sum fun i _ ↦ hψb i
     _ = ∑ i ∈ s, openVar u (U i) := Finset.sum_coe_sort s (fun i ↦ openVar u (U i))
     _ ≤ ∑' i, openVar u (U i) := sum_le_tsum s
 
@@ -537,7 +512,7 @@ private lemma variationOuterMeasure_isMetric (u : 𝓢'(E, ℂ)) :
         Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
     calc ENNReal.ofReal ‖u φ₁‖ + ENNReal.ofReal ‖u φ₂‖
         = ENNReal.ofReal ‖u ψ‖ := by rw [huψ, ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-      _ ≤ ⨆ φ : VarTest (W i), ENNReal.ofReal ‖u φ.1‖ := le_iSup_of_le ⟨ψ, hψs, hψb⟩ le_rfl
+      _ ≤ ⨆ φ : VarTest (W i), ENNReal.ofReal ‖u φ.val‖ := le_iSup_of_le ⟨ψ, hψs, hψb⟩ le_rfl
   calc variationOuterMeasure u s + variationOuterMeasure u t
       ≤ (∑' i, openVar u (W i ∩ Us)) + ∑' i, openVar u (W i ∩ Ut) := add_le_add hsl htl
     _ = ∑' i, (openVar u (W i ∩ Us) + openVar u (W i ∩ Ut)) := tsum_add.symm
@@ -554,6 +529,15 @@ private lemma variationMeasure_apply_of_isOpen (u : 𝓢'(E, ℂ)) {U : Set E} (
   change ((variationOuterMeasure u).toMeasure
     (variationOuterMeasure_isMetric u).le_caratheodory) U = openVar u U
   rw [MeasureTheory.toMeasure_apply _ _ hU.measurableSet, variationOuterMeasure_eq_openVar u hU]
+
+/-- Upper bound on the variation measure of an open set from a uniform bound over Schwartz test
+functions supported in `U` and bounded pointwise by `1`. -/
+theorem variationMeasure_le_of_isOpen (u : 𝓢'(E, ℂ)) {U : Set E} (hU : IsOpen U) {M : ℝ≥0∞}
+    (hM : ∀ φ : 𝓢(E, ℂ), tsupport (φ : E → ℂ) ⊆ U → (∀ x, ‖φ x‖ ≤ 1) →
+      ENNReal.ofReal ‖u φ‖ ≤ M) :
+    u.variationMeasure U ≤ M := by
+  rw [variationMeasure_apply_of_isOpen u hU]
+  exact iSup_le fun ⟨φ, hsupp, hbd⟩ ↦ hM φ hsupp hbd
 
 /-- The variation measure `u.variationMeasure` of every tempered distribution is outer regular. -/
 theorem isOuterRegular_variationMeasure (u : 𝓢'(E, ℂ)) : u.variationMeasure.OuterRegular := by
@@ -832,7 +816,8 @@ theorem ennreal_norm_apply_le_lintegral_variationMeasure {u : 𝓢'(E, ℂ)} (hu
   refine le_of_tendsto'
     ((ENNReal.continuous_ofReal.comp
       (continuous_norm.comp u.continuous)).continuousAt.tendsto.comp
-      (SchwartzMap.tendsto_smulLeftCLM_contDiffBump_two_pow χ φ)) fun N ↦ ?_
+      (SchwartzMap.tendsto_smulLeftCLM_contDiffBump
+        (tendsto_pow_atTop_atTop_of_one_lt one_lt_two) χ φ)) fun N ↦ ?_
   obtain ⟨hφa, hφc⟩ := bumpTrunc_props φ N
   refine (ennreal_norm_apply_le_lintegral_of_hasCompactSupport hu hφc).trans
     (lintegral_mono fun x ↦ ?_)
@@ -1132,26 +1117,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- Reflection-translation operator `φ ↦ (y ↦ φ(t - y))` on Schwartz space. -/
-def reflectTranslateCLM (t : E) : 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) :=
-  (SchwartzMap.compSubConstCLM ℂ t).comp reflectCLM
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Evaluation of `TemperedDistribution.reflectTranslateCLM`. -/
-@[simp, grind =]
-theorem reflectTranslateCLM_apply (t : E) (φ : 𝓢(E, ℂ)) (y : E) :
-    reflectTranslateCLM t φ y = φ (t - y) := by
-  simp [reflectTranslateCLM, SchwartzMap.compSubConstCLM_apply, reflectCLM_apply]
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- Convolution `(u * φ)(t) := u(y ↦ φ(t - y))` of a tempered distribution `u` with a Schwartz
 test function `φ`. -/
-def schwartzConv (u : 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) (t : E) : ℂ := u (reflectTranslateCLM t φ)
+def schwartzConv (u : 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) (t : E) : ℂ :=
+  u (SchwartzMap.reflectTranslateCLM ℂ t φ)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Definitional unfolding of `TemperedDistribution.schwartzConv`. -/
 theorem schwartzConv_def (u : 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) (t : E) :
-    schwartzConv u φ t = u (reflectTranslateCLM t φ) := by unfold schwartzConv; rfl
+    schwartzConv u φ t = u (SchwartzMap.reflectTranslateCLM ℂ t φ) := by unfold schwartzConv; rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma exp_neg_two_pi_inner_hasTemperateGrowth (t : E) :
@@ -1182,12 +1156,12 @@ theorem schwartzConv_fourier_eq (u : 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) (t : E) 
     Real.fourierInv_eq']
   have hsub :
       (∫ y : E, Complex.exp ((↑(-2 * Real.pi * inner ℝ y x) : ℂ) * Complex.I) •
-        reflectTranslateCLM t φ y) =
+        SchwartzMap.reflectTranslateCLM ℂ t φ y) =
       ∫ v : E, Complex.exp ((↑(-2 * Real.pi * inner ℝ (t - v) x) : ℂ) * Complex.I) • φ v := by
     rw [show (fun y : E ↦ Complex.exp ((↑(-2 * Real.pi * inner ℝ y x) : ℂ) * Complex.I) •
-          reflectTranslateCLM t φ y) = fun y : E ↦
+          SchwartzMap.reflectTranslateCLM ℂ t φ y) = fun y : E ↦
         Complex.exp ((↑(-2 * Real.pi * inner ℝ (t - (t - y)) x) : ℂ) * Complex.I) • φ (t - y) from
-      funext fun y ↦ by simp [reflectTranslateCLM_apply]]
+      funext fun y ↦ by simp [SchwartzMap.reflectTranslateCLM_apply]]
     exact MeasureTheory.integral_sub_left_eq_self
       (fun v : E ↦ Complex.exp ((↑(-2 * Real.pi * inner ℝ (t - v) x) : ℂ) * Complex.I) • φ v)
       volume t
@@ -1295,11 +1269,12 @@ theorem isFourierQuasicrystal_diracCombTemperedDistribution :
     calc ‖∑ k ∈ S, φ (k : ℝ)‖ ≤ ∑ k ∈ S, ‖φ (k : ℝ)‖ := norm_sum_le _ _
       _ ≤ ∑ _k ∈ S, M := Finset.sum_le_sum fun k _ ↦ hbd (k : ℝ)
       _ = (S.card : ℝ) * M := by simp
-  have hsupp : diracCombTemperedDistribution.distSupport ⊆ Set.range (Int.cast : ℤ → ℝ) := by
-    intro x hx; rw [mem_distSupport_iff] at hx; by_contra hnx
+  have hsupp : Distribution.dsupport diracCombTemperedDistribution ⊆
+      Set.range (Int.cast : ℤ → ℝ) := by
+    intro x hx; rw [Distribution.mem_dsupport_iff_forall_exists_ne] at hx; by_contra hnx
     have hcl : IsClosed (Set.range (Int.cast : ℤ → ℝ)) :=
       (Set.ballFinite_iff_isClosed_and_discreteTopology.mp Set.ballFinite_range_intCast).1
-    obtain ⟨φ, hφs, hφne⟩ := hx _ hcl.isOpen_compl hnx
+    obtain ⟨φ, hφs, hφne⟩ := hx _ hnx hcl.isOpen_compl
     apply hφne; rw [diracCombTemperedDistribution_apply,
       show (fun k : ℤ ↦ φ (k : ℝ)) = 0 from funext fun k ↦
         image_eq_zero_of_notMem_tsupport fun hm ↦ hφs hm ⟨k, rfl⟩]
@@ -1354,11 +1329,14 @@ theorem isOrderZero_volume_toTemperedDistribution :
 
 /-- The distributional support of `volume.toTemperedDistribution` on `ℝ` is not ball-finite
 (in fact it is all of `ℝ`), separating order-zero distributions from discrete measures. -/
-theorem not_ballFinite_distSupport_volume_toTemperedDistribution :
-    ¬ ((volume : Measure ℝ).toTemperedDistribution : 𝓢'(ℝ, ℂ)).distSupport.BallFinite := by
+theorem not_ballFinite_dsupport_volume_toTemperedDistribution :
+    ¬ (Distribution.dsupport
+      ((volume : Measure ℝ).toTemperedDistribution : 𝓢'(ℝ, ℂ))).BallFinite := by
   have huniv :
-      ((volume : Measure ℝ).toTemperedDistribution : 𝓢'(ℝ, ℂ)).distSupport = Set.univ := by
-    ext x; simp only [Set.mem_univ, iff_true]; rw [mem_distSupport_iff]; intro U hU hxU
+      Distribution.dsupport
+        ((volume : Measure ℝ).toTemperedDistribution : 𝓢'(ℝ, ℂ)) = Set.univ := by
+    ext x; simp only [Set.mem_univ, iff_true]
+    rw [Distribution.mem_dsupport_iff_forall_exists_ne]; intro U hxU hU
     obtain ⟨f, hfs, hfc, hfsm, hfr, hfx⟩ :=
       exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞)) (hU.mem_nhds hxU)
     let φ : 𝓢(ℝ, ℂ) :=
@@ -1393,11 +1371,11 @@ theorem not_ballFinite_distSupport_volume_toTemperedDistribution :
   exact Set.Ioo_infinite (by norm_num : (-1 : ℝ) < 1) hfin
 
 /-- The distributional derivative `δ₀'` on `ℝ` has ball-finite support (`⊆ {0}`). -/
-theorem ballFinite_distSupport_deriv_delta_zero :
-    (TemperedDistribution.derivCLM ℂ (delta (0 : ℝ))).distSupport.BallFinite := by
+theorem ballFinite_dsupport_deriv_delta_zero :
+    (Distribution.dsupport (TemperedDistribution.derivCLM ℂ (delta (0 : ℝ)))).BallFinite := by
   refine (Set.BallFinite.singleton (0 : ℝ)).subset fun x hx ↦ ?_
-  rw [mem_distSupport_iff] at hx; by_contra hx0
-  obtain ⟨φ, hφs, hφne⟩ := hx ({0}ᶜ) isClosed_singleton.isOpen_compl hx0
+  rw [Distribution.mem_dsupport_iff_forall_exists_ne] at hx; by_contra hx0
+  obtain ⟨φ, hφs, hφne⟩ := hx ({0}ᶜ) hx0 isClosed_singleton.isOpen_compl
   apply hφne; rw [TemperedDistribution.derivCLM_apply_apply, delta_apply, neg_apply,
     SchwartzMap.derivCLM_apply, neg_eq_zero]
   have hz : ∀ᶠ y in 𝓝 (0 : ℝ), φ y = 0 := by

@@ -26,6 +26,11 @@ eigenfunction symmetry theorem around an arbitrary spatially $C^1$ potential.
   `PDE.isLinearizedShiftedNLS_aknsPairPlus`, `PDE.isLinearizedShiftedNLS_aknsPairMinus`,
   `PDE.isLinearizedNLS_aknsPairPlus`, `PDE.isLinearizedNLS_aknsPairMinus`.
 - `PDE.exists_nonzero_and_not_isShiftedZSLaxEigenfunction`.
+
+## References
+
+* P. G. Grinevich, P. M. Santini, *The linear and nonlinear instability of the Akhmediev
+  breather*, arXiv:2011.11402 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

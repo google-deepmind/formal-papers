@@ -282,12 +282,12 @@ private theorem exists_block_splitting {E F : Type*}
   have hE : IsCompl E₁ K := hE_symm.symm
   obtain ⟨F₂, hF⟩ := Submodule.exists_isCompl R
   let φ₀ : E₁ →ₗ[ℝ] R :=
-    (L₀.toLinearMap.domRestrict E₁).codRestrict R fun x ↦ ⟨x.1, rfl⟩
+    (L₀.toLinearMap.domRestrict E₁).codRestrict R fun x ↦ ⟨x.val, rfl⟩
   have hφ₀_inj : Injective φ₀ := by
     intro x y hxy
-    have hsub : x.1 - y.1 ∈ E₁ ⊓ K := by
-      refine ⟨E₁.sub_mem x.2 y.2, ?_⟩
-      change L₀ (x.1 - y.1) = 0
+    have hsub : x.val - y.val ∈ E₁ ⊓ K := by
+      refine ⟨E₁.sub_mem x.property y.property, ?_⟩
+      change L₀ (x.val - y.val) = 0
       rw [map_sub, sub_eq_zero]
       exact congrArg Subtype.val hxy
     rw [hE.inf_eq_bot, Submodule.mem_bot, sub_eq_zero] at hsub
@@ -336,7 +336,7 @@ private theorem exists_block_splitting {E F : Type*}
       have hv : v = ((splitE.symm v).1 : E) + ((splitE.symm v).2 : E) := by
         simpa [splitE] using (splitE.apply_symm_apply v).symm
       rw [hv, h0, Submodule.coe_zero, zero_add]
-      exact (splitE.symm v).2.2
+      exact (splitE.symm v).2.property
   · intro w
     have h2 : (eF w).2 = 0 ↔ (splitF.symm w).2 = 0 := by
       change ψF₂ (splitF.symm w).2 = 0 ↔ (splitF.symm w).2 = 0
@@ -351,11 +351,11 @@ private theorem exists_block_splitting {E F : Type*}
       have hw : w = ((splitF.symm w).1 : F) + ((splitF.symm w).2 : F) := by
         simpa [splitF] using (splitF.apply_symm_apply w).symm
       rw [hw, h0, Submodule.coe_zero, add_zero]
-      exact (splitF.symm w).1.2
+      exact (splitF.symm w).1.property
   · intro u v
     have hsymmE : eE.symm (u, v) = (e₁.symm (ψR.symm u) : E) + (ψK.symm v : E) := rfl
     have hL₀ : L₀ (eE.symm (u, v)) = (ψR.symm u : F) := by
-      rw [hsymmE, map_add, show L₀ (ψK.symm v : E) = 0 from (ψK.symm v).2, add_zero]
+      rw [hsymmE, map_add, show L₀ (ψK.symm v : E) = 0 from (ψK.symm v).property, add_zero]
       exact congrArg Subtype.val (e₁.apply_symm_apply (ψR.symm u))
     rw [hL₀]
     have hpair : splitF (ψR.symm u, 0) = (ψR.symm u : F) := by simp [splitF]
@@ -520,8 +520,8 @@ private theorem schur_finrank_range {E₁ E₂ F₂ : Type*}
   let eqProd :
       ((⊤ : Submodule ℝ E₁).prod (LinearMap.range S.toLinearMap)) ≃ₗ[ℝ]
         (E₁ × LinearMap.range S.toLinearMap) :=
-    { toFun := fun p ↦ (p.1.1, ⟨p.1.2, p.2.2⟩)
-      invFun := fun q ↦ ⟨(q.1, q.2.1), trivial, q.2.2⟩
+    { toFun := fun p ↦ (p.val.1, ⟨p.val.2, p.property.2⟩)
+      invFun := fun q ↦ ⟨(q.1, q.2.val), trivial, q.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl

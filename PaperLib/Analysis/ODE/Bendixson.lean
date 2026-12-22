@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Green.Jordan
 public import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Basis.Fin
@@ -659,12 +660,14 @@ theorem exists_planar_saddle_localManifolds_of_det_neg
     rw [hPid v, exp_smul_apply_of_apply_eq_smul A hv_eig T, norm_smul, Real.norm_eq_abs,
       abs_of_pos (Real.exp_pos _)] at hbd
     simpa [mul_comm, mul_neg, neg_mul] using le_of_mul_le_mul_right hbd (norm_pos_iff.mpr hv_ne)
-  obtain ⟨rₛ, hrₛ, ρₛ, hρₛ, gₛ, Cₛ, hgₛ_lip, hgₛ_zero, hgₛ_fderiv, hgₛ_cd, hPgₛ, hgₛ_P,
+  obtain ⟨rₛ, hrₛ, _, ρₛ, hρₛ, gₛ, Cₛ, hgₛ_lip, hgₛ_zero, hgₛ_fderiv, hgₛ_cd, hPgₛ, hgₛ_P,
       hsetₛ, htendₛ⟩ :=
     ContinuousLinearMap.exists_localStableGraph_of_contDiffAt A P hs hu hα hP hAP hn hV hx hA
-  obtain ⟨rᵤ, hrᵤ, ρᵤ, hρᵤ, gᵤ, Cᵤ, hgᵤ_lip, hgᵤ_zero, hgᵤ_fderiv, hgᵤ_cd, hQgᵤ, hgᵤ_Q,
+      (R := 1) zero_lt_one
+  obtain ⟨rᵤ, hrᵤ, _, ρᵤ, hρᵤ, gᵤ, Cᵤ, hgᵤ_lip, hgᵤ_zero, hgᵤ_fderiv, hgᵤ_cd, hQgᵤ, hgᵤ_Q,
       hsetᵤ, htendᵤ⟩ :=
     ContinuousLinearMap.exists_localUnstableGraph_of_contDiffAt A P hs hu hα hP hAP hn hV hx hA
+      (R := 1) zero_lt_one
   exact ⟨P, hP, hAP, hP_ne, hQ_ne, ⟨K, α, hK, hα, hs, hu⟩,
     ⟨rₛ, hrₛ, ρₛ, hρₛ, gₛ, Cₛ, hgₛ_lip, hgₛ_zero, hgₛ_fderiv, hgₛ_cd, hPgₛ, hgₛ_P, hsetₛ⟩,
     exists_nonEq_shift_of_graph hP hP_ne hρₛ hPgₛ hsetₛ htendₛ,

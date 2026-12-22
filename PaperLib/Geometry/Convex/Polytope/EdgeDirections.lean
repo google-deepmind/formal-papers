@@ -52,6 +52,11 @@ polytopes $P \subset E$ in a finite-dimensional real inner product space $E$, bu
 - `Convex.IsPolytope.exists_edge_mem_of_not_singleton_supportFaceSet`.
 - `Convex.vertexEdgeDirs_Icc_zero_one_zero` and `Convex.polytopeEdgeDirs_Icc_zero_one`:
   concrete witnesses on $[0, 1] \subset \mathbb{R}$.
+
+## References
+
+* Alberto Domínguez Corella, Vladimir Veliov, *Hölder regularity in bang-bang type affine
+  optimal control problems*, arXiv:2511.14459 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -602,7 +607,7 @@ theorem IsPolytope.exists_nonneg_sum_vertexEdgeDirs {P : Set E} (hP : IsPolytope
     | ind n ih =>
       intro S c hSE hcard hcS
       by_cases hli : LinearIndependent ℝ (fun e : S ↦ (e : E))
-      · refine ⟨S, Subset.rfl, hli, fun e ↦ c e.1, fun e ↦ hcS e.1 e.2, ?_⟩
+      · refine ⟨S, Subset.rfl, hli, fun e ↦ c e.val, fun e ↦ hcS e.val e.property, ?_⟩
         rw [← Finset.sum_coe_sort S (fun e ↦ c e • e)]
       · by_cases hzero : ∃ e₀ ∈ S, c e₀ = 0
         · obtain ⟨e₀, he₀S, hc0⟩ := hzero
@@ -627,10 +632,10 @@ theorem IsPolytope.exists_nonneg_sum_vertexEdgeDirs {P : Set E} (hP : IsPolytope
           let Spos : Finset S := Finset.univ.filter (fun e : S ↦ 0 < g' e)
           have hSpos_ne : Spos.Nonempty := ⟨e₂, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg'pos⟩⟩
           obtain ⟨eStar, heStar_mem, heStar_min⟩ :=
-            Spos.exists_min_image (fun e : S ↦ c e.1 / g' e) hSpos_ne
+            Spos.exists_min_image (fun e : S ↦ c e.val / g' e) hSpos_ne
           have hgStar_pos : 0 < g' eStar := (Finset.mem_filter.mp heStar_mem).2
-          let t : ℝ := c eStar.1 / g' eStar
-          have ht_pos : 0 < t := div_pos (hc_pos eStar.1 eStar.2) hgStar_pos
+          let t : ℝ := c eStar.val / g' eStar
+          have ht_pos : 0 < t := div_pos (hc_pos eStar.val eStar.property) hgStar_pos
           let c' : E → ℝ := fun e ↦ if he : e ∈ S then c e - t * g' ⟨e, he⟩ else 0
           have hc'_nn : ∀ e ∈ S, 0 ≤ c' e := fun e he ↦ by
             simp only [c', he, dite_true]
@@ -641,25 +646,28 @@ theorem IsPolytope.exists_nonneg_sum_vertexEdgeDirs {P : Set E} (hP : IsPolytope
               linarith
             · push Not at hge
               nlinarith [hcS e he]
-          have hc'_zero : c' eStar.1 = 0 := by
-            simp only [c', eStar.2, dite_true, t]
+          have hc'_zero : c' eStar.val = 0 := by
+            simp only [c', eStar.property, dite_true, t]
             rw [div_mul_cancel₀ _ hgStar_pos.ne', sub_self]
-          have hsum_eq : ∑ e ∈ S, c e • e = ∑ e ∈ S.erase eStar.1, c' e • e := by
+          have hsum_eq : ∑ e ∈ S, c e • e = ∑ e ∈ S.erase eStar.val, c' e • e := by
             have h1 : ∑ e ∈ S, c' e • e = ∑ e ∈ S, c e • e := by
               rw [← Finset.sum_coe_sort S (fun e ↦ c' e • e),
                 ← Finset.sum_coe_sort S (fun e ↦ c e • e)]
-              have hsub : ∀ e : S, c' e.1 • (e : E) = c e.1 • (e : E) - (t * g' e) • (e : E) := by
-                intro e; simp only [c', e.2, dite_true, sub_smul]
+              have hsub : ∀ e : S, c' e.val • (e : E) =
+                  c e.val • (e : E) - (t * g' e) • (e : E) := by
+                intro e; simp only [c', e.property, dite_true, sub_smul]
               simp_rw [hsub, Finset.sum_sub_distrib, ← smul_smul, ← Finset.smul_sum, hg'sum,
                 smul_zero, sub_zero]
-            rw [← h1, ← Finset.add_sum_erase S (fun e ↦ c' e • e) eStar.2, hc'_zero, zero_smul,
+            rw [← h1, ← Finset.add_sum_erase S
+                (fun e ↦ c' e • e) eStar.property, hc'_zero, zero_smul,
               zero_add]
-          have hcard' : (S.erase eStar.1).card < n := hcard ▸ Finset.card_erase_lt_of_mem eStar.2
+          have hcard' : (S.erase eStar.val).card < n :=
+              hcard ▸ Finset.card_erase_lt_of_mem eStar.property
           obtain ⟨I, hIS', hIli, d, hd, hsum'⟩ :=
-            ih (S.erase eStar.1).card hcard' (S.erase eStar.1) c'
-              ((Finset.erase_subset eStar.1 S).trans hSE) rfl
+            ih (S.erase eStar.val).card hcard' (S.erase eStar.val) c'
+              ((Finset.erase_subset eStar.val S).trans hSE) rfl
               (fun e he ↦ hc'_nn e (Finset.mem_of_mem_erase he))
-          exact ⟨I, hIS'.trans (Finset.erase_subset eStar.1 S), hIli, d, hd, hsum_eq.trans hsum'⟩
+          exact ⟨I, hIS'.trans (Finset.erase_subset eStar.val S), hIli, d, hd, hsum_eq.trans hsum'⟩
   have hC_closed : IsClosed C := by
     let Fams : Finset (Finset E) :=
       E_v.powerset.filter (fun I ↦ LinearIndependent ℝ (fun e : I ↦ (e : E)))
@@ -681,7 +689,7 @@ theorem IsPolytope.exists_nonneg_sum_vertexEdgeDirs {P : Set E} (hP : IsPolytope
           · exact le_rfl
         · rw [← Finset.sum_subset hIE (fun e _ heI ↦ by simp [heI]),
             ← Finset.sum_coe_sort I (fun e ↦ (if he : e ∈ I then c ⟨e, he⟩ else 0) • e)]
-          exact Finset.sum_congr rfl fun e _ ↦ by simp [e.2]
+          exact Finset.sum_congr rfl fun e _ ↦ by simp [e.property]
     rw [hC_eq]
     refine Fams.finite_toSet.isClosed_biUnion fun I hI ↦ ?_
     have hIli : LinearIndependent ℝ (fun e : I ↦ (e : E)) := (Finset.mem_filter.mp hI).2

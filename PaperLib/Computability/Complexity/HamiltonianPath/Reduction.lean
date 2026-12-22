@@ -28,6 +28,11 @@ $u_{\mathrm{out}} - v_{\mathrm{in}}$ for $u \neq v$ with $D.\mathrm{Adj}\ u\ v$,
   `Computability.inP_hamSTLanguage_iff_eq`,
   `Computability.dirHamSTToHamST_yesWitness_mem`,
   `Computability.dirHamSTToHamST_noWitness_not_mem`.
+
+## References
+
+* Peter Dankelmann, *On the Wiener Index of Orientations of Graphs*, arXiv:2209.08946 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,22 +45,23 @@ into `3 * u - (3 * u + 1) - (3 * u + 2)` and connecting `(3 * u + 2) - (3 * v)` 
 with `D.Adj u v`. -/
 def splitAdj (n : ℕ) (D : Digraph (Fin n)) (x y : Fin (3 * n)) : Prop :=
   x ≠ y ∧
-  ((x.1 / 3 = y.1 / 3 ∧
-      ((x.1 % 3 = 0 ∧ y.1 % 3 = 1) ∨ (x.1 % 3 = 1 ∧ y.1 % 3 = 0) ∨
-       (x.1 % 3 = 1 ∧ y.1 % 3 = 2) ∨ (x.1 % 3 = 2 ∧ y.1 % 3 = 1))) ∨
-   (x.1 / 3 ≠ y.1 / 3 ∧
-      ((x.1 % 3 = 2 ∧ y.1 % 3 = 0 ∧ D.Adj ⟨x.1 / 3, by omega⟩ ⟨y.1 / 3, by omega⟩) ∨
-       (y.1 % 3 = 2 ∧ x.1 % 3 = 0 ∧ D.Adj ⟨y.1 / 3, by omega⟩ ⟨x.1 / 3, by omega⟩))))
+  ((x.val / 3 = y.val / 3 ∧
+      ((x.val % 3 = 0 ∧ y.val % 3 = 1) ∨ (x.val % 3 = 1 ∧ y.val % 3 = 0) ∨
+       (x.val % 3 = 1 ∧ y.val % 3 = 2) ∨ (x.val % 3 = 2 ∧ y.val % 3 = 1))) ∨
+   (x.val / 3 ≠ y.val / 3 ∧
+      ((x.val % 3 = 2 ∧ y.val % 3 = 0 ∧ D.Adj ⟨x.val / 3, by omega⟩ ⟨y.val / 3, by omega⟩) ∨
+       (y.val % 3 = 2 ∧ x.val % 3 = 0 ∧ D.Adj ⟨y.val / 3, by omega⟩ ⟨x.val / 3, by omega⟩))))
 
 lemma splitAdj_def (n : ℕ) (D : Digraph (Fin n)) (x y : Fin (3 * n)) :
     splitAdj n D x y =
       (x ≠ y ∧
-      ((x.1 / 3 = y.1 / 3 ∧
-          ((x.1 % 3 = 0 ∧ y.1 % 3 = 1) ∨ (x.1 % 3 = 1 ∧ y.1 % 3 = 0) ∨
-           (x.1 % 3 = 1 ∧ y.1 % 3 = 2) ∨ (x.1 % 3 = 2 ∧ y.1 % 3 = 1))) ∨
-       (x.1 / 3 ≠ y.1 / 3 ∧
-          ((x.1 % 3 = 2 ∧ y.1 % 3 = 0 ∧ D.Adj ⟨x.1 / 3, by omega⟩ ⟨y.1 / 3, by omega⟩) ∨
-           (y.1 % 3 = 2 ∧ x.1 % 3 = 0 ∧ D.Adj ⟨y.1 / 3, by omega⟩ ⟨x.1 / 3, by omega⟩))))) := rfl
+      ((x.val / 3 = y.val / 3 ∧
+          ((x.val % 3 = 0 ∧ y.val % 3 = 1) ∨ (x.val % 3 = 1 ∧ y.val % 3 = 0) ∨
+           (x.val % 3 = 1 ∧ y.val % 3 = 2) ∨ (x.val % 3 = 2 ∧ y.val % 3 = 1))) ∨
+       (x.val / 3 ≠ y.val / 3 ∧
+          ((x.val % 3 = 2 ∧ y.val % 3 = 0 ∧ D.Adj ⟨x.val / 3, by omega⟩ ⟨y.val / 3, by omega⟩) ∨
+           (y.val % 3 = 2 ∧ x.val % 3 = 0 ∧
+               D.Adj ⟨y.val / 3, by omega⟩ ⟨x.val / 3, by omega⟩))))) := rfl
 
 private lemma splitAdj_symm {n : ℕ} {D : Digraph (Fin n)} {x y : Fin (3 * n)}
     (h : splitAdj n D x y) : splitAdj n D y x :=
@@ -63,7 +69,7 @@ private lemma splitAdj_symm {n : ℕ} {D : Digraph (Fin n)} {x y : Fin (3 * n)}
     (fun ⟨hd, hm⟩ ↦ Or.inr ⟨hd.symm, by tauto⟩)⟩
 
 private lemma splitAdj_congr {n : ℕ} {D : Digraph (Fin n)} {x₁ y₁ x₂ y₂ : Fin (3 * n)}
-    (hx : x₁.1 = x₂.1) (hy : y₁.1 = y₂.1) (h : splitAdj n D x₁ y₁) :
+    (hx : x₁.val = x₂.val) (hy : y₁.val = y₂.val) (h : splitAdj n D x₁ y₁) :
     splitAdj n D x₂ y₂ := by
   cases x₁; cases y₁; cases x₂; cases y₂; simp only at hx hy; subst hx hy; exact h
 
@@ -78,8 +84,8 @@ def dirHamSTToHamST (I : DirHamSTInstance) : HamSTInstance where
         (fun ⟨hd, hm⟩ ↦ Or.inl ⟨hd.symm, by tauto⟩)
         (fun ⟨hd, hm⟩ ↦ Or.inr ⟨hd.symm, by tauto⟩)⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
-  source := ⟨3 * I.source.1, by omega⟩
-  target := ⟨3 * I.target.1 + 2, by omega⟩
+  source := ⟨3 * I.source.val, by omega⟩
+  target := ⟨3 * I.target.val + 2, by omega⟩
 
 lemma dirHamSTToHamST_def (I : DirHamSTInstance) :
     dirHamSTToHamST I =
@@ -90,28 +96,28 @@ lemma dirHamSTToHamST_def (I : DirHamSTInstance) :
               (fun ⟨hd, hm⟩ ↦ Or.inl ⟨hd.symm, by tauto⟩)
               (fun ⟨hd, hm⟩ ↦ Or.inr ⟨hd.symm, by tauto⟩)⟩⟩
             loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
-        source := ⟨3 * I.source.1, by omega⟩
-        target := ⟨3 * I.target.1 + 2, by omega⟩ } := rfl
+        source := ⟨3 * I.source.val, by omega⟩
+        target := ⟨3 * I.target.val + 2, by omega⟩ } := rfl
 
 @[simp, grind =] lemma dirHamSTToHamST_numVertices (I : DirHamSTInstance) :
     (dirHamSTToHamST I).n = 3 * I.n := rfl
 
 @[simp, grind =] lemma dirHamSTToHamST_source (I : DirHamSTInstance) :
-    (dirHamSTToHamST I).source.1 = 3 * I.source.1 := rfl
+    (dirHamSTToHamST I).source.val = 3 * I.source.val := rfl
 
 @[simp, grind =] lemma dirHamSTToHamST_target (I : DirHamSTInstance) :
-    (dirHamSTToHamST I).target.1 = 3 * I.target.1 + 2 := rfl
+    (dirHamSTToHamST I).target.val = 3 * I.target.val + 2 := rfl
 
 private lemma splitAdj_mid_neighbors {n : ℕ} {D : Digraph (Fin n)} (w : Fin n)
-    {z : Fin (3 * n)} (hadj : splitAdj n D ⟨3 * w.1 + 1, by omega⟩ z) :
-    z.1 = 3 * w.1 ∨ z.1 = 3 * w.1 + 2 := by
+    {z : Fin (3 * n)} (hadj : splitAdj n D ⟨3 * w.val + 1, by omega⟩ z) :
+    z.val = 3 * w.val ∨ z.val = 3 * w.val + 2 := by
   dsimp only [splitAdj] at hadj
   rcases hadj with ⟨_, ⟨hd, hm⟩ | ⟨_, hm⟩⟩
-  · have hdiv : (3 * w.1 + 1) / 3 = w.1 := by omega
-    have hmod : (3 * w.1 + 1) % 3 = 1 := by omega
+  · have hdiv : (3 * w.val + 1) / 3 = w.val := by omega
+    have hmod : (3 * w.val + 1) % 3 = 1 := by omega
     rw [hdiv] at hd; rw [hmod] at hm
     rcases hm with ⟨h0, _⟩ | ⟨_, h0⟩ | ⟨_, h2⟩ | ⟨h2, _⟩ <;> omega
-  · have hmod : (3 * w.1 + 1) % 3 = 1 := by omega
+  · have hmod : (3 * w.val + 1) % 3 = 1 := by omega
     rw [hmod] at hm; rcases hm with ⟨h2, _⟩ | ⟨_, h0, _⟩ <;> omega
 
 /-- Exact soundness and completeness of the 3-vertex split reduction:
@@ -124,10 +130,10 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
   dsimp only [dirHamSTToHamST]
   constructor
   · rintro ⟨f, hf0, hflast, hfadj⟩
-    let fv : ℕ → ℕ := fun k ↦ if hk : k < 3 * I.n then (f ⟨k, hk⟩).1 else 0
-    have hfv_eq : ∀ {k} (hk : k < 3 * I.n), fv k = (f ⟨k, hk⟩).1 := fun hk ↦ dite_eq_left hk
+    let fv : ℕ → ℕ := fun k ↦ if hk : k < 3 * I.n then (f ⟨k, hk⟩).val else 0
+    have hfv_eq : ∀ {k} (hk : k < 3 * I.n), fv k = (f ⟨k, hk⟩).val := fun hk ↦ dite_eq_left hk
     have hfv_lt : ∀ {k} (hk : k < 3 * I.n), fv k < 3 * I.n := by
-      intro k hk; rw [hfv_eq hk]; exact (f ⟨k, hk⟩).2
+      intro k hk; rw [hfv_eq hk]; exact (f ⟨k, hk⟩).isLt
     have hfv_inj : ∀ {k₁ k₂}, k₁ < 3 * I.n → k₂ < 3 * I.n → fv k₁ = fv k₂ → k₁ = k₂ := by
       intro k₁ k₂ hk₁ hk₂ heq
       rw [hfv_eq hk₁, hfv_eq hk₂] at heq; exact Fin.ext_iff.mp (f.injective (Fin.ext heq))
@@ -136,25 +142,25 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
       fun k hk ↦ by
         have hk1 : k < 3 * I.n - 1 := by omega
         refine splitAdj_congr ?_ ?_ (hfadj ⟨k, hk1⟩)
-        · exact (congrArg (fun x : Fin (3 * I.n) ↦ (f x).1) (Fin.ext rfl)).trans
+        · exact (congrArg (fun x : Fin (3 * I.n) ↦ (f x).val) (Fin.ext rfl)).trans
             (hfv_eq (by omega)).symm
-        · exact (congrArg (fun x : Fin (3 * I.n) ↦ (f x).1) (Fin.ext rfl)).trans
+        · exact (congrArg (fun x : Fin (3 * I.n) ↦ (f x).val) (Fin.ext rfl)).trans
             (hfv_eq hk).symm
-    have hfv0 : fv 0 = 3 * I.source.1 := by rw [hfv_eq (by omega)]; exact congrArg Fin.val hf0
-    have hfvlast : fv (3 * I.n - 1) = 3 * I.target.1 + 2 := by
+    have hfv0 : fv 0 = 3 * I.source.val := by rw [hfv_eq (by omega)]; exact congrArg Fin.val hf0
+    have hfvlast : fv (3 * I.n - 1) = 3 * I.target.val + 2 := by
       rw [hfv_eq (by omega)]; exact congrArg Fin.val hflast
     have hmid : ∀ w : Fin I.n,
-        ∃ p : ℕ, 0 < p ∧ p + 1 < 3 * I.n ∧ fv p = 3 * w.1 + 1 ∧
-          ((fv (p - 1) = 3 * w.1 ∧ fv (p + 1) = 3 * w.1 + 2) ∨
-           (fv (p - 1) = 3 * w.1 + 2 ∧ fv (p + 1) = 3 * w.1)) := by
+        ∃ p : ℕ, 0 < p ∧ p + 1 < 3 * I.n ∧ fv p = 3 * w.val + 1 ∧
+          ((fv (p - 1) = 3 * w.val ∧ fv (p + 1) = 3 * w.val + 2) ∨
+           (fv (p - 1) = 3 * w.val + 2 ∧ fv (p + 1) = 3 * w.val)) := by
       intro w
-      let mid : Fin (3 * I.n) := ⟨3 * w.1 + 1, by omega⟩
-      let p := (f.symm mid).1
-      have hp_lt : p < 3 * I.n := (f.symm mid).2
+      let mid : Fin (3 * I.n) := ⟨3 * w.val + 1, by omega⟩
+      let p := (f.symm mid).val
+      have hp_lt : p < 3 * I.n := (f.symm mid).isLt
       have hfp_fin : f ⟨p, hp_lt⟩ = mid := by
         have : (⟨p, hp_lt⟩ : Fin (3 * I.n)) = f.symm mid := rfl
         rw [this]; exact f.apply_symm_apply mid
-      have hfp : fv p = 3 * w.1 + 1 := (hfv_eq hp_lt).trans (congrArg Fin.val hfp_fin)
+      have hfp : fv p = 3 * w.val + 1 := (hfv_eq hp_lt).trans (congrArg Fin.val hfp_fin)
       have hp1 : 0 < p := Nat.pos_of_ne_zero fun hp0 ↦ by rw [hp0, hfv0] at hfp; omega
       have hp2 : p + 1 < 3 * I.n := by
         by_contra hge
@@ -174,8 +180,8 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
       · exact ⟨p, hp1, hp2, hfp, Or.inr ⟨h1, h2⟩⟩
       · exact absurd (h1.trans h2.symm) hne12
     have hstep_mid : ∀ (w : Fin I.n) (q : ℕ), q + 2 < 3 * I.n →
-        fv q = 3 * w.1 → (0 < q → fv (q - 1) % 3 = 2) →
-        fv (q + 1) = 3 * w.1 + 1 ∧ fv (q + 2) = 3 * w.1 + 2 := by
+        fv q = 3 * w.val → (0 < q → fv (q - 1) % 3 = 2) →
+        fv (q + 1) = 3 * w.val + 1 ∧ fv (q + 2) = 3 * w.val + 2 := by
       intro w q hq hq0 hprev
       obtain ⟨p, hp1, hp2, hfp, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ := hmid w
       · have hp_eq : p - 1 = q := hfv_inj (by omega) (by omega) (h1.trans hq0.symm)
@@ -189,7 +195,8 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
         rw [← hpq, hfp] at hmod2; omega
     have hchain : ∀ r : ℕ, r < I.n →
         ∃ u : Fin I.n,
-          fv (3 * r) = 3 * u.1 ∧ fv (3 * r + 1) = 3 * u.1 + 1 ∧ fv (3 * r + 2) = 3 * u.1 + 2 := by
+          fv (3 * r) = 3 * u.val ∧ fv (3 * r + 1) = 3 * u.val + 1 ∧
+              fv (3 * r + 2) = 3 * u.val + 2 := by
       intro r
       induction r with
       | zero =>
@@ -200,22 +207,22 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
         intro hr1
         obtain ⟨u, hu0, hu1, hu2⟩ := ih (by omega)
         have hr3_lt : 3 * r + 3 < 3 * I.n := by omega
-        have hadj_cross : splitAdj I.n I.digraph ⟨3 * u.1 + 2, by omega⟩
+        have hadj_cross : splitAdj I.n I.digraph ⟨3 * u.val + 2, by omega⟩
             ⟨fv (3 * r + 3), hfv_lt hr3_lt⟩ :=
           splitAdj_congr hu2 rfl (hfv_adj (3 * r + 2) hr3_lt)
-        have hne_mid : fv (3 * r + 3) ≠ 3 * u.1 + 1 := fun heq ↦ by
+        have hne_mid : fv (3 * r + 3) ≠ 3 * u.val + 1 := fun heq ↦ by
           have := hfv_inj hr3_lt (by omega) (heq.trans hu1.symm); omega
-        have hv_ex : ∃ v : Fin I.n, fv (3 * r + 3) = 3 * v.1 := by
+        have hv_ex : ∃ v : Fin I.n, fv (3 * r + 3) = 3 * v.val := by
           rcases hadj_cross with ⟨_, ⟨hd, hm⟩ | ⟨_, hm⟩⟩
           · dsimp only at hd hm
-            have hdiv : (3 * u.1 + 2) / 3 = u.1 := by omega
-            have hmod : (3 * u.1 + 2) % 3 = 2 := by omega
+            have hdiv : (3 * u.val + 2) / 3 = u.val := by omega
+            have hmod : (3 * u.val + 2) % 3 = 2 := by omega
             rw [hdiv] at hd; rw [hmod] at hm
             rcases hm with ⟨h0, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨_, h1⟩
             · omega
             · omega
             · omega
-            · exact absurd (by omega : fv (3 * r + 3) = 3 * u.1 + 1) hne_mid
+            · exact absurd (by omega : fv (3 * r + 3) = 3 * u.val + 1) hne_mid
           · dsimp only at hm
             rcases hm with ⟨_, h0, _⟩ | ⟨_, h0, _⟩
             · have hv_lt : fv (3 * r + 3) / 3 < I.n := Nat.div_lt_of_lt_mul (hfv_lt hr3_lt)
@@ -227,128 +234,129 @@ theorem dirHamSTToHamST_mem_iff (I : DirHamSTInstance) :
         obtain ⟨h1, h2⟩ := hstep_mid v (3 * r + 3) (by omega) hv0 fun _ ↦ by
           rw [show 3 * r + 3 - 1 = 3 * r + 2 by omega, hu2]; omega
         exact ⟨v, hv0, h1, h2⟩
-    let gFun : Fin I.n → Fin I.n := fun r ↦ Classical.choose (hchain r.1 r.2)
+    let gFun : Fin I.n → Fin I.n := fun r ↦ Classical.choose (hchain r.val r.isLt)
     have hgSpec : ∀ r : Fin I.n,
-        fv (3 * r.1) = 3 * (gFun r).1 ∧
-        fv (3 * r.1 + 1) = 3 * (gFun r).1 + 1 ∧
-        fv (3 * r.1 + 2) = 3 * (gFun r).1 + 2 :=
-      fun r ↦ Classical.choose_spec (hchain r.1 r.2)
+        fv (3 * r.val) = 3 * (gFun r).val ∧
+        fv (3 * r.val + 1) = 3 * (gFun r).val + 1 ∧
+        fv (3 * r.val + 2) = 3 * (gFun r).val + 2 :=
+      fun r ↦ Classical.choose_spec (hchain r.val r.isLt)
     have hgInj : Function.Injective gFun := fun r₁ r₂ heq ↦ by
       have h1 := (hgSpec r₁).1; have h2 := (hgSpec r₂).1; rw [heq] at h1
       exact Fin.ext (by have := hfv_inj (by omega) (by omega) (h1.trans h2.symm); omega)
     let g : Fin I.n ≃ Fin I.n :=
       Equiv.ofBijective gFun ((Fintype.bijective_iff_injective_and_card gFun).mpr ⟨hgInj, rfl⟩)
     refine ⟨g, ?_, ?_, fun r ↦ ?_⟩
-    · have h0 := (hgSpec ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2⟩).1
+    · have h0 := (hgSpec ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt⟩).1
       dsimp only at h0; rw [hfv0] at h0
-      have hgf : g ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2⟩ =
-          gFun ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2⟩ := rfl
+      have hgf : g ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt⟩ =
+          gFun ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt⟩ := rfl
       rw [hgf]; exact Fin.ext (by omega)
-    · have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2
+    · have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt
       let rLast : Fin I.n := ⟨I.n - 1, Nat.sub_lt hpos Nat.zero_lt_one⟩
       have h2 := (hgSpec rLast).2.2
-      rw [show 3 * rLast.1 + 2 = 3 * I.n - 1 by dsimp only [rLast]; omega, hfvlast] at h2
+      rw [show 3 * rLast.val + 2 = 3 * I.n - 1 by dsimp only [rLast]; omega, hfvlast] at h2
       have hgf : g rLast = gFun rLast := rfl
       rw [hgf]; exact Fin.ext (by omega)
-    · have hr1 : r.1 < I.n := Nat.lt_of_lt_of_le r.2 (Nat.sub_le _ _)
-      have hr2 : r.1 + 1 < I.n := Nat.add_lt_of_lt_sub r.2
-      have hr3_lt : 3 * r.1 + 3 < 3 * I.n := by omega
-      have hu2 := (hgSpec ⟨r.1, hr1⟩).2.2
-      have hv0 := (hgSpec ⟨r.1 + 1, hr2⟩).1
+    · have hr1 : r.val < I.n := Nat.lt_of_lt_of_le r.isLt (Nat.sub_le _ _)
+      have hr2 : r.val + 1 < I.n := Nat.add_lt_of_lt_sub r.isLt
+      have hr3_lt : 3 * r.val + 3 < 3 * I.n := by omega
+      have hu2 := (hgSpec ⟨r.val, hr1⟩).2.2
+      have hv0 := (hgSpec ⟨r.val + 1, hr2⟩).1
       have hadj : splitAdj I.n I.digraph
-          ⟨3 * (g ⟨r.1, hr1⟩).1 + 2, by have := (g ⟨r.1, hr1⟩).2; omega⟩
-          ⟨3 * (g ⟨r.1 + 1, hr2⟩).1, by have := (g ⟨r.1 + 1, hr2⟩).2; omega⟩ :=
+          ⟨3 * (g ⟨r.val, hr1⟩).val + 2, by have := (g ⟨r.val, hr1⟩).isLt; omega⟩
+          ⟨3 * (g ⟨r.val + 1, hr2⟩).val, by have := (g ⟨r.val + 1, hr2⟩).isLt; omega⟩ :=
         splitAdj_congr hu2
-          ((congrArg fv (by omega : (3 * r.1 + 2) + 1 = 3 * (r.1 + 1))).trans hv0)
-          (hfv_adj (3 * r.1 + 2) hr3_lt)
-      have hd1 : (3 * (g ⟨r.1, hr1⟩).1 + 2) / 3 = (g ⟨r.1, hr1⟩).1 := by
+          ((congrArg fv (by omega : (3 * r.val + 2) + 1 = 3 * (r.val + 1))).trans hv0)
+          (hfv_adj (3 * r.val + 2) hr3_lt)
+      have hd1 : (3 * (g ⟨r.val, hr1⟩).val + 2) / 3 = (g ⟨r.val, hr1⟩).val := by
         rw [Nat.mul_add_div (by omega)]; rfl
-      have hd2 : (3 * (g ⟨r.1 + 1, hr2⟩).1) / 3 = (g ⟨r.1 + 1, hr2⟩).1 :=
+      have hd2 : (3 * (g ⟨r.val + 1, hr2⟩).val) / 3 = (g ⟨r.val + 1, hr2⟩).val :=
         Nat.mul_div_right _ (by omega)
       rcases hadj with ⟨_, ⟨hd, _⟩ | ⟨_, hm⟩⟩
       · exfalso; dsimp only at hd; rw [hd1, hd2] at hd
         have heq := Fin.ext_iff.mp (g.injective (Fin.ext hd)); dsimp only at heq; omega
       · dsimp only at hm
         rcases hm with ⟨_, _, hadjD⟩ | ⟨_, h0, _⟩
-        · have h1 : ∀ h, (⟨(3 * (g ⟨r.1, hr1⟩).1 + 2) / 3, h⟩ : Fin I.n) = g ⟨r.1, hr1⟩ :=
+        · have h1 : ∀ h, (⟨(3 * (g ⟨r.val, hr1⟩).val + 2) / 3, h⟩ : Fin I.n) = g ⟨r.val, hr1⟩ :=
             fun _ ↦ Fin.ext hd1
-          have h2 : ∀ h, (⟨(3 * (g ⟨r.1 + 1, hr2⟩).1) / 3, h⟩ : Fin I.n) = g ⟨r.1 + 1, hr2⟩ :=
+          have h2 : ∀ h, (⟨(3 * (g ⟨r.val + 1, hr2⟩).val) / 3, h⟩ : Fin I.n) = g ⟨r.val + 1, hr2⟩ :=
             fun _ ↦ Fin.ext hd2
           rw [h1 _, h2 _] at hadjD; exact hadjD
         · omega
   · rintro ⟨g, hg0, hglast, hgadj⟩
     let splitMap : (Fin I.n ≃ Fin I.n) → Fin (3 * I.n) → Fin (3 * I.n) := fun e k ↦
-      ⟨3 * (e ⟨k.1 / 3, by omega⟩).1 + k.1 % 3, by omega⟩
+      ⟨3 * (e ⟨k.val / 3, by omega⟩).val + k.val % 3, by omega⟩
     have hsplitMap_inv : ∀ (e : Fin I.n ≃ Fin I.n) (k : Fin (3 * I.n)),
         splitMap e.symm (splitMap e k) = k := fun e k ↦ by
       ext; dsimp only [splitMap]
-      have hlt := (e ⟨k.1 / 3, by omega⟩).2
-      have hdiv : (3 * (e ⟨k.1 / 3, by omega⟩).1 + k.1 % 3) / 3 = (e ⟨k.1 / 3, by omega⟩).1 := by
+      have hlt := (e ⟨k.val / 3, by omega⟩).isLt
+      have hdiv : (3 * (e ⟨k.val / 3, by omega⟩).val + k.val % 3) / 3 =
+          (e ⟨k.val / 3, by omega⟩).val := by
         rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt (Nat.mod_lt _ (by omega)), Nat.add_zero]
-      have hfin : (⟨(3 * (e ⟨k.1 / 3, by omega⟩).1 + k.1 % 3) / 3,
-          by rw [hdiv]; exact hlt⟩ : Fin I.n) = e ⟨k.1 / 3, by omega⟩ := Fin.ext hdiv
+      have hfin : (⟨(3 * (e ⟨k.val / 3, by omega⟩).val + k.val % 3) / 3,
+          by rw [hdiv]; exact hlt⟩ : Fin I.n) = e ⟨k.val / 3, by omega⟩ := Fin.ext hdiv
       rw [hfin, e.symm_apply_apply, Nat.mul_add_mod, Nat.mod_mod]
-      exact Nat.div_add_mod k.1 3
+      exact Nat.div_add_mod k.val 3
     let f : Fin (3 * I.n) ≃ Fin (3 * I.n) :=
       ⟨splitMap g, splitMap g.symm, hsplitMap_inv g, hsplitMap_inv g.symm⟩
     refine ⟨f, ?_, ?_, fun k ↦ ?_⟩
-    · ext; change 3 * (g ⟨0 / 3, _⟩).1 + 0 % 3 = 3 * I.source.1
+    · ext; change 3 * (g ⟨0 / 3, _⟩).val + 0 % 3 = 3 * I.source.val
       have h0 : (⟨0 / 3, by omega⟩ : Fin I.n) =
-          ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2⟩ := Fin.ext rfl
+          ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt⟩ := Fin.ext rfl
       rw [h0, hg0]; simp
-    · ext; change 3 * (g ⟨(3 * I.n - 1) / 3, _⟩).1 + (3 * I.n - 1) % 3 = 3 * I.target.1 + 2
-      have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.2
+    · ext; change 3 * (g ⟨(3 * I.n - 1) / 3, _⟩).val + (3 * I.n - 1) % 3 = 3 * I.target.val + 2
+      have hpos : 0 < I.n := Nat.lt_of_le_of_lt (Nat.zero_le _) I.source.isLt
       have hdiv : (3 * I.n - 1) / 3 = I.n - 1 := by
         rw [show 3 * I.n - 1 = 3 * (I.n - 1) + 2 by omega, Nat.mul_add_div (by omega)]; rfl
       have hlast : (⟨(3 * I.n - 1) / 3, by rw [hdiv]; exact Nat.sub_lt hpos Nat.zero_lt_one⟩ :
           Fin I.n) = ⟨I.n - 1, Nat.sub_lt hpos Nat.zero_lt_one⟩ := Fin.ext hdiv
       rw [hlast, hglast]; omega
-    · have hk0 : k.1 < 3 * I.n := by omega
-      have hk1 : k.1 + 1 < 3 * I.n := by omega
-      have hr1 : k.1 / 3 < I.n := by omega
-      let u := g ⟨k.1 / 3, hr1⟩
-      have hu_lt : u.1 < I.n := u.2
-      change splitAdj I.n I.digraph (splitMap g ⟨k.1, hk0⟩) (splitMap g ⟨k.1 + 1, hk1⟩)
-      have hval_succ : k.1 % 3 < 2 →
-          (splitMap g ⟨k.1 + 1, hk1⟩).1 = 3 * u.1 + (k.1 + 1) % 3 := fun h ↦ by
+    · have hk0 : k.val < 3 * I.n := by omega
+      have hk1 : k.val + 1 < 3 * I.n := by omega
+      have hr1 : k.val / 3 < I.n := by omega
+      let u := g ⟨k.val / 3, hr1⟩
+      have hu_lt : u.val < I.n := u.isLt
+      change splitAdj I.n I.digraph (splitMap g ⟨k.val, hk0⟩) (splitMap g ⟨k.val + 1, hk1⟩)
+      have hval_succ : k.val % 3 < 2 →
+          (splitMap g ⟨k.val + 1, hk1⟩).val = 3 * u.val + (k.val + 1) % 3 := fun h ↦ by
         dsimp only [splitMap, u]
-        have hfin : (⟨(k.1 + 1) / 3, by omega⟩ : Fin I.n) = ⟨k.1 / 3, hr1⟩ :=
+        have hfin : (⟨(k.val + 1) / 3, by omega⟩ : Fin I.n) = ⟨k.val / 3, hr1⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [hfin]
-      have hmod_cases : k.1 % 3 = 0 ∨ k.1 % 3 = 1 ∨ k.1 % 3 = 2 := by omega
+      have hmod_cases : k.val % 3 = 0 ∨ k.val % 3 = 1 ∨ k.val % 3 = 2 := by omega
       rcases hmod_cases with hq | hq | hq
-      · refine splitAdj_congr (x₁ := ⟨3 * u.1, by omega⟩) (y₁ := ⟨3 * u.1 + 1, by omega⟩)
+      · refine splitAdj_congr (x₁ := ⟨3 * u.val, by omega⟩) (y₁ := ⟨3 * u.val + 1, by omega⟩)
           (by dsimp only [splitMap, u]; rw [hq, Nat.add_zero])
-          (by rw [hval_succ (by omega), show (k.1 + 1) % 3 = 1 by omega])
+          (by rw [hval_succ (by omega), show (k.val + 1) % 3 = 1 by omega])
           ⟨Fin.ext_iff.not.mpr (by dsimp only; omega),
             Or.inl ⟨by dsimp only; omega, Or.inl ⟨by dsimp only; omega, by dsimp only; omega⟩⟩⟩
-      · refine splitAdj_congr (x₁ := ⟨3 * u.1 + 1, by omega⟩) (y₁ := ⟨3 * u.1 + 2, by omega⟩)
+      · refine splitAdj_congr (x₁ := ⟨3 * u.val + 1, by omega⟩) (y₁ := ⟨3 * u.val + 2, by omega⟩)
           (by dsimp only [splitMap, u]; rw [hq])
-          (by rw [hval_succ (by omega), show (k.1 + 1) % 3 = 2 by omega])
+          (by rw [hval_succ (by omega), show (k.val + 1) % 3 = 2 by omega])
           ⟨Fin.ext_iff.not.mpr (by dsimp only; omega),
             Or.inl ⟨by dsimp only; omega, Or.inr (Or.inr (Or.inl
               ⟨by dsimp only; omega, by dsimp only; omega⟩))⟩⟩
-      · have hr2 : k.1 / 3 + 1 < I.n := by omega
-        let v := g ⟨k.1 / 3 + 1, hr2⟩
-        have hv_lt : v.1 < I.n := v.2
-        have hval_next : (splitMap g ⟨k.1 + 1, hk1⟩).1 = 3 * v.1 := by
+      · have hr2 : k.val / 3 + 1 < I.n := by omega
+        let v := g ⟨k.val / 3 + 1, hr2⟩
+        have hv_lt : v.val < I.n := v.isLt
+        have hval_next : (splitMap g ⟨k.val + 1, hk1⟩).val = 3 * v.val := by
           dsimp only [splitMap, v]
-          have hfin : (⟨(k.1 + 1) / 3, by omega⟩ : Fin I.n) = ⟨k.1 / 3 + 1, hr2⟩ :=
+          have hfin : (⟨(k.val + 1) / 3, by omega⟩ : Fin I.n) = ⟨k.val / 3 + 1, hr2⟩ :=
             Fin.ext (by dsimp only; omega)
-          rw [hfin, show (k.1 + 1) % 3 = 0 by omega, Nat.add_zero]
-        refine splitAdj_congr (x₁ := ⟨3 * u.1 + 2, by omega⟩) (y₁ := ⟨3 * v.1, by omega⟩)
+          rw [hfin, show (k.val + 1) % 3 = 0 by omega, Nat.add_zero]
+        refine splitAdj_congr (x₁ := ⟨3 * u.val + 2, by omega⟩) (y₁ := ⟨3 * v.val, by omega⟩)
           (by dsimp only [splitMap, u]; rw [hq]) hval_next.symm ?_
         have hgne : u ≠ v := fun heq ↦ by
           have := Fin.ext_iff.mp (g.injective heq); dsimp only at this; omega
-        have hdne : (3 * u.1 + 2) / 3 ≠ (3 * v.1) / 3 := by omega
+        have hdne : (3 * u.val + 2) / 3 ≠ (3 * v.val) / 3 := by omega
         refine ⟨Fin.ext_iff.not.mpr (by dsimp only; omega),
           Or.inr ⟨by dsimp only; exact hdne,
             Or.inl ⟨by dsimp only; omega, by dsimp only; omega, ?_⟩⟩⟩
-        have hadj := hgadj ⟨k.1 / 3, by omega⟩
-        have h1 : (⟨(⟨3 * u.1 + 2, by omega⟩ : Fin (3 * I.n)).1 / 3, by omega⟩ : Fin I.n) = u :=
+        have hadj := hgadj ⟨k.val / 3, by omega⟩
+        have h1 : (⟨(⟨3 * u.val + 2, by omega⟩ : Fin (3 * I.n)).val / 3, by omega⟩ : Fin I.n) = u :=
           Fin.ext (by dsimp only; rw [Nat.mul_add_div (by omega)]; rfl)
-        have h2 : (⟨(⟨3 * v.1, by omega⟩ : Fin (3 * I.n)).1 / 3, by omega⟩ : Fin I.n) = v :=
-          Fin.ext (by dsimp only; exact Nat.mul_div_right v.1 (by omega))
+        have h2 : (⟨(⟨3 * v.val, by omega⟩ : Fin (3 * I.n)).val / 3, by omega⟩ : Fin I.n) = v :=
+          Fin.ext (by dsimp only; exact Nat.mul_div_right v.val (by omega))
         rw [h1, h2]; exact hadj
 
 
@@ -531,7 +539,7 @@ theorem computableInPolyTime_dirHamSTToHamST :
   have hsrc := pmul (pconst 3) computableInPolyTime_source_dirHamST
   have htgt := padd (pmul (pconst 3) computableInPolyTime_target_dirHamST) (pconst 2)
   have hbuild := computableInPolyTime_buildHamBits encodeDirHamST
-    (fun I ↦ 3 * I.n) (fun I ↦ 3 * I.source.1) (fun I ↦ 3 * I.target.1 + 2)
+    (fun I ↦ 3 * I.n) (fun I ↦ 3 * I.source.val) (fun I ↦ 3 * I.target.val + 2)
     (fun q : DirHamSTInstance × ℕ × ℕ ↦ splitAdjBool q.1 q.2.1 q.2.2)
     hnumV hsrc htgt computableInPolyTime_splitAdjBool
   refine hbuild.of_encode_eq fun I ↦ ?_

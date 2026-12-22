@@ -16,7 +16,14 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
-import TauCeti.Analysis.PDE.Regularity.Interior
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Families
+import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 
 /-!
 # Smooth Monotone Limit Theorems on Euclidean Balls and Riemannian Manifolds
@@ -42,6 +49,12 @@ All results are proved under standard Lean axioms.
 - `PaperLib.RiemannianGeometry.contMDiffOn_and_tendsto_heat_eq_of_chart_bounds`:
   joint space-time `C^∞` regularity on `(M × M) × (0, ∞)` and pointwise convergence of both the
   time derivative `∂_t` and the spatial `laplaceBeltrami` operator under local chart bounds.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,13 +170,14 @@ private lemma tendstoUniformlyOn_of_pointwise_of_lipschitz
     obtain ⟨N, hN⟩ := htz
     exact ⟨N, fun k hk ↦ by simpa only [dist_eq_norm] using hN k hk⟩
   choose N_fn hN_fn using hN_each
-  let N : ℕ := tf.attach.sup (fun z ↦ N_fn z.1 z.2)
+  let N : ℕ := tf.attach.sup (fun z ↦ N_fn z.val z.property)
   refine Filter.eventually_atTop.mpr ⟨N, fun k hk x hx ↦ ?_⟩
   obtain ⟨z, hzt, hxz⟩ := Set.mem_iUnion₂.mp (htcov hx)
   have hztf : z ∈ tf := htfin.mem_toFinset.mpr hzt
   have hzK : z ∈ K := htK hzt
   have hxz_norm : ‖x - z‖ < δ := by simpa only [Metric.mem_ball, dist_eq_norm] using hxz
-  have hkN : N_fn z hztf ≤ k := le_trans (Finset.le_sup (f := fun w : {y // y ∈ tf} ↦ N_fn w.1 w.2)
+  have hkN : N_fn z hztf ≤ k := le_trans (Finset.le_sup (f :=
+      fun w : {y // y ∈ tf} ↦ N_fn w.val w.property)
     (Finset.mem_attach tf ⟨z, hztf⟩)) hk
   have h1 : ‖v x - v z‖ ≤ L * ‖x - z‖ := hvlip z hzK x hx
   have h2 : ‖u k z - v z‖ < ε / 3 := hN_fn z hztf k hkN
@@ -256,21 +270,21 @@ private lemma euclid_smooth_limit_step
         exact hM₂ k z (hK_sub hz)
     let u : ℕ → (K →ᵇ W) := fun k ↦
       BoundedContinuousFunction.mkOfCompact
-        ⟨fun x : K ↦ iteratedFDeriv ℝ (j + 1) (f k) x.1,
+        ⟨fun x : K ↦ iteratedFDeriv ℝ (j + 1) (f k) x.val,
           (continuousOn_iff_continuous_domRestrict.mp fun z hz ↦
             (contDiffAt_iteratedFDeriv_of_contDiffOn_infty isOpen_ball (hcont k) (j + 1)
               (hK_sub hz)).2.continuousWithinAt)⟩
     have hu_in_ball : ∀ k (x : K), u k x ∈ Metric.closedBall (0 : W) M₁ := by
       intro k x
       rw [Metric.mem_closedBall, dist_zero_right]
-      exact hM₁ k x.1 (hK_sub x.2)
-    have hu_eqcont : Equicontinuous (fun (g : Set.range u) ↦ (g.1 : K → W)) := by
+      exact hM₁ k x.val (hK_sub x.property)
+    have hu_eqcont : Equicontinuous (fun (g : Set.range u) ↦ (g.val : K → W)) := by
       refine equicontinuous_of_uniform_lipschitz _ (le_max_right B₂ 0) ?_
       rintro ⟨_, k, rfl⟩ x y
-      change dist (iteratedFDeriv ℝ (j + 1) (f k) x.1) (iteratedFDeriv ℝ (j + 1) (f k) y.1) ≤
-        M₂ * dist x.1 y.1
+      change dist (iteratedFDeriv ℝ (j + 1) (f k) x.val) (iteratedFDeriv ℝ (j + 1) (f k) y.val) ≤
+        M₂ * dist x.val y.val
       rw [dist_eq_norm, dist_eq_norm]
-      exact hF_lip k y.1 y.2 x.1 x.2
+      exact hF_lip k y.val y.property x.val x.property
     have hS_comp : IsCompact (closure (Set.range u)) :=
       BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : W) M₁)
         (isCompact_closedBall 0 M₁) (Set.range u)

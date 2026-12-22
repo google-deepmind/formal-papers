@@ -47,9 +47,10 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `isMetricLipschitz_id_of_lipschitzWith`, `isMetricLipschitz_fun_id`, `IsMetricLipschitz.mono`,
   `IsMetricLipschitz.comp`, `IsMetricLipschitz.smul`, `IsMetricLipschitz.lipschitzWith`,
   `IsMetricLipschitz.continuous`, `IsMetricMonotoneFun`, `isMetricMonotoneFun_def`,
-  `isMetricMonotoneFun_iff`, `isMetricMonotoneFun_id_iff`, `IsMetricMonotoneFun.add`,
-  `IsMetricMonotoneFun.smul`, `IsMetricCocoercive`, `isMetricCocoercive_def`,
-  `isMetricCocoercive_iff`, `isMetricCocoercive_id_iff`,
+  `isMetricMonotoneFun_iff`, `isMetricMonotoneFun_iff_isMetricMonotone_ofFun`,
+  `IsMetricOperator.isMetricMonotoneFun_iff`, `isMetricMonotoneFun_id_iff`,
+  `IsMetricMonotoneFun.add`, `IsMetricMonotoneFun.smul`, `IsMetricCocoercive`,
+  `isMetricCocoercive_def`, `isMetricCocoercive_iff`, `isMetricCocoercive_id_iff`,
   `isMetricCocoercive_one_iff_isMetricFirmlyNonexpansive`, `IsMetricCocoercive.mono`,
   `IsMetricCocoercive.isMetricMonotoneFun`,
   `IsMetricCocoercive.isMetricLipschitz_of_isPositive`,
@@ -61,13 +62,23 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `IsMetricAveragedIoc.isMetricNonexpansive`, `IsMetricAveragedIoc.isMetricLipschitz_one`,
   `IsMetricCocoercive.isMetricNonexpansive_of_id_sub`,
   `IsMetricFirmlyNonexpansive.isMetricCocoercive_one`,
-  `isMetricLipschitz_comp_metricInv_of_norm_sub_le`, `isMetricMonotoneFun_comp_metricInv_iff`,
+  `isMetricLipschitz_comp_metricInv_of_norm_sub_le`,
+  `isMetricMonotone_ofFun_comp_metricInv_iff`, `isMetricMonotoneFun_comp_metricInv_iff`,
   `isMetricCocoercive_comp_metricInv_of_isCocoercive`,
   `isMetricFirmlyNonexpansive_precondResolvent`.
 - Witness: `exists_anisotropic_metricInv_cocoercive_sharp`.
+
+## References
+
+* Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
+  Hilbert Spaces*, 2nd ed., Springer, Cham, 2017, doi:10.1007/978-3-319-48311-5.
+* Patrick L. Combettes and Bằng Công Vũ, *Variable metric quasi-Fejér monotonicity*, Nonlinear
+  Analysis (2012), doi:10.1016/j.na.2012.09.008.
+* Walter Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, New York, 1991,
+  ISBN 978-0-07-054236-5.
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace NNReal
 
@@ -104,7 +115,7 @@ theorem IsMetricOperator.pos_upper [Nontrivial H] {M : H →L[ℝ] H} {lMin lMax
 
 /-- The continuous bilinear form $(x, y) \mapsto \langle M x, y \rangle$ associated with
 `M : H →L[ℝ] H`. -/
-noncomputable def metricBilin (M : H →L[ℝ] H) : H →L[ℝ] H →L[ℝ] ℝ := (innerSL ℝ).comp M
+@[expose] noncomputable def metricBilin (M : H →L[ℝ] H) : H →L[ℝ] H →L[ℝ] ℝ := (innerSL ℝ).comp M
 
 /-- Definitional equality for `metricBilin`. -/
 theorem metricBilin_def (M : H →L[ℝ] H) : metricBilin M = (innerSL ℝ).comp M := rfl
@@ -140,7 +151,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 
 /-- The continuous linear automorphism $H \simeq_L H$ induced by a metric operator `M` via the
 Lax–Milgram theorem (`IsCoercive.continuousLinearEquivOfBilin`). -/
-noncomputable def metricEquiv (hM : IsMetricOperator M lMin lMax) : H ≃L[ℝ] H :=
+@[expose] noncomputable def metricEquiv (hM : IsMetricOperator M lMin lMax) : H ≃L[ℝ] H :=
   (isCoercive_metricBilin hM).continuousLinearEquivOfBilin
 
 /-- Definitional unfolding of `metricEquiv`. -/
@@ -164,7 +175,7 @@ theorem metricEquiv_bijective (hM : IsMetricOperator M lMin lMax) : Function.Bij
 
 /-- The continuous linear inverse $M^{-1} : H \to_L H$ of a metric operator `M`, constructed via
 Lax–Milgram (`(metricEquiv hM).symm.toContinuousLinearMap`). -/
-noncomputable def metricInv (hM : IsMetricOperator M lMin lMax) : H →L[ℝ] H :=
+@[expose] noncomputable def metricInv (hM : IsMetricOperator M lMin lMax) : H →L[ℝ] H :=
   (metricEquiv hM).symm.toContinuousLinearMap
 
 /-- Definitional unfolding of `metricInv`. -/
@@ -324,7 +335,7 @@ theorem metricNorm_one_sub_smul_add_smul_sq {P : H →L[ℝ] H} (hP : P.IsPositi
 
 /-- An operator $f : H \to H$ is *$L$-Lipschitz in the $M$-metric* if
 $\|f(x) - f(y)\|_M \le L \|x - y\|_M$ for all $x, y \in H$. -/
-def IsMetricLipschitz (M : H →L[ℝ] H) (L : ℝ) (f : H → H) : Prop :=
+@[expose] def IsMetricLipschitz (M : H →L[ℝ] H) (L : ℝ) (f : H → H) : Prop :=
   ∀ x y : H, metricNorm M (f x - f y) ≤ L * metricNorm M (x - y)
 
 /-- Definitional unfolding of `IsMetricLipschitz`. -/
@@ -408,7 +419,7 @@ theorem IsMetricLipschitz.continuous {M : H →L[ℝ] H} {lMin lMax L : ℝ} {f 
 
 /-- A map $f : H \to H$ is *monotone in the $M$-metric* (`IsMetricMonotoneFun M f`) if
 $0 \le \langle f(x) - f(y), M(x - y) \rangle$ for all $x, y \in H$. -/
-def IsMetricMonotoneFun (M : H →L[ℝ] H) (f : H → H) : Prop :=
+@[expose] def IsMetricMonotoneFun (M : H →L[ℝ] H) (f : H → H) : Prop :=
   ∀ x y : H, 0 ≤ ⟪f x - f y, M (x - y)⟫_ℝ
 
 /-- Definitional unfolding of `IsMetricMonotoneFun`. -/
@@ -420,10 +431,27 @@ theorem isMetricMonotoneFun_def (M : H →L[ℝ] H) (f : H → H) :
 theorem isMetricMonotoneFun_iff {M : H →L[ℝ] H} {f : H → H} :
     IsMetricMonotoneFun M f ↔ ∀ x y : H, 0 ≤ ⟪f x - f y, M (x - y)⟫_ℝ := Iff.rfl
 
+/-- For a symmetric bounded linear operator $M$, `IsMetricMonotoneFun M f` is the single-valued
+specialization of `IsMetricMonotone M (ofFun f)`. -/
+theorem isMetricMonotoneFun_iff_isMetricMonotone_ofFun {M : H →L[ℝ] H}
+    (hM : M.toLinearMap.IsSymmetric) {f : H → H} :
+    IsMetricMonotoneFun M f ↔ IsMetricMonotone M (ofFun f) := by
+  rw [isMetricMonotoneFun_iff, isMetricMonotone_ofFun_iff]
+  refine forall₂_congr fun x y ↦ ?_
+  rw [show ⟪f x - f y, M (x - y)⟫_ℝ = ⟪x - y, M (f x - f y)⟫_ℝ by
+    rw [real_inner_comm]; exact hM _ _]
+
+/-- For a metric operator $M$, `IsMetricMonotoneFun M f` coincides with
+`IsMetricMonotone M (ofFun f)`. -/
+theorem IsMetricOperator.isMetricMonotoneFun_iff {M : H →L[ℝ] H} {lMin lMax : ℝ}
+    (hM : IsMetricOperator M lMin lMax) {f : H → H} :
+    IsMetricMonotoneFun M f ↔ IsMetricMonotone M (ofFun f) :=
+  isMetricMonotoneFun_iff_isMetricMonotone_ofFun hM.isSymmetric
+
 /-- Under `M = id`, `IsMetricMonotoneFun` coincides with `IsMonotoneOperator`. -/
 theorem isMetricMonotoneFun_id_iff {f : H → H} :
-    IsMetricMonotoneFun (ContinuousLinearMap.id ℝ H) f ↔ IsMonotoneOperator f := by
-  simp [isMetricMonotoneFun_iff, isMonotoneOperator_iff]
+    IsMetricMonotoneFun (ContinuousLinearMap.id ℝ H) f ↔ IsMonotoneOperator f :=
+  (isMetricMonotoneFun_iff_isMetricMonotone_ofFun fun _ _ ↦ rfl).trans isMetricMonotone_ofFun_id_iff
 
 /-- Pointwise addition preserves `IsMetricMonotoneFun`. -/
 theorem IsMetricMonotoneFun.add {M : H →L[ℝ] H} {f g : H → H}
@@ -441,7 +469,7 @@ theorem IsMetricMonotoneFun.smul {M : H →L[ℝ] H} {c : ℝ} {f : H → H}
 
 /-- A map $f : H \to H$ is *$\beta$-cocoercive in the $M$-metric* if
 $\beta \|f(x) - f(y)\|_M^2 \le \langle f(x) - f(y), M(x - y) \rangle$ for all $x, y \in H$. -/
-def IsMetricCocoercive (M : H →L[ℝ] H) (β : ℝ) (f : H → H) : Prop :=
+@[expose] def IsMetricCocoercive (M : H →L[ℝ] H) (β : ℝ) (f : H → H) : Prop :=
   ∀ x y : H, β * metricNorm M (f x - f y) ^ 2 ≤ ⟪f x - f y, M (x - y)⟫_ℝ
 
 /-- Definitional unfolding of `IsMetricCocoercive`. -/
@@ -514,7 +542,7 @@ theorem isMetricCocoercive_zero_fun (M : H →L[ℝ] H) (β : ℝ) :
 /-- Given $\theta \in \mathbb{R}$, a map $T : H \to H$ is *$\theta$-averaged on $(0, 1]$ in the
 $P$-metric* if $\theta \in (0, 1]$ and $T(x) = (1 - \theta) x + \theta R(x)$ for some
 $P$-nonexpansive map $R$. -/
-def IsMetricAveragedIoc (P : H →L[ℝ] H) (θ : ℝ) (T : H → H) : Prop :=
+@[expose] def IsMetricAveragedIoc (P : H →L[ℝ] H) (θ : ℝ) (T : H → H) : Prop :=
   θ ∈ Set.Ioc 0 1 ∧ ∃ R : H → H, IsMetricNonexpansive P R ∧ ∀ x : H, T x = (1 - θ) • x + θ • R x
 
 /-- Definitional unfolding of `IsMetricAveragedIoc`. -/
@@ -693,14 +721,21 @@ theorem isMetricLipschitz_comp_metricInv_of_norm_sub_le (hM : IsMetricOperator M
   rw [hdiff]
   rwa [abs_of_nonneg (metricNorm_nonneg M _), abs_of_nonneg hnn] at habs
 
+/-- Transfer of monotonicity in `IsMetricMonotone`: $M^{-1} \circ G$ is $M$-monotone iff $G$ is
+monotone in the Euclidean inner product. -/
+theorem isMetricMonotone_ofFun_comp_metricInv_iff (hM : IsMetricOperator M lMin lMax)
+    {G : H → H} :
+    IsMetricMonotone M (ofFun fun x ↦ metricInv hM (G x)) ↔ IsMonotoneOperator G := by
+  simp only [isMetricMonotone_ofFun_iff, isMonotoneOperator_iff]
+  refine forall₂_congr fun x y ↦ ?_
+  rw [← map_sub, apply_metricInv, real_inner_comm]
+
 /-- Transfer of monotonicity: $M^{-1} \circ G$ is $M$-monotone iff $G$ is monotone in the
 Euclidean inner product. -/
 theorem isMetricMonotoneFun_comp_metricInv_iff (hM : IsMetricOperator M lMin lMax)
     {G : H → H} :
-    IsMetricMonotoneFun M (fun x ↦ metricInv hM (G x)) ↔ IsMonotoneOperator G := by
-  simp only [isMetricMonotoneFun_iff, isMonotoneOperator_iff]
-  refine forall₂_congr fun x y ↦ ?_
-  rw [← map_sub, ← hM.inner_symm, apply_metricInv]
+    IsMetricMonotoneFun M (fun x ↦ metricInv hM (G x)) ↔ IsMonotoneOperator G :=
+  hM.isMetricMonotoneFun_iff.trans (isMetricMonotone_ofFun_comp_metricInv_iff hM)
 
 /-- **Cocoercivity transfer under $M^{-1}$**: if $G : H \to H$ is $\beta$-cocoercive ($\beta \ge 0$)
 in the Euclidean inner product, then $M^{-1} \circ G$ is $(\beta \cdot l_{\min})$-cocoercive in

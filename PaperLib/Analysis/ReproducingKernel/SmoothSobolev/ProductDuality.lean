@@ -20,6 +20,11 @@ Fréchet--Riesz duality pairings, and uniform supremum-norm bounds on compact do
    pointwise Cauchy--Schwarz kernel bounds `RKHS.abs_apply_le_sqrt_kernel` and uniform supremum
    bounds `RKHS.exists_sup_bound_of_isCompact` and `RKHS.exists_productRKHS_sup_bound_of_isCompact`
    over compact subsets and compact spaces.
+
+## References
+
+* Andrew Bennett, Nathan Kallus, *The Variational Method of Moments*, arXiv:2012.09422 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

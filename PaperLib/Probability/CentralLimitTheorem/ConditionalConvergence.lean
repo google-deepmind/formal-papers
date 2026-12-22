@@ -54,6 +54,11 @@ non-vacuity and sharpness witnesses.
 * `ProbabilityTheory.gaussianKernel`, `ProbabilityTheory.gaussianMixture`, and witnesses
   (`exists_almostSureCondConverges_witness`, `exists_not_almostSureCondConverges_mono_filtration`,
   `exists_not_tendstoInDistribution_of_ae_sub_ne_zero`).
+
+## References
+
+* Nina Gantert, Fabian Michel, Guilherme Reis, *Interacting Edge-Reinforced Random Walks*,
+  arXiv:2311.08796 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -758,10 +763,10 @@ theorem AlmostSureCondConverges.mono_filtration {Ω : Type*} {mΩ : MeasurableSp
     rw [heq]
     have h1 := ((Measure.measurable_lintegral
       (ENNReal.measurable_ofReal.comp f.continuous.measurable)).comp
-      (measurable_subtype_coe.comp hκ)).ennreal_toReal
+      (measurable_subtypeVal.comp hκ)).ennreal_toReal
     have h2 := ((Measure.measurable_lintegral
       (ENNReal.measurable_ofReal.comp f.continuous.measurable.neg)).comp
-      (measurable_subtype_coe.comp hκ)).ennreal_toReal
+      (measurable_subtypeVal.comp hκ)).ennreal_toReal
     exact (h1.sub h2).stronglyMeasurable
   have hg_bd (ω : Ω) : ‖g ω‖ ≤ ‖f‖ := (norm_integral_le_integral_norm _).trans <|
     (integral_mono (f.integrable _).norm (integrable_const _) f.norm_coe_le_norm).trans_eq
@@ -837,7 +842,7 @@ theorem integral_condMixture_boundedContinuous [TopologicalSpace E] [OpensMeasur
   have _ : IsProbabilityMeasure (condMixture P κ) := isProbabilityMeasure_condMixture P hκ
   have hf_int : Integrable f (condMixture P κ) := f.integrable (condMixture P κ)
   rw [condMixture_eq_bind P κ hκ] at hf_int ⊢
-  exact Measure.integral_bind (measurable_subtype_coe.comp_aemeasurable hκ) hf_int
+  exact Measure.integral_bind (measurable_subtypeVal.comp_aemeasurable hκ) hf_int
 
 /-- Characteristic function of a conditional mixture on a real Hilbert space. -/
 theorem charFun_condMixture [NormedAddCommGroup E] [InnerProductSpace ℝ E] [BorelSpace E]
@@ -1020,7 +1025,7 @@ theorem exists_almostSureCondConverges_witness :
     have hpos (a x : ℝ) (ha : a = -1 ∨ a = 1)
         (hka : ∀ ω : ℕ → ℝ, ω 0 = a → (κ ω : Measure ℝ) {x} = 1 / 2) : x = c := by
       have hκm : AEMeasurable (fun ω ↦ (κ ω : Measure ℝ)) P :=
-        (measurable_subtype_coe.comp hκ).aemeasurable
+        (measurable_subtypeVal.comp hκ).aemeasurable
       have hle : (1 / 2 : ℝ≥0∞) * (1 / 2) ≤ (condMixture P κ) {x} := by
         rw [condMixture_eq_bind P κ hκ.aemeasurable,
           Measure.bind_apply (measurableSet_singleton x) hκm]
@@ -1165,7 +1170,7 @@ theorem exists_not_tendstoInDistribution_of_ae_sub_ne_zero :
       tendsto_const_nhds.congr fun n ↦ (hx n).symm
   have hmix : condMixture P κ = Measure.dirac (0 : ℝ) := by
     have hκm : AEMeasurable (fun ω ↦ (κ ω : Measure ℝ)) P :=
-      (measurable_subtype_coe.comp hκ).aemeasurable
+      (measurable_subtypeVal.comp hκ).aemeasurable
     rw [condMixture_eq_bind P κ hκ.aemeasurable]
     ext s hs; rw [Measure.bind_apply hs hκm]; simp [κ]
   refine ⟨P, inferInstance, ℱ, hℱ, X, Y, κ, hκ, hasc, ?_, ?_⟩
@@ -1182,7 +1187,7 @@ theorem exists_not_tendstoInDistribution_of_ae_sub_ne_zero :
       rw [Measure.map_id, hmix, integral_dirac]; exact @ramp_eq_one_of_le 0 0 0 (by norm_num)
     have h01 : (0 : ℝ) = 1 :=
       tendsto_nhds_unique (tendsto_const_nhds.congr fun n ↦ (hlhs n).symm)
-        (by simpa only [ProbabilityMeasure.coe_mk, hrhs] using h2)
+        (by simpa only [Measure.coe_toProbabilityMeasure, hrhs] using h2)
     norm_num at h01
 
 end GaussianMixtureAndWitnesses

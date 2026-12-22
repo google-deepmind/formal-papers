@@ -8,14 +8,15 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
-import PaperLib.Optimization.Convex.PolyhedralErrorBound
 import PaperLib.Optimization.VariationalAnalysis.TangentConeCalculus
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.Polyhedron.TangentCone
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
 
 /-!
@@ -39,11 +40,11 @@ polyhedral normal-cone stability and reduction theorems on real inner product sp
    has nonempty conjugate subdifferential on the effective domain of its conjugate, and linear
    precomposition satisfies exact infimal Fenchel conjugation
    `(h ∘ K)⋆(z) = ⨅ y ∈ {y | K† y = z}, h⋆(y)` with attainment.
-4. **Dontchev--Rockafellar polyhedral normal-cone geometry**: exact tangent-cone and active-cone
-   normal-cone formulas for half-space polyhedra, the critical cone `polyhedralCriticalCone`,
-   local inclusion stability of polyhedral normal cones and polyhedral subdifferentials, the
-   Dontchev--Rockafellar reduction lemma `w̄ + v ∈ N_P(p̄ + u) ↔ v ∈ N_K(u)` near `(p̄, w̄)`, and
-   its orthogonality consequence for perturbations of subgradients of polyhedral conjugates.
+4. **Dontchev--Rockafellar polyhedral normal-cone geometry**: active-cone normal-cone formula for
+   half-space polyhedra, the critical cone `polyhedralCriticalCone`, local inclusion stability of
+   polyhedral normal cones and polyhedral subdifferentials, the Dontchev--Rockafellar reduction
+   lemma `w̄ + v ∈ N_P(p̄ + u) ↔ v ∈ N_K(u)` near `(p̄, w̄)`, and its orthogonality consequence for
+   perturbations of subgradients of polyhedral conjugates.
 5. **Non-degenerate and sharpness witnesses**: the absolute value `x ↦ |x|` on `ℝ` is polyhedral
    convex, whereas the quadratic `x ↦ x^2` is not.
 
@@ -63,7 +64,6 @@ polyhedral normal-cone stability and reduction theorems on real inner product sp
   `VariationalAnalysis.fenchelConjugate_comp_linear_eq_sInf`.
 - `VariationalAnalysis.polyhedralCriticalCone`, `VariationalAnalysis.polyhedralCriticalCone_def`,
   `VariationalAnalysis.mem_polyhedralCriticalCone_iff`,
-  `VariationalAnalysis.posTangentConeAt_halfspaceInter`,
   `VariationalAnalysis.normalCone_halfspaceInter_eq_hull`,
   `VariationalAnalysis.exists_normalCone_subset_of_isConvexPolyhedron`,
   `VariationalAnalysis.IsPolyhedralConvexFun.exists_subdifferential_subset`,
@@ -71,6 +71,12 @@ polyhedral normal-cone stability and reduction theorems on real inner product sp
   `VariationalAnalysis.IsPolyhedralConvexFun.exists_subdiff_orthogonal_near`.
 - `VariationalAnalysis.isPolyhedralConvexFun_abs`,
   `VariationalAnalysis.not_isPolyhedralConvexFun_sq`.
+
+## References
+
+* Tran T. A. Nghia, Nghia V. Vo, Khoa V. H. Vu, *Nonsmooth Newton methods with effective
+  subspaces for polyhedral regularization*, arXiv:2511.16514 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -101,6 +107,100 @@ private lemma lowerSemicontinuous_of_isClosed_real_epigraph {E : Type*} [Topolog
       ext x; simp
     rw [hpre]; exact hclosed.preimage (continuous_id.prodMk continuous_const)
 
+private lemma isConvexPolyhedron_iff_exists_inner_le {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {P : Set H} :
+    TauCeti.IsConvexPolyhedron P ↔
+      ∃ (m : ℕ) (a : Fin m → H) (b : Fin m → ℝ), P = {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} := by
+  rw [TauCeti.isConvexPolyhedron_iff]
+  constructor
+  · rintro ⟨m, g, rfl⟩
+    refine ⟨m, fun i ↦ (InnerProductSpace.toDual ℝ H).symm (g i).contLinear, fun i ↦ -(g i 0), ?_⟩
+    ext x
+    simp only [Set.mem_ofPred_eq]
+    refine forall_congr' fun i ↦ ?_
+    have hlin : g i x = (g i).contLinear x + g i 0 := by
+      have h := (g i).map_vadd 0 x
+      simp only [vadd_eq_add, add_zero] at h
+      exact h
+    have hinner : ⟪(InnerProductSpace.toDual ℝ H).symm (g i).contLinear, x⟫_ℝ =
+        (g i).contLinear x := by
+      simp
+    rw [hlin, hinner]
+    exact ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+  · rintro ⟨m, a, b, rfl⟩
+    refine ⟨m, fun i ↦ (innerSL ℝ (a i)).toContinuousAffineMap -
+        ContinuousAffineMap.const ℝ H (b i), ?_⟩
+    ext x
+    simp
+
+private lemma mem_active_cone_of_forall_inner_le_zero {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {ι : Type*} [Fintype ι] (a : ι → H) (b : ι → ℝ) {p v : H}
+    (hp : ∀ i, ⟪a i, p⟫_ℝ ≤ b i)
+    (hv : ∀ q : H, (∀ i, ⟪a i, q⟫_ℝ ≤ b i) → ⟪v, q - p⟫_ℝ ≤ 0) :
+    ∃ c : ι → ℝ, (∀ i, 0 ≤ c i) ∧ (∀ i, ⟪a i, p⟫_ℝ < b i → c i = 0) ∧
+      v = ∑ i : ι, c i • a i := by
+  classical
+  let I : Finset ι := Finset.univ.filter fun i ↦ ⟪a i, p⟫_ℝ = b i
+  have htan : ∀ d : H, (∀ i : I, ⟪a i.val, d⟫_ℝ ≤ 0) → ⟪v, d⟫_ℝ ≤ 0 := by
+    intro d hd
+    let f : ι → Module.Dual ℝ H := fun i ↦ -(innerSL ℝ (a i)).toLinearMap
+    let c₀ : ι → ℝ := fun i ↦ -b i
+    have hp_mem : p ∈ TauCeti.polyhedron f c₀ :=
+      TauCeti.mem_polyhedron.mpr fun i ↦ by simp [f, c₀, hp i]
+    have hevt := TauCeti.eventually_mem_polyhedron_iff
+      (fun i ↦ (innerSL ℝ (a i)).continuous.neg) hp_mem
+    have htend : Tendsto (fun t : ℝ ↦ p + t • d) (𝓝[>] (0 : ℝ)) (𝓝 p) := by
+      have h0 : Tendsto (fun t : ℝ ↦ p + t • d) (𝓝 (0 : ℝ)) (𝓝 (p + (0 : ℝ) • d)) :=
+        (continuous_const.add (continuous_id.smul continuous_const)).continuousAt
+      rw [zero_smul, add_zero] at h0
+      exact h0.mono_left nhdsWithin_le_nhds
+    have hboth : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ), 0 < t ∧
+        (p + t • d ∈ TauCeti.polyhedron f c₀ ↔
+          ∀ i ∈ TauCeti.activeSet f c₀ p, 0 ≤ f i ((p + t • d) - p)) :=
+      Filter.Eventually.and self_mem_nhdsWithin (htend.eventually hevt)
+    obtain ⟨t, ht_pos, ht_iff⟩ := hboth.exists
+    have hpt_mem : ∀ i, ⟪a i, p + t • d⟫_ℝ ≤ b i := by
+      have hmem : p + t • d ∈ TauCeti.polyhedron f c₀ := ht_iff.mpr fun i hi ↦ by
+        have hiI : i ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          simpa [TauCeti.mem_activeSet, f, c₀] using hi⟩
+        have hle := hd ⟨i, hiI⟩
+        simpa [f, add_sub_cancel_left, inner_smul_right] using
+          mul_nonpos_of_nonneg_of_nonpos ht_pos.le hle
+      intro i
+      simpa [f, c₀] using TauCeti.mem_polyhedron.mp hmem i
+    have hv_le := hv (p + t • d) hpt_mem
+    rw [add_sub_cancel_left, inner_smul_right] at hv_le
+    exact nonpos_of_mul_nonpos_right hv_le ht_pos
+  obtain ⟨μ, hμ0, ⟨_, hsum⟩⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun i : I ↦ (innerSL ℝ (a i.val)).toLinearMap)
+      (Empty.elim : Empty → Module.Dual ℝ H)
+      (innerSL ℝ v).toLinearMap).mp (fun d hd _ ↦ htan d hd)
+  refine ⟨fun i ↦ if hi : i ∈ I then μ ⟨i, hi⟩ else 0, ?_, ?_, ?_⟩
+  · intro i
+    dsimp only
+    split_ifs with hi
+    · exact hμ0 ⟨i, hi⟩
+    · exact le_rfl
+  · intro i hlt
+    have hnot : i ∉ I := by simp [I, hlt.ne]
+    simp [hnot]
+  · apply ext_inner_right ℝ
+    intro w
+    have hw := congrArg (fun φ : Module.Dual ℝ H ↦ φ w) hsum.symm
+    simp only [Fintype.sum_empty, add_zero, LinearMap.sum_apply, LinearMap.smul_apply,
+      ContinuousLinearMap.coe_coe, innerSL_apply_apply, smul_eq_mul] at hw
+    rw [hw, sum_inner]
+    trans ∑ i ∈ I, (if hi : i ∈ I then μ ⟨i, hi⟩ else 0) * ⟪a i, w⟫_ℝ
+    · rw [← Finset.sum_attach I (fun i ↦ (if hi : i ∈ I then μ ⟨i, hi⟩ else 0) * ⟪a i, w⟫_ℝ)]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp [i.property]
+    · rw [Finset.sum_subset (Finset.subset_univ I)]
+      · refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [real_inner_smul_left]
+      · intro i _ hi
+        simp [hi]
+
 private lemma exists_inner_epigraph_presentation {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {g : H → EReal}
     (hpoly : TauCeti.IsConvexPolyhedron {p : H × ℝ | g p.1 ≤ (p.2 : EReal)}) :
@@ -110,7 +210,7 @@ private lemma exists_inner_epigraph_presentation {H : Type*} [NormedAddCommGroup
   let e : WithLp 2 (H × ℝ) ≃L[ℝ] H × ℝ := WithLp.prodContinuousLinearEquiv 2 ℝ H ℝ
   have hpoly₂ : TauCeti.IsConvexPolyhedron (e ⁻¹' {p : H × ℝ | g p.1 ≤ (p.2 : EReal)}) :=
     hpoly.preimage e.toContinuousLinearMap.toContinuousAffineMap
-  obtain ⟨m, a, b, hEq⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hpoly₂
+  obtain ⟨m, a, b, hEq⟩ := isConvexPolyhedron_iff_exists_inner_le.mp hpoly₂
   refine ⟨m, fun i ↦ (WithLp.ofLp (a i)).1, fun i ↦ (WithLp.ofLp (a i)).2, b, ?_⟩
   ext ⟨x, t⟩
   have hmem : (x, t) ∈ {p : H × ℝ | g p.1 ≤ (p.2 : EReal)} ↔
@@ -165,7 +265,7 @@ private lemma isConvexPolyhedron_pointedCone_hull_finset {H : Type*} [NormedAddC
   let C : PointedCone ℝ H := PointedCone.hull ℝ (G : Set H)
   obtain ⟨F, hF⟩ := (Submodule.fg_span G.finite_toSet : C.FG).cone_dualFG
   have hcarrier : (C : Set H) =
-      {x : H | ∀ f : F, (-f.1).toContinuousLinearMap.toContinuousAffineMap x ≤ 0} := by
+      {x : H | ∀ f : F, (-f.val).toContinuousLinearMap.toContinuousAffineMap x ≤ 0} := by
     ext x
     change x ∈ Submodule.span (Nonneg ℝ) (G : Set H) ↔ _
     rw [← hF, PointedCone.mem_dual]
@@ -174,7 +274,7 @@ private lemma isConvexPolyhedron_pointedCone_hull_finset {H : Type*} [NormedAddC
       LinearMap.neg_apply, Left.neg_nonpos_iff]
   rw [hcarrier]
   exact TauCeti.isConvexPolyhedron_setOf_forall
-    (fun f : F ↦ (-f.1).toContinuousLinearMap.toContinuousAffineMap)
+    (fun f : F ↦ (-f.val).toContinuousLinearMap.toContinuousAffineMap)
 
 private lemma exists_radius_strict_of_fin {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] {m : ℕ} (a : Fin m → H) (b : Fin m → ℝ) (pBar : H) :
@@ -406,10 +506,10 @@ theorem IsPolyhedralConvexFun.exists_max_affine_rep {g : H → EReal}
   let e₁ : Fin I₁.card ≃ I₁ := I₁.equivFin.symm
   let e₂ : Fin I₂.card ≃ I₂ := I₂.equivFin.symm
   have hm₁ : 0 < I₁.card := Finset.card_pos.mpr hI₁_ne
-  let a : Fin I₁.card → H := fun k ↦ (-α (e₁ k).1)⁻¹ • u (e₁ k).1
-  let b : Fin I₁.card → ℝ := fun k ↦ -((-α (e₁ k).1)⁻¹ * β (e₁ k).1)
-  let c : Fin I₂.card → H := fun k ↦ u (e₂ k).1
-  let d : Fin I₂.card → ℝ := fun k ↦ β (e₂ k).1
+  let a : Fin I₁.card → H := fun k ↦ (-α (e₁ k).val)⁻¹ • u (e₁ k).val
+  let b : Fin I₁.card → ℝ := fun k ↦ -((-α (e₁ k).val)⁻¹ * β (e₁ k).val)
+  let c : Fin I₂.card → H := fun k ↦ u (e₂ k).val
+  let d : Fin I₂.card → ℝ := fun k ↦ β (e₂ k).val
   have hdom_iff (x : H) (t : ℝ) :
       g x ≤ (t : EReal) ↔
         (∀ j : Fin I₂.card, ⟪c j, x⟫_ℝ ≤ d j) ∧
@@ -419,13 +519,13 @@ theorem IsPolyhedralConvexFun.exists_max_affine_rep {g : H → EReal}
     constructor
     · intro hall
       refine ⟨fun j ↦ ?_, fun k ↦ ?_⟩
-      · have h0 : α (e₂ j).1 = 0 := (Finset.mem_filter.mp (e₂ j).2).2
-        have h := hall (e₂ j).1; simp only [c, d, h0, zero_mul, add_zero] at h ⊢; exact h
-      · have hpos : 0 < -α (e₁ k).1 := neg_pos.mpr (Finset.mem_filter.mp (e₁ k).2).2
-        have h := hall (e₁ k).1
+      · have h0 : α (e₂ j).val = 0 := (Finset.mem_filter.mp (e₂ j).property).2
+        have h := hall (e₂ j).val; simp only [c, d, h0, zero_mul, add_zero] at h ⊢; exact h
+      · have hpos : 0 < -α (e₁ k).val := neg_pos.mpr (Finset.mem_filter.mp (e₁ k).property).2
+        have h := hall (e₁ k).val
         simp only [a, b, real_inner_smul_left]
-        have h2 := mul_le_mul_of_nonneg_left (show ⟪u (e₁ k).1, x⟫_ℝ - β (e₁ k).1 ≤
-          (-α (e₁ k).1) * t by linarith) (inv_nonneg.mpr hpos.le)
+        have h2 := mul_le_mul_of_nonneg_left (show ⟪u (e₁ k).val, x⟫_ℝ - β (e₁ k).val ≤
+          (-α (e₁ k).val) * t by linarith) (inv_nonneg.mpr hpos.le)
         rw [← mul_assoc, inv_mul_cancel₀ hpos.ne', one_mul] at h2; linarith
     · rintro ⟨h2, h1⟩ i
       rcases (hα_le i).lt_or_eq with hlt | heq
@@ -575,7 +675,7 @@ theorem exists_isMinOn_inner_of_isConvexPolyhedron {H : Type*} [NormedAddCommGro
     have hopt := hw'.symm
     simp only [Fintype.sum_option, g', Option.elim_none, Option.elim_some] at hopt
     set lam₀ : ℝ := (w' none : ℝ)
-    have hlam₀ : 0 ≤ lam₀ := (w' none).2
+    have hlam₀ : 0 ≤ lam₀ := (w' none).val_nonneg
     have hfst : (0 : H) = lam₀ • c + ∑ i : Fin m, (w' (some i) : ℝ) • a i := by
       have := congrArg Prod.fst hopt
       simpa [lam₀, Prod.fst_sum, Nonneg.coe_smul] using this
@@ -592,7 +692,7 @@ theorem exists_isMinOn_inner_of_isConvexPolyhedron {H : Type*} [NormedAddCommGro
         exact h
       have hle : ∑ i : Fin m, (w' (some i) : ℝ) * ⟪a i, x₁⟫_ℝ ≤
           ∑ i : Fin m, (w' (some i) : ℝ) * b i :=
-        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hx₁ i) (w' (some i)).2
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hx₁ i) (w' (some i)).val_nonneg
       rw [← hlam0, zero_mul, zero_add] at hsnd; linarith
     · obtain ⟨x₁, hx₁, hx₁_lt⟩ := hα_lt (1 / (2 * lam₀)) (by positivity)
       have h0 : (0 : ℝ) = lam₀ * ⟪c, x₁⟫_ℝ + ∑ i : Fin m, (w' (some i) : ℝ) * ⟪a i, x₁⟫_ℝ := by
@@ -601,7 +701,7 @@ theorem exists_isMinOn_inner_of_isConvexPolyhedron {H : Type*} [NormedAddCommGro
         exact h
       have hle : ∑ i : Fin m, (w' (some i) : ℝ) * ⟪a i, x₁⟫_ℝ ≤
           ∑ i : Fin m, (w' (some i) : ℝ) * b i :=
-        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hx₁ i) (w' (some i)).2
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hx₁ i) (w' (some i)).val_nonneg
       have hmul : lam₀ * ⟪c, x₁⟫_ℝ < lam₀ * α + 1 / 2 := by
         have h1 := mul_lt_mul_of_pos_left hx₁_lt hlampos
         have h2 : lam₀ * (α + 1 / (2 * lam₀)) = lam₀ * α + 1 / 2 := by field_simp [hlampos.ne']
@@ -620,7 +720,7 @@ theorem IsPolyhedralConvexFun.nonempty_subdifferential_fenchelConjugate {H : Typ
   let e : WithLp 2 (H × ℝ) ≃L[ℝ] H × ℝ := WithLp.prodContinuousLinearEquiv 2 ℝ H ℝ
   have hpoly₂ : TauCeti.IsConvexPolyhedron (e ⁻¹' {p : H × ℝ | g p.1 ≤ (p.2 : EReal)}) :=
     hg.isConvexPolyhedron_epigraph.preimage e.toContinuousLinearMap.toContinuousAffineMap
-  obtain ⟨m, a, b, hEq⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hpoly₂
+  obtain ⟨m, a, b, hEq⟩ := isConvexPolyhedron_iff_exists_inner_le.mp hpoly₂
   set P : Set (WithLp 2 (H × ℝ)) := {p | ∀ i, ⟪a i, p⟫_ℝ ≤ b i}
   have hP_eq : P = e ⁻¹' {p : H × ℝ | g p.1 ≤ (p.2 : EReal)} := hEq.symm
   obtain ⟨x₁, hx₁⟩ := hg.isProper.exists_ne_top
@@ -723,7 +823,7 @@ theorem exists_adjoint_eq_fenchelConjugate_comp_linear {H₁ H₂ : Type*}
       (h (K (WithLp.ofLp p).1)).toReal at hsg
     linarith
   obtain ⟨c, hc0, hc_inact, hv_sum⟩ :=
-    TauCeti.mem_active_cone_of_forall_inner_le_zero a β hpBar hvBar
+    mem_active_cone_of_forall_inner_le_zero a β hpBar hvBar
   let y : H₂ := ∑ i : Fin m, c i • u i
   have hKy : K.adjoint y = z := by
     have hfst := congrArg (fun p : WithLp 2 (H₁ × ℝ) ↦ (WithLp.ofLp p).1) hv_sum
@@ -815,43 +915,6 @@ theorem mem_polyhedralCriticalCone_iff {P : Set H} {p w d : H} :
     d ∈ polyhedralCriticalCone P p w ↔ d ∈ posTangentConeAt P p ∧ ⟪w, d⟫_ℝ = 0 := by
   rfl
 
-/-- For a half-space polyhedron `P = {x | ∀ i : Fin m, ⟪a i, x⟫_ℝ ≤ b i}` and `p ∈ P`, the
-positive tangent cone at `p` equals the active linearized cone
-`{d | ∀ i, ⟪a i, p⟫_ℝ = b i → ⟪a i, d⟫_ℝ ≤ 0}`. -/
-theorem posTangentConeAt_halfspaceInter {m : ℕ} (a : Fin m → H) (b : Fin m → ℝ) {p : H}
-    (hp : p ∈ {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i}) :
-    posTangentConeAt {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} p =
-      {d : H | ∀ i, ⟪a i, p⟫_ℝ = b i → ⟪a i, d⟫_ℝ ≤ 0} := by
-  classical
-  set P : Set H := {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i}
-  ext d; simp only [Set.mem_ofPred_eq]
-  constructor
-  · intro hd i hi
-    obtain ⟨h, w, hhpos, -, hw, hmem⟩ := mem_posTangentConeAt_iff_exists_seq_pos.mp hd
-    have hlim : Tendsto (fun n ↦ ⟪a i, w n⟫_ℝ) atTop (𝓝 ⟪a i, d⟫_ℝ) :=
-      ((continuous_const.inner continuous_id).tendsto d).comp hw
-    refine isClosed_Iic.mem_of_tendsto hlim (Eventually.of_forall fun n ↦ ?_)
-    have hn := hmem n i
-    rw [inner_add_right, inner_smul_right, hi] at hn
-    exact nonpos_of_mul_nonpos_right (by linarith) (hhpos n)
-  · intro hd
-    obtain ⟨r, hr_pos, hr⟩ := exists_radius_strict_of_fin a b p
-    set ε : ℝ := r / (2 * (1 + ‖d‖))
-    have hε_pos : 0 < ε := div_pos hr_pos (by positivity)
-    refine mem_tangentConeAt_of_add_smul_mem (l := 𝓝[>] (0 : ℝ≥0)) (c := id)
-      (tendsto_id'.mpr (nhdsGT_le_nhdsNE 0)) ?_
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ≥0) < ⟨ε, hε_pos.le⟩ from hε_pos)] with t ht i
-    have ht_lt : (t : ℝ) < ε := ht.2
-    change ⟪a i, p + (t : ℝ) • d⟫_ℝ ≤ b i
-    rcases (hp i).eq_or_lt with heq | hlt
-    · rw [inner_add_right, inner_smul_right, heq]
-      linarith [mul_nonpos_of_nonneg_of_nonpos t.coe_nonneg (hd i heq)]
-    · have hnorm : ‖(t : ℝ) • d‖ < r := by
-        rw [norm_smul, Real.norm_of_nonneg t.coe_nonneg]
-        have h1 : (t : ℝ) * (2 * (1 + ‖d‖)) < r := (lt_div_iff₀ (by positivity)).mp ht_lt
-        nlinarith [t.coe_nonneg, norm_nonneg d]
-      exact (hr ((t : ℝ) • d) hnorm i hlt).le
-
 /-- In a finite-dimensional real inner product space, the normal cone to a half-space polyhedron
 `P = {x | ∀ i : Fin m, ⟪a i, x⟫_ℝ ≤ b i}` at `p ∈ P` equals the conic hull of the active
 constraint normals `{a i | ⟪a i, p⟫_ℝ = b i}`. -/
@@ -867,7 +930,7 @@ theorem normalCone_halfspaceInter_eq_hull [FiniteDimensional ℝ H] {m : ℕ} (a
   constructor
   · intro hv
     obtain ⟨c, hc0, hc_inact, rfl⟩ :=
-      TauCeti.mem_active_cone_of_forall_inner_le_zero a b hp hv.2
+      mem_active_cone_of_forall_inner_le_zero a b hp hv.2
     refine (PointedCone.hull ℝ A).sum_mem fun i _ ↦ ?_
     rcases (hp i).eq_or_lt with heq | hlt
     · exact PointedCone.smul_mem _ (hc0 i) (PointedCone.subset_hull ⟨i, heq, rfl⟩)
@@ -892,7 +955,7 @@ theorem exists_normalCone_subset_of_isConvexPolyhedron [FiniteDimensional ℝ H]
     ∃ r > 0, ∀ p ∈ P, ‖p - pBar‖ < r →
       Optimization.normalCone P p ⊆ Optimization.normalCone P pBar := by
   classical
-  obtain ⟨m, a, b, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hP
+  obtain ⟨m, a, b, rfl⟩ := isConvexPolyhedron_iff_exists_inner_le.mp hP
   obtain ⟨r, hr_pos, hr⟩ := exists_radius_strict_of_fin a b pBar
   refine ⟨r, hr_pos, fun p hp hdist ↦ ?_⟩
   rw [normalCone_halfspaceInter_eq_hull a b hp, normalCone_halfspaceInter_eq_hull a b hpBar]
@@ -971,7 +1034,7 @@ theorem exists_reduction_lemma_isConvexPolyhedron [FiniteDimensional ℝ H] {P :
         (wBar + v ∈ Optimization.normalCone P (pBar + u) ↔
           v ∈ Optimization.normalCone (polyhedralCriticalCone P pBar wBar) u) := by
   classical
-  obtain ⟨m, a, b, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hP
+  obtain ⟨m, a, b, rfl⟩ := isConvexPolyhedron_iff_exists_inner_le.mp hP
   set P : Set H := {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i}
   have hpBar : pBar ∈ P := hwBar.1
   set K : Set H := polyhedralCriticalCone P pBar wBar
@@ -986,9 +1049,16 @@ theorem exists_reduction_lemma_isConvexPolyhedron [FiniteDimensional ℝ H] {P :
     Finset.inf'_le rS (Finset.mem_powerset.mpr hSI)
   refine ⟨rU, rV, hrU_pos, hrV_pos, fun u v hu hv ↦ ?_⟩
   have hT_eq : posTangentConeAt P pBar = {d : H | ∀ i ∈ I, ⟪a i, d⟫_ℝ ≤ 0} := by
-    rw [posTangentConeAt_halfspaceInter a b hpBar]; ext d; simp [I]
+    let f : Fin m → Module.Dual ℝ H := fun i ↦ -(innerSL ℝ (a i)).toLinearMap
+    let c₀ : Fin m → ℝ := fun i ↦ -b i
+    have hP_eq : P = TauCeti.polyhedron f c₀ := by
+      ext x; simp [P, TauCeti.mem_polyhedron, f, c₀]
+    rw [hP_eq, TauCeti.posTangentConeAt_polyhedron (fun i ↦ (innerSL ℝ (a i)).continuous.neg)
+      (hP_eq ▸ hpBar)]
+    ext d
+    simp [I, TauCeti.mem_activeSet, f, c₀]
   obtain ⟨cBar, hcBar0, hcBar_inact, hwBar_eq⟩ :=
-    TauCeti.mem_active_cone_of_forall_inner_le_zero a b hpBar hwBar.2
+    mem_active_cone_of_forall_inner_le_zero a b hpBar hwBar.2
   have hwBar_T : ∀ d ∈ posTangentConeAt P pBar, ⟪wBar, d⟫_ℝ ≤ 0 := fun d hd ↦ by
     rw [hT_eq] at hd; rw [hwBar_eq, sum_inner]
     refine Finset.sum_nonpos fun i _ ↦ ?_
@@ -1100,7 +1170,7 @@ theorem exists_reduction_lemma_isConvexPolyhedron [FiniteDimensional ℝ H] {P :
           rw [inner_add_right, hi_act, hau, add_zero]⟩
         exact PointedCone.smul_mem _ hcpos.le
           (PointedCone.subset_hull (Finset.mem_coe.mpr (Finset.mem_image_of_mem a hiS)))
-    let aK : Option I → H := fun k ↦ k.elim (-wBar) (fun j ↦ a j.1)
+    let aK : Option I → H := fun k ↦ k.elim (-wBar) (fun j ↦ a j.val)
     have hK_eq : K = {d : H | ∀ k : Option I, ⟪aK k, d⟫_ℝ ≤ 0} := by
       ext d
       simp only [K, mem_polyhedralCriticalCone_iff, hT_eq, Set.mem_ofPred_eq, Option.forall,
@@ -1111,18 +1181,19 @@ theorem exists_reduction_lemma_isConvexPolyhedron [FiniteDimensional ℝ H] {P :
       have huK_mem : u ∈ K := hvK.1
       rw [hK_eq] at huK_mem
       exact huK_mem
-    obtain ⟨cK, hcK0, hcK_inact, hv_eq⟩ := TauCeti.mem_active_cone_of_forall_inner_le_zero
+    obtain ⟨cK, hcK0, hcK_inact, hv_eq⟩ := mem_active_cone_of_forall_inner_le_zero
       aK (fun _ ↦ 0) huK' fun y hy ↦ hvK.2 y (hK_eq.symm ▸ hy)
-    have hv_split : v = (∑ j : I, cK (some j) • a j.1) - cK none • wBar := by
+    have hv_split : v = (∑ j : I, cK (some j) • a j.val) - cK none • wBar := by
       have h := hv_eq
       simp only [Fintype.sum_option, aK, Option.elim_none, Option.elim_some, smul_neg] at h
       rw [h]; abel
-    have hw₀_mem : ∑ j : I, cK (some j) • a j.1 ∈
+    have hw₀_mem : ∑ j : I, cK (some j) • a j.val ∈
         (PointedCone.hull ℝ ((S.image a : Finset H) : Set H) : Set H) := by
       refine (PointedCone.hull ℝ _).sum_mem fun j _ ↦ ?_
       rcases (huK' (some j)).eq_or_lt with heq | hlt
-      · have hjS : j.1 ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          rw [inner_add_right, (Finset.mem_filter.mp j.2).2, show ⟪a j.1, u⟫_ℝ = 0 from heq,
+      · have hjS : j.val ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          rw [inner_add_right, (Finset.mem_filter.mp j.property).2, show ⟪a j.val, u⟫_ℝ =
+              0 from heq,
             add_zero]⟩
         exact PointedCone.smul_mem _ (hcK0 (some j))
           (PointedCone.subset_hull (Finset.mem_coe.mpr (Finset.mem_image_of_mem a hjS)))

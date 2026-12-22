@@ -20,8 +20,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.Conformal.Reflection.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.NumberTheory.LSeries.Conjugate
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.Analysis.Calculus.Deriv.Fract
 
 /-!
@@ -493,13 +494,8 @@ theorem third_le_re_riemannZeta_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
 
 /-- On `Re s ≥ 2`, `‖ζ(s)‖ ≤ 2`. -/
 theorem norm_riemannZeta_le_two_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) :
-    ‖riemannZeta s‖ ≤ 2 := by
-  have h1 := norm_riemannZeta_sub_one_le_of_two_le_re hs
-  have hpi2 : π ^ 2 / 6 - 1 ≤ 1 := by nlinarith [Real.pi_pos, Real.pi_lt_d2]
-  calc ‖riemannZeta s‖ = ‖(riemannZeta s - 1) + 1‖ := by ring_nf
-    _ ≤ ‖riemannZeta s - 1‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
-    _ ≤ 1 + 1 := by rw [norm_one]; linarith
-    _ = 2 := by norm_num
+    ‖riemannZeta s‖ ≤ 2 :=
+  TauCeti.norm_riemannZeta_le_two hs
 
 /-- On `0 < z.re`, `|z.arg| ≤ π / 2`. -/
 private lemma abs_arg_le_pi_div_two_of_re_pos {z : ℂ} (hz : 0 < z.re) :
@@ -521,10 +517,17 @@ theorem log_norm_Gamma_le_of_re_pos {z : ℂ} (hz : 0 < z.re) :
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
   have harg : |z.arg| ≤ π - π / 2 := by
     have := abs_arg_le_pi_div_two_of_re_pos hz; linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hz0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have h1 := (abs_le.mp hst).2
+  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+    (half_pos Real.pi_pos) harg hz0
+  have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [hsin] at hst
+  have h1 := (abs_lt.mp hst).2
+  have hnorm_pos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hbound : 1 / (12 * (1 / 2) * ‖z‖) ≤ 2 / ‖z‖ := by
+    rw [div_le_div_iff₀ (by positivity) hnorm_pos]; linarith
   linarith [im_mul_arg_nonneg z]
 
 /-- Global order-1 growth bound on `ξ(s) = TauCeti.LFunctions.zetaEntireCompletion s`:
@@ -680,7 +683,7 @@ theorem norm_zetaEntireCompletion_le (s : ℂ) :
     refine h1.trans ?_
     have h3log :
         (3 : ℝ) * Real.log (‖z‖ + 2) = (3 : ℕ) * Real.log (‖z‖ + 2) := by norm_num
-    rw [Real.exp_add, h3log, Real.exp_nat_mul, Real.exp_log (by positivity), mul_comm]
+    rw [Real.exp_add, h3log, Real.exp_natCast_mul, Real.exp_log (by positivity), mul_comm]
     have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     exact mul_le_mul_of_nonneg_left he (by positivity)
   have hprod : ‖z‖ * ‖Gammaℝ z‖ * ‖riemannZeta₁ z‖ =
@@ -711,18 +714,6 @@ end ZetaBounds
 /-! ### 2. Conjugation symmetry, strip growth on `Re s ≥ -1/2`, and `ζ'/ζ` on `Re s = -1/2` -/
 
 section ReflectionAndVerticalBounds
-
-/-- Schwarz reflection for `Gammaℝ`: `Gammaℝ (conj s) = conj (Gammaℝ s)`. -/
-theorem Gammaℝ_conj (s : ℂ) : Gammaℝ (conj s) = conj (Gammaℝ s) := by
-  rw [Gammaℝ_def, Gammaℝ_def, map_mul,
-    show conj s / 2 = conj (s / 2) by rw [map_div₀, map_ofNat], Complex.Gamma_conj]
-  congr 1
-  have hpi : (π : ℂ).arg ≠ π := by
-    rw [Complex.arg_ofReal_of_nonneg Real.pi_pos.le]
-    exact Real.pi_pos.ne
-  have h1 := Complex.cpow_conj (π : ℂ) (-s / 2) hpi
-  rw [Complex.conj_ofReal, map_div₀, map_neg, map_ofNat] at h1
-  exact h1
 
 /-- Schwarz reflection for `riemannZeta₁`: `riemannZeta₁ (conj s) = conj (riemannZeta₁ s)`. -/
 theorem riemannZeta₁_conj (s : ℂ) : riemannZeta₁ (conj s) = conj (riemannZeta₁ s) := by
@@ -758,51 +749,14 @@ theorem riemannZeta₁_conj (s : ℂ) : riemannZeta₁ (conj s) = conj (riemannZ
 /-- Schwarz reflection for `riemannZeta` away from `s = 1`. -/
 theorem riemannZeta_conj {s : ℂ} (hs : s ≠ 1) :
     riemannZeta (conj s) = conj (riemannZeta s) := by
-  have hcs : conj s ≠ 1 := fun h ↦ hs (by simpa using congrArg conj h)
-  rw [riemannZeta_eq_inv_sub_mul hcs, riemannZeta_eq_inv_sub_mul hs,
-    riemannZeta₁_conj s, map_mul, map_inv₀, map_sub, map_one]
+  have _ := hs
+  exact _root_.riemannZeta_conj s
 
 /-- Schwarz reflection for `TauCeti.LFunctions.zetaEntireCompletion`. -/
 theorem zetaEntireCompletion_conj (s : ℂ) :
     TauCeti.LFunctions.zetaEntireCompletion (conj s) =
-      conj (TauCeti.LFunctions.zetaEntireCompletion s) := by
-  set ξ := TauCeti.LFunctions.zetaEntireCompletion
-  have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ conj (ξ (conj z))) Set.univ :=
-    (TauCeti.differentiableOn_conj_conj
-      TauCeti.LFunctions.differentiable_zetaEntireCompletion.differentiableOn).mono
-      fun z _ ↦ ⟨conj z, Set.mem_univ _, Complex.conj_conj z⟩
-  have h1 : AnalyticOnNhd ℂ (fun z : ℂ ↦ conj (ξ (conj z))) Set.univ :=
-    hdiff.analyticOnNhd isOpen_univ
-  have h2 : AnalyticOnNhd ℂ ξ Set.univ :=
-    TauCeti.LFunctions.differentiable_zetaEntireCompletion.differentiableOn.analyticOnNhd
-      isOpen_univ
-  have heq : (fun z : ℂ ↦ conj (ξ (conj z))) =ᶠ[𝓝 (2 : ℂ)] ξ := by
-    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-      (by norm_num : (2 : ℂ) ∈ {z : ℂ | 1 < z.re})] with z hz
-    have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz; norm_num at hz
-    have hz1 : z ≠ 1 := fun h ↦ by simp [h] at hz
-    have hcz0 : conj z ≠ 0 := fun h ↦ hz0 (by simpa using congrArg conj h)
-    have hcz1 : conj z ≠ 1 := fun h ↦ hz1 (by simpa using congrArg conj h)
-    have hform : ∀ w : ℂ, 0 < w.re → w ≠ 0 → w ≠ 1 →
-        ξ w = w * Gammaℝ w * riemannZeta₁ w := by
-      intro w hw hw0 hw1
-      dsimp only [ξ]
-      rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hw0 hw1]
-      have hΓ := riemannZeta_def_of_ne_zero hw0
-      rw [riemannZeta_eq_inv_sub_mul hw1] at hΓ
-      have hGne : Gammaℝ w ≠ 0 := Gammaℝ_ne_zero_of_re_pos hw
-      have hΛ : completedRiemannZeta w = (w - 1)⁻¹ * riemannZeta₁ w * Gammaℝ w := by
-        have := congrArg (· * Gammaℝ w) hΓ
-        simpa [div_mul_cancel₀ _ hGne] using this.symm
-      rw [hΛ]
-      field_simp [sub_ne_zero.mpr hw1]
-    have hcz_re : 0 < (conj z).re := by simp; linarith
-    rw [hform (conj z) hcz_re hcz0 hcz1, hform z (by linarith) hz0 hz1,
-      Gammaℝ_conj, riemannZeta₁_conj]
-    simp only [map_mul, Complex.conj_conj]
-  have h := h1.eqOn_of_preconnected_of_eventuallyEq h2 isPreconnected_univ
-    (Set.mem_univ (2 : ℂ)) heq (Set.mem_univ s)
-  simpa [Complex.conj_conj] using congrArg conj h
+      conj (TauCeti.LFunctions.zetaEntireCompletion s) :=
+  TauCeti.LFunctions.zetaEntireCompletion_conj s
 
 /-- For `w` with `0 < w.re`, `|w.im| * (π / 2 - |w.arg|) ≤ (π / 2) * w.re`. -/
 lemma abs_im_mul_pi_div_two_sub_abs_arg_le {w : ℂ} (hw : 0 < w.re) :
@@ -906,9 +860,20 @@ theorem norm_riemannZeta_le_of_neg_half_le_re {s : ℂ}
     have hGcos : ‖Complex.Gamma w‖ * ‖Complex.cos (π * w / 2)‖ ≤ 30 * (|s.im| + 2) := by
       have harg : |w.arg| ≤ π - π / 2 := by
         have := abs_arg_le_pi_div_two_of_re_pos (by linarith : 0 < w.re); linarith
-      have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-        (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hw0
-      rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+      have hst : |Real.log ‖Complex.Gamma w‖ -
+          ((w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re + Real.log (2 * π) / 2)| ≤
+          2 / ‖w‖ := by
+        have hlt := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+          (half_pos Real.pi_pos) harg hw0
+        have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
+          rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four, div_pow,
+            Real.sq_sqrt (by norm_num)]
+          norm_num
+        rw [hsin] at hlt
+        refine hlt.le.trans ?_
+        have hnw_pos : 0 < ‖w‖ := by linarith
+        rw [div_le_div_iff₀ (by positivity) hnw_pos]
+        linarith
       have hGpos : 0 < ‖Complex.Gamma w‖ :=
         norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by linarith))
       have hlogG : Real.log ‖Complex.Gamma w‖ ≤
@@ -1122,11 +1087,23 @@ theorem norm_logDeriv_riemannZeta_neg_half (t : ℝ) :
   have hterm3 : ‖Complex.digamma s‖ ≤ Real.log (|t| + 2) + 4 := by
     have harg : |s.arg| ≤ π - π / 2 := by
       have := abs_arg_le_pi_div_two_of_re_pos (by linarith : 0 < s.re); linarith
-    have hdig := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-      (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdig
     have hns_lo : (3 / 2 : ℝ) ≤ ‖s‖ := by
       have := Complex.re_le_norm s; linarith
+    have hdig : ‖Complex.digamma s - Complex.log s + (2 * s)⁻¹‖ ≤ 2 / ‖s‖ ^ 2 := by
+      refine (Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
+        (half_pos Real.pi_pos) harg).trans ?_
+      have hsin : Real.sin (π / 2 / 2) = Real.sqrt 2 / 2 := by
+        rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four]
+      rw [hsin]
+      have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+      have hsqrt2 : (1 : ℝ) ≤ Real.sqrt 2 := by
+        rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
+      have hcube : (1 : ℝ) ≤ 8 * (Real.sqrt 2 / 2) ^ 3 := by
+        have hrew : 8 * (Real.sqrt 2 / 2) ^ 3 = Real.sqrt 2 ^ 2 * Real.sqrt 2 := by ring
+        rw [hrew, hsq2]; linarith
+      have hns_pos : 0 < ‖s‖ := by linarith
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [sq_pos_of_pos hns_pos]
     have hns_hi : ‖s‖ ≤ |t| + 2 := by
       have := Complex.norm_le_abs_re_add_abs_im s
       rw [hs_re, hs_im, abs_neg, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)] at this

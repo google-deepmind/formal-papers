@@ -45,6 +45,11 @@ parallel edges, and disconnected or infinite vertex sets):
   `Graph.scanSafeEdges_empty_ofFn_eq_image_kruskalFinset`,
   `Graph.kruskalLoopParallelGraph_kruskal_mst`,
   `Graph.kruskalFourCycleGraph_disconnected_step_and_mst`.
+
+## References
+
+* Yvain Bruned, Valentin Clarisse, *Kruskal-style algorithm for cubic Schrödinger equation
+  molecule reduction*, arXiv:2603.23298 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,7 +407,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β} {n : ℕ}
 noncomputable def kruskalChain (G : Graph α β) (σ : Fin n ≃ E(G)) : Fin (n + 1) → Finset E(G) := by
   classical
   exact Fin.induction ∅ fun i F ↦
-    if (G.restrict (insert (σ i).1 (Subtype.val '' (F : Set E(G))))).IsForest then
+    if (G.restrict (insert (σ i).val (Subtype.val '' (F : Set E(G))))).IsForest then
       insert (σ i) F else F
 
 /-- Definitional recursion formula for `Graph.kruskalChain`. -/
@@ -410,7 +415,7 @@ theorem kruskalChain_def (G : Graph α β) [DecidableEq E(G)]
     [DecidablePred fun s : Set β ↦ (G.restrict s).IsForest]
     (σ : Fin n ≃ E(G)) (k : Fin (n + 1)) :
     G.kruskalChain σ k = Fin.induction ∅ (fun i F ↦
-      if (G.restrict (insert (σ i).1 (Subtype.val '' (F : Set E(G))))).IsForest then
+      if (G.restrict (insert (σ i).val (Subtype.val '' (F : Set E(G))))).IsForest then
         insert (σ i) F else F) k := by
   rw [kruskalChain]; congr 1; funext i F
   exact ite_congr rfl (fun _ ↦ by ext x; simp) fun _ ↦ rfl
@@ -423,21 +428,21 @@ theorem kruskalChain_def (G : Graph α β) [DecidableEq E(G)]
 theorem kruskalChain_succ (G : Graph α β) [DecidableEq E(G)]
     [DecidablePred fun s : Set β ↦ (G.restrict s).IsForest] (σ : Fin n ≃ E(G)) (i : Fin n) :
     G.kruskalChain σ i.succ =
-      if (G.restrict (insert (σ i).1
+      if (G.restrict (insert (σ i).val
           (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest then
         insert (σ i) (G.kruskalChain σ i.castSucc) else G.kruskalChain σ i.castSucc := by
   rw [G.kruskalChain_def, Fin.induction_succ, ← G.kruskalChain_def]
 
 /-- When inserting `(σ i).1` preserves `IsForest`, `kruskalChain` inserts `σ i`. -/
 theorem kruskalChain_succ_of_isForest [DecidableEq E(G)] {σ : Fin n ≃ E(G)} {i : Fin n}
-    (h : (G.restrict (insert (σ i).1
+    (h : (G.restrict (insert (σ i).val
       (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest) :
     G.kruskalChain σ i.succ = insert (σ i) (G.kruskalChain σ i.castSucc) := by
   classical rw [G.kruskalChain_succ, ite_eq_left h]
 
 /-- When inserting `(σ i).1` creates a cycle or loop, `kruskalChain` skips `σ i`. -/
 theorem kruskalChain_succ_of_not_isForest {σ : Fin n ≃ E(G)} {i : Fin n}
-    (h : ¬ (G.restrict (insert (σ i).1
+    (h : ¬ (G.restrict (insert (σ i).val
       (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest) :
     G.kruskalChain σ i.succ = G.kruskalChain σ i.castSucc := by
   classical rw [G.kruskalChain_succ, ite_eq_right h]
@@ -462,14 +467,14 @@ theorem kruskalChain_eq_greedyChain (G : Graph α β) (σ : Fin n ≃ E(G)) (k :
   | zero => simp
   | succ i ih =>
     have himg : Subtype.val '' ((insert (σ i) (G.kruskalChain σ i.castSucc) : Finset E(G)) :
-        Set E(G)) = insert (σ i).1 (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))) := by
+        Set E(G)) = insert (σ i).val (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))) := by
       rw [Finset.coe_insert, image_insert_eq]
     have hmem_iff : insert (σ i) (greedyChain ℐ σ i.castSucc) ∈ ℐ ↔
-        (G.restrict (insert (σ i).1
+        (G.restrict (insert (σ i).val
           (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest := by
       rw [← ih, Set.mem_ofPred_eq, restrictSubtype_indep_iff, himg, cycleMatroid_indep_iff]
-      exact and_iff_right (insert_subset (σ i).2 (Subtype.coe_image_subset E(G) _))
-    by_cases hF : (G.restrict (insert (σ i).1
+      exact and_iff_right (insert_subset (σ i).property (Subtype.coe_image_subset E(G) _))
+    by_cases hF : (G.restrict (insert (σ i).val
         (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest
     · rw [G.kruskalChain_succ_of_isForest hF, greedyChain_succ_of_mem (hmem_iff.mpr hF), ih]
     · rw [G.kruskalChain_succ_of_not_isForest hF,
@@ -530,17 +535,17 @@ theorem notMem_kruskalChain_castSucc (G : Graph α β) (σ : Fin n ≃ E(G)) (i 
   exact fun h ↦ notMem_chainPrefix_castSucc σ i (greedyChain_subset_chainPrefix _ σ i.castSucc h)
 
 private theorem coe_notMem_image_kruskalChain_castSucc (G : Graph α β) (σ : Fin n ≃ E(G))
-    (i : Fin n) : (σ i).1 ∉ Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G)) := by
+    (i : Fin n) : (σ i).val ∉ Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G)) := by
   rintro ⟨x, hx, hval⟩
   exact G.notMem_kruskalChain_castSucc σ i (Subtype.ext hval ▸ Finset.mem_coe.mp hx)
 
 /-- `σ i` belongs to `G.kruskalChain σ i.succ` iff inserting `(σ i).1` preserves `IsForest`. -/
 @[simp] theorem mem_kruskalChain_succ_iff_isForest (G : Graph α β) (σ : Fin n ≃ E(G))
     (i : Fin n) : σ i ∈ G.kruskalChain σ i.succ ↔
-      (G.restrict (insert (σ i).1
+      (G.restrict (insert (σ i).val
         (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest := by
   classical
-  by_cases hF : (G.restrict (insert (σ i).1
+  by_cases hF : (G.restrict (insert (σ i).val
       (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest
   · rw [G.kruskalChain_succ_of_isForest hF]; exact ⟨fun _ ↦ hF, fun _ ↦ Finset.mem_insert_self _ _⟩
   · rw [G.kruskalChain_succ_of_not_isForest hF]
@@ -549,7 +554,7 @@ private theorem coe_notMem_image_kruskalChain_castSucc (G : Graph α β) (σ : F
 /-- **Kruskal Safe-Edge Step Criterion**: for `(σ i).1` linking `u` and `w` in `G`, `σ i` belongs
 to `G.kruskalChain σ i.succ` iff `u` and `w` are not mutually reachable in stage `i`. -/
 theorem mem_kruskalChain_succ_iff_not_reachable (G : Graph α β) (σ : Fin n ≃ E(G)) (i : Fin n)
-    {u w : α} (he : G.IsLink (σ i).1 u w) :
+    {u w : α} (he : G.IsLink (σ i).val u w) :
     σ i ∈ G.kruskalChain σ i.succ ↔
       ¬ (G.restrict (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G)))).Reachable u w := by
   rw [mem_kruskalChain_succ_iff_isForest,
@@ -558,7 +563,7 @@ theorem mem_kruskalChain_succ_iff_not_reachable (G : Graph α β) (σ : Fin n �
 
 /-- When `u` and `w` linked by `(σ i).1` are not reachable in stage `i`, Kruskal inserts `σ i`. -/
 theorem kruskalChain_succ_of_not_reachable [DecidableEq E(G)] {σ : Fin n ≃ E(G)} {i : Fin n}
-    {u w : α} (he : G.IsLink (σ i).1 u w)
+    {u w : α} (he : G.IsLink (σ i).val u w)
     (hnr : ¬ (G.restrict (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G)))).Reachable u w) :
     G.kruskalChain σ i.succ = insert (σ i) (G.kruskalChain σ i.castSucc) :=
   G.kruskalChain_succ_of_isForest
@@ -567,7 +572,7 @@ theorem kruskalChain_succ_of_not_reachable [DecidableEq E(G)] {σ : Fin n ≃ E(
 
 /-- When `u` and `w` linked by `(σ i).1` are reachable in stage `i`, Kruskal skips `σ i`. -/
 theorem kruskalChain_succ_of_reachable {σ : Fin n ≃ E(G)} {i : Fin n} {u w : α}
-    (he : G.IsLink (σ i).1 u w)
+    (he : G.IsLink (σ i).val u w)
     (hr : (G.restrict (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G)))).Reachable u w) :
     G.kruskalChain σ i.succ = G.kruskalChain σ i.castSucc :=
   G.kruskalChain_succ_of_not_isForest
@@ -576,7 +581,7 @@ theorem kruskalChain_succ_of_reachable {σ : Fin n ≃ E(G)} {i : Fin n} {u w : 
 
 /-- Kruskal unconditionally rejects any self-loop `(σ i).1`. -/
 theorem kruskalChain_succ_of_isLoopAt {σ : Fin n ≃ E(G)} {i : Fin n} {x : α}
-    (hl : G.IsLoopAt (σ i).1 x) : G.kruskalChain σ i.succ = G.kruskalChain σ i.castSucc :=
+    (hl : G.IsLoopAt (σ i).val x) : G.kruskalChain σ i.succ = G.kruskalChain σ i.castSucc :=
   G.kruskalChain_succ_of_not_isForest (not_isForest_restrict_insert_of_isLoopAt hl)
 
 /-- The edge set selected by `G.kruskalFinset σ` is a base of `G.cycleMatroid`. -/
@@ -614,38 +619,38 @@ private theorem isBase_restrictSubtype_of_isSpanningForest {B : Finset E(G)}
 /-- **Kruskal's Minimum-Weight Spanning Forest Theorem**: nondecreasing `w ∘ σ` minimizes
 `∑ e ∈ B, w e.1` over all spanning-forest edge sets `B : Finset E(G)`. -/
 theorem sum_kruskalFinset_le_sum_of_isSpanningForest {w : β → K} {σ : Fin n ≃ E(G)}
-    (hwσ : Monotone (fun i : Fin n ↦ w (σ i).1)) {B : Finset E(G)}
+    (hwσ : Monotone (fun i : Fin n ↦ w (σ i).val)) {B : Finset E(G)}
     (hB : (G.restrict (Subtype.val '' (B : Set E(G)))).IsSpanningForest G) :
-    ∑ e ∈ G.kruskalFinset σ, w e.1 ≤ ∑ e ∈ B, w e.1 :=
+    ∑ e ∈ G.kruskalFinset σ, w e.val ≤ ∑ e ∈ B, w e.val :=
   G.kruskalFinset_eq_greedyFinset σ ▸
     (G.cycleMatroid.restrictSubtype E(G)).sum_greedyFinset_le_sum_of_isBase
-      (c := fun e : E(G) ↦ w e.1) hwσ (isBase_restrictSubtype_of_isSpanningForest hB)
+      (c := fun e : E(G) ↦ w e.val) hwσ (isBase_restrictSubtype_of_isSpanningForest hB)
 
 /-- **Kruskal's Minimum-Weight Spanning Tree Theorem** on a connected multigraph `G`. -/
 theorem Connected.sum_kruskalFinset_le_sum_of_isSpanningTree (_hG : G.Connected) {w : β → K}
-    {σ : Fin n ≃ E(G)} (hwσ : Monotone (fun i : Fin n ↦ w (σ i).1)) {T : Finset E(G)}
+    {σ : Fin n ≃ E(G)} (hwσ : Monotone (fun i : Fin n ↦ w (σ i).val)) {T : Finset E(G)}
     (hT : (G.restrict (Subtype.val '' (T : Set E(G)))).IsSpanningTree G) :
-    ∑ e ∈ G.kruskalFinset σ, w e.1 ≤ ∑ e ∈ T, w e.1 :=
+    ∑ e ∈ G.kruskalFinset σ, w e.val ≤ ∑ e ∈ T, w e.val :=
   G.sum_kruskalFinset_le_sum_of_isSpanningForest hwσ hT.isSpanningForest
 
 /-- **Kruskal's Maximum-Weight Spanning Forest Theorem** for nonincreasing `w ∘ σ`. -/
 theorem sum_le_sum_kruskalFinset_of_isSpanningForest {w : β → K} {σ : Fin n ≃ E(G)}
-    (hwσ : Antitone (fun i : Fin n ↦ w (σ i).1)) {B : Finset E(G)}
+    (hwσ : Antitone (fun i : Fin n ↦ w (σ i).val)) {B : Finset E(G)}
     (hB : (G.restrict (Subtype.val '' (B : Set E(G)))).IsSpanningForest G) :
-    ∑ e ∈ B, w e.1 ≤ ∑ e ∈ G.kruskalFinset σ, w e.1 :=
+    ∑ e ∈ B, w e.val ≤ ∑ e ∈ G.kruskalFinset σ, w e.val :=
   G.kruskalFinset_eq_greedyFinset σ ▸
     (G.cycleMatroid.restrictSubtype E(G)).sum_le_sum_greedyFinset_of_isBase
-      (w := fun e : E(G) ↦ w e.1) hwσ (isBase_restrictSubtype_of_isSpanningForest hB)
+      (w := fun e : E(G) ↦ w e.val) hwσ (isBase_restrictSubtype_of_isSpanningForest hB)
 
 /-- **Kruskal's Nonnegative-Weight Forest Optimality** for `0 ≤ w` on `E(G)` and nonincreasing
 `w ∘ σ`. -/
 theorem sum_le_sum_kruskalFinset_of_isForest {w : β → K} (hw : ∀ e ∈ E(G), 0 ≤ w e)
-    {σ : Fin n ≃ E(G)} (hwσ : Antitone (fun i : Fin n ↦ w (σ i).1)) {A : Finset E(G)}
+    {σ : Fin n ≃ E(G)} (hwσ : Antitone (fun i : Fin n ↦ w (σ i).val)) {A : Finset E(G)}
     (hA : (G.restrict (Subtype.val '' (A : Set E(G)))).IsForest) :
-    ∑ e ∈ A, w e.1 ≤ ∑ e ∈ G.kruskalFinset σ, w e.1 :=
+    ∑ e ∈ A, w e.val ≤ ∑ e ∈ G.kruskalFinset σ, w e.val :=
   G.kruskalFinset_eq_greedyFinset σ ▸
     (G.cycleMatroid.restrictSubtype E(G)).sum_le_sum_greedyFinset_of_indep
-      (w := fun e : E(G) ↦ w e.1) (fun e ↦ hw e.1 e.2) hwσ
+      (w := fun e : E(G) ↦ w e.val) (fun e ↦ hw e.val e.property) hwσ
       (restrictSubtype_indep_iff.mpr
         (cycleMatroid_indep_iff.mpr ⟨Subtype.coe_image_subset E(G) _, hA⟩))
 end Optimality
@@ -654,29 +659,29 @@ end Optimality
 `List.ofFn (fun i : Fin n ↦ (σ i).1)` and `G.kruskalChain σ k`. -/
 theorem scanSafeEdges_empty_take_ofFn_eq_image_kruskalChain (G : Graph α β) (σ : Fin n ≃ E(G))
     (k : Fin (n + 1)) :
-    G.scanSafeEdges ∅ ((List.ofFn (fun i : Fin n ↦ (σ i).1)).take k.val) =
+    G.scanSafeEdges ∅ ((List.ofFn (fun i : Fin n ↦ (σ i).val)).take k.val) =
       Subtype.val '' (G.kruskalChain σ k : Set E(G)) := by
   classical
   induction k using Fin.induction with
   | zero => simp
   | succ i ih =>
-    let L := List.ofFn (fun j : Fin n ↦ (σ j).1)
+    let L := List.ofFn (fun j : Fin n ↦ (σ j).val)
     have hi_len : i.val < L.length := by simp [L]
-    have htake : L.take i.succ.val = L.take i.castSucc.val ++ [(σ i).1] := by
+    have htake : L.take i.succ.val = L.take i.castSucc.val ++ [(σ i).val] := by
       rw [Fin.val_succ, List.take_add_one, List.getElem?_eq_getElem hi_len, Option.toList_some]
       simp [L, Fin.val_castSucc]
     change G.scanSafeEdges ∅ (L.take i.succ.val) = _
     rw [htake, G.scanSafeEdges_append, ih, scanSafeEdges_cons, scanSafeEdges_nil]
-    by_cases hF : (G.restrict (insert (σ i).1
+    by_cases hF : (G.restrict (insert (σ i).val
         (Subtype.val '' (G.kruskalChain σ i.castSucc : Set E(G))))).IsForest
-    · rw [ite_eq_left ⟨(σ i).2, hF⟩, G.kruskalChain_succ_of_isForest hF, Finset.coe_insert,
+    · rw [ite_eq_left ⟨(σ i).property, hF⟩, G.kruskalChain_succ_of_isForest hF, Finset.coe_insert,
         image_insert_eq]
     · rw [ite_eq_right (fun h ↦ hF h.2), G.kruskalChain_succ_of_not_isForest hF]
 
 /-- **Sequential Safe-Edge Scan Equivalence**: scanning `List.ofFn (fun i : Fin n ↦ (σ i).1)` from
 `∅` produces `Subtype.val '' ↑(G.kruskalFinset σ)`. -/
 theorem scanSafeEdges_empty_ofFn_eq_image_kruskalFinset (G : Graph α β) (σ : Fin n ≃ E(G)) :
-    G.scanSafeEdges ∅ (List.ofFn (fun i : Fin n ↦ (σ i).1)) =
+    G.scanSafeEdges ∅ (List.ofFn (fun i : Fin n ↦ (σ i).val)) =
       Subtype.val '' (G.kruskalFinset σ : Set E(G)) := by
   have h := G.scanSafeEdges_empty_take_ofFn_eq_image_kruskalChain σ (Fin.last n)
   rwa [Fin.val_last, List.take_of_length_le (by simp), ← kruskalFinset_def] at h
@@ -703,7 +708,7 @@ private theorem isConnectedComponentOf_of_connected_of_isClosedSubgraph {α β :
 
 /-- Canonical order-preserving enumeration `Fin m ≃ E(G)` when `E(G) = Set.univ`. -/
 @[expose] def finUnivEdgeEquiv {α : Type*} {m : ℕ} (G : Graph α (Fin m)) (hE : E(G) = Set.univ) :
-    Fin m ≃ E(G) := ⟨fun i ↦ ⟨i, hE ▸ mem_univ i⟩, fun e ↦ e.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Fin m ≃ E(G) := ⟨fun i ↦ ⟨i, hE ▸ mem_univ i⟩, fun e ↦ e.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Concrete `4`-edge multigraph on `Fin 3` with edge labels `Fin 4`: edge `0` is a self-loop at
 `0`, edges `1` and `2` are parallel edges between `0` and `1`, and edge `3` links `1` and `2`. -/
@@ -727,14 +732,14 @@ theorem kruskalLoopParallelGraph_kruskal_mst :
     let G := kruskalLoopParallelGraph; let σ : Fin 4 ≃ E(G) := finUnivEdgeEquiv G rfl
     let w := kruskalLoopParallelWeight; let T_sub : Finset E(G) := {σ 2, σ 3}
     G.Connected ∧ G.IsLoopAt 0 0 ∧ G.IsLink 1 0 1 ∧ G.IsLink 2 0 1 ∧
-      Monotone (fun i : Fin 4 ↦ w (σ i).1) ∧
+      Monotone (fun i : Fin 4 ↦ w (σ i).val) ∧
       G.kruskalChain σ 1 = ∅ ∧ G.kruskalChain σ 2 = {σ 1} ∧ G.kruskalChain σ 3 = {σ 1} ∧
       G.kruskalFinset σ = {σ 1, σ 3} ∧
       (G.restrict (Subtype.val '' (G.kruskalFinset σ : Set E(G)))).IsSpanningTree G ∧
       (G.restrict (Subtype.val '' (T_sub : Set E(G)))).IsSpanningTree G ∧
-      ∑ e ∈ G.kruskalFinset σ, w e.1 = 6 ∧ ∑ e ∈ T_sub, w e.1 = 7 ∧
+      ∑ e ∈ G.kruskalFinset σ, w e.val = 6 ∧ ∑ e ∈ T_sub, w e.val = 7 ∧
       ∀ T : Finset E(G), (G.restrict (Subtype.val '' (T : Set E(G)))).IsSpanningTree G →
-        ∑ e ∈ G.kruskalFinset σ, w e.1 ≤ ∑ e ∈ T, w e.1 := by
+        ∑ e ∈ G.kruskalFinset σ, w e.val ≤ ∑ e ∈ T, w e.val := by
   dsimp only
   let G := kruskalLoopParallelGraph; let σ : Fin 4 ≃ E(G) := finUnivEdgeEquiv G rfl
   let w := kruskalLoopParallelWeight; let T_sub : Finset E(G) := {σ 2, σ 3}
@@ -742,7 +747,7 @@ theorem kruskalLoopParallelGraph_kruskal_mst :
   have hlink1 : G.IsLink 1 0 1 := by simp [G]
   have hlink2 : G.IsLink 2 0 1 := by simp [G]
   have hlink3 : G.IsLink 3 1 2 := by simp [G]
-  have hmono : Monotone (fun i : Fin 4 ↦ w (σ i).1) := fun i j hij ↦ by
+  have hmono : Monotone (fun i : Fin 4 ↦ w (σ i).val) := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all [w, kruskalLoopParallelWeight, σ, finUnivEdgeEquiv] <;>
       norm_num
   have hc1 : G.kruskalChain σ 1 = ∅ :=
@@ -790,10 +795,10 @@ theorem kruskalLoopParallelGraph_kruskal_mst :
           ncard_image_of_injective _ Subtype.val_injective, ncard_coe_finset]
         exact Finset.card_pair (show σ 2 ≠ σ 3 by decide)
       omega
-  have hsum_opt : ∑ e ∈ G.kruskalFinset σ, w e.1 = 6 := by
+  have hsum_opt : ∑ e ∈ G.kruskalFinset σ, w e.val = 6 := by
     rw [hfin, Finset.sum_pair (show σ 1 ≠ σ 3 by decide)]
     simp [w, kruskalLoopParallelWeight, σ, finUnivEdgeEquiv]; norm_num
-  have hsum_sub : ∑ e ∈ T_sub, w e.1 = 7 := by
+  have hsum_sub : ∑ e ∈ T_sub, w e.val = 7 := by
     rw [Finset.sum_pair (show σ 2 ≠ σ 3 by decide)]
     simp [w, kruskalLoopParallelWeight, σ, finUnivEdgeEquiv]; norm_num
   exact ⟨hST_sub.connected, hloop0, hlink1, hlink2, hmono, hc1, hc2, hc3, hfin,
@@ -837,14 +842,14 @@ theorem kruskalFourCycleGraph_disconnected_step_and_mst :
     let w := kruskalFourCycleWeight
     let F₂ := G.restrict (Subtype.val '' (G.kruskalChain σ 2 : Set E(G)))
     let F₃ := G.restrict (Subtype.val '' (G.kruskalChain σ 3 : Set E(G)))
-    Monotone (fun i : Fin 4 ↦ w (σ i).1) ∧ G.kruskalChain σ 2 = {σ 0, σ 1} ∧
+    Monotone (fun i : Fin 4 ↦ w (σ i).val) ∧ G.kruskalChain σ 2 = {σ 0, σ 1} ∧
       ¬ F₂.Connected ∧ F₂.componentCount = 2 ∧
       (Graph.banana (0 : Fin 4) 1 ({0} : Set (Fin 4))).IsConnectedComponentOf F₂ ∧
       (Graph.banana (2 : Fin 4) 3 ({1} : Set (Fin 4))).IsConnectedComponentOf F₂ ∧
       F₃.IsSpanningTree G ∧ G.kruskalFinset σ = {σ 0, σ 1, σ 2} ∧
-      ∑ e ∈ G.kruskalFinset σ, w e.1 = 6 ∧
+      ∑ e ∈ G.kruskalFinset σ, w e.val = 6 ∧
       ∀ T : Finset E(G), (G.restrict (Subtype.val '' (T : Set E(G)))).IsSpanningTree G →
-        ∑ e ∈ G.kruskalFinset σ, w e.1 ≤ ∑ e ∈ T, w e.1 := by
+        ∑ e ∈ G.kruskalFinset σ, w e.val ≤ ∑ e ∈ T, w e.val := by
   dsimp only
   let G := kruskalFourCycleGraph; let σ : Fin 4 ≃ E(G) := finUnivEdgeEquiv G rfl
   let w := kruskalFourCycleWeight
@@ -852,7 +857,7 @@ theorem kruskalFourCycleGraph_disconnected_step_and_mst :
   have hlink1 : G.IsLink 1 2 3 := by simp [G]
   have hlink2 : G.IsLink 2 1 2 := by simp [G]
   have hlink3 : G.IsLink 3 0 3 := by simp [G]
-  have hmono : Monotone (fun i : Fin 4 ↦ w (σ i).1) := fun i j hij ↦ by
+  have hmono : Monotone (fun i : Fin 4 ↦ w (σ i).val) := fun i j hij ↦ by
     dsimp only [w, kruskalFourCycleWeight, σ, finUnivEdgeEquiv]
     gcongr; exact Fin.le_iff_val_le_val.mp hij
   have hnr0 : ¬ (G.restrict (Subtype.val '' (G.kruskalChain σ (0 : Fin 4).castSucc :
@@ -913,7 +918,7 @@ theorem kruskalFourCycleGraph_disconnected_step_and_mst :
   have hr3 : F₃.Reachable 0 3 := hF₃_ST.isTree.connected.reachable trivial trivial
   have hfin : G.kruskalFinset σ = {σ 0, σ 1, σ 2} :=
     (G.kruskalChain_succ_of_reachable (i := 3) hlink3 hr3).trans hc3
-  have hsum : ∑ e ∈ G.kruskalFinset σ, w e.1 = 6 := by
+  have hsum : ∑ e ∈ G.kruskalFinset σ, w e.val = 6 := by
     rw [hfin, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
     simp [w, kruskalFourCycleWeight, σ, finUnivEdgeEquiv]; norm_num
   exact ⟨hmono, hc2, hF₂_nconn, hF₂_comp, hC₁, hC₂, hF₃_ST, hfin, hsum,

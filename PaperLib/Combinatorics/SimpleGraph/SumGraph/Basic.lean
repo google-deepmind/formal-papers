@@ -56,6 +56,8 @@ standard Lean axioms.
   Theory 37 (2001), no. 4, 244–253, doi:10.1002/jgt.1018.
 - S. Singla, A. Tiwari, and A. Tripathi, *Some results on the spum of graphs*, Discrete Applied
   Mathematics 298 (2021), 166–176, doi:10.1016/j.dam.2021.03.025.
+* Henning Fernau, Kshitij Gajjar, *Sum Labelling Graphs of Maximum Degree Two*, arXiv:2301.02178
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -357,12 +359,12 @@ theorem exists_le_card_edgeFinset_isSumGraph [Fintype V] (G : SimpleGraph V) [De
   let eV : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
   let eE : Fin #G.edgeFinset ≃ G.edgeFinset := G.edgeFinset.equivFin.symm
   let edgeVal : Fin #G.edgeFinset → ℕ := fun i ↦
-    8 ^ (eV (eE i).1.out.1).val + 8 ^ (eV (eE i).1.out.2).val
-  have hadj_eE : ∀ i : Fin #G.edgeFinset, G.Adj (eE i).1.out.1 (eE i).1.out.2 := fun i ↦ by
-    have hi : (eE i).1 ∈ G.edgeSet := G.mem_edgeFinset.mp (eE i).2
-    rwa [← sym2_mk_out (eE i).1] at hi
+    8 ^ (eV (eE i).val.out.1).val + 8 ^ (eV (eE i).val.out.2).val
+  have hadj_eE : ∀ i : Fin #G.edgeFinset, G.Adj (eE i).val.out.1 (eE i).val.out.2 := fun i ↦ by
+    have hi : (eE i).val ∈ G.edgeSet := G.mem_edgeFinset.mp (eE i).property
+    rwa [← sym2_mk_out (eE i).val] at hi
   have hedgeVal_ne : ∀ i : Fin #G.edgeFinset,
-      (eV (eE i).1.out.1).val ≠ (eV (eE i).1.out.2).val := fun i heq ↦
+      (eV (eE i).val.out.1).val ≠ (eV (eE i).val.out.2).val := fun i heq ↦
     (hadj_eE i).ne (eV.injective (Fin.ext heq))
   let f : V ⊕ Fin #G.edgeFinset → ℕ := Sum.elim (fun v ↦ 8 ^ (eV v).val) edgeVal
   have ha : ∀ v : V, (8 ^ (eV v).val) % 7 = 1 := fun v ↦ eight_pow_mod_seven _
@@ -384,8 +386,8 @@ theorem exists_le_card_edgeFinset_isSumGraph [Fintype V] (G : SimpleGraph V) [De
       rw [hEdge i, ha v] at hmod
       omega
     · have hcases := eight_pow_pair_eq_iff (hedgeVal_ne i) (hedgeVal_ne j) heq
-      have hsym : (eE i).1 = (eE j).1 := by
-        rw [← sym2_mk_out (eE i).1, ← sym2_mk_out (eE j).1]
+      have hsym : (eE i).val = (eE j).val := by
+        rw [← sym2_mk_out (eE i).val, ← sym2_mk_out (eE j).val]
         rcases hcases with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · rw [eV.injective (Fin.ext h1), eV.injective (Fin.ext h2)]
         · rw [eV.injective (Fin.ext h1), eV.injective (Fin.ext h2), Sym2.eq_swap]
@@ -396,7 +398,7 @@ theorem exists_le_card_edgeFinset_isSumGraph [Fintype V] (G : SimpleGraph V) [De
       let edge : G.edgeFinset := ⟨s(u, v), G.mem_edgeFinset.mpr hadj⟩
       refine ⟨.inr (eE.symm edge), ?_⟩
       change 8 ^ (eV u).val + 8 ^ (eV v).val = edgeVal (eE.symm edge)
-      have hsym : s((eE (eE.symm edge)).1.out.1, (eE (eE.symm edge)).1.out.2) = s(u, v) := by
+      have hsym : s((eE (eE.symm edge)).val.out.1, (eE (eE.symm edge)).val.out.2) = s(u, v) := by
         rw [sym2_mk_out, eE.apply_symm_apply]
       dsimp only [edgeVal]
       rcases Sym2.eq_iff.mp hsym with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -700,7 +702,7 @@ theorem minDegree_le_sumNumber [Fintype V] (G : SimpleGraph V) [DecidableRel G.A
     obtain ⟨v₀, _, hv₀⟩ := Finset.exists_max_image Finset.univ (fun v ↦ f (.inl v))
       Finset.univ_nonempty
     have hinj : ∀ u : G.neighborFinset v₀,
-        ∃ i : Fin (sumNumber G), f (.inl v₀) + f (.inl u.1) = f (.inr i) := by
+        ∃ i : Fin (sumNumber G), f (.inl v₀) + f (.inl u.val) = f (.inr i) := by
       intro ⟨u, hu⟩
       have hadj : G.Adj v₀ u := (G.mem_neighborFinset v₀ u).mp hu
       obtain ⟨z, hz⟩ := hf.exists_add_eq_of_adj (sum_adj_inl.mpr hadj)
@@ -715,7 +717,7 @@ theorem minDegree_le_sumNumber [Fintype V] (G : SimpleGraph V) [DecidableRel G.A
       have h2 := (hinj u₂).choose_spec
       have heq' : (hinj u₁).choose = (hinj u₂).choose := heq
       rw [heq'] at h1
-      have hfu : f (.inl u₁.1) = f (.inl u₂.1) := by omega
+      have hfu : f (.inl u₁.val) = f (.inl u₂.val) := by omega
       exact Subtype.ext (Sum.inl.inj (hf.injective hfu))
     have hcard : Fintype.card (G.neighborFinset v₀) ≤ Fintype.card (Fin (sumNumber G)) :=
       Fintype.card_le_of_injective phi hphi_inj

@@ -32,6 +32,12 @@ and closed convex sets in locally convex spaces:
    (`mem_permOrbitHull_iff_antitone_support_decSort`, `mem_permOrbitHull_iff_antitone_support`,
    `permOrbitHull_subset_iff_antitone_support`), and singleton Rado.
 4. **Low-dimensional witnesses**: `Fin 3` separations and `Fin 2` antitone-generator sharpness.
+
+## References
+
+* Julia Liebert, Federico Castillo, Jean-Philippe Labbé, Tomasz Maciazek, Christian Schilling,
+  *Solving one-body ensemble N-representability problems with spin*, arXiv:2412.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ theorem sum_fundamentalDualVec_mul {d : ℕ} (i : Fin d) (x : Fin d → ℝ) :
 
 /-- Pairing `Convex.fundamentalDualVec d i` with `x` equals `TauCeti.prefixSum (i.1 + 1) x`. -/
 theorem sum_fundamentalDualVec_mul_eq_prefixSum {d : ℕ} (i : Fin d) (x : Fin d → ℝ) :
-    ∑ j, fundamentalDualVec d i j * x j = TauCeti.prefixSum (i.1 + 1) x := by
+    ∑ j, fundamentalDualVec d i j * x j = TauCeti.prefixSum (i.val + 1) x := by
   rw [sum_fundamentalDualVec_mul, TauCeti.prefixSum_def]
   refine Finset.sum_congr (by
     ext j; simp only [Finset.mem_Iic, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def]
@@ -132,7 +138,7 @@ theorem sum_mul_eq_abel_summation {d : ℕ} (η x : Fin (d + 1) → ℝ) :
 /-- **Abel summation by parts** expressed via `TauCeti.prefixSum`. -/
 theorem sum_mul_eq_abel_summation_prefixSum {d : ℕ} (η x : Fin (d + 1) → ℝ) :
     ∑ j, η j * x j =
-      ∑ j : Fin d, (η j.castSucc - η j.succ) * TauCeti.prefixSum (j.1 + 1) x +
+      ∑ j : Fin d, (η j.castSucc - η j.succ) * TauCeti.prefixSum (j.val + 1) x +
         η (Fin.last d) * ∑ k, x k := by
   rw [sum_mul_eq_abel_summation]
   refine congrArg (· + η (Fin.last d) * ∑ k, x k) (Finset.sum_congr rfl fun j _ ↦ ?_)
@@ -388,13 +394,13 @@ theorem permOrbitHull_decSort_image (n : ℕ) (V : Set (Fin n → ℝ)) :
       rw [hσ, TauCeti.decSort_eq_comp_sortDesc]; ext i; simp [Function.comp_apply]⟩⟩
 
 private lemma card_filter_lt_eq_min {n : ℕ} (m : ℕ) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < m).card = min m n := by
-  rw [show Finset.univ.filter (fun i : Fin n ↦ i.1 < m) =
+    (Finset.univ.filter fun i : Fin n ↦ i.val < m).card = min m n := by
+  rw [show Finset.univ.filter (fun i : Fin n ↦ i.val < m) =
       Finset.univ.map (Fin.castLEEmb (min_le_right m n)) from by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, Nat.lt_min.mpr ⟨hi, i.2⟩⟩, rfl⟩,
-      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.2).1⟩,
+    exact ⟨fun hi ↦ ⟨⟨i.val, Nat.lt_min.mpr ⟨hi, i.isLt⟩⟩, rfl⟩,
+      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.isLt).1⟩,
     card_map, card_fin]
 
 /-- **Multi-generator Rado theorem (general generators)**: `x ∈ permOrbitHull n V` iff `x` is
@@ -417,7 +423,7 @@ theorem mem_permOrbitHull_iff_exists_mem_convexHull_decSort_majorizedBy {n : ℕ
         mul_le_mul_of_nonneg_left (TauCeti.decSort_antitone (v k) hij) (hw0 k)
     rw [TauCeti.majorizedBy_iff_weaklySubmajorizedBy_and_sum_eq, TauCeti.weaklySubmajorizedBy_iff]
     refine ⟨fun m ↦ ?_, ?_⟩
-    · let S : Finset (Fin n) := (Finset.univ.filter fun i : Fin n ↦ i.1 < m).map
+    · let S : Finset (Fin n) := (Finset.univ.filter fun i : Fin n ↦ i.val < m).map
         (Tuple.sortDesc (∑ k : ι, w k • z k)).toEmbedding
       have hScard : S.card = min m n := by rw [Finset.card_map, card_filter_lt_eq_min]
       have hpref : TauCeti.prefixSum m (TauCeti.decSort (∑ k : ι, w k • z k)) =

@@ -24,6 +24,12 @@ diagonal blocks, and deduces that a real lower or upper block-triangular matrix 
   `Matrix.IsLowerBlockTriangularBy.isHurwitzStable_iff`,
   `Matrix.IsUpperBlockTriangularBy.isHurwitzStable_iff`: fibered block-triangular counterparts
   with respect to a grouping map `b : R → α` into a finite linearly ordered poset.
+
+## References
+
+* Yangzhou Chen, Lanhao Zhao, *Decentralized design of consensus protocols with minimal
+  communication links based on directed spanning tree*, arXiv:2603.16182 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

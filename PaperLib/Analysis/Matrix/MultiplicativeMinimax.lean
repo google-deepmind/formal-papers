@@ -9,7 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.BasisSpan
 import PaperLib.Analysis.Matrix.Fischer
 import PaperLib.Analysis.Matrix.Interlacing
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
@@ -31,7 +32,7 @@ $$
 $$
 and the Amir-Moéz–Hoffman multiplicative minimax theorem characterizing products of selected
 eigenvalues $\prod_{t=0}^{k-1} \lambda_{I(t)}(A)$ for any strictly increasing index map
-$I : \mathrm{Fin}\,k \hookrightarrow_o \mathrm{Fin}\,n$ via nested subspace flags
+$I: \mathrm{Fin}\,k \hookrightarrow_o \mathrm{Fin}\,n$ via nested subspace flags
 $S_0 \subseteq \dots \subseteq S_{k-1}$ with $\dim S_t = I(t) + 1$:
 $$
   \prod_{t=0}^{k-1} \lambda_{I(t)}(A)
@@ -60,24 +61,29 @@ Explicit $2 \times 2$ and $3 \times 3$ witnesses verify strict separation and eq
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-psd-det-mono-minkowski}`: `Matrix.PosSemidef.det_le_det_of_le`,
+- `Matrix.PosSemidef.det_le_det_of_le`,
   `Matrix.PosSemidef.det_le_det_of_le_real`, `Matrix.PosSemidef.re_det_rpow_add_ge`,
   `Matrix.PosSemidef.rpow_det_add_ge`.
-- `\label{thm:an-matrix-fan-det-lower}`:
+-
   `Matrix.PosSemidef.prod_rev_eigenvalues₀_le_det_conjTranspose_mul_mul`.
-- `\label{def:an-matrix-orthonormal-frame}`: `Matrix.orthonormalFrameMatrix`,
+- `Matrix.orthonormalFrameMatrix`,
   `Matrix.orthonormalFrameMatrix_def`, `Matrix.orthonormalFrameMatrix_apply`,
   `Matrix.orthonormal_iff_conjTranspose_orthonormalFrameMatrix_mul_self`.
-- `\label{thm:an-matrix-amir-moez-hoffman}`:
+-
   `Matrix.PosSemidef.exists_orthonormal_det_le_prod_eigenvalues₀`,
   `Matrix.PosSemidef.prod_eigenvalues₀_le_det_of_mem_spectralFlag`,
   `Matrix.PosSemidef.exists_spectralFlag_eq_prod_eigenvalues₀`,
   `Matrix.PosSemidef.prod_eigenvalues₀_eq_sSup_sInf_det`.
-- `\label{prop:an-matrix-multiplicative-minimax-witnesses}`:
+-
   `Matrix.multiplicativeMinimaxWitnessMatrix`, `Matrix.multiplicativeMinimaxWitnessMatrix_def`,
   `Matrix.multiplicativeMinimaxWitnessMatrix_apply`,
   `Matrix.posDef_multiplicativeMinimaxWitnessMatrix`,
   `Matrix.multiplicativeMinimax_fin_three_witness`, `Matrix.minkowskiDet_fin_two_witness`.
+
+## References
+
+* Bo-Yan Xi, Fuzhen Zhang, *Some matrix inequalities of log-majorization type*, arXiv:2103.06174
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,9 +149,9 @@ theorem PosSemidef.re_det_rpow_add_ge [Nonempty ι] {A B : Matrix ι ι 𝕜}
     exact Real.rpow_nonneg (hA.add hB).re_det_nonneg _
   let U : Matrix ι ι 𝕜 := hA'.isHermitian.eigenvectorUnitary
   have hU_mul : star U * U = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hA'.isHermitian.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff'.mp hA'.isHermitian.eigenvectorUnitary.property
   have hU_mul' : U * star U = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp hA'.isHermitian.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff.mp hA'.isHermitian.eigenvectorUnitary.property
   let d : ι → ℝ := fun i ↦ Real.sqrt (hA'.isHermitian.eigenvalues i)
   have hd_pos : ∀ i : ι, 0 < d i := fun i ↦ Real.sqrt_pos.mpr (hA'.eigenvalues_pos i)
   let C : Matrix ι ι 𝕜 := U * Matrix.diagonal (fun i ↦ (d i : 𝕜)) * star U
@@ -390,13 +396,13 @@ private noncomputable def frameLinearIsometry {n k : ℕ}
       (orthonormalFrameMatrix x).toEuclideanLin) v⟫_𝕜 = ⟪u, v⟫_𝕜
     simp only [toEuclideanLin, ← toLpLin_mul_same, hU, toLpLin_one, LinearMap.id_apply]
 
-private lemma strictMono_id_le {k n : ℕ} (I : Fin k ↪o Fin n) (t : Fin k) : t.1 ≤ (I t).1 := by
+private lemma strictMono_id_le {k n : ℕ} (I : Fin k ↪o Fin n) (t : Fin k) : t.val ≤ (I t).val := by
   rcases t with ⟨m, hm⟩
   induction m with
   | zero => exact Nat.zero_le _
   | succ m ih =>
     have hlt : (⟨m, by omega⟩ : Fin k) < ⟨m + 1, hm⟩ := Fin.lt_def.mpr (Nat.lt_succ_self m)
-    have hI : (I ⟨m, by omega⟩).1 < (I ⟨m + 1, hm⟩).1 := I.strictMono hlt
+    have hI : (I ⟨m, by omega⟩).val < (I ⟨m + 1, hm⟩).val := I.strictMono hlt
     have hm_le := ih (by omega)
     dsimp only at hI hm_le ⊢
     omega
@@ -438,21 +444,21 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
     ∀ {k n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
       [FiniteDimensional 𝕜 E], Module.finrank 𝕜 E = n →
       ∀ (I : Fin k ↪o Fin n) (S : Fin k → Submodule 𝕜 E), Monotone S →
-      (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) →
+      (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).val + 1) →
       ∀ (W : Fin n → Submodule 𝕜 E), Antitone W →
-      (∀ j : Fin n, n - j.1 ≤ Module.finrank 𝕜 (W j)) →
-      (∀ j : Fin n, (hj : j.1 + 1 < n) →
-        Module.finrank 𝕜 (W j) ≤ Module.finrank 𝕜 (W ⟨j.1 + 1, hj⟩) + 1) →
+      (∀ j : Fin n, n - j.val ≤ Module.finrank 𝕜 (W j)) →
+      (∀ j : Fin n, (hj : j.val + 1 < n) →
+        Module.finrank 𝕜 (W j) ≤ Module.finrank 𝕜 (W ⟨j.val + 1, hj⟩) + 1) →
     ∃ x : Fin k → E, Orthonormal 𝕜 x ∧ (∀ t : Fin k, x t ∈ S t) ∧
       ∀ t : Fin k,
-        k - t.1 ≤ Module.finrank 𝕜 ((Submodule.span 𝕜 (Set.range x) ⊓ W (I t) : Submodule 𝕜 E))
+        k - t.val ≤ Module.finrank 𝕜 ((Submodule.span 𝕜 (Set.range x) ⊓ W (I t) : Submodule 𝕜 E))
   | 0, n, E, _, _, _, _, _, _, _, _, _, _, _, _ =>
     ⟨Fin.elim0, ⟨fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t⟩,
       fun t ↦ Fin.elim0 t, fun t ↦ Fin.elim0 t⟩
   | k + 1, n, E, _, _, _, hn, I, S, hSmono, hSdim, W, hWmono, hWdim, hWstep => by
     classical
     let klast : Fin (k + 1) := Fin.last k
-    have hIlast_lt : (I klast).1 < n := (I klast).2
+    have hIlast_lt : (I klast).val < n := (I klast).isLt
     have hn_pos : 1 ≤ n := by omega
     have hSW_inf : S klast ⊓ W (I klast) ≠ ⊥ := by
       refine Submodule.inf_ne_bot_of_finrank_lt ?_
@@ -487,64 +493,64 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
       change 1 + Module.finrank 𝕜 H = n at hsum
       omega
     let φ : Fin k ↪o Fin (k + 1) := Fin.succAboveOrderEmb r
-    have hφ_lt : ∀ s : Fin k, s.1 < r.1 → φ s = s.castSucc := by
+    have hφ_lt : ∀ s : Fin k, s.val < r.val → φ s = s.castSucc := by
       intro s hsr
       apply Fin.ext
       simp only [φ, Fin.succAboveOrderEmb_apply, Fin.succAbove]
       rw [ite_eq_left_iff.mpr (fun h ↦ absurd (Fin.lt_def.mpr hsr) h), Fin.val_castSucc]
-    have hφ_ge : ∀ s : Fin k, r.1 ≤ s.1 → φ s = s.succ := by
+    have hφ_ge : ∀ s : Fin k, r.val ≤ s.val → φ s = s.succ := by
       intro s hsr
       apply Fin.ext
       simp only [φ, Fin.succAboveOrderEmb_apply, Fin.succAbove]
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h (not_lt_of_ge (Fin.le_def.mpr hsr))), Fin.val_succ]
     have hI_val_bounds : ∀ s : Fin k,
-        (s.1 < r.1 → (I (φ s)).1 < n - 1) ∧
-          (r.1 ≤ s.1 → 1 ≤ (I (φ s)).1 ∧ (I (φ s)).1 - 1 < n - 1) := by
+        (s.val < r.val → (I (φ s)).val < n - 1) ∧
+          (r.val ≤ s.val → 1 ≤ (I (φ s)).val ∧ (I (φ s)).val - 1 < n - 1) := by
       intro s
       refine ⟨fun hsr ↦ ?_, fun hsr ↦ ?_⟩
       · have hlt : φ s < r := by rw [hφ_lt s hsr, Fin.lt_def]; exact hsr
-        have h1 : (I (φ s)).1 < (I r).1 := I.strictMono hlt
-        have h2 : (I r).1 ≤ (I klast).1 := I.monotone (Fin.le_last r)
+        have h1 : (I (φ s)).val < (I r).val := I.strictMono hlt
+        have h2 : (I r).val ≤ (I klast).val := I.monotone (Fin.le_last r)
         omega
-      · have h1 : (φ s).1 ≤ (I (φ s)).1 := strictMono_id_le I (φ s)
-        have h2 : (I (φ s)).1 ≤ (I klast).1 := I.monotone (Fin.le_last (φ s))
+      · have h1 : (φ s).val ≤ (I (φ s)).val := strictMono_id_le I (φ s)
+        have h2 : (I (φ s)).val ≤ (I klast).val := I.monotone (Fin.le_last (φ s))
         rw [hφ_ge s hsr] at h1 h2 ⊢
-        have h1' : s.1 + 1 ≤ (I s.succ).1 := by simpa [Fin.val_succ] using h1
-        have hs_lt : s.1 < k := s.2
-        have hr_le : r.1 ≤ k := Nat.le_of_lt_succ (Fin.is_lt r)
+        have h1' : s.val + 1 ≤ (I s.succ).val := by simpa [Fin.val_succ] using h1
+        have hs_lt : s.val < k := s.isLt
+        have hr_le : r.val ≤ k := Nat.le_of_lt_succ (Fin.is_lt r)
         omega
     let I' : Fin k ↪o Fin (n - 1) :=
       OrderEmbedding.ofStrictMono
-        (fun s ↦ if hsr : s.1 < r.1
-          then ⟨(I (φ s)).1, (hI_val_bounds s).1 hsr⟩
-          else ⟨(I (φ s)).1 - 1, ((hI_val_bounds s).2 (le_of_not_gt hsr)).2⟩)
+        (fun s ↦ if hsr : s.val < r.val
+          then ⟨(I (φ s)).val, (hI_val_bounds s).1 hsr⟩
+          else ⟨(I (φ s)).val - 1, ((hI_val_bounds s).2 (le_of_not_gt hsr)).2⟩)
         (by
           intro s₁ s₂ hs
-          have hs_val : s₁.1 < s₂.1 := Fin.lt_def.mp hs
-          by_cases h1 : s₁.1 < r.1 <;> by_cases h2 : s₂.1 < r.1
+          have hs_val : s₁.val < s₂.val := Fin.lt_def.mp hs
+          by_cases h1 : s₁.val < r.val <;> by_cases h2 : s₂.val < r.val
           · simp only [Fin.lt_def, h1, h2, ↓reduceDIte]
             exact I.strictMono (φ.strictMono hs)
-          · have h2' : r.1 ≤ s₂.1 := le_of_not_gt h2
+          · have h2' : r.val ≤ s₂.val := le_of_not_gt h2
             simp only [Fin.lt_def, h1, h2, ↓reduceDIte]
             have hlt1 : φ s₁ < r := by rw [hφ_lt s₁ h1, Fin.lt_def]; exact h1
             have hlt2 : r < φ s₂ := by
               rw [hφ_ge s₂ h2', Fin.lt_def]; simp; omega
-            have hi1 : (I (φ s₁)).1 < (I r).1 := I.strictMono hlt1
-            have hi2 : (I r).1 < (I (φ s₂)).1 := I.strictMono hlt2
+            have hi1 : (I (φ s₁)).val < (I r).val := I.strictMono hlt1
+            have hi2 : (I r).val < (I (φ s₂)).val := I.strictMono hlt2
             omega
           · omega
-          · have h1' : r.1 ≤ s₁.1 := le_of_not_gt h1
-            have h2' : r.1 ≤ s₂.1 := le_of_not_gt h2
+          · have h1' : r.val ≤ s₁.val := le_of_not_gt h1
+            have h2' : r.val ≤ s₂.val := le_of_not_gt h2
             simp only [Fin.lt_def, h1, h2, ↓reduceDIte]
-            have hlt : (I (φ s₁)).1 < (I (φ s₂)).1 := I.strictMono (φ.strictMono hs)
+            have hlt : (I (φ s₁)).val < (I (φ s₂)).val := I.strictMono (φ.strictMono hs)
             have hpos := ((hI_val_bounds s₁).2 h1').1
             omega)
-    have hI'_eq_lt : ∀ s : Fin k, s.1 < r.1 → (I' s).1 = (I (φ s)).1 := fun s hsr ↦ by
-      have h : I' s = ⟨(I (φ s)).1, (hI_val_bounds s).1 hsr⟩ :=
+    have hI'_eq_lt : ∀ s : Fin k, s.val < r.val → (I' s).val = (I (φ s)).val := fun s hsr ↦ by
+      have h : I' s = ⟨(I (φ s)).val, (hI_val_bounds s).1 hsr⟩ :=
         dite_eq_left_of_eq_true (eq_true hsr)
       exact congrArg Fin.val h
-    have hI'_eq_ge : ∀ s : Fin k, r.1 ≤ s.1 → (I' s).1 = (I (φ s)).1 - 1 := fun s hsr ↦ by
-      have h : I' s = ⟨(I (φ s)).1 - 1, ((hI_val_bounds s).2 hsr).2⟩ :=
+    have hI'_eq_ge : ∀ s : Fin k, r.val ≤ s.val → (I' s).val = (I (φ s)).val - 1 := fun s hsr ↦ by
+      have h : I' s = ⟨(I (φ s)).val - 1, ((hI_val_bounds s).2 hsr).2⟩ :=
         dite_eq_right_of_eq_false (eq_false (not_lt_of_ge hsr))
       exact congrArg Fin.val h
     let projH : E →ₗ[𝕜] H :=
@@ -578,14 +584,14 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
         rw [map_smul, hprojH_z, smul_zero]
     let S' : Fin k → Submodule 𝕜 H := fun s ↦ (S (φ s)).map projH
     have hS'mono : Monotone S' := fun s₁ s₂ hs ↦ Submodule.map_mono (hSmono (φ.monotone hs))
-    have hS'dim : ∀ s : Fin k, Module.finrank 𝕜 (S' s) = (I' s).1 + 1 := by
+    have hS'dim : ∀ s : Fin k, Module.finrank 𝕜 (S' s) = (I' s).val + 1 := by
       intro s
       let fs : S (φ s) →ₗ[𝕜] H := projH.comp (S (φ s)).subtype
       have hrange : LinearMap.range fs = S' s := by
         ext u; simp [fs, S', Submodule.mem_map]
       have hrk := LinearMap.finrank_range_add_finrank_ker fs
       rw [hrange] at hrk
-      by_cases hsr : s.1 < r.1
+      by_cases hsr : s.val < r.val
       · have hker : LinearMap.ker fs = ⊥ := by
           rw [eq_bot_iff]
           intro u hu
@@ -596,13 +602,13 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
           · apply Subtype.ext; simp [← hc, hc0]
           · exfalso
             have hz_mem : z ∈ S (φ s) := by
-              have h1 := (S (φ s)).smul_mem c⁻¹ u.2
+              have h1 := (S (φ s)).smul_mem c⁻¹ u.property
               rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul] at h1
               exact h1
             exact hzS_lt (φ s) (by rw [hφ_lt s hsr, Fin.lt_def]; exact hsr) hz_mem
         rw [hker, finrank_bot, add_zero, hSdim (φ s), ← hI'_eq_lt s hsr] at hrk
         exact hrk
-      · have hsr' : r.1 ≤ s.1 := le_of_not_gt hsr
+      · have hsr' : r.val ≤ s.val := le_of_not_gt hsr
         have hz_mem : z ∈ S (φ s) :=
           hzS_ge (φ s) (by rw [hφ_ge s hsr', Fin.le_def]; simp; omega)
         have hker : LinearMap.ker fs = Submodule.span 𝕜 ({(⟨z, hz_mem⟩ : S (φ s))} : Set _) := by
@@ -617,18 +623,19 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
         have hI' := hI'_eq_ge s hsr'
         have hpos := ((hI_val_bounds s).2 hsr').1
         omega
-    let W' : Fin (n - 1) → Submodule 𝕜 H := fun j ↦ (W ⟨j.1, by omega⟩).comap H.subtype
+    let W' : Fin (n - 1) → Submodule 𝕜 H := fun j ↦ (W ⟨j.val, by omega⟩).comap H.subtype
     have hW'mono : Antitone W' := fun j₁ j₂ hj ↦
       Submodule.comap_mono (hWmono (Fin.le_def.mpr hj))
-    have hW'dim : ∀ j : Fin (n - 1), (n - 1) - j.1 ≤ Module.finrank 𝕜 (W' j) := fun j ↦ by
-      have hWj := hWdim ⟨j.1, by omega⟩
+    have hW'dim : ∀ j : Fin (n - 1), (n - 1) - j.val ≤ Module.finrank 𝕜 (W' j) := fun j ↦ by
+      have hWj := hWdim ⟨j.val, by omega⟩
       dsimp only at hWj
-      exact finrank_comap_ge_sub_one hn hHdim j.2 hWj
-    have hW'step : ∀ j : Fin (n - 1), (hj : j.1 + 1 < n - 1) →
-        Module.finrank 𝕜 (W' j) ≤ Module.finrank 𝕜 (W' ⟨j.1 + 1, hj⟩) + 1 := by
+      exact finrank_comap_ge_sub_one hn hHdim j.isLt hWj
+    have hW'step : ∀ j : Fin (n - 1), (hj : j.val + 1 < n - 1) →
+        Module.finrank 𝕜 (W' j) ≤ Module.finrank 𝕜 (W' ⟨j.val + 1, hj⟩) + 1 := by
       intro j hj
-      have h3 := hWstep ⟨j.1, by omega⟩ (by dsimp only; omega)
-      have hle : W ⟨(⟨j.1, by omega⟩ : Fin n).1 + 1, by dsimp only; omega⟩ ≤ W ⟨j.1, by omega⟩ :=
+      have h3 := hWstep ⟨j.val, by omega⟩ (by dsimp only; omega)
+      have hle : W ⟨(⟨j.val, by omega⟩ : Fin n).val + 1, by dsimp only; omega⟩ ≤
+          W ⟨j.val, by omega⟩ :=
         hWmono (Fin.le_def.mpr (by dsimp only; omega))
       exact finrank_comap_le_sub_one hle h3
     obtain ⟨y, hy_orth, hyS', hyW'⟩ :=
@@ -775,18 +782,18 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
     have hVy_le_H : Vy ≤ H := by
       rw [Submodule.span_le]
       rintro _ ⟨s, rfl⟩
-      exact (y s).2
+      exact (y s).property
     have hlift_dim : ∀ j : Fin (n - 1),
         Module.finrank 𝕜
           (((Submodule.span 𝕜 (Set.range y) : Submodule 𝕜 H) ⊓ W' j : Submodule 𝕜 H)) ≤
-          Module.finrank 𝕜 ((Vy ⊓ W ⟨j.1, by omega⟩ : Submodule 𝕜 E)) := by
+          Module.finrank 𝕜 ((Vy ⊓ W ⟨j.val, by omega⟩ : Submodule 𝕜 E)) := by
       intro j
       have hmap_eq : (Submodule.span 𝕜 (Set.range y) : Submodule 𝕜 H).map H.subtype = Vy := by
         rw [Submodule.map_span, ← Set.range_comp]
         rfl
       have hle :
           (((Submodule.span 𝕜 (Set.range y) : Submodule 𝕜 H) ⊓ W' j).map H.subtype) ≤
-            Vy ⊓ W ⟨j.1, by omega⟩ := by
+            Vy ⊓ W ⟨j.val, by omega⟩ := by
         rintro _ ⟨u, hu, rfl⟩
         obtain ⟨hu1, hu2⟩ := Submodule.mem_inf.mp hu
         refine Submodule.mem_inf.mpr ⟨?_, hu2⟩
@@ -829,80 +836,80 @@ private lemma exists_orthonormal_mem_subspace_finrank_inf_ge :
               hsum.symm
         _ ≤ Module.finrank 𝕜 ((V ⊓ U : Submodule 𝕜 E)) := Submodule.finrank_mono hle
     refine ⟨x, hx_orth, hxS, fun t ↦ ?_⟩
-    change k + 1 - t.1 ≤ Module.finrank 𝕜 ((V ⊓ W (I t) : Submodule 𝕜 E))
+    change k + 1 - t.val ≤ Module.finrank 𝕜 ((V ⊓ W (I t) : Submodule 𝕜 E))
     by_cases htr : t = r
     · subst htr
-      by_cases hrk : r.1 < k
-      · let r' : Fin k := ⟨r.1, hrk⟩
-        have hIr_le : (I r).1 ≤ (I' r').1 := by
-          rw [hI'_eq_ge r' (le_refl r.1)]
-          have hφr' : φ r' = r'.succ := hφ_ge r' (le_refl r.1)
+      by_cases hrk : r.val < k
+      · let r' : Fin k := ⟨r.val, hrk⟩
+        have hIr_le : (I r).val ≤ (I' r').val := by
+          rw [hI'_eq_ge r' (le_refl r.val)]
+          have hφr' : φ r' = r'.succ := hφ_ge r' (le_refl r.val)
           have hlt : r < φ r' := by
             rw [hφr', Fin.lt_def]; simp [r']
           have hi := I.strictMono hlt
           omega
-        have hW_le : W ⟨(I' r').1, by omega⟩ ≤ W (I r) :=
+        have hW_le : W ⟨(I' r').val, by omega⟩ ≤ W (I r) :=
           hWmono (Fin.le_def.mpr hIr_le)
-        have h1 : k - r.1 ≤
+        have h1 : k - r.val ≤
             Module.finrank 𝕜 ((Submodule.span 𝕜 (Set.range y) ⊓ W' (I' r') : Submodule 𝕜 H)) :=
           hyW' r'
         have h2 := hlift_dim (I' r')
-        have h3 : Module.finrank 𝕜 ((Vy ⊓ W ⟨(I' r').1, by omega⟩ : Submodule 𝕜 E)) ≤
+        have h3 : Module.finrank 𝕜 ((Vy ⊓ W ⟨(I' r').val, by omega⟩ : Submodule 𝕜 E)) ≤
             Module.finrank 𝕜 ((Vy ⊓ W (I r) : Submodule 𝕜 E)) :=
           Submodule.finrank_mono (inf_le_inf_left Vy hW_le)
         have h4 := hadd_z_dim (W (I r)) (hzW_all r)
         omega
-      · have hrk' : r.1 = k := by have := r.2; omega
+      · have hrk' : r.val = k := by have := r.isLt; omega
         have h4 := hadd_z_dim (W (I r)) (hzW_all r)
         omega
     · obtain ⟨s, rfl⟩ := Fin.exists_succAbove_eq htr
-      change k + 1 - (φ s).1 ≤
+      change k + 1 - (φ s).val ≤
         Module.finrank 𝕜 ((V ⊓ W (I (φ s)) : Submodule 𝕜 E))
-      by_cases hsr : s.1 < r.1
+      by_cases hsr : s.val < r.val
       · have hφs : φ s = s.castSucc := hφ_lt s hsr
-        have hIs : (⟨(I' s).1, by omega⟩ : Fin n) = I (φ s) := by
+        have hIs : (⟨(I' s).val, by omega⟩ : Fin n) = I (φ s) := by
           apply Fin.ext; exact hI'_eq_lt s hsr
-        have h1 : k - s.1 ≤
+        have h1 : k - s.val ≤
             Module.finrank 𝕜 ((Submodule.span 𝕜 (Set.range y) ⊓ W' (I' s) : Submodule 𝕜 H)) :=
           hyW' s
         have h2 := hlift_dim (I' s)
         rw [hIs] at h2
         have h4 := hadd_z_dim (W (I (φ s))) (hzW_all (φ s))
-        have hval : (φ s).1 = s.1 := by rw [hφs, Fin.val_castSucc]
+        have hval : (φ s).val = s.val := by rw [hφs, Fin.val_castSucc]
         rw [hval]
         omega
-      · have hsr' : r.1 ≤ s.1 := le_of_not_gt hsr
+      · have hsr' : r.val ≤ s.val := le_of_not_gt hsr
         have hφs : φ s = s.succ := hφ_ge s hsr'
-        have hI's : (I' s).1 = (I (φ s)).1 - 1 := hI'_eq_ge s hsr'
-        have hpos : 1 ≤ (I (φ s)).1 := ((hI_val_bounds s).2 hsr').1
-        have hW_le : W (I (φ s)) ≤ W ⟨(I' s).1, by omega⟩ :=
+        have hI's : (I' s).val = (I (φ s)).val - 1 := hI'_eq_ge s hsr'
+        have hpos : 1 ≤ (I (φ s)).val := ((hI_val_bounds s).2 hsr').1
+        have hW_le : W (I (φ s)) ≤ W ⟨(I' s).val, by omega⟩ :=
           hWmono (Fin.le_def.mpr (by simp only [hI's]; omega))
-        have hI_succ : (⟨(I' s).1 + 1, by omega⟩ : Fin n) = I (φ s) := by
+        have hI_succ : (⟨(I' s).val + 1, by omega⟩ : Fin n) = I (φ s) := by
           apply Fin.ext; simp only [hI's]; omega
-        have hstep_W := hWstep ⟨(I' s).1, by omega⟩ (by dsimp only; omega)
+        have hstep_W := hWstep ⟨(I' s).val, by omega⟩ (by dsimp only; omega)
         rw [hI_succ] at hstep_W
         have hdrop :
-            Module.finrank 𝕜 ((Vy ⊓ W ⟨(I' s).1, by omega⟩ : Submodule 𝕜 E)) ≤
+            Module.finrank 𝕜 ((Vy ⊓ W ⟨(I' s).val, by omega⟩ : Submodule 𝕜 E)) ≤
               Module.finrank 𝕜 ((Vy ⊓ W (I (φ s)) : Submodule 𝕜 E)) + 1 := by
           have h1 := Submodule.finrank_sup_add_finrank_inf_eq
-            (Vy ⊓ W ⟨(I' s).1, by omega⟩ : Submodule 𝕜 E) (W (I (φ s)))
+            (Vy ⊓ W ⟨(I' s).val, by omega⟩ : Submodule 𝕜 E) (W (I (φ s)))
           have hinf_eq :
-              ((Vy ⊓ W ⟨(I' s).1, by omega⟩ : Submodule 𝕜 E) ⊓ W (I (φ s))) =
+              ((Vy ⊓ W ⟨(I' s).val, by omega⟩ : Submodule 𝕜 E) ⊓ W (I (φ s))) =
                 (Vy ⊓ W (I (φ s)) : Submodule 𝕜 E) := by
             rw [inf_assoc, inf_of_le_right hW_le]
           rw [hinf_eq] at h1
           have hsup_le :
-              ((Vy ⊓ W ⟨(I' s).1, by omega⟩ : Submodule 𝕜 E) ⊔ W (I (φ s))) ≤
-                W ⟨(I' s).1, by omega⟩ :=
+              ((Vy ⊓ W ⟨(I' s).val, by omega⟩ : Submodule 𝕜 E) ⊔ W (I (φ s))) ≤
+                W ⟨(I' s).val, by omega⟩ :=
             sup_le inf_le_right hW_le
           have hsup_dim := Submodule.finrank_mono hsup_le
           omega
-        have h1 : k - s.1 ≤
+        have h1 : k - s.val ≤
             Module.finrank 𝕜 ((Submodule.span 𝕜 (Set.range y) ⊓ W' (I' s) : Submodule 𝕜 H)) :=
           hyW' s
         have h2 := hlift_dim (I' s)
         have h4 := hadd_z_dim (W (I (φ s))) (hzW_all (φ s))
-        have hval : (φ s).1 = s.1 + 1 := by rw [hφs, Fin.val_succ]
+        have hval : (φ s).val = s.val + 1 := by rw [hφs, Fin.val_succ]
         rw [hval]
         omega
 
@@ -916,7 +923,7 @@ theorem PosSemidef.exists_orthonormal_det_le_prod_eigenvalues₀
     {n k : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.PosSemidef)
     (I : Fin k ↪o Fin n) (S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)))
     (hmono : Monotone S)
-    (hdim : ∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) :
+    (hdim : ∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).val + 1) :
     ∃ x : Fin k → EuclideanSpace 𝕜 (Fin n),
       Orthonormal 𝕜 x ∧ (∀ t : Fin k, x t ∈ S t) ∧
         RCLike.re ((orthonormalFrameMatrix x)ᴴ * A * orthonormalFrameMatrix x).det ≤
@@ -929,12 +936,12 @@ theorem PosSemidef.exists_orthonormal_det_le_prod_eigenvalues₀
     fun j ↦ b.spanIndices ↑(Finset.Ici (Fin.cast (Fintype.card_fin n).symm j))
   have hWmono : Antitone W := fun j₁ j₂ hj ↦
     b.spanIndices_mono (Finset.coe_subset.mpr (Finset.Ici_subset_Ici.mpr (Fin.le_def.mpr hj)))
-  have hWdim : ∀ j : Fin n, n - j.1 ≤ Module.finrank 𝕜 (W j) := fun j ↦ by
+  have hWdim : ∀ j : Fin n, n - j.val ≤ Module.finrank 𝕜 (W j) := fun j ↦ by
     simp only [W, OrthonormalBasis.finrank_spanIndices, Fin.card_Ici, Fin.val_cast,
       Fintype.card_fin]
     omega
-  have hWstep : ∀ j : Fin n, (hj : j.1 + 1 < n) →
-      Module.finrank 𝕜 (W j) ≤ Module.finrank 𝕜 (W ⟨j.1 + 1, hj⟩) + 1 := fun j hj ↦ by
+  have hWstep : ∀ j : Fin n, (hj : j.val + 1 < n) →
+      Module.finrank 𝕜 (W j) ≤ Module.finrank 𝕜 (W ⟨j.val + 1, hj⟩) + 1 := fun j hj ↦ by
     simp only [W, OrthonormalBasis.finrank_spanIndices, Fin.card_Ici, Fin.val_cast,
       Fintype.card_fin]
     omega
@@ -975,7 +982,7 @@ theorem PosSemidef.exists_orthonormal_det_le_prod_eigenvalues₀
     have hMt_map : Mt.map ιx.toLinearMap =
         (Submodule.span 𝕜 (Set.range x) : Submodule 𝕜 _) ⊓ W (I t) := by
       rw [Submodule.map_comap_eq, hιx_range, inf_of_le_right inf_le_left]
-    have hMt_dim : k - t.1 ≤ Module.finrank 𝕜 Mt := by
+    have hMt_dim : k - t.val ≤ Module.finrank 𝕜 Mt := by
       let fM : Mt →ₗ[𝕜] EuclideanSpace 𝕜 (Fin n) := ιx.toLinearMap.comp Mt.subtype
       have hrange : LinearMap.range fM = Mt.map ιx.toLinearMap := by
         ext u; simp [fM, Submodule.mem_map]
@@ -988,7 +995,7 @@ theorem PosSemidef.exists_orthonormal_det_le_prod_eigenvalues₀
       rw [hrange, hMt_map, hker, finrank_bot, add_zero] at hrk
       rw [← hrk]
       exact hxW t
-    have hEtop_dim : Module.finrank 𝕜 Etop = t.1 + 1 := by
+    have hEtop_dim : Module.finrank 𝕜 Etop = t.val + 1 := by
       simp only [Etop, t', OrthonormalBasis.finrank_spanIndices, Fin.card_Iic, Fin.val_cast]
     have hME_inf : Mt ⊓ Etop ≠ ⊥ := by
       refine Submodule.inf_ne_bot_of_finrank_lt ?_
@@ -1065,9 +1072,9 @@ theorem PosSemidef.prod_eigenvalues₀_le_det_of_mem_spectralFlag
     let Ut : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin k)) :=
       (EuclideanSpace.basisFun (Fin k) 𝕜).spanIndices ↑(Finset.Iic t)
     let Ebot : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin k)) := bB.spanIndices ↑(Finset.Ici t')
-    have hUt_dim : Module.finrank 𝕜 Ut = t.1 + 1 := by
+    have hUt_dim : Module.finrank 𝕜 Ut = t.val + 1 := by
       simp only [Ut, OrthonormalBasis.finrank_spanIndices, Fin.card_Iic]
-    have hEbot_dim : Module.finrank 𝕜 Ebot = k - t.1 := by
+    have hEbot_dim : Module.finrank 𝕜 Ebot = k - t.val := by
       simp only [Ebot, t', OrthonormalBasis.finrank_spanIndices, Fin.card_Ici, Fin.val_cast,
         Fintype.card_fin]
     have hUE_inf : Ut ⊓ Ebot ≠ ⊥ := by
@@ -1131,7 +1138,7 @@ theorem PosSemidef.exists_spectralFlag_eq_prod_eigenvalues₀
     ∃ (S₀ : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)))
       (x : Fin k → EuclideanSpace 𝕜 (Fin n)),
       Monotone S₀ ∧
-      (∀ t : Fin k, Module.finrank 𝕜 (S₀ t) = (I t).1 + 1) ∧
+      (∀ t : Fin k, Module.finrank 𝕜 (S₀ t) = (I t).val + 1) ∧
       Orthonormal 𝕜 x ∧
       (∀ t : Fin k, x t ∈ S₀ t) ∧
       RCLike.re ((orthonormalFrameMatrix x)ᴴ * A * orthonormalFrameMatrix x).det =
@@ -1179,7 +1186,7 @@ theorem PosSemidef.prod_eigenvalues₀_eq_sSup_sInf_det
     {n k : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.PosSemidef) (I : Fin k ↪o Fin n) :
     ∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)) =
       sSup {v : ℝ | ∃ S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)),
-        Monotone S ∧ (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) ∧
+        Monotone S ∧ (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).val + 1) ∧
         sInf {r : ℝ | ∃ x : Fin k → EuclideanSpace 𝕜 (Fin n),
           Orthonormal 𝕜 x ∧ (∀ t : Fin k, x t ∈ S t) ∧
           RCLike.re ((orthonormalFrameMatrix x)ᴴ * A * orthonormalFrameMatrix x).det = r} = v} := by
@@ -1191,7 +1198,7 @@ theorem PosSemidef.prod_eigenvalues₀_eq_sSup_sInf_det
     fun t ↦ b.spanIndices ↑(Finset.Iic (icast t))
   have hS₀_mono : Monotone S₀ := fun s t hst ↦
     b.spanIndices_mono (Finset.coe_subset.mpr (Finset.Iic_subset_Iic.mpr (icast.monotone hst)))
-  have hS₀_dim : ∀ t : Fin k, Module.finrank 𝕜 (S₀ t) = (I t).1 + 1 := fun t ↦ by
+  have hS₀_dim : ∀ t : Fin k, Module.finrank 𝕜 (S₀ t) = (I t).val + 1 := fun t ↦ by
     simpa [S₀, icast, Fin.card_Iic] using b.finrank_spanIndices (Finset.Iic (icast t))
   let innerSet (S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n))) : Set ℝ :=
     {r : ℝ | ∃ x : Fin k → EuclideanSpace 𝕜 (Fin n),
@@ -1204,7 +1211,7 @@ theorem PosSemidef.prod_eigenvalues₀_eq_sSup_sInf_det
     rintro _ ⟨x, _, _, rfl⟩
     exact (hA.conjTranspose_mul_mul_same (orthonormalFrameMatrix x)).re_det_nonneg
   have hinner_le : ∀ S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)),
-      Monotone S → (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) →
+      Monotone S → (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).val + 1) →
       sInf (innerSet S) ≤
         ∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)) := by
     intro S hSmono hSdim
@@ -1223,7 +1230,7 @@ theorem PosSemidef.prod_eigenvalues₀_eq_sSup_sInf_det
     exact PosSemidef.prod_eigenvalues₀_le_det_of_mem_spectralFlag hA I hx hxS
   let outerSet : Set ℝ :=
     {v : ℝ | ∃ S : Fin k → Submodule 𝕜 (EuclideanSpace 𝕜 (Fin n)),
-      Monotone S ∧ (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).1 + 1) ∧ sInf (innerSet S) = v}
+      Monotone S ∧ (∀ t : Fin k, Module.finrank 𝕜 (S t) = (I t).val + 1) ∧ sInf (innerSet S) = v}
   have houter_ne : outerSet.Nonempty :=
     ⟨∏ t : Fin k, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm (I t)),
       S₀, hS₀_mono, hS₀_dim, hinner_S₀_eq⟩

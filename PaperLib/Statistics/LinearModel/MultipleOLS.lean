@@ -55,6 +55,11 @@ exact-equivalence-wise to full column rank (`Function.Injective X.mulVec`).
 - `ProbabilityTheory.multipleOls_fin_three_two_full_rank_witness`,
   `ProbabilityTheory.multipleOls_fin_two_rank_deficient_nonunique`: concrete `[Nontrivial]`
   full-rank exact-recovery and rank-deficient non-uniqueness witnesses.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Validity, consonant plausibility measures, and conformal
+  prediction*, arXiv:2001.09225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

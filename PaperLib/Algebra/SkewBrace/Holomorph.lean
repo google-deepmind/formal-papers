@@ -50,6 +50,12 @@ $\mathbb{Z}/4\mathbb{Z}$.
   upper bounds.
 * `LeftBrace.natCard_isoClass_zmod_four`: exact witness that there are precisely $2$ isomorphism
   classes of left braces with additive group $\mathbb{Z}/4\mathbb{Z}$.
+
+## References
+
+* A. Ballester-Bolinches, R. Esteban-Romero, V. Pérez-Calabuig, *Enumeration of left braces with
+  additive group $C_4 \times C_4 \times C_4$*, arXiv:2210.12823 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -238,7 +244,7 @@ theorem coe_equivSubgroup (x : RegularSubgroupBrace H hH) :
 
 @[simp, grind =]
 theorem equivSubgroup_symm_toAdd (h : H) :
-    (equivSubgroup.symm h : RegularSubgroupBrace H hH).toAdd = h.1.left.toAdd := rfl
+    (equivSubgroup.symm h : RegularSubgroupBrace H hH).toAdd = h.val.left.toAdd := rfl
 
 /-- The multiplicative group structure on `RegularSubgroupBrace H hH` transported from $H$ along
 `equivSubgroup`. -/
@@ -274,7 +280,7 @@ theorem toAdd_mul (x y : RegularSubgroupBrace H hH) :
     (x * y).toAdd =
       x.toAdd +
         (hH.lambda (Multiplicative.ofAdd x.toAdd) (Multiplicative.ofAdd y.toAdd)).toAdd := by
-  change (equivSubgroup x * equivSubgroup y : H).1.left.toAdd = _
+  change (equivSubgroup x * equivSubgroup y : H).val.left.toAdd = _
   rw [Subgroup.coe_mul, Holomorph.mul_left, coe_equivSubgroup, coe_equivSubgroup]
   rfl
 
@@ -321,7 +327,7 @@ theorem mulEquiv_apply (x : RegularSubgroupBrace H hH) :
 
 @[simp, grind =]
 theorem mulEquiv_symm_toAdd (h : H) :
-    ((mulEquiv (H := H) (hH := hH)).symm h).toAdd = h.1.left.toAdd := rfl
+    ((mulEquiv (H := H) (hH := hH)).symm h).toAdd = h.val.left.toAdd := rfl
 
 /-- The $\lambda$-map of `RegularSubgroupBrace H hH` agrees with `hH.lambda`. -/
 theorem lambdaFun_toAdd (x y : RegularSubgroupBrace H hH) :
@@ -953,7 +959,7 @@ abbrev RegularSubgroup (G : Type*) [AddGroup G] : Type _ :=
 
 /-- Conjugacy equivalence relation in `Holomorph (Multiplicative G)` on regular subgroups. -/
 def regularSubgroupConjSetoid (G : Type*) [AddGroup G] : Setoid (RegularSubgroup G) where
-  r H₁ H₂ := ∃ z : Holomorph (Multiplicative G), H₁.1.map (MulAut.conj z).toMonoidHom = H₂.1
+  r H₁ H₂ := ∃ z : Holomorph (Multiplicative G), H₁.val.map (MulAut.conj z).toMonoidHom = H₂.val
   iseqv :=
     ⟨fun H ↦ ⟨1, by
       rw [show (MulAut.conj (1 : Holomorph (Multiplicative G))).toMonoidHom = MonoidHom.id _ by
@@ -975,28 +981,28 @@ section SylowClasses
 /-- Regular subgroups of `Holomorph (Multiplicative G)` contained in a fixed subgroup `P`. -/
 abbrev RegularSubgroupLe (G : Type*) [AddGroup G]
     (P : Subgroup (Holomorph (Multiplicative G))) : Type _ :=
-  { H : RegularSubgroup G // H.1 ≤ P }
+  { H : RegularSubgroup G // H.val ≤ P }
 
 /-- `Holomorph`-conjugacy setoid on regular subgroups contained in `P`. -/
 def sylowRegularSubgroupConjSetoid (G : Type*) [AddGroup G]
     (P : Subgroup (Holomorph (Multiplicative G))) : Setoid (RegularSubgroupLe G P) where
-  r H₁ H₂ := (regularSubgroupConjSetoid G).r H₁.1 H₂.1
-  iseqv := ⟨fun H ↦ (regularSubgroupConjSetoid G).iseqv.refl H.1,
+  r H₁ H₂ := (regularSubgroupConjSetoid G).r H₁.val H₂.val
+  iseqv := ⟨fun H ↦ (regularSubgroupConjSetoid G).iseqv.refl H.val,
     fun h ↦ (regularSubgroupConjSetoid G).iseqv.symm h,
     fun h₁ h₂ ↦ (regularSubgroupConjSetoid G).iseqv.trans h₁ h₂⟩
 
 /-- `P`-conjugacy setoid on regular subgroups contained in `P`. -/
 def sylowRegularSubgroupPConjSetoid (G : Type*) [AddGroup G]
     (P : Subgroup (Holomorph (Multiplicative G))) : Setoid (RegularSubgroupLe G P) where
-  r H₁ H₂ := ∃ z : P, H₁.1.1.map (MulAut.conj (z : Holomorph (Multiplicative G))).toMonoidHom =
-    H₂.1.1
+  r H₁ H₂ := ∃ z : P, H₁.val.val.map (MulAut.conj (z : Holomorph (Multiplicative G))).toMonoidHom =
+    H₂.val.val
   iseqv :=
     ⟨fun H ↦ ⟨1, by
       rw [Subgroup.coe_one, show (MulAut.conj (1 : Holomorph (Multiplicative G))).toMonoidHom =
         MonoidHom.id _ by apply MonoidHom.ext; intro x; simp, Subgroup.map_id]⟩,
      fun {H₁ H₂} ⟨z, hz⟩ ↦ ⟨z⁻¹, by
-      rw [← hz, Subgroup.map_map, show (MulAut.conj (z⁻¹ : P).1).toMonoidHom.comp
-        (MulAut.conj z.1).toMonoidHom = MonoidHom.id _ by
+      rw [← hz, Subgroup.map_map, show (MulAut.conj (z⁻¹ : P).val).toMonoidHom.comp
+        (MulAut.conj z.val).toMonoidHom = MonoidHom.id _ by
           apply MonoidHom.ext; intro x; simp [MulAut.conj_apply, mul_assoc], Subgroup.map_id]⟩,
      fun {H₁ H₂ H₃} ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩ ↦ ⟨z₂ * z₁, by
       rw [← hz₂, ← hz₁, Subgroup.map_map]; congr 1
@@ -1022,7 +1028,7 @@ noncomputable def regularSubgroupConjClassEquivSylow [Finite G] [Fact p.Prime]
     SylowRegularSubgroupConjClass G P ≃ RegularSubgroupConjClass G :=
   Equiv.ofBijective
     (Quotient.lift (fun H : RegularSubgroupLe G P.toSubgroup ↦
-        Quotient.mk (regularSubgroupConjSetoid G) H.1)
+        Quotient.mk (regularSubgroupConjSetoid G) H.val)
       (fun _ _ h ↦ Quotient.sound h))
     ⟨by
       intro a b hab
@@ -1032,9 +1038,9 @@ noncomputable def regularSubgroupConjClassEquivSylow [Finite G] [Fact p.Prime]
      by
       intro c
       induction c using Quotient.inductionOn with | h H =>
-      obtain ⟨z, hz⟩ := H.2.exists_conj_le_sylow hG P
+      obtain ⟨z, hz⟩ := H.property.exists_conj_le_sylow hG P
       exact ⟨Quotient.mk (sylowRegularSubgroupConjSetoid G P.toSubgroup)
-        ⟨⟨H.1.map (MulAut.conj z).toMonoidHom, H.2.conj z⟩, hz⟩,
+        ⟨⟨H.val.map (MulAut.conj z).toMonoidHom, H.property.conj z⟩, hz⟩,
         Quotient.sound ((regularSubgroupConjSetoid G).iseqv.symm ⟨z, rfl⟩)⟩⟩
 
 /-- Canonical surjection from $P$-conjugacy classes of regular subgroups inside $P$ to
@@ -1044,7 +1050,7 @@ def sylowPConjToHolConj (P : Sylow p (Holomorph (Multiplicative G))) :
   Quotient.lift
     (fun H : RegularSubgroupLe G P.toSubgroup ↦
       Quotient.mk (sylowRegularSubgroupConjSetoid G P.toSubgroup) H)
-    (fun _ _ ⟨z, hz⟩ ↦ Quotient.sound ⟨z.1, hz⟩)
+    (fun _ _ ⟨z, hz⟩ ↦ Quotient.sound ⟨z.val, hz⟩)
 
 /-- `sylowPConjToHolConj` is surjective. -/
 theorem sylowPConjToHolConj_surjective (P : Sylow p (Holomorph (Multiplicative G))) :
@@ -1110,11 +1116,11 @@ noncomputable def isoClassEquivRegularSubgroupConjClass (G : Type*) [AddGroup G]
       (fun H : Holomorph.RegularSubgroup G ↦
         Quotient.mk (SkewLeftBraceOn.isoSetoid G)
           (SkewLeftBraceOn.ofAddEquiv
-            (RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2))))
+            (RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property))))
       (fun H₁ H₂ hconj ↦ by
         apply Quotient.sound
         obtain ⟨e⟩ :=
-          (nonempty_skewLeftBraceEquiv_iff_exists_holomorph_conj H₁.2 H₂.2).mpr hconj
+          (nonempty_skewLeftBraceEquiv_iff_exists_holomorph_conj H₁.property H₂.property).mpr hconj
         exact ⟨(SkewLeftBraceOn.equivOfAddEquiv _).symm.trans
           (e.trans (SkewLeftBraceOn.equivOfAddEquiv _))⟩))
     ⟨by
@@ -1123,7 +1129,7 @@ noncomputable def isoClassEquivRegularSubgroupConjClass (G : Type*) [AddGroup G]
       induction b using Quotient.inductionOn with | h H₂ =>
       apply Quotient.sound
       obtain ⟨e⟩ := Quotient.exact (s := SkewLeftBraceOn.isoSetoid G) hab
-      exact (nonempty_skewLeftBraceEquiv_iff_exists_holomorph_conj H₁.2 H₂.2).mp
+      exact (nonempty_skewLeftBraceEquiv_iff_exists_holomorph_conj H₁.property H₂.property).mp
         ⟨(SkewLeftBraceOn.equivOfAddEquiv _).trans
           (e.trans (SkewLeftBraceOn.equivOfAddEquiv _).symm)⟩,
      by
@@ -1170,11 +1176,11 @@ noncomputable def isoClassEquivRegularSubgroupConjClass (G : Type*) [AddCommGrou
       (fun H : Holomorph.RegularSubgroup G ↦
         Quotient.mk (LeftBraceOn.isoSetoid G)
           (LeftBraceOn.ofAddEquiv
-            (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2))))
+            (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property))))
       (fun H₁ H₂ hconj ↦ by
         apply Quotient.sound
         obtain ⟨e⟩ :=
-          (nonempty_leftBraceEquiv_iff_exists_holomorph_conj H₁.2 H₂.2).mpr hconj
+          (nonempty_leftBraceEquiv_iff_exists_holomorph_conj H₁.property H₂.property).mpr hconj
         exact ⟨(LeftBraceOn.equivOfAddEquiv _).symm.trans
           (e.trans (LeftBraceOn.equivOfAddEquiv _))⟩))
     ⟨by
@@ -1183,7 +1189,7 @@ noncomputable def isoClassEquivRegularSubgroupConjClass (G : Type*) [AddCommGrou
       induction b using Quotient.inductionOn with | h H₂ =>
       apply Quotient.sound
       obtain ⟨e⟩ := Quotient.exact (s := LeftBraceOn.isoSetoid G) hab
-      exact (nonempty_leftBraceEquiv_iff_exists_holomorph_conj H₁.2 H₂.2).mp
+      exact (nonempty_leftBraceEquiv_iff_exists_holomorph_conj H₁.property H₂.property).mp
         ⟨(LeftBraceOn.equivOfAddEquiv _).trans (e.trans (LeftBraceOn.equivOfAddEquiv _).symm)⟩,
      by
       intro c
@@ -1307,21 +1313,22 @@ theorem eq_trivial_or_zmod4LeftBrace (c : LeftBraceIsoClass (ZMod 4)) :
       c = LeftBraceIsoClass.ofAddEquiv zmod4LeftBraceAddEquiv := by
   obtain ⟨q, rfl⟩ := (isoClassEquivRegularSubgroupConjClass (ZMod 4)).surjective c
   induction q using Quotient.inductionOn with | h H =>
-  rcases mulAut_zmod4_eq_one_or_neg (H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4))) with h1 | hneg
+  rcases mulAut_zmod4_eq_one_or_neg (H.property.lambda (Multiplicative.ofAdd
+      (1 : ZMod 4))) with h1 | hneg
   · left
-    have h0 : H.2.lambda (Multiplicative.ofAdd (0 : ZMod 4)) = 1 := H.2.lambda_one
-    have h2 : H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4)) = 1 := by
-      have hm := H.2.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
+    have h0 : H.property.lambda (Multiplicative.ofAdd (0 : ZMod 4)) = 1 := H.property.lambda_one
+    have h2 : H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4)) = 1 := by
+      have hm := H.property.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
         (Multiplicative.ofAdd (1 : ZMod 4))
       rwa [h1, MulAut.one_apply, one_mul] at hm
-    have h3 : H.2.lambda (Multiplicative.ofAdd (3 : ZMod 4)) = 1 := by
-      have hm := H.2.lambda_mul_apply (Multiplicative.ofAdd (2 : ZMod 4))
+    have h3 : H.property.lambda (Multiplicative.ofAdd (3 : ZMod 4)) = 1 := by
+      have hm := H.property.lambda_mul_apply (Multiplicative.ofAdd (2 : ZMod 4))
         (Multiplicative.ofAdd (1 : ZMod 4))
       rwa [h2, MulAut.one_apply, one_mul, h1] at hm
-    have hlam_all : ∀ x : ZMod 4, H.2.lambda (Multiplicative.ofAdd x) = 1 := fun x ↦ by
+    have hlam_all : ∀ x : ZMod 4, H.property.lambda (Multiplicative.ofAdd x) = 1 := fun x ↦ by
       fin_cases x <;> first | exact h0 | exact h1 | exact h2 | exact h3
     change LeftBraceIsoClass.ofAddEquiv
-      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2)) = _
+      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property)) = _
     rw [LeftBraceIsoClass.ofAddEquiv_eq_iff]
     exact ⟨{
       toFun := fun x ↦ TrivialLeftBrace.ofAdd x.toAdd
@@ -1330,70 +1337,75 @@ theorem eq_trivial_or_zmod4LeftBrace (c : LeftBraceIsoClass (ZMod 4)) :
       map_mul' := fun x y ↦ TrivialLeftBrace.ext <| by
         rw [SkewLeftBrace.RegularSubgroupBrace.toAdd_mul, hlam_all x.toAdd]; rfl }⟩
   · right
-    have hlam0 : H.2.lambda (Multiplicative.ofAdd (0 : ZMod 4)) = 1 := H.2.lambda_one
+    have hlam0 : H.property.lambda (Multiplicative.ofAdd (0 : ZMod 4)) = 1 := H.property.lambda_one
     have hstep12 : Multiplicative.ofAdd (1 : ZMod 4) *
-        (H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4))) (Multiplicative.ofAdd (2 : ZMod 4)) =
+        (H.property.lambda (Multiplicative.ofAdd (1 : ZMod 4))) (Multiplicative.ofAdd
+            (2 : ZMod 4)) =
         Multiplicative.ofAdd (3 : ZMod 4) := Multiplicative.toAdd.injective <| by
-      change (1 : ZMod 4) + (H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4))
+      change (1 : ZMod 4) + (H.property.lambda (Multiplicative.ofAdd (1 : ZMod 4))
         (Multiplicative.ofAdd (2 : ZMod 4))).toAdd = 3
       rw [hneg 2]; decide
-    have hlam2 : H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4)) = 1 := by
-      rcases mulAut_zmod4_eq_one_or_neg (H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4))) with
+    have hlam2 : H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4)) = 1 := by
+      rcases mulAut_zmod4_eq_one_or_neg (H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4))) with
         h2one | h2neg
       · exact h2one
       · exfalso
         have hstep2 : Multiplicative.ofAdd (2 : ZMod 4) *
-            (H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4))) (Multiplicative.ofAdd (2 : ZMod 4)) =
+            (H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4))) (Multiplicative.ofAdd
+                (2 : ZMod 4)) =
             Multiplicative.ofAdd (0 : ZMod 4) := Multiplicative.toAdd.injective <| by
-          change (2 : ZMod 4) + (H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4))
+          change (2 : ZMod 4) + (H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4))
             (Multiplicative.ofAdd (2 : ZMod 4))).toAdd = 0
           rw [h2neg 2]; decide
-        have hsq := H.2.lambda_mul_apply (Multiplicative.ofAdd (2 : ZMod 4))
+        have hsq := H.property.lambda_mul_apply (Multiplicative.ofAdd (2 : ZMod 4))
           (Multiplicative.ofAdd (2 : ZMod 4))
         rw [hstep2, hlam0] at hsq
-        have hlam12 := H.2.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
+        have hlam12 := H.property.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
           (Multiplicative.ofAdd (2 : ZMod 4))
         rw [hstep12] at hlam12
-        have h12 : H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4)) =
-            H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4)) := by
+        have h12 : H.property.lambda (Multiplicative.ofAdd (1 : ZMod 4)) =
+            H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4)) := by
           ext u
-          change (H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4))
+          change (H.property.lambda (Multiplicative.ofAdd (1 : ZMod 4))
             (Multiplicative.ofAdd u.toAdd)).toAdd =
-            (H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4)) (Multiplicative.ofAdd u.toAdd)).toAdd
+            (H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4))
+                (Multiplicative.ofAdd u.toAdd)).toAdd
           rw [hneg, h2neg]
-        have hlam3_one : H.2.lambda (Multiplicative.ofAdd (3 : ZMod 4)) = 1 := by
+        have hlam3_one : H.property.lambda (Multiplicative.ofAdd (3 : ZMod 4)) = 1 := by
           rw [hlam12, h12, ← hsq]
         have hstep31 : Multiplicative.ofAdd (3 : ZMod 4) *
-            (H.2.lambda (Multiplicative.ofAdd (3 : ZMod 4))) (Multiplicative.ofAdd (1 : ZMod 4)) =
+            (H.property.lambda (Multiplicative.ofAdd (3 : ZMod 4))) (Multiplicative.ofAdd
+                (1 : ZMod 4)) =
             Multiplicative.ofAdd (0 : ZMod 4) := by
           rw [hlam3_one, MulAut.one_apply]; exact Multiplicative.toAdd.injective (by decide)
-        have hm31 := H.2.lambda_mul_apply (Multiplicative.ofAdd (3 : ZMod 4))
+        have hm31 := H.property.lambda_mul_apply (Multiplicative.ofAdd (3 : ZMod 4))
           (Multiplicative.ofAdd (1 : ZMod 4))
         rw [hstep31, hlam0, hlam3_one, one_mul] at hm31
         have hne := congrArg (fun α : MulAut (Multiplicative (ZMod 4)) ↦
           (α (Multiplicative.ofAdd (1 : ZMod 4))).toAdd) hm31.symm
         rw [hneg 1] at hne; revert hne; decide
     have hlam3 : ∀ x : ZMod 4,
-        (H.2.lambda (Multiplicative.ofAdd (3 : ZMod 4)) (Multiplicative.ofAdd x)).toAdd = -x := by
-      have hlam12 := H.2.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
+        (H.property.lambda (Multiplicative.ofAdd (3 : ZMod 4)) (Multiplicative.ofAdd x)).toAdd =
+            -x := by
+      have hlam12 := H.property.lambda_mul_apply (Multiplicative.ofAdd (1 : ZMod 4))
         (Multiplicative.ofAdd (2 : ZMod 4))
       rw [hstep12, hlam2, mul_one] at hlam12
       intro x; rw [hlam12]; exact hneg x
     have hformula : ∀ a b : ZMod 4,
-        (H.2.lambda (Multiplicative.ofAdd a) (Multiplicative.ofAdd b)).toAdd =
+        (H.property.lambda (Multiplicative.ofAdd a) (Multiplicative.ofAdd b)).toAdd =
           (1 + 2 * a) * b := fun a b ↦ by
       obtain ⟨n, hn⟩ := a
       interval_cases n
-      · change (H.2.lambda (Multiplicative.ofAdd (0 : ZMod 4)) _).toAdd = (1 + 2 * 0) * b
+      · change (H.property.lambda (Multiplicative.ofAdd (0 : ZMod 4)) _).toAdd = (1 + 2 * 0) * b
         rw [hlam0]; simp
-      · change (H.2.lambda (Multiplicative.ofAdd (1 : ZMod 4)) _).toAdd = (1 + 2 * 1) * b
+      · change (H.property.lambda (Multiplicative.ofAdd (1 : ZMod 4)) _).toAdd = (1 + 2 * 1) * b
         rw [hneg b, show (1 + 2 * 1 : ZMod 4) = -1 by decide]; simp
-      · change (H.2.lambda (Multiplicative.ofAdd (2 : ZMod 4)) _).toAdd = (1 + 2 * 2) * b
+      · change (H.property.lambda (Multiplicative.ofAdd (2 : ZMod 4)) _).toAdd = (1 + 2 * 2) * b
         rw [hlam2, show (1 + 2 * 2 : ZMod 4) = 1 by decide]; simp
-      · change (H.2.lambda (Multiplicative.ofAdd (3 : ZMod 4)) _).toAdd = (1 + 2 * 3) * b
+      · change (H.property.lambda (Multiplicative.ofAdd (3 : ZMod 4)) _).toAdd = (1 + 2 * 3) * b
         rw [hlam3 b, show (1 + 2 * 3 : ZMod 4) = -1 by decide]; simp
     change LeftBraceIsoClass.ofAddEquiv
-      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.1) (hH := H.2)) = _
+      (SkewLeftBrace.RegularSubgroupBrace.addEquiv (H := H.val) (hH := H.property)) = _
     rw [LeftBraceIsoClass.ofAddEquiv_eq_iff]
     exact ⟨{
       toFun := fun x ↦ ZMod4LeftBrace.mk x.toAdd
@@ -1401,7 +1413,7 @@ theorem eq_trivial_or_zmod4LeftBrace (c : LeftBraceIsoClass (ZMod 4)) :
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl
       map_mul' := fun x y ↦ ZMod4LeftBrace.ext <| by
         rw [SkewLeftBrace.RegularSubgroupBrace.toAdd_mul]
-        change x.toAdd + (H.2.lambda (Multiplicative.ofAdd x.toAdd)
+        change x.toAdd + (H.property.lambda (Multiplicative.ofAdd x.toAdd)
             (Multiplicative.ofAdd y.toAdd)).toAdd = x.toAdd + (1 + 2 * x.toAdd) * y.toAdd
         rw [hformula] }⟩
 

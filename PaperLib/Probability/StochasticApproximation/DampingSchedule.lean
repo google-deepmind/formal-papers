@@ -48,6 +48,11 @@ Markov chains:
   `ProbabilityTheory.stationary_eq_sum_shiftedFundMatrix`,
   `ProbabilityTheory.continuousAt_shiftedFundMatrix`,
   `ProbabilityTheory.exists_lipschitzOn_shiftedFundMatrix`.
+
+## References
+
+* Shaan Ul Haque, Vivek Borkar, *Concentration bounds for SSP Q-learning for average cost MDPs*,
+  arXiv:2206.03328 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -63,6 +63,11 @@ equivalences and the unconditional Sanders--Konyagin quasi-polynomial covering b
 * `Finset.hasF2PFRCoveringExponent_of_three_lt`, `Finset.hasF2PFRCoveringExponent_four`,
   `Finset.exists_punctured_f2_needs_two_cosets`: unconditional Sanders--Konyagin covering
   theorems and punctured-cube sharpness witness.
+
+## References
+
+* Ben Green, Freddie Manners, Terence Tao, *Sumsets and entropy revisited*, arXiv:2306.13403
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators Pointwise
@@ -566,7 +571,7 @@ private lemma exists_addSubgroup_le_and_coset_cover {D : ℕ}
     by_contra hge; push Not at hge
     have : 2 ^ d ≤ 2 ^ r := Nat.pow_le_pow_right (by decide) hge; omega
   let H : AddSubgroup (Fin D → ZMod 2) :=
-    { carrier := { x : Fin D → ZMod 2 | ∃ hx : x ∈ U, ∀ i : Fin d, r ≤ i.1 → e ⟨x, hx⟩ i = 0 }
+    { carrier := { x : Fin D → ZMod 2 | ∃ hx : x ∈ U, ∀ i : Fin d, r ≤ i.val → e ⟨x, hx⟩ i = 0 }
       zero_mem' := ⟨U.zero_mem, fun i _ ↦ by change e 0 i = 0; rw [map_zero]; rfl⟩
       add_mem' := fun {a b} ⟨ha, ha0⟩ ⟨hb, hb0⟩ ↦ ⟨U.add_mem ha hb, fun i hi ↦ by
         change e (⟨a, ha⟩ + ⟨b, hb⟩) i = 0
@@ -574,25 +579,26 @@ private lemma exists_addSubgroup_le_and_coset_cover {D : ℕ}
       neg_mem' := fun {a} ⟨ha, ha0⟩ ↦ ⟨U.neg_mem ha, fun i hi ↦ by
         change e (-⟨a, ha⟩) i = 0; rw [map_neg, Pi.neg_apply, ha0 i hi, neg_zero]⟩ }
   let eH : H ≃ (Fin r → ZMod 2) :=
-    { toFun := fun x i ↦ e ⟨x.1, x.2.1⟩ ⟨i.1, by omega⟩
+    { toFun := fun x i ↦ e ⟨x.val, x.property.1⟩ ⟨i.val, by omega⟩
       invFun := fun w ↦
-        ⟨(e.symm (fun i : Fin d ↦ if h : i.1 < r then w ⟨i.1, h⟩ else 0) : Fin D → ZMod 2),
-          ⟨(e.symm _).2, fun i hi ↦ by
-            have hnot : ¬ i.1 < r := by omega
+        ⟨(e.symm (fun i : Fin d ↦ if h : i.val < r then w ⟨i.val, h⟩ else 0) : Fin D → ZMod 2),
+          ⟨(e.symm _).property, fun i hi ↦ by
+            have hnot : ¬ i.val < r := by omega
             change e (e.symm _) i = 0; rw [LinearEquiv.apply_symm_apply]; simp [hnot]⟩⟩
       left_inv := fun x ↦ by
-        apply Subtype.ext; change (e.symm _ : Fin D → ZMod 2) = x.1
+        apply Subtype.ext; change (e.symm _ : Fin D → ZMod 2) = x.val
         have hEq : e.symm (fun i : Fin d ↦
-            if h : i.1 < r then e ⟨x.1, x.2.1⟩ ⟨i.1, by omega⟩ else 0) = ⟨x.1, x.2.1⟩ := by
+            if h : i.val < r then e ⟨x.val, x.property.1⟩ ⟨i.val, by omega⟩ else 0) =
+                ⟨x.val, x.property.1⟩ := by
           apply e.injective; rw [LinearEquiv.apply_symm_apply]; ext i
-          by_cases hi : i.1 < r <;> [simp [hi]; simp [hi, x.2.2 i (by omega)]]
+          by_cases hi : i.val < r <;> [simp [hi]; simp [hi, x.property.2 i (by omega)]]
         exact congrArg Subtype.val hEq
       right_inv := fun w ↦ by
-        ext i; change e (e.symm _) ⟨i.1, _⟩ = w i
+        ext i; change e (e.symm _) ⟨i.val, _⟩ = w i
         rw [LinearEquiv.apply_symm_apply]; simp [i.isLt] }
   have hH_card : Nat.card H = 2 ^ r := by rw [Nat.card_congr eH, hcard_fin]
   let s : (Fin (d - r) → ZMod 2) → (Fin D → ZMod 2) := fun y ↦
-    (e.symm (fun i : Fin d ↦ if h : r ≤ i.1 then y ⟨i.1 - r, by omega⟩ else 0) : Fin D → ZMod 2)
+    (e.symm (fun i : Fin d ↦ if h : r ≤ i.val then y ⟨i.val - r, by omega⟩ else 0) : Fin D → ZMod 2)
   let R : Finset (Fin D → ZMod 2) := univ.image s
   have hR_card : #R ≤ 2 ^ (d - r) :=
     card_image_le.trans_eq (by rw [card_univ, Fintype.card_fun, ZMod.card 2, Fintype.card_fin])
@@ -601,16 +607,16 @@ private lemma exists_addSubgroup_le_and_coset_cover {D : ℕ}
   · rw [hH_card, hU_card]
     exact (Nat.mul_le_mul_right _ hR_card).trans_eq
       (by rw [← Nat.pow_add, Nat.sub_add_cancel hr_lt_d.le])
-  · let y : Fin (d - r) → ZMod 2 := fun j ↦ e ⟨x, hx⟩ ⟨r + j.1, by omega⟩
+  · let y : Fin (d - r) → ZMod 2 := fun j ↦ e ⟨x, hx⟩ ⟨r + j.val, by omega⟩
     have hdiff_H : x - s y ∈ H := by
-      refine ⟨U.sub_mem hx (e.symm _).2, fun i hi ↦ ?_⟩
-      have hsub_eq : (⟨x - s y, U.sub_mem hx (e.symm _).2⟩ : Usub) = (⟨x, hx⟩ : Usub) -
-          e.symm (fun j : Fin d ↦ if h : r ≤ j.1 then y ⟨j.1 - r, by omega⟩ else 0) :=
+      refine ⟨U.sub_mem hx (e.symm _).property, fun i hi ↦ ?_⟩
+      have hsub_eq : (⟨x - s y, U.sub_mem hx (e.symm _).property⟩ : Usub) = (⟨x, hx⟩ : Usub) -
+          e.symm (fun j : Fin d ↦ if h : r ≤ j.val then y ⟨j.val - r, by omega⟩ else 0) :=
         Subtype.ext rfl
       rw [hsub_eq, map_sub, LinearEquiv.apply_symm_apply, Pi.sub_apply]
       simp only [hi, ↓reduceDIte, y]
-      have hidx : (⟨r + (i.1 - r), by omega⟩ : Fin d) = i := by
-        apply Fin.ext; change r + (i.1 - r) = i.1; omega
+      have hidx : (⟨r + (i.val - r), by omega⟩ : Fin d) = i := by
+        apply Fin.ext; change r + (i.val - r) = i.val; omega
       rw [hidx, sub_self]
     exact ⟨s y, mem_coe.mpr (mem_image_of_mem s (mem_univ y)),
       x - s y, hdiff_H, add_sub_cancel (s y) x⟩
@@ -864,7 +870,7 @@ public theorem exists_punctured_f2_needs_two_cosets {n : ℕ} (hn : 2 ≤ n) :
       have hfh' : f + h = a := by simpa [show f' = f by simpa using hf'] using hfh
       exact (show a - f = h by rw [← hfh', add_sub_cancel_left]) ▸ hh
     have hA_le_H : #A ≤ Fintype.card H := by
-      let g : { a : Fin n → ZMod 2 // a ∈ A } → H := fun a ↦ ⟨a.1 - f, hA_sub_H a.1 a.2⟩
+      let g : { a : Fin n → ZMod 2 // a ∈ A } → H := fun a ↦ ⟨a.val - f, hA_sub_H a.val a.property⟩
       have hle := Fintype.card_le_of_injective g fun a₁ a₂ h ↦
         Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h))
       rwa [Fintype.card_coe] at hle

@@ -52,6 +52,9 @@ infinite-dimensional witnesses on `ℓ²(ℕ, 𝕜)` and the geometric probabili
   American Mathematical Society, 1977.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces*, Vol. 1,
   Springer, 2016.
+* Tadashi Matsumoto, T. J. Sullivan, *Images of Gaussian and other stochastic processes under
+  closed, densely-defined, unbounded linear operators*, arXiv:2305.03594 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -182,9 +185,9 @@ end Hille
 section Witnesses
 
 /-- Coordinatewise multiplication `x ↦ (n ↦ (n + 1) * x n)` from `lp (fun _ : ℕ ↦ 𝕜) 2` into
-`PreLp (fun _ : ℕ ↦ 𝕜)` as a `𝕜`-linear map. -/
+`ℕ → 𝕜` as a `𝕜`-linear map. -/
 def natSuccSeqMap (𝕜 : Type*) [RCLike 𝕜] :
-    lp (fun _ : ℕ ↦ 𝕜) 2 →ₗ[𝕜] PreLp (fun _ : ℕ ↦ 𝕜) where
+    lp (fun _ : ℕ ↦ 𝕜) 2 →ₗ[𝕜] (ℕ → 𝕜) where
   toFun x n := ((n : 𝕜) + 1) * x n
   map_add' x y := funext fun n ↦ mul_add ((n : 𝕜) + 1) (x n) (y n)
   map_smul' c x := funext fun n ↦ by
@@ -193,13 +196,13 @@ def natSuccSeqMap (𝕜 : Type*) [RCLike 𝕜] :
 
 /-- Unfolding lemma for `PaperLib.LinearPMap.natSuccSeqMap`. -/
 theorem natSuccSeqMap_def (𝕜 : Type*) [RCLike 𝕜] (x : lp (fun _ : ℕ ↦ 𝕜) 2) :
-    (natSuccSeqMap 𝕜 x : ℕ → 𝕜) = fun n : ℕ ↦ ((n : 𝕜) + 1) * x n := by
+    natSuccSeqMap 𝕜 x = fun n : ℕ ↦ ((n : 𝕜) + 1) * x n := by
   rfl
 
 /-- Pointwise evaluation of `PaperLib.LinearPMap.natSuccSeqMap`. -/
 @[simp, grind =]
 theorem natSuccSeqMap_apply (𝕜 : Type*) [RCLike 𝕜] (x : lp (fun _ : ℕ ↦ 𝕜) 2) (n : ℕ) :
-    (natSuccSeqMap 𝕜 x : ℕ → 𝕜) n = ((n : 𝕜) + 1) * x n := by
+    natSuccSeqMap 𝕜 x n = ((n : 𝕜) + 1) * x n := by
   rfl
 
 /-- The closed unbounded coordinate-multiplication operator `(T x)_n = (n + 1) * x_n` on
@@ -207,22 +210,32 @@ theorem natSuccSeqMap_apply (𝕜 : Type*) [RCLike 𝕜] (x : lp (fun _ : ℕ �
 `{ x | Memℓp (fun n ↦ (n + 1) * x n) 2 }`. -/
 def natSuccMul (𝕜 : Type*) [RCLike 𝕜] :
     lp (fun _ : ℕ ↦ 𝕜) 2 →ₗ.[𝕜] lp (fun _ : ℕ ↦ 𝕜) 2 where
-  domain := (lpSubmodule 𝕜 (fun _ : ℕ ↦ 𝕜) 2).comap (natSuccSeqMap 𝕜)
+  domain := (LinearMap.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2))).comap
+    (natSuccSeqMap 𝕜)
   toFun :=
-    { toFun x := ⟨natSuccSeqMap 𝕜 x.1, x.2⟩
-      map_add' x y := lp.ext <| (natSuccSeqMap 𝕜).map_add x.1 y.1
-      map_smul' c x := lp.ext <| (natSuccSeqMap 𝕜).map_smul c x.1 }
+    { toFun x := ⟨natSuccSeqMap 𝕜 x.val, by
+        rcases x.property with ⟨y, hy⟩
+        exact hy ▸ lp.memℓp y⟩
+      map_add' x y := lp.ext <| (natSuccSeqMap 𝕜).map_add x.val y.val
+      map_smul' c x := lp.ext <| (natSuccSeqMap 𝕜).map_smul c x.val }
 
 /-- Unfolding lemma for `PaperLib.LinearPMap.natSuccMul`. -/
 theorem natSuccMul_def (𝕜 : Type*) [RCLike 𝕜] :
-    (natSuccMul 𝕜).domain = (lpSubmodule 𝕜 (fun _ : ℕ ↦ 𝕜) 2).comap (natSuccSeqMap 𝕜) := by
+    (natSuccMul 𝕜).domain =
+      (LinearMap.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2))).comap
+        (natSuccSeqMap 𝕜) := by
   rfl
 
 /-- Membership characterization for the domain of `PaperLib.LinearPMap.natSuccMul`. -/
 @[simp, grind =]
 theorem mem_natSuccMul_domain (𝕜 : Type*) [RCLike 𝕜] {x : lp (fun _ : ℕ ↦ 𝕜) 2} :
     x ∈ (natSuccMul 𝕜).domain ↔ Memℓp (fun n : ℕ ↦ ((n : 𝕜) + 1) * x n) 2 := by
-  exact Iff.rfl
+  constructor
+  · rintro ⟨y, hy⟩
+    change (⇑y : ℕ → 𝕜) = fun n : ℕ ↦ ((n : 𝕜) + 1) * x n at hy
+    exact hy ▸ lp.memℓp y
+  · intro hx
+    exact ⟨⟨natSuccSeqMap 𝕜 x, hx⟩, rfl⟩
 
 /-- Evaluation formula for `PaperLib.LinearPMap.natSuccMul`. -/
 @[simp, grind =]
@@ -569,13 +582,13 @@ theorem not_forall_integral_mem_domain_without_isClosed :
       zero_mem' := by simp
       add_mem' {x y} hx hy := by
         refine (hx.union hy).subset fun n hn ↦ ?_
-        simp only [Set.mem_union, Set.mem_ofPred_eq, lp.coeFn_add, Pi.add_apply] at hn ⊢
+        simp only [Set.mem_union, Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply] at hn ⊢
         by_contra hboth
         push Not at hboth
         exact hn (by simp [hboth.1, hboth.2])
       smul_mem' c x hx := by
         refine hx.subset fun n hn ↦ ?_
-        simp only [Set.mem_ofPred_eq, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hn ⊢
+        simp only [Set.mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hn ⊢
         exact right_ne_zero_of_mul hn }
   let A : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 := LinearMap.id.toPMap S
   let g : ℕ → lp (fun _ : ℕ ↦ ℝ) 2 := fun n ↦ lp.single (E := fun _ : ℕ ↦ ℝ) 2 n 1

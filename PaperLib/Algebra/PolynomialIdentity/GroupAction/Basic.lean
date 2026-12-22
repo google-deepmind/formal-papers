@@ -55,6 +55,11 @@ reductions, and conjugation invariance:
 - `Algebra.mem_weakGTIdeal_iff_map_quotient`, `Algebra.mem_gTIdeal_iff_map_quotient`,
   `Algebra.weakGTIdeal_eq_of_conj`, `Algebra.gTIdeal_eq_of_conj`.
 - `Algebra.z2MatrixActionRat`, `Algebra.z2MatrixActionRat_weakGTIdeal_witness`.
+
+## References
+
+* Ramon Códamo, Plamen Koshlukov, *WEAK $G$-IDENTITIES FOR THE PAIR $(M_2( \mathbb{C}),sl_2(
+  \mathbb{C}))$*, arXiv:2402.13986 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -633,15 +638,15 @@ theorem weakGTIdeal_eq_weakGTIdealSpan_of_span_quotient
     {S B : Set (FreeAlgebra R (X × G))}
     (hS : S ⊆ (weakGTIdeal R X φ L : Set (FreeAlgebra R (X × G))))
     (hspan : ∀ f : FreeAlgebra R (X × G), ∃ c : B →₀ R,
-      f - ∑ b ∈ c.support, c b • b.1 ∈ FreeAlgebra.weakGTIdealSpan R S)
+      f - ∑ b ∈ c.support, c b • b.val ∈ FreeAlgebra.weakGTIdealSpan R S)
     (hindep : ∀ c : B →₀ R,
-      (∑ b ∈ c.support, c b • b.1) ∈ weakGTIdeal R X φ L → c = 0) :
+      (∑ b ∈ c.support, c b • b.val) ∈ weakGTIdeal R X φ L → c = 0) :
     weakGTIdeal R X φ L = FreeAlgebra.weakGTIdealSpan R S := by
   have hle : FreeAlgebra.weakGTIdealSpan R S ≤ weakGTIdeal R X φ L :=
     (FreeAlgebra.weakGTIdealSpan_le_iff (isWeakGTIdeal_weakGTIdeal hL)).mpr hS
   refine le_antisymm (fun f hf ↦ ?_) hle
   obtain ⟨c, hc⟩ := hspan f
-  have hsum_mem : ∑ b ∈ c.support, c b • b.1 ∈ weakGTIdeal R X φ L := by
+  have hsum_mem : ∑ b ∈ c.support, c b • b.val ∈ weakGTIdeal R X φ L := by
     have hsub := (weakGTIdeal R X φ L).sub_mem hf (hle hc)
     simpa [sub_sub_cancel] using hsub
   have hc0 : c = 0 := hindep c hsum_mem
@@ -659,21 +664,21 @@ theorem weakGTIdeal_eq_weakGTIdealSpan_of_submodule_span
     (hspan : Submodule.span R
       ((Ideal.Quotient.mkₐ R (FreeAlgebra.weakGTIdealSpan R S).asIdeal) '' B) = ⊤)
     (hindep : ∀ c : B →₀ R,
-      (∑ b ∈ c.support, c b • b.1) ∈ weakGTIdeal R X φ L → c = 0) :
+      (∑ b ∈ c.support, c b • b.val) ∈ weakGTIdeal R X φ L → c = 0) :
     weakGTIdeal R X φ L = FreeAlgebra.weakGTIdealSpan R S := by
   refine weakGTIdeal_eq_weakGTIdealSpan_of_span_quotient hL hS (fun f ↦ ?_) hindep
   let mk := Ideal.Quotient.mkₐ R (FreeAlgebra.weakGTIdealSpan R S).asIdeal
-  have hrange : mk '' B = Set.range (fun b : B ↦ mk b.1) := by
+  have hrange : mk '' B = Set.range (fun b : B ↦ mk b.val) := by
     ext q; simp [Set.mem_image, Set.mem_range]
-  have hmem : mk f ∈ Submodule.span R (Set.range fun b : B ↦ mk b.1) := by
+  have hmem : mk f ∈ Submodule.span R (Set.range fun b : B ↦ mk b.val) := by
     rw [← hrange, hspan]; exact Submodule.mem_top
   rw [← Set.image_univ, Finsupp.mem_span_image_iff_linearCombination] at hmem
   rcases hmem with ⟨c, _, hc⟩
   refine ⟨c, ?_⟩
-  have hsum : mk (∑ b ∈ c.support, c b • b.1) = mk f := by
+  have hsum : mk (∑ b ∈ c.support, c b • b.val) = mk f := by
     rw [map_sum]
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hc
-  have h0 : mk (f - ∑ b ∈ c.support, c b • b.1) = 0 := by rw [map_sub, hsum, sub_self]
+  have h0 : mk (f - ∑ b ∈ c.support, c b • b.val) = 0 := by rw [map_sub, hsum, sub_self]
   rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, TwoSidedIdeal.mem_asIdeal] at h0
 
 end BasisCriterion
@@ -744,8 +749,8 @@ theorem mem_gTIdeal_iff_map_quotient {φ : G →* (A ≃ₐ[R] A)}
         gTIdeal R X (QuotientGroup.lift H φ hH) := by
   simpa using mem_weakGTIdeal_iff_map_quotient H hH (⊤ : LieSubalgebra R A) f
 
-/-- **Conjugation invariance of weak $G$-ideals** (generalizing Lemma 1 / `\label{mudar}`): if two
-actions `φ, ψ : G →* (A ≃ₐ[R] A)` are conjugate via an `R`-algebra automorphism `e : A ≃ₐ[R] A`
+/-- **Conjugation invariance of weak $G$-ideals** (generalizing Lemma 1 / ): if two
+actions `φ, ψ: G →* (A ≃ₐ[R] A)` are conjugate via an `R`-algebra automorphism `e: A ≃ₐ[R] A`
 preserving `L` (`∀ x, e x ∈ L ↔ x ∈ L`) and `∀ g x, φ g x = e (ψ g (e.symm x))`, then
 `weakGTIdeal R X φ L = weakGTIdeal R X ψ L`. -/
 theorem weakGTIdeal_eq_of_conj {G : Type*} [Monoid G]
@@ -802,9 +807,9 @@ def z2MatrixDiagConjRat : Matrix (Fin 2) (Fin 2) ℚ ≃ₐ[ℚ] Matrix (Fin 2) 
     by_cases h : i = j
     · simp [h]
     · simp only [Matrix.of_apply, Matrix.add_apply, ite_eq_right h]; ring
-  commutes' q := by
+  map_smul' q M := by
     ext i j
-    by_cases h : i = j <;> simp [Matrix.algebraMap_eq_diagonal, Matrix.diagonal_apply, h]
+    by_cases h : i = j <;> simp [h]
 
 /-- Definitional formula for `Algebra.z2MatrixDiagConjRat`. -/
 theorem z2MatrixDiagConjRat_def (M : Matrix (Fin 2) (Fin 2) ℚ) :

@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 import PaperLib.Optimization.Convex.WeightedInverse
@@ -43,6 +44,12 @@ Programming*, 2002; Ghadimi and Wang, 2018), proved under standard Lean axioms:
   `Optimization.Bilevel.norm_id_sub_inv_smul_partialHessYY_le`.
 * `Optimization.Bilevel.existsUnique_argMin_of_strongConvexOn`,
   `Optimization.Bilevel.quadratic_partialHessYY_sharpness_real`.
+
+## References
+
+* Peiwen Qiu, Yining Li, Zhuqing Liu, Prashant Khanduri, Jia Liu, et al., *DIAMOND: Taming
+  Sample and Communication Complexities in Decentralized Bilevel Optimization*, arXiv:2212.02376
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

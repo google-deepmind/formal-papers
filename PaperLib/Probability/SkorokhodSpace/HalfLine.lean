@@ -378,17 +378,17 @@ lemma isBounded_image_Iic (x : SkorokhodSpace E) (T : ℝ≥0) :
 
 /-- The supremum time distortion $\sup_{t \in [0, T]} |\gamma(t) - t|$ on $[0, T]$. -/
 noncomputable def timeDistortion (γ : TimeChange) (T : ℝ≥0) : ℝ :=
-  ⨆ t : Iic T, |(γ t.1 : ℝ) - (t.1 : ℝ)|
+  ⨆ t : Iic T, |(γ t.val : ℝ) - (t.val : ℝ)|
 
 lemma timeDistortion_def (γ : TimeChange) (T : ℝ≥0) :
-    timeDistortion γ T = ⨆ t : Iic T, |(γ t.1 : ℝ) - (t.1 : ℝ)| := rfl
+    timeDistortion γ T = ⨆ t : Iic T, |(γ t.val : ℝ) - (t.val : ℝ)| := rfl
 
 /-- The supremum distance $\sup_{t \in [0, T]} \mathrm{dist}(x(\gamma(t)), y(t))$ on $[0, T]$. -/
 noncomputable def distSupAt (x y : SkorokhodSpace E) (γ : TimeChange) (T : ℝ≥0) : ℝ :=
-  ⨆ t : Iic T, dist (x (γ t.1)) (y t.1)
+  ⨆ t : Iic T, dist (x (γ t.val)) (y t.val)
 
 lemma distSupAt_def (x y : SkorokhodSpace E) (γ : TimeChange) (T : ℝ≥0) :
-    distSupAt x y γ T = ⨆ t : Iic T, dist (x (γ t.1)) (y t.1) := rfl
+    distSupAt x y γ T = ⨆ t : Iic T, dist (x (γ t.val)) (y t.val) := rfl
 
 /-- The Skorokhod $J_1$ cost of a time change $\gamma$ between `x` and `y` on $[0, T]$. -/
 noncomputable def skorokhodCostAt (x y : SkorokhodSpace E) (T : ℝ≥0) (γ : TimeChange) : ℝ :=
@@ -418,20 +418,21 @@ private instance instCompactSpaceIic (T : ℝ≥0) : CompactSpace (Iic T) := by
 
 lemma abs_coe_sub_le_timeDistortion (γ : TimeChange) {T t : ℝ≥0} (ht : t ∈ Iic T) :
     |(γ t : ℝ) - (t : ℝ)| ≤ timeDistortion γ T := by
-  refine le_ciSup (f := fun s : Iic T ↦ |(γ s.1 : ℝ) - (s.1 : ℝ)|) ⟨(γ T : ℝ) + (T : ℝ), ?_⟩
+  refine le_ciSup (f := fun s : Iic T ↦ |(γ s.val : ℝ) - (s.val : ℝ)|) ⟨(γ T : ℝ) + (T : ℝ), ?_⟩
     ⟨t, ht⟩
   rintro _ ⟨s, rfl⟩
-  have h1 : (γ s.1 : ℝ) ≤ (γ T : ℝ) := NNReal.coe_le_coe.mpr (γ.monotone s.2)
-  have h2 : (s.1 : ℝ) ≤ (T : ℝ) := NNReal.coe_le_coe.mpr s.2
+  have h1 : (γ s.val : ℝ) ≤ (γ T : ℝ) := NNReal.coe_le_coe.mpr (γ.monotone s.property)
+  have h2 : (s.val : ℝ) ≤ (T : ℝ) := NNReal.coe_le_coe.mpr s.property
   exact (abs_sub _ _).trans (by
-    linarith [abs_of_nonneg (NNReal.coe_nonneg (γ s.1)), abs_of_nonneg (NNReal.coe_nonneg s.1)])
+    linarith [abs_of_nonneg (NNReal.coe_nonneg (γ s.val)), abs_of_nonneg (NNReal.coe_nonneg s.val)])
 
 /-- The time distortion `timeDistortion γ T` is non-negative. -/
 lemma timeDistortion_nonneg (γ : TimeChange) (T : ℝ≥0) : 0 ≤ timeDistortion γ T :=
   (abs_nonneg _).trans (abs_coe_sub_le_timeDistortion γ (zero_le : (0 : ℝ≥0) ≤ T))
 
 lemma timeDistortion_le {γ : TimeChange} {T : ℝ≥0} {c : ℝ}
-    (h : ∀ t ≤ T, |(γ t : ℝ) - (t : ℝ)| ≤ c) : timeDistortion γ T ≤ c := ciSup_le fun t ↦ h t.1 t.2
+    (h : ∀ t ≤ T, |(γ t : ℝ) - (t : ℝ)| ≤ c) : timeDistortion γ T ≤ c :=
+      ciSup_le fun t ↦ h t.val t.property
 
 @[simp] lemma timeDistortion_refl (T : ℝ≥0) : timeDistortion (OrderIso.refl ℝ≥0) T = 0 := by
   simp [timeDistortion]
@@ -442,15 +443,15 @@ lemma dist_le_distSupAt (x y : SkorokhodSpace E) (γ : TimeChange) {T t : ℝ≥
     (isBounded_image_Iic_of_isCadlag x.isCadlag (γ T))
   obtain ⟨Ry, hRy⟩ := (Metric.isBounded_iff_subset_closedBall (y 0)).mp
     (isBounded_image_Iic_of_isCadlag y.isCadlag T)
-  refine le_ciSup (f := fun s : Iic T ↦ dist (x (γ s.1)) (y s.1))
+  refine le_ciSup (f := fun s : Iic T ↦ dist (x (γ s.val)) (y s.val))
     ⟨Rx + dist (x 0) (y 0) + Ry, ?_⟩ ⟨t, ht⟩
   rintro _ ⟨s, rfl⟩
-  calc dist (x (γ s.1)) (y s.1)
-    _ ≤ dist (x (γ s.1)) (x 0) + dist (x 0) (y 0) + dist (y 0) (y s.1) := dist_triangle4 _ _ _ _
+  calc dist (x (γ s.val)) (y s.val)
+    _ ≤ dist (x (γ s.val)) (x 0) + dist (x 0) (y 0) + dist (y 0) (y s.val) := dist_triangle4 _ _ _ _
     _ ≤ Rx + dist (x 0) (y 0) + Ry := by
       gcongr
-      · exact Metric.mem_closedBall.mp (hRx ⟨γ s.1, γ.monotone s.2, rfl⟩)
-      · rw [dist_comm]; exact Metric.mem_closedBall.mp (hRy ⟨s.1, s.2, rfl⟩)
+      · exact Metric.mem_closedBall.mp (hRx ⟨γ s.val, γ.monotone s.property, rfl⟩)
+      · rw [dist_comm]; exact Metric.mem_closedBall.mp (hRy ⟨s.val, s.property, rfl⟩)
 
 /-- The horizon-$T$ spatial supremum discrepancy `distSupAt x y γ T` is non-negative. -/
 lemma distSupAt_nonneg (x y : SkorokhodSpace E) (γ : TimeChange) (T : ℝ≥0) :
@@ -458,7 +459,8 @@ lemma distSupAt_nonneg (x y : SkorokhodSpace E) (γ : TimeChange) (T : ℝ≥0) 
   dist_nonneg.trans (dist_le_distSupAt x y γ (zero_le : (0 : ℝ≥0) ≤ T))
 
 lemma distSupAt_le {x y : SkorokhodSpace E} {γ : TimeChange} {T : ℝ≥0} {c : ℝ}
-    (h : ∀ t ≤ T, dist (x (γ t)) (y t) ≤ c) : distSupAt x y γ T ≤ c := ciSup_le fun t ↦ h t.1 t.2
+    (h : ∀ t ≤ T, dist (x (γ t)) (y t) ≤ c) : distSupAt x y γ T ≤ c :=
+      ciSup_le fun t ↦ h t.val t.property
 
 @[simp] lemma distSupAt_self_refl (x : SkorokhodSpace E) (T : ℝ≥0) :
     distSupAt x x (OrderIso.refl ℝ≥0) T = 0 := by simp [distSupAt]
@@ -486,8 +488,8 @@ lemma skorokhodCostAt_le_iff {x y : SkorokhodSpace E} {T : ℝ≥0} {γ : TimeCh
 /-- Monotonicity of `skorokhodCostAt` in the time horizon $T$. -/
 lemma skorokhodCostAt_mono {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂) (x y : SkorokhodSpace E)
     (γ : TimeChange) : skorokhodCostAt x y T₁ γ ≤ skorokhodCostAt x y T₂ γ :=
-  max_le_max (ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.2.trans hT))
-    (ciSup_le fun t ↦ dist_le_distSupAt x y γ (t.2.trans hT))
+  max_le_max (ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.property.trans hT))
+    (ciSup_le fun t ↦ dist_le_distSupAt x y γ (t.property.trans hT))
 
 /-- Filter basis for the Skorokhod $J_1$ uniformity generated by `skorokhodEntourage T ε`. -/
 lemma hasBasis_skorokhodUniformity :
@@ -524,8 +526,8 @@ noncomputable instance instUniformSpace : UniformSpace (SkorokhodSpace E) :=
               linarith [(abs_lt.mp h2).1]
           refine ⟨γ.symm, (max_le (le_trans (ciSup_le fun t ↦ ?_) (le_max_left _ _))
             (le_trans (ciSup_le fun t ↦ ?_) (le_max_right _ _))).trans_lt hγ⟩
-          · simpa [abs_sub_comm] using abs_coe_sub_le_timeDistortion γ (hmem t.2)
-          · simpa [dist_comm] using dist_le_distSupAt x y γ (hmem t.2)⟩
+          · simpa [abs_sub_comm] using abs_coe_sub_le_timeDistortion γ (hmem t.property)
+          · simpa [dist_comm] using dist_le_distSupAt x y γ (hmem t.property)⟩
       comp := ((hasBasis_skorokhodUniformity.lift'
           (monotone_id.relComp monotone_id)).le_basis_iff hasBasis_skorokhodUniformity).mpr
         fun q hq ↦ ⟨(q.1 + Real.toNNReal (q.2 / 2), q.2 / 2), half_pos hq, by
@@ -541,12 +543,13 @@ noncomputable instance instUniformSpace : UniformSpace (SkorokhodSpace E) :=
           refine ⟨γ₂.trans γ₁, (max_le (ciSup_le fun t ↦ ?_) (ciSup_le fun t ↦ ?_)).trans_lt
             (by linarith [add_halves q.2] :
               skorokhodCostAt x y T' γ₁ + skorokhodCostAt y z q.1 γ₂ < q.2)⟩
-          · exact (abs_sub_le _ (γ₂ t.1 : ℝ) _).trans ((add_le_add
-              (abs_coe_sub_le_timeDistortion γ₁ (hmem t.2))
-              (abs_coe_sub_le_timeDistortion γ₂ t.2)).trans
+          · exact (abs_sub_le _ (γ₂ t.val : ℝ) _).trans ((add_le_add
+              (abs_coe_sub_le_timeDistortion γ₁ (hmem t.property))
+              (abs_coe_sub_le_timeDistortion γ₂ t.property)).trans
                 (add_le_add (le_max_left _ _) (le_max_left _ _)))
-          · exact (dist_triangle _ (y (γ₂ t.1)) _).trans ((add_le_add
-              (dist_le_distSupAt x y γ₁ (hmem t.2)) (dist_le_distSupAt y z γ₂ t.2)).trans
+          · exact (dist_triangle _ (y (γ₂ t.val)) _).trans ((add_le_add
+              (dist_le_distSupAt x y γ₁ (hmem t.property))
+                (dist_le_distSupAt y z γ₂ t.property)).trans
                 (add_le_add (le_max_right _ _) (le_max_right _ _)))⟩ }
 
 /-- Basis of basic entourages `skorokhodEntourage T ε` ($T \ge 0$, $\varepsilon > 0$) for the
@@ -612,8 +615,9 @@ theorem tendsto_of_uniformOn_Iic {α : Type*} {l : Filter α} {u : α → Skorok
   rw [tendsto_iff_forall_skorokhodCostAt]; intro T ε hε
   filter_upwards [h T (ε / 2) (half_pos hε)] with a ha
   refine ⟨OrderIso.refl ℝ≥0, max_lt (by simpa using hε)
-    ((ciSup_le fun t ↦ by rw [OrderIso.refl_apply, dist_comm]; exact (ha t.1 t.2).le).trans_lt
-      (half_lt_self hε))⟩
+    ((distSupAt_le fun t ht ↦ by
+      rw [OrderIso.refl_apply, dist_comm]
+      exact (ha t ht).le).trans_lt (half_lt_self hε))⟩
 
 /-- The canonical inclusion `ofContinuous : C(ℝ≥0, E) → SkorokhodSpace E` is continuous. -/
 theorem continuous_ofContinuous : Continuous (ofContinuous : C(ℝ≥0, E) → SkorokhodSpace E) := by
@@ -638,10 +642,10 @@ theorem continuous_map_of_lipschitzWith {K : ℝ≥0} {g : E → F} (hg : Lipsch
   · calc timeDistortion γ T = 1 * timeDistortion γ T := (one_mul _).symm
       _ ≤ max 1 (K : ℝ) * skorokhodCostAt x y T γ := mul_le_mul (le_max_left _ _)
           (le_max_left _ _) (Real.iSup_nonneg fun _ ↦ abs_nonneg _) hpos.le
-  · calc dist (g (x (γ t.1))) (g (y t.1)) ≤ (K : ℝ) * dist (x (γ t.1)) (y t.1) :=
+  · calc dist (g (x (γ t.val))) (g (y t.val)) ≤ (K : ℝ) * dist (x (γ t.val)) (y t.val) :=
         hg.dist_le_mul _ _
       _ ≤ max 1 (K : ℝ) * skorokhodCostAt x y T γ := mul_le_mul (le_max_right _ _)
-          ((dist_le_distSupAt x y γ t.2).trans (le_max_right _ _)) dist_nonneg hpos.le
+          ((dist_le_distSupAt x y γ t.property).trans (le_max_right _ _)) dist_nonneg hpos.le
 
 end Uniformity
 
@@ -917,12 +921,12 @@ private lemma iInter_uniformThickening_eq {E : Type*} [PseudoMetricSpace E]
   rw [uniformThickening, mem_closure_iff_nhds_basis (nhds_hasBasis z)] at hzk
   obtain ⟨w, ⟨y, hyF, hyw⟩, ⟨γ, hγ⟩⟩ := hzk ((k : ℝ≥0), 1 / ((k : ℝ) + 1)) (by positivity)
   refine ⟨y, hyF, ⟨γ, max_lt ?_ ?_⟩⟩
-  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.2.trans hTk)).trans
+  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.property.trans hTk)).trans
       (le_max_left _ _)).trans_lt (hγ.trans (hkε.trans (half_lt_self hε)))
   · have hds : distSupAt z y γ T ≤ distSupAt z w γ (k : ℝ≥0) + 1 / ((k : ℝ) + 1) :=
-      ciSup_le fun t ↦ (dist_triangle _ (w t.1) _).trans
-        (add_le_add (dist_le_distSupAt z w γ (t.2.trans hTk))
-          (by rw [dist_comm]; exact (hyw t.1 (t.2.trans hTk)).le))
+      ciSup_le fun t ↦ (dist_triangle _ (w t.val) _).trans
+        (add_le_add (dist_le_distSupAt z w γ (t.property.trans hTk))
+          (by rw [dist_comm]; exact (hyw t.val (t.property.trans hTk)).le))
     have hzw : distSupAt z w γ (k : ℝ≥0) < 1 / ((k : ℝ) + 1) := (le_max_right _ _).trans_lt hγ
     linarith
 

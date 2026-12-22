@@ -413,7 +413,7 @@ theorem integral_inv_norm_sub_ball_eq {R : ℝ} (hR : 0 < R) (y : EuclideanSpace
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
         inv_mul_cancel₀ hnorm_pos.ne']
     have horth : Orthonormal ℝ (({0} : Set (Fin 3)).domRestrict (fun _ ↦ u₀)) :=
-      ⟨fun _ ↦ hu₀_norm, fun i j hij ↦ absurd (Subtype.ext (i.2.trans j.2.symm)) hij⟩
+      ⟨fun _ ↦ hu₀_norm, fun i j hij ↦ absurd (Subtype.ext (i.property.trans j.property.symm)) hij⟩
     obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
       (finrank_euclideanSpace (𝕜 := ℝ) (ι := Fin 3)) horth
     let rot : R3 ≃ₗᵢ[ℝ] R3 := b.repr.symm
@@ -874,7 +874,7 @@ theorem dirichletEnergy_scaledRadialWindow {ℓ : ℝ} (hℓ : 0 < ℓ)
     LiebThirring.dirichletEnergy (TauCeti.W12Complex.mk u 0) = 11 / ℓ ^ 2 := by
   rw [LiebThirring.dirichletEnergy_def, TauCeti.W12Complex.gradRe_def,
     TauCeti.W12Complex.gradIm_def, TauCeti.W12Complex.re_mk, TauCeti.W12Complex.im_mk,
-    TauCeti.W1p.gradient_zero, norm_zero, zero_pow (by decide), add_zero]
+    map_zero, norm_zero, zero_pow (by decide), add_zero]
   have hnorm_sq : ‖TauCeti.W1p.gradient u‖ ^ 2 = ∫ x : R3, ‖TauCeti.W1p.gradient u x‖ ^ 2 := by
     have h1 := inner_self_eq_norm_sq (𝕜 := ℝ) (TauCeti.W1p.gradient u)
     rw [L2.inner_def] at h1
@@ -1418,7 +1418,7 @@ theorem directCoulombEnergy_conv_le {ρ φ : EuclideanSpace ℝ (Fin 3) → ℝ}
               ((ENNReal.ofReal (φ u)) ^ (1 / 2 : ℝ) * F (z - u))) ^ 2
           ≤ ((∫⁻ u : R3, ((ENNReal.ofReal (φ u)) ^ (1 / 2 : ℝ)) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) *
               (∫⁻ u : R3, ((ENNReal.ofReal (φ u)) ^ (1 / 2 : ℝ) * F (z - u)) ^ (2 : ℝ)) ^
-                (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left' hholder 2
+                (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left hholder 2
         _ = (1 * (∫⁻ u : R3, ENNReal.ofReal (φ u) * F (z - u) ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by
             rw [hrhs1, hrhs2, ENNReal.one_rpow]
         _ = ∫⁻ u : R3, ENNReal.ofReal (φ u) * F (z - u) ^ 2 := by

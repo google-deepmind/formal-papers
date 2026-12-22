@@ -45,6 +45,11 @@ with a thin-poset non-topos witness `Arrow (Fin 2)`. All results hold under stan
 - `CategoryTheory.Arrow.not_hasSubobjectClassifier_fin2`,
   `CategoryTheory.Arrow.not_isElementaryTopos_fin2`: thin-poset separation witnesses showing that
   `Arrow (Fin 2)` admits no subobject classifier and is not an elementary topos.
+
+## References
+
+* David I. Spivak, David Jaz Myers, *Dirichlet Polynomials form a Topos*, arXiv:2003.04827
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

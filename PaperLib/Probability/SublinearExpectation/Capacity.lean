@@ -35,6 +35,11 @@ Borel–Cantelli theorems are developed in `PaperLib.Probability.SublinearExpect
   `ProbabilityTheory.lowerProb_lt_upperProb_boolDiracCredal`,
   `ProbabilityTheory.exists_credal_lowerProb_lt_upperProb_bool`: two-Dirac Knightian separation
   witness on `Bool`.
+
+## References
+
+* Ryan Martin, *Valid and efficient imprecise-probabilistic inference with partial priors, II.
+  General framework*, arXiv:2211.14567 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ theorem bcfIntegralPositiveLinearMap_one (P : Measure Ω) [IsProbabilityMeasure 
 private noncomputable def bcfCredalLinearSet
     (hprob : ∀ P ∈ 𝓟, IsProbabilityMeasure P) : Set ((Ω →ᵇ ℝ) →ₚ[ℝ] ℝ) :=
   Set.range fun P : 𝓟 ↦
-    @bcfIntegralPositiveLinearMap Ω _ _ _ P.1 (by have := hprob P.1 P.2; infer_instance)
+    @bcfIntegralPositiveLinearMap Ω _ _ _ P.val (by have := hprob P.val P.property; infer_instance)
 
 private lemma image_bcfCredalLinearSet_eq (hprob : ∀ P ∈ 𝓟, IsProbabilityMeasure P)
     (f : Ω →ᵇ ℝ) :

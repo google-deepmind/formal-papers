@@ -725,26 +725,28 @@ public theorem IsCylindricalPreBrownian.indep_iSup_comap_sub [IsProbabilityMeasu
   classical
   let mInc (u : ℝ≥0) := MeasurableSpace.comap (fun ω (j : κ) ↦ β j u ω - β j s ω) inferInstance
   let ℐ : Type _ := {F : Finset ℝ≥0 // (F : Set ℝ≥0) ⊆ Set.Icc s t}
-  let mFin (F : ℐ) : MeasurableSpace Ω := ⨆ u ∈ F.1, mInc u
+  let mFin (F : ℐ) : MeasurableSpace Ω := ⨆ u ∈ F.val, mInc u
   rw [show (⨆ u ∈ Set.Icc s t, mInc u) = ⨆ F : ℐ, mFin F from
     le_antisymm (iSup₂_le fun u hu ↦ le_iSup_of_le ⟨{u}, by simpa using hu⟩
       (le_iSup₂_of_le u (Finset.mem_singleton_self u) le_rfl))
-      (iSup_le fun F ↦ iSup₂_le fun u hu ↦ le_iSup₂_of_le u (F.2 hu) le_rfl)]
+      (iSup_le fun F ↦ iSup₂_le fun u hu ↦ le_iSup₂_of_le u (F.property hu) le_rfl)]
   refine indep_iSup_of_directed_le (fun F ↦ ?_)
     (fun F ↦ iSup₂_le fun u _ ↦ Measurable.comap_le (measurable_pi_iff.mpr fun j ↦
       ((hβ.adapted j u).mono (ℱ.le u) le_rfl).sub ((hβ.adapted j s).mono (ℱ.le s) le_rfl)))
     (ℱ.le s) fun F₁ F₂ ↦
-      ⟨⟨F₁.1 ∪ F₂.1, (Finset.coe_union F₁.1 F₂.1).symm ▸ Set.union_subset F₁.2 F₂.2⟩,
+      ⟨⟨F₁.val ∪ F₂.val, (Finset.coe_union F₁.val F₂.val).symm ▸ Set.union_subset F₁.property
+          F₂.property⟩,
         iSup₂_le fun u hu ↦ le_iSup₂_of_le u (Finset.mem_union_left _ hu) le_rfl,
         iSup₂_le fun u hu ↦ le_iSup₂_of_le u (Finset.mem_union_right _ hu) le_rfl⟩
-  let G : Finset ℝ≥0 := insert s F.1
-  have hn : 0 < G.card := Finset.card_pos.mpr ⟨s, Finset.mem_insert_self s F.1⟩
+  let G : Finset ℝ≥0 := insert s F.val
+  have hn : 0 < G.card := Finset.card_pos.mpr ⟨s, Finset.mem_insert_self s F.val⟩
   let τ : Fin G.card ↪o ℝ≥0 := G.orderEmbOfFin rfl
   have hτ0 : τ ⟨0, hn⟩ = s := by
     obtain ⟨i₀, hi₀⟩ : s ∈ Set.range τ :=
-      (Finset.range_orderEmbOfFin G rfl).symm ▸ Finset.mem_insert_self s F.1
+      (Finset.range_orderEmbOfFin G rfl).symm ▸ Finset.mem_insert_self s F.val
     exact le_antisymm (hi₀ ▸ τ.monotone (Nat.zero_le _ : (⟨0, hn⟩ : Fin G.card) ≤ i₀))
-      ((Finset.mem_insert.mp (G.orderEmbOfFin_mem rfl _)).elim (·.symm.le) (fun h ↦ (F.2 h).1))
+      ((Finset.mem_insert.mp (G.orderEmbOfFin_mem rfl _)).elim (·.symm.le) (fun h ↦
+          (F.property h).1))
   let stepMS (k : ℕ) : MeasurableSpace Ω :=
     if hk : k + 1 < G.card then MeasurableSpace.comap
       (fun ω (j : κ) ↦ β j (τ ⟨k + 1, hk⟩) ω - β j (τ ⟨k, Nat.lt_of_succ_lt hk⟩) ω) inferInstance
@@ -784,15 +786,16 @@ public theorem IsCylindricalPreBrownian.indep_iSup_comap_sub [IsProbabilityMeasu
     (@measurable_pi_iff Ω κ _ (prefixMS (G.card - 1)) _ _ |>.mpr fun j ↦ ?_)
   let stepFn (r : ℕ) (ω : Ω) : ℝ :=
     if hr : r + 1 < G.card then β j (τ ⟨r + 1, hr⟩) ω - β j (τ ⟨r, Nat.lt_of_succ_lt hr⟩) ω else 0
-  rw [show (fun ω ↦ β j u ω - β j s ω) = fun ω ↦ ∑ r ∈ Finset.range i.1, stepFn r ω by
+  rw [show (fun ω ↦ β j u ω - β j s ω) = fun ω ↦ ∑ r ∈ Finset.range i.val, stepFn r ω by
     ext ω; rw [← hi, ← hτ0]
-    have hsum := Finset.sum_range_sub (fun r ↦ if hr : r < G.card then β j (τ ⟨r, hr⟩) ω else 0) i.1
+    have hsum := Finset.sum_range_sub (fun r ↦ if hr : r < G.card then β j
+        (τ ⟨r, hr⟩) ω else 0) i.val
     simp only [i.isLt, hn, ↓reduceDIte] at hsum; rw [← hsum]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     have hr1 :=
       Nat.add_lt_of_lt_sub ((Finset.mem_range.mp hr).trans_le (Nat.le_sub_one_of_lt i.isLt))
     simp [stepFn, hr1, Nat.lt_of_succ_lt hr1]]
-  refine (Finset.stronglyMeasurable_fun_sum (Finset.range i.1) fun r hr ↦ ?_).measurable
+  refine (Finset.stronglyMeasurable_fun_sum (Finset.range i.val) fun r hr ↦ ?_).measurable
   have hr_lt : r < G.card - 1 := (Finset.mem_range.mp hr).trans_le (Nat.le_sub_one_of_lt i.isLt)
   have hr1 : r + 1 < G.card := Nat.add_lt_of_lt_sub hr_lt
   let tup (ω : Ω) (k : κ) : ℝ := β k (τ ⟨r + 1, hr1⟩) ω - β k (τ ⟨r, Nat.lt_of_succ_lt hr1⟩) ω

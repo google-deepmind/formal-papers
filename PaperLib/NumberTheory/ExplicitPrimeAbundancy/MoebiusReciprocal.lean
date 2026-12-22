@@ -5,16 +5,16 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 
-import PaperLib.NumberTheory.ArithmeticFunction.HyperbolaMethod
 import PaperLib.NumberTheory.ArithmeticFunction.JordanTotient
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.PrimeLogError
-import PaperLib.NumberTheory.Farey.MoebiusDilation
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
 
 /-!
 # Reciprocal Sums and Logarithmic Decay for Möbius and Liouville Functions
@@ -61,6 +61,11 @@ sums of the Möbius function $\mu$ and the Liouville function $\lambda$:
   `ArithmeticFunction.tendsto_sum_Icc_liouville_div_atTop`,
   `ArithmeticFunction.tendsto_sum_Ico_liouville_div_atTop`: quantitative $(\max(1, \log x))^{-1}$
   bounds and limits for Möbius and Liouville reciprocal partial sums.
+
+## References
+
+* Milo Moses, *Partial Liouville sums over divisors*, arXiv:2211.13215 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -450,31 +455,6 @@ open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
 
 /-! ### Reciprocal Convolution Regrouping and Elementary Möbius Bounds -/
 
-private noncomputable def recipWeight (f : ArithmeticFunction ℝ) : ArithmeticFunction ℝ where
-  toFun n := f n / (n : ℝ)
-  map_zero' := by simp
-
-private lemma recipWeight_apply (f : ArithmeticFunction ℝ) (n : ℕ) :
-    recipWeight f n = f n / (n : ℝ) := rfl
-
-private lemma recipWeight_mul (f g : ArithmeticFunction ℝ) :
-    recipWeight (f * g) = recipWeight f * recipWeight g := by
-  ext n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · rw [recipWeight_apply, ArithmeticFunction.mul_apply, ArithmeticFunction.mul_apply,
-      Finset.sum_div]
-    refine Finset.sum_congr rfl fun p hp ↦ ?_
-    rw [recipWeight_apply, recipWeight_apply]
-    have hmul : p.1 * p.2 = n := (Nat.mem_divisorsAntidiagonal.mp hp).1
-    have hp1 : (p.1 : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr fun h0 ↦ hn (by rw [← hmul, h0, zero_mul])
-    have hp2 : (p.2 : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr fun h0 ↦ hn (by rw [← hmul, h0, mul_zero])
-    have hn_cast : (n : ℝ) = (p.1 : ℝ) * (p.2 : ℝ) := by exact_mod_cast hmul.symm
-    rw [hn_cast]
-    field_simp [hp1, hp2]
-
 /-- Reciprocal convolution regrouping: for any $f, g : \mathrm{ArithmeticFunction}\ \mathbb{R}$ and
 any real cutoff $x \in \mathbb{R}$,
 $\sum_{1 \le n \le \lfloor x \rfloor_+} \frac{(f * g)(n)}{n} =
@@ -484,11 +464,14 @@ theorem sum_Icc_mul_div_eq (f g : ArithmeticFunction ℝ) (x : ℝ) :
     ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (f * g) n / (n : ℝ) =
       ∑ d ∈ Finset.Icc 1 ⌊x⌋₊, (f d / (d : ℝ)) *
         ∑ m ∈ Finset.Icc 1 ⌊x / (d : ℝ)⌋₊, g m / (m : ℝ) := by
-  have h := PaperLib.ArithmeticFunction.summatory_mul_eq_sum_mul_summatory
-    (recipWeight f) (recipWeight g) x
-  rw [← recipWeight_mul] at h
-  simp only [recipWeight_apply] at h
-  exact h
+  have h := ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum f g (fun n ↦ (n : ℝ)⁻¹) ⌊x⌋₊
+  simp only [smul_eq_mul, ← div_eq_mul_inv, ← Finset.Icc_add_one_left_eq_Ioc, zero_add] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  rw [Nat.floor_div_natCast, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  push_cast
+  ring
 
 /-- Elementary uniform bound on Möbius reciprocal sums: for every real $x \ge 1$,
 $\bigl|\sum_{1 \le d \le \lfloor x \rfloor_+} \frac{\mu(d)}{d}\bigr| \le 1$. -/
@@ -497,10 +480,9 @@ theorem abs_sum_Icc_moebius_div_le_one {x : ℝ} (hx : 1 ≤ x) :
   set N := ⌊x⌋₊
   have hN1 : 1 ≤ N := Nat.floor_pos.mpr hx
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN1
-  have hmei_int := sum_Icc_moebius_mul_div_eq_one hN1
   have hmei : ∑ d ∈ Finset.Icc 1 N, (μ d : ℝ) * ((N / d : ℕ) : ℝ) = 1 := by
-    simpa only [Int.cast_sum, Int.cast_mul, Int.cast_natCast, Int.cast_one] using
-      congrArg (Int.cast : ℤ → ℝ) hmei_int
+    simpa only [← Finset.Icc_add_one_left_eq_Ioc, zero_add] using
+      sum_Ioc_moebius_mul_div_eq_one (R := ℝ) (Nat.pos_iff_ne_zero.mp hN1)
   have hdiff : 1 - (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, (μ d : ℝ) / d =
       -∑ d ∈ Finset.Icc 2 N, (μ d : ℝ) * ((N : ℝ) / d - ((N / d : ℕ) : ℝ)) := by
     have hid_sum : ∑ d ∈ Finset.Icc 1 N, (μ d : ℝ) * ((N / d : ℕ) : ℝ) -
@@ -605,8 +587,23 @@ theorem abs_sum_Icc_moebius_div_mul_log_div_le {x : ℝ} (hx : 1 ≤ x) :
     set K := ⌊x / d⌋₊
     have hK1 : 1 ≤ K := Nat.floor_pos.mpr hxd1
     have hK_pos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK1
-    have hH_nn := PaperLib.Real.sum_Icc_one_div_sub_log_sub_eulerMascheroniConstant_nonneg hK1
-    have hH_le := PaperLib.Real.sum_Icc_one_div_sub_log_sub_eulerMascheroniConstant_le hK1
+    have hH_sum : ∑ m ∈ Finset.Icc 1 K, (1 : ℝ) / m = (harmonic K : ℝ) := by
+      simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, one_div]
+    have hH_nn : 0 ≤ (∑ m ∈ Finset.Icc 1 K, (1 : ℝ) / m) - Real.log K - γ := by
+      have hlt := Real.eulerMascheroniConstant_lt_eulerMascheroniSeq' K
+      simp only [Real.eulerMascheroniSeq', Nat.pos_iff_ne_zero.mp hK1, ↓reduceIte] at hlt
+      linarith
+    have hH_le : (∑ m ∈ Finset.Icc 1 K, (1 : ℝ) / m) - Real.log K - γ ≤ 1 / (K : ℝ) := by
+      have hK_pred : K - 1 + 1 = K := Nat.sub_add_cancel hK1
+      have hlt := Real.eulerMascheroniSeq_lt_eulerMascheroniConstant (K - 1)
+      simp only [Real.eulerMascheroniSeq] at hlt
+      have hsucc : (harmonic K : ℝ) = (harmonic (K - 1) : ℝ) + 1 / (K : ℝ) := by
+        conv_lhs => rw [← hK_pred, harmonic_succ]
+        rw [Rat.cast_add, Rat.cast_inv, Rat.cast_natCast, one_div, hK_pred]
+      have hcast : ((K - 1 : ℕ) : ℝ) + 1 = (K : ℝ) := by
+        exact_mod_cast hK_pred
+      rw [hcast] at hlt
+      linarith
     have hK_le_xd : (K : ℝ) ≤ x / d := Nat.floor_le (by positivity)
     have hxd_lt_K1 : x / d < (K : ℝ) + 1 := Nat.lt_floor_add_one (x / d)
     have hlog_sub_nn : 0 ≤ Real.log (x / d) - Real.log K :=

@@ -34,6 +34,11 @@ $S(n + 1, \mathbb{R}) \simeq \mathrm{Aff}_n(\mathbb{R})$ with the real affine ma
 * `Matrix.realAffineSubgroup`, `Matrix.mem_realAffineSubgroup_iff`,
   `Matrix.isClosed_realAffineSubgroup`, `Matrix.pooleBasisGL`,
   `Matrix.stochasticGroupContinuousMulEquivAffine`.
+
+## References
+
+* Fernando Montaner, Irene Paniello, *Continuous Evolution Algebras*, arXiv:2202.02803 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -610,26 +615,27 @@ $S(n + 1, \mathbb{R}) \simeq \mathrm{Aff}_n(\mathbb{R})$ induced by contragredie
 $M \mapsto ((P^{-1} M P)^{-1})^\top$ with $P = \mathrm{pooleBasisGL}\,n$. -/
 noncomputable def stochasticGroupContinuousMulEquivAffine (n : ℕ) :
     stochasticGroup (Fin (n + 1)) ≃ₜ* realAffineSubgroup n where
-  toFun M := ⟨pooleAmbientEquiv n M.1, (mem_stochasticGroup_iff_pooleAmbientEquiv_mem n M.1).mp M.2⟩
-  invFun B := ⟨(pooleAmbientEquiv n).symm B.1, by
+  toFun M := ⟨pooleAmbientEquiv n M.val,
+      (mem_stochasticGroup_iff_pooleAmbientEquiv_mem n M.val).mp M.property⟩
+  invFun B := ⟨(pooleAmbientEquiv n).symm B.val, by
     rw [mem_stochasticGroup_iff_pooleAmbientEquiv_mem, ContinuousMulEquiv.apply_symm_apply]
-    exact B.2⟩
-  left_inv M := Subtype.ext ((pooleAmbientEquiv n).symm_apply_apply M.1)
-  right_inv B := Subtype.ext ((pooleAmbientEquiv n).apply_symm_apply B.1)
-  map_mul' M₁ M₂ := Subtype.ext (map_mul (pooleAmbientEquiv n) M₁.1 M₂.1)
+    exact B.property⟩
+  left_inv M := Subtype.ext ((pooleAmbientEquiv n).symm_apply_apply M.val)
+  right_inv B := Subtype.ext ((pooleAmbientEquiv n).apply_symm_apply B.val)
+  map_mul' M₁ M₂ := Subtype.ext (map_mul (pooleAmbientEquiv n) M₁.val M₂.val)
   continuous_toFun :=
-    ((pooleAmbientEquiv n).continuous.comp continuous_subtype_val).subtype_mk _
+    ((pooleAmbientEquiv n).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((pooleAmbientEquiv n).symm.continuous.comp continuous_subtype_val).subtype_mk _
+    ((pooleAmbientEquiv n).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
 theorem coe_stochasticGroupContinuousMulEquivAffine_apply (n : ℕ)
     (M : stochasticGroup (Fin (n + 1))) :
     (((stochasticGroupContinuousMulEquivAffine n M : realAffineSubgroup n) :
         GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      ((((pooleBasisGL n)⁻¹ * M.1 * pooleBasisGL n)⁻¹ : GL (Fin (n + 1)) ℝ) :
+      ((((pooleBasisGL n)⁻¹ * M.val * pooleBasisGL n)⁻¹ : GL (Fin (n + 1)) ℝ) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)ᵀ := by
-  change (contragredientUnit (MulAut.conj (pooleBasisGL n)⁻¹ M.1)).val = _
+  change (contragredientUnit (MulAut.conj (pooleBasisGL n)⁻¹ M.val)).val = _
   simp [contragredientUnit]
 
 @[simp]
@@ -638,9 +644,9 @@ theorem coe_stochasticGroupContinuousMulEquivAffine_symm_apply (n : ℕ)
     ((((stochasticGroupContinuousMulEquivAffine n).symm B : stochasticGroup (Fin (n + 1))) :
         GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
       (pooleBasisGL n : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-        ((B.1⁻¹ : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)ᵀ *
+        ((B.val⁻¹ : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)ᵀ *
         (((pooleBasisGL n)⁻¹ : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-  change ((MulAut.conj (pooleBasisGL n)⁻¹).symm (contragredientUnit B.1)).val = _
+  change ((MulAut.conj (pooleBasisGL n)⁻¹).symm (contragredientUnit B.val)).val = _
   simp [contragredientUnit]
 
 /-- Poole's isomorphism inverts determinants: `det (Φ M) = (det M)⁻¹`. -/
@@ -650,23 +656,24 @@ theorem det_stochasticGroupContinuousMulEquivAffine (n : ℕ)
         GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det =
       ((M : GL (Fin (n + 1)) ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).det⁻¹ := by
   rw [coe_stochasticGroupContinuousMulEquivAffine_apply, det_transpose]
-  let U : GL (Fin (n + 1)) ℝ := (pooleBasisGL n)⁻¹ * M.1 * pooleBasisGL n
+  let U : GL (Fin (n + 1)) ℝ := (pooleBasisGL n)⁻¹ * M.val * pooleBasisGL n
   have hinv : (U⁻¹).val.det = U.val.det⁻¹ := by
     apply eq_inv_of_mul_eq_one_right
     rw [← det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one]
-  change (U⁻¹).val.det = M.1.val.det⁻¹
+  change (U⁻¹).val.det = M.val.val.det⁻¹
   rw [hinv]
   congr 1
   let P := pooleBasisGL n
-  have hUdet : U.val.det = (P⁻¹).val.det * M.1.val.det * P.val.det := by
+  have hUdet : U.val.det = (P⁻¹).val.det * M.val.val.det * P.val.det := by
     dsimp only [U, P]
     rw [Units.val_mul, Units.val_mul, det_mul, det_mul]
   have hP : (P⁻¹).val.det * P.val.det = 1 := by
     rw [← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one]
   rw [hUdet]
   calc
-    (P⁻¹).val.det * M.1.val.det * P.val.det = ((P⁻¹).val.det * P.val.det) * M.1.val.det := by ring
-    _ = M.1.val.det := by rw [hP, one_mul]
+    (P⁻¹).val.det * M.val.val.det * P.val.det = ((P⁻¹).val.det * P.val.det) * M.val.val.det := by
+        ring
+    _ = M.val.val.det := by rw [hP, one_mul]
 
 end PooleIsomorphism
 

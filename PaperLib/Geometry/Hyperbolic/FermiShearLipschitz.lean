@@ -21,6 +21,11 @@ right-half-plane twist shears, and proves an orientation-preserving criterion fo
 homeomorphisms of `OnePoint ℝ` fixing `0` and `∞`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1123,7 +1128,7 @@ private theorem circle_exp_cayleyAngle (x : ℝ) :
       (π : ℂ) * Complex.I + 2 * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
     Complex.exp_add, Complex.exp_pi_mul_I, show 2 * ((Real.arctan x : ℂ) * Complex.I) =
       (2 : ℕ) * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
-    Complex.exp_nat_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+    Complex.exp_natCast_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Real.cos_arctan, Real.sin_arctan]
   have hsq : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
   have hrt : (√(1 + x ^ 2) : ℂ) ≠ 0 :=
@@ -1158,13 +1163,13 @@ theorem isOrientationPreservingBoundary_of_fix_zero_infty_pos {F : OnePoint ℝ 
     simp [cayleyAngle]
   have hh_neg1 : h (Circle.exp π) = Circle.exp π := by
     rw [← hcb0, hh_apply, h0]
-  obtain ⟨L₀, hL₀⟩ := ContinuousMap.exists_isCircleLift (h : C(Circle, Circle))
+  obtain ⟨L₀, hL₀⟩ := h.toContinuousMap.exists_isCircleLift
   have hL0_exp : Circle.exp (L₀ 0) = Circle.exp 0 := by
     rw [hL₀.exp_eq 0, Circle.exp_zero]
     exact hh1
   obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp hL0_exp
   let L : ℝ → ℝ := fun t ↦ L₀ t + (-m : ℤ) * (2 * π)
-  have hL : (h : C(Circle, Circle)).IsCircleLift L := hL₀.add_int_mul_const (-m)
+  have hL : h.toContinuousMap.IsCircleLift L := hL₀.add_int_mul_const (-m)
   have hL_zero : L 0 = 0 := by
     dsimp only [L]
     rw [hm, zero_add]
@@ -1174,7 +1179,7 @@ theorem isOrientationPreservingBoundary_of_fix_zero_infty_pos {F : OnePoint ℝ 
   rcases Homeomorph.strictMono_or_strictAnti_of_isCircleLift h hL with hmono | hanti
   · exact hmono
   · exfalso
-    have hdeg : (h : C(Circle, Circle)).circleDegree = -1 := by
+    have hdeg : h.toContinuousMap.circleDegree = -1 := by
       have hori : Homeomorph.circleOrientationHom h = -1 :=
         (Homeomorph.circleOrientationHom_eq_neg_one_iff_strictAnti h hL).mpr hanti
       rw [← Homeomorph.val_circleOrientationHom h, hori]

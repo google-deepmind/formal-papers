@@ -18,6 +18,12 @@ smooth non-polynomial activation $\sigma : \mathbb{R} \to \mathbb{R}$.
 - `DeepOperator.C11Closure2D`, `DeepOperator.C11Closure2D_def`
 - `DeepOperator.polynomial_c11_mem`
 - `DeepOperator.exists_singleHiddenLayerZeroBias_c11_poly_approx`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Rafael Vazquez, Miroslav Krstic, *Gain Scheduling with a Neural
+  Operator for a Transport PDE with Nonlinear Recirculation*, arXiv:2401.02511 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -821,47 +827,49 @@ zero-outer-bias single-hidden-layer neural networks with smooth non-polynomial a
 theorem polynomial_c11_mem (a b c d : ℝ) {σ : ℝ → ℝ} (hσ : ContDiff ℝ ∞ σ)
     (hnp : ¬ NeuralNetwork.IsPolynomialFun σ)
     (N M : ℕ) (coeff : Fin N → Fin M → ℝ) :
-    C11Closure2D a b c d σ (fun x ν ↦ ∑ m : Fin N, ∑ n : Fin M, coeff m n * x ^ m.1 * ν ^ n.1) := by
+    C11Closure2D a b c d σ
+        (fun x ν ↦ ∑ m : Fin N, ∑ n : Fin M, coeff m n * x ^ m.val * ν ^ n.val) := by
   have hinner : ∀ m : Fin N, ∀ (S : Finset (Fin M)),
-      C11Closure2D a b c d σ (fun x ν ↦ ∑ n ∈ S, coeff m n * x ^ m.1 * ν ^ n.1) := by
+      C11Closure2D a b c d σ (fun x ν ↦ ∑ n ∈ S, coeff m n * x ^ m.val * ν ^ n.val) := by
     intro m S
     induction S using Finset.induction_on with
     | empty => simpa using zero_mem_c11Closure2D a b c d σ
     | @insert n S hn ih =>
-      have hterm : C11Closure2D a b c d σ (fun x ν ↦ coeff m n * (x ^ m.1 * ν ^ n.1)) :=
-        smul_mem_c11Closure2D (coeff m n) ((contDiff_fst.pow m.1).mul (contDiff_snd.pow n.1))
-          (monomial2D_c11_mem a b c d hσ hnp m.1 n.1)
+      have hterm : C11Closure2D a b c d σ (fun x ν ↦ coeff m n * (x ^ m.val * ν ^ n.val)) :=
+        smul_mem_c11Closure2D (coeff m n) ((contDiff_fst.pow m.val).mul (contDiff_snd.pow n.val))
+          (monomial2D_c11_mem a b c d hσ hnp m.val n.val)
       have hterm_sm : ContDiff ℝ ∞
-          (Function.uncurry fun x ν ↦ coeff m n * (x ^ m.1 * ν ^ n.1)) :=
-        contDiff_const.mul ((contDiff_fst.pow m.1).mul (contDiff_snd.pow n.1))
+          (Function.uncurry fun x ν ↦ coeff m n * (x ^ m.val * ν ^ n.val)) :=
+        contDiff_const.mul ((contDiff_fst.pow m.val).mul (contDiff_snd.pow n.val))
       have hih_sm : ContDiff ℝ ∞
-          (Function.uncurry fun x ν ↦ ∑ j ∈ S, coeff m j * x ^ m.1 * ν ^ j.1) :=
+          (Function.uncurry fun x ν ↦ ∑ j ∈ S, coeff m j * x ^ m.val * ν ^ j.val) :=
         ContDiff.sum fun j _ ↦
-          (contDiff_const.mul (contDiff_fst.pow m.1)).mul (contDiff_snd.pow j.1)
+          (contDiff_const.mul (contDiff_fst.pow m.val)).mul (contDiff_snd.pow j.val)
       have hadd := add_mem_c11Closure2D hterm_sm hih_sm hterm ih
-      have heq : (fun x ν ↦ coeff m n * (x ^ m.1 * ν ^ n.1) +
-          ∑ j ∈ S, coeff m j * x ^ m.1 * ν ^ j.1) =
-          fun x ν ↦ ∑ j ∈ insert n S, coeff m j * x ^ m.1 * ν ^ j.1 := by
+      have heq : (fun x ν ↦ coeff m n * (x ^ m.val * ν ^ n.val) +
+          ∑ j ∈ S, coeff m j * x ^ m.val * ν ^ j.val) =
+          fun x ν ↦ ∑ j ∈ insert n S, coeff m j * x ^ m.val * ν ^ j.val := by
         ext x ν; rw [Finset.sum_insert hn]; ring_nf
       rwa [heq] at hadd
   have houter : ∀ (S : Finset (Fin N)),
-      C11Closure2D a b c d σ (fun x ν ↦ ∑ m ∈ S, ∑ n : Fin M, coeff m n * x ^ m.1 * ν ^ n.1) := by
+      C11Closure2D a b c d σ
+          (fun x ν ↦ ∑ m ∈ S, ∑ n : Fin M, coeff m n * x ^ m.val * ν ^ n.val) := by
     intro S
     induction S using Finset.induction_on with
     | empty => simpa using zero_mem_c11Closure2D a b c d σ
     | @insert m S hm ih =>
       have hm_sm : ContDiff ℝ ∞
-          (Function.uncurry fun x ν ↦ ∑ n : Fin M, coeff m n * x ^ m.1 * ν ^ n.1) :=
+          (Function.uncurry fun x ν ↦ ∑ n : Fin M, coeff m n * x ^ m.val * ν ^ n.val) :=
         ContDiff.sum fun n _ ↦
-          (contDiff_const.mul (contDiff_fst.pow m.1)).mul (contDiff_snd.pow n.1)
+          (contDiff_const.mul (contDiff_fst.pow m.val)).mul (contDiff_snd.pow n.val)
       have hih_sm : ContDiff ℝ ∞ (Function.uncurry
-          fun x ν ↦ ∑ i ∈ S, ∑ n : Fin M, coeff i n * x ^ i.1 * ν ^ n.1) :=
+          fun x ν ↦ ∑ i ∈ S, ∑ n : Fin M, coeff i n * x ^ i.val * ν ^ n.val) :=
         ContDiff.sum fun i _ ↦ ContDiff.sum fun n _ ↦
-          (contDiff_const.mul (contDiff_fst.pow i.1)).mul (contDiff_snd.pow n.1)
+          (contDiff_const.mul (contDiff_fst.pow i.val)).mul (contDiff_snd.pow n.val)
       have hadd := add_mem_c11Closure2D hm_sm hih_sm (hinner m Finset.univ) ih
-      have heq : (fun x ν ↦ (∑ n : Fin M, coeff m n * x ^ m.1 * ν ^ n.1) +
-          ∑ i ∈ S, ∑ n : Fin M, coeff i n * x ^ i.1 * ν ^ n.1) =
-          fun x ν ↦ ∑ i ∈ insert m S, ∑ n : Fin M, coeff i n * x ^ i.1 * ν ^ n.1 := by
+      have heq : (fun x ν ↦ (∑ n : Fin M, coeff m n * x ^ m.val * ν ^ n.val) +
+          ∑ i ∈ S, ∑ n : Fin M, coeff i n * x ^ i.val * ν ^ n.val) =
+          fun x ν ↦ ∑ i ∈ insert m S, ∑ n : Fin M, coeff i n * x ^ i.val * ν ^ n.val := by
         ext x ν; rw [Finset.sum_insert hm]
       rwa [heq] at hadd
   exact houter Finset.univ
@@ -871,7 +879,7 @@ zero-outer-bias single-hidden-layer neural network with smooth non-polynomial ac
 theorem exists_singleHiddenLayerZeroBias_c11_poly_approx {a b c d : ℝ}
     {σ : ℝ → ℝ} (hσ : ContDiff ℝ ∞ σ) (hσ_np : ¬ NeuralNetwork.IsPolynomialFun σ)
     (N M : ℕ) (coeff : Fin N → Fin M → ℝ) {ε : ℝ} (hε : 0 < ε) :
-    let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin M, coeff m n * x ^ m.1 * ν ^ n.1
+    let P : ℝ → ℝ → ℝ := fun x ν ↦ ∑ m : Fin N, ∑ n : Fin M, coeff m n * x ^ m.val * ν ^ n.val
     ∃ (K : ℕ) (W₁ : Matrix (Fin K) (Fin 2) ℝ) (b₁ w₂ : Fin K → ℝ),
       let h := (NeuralNetwork.ANN.singleHiddenLayerZeroBias W₁ b₁ w₂).realizeEuclidScalar σ rfl rfl
       ∀ x ∈ Icc a b, ∀ ν ∈ Icc c d,

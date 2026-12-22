@@ -52,6 +52,11 @@ Poincaré–Wirtinger norm inequality `‖u - W1p.const (meanL u)‖ ≤ C ‖�
   `Sobolev.PoincareQuotient.isClosed_range_quotientGradientL_of_isCompactOperator`,
   `Sobolev.PoincareQuotient.exists_norm_value_sub_const_le_of_isCompactOperator`: Peetre compactness
   bounds, closedness of gradient range, and quotient/zero-mean Poincaré–Wirtinger inequalities.
+
+## References
+
+* Natasha S. Sharma, Giordano Tierra, *Unconditionally Energy Stable Second Order Numerical
+  Scheme for a Microemulsion model*, arXiv:2503.23516 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,14 +79,14 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 def meanL : W1p mu Omega p →L[ℝ] ℝ :=
   (mu.real (Omega : Set E))⁻¹ •
     ((Set.setIntegralLp (𝕜 := ℝ) Set.univ
-      (measure_lt_top (mu.restrict (Omega : Set E)) Set.univ)).comp W1p.valueL)
+      (measure_lt_top (mu.restrict (Omega : Set E)) Set.univ)).comp W1p.value)
 
 /-- Explicit composition formula for `meanL`. -/
 theorem meanL_def :
     meanL (mu := mu) (Omega := Omega) (p := p) =
       (mu.real (Omega : Set E))⁻¹ •
         ((Set.setIntegralLp (𝕜 := ℝ) Set.univ
-          (measure_lt_top (mu.restrict (Omega : Set E)) Set.univ)).comp W1p.valueL) :=
+          (measure_lt_top (mu.restrict (Omega : Set E)) Set.univ)).comp W1p.value) :=
   rfl
 
 /-- Evaluation formula `meanL u = ⨍ x in Ω, W1p.value u x ∂μ`. -/
@@ -89,7 +94,7 @@ theorem meanL_def :
 theorem meanL_apply (u : W1p mu Omega p) :
     meanL u = ⨍ x in (Omega : Set E), W1p.value u x ∂mu := by
   rw [meanL_def, smul_apply, ContinuousLinearMap.comp_apply,
-    Set.setIntegralLp_apply, W1p.valueL_apply, setIntegral_univ, setAverage_eq]
+    Set.setIntegralLp_apply, setIntegral_univ, setAverage_eq]
 
 end Mean
 
@@ -155,21 +160,18 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-- Algebraic zero compatibility of `W1p.const`. -/
 theorem const_zero : (W1p.const 0 : W1p mu Omega p) = 0 := by
   apply W1p.ext_value
-  rw [W1p.value_const, map_zero, ← W1p.valueL_apply, map_zero]
+  rw [W1p.value_const, map_zero, map_zero]
 
 /-- Constant Sobolev embedding is additive in the scalar constant. -/
 theorem const_add (a b : ℝ) :
     (W1p.const (a + b) : W1p mu Omega p) = W1p.const a + W1p.const b := by
   apply W1p.ext_value
-  rw [W1p.value_const, map_add, ← W1p.value_const (mu := mu) (Omega := Omega) (p := p) a,
-    ← W1p.value_const (mu := mu) (Omega := Omega) (p := p) b, ← W1p.valueL_apply,
-    ← W1p.valueL_apply, ← map_add, W1p.valueL_apply]
+  rw [W1p.value_const, map_add, map_add, W1p.value_const, W1p.value_const]
 
 /-- Constant Sobolev embedding commutes with negation. -/
 theorem const_neg (a : ℝ) : (W1p.const (-a) : W1p mu Omega p) = -W1p.const a := by
   apply W1p.ext_value
-  rw [W1p.value_const, map_neg, ← W1p.value_const (mu := mu) (Omega := Omega) (p := p) a,
-    ← W1p.valueL_apply, ← map_neg, W1p.valueL_apply]
+  rw [W1p.value_const, map_neg, map_neg, W1p.value_const]
 
 /-- Constant Sobolev embedding commutes with subtraction. -/
 theorem const_sub (a b : ℝ) :
@@ -183,8 +185,7 @@ theorem const_smul (a b : ℝ) :
   have hsmul : Lp.const p (mu.restrict (Omega : Set E)) (a * b) =
       a • Lp.const p (mu.restrict (Omega : Set E)) b :=
     map_smul (Lp.constₗ p (mu.restrict (Omega : Set E)) ℝ) a b
-  rw [W1p.value_const, hsmul, ← W1p.value_const (mu := mu) (Omega := Omega) (p := p) b,
-    ← W1p.valueL_apply, ← map_smul, W1p.valueL_apply]
+  rw [W1p.value_const, hsmul, map_smul, W1p.value_const]
 
 /-- Norm of a constant Sobolev function equals the `Lᵖ` norm of its constant value. -/
 theorem norm_const (c : ℝ) :
@@ -297,18 +298,18 @@ instance instIsClosedConstSubmodule :
 /-- Every constant Sobolev function has zero weak gradient. -/
 theorem constSubmodule_le_ker_gradientL :
     constSubmodule mu Omega p ≤
-      LinearMap.ker (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap := by
+      LinearMap.ker (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap := by
   intro u hu
   obtain ⟨c, rfl⟩ := (mem_constSubmodule_iff u).mp hu
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply, W1p.gradient_const]
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradient_const]
 
 /-- On a preconnected open set `Ω` with `μ(Ω) < ∞`, `ker ∇ = constSubmodule mu Omega p`. -/
 theorem ker_gradientL_eq_constSubmodule (hconn : IsPreconnected (Omega : Set E)) :
-    LinearMap.ker (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap =
+    LinearMap.ker (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap =
       constSubmodule mu Omega p := by
   refine le_antisymm ?_ constSubmodule_le_ker_gradientL
   intro u hu
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply] at hu
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hu
   obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hu
   refine (mem_constSubmodule_iff u).mpr ⟨c, W1p.ext_value (Lp.ext ?_)⟩
   rw [W1p.value_const]
@@ -356,13 +357,13 @@ constants. -/
 def quotientGradientL :
     (W1p mu Omega p ⧸ constSubmodule mu Omega p) →L[ℝ] Lp E p (mu.restrict Omega) :=
   (constSubmodule mu Omega p).liftQL
-    (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)) constSubmodule_le_ker_gradientL
+    (W1p.gradient (mu := mu) (Omega := Omega) (p := p)) constSubmodule_le_ker_gradientL
 
 /-- Explicit `liftQL` formula for `quotientGradientL`. -/
 theorem quotientGradientL_def :
     quotientGradientL (mu := mu) (Omega := Omega) (p := p) =
       (constSubmodule mu Omega p).liftQL
-        (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))
+        (W1p.gradient (mu := mu) (Omega := Omega) (p := p))
         constSubmodule_le_ker_gradientL :=
   rfl
 
@@ -372,7 +373,7 @@ theorem quotientGradientL_mk (u : W1p mu Omega p) :
     quotientGradientL (Submodule.Quotient.mk u :
         W1p mu Omega p ⧸ constSubmodule mu Omega p) = W1p.gradient u := by
   rw [quotientGradientL_def, Submodule.liftQL_apply, Submodule.liftQ_apply,
-    ContinuousLinearMap.coe_coe, W1p.gradientL_apply]
+    ContinuousLinearMap.coe_coe]
 
 /-- Contraction bound `‖quotientGradientL q‖ ≤ ‖q‖`. -/
 theorem norm_quotientGradientL_apply_le
@@ -417,33 +418,33 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Whenever `W1p.valueL : W^{1,p}(Ω, μ) → L^p(Ω, μ)` is compact, the weak gradient operator
-`W1p.gradientL` has closed range in `L^p(Ω, μ; E)`. -/
+/-- Whenever `W1p.value : W^{1,p}(Ω, μ) → L^p(Ω, μ)` is compact, the weak gradient operator
+`W1p.gradient` has closed range in `L^p(Ω, μ; E)`. -/
 theorem isClosed_range_gradientL_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p))) :
-    IsClosed (LinearMap.range (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
+    IsClosed (LinearMap.range (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap :
       Set (Lp E p (mu.restrict Omega))) :=
-  (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).isClosed_range_of_compact_estimate
+  (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).isClosed_range_of_compact_estimate
     (C := 1) hK fun u ↦ by
-      rw [one_mul, add_comm, W1p.gradientL_apply, W1p.valueL_apply]
+      rw [one_mul, add_comm]
       exact W1p.norm_le_norm_value_add_norm_gradient u
 
 /-- Peetre coercivity on any closed subspace `M ≤ W^{1,p}(Ω, μ)` disjoint from `ker ∇`, under
-compactness of `W1p.valueL`. -/
+compactness of `W1p.value`. -/
 theorem exists_pos_mul_norm_le_norm_gradient_of_disjoint
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     {M : Submodule ℝ (W1p mu Omega p)} (hM : IsClosed (M : Set (W1p mu Omega p)))
     (hdisj : Disjoint
-      (LinearMap.ker (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap) M) :
+      (LinearMap.ker (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap) M) :
     ∃ c : ℝ, 0 < c ∧ ∀ u ∈ M, c * ‖u‖ ≤ ‖W1p.gradient u‖ := by
   obtain ⟨c, hc, hle⟩ :=
-    (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).exists_pos_mul_norm_le_of_compact_estimate
+    (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).exists_pos_mul_norm_le_of_compact_estimate
       (C := 1) hK
       (fun u ↦ by
-        rw [one_mul, add_comm, W1p.gradientL_apply, W1p.valueL_apply]
+        rw [one_mul, add_comm]
         exact W1p.norm_le_norm_value_add_norm_gradient u)
       hM hdisj
-  exact ⟨c, hc, fun u hu ↦ by simpa only [W1p.gradientL_apply] using hle u hu⟩
+  exact ⟨c, hc, fun u hu ↦ hle u hu⟩
 
 variable [IsFiniteMeasure (mu.restrict (Omega : Set E))]
 
@@ -452,16 +453,16 @@ only at `0`. -/
 theorem disjoint_ker_gradientL_zeroMeanSubmodule (hconn : IsPreconnected (Omega : Set E))
     (hOmega : mu (Omega : Set E) ≠ 0) :
     Disjoint
-      (LinearMap.ker (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap)
+      (LinearMap.ker (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap)
       (zeroMeanSubmodule mu Omega p) := by
   rw [ker_gradientL_eq_constSubmodule hconn]
   exact (isCompl_constSubmodule_zeroMeanSubmodule hOmega).disjoint
 
-/-- Zero-mean Poincaré inequality: if `Ω` is preconnected with `μ(Ω) < ∞` and `W1p.valueL` is
+/-- Zero-mean Poincaré inequality: if `Ω` is preconnected with `μ(Ω) < ∞` and `W1p.value` is
 compact, then `∃ c > 0` such that `c ‖u‖ ≤ ‖∇u‖` for all `u ∈ zeroMeanSubmodule mu Omega p`.
 -/
 theorem exists_pos_mul_norm_le_norm_gradient_zeroMean
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     (hconn : IsPreconnected (Omega : Set E)) :
     ∃ c : ℝ, 0 < c ∧ ∀ u ∈ zeroMeanSubmodule mu Omega p, c * ‖u‖ ≤ ‖W1p.gradient u‖ := by
   by_cases hOmega : mu (Omega : Set E) = 0
@@ -475,10 +476,10 @@ theorem exists_pos_mul_norm_le_norm_gradient_zeroMean
   · exact exists_pos_mul_norm_le_norm_gradient_of_disjoint hK
       inferInstance (disjoint_ker_gradientL_zeroMeanSubmodule hconn hOmega)
 
-/-- Quotient Poincaré coercivity: if `Ω` is preconnected with `μ(Ω) < ∞` and `W1p.valueL` is
+/-- Quotient Poincaré coercivity: if `Ω` is preconnected with `μ(Ω) < ∞` and `W1p.value` is
 compact, then `∃ c > 0` with `c ‖q‖ ≤ ‖quotientGradientL q‖` for all quotient classes `q`. -/
 theorem exists_pos_mul_norm_quotient_le_norm_gradient
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     (hconn : IsPreconnected (Omega : Set E)) :
     ∃ c : ℝ, 0 < c ∧
       ∀ q : W1p mu Omega p ⧸ constSubmodule mu Omega p,
@@ -502,7 +503,7 @@ theorem exists_pos_mul_norm_quotient_le_norm_gradient
       rw [show u - w = W1p.const (meanL u) by simp [w]]
       exact const_mem_constSubmodule _
     have hgrad_w : W1p.gradient w = W1p.gradient u := by
-      rw [show w = u - W1p.const (meanL u) from rfl, W1p.gradient_sub,
+      rw [show w = u - W1p.const (meanL u) from rfl, map_sub,
         W1p.gradient_const, sub_zero]
     rw [quotientGradientL_mk, ← hgrad_w, ← hw_mk]
     exact (mul_le_mul_of_nonneg_left (Submodule.Quotient.norm_mk_le _ w) hc.le).trans
@@ -514,21 +515,21 @@ theorem quotientGradientL_injective (hconn : IsPreconnected (Omega : Set E)) :
   change Function.Injective (quotientGradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap
   rw [← LinearMap.ker_eq_bot, quotientGradientL_def]
   change LinearMap.ker ((constSubmodule mu Omega p).liftQ
-    (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap
+    (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap
     constSubmodule_le_ker_gradientL) = ⊥
   rw [Submodule.ker_liftQ_eq_bot']
   exact (ker_gradientL_eq_constSubmodule hconn).symm
 
-/-- Whenever `W1p.valueL` is compact and `μ(Ω) < ∞`, `quotientGradientL` has closed range in
+/-- Whenever `W1p.value` is compact and `μ(Ω) < ∞`, `quotientGradientL` has closed range in
 `L^p(Ω, μ; E)`. -/
 theorem isClosed_range_quotientGradientL_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
     IsClosed (LinearMap.range
       (quotientGradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap :
       Set (Lp E p (mu.restrict Omega))) := by
   have hrange : LinearMap.range
       (quotientGradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap =
-      LinearMap.range (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).toLinearMap := by
+      LinearMap.range (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap := by
     ext y
     constructor
     · rintro ⟨q, rfl⟩
@@ -540,11 +541,11 @@ theorem isClosed_range_quotientGradientL_of_isCompactOperator
   exact isClosed_range_gradientL_of_isCompactOperator hK
 
 /-- Sobolev-norm Poincaré–Wirtinger inequality from compactness: if `Ω` is preconnected with
-`μ(Ω) < ∞` and `W1p.valueL` is compact, then there exists `C ≥ 0` such that both
+`μ(Ω) < ∞` and `W1p.value` is compact, then there exists `C ≥ 0` such that both
 `‖u - W1p.const (meanL u)‖ ≤ C ‖∇u‖` and
 `‖W1p.value u - Lp.const ... (meanL u)‖ ≤ C ‖∇u‖` for all `u ∈ W^{1,p}(Ω, μ)`. -/
 theorem exists_norm_value_sub_const_le_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p)))
     (hconn : IsPreconnected (Omega : Set E)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : W1p mu Omega p,
       ‖u - W1p.const (meanL u)‖ ≤ C * ‖W1p.gradient u‖ ∧
@@ -566,12 +567,12 @@ theorem exists_norm_value_sub_const_le_of_isCompactOperator
   · have hnorm : ‖u - W1p.const (meanL u)‖ ≤ c⁻¹ * ‖W1p.gradient u‖ := by
       rw [le_inv_mul_iff₀ hc]
       have hg : W1p.gradient (u - W1p.const (meanL u)) = W1p.gradient u := by
-        rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+        rw [map_sub, W1p.gradient_const, sub_zero]
       rw [← hg]
       exact hle _ (sub_const_mean_mem_zeroMeanSubmodule hOmega u)
     have hval_eq : W1p.value (u - W1p.const (meanL u)) =
         W1p.value u - Lp.const p (mu.restrict Omega) (meanL u) := by
-      rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+      rw [map_sub, W1p.value_const]
     have hval : ‖W1p.value u - Lp.const p (mu.restrict Omega) (meanL u)‖ ≤
         ‖u - W1p.const (meanL u)‖ := by
       rw [← hval_eq]

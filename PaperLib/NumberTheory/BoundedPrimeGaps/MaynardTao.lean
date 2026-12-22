@@ -38,6 +38,11 @@ Lean axioms live in `PaperLib.NumberTheory.BoundedPrimeGaps.Basic`.
 * `Nat.exists_bounded_prime_gap`: bounded gaps between primes (`2 ≤ B`).
 * `Int.exists_forall_finset_card_exists_sub_mem_primeSet_sub_self`: Huang–Wu prime-difference
   intersection theorem (`3 ≤ r`).
+
+## References
+
+* Sayan Goswami, *Product of difference sets of set of primes*, arXiv:2211.08994 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

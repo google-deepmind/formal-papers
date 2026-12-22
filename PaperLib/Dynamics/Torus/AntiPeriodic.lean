@@ -58,6 +58,11 @@ and differential geometry of level sets:
   `Set.isInwardNormalAt_translate_iff`, `Set.isOutwardNormalAt_sublevel_of_hasDerivAt_pos`,
   `Set.isInwardNormalAt_superlevel_of_hasDerivAt_pos`,
   `Set.isOutwardNormalAt_sublevel_planeGradient`, `Set.isInwardNormalAt_superlevel_planeGradient`
+
+## References
+
+* Seongmin Kim, *Inhomogeneous Khintchine-Groshev theorem without monotonicity*,
+  arXiv:2411.07932 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,7 +383,8 @@ private lemma odd_sum_oddShellVec (m b c : ℕ) : Odd (∑ i : Fin 3, oddShellVe
   ⟨(m : ℤ) + b + c, by simp [oddShellVec, Fin.sum_univ_three]; ring⟩
 
 private lemma oddShellVec_injective :
-    Function.Injective (fun t : (Σ m : ℕ, Fin m × Fin m) ↦ oddShellVec t.1 t.2.1.1 t.2.2.1) := by
+    Function.Injective (fun t :
+        (Σ m : ℕ, Fin m × Fin m) ↦ oddShellVec t.1 t.2.1.val t.2.2.val) := by
   rintro ⟨m₁, ⟨b₁, _⟩, ⟨c₁, _⟩⟩ ⟨m₂, ⟨b₂, _⟩, ⟨c₂, _⟩⟩ h
   have h0 : 2 * (m₁ : ℤ) + 1 = 2 * (m₂ : ℤ) + 1 := congr_fun h 0
   have h1 : 2 * (b₁ : ℤ) = 2 * (b₂ : ℤ) := congr_fun h 1
@@ -387,14 +393,14 @@ private lemma oddShellVec_injective :
   subst hm; simp [show b₁ = b₂ by omega, show c₁ = c₂ by omega]
 
 private lemma fin3InvCube_oddShellVec_ge {m : ℕ} (b c : Fin m) :
-    (1 / 125 : ℝ) * (m : ℝ)⁻¹ ^ 3 ≤ fin3InvCube (oddShellVec m b.1 c.1) := by
+    (1 / 125 : ℝ) * (m : ℝ)⁻¹ ^ 3 ≤ fin3InvCube (oddShellVec m b.val c.val) := by
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Fin.pos b).ne')
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast (Fin.pos b)
-  have hb : (b.1 : ℝ) ≤ m := by exact_mod_cast b.2.le
-  have hc : (c.1 : ℝ) ≤ m := by exact_mod_cast c.2.le
+  have hb : (b.val : ℝ) ≤ m := by exact_mod_cast b.isLt.le
+  have hc : (c.val : ℝ) ≤ m := by exact_mod_cast c.isLt.le
   set x : EuclideanSpace ℝ (Fin 3) :=
-    WithLp.toLp 2 (fun i : Fin 3 ↦ (oddShellVec m b.1 c.1 i : ℝ))
-  have hx_sq : ‖x‖ ^ 2 = (2 * (m : ℝ) + 1) ^ 2 + (2 * (b.1 : ℝ)) ^ 2 + (2 * (c.1 : ℝ)) ^ 2 := by
+    WithLp.toLp 2 (fun i : Fin 3 ↦ (oddShellVec m b.val c.val i : ℝ))
+  have hx_sq : ‖x‖ ^ 2 = (2 * (m : ℝ) + 1) ^ 2 + (2 * (b.val : ℝ)) ^ 2 + (2 * (c.val : ℝ)) ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]; simp [x, oddShellVec, Fin.sum_univ_three]
   have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr fun hx0 ↦ by
     have h0 : x 0 = 0 := congr_arg (fun y : EuclideanSpace ℝ (Fin 3) ↦ y 0) hx0
@@ -406,11 +412,11 @@ private lemma fin3InvCube_oddShellVec_ge {m : ℕ} (b c : Fin m) :
     pow_le_pow_left₀ (by positivity) ((inv_le_inv₀ (by positivity) hx_pos).mpr hx_le) 3
   calc (1 / 125 : ℝ) * (m : ℝ)⁻¹ ^ 3 = ((5 * (m : ℝ))⁻¹) ^ 3 := by rw [mul_inv, mul_pow]; norm_num
     _ ≤ ‖x‖⁻¹ ^ 3 := hpow_ge
-    _ = fin3InvCube (oddShellVec m b.1 c.1) := rfl
+    _ = fin3InvCube (oddShellVec m b.val c.val) := rfl
 
 private lemma not_summable_fin3InvCube_odd_sum :
     ¬ Summable (fun L : {L : Fin 3 → ℤ // Module.IsUnimodular ℤ L ∧ Odd (∑ i, L i)} ↦
-      fin3InvCube L.1) := by
+      fin3InvCube L.val) := by
   intro hsum
   let Uodd := {L : Fin 3 → ℤ // Module.IsUnimodular ℤ L ∧ Odd (∑ i, L i)}
   have hk_sum : Summable (fun k : ℕ+ ↦ (k : ℝ)⁻¹ ^ 3) := by
@@ -419,20 +425,20 @@ private lemma not_summable_fin3InvCube_odd_sum :
     have hnat : Summable (fun n : ℕ ↦ (n : ℝ)⁻¹ ^ 3) := hrpow.congr fun n ↦ by
       rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, inv_pow]
     exact hnat.comp_injective PNat.coe_injective
-  have hprod : Summable (fun p : ℕ+ × Uodd ↦ fin3InvCube ((p.1 : ℤ) • p.2.1)) := by
-    have hmul : Summable (fun p : ℕ+ × Uodd ↦ ((p.1 : ℝ)⁻¹ ^ 3) * fin3InvCube p.2.1) := by
+  have hprod : Summable (fun p : ℕ+ × Uodd ↦ fin3InvCube ((p.1 : ℤ) • p.2.val)) := by
+    have hmul : Summable (fun p : ℕ+ × Uodd ↦ ((p.1 : ℝ)⁻¹ ^ 3) * fin3InvCube p.2.val) := by
       refine (summable_prod_of_nonneg (fun p ↦ mul_nonneg (by positivity)
         (fin3InvCube_nonneg _))).mpr ⟨fun k ↦ hsum.mul_left ((k : ℝ)⁻¹ ^ 3), ?_⟩
-      have hts : (fun k : ℕ+ ↦ ∑' u : Uodd, ((k : ℝ)⁻¹ ^ 3) * fin3InvCube u.1) =
-          fun k : ℕ+ ↦ ((k : ℝ)⁻¹ ^ 3) * ∑' u : Uodd, fin3InvCube u.1 :=
+      have hts : (fun k : ℕ+ ↦ ∑' u : Uodd, ((k : ℝ)⁻¹ ^ 3) * fin3InvCube u.val) =
+          fun k : ℕ+ ↦ ((k : ℝ)⁻¹ ^ 3) * ∑' u : Uodd, fin3InvCube u.val :=
         funext fun _ ↦ tsum_mul_left
-      rw [hts]; exact hk_sum.mul_right (∑' u : Uodd, fin3InvCube u.1)
-    exact hmul.congr fun p ↦ (fin3InvCube_smul_pnat p.1 p.2.1).symm
-  let Φ : ℕ+ × Uodd → (Fin 3 → ℤ) := fun p ↦ (p.1 : ℤ) • p.2.1
+      rw [hts]; exact hk_sum.mul_right (∑' u : Uodd, fin3InvCube u.val)
+    exact hmul.congr fun p ↦ (fin3InvCube_smul_pnat p.1 p.2.val).symm
+  let Φ : ℕ+ × Uodd → (Fin 3 → ℤ) := fun p ↦ (p.1 : ℤ) • p.2.val
   have hmem_range : ∀ t : (Σ m : ℕ, Fin m × Fin m), ∃ p : ℕ+ × Uodd,
-      Φ p = oddShellVec t.1 t.2.1.1 t.2.2.1 := fun t ↦ by
-    set v := oddShellVec t.1 t.2.1.1 t.2.2.1
-    have hodd : Odd (∑ i : Fin 3, v i) := odd_sum_oddShellVec t.1 t.2.1.1 t.2.2.1
+      Φ p = oddShellVec t.1 t.2.1.val t.2.2.val := fun t ↦ by
+    set v := oddShellVec t.1 t.2.1.val t.2.2.val
+    have hodd : Odd (∑ i : Fin 3, v i) := odd_sum_oddShellVec t.1 t.2.1.val t.2.2.val
     have hv0 : v ≠ 0 := by rintro hv; rw [hv] at hodd; simp at hodd
     have hodd_prim : Odd (∑ i : Fin 3, primVec v i) := by
       have hsum_eq : ∑ i : Fin 3, v i = (vecGcd v : ℤ) * ∑ i : Fin 3, primVec v i := by
@@ -446,11 +452,11 @@ private lemma not_summable_fin3InvCube_odd_sum :
   have hψ_inj : Function.Injective ψ := fun t₁ t₂ h ↦
     oddShellVec_injective (by dsimp only; rw [← hψ t₁, ← hψ t₂, h])
   have hsigma : Summable (fun t : (Σ m : ℕ, Fin m × Fin m) ↦
-      fin3InvCube (oddShellVec t.1 t.2.1.1 t.2.2.1)) :=
+      fin3InvCube (oddShellVec t.1 t.2.1.val t.2.2.val)) :=
     (hprod.comp_injective hψ_inj).congr fun t ↦ by
       dsimp only [Function.comp_apply, Φ] at hψ ⊢; rw [hψ t]
   have hfib : Summable (fun m : ℕ ↦
-      ∑ p : Fin m × Fin m, fin3InvCube (oddShellVec m p.1.1 p.2.1)) :=
+      ∑ p : Fin m × Fin m, fin3InvCube (oddShellVec m p.1.val p.2.val)) :=
     (((summable_sigma_of_nonneg fun t ↦ fin3InvCube_nonneg _).mp hsigma).2).congr
       fun m ↦ tsum_fintype _
   have hharm_scaled : Summable (fun m : ℕ ↦ (1 / 125 : ℝ) * (m : ℝ)⁻¹) := by
@@ -465,27 +471,27 @@ private lemma not_summable_fin3InvCube_odd_sum :
               field_simp [hmne]
         _ = ∑ _p : Fin (m + 1) × Fin (m + 1), (1 / 125 : ℝ) * ((m + 1 : ℕ) : ℝ)⁻¹ ^ 3 := by
               rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
-        _ ≤ ∑ p : Fin (m + 1) × Fin (m + 1), fin3InvCube (oddShellVec (m + 1) p.1.1 p.2.1) :=
+        _ ≤ ∑ p : Fin (m + 1) × Fin (m + 1), fin3InvCube (oddShellVec (m + 1) p.1.val p.2.val) :=
               Finset.sum_le_sum fun p _ ↦ fin3InvCube_oddShellVec_ge p.1 p.2
   exact Real.not_summable_natCast_inv (by simpa [mul_assoc] using hharm_scaled.mul_left (125 : ℝ))
 
 private lemma not_summable_comp_subtype {α : Type*} {p q : α → Prop} (hpq : ∀ x, p x → q x)
-    (f : α → ℝ) (hf : ¬ Summable (fun x : {x // p x} ↦ f x.1)) :
-    ¬ Summable (fun x : {x // q x} ↦ f x.1) := fun hq ↦
-  hf (hq.comp_injective (i := fun x : {x // p x} ↦ (⟨x.1, hpq x.1 x.2⟩ : {x // q x}))
+    (f : α → ℝ) (hf : ¬ Summable (fun x : {x // p x} ↦ f x.val)) :
+    ¬ Summable (fun x : {x // q x} ↦ f x.val) := fun hq ↦
+  hf (hq.comp_injective (i := fun x : {x // p x} ↦ (⟨x.val, hpq x.val x.property⟩ : {x // q x}))
     fun _ _ h ↦ Subtype.ext (congr_arg (Subtype.val : {x // q x} → α) h))
 
 /-- The inverse-cube series `∑ ‖L‖⁻³` diverges over primitive integer vectors `L ∈ ℤ³` whose
 coordinate sum is odd. -/
 theorem not_summable_norm_inv_cube_isUnimodular_odd_sum_fin3 :
     ¬ Summable (fun L : {L : Fin 3 → ℤ // Module.IsUnimodular ℤ L ∧ Odd (∑ i, L i)} ↦
-      ‖(WithLp.toLp 2 (fun i ↦ (L.1 i : ℝ)) : EuclideanSpace ℝ (Fin 3))‖⁻¹ ^ 3) := by
+      ‖(WithLp.toLp 2 (fun i ↦ (L.val i : ℝ)) : EuclideanSpace ℝ (Fin 3))‖⁻¹ ^ 3) := by
   simpa only [← fin3InvCube_def] using not_summable_fin3InvCube_odd_sum
 
 /-- The inverse-cube series `∑ ‖L‖⁻³` diverges over all primitive integer vectors `L ∈ ℤ³`. -/
 theorem not_summable_norm_inv_cube_isUnimodular_fin3 :
     ¬ Summable (fun L : {L : Fin 3 → ℤ // Module.IsUnimodular ℤ L} ↦
-      ‖(WithLp.toLp 2 (fun i ↦ (L.1 i : ℝ)) : EuclideanSpace ℝ (Fin 3))‖⁻¹ ^ 3) := by
+      ‖(WithLp.toLp 2 (fun i ↦ (L.val i : ℝ)) : EuclideanSpace ℝ (Fin 3))‖⁻¹ ^ 3) := by
   simpa only [← fin3InvCube_def] using
     not_summable_comp_subtype (p := fun L : Fin 3 → ℤ ↦ Module.IsUnimodular ℤ L ∧ Odd (∑ i, L i))
       (q := fun L : Fin 3 → ℤ ↦ Module.IsUnimodular ℤ L) (fun _ h ↦ h.1) fin3InvCube

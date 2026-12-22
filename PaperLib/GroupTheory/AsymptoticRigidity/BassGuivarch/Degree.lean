@@ -33,6 +33,11 @@ and `Group.polynomialGrowthDegree`.
   `Group.polynomialGrowthDegree_quotient_le`,
   `Group.growthEquiv_cayleyGrowth_of_surjective_of_finite_ker`,
   `Group.polynomialGrowthDegree_quotient_eq_of_finite_ker`.
+
+## References
+
+* Ryan Burkhart, Isaac Goldbring, *Subsets of Virtually Nilpotent Groups with the SBM Property*,
+  arXiv:2206.10683 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

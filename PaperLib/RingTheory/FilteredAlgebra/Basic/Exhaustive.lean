@@ -48,6 +48,11 @@ satisfying `[IsRingFiltration F (Algebra.Filtration.prev F)]`:
   `Algebra.Filtration.isStrictAlgHom_id_trivialFiltration`,
   `Algebra.Filtration.isImageStrictAlgHom_and_not_isDegreeReflecting_fst`,
   `Algebra.Filtration.not_isImageStrictAlgHom_id_scalar_to_trivial`.
+
+## References
+
+* Hung Yean Loke, Gordan Savin, *A finiteness result for split exceptional dual pairs*,
+  arXiv:2610.38222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,24 +423,24 @@ theorem map_eq_of_surjective_mapGradedPiece_le {FA : ℕ → Submodule R A} {FB 
     obtain ⟨a, rfl⟩ := principalSymbol_surjective FA 0 u
     rw [mapGradedPiece_principalSymbol, ← sub_eq_zero, ← map_sub,
       principalSymbol_eq_zero_iff, prev_zero, Submodule.mem_bot] at hu
-    have hab : φ a.1 = b := sub_eq_zero.mp hu
-    exact ⟨a.1, a.2, hab⟩
+    have hab : φ a.val = b := sub_eq_zero.mp hu
+    exact ⟨a.val, a.property, hab⟩
   | succ n ih =>
     refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun a ha ↦ hφ' (n + 1) ha) fun b hb ↦ ?_
     obtain ⟨u, hu⟩ := hsurj (n + 1) le_rfl (principalSymbol FB (n + 1) ⟨b, hb⟩)
     obtain ⟨a₁, rfl⟩ := principalSymbol_surjective FA (n + 1) u
     rw [mapGradedPiece_principalSymbol, ← sub_eq_zero, ← map_sub,
       principalSymbol_eq_zero_iff, prev_succ] at hu
-    have hu' : φ a₁.1 - b ∈ FB n := hu
-    have hdiff : b - φ a₁.1 ∈ FB n := by
+    have hu' : φ a₁.val - b ∈ FB n := hu
+    have hdiff : b - φ a₁.val ∈ FB n := by
       simpa only [neg_sub] using (FB n).neg_mem hu'
-    have hmem : b - φ a₁.1 ∈ (FA n).map φ.toLinearMap := by
+    have hmem : b - φ a₁.val ∈ (FA n).map φ.toLinearMap := by
       rw [ih fun k hk ↦ hsurj k (Nat.le_succ_of_le hk)]
       exact hdiff
     rcases hmem with ⟨a₀, ha₀, ha₀_eq⟩
-    refine ⟨a₁.1 + a₀, (FA (n + 1)).add_mem a₁.2 (mono FA (Nat.le_succ n) ha₀), ?_⟩
-    have ha₀' : φ a₀ = b - φ a₁.1 := ha₀_eq
-    change φ (a₁.1 + a₀) = b
+    refine ⟨a₁.val + a₀, (FA (n + 1)).add_mem a₁.property (mono FA (Nat.le_succ n) ha₀), ?_⟩
+    have ha₀' : φ a₀ = b - φ a₁.val := ha₀_eq
+    change φ (a₁.val + a₀) = b
     rw [map_add, ha₀', add_sub_cancel]
 
 /-- `mapAssociatedGraded hφ` is surjective iff `(FA n).map φ = FB n` for every `n : ℕ`. -/
@@ -456,7 +461,7 @@ theorem surjective_mapAssociatedGraded_iff {FA : ℕ → Submodule R A} {FB : �
       exact ⟨x₁ + x₂, by rw [map_add, hx₁, hx₂]⟩
     | of n v =>
       obtain ⟨b, rfl⟩ := principalSymbol_surjective FB n v
-      have hb : b.1 ∈ (FA n).map φ.toLinearMap := (hmap n).symm ▸ b.2
+      have hb : b.val ∈ (FA n).map φ.toLinearMap := (hmap n).symm ▸ b.property
       rcases hb with ⟨a, ha, hab⟩
       refine ⟨symbol FA n ⟨a, ha⟩, ?_⟩
       rw [mapAssociatedGraded_symbol]
@@ -503,7 +508,7 @@ theorem injective_mapAssociatedGraded_iff {FA : ℕ → Submodule R A} {FB : ℕ
       rw [ha, ← mapAssociatedGraded_apply_deg hφ z n, hxy, DirectSum.zero_apply]
     rw [mapGradedPiece_principalSymbol, principalSymbol_eq_zero_iff] at hzero
     rw [← ha, DirectSum.zero_apply, principalSymbol_eq_zero_iff]
-    exact hrefl n a.2 hzero
+    exact hrefl n a.property hzero
 
 /-- Downward degree reflection from injective `mapAssociatedGraded`: if `a ∈ FA n`, `m ≤ n`, and
 `φ a ∈ FB m`, then `a ∈ FA m`. -/
@@ -606,7 +611,7 @@ theorem associatedGradedAlgEquiv_symbol {FA : ℕ → Submodule R A} {FB : ℕ �
     (he : IsFilteredAlgHom FA FB e.toAlgHom) (hesym : IsFilteredAlgHom FB FA e.symm.toAlgHom)
     {n : ℕ} (x : FA n) :
     associatedGradedAlgEquiv e he hesym (symbol FA n x) =
-      symbol FB n ⟨e x.1, (isFilteredAlgHom_iff FA FB e.toAlgHom).mp he n x.2⟩ :=
+      symbol FB n ⟨e x.val, (isFilteredAlgHom_iff FA FB e.toAlgHom).mp he n x.property⟩ :=
   mapAssociatedGraded_symbol he x
 
 /-- The inverse of `associatedGradedAlgEquiv e he hesym` is

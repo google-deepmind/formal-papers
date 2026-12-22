@@ -55,7 +55,7 @@ private lemma exists_regularPolygon_homeomorph_filledHull
     (hφΓ : φ '' Γ = ⋃ r : Fin k, range (G.edge (e r))) :
     ∃ h : regularPolygon k ≃ₜ filledHull Γ,
       ∀ (r : Fin k) (t : I),
-        φ (h ⟨regularPolyParam k r t, regularPolyParam_mem_regularPolygon k r t⟩).1 =
+        φ (h ⟨regularPolyParam k r t, regularPolyParam_mem_regularPolygon k r t⟩).val =
           G.edge (e r) (orientParam (dir r) t) := by
   classical
   have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -205,11 +205,11 @@ private lemma exists_regularPolygon_homeomorph_filledHull
       by_cases htx0 : tx = 0
       · by_cases hty0 : ty = 0
         · rw [htx0, hty0] at hφeq; exact (hrx_ry (hvinj hφeq)).elim
-        · have hty_pos : (0 : I) < ty := lt_of_le_of_ne ty.2.1 (Ne.symm hty0)
+        · have hty_pos : (0 : I) < ty := lt_of_le_of_ne ty.property.1 (Ne.symm hty0)
           exact (G.edge_open_disjoint_edge (e ry) (e rx) hene.symm
             (orientParam (dir ry) ty) (hori_Ioo _ _ hty_pos hty_lt1)
             (orientParam (dir rx) tx) hφeq.symm).elim
-      · have htx_pos : (0 : I) < tx := lt_of_le_of_ne tx.2.1 (Ne.symm htx0)
+      · have htx_pos : (0 : I) < tx := lt_of_le_of_ne tx.property.1 (Ne.symm htx0)
         exact (G.edge_open_disjoint_edge (e rx) (e ry) hene
           (orientParam (dir rx) tx) (hori_Ioo _ _ htx_pos htx_lt1)
           (orientParam (dir ry) ty) hφeq).elim
@@ -228,16 +228,18 @@ private lemma exists_regularPolygon_homeomorph_filledHull
       have hmem : φ z ∈ ⋃ r : Fin k, range (G.edge (e r)) := hφΓ ▸ ⟨z, hzΓ, rfl⟩
       obtain ⟨r, t, ht⟩ := mem_iUnion.mp hmem
       let s : I := orientParam (dir r) t
-      let x : ℝ := (r.1 : ℝ) + (s : ℝ)
-      have hx_seg : x ∈ Icc (r.1 : ℝ) ((r.1 : ℝ) + 1) :=
-        ⟨by linarith [s.2.1], by linarith [s.2.2]⟩
+      let x : ℝ := (r.val : ℝ) + (s : ℝ)
+      have hx_seg : x ∈ Icc (r.val : ℝ) ((r.val : ℝ) + 1) :=
+        ⟨by linarith [s.property.1], by linarith [s.property.2]⟩
       have hx_Icc : x ∈ Icc (0 : ℝ) (k : ℝ) := by
-        have hrk : (r.1 : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.2
-        exact ⟨by linarith [Nat.cast_nonneg (α := ℝ) r.1, s.2.1], by linarith [s.2.2]⟩
+        have hrk : (r.val : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.isLt
+        exact ⟨by linarith [Nat.cast_nonneg (α := ℝ) r.val, s.property.1],
+          by linarith [s.property.2]⟩
       refine ⟨x, hx_Icc, hφ.injective ?_⟩
-      rw [hγ_seg r.1 r.2 x hx_seg]
-      have hcl : clampI (x - (r.1 : ℝ)) = s := Subtype.ext (by
-        rw [show x - (r.1 : ℝ) = (s : ℝ) by ring]; exact hclamp_eq s.1 s.2.1 s.2.2)
+      rw [hγ_seg r.val r.isLt x hx_seg]
+      have hcl : clampI (x - (r.val : ℝ)) = s := Subtype.ext (by
+        rw [show x - (r.val : ℝ) = (s : ℝ) by ring]
+        exact hclamp_eq s.val s.property.1 s.property.2)
       rw [hcl, hφα r s, orientParam_orientParam, ht]
   -- Step 3: Schoenflies ambient homeomorphism `Ψ : ℂ ≃ₜ ℂ` sending `sphere 0 1 ↦ Γ`.
   obtain ⟨p₀, hp₀⟩ := hΓ.isConnected_jordanInside.nonempty
@@ -256,12 +258,12 @@ private lemma exists_regularPolygon_homeomorph_filledHull
   have hg_cont : Continuous g := by
     refine Ψ.symm.continuous.comp ?_
     have hmul : Continuous (fun u : I ↦ (k : ℝ) * (u : ℝ)) :=
-      continuous_const.mul continuous_subtype_val
-    refine hγ_cont.comp_continuous hmul fun u ↦ ⟨mul_nonneg hk_pos.le u.2.1, ?_⟩
-    nlinarith [u.2.2]
+      continuous_const.mul continuous_subtypeVal
+    refine hγ_cont.comp_continuous hmul fun u ↦ ⟨mul_nonneg hk_pos.le u.property.1, ?_⟩
+    nlinarith [u.property.2]
   have hg_sphere : ∀ u : I, g u ∈ sphere (0 : ℂ) 1 := fun u ↦
     hΨ_symm_Γ _ (hγ_img ▸ ⟨(k : ℝ) * (u : ℝ),
-      ⟨mul_nonneg hk_pos.le u.2.1, by nlinarith [u.2.2]⟩, rfl⟩)
+      ⟨mul_nonneg hk_pos.le u.property.1, by nlinarith [u.property.2]⟩, rfl⟩)
   have hg_norm : ∀ u : I, ‖g u‖ = 1 := fun u ↦ by
     simpa [Metric.mem_sphere, dist_zero_right] using hg_sphere u
   have hg_surj : ∀ w ∈ sphere (0 : ℂ) 1, ∃ u : I, g u = w := fun w hw ↦ by
@@ -280,33 +282,33 @@ private lemma exists_regularPolygon_homeomorph_filledHull
         · exact Or.inl (hu1.trans hv1.symm)
         · right; right; refine ⟨hu1, ?_⟩
           have hv_lt : (k : ℝ) * (v : ℝ) < (k : ℝ) := by
-            have hv_lt1 : (v : ℝ) < 1 := lt_of_le_of_ne v.2.2 (fun h ↦ hv1 (Subtype.ext h))
+            have hv_lt1 : (v : ℝ) < 1 := lt_of_le_of_ne v.property.2 (fun h ↦ hv1 (Subtype.ext h))
             nlinarith
           have h0 : γ 0 = γ ((k : ℝ) * (v : ℝ)) := by
             rw [hγ_closed, ← mul_one (k : ℝ)]; simpa [hu1] using hγeq
           have hkv0 : (0 : ℝ) = (k : ℝ) * (v : ℝ) :=
-            hγ_inj ⟨le_rfl, hk_pos⟩ ⟨mul_nonneg hk_pos.le v.2.1, hv_lt⟩ h0
+            hγ_inj ⟨le_rfl, hk_pos⟩ ⟨mul_nonneg hk_pos.le v.property.1, hv_lt⟩ h0
           exact Subtype.ext ((mul_eq_zero.mp hkv0.symm).resolve_left hk_pos.ne')
       · by_cases hv1 : v = 1
         · right; left; refine ⟨?_, hv1⟩
           have hu_lt : (k : ℝ) * (u : ℝ) < (k : ℝ) := by
-            have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 (fun h ↦ hu1 (Subtype.ext h))
+            have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 (fun h ↦ hu1 (Subtype.ext h))
             nlinarith
           have h0 : γ ((k : ℝ) * (u : ℝ)) = γ 0 := by
             rw [hγ_closed, ← mul_one (k : ℝ)]; simpa [hv1] using hγeq
           have hku0 : (k : ℝ) * (u : ℝ) = 0 :=
-            hγ_inj ⟨mul_nonneg hk_pos.le u.2.1, hu_lt⟩ ⟨le_rfl, hk_pos⟩ h0
+            hγ_inj ⟨mul_nonneg hk_pos.le u.property.1, hu_lt⟩ ⟨le_rfl, hk_pos⟩ h0
           exact Subtype.ext ((mul_eq_zero.mp hku0).resolve_left hk_pos.ne')
         · left
           have hu_lt : (k : ℝ) * (u : ℝ) < (k : ℝ) := by
-            have : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 (fun h ↦ hu1 (Subtype.ext h))
+            have : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 (fun h ↦ hu1 (Subtype.ext h))
             nlinarith
           have hv_lt : (k : ℝ) * (v : ℝ) < (k : ℝ) := by
-            have : (v : ℝ) < 1 := lt_of_le_of_ne v.2.2 (fun h ↦ hv1 (Subtype.ext h))
+            have : (v : ℝ) < 1 := lt_of_le_of_ne v.property.2 (fun h ↦ hv1 (Subtype.ext h))
             nlinarith
           have hkuv : (k : ℝ) * (u : ℝ) = (k : ℝ) * (v : ℝ) :=
-            hγ_inj ⟨mul_nonneg hk_pos.le u.2.1, hu_lt⟩
-              ⟨mul_nonneg hk_pos.le v.2.1, hv_lt⟩ hγeq
+            hγ_inj ⟨mul_nonneg hk_pos.le u.property.1, hu_lt⟩
+              ⟨mul_nonneg hk_pos.le v.property.1, hv_lt⟩ hγeq
           exact Subtype.ext (mul_left_cancel₀ hk_pos.ne' hkuv)
     · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · rfl
@@ -314,25 +316,25 @@ private lemma exists_regularPolygon_homeomorph_filledHull
       · dsimp only [g]; rw [Set.Icc.coe_zero, Set.Icc.coe_one, mul_zero, mul_one, hγ_closed]
   let targetPolar : I × I → Metric.closedBall (0 : ℂ) 1 := fun ru ↦
     ⟨(ru.1 : ℝ) • g ru.2, by
-      rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg ru.1.2.1,
-        hg_norm, mul_one]
-      exact ru.1.2.2⟩
+      rw [Metric.mem_closedBall, dist_zero_right, norm_smul,
+        Real.norm_of_nonneg ru.1.property.1, hg_norm, mul_one]
+      exact ru.1.property.2⟩
   have htp_cont : Continuous targetPolar :=
-    Continuous.subtype_mk ((continuous_subtype_val.comp continuous_fst).smul
+    Continuous.subtype_mk ((continuous_subtypeVal.comp continuous_fst).smul
       (hg_cont.comp continuous_snd)) _
   have htp_surj : Function.Surjective targetPolar := by
     intro z
-    by_cases hz0 : z.1 = 0
+    by_cases hz0 : z.val = 0
     · refine ⟨(0, 0), Subtype.ext ?_⟩
-      change (0 : ℝ) • g 0 = z.1; rw [zero_smul, hz0]
-    · have hnorm_pos : 0 < ‖z.1‖ := norm_pos_iff.mpr hz0
-      have hnorm_le : ‖z.1‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
-      have hunit : (‖z.1‖⁻¹ : ℝ) • z.1 ∈ sphere (0 : ℂ) 1 := by
+      change (0 : ℝ) • g 0 = z.val; rw [zero_smul, hz0]
+    · have hnorm_pos : 0 < ‖z.val‖ := norm_pos_iff.mpr hz0
+      have hnorm_le : ‖z.val‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
+      have hunit : (‖z.val‖⁻¹ : ℝ) • z.val ∈ sphere (0 : ℂ) 1 := by
         rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg
           (inv_nonneg.mpr hnorm_pos.le), inv_mul_cancel₀ hnorm_pos.ne']
       obtain ⟨u, hu⟩ := hg_surj _ hunit
-      refine ⟨(⟨‖z.1‖, hnorm_pos.le, hnorm_le⟩, u), Subtype.ext ?_⟩
-      change ‖z.1‖ • g u = z.1
+      refine ⟨(⟨‖z.val‖, hnorm_pos.le, hnorm_le⟩, u), Subtype.ext ?_⟩
+      change ‖z.val‖ • g u = z.val
       rw [hu, smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
   have htp_quot : Topology.IsQuotientMap targetPolar := by
     have _ : CompactSpace (Metric.closedBall (0 : ℂ) 1) :=
@@ -349,8 +351,8 @@ private lemma exists_regularPolygon_homeomorph_filledHull
       · rw [hr, (hg_eq_iff a.2 b.2).mpr h2]
     · intro h
       have hnorm := congrArg norm h
-      simp only [norm_smul, Real.norm_of_nonneg a.1.2.1, Real.norm_of_nonneg b.1.2.1,
-        hg_norm, mul_one] at hnorm
+      simp only [norm_smul, Real.norm_of_nonneg a.1.property.1,
+        Real.norm_of_nonneg b.1.property.1, hg_norm, mul_one] at hnorm
       have hr : a.1 = b.1 := Subtype.ext hnorm
       by_cases ha0 : (a.1 : ℝ) = 0
       · exact Or.inl ⟨Subtype.ext ha0, hr ▸ Subtype.ext ha0⟩
@@ -362,28 +364,28 @@ private lemma exists_regularPolygon_homeomorph_filledHull
   let H : Metric.closedBall (0 : ℂ) 1 ≃ₜ Metric.closedBall (0 : ℂ) 1 :=
     homeomorphOfIsQuotientMap diskPolarMap_isQuotientMap htp_quot htp_eq
   let Ψ_disk : Metric.closedBall (0 : ℂ) 1 ≃ₜ filledHull Γ :=
-    { toFun := fun z ↦ ⟨Ψ z.1, hΨ_fill ▸ ⟨z.1, z.2, rfl⟩⟩
-      invFun := fun w ↦ ⟨Ψ.symm w.1, by
-        obtain ⟨z, hz, hzeq⟩ := hΨ_fill.symm.subset w.2
+    { toFun := fun z ↦ ⟨Ψ z.val, hΨ_fill ▸ ⟨z.val, z.property, rfl⟩⟩
+      invFun := fun w ↦ ⟨Ψ.symm w.val, by
+        obtain ⟨z, hz, hzeq⟩ := hΨ_fill.symm.subset w.property
         simpa [← hzeq] using hz⟩
-      left_inv := fun z ↦ Subtype.ext (Ψ.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (Ψ.apply_symm_apply w.1)
-      continuous_toFun := Continuous.subtype_mk (Ψ.continuous.comp continuous_subtype_val) _
+      left_inv := fun z ↦ Subtype.ext (Ψ.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (Ψ.apply_symm_apply w.val)
+      continuous_toFun := Continuous.subtype_mk (Ψ.continuous.comp continuous_subtypeVal) _
       continuous_invFun := by
-        exact (Ψ.symm.continuous.comp continuous_subtype_val).subtype_mk fun w ↦ by
-          obtain ⟨z, hz, hzeq⟩ := hΨ_fill.symm.subset w.2
+        exact (Ψ.symm.continuous.comp continuous_subtypeVal).subtype_mk fun w ↦ by
+          obtain ⟨z, hz, hzeq⟩ := hΨ_fill.symm.subset w.property
           simpa [← hzeq] using hz }
   let h : regularPolygon k ≃ₜ filledHull Γ :=
     ((diskToRegularPolygon k hk).symm.trans H).trans Ψ_disk
   refine ⟨h, fun r t ↦ ?_⟩
-  let u : I := ⟨((r.1 : ℝ) + (t : ℝ)) / (k : ℝ),
-    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hk_pos.le,
+  let u : I := ⟨((r.val : ℝ) + (t : ℝ)) / (k : ℝ),
+    div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hk_pos.le,
     (div_le_one hk_pos).mpr (by
-      have : (r.1 : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.2
-      linarith [t.2.2])⟩
+      have : (r.val : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast r.isLt
+      linarith [t.property.2])⟩
   have hdp : diskPolarMap (1, u) = ⟨diskArc k r t, diskArc_mem_closedBall k r t⟩ := by
     apply Subtype.ext
-    change (diskPolarMap (1, u)).1 = diskArc k r t
+    change (diskPolarMap (1, u)).val = diskArc k r t
     rw [diskPolarMap_val, diskArc_def]
     simp only [Set.Icc.coe_one, one_smul, u]
     congr 1; push_cast; ring
@@ -397,18 +399,18 @@ private lemma exists_regularPolygon_homeomorph_filledHull
     rw [← hda, Homeomorph.symm_apply_apply]
   have hH : H (diskPolarMap (1, u)) = targetPolar (1, u) :=
     homeomorphOfIsQuotientMap_apply diskPolarMap_isQuotientMap htp_quot htp_eq (1, u)
-  have hval : (h ⟨regularPolyParam k r t, regularPolyParam_mem_regularPolygon k r t⟩).1 =
-      γ ((r.1 : ℝ) + (t : ℝ)) := by
-    change Ψ (H ((diskToRegularPolygon k hk).symm _)).1 = _
+  have hval : (h ⟨regularPolyParam k r t, regularPolyParam_mem_regularPolygon k r t⟩).val =
+      γ ((r.val : ℝ) + (t : ℝ)) := by
+    change Ψ (H ((diskToRegularPolygon k hk).symm _)).val = _
     rw [hreg, hH]
     change Ψ (((1 : I) : ℝ) • g u) = _
     rw [Set.Icc.coe_one, one_smul]
     dsimp only [g, u]
     rw [mul_div_cancel₀ _ hk_pos.ne', Ψ.apply_symm_apply]
-  rw [hval, hγ_seg r.1 r.2 ((r.1 : ℝ) + (t : ℝ))
-    ⟨by linarith [t.2.1], by linarith [t.2.2]⟩]
-  have hcl : clampI ((r.1 : ℝ) + (t : ℝ) - (r.1 : ℝ)) = t := Subtype.ext (by
-    rw [add_sub_cancel_left]; exact hclamp_eq t.1 t.2.1 t.2.2)
+  rw [hval, hγ_seg r.val r.isLt ((r.val : ℝ) + (t : ℝ))
+    ⟨by linarith [t.property.1], by linarith [t.property.2]⟩]
+  have hcl : clampI ((r.val : ℝ) + (t : ℝ) - (r.val : ℝ)) = t := Subtype.ext (by
+    rw [add_sub_cancel_left]; exact hclamp_eq t.val t.property.1 t.property.2)
   rw [hcl, hφα r t]
 
 /-- Packaged polygonal chart and boundary cycle for a single complementary face `F`. -/
@@ -430,7 +432,7 @@ private structure FacePolyCell {S : Type} [TopologicalSpace S]
   poly_edge : ∀ (r : Fin sides) (t : I),
     have _ : NeZero sides := ⟨by have := sides_ge; omega⟩
     φ chart (polyHomeo ⟨regularPolyParam sides r t,
-      regularPolyParam_mem_regularPolygon sides r t⟩).1 =
+      regularPolyParam_mem_regularPolygon sides r t⟩).val =
       G.edge (edgeSeq r) (orientParam (dirSeq r) t)
 
 private lemma exists_facePolyCell
@@ -469,8 +471,8 @@ private lemma exists_cellularSurfaceComplex_of_graph
     Nonempty (CellularSurfaceComplex S) := by
   classical
   let Face : Type := {F : Set S // ∃ x ∈ G.carrierᶜ, F = connectedComponentIn G.carrierᶜ x}
-  let cell (f : Face) : FacePolyCell φ G f.1 :=
-    (exists_facePolyCell hφ_open hφ_cov G hconn hcc hfid hesc hdeg hsimple f.2).some
+  let cell (f : Face) : FacePolyCell φ G f.val :=
+    (exists_facePolyCell hφ_open hφ_cov G hconn hcc hfid hesc hdeg hsimple f.property).some
   let sides (f : Face) : ℕ := (cell f).sides
   have hsides_ge : ∀ f : Face, 3 ≤ sides f := fun f ↦ (cell f).sides_ge
   have hNZ : ∀ f : Face, NeZero (sides f) := fun f ↦ ⟨by have := hsides_ge f; omega⟩
@@ -492,28 +494,28 @@ private lemma exists_cellularSurfaceComplex_of_graph
   have hFace_finite : Finite Face := by
     let fPair : Face → Fin G.numEdges × Bool := fun f ↦
       let e0 := (cell f).edgeSeq ⟨0, by have := (cell f).sides_ge; omega⟩
-      (e0, decide (f.1 = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose))
+      (e0, decide (f.val = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose))
     refine Finite.of_injective fPair fun f g hfg ↦ ?_
     have he_eq : (cell f).edgeSeq ⟨0, by have := (cell f).sides_ge; omega⟩ =
         (cell g).edgeSeq ⟨0, by have := (cell g).sides_ge; omega⟩ := congrArg Prod.fst hfg
     set e0 := (cell f).edgeSeq ⟨0, by have := (cell f).sides_ge; omega⟩
-    have hb_eq : decide (f.1 = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose) =
-        decide (g.1 = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose) := by
+    have hb_eq : decide (f.val = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose) =
+        decide (g.val = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose) := by
       have h2 := congrArg Prod.snd hfg; dsimp only [fPair] at h2; rwa [← he_eq] at h2
-    have hf_fr : G.edge e0 unitMidpoint ∈ frontier f.1 :=
+    have hf_fr : G.edge e0 unitMidpoint ∈ frontier f.val :=
       ((cell f).mem_faceEdges_iff e0).mpr ⟨⟨0, by have := (cell f).sides_ge; omega⟩, rfl⟩
-    have hg_fr : G.edge e0 unitMidpoint ∈ frontier g.1 :=
+    have hg_fr : G.edge e0 unitMidpoint ∈ frontier g.val :=
       ((cell g).mem_faceEdges_iff e0).mpr ⟨⟨0, by have := (cell g).sides_ge; omega⟩, he_eq.symm⟩
-    obtain ⟨xf, hxf, hf_cc⟩ := f.2; obtain ⟨xg, hxg, hg_cc⟩ := g.2
+    obtain ⟨xf, hxf, hf_cc⟩ := f.property; obtain ⟨xg, hxg, hg_cc⟩ := g.property
     have hf_or := ((hedge_faces e0).choose_spec.choose_spec.2.2.2 xf hxf).mp (hf_cc ▸ hf_fr)
     have hg_or := ((hedge_faces e0).choose_spec.choose_spec.2.2.2 xg hxg).mp (hg_cc ▸ hg_fr)
     rw [← hf_cc] at hf_or; rw [← hg_cc] at hg_or
     apply Subtype.ext
-    by_cases h1 : f.1 = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose
+    by_cases h1 : f.val = connectedComponentIn G.carrierᶜ (hedge_faces e0).choose
     · rw [decide_eq_true h1] at hb_eq
       exact h1.trans (of_decide_eq_true hb_eq.symm).symm
     · rw [decide_eq_false h1] at hb_eq
-      have h2 : g.1 ≠ connectedComponentIn G.carrierᶜ (hedge_faces e0).choose :=
+      have h2 : g.val ≠ connectedComponentIn G.carrierᶜ (hedge_faces e0).choose :=
         of_decide_eq_false hb_eq.symm
       exact (hf_or.resolve_left h1).trans (hg_or.resolve_left h2).symm
   have hFace_nonempty : Nonempty Face := by
@@ -542,7 +544,7 @@ private lemma exists_cellularSurfaceComplex_of_graph
     have hmem_face : ∀ f : Face,
         e ∈ range (cell f).edgeSeq ↔ f = f₁ ∨ f = f₂ := fun f ↦ by
       rw [← (cell f).mem_faceEdges_iff e]
-      obtain ⟨x, hx, hf⟩ := f.2; rw [hf, hiff x hx]
+      obtain ⟨x, hx, hf⟩ := f.property; rw [hf, hiff x hx]
       exact ⟨fun h ↦ h.imp (fun h1 ↦ Subtype.ext (hf.trans h1))
           (fun h2 ↦ Subtype.ext (hf.trans h2)),
         fun h ↦ h.imp (fun h1 ↦ (congrArg Subtype.val h1).symm.trans hf |>.symm)
@@ -592,16 +594,16 @@ private lemma exists_cellularSurfaceComplex_of_graph
     intro d s; dsimp only [sideSign]
     cases h1 : dartDir d <;> cases h2 : dartDir (opp d) <;> simp
   let faceMap (f : Face) (z : regularPolygon (sides f)) : S :=
-    φ (cell f).chart ((cell f).polyHomeo z).1
+    φ (cell f).chart ((cell f).polyHomeo z).val
   have hmap_cont : ∀ f : Face, Continuous (faceMap f) := fun f ↦
     (hφ_open (cell f).chart).continuous.comp
-      (continuous_subtype_val.comp (cell f).polyHomeo.continuous)
+      (continuous_subtypeVal.comp (cell f).polyHomeo.continuous)
   have hmap_inj : ∀ f : Face, Function.Injective (faceMap f) := fun f ↦
     (hφ_open (cell f).chart).injective.comp
       (Subtype.val_injective.comp (cell f).polyHomeo.injective)
-  have hmap_range : ∀ f : Face, range (faceMap f) = closure f.1 := fun f ↦ by
+  have hmap_range : ∀ f : Face, range (faceMap f) = closure f.val := fun f ↦ by
     rw [(cell f).closure_eq]; ext x; constructor
-    · rintro ⟨z, rfl⟩; exact ⟨((cell f).polyHomeo z).1, ((cell f).polyHomeo z).2, rfl⟩
+    · rintro ⟨z, rfl⟩; exact ⟨((cell f).polyHomeo z).val, ((cell f).polyHomeo z).property, rfl⟩
     · rintro ⟨w, hw, rfl⟩; exact ⟨(cell f).polyHomeo.symm ⟨w, hw⟩, by simp [faceMap]⟩
   have hmap_surj : ∀ x : S, ∃ (f : Face) (z : regularPolygon (sides f)), faceMap f z = x := by
     intro x
@@ -641,14 +643,14 @@ private lemma exists_cellularSurfaceComplex_of_graph
         dsimp only at hfg heq; subst hfg
         rw [hmap_inj fp heq]; exact Relation.EqvGen.refl _
       · set x := faceMap p.1 p.2
-        have hx_clp : x ∈ closure p.1.1 := hmap_range p.1 ▸ ⟨p.2, rfl⟩
-        have hx_clq : x ∈ closure q.1.1 := hmap_range q.1 ▸ ⟨q.2, heq.symm⟩
+        have hx_clp : x ∈ closure p.1.val := hmap_range p.1 ▸ ⟨p.2, rfl⟩
+        have hx_clq : x ∈ closure q.1.val := hmap_range q.1 ▸ ⟨q.2, heq.symm⟩
         have hxG : x ∈ G.carrier := by
           by_contra hxC
-          obtain ⟨xp, -, hfp⟩ := p.1.2; obtain ⟨xq, -, hfq⟩ := q.1.2
-          have hnot_frp : x ∉ frontier p.1.1 := fun h ↦
+          obtain ⟨xp, -, hfp⟩ := p.1.property; obtain ⟨xq, -, hfq⟩ := q.1.property
+          have hnot_frp : x ∉ frontier p.1.val := fun h ↦
             hxC (frontier_face_subset_carrier hφ_open hφ_cov G xp (hfp ▸ h))
-          have hnot_frq : x ∉ frontier q.1.1 := fun h ↦
+          have hnot_frq : x ∉ frontier q.1.val := fun h ↦
             hxC (frontier_face_subset_carrier hφ_open hφ_cov G xq (hfq ▸ h))
           have hxp : x ∈ connectedComponentIn G.carrierᶜ xp := by
             have hop := isOpen_face_of_atlas hφ_open hφ_cov G xp
@@ -661,42 +663,42 @@ private lemma exists_cellularSurfaceComplex_of_graph
           exact hfg (Subtype.ext (hfp.trans
             ((connectedComponentIn_eq hxp).trans (connectedComponentIn_eq hxq).symm |>.trans
               hfq.symm)))
-        have hx_frp : x ∈ frontier p.1.1 := ⟨hx_clp, fun hint ↦ by
-          obtain ⟨xp, -, hfp⟩ := p.1.2
+        have hx_frp : x ∈ frontier p.1.val := ⟨hx_clp, fun hint ↦ by
+          obtain ⟨xp, -, hfp⟩ := p.1.property
           exact connectedComponentIn_subset G.carrierᶜ xp (hfp ▸ interior_subset hint) hxG⟩
-        have hx_frq : x ∈ frontier q.1.1 := ⟨hx_clq, fun hint ↦ by
-          obtain ⟨xq, -, hfq⟩ := q.1.2
+        have hx_frq : x ∈ frontier q.1.val := ⟨hx_clq, fun hint ↦ by
+          obtain ⟨xq, -, hfq⟩ := q.1.property
           exact connectedComponentIn_subset G.carrierᶜ xq (hfq ▸ interior_subset hint) hxG⟩
         have hshared : ∃ (e : Fin G.numEdges) (r₁ : Fin (sides p.1)) (r₂ : Fin (sides q.1))
             (t : I), (cell p.1).edgeSeq r₁ = e ∧
               (cell q.1).edgeSeq r₂ = e ∧ G.edge e t = x := by
           by_cases hxV : x ∈ G.verts
-          · obtain ⟨xp, hxp, hfp⟩ := p.1.2; obtain ⟨xq, hxq, hfq⟩ := q.1.2
-            have hcp : (faceEdges G p.1.1 ∩ G.incEdges x).card = 2 := by
+          · obtain ⟨xp, hxp, hfp⟩ := p.1.property; obtain ⟨xq, hxq, hfq⟩ := q.1.property
+            have hcp : (faceEdges G p.1.val ∩ G.incEdges x).card = 2 := by
               rw [hfp] at hx_frp ⊢
               exact card_faceEdges_inter_incEdges_eq_two hφ_open hφ_cov G hcc hfid hdeg
                 hxp hxV hx_frp
-            have hcq : (faceEdges G q.1.1 ∩ G.incEdges x).card = 2 := by
+            have hcq : (faceEdges G q.1.val ∩ G.incEdges x).card = 2 := by
               rw [hfq] at hx_frq ⊢
               exact card_faceEdges_inter_incEdges_eq_two hφ_open hφ_cov G hcc hfid hdeg
                 hxq hxV hx_frq
-            have hunion : ((faceEdges G p.1.1 ∩ G.incEdges x) ∪
-                (faceEdges G q.1.1 ∩ G.incEdges x)).card ≤ 3 :=
+            have hunion : ((faceEdges G p.1.val ∩ G.incEdges x) ∪
+                (faceEdges G q.1.val ∩ G.incEdges x)).card ≤ 3 :=
               (Finset.card_le_card (Finset.union_subset Finset.inter_subset_right
                 Finset.inter_subset_right)).trans (hdeg x hxV).2
-            have hinter_pos : 0 < ((faceEdges G p.1.1 ∩ G.incEdges x) ∩
-                (faceEdges G q.1.1 ∩ G.incEdges x)).card := by
+            have hinter_pos : 0 < ((faceEdges G p.1.val ∩ G.incEdges x) ∩
+                (faceEdges G q.1.val ∩ G.incEdges x)).card := by
               have hsum := Finset.card_inter_add_card_union
-                (faceEdges G p.1.1 ∩ G.incEdges x) (faceEdges G q.1.1 ∩ G.incEdges x)
+                (faceEdges G p.1.val ∩ G.incEdges x) (faceEdges G q.1.val ∩ G.incEdges x)
               omega
             obtain ⟨e, he⟩ := Finset.card_pos.mp hinter_pos
             obtain ⟨hep, heq'⟩ := Finset.mem_inter.mp he
             obtain ⟨hep_fe, he_inc⟩ := Finset.mem_inter.mp hep
             obtain ⟨heq_fe, -⟩ := Finset.mem_inter.mp heq'
             obtain ⟨r₁, hr₁⟩ := ((cell p.1).mem_faceEdges_iff e).mp
-              ((mem_faceEdges_iff G p.1.1 e).mp hep_fe)
+              ((mem_faceEdges_iff G p.1.val e).mp hep_fe)
             obtain ⟨r₂, hr₂⟩ := ((cell q.1).mem_faceEdges_iff e).mp
-              ((mem_faceEdges_iff G q.1.1 e).mp heq_fe)
+              ((mem_faceEdges_iff G q.1.val e).mp heq_fe)
             rcases (G.mem_incEdges_iff x e).mp he_inc with h0 | h1
             · exact ⟨e, r₁, r₂, 0, hr₁, hr₂, h0⟩
             · exact ⟨e, r₁, r₂, 1, hr₁, hr₂, h1⟩
@@ -705,10 +707,10 @@ private lemma exists_cellularSurfaceComplex_of_graph
               · exact (hxV hv).elim
               · have ht0 : t ≠ 0 := fun h0 ↦ hxV (ht ▸ h0 ▸ (G.edge_endpoints e).1)
                 have ht1 : t ≠ 1 := fun h1 ↦ hxV (ht ▸ h1 ▸ (G.edge_endpoints e).2)
-                exact ⟨e, t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
-                  lt_of_le_of_ne t.2.2 ht1⟩, ht⟩
+                exact ⟨e, t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
+                  lt_of_le_of_ne t.property.2 ht1⟩, ht⟩
             obtain ⟨e, t, ht_Ioo, htx⟩ := hx_ed
-            have hfind : ∀ f : Face, x ∈ frontier f.1 →
+            have hfind : ∀ f : Face, x ∈ frontier f.val →
                 ∃ r : Fin (sides f), (cell f).edgeSeq r = e := by
               intro f hfrf; rw [(cell f).frontier_eq, (cell f).image_curve] at hfrf
               obtain ⟨r, u, hu⟩ := mem_iUnion.mp hfrf
@@ -728,7 +730,7 @@ private lemma exists_cellularSurfaceComplex_of_graph
         let s : I := orientParam (dartDir d₁) t
         have _ : NeZero (sides d₁.1) := hNZ d₁.1
         have _ : NeZero (sides (opp d₁).1) := hNZ (opp d₁).1
-        have hp2 : p.2.1 = regularPolyParam (sides d₁.1) d₁.2 s := by
+        have hp2 : p.2.val = regularPolyParam (sides d₁.1) d₁.2 s := by
           have hmap1 : faceMap p.1
               ⟨regularPolyParam (sides d₁.1) d₁.2 s,
                 regularPolyParam_mem_regularPolygon (sides d₁.1) d₁.2 s⟩ =
@@ -737,7 +739,7 @@ private lemma exists_cellularSurfaceComplex_of_graph
             change G.edge ((cell p.1).edgeSeq r₁) t = faceMap p.1 p.2
             rw [hr₁]; exact htx
           exact (congrArg Subtype.val (hmap_inj p.1 hmap1)).symm
-        have hq2 : q.2.1 = regularPolyParam (sides (opp d₁).1) (opp d₁).2
+        have hq2 : q.2.val = regularPolyParam (sides (opp d₁).1) (opp d₁).2
             (orientParam (sideSign d₁) s) := by
           have hmap2 : faceMap (opp d₁).1
               ⟨regularPolyParam (sides (opp d₁).1) (opp d₁).2 (orientParam (sideSign d₁) s),

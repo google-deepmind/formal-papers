@@ -69,6 +69,11 @@ carriers:
   `BlockDesign.isGroupDivisibleDesign_agHyperplanesNonParallel`,
   `BlockDesign.exists_isGroupDivisibleDesign_ag_hyperplane`: $\mathrm{AG}(n, q)$ hyperplane
   parallel-class GDDs and geometric-sum parameter identities.
+
+## References
+
+* Shoko Chisaki, Ryoh Fuji-Hara, Nobuko Miyamoto, *GDD type Spanning Bipartite Block Designs*,
+  arXiv:2308.16402 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,10 +132,10 @@ private lemma exists_finiteField_of_isPrimePow {q : ℕ} (hq : IsPrimePow q) :
 
 private lemma isGroupDivisibleDesign_of_finset_eq {V ι : Type*} [Fintype V] [Fintype ι]
     [DecidableEq ι] {g : V → ι} {B₁ : Finset (Finset V)} {r k lam₁ lam₂ m n : ℕ}
-    (h : IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B₁ ↦ b.1))ᵀ
+    (h : IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B₁ ↦ b.val))ᵀ
       r k lam₁ lam₂ m n)
     (B₂ : Finset (Finset V)) (hB : B₁ = B₂) :
-    IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B₂ ↦ b.1))ᵀ
+    IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B₂ ↦ b.val))ᵀ
       r k lam₁ lam₂ m n := by
   subst hB; exact h
 
@@ -145,7 +150,7 @@ theorem isGroupDivisibleDesign_of_isBIBD_partition {V ι : Type*} [Fintype V] [F
       (β.filter fun x ↦ g x = i).card = 1 ∨ (β.filter fun x ↦ g x = i).card = k) :
     let B' := B.filter fun β ↦ ¬ ∃ i : ι, ∀ x ∈ β, g x = i
     (k - 1 ∣ v - n) ∧
-      IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B' ↦ b.1))ᵀ
+      IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B' ↦ b.val))ᵀ
         ((v - n) / (k - 1)) k 0 1 m n := by
   intro B'
   have hmemB' : ∀ β : Finset V, β ∈ B' → β ∈ B ∧ ¬ ∃ i : ι, ∀ x ∈ β, g x = i := fun β hβ ↦
@@ -202,47 +207,48 @@ theorem isGroupDivisibleDesign_of_isBIBD_partition {V ι : Type*} [Fintype V] [F
       card_groups := hm, two_le_n := hn, card_fiber := hfib
       row_sum := fun x ↦ ?_, col_sum := fun b ↦ ?_
       same_group_pair := fun x y hxy hg ↦ ?_, diff_group_pair := fun x y hg ↦ ?_ }⟩
-  · have hsum : ∑ j : B', (incidenceMatrix fun b : B' ↦ b.1)ᵀ x j =
+  · have hsum : ∑ j : B', (incidenceMatrix fun b : B' ↦ b.val)ᵀ x j =
         ((B'.filter (x ∈ ·)).card : ℝ) := by
-      calc ∑ j : B', (incidenceMatrix fun b : B' ↦ b.1)ᵀ x j
-          = ∑ j : B', if x ∈ j.1 then (1 : ℝ) else 0 :=
+      calc ∑ j : B', (incidenceMatrix fun b : B' ↦ b.val)ᵀ x j
+          = ∑ j : B', if x ∈ j.val then (1 : ℝ) else 0 :=
               Finset.sum_congr rfl fun j _ ↦ BlockIncidence.incidenceMatrix_apply ℝ _ j x
-        _ = ((Finset.univ.filter fun j : B' ↦ x ∈ j.1).card : ℝ) := by rw [Finset.sum_boole]
+        _ = ((Finset.univ.filter fun j : B' ↦ x ∈ j.val).card : ℝ) := by rw [Finset.sum_boole]
         _ = ((B'.filter (x ∈ ·)).card : ℝ) := by
               congr 1
-              refine Finset.card_bij (fun b _ ↦ b.1) (fun b hb ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+              refine Finset.card_bij (fun b _ ↦ b.val) (fun b hb ↦ ?_)
+                  (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun β hβ ↦ ?_)
-              · rw [Finset.mem_filter]; exact ⟨b.2, (Finset.mem_filter.mp hb).2⟩
+              · rw [Finset.mem_filter]; exact ⟨b.property, (Finset.mem_filter.mp hb).2⟩
               · rw [Finset.mem_filter] at hβ
                 exact ⟨⟨β, hβ.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ.2⟩, rfl⟩
     rw [hsum, ← hdeg_mul x, Nat.mul_div_cancel _ (by omega)]
-  · have hcol := BlockIncidence.sum_incidenceMatrix_row ℝ (fun b : B' ↦ b.1) b
-    change ∑ x : V, BlockIncidence.incidenceMatrix ℝ (fun b : B' ↦ b.1) b x = (k : ℝ)
-    rw [hcol, hB.card_block (hmemB' b.1 b.2).1]
-  · have hmul : ((incidenceMatrix fun b : B' ↦ b.1)ᵀ *
-        (incidenceMatrix fun b : B' ↦ b.1)ᵀᵀ) x y = 0 := by
+  · have hcol := BlockIncidence.sum_incidenceMatrix_row ℝ (fun b : B' ↦ b.val) b
+    change ∑ x : V, BlockIncidence.incidenceMatrix ℝ (fun b : B' ↦ b.val) b x = (k : ℝ)
+    rw [hcol, hB.card_block (hmemB' b.val b.property).1]
+  · have hmul : ((incidenceMatrix fun b : B' ↦ b.val)ᵀ *
+        (incidenceMatrix fun b : B' ↦ b.val)ᵀᵀ) x y = 0 := by
       rw [Matrix.transpose_transpose, Matrix.mul_apply]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
-      by_cases hx : x ∈ b.1
-      · by_cases hy : y ∈ b.1
-        · exfalso; have hb := hmemB' b.1 b.2
-          exact ne_group_of_mem_of_mem_of_ne (hB.card_block hb.1) (hinter b.1 hb.1)
+      by_cases hx : x ∈ b.val
+      · by_cases hy : y ∈ b.val
+        · exfalso; have hb := hmemB' b.val b.property
+          exact ne_group_of_mem_of_mem_of_ne (hB.card_block hb.1) (hinter b.val hb.1)
             hb.2 hx hy hxy hg
         · simp [hy]
       · simp [hx]
     simpa using hmul
   · have hxy : x ≠ y := fun h ↦ hg (congrArg g h)
     have hpair := hB.card_filter_pair_eq hxy
-    have hsub : (Finset.univ.filter fun b : B' ↦ x ∈ b.1 ∧ y ∈ b.1).card =
+    have hsub : (Finset.univ.filter fun b : B' ↦ x ∈ b.val ∧ y ∈ b.val).card =
         (B.filter (fun β ↦ x ∈ β ∧ y ∈ β)).card := by
-      refine Finset.card_bij (fun b _ ↦ b.1) (fun b hb ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+      refine Finset.card_bij (fun b _ ↦ b.val) (fun b hb ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun β hβ ↦ ?_)
-      · exact Finset.mem_filter.mpr ⟨(hmemB' b.1 b.2).1, (Finset.mem_filter.mp hb).2⟩
+      · exact Finset.mem_filter.mpr ⟨(hmemB' b.val b.property).1, (Finset.mem_filter.mp hb).2⟩
       · rw [Finset.mem_filter] at hβ
         have hβB' : β ∈ B' := hmkB' β hβ.1 fun ⟨i, hi⟩ ↦
           hg ((hi x hβ.2.1).trans (hi y hβ.2.2).symm)
         exact ⟨⟨β, hβB'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ.2⟩, rfl⟩
-    have hterm := transpose_mul_incidenceMatrix_apply (fun b : B' ↦ b.1) x y
+    have hterm := transpose_mul_incidenceMatrix_apply (fun b : B' ↦ b.val) x y
     rw [hsub, hpair] at hterm; simpa using hterm
 
 /-- Every `(v, 2, 1)`-BIBD automatically satisfies the `(0, 1, 2)` group intersection condition
@@ -253,7 +259,7 @@ theorem isGroupDivisibleDesign_of_isBIBD_two {V ι : Type*} [Fintype V] [Fintype
     (hB : B.IsBIBD v 2 1) (hm : Fintype.card ι = m) (hn : 2 ≤ n)
     (hfib : ∀ i : ι, (Finset.univ.filter fun x : V ↦ g x = i).card = n) :
     let B' := B.filter fun β ↦ ¬ ∃ i : ι, ∀ x ∈ β, g x = i
-    IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B' ↦ b.1))ᵀ
+    IsGroupDivisibleDesign g (BlockDesign.incidenceMatrix (fun b : B' ↦ b.val))ᵀ
       (v - n) 2 0 1 m n := by
   have hinter : ∀ β ∈ B, ∀ i : ι, (β.filter fun x ↦ g x = i).card = 0 ∨
       (β.filter fun x ↦ g x = i).card = 1 ∨ (β.filter fun x ↦ g x = i).card = 2 := by
@@ -380,7 +386,7 @@ private lemma equiv_projectivization_submodule_of_finrank {F V : Type*} [Divisio
   let f : ℙ F U → {x : ℙ F V // x ∈ U.projectivization} := fun y ↦
     ⟨Projectivization.map U.subtype U.injective_subtype y, by
       induction y using Projectivization.ind with | h u hu =>
-      rw [Projectivization.map_mk, Submodule.mk_mem_projectivization_iff]; exact u.2⟩
+      rw [Projectivization.map_mk, Submodule.mk_mem_projectivization_iff]; exact u.property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun y₁ y₂ h ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
     · exact Projectivization.map_injective U.subtype U.injective_subtype (congrArg Subtype.val h)
@@ -477,7 +483,7 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
   let pickU : ℙ F V → ↥sf := fun p ↦
     ⟨Classical.choose (hmem_sf p), (Classical.choose_spec (hmem_sf p)).1⟩
   let gp : ℙ F V → Fin m := fun p ↦ eι (pickU p)
-  have hgp_iff : ∀ (p : ℙ F V) (U : ↥sf), gp p = eι U ↔ p ∈ U.1.projectivization := by
+  have hgp_iff : ∀ (p : ℙ F V) (U : ↥sf), gp p = eι U ↔ p ∈ U.val.projectivization := by
     intro p U; rw [eι.apply_eq_iff_eq, Subtype.ext_iff]; constructor
     · intro heq
       rw [← p.mk_rep, Submodule.mk_mem_projectivization_iff]
@@ -486,7 +492,7 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
       rw [← p.mk_rep, Submodule.mk_mem_projectivization_iff] at hpU
       by_contra hne
       exact p.rep_ne_zero (Submodule.disjoint_def.mp
-        (hS.1.2 ((hSfin _).mp (pickU p).2) ((hSfin _).mp U.2) hne)
+        (hS.1.2 ((hSfin _).mp (pickU p).property) ((hSfin _).mp U.property) hne)
         p.rep (Classical.choose_spec (hmem_sf p)).2 hpU)
   set g : ℕ := ∑ i ∈ Finset.range (t + 1), Fintype.card F ^ i
   have hg2 : 2 ≤ g := by
@@ -497,11 +503,11 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
   have hfib : ∀ i : Fin m, (Finset.univ.filter fun p : ℙ F V ↦ gp p = i).card = g := fun i ↦ by
     let U := eι.symm i
     have heq : (Finset.univ.filter fun p : ℙ F V ↦ gp p = i).card =
-        Nat.card {p : ℙ F V // p ∈ U.1.projectivization} := by
+        Nat.card {p : ℙ F V // p ∈ U.val.projectivization} := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]; congr 1; ext p
       have hgp_eq : gp p = i ↔ gp p = eι U := by simp [U]
       rw [Finset.mem_filter, Finset.mem_filter, hgp_eq, hgp_iff]
-    rw [heq, natCard_projectivization_submodule (hS.1.1 U.1 ((hSfin U.1).mp U.2))]
+    rw [heq, natCard_projectivization_submodule (hS.1.1 U.val ((hSfin U.val).mp U.property))]
   have hinter : ∀ L ∈ lines F V, ∀ i : Fin m,
       (L.filter fun p ↦ gp p = i).card = 0 ∨ (L.filter fun p ↦ gp p = i).card = 1 ∨
       (L.filter fun p ↦ gp p = i).card = Fintype.card F + 1 := by
@@ -513,7 +519,7 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
     · omega
     · push Not at hle1; obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp hle1
       rw [Finset.mem_filter] at hx hy
-      have hsub : joinLine p q ≤ U.1.projectivization := by
+      have hsub : joinLine p q ≤ U.val.projectivization := by
         rw [← joinLine_eq_of_mem_of_mem_of_ne (mem_lineFinset_iff.mp hx.1)
           (mem_lineFinset_iff.mp hy.1) hxy, joinLine_le_iff]
         exact ⟨(hgp_iff x U).mp (by simp [U, hx.2]), (hgp_iff y U).mp (by simp [U, hy.2])⟩
@@ -530,7 +536,7 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
   let eB : ↥B' ≃ Fin B'.card :=
     (Fintype.equivFin B').trans (Fin.castOrderIso (Fintype.card_coe B')).toEquiv
   let M : Matrix (Fin B'.card) (ℙ F V) ℝ :=
-    BlockDesign.incidenceMatrix (fun b : Fin B'.card ↦ (eB.symm b).1)
+    BlockDesign.incidenceMatrix (fun b : Fin B'.card ↦ (eB.symm b).val)
   have hr_mul : ((Fintype.card (ℙ F V) - g) / (Fintype.card F + 1 - 1)) * Fintype.card F =
       Fintype.card (ℙ F V) - g := by
     have hdiv : ((Fintype.card (ℙ F V) - g) / Fintype.card F) * Fintype.card F =
@@ -545,11 +551,11 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
       card_groups := hgdd'.card_groups, two_le_n := hgdd'.two_le_n, card_fiber := hgdd'.card_fiber
       row_sum := fun p ↦ by
         have hrow := hgdd'.row_sum p
-        change ∑ j : ↥B', (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p j = _ at hrow
+        change ∑ j : ↥B', (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p j = _ at hrow
         calc ∑ j : Fin B'.card, Mᵀ p j
             = ∑ j : Fin B'.card,
-                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p (eB.symm j) := rfl
-          _ = ∑ j : ↥B', (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p j :=
+                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p (eB.symm j) := rfl
+          _ = ∑ j : ↥B', (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p j :=
                 Equiv.sum_comp eB.symm _
           _ = _ := hrow
       col_sum := fun b ↦ hgdd'.col_sum (eB.symm b)
@@ -558,28 +564,28 @@ theorem exists_isGroupDivisibleDesign_of_dvd {F V : Type*} [Field F] [Fintype F]
         rw [Matrix.transpose_transpose, Matrix.mul_apply] at hsame ⊢
         calc ∑ j : Fin B'.card, Mᵀ p₁ j * (Mᵀ)ᵀ j p₂
             = ∑ j : Fin B'.card,
-                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ (eB.symm j) *
-                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) (eB.symm j) p₂ := rfl
+                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ (eB.symm j) *
+                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) (eB.symm j) p₂ := rfl
           _ = ∑ j : ↥B',
-                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ j *
-                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) j p₂ :=
+                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ j *
+                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) j p₂ :=
                   Equiv.sum_comp eB.symm (fun j : ↥B' ↦
-                    (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ j *
-                    BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) j p₂)
+                    (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ j *
+                    BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) j p₂)
           _ = _ := by simpa [Matrix.transpose_transpose] using hsame
       diff_group_pair := fun p₁ p₂ hg ↦ by
         have hdiff := hgdd'.diff_group_pair p₁ p₂ hg
         rw [Matrix.transpose_transpose, Matrix.mul_apply] at hdiff ⊢
         calc ∑ j : Fin B'.card, Mᵀ p₁ j * (Mᵀ)ᵀ j p₂
             = ∑ j : Fin B'.card,
-                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ (eB.symm j) *
-                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) (eB.symm j) p₂ := rfl
+                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ (eB.symm j) *
+                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) (eB.symm j) p₂ := rfl
           _ = ∑ j : ↥B',
-                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ j *
-                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) j p₂ :=
+                (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ j *
+                BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) j p₂ :=
                   Equiv.sum_comp eB.symm (fun j : ↥B' ↦
-                    (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1))ᵀ p₁ j *
-                    BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.1) j p₂)
+                    (BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val))ᵀ p₁ j *
+                    BlockDesign.incidenceMatrix (fun b : ↥B' ↦ b.val) j p₂)
           _ = _ := by simpa [Matrix.transpose_transpose] using hdiff }
   exact ⟨Fin m, inferInstance, inferInstance, gp, Fin B'.card, inferInstance, M,
     (Fintype.card (ℙ F V) - g) / (Fintype.card F + 1 - 1), m, (hgdd.card_points).symm,
@@ -633,7 +639,7 @@ theorem isGroupDivisibleDesign_ag_parallel {F V : Type*} [Field F] [Fintype F]
     (U : Submodule F V) [Fintype (V ⧸ U)] [DecidableEq (V ⧸ U)] {t n : ℕ}
     (hV : Module.finrank F V = n) (hU : Module.finrank F U = t) (ht : 1 ≤ t) (htn : t < n) :
     let B' := (Finset.affineLines F V).filter fun β ↦ ¬ ∃ c : V ⧸ U, ∀ x ∈ β, U.mkQ x = c
-    IsGroupDivisibleDesign U.mkQ (BlockDesign.incidenceMatrix (fun b : B' ↦ b.1))ᵀ
+    IsGroupDivisibleDesign U.mkQ (BlockDesign.incidenceMatrix (fun b : B' ↦ b.val))ᵀ
       ((Fintype.card F ^ n - Fintype.card F ^ t) / (Fintype.card F - 1))
       (Fintype.card F) 0 1 (Fintype.card F ^ (n - t)) (Fintype.card F ^ t) := by
   classical
@@ -659,8 +665,8 @@ theorem isGroupDivisibleDesign_ag_parallel {F V : Type*} [Field F] [Fintype F]
       rw [← Submodule.ker_mkQ U, LinearMap.mem_ker, map_sub, hx.2, sub_self]
     · intro x₁ _ x₂ _ h; exact sub_left_inj.mp (Subtype.ext_iff.mp h)
     · intro u _
-      have hu0 : U.mkQ u.1 = 0 := (Submodule.Quotient.mk_eq_zero U).mpr u.2
-      exact ⟨x₀ + u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [map_add, hu0, add_zero]⟩,
+      have hu0 : U.mkQ u.val = 0 := (Submodule.Quotient.mk_eq_zero U).mpr u.property
+      exact ⟨x₀ + u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [map_add, hu0, add_zero]⟩,
         Subtype.ext (by simp)⟩
   have hinter : ∀ β ∈ Finset.affineLines F V, ∀ c : V ⧸ U,
       (β.filter fun x ↦ U.mkQ x = c).card = 0 ∨
@@ -709,27 +715,27 @@ theorem exists_isGroupDivisibleDesign_ag_parallel {q n t : ℕ} (hq : IsPrimePow
   let V := Fin n → F
   let _ : Fintype V := inferInstance
   let U : Submodule F V :=
-    { carrier := {v | ∀ i : Fin n, t ≤ i.1 → v i = 0}
+    { carrier := {v | ∀ i : Fin n, t ≤ i.val → v i = 0}
       zero_mem' := fun _ _ ↦ rfl
       add_mem' := fun {u v} hu hv i hi ↦ by change u i + v i = 0; rw [hu i hi, hv i hi, add_zero]
       smul_mem' := fun c {v} hv i hi ↦ by change c * v i = 0; rw [hv i hi, mul_zero] }
   let eU : U ≃ₗ[F] (Fin t → F) :=
-    { toFun := fun u j ↦ u.1 ⟨j.1, by omega⟩
+    { toFun := fun u j ↦ u.val ⟨j.val, by omega⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun w ↦
-        ⟨fun i ↦ if hi : i.1 < t then w ⟨i.1, hi⟩ else 0, fun i hi ↦ by
-          have hnot : ¬ i.1 < t := by omega
+        ⟨fun i ↦ if hi : i.val < t then w ⟨i.val, hi⟩ else 0, fun i hi ↦ by
+          have hnot : ¬ i.val < t := by omega
           simp [hnot]⟩
       left_inv := fun u ↦ by
-        ext i; by_cases hi : i.1 < t
+        ext i; by_cases hi : i.val < t
         · simp [hi]
-        · have hge : t ≤ i.1 := by omega
-          change (if h : i.1 < t then u.1 ⟨i.1, by omega⟩ else 0) = u.1 i
-          simp [hi, u.2 i hge]
+        · have hge : t ≤ i.val := by omega
+          change (if h : i.val < t then u.val ⟨i.val, by omega⟩ else 0) = u.val i
+          simp [hi, u.property i hge]
       right_inv := fun w ↦ by
-        ext j; change (if h : (⟨j.1, by omega⟩ : Fin n).1 < t then w ⟨j.1, h⟩ else 0) = w j
-        simp [j.2] }
+        ext j; change (if h : (⟨j.val, by omega⟩ : Fin n).val < t then w ⟨j.val, h⟩ else 0) = w j
+        simp [j.isLt] }
   have hUdim : Module.finrank F U = t := by
     rw [eU.finrank_eq, Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
@@ -748,7 +754,7 @@ theorem exists_isGroupDivisibleDesign_ag_parallel {q n t : ℕ} (hq : IsPrimePow
     exact dvd_mul_of_dvd_right (Nat.sub_one_dvd_pow_sub_one q (n - t)) _
   rw [hcardF] at hGDD
   exact ⟨V, V ⧸ U, B', inferInstance, inferInstance, inferInstance, inferInstance,
-    U.mkQ, BlockDesign.incidenceMatrix (fun b : B' ↦ b.1), hcardV, hdvd, hGDD⟩
+    U.mkQ, BlockDesign.incidenceMatrix (fun b : B' ↦ b.val), hcardV, hdvd, hGDD⟩
 
 end AffineParallel
 
@@ -1008,8 +1014,8 @@ private lemma card_filter_dual_eq {F V : Type*} [Field F] [Fintype F] [AddCommGr
   · rw [Finset.mem_filter] at hx
     rw [LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul, hv₀, mul_one, hx.2, sub_self]
   · intro x₁ _ x₂ _ h; exact sub_left_inj.mp (Subtype.ext_iff.mp h)
-  · intro u _; exact ⟨c • v₀ + u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      rw [map_add, map_smul, smul_eq_mul, hv₀, mul_one, LinearMap.mem_ker.mp u.2, add_zero]⟩,
+  · intro u _; exact ⟨c • v₀ + u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+      rw [map_add, map_smul, smul_eq_mul, hv₀, mul_one, LinearMap.mem_ker.mp u.property, add_zero]⟩,
       Subtype.ext (by simp)⟩
 
 private lemma hyperplane_eq_iff {F V : Type*} [Field F] [AddCommGroup V]
@@ -1047,29 +1053,29 @@ private lemma proj_dual_equiv_agHyperplanes {F V : Type*} [Field F] [Fintype F] 
     let p₀ : ℙ F (Module.Dual F V) := Projectivization.mk F φ₀ hφ₀
     ∃ e : ({p : ℙ F (Module.Dual F V) // p ≠ p₀} × F) ≃ agHyperplanesNonParallel F V φ₀,
       ∀ (p : {p : ℙ F (Module.Dual F V) // p ≠ p₀}) (c : F) (x : V),
-        x ∈ (e (p, c)).1 ↔ p.1.rep x = c := by
+        x ∈ (e (p, c)).val ↔ p.val.rep x = c := by
   classical
   have : Finite (Module.Dual F V) := Finite.of_injective DFunLike.coe DFunLike.coe_injective
   let _ : Fintype (ℙ F (Module.Dual F V)) := Fintype.ofFinite (ℙ F (Module.Dual F V))
   let p₀ : ℙ F (Module.Dual F V) := Projectivization.mk F φ₀ hφ₀
   let f : ({p : ℙ F (Module.Dual F V) // p ≠ p₀} × F) → agHyperplanesNonParallel F V φ₀ :=
-    fun ⟨p, c⟩ ↦ ⟨Finset.univ.filter (fun x : V ↦ p.1.rep x = c), by
+    fun ⟨p, c⟩ ↦ ⟨Finset.univ.filter (fun x : V ↦ p.val.rep x = c), by
       rw [mem_agHyperplanesNonParallel_iff]
-      refine ⟨p.1.rep, c, p.1.rep_ne_zero, fun ⟨a, ha⟩ ↦ p.2 ?_, rfl⟩
-      rw [← p.1.mk_rep]
-      exact (Projectivization.mk_eq_mk_iff' F p.1.rep φ₀ p.1.rep_ne_zero hφ₀).mpr ⟨a, ha.symm⟩⟩
+      refine ⟨p.val.rep, c, p.val.rep_ne_zero, fun ⟨a, ha⟩ ↦ p.property ?_, rfl⟩
+      rw [← p.val.mk_rep]
+      exact (Projectivization.mk_eq_mk_iff' F p.val.rep φ₀ p.val.rep_ne_zero hφ₀).mpr ⟨a, ha.symm⟩⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun ⟨p₁, c₁⟩ ⟨p₂, c₂⟩ h ↦ ?_, fun ⟨β, hβ⟩ ↦ ?_⟩
-    · have heq : Finset.univ.filter (fun x : V ↦ p₁.1.rep x = c₁) =
-          Finset.univ.filter (fun x : V ↦ p₂.1.rep x = c₂) := congrArg Subtype.val h
-      obtain ⟨a, haφ, hac⟩ := (hyperplane_eq_iff p₁.1.rep_ne_zero p₂.1.rep_ne_zero).mp heq
+    · have heq : Finset.univ.filter (fun x : V ↦ p₁.val.rep x = c₁) =
+          Finset.univ.filter (fun x : V ↦ p₂.val.rep x = c₂) := congrArg Subtype.val h
+      obtain ⟨a, haφ, hac⟩ := (hyperplane_eq_iff p₁.val.rep_ne_zero p₂.val.rep_ne_zero).mp heq
       have hp : p₁ = p₂ := Subtype.ext <| by
-        rw [← p₁.1.mk_rep, ← p₂.1.mk_rep, Projectivization.mk_eq_mk_iff]
+        rw [← p₁.val.mk_rep, ← p₂.val.mk_rep, Projectivization.mk_eq_mk_iff]
         exact ⟨a⁻¹, by rw [← haφ, ← Units.smul_def, inv_smul_smul]⟩
       subst hp
       have ha1 : (a : F) = 1 := by
-        have hnz : ∃ v : V, p₁.1.rep v ≠ 0 := by
-          by_contra h0; push Not at h0; exact p₁.1.rep_ne_zero (LinearMap.ext h0)
+        have hnz : ∃ v : V, p₁.val.rep v ≠ 0 := by
+          by_contra h0; push Not at h0; exact p₁.val.rep_ne_zero (LinearMap.ext h0)
         obtain ⟨v, hv⟩ := hnz
         have hv' := congrArg (fun (ψ : Module.Dual F V) ↦ ψ v) haφ
         simp only [LinearMap.smul_apply, smul_eq_mul] at hv'
@@ -1087,7 +1093,7 @@ private lemma proj_dual_equiv_agHyperplanes {F V : Type*} [Field F] [Fintype F] 
       rw [← ha, Units.smul_def]
       exact ((hyperplane_eq_iff hφ (smul_ne_zero a.ne_zero hφ)).mpr ⟨a, rfl, rfl⟩).symm
   refine ⟨Equiv.ofBijective f hf_bij, fun p c x ↦ ?_⟩
-  change x ∈ Finset.univ.filter (fun z : V ↦ p.1.rep z = c) ↔ p.1.rep x = c
+  change x ∈ Finset.univ.filter (fun z : V ↦ p.val.rep z = c) ↔ p.val.rep x = c
   simp
 
 private lemma pair_count_agHyperplanes {F V : Type*} [Field F] [Fintype F] [AddCommGroup V]
@@ -1099,9 +1105,9 @@ private lemma pair_count_agHyperplanes {F V : Type*} [Field F] [Fintype F] [AddC
     let p₀ : ℙ F (Module.Dual F V) := Projectivization.mk F φ₀ hφ₀
     let ann : Submodule F (Module.Dual F V) := LinearMap.ker (Module.Dual.eval F V (x - y))
     (by classical exact (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦
-        x ∈ b.1 ∧ y ∈ b.1).card) =
+        x ∈ b.val ∧ y ∈ b.val).card) =
       (by classical exact (Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-        p.1 ∈ ann.projectivization).card) ∧
+        p.val ∈ ann.projectivization).card) ∧
       (by classical exact (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦
         p ∈ ann.projectivization).card) =
         ∑ i ∈ Finset.range (Module.finrank F V - 1), Fintype.card F ^ i := by
@@ -1122,30 +1128,30 @@ private lemma pair_count_agHyperplanes {F V : Type*} [Field F] [Fintype F] [AddC
     rw [hdim_dual, hrange] at hadd; change 1 + Module.finrank F ann = Module.finrank F V at hadd
     omega
   have hbij : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦
-      x ∈ b.1 ∧ y ∈ b.1).card =
+      x ∈ b.val ∧ y ∈ b.val).card =
       (Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-        p.1 ∈ ann.projectivization).card := by
+        p.val ∈ ann.projectivization).card := by
     refine Finset.card_bij (fun b _ ↦ (e.symm b).1) ?_ ?_ ?_
     · intro b hb; rw [Finset.mem_filter] at hb ⊢; refine ⟨Finset.mem_univ _, ?_⟩
-      have hmem1 : x ∈ (e (e.symm b)).1 := by rw [e.apply_symm_apply]; exact hb.2.1
-      have hmem2 : y ∈ (e (e.symm b)).1 := by rw [e.apply_symm_apply]; exact hb.2.2
-      have hx : (e.symm b).1.1.rep x = (e.symm b).2 := (he (e.symm b).1 (e.symm b).2 x).mp hmem1
-      have hy : (e.symm b).1.1.rep y = (e.symm b).2 := (he (e.symm b).1 (e.symm b).2 y).mp hmem2
-      rw [← (e.symm b).1.1.mk_rep, Submodule.mk_mem_projectivization_iff, LinearMap.mem_ker,
+      have hmem1 : x ∈ (e (e.symm b)).val := by rw [e.apply_symm_apply]; exact hb.2.1
+      have hmem2 : y ∈ (e (e.symm b)).val := by rw [e.apply_symm_apply]; exact hb.2.2
+      have hx : (e.symm b).1.val.rep x = (e.symm b).2 := (he (e.symm b).1 (e.symm b).2 x).mp hmem1
+      have hy : (e.symm b).1.val.rep y = (e.symm b).2 := (he (e.symm b).1 (e.symm b).2 y).mp hmem2
+      rw [← (e.symm b).1.val.mk_rep, Submodule.mk_mem_projectivization_iff, LinearMap.mem_ker,
         Module.Dual.eval_apply, map_sub, hx, hy, sub_self]
     · intro b₁ hb₁ b₂ hb₂ h1; rw [Finset.mem_filter] at hb₁ hb₂
-      have hmem1 : x ∈ (e (e.symm b₁)).1 := by rw [e.apply_symm_apply]; exact hb₁.2.1
-      have hmem2 : x ∈ (e (e.symm b₂)).1 := by rw [e.apply_symm_apply]; exact hb₂.2.1
-      have hc₁ : (e.symm b₁).2 = (e.symm b₁).1.1.rep x := ((he _ _ x).mp hmem1).symm
-      have hc₂ : (e.symm b₂).2 = (e.symm b₂).1.1.rep x := ((he _ _ x).mp hmem2).symm
+      have hmem1 : x ∈ (e (e.symm b₁)).val := by rw [e.apply_symm_apply]; exact hb₁.2.1
+      have hmem2 : x ∈ (e (e.symm b₂)).val := by rw [e.apply_symm_apply]; exact hb₂.2.1
+      have hc₁ : (e.symm b₁).2 = (e.symm b₁).1.val.rep x := ((he _ _ x).mp hmem1).symm
+      have hc₂ : (e.symm b₂).2 = (e.symm b₂).1.val.rep x := ((he _ _ x).mp hmem2).symm
       exact e.symm.injective (Prod.ext h1 (hc₁.trans (by rw [h1]; exact hc₂.symm)))
     · intro p hp; rw [Finset.mem_filter] at hp
-      refine ⟨e (p, p.1.rep x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
-        congrArg Prod.fst (e.symm_apply_apply (p, p.1.rep x))⟩
-      have hker : p.1.rep (x - y) = 0 := by
-        rw [← p.1.mk_rep, Submodule.mk_mem_projectivization_iff] at hp; exact hp.2
+      refine ⟨e (p, p.val.rep x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
+        congrArg Prod.fst (e.symm_apply_apply (p, p.val.rep x))⟩
+      have hker : p.val.rep (x - y) = 0 := by
+        rw [← p.val.mk_rep, Submodule.mk_mem_projectivization_iff] at hp; exact hp.2
       rw [map_sub, sub_eq_zero] at hker
-      exact ⟨(he p (p.1.rep x) x).mpr rfl, (he p (p.1.rep x) y).mpr hker.symm⟩
+      exact ⟨(he p (p.val.rep x) x).mpr rfl, (he p (p.val.rep x) y).mpr hker.symm⟩
   have htot : (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦ p ∈ ann.projectivization).card =
       ∑ i ∈ Finset.range (Module.finrank F V - 1), Fintype.card F ^ i := by
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
@@ -1162,7 +1168,7 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
     let q := Fintype.card F
     let n := Module.finrank F V
     IsGroupDivisibleDesign φ₀
-      (incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1))ᵀ
+      (incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val))ᵀ
       (∑ i ∈ Finset.Ico 1 n, q ^ i) (q ^ (n - 1))
       (∑ i ∈ Finset.Ico 1 (n - 1), q ^ i) (∑ i ∈ Finset.range (n - 1), q ^ i)
       q (q ^ (n - 1)) := by
@@ -1193,39 +1199,39 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
       col_sum := fun b ↦ ?_
       same_group_pair := fun x y hxy hg ↦ ?_
       diff_group_pair := fun x y hg ↦ ?_ }
-  · have hcount : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.1).card =
+  · have hcount : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.val).card =
         ∑ i ∈ Finset.Ico 1 n, q ^ i := by
-      have hbij : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.1).card =
+      have hbij : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.val).card =
           Fintype.card {p : ℙ F (Module.Dual F V) // p ≠ p₀} := by
         rw [← Finset.card_univ (α := {p : ℙ F (Module.Dual F V) // p ≠ p₀})]
         refine Finset.card_bij (fun b _ ↦ (e.symm b).1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
         · intro b₁ hb₁ b₂ hb₂ h1
-          have hmem₁ : x ∈ (e (e.symm b₁)).1 := by
+          have hmem₁ : x ∈ (e (e.symm b₁)).val := by
             rw [e.apply_symm_apply]; exact (Finset.mem_filter.mp hb₁).2
-          have hmem₂ : x ∈ (e (e.symm b₂)).1 := by
+          have hmem₂ : x ∈ (e (e.symm b₂)).val := by
             rw [e.apply_symm_apply]; exact (Finset.mem_filter.mp hb₂).2
-          have hc₁ : (e.symm b₁).2 = (e.symm b₁).1.1.rep x := ((he _ _ x).mp hmem₁).symm
-          have hc₂ : (e.symm b₂).2 = (e.symm b₂).1.1.rep x := ((he _ _ x).mp hmem₂).symm
+          have hc₁ : (e.symm b₁).2 = (e.symm b₁).1.val.rep x := ((he _ _ x).mp hmem₁).symm
+          have hc₂ : (e.symm b₂).2 = (e.symm b₂).1.val.rep x := ((he _ _ x).mp hmem₂).symm
           exact e.symm.injective (Prod.ext h1 (hc₁.trans (by rw [h1]; exact hc₂.symm)))
         · intro p _
-          refine ⟨e (p, p.1.rep x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, (he p _ x).mpr rfl⟩,
-            congrArg Prod.fst (e.symm_apply_apply (p, p.1.rep x))⟩
+          refine ⟨e (p, p.val.rep x), Finset.mem_filter.mpr ⟨Finset.mem_univ _, (he p _ x).mpr rfl⟩,
+            congrArg Prod.fst (e.symm_apply_apply (p, p.val.rep x))⟩
       rw [hbij, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard_proj, hsum_split]; omega
     calc ∑ j : agHyperplanesNonParallel F V φ₀,
-          (incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1))ᵀ x j
-        = ∑ j : agHyperplanesNonParallel F V φ₀, if x ∈ j.1 then (1 : ℝ) else 0 :=
+          (incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val))ᵀ x j
+        = ∑ j : agHyperplanesNonParallel F V φ₀, if x ∈ j.val then (1 : ℝ) else 0 :=
             Finset.sum_congr rfl fun j _ ↦ BlockIncidence.incidenceMatrix_apply ℝ _ j x
-      _ = ((Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.1).card : ℝ) := by
+      _ = ((Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦ x ∈ b.val).card : ℝ) := by
             rw [Finset.sum_boole]
       _ = ((∑ i ∈ Finset.Ico 1 n, q ^ i : ℕ) : ℝ) := by rw [hcount]
   · have hcol := BlockIncidence.sum_incidenceMatrix_row ℝ
-      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1) b
-    rcases mem_agHyperplanesNonParallel_iff.mp b.2 with ⟨φ, c, hφ, _, hb⟩
-    have hcard : b.1.card = q ^ (n - 1) := by
+      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val) b
+    rcases mem_agHyperplanesNonParallel_iff.mp b.property with ⟨φ, c, hφ, _, hb⟩
+    have hcard : b.val.card = q ^ (n - 1) := by
       have hc := card_filter_dual_eq hφ (rfl : Module.finrank F V = n) c
       rw [← hb]; exact hc
     change ∑ x : V, BlockIncidence.incidenceMatrix ℝ
-      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1) b x = ((q ^ (n - 1) : ℕ) : ℝ)
+      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val) b x = ((q ^ (n - 1) : ℕ) : ℝ)
     rw [hcol, hcard]
   · obtain ⟨hbij, htot⟩ := pair_count_agHyperplanes hφ₀ hdim_dual (by omega) (sub_ne_zero.mpr hxy)
     let ann : Submodule F (Module.Dual F V) := LinearMap.ker (Module.Dual.eval F V (x - y))
@@ -1233,10 +1239,10 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
       rw [Submodule.mk_mem_projectivization_iff, LinearMap.mem_ker, Module.Dual.eval_apply,
         map_sub, hg, sub_self]
     have hann_count : (Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-        p.1 ∈ ann.projectivization).card + 1 =
+        p.val ∈ ann.projectivization).card + 1 =
         (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦ p ∈ ann.projectivization).card := by
       have hmap : ((Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-          p.1 ∈ ann.projectivization).map ⟨Subtype.val, Subtype.val_injective⟩) =
+          p.val ∈ ann.projectivization).map ⟨Subtype.val, Subtype.val_injective⟩) =
           (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦
             p ∈ ann.projectivization).erase p₀ := by ext p; simp [and_comm]
       rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩, hmap,
@@ -1246,19 +1252,19 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
         ext i; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
       rw [hrange, Finset.sum_insert (by simp), pow_zero]
     have hpair_eq : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦
-        x ∈ b.1 ∧ y ∈ b.1).card = ∑ i ∈ Finset.Ico 1 (n - 1), q ^ i := by
+        x ∈ b.val ∧ y ∈ b.val).card = ∑ i ∈ Finset.Ico 1 (n - 1), q ^ i := by
       have h1 : (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦
-          x ∈ b.1 ∧ y ∈ b.1).card + 1 = ∑ i ∈ Finset.range (n - 1), q ^ i := by
+          x ∈ b.val ∧ y ∈ b.val).card + 1 = ∑ i ∈ Finset.range (n - 1), q ^ i := by
         calc (Finset.univ.filter fun b : agHyperplanesNonParallel F V φ₀ ↦
-              x ∈ b.1 ∧ y ∈ b.1).card + 1
+              x ∈ b.val ∧ y ∈ b.val).card + 1
             = (Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-                p.1 ∈ ann.projectivization).card + 1 := by rw [hbij]
+                p.val ∈ ann.projectivization).card + 1 := by rw [hbij]
           _ = (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦
                 p ∈ ann.projectivization).card := hann_count
           _ = ∑ i ∈ Finset.range (n - 1), q ^ i := htot
       omega
     have hterm := transpose_mul_incidenceMatrix_apply
-      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1) x y
+      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val) x y
     rw [hpair_eq] at hterm; simpa using hterm
   · obtain ⟨hbij, htot⟩ := pair_count_agHyperplanes hφ₀ hdim_dual (by omega)
       (sub_ne_zero.mpr (fun h ↦ hg (congrArg φ₀ h)))
@@ -1267,10 +1273,10 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
       rw [Submodule.mk_mem_projectivization_iff, LinearMap.mem_ker, Module.Dual.eval_apply,
         map_sub, sub_eq_zero]; exact hg
     have hann_count : (Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-        p.1 ∈ ann.projectivization).card =
+        p.val ∈ ann.projectivization).card =
         (Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦ p ∈ ann.projectivization).card := by
       have hmap : ((Finset.univ.filter fun p : {p : ℙ F (Module.Dual F V) // p ≠ p₀} ↦
-          p.1 ∈ ann.projectivization).map ⟨Subtype.val, Subtype.val_injective⟩) =
+          p.val ∈ ann.projectivization).map ⟨Subtype.val, Subtype.val_injective⟩) =
           Finset.univ.filter fun p : ℙ F (Module.Dual F V) ↦ p ∈ ann.projectivization := by
         ext p; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
           Function.Embedding.coeFn_mk, Subtype.exists]
@@ -1278,7 +1284,7 @@ theorem isGroupDivisibleDesign_agHyperplanesNonParallel {F V : Type*} [Field F] 
           fun hp ↦ ⟨p, fun h ↦ hp₀_not_ann (h ▸ hp), hp, rfl⟩⟩
       rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩, hmap]
     have hterm := transpose_mul_incidenceMatrix_apply
-      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1) x y
+      (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val) x y
     rw [hbij, hann_count, htot] at hterm; simpa using hterm
 
 /-- Geometric sum identity `(q - 1) * (∑ i ∈ Finset.range m, q ^ i) = q ^ m - 1` for `1 ≤ q`. -/
@@ -1365,7 +1371,7 @@ theorem exists_isGroupDivisibleDesign_ag_hyperplane {q n : ℕ} (hq : IsPrimePow
       exact Finset.sum_congr rfl fun i _ ↦ by rw [pow_add, pow_one]
     rw [hsplit, Nat.add_sub_cancel_left, hshift]; ring
   exact ⟨V, F, agHyperplanesNonParallel F V φ₀, inferInstance, inferInstance, inferInstance,
-    inferInstance, φ₀, incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.1),
+    inferInstance, φ₀, incidenceMatrix (fun b : agHyperplanesNonParallel F V φ₀ ↦ b.val),
     hcardX, hcardB, sum_range_eq_sum_Ico_one_add_one hn, hGDD⟩
 
 end AGHyperplanes
@@ -1390,7 +1396,7 @@ theorem isGroupDivisibleDesign_fieldOABlocks_zmodThree :
 theorem isGroupDivisibleDesign_agHyperplanesNonParallel_zmodThree_finTwo :
     let φ₀ : Module.Dual (ZMod 3) (Fin 2 → ZMod 3) := LinearMap.proj 0
     IsGroupDivisibleDesign φ₀
-      (incidenceMatrix (fun b : agHyperplanesNonParallel (ZMod 3) (Fin 2 → ZMod 3) φ₀ ↦ b.1))ᵀ
+      (incidenceMatrix (fun b : agHyperplanesNonParallel (ZMod 3) (Fin 2 → ZMod 3) φ₀ ↦ b.val))ᵀ
       3 3 0 1 3 3 := by
   intro φ₀
   have hdim : Module.finrank (ZMod 3) (Fin 2 → ZMod 3) = 2 := by
@@ -1408,17 +1414,17 @@ two groups of size `2` via `x ↦ x.1 / 2` and taking the `(4, 3, 2)`-BIBD of al
 yields blocks meeting a group in `2` points, so the filtered blocks do not form a
 `GD_{0, 1}(3, 2; 4)`. -/
 theorem not_isGroupDivisibleDesign_powersetCard_three_finFour :
-    let g : Fin 4 → Fin 2 := fun x ↦ ⟨x.1 / 2, by omega⟩
+    let g : Fin 4 → Fin 2 := fun x ↦ ⟨x.val / 2, by omega⟩
     let B' := ((Finset.univ : Finset (Fin 4)).powersetCard 3).filter
       fun β ↦ ¬ ∃ i : Fin 2, ∀ x ∈ β, g x = i
-    ∀ r lam₁ : ℕ, ¬ IsGroupDivisibleDesign g (incidenceMatrix (fun b : B' ↦ b.1))ᵀ
+    ∀ r lam₁ : ℕ, ¬ IsGroupDivisibleDesign g (incidenceMatrix (fun b : B' ↦ b.val))ᵀ
       r 3 lam₁ 1 2 2 := by
   intro g B' r lam₁ h
   have hdiff := h.diff_group_pair 0 2 (by decide)
-  have hval : ((incidenceMatrix (fun b : B' ↦ b.1))ᵀ *
-      (incidenceMatrix (fun b : B' ↦ b.1))ᵀᵀ) 0 2 = (2 : ℝ) := by
+  have hval : ((incidenceMatrix (fun b : B' ↦ b.val))ᵀ *
+      (incidenceMatrix (fun b : B' ↦ b.val))ᵀᵀ) 0 2 = (2 : ℝ) := by
     rw [Matrix.transpose_transpose, transpose_mul_incidenceMatrix_apply]
-    have hcount : (Finset.univ.filter fun b : B' ↦ (0 : Fin 4) ∈ b.1 ∧ (2 : Fin 4) ∈ b.1).card =
+    have hcount : (Finset.univ.filter fun b : B' ↦ (0 : Fin 4) ∈ b.val ∧ (2 : Fin 4) ∈ b.val).card =
         2 := by decide
     rw [hcount]; norm_num
   rw [hval] at hdiff; norm_num at hdiff
@@ -1427,7 +1433,7 @@ theorem not_isGroupDivisibleDesign_powersetCard_three_finFour :
 `2` and `1` via `i ↦ if i.1 < 2 then 0 else 1` cannot support a group divisible design for any
 parameters. -/
 theorem not_isGroupDivisibleDesign_nonConst_finThree :
-    let g : Fin 3 → Fin 2 := fun i ↦ if i.1 < 2 then 0 else 1
+    let g : Fin 3 → Fin 2 := fun i ↦ if i.val < 2 then 0 else 1
     ∀ {b : Type*} [Fintype b] (M : Matrix (Fin 3) b ℝ) (r k lam₁ lam₂ m n : ℕ),
       ¬ IsGroupDivisibleDesign g M r k lam₁ lam₂ m n := by
   intro g b _ M r k lam₁ lam₂ m n h

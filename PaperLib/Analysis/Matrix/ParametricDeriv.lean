@@ -70,6 +70,12 @@ Laplace--derivative identity relating `∫ x in Ioi 0, e^{-v x} ∂_θ exp (x �
 * `Matrix.paramDeriv_mul_kronecker_sharpness_witness`, `Matrix.paramDeriv_inv_fin_two_witness`,
   `Matrix.colBlockShuffle_sharpness_witness`, `Matrix.laplace_paramDeriv_exp_fin_two_witness`:
   concrete `Fin 2` witnesses and sharpness separations.
+
+## References
+
+* Anna Aksamit, Małgorzata M. O'Reilly, Zbigniew Palmowski, *Sensitivity analysis of Stochastic
+  Fluid Models: Stationary and transient quantities with applications*, arXiv:2605.21209 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -30,6 +30,11 @@ equation reduction, many-one decidability transfer, and direct-product undecidab
   `Set.isPEDefinableIn_centralizer`, `interpTuplePred`, `IsPEInterpretableGroup`,
   `IsPEInterpretableGroup.of_dimOne`, `IsPEInterpretableGroup.refl`, `IsPEInterpretableRing`,
   `IsPEInterpretableRing.of_dimOne`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,14 +195,14 @@ def Satisfies {G ι : Type*} [Group G] (P : Group.Generators G ι) (R : List (Re
   match R[a.rel]? with
   | none => False
   | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-      S (fun i : Fin n ↦ GroupEqWord.eval P σ (a.args[i.1]'(h ▸ i.2)))
+      S (fun i : Fin n ↦ GroupEqWord.eval P σ (a.args[i.val]'(h ▸ i.isLt)))
 
 /-- Definitional unfolding of `GroupRelAtom.Satisfies`. -/
 theorem satisfies_def {G ι : Type*} [Group G] (P : Group.Generators G ι) (R : List (RelSpec G))
     (a : GroupRelAtom ι) (σ : ℕ → G) : a.Satisfies P R σ = (match R[a.rel]? with
     | none => False
     | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-        S (fun i : Fin n ↦ GroupEqWord.eval P σ (a.args[i.1]'(h ▸ i.2)))) := rfl
+        S (fun i : Fin n ↦ GroupEqWord.eval P σ (a.args[i.val]'(h ▸ i.isLt)))) := rfl
 
 /-- Rename variable indices inside a `GroupRelAtom`. -/
 def renameVars {ι : Type*} (f : ℕ → ℕ) (a : GroupRelAtom ι) : GroupRelAtom ι :=
@@ -235,10 +240,11 @@ theorem satisfies_congr_lt {G ι : Type*} [Group G] [Primcodable ι] (P : Group.
   | some sp =>
     rcases sp with ⟨n, S⟩
     refine exists_congr fun hlen ↦ ?_
-    have hfun : (fun i : Fin n ↦ GroupEqWord.eval P σ₁ (a.args[i.1]'(hlen ▸ i.2))) =
-        (fun i : Fin n ↦ GroupEqWord.eval P σ₂ (a.args[i.1]'(hlen ▸ i.2))) := by
+    have hfun : (fun i : Fin n ↦ GroupEqWord.eval P σ₁ (a.args[i.val]'(hlen ▸ i.isLt))) =
+        (fun i : Fin n ↦ GroupEqWord.eval P σ₂ (a.args[i.val]'(hlen ▸ i.isLt))) := by
       ext i; refine GroupEqWord.eval_congr_lt P fun v hv ↦ h v (lt_of_lt_of_le hv ?_)
-      exact varBound_def a ▸ le_foldr_max (List.mem_map.mpr ⟨_, List.getElem_mem (hlen ▸ i.2), rfl⟩)
+      exact varBound_def a ▸ le_foldr_max (List.mem_map.mpr ⟨_, List.getElem_mem
+          (hlen ▸ i.isLt), rfl⟩)
     rw [hfun]
 
 end GroupRelAtom
@@ -586,14 +592,14 @@ def Satisfies {M ι : Type*} [Monoid M] (P : ι → M) (R : List (RelSpec M))
   match R[a.rel]? with
   | none => False
   | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-      S (fun i : Fin n ↦ MonoidEqWord.eval P σ (a.args[i.1]'(h ▸ i.2)))
+      S (fun i : Fin n ↦ MonoidEqWord.eval P σ (a.args[i.val]'(h ▸ i.isLt)))
 
 /-- Definitional unfolding of `MonoidRelAtom.Satisfies`. -/
 theorem satisfies_def {M ι : Type*} [Monoid M] (P : ι → M) (R : List (RelSpec M))
     (a : MonoidRelAtom ι) (σ : ℕ → M) : a.Satisfies P R σ = (match R[a.rel]? with
     | none => False
     | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-        S (fun i : Fin n ↦ MonoidEqWord.eval P σ (a.args[i.1]'(h ▸ i.2)))) := rfl
+        S (fun i : Fin n ↦ MonoidEqWord.eval P σ (a.args[i.val]'(h ▸ i.isLt)))) := rfl
 
 end MonoidRelAtom
 
@@ -992,14 +998,14 @@ def Satisfies {R : Type*} [Ring R] (R_rel : List (RelSpec R)) (a : RingRelAtom)
   match R_rel[a.rel]? with
   | none => False
   | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-      S (fun i : Fin n ↦ RingEqTerm.eval σ (a.args[i.1]'(h ▸ i.2)))
+      S (fun i : Fin n ↦ RingEqTerm.eval σ (a.args[i.val]'(h ▸ i.isLt)))
 
 /-- Definitional unfolding of `RingRelAtom.Satisfies`. -/
 theorem satisfies_def {R : Type*} [Ring R] (R_rel : List (RelSpec R)) (a : RingRelAtom)
     (σ : ℕ → R) : a.Satisfies R_rel σ = (match R_rel[a.rel]? with
     | none => False
     | some ⟨n, S⟩ => ∃ h : a.args.length = n,
-        S (fun i : Fin n ↦ RingEqTerm.eval σ (a.args[i.1]'(h ▸ i.2)))) := rfl
+        S (fun i : Fin n ↦ RingEqTerm.eval σ (a.args[i.val]'(h ▸ i.isLt)))) := rfl
 
 end RingRelAtom
 
@@ -1132,7 +1138,7 @@ theorem isDecidableRingDP_iff_formula (R : Type*) [Ring R] (R_rel : List (RelSpe
 
 private lemma exists_ringEqTerm_of_mvPolynomial {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin m) ℤ) :
     ∃ t : RingEqTerm, ∀ σ : ℕ → ℤ, RingEqTerm.eval σ t =
-      MvPolynomial.eval (Sum.elim ![σ 0] (fun j : Fin m ↦ σ (j.1 + 1))) P := by
+      MvPolynomial.eval (Sum.elim ![σ 0] (fun j : Fin m ↦ σ (j.val + 1))) P := by
   induction P using MvPolynomial.induction_on with
   | C c => exact ⟨.const c, fun _ ↦ by simp⟩
   | add p q ihp ihq =>
@@ -1140,9 +1146,9 @@ private lemma exists_ringEqTerm_of_mvPolynomial {m : ℕ} (P : MvPolynomial (Fin
     exact ⟨.add tp tq, fun σ ↦ by simp [hp σ, hq σ]⟩
   | mul_X p s ih =>
     obtain ⟨tp, hp⟩ := ih
-    let v : RingEqTerm := match s with | .inl _ => .var 0 | .inr j => .var (j.1 + 1)
+    let v : RingEqTerm := match s with | .inl _ => .var 0 | .inr j => .var (j.val + 1)
     refine ⟨.mul tp v, fun σ ↦ ?_⟩
-    have hv : RingEqTerm.eval σ v = Sum.elim ![σ 0] (fun j : Fin m ↦ σ (j.1 + 1)) s := by
+    have hv : RingEqTerm.eval σ v = Sum.elim ![σ 0] (fun j : Fin m ↦ σ (j.val + 1)) s := by
       rcases s with i | j; · fin_cases i; rfl
       · rfl
     simp [hp σ, hv]
@@ -1168,7 +1174,7 @@ theorem not_isDecidableRingDP_int : ¬ IsDecidableRingDP ℤ [] := by
     simp only [RingEqClause.satisfies_def, red, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, RingEqTerm.eval_const, RingEqTerm.eval_var, Int.cast_id, htP]
     refine ⟨⟨?_, trivial⟩, fun _ ha ↦ False.elim ha⟩
-    have heq : (Sum.elim ![(e : ℤ)] fun j : Fin m ↦ if hi : j.1 < m then y ⟨j.1, hi⟩ else 0) =
+    have heq : (Sum.elim ![(e : ℤ)] fun j : Fin m ↦ if hi : j.val < m then y ⟨j.val, hi⟩ else 0) =
         Sum.elim ![(e : ℤ)] y := by
       ext s; rcases s with i | j; · fin_cases i; rfl
       · simp
@@ -1176,7 +1182,7 @@ theorem not_isDecidableRingDP_int : ¬ IsDecidableRingDP ℤ [] := by
   · rintro ⟨σ, hsat, -⟩
     simp only [red, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       RingEqTerm.eval_const, RingEqTerm.eval_var, Int.cast_id] at hsat
-    refine ⟨fun j : Fin m ↦ σ (j.1 + 1), ?_⟩
+    refine ⟨fun j : Fin m ↦ σ (j.val + 1), ?_⟩
     have h0 : σ 0 = (e : ℤ) := hsat.2
     have h1 := hsat.1; rw [htP, h0] at h1; exact h1
 
@@ -1186,13 +1192,13 @@ theorem not_isDecidableRingDP_int : ¬ IsDecidableRingDP ℤ [] := by
 def Set.IsPEDefinableIn {G ι : Type*} [Group G] (P : Group.Generators G ι)
     (R : List (RelSpec G)) (m : ℕ) (S : Set (Fin m → G)) : Prop :=
   ∃ Φ : GroupEqFormula ι, ∀ a : Fin m → G,
-    a ∈ S ↔ ∃ σ : ℕ → G, (∀ i : Fin m, σ i.1 = a i) ∧ Φ.Satisfies P R σ
+    a ∈ S ↔ ∃ σ : ℕ → G, (∀ i : Fin m, σ i.val = a i) ∧ Φ.Satisfies P R σ
 
 /-- Definitional unfolding of `Set.IsPEDefinableIn`. -/
 theorem Set.isPEDefinableIn_def {G ι : Type*} [Group G] (P : Group.Generators G ι)
     (R : List (RelSpec G)) (m : ℕ) (S : Set (Fin m → G)) :
     S.IsPEDefinableIn P R m = ∃ Φ : GroupEqFormula ι, ∀ a : Fin m → G,
-      a ∈ S ↔ ∃ σ : ℕ → G, (∀ i : Fin m, σ i.1 = a i) ∧ Φ.Satisfies P R σ := rfl
+      a ∈ S ↔ ∃ σ : ℕ → G, (∀ i : Fin m, σ i.val = a i) ∧ Φ.Satisfies P R σ := rfl
 
 /-- Extensionality for `Set.IsPEDefinableIn`. -/
 theorem Set.IsPEDefinableIn.congr {G ι : Type*} [Group G] {P : Group.Generators G ι}
@@ -1242,11 +1248,11 @@ theorem Set.IsPEDefinableIn.inter {G ι : Type*} [Group G] [Primcodable ι]
     refine ⟨σ, fun i ↦ ?_, (GroupEqFormula.satisfies_congr_lt P R hσ_var).mpr hs₁,
       hσ_f ▸ hs₂⟩
     dsimp only [σ]; split_ifs; · exact hσ₁ i
-    · exact absurd (lt_of_lt_of_le i.2 (le_max_left _ _)) (by assumption)
+    · exact absurd (lt_of_lt_of_le i.isLt (le_max_left _ _)) (by assumption)
   · rintro ⟨σ, hσ, hs₁, hs₂⟩
     refine ⟨⟨σ, hσ, hs₁⟩, ⟨σ ∘ f, fun i ↦ ?_, hs₂⟩⟩
     dsimp only [Function.comp_apply, f]; split_ifs; · exact hσ i
-    · exact absurd i.2 (by assumption)
+    · exact absurd i.isLt (by assumption)
 
 /-- Centralisers are positive-existentially definable in any group with relations. -/
 theorem Set.isPEDefinableIn_centralizer {G ι : Type*} [Group G] (P : Group.Generators G ι)
@@ -1316,16 +1322,16 @@ private lemma peDefinable_dimOne_lift {G M ι_G : Type*} [Group G] {P_G : Group.
     (h : Set.IsPEDefinableIn P_G R_G k
       {a : Fin k → G | ∃ hD : ∀ i, a i ∈ D, S fun i ↦ φ ⟨a i, hD i⟩}) :
     Set.IsPEDefinableIn P_G R_G (k * 1)
-      (interpTuplePred {a : Fin 1 → G | a 0 ∈ D} (fun a ↦ φ ⟨a.1 0, a.2⟩) S) := by
+      (interpTuplePred {a : Fin 1 → G | a 0 ∈ D} (fun a ↦ φ ⟨a.val 0, a.property⟩) S) := by
   obtain ⟨Φ, hΦ⟩ := h
   refine ⟨Φ, fun a ↦ ?_⟩
-  have ha : (fun i : Fin k ↦ a ⟨i.1, by omega⟩) ∈
+  have ha : (fun i : Fin k ↦ a ⟨i.val, by omega⟩) ∈
       {b : Fin k → G | ∃ hD : ∀ i, b i ∈ D, S fun i ↦ φ ⟨b i, hD i⟩} ↔
-      a ∈ interpTuplePred {b : Fin 1 → G | b 0 ∈ D} (fun b ↦ φ ⟨b.1 0, b.2⟩) S := by
+      a ∈ interpTuplePred {b : Fin 1 → G | b 0 ∈ D} (fun b ↦ φ ⟨b.val 0, b.property⟩) S := by
     simp [interpTuplePred, finProdFinEquiv]
   rw [← ha, hΦ]
   refine exists_congr fun σ ↦ and_congr_left fun _ ↦
-    ⟨fun h1 p ↦ h1 ⟨p.1, by omega⟩, fun h1 i ↦ h1 ⟨i.1, by omega⟩⟩
+    ⟨fun h1 p ↦ h1 ⟨p.val, by omega⟩, fun h1 i ↦ h1 ⟨i.val, by omega⟩⟩
 
 /-- Dimension-1 constructor for `IsPEInterpretableGroup`. -/
 theorem IsPEInterpretableGroup.of_dimOne {H G ι_G : Type*} [Group H] [Group G]
@@ -1339,7 +1345,7 @@ theorem IsPEInterpretableGroup.of_dimOne {H G ι_G : Type*} [Group H] [Group G]
     (hrels : ∀ r ∈ R_H, Set.IsPEDefinableIn P_G R_G r.1
       {a : Fin r.1 → G | ∃ h : ∀ i, a i ∈ D, r.2 (fun i ↦ φ ⟨a i, h i⟩)}) :
     IsPEInterpretableGroup R_H P_G R_G := by
-  refine ⟨1, {a : Fin 1 → G | a 0 ∈ D}, fun a ↦ φ ⟨a.1 0, a.2⟩, fun y ↦ ?_, hD,
+  refine ⟨1, {a : Fin 1 → G | a 0 ∈ D}, fun a ↦ φ ⟨a.val 0, a.property⟩, fun y ↦ ?_, hD,
     peDefinable_dimOne_lift (by convert hmul using 2),
     peDefinable_dimOne_lift (by convert heq using 2),
     fun r hr ↦ peDefinable_dimOne_lift (hrels r hr)⟩
@@ -1380,7 +1386,7 @@ theorem IsPEInterpretableGroup.refl {G ι : Type*} [Group G] (P : Group.Generato
       rw [h0, h1] at hEq; exact eq_of_mul_inv_eq_one hEq
   · intro r hr
     obtain ⟨idx, hidx, rfl⟩ := List.mem_iff_getElem.mp hr
-    refine ⟨[⟨[], [⟨idx, (List.finRange R[idx].1).map fun i ↦ FreeGroup.of (.inr i.1)⟩]⟩],
+    refine ⟨[⟨[], [⟨idx, (List.finRange R[idx].1).map fun i ↦ FreeGroup.of (.inr i.val)⟩]⟩],
       fun a ↦ ?_⟩
     simp only [Set.mem_ofPred_eq, Set.mem_univ, forall_const, exists_true_left,
       GroupEqFormula.satisfies_def, List.mem_singleton, exists_eq_left,
@@ -1390,8 +1396,8 @@ theorem IsPEInterpretableGroup.refl {G ι : Type*} [Group G] (P : Group.Generato
       GroupEqWord.eval_of_inr]
     constructor
     · intro ha; refine ⟨fun i ↦ if hi : i < R[idx].1 then a ⟨i, hi⟩ else 1, fun i ↦ ?_, ?_⟩
-      · simp [i.2]
-      · convert ha using 1; ext i; simp [i.2]
+      · simp [i.isLt]
+      · convert ha using 1; ext i; simp [i.isLt]
     · rintro ⟨σ, hσ, hS⟩; convert hS using 1; ext i; exact (hσ i).symm
 
 /-- Positive-existential interpretability of a ring with relations `(R_ring, R_rel)` in
@@ -1431,7 +1437,7 @@ theorem IsPEInterpretableRing.of_dimOne (R_ring : Type*) {G ι_G : Type*} [Ring 
     (hrels : ∀ r ∈ R_rel, Set.IsPEDefinableIn P_G R_G r.1
       {a : Fin r.1 → G | ∃ h : ∀ i, a i ∈ D, r.2 (fun i ↦ φ ⟨a i, h i⟩)}) :
     IsPEInterpretableRing R_ring R_rel P_G R_G := by
-  refine ⟨1, {a : Fin 1 → G | a 0 ∈ D}, fun a ↦ φ ⟨a.1 0, a.2⟩, fun y ↦ ?_, hD,
+  refine ⟨1, {a : Fin 1 → G | a 0 ∈ D}, fun a ↦ φ ⟨a.val 0, a.property⟩, fun y ↦ ?_, hD,
     peDefinable_dimOne_lift (by convert hadd using 2),
     peDefinable_dimOne_lift (by convert hmul using 2),
     peDefinable_dimOne_lift (by convert heq using 2),

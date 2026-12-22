@@ -140,13 +140,13 @@ closed upper half-plane, consisting of points `x` admitting an open partial home
 `ℝ × Set.Ici (0 : ℝ)` with `x ∈ φ.source` and `(φ x).2.1 = 0`. -/
 def manifoldBoundary2 (X : Type*) [TopologicalSpace X] : Set X :=
   {x : X | ∃ φ : OpenPartialHomeomorph X (ℝ × Set.Ici (0 : ℝ)),
-    x ∈ φ.source ∧ (φ x).2.1 = 0}
+    x ∈ φ.source ∧ (φ x).2.val = 0}
 
 /-- Definitional unfolding of `TopologicalSpace.manifoldBoundary2`. -/
 theorem manifoldBoundary2_def (X : Type*) [TopologicalSpace X] :
     manifoldBoundary2 X =
       {x : X | ∃ φ : OpenPartialHomeomorph X (ℝ × Set.Ici (0 : ℝ)),
-        x ∈ φ.source ∧ (φ x).2.1 = 0} := rfl
+        x ∈ φ.source ∧ (φ x).2.val = 0} := rfl
 
 /-- A point `x : X` belongs to `manifoldBoundary2 X` if and only if it lies in the source of an
 open half-plane chart sending `x` to the boundary line `y = 0`. -/
@@ -154,7 +154,7 @@ open half-plane chart sending `x` to the boundary line `y = 0`. -/
 theorem mem_manifoldBoundary2_iff {X : Type*} [TopologicalSpace X] (x : X) :
     x ∈ manifoldBoundary2 X ↔
       ∃ φ : OpenPartialHomeomorph X (ℝ × Set.Ici (0 : ℝ)),
-        x ∈ φ.source ∧ (φ x).2.1 = 0 := Iff.rfl
+        x ∈ φ.source ∧ (φ x).2.val = 0 := Iff.rfl
 
 /-- Homeomorphisms preserve membership in `manifoldBoundary2`. -/
 theorem _root_.Homeomorph.mem_manifoldBoundary2_iff {X Y : Type*}
@@ -187,10 +187,10 @@ theorem notMem_manifoldBoundary2_of_exists_planeChart {X : Type*} [TopologicalSp
   have hW : IsOpen W :=
     ψ.continuousOn_invFun.isOpen_inter_preimage ψ.open_target φ.open_source
   have hp₀ : ψ x ∈ W := ⟨ψ.map_source hx, by simp [ψ.left_inv hx, hxφ]⟩
-  let g : ℝ × ℝ → ℝ × ℝ := fun q ↦ ((φ (ψ.symm q)).1, (φ (ψ.symm q)).2.1)
+  let g : ℝ × ℝ → ℝ × ℝ := fun q ↦ ((φ (ψ.symm q)).1, (φ (ψ.symm q)).2.val)
   have hg_cont : ContinuousOn g W := by
-    have hsub : Continuous (fun p : ℝ × Set.Ici (0 : ℝ) ↦ (p.1, p.2.1)) :=
-      continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)
+    have hsub : Continuous (fun p : ℝ × Set.Ici (0 : ℝ) ↦ (p.1, p.2.val)) :=
+      continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
     exact hsub.comp_continuousOn
       (φ.continuousOn.comp (ψ.continuousOn_invFun.mono Set.inter_subset_left) fun _ hq ↦ hq.2)
   have hg_inj : Set.InjOn g W := by
@@ -215,37 +215,37 @@ theorem notMem_manifoldBoundary2_of_exists_planeChart {X : Type*} [TopologicalSp
     rw [habs, max_eq_right (half_pos hε).le]
     exact half_lt_self hε
   obtain ⟨q, -, hzq⟩ := hz_mem
-  have hnonneg : (0 : ℝ) ≤ (φ (ψ.symm q)).2.1 := (φ (ψ.symm q)).2.2
-  have hneg : (φ (ψ.symm q)).2.1 = -ε / 2 := congrArg Prod.snd hzq
+  have hnonneg : (0 : ℝ) ≤ (φ (ψ.symm q)).2.val := (φ (ψ.symm q)).2.property
+  have hneg : (φ (ψ.symm q)).2.val = -ε / 2 := congrArg Prod.snd hzq
   linarith
 
 /-- The manifold boundary of the model closed upper half-plane `ℝ × Set.Ici (0 : ℝ)` is the
 boundary line `{p | p.2.1 = 0}`. -/
 @[simp]
 theorem manifoldBoundary2_upperHalfPlane :
-    manifoldBoundary2 (ℝ × Set.Ici (0 : ℝ)) = {p | p.2.1 = 0} := by
+    manifoldBoundary2 (ℝ × Set.Ici (0 : ℝ)) = {p | p.2.val = 0} := by
   ext p
   rw [Set.mem_ofPred_eq]
   refine ⟨fun hp ↦ ?_, fun hp ↦ ⟨OpenPartialHomeomorph.refl _, Set.mem_univ p, hp⟩⟩
   by_contra hne
-  have hpos : 0 < p.2.1 := lt_of_le_of_ne p.2.2 (Ne.symm hne)
+  have hpos : 0 < p.2.val := lt_of_le_of_ne p.2.property (Ne.symm hne)
   let ψ : OpenPartialHomeomorph (ℝ × Set.Ici (0 : ℝ)) (ℝ × ℝ) :=
-    { toFun := fun q ↦ (q.1, q.2.1)
+    { toFun := fun q ↦ (q.1, q.2.val)
       invFun := fun r ↦ (r.1, ⟨max 0 r.2, le_max_left 0 r.2⟩)
-      source := {q | 0 < q.2.1}
+      source := {q | 0 < q.2.val}
       target := {r | 0 < r.2}
       map_source' := fun _ hq ↦ hq
       map_target' := fun _ hr ↦ show 0 < max 0 _ from lt_max_of_lt_right hr
       left_inv' := fun _ hq ↦ Prod.ext rfl (Subtype.ext (max_eq_right (le_of_lt hq)))
       right_inv' := fun _ hr ↦ Prod.ext rfl (max_eq_right (le_of_lt hr))
-      open_source := isOpen_lt continuous_const (continuous_subtype_val.comp continuous_snd)
+      open_source := isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_snd)
       open_target := isOpen_lt continuous_const continuous_snd
       continuousOn_toFun :=
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)).continuousOn
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)).continuousOn
       continuousOn_invFun :=
         (continuous_fst.prodMk
           (Continuous.subtype_mk (continuous_const.max continuous_snd) _)).continuousOn }
-  exact notMem_manifoldBoundary2_of_exists_planeChart ψ (show 0 < p.2.1 from hpos) hp
+  exact notMem_manifoldBoundary2_of_exists_planeChart ψ (show 0 < p.2.val from hpos) hp
 
 /-- The *complexity* $\xi(g, b, n) = 3g - 3 + b + n \in \mathbb{Z}$ of a connected orientable
 surface of genus `g` with `b` boundary components and `n` punctures. -/
@@ -464,14 +464,14 @@ theorem isRelIsotopic_iff_exists_continuous [CompactSpace X] [T2Space X]
       · obtain ⟨rfl, hH⟩ := Prod.mk.inj heq
         obtain ⟨ht, hht⟩ := hslice t₁
         rw [hht x₁, hht x₂] at hH
-        exact Prod.ext rfl (ht.1.injective hH)
+        exact Prod.ext rfl (ht.val.injective hH)
       · obtain ⟨ht, hht⟩ := hslice t
-        exact ⟨(t, ht.1.symm y), Prod.ext rfl ((hht _).trans (ht.1.apply_symm_apply y))⟩
+        exact ⟨(t, ht.val.symm y), Prod.ext rfl ((hht _).trans (ht.val.apply_symm_apply y))⟩
     let Φ : (I × X) ≃ₜ (I × X) :=
       (isHomeomorph_iff_continuous_bijective.mpr ⟨hcont, hbij⟩).homeomorph
     refine ⟨Φ, fun _ _ ↦ rfl, fun t a ha ↦ ?_, h0, h1⟩
     obtain ⟨ht, hht⟩ := hslice t
-    exact (hht a).trans ((mem_fixingSubgroup_iff (X ≃ₜ X)).mp ht.2 a ha)
+    exact (hht a).trans ((mem_fixingSubgroup_iff (X ≃ₜ X)).mp ht.property a ha)
 
 end RelIsotopy
 
@@ -506,12 +506,12 @@ instance instNormalRelIsotopyIdentitySubgroup (X : Type*) [TopologicalSpace X]
     rw [mem_relIsotopyIdentitySubgroup_iff, isRelIsotopic_one_left_iff_exists_ambientIsotopy]
       at hf ⊢
     obtain ⟨Φ, hfinal, hfix⟩ := hf
-    refine ⟨Φ.conj k.1, ?_, fun t a ha ↦ ?_⟩
+    refine ⟨Φ.conj k.val, ?_, fun t a ha ↦ ?_⟩
     · rw [TauCeti.AmbientIsotopy.finalHomeomorph_conj, hfinal]
       rfl
     · rw [TauCeti.AmbientIsotopy.conj_apply]
-      have hka : k.1 a = a := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp k.2 a ha
-      rw [k.1.symm_apply_eq.mpr hka.symm, hfix t a ha, hka]
+      have hka : k.val a = a := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp k.property a ha
+      rw [k.val.symm_apply_eq.mpr hka.symm, hfix t a ha, hka]
 
 /-- The *relative mapping class group* $\mathrm{Mod}(X, A) = \mathrm{Homeo}(X, A) /
 \mathrm{Homeo}_0(X, A)$ of a topological space `X` relative to `A`. -/
@@ -551,10 +551,10 @@ theorem mk_eq_mk_iff {X : Type*} [TopologicalSpace X] {A : _root_.Set X}
     mk f = mk g ↔ IsRelIsotopic A (f : X ≃ₜ X) (g : X ≃ₜ X) := by
   rw [← mul_inv_eq_one, ← map_inv, ← map_mul, mk_eq_one_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hg : IsRelIsotopic A (g : X ≃ₜ X) (g : X ≃ₜ X) := IsRelIsotopic.refl_of_mem g.2
+  · have hg : IsRelIsotopic A (g : X ≃ₜ X) (g : X ≃ₜ X) := IsRelIsotopic.refl_of_mem g.property
     exact (by simpa [mul_assoc] using h.mul hg : IsRelIsotopic A (g : X ≃ₜ X) (f : X ≃ₜ X)).symm
   · have hg : IsRelIsotopic A (g : X ≃ₜ X)⁻¹ (g : X ≃ₜ X)⁻¹ :=
-      IsRelIsotopic.refl_of_mem (inv_mem g.2)
+      IsRelIsotopic.refl_of_mem (inv_mem g.property)
     simpa using h.symm.mul hg
 
 end RelMappingClassGroup
@@ -567,8 +567,8 @@ theorem subsingleton_relMappingClassGroup_univ (X : Type*) [TopologicalSpace X] 
   refine ⟨fun x y ↦ ?_⟩
   obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective x
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
-  have hf1 : f = 1 := Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ f.2))
-  have hg1 : g = 1 := Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ g.2))
+  have hf1 : f = 1 := Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ f.property))
+  have hg1 : g = 1 := Subtype.ext (Subgroup.mem_bot.mp (hbot ▸ g.property))
   rw [hf1, hg1]
 
 /-- Subsingleton instance on `RelMappingClassGroup X Set.univ`. -/

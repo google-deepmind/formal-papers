@@ -46,6 +46,11 @@ relating the score to the conditional expectation under `ouReverseKernel` and `c
 - `PaperLib.ProbabilityTheory.integrable_id_expQuadLinearTilt_cauchy`,
 `PaperLib.ProbabilityTheory.not_integrable_id_expQuadLinearTilt_cauchy_zero`: sharpness of `s > 0`
 for moment existence on `cauchyMeasure`.
+
+## References
+
+* Curtis McDonald, *Technical Note on Relating Scores of Tilted Distributions*, arXiv:2604.27196
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

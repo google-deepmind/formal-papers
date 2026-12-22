@@ -41,6 +41,11 @@ bound `⌈2 * t⌉₊ ≤ G.vertexConnectivity` together with the independent-se
   `SimpleGraph.IsTough.mul_card_le_card_of_isIndepSet`,
   `SimpleGraph.IsTough.mul_indepNum_le_natCard`: sharp vertex-connectivity and independent-set
   cardinality bounds for `t`-tough graphs.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,16 +91,17 @@ private lemma exists_cut_two_of_ne_top {V : Type*} [Finite V] {G : SimpleGraph V
 
 private def induceComplEmptyIso {V : Type*} (G : SimpleGraph V) :
     G.induce (∅ : Set V)ᶜ ≃g G where
-  toEquiv := ⟨fun x ↦ x.1, fun x ↦ ⟨x, Set.notMem_empty x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := ⟨fun x ↦ x.val, fun x ↦ ⟨x, Set.notMem_empty x⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   map_rel_iff' := Iff.rfl
 
 private def induceComplIsoOfIso {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
     (e : G ≃g G') (S : Set V) : G.induce Sᶜ ≃g G'.induce (e '' S)ᶜ where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun ⟨_y, hyS, hye⟩ ↦ x.2 (e.injective hye ▸ hyS)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun hyS ↦ y.2 ⟨e.symm y.1, hyS, e.apply_symm_apply y.1⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun ⟨_y, hyS, hye⟩ ↦ x.property (e.injective hye ▸ hyS)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun hyS ↦ y.property ⟨e.symm y.val, hyS,
+        e.apply_symm_apply y.val⟩⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' := e.map_rel_iff
 
 /-- A simple graph `G` on `V` (intended for finite vertex types `[Finite V]`) is `t`-tough
@@ -158,7 +164,7 @@ private lemma card_connectedComponent_top_compl_le_one (S : Set V) :
   classical
   have hpre : ((⊤ : SimpleGraph V).induce Sᶜ).Preconnected := fun x y ↦
     if hxy : x = y then hxy ▸ Reachable.rfl
-    else Adj.reachable ((top_adj x.1 y.1).mpr (Subtype.coe_ne_coe.mpr hxy))
+    else Adj.reachable ((top_adj x.val y.val).mpr (Subtype.coe_ne_coe.mpr hxy))
   exact Finite.card_le_one_iff_subsingleton.mpr hpre.subsingleton_connectedComponent
 
 /-- The complete graph on a finite vertex type is `t`-tough for every real `t`. -/
@@ -416,8 +422,8 @@ theorem IsCycle.mem_arc_support {V : Type*} {G : SimpleGraph V} {u : V} {c : G.W
 theorem IsCycle.arc_isPath {V : Type*} {G : SimpleGraph V} {u : V} {c : G.Walk u u}
     (hc : c.IsCycle) (a m : ℕ) (hm : m < c.length) : (hc.arc a m).IsPath := by
   have hL : 3 ≤ c.length := hc.three_le_length
-  have hmod_le : ∀ x, x % c.length ≤ c.length - 1 :=
-    fun x ↦ Nat.le_pred_of_lt (Nat.mod_lt x (by omega))
+  have hmod_lt : ∀ x, x % c.length < c.length :=
+    fun x ↦ Nat.mod_lt x (by omega)
   have h_ord : ∀ i j, i ≤ j → j < m + 1 → (a + i) % c.length = (a + j) % c.length → i = j := by
     intro i j hij hj hmod
     have hdvd : c.length ∣ (j - i) := by
@@ -427,7 +433,7 @@ theorem IsCycle.arc_isPath {V : Type*} {G : SimpleGraph V} {u : V} {c : G.Walk u
   refine Walk.IsPath.mk' ?_
   rw [hc.arc_support]; refine List.nodup_range.map_on fun i hi j hj heq ↦ ?_
   rw [List.mem_range] at hi hj
-  have hmod := hc.getVert_injOn' (hmod_le _) (hmod_le _) heq
+  have hmod := hc.getVert_injOn' (hmod_lt _) (hmod_lt _) heq
   rcases le_total i j with hle | hle
   · exact h_ord i j hle hj hmod
   · exact (h_ord j i hle hi hmod.symm).symm
@@ -467,7 +473,7 @@ theorem IsCycle.cycleSucc_getVert_mod (hc : c.IsCycle) (i : ℕ) :
   rw [cycleSucc_def]; split_ifs with h
   · obtain ⟨hj_lt, hj_eq⟩ := h.choose_spec
     have hjeq : h.choose = i % c.length :=
-      hc.getVert_injOn' (Nat.le_sub_one_of_lt hj_lt) (Nat.le_sub_one_of_lt hlt) hj_eq
+      hc.getVert_injOn' hj_lt hlt hj_eq
     rw [hjeq, Nat.mod_add_mod]
   · exact (h ⟨i % c.length, hlt, rfl⟩).elim
 
@@ -506,8 +512,7 @@ theorem IsCycle.cycleSucc_injective (hc : c.IsCycle) : Function.Injective c.cycl
     obtain ⟨j, hj, rfl⟩ := hc.exists_getVert_eq hy
     rw [hc.cycleSucc_getVert hi, hc.cycleSucc_getVert hj] at hxy
     have hmod : (i + 1) % c.length = (j + 1) % c.length :=
-      hc.getVert_injOn' (Nat.le_sub_one_of_lt (Nat.mod_lt _ (by omega)))
-        (Nat.le_sub_one_of_lt (Nat.mod_lt _ (by omega))) hxy
+      hc.getVert_injOn' (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) hxy
     have hstep : ∀ k < c.length, (k + 1) % c.length = if k + 1 = c.length then 0 else k + 1 := by
       intro k hk; split_ifs with h; · simp [h]
       · exact Nat.mod_eq_of_lt (by omega)
@@ -545,17 +550,18 @@ theorem IsHamiltonianCycle.isTough_one {V : Type*} [Finite V] [DecidableEq V] {G
   intro S hcomp; rw [one_mul]
   have hlen := hc.isCycle.three_le_length
   have hS_ne : S.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; rintro rfl
+    rw [← Set.ne_empty_iff_nonempty]; rintro rfl
     have hconn : (G.induce (∅ : Set V)ᶜ).Connected :=
       (induceComplEmptyIso G).symm.connected_iff.mp hc.connected
     have h1 := card_connectedComponent_eq_one_iff.mpr hconn; omega
   obtain ⟨s₀, hs₀⟩ := hS_ne
   obtain ⟨j₀, hj₀, rfl⟩ := hc.isCycle.exists_getVert_eq (hc.mem_support s₀)
   have hex_exit : ∀ K : (G.induce Sᶜ).ConnectedComponent,
-      ∃ (w : ↑Sᶜ) (s : ↑S), (G.induce Sᶜ).connectedComponentMk w = K ∧ c.cycleSucc w.1 = s.1 := by
+      ∃ (w : ↑Sᶜ) (s : ↑S), (G.induce Sᶜ).connectedComponentMk w = K ∧
+        c.cycleSucc w.val = s.val := by
     intro K
     obtain ⟨uK, huK⟩ := K.exists_rep
-    obtain ⟨iK, hiK, hiK_eq⟩ := hc.isCycle.exists_getVert_eq (hc.mem_support uK.1)
+    obtain ⟨iK, hiK, hiK_eq⟩ := hc.isCycle.exists_getVert_eq (hc.mem_support uK.val)
     have hex_m : ∃ m, 1 ≤ m ∧ c.getVert ((iK + m) % c.length) ∈ S := by
       let m₀ := (j₀ + c.length - iK) % c.length
       have hm₀_mod : (iK + m₀) % c.length = j₀ := by
@@ -564,7 +570,8 @@ theorem IsHamiltonianCycle.isTough_one {V : Type*} [Finite V] [DecidableEq V] {G
             Nat.mod_eq_of_lt hj₀]
         simpa [m₀, Nat.add_mod] using h1
       have hm₀_ne : m₀ ≠ 0 := fun h0 ↦ by
-        rw [h0, Nat.add_zero, Nat.mod_eq_of_lt hiK] at hm₀_mod; exact uK.2 (hiK_eq ▸ hm₀_mod ▸ hs₀)
+        rw [h0, Nat.add_zero,
+          Nat.mod_eq_of_lt hiK] at hm₀_mod; exact uK.property (hiK_eq ▸ hm₀_mod ▸ hs₀)
       exact ⟨m₀, by omega, hm₀_mod ▸ hs₀⟩
     let mK := Nat.find hex_m
     obtain ⟨hmK1, hsK⟩ := Nat.find_spec hex_m
@@ -587,7 +594,7 @@ theorem IsHamiltonianCycle.isTough_one {V : Type*} [Finite V] [DecidableEq V] {G
     dsimp [w_val]; rw [hc.isCycle.cycleSucc_getVert_mod]; congr 2; omega
   choose wF sF hmkF hsuccF using hex_exit
   have hinj : Function.Injective sF := fun K₁ K₂ hEq ↦ by
-    have hw_eq : (wF K₁).1 = (wF K₂).1 :=
+    have hw_eq : (wF K₁).val = (wF K₂).val :=
       hc.isCycle.cycleSucc_injective (by rw [hsuccF K₁, hsuccF K₂, congrArg Subtype.val hEq])
     rw [← hmkF K₁, ← hmkF K₂, Subtype.ext hw_eq]
   have hle_nat : Nat.card (G.induce Sᶜ).ConnectedComponent ≤ S.ncard := by

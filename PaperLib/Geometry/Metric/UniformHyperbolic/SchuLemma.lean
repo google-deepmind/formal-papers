@@ -56,6 +56,8 @@ axioms.
   Analysis and Applications, De Gruyter, 2014, `doi:10.1515/9783110361629`.
 * K. Goebel and W. A. Kirk, *Topics in Metric Fixed Point Theory*, Cambridge Studies in Advanced
   Mathematics, vol. 28, Cambridge University Press, 1990, `doi:10.1017/CBO9780511526152`.
+* R. I. Bot, C. Zalinescu, *On a variant of Schu's lemma*, arXiv:2406.16378 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

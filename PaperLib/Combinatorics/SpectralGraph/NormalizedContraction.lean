@@ -48,6 +48,11 @@ matrices together with vertex-contraction interlacing for the normalized graph L
   `SimpleGraph.forall_degree_pos_diamondGraph`, `SimpleGraph.diamondSetoid_not_adj`,
   `SimpleGraph.not_isSimpleContraction_diamondGraph`,
   `SimpleGraph.not_interlaces_normLapMatrix_diamondGraph`.
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,8 +147,8 @@ theorem interlaces_iff_spectralLe {B : Matrix m m ℝ} {A : Matrix n n ℝ}
         (le_of_eq (congrArg hA.eigenvaluesInc (Fin.ext rfl)))⟩⟩
   · rintro ⟨hAB, hBA⟩
     have hcard : Fintype.card m ≤ Fintype.card n := by have := hAB.card_le; omega
-    exact ⟨hcard, fun i ↦ ⟨hAB.eigenvaluesInc_le i.1 (by omega) (by simp),
-      hBA.eigenvaluesInc_le i.1 i.2 (by omega)⟩⟩
+    exact ⟨hcard, fun i ↦ ⟨hAB.eigenvaluesInc_le i.val (by omega) (by simp),
+      hBA.eigenvaluesInc_le i.val i.isLt (by omega)⟩⟩
 
 end SpectralLe
 
@@ -459,7 +464,7 @@ noncomputable def IsSimpleContraction.edgeSetEquiv {G : SimpleGraph V} {r : Seto
     (hr : G.IsSimpleContraction r) :
     (G.contractVertices r).edgeSet ≃ G.edgeSet :=
   let f : G.edgeSet → (G.contractVertices r).edgeSet :=
-    fun e ↦ ⟨e.1.map (Quotient.mk r), hr.map_quotientMk_mem_edgeSet e.2⟩
+    fun e ↦ ⟨e.val.map (Quotient.mk r), hr.map_quotientMk_mem_edgeSet e.property⟩
   (Equiv.ofBijective f
     ⟨fun ⟨_, he₁⟩ ⟨_, he₂⟩ h ↦
       Subtype.ext (hr.map_quotientMk_injOn_edgeSet he₁ he₂ (congrArg Subtype.val h)),
@@ -767,12 +772,12 @@ private lemma exists_mem_ne_zero_of_one_le_finrank {n : Type*} (F : Submodule �
 
 private lemma eigenvaluesInc_le_of_finrank_eq {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : A.IsHermitian) {j : Fin (Fintype.card n)}
-    (F : Submodule ℝ (n → ℝ)) (hF : Module.finrank ℝ F = j.1 + 1)
+    (F : Submodule ℝ (n → ℝ)) (hF : Module.finrank ℝ F = j.val + 1)
     {c : ℝ} (hc : ∀ x ∈ F, x ≠ 0 → Matrix.rayleighQuotient A x ≤ c) :
     hA.eigenvaluesInc j ≤ c := by
   rw [hA.eigenvaluesInc_eq_minMaxFunctional j, Matrix.minMaxFunctional_def]
   obtain ⟨m, hm⟩ := hA.bddBelow_rayleighQuotient ⊤
-  have hbdd : BddBelow {r : ℝ | ∃ G : Submodule ℝ (n → ℝ), Module.finrank ℝ G = j.1 + 1 ∧
+  have hbdd : BddBelow {r : ℝ | ∃ G : Submodule ℝ (n → ℝ), Module.finrank ℝ G = j.val + 1 ∧
       Matrix.subspaceSupNonZero (Matrix.rayleighQuotient A) G = r} := by
     refine ⟨m, fun _ ⟨G, hG, hr⟩ ↦ hr ▸ ?_⟩
     obtain ⟨x, hxG, hx0⟩ := exists_mem_ne_zero_of_one_le_finrank G (by omega)
@@ -784,19 +789,19 @@ private lemma eigenvaluesInc_le_of_finrank_eq {n : Type*} [Fintype n] [Decidable
 
 private lemma le_eigenvaluesInc_of_finrank_eq {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : A.IsHermitian) {j : Fin (Fintype.card n)}
-    (W : Submodule ℝ (n → ℝ)) (hW : Module.finrank ℝ W = Fintype.card n - j.1)
+    (W : Submodule ℝ (n → ℝ)) (hW : Module.finrank ℝ W = Fintype.card n - j.val)
     {c : ℝ} (hc : ∀ x ∈ W, x ≠ 0 → c ≤ Matrix.rayleighQuotient A x) :
     c ≤ hA.eigenvaluesInc j := by
   rw [hA.eigenvaluesInc_eq_maxMinFunctional j, Matrix.maxMinFunctional_def]
   obtain ⟨M, hM⟩ := hA.bddAbove_rayleighQuotient ⊤
   have hbdd : BddAbove {r : ℝ | ∃ G : Submodule ℝ (n → ℝ),
-      Module.finrank ℝ G = Fintype.card n - j.1 ∧
+      Module.finrank ℝ G = Fintype.card n - j.val ∧
         Matrix.subspaceInfNonZero (Matrix.rayleighQuotient A) G = r} := by
     refine ⟨M, fun _ ⟨G, hG, hr⟩ ↦ hr ▸ ?_⟩
-    obtain ⟨x, hxG, hx0⟩ := exists_mem_ne_zero_of_one_le_finrank G (by have := j.2; omega)
+    obtain ⟨x, hxG, hx0⟩ := exists_mem_ne_zero_of_one_le_finrank G (by have := j.isLt; omega)
     exact (csInf_le (hA.bddBelow_rayleighQuotient G) ⟨x, hxG, hx0, rfl⟩).trans
       (hM ⟨x, trivial, hx0, rfl⟩)
-  obtain ⟨x₀, hx₀W, hx₀0⟩ := exists_mem_ne_zero_of_one_le_finrank W (by have := j.2; omega)
+  obtain ⟨x₀, hx₀W, hx₀0⟩ := exists_mem_ne_zero_of_one_le_finrank W (by have := j.isLt; omega)
   have hinf : c ≤ Matrix.subspaceInfNonZero (Matrix.rayleighQuotient A) W :=
     le_csInf ⟨_, x₀, hx₀W, hx₀0, rfl⟩ fun _ ⟨x, hxW, hx0, hr⟩ ↦ hr ▸ hc x hxW hx0
   exact hinf.trans (le_csSup hbdd ⟨W, hW, rfl⟩)
@@ -943,7 +948,7 @@ theorem not_interlaces_normLapMatrix_diamondGraph :
     · change c 0 * dotProduct v₂ v₀ + c 1 * dotProduct v₂ v₁ + c 2 * dotProduct v₂ v₂ = 0 at h0
       rw [dotProduct_comm v₂ v₀, dotProduct_comm v₂ v₁, hdot02, hdot12, hdot22] at h0; linarith
   let F : Submodule ℝ (Fin 4 → ℝ) := Submodule.span ℝ (Set.range vs)
-  have hF_dim : Module.finrank ℝ F = (⟨2, by decide⟩ : Fin (Fintype.card (Fin 4))).1 + 1 := by
+  have hF_dim : Module.finrank ℝ F = (⟨2, by decide⟩ : Fin (Fintype.card (Fin 4))).val + 1 := by
     rw [finrank_span_eq_card hlin, Fintype.card_fin]
   have hF_up : ∀ x ∈ F, x ≠ 0 →
       Matrix.rayleighQuotient diamondGraph.normLapMatrix x ≤ (4 / 3 : ℝ) := by

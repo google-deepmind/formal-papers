@@ -64,6 +64,11 @@ define a binary unrooted phylogenetic `X`-tree:
 Semple–Steel lower bound via nearest-neighbor interchange on unrooted binary phylogenetic
 `X`-trees, building on `PaperLib.Combinatorics.UnrootedPhylogeny.Defs` and
 `PaperLib.Combinatorics.UnrootedPhylogeny.Quartet`.
+
+## References
+
+* Peng Li, Yangjing Long, *An Explicit $O(r\log r)$ Threshold for Attaining the Semple--Steel
+  Bound with $r$-State Characters*, arXiv:2606.06905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,15 +237,15 @@ theorem isTerminalVertex_nniSwap_iff {T : SimpleGraph V} (hT : T.IsTree)
   let e := nniNeighborEquiv hT huv hua₂ ha₂v hvb₁ hb₁u w
   constructor
   · rintro ⟨z, hz, huniq⟩
-    refine ⟨(e.symm ⟨z, hz⟩).1, (e.symm ⟨z, hz⟩).2, fun z' hz' ↦ ?_⟩
-    have heq : e ⟨z', hz'⟩ = ⟨z, hz⟩ := Subtype.ext (huniq (e ⟨z', hz'⟩).1 (e ⟨z', hz'⟩).2)
-    have h' := congrArg (fun p : T.neighborSet w ↦ p.1) (e.symm_apply_apply ⟨z', hz'⟩)
+    refine ⟨(e.symm ⟨z, hz⟩).val, (e.symm ⟨z, hz⟩).property, fun z' hz' ↦ ?_⟩
+    have heq : e ⟨z', hz'⟩ = ⟨z, hz⟩ := Subtype.ext (huniq (e ⟨z', hz'⟩).val (e ⟨z', hz'⟩).property)
+    have h' := congrArg (fun p : T.neighborSet w ↦ p.val) (e.symm_apply_apply ⟨z', hz'⟩)
     simpa [heq] using h'.symm
   · rintro ⟨z, hz, huniq⟩
-    refine ⟨(e ⟨z, hz⟩).1, (e ⟨z, hz⟩).2, fun z' hz' ↦ ?_⟩
+    refine ⟨(e ⟨z, hz⟩).val, (e ⟨z, hz⟩).property, fun z' hz' ↦ ?_⟩
     have heq : e.symm ⟨z', hz'⟩ = ⟨z, hz⟩ :=
-      Subtype.ext (huniq (e.symm ⟨z', hz'⟩).1 (e.symm ⟨z', hz'⟩).2)
-    have h' := congrArg (fun p : (nniSwap T u v a₂ b₁).neighborSet w ↦ p.1)
+      Subtype.ext (huniq (e.symm ⟨z', hz'⟩).val (e.symm ⟨z', hz'⟩).property)
+    have h' := congrArg (fun p : (nniSwap T u v a₂ b₁).neighborSet w ↦ p.val)
       (e.apply_symm_apply ⟨z', hz'⟩)
     simpa [heq] using h'.symm
 
@@ -597,7 +602,7 @@ theorem isConvexCharacter_nniSwap_of_not_separated [Finite V] [Fintype X] [Decid
     have hTconn : (T.induce (S A)).Connected := by
       have hsub := hT.isSubtree_subtreeHull (A := leaf '' (A : Set X)) ⟨leaf a, a, ha, rfl⟩
       let f : (T.subtreeHull (leaf '' (A : Set X))).coe →g T.induce (S A) :=
-        ⟨fun z ↦ ⟨z.1, z.2⟩, fun h ↦ (T.subtreeHull _).adj_sub h⟩
+        ⟨fun z ↦ ⟨z.val, z.property⟩, fun h ↦ (T.subtreeHull _).adj_sub h⟩
       exact hsub.isTree.connected.map f fun ⟨z, hz⟩ ↦ ⟨⟨z, hz⟩, rfl⟩
     have hreroute : ∀ {p q : V} (hp : p ∈ S A) (hq : q ∈ S A) {x y z : V},
         x ∈ S' A → y ∈ S' A → z ∈ S' A →
@@ -610,27 +615,32 @@ theorem isConvexCharacter_nniSwap_of_not_separated [Finite V] [Fintype X] [Decid
       · exact h1'.reachable.trans h2'.reachable
       · exact h2'.symm.reachable.trans h1'.symm.reachable
     have hreach_S : ∀ x y : S A,
-        (G'.induce (S' A)).Reachable ⟨x.1, hsub_S' A x.2⟩ ⟨y.1, hsub_S' A y.2⟩ := by
+        (G'.induce (S' A)).Reachable ⟨x.val, hsub_S' A x.property⟩
+          ⟨y.val, hsub_S' A y.property⟩ := by
       intro x y
       obtain ⟨w⟩ := hTconn x y
       induction w with
       | nil => exact Reachable.rfl
       | @cons p q r hpq _ ih =>
         refine Reachable.trans ?_ ih
-        change T.Adj p.1 q.1 at hpq
-        by_cases h1 : s(p.1, q.1) = s(u, a₂)
+        change T.Adj p.val q.val at hpq
+        by_cases h1 : s(p.val, q.val) = s(u, a₂)
         · have huS : u ∈ S A := by
-            rcases Sym2.eq_iff.mp h1 with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> [exact p.2; exact q.2]
+            rcases Sym2.eq_iff.mp h1 with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> [exact p.property; exact
+                q.property]
           have ha₂S : a₂ ∈ S A := by
-            rcases Sym2.eq_iff.mp h1 with ⟨_, rfl⟩ | ⟨rfl, _⟩ <;> [exact q.2; exact p.2]
-          exact hreroute p.2 q.2 (hsub_S' A huS) (hv_in huS) (hsub_S' A ha₂S)
+            rcases Sym2.eq_iff.mp h1 with ⟨_, rfl⟩ | ⟨rfl, _⟩ <;> [exact q.property; exact
+                p.property]
+          exact hreroute p.property q.property (hsub_S' A huS) (hv_in huS) (hsub_S' A ha₂S)
             hG'_uv hG'_va₂ h1
-        · by_cases h2 : s(p.1, q.1) = s(v, b₁)
+        · by_cases h2 : s(p.val, q.val) = s(v, b₁)
           · have hvS : v ∈ S A := by
-              rcases Sym2.eq_iff.mp h2 with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> [exact p.2; exact q.2]
+              rcases Sym2.eq_iff.mp h2 with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> [exact p.property; exact
+                  q.property]
             have hb₁S : b₁ ∈ S A := by
-              rcases Sym2.eq_iff.mp h2 with ⟨_, rfl⟩ | ⟨rfl, _⟩ <;> [exact q.2; exact p.2]
-            exact hreroute p.2 q.2 (hsub_S' A hvS) (hu_in hvS) (hsub_S' A hb₁S)
+              rcases Sym2.eq_iff.mp h2 with ⟨_, rfl⟩ | ⟨rfl, _⟩ <;> [exact q.property; exact
+                  p.property]
+            exact hreroute p.property q.property (hsub_S' A hvS) (hu_in hvS) (hsub_S' A hb₁S)
               hG'_uv.symm hG'_ub₁ h2
           · exact Adj.reachable (nniSwap_adj.mpr (Or.inl ⟨hpq, h1, h2⟩))
     refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨leaf a, haS'⟩⟩⟩
@@ -705,8 +715,8 @@ exists an edge of `T` joining a vertex of `T.subtreeHull (leaf '' A)` to a verte
     (T : SimpleGraph V) (leaf : X ↪ V)
     (χ : Finpartition (Finset.univ : Finset X)) : SimpleGraph χ.parts where
   Adj A B := A ≠ B ∧
-    ∃ u ∈ (T.subtreeHull (leaf '' (A.1 : Set X))).verts,
-    ∃ v ∈ (T.subtreeHull (leaf '' (B.1 : Set X))).verts,
+    ∃ u ∈ (T.subtreeHull (leaf '' (A.val : Set X))).verts,
+    ∃ v ∈ (T.subtreeHull (leaf '' (B.val : Set X))).verts,
       T.Adj u v
   symm := ⟨fun _ _ ⟨hne, u, hu, v, hv, huv⟩ ↦ ⟨hne.symm, v, hv, u, hu, huv.symm⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -716,8 +726,8 @@ theorem characterQuotientGraph_def [Fintype X] [DecidableEq X]
     (χ : Finpartition (Finset.univ : Finset X)) (A B : χ.parts) :
     (characterQuotientGraph T leaf χ).Adj A B ↔
       A ≠ B ∧
-        ∃ u ∈ (T.subtreeHull (leaf '' (A.1 : Set X))).verts,
-        ∃ v ∈ (T.subtreeHull (leaf '' (B.1 : Set X))).verts,
+        ∃ u ∈ (T.subtreeHull (leaf '' (A.val : Set X))).verts,
+        ∃ v ∈ (T.subtreeHull (leaf '' (B.val : Set X))).verts,
           T.Adj u v :=
   Iff.rfl
 
@@ -726,8 +736,8 @@ theorem characterQuotientGraph_adj [Fintype X] [DecidableEq X]
     {χ : Finpartition (Finset.univ : Finset X)} {A B : χ.parts} :
     (characterQuotientGraph T leaf χ).Adj A B ↔
       A ≠ B ∧
-        ∃ u ∈ (T.subtreeHull (leaf '' (A.1 : Set X))).verts,
-        ∃ v ∈ (T.subtreeHull (leaf '' (B.1 : Set X))).verts,
+        ∃ u ∈ (T.subtreeHull (leaf '' (A.val : Set X))).verts,
+        ∃ v ∈ (T.subtreeHull (leaf '' (B.val : Set X))).verts,
           T.Adj u v :=
   Iff.rfl
 
@@ -756,18 +766,18 @@ private theorem IsConvexCharacter.subtreeHull_subset_splitSide [Fintype X] [Deci
     obtain ⟨p⟩ := hsub.isTree.connected ⟨w₁, hw₁C⟩ ⟨w₂, hw₂C⟩
     have hcross : ∀ {a b : (T.subtreeHull (leaf '' (C : Set X))).verts}
         (q : (T.subtreeHull (leaf '' (C : Set X))).coe.Walk a b),
-        a.1 ∈ hT.splitSide u v → b.1 ∈ hT.splitSide v u →
+        a.val ∈ hT.splitSide u v → b.val ∈ hT.splitSide v u →
         u ∈ (T.subtreeHull (leaf '' (C : Set X))).verts ∧
           v ∈ (T.subtreeHull (leaf '' (C : Set X))).verts := fun q ha hb ↦ by
       induction q with
       | nil => exact (Set.disjoint_left.mp (hT.disjoint_splitSide huv) ha hb).elim
       | @cons x y z hxy q' ih =>
-        by_cases hy : y.1 ∈ hT.splitSide u v
+        by_cases hy : y.val ∈ hT.splitSide u v
         · exact ih hy hb
         · rw [← Set.mem_compl_iff, hT.compl_splitSide huv] at hy
           obtain ⟨hxu, hyv⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide huv
             ((T.subtreeHull _).adj_sub hxy) ha hy
-          exact ⟨hxu ▸ x.2, hyv ▸ y.2⟩
+          exact ⟨hxu ▸ x.property, hyv ▸ y.property⟩
     obtain ⟨huC, hvC⟩ := hcross p hw₁_not hw₂_not
     have hCA : C = A := by_contra fun hne ↦ Set.disjoint_left.mp (hχ hC hA hne) huC hu
     have hCB : C = B := by_contra fun hne ↦ Set.disjoint_left.mp (hχ hC hB hne) hvC hv
@@ -790,9 +800,9 @@ theorem isAcyclic_characterQuotientGraph [Fintype X] [DecidableEq X]
   rw [isBridge_iff]
   obtain ⟨hne, u, hu, v, hv, huv⟩ := (characterQuotientGraph_adj).mp hAB
   obtain ⟨hpart, hsubA, _⟩ :=
-    hχ.subtreeHull_subset_splitSide hT A.2 B.2 (fun h ↦ hne (Subtype.ext h)) huv hu hv
+    hχ.subtreeHull_subset_splitSide hT A.property B.property (fun h ↦ hne (Subtype.ext h)) huv hu hv
   let side : χ.parts → Bool := fun C ↦
-    decide ((T.subtreeHull (leaf '' (C.1 : Set X))).verts ⊆ hT.splitSide u v)
+    decide ((T.subtreeHull (leaf '' (C.val : Set X))).verts ⊆ hT.splitSide u v)
   have hsideA : side A = true := decide_eq_true hsubA
   have hsideB : side B = false := decide_eq_false fun h ↦
     hT.notMem_splitSide_of_adj huv (h hv)
@@ -803,13 +813,15 @@ theorem isAcyclic_characterQuotientGraph [Fintype X] [DecidableEq X]
     have hhelper : ∀ {P R : χ.parts}, Q.Adj P R → side P = true → side R = false →
         P = A ∧ R = B := fun {P R} hPR hP hR ↦ by
       obtain ⟨-, x, hx, y, hy, hxy⟩ := (characterQuotientGraph_adj).mp hPR
-      have hsubP : (T.subtreeHull (leaf '' (P.1 : Set X))).verts ⊆ hT.splitSide u v :=
+      have hsubP : (T.subtreeHull (leaf '' (P.val : Set X))).verts ⊆ hT.splitSide u v :=
         of_decide_eq_true hP
-      have hsubR : (T.subtreeHull (leaf '' (R.1 : Set X))).verts ⊆ hT.splitSide v u :=
-        (hpart R.1 R.2).elim (fun h1 ↦ (of_decide_eq_false hR h1).elim) id
+      have hsubR : (T.subtreeHull (leaf '' (R.val : Set X))).verts ⊆ hT.splitSide v u :=
+        (hpart R.val R.property).elim (fun h1 ↦ (of_decide_eq_false hR h1).elim) id
       obtain ⟨rfl, rfl⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide huv hxy (hsubP hx) (hsubR hy)
-      exact ⟨Subtype.ext (by_contra fun hne' ↦ Set.disjoint_left.mp (hχ P.2 A.2 hne') hx hu),
-        Subtype.ext (by_contra fun hne' ↦ Set.disjoint_left.mp (hχ R.2 B.2 hne') hy hv)⟩
+      exact ⟨Subtype.ext (by_contra fun hne' ↦ Set.disjoint_left.mp
+          (hχ P.property A.property hne') hx hu),
+        Subtype.ext (by_contra fun hne' ↦ Set.disjoint_left.mp
+            (hχ R.property B.property hne') hy hv)⟩
     cases hC : side C <;> cases hD : side D
     · exact (hdiff (hC.trans hD.symm)).elim
     · obtain ⟨rfl, rfl⟩ := hhelper hCD.1.symm hD hC; exact hCD.2 Sym2.eq_swap
@@ -837,16 +849,16 @@ theorem ncard_separatedInternalEdges_le [Fintype X] [DecidableEq X]
     rw [hsub, Set.ncard_empty]
     exact Nat.zero_le _
   · have hne : Nonempty χ.parts :=
-      ⟨⟨_, (Finset.nonempty_iff_ne_empty.mpr hempty).choose_spec⟩⟩
+      ⟨⟨_, (Finset.ne_empty_iff_nonempty.mp hempty).choose_spec⟩⟩
     let Q := characterQuotientGraph T leaf χ
     have hbound : Q.edgeSet.ncard + 1 ≤ Nat.card χ.parts :=
       (isAcyclic_characterQuotientGraph hT hχ).ncard_edgeSet_add_one_le_card
     have hcard_parts : Nat.card χ.parts = χ.parts.card :=
       Nat.card_eq_fintype_card.trans (Fintype.card_coe _)
     let Witness (e : separatedInternalEdges T leaf χ) :=
-      { p : χ.parts × χ.parts // p.1 ≠ p.2 ∧ ∃ u v : V, e.1 = s(u, v) ∧ T.Adj u v ∧
-        u ∈ (T.subtreeHull (leaf '' (p.1.1 : Set X))).verts ∧
-        v ∈ (T.subtreeHull (leaf '' (p.2.1 : Set X))).verts }
+      { p : χ.parts × χ.parts // p.1 ≠ p.2 ∧ ∃ u v : V, e.val = s(u, v) ∧ T.Adj u v ∧
+        u ∈ (T.subtreeHull (leaf '' (p.1.val : Set X))).verts ∧
+        v ∈ (T.subtreeHull (leaf '' (p.2.val : Set X))).verts }
     have hwit : ∀ e : separatedInternalEdges T leaf χ, Nonempty (Witness e) := by
       rintro ⟨e, he_int, u, v, rfl, A, hA, B, hB, hAB, hu, hv⟩
       exact ⟨⟨(⟨A, hA⟩, ⟨B, hB⟩), fun h ↦ hAB (congrArg Subtype.val h), u, v, rfl,
@@ -855,16 +867,16 @@ theorem ncard_separatedInternalEdges_le [Fintype X] [DecidableEq X]
       Classical.choice (hwit e)
     let f : separatedInternalEdges T leaf χ → Q.edgeSet := fun e ↦
       let w := pick e
-      ⟨s(w.1.1, w.1.2), w.2.1,
-        by obtain ⟨u, v, -, huv, hu, hv⟩ := w.2.2; exact ⟨u, hu, v, hv, huv⟩⟩
+      ⟨s(w.val.1, w.val.2), w.property.1,
+        by obtain ⟨u, v, -, huv, hu, hv⟩ := w.property.2; exact ⟨u, hu, v, hv, huv⟩⟩
     have hf_inj : Function.Injective f := by
       intro e₁ e₂ heq
-      have hs : s((pick e₁).1.1, (pick e₁).1.2) = s((pick e₂).1.1, (pick e₂).1.2) :=
+      have hs : s((pick e₁).val.1, (pick e₁).val.2) = s((pick e₂).val.1, (pick e₂).val.2) :=
         congrArg Subtype.val heq
-      rcases (pick e₁).2 with ⟨hne₁, u₁, v₁, he₁, huv₁, hu₁, hv₁⟩
-      rcases (pick e₂).2 with ⟨_, u₂, v₂, he₂, huv₂, hu₂, hv₂⟩
-      obtain ⟨-, hsubA₁, hsubB₁⟩ := hχ.subtreeHull_subset_splitSide hT (pick e₁).1.1.2
-        (pick e₁).1.2.2 (fun h ↦ hne₁ (Subtype.ext h)) huv₁ hu₁ hv₁
+      rcases (pick e₁).property with ⟨hne₁, u₁, v₁, he₁, huv₁, hu₁, hv₁⟩
+      rcases (pick e₂).property with ⟨_, u₂, v₂, he₂, huv₂, hu₂, hv₂⟩
+      obtain ⟨-, hsubA₁, hsubB₁⟩ := hχ.subtreeHull_subset_splitSide hT (pick e₁).val.1.property
+        (pick e₁).val.2.property (fun h ↦ hne₁ (Subtype.ext h)) huv₁ hu₁ hv₁
       rcases Sym2.eq_iff.mp hs with ⟨hPA, hPB⟩ | ⟨hPA, hPB⟩
       · obtain ⟨rfl, rfl⟩ := hT.eq_endpoints_of_adj_of_mem_splitSide huv₁ huv₂
           (hsubA₁ (congrArg Subtype.val hPA ▸ hu₂)) (hsubB₁ (congrArg Subtype.val hPB ▸ hv₂))
@@ -1206,7 +1218,7 @@ theorem definesByCharacters_quartetTree :
       have hv_nt : v ∈ T'.internalVertices := (hmem_int v).mp hv_int
       obtain ⟨q⟩ := hTint.connected ⟨u, hu_nt⟩ ⟨v, hv_nt⟩
       have hq_adj := q.adj_snd (Walk.not_nil_of_ne (mt (congrArg Subtype.val) huv_ne))
-      have hsnd_int : q.snd.1 ∈ T'.internalNodes := (hmem_int q.snd.1).mpr q.snd.2
+      have hsnd_int : q.snd.val ∈ T'.internalNodes := (hmem_int q.snd.val).mpr q.snd.property
       rw [hint_eq, Finset.mem_insert, Finset.mem_singleton] at hsnd_int
       rcases hsnd_int with hsnd | hsnd
       · exact (hq_adj.ne (Subtype.ext hsnd.symm)).elim

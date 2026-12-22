@@ -25,6 +25,11 @@ the biased Brownian separable permuton indexed by `p : unitInterval`:
    in bottom-left and top-left `ε`-corners for every `ε > 0`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Valentin Féray, Kelvin Rivera-Lopez, *The permuton limit of random recursive separable
+  permutations*, arXiv:2306.04278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,7 +48,8 @@ private def pIcc (t : ℝ) : I := Set.projIcc 0 1 zero_le_one t
 private lemma pIcc_coe_of_mem {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : (pIcc t : ℝ) = t := by
   dsimp [pIcc]; rw [Set.coe_projIcc, min_eq_right h1, max_eq_right h0]
 
-private lemma pIcc_coe_val (x : I) : pIcc (x : ℝ) = x := Subtype.ext (pIcc_coe_of_mem x.2.1 x.2.2)
+private lemma pIcc_coe_val (x : I) : pIcc (x : ℝ) = x :=
+    Subtype.ext (pIcc_coe_of_mem x.property.1 x.property.2)
 
 private lemma pIcc_zero : pIcc 0 = 0 := Subtype.ext (pIcc_coe_of_mem le_rfl zero_le_one)
 
@@ -65,9 +71,11 @@ private lemma apply_ne_of_disjoint_Ioo {e : C(I, ℝ)} (he : IsGoodExcursionPath
       sInf (e '' Set.Icc (pIcc (r : ℝ)) (pIcc (s : ℝ))) = sInf (e '' Set.Icc a b) := by
     intro a b m r s har hrm hms hsb hmin
     have hr : (pIcc (r : ℝ) : ℝ) = r :=
-      pIcc_coe_of_mem (a.2.1.trans har.le) ((hrm.le.trans hms.le).trans (hsb.le.trans b.2.2))
+      pIcc_coe_of_mem (a.property.1.trans har.le) ((hrm.le.trans hms.le).trans
+          (hsb.le.trans b.property.2))
     have hs : (pIcc (s : ℝ) : ℝ) = s :=
-      pIcc_coe_of_mem ((a.2.1.trans har.le).trans (hrm.le.trans hms.le)) (hsb.le.trans b.2.2)
+      pIcc_coe_of_mem ((a.property.1.trans har.le).trans (hrm.le.trans hms.le))
+          (hsb.le.trans b.property.2)
     refine sInf_Icc_eq_of_subset ?_ ?_ ?_ ?_ ?_ hmin <;>
       simp [Subtype.coe_le_coe.symm, hr, hs, hrm.le.trans hms.le, har.le, hsb.le, hrm.le, hms.le]
   obtain ⟨r₁, hr₁a, hr₁m⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₁.1)
@@ -75,9 +83,9 @@ private lemma apply_ne_of_disjoint_Ioo {e : C(I, ℝ)} (he : IsGoodExcursionPath
   obtain ⟨r₂, hr₂a, hr₂m⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₂.1)
   obtain ⟨s₂, hs₂m, hs₂b⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hm₂.2)
   exact fun heq ↦ ((isGoodExcursionPath_iff e).mp he).2.2.2.2 r₁ s₁ r₂ s₂
-    (by exact_mod_cast a₁.2.1.trans_lt hr₁a) (by exact_mod_cast hr₁m.le.trans hs₁m.le)
+    (by exact_mod_cast a₁.property.1.trans_lt hr₁a) (by exact_mod_cast hr₁m.le.trans hs₁m.le)
     (by exact_mod_cast hs₁b.trans ((Subtype.coe_le_coe.mpr hb₁a₂).trans_lt hr₂a))
-    (by exact_mod_cast hr₂m.le.trans hs₂m.le) (by exact_mod_cast hs₂b.trans_le b₂.2.2)
+    (by exact_mod_cast hr₂m.le.trans hs₂m.le) (by exact_mod_cast hs₂b.trans_le b₂.property.2)
     ((hsub hr₁a hr₁m hs₁m hs₁b hmin₁).trans
       ((hmin₁.symm.trans (heq.trans hmin₂)).trans (hsub hr₂a hr₂m hs₂m hs₂b hmin₂).symm))
 
@@ -449,14 +457,14 @@ theorem ae_cartesian_inducedPatternPerm_brownianSeparable (p : unitInterval) (m 
   have hR := hR_all ω.2; refine ⟨hR, ?_⟩
   let φ := orderLevelFun (brownianSeparableRel ω.1 ω.2)
   have hcoem : Measurable (fun x : Fin (m + 1) → I ↦ fun i ↦ (x i : ℝ)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i)
+    measurable_pi_iff.mpr fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i)
   have hcoe_map : (Measure.pi fun _ : Fin (m + 1) ↦ (volume : Measure I)).map
       (fun x : Fin (m + 1) → I ↦ fun i ↦ (x i : ℝ)) =
       Measure.pi fun _ : Fin (m + 1) ↦ unitUniformMeasure := by
     have h1 : (volume : Measure I).map (Subtype.val : I → ℝ) = unitUniformMeasure :=
-      unitInterval.measurePreserving_coe.map_eq.trans unitUniformMeasure_def.symm
+      unitInterval.measurePreserving_subtypeVal.map_eq.trans unitUniformMeasure_def.symm
     simpa only [h1] using Measure.pi_map_pi (μ := fun _ : Fin (m + 1) ↦ (volume : Measure I))
-      (fun _ ↦ measurable_subtype_coe.aemeasurable)
+      (fun _ ↦ measurable_subtypeVal.aemeasurable)
   have hmp_I : MeasurePreserving (fun x : Fin (m + 1) → I ↦ fun i ↦ (x i : ℝ))
       (Measure.pi fun _ : Fin (m + 1) ↦ (volume : Measure I))
       (Measure.pi fun _ : Fin (m + 1) ↦ unitUniformMeasure) := ⟨hcoem, hcoe_map⟩
@@ -606,7 +614,7 @@ private lemma bernoulli_centered_moments (m : ℕ) (p : unitInterval) :
             Z t + (if b then -q else (p : ℝ)) := fun b t ↦ by
         cases b <;> simp [falseCount, Fin.sum_univ_succ, Z, q] <;> ring
       have hpq : (p : ℝ) + q = 1 := by dsimp [q]; ring
-      have hp0 : 0 ≤ (p : ℝ) := p.2.1; have hq0 : 0 ≤ q := sub_nonneg.mpr p.2.2
+      have hp0 : 0 ≤ (p : ℝ) := p.property.1; have hq0 : 0 ≤ q := sub_nonneg.mpr p.property.2
       refine ⟨?_, ?_, ?_, ?_⟩
       · have hc := bernoulli_weighted_sum_cons p (fun _ : Fin (m + 1) → Bool ↦ (1 : ℝ))
         simp only [mul_one] at hc; rw [hc]
@@ -640,9 +648,10 @@ private lemma bernoulli_centered_moments (m : ℕ) (p : unitInterval) :
           ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum,
           ih2, ih1, ih0, hpq, one_mul]
         have h4 : (p : ℝ) * q ^ 4 + q * (p : ℝ) ^ 4 ≤ 1 := by
-          nlinarith [pow_le_one₀ hp0 p.2.2 (n := 4), pow_le_one₀ hq0 (by linarith : q ≤ 1) (n := 4)]
+          nlinarith [pow_le_one₀ hp0 p.property.2 (n :=
+              4), pow_le_one₀ hq0 (by linarith : q ≤ 1) (n := 4)]
         have hpq1 : (p : ℝ) * q ≤ 1 :=
-          (mul_le_of_le_one_right hp0 (by linarith : q ≤ 1)).trans p.2.2
+          (mul_le_of_le_one_right hp0 (by linarith : q ≤ 1)).trans p.property.2
         have h6 : 6 * ((p : ℝ) * q ^ 2 + q * (p : ℝ) ^ 2) * ((m : ℝ) * (p : ℝ) * q) ≤
             6 * (m : ℝ) := by
           have hpq2 : ((p : ℝ) * q) ^ 2 ≤ 1 := pow_le_one₀ (mul_nonneg hp0 hq0) hpq1
@@ -714,7 +723,7 @@ private lemma measurable_excursionMinIdx_sorted (e : C(I, ℝ)) {m : ℕ} (j : F
       MeasurableSet {x : Fin (m + 1) → ℝ | StrictMono (x ∘ τ)} := fun τ ↦ by
     rw [show {x : Fin (m + 1) → ℝ | StrictMono (x ∘ τ)} =
         ⋂ q : {q : Fin (m + 1) × Fin (m + 1) // q.1 < q.2},
-          {x | x (τ q.1.1) < x (τ q.1.2)} by ext x; simp [StrictMono]]
+          {x | x (τ q.val.1) < x (τ q.val.2)} by ext x; simp [StrictMono]]
     exact MeasurableSet.iInter fun _ ↦
       measurableSet_lt (measurable_pi_apply _) (measurable_pi_apply _)
   rw [show (fun x : Fin (m + 1) → ℝ ↦ if Function.Injective x then
@@ -1024,7 +1033,7 @@ private lemma exists_initial_corridor_bound {e : C(I, ℝ)} (he : IsGoodExcursio
   by_cases hzδ : (z : ℝ) ≤ δ
   · by_contra hlt; push Not at hlt
     have hzx₀ : z = x₀ := le_antisymm (Subtype.coe_le_coe.mp (hx₀_coe ▸
-      le_csSup hK_bdd ⟨⟨z.2.1, hzδ⟩, by simpa [pIcc_coe_val] using hlt.le⟩)) hz.1
+      le_csSup hK_bdd ⟨⟨z.property.1, hzδ⟩, by simpa [pIcc_coe_val] using hlt.le⟩)) hz.1
     linarith [hzx₀ ▸ hex₀_eq]
   · push Not at hzδ; exact apply_intervalArgmin_le e hδw ⟨Subtype.coe_le_coe.mp hzδ.le, hz.2⟩
 
@@ -1037,7 +1046,7 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
       (u ≤ w ∧ m ∈ Set.Ioo u w ∧ ∀ t ∈ Set.Icc u w, e t = sInf (e '' Set.Icc u w) → t = m) ∧
       m < v ∧ m < x ∧ 0 < m ∧ ∀ z ∈ Set.Icc m w, e m ≤ e z := by
   intro w; obtain ⟨he0, _, he_pos, he_nmono, _⟩ := (isGoodExcursionPath_iff e).mp he
-  have hδ₀ : 0 ≤ δ := le_trans x.2.1 hxδ
+  have hδ₀ : 0 ≤ δ := le_trans x.property.1 hxδ
   have hw_coe : (w : ℝ) = 1 - δ := pIcc_coe_of_mem (by linarith) (by linarith)
   have hxw : x < w := Subtype.coe_lt_coe.mp (by rw [hw_coe]; linarith)
   have hex_pos : 0 < e x :=
@@ -1047,10 +1056,10 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
   obtain ⟨q₁, hq₁_pos, hq₁_lt⟩ := exists_rat_btwn (lt_min hη_pos (Subtype.coe_lt_coe.mpr hx₀))
   obtain ⟨q₀, hq₀_pos, hq₀_lt⟩ := exists_rat_btwn hq₁_pos
   have hq₁_x : (q₁ : ℝ) < (x : ℝ) := (lt_min_iff.mp hq₁_lt).2
-  have hu₀_coe := pIcc_rat_coe hq₀_pos.le (by linarith [x.2.2])
-  have hu₁_coe := pIcc_rat_coe hq₁_pos.le (by linarith [x.2.2])
+  have hu₀_coe := pIcc_rat_coe hq₀_pos.le (by linarith [x.property.2])
+  have hu₁_coe := pIcc_rat_coe hq₁_pos.le (by linarith [x.property.2])
   have hnmono := (he_nmono q₀ q₁ (by exact_mod_cast hq₀_pos.le) (by exact_mod_cast hq₀_lt)
-    (by exact_mod_cast hq₁_x.le.trans x.2.2)).1
+    (by exact_mod_cast hq₁_x.le.trans x.property.2)).1
   rw [MonotoneOn] at hnmono; push Not at hnmono
   obtain ⟨a, ha_mem, s, hs_mem, has_le, hes_lt_a⟩ := hnmono
   have has_lt : a < s := lt_of_le_of_ne has_le fun h ↦ hes_lt_a.ne (congrArg e h.symm)
@@ -1059,7 +1068,7 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
     ((Subtype.coe_le_coe.mpr hs_mem.2).trans_lt (hu₁_coe.trans_lt hq₁_x))
   have hes_lt_x : e s < e x := by
     simpa [pIcc_coe_val] using hη (s : ℝ) (by
-      rw [sub_zero, abs_of_nonneg s.2.1]
+      rw [sub_zero, abs_of_nonneg s.property.1]
       exact (Subtype.coe_le_coe.mpr hs_mem.2).trans_lt (hu₁_coe.trans_lt (lt_min_iff.mp hq₁_lt).1))
   obtain ⟨ηa, hηa_pos, hηa⟩ : ∃ ηa > 0, ∀ t, |t - (a : ℝ)| < ηa → e s < e (pIcc t) := by
     obtain ⟨ηa, hηa, h⟩ := Metric.continuousAt_iff.mp
@@ -1076,7 +1085,7 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
   have hq_pos : 0 < (q : ℝ) := (le_max_left _ _).trans_lt hq_lo
   have hq_lt_s : (q : ℝ) < (s : ℝ) := hq_hi.trans_le (min_le_left _ _)
   let u := pIcc (q : ℝ)
-  have hu_coe := pIcc_rat_coe hq_pos.le (hq_lt_s.le.trans s.2.2)
+  have hu_coe := pIcc_rat_coe hq_pos.le (hq_lt_s.le.trans s.property.2)
   have hus : u < s := Subtype.coe_lt_coe.mp (hu_coe.trans_lt hq_lt_s)
   have hes_lt_u : e s < e u := hηa (q : ℝ) (abs_lt.mpr
     ⟨by linarith [le_max_right (0 : ℝ) ((a : ℝ) - ηa / 2)],
@@ -1105,8 +1114,8 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
     have hsplit : ∀ {y₁ y₂ : I}, u < y₁ → y₁ < y₂ → y₂ < x →
         e y₁ = sInf (e '' Set.Icc u w) → e y₂ = sInf (e '' Set.Icc u w) → False :=
       fun {y₁ y₂} hu1 h12 h2x h1 h2 ↦ by
-        let c : I := ⟨((y₁ : ℝ) + (y₂ : ℝ)) / 2, by linarith [y₁.2.1, y₂.2.1],
-          by linarith [y₁.2.2, y₂.2.2]⟩
+        let c : I := ⟨((y₁ : ℝ) + (y₂ : ℝ)) / 2, by linarith [y₁.property.1, y₂.property.1],
+          by linarith [y₁.property.2, y₂.property.2]⟩
         have hy12 : (y₁ : ℝ) < (y₂ : ℝ) := Subtype.coe_lt_coe.mpr h12
         have h1c : y₁ < c := Subtype.coe_lt_coe.mp (by dsimp [c]; linarith)
         have hc2 : c < y₂ := Subtype.coe_lt_coe.mp (by dsimp [c]; linarith)
@@ -1121,7 +1130,7 @@ private lemma exists_next_corridor_step {e : C(I, ℝ)} (he : IsGoodExcursionPat
   have harg_uw : intervalArgmin e u w = mx :=
     huniq_uw _ (intervalArgmin_mem_Icc e huw) (apply_intervalArgmin_eq_sInf e huw)
   obtain ⟨r, hmr, hrx⟩ := exists_rat_btwn (Subtype.coe_lt_coe.mpr hmx_Ioo.2)
-  have hv_coe := pIcc_rat_coe (by linarith [mx.2.1]) (hrx.le.trans x.2.2)
+  have hv_coe := pIcc_rat_coe (by linarith [mx.property.1]) (hrx.le.trans x.property.2)
   refine ⟨q, r, hq_pos, (hu_coe ▸ Subtype.coe_lt_coe.mpr hmx_Ioo.1).trans hmr, hrx, ?_⟩
   dsimp only; rw [harg_uw]
   exact ⟨⟨huw, ⟨hmx_Ioo.1, hmx_Ioo.2.trans hxw⟩, huniq_uw⟩,
@@ -1151,15 +1160,16 @@ theorem ae_exists_corner_corridor_brownianSeparable {p : unitInterval}
     let State := {x : I // 0 < x ∧ (x : ℝ) ≤ δ ∧ ∀ z ∈ Set.Icc x w, e x ≤ e z}
     obtain ⟨x₀, hx₀_pos, hx₀_δ, hx₀_min⟩ := exists_initial_corridor_bound he hδ₀ hδ₁
     let nextQR : State → ℚ × ℚ := fun s ↦
-      let h := exists_next_corridor_step he hδ₁ s.2.1 s.2.2.1 s.2.2.2
+      let h := exists_next_corridor_step he hδ₁ s.property.1 s.property.2.1 s.property.2.2
       (h.choose, h.choose_spec.choose)
     have hQR_spec := fun s : State ↦
-      (exists_next_corridor_step he hδ₁ s.2.1 s.2.2.1 s.2.2.2).choose_spec.choose_spec
+      (exists_next_corridor_step he hδ₁ s.property.1 s.property.2.1
+          s.property.2.2).choose_spec.choose_spec
     let seq : ℕ → State := Nat.rec ⟨x₀, hx₀_pos, hx₀_δ, hx₀_min⟩ fun _ s ↦
       let h := hQR_spec s
       ⟨intervalArgmin e (pIcc ((nextQR s).1 : ℝ)) w, h.2.2.2.2.2.2.1,
-        (Subtype.coe_lt_coe.mpr h.2.2.2.2.2.1).le.trans s.2.2.1, h.2.2.2.2.2.2.2⟩
-    have hanti : StrictAnti (fun k : ℕ ↦ (seq (k + 1)).1) :=
+        (Subtype.coe_lt_coe.mpr h.2.2.2.2.2.1).le.trans s.property.2.1, h.2.2.2.2.2.2.2⟩
+    have hanti : StrictAnti (fun k : ℕ ↦ (seq (k + 1)).val) :=
       strictAnti_nat_of_succ_lt fun k ↦ (hQR_spec (seq (k + 1))).2.2.2.2.2.1
     let idx : ℕ → ℕ := fun k ↦ excursionMinIdx e (pIcc ((nextQR (seq k)).1 : ℝ)) w
     have hidx_inj : Function.Injective idx := fun i j hij ↦ by
@@ -1185,7 +1195,7 @@ theorem ae_exists_corner_corridor_brownianSeparable {p : unitInterval}
       have hspec := hQR_spec (seq j.val)
       exact hS (Set.mem_iUnion.mpr ⟨(nextQR (seq j.val)).1, Set.mem_iUnion.mpr
         ⟨(nextQR (seq j.val)).2, Set.mem_iUnion.mpr
-          ⟨⟨hspec.1, hspec.2.1, hspec.2.2.1.trans_le (seq j.val).2.2.1⟩,
+          ⟨⟨hspec.1, hspec.2.1, hspec.2.2.1.trans_le (seq j.val).property.2.1⟩,
             hspec.2.2.2.1, hspec.2.2.2.2.1, hSj⟩⟩⟩)
     let c : ℝ := if !b then (p : ℝ) else 1 - (p : ℝ)
     have hle_pow : ∀ N : ℕ, μS.real (Prod.mk e ⁻¹' (corridorEvent δ b)ᶜ) ≤ c ^ N := fun N ↦ by

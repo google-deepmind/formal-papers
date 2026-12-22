@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.FloatingPoint.Basic
 public import PaperLib.NumericalAnalysis.FloatingPoint.Binade
+public import PaperLib.NumericalAnalysis.FloatingPoint.ErrorConstant
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.Data.Nat.Log
@@ -54,9 +55,14 @@ This module extends `PaperLib.NumericalAnalysis.FloatingPoint` with:
   `FloatingPoint.binary32UnitRoundoff`, `FloatingPoint.binary32MachineEps`,
   `FloatingPoint.abs_binary16MachineEps_sub_le`,
   `FloatingPoint.abs_binary32MachineEps_sub_le`.
+
+## References
+
+* Yizhou Chen, Xiaoyun Gong, Xiang Ji, *Iterative Methods at Lower Precision*, arXiv:2210.03844
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace FloatingPoint
 
@@ -65,45 +71,32 @@ namespace FloatingPoint
 section GammaFactor
 
 /-- Higham's error accumulation factor `γ_n(u) = (n * u) / (1 - n * u)`. -/
-noncomputable def gamma (n : ℕ) (u : ℝ) : ℝ :=
-  (n : ℝ) * u / (1 - (n : ℝ) * u)
+@[expose] noncomputable def gamma (n : ℕ) (u : ℝ) : ℝ := gammaConst n u
 
 /-- Definitional expansion of `FloatingPoint.gamma`. -/
 theorem gamma_def (n : ℕ) (u : ℝ) : gamma n u = (n : ℝ) * u / (1 - (n : ℝ) * u) := rfl
 
 /-- `gamma 0 u = 0` for all `u`. -/
-@[simp, grind =] theorem gamma_zero (u : ℝ) : gamma 0 u = 0 := by
-  simp [gamma_def]
+@[simp, grind =] theorem gamma_zero (u : ℝ) : gamma 0 u = 0 := gammaConst_zero u
 
 /-- `gamma 1 u = u / (1 - u)` for all `u`. -/
 @[simp, grind =] theorem gamma_one (u : ℝ) : gamma 1 u = u / (1 - u) := by
   simp [gamma_def]
 
 /-- `gamma n 0 = 0` for all `n`. -/
-@[simp, grind =] theorem gamma_zero_right (n : ℕ) : gamma n 0 = 0 := by
-  simp [gamma_def]
+@[simp, grind =] theorem gamma_zero_right (n : ℕ) : gamma n 0 = 0 := gammaConst_zero_right n
 
 /-- Nonnegativity of `gamma n u` when `0 ≤ u` and `n * u < 1`. -/
 theorem gamma_nonneg {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1) :
-    0 ≤ gamma n u := by
-  rw [gamma_def]
-  exact div_nonneg (mul_nonneg (Nat.cast_nonneg n) hu) (sub_pos.mpr hnu).le
+    0 ≤ gamma n u := gammaConst_nonneg n hu hnu
 
 /-- Linear lower bound `n * u ≤ gamma n u` when `0 ≤ u` and `n * u < 1`. -/
 theorem le_gamma_self {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1) :
-    (n : ℝ) * u ≤ gamma n u := by
-  rw [gamma_def, le_div_iff₀ (sub_pos.mpr hnu)]
-  have hprod : 0 ≤ (n : ℝ) * u := mul_nonneg (Nat.cast_nonneg n) hu
-  nlinarith
+    (n : ℝ) * u ≤ gamma n u := mul_le_gammaConst n hu hnu
 
 /-- Monotonicity of `gamma n u` in `n` when `0 ≤ u` and `n * u < 1`. -/
 theorem gamma_mono_left {m n : ℕ} (hmn : m ≤ n) {u : ℝ} (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1) :
-    gamma m u ≤ gamma n u := by
-  have hm_le : (m : ℝ) * u ≤ (n : ℝ) * u :=
-    mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hmn) hu
-  have hmu : (m : ℝ) * u < 1 := lt_of_le_of_lt hm_le hnu
-  rw [gamma_def, gamma_def, div_le_div_iff₀ (sub_pos.mpr hmu) (sub_pos.mpr hnu)]
-  nlinarith
+    gamma m u ≤ gamma n u := gammaConst_mono_left hmn hu hnu
 
 /-- Monotonicity of `gamma n u` in `u` when `u ≤ v` and `n * v < 1`. -/
 theorem gamma_mono_right (n : ℕ) {u v : ℝ} (huv : u ≤ v) (hnv : (n : ℝ) * v < 1) :
@@ -119,74 +112,25 @@ theorem gamma_mono_right (n : ℕ) {u v : ℝ} (huv : u ≤ v) (hnv : (n : ℝ) 
 theorem one_add_mul_gamma_add_le {n : ℕ} {u : ℝ} (hu : 0 ≤ u)
     (hnu : ((n + 1 : ℕ) : ℝ) * u < 1) :
     (1 + u) * gamma n u + u ≤ gamma (n + 1) u := by
-  have hle : (n : ℝ) * u ≤ ((n + 1 : ℕ) : ℝ) * u :=
-    mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_succ n) hu
-  have hnu0 : (n : ℝ) * u < 1 := lt_of_le_of_lt hle hnu
-  push_cast at hnu
-  have hd1 : 0 < 1 - (n : ℝ) * u := sub_pos.mpr hnu0
-  have hd2 : 0 < 1 - ((n : ℝ) + 1) * u := sub_pos.mpr hnu
-  rw [gamma_def, gamma_def]
-  push_cast
-  have hdiff : ((n : ℝ) + 1) * u / (1 - ((n : ℝ) + 1) * u) -
-      ((1 + u) * ((n : ℝ) * u / (1 - (n : ℝ) * u)) + u) =
-      ((n : ℝ) + 1) * u ^ 2 / ((1 - ((n : ℝ) + 1) * u) * (1 - (n : ℝ) * u)) := by
-    field_simp [hd1.ne', hd2.ne']
-    ring
-  have hnn : 0 ≤ ((n : ℝ) + 1) * u ^ 2 / ((1 - ((n : ℝ) + 1) * u) * (1 - (n : ℝ) * u)) := by
-    positivity
-  linarith
+  change (1 + u) * gammaConst n u + u ≤ gammaConst (n + 1) u
+  linarith [gammaConst_add_u_le_succ hu hnu]
 
 /-- **Higham's Lemma 3.1**: `(1 + u) ^ n - 1 ≤ gamma n u` whenever `0 ≤ u` and `n * u < 1`. -/
 theorem one_add_pow_sub_one_le_gamma {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1) :
-    (1 + u) ^ n - 1 ≤ gamma n u := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    have hle : (m : ℝ) * u ≤ ((m + 1 : ℕ) : ℝ) * u :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_succ m) hu
-    have ihm := ih (lt_of_le_of_lt hle hnu)
-    have hstep := one_add_mul_gamma_add_le hu hnu
-    have h1u : 0 ≤ 1 + u := by linarith
-    calc (1 + u) ^ (m + 1) - 1
-        = (1 + u) * ((1 + u) ^ m - 1) + u := by rw [pow_succ']; ring
-      _ ≤ (1 + u) * gamma m u + u := by gcongr
-      _ ≤ gamma (m + 1) u := hstep
+    (1 + u) ^ n - 1 ≤ gamma n u := one_add_pow_sub_one_le_gammaConst n hu hnu
 
 /-- Composition inequality `gamma m u + gamma n u + gamma m u * gamma n u ≤ gamma (m + n) u`
 for `0 ≤ u` and `(m + n) * u < 1`. -/
 theorem gamma_add_gamma_mul_le {m n : ℕ} {u : ℝ} (hu : 0 ≤ u)
     (hmnu : ((m + n : ℕ) : ℝ) * u < 1) :
-    gamma m u + gamma n u + gamma m u * gamma n u ≤ gamma (m + n) u := by
-  have hmu : (m : ℝ) * u < 1 := lt_of_le_of_lt
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_add_right m n) hu) hmnu
-  have hnu : (n : ℝ) * u < 1 := lt_of_le_of_lt
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_add_left n m) hu) hmnu
-  push_cast at hmnu
-  have hdm : 0 < 1 - (m : ℝ) * u := sub_pos.mpr hmu
-  have hdn : 0 < 1 - (n : ℝ) * u := sub_pos.mpr hnu
-  have hdmn : 0 < 1 - ((m : ℝ) + (n : ℝ)) * u := sub_pos.mpr hmnu
-  rw [gamma_def, gamma_def, gamma_def]
-  push_cast
-  have hdiff : ((m : ℝ) + (n : ℝ)) * u / (1 - ((m : ℝ) + (n : ℝ)) * u) -
-      ((m : ℝ) * u / (1 - (m : ℝ) * u) + (n : ℝ) * u / (1 - (n : ℝ) * u) +
-        ((m : ℝ) * u / (1 - (m : ℝ) * u)) * ((n : ℝ) * u / (1 - (n : ℝ) * u))) =
-      (m : ℝ) * (n : ℝ) * u ^ 2 /
-        ((1 - ((m : ℝ) + (n : ℝ)) * u) * (1 - (m : ℝ) * u) * (1 - (n : ℝ) * u)) := by
-    field_simp [hdm.ne', hdn.ne', hdmn.ne']
-    ring
-  have hnn : 0 ≤ (m : ℝ) * (n : ℝ) * u ^ 2 /
-      ((1 - ((m : ℝ) + (n : ℝ)) * u) * (1 - (m : ℝ) * u) * (1 - (n : ℝ) * u)) := by
-    positivity
-  linarith
+    gamma m u + gamma n u + gamma m u * gamma n u ≤ gamma (m + n) u :=
+  gammaConst_add_mul_le hu hmnu
 
 /-- Higham's `γ_n` componentwise error bound for sequential floating-point inner products. -/
 theorem abs_dot_sub_flDot_le_gamma {n : ℕ} (x y δ η : Fin n → ℝ) {u : ℝ}
     (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1) (hδ : ∀ i, |δ i| ≤ u) (hη : ∀ i, |η i| ≤ u) :
-    |∑ i : Fin n, x i * y i - flDot x y δ η| ≤ gamma n u * ∑ i : Fin n, |x i| * |y i| := by
-  have h1 := abs_dot_sub_flDot_le_mul x y δ η hu hδ hη
-  have h2 := one_add_pow_sub_one_le_gamma hu hnu
-  have hsum : 0 ≤ ∑ i : Fin n, |x i| * |y i| := Finset.sum_nonneg fun _ _ ↦ by positivity
-  exact h1.trans (mul_le_mul_of_nonneg_right h2 hsum)
+    |∑ i : Fin n, x i * y i - flDot x y δ η| ≤ gamma n u * ∑ i : Fin n, |x i| * |y i| :=
+  abs_dot_sub_flDot_le_gammaConst x y δ η hu hnu hδ hη
 
 /-- Higham's `γ_n` Euclidean-norm error bound for sequential floating-point inner products on
 `EuclideanSpace ℝ (Fin n)`. -/
@@ -194,22 +138,14 @@ theorem abs_dot_sub_flDot_le_gamma_norm {n : ℕ} (x y : EuclideanSpace ℝ (Fin
     (δ η : Fin n → ℝ) {u : ℝ} (hu : 0 ≤ u) (hnu : (n : ℝ) * u < 1)
     (hδ : ∀ i, |δ i| ≤ u) (hη : ∀ i, |η i| ≤ u) :
     |∑ i : Fin n, x.ofLp i * y.ofLp i - flDot x.ofLp y.ofLp δ η| ≤
-      gamma n u * ‖x‖ * ‖y‖ := by
-  have h1 := abs_dot_sub_flDot_le_norm x y δ η hu hδ hη
-  have h2 := one_add_pow_sub_one_le_gamma hu hnu
-  have hnx : 0 ≤ ‖x‖ := norm_nonneg x
-  have hny : 0 ≤ ‖y‖ := norm_nonneg y
-  calc |∑ i : Fin n, x.ofLp i * y.ofLp i - flDot x.ofLp y.ofLp δ η|
-      ≤ ((1 + u) ^ n - 1) * ‖x‖ * ‖y‖ := h1
-    _ ≤ gamma n u * ‖x‖ * ‖y‖ := by gcongr
+      gamma n u * ‖x‖ * ‖y‖ :=
+  abs_dot_sub_flDot_le_gammaConst_norm x y δ η hu hnu hδ hη
 
 /-- Sharpness witness for `one_add_pow_sub_one_le_gamma`: when `1 < n * u` (`n = 1`, `u = 2`),
 `(1 + u)^n - 1 = 2` while `gamma 1 2 = -2`. -/
 theorem exists_not_one_add_pow_sub_one_le_gamma_of_gt :
-    ∃ (n : ℕ) (u : ℝ), 0 < u ∧ 1 < (n : ℝ) * u ∧ ¬ ((1 + u) ^ n - 1 ≤ gamma n u) := by
-  refine ⟨1, 2, by norm_num, by norm_num, ?_⟩
-  simp [gamma_def]
-  norm_num
+    ∃ (n : ℕ) (u : ℝ), 0 < u ∧ 1 < (n : ℝ) * u ∧ ¬ ((1 + u) ^ n - 1 ≤ gamma n u) :=
+  exists_not_one_add_pow_sub_one_le_gammaConst_of_gt_one
 
 end GammaFactor
 
@@ -219,14 +155,14 @@ section PairwiseTree
 
 /-- Divide-and-conquer binary-tree floating-point summation of `x : Fin n → ℝ` with addition
 rounding perturbations `η : Fin n → ℝ`. -/
-noncomputable def treeSum : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → ℝ
+@[expose] noncomputable def treeSum : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → ℝ
   | 0, _, _ => 0
   | 1, x, _ => x 0
   | m + 2, x, η =>
-    (treeSum (fun i : Fin ((m + 2) / 2) ↦ x ⟨i.1, by omega⟩)
-        (fun i : Fin ((m + 2) / 2) ↦ η ⟨i.1, by omega⟩) +
-      treeSum (fun j : Fin (m + 2 - (m + 2) / 2) ↦ x ⟨(m + 2) / 2 + j.1, by omega⟩)
-        (fun j : Fin (m + 2 - (m + 2) / 2) ↦ η ⟨(m + 2) / 2 + j.1, by omega⟩)) *
+    (treeSum (fun i : Fin ((m + 2) / 2) ↦ x ⟨i.val, by omega⟩)
+        (fun i : Fin ((m + 2) / 2) ↦ η ⟨i.val, by omega⟩) +
+      treeSum (fun j : Fin (m + 2 - (m + 2) / 2) ↦ x ⟨(m + 2) / 2 + j.val, by omega⟩)
+        (fun j : Fin (m + 2 - (m + 2) / 2) ↦ η ⟨(m + 2) / 2 + j.val, by omega⟩)) *
       (1 + η ⟨(m + 2) / 2, by omega⟩)
 termination_by n _ _ => n
 decreasing_by all_goals omega
@@ -240,15 +176,15 @@ decreasing_by all_goals omega
   simp [treeSum]
 
 private def splitFinEquiv (n k : ℕ) (hk : k ≤ n) : Fin k ⊕ Fin (n - k) ≃ Fin n where
-  toFun := Sum.elim (fun i ↦ ⟨i.1, by omega⟩) (fun j ↦ ⟨k + j.1, by omega⟩)
-  invFun p := if h : p.1 < k then Sum.inl ⟨p.1, h⟩ else Sum.inr ⟨p.1 - k, by omega⟩
+  toFun := Sum.elim (fun i ↦ ⟨i.val, by omega⟩) (fun j ↦ ⟨k + j.val, by omega⟩)
+  invFun p := if h : p.val < k then Sum.inl ⟨p.val, h⟩ else Sum.inr ⟨p.val - k, by omega⟩
   left_inv p := by
     rcases p with i | j
     · simp [i.isLt]
-    · have hnot : ¬ (k + j.1 < k) := by omega
+    · have hnot : ¬ (k + j.val < k) := by omega
       simp [hnot]
   right_inv p := by
-    by_cases h : p.1 < k
+    by_cases h : p.val < k
     · simp [h]
     · simp only [h, ↓reduceDIte, Sum.elim_inr]
       ext
@@ -257,7 +193,7 @@ private def splitFinEquiv (n k : ℕ) (hk : k ≤ n) : Fin k ⊕ Fin (n - k) ≃
 
 private lemma sum_splitFin {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
     ∑ p : Fin n, f p =
-      (∑ i : Fin k, f ⟨i.1, by omega⟩) + ∑ j : Fin (n - k), f ⟨k + j.1, by omega⟩ := by
+      (∑ i : Fin k, f ⟨i.val, by omega⟩) + ∑ j : Fin (n - k), f ⟨k + j.val, by omega⟩ := by
   rw [← Fintype.sum_equiv (splitFinEquiv n k hk)
     (fun s ↦ f (splitFinEquiv n k hk s)) f (fun _ ↦ rfl), Fintype.sum_sum_type]
   rfl
@@ -269,11 +205,11 @@ private lemma sum_splitFin {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
   | 1, x => by simp
   | m + 2, x => by
     have hk : (m + 2) / 2 ≤ m + 2 := by omega
-    let xL : Fin ((m + 2) / 2) → ℝ := fun i ↦ x ⟨i.1, by omega⟩
-    let xR : Fin (m + 2 - (m + 2) / 2) → ℝ := fun j ↦ x ⟨(m + 2) / 2 + j.1, by omega⟩
-    have hL : (fun i : Fin ((m + 2) / 2) ↦ (0 : Fin (m + 2) → ℝ) ⟨i.1, by omega⟩) = 0 := rfl
+    let xL : Fin ((m + 2) / 2) → ℝ := fun i ↦ x ⟨i.val, by omega⟩
+    let xR : Fin (m + 2 - (m + 2) / 2) → ℝ := fun j ↦ x ⟨(m + 2) / 2 + j.val, by omega⟩
+    have hL : (fun i : Fin ((m + 2) / 2) ↦ (0 : Fin (m + 2) → ℝ) ⟨i.val, by omega⟩) = 0 := rfl
     have hR : (fun j : Fin (m + 2 - (m + 2) / 2) ↦
-        (0 : Fin (m + 2) → ℝ) ⟨(m + 2) / 2 + j.1, by omega⟩) = 0 := rfl
+        (0 : Fin (m + 2) → ℝ) ⟨(m + 2) / 2 + j.val, by omega⟩) = 0 := rfl
     rw [treeSum, hL, hR, treeSum_zero_pert xL, treeSum_zero_pert xR]
     simp only [Pi.zero_apply, add_zero, mul_one]
     exact (sum_splitFin hk x).symm
@@ -291,8 +227,8 @@ theorem abs_sum_sub_treeSum_le_mul {n : ℕ} (x η : Fin n → ℝ) {u : ℝ}
     · let n : ℕ := m + 2
       let k : ℕ := n / 2
       have hk_le : k ≤ n := Nat.div_le_self n 2
-      let idxL : Fin k → Fin (m + 2) := fun i ↦ ⟨i.1, by omega⟩
-      let idxR : Fin (n - k) → Fin (m + 2) := fun j ↦ ⟨k + j.1, by omega⟩
+      let idxL : Fin k → Fin (m + 2) := fun i ↦ ⟨i.val, by omega⟩
+      let idxR : Fin (n - k) → Fin (m + 2) := fun j ↦ ⟨k + j.val, by omega⟩
       let idxM : Fin (m + 2) := ⟨k, by omega⟩
       let xL : Fin k → ℝ := fun i ↦ x (idxL i)
       let xR : Fin (n - k) → ℝ := fun j ↦ x (idxR j)
@@ -369,7 +305,7 @@ theorem abs_sum_sub_treeSum_le_mul {n : ℕ} (x η : Fin n → ℝ) {u : ℝ}
       linarith
 
 /-- Binary-tree pairwise floating-point inner product of `x, y : Fin n → ℝ`. -/
-noncomputable def treeDot {n : ℕ} (x y δ η : Fin n → ℝ) : ℝ :=
+@[expose] noncomputable def treeDot {n : ℕ} (x y δ η : Fin n → ℝ) : ℝ :=
   treeSum (fun i ↦ x i * y i * (1 + δ i)) η
 
 /-- Definitional expansion of `FloatingPoint.treeDot`. -/
@@ -457,25 +393,25 @@ end PairwiseTree
 section BlockedInnerProduct
 
 private def blockFinEquiv (M B : ℕ) (hB : 0 < B) : Fin M × Fin B ≃ Fin (M * B) where
-  toFun p := ⟨p.1.1 * B + p.2.1, by
-    have h1 : p.1.1 + 1 ≤ M := p.1.isLt
-    have h2 : p.2.1 < B := p.2.isLt
+  toFun p := ⟨p.1.val * B + p.2.val, by
+    have h1 : p.1.val + 1 ≤ M := p.1.isLt
+    have h2 : p.2.val < B := p.2.isLt
     nlinarith⟩
   invFun q :=
-    (⟨q.1 / B, Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq q.isLt (mul_comm M B))⟩,
-     ⟨q.1 % B, Nat.mod_lt q.1 hB⟩)
+    (⟨q.val / B, Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq q.isLt (mul_comm M B))⟩,
+     ⟨q.val % B, Nat.mod_lt q.val hB⟩)
   left_inv p := by
     ext
     · dsimp only
-      rw [mul_comm p.1.1 B, Nat.mul_add_div hB, Nat.div_eq_of_lt p.2.isLt, add_zero]
+      rw [mul_comm p.1.val B, Nat.mul_add_div hB, Nat.div_eq_of_lt p.2.isLt, add_zero]
     · simp [Nat.mod_eq_of_lt p.2.isLt]
   right_inv q := by
     ext
-    exact Nat.div_add_mod' q.1 B
+    exact Nat.div_add_mod' q.val B
 
 private lemma sum_blockFin {M B : ℕ} (hB : 0 < B) (f : Fin (M * B) → ℝ) :
     ∑ q : Fin (M * B), f q =
-      ∑ j : Fin M, ∑ i : Fin B, f ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩ := by
+      ∑ j : Fin M, ∑ i : Fin B, f ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩ := by
   rw [← Fintype.sum_equiv (blockFinEquiv M B hB)
     (fun p ↦ f (blockFinEquiv M B hB p)) f (fun _ ↦ rfl), Fintype.sum_prod_type]
   rfl
@@ -483,14 +419,14 @@ private lemma sum_blockFin {M B : ℕ} (hB : 0 < B) (f : Fin (M * B) → ℝ) :
 /-- Block-partitioned floating-point inner product over `M` blocks of size `B`: each block
 computes a sequential `flDot` of length `B` and the `M` block results are accumulated via
 `flSum`. -/
-noncomputable def blockedDot (M B : ℕ) (x y δ : Fin (M * B) → ℝ)
+@[expose] noncomputable def blockedDot (M B : ℕ) (x y δ : Fin (M * B) → ℝ)
     (ηB : Fin M → Fin B → ℝ) (ηM : Fin M → ℝ) : ℝ :=
   flSum
     (fun j : Fin M ↦
       flDot
-        (fun i : Fin B ↦ x ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-        (fun i : Fin B ↦ y ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-        (fun i : Fin B ↦ δ ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
+        (fun i : Fin B ↦ x ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+        (fun i : Fin B ↦ y ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+        (fun i : Fin B ↦ δ ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
         (ηB j))
     ηM
 
@@ -501,9 +437,9 @@ theorem blockedDot_def (M B : ℕ) (x y δ : Fin (M * B) → ℝ)
       flSum
         (fun j : Fin M ↦
           flDot
-            (fun i : Fin B ↦ x ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-            (fun i : Fin B ↦ y ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-            (fun i : Fin B ↦ δ ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
+            (fun i : Fin B ↦ x ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+            (fun i : Fin B ↦ y ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+            (fun i : Fin B ↦ δ ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
             (ηB j))
         ηM := rfl
 
@@ -515,14 +451,14 @@ theorem blockedDot_def (M B : ℕ) (x y δ : Fin (M * B) → ℝ)
   | succ B' =>
     rw [blockedDot_def]
     have hzero : (fun j : Fin M ↦ flDot
-        (fun i : Fin (B' + 1) ↦ x ⟨j.1 * (B' + 1) + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-        (fun i : Fin (B' + 1) ↦ y ⟨j.1 * (B' + 1) + i.1, by nlinarith [j.isLt, i.isLt]⟩)
+        (fun i : Fin (B' + 1) ↦ x ⟨j.val * (B' + 1) + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+        (fun i : Fin (B' + 1) ↦ y ⟨j.val * (B' + 1) + i.val, by nlinarith [j.isLt, i.isLt]⟩)
         (fun i : Fin (B' + 1) ↦ (0 : Fin (M * (B' + 1)) → ℝ)
-          ⟨j.1 * (B' + 1) + i.1, by nlinarith [j.isLt, i.isLt]⟩)
+          ⟨j.val * (B' + 1) + i.val, by nlinarith [j.isLt, i.isLt]⟩)
         ((0 : Fin M → Fin (B' + 1) → ℝ) j)) =
         fun j : Fin M ↦ ∑ i : Fin (B' + 1),
-          x ⟨j.1 * (B' + 1) + i.1, by nlinarith [j.isLt, i.isLt]⟩ *
-          y ⟨j.1 * (B' + 1) + i.1, by nlinarith [j.isLt, i.isLt]⟩ := by
+          x ⟨j.val * (B' + 1) + i.val, by nlinarith [j.isLt, i.isLt]⟩ *
+          y ⟨j.val * (B' + 1) + i.val, by nlinarith [j.isLt, i.isLt]⟩ := by
       ext j
       exact flDot_zero_pert _ _
     rw [hzero, flSum_zero_pert]
@@ -538,15 +474,15 @@ theorem abs_dot_sub_blockedDot_le_gamma {M B : ℕ} (hM : 1 ≤ M) (hB : 1 ≤ B
       gamma (B + M - 1) u * ∑ i : Fin (M * B), |x i| * |y i| := by
   rw [blockedDot_def]
   set sExact : Fin M → ℝ := fun j ↦ ∑ i : Fin B,
-    x ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩ *
-    y ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩
+    x ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩ *
+    y ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩
   set sAbs : Fin M → ℝ := fun j ↦ ∑ i : Fin B,
-    |x ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩| *
-    |y ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩|
+    |x ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩| *
+    |y ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩|
   set sHat : Fin M → ℝ := fun j ↦ flDot
-    (fun i : Fin B ↦ x ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-    (fun i : Fin B ↦ y ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
-    (fun i : Fin B ↦ δ ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩)
+    (fun i : Fin B ↦ x ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+    (fun i : Fin B ↦ y ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
+    (fun i : Fin B ↦ δ ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩)
     (ηB j)
   have hsum_exact : ∑ q : Fin (M * B), x q * y q = ∑ j : Fin M, sExact j :=
     sum_blockFin hB (fun q ↦ x q * y q)
@@ -554,7 +490,7 @@ theorem abs_dot_sub_blockedDot_le_gamma {M B : ℕ} (hM : 1 ≤ M) (hB : 1 ≤ B
     sum_blockFin hB (fun q ↦ |x q| * |y q|)
   have hblock : ∀ j : Fin M, |sExact j - sHat j| ≤ ((1 + u) ^ B - 1) * sAbs j := fun j ↦
     abs_dot_sub_flDot_le_mul _ _ _ _ hu
-      (fun i ↦ hδ ⟨j.1 * B + i.1, by nlinarith [j.isLt, i.isLt]⟩) (hηB j)
+      (fun i ↦ hδ ⟨j.val * B + i.val, by nlinarith [j.isLt, i.isLt]⟩) (hηB j)
   have h1 : |∑ j : Fin M, (sExact j - sHat j)| ≤
       ((1 + u) ^ B - 1) * ∑ j : Fin M, sAbs j := by
     calc |∑ j : Fin M, (sExact j - sHat j)|
@@ -571,7 +507,7 @@ theorem abs_dot_sub_blockedDot_le_gamma {M B : ℕ} (hM : 1 ≤ M) (hB : 1 ≤ B
             rw [abs_sub_comm]; exact abs_sub_abs_le_abs_sub _ _
           have hs_le : |sExact j| ≤ sAbs j := by
             calc |sExact j|
-                ≤ ∑ i : Fin B, |x ⟨j.1 * B + i.1, _⟩ * y ⟨j.1 * B + i.1, _⟩| :=
+                ≤ ∑ i : Fin B, |x ⟨j.val * B + i.val, _⟩ * y ⟨j.val * B + i.val, _⟩| :=
                   Finset.abs_sum_le_sum_abs _ _
               _ = sAbs j := by
                   refine Finset.sum_congr rfl fun i _ ↦ abs_mul _ _
@@ -623,23 +559,23 @@ section IEEEHalfSingle
 
 /-- IEEE-754 binary16 (half-precision) significand precision (`p = 11`: 10 explicit + 1
 implicit). -/
-def binary16Precision : ℕ := 11
+@[expose] def binary16Precision : ℕ := 11
 
 /-- IEEE-754 binary16 unit roundoff `u = 2 ^ (-11)`. -/
-noncomputable def binary16UnitRoundoff : ℝ := unitRoundoff binary16Precision
+@[expose] noncomputable def binary16UnitRoundoff : ℝ := unitRoundoff binary16Precision
 
 /-- IEEE-754 binary16 machine epsilon `ε_mach = 2 ^ (-10)`. -/
-noncomputable def binary16MachineEps : ℝ := machineEps binary16Precision
+@[expose] noncomputable def binary16MachineEps : ℝ := machineEps binary16Precision
 
 /-- IEEE-754 binary32 (single-precision) significand precision (`p = 24`: 23 explicit + 1
 implicit). -/
-def binary32Precision : ℕ := 24
+@[expose] def binary32Precision : ℕ := 24
 
 /-- IEEE-754 binary32 unit roundoff `u = 2 ^ (-24)`. -/
-noncomputable def binary32UnitRoundoff : ℝ := unitRoundoff binary32Precision
+@[expose] noncomputable def binary32UnitRoundoff : ℝ := unitRoundoff binary32Precision
 
 /-- IEEE-754 binary32 machine epsilon `ε_mach = 2 ^ (-23)`. -/
-noncomputable def binary32MachineEps : ℝ := machineEps binary32Precision
+@[expose] noncomputable def binary32MachineEps : ℝ := machineEps binary32Precision
 
 /-- Exact rational value `binary16MachineEps = 1 / 1024`. -/
 theorem binary16MachineEps_eq : binary16MachineEps = 1 / 1024 := by

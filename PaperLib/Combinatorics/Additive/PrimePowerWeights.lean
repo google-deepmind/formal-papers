@@ -47,6 +47,11 @@ This module develops prime and prime-power weighted zero-sum theorems for unit-p
 - **Sharpness & non-vacuity witnesses**:
   sharpness counterexamples at `p = 2, 3, 5, 7, 13` and `9`, together with positive prime-power
   witnesses at `3^2`, `7^2`, `13^2`, and `19`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *On a different weighted zero-sum constant*,
+  arXiv:2110.02539 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,10 +418,10 @@ theorem isWeightedZeroSum_unitPowSet_primePow_of_prime_solver
       exact h1 ▸ hunits
     obtain ⟨Tidx, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hU_card
     let eT : Fin m ≃ Tidx := (Tidx.equivFinOfCardEq hTcard).symm
-    let f : Fin m → Fin S.length := fun t ↦ (eT t).1
+    let f : Fin m → Fin S.length := fun t ↦ (eT t).val
     have hf_inj : Function.Injective f := fun t₁ t₂ h ↦ eT.injective (Subtype.ext h)
     have hf_unit : ∀ t : Fin m, IsUnit S[f t] := fun t ↦
-      (Finset.mem_filter.mp (hTsub (eT t).2)).2
+      (Finset.mem_filter.mp (hTsub (eT t).property)).2
     let fImg : Finset (Fin S.length) := Finset.univ.image f
     let w₀ : ZMod (p ^ r) := - ∑ k ∈ fImgᶜ, S[k]
     let y : Fin m → (ZMod p)ˣ := fun t ↦ ZMod.unitsMap hm_p (hf_unit t).unit

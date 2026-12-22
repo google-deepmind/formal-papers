@@ -80,6 +80,12 @@ transposition indices `Fin (m - 1)` and exact Fibonacci enumerations:
   `Equiv.Perm.card_filter_isBandwidthOne_fin_six`,
   `Equiv.Perm.card_filter_isBandwidthOne_pinned_fin_six`,
   `Equiv.Perm.exists_two_pinned_isBandwidthOne_fin_six`.
+
+## References
+
+* Nsibiet E. Udo, Victor A. Owai, Moses O. Francis, *Cross work induced by transformations on
+  the symmetric group and related transformation semigroups*, arXiv:2610.34902 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -652,20 +658,21 @@ subsets of `Fin (m - 1)`. -/
 def isBandwidthOneEquiv (m : ℕ) :
     {σ : Perm (Fin m) // σ.IsBandwidthOne} ≃
       {I : Finset (Fin (m - 1)) // IsNonAdjacentSubset I} where
-  toFun σ := ⟨bandwidthOneSupport σ.1, isNonAdjacentSubset_bandwidthOneSupport σ.2⟩
-  invFun I := ⟨adjTranspositionProd I.1 I.2, isBandwidthOne_adjTranspositionProd I.1 I.2⟩
-  left_inv σ := Subtype.ext (adjTranspositionProd_bandwidthOneSupport σ.2)
-  right_inv I := Subtype.ext (bandwidthOneSupport_adjTranspositionProd I.1 I.2)
+  toFun σ := ⟨bandwidthOneSupport σ.val, isNonAdjacentSubset_bandwidthOneSupport σ.property⟩
+  invFun I := ⟨adjTranspositionProd I.val I.property,
+    isBandwidthOne_adjTranspositionProd I.val I.property⟩
+  left_inv σ := Subtype.ext (adjTranspositionProd_bandwidthOneSupport σ.property)
+  right_inv I := Subtype.ext (bandwidthOneSupport_adjTranspositionProd I.val I.property)
 
 @[simp]
 theorem isBandwidthOneEquiv_apply (σ : {σ : Perm (Fin m) // σ.IsBandwidthOne}) :
-    (isBandwidthOneEquiv m σ).1 = bandwidthOneSupport σ.1 :=
+    (isBandwidthOneEquiv m σ).val = bandwidthOneSupport σ.val :=
   rfl
 
 @[simp]
 theorem isBandwidthOneEquiv_symm_apply
     (I : {I : Finset (Fin (m - 1)) // IsNonAdjacentSubset I}) :
-    ((isBandwidthOneEquiv m).symm I).1 = adjTranspositionProd I.1 I.2 :=
+    ((isBandwidthOneEquiv m).symm I).val = adjTranspositionProd I.val I.property :=
   rfl
 
 end Characterization
@@ -835,53 +842,55 @@ def isBandwidthOnePinnedEquiv {m : ℕ} (hm : 2 ≤ m) :
       {I : Finset (Fin (m - 1)) // IsNonAdjacentSubset I ∧
         ⟨0, by omega⟩ ∈ I ∧ ⟨m - 2, by omega⟩ ∈ I} where
   toFun σ :=
-    ⟨bandwidthOneSupport σ.1, isNonAdjacentSubset_bandwidthOneSupport σ.2.1,
+    ⟨bandwidthOneSupport σ.val, isNonAdjacentSubset_bandwidthOneSupport σ.property.1,
       by
         rw [mem_bandwidthOneSupport]
         have hst : strand (n := m) ⟨0, by omega⟩ = ⟨0, by omega⟩ := Fin.ext (by simp)
         have hst' : strandSucc (n := m) ⟨0, by omega⟩ = ⟨1, by omega⟩ := Fin.ext (by simp)
         rw [hst, hst']
-        exact σ.2.2.1,
+        exact σ.property.2.1,
       by
         rw [mem_bandwidthOneSupport]
         have hst : strand (n := m) ⟨m - 2, by omega⟩ = ⟨m - 2, by omega⟩ := Fin.ext (by simp)
         have hst' : strandSucc (n := m) ⟨m - 2, by omega⟩ = ⟨m - 1, by omega⟩ :=
           Fin.ext (by simp only [val_strandSucc]; omega)
         rw [hst, hst']
-        calc σ.1 ⟨m - 2, by omega⟩ = σ.1 (σ.1 ⟨m - 1, by omega⟩) :=
-              congrArg σ.1 σ.2.2.2.symm
-          _ = ⟨m - 1, by omega⟩ := σ.2.1.involutive _⟩
+        calc σ.val ⟨m - 2, by omega⟩ = σ.val (σ.val ⟨m - 1, by omega⟩) :=
+              congrArg σ.val σ.property.2.2.symm
+          _ = ⟨m - 1, by omega⟩ := σ.property.1.involutive _⟩
   invFun I :=
-    ⟨adjTranspositionProd I.1 I.2.1, isBandwidthOne_adjTranspositionProd I.1 I.2.1,
+    ⟨adjTranspositionProd I.val I.property.1,
+      isBandwidthOne_adjTranspositionProd I.val I.property.1,
       by
         have hst : (⟨0, by omega⟩ : Fin m) = strand ⟨0, by omega⟩ := Fin.ext (by simp)
         have hst' : (⟨1, by omega⟩ : Fin m) = strandSucc ⟨0, by omega⟩ := Fin.ext (by simp)
         rw [hst, hst']
-        exact adjTranspositionProd_apply_strand_of_mem I.2.1 I.2.2.1,
+        exact adjTranspositionProd_apply_strand_of_mem I.property.1 I.property.2.1,
       by
         have hst : (⟨m - 2, by omega⟩ : Fin m) = strand ⟨m - 2, by omega⟩ := Fin.ext (by simp)
         have hst' : (⟨m - 1, by omega⟩ : Fin m) = strandSucc ⟨m - 2, by omega⟩ :=
           Fin.ext (by simp only [val_strandSucc]; omega)
         rw [hst, hst']
-        exact adjTranspositionProd_apply_strandSucc_of_mem I.2.1 I.2.2.2⟩
-  left_inv σ := Subtype.ext (by dsimp only; exact adjTranspositionProd_bandwidthOneSupport σ.2.1)
+        exact adjTranspositionProd_apply_strandSucc_of_mem I.property.1 I.property.2.2⟩
+  left_inv σ :=
+    Subtype.ext (by dsimp only; exact adjTranspositionProd_bandwidthOneSupport σ.property.1)
   right_inv I := Subtype.ext (by
     dsimp only
-    exact bandwidthOneSupport_adjTranspositionProd I.1 I.2.1)
+    exact bandwidthOneSupport_adjTranspositionProd I.val I.property.1)
 
 @[simp]
 theorem isBandwidthOnePinnedEquiv_apply {m : ℕ} (hm : 2 ≤ m)
     (σ : {σ : Perm (Fin m) // σ.IsBandwidthOne ∧
       σ ⟨0, by omega⟩ = ⟨1, by omega⟩ ∧
       σ ⟨m - 1, by omega⟩ = ⟨m - 2, by omega⟩}) :
-    (isBandwidthOnePinnedEquiv hm σ).1 = bandwidthOneSupport σ.1 :=
+    (isBandwidthOnePinnedEquiv hm σ).val = bandwidthOneSupport σ.val :=
   rfl
 
 @[simp]
 theorem isBandwidthOnePinnedEquiv_symm_apply {m : ℕ} (hm : 2 ≤ m)
     (I : {I : Finset (Fin (m - 1)) // IsNonAdjacentSubset I ∧
       ⟨0, by omega⟩ ∈ I ∧ ⟨m - 2, by omega⟩ ∈ I}) :
-    ((isBandwidthOnePinnedEquiv hm).symm I).1 = adjTranspositionProd I.1 I.2.1 :=
+    ((isBandwidthOnePinnedEquiv hm).symm I).val = adjTranspositionProd I.val I.property.1 :=
   rfl
 
 /-- For $m \ge 4$, non-adjacent subsets of `Fin (m - 1)` containing both $0$ and $m - 2$ biject
@@ -895,16 +904,16 @@ def pinnedNonAdjacentEquiv {m : ℕ} (hm : 4 ≤ m) :
       have hv : a.val + 2 = b.val + 2 := congrArg Fin.val h
       omega)⟩
   { toFun := fun I ↦
-      ⟨Finset.univ.filter fun j : Fin (m - 5) ↦ emb j ∈ I.1, by
+      ⟨Finset.univ.filter fun j : Fin (m - 5) ↦ emb j ∈ I.val, by
         intro a b ha hb hab
         rw [Finset.mem_filter] at ha hb
         have hne : emb a ≠ emb b := fun h ↦ hab (emb.injective h)
-        have h := I.2.1 ha.2 hb.2 hne
+        have h := I.property.1 ha.2 hb.2 hne
         have hval : ∀ j : Fin (m - 5), (emb j : ℕ) = j.val + 2 := fun _ ↦ rfl
         rw [hval, hval] at h
         omega⟩
     invFun := fun J ↦
-      ⟨insert ⟨0, by omega⟩ (insert ⟨m - 2, by omega⟩ (J.1.map emb)), by
+      ⟨insert ⟨0, by omega⟩ (insert ⟨m - 2, by omega⟩ (J.val.map emb)), by
         have hval : ∀ j : Fin (m - 5), (emb j : ℕ) = j.val + 2 := fun _ ↦ rfl
         intro a b ha hb hab
         rw [Finset.mem_insert, Finset.mem_insert, Finset.mem_map] at ha hb
@@ -919,7 +928,7 @@ def pinnedNonAdjacentEquiv {m : ℕ} (hm : 4 ≤ m) :
         · rw [hval]; dsimp only; omega
         · rw [hval]; dsimp only; omega
         · have hne : a' ≠ b' := fun h ↦ hab (congrArg emb h)
-          have h := J.2 ha' hb' hne
+          have h := J.property ha' hb' hne
           rw [hval, hval]
           omega,
         Finset.mem_insert_self _ _,
@@ -931,8 +940,8 @@ def pinnedNonAdjacentEquiv {m : ℕ} (hm : 4 ≤ m) :
       simp only [Finset.mem_insert, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · rintro (rfl | rfl | ⟨j, hj, rfl⟩)
-        · exact I.2.2.1
-        · exact I.2.2.2
+        · exact I.property.2.1
+        · exact I.property.2.2
         · exact hj
       · intro hx
         by_cases hx0 : x = ⟨0, by omega⟩
@@ -940,8 +949,8 @@ def pinnedNonAdjacentEquiv {m : ℕ} (hm : 4 ≤ m) :
         · by_cases hxm : x = ⟨m - 2, by omega⟩
           · exact .inr (.inl hxm)
           · right; right
-            have h1 := I.2.1 hx I.2.2.1 hx0
-            have h2 := I.2.1 hx I.2.2.2 hxm
+            have h1 := I.property.1 hx I.property.2.1 hx0
+            have h2 := I.property.1 hx I.property.2.2 hxm
             dsimp only at h1 h2
             have hlt : (x : ℕ) - 2 < m - 5 := by omega
             have heq : emb ⟨(x : ℕ) - 2, hlt⟩ = x :=
@@ -971,16 +980,16 @@ def pinnedNonAdjacentEquiv {m : ℕ} (hm : 4 ≤ m) :
 theorem mem_pinnedNonAdjacentEquiv_apply {m : ℕ} (hm : 4 ≤ m)
     (I : {I : Finset (Fin (m - 1)) // IsNonAdjacentSubset I ∧
       ⟨0, by omega⟩ ∈ I ∧ ⟨m - 2, by omega⟩ ∈ I}) (j : Fin (m - 5)) :
-    j ∈ (pinnedNonAdjacentEquiv hm I).1 ↔ ⟨j.val + 2, by omega⟩ ∈ I.1 := by
+    j ∈ (pinnedNonAdjacentEquiv hm I).val ↔ ⟨j.val + 2, by omega⟩ ∈ I.val := by
   simp only [pinnedNonAdjacentEquiv, Equiv.coe_fn_mk, Finset.mem_filter, Finset.mem_univ, true_and]
   rfl
 
 @[simp]
 theorem mem_pinnedNonAdjacentEquiv_symm_apply {m : ℕ} (hm : 4 ≤ m)
     (J : {J : Finset (Fin (m - 5)) // IsNonAdjacentSubset J}) (x : Fin (m - 1)) :
-    x ∈ ((pinnedNonAdjacentEquiv hm).symm J).1 ↔
+    x ∈ ((pinnedNonAdjacentEquiv hm).symm J).val ↔
       x = ⟨0, by omega⟩ ∨ x = ⟨m - 2, by omega⟩ ∨
-        ∃ j ∈ J.1, (⟨j.val + 2, by omega⟩ : Fin (m - 1)) = x := by
+        ∃ j ∈ J.val, (⟨j.val + 2, by omega⟩ : Fin (m - 1)) = x := by
   simp only [pinnedNonAdjacentEquiv, Equiv.coe_fn_symm_mk, Finset.mem_insert, Finset.mem_map]
   rfl
 

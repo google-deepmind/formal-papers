@@ -37,6 +37,8 @@ linear isometric equivalence `CompletedDeltaPTensor 𝕜 p μ (Lp 𝕜 p ν) ≃
 ## References
 
 * A. Defant and K. Floret, *Tensor Norms and Operator Ideals*, North-Holland, 1993, §7.2.
+* Mohit, Ranjana Jain, *Birkhoff-James orthogonality in certain tensor products of Banach
+  spaces*, arXiv:2210.13789 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,8 +69,14 @@ theorem eLpNorm_smul_const {f : α → 𝕜} (hf : AEStronglyMeasurable f μ) (x
 /-- If `f : α → 𝕜` belongs to `ℒᵖ(μ)`, then `s ↦ f s • x` belongs to `ℒᵖ(μ; X)`. -/
 theorem MemLp.smul_const {f : α → 𝕜} (hf : MemLp f p μ) (x : X) :
     MemLp (fun s ↦ f s • x) p μ := by
-  rw [memLp_iff, eLpNorm_smul_const hf.aestronglyMeasurable]
-  exact ENNReal.mul_lt_top hf eNorm_lt_top
+  by_cases hp : p = 0
+  · subst hp
+    rw [memLp_zero_iff] at hf ⊢
+    refine ⟨hf.1.smul_const x, lt_of_le_of_lt (measure_mono fun s hs ↦ ?_) hf.2⟩
+    simp only [Function.mem_support, eNorm_smul, ne_eq, mul_eq_zero, not_or] at hs ⊢
+    exact hs.1
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp, eLpNorm_smul_const hf.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top ((memLp_iff_eLpNorm_of_ne_zero hp).mp hf) eNorm_lt_top
 
 end SmulConst
 
@@ -390,7 +398,8 @@ theorem eLpNorm_prod_mul (hp_top : p ≠ ∞) (f : Lp 𝕜 p μ) (g : Lp 𝕜 p 
 /-- Membership in `ℒᵖ(μ × ν)` of `(s, t) ↦ f s * g t` for `1 ≤ p < ∞`. -/
 theorem memLp_prod_mul (hp_top : p ≠ ∞) (f : Lp 𝕜 p μ) (g : Lp 𝕜 p ν) :
     MemLp (fun q : α × β ↦ f q.1 * g q.2) p (μ.prod ν) := by
-  rw [memLp_iff, eLpNorm_prod_mul hp_top f g]
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero hp₀, eLpNorm_prod_mul hp_top f g]
   exact ENNReal.mul_lt_top (_root_.MeasureTheory.Lp.eLpNorm_lt_top f)
     (_root_.MeasureTheory.Lp.eLpNorm_lt_top g)
 

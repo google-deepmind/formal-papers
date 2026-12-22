@@ -32,6 +32,12 @@ arbitrary commutative rings without characteristic assumptions:
   `MalcevRing.leibniz_lie_iff_malcevJacobian_eq_zero`, `MalcevRing.toLieRingOfJacobianEqZero`,
   `MalcevAlgebra.toLieAlgebraOfJacobianEqZero`
 - `MalcevHom`, `MalcevEquiv`, `MalcevBracketRing`, `MalcevHom.toNonUnitalAlgHom`
+
+## References
+
+* Fattoum Harrathi, Sami Mabrouk, Othmen Ncib, Sergei Silvestrov, *Kupershmidt operators on
+  Hom-Malcev algebras and their deformation*, arXiv:2205.03762 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

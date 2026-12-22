@@ -46,6 +46,11 @@ functions on real inner product spaces, extending `AsymptoticCone`:
 - `VariationalAnalysis.nonempty_innerDirInfLimitingSubdiff_union_innerDirInfHorizonSubdiff`,
   `VariationalAnalysis.innerDirInfLimitingSubdiff_add_subset`,
   `VariationalAnalysis.innerDirInfHorizonSubdiff_add_subset`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

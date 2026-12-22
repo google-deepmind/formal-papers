@@ -127,13 +127,13 @@ theorem antitoneOn_sublinearInfty_sol {Ω : Set E} (hΩ_open : IsOpen Ω) (hΩ_b
 /-- Pointwise infimum $\hat{v}(x) = \inf_{\ell \in (0, 1)} v_\ell(x)$ on $\overline{\Omega}$
 (extended by $0$ outside $\overline{\Omega}$). -/
 def maximalInftyEigenfunction (Ω : Set E) (v : ℝ → E → ℝ) (x : E) : ℝ :=
-  Set.indicator (closure Ω) (fun y ↦ ⨅ ell : Ioo (0 : ℝ) 1, v ell.1 y) x
+  Set.indicator (closure Ω) (fun y ↦ ⨅ ell : Ioo (0 : ℝ) 1, v ell.val y) x
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Definitional unfolding of `maximalInftyEigenfunction`. -/
 theorem maximalInftyEigenfunction_def (Ω : Set E) (v : ℝ → E → ℝ) (x : E) :
     maximalInftyEigenfunction Ω v x =
-      Set.indicator (closure Ω) (fun y ↦ ⨅ ell : Ioo (0 : ℝ) 1, v ell.1 y) x := by
+      Set.indicator (closure Ω) (fun y ↦ ⨅ ell : Ioo (0 : ℝ) 1, v ell.val y) x := by
   rw [maximalInftyEigenfunction]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
@@ -141,7 +141,7 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 @[simp, grind =]
 theorem maximalInftyEigenfunction_of_mem_closure {Ω : Set E} {v : ℝ → E → ℝ} {x : E}
     (hx : x ∈ closure Ω) :
-    maximalInftyEigenfunction Ω v x = ⨅ ell : Ioo (0 : ℝ) 1, v ell.1 x := by
+    maximalInftyEigenfunction Ω v x = ⨅ ell : Ioo (0 : ℝ) 1, v ell.val x := by
   rw [maximalInftyEigenfunction_def, Set.indicator_of_mem hx]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
@@ -208,15 +208,15 @@ theorem tendstoUniformlyOn_maximalInftyEigenfunction {Ω : Set E} (hΩ_open : Is
   have hpt : ∀ x ∈ closure Ω,
       Tendsto (fun ell ↦ v ell x) (𝓝[<] (1 : ℝ)) (𝓝 (maximalInftyEigenfunction Ω v x)) := by
     intro x hx; rw [maximalInftyEigenfunction_of_mem_closure hx, Metric.tendsto_nhds]; intro ε hε
-    have hbdd : BddBelow (range fun ell : Ioo (0 : ℝ) 1 ↦ v ell.1 x) :=
-      ⟨0, by rintro _ ⟨ell, rfl⟩; exact hv_cl0 ell.1 ell.2 x hx⟩
-    have hne : (range fun ell : Ioo (0 : ℝ) 1 ↦ v ell.1 x).Nonempty :=
+    have hbdd : BddBelow (range fun ell : Ioo (0 : ℝ) 1 ↦ v ell.val x) :=
+      ⟨0, by rintro _ ⟨ell, rfl⟩; exact hv_cl0 ell.val ell.property x hx⟩
+    have hne : (range fun ell : Ioo (0 : ℝ) 1 ↦ v ell.val x).Nonempty :=
       ⟨v (1 / 2) x, ⟨⟨1 / 2, by norm_num, by norm_num⟩, rfl⟩⟩
     obtain ⟨_, ⟨⟨e₀, he₀⟩, rfl⟩, he₀_lt⟩ := exists_lt_of_csInf_lt hne
-      (lt_add_of_pos_right (⨅ ell : Ioo (0 : ℝ) 1, v ell.1 x) hε)
+      (lt_add_of_pos_right (⨅ ell : Ioo (0 : ℝ) 1, v ell.val x) hε)
     filter_upwards [Ioo_mem_nhdsLT he₀.2] with e ⟨he_gt, he_lt⟩
     have he_mem : e ∈ Ioo (0 : ℝ) 1 := ⟨he₀.1.trans he_gt, he_lt⟩
-    have hge : (⨅ ell : Ioo (0 : ℝ) 1, v ell.1 x) ≤ v e x := ciInf_le hbdd ⟨e, he_mem⟩
+    have hge : (⨅ ell : Ioo (0 : ℝ) 1, v ell.val x) ≤ v e x := ciInf_le hbdd ⟨e, he_mem⟩
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hge)]
     linarith [hanti he₀ he_mem he_gt.le x hx]
   rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
@@ -383,9 +383,11 @@ theorem le_maximalInftyEigenfunction {Ω : Set E} (hΩ_open : IsOpen Ω) (hΩ_bd
     ∀ x ∈ closure Ω, u x ≤ maximalInftyEigenfunction Ω v x := fun x hx ↦ by
   rw [maximalInftyEigenfunction_of_mem_closure hx]
   have : Nonempty (Ioo (0 : ℝ) 1) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
-  exact le_ciInf fun ell ↦ le_of_isInftyEigenSubsolOn hΩ_open hΩ_bdd hlam ell.2.1 ell.2.2 hu_cont
-    (hv_cont ell.1 ell.2) hu_le1 hu_bdry hu_sub (hv_pos ell.1 ell.2) (hv_bdry ell.1 ell.2)
-    (hv_sup ell.1 ell.2) x hx
+  exact le_ciInf fun ell ↦ le_of_isInftyEigenSubsolOn hΩ_open hΩ_bdd hlam ell.property.1
+      ell.property.2 hu_cont
+    (hv_cont ell.val ell.property) hu_le1 hu_bdry hu_sub (hv_pos ell.val ell.property)
+        (hv_bdry ell.val ell.property)
+    (hv_sup ell.val ell.property) x hx
 
 /-- Uniqueness of any maximal normalized $\infty$-eigenfunction on $\overline{\Omega}$. -/
 theorem maximalInftyEigenfunction_unique {Ω : Set E} {lam : ℝ} {v₁ v₂ : E → ℝ}

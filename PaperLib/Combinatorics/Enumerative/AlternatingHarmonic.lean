@@ -35,6 +35,11 @@ coefficient extraction in $(1 - X)^m (1 + X)^m = (1 - X^2)^m$, and creative tele
 * `Combinatorics.sum_alternating_choose_mul_choose`.
 * `Combinatorics.sum_alternating_choose_sq_odd`.
 * `Combinatorics.sum_alternating_harmonic_choose_sq`.
+
+## References
+
+* Xianyi Zeng, *On the Stability Barrier of Hermite Type Discretizations of Advection
+  Equations*, arXiv:2505.05792 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

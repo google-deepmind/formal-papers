@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 public import TauCeti.Analysis.InnerProductSpace.Parseval
 public import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -64,6 +65,11 @@ Neumann mode is omitted.
 * `Real.orthogonal_span_diniBesselModeLp_zero_succ_ne_bot`,
   `Real.orthogonal_span_diniBesselEnvelopeLp_zero_succ_ne_bot`: `ν = 0` missing-zero-mode
   sharpness witnesses.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,7 +409,7 @@ theorem tsum_norm_sq_integral_fourierBesselEnvelope_mul {𝕜 : Type*} [RCLike �
         ‖∫ r in Ioo (0 : ℝ) 1, (algebraMap ℝ 𝕜) (fourierBesselEnvelope ν k r) * g r‖ ^ 2 =
       ‖g‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, fourierBesselHilbertBasis_repr_apply] using
-    (fourierBesselHilbertBasis 𝕜 hν).tsum_norm_sq_inner g
+    (fourierBesselHilbertBasis 𝕜 hν).tsum_norm_inner_sq g
 
 /-- **Parseval's identity for `Real.fourierBesselWeightedHilbertBasis`** on
 `L²((0, 1), r dr; 𝕜)`. -/
@@ -413,7 +419,7 @@ theorem tsum_norm_sq_integral_fourierBesselMode_mul_radialMeasure {𝕜 : Type*}
         ‖∫ r : ℝ, (algebraMap ℝ 𝕜) (fourierBesselMode ν k r) * f r ∂radialMeasure‖ ^ 2 =
       ‖f‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, fourierBesselWeightedHilbertBasis_repr_apply] using
-    (fourierBesselWeightedHilbertBasis 𝕜 hν).tsum_norm_sq_inner f
+    (fourierBesselWeightedHilbertBasis 𝕜 hν).tsum_norm_inner_sq f
 
 /-- Square-summability of the weighted Fourier–Bessel integral coefficients. -/
 theorem summable_norm_sq_integral_fourierBesselMode_mul_radialMeasure {𝕜 : Type*} [RCLike 𝕜]
@@ -421,7 +427,7 @@ theorem summable_norm_sq_integral_fourierBesselMode_mul_radialMeasure {𝕜 : Ty
     Summable fun k : ℕ ↦
       ‖∫ r : ℝ, (algebraMap ℝ 𝕜) (fourierBesselMode ν k r) * f r ∂radialMeasure‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, fourierBesselWeightedHilbertBasis_repr_apply] using
-    (fourierBesselWeightedHilbertBasis 𝕜 hν).summable_norm_sq_inner f
+    (fourierBesselWeightedHilbertBasis 𝕜 hν).summable_norm_inner_sq f
 
 /-- **Unweighted `L²((0, 1), dr; 𝕜)` Fourier–Bessel modal expansion**. -/
 theorem hasSum_fourierBessel_expansion {𝕜 : Type*} [RCLike 𝕜] {ν : ℝ} (hν : 0 ≤ ν)
@@ -630,7 +636,7 @@ theorem tsum_norm_sq_integral_diniBesselEnvelope_mul {𝕜 : Type*} [RCLike 𝕜
         ‖∫ r in Ioo (0 : ℝ) 1, (algebraMap ℝ 𝕜) (diniBesselEnvelope ν k r) * g r‖ ^ 2 =
       ‖g‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, diniBesselHilbertBasis_repr_apply] using
-    (diniBesselHilbertBasis 𝕜 hν).tsum_norm_sq_inner g
+    (diniBesselHilbertBasis 𝕜 hν).tsum_norm_inner_sq g
 
 /-- **Parseval's identity for `Real.diniBesselWeightedHilbertBasis`** on `L²((0, 1), r dr; 𝕜)`. -/
 theorem tsum_norm_sq_integral_diniBesselMode_mul_radialMeasure {𝕜 : Type*} [RCLike 𝕜] {ν : ℝ}
@@ -639,7 +645,7 @@ theorem tsum_norm_sq_integral_diniBesselMode_mul_radialMeasure {𝕜 : Type*} [R
         ‖∫ r : ℝ, (algebraMap ℝ 𝕜) (diniBesselMode ν k r) * f r ∂radialMeasure‖ ^ 2 =
       ‖f‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, diniBesselWeightedHilbertBasis_repr_apply] using
-    (diniBesselWeightedHilbertBasis 𝕜 hν).tsum_norm_sq_inner f
+    (diniBesselWeightedHilbertBasis 𝕜 hν).tsum_norm_inner_sq f
 
 /-- Square-summability of the weighted Dini–Bessel integral coefficients. -/
 theorem summable_norm_sq_integral_diniBesselMode_mul_radialMeasure {𝕜 : Type*} [RCLike 𝕜]
@@ -647,7 +653,7 @@ theorem summable_norm_sq_integral_diniBesselMode_mul_radialMeasure {𝕜 : Type*
     Summable fun k : ℕ ↦
       ‖∫ r : ℝ, (algebraMap ℝ 𝕜) (diniBesselMode ν k r) * f r ∂radialMeasure‖ ^ 2 := by
   simpa only [← HilbertBasis.repr_apply_apply, diniBesselWeightedHilbertBasis_repr_apply] using
-    (diniBesselWeightedHilbertBasis 𝕜 hν).summable_norm_sq_inner f
+    (diniBesselWeightedHilbertBasis 𝕜 hν).summable_norm_inner_sq f
 
 /-- **Unweighted `L²((0, 1), dr; 𝕜)` Dini–Bessel modal expansion**. -/
 theorem hasSum_diniBessel_expansion {𝕜 : Type*} [RCLike 𝕜] {ν : ℝ} (hν : 0 ≤ ν)
@@ -760,7 +766,7 @@ theorem hasSum_fourierBessel_rpow {ν : ℝ} (hν : 0 ≤ ν) :
 `∑_{k = 0}^∞ 1 / j_{ν, k + 1}^2 = 1 / (4 (ν + 1))`. -/
 theorem hasSum_inv_sq_besselJOrderZero {ν : ℝ} (hν : 0 ≤ ν) :
     HasSum (fun k : ℕ ↦ 1 / (besselJOrderZero ν (k + 1)) ^ 2) (1 / (4 * (ν + 1))) := by
-  have hp := (fourierBesselWeightedHilbertBasis ℝ hν).hasSum_norm_sq_inner (radialRpowLp hν)
+  have hp := (fourierBesselWeightedHilbertBasis ℝ hν).hasSum_norm_inner_sq (radialRpowLp hν)
   rw [norm_sq_radialRpowLp hν] at hp
   have hterm : (fun k : ℕ ↦
       ‖inner ℝ (fourierBesselWeightedHilbertBasis ℝ hν k) (radialRpowLp hν)‖ ^ 2) =
@@ -823,7 +829,7 @@ theorem hasSum_inv_sq_mul_sub_sq_besselJDerivPosZero {ν : ℝ} (hν : 0 < ν) :
     HasSum (fun k : ℕ ↦
       1 / ((besselJDerivPosZero ν k) ^ 2 * ((besselJDerivPosZero ν k) ^ 2 - ν ^ 2)))
       (1 / (4 * ν ^ 2 * (ν + 1))) := by
-  have hp := (diniBesselWeightedHilbertBasis ℝ hν.le).hasSum_norm_sq_inner (radialRpowLp hν.le)
+  have hp := (diniBesselWeightedHilbertBasis ℝ hν.le).hasSum_norm_inner_sq (radialRpowLp hν.le)
   rw [norm_sq_radialRpowLp hν.le] at hp
   have hterm : (fun k : ℕ ↦
       ‖inner ℝ (diniBesselWeightedHilbertBasis ℝ hν.le k) (radialRpowLp hν.le)‖ ^ 2) =
@@ -869,8 +875,10 @@ theorem fourierBesselNormSq_one_half (k : ℕ) :
   let f : ℝ → ℝ := fun x ↦ √(2 / (π * x))
   have hf_diff : DifferentiableAt ℝ f a := by
     dsimp only [f]
-    exact (((differentiableAt_const 2).div (differentiableAt_id.const_mul π)
-      (mul_pos pi_pos ha_pos).ne').sqrt (div_pos zero_lt_two (mul_pos pi_pos ha_pos)).ne')
+    exact DifferentiableAt.sqrt
+      ((differentiableAt_const 2).fun_div (differentiableAt_id.const_mul π)
+        (mul_pos pi_pos ha_pos).ne')
+      (div_pos zero_lt_two (mul_pos pi_pos ha_pos)).ne'
   have hev : besselJ (1 / 2) =ᶠ[𝓝 a] fun x ↦ f x * sin x := by
     filter_upwards [eventually_gt_nhds ha_pos] with x hx using besselJ_one_half hx
   have hd : HasDerivAt (besselJ (1 / 2)) (deriv f a * sin a + f a * cos a) a :=

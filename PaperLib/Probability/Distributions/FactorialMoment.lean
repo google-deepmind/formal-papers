@@ -66,6 +66,11 @@ half-line Laplace/exponential integral representations, and the one-variable Fac
 * `Polynomial.factorialMomentFunctional_X_sub_one_real`,
   `Polynomial.factorialMomentFunctional_X_sub_one_sq_real`,
   `Polynomial.integral_expMeasure_one_X_sq_add_one`: sharpness and non-vacuity witnesses.
+
+## References
+
+* Michael Wilson, *A face-isolation proof of the two-variable Gaussian Moments Conjecture*,
+  arXiv:2607.23887 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

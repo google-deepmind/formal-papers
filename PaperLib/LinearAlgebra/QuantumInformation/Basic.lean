@@ -75,6 +75,11 @@ expectation values, shifted deviation operators, and observable variance and sta
   `QuantumInformation.IsNormalizedState.stdDev_ofReal_smul_id`: positivity, square-root bridge,
   sharp-state eigenvector characterizations, identity vanishing, uncentered second-moment identity,
   shift invariance, and scaling laws of quantum observable variance and standard deviation.
+
+## References
+
+* A. D. Parks, J. E. Gray, *Variance Control in Weak Value Measurement Pointers*,
+  arXiv:1104.3639 (2011) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

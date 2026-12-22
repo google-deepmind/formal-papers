@@ -29,6 +29,11 @@ extension.
   bounds used across renormalized theory.
 * `MeasureTheory.IsRenormalizedFracPLaplaceSol.integral_eq_mul_of_memWspZero`: test-function
   extension to bounded `S(u) φ ∈ W_0^{s,p}(Ω)` on bounded smooth domains.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

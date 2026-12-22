@@ -55,6 +55,11 @@ cast bridges, and the Kotsireas–Winterhof conjecture on even-length quaternary
   `isBinarySeq_comp_intCast`, `isComplementaryPair_comp_intCast`, `isAmicableSet_comp_intCast`.
 - `KotsireasWinterhofConjecture`, `exists_isLegendrePair_two`,
   `not_exists_isLegendrePair_isBinarySeq_two`.
+
+## References
+
+* Jonathan Jedwab, Thomas Pender, *Two constructions of quaternary Legendre pairs of even
+  length*, arXiv:2408.08472 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

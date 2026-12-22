@@ -29,6 +29,11 @@ differentiation at $x = -1$ on top of `TauCeti.qPochhammer`, `TauCeti.qPochhamme
 * Non-vacuity & sharpness witnesses: `QCalculus.hasSum_andrewsSubbaraoVidyasagar_witness`,
   `QCalculus.hasSum_chanMao_oddNeg_witness`,
   `QCalculus.not_summable_andrewsSubbaraoVidyasagar_at_one`.
+
+## References
+
+* H Kaur, M Rana, *Partitions with unique largest part and their generating functions*,
+  arXiv:2506.11447 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +50,7 @@ theorem qPochhammer_two_mul_add_one {R : Type*} [CommRing R] (a q : R) (n : ℕ)
     TauCeti.qPochhammer a q (2 * n + 1) =
       (1 - a) * TauCeti.qPochhammer (a * q) (q ^ 2) n *
         TauCeti.qPochhammer (a * q ^ 2) (q ^ 2) n := by
-  rw [TauCeti.qPochhammer_succ_left, qPochhammer_two_mul, mul_assoc a q q, ← sq, mul_assoc]
+  rw [TauCeti.qPochhammer_succ', qPochhammer_two_mul, mul_assoc a q q, ← sq, mul_assoc]
 
 private lemma norm_sq_lt_one {𝕜 : Type*} [NormedField 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) : ‖q ^ 2‖ < 1 := by
   rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg q) hq two_ne_zero
@@ -722,7 +727,7 @@ theorem hasDerivAt_qPochhammer_mul_div_neg_one (q : ℂ) (n : ℕ) :
   rw [show (fun x : ℂ ↦ TauCeti.qPochhammer x q (n + 1) * TauCeti.qPochhammer (q / x) q (n + 1)) =
       fun x : ℂ ↦ ((1 - x) * (1 - q / x * q ^ n)) *
         (TauCeti.qPochhammer (x * q) q n * TauCeti.qPochhammer (q / x) q n) from funext fun x ↦ by
-    rw [TauCeti.qPochhammer_succ_left x q n, TauCeti.qPochhammer_succ (q / x) q n]; ring]
+    rw [TauCeti.qPochhammer_succ' x q n, TauCeti.qPochhammer_succ (q / x) q n]; ring]
   have h1 : HasDerivAt (fun x : ℂ ↦ 1 - x) (-1) (-1) := by
     simpa using (hasDerivAt_id (-1 : ℂ)).const_sub 1
   have h2 : HasDerivAt (fun x : ℂ ↦ 1 - q / x * q ^ n) (q ^ (n + 1)) (-1) := by

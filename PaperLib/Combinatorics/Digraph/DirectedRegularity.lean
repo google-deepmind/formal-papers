@@ -541,7 +541,7 @@ private lemma ordered_equipartition {t₀ : ℕ} (ht₀ : 0 < t₀) (hle : t₀ 
     rw [hf, Nat.card_Ico, equipartEndpoint_step]; omega
   have ht_div : 0 < n / t₀ := Nat.div_pos hle ht₀
   have hne : ∀ i : Fin t₀, v1 i ≠ ∅ := fun i ↦ by
-    rw [← Finset.nonempty_iff_ne_empty, ← Finset.card_pos, hcard_v1]; split_ifs <;> omega
+    rw [Finset.ne_empty_iff_nonempty, ← Finset.card_pos, hcard_v1]; split_ifs <;> omega
   have hdisj : ∀ i j : Fin t₀, i ≠ j → Disjoint (v1 i) (v1 j) := fun i j hij ↦ by
     rw [disjoint_left]; intro v hvi hvj
     rcases (mem_filter.mp hvi).2 with ⟨h1, h2⟩; rcases (mem_filter.mp hvj).2 with ⟨h3, h4⟩
@@ -1245,11 +1245,11 @@ theorem exists_regular_reduced_robustOutExpander.{u}
   have hkT : k ≤ T_max := (card_le_card sdiff_subset).trans ht_ub
   let e : Fin k ≃ P_good :=
     (finCongr (Fintype.card_coe P_good).symm).trans (Fintype.equivFin P_good).symm
-  have hU_ex : ∀ i : Fin k, ∃ S ⊆ (e i).1, #S = m := fun i ↦
-    exists_subset_card_eq (hPcard (e i).1 (sdiff_subset (e i).2)).1
+  have hU_ex : ∀ i : Fin k, ∃ S ⊆ (e i).val, #S = m := fun i ↦
+    exists_subset_card_eq (hPcard (e i).val (sdiff_subset (e i).property)).1
   choose U hUsub hUcard using hU_ex
   have hUdisj : ∀ i j : Fin k, i ≠ j → Disjoint (U i) (U j) := fun i j hij ↦
-    (P.disjoint (sdiff_subset (e i).2) (sdiff_subset (e j).2)
+    (P.disjoint (sdiff_subset (e i).property) (sdiff_subset (e j).property)
       (Subtype.coe_ne_coe.mpr (e.injective.ne hij))).mono (hUsub i) (hUsub j)
   have hkm_ub : (k : ℝ) * (m : ℝ) ≤ (n : ℝ) :=
     (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (card_le_card sdiff_subset))
@@ -1284,12 +1284,13 @@ theorem exists_regular_reduced_robustOutExpander.{u}
       ((n : ℝ) - (t : ℝ) * (m : ℝ)) + (#B_bad : ℝ) * (m : ℝ) by rw [← htk]; ring]
   let d₀ : ℝ := d + ε₀
   let R : Digraph (Fin k) :=
-    { Adj := fun i j ↦ i ≠ j ∧ D.IsDirUniform ε₀ (e i).1 (e j).1 ∧
-        d₀ ≤ D.dirPairDensity (e i).1 (e j).1 }
+    { Adj := fun i j ↦ i ≠ j ∧ D.IsDirUniform ε₀ (e i).val (e j).val ∧
+        d₀ ≤ D.dirPairDensity (e i).val (e j).val }
   have hR_pairs : ∀ i j : Fin k, R.Adj i j →
       D.IsDirUniform ε (U i) (U j) ∧ d ≤ D.dirPairDensity (U i) (U j) := fun i j hij ↦ by
-    have hhalf : ∀ a : Fin k, (1 / 2 : ℝ) * (#((e a).1) : ℝ) ≤ (#(U a) : ℝ) := fun a ↦ by
-      have : (#((e a).1) : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast (hPcard _ (sdiff_subset (e a).2)).2
+    have hhalf : ∀ a : Fin k, (1 / 2 : ℝ) * (#((e a).val) : ℝ) ≤ (#(U a) : ℝ) := fun a ↦ by
+      have : (#((e a).val) : ℝ) ≤ (m : ℝ) + 1 := by
+          exact_mod_cast (hPcard _ (sdiff_subset (e a).property)).2
       have : (4 : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hm4
       rw [hUcard a]; linarith
     have hslice := hij.2.1.slice_two_mul hij.2.2 hε₀0 le_rfl (by dsimp [ε₀]; linarith)
@@ -1306,42 +1307,44 @@ theorem exists_regular_reduced_robustOutExpander.{u}
       have := hd_ub.trans (min_le_left _ _); dsimp [d₀, ε₀]; linarith [Real.sqrt_nonneg ε]
     have hsq_ub : 3 * Real.sqrt ε₀ ≤ η / 16 := by linarith
     let nbrOut : Finset P_good := univ.filter fun B ↦
-      (e i).1 ≠ B.1 ∧ D.IsDirUniform ε₀ (e i).1 B.1 ∧ d₀ ≤ D.dirPairDensity (e i).1 B.1
+      (e i).val ≠ B.val ∧ D.IsDirUniform ε₀ (e i).val B.val ∧ d₀ ≤ D.dirPairDensity (e i).val B.val
     let nbrIn : Finset P_good := univ.filter fun A ↦
-      A.1 ≠ (e i).1 ∧ D.IsDirUniform ε₀ A.1 (e i).1 ∧ d₀ ≤ D.dirPairDensity A.1 (e i).1
+      A.val ≠ (e i).val ∧ D.IsDirUniform ε₀ A.val (e i).val ∧ d₀ ≤ D.dirPairDensity A.val (e i).val
     have hout_eq : R.outDegree i = #nbrOut := by
       rw [outDegree_eq_card_filter]
       exact card_bij_reduced_nbr e (fun j ↦ R.Adj i j) _ fun j ↦
         ⟨fun ⟨hne, h⟩ ↦ ⟨Subtype.coe_ne_coe.mpr (e.injective.ne hne), h⟩,
-         fun ⟨hne, h⟩ ↦ ⟨fun heq ↦ hne (congrArg (fun x ↦ x.1) (congrArg e heq)), h⟩⟩
+         fun ⟨hne, h⟩ ↦ ⟨fun heq ↦ hne (congrArg (fun x ↦ x.val) (congrArg e heq)), h⟩⟩
     have hin_eq : R.inDegree i = #nbrIn := by
       rw [inDegree_eq_card_filter]
       exact card_bij_reduced_nbr e (fun j ↦ R.Adj j i) _ fun j ↦
         ⟨fun ⟨hne, h⟩ ↦ ⟨Subtype.coe_ne_coe.mpr (e.injective.ne hne), h⟩,
-         fun ⟨hne, h⟩ ↦ ⟨fun heq ↦ hne (congrArg (fun x ↦ x.1) (congrArg e heq)), h⟩⟩
+         fun ⟨hne, h⟩ ↦ ⟨fun heq ↦ hne (congrArg (fun x ↦ x.val) (congrArg e heq)), h⟩⟩
     refine ⟨?_, ?_⟩
     · rw [hout_eq, show (k : ℝ) = (#P_good : ℝ) from rfl]
       refine reduced_deg_ge P hm4 hd₀0 hd₀_ub hsq_ub hPcard htm_ub B_bad P_good rfl hB_bad_le
-        (e i).1 (e i).2 (fun W ↦ D.arcCountBetween (e i).1 W) (v_out (e i).1) nbrOut D.outDegree
-        (hbad_pt (e i).1 (e i).2).1 ?_ (fun v ↦ (hdeg_pt v).1)
-        (fun W _ ↦ arcCountBetween_le_mul D (e i).1 W) fun W hW hnn hnb ↦ ?_
+        (e i).val (e i).property (fun W ↦ D.arcCountBetween (e i).val W) (v_out
+            (e i).val) nbrOut D.outDegree
+        (hbad_pt (e i).val (e i).property).1 ?_ (fun v ↦ (hdeg_pt v).1)
+        (fun W _ ↦ arcCountBetween_le_mul D (e i).val W) fun W hW hnn hnb ↦ ?_
       · have hnc : ∀ A B : Finset V,
             D.arcCountBetween A B = ∑ u ∈ A, #(B.filter fun w ↦ D.Adj u w) := by
           intro A B; rw [D.arcCountBetween_eq_sum_outNeighbor]
           refine sum_congr rfl fun u _ ↦ ?_
           rw [← Set.ncard_coe_finset]; congr 1; ext w; simp [and_comm]
         simp_rw [hnc, D.outDegree_eq_card_filter]
-        exact sum_parts_arcCountBetween P D.Adj (e i).1
-      · have hnot : ¬ ((e i).1 = W ∨ ¬ D.IsDirUniform ε₀ (e i).1 W) := fun h ↦
+        exact sum_parts_arcCountBetween P D.Adj (e i).val
+      · have hnot : ¬ ((e i).val = W ∨ ¬ D.IsDirUniform ε₀ (e i).val W) := fun h ↦
           hnb (mem_filter.mpr ⟨sdiff_subset hW, h⟩)
-        exact arcCountBetween_le_mul_of_dirPairDensity_lt D (e i).1 W (by_contra fun hge ↦
+        exact arcCountBetween_le_mul_of_dirPairDensity_lt D (e i).val W (by_contra fun hge ↦
           hnn (mem_filter.mpr ⟨mem_univ _, (not_or.mp hnot).1,
             not_not.mp (not_or.mp hnot).2, not_lt.mp hge⟩))
     · rw [hin_eq, show (k : ℝ) = (#P_good : ℝ) from rfl]
       refine reduced_deg_ge P hm4 hd₀0 hd₀_ub hsq_ub hPcard htm_ub B_bad P_good rfl hB_bad_le
-        (e i).1 (e i).2 (fun W ↦ D.arcCountBetween W (e i).1) (v_in (e i).1) nbrIn D.inDegree
-        (hbad_pt (e i).1 (e i).2).2 ?_ (fun v ↦ (hdeg_pt v).2)
-        (fun W _ ↦ (arcCountBetween_le_mul D W (e i).1).trans_eq (mul_comm _ _))
+        (e i).val (e i).property (fun W ↦ D.arcCountBetween W (e i).val) (v_in
+            (e i).val) nbrIn D.inDegree
+        (hbad_pt (e i).val (e i).property).2 ?_ (fun v ↦ (hdeg_pt v).2)
+        (fun W _ ↦ (arcCountBetween_le_mul D W (e i).val).trans_eq (mul_comm _ _))
         fun W hW hnn hnb ↦ ?_
       · have hnc : ∀ A B : Finset V,
             D.arcCountBetween B A = ∑ u ∈ A, #(B.filter fun w ↦ D.Adj w u) := by
@@ -1349,26 +1352,26 @@ theorem exists_regular_reduced_robustOutExpander.{u}
           refine sum_congr rfl fun u _ ↦ ?_
           rw [← Set.ncard_coe_finset]; congr 1; ext w; simp [and_comm]
         simp_rw [hnc, D.inDegree_eq_card_filter]
-        exact sum_parts_arcCountBetween P (fun u w ↦ D.Adj w u) (e i).1
-      · have hnot : ¬ (W = (e i).1 ∨ ¬ D.IsDirUniform ε₀ W (e i).1) := fun h ↦
+        exact sum_parts_arcCountBetween P (fun u w ↦ D.Adj w u) (e i).val
+      · have hnot : ¬ (W = (e i).val ∨ ¬ D.IsDirUniform ε₀ W (e i).val) := fun h ↦
           hnb (mem_filter.mpr ⟨sdiff_subset hW, h⟩)
-        exact (arcCountBetween_le_mul_of_dirPairDensity_lt D W (e i).1 (by_contra fun hge ↦
+        exact (arcCountBetween_le_mul_of_dirPairDensity_lt D W (e i).val (by_contra fun hge ↦
           hnn (mem_filter.mpr ⟨mem_univ _, (not_or.mp hnot).1,
             not_not.mp (not_or.mp hnot).2, not_lt.mp hge⟩))).trans_eq (by ring)
   let badIn : Fin k → Finset (Fin k) := fun j ↦
-    univ.filter fun i ↦ (e i).1 ∈ v_in (e j).1
+    univ.filter fun i ↦ (e i).val ∈ v_in (e j).val
   have hbadIn_mem : ∀ i j : Fin k,
-      (i = j ∨ ¬ D.IsDirUniform ε₀ (e i).1 (e j).1) → i ∈ badIn j := fun i j h ↦
-    mem_filter.mpr ⟨mem_univ _, mem_filter.mpr ⟨sdiff_subset (e i).2,
+      (i = j ∨ ¬ D.IsDirUniform ε₀ (e i).val (e j).val) → i ∈ badIn j := fun i j h ↦
+    mem_filter.mpr ⟨mem_univ _, mem_filter.mpr ⟨sdiff_subset (e i).property,
       h.imp (fun hij ↦ by rw [hij]) id⟩⟩
   have hbadIn_card : ∀ j : Fin k, (#(badIn j) : ℝ) ≤ Real.sqrt ε₀ * (t : ℝ) := fun j ↦ by
-    have hle : #(badIn j) ≤ #(v_in (e j).1) := card_le_card_of_injOn (fun i ↦ (e i).1)
+    have hle : #(badIn j) ≤ #(v_in (e j).val) := card_le_card_of_injOn (fun i ↦ (e i).val)
       (fun i hi ↦ (mem_filter.mp hi).2) (fun _ _ _ _ heq ↦ e.injective (Subtype.ext heq))
-    exact (Nat.cast_le.mpr hle).trans (hbad_pt (e j).1 (e j).2).2
+    exact (Nat.cast_le.mpr hle).trans (hbad_pt (e j).val (e j).property).2
   have hR_exp : R.IsRobustOutExpander (ν / 2) (2 * τ) :=
     reduced_robustOutExpander D hm4 hk0 hε0 hε_half rfl rfl hd0.le hν0 (hν0.le.trans hντ)
-      hsqrt_ν h4sq (hd_ub.trans (min_le_right _ _)) htm_ub (fun i ↦ (e i).1) U hUdisj hUcard
-      hUsub (fun i ↦ (hPcard _ (sdiff_subset (e i).2)).2) hmiss hkm_ub badIn hbadIn_mem
+      hsqrt_ν h4sq (hd_ub.trans (min_le_right _ _)) htm_ub (fun i ↦ (e i).val) U hUdisj hUcard
+      hUsub (fun i ↦ (hPcard _ (sdiff_subset (e i).property)).2) hmiss hkm_ub badIn hbadIn_mem
       hbadIn_card R (fun _ _ ↦ Iff.rfl) hD
   exact ⟨k, m, U, R, hkt₀, hk0, hkT, hm4, hUdisj, hUcard, hmiss,
     (fun _ h ↦ h.1 rfl), hR_pairs, hR_exp, hR_deg⟩

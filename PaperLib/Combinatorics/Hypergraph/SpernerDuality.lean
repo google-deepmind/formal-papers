@@ -46,6 +46,11 @@ finite set families `H : Finset (Finset V)`.
   `Finset.not_isAntichain_chain_fin_three`,
   `Finset.transversalDual_transversalDual_ne_chain_fin_three`: positive and negative `[Nontrivial]`
   witnesses on `Fin 3`.
+
+## References
+
+* Kristóf Bérczi, Endre Boros, Kazuhisa Makino, *Hypergraph Horn functions*, arXiv:2301.05461
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,7 +346,7 @@ theorem isTransversal_iff_isIndepFamily_compl {H : Finset (Finset V)} {T : Finse
     H.IsTransversal T ↔ H.IsIndepFamily Tᶜ := by
   rw [isTransversal_iff, isIndepFamily_iff]
   refine forall₂_congr fun E _ ↦ ?_
-  rw [Finset.nonempty_iff_ne_empty, Finset.inter_comm]
+  rw [← Finset.ne_empty_iff_nonempty, Finset.inter_comm]
   constructor
   · intro hne hsub
     apply hne
@@ -420,7 +425,7 @@ theorem transversalDual_empty : (∅ : Finset (Finset V)).transversalDual = {∅
     False.elim (Finset.notMem_empty _ hE)
   refine ⟨fun ⟨_, hmin⟩ ↦ ?_, fun hT ↦ ⟨hall T, fun T' hssub _ ↦ ?_⟩⟩
   · by_contra hne
-    exact hmin ∅ (Finset.empty_ssubset.mpr (Finset.nonempty_iff_ne_empty.mpr hne)) (hall ∅)
+    exact hmin ∅ (Finset.empty_ssubset.mpr (Finset.ne_empty_iff_nonempty.mp hne)) (hall ∅)
   · subst hT
     exact Finset.not_ssubset_empty T' hssub
 

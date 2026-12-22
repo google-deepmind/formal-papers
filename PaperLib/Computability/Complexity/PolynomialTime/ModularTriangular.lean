@@ -47,6 +47,8 @@ standard Lean axioms.
 - C. S. Iliopoulos, *Worst-case complexity bounds on algorithms for computing the canonical
   structure of finite abelian groups and the Hermite and Smith normal forms of an integer matrix*,
   SIAM Journal on Computing **18** (1989), 658–669, doi:10.1137/0218045.
+* Demian Banakh, Lorenzo Ciardo, Marcin Kozik, Jan Tułowiecki, *Classical Simulation of Quantum
+  CSP Strategies*, arXiv:2503.23206 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,13 +401,13 @@ theorem length_modTriangExtractT (r : ℕ) (st : List ℕ) :
 /-! #### Correctness Invariants for `modTriangRun` -/
 
 private def extractTCol (r : ℕ) (st : List ℕ) (j : ℕ) : Fin r → ℤ :=
-  fun k ↦ (st.getD (k.1 * r + j) 0 : ℤ)
+  fun k ↦ (st.getD (k.val * r + j) 0 : ℤ)
 
 private def extractWCol (r n : ℕ) (st : List ℕ) (c : Fin n) : Fin r → ℤ :=
-  fun k ↦ (st.getD (r * r + k.1 * n + c.1) 0 : ℤ)
+  fun k ↦ (st.getD (r * r + k.val * n + c.val) 0 : ℤ)
 
 private def extractV (r n : ℕ) (st : List ℕ) : Fin r → ℤ :=
-  fun k ↦ (st.getD (r * r + r * n + k.1) 0 : ℤ)
+  fun k ↦ (st.getD (r * r + r * n + k.val) 0 : ℤ)
 
 private def extractTColsPrefix (r : ℕ) (st : List ℕ) (i : ℕ) : List (Fin r → ℤ) :=
   (List.range i).map (extractTCol r st)
@@ -451,22 +453,22 @@ private lemma modTriangStep_sub0_reads {r n D i : ℕ} (hD : 0 < D) (st : List �
     simp [modTriangStep, hD0, Nat.mul_div_cancel i (by omega : 0 < n + 2),
       Nat.mul_mod_left i (n + 2)]
   refine ⟨fun k j hj ↦ ?_, fun c ↦ ?_, fun hi ↦ ?_⟩
-  · have hidx : k.1 * r + j < r * r := mul_add_lt_mul k.2 hj
-    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.1 * r + j < r * r + r * n + r),
-      show k.1 * r + j < r * r + r * n by omega, ↓reduceIte]
+  · have hidx : k.val * r + j < r * r := mul_add_lt_mul k.isLt hj
+    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.val * r + j < r * r + r * n + r),
+      show k.val * r + j < r * r + r * n by omega, ↓reduceIte]
   · ext k
-    have hkc : k.1 * n + c.1 < r * n := mul_add_lt_mul k.2 c.2
+    have hkc : k.val * n + c.val < r * n := mul_add_lt_mul k.isLt c.isLt
     simp only [extractWCol, hstep,
-      getD_map_range _ (by omega : r * r + k.1 * n + c.1 < r * r + r * n + r),
-      show r * r + k.1 * n + c.1 < r * r + r * n by omega, ↓reduceIte]
+      getD_map_range _ (by omega : r * r + k.val * n + c.val < r * r + r * n + r),
+      show r * r + k.val * n + c.val < r * r + r * n by omega, ↓reduceIte]
   · ext k
     simp only [extractV, hstep,
-      getD_map_range _ (by omega : r * r + r * n + k.1 < r * r + r * n + r),
-      show ¬ (r * r + r * n + k.1 < r * r + r * n) by omega, ↓reduceIte,
-      show r * r + r * n + k.1 - (r * r + r * n) = k.1 by omega]
+      getD_map_range _ (by omega : r * r + r * n + k.val < r * r + r * n + r),
+      show ¬ (r * r + r * n + k.val < r * r + r * n) by omega, ↓reduceIte,
+      show r * r + r * n + k.val - (r * r + r * n) = k.val by omega]
     by_cases hk : k = ⟨i, hi⟩
     · subst hk; simp
-    · simp [show k.1 ≠ i from fun h ↦ hk (Fin.ext h), Pi.single_eq_of_ne hk]
+    · simp [show k.val ≠ i from fun h ↦ hk (Fin.ext h), Pi.single_eq_of_ne hk]
 
 private lemma modTriangStep_subLast_reads {r n D i : ℕ} (hD : 0 < D) (hi : i < r) (st : List ℕ) :
     let st' := modTriangStep r n D (i * (n + 2) + (n + 1)) st
@@ -483,19 +485,19 @@ private lemma modTriangStep_subLast_reads {r n D i : ℕ} (hD : 0 < D) (hi : i <
       mul_add_mod_right i (n + 2) (n + 1) (by omega)]
   refine ⟨fun j hj hji ↦ ?_, ?_, fun c ↦ ?_⟩
   · ext k
-    have hidx : k.1 * r + j < r * r := mul_add_lt_mul k.2 hj
-    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.1 * r + j < r * r + r * n + r),
-      hidx, ↓reduceIte, mul_add_mod_right k.1 r j hj, hji]
+    have hidx : k.val * r + j < r * r := mul_add_lt_mul k.isLt hj
+    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.val * r + j < r * r + r * n + r),
+      hidx, ↓reduceIte, mul_add_mod_right k.val r j hj, hji]
   · ext k
-    have hidx : k.1 * r + i < r * r := mul_add_lt_mul k.2 hi
+    have hidx : k.val * r + i < r * r := mul_add_lt_mul k.isLt hi
     simp only [extractTCol, extractV, hstep,
-      getD_map_range _ (by omega : k.1 * r + i < r * r + r * n + r), hidx, ↓reduceIte,
-      mul_add_mod_right k.1 r i hi, mul_add_div_right k.1 r i hi]
+      getD_map_range _ (by omega : k.val * r + i < r * r + r * n + r), hidx, ↓reduceIte,
+      mul_add_mod_right k.val r i hi, mul_add_div_right k.val r i hi]
   · ext k
-    have hkc : k.1 * n + c.1 < r * n := mul_add_lt_mul k.2 c.2
+    have hkc : k.val * n + c.val < r * n := mul_add_lt_mul k.isLt c.isLt
     simp only [extractWCol, hstep,
-      getD_map_range _ (by omega : r * r + k.1 * n + c.1 < r * r + r * n + r),
-      show ¬ (r * r + k.1 * n + c.1 < r * r) by omega, ↓reduceIte]
+      getD_map_range _ (by omega : r * r + k.val * n + c.val < r * r + r * n + r),
+      show ¬ (r * r + k.val * n + c.val < r * r) by omega, ↓reduceIte]
 
 private lemma modTriangStep_elim_reads {r n D i c : ℕ} (hD : 0 < D) (hi : i < r) (hc : c < n)
     (st : List ℕ) (ha_pos : 0 < st.getD (r * r + r * n + i) 0) :
@@ -509,13 +511,13 @@ private lemma modTriangStep_elim_reads {r n D i c : ℕ} (hD : 0 < D) (hi : i < 
     let st' := modTriangStep r n D (i * (n + 2) + (c + 1)) st
     (0 < g) ∧
     (∀ j < r, extractTCol r st' j = extractTCol r st j) ∧
-    (∀ c' : Fin n, c'.1 ≠ c → extractWCol r n st' c' = extractWCol r n st c') ∧
+    (∀ c' : Fin n, c'.val ≠ c → extractWCol r n st' c' = extractWCol r n st c') ∧
     (∀ k : Fin r, extractWCol r n st' ⟨c, hc⟩ k =
-      if k.1 ≤ i then 0
+      if k.val ≤ i then 0
       else (-(q : ℤ) * extractV r n st k + (p : ℤ) * extractWCol r n st ⟨c, hc⟩ k) % (D : ℤ)) ∧
     (∀ k : Fin r, extractV r n st' k =
-      if k.1 < i then 0
-      else if k.1 = i then (g : ℤ)
+      if k.val < i then 0
+      else if k.val = i then (g : ℤ)
       else (α * extractV r n st k + β * extractWCol r n st ⟨c, hc⟩ k) % (D : ℤ)) := by
   set a := st.getD (r * r + r * n + i) 0
   set b := st.getD (r * r + i * n + c) 0
@@ -548,42 +550,42 @@ private lemma modTriangStep_elim_reads {r n D i c : ℕ} (hD : 0 < D) (hi : i < 
     simp only [a, b, g, Nat.ne_of_gt hg_pos, ↓reduceIte]
   refine ⟨hg_pos, fun j hj ↦ ?_, fun c' hc' ↦ ?_, fun k ↦ ?_, fun k ↦ ?_⟩
   · ext k
-    have hidx : k.1 * r + j < r * r := mul_add_lt_mul k.2 hj
-    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.1 * r + j < r * r + r * n + r),
+    have hidx : k.val * r + j < r * r := mul_add_lt_mul k.isLt hj
+    simp only [extractTCol, hstep, getD_map_range _ (by omega : k.val * r + j < r * r + r * n + r),
       hidx, ↓reduceIte]
   · ext k
-    have hkc : k.1 * n + c'.1 < r * n := mul_add_lt_mul k.2 c'.2
+    have hkc : k.val * n + c'.val < r * n := mul_add_lt_mul k.isLt c'.isLt
     simp only [extractWCol, hstep,
-      getD_map_range _ (by omega : r * r + k.1 * n + c'.1 < r * r + r * n + r),
-      show ¬ (r * r + k.1 * n + c'.1 < r * r) by omega,
-      show r * r + k.1 * n + c'.1 < r * r + r * n by omega, ↓reduceIte,
-      show r * r + k.1 * n + c'.1 - r * r = k.1 * n + c'.1 by omega,
-      mul_add_mod_right k.1 n c'.1 c'.2, hc']
-  · have hkc : k.1 * n + c < r * n := mul_add_lt_mul k.2 hc
+      getD_map_range _ (by omega : r * r + k.val * n + c'.val < r * r + r * n + r),
+      show ¬ (r * r + k.val * n + c'.val < r * r) by omega,
+      show r * r + k.val * n + c'.val < r * r + r * n by omega, ↓reduceIte,
+      show r * r + k.val * n + c'.val - r * r = k.val * n + c'.val by omega,
+      mul_add_mod_right k.val n c'.val c'.isLt, hc']
+  · have hkc : k.val * n + c < r * n := mul_add_lt_mul k.isLt hc
     simp only [extractWCol, extractV, hstep,
-      getD_map_range _ (by omega : r * r + k.1 * n + c < r * r + r * n + r),
-      show ¬ (r * r + k.1 * n + c < r * r) by omega,
-      show r * r + k.1 * n + c < r * r + r * n by omega, ↓reduceIte,
-      show r * r + k.1 * n + c - r * r = k.1 * n + c by omega,
-      mul_add_mod_right k.1 n c hc, mul_add_div_right k.1 n c hc]
-    by_cases hki : k.1 ≤ i
+      getD_map_range _ (by omega : r * r + k.val * n + c < r * r + r * n + r),
+      show ¬ (r * r + k.val * n + c < r * r) by omega,
+      show r * r + k.val * n + c < r * r + r * n by omega, ↓reduceIte,
+      show r * r + k.val * n + c - r * r = k.val * n + c by omega,
+      mul_add_mod_right k.val n c hc, mul_add_div_right k.val n c hc]
+    by_cases hki : k.val ≤ i
     · simp [hki]
     · simp only [hki, ↓reduceIte, intCast_modNatD_of_pos _ hD]; rfl
   · simp only [extractV, extractWCol, hstep,
-      getD_map_range _ (by omega : r * r + r * n + k.1 < r * r + r * n + r),
-      show ¬ (r * r + r * n + k.1 < r * r) by omega,
-      show ¬ (r * r + r * n + k.1 < r * r + r * n) by omega, ↓reduceIte,
-      show r * r + r * n + k.1 - (r * r + r * n) = k.1 by omega]
-    by_cases hki : k.1 < i
+      getD_map_range _ (by omega : r * r + r * n + k.val < r * r + r * n + r),
+      show ¬ (r * r + r * n + k.val < r * r) by omega,
+      show ¬ (r * r + r * n + k.val < r * r + r * n) by omega, ↓reduceIte,
+      show r * r + r * n + k.val - (r * r + r * n) = k.val by omega]
+    by_cases hki : k.val < i
     · simp [hki]
-    · by_cases heq : k.1 = i
+    · by_cases heq : k.val = i
       · simp only [heq, lt_irrefl, ↓reduceIte]; rfl
       · simp only [hki, heq, ↓reduceIte, intCast_modNatD_of_pos _ hD]
 
 private lemma modTriang_inner_inv {r n D i : ℕ} (hD : 0 < D) (hi : i < r)
     (A : Matrix (Fin r) (Fin n) ℤ) (aEnc : List ℕ)
     (st₀ : List ℕ) (hst₀ : st₀ = modTriangIter r n D aEnc (i * (n + 2)))
-    (hW0 : ∀ c : Fin n, ∀ k : Fin r, k.1 < i → extractWCol r n st₀ c k = 0)
+    (hW0 : ∀ c : Fin n, ∀ k : Fin r, k.val < i → extractWCol r n st₀ c k = 0)
     (hlat0 : PaperLib.Matrix.modColLattice r
         (extractWCols r n st₀ ++ extractTColsPrefix r st₀ i) D i =
       PaperLib.Matrix.modColLattice r
@@ -591,10 +593,10 @@ private lemma modTriang_inner_inv {r n D i : ℕ} (hD : 0 < D) (hi : i < r)
     ∀ c ≤ n,
       let st := modTriangIter r n D aEnc (i * (n + 2) + 1 + c)
       extractTColsPrefix r st i = extractTColsPrefix r st₀ i ∧
-      (∀ k : Fin r, k.1 < i → extractV r n st k = 0) ∧
+      (∀ k : Fin r, k.val < i → extractV r n st k = 0) ∧
       0 < extractV r n st ⟨i, hi⟩ ∧
-      (∀ c' : Fin n, ∀ k : Fin r, k.1 < i → extractWCol r n st c' k = 0) ∧
-      (∀ c' : Fin n, c'.1 < c → extractWCol r n st c' ⟨i, hi⟩ = 0) ∧
+      (∀ c' : Fin n, ∀ k : Fin r, k.val < i → extractWCol r n st c' k = 0) ∧
+      (∀ c' : Fin n, c'.val < c → extractWCol r n st c' ⟨i, hi⟩ = 0) ∧
       PaperLib.Matrix.modColLattice r
           (extractV r n st :: (extractWCols r n st ++ extractTColsPrefix r st i)) D (i + 1) =
         PaperLib.Matrix.modColLattice r
@@ -677,42 +679,42 @@ private lemma modTriang_inner_inv {r n D i : ℕ} (hD : 0 < D) (hi : i < r)
         · simp [extractWCols, List.getElem_set_ne (Ne.symm hjc), hW_ne ⟨j, hj⟩ hjc]
       rw [hWset]
       simp [cols, List.set_append_left, hcw]
-    have hV_congr_lt : ∀ k : Fin r, k.1 < i + 1 → extractV r n st' k = vTilde k := by
+    have hV_congr_lt : ∀ k : Fin r, k.val < i + 1 → extractV r n st' k = vTilde k := by
       intro k hk
       rw [hV_step k]
-      by_cases hlt : k.1 < i
+      by_cases hlt : k.val < i
       · simp [hlt, vTilde, hVlt_c k hlt, hWlt_c fc k hlt]
-      · have heq : k.1 = i := by omega
+      · have heq : k.val = i := by omega
         have hkf : k = ⟨i, hi⟩ := Fin.ext heq
         subst hkf
         simp only [hlt, ↓reduceIte, vTilde, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
         exact hbez.symm
-    have hV_congr_ge : ∀ k : Fin r, i + 1 ≤ k.1 → (D : ℤ) ∣ extractV r n st' k - vTilde k := by
+    have hV_congr_ge : ∀ k : Fin r, i + 1 ≤ k.val → (D : ℤ) ∣ extractV r n st' k - vTilde k := by
       intro k hk
       rw [hV_step k]
-      simp only [show ¬ (k.1 < i) by omega, show k.1 ≠ i by omega, ↓reduceIte]
+      simp only [show ¬ (k.val < i) by omega, show k.val ≠ i by omega, ↓reduceIte]
       refine ⟨-(vTilde k / (D : ℤ)), ?_⟩
       have hmod := Int.emod_add_mul_ediv (vTilde k) (D : ℤ)
       simp only [vTilde, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hmod ⊢
       linarith
-    have hW_congr_lt : ∀ k : Fin r, k.1 < i + 1 → extractWCol r n st' fc k = wTilde k := by
+    have hW_congr_lt : ∀ k : Fin r, k.val < i + 1 → extractWCol r n st' fc k = wTilde k := by
       intro k hk
       rw [hW_eq k]
       simp only [Nat.le_of_lt_succ hk, ↓reduceIte, wTilde, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      by_cases hlt : k.1 < i
+      by_cases hlt : k.val < i
       · simp [hVlt_c k hlt, hWlt_c fc k hlt]
-      · have heq : k.1 = i := by omega
+      · have heq : k.val = i := by omega
         have hkf : k = ⟨i, hi⟩ := Fin.ext heq
         subst hkf
         have hpgZ : (p : ℤ) * (g : ℤ) = (a : ℤ) := by exact_mod_cast hpg
         have hqgZ : (q : ℤ) * (g : ℤ) = (b : ℤ) := by exact_mod_cast hqg
         change (0 : ℤ) = -(q : ℤ) * (a : ℤ) + (p : ℤ) * (b : ℤ)
         rw [← hpgZ, ← hqgZ]; ring
-    have hW_congr_ge : ∀ k : Fin r, i + 1 ≤ k.1 →
+    have hW_congr_ge : ∀ k : Fin r, i + 1 ≤ k.val →
         (D : ℤ) ∣ extractWCol r n st' fc k - wTilde k := by
       intro k hk
       rw [hW_eq k]
-      simp only [show ¬ (k.1 ≤ i) by omega, ↓reduceIte]
+      simp only [show ¬ (k.val ≤ i) by omega, ↓reduceIte]
       refine ⟨-(wTilde k / (D : ℤ)), ?_⟩
       have hmod := Int.emod_add_mul_ediv (wTilde k) (D : ℤ)
       simp only [wTilde, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hmod ⊢
@@ -750,22 +752,22 @@ private lemma modTriang_inner_inv {r n D i : ℕ} (hD : 0 < D) (hi : i < r)
     refine ⟨hT'.trans hT_c, fun k hk ↦ by rw [hV_step k]; simp [hk], ?_, ?_, ?_, hlat'⟩
     · rw [hV_step ⟨i, hi⟩]; simp [hg_pos]
     · intro c' k hk
-      by_cases hcc' : c'.1 = c
+      by_cases hcc' : c'.val = c
       · have hcf : c' = fc := Fin.ext hcc'; subst hcf; rw [hW_eq k]; simp [Nat.le_of_lt hk]
       · rw [hW_ne c' hcc']; exact hWlt_c c' k hk
     · intro c' hc'
-      by_cases hcc' : c'.1 = c
+      by_cases hcc' : c'.val = c
       · have hcf : c' = fc := Fin.ext hcc'; subst hcf; rw [hW_eq ⟨i, hi⟩]; simp
       · rw [hW_ne c' hcc']; exact hWi_c c' (by omega)
 
 private lemma modTriang_outer_inv {r n D : ℕ} (hD : 0 < D)
     (A : Matrix (Fin r) (Fin n) ℤ) (aEnc : List ℕ)
-    (haEnc : ∀ (i : Fin r) (j : Fin n), natCodeToInt (aEnc.getD (i.1 * n + j.1) 0) = A i j) :
+    (haEnc : ∀ (i : Fin r) (j : Fin n), natCodeToInt (aEnc.getD (i.val * n + j.val) 0) = A i j) :
     ∀ i ≤ r,
       let st := modTriangIter r n D aEnc (i * (n + 2))
-      (∀ j : Fin r, j.1 < i →
-        (∀ k : Fin r, k < j → extractTCol r st j.1 k = 0) ∧ 0 < extractTCol r st j.1 j) ∧
-      (∀ c : Fin n, ∀ k : Fin r, k.1 < i → extractWCol r n st c k = 0) ∧
+      (∀ j : Fin r, j.val < i →
+        (∀ k : Fin r, k < j → extractTCol r st j.val k = 0) ∧ 0 < extractTCol r st j.val j) ∧
+      (∀ c : Fin n, ∀ k : Fin r, k.val < i → extractWCol r n st c k = 0) ∧
       PaperLib.Matrix.modColLattice r
           (extractWCols r n st ++ extractTColsPrefix r st i) D i =
         PaperLib.Matrix.modColLattice r
@@ -783,13 +785,13 @@ private lemma modTriang_outer_inv {r n D : ℕ} (hD : 0 < D)
       (fun j hj₁ hj₂ k ↦ by
         simp only [List.length_ofFn] at hj₁
         let fj : Fin n := ⟨j, hj₁⟩
-        have hkc : k.1 * n + j < r * n := mul_add_lt_mul k.2 hj₁
+        have hkc : k.val * n + j < r * n := mul_add_lt_mul k.isLt hj₁
         have hval : extractWCol r n (modTriangInit r n D aEnc) fj k = A k fj % (D : ℤ) := by
           simp only [extractWCol, fj, modTriangInit,
-            getD_map_range _ (by omega : r * r + k.1 * n + j < r * r + r * n + r),
-            show ¬ (r * r + k.1 * n + j < r * r) by omega,
-            show r * r + k.1 * n + j < r * r + r * n by omega, ↓reduceIte,
-            show r * r + k.1 * n + j - r * r = k.1 * n + j by omega,
+            getD_map_range _ (by omega : r * r + k.val * n + j < r * r + r * n + r),
+            show ¬ (r * r + k.val * n + j < r * r) by omega,
+            show r * r + k.val * n + j < r * r + r * n by omega, ↓reduceIte,
+            show r * r + k.val * n + j - r * r = k.val * n + j by omega,
             haEnc k fj, intCast_modNatD_of_pos _ hD]
         have hget2 : (extractWCols r n (modTriangInit r n D aEnc))[j]'hj₂ =
             extractWCol r n (modTriangInit r n D aEnc) fj := by
@@ -831,16 +833,16 @@ private lemma modTriang_outer_inv {r n D : ℕ} (hD : 0 < D)
       congrArg List.ofFn (funext hW_eq)
     rw [hstNext]
     refine ⟨fun j hj ↦ ?_, fun c k hk ↦ ?_, ?_⟩
-    · by_cases hji : j.1 < i
-      · rw [hT_ne j.1 j.2 (Nat.ne_of_lt hji), hT_pre j.1 hji]; exact hT_i j hji
-      · have heq : j.1 = i := by omega
+    · by_cases hji : j.val < i
+      · rw [hT_ne j.val j.isLt (Nat.ne_of_lt hji), hT_pre j.val hji]; exact hT_i j hji
+      · have heq : j.val = i := by omega
         have hjf : j = ⟨i, hi⟩ := Fin.ext heq; subst hjf
         rw [hT_eq]; exact ⟨fun k hk ↦ hVlt_end k hk, hVi_end⟩
     · rw [hW_eq c]
-      by_cases hki : k.1 < i
+      by_cases hki : k.val < i
       · exact hWlt_end c k hki
-      · have heq : k.1 = i := by omega
-        have hkf : k = ⟨i, hi⟩ := Fin.ext heq; subst hkf; exact hWi_end c c.2
+      · have heq : k.val = i := by omega
+        have hkf : k = ⟨i, hi⟩ := Fin.ext heq; subst hkf; exact hWi_end c c.isLt
     · rw [hW_next, hT_next_pref]
       have hmem : ∀ v, v ∈ extractWCols r n stEnd ++ (extractTColsPrefix r stEnd i ++
             [extractV r n stEnd]) ↔
@@ -853,9 +855,9 @@ zigzag-encoded `r × n` integer matrix `A`, the extracted `r × r` matrix `T` is
 with entries in `[0, D]` and strictly positive diagonal entries in `(0, D]`, and its column span
 `suffixColSpan T 0` equals `{ A *ᵥ x + D • u | x : Fin n → ℤ, u : Fin r → ℤ }`. -/
 theorem modTriangRun_spec {r n D : ℕ} (hD : 0 < D) (A : Matrix (Fin r) (Fin n) ℤ) (aEnc : List ℕ)
-    (haEnc : ∀ (i : Fin r) (j : Fin n), natCodeToInt (aEnc.getD (i.1 * n + j.1) 0) = A i j) :
+    (haEnc : ∀ (i : Fin r) (j : Fin n), natCodeToInt (aEnc.getD (i.val * n + j.val) 0) = A i j) :
     let tList := modTriangExtractT r (modTriangRun r n D aEnc)
-    let T : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun k j ↦ (tList.getD (k.1 * r + j.1) 0 : ℤ)
+    let T : Matrix (Fin r) (Fin r) ℤ := Matrix.of fun k j ↦ (tList.getD (k.val * r + j.val) 0 : ℤ)
     (∀ k j : Fin r, k < j → T k j = 0) ∧
     (∀ j : Fin r, 0 < T j j ∧ T j j ≤ D) ∧
     (∀ k j : Fin r, 0 ≤ T k j ∧ T k j ≤ D) ∧
@@ -868,14 +870,14 @@ theorem modTriangRun_spec {r n D : ℕ} (hD : 0 < D) (A : Matrix (Fin r) (Fin n)
   have hst_eq : st = modTriangIter r n D aEnc (r * (n + 2)) := rfl
   obtain ⟨_, hle⟩ := modTriangIter_length_and_le r n D aEnc (r * (n + 2))
   obtain ⟨hT_inv, hW_inv, hlat_inv⟩ := modTriang_outer_inv hD A aEnc haEnc r le_rfl
-  have hT_entry : ∀ k j : Fin r, T k j = extractTCol r st j.1 k := fun k j ↦ by
+  have hT_entry : ∀ k j : Fin r, T k j = extractTCol r st j.val k := fun k j ↦ by
     simp only [T, Matrix.of_apply, tList, modTriangExtractT,
-      getD_map_range _ (mul_add_lt_mul k.2 j.2), extractTCol]
+      getD_map_range _ (mul_add_lt_mul k.isLt j.isLt), extractTCol]
     rfl
   have hT_le : ∀ k j : Fin r, 0 ≤ T k j ∧ T k j ≤ D := fun k j ↦ by
     rw [hT_entry k j]
     exact ⟨Int.natCast_nonneg _,
-      Int.ofNat_le.mpr (getD_le_of_forall_mem_le (hst_eq ▸ hle) (k.1 * r + j.1))⟩
+      Int.ofNat_le.mpr (getD_le_of_forall_mem_le (hst_eq ▸ hle) (k.val * r + j.val))⟩
   have hspan : PaperLib.Matrix.suffixColSpan T 0 =
       PaperLib.Matrix.modColLattice r
         (List.ofFn fun c : Fin n ↦ fun k : Fin r ↦ A k c) D 0 := by
@@ -883,7 +885,7 @@ theorem modTriangRun_spec {r n D : ℕ} (hD : 0 < D) (A : Matrix (Fin r) (Fin n)
       refine List.ext_getElem (by simp [extractWCols]) fun c hc _ ↦ ?_
       simp only [extractWCols, List.length_ofFn] at hc
       simp only [extractWCols, List.getElem_ofFn, List.getElem_replicate]
-      exact funext fun k ↦ hW_inv ⟨c, hc⟩ k k.2
+      exact funext fun k ↦ hW_inv ⟨c, hc⟩ k k.isLt
     have hT_cols : extractTColsPrefix r st r =
         List.ofFn fun j : Fin r ↦ fun k : Fin r ↦ T k j := by
       refine List.ext_getElem (by simp [extractTColsPrefix]) fun j hj _ ↦ ?_
@@ -902,8 +904,8 @@ theorem modTriangRun_spec {r n D : ℕ} (hD : 0 < D) (A : Matrix (Fin r) (Fin n)
       b ∈ PaperLib.Matrix.suffixColSpan T 0 ↔
         ∃ (x : Fin n → ℤ) (u : Fin r → ℤ), A *ᵥ x + (D : ℤ) • u = b := fun b ↦ by
     rw [hspan]; exact PaperLib.Matrix.mem_modColLattice_zero_iff A D b
-  refine ⟨fun k j hkj ↦ by rw [hT_entry k j]; exact (hT_inv j j.2).1 k hkj,
-    fun j ↦ ⟨by rw [hT_entry j j]; exact (hT_inv j j.2).2, (hT_le j j).2⟩,
+  refine ⟨fun k j hkj ↦ by rw [hT_entry k j]; exact (hT_inv j j.isLt).1 k hkj,
+    fun j ↦ ⟨by rw [hT_entry j j]; exact (hT_inv j j.isLt).2, (hT_le j j).2⟩,
     hT_le, hiff, fun k ↦ (hiff _).mpr ⟨0, Pi.single k 1, by simp⟩⟩
 
 /-! #### Polynomial-Time Complexity of `modTriangExtractT` and `modTriangRun` -/
@@ -1187,20 +1189,20 @@ T 0`, and zigzag-encoded right-hand side `b`, `modForwardAccepts r D tList bEnc 
 if `b ∈ suffixColSpan T 0`. -/
 theorem modForwardAccepts_eq_true_iff {r D : ℕ} (hD : 0 < D)
     (T : Matrix (Fin r) (Fin r) ℤ) (tList bEnc : List ℕ) (b : Fin r → ℤ)
-    (hT : ∀ k j : Fin r, (tList.getD (k.1 * r + j.1) 0 : ℤ) = T k j)
+    (hT : ∀ k j : Fin r, (tList.getD (k.val * r + j.val) 0 : ℤ) = T k j)
     (hlow : ∀ k j : Fin r, k < j → T k j = 0)
     (hdiag : ∀ j : Fin r, 0 < T j j)
     (hbasis : ∀ k : Fin r, (D : ℤ) • Pi.single k 1 ∈ PaperLib.Matrix.suffixColSpan T 0)
-    (hbEnc : ∀ k : Fin r, natCodeToInt (bEnc.getD k.1 0) = b k) :
+    (hbEnc : ∀ k : Fin r, natCodeToInt (bEnc.getD k.val 0) = b k) :
     modForwardAccepts r D tList bEnc = true ↔ b ∈ PaperLib.Matrix.suffixColSpan T 0 := by
   have hbasis' : ∀ k : Fin r, Pi.single k (D : ℤ) ∈ PaperLib.Matrix.suffixColSpan T 0 := fun k ↦ by
     rw [← single_int_eq_smul D k]; exact hbasis k
   have hD0 : D ≠ 0 := Nat.ne_of_gt hD
-  let uOf : List ℕ → Fin r → ℤ := fun st k ↦ (st.getD (1 + k.1) 0 : ℤ)
+  let uOf : List ℕ → Fin r → ℤ := fun st k ↦ (st.getD (1 + k.val) 0 : ℤ)
   have hinv : ∀ s ≤ r,
       let st := modForwardIter r D tList bEnc s
       (st.getD 0 0 = 0 ∨ st.getD 0 0 = 1) ∧
-      (st.getD 0 0 = 1 → ∀ a : Fin r, a.1 < s → uOf st a = 0) ∧
+      (st.getD 0 0 = 1 → ∀ a : Fin r, a.val < s → uOf st a = 0) ∧
       (b ∈ PaperLib.Matrix.suffixColSpan T 0 ↔
         st.getD 0 0 = 1 ∧ uOf st ∈ PaperLib.Matrix.suffixColSpan T s) := by
     intro s
@@ -1209,7 +1211,7 @@ theorem modForwardAccepts_eq_true_iff {r D : ℕ} (hD : 0 < D)
       intro _
       rw [modForwardIter_zero]
       have hu0 : uOf (modForwardInit r D bEnc) = fun k : Fin r ↦ b k % (D : ℤ) := funext fun k ↦ by
-        simp only [uOf, modForwardInit, getD_cons_one_add, getD_map_range _ k.2, hbEnc k,
+        simp only [uOf, modForwardInit, getD_cons_one_add, getD_map_range _ k.isLt, hbEnc k,
           intCast_modNatD_of_pos _ hD]
       refine ⟨Or.inr rfl, fun _ _ h ↦ absurd h (Nat.not_lt_zero _), ?_⟩
       rw [hu0]
@@ -1224,7 +1226,7 @@ theorem modForwardAccepts_eq_true_iff {r D : ℕ} (hD : 0 < D)
       set st' := modForwardStep r D tList i st
       rw [modForwardIter_succ]
       change (st'.getD 0 0 = 0 ∨ st'.getD 0 0 = 1) ∧
-        (st'.getD 0 0 = 1 → ∀ a : Fin r, a.1 < i + 1 → uOf st' a = 0) ∧
+        (st'.getD 0 0 = 1 → ∀ a : Fin r, a.val < i + 1 → uOf st' a = 0) ∧
         (b ∈ PaperLib.Matrix.suffixColSpan T 0 ↔
           st'.getD 0 0 = 1 ∧ uOf st' ∈ PaperLib.Matrix.suffixColSpan T (i + 1))
       set diag := tList.getD (i * r + i) 0
@@ -1258,14 +1260,14 @@ theorem modForwardAccepts_eq_true_iff {r D : ℕ} (hD : 0 < D)
           have hu' : uOf st' = fun a : Fin r ↦
               if a ≤ fi then 0 else (uOf st a - (uOf st fi / T fi fi) * T a fi) % (D : ℤ) := by
             ext a
-            simp only [uOf, hst'_val, getD_cons_one_add, getD_map_range _ a.2]
-            by_cases ha : a.1 ≤ i
+            simp only [uOf, hst'_val, getD_cons_one_add, getD_map_range _ a.isLt]
+            by_cases ha : a.val ≤ i
             · have haf : a ≤ fi := ha; simp [ha, haf]
             · have haf : ¬ (a ≤ fi) := ha
               simp only [ha, haf, ↓reduceIte, intCast_modNatD_of_pos _ hD]
               rw [hT a fi, ← hdiagZ]
-              change ((st.getD (1 + a.1) 0 : ℤ) - ((ui / diag : ℕ) : ℤ) * T a fi) % (D : ℤ) =
-                ((st.getD (1 + a.1) 0 : ℤ) - (ui : ℤ) / (diag : ℤ) * T a fi) % (D : ℤ)
+              change ((st.getD (1 + a.val) 0 : ℤ) - ((ui / diag : ℕ) : ℤ) * T a fi) % (D : ℤ) =
+                ((st.getD (1 + a.val) 0 : ℤ) - (ui : ℤ) / (diag : ℤ) * T a fi) % (D : ℤ)
               rw [Int.natCast_ediv]
           have hok' : st'.getD 0 0 = 1 := by simp [hst'_val]
           refine ⟨Or.inr hok', fun _ a ha ↦ by
@@ -1290,7 +1292,7 @@ theorem modForwardAccepts_eq_true_iff {r D : ℕ} (hD : 0 < D)
     b ∈ PaperLib.Matrix.suffixColSpan T 0
   rw [decide_eq_true_eq, hiff_r]
   exact ⟨fun h1 ↦ ⟨h1, PaperLib.Matrix.mem_suffixColSpan_of_eq_zero T r
-    (funext fun a ↦ hzero_r h1 a a.2)⟩, fun h ↦ h.1⟩
+    (funext fun a ↦ hzero_r h1 a a.isLt)⟩, fun h ↦ h.1⟩
 
 /-! #### Polynomial-Time Complexity of `modForwardAccepts` -/
 

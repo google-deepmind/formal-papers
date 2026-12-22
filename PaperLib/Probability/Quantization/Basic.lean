@@ -92,6 +92,12 @@ pseudometric, Banach, and Hilbert spaces, bridged canonically to `MeasureTheory.
 - `ProbabilityTheory.exists_twoPoint_real_quantization_witness`,
   `ProbabilityTheory.exists_uniformIcoTwo_quantization_witness`,
   `ProbabilityTheory.exists_euclidean_finTwo_quantization_witness`.
+
+## References
+
+* Juan Gomez, Haily Martinez, Mrinal K. Roychowdhury, Alexis Salazar, Daniel J. Vallez,
+  *Quantization for a set of discrete distributions on the set of natural numbers*,
+  arXiv:2305.02372 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,23 +256,23 @@ theorem distortionError_eq_sum_disjointVoronoiCellIn [OpensMeasurableSpace X] {P
     distortionError P α =
       ∑ a ∈ α, ∫ x in MeasureTheory.disjointVoronoiCellIn Set.univ α a, dist x a ^ 2 ∂P := by
   rw [distortionError_of_nonempty P hα]
-  have hcover : (⋃ a : α, MeasureTheory.disjointVoronoiCellIn Set.univ α a.1) = Set.univ := by
+  have hcover : (⋃ a : α, MeasureTheory.disjointVoronoiCellIn Set.univ α a.val) = Set.univ := by
     rw [← MeasureTheory.biUnion_disjointVoronoiCellIn Set.univ hα]
     ext x
     simp [mem_iUnion, Subtype.exists]
   have hdisj : Pairwise (Disjoint on fun a : α ↦
-      MeasureTheory.disjointVoronoiCellIn Set.univ α a.1) := fun _ _ hne ↦
+      MeasureTheory.disjointVoronoiCellIn Set.univ α a.val) := fun _ _ hne ↦
     MeasureTheory.pairwiseDisjoint_disjointVoronoiCellIn Set.univ α (Subtype.coe_prop _)
       (Subtype.coe_prop _) (Subtype.coe_ne_coe.2 hne)
   calc
     ∫ x, (α.inf' hα fun a ↦ dist x a) ^ 2 ∂P
-        = ∫ x in ⋃ a : α, MeasureTheory.disjointVoronoiCellIn Set.univ α a.1,
+        = ∫ x in ⋃ a : α, MeasureTheory.disjointVoronoiCellIn Set.univ α a.val,
             (α.inf' hα fun a ↦ dist x a) ^ 2 ∂P := by
           rw [hcover, Measure.restrict_univ]
-    _ = ∑ a : α, ∫ x in MeasureTheory.disjointVoronoiCellIn Set.univ α a.1,
+    _ = ∑ a : α, ∫ x in MeasureTheory.disjointVoronoiCellIn Set.univ α a.val,
           (α.inf' hα fun b ↦ dist x b) ^ 2 ∂P :=
         integral_iUnion_fintype
-          (fun a : α ↦ MeasureTheory.measurableSet_disjointVoronoiCellIn MeasurableSet.univ α a.1)
+          (fun a : α ↦ MeasureTheory.measurableSet_disjointVoronoiCellIn MeasurableSet.univ α a.val)
           hdisj (fun _ ↦ hP.integrableOn)
     _ = ∑ a ∈ α, ∫ x in MeasureTheory.disjointVoronoiCellIn Set.univ α a,
           (α.inf' hα fun b ↦ dist x b) ^ 2 ∂P :=

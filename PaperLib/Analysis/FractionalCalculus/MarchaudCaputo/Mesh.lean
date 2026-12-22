@@ -31,6 +31,12 @@ $$\bigl({}^C D_{0^+}^\alpha I_{\Delta t} v\bigr)(N \Delta t)
   linear interpolants at $N \Delta t$ for $0 < \alpha < 1$.
 * `MeasureTheory.caputoDeriv_piecewiseLinearMesh_linear`: concrete linear benchmark evaluation
   yielding $(N \Delta t)^{1 - \alpha} / \Gamma(2 - \alpha)$.
+
+## References
+
+* Pauliina Ilmonen, Milla Laurikkala, Enrica Pirozzi, Luigia Caputo, Lauri Viitasaari,
+  *Parameter estimation in generalized fractional neuronal models*, arXiv:2606.09328 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

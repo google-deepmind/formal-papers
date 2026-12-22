@@ -30,7 +30,7 @@ spaces using `PaperLib.Probability.Decision.NeymanPearson` and
    `max 0 (1 - c.avgErrorProb W - (c.inputDist ⊗ₘ W).real
      {p | ENNReal.ofReal ρ * q.rnDeriv μ p.2 < ENNReal.ofReal (w p.1 p.2)}) ≤ ρ / (M₀ : ℝ)`.
 4. **Witnesses on `Bool` under standard Lean axioms**:
-   `InformationTheory.exists_minTypeIIError_bool_witness` and
+   an unnamed `Bool` hypothesis-testing example and
    `InformationTheory.exists_metaConverse_bool_witness` establishing both universal converse lower
    bound `1 / 2 ≤ c.avgErrorProb Kernel.id` for `M₀ = 4` messages over the 1-bit noiseless channel
    on `Bool` and exact attainment `avgErrorProb = 1 / 2`.
@@ -45,11 +45,15 @@ spaces using `PaperLib.Probability.Decision.NeymanPearson` and
   `InformationTheory.sub_measureReal_le_mul_minTypeIIError_withDensity`.
 * `InformationTheory.RandomCode.one_sub_avgErrorProb_le`,
   `InformationTheory.RandomCode.one_sub_avgErrorProb_le_of_withDensity`.
-* `InformationTheory.exists_minTypeIIError_bool_witness`,
-  `InformationTheory.exists_metaConverse_bool_witness`.
+* `InformationTheory.exists_metaConverse_bool_witness`.
+
+## References
+
+* Adeel Mahmood, Aaron B. Wagner, *Channel Coding for Gaussian Channels With Mean and Variance
+  Constraints*, arXiv:2501.10953 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal NNReal
@@ -63,6 +67,7 @@ section MinTypeIIError
 /-- The minimum Type II error probability $\beta_\alpha(P, Q)$ of testing $P$ against $Q$ at
 minimum Type I power $\alpha$, defined as the infimum of `testPower φ Q` over all randomized tests
 `φ` satisfying `α ≤ testPower φ P`. -/
+@[expose]
 noncomputable def minTypeIIError {X : Type*} [MeasurableSpace X]
     (P Q : Measure X) (α : ℝ) : ℝ :=
   sInf {t : ℝ | ∃ φ : X → ℝ, IsRandomizedTest φ ∧ α ≤ testPower φ P ∧ testPower φ Q = t}
@@ -548,10 +553,10 @@ private lemma isProbabilityMeasure_uniformBoolMeasure :
     Measure.dirac_apply' _ MeasurableSet.univ, indicator_univ, Pi.one_apply, mul_one]
   rw [← two_mul, ENNReal.mul_div_cancel (by norm_num) (by norm_num)]
 
-/-- Non-vacuity witness on `Bool` for `minTypeIIError` and `sub_measureReal_le_mul_minTypeIIError`,
+/- Non-vacuity witness on `Bool` for `minTypeIIError` and `sub_measureReal_le_mul_minTypeIIError`,
 computing `minTypeIIError (dirac false) uniformBoolMeasure (1/2) = 1/4` and verifying the threshold
 inequality strictly. -/
-theorem exists_minTypeIIError_bool_witness :
+example :
     ∃ (P Q : Measure Bool), IsProbabilityMeasure P ∧ IsProbabilityMeasure Q ∧
       0 < minTypeIIError P Q (1 / 2) ∧ minTypeIIError P Q (1 / 2) < 1 ∧
       max 0 ((1 / 2 : ℝ) - P.real

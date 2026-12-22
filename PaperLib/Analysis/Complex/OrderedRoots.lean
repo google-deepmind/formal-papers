@@ -582,10 +582,10 @@ theorem not_exists_continuous_rootSelector {n : ℕ} (hn : 2 ≤ n) :
   have hn0 : 0 < n := by omega
   let i0 : Fin n := ⟨0, hn0⟩
   let γ : ℝ → (Fin n → ℂ) := fun t i ↦
-    if i.1 = 0 then -Complex.exp (Complex.I * (t : ℂ)) else 0
+    if i.val = 0 then -Complex.exp (Complex.I * (t : ℂ)) else 0
   have hγ_cont : Continuous γ := by
     refine continuous_pi fun i ↦ ?_
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [γ, hi, ↓reduceIte]
       fun_prop
     · simp only [γ, hi, ↓reduceIte]
@@ -599,7 +599,7 @@ theorem not_exists_continuous_rootSelector {n : ℕ} (hn : 2 ≤ n) :
       rw [Finset.sum_eq_single i0]
       · simp [γ, i0]
       · intro i _ hi
-        have hne : i.1 ≠ 0 := fun h0 ↦ hi (Fin.ext h0)
+        have hne : i.val ≠ 0 := fun h0 ↦ hi (Fin.ext h0)
         simp [γ, hne]
       · intro h
         exact absurd (Finset.mem_univ i0) h
@@ -612,7 +612,7 @@ theorem not_exists_continuous_rootSelector {n : ℕ} (hn : 2 ≤ n) :
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hq_pow : ∀ t : ℝ, (q t) ^ n = 1 := by
     intro t
-    simp only [q, mul_pow, hpow t, ← Complex.exp_nat_mul]
+    simp only [q, mul_pow, hpow t, ← exp_natCast_mul]
     have hmul : (n : ℂ) * -(Complex.I * (t : ℂ) / (n : ℂ)) = -(Complex.I * (t : ℂ)) := by
       rw [mul_neg, mul_div_cancel₀ _ hnC]
     rw [hmul, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
@@ -636,7 +636,7 @@ theorem not_exists_continuous_rootSelector {n : ℕ} (hn : 2 ≤ n) :
     hsub ⟨2 * Real.pi, rfl⟩ ⟨0, rfl⟩
   have hγ_per : γ (2 * Real.pi) = γ 0 := by
     ext i
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [γ, hi, ↓reduceIte, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_zero,
         mul_zero, Complex.exp_zero]
       have hexp : Complex.I * (2 * (Real.pi : ℂ)) = 2 * Real.pi * Complex.I := by ring

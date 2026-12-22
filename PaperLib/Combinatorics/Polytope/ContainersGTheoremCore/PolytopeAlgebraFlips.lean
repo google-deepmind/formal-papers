@@ -10,6 +10,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
 # McMullen--Timorin Wall-Crossing Hodge--Riemann Invariance
@@ -30,15 +31,6 @@ namespace SimplePolytopeType
 open _root_.Convex.SimplePolytopeType
 /-! ### Part 1: Ambient volume polynomial, powers of linear forms, and circuit polynomials -/
 
-private lemma isHomogeneous_rename_aux {M N k : ℕ} (ι : Fin M → Fin N)
-    {P : MvPolynomial (Fin M) ℝ} (hP : P.IsHomogeneous k) :
-    (MvPolynomial.rename ι P).IsHomogeneous k := by
-  intro d hd; obtain ⟨e, rfl, he⟩ := MvPolynomial.coeff_rename_ne_zero ι P d hd
-  have hdeg : e.degree = k := by rw [Finsupp.degree_eq_weight_one]; exact hP he
-  change Finsupp.weight (fun _ ↦ (1 : ℕ)) (Finsupp.mapDomain ι e) = k
-  rw [← Finsupp.degree_eq_weight_one]; change (Finsupp.mapDomain ι e).sum (fun _ n ↦ n) = k
-  rw [Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]; exact hdeg
-
 /-- The volume polynomial of `T : SimplePolytopeType n M` embedded into `MvPolynomial (Fin N) ℝ`
 along an index map `ι : Fin M → Fin N`. -/
 @[expose] noncomputable def ambientVolumePoly {n M N : ℕ} (T : SimplePolytopeType n M)
@@ -50,7 +42,7 @@ theorem ambientVolumePoly_def {n M N : ℕ} (T : SimplePolytopeType n M) (ι : F
 /-- `T.ambientVolumePoly ι` is homogeneous of degree `n`. -/
 theorem isHomogeneous_ambientVolumePoly {n M N : ℕ} (T : SimplePolytopeType n M)
     (ι : Fin M → Fin N) : ((ambientVolumePoly T) ι).IsHomogeneous n :=
-  isHomogeneous_rename_aux ι (isHomogeneous_volumePoly T)
+  (isHomogeneous_volumePoly T).rename_isHomogeneous
 
 /-- Evaluating `T.ambientVolumePoly ι` at `h` equals evaluating `T.volumePoly` at `h ∘ ι`. -/
 @[simp, grind =]
@@ -59,41 +51,18 @@ theorem eval_ambientVolumePoly {n M N : ℕ} (T : SimplePolytopeType n M) (ι : 
     MvPolynomial.eval h ((ambientVolumePoly T) ι) = MvPolynomial.eval (h ∘ ι) (volumePoly T) := by
   rw [ambientVolumePoly_def, MvPolynomial.eval_rename]
 
-private lemma pderiv_rename_eq_zero_of_notMem_range {M N : ℕ} (ι : Fin M → Fin N)
-    {j : Fin N} (hj : j ∉ Set.range ι) (Q : MvPolynomial (Fin M) ℝ) :
-    MvPolynomial.pderiv j (MvPolynomial.rename ι Q) = 0 := by
-  induction Q using MvPolynomial.induction_on with
-  | C a => simp
-  | add P Q hP hQ => simp [hP, hQ]
-  | mul_X P k hP => simp [map_mul, MvPolynomial.rename_X, MvPolynomial.pderiv_X, hP,
-      show j ≠ ι k from fun h ↦ hj ⟨k, h.symm⟩]
-
-private lemma pderiv_rename_apply_of_injective {M N : ℕ} {ι : Fin M → Fin N}
-    (hι : Function.Injective ι) (k : Fin M) (Q : MvPolynomial (Fin M) ℝ) :
-    MvPolynomial.pderiv (ι k) (MvPolynomial.rename ι Q) =
-      MvPolynomial.rename ι (MvPolynomial.pderiv k Q) := by
-  induction Q using MvPolynomial.induction_on with
-  | C a => simp
-  | add P Q hP hQ => simp [hP, hQ]
-  | mul_X P r hP =>
-    rw [map_mul, MvPolynomial.rename_X, MvPolynomial.pderiv_mul, MvPolynomial.pderiv_mul, map_add,
-      map_mul, map_mul, MvPolynomial.rename_X, hP, MvPolynomial.pderiv_X, MvPolynomial.pderiv_X]
-    congr 2; by_cases hrk : r = k
-    · subst hrk; simp
-    · simp [hrk, show ι r ≠ ι k from fun h ↦ hrk (hι h)]
-
 /-- Partial derivative of `T.ambientVolumePoly ι` with respect to an active variable `ι k`. -/
 theorem pderiv_ambientVolumePoly_apply {n M N : ℕ} (T : SimplePolytopeType n M)
     {ι : Fin M → Fin N} (hι : Function.Injective ι) (k : Fin M) :
     MvPolynomial.pderiv (ι k) ((ambientVolumePoly T) ι) =
       MvPolynomial.rename ι (MvPolynomial.pderiv k (volumePoly T)) :=
-  pderiv_rename_apply_of_injective hι k (volumePoly T)
+  MvPolynomial.pderiv_rename hι k (volumePoly T)
 
 /-- Partial derivative of `T.ambientVolumePoly ι` vanishes on variables outside `Set.range ι`. -/
 theorem pderiv_ambientVolumePoly_of_notMem_range {n M N : ℕ} (T : SimplePolytopeType n M)
     (ι : Fin M → Fin N) {j : Fin N} (hj : j ∉ Set.range ι) :
     MvPolynomial.pderiv j ((ambientVolumePoly T) ι) = 0 :=
-  pderiv_rename_eq_zero_of_notMem_range ι hj (volumePoly T)
+  MvPolynomial.pderiv_rename_eq_zero_of_notMem_range hj (volumePoly T)
 
 /-- Translation invariance of `T.ambientVolumePoly ι` in the ambient normal system `u`. -/
 theorem sum_inner_smul_pderiv_ambientVolumePoly {n M N : ℕ} (T : SimplePolytopeType n M)
@@ -128,12 +97,7 @@ private lemma polyDiffOp_rename_apply {M N : ℕ} {ι : Fin M → Fin N} (hι : 
     change polyDiffOp (MvPolynomial.rename ι P)
         (MvPolynomial.pderiv (ι k) (MvPolynomial.rename ι Q)) =
       MvPolynomial.rename ι (polyDiffOp P (MvPolynomial.pderiv k Q))
-    rw [pderiv_rename_apply_of_injective hι k Q, hP]
-
-private lemma constantCoeff_rename {M N : ℕ} (ι : Fin M → Fin N) (Q : MvPolynomial (Fin M) ℝ) :
-    MvPolynomial.constantCoeff (MvPolynomial.rename ι Q) = MvPolynomial.constantCoeff Q := by
-  induction Q using MvPolynomial.induction_on with
-  | C a => simp | add P Q hP hQ => simp [hP, hQ] | mul_X P k hP => simp [MvPolynomial.rename_X, hP]
+    rw [MvPolynomial.pderiv_rename hι k Q, hP]
 
 private noncomputable def restrictVarAlgHom {M N : ℕ} (ι : Fin M → Fin N) :
     MvPolynomial (Fin N) ℝ →ₐ[ℝ] MvPolynomial (Fin M) ℝ := by
@@ -191,9 +155,9 @@ private lemma polyDiffOp_apply_rename_eq {M N : ℕ} {ι : Fin M → Fin N} (hι
     change polyDiffOp P (MvPolynomial.pderiv j (MvPolynomial.rename ι Q)) = _
     by_cases hj : j ∈ Set.range ι
     · obtain ⟨k, rfl⟩ := hj
-      rw [pderiv_rename_apply_of_injective hι k Q, hP, map_mul, restrictVarAlgHom_X_apply hι k,
+      rw [MvPolynomial.pderiv_rename hι k Q, hP, map_mul, restrictVarAlgHom_X_apply hι k,
         polyDiffOp_mul, mul_apply_eq_comp, polyDiffOp_X]; rfl
-    · rw [pderiv_rename_eq_zero_of_notMem_range ι hj Q, map_zero, map_mul,
+    · rw [MvPolynomial.pderiv_rename_eq_zero_of_notMem_range hj Q, map_zero, map_mul,
         restrictVarAlgHom_X_of_notMem ι hj, mul_zero, map_zero, LinearMap.zero_apply, map_zero]
 
 private lemma restrictVarAlgHom_supportLinearFormN {M N : ℕ} {ι : Fin M → Fin N}
@@ -226,13 +190,6 @@ private lemma polyDiffOp_supportLinearFormN_pow_one {N : ℕ} (α : Fin N → �
       simp only [Nat.add_sub_cancel, pow_succ (supportLinearFormN α) m, MvPolynomial.smul_eq_C_mul,
         Nat.cast_add, Nat.cast_one, map_add, map_one]; ring
 
-private lemma descFactorial_add_aux (d a b : ℕ) :
-    d.descFactorial (a + b) = d.descFactorial a * (d - a).descFactorial b := by
-  induction b with
-  | zero => simp
-  | succ b ih => rw [← Nat.add_assoc, Nat.descFactorial_succ, Nat.descFactorial_succ, ih,
-      Nat.sub_sub]; ring
-
 /-- Applying `polyDiffOp P` (for `P` homogeneous of degree `k ≤ d`) to `(supportLinearFormN α)^d`
 evaluates `P` at `α` times `d.descFactorial k` times `(supportLinearFormN α)^(d - k)`. -/
 theorem polyDiffOp_supportLinearFormN_pow {N : ℕ} (α : Fin N → ℝ) :
@@ -253,8 +210,9 @@ theorem polyDiffOp_supportLinearFormN_pow {N : ℕ} (α : Fin N → ℝ) :
       rw [show MvPolynomial.monomial (f + g) (1 : ℝ) = MvPolynomial.monomial g 1 *
         MvPolynomial.monomial f 1 by rw [MvPolynomial.monomial_mul_monomial, one_mul, add_comm],
         polyDiffOp_mul, mul_apply_eq_comp, hf d hdeg_f, map_smul, ← MvPolynomial.smul_eq_C_mul,
-        map_smul, hg (d - f.degree) hdeg_g, map_add, descFactorial_add_aux, Nat.cast_mul,
-        Nat.sub_sub, map_mul]
+        map_smul, hg (d - f.degree) hdeg_g, map_add,
+        ← Nat.descFactorial_mul_descFactorial (n := d) (Nat.le_add_right f.degree g.degree),
+        Nat.add_sub_cancel_left, Nat.cast_mul, Nat.sub_sub, map_mul]
       simp only [MvPolynomial.smul_eq_C_mul, map_mul, map_natCast]; ring
     | single i m =>
       induction m with
@@ -359,7 +317,7 @@ private lemma eval_add_eq_of_sum_pderiv_eq_zero {N : ℕ} {w : Fin N → ℝ}
 theorem eq_C_mul_supportLinearFormN_pow_of_circuit {n N d : ℕ}
     {u : Fin N → EuclideanSpace ℝ (Fin n)} {S : Finset (Fin N)} {α : Fin N → ℝ}
     (hScard : S.card = n + 1)
-    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1))
+    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val))
     (hdep : ∑ i ∈ S, α i • u i = 0) (hα_ne : ∀ i ∈ S, α i ≠ 0) (hα_out : ∀ j ∉ S, α j = 0)
     {Q : MvPolynomial (Fin N) ℝ} (hQhom : Q.IsHomogeneous d)
     (hout : ∀ j ∉ S, MvPolynomial.pderiv j Q = 0)
@@ -370,13 +328,13 @@ theorem eq_C_mul_supportLinearFormN_pow_of_circuit {n N d : ℕ}
   let I : Finset (Fin N) := S.erase i₀
   have hIcard : I.card = n := by rw [Finset.card_erase_of_mem hi₀, hScard]; omega
   let b : Module.Basis I ℝ (EuclideanSpace ℝ (Fin n)) :=
-    basisOfLinearIndependentOfCardEqFinrank' (fun i : I ↦ u i.1)
+    basisOfLinearIndependentOfCardEqFinrank' (fun i : I ↦ u i.val)
       (hlin I (Finset.erase_subset i₀ S) hIcard)
       (by rw [Fintype.card_coe, hIcard, finrank_euclideanSpace_fin])
   let φ : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] (I → ℝ) :=
-    { toFun := fun x i ↦ ⟪x, u i.1⟫
-      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (u i.1)
-      map_smul' := fun r x ↦ funext fun i ↦ real_inner_smul_left x (u i.1) r }
+    { toFun := fun x i ↦ ⟪x, u i.val⟫
+      map_add' := fun x y ↦ funext fun i ↦ inner_add_left x y (u i.val)
+      map_smul' := fun r x ↦ funext fun i ↦ real_inner_smul_left x (u i.val) r }
   have hφ_surj : Function.Surjective φ :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
       rw [finrank_euclideanSpace_fin, Module.finrank_fintype_fun_eq_card, Fintype.card_coe,
@@ -389,7 +347,7 @@ theorem eq_C_mul_supportLinearFormN_pow_of_circuit {n N d : ℕ}
             mul_zero]
   let c : ℝ := (α i₀)⁻¹ ^ d * MvPolynomial.eval (Pi.single i₀ (1 : ℝ)) Q
   refine ⟨c, mvPolynomial_eq_of_eval_eq_on_open isOpen_univ Set.univ_nonempty fun h _ ↦ ?_⟩
-  obtain ⟨v, hv⟩ := hφ_surj (fun i : I ↦ -h i.1)
+  obtain ⟨v, hv⟩ := hφ_surj (fun i : I ↦ -h i.val)
   let h' : Fin N → ℝ := h + translationVec u v
   have hh'_I : ∀ i ∈ I, h' i = 0 := fun i hi ↦ by
     simp [h', translationVec_apply, show ⟪v, u i⟫ = -h i from congr_fun hv ⟨i, hi⟩]
@@ -442,7 +400,7 @@ theorem ker_lefschetzBilinForm_wall_eq_bot {n M N p q : ℕ} (T : SimplePolytope
     {u : Fin N → EuclideanSpace ℝ (Fin n)} {ι : Fin M → Fin N}
     (hι : Function.Injective ι) (hu : ∀ r : Fin M, T.normals r = u (ι r))
     {S : Finset (Fin N)} {α : Fin N → ℝ} (hScard : S.card = n + 1)
-    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1))
+    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val))
     (hdep : ∑ i ∈ S, α i • u i = 0) (hα_ne : ∀ i ∈ S, α i ≠ 0) (hα_out : ∀ j ∉ S, α j = 0)
     (hpq : p ≤ q) (hsum : p + q =
       n + 1) {Pm : MvPolynomial (Fin N) ℝ} (hPm_hom : Pm.IsHomogeneous p)
@@ -477,7 +435,8 @@ theorem ker_lefschetzBilinForm_wall_eq_bot {n M N p q : ℕ} (T : SimplePolytope
           show (lefschetzPowMap T) (h' ∘ ι) k (n - 1 - 2 * k + 1) x = 0 by
             obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ x
             rw [lefschetzPowMap_apply, Submodule.Quotient.mk_eq_zero] at hx' ⊢
-            change (supportLinearFormN (h' ∘ ι)) ^ (n - 1 - 2 * k + 1) * P.1 ∈ (polytopeAnnIdeal T)
+            change (supportLinearFormN (h' ∘ ι)) ^ (n - 1 - 2 * k +
+                1) * P.val ∈ (polytopeAnnIdeal T)
             rw [show n - 1 - 2 * k + 1 = n - 2 * k by omega]; exact hx', map_zero]
     have hfacets' : ∀ r : Fin M, ι r ∉ S → (SatisfiesHodgeRiemann (F r)) (fh r (h' ∘ ι)) :=
       fun r hr ↦ by
@@ -507,22 +466,22 @@ theorem ker_lefschetzBilinForm_wall_eq_bot {n M N p q : ℕ} (T : SimplePolytope
           (((satisfiesHodgeRiemann_iff _ _).mp (hfacets' r hrS)).2 k (by omega) _ (hprim r) hxr)
       linarith [hall r (Finset.mem_univ r)]
     obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [Submodule.Quotient.mk_eq_zero]; change P.1 ∈ (polytopeAnnIdeal T)
+    rw [Submodule.Quotient.mk_eq_zero]; change P.val ∈ (polytopeAnnIdeal T)
     rw [(mem_polytopeAnnIdeal_iff T)]
     let Q : MvPolynomial (Fin N) ℝ :=
-      polyDiffOp (MvPolynomial.rename ι P.1) ((ambientVolumePoly T) ι)
-    have hcomm : ∀ i : Fin N, MvPolynomial.pderiv i Q = polyDiffOp (MvPolynomial.rename ι P.1)
+      polyDiffOp (MvPolynomial.rename ι P.val) ((ambientVolumePoly T) ι)
+    have hcomm : ∀ i : Fin N, MvPolynomial.pderiv i Q = polyDiffOp (MvPolynomial.rename ι P.val)
           (MvPolynomial.pderiv i ((ambientVolumePoly T) ι)) := fun i ↦ by
       have h1 : MvPolynomial.pderiv i Q =
-          (polyDiffOp (MvPolynomial.X i) * polyDiffOp (MvPolynomial.rename ι P.1))
+          (polyDiffOp (MvPolynomial.X i) * polyDiffOp (MvPolynomial.rename ι P.val))
             ((ambientVolumePoly T) ι) := by rw [mul_apply_eq_comp, polyDiffOp_X]; rfl
-      have h2 : polyDiffOp (MvPolynomial.rename ι P.1)
+      have h2 : polyDiffOp (MvPolynomial.rename ι P.val)
           (MvPolynomial.pderiv i ((ambientVolumePoly T) ι)) =
-          (polyDiffOp (MvPolynomial.rename ι P.1) * polyDiffOp (MvPolynomial.X i))
+          (polyDiffOp (MvPolynomial.rename ι P.val) * polyDiffOp (MvPolynomial.X i))
             ((ambientVolumePoly T) ι) := by rw [mul_apply_eq_comp, polyDiffOp_X]; rfl
       rw [h1, h2, ← polyDiffOp_mul, ← polyDiffOp_mul, mul_comm]
     have hQhom : Q.IsHomogeneous (n - k) :=
-      isHomogeneous_polyDiffOp (isHomogeneous_rename_aux ι P.2)
+      isHomogeneous_polyDiffOp P.property.rename_isHomogeneous
         ((isHomogeneous_ambientVolumePoly T) ι) (by omega)
     obtain ⟨c, hc⟩ := eq_C_mul_supportLinearFormN_pow_of_circuit hScard hlin hdep hα_ne hα_out
       hQhom (fun j hj ↦ by
@@ -531,9 +490,9 @@ theorem ker_lefschetzBilinForm_wall_eq_bot {n M N p q : ℕ} (T : SimplePolytope
           rw [(pderiv_ambientVolumePoly_apply T) hι r, polyDiffOp_rename_apply hι]
           have hpull := hpull_zero r hj
           rw [(facetPullback_apply T), Submodule.Quotient.mk_eq_zero] at hpull
-          have hann : polyDiffOp ((facetPullbackAlgHom T) hn r P.1) (volumePoly (F r)) = 0 :=
+          have hann : polyDiffOp ((facetPullbackAlgHom T) hn r P.val) (volumePoly (F r)) = 0 :=
             (mem_polytopeAnnIdeal_iff (F r)).mp hpull
-          rw [(polyDiffOp_pderiv_volumePoly T) hn hne r P.1, hann, map_zero, map_zero]
+          rw [(polyDiffOp_pderiv_volumePoly T) hn hne r P.val, hann, map_zero, map_zero]
         · rw [(pderiv_ambientVolumePoly_of_notMem_range T) ι hjr, map_zero])
       (fun v ↦ by
         simp_rw [hcomm, ← map_smul, ← map_sum]
@@ -546,8 +505,8 @@ theorem ker_lefschetzBilinForm_wall_eq_bot {n M N p q : ℕ} (T : SimplePolytope
     have hcalc : (0 : ℝ) = c * (((n - k).factorial : ℝ) * MvPolynomial.eval α R) := by
       rw [← map_zero MvPolynomial.constantCoeff, ← show polyDiffOp R Q = 0 by
           dsimp only [Q, R]; rw [← mul_apply_eq_comp, ← polyDiffOp_mul,
-            show Pm * MvPolynomial.X i₀ ^ (n - k - p) * MvPolynomial.rename ι P.1 =
-              (MvPolynomial.X i₀ ^ (n - k - p) * MvPolynomial.rename ι P.1) * Pm by ring,
+            show Pm * MvPolynomial.X i₀ ^ (n - k - p) * MvPolynomial.rename ι P.val =
+              (MvPolynomial.X i₀ ^ (n - k - p) * MvPolynomial.rename ι P.val) * Pm by ring,
             polyDiffOp_mul, mul_apply_eq_comp, hPm_ann, map_zero],
         hc, ← MvPolynomial.smul_eq_C_mul, map_smul, MvPolynomial.smul_eq_C_mul, map_mul,
         MvPolynomial.constantCoeff_C, constantCoeff_polyDiffOp_supportLinearFormN_pow α hRhom]
@@ -573,7 +532,7 @@ theorem ambientVolumePoly_sub_eq_C_mul_pow_of_wall {n Mm Mp N : ℕ}
     (hup : ∀ r : Fin Mp, Tp.normals r = u (ιp r))
     {S : Finset (Fin N)} {α : Fin N → ℝ}
     (hScard : S.card = n + 1)
-    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.1))
+    (hlin : ∀ I : Finset (Fin N), I ⊆ S → I.card = n → LinearIndependent ℝ (fun i : I ↦ u i.val))
     (hdep : ∑ i ∈ S, α i • u i = 0) (hα_ne : ∀ i ∈ S, α i ≠ 0) (hα_out : ∀ j ∉ S, α j = 0)
     (hpd_out : ∀ j ∉ S, MvPolynomial.pderiv j ((ambientVolumePoly Tm) ιm) =
         MvPolynomial.pderiv j ((ambientVolumePoly Tp) ιp))
@@ -601,7 +560,7 @@ theorem ambientVolumePoly_sub_eq_C_mul_pow_of_wall {n Mm Mp N : ℕ}
       (fun i _ ↦ MvPolynomial.isHomogeneous_X ℝ i)
   have hP_plus : polyDiffOp P ((ambientVolumePoly Tp) ιp) = 0 := by
     by_cases hsub : ∀ i ∈ S.erase k, i ∈ Set.range ιp
-    · let K : Finset (Fin Mp) := (S.erase k).attach.image fun i ↦ (hsub i.1 i.2).choose
+    · let K : Finset (Fin Mp) := (S.erase k).attach.image fun i ↦ (hsub i.val i.property).choose
       have hK_img : K.image ιp = S.erase k := by
         ext i; simp only [K, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
         exact ⟨by rintro ⟨r, ⟨j, hj, rfl⟩, rfl⟩; rw [(hsub j hj).choose_spec]; exact hj,
@@ -623,7 +582,8 @@ theorem ambientVolumePoly_sub_eq_C_mul_pow_of_wall {n Mm Mp N : ℕ}
     have hP_ren : P = MvPolynomial.rename ιm (∏ r ∈ I₀, MvPolynomial.X r) := by
       dsimp only [P]; rw [map_prod, ← hI₀_img, Finset.prod_image (fun a _ b _ hab ↦ hιm hab)]
       exact Finset.prod_congr rfl fun r _ ↦ (MvPolynomial.rename_X ιm r).symm
-    rw [hP_ren, ambientVolumePoly_def, polyDiffOp_rename_apply hιm, constantCoeff_rename]
+    rw [hP_ren, ambientVolumePoly_def, polyDiffOp_rename_apply hιm,
+      MvPolynomial.constantCoeff_rename]
     exact (constantCoeff_polyDiffOp_prod_X_vertex_pos Tm) (by omega) hnem hI₀
   have hRHS : MvPolynomial.constantCoeff (polyDiffOp P ((ambientVolumePoly Tm) ιm)) =
       c_S * ((n.factorial : ℝ) * ∏ i ∈ S.erase k, α i) := by
@@ -683,9 +643,9 @@ theorem eventually_sigPos_le_of_cont {W : Type*} [NormedAddCommGroup W] [NormedS
     (hcont : Continuous fun p : ℝ × W ↦ Q p.1 p.2) (t₀ : ℝ) :
     ∀ᶠ t in 𝓝 t₀, _root_.sigPos (Q t₀) ≤ _root_.sigPos (Q t) := by
   obtain ⟨U, hU_dim, hU_pos⟩ := QuadraticForm.exists_submodule_finrank_eq_sigPos_and_posDef (Q t₀)
-  have hG_open : IsOpen {p : ℝ × U | 0 < Q p.1 p.2.1} := isOpen_lt continuous_const
-    (hcont.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
-  have hsub : ({t₀} : Set ℝ) ×ˢ Metric.sphere (0 : U) 1 ⊆ {p : ℝ × U | 0 < Q p.1 p.2.1} := by
+  have hG_open : IsOpen {p : ℝ × U | 0 < Q p.1 p.2.val} := isOpen_lt continuous_const
+    (hcont.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
+  have hsub : ({t₀} : Set ℝ) ×ˢ Metric.sphere (0 : U) 1 ⊆ {p : ℝ × U | 0 < Q p.1 p.2.val} := by
     rintro ⟨t, u⟩ ⟨ht, hu⟩; rw [Set.mem_singleton_iff] at ht; subst ht
     exact hU_pos u fun h0 ↦ by have := mem_sphere_zero_iff_norm.mp hu; simp [h0] at this
   obtain ⟨V₁, V₂, hV₁_open, _, ht₀V₁, hSV₂, hprod⟩ :=
@@ -701,37 +661,24 @@ theorem eventually_sigPos_le_of_cont {W : Type*} [NormedAddCommGroup W] [NormedS
     one_smul], Submodule.coe_smul_of_tower, (Q t).map_smul, smul_eq_mul]
   exact mul_pos (mul_pos hnv hnv) (@hprod (t, u) ⟨ht, hSV₂ hu_sph⟩)
 
-private lemma sigPos_add_sigNeg_le_finrank_aux {W : Type*} [AddCommGroup W] [Module ℝ W]
-    [FiniteDimensional ℝ W] (Q : _root_.QuadraticForm ℝ W) :
-    _root_.sigPos Q + _root_.sigNeg Q ≤ Module.finrank ℝ W := by
-  have : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-  obtain ⟨U, hU_dim, hU_pos⟩ := QuadraticForm.exists_submodule_finrank_eq_sigPos_and_posDef Q
-  obtain ⟨V, hV_dim, hV_neg⟩ := QuadraticForm.exists_submodule_finrank_eq_sigNeg_and_negDef Q
-  have hdisj : Disjoint U V := Submodule.disjoint_def.mpr fun x hxU hxV ↦ by
-    by_contra hx0
-    have h1 : 0 < Q x := hU_pos ⟨x, hxU⟩ (fun h ↦ hx0 (congrArg Subtype.val h))
-    have h2 : 0 < -Q x := hV_neg ⟨x, hxV⟩ (fun h ↦ hx0 (congrArg Subtype.val h))
-    linarith
-  have hsum := Submodule.finrank_sup_add_finrank_inf_eq U V
-  rw [hdisj.eq_bot, finrank_bot, add_zero, hU_dim, hV_dim] at hsum
-  exact hsum ▸ Submodule.finrank_le (U ⊔ V)
-
 private lemma sigPos_eq_of_nondegenerate_Icc {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     [FiniteDimensional ℝ W] {Q : ℝ → _root_.QuadraticForm ℝ W}
     (hcont : Continuous fun p : ℝ × W ↦ Q p.1 p.2)
     (hnondeg : ∀ t ∈ Set.Icc (0 : ℝ) 1, (Q t).Nondegenerate) :
     _root_.sigPos (Q 0) = _root_.sigPos (Q 1) ∧ _root_.sigNeg (Q 0) = _root_.sigNeg (Q 1) := by
-  have hlc : IsLocallyConstant (fun t : Set.Icc (0 : ℝ) 1 ↦ _root_.sigPos (Q t.1)) := by
+  have hlc : IsLocallyConstant (fun t : Set.Icc (0 : ℝ) 1 ↦ _root_.sigPos (Q t.val)) := by
     rw [IsLocallyConstant.iff_eventually_eq]; intro t₀
     have hpos :=
-      continuous_subtype_val.continuousAt.eventually (eventually_sigPos_le_of_cont hcont t₀.1)
+      continuous_subtypeVal.continuousAt.eventually (eventually_sigPos_le_of_cont hcont t₀.val)
     have hneg : ∀ᶠ t : Set.Icc (0 : ℝ) 1 in 𝓝 t₀,
-        _root_.sigNeg (Q t₀.1) ≤ _root_.sigNeg (Q t.1) := by
-      simpa only [sigPos_neg] using continuous_subtype_val.continuousAt.eventually
-          (eventually_sigPos_le_of_cont (Q := fun t ↦ -Q t) hcont.neg t₀.1)
+        _root_.sigNeg (Q t₀.val) ≤ _root_.sigNeg (Q t.val) := by
+      simpa only [sigPos_neg] using continuous_subtypeVal.continuousAt.eventually
+          (eventually_sigPos_le_of_cont (Q := fun t ↦ -Q t) hcont.neg t₀.val)
     filter_upwards [hpos, hneg] with t hle_pos hle_neg
-    have hsum_t := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t.1) (hnondeg t.1 t.2)
-    have hsum_0 := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t₀.1) (hnondeg t₀.1 t₀.2)
+    have hsum_t := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t.val)
+        (hnondeg t.val t.property)
+    have hsum_0 := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate (Q t₀.val)
+        (hnondeg t₀.val t₀.property)
     omega
   have : ConnectedSpace (Set.Icc (0 : ℝ) 1) :=
     Subtype.connectedSpace ⟨Set.nonempty_Icc.mpr zero_le_one, isPreconnected_Icc⟩
@@ -759,7 +706,7 @@ private lemma continuous_lefschetzBilinForm_line {n M d : ℕ} (T : SimplePolyto
         fun t : ℝ ↦ (-1 : ℝ) ^ k * ∑ j ∈ Finset.range (n - 2 * k + 1),
           ((n - 2 * k).choose j : ℝ) * (1 - t) ^ j * t ^ (n - 2 * k - j) *
             MvPolynomial.constantCoeff (polyDiffOp ((supportLinearFormN h₀) ^ j *
-              (supportLinearFormN h₁) ^ (n - 2 * k - j) * (P.1 * Q.1)) (volumePoly T)) := by
+              (supportLinearFormN h₁) ^ (n - 2 * k - j) * (P.val * Q.val)) (volumePoly T)) := by
       ext t
       have hL : supportLinearFormN (hPath t) =
           (1 - t) • supportLinearFormN h₀ + t • supportLinearFormN h₁ := by
@@ -847,28 +794,13 @@ private lemma eventually_sig_lefschetzBilinForm_eq_of_ker_bot {n M : ℕ}
   rw [QuadraticForm.sigNeg_comp_of_surjective _ e.symm.surjective,
     QuadraticForm.sigNeg_comp_of_surjective _ e.symm.surjective,
     show hPath 0 = h₀ by ext i; simp [hPath]] at hnt
-  have hle := sigPos_add_sigNeg_le_finrank_aux
-    ((lefschetzBilinForm T) (hPath t) k hk).toQuadraticMap
+  have hle : _root_.sigPos ((lefschetzBilinForm T) (hPath t) k hk).toQuadraticMap +
+      _root_.sigNeg ((lefschetzBilinForm T) (hPath t) k hk).toQuadraticMap ≤
+      Module.finrank ℝ (gradedQuotient M (polytopeAnnIdeal T) k) :=
+    le_trans (Nat.le_add_right _ _)
+      (QuadraticForm.sigPos_add_sigNeg_add_radical
+        (Q := ((lefschetzBilinForm T) (hPath t) k hk).toQuadraticMap)).le
   exact ⟨by dsimp only [hPath] at hpt hnt hle; omega, by dsimp only [hPath] at hpt hnt hle; omega⟩
-
-private lemma sig_orthogonal_isCompl {V : Type*} [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
-    {U W : Submodule ℝ V} (hcompl : IsCompl U W)
-    (horth : ∀ u ∈ U, ∀ w ∈ W, B u w = 0) :
-    _root_.sigPos B.toQuadraticMap = _root_.sigPos (B.toQuadraticMap.restrict U) +
-          _root_.sigPos (B.toQuadraticMap.restrict W) ∧
-      _root_.sigNeg B.toQuadraticMap = _root_.sigNeg (B.toQuadraticMap.restrict U) +
-          _root_.sigNeg (B.toQuadraticMap.restrict W) := by
-  let e : (U × W) ≃ₗ[ℝ] V := Submodule.prodEquivOfIsCompl U W hcompl
-  have hcomp : B.toQuadraticMap.comp e.toLinearMap =
-      (B.toQuadraticMap.restrict U).prod (B.toQuadraticMap.restrict W) := by
-    ext ⟨u, w⟩; change B (u.1 + w.1) (u.1 + w.1) = B u.1 u.1 + B w.1 w.1
-    simp only [map_add, LinearMap.add_apply, horth u.1 u.2 w.1 w.2,
-      (hB.eq w.1 u.1).trans (horth u.1 u.2 w.1 w.2), add_zero, zero_add]
-  exact ⟨by rw [← QuadraticForm.sigPos_comp_of_surjective _ e.surjective, hcomp,
-      QuadraticForm.sigPos_prod],
-    by rw [← QuadraticForm.sigNeg_comp_of_surjective _ e.surjective, hcomp,
-      QuadraticForm.sigNeg_prod]⟩
 
 private lemma sig_span_singleton {V : Type*} [AddCommGroup V] [Module ℝ V]
     (Q : _root_.QuadraticForm ℝ V) {v : V} (hv : v ≠ 0) :
@@ -881,7 +813,7 @@ private lemma sig_span_singleton {V : Type*} [AddCommGroup V] [Module ℝ V]
       (0 < Q' ⟨v, Submodule.mem_span_singleton_self v⟩) →
       _root_.sigPos Q' = 1 ∧ _root_.sigNeg Q' = 0 := fun Q' hq ↦ by
     have hpd : Q'.PosDef := fun w hw ↦ by
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.2
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp w.property
       have hc0 : c ≠ 0 := fun h0 ↦ hw (Subtype.ext (by rw [← hc, h0, zero_smul]; rfl))
       rw [show w = c • (⟨v, Submodule.mem_span_singleton_self v⟩ : (ℝ ∙ v)) from
         Subtype.ext (by simp [hc]), Q'.map_smul, smul_eq_mul]
@@ -938,11 +870,11 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
         rw [show (Submodule.Quotient.mk P : gradedQuotient M (polytopeAnnIdeal T) k) = 0 by
           apply hHL' k (by omega); rw [map_zero, lefschetzPowMap_apply,
             Submodule.Quotient.mk_eq_zero]
-          change L ^ (n - 2 * k) * P.1 ∈ (polytopeAnnIdeal T)
+          change L ^ (n - 2 * k) * P.val ∈ (polytopeAnnIdeal T)
           rw [hr, pow_add, mul_assoc]; exact hzP, map_zero]
       · obtain ⟨Q', rfl⟩ := Submodule.Quotient.mk_surjective _ x
-        have hdeg : (L ^ r * Q'.1).IsHomogeneous (k + (n - 2 * k)) := by
-          have h1 := (isHomogeneous_supportLinearFormN_pow h r).mul Q'.2
+        have hdeg : (L ^ r * Q'.val).IsHomogeneous (k + (n - 2 * k)) := by
+          have h1 := (isHomogeneous_supportLinearFormN_pow h r).mul Q'.property
           rwa [show r + (k + 1) = k + (n - 2 * k) by omega] at h1
         obtain ⟨y, hy⟩ := hsurj (Submodule.Quotient.mk ⟨_, hdeg⟩)
         obtain ⟨R, rfl⟩ := Submodule.Quotient.mk_surjective _ y
@@ -951,8 +883,9 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
           rw [mem_primitiveSubspace_iff, map_sub, sub_eq_zero, lefschetzPowMap_apply,
             lefschetzPowMap_apply, lefschetzPowMap_apply, Submodule.Quotient.eq]
           rw [lefschetzPowMap_apply, Submodule.Quotient.eq] at hy
-          change L ^ r * Q'.1 - L ^ r * (L ^ 1 * R.1) ∈ (polytopeAnnIdeal T)
-          rw [show L ^ r * Q'.1 - L ^ r * (L ^ 1 * R.1) = -(L ^ (n - 2 * k) * R.1 - L ^ r * Q'.1)
+          change L ^ r * Q'.val - L ^ r * (L ^ 1 * R.val) ∈ (polytopeAnnIdeal T)
+          rw [show L ^ r * Q'.val - L ^ r * (L ^ 1 * R.val) =
+              -(L ^ (n - 2 * k) * R.val - L ^ r * Q'.val)
             by rw [hr, pow_add]; ring]; exact Submodule.neg_mem _ hy
         rw [show Submodule.Quotient.mk Q' = (Submodule.Quotient.mk Q' -
           (lefschetzPowMap T) h k 1 (Submodule.Quotient.mk R)) +
@@ -961,8 +894,10 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
     have horth : ∀ p ∈ Psub (k + 1) hk, ∀ r ∈ LinearMap.range ((lefschetzPowMap T) h k 1),
         B (k + 1) hk p r = 0 := fun p hp r ⟨y, hy⟩ ↦ by
       rw [← hy]; exact (lefschetzBilinForm_eq_zero_of_mem_primitiveSubspace T) h k hk hp y
-    have hsig := (sig_orthogonal_isCompl ((isSymm_lefschetzBilinForm T) h (k +
-      1) hk) hcompl horth).2
+    have hsig := QuadraticForm.sigNeg_eq_add_of_isCompl (B (k + 1) hk).toQuadraticMap hcompl
+      fun p hp r hr ↦ by
+        rw [LinearMap.BilinMap.polar_toQuadraticMap, horth p hp r hr,
+          ((isSymm_lefschetzBilinForm T) h (k + 1) hk).eq r p, horth p hp r hr, add_zero]
     let eR := LinearEquiv.ofInjective ((lefschetzPowMap T) h k 1)
       (hHL.injective_lefschetzPowMap_le (by omega))
     have hcomp_neg : ((B (k + 1) hk).toQuadraticMap.restrict
@@ -978,12 +913,13 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
           LinearMap.BilinForm.radical_toQuadraticMap _
             (((isSymm_lefschetzBilinForm T) h (k + 1) hk).restrict _), Submodule.eq_bot_iff]
         intro p hp
-        have hp_val : p.1 ∈ (B (k + 1) hk).ker := LinearMap.mem_ker.mpr <|
+        have hp_val : p.val ∈ (B (k + 1) hk).ker := LinearMap.mem_ker.mpr <|
           LinearMap.ext fun v ↦ by
             obtain ⟨p', hp', r, hr, rfl⟩ := Submodule.mem_sup.mp
               (show v ∈ Psub (k + 1) hk ⊔ LinearMap.range ((lefschetzPowMap T) h k 1) by
                 rw [hcompl.codisjoint.eq_top]; trivial)
-            rw [map_add, horth p.1 p.2 r hr, add_zero]; exact LinearMap.congr_fun hp ⟨p', hp'⟩
+            rw [map_add, horth p.val p.property r hr, add_zero]; exact LinearMap.congr_fun hp ⟨p',
+                hp'⟩
         rw [hker, Submodule.mem_bot] at hp_val; exact Subtype.ext hp_val
     exact ⟨by rw [hsig, ← QuadraticForm.sigNeg_comp_of_surjective _ eR.surjective, hcomp_neg,
       QuadraticForm.sigNeg_smul_of_neg _ (by norm_num : (-1 : ℝ) < 0)], hnd_P⟩
@@ -991,9 +927,9 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
       y ∈ Psub 0 hk0 := fun hk0 y ↦ by
     rw [mem_primitiveSubspace_iff]; obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     rw [lefschetzPowMap_apply, Submodule.Quotient.mk_eq_zero]
-    change (supportLinearFormN h) ^ (n - 2 * 0 + 1) * P.1 ∈ (polytopeAnnIdeal T)
+    change (supportLinearFormN h) ^ (n - 2 * 0 + 1) * P.val ∈ (polytopeAnnIdeal T)
     exact (mem_polytopeAnnIdeal_iff T).mpr (polyDiffOp_eq_zero_of_lt (k := n + 1)
-      (by simpa using (isHomogeneous_supportLinearFormN_pow h (n - 2 * 0 + 1)).mul P.2)
+      (by simpa using (isHomogeneous_supportLinearFormN_pow h (n - 2 * 0 + 1)).mul P.property)
       (isHomogeneous_volumePoly T) (by omega))
   rw [(satisfiesHodgeRiemann_iff T) h]; constructor
   · intro hHR; refine ⟨fun hk0 ↦ ?_, fun k hk ↦ ?_⟩
@@ -1003,7 +939,7 @@ theorem satisfiesHodgeRiemann_iff_sig_of_hl {n M : ℕ} (T : SimplePolytopeType 
     · have := finiteDimensional_gradedQuotient M (polytopeAnnIdeal T) (k + 1)
       have hneg0 := ((QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).mp
         (show ((B (k + 1) hk).toQuadraticMap.restrict (Psub (k + 1) hk)).PosDef from
-          fun v hv ↦ hHR.2 (k + 1) hk v.1 v.2 fun h0 ↦ hv (Subtype.ext h0))).1
+          fun v hv ↦ hHR.2 (k + 1) hk v.val v.property fun h0 ↦ hv (Subtype.ext h0))).1
       have hs := (hsplit k hk).1; dsimp only [B, Psub] at hneg0 hs; omega
   · rintro ⟨h0, hs⟩; refine ⟨hHL, fun k hk x hx hx0 ↦ ?_⟩
     cases k with
@@ -1065,7 +1001,8 @@ private noncomputable def ambientQuotMap {n M N : ℕ} (T : SimplePolytopeType n
     (ι : Fin M → Fin N) (k : ℕ) :
     MvPolynomial.homogeneousSubmodule (Fin N) ℝ k →ₗ[ℝ]
       gradedQuotient M (polytopeAnnIdeal T) k where
-  toFun P := Submodule.Quotient.mk ⟨restrictVarAlgHom ι P.1, isHomogeneous_restrictVarAlgHom ι P.2⟩
+  toFun P := Submodule.Quotient.mk ⟨restrictVarAlgHom ι P.val, isHomogeneous_restrictVarAlgHom ι
+      P.property⟩
   map_add' P Q := by rw [← Submodule.Quotient.mk_add]; congr 1; apply Subtype.ext; simp [map_add]
   map_smul' a P := by rw [← Submodule.Quotient.mk_smul]; congr 1; apply Subtype.ext; simp [map_smul]
 
@@ -1073,17 +1010,17 @@ private lemma ambientQuotMap_surjective {n M N : ℕ} (T : SimplePolytopeType n 
     {ι : Fin M → Fin N} (hι : Function.Injective ι) (k : ℕ) :
     Function.Surjective ((ambientQuotMap T) ι k) := fun y ↦ by
   obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  refine ⟨⟨MvPolynomial.rename ι P.1, isHomogeneous_rename_aux ι P.2⟩, ?_⟩
+  refine ⟨⟨MvPolynomial.rename ι P.val, P.property.rename_isHomogeneous⟩, ?_⟩
   change Submodule.Quotient.mk _ = Submodule.Quotient.mk P
-  congr 1; exact Subtype.ext (restrictVarAlgHom_rename hι P.1)
+  congr 1; exact Subtype.ext (restrictVarAlgHom_rename hι P.val)
 
 private lemma ambientQuotMap_eq_zero_iff {n M N : ℕ} (T : SimplePolytopeType n M)
     {ι : Fin M → Fin N} (hι : Function.Injective ι) (k : ℕ)
     (P : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k) :
-    (ambientQuotMap T) ι k P = 0 ↔ polyDiffOp P.1 ((ambientVolumePoly T) ι) = 0 := by
+    (ambientQuotMap T) ι k P = 0 ↔ polyDiffOp P.val ((ambientVolumePoly T) ι) = 0 := by
   change Submodule.Quotient.mk _ = 0 ↔ _
   rw [Submodule.Quotient.mk_eq_zero, ambientVolumePoly_def, polyDiffOp_apply_rename_eq hι]
-  change restrictVarAlgHom ι P.1 ∈ (polytopeAnnIdeal T) ↔ _; rw [(mem_polytopeAnnIdeal_iff T)]
+  change restrictVarAlgHom ι P.val ∈ (polytopeAnnIdeal T) ↔ _; rw [(mem_polytopeAnnIdeal_iff T)]
   exact ⟨fun h ↦ by rw [h, map_zero],
     fun h ↦ MvPolynomial.rename_injective ι hι (by rw [h, map_zero])⟩
 
@@ -1092,15 +1029,15 @@ private lemma ambientQuotMap_lefschetzBilinForm {n M N : ℕ} (T : SimplePolytop
     (P Q : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k) :
     (lefschetzBilinForm T) (h ∘ ι) k hk ((ambientQuotMap T) ι k P) ((ambientQuotMap T) ι k Q) =
       (-1 : ℝ) ^ k * MvPolynomial.constantCoeff
-        (polyDiffOp ((supportLinearFormN h) ^ (n - 2 * k) * P.1 * Q.1)
+        (polyDiffOp ((supportLinearFormN h) ^ (n - 2 * k) * P.val * Q.val)
           ((ambientVolumePoly T) ι)) := by
   change (lefschetzBilinForm T) (h ∘ ι) k hk (Submodule.Quotient.mk _) (Submodule.Quotient.mk _) = _
   rw [lefschetzBilinForm_apply, ambientVolumePoly_def, polyDiffOp_apply_rename_eq hι,
-    constantCoeff_rename]
+    MvPolynomial.constantCoeff_rename]
   congr 2
-  have h1 : restrictVarAlgHom ι ((supportLinearFormN h) ^ (n - 2 * k) * P.1 * Q.1) =
-      (supportLinearFormN (h ∘ ι)) ^ (n - 2 * k) * restrictVarAlgHom ι P.1 *
-        restrictVarAlgHom ι Q.1 := by
+  have h1 : restrictVarAlgHom ι ((supportLinearFormN h) ^ (n - 2 * k) * P.val * Q.val) =
+      (supportLinearFormN (h ∘ ι)) ^ (n - 2 * k) * restrictVarAlgHom ι P.val *
+        restrictVarAlgHom ι Q.val := by
     rw [map_mul, map_mul, map_pow, restrictVarAlgHom_supportLinearFormN hι]
   rw [h1]
 
@@ -1179,12 +1116,13 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
     have hker_le : ∀ P : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k, qp P = 0 → qm P = 0 :=
       fun P hP ↦ by
         have hPann := ((ambientQuotMap_eq_zero_iff Tp) hιp k P).mp hP
-        exact ((ambientQuotMap_eq_zero_iff Tm) hιm k P).mpr ((hdiff_zero P.2 (by omega)
+        exact ((ambientQuotMap_eq_zero_iff Tm) hιm k P).mpr ((hdiff_zero P.property (by omega)
           (eval_zero_of_ann_of_sub_pow (neg_ne_zero.mpr hc_ne) hVdiff_sym hi₀ hPm_hom hPm_ann
-            hPm_eval (by omega) P.2 hPann)).trans hPann)
+            hPm_eval (by omega) P.property hPann)).trans hPann)
     have hsub_zero : ∀ P : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k,
-        qp ⟨MvPolynomial.rename ιp (restrictVarAlgHom ιp P.1) - P.1,
-          (isHomogeneous_rename_aux ιp (isHomogeneous_restrictVarAlgHom ιp P.2)).sub P.2⟩ = 0 :=
+        qp ⟨MvPolynomial.rename ιp (restrictVarAlgHom ιp P.val) - P.val,
+          ((isHomogeneous_restrictVarAlgHom ιp P.property).rename_isHomogeneous).sub
+            P.property⟩ = 0 :=
       fun P ↦ by
         rw [(ambientQuotMap_eq_zero_iff Tp) hιp, map_sub, LinearMap.sub_apply,
           ambientVolumePoly_def,
@@ -1192,38 +1130,39 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
     let π : gradedQuotient Mp (polytopeAnnIdeal Tp) k →ₗ[ℝ]
         gradedQuotient Mm (polytopeAnnIdeal Tm) k :=
       Submodule.liftQ _
-        { toFun := fun P ↦ qm ⟨MvPolynomial.rename ιp P.1, isHomogeneous_rename_aux ιp P.2⟩
+        { toFun := fun P ↦ qm ⟨MvPolynomial.rename ιp P.val, P.property.rename_isHomogeneous⟩
           map_add' := fun P Q ↦ by rw [← map_add]; congr 1; exact Subtype.ext (by simp [map_add])
           map_smul' := fun a P ↦ by
             rw [← map_smul]; congr 1; exact Subtype.ext (by simp [map_smul]) }
-        fun P hP ↦ hker_le ⟨MvPolynomial.rename ιp P.1, isHomogeneous_rename_aux ιp P.2⟩ <| by
-          have hPann : polyDiffOp P.1 (volumePoly Tp) = 0 := (mem_polytopeAnnIdeal_iff Tp).mp hP
+        fun P hP ↦ hker_le ⟨MvPolynomial.rename ιp P.val, P.property.rename_isHomogeneous⟩
+            <| by
+          have hPann : polyDiffOp P.val (volumePoly Tp) = 0 := (mem_polytopeAnnIdeal_iff Tp).mp hP
           rw [(ambientQuotMap_eq_zero_iff Tp) hιp, ambientVolumePoly_def,
             polyDiffOp_rename_apply hιp,
             hPann, map_zero]
     have hπ_qp : ∀ P : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k, π (qp P) = qm P := fun P ↦
       sub_eq_zero.mp <| by
-        change qm ⟨MvPolynomial.rename ιp (restrictVarAlgHom ιp P.1), _⟩ - qm P = 0
+        change qm ⟨MvPolynomial.rename ιp (restrictVarAlgHom ιp P.val), _⟩ - qm P = 0
         rw [← map_sub]; exact hker_le _ (hsub_zero P)
     have hπ_surj : Function.Surjective π := fun y ↦ by
       obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tm) hιm k y; exact ⟨qp P, hπ_qp P⟩
     by_cases hkp : p ≤ k
     · let ev : gradedQuotient Mp (polytopeAnnIdeal Tp) k →ₗ[ℝ] ℝ := Submodule.liftQ _
-          { toFun := fun P ↦ MvPolynomial.eval α (MvPolynomial.rename ιp P.1)
+          { toFun := fun P ↦ MvPolynomial.eval α (MvPolynomial.rename ιp P.val)
             map_add' := fun P Q ↦ by simp [map_add]
             map_smul' := fun a P ↦ by
-              change MvPolynomial.eval α (MvPolynomial.rename ιp (a • P.1)) = _
+              change MvPolynomial.eval α (MvPolynomial.rename ιp (a • P.val)) = _
               rw [map_smul, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C]; rfl }
           fun P hP ↦ by
-            have hPann : polyDiffOp P.1 (volumePoly Tp) = 0 := (mem_polytopeAnnIdeal_iff Tp).mp hP
+            have hPann : polyDiffOp P.val (volumePoly Tp) = 0 := (mem_polytopeAnnIdeal_iff Tp).mp hP
             exact eval_zero_of_ann_of_sub_pow (neg_ne_zero.mpr hc_ne) hVdiff_sym hi₀ hPm_hom
-              hPm_ann hPm_eval (by omega) (isHomogeneous_rename_aux ιp P.2)
+              hPm_ann hPm_eval (by omega) P.property.rename_isHomogeneous
               (by rw [ambientVolumePoly_def, polyDiffOp_rename_apply hιp, hPann, map_zero])
       have hev_qp : ∀ P : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k,
-          ev (qp P) = MvPolynomial.eval α P.1 := fun P ↦ sub_eq_zero.mp <| by
+          ev (qp P) = MvPolynomial.eval α P.val := fun P ↦ sub_eq_zero.mp <| by
         have h0 := eval_zero_of_ann_of_sub_pow (neg_ne_zero.mpr hc_ne) hVdiff_sym hi₀ hPm_hom
           hPm_ann hPm_eval (by omega)
-          ((isHomogeneous_rename_aux ιp (isHomogeneous_restrictVarAlgHom ιp P.2)).sub P.2)
+          (((isHomogeneous_restrictVarAlgHom ιp P.property).rename_isHomogeneous).sub P.property)
           (((ambientQuotMap_eq_zero_iff Tp) hιp k _).mp (hsub_zero P))
         rwa [map_sub] at h0
       let E_raw : MvPolynomial (Fin N) ℝ := Pm * (MvPolynomial.X i₀) ^ (k - p)
@@ -1232,12 +1171,12 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
         rwa [one_mul, Nat.add_sub_cancel' hkp] at h1
       let E_k : MvPolynomial.homogeneousSubmodule (Fin N) ℝ k :=
         (MvPolynomial.eval α E_raw)⁻¹ • ⟨E_raw, hE_raw_hom⟩
-      have hE_eval : MvPolynomial.eval α E_k.1 = 1 := by
+      have hE_eval : MvPolynomial.eval α E_k.val = 1 := by
         change MvPolynomial.eval α ((MvPolynomial.eval α E_raw)⁻¹ • E_raw) = 1
         rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C,
           inv_mul_cancel₀ (by dsimp only [E_raw]; rw [map_mul, map_pow, MvPolynomial.eval_X]
                               exact mul_ne_zero hPm_eval (pow_ne_zero _ hi₀))]
-      have hE_ann : polyDiffOp E_k.1 ((ambientVolumePoly Tm) ιm) = 0 := by
+      have hE_ann : polyDiffOp E_k.val ((ambientVolumePoly Tm) ιm) = 0 := by
         change polyDiffOp ((MvPolynomial.eval α E_raw)⁻¹ • (Pm * MvPolynomial.X i₀ ^ (k - p))) _ = 0
         rw [map_smul, LinearMap.smul_apply, mul_comm Pm, polyDiffOp_mul, mul_apply_eq_comp,
           hPm_ann, map_zero, smul_zero]
@@ -1262,30 +1201,32 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
         LinearEquiv.ofBijective (π.comp W.subtype) ⟨by
             rw [injective_iff_map_eq_zero]; intro ⟨x, hxW⟩ hx0
             obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tp) hιp k x
-            have hPannm : polyDiffOp P.1 Vm = 0 := by
+            have hPannm : polyDiffOp P.val Vm = 0 := by
               rw [← (ambientQuotMap_eq_zero_iff Tm) hιm k P, ← hπ_qp P]; exact hx0
             exact Subtype.ext (((ambientQuotMap_eq_zero_iff Tp) hιp k P).mpr
-              ((hdiff_zero P.2 (by omega) (by rw [← hev_qp P]; exact hxW)).symm.trans hPannm)),
+              ((hdiff_zero P.property (by omega)
+                  (by rw [← hev_qp P]; exact hxW)).symm.trans hPannm)),
           fun y ↦ by obtain ⟨x, rfl⟩ := hπ_surj y
                      exact ⟨⟨x - ev x • e_k, hsub_W x⟩, by simp [map_sub, map_smul, hπ_ek]⟩⟩
       have horth_any : ∀ (h : Fin N → ℝ), ∀ w ∈ W, ∀ z ∈ (ℝ ∙ e_k),
           Bp (h ∘ ιp) k hk w z = 0 := fun h w hw z hz ↦ by
         obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hz
         obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tp) hιp k w
-        have hPeval : MvPolynomial.eval α P.1 = 0 := by rw [← hev_qp P]; exact hw
+        have hPeval : MvPolynomial.eval α P.val = 0 := by rw [← hev_qp P]; exact hw
         rw [map_smul, smul_eq_mul, (ambientQuotMap_lefschetzBilinForm Tp) hιp h k hk P E_k, hVplus,
-          map_sub, map_sub, show polyDiffOp ((supportLinearFormN h) ^ (n - 2 * k) * P.1 * E_k.1)
+          map_sub, map_sub, show polyDiffOp ((supportLinearFormN h) ^ (n - 2 * k) * P.val * E_k.val)
             ((ambientVolumePoly Tm) ιm) = 0 by rw [polyDiffOp_mul, mul_apply_eq_comp, hE_ann,
-            map_zero], map_zero, constantCoeff_polyDiffOp_C_pow_eq_zero hk α h c_S P.2 E_k.2
+            map_zero], map_zero, constantCoeff_polyDiffOp_C_pow_eq_zero hk α h c_S P.property
+                E_k.property
             (by rw [map_mul, map_mul, hPeval, mul_zero, zero_mul]), sub_self, mul_zero, mul_zero]
       have hrest_W : ∀ (h : Fin N → ℝ), (Bp (h ∘ ιp) k hk).toQuadraticMap.restrict W =
           (Bm (h ∘ ιm) k hk).toQuadraticMap.comp eW.toLinearMap := fun h ↦ by
         ext ⟨w, hw⟩; obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tp) hιp k w
-        have hPeval : MvPolynomial.eval α P.1 = 0 := by rw [← hev_qp P]; exact hw
+        have hPeval : MvPolynomial.eval α P.val = 0 := by rw [← hev_qp P]; exact hw
         change Bp (h ∘ ιp) k hk (qp P) (qp P) = Bm (h ∘ ιm) k hk (π (qp P)) (π (qp P))
         rw [hπ_qp P, (ambientQuotMap_lefschetzBilinForm Tp) hιp h k hk P P,
           (ambientQuotMap_lefschetzBilinForm Tm) hιm h k hk P P, hVplus, map_sub, map_sub,
-          constantCoeff_polyDiffOp_C_pow_eq_zero hk α h c_S P.2 P.2
+          constantCoeff_polyDiffOp_C_pow_eq_zero hk α h c_S P.property P.property
             (by rw [map_mul, map_mul, hPeval, mul_zero]), sub_zero]
       obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp
         ((eventually_sig_lefschetzBilinForm_eq_of_ker_bot Tm) (h_star ∘ ιm) (hp_vec ∘ ιm) k hk
@@ -1310,13 +1251,14 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
             -((-1 : ℝ) ^ k * c_S * (n.factorial : ℝ) *
               (MvPolynomial.eval h_eps Lα) ^ (n - 2 * k)) := by
           rw [(ambientQuotMap_lefschetzBilinForm Tp) hιp h_eps k hk E_k E_k, hVplus, map_sub,
-            map_sub, show polyDiffOp ((supportLinearFormN h_eps) ^ (n - 2 * k) * E_k.1 * E_k.1)
+            map_sub, show polyDiffOp ((supportLinearFormN h_eps) ^ (n - 2 * k) * E_k.val * E_k.val)
               ((ambientVolumePoly Tm) ιm) = 0 by rw [polyDiffOp_mul, mul_apply_eq_comp, hE_ann,
               map_zero], map_zero, zero_sub, ← MvPolynomial.smul_eq_C_mul, map_smul,
             MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.constantCoeff_C,
             constantCoeff_polyDiffOp_supportLinearFormN_pow α (by
-              have h1 := ((isHomogeneous_supportLinearFormN_pow h_eps (n - 2 * k)).mul E_k.2).mul
-                E_k.2
+              have h1 := ((isHomogeneous_supportLinearFormN_pow h_eps (n -
+                  2 * k)).mul E_k.property).mul
+                E_k.property
               rwa [show n - 2 * k + k + k = n by omega] at h1),
             map_mul, map_mul, map_pow, hE_eval, eval_supportLinearFormN_comm]; ring
         rw [hek_val]; let a : ℝ := -MvPolynomial.eval h_eps Lα
@@ -1328,8 +1270,14 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
           show k - p + 1 + k + (n - 2 * k) = q by omega, ← mul_assoc]
         exact mul_pos hc_sign (mul_pos (Nat.cast_pos.mpr n.factorial_pos)
           (pow_pos (neg_pos.mpr hα_eps_neg) _))
-      have horth_sig := sig_orthogonal_isCompl ((isSymm_lefschetzBilinForm Tp) (h_eps ∘ ιp) k hk)
-        hcompl (horth_any h_eps)
+      have horth_p : ∀ a ∈ W, ∀ b ∈ (ℝ ∙ e_k),
+          QuadraticMap.polar (Bp (h_eps ∘ ιp) k hk).toQuadraticMap a b = 0 := fun a ha b hb ↦ by
+        rw [LinearMap.BilinMap.polar_toQuadraticMap, horth_any h_eps a ha b hb,
+          ((isSymm_lefschetzBilinForm Tp) (h_eps ∘ ιp) k hk).eq b a,
+          horth_any h_eps a ha b hb, add_zero]
+      have horth_sig := And.intro
+        (QuadraticForm.sigPos_eq_add_of_isCompl _ hcompl horth_p)
+        (QuadraticForm.sigNeg_eq_add_of_isCompl _ hcompl horth_p)
       rw [hrest_W h_eps, QuadraticForm.sigPos_comp_of_surjective _ eW.surjective,
         QuadraticForm.sigNeg_comp_of_surjective _ eW.surjective] at horth_sig
       have hh_eps_plus : h_eps ∘ ιp ∈ Tp.cone := by
@@ -1362,11 +1310,11 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
         LinearEquiv.ofBijective π ⟨by
             rw [injective_iff_map_eq_zero]; intro x hx
             obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tp) hιp k x
-            have hPannm : polyDiffOp P.1 Vm = 0 := by
+            have hPannm : polyDiffOp P.val Vm = 0 := by
               rw [← (ambientQuotMap_eq_zero_iff Tm) hιm k P, ← hπ_qp P]; exact hx
-            exact ((ambientQuotMap_eq_zero_iff Tp) hιp k P).mpr ((hdiff_zero P.2 (by omega)
+            exact ((ambientQuotMap_eq_zero_iff Tp) hιp k P).mpr ((hdiff_zero P.property (by omega)
               (eval_zero_of_ann_of_sub_pow hc_ne hVdiff hi₀ hPp_hom hPp_ann hPp_eval (by omega)
-                P.2 hPannm)).symm.trans hPannm), hπ_surj⟩
+                P.property hPannm)).symm.trans hPannm), hπ_surj⟩
       have hB_star_eq : ∀ x y, Bp (h_star ∘ ιp) k hk x y = Bm (h_star ∘ ιm) k hk (eπ x) (eπ y) :=
         fun x y ↦ by
           obtain ⟨P, rfl⟩ := (ambientQuotMap_surjective Tp) hιp k x
@@ -1374,7 +1322,7 @@ private lemma satisfiesHodgeRiemann_iff_of_volumePoly_sub_pow_le {n Mm Mp N p q 
           change Bp (h_star ∘ ιp) k hk (qp P) (qp Q) = Bm (h_star ∘ ιm) k hk (π (qp P)) (π (qp Q))
           rw [hπ_qp P, hπ_qp Q, (ambientQuotMap_lefschetzBilinForm Tp) hιp h_star k hk P Q,
             (ambientQuotMap_lefschetzBilinForm Tm) hιm h_star k hk P Q, hVplus, map_sub, map_sub,
-            constantCoeff_polyDiffOp_C_pow_eq_zero hk α h_star c_S P.2 Q.2
+            constantCoeff_polyDiffOp_C_pow_eq_zero hk α h_star c_S P.property Q.property
               (by rw [map_mul, map_mul, map_pow, eval_supportLinearFormN_comm, hα_star,
                 zero_pow (by omega : n - 2 * k ≠ 0), zero_mul, zero_mul]), sub_zero]
       have hwallp : (Bp (h_star ∘ ιp) k hk).ker = ⊥ := by

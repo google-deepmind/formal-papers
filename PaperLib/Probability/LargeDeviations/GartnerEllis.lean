@@ -2,14 +2,14 @@ module
 
 public import PaperLib.Probability.LargeDeviations.Basic
 public import PaperLib.Probability.LargeDeviations.CramerRate
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import Mathlib.Probability.Moments.Tilted
 import TauCeti.Data.EReal.Operations
-import TauCeti.Probability.Moments.Tilted
 
 /-!
 # The One-Dimensional Gärtner–Ellis Theorem
@@ -22,8 +22,8 @@ the general one-dimensional Gärtner–Ellis theorem (`hasWeakLDP_of_tendsto_cgf
 probability measures on `ℝ` along a nontrivial filter `l` with speed `ε i → 0⁺`; Cramér's theorem
 with all exponential moments as a corollary (`hasLDP_empiricalMean_of_tendsto_cgf`); nontrivial
 continuous Gaussian witnesses (`hasLDP_gaussianReal_inv`, `hasLDP_gaussianReal_shifted_inv`); and a
-sharp symmetric-Dirac counterexample (`not_hasWeakLDP_symmUnitDiracMeasure`,
-`not_hasLDP_symmUnitDiracMeasure`) demonstrating failure when `Λ` fails to be differentiable at `0`.
+sharp Rademacher counterexample (`not_hasWeakLDP_rademacherMeasure`,
+`not_hasLDP_rademacherMeasure`) demonstrating failure when `Λ` fails to be differentiable at `0`.
 
 ## Main declarations
 
@@ -42,13 +42,15 @@ sharp symmetric-Dirac counterexample (`not_hasWeakLDP_symmUnitDiracMeasure`,
 - `ProbabilityTheory.gartnerEllisRate_cgf_eq_cramerRate`,
   `ProbabilityTheory.hasLDP_empiricalMean_of_tendsto_cgf`.
 - `ProbabilityTheory.hasLDP_gaussianReal_inv`, `ProbabilityTheory.hasLDP_gaussianReal_shifted_inv`,
-  `ProbabilityTheory.symmUnitDiracMeasure`, `ProbabilityTheory.symmUnitDiracMeasure_def`,
-  `ProbabilityTheory.isProbabilityMeasure_symmUnitDiracMeasure`,
-  `ProbabilityTheory.integrable_exp_mul_symmUnitDiracMeasure`,
-  `ProbabilityTheory.tendsto_cgf_symmUnitDiracMeasure`, `ProbabilityTheory.gartnerEllisRate_abs`,
-  `ProbabilityTheory.not_hasWeakLDP_symmUnitDiracMeasure`,
-  `ProbabilityTheory.not_hasLDP_symmUnitDiracMeasure`,
+  `ProbabilityTheory.tendsto_cgf_rademacherMeasure`, `ProbabilityTheory.gartnerEllisRate_abs`,
+  `ProbabilityTheory.not_hasWeakLDP_rademacherMeasure`,
+  `ProbabilityTheory.not_hasLDP_rademacherMeasure`,
   `ProbabilityTheory.exists_tendsto_cgf_not_differentiable_not_hasLDP`.
+
+## References
+
+* Viktor Skorniakov, Ugnė Čižikovienė, *On the Optimal Pairwise Group Testing Algorithm*,
+  arXiv:2207.10331 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,14 +321,14 @@ private lemma limsup_mul_log_ball_le [∀ i, IsProbabilityMeasure (μ i)] {Λ : 
       rw [Metric.mem_ball, Real.dist_eq] at hy; simp only [mem_ofPred_eq]
       linarith [(abs_lt.mp hy).1]
     refine (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).2))).trans ?_
+      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).val_nonneg))).trans ?_
     refine (limsup_mul_log_Ici_le hε_pos hint hcgf ht (x - δ)).trans_eq ?_
     rw [abs_of_nonneg ht]; congr 1; ring
   · have hsub : Metric.ball x δ ⊆ {y : ℝ | y ≤ x + δ} := fun y hy ↦ by
       rw [Metric.mem_ball, Real.dist_eq] at hy; simp only [mem_ofPred_eq]
       linarith [(abs_lt.mp hy).2]
     refine (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).2))).trans ?_
+      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).val_nonneg))).trans ?_
     refine (limsup_mul_log_Iic_le hε_pos hint hcgf ht (x + δ)).trans_eq ?_
     rw [abs_of_nonpos ht]; congr 1; ring
 
@@ -347,7 +349,7 @@ theorem isExponentiallyTight_of_tendsto_cgf [∀ i, IsProbabilityMeasure (μ i)]
       max (limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x : ℝ | R ≤ x})) l)
           (limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x : ℝ | x ≤ -R})) l) :=
     (limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).2))).trans_eq
+      (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).val_nonneg))).trans_eq
       (limsup_mul_log_measure_union hε_tendsto μ _ _)
   refine hmono.trans_lt (max_lt ?_ ?_)
   · refine (limsup_mul_log_Ici_le hε_pos hint hcgf zero_le_one R).trans_lt ?_
@@ -395,7 +397,7 @@ private lemma gartnerEllis_compact_upper_bound [∀ i, IsProbabilityMeasure (μ 
     (fun _ ↦ Metric.isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hδ_pos ⟨x, hx⟩)⟩)
   exact ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-    (ENNReal.log_monotone (measure_mono hs)) (EReal.coe_nonneg.mpr (ε i).2))).trans_eq
+    (ENNReal.log_monotone (measure_mono hs)) (EReal.coe_nonneg.mpr (ε i).val_nonneg))).trans_eq
     (limsup_mul_log_measure_biUnion_finset hε_tendsto hε_pos μ s
       (fun x : K ↦ Metric.ball (x : ℝ) (δ x)))).trans (Finset.sup_le fun x _ ↦
         (limsup_mul_log_ball_le hε_pos hint hcgf (t x) x (δ x)).trans (hδ_bound x))
@@ -454,9 +456,15 @@ private lemma gartnerEllis_tilted_ball_ge_half [∀ i, IsProbabilityMeasure (μ 
   have hQ_cgf (s : ℝ) (hs : Integrable (fun x : ℝ ↦ exp (((t₁ + s) / (ε i : ℝ)) * x)) (μ i)) :
       cgf id Q (s / (ε i : ℝ)) =
         cgf id (μ i) ((t₁ + s) / (ε i : ℝ)) - cgf id (μ i) (t₁ / (ε i : ℝ)) := by
-    have hsum : t₁ / (ε i : ℝ) + s / (ε i : ℝ) = (t₁ + s) / (ε i : ℝ) := by ring
-    simpa only [id_def, hsum] using TauCeti.cgf_tilted_mul (X := id) (μ := μ i)
-      (t := t₁ / (ε i : ℝ)) (s := s / (ε i : ℝ)) ht₁ (hsum ▸ hs)
+    have hmgf : mgf id Q (s / (ε i : ℝ)) =
+        mgf id (μ i) ((t₁ + s) / (ε i : ℝ)) / mgf id (μ i) (t₁ / (ε i : ℝ)) := by
+      rw [mgf, show Q = (μ i).tilted (fun x : ℝ ↦ (t₁ / (ε i : ℝ)) * id x) from rfl,
+        integral_tilted_mul_eq_mgf, mgf, mgf, ← integral_div]
+      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+      simp only [id_def, smul_eq_mul, div_mul_eq_mul_div, ← exp_add]
+      congr 2; ring
+    rw [cgf, cgf, cgf, hmgf,
+      Real.log_div (mgf_pos (X := id) hs).ne' (mgf_pos (X := id) ht₁).ne']
   have hlog4 : (1 / 4 : ℝ) = exp (-Real.log 4) := by rw [exp_neg, exp_log (by norm_num)]; norm_num
   have htail_R : Q.real {x : ℝ | x₁ + r ≤ x} ≤ 1 / 4 := by
     refine (measure_ge_le_exp_cgf (X := id) (μ := Q) (x₁ + r) (div_nonneg hu.le he.le)
@@ -685,7 +693,7 @@ theorem hasWeakLDP_of_tendsto_cgf [∀ i, IsProbabilityMeasure (μ i)] {Λ : ℝ
       exact (EReal.neg_le_neg_iff.mpr (EReal.coe_ennreal_le_coe_ennreal_iff.mpr hrate_le)).trans
         ((gartnerEllis_ball_lower_of_hasDerivAt hε_pos hε_tendsto hint hcgf hderiv hδ₁).trans
           (liminf_le_liminf (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-            (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).2))))
+            (ENNReal.log_monotone (measure_mono hsub)) (EReal.coe_nonneg.mpr (ε i).val_nonneg))))
   upper_bound K hK := gartnerEllis_compact_upper_bound hε_pos hε_tendsto hint hcgf hK
 
 /-- **One-dimensional Gärtner–Ellis theorem**: under the hypotheses of
@@ -817,46 +825,11 @@ theorem hasLDP_gaussianReal_shifted_inv :
   hasLDP_gaussianReal_mean_inv (fun n ↦ ((n + 1 : ℝ))⁻¹) (by
     simpa [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
 
-/-- Symmetric Rademacher Dirac measure `(1 / 2) • δ_{-1} + (1 / 2) • δ_1` on `ℝ`. -/
-def symmUnitDiracMeasure : Measure ℝ :=
-  (1 / 2 : ℝ≥0∞) • Measure.dirac (-1) + (1 / 2 : ℝ≥0∞) • Measure.dirac 1
-
-/-- Definitional expansion of `symmUnitDiracMeasure`. -/
-theorem symmUnitDiracMeasure_def :
-    symmUnitDiracMeasure =
-      (1 / 2 : ℝ≥0∞) • Measure.dirac (-1) + (1 / 2 : ℝ≥0∞) • Measure.dirac 1 := rfl
-
-/-- `symmUnitDiracMeasure` is a probability measure on `ℝ`. -/
-theorem isProbabilityMeasure_symmUnitDiracMeasure :
-    IsProbabilityMeasure symmUnitDiracMeasure := by
-  refine ⟨?_⟩
-  rw [symmUnitDiracMeasure_def, add_apply, smul_apply, smul_apply,
-    Measure.dirac_apply' _ MeasurableSet.univ, Measure.dirac_apply' _ MeasurableSet.univ]
-  simp only [mem_univ, indicator_of_mem, one_div]; simpa using ENNReal.add_halves 1
-
-/-- Every exponential function `x ↦ exp (t * x)` is integrable under `symmUnitDiracMeasure`. -/
-theorem integrable_exp_mul_symmUnitDiracMeasure (t : ℝ) :
-    Integrable (fun x : ℝ ↦ Real.exp (t * x)) symmUnitDiracMeasure := by
-  rw [symmUnitDiracMeasure_def]
-  exact ((integrable_dirac eNorm_lt_top).smul_measure (by norm_num)).add_measure
-    ((integrable_dirac eNorm_lt_top).smul_measure (by norm_num))
-
-private lemma mgf_id_symmUnitDiracMeasure (s : ℝ) :
-    mgf id symmUnitDiracMeasure s = (Real.exp (-s) + Real.exp s) / 2 := by
-  have hint : Integrable (fun x : ℝ ↦ Real.exp (s * x)) ((1 / 2 : ℝ≥0∞) • Measure.dirac (-1)) :=
-    (integrable_dirac eNorm_lt_top).smul_measure (by norm_num)
-  have hint' : Integrable (fun x : ℝ ↦ Real.exp (s * x)) ((1 / 2 : ℝ≥0∞) • Measure.dirac 1) :=
-    (integrable_dirac eNorm_lt_top).smul_measure (by norm_num)
-  simp only [mgf, id_def]
-  rw [symmUnitDiracMeasure_def, integral_add_measure hint hint', integral_smul_measure,
-    integral_smul_measure, integral_dirac, integral_dirac]
-  simp [smul_eq_mul]; ring
-
-/-- The scaled CGF of `symmUnitDiracMeasure` converges pointwise to `t ↦ |t|` at speed
+/-- The scaled CGF of `rademacherMeasure` converges pointwise to `t ↦ |t|` at speed
 `((n + 1 : ℝ≥0))⁻¹`. -/
-theorem tendsto_cgf_symmUnitDiracMeasure (t : ℝ) :
+theorem tendsto_cgf_rademacherMeasure (t : ℝ) :
     Tendsto (fun n : ℕ ↦ (((n + 1 : ℝ≥0))⁻¹ : ℝ) *
-        cgf id symmUnitDiracMeasure (t / (((n + 1 : ℝ≥0))⁻¹ : ℝ)))
+        cgf id rademacherMeasure (t / (((n + 1 : ℝ≥0))⁻¹ : ℝ)))
       atTop (𝓝 |t|) := by
   have hlog_bd (u : ℝ) (hu : 0 ≤ u) :
       Real.log (1 / 2) ≤ Real.log ((1 + Real.exp (-2 * u)) / 2) ∧
@@ -866,26 +839,24 @@ theorem tendsto_cgf_symmUnitDiracMeasure (t : ℝ) :
     have h2 : (1 + Real.exp (-2 * u)) / 2 ≤ 1 := by
       linarith [exp_le_one_iff.mpr (by linarith : -2 * u ≤ 0)]
     exact ⟨Real.log_le_log (by norm_num) h1, Real.log_nonpos hpos.le h2⟩
-  have hcgf_eq (u : ℝ) : cgf id symmUnitDiracMeasure u = cgf id symmUnitDiracMeasure |u| := by
-    rw [cgf, cgf, mgf_id_symmUnitDiracMeasure, mgf_id_symmUnitDiracMeasure]
-    exact (le_total 0 u).elim (fun h ↦ by rw [abs_of_nonneg h])
-      fun h ↦ by rw [abs_of_nonpos h, neg_neg, add_comm]
-  have hcgf_abs (u : ℝ) (hu : 0 ≤ u) :
-      cgf id symmUnitDiracMeasure u = u + Real.log ((1 + Real.exp (-2 * u)) / 2) := by
-    rw [cgf, mgf_id_symmUnitDiracMeasure]
-    have hfac : (Real.exp (-u) + Real.exp u) / 2 = Real.exp u * ((1 + Real.exp (-2 * u)) / 2) := by
+  have hcgf_eq (u : ℝ) : cgf id rademacherMeasure u = cgf id rademacherMeasure |u| := by
+    rw [cgf_id_rademacherMeasure, cgf_id_rademacherMeasure, Real.cosh_abs]
+  have hcgf_abs (u : ℝ) :
+      cgf id rademacherMeasure u = u + Real.log ((1 + Real.exp (-2 * u)) / 2) := by
+    rw [cgf_id_rademacherMeasure, Real.cosh_eq]
+    have hfac : (Real.exp u + Real.exp (-u)) / 2 = Real.exp u * ((1 + Real.exp (-2 * u)) / 2) := by
       have hid : Real.exp u * Real.exp (-2 * u) = Real.exp (-u) := by rw [← exp_add]; congr 1; ring
       linarith
     rw [hfac, Real.log_mul (exp_pos _).ne' (by positivity), Real.log_exp]
   have hrewrite : (fun n : ℕ ↦ (((n + 1 : ℝ≥0))⁻¹ : ℝ) *
-        cgf id symmUnitDiracMeasure (t / (((n + 1 : ℝ≥0))⁻¹ : ℝ))) =
+        cgf id rademacherMeasure (t / (((n + 1 : ℝ≥0))⁻¹ : ℝ))) =
       fun n : ℕ ↦ |t| + ((n : ℝ) + 1)⁻¹ *
         Real.log ((1 + Real.exp (-2 * (|t| * ((n : ℝ) + 1)))) / 2) := by
     ext n; have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
     have hdiv : |t / (((n + 1 : ℝ≥0))⁻¹ : ℝ)| = |t| * ((n : ℝ) + 1) := by
       simp only [NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, div_inv_eq_mul,
         abs_mul, abs_of_pos hn]
-    rw [hcgf_eq, hdiv, hcgf_abs _ (mul_nonneg (abs_nonneg t) hn.le)]
+    rw [hcgf_eq, hdiv, hcgf_abs]
     simp only [NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]; field_simp [hn.ne']
   rw [hrewrite]
   have hlog_lim : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ * Real.log (1 / 2)) atTop (𝓝 0) := by
@@ -921,21 +892,19 @@ theorem gartnerEllisRate_abs (x : ℝ) :
       exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr (by linarith)
     exact hlt.trans_le (le_gartnerEllisRate abs t x)
 
-/-- The constant family `symmUnitDiracMeasure` fails `HasWeakLDP` with rate
-`gartnerEllisRate abs` because `symmUnitDiracMeasure (Metric.ball 0 1) = 0` while
+/-- The constant family `rademacherMeasure` fails `HasWeakLDP` with rate
+`gartnerEllisRate abs` because `rademacherMeasure (Metric.ball 0 1) = 0` while
 `gartnerEllisRate abs` vanishes on `[-1, 1]`. -/
-theorem not_hasWeakLDP_symmUnitDiracMeasure :
+theorem not_hasWeakLDP_rademacherMeasure :
     ¬ HasWeakLDP atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0))⁻¹)
-      (fun _ ↦ symmUnitDiracMeasure) (gartnerEllisRate abs) := by
+      (fun _ ↦ rademacherMeasure) (gartnerEllisRate abs) := by
   intro hweak
   have hlb := hweak.lower_bound (Metric.ball (0 : ℝ) 1) Metric.isOpen_ball
   have hinf : sInf (gartnerEllisRate abs '' Metric.ball (0 : ℝ) 1) = 0 :=
     le_antisymm (sInf_le ⟨0, Metric.mem_ball_self zero_lt_one, by simp [gartnerEllisRate_abs]⟩)
       bot_le
-  have hzero : symmUnitDiracMeasure (Metric.ball (0 : ℝ) 1) = 0 := by
-    rw [symmUnitDiracMeasure_def, add_apply, smul_apply, smul_apply,
-      Measure.dirac_apply' _ Metric.isOpen_ball.measurableSet,
-      Measure.dirac_apply' _ Metric.isOpen_ball.measurableSet]
+  have hzero : rademacherMeasure (Metric.ball (0 : ℝ) 1) = 0 := by
+    rw [rademacherMeasure_apply]
     simp [Metric.mem_ball]
   rw [hinf, EReal.coe_ennreal_zero, neg_zero, hzero, ENNReal.log_zero] at hlb
   have hbot : (fun n : ℕ ↦ (((((n + 1 : ℝ≥0))⁻¹ : ℝ≥0) : ℝ) : EReal) * ⊥) =
@@ -944,12 +913,12 @@ theorem not_hasWeakLDP_symmUnitDiracMeasure :
   rw [hbot, liminf_const] at hlb
   exact not_le_of_gt EReal.bot_lt_zero hlb
 
-/-- The constant family `symmUnitDiracMeasure` fails `HasLDP` with rate `gartnerEllisRate abs`
+/-- The constant family `rademacherMeasure` fails `HasLDP` with rate `gartnerEllisRate abs`
 even though its scaled CGF converges everywhere to `t ↦ |t|`. -/
-theorem not_hasLDP_symmUnitDiracMeasure :
+theorem not_hasLDP_rademacherMeasure :
     ¬ HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0))⁻¹)
-      (fun _ ↦ symmUnitDiracMeasure) (gartnerEllisRate abs) :=
-  fun hLDP ↦ not_hasWeakLDP_symmUnitDiracMeasure hLDP.hasWeakLDP
+      (fun _ ↦ rademacherMeasure) (gartnerEllisRate abs) :=
+  fun hLDP ↦ not_hasWeakLDP_rademacherMeasure hLDP.hasWeakLDP
 
 /-- **Sharpness of differentiability in the Gärtner–Ellis theorem**: there exists a sequence of
 probability measures whose scaled CGF converges everywhere to a finite convex limit `Λ` with
@@ -963,14 +932,13 @@ theorem exists_tendsto_cgf_not_differentiable_not_hasLDP :
       Convex ℝ (univ : Set ℝ) ∧ ConvexOn ℝ univ Λ ∧ Λ 0 = 0 ∧
       ¬ DifferentiableAt ℝ Λ 0 ∧
       ¬ HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0))⁻¹) μ (gartnerEllisRate Λ) :=
-  ⟨fun _ ↦ symmUnitDiracMeasure, abs, fun _ ↦ isProbabilityMeasure_symmUnitDiracMeasure,
-    fun t n ↦ by
-      simpa [mul_assoc] using integrable_exp_mul_symmUnitDiracMeasure (t * ((n : ℝ) + 1)),
-    tendsto_cgf_symmUnitDiracMeasure, convex_univ,
+  ⟨fun _ ↦ rademacherMeasure, abs, fun _ ↦ inferInstance,
+    fun _ _ ↦ by simp [mul_assoc],
+    tendsto_cgf_rademacherMeasure, convex_univ,
     ⟨convex_univ, fun x _ y _ a b ha hb _ ↦ by
       simpa [smul_eq_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb] using
         abs_add_le (a * x) (b * y)⟩,
-    abs_zero, not_differentiableAt_abs_zero, not_hasLDP_symmUnitDiracMeasure⟩
+    abs_zero, not_differentiableAt_abs_zero, not_hasLDP_rademacherMeasure⟩
 
 end Witnesses
 

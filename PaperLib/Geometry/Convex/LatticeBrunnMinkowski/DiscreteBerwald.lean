@@ -34,6 +34,11 @@ All theorems are proved under standard Lean axioms.
   `Convex.lt_diamondEnvelope_iff_mem_add`,
   `Convex.volume_real_Ici_inter_superlevel_add_eq_diamondEnvelope`, `Convex.discrete_berwald`,
   `Convex.discrete_berwald_sum`, `Convex.discrete_berwald_tent_witness`.
+
+## References
+
+* David Alonso-Gutiérrez, Eduardo Lucas, Javier Martín Goñi, *A discrete approach to Zhang's
+  projection inequality*, arXiv:2509.14986 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

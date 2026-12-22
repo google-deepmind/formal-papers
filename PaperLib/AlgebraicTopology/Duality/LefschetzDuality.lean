@@ -42,6 +42,11 @@ compact disk pairs `(D^{n+1}, S^n)` and the unit interval pair `(I^1, ∂I^1)`.
   `TauCeti.not_isLefschetzDualityPair_cubeEmptyBoundary`: positive witnesses on `(D^{n+1}, S^n)` and
   `(I^1, ∂I^1)` over every commutative ring, integral unimodularity on `(I^1, ∂I^1)`, and boundary
   omission failure on `(I^1, ∅)` over every nontrivial commutative ring.
+
+## References
+
+* Patrick Orson, Mark Powell, *Mapping class groups of simply connected 4-manifolds with
+  boundary*, arXiv:2207.05986 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

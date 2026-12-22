@@ -60,6 +60,12 @@ concrete benchmark and parameter-sharpness witnesses at $y = 2$.
   `Real.chatzigeorgiouApprox_zero_two_lt_logMeanOneInv_two`,
   `Real.logMeanOneInv_two_lt_chatzigeorgiouApprox_two_two`, `Real.logMeanOneInv_two_bounds`:
   concrete benchmark enclosures and sharpness witnesses at $y = 2$.
+
+## References
+
+* Yanlin Qu, Ravi Kant, Yan Chen, Brendan Kitts, San Gultekin, et al., *Double Distributionally
+  Robust Bid Shading for First Price Auctions*, arXiv:2410.14864 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,22 +270,22 @@ theorem logMeanOneInv_lt_iff {y₁ y₂ : ℝ} (hy₁ : 1 ≤ y₁) (hy₂ : 1 �
   strictMonoOn_logMeanOneInv.lt_iff_lt hy₁ hy₂
 
 private noncomputable def logMeanOneOrderIso : Set.Ici (1 : ℝ) ≃o Set.Ici (1 : ℝ) where
-  toFun x := ⟨logMean x.1 1, by
-    have hx1 : (1 : ℝ) ≤ x.1 := x.2
+  toFun x := ⟨logMean x.val 1, by
+    have hx1 : (1 : ℝ) ≤ x.val := x.property
     have h := monotoneOn_logMean_left zero_lt_one zero_lt_one (zero_lt_one.trans_le hx1) hx1
     simpa using h⟩
-  invFun y := ⟨logMeanOneInv y.1, one_le_logMeanOneInv y.2⟩
-  left_inv x := Subtype.ext (logMeanOneInv_logMean x.2)
-  right_inv y := Subtype.ext (logMean_logMeanOneInv y.2)
+  invFun y := ⟨logMeanOneInv y.val, one_le_logMeanOneInv y.property⟩
+  left_inv x := Subtype.ext (logMeanOneInv_logMean x.property)
+  right_inv y := Subtype.ext (logMean_logMeanOneInv y.property)
   map_rel_iff' {u v} := by
-    change logMean u.1 1 ≤ logMean v.1 1 ↔ u.1 ≤ v.1
+    change logMean u.val 1 ≤ logMean v.val 1 ↔ u.val ≤ v.val
     exact (strictMonoOn_logMean_left zero_lt_one).le_iff_le
-      (zero_lt_one.trans_le u.2) (zero_lt_one.trans_le v.2)
+      (zero_lt_one.trans_le u.property) (zero_lt_one.trans_le v.property)
 
 /-- `Real.logMeanOneInv` is continuous on `[1, ∞)`. -/
 theorem continuousOn_logMeanOneInv : ContinuousOn logMeanOneInv (Set.Ici 1) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp logMeanOneOrderIso.toHomeomorph.symm.continuous
+  exact continuous_subtypeVal.comp logMeanOneOrderIso.toHomeomorph.symm.continuous
 
 /-- `Real.logMeanOneInv` is continuous at every `1 < y`. -/
 theorem continuousAt_logMeanOneInv {y : ℝ} (hy : 1 < y) : ContinuousAt logMeanOneInv y :=

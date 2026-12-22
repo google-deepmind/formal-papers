@@ -60,6 +60,8 @@ examples in dimension `4` together with a characteristic-`3` sharpness counterex
   DOI: `10.1007/bf01429873`.
 * A. Gray, *Some relations between curvature and characteristic classes*, Math. Ann. 184 (1970),
   257–267, DOI: `10.1007/bf01350854`.
+* Yakov Berchenko-Kogan, Lily DiPaulo, *Finite Element Spaces of Double Two-Forms With
+  Polynomial Coefficients*, arXiv:2511.19297 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,11 +80,11 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 private lemma eval4_self_fst (ω : SymDoubleTwoForm R M) (x z w : M) : eval4 ω x x z w = 0 := by
   rw [← equivFourLinearSymm_apply_four]
-  exact (mem_fourLinearSymmSubmodule_iff.mp (equivFourLinearSymm ω).2).2.1 x z w
+  exact (mem_fourLinearSymmSubmodule_iff.mp (equivFourLinearSymm ω).property).2.1 x z w
 
 private lemma eval4_self_snd (ω : SymDoubleTwoForm R M) (x y z : M) : eval4 ω x y z z = 0 := by
   rw [← equivFourLinearSymm_apply_four]
-  exact (mem_fourLinearSymmSubmodule_iff.mp (equivFourLinearSymm ω).2).2.2 x y z
+  exact (mem_fourLinearSymmSubmodule_iff.mp (equivFourLinearSymm ω).property).2.2 x y z
 
 private def bianchiCyclePerm : Equiv.Perm (Fin 4) :=
   Equiv.swap (1 : Fin 4) 3 * Equiv.swap 2 3
@@ -103,36 +105,36 @@ private lemma fin_four_eq_cons {α : Type*} (v : Fin 4 → α) :
   ext k; fin_cases k <;> rfl
 
 private lemma wedgeAltMap_toMultilinear (ω : SymDoubleTwoForm R M) (v : Fin 4 → M) :
-    ((equivFourLinearSymm ω).1 + (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm +
-        (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm.symm) v =
+    ((equivFourLinearSymm ω).val + (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm +
+        (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm.symm) v =
       eval4 ω (v 0) (v 1) (v 2) (v 3) + eval4 ω (v 0) (v 2) (v 3) (v 1) +
         eval4 ω (v 0) (v 3) (v 1) (v 2) := by
-  have h1 : (equivFourLinearSymm ω).1 v = eval4 ω (v 0) (v 1) (v 2) (v 3) := by
+  have h1 : (equivFourLinearSymm ω).val v = eval4 ω (v 0) (v 1) (v 2) (v 3) := by
     have hv := fin_four_eq_cons v
     conv_lhs => rw [hv]
     exact equivFourLinearSymm_apply_four ω _ _ _ _
-  have h2 : ((equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm) v =
+  have h2 : ((equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm) v =
       eval4 ω (v 0) (v 3) (v 1) (v 2) := by
     rw [MultilinearMap.domDomCongr_apply]
-    change (equivFourLinearSymm ω).1 (fun i ↦ v (bianchiCyclePerm i)) = _
+    change (equivFourLinearSymm ω).val (fun i ↦ v (bianchiCyclePerm i)) = _
     rw [bianchiCyclePerm_fun, equivFourLinearSymm_apply_four]
-  have h3 : ((equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm.symm) v =
+  have h3 : ((equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm.symm) v =
       eval4 ω (v 0) (v 2) (v 3) (v 1) := by
     rw [MultilinearMap.domDomCongr_apply]
-    change (equivFourLinearSymm ω).1 (fun i ↦ v (bianchiCyclePerm.symm i)) = _
+    change (equivFourLinearSymm ω).val (fun i ↦ v (bianchiCyclePerm.symm i)) = _
     rw [bianchiCyclePerm_symm_fun, equivFourLinearSymm_apply_four]
   simp only [add_apply]
   rw [h1, h2, h3]
   ring
 
 private def wedgeAltMap (ω : SymDoubleTwoForm R M) : M [⋀^Fin 4]→ₗ[R] R :=
-  let T := (equivFourLinearSymm ω).1
+  let T := (equivFourLinearSymm ω).val
   { toMultilinearMap :=
       T + T.domDomCongr bianchiCyclePerm + T.domDomCongr bianchiCyclePerm.symm
     map_eq_zero_of_eq' := fun v i j hv hij ↦ by
-      change ((equivFourLinearSymm ω).1 +
-          (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm +
-          (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm.symm) v = 0
+      change ((equivFourLinearSymm ω).val +
+          (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm +
+          (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm.symm) v = 0
       rw [wedgeAltMap_toMultilinear]
       wlog hij' : i < j generalizing i j
       · exact this j i hv.symm hij.symm ((lt_or_gt_of_ne hij).resolve_left hij')
@@ -168,9 +170,9 @@ def wedge : SymDoubleTwoForm R M →ₗ[R] (M [⋀^Fin 4]→ₗ[R] R) where
   toFun ω := wedgeAltMap ω
   map_add' ω₁ ω₂ := by
     ext v
-    change ((equivFourLinearSymm (ω₁ + ω₂)).1 +
-        (equivFourLinearSymm (ω₁ + ω₂)).1.domDomCongr bianchiCyclePerm +
-        (equivFourLinearSymm (ω₁ + ω₂)).1.domDomCongr bianchiCyclePerm.symm) v = _
+    change ((equivFourLinearSymm (ω₁ + ω₂)).val +
+        (equivFourLinearSymm (ω₁ + ω₂)).val.domDomCongr bianchiCyclePerm +
+        (equivFourLinearSymm (ω₁ + ω₂)).val.domDomCongr bianchiCyclePerm.symm) v = _
     rw [wedgeAltMap_toMultilinear, add_apply]
     have hw₁ : (wedgeAltMap ω₁) v = eval4 ω₁ (v 0) (v 1) (v 2) (v 3) +
         eval4 ω₁ (v 0) (v 2) (v 3) (v 1) + eval4 ω₁ (v 0) (v 3) (v 1) (v 2) :=
@@ -183,9 +185,9 @@ def wedge : SymDoubleTwoForm R M →ₗ[R] (M [⋀^Fin 4]→ₗ[R] R) where
     ring
   map_smul' c ω := by
     ext v
-    change ((equivFourLinearSymm (c • ω)).1 +
-        (equivFourLinearSymm (c • ω)).1.domDomCongr bianchiCyclePerm +
-        (equivFourLinearSymm (c • ω)).1.domDomCongr bianchiCyclePerm.symm) v = _
+    change ((equivFourLinearSymm (c • ω)).val +
+        (equivFourLinearSymm (c • ω)).val.domDomCongr bianchiCyclePerm +
+        (equivFourLinearSymm (c • ω)).val.domDomCongr bianchiCyclePerm.symm) v = _
     rw [wedgeAltMap_toMultilinear, RingHom.id_apply, smul_apply, smul_eq_mul]
     have hw : (wedgeAltMap ω) v = eval4 ω (v 0) (v 1) (v 2) (v 3) +
         eval4 ω (v 0) (v 2) (v 3) (v 1) + eval4 ω (v 0) (v 3) (v 1) (v 2) :=
@@ -200,9 +202,9 @@ theorem wedge_def (ω : SymDoubleTwoForm R M) (v : Fin 4 → M) :
       eval4 ω (v 0) (v 1) (v 2) (v 3) + eval4 ω (v 0) (v 2) (v 3) (v 1) +
         eval4 ω (v 0) (v 3) (v 1) (v 2) := by
   rw [wedge]
-  change ((equivFourLinearSymm ω).1 +
-      (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm +
-      (equivFourLinearSymm ω).1.domDomCongr bianchiCyclePerm.symm) v = _
+  change ((equivFourLinearSymm ω).val +
+      (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm +
+      (equivFourLinearSymm ω).val.domDomCongr bianchiCyclePerm.symm) v = _
   exact wedgeAltMap_toMultilinear ω v
 
 /-- Pointwise evaluation of `SymDoubleTwoForm.wedge`. -/
@@ -356,7 +358,7 @@ theorem pullback_mem_bianchiSubmodule {M' : Type*} [AddCommGroup M'] [Module R M
 /-- Pullback of forms in the Bianchi kernel along an `R`-linear map `f : M' →ₗ[R] M`. -/
 def bianchiPullback {M' : Type*} [AddCommGroup M'] [Module R M']
     (f : M' →ₗ[R] M) : bianchiSubmodule R M →ₗ[R] bianchiSubmodule R M' where
-  toFun ω := ⟨pullback f ω.1, pullback_mem_bianchiSubmodule f ω.2⟩
+  toFun ω := ⟨pullback f ω.val, pullback_mem_bianchiSubmodule f ω.property⟩
   map_add' _ _ := Subtype.ext (map_add (pullback f) _ _)
   map_smul' _ _ := Subtype.ext (map_smul (pullback f) _ _)
 
@@ -364,7 +366,7 @@ def bianchiPullback {M' : Type*} [AddCommGroup M'] [Module R M']
 @[simp, grind =]
 theorem bianchiPullback_apply {M' : Type*} [AddCommGroup M'] [Module R M']
     (f : M' →ₗ[R] M) (ω : bianchiSubmodule R M) :
-    (bianchiPullback f ω).1 = pullback f ω.1 := by
+    (bianchiPullback f ω).val = pullback f ω.val := by
   rw [bianchiPullback]; rfl
 
 /-! ### 2. Natural Inclusion `Λ⁴(M) ↪ Λ^{2,2}_sym(M)` and `3`-Fold Splitting Law -/
@@ -400,21 +402,21 @@ theorem eval4_incl (η : M [⋀^Fin 4]→ₗ[R] R) (x y z w : M) :
     eval4 (incl R M η) x y z w = η ![x, y, z, w] := by
   rw [← equivFourLinearSymm_apply_four, incl]
   change (equivFourLinearSymm ((equivFourLinearSymm (R := R) (M := M)).symm
-      (inclFourLinear η))).1 ![x, y, z, w] = _
+      (inclFourLinear η))).val ![x, y, z, w] = _
   rw [LinearEquiv.apply_symm_apply]
   rfl
 
 /-- Definitional formula for `SymDoubleTwoForm.incl`. -/
 theorem incl_def (η : M [⋀^Fin 4]→ₗ[R] R) (u v : Fin 2 → M) :
-    (incl R M η).1 u v = η ![u 0, u 1, v 0, v 1] := by
-  have h : (incl R M η).1 u v = eval4 (incl R M η) (u 0) (u 1) (v 0) (v 1) := by
+    (incl R M η).val u v = η ![u 0, u 1, v 0, v 1] := by
+  have h : (incl R M η).val u v = eval4 (incl R M η) (u 0) (u 1) (v 0) (v 1) := by
     rw [eval4_def, ← fin_two_eq_cons' u, ← fin_two_eq_cons' v]
   rw [h, eval4_incl]
 
 /-- Pointwise evaluation of `SymDoubleTwoForm.incl`. -/
 @[simp, grind =]
 theorem incl_apply (η : M [⋀^Fin 4]→ₗ[R] R) (u v : Fin 2 → M) :
-    (incl R M η).1 u v = η ![u 0, u 1, v 0, v 1] :=
+    (incl R M η).val u v = η ![u 0, u 1, v 0, v 1] :=
   incl_def η u v
 
 /-- The natural inclusion `SymDoubleTwoForm.incl` is injective over any commutative ring. -/
@@ -525,7 +527,7 @@ def decompEquiv :
         rw [mem_bianchiSubmodule_iff, LinearMap.map_sub, LinearMap.map_smul, wedge_incl, smul_smul,
           invOf_mul_self, one_smul, sub_self]⟩,
      ⅟(3 : R) • wedge R M ω)
-  invFun p := p.1.1 + incl R M p.2
+  invFun p := p.1.val + incl R M p.2
   map_add' ω₁ ω₂ := by
     refine Prod.ext (Subtype.ext (ext fun u v ↦ ?_)) (AlternatingMap.ext fun v ↦ ?_)
     · simp only [Prod.fst_add, Submodule.coe_add, add_apply, LinearMap.map_add,
@@ -544,9 +546,9 @@ def decompEquiv :
     simp only [LinearMap.map_smul, sub_add_cancel]
   right_inv p := by
     refine Prod.ext (Subtype.ext ?_) ?_
-    · simp only [LinearMap.map_add, mem_bianchiSubmodule_iff.mp p.1.2, zero_add, wedge_incl]
+    · simp only [LinearMap.map_add, mem_bianchiSubmodule_iff.mp p.1.property, zero_add, wedge_incl]
       rw [LinearMap.map_smul_of_tower, smul_smul, invOf_mul_self, one_smul, add_sub_cancel_right]
-    · simp only [LinearMap.map_add, mem_bianchiSubmodule_iff.mp p.1.2, zero_add, wedge_incl,
+    · simp only [LinearMap.map_add, mem_bianchiSubmodule_iff.mp p.1.property, zero_add, wedge_incl,
         smul_smul, invOf_mul_self, one_smul]
 
 /-- Forward action of `SymDoubleTwoForm.decompEquiv`. -/
@@ -562,7 +564,7 @@ theorem decompEquiv_apply (ω : SymDoubleTwoForm R M) :
 /-- Inverse action of `SymDoubleTwoForm.decompEquiv`. -/
 @[simp, grind =]
 theorem decompEquiv_symm_apply (p : bianchiSubmodule R M × (M [⋀^Fin 4]→ₗ[R] R)) :
-    (decompEquiv R M).symm p = p.1.1 + incl R M p.2 := by
+    (decompEquiv R M).symm p = p.1.val + incl R M p.2 := by
   rw [decompEquiv]; rfl
 
 end Splitting
@@ -697,7 +699,7 @@ theorem finrank_bianchiSubmodule_eq_choose_of_free {R : Type} {M : Type*} [CommR
       ((Module.finrank R M).choose 2 + 1).choose 2 - (Module.finrank R M).choose 4 := by
   have hfin : Module.Finite R (bianchiSubmodule R M) :=
     Module.Finite.of_surjective (LinearMap.fst R _ _ ∘ₗ (decompEquiv R M).toLinearMap)
-      (fun p ↦ ⟨(decompEquiv R M).symm (p, 0), by simp [mem_bianchiSubmodule_iff.mp p.2]⟩)
+      (fun p ↦ ⟨(decompEquiv R M).symm (p, 0), by simp [mem_bianchiSubmodule_iff.mp p.property]⟩)
   have hprod := Module.finrank_prod (R := R) (M := bianchiSubmodule R M) (M' := M [⋀^Fin 4]→ₗ[R] R)
   rw [← LinearEquiv.finrank_eq (decompEquiv R M),
     finrank_symDoubleTwoForm_eq_choose (R := R) (M := M),

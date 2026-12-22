@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Probability.BorelCantelli
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Process.AccumulatedEnergy
 import TauCeti.Probability.Process.Predictable.Basic
@@ -43,6 +44,9 @@ Under standard Lean axioms, this module develops:
 * K. Itô, *On a stochastic integral equation*, Proc. Imp. Acad. Tokyo 22 (1946), 32–35.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Springer, 1991,
   Theorem 5.2.9.
+* Sahani Pathiraja, Wilhelm Stannat, *Analysis of the feedback particle filter with diffusion
+  map based approximation of the gain*, arXiv:2109.02761 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -71,56 +75,13 @@ private lemma integral_pow_div_factorial_mul (b t : ℝ) (j : ℕ) :
 /-- **Continuous-time integral Grönwall inequality**: if `u : ℝ → ℝ` is nonnegative and
 integrable on `[0, T]` with `u t ≤ a + b * ∫ s in 0..t, u s` on `[0, T]` and `b ≥ 0`, then
 `u t ≤ a * Real.exp (b * t)` for all `t ∈ [0, T]`. -/
-theorem gronwall_integral_le {T a b : ℝ} (hT : 0 ≤ T) (hb : 0 ≤ b) {u : ℝ → ℝ}
+theorem gronwall_integral_le {T a b : ℝ} (_hT : 0 ≤ T) (hb : 0 ≤ b) {u : ℝ → ℝ}
     (hu_int : IntegrableOn u (Set.Icc 0 T) volume)
-    (hu_nonneg : ∀ t ∈ Set.Icc 0 T, 0 ≤ u t)
+    (_hu_nonneg : ∀ t ∈ Set.Icc 0 T, 0 ≤ u t)
     (hu_le : ∀ t ∈ Set.Icc 0 T, u t ≤ a + b * ∫ s in (0 : ℝ)..t, u s) :
-    ∀ t ∈ Set.Icc 0 T, u t ≤ a * Real.exp (b * t) := by
-  have hu_ii := (intervalIntegrable_iff_integrableOn_Icc_of_le hT).mpr hu_int
-  have hu_sub {t : ℝ} (ht : t ∈ Set.Icc 0 T) :=
-    hu_ii.mono_set (Set.uIcc_subset_uIcc_left (Set.mem_uIcc_of_le ht.1 ht.2))
-  let M : ℝ := a + b * ∫ s in (0 : ℝ)..T, u s
-  have hM : ∀ t ∈ Set.Icc 0 T, u t ≤ M := fun t ht ↦ by
-    have hsplit := intervalIntegral.integral_add_adjacent_intervals (hu_sub ht)
-      (hu_ii.mono_set (Set.uIcc_subset_uIcc_right (Set.mem_uIcc_of_le ht.1 ht.2)))
-    have hrest : 0 ≤ ∫ s in t..T, u s :=
-      intervalIntegral.integral_nonneg ht.2 fun s hs ↦ hu_nonneg s ⟨ht.1.trans hs.1, hs.2⟩
-    have h1 := mul_le_mul_of_nonneg_left (show ∫ s in (0 : ℝ)..t, u s ≤ _ by linarith) hb
-    linarith [hu_le t ht]
-  have hiter (k : ℕ) : ∀ t ∈ Set.Icc 0 T,
-      u t ≤ a * (∑ j ∈ Finset.range k, (b * t) ^ j / (j.factorial : ℝ)) +
-        M * (b * t) ^ k / (k.factorial : ℝ) := by
-    induction k with
-    | zero => intro t ht; simpa using hM t ht
-    | succ k ih =>
-      intro t ht
-      let g (s : ℝ) := a * (∑ j ∈ Finset.range k, (b * s) ^ j / (j.factorial : ℝ)) +
-        M * (b * s) ^ k / (k.factorial : ℝ)
-      have hmono := intervalIntegral.integral_mono_on ht.1 (hu_sub ht)
-        ((by fun_prop : Continuous g).intervalIntegrable 0 t) fun s hs ↦
-          ih s ⟨hs.1, hs.2.trans ht.2⟩
-      have hint_g : b * ∫ s in (0 : ℝ)..t, g s =
-          a * (∑ j ∈ Finset.range k, (b * t) ^ (j + 1) / ((j + 1).factorial : ℝ)) +
-            M * (b * t) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-        rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable 0 t)
-              ((by fun_prop : Continuous _).intervalIntegrable 0 t),
-          intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum
-            (fun _ _ ↦ (by fun_prop : Continuous _).intervalIntegrable 0 t),
-          show (fun s ↦ M * (b * s) ^ k / (k.factorial : ℝ)) =
-            fun s ↦ M * ((b * s) ^ k / (k.factorial : ℝ)) by ext s; ring,
-          intervalIntegral.integral_const_mul, mul_add, mul_left_comm b a, Finset.mul_sum,
-          mul_left_comm b M]; simp_rw [integral_pow_div_factorial_mul]; ring
-      refine (show u t ≤ a + b * ∫ s in (0 : ℝ)..t, g s by
-        linarith [hu_le t ht, mul_le_mul_of_nonneg_left hmono hb]).trans_eq ?_
-      rw [hint_g, Finset.sum_range_succ']
-      simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one]; ring
-  intro t ht
-  have hsum : HasSum (fun j : ℕ ↦ (b * t) ^ j / (j.factorial : ℝ)) (Real.exp (b * t)) :=
-    Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (b * t)
-  have hmul : Tendsto (fun k : ℕ ↦ M * (b * t) ^ k / (k.factorial : ℝ)) atTop (𝓝 0) := by
-    simpa [mul_div_assoc] using (tendsto_const_nhds (x := M)).mul hsum.summable.tendsto_atTop_zero
-  exact ge_of_tendsto (by simpa using ((tendsto_const_nhds (x := a)).mul
-    hsum.tendsto_sum_nat).add hmul) (.of_forall fun k ↦ hiter k t ht)
+    ∀ t ∈ Set.Icc 0 T, u t ≤ a * Real.exp (b * t) := fun t ht ↦ by
+  simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral hu_int hb
+    (ae_restrict_of_forall_mem measurableSet_Icc hu_le) ht (hu_le t ht)
 
 /-- Monotone corollary of `gronwall_integral_le` on `[0, T]`. -/
 theorem gronwall_integral_le_of_monotoneOn {T a b : ℝ} (hT : 0 ≤ T) (hb : 0 ≤ b)
@@ -189,23 +150,23 @@ private lemma dyadic_sSup_Icc_eq {f : ℝ≥0 → ℝ} (hf : Continuous f) (T : 
     (ciSup_le fun k ↦ by rw [partialSups_apply]; exact Finset.sup'_le _ _ fun j _ ↦ hle k j)
   let t_real : Set.Icc (0 : ℝ) T := ⟨(t : ℝ), ⟨t.coe_nonneg, NNReal.coe_le_coe.mpr ht.2⟩⟩
   obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp
-    ((hf.comp continuous_real_toNNReal).comp continuous_subtype_val).continuousAt ε hε
+    ((hf.comp continuous_real_toNNReal).comp continuous_subtypeVal).continuousAt ε hε
   obtain ⟨_, hdist, hx_mem⟩ :=
     Metric.dense_iff.mp (dense_iUnion_range_dyadicPoint T.coe_nonneg) t_real δ hδ
   obtain ⟨k, j, rfl⟩ := Set.mem_iUnion.mp hx_mem
-  have hval : (dyadicPoint T.coe_nonneg k j : ℝ).toNNReal = dy k j.1 := by
-    ext; rw [Real.coe_toNNReal _ (dyadicPoint T.coe_nonneg k j).2.1]
+  have hval : (dyadicPoint T.coe_nonneg k j : ℝ).toNNReal = dy k j.val := by
+    ext; rw [Real.coe_toNNReal _ (dyadicPoint T.coe_nonneg k j).property.1]
     dsimp [dy]; rw [min_eq_left (Nat.le_of_lt_succ j.isLt)]; push_cast
-    simp [coe_dyadicPoint, mul_div_assoc]
-  have hclose' : |f (dy k j.1) - f t| < ε := by
+    simp [coe_dyadicPoint, dyadicNode_def, mul_div_assoc]
+  have hclose' : |f (dy k j.val) - f t| < ε := by
     have h1 := hclose (Metric.mem_ball.mp hdist)
     rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, Function.comp_apply,
       Real.dist_eq, hval, show (t_real : ℝ).toNNReal = t from Real.toNNReal_coe] at h1
     exact h1
-  have hle_sup : f (dy k j.1) ≤ ⨆ n : ℕ, partialSups (fun i ↦ f (dy n i)) (2 ^ n) := by
-    have hstep : f (dy k j.1) ≤ partialSups (fun i ↦ f (dy k i)) (2 ^ k) := by
+  have hle_sup : f (dy k j.val) ≤ ⨆ n : ℕ, partialSups (fun i ↦ f (dy n i)) (2 ^ n) := by
+    have hstep : f (dy k j.val) ≤ partialSups (fun i ↦ f (dy k i)) (2 ^ k) := by
       rw [partialSups_apply]
-      exact Finset.le_sup' (fun i ↦ f (dy k i)) (Finset.mem_Iic.mpr (Nat.le_of_lt_succ j.2))
+      exact Finset.le_sup' (fun i ↦ f (dy k i)) (Finset.mem_Iic.mpr (Nat.le_of_lt_succ j.isLt))
     exact hstep.trans (le_ciSup hbdd_k k)
   linarith [(abs_lt.mp hclose').1]
 
@@ -259,7 +220,8 @@ theorem BrownianIntegrableVec.of_isStronglyPredictable (hHp : IsStronglyPredicta
     (hHint : ∀ T : ℝ≥0, Integrable (fun p : ℝ≥0 × Ω ↦ ‖H p.1 p.2‖ ^ 2) ((timeMeasure T).prod P)) :
     BrownianIntegrableVec ℱ P H := fun i ↦ by
   have hpi : IsStronglyPredictable ℱ (fun t ω ↦ H t ω i) := (sm_euc_iff.mp hHp) i
-  refine ⟨hpi, fun T ↦ ?_⟩; rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  refine ⟨hpi, fun T ↦ ?_⟩
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact (memLp_two_iff_integrable_sq (hpi.mono ℱ.predictable_le_prod).aestronglyMeasurable).mpr
     ((hHint T).mono' ((hpi.mono ℱ.predictable_le_prod).pow 2).aestronglyMeasurable
       (.of_forall fun p ↦ by
@@ -305,7 +267,7 @@ theorem BrownianIntegrableVec.congr (hH : BrownianIntegrableVec ℱ P H)
     (heq : ∀ T : ℝ≥0, Function.uncurry H =ᵐ[(timeMeasure T).prod P] Function.uncurry K) :
     BrownianIntegrableVec ℱ P K := fun i ↦
   (hH i).congr ((sm_euc_iff.mp hKp) i) fun T ↦ by
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     exact (heq T).mono fun p hp ↦ congrArg (fun v : Vec m ↦ v i) hp
 /-- Coordinatewise vector-valued Brownian Itô integral on `EuclideanSpace ℝ (Fin m)`. -/
 def itoIntegralVec (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -485,11 +447,6 @@ private lemma isStronglyPredictable_sub {X Y : Proc Ω m}
     (hX : IsStronglyPredictable ℱ X) (hY : IsStronglyPredictable ℱ Y) :
     IsStronglyPredictable ℱ (fun t ω ↦ X t ω - Y t ω) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable; exact StronglyMeasurable.sub hX hY
-private lemma integral_timeMeasure_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (f : ℝ≥0 → E) (t : ℝ≥0) :
-    ∫ s, f s ∂(timeMeasure t) = ∫ r in (0 : ℝ)..(t : ℝ), f r.toNNReal := by
-  rw [intervalIntegral.integral_of_le t.coe_nonneg, ← map_coe_timeMeasure t,
-    NNReal.isClosedEmbedding_coe.measurableEmbedding.integral_map]; simp only [Real.toNNReal_coe]
 private lemma sq_intervalIntegral_le {f : ℝ → ℝ} {t : ℝ} (ht : 0 ≤ t)
     (hf : IntervalIntegrable f volume 0 t)
     (hf2 : IntervalIntegrable (fun s ↦ f s ^ 2) volume 0 t) :
@@ -545,7 +502,7 @@ private lemma isStronglyPredictable_intervalIntegral_vec {F : Proc Ω m}
       fun p ↦ if (∫⁻ s in Set.Iic p.1, ‖F s p.2‖ₑ ∂nnvolume) < ∞ then
         WithLp.toLp 2 (fun i : Fin m ↦ ∫ s in Set.Ioc 0 p.1, F s p.2 i ∂nnvolume) else 0 := by
     funext ⟨t, ω⟩
-    rw [← integral_timeMeasure_eq_intervalIntegral (fun s ↦ F s ω) t, timeMeasure_def,
+    rw [← integral_timeMeasure t (fun s ↦ F s ω), timeMeasure_def,
       ← nnvolume_def]
     have hsm : StronglyMeasurable (fun s ↦ F s ω) :=
       (hF.mono ℱ.predictable_le_prod).comp_measurable (measurable_id.prodMk measurable_const)
@@ -647,7 +604,7 @@ private lemma integral_sq_runSup_sdeDiff_le
   have hint_prod := integrable_norm_sq_sub_prod hX hY t
   have hdrift_int : Integrable
       (fun ω ↦ ∫ r in (0 : ℝ)..(t : ℝ), ‖X r.toNNReal ω - Y r.toNNReal ω‖ ^ 2) P := by
-    simpa only [integral_timeMeasure_eq_intervalIntegral] using hint_prod.integral_prod_right
+    simpa only [integral_timeMeasure] using hint_prod.integral_prod_right
   have hM_int : Integrable (fun ω ↦ (runSup (fun s ↦ M s ω) t) ^ 2) P :=
     (memLp_sSup_norm_itoIntegralVec hW hWc hΔσ t).integrable_sq
   have hpt : ∀ᵐ ω ∂P, (runSup (fun s ↦ X' s ω - Y' s ω) t) ^ 2 ≤
@@ -709,11 +666,11 @@ private lemma integral_sq_runSup_sdeDiff_le
       ∫ p, ‖X p.1 p.2 - Y p.1 p.2‖ ^ 2 ∂((timeMeasure t).prod P) := by
     rw [show (fun ω ↦ ∫ r in (0 : ℝ)..(t : ℝ), ‖X r.toNNReal ω - Y r.toNNReal ω‖ ^ 2) =
       fun ω ↦ ∫ s, ‖X s ω - Y s ω‖ ^ 2 ∂(timeMeasure t) from funext fun ω ↦
-      (integral_timeMeasure_eq_intervalIntegral (fun s ↦ ‖X s ω - Y s ω‖ ^ 2) t).symm]
+      (integral_timeMeasure t (fun s ↦ ‖X s ω - Y s ω‖ ^ 2)).symm]
     exact (integral_prod_symm _ hint_prod).symm
   have hfubini_prod : ∫ p, ‖X p.1 p.2 - Y p.1 p.2‖ ^ 2 ∂((timeMeasure t).prod P) ≤
       ∫ r in (0 : ℝ)..(t : ℝ), ∫ ω, (runSup (fun s ↦ X s ω - Y s ω) r.toNNReal) ^ 2 ∂P := by
-    rw [integral_prod _ hint_prod, integral_timeMeasure_eq_intervalIntegral]
+    rw [integral_prod _ hint_prod, integral_timeMeasure]
     refine intervalIntegral.integral_mono_on t.coe_nonneg
       (intervalIntegrable_toNNReal_of_integrable hint_prod.integral_prod_left)
       ((intervalIntegrable_iff_integrableOn_Icc_of_le t.coe_nonneg).mpr
@@ -814,15 +771,20 @@ theorem indist_of_solvesItoSDE_of_lipschitz
   refine indist_of_forall_integral_sq_runSup_zero gX gY fun N ↦ le_antisymm ?_
     (integral_nonneg fun _ ↦ sq_nonneg _)
   let T : ℝ≥0 := (N : ℝ≥0)
-  simpa only [Real.toNNReal_coe, zero_mul] using gronwall_integral_le_of_monotoneOn (a := 0)
-    T.coe_nonneg (by have : (0 : ℝ) ≤ T := T.coe_nonneg; positivity :
-      0 ≤ 2 * L_b ^ 2 * (T : ℝ) + 8 * L_σ ^ 2)
-    (monotoneOn_integral_sq_runSup_sub gX gY T) (fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
-    (fun r hr ↦ by
-      have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr.1
-      simpa only [zero_add, hcoe] using integral_sq_runSup_sdeDiff_le hW hWc hLb hb_lip hσ_lip
-        gX gY gX gY hσX hσY hbX hbY hX_eq hY_eq (Real.toNNReal_le_iff_le_coe.mpr hr.2))
-    (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+  have hgron : ∀ r ∈ Set.Icc (0 : ℝ) (T : ℝ),
+      ∫ ω, (runSup (fun s ↦ X s ω - Y s ω) r.toNNReal) ^ 2 ∂P ≤
+        0 + (2 * L_b ^ 2 * (T : ℝ) + 8 * L_σ ^ 2) * ∫ s in (0 : ℝ)..r,
+          ∫ ω, (runSup (fun u ↦ X u ω - Y u ω) s.toNNReal) ^ 2 ∂P := fun r hr ↦ by
+    have hcoe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr.1
+    simpa only [zero_add, hcoe] using integral_sq_runSup_sdeDiff_le hW hWc hLb hb_lip hσ_lip
+      gX gY gX gY hσX hσY hbX hbY hX_eq hY_eq (Real.toNNReal_le_iff_le_coe.mpr hr.2)
+  simpa only [Real.toNNReal_coe, zero_mul, sub_zero] using
+    TauCeti.le_mul_exp_of_le_add_mul_integral
+      ((monotoneOn_integral_sq_runSup_sub gX gY T).integrableOn_isCompact isCompact_Icc)
+      (by have : (0 : ℝ) ≤ T := T.coe_nonneg; positivity :
+        0 ≤ 2 * L_b ^ 2 * (T : ℝ) + 8 * L_σ ^ 2)
+      (ae_restrict_of_forall_mem measurableSet_Icc hgron)
+      ⟨T.coe_nonneg, le_rfl⟩ (hgron (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
 
 private lemma continuous_intervalIntegral_toNNReal {f : ℝ≥0 → Vec m}
     (hf : ∀ t : ℝ≥0, IntervalIntegrable (fun s : ℝ ↦ f s.toNNReal) volume 0 (t : ℝ)) :
@@ -917,14 +879,14 @@ private lemma picard_step_good (hW : IsFilteredPreBrownianReal ℱ W P)
         (fun ω ↦ ∫ r in (0 : ℝ)..(T : ℝ), ‖b r.toNNReal ω (Y r.toNNReal ω)‖) P := by
       rw [show (fun ω ↦ ∫ r in (0 : ℝ)..(T : ℝ), ‖b r.toNNReal ω (Y r.toNNReal ω)‖) =
         fun ω ↦ ∫ s, ‖b s ω (Y s ω)‖ ∂(timeMeasure T) from funext fun ω ↦
-        (integral_timeMeasure_eq_intervalIntegral (fun s ↦ ‖b s ω (Y s ω)‖) T).symm]
+        (integral_timeMeasure T (fun s ↦ ‖b s ω (Y s ω)‖)).symm]
       exact ((hbY_pred.mono ℱ.predictable_le_prod).norm.integral_prod_left).aestronglyMeasurable
     have hdrift_lp : MemLp
         (fun ω ↦ ∫ r in (0 : ℝ)..(T : ℝ), ‖b r.toNNReal ω (Y r.toNNReal ω)‖) 2 P :=
       (memLp_two_iff_integrable_sq hmeas).mpr <| (show Integrable
           (fun ω ↦ (T : ℝ) * ∫ r in (0 : ℝ)..(T : ℝ),
             ‖b r.toNNReal ω (Y r.toNNReal ω)‖ ^ 2) P by
-          simpa only [integral_timeMeasure_eq_intervalIntegral] using
+          simpa only [integral_timeMeasure] using
             (hbY_sq T).integral_prod_right.const_mul (T : ℝ)).mono' (hmeas.pow 2) <| by
         filter_upwards [hbY_ii, (hbY_sq T).prod_left_ae] with ω hbi hω
         rw [Real.norm_of_nonneg (sq_nonneg _)]

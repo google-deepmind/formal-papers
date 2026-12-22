@@ -13,7 +13,9 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Multivariate Gaussian Boltzmann Entropy and Covariance Blending
@@ -68,6 +70,11 @@ Gaussian lower-bound integrability criterion, and a strict anisotropic bimodal w
   `InformationTheory.exists_integral_sub_mul_log_gt_of_compact_support`,
   `InformationTheory.integrable_kinetic_moments_of_gaussian_lower_bound`,
   `InformationTheory.exists_anisotropic_bimodal_alpp_strict`.
+
+## References
+
+* Doheon Kim, Myeong-Su Lee, Seok-Bae Yun, *Entropy production estimate for the ES-BGK model
+  with the correct Prandtl number*, arXiv:2104.14328 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +130,7 @@ theorem posDef_covMatrix_of_absolutelyContinuous {ι : Type*} [Fintype ι]
   have huniv : P Set.univ ≤ 0 := by
     have hle := measure_union_le (μ := P) (A : Set (EuclideanSpace ℝ ι)) (A : Set _)ᶜ
     rw [Set.union_compl_self, hP0, hPc0, add_zero] at hle; exact hle
-  exact one_ne_zero (measure_univ.symm.trans (le_zero_iff.mp huniv))
+  exact one_ne_zero (measure_univ.symm.trans (nonpos_iff_eq_zero.mp huniv))
 end MeasureTheory
 
 namespace TauCeti.Probability
@@ -195,8 +202,9 @@ private lemma integrable_normalizedWithDensity_iff {F : Type*} [NormedAddCommGro
     Integrable g ((ENNReal.ofReal (∫ w, f w))⁻¹ •
         (volume.withDensity fun v ↦ ENNReal.ofReal (f v))) ↔
       Integrable (fun v ↦ f v • g v) := by
-  rw [normalizedWithDensity_eq hpos, integrable_withDensity_ofReal_iff (hf.aemeasurable.const_mul _)
-    (hnn.mono fun _ hv ↦ mul_nonneg (inv_nonneg.mpr hpos.le) hv)]
+  rw [normalizedWithDensity_eq hpos,
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (hf.aemeasurable.const_mul _)
+      (hnn.mono fun _ hv ↦ mul_nonneg (inv_nonneg.mpr hpos.le) hv)]
   simp_rw [mul_smul]
   rw [integrable_fun_smul_iff (inv_ne_zero hpos.ne')]
 
@@ -206,8 +214,9 @@ private lemma integral_normalizedWithDensity {F : Type*} [NormedAddCommGroup F]
     ∫ v, g v ∂((ENNReal.ofReal (∫ w, f w))⁻¹ •
         (volume.withDensity fun v ↦ ENNReal.ofReal (f v))) =
       (∫ w, f w)⁻¹ • ∫ v, f v • g v := by
-  rw [normalizedWithDensity_eq hpos, integral_withDensity_ofReal (hf.aemeasurable.const_mul _)
-    (hnn.mono fun _ hv ↦ mul_nonneg (inv_nonneg.mpr hpos.le) hv)]
+  rw [normalizedWithDensity_eq hpos,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (hf.aemeasurable.const_mul _)
+      (hnn.mono fun _ hv ↦ mul_nonneg (inv_nonneg.mpr hpos.le) hv)]
   simp_rw [mul_smul]; rw [integral_smul]
 
 private lemma memLp_id_normalizedWithDensity {f : EuclideanSpace ℝ ι → ℝ}
@@ -359,7 +368,7 @@ theorem det_isotropicBlend {S : Matrix ι ι ℝ} (hS : S.IsHermitian) (ν : ℝ
       ∏ j, ((1 - ν) * (S.trace / Fintype.card ι) + ν * hS.eigenvalues j) := by
   rw [isotropicBlend_eq_conjStarAlgAut_diagonal hS ν, Unitary.conjStarAlgAut_apply,
     det_mul, det_mul, mul_right_comm, ← det_mul,
-    Unitary.mul_star_self_of_mem hS.eigenvectorUnitary.2, det_one, one_mul, det_diagonal]
+    Unitary.mul_star_self_of_mem hS.eigenvectorUnitary.property, det_one, one_mul, det_diagonal]
 
 /-- Positivity of all eigenvalues of `isotropicBlend ν S` for positive-definite `S` across the
 full ES-BGK range `-(d - 1)⁻¹ ≤ ν ≤ 1` (or arbitrary `ν ≤ 1` when `d = 1`), including the
@@ -434,7 +443,8 @@ private lemma integrable_withDensity_multivariateGaussian_iff {F : Type*}
     Integrable g (multivariateGaussian m S) ↔
       Integrable (fun v ↦ multivariateGaussianPDFReal m S v • g v) := by
   rw [multivariateGaussian_eq_withDensity hS m, multivariateGaussianPDF_def,
-    integrable_withDensity_ofReal_iff (measurable_multivariateGaussianPDFReal m S).aemeasurable
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+      (measurable_multivariateGaussianPDFReal m S).aemeasurable
       (.of_forall (multivariateGaussianPDFReal_nonneg m S))]
 
 private lemma integral_withDensity_multivariateGaussian {F : Type*}
@@ -442,7 +452,8 @@ private lemma integral_withDensity_multivariateGaussian {F : Type*}
     (hS : S.PosDef) (g : EuclideanSpace ℝ ι → F) :
     ∫ v, g v ∂(multivariateGaussian m S) = ∫ v, multivariateGaussianPDFReal m S v • g v := by
   rw [multivariateGaussian_eq_withDensity hS m, multivariateGaussianPDF_def,
-    integral_withDensity_ofReal (measurable_multivariateGaussianPDFReal m S).aemeasurable
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
+      (measurable_multivariateGaussianPDFReal m S).aemeasurable
       (.of_forall (multivariateGaussianPDFReal_nonneg m S))]
 
 /-- Any scalar multiple `ρ * multivariateGaussianPDFReal m S` of a nondegenerate multivariate
@@ -1064,8 +1075,8 @@ private lemma aestronglyMeasurable_of_gaussian_lower_bound {ι : Type*} [Fintype
   let H : EuclideanSpace ℝ ι → ℝ := fun v ↦ f v * (1 + ‖v‖ ^ 2 + |Real.log (f v)|)
   let H' : EuclideanSpace ℝ ι → ℝ := hint.aestronglyMeasurable.aemeasurable.mk H
   let F : {q : ℚ // 0 < q} → EuclideanSpace ℝ ι → ℝ≥0∞ := fun q v ↦
-    if H' v ≤ (q.1 : ℝ) * (1 + ‖v‖ ^ 2 + |Real.log (q.1 : ℝ)|)
-    then ENNReal.ofReal (q.1 : ℝ) else ⊤
+    if H' v ≤ (q.val : ℝ) * (1 + ‖v‖ ^ 2 + |Real.log (q.val : ℝ)|)
+    then ENNReal.ofReal (q.val : ℝ) else ⊤
   have hF_meas : ∀ q, Measurable (F q) := fun q ↦ Measurable.ite
     (measurableSet_le hint.aestronglyMeasurable.aemeasurable.measurable_mk (by fun_prop))
     measurable_const measurable_const
@@ -1080,11 +1091,12 @@ private lemma aestronglyMeasurable_of_gaussian_lower_bound {ι : Type*} [Fintype
       rw [← hv]; exact (hmono (hf_pos v) (Set.mem_Ioi.mpr (by exact_mod_cast hqp)) hfq).le
     exact (iInf_le (fun r ↦ F r v) ⟨q, hqp⟩).trans (by simp [F, hcond])
   have hge : ENNReal.ofReal (f v) ≤ ⨅ q, F q v := le_iInf fun q ↦ by
-    by_cases hcond : H' v ≤ (q.1 : ℝ) * (1 + ‖v‖ ^ 2 + |Real.log (q.1 : ℝ)|)
+    by_cases hcond : H' v ≤ (q.val : ℝ) * (1 + ‖v‖ ^ 2 + |Real.log (q.val : ℝ)|)
     · simp only [F, ite_eq_left hcond]
       refine ENNReal.ofReal_le_ofReal (not_lt.mp fun hlt ↦ ?_)
       rw [← hv] at hcond
-      exact not_lt_of_ge hcond (hmono (Set.mem_Ioi.mpr (by exact_mod_cast q.2)) (hf_pos v) hlt)
+      exact not_lt_of_ge hcond (hmono (Set.mem_Ioi.mpr (by exact_mod_cast q.property))
+          (hf_pos v) hlt)
     · simp only [F, ite_eq_right hcond, le_top]
   have hle : ⨅ q, F q v ≤ ENNReal.ofReal (f v) := by
     by_contra hlt; push Not at hlt

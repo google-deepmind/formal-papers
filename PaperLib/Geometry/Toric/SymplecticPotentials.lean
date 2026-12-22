@@ -40,6 +40,12 @@ twice-integrated-by-parts boundary pairing and endpoint Dirac concentration on `
   `ToricSymplectic.isDelzant_shifted_interval_iff`,
   `ToricSymplectic.abreuScalarCurvature1D_guillemin_unit_interval`,
   `ToricSymplectic.abreuScalarCurvature1D_rotationalHamiltonian1D`.
+
+## References
+
+* Gabriel Matos, Bruno Mera, José M. Mourão, Paulo D. Mourão, João P. Nunes, *Laughlin States
+  Change Under Large Geometry Deformations and Imaginary Time Hamiltonian Dynamics*,
+  arXiv:2107.11360 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

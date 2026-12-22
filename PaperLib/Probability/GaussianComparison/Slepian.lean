@@ -1,8 +1,9 @@
 module
 
-public import PaperLib.Probability.GaussianCorrelation.Royen
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import PaperLib.Probability.GaussianCorrelation.Royen
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -13,9 +14,12 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Correlation Matrices, Slepian's Inequality, and the Šidák–Khatri Inequality
@@ -34,16 +38,14 @@ This module develops correlation matrices and the classical Gaussian comparison 
      \mathcal{N}(m, S_1)(\{x : \forall i,\, x_i \le t_i\})
        \le \mathcal{N}(m, S_2)(\{x : \forall i,\, x_i \le t_i\}).
    $$
-   The proof uses trigonometric interpolation $Z(\theta) = \cos\theta\, Y + \sin\theta\, X$ between
-   independent Gaussian vectors realized via `CFC.sqrt`, coordinatewise Gaussian integration by
-   parts, and smooth decreasing cutoffs built from `Real.smoothTransition` converging boundedly to
-   the indicator of the lower orthant.
+   The proof establishes Kahane's separable smooth comparison inequality via trigonometric
+   interpolation $Z(\theta) = \cos\theta\, Y + \sin\theta\, X$ between independent Gaussian vectors
+   realized via `CFC.sqrt`, coordinatewise Gaussian integration by parts, and smooth decreasing
+   cutoffs built from `Real.smoothTransition` converging boundedly to the indicator of the lower
+   orthant.
 3. **Šidák–Khatri inequality (1967)**: derived cleanly from Royen's Gaussian correlation inequality
    (`PaperLib.Probability.GaussianCorrelation.Royen`), comparing the joint probability of an
    origin-symmetric coordinate rectangle against the product of its coordinate slab probabilities.
-4. **Non-vacuity and sharpness witnesses**: positive $2 \times 2$ correlation comparison witness and
-   a $2 \times 2$ positive-definite sharpness witness showing that the equal-diagonal assumption in
-   Slepian's inequality is essential.
 
 ## Main declarations
 
@@ -55,21 +57,25 @@ This module develops correlation matrices and the classical Gaussian comparison 
   `ProbabilityTheory.IsCorrelationMatrix.abs_lt_one_of_posDef`,
   `ProbabilityTheory.isCorrelationMatrix_one`,
   `ProbabilityTheory.IsCorrelationMatrix.submatrix`: correlation matrix predicate and basic API.
+- `ProbabilityTheory.multivariateGaussian_integral_prod_le_of_entrywise_le`:
+  Kahane's separable Gaussian comparison inequality for products of bounded nonincreasing `C^2`
+  coordinate functions.
 - `ProbabilityTheory.multivariateGaussian_le_of_entrywise_le`,
   `ProbabilityTheory.multivariateGaussian_real_le_of_entrywise_le`,
-  `ProbabilityTheory.HasGaussianLaw.measure_forall_le_of_cov_le`,
   `ProbabilityTheory.IsCorrelationMatrix.multivariateGaussian_one_le_of_nonneg`:
-  Slepian's inequality for multivariate Gaussians, jointly Gaussian random vectors, and nonnegative
-  correlation matrices.
+  Slepian's inequality for multivariate Gaussians and nonnegative correlation matrices.
 - `ProbabilityTheory.multivariateGaussian_prod_abs_le_inter`,
   `ProbabilityTheory.HasGaussianLaw.prod_abs_le_measure_forall_abs_le`:
   the Šidák–Khatri inequality.
-- `ProbabilityTheory.slepian_fin2_witness` and
-  `ProbabilityTheory.slepian_not_equal_diag_witness`: positive and equal-diagonal sharpness
-  witnesses on `Fin 2`.
+
+## References
+
+* Jiashun Jin, Zheng Tracy Ke, Jingming Wang, *Applications of Royen's Gaussian Correlation
+  Inequality in high-dimensional testing*, arXiv:2610.15188 (2026) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -84,7 +90,7 @@ section CorrelationMatrix
 
 /-- A real matrix `S : Matrix ι ι ℝ` is a **correlation matrix** if it is positive semidefinite
 (in particular symmetric) and has unit diagonal `S i i = 1` for all `i : ι`. -/
-def IsCorrelationMatrix {ι : Type*} (S : Matrix ι ι ℝ) : Prop :=
+@[expose] def IsCorrelationMatrix {ι : Type*} (S : Matrix ι ι ℝ) : Prop :=
   S.PosSemidef ∧ ∀ i, S i i = 1
 
 /-- Definitional unfolding of `IsCorrelationMatrix`. -/
@@ -500,18 +506,28 @@ private lemma ibp_affine_G {ι : Type*} [Fintype ι] [DecidableEq ι]
     _ = c * ∑ j : ι, (M * M) i j * ∫ v, H j (z v) ∂μ₀ := by
         simp_rw [← Matrix.mul_apply]
 
-private lemma integral_prod_smooth_le_of_entrywise_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+/-- **Kahane's separable Gaussian comparison inequality**: if `S₁, S₂ : Matrix ι ι ℝ` are
+positive semidefinite (possibly singular) with equal diagonals (`S₁ i i = S₂ i i`) and
+off-diagonal inequality `S₁ i j ≤ S₂ i j` (`i ≠ j`), and each `φ i : ℝ → ℝ` is `C^2`, takes
+values in `[0, 1]`, and has nonpositive first derivative and bounded first and second
+derivatives, then
+`∫ x, (∏ i, φ i (x i)) ∂(multivariateGaussian 0 S₁) ≤`
+`∫ x, (∏ i, φ i (x i)) ∂(multivariateGaussian 0 S₂)`. -/
+theorem multivariateGaussian_integral_prod_le_of_entrywise_le
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
     {S₁ S₂ : Matrix ι ι ℝ} (hS₁ : S₁.PosSemidef) (hS₂ : S₂.PosSemidef)
-    (hdiag : ∀ i, S₁ i i = S₂ i i) (hle : ∀ i j, S₁ i j ≤ S₂ i j)
+    (hdiag : ∀ i, S₁ i i = S₂ i i) (hoff : ∀ i j, i ≠ j → S₁ i j ≤ S₂ i j)
     (φ : ι → ℝ → ℝ) (hφ_cd : ∀ i, ContDiff ℝ 2 (φ i))
     (hφ_nn : ∀ i x, 0 ≤ φ i x) (hφ_le : ∀ i x, φ i x ≤ 1)
     (hφ_d_nonpos : ∀ i x, deriv (φ i) x ≤ 0)
-    (hφ_d_bdd : ∀ i, ∃ B₁, 0 ≤ B₁ ∧ ∀ x, |deriv (φ i) x| ≤ B₁)
-    (hφ_d2_bdd : ∀ i, ∃ B₂, 0 ≤ B₂ ∧ ∀ x, |deriv (deriv (φ i)) x| ≤ B₂) :
+    (hφ_d_bdd : ∀ i, ∃ B₁, ∀ x, |deriv (φ i) x| ≤ B₁)
+    (hφ_d2_bdd : ∀ i, ∃ B₂, ∀ x, |deriv (deriv (φ i)) x| ≤ B₂) :
     ∫ x : EuclideanSpace ℝ ι, (∏ i, φ i (x i)) ∂(multivariateGaussian 0 S₁) ≤
       ∫ x : EuclideanSpace ℝ ι, (∏ i, φ i (x i)) ∂(multivariateGaussian 0 S₂) := by
-  choose B₁ hB₁_nn hB₁ using hφ_d_bdd
-  choose B₂ hB₂_nn hB₂ using hφ_d2_bdd
+  choose B₁ hB₁ using hφ_d_bdd
+  choose B₂ hB₂ using hφ_d2_bdd
+  have hB₁_nn (i : ι) : 0 ≤ B₁ i := (abs_nonneg _).trans (hB₁ i 0)
+  have hB₂_nn (i : ι) : 0 ≤ B₂ i := (abs_nonneg _).trans (hB₂ i 0)
   let μ₀ : Measure (ι → ℝ) := Measure.pi fun _ : ι ↦ gaussianReal 0 1
   let μ : Measure ((ι → ℝ) × (ι → ℝ)) := μ₀.prod μ₀
   let R₁ : Matrix ι ι ℝ := CFC.sqrt S₁
@@ -768,7 +784,7 @@ private lemma integral_prod_smooth_le_of_entrywise_le {ι : Type*} [Fintype ι] 
     refine Finset.sum_nonpos fun i _ ↦ Finset.sum_nonpos fun j _ ↦ ?_
     by_cases hij : i = j
     · subst hij; simp [hdiag i]
-    · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (hle i j))
+    · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (hoff i j hij))
         (integral_nonneg fun p ↦ hH_nn i j hij (Z θ p))
   have hle_Φ : Φ (Real.pi / 2) ≤ Φ 0 :=
     hΦ_anti ⟨le_rfl, Real.pi_div_two_pos.le⟩ ⟨Real.pi_div_two_pos.le, le_rfl⟩
@@ -840,16 +856,17 @@ private lemma multivariateGaussian_zero_le_of_entrywise_le {ι : Type*} [Fintype
         ((contDiff_smoothDecCutoff (n := 1)).differentiable one_ne_zero _).hasDerivAt.comp y ha
       change deriv (smoothDecCutoff ∘ fun z ↦ (k + 1 : ℝ) * (z - t i)) y = _
       rw [hd.deriv, mul_comm]
-    refine integral_prod_smooth_le_of_entrywise_le hS₁ hS₂ hdiag hle (φ k)
+    refine multivariateGaussian_integral_prod_le_of_entrywise_le hS₁ hS₂ hdiag
+      (fun i j _ ↦ hle i j) (φ k)
       (fun i ↦ contDiff_smoothDecCutoff.comp (by fun_prop))
       (fun i x ↦ smoothDecCutoff_nonneg _) (fun i x ↦ smoothDecCutoff_le_one _)
       (fun i x ↦ by
         rw [hder i x]
         exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (deriv_smoothDecCutoff_nonpos _))
-      (fun i ↦ ⟨(k + 1 : ℝ) * B₁, by positivity, fun x ↦ by
+      (fun i ↦ ⟨(k + 1 : ℝ) * B₁, fun x ↦ by
         rw [hder i x, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ k + 1)]
         exact mul_le_mul_of_nonneg_left (hB₁ _) (by positivity)⟩)
-      (fun i ↦ ⟨(k + 1 : ℝ) ^ 2 * B₂, by positivity, fun x ↦ ?_⟩)
+      (fun i ↦ ⟨(k + 1 : ℝ) ^ 2 * B₂, fun x ↦ ?_⟩)
     have hcd1 : ContDiff ℝ 1 (deriv smoothDecCutoff) :=
       (contDiff_succ_iff_deriv.mp (contDiff_smoothDecCutoff (n := 2))).2.2
     have ha : HasDerivAt (fun z : ℝ ↦ (k + 1 : ℝ) * (z - t i)) (k + 1 : ℝ) x := by
@@ -957,134 +974,6 @@ theorem multivariateGaussian_real_le_of_entrywise_le {ι : Type*} [Fintype ι] [
       (multivariateGaussian m S₂).real {x | ∀ i, x i ≤ t i} :=
   ENNReal.toReal_mono (measure_ne_top _ _)
     (multivariateGaussian_le_of_entrywise_le m hS₁ hS₂ hdiag hle t)
-
-private lemma posSemidef_covMatrix_of_hasGaussianLaw {Ω ι : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [Finite ι] {Z : Ω → ι → ℝ} (hZ : HasGaussianLaw Z P) :
-    (Matrix.of fun i j ↦ cov[fun ω ↦ Z ω i, fun ω ↦ Z ω j; P]).PosSemidef := by
-  classical
-  have := Fintype.ofFinite ι
-  have hP : IsProbabilityMeasure P := hZ.isProbabilityMeasure
-  let S : Matrix ι ι ℝ := Matrix.of fun i j ↦ cov[fun ω ↦ Z ω i, fun ω ↦ Z ω j; P]
-  have hherm : S.IsHermitian := by
-    ext i j; simp [S, Matrix.conjTranspose_apply, covariance_comm]
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hherm fun c ↦ ?_
-  have hmem (i : ι) : MemLp (fun ω ↦ Z ω i) 2 P := (hZ.eval i).memLp_two
-  have hsum_mem : MemLp (fun ω ↦ ∑ i : ι, c i * Z ω i) 2 P := by
-    simpa only [Finset.sum_apply] using
-      memLp_finsetSum Finset.univ fun i _ ↦ (hmem i).const_mul (c i)
-  have hdot : star c ⬝ᵥ (S *ᵥ c) = Var[fun ω ↦ ∑ i : ι, c i * Z ω i; P] := by
-    rw [(covariance_self hsum_mem.aemeasurable).symm,
-      covariance_fun_sum_left (fun i ↦ (hmem i).const_mul (c i)) hsum_mem]
-    change ∑ i : ι, c i * (∑ j : ι, S i j * c j) = _
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [covariance_fun_sum_right (fun j ↦ (hmem j).const_mul (c j)) ((hmem i).const_mul (c i)),
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [covariance_const_mul_left, covariance_const_mul_right]
-    change c i * (cov[fun ω ↦ Z ω i, fun ω ↦ Z ω j; P] * c j) = _
-    ring
-  rw [hdot]
-  exact variance_nonneg _ P
-
-private lemma map_hasGaussianLaw_eq_multivariateGaussian {Ω ι : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
-    {Z : Ω → ι → ℝ} (hZ : HasGaussianLaw Z P) (m : EuclideanSpace ℝ ι)
-    (hZm : ∀ i, ∫ ω, Z ω i ∂P = m i)
-    (S : Matrix ι ι ℝ) (hS : S.PosSemidef)
-    (hZS : ∀ i j, S i j = cov[fun ω ↦ Z ω i, fun ω ↦ Z ω j; P]) :
-    P.map (fun ω ↦ (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)).symm (Z ω)) =
-      multivariateGaussian m S := by
-  have hP : IsProbabilityMeasure P := hZ.isProbabilityMeasure
-  let e := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)).symm
-  have hΦ : HasGaussianLaw (fun ω ↦ e (Z ω)) P := hZ.map_equiv e
-  have : IsGaussian (P.map (fun ω ↦ e (Z ω))) := hΦ.isGaussian_map
-  apply IsGaussian.ext
-  · rw [integral_id_multivariateGaussian']
-    ext i
-    have hi : (∫ x : EuclideanSpace ℝ ι, x ∂(P.map (fun ω ↦ e (Z ω)))) i =
-        ∫ x : EuclideanSpace ℝ ι, x i ∂(P.map (fun ω ↦ e (Z ω))) := by
-      simpa using ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_id_comm
-        (IsGaussian.integrable_id (μ := P.map (fun ω ↦ e (Z ω))))).symm
-    change (∫ x : EuclideanSpace ℝ ι, x ∂(P.map (fun ω ↦ e (Z ω)))) i = m i
-    rw [hi, integral_map hΦ.aemeasurable (by fun_prop)]
-    simpa [e] using hZm i
-  · ext u w
-    rw [covarianceBilin_multivariateGaussian hS,
-      covarianceBilin_apply_eq_cov IsGaussian.memLp_two_id,
-      covariance_map (by fun_prop) (by fun_prop) hΦ.aemeasurable]
-    have hu : (fun x : EuclideanSpace ℝ ι ↦ ⟪u, x⟫) ∘ (fun ω ↦ e (Z ω)) =
-        fun ω ↦ ∑ i : ι, u i * Z ω i := by
-      ext ω; simp [PiLp.inner_apply, e, mul_comm]
-    have hw : (fun x : EuclideanSpace ℝ ι ↦ ⟪w, x⟫) ∘ (fun ω ↦ e (Z ω)) =
-        fun ω ↦ ∑ j : ι, w j * Z ω j := by
-      ext ω; simp [PiLp.inner_apply, e, mul_comm]
-    have hmem (i : ι) : MemLp (fun ω ↦ Z ω i) 2 P := (hZ.eval i).memLp_two
-    have hsum_u : MemLp (fun ω ↦ ∑ i : ι, u i * Z ω i) 2 P := by
-      simpa only [Finset.sum_apply] using
-        memLp_finsetSum Finset.univ fun i _ ↦ (hmem i).const_mul (u i)
-    have hsum_w : MemLp (fun ω ↦ ∑ j : ι, w j * Z ω j) 2 P := by
-      simpa only [Finset.sum_apply] using
-        memLp_finsetSum Finset.univ fun j _ ↦ (hmem j).const_mul (w j)
-    rw [hu, hw, covariance_fun_sum_left (fun i ↦ (hmem i).const_mul (u i)) hsum_w]
-    change ∑ i : ι, cov[fun ω ↦ u i * Z ω i, fun ω ↦ ∑ j : ι, w j * Z ω j; P] =
-      u.ofLp ⬝ᵥ (S *ᵥ w.ofLp)
-    simp only [dotProduct, Matrix.mulVec]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [covariance_fun_sum_right (fun j ↦ (hmem j).const_mul (w j)) ((hmem i).const_mul (u i)),
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [covariance_const_mul_left, covariance_const_mul_right, ← hZS i j]
-    ring
-
-/-- **Slepian's Inequality for Jointly Gaussian Random Vectors** on arbitrary probability spaces:
-if `X : Ω₁ → ι → ℝ` and `Y : Ω₂ → ι → ℝ` are jointly Gaussian with matching means, matching
-coordinate variances, and entrywise covariance inequality `Cov(X_i, X_j) ≤ Cov(Y_i, Y_j)`, then
-`P₁ {ω | ∀ i, X ω i ≤ t i} ≤ P₂ {ω | ∀ i, Y ω i ≤ t i}`. -/
-private theorem HasGaussianLaw.measure_forall_le_of_cov_le {Ω₁ Ω₂ ι : Type*}
-    [MeasurableSpace Ω₁] [MeasurableSpace Ω₂] {P₁ : Measure Ω₁} {P₂ : Measure Ω₂}
-    [Finite ι] {X : Ω₁ → ι → ℝ} {Y : Ω₂ → ι → ℝ}
-    (hX : HasGaussianLaw X P₁) (hY : HasGaussianLaw Y P₂)
-    (hmean : ∀ i, ∫ ω, X ω i ∂P₁ = ∫ ω, Y ω i ∂P₂)
-    (hvar : ∀ i, Var[fun ω ↦ X ω i; P₁] = Var[fun ω ↦ Y ω i; P₂])
-    (hcov : ∀ i j, cov[fun ω ↦ X ω i, fun ω ↦ X ω j; P₁] ≤
-      cov[fun ω ↦ Y ω i, fun ω ↦ Y ω j; P₂])
-    (t : ι → ℝ) :
-    P₁ {ω | ∀ i, X ω i ≤ t i} ≤ P₂ {ω | ∀ i, Y ω i ≤ t i} := by
-  classical
-  have := Fintype.ofFinite ι
-  have hP₁ : IsProbabilityMeasure P₁ := hX.isProbabilityMeasure
-  have hP₂ : IsProbabilityMeasure P₂ := hY.isProbabilityMeasure
-  let e := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)).symm
-  let ΦX : Ω₁ → EuclideanSpace ℝ ι := fun ω ↦ e (X ω)
-  let ΦY : Ω₂ → EuclideanSpace ℝ ι := fun ω ↦ e (Y ω)
-  have hΦX : HasGaussianLaw ΦX P₁ := hX.map_equiv e
-  have hΦY : HasGaussianLaw ΦY P₂ := hY.map_equiv e
-  let m : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i ↦ ∫ ω, X ω i ∂P₁)
-  let S₁ : Matrix ι ι ℝ := Matrix.of fun i j ↦ cov[fun ω ↦ X ω i, fun ω ↦ X ω j; P₁]
-  let S₂ : Matrix ι ι ℝ := Matrix.of fun i j ↦ cov[fun ω ↦ Y ω i, fun ω ↦ Y ω j; P₂]
-  have hS₁ : S₁.PosSemidef := posSemidef_covMatrix_of_hasGaussianLaw hX
-  have hS₂ : S₂.PosSemidef := posSemidef_covMatrix_of_hasGaussianLaw hY
-  have hmapX : P₁.map ΦX = multivariateGaussian m S₁ :=
-    map_hasGaussianLaw_eq_multivariateGaussian hX m (fun _ ↦ rfl) S₁ hS₁ (fun _ _ ↦ rfl)
-  have hmapY : P₂.map ΦY = multivariateGaussian m S₂ :=
-    map_hasGaussianLaw_eq_multivariateGaussian hY m (fun i ↦ (hmean i).symm) S₂ hS₂
-      (fun _ _ ↦ rfl)
-  have hdiag : ∀ i, S₁ i i = S₂ i i := fun i ↦ by
-    simp only [S₁, S₂, Matrix.of_apply]
-    rw [covariance_self (hX.eval i).aemeasurable, covariance_self (hY.eval i).aemeasurable]
-    exact hvar i
-  have hA_meas : MeasurableSet {x : EuclideanSpace ℝ ι | ∀ i, x i ≤ t i} := by
-    have heq : {x : EuclideanSpace ℝ ι | ∀ i, x i ≤ t i} =
-        ⋂ i : ι, {x : EuclideanSpace ℝ ι | x i ≤ t i} := by ext x; simp
-    rw [heq]
-    exact MeasurableSet.iInter fun i ↦ (isClosed_le (by fun_prop) continuous_const).measurableSet
-  have hpreX : {ω | ∀ i, X ω i ≤ t i} = ΦX ⁻¹' {x : EuclideanSpace ℝ ι | ∀ i, x i ≤ t i} := by
-    ext ω; simp [ΦX, e]
-  have hpreY : {ω | ∀ i, Y ω i ≤ t i} = ΦY ⁻¹' {x : EuclideanSpace ℝ ι | ∀ i, x i ≤ t i} := by
-    ext ω; simp [ΦY, e]
-  rw [hpreX, hpreY, ← Measure.map_apply_of_aemeasurable hΦX.aemeasurable hA_meas,
-    ← Measure.map_apply_of_aemeasurable hΦY.aemeasurable hA_meas, hmapX, hmapY]
-  exact multivariateGaussian_le_of_entrywise_le m hS₁ hS₂ hdiag hcov t
 
 /-- For any entrywise nonnegative correlation matrix `S`, Slepian's inequality bounds the
 independent lower-orthant probability from below by the correlated one:
@@ -1219,20 +1108,11 @@ private lemma multivariateGaussian_one_forall_le_eq_prod {ι : Type*} [Fintype �
   rw [hpi, Measure.map_apply (PiLp.continuous_toLp 2 _).measurable hA_meas, hpre,
     Measure.pi_pi]
 
-private lemma gaussianReal_zero_one_Iic_zero :
-    gaussianReal 0 1 (Set.Iic (0 : ℝ)) = 1 / 2 := by
-  have hcdf : cdf (gaussianReal 0 1) 0 = 1 / 2 :=
-    TauCeti.Probability.cdf_gaussianReal_self 0 one_ne_zero
-  rw [cdf_eq_real, measureReal_def] at hcdf
-  have h := congrArg ENNReal.ofReal hcdf
-  rw [ENNReal.ofReal_toReal (measure_ne_top _ _)] at h
-  simpa using h
-
 /-- **Non-vacuity positive witness on `Fin 2`**: for `S₁ = 1` and the rank-one correlation matrix
 `S₂ = Matrix.of (fun _ _ ↦ 1)` on `Fin 2`, both are correlation matrices with `S₁ i j ≤ S₂ i j`,
 `multivariateGaussian 0 S₁ {x | ∀ i, x i ≤ 0} = 1 / 4`,
 `multivariateGaussian 0 S₂ {x | ∀ i, x i ≤ 0} = 1 / 2`, and `1 / 4 < 1 / 2`. -/
-theorem slepian_fin2_witness :
+private theorem slepian_fin2_witness :
     let S₁ : Matrix (Fin 2) (Fin 2) ℝ := 1
     let S₂ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun _ _ ↦ 1
     IsCorrelationMatrix S₁ ∧ IsCorrelationMatrix S₂ ∧
@@ -1256,7 +1136,7 @@ theorem slepian_fin2_witness :
     fin_cases i <;> fin_cases j <;> norm_num [S₁, S₂]
   have hv₁ : multivariateGaussian 0 S₁ {x | ∀ i, x i ≤ 0} = 1 / 4 := by
     rw [multivariateGaussian_one_forall_le_eq_prod, Fin.prod_univ_two,
-      gaussianReal_zero_one_Iic_zero, one_div, ← sq, ← ENNReal.inv_pow,
+      TauCeti.Probability.gaussianReal_zero_Iic_zero one_ne_zero, ← sq, ← ENNReal.inv_pow,
       show (2 : ℝ≥0∞) ^ 2 = 4 by norm_num, one_div]
   have hv₂ : multivariateGaussian 0 S₂ {x | ∀ i, x i ≤ 0} = 1 / 2 := by
     let μ := multivariateGaussian 0 S₂
@@ -1310,8 +1190,8 @@ theorem slepian_fin2_witness :
       rfl
     have h0 : (0 : EuclideanSpace ℝ (Fin 2)) 0 = 0 := rfl
     have hS00 : (S₂ 0 0).toNNReal = 1 := by simp [S₂]
-    rw [hset_eq, hmp_apply, h0, hS00]
-    exact gaussianReal_zero_one_Iic_zero
+    rw [hset_eq, hmp_apply, h0, hS00, TauCeti.Probability.gaussianReal_zero_Iic_zero one_ne_zero,
+      one_div]
   refine ⟨hS₁, hS₂, hle, hv₁, hv₂, ?_⟩
   rw [hv₁, hv₂]
   norm_num
@@ -1321,7 +1201,7 @@ theorem slepian_fin2_witness :
 `S₁ i j < S₂ i j` for every pair `(i, j)`), at `t = fun _ ↦ 2` the inequality reverses:
 `multivariateGaussian 0 S₂ {x | ∀ i, x i ≤ 2} < 3 / 4 < 81 / 100` while
 `81 / 100 < multivariateGaussian 0 S₁ {x | ∀ i, x i ≤ 2}`. -/
-theorem slepian_not_equal_diag_witness :
+private theorem slepian_not_equal_diag_witness :
     let S₁ : Matrix (Fin 2) (Fin 2) ℝ := 1
     let S₂ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then 16 else 1
     S₁.PosDef ∧ S₂.PosDef ∧ (∀ i j, S₁ i j < S₂ i j) ∧

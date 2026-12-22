@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.Quaternion.RightSpectrum
-public import PaperLib.LinearAlgebra.Quaternion.SingularValue
+public import PaperLib.LinearAlgebra.Quaternion.SVD
 
 /-!
 # Brenner Unitary Triangularization and Polymorphic Jordan Blocks
@@ -21,9 +21,14 @@ block-diagonal Jordan matrices `Matrix.ringJordanMatrix`.
 * `Matrix.ringJordanMatrix`, `Matrix.ringJordanMatrix_def`, `Matrix.ringJordanMatrix_apply`,
   `Matrix.ringJordanMatrix_apply_equiv`, `Matrix.ringJordanMatrix_apply_equiv_of_ne`,
   `Matrix.map_ringJordanMatrix`: block-diagonal Jordan matrices.
+
+## References
+
+* Cailing Yao, Bingzhe Hou, Xiaoqi Feng, *Some invariants of $U(1,1;\mathbb{H})$ and
+  diagonalization*, arXiv:2306.12052 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Quaternion Matrix
 
@@ -34,12 +39,12 @@ namespace Matrix
 section BrennerSchur
 
 private theorem conjTranspose_mul_self_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    (U : unitary (Matrix n n ℍ[ℝ])) : U.1ᴴ * U.1 = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using U.2.1
+    (U : unitary (Matrix n n ℍ[ℝ])) : U.valᴴ * U.val = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using U.property.1
 
 private theorem mul_conjTranspose_self_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    (U : unitary (Matrix n n ℍ[ℝ])) : U.1 * U.1ᴴ = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using U.2.2
+    (U : unitary (Matrix n n ℍ[ℝ])) : U.val * U.valᴴ = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using U.property.2
 
 private def liftFinSuccQuat {k : ℕ} (A : Matrix (Fin k) (Fin k) ℍ[ℝ]) :
     Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] :=
@@ -116,7 +121,7 @@ theorem exists_quatUnitary_upperTriangular :
       ∃ (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) (T : Matrix (Fin n) (Fin n) ℍ[ℝ]),
         T.BlockTriangular id ∧
         (∀ i : Fin n, ∃ z : ℂ, 0 ≤ z.im ∧ T i i = (z : ℍ[ℝ])) ∧
-        U.1ᴴ * A * U.1 = T ∧ A = U.1 * T * U.1ᴴ
+        U.valᴴ * A * U.val = T ∧ A = U.val * T * U.valᴴ
   | 0, A => by
     refine ⟨1, 0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, ?_, ?_⟩
     · refine Matrix.ext fun i _ ↦ Fin.elim0 i
@@ -163,20 +168,20 @@ theorem exists_quatUnitary_upperTriangular :
       intro a b; fin_cases a; fin_cases b; simpa [uTuple] using hu₀_norm
     obtain ⟨U₀, hU₀⟩ := exists_quatUnitary_ext_orthonormal (Nat.succ_le_succ (Nat.zero_le k))
       uTuple huTuple
-    have hU₀0 : U₀.1 *ᵥ Pi.single (0 : Fin (k + 1)) (1 : ℍ[ℝ]) = u₀ := by
+    have hU₀0 : U₀.val *ᵥ Pi.single (0 : Fin (k + 1)) (1 : ℍ[ℝ]) = u₀ := by
       simpa [uTuple] using hU₀ 0
-    let A₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := U₀.1ᴴ * A * U₀.1
+    let A₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := U₀.valᴴ * A * U₀.val
     have hA₁_col0 : ∀ i : Fin (k + 1), A₁ i 0 = if i = 0 then (z₀ : ℍ[ℝ]) else 0 := by
       let e0 : Fin (k + 1) → ℍ[ℝ] := Pi.single (0 : Fin (k + 1)) (1 : ℍ[ℝ])
       have hA₁0 : A₁ *ᵥ e0 = fun i ↦ e0 i * (z₀ : ℍ[ℝ]) := by
         calc
-          A₁ *ᵥ e0 = U₀.1ᴴ *ᵥ (A *ᵥ (U₀.1 *ᵥ e0)) := by
+          A₁ *ᵥ e0 = U₀.valᴴ *ᵥ (A *ᵥ (U₀.val *ᵥ e0)) := by
             simp only [A₁, Matrix.mul_assoc, Matrix.mulVec_mulVec]
-          _ = U₀.1ᴴ *ᵥ (fun i ↦ u₀ i * (z₀ : ℍ[ℝ])) := by rw [hU₀0, hu₀_eig]
-          _ = fun i ↦ (U₀.1ᴴ *ᵥ u₀) i * (z₀ : ℍ[ℝ]) := mulVec_mul_right_quat U₀.1ᴴ u₀ _
-          _ = fun i ↦ ((U₀.1ᴴ *ᵥ (U₀.1 *ᵥ e0)) i) * (z₀ : ℍ[ℝ]) := by rw [hU₀0]
+          _ = U₀.valᴴ *ᵥ (fun i ↦ u₀ i * (z₀ : ℍ[ℝ])) := by rw [hU₀0, hu₀_eig]
+          _ = fun i ↦ (U₀.valᴴ *ᵥ u₀) i * (z₀ : ℍ[ℝ]) := mulVec_mul_right_quat U₀.valᴴ u₀ _
+          _ = fun i ↦ ((U₀.valᴴ *ᵥ (U₀.val *ᵥ e0)) i) * (z₀ : ℍ[ℝ]) := by rw [hU₀0]
           _ = fun i ↦ e0 i * (z₀ : ℍ[ℝ]) := by
-            have h1 : U₀.1ᴴ *ᵥ (U₀.1 *ᵥ e0) = e0 := by
+            have h1 : U₀.valᴴ *ᵥ (U₀.val *ᵥ e0) = e0 := by
               rw [Matrix.mulVec_mulVec, conjTranspose_mul_self_unitary U₀, Matrix.one_mulVec]
             rw [h1]
       intro i
@@ -194,8 +199,8 @@ theorem exists_quatUnitary_upperTriangular :
     let B : Matrix (Fin k) (Fin k) ℍ[ℝ] := A₁.submatrix Fin.succ Fin.succ
     obtain ⟨U', T', hT'_tri, hT'_diag, hU'B, _⟩ := exists_quatUnitary_upperTriangular B
     let L : unitary (Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ]) :=
-      ⟨liftFinSuccQuat U'.1, liftFinSuccQuat_mem_unitary U'.2⟩
-    let T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := L.1ᴴ * A₁ * L.1
+      ⟨liftFinSuccQuat U'.val, liftFinSuccQuat_mem_unitary U'.property⟩
+    let T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] := L.valᴴ * A₁ * L.val
     have hT_col0 : ∀ i : Fin (k + 1), T i 0 = if i = 0 then (z₀ : ℍ[ℝ]) else 0 := fun i ↦ by
       refine Fin.cases ?_ (fun i' ↦ ?_) i <;>
         simp [T, L, Matrix.mul_apply, Fin.sum_univ_succ, liftFinSuccQuat_conjTranspose,
@@ -220,15 +225,15 @@ theorem exists_quatUnitary_upperTriangular :
       refine Fin.cases ?_ (fun i' ↦ ?_) i
       · exact ⟨z₀, hz₀, by simpa using hT_col0 0⟩
       · rw [hT_succ i' i']; exact hT'_diag i'
-    have hUconj : (U₀ * L).1ᴴ * A * (U₀ * L).1 = T := by
+    have hUconj : (U₀ * L).valᴴ * A * (U₀ * L).val = T := by
       simp only [T, A₁, Submonoid.coe_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    have hAeq : A = (U₀ * L).1 * T * (U₀ * L).1ᴴ := by
+    have hAeq : A = (U₀ * L).val * T * (U₀ * L).valᴴ := by
       calc
-        A = ((U₀ * L).1 * (U₀ * L).1ᴴ) * A * ((U₀ * L).1 * (U₀ * L).1ᴴ) := by
+        A = ((U₀ * L).val * (U₀ * L).valᴴ) * A * ((U₀ * L).val * (U₀ * L).valᴴ) := by
           rw [mul_conjTranspose_self_unitary (U₀ * L), Matrix.one_mul, Matrix.mul_one]
-        _ = (U₀ * L).1 * ((U₀ * L).1ᴴ * A * (U₀ * L).1) * (U₀ * L).1ᴴ := by
+        _ = (U₀ * L).val * ((U₀ * L).valᴴ * A * (U₀ * L).val) * (U₀ * L).valᴴ := by
           simp only [Matrix.mul_assoc]
-        _ = (U₀ * L).1 * T * (U₀ * L).1ᴴ := by rw [hUconj]
+        _ = (U₀ * L).val * T * (U₀ * L).valᴴ := by rw [hUconj]
     exact ⟨U₀ * L, T, hT_tri, hT_diag, hUconj, hAeq⟩
 
 /-- Reindexed Brenner unitary upper-triangularization for an arbitrary finite index type `n`. -/
@@ -238,30 +243,30 @@ theorem exists_quatUnitary_reindex_upperTriangular {n : Type*} [Fintype n] [Deci
       (T : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ]),
       T.BlockTriangular id ∧
       (∀ i : Fin (Fintype.card n), ∃ z : ℂ, 0 ≤ z.im ∧ T i i = (z : ℍ[ℝ])) ∧
-      U.1ᴴ * A * U.1 = Matrix.reindex e e T ∧
-      A = U.1 * Matrix.reindex e e T * U.1ᴴ := by
+      U.valᴴ * A * U.val = Matrix.reindex e e T ∧
+      A = U.val * Matrix.reindex e e T * U.valᴴ := by
   let Afin : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) ℍ[ℝ] :=
     Matrix.reindex e.symm e.symm A
   obtain ⟨Ufin, T, htri, hdiag, hconj, _⟩ := exists_quatUnitary_upperTriangular Afin
   let U : unitary (Matrix n n ℍ[ℝ]) :=
-    ⟨Matrix.reindex e e Ufin.1, reindex_mem_unitary_quat e Ufin.2⟩
-  have hre : U.1ᴴ * A * U.1 = Matrix.reindex e e T := by
+    ⟨Matrix.reindex e e Ufin.val, reindex_mem_unitary_quat e Ufin.property⟩
+  have hre : U.valᴴ * A * U.val = Matrix.reindex e e T := by
     rw [← hconj]
-    change (Matrix.reindex e e Ufin.1)ᴴ * A * Matrix.reindex e e Ufin.1 =
-      Matrix.reindex e e (Ufin.1ᴴ * Afin * Ufin.1)
+    change (Matrix.reindex e e Ufin.val)ᴴ * A * Matrix.reindex e e Ufin.val =
+      Matrix.reindex e e (Ufin.valᴴ * Afin * Ufin.val)
     rw [Matrix.reindex_apply, Matrix.conjTranspose_submatrix, Matrix.reindex_apply]
     have hA' : A = Afin.submatrix e.symm e.symm := Matrix.ext fun i j ↦ by simp [Afin]
     conv_lhs => rw [hA']
-    change (Ufin.1ᴴ.submatrix e.symm e.symm * Afin.submatrix e.symm e.symm) *
-        Ufin.1.submatrix e.symm e.symm =
-      (Ufin.1ᴴ * Afin * Ufin.1).submatrix e.symm e.symm
+    change (Ufin.valᴴ.submatrix e.symm e.symm * Afin.submatrix e.symm e.symm) *
+        Ufin.val.submatrix e.symm e.symm =
+      (Ufin.valᴴ * Afin * Ufin.val).submatrix e.symm e.symm
     rw [Matrix.submatrix_mul_equiv _ _ _ e.symm, Matrix.submatrix_mul_equiv _ _ _ e.symm]
   refine ⟨U, T, htri, hdiag, hre, ?_⟩
   calc
-    A = (U.1 * U.1ᴴ) * A * (U.1 * U.1ᴴ) := by
+    A = (U.val * U.valᴴ) * A * (U.val * U.valᴴ) := by
       rw [mul_conjTranspose_self_unitary U, Matrix.one_mul, Matrix.mul_one]
-    _ = U.1 * (U.1ᴴ * A * U.1) * U.1ᴴ := by simp only [Matrix.mul_assoc]
-    _ = U.1 * Matrix.reindex e e T * U.1ᴴ := by rw [hre]
+    _ = U.val * (U.valᴴ * A * U.val) * U.valᴴ := by simp only [Matrix.mul_assoc]
+    _ = U.val * Matrix.reindex e e T * U.valᴴ := by rw [hre]
 
 end BrennerSchur
 
@@ -273,31 +278,31 @@ variable {R : Type*} [Zero R] [One R]
 
 /-- The `k × k` upper Jordan block over any type `R` with `0` and `1`: `μ` on the diagonal, `1` on
 the first superdiagonal `i.1 + 1 = j.1`, and `0` elsewhere. -/
-def ringJordanBlock (μ : R) (k : ℕ) : Matrix (Fin k) (Fin k) R :=
-  Matrix.of fun i j ↦ if i = j then μ else if i.1 + 1 = j.1 then 1 else 0
+@[expose] def ringJordanBlock (μ : R) (k : ℕ) : Matrix (Fin k) (Fin k) R :=
+  Matrix.of fun i j ↦ if i = j then μ else if i.val + 1 = j.val then 1 else 0
 
 /-- Definitional unfolding of `Matrix.ringJordanBlock`. -/
 theorem ringJordanBlock_def (μ : R) (k : ℕ) :
     ringJordanBlock μ k =
-      Matrix.of fun i j ↦ if i = j then μ else if i.1 + 1 = j.1 then 1 else 0 := rfl
+      Matrix.of fun i j ↦ if i = j then μ else if i.val + 1 = j.val then 1 else 0 := rfl
 
 /-- Entrywise evaluation of `Matrix.ringJordanBlock`. -/
 @[simp, grind =]
 theorem ringJordanBlock_apply (μ : R) (k : ℕ) (i j : Fin k) :
-    ringJordanBlock μ k i j = if i = j then μ else if i.1 + 1 = j.1 then 1 else 0 := rfl
+    ringJordanBlock μ k i j = if i = j then μ else if i.val + 1 = j.val then 1 else 0 := rfl
 
 /-- Diagonal entries of `Matrix.ringJordanBlock` equal `μ`. -/
 theorem ringJordanBlock_apply_diag (μ : R) (k : ℕ) (i : Fin k) :
     ringJordanBlock μ k i i = μ := by simp
 
 /-- Superdiagonal entries of `Matrix.ringJordanBlock` equal `1`. -/
-theorem ringJordanBlock_apply_superdiag (μ : R) (k : ℕ) {i j : Fin k} (h : i.1 + 1 = j.1) :
+theorem ringJordanBlock_apply_superdiag (μ : R) (k : ℕ) {i j : Fin k} (h : i.val + 1 = j.val) :
     ringJordanBlock μ k i j = 1 := by
   simp [show i ≠ j from fun heq ↦ by subst heq; omega, h]
 
 /-- Entries of `Matrix.ringJordanBlock` off the diagonal and superdiagonal equal `0`. -/
 theorem ringJordanBlock_apply_of_ne (μ : R) (k : ℕ) {i j : Fin k}
-    (h1 : i ≠ j) (h2 : i.1 + 1 ≠ j.1) : ringJordanBlock μ k i j = 0 := by simp [h1, h2]
+    (h1 : i ≠ j) (h2 : i.val + 1 ≠ j.val) : ringJordanBlock μ k i j = 0 := by simp [h1, h2]
 
 /-- Every `Matrix.ringJordanBlock` is upper triangular (`j < i` entries vanish). -/
 theorem ringJordanBlock_isUpperTriangular (μ : R) (k : ℕ) :
@@ -310,7 +315,7 @@ theorem ringJordanBlock_isUpperTriangular (μ : R) (k : ℕ) :
 
 /-- Block-diagonal Jordan matrix with `r` blocks of sizes `s b` and eigenvalues `μ b`, reindexed
 onto `Fin m` via `e : (Σ b : Fin r, Fin (s b)) ≃ Fin m`. -/
-def ringJordanMatrix {r m : ℕ} (μ : Fin r → R) (s : Fin r → ℕ)
+@[expose] def ringJordanMatrix {r m : ℕ} (μ : Fin r → R) (s : Fin r → ℕ)
     (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) : Matrix (Fin m) (Fin m) R :=
   Matrix.of fun i j ↦ if h : (e.symm i).1 = (e.symm j).1 then
     ringJordanBlock (μ (e.symm i).1) (s (e.symm i).1) (e.symm i).2
@@ -336,8 +341,8 @@ theorem ringJordanMatrix_apply {r m : ℕ} (μ : Fin r → R) (s : Fin r → ℕ
 theorem ringJordanMatrix_apply_equiv {r m : ℕ} (μ : Fin r → R) (s : Fin r → ℕ)
     (e : (Σ b : Fin r, Fin (s b)) ≃ Fin m) (b : Fin r) (p q : Fin (s b)) :
     ringJordanMatrix μ s e (e ⟨b, p⟩) (e ⟨b, q⟩) = ringJordanBlock (μ b) (s b) p q := by
-  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.1 = x.1 :=
-    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.1) (e.symm_apply_apply _)
+  have hval (x : Fin (s b)) : (e.symm (e ⟨b, x⟩)).2.val = x.val :=
+    congrArg (fun y : Σ b : Fin r, Fin (s b) ↦ y.2.val) (e.symm_apply_apply _)
   rw [ringJordanMatrix_apply]; split_ifs with h
   · simp only [ringJordanBlock_apply, Fin.ext_iff, Fin.val_cast, hval, e.symm_apply_apply]
   · simp [e.symm_apply_apply] at h

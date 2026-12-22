@@ -49,6 +49,11 @@ Gessel's fundamental quasisymmetric polynomials, and Schur positivity.
   `DualEquivalence.isSchurPositivePoly_schurPoly`, `DualEquivalence.schur_coeff_eq_of_eq_sum`,
   `DualEquivalence.not_isSchurPositive_of_neg_coeff`,
   `DualEquivalence.fundamentalQSym_ne_zero_witness`.
+
+## References
+
+* Jinting Liang, *Enriched toric $[\vec{D}]$-partitions*, arXiv:2209.00051 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +70,7 @@ private theorem compWeight_take_le (l : List ℕ+) (k : ℕ) :
   | nil => simp
   | cons a t ih =>
       rcases k with _ | k; · simp
-      simp only [List.take_succ_cons, NSym.compWeight_cons]; exact Nat.add_le_add_left (ih k) a.1
+      simp only [List.take_succ_cons, NSym.compWeight_cons]; exact Nat.add_le_add_left (ih k) a.val
 
 private theorem compWeight_take_strictMono {I : List ℕ+} {r₁ r₂ : ℕ} (h12 : r₁ < r₂)
     (h2 : r₂ ≤ I.length) : NSym.compWeight (I.take r₁) < NSym.compWeight (I.take r₂) := by
@@ -77,7 +82,7 @@ private theorem compWeight_take_strictMono {I : List ℕ+} {r₁ r₂ : ℕ} (h1
       · simp only [List.take_zero, NSym.compWeight_nil, List.take_succ_cons, NSym.compWeight_cons]
         have := a.pos; omega
       · simp only [List.take_succ_cons, NSym.compWeight_cons]
-        exact Nat.add_lt_add_left (ih (by omega) (Nat.le_of_succ_le_succ h2)) a.1
+        exact Nat.add_lt_add_left (ih (by omega) (Nat.le_of_succ_le_succ h2)) a.val
 
 private theorem eq_of_compWeight_take_eq {I J : List ℕ+}
     (hw : NSym.compWeight I = NSym.compWeight J)
@@ -132,7 +137,7 @@ theorem compWeight_descentSetToComp :
 /-- Threshold characterization of prefix sums of `descentSetToComp n D`. -/
 theorem le_compWeight_take_descentSetToComp_iff : ∀ {n : ℕ} (D : Finset (Fin (n - 1))) (k m : ℕ),
     m ≤ n → (m ≤ NSym.compWeight ((descentSetToComp n D).take k) ↔
-      m = 0 ∨ (D.filter (fun j : Fin (n - 1) ↦ j.1 + 1 < m)).card < k)
+      m = 0 ∨ (D.filter (fun j : Fin (n - 1) ↦ j.val + 1 < m)).card < k)
   | 0, _, _, m, hm => by obtain rfl : m = 0 := by omega
                          simp
   | 1, _, k, m, hm => by
@@ -142,13 +147,13 @@ theorem le_compWeight_take_descentSetToComp_iff : ∀ {n : ℕ} (D : Finset (Fin
   | n + 2, D, k, m, hm => by
       rcases m with _ | m'; · simp
       simp only [Nat.succ_ne_zero, false_or]
-      have hcard : (D.filter (fun j : Fin (n + 2 - 1) ↦ j.1 + 1 < m' + 1)).card =
+      have hcard : (D.filter (fun j : Fin (n + 2 - 1) ↦ j.val + 1 < m' + 1)).card =
           (if (0 : Fin (n + 1)) ∈ D ∧ 0 < m' then 1 else 0) +
-            ((shiftDes D).filter (fun j : Fin n ↦ j.1 + 1 < m')).card := by
+            ((shiftDes D).filter (fun j : Fin n ↦ j.val + 1 < m')).card := by
         have hcf : ∀ {r} (S : Finset (Fin r)) (p : Fin r → Prop) [DecidablePred p],
             (S.filter p).card = ∑ j : Fin r, if j ∈ S ∧ p j then 1 else 0 := fun S p _ ↦ by
           rw [← card_filter]; congr 1; ext; simp
-        change (D.filter (fun j : Fin (n + 1) ↦ j.1 + 1 < m' + 1)).card = _
+        change (D.filter (fun j : Fin (n + 1) ↦ j.val + 1 < m' + 1)).card = _
         rw [hcf, hcf, Fin.sum_univ_succ]; simp [shiftDes]
       have ih := le_compWeight_take_descentSetToComp_iff (n := n + 1) (shiftDes D)
       rw [hcard]; simp only [descentSetToComp]
@@ -170,12 +175,12 @@ theorem le_compWeight_take_descentSetToComp_iff : ∀ {n : ℕ} (D : Finset (Fin
 
 /-- The descent set in `Fin (NSym.compWeight I - 1)` of a strong composition `I`. -/
 def compToDescentSet (I : List ℕ+) : Finset (Fin (NSym.compWeight I - 1)) :=
-  univ.filter fun j ↦ ∃ k : Fin I.length, 1 ≤ k.1 ∧ NSym.compWeight (I.take k.1) = j.1 + 1
+  univ.filter fun j ↦ ∃ k : Fin I.length, 1 ≤ k.val ∧ NSym.compWeight (I.take k.val) = j.val + 1
 
 @[simp]
 theorem mem_compToDescentSet_iff {I : List ℕ+} {j : Fin (NSym.compWeight I - 1)} :
-    j ∈ compToDescentSet I ↔ ∃ k, 1 ≤ k ∧ k < I.length ∧ NSym.compWeight (I.take k) = j.1 + 1 :=
-  mem_filter.trans ⟨fun ⟨_, k, h1, h2⟩ ↦ ⟨k.1, h1, k.2, h2⟩,
+    j ∈ compToDescentSet I ↔ ∃ k, 1 ≤ k ∧ k < I.length ∧ NSym.compWeight (I.take k) = j.val + 1 :=
+  mem_filter.trans ⟨fun ⟨_, k, h1, h2⟩ ↦ ⟨k.val, h1, k.isLt, h2⟩,
     fun ⟨k, h1, h2, h3⟩ ↦ ⟨mem_univ _, ⟨k, h2⟩, h1, h3⟩⟩
 
 /-- Casting a descent set across equal lengths preserves `descentSetToComp`. -/
@@ -188,13 +193,13 @@ theorem descentSetToComp_map_finCongr {m n : ℕ} (h : m = n) (D : Finset (Fin (
       ((compWeight_take_le _ k).trans_eq (compWeight_descentSetToComp _ _))).mp le_rfl
 
 private theorem card_filter_lt_succ {n : ℕ} (D : Finset (Fin n)) (j : Fin n) :
-    (D.filter fun i : Fin n ↦ i.1 < j.1 + 1).card =
-      (D.filter fun i : Fin n ↦ i.1 < j.1).card + if j ∈ D then 1 else 0 := by
+    (D.filter fun i : Fin n ↦ i.val < j.val + 1).card =
+      (D.filter fun i : Fin n ↦ i.val < j.val).card + if j ∈ D then 1 else 0 := by
   split_ifs with hj
-  · rw [show D.filter (fun i : Fin n ↦ i.1 < j.1 + 1) =
-        insert j (D.filter fun i : Fin n ↦ i.1 < j.1) by
+  · rw [show D.filter (fun i : Fin n ↦ i.val < j.val + 1) =
+        insert j (D.filter fun i : Fin n ↦ i.val < j.val) by
       ext i; simp only [mem_filter, mem_insert]
-      exact ⟨fun ⟨hD, h⟩ ↦ (Nat.lt_or_eq_of_le (by omega : i.1 ≤ j.1)).elim
+      exact ⟨fun ⟨hD, h⟩ ↦ (Nat.lt_or_eq_of_le (by omega : i.val ≤ j.val)).elim
         (fun hl ↦ .inr ⟨hD, hl⟩) fun h ↦ .inl (Fin.ext h),
         fun h ↦ h.elim (fun he ↦ he.symm ▸ ⟨hj, Nat.lt_succ_self _⟩) fun ⟨hD, hl⟩ ↦ ⟨hD, by omega⟩⟩,
       card_insert_of_notMem (by simp)]
@@ -213,28 +218,28 @@ theorem compToDescentSet_descentSetToComp (n : ℕ) (D : Finset (Fin (n - 1))) :
       set L := descentSetToComp (n + 1) D
       have hL : NSym.compWeight L = n + 1 := compWeight_descentSetToComp (n + 1) D
       have hcf := card_filter_lt_succ D j
-      have heq_iff : ∀ k, NSym.compWeight (L.take k) = j.1 + 1 ↔
-          (D.filter fun i : Fin (n + 1 - 1) ↦ i.1 < j.1).card < k ∧
-            k ≤ (D.filter fun i : Fin (n + 1 - 1) ↦ i.1 < j.1 + 1).card := fun k ↦ by
-        have h1 := le_compWeight_take_descentSetToComp_iff D k (j.1 + 1) (by omega)
-        have h2 := le_compWeight_take_descentSetToComp_iff D k (j.1 + 2) (by omega)
+      have heq_iff : ∀ k, NSym.compWeight (L.take k) = j.val + 1 ↔
+          (D.filter fun i : Fin (n + 1 - 1) ↦ i.val < j.val).card < k ∧
+            k ≤ (D.filter fun i : Fin (n + 1 - 1) ↦ i.val < j.val + 1).card := fun k ↦ by
+        have h1 := le_compWeight_take_descentSetToComp_iff D k (j.val + 1) (by omega)
+        have h2 := le_compWeight_take_descentSetToComp_iff D k (j.val + 2) (by omega)
         simp only [Nat.succ_ne_zero, false_or, Nat.add_lt_add_iff_right] at h1 h2
-        rw [show NSym.compWeight (L.take k) = j.1 + 1 ↔
-          j.1 + 1 ≤ NSym.compWeight (L.take k) ∧ ¬ j.1 + 2 ≤ NSym.compWeight (L.take k) by omega,
-          h1, h2, not_lt]
+        rw [show NSym.compWeight (L.take k) = j.val + 1 ↔
+            j.val + 1 ≤ NSym.compWeight (L.take k) ∧ ¬ j.val + 2 ≤ NSym.compWeight (L.take k) by
+            omega, h1, h2, not_lt]
       refine ⟨fun ⟨i, ⟨k, _, _, hs⟩, hij⟩ ↦ by
-          have : i.1 = j.1 := congrArg Fin.val hij; rw [this, heq_iff] at hs
+          have : i.val = j.val := congrArg Fin.val hij; rw [this, heq_iff] at hs
           by_cases hj : j ∈ D
           · exact hj
           · rw [ite_eq_right hj] at hcf; omega, fun hj ↦ ?_⟩
-      set k := (D.filter fun i : Fin (n + 1 - 1) ↦ i.1 < j.1 + 1).card
+      set k := (D.filter fun i : Fin (n + 1 - 1) ↦ i.val < j.val + 1).card
       rw [ite_eq_left hj] at hcf; have hs := (heq_iff k).mpr ⟨by omega, le_rfl⟩
-      refine ⟨⟨j.1, by rw [hL]; exact j.2⟩, ⟨k, by omega, ?_, hs⟩, Fin.ext rfl⟩
+      refine ⟨⟨j.val, by rw [hL]; exact j.isLt⟩, ⟨k, by omega, ?_, hs⟩, Fin.ext rfl⟩
       by_contra hge; rw [List.take_of_length_le (not_lt.mp hge), hL] at hs; omega
 
 private theorem le_compWeight_take_iff_card_compToDescentSet (I : List ℕ+) (k m : ℕ)
     (hm : m ≤ NSym.compWeight I) : m ≤ NSym.compWeight (I.take k) ↔
-      m = 0 ∨ ((compToDescentSet I).filter fun j ↦ j.1 + 1 < m).card < k := by
+      m = 0 ∨ ((compToDescentSet I).filter fun j ↦ j.val + 1 < m).card < k := by
   rcases m with _ | m'; · simp
   simp only [Nat.succ_ne_zero, false_or]
   have hpos : ∀ {r}, 1 ≤ r → r ≤ I.length → 0 < NSym.compWeight (I.take r) := fun h1 h2 ↦ by
@@ -244,7 +249,7 @@ private theorem le_compWeight_take_iff_card_compToDescentSet (I : List ℕ+) (k 
       rw [show I.take a = (I.take b).take a by rw [List.take_take, min_eq_left h]]
       exact compWeight_take_le _ _
   set S := (Ico 1 I.length).filter fun r ↦ NSym.compWeight (I.take r) < m' + 1
-  have hS : ((compToDescentSet I).filter fun j ↦ j.1 + 1 < m' + 1).card = S.card :=
+  have hS : ((compToDescentSet I).filter fun j ↦ j.val + 1 < m' + 1).card = S.card :=
     (card_bij (fun r hr ↦ (⟨NSym.compWeight (I.take r) - 1, by
         have ⟨h1, h2⟩ := mem_Ico.mp (mem_filter.mp hr).1
         have := compWeight_take_strictMono (I := I) h2 le_rfl; rw [List.take_length] at this
@@ -294,18 +299,18 @@ theorem descentSetToComp_compToDescentSet (I : List ℕ+) :
 def descentSetCompEquiv (n : ℕ) :
     Finset (Fin (n - 1)) ≃ {I : List ℕ+ // NSym.compWeight I = n} where
   toFun D := ⟨descentSetToComp n D, compWeight_descentSetToComp n D⟩
-  invFun I := (compToDescentSet I.1).map (finCongr (by rw [I.2])).toEmbedding
+  invFun I := (compToDescentSet I.val).map (finCongr (by rw [I.property])).toEmbedding
   left_inv D := compToDescentSet_descentSetToComp n D
   right_inv I := by apply Subtype.ext; rcases I with ⟨I, rfl⟩; simp
 
 @[simp]
 theorem descentSetCompEquiv_apply (n : ℕ) (D : Finset (Fin (n - 1))) :
-    (descentSetCompEquiv n D).1 = descentSetToComp n D := by rw [descentSetCompEquiv]; rfl
+    (descentSetCompEquiv n D).val = descentSetToComp n D := by rw [descentSetCompEquiv]; rfl
 
 @[simp]
 theorem descentSetCompEquiv_symm_apply (n : ℕ) (I : {I : List ℕ+ // NSym.compWeight I = n}) :
     (descentSetCompEquiv n).symm I =
-      (compToDescentSet I.1).map (finCongr (by rw [I.2])).toEmbedding := by
+      (compToDescentSet I.val).map (finCongr (by rw [I.property])).toEmbedding := by
   rw [descentSetCompEquiv]; rfl
 
 end Compositions
@@ -335,11 +340,11 @@ theorem CompDominates.antisymm {I J : List ℕ+} (h₁ : CompDominates I J) (h�
 /-- Dominance of descent-set compositions is equivalent to reverse prefix-count comparison. -/
 theorem compDominates_descentSetToComp_iff {n : ℕ} (D₁ D₂ : Finset (Fin (n - 1))) :
     CompDominates (descentSetToComp n D₁) (descentSetToComp n D₂) ↔
-      ∀ m ≤ n, (D₁.filter fun j ↦ j.1 + 1 < m).card ≤ (D₂.filter fun j ↦ j.1 + 1 < m).card := by
+      ∀ m ≤ n, (D₁.filter fun j ↦ j.val + 1 < m).card ≤ (D₂.filter fun j ↦ j.val + 1 < m).card := by
   simp only [compDominates_iff, compWeight_descentSetToComp, true_and]
   refine ⟨fun h m hm ↦ ?_, fun h k ↦ ?_⟩
   · rcases m with _ | m'; · simp
-    set c := (D₂.filter fun j ↦ j.1 + 1 < m' + 1).card
+    set c := (D₂.filter fun j ↦ j.val + 1 < m' + 1).card
     rcases (le_compWeight_take_descentSetToComp_iff D₁ (c + 1) (m' + 1) hm).mp
       (((le_compWeight_take_descentSetToComp_iff D₂ (c + 1) (m' + 1) hm).mpr
         (.inr (Nat.lt_succ_self c))).trans (h (c + 1))) with h0 | hlt <;> omega
@@ -353,9 +358,9 @@ theorem compDominates_compl_iff {n : ℕ} (D₁ D₂ : Finset (Fin (n - 1))) :
     CompDominates (descentSetToComp n D₁) (descentSetToComp n D₂) ↔
       CompDominates (descentSetToComp n (univ \ D₂)) (descentSetToComp n (univ \ D₁)) := by
   simp only [compDominates_descentSetToComp_iff]
-  have hp : ∀ (D : Finset (Fin (n - 1))) (m : ℕ), (D.filter fun j ↦ j.1 + 1 < m).card +
-      ((univ \ D).filter fun j ↦ j.1 + 1 < m).card =
-      (univ.filter fun j : Fin (n - 1) ↦ j.1 + 1 < m).card := fun D m ↦ by
+  have hp : ∀ (D : Finset (Fin (n - 1))) (m : ℕ), (D.filter fun j ↦ j.val + 1 < m).card +
+      ((univ \ D).filter fun j ↦ j.val + 1 < m).card =
+      (univ.filter fun j : Fin (n - 1) ↦ j.val + 1 < m).card := fun D m ↦ by
     rw [← card_union_of_disjoint (disjoint_left.mpr fun j h1 h2 ↦
       (mem_sdiff.mp (mem_filter.mp h2).1).2 (mem_filter.mp h1).1)]
     congr 1; ext j; simp only [mem_union, mem_filter, mem_sdiff, mem_univ, true_and]; tauto
@@ -363,8 +368,8 @@ theorem compDominates_compl_iff {n : ℕ} (D₁ D₂ : Finset (Fin (n - 1))) :
 
 /-- The strong composition formed by the positive row lengths of a Young diagram `μ`. -/
 def rowLengthsComp (μ : YoungDiagram) : List ℕ+ :=
-  (List.finRange (μ.colLen 0)).map fun i ↦ Nat.toPNat (μ.rowLen i.1)
-    (YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr i.2))
+  (List.finRange (μ.colLen 0)).map fun i ↦ Nat.toPNat (μ.rowLen i.val)
+    (YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt))
 
 @[simp]
 theorem length_rowLengthsComp (μ : YoungDiagram) : (rowLengthsComp μ).length = μ.colLen 0 := by
@@ -409,37 +414,37 @@ private theorem syt_apply_pos {μ : YoungDiagram} (T : StandardYoungTableau μ) 
 /-- Descent set of `T : StandardYoungTableau μ`: indices `j` with `rowIndex j < rowIndex (j+1)`. -/
 def sytDescentSet {μ : YoungDiagram} (T : StandardYoungTableau μ) : Finset (Fin (μ.card - 1)) :=
   univ.filter fun j ↦
-    T.toTableau.rowIndex ⟨j.1, by omega⟩ < T.toTableau.rowIndex ⟨j.1 + 1, by omega⟩
+    T.toTableau.rowIndex ⟨j.val, by omega⟩ < T.toTableau.rowIndex ⟨j.val + 1, by omega⟩
 
 @[simp]
 theorem mem_sytDescentSet_iff {μ : YoungDiagram} (T : StandardYoungTableau μ)
     (j : Fin (μ.card - 1)) : j ∈ sytDescentSet T ↔
-      T.toTableau.rowIndex ⟨j.1, by omega⟩ < T.toTableau.rowIndex ⟨j.1 + 1, by omega⟩ := by
+      T.toTableau.rowIndex ⟨j.val, by omega⟩ < T.toTableau.rowIndex ⟨j.val + 1, by omega⟩ := by
   simp [sytDescentSet]
 
 private theorem syt_gap_of_row_col_lt {μ : YoungDiagram} (T : StandardYoungTableau μ)
     {a b : Fin μ.card} (hr : T.toTableau.rowIndex a < T.toTableau.rowIndex b)
-    (hc : T.toTableau.colIndex a < T.toTableau.colIndex b) : a.1 + 1 < b.1 := by
+    (hc : T.toTableau.colIndex a < T.toTableau.colIndex b) : a.val + 1 < b.val := by
   have hb := T.toTableau.rowIndex_colIndex_mem b; have hm := μ.up_left_mem hr.le le_rfl hb
-  have h1 : a.1 < (T ⟨_, hm⟩).1 := by simpa [syt_apply_pos T a] using T.row_strict hc hm
-  have h2 : (T ⟨_, hm⟩).1 < b.1 := by simpa [syt_apply_pos T b] using T.col_strict hr hb
+  have h1 : a.val < (T ⟨_, hm⟩).val := by simpa [syt_apply_pos T a] using T.row_strict hc hm
+  have h2 : (T ⟨_, hm⟩).val < b.val := by simpa [syt_apply_pos T b] using T.col_strict hr hb
   omega
 
 /-- Consecutive labels in a SYT satisfy `rowIndex j < rowIndex (j+1) ↔ colIndex (j+1) ≤ colIndex j`.
 -/
 theorem rowIndex_lt_succ_iff_colIndex_ge {μ : YoungDiagram} (T : StandardYoungTableau μ)
     (j : Fin (μ.card - 1)) :
-    T.toTableau.rowIndex ⟨j.1, by omega⟩ < T.toTableau.rowIndex ⟨j.1 + 1, by omega⟩ ↔
-      T.toTableau.colIndex ⟨j.1 + 1, by omega⟩ ≤ T.toTableau.colIndex ⟨j.1, by omega⟩ := by
-  set a : Fin μ.card := ⟨j.1, by omega⟩; set b : Fin μ.card := ⟨j.1 + 1, by omega⟩
+    T.toTableau.rowIndex ⟨j.val, by omega⟩ < T.toTableau.rowIndex ⟨j.val + 1, by omega⟩ ↔
+      T.toTableau.colIndex ⟨j.val + 1, by omega⟩ ≤ T.toTableau.colIndex ⟨j.val, by omega⟩ := by
+  set a : Fin μ.card := ⟨j.val, by omega⟩; set b : Fin μ.card := ⟨j.val + 1, by omega⟩
   refine ⟨fun hr ↦ not_lt.mp fun hc ↦ by
       have := syt_gap_of_row_col_lt T hr hc; dsimp [a, b] at this; omega,
     fun hc ↦ not_le.mp fun hr ↦ ?_⟩
   rcases eq_or_lt_of_le hr with hre | hrl <;> rcases eq_or_lt_of_le hc with hce | hcl
-  · have : b.1 = a.1 := congrArg Fin.val (T.toTableau.rowIndex_colIndex_injective
+  · have : b.val = a.val := congrArg Fin.val (T.toTableau.rowIndex_colIndex_injective
       (Prod.ext hre hce)); dsimp [a, b] at this; omega
-  · have : b.1 < a.1 := T.lt_of_colIndex_lt hre hcl; dsimp [a, b] at this; omega
-  · have : b.1 < a.1 := T.lt_of_rowIndex_lt hce hrl; dsimp [a, b] at this; omega
+  · have : b.val < a.val := T.lt_of_colIndex_lt hre hcl; dsimp [a, b] at this; omega
+  · have : b.val < a.val := T.lt_of_rowIndex_lt hce hrl; dsimp [a, b] at this; omega
   · have := syt_gap_of_row_col_lt T hrl hcl; dsimp [a, b] at this; omega
 
 /-- **Transposition complements the descent set of a standard Young tableau.** -/
@@ -451,7 +456,7 @@ theorem sytDescentSet_transpose {μ : YoungDiagram} (T : StandardYoungTableau μ
     mem_sdiff, mem_univ, true_and, StandardYoungTableau.transpose_toTableau,
     YoungTableau.rowIndex_transpose, rowIndex_lt_succ_iff_colIndex_ge, not_le]
   exact ⟨fun ⟨_, hi, hij⟩ ↦ hij ▸ hi,
-    fun h ↦ ⟨⟨j.1, by rw [YoungDiagram.card_transpose]; exact j.2⟩, h, Fin.ext rfl⟩⟩
+    fun h ↦ ⟨⟨j.val, by rw [YoungDiagram.card_transpose]; exact j.isLt⟩, h, Fin.ext rfl⟩⟩
 
 /-- The composition associated to `sytDescentSet (rowSuperstandard μ)` is `rowLengthsComp μ`. -/
 @[simp]
@@ -466,31 +471,31 @@ theorem descentSetToComp_rowSuperstandard (μ : YoungDiagram) :
       YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
       ← YoungDiagram.sum_range_rowLen_eq_card_filter_fst]
     refine ⟨fun hlt ↦ ?_, fun ⟨i, ⟨k, hk1, hk2, hsum⟩, hij⟩ ↦ ?_⟩
-    · set a : Fin μ.card := ⟨j.1, by omega⟩; set b : Fin μ.card := ⟨j.1 + 1, by omega⟩
+    · set a : Fin μ.card := ⟨j.val, by omega⟩; set b : Fin μ.card := ⟨j.val + 1, by omega⟩
       have hread : ∀ x : Fin μ.card,
-          ∑ r ∈ range (T.toTableau.rowIndex x), μ.rowLen r + T.toTableau.colIndex x = x.1 :=
+          ∑ r ∈ range (T.toTableau.rowIndex x), μ.rowLen r + T.toTableau.colIndex x = x.val :=
         fun x ↦ by simpa [T, StandardYoungTableau.rowSuperstandard_apply_val,
           YoungDiagram.readingIndex_def] using congrArg Fin.val (syt_apply_pos T x)
       have ha := hread a; have hb := hread b
-      have hja : a.1 = j.1 := rfl; have hjb : b.1 = j.1 + 1 := rfl
+      have hja : a.val = j.val := rfl; have hjb : b.val = j.val + 1 := rfl
       have hm := sum_le_sum_of_subset (f := μ.rowLen) (range_subset_range.mpr hlt)
       rw [sum_range_succ] at hm
       have := YoungDiagram.mem_iff_lt_rowLen.mp (T.toTableau.rowIndex_colIndex_mem a)
       have := YoungDiagram.lt_colLen_zero_of_mem (T.toTableau.rowIndex_colIndex_mem b)
-      exact ⟨⟨j.1, by rw [compWeight_rowLengthsComp]; exact j.2⟩, ⟨T.toTableau.rowIndex a + 1,
+      exact ⟨⟨j.val, by rw [compWeight_rowLengthsComp]; exact j.isLt⟩, ⟨T.toTableau.rowIndex a + 1,
         by omega, by omega, by dsimp only; rw [sum_range_succ]; omega⟩, Fin.ext rfl⟩
-    · have hij_val : i.1 = j.1 := congrArg Fin.val hij; rw [hij_val] at hsum
+    · have hij_val : i.val = j.val := congrArg Fin.val hij; rw [hij_val] at hsum
       have := YoungDiagram.mem_iff_lt_rowLen.mp
         (YoungDiagram.mem_iff_lt_colLen.mpr (by omega : k - 1 < μ.colLen 0))
       have hrow : ∀ c (hc : c ∈ μ) (x : Fin μ.card), T ⟨c, hc⟩ = x →
           T.toTableau.rowIndex x = c.1 := fun c hc x hx ↦ by
         rw [← hx, ← StandardYoungTableau.toTableau_apply, YoungTableau.rowIndex_apply]
       have hra := hrow (k - 1, μ.rowLen (k - 1) - 1) (YoungDiagram.mem_iff_lt_rowLen.mpr (by omega))
-        ⟨j.1, by omega⟩ (Fin.ext (by
+        ⟨j.val, by omega⟩ (Fin.ext (by
           rw [StandardYoungTableau.rowSuperstandard_apply_val, YoungDiagram.readingIndex_def]
           dsimp only; conv_lhs at hsum => rw [show k = (k - 1) + 1 by omega, sum_range_succ]
           omega))
-      have hrb := hrow (k, 0) (YoungDiagram.mem_iff_lt_colLen.mpr hk2) ⟨j.1 + 1, by omega⟩
+      have hrb := hrow (k, 0) (YoungDiagram.mem_iff_lt_colLen.mpr hk2) ⟨j.val + 1, by omega⟩
         (Fin.ext (by rw [StandardYoungTableau.rowSuperstandard_apply_val,
           YoungDiagram.readingIndex_def]; dsimp only; omega))
       omega
@@ -509,7 +514,7 @@ theorem descentSetToComp_compl_colSuperstandard (μ : YoungDiagram) :
 
 private theorem rowIndex_le_card_des {μ : YoungDiagram} (T : StandardYoungTableau μ) :
     ∀ v (hv : v < μ.card), T.toTableau.rowIndex ⟨v, hv⟩ ≤
-      ((sytDescentSet T).filter fun j ↦ j.1 < v).card := fun v ↦ by
+      ((sytDescentSet T).filter fun j ↦ j.val < v).card := fun v ↦ by
   induction v using Nat.strong_induction_on with
   | ind v ih =>
       intro hv; rcases v with _ | k
@@ -519,8 +524,8 @@ private theorem rowIndex_le_card_des {μ : YoungDiagram} (T : StandardYoungTable
         rw [syt_apply_pos T ⟨0, hv⟩] at hlt; exact Nat.not_lt_zero _ hlt
       · set m : Fin μ.card := ⟨k + 1, hv⟩; set j : Fin (μ.card - 1) := ⟨k, by omega⟩
         have hstep := card_filter_lt_succ (sytDescentSet T) j
-        change ((sytDescentSet T).filter fun i ↦ i.1 < k + 1).card =
-          ((sytDescentSet T).filter fun i ↦ i.1 < k).card +
+        change ((sytDescentSet T).filter fun i ↦ i.val < k + 1).card =
+          ((sytDescentSet T).filter fun i ↦ i.val < k).card +
             if j ∈ sytDescentSet T then 1 else 0 at hstep
         rw [hstep]; split_ifs with hj
         · by_cases hrm : T.toTableau.rowIndex m = 0; · omega
@@ -529,12 +534,12 @@ private theorem rowIndex_le_card_des {μ : YoungDiagram} (T : StandardYoungTable
           have hpm : p < m := by
             simpa [syt_apply_pos T m] using
               T.col_strict (by omega : r < T.toTableau.rowIndex m) hmem
-          have hpm' : p.1 < k + 1 := hpm; have hp := ih p.1 hpm' p.2
+          have hpm' : p.val < k + 1 := hpm; have hp := ih p.val hpm' p.isLt
           rw [show T.toTableau.rowIndex p = r by
             dsimp [p]; rw [← StandardYoungTableau.toTableau_apply,
               YoungTableau.rowIndex_apply]] at hp
-          have := card_le_card (s := (sytDescentSet T).filter fun i ↦ i.1 < p.1)
-            (t := (sytDescentSet T).filter fun i ↦ i.1 < k) fun i hi ↦
+          have := card_le_card (s := (sytDescentSet T).filter fun i ↦ i.val < p.val)
+            (t := (sytDescentSet T).filter fun i ↦ i.val < k) fun i hi ↦
               mem_filter.mpr ⟨(mem_filter.mp hi).1, by have := (mem_filter.mp hi).2; omega⟩
           omega
         · rw [mem_sytDescentSet_iff] at hj
@@ -542,25 +547,25 @@ private theorem rowIndex_le_card_des {μ : YoungDiagram} (T : StandardYoungTable
           have := ih k (Nat.lt_succ_self k) (by omega); omega
 
 private theorem card_filter_val_lt {n s : ℕ} (hs : s ≤ n) :
-    (univ.filter fun x : Fin n ↦ x.1 < s).card = s := by
-  rw [Finset.card_bij (fun (x : Fin n) _ ↦ x.1) (fun _ hx ↦ mem_range.mpr (mem_filter.mp hx).2)
+    (univ.filter fun x : Fin n ↦ x.val < s).card = s := by
+  rw [Finset.card_bij (fun (x : Fin n) _ ↦ x.val) (fun _ hx ↦ mem_range.mpr (mem_filter.mp hx).2)
     (fun _ _ _ _ h ↦ Fin.ext h) (fun i hi ↦ ⟨⟨i, (mem_range.mp hi).trans_le hs⟩,
       mem_filter.mpr ⟨mem_univ _, mem_range.mp hi⟩, rfl⟩), card_range]
 
 private theorem filter_val_lt_sub {μ : YoungDiagram} (T : StandardYoungTableau μ) (k : ℕ) :
     (univ.filter fun x : Fin μ.card ↦
-        x.1 < NSym.compWeight ((descentSetToComp μ.card (sytDescentSet T)).take k)) ⊆
+        x.val < NSym.compWeight ((descentSetToComp μ.card (sytDescentSet T)).take k)) ⊆
       univ.filter fun x : Fin μ.card ↦ T.toTableau.rowIndex x < k := fun x hx ↦ by
   set s := NSym.compWeight ((descentSetToComp μ.card (sytDescentSet T)).take k)
   have hs : s ≤ μ.card := (compWeight_take_le _ k).trans_eq (compWeight_descentSetToComp _ _)
-  have hx' : x.1 < s := (mem_filter.mp hx).2
-  have hrow : T.toTableau.rowIndex x ≤ ((sytDescentSet T).filter fun j ↦ j.1 < x.1).card :=
-    rowIndex_le_card_des T x.1 x.2
-  have hd : ((sytDescentSet T).filter fun j ↦ j.1 + 1 < s).card < k := by
+  have hx' : x.val < s := (mem_filter.mp hx).2
+  have hrow : T.toTableau.rowIndex x ≤ ((sytDescentSet T).filter fun j ↦ j.val < x.val).card :=
+    rowIndex_le_card_des T x.val x.isLt
+  have hd : ((sytDescentSet T).filter fun j ↦ j.val + 1 < s).card < k := by
     rcases (le_compWeight_take_descentSetToComp_iff (sytDescentSet T) k s hs).mp le_rfl with
       h0 | hlt <;> [omega; exact hlt]
-  have := card_le_card (s := (sytDescentSet T).filter fun j ↦ j.1 < x.1)
-    (t := (sytDescentSet T).filter fun j ↦ j.1 + 1 < s) fun j hj ↦
+  have := card_le_card (s := (sytDescentSet T).filter fun j ↦ j.val < x.val)
+    (t := (sytDescentSet T).filter fun j ↦ j.val + 1 < s) fun j hj ↦
       mem_filter.mpr ⟨(mem_filter.mp hj).1, by have := (mem_filter.mp hj).2; omega⟩
   exact mem_filter.mpr ⟨mem_univ _, by omega⟩
 
@@ -581,7 +586,7 @@ theorem compDominates_rowSuperstandard_eq_iff {μ : YoungDiagram} (T : StandardY
   have hset : ∀ (U : StandardYoungTableau μ),
       descentSetToComp μ.card (sytDescentSet U) = rowLengthsComp μ → ∀ k,
       (univ.filter fun y : Fin μ.card ↦ U.toTableau.rowIndex y < k) =
-        univ.filter fun y : Fin μ.card ↦ y.1 < (μ.rowLens.take k).sum := fun U hU k ↦ by
+        univ.filter fun y : Fin μ.card ↦ y.val < (μ.rowLens.take k).sum := fun U hU k ↦ by
     have hsub := filter_val_lt_sub U k; rw [hU, compWeight_take_rowLengthsComp] at hsub
     have hs : (μ.rowLens.take k).sum ≤ μ.card := by
       rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst]; exact card_filter_le _ _
@@ -620,12 +625,12 @@ section FundamentalQSym
 
 /-- Weakly increasing sequences `f : Fin n → Fin d` with strict increases at descents in `D`. -/
 def descentCompatibleSeqs (d n : ℕ) (D : Finset (Fin (n - 1))) : Finset (Fin n → Fin d) :=
-  univ.filter fun f ↦ Monotone f ∧ ∀ j ∈ D, f ⟨j.1, by omega⟩ < f ⟨j.1 + 1, by omega⟩
+  univ.filter fun f ↦ Monotone f ∧ ∀ j ∈ D, f ⟨j.val, by omega⟩ < f ⟨j.val + 1, by omega⟩
 
 @[simp]
 theorem mem_descentCompatibleSeqs_iff {d n : ℕ} {D : Finset (Fin (n - 1))} {f : Fin n → Fin d} :
     f ∈ descentCompatibleSeqs d n D ↔
-      Monotone f ∧ ∀ j ∈ D, f ⟨j.1, by omega⟩ < f ⟨j.1 + 1, by omega⟩ := by
+      Monotone f ∧ ∀ j ∈ D, f ⟨j.val, by omega⟩ < f ⟨j.val + 1, by omega⟩ := by
   simp [descentCompatibleSeqs]
 
 /-- Exponent vector `Fin d →₀ ℕ` recording fiber cardinalities of `f : Fin n → Fin d`. -/
@@ -698,20 +703,24 @@ theorem map_fundamentalQSym {R S : Type*} [CommSemiring R] [CommSemiring S] (φ 
 theorem coeff_fundamentalQSym (R : Type*) [CommSemiring R] (d n : ℕ) (D : Finset (Fin (n - 1)))
     (e : Fin d →₀ ℕ) : (fundamentalQSym R d n D).coeff e =
       (((descentCompatibleSeqs d n D).filter fun f ↦ seqWeight f = e).card : R) := by
-  classical simp only [fundamentalQSym_eq_sum_monomial, coeff_sum, coeff_monomial, sum_boole]
+  classical
+  simp only [fundamentalQSym_eq_sum_monomial, coeff_sum, coeff_monomial, eq_comm (a := e),
+    sum_boole]
 
 private def cellKey {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) (c : ↥μ.cells) : ℕ ×ₗ ℕ :=
-  toLex (U.1 c.1.1 c.1.2, c.1.2)
+  toLex (U.val c.val.1 c.val.2, c.val.2)
 
 private theorem cellKey_inj {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) :
     Function.Injective (cellKey U) := fun c₁ c₂ h ↦ by
-  have h1 : U.1 c₁.1.1 c₁.1.2 = U.1 c₂.1.1 c₂.1.2 := congrArg (fun p ↦ (ofLex p).1) h
-  have h2 : c₁.1.2 = c₂.1.2 := congrArg (fun p ↦ (ofLex p).2) h
+  have h1 : U.val c₁.val.1 c₁.val.2 = U.val c₂.val.1 c₂.val.2 := congrArg (fun p ↦ (ofLex p).1) h
+  have h2 : c₁.val.2 = c₂.val.2 := congrArg (fun p ↦ (ofLex p).2) h
   refine Subtype.ext (Prod.ext ?_ h2)
-  rcases lt_trichotomy c₁.1.1 c₂.1.1 with hl | he | hg
-  · have := U.1.col_strict hl (h2.symm ▸ c₂.2 : (c₂.1.1, c₁.1.2) ∈ μ); rw [h2] at this h1; omega
+  rcases lt_trichotomy c₁.val.1 c₂.val.1 with hl | he | hg
+  · have := U.val.col_strict hl (h2.symm ▸ c₂.property : (c₂.val.1, c₁.val.2) ∈ μ)
+    rw [h2] at this h1; omega
   · exact he
-  · have := U.1.col_strict hg (h2 ▸ c₁.2 : (c₁.1.1, c₂.1.2) ∈ μ); rw [← h2] at this h1; omega
+  · have := U.val.col_strict hg (h2 ▸ c₁.property : (c₁.val.1, c₂.val.2) ∈ μ)
+    rw [← h2] at this h1; omega
 
 private noncomputable def stdTab {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) :
     StandardYoungTableau μ :=
@@ -727,9 +736,9 @@ private noncomputable def stdTab {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT 
     (S.orderIsoOfFin hcard).symm.lt_iff_lt
   { toTableau := e
     row_strict' h hc := (hlt _ _).mpr <| Prod.Lex.lt_iff.mpr <| by
-      dsimp [cellKey]; exact (eq_or_lt_of_le (U.1.row_weak_of_le h.le hc)).elim
+      dsimp [cellKey]; exact (eq_or_lt_of_le (U.val.row_weak_of_le h.le hc)).elim
         (fun he ↦ .inr ⟨he, h⟩) .inl
-    col_strict' h hc := (hlt _ _).mpr <| Prod.Lex.lt_iff.mpr <| .inl (U.1.col_strict h hc) }
+    col_strict' h hc := (hlt _ _).mpr <| Prod.Lex.lt_iff.mpr <| .inl (U.val.col_strict h hc) }
 
 private theorem stdTab_lt_iff {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ)
     (c₁ c₂ : ↥μ.cells) : stdTab U c₁ < stdTab U c₂ ↔ cellKey U c₁ < cellKey U c₂ :=
@@ -738,7 +747,8 @@ private theorem stdTab_lt_iff {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d �
 
 private noncomputable def stdSeq {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) :
     Fin μ.card → Fin d := fun k ↦
-  let c := (stdTab U).toTableau.symm k; ⟨U.1 c.1.1 c.1.2, U.2 c.1.1 c.1.2 c.2⟩
+  let c := (stdTab U).toTableau.symm k
+  ⟨U.val c.val.1 c.val.2, U.property c.val.1 c.val.2 c.property⟩
 
 private theorem stdSeq_mem {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) :
     stdSeq U ∈ descentCompatibleSeqs d μ.card (sytDescentSet (stdTab U)) := by
@@ -751,36 +761,36 @@ private theorem stdSeq_mem {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) 
     exact Fin.le_def.mpr ((Prod.Lex.lt_iff.mp (hk hl)).elim le_of_lt fun h ↦ h.1.le)
   · rw [mem_sytDescentSet_iff, rowIndex_lt_succ_iff_colIndex_ge, YoungTableau.colIndex_def,
       YoungTableau.colIndex_def] at hj
-    exact (Prod.Lex.lt_iff.mp (hk (Fin.lt_def.mpr (Nat.lt_succ_self j.1) :
-      (⟨j.1, by omega⟩ : Fin μ.card) < ⟨j.1 + 1, by omega⟩))).elim
+    exact (Prod.Lex.lt_iff.mp (hk (Fin.lt_def.mpr (Nat.lt_succ_self j.val) :
+      (⟨j.val, by omega⟩ : Fin μ.card) < ⟨j.val + 1, by omega⟩))).elim
       (fun hlt ↦ Fin.lt_def.mpr hlt) fun ⟨_, hc⟩ ↦ absurd hc hj.not_gt
 
 private theorem no_des_on_eq_fiber {d : ℕ} {μ : YoungDiagram} (T : StandardYoungTableau μ)
     {f : Fin μ.card → Fin d} (hf : f ∈ descentCompatibleSeqs d μ.card (sytDescentSet T))
-    {a b : Fin μ.card} (hab : a.1 < b.1) (hfe : (f a).1 = (f b).1) :
+    {a b : Fin μ.card} (hab : a.val < b.val) (hfe : (f a).val = (f b).val) :
     T.toTableau.rowIndex b ≤ T.toTableau.rowIndex a ∧
       T.toTableau.colIndex a < T.toTableau.colIndex b := by
   have ⟨hmono, hdes⟩ := mem_descentCompatibleSeqs_iff.mp hf
-  have hstep : ∀ t (ht : a.1 + t ≤ b.1),
-      T.toTableau.rowIndex ⟨a.1 + t, by omega⟩ ≤ T.toTableau.rowIndex a ∧
-        T.toTableau.colIndex a + t ≤ T.toTableau.colIndex ⟨a.1 + t, by omega⟩ := by
+  have hstep : ∀ t (ht : a.val + t ≤ b.val),
+      T.toTableau.rowIndex ⟨a.val + t, by omega⟩ ≤ T.toTableau.rowIndex a ∧
+        T.toTableau.colIndex a + t ≤ T.toTableau.colIndex ⟨a.val + t, by omega⟩ := by
     intro t; induction t with
     | zero => intro _; exact ⟨le_of_eq (by congr 1), le_of_eq (by simp)⟩
     | succ t ih =>
         intro ht; have ⟨hr, hc⟩ := ih (by omega)
-        have hn : (⟨a.1 + t, by omega⟩ : Fin (μ.card - 1)) ∉ sytDescentSet T := fun hD ↦ by
-          have : (f a).1 < (f b).1 := lt_of_le_of_lt (hmono (Fin.le_def.mpr (by simp)))
+        have hn : (⟨a.val + t, by omega⟩ : Fin (μ.card - 1)) ∉ sytDescentSet T := fun hD ↦ by
+          have : (f a).val < (f b).val := lt_of_le_of_lt (hmono (Fin.le_def.mpr (by simp)))
             (lt_of_lt_of_le (hdes _ hD) (hmono (Fin.le_def.mpr ht)))
           omega
-        have hnr : T.toTableau.rowIndex ⟨a.1 + (t + 1), by omega⟩ ≤
-            T.toTableau.rowIndex ⟨a.1 + t, by omega⟩ :=
+        have hnr : T.toTableau.rowIndex ⟨a.val + (t + 1), by omega⟩ ≤
+            T.toTableau.rowIndex ⟨a.val + t, by omega⟩ :=
           not_lt.mp ((mem_sytDescentSet_iff T _).not.mp hn)
-        have hnc : T.toTableau.colIndex ⟨a.1 + t, by omega⟩ <
-            T.toTableau.colIndex ⟨a.1 + (t + 1), by omega⟩ := by
+        have hnc : T.toTableau.colIndex ⟨a.val + t, by omega⟩ <
+            T.toTableau.colIndex ⟨a.val + (t + 1), by omega⟩ := by
           rw [mem_sytDescentSet_iff, rowIndex_lt_succ_iff_colIndex_ge, not_le] at hn; exact hn
         exact ⟨hnr.trans hr, by omega⟩
-  have ⟨hr, hc⟩ := hstep (b.1 - a.1) (by omega)
-  rw [show (⟨a.1 + (b.1 - a.1), _⟩ : Fin μ.card) = b from Fin.ext (by dsimp; omega)] at hr hc
+  have ⟨hr, hc⟩ := hstep (b.val - a.val) (by omega)
+  rw [show (⟨a.val + (b.val - a.val), _⟩ : Fin μ.card) = b from Fin.ext (by dsimp; omega)] at hr hc
   exact ⟨hr, by omega⟩
 
 private noncomputable def destd {d : ℕ} {μ : YoungDiagram} (T : StandardYoungTableau μ)
@@ -789,7 +799,7 @@ private noncomputable def destd {d : ℕ} {μ : YoungDiagram} (T : StandardYoung
   classical
   have ⟨hmono, _⟩ := mem_descentCompatibleSeqs_iff.mp hf
   refine ⟨{
-    entry i j := if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).1 else 0
+    entry i j := if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).val else 0
     row_weak' h12 hc := by
       simp only [dite_eq_left (μ.up_left_mem le_rfl h12.le hc), dite_eq_left hc]
       exact hmono (T.row_strict h12 hc).le
@@ -801,23 +811,23 @@ private noncomputable def destd {d : ℕ} {μ : YoungDiagram} (T : StandardYoung
       have hr := (no_des_on_eq_fiber T hf hab heq).1
       simp only [← StandardYoungTableau.toTableau_apply, YoungTableau.rowIndex_apply] at hr; omega
     zeros' h := dite_eq_right h }, fun i j hm ↦ by
-      change (if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).1 else 0) < d
-      rw [dite_eq_left hm]; exact (f _).2⟩
+      change (if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).val else 0) < d
+      rw [dite_eq_left hm]; exact (f _).isLt⟩
 
 private theorem destd_std {d : ℕ} {μ : YoungDiagram} (U : BoundedSSYT d μ) :
     destd (stdTab U) (stdSeq U) (stdSeq_mem U) = U := Subtype.ext <| SemistandardYoungTableau.ext
   fun i j ↦ by
-    change (if h : (i, j) ∈ μ then (stdSeq U (stdTab U ⟨(i, j), h⟩)).1 else 0) = _
+    change (if h : (i, j) ∈ μ then (stdSeq U (stdTab U ⟨(i, j), h⟩)).val else 0) = _
     split_ifs with hm
     · simp only [stdSeq, ← StandardYoungTableau.toTableau_apply, Equiv.symm_apply_apply]
-    · exact (U.1.zeros hm).symm
+    · exact (U.val.zeros hm).symm
 
 private theorem std_destd {d : ℕ} {μ : YoungDiagram} (T : StandardYoungTableau μ)
     (f : Fin μ.card → Fin d) (hf : f ∈ descentCompatibleSeqs d μ.card (sytDescentSet T)) :
     stdTab (destd T f hf) = T ∧ stdSeq (destd T f hf) = f := by
   set U := destd T f hf
-  have hU : ∀ c : ↥μ.cells, U.1 c.1.1 c.1.2 = (f (T c)).1 := fun ⟨⟨i, j⟩, hij⟩ ↦ by
-    change (if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).1 else 0) = _
+  have hU : ∀ c : ↥μ.cells, U.val c.val.1 c.val.2 = (f (T c)).val := fun ⟨⟨i, j⟩, hij⟩ ↦ by
+    change (if h : (i, j) ∈ μ then (f (T ⟨(i, j), h⟩)).val else 0) = _
     rw [dite_eq_left ((μ.mem_cells _).mp hij)]
   have hT : stdTab U = T := by
     have hsm : StrictMono fun k : Fin μ.card ↦ stdTab U (T.toTableau.symm k) := fun k₁ k₂ h12 ↦ by
@@ -858,7 +868,8 @@ theorem diagramSchurPoly_eq_sum_fundamentalQSym (R : Type*) [CommSemiring R] (d 
       exact (mem_filter.mp hc).2)⟩)
     (fun _ _ _ _ h ↦ congrArg Subtype.val ((stdTab U).injective h)) fun k hk ↦
       let c := (stdTab U).toTableau.symm k
-      ⟨c.1, mem_filter.mpr ⟨c.2, by simpa [stdSeq] using congrArg Fin.val (mem_filter.mp hk).2⟩,
+      ⟨c.val, mem_filter.mpr ⟨c.property, by
+        simpa [stdSeq] using congrArg Fin.val (mem_filter.mp hk).2⟩,
         by simpa only [← StandardYoungTableau.toTableau_apply] using
           (stdTab U).toTableau.apply_symm_apply k⟩
 
@@ -1005,8 +1016,8 @@ theorem sytDescentSet_witness_pos :
   set μ := YoungDiagram.ofPartition (TauCeti.Nat.Partition.ones 2); by_contra hnot
   have he : sytDescentSet (StandardYoungTableau.rowSuperstandard μ) = ∅ :=
     eq_empty_of_forall_notMem fun j hj ↦ hnot (by
-      have : j.1 < 1 := by simpa [μ] using j.2
-      rwa [show j = ⟨0, by simp [μ]⟩ from Fin.ext (by change j.1 = 0; omega)] at hj)
+      have : j.val < 1 := by simpa [μ] using j.isLt
+      rwa [show j = ⟨0, by simp [μ]⟩ from Fin.ext (by change j.val = 0; omega)] at hj)
   have hl := congrArg List.length (descentSetToComp_rowSuperstandard μ)
   rw [he, show μ.card = 2 from YoungDiagram.card_ofPartition _, length_rowLengthsComp,
     YoungDiagram.colLen_zero_ofPartition, TauCeti.Nat.Partition.ones_parts] at hl

@@ -4,21 +4,23 @@ public import PaperLib.Combinatorics.Words.Bifix
 public import PaperLib.Combinatorics.Words.FibonacciWord
 public import PaperLib.Combinatorics.Words.InfiniteWord
 public import PaperLib.Computability.AutomaticSequence.UniformMorphism
+public import Mathlib.Algebra.FreeMonoid.Basic
 
 /-!
 # Morphic Infinite Words and the Ehrenfeucht–Lee–Rozenberg Complexity Theorem
 
 General free-monoid word morphisms (`WordMorphism`), prolongable fixed points, pure morphic and
 morphic right-infinite words (`InfiniteWord.IsPureMorphic`, `InfiniteWord.IsMorphic`), bridges to
-constant words, `List.fibonacciWord`, `TauCeti.UniformMorphism`, and `TauCeti.IsAutomatic`, the
-**Ehrenfeucht–Lee–Rozenberg subword complexity theorem** (`p_w(n) = O(n^2)`), and an explicit
-binary universal word of complexity `2^n` refuting `IsMorphic`.
+`Monoid.End (FreeMonoid α)`, constant words, `List.fibonacciWord`, `TauCeti.UniformMorphism`, and
+`TauCeti.IsAutomatic`, the **Ehrenfeucht–Lee–Rozenberg subword complexity theorem**
+(`p_w(n) = O(n^2)`), and an explicit binary universal word of complexity `2^n` refuting `IsMorphic`.
 
 ## Main declarations
 
 * `WordMorphism`, `WordMorphism.expand`, `WordMorphism.id`, `WordMorphism.comp`,
   `WordMorphism.pow`, `WordMorphism.reverse`, `WordMorphism.reindex`, `WordMorphism.iterWord`,
-  `WordMorphism.IsProlongable`, `WordMorphism.fixedPoint`, `WordMorphism.ofUniformMorphism`,
+  `WordMorphism.IsProlongable`, `WordMorphism.fixedPoint`, `WordMorphism.toEnd`,
+  `WordMorphism.ofEnd`, `WordMorphism.endEquiv`, `WordMorphism.ofUniformMorphism`,
   `WordMorphism.fibonacci`.
 * `InfiniteWord.IsPureMorphic`, `InfiniteWord.IsMorphic`, `InfiniteWord.IsMorphic.of_finite`,
   `InfiniteWord.IsPureMorphic.isMorphic`, `InfiniteWord.isPureMorphic_fibonacciWord`,
@@ -30,9 +32,13 @@ binary universal word of complexity `2^n` refuting `IsMorphic`.
   `InfiniteWord.not_isMorphic_of_not_isPolynomiallyBounded_oneSidedComplexity`,
   `InfiniteWord.binaryUniversalWord`, `InfiniteWord.oneSidedComplexity_binaryUniversalWord`,
   `InfiniteWord.not_isMorphic_binaryUniversalWord`.
--/
 
-@[expose] public section
+## References
+
+* Jeffrey Shallit, *Brik's sequence: a strange recursion*, arXiv:2605.07542 (2026) (source
+  licensed under CC BY 4.0). -/
+
+public section
 
 universe u v
 
@@ -52,7 +58,7 @@ section Basic
 variable {α : Type u} {β : Type v}
 
 /-- Extend `φ : WordMorphism α` to finite words `List α → List α` by concatenating letter images. -/
-def expand (φ : WordMorphism α) (w : List α) : List α := w.flatMap φ.mapLetter
+@[expose] def expand (φ : WordMorphism α) (w : List α) : List α := w.flatMap φ.mapLetter
 theorem expand_def (φ : WordMorphism α) (w : List α) : φ.expand w = w.flatMap φ.mapLetter := rfl
 @[simp, grind =] theorem expand_nil (φ : WordMorphism α) : φ.expand [] = [] := rfl
 @[simp, grind =] theorem expand_cons (φ : WordMorphism α) (a : α) (w : List α) :
@@ -73,7 +79,7 @@ theorem expand_infix_of_infix (φ : WordMorphism α) {u v : List α} (h : u <:+:
   rcases h with ⟨s, t, rfl⟩; exact ⟨φ.expand s, φ.expand t, by simp⟩
 
 /-- Identity word morphism sending each letter `a` to `[a]`. -/
-def id : WordMorphism α := ⟨fun a ↦ [a]⟩
+@[expose] def id : WordMorphism α := ⟨fun a ↦ [a]⟩
 theorem id_def : (WordMorphism.id : WordMorphism α) = ⟨fun a ↦ [a]⟩ := rfl
 @[simp, grind =] theorem id_mapLetter (a : α) :
     (WordMorphism.id : WordMorphism α).mapLetter a = [a] := rfl
@@ -82,7 +88,7 @@ theorem id_def : (WordMorphism.id : WordMorphism α) = ⟨fun a ↦ [a]⟩ := rf
   induction w with | nil => rfl | cons _ _ ih => simp [ih]
 
 /-- Composition `ψ.comp φ` of two word morphisms (`a ↦ ψ.expand (φ.mapLetter a)`). -/
-def comp (ψ φ : WordMorphism α) : WordMorphism α := ⟨fun a ↦ ψ.expand (φ.mapLetter a)⟩
+@[expose] def comp (ψ φ : WordMorphism α) : WordMorphism α := ⟨fun a ↦ ψ.expand (φ.mapLetter a)⟩
 theorem comp_def (ψ φ : WordMorphism α) : ψ.comp φ = ⟨fun a ↦ ψ.expand (φ.mapLetter a)⟩ := rfl
 @[simp, grind =] theorem comp_mapLetter (ψ φ : WordMorphism α) (a : α) :
     (ψ.comp φ).mapLetter a = ψ.expand (φ.mapLetter a) := rfl
@@ -98,7 +104,7 @@ theorem comp_assoc (χ ψ φ : WordMorphism α) : (χ.comp ψ).comp φ = χ.comp
   ext a; simp
 
 /-- The `k`-th iteration power of a word morphism `φ : WordMorphism α`. -/
-def pow (φ : WordMorphism α) : ℕ → WordMorphism α
+@[expose] def pow (φ : WordMorphism α) : ℕ → WordMorphism α
   | 0 => WordMorphism.id
   | k + 1 => φ.comp (φ.pow k)
 theorem pow_zero (φ : WordMorphism α) : φ.pow 0 = WordMorphism.id := rfl
@@ -128,7 +134,7 @@ theorem mapLetter_pow_succ_right (φ : WordMorphism α) (k : ℕ) (a : α) :
   rw [pow_add, pow_one, comp_mapLetter]
 
 /-- Mirror-reversal word morphism sending each letter `a` to `(φ.mapLetter a).reverse`. -/
-def reverse (φ : WordMorphism α) : WordMorphism α := ⟨fun a ↦ (φ.mapLetter a).reverse⟩
+@[expose] def reverse (φ : WordMorphism α) : WordMorphism α := ⟨fun a ↦ (φ.mapLetter a).reverse⟩
 theorem reverse_def (φ : WordMorphism α) : φ.reverse = ⟨fun a ↦ (φ.mapLetter a).reverse⟩ := rfl
 @[simp, grind =] theorem reverse_mapLetter (φ : WordMorphism α) (a : α) :
     φ.reverse.mapLetter a = (φ.mapLetter a).reverse := rfl
@@ -146,7 +152,7 @@ theorem expand_pow_reverse (φ : WordMorphism α) (k : ℕ) (w : List α) :
   | succ k ih => rw [pow_succ, expand_comp, ih, expand_reverse, ← expand_comp, ← pow_succ]
 
 /-- Transport `φ : WordMorphism α` across an alphabet equivalence `e : α ≃ β`. -/
-def reindex (e : α ≃ β) (φ : WordMorphism α) : WordMorphism β :=
+@[expose] def reindex (e : α ≃ β) (φ : WordMorphism α) : WordMorphism β :=
   ⟨fun b ↦ (φ.mapLetter (e.symm b)).map e⟩
 theorem reindex_def (e : α ≃ β) (φ : WordMorphism α) :
     φ.reindex e = ⟨fun b ↦ (φ.mapLetter (e.symm b)).map e⟩ := rfl
@@ -162,7 +168,7 @@ theorem expand_pow_reindex_map (e : α ≃ β) (φ : WordMorphism α) (k : ℕ) 
   | succ k ih => rw [pow_succ, expand_comp, ih, expand_reindex_map, ← expand_comp, ← pow_succ]
 
 /-- The `k`-th iterated word `(φ.pow k).expand [a]` starting from a letter `a : α`. -/
-def iterWord (φ : WordMorphism α) (a : α) (k : ℕ) : List α := (φ.pow k).expand [a]
+@[expose] def iterWord (φ : WordMorphism α) (a : α) (k : ℕ) : List α := (φ.pow k).expand [a]
 theorem iterWord_def (φ : WordMorphism α) (a : α) (k : ℕ) :
     φ.iterWord a k = (φ.pow k).expand [a] := rfl
 @[simp, grind =] theorem iterWord_zero (φ : WordMorphism α) (a : α) : φ.iterWord a 0 = [a] := by
@@ -180,7 +186,7 @@ theorem iterWord_reindex (e : α ≃ β) (φ : WordMorphism α) (a : α) (k : �
 
 /-- A word morphism `φ` is prolongable on `a : α` if `φ.mapLetter a` begins with `a` and the
 iterated word lengths `|φ^k(a)|` grow without bound. -/
-def IsProlongable (φ : WordMorphism α) (a : α) : Prop :=
+@[expose] def IsProlongable (φ : WordMorphism α) (a : α) : Prop :=
   [a] <+: φ.mapLetter a ∧ ∀ n : ℕ, ∃ k : ℕ, n < (φ.iterWord a k).length
 theorem isProlongable_def (φ : WordMorphism α) (a : α) : φ.IsProlongable a =
     ([a] <+: φ.mapLetter a ∧ ∀ n : ℕ, ∃ k : ℕ, n < (φ.iterWord a k).length) := rfl
@@ -206,7 +212,8 @@ theorem IsProlongable.reindex (e : α ≃ β) {φ : WordMorphism α} {a : α}
     let ⟨k, hk⟩ := ha.2 n; ⟨k, by rw [iterWord_reindex, List.length_map]; exact hk⟩⟩
 
 /-- The right-infinite fixed point `φ^ω(a) : ℕ → α` of a morphism `φ` prolongable on `a`. -/
-noncomputable def fixedPoint {φ : WordMorphism α} {a : α} (ha : φ.IsProlongable a) (n : ℕ) : α :=
+@[expose] noncomputable def fixedPoint {φ : WordMorphism α} {a : α} (ha : φ.IsProlongable a)
+    (n : ℕ) : α :=
   (φ.iterWord a (Nat.find (ha.2 n)))[n]'(Nat.find_spec (ha.2 n))
 theorem fixedPoint_def {φ : WordMorphism α} {a : α} (ha : φ.IsProlongable a) (n : ℕ) :
     φ.fixedPoint ha n = (φ.iterWord a (Nat.find (ha.2 n)))[n]'(Nat.find_spec (ha.2 n)) := rfl
@@ -264,10 +271,70 @@ theorem mem_oneSidedWordFactors_fixedPoint_iff {φ : WordMorphism α} {a : α}
 
 end Basic
 
+section EndEquiv
+
+variable {α : Type u}
+
+/-- Lift `φ : WordMorphism α` to a free-monoid endomorphism `Monoid.End (FreeMonoid α)`. -/
+@[expose] def toEnd (φ : WordMorphism α) : Monoid.End (FreeMonoid α) :=
+  FreeMonoid.lift fun a ↦ FreeMonoid.ofList (φ.mapLetter a)
+theorem toEnd_def (φ : WordMorphism α) :
+    φ.toEnd = FreeMonoid.lift fun a ↦ FreeMonoid.ofList (φ.mapLetter a) := rfl
+@[simp, grind =] theorem toEnd_of (φ : WordMorphism α) (a : α) :
+    φ.toEnd (.of a) = FreeMonoid.ofList (φ.mapLetter a) := rfl
+@[simp, grind =] theorem toList_toEnd_ofList (φ : WordMorphism α) (w : List α) :
+    (φ.toEnd (FreeMonoid.ofList w)).toList = φ.expand w := by
+  induction w with
+  | nil => simp
+  | cons _ _ ih => rw [FreeMonoid.ofList_cons, map_mul, FreeMonoid.toList_mul, toEnd_of,
+      FreeMonoid.toList_ofList, expand_cons, ih]
+@[simp, grind =] theorem toEnd_id : (WordMorphism.id : WordMorphism α).toEnd = 1 :=
+  FreeMonoid.hom_eq (f := (WordMorphism.id.toEnd : FreeMonoid α →* _))
+    (g := ((1 : Monoid.End (FreeMonoid α)) : FreeMonoid α →* _)) fun _ ↦ rfl
+@[simp, grind =] theorem toEnd_comp (ψ φ : WordMorphism α) :
+    (ψ.comp φ).toEnd = ψ.toEnd * φ.toEnd :=
+  FreeMonoid.hom_eq (f := ((ψ.comp φ).toEnd : FreeMonoid α →* _))
+    (g := ((ψ.toEnd * φ.toEnd : Monoid.End (FreeMonoid α)) : FreeMonoid α →* _)) fun a ↦
+    FreeMonoid.ext (by
+      change ((ψ.comp φ).toEnd (.of a)).toList = (ψ.toEnd (φ.toEnd (.of a))).toList
+      rw [toEnd_of, FreeMonoid.toList_ofList, comp_mapLetter,
+        ← FreeMonoid.ofList_toList (φ.toEnd (.of a)), toList_toEnd_ofList, toEnd_of,
+        FreeMonoid.toList_ofList])
+@[simp, grind =] theorem toEnd_pow (φ : WordMorphism α) (k : ℕ) :
+    (φ.pow k).toEnd = φ.toEnd ^ k := by
+  induction k with | zero => simp [pow_zero] | succ _ ih => rw [pow_succ, pow_succ', toEnd_comp, ih]
+theorem toList_toEnd_pow_of (φ : WordMorphism α) (a : α) (k : ℕ) :
+    ((φ.toEnd ^ k) (.of a)).toList = φ.iterWord a k := by
+  rw [← toEnd_pow, iterWord_def, ← FreeMonoid.ofList_singleton, toList_toEnd_ofList]
+
+/-- View a free-monoid endomorphism `σ : Monoid.End (FreeMonoid α)` as a `WordMorphism α`. -/
+@[expose] def ofEnd (σ : Monoid.End (FreeMonoid α)) : WordMorphism α :=
+  ⟨fun a ↦ (σ (.of a)).toList⟩
+theorem ofEnd_def (σ : Monoid.End (FreeMonoid α)) :
+    ofEnd σ = ⟨fun a ↦ (σ (.of a)).toList⟩ := rfl
+@[simp, grind =] theorem ofEnd_mapLetter (σ : Monoid.End (FreeMonoid α)) (a : α) :
+    (ofEnd σ).mapLetter a = (σ (.of a)).toList := rfl
+@[simp, grind =] theorem ofEnd_toEnd (φ : WordMorphism α) : ofEnd φ.toEnd = φ := by ext a; simp
+@[simp, grind =] theorem toEnd_ofEnd (σ : Monoid.End (FreeMonoid α)) : (ofEnd σ).toEnd = σ :=
+  FreeMonoid.hom_eq (f := ((ofEnd σ).toEnd : FreeMonoid α →* _)) (g := σ) fun a ↦
+    FreeMonoid.ofList_toList (σ (.of a))
+@[simp, grind =] theorem expand_ofEnd (σ : Monoid.End (FreeMonoid α)) (w : List α) :
+    (ofEnd σ).expand w = (σ (FreeMonoid.ofList w)).toList := by
+  simpa using (toList_toEnd_ofList (ofEnd σ) w).symm
+@[simp, grind =] theorem iterWord_ofEnd (σ : Monoid.End (FreeMonoid α)) (a : α) (k : ℕ) :
+    (ofEnd σ).iterWord a k = ((σ ^ k) (.of a)).toList := by
+  simpa using (toList_toEnd_pow_of (ofEnd σ) a k).symm
+/-- Equivalence between `WordMorphism α` and `Monoid.End (FreeMonoid α)`. -/
+@[expose] def endEquiv : WordMorphism α ≃ Monoid.End (FreeMonoid α) :=
+  ⟨toEnd, ofEnd, ofEnd_toEnd, toEnd_ofEnd⟩
+
+end EndEquiv
+
 section Bridges
 
 /-- View a `k`-uniform morphism `ψ : TauCeti.UniformMorphism k α` as a general `WordMorphism α`. -/
-def ofUniformMorphism {k : ℕ} {α : Type u} (ψ : TauCeti.UniformMorphism k α) : WordMorphism α :=
+@[expose] def ofUniformMorphism {k : ℕ} {α : Type u} (ψ : TauCeti.UniformMorphism k α) :
+    WordMorphism α :=
   ⟨ψ.wordBlock⟩
 theorem ofUniformMorphism_def {k : ℕ} {α : Type u} (ψ : TauCeti.UniformMorphism k α) :
     ofUniformMorphism ψ = ⟨ψ.wordBlock⟩ := rfl
@@ -307,7 +374,7 @@ theorem fixedPoint_ofUniformMorphism {k : ℕ} [NeZero k] {α : Type u}
       hψ.iterWord_eq_map_range hk m]).symm
 
 /-- The binary Fibonacci morphism `false ↦ [false, true]`, `true ↦ [false]` as a `WordMorphism`. -/
-def fibonacci : WordMorphism Bool := ⟨fun b ↦ if b then [false] else [false, true]⟩
+@[expose] def fibonacci : WordMorphism Bool := ⟨fun b ↦ if b then [false] else [false, true]⟩
 theorem fibonacci_def : fibonacci = ⟨fun b : Bool ↦ if b then [false] else [false, true]⟩ := rfl
 @[simp, grind =] theorem fibonacci_mapLetter (b : Bool) :
     fibonacci.mapLetter b = if b then [false] else [false, true] := rfl
@@ -349,7 +416,7 @@ section MorphicDefs
 
 /-- A right-infinite word `w : ℕ → α` is pure morphic if `α` is finite and `w` is the fixed point
 of a prolongable word morphism on `α` (Allouche–Shallit 2003). -/
-def IsPureMorphic {α : Type*} (w : ℕ → α) : Prop :=
+@[expose] def IsPureMorphic {α : Type*} (w : ℕ → α) : Prop :=
   Finite α ∧ ∃ (φ : WordMorphism α) (a : α) (ha : φ.IsProlongable a), w = φ.fixedPoint ha
 theorem isPureMorphic_def {α : Type*} (w : ℕ → α) : IsPureMorphic w =
     (Finite α ∧ ∃ (φ : WordMorphism α) (a : α) (ha : φ.IsProlongable a), w = φ.fixedPoint ha) :=
@@ -361,7 +428,7 @@ theorem isPureMorphic_def {α : Type*} (w : ℕ → α) : IsPureMorphic w =
 /-- A right-infinite word `w : ℕ → Δ` is morphic if it is the image under a letter-to-letter
 coding `τ : σ → Δ` of the fixed point of a prolongable word morphism over a finite alphabet `σ`
 (Allouche–Shallit 2003). -/
-def IsMorphic {Δ : Type*} (w : ℕ → Δ) : Prop :=
+@[expose] def IsMorphic {Δ : Type*} (w : ℕ → Δ) : Prop :=
   ∃ (σ : Type) (_ : Finite σ) (φ : WordMorphism σ) (a : σ) (ha : φ.IsProlongable a)
     (τ : σ → Δ), w = τ ∘ φ.fixedPoint ha
 theorem isMorphic_def {Δ : Type*} (w : ℕ → Δ) : IsMorphic w =
@@ -508,13 +575,13 @@ private lemma iterate_idempotent_of_card_le {β : Type*} [Fintype β] {s : ℕ}
     (hcard : Fintype.card β ≤ s) (f : β → β) (x : β) :
     f^[s * s.factorial] (f^[s * s.factorial] x) = f^[s * s.factorial] x := by
   obtain ⟨i, j, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun k : Fin (s + 1) ↦ f^[k.1] x) (by simp; omega)
+    (fun k : Fin (s + 1) ↦ f^[k.val] x) (by simp; omega)
   have hwlog : ∃ a d : ℕ, a ≤ s ∧ 1 ≤ d ∧ d ≤ s ∧ f^[a + d] x = f^[a] x := by
     have hi := i.isLt; have hj := j.isLt
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hij | hji
-    · exact ⟨i.1, j.1 - i.1, by omega, by omega, by omega,
+    · exact ⟨i.val, j.val - i.val, by omega, by omega, by omega,
         by rw [Nat.add_sub_of_le hij.le]; exact heq.symm⟩
-    · exact ⟨j.1, i.1 - j.1, by omega, by omega, by omega,
+    · exact ⟨j.val, i.val - j.val, by omega, by omega, by omega,
         by rw [Nat.add_sub_of_le hji.le]; exact heq⟩
   obtain ⟨a, d, has, hd1, hds, hloop⟩ := hwlog
   have hmul : ∀ m : ℕ, f^[a + m * d] x = f^[a] x := fun m ↦ by
@@ -678,22 +745,16 @@ private lemma infix_flatMap_split {α β : Type*} (f : α → List β) {v : List
         have hu_split : u = u.take k₁ ++ u.drop k₁ := (List.take_append_drop k₁ u).symm
         have hlen_pu₁ : (p ++ u.take k₁).length = (f a).length := by
           rw [List.length_append, List.length_take_of_le hk₁_lt.le]; omega
-        have hcomb : (p ++ u.take k₁) ++ (u.drop k₁ ++ q) = f a ++ w.flatMap f :=
-          calc
-            (p ++ u.take k₁) ++ (u.drop k₁ ++ q)
-                = p ++ (u.take k₁ ++ u.drop k₁) ++ q := by simp only [List.append_assoc]
-            _ = p ++ u ++ q := by rw [← hu_split]
-            _ = f a ++ w.flatMap f := hpq
+        have hcomb : (p ++ u.take k₁) ++ (u.drop k₁ ++ q) = f a ++ w.flatMap f := by
+          rw [List.append_assoc, ← List.append_assoc (u.take k₁), ← hu_split, ← List.append_assoc]
+          exact hpq
         have hu₁_ne : u.take k₁ ≠ [] := List.ne_nil_of_length_pos
           (by rw [List.length_take_of_le hk₁_lt.le]; simp [List.length_append] at hpu; omega)
         obtain ⟨v_mid, v₂, d₂, u_suff, hw, hu₂_eq, hs_ne, hs_pref⟩ :=
           prefix_flatMap_split f (List.ne_nil_of_length_pos (by rw [List.length_drop]; omega))
             ⟨q, (List.append_inj hcomb hlen_pu₁).2⟩
-        have hu_out : u = u.take k₁ ++ v_mid.flatMap f ++ u_suff :=
-          calc
-            u = u.take k₁ ++ u.drop k₁ := hu_split
-            _ = u.take k₁ ++ (v_mid.flatMap f ++ u_suff) := by rw [hu₂_eq]
-            _ = u.take k₁ ++ v_mid.flatMap f ++ u_suff := (List.append_assoc _ _ _).symm
+        have hu_out : u = u.take k₁ ++ v_mid.flatMap f ++ u_suff := by
+          conv_lhs => rw [hu_split, hu₂_eq, ← List.append_assoc]
         exact ⟨[], v_mid, v₂, a, d₂, u.take k₁, u_suff, by simp [hw], hu_out, hu₁_ne,
           ⟨p, (List.append_inj hcomb hlen_pu₁).1⟩, hs_ne, hs_pref⟩
 
@@ -784,13 +845,14 @@ private lemma nmProj_mapLetter_pow_of_mem {φ : WordMorphism (Fin s)} {c : Fin s
   exact mem_mortalAt_iff.2 (hsk d hd)
 
 private def nmMorphism (φ : WordMorphism (Fin s)) : WordMorphism (NonMortal φ) :=
-  ⟨fun x ↦ nmProj φ (φ.mapLetter x.1)⟩
+  ⟨fun x ↦ nmProj φ (φ.mapLetter x.val)⟩
 
 private lemma nmMorphism_ne_nil (φ : WordMorphism (Fin s)) (x : NonMortal φ) :
     (nmMorphism φ).mapLetter x ≠ [] := fun h ↦ by
-  have h1 : x.1 ∈ mortalAt φ (s + 1) := (mem_mortalAt_succ_iff φ s x.1).2 (nmProj_eq_nil_iff.1 h)
+  have h1 : x.val ∈ mortalAt φ (s + 1) :=
+      (mem_mortalAt_succ_iff φ s x.val).2 (nmProj_eq_nil_iff.1 h)
   rw [mortalAt_eq_of_ge φ (Nat.le_succ s)] at h1
-  exact x.2 h1
+  exact x.property h1
 
 private lemma nmProj_expand (φ : WordMorphism (Fin s)) (w : List (Fin s)) :
     nmProj φ (φ.expand w) = (nmMorphism φ).expand (nmProj φ w) := by
@@ -852,7 +914,7 @@ private lemma nmCount_le_length_expand_pow_s (φ : WordMorphism (Fin s)) (w : Li
   induction nmProj φ w with
   | nil => simp
   | cons x y ih =>
-    have := List.length_pos_of_ne_nil fun h ↦ x.2 (mem_mortalAt_iff.2 h)
+    have := List.length_pos_of_ne_nil fun h ↦ x.property (mem_mortalAt_iff.2 h)
     simp only [List.map_cons, WordMorphism.expand_cons, List.length_append, List.length_cons]
     omega
 
@@ -933,12 +995,12 @@ private lemma exists_lt_mem_pow_mapLetter (φ : WordMorphism (Fin s))
     set k := Nat.find h
     obtain ⟨f, hf0, hfk, hfstep⟩ := (mem_pow_mapLetter_iff_walk φ k c d).1 hk
     obtain ⟨i₁, i₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun i : Fin (s + 1) ↦ f i.1) (by simp)
+      (fun i : Fin (s + 1) ↦ f i.val) (by simp)
     have hwlog : ∃ a b : ℕ, a < b ∧ b ≤ s ∧ f a = f b := by
       have := i₁.isLt; have := i₂.isLt
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h12 | h21
-      · exact ⟨i₁.1, i₂.1, h12, by omega, heq⟩
-      · exact ⟨i₂.1, i₁.1, h21, by omega, heq.symm⟩
+      · exact ⟨i₁.val, i₂.val, h12, by omega, heq⟩
+      · exact ⟨i₂.val, i₁.val, h21, by omega, heq.symm⟩
     obtain ⟨a, b, hab, hbs, hfab⟩ := hwlog
     let g : ℕ → Fin s := fun t ↦ if t ≤ a then f t else f (t + (b - a))
     have hshort : d ∈ (φ.pow (k - (b - a))).mapLetter c := by
@@ -1094,7 +1156,7 @@ private lemma take_expand_pow_stabilize (ψ : WordMorphism (Fin s))
       Nat.mul_comm q P, WordMorphism.pow_mul]
   have hne_s : ∀ y : List (NonMortal ψ), ∀ c ∈ y.map Subtype.val, (ψ.pow s).mapLetter c ≠ [] := by
     intro y c hc; simp only [List.mem_map] at hc
-    obtain ⟨z, _, rfl⟩ := hc; exact fun h ↦ z.2 (mem_mortalAt_iff.2 h)
+    obtain ⟨z, _, rfl⟩ := hc; exact fun h ↦ z.property (mem_mortalAt_iff.2 h)
   have htake_η : ((η.pow q₁).expand (nmProj ψ w₀)).take m =
       ((η.pow q₂).expand (nmProj ψ w₀)).take m :=
     (take_expand_pow_eq_of_idempotent_firstLetter hη hidem m _ hq₁).trans
@@ -1368,7 +1430,7 @@ section NonMorphicWitness
 
 /-- Explicit binary universal right-infinite word reading the `(i - (Nat.sqrt i)^2)`-th binary bit
 of `Nat.sqrt i`, containing every finite binary word as a contiguous factor. -/
-def binaryUniversalWord (i : ℕ) : Bool :=
+@[expose] def binaryUniversalWord (i : ℕ) : Bool :=
   decide (((Nat.sqrt i / 2 ^ (i - Nat.sqrt i ^ 2)) % 2) = 1)
 theorem binaryUniversalWord_def (i : ℕ) :
     binaryUniversalWord i = decide (((Nat.sqrt i / 2 ^ (i - Nat.sqrt i ^ 2)) % 2) = 1) := rfl
@@ -1398,10 +1460,9 @@ private lemma bit_boolWordCode (u : List Bool) {r : ℕ} (hr : r < u.length) :
       simp only [boolWordCode, hdiv, List.getElem_cons_succ]
       exact ih (Nat.lt_of_succ_lt_succ hr)
 
-private lemma sqrt_sq_add_of_lt {M r : ℕ} (hr : r < M) : Nat.sqrt (M ^ 2 + r) = M := by
-  apply le_antisymm
-  · by_contra! hgt; have := Nat.le_sqrt.1 (Nat.succ_le_of_lt hgt); nlinarith
-  · exact Nat.le_sqrt.2 (by nlinarith)
+private lemma sqrt_sq_add_of_lt {M r : ℕ} (hr : r < M) : Nat.sqrt (M ^ 2 + r) = M :=
+  le_antisymm (by by_contra! hgt; have := Nat.le_sqrt.1 (Nat.succ_le_of_lt hgt); nlinarith)
+    (Nat.le_sqrt.2 (by nlinarith))
 
 /-- The subword complexity of `binaryUniversalWord` at length `n` is `2 ^ n`. -/
 theorem oneSidedComplexity_binaryUniversalWord (n : ℕ) :

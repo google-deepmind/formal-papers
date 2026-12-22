@@ -89,6 +89,9 @@ All results are proved under standard Lean axioms.
   (1962), 713–719.
 - S. Karlin and H. M. Taylor, *A First Course in Stochastic Processes*, 2nd ed., Academic Press,
   New York, 1975.
+* Theodor Cimpeanu, Luis Moniz Pereira, The Anh Han, *The evolutionary advantage of guilt:
+  co-evolution of social and non-social guilt in structured populations*, arXiv:2302.09859
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

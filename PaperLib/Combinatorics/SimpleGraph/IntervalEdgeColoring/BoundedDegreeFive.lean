@@ -45,6 +45,9 @@ In `namespace PaperLib.SimpleGraph`:
 * C. J. Casselgren and P. A. Petrosyan, *Improper interval edge colorings of graphs*,
   Discrete Applied Mathematics 305 (2021), 164–178, Theorem 1.
 * J. Akiyama, D. Avis, and H. Era, *On a {1, 2}-factor of a graph*, TRU Math. 16 (1980), 97–102.
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -212,19 +215,19 @@ private lemma exists_goodColoring_of_min_deg_ge_three {α : Type u} {β : Type v
         ∃ a ∈ I, G.toSimpleGraph.Adj a w).card := by
     intro I hI
     set N : Finset V(G) := Finset.univ.filter fun w : V(G) ↦ ∃ a ∈ I, G.toSimpleGraph.Adj a w
-    let inc : V(G) → Finset β := fun a ↦ (finite_incidenceSet_of_finite G a.1).toFinset
+    let inc : V(G) → Finset β := fun a ↦ (finite_incidenceSet_of_finite G a.val).toFinset
     have hdisj : (I : Set V(G)).PairwiseDisjoint inc := by
       intro a ha b hb hab
       change Disjoint (inc a) (inc b)
       rw [Finset.disjoint_left]
       intro e hea heb
-      have hea' : e ∈ G.incidenceSet a.1 :=
-        (finite_incidenceSet_of_finite G a.1).mem_toFinset.mp hea
-      have heb' : e ∈ G.incidenceSet b.1 :=
-        (finite_incidenceSet_of_finite G b.1).mem_toFinset.mp heb
-      obtain ⟨_, hy⟩ := (G.mem_incidenceSet a.1 e).mp hea'
-      obtain ⟨_, hz⟩ := (G.mem_incidenceSet b.1 e).mp heb'
-      have hlink : G.IsLink e a.1 b.1 := by
+      have hea' : e ∈ G.incidenceSet a.val :=
+        (finite_incidenceSet_of_finite G a.val).mem_toFinset.mp hea
+      have heb' : e ∈ G.incidenceSet b.val :=
+        (finite_incidenceSet_of_finite G b.val).mem_toFinset.mp heb
+      obtain ⟨_, hy⟩ := (G.mem_incidenceSet a.val e).mp hea'
+      obtain ⟨_, hz⟩ := (G.mem_incidenceSet b.val e).mp heb'
+      have hlink : G.IsLink e a.val b.val := by
         rcases hy.left_eq_or_eq hz with heq | heq
         · exact (hab (Subtype.ext heq)).elim
         · exact heq ▸ hz.symm
@@ -233,33 +236,34 @@ private lemma exists_goodColoring_of_min_deg_ge_three {α : Type u} {β : Type v
       intro e he
       rw [Finset.mem_biUnion] at he ⊢
       obtain ⟨a, haI, hea⟩ := he
-      have hea' : e ∈ G.incidenceSet a.1 :=
-        (finite_incidenceSet_of_finite G a.1).mem_toFinset.mp hea
-      obtain ⟨b, hb⟩ := (G.mem_incidenceSet a.1 e).mp hea'
+      have hea' : e ∈ G.incidenceSet a.val :=
+        (finite_incidenceSet_of_finite G a.val).mem_toFinset.mp hea
+      obtain ⟨b, hb⟩ := (G.mem_incidenceSet a.val e).mp hea'
       have hadj : G.toSimpleGraph.Adj a ⟨b, hb.right_mem⟩ :=
         (_root_.Graph.toSimpleGraph_adj_iff a ⟨b, hb.right_mem⟩).mpr hb.adj
       exact ⟨⟨b, hb.right_mem⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a, haI, hadj⟩,
         (finite_incidenceSet_of_finite G b).mem_toFinset.mpr hb.symm.inc_left⟩
-    have hcard_inc : ∀ a : V(G), (inc a).card = G.degree a.1 := fun a ↦ by
-      rw [← Set.ncard_coe_finset, (finite_incidenceSet_of_finite G a.1).coe_toFinset,
-        ncard_incidenceSet_eq_degree G a.1]
+    have hcard_inc : ∀ a : V(G), (inc a).card = G.degree a.val := fun a ↦ by
+      rw [← Set.ncard_coe_finset, (finite_incidenceSet_of_finite G a.val).coe_toFinset,
+        ncard_incidenceSet_eq_degree G a.val]
     have hlow : 3 * I.card ≤ (I.biUnion inc).card := by
       rw [Finset.card_biUnion hdisj]
       calc 3 * I.card = ∑ _a ∈ I, 3 := by simp [mul_comm]
-        _ ≤ ∑ a ∈ I, G.degree a.1 := Finset.sum_le_sum fun a _ ↦ hδ a.1 a.2
+        _ ≤ ∑ a ∈ I, G.degree a.val := Finset.sum_le_sum fun a _ ↦ hδ a.val a.property
         _ = ∑ a ∈ I, (inc a).card := Finset.sum_congr rfl fun a _ ↦ (hcard_inc a).symm
     have hhigh : (N.biUnion inc).card ≤ 5 * N.card := by
       calc (N.biUnion inc).card
           ≤ ∑ w ∈ N, (inc w).card := Finset.card_biUnion_le
-        _ = ∑ w ∈ N, G.degree w.1 := Finset.sum_congr rfl fun w _ ↦ hcard_inc w
-        _ ≤ ∑ _w ∈ N, 5 := Finset.sum_le_sum fun w _ ↦ hΔ w.1 w.2
+        _ = ∑ w ∈ N, G.degree w.val := Finset.sum_congr rfl fun w _ ↦ hcard_inc w
+        _ ≤ ∑ _w ∈ N, 5 := Finset.sum_le_sum fun w _ ↦ hΔ w.val w.property
         _ = 5 * N.card := by simp [mul_comm]
     have hle := Finset.card_le_card hsub
     omega
   obtain ⟨H, hH⟩ :=
     PaperLib.SimpleGraph.hasGFFactor_one_two_of_forall_indep_le_two_mul hcond
   rw [_root_.SimpleGraph.isGFFactor_iff_degree] at hH
-  have hex_edge : ∀ s ∈ H.edgeFinset, ∃ e : β, ∀ x y : V(G), s = s(x, y) → G.IsLink e x.1 y.1 := by
+  have hex_edge :
+      ∀ s ∈ H.edgeFinset, ∃ e : β, ∀ x y : V(G), s = s(x, y) → G.IsLink e x.val y.val := by
     intro s hs
     induction s using Sym2.ind with | _ a b =>
     have hadj : G.toSimpleGraph.Adj a b := hH.1 (_root_.SimpleGraph.mem_edgeFinset.mp hs)
@@ -269,10 +273,10 @@ private lemma exists_goodColoring_of_min_deg_ge_three {α : Type u} {β : Type v
     rcases hxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact he
     · exact he.symm
-  let pick : {s // s ∈ H.edgeFinset} → β := fun s ↦ (hex_edge s.1 s.2).choose
+  let pick : {s // s ∈ H.edgeFinset} → β := fun s ↦ (hex_edge s.val s.property).choose
   have hpick_spec : ∀ (s : {s // s ∈ H.edgeFinset}) (x y : V(G)),
-      s.1 = s(x, y) → G.IsLink (pick s) x.1 y.1 :=
-    fun s x y hxy ↦ (hex_edge s.1 s.2).choose_spec x y hxy
+      s.val = s(x, y) → G.IsLink (pick s) x.val y.val :=
+    fun s x y hxy ↦ (hex_edge s.val s.property).choose_spec x y hxy
   have hpick_inj : Function.Injective pick := by
     intro s₁ s₂ heq
     rcases s₁ with ⟨t₁, ht₁⟩
@@ -289,7 +293,7 @@ private lemma exists_goodColoring_of_min_deg_ge_three {α : Type u} {β : Type v
     · simp [Subtype.ext hx, Subtype.ext hy]
     · simp [Subtype.ext hx, Subtype.ext hy, Sym2.eq_swap]
   let F : Set β := Set.range pick
-  have hF_deg : ∀ v : V(G), (G.incidenceSet v.1 ∩ F).ncard = H.degree v := by
+  have hF_deg : ∀ v : V(G), (G.incidenceSet v.val ∩ F).ncard = H.degree v := by
     intro v
     rw [← H.card_incidenceFinset_eq_degree v, ← Set.ncard_coe_finset]
     refine (Set.ncard_congr
@@ -311,7 +315,7 @@ private lemma exists_goodColoring_of_min_deg_ge_three {α : Type u} {β : Type v
       induction t using Sym2.ind with | _ a b =>
       have hl := hpick_spec ⟨s(a, b), ht⟩ a b rfl
       rw [← hs_eq] at he_inc
-      obtain ⟨_, hy⟩ := (G.mem_incidenceSet v.1 (pick ⟨s(a, b), ht⟩)).mp he_inc
+      obtain ⟨_, hy⟩ := (G.mem_incidenceSet v.val (pick ⟨s(a, b), ht⟩)).mp he_inc
       have hv_mem : v ∈ s(a, b) := by
         rw [Sym2.mem_iff]
         rcases hy.left_eq_or_eq hl with h | h

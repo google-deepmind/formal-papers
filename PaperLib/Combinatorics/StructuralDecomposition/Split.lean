@@ -82,6 +82,11 @@ induced-subgraph characterization on canonical `SimpleGraph` carriers:
   `SimpleGraph.isEmpty_cycleGraph_four_embedding_cycleGraph_five`,
   `SimpleGraph.isEmpty_twoK2Graph_embedding_cycleGraph_five`,
   `SimpleGraph.not_isSplit_cycleGraph_five`.
+
+## References
+
+* Yaping Mao, Zhiwei Guo, Hongjian Lai, Haixing Zhao, *On the Equitable Vertex Arboricity of
+  Graphs*, arXiv:1506.00132 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,14 +347,16 @@ private lemma not_adj_getVert_of_isCycle_isChordless {u : V} {c : G.Walk u u}
   · have hi_eq : k = i := hc.getVert_injOn' (by simp; omega) (by simp; omega) hik
     by_cases hlast : k + 1 = c.length
     · rw [hlast, c.getVert_length] at hjk
-      have hj0 : 0 = j := hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans hjk)
+      have hj0 : 0 = j := hc.getVert_injOn' (by simp; omega) (by simp; omega)
+        (c.getVert_zero.trans hjk)
       omega
     · have hj_eq : k + 1 = j := hc.getVert_injOn' (by simp; omega) (by simp; omega) hjk
       omega
   · have hj_eq : k = j := hc.getVert_injOn' (by simp; omega) (by simp; omega) hjk
     by_cases hlast : k + 1 = c.length
     · rw [hlast, c.getVert_length] at hik
-      have hi0 : 0 = i := hc.getVert_injOn' (by simp) (by simp; omega) (c.getVert_zero.trans hik)
+      have hi0 : 0 = i := hc.getVert_injOn' (by simp; omega) (by simp; omega)
+        (c.getVert_zero.trans hik)
       exact hclose ⟨hi0.symm, by omega⟩
     · have hi_eq : k + 1 = i := hc.getVert_injOn' (by simp; omega) (by simp; omega) hik
       omega
@@ -367,7 +374,7 @@ theorem IsSplit.isChordal (hG : G.IsSplit) : G.IsChordal := by
   have hn13 : ¬ G.Adj (c.getVert 1) (c.getVert 3) :=
     not_adj_getVert_of_isCycle_isChordless hc hcl (by omega) (by omega) (by omega)
   have hne02 : c.getVert 0 ≠ c.getVert 2 := fun h ↦ by
-    have := hc.getVert_injOn' (by simp) (by simp; omega) h; omega
+    have := hc.getVert_injOn' (by simp; omega) (by simp; omega) h; omega
   have hne13 : c.getVert 1 ≠ c.getVert 3 := fun h ↦ by
     have := hc.getVert_injOn' (by simp; omega) (by simp; omega) h; omega
   by_cases hv2 : c.getVert 2 ∈ K

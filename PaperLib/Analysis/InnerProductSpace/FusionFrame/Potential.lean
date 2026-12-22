@@ -57,6 +57,8 @@ characterization over `𝕜` (`[RCLike 𝕜]`), proved under standard Lean axiom
   (2009), 7--24, `doi:10.1007/s10440-008-9348-3`.
 * S. B. Heineken, P. M. Morillas, A. M. Benavente, and M. I. Zakowicz, *Dual fusion frames*,
   Arch. Math. (Basel) **103** (2014), 355--365, `doi:10.1007/s00013-014-0674-5`.
+* Joseph W. Iverson, Emily J. King, Dustin G. Mixon, *A note on tight projective 2-designs*,
+  arXiv:2101.11756 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

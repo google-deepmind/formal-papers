@@ -356,7 +356,9 @@ theorem exists_implicit_function_of_det_ne_zero
       (∀ x ∈ N₁, g x ∈ N₂ ∧ F (x, g x) = 0) ∧
       (∀ x ∈ N₁, ∀ y ∈ N₂, F (x, y) = 0 → y = g x) := by
   have hdetL : (D₂F (x₀, y₀)).det ≠ 0 := by
-    rw [hJ, LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin']
+    rw [hJ, LinearMap.det_toContinuousLinearMap]
+    change LinearMap.det J.mulVecLin ≠ 0
+    rw [Matrix.det_mulVecLin]
     exact hdet
   let L : (Fin n → 𝕜) ≃L[𝕜] (Fin n → 𝕜) :=
     (D₂F (x₀, y₀)).toContinuousLinearEquivOfDetNeZero hdetL
@@ -386,7 +388,9 @@ theorem exists_implicit_function_ball_zero_of_det_ne_zero
       (∀ x : X, ‖x‖ < ε → g x ∈ N₂ ∧ F (x, g x) = 0) ∧
       (∀ x : X, ‖x‖ < ε → ∀ y ∈ N₂, F (x, y) = 0 → y = g x) := by
   have hdetL : (D₂F (0, 0)).det ≠ 0 := by
-    rw [hJ, LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin']
+    rw [hJ, LinearMap.det_toContinuousLinearMap]
+    change LinearMap.det J.mulVecLin ≠ 0
+    rw [Matrix.det_mulVecLin]
     exact hdet
   let L : (Fin n → 𝕜) ≃L[𝕜] (Fin n → 𝕜) :=
     (D₂F (0, 0)).toContinuousLinearEquivOfDetNeZero hdetL

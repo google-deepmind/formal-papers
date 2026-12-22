@@ -89,7 +89,7 @@ theorem edgeSym2Exponent_pos_iff {e : Sym2 V} {v : V} :
   classical
   induction e using Sym2.ind with
   | _ x y =>
-    simp only [edgeSym2Exponent_mk, Finsupp.add_apply, Finsupp.single_apply, Sym2.mem_iff]
+    simp only [edgeSym2Exponent_mk, add_apply, Finsupp.single_apply, Sym2.mem_iff]
     by_cases hvx : x = v <;> by_cases hvy : y = v <;> simp [hvx, hvy, Ne.symm]
 
 /-- Quadratic edge monomial `X u * X v : MvPolynomial V k` of `e = s(u, v) : Sym2 V`. -/
@@ -114,27 +114,27 @@ theorem monomial_edgeSym2Exponent (k : Type*) [CommRing k] (e : Sym2 V) :
 
 /-- Vertex-incidence exponent vector of an edge `e : G.edgeSet`. -/
 noncomputable def edgeExponent (G : SimpleGraph V) (e : G.edgeSet) : V →₀ ℕ :=
-  edgeSym2Exponent e.1
+  edgeSym2Exponent e.val
 
 theorem edgeExponent_def (G : SimpleGraph V) (e : G.edgeSet) :
-    G.edgeExponent e = edgeSym2Exponent e.1 := rfl
+    G.edgeExponent e = edgeSym2Exponent e.val := rfl
 
 @[simp, grind =]
 theorem edgeExponent_apply (G : SimpleGraph V) (e : G.edgeSet) :
-    G.edgeExponent e = edgeSym2Exponent e.1 := rfl
+    G.edgeExponent e = edgeSym2Exponent e.val := rfl
 
 @[simp, grind =]
 theorem edgeExponent_mk (G : SimpleGraph V) (u v : V) (h : s(u, v) ∈ G.edgeSet) :
     G.edgeExponent ⟨s(u, v), h⟩ = Finsupp.single u 1 + Finsupp.single v 1 := rfl
 
 theorem monomial_edgeExponent (k : Type*) [CommRing k] (G : SimpleGraph V) (e : G.edgeSet) :
-    MvPolynomial.monomial (G.edgeExponent e) (1 : k) = edgeSym2Monomial k e.1 :=
-  monomial_edgeSym2Exponent k e.1
+    MvPolynomial.monomial (G.edgeExponent e) (1 : k) = edgeSym2Monomial k e.val :=
+  monomial_edgeSym2Exponent k e.val
 
 /-- Every edge monomial `edgeSym2Monomial k e.1` belongs to `G.edgeIdeal k`. -/
 theorem edgeSym2Monomial_mem_edgeIdeal (k : Type*) [CommRing k] (G : SimpleGraph V)
     (e : G.edgeSet) :
-    edgeSym2Monomial k e.1 ∈ G.edgeIdeal k := by
+    edgeSym2Monomial k e.val ∈ G.edgeIdeal k := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ u v =>
@@ -143,7 +143,7 @@ theorem edgeSym2Monomial_mem_edgeIdeal (k : Type*) [CommRing k] (G : SimpleGraph
 
 /-- `G.edgeIdeal k` is spanned by the range of `e ↦ edgeSym2Monomial k e.1`. -/
 theorem span_range_edgeSym2Monomial_eq_edgeIdeal (k : Type*) [CommRing k] (G : SimpleGraph V) :
-    Ideal.span (Set.range fun e : G.edgeSet ↦ edgeSym2Monomial k e.1) = G.edgeIdeal k := by
+    Ideal.span (Set.range fun e : G.edgeSet ↦ edgeSym2Monomial k e.val) = G.edgeIdeal k := by
   apply le_antisymm
   · rw [Ideal.span_le]
     rintro _ ⟨e, rfl⟩
@@ -156,14 +156,14 @@ theorem span_range_edgeSym2Monomial_eq_edgeIdeal (k : Type*) [CommRing k] (G : S
 sending `X e` to `edgeSym2Monomial k e.1`. -/
 noncomputable def edgeToricHom (k : Type*) [CommRing k] (G : SimpleGraph V) :
     MvPolynomial G.edgeSet k →ₐ[k] MvPolynomial V k :=
-  MvPolynomial.aeval fun e : G.edgeSet ↦ edgeSym2Monomial k e.1
+  MvPolynomial.aeval fun e : G.edgeSet ↦ edgeSym2Monomial k e.val
 
 theorem edgeToricHom_def (k : Type*) [CommRing k] (G : SimpleGraph V) :
-    G.edgeToricHom k = MvPolynomial.aeval fun e : G.edgeSet ↦ edgeSym2Monomial k e.1 := rfl
+    G.edgeToricHom k = MvPolynomial.aeval fun e : G.edgeSet ↦ edgeSym2Monomial k e.val := rfl
 
 @[simp, grind =]
 theorem edgeToricHom_X (k : Type*) [CommRing k] (G : SimpleGraph V) (e : G.edgeSet) :
-    G.edgeToricHom k (MvPolynomial.X e) = edgeSym2Monomial k e.1 :=
+    G.edgeToricHom k (MvPolynomial.X e) = edgeSym2Monomial k e.val :=
   MvPolynomial.aeval_X _ e
 
 @[simp]
@@ -171,11 +171,11 @@ theorem edgeToricHom_monomial (k : Type*) [CommRing k] (G : SimpleGraph V)
     (β : G.edgeSet →₀ ℕ) (c : k) :
     G.edgeToricHom k (MvPolynomial.monomial β c) =
       MvPolynomial.monomial (Finsupp.linearCombination ℕ G.edgeExponent β) c := by
-  have heq : (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1) =
+  have heq : (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val) =
       fun e : G.edgeSet ↦ AddMonoidAlgebra.single (G.edgeExponent e) (1 : k) := by
     funext e
     exact (monomial_edgeExponent k G e).symm
-  change MvPolynomial.aeval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1)
+  change MvPolynomial.aeval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val)
       (MvPolynomial.monomial β c) = _
   rw [heq]
   exact TauCeti.aeval_single_monomial (R := k) G.edgeExponent β c
@@ -189,10 +189,10 @@ theorem edgeToricIdeal_def (k : Type*) [CommRing k] (G : SimpleGraph V) :
     G.edgeToricIdeal k = TauCeti.toricIdeal k G.edgeExponent := rfl
 
 theorem edgeToricIdeal_eq_ker_edgeToricHom (k : Type*) [CommRing k] (G : SimpleGraph V) :
-    G.edgeToricIdeal k = RingHom.ker (G.edgeToricHom k) := by
+    G.edgeToricIdeal k = RingHom.ker (RingHomClass.toRingHom (G.edgeToricHom k)) := by
   rw [edgeToricIdeal_def, TauCeti.toricIdeal_eq_ker_aeval_monomial]
   have hfun : (fun e : G.edgeSet ↦ MvPolynomial.monomial (G.edgeExponent e) (1 : k)) =
-      fun e : G.edgeSet ↦ edgeSym2Monomial k e.1 :=
+      fun e : G.edgeSet ↦ edgeSym2Monomial k e.val :=
     funext fun e ↦ monomial_edgeExponent k G e
   rw [edgeToricHom_def, hfun]
 
@@ -200,18 +200,18 @@ theorem edgeToricIdeal_eq_ker_edgeToricHom (k : Type*) [CommRing k] (G : SimpleG
 theorem mem_edgeToricIdeal_iff {k : Type*} [CommRing k] {G : SimpleGraph V}
     {p : MvPolynomial G.edgeSet k} :
     p ∈ G.edgeToricIdeal k ↔ G.edgeToricHom k p = 0 := by
-  rw [edgeToricIdeal_eq_ker_edgeToricHom, RingHom.mem_ker]
+  rw [edgeToricIdeal_eq_ker_edgeToricHom, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- The flattened Rees presentation homomorphism
 `Ψ_G : MvPolynomial (V ⊕ G.edgeSet) k →ₐ[k] reesAlgebra (G.edgeIdeal k)`. -/
 noncomputable def edgeReesHom (k : Type*) [CommRing k] (G : SimpleGraph V) :
     MvPolynomial (V ⊕ G.edgeSet) k →ₐ[k] reesAlgebra (G.edgeIdeal k) :=
-  reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1)
+  reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val)
     (edgeSym2Monomial_mem_edgeIdeal k G)
 
 theorem edgeReesHom_def (k : Type*) [CommRing k] (G : SimpleGraph V) :
     G.edgeReesHom k =
-      reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1)
+      reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val)
         (edgeSym2Monomial_mem_edgeIdeal k G) := rfl
 
 @[simp, grind =]
@@ -236,10 +236,10 @@ theorem edgeReesHom_rename_inl (k : Type*) [CommRing k] (G : SimpleGraph V)
 /-- The flattened Rees defining ideal `J(G) = ker(Ψ_G)` of `G.edgeIdeal k`. -/
 noncomputable def edgeReesDefiningIdeal (k : Type*) [CommRing k] (G : SimpleGraph V) :
     Ideal (MvPolynomial (V ⊕ G.edgeSet) k) :=
-  RingHom.ker (G.edgeReesHom k)
+  RingHom.ker (RingHomClass.toRingHom (G.edgeReesHom k))
 
 theorem edgeReesDefiningIdeal_def (k : Type*) [CommRing k] (G : SimpleGraph V) :
-    G.edgeReesDefiningIdeal k = RingHom.ker (G.edgeReesHom k) := rfl
+    G.edgeReesDefiningIdeal k = RingHom.ker (RingHomClass.toRingHom (G.edgeReesHom k)) := rfl
 
 @[simp, grind =]
 theorem mem_edgeReesDefiningIdeal_iff {k : Type*} [CommRing k] {G : SimpleGraph V}
@@ -327,7 +327,7 @@ theorem comap_rename_inr_edgeReesDefiningIdeal (k : Type*) [CommRing k] (G : Sim
       G.edgeToricIdeal k := by
   classical
   ext p
-  rw [Ideal.mem_comap, mem_edgeReesDefiningIdeal_iff, mem_edgeToricIdeal_iff]
+  rw [Ideal.mem_comap, RingHom.coe_coe, mem_edgeReesDefiningIdeal_iff, mem_edgeToricIdeal_iff]
   have hp : p = ∑ β ∈ p.support, MvPolynomial.monomial β (p.coeff β) := p.as_sum
   have hsplit : ∀ β : G.edgeSet →₀ ℕ, ∀ c : k,
       MvPolynomial.rename (Sum.inr : G.edgeSet → V ⊕ G.edgeSet) (MvPolynomial.monomial β c) =
@@ -380,30 +380,30 @@ theorem comap_rename_inr_edgeReesDefiningIdeal (k : Type*) [CommRing k] (G : Sim
     simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
     ext m
     rw [MvPolynomial.coeff_sum]
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hdm : m.sum (fun _ n ↦ n) = 2 * d
     · have htoric_m : (G.edgeToricHom k p).coeff m = 0 := by rw [htoric]; simp
       rw [hp, map_sum, MvPolynomial.coeff_sum] at htoric_m
       simp only [edgeToricHom_monomial, MvPolynomial.coeff_monomial] at htoric_m
       rw [← htoric_m]
       refine Finset.sum_congr rfl fun β _ ↦ ?_
-      by_cases hm : Finsupp.linearCombination ℕ G.edgeExponent β = m
+      by_cases hm : m = Finsupp.linearCombination ℕ G.edgeExponent β
       · have hd : (β.sum fun _ n ↦ n) = d := by
           have hs := sum_linearCombination_edgeExponent β
-          rw [hm, hdm] at hs; omega
-        simp [hm, hd]
+          rw [← hm, hdm] at hs; omega
+        simp [hd]
       · by_cases hd : (β.sum fun _ n ↦ n) = d <;> simp [hm, hd]
     · refine Finset.sum_eq_zero fun β _ ↦ ?_
       by_cases hd : (β.sum fun _ n ↦ n) = d
-      · have hne : Finsupp.linearCombination ℕ G.edgeExponent β ≠ m := fun hm ↦
-          hdm (by rw [← hm, sum_linearCombination_edgeExponent, hd])
+      · have hne : m ≠ Finsupp.linearCombination ℕ G.edgeExponent β := fun hm ↦
+          hdm (by rw [hm, sum_linearCombination_edgeExponent, hd])
         simp [hd, hne]
       · simp [hd]
 
 theorem rename_inr_mem_edgeReesDefiningIdeal_iff {k : Type*} [CommRing k] {G : SimpleGraph V}
     {p : MvPolynomial G.edgeSet k} :
     MvPolynomial.rename Sum.inr p ∈ G.edgeReesDefiningIdeal k ↔ p ∈ G.edgeToricIdeal k := by
-  rw [← comap_rename_inr_edgeReesDefiningIdeal k G, Ideal.mem_comap]
+  rw [← comap_rename_inr_edgeReesDefiningIdeal k G, Ideal.mem_comap, RingHom.coe_coe]
 
 end EdgeToricAndReesIdeals
 
@@ -833,30 +833,14 @@ theorem adjacentEdgeSyzygy_mem_taylorSyzygyIdeal (k : Type*) [CommRing k]
         Finsupp.single w 1 := by
       ext z
       simp only [taylorCofactor_def, edgeExponent_mk, Finsupp.tsub_apply, Finsupp.sup_apply,
-        Finsupp.add_apply, Finsupp.single_apply]
-      by_cases hzu : u = z <;> by_cases hzv : v = z <;> by_cases hzw : w = z
-      · subst hzu hzw; exact absurd rfl huw
-      · simp [hzu, hzv, hzw]
-      · subst hzu hzw; exact absurd rfl huw
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
+        add_apply, Finsupp.single_apply]
+      by_cases hzu : z = u <;> by_cases hzv : z = v <;> by_cases hzw : z = w <;> simp_all
     have hc2 : taylorCofactor G.edgeExponent ⟨s(v, w), h₂⟩ ⟨s(u, v), h₁⟩ =
         Finsupp.single u 1 := by
       ext z
       simp only [taylorCofactor_def, edgeExponent_mk, Finsupp.tsub_apply, Finsupp.sup_apply,
-        Finsupp.add_apply, Finsupp.single_apply]
-      by_cases hzu : u = z <;> by_cases hzv : v = z <;> by_cases hzw : w = z
-      · subst hzu hzw; exact absurd rfl huw
-      · simp [hzu, hzv, hzw]
-      · subst hzu hzw; exact absurd rfl huw
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
-      · simp [hzu, hzv, hzw]
+        add_apply, Finsupp.single_apply]
+      by_cases hzu : z = u <;> by_cases hzv : z = v <;> by_cases hzw : z = w <;> simp_all
     have ht := G.taylorSyzygy_mem_taylorSyzygyIdeal k ⟨s(u, v), h₁⟩ ⟨s(v, w), h₂⟩
     rw [taylorSyzygy_def, hc1, hc2] at ht
     have hXw : MvPolynomial.rename (Sum.inl : V → V ⊕ G.edgeSet)
@@ -879,12 +863,12 @@ theorem taylorSyzygy_mem_edgeReesDefiningIdeal (k : Type*) [CommRing k]
     (G : SimpleGraph V) (e₁ e₂ : G.edgeSet) :
     G.taylorSyzygy k e₁ e₂ ∈ G.edgeReesDefiningIdeal k := by
   rw [edgeReesDefiningIdeal_def, edgeReesHom_def, taylorSyzygy_def]
-  have hm : (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1) =
+  have hm : (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val) =
       fun e : G.edgeSet ↦ MvPolynomial.monomial (G.edgeExponent e) (1 : k) := by
     funext e; exact (monomial_edgeExponent k G e).symm
   have hmem : ∀ e, MvPolynomial.monomial (G.edgeExponent e) (1 : k) ∈ G.edgeIdeal k := by
     intro e; rw [monomial_edgeExponent]; exact edgeSym2Monomial_mem_edgeIdeal k G e
-  have heval : reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.1)
+  have heval : reesAlgebra.mvPolynomialSumEval (fun e : G.edgeSet ↦ edgeSym2Monomial k e.val)
       (edgeSym2Monomial_mem_edgeIdeal k G) =
       reesAlgebra.mvPolynomialSumEval
         (fun e : G.edgeSet ↦ MvPolynomial.monomial (G.edgeExponent e) (1 : k)) hmem := by

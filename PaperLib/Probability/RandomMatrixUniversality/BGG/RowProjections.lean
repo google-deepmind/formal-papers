@@ -291,16 +291,16 @@ theorem BggPolyGrowth.integrable_norm_pow_pi {N : ℕ}
 /-- Upper-triangular coordinate pairs touching a set of rows/columns `T : Finset (Fin N)`. -/
 def rowTouchSet {N : ℕ} (T : Finset (Fin N)) :
     Finset {ij : Fin N × Fin N // ij.1 ≤ ij.2} :=
-  Finset.univ.filter fun e ↦ e.1.1 ∈ T ∨ e.1.2 ∈ T
+  Finset.univ.filter fun e ↦ e.val.1 ∈ T ∨ e.val.2 ∈ T
 
 /-- Definitional expansion of `ProbabilityTheory.rowTouchSet`. -/
 theorem rowTouchSet_def {N : ℕ} (T : Finset (Fin N)) :
-    rowTouchSet T = Finset.univ.filter fun e ↦ e.1.1 ∈ T ∨ e.1.2 ∈ T := rfl
+    rowTouchSet T = Finset.univ.filter fun e ↦ e.val.1 ∈ T ∨ e.val.2 ∈ T := rfl
 
 /-- Membership criterion for `rowTouchSet`. -/
 @[simp] theorem mem_rowTouchSet {N : ℕ} (T : Finset (Fin N))
     (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
-    e ∈ rowTouchSet T ↔ e.1.1 ∈ T ∨ e.1.2 ∈ T := by
+    e ∈ rowTouchSet T ↔ e.val.1 ∈ T ∨ e.val.2 ∈ T := by
   simp [rowTouchSet_def]
 
 /-- `rowTouchSet ∅ = ∅`. -/
@@ -322,7 +322,7 @@ noncomputable def condExpRows {N : ℕ}
     (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) : ℂ :=
   ∫ y : {e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // e ∈ rowTouchSet T} → ℝ,
     f (fun e ↦ if h : e ∈ rowTouchSet T then y ⟨e, h⟩ else x e)
-    ∂(Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1)
+    ∂(Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val)
 
 /-- Definitional expansion of `ProbabilityTheory.condExpRows`. -/
 theorem condExpRows_def {N : ℕ}
@@ -333,7 +333,7 @@ theorem condExpRows_def {N : ℕ}
     condExpRows ν T f x =
       ∫ y : {e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // e ∈ rowTouchSet T} → ℝ,
         f (fun e ↦ if h : e ∈ rowTouchSet T then y ⟨e, h⟩ else x e)
-        ∂(Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1) := rfl
+        ∂(Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val) := rfl
 
 /-- Slice integrability of a `BggPolyGrowth` function over `rowTouchSet T`. -/
 theorem BggPolyGrowth.integrable_slice {N : ℕ}
@@ -345,7 +345,7 @@ theorem BggPolyGrowth.integrable_slice {N : ℕ}
     Integrable
       (fun y : {e // e ∈ rowTouchSet T} → ℝ ↦
         f (fun e ↦ if h : e ∈ rowTouchSet T then y ⟨e, h⟩ else x e))
-      (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1) := by
+      (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val) := by
   obtain ⟨hcont, C, d, hC, hbdd⟩ := hf
   have hcont_y : Continuous
       (fun y : {e // e ∈ rowTouchSet T} → ℝ ↦
@@ -354,14 +354,14 @@ theorem BggPolyGrowth.integrable_slice {N : ℕ}
     by_cases h : e ∈ rowTouchSet T
     · simp only [h, ↓reduceDIte]; exact continuous_apply (⟨e, h⟩ : {u // u ∈ rowTouchSet T})
     · simp only [h, ↓reduceDIte]; exact continuous_const
-  let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1
+  let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val
   have hint_e (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
       Integrable (fun y : {e // e ∈ rowTouchSet T} → ℝ ↦
         |(if h : e ∈ rowTouchSet T then y ⟨e, h⟩ else x e)| ^ d) μT := by
     by_cases h : e ∈ rowTouchSet T
     · simp only [h, ↓reduceDIte]
       exact integrable_abs_pow_of_hasSubgaussianMGF
-        (hasSubgaussianMGF_eval_pi (fun u : {e // e ∈ rowTouchSet T} ↦ ν u.1) ⟨e, h⟩ (hν e)) d
+        (hasSubgaussianMGF_eval_pi (fun u : {e // e ∈ rowTouchSet T} ↦ ν u.val) ⟨e, h⟩ (hν e)) d
     · simp only [h, ↓reduceDIte]; exact integrable_const _
   have hint_dom : Integrable
       (fun y : {e // e ∈ rowTouchSet T} → ℝ ↦
@@ -477,11 +477,11 @@ theorem BggPolyGrowth.condExpRows {N : ℕ}
     (hf : BggPolyGrowth f) :
     BggPolyGrowth (ProbabilityTheory.condExpRows ν T f) := by
   obtain ⟨hcont, C, d, hC, hbdd⟩ := hf
-  let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1
+  let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val
   have hint_y (e : {e // e ∈ rowTouchSet T}) :
       Integrable (fun y : {e // e ∈ rowTouchSet T} → ℝ ↦ |y e| ^ d) μT :=
     integrable_abs_pow_of_hasSubgaussianMGF
-      (hasSubgaussianMGF_eval_pi (fun u : {e // e ∈ rowTouchSet T} ↦ ν u.1) e (hν e.1)) d
+      (hasSubgaussianMGF_eval_pi (fun u : {e // e ∈ rowTouchSet T} ↦ ν u.val) e (hν e.val)) d
   have hcont_ce : Continuous (ProbabilityTheory.condExpRows ν T f) := by
     rw [continuous_iff_continuousAt]
     intro x₀
@@ -516,7 +516,7 @@ theorem BggPolyGrowth.condExpRows {N : ℕ}
           rw [← Finset.sum_add_sum_compl (rowTouchSet T)]
           congr 1
           · rw [← Finset.sum_coe_sort (rowTouchSet T)]
-            refine Finset.sum_congr rfl fun e _ ↦ by simp [e.2]
+            refine Finset.sum_congr rfl fun e _ ↦ by simp [e.property]
           · refine Finset.sum_congr rfl fun e he ↦ ?_
             have hnot : e ∉ rowTouchSet T := Finset.mem_compl.mp he
             simp [hnot]
@@ -570,7 +570,7 @@ theorem BggPolyGrowth.condExpRows {N : ℕ}
           rw [← Finset.sum_add_sum_compl (rowTouchSet T)]
           congr 1
           · rw [← Finset.sum_coe_sort (rowTouchSet T)]
-            refine Finset.sum_congr rfl fun e _ ↦ by simp [e.2]
+            refine Finset.sum_congr rfl fun e _ ↦ by simp [e.property]
           · refine Finset.sum_congr rfl fun e he ↦ ?_
             have hnot : e ∉ rowTouchSet T := Finset.mem_compl.mp he
             simp [hnot]
@@ -600,8 +600,8 @@ theorem integral_condExpRows {N : ℕ}
   let p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → Prop := fun e ↦ e ∈ rowTouchSet T
   let eSplit := MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) p
   have hmp := measurePreserving_piEquivPiSubtypeProd ν p
-  let μ₁ := @Measure.pi (Subtype p) (fun _ ↦ ℝ) (Subtype.fintype p) _ (fun e ↦ ν e.1)
-  let μ₂ := Measure.pi fun e : {e // ¬p e} ↦ ν e.1
+  let μ₁ := @Measure.pi (Subtype p) (fun _ ↦ ℝ) (Subtype.fintype p) _ (fun e ↦ ν e.val)
+  let μ₂ := Measure.pi fun e : {e // ¬p e} ↦ ν e.val
   have hrecomb (y : Subtype p → ℝ) (z : {e // ¬p e} → ℝ) :
       eSplit.symm (y, z) = fun e ↦ if h : p e then y ⟨e, h⟩ else z ⟨e, h⟩ := rfl
   have hf_int : Integrable (fun q : (Subtype p → ℝ) × ({e // ¬p e} → ℝ) ↦ f (eSplit.symm q))
@@ -616,7 +616,7 @@ theorem integral_condExpRows {N : ℕ}
   change ∫ q, condExpRows ν T f (eSplit.symm q) ∂(μ₁.prod μ₂) =
       ∫ q, f (eSplit.symm q) ∂(μ₁.prod μ₂)
   rw [integral_prod _ hce_int, integral_prod _ hf_int]
-  have hμ₁_eq : (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1) = μ₁ := by
+  have hμ₁_eq : (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val) = μ₁ := by
     dsimp only [μ₁]
     congr 1
     exact Subsingleton.elim _ _
@@ -639,9 +639,9 @@ theorem condExpRows_union {N : ℕ}
     (hf : BggPolyGrowth f) (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
     condExpRows ν S (condExpRows ν T f) x = condExpRows ν (S ∪ T) f x := by
   let U := rowTouchSet (S ∪ T)
-  let qS : {e // e ∈ U} → Prop := fun e ↦ e.1 ∈ rowTouchSet S
-  let qT : {e // e ∈ U} → Prop := fun e ↦ e.1 ∈ rowTouchSet T
-  let νU : {e // e ∈ U} → Measure ℝ := fun e ↦ ν e.1
+  let qS : {e // e ∈ U} → Prop := fun e ↦ e.val ∈ rowTouchSet S
+  let qT : {e // e ∈ U} → Prop := fun e ↦ e.val ∈ rowTouchSet T
+  let νU : {e // e ∈ U} → Measure ℝ := fun e ↦ ν e.val
   let μU := Measure.pi νU
   let eSplitT := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {e // e ∈ U} ↦ ℝ) qT
   let eSplitS := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : {e // e ∈ U} ↦ ℝ) qS
@@ -655,24 +655,24 @@ theorem condExpRows_union {N : ℕ}
   have hS_sub : rowTouchSet S ⊆ U := by
     intro e he; simp only [U, rowTouchSet_union, Finset.mem_union]; exact Or.inl he
   let eqT : {u : {e // e ∈ U} // qT u} ≃ {e // e ∈ rowTouchSet T} :=
-    ⟨fun u ↦ ⟨u.1.1, u.2⟩, fun e ↦ ⟨⟨e.1, hT_sub e.2⟩, e.2⟩,
+    ⟨fun u ↦ ⟨u.val.val, u.property⟩, fun e ↦ ⟨⟨e.val, hT_sub e.property⟩, e.property⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   let eqS : {u : {e // e ∈ U} // qS u} ≃ {e // e ∈ rowTouchSet S} :=
-    ⟨fun u ↦ ⟨u.1.1, u.2⟩, fun e ↦ ⟨⟨e.1, hS_sub e.2⟩, e.2⟩,
+    ⟨fun u ↦ ⟨u.val.val, u.property⟩, fun e ↦ ⟨⟨e.val, hS_sub e.property⟩, e.property⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   have hmpEqT : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) eqT)
-      (Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)
-      (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1) :=
-    measurePreserving_piCongrLeft (fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1) eqT
+      (Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)
+      (Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val) :=
+    measurePreserving_piCongrLeft (fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val) eqT
   have hmpEqS : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) eqS)
-      (Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.1)
-      (Measure.pi fun e : {e // e ∈ rowTouchSet S} ↦ ν e.1) :=
-    measurePreserving_piCongrLeft (fun e : {e // e ∈ rowTouchSet S} ↦ ν e.1) eqS
+      (Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.val)
+      (Measure.pi fun e : {e // e ∈ rowTouchSet S} ↦ ν e.val) :=
+    measurePreserving_piCongrLeft (fun e : {e // e ∈ rowTouchSet S} ↦ ν e.val) eqS
   have hceT_eq (u : {e // e ∈ U} → ℝ) :
       condExpRows ν T f (fun e ↦ if h : e ∈ U then u ⟨e, h⟩ else x e) =
       ∫ y : {u : {e // e ∈ U} // qT u} → ℝ,
-        fU (eSplitT.symm (y, fun w : {u : {e // e ∈ U} // ¬qT u} ↦ u w.1))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1) := by
+        fU (eSplitT.symm (y, fun w : {u : {e // e ∈ U} // ¬qT u} ↦ u w.val))
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val) := by
     rw [condExpRows_def, ← hmpEqT.integral_comp']
     congr 1; ext y; dsimp only [fU]
     congr 1; ext e
@@ -694,7 +694,8 @@ theorem condExpRows_union {N : ℕ}
       condExpRows ν T f (fun e ↦ if h : e ∈ rowTouchSet S then
           (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) eqS y) ⟨e, h⟩ else x e) =
       condExpRows ν T f (fun e ↦ if h : e ∈ U then
-          (eSplitS.symm (y, fun w : {u : {e // e ∈ U} // ¬qS u} ↦ x w.1.1)) ⟨e, h⟩ else x e) := by
+          (eSplitS.symm (y, fun w : {u : {e // e ∈ U} // ¬qS u} ↦ x w.val.val)) ⟨e, h⟩
+        else x e) := by
     intro y; congr 1; ext e
     by_cases heS : e ∈ rowTouchSet S
     · have heU : e ∈ U := hS_sub heS
@@ -708,88 +709,88 @@ theorem condExpRows_union {N : ℕ}
         simp [heS, heU, eSplitS, hnq]
       · simp [heS, heU]
   simp_rw [hlhs_rew, hceT_eq]
-  have hcov : ∀ w : {u : {e // e ∈ U} // ¬qT u}, qS w.1 := fun w ↦ by
-    have hmem := w.1.2
+  have hcov : ∀ w : {u : {e // e ∈ U} // ¬qT u}, qS w.val := fun w ↦ by
+    have hmem := w.val.property
     simp only [U, rowTouchSet_union, Finset.mem_union] at hmem
-    exact hmem.resolve_right w.2
+    exact hmem.resolve_right w.property
   have hindep_x (y : {u : {e // e ∈ U} // qS u} → ℝ) (z : {u : {e // e ∈ U} // ¬qS u} → ℝ) :
-      (fun w : {u : {e // e ∈ U} // ¬qT u} ↦ (eSplitS.symm (y, z)) w.1) =
-      (fun w : {u : {e // e ∈ U} // ¬qT u} ↦ y ⟨w.1, hcov w⟩) := by
+      (fun w : {u : {e // e ∈ U} // ¬qT u} ↦ (eSplitS.symm (y, z)) w.val) =
+      (fun w : {u : {e // e ∈ U} // ¬qT u} ↦ y ⟨w.val, hcov w⟩) := by
     ext w
     simp [eSplitS, hcov w]
   have hconst_z (y : {u : {e // e ∈ U} // qS u} → ℝ) (z : {u : {e // e ∈ U} // ¬qS u} → ℝ) :
       (∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-        fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, fun w' ↦ x w'.1.1)) w.1))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) =
+        fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, fun w' ↦ x w'.val.val)) w.val))
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) =
       (∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-        fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, z)) w.1))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) := by
-    rw [hindep_x y (fun w' ↦ x w'.1.1), hindep_x y z]
+        fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, z)) w.val))
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) := by
+    rw [hindep_x y (fun w' ↦ x w'.val.val), hindep_x y z]
   have hlift : (∫ y : {u : {e // e ∈ U} // qS u} → ℝ,
         ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-          fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, fun w' ↦ x w'.1.1)) w.1))
-          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.1)) =
+          fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm (y, fun w' ↦ x w'.val.val)) w.val))
+          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.val)) =
       ∫ u : {e // e ∈ U} → ℝ,
         (∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-          fU (eSplitT.symm (y', fun w ↦ u w.1))
-          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) ∂μU := by
+          fU (eSplitT.symm (y', fun w ↦ u w.val))
+          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) ∂μU := by
     have hceT_intU : Integrable (fun u : {e // e ∈ U} → ℝ ↦
         ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-          fU (eSplitT.symm (y', fun w ↦ u w.1))
-          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) μU := by
+          fU (eSplitT.symm (y', fun w ↦ u w.val))
+          ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) μU := by
       have h1 := (hf.condExpRows ν hν T).integrable_slice ν hν (S ∪ T) x
       exact h1.congr (.of_forall hceT_eq)
     have hprod_int : Integrable
         (fun q : ({u : {e // e ∈ U} // qS u} → ℝ) × ({u : {e // e ∈ U} // ¬qS u} → ℝ) ↦
           ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-            fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm q) w.1))
-            ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1))
-        ((Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.1).prod
-         (Measure.pi fun u : {u : {e // e ∈ U} // ¬qS u} ↦ νU u.1)) := by
+            fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm q) w.val))
+            ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val))
+        ((Measure.pi fun u : {u : {e // e ∈ U} // qS u} ↦ νU u.val).prod
+         (Measure.pi fun u : {u : {e // e ∈ U} // ¬qS u} ↦ νU u.val)) := by
       simpa [Function.comp_def, eSplitS] using
         (hmpS.symm.integrable_comp_emb eSplitS.symm.measurableEmbedding).mpr hceT_intU
-    rw [← hmpS.symm.integral_comp' (g := fun u ↦ ∫ y', fU (eSplitT.symm (y', fun w ↦ u w.1)) ∂_)]
-    change _ = ∫ q, (∫ y', fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm q) w.1)) ∂_) ∂_
+    rw [← hmpS.symm.integral_comp' (g := fun u ↦ ∫ y', fU (eSplitT.symm (y', fun w ↦ u w.val)) ∂_)]
+    change _ = ∫ q, (∫ y', fU (eSplitT.symm (y', fun w ↦ (eSplitS.symm q) w.val)) ∂_) ∂_
     rw [integral_prod _ hprod_int]
     refine integral_congr_ae (.of_forall fun y ↦ ?_)
     simp_rw [← hconst_z y]
     rw [integral_const, probReal_univ, one_smul]
   rw [hlift]
   have hfT_int : Integrable (fun q ↦ fU (eSplitT.symm q))
-      ((Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1).prod
-       (Measure.pi fun u : {u : {e // e ∈ U} // ¬qT u} ↦ νU u.1)) := by
+      ((Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val).prod
+       (Measure.pi fun u : {u : {e // e ∈ U} // ¬qT u} ↦ νU u.val)) := by
     simpa [Function.comp_def, eSplitT] using
       (hmpT.symm.integrable_comp_emb eSplitT.symm.measurableEmbedding).mpr hfU_int
   have houter_int : Integrable
       (fun q : ({u : {e // e ∈ U} // qT u} → ℝ) × ({u : {e // e ∈ U} // ¬qT u} → ℝ) ↦
         ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ, fU (eSplitT.symm (y', q.2))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1))
-      ((Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1).prod
-       (Measure.pi fun u : {u : {e // e ∈ U} // ¬qT u} ↦ νU u.1)) := by
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val))
+      ((Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val).prod
+       (Measure.pi fun u : {u : {e // e ∈ U} // ¬qT u} ↦ νU u.val)) := by
     have h1 := (hf.condExpRows ν hν T).integrable_slice ν hν (S ∪ T) x
     have h2 : Integrable (fun u : {e // e ∈ U} → ℝ ↦
-        ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ, fU (eSplitT.symm (y', fun w ↦ u w.1))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) μU :=
+        ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ, fU (eSplitT.symm (y', fun w ↦ u w.val))
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) μU :=
       h1.congr (.of_forall hceT_eq)
     have h3 := (hmpT.symm.integrable_comp_emb eSplitT.symm.measurableEmbedding).mpr h2
     refine h3.congr (.of_forall fun q ↦ ?_)
     dsimp only [Function.comp_def]
     congr 1; ext y'; congr 1
     exact congrArg eSplitT.symm
-      (Prod.ext rfl (funext fun w ↦ by simp [w.2]))
-  rw [← hmpT.symm.integral_comp' (g := fun u ↦ ∫ y', fU (eSplitT.symm (y', fun w ↦ u w.1)) ∂_),
+      (Prod.ext rfl (funext fun w ↦ by simp [w.property]))
+  rw [← hmpT.symm.integral_comp' (g := fun u ↦ ∫ y', fU (eSplitT.symm (y', fun w ↦ u w.val)) ∂_),
     ← hmpT.symm.integral_comp' (g := fU)]
   have hclean : (fun q : ({u : {e // e ∈ U} // qT u} → ℝ) × ({u : {e // e ∈ U} // ¬qT u} → ℝ) ↦
       ∫ y' : {u : {e // e ∈ U} // qT u} → ℝ,
-        fU (eSplitT.symm (y', fun w ↦ (eSplitT.symm q) w.1))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1)) =
+        fU (eSplitT.symm (y', fun w ↦ (eSplitT.symm q) w.val))
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val)) =
       fun q ↦ ∫ y', fU (eSplitT.symm (y', q.2))
-        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.1) := by
+        ∂(Measure.pi fun u : {u : {e // e ∈ U} // qT u} ↦ νU u.val) := by
     ext q; congr 1; ext y'; congr 1
     exact congrArg eSplitT.symm
-      (Prod.ext rfl (funext fun w ↦ by simp [eSplitT, w.2]))
-  change ∫ q, (∫ y', fU (eSplitT.symm (y', fun w ↦ (eSplitT.symm q) w.1)) ∂_) ∂_ =
+      (Prod.ext rfl (funext fun w ↦ by simp [eSplitT, w.property]))
+  change ∫ q, (∫ y', fU (eSplitT.symm (y', fun w ↦ (eSplitT.symm q) w.val)) ∂_) ∂_ =
       ∫ q, fU (eSplitT.symm q) ∂_
   rw [hclean, integral_prod _ houter_int, integral_prod _ hfT_int]
   dsimp only
@@ -813,7 +814,7 @@ theorem integral_norm_condExpRows_pow_le {N : ℕ}
   have hpoint (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
       ‖condExpRows ν T f x‖ ^ q ≤
         (condExpRows ν T (fun w ↦ ((‖f w‖ ^ q : ℝ) : ℂ)) x).re := by
-    let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.1
+    let μT := Measure.pi fun e : {e // e ∈ rowTouchSet T} ↦ ν e.val
     let g : ({e // e ∈ rowTouchSet T} → ℝ) → ℝ := fun y ↦
       ‖f (fun e ↦ if h : e ∈ rowTouchSet T then y ⟨e, h⟩ else x e)‖
     have hg_int : Integrable g μT := (hf.integrable_slice ν hν T x).norm
@@ -883,7 +884,7 @@ theorem fluctProjSet_singleton {N : ℕ}
   have hpow : ({t} : Finset (Fin N)).powerset = {∅, {t}} := by
     ext B; simp [Finset.subset_singleton_iff]
   rw [fluctProjSet_def, hpow]
-  have hne : (∅ : Finset (Fin N)) ≠ {t} := (Finset.singleton_ne_empty t).symm
+  have hne : (∅ : Finset (Fin N)) ≠ {t} := (Finset.singleton_nonempty t).ne_empty.symm
   rw [Finset.sum_pair hne]
   simp [sub_eq_add_neg]
 
@@ -1036,7 +1037,7 @@ theorem condExpRows_fluctProjSet_eq_zero {N : ℕ}
   have h2 : fluctProjSet ν {t} g = fun w ↦ g w - condExpRows ν {t} g w :=
     funext fun w ↦ fluctProjSet_singleton ν t g w
   rw [h2, condExpRows_sub ν hν {t} hg (hg.condExpRows ν hν {t}),
-    condExpRows_union ν hν {t} {t} hg, Finset.union_idempotent, sub_self]
+    condExpRows_union ν hν {t} {t} hg, Finset.union_self, sub_self]
 
 /-- `ℙ_A f = 0` whenever `f` is independent of row `t` for some `t ∈ A`. -/
 theorem fluctProjSet_eq_zero_of_indep {N : ℕ}

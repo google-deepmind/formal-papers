@@ -3,7 +3,8 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Algebra.Algebra.OuterAut
 public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
+public import TauCeti.Algebra.Subalgebra.Center.DividedCommutator
 
 import Mathlib.Data.Matrix.Basis
 
@@ -34,9 +35,9 @@ an arbitrary commutative semiring `R`, building directly on `TauCeti.Algebra.Alg
    descends uniquely to
    `TauCeti.OuterAlgAut R A →* (Subalgebra.center R A ≃ₐ[R] Subalgebra.center R A)`.
 5. **Intertwining subalgebra calculus and nontrivial witnesses (`TauCeti.intertwiningSubalgebra`)**:
-   identifies specializations at `1` (`AlgHom.equalizer`), `0` (`⊤`), and `AlgHom.id`
-   (`Subalgebra.centralizer`), multiplicative composition and unit inversion laws, generator tests
-   via `Algebra.adjoin`, inner-equivalence criteria, and concrete witnesses on
+   identifies specializations at `0` (`⊤`) and `AlgHom.id` (`Subalgebra.centralizer`) alongside
+   upstream `AlgHom.intertwiningSubalgebra_one`, multiplicative composition and unit inversion laws,
+   generator tests via `Algebra.adjoin`, inner-equivalence criteria, and concrete witnesses on
    `Matrix (Fin 2) (Fin 2) ℚ` and `ℚ × ℚ` (via `AlgEquiv.prodComm`).
 
 ## Main declarations
@@ -58,7 +59,7 @@ an arbitrary commutative semiring `R`, building directly on `TauCeti.Algebra.Alg
 - `TauCeti.centerCongrMonoidHom`, `TauCeti.centerCongr_conjAlgAut`,
   `TauCeti.innerAlgAut_le_ker_centerCongrMonoidHom`, `TauCeti.outerAlgAutToCenterAut`,
   `TauCeti.outerAlgAutToCenterAut_unique`: descended outer automorphism action on the center.
-- `TauCeti.intertwiningSubalgebra_one`, `TauCeti.intertwiningSubalgebra_zero`,
+- `TauCeti.intertwiningSubalgebra_zero`,
   `TauCeti.intertwiningSubalgebra_id`, `TauCeti.intertwiningSubalgebra_inf_le_mul`,
   `TauCeti.intertwiningSubalgebra_units_inv`, `TauCeti.adjoin_le_intertwiningSubalgebra_iff`,
   `TauCeti.intertwiningSubalgebra_eq_top_of_adjoin_eq_top`,
@@ -199,10 +200,11 @@ def centerUnitsMulEquivKerConjAlgAut :
     ⟨Units.map (Subalgebra.center R A).val.toMonoidHom z,
       mem_ker_conjAlgAut_iff.mpr (z : Subalgebra.center R A).property⟩
   invFun u :=
-    ⟨⟨(u.1 : A), mem_ker_conjAlgAut_iff.mp u.2⟩,
-      ⟨(↑u.1⁻¹ : A), Subalgebra.inv_mem_center_of_mem_center (mem_ker_conjAlgAut_iff.mp u.2)⟩,
-      Subtype.ext (Units.mul_inv u.1),
-      Subtype.ext (Units.inv_mul u.1)⟩
+    ⟨⟨(u.val : A), mem_ker_conjAlgAut_iff.mp u.property⟩,
+      ⟨(↑u.val⁻¹ : A),
+        Subalgebra.inv_mem_center_of_mem_center (mem_ker_conjAlgAut_iff.mp u.property)⟩,
+      Subtype.ext (Units.mul_inv u.val),
+      Subtype.ext (Units.inv_mul u.val)⟩
   left_inv _ := Units.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext (Units.ext rfl)
   map_mul' _ _ := Subtype.ext (Units.ext rfl)
@@ -459,7 +461,7 @@ def outerAlgAutMulEquivOfComm :
       rw [innerAlgAut_eq_bot_of_comm, Subgroup.mem_bot] at hφ
       exact MonoidHom.mem_ker.mpr hφ)
   invFun := outerAlgAutMk R A
-  left_inv q := Quotient.inductionOn' q fun _ ↦ rfl
+  left_inv q := Quotient.inductionOn q fun _ ↦ rfl
   right_inv _ := rfl
   map_mul' := map_mul _
 
@@ -502,13 +504,6 @@ end OuterAlgAutCommSemiring
 section IntertwiningSubalgebra
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
-
-/-- Intertwining by `1 : B` recovers the equalizer `AlgHom.equalizer f g`. -/
-@[simp, grind =]
-theorem intertwiningSubalgebra_one (f g : A →ₐ[R] B) :
-    intertwiningSubalgebra (1 : B) f g = AlgHom.equalizer f g := by
-  ext x
-  simp [eq_comm]
 
 /-- Intertwining by `0 : B` is the whole algebra `⊤`. -/
 @[simp, grind =]
@@ -612,7 +607,7 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A
 
 /-- The `R`-algebra equivalence `(A × B) ≃ₐ[R] (B × A)` exchanging the two product factors. -/
 def prodComm : (A × B) ≃ₐ[R] (B × A) :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ rfl
+  ofCommutes (e := RingEquiv.prodComm) fun _ ↦ rfl
 
 /-- Explicit `RingEquiv` characterization of `AlgEquiv.prodComm`. -/
 theorem prodComm_def :

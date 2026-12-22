@@ -94,7 +94,7 @@ lemma IsPseudoline.ne_univ {L : Set X} (h : IsPseudoline L) :
 lemma IsPseudoline.nonempty {L : Set X} (h : IsPseudoline L) :
     L.Nonempty := by
   obtain ⟨e⟩ := h.nonempty_homeomorph_circle
-  exact ⟨(e.symm 1).1, (e.symm 1).2⟩
+  exact ⟨(e.symm 1).val, (e.symm 1).property⟩
 
 /-- Every pseudoline is infinite. -/
 theorem IsPseudoline.infinite {L : Set X} (h : IsPseudoline L) :
@@ -240,7 +240,7 @@ theorem IsTopologicalLineArrangement.not_disjoint {𝒜 : Set (Set X)}
     ¬ Disjoint L₁ L₂ := by
   obtain ⟨p, hp, -⟩ := h𝒜.existsUnique_inter hL₁ hL₂ hne
   rw [disjoint_iff_inter_eq_empty]
-  exact nonempty_iff_ne_empty.mp ⟨p, hp⟩
+  exact ne_empty_iff_nonempty.mpr ⟨p, hp⟩
 
 /-- No member of a topological line arrangement is contained in a distinct member of the same
 arrangement. -/

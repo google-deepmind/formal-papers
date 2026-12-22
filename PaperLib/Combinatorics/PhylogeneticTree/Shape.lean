@@ -33,6 +33,11 @@ labelled `1, ..., n + 1`.
   `PhylogeneticTree.instFintype`, `PhylogeneticTree.instUniqueZero`,
   `PhylogeneticTree.instUniqueOne`, `PhylogeneticTree.instNontrivialTwo`: phylogenetic trees on
   `n + 1` leaves `1, ..., n + 1`.
+
+## References
+
+* Gabriel Cardona, Arnau Mir, Francesc Rossello, *The expected value under the Yule model of the
+  squared path-difference distance*, arXiv:1203.2503 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -500,13 +505,13 @@ section QuotientEquiv
 /-- Setoid restricting `SameNonplanarTree` to trees with pairwise distinct leaf labels. -/
 instance nodupSameNonplanarTreeSetoid (α : Type*) :
     Setoid {t : BinaryTreeShape α // t.leafLabels.Nodup} where
-  r t₁ t₂ := SameNonplanarTree t₁.1 t₂.1
-  iseqv := ⟨fun t ↦ SameNonplanarTree.refl t.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r t₁ t₂ := SameNonplanarTree t₁.val t₂.val
+  iseqv := ⟨fun t ↦ SameNonplanarTree.refl t.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 @[simp]
 theorem nodupSetoid_equiv_iff {α : Type*}
     (t₁ t₂ : {t : BinaryTreeShape α // t.leafLabels.Nodup}) :
-    t₁ ≈ t₂ ↔ SameNonplanarTree t₁.1 t₂.1 := Iff.rfl
+    t₁ ≈ t₂ ↔ SameNonplanarTree t₁.val t₂.val := Iff.rfl
 
 /-- Canonical equivalence between the quotient of duplicate-free binary tree shapes modulo
 nonplanar swaps and the subtype of duplicate-free canonical binary tree shapes. -/
@@ -514,27 +519,27 @@ def nonplanarQuotientEquivCanonical {α : Type*} [LinearOrder α] :
     Quotient (nodupSameNonplanarTreeSetoid α) ≃
       {t : BinaryTreeShape α // t.leafLabels.Nodup ∧ t.IsCanonical} where
   toFun := Quotient.lift
-    (fun t ↦ ⟨t.1.canonicalize,
-      (sameNonplanarTree_canonicalize t.1).nodup_leafLabels_iff.mp t.2,
-      isCanonical_canonicalize t.2⟩)
-    (fun t₁ t₂ h ↦ Subtype.ext (canonicalize_eq_of_sameNonplanarTree (t₂ := t₂.1) h t₁.2))
-  invFun t := Quotient.mk (nodupSameNonplanarTreeSetoid α) ⟨t.1, t.2.1⟩
-  left_inv := Quotient.ind fun t ↦ Quotient.sound (sameNonplanarTree_canonicalize t.1).symm
-  right_inv t := Subtype.ext (canonicalize_eq_self_of_isCanonical t.2.2)
+    (fun t ↦ ⟨t.val.canonicalize,
+      (sameNonplanarTree_canonicalize t.val).nodup_leafLabels_iff.mp t.property,
+      isCanonical_canonicalize t.property⟩)
+    (fun t₁ t₂ h ↦ Subtype.ext (canonicalize_eq_of_sameNonplanarTree (t₂ := t₂.val) h t₁.property))
+  invFun t := Quotient.mk (nodupSameNonplanarTreeSetoid α) ⟨t.val, t.property.1⟩
+  left_inv := Quotient.ind fun t ↦ Quotient.sound (sameNonplanarTree_canonicalize t.val).symm
+  right_inv t := Subtype.ext (canonicalize_eq_self_of_isCanonical t.property.2)
 
 @[simp]
 theorem nonplanarQuotientEquivCanonical_mk {α : Type*} [LinearOrder α]
     (t : {t : BinaryTreeShape α // t.leafLabels.Nodup}) :
     nonplanarQuotientEquivCanonical (Quotient.mk (nodupSameNonplanarTreeSetoid α) t) =
-      ⟨t.1.canonicalize,
-        (sameNonplanarTree_canonicalize t.1).nodup_leafLabels_iff.mp t.2,
-        isCanonical_canonicalize t.2⟩ := rfl
+      ⟨t.val.canonicalize,
+        (sameNonplanarTree_canonicalize t.val).nodup_leafLabels_iff.mp t.property,
+        isCanonical_canonicalize t.property⟩ := rfl
 
 @[simp]
 theorem nonplanarQuotientEquivCanonical_symm_apply {α : Type*} [LinearOrder α]
     (t : {t : BinaryTreeShape α // t.leafLabels.Nodup ∧ t.IsCanonical}) :
     nonplanarQuotientEquivCanonical.symm t =
-      Quotient.mk (nodupSameNonplanarTreeSetoid α) ⟨t.1, t.2.1⟩ := rfl
+      Quotient.mk (nodupSameNonplanarTreeSetoid α) ⟨t.val, t.property.1⟩ := rfl
 
 end QuotientEquiv
 
@@ -842,15 +847,16 @@ theorem ext {n : ℕ} {T₁ T₂ : PhylogeneticTree n} (h : T₁.val = T₂.val)
   Subtype.ext h
 
 /-- The underlying binary tree shape satisfies `IsPhylogeneticTree n`. -/
-theorem isPhylogeneticTree {n : ℕ} (T : PhylogeneticTree n) : IsPhylogeneticTree n T.val := T.2
+theorem isPhylogeneticTree {n : ℕ} (T : PhylogeneticTree n) : IsPhylogeneticTree n T.val :=
+    T.property
 
 /-- Every phylogenetic tree has a canonical underlying binary tree shape. -/
 @[simp]
-theorem isCanonical {n : ℕ} (T : PhylogeneticTree n) : T.val.IsCanonical := T.2.1
+theorem isCanonical {n : ℕ} (T : PhylogeneticTree n) : T.val.IsCanonical := T.property.1
 
 /-- The leaf labels of a phylogenetic tree of order `n` form a permutation of `[1, ..., n + 1]`. -/
 theorem leafLabels_perm {n : ℕ} (T : PhylogeneticTree n) :
-    T.val.leafLabels.Perm (List.range' 1 (n + 1)) := T.2.2
+    T.val.leafLabels.Perm (List.range' 1 (n + 1)) := T.property.2
 
 /-- The leaf labels of a phylogenetic tree are pairwise distinct. -/
 @[simp]

@@ -101,6 +101,9 @@ four-element irretractable model (`PaperLib.YangBaxter.CycleSet.irretractableFou
   doi:10.1016/j.aim.2004.03.019.
 - C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer-Verlag, New York,
   1995, ISBN 0-387-94370-6, doi:10.1007/978-1-4612-0783-2.
+* Arpan Kanrar, Saikat Panja, *Cycle matrices: A combinatorial approach to the set-theoretic
+  solutions of the Quantum Yang-Baxter Equation*, arXiv:2303.09398 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

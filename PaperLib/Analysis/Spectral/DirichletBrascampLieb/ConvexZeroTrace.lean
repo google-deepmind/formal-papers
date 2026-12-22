@@ -44,6 +44,11 @@ outside a nonempty bounded convex open set `Ω ⊆ E` restricts to `W^{1,2}_0(Ω
 * `Spectral.mem_w1p0Submodule_of_convex_zero_outside`: if `Ω ⊆ E` is nonempty, bounded, open,
   and convex, and `u ∈ W^{1,2}(E)` vanishes almost everywhere outside `Ω`, then
   `W1p.restrictL le_top u ∈ w1p0Submodule volume Ω 2`.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

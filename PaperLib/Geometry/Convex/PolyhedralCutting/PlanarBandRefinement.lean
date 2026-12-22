@@ -20,6 +20,11 @@ open-interior filtering lemma for refining closed-band covers of $\mathbb{R}^2$.
   `Convex.inter_closedSet_subset_biUnion_interBands`,
   `Convex.openSet_subset_inter_of_mem_interBands`,
   `Convex.exists_mem_interBands_openSet_nonempty`.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -725,9 +730,9 @@ theorem exists_mem_interBands_openSet_nonempty {B₁ : PlanarBand}
       (match B.xRight with | ⊤ => ∅ | (b : ℝ) => {b})
   let badL : Finset AffineLine2D :=
     allB.biUnion fun B ↦ B.bot.toFinset ∪ B.top.toFinset
-  have hstep : ∀ n : ℕ, ∃ pair : Σ B₂ : C₂, {B // B ∈ interBands B₁ B₂.1},
-      pair.2.1.openSet.Nonempty ∧ pair.2.1.openSet ⊆ B₁.openSet ∩ pair.1.1.openSet ∧
-      ∃ w ∈ pair.2.1.closedSet, dist w p < 1 / ((n : ℝ) + 1) := by
+  have hstep : ∀ n : ℕ, ∃ pair : Σ B₂ : C₂, {B // B ∈ interBands B₁ B₂.val},
+      pair.2.val.openSet.Nonempty ∧ pair.2.val.openSet ⊆ B₁.openSet ∩ pair.1.val.openSet ∧
+      ∃ w ∈ pair.2.val.closedSet, dist w p < 1 / ((n : ℝ) + 1) := by
     intro n
     let t : ℝ := min 1 (1 / (2 * ((n : ℝ) + 1) * (‖z - p‖ + 1)))
     have ht0 : 0 < t := lt_min zero_lt_one (by positivity)
@@ -790,19 +795,19 @@ theorem exists_mem_interBands_openSet_nonempty {B₁ : PlanarBand}
       _ = 1 / ((n : ℝ) + 1) := by field_simp; ring
     exact ⟨⟨⟨B₂, hB₂C⟩, ⟨B, hB_mem⟩⟩, ⟨w, hw_open⟩,
       openSet_subset_inter_of_mem_interBands B₁ B₂ B hB_mem, w, hw_closed, hdist_wp⟩
-  let f : ℕ → Σ B₂ : C₂, {B // B ∈ interBands B₁ B₂.1} := fun n ↦ (hstep n).choose
+  let f : ℕ → Σ B₂ : C₂, {B // B ∈ interBands B₁ B₂.val} := fun n ↦ (hstep n).choose
   obtain ⟨pair₀, hinf⟩ := Finite.exists_infinite_fiber f
   have hspec₀ : ∀ n : ℕ, f n = pair₀ →
-      pair₀.2.1.openSet.Nonempty ∧ pair₀.2.1.openSet ⊆ B₁.openSet ∩ pair₀.1.1.openSet ∧
-      ∃ w ∈ pair₀.2.1.closedSet, dist w p < 1 / ((n : ℝ) + 1) := by
+      pair₀.2.val.openSet.Nonempty ∧ pair₀.2.val.openSet ⊆ B₁.openSet ∩ pair₀.1.val.openSet ∧
+      ∃ w ∈ pair₀.2.val.closedSet, dist w p < 1 / ((n : ℝ) + 1) := by
     intro n hn
     have h := (hstep n).choose_spec
-    change (f n).2.1.openSet.Nonempty ∧ (f n).2.1.openSet ⊆ B₁.openSet ∩ (f n).1.1.openSet ∧
-      ∃ w ∈ (f n).2.1.closedSet, dist w p < 1 / ((n : ℝ) + 1) at h
+    change (f n).2.val.openSet.Nonempty ∧ (f n).2.val.openSet ⊆ B₁.openSet ∩ (f n).1.val.openSet ∧
+      ∃ w ∈ (f n).2.val.closedSet, dist w p < 1 / ((n : ℝ) + 1) at h
     rwa [hn] at h
   obtain ⟨n₀, hn₀⟩ := hinf.nonempty
   obtain ⟨hne₀, hsub₀, _⟩ := hspec₀ n₀ hn₀
-  have hp_clos : p ∈ closure pair₀.2.1.closedSet := by
+  have hp_clos : p ∈ closure pair₀.2.val.closedSet := by
     rw [Metric.mem_closure_iff]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
@@ -815,8 +820,8 @@ theorem exists_mem_interBands_openSet_nonempty {B₁ : PlanarBand}
     have hdiv : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) :=
       one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hNn)
     exact ⟨w, hw_mem, lt_trans (lt_of_lt_of_le (by simpa [dist_comm] using hdist) hdiv) hN⟩
-  rw [(isClosed_planarBand_closedSet pair₀.2.1).closure_eq] at hp_clos
-  exact ⟨pair₀.1.1, pair₀.1.2, pair₀.2.1, pair₀.2.2, hne₀, hsub₀, hp_clos⟩
+  rw [(isClosed_planarBand_closedSet pair₀.2.val).closure_eq] at hp_clos
+  exact ⟨pair₀.1.val, pair₀.1.property, pair₀.2.val, pair₀.2.property, hne₀, hsub₀, hp_clos⟩
 
 end InterBands
 

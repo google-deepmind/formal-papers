@@ -45,6 +45,7 @@ structures.
   pp. 281–316, 2017.
 * M. Lichter, *Separating Rank Logic from Polynomial Time*, Journal of the ACM **70**(2),
   pp. 14:1–14:53, 2023, DOI `10.1145/3572916`.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +75,7 @@ noncomputable def chainAlgMat {m q p : ℕ} [NeZero q] (r : ℕ)
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   rw [Finset.sum_eq_single (0 : Chain m q)]
   · simp [eq_comm]
-  · intro d _ hd; simp [hd.symm]
+  · intro d _ hd; simp [hd]
   · intro h; exact absurd (Finset.mem_univ _) h
 
 private theorem coeff_sum_apply_game {R M ι : Type*} [Semiring R]
@@ -100,7 +101,7 @@ private theorem coeff_mul_fintype {R M : Type*} [Semiring R] [AddCommMonoid M] [
     refine Finset.sum_congr rfl fun d₁ _ => ?_
     rw [coeff_sum_apply_game]
     refine Finset.sum_congr rfl fun d₂ _ => ?_
-    simp [Finsupp.single_apply]
+    simp [Finsupp.single_apply, eq_comm (a := d)]
   rw [h1, ← Finset.sum_subset (Finset.subset_univ α.coeff.support)]
   · refine Finset.sum_congr rfl fun d₁ _ => ?_
     rw [← Finset.sum_subset (Finset.subset_univ β.coeff.support)]
@@ -169,7 +170,7 @@ private theorem coeff_mapDomain_fintype {R M N : Type*} [Semiring R] [Fintype M]
   have hα : α = ∑ d ∈ α.coeff.support, AddMonoidAlgebra.single d (α.coeff d) := by
     ext d
     rw [coeff_sum_apply_game]
-    simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
+    simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq,
       Finsupp.mem_support_iff, ne_eq, ite_not]
     split_ifs with h <;> simp [h]
   have hmap : AddMonoidAlgebra.mapDomain f α =
@@ -183,7 +184,7 @@ private theorem coeff_mapDomain_fintype {R M N : Type*} [Semiring R] [Fintype M]
   rw [hmap, coeff_sum_apply_game]
   trans ∑ d ∈ α.coeff.support, if f d = c₀ then α.coeff d else 0
   · refine Finset.sum_congr rfl fun d _ => ?_
-    simp [Finsupp.single_apply]
+    simp [Finsupp.single_apply, eq_comm (a := c₀)]
   · rw [← Finset.sum_subset (Finset.subset_univ α.coeff.support)]
     intro d _ hd
     have h0 : α.coeff d = 0 := Classical.not_not.mp (mt Finsupp.mem_support_iff.mpr hd)
@@ -237,7 +238,7 @@ noncomputable def castAway {m i : ℕ} (hm : 2 ≤ m) (u₀ : Fin m) :
     CFIElem m (2 ^ i) 0 → CFIElem m (2 ^ i) (twistAt i u₀)
   | .inl ⟨v, α⟩ =>
       if h : v = u₀ then .inl ⟨v, (nonempty_vertGadget hm (twistAt i u₀) v).some⟩
-      else .inl ⟨v, ⟨α.1, by simp [α.2, h]⟩⟩
+      else .inl ⟨v, ⟨α.val, by simp [α.property, h]⟩⟩
   | .inr p => .inr p
 
 private theorem ambOfElem_castAway {m i : ℕ} (hm : 2 ≤ m) (u₀ : Fin m)
@@ -404,7 +405,7 @@ private theorem cfiGame_rel_iff (K : ℕ) {k : ℕ} (hk : k ≤ K)
     · rintro ⟨w, α, β, hj, hn0, hx0, hx1, hsum⟩
       have hw : w ≠ u₀ := fun h => h0 (by rw [hx0]; simp [h])
       rw [hx0, hx1]
-      exact ⟨w, ⟨α.1, by simp [α.2, hw]⟩, ⟨β.1, by simp [β.2, hw]⟩,
+      exact ⟨w, ⟨α.val, by simp [α.property, hw]⟩, ⟨β.val, by simp [β.property, hw]⟩,
         hj, hn0, by simp only [castAway, hw, ↓reduceDIte]; rfl,
         by simp only [castAway, hw, ↓reduceDIte]; rfl, hsum⟩
     · rintro ⟨w, α, β, hj, hn0, hx0, hx1, hsum⟩
@@ -417,8 +418,8 @@ private theorem cfiGame_rel_iff (K : ℕ) {k : ℕ} (hk : k ≤ K)
           subst w₀
           rcases Sigma.mk.inj (Sum.inl.inj hx1) with ⟨hv1, hβ⟩
           subst w₁
-          have hα' : α.1 = α₀.1 := (congrArg Subtype.val (eq_of_heq hα)).symm
-          have hβ' : β.1 = α₁.1 := (congrArg Subtype.val (eq_of_heq hβ)).symm
+          have hα' : α.val = α₀.val := (congrArg Subtype.val (eq_of_heq hα)).symm
+          have hβ' : β.val = α₁.val := (congrArg Subtype.val (eq_of_heq hβ)).symm
           exact ⟨w, α₀, α₁, hj, hn0, rfl, rfl, by rw [← hα', ← hβ']; exact hsum⟩
         · simp [castAway] at hx1
       · simp [castAway] at hx0
@@ -705,11 +706,12 @@ private theorem cfiGame_inv_map (K : ℕ) {k xe ye : ℕ} (hk : k + xe + ye ≤ 
         Finsupp.mem_support_iff.mpr hc₀
       have hcl := (hα_clean U hUc c₀ hmem).2
       refine ⟨fun j => match hx : x j with
-        | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.1 u' + chainAt c₀ w u', by
+        | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.val u' + chainAt c₀ w u', by
             have hwU : w ∈ U := Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, by
               dsimp only [Function.comp_apply]; rw [hx]; simp⟩
-            have hadd : (fun u' => γ.1 u' + chainAt c₀ w u') = γ.1 + chainAt c₀ w := rfl
-            rw [hadd, vertSum_add, γ.2, Pi.zero_apply, zero_add, vertSum_chainAt, hcl w hwU]⟩⟩
+            have hadd : (fun u' => γ.val u' + chainAt c₀ w u') = γ.val + chainAt c₀ w := rfl
+            rw [hadd, vertSum_add, γ.property, Pi.zero_apply, zero_add, vertSum_chainAt, hcl w
+                hwU]⟩⟩
         | .inr ⟨e, a⟩ => .inr ⟨e, a + c₀ e⟩, ?_⟩
       rw [← hact]
       funext j
@@ -739,11 +741,11 @@ private theorem cfiGame_inv_map (K : ℕ) {k xe ye : ℕ} (hk : k + xe + ye ≤ 
         Finsupp.mem_support_iff.mpr hc₀
       have hcl := (hβ_clean U hUc c₀ hmem).2
       refine ⟨fun j => match hy : y j with
-        | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.1 u' + chainAt c₀ w u', by
+        | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.val u' + chainAt c₀ w u', by
             have hwU : w ∈ U := Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, by
               dsimp only [Function.comp_apply]; rw [hy]; simp⟩
-            have hadd : (fun u' => γ.1 u' + chainAt c₀ w u') = γ.1 + chainAt c₀ w := rfl
-            rw [hadd, vertSum_add, γ.2, vertSum_chainAt, hcl w hwU,
+            have hadd : (fun u' => γ.val u' + chainAt c₀ w u') = γ.val + chainAt c₀ w := rfl
+            rw [hadd, vertSum_add, γ.property, vertSum_chainAt, hcl w hwU,
               twistAt_add_self hi u₀ w]; rfl⟩⟩
         | .inr ⟨e, a⟩ => .inr ⟨e, a + c₀ e⟩, ?_⟩
       rw [← hact]
@@ -955,11 +957,11 @@ private theorem cfiGame_inv_map (K : ℕ) {k xe ye : ℕ} (hk : k + xe + ye ≤ 
       · exact Finset.disjoint_left.mp hPT_disj h1 heT.1
       · exact Finset.disjoint_left.mp hPT_disj h2 heT.2
     let x₁ : Fin xe → A₁ := fun j => match hx : x₂₀ j with
-      | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.1 u' + chainAt (-c₀) w u', by
+      | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.val u' + chainAt (-c₀) w u', by
           have hwU : w ∈ U := Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨j,
             Finset.mem_univ _, by dsimp only [Function.comp_apply]; rw [hx]; simp⟩)
-          have hadd : (fun u' => γ.1 u' + chainAt (-c₀) w u') = γ.1 + chainAt (-c₀) w := rfl
-          rw [hadd, vertSum_add, γ.2, vertSum_chainAt, boundary_neg, hbdU w hwU,
+          have hadd : (fun u' => γ.val u' + chainAt (-c₀) w u') = γ.val + chainAt (-c₀) w := rfl
+          rw [hadd, vertSum_add, γ.property, vertSum_chainAt, boundary_neg, hbdU w hwU,
             add_neg_cancel]; rfl⟩⟩
       | .inr ⟨e, a⟩ => .inr ⟨e, a + (-c₀) e⟩
     have hx₁_act : (fun j => ambShift c₀ (ambOfElem (x₁ j))) = ambOfElem ∘ x₂₀ := by
@@ -969,11 +971,11 @@ private theorem cfiGame_inv_map (K : ℕ) {k xe ye : ℕ} (hk : k + xe + ye ≤ 
         split <;> (rename_i heq; conv_rhs => rw [heq]) <;> rfl
       rw [h1, ← ambShift_add, add_neg_cancel, ambShift_zero]; rfl
     let y₂₀ : Fin ye → CFIElem m (2 ^ i) (twistAt i u₀) := fun j => match hy : y₁ j with
-      | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.1 u' + chainAt c₀ w u', by
+      | .inl ⟨w, γ⟩ => .inl ⟨w, ⟨fun u' => γ.val u' + chainAt c₀ w u', by
           have hwU : w ∈ U := Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨j,
             Finset.mem_univ _, by dsimp only [Function.comp_apply]; rw [hy]; simp⟩)
-          have hadd : (fun u' => γ.1 u' + chainAt c₀ w u') = γ.1 + chainAt c₀ w := rfl
-          rw [hadd, vertSum_add, γ.2, Pi.zero_apply, zero_add, vertSum_chainAt, hbdU w hwU]⟩⟩
+          have hadd : (fun u' => γ.val u' + chainAt c₀ w u') = γ.val + chainAt c₀ w := rfl
+          rw [hadd, vertSum_add, γ.property, Pi.zero_apply, zero_add, vertSum_chainAt, hbdU w hwU]⟩⟩
       | .inr ⟨e, a⟩ => .inr ⟨e, a + c₀ e⟩
     let y₂ : Fin ye → A₂ := eC ∘ y₂₀
     have hy₂_act : (fun j => ambShift c₀ (ambOfElem (y₁ j))) = ambOfElem ∘ (eC.symm ∘ y₂) := by

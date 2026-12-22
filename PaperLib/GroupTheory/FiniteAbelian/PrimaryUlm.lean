@@ -5,10 +5,12 @@ public import TauCeti.Algebra.Group.Primary.Decomposition
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ElementaryDivisors
 
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Decomposition
 import TauCeti.Data.ZMod.Torsion
-import TauCeti.GroupTheory.Torsion
+import TauCeti.GroupTheory.Torsion.Basic
+import TauCeti.GroupTheory.Torsion.Decomposition
 
 /-!
 # Primary Sylow Decomposition, Finite Ulm–Kaplansky Invariants, and Elementary Divisors
@@ -27,7 +29,6 @@ groups, building on `Mathlib.GroupTheory.FiniteAbelian.Basic` and `TauCeti`.
   `AddCommGroup.primaryComponent_eq_bot_of_not_dvd`,
   `AddCommGroup.primaryComponentDirectSumEquiv`, `TauCeti.AddCommGroup.primaryDecomposition`,
   `AddCommGroup.primaryDecomposition_single`, `AddCommGroup.primaryDecomposition_symm_coe`,
-  `AddEquiv.primaryComponentCongr`,
   `AddCommGroup.nonempty_addEquiv_iff_forall_prime_primaryComponent`.
 * **$p$-rank, Ulm filtration, quotients, and invariants**: `AddCommGroup.pRank`,
   `AddCommGroup.ulmSubgroup`, `AddCommGroup.UlmQuotient`, `AddCommGroup.ulmQuotientMk`,
@@ -45,6 +46,11 @@ groups, building on `Mathlib.GroupTheory.FiniteAbelian.Basic` and `TauCeti`.
   `AddCommGroup.ulmInvariant_klein_two_zero`, `AddCommGroup.ulmInvariant_klein_two_one`,
   `AddCommGroup.nontrivial_and_card_zmod_four_and_klein`,
   `AddCommGroup.isEmpty_addEquiv_zmod_four_prod_zmod_two`.
+
+## References
+
+* Ziqi Liu, *Finite Hyperfields of Order $n\leq 5$*, arXiv:2004.07241 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -112,25 +118,25 @@ open AddCommGroup
 /-- An additive equivalence $G \simeq_+ H$ restricts to $nG \simeq_+ nH$. -/
 def nsmulSubgroupCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) (n : ℕ) : nsmulSubgroup G n ≃+ nsmulSubgroup H n where
-  toFun x := ⟨e x.1, mem_nsmulSubgroup_iff.mpr <|
-    (mem_nsmulSubgroup_iff.mp x.2).elim fun y hy ↦ ⟨e y, by rw [← map_nsmul, hy]⟩⟩
-  invFun x := ⟨e.symm x.1, mem_nsmulSubgroup_iff.mpr <|
-    (mem_nsmulSubgroup_iff.mp x.2).elim fun y hy ↦ ⟨e.symm y, by rw [← map_nsmul, hy]⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (e.apply_symm_apply x.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun x := ⟨e x.val, mem_nsmulSubgroup_iff.mpr <|
+    (mem_nsmulSubgroup_iff.mp x.property).elim fun y hy ↦ ⟨e y, by rw [← map_nsmul, hy]⟩⟩
+  invFun x := ⟨e.symm x.val, mem_nsmulSubgroup_iff.mpr <|
+    (mem_nsmulSubgroup_iff.mp x.property).elim fun y hy ↦ ⟨e.symm y, by rw [← map_nsmul, hy]⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (e.apply_symm_apply x.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 /-- Evaluation of `AddEquiv.nsmulSubgroupCongr` on the underlying element. -/
 @[simp]
 theorem nsmulSubgroupCongr_apply_coe {G H : Type*} [AddCommGroup G]
     [AddCommGroup H] (e : G ≃+ H) (n : ℕ) (x : nsmulSubgroup G n) :
-    (e.nsmulSubgroupCongr n x : H) = e x.1 := (rfl)
+    (e.nsmulSubgroupCongr n x : H) = e x.val := (rfl)
 
 /-- Inverse evaluation of `AddEquiv.nsmulSubgroupCongr` on the underlying element. -/
 @[simp]
 theorem nsmulSubgroupCongr_symm_apply_coe {G H : Type*} [AddCommGroup G]
     [AddCommGroup H] (e : G ≃+ H) (n : ℕ) (x : nsmulSubgroup H n) :
-    ((e.nsmulSubgroupCongr n).symm x : G) = e.symm x.1 := (rfl)
+    ((e.nsmulSubgroupCongr n).symm x : G) = e.symm x.val := (rfl)
 
 end AddEquiv
 
@@ -147,27 +153,27 @@ def nsmulSubgroupProdEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] (n : 
 @[simp]
 theorem nsmulSubgroupProdEquiv_apply_fst_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (n : ℕ) (x : nsmulSubgroup (G × H) n) :
-    ((nsmulSubgroupProdEquiv G H n x).1 : G) = x.1.1 := (rfl)
+    ((nsmulSubgroupProdEquiv G H n x).1 : G) = x.val.1 := (rfl)
 
 /-- Second coordinate of `nsmulSubgroupProdEquiv G H n x`. -/
 @[simp]
 theorem nsmulSubgroupProdEquiv_apply_snd_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (n : ℕ) (x : nsmulSubgroup (G × H) n) :
-    ((nsmulSubgroupProdEquiv G H n x).2 : H) = x.1.2 := (rfl)
+    ((nsmulSubgroupProdEquiv G H n x).2 : H) = x.val.2 := (rfl)
 
 /-- Underlying pair of `(nsmulSubgroupProdEquiv G H n).symm x`. -/
 @[simp]
 theorem nsmulSubgroupProdEquiv_symm_apply_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (n : ℕ) (x : nsmulSubgroup G n × nsmulSubgroup H n) :
-    ((nsmulSubgroupProdEquiv G H n).symm x : G × H) = (x.1.1, x.2.1) := (rfl)
+    ((nsmulSubgroupProdEquiv G H n).symm x : G × H) = (x.1.val, x.2.val) := (rfl)
 
 /-- Canonical additive equivalence $n(\prod_i A_i) \simeq_+ \prod_i n(A_i)$. -/
 def nsmulSubgroupPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)] (n : ℕ) :
     nsmulSubgroup (∀ i, A i) n ≃+ ∀ i, nsmulSubgroup (A i) n where
-  toFun x i := ⟨x.1 i, mem_nsmulSubgroup_iff.mpr <|
-    (mem_nsmulSubgroup_iff.mp x.2).elim fun y hy ↦ ⟨y i, congrFun hy i⟩⟩
-  invFun x := ⟨fun i ↦ (x i).1, mem_nsmulSubgroup_iff.mpr <| by
-    choose y hy using fun i ↦ mem_nsmulSubgroup_iff.mp (x i).2
+  toFun x i := ⟨x.val i, mem_nsmulSubgroup_iff.mpr <|
+    (mem_nsmulSubgroup_iff.mp x.property).elim fun y hy ↦ ⟨y i, congrFun hy i⟩⟩
+  invFun x := ⟨fun i ↦ (x i).val, mem_nsmulSubgroup_iff.mpr <| by
+    choose y hy using fun i ↦ mem_nsmulSubgroup_iff.mp (x i).property
     exact ⟨y, funext hy⟩⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl
 
@@ -175,13 +181,13 @@ def nsmulSubgroupPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A
 @[simp]
 theorem nsmulSubgroupPiEquiv_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     (n : ℕ) (x : nsmulSubgroup (∀ i, A i) n) (i : ι) :
-    (nsmulSubgroupPiEquiv A n x i : A i) = x.1 i := (rfl)
+    (nsmulSubgroupPiEquiv A n x i : A i) = x.val i := (rfl)
 
 /-- Coordinatewise evaluation of `(nsmulSubgroupPiEquiv A n).symm x`. -/
 @[simp]
 theorem nsmulSubgroupPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     (n : ℕ) (x : ∀ i, nsmulSubgroup (A i) n) (i : ι) :
-    ((nsmulSubgroupPiEquiv A n).symm x : ∀ i, A i) i = (x i).1 := (rfl)
+    ((nsmulSubgroupPiEquiv A n).symm x : ∀ i, A i) i = (x i).val := (rfl)
 
 /-- **Multiple–torsion order identity**: for every finite additive abelian group $G$ and every
 $n \in \mathbb{N}$ (including $n = 0$), $|nG| \cdot |G[n]| = |G|$. -/
@@ -207,7 +213,7 @@ theorem primaryComponent_eq_torsionBy_pow_factorization {G : Type*} [AddCommGrou
   have hmul : (p ^ (Nat.card G).factorization p *
       (Nat.card G / p ^ (Nat.card G).factorization p)) • x = 0 := by
     rw [Nat.ordProj_mul_ordCompl_eq_self, card_nsmul_eq_zero']
-  exact TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent hcop hmul hx
+  exact TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent hcop hmul hx
 
 /-- If a prime $p$ does not divide $|G|$, then $G_{(p)} = \bot$. -/
 @[simp]
@@ -220,52 +226,53 @@ theorem primaryComponent_eq_bot_of_not_dvd {G : Type*} [AddCommGroup G] [Finite 
 /-- For a finite additive abelian group $G$, the prime-factor primary components
 $(G_{(p)})_{p \in \mathcal{P}(G)}$ form an internal direct sum in $G$. -/
 theorem primaryComponent_primeFactors_isInternal (G : Type*) [AddCommGroup G] [Finite G] :
-    DirectSum.IsInternal fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.1 := by
+    DirectSum.IsInternal fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.val := by
   have hmod : Module.IsTorsionBy ℤ G (Nat.card G : ℤ) := fun x ↦
     (natCast_zsmul x (Nat.card G)).trans card_nsmul_eq_zero'
   have hint := TauCeti.Submodule.torsionBy_primeFactors_isInternal (R := ℤ) (M := G)
     Nat.card_pos.ne' hmod
-  have heq : (fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.1) =
+  have heq : (fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.val) =
       fun p : (Nat.card G).primeFactors ↦
-        AddSubgroup.torsionBy G ((p.1 ^ (Nat.card G).factorization p.1 : ℕ) : ℤ) :=
+        AddSubgroup.torsionBy G ((p.val ^ (Nat.card G).factorization p.val : ℕ) : ℤ) :=
     funext fun p ↦
-      primaryComponent_eq_torsionBy_pow_factorization (Nat.prime_of_mem_primeFactors p.2)
+      primaryComponent_eq_torsionBy_pow_factorization (Nat.prime_of_mem_primeFactors p.property)
   rwa [heq]
 
 private lemma bijective_coeAddMonoidHom_primaryComponent (G : Type*) [AddCommGroup G] [Finite G] :
     Function.Bijective
-      (DirectSum.coeAddMonoidHom fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.1) :=
+      (DirectSum.coeAddMonoidHom fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.val) :=
   primaryComponent_primeFactors_isInternal G
 
 /-- Canonical additive group isomorphism $\bigoplus_{p \in \mathcal{P}(G)} G_{(p)} \simeq_+ G$
 induced by summation of the subgroup inclusions $G_{(p)} \hookrightarrow G$. -/
 noncomputable def primaryComponentDirectSumEquiv (G : Type*) [AddCommGroup G] [Finite G] :
-    (⨁ p : (Nat.card G).primeFactors, primaryComponent G p.1) ≃+ G :=
+    (⨁ p : (Nat.card G).primeFactors, primaryComponent G p.val) ≃+ G :=
   AddEquiv.ofBijective
-    (DirectSum.coeAddMonoidHom fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.1)
+    (DirectSum.coeAddMonoidHom fun p : (Nat.card G).primeFactors ↦ primaryComponent G p.val)
     (bijective_coeAddMonoidHom_primaryComponent G)
 
 /-- Forward evaluation of `primaryComponentDirectSumEquiv` on a single direct-sum summand. -/
 @[simp]
 theorem primaryComponentDirectSumEquiv_of {G : Type*} [AddCommGroup G] [Finite G]
-    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.1) :
+    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.val) :
     primaryComponentDirectSumEquiv G
-      (DirectSum.of (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.1) p x) = x.1 := by
+      (DirectSum.of (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.val) p x) =
+        x.val := by
   rw [primaryComponentDirectSumEquiv, AddEquiv.ofBijective_apply, DirectSum.coeAddMonoidHom_of]
 
 /-- Inverse evaluation of `primaryComponentDirectSumEquiv` on a primary-component element. -/
 @[simp]
 theorem primaryComponentDirectSumEquiv_symm_coe {G : Type*} [AddCommGroup G] [Finite G]
-    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.1) :
+    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.val) :
     (primaryComponentDirectSumEquiv G).symm (x : G) =
-      DirectSum.of (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.1) p x :=
+      DirectSum.of (fun q : (Nat.card G).primeFactors ↦ primaryComponent G q.val) p x :=
   (primaryComponentDirectSumEquiv G).symm_apply_eq.mpr
     (primaryComponentDirectSumEquiv_of p x).symm
 
 /-- Evaluating `TauCeti.AddCommGroup.primaryDecomposition G` at `Pi.single p x` yields `(x : G)`. -/
 theorem primaryDecomposition_single {G : Type*} [AddCommGroup G] [Finite G]
-    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.1) :
-    TauCeti.AddCommGroup.primaryDecomposition G (Pi.single p x) = x.1 := by
+    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.val) :
+    TauCeti.AddCommGroup.primaryDecomposition G (Pi.single p x) = x.val := by
   rw [TauCeti.AddCommGroup.primaryDecomposition_apply, Finset.sum_eq_single p]
   · simp
   · intro q _ hqp; simp [Pi.single_eq_of_ne hqp]
@@ -275,43 +282,10 @@ theorem primaryDecomposition_single {G : Type*} [AddCommGroup G] [Finite G]
 `(x : G)` yields `Pi.single p x`. -/
 @[simp]
 theorem primaryDecomposition_symm_coe {G : Type*} [AddCommGroup G] [Finite G]
-    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.1) :
+    (p : (Nat.card G).primeFactors) (x : primaryComponent G p.val) :
     (TauCeti.AddCommGroup.primaryDecomposition G).symm (x : G) = Pi.single p x :=
   (TauCeti.AddCommGroup.primaryDecomposition G).symm_apply_eq.mpr
     (primaryDecomposition_single p x).symm
-
-end AddCommGroup
-
-namespace AddEquiv
-
-open AddCommGroup
-
-/-- Any additive equivalence $G \simeq_+ H$ restricts to $G_{(p)} \simeq_+ H_{(p)}$ for all $p$. -/
-def primaryComponentCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
-    (e : G ≃+ H) (p : ℕ) : primaryComponent G p ≃+ primaryComponent H p where
-  toFun x := ⟨e x.1, mem_primaryComponent.mpr <|
-    (mem_primaryComponent.mp x.2).elim fun m hm ↦ ⟨m, by rw [← map_nsmul, hm, map_zero]⟩⟩
-  invFun x := ⟨e.symm x.1, mem_primaryComponent.mpr <|
-    (mem_primaryComponent.mp x.2).elim fun m hm ↦ ⟨m, by rw [← map_nsmul, hm, map_zero]⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (e.apply_symm_apply x.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
-
-/-- Evaluation of `AddEquiv.primaryComponentCongr` on the underlying element. -/
-@[simp]
-theorem primaryComponentCongr_apply_coe {G H : Type*} [AddCommGroup G]
-    [AddCommGroup H] (e : G ≃+ H) (p : ℕ) (x : primaryComponent G p) :
-    (e.primaryComponentCongr p x : H) = e x.1 := (rfl)
-
-/-- Inverse evaluation of `AddEquiv.primaryComponentCongr` on the underlying element. -/
-@[simp]
-theorem primaryComponentCongr_symm_apply_coe {G H : Type*} [AddCommGroup G]
-    [AddCommGroup H] (e : G ≃+ H) (p : ℕ) (x : primaryComponent H p) :
-    ((e.primaryComponentCongr p).symm x : G) = e.symm x.1 := (rfl)
-
-end AddEquiv
-
-namespace AddCommGroup
 
 /-- Two finite additive abelian groups $G$ and $H$ are additively isomorphic if and only if their
 $p$-primary components $G_{(p)}$ and $H_{(p)}$ are additively isomorphic for every prime $p$. -/
@@ -319,7 +293,7 @@ theorem nonempty_addEquiv_iff_forall_prime_primaryComponent {G H : Type*} [AddCo
     [AddCommGroup H] [Finite G] [Finite H] :
     Nonempty (G ≃+ H) ↔
       ∀ p : ℕ, p.Prime → Nonempty (primaryComponent G p ≃+ primaryComponent H p) := by
-  refine ⟨fun ⟨e⟩ p _ ↦ ⟨e.primaryComponentCongr p⟩, fun h ↦ ?_⟩
+  refine ⟨fun ⟨e⟩ p _ ↦ ⟨e.primaryComponent p⟩, fun h ↦ ?_⟩
   have hcard : Nat.card G = Nat.card H := by
     refine Nat.eq_of_factorization_eq Nat.card_pos.ne' Nat.card_pos.ne' fun p ↦ ?_
     by_cases hp : p.Prime
@@ -329,13 +303,13 @@ theorem nonempty_addEquiv_iff_forall_prime_primaryComponent {G H : Type*} [AddCo
         TauCeti.AddCommGroup.natCard_primaryComponent H hp] at hc
       exact Nat.pow_right_injective hp.two_le hc
     · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-  let reidx : (∀ p : (Nat.card G).primeFactors, primaryComponent H p.1) ≃+
-      ∀ p : (Nat.card H).primeFactors, primaryComponent H p.1 :=
-    { toFun := fun x q ↦ x ⟨q.1, by rw [hcard]; exact q.2⟩
-      invFun := fun y p ↦ y ⟨p.1, by rw [← hcard]; exact p.2⟩
+  let reidx : (∀ p : (Nat.card G).primeFactors, primaryComponent H p.val) ≃+
+      ∀ p : (Nat.card H).primeFactors, primaryComponent H p.val :=
+    { toFun := fun x q ↦ x ⟨q.val, by rw [hcard]; exact q.property⟩
+      invFun := fun y p ↦ y ⟨p.val, by rw [← hcard]; exact p.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
-  let ep : ∀ p : (Nat.card G).primeFactors, primaryComponent G p.1 ≃+ primaryComponent H p.1 :=
-    fun p ↦ (h p.1 (Nat.prime_of_mem_primeFactors p.2)).some
+  let ep : ∀ p : (Nat.card G).primeFactors, primaryComponent G p.val ≃+ primaryComponent H p.val :=
+    fun p ↦ (h p.val (Nat.prime_of_mem_primeFactors p.property)).some
   exact ⟨(TauCeti.AddCommGroup.primaryDecomposition G).symm.trans <|
     (AddEquiv.piCongrRight ep).trans <|
       reidx.trans (TauCeti.AddCommGroup.primaryDecomposition H)⟩
@@ -376,15 +350,15 @@ theorem pRank_prod {G H : Type*} [AddCommGroup G] [AddCommGroup H] [Finite G] [F
     pRank (G × H) p = pRank G p + pRank H p := by
   have hker : AddSubgroup.torsionBy (G × H) (p : ℤ) =
       (AddSubgroup.torsionBy G (p : ℤ)).prod (AddSubgroup.torsionBy H (p : ℤ)) := by
-    ext x; simp [AddSubgroup.mem_prod, Prod.ext_iff]
+    ext x; simp [AddSubgroup.mem_prod]
   rw [pRank_def, pRank_def, pRank_def, hker, Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv,
-    Nat.card_prod, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', Finsupp.add_apply]
+    Nat.card_prod, Nat.factorization_mul Nat.card_pos.ne' Nat.card_pos.ne', add_apply]
 
 /-- Finite indexed-product additivity of $p$-rank on finite additive abelian groups. -/
 theorem pRank_pi {ι : Type*} [Fintype ι] (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     [∀ i, Finite (A i)] (p : ℕ) : pRank (∀ i, A i) p = ∑ i, pRank (A i) p := by
   rw [pRank_def, Nat.card_congr (TauCeti.AddSubgroup.torsionByPiEquiv A (p : ℤ)).toEquiv,
-    Nat.card_pi, Nat.factorization_prod (fun i _ ↦ Nat.card_pos.ne'), Finset.sum_apply']
+    Nat.card_pi, Nat.factorization_prod (fun i _ ↦ Nat.card_pos.ne'), sum_apply]
   rfl
 
 /-- Cyclic evaluation of $p$-rank: for $n \ge 1$ and prime $p$, $r_p(\mathbb{Z}/n\mathbb{Z}) = 1$
@@ -397,7 +371,7 @@ theorem pRank_zmod {p n : ℕ} (hp : p.Prime) [NeZero n] :
   rw [pRank_def, hcard]
   split_ifs with hdvd
   · rw [Nat.gcd_eq_left hdvd, hp.factorization_self]
-  · rw [(hp.coprime_iff_not_dvd.mpr hdvd).gcd_eq_one, Nat.factorization_one, Finsupp.zero_apply]
+  · rw [(hp.coprime_iff_not_dvd.mpr hdvd).gcd_eq_one, Nat.factorization_one, zero_apply]
 
 /-- The *$k$-th Ulm filtration subgroup* $S_p(k, G) = (p^k G) \cap G[p]$ of $G$ at $p$. -/
 def ulmSubgroup (G : Type*) [AddCommGroup G] (p k : ℕ) : AddSubgroup G :=
@@ -438,27 +412,27 @@ open AddCommGroup
 /-- An additive equivalence $G \simeq_+ H$ restricts to $S_p(k, G) \simeq_+ S_p(k, H)$. -/
 def ulmSubgroupCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) (p k : ℕ) : ulmSubgroup G p k ≃+ ulmSubgroup H p k where
-  toFun x := ⟨e x.1, mem_ulmSubgroup_iff.mpr <| by
-    rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+  toFun x := ⟨e x.val, mem_ulmSubgroup_iff.mpr <| by
+    rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
     exact ⟨⟨e y, by rw [← map_nsmul, hy]⟩, by rw [← map_nsmul, hpx, map_zero]⟩⟩
-  invFun x := ⟨e.symm x.1, mem_ulmSubgroup_iff.mpr <| by
-    rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+  invFun x := ⟨e.symm x.val, mem_ulmSubgroup_iff.mpr <| by
+    rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
     exact ⟨⟨e.symm y, by rw [← map_nsmul, hy]⟩, by rw [← map_nsmul, hpx, map_zero]⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (e.apply_symm_apply x.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (e.apply_symm_apply x.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 /-- Evaluation of `AddEquiv.ulmSubgroupCongr` on the underlying element. -/
 @[simp]
 theorem ulmSubgroupCongr_apply_coe {G H : Type*} [AddCommGroup G]
     [AddCommGroup H] (e : G ≃+ H) (p k : ℕ) (x : ulmSubgroup G p k) :
-    (e.ulmSubgroupCongr p k x : H) = e x.1 := (rfl)
+    (e.ulmSubgroupCongr p k x : H) = e x.val := (rfl)
 
 /-- Inverse evaluation of `AddEquiv.ulmSubgroupCongr` on the underlying element. -/
 @[simp]
 theorem ulmSubgroupCongr_symm_apply_coe {G H : Type*} [AddCommGroup G]
     [AddCommGroup H] (e : G ≃+ H) (p k : ℕ) (x : ulmSubgroup H p k) :
-    ((e.ulmSubgroupCongr p k).symm x : G) = e.symm x.1 := (rfl)
+    ((e.ulmSubgroupCongr p k).symm x : G) = e.symm x.val := (rfl)
 
 end AddEquiv
 
@@ -492,7 +466,7 @@ theorem ulmQuotientMk_surjective (G : Type*) [AddCommGroup G] (p k : ℕ) :
 /-- An element of $S_p(k, G)$ vanishes in $U_p(k, G)$ if and only if it lies in $S_p(k + 1, G)$. -/
 @[simp, grind =]
 theorem ulmQuotientMk_eq_zero_iff {G : Type*} [AddCommGroup G] {p k : ℕ}
-    (x : ulmSubgroup G p k) : ulmQuotientMk G p k x = 0 ↔ x.1 ∈ ulmSubgroup G p (k + 1) :=
+    (x : ulmSubgroup G p k) : ulmQuotientMk G p k x = 0 ↔ x.val ∈ ulmSubgroup G p (k + 1) :=
   QuotientAddGroup.eq_zero_iff x
 
 /-- Every element of the $k$-th Ulm quotient $U_p(k, G)$ is annihilated by scalar multiplication by
@@ -500,7 +474,7 @@ $p$. -/
 theorem nsmul_ulmQuotient_eq_zero {G : Type*} [AddCommGroup G] (p k : ℕ)
     (q : UlmQuotient G p k) : p • q = 0 := by
   obtain ⟨x, rfl⟩ := ulmQuotientMk_surjective G p k q
-  have hx : p • x = 0 := Subtype.ext (mem_ulmSubgroup_iff.mp x.2).2
+  have hx : p • x = 0 := Subtype.ext (mem_ulmSubgroup_iff.mp x.property).2
   rw [← map_nsmul, hx, map_zero]
 
 end AddCommGroup
@@ -521,11 +495,11 @@ def ulmQuotientCongr {G H : Type*} [AddCommGroup G] [AddCommGroup H]
       simp only [AddSubgroup.mem_map, AddSubgroup.mem_addSubgroupOf, mem_ulmSubgroup_iff]
       refine ⟨?_, fun ⟨⟨z, hz⟩, hpz⟩ ↦
         ⟨(e.ulmSubgroupCongr p k).symm y, ⟨⟨e.symm z, by rw [← map_nsmul, hz]; rfl⟩,
-          by change p • e.symm y.1 = 0; rw [← map_nsmul, hpz, map_zero]⟩,
+          by change p • e.symm y.val = 0; rw [← map_nsmul, hpz, map_zero]⟩,
           (e.ulmSubgroupCongr p k).apply_symm_apply y⟩⟩
       rintro ⟨x, ⟨⟨z, hz⟩, hpz⟩, rfl⟩
       exact ⟨⟨e z, by rw [← map_nsmul, hz]; rfl⟩,
-        by change p • e x.1 = 0; rw [← map_nsmul, hpz, map_zero]⟩)
+        by change p • e x.val = 0; rw [← map_nsmul, hpz, map_zero]⟩)
 
 /-- Forward evaluation of `AddEquiv.ulmQuotientCongr` on coset representatives. -/
 @[simp]
@@ -557,42 +531,42 @@ def ulmSubgroupProdEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] (p k : 
 @[simp]
 theorem ulmSubgroupProdEquiv_apply_fst_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (p k : ℕ) (x : ulmSubgroup (G × H) p k) :
-    ((ulmSubgroupProdEquiv G H p k x).1 : G) = x.1.1 := (rfl)
+    ((ulmSubgroupProdEquiv G H p k x).1 : G) = x.val.1 := (rfl)
 
 /-- Second coordinate of `ulmSubgroupProdEquiv G H p k x`. -/
 @[simp]
 theorem ulmSubgroupProdEquiv_apply_snd_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (p k : ℕ) (x : ulmSubgroup (G × H) p k) :
-    ((ulmSubgroupProdEquiv G H p k x).2 : H) = x.1.2 := (rfl)
+    ((ulmSubgroupProdEquiv G H p k x).2 : H) = x.val.2 := (rfl)
 
 /-- Underlying pair of `(ulmSubgroupProdEquiv G H p k).symm x`. -/
 @[simp]
 theorem ulmSubgroupProdEquiv_symm_apply_coe {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (p k : ℕ) (x : ulmSubgroup G p k × ulmSubgroup H p k) :
-    ((ulmSubgroupProdEquiv G H p k).symm x : G × H) = (x.1.1, x.2.1) := (rfl)
+    ((ulmSubgroupProdEquiv G H p k).symm x : G × H) = (x.1.val, x.2.val) := (rfl)
 
 /-- Canonical additive equivalence $S_p(k, \prod_i A_i) \simeq_+ \prod_i S_p(k, A_i)$. -/
 def ulmSubgroupPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)] (p k : ℕ) :
     ulmSubgroup (∀ i, A i) p k ≃+ ∀ i, ulmSubgroup (A i) p k where
-  toFun x i := ⟨x.1 i, mem_ulmSubgroup_iff.mpr <| by
-    rcases mem_ulmSubgroup_iff.mp x.2 with ⟨⟨y, hy⟩, hpx⟩
+  toFun x i := ⟨x.val i, mem_ulmSubgroup_iff.mpr <| by
+    rcases mem_ulmSubgroup_iff.mp x.property with ⟨⟨y, hy⟩, hpx⟩
     exact ⟨⟨y i, congrFun hy i⟩, congrFun hpx i⟩⟩
-  invFun x := ⟨fun i ↦ (x i).1, mem_ulmSubgroup_iff.mpr <| by
-    choose y hy using fun i ↦ (mem_ulmSubgroup_iff.mp (x i).2).1
-    exact ⟨⟨y, funext hy⟩, funext fun i ↦ (mem_ulmSubgroup_iff.mp (x i).2).2⟩⟩
+  invFun x := ⟨fun i ↦ (x i).val, mem_ulmSubgroup_iff.mpr <| by
+    choose y hy using fun i ↦ (mem_ulmSubgroup_iff.mp (x i).property).1
+    exact ⟨⟨y, funext hy⟩, funext fun i ↦ (mem_ulmSubgroup_iff.mp (x i).property).2⟩⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl
 
 /-- Coordinatewise evaluation of `ulmSubgroupPiEquiv A p k x`. -/
 @[simp]
 theorem ulmSubgroupPiEquiv_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     (p k : ℕ) (x : ulmSubgroup (∀ i, A i) p k) (i : ι) :
-    (ulmSubgroupPiEquiv A p k x i : A i) = x.1 i := (rfl)
+    (ulmSubgroupPiEquiv A p k x i : A i) = x.val i := (rfl)
 
 /-- Coordinatewise evaluation of `(ulmSubgroupPiEquiv A p k).symm x`. -/
 @[simp]
 theorem ulmSubgroupPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, AddCommGroup (A i)]
     (p k : ℕ) (x : ∀ i, ulmSubgroup (A i) p k) (i : ι) :
-    ((ulmSubgroupPiEquiv A p k).symm x : ∀ i, A i) i = (x i).1 := (rfl)
+    ((ulmSubgroupPiEquiv A p k).symm x : ∀ i, A i) i = (x i).val := (rfl)
 
 /-- Canonical additive equivalence $U_p(k, G \times H) \simeq_+ U_p(k, G) \times U_p(k, H)$. -/
 def ulmQuotientProdEquiv (G H : Type*) [AddCommGroup G] [AddCommGroup H] (p k : ℕ) :
@@ -644,10 +618,10 @@ noncomputable def ulmQuotientPiEquiv {ι : Type*} (A : ι → Type*) [∀ i, Add
     (by
       ext x
       rw [AddSubgroup.mem_addSubgroupOf, AddMonoidHom.mem_ker]
-      have hφ : φ x = 0 ↔ ∀ i, x.1 i ∈ ulmSubgroup (A i) p (k + 1) :=
+      have hφ : φ x = 0 ↔ ∀ i, x.val i ∈ ulmSubgroup (A i) p (k + 1) :=
         funext_iff.trans <| forall_congr' fun i ↦ by
           change ulmQuotientMk (A i) p k (ulmSubgroupPiEquiv A p k x i) = 0 ↔
-            (ulmSubgroupPiEquiv A p k x i).1 ∈ ulmSubgroup (A i) p (k + 1)
+            (ulmSubgroupPiEquiv A p k x i).val ∈ ulmSubgroup (A i) p (k + 1)
           exact ulmQuotientMk_eq_zero_iff (ulmSubgroupPiEquiv A p k x i)
       rw [hφ]
       simp only [mem_ulmSubgroup_iff, funext_iff, Pi.smul_apply, Pi.zero_apply]
@@ -694,7 +668,8 @@ private lemma card_ulmSubgroup_eq_card_ulmQuotient_mul {G : Type*} [AddCommGroup
       Nat.card (UlmQuotient G p k) * Nat.card (ulmSubgroup G p (k + 1)) := by
   let N := (ulmSubgroup G p (k + 1)).addSubgroupOf (ulmSubgroup G p k)
   have hsub : Nat.card N = Nat.card (ulmSubgroup G p (k + 1)) :=
-    Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, ulmSubgroup_succ_le p k y.2⟩, y.2⟩,
+    Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val,
+      ulmSubgroup_succ_le p k y.property⟩, y.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← hsub]
   exact AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup N
@@ -845,8 +820,8 @@ theorem exists_pi_zmod_prime_pow_pos_addEquiv (G : Type*) [AddCommGroup G] [Fini
   classical
   obtain ⟨ι, _, p, hp, e, ⟨iso⟩⟩ := equiv_directSum_zmod_of_finite G
   let ι' : Type := {i : ι // 0 < e i}
-  let drop : (∀ i : ι, ZMod (p i ^ e i)) ≃+ ∀ j : ι', ZMod (p j.1 ^ e j.1) :=
-    { toFun := fun x j ↦ x j.1
+  let drop : (∀ i : ι, ZMod (p i ^ e i)) ≃+ ∀ j : ι', ZMod (p j.val ^ e j.val) :=
+    { toFun := fun x j ↦ x j.val
       invFun := fun y i ↦ if hi : 0 < e i then y ⟨i, hi⟩ else 0
       left_inv := fun x ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
@@ -855,9 +830,9 @@ theorem exists_pi_zmod_prime_pow_pos_addEquiv (G : Type*) [AddCommGroup G] [Fini
       right_inv := fun y ↦ funext fun j ↦ by
         dsimp only; split_ifs with hj
         · rfl
-        · exact absurd j.2 hj
+        · exact absurd j.property hj
       map_add' := fun _ _ ↦ rfl }
-  exact ⟨ι', fun j ↦ p j.1, fun j ↦ e j.1, inferInstance, fun j ↦ hp j.1, fun j ↦ j.2,
+  exact ⟨ι', fun j ↦ p j.val, fun j ↦ e j.val, inferInstance, fun j ↦ hp j.val, fun j ↦ j.property,
     ⟨(iso.trans (DirectSum.addEquivProd _)).trans drop⟩⟩
 
 /-- **Ulm valuation summation identity**: for any finite additive abelian group $G$, prime $p$,
@@ -872,7 +847,7 @@ theorem sum_succ_mul_ulmInvariant_eq_factorization {G : Type*} [AddCommGroup G] 
   have hval : (Nat.card G).factorization p = ∑ i : ι, if p = q i then e i else 0 := by
     have hcard : Nat.card G = ∏ i : ι, q i ^ e i := by
       rw [Nat.card_congr E.toEquiv, Nat.card_pi]; simp
-    rw [hcard, Nat.factorization_prod fun i _ ↦ NeZero.ne _, Finset.sum_apply']
+    rw [hcard, Nat.factorization_prod fun i _ ↦ NeZero.ne _, sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [(hq i).factorization_pow]
     by_cases hpq : p = q i; · subst hpq; simp

@@ -42,6 +42,11 @@ sublevel set (Hiriart-Urruty–Lemaréchal Example E.2.5.3):
   `Convex.fenchelConjugate_erealIndicator_sub_sublevel_of_bddBelow`,
   `Convex.not_fenchelConjugate_erealIndicator_sublevel_at_zero_of_id`
 * `Convex.exists_sublevel_perspective_fin_two_witness`
+
+## References
+
+* Zhenan Fan, Huang Fang, Michael P. Friedlander, *Cardinality-constrained structured
+  data-fitting problems*, arXiv:2107.11373 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,9 +221,13 @@ theorem fenchelConjugate_innerₗ_comp_sub_left {F : Type*}
   rw [TauCeti.fenchelConjugate_apply, TauCeti.fenchelConjugate_apply]
   have hsub : (⨆ u : F, ((innerₗ F u (-z) : ℝ) : EReal) - g u) + (⟪b, z⟫_ℝ : EReal) =
       ⨆ u : F, (((innerₗ F u (-z) : ℝ) : EReal) - g u) + (⟪b, z⟫_ℝ : EReal) := by
-    have h := (EReal.iSup_sub_coe (fun u : F ↦ ((innerₗ F u (-z) : ℝ) : EReal) - g u)
-      (-⟪b, z⟫_ℝ)).symm
-    simpa only [EReal.coe_neg, sub_eq_add_neg, neg_neg] using h
+    refine le_antisymm ?_ (iSup_le fun u ↦ add_le_add (le_iSup (fun u : F ↦
+      ((innerₗ F u (-z) : ℝ) : EReal) - g u) u) le_rfl)
+    exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
+      (.inl (EReal.coe_ne_top _))).mp (iSup_le fun u ↦
+      (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
+        (.inl (EReal.coe_ne_top _))).mpr (le_iSup (fun u : F ↦
+        (((innerₗ F u (-z) : ℝ) : EReal) - g u) + (⟪b, z⟫_ℝ : EReal)) u))
   rw [hsub, ← (Equiv.subLeft b).iSup_comp]
   refine iSup_congr fun u ↦ ?_
   simp only [Equiv.subLeft_apply, sub_sub_cancel, innerₗ_apply_apply, inner_sub_left,

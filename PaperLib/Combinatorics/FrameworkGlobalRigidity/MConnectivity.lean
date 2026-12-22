@@ -233,9 +233,9 @@ theorem IsMConnected.isVertexConnected_two {G : SimpleGraph V} (h : G.IsMConnect
   let C₁ : Finset V := Finset.univ.filter fun x ↦ ∃ hx : x ∈ Kᶜ, G'.Reachable u ⟨x, hx⟩
   let A : Finset V := C₁ ∪ hKf.toFinset
   let B : Finset V := Finset.univ \ C₁
-  have huC₁ : u.1 ∈ C₁ :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2, SimpleGraph.Reachable.refl u⟩
-  have hwC₁ : w.1 ∉ C₁ := fun hw ↦ by
+  have huC₁ : u.val ∈ C₁ :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property, SimpleGraph.Reachable.refl u⟩
+  have hwC₁ : w.val ∉ C₁ := fun hw ↦ by
     obtain ⟨_, _, hr⟩ := Finset.mem_filter.mp hw; exact hnoreach hr
   have hAB_union : A ∪ B = Finset.univ := by
     ext x; simp only [A, B, Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, true_and, iff_true]
@@ -301,25 +301,25 @@ theorem IsMConnected.isVertexConnected_two {G : SimpleGraph V} (h : G.IsMConnect
       have h2 := Finset.one_lt_card.mpr ⟨x, hx, y, hy, hxy.ne⟩
       omega
   have hEA_ne : EA.Nonempty := by
-    obtain ⟨v', hv'⟩ := h.2 u.1
-    refine ⟨s(u.1, v'), ?_⟩
+    obtain ⟨v', hv'⟩ := h.2 u.val
+    refine ⟨s(u.val, v'), ?_⟩
     have hv'A : v' ∈ A := by
       by_cases hv'C : v' ∈ C₁
       · exact Finset.mem_union_left _ hv'C
       · by_cases hv'K : v' ∈ hKf.toFinset
         · exact Finset.mem_union_right _ hv'K
-        · exact (hno_cross u.1 huC₁ v' (Finset.mem_sdiff.mpr
+        · exact (hno_cross u.val huC₁ v' (Finset.mem_sdiff.mpr
             ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hv'C⟩, hv'K⟩) hv').elim
     exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨hv', Finset.mem_union_left _ huC₁, hv'A⟩)
   have hEB_ne : EB.Nonempty := by
-    obtain ⟨v', hv'⟩ := h.2 w.1
-    refine ⟨s(w.1, v'), ?_⟩
-    have hwB : w.1 ∈ B := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hwC₁⟩
-    have hwK : w.1 ∉ hKf.toFinset := fun h' ↦ w.2 (hKf.mem_toFinset.mp h')
+    obtain ⟨v', hv'⟩ := h.2 w.val
+    refine ⟨s(w.val, v'), ?_⟩
+    have hwB : w.val ∈ B := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hwC₁⟩
+    have hwK : w.val ∉ hKf.toFinset := fun h' ↦ w.property (hKf.mem_toFinset.mp h')
     have hv'B : v' ∈ B := by
       by_contra hv'B'
       have hv'C : v' ∈ C₁ := by simpa [B] using hv'B'
-      exact hno_cross v' hv'C w.1 (Finset.mem_sdiff.mpr ⟨hwB, hwK⟩) hv'.symm
+      exact hno_cross v' hv'C w.val (Finset.mem_sdiff.mpr ⟨hwB, hwK⟩) hv'.symm
     exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨hv', hwB, hv'B⟩)
   have hcompl : (G.rigidityMatroid 2).E \ EA = EB := by
     rw [G.rigidityMatroid_ground 2, ← hE_union]
@@ -560,14 +560,14 @@ theorem isLamanSparse_fromEdgeSet_iff [DecidableEq V] {G : SimpleGraph V} {I : F
       induction e using Sym2.inductionOn with
       | _ u v =>
         rw [mem_edgeFinset, mem_edgeSet, induce_adj] at he
-        have heI : s(u.1, v.1) ∈ I := by
-          have hmem : s(u.1, v.1) ∈ H.edgeSet := H.mem_edgeSet.mpr he
+        have heI : s(u.val, v.val) ∈ I := by
+          have hmem : s(u.val, v.val) ∈ H.edgeSet := H.mem_edgeSet.mpr he
           rw [hH_es] at hmem
           exact Finset.mem_coe.mp hmem
         refine Finset.mem_filter.mpr ⟨heI, fun x hx ↦ ?_⟩
         simp only [Sym2.mem_toFinset, Sym2.mem_map] at hx
         rcases hx with ⟨y, _, rfl⟩
-        exact y.2
+        exact y.property
     · intro e₁ _ e₂ _ h
       exact Sym2.map.injective Subtype.val_injective h
     · intro e he

@@ -541,7 +541,7 @@ theorem coulombPotential_sq_mul_le_gradient_sq {N M : ℕ}
     fun j k ↦ by
       split_ifs with hjk
       · exact (hardy_ineq_pair_w1p (ne_of_lt hjk) u).1.congr
-          (ae_of_all _ fun _ ↦ by simp [div_eq_mul_inv, mul_comm])
+          (ae_of_all _ fun _ ↦ by ring)
       · simp
   let dom : Config N → ℝ := fun x ↦
     (2 * (N : ℝ) * (∑ l : Fin M, |Z l|) *
@@ -606,7 +606,8 @@ theorem coulombPotential_sq_mul_le_gradient_sq {N M : ℕ}
       _ ≤ ∑ _j : Fin N, ∑ _k : Fin N, 4 * G :=
           Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun k _ ↦ by
             split_ifs with hjk
-            · simpa [div_eq_mul_inv, mul_comm] using (hardy_ineq_pair_w1p (ne_of_lt hjk) u).2
+            · exact (integral_congr_ae (ae_of_all _ fun _ ↦ by
+                rw [mul_comm, mul_one_div])).le.trans (hardy_ineq_pair_w1p (ne_of_lt hjk) u).2
             · simp [hG_nn]
       _ = 4 * (N : ℝ) ^ 2 * G := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
@@ -861,6 +862,67 @@ private lemma integrable_sq_mul_value_sq
       exact mul_le_mul_of_nonneg_right
         (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hf_bdd x) 2) (sq_nonneg _))
 
+private lemma integral_value_mul_neg_laplacian_eq_inner_gradient
+    (u : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2)
+    (φ : 𝓓((⊤ : Opens (Config N)), ℝ)) :
+    ∫ x : Config N, TauCeti.W1p.value u x * (-Δ (φ : Config N → ℝ) x) =
+      ∫ x : Config N, ⟪TauCeti.W1p.gradient u x,
+        TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ) x⟫_ℝ := by
+  have h1 := (TauCeti.W1p.hasWeakFDerivOn u).integral_laplacian_smul_eq_neg_integral_inner φ
+  have hL : (∫ x : Config N, TauCeti.W1p.value u x * (-Δ (φ : Config N → ℝ) x)) =
+      -∫ x : Config N, Δ (φ : Config N → ℝ) x • TauCeti.W1p.value u x := by
+    rw [← integral_neg]; exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [mul_comm])
+  rw [hL, h1, neg_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [TauCeti.W1p.gradient_ofTestFunctionₗ_top_ae (p := 2) φ] with x hx
+  rw [hx, real_inner_comm]
+
+private lemma isClosed_coulomb_variational_set
+    (u : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2) :
+    IsClosed {w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 |
+      (∫ x, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) +
+        (∫ x, coulombPotential R Z x * TauCeti.W1p.value u x * TauCeti.W1p.value w x) =
+        E * ∫ x, TauCeti.W1p.value u x * TauCeti.W1p.value w x} := by
+  have hVu_mem : MemLp (fun x : Config N ↦
+      coulombPotential R Z x * TauCeti.W1p.value u x) 2
+      (volume.restrict ((⊤ : Opens (Config N)) : Set (Config N))) := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using memLp_coulombPotential_mul_w1p R Z u
+  obtain ⟨Vu_lp, hVu_ae⟩ :
+      ∃ Vu_lp : Lp ℝ 2 (volume.restrict ((⊤ : Opens (Config N)) : Set (Config N))),
+        (Vu_lp : Config N → ℝ) =ᵐ[volume]
+          fun x ↦ coulombPotential R Z x * TauCeti.W1p.value u x :=
+    ⟨hVu_mem.toLp _, by simpa only [Opens.coe_top, Measure.restrict_univ] using hVu_mem.coeFn_toLp⟩
+  have h1 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
+      (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) =
+        ⟪TauCeti.W1p.gradient u, TauCeti.W1p.gradient w⟫_ℝ := fun w ↦ by
+    rw [L2.inner_def]; simp only [Opens.coe_top, Measure.restrict_univ]
+  have h2 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
+      (∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
+        TauCeti.W1p.value w x) = ⟪Vu_lp, TauCeti.W1p.value w⟫_ℝ := fun w ↦ by
+    rw [L2.inner_def]; simp only [Opens.coe_top, Measure.restrict_univ]
+    exact integral_congr_ae (hVu_ae.mono fun x hx ↦ by
+      dsimp only; rw [hx, RCLike.inner_apply, conj_trivial, mul_comm])
+  have h3 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
+      (E * ∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value w x) =
+        E * ⟪TauCeti.W1p.value u, TauCeti.W1p.value w⟫_ℝ := fun w ↦ by
+    congr 1; rw [TauCeti.W1p.inner_value_eq_setIntegral]
+    simp only [Opens.coe_top, Measure.restrict_univ]
+  refine isClosed_eq ?_ ?_
+  · have heq : (fun w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 ↦
+        (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) +
+          ∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
+            TauCeti.W1p.value w x) =
+        fun w ↦ ⟪TauCeti.W1p.gradient u, TauCeti.W1p.gradient w⟫_ℝ +
+          ⟪Vu_lp, TauCeti.W1p.value w⟫_ℝ :=
+      funext fun w ↦ congrArg₂ (· + ·) (h1 w) (h2 w)
+    rw [heq]
+    exact (continuous_const.inner TauCeti.W1p.gradient.continuous).add
+      (continuous_const.inner TauCeti.W1p.value.continuous)
+  · rw [show (fun w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 ↦
+        E * ∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value w x) =
+        fun w ↦ E * ⟪TauCeti.W1p.value u, TauCeti.W1p.value w⟫_ℝ from funext h3]
+    exact continuous_const.mul (continuous_const.inner TauCeti.W1p.value.continuous)
+
 /-- **Sobolev $W^{1,2}$ variational characterization:** for $u \in W^{1,2}(\mathrm{Config}\,N)$,
 `u` is a weak Coulomb eigenfunction of energy `E` iff for all $v \in W^{1,2}(\mathrm{Config}\,N)$,
 $\int \langle \nabla u, \nabla v \rangle + \int V u v = E \int u v$. -/
@@ -874,21 +936,10 @@ theorem isWeakCoulombEigenfunction_w1p_iff
           E * ∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value v x := by
   have hu_mem : MemLp (fun x : Config N ↦ (TauCeti.W1p.value u x : ℂ)) 2 volume :=
     Complex.ofRealCLM.comp_memLp' (TauCeti.W1p.memLp_value u)
-  have hibp : ∀ φ : 𝓓((⊤ : Opens (Config N)), ℝ),
-      ∫ x : Config N, TauCeti.W1p.value u x * (-Δ (φ : Config N → ℝ) x) =
-        ∫ x : Config N, ⟪TauCeti.W1p.gradient u x,
-          TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ) x⟫_ℝ := fun φ ↦ by
-    have h1 := (TauCeti.W1p.hasWeakFDerivOn u).integral_laplacian_smul_eq_neg_integral_inner φ
-    have hL : (∫ x : Config N, TauCeti.W1p.value u x * (-Δ (φ : Config N → ℝ) x)) =
-        -∫ x : Config N, Δ (φ : Config N → ℝ) x • TauCeti.W1p.value u x := by
-      rw [← integral_neg]; exact integral_congr_ae (ae_of_all _ fun _ ↦ by simp [mul_comm])
-    rw [hL, h1, neg_neg]
-    refine integral_congr_ae ?_
-    filter_upwards [TauCeti.W1p.gradient_ofTestFunctionₗ_top_ae (p := 2) φ] with x hx
-    rw [hx, real_inner_comm]
   rw [isWeakCoulombEigenfunction_iff_real]
-  refine ⟨fun ⟨_, hEq⟩ v ↦ ?_, fun hvar ↦ ⟨hu_mem, fun φ hφ hφc ↦ ?_⟩⟩
-  · have htest : ∀ φ : 𝓓((⊤ : Opens (Config N)), ℝ),
+  constructor
+  · rintro ⟨_, hEq⟩ v
+    have htest : ∀ φ : 𝓓((⊤ : Opens (Config N)), ℝ),
         (∫ x : Config N, ⟪TauCeti.W1p.gradient u x,
             TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ) x⟫_ℝ) +
           (∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
@@ -897,7 +948,7 @@ theorem isWeakCoulombEigenfunction_w1p_iff
             TauCeti.W1p.value (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ) x := fun φ ↦ by
       have hR := (w1p_real_eq_iff_complex R Z E u φ.contDiff φ.hasCompactSupport).mp
         (hEq φ φ.contDiff φ.hasCompactSupport)
-      rw [hibp φ] at hR
+      rw [integral_value_mul_neg_laplacian_eq_inner_gradient u φ] at hR
       have hv_ae := TauCeti.W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ
       have hR2 : (∫ x, coulombPotential R Z x * TauCeti.W1p.value u x *
             TauCeti.W1p.value (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 φ) x) =
@@ -908,57 +959,16 @@ theorem isWeakCoulombEigenfunction_w1p_iff
           ∫ x, TauCeti.W1p.value u x * φ x :=
         integral_congr_ae (hv_ae.mono fun x hx ↦ by dsimp only; rw [hx])
       rw [hR2, hR3]; exact hR
-    have hVu_mem : MemLp (fun x : Config N ↦
-        coulombPotential R Z x * TauCeti.W1p.value u x) 2
-        (volume.restrict ((⊤ : Opens (Config N)) : Set (Config N))) := by
-      simpa only [Opens.coe_top, Measure.restrict_univ] using memLp_coulombPotential_mul_w1p R Z u
-    let Vu_lp : Lp ℝ 2 (volume.restrict ((⊤ : Opens (Config N)) : Set (Config N))) :=
-      hVu_mem.toLp _
-    have hVu_ae : (Vu_lp : Config N → ℝ) =ᵐ[volume]
-        fun x ↦ coulombPotential R Z x * TauCeti.W1p.value u x := by
-      simpa only [Opens.coe_top, Measure.restrict_univ] using hVu_mem.coeFn_toLp
-    have hcont_lhs : Continuous (fun w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 ↦
-        (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) +
-          ∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
-            TauCeti.W1p.value w x) := by
-      have h1 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
-          (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) =
-            ⟪TauCeti.W1p.gradient u, TauCeti.W1p.gradientL w⟫_ℝ := fun w ↦ by
-        rw [TauCeti.W1p.gradientL_apply, L2.inner_def]
-        simp only [Opens.coe_top, Measure.restrict_univ]
-      have h2 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
-          (∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
-            TauCeti.W1p.value w x) =
-            ⟪Vu_lp, TauCeti.W1p.valueL w⟫_ℝ := fun w ↦ by
-        rw [TauCeti.W1p.valueL_apply, L2.inner_def]
-        simp only [Opens.coe_top, Measure.restrict_univ]
-        refine integral_congr_ae (hVu_ae.mono fun x hx ↦ ?_)
-        dsimp only; rw [hx, RCLike.inner_apply, conj_trivial, mul_comm]
-      simp_rw [h1, h2]
-      exact (continuous_const.inner TauCeti.W1p.gradientL.continuous).add
-        (continuous_const.inner TauCeti.W1p.valueL.continuous)
-    have hcont_rhs : Continuous (fun w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 ↦
-        E * ∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value w x) := by
-      have h3 : ∀ w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2,
-          (E * ∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value w x) =
-            E * ⟪TauCeti.W1p.value u, TauCeti.W1p.valueL w⟫_ℝ := fun w ↦ by
-        congr 1; rw [TauCeti.W1p.valueL_apply, TauCeti.W1p.inner_value_eq_setIntegral]
-        simp only [Opens.coe_top, Measure.restrict_univ]
-      simp_rw [h3]
-      exact continuous_const.mul (continuous_const.inner TauCeti.W1p.valueL.continuous)
-    have hclosed : IsClosed {w : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2 |
-        (∫ x, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient w x⟫_ℝ) +
-          (∫ x, coulombPotential R Z x * TauCeti.W1p.value u x * TauCeti.W1p.value w x) =
-          E * ∫ x, TauCeti.W1p.value u x * TauCeti.W1p.value w x} :=
-      isClosed_eq hcont_lhs hcont_rhs
-    exact TauCeti.w1p0Submodule_subset_of_isClosed hclosed htest
+    exact TauCeti.w1p0Submodule_subset_of_isClosed (isClosed_coulomb_variational_set R Z E u) htest
       (TauCeti.W1p.mem_w1p0Submodule_top (by simp) v)
-  · let Φ : 𝓓((⊤ : Opens (Config N)), ℝ) := ⟨φ, hφ, hφc, subset_univ _⟩
+  · refine fun hvar ↦ ⟨hu_mem, fun φ hφ hφc ↦ ?_⟩
+    let Φ : 𝓓((⊤ : Opens (Config N)), ℝ) := ⟨φ, hφ, hφc, subset_univ _⟩
     have hv := hvar (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 Φ)
     have hv_ae := TauCeti.W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) Φ
     have hR1 : (∫ x : Config N, TauCeti.W1p.value u x * (-Δ φ x)) =
         ∫ x : Config N, ⟪TauCeti.W1p.gradient u x,
-          TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 Φ) x⟫_ℝ := hibp Φ
+          TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 Φ) x⟫_ℝ :=
+      integral_value_mul_neg_laplacian_eq_inner_gradient u Φ
     have hR2 : (∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
           TauCeti.W1p.value (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 Φ) x) =
         ∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x * φ x :=
@@ -969,12 +979,8 @@ theorem isWeakCoulombEigenfunction_w1p_iff
       integral_congr_ae (hv_ae.mono fun x hx ↦ by dsimp only [Φ] at hx ⊢; rw [hx]; rfl)
     have hv_real : (∫ x : Config N, TauCeti.W1p.value u x * (-Δ φ x)) +
           (∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x * φ x) =
-        E * ∫ x : Config N, TauCeti.W1p.value u x * φ x :=
-      (congrArg
-          (· + ∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x * φ x) hR1).trans
-        ((congrArg ((∫ x : Config N, ⟪TauCeti.W1p.gradient u x,
-            TauCeti.W1p.gradient (TauCeti.W1p.ofTestFunctionₗ volume ⊤ 2 Φ) x⟫_ℝ) + ·)
-          hR2.symm).trans (hv.trans (congrArg (E * ·) hR3)))
+        E * ∫ x : Config N, TauCeti.W1p.value u x * φ x := by
+      rw [hR1, ← hR2, hv, hR3]
     exact (w1p_real_eq_iff_complex R Z E u hφ hφc).mpr hv_real
 
 /-- **Sobolev $W^{2,2}$ strong characterization:** for $u \in W^{2,2}(\mathrm{Config}\,N)$, `u` is
@@ -1101,6 +1107,96 @@ theorem integral_trace_hessian_sq_le_of_wkp_two
         gcongr; exact (coulombPotential_sq_mul_le_gradient_sq R Z u1).2
     _ = _ := by ring
 
+private lemma sq_le_three_halves_sq_add_three_sq {a b c : ℝ} (ha : 0 ≤ a) (h : a ≤ b + c) :
+    a ^ 2 ≤ (3 / 2 : ℝ) * b ^ 2 + 3 * c ^ 2 := by
+  nlinarith [pow_le_pow_left₀ ha h 2, sq_nonneg (b - 2 * c)]
+
+private lemma caccioppoli_coulomb_w1p_aux
+    {u w v : TauCeti.W1p (volume : Measure (Config N)) ⊤ 2}
+    (hu : IsWeakCoulombEigenfunction R Z E (fun x ↦ (TauCeti.W1p.value u x : ℂ)))
+    {χ : Config N → ℝ} (hχ : ContDiff ℝ ∞ χ) {K : ℝ}
+    (hχ_bdd : ∀ x : Config N, |χ x| ≤ K) (hgrad_χ_bdd : ∀ x : Config N, ‖∇ χ x‖ ≤ K)
+    (hw_val : ∀ᵐ x : Config N ∂volume, TauCeti.W1p.value w x = χ x * TauCeti.W1p.value u x)
+    (hw_grad : ∀ᵐ x : Config N ∂volume,
+      TauCeti.W1p.gradient w x =
+        χ x • TauCeti.W1p.gradient u x + TauCeti.W1p.value u x • ∇ χ x)
+    (hv_val : ∀ᵐ x : Config N ∂volume,
+      TauCeti.W1p.value v x = (χ x) ^ 2 * TauCeti.W1p.value u x)
+    (hv_grad : ∀ᵐ x : Config N ∂volume,
+      TauCeti.W1p.gradient v x =
+        (χ x) ^ 2 • TauCeti.W1p.gradient u x +
+          (2 * χ x * TauCeti.W1p.value u x) • ∇ χ x) :
+    ∫ x : Config N, (χ x) ^ 2 * ‖TauCeti.W1p.gradient u x‖ ^ 2 ≤
+      9 * (∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2) +
+        (2 * |E| + 4 * coulombHardyConst N Z) *
+          ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
+  have hvar := (isWeakCoulombEigenfunction_w1p_iff R Z E u).mp hu v
+  have hI_g := integrable_sq_mul_norm_gradient_sq hχ.continuous hχ_bdd u
+  have hI_dχ := integrable_sq_mul_value_sq (K := K)
+    (hχ.continuous_gradient (by simp)).norm (fun x ↦ by rw [abs_norm]; exact hgrad_χ_bdd x) u
+  have hI_gw : Integrable (fun x : Config N ↦ ‖TauCeti.W1p.gradient w x‖ ^ 2) volume := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using
+      (Lp.memLp (TauCeti.W1p.gradient w)).norm.integrable_sq
+  have hI_Vu := integrable_coulombPotential_mul_w1p R Z u v
+  have hI_absVw : Integrable (fun x : Config N ↦
+      |coulombPotential R Z x| * (TauCeti.W1p.value w x) ^ 2) volume :=
+    (integrable_coulombPotential_mul_w1p R Z w w).abs.congr (ae_of_all _ fun _ ↦ by
+      dsimp only; rw [abs_mul, abs_mul, mul_assoc, ← sq, sq_abs])
+  have h_ims : (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient v x⟫_ℝ) =
+      (∫ x : Config N, ‖TauCeti.W1p.gradient w x‖ ^ 2) -
+        ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
+    rw [← integral_sub hI_gw hI_dχ]
+    refine integral_congr_ae ?_
+    filter_upwards [hw_grad, hv_grad] with x hwx hvx
+    rw [hvx, ← real_inner_self_eq_norm_sq, hwx]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      conj_trivial, real_inner_self_eq_norm_sq]
+    rw [real_inner_comm (∇ χ x) (TauCeti.W1p.gradient u x)]; ring
+  have hV_bound : -(∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
+      TauCeti.W1p.value v x) ≤
+      ∫ x : Config N, |coulombPotential R Z x| * (TauCeti.W1p.value w x) ^ 2 := by
+    rw [← integral_neg]
+    refine integral_mono_ae hI_Vu.neg hI_absVw ?_
+    filter_upwards [hw_val, hv_val] with x hwx hvx
+    rw [hvx, hwx]
+    have hrew : -(coulombPotential R Z x * TauCeti.W1p.value u x *
+        ((χ x) ^ 2 * TauCeti.W1p.value u x)) =
+        -(coulombPotential R Z x) * (χ x * TauCeti.W1p.value u x) ^ 2 := by ring
+    rw [hrew]; exact mul_le_mul_of_nonneg_right (neg_le_abs _) (sq_nonneg _)
+  have hE_bound : E * (∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value v x) ≤
+      |E| * ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
+    have huv_eq : (∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value v x) =
+        ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
+      integral_congr_ae (hv_val.mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+    rw [huv_eq]
+    exact mul_le_mul_of_nonneg_right (le_abs_self E) (integral_nonneg fun _ ↦ by positivity)
+  have hkato := abs_coulombPotential_mul_le_gradient_sq R Z (ε := 1 / 4) (by norm_num) w
+  have hw_u2 : (∫ x : Config N, (TauCeti.W1p.value w x) ^ 2) =
+      ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
+    integral_congr_ae (hw_val.mono fun x hx ↦ by dsimp only; rw [hx]; ring)
+  rw [hw_u2, show coulombHardyConst N Z / (4 * (1 / 4 : ℝ)) = coulombHardyConst N Z by ring]
+    at hkato
+  have hu_le : (∫ x : Config N, (χ x) ^ 2 * ‖TauCeti.W1p.gradient u x‖ ^ 2) ≤
+      (3 / 2 : ℝ) * (∫ x : Config N, ‖TauCeti.W1p.gradient w x‖ ^ 2) +
+        3 * ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add (hI_gw.const_mul (3 / 2)) (hI_dχ.const_mul 3)]
+    refine integral_mono_ae hI_g ((hI_gw.const_mul (3 / 2)).add (hI_dχ.const_mul 3)) ?_
+    filter_upwards [hw_grad] with x hwx
+    have hcu : χ x • TauCeti.W1p.gradient u x =
+        TauCeti.W1p.gradient w x - TauCeti.W1p.value u x • ∇ χ x := eq_sub_of_add_eq hwx.symm
+    have hnorm := norm_sub_le (TauCeti.W1p.gradient w x) (TauCeti.W1p.value u x • ∇ χ x)
+    rw [← hcu, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs] at hnorm
+    have hstep := sq_le_three_halves_sq_add_three_sq (by positivity) hnorm
+    simpa only [mul_pow, sq_abs, mul_comm (TauCeti.W1p.value u x ^ 2)] using hstep
+  have hY_nn : 0 ≤ ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
+    integral_nonneg fun _ ↦ by positivity
+  have hZ_nn : 0 ≤ coulombHardyConst N Z *
+      ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
+    mul_nonneg (coulombHardyConst_nonneg N Z) (integral_nonneg fun _ ↦ by positivity)
+  rw [add_mul, mul_assoc (2 : ℝ), mul_assoc (4 : ℝ)]
+  linarith only [hvar, h_ims, hV_bound, hE_bound, hkato, hu_le, hY_nn, hZ_nn]
+
 /-- **Interior Caccioppoli gradient inequality across all Coulomb singularities:**
 for any $u \in W^{1,2}(\mathrm{Config}\,N)$ solving the weak Coulomb equation and any smooth cutoff
 $\chi$ with $|\chi| \le K$ and $\|\nabla \chi\| \le K$,
@@ -1144,89 +1240,7 @@ theorem caccioppoli_coulomb_w1p
     congr 1
     · rw [sq]
     · rw [← add_smul]; congr 1; ring
-  have hvar := (isWeakCoulombEigenfunction_w1p_iff R Z E u).mp hu v
-  have hI_g := integrable_sq_mul_norm_gradient_sq hχ.continuous hχ_bdd u
-  have hI_dχ := integrable_sq_mul_value_sq (K := K)
-    (hχ.continuous_gradient (by simp)).norm (fun x ↦ by rw [abs_norm]; exact hgrad_χ_bdd x) u
-  have hI_inn : Integrable (fun x : Config N ↦
-      ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient v x⟫_ℝ) volume := by
-    simpa only [Opens.coe_top, Measure.restrict_univ] using
-      L2.integrable_inner (𝕜 := ℝ) (TauCeti.W1p.gradient u) (TauCeti.W1p.gradient v)
-  have hI_gw : Integrable (fun x : Config N ↦ ‖TauCeti.W1p.gradient w x‖ ^ 2) volume := by
-    simpa only [Opens.coe_top, Measure.restrict_univ] using
-      (Lp.memLp (TauCeti.W1p.gradient w)).norm.integrable_sq
-  have hI_Vu := integrable_coulombPotential_mul_w1p R Z u v
-  have hI_absVw : Integrable (fun x : Config N ↦
-      |coulombPotential R Z x| * (TauCeti.W1p.value w x) ^ 2) volume :=
-    (integrable_coulombPotential_mul_w1p R Z w w).abs.congr (ae_of_all _ fun _ ↦ by
-      dsimp only; rw [abs_mul, abs_mul, mul_assoc, ← sq, sq_abs])
-  have h_ims : (∫ x : Config N, ⟪TauCeti.W1p.gradient u x, TauCeti.W1p.gradient v x⟫_ℝ) =
-      (∫ x : Config N, ‖TauCeti.W1p.gradient w x‖ ^ 2) -
-        ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
-    rw [← integral_sub hI_gw hI_dχ]
-    refine integral_congr_ae ?_
-    filter_upwards [hw_grad, hv_grad] with x hwx hvx
-    rw [hvx, ← real_inner_self_eq_norm_sq, hwx]
-    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-      conj_trivial, real_inner_self_eq_norm_sq]
-    rw [real_inner_comm (∇ χ x) (TauCeti.W1p.gradient u x)]
-    ring
-  have hV_bound : -(∫ x : Config N, coulombPotential R Z x * TauCeti.W1p.value u x *
-      TauCeti.W1p.value v x) ≤
-      ∫ x : Config N, |coulombPotential R Z x| * (TauCeti.W1p.value w x) ^ 2 := by
-    rw [← integral_neg]
-    refine integral_mono_ae hI_Vu.neg hI_absVw ?_
-    filter_upwards [hw_val, hv_val] with x hwx hvx
-    rw [hvx, hwx]
-    calc -(coulombPotential R Z x * TauCeti.W1p.value u x * ((χ x) ^ 2 * TauCeti.W1p.value u x))
-        ≤ |coulombPotential R Z x * ((χ x * TauCeti.W1p.value u x) ^ 2)| := by
-          have : -(coulombPotential R Z x * TauCeti.W1p.value u x *
-              ((χ x) ^ 2 * TauCeti.W1p.value u x)) =
-              -(coulombPotential R Z x * ((χ x * TauCeti.W1p.value u x) ^ 2)) := by ring
-          rw [this]; exact neg_le_abs _
-      _ = |coulombPotential R Z x| * (χ x * TauCeti.W1p.value u x) ^ 2 := by
-          rw [abs_mul, abs_of_nonneg (sq_nonneg (χ x * TauCeti.W1p.value u x))]
-  have hE_bound : E * (∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value v x) ≤
-      |E| * ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
-    have huv_eq : (∫ x : Config N, TauCeti.W1p.value u x * TauCeti.W1p.value v x) =
-        ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
-      integral_congr_ae (hv_val.mono fun x hx ↦ by dsimp only; rw [hx]; ring)
-    rw [huv_eq]
-    exact mul_le_mul_of_nonneg_right (le_abs_self E) (integral_nonneg fun _ ↦ by positivity)
-  have hkato := abs_coulombPotential_mul_le_gradient_sq R Z (ε := 1 / 4) (by norm_num) w
-  have hw_u2 : (∫ x : Config N, (TauCeti.W1p.value w x) ^ 2) =
-      ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
-    integral_congr_ae (hw_val.mono fun x hx ↦ by dsimp only; rw [hx]; ring)
-  rw [hw_u2, show coulombHardyConst N Z / (4 * (1 / 4 : ℝ)) = coulombHardyConst N Z by ring]
-    at hkato
-  have hu_le : (∫ x : Config N, (χ x) ^ 2 * ‖TauCeti.W1p.gradient u x‖ ^ 2) ≤
-      (3 / 2 : ℝ) * (∫ x : Config N, ‖TauCeti.W1p.gradient w x‖ ^ 2) +
-        3 * ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 := by
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add (hI_gw.const_mul (3 / 2)) (hI_dχ.const_mul 3)]
-    refine integral_mono_ae hI_g ((hI_gw.const_mul (3 / 2)).add (hI_dχ.const_mul 3)) ?_
-    filter_upwards [hw_grad] with x hwx
-    have hcu : χ x • TauCeti.W1p.gradient u x =
-        TauCeti.W1p.gradient w x - TauCeti.W1p.value u x • ∇ χ x := eq_sub_of_add_eq hwx.symm
-    have hnorm : |χ x| * ‖TauCeti.W1p.gradient u x‖ ≤
-        ‖TauCeti.W1p.gradient w x‖ + |TauCeti.W1p.value u x| * ‖∇ χ x‖ := by
-      calc |χ x| * ‖TauCeti.W1p.gradient u x‖
-          = ‖χ x • TauCeti.W1p.gradient u x‖ := by rw [norm_smul, Real.norm_eq_abs]
-        _ = ‖TauCeti.W1p.gradient w x - TauCeti.W1p.value u x • ∇ χ x‖ := by rw [hcu]
-        _ ≤ ‖TauCeti.W1p.gradient w x‖ + ‖TauCeti.W1p.value u x • ∇ χ x‖ := norm_sub_le _ _
-        _ = ‖TauCeti.W1p.gradient w x‖ + |TauCeti.W1p.value u x| * ‖∇ χ x‖ := by
-            rw [norm_smul, Real.norm_eq_abs]
-    have hsq := pow_le_pow_left₀ (by positivity) hnorm 2
-    rw [mul_pow, sq_abs] at hsq
-    nlinarith [sq_nonneg (‖TauCeti.W1p.gradient w x‖ - 2 * (|TauCeti.W1p.value u x| * ‖∇ χ x‖)),
-      sq_abs (TauCeti.W1p.value u x)]
-  have hY_nn : 0 ≤ ∫ x : Config N, ‖∇ χ x‖ ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
-    integral_nonneg fun _ ↦ by positivity
-  have hZ_nn : 0 ≤ coulombHardyConst N Z *
-      ∫ x : Config N, (χ x) ^ 2 * (TauCeti.W1p.value u x) ^ 2 :=
-    mul_nonneg (coulombHardyConst_nonneg N Z) (integral_nonneg fun _ ↦ by positivity)
-  rw [add_mul, mul_assoc (2 : ℝ), mul_assoc (4 : ℝ)]
-  linarith
+  exact caccioppoli_coulomb_w1p_aux R Z E hu hχ hχ_bdd hgrad_χ_bdd hw_val hw_grad hv_val hv_grad
 
 /-- **Caccioppoli gradient inequality for compactly supported smooth cutoffs** $\chi \in
 C_c^\infty(\mathrm{Config}\,N, \mathbb{R})$ (no explicit bound parameter needed). -/

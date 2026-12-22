@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Analysis.Matrix.HadamardProduct
 public import PaperLib.NumericalAnalysis.LinearAlgebra.HSSMatrix
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
@@ -45,6 +44,11 @@ scalar-extension rank invariance, and ring-homomorphism descent obstructions.
 - **Concrete saturation and sharpness witnesses**:
   `Matrix.exists_hadamard_rank_eq_mul_fin_four`, `Matrix.exists_not_pid_rank_map_gt`,
   `Matrix.exists_not_pid_isHadamardExpressible_not_map`.
+
+## References
+
+* Igor Rivin, *Computational Resolution of Hadamard Product Factorization for $4 \times 4$
+  Matrices*, arXiv:2508.14901 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,39 +139,39 @@ section IsHadamardExpressible
 
 /-- A matrix `M : Matrix m n R` is `(r, s)`-Hadamard expressible if `M = A ⊙ B` for some matrices
 `A, B : Matrix m n R` satisfying `A.rank ≤ r` and `B.rank ≤ s`. -/
-def IsHadamardExpressible {m n R : Type*} [Fintype n] [CommSemiring R]
+def IsHadamardExpressible {m n R : Type*} [CommSemiring R]
     (r s : ℕ) (M : Matrix m n R) : Prop :=
   ∃ A B : Matrix m n R, A.rank ≤ r ∧ B.rank ≤ s ∧ M = A ⊙ B
 
 /-- Definitional unfolding of `Matrix.IsHadamardExpressible` as an equality of propositions. -/
-theorem isHadamardExpressible_def {m n R : Type*} [Fintype n] [CommSemiring R]
+theorem isHadamardExpressible_def {m n R : Type*} [CommSemiring R]
     (r s : ℕ) (M : Matrix m n R) :
     IsHadamardExpressible r s M =
       (∃ A B : Matrix m n R, A.rank ≤ r ∧ B.rank ≤ s ∧ M = A ⊙ B) :=
   rfl
 
 /-- Equivalence unfolding of `Matrix.IsHadamardExpressible`. -/
-theorem isHadamardExpressible_iff {m n R : Type*} [Fintype n] [CommSemiring R]
+theorem isHadamardExpressible_iff {m n R : Type*} [CommSemiring R]
     {r s : ℕ} {M : Matrix m n R} :
     IsHadamardExpressible r s M ↔
       ∃ A B : Matrix m n R, A.rank ≤ r ∧ B.rank ≤ s ∧ M = A ⊙ B :=
   Iff.rfl
 
 /-- Symmetry of `(r, s)`-Hadamard expressibility in the rank bounds `r` and `s`. -/
-theorem IsHadamardExpressible.symm {m n R : Type*} [Fintype n] [CommSemiring R]
+theorem IsHadamardExpressible.symm {m n R : Type*} [CommSemiring R]
     {r s : ℕ} {M : Matrix m n R} (h : IsHadamardExpressible r s M) :
     IsHadamardExpressible s r M := by
   rcases h with ⟨A, B, hA, hB, rfl⟩
   exact ⟨B, A, hB, hA, hadamard_comm A B⟩
 
 /-- `(r, s)`-Hadamard expressibility is symmetric in `r` and `s`. -/
-theorem isHadamardExpressible_comm {m n R : Type*} [Fintype n] [CommSemiring R]
+theorem isHadamardExpressible_comm {m n R : Type*} [CommSemiring R]
     (r s : ℕ) (M : Matrix m n R) :
     IsHadamardExpressible r s M ↔ IsHadamardExpressible s r M :=
   ⟨IsHadamardExpressible.symm, IsHadamardExpressible.symm⟩
 
 /-- Monotonicity of `Matrix.IsHadamardExpressible` in both rank parameters. -/
-theorem IsHadamardExpressible.mono {m n R : Type*} [Fintype n] [CommSemiring R]
+theorem IsHadamardExpressible.mono {m n R : Type*} [CommSemiring R]
     {r r' s s' : ℕ} {M : Matrix m n R} (hr : r ≤ r') (hs : s ≤ s')
     (h : IsHadamardExpressible r s M) :
     IsHadamardExpressible r' s' M := by
@@ -177,14 +181,14 @@ theorem IsHadamardExpressible.mono {m n R : Type*} [Fintype n] [CommSemiring R]
 /-- Over any nontrivial commutative semiring, the zero matrix is `(r, s)`-Hadamard expressible for
 all `r, s : ℕ`. -/
 @[simp, grind .]
-theorem isHadamardExpressible_zero {m n R : Type*} [Fintype n] [CommSemiring R] [Nontrivial R]
+theorem isHadamardExpressible_zero {m n R : Type*} [CommSemiring R] [Nontrivial R]
     (r s : ℕ) :
     IsHadamardExpressible r s (0 : Matrix m n R) :=
   ⟨0, 0, by simp, by simp, by simp⟩
 
 /-- The all-ones matrix `Matrix.of 1` over a commutative semiring with the strong rank condition
 has rank at most `1`. -/
-theorem rank_of_one_le {m n R : Type*} [Fintype n] [CommSemiring R] [StrongRankCondition R] :
+theorem rank_of_one_le {m n R : Type*} [Finite n] [CommSemiring R] [StrongRankCondition R] :
     (Matrix.of (1 : m → n → R)).rank ≤ 1 := by
   have h : Matrix.of (1 : m → n → R) = vecMulVec (1 : m → R) (1 : n → R) := by
     ext i j
@@ -194,7 +198,7 @@ theorem rank_of_one_le {m n R : Type*} [Fintype n] [CommSemiring R] [StrongRankC
 
 /-- Any matrix `M` with `M.rank ≤ r` is `(r, s)`-Hadamard expressible whenever `1 ≤ s`, via
 `M = M ⊙ Matrix.of 1`. -/
-theorem isHadamardExpressible_of_rank_le_left {m n R : Type*} [Fintype n]
+theorem isHadamardExpressible_of_rank_le_left {m n R : Type*} [Finite n]
     [CommSemiring R] [StrongRankCondition R] {r s : ℕ} {M : Matrix m n R}
     (hs : 1 ≤ s) (hM : M.rank ≤ r) :
     IsHadamardExpressible r s M :=
@@ -202,14 +206,14 @@ theorem isHadamardExpressible_of_rank_le_left {m n R : Type*} [Fintype n]
 
 /-- Any matrix `M` with `M.rank ≤ s` is `(r, s)`-Hadamard expressible whenever `1 ≤ r`, via
 `M = Matrix.of 1 ⊙ M`. -/
-theorem isHadamardExpressible_of_rank_le_right {m n R : Type*} [Fintype n]
+theorem isHadamardExpressible_of_rank_le_right {m n R : Type*} [Finite n]
     [CommSemiring R] [StrongRankCondition R] {r s : ℕ} {M : Matrix m n R}
     (hr : 1 ≤ r) (hM : M.rank ≤ s) :
     IsHadamardExpressible r s M :=
   (isHadamardExpressible_of_rank_le_left hr hM).symm
 
 /-- `(r, s)`-Hadamard expressibility is preserved under bijective row and column reindexing. -/
-theorem IsHadamardExpressible.submatrix_equiv {m n m' n' R : Type*} [Fintype n] [Fintype n']
+theorem IsHadamardExpressible.submatrix_equiv {m n m' n' R : Type*}
     [CommSemiring R] (e₁ : m' ≃ m) (e₂ : n' ≃ n) {r s : ℕ} {M : Matrix m n R}
     (h : IsHadamardExpressible r s M) :
     IsHadamardExpressible r s (M.submatrix e₁ e₂) := by
@@ -220,7 +224,7 @@ theorem IsHadamardExpressible.submatrix_equiv {m n m' n' R : Type*} [Fintype n] 
 
 /-- Bijective row and column reindexing preserves and reflects `(r, s)`-Hadamard expressibility. -/
 @[simp, grind =]
-theorem isHadamardExpressible_submatrix_equiv_iff {m n m' n' R : Type*} [Fintype n] [Fintype n']
+theorem isHadamardExpressible_submatrix_equiv_iff {m n m' n' R : Type*}
     [CommSemiring R] (e₁ : m' ≃ m) (e₂ : n' ≃ n) (r s : ℕ) (M : Matrix m n R) :
     IsHadamardExpressible r s (M.submatrix e₁ e₂) ↔ IsHadamardExpressible r s M := by
   refine ⟨fun h ↦ ?_, IsHadamardExpressible.submatrix_equiv e₁ e₂⟩
@@ -228,7 +232,7 @@ theorem isHadamardExpressible_submatrix_equiv_iff {m n m' n' R : Type*} [Fintype
 
 /-- Over a field with finite row and column index types, matrix transposition preserves
 `(r, s)`-Hadamard expressibility. -/
-theorem IsHadamardExpressible.transpose {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+theorem IsHadamardExpressible.transpose {m n F : Type*} [Finite m] [Finite n] [Field F]
     {r s : ℕ} {M : Matrix m n F} (h : IsHadamardExpressible r s M) :
     IsHadamardExpressible r s Mᵀ := by
   rcases h with ⟨A, B, hA, hB, rfl⟩
@@ -239,7 +243,7 @@ theorem IsHadamardExpressible.transpose {m n F : Type*} [Fintype m] [Fintype n] 
 /-- Over a field with finite row and column index types, `Mᵀ` is `(r, s)`-Hadamard expressible if
 and only if `M` is `(s, r)`-Hadamard expressible. -/
 @[simp, grind =]
-theorem isHadamardExpressible_transpose_iff {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+theorem isHadamardExpressible_transpose_iff {m n F : Type*} [Finite m] [Finite n] [Field F]
     (r s : ℕ) (M : Matrix m n F) :
     IsHadamardExpressible r s Mᵀ ↔ IsHadamardExpressible s r M := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.symm.transpose⟩
@@ -247,14 +251,14 @@ theorem isHadamardExpressible_transpose_iff {m n F : Type*} [Fintype m] [Fintype
 
 /-- Over a field with finite row and column index types, `Mᵀ` is `(r, s)`-Hadamard expressible if
 and only if `M` is `(r, s)`-Hadamard expressible. -/
-theorem isHadamardExpressible_transpose_iff_self {m n F : Type*} [Fintype m] [Fintype n] [Field F]
+theorem isHadamardExpressible_transpose_iff_self {m n F : Type*} [Finite m] [Finite n] [Field F]
     (r s : ℕ) (M : Matrix m n F) :
     IsHadamardExpressible r s Mᵀ ↔ IsHadamardExpressible r s M :=
   (isHadamardExpressible_transpose_iff r s M).trans (isHadamardExpressible_comm s r M)
 
 /-- **Schur rank bound for `(r, s)`-Hadamard expressible matrices.** Over a field, any
 `(r, s)`-Hadamard expressible matrix has rank at most `r * s`. -/
-theorem IsHadamardExpressible.rank_le_mul {m n F : Type*} [Fintype n] [Field F]
+theorem IsHadamardExpressible.rank_le_mul {m n F : Type*} [Finite n] [Field F]
     {r s : ℕ} {M : Matrix m n F} (h : IsHadamardExpressible r s M) :
     M.rank ≤ r * s := by
   rcases h with ⟨A, B, hA, hB, rfl⟩
@@ -263,7 +267,7 @@ theorem IsHadamardExpressible.rank_le_mul {m n F : Type*} [Fintype n] [Field F]
 /-- **Factor-rank saturation at the Schur bound.** Over a field, if `0 < r`, `0 < s`, and
 `M = A ⊙ B` has maximal possible rank `M.rank = r * s` subject to `A.rank ≤ r` and `B.rank ≤ s`,
 then both factors saturate their rank bounds: `A.rank = r` and `B.rank = s`. -/
-theorem rank_eq_of_hadamard_eq_of_rank_eq_mul {m n F : Type*} [Fintype n] [Field F]
+theorem rank_eq_of_hadamard_eq_of_rank_eq_mul {m n F : Type*} [Finite n] [Field F]
     {r s : ℕ} (hr : 0 < r) (hs : 0 < s) {M A B : Matrix m n F}
     (hM : M.rank = r * s) (hA : A.rank ≤ r) (hB : B.rank ≤ s) (hAB : M = A ⊙ B) :
     A.rank = r ∧ B.rank = s := by
@@ -281,7 +285,7 @@ theorem rank_eq_of_hadamard_eq_of_rank_eq_mul {m n F : Type*} [Fintype n] [Field
 /-- When `0 < r`, `0 < s`, and `M.rank = r * s` over a field, `(r, s)`-Hadamard expressibility of
 `M` is equivalent to the existence of exact-rank factors `A` (`A.rank = r`) and `B` (`B.rank = s`)
 with `M = A ⊙ B`. -/
-theorem isHadamardExpressible_iff_exists_rank_eq_of_rank_eq_mul {m n F : Type*} [Fintype n]
+theorem isHadamardExpressible_iff_exists_rank_eq_of_rank_eq_mul {m n F : Type*} [Finite n]
     [Field F] {r s : ℕ} (hr : 0 < r) (hs : 0 < s) {M : Matrix m n F} (hM : M.rank = r * s) :
     IsHadamardExpressible r s M ↔
       ∃ A B : Matrix m n F, A.rank = r ∧ B.rank = s ∧ M = A ⊙ B := by
@@ -304,16 +308,18 @@ theorem moduleFinite_range_mulVecLin {m n R : Type*} [Fintype n] [CommSemiring R
 
 section PID
 
-variable {m n R : Type*} [Finite m] [Fintype n] [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+variable {m n R : Type*} [Finite m] [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- Over a principal ideal domain `R` with finite row and column index types, the column space
 `LinearMap.range A.mulVecLin` is a free `R`-module. -/
-theorem moduleFree_range_mulVecLin_of_pid (A : Matrix m n R) :
+theorem moduleFree_range_mulVecLin_of_pid [Fintype n] (A : Matrix m n R) :
     Module.Free R (LinearMap.range A.mulVecLin) := by
   classical
   cases nonempty_fintype m
   obtain ⟨_, bN⟩ := (LinearMap.range A.mulVecLin).basisOfPid (Pi.basisFun R m)
   exact Module.Free.of_basis bN
+
+variable [Finite n]
 
 /-- **Exact-rank factorization over a PID.** Every `m × n` matrix `A` over a principal ideal
 domain `R` (with `m` and `n` finite) factors as `A = L * C` through `Fin A.rank`. -/
@@ -321,9 +327,10 @@ theorem exists_eq_mul_fin_rank_of_pid (A : Matrix m n R) :
     ∃ (L : Matrix m (Fin A.rank) R) (C : Matrix (Fin A.rank) n R), A = L * C := by
   classical
   cases nonempty_fintype m
+  cases nonempty_fintype n
   obtain ⟨k, bN⟩ := (LinearMap.range A.mulVecLin).basisOfPid (Pi.basisFun R m)
   have hk : k = A.rank := by
-    rw [Matrix.rank, Module.finrank_eq_card_basis bN, Fintype.card_fin]
+    rw [← finrank_range_mulVecLin, Module.finrank_eq_card_basis bN, Fintype.card_fin]
   let b : Module.Basis (Fin A.rank) R (LinearMap.range A.mulVecLin) := bN.reindex (finCongr hk)
   let e : LinearMap.range A.mulVecLin ≃ₗ[R] (Fin A.rank → R) := b.equivFun
   let l : (Fin A.rank → R) →ₗ[R] (m → R) :=
@@ -333,7 +340,7 @@ theorem exists_eq_mul_fin_rank_of_pid (A : Matrix m n R) :
     ext v i
     simp [l, c, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' c, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← Matrix.toLin'_apply', LinearMap.toMatrix'_toLin']
+  rw [← LinearMap.toMatrix'_comp, h, Matrix.toMatrix'_mulVecLin]
 
 /-- **Ring-homomorphism rank descent out of a PID.** For any ring homomorphism `φ : R →+* S` from
 a principal ideal domain `R` into a commutative semiring `S` satisfying the strong rank condition,
@@ -374,10 +381,11 @@ theorem rank_map_algebraMap_eq_of_isFractionRing {K : Type*} [Field K] [Algebra 
     (A.map (algebraMap R K)).rank = A.rank := by
   classical
   cases nonempty_fintype m
+  cases nonempty_fintype n
   refine le_antisymm (rank_map_le_of_pid (algebraMap R K) A) ?_
   obtain ⟨k, bN⟩ := (LinearMap.range A.mulVecLin).basisOfPid (Pi.basisFun R m)
   have hk : k = A.rank := by
-    rw [Matrix.rank, Module.finrank_eq_card_basis bN, Fintype.card_fin]
+    rw [← finrank_range_mulVecLin, Module.finrank_eq_card_basis bN, Fintype.card_fin]
   have hfaith : FaithfulSMul R K :=
     (faithfulSMul_iff_algebraMap_injective R K).mpr (IsFractionRing.injective R K)
   have hliR : LinearIndependent R (fun t : Fin k ↦ (bN t : m → R)) :=
@@ -390,7 +398,7 @@ theorem rank_map_algebraMap_eq_of_isFractionRing {K : Type*} [Field K] [Algebra 
       algebraMap R K ∘ (bN t : m → R) ∈
         LinearMap.range (A.map (algebraMap R K)).mulVecLin := by
     intro t
-    obtain ⟨x, hx⟩ := (bN t).2
+    obtain ⟨x, hx⟩ := (bN t).property
     refine ⟨algebraMap R K ∘ x, ?_⟩
     ext i
     have hmv := RingHom.map_mulVec (algebraMap R K) A x i
@@ -401,7 +409,7 @@ theorem rank_map_algebraMap_eq_of_isFractionRing {K : Type*} [Field K] [Algebra 
   have hliW : LinearIndependent K w :=
     LinearIndependent.of_comp (LinearMap.range (A.map (algebraMap R K)).mulVecLin).subtype hliK
   have hcard := hliW.fintype_card_le_finrank
-  rw [Fintype.card_fin, hk, ← Matrix.rank] at hcard
+  rw [Fintype.card_fin, hk, finrank_range_mulVecLin] at hcard
   exact hcard
 
 /-- `(r, s)`-Hadamard expressibility over a PID descends along any ring homomorphism `φ : R →+* S`
@@ -425,14 +433,14 @@ end PID
 
 /-- Casting an integer matrix `A : Matrix m n ℤ` to `ℚ` via `Int.castRingHom ℚ` preserves rank. -/
 @[grind =]
-theorem rank_map_intCast_rat {m n : Type*} [Finite m] [Fintype n] (A : Matrix m n ℤ) :
+theorem rank_map_intCast_rat {m n : Type*} [Finite m] [Finite n] (A : Matrix m n ℤ) :
     (A.map (Int.castRingHom ℚ)).rank = A.rank :=
   rank_map_algebraMap_eq_of_isFractionRing (K := ℚ) A
 
 /-- Casting an integer matrix `A : Matrix m n ℤ` entrywise to any characteristic-zero field `K`
 preserves rank. -/
 @[simp, grind =]
-theorem rank_map_intCast_field {m n K : Type*} [Finite m] [Fintype n] [Field K] [CharZero K]
+theorem rank_map_intCast_field {m n K : Type*} [Finite m] [Finite n] [Field K] [CharZero K]
     (A : Matrix m n ℤ) :
     (A.map (Int.cast : ℤ → K)).rank = A.rank := by
   have hcomp : (Int.cast : ℤ → K) = (Rat.castHom K) ∘ (Int.castRingHom ℚ) := by
@@ -513,7 +521,7 @@ private lemma zmod_six_matrix_two_rank_zero :
     (Matrix.of fun _ _ : Fin 1 ↦ (2 : ZMod 6)).rank = 0 := by
   let A : Matrix (Fin 1) (Fin 1) (ZMod 6) := Matrix.of fun _ _ ↦ 2
   change A.rank = 0
-  rw [Matrix.rank, Module.finrank]
+  rw [← finrank_range_mulVecLin, Module.finrank]
   suffices h0 : Module.rank (ZMod 6) (LinearMap.range A.mulVecLin) = 0 by
     simp [h0]
   rw [Module.rank_def]
@@ -521,7 +529,7 @@ private lemma zmod_six_matrix_two_rank_zero :
   have hsempty : s = ∅ := by
     rw [Set.eq_empty_iff_forall_notMem]
     intro v hv
-    obtain ⟨x, hx⟩ := v.2
+    obtain ⟨x, hx⟩ := v.property
     have h3v : (3 : ZMod 6) • v = 0 := by
       ext i
       fin_cases i

@@ -450,23 +450,25 @@ theorem map_le_map_of_le_of_covBy_map_of_gradeOrder [GradeOrder ℕ P] (hM : IsS
 /-- Any order-connected `M`-invariant subset inherits a special matching by restriction. -/
 theorem restrict_of_ordConnected (hM : IsSpecialMatching M) {S : Set P}
     (hord : S.OrdConnected) (hinv : ∀ x ∈ S, M x ∈ S) :
-    IsSpecialMatching (fun x : S ↦ (⟨M x.1, hinv x.1 x.2⟩ : S)) := by
+    IsSpecialMatching (fun x : S ↦ (⟨M x.val, hinv x.val x.property⟩ : S)) := by
   have hcov : ∀ a b : S, a ⋖ b ↔ (a : P) ⋖ (b : P) := fun a b ↦
     ((by simpa [Subtype.range_coe] using hord :
       (Set.range (OrderEmbedding.subtype (· ∈ S))).OrdConnected).apply_covBy_apply_iff
       (OrderEmbedding.subtype (· ∈ S))).symm
-  refine ⟨fun x ↦ Subtype.ext (hM.involutive x.1), fun x ↦ ?_, fun x y hxy hne ↦ ?_⟩
-  · rw [hcov, hcov]; exact hM.covBy_or x.1
+  refine ⟨fun x ↦ Subtype.ext (hM.involutive x.val), fun x ↦ ?_, fun x y hxy hne ↦ ?_⟩
+  · rw [hcov, hcov]; exact hM.covBy_or x.val
   · exact hM.map_le_map_of_covBy ((hcov x y).mp hxy) (fun h ↦ hne (Subtype.ext h))
 
 /-- Restriction of a special matching to `Set.Ici u` in a locally finite poset when `u ⋖ M u`. -/
 theorem restrict_Ici [LocallyFiniteOrder P] (hM : IsSpecialMatching M) {u : P} (hu : u ⋖ M u) :
-    IsSpecialMatching (fun x : Set.Ici u ↦ (⟨M x.1, hM.le_map_of_le x.2 hu⟩ : Set.Ici u)) :=
+    IsSpecialMatching (fun x : Set.Ici u ↦ (⟨M x.val,
+      hM.le_map_of_le x.property hu⟩ : Set.Ici u)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Ici fun _ hx ↦ hM.le_map_of_le hx hu
 
 /-- Restriction of a special matching to `Set.Iic v` in a locally finite poset when `M v ⋖ v`. -/
 theorem restrict_Iic [LocallyFiniteOrder P] (hM : IsSpecialMatching M) {v : P} (hv : M v ⋖ v) :
-    IsSpecialMatching (fun x : Set.Iic v ↦ (⟨M x.1, hM.map_le_of_le x.2 hv⟩ : Set.Iic v)) :=
+    IsSpecialMatching (fun x : Set.Iic v ↦ (⟨M x.val,
+      hM.map_le_of_le x.property hv⟩ : Set.Iic v)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Iic fun _ hx ↦ hM.map_le_of_le hx hv
 
 /-- Restriction of a special matching to `Set.Icc u v` in a locally finite poset when `u ⋖ M u`
@@ -474,7 +476,8 @@ and `M v ⋖ v`. -/
 theorem restrict_Icc [LocallyFiniteOrder P] (hM : IsSpecialMatching M) {u v : P}
     (hu : u ⋖ M u) (hv : M v ⋖ v) :
     IsSpecialMatching (fun x : Set.Icc u v ↦
-      (⟨M x.1, ⟨hM.le_map_of_le x.2.1 hu, hM.map_le_of_le x.2.2 hv⟩⟩ : Set.Icc u v)) :=
+      (⟨M x.val, ⟨hM.le_map_of_le x.property.1 hu,
+        hM.map_le_of_le x.property.2 hv⟩⟩ : Set.Icc u v)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Icc fun _ hx ↦
     ⟨hM.le_map_of_le hx.1 hu, hM.map_le_of_le hx.2 hv⟩
 
@@ -482,7 +485,7 @@ theorem restrict_Icc [LocallyFiniteOrder P] (hM : IsSpecialMatching M) {u v : P}
 theorem restrict_Ici_of_gradeOrder [GradeOrder ℕ P] (hM : IsSpecialMatching M) {u : P}
     (hu : u ⋖ M u) :
     IsSpecialMatching (fun x : Set.Ici u ↦
-      (⟨M x.1, hM.le_map_of_le_of_gradeOrder x.2 hu⟩ : Set.Ici u)) :=
+      (⟨M x.val, hM.le_map_of_le_of_gradeOrder x.property hu⟩ : Set.Ici u)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Ici fun _ hx ↦
     hM.le_map_of_le_of_gradeOrder hx hu
 
@@ -490,7 +493,7 @@ theorem restrict_Ici_of_gradeOrder [GradeOrder ℕ P] (hM : IsSpecialMatching M)
 theorem restrict_Iic_of_gradeOrder [GradeOrder ℕ P] (hM : IsSpecialMatching M) {v : P}
     (hv : M v ⋖ v) :
     IsSpecialMatching (fun x : Set.Iic v ↦
-      (⟨M x.1, hM.map_le_of_le_of_gradeOrder x.2 hv⟩ : Set.Iic v)) :=
+      (⟨M x.val, hM.map_le_of_le_of_gradeOrder x.property hv⟩ : Set.Iic v)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Iic fun _ hx ↦
     hM.map_le_of_le_of_gradeOrder hx hv
 
@@ -499,8 +502,8 @@ theorem restrict_Iic_of_gradeOrder [GradeOrder ℕ P] (hM : IsSpecialMatching M)
 theorem restrict_Icc_of_gradeOrder [GradeOrder ℕ P] (hM : IsSpecialMatching M) {u v : P}
     (hu : u ⋖ M u) (hv : M v ⋖ v) :
     IsSpecialMatching (fun x : Set.Icc u v ↦
-      (⟨M x.1, ⟨hM.le_map_of_le_of_gradeOrder x.2.1 hu,
-        hM.map_le_of_le_of_gradeOrder x.2.2 hv⟩⟩ : Set.Icc u v)) :=
+      (⟨M x.val, ⟨hM.le_map_of_le_of_gradeOrder x.property.1 hu,
+        hM.map_le_of_le_of_gradeOrder x.property.2 hv⟩⟩ : Set.Icc u v)) :=
   hM.restrict_of_ordConnected Set.ordConnected_Icc fun _ hx ↦
     ⟨hM.le_map_of_le_of_gradeOrder hx.1 hu, hM.map_le_of_le_of_gradeOrder hx.2 hv⟩
 
@@ -543,13 +546,14 @@ matching on an upper set `F'` strictly containing `F` as a subset. -/
 def IsMaximalPartialSpecialMatching (F : UpperSet P) (M : F → F) : Prop :=
   IsPartialSpecialMatching F M ∧
     ∀ (F' : UpperSet P) (hF : (F : Set P) ⊂ (F' : Set P)) (M' : F' → F'),
-      IsSpecialMatching M' → ¬ (∀ x : F, (M' ⟨x.1, hF.1 x.2⟩ : P) = (M x : P))
+      IsSpecialMatching M' → ¬ (∀ x : F, (M' ⟨x.val, hF.1 x.property⟩ : P) = (M x : P))
 
 theorem isMaximalPartialSpecialMatching_def {F : UpperSet P} {M : F → F} :
     IsMaximalPartialSpecialMatching F M ↔
       IsPartialSpecialMatching F M ∧
         ∀ (F' : UpperSet P) (hF : (F : Set P) ⊂ (F' : Set P)) (M' : F' → F'),
-          IsSpecialMatching M' → ¬ (∀ x : F, (M' ⟨x.1, hF.1 x.2⟩ : P) = (M x : P)) := Iff.rfl
+          IsSpecialMatching M' → ¬ (∀ x : F, (M' ⟨x.val, hF.1 x.property⟩ : P) = (M x : P)) :=
+            Iff.rfl
 
 theorem IsMaximalPartialSpecialMatching.isPartialSpecialMatching {F : UpperSet P} {M : F → F}
     (h : IsMaximalPartialSpecialMatching F M) : IsPartialSpecialMatching F M := h.1
@@ -847,7 +851,7 @@ theorem hasUniqueMaxFlipClass_Icc_iff {a b : P} [Fact (a ≤ b)] :
       ChainFlipStep (l₁.map emb) (l₂.map emb) → ChainFlipStep l₁ l₂ := by
     intro l₁ l₂ ⟨pre, suf, x, u, v, y, hne, hxu, huy, hxv, hvy, heq1, heq2⟩
     have hmem : ∀ z ∈ pre ++ [x, u, y] ++ suf, z ∈ Set.Icc a b := fun z hz ↦ by
-      obtain ⟨w, _, rfl⟩ := List.mem_map.mp (heq1.symm ▸ hz); exact w.2
+      obtain ⟨w, _, rfl⟩ := List.mem_map.mp (heq1.symm ▸ hz); exact w.property
     have hxmem : x ∈ Set.Icc a b := hmem x (by simp)
     have hymem : y ∈ Set.Icc a b := hmem y (by simp)
     have humem : u ∈ Set.Icc a b := ⟨hxmem.1.trans hxu.le, huy.le.trans hymem.2⟩

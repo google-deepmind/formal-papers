@@ -29,6 +29,11 @@ alternating but not reduced), all under standard Lean axioms.
   `KnotTheory.cwPoly_mirror_rightHandedTrefoilPDCode_two`,
   `KnotTheory.cwPoly_mirror_rightHandedTrefoilPDCode_three`.
 * `KnotTheory.cbPoly_positiveKink_two`, `KnotTheory.cwPoly_positiveKink_two`.
+
+## References
+
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,13 +110,13 @@ noncomputable def rightHandedTrefoilBlackFaceEquiv :
     rw [faceIsOver_rightHandedTrefoilFaceEquiv]
     fin_cases i <;> rfl⟩
   invFun u :=
-    let k := rightHandedTrefoilFaceEquiv.symm u.1
+    let k := rightHandedTrefoilFaceEquiv.symm u.val
     if k = 0 then 0 else if k = 2 then 1 else 2
   left_inv i := by fin_cases i <;> simp [trefoilBlackFaceIdx]
   right_inv u := by
     apply Subtype.ext
-    have hu := u.2
-    obtain ⟨k, hk⟩ := rightHandedTrefoilFaceEquiv.surjective u.1
+    have hu := u.property
+    obtain ⟨k, hk⟩ := rightHandedTrefoilFaceEquiv.surjective u.val
     have hfo :
         faceIsOver rightHandedTrefoilPDCode.toPDCode PDCode.isAlternating_rightHandedTrefoilPDCode
             (rightHandedTrefoilFaceEquiv k) = true := by
@@ -129,12 +134,12 @@ noncomputable def rightHandedTrefoilWhiteFaceEquiv :
   toFun i := ⟨rightHandedTrefoilFaceEquiv (trefoilWhiteFaceIdx i), by
     rw [faceIsOver_rightHandedTrefoilFaceEquiv]
     fin_cases i <;> rfl⟩
-  invFun u := if rightHandedTrefoilFaceEquiv.symm u.1 = 1 then 0 else 1
+  invFun u := if rightHandedTrefoilFaceEquiv.symm u.val = 1 then 0 else 1
   left_inv i := by fin_cases i <;> simp [trefoilWhiteFaceIdx]
   right_inv u := by
     apply Subtype.ext
-    have hu := u.2
-    obtain ⟨k, hk⟩ := rightHandedTrefoilFaceEquiv.surjective u.1
+    have hu := u.property
+    obtain ⟨k, hk⟩ := rightHandedTrefoilFaceEquiv.surjective u.val
     have hfo :
         faceIsOver rightHandedTrefoilPDCode.toPDCode PDCode.isAlternating_rightHandedTrefoilPDCode
             (rightHandedTrefoilFaceEquiv k) = false := by
@@ -145,12 +150,12 @@ noncomputable def rightHandedTrefoilWhiteFaceEquiv :
     fin_cases k <;> simp_all [trefoilWhiteFaceIdx]
 
 private lemma rightHandedTrefoilBlackFaceEquiv_apply (i : Fin 3) :
-    (rightHandedTrefoilBlackFaceEquiv i).1 =
+    (rightHandedTrefoilBlackFaceEquiv i).val =
       rightHandedTrefoilFaceEquiv (trefoilBlackFaceIdx i) :=
   rfl
 
 private lemma rightHandedTrefoilWhiteFaceEquiv_apply (i : Fin 2) :
-    (rightHandedTrefoilWhiteFaceEquiv i).1 =
+    (rightHandedTrefoilWhiteFaceEquiv i).val =
       rightHandedTrefoilFaceEquiv (trefoilWhiteFaceIdx i) :=
   rfl
 
@@ -170,15 +175,15 @@ private lemma trefoil_crossingFaces (i : Fin 3) :
         PDCode.isAlternating_rightHandedTrefoilPDCode i =
       Sym2.map rightHandedTrefoilWhiteFaceEquiv s((0 : Fin 2), 1) := by
   have hc := rightHandedTrefoilPDCode_corners
-  have hB0 : (rightHandedTrefoilBlackFaceEquiv 0).1 = rightHandedTrefoilFaceEquiv 0 :=
+  have hB0 : (rightHandedTrefoilBlackFaceEquiv 0).val = rightHandedTrefoilFaceEquiv 0 :=
     rightHandedTrefoilBlackFaceEquiv_apply 0
-  have hB1 : (rightHandedTrefoilBlackFaceEquiv 1).1 = rightHandedTrefoilFaceEquiv 2 :=
+  have hB1 : (rightHandedTrefoilBlackFaceEquiv 1).val = rightHandedTrefoilFaceEquiv 2 :=
     rightHandedTrefoilBlackFaceEquiv_apply 1
-  have hB2 : (rightHandedTrefoilBlackFaceEquiv 2).1 = rightHandedTrefoilFaceEquiv 4 :=
+  have hB2 : (rightHandedTrefoilBlackFaceEquiv 2).val = rightHandedTrefoilFaceEquiv 4 :=
     rightHandedTrefoilBlackFaceEquiv_apply 2
-  have hW0 : (rightHandedTrefoilWhiteFaceEquiv 0).1 = rightHandedTrefoilFaceEquiv 1 :=
+  have hW0 : (rightHandedTrefoilWhiteFaceEquiv 0).val = rightHandedTrefoilFaceEquiv 1 :=
     rightHandedTrefoilWhiteFaceEquiv_apply 0
-  have hW1 : (rightHandedTrefoilWhiteFaceEquiv 1).1 = rightHandedTrefoilFaceEquiv 3 :=
+  have hW1 : (rightHandedTrefoilWhiteFaceEquiv 1).val = rightHandedTrefoilFaceEquiv 3 :=
     rightHandedTrefoilWhiteFaceEquiv_apply 1
   simp only [blackCrossingFaces_def, whiteCrossingFaces_def,
     rightHandedTrefoilPDCode_overPair, Bool.false_eq_true, ↓reduceIte, Sym2.map_mk]
@@ -188,26 +193,26 @@ private lemma trefoil_crossingFaces (i : Fin 3) :
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 0 0) =
-          (rightHandedTrefoilBlackFaceEquiv 0).1
+          (rightHandedTrefoilBlackFaceEquiv 0).val
         rw [hB0, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerC_def rightHandedTrefoilPDCode 0).symm ▸ hc.1.2.2.1
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 0 2) =
-          (rightHandedTrefoilBlackFaceEquiv 1).1
+          (rightHandedTrefoilBlackFaceEquiv 1).val
         rw [hB1, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerA_def rightHandedTrefoilPDCode 0).symm ▸ hc.1.1
     · refine congrArg₂ (fun a b ↦ s(a, b)) ?_ ?_
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 0 1) =
-          (rightHandedTrefoilWhiteFaceEquiv 0).1
+          (rightHandedTrefoilWhiteFaceEquiv 0).val
         rw [hW0, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerD_def rightHandedTrefoilPDCode 0).symm ▸ hc.1.2.2.2
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 0 3) =
-          (rightHandedTrefoilWhiteFaceEquiv 1).1
+          (rightHandedTrefoilWhiteFaceEquiv 1).val
         rw [hW1, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerB_def rightHandedTrefoilPDCode 0).symm ▸ hc.1.2.1
   · constructor
@@ -215,26 +220,26 @@ private lemma trefoil_crossingFaces (i : Fin 3) :
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 1 0) =
-          (rightHandedTrefoilBlackFaceEquiv 1).1
+          (rightHandedTrefoilBlackFaceEquiv 1).val
         rw [hB1, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerC_def rightHandedTrefoilPDCode 1).symm ▸ hc.2.1.2.2.1
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 1 2) =
-          (rightHandedTrefoilBlackFaceEquiv 2).1
+          (rightHandedTrefoilBlackFaceEquiv 2).val
         rw [hB2, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerA_def rightHandedTrefoilPDCode 1).symm ▸ hc.2.1.1
     · refine congrArg₂ (fun a b ↦ s(a, b)) ?_ ?_
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 1 1) =
-          (rightHandedTrefoilWhiteFaceEquiv 0).1
+          (rightHandedTrefoilWhiteFaceEquiv 0).val
         rw [hW0, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerD_def rightHandedTrefoilPDCode 1).symm ▸ hc.2.1.2.2.2
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 1 3) =
-          (rightHandedTrefoilWhiteFaceEquiv 1).1
+          (rightHandedTrefoilWhiteFaceEquiv 1).val
         rw [hW1, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerB_def rightHandedTrefoilPDCode 1).symm ▸ hc.2.1.2.1
   · constructor
@@ -242,26 +247,26 @@ private lemma trefoil_crossingFaces (i : Fin 3) :
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 2 0) =
-          (rightHandedTrefoilBlackFaceEquiv 2).1
+          (rightHandedTrefoilBlackFaceEquiv 2).val
         rw [hB2, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerC_def rightHandedTrefoilPDCode 2).symm ▸ hc.2.2.2.2.1
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 2 2) =
-          (rightHandedTrefoilBlackFaceEquiv 0).1
+          (rightHandedTrefoilBlackFaceEquiv 0).val
         rw [hB0, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerA_def rightHandedTrefoilPDCode 2).symm ▸ hc.2.2.1
     · refine congrArg₂ (fun a b ↦ s(a, b)) ?_ ?_
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 2 1) =
-          (rightHandedTrefoilWhiteFaceEquiv 0).1
+          (rightHandedTrefoilWhiteFaceEquiv 0).val
         rw [hW0, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerD_def rightHandedTrefoilPDCode 2).symm ▸ hc.2.2.2.2.2
       · refine Subtype.ext ?_
         change rightHandedTrefoilPDCode.toPDCode.face
             (rightHandedTrefoilPDCode.toPDCode.crossing 2 3) =
-          (rightHandedTrefoilWhiteFaceEquiv 1).1
+          (rightHandedTrefoilWhiteFaceEquiv 1).val
         rw [hW1, trefoil_crossing_eq_corner]
         exact (OrientedPDCode.cornerB_def rightHandedTrefoilPDCode 2).symm ▸ hc.2.2.2.1
 

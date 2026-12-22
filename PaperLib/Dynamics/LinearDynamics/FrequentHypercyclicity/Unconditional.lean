@@ -26,6 +26,11 @@ vanishing, and permutation convergence.
   convergence of all rearranged partial sums.
 - `Dynamics.unconditional_summable_tfae`: three-way TFAE linking `Summable u`, Cauchy finite-subset
   vanishing, and permutation convergence.
+
+## References
+
+* Antoni López-Martínez, *Frequently hypercyclic composition operators on the little Lipschitz
+  space of a rooted tree*, arXiv:2505.02397 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,30 +60,32 @@ private noncomputable def finsetBlockPerm {I J G : Finset ℕ}
       Finset.inter_eq_left.mpr hG, hcard]
   let e₂ : (I \ J : Finset ℕ) ≃ (I \ G : Finset ℕ) := Finset.equivOfCardEq hcard_compl
   refine
-    { toFun := fun k ↦ if hk : k.1 ∈ J then ⟨(e₁ ⟨k.1, hk⟩).1, hG (e₁ ⟨k.1, hk⟩).2⟩
-        else ⟨(e₂ ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).1,
-          (Finset.mem_sdiff.mp (e₂ ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).2).1⟩
-      invFun := fun k ↦ if hk : k.1 ∈ G then ⟨(e₁.symm ⟨k.1, hk⟩).1, hJ (e₁.symm ⟨k.1, hk⟩).2⟩
-        else ⟨(e₂.symm ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).1,
-          (Finset.mem_sdiff.mp (e₂.symm ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).2).1⟩
+    { toFun := fun k ↦ if hk : k.val ∈ J then ⟨(e₁ ⟨k.val, hk⟩).val, hG (e₁ ⟨k.val, hk⟩).property⟩
+        else ⟨(e₂ ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).val,
+          (Finset.mem_sdiff.mp (e₂ ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).property).1⟩
+      invFun := fun k ↦ if hk : k.val ∈ G then ⟨(e₁.symm ⟨k.val, hk⟩).val, hJ (e₁.symm ⟨k.val,
+        hk⟩).property⟩
+        else ⟨(e₂.symm ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).val,
+          (Finset.mem_sdiff.mp (e₂.symm ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).property).1⟩
       left_inv := fun k ↦ by
-        by_cases hk : k.1 ∈ J
-        · have hmemG : (e₁ ⟨k.1, hk⟩).1 ∈ G := (e₁ ⟨k.1, hk⟩).2
+        by_cases hk : k.val ∈ J
+        · have hmemG : (e₁ ⟨k.val, hk⟩).val ∈ G := (e₁ ⟨k.val, hk⟩).property
           ext; simp [hk, hmemG]
-        · have hnotG : (e₂ ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).1 ∉ G :=
-            (Finset.mem_sdiff.mp (e₂ ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).2).2
+        · have hnotG : (e₂ ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).val ∉ G :=
+            (Finset.mem_sdiff.mp (e₂ ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).property).2
           ext; simp [hk, hnotG]
       right_inv := fun k ↦ by
-        by_cases hk : k.1 ∈ G
-        · have hmemJ : (e₁.symm ⟨k.1, hk⟩).1 ∈ J := (e₁.symm ⟨k.1, hk⟩).2
+        by_cases hk : k.val ∈ G
+        · have hmemJ : (e₁.symm ⟨k.val, hk⟩).val ∈ J := (e₁.symm ⟨k.val, hk⟩).property
           ext; simp [hk, hmemJ]
-        · have hnotJ : (e₂.symm ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).1 ∉ J :=
-            (Finset.mem_sdiff.mp (e₂.symm ⟨k.1, Finset.mem_sdiff.mpr ⟨k.2, hk⟩⟩).2).2
+        · have hnotJ : (e₂.symm ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property, hk⟩⟩).val ∉ J :=
+            (Finset.mem_sdiff.mp (e₂.symm ⟨k.val, Finset.mem_sdiff.mpr ⟨k.property,
+              hk⟩⟩).property).2
           ext; simp [hk, hnotJ] }
 
 private lemma finsetBlockPerm_image_eq {I J G : Finset ℕ}
     (hJ : J ⊆ I) (hG : G ⊆ I) (hcard : J.card = G.card) :
-    J.attach.image (fun k ↦ (finsetBlockPerm hJ hG hcard ⟨k.1, hJ k.2⟩).1) = G := by
+    J.attach.image (fun k ↦ (finsetBlockPerm hJ hG hcard ⟨k.val, hJ k.property⟩).val) = G := by
   classical
   let e₁ : J ≃ G := Finset.equivOfCardEq hcard
   ext n
@@ -87,8 +94,8 @@ private lemma finsetBlockPerm_image_eq {I J G : Finset ℕ}
   · rintro ⟨k, hk, rfl⟩
     simp [finsetBlockPerm, hk]
   · intro hn
-    refine ⟨(e₁.symm ⟨n, hn⟩).1, (e₁.symm ⟨n, hn⟩).2, ?_⟩
-    have hmem : (e₁.symm ⟨n, hn⟩).1 ∈ J := (e₁.symm ⟨n, hn⟩).2
+    refine ⟨(e₁.symm ⟨n, hn⟩).val, (e₁.symm ⟨n, hn⟩).property, ?_⟩
+    have hmem : (e₁.symm ⟨n, hn⟩).val ∈ J := (e₁.symm ⟨n, hn⟩).property
     simp [finsetBlockPerm, hmem, e₁]
 
 private lemma exists_unique_block_of_strictMono {M : ℕ → ℕ} (hM0 : M 0 = 0) (hM : StrictMono M)
@@ -167,25 +174,26 @@ theorem summable_of_forall_perm_tendsto_sum_nat {X : Type*} [SeminormedAddCommGr
   have hblk_eq : ∀ {r k : ℕ}, k ∈ I r → blk k = r :=
     fun hm ↦ block_eq_of_mem_Ico hM_mono (hblk_mem _) hm
   let σ : Equiv.Perm ℕ :=
-    { toFun := fun k ↦ (π (blk k) ⟨k, hblk_mem k⟩).1
-      invFun := fun k ↦ ((π (blk k)).symm ⟨k, hblk_mem k⟩).1
+    { toFun := fun k ↦ (π (blk k) ⟨k, hblk_mem k⟩).val
+      invFun := fun k ↦ ((π (blk k)).symm ⟨k, hblk_mem k⟩).val
       left_inv := fun k ↦ by
         let y := π (blk k) ⟨k, hblk_mem k⟩
-        have hb : blk y.1 = blk k := hblk_eq y.2
-        have hcast : ∀ (r : ℕ) (hy : y.1 ∈ I r), r = blk k → ((π r).symm ⟨y.1, hy⟩).1 = k := by
+        have hb : blk y.val = blk k := hblk_eq y.property
+        have hcast : ∀ (r : ℕ) (hy : y.val ∈ I r), r = blk k →
+          ((π r).symm ⟨y.val, hy⟩).val = k := by
           rintro r hy rfl
           exact congrArg Subtype.val ((π (blk k)).symm_apply_apply ⟨k, hblk_mem k⟩)
-        exact hcast (blk y.1) (hblk_mem y.1) hb
+        exact hcast (blk y.val) (hblk_mem y.val) hb
       right_inv := fun k ↦ by
         let y := (π (blk k)).symm ⟨k, hblk_mem k⟩
-        have hb : blk y.1 = blk k := hblk_eq y.2
-        have hcast : ∀ (r : ℕ) (hy : y.1 ∈ I r), r = blk k → (π r ⟨y.1, hy⟩).1 = k := by
+        have hb : blk y.val = blk k := hblk_eq y.property
+        have hcast : ∀ (r : ℕ) (hy : y.val ∈ I r), r = blk k → (π r ⟨y.val, hy⟩).val = k := by
           rintro r hy rfl
           exact congrArg Subtype.val ((π (blk k)).apply_symm_apply ⟨k, hblk_mem k⟩)
-        exact hcast (blk y.1) (hblk_mem y.1) hb }
-  have hσ_eq : ∀ {r k : ℕ} (hk : k ∈ I r), σ k = (π r ⟨k, hk⟩).1 := fun {r k} hk ↦ by
+        exact hcast (blk y.val) (hblk_mem y.val) hb }
+  have hσ_eq : ∀ {r k : ℕ} (hk : k ∈ I r), σ k = (π r ⟨k, hk⟩).val := fun {r k} hk ↦ by
     have hb : blk k = r := hblk_eq hk
-    change (π (blk k) ⟨k, hblk_mem k⟩).1 = (π r ⟨k, hk⟩).1
+    change (π (blk k) ⟨k, hblk_mem k⟩).val = (π r ⟨k, hk⟩).val
     revert hk
     rw [← hb]
     intro _; rfl

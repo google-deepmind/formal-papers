@@ -4,7 +4,10 @@ public import PaperLib.Combinatorics.SimpleGraph.LeakyForcing.Basic
 public import PaperLib.Combinatorics.SimpleGraph.LeakyForcing.NullityBound
 
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Leaky Forcing Evaluations and Fort Witnesses on Standard Graph Families
@@ -83,6 +86,9 @@ two-force witnesses, and fort classifications across standard finite graph famil
   2008. DOI: `10.1007/978-1-84628-970-5`.
 - L. Hogben, J. Lin, and B. Shader, *Inverse Problems and Zero Forcing for Graphs*, Mathematical
   Surveys and Monographs, Vol. 270, American Mathematical Society, 2022. DOI: `10.1090/surv/270`.
+* Ryan Moruzzi Jr, Sagar Shah, Aaditeya Tripathi, *Leaky Zero Forcing on Subgraphs of
+  $d$-dimensional Grid Graphs with an Application to Diamond Rectangles*, arXiv:2509.21529
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +113,7 @@ private lemma isOriginatingForce_range_succ {n : ℕ} (G : SimpleGraph (Fin n)) 
       (s ≤ w.val ∧ w.val ≤ j + s) ∨ w.val = j + s + 1) :
     IsOriginatingForce G B ⟨k - 1 + s, by omega⟩ ⟨k + s, by omega⟩ := by
   let M : List (Fin n × Fin n) :=
-    List.ofFn fun i : Fin k ↦ (⟨i.1 + s, by omega⟩, ⟨i.1 + s + 1, by omega⟩)
+    List.ofFn fun i : Fin k ↦ (⟨i.val + s, by omega⟩, ⟨i.val + s + 1, by omega⟩)
   have hpref : ∀ (m : ℕ) (w : Fin n),
       w ∈ forcingPrefix B M m ↔ w ∈ B ∨ (s + 1 ≤ w.val ∧ w.val ≤ min m k + s) := by
     intro m w; rw [mem_forcingPrefix]
@@ -120,16 +126,16 @@ private lemma isOriginatingForce_range_succ {n : ℕ} (G : SimpleGraph (Fin n)) 
         Prod.ext (Fin.ext (by dsimp; omega)) (Fin.ext (by dsimp; omega))⟩, rfl⟩
   have hM : G.IsForcingSeq B M := by
     rw [isForcingSeq_iff]; intro i
-    have hi : i.1 < k := by simpa [M] using i.2
+    have hi : i.val < k := by simpa [M] using i.isLt
     simp only [M, Fin.getElem_fin, List.getElem_ofFn]
-    refine (G.zeroForces_iff _ _ _).mpr ⟨?_, ?_, hadj i.1 hi, fun w hwa hwP ↦ ?_⟩
-    · rw [hpref]; rcases eq_or_ne i.1 0 with hi0 | hi0
+    refine (G.zeroForces_iff _ _ _).mpr ⟨?_, ?_, hadj i.val hi, fun w hwa hwP ↦ ?_⟩
+    · rw [hpref]; rcases eq_or_ne i.val 0 with hi0 | hi0
       · exact Or.inl ((Fin.ext (by dsimp; omega) :
-          (⟨i.1 + s, by omega⟩ : Fin n) = ⟨s, by omega⟩) ▸ hsB)
+          (⟨i.val + s, by omega⟩ : Fin n) = ⟨s, by omega⟩) ▸ hsB)
       · exact Or.inr ⟨by dsimp; omega, by dsimp; omega⟩
-    · rw [hpref]; rintro (hwB | ⟨_, hwle⟩); exacts [hnotB i.1 hi hwB, by dsimp at hwle; omega]
+    · rw [hpref]; rintro (hwB | ⟨_, hwle⟩); exacts [hnotB i.val hi hwB, by dsimp at hwle; omega]
     · rw [hpref] at hwP
-      rcases hprev i.1 hi w hwa (fun hwB ↦ hwP (Or.inl hwB)) with ⟨hsw, hwle⟩ | hweq
+      rcases hprev i.val hi w hwa (fun hwB ↦ hwP (Or.inl hwB)) with ⟨hsw, hwle⟩ | hweq
       · rcases eq_or_ne w.val s with hws | hws
         · exact absurd (Or.inl ((Fin.ext hws : w = ⟨s, by omega⟩) ▸ hsB)) hwP
         · exact absurd (Or.inr ⟨by omega, by omega⟩) hwP

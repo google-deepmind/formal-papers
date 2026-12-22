@@ -53,6 +53,11 @@ under standard Lean axioms.
 
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Math. 1591,
   Springer, 1994, Chapter 2 (Sections 2.2–2.4).
+
+## References
+
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

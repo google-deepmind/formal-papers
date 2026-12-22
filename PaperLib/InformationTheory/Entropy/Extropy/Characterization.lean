@@ -5,8 +5,10 @@ public import PaperLib.InformationTheory.Entropy.Extropy.OrderStatistics
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Moments.VanishingMoments
 import TauCeti.Probability.Quantile
 
@@ -59,6 +61,8 @@ essential.
   DOI `10.1002/0471722162`.
 - Moshe Shaked and J. George Shanthikumar, *Stochastic Orders*, Springer, New York (2007),
   DOI `10.1007/978-0-387-34675-5`.
+* Osman Kamari, Francesco Buono, *On extropy of past lifetime distribution*, arXiv:2009.02056
+  (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -87,7 +91,7 @@ theorem extropy_maxOrderStatMeasure_eq_integral_quantile {n : ℕ} (hn : 1 ≤ n
   congr 1
   let g : ℝ → ℝ := fun x ↦ cdf μ x ^ (2 * n - 2) * f x
   have h1 : ∫ x, f x ^ 2 * cdf μ x ^ (2 * n - 2) = ∫ x, g x ∂μ := by
-    rw [hμ, TauCeti.Probability.integral_withDensity_ofReal hfm hnn]
+    rw [hμ, TauCeti.MeasureTheory.integral_withDensity_ofReal hfm hnn]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     dsimp [g]
     rw [← hμ]
@@ -217,7 +221,7 @@ private lemma strictMonoOn_cdf_of_eq_withDensity {μ : Measure ℝ} [IsProbabili
     (hfm : AEMeasurable f) (hnn : 0 ≤ᵐ[volume] f) (hI_ord : I.OrdConnected)
     (hf_pos : ∀ x ∈ I, 0 < f x) : StrictMonoOn (cdf μ) I := by
   intro x hx y hy hxy
-  have hf_int : Integrable f volume := TauCeti.Probability.integrable_of_eq_withDensity hμ hfm hnn
+  have hf_int : Integrable f volume := TauCeti.MeasureTheory.integrable_of_eq_withDensity hμ hfm hnn
   have hsub : cdf μ y - cdf μ x = ∫ t in Set.Ioc x y, f t := by
     rw [TauCeti.Probability.cdf_sub_cdf_eq_integral_of_eq_withDensity hμ hfm hnn x y,
       intervalIntegral.integral_of_le hxy.le]
@@ -314,7 +318,7 @@ private lemma integrableOn_comp_quantile_Ioo {μ : Measure ℝ} [IsProbabilityMe
     (hnn : 0 ≤ᵐ[volume] f) (hsq : Integrable (fun x ↦ f x ^ 2) volume) :
     IntegrableOn (fun u ↦ f (μ.quantile u)) (Set.Ioo (0 : ℝ) 1) volume := by
   have hf_int : Integrable f μ := by
-    rw [hμ, TauCeti.Probability.integrable_withDensity_ofReal_iff hfm hnn]
+    rw [hμ, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hfm hnn]
     simpa [smul_eq_mul, sq] using hsq
   have hmp := Measure.measurePreserving_quantile μ
   exact (hmp.integrable_comp hf_int.aestronglyMeasurable).2 hf_int

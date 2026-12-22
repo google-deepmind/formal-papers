@@ -11,11 +11,12 @@ import PaperLib.AlgebraicGeometry.Singularity.JacobianRegularity
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Analysis.MvPolynomial.Jacobian
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.CohenMacaulay.Height
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
@@ -55,6 +56,11 @@ corollaries under standard Lean axioms:
 - `MvPolynomial.isZariskiIrreducible_zeroLocus_of_isPrime_of_isRegularLocalRing`
 - `MvPolynomial.isNonsingularAt_zeroLocus_iff_of_isPrime_of_isRegularLocalRing`
 - `MvPolynomial.isNonsingular_zeroLocus_of_isPrime_of_forall_isRegularLocalRing`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,27 +72,6 @@ namespace MvPolynomial
 /-! ### Internal Jacobian, residue-field, and height helpers -/
 
 section LocalDefiningHelpers
-
-private lemma rank_map_ringEquiv {L₁ L₂ m σ : Type*} [Field L₁] [Field L₂] [Fintype σ]
-    (e : L₁ ≃+* L₂) (M : Matrix m σ L₁) : (M.map e).rank = M.rank := by
-  classical
-  let eσ : (σ → L₁) ≃+ (σ → L₂) :=
-    { toEquiv := Equiv.piCongrRight fun _ ↦ e.toEquiv, map_add' := fun _ _ ↦ by ext; simp }
-  let em : (m → L₁) ≃+ (m → L₂) :=
-    { toEquiv := Equiv.piCongrRight fun _ ↦ e.toEquiv, map_add' := fun _ _ ↦ by ext; simp }
-  have hcomm (v : σ → L₁) : em (M.mulVecLin v) = (M.map e).mulVecLin (eσ v) := by
-    ext i; simp [em, eσ, Matrix.mulVec, dotProduct, map_sum, map_mul]
-  let rEquiv : LinearMap.range M.mulVecLin ≃+ LinearMap.range (M.map e).mulVecLin :=
-    { toFun := fun y ↦ ⟨em y.1, let ⟨v, hv⟩ := y.2; ⟨eσ v, by rw [← hcomm, hv]⟩⟩
-      invFun := fun y ↦ ⟨em.symm y.1, let ⟨v, hv⟩ := y.2
-        ⟨eσ.symm v, em.injective (by rw [hcomm, eσ.apply_symm_apply, hv, em.apply_symm_apply])⟩⟩
-      left_inv := fun y ↦ Subtype.ext (em.symm_apply_apply y.1)
-      right_inv := fun y ↦ Subtype.ext (em.apply_symm_apply y.1)
-      map_add' := fun _ _ ↦ Subtype.ext (em.map_add _ _) }
-  have hrk := lift_rank_eq_of_equiv_equiv e rEquiv e.bijective fun c y ↦ by
-    apply Subtype.ext; ext i; simp [rEquiv, em]
-  rw [Matrix.rank, Matrix.rank, Module.finrank, Module.finrank, ← Cardinal.toNat_lift, ← hrk,
-    Cardinal.toNat_lift]
 
 private lemma pointResidueField_eval_eq {K σ : Type*} [Field K] (x : σ → K) :
     ∃ e : (pointVanishingIdeal x).ResidueField ≃+* K,
@@ -101,11 +86,11 @@ private lemma pointResidueField_eval_eq {K σ : Type*} [Field K] (x : σ → K) 
     obtain ⟨⟨a, s⟩, hz⟩ :=
       IsLocalization.mk'_surjective (nonZeroDivisors (MvPolynomial σ K ⧸ p)) z
     dsimp only at hz; subst hz
-    have hsne : e₁ s.1 ≠ 0 := fun h0 ↦
-      mem_nonZeroDivisors_iff_ne_zero.mp s.2 (e₁.injective (h0.trans (map_zero e₁).symm))
-    refine ⟨a * e₁.symm (e₁ s.1)⁻¹, ?_⟩
+    have hsne : e₁ s.val ≠ 0 := fun h0 ↦
+      mem_nonZeroDivisors_iff_ne_zero.mp s.property (e₁.injective (h0.trans (map_zero e₁).symm))
+    refine ⟨a * e₁.symm (e₁ s.val)⁻¹, ?_⟩
     rw [IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, mul_assoc]
-    have hinv : e₁.symm (e₁ s.1)⁻¹ * s.1 = 1 :=
+    have hinv : e₁.symm (e₁ s.val)⁻¹ * s.val = 1 :=
       e₁.injective (by rw [map_mul, e₁.apply_symm_apply, inv_mul_cancel₀ hsne, map_one])
     rw [hinv, mul_one]
   let e₀ := RingEquiv.ofBijective (algebraMap (MvPolynomial σ K ⧸ p) p.ResidueField) hbij
@@ -116,16 +101,16 @@ private lemma pointResidueField_eval_eq {K σ : Type*} [Field K] (x : σ → K) 
   rw [h1, RingEquiv.trans_apply, e₀.symm_apply_apply]
   rfl
 
-private lemma rank_jacobianMatrixOver_pointResidueField {K σ ι : Type*} [Field K] [Fintype σ]
-    (x : σ → K) (f : ι → MvPolynomial σ K) :
+private lemma rank_jacobianMatrixOver_pointResidueField {K σ ι : Type*} [Field K]
+    [Finite σ] [Finite ι] (x : σ → K) (f : ι → MvPolynomial σ K) :
     (jacobianMatrixOver (pointVanishingIdeal x).ResidueField f).rank =
       (TauCeti.jacobiMatrixAt f x).rank := by
   obtain ⟨e, he⟩ := pointResidueField_eval_eq x
-  have hmap : (jacobianMatrixOver (pointVanishingIdeal x).ResidueField f).map e =
+  have hmap : (jacobianMatrixOver (pointVanishingIdeal x).ResidueField f).map e.toRingHom =
       TauCeti.jacobiMatrixAt f x := by
     ext i j
     simp [jacobianMatrixOver_apply, TauCeti.jacobiMatrixAt_apply, he]
-  rw [← hmap, rank_map_ringEquiv]
+  rw [← hmap, Matrix.rank_map]
 
 private lemma ideal_le_pointVanishingIdeal_of_mem_zeroLocus {K σ : Type*} [Field K]
     {J : Ideal (MvPolynomial σ K)} {x₀ : σ → K} (hx₀ : x₀ ∈ zeroLocus K J) :
@@ -239,16 +224,17 @@ theorem exists_local_defining_eqs_of_isRegularLocalRing
       MvPolynomial.height_eq_natCard_of_isMaximal (k := K) M, Nat.card_eq_fintype_card] at h1
     exact_mod_cast h1
   have hlift (i : Fin count) : ∃ p ∈ J, ∃ s : M.primeCompl,
-      α p = α s.1 * gen ⟨i.1, lt_of_lt_of_le i.2 hcount_le⟩ := by
-    have hmem : gen ⟨i.1, lt_of_lt_of_le i.2 hcount_le⟩ ∈ JA := by
-      rw [hJA_eq]; exact Ideal.subset_span ⟨⟨i.1, lt_of_lt_of_le i.2 hcount_le⟩, i.2, rfl⟩
+      α p = α s.val * gen ⟨i.val, lt_of_lt_of_le i.isLt hcount_le⟩ := by
+    have hmem : gen ⟨i.val, lt_of_lt_of_le i.isLt hcount_le⟩ ∈ JA := by
+      rw [hJA_eq]
+      exact Ideal.subset_span ⟨⟨i.val, lt_of_lt_of_le i.isLt hcount_le⟩, i.isLt, rfl⟩
     obtain ⟨⟨⟨p, hpJ⟩, s⟩, hs⟩ := (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hmem
     exact ⟨p, hpJ, s, by rw [mul_comm]; exact hs.symm⟩
   choose f₀ hf₀J sf₀ hsf₀ using hlift
   have hgen₀ : JA = (Ideal.span (Set.range f₀)).map α := by
     refine le_antisymm ?_ (Ideal.map_mono (Ideal.span_le.mpr (Set.range_subset_iff.mpr hf₀J)))
     rw [hJA_eq, Ideal.map_span, Ideal.span_le]; rintro _ ⟨idx, hidx, rfl⟩
-    let i : Fin count := ⟨idx.1, hidx⟩
+    let i : Fin count := ⟨idx.val, hidx⟩
     obtain ⟨u, hu⟩ := (IsLocalization.map_units A (sf₀ i)).exists_left_inv
     rw [show gen idx = u * α (f₀ i) by rw [hsf₀ i, ← mul_assoc, hu, one_mul]]
     exact Ideal.mul_mem_left _ u (Ideal.subset_span ⟨f₀ i, ⟨i, rfl⟩, rfl⟩)
@@ -262,7 +248,7 @@ theorem exists_local_defining_eqs_of_isRegularLocalRing
     have hrk : (TauCeti.jacobiMatrixAt f₀ x₀).rank ≤ count := by
       simpa using (TauCeti.jacobiMatrixAt f₀ x₀).rank_le_card_height
     let q := Ideal.Quotient.mk JA
-    let rem : Fin (size - count) → A ⧸ JA := fun j ↦ q (gen ⟨count + j.1, by omega⟩)
+    let rem : Fin (size - count) → A ⧸ JA := fun j ↦ q (gen ⟨count + j.val, by omega⟩)
     have hmax_eq : IsLocalRing.maximalIdeal (A ⧸ JA) = Ideal.span (Set.range rem) := by
       have hq_max := IsLocalRing.map_maximalIdeal_of_surjective (Ideal.Quotient.mk JA)
         Ideal.Quotient.mk_surjective
@@ -274,10 +260,10 @@ theorem exists_local_defining_eqs_of_isRegularLocalRing
           change Ideal.Quotient.mk JA (gen idx) ∈ Ideal.span (Set.range rem)
           rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmem]
           exact Ideal.zero_mem _
-        · exact Ideal.subset_span ⟨⟨idx.1 - count, by omega⟩, by
+        · exact Ideal.subset_span ⟨⟨idx.val - count, by omega⟩, by
             simp only [rem, q]; congr 2; exact Fin.ext (by dsimp; omega)⟩
       · rintro _ ⟨j, rfl⟩
-        exact Ideal.subset_span ⟨gen ⟨count + j.1, by omega⟩, ⟨_, rfl⟩, rfl⟩
+        exact Ideal.subset_span ⟨gen ⟨count + j.val, by omega⟩, ⟨_, rfl⟩, rfl⟩
     have hsp : (IsLocalRing.maximalIdeal (A ⧸ JA)).spanFinrank ≤ size - count := by
       rw [hmax_eq]
       exact (Submodule.spanFinrank_span_le_ncard_of_finite (Set.finite_range rem)).trans
@@ -303,22 +289,24 @@ theorem exists_local_defining_eqs_of_isRegularLocalRing
       have hnat : (TauCeti.jacobiMatrixAt f x₀).rank = Fintype.card σ - d := by exact_mod_cast hk
       rw [hnat, Fintype.card_fin]
   obtain ⟨B, hB⟩ := IsNoetherian.noetherian J
-  have hclear (b : B) : ∃ s : M.primeCompl, s.1 * b.1 ∈ Ideal.span (Set.range f) := by
-    have hbJA : α b.1 ∈ (Ideal.span (Set.range f)).map α := by
-      rw [← hgen_eq]; exact Ideal.mem_map_of_mem _ (by rw [← hB]; exact Submodule.subset_span b.2)
+  have hclear (b : B) : ∃ s : M.primeCompl, s.val * b.val ∈ Ideal.span (Set.range f) := by
+    have hbJA : α b.val ∈ (Ideal.span (Set.range f)).map α := by
+      rw [← hgen_eq]
+      exact Ideal.mem_map_of_mem _ (by rw [← hB]; exact Submodule.subset_span b.property)
     obtain ⟨⟨⟨q, hq⟩, s⟩, hs⟩ := (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hbJA
-    obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff M.primeCompl A (b.1 * s.1 - q)).mp
+    obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff M.primeCompl A (b.val * s.val - q)).mp
       (by rw [map_sub, map_mul, hs, sub_self])
     refine ⟨t * s, ?_⟩
-    have heq : (t * s).1 * b.1 = t.1 * q := by
-      have h1 : t.1 * (b.1 * s.1 - q) = 0 := ht
-      calc (t * s).1 * b.1 = t.1 * (b.1 * s.1 - q) + t.1 * q := by simp [Submonoid.coe_mul]; ring
-        _ = t.1 * q := by rw [h1, zero_add]
-    rw [heq]; exact Ideal.mul_mem_left _ t.1 hq
+    have heq : (t * s).val * b.val = t.val * q := by
+      have h1 : t.val * (b.val * s.val - q) = 0 := ht
+      calc (t * s).val * b.val
+          = t.val * (b.val * s.val - q) + t.val * q := by simp [Submonoid.coe_mul]; ring
+        _ = t.val * q := by rw [h1, zero_add]
+    rw [heq]; exact Ideal.mul_mem_left _ t.val hq
   choose sB hsB using hclear
-  let g : R := ∏ b : B, (sB b).1
+  let g : R := ∏ b : B, (sB b).val
   have hg_ne : eval x₀ g ≠ 0 := by
-    rw [map_prod, Finset.prod_ne_zero_iff]; exact fun b _ ↦ (sB b).2
+    rw [map_prod, Finset.prod_ne_zero_iff]; exact fun b _ ↦ (sB b).property
   refine ⟨hd_le, f, g, hfJ, hg_ne, hJ_surj, fun z hz ↦ ⟨fun hzJ i ↦ ?_, fun hzf ↦ ?_⟩, hgen_eq⟩
   · simpa [aeval_eq_eval] using mem_zeroLocus_iff.mp hzJ (f i) (hfJ i)
   · rw [mem_zeroLocus_iff]; intro p hpJ
@@ -339,54 +327,6 @@ end LocalDefiningEquations
 section RealChartAndTaylorHelpers
 
 open scoped Pointwise
-
-private noncomputable def polyGradCLM {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ)
-    (x : σ → ℝ) : (σ → ℝ) →L[ℝ] ℝ :=
-  ∑ j : σ, eval x (pderiv j P) • ContinuousLinearMap.proj j
-
-private lemma polyGradCLM_apply {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ)
-    (x v : σ → ℝ) : polyGradCLM P x v = ∑ j : σ, eval x (pderiv j P) * v j := by
-  simp [polyGradCLM, smul_eq_mul]
-
-private lemma hasFDerivAt_eval_mvPolynomial {σ : Type*} [Fintype σ]
-    (P : MvPolynomial σ ℝ) (x : σ → ℝ) :
-    HasFDerivAt (fun z : σ → ℝ ↦ eval z P) (polyGradCLM P x) x := by
-  classical
-  induction P using MvPolynomial.induction_on with
-  | C c =>
-    have h0 : polyGradCLM (C c : MvPolynomial σ ℝ) x = 0 := by
-      ext v; simp [polyGradCLM_apply]
-    rw [h0]
-    simpa using hasFDerivAt_const c x
-  | add p q hp hq =>
-    have hadd : polyGradCLM (p + q) x = polyGradCLM p x + polyGradCLM q x := by
-      ext v; simp [polyGradCLM_apply, add_mul, Finset.sum_add_distrib]
-    rw [hadd]
-    simp_rw [map_add]
-    exact hp.fun_add hq
-  | mul_X p i hp =>
-    simp_rw [map_mul, eval_X]
-    refine (hp.fun_mul ((ContinuousLinearMap.proj (R := ℝ) i).hasFDerivAt (x := x))).congr_fderiv
-      ?_
-    ext v
-    simp only [add_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-      polyGradCLM_apply, Derivation.leibniz, pderiv_X, Pi.single_apply, map_add, map_mul, eval_X]
-    have hsum : ∑ j : σ,
-        (eval x p * eval x (if i = j then (1 : MvPolynomial σ ℝ) else 0) +
-          x i * eval x (pderiv j p)) * v j =
-        (∑ j : σ, eval x p * eval x (if i = j then (1 : MvPolynomial σ ℝ) else 0) * v j) +
-          x i * ∑ j : σ, eval x (pderiv j p) * v j := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hsum]
-    have hsingle :
-        ∑ j : σ, eval x p * eval x (if i = j then (1 : MvPolynomial σ ℝ) else 0) * v j =
-          eval x p * v i := by
-      rw [Finset.sum_eq_single i]
-      · simp
-      · intro j _ hj; simp [Ne.symm hj]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsingle]
 
 private lemma mem_pointVanishingIdeal_sq_taylor {σ : Type*} [Fintype σ]
     (x : σ → ℝ) (P : MvPolynomial σ ℝ) :
@@ -628,7 +568,7 @@ private lemma range_pow_exists_monomial {R : Type*} [CommSemiring R] {d : ℕ}
     rcases Set.mem_mul.mp hg with ⟨_, ⟨j₀, rfl⟩, b, hb, rfl⟩
     obtain ⟨β', hβ'_sum, rfl⟩ := range_pow_exists_monomial φ u m hb
     refine ⟨Finsupp.single j₀ 1 + β', ?_, ?_⟩
-    · simp [Finsupp.add_apply, Finset.sum_add_distrib, hβ'_sum, Nat.add_comm]
+    · simp [add_apply, Finset.sum_add_distrib, hβ'_sum, Nat.add_comm]
     · dsimp only
       calc φ (u j₀) * φ (aeval u (monomial β' (1 : ℝ)))
           = φ (aeval u (X j₀ : MvPolynomial (Fin d) ℝ) * aeval u (monomial β' (1 : ℝ))) := by
@@ -694,16 +634,13 @@ theorem vanishingIdeal_zeroLocus_eq_of_isPrime_of_isRegularLocalRing
     have h1 : HasFDerivAt (fun z : σ → ℝ ↦ L₁_clm (z - x₀)) L₁_clm x₀ := by
       simp_rw [map_sub]
       simpa using (L₁_clm.hasFDerivAt (x := x₀)).sub_const (L₁_clm x₀)
-    have h2 : HasFDerivAt (fun z : σ → ℝ ↦ fun i : Fin k ↦ eval z (f i))
-        (ContinuousLinearMap.pi fun i ↦ polyGradCLM (f i) x₀) x₀ :=
-      hasFDerivAt_pi.mpr fun i ↦ hasFDerivAt_eval_mvPolynomial (f i) x₀
+    have h2 := TauCeti.hasFDerivAt_eval_family f x₀
     refine (h1.prodMk h2).congr_fderiv ?_
     ext v j
     · change L₁ v j = (Λ v).1 j
       rw [hΛ_apply]
-    · change polyGradCLM (f j) x₀ v = (Λ v).2 j
-      rw [hΛ_apply, polyGradCLM_apply]
-      simp [Lf, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply]
+    · simp [Λ_cle, hΛ_apply, Lf, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply,
+        smul_eq_mul]
   have htop : (⊤ : WithTop ℕ∞) ≠ 0 := by simp
   let φ := hΦ_cdAt.toOpenPartialHomeomorph Φ hΦ_deriv htop
   let Ψ : (Fin d → ℝ) × (Fin k → ℝ) → (σ → ℝ) := φ.symm
@@ -858,20 +795,20 @@ theorem vanishingIdeal_zeroLocus_eq_of_isPrime_of_isRegularLocalRing
   have hres_field : ∀ c : Q, ∃ r₀ : ℝ, c - π (α (C r₀)) ∈ mQ := fun c ↦ by
     obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
     obtain ⟨⟨R_num, s⟩, hz⟩ := IsLocalization.surj M.primeCompl z
-    have hs_ne : eval x₀ s.1 ≠ 0 := s.2
-    let r₀ : ℝ := eval x₀ R_num / eval x₀ s.1
+    have hs_ne : eval x₀ s.val ≠ 0 := s.property
+    let r₀ : ℝ := eval x₀ R_num / eval x₀ s.val
     refine ⟨r₀, ?_⟩
-    have hdiff_M : R_num - C r₀ * s.1 ∈ M := by
-      change eval x₀ (R_num - C r₀ * s.1) = 0; simp [r₀, div_mul_cancel₀ _ hs_ne]
+    have hdiff_M : R_num - C r₀ * s.val ∈ M := by
+      change eval x₀ (R_num - C r₀ * s.val) = 0; simp [r₀, div_mul_cancel₀ _ hs_ne]
     let us : Aˣ := (IsLocalization.map_units A s).unit
-    have hz_eq : z - α (C r₀) = α (R_num - C r₀ * s.1) * ↑us⁻¹ := by
+    have hz_eq : z - α (C r₀) = α (R_num - C r₀ * s.val) * ↑us⁻¹ := by
       refine (IsLocalization.map_units A s).mul_right_inj.mp ?_
-      have hunit : (↑us⁻¹ : A) * α s.1 = 1 := us.inv_mul
-      calc α s.1 * (z - α (C r₀))
-          = z * α s.1 - α (C r₀ * s.1) := by rw [map_mul]; ring
-        _ = α (R_num - C r₀ * s.1) := by rw [hz, map_sub]
-        _ = α (R_num - C r₀ * s.1) * ((↑us⁻¹ : A) * α s.1) := by rw [hunit, mul_one]
-        _ = α s.1 * (α (R_num - C r₀ * s.1) * ↑us⁻¹) := by ring
+      have hunit : (↑us⁻¹ : A) * α s.val = 1 := us.inv_mul
+      calc α s.val * (z - α (C r₀))
+          = z * α s.val - α (C r₀ * s.val) := by rw [map_mul]; ring
+        _ = α (R_num - C r₀ * s.val) := by rw [hz, map_sub]
+        _ = α (R_num - C r₀ * s.val) * ((↑us⁻¹ : A) * α s.val) := by rw [hunit, mul_one]
+        _ = α s.val * (α (R_num - C r₀ * s.val) * ↑us⁻¹) := by ring
     have hz_mA : z - α (C r₀) ∈ mA := by
       rw [← hmA_eq, hz_eq]; exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem α hdiff_M)
     rw [← map_sub]; exact Ideal.mem_map_of_mem π hz_mA
@@ -927,13 +864,13 @@ theorem vanishingIdeal_zeroLocus_eq_of_isPrime_of_isRegularLocalRing
         (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hmem_supA
       rw [← map_mul] at hs₁_eq
       obtain ⟨s₂, hs₂_eq⟩ := (IsLocalization.eq_iff_exists M.primeCompl A).mp hs₁_eq
-      let s₀ : MvPolynomial σ ℝ := s₂.1 * s₁.1
-      have hs₀_ne : eval x₀ s₀ ≠ 0 := M.primeCompl.mul_mem s₂.2 s₁.2
+      let s₀ : MvPolynomial σ ℝ := s₂.val * s₁.val
+      have hs₀_ne : eval x₀ s₀ ≠ 0 := M.primeCompl.mul_mem s₂.property s₁.property
       have hs₀_mem : s₀ * (P - aeval u T) ∈ J ⊔ M ^ (m + 1) := by
-        have hmul : s₀ * (P - aeval u T) = s₂.1 * p'.1 := by
-          calc s₂.1 * s₁.1 * (P - aeval u T) = s₂.1 * ((P - aeval u T) * s₁.1) := by ring
-            _ = s₂.1 * p'.1 := hs₂_eq
-        rw [hmul]; exact Ideal.mul_mem_left _ s₂.1 p'.2
+        have hmul : s₀ * (P - aeval u T) = s₂.val * p'.val := by
+          calc s₂.val * s₁.val * (P - aeval u T) = s₂.val * ((P - aeval u T) * s₁.val) := by ring
+            _ = s₂.val * p'.val := hs₂_eq
+        rw [hmul]; exact Ideal.mul_mem_left _ s₂.val p'.property
       rcases Submodule.mem_sup.mp hs₀_mem with ⟨pJ, hpJ, rm, hrm, hp_split⟩
       obtain ⟨C_rm, hC_rm0, hrm_bnd⟩ :=
         exists_bound_eval_of_mem_pow_pointVanishingIdeal x₀ (m + 1) hrm
@@ -1026,13 +963,13 @@ theorem vanishingIdeal_zeroLocus_eq_of_isPrime_of_isRegularLocalRing
   obtain ⟨⟨qJ, s₁⟩, hs₁_eq⟩ := (IsLocalization.mem_map_algebraMap_iff M.primeCompl A).mp hαP_JA
   rw [← map_mul] at hs₁_eq
   obtain ⟨s₂, hs₂_eq⟩ := (IsLocalization.eq_iff_exists M.primeCompl A).mp hs₁_eq
-  let t₀ : MvPolynomial σ ℝ := s₂.1 * s₁.1
-  have ht₀_ne : eval x₀ t₀ ≠ 0 := M.primeCompl.mul_mem s₂.2 s₁.2
+  let t₀ : MvPolynomial σ ℝ := s₂.val * s₁.val
+  have ht₀_ne : eval x₀ t₀ ≠ 0 := M.primeCompl.mul_mem s₂.property s₁.property
   have ht₀P_mem : t₀ * P ∈ J := by
-    have hmul : t₀ * P = s₂.1 * qJ.1 := by
-      calc s₂.1 * s₁.1 * P = s₂.1 * (P * s₁.1) := by ring
-        _ = s₂.1 * qJ.1 := hs₂_eq
-    rw [hmul]; exact Ideal.mul_mem_left _ s₂.1 qJ.2
+    have hmul : t₀ * P = s₂.val * qJ.val := by
+      calc s₂.val * s₁.val * P = s₂.val * (P * s₁.val) := by ring
+        _ = s₂.val * qJ.val := hs₂_eq
+    rw [hmul]; exact Ideal.mul_mem_left _ s₂.val qJ.property
   rcases Ideal.IsPrime.mem_or_mem ‹J.IsPrime› ht₀P_mem with ht₀_mem | hP_mem
   · exact absurd (by simpa [aeval_eq_eval] using mem_zeroLocus_iff.mp hx₀ t₀ ht₀_mem) ht₀_ne
   · exact hP_mem
@@ -1063,9 +1000,9 @@ theorem isNonsingularAt_zeroLocus_iff_of_isPrime_of_isRegularLocalRing
         (Localization.AtPrime (pointVanishingIdeal x₀)))))
     (x : zeroLocus ℝ J) :
     IsNonsingularAt ℝ (zeroLocus ℝ J) x ↔
-      IsRegularLocalRing (Localization.AtPrime (pointVanishingIdeal x.1) ⧸
+      IsRegularLocalRing (Localization.AtPrime (pointVanishingIdeal x.val) ⧸
         J.map (algebraMap (MvPolynomial σ ℝ)
-          (Localization.AtPrime (pointVanishingIdeal x.1)))) := by
+          (Localization.AtPrime (pointVanishingIdeal x.val)))) := by
   rw [isNonsingularAt_iff_isRegularLocalRing_quotient_localization,
     vanishingIdeal_zeroLocus_eq_of_isPrime_of_isRegularLocalRing hx₀ hreg]
 
@@ -1079,8 +1016,8 @@ theorem isNonsingular_zeroLocus_of_isPrime_of_forall_isRegularLocalRing
         J.map (algebraMap (MvPolynomial σ ℝ)
           (Localization.AtPrime (pointVanishingIdeal x))))) :
     IsNonsingular ℝ (zeroLocus ℝ J) := fun x ↦
-  (isNonsingularAt_zeroLocus_iff_of_isPrime_of_isRegularLocalRing x.2 (hreg x.1 x.2) x).mpr
-    (hreg x.1 x.2)
+  (isNonsingularAt_zeroLocus_iff_of_isPrime_of_isRegularLocalRing
+    x.property (hreg x.val x.property) x).mpr (hreg x.val x.property)
 
 end RealRegularNullstellensatz
 

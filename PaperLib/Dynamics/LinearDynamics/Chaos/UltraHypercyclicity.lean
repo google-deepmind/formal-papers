@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.Topological.SubsystemSpace
 
+import Mathlib.Topology.Baire.CompleteMetrizable
 import PaperLib.Dynamics.LinearDynamics.Chaos.Hypercyclicity
 
 /-!
@@ -51,6 +52,11 @@ $\mathbb{R}$.
   `Dynamics.exists_not_isStronglyHypercyclic`, `Dynamics.exists_hasLongReturnIntervals`,
   `Dynamics.exists_not_hasLongReturnIntervals`,
   `Dynamics.exists_isUltraHypercyclicFor_exists_pos_not_surjective`: nontrivial witnesses.
+
+## References
+
+* Martin Liu, David Walmsley, James Xue, *Ultra hypercyclicity and its connections to mixing
+  properties*, arXiv:2312.02899 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,17 +275,17 @@ theorem IsTopologicallyWeaklyMixing.hasLongReturnIntervals_of_dense_range {f : X
   rw [hasLongReturnIntervals_iff]
   intro U V hU ⟨u₀, hu₀⟩ hV hVne L
   let W₁ : Set (Fin (L + 1) → X) := Set.pi Set.univ fun _ ↦ U
-  let W₂ : Set (Fin (L + 1) → X) := Set.pi Set.univ fun j ↦ f^[j.1] ⁻¹' V
+  let W₂ : Set (Fin (L + 1) → X) := Set.pi Set.univ fun j ↦ f^[j.val] ⁻¹' V
   have hW₂_ne : W₂.Nonempty := by
     choose y hy using fun j : Fin (L + 1) ↦
-      (denseRange_iterate_of_continuous hf_cont hf_dense j.1).inter_open_nonempty V hV hVne
+      (denseRange_iterate_of_continuous hf_cont hf_dense j.val).inter_open_nonempty V hV hVne
     choose w hw using fun j : Fin (L + 1) ↦ (hy j).2
-    exact ⟨w, fun j _ ↦ show f^[j.1] (w j) ∈ V from hw j ▸ (hy j).1⟩
+    exact ⟨w, fun j _ ↦ show f^[j.val] (w j) ∈ V from hw j ▸ (hy j).1⟩
   obtain ⟨a, _, ⟨x, hxW₁, rfl⟩, hxW₂⟩ :=
     isTopologicallyTransitive_iff.mp (hf.isTopologicallyTransitive_pi hf_cont (L + 1)
       (Nat.succ_pos L)) W₁ W₂ (isOpen_set_pi Set.finite_univ fun _ _ ↦ hU)
       ⟨fun _ ↦ u₀, fun _ _ ↦ hu₀⟩
-      (isOpen_set_pi Set.finite_univ fun j _ ↦ hV.preimage (hf_cont.iterate j.1)) hW₂_ne
+      (isOpen_set_pi Set.finite_univ fun j _ ↦ hV.preimage (hf_cont.iterate j.val)) hW₂_ne
   refine ⟨a, fun j hj ↦ mem_returnSet_iff.mpr ?_⟩
   let i : Fin (L + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
   have hm : f^[j] (f^[a] (x i)) ∈ V := by simpa [piMap_iterate_apply] using hxW₂ i (Set.mem_univ i)
@@ -844,7 +850,14 @@ theorem exists_nontrivial_isHypermixing_clm :
         IsTopologicallyWeaklyMixing (⇑T) ∧ HasLongReturnIntervals (⇑T) ∧
         IsStronglyHypercyclic T ∧ ¬ Function.Injective T ∧ Function.Surjective T :=
   ⟨ℕ → ℝ, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, seqLeftShift,
+    inferInstance, inferInstance, inferInstance,
+    (by
+      have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace ℝ :=
+        PseudoMetricSpace.toIsCompletelyPseudoMetrizableSpace
+      have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace (ℕ → ℝ) :=
+        TopologicalSpace.IsCompletelyPseudoMetrizableSpace.pi_countable
+      exact BaireSpace.of_completelyPseudoMetrizable),
+    seqLeftShift,
     isHypermixing_seqLeftShift, isHypermixing_seqLeftShift.isUltraHypercyclic,
     isHypermixing_seqLeftShift.isSupermixing,
     isHypermixing_seqLeftShift.isUltraHypercyclic.isTopologicallyWeaklyMixing,

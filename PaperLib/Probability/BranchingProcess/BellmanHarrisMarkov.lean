@@ -46,6 +46,12 @@ exponential lifetimes:
   `ProbabilityTheory.bhPGF_nnrealExpMeasure_add`,
   `ProbabilityTheory.bhPGF_binaryOffspringMeasure_nnrealExpMeasure`,
   `ProbabilityTheory.exists_markov_binary_bhTreeMeasure_witness`.
+
+## References
+
+* Jan Lukas Igelbrink, Jasper Ischebeck, *Ancestral reproductive bias in continuous time
+  branching trees under various sampling schemes*, arXiv:2309.05998 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,22 +123,13 @@ end DiscreteTime
 
 section ContinuousTimeMarkov
 
-private lemma map_toReal_nnrealExpMeasure (r : ℝ) :
-    (nnrealExpMeasure r).map NNReal.toReal = expMeasure r := by
-  rw [nnrealExpMeasure_def, Measure.map_map (by fun_prop) measurable_real_toNNReal]
-  have hid : expMeasure r = (expMeasure r).map id := Measure.map_id.symm
-  nth_rw 2 [hid]
-  refine Measure.map_congr ?_
-  filter_upwards [ae_pos_expMeasure r] with x hx
-  exact Real.coe_toNNReal x hx.le
-
 /-- For every rate `r`, `nnrealExpMeasure r` assigns measure zero to singletons on `ℝ≥0`. -/
 instance instNullSingletonClassNnrealExpMeasure (r : ℝ) :
     NullSingletonClass (nnrealExpMeasure r) where
   measure_singleton x := by
     have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' {(x : ℝ)} = {x} := by ext y; simp
     rw [← hpre, ← Measure.map_apply measurable_coe_nnreal_real (measurableSet_singleton (x : ℝ)),
-      map_toReal_nnrealExpMeasure r]
+      nnrealExpMeasure_map_coe r]
     exact measure_singleton (x : ℝ)
 
 /-- Tail probability of `nnrealExpMeasure r`:
@@ -142,7 +139,7 @@ theorem measureReal_Ioi_nnrealExpMeasure {r : ℝ} (hr : 0 < r) (t : ℝ≥0) :
   have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioi (t : ℝ) = Ioi t := by ext y; simp
   have hprob := isProbabilityMeasure_nnrealExpMeasure hr
   rw [← hpre, ← map_measureReal_apply measurable_coe_nnreal_real measurableSet_Ioi,
-    map_toReal_nnrealExpMeasure r, measureReal_Ioi_expMeasure hr (t : ℝ)]
+    nnrealExpMeasure_map_coe r, measureReal_Ioi_expMeasure hr (t : ℝ)]
   simp [t.coe_nonneg]
 
 /-- Evaluation of set integral over `Iic t` against `nnrealExpMeasure r` (`r > 0`) as an
@@ -254,7 +251,7 @@ private lemma bhPGF_real_integral_identity (ν : Measure ℕ) [HasFiniteOffsprin
   let F : ℝ → ℝ := fun u ↦ bhPGF ν (nnrealExpMeasure r) u.toNNReal s
   have hPGF_m : Measurable fun x : ℝ≥0 ↦ TauCeti.Probability.pgf id ν
       (bhPGF ν (nnrealExpMeasure r) (t.toNNReal - x) s) :=
-    (continuousOn_pgf_Icc ν).domRestrict.measurable.comp
+    (continuousOn_pgf ν).domRestrict.measurable.comp
       (((measurable_bhPGF ν (nnrealExpMeasure r) s).comp
         (measurable_const.sub measurable_id)).codRestrict
           fun x ↦ abs_le.mp (abs_bhPGF_le_one ν (nnrealExpMeasure r) _ hs))
@@ -305,7 +302,7 @@ theorem continuous_bhPGF_nnrealExpMeasure (ν : Measure ℕ) [HasFiniteOffspring
     (measurable_bhPGF ν (nnrealExpMeasure r) s).comp measurable_real_toNNReal
   have hφ_meas : Measurable φ :=
     ((measurable_const.mul measurable_id).exp).mul
-      ((continuousOn_pgf_Icc ν).domRestrict.measurable.comp
+      ((continuousOn_pgf ν).domRestrict.measurable.comp
         (hF_meas.codRestrict
           fun u ↦ abs_le.mp (abs_bhPGF_le_one ν (nnrealExpMeasure r) u.toNNReal hs)))
   have hφ_int : ∀ a b : ℝ, IntervalIntegrable φ volume a b := fun a b ↦ by
@@ -393,7 +390,7 @@ theorem hasDerivWithinAt_bhPGF_nnrealExpMeasure (ν : Measure ℕ) [HasFiniteOff
   have hF_cont : Continuous F := continuous_bhPGF_nnrealExpMeasure ν hr hs
   have hφ_cont : Continuous φ := by
     refine (Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul ?_
-    exact (continuousOn_pgf_Icc ν).comp_continuous hF_cont
+    exact (continuousOn_pgf ν).comp_continuous hF_cont
       fun u ↦ abs_le.mp (abs_bhPGF_le_one ν (nnrealExpMeasure r) u.toNNReal hs)
   let H : ℝ → ℝ := fun u ↦ Real.exp (-r * u) * (s + r * ∫ x in (0 : ℝ)..u, φ x)
   have hd_int : HasDerivAt (fun u ↦ ∫ x in (0 : ℝ)..u, φ x) (φ t) t :=

@@ -90,7 +90,7 @@ variable {B : Type v} [CommRing B] (I : Ideal B)
 def cotangentEquivOfSqZero (hI : I ^ 2 = ⊥) : I ≃ₗ[B] I.Cotangent where
   toLinearMap := I.toCotangent
   invFun := Ideal.Cotangent.lift (LinearMap.id : I →ₗ[B] I) fun x y ↦
-    Subtype.ext (Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul x.2 y.2))
+    Subtype.ext (Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul x.property y.property))
   left_inv _ := rfl
   right_inv x := by
     obtain ⟨x, rfl⟩ := I.toCotangent_surjective x
@@ -126,7 +126,7 @@ theorem toCotangent_cotangentEquivOfSqZero_symm (hI : I ^ 2 = ⊥) (m : I.Cotang
 def moduleQuotientOfSqZero (hI : I ^ 2 = ⊥) : Module (B ⧸ I) I :=
   Module.compHom I <| Ideal.Quotient.lift I (algebraMap B (Module.End B I)) fun b hb ↦ by
     ext x
-    exact Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul hb x.2)
+    exact Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul hb x.property)
 
 /-- Under `Ideal.moduleQuotientOfSqZero`, `Ideal.Quotient.mk I b` acts on `x : I` by `b • x`. -/
 theorem moduleQuotientOfSqZero_smul_mk (hI : I ^ 2 = ⊥) (b : B) (x : I) :
@@ -195,7 +195,7 @@ def ofSqZeroIdeal (I : Ideal B) (hI : I ^ 2 = ⊥) :
       exact ⟨I.toCotangent ⟨x, Ideal.Quotient.eq_zero_iff_mem.mp hx⟩, rfl⟩
     · rintro ⟨m, rfl⟩
       obtain ⟨y, rfl⟩ := I.toCotangent_surjective m
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr y.2
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr y.property
   mul_ι x m := by
     obtain ⟨y, rfl⟩ := I.toCotangent_surjective m
     have hxy : Ideal.Quotient.mk I x • I.toCotangent y = I.toCotangent (x • y) := by
@@ -339,7 +339,7 @@ theorem toAlgHom_mem_liftSet (g : f.InfinitesimalLift I) : g.toAlgHom ∈ f.lift
 def equivLiftSet (I : Ideal B) (f : A →ₐ[R] B ⧸ I) :
     f.InfinitesimalLift I ≃ f.liftSet I where
   toFun g := ⟨g.toAlgHom, g.comp_mkₐ⟩
-  invFun g := ⟨g.1, g.2⟩
+  invFun g := ⟨g.val, g.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -352,7 +352,7 @@ theorem coe_equivLiftSet_apply (g : f.InfinitesimalLift I) :
 /-- The underlying `R`-algebra homomorphism of `(equivLiftSet I f).symm g` is `g.1`. -/
 @[simp, grind =]
 theorem equivLiftSet_symm_toAlgHom (g : f.liftSet I) :
-    ((equivLiftSet I f).symm g).toAlgHom = g.1 :=
+    ((equivLiftSet I f).symm g).toAlgHom = g.val :=
   rfl
 
 /-- Two lifts in `f.InfinitesimalLift I` differ pointwise by elements of `I`. -/
@@ -610,7 +610,7 @@ variable {I : Ideal B} {f : A →ₐ[R] B ⧸ I}
 structure, any `g : f.InfinitesimalLift I` computes `a • x` on `x : I` as `g a * x` in `B`. -/
 theorem smul_ideal_eq_mul (hf : f = IsScalarTower.toAlgHom R A (B ⧸ I))
     (g : f.InfinitesimalLift I) (a : A) (x : I) :
-    (a • x : I).1 = g a * x.1 := by
+    (a • x : I).val = g a * x.val := by
   have ha : Ideal.Quotient.mk I (g a) = algebraMap A (B ⧸ I) a := by
     rw [g.mk_apply, hf, IsScalarTower.toAlgHom_apply]
   have h1 : a • x = (Ideal.Quotient.mk I (g a)) • x := by
@@ -632,7 +632,7 @@ def vadd (hI : I ^ 2 = ⊥) (hf : f = IsScalarTower.toAlgHom R A (B ⧸ I))
       map_add' := fun x y ↦ by simp [add_add_add_comm]
       map_mul' := fun x y ↦ by
         have hmul : (D x : B) * (D y : B) = 0 :=
-          Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul (D x).2 (D y).2)
+          Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul (D x).property (D y).property)
         have hleb := congrArg Subtype.val (D.leibniz x y)
         rw [Submodule.coe_add, smul_ideal_eq_mul hf g x (D y),
           smul_ideal_eq_mul hf g y (D x)] at hleb
@@ -646,7 +646,7 @@ def vadd (hI : I ^ 2 = ⊥) (hf : f = IsScalarTower.toAlgHom R A (B ⧸ I))
   comp_mkₐ := by
     ext a
     change Ideal.Quotient.mk I ((D a : B) + g a) = f a
-    rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr (D a).2, zero_add, g.mk_apply]
+    rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr (D a).property, zero_add, g.mk_apply]
 
 /-- Pointwise evaluation of the translated lift `vadd hI hf D g`. -/
 @[simp, grind =]
@@ -667,12 +667,12 @@ def vsub (hI : I ^ 2 = ⊥) (hf : f = IsScalarTower.toAlgHom R A (B ⧸ I))
     let δ := diffToIdealOfQuotientCompEq I g₁.toAlgHom g₂.toAlgHom
       (g₁.comp_mkₐ.trans g₂.comp_mkₐ.symm)
     have hmul : (δ x : B) * (δ y : B) = 0 :=
-      Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul (δ x).2 (δ y).2)
+      Ideal.mem_bot.mp (hI ▸ pow_two I ▸ Ideal.mul_mem_mul (δ x).property (δ y).property)
     have hdx : (δ x : B) = g₁ x - g₂ x := rfl
     have hdy : (δ y : B) = g₁ y - g₂ y := rfl
     have hdxy : (δ (x * y) : B) = g₁ (x * y) - g₂ (x * y) := rfl
     rw [hdx, hdy] at hmul
-    change (δ (x * y) : B) = (x • δ y + y • δ x : I).1
+    change (δ (x * y) : B) = (x • δ y + y • δ x : I).val
     rw [Submodule.coe_add, smul_ideal_eq_mul hf g₂ x (δ y), smul_ideal_eq_mul hf g₂ y (δ x),
       hdxy, hdx, hdy, map_mul, map_mul]
     linear_combination hmul

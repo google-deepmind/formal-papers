@@ -76,6 +76,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer, New York, 1987, doi:10.1007/978-1-4612-4664-0.
 * J. H. van Lint and R. M. Wilson, *A Course in Combinatorics*, 2nd ed., Cambridge University
   Press, Cambridge, 2001, doi:10.1017/cbo9780511987045.
+* Johnna Farnham, Thomas C. Hull, Aubrey Rumbolt, *Rigid folding equations of degree-6 origami
+  vertices*, arXiv:2108.12483 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,14 +280,14 @@ abbrev BlockPartition (n k : ℕ) [NeZero n] : Type :=
 /-- Scoped `MulAction` of `DihedralGroup n` on `k`-block partitions of `ZMod n`. -/
 scoped instance instMulActionDihedralBlockPartition (n k : ℕ) [NeZero n] :
     MulAction (DihedralGroup n) (BlockPartition n k) where
-  smul g P := ⟨mapFinpartition g P.1, (card_parts_mapFinpartition g P.1).trans P.2⟩
-  one_smul P := Subtype.ext (mapFinpartition_one P.1)
-  mul_smul g h P := Subtype.ext (mapFinpartition_mul g h P.1)
+  smul g P := ⟨mapFinpartition g P.val, (card_parts_mapFinpartition g P.val).trans P.property⟩
+  one_smul P := Subtype.ext (mapFinpartition_one P.val)
+  mul_smul g h P := Subtype.ext (mapFinpartition_mul g h P.val)
 
 /-- Coercing `g • P` for `P : BlockPartition n k` yields `mapFinpartition g P.1`. -/
 @[simp]
 theorem coe_smul_blockPartition {n k : ℕ} [NeZero n] (g : DihedralGroup n)
-    (P : BlockPartition n k) : (g • P).1 = mapFinpartition g P.1 := rfl
+    (P : BlockPartition n k) : (g • P).val = mapFinpartition g P.val := rfl
 
 /-- A `k`-color bracelet pattern on `n` beads: a `DihedralGroup n`-orbit of `k`-block partitions
 of `ZMod n`. -/
@@ -305,20 +307,20 @@ abbrev SurjectiveColoring (n k : ℕ) : Type :=
 `SurjectiveColoring n k`, sending `(g, σ) • f` to `σ ∘ f ∘ (dihedralPermZMod n g)⁻¹`. -/
 scoped instance instMulActionDihedralPermSurjectiveColoring (n k : ℕ) :
     MulAction (DihedralGroup n × Equiv.Perm (Fin k)) (SurjectiveColoring n k) where
-  smul p f := ⟨fun x ↦ p.2 (f.1 ((dihedralPermZMod n p.1)⁻¹ x)),
-    p.2.surjective.comp (f.2.comp (dihedralPermZMod n p.1)⁻¹.surjective)⟩
+  smul p f := ⟨fun x ↦ p.2 (f.val ((dihedralPermZMod n p.1)⁻¹ x)),
+    p.2.surjective.comp (f.property.comp (dihedralPermZMod n p.1)⁻¹.surjective)⟩
   one_smul f := Subtype.ext <| funext fun x ↦ by
-    change (1 : Equiv.Perm (Fin k)) (f.1 ((dihedralPermZMod n 1)⁻¹ x)) = f.1 x; simp
+    change (1 : Equiv.Perm (Fin k)) (f.val ((dihedralPermZMod n 1)⁻¹ x)) = f.val x; simp
   mul_smul p q f := Subtype.ext <| funext fun x ↦ by
-    change (p.2 * q.2) (f.1 ((dihedralPermZMod n (p.1 * q.1))⁻¹ x)) =
-      p.2 (q.2 (f.1 ((dihedralPermZMod n q.1)⁻¹ ((dihedralPermZMod n p.1)⁻¹ x))))
+    change (p.2 * q.2) (f.val ((dihedralPermZMod n (p.1 * q.1))⁻¹ x)) =
+      p.2 (q.2 (f.val ((dihedralPermZMod n q.1)⁻¹ ((dihedralPermZMod n p.1)⁻¹ x))))
     simp [mul_inv_rev]
 
 /-- Pointwise evaluation of the joint action `(g, σ) • f` on `SurjectiveColoring n k`. -/
 @[simp]
 theorem surjectiveColoring_smul_apply {n k : ℕ} (g : DihedralGroup n) (σ : Equiv.Perm (Fin k))
     (f : SurjectiveColoring n k) (x : ZMod n) :
-    ((g, σ) • f).1 x = σ (f.1 ((dihedralPermZMod n g)⁻¹ x)) := rfl
+    ((g, σ) • f).val x = σ (f.val ((dihedralPermZMod n g)⁻¹ x)) := rfl
 
 private lemma color_fiber_injective {n k : ℕ} [NeZero n] {f : ZMod n → Fin k}
     (hf : Function.Surjective f) :
@@ -347,9 +349,9 @@ private lemma finpartition_eq_of_mem_part_iff {n : ℕ} [NeZero n]
 @[expose] def partitionOfColoring {n k : ℕ} [NeZero n] (f : SurjectiveColoring n k) :
     BlockPartition n k :=
   ⟨Finpartition.ofExistsUnique
-      ((Finset.univ : Finset (Fin k)).image (fun c ↦ Finset.univ.filter fun x ↦ f.1 x = c))
+      ((Finset.univ : Finset (Fin k)).image (fun c ↦ Finset.univ.filter fun x ↦ f.val x = c))
       (fun _ _ _ _ ↦ Finset.mem_univ _)
-      (fun x _ ↦ ⟨Finset.univ.filter (fun y ↦ f.1 y = f.1 x),
+      (fun x _ ↦ ⟨Finset.univ.filter (fun y ↦ f.val y = f.val x),
         ⟨Finset.mem_image_of_mem _ (Finset.mem_univ _), by simp⟩,
         fun _ ⟨hb, hxb⟩ ↦ by
           obtain ⟨_, -, rfl⟩ := Finset.mem_image.1 hb
@@ -357,28 +359,29 @@ private lemma finpartition_eq_of_mem_part_iff {n : ℕ} [NeZero n]
           rw [← hxb]⟩)
       (fun h ↦ by
         obtain ⟨c, -, hc⟩ := Finset.mem_image.1 h
-        obtain ⟨x, hx⟩ := f.2 c
-        have hx' : x ∈ Finset.univ.filter (fun y ↦ f.1 y = c) := by simp [hx]
+        obtain ⟨x, hx⟩ := f.property c
+        have hx' : x ∈ Finset.univ.filter (fun y ↦ f.val y = c) := by simp [hx]
         rw [hc] at hx'; exact Finset.notMem_empty _ hx'),
     by
       change ((Finset.univ : Finset (Fin k)).image
-        (fun c ↦ Finset.univ.filter fun x ↦ f.1 x = c)).card = k
-      rw [Finset.card_image_of_injective _ (color_fiber_injective f.2), Finset.card_fin]⟩
+        (fun c ↦ Finset.univ.filter fun x ↦ f.val x = c)).card = k
+      rw [Finset.card_image_of_injective _ (color_fiber_injective f.property), Finset.card_fin]⟩
 
 /-- The parts of `(partitionOfColoring f).1` are the color fibers `Finset.univ.filter (f · = c)`.
 -/
 theorem parts_partitionOfColoring {n k : ℕ} [NeZero n] (f : SurjectiveColoring n k) :
-    (partitionOfColoring f).1.parts =
-      (Finset.univ : Finset (Fin k)).image (fun c ↦ Finset.univ.filter fun x ↦ f.1 x = c) := rfl
+    (partitionOfColoring f).val.parts =
+      (Finset.univ : Finset (Fin k)).image (fun c ↦ Finset.univ.filter fun x ↦ f.val x = c) := rfl
 
 /-- Elementwise part membership characterization for `partitionOfColoring f`. -/
 @[simp]
 theorem mem_part_partitionOfColoring_iff {n k : ℕ} [NeZero n] (f : SurjectiveColoring n k)
     (x y : ZMod n) :
-    y ∈ (partitionOfColoring f).1.part x ↔ f.1 y = f.1 x := by
-  have hmem : Finset.univ.filter (fun z ↦ f.1 z = f.1 x) ∈ (partitionOfColoring f).1.parts := by
+    y ∈ (partitionOfColoring f).val.part x ↔ f.val y = f.val x := by
+  have hmem : Finset.univ.filter (fun z ↦ f.val z =
+    f.val x) ∈ (partitionOfColoring f).val.parts := by
     rw [parts_partitionOfColoring]; exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
-  rw [(partitionOfColoring f).1.part_eq_of_mem hmem (by simp)]; simp
+  rw [(partitionOfColoring f).val.part_eq_of_mem hmem (by simp)]; simp
 
 /-- Acting on a surjective coloring by `(g, σ)` transforms its fiber partition by `g`. -/
 @[simp]
@@ -395,25 +398,25 @@ theorem partitionOfColoring_smul {n k : ℕ} [NeZero n] (g : DihedralGroup n)
 its `k` blocks via `Fin k`. -/
 @[expose] noncomputable def coloringOfBlockPartition {n k : ℕ} [NeZero n] (P : BlockPartition n k) :
     SurjectiveColoring n k :=
-  let e : P.1.parts ≃ Fin k :=
-    Fintype.equivFinOfCardEq ((Fintype.card_coe P.1.parts).trans P.2)
-  ⟨fun x ↦ e ⟨P.1.part x, P.1.part_mem.2 (Finset.mem_univ x)⟩, fun c ↦ by
-    obtain ⟨x, hx⟩ := P.1.nonempty_of_mem_parts (e.symm c).2
+  let e : P.val.parts ≃ Fin k :=
+    Fintype.equivFinOfCardEq ((Fintype.card_coe P.val.parts).trans P.property)
+  ⟨fun x ↦ e ⟨P.val.part x, P.val.part_mem.2 (Finset.mem_univ x)⟩, fun c ↦ by
+    obtain ⟨x, hx⟩ := P.val.nonempty_of_mem_parts (e.symm c).property
     refine ⟨x, ?_⟩
-    have hpart : (⟨P.1.part x, P.1.part_mem.2 (Finset.mem_univ x)⟩ : P.1.parts) = e.symm c :=
-      Subtype.ext (P.1.part_eq_of_mem (e.symm c).2 hx)
-    change e ⟨P.1.part x, P.1.part_mem.2 (Finset.mem_univ x)⟩ = c
+    have hpart : (⟨P.val.part x, P.val.part_mem.2 (Finset.mem_univ x)⟩ : P.val.parts) = e.symm c :=
+      Subtype.ext (P.val.part_eq_of_mem (e.symm c).property hx)
+    change e ⟨P.val.part x, P.val.part_mem.2 (Finset.mem_univ x)⟩ = c
     rw [hpart, e.apply_symm_apply]⟩
 
 private lemma coloringOfBlockPartition_smul_rel {n k : ℕ} [NeZero n] (g : DihedralGroup n)
     (P : BlockPartition n k) :
     (MulAction.orbitRel (DihedralGroup n × Equiv.Perm (Fin k)) (SurjectiveColoring n k)).r
       (coloringOfBlockPartition (g • P)) (coloringOfBlockPartition P) := by
-  let eP : P.1.parts ≃ Fin k :=
-    Fintype.equivFinOfCardEq ((Fintype.card_coe P.1.parts).trans P.2)
-  let egP : (g • P).1.parts ≃ Fin k :=
-    Fintype.equivFinOfCardEq ((Fintype.card_coe (g • P).1.parts).trans (g • P).2)
-  let hpartEquiv : P.1.parts ≃ (g • P).1.parts :=
+  let eP : P.val.parts ≃ Fin k :=
+    Fintype.equivFinOfCardEq ((Fintype.card_coe P.val.parts).trans P.property)
+  let egP : (g • P).val.parts ≃ Fin k :=
+    Fintype.equivFinOfCardEq ((Fintype.card_coe (g • P).val.parts).trans (g • P).property)
+  let hpartEquiv : P.val.parts ≃ (g • P).val.parts :=
     { toFun := fun ⟨b, hb⟩ ↦ ⟨b.map (dihedralPermZMod n g).toEmbedding, by
         rw [coe_smul_blockPartition, parts_mapFinpartition, Finset.mem_map]; exact ⟨b, hb, rfl⟩⟩
       invFun := fun ⟨b, hb⟩ ↦ ⟨b.map (dihedralPermZMod n g⁻¹).toEmbedding, by
@@ -423,65 +426,71 @@ private lemma coloringOfBlockPartition_smul_rel {n k : ℕ} [NeZero n] (g : Dihe
   let σ : Equiv.Perm (Fin k) := eP.symm.trans (hpartEquiv.trans egP)
   refine ⟨(g, σ), Subtype.ext <| funext fun x ↦ ?_⟩
   rw [surjectiveColoring_smul_apply]
-  change egP (hpartEquiv (eP.symm ((coloringOfBlockPartition P).1 ((dihedralPermZMod n g)⁻¹ x)))) =
-    (coloringOfBlockPartition (g • P)).1 x
-  have h1 : (coloringOfBlockPartition P).1 ((dihedralPermZMod n g)⁻¹ x) =
-      eP ⟨P.1.part ((dihedralPermZMod n g)⁻¹ x), P.1.part_mem.2 (Finset.mem_univ _)⟩ := rfl
-  have h2 : (coloringOfBlockPartition (g • P)).1 x =
-      egP ⟨(g • P).1.part x, (g • P).1.part_mem.2 (Finset.mem_univ x)⟩ := rfl
+  change egP (hpartEquiv (eP.symm ((coloringOfBlockPartition P).val
+    ((dihedralPermZMod n g)⁻¹ x)))) =
+    (coloringOfBlockPartition (g • P)).val x
+  have h1 : (coloringOfBlockPartition P).val ((dihedralPermZMod n g)⁻¹ x) =
+      eP ⟨P.val.part ((dihedralPermZMod n g)⁻¹ x), P.val.part_mem.2 (Finset.mem_univ _)⟩ := rfl
+  have h2 : (coloringOfBlockPartition (g • P)).val x =
+      egP ⟨(g • P).val.part x, (g • P).val.part_mem.2 (Finset.mem_univ x)⟩ := rfl
   rw [h1, h2, eP.symm_apply_apply]
   congr 1; apply Subtype.ext; apply Eq.symm
-  refine (g • P).1.part_eq_of_mem (hpartEquiv ⟨P.1.part ((dihedralPermZMod n g)⁻¹ x),
-    P.1.part_mem.2 (Finset.mem_univ _)⟩).2 ?_
-  change x ∈ (P.1.part ((dihedralPermZMod n g)⁻¹ x)).map (dihedralPermZMod n g).toEmbedding
-  exact Finset.mem_map.2 ⟨(dihedralPermZMod n g)⁻¹ x, P.1.mem_part (Finset.mem_univ _), by simp⟩
+  refine (g • P).val.part_eq_of_mem (hpartEquiv ⟨P.val.part ((dihedralPermZMod n g)⁻¹ x),
+    P.val.part_mem.2 (Finset.mem_univ _)⟩).property ?_
+  change x ∈ (P.val.part ((dihedralPermZMod n g)⁻¹ x)).map (dihedralPermZMod n g).toEmbedding
+  exact Finset.mem_map.2 ⟨(dihedralPermZMod n g)⁻¹ x, P.val.mem_part (Finset.mem_univ _), by simp⟩
 
 private lemma partitionOfColoring_coloringOfBlockPartition {n k : ℕ} [NeZero n]
     (P : BlockPartition n k) :
     partitionOfColoring (coloringOfBlockPartition P) = P := by
-  let e : P.1.parts ≃ Fin k :=
-    Fintype.equivFinOfCardEq ((Fintype.card_coe P.1.parts).trans P.2)
+  let e : P.val.parts ≃ Fin k :=
+    Fintype.equivFinOfCardEq ((Fintype.card_coe P.val.parts).trans P.property)
   apply Subtype.ext; apply finpartition_eq_of_mem_part_iff; intro x y
   rw [mem_part_partitionOfColoring_iff]
-  have hx : (coloringOfBlockPartition P).1 x = e ⟨P.1.part x, P.1.part_mem.2 (Finset.mem_univ x)⟩ :=
+  have hx : (coloringOfBlockPartition P).val x =
+    e ⟨P.val.part x, P.val.part_mem.2 (Finset.mem_univ x)⟩ :=
     rfl
-  have hy : (coloringOfBlockPartition P).1 y = e ⟨P.1.part y, P.1.part_mem.2 (Finset.mem_univ y)⟩ :=
+  have hy : (coloringOfBlockPartition P).val y =
+    e ⟨P.val.part y, P.val.part_mem.2 (Finset.mem_univ y)⟩ :=
     rfl
   rw [hy, hx, e.apply_eq_iff_eq, Subtype.ext_iff]
-  exact (P.1.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ x)).symm
+  exact (P.val.mem_part_iff_part_eq_part (Finset.mem_univ y) (Finset.mem_univ x)).symm
 
 private lemma coloringOfBlockPartition_partitionOfColoring_rel {n k : ℕ} [NeZero n]
     (f : SurjectiveColoring n k) :
     (MulAction.orbitRel (DihedralGroup n × Equiv.Perm (Fin k)) (SurjectiveColoring n k)).r
       (coloringOfBlockPartition (partitionOfColoring f)) f := by
-  let eP : (partitionOfColoring f).1.parts ≃ Fin k :=
-    Fintype.equivFinOfCardEq ((Fintype.card_coe _).trans (partitionOfColoring f).2)
-  let e : Fin k ≃ (partitionOfColoring f).1.parts :=
-    { toFun := fun c ↦ ⟨Finset.univ.filter (fun x ↦ f.1 x = c), by
+  let eP : (partitionOfColoring f).val.parts ≃ Fin k :=
+    Fintype.equivFinOfCardEq ((Fintype.card_coe _).trans (partitionOfColoring f).property)
+  let e : Fin k ≃ (partitionOfColoring f).val.parts :=
+    { toFun := fun c ↦ ⟨Finset.univ.filter (fun x ↦ f.val x = c), by
         rw [parts_partitionOfColoring]; exact Finset.mem_image_of_mem _ (Finset.mem_univ c)⟩
-      invFun := fun b ↦ f.1 ((partitionOfColoring f).1.nonempty_of_mem_parts b.2).choose
+      invFun := fun b ↦ f.val ((partitionOfColoring f).val.nonempty_of_mem_parts b.property).choose
       left_inv := fun c ↦ by
-        have hmem : Finset.univ.filter (fun x ↦ f.1 x = c) ∈ (partitionOfColoring f).1.parts := by
+        have hmem : Finset.univ.filter (fun x ↦ f.val x =
+          c) ∈ (partitionOfColoring f).val.parts := by
           rw [parts_partitionOfColoring]; exact Finset.mem_image_of_mem _ (Finset.mem_univ c)
         exact (Finset.mem_filter.1
-          ((partitionOfColoring f).1.nonempty_of_mem_parts hmem).choose_spec).2
+          ((partitionOfColoring f).val.nonempty_of_mem_parts hmem).choose_spec).2
       right_inv := fun ⟨b, hb⟩ ↦ Subtype.ext <| by
-        have hb' : b ∈ (partitionOfColoring f).1.parts := hb
+        have hb' : b ∈ (partitionOfColoring f).val.parts := hb
         rw [parts_partitionOfColoring, Finset.mem_image] at hb'
         obtain ⟨c, -, hc⟩ := hb'
-        have hx : ((partitionOfColoring f).1.nonempty_of_mem_parts hb).choose ∈
-            Finset.univ.filter (fun x ↦ f.1 x = c) :=
-          hc ▸ ((partitionOfColoring f).1.nonempty_of_mem_parts hb).choose_spec
-        have hfx : f.1 ((partitionOfColoring f).1.nonempty_of_mem_parts hb).choose = c :=
+        have hx : ((partitionOfColoring f).val.nonempty_of_mem_parts hb).choose ∈
+            Finset.univ.filter (fun x ↦ f.val x = c) :=
+          hc ▸ ((partitionOfColoring f).val.nonempty_of_mem_parts hb).choose_spec
+        have hfx : f.val ((partitionOfColoring f).val.nonempty_of_mem_parts hb).choose = c :=
           (Finset.mem_filter.1 hx).2
-        change Finset.univ.filter (fun x ↦ f.1 x = f.1 _) = b
+        change Finset.univ.filter (fun x ↦ f.val x = f.val _) = b
         rw [hfx, hc] }
   refine ⟨(1, e.trans eP), Subtype.ext <| funext fun x ↦ ?_⟩
   rw [surjectiveColoring_smul_apply, map_one, inv_one, Equiv.Perm.coe_one, id_eq]
-  change eP (e (f.1 x)) =
-    eP ⟨(partitionOfColoring f).1.part x, (partitionOfColoring f).1.part_mem.2 (Finset.mem_univ x)⟩
+  change eP (e (f.val x)) =
+    eP ⟨(partitionOfColoring f).val.part x,
+      (partitionOfColoring f).val.part_mem.2 (Finset.mem_univ x)⟩
   congr 1
-  exact Subtype.ext ((partitionOfColoring f).1.part_eq_of_mem (e (f.1 x)).2 (by simp [e])).symm
+  exact Subtype.ext ((partitionOfColoring f).val.part_eq_of_mem (e (f.val x)).property (by simp
+    [e])).symm
 
 /-- Canonical bijection between `k`-color bracelet patterns (`BraceletPattern n k`) and joint
 `DihedralGroup n × Equiv.Perm (Fin k)` orbits of surjective `k`-colorings
@@ -653,23 +662,24 @@ theorem HasExactPartition.card_parts_eq {n : ℕ} [NeZero n] {α : Type*} [Decid
     (h : HasExactPartition P v) : P.parts.card = (Finset.univ.image v).card := by
   classical
   let e : P.parts ≃ (Finset.univ.image v : Finset α) :=
-    { toFun := fun b ↦ ⟨v (P.nonempty_of_mem_parts b.2).choose,
+    { toFun := fun b ↦ ⟨v (P.nonempty_of_mem_parts b.property).choose,
         Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
-      invFun := fun y ↦ ⟨P.part (Finset.mem_image.1 y.2).choose, P.part_mem.2 (Finset.mem_univ _)⟩
+      invFun := fun y ↦ ⟨P.part (Finset.mem_image.1 y.property).choose,
+        P.part_mem.2 (Finset.mem_univ _)⟩
       left_inv := fun b ↦ Subtype.ext <| by
-        set x := (P.nonempty_of_mem_parts b.2).choose
+        set x := (P.nonempty_of_mem_parts b.property).choose
         set y := (Finset.mem_image.1 (Finset.mem_image_of_mem v (Finset.mem_univ x))).choose
         have hy : v y = v x :=
           (Finset.mem_image.1 (Finset.mem_image_of_mem v (Finset.mem_univ x))).choose_spec.2
         obtain ⟨c, hc, hyc, hxc⟩ := (h y x).1 hy
-        exact P.part_eq_of_mem b.2 ((P.eq_of_mem_parts hc b.2 hxc
-          (P.nonempty_of_mem_parts b.2).choose_spec) ▸ hyc)
+        exact P.part_eq_of_mem b.property ((P.eq_of_mem_parts hc b.property hxc
+          (P.nonempty_of_mem_parts b.property).choose_spec) ▸ hyc)
       right_inv := fun y ↦ Subtype.ext <| by
-        set x' := (Finset.mem_image.1 y.2).choose
+        set x' := (Finset.mem_image.1 y.property).choose
         have hb : P.part x' ∈ P.parts := P.part_mem.2 (Finset.mem_univ x')
         exact (h.respectsPartition (P.part x') hb _ (P.nonempty_of_mem_parts hb).choose_spec
           x' (P.mem_part (Finset.mem_univ x'))).trans
-          (Finset.mem_image.1 y.2).choose_spec.2 }
+          (Finset.mem_image.1 y.property).choose_spec.2 }
   rw [← Fintype.card_coe P.parts, ← Fintype.card_coe (Finset.univ.image v)]
   exact Fintype.card_congr e
 
@@ -677,12 +687,12 @@ theorem HasExactPartition.card_parts_eq {n : ℕ} [NeZero n] {α : Type*} [Decid
 `P` in the dihedral orbit `p` is the exact level-set partition of `v`. -/
 @[expose] def HasPattern {n k : ℕ} [NeZero n] {α : Type*}
     (p : BraceletPattern n k) (v : ZMod n → α) : Prop :=
-  ∃ P ∈ p.orbit, HasExactPartition P.1 v
+  ∃ P ∈ p.orbit, HasExactPartition P.val v
 
 /-- Characterization of `HasPattern` by quotient representatives. -/
 theorem hasPattern_iff {n k : ℕ} [NeZero n] {α : Type*}
     (p : BraceletPattern n k) (v : ZMod n → α) :
-    HasPattern p v ↔ ∃ P : BlockPartition n k, ⟦P⟧ = p ∧ HasExactPartition P.1 v :=
+    HasPattern p v ↔ ∃ P : BlockPartition n k, ⟦P⟧ = p ∧ HasExactPartition P.val v :=
   exists_congr fun _ ↦ and_congr_left fun _ ↦ MulAction.orbitRel.Quotient.mem_orbit
 
 /-- Evaluating `HasPattern` on a quotient representative `⟦P⟧`. -/
@@ -690,7 +700,7 @@ theorem hasPattern_iff {n k : ℕ} [NeZero n] {α : Type*}
 theorem hasPattern_mk {n k : ℕ} [NeZero n] {α : Type*}
     (P : BlockPartition n k) (v : ZMod n → α) :
     HasPattern (⟦P⟧ : BraceletPattern n k) v ↔
-      ∃ g : DihedralGroup n, HasExactPartition (mapFinpartition g P.1) v := by
+      ∃ g : DihedralGroup n, HasExactPartition (mapFinpartition g P.val) v := by
   rw [hasPattern_iff]
   constructor
   · rintro ⟨Q, hQ, hQv⟩; obtain ⟨g, rfl⟩ := Quotient.exact hQ; exact ⟨g, hQv⟩
@@ -700,13 +710,13 @@ theorem hasPattern_mk {n k : ℕ} [NeZero n] {α : Type*}
 theorem hasPattern_mk_iff_comp {n k : ℕ} [NeZero n] {α : Type*}
     (P : BlockPartition n k) (v : ZMod n → α) :
     HasPattern (⟦P⟧ : BraceletPattern n k) v ↔
-      ∃ g : DihedralGroup n, HasExactPartition P.1 (v ∘ dihedralPermZMod n g) := by
+      ∃ g : DihedralGroup n, HasExactPartition P.val (v ∘ dihedralPermZMod n g) := by
   simp [hasPattern_mk]
 
 /-- Every tuple realizing a bracelet pattern `p` respects some partition in the orbit `p`. -/
 theorem HasPattern.respectsPartition {n k : ℕ} [NeZero n] {α : Type*}
     {p : BraceletPattern n k} {v : ZMod n → α} (h : HasPattern p v) :
-    ∃ P ∈ p.orbit, RespectsPartition P.1 v := by
+    ∃ P ∈ p.orbit, RespectsPartition P.val v := by
   obtain ⟨P, hP, hex⟩ := h; exact ⟨P, hP, hex.respectsPartition⟩
 
 /-- A bead tuple `v : ZMod n → α` realizes at most one `k`-color bracelet pattern. -/
@@ -722,7 +732,7 @@ distinct values. -/
 theorem HasPattern.card_image_eq {n k : ℕ} [NeZero n] {α : Type*} [DecidableEq α]
     {p : BraceletPattern n k} {v : ZMod n → α} (h : HasPattern p v) :
     (Finset.univ.image v).card = k := by
-  obtain ⟨P, -, hex⟩ := h; rw [← hex.card_parts_eq, P.2]
+  obtain ⟨P, -, hex⟩ := h; rw [← hex.card_parts_eq, P.property]
 
 /-- Precomposing a bead tuple by a dihedral symmetry preserves its realized bracelet pattern. -/
 @[simp]
@@ -740,8 +750,8 @@ theorem hasPattern_comp_dihedralPermZMod_iff {n k : ℕ} [NeZero n] {α : Type*}
 partition. -/
 theorem hasExactPartition_partitionOfColoring_iff {n k : ℕ} [NeZero n]
     (f : SurjectiveColoring n k) {α : Type*} (v : ZMod n → α) :
-    HasExactPartition (partitionOfColoring f).1 v ↔
-      ∀ x y : ZMod n, v x = v y ↔ f.1 x = f.1 y := by
+    HasExactPartition (partitionOfColoring f).val v ↔
+      ∀ x y : ZMod n, v x = v y ↔ f.val x = f.val y := by
   simp only [hasExactPartition_iff, ← Finpartition.mem_part_iff_exists,
     mem_part_partitionOfColoring_iff]
 
@@ -749,16 +759,16 @@ theorem hasExactPartition_partitionOfColoring_iff {n k : ℕ} [NeZero n]
 `braceletPatternEquivColoringOrbit n k p = ⟦f⟧`. -/
 theorem hasPattern_iff_equiv_coloringOrbit {n k : ℕ} [NeZero n]
     {p : BraceletPattern n k} {f : SurjectiveColoring n k} :
-    HasPattern p f.1 ↔ braceletPatternEquivColoringOrbit n k p = ⟦f⟧ := by
-  have hex : HasExactPartition (partitionOfColoring f).1 f.1 :=
-    (hasExactPartition_partitionOfColoring_iff f f.1).2 fun _ _ ↦ Iff.rfl
+    HasPattern p f.val ↔ braceletPatternEquivColoringOrbit n k p = ⟦f⟧ := by
+  have hex : HasExactPartition (partitionOfColoring f).val f.val :=
+    (hasExactPartition_partitionOfColoring_iff f f.val).2 fun _ _ ↦ Iff.rfl
   constructor
   · intro hp
-    obtain ⟨P, hPp, hP⟩ := (hasPattern_iff p f.1).1 hp
+    obtain ⟨P, hPp, hP⟩ := (hasPattern_iff p f.val).1 hp
     rw [← hPp, Subtype.ext (hP.unique hex), ← Equiv.eq_symm_apply]; rfl
   · intro heq
     rw [← Equiv.eq_symm_apply, braceletPatternEquivColoringOrbit_symm_mk] at heq
-    exact (hasPattern_iff p f.1).2 ⟨partitionOfColoring f, heq.symm, hex⟩
+    exact (hasPattern_iff p f.val).2 ⟨partitionOfColoring f, heq.symm, hex⟩
 
 /-! #### General cardinality formulas -/
 
@@ -766,8 +776,8 @@ theorem hasPattern_iff_equiv_coloringOrbit {n k : ℕ} [NeZero n]
 theorem card_braceletPattern_zero_of_pos (n : ℕ) [NeZero n] :
     Fintype.card (BraceletPattern n 0) = 0 := by
   have hempty : IsEmpty (BlockPartition n 0) := ⟨fun P ↦ by
-    have hpos : 0 < P.1.parts.card :=
-      Finset.card_pos.2 (P.1.parts_nonempty Finset.univ_nonempty.ne_empty)
+    have hpos : 0 < P.val.parts.card :=
+      Finset.card_pos.2 (P.val.parts_nonempty Finset.univ_nonempty.ne_empty)
     omega⟩
   have hq : IsEmpty (BraceletPattern n 0) := ⟨fun p ↦ Quotient.inductionOn p hempty.elim⟩
   exact Fintype.card_eq_zero
@@ -776,7 +786,8 @@ theorem card_braceletPattern_zero_of_pos (n : ℕ) [NeZero n] :
 theorem card_braceletPattern_eq_zero_of_lt {n k : ℕ} [NeZero n] (h : n < k) :
     Fintype.card (BraceletPattern n k) = 0 := by
   have hempty : IsEmpty (BlockPartition n k) := ⟨fun P ↦ by
-    have hle := P.1.card_parts_le_card; rw [Finset.card_univ, ZMod.card n, P.2] at hle; omega⟩
+    have hle := P.val.card_parts_le_card; rw [Finset.card_univ, ZMod.card n,
+      P.property] at hle; omega⟩
   have hq : IsEmpty (BraceletPattern n k) := ⟨fun p ↦ Quotient.inductionOn p hempty.elim⟩
   exact Fintype.card_eq_zero
 
@@ -787,8 +798,8 @@ theorem card_braceletPattern_one (n : ℕ) [NeZero n] :
   let huniq : Unique (BlockPartition n 1) :=
     { default := P₀
       uniq := fun P ↦ Subtype.ext <| Finpartition.ext <| by
-        obtain ⟨b, hb⟩ := Finset.card_eq_one.1 P.2
-        have hsup := P.1.sup_parts; rw [hb, Finset.sup_singleton, id_eq] at hsup
+        obtain ⟨b, hb⟩ := Finset.card_eq_one.1 P.property
+        have hsup := P.val.sup_parts; rw [hb, Finset.sup_singleton, id_eq] at hsup
         rw [hb, hsup]; rfl }
   have hq : Unique (BraceletPattern n 1) :=
     { default := ⟦P₀⟧
@@ -802,29 +813,29 @@ theorem card_braceletPattern_self (n : ℕ) [NeZero n] :
   let huniq : Unique (BlockPartition n n) :=
     { default := P₀
       uniq := fun P ↦ Subtype.ext <| by
-        have hsum : ∑ b ∈ P.1.parts, b.card = n := by
-          simpa [ZMod.card n] using P.1.sum_card_parts
-        have hge : ∀ b ∈ P.1.parts, 1 ≤ b.card := fun b hb ↦
-          Finset.card_pos.2 (P.1.nonempty_of_mem_parts hb)
-        have hcard1 : ∀ b ∈ P.1.parts, b.card = 1 := by
+        have hsum : ∑ b ∈ P.val.parts, b.card = n := by
+          simpa [ZMod.card n] using P.val.sum_card_parts
+        have hge : ∀ b ∈ P.val.parts, 1 ≤ b.card := fun b hb ↦
+          Finset.card_pos.2 (P.val.nonempty_of_mem_parts hb)
+        have hcard1 : ∀ b ∈ P.val.parts, b.card = 1 := by
           by_contra hnot; push Not at hnot; obtain ⟨b₀, hb₀, hne1⟩ := hnot
           have hgt : 2 ≤ b₀.card := by have := hge b₀ hb₀; omega
-          have hlt : P.1.parts.card < ∑ b ∈ P.1.parts, b.card := by
-            calc P.1.parts.card = ∑ _ ∈ P.1.parts, 1 := by simp
-              _ = 1 + ∑ b ∈ P.1.parts.erase b₀, 1 := (Finset.add_sum_erase _ _ hb₀).symm
-              _ < b₀.card + ∑ b ∈ P.1.parts.erase b₀, b.card := Nat.add_lt_add_of_lt_of_le
+          have hlt : P.val.parts.card < ∑ b ∈ P.val.parts, b.card := by
+            calc P.val.parts.card = ∑ _ ∈ P.val.parts, 1 := by simp
+              _ = 1 + ∑ b ∈ P.val.parts.erase b₀, 1 := (Finset.add_sum_erase _ _ hb₀).symm
+              _ < b₀.card + ∑ b ∈ P.val.parts.erase b₀, b.card := Nat.add_lt_add_of_lt_of_le
                 (by omega) (Finset.sum_le_sum fun b hb ↦ hge b (Finset.mem_of_mem_erase hb))
-              _ = ∑ b ∈ P.1.parts, b.card := Finset.add_sum_erase _ _ hb₀
+              _ = ∑ b ∈ P.val.parts, b.card := Finset.add_sum_erase _ _ hb₀
           omega
         ext b; rw [Finpartition.parts_bot, Finset.mem_map]
         constructor
         · intro hb; obtain ⟨a, ha⟩ := Finset.card_eq_one.1 (hcard1 b hb)
           exact ⟨a, Finset.mem_univ a, ha.symm⟩
         · rintro ⟨a, -, rfl⟩
-          obtain ⟨c, hc, hac⟩ := P.1.exists_mem (Finset.mem_univ a)
+          obtain ⟨c, hc, hac⟩ := P.val.exists_mem (Finset.mem_univ a)
           obtain ⟨a', ha'⟩ := Finset.card_eq_one.1 (hcard1 c hc)
           have hca : c = {a'} := ha'; rw [hca, Finset.mem_singleton] at hac; subst hac
-          change {a} ∈ P.1.parts; rw [← hca]; exact hc }
+          change {a} ∈ P.val.parts; rw [← hca]; exact hc }
   have hq : Unique (BraceletPattern n n) :=
     { default := ⟦P₀⟧
       uniq := fun p ↦ Quotient.inductionOn p fun P ↦ congrArg Quotient.mk'' (huniq.uniq P) }
@@ -850,7 +861,7 @@ private def colThreeTwo : SurjectiveColoring 3 2 :=
     fin_cases c <;> [exact ⟨0, rfl⟩; exact ⟨1, by decide⟩]⟩
 
 private lemma zmod3_coloring_eq {k : ℕ} {f g : SurjectiveColoring 3 k}
-    (h0 : f.1 0 = g.1 0) (h1 : f.1 1 = g.1 1) (h2 : f.1 2 = g.1 2) : f = g := by
+    (h0 : f.val 0 = g.val 0) (h1 : f.val 1 = g.val 1) (h2 : f.val 2 = g.val 2) : f = g := by
   refine Subtype.ext <| funext fun z ↦ ?_
   rcases zmod3_cases z with rfl | rfl | rfl <;> assumption
 
@@ -863,9 +874,9 @@ theorem card_braceletPattern_three_two : Fintype.card (BraceletPattern 3 2) = 1 
     { default := ⟦colThreeTwo⟧
       uniq := fun q ↦ Quotient.inductionOn q fun f ↦ Quotient.sound <| by
         have hstep : ∀ g : SurjectiveColoring 3 2,
-            g.1 0 = 0 → ∃ p : DihedralGroup 3 × Equiv.Perm (Fin 2), p • colThreeTwo = g := by
-          intro g hg0; obtain ⟨y1, hy1⟩ := g.2 1
-          rcases fin2_cases (g.1 1) with hg1 | hg1 <;> rcases fin2_cases (g.1 2) with hg2 | hg2
+            g.val 0 = 0 → ∃ p : DihedralGroup 3 × Equiv.Perm (Fin 2), p • colThreeTwo = g := by
+          intro g hg0; obtain ⟨y1, hy1⟩ := g.property 1
+          rcases fin2_cases (g.val 1) with hg1 | hg1 <;> rcases fin2_cases (g.val 2) with hg2 | hg2
           · exfalso; rcases zmod3_cases y1 with rfl | rfl | rfl <;> simp_all
           · exact ⟨(DihedralGroup.r 1, Equiv.swap 0 1), zmod3_coloring_eq
               (by rw [hg0]; decide) (by rw [hg1]; decide) (by rw [hg2]; decide)⟩
@@ -873,7 +884,7 @@ theorem card_braceletPattern_three_two : Fintype.card (BraceletPattern 3 2) = 1 
               (by rw [hg0]; decide) (by rw [hg1]; decide) (by rw [hg2]; decide)⟩
           · exact ⟨(1, 1), zmod3_coloring_eq
               (by rw [hg0]; decide) (by rw [hg1]; decide) (by rw [hg2]; decide)⟩
-        let σ₀ : Equiv.Perm (Fin 2) := Equiv.swap (f.1 0) 0
+        let σ₀ : Equiv.Perm (Fin 2) := Equiv.swap (f.val 0) 0
         obtain ⟨p, hp⟩ := hstep (((1 : DihedralGroup 3), σ₀) • f) (by simp [σ₀])
         exact ⟨((1 : DihedralGroup 3), σ₀)⁻¹ * p, by
           change (((1 : DihedralGroup 3), σ₀)⁻¹ * p) • colThreeTwo = f
@@ -889,7 +900,8 @@ private def colFourTwo : Fin 3 → SurjectiveColoring 4 2
       fin_cases c <;> [exact ⟨0, rfl⟩; exact ⟨1, by decide⟩]⟩
 
 private lemma zmod4_coloring_eq {k : ℕ} {f g : SurjectiveColoring 4 k}
-    (h0 : f.1 0 = g.1 0) (h1 : f.1 1 = g.1 1) (h2 : f.1 2 = g.1 2) (h3 : f.1 3 = g.1 3) :
+    (h0 : f.val 0 = g.val 0) (h1 : f.val 1 = g.val 1) (h2 : f.val 2 = g.val 2) (h3 : f.val 3 =
+      g.val 3) :
     f = g := by
   refine Subtype.ext <| funext fun z ↦ ?_
   rcases zmod4_cases z with rfl | rfl | rfl | rfl <;> assumption
@@ -904,16 +916,16 @@ private lemma dihedralPermZMod_four_add_two (g : DihedralGroup 4) (x : ZMod 4) :
       _ = i - x + 2 := by rw [← h2]
 
 private lemma not_orbitRel_four_of_add_two {k : ℕ} {f g : SurjectiveColoring 4 k}
-    (hf : f.1 (0 + 2) = f.1 0) (hg : ∀ y : ZMod 4, g.1 y ≠ g.1 (y + 2)) :
+    (hf : f.val (0 + 2) = f.val 0) (hg : ∀ y : ZMod 4, g.val y ≠ g.val (y + 2)) :
     ¬ (MulAction.orbitRel (DihedralGroup 4 × Equiv.Perm (Fin k))
       (SurjectiveColoring 4 k)).r f g := by
   rintro ⟨⟨d, σ⟩, h⟩
-  have h0 := congrArg (fun c : SurjectiveColoring 4 k ↦ c.1 0) h
-  have h2 := congrArg (fun c : SurjectiveColoring 4 k ↦ c.1 (0 + 2)) h
+  have h0 := congrArg (fun c : SurjectiveColoring 4 k ↦ c.val 0) h
+  have h2 := congrArg (fun c : SurjectiveColoring 4 k ↦ c.val (0 + 2)) h
   simp only [surjectiveColoring_smul_apply] at h0 h2
   have hd2 : (dihedralPermZMod 4 d)⁻¹ (0 + 2) = (dihedralPermZMod 4 d)⁻¹ 0 + 2 := by
     rw [← map_inv]; exact dihedralPermZMod_four_add_two d⁻¹ 0
-  have heq : g.1 ((dihedralPermZMod 4 d)⁻¹ 0) = g.1 ((dihedralPermZMod 4 d)⁻¹ 0 + 2) :=
+  have heq : g.val ((dihedralPermZMod 4 d)⁻¹ 0) = g.val ((dihedralPermZMod 4 d)⁻¹ 0 + 2) :=
     σ.injective (h0.trans (hf.symm.trans (h2.symm.trans (by rw [hd2]))))
   exact absurd heq (hg _)
 
@@ -922,23 +934,23 @@ private lemma colFourTwo_not_rel_zero (j : Fin 3) (hj : j ≠ 0) :
       (colFourTwo j) (colFourTwo 0) := by
   rintro ⟨⟨g, σ⟩, h⟩
   have hcard :
-      (Finset.univ.filter fun x ↦ (colFourTwo 0).1 x = σ⁻¹ ((colFourTwo j).1 0)).card =
-        (Finset.univ.filter fun x ↦ (colFourTwo j).1 x = (colFourTwo j).1 0).card := by
+      (Finset.univ.filter fun x ↦ (colFourTwo 0).val x = σ⁻¹ ((colFourTwo j).val 0)).card =
+        (Finset.univ.filter fun x ↦ (colFourTwo j).val x = (colFourTwo j).val 0).card := by
     refine Finset.card_bij (fun x _ ↦ dihedralPermZMod 4 g x) ?_ ?_ ?_
     · intro x hx; rw [Finset.mem_filter] at hx ⊢; refine ⟨Finset.mem_univ _, ?_⟩
-      have h0 := congrArg (fun f : SurjectiveColoring 4 2 ↦ f.1 (dihedralPermZMod 4 g x)) h
+      have h0 := congrArg (fun f : SurjectiveColoring 4 2 ↦ f.val (dihedralPermZMod 4 g x)) h
       simp only [surjectiveColoring_smul_apply, Equiv.Perm.coe_inv, Equiv.symm_apply_apply] at h0
       rw [← h0, hx.2]; simp
     · intro _ _ _ _ hxy; exact (dihedralPermZMod 4 g).injective hxy
     · intro y hy; rw [Finset.mem_filter] at hy
       refine ⟨(dihedralPermZMod 4 g)⁻¹ y, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩, by simp⟩
-      have hy0 := congrArg (fun f : SurjectiveColoring 4 2 ↦ f.1 y) h
+      have hy0 := congrArg (fun f : SurjectiveColoring 4 2 ↦ f.val y) h
       simp only [surjectiveColoring_smul_apply] at hy0
       rw [← hy.2, ← hy0]; simp
-  have hne2 : ∀ c : Fin 2, (Finset.univ.filter fun x ↦ (colFourTwo 0).1 x = c).card ≠ 2 := by
+  have hne2 : ∀ c : Fin 2, (Finset.univ.filter fun x ↦ (colFourTwo 0).val x = c).card ≠ 2 := by
     intro c; fin_cases c <;> decide
   have hj3 : ∀ a : Fin 3, a = 0 ∨ a = 1 ∨ a = 2 := by decide
-  have h2 : (Finset.univ.filter fun x ↦ (colFourTwo j).1 x = (colFourTwo j).1 0).card = 2 := by
+  have h2 : (Finset.univ.filter fun x ↦ (colFourTwo j).val x = (colFourTwo j).val 0).card = 2 := by
     rcases hj3 j with rfl | rfl | rfl
     · exact absurd rfl hj
     · decide
@@ -968,12 +980,12 @@ theorem card_braceletPattern_four_two : Fintype.card (BraceletPattern 4 2) = 3 :
     induction q using Quotient.inductionOn with
     | h f =>
       have hstep : ∀ g : SurjectiveColoring 4 2,
-          g.1 0 = 0 → ∃ i : Fin 3, ∃ p : DihedralGroup 4 × Equiv.Perm (Fin 2),
+          g.val 0 = 0 → ∃ i : Fin 3, ∃ p : DihedralGroup 4 × Equiv.Perm (Fin 2),
             p • colFourTwo i = g := by
         intro g hg0
-        rcases fin2_cases (g.1 1) with h1 | h1 <;> rcases fin2_cases (g.1 2) with h2' | h2' <;>
-            rcases fin2_cases (g.1 3) with h3 | h3
-        · exfalso; obtain ⟨x, hx⟩ := g.2 1
+        rcases fin2_cases (g.val 1) with h1 | h1 <;> rcases fin2_cases (g.val 2) with h2' | h2' <;>
+            rcases fin2_cases (g.val 3) with h3 | h3
+        · exfalso; obtain ⟨x, hx⟩ := g.property 1
           rcases zmod4_cases x with rfl | rfl | rfl | rfl <;> simp_all
         · exact ⟨0, (DihedralGroup.r 1, Equiv.swap 0 1), zmod4_coloring_eq
             (by rw [hg0]; decide) (by rw [h1]; decide) (by rw [h2']; decide) (by rw [h3]; decide)⟩
@@ -989,7 +1001,7 @@ theorem card_braceletPattern_four_two : Fintype.card (BraceletPattern 4 2) = 3 :
             (by rw [hg0]; decide) (by rw [h1]; decide) (by rw [h2']; decide) (by rw [h3]; decide)⟩
         · exact ⟨0, (1, 1), zmod4_coloring_eq
             (by rw [hg0]; decide) (by rw [h1]; decide) (by rw [h2']; decide) (by rw [h3]; decide)⟩
-      let σ₀ : Equiv.Perm (Fin 2) := Equiv.swap (f.1 0) 0
+      let σ₀ : Equiv.Perm (Fin 2) := Equiv.swap (f.val 0) 0
       obtain ⟨i, p, hp⟩ := hstep (((1 : DihedralGroup 4), σ₀) • f) (by simp [σ₀])
       exact ⟨i, Eq.symm <| Quotient.sound ⟨((1 : DihedralGroup 4), σ₀)⁻¹ * p, by
         change (((1 : DihedralGroup 4), σ₀)⁻¹ * p) • colFourTwo i = f
@@ -1048,21 +1060,22 @@ theorem card_braceletPattern_four_three : Fintype.card (BraceletPattern 4 3) = 2
     induction q using Quotient.inductionOn with
     | h f =>
       -- Step 1: By pigeonhole, pick two distinct beads with the same color.
-      have hnotinj : ¬ Function.Injective f.1 := by
-        intro hinj; have hle := Fintype.card_le_of_injective f.1 hinj; simp at hle
+      have hnotinj : ¬ Function.Injective f.val := by
+        intro hinj; have hle := Fintype.card_le_of_injective f.val hinj; simp at hle
       simp only [Function.Injective, not_forall] at hnotinj
       obtain ⟨x, y, hxy, hne⟩ := hnotinj
       -- Step 2: Any normalized coloring with `g 0 = g 1` or `g 0 = g 2` lies in a canonical orbit.
       have hrot : ∀ g : SurjectiveColoring 4 3,
-          (g.1 0 = g.1 1) ∨ (g.1 0 = g.1 2) →
+          (g.val 0 = g.val 1) ∨ (g.val 0 = g.val 2) →
             ∃ i : Fin 2, ∃ p : DihedralGroup 4 × Equiv.Perm (Fin 3),
               p • colFourThree i = g := by
         intro g hg
         rcases hg with h01 | h02
-        · obtain ⟨hab, hac, hbc⟩ := ne_of_image_triple_eq_univ g.2 (x₀ := 0) (x₁ := 2) (x₂ := 3)
+        · obtain ⟨hab, hac, hbc⟩ := ne_of_image_triple_eq_univ g.property (x₀ := 0) (x₁ := 2) (x₂ :=
+          3)
             fun z ↦ by rcases zmod4_cases z with rfl | rfl | rfl | rfl <;> simp [h01]
           let σ := (permOfTriple hab hac hbc)⁻¹
-          have hσ : σ 0 = g.1 0 ∧ σ 1 = g.1 2 ∧ σ 2 = g.1 3 := ⟨rfl, rfl, rfl⟩
+          have hσ : σ 0 = g.val 0 ∧ σ 1 = g.val 2 ∧ σ 2 = g.val 3 := ⟨rfl, rfl, rfl⟩
           refine ⟨0, (1, σ), zmod4_coloring_eq ?_ ?_ ?_ ?_⟩
           · simp [colFourThree, hσ.1]
           · rw [← h01]; simp [colFourThree, hσ.1]
@@ -1071,10 +1084,11 @@ theorem card_braceletPattern_four_three : Fintype.card (BraceletPattern 4 3) = 2
           · have h30 : ¬ ((3 : ZMod 4) = 0 ∨ (3 : ZMod 4) = 1) := by decide
             have h32 : (3 : ZMod 4) ≠ 2 := by decide
             simp [colFourThree, h30, h32, hσ.2.2]
-        · obtain ⟨hab, hac, hbc⟩ := ne_of_image_triple_eq_univ g.2 (x₀ := 0) (x₁ := 1) (x₂ := 3)
+        · obtain ⟨hab, hac, hbc⟩ := ne_of_image_triple_eq_univ g.property (x₀ := 0) (x₁ := 1) (x₂ :=
+          3)
             fun z ↦ by rcases zmod4_cases z with rfl | rfl | rfl | rfl <;> simp [h02]
           let σ := (permOfTriple hab hac hbc)⁻¹
-          have hσ : σ 0 = g.1 0 ∧ σ 1 = g.1 1 ∧ σ 2 = g.1 3 := ⟨rfl, rfl, rfl⟩
+          have hσ : σ 0 = g.val 0 ∧ σ 1 = g.val 1 ∧ σ 2 = g.val 3 := ⟨rfl, rfl, rfl⟩
           refine ⟨1, (1, σ), zmod4_coloring_eq ?_ ?_ ?_ ?_⟩
           · simp [colFourThree, hσ.1]
           · have h10 : ¬ ((1 : ZMod 4) = 0 ∨ (1 : ZMod 4) = 2) := by decide
@@ -1086,10 +1100,10 @@ theorem card_braceletPattern_four_three : Fintype.card (BraceletPattern 4 3) = 2
       -- Step 3: Rotate the repeated-color pair `(x, y)` to `(0, 1)` or `(0, 2)`.
       have h4 : ∀ d : ZMod 4, d ≠ 0 → d = 1 ∨ d = 2 ∨ d = 3 := by decide
       have hfind : ∃ g0 : DihedralGroup 4,
-          (((g0, (1 : Equiv.Perm (Fin 3))) • f).1 0 =
-              ((g0, (1 : Equiv.Perm (Fin 3))) • f).1 1) ∨
-            (((g0, (1 : Equiv.Perm (Fin 3))) • f).1 0 =
-              ((g0, (1 : Equiv.Perm (Fin 3))) • f).1 2) := by
+          (((g0, (1 : Equiv.Perm (Fin 3))) • f).val 0 =
+              ((g0, (1 : Equiv.Perm (Fin 3))) • f).val 1) ∨
+            (((g0, (1 : Equiv.Perm (Fin 3))) • f).val 0 =
+              ((g0, (1 : Equiv.Perm (Fin 3))) • f).val 2) := by
         rcases h4 (y - x) (sub_ne_zero.2 (Ne.symm hne)) with hd | hd | hd
         · exact ⟨DihedralGroup.r x, Or.inl (by simp [show 1 + x = y by rw [← hd]; ring, hxy])⟩
         · exact ⟨DihedralGroup.r x, Or.inr (by simp [show 2 + x = y by rw [← hd]; ring, hxy])⟩
@@ -1127,7 +1141,7 @@ theorem not_hasPattern_alternating_adjacent_four_two :
   let f2 : SurjectiveColoring 4 2 :=
     ⟨fun x : ZMod 4 ↦ if x = 0 ∨ x = 2 then (0 : Fin 2) else 1, fun c ↦ by
       fin_cases c <;> [exact ⟨0, rfl⟩; exact ⟨1, by decide⟩]⟩
-  change HasPattern (⟦partitionOfColoring (colFourTwo 1)⟧ : BraceletPattern 4 2) f2.1 at hp
+  change HasPattern (⟦partitionOfColoring (colFourTwo 1)⟧ : BraceletPattern 4 2) f2.val at hp
   rw [hasPattern_iff_equiv_coloringOrbit,
     ← braceletPatternEquivColoringOrbit_symm_mk (colFourTwo 1), Equiv.apply_symm_apply] at hp
   exact colFourTwo_not_rel_12 (Setoid.symm' _ (Quotient.exact hp))

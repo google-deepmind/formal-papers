@@ -90,7 +90,7 @@ private lemma cpow_quarter_polar {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Ioc (-R
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le, Complex.norm_exp_ofReal_mul_I,
       mul_one]
   have hz_arg : z.arg = θ := by
-    rw [Complex.arg_real_mul _ hr, Complex.arg_exp_mul_I]
+    rw [Complex.arg_ofReal_mul hr, Complex.arg_exp_mul_I]
     exact (toIocMod_eq_self Real.two_pi_pos).mpr ⟨hθ.1, by linarith [hθ.2]⟩
   rw [Complex.cpow_def_of_ne_zero hz_ne, Complex.log, hz_norm, hz_arg]
   have h1 : (((Real.log r : ℝ) : ℂ) + (θ : ℂ) * Complex.I) * (1 / 4 : ℂ) =
@@ -944,7 +944,7 @@ private lemma cpow_half_polar {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Ioc (-Real
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le, Complex.norm_exp_ofReal_mul_I,
       mul_one]
   have hz_arg : z.arg = θ := by
-    rw [Complex.arg_real_mul _ hr, Complex.arg_exp_mul_I]
+    rw [Complex.arg_ofReal_mul hr, Complex.arg_exp_mul_I]
     exact (toIocMod_eq_self Real.two_pi_pos).mpr ⟨hθ.1, by linarith [hθ.2]⟩
   rw [Complex.cpow_def_of_ne_zero hz_ne, Complex.log, hz_norm, hz_arg]
   have h1 : (((Real.log r : ℝ) : ℂ) + (θ : ℂ) * Complex.I) * (1 / 2 : ℂ) =

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
-import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -180,7 +180,7 @@ private theorem truncAreaEnergy_midpoint_le (M : ℝ) {Omega : Opens (EuclideanS
       fun x ↦ (1 / 2 : ℝ) • (W1p.gradient u x + W1p.gradient w x) := by
     have h1 : W1p.gradient ((1 / 2 : ℝ) • (u + w)) =
         (1 / 2 : ℝ) • (W1p.gradient u + W1p.gradient w) := by
-      simp only [← W1p.gradientL_apply, map_smul, map_add]
+      simp only [map_smul, map_add]
     rw [h1]
     filter_upwards [Lp.coeFn_smul (1 / 2 : ℝ) (W1p.gradient u + W1p.gradient w),
       Lp.coeFn_add (W1p.gradient u) (W1p.gradient w)] with x hx1 hx2
@@ -190,7 +190,7 @@ private theorem truncAreaEnergy_midpoint_le (M : ℝ) {Omega : Opens (EuclideanS
       volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))]
       fun x ↦ W1p.gradient u x - W1p.gradient w x := by
     have h1 : W1p.gradient (u - w) = W1p.gradient u - W1p.gradient w := by
-      simp only [← W1p.gradientL_apply, map_sub]
+      rw [map_sub]
     rw [h1]
     exact Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
   have hint_m := integrableOn_truncAreaIntegrand_gradient M hB ((1 / 2 : ℝ) • (u + w))
@@ -260,7 +260,7 @@ private theorem abs_truncAreaEnergy_sub_le (M : ℝ) {Omega : Opens (EuclideanSp
       volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))]
       fun x ↦ W1p.gradient u x - W1p.gradient w x := by
     have h1 : W1p.gradient (u - w) = W1p.gradient u - W1p.gradient w := by
-      simp only [← W1p.gradientL_apply, map_sub]
+      rw [map_sub]
     rw [h1]; exact Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
   have hmem_s : MemLp (fun x ↦ ‖W1p.gradient u x‖ + ‖W1p.gradient w x‖) 2
       (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))) :=
@@ -333,7 +333,7 @@ private theorem continuous_truncAreaEnergy (M : ℝ) {Omega : Opens (EuclideanSp
   have h1 : ‖W1p.gradient (u - w)‖ ≤ ‖u - w‖ := W1p.norm_gradient_le (u - w)
   have h2 : ‖W1p.gradient w‖ ≤ ‖W1p.gradient u‖ + 1 := by
     have : W1p.gradient w = W1p.gradient u - W1p.gradient (u - w) := by
-      simp only [← W1p.gradientL_apply, map_sub]; abel
+      rw [map_sub]; abel
     rw [this]
     calc ‖W1p.gradient u - W1p.gradient (u - w)‖
         ≤ ‖W1p.gradient u‖ + ‖W1p.gradient (u - w)‖ := norm_sub_le _ _
@@ -513,8 +513,8 @@ private theorem truncAreaEnergy_add_smul_sub_le (M : ℝ)
       volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n)))]
       fun x ↦ W1p.gradient u x + t • W1p.gradient v x := by
     have hsmul : W1p.gradient (t • v) = t • W1p.gradient v := by
-      rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
-    rw [W1p.gradient_add, hsmul]
+      rw [map_smul]
+    rw [map_add, hsmul]
     filter_upwards [Lp.coeFn_add (W1p.gradient u) (t • W1p.gradient v),
       Lp.coeFn_smul t (W1p.gradient v)] with x h1 h2
     rw [h1, Pi.add_apply, h2, Pi.smul_apply]
@@ -583,7 +583,7 @@ public theorem isTruncAreaWeakSol_of_isMinimizer (M : ℝ)
   have h2 := nonneg_firstVariation_of_isMinimizer M hB hmin (-v)
   have hgn : W1p.gradient ((-v : W1p0 volume Omega 2) : W1p volume Omega 2) =
       -W1p.gradient (v : W1p volume Omega 2) := by
-    rw [Submodule.coe_neg, W1p.gradient_neg]
+    rw [Submodule.coe_neg, map_neg]
   rw [hgn] at h2
   have hneg : ∫ x in (Omega : Set (EuclideanSpace ℝ (Fin n))),
       ⟪truncAreaGrad M (W1p.gradient u x), (-W1p.gradient (v : W1p volume Omega 2)) x⟫_ℝ =
@@ -626,7 +626,7 @@ public theorem ae_le_of_isTruncAreaWeakSol_of_posPart_mem_w1p0 [NeZero n] {M : �
         EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[
       volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))]
       fun x ↦ W1p.gradient u x - W1p.gradient w x := by
-    rw [W1p.gradient_sub]
+    rw [map_sub]
     exact Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
   have hval_sub : (W1p.value (u - w) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
       volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))]
@@ -677,75 +677,13 @@ public theorem posPart_sub_mem_w1p0_of_ae_le {D : Opens (EuclideanSpace ℝ (Fin
     (hφw : ∀ᵐ x ∂volume.restrict (D : Set (EuclideanSpace ℝ (Fin n))),
       W1p.value φ x ≤ W1p.value w x) :
     W1p.posPart (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞)) (u - w) ∈ w1p0Submodule volume D 2 := by
-  let S : Set (W1p volume D 2) :=
-    {v | W1p.posPart (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞)) (v + φ - w) ∈
-      w1p0Submodule volume D 2}
-  have hclosed : IsClosed S :=
-    (w1p0Submodule volume D 2).isClosed.preimage
-      ((W1p.continuous_posPart (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞))).comp
-        ((continuous_id.add continuous_const).sub continuous_const))
-  have hmem : u - φ ∈ S := by
-    refine w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) huφ
-    change W1p.posPart (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞))
-        (W1p.ofTestFunctionₗ volume D 2 ψ + φ - w) ∈ w1p0Submodule volume D 2
-    refine W1p.mem_w1p0Submodule_of_isCompact (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞))
-      ψ.hasCompactSupport ψ.tsupport_subset ?_
-    have hv_sum : (W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ + φ - w) :
-          EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
-        volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))]
-        fun x ↦ (ψ : EuclideanSpace ℝ (Fin n) → ℝ) x + W1p.value φ x - W1p.value w x := by
-      have h1 : W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ + φ - w) =
-          W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ) + W1p.value φ - W1p.value w := by
-        simp only [← W1p.valueL_apply, map_sub, map_add]
-      rw [h1]
-      filter_upwards [Lp.coeFn_sub (W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ) + W1p.value φ)
-          (W1p.value w),
-        Lp.coeFn_add (W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ)) (W1p.value φ),
-        testFunctionLp_apply_ae (mu := volume) 2 ψ] with x h1 h2 h3
-      rw [h1, Pi.sub_apply, h2, Pi.add_apply, W1p.value_ofTestFunctionₗ, h3]
-    have hpp : (W1p.value (W1p.posPart (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞))
-          (W1p.ofTestFunctionₗ volume D 2 ψ + φ - w)) : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
-        volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))]
-        fun x ↦ max (W1p.value (W1p.ofTestFunctionₗ volume D 2 ψ + φ - w) x) 0 := by
-      rw [W1p.value_posPart]
-      exact Lp.coeFn_posPart _
-    filter_upwards [hpp, hv_sum, hφw] with x hx1 hx2 hx3 hxK
-    rw [hx1, hx2, image_eq_zero_of_notMem_tsupport hxK, zero_add]
-    exact max_eq_right (sub_nonpos.2 hx3)
-  simpa [S, sub_add_cancel] using hmem
-
-/-- Every smooth function on `ℝⁿ` defines an element of `H¹(D)` on any bounded open set `D`. -/
-public theorem mk_w1p_of_contDiff {D : Opens (EuclideanSpace ℝ (Fin n))}
-    {f : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hf : ContDiff ℝ ∞ f) (hD : Bornology.IsBounded (D : Set (EuclideanSpace ℝ (Fin n)))) :
-    ∃ u : W1p volume D 2,
-      (W1p.value u : EuclideanSpace ℝ (Fin n) → ℝ) =ᵐ[
-        volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))] f ∧
-      (W1p.gradient u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[
-        volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))] ∇ f := by
-  have hDc : IsCompact (closure (D : Set (EuclideanSpace ℝ (Fin n)))) := hD.isCompact_closure
-  let _ : IsFiniteMeasure (volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))) :=
-    isFiniteMeasure_restrict.2 hD.measure_lt_top.ne
-  have hval_mem : MemLp f 2 (volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))) :=
-    (hf.continuous.continuousOn.memLp_top_restrict_of_subset_isCompact hDc D.isOpen.measurableSet
-      subset_closure).mono_exponent (by simp)
-  have hgrad_cont : Continuous (∇ f) :=
-    (toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.continuous.comp (hf.continuous_fderiv (by simp))
-  have hgrad_mem : MemLp (∇ f) 2 (volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))) :=
-    (hgrad_cont.continuousOn.memLp_top_restrict_of_subset_isCompact hDc D.isOpen.measurableSet
-      subset_closure).mono_exponent (by simp)
-  have hweak : HasWeakFDerivOn volume D f (fun x ↦ innerSL ℝ (∇ f x)) := by
-    have h1 : HasWeakFDerivOn volume D f (fderiv ℝ f) :=
-      hasWeakFDerivOn_of_differentiableOn
-        ((hf.continuous_fderiv (by simp)).continuousOn.locallyIntegrableOn D.isOpen.measurableSet)
-        fun x _ ↦ hf.differentiable (by simp) x
-    refine h1.congr_ae_deriv (Eventually.of_forall fun x ↦ ?_)
-    ext v; simp [inner_gradient_left]
-  refine ⟨W1p.mk (hval_mem.toLp f) (hgrad_mem.toLp (∇ f))
-      ((hweak.congr_ae hval_mem.coeFn_toLp.symm).congr_ae_deriv
-        (hgrad_mem.coeFn_toLp.symm.fun_comp (innerSL ℝ))), ?_, ?_⟩
-  · rw [W1p.value_mk]; exact hval_mem.coeFn_toLp
-  · rw [W1p.gradient_mk]; exact hgrad_mem.coeFn_toLp
+  have hwφ : ∀ᵐ x ∂volume.restrict (D : Set (EuclideanSpace ℝ (Fin n))),
+      0 ≤ W1p.value (w - φ) x := by
+    filter_upwards [W1p.value_sub_ae w φ, hφw] with x hx hle
+    rw [hx, Pi.sub_apply]
+    exact sub_nonneg.2 hle
+  rw [show u - w = (u - φ) - (w - φ) by abel]
+  exact W1p.posPart_sub_mem_w1p0Submodule (by simp : (2 : ℝ≥0∞) ≠ (∞ : ℝ≥0∞)) huφ hwφ
 
 /-- Every affine function `x ↦ c + ⟨v, x⟩` is a weak solution of the `M`-truncated area PDE. -/
 public theorem isTruncAreaWeakSol_of_affine (M : ℝ) {D : Opens (EuclideanSpace ℝ (Fin n))}
@@ -765,7 +703,10 @@ public theorem isTruncAreaWeakSol_of_affine (M : ℝ) {D : Opens (EuclideanSpace
     unfold gradient
     rw [hfd.fderiv]
     exact (toDual ℝ (EuclideanSpace ℝ (Fin n))).symm_apply_apply v
-  obtain ⟨L, hLv, hLg⟩ := mk_w1p_of_contDiff (D := D) hf_cd hD
+  obtain ⟨L, hLv, hLg⟩ :=
+    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := volume) (Omega := D)
+      (p := 2) isOpen_univ ((hf_cd.of_le (by simp)).contDiffOn) hD.isCompact_closure
+      subset_closure (Set.subset_univ _)
   have hLg_v : (W1p.gradient L : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) =ᵐ[
       volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))] fun _ ↦ v := by
     filter_upwards [hLg] with x hx
@@ -785,18 +726,18 @@ public theorem isTruncAreaWeakSol_of_affine (M : ℝ) {D : Opens (EuclideanSpace
           (volume.restrict (D : Set (EuclideanSpace ℝ (Fin n)))) := memLp_const p0
       have heq : (fun w : W1p volume D 2 ↦
             ∫ x in (D : Set (EuclideanSpace ℝ (Fin n))), ⟪p0, W1p.gradient w x⟫_ℝ) =
-          fun w ↦ ⟪hp0_mem.toLp (fun _ ↦ p0), W1p.gradientL w⟫_ℝ := by
+          fun w ↦ ⟪hp0_mem.toLp (fun _ ↦ p0), W1p.gradient w⟫_ℝ := by
         ext w
-        rw [L2.inner_def, W1p.gradientL_apply]
+        rw [L2.inner_def]
         refine integral_congr_ae ?_
         filter_upwards [hp0_mem.coeFn_toLp] with x hx
         rw [hx, real_inner_comm]
       rw [heq]
       exact (innerSL ℝ (hp0_mem.toLp (fun _ ↦ p0))).continuous.comp
-        (W1p.gradientL (mu := volume) (Omega := D) (p := 2)).continuous
+        (W1p.gradient (mu := volume) (Omega := D) (p := 2)).continuous
     have hclosed : IsClosed S := isClosed_eq hcont continuous_const
     intro w
-    refine w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) w.2
+    refine w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_) w.property
     change ∫ x in (D : Set (EuclideanSpace ℝ (Fin n))),
       ⟪p0, W1p.gradient (W1p.ofTestFunctionₗ volume D 2 ψ) x⟫_ℝ = 0
     have h1 : ∫ x in (D : Set (EuclideanSpace ℝ (Fin n))),
@@ -854,7 +795,7 @@ public theorem isTruncAreaWeakSol_compAffineIsometry {M : ℝ}
     rw [hUV, ← Set.preimage_comp]; ext x; simp
   let w : W1p volume V 2 := W1p.compAffineIsometryEquivL g.symm hVU v
   have hw0 : w ∈ w1p0Submodule volume V 2 :=
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule g.symm hVU v.2
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule g.symm hVU v.property
   have h0 := (isTruncAreaWeakSol_iff M u).1 hu ⟨w, hw0⟩
   have hmp : MeasurePreserving g
       (volume.restrict (U : Set (EuclideanSpace ℝ (Fin n))))
@@ -896,13 +837,13 @@ public theorem isTruncAreaWeakSol_neg {M : ℝ} {D : Opens (EuclideanSpace ℝ (
   have h0 := (isTruncAreaWeakSol_iff M u).1 hu (-v)
   have hvn : W1p.gradient ((-v : W1p0 volume D 2) : W1p volume D 2) =
       -W1p.gradient (v : W1p volume D 2) := by
-    rw [Submodule.coe_neg, W1p.gradient_neg]
+    rw [Submodule.coe_neg, map_neg]
   rw [hvn] at h0
   have heq : ∫ x in (D : Set (EuclideanSpace ℝ (Fin n))),
       ⟪truncAreaGrad M (W1p.gradient (-u) x), W1p.gradient (v : W1p volume D 2) x⟫_ℝ =
       ∫ x in (D : Set (EuclideanSpace ℝ (Fin n))),
         ⟪truncAreaGrad M (W1p.gradient u x), (-W1p.gradient (v : W1p volume D 2)) x⟫_ℝ := by
-    rw [W1p.gradient_neg]
+    rw [map_neg]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_neg (W1p.gradient u),
       Lp.coeFn_neg (W1p.gradient (v : W1p volume D 2))] with x h1 h2

@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
-public import PaperLib.NumberTheory.GaussSum.DedekindSum
+public import TauCeti.NumberTheory.DedekindSum
 
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import PaperLib.NumberTheory.ModularForms.IsekiFunctionalEquation
@@ -15,14 +15,14 @@ import PaperLib.NumberTheory.ModularForms.IsekiFunctionalEquation
 # Dedekind's Eta-Multiplier System on $\mathrm{SL}_2(\mathbb{Z})$
 
 This module defines the explicit Dedekind $\eta$-multiplier $\epsilon(\gamma)$ in terms of
-`GaussSum.dedekindSum` and proves Dedekind's transformation law for $\eta(\tau)$ under
+`TauCeti.dedekindSum` and proves Dedekind's transformation law for $\eta(\tau)$ under
 $\mathrm{SL}_2(\mathbb{Z})$ via `ModularForm.iseki_functional_equation` and
 `ModularForm.tsum_log_one_sub_exp_inv_eq`. All results are proved under standard Lean axioms.
 
 ## Main definitions
 
 * `ModularForm.dedekindEtaMultiplier`: explicit Dedekind $\eta$-multiplier $\epsilon(\gamma)$ on
-  $\mathrm{SL}_2(\mathbb{Z})$ in terms of `GaussSum.dedekindSum`.
+  $\mathrm{SL}_2(\mathbb{Z})$ in terms of `TauCeti.dedekindSum`.
 
 ## Main results
 
@@ -43,6 +43,8 @@ $\mathrm{SL}_2(\mathbb{Z})$ via `ModularForm.iseki_functional_equation` and
 * R. A. Rankin, *Modular Forms and Functions*, Cambridge University Press, Cambridge, 1977,
   doi:10.1017/cbo9780511566035.
 * T. Miyake, *Modular Forms*, Springer, Berlin, 1989, doi:10.1007/3-540-29593-3.
+* Maher Me'meh, Ali Saraeb, *A generalization of Iseki Formula and the transformation of $θ_1(z,
+  τ)$*, arXiv:2209.01131 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,24 +68,24 @@ noncomputable def dedekindEtaMultiplier (γ : SL(2, ℤ)) : ℂ :=
     exp (Real.pi * I * (((γ 0 1 * γ 1 1 : ℤ) : ℚ) / 12 + ((γ 1 1 : ℤ) : ℚ) / 4))
   else if 0 < γ 1 0 then
     exp (Real.pi * I * (((γ 0 0 + γ 1 1 : ℤ) : ℚ) / (12 * ((γ 1 0 : ℤ) : ℚ)) +
-      GaussSum.dedekindSum (-γ 1 1) (γ 1 0)))
+      TauCeti.dedekindSum (-γ 1 1) (γ 1 0)))
   else -I * exp (Real.pi * I * ((((-γ 0 0 - γ 1 1 : ℤ) : ℚ) / (12 * ((-γ 1 0 : ℤ) : ℚ))) +
-      GaussSum.dedekindSum (γ 1 1) (-γ 1 0)))
+      TauCeti.dedekindSum (γ 1 1) (-γ 1 0)))
 
 /-- Definitional unfolding of `ModularForm.dedekindEtaMultiplier`. -/
 theorem dedekindEtaMultiplier_def (γ : SL(2, ℤ)) : dedekindEtaMultiplier γ = if γ 1 0 = 0 then
     exp (Real.pi * I * (((γ 0 1 * γ 1 1 : ℤ) : ℚ) / 12 + ((γ 1 1 : ℤ) : ℚ) / 4))
   else if 0 < γ 1 0 then
     exp (Real.pi * I * (((γ 0 0 + γ 1 1 : ℤ) : ℚ) / (12 * ((γ 1 0 : ℤ) : ℚ)) +
-      GaussSum.dedekindSum (-γ 1 1) (γ 1 0)))
+      TauCeti.dedekindSum (-γ 1 1) (γ 1 0)))
   else -I * exp (Real.pi * I * ((((-γ 0 0 - γ 1 1 : ℤ) : ℚ) / (12 * ((-γ 1 0 : ℤ) : ℚ))) +
-      GaussSum.dedekindSum (γ 1 1) (-γ 1 0))) := rfl
+      TauCeti.dedekindSum (γ 1 1) (-γ 1 0))) := rfl
 
 /-- Explicit evaluation of `ModularForm.dedekindEtaMultiplier` when $c = \gamma_{1,0} > 0$. -/
 theorem dedekindEtaMultiplier_of_pos {γ : SL(2, ℤ)} (hc : 0 < γ 1 0) :
     dedekindEtaMultiplier γ = exp (Real.pi * I *
       (((γ 0 0 + γ 1 1 : ℤ) : ℚ) / (12 * ((γ 1 0 : ℤ) : ℚ)) +
-        GaussSum.dedekindSum (-γ 1 1) (γ 1 0))) := by
+        TauCeti.dedekindSum (-γ 1 1) (γ 1 0))) := by
   rw [dedekindEtaMultiplier_def, ite_eq_right_iff.mpr fun h ↦ absurd h hc.ne',
     ite_eq_left_iff.mpr fun h ↦ absurd hc h]
 
@@ -116,7 +118,7 @@ $T = \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix}$. -/
 /-- Evaluation of `ModularForm.dedekindEtaMultiplier` at
 $S = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$. -/
 @[simp] theorem dedekindEtaMultiplier_S : dedekindEtaMultiplier ModularGroup.S = 1 := by
-  rw [dedekindEtaMultiplier_of_pos (by simp [ModularGroup.S])]; simp [ModularGroup.S]
+  rw [dedekindEtaMultiplier_of_pos (by simp [ModularGroup.S])]; simp
 
 private lemma re_inv_pos_of_re_pos {w : ℂ} (hw : 0 < w.re) : 0 < w⁻¹.re := by
   rw [Complex.inv_re]; exact div_pos hw (Complex.normSq_pos.mpr fun h ↦ by simp [h] at hw)
@@ -187,14 +189,14 @@ private lemma summable_norm_exp_neg_two_pi_mul {z : ℂ} (hz : 0 < z.re) :
     rw [Real.exp_lt_one_iff]; exact neg_two_pi_mul_neg hz
   refine ((summable_geometric_of_lt_one (Real.exp_pos _).le hr).mul_left
     (Real.exp (-2 * Real.pi * z.re))).congr fun n ↦ ?_
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1
   rw [(show (-2 * (Real.pi : ℂ) * ((n : ℂ) + 1) * z).re =
     -2 * Real.pi * ((n : ℝ) + 1) * z.re by simp [mul_assoc])]; ring
 
 private lemma norm_exp_shift_eq (a b : ℝ) (w : ℂ) (n : ℕ) :
     ‖exp (-2 * Real.pi * (((n : ℂ) + a) * w + I * b))‖ =
       Real.exp (-2 * Real.pi * a * w.re) * Real.exp (-2 * Real.pi * w.re) ^ n := by
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; simp [mul_assoc]; ring
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; simp [mul_assoc]; ring
 
 private lemma summable_log_one_sub_exp_shift {a b : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < w.re) :
     Summable fun n : ℕ ↦ log (1 - exp (-2 * Real.pi * (((n : ℂ) + a) * w + I * b))) := by
@@ -227,10 +229,10 @@ private lemma eta_eq_exp_tsum_log (τ : ℍ) : η (τ : ℂ) = exp (Real.pi * I 
 private lemma tsum_nat_split_mod {c : ℕ} (hc : 0 < c) {f : ℕ → ℂ} (hf : Summable f) :
     (∑' n : ℕ, f n) = ∑ r ∈ range c, ∑' k : ℕ, f (k * c + r) := by
   let e : ℕ × Fin c ≃ ℕ :=
-    { toFun := fun p ↦ p.1 * c + p.2.1, invFun := fun n ↦ (n / c, ⟨n % c, Nat.mod_lt n hc⟩)
+    { toFun := fun p ↦ p.1 * c + p.2.val, invFun := fun n ↦ (n / c, ⟨n % c, Nat.mod_lt n hc⟩)
       left_inv := fun ⟨k, r⟩ ↦ Prod.ext
-        (by dsimp only; rw [Nat.add_comm, Nat.add_mul_div_right _ _ hc, Nat.div_eq_of_lt r.2,
-          zero_add]) (Fin.ext (by dsimp only; simp [Nat.add_mod, Nat.mod_eq_of_lt r.2]))
+        (by dsimp only; rw [Nat.add_comm, Nat.add_mul_div_right _ _ hc, Nat.div_eq_of_lt r.isLt,
+          zero_add]) (Fin.ext (by dsimp only; simp [Nat.add_mod, Nat.mod_eq_of_lt r.isLt]))
       right_inv := fun n ↦ by dsimp only; exact Nat.div_add_mod' n c }
   have hsum_prod := e.summable_iff.mpr hf
   have hsum_r : ∀ r : Fin c, Summable fun k : ℕ ↦ f (e (k, r)) := fun r ↦
@@ -430,17 +432,12 @@ private lemma sum_range_sub_one_bernoulliTwo_div {c : ℕ} (hc : 0 < c) :
       ∑ r ∈ range (c - 1), bernoulliFun 2 (((r : ℝ) + 1) / (c : ℝ)) := by simp
   linarith
 
-private lemma rat_periodicBernoulli_one_of_Ioo {x : ℚ} (hx0 : 0 < x) (hx1 : x < 1) :
-    (Rat.periodicBernoulli 1 x : ℝ) = bernoulliFun 1 (x : ℝ) := by
-  rw [Rat.periodicBernoulli_one, Int.fract_eq_self.mpr ⟨hx0.le, hx1⟩,
-    ite_eq_right_iff.mpr (fun h ↦ absurd h hx0.ne'), bernoulliFun_one]; push_cast; ring
-
 private lemma sum_range_sub_one_g0Three {c : ℕ} (hc : 0 < c) {a d : ℤ}
     (had : a * d ≡ 1 [ZMOD (c : ℤ)]) (z : ℂ) :
     (∑ r ∈ range (c - 1), isekiG0Three (((r : ℝ) + 1) / (c : ℝ))
       (Int.fract (-(d : ℝ) * ((r : ℝ) + 1) / (c : ℝ))) z) =
       (Real.pi : ℂ) / 6 * (z - z⁻¹) - (Real.pi : ℂ) / (6 * (c : ℂ)) * (z - z⁻¹) +
-        2 * (Real.pi : ℂ) * Complex.I * (GaussSum.dedekindSum (-d) (c : ℤ) : ℂ) := by
+        2 * (Real.pi : ℂ) * Complex.I * (TauCeti.dedekindSum (-d) (c : ℤ) : ℂ) := by
   obtain ⟨φ, hφ_bij, hφ_eq, _⟩ := residue_perm_mod_sub_one hc had
   have hB2_α := sum_range_sub_one_bernoulliTwo_div hc
   have hB2_β :
@@ -452,28 +449,65 @@ private lemma sum_range_sub_one_g0Three {c : ℕ} (hc : 0 < c) {a d : ℤ}
         (fun _ _ ↦ rfl)).trans hB2_α)
   have hded_sum : (∑ r ∈ range (c - 1), bernoulliFun 1 (((r : ℝ) + 1) / (c : ℝ)) *
         bernoulliFun 1 (Int.fract (-(d : ℝ) * ((r : ℝ) + 1) / (c : ℝ)))) =
-      (GaussSum.dedekindSum (-d) (c : ℤ) : ℝ) := by
-    have hpb0 : Rat.periodicBernoulli 1 0 = 0 := by rw [Rat.periodicBernoulli_one]; simp
-    rw [GaussSum.dedekindSum_def, Int.natAbs_natCast, sum_range_shift_zero hc, Rat.cast_add,
-      Rat.cast_sum]; simp only [Nat.cast_zero, zero_div, mul_zero, hpb0, Rat.cast_zero, zero_add]
-    refine sum_congr rfl fun r hr ↦ ?_; have hr_lt := mem_range.mp hr; have hφ_r := hφ_eq r hr
-    have hcQ : (0 : ℚ) < (c : ℚ) := Nat.cast_pos.mpr hc
-    have hfrQ_eq : Int.fract ((-(d : ℚ)) * ((r : ℚ) + 1) / (c : ℚ)) =
-        ((φ r : ℚ) + 1) / (c : ℚ) := by
-      apply Rat.cast_injective (α := ℝ); rw [Rat.cast_fract]; push_cast; exact hφ_r.symm
-    symm; rw [← hφ_r, Rat.cast_mul,
-      rat_periodicBernoulli_one_of_Ioo (div_pos (by positivity) hcQ)
-        (by rw [div_lt_one hcQ]; exact_mod_cast (by omega : r + 1 < c))]
-    have hpb2 : (Rat.periodicBernoulli 1 (((-d : ℤ) : ℚ) * ((r + 1 : ℕ) : ℚ) / (c : ℚ)) : ℝ) =
-        ((φ r : ℝ) + 1) / (c : ℝ) - 1 / 2 := by
-      have harg : (((-d : ℤ) : ℚ) * ((r + 1 : ℕ) : ℚ) / (c : ℚ)) =
-          (-(d : ℚ)) * ((r : ℚ) + 1) / (c : ℚ) := by push_cast; ring
-      have hposQ : (0 : ℚ) < ((φ r : ℚ) + 1) / (c : ℚ) := div_pos (by positivity) hcQ
-      rw [harg, Rat.periodicBernoulli_one, hfrQ_eq,
-        ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hposQ.ne')]
-      simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_add, Rat.cast_natCast, Rat.cast_one,
-        Rat.cast_ofNat]
-    rw [hpb2]; simp_rw [bernoulliFun_one]; push_cast; ring
+      (TauCeti.dedekindSum (-d) (c : ℤ) : ℝ) := by
+    have hcR : (c : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
+    have hcop_nd : IsCoprime (-d) (c : ℤ) := by
+      obtain ⟨q, hq⟩ := had.symm.dvd
+      exact ⟨-a, -q, by linear_combination hq⟩
+    rw [hcop_nd.dedekindSum_eq, Rat.cast_sum]
+    have hsum_Ioo : (∑ r ∈ Finset.Ioo (0 : ℤ) (c : ℤ),
+        (((r : ℚ) / (c : ℤ) * (Int.fract (((-d * r : ℤ) : ℚ) / (c : ℤ)) - 1 / 2) : ℚ) : ℝ)) =
+        ∑ r ∈ range (c - 1), (((r : ℝ) + 1) / (c : ℝ)) *
+          (Int.fract (-(d : ℝ) * ((r : ℝ) + 1) / (c : ℝ)) - 1 / 2) := by
+      symm
+      refine Finset.sum_bij (fun r _ ↦ (r : ℤ) + 1) ?_ ?_ ?_ ?_
+      · intro r hr
+        rw [Finset.mem_range] at hr
+        rw [Finset.mem_Ioo]
+        omega
+      · intro r₁ _ r₂ _ h
+        omega
+      · intro k hk
+        rw [Finset.mem_Ioo] at hk
+        refine ⟨(k - 1).toNat, Finset.mem_range.mpr (by omega), by omega⟩
+      · intro r _
+        rw [Rat.cast_mul, Rat.cast_div, Rat.cast_sub, Rat.cast_fract]
+        push_cast
+        ring
+    have hsum_zero : (∑ r ∈ range (c - 1),
+        (Int.fract (-(d : ℝ) * ((r : ℝ) + 1) / (c : ℝ)) - 1 / 2)) = 0 := by
+      have h1 : (∑ r ∈ range (c - 1),
+          (Int.fract (-(d : ℝ) * ((r : ℝ) + 1) / (c : ℝ)) - 1 / 2)) =
+          ∑ r ∈ range (c - 1), (((r : ℝ) + 1) / (c : ℝ) - 1 / 2) :=
+        (sum_congr rfl fun r hr ↦ by rw [hφ_eq r hr]).trans
+          (Finset.sum_bij (fun r _ ↦ (φ r : ℕ)) hφ_bij.1 hφ_bij.2.1
+            (fun b hb ↦ by obtain ⟨a, ha, rfl⟩ := hφ_bij.2.2 hb; exact ⟨a, ha, rfl⟩)
+            (fun _ _ ↦ rfl))
+      rw [h1]
+      have hrefl : ∑ r ∈ range (c - 1),
+          ((((c - 1 - 1 - r : ℕ) : ℝ) + 1) / (c : ℝ) - 1 / 2) =
+          ∑ r ∈ range (c - 1), (((r : ℝ) + 1) / (c : ℝ) - 1 / 2) :=
+        Finset.sum_range_reflect (fun r ↦ ((r : ℝ) + 1) / (c : ℝ) - 1 / 2) (c - 1)
+      have hpair : ∑ r ∈ range (c - 1),
+          (((((c - 1 - 1 - r : ℕ) : ℝ) + 1) / (c : ℝ) - 1 / 2) +
+            (((r : ℝ) + 1) / (c : ℝ) - 1 / 2)) = 0 := by
+        refine Finset.sum_eq_zero fun r hr ↦ ?_
+        have hr_lt : r < c - 1 := Finset.mem_range.mp hr
+        have hcast : ((c - 1 - 1 - r : ℕ) : ℝ) + 1 = (c : ℝ) - ((r : ℝ) + 1) := by
+          have hsub : c - 1 - 1 - r + 1 = c - (r + 1) := by omega
+          have hsubR : ((c - 1 - 1 - r + 1 : ℕ) : ℝ) = ((c - (r + 1) : ℕ) : ℝ) :=
+            congrArg Nat.cast hsub
+          rw [Nat.cast_sub (by omega : r + 1 ≤ c)] at hsubR
+          push_cast at hsubR ⊢
+          linarith
+        rw [hcast]
+        field_simp [hcR]
+        ring
+      rw [Finset.sum_add_distrib, hrefl, ← two_mul] at hpair
+      linarith
+    rw [hsum_Ioo]
+    simp_rw [bernoulliFun_one, sub_mul]
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hsum_zero, mul_zero, sub_zero]
   simp_rw [isekiG0Three_def]; rw [sum_add_distrib, sum_sub_distrib]
   simp_rw [mul_assoc, ← mul_sum, ← Complex.ofReal_mul, ← Complex.ofReal_sum]
   rw [hB2_α, hB2_β, hded_sum]; push_cast; simp only [div_eq_mul_inv, mul_inv]; ring
@@ -537,7 +571,7 @@ theorem eta_SL_smul_of_pos {γ : SL(2, ℤ)} (hc : 0 < γ 1 0) (τ : ℍ) : η (
       hβ_pos hβ_lt hz_re, add_sub_cancel_left]
   -- Step 3: Evaluate `2 * L (γ • τ) - 2 * L τ` and combine with the `(π i / 12)(γ • τ - τ)` term.
   have h2L_diff : 2 * L (γ • τ) - 2 * L τ = log z - (Real.pi : ℂ) / (6 * (c0 : ℂ)) * (z - z⁻¹) +
-      2 * (Real.pi : ℂ) * I * (GaussSum.dedekindSum (-d) (c0 : ℤ) : ℂ) := by
+      2 * (Real.pi : ℂ) * I * (TauCeti.dedekindSum (-d) (c0 : ℤ) : ℂ) := by
     rw [h2L2, h2L1]; have hbd := tsum_log_one_sub_exp_inv_eq hz_re; simp_rw [div_eq_mul_inv] at hbd
     have hsum_g0 := sum_range_sub_one_g0Three hc0_pos had z
     linear_combination 2 * hbd + hsum_lam + hsum_g0
@@ -558,12 +592,12 @@ theorem eta_SL_smul_of_pos {γ : SL(2, ℤ)} (hc : 0 < γ 1 0) (τ : ℍ) : η (
   have hexp_eq := congrArg Complex.exp (show
       (Real.pi * I * ((γ • τ : ℍ) : ℂ) / 12 + L (γ • τ)) - (Real.pi * I * (τ : ℂ) / 12 + L τ) =
       (1 / 2 : ℂ) * log z + Real.pi * I *
-        (((a + d : ℤ) : ℚ) / (12 * ((c0 : ℤ) : ℚ)) + GaussSum.dedekindSum (-d) (c0 : ℤ)) by
+        (((a + d : ℤ) : ℚ) / (12 * ((c0 : ℤ) : ℚ)) + TauCeti.dedekindSum (-d) (c0 : ℤ)) by
     push_cast at h2q_diff ⊢; linear_combination (1 / 2 : ℂ) * (h2L_diff + h2q_diff))
   rw [Complex.exp_sub, ← eta_eq_exp_tsum_log (γ • τ), ← eta_eq_exp_tsum_log τ,
     mul_comm (1 / 2 : ℂ) (log z), Complex.exp_add, ← Complex.cpow_def_of_ne_zero hz0,
     (show (c0 : ℤ) = γ 1 0 from hc_eq.symm), ← dedekindEtaMultiplier_of_pos hc] at hexp_eq
-  rw [← div_mul_cancel₀ (η ((γ • τ : ℍ) : ℂ)) (eta_ne_zero τ.2), hexp_eq]; ring
+  rw [← div_mul_cancel₀ (η ((γ • τ : ℍ) : ℂ)) (eta_ne_zero τ.coe_im_pos), hexp_eq]; ring
 
 private lemma eta_SL_smul_of_zero {γ : SL(2, ℤ)} (hc : γ 1 0 = 0) (τ : ℍ) : η ((γ • τ : ℍ) : ℂ) =
       dedekindEtaMultiplier γ * (-I * UpperHalfPlane.denom γ τ) ^ (1 / 2 : ℂ) * η τ := by
@@ -665,7 +699,8 @@ theorem eta_SL_smul_S_I_nonvacuous :
     η ((ModularGroup.S • UpperHalfPlane.I : ℍ) : ℂ) = dedekindEtaMultiplier ModularGroup.S *
         (-I * UpperHalfPlane.denom ModularGroup.S UpperHalfPlane.I) ^ (1 / 2 : ℂ) *
         η UpperHalfPlane.I ∧ η UpperHalfPlane.I ≠ 0 :=
-  ⟨eta_SL_smul_of_pos (by simp [ModularGroup.S]) UpperHalfPlane.I, eta_ne_zero UpperHalfPlane.I.2⟩
+  ⟨eta_SL_smul_of_pos (by simp [ModularGroup.S]) UpperHalfPlane.I, eta_ne_zero
+      UpperHalfPlane.I.coe_im_pos⟩
 
 end DedekindEtaMultiplier
 

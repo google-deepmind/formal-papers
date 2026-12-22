@@ -75,6 +75,8 @@ conjugacy forces `Δ = v`. Thus `D.image (· ^ t) = D` whenever `Δ ≠ v` or `v
   no. 1, 319–346, doi:10.2140/pjm.1965.15.319.
 - A. Pott, *Finite Geometry and Character Theory*, Springer, 1995, doi:10.1007/bfb0094449.
 - L. D. Baumert, *Cyclic Difference Sets*, Springer, 1971, doi:10.1007/bfb0061260.
+* Tao Zhang, Yanlu Lian, Gennian Ge, *On Lattice Tilings of ℤn by Limited Magnitude Error Balls
+  B(n, 2, 1, 1)*, arXiv:2301.05834 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,8 +459,7 @@ private lemma exists_galois_neg_sqrt_of_not_isSquare {n : ℕ} [NeZero n] {Δ : 
     rintro ⟨q, hq⟩; apply not_isSquare_rat_of_not_isSquare_int hΔ
     refine ⟨q, ((algebraMap ℚ (CyclotomicField n ℚ)).injective ?_).symm⟩
     rw [map_mul, hq, ← sq, hy]; simp
-  have hnotfix : y ∉ IntermediateField.fixedField
-      (⊤ : Subgroup (CyclotomicField n ℚ ≃ₐ[ℚ] CyclotomicField n ℚ)) := by
+  have hnotfix : y ∉ IntermediateField.fixedField (F := ℚ) (E := CyclotomicField n ℚ) ⊤ := by
     rw [IsGalois.fixedField_top, IntermediateField.mem_bot]; exact hy_not_rat
   rw [IntermediateField.mem_fixedField_iff] at hnotfix; push Not at hnotfix
   rcases hnotfix with ⟨σ, -, hσy⟩

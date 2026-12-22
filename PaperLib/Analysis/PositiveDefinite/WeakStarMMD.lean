@@ -6,6 +6,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
+import PaperLib.Analysis.PositiveDefinite.KernelMeanEmbedding
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -37,6 +38,12 @@ concentration bounds for empirical measures.
 * `ProbabilityTheory.KernelMMD.hasBoundedDifferences_kernelMMD_empirical`,
   `integral_kernelMMD_empirical_le`, `measureReal_kernelMMD_empirical_pi_ge_le`,
   `measureReal_kernelMMD_empirical_ge_le`: empirical MMD expectation and McDiarmid tail bounds.
+
+## References
+
+* Andrew Warren, Anton Afanassiev, Forest Kobayashi, Young-Heon Kim, Geoffrey Schiebinger,
+  *Principal Curves In Metric Spaces And The Space Of Probability Measures*, arXiv:2505.04168
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,42 +69,72 @@ private lemma integral_le_const {V : Type*} [MeasurableSpace V] (ρ : Probabilit
 
 section KernelMMD
 
+private lemma featureMap_kolmogorovSpace {V : Type*} {K : V → V → ℝ}
+    (hK : Matrix.PosSemidef K) (x : V) :
+    let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+    RKHS.featureMap hK.KolmogorovSpace x = hK.kolmogorovFeature x := by
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  refine sub_eq_zero.mp ((inner_self_eq_zero (𝕜 := ℝ)).mp ?_)
+  have h1 : ⟪RKHS.featureMap hK.KolmogorovSpace x - hK.kolmogorovFeature x,
+      RKHS.featureMap hK.KolmogorovSpace x⟫_ℝ =
+      (RKHS.featureMap hK.KolmogorovSpace x - hK.kolmogorovFeature x) x :=
+    RKHS.inner_featureMap _ x
+  have h2 : ⟪RKHS.featureMap hK.KolmogorovSpace x - hK.kolmogorovFeature x,
+      hK.kolmogorovFeature x⟫_ℝ =
+      (RKHS.featureMap hK.KolmogorovSpace x - hK.kolmogorovFeature x) x := by
+    simp [real_inner_comm]
+  rw [inner_sub_right, h1, h2, sub_self]
+
+private lemma meanEmbedding_kolmogorovSpace {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
+    (hK : Matrix.PosSemidef K) (μ : Measure V) :
+    let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+    RKHS.meanEmbedding hK.KolmogorovSpace μ = hK.kernelMeanEmbedding μ := by
+  dsimp only
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  rw [RKHS.meanEmbedding_def, Matrix.PosSemidef.kernelMeanEmbedding_def]
+  simp_rw [featureMap_kolmogorovSpace hK]
+
 /-- The kernel maximum mean discrepancy (MMD) between two probability measures `μ` and `ν` with
-respect to a positive-semidefinite kernel `K : V → V → ℝ`. -/
+respect to a positive-semidefinite kernel `K : V → V → ℝ`, factored onto `RKHS.mmd` on
+`hK.KolmogorovSpace`. -/
 noncomputable def kernelMMD {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
     (hK : Matrix.PosSemidef K) (μ ν : ProbabilityMeasure V) : ℝ :=
-  ‖hK.kernelMeanEmbedding (μ : Measure V) - hK.kernelMeanEmbedding (ν : Measure V)‖
+  letI : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  RKHS.mmd hK.KolmogorovSpace (μ : Measure V) (ν : Measure V)
 
 /-- Definitional unfolding of `ProbabilityTheory.KernelMMD.kernelMMD`. -/
 theorem kernelMMD_def {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
     (hK : Matrix.PosSemidef K) (μ ν : ProbabilityMeasure V) :
     kernelMMD hK μ ν =
-      ‖hK.kernelMeanEmbedding (μ : Measure V) - hK.kernelMeanEmbedding (ν : Measure V)‖ := by rfl
+      ‖hK.kernelMeanEmbedding (μ : Measure V) - hK.kernelMeanEmbedding (ν : Measure V)‖ := by
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  rw [kernelMMD, RKHS.mmd_def, meanEmbedding_kolmogorovSpace, meanEmbedding_kolmogorovSpace]
 
 /-- The kernel MMD is always nonnegative. -/
 theorem kernelMMD_nonneg {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
-    (hK : Matrix.PosSemidef K) (μ ν : ProbabilityMeasure V) : 0 ≤ kernelMMD hK μ ν :=
-  norm_nonneg _
+    (hK : Matrix.PosSemidef K) (μ ν : ProbabilityMeasure V) : 0 ≤ kernelMMD hK μ ν := by
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  exact RKHS.mmd_nonneg _ _
 
 /-- The kernel MMD between a probability measure and itself vanishes. -/
 @[simp] theorem kernelMMD_self {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
     (hK : Matrix.PosSemidef K) (μ : ProbabilityMeasure V) : kernelMMD hK μ μ = 0 := by
-  simp [kernelMMD_def]
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  exact RKHS.mmd_self _
 
 /-- Symmetry of the kernel MMD. -/
 theorem kernelMMD_comm {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
     (hK : Matrix.PosSemidef K) (μ ν : ProbabilityMeasure V) :
     kernelMMD hK μ ν = kernelMMD hK ν μ := by
-  simpa only [kernelMMD_def] using norm_sub_rev (hK.kernelMeanEmbedding (μ : Measure V))
-    (hK.kernelMeanEmbedding (ν : Measure V))
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  exact RKHS.mmd_comm _ _
 
 /-- Triangle inequality for the kernel MMD. -/
 theorem kernelMMD_triangle {V : Type*} [MeasurableSpace V] {K : V → V → ℝ}
     (hK : Matrix.PosSemidef K) (μ ν ρ : ProbabilityMeasure V) :
     kernelMMD hK μ ρ ≤ kernelMMD hK μ ν + kernelMMD hK ν ρ := by
-  simpa only [kernelMMD_def] using norm_sub_le_norm_sub_add_norm_sub
-    (hK.kernelMeanEmbedding (μ : Measure V)) (hK.kernelMeanEmbedding (ν : Measure V))
-    (hK.kernelMeanEmbedding (ρ : Measure V))
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  exact RKHS.mmd_triangle _ _ _
 
 /-- Squared kernel MMD expressed as a double-integral energy expansion for a jointly continuous
 positive-semidefinite kernel on a compact space. -/
@@ -122,40 +159,43 @@ theorem kernelMMD_eq_iSup {V : Type*} [TopologicalSpace V] [CompactSpace V] [Mea
     kernelMMD hK μ ν =
       ⨆ (f : hK.KolmogorovSpace) (_ : ‖f‖ ≤ 1),
         |∫ x, f x ∂(μ : Measure V) - ∫ x, f x ∂(ν : Measure V)| := by
-  intro
-  set z := hK.kernelMeanEmbedding (μ : Measure V) - hK.kernelMeanEmbedding (ν : Measure V)
-  have hpair (f : hK.KolmogorovSpace) :
-      ∫ x, f x ∂(μ : Measure V) - ∫ x, f x ∂(ν : Measure V) = ⟪f, z⟫_ℝ := by
-    have hfeat (ρ : ProbabilityMeasure V) :
-        ∫ x, f x ∂(ρ : Measure V) = ⟪f, hK.kernelMeanEmbedding (ρ : Measure V)⟫_ℝ := by
-      have heq : (fun x ↦ f x) = fun x ↦ ⟪f, hK.kolmogorovFeature x⟫_ℝ :=
-        funext fun x ↦ by rw [hK.rkhs_apply f x, real_inner_comm]
-      rw [heq, Matrix.PosSemidef.kernelMeanEmbedding_def,
-        ← integral_inner (hK.integrable_kolmogorovFeature hKc (ρ : Measure V))]
-    rw [hfeat μ, hfeat ν, inner_sub_right]
-  have hle_z (f : hK.KolmogorovSpace) : (⨆ (_ : ‖f‖ ≤ 1), |⟪f, z⟫_ℝ|) ≤ ‖z‖ := by
+  let : RKHS ℝ hK.KolmogorovSpace V ℝ := hK.rkhs
+  have hfeat : RKHS.featureMap hK.KolmogorovSpace = hK.kolmogorovFeature :=
+    funext (featureMap_kolmogorovSpace hK)
+  have hμ : Integrable (RKHS.featureMap hK.KolmogorovSpace) (μ : Measure V) := by
+    rw [hfeat]; exact hK.integrable_kolmogorovFeature hKc (μ : Measure V)
+  have hν : Integrable (RKHS.featureMap hK.KolmogorovSpace) (ν : Measure V) := by
+    rw [hfeat]; exact hK.integrable_kolmogorovFeature hKc (ν : Measure V)
+  change RKHS.mmd hK.KolmogorovSpace (μ : Measure V) (ν : Measure V) = _
+  rw [RKHS.mmd_eq_sSup_unitBall hμ hν]
+  set F : hK.KolmogorovSpace → ℝ :=
+    fun f ↦ |∫ x, f x ∂(μ : Measure V) - ∫ x, f x ∂(ν : Measure V)|
+  have hbdd : BddAbove (Set.range fun f : hK.KolmogorovSpace ↦ ⨆ (_ : ‖f‖ ≤ 1), F f) := by
+    refine ⟨RKHS.mmd hK.KolmogorovSpace (μ : Measure V) (ν : Measure V), ?_⟩
+    rintro _ ⟨f, rfl⟩
+    dsimp only
     by_cases hf : ‖f‖ ≤ 1
     · rw [ciSup_pos hf]
-      exact (abs_real_inner_le_norm f z).trans
-        (by simpa using mul_le_mul_of_nonneg_right hf (norm_nonneg z))
-    · rw [ciSup_neg hf, Real.sSup_empty]; exact norm_nonneg z
-  simp_rw [hpair]; rw [kernelMMD_def]
-  change ‖z‖ = ⨆ (f : hK.KolmogorovSpace) (_ : ‖f‖ ≤ 1), |⟪f, z⟫_ℝ|
-  refine le_antisymm ?_ (ciSup_le hle_z)
-  by_cases hz : z = 0
-  · simp [hz]
-  · set u : hK.KolmogorovSpace := ‖z‖⁻¹ • z
-    have hu_norm : ‖u‖ ≤ 1 := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr (norm_nonneg z)),
-        inv_mul_cancel₀ (norm_ne_zero_iff.mpr hz)]
-    have hval : |⟪u, z⟫_ℝ| = ‖z‖ := by
-      rw [real_inner_smul_left, real_inner_self_eq_norm_sq, abs_mul,
-        abs_of_nonneg (inv_nonneg.mpr (norm_nonneg z)), abs_of_nonneg (sq_nonneg ‖z‖),
-        sq, ← mul_assoc, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hz), one_mul]
-    have hbdd : BddAbove (Set.range fun f : hK.KolmogorovSpace ↦
-        ⨆ (_ : ‖f‖ ≤ 1), |⟪f, z⟫_ℝ|) := ⟨‖z‖, by rintro _ ⟨f, rfl⟩; exact hle_z f⟩
-    have h1 : (⨆ (_ : ‖u‖ ≤ 1), |⟪u, z⟫_ℝ|) = |⟪u, z⟫_ℝ| := ciSup_pos hu_norm
-    exact hval.symm.trans_le (h1.symm.le.trans (le_ciSup hbdd u))
+      exact (RKHS.abs_integral_sub_le_norm_mul_mmd f hμ hν).trans
+        (by simpa using mul_le_mul_of_nonneg_right hf (RKHS.mmd_nonneg _ _))
+    · rw [ciSup_neg hf, Real.sSup_empty]
+      exact RKHS.mmd_nonneg _ _
+  refine le_antisymm
+    (csSup_le ⟨0, 0, Metric.mem_closedBall_self zero_le_one, by simp [F]⟩ ?_)
+    (ciSup_le fun f ↦ ?_)
+  · rintro _ ⟨f, hf, rfl⟩
+    rw [Metric.mem_closedBall, dist_zero_right] at hf
+    exact (ciSup_pos hf).symm.trans_le (le_ciSup hbdd f)
+  · by_cases hf : ‖f‖ ≤ 1
+    · rw [ciSup_pos hf]
+      refine le_csSup ⟨RKHS.mmd hK.KolmogorovSpace (μ : Measure V) (ν : Measure V), ?_⟩
+        ⟨f, Metric.mem_closedBall.mpr (by simpa only [dist_zero_right] using hf), rfl⟩
+      rintro _ ⟨g, hg, rfl⟩
+      rw [Metric.mem_closedBall, dist_zero_right] at hg
+      exact (RKHS.abs_integral_sub_le_norm_mul_mmd g hμ hν).trans
+        (by simpa using mul_le_mul_of_nonneg_right hg (RKHS.mmd_nonneg _ _))
+    · rw [ciSup_neg hf, Real.sSup_empty]
+      exact Real.sSup_nonneg (by rintro _ ⟨g, _, rfl⟩; exact abs_nonneg _)
 
 private lemma continuous_integral_kernel {V : Type*} [TopologicalSpace V] [CompactSpace V]
     [MeasurableSpace V] [OpensMeasurableSpace V] {K : V → V → ℝ} (hK : Matrix.PosSemidef K)
@@ -191,7 +231,7 @@ theorem continuous_kernelMeanEmbedding {V : Type*} [TopologicalSpace V] [Compact
   have hneigh : ∀ᶠ (μ : ProbabilityMeasure V) in 𝓝 μ₀,
       ∀ y₀ ∈ s, |∫ x, Φb y₀ x ∂(μ : Measure V) - ∫ x, Φb y₀ x ∂(μ₀ : Measure V)| < δ :=
     (Filter.eventually_all_finset s).mpr fun y₀ _ ↦ (Metric.tendsto_nhds.mp
-      ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction (Φb y₀)).tendsto μ₀)
+      ((ProbabilityMeasure.continuous_integral (Φb y₀)).tendsto μ₀)
       δ hδ).mono fun μ hμ ↦ by simpa [Real.dist_eq] using hμ
   refine hneigh.mono fun μ hμ ↦ ?_
   have hdiff (y : V) : |∫ x, K x y ∂(μ : Measure V) - ∫ x, K x y ∂(μ₀ : Measure V)| ≤ 3 * δ := by

@@ -144,23 +144,23 @@ variable {V : Type*} (K : AbstractSimplicialComplex V)
 /-- Half-$\ell^1$ coordinate distance $\frac{1}{2} \sum_{v} |x_v - y_v|$ between two points
 of `K.Realization`. -/
 noncomputable def l1HalfDist (x y : K.Realization) : ℝ :=
-  (1 / 2 : ℝ) * (x.1 - y.1).sum (fun _ r ↦ |r|)
+  (1 / 2 : ℝ) * (x.val - y.val).sum (fun _ r ↦ |r|)
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.l1HalfDist`. -/
 lemma l1HalfDist_def (x y : K.Realization) :
-    l1HalfDist K x y = (1 / 2 : ℝ) * (x.1 - y.1).sum (fun _ r ↦ |r|) := rfl
+    l1HalfDist K x y = (1 / 2 : ℝ) * (x.val - y.val).sum (fun _ r ↦ |r|) := rfl
 
 /-- Over any `Finset V` containing the supports of `x` and `y`, `l1HalfDist K x y` equals
 $\frac{1}{2} \sum_{v \in s} |x_v - y_v|$. -/
 theorem l1HalfDist_eq_sum {x y : K.Realization} {s : Finset V}
-    (hx : x.1.support ⊆ s) (hy : y.1.support ⊆ s) :
-    l1HalfDist K x y = (1 / 2 : ℝ) * ∑ v ∈ s, |x.1 v - y.1 v| := by
+    (hx : x.val.support ⊆ s) (hy : y.val.support ⊆ s) :
+    l1HalfDist K x y = (1 / 2 : ℝ) * ∑ v ∈ s, |x.val v - y.val v| := by
   classical
   rw [l1HalfDist_def, Finsupp.sum]
   congr 1
   refine Finset.sum_subset (Finsupp.support_sub.trans (Finset.union_subset hx hy))
     fun v _ hv ↦ ?_
-  have h0 : x.1 v - y.1 v = 0 := by simpa using Finsupp.notMem_support_iff.mp hv
+  have h0 : x.val v - y.val v = 0 := by simpa using Finsupp.notMem_support_iff.mp hv
   simp [h0]
 
 /-- `l1HalfDist` is nonnegative. -/
@@ -180,24 +180,24 @@ theorem l1HalfDist_comm (x y : K.Realization) : l1HalfDist K x y = l1HalfDist K 
 
 /-- Half-$\ell^1$ distance from a realization point `x` to vertex `v` equals `1 - x.1 v`. -/
 theorem l1HalfDist_vertex_eq (x : K.Realization) (v : V) :
-    l1HalfDist K x (K.vertex v) = 1 - x.1 v := by
+    l1HalfDist K x (K.vertex v) = 1 - x.val v := by
   classical
-  let s : Finset V := insert v x.1.support
-  have hx : x.1.support ⊆ s := Finset.subset_insert v _
-  have hv : (K.vertex v).1.support ⊆ s := by
+  let s : Finset V := insert v x.val.support
+  have hx : x.val.support ⊆ s := Finset.subset_insert v _
+  have hv : (K.vertex v).val.support ⊆ s := by
     rw [support_vertex]; exact Finset.singleton_subset_iff.mpr (Finset.mem_insert_self v _)
   rw [l1HalfDist_eq_sum K hx hv]
-  have hsum_s : ∑ w ∈ s, x.1 w = 1 := by
+  have hsum_s : ∑ w ∈ s, x.val w = 1 := by
     have h := Finset.sum_subset hx fun w _ hw ↦ Finsupp.notMem_support_iff.mp hw
     simpa [Finsupp.sum] using h.symm.trans (Realization.sum_eq_one K x)
-  have hsplit := (Finset.add_sum_erase s (fun w ↦ |x.1 w - (K.vertex v).1 w|)
+  have hsplit := (Finset.add_sum_erase s (fun w ↦ |x.val w - (K.vertex v).val w|)
     (Finset.mem_insert_self v _)).symm
-  have hsplit_x : x.1 v + ∑ w ∈ s.erase v, x.1 w = 1 := by
-    rw [Finset.add_sum_erase s (fun w ↦ x.1 w) (Finset.mem_insert_self v _), hsum_s]
-  have hrest : ∑ w ∈ s.erase v, |x.1 w - (K.vertex v).1 w| = ∑ w ∈ s.erase v, x.1 w := by
+  have hsplit_x : x.val v + ∑ w ∈ s.erase v, x.val w = 1 := by
+    rw [Finset.add_sum_erase s (fun w ↦ x.val w) (Finset.mem_insert_self v _), hsum_s]
+  have hrest : ∑ w ∈ s.erase v, |x.val w - (K.vertex v).val w| = ∑ w ∈ s.erase v, x.val w := by
     refine Finset.sum_congr rfl fun w hw ↦ ?_
     simp [vertex_val, (Finset.mem_erase.mp hw).1.symm, abs_of_nonneg (Realization.nonneg K x w)]
-  have hv_term : |x.1 v - (K.vertex v).1 v| = 1 - x.1 v := by
+  have hv_term : |x.val v - (K.vertex v).val v| = 1 - x.val v := by
     simp [vertex_val, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (Realization.le_one K x v))]
   rw [hsplit, hrest, hv_term]; linarith
 
@@ -210,65 +210,67 @@ theorem l1HalfDist_vertex_le_one (x : K.Realization) (v : V) :
 @[simp]
 theorem l1HalfDist_vertex_vertex [DecidableEq V] (u v : V) :
     l1HalfDist K (K.vertex u) (K.vertex v) = if u = v then 0 else 1 := by
-  rw [l1HalfDist_vertex_eq, vertex_val, Finsupp.single_apply]; split_ifs <;> simp [*]
+  rw [l1HalfDist_vertex_eq, vertex_val, Finsupp.single_apply]
+  simp only [eq_comm (a := v)]
+  split_ifs <;> norm_num
 
 /-- Each coordinate difference is bounded by `l1HalfDist`. -/
 theorem abs_sub_le_l1HalfDist (x y : K.Realization) (w : V) :
-    |x.1 w - y.1 w| ≤ l1HalfDist K x y := by
+    |x.val w - y.val w| ≤ l1HalfDist K x y := by
   classical
-  let s : Finset V := insert w (x.1.support ∪ y.1.support)
-  have hx : x.1.support ⊆ s := Finset.subset_union_left.trans (Finset.subset_insert w _)
-  have hy : y.1.support ⊆ s := Finset.subset_union_right.trans (Finset.subset_insert w _)
+  let s : Finset V := insert w (x.val.support ∪ y.val.support)
+  have hx : x.val.support ⊆ s := Finset.subset_union_left.trans (Finset.subset_insert w _)
+  have hy : y.val.support ⊆ s := Finset.subset_union_right.trans (Finset.subset_insert w _)
   rw [l1HalfDist_eq_sum K hx hy]
-  have hsum_x : ∑ v ∈ s, x.1 v = 1 := by
+  have hsum_x : ∑ v ∈ s, x.val v = 1 := by
     have h := Finset.sum_subset hx fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv
     simpa [Finsupp.sum] using h.symm.trans (Realization.sum_eq_one K x)
-  have hsum_y : ∑ v ∈ s, y.1 v = 1 := by
+  have hsum_y : ∑ v ∈ s, y.val v = 1 := by
     have h := Finset.sum_subset hy fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv
     simpa [Finsupp.sum] using h.symm.trans (Realization.sum_eq_one K y)
-  have hsum0 : ∑ v ∈ s, (x.1 v - y.1 v) = 0 := by
+  have hsum0 : ∑ v ∈ s, (x.val v - y.val v) = 0 := by
     rw [Finset.sum_sub_distrib, hsum_x, hsum_y, sub_self]
-  have hsplit : (x.1 w - y.1 w) + ∑ v ∈ s.erase w, (x.1 v - y.1 v) = 0 := by
-    rwa [Finset.add_sum_erase s (fun v ↦ x.1 v - y.1 v) (Finset.mem_insert_self w _)]
-  have hle_erase : |x.1 w - y.1 w| ≤ ∑ v ∈ s.erase w, |x.1 v - y.1 v| := by
-    rw [show x.1 w - y.1 w = - ∑ v ∈ s.erase w, (x.1 v - y.1 v) by linarith, abs_neg]
+  have hsplit : (x.val w - y.val w) + ∑ v ∈ s.erase w, (x.val v - y.val v) = 0 := by
+    rwa [Finset.add_sum_erase s (fun v ↦ x.val v - y.val v) (Finset.mem_insert_self w _)]
+  have hle_erase : |x.val w - y.val w| ≤ ∑ v ∈ s.erase w, |x.val v - y.val v| := by
+    rw [show x.val w - y.val w = - ∑ v ∈ s.erase w, (x.val v - y.val v) by linarith, abs_neg]
     exact Finset.abs_sum_le_sum_abs _ _
-  have hsplit_abs := (Finset.add_sum_erase s (fun v ↦ |x.1 v - y.1 v|)
+  have hsplit_abs := (Finset.add_sum_erase s (fun v ↦ |x.val v - y.val v|)
     (Finset.mem_insert_self w _)).symm
   linarith
 
 /-- Predicate asserting that two realization points `x, y : K.Realization` lie in a common closed
 simplex of `K`. -/
 def SameSimplex (x y : K.Realization) : Prop :=
-  ∃ σ ∈ K, (x.1.support : Set V) ⊆ σ ∧ (y.1.support : Set V) ⊆ σ
+  ∃ σ ∈ K, (x.val.support : Set V) ⊆ σ ∧ (y.val.support : Set V) ⊆ σ
 
 /-- Definitional unfolding of `AbstractSimplicialComplex.SameSimplex`. -/
 lemma sameSimplex_def (x y : K.Realization) :
-    SameSimplex K x y = (∃ σ ∈ K, (x.1.support : Set V) ⊆ σ ∧ (y.1.support : Set V) ⊆ σ) := rfl
+    SameSimplex K x y = (∃ σ ∈ K, (x.val.support : Set V) ⊆ σ ∧ (y.val.support : Set V) ⊆ σ) := rfl
 
 /-- Over `[DecidableEq V]`, `x` and `y` lie in a common simplex iff
 `x.1.support ∪ y.1.support ∈ K`. -/
 theorem sameSimplex_iff_union_mem [DecidableEq V] {x y : K.Realization} :
-    SameSimplex K x y ↔ x.1.support ∪ y.1.support ∈ K := by
+    SameSimplex K x y ↔ x.val.support ∪ y.val.support ∈ K := by
   refine ⟨fun ⟨σ, hσ, hx, hy⟩ ↦ ?_, fun h ↦ ⟨_, h, Finset.subset_union_left,
     Finset.subset_union_right⟩⟩
-  have hsub : x.1.support ∪ y.1.support ⊆ σ := Finset.union_subset hx hy
-  have hne : (x.1.support ∪ y.1.support).Nonempty :=
+  have hsub : x.val.support ∪ y.val.support ⊆ σ := Finset.union_subset hx hy
+  have hne : (x.val.support ∪ y.val.support).Nonempty :=
     (K.isRelLowerSet_faces (support_mem K x)).1.mono Finset.subset_union_left
   exact K.isRelLowerSet_faces.mem_of_le hσ hsub hne
 
 /-- `SameSimplex` is reflexive. -/
 theorem sameSimplex_refl (x : K.Realization) : SameSimplex K x x :=
-  ⟨x.1.support, support_mem K x, Set.Subset.rfl, Set.Subset.rfl⟩
+  ⟨x.val.support, support_mem K x, Set.Subset.rfl, Set.Subset.rfl⟩
 
 /-- `SameSimplex` is symmetric. -/
 theorem sameSimplex_symm {x y : K.Realization} (h : SameSimplex K x y) : SameSimplex K y x :=
   let ⟨σ, hσ, hx, hy⟩ := h; ⟨σ, hσ, hy, hx⟩
 
 /-- A point `x` and any vertex `v` in its support lie in a common simplex. -/
-theorem sameSimplex_vertex_of_mem_support {x : K.Realization} {v : V} (hv : v ∈ x.1.support) :
+theorem sameSimplex_vertex_of_mem_support {x : K.Realization} {v : V} (hv : v ∈ x.val.support) :
     SameSimplex K x (K.vertex v) :=
-  ⟨x.1.support, support_mem K x, Set.Subset.rfl, by
+  ⟨x.val.support, support_mem K x, Set.Subset.rfl, by
     rw [support_vertex]; exact Finset.coe_subset.mpr (Finset.singleton_subset_iff.mpr hv)⟩
 
 /-- Adjacent vertices in `K.oneSkeleton` lie in a common simplex. -/
@@ -424,7 +426,7 @@ theorem realDist_triangle (hconn : K.oneSkeleton.Connected) (x y z : K.Realizati
 
 /-- Coordinate difference is bounded by `realDist` when `K.oneSkeleton` is connected. -/
 theorem abs_sub_le_realDist (hconn : K.oneSkeleton.Connected) (x y : K.Realization) (w : V) :
-    |x.1 w - y.1 w| ≤ realDist K x y := by
+    |x.val w - y.val w| ≤ realDist K x y := by
   obtain ⟨c₀⟩ := SimplexChain.exists_of_connected K hconn x y
   refine le_csInf ⟨c₀.length, c₀, rfl⟩ ?_
   rintro _ ⟨c, rfl⟩
@@ -432,8 +434,8 @@ theorem abs_sub_le_realDist (hconn : K.oneSkeleton.Connected) (x y : K.Realizati
   induction c with
   | nil _ => simp [SimplexChain.length]
   | @cons a b e hab c ih =>
-    have h1 : |a.1 w - b.1 w| ≤ l1HalfDist K a b := abs_sub_le_l1HalfDist K a b w
-    have htri : |a.1 w - e.1 w| ≤ |a.1 w - b.1 w| + |b.1 w - e.1 w| := abs_sub_le _ _ _
+    have h1 : |a.val w - b.val w| ≤ l1HalfDist K a b := abs_sub_le_l1HalfDist K a b w
+    have htri : |a.val w - e.val w| ≤ |a.val w - b.val w| + |b.val w - e.val w| := abs_sub_le _ _ _
     simp only [SimplexChain.length]
     linarith
 
@@ -446,7 +448,7 @@ theorem realDist_eq_zero_iff (hconn : K.oneSkeleton.Connected) {x y : K.Realizat
   exact sub_eq_zero.mp (abs_nonpos_iff.mp hle)
 
 private noncomputable def graphDistTest (u : V) (x : K.Realization) : ℝ :=
-  x.1.sum (fun v r ↦ r * (K.oneSkeleton.dist u v : ℝ))
+  x.val.sum (fun v r ↦ r * (K.oneSkeleton.dist u v : ℝ))
 
 private lemma abs_graphDistTest_sub_le_l1HalfDist (hconn : K.oneSkeleton.Connected) (u : V)
     {x y : K.Realization} (h : SameSimplex K x y) :
@@ -481,27 +483,27 @@ private lemma abs_graphDistTest_sub_le_l1HalfDist (hconn : K.oneSkeleton.Connect
       Nat.cast_le.mpr (Finset.le_max' dvals _ (Finset.mem_image_of_mem _ hv))
     have h3 : (M : ℝ) ≤ (m : ℝ) + 1 := by exact_mod_cast hM_le
     exact abs_le.mpr ⟨by dsimp [c]; linarith, by dsimp [c]; linarith⟩
-  have hsub_x : x.1.support ⊆ σ := Finset.coe_subset.mp hxσ
-  have hsub_y : y.1.support ⊆ σ := Finset.coe_subset.mp hyσ
-  have hx_sum : ∑ v ∈ σ, x.1 v = 1 := by
+  have hsub_x : x.val.support ⊆ σ := Finset.coe_subset.mp hxσ
+  have hsub_y : y.val.support ⊆ σ := Finset.coe_subset.mp hyσ
+  have hx_sum : ∑ v ∈ σ, x.val v = 1 := by
     have h := Finset.sum_subset hsub_x fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv
     simpa [Finsupp.sum] using h.symm.trans (Realization.sum_eq_one K x)
-  have hy_sum : ∑ v ∈ σ, y.1 v = 1 := by
+  have hy_sum : ∑ v ∈ σ, y.val v = 1 := by
     have h := Finset.sum_subset hsub_y fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv
     simpa [Finsupp.sum] using h.symm.trans (Realization.sum_eq_one K y)
-  have hfx : graphDistTest K u x = ∑ v ∈ σ, x.1 v * (K.oneSkeleton.dist u v : ℝ) := by
+  have hfx : graphDistTest K u x = ∑ v ∈ σ, x.val v * (K.oneSkeleton.dist u v : ℝ) := by
     rw [graphDistTest, Finsupp.sum]
     exact Finset.sum_subset hsub_x fun v _ hv ↦ by simp [Finsupp.notMem_support_iff.mp hv]
-  have hfy : graphDistTest K u y = ∑ v ∈ σ, y.1 v * (K.oneSkeleton.dist u v : ℝ) := by
+  have hfy : graphDistTest K u y = ∑ v ∈ σ, y.val v * (K.oneSkeleton.dist u v : ℝ) := by
     rw [graphDistTest, Finsupp.sum]
     exact Finset.sum_subset hsub_y fun v _ hv ↦ by simp [Finsupp.notMem_support_iff.mp hv]
   have hdiff : graphDistTest K u x - graphDistTest K u y =
-      ∑ v ∈ σ, (x.1 v - y.1 v) * ((K.oneSkeleton.dist u v : ℝ) - c) := by
+      ∑ v ∈ σ, (x.val v - y.val v) * ((K.oneSkeleton.dist u v : ℝ) - c) := by
     rw [hfx, hfy, ← Finset.sum_sub_distrib]
-    have hzero : ∑ v ∈ σ, (x.1 v - y.1 v) * c = 0 := by
+    have hzero : ∑ v ∈ σ, (x.val v - y.val v) * c = 0 := by
       rw [← Finset.sum_mul, Finset.sum_sub_distrib, hx_sum, hy_sum, sub_self, zero_mul]
-    rw [← sub_zero (∑ v ∈ σ, (x.1 v * (K.oneSkeleton.dist u v : ℝ) -
-      y.1 v * (K.oneSkeleton.dist u v : ℝ))), ← hzero, ← Finset.sum_sub_distrib]
+    rw [← sub_zero (∑ v ∈ σ, (x.val v * (K.oneSkeleton.dist u v : ℝ) -
+      y.val v * (K.oneSkeleton.dist u v : ℝ))), ← hzero, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun v _ ↦ by ring
   rw [hdiff, l1HalfDist_eq_sum K hsub_x hsub_y, Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v hv ↦ ?_)
@@ -577,7 +579,7 @@ theorem dist_vertex [hconn : Fact K.oneSkeleton.Connected] (u v : V) :
 /-- Coordinate evaluation is $1$-Lipschitz on `K.SimplicialMetric`. -/
 theorem abs_sub_le_dist [hconn : Fact K.oneSkeleton.Connected]
     (x y : K.SimplicialMetric) (w : V) :
-    |x.toRealization.1 w - y.toRealization.1 w| ≤ dist x y :=
+    |x.toRealization.val w - y.toRealization.val w| ≤ dist x y :=
   abs_sub_le_realDist K hconn.out x.toRealization y.toRealization w
 
 /-- Points lying in a common simplex have distance at most `l1HalfDist`. -/
@@ -588,14 +590,14 @@ theorem dist_le_l1HalfDist_of_sameSimplex [Fact K.oneSkeleton.Connected]
 
 /-- Distance from `x` to a vertex `v` in its barycentric support is at most `1`. -/
 theorem dist_vertex_le_of_mem_support [Fact K.oneSkeleton.Connected]
-    (x : K.SimplicialMetric) {v : V} (hv : v ∈ x.toRealization.1.support) :
+    (x : K.SimplicialMetric) {v : V} (hv : v ∈ x.toRealization.val.support) :
     dist x (SimplicialMetric.vertex K v) ≤ 1 :=
   (dist_le_l1HalfDist_of_sameSimplex K (sameSimplex_vertex_of_mem_support K hv)).trans
     (l1HalfDist_vertex_le_one K x.toRealization v)
 
 /-- Every point of `K.SimplicialMetric` lies within distance $1$ of a vertex in its support. -/
 theorem exists_vertex_dist_le_one [Fact K.oneSkeleton.Connected] (x : K.SimplicialMetric) :
-    ∃ v ∈ x.toRealization.1.support, dist x (SimplicialMetric.vertex K v) ≤ 1 := by
+    ∃ v ∈ x.toRealization.val.support, dist x (SimplicialMetric.vertex K v) ≤ 1 := by
   obtain ⟨v, hv⟩ := (K.isRelLowerSet_faces (support_mem K x.toRealization)).1
   exact ⟨v, hv, dist_vertex_le_of_mem_support K x hv⟩
 
@@ -622,7 +624,7 @@ noncomputable def toWithGraphDist (x : K.SimplicialMetric) : K.oneSkeleton.WithG
 
 /-- Chosen vertex `(toWithGraphDist K x).toVert` lies in `x.toRealization.1.support`. -/
 theorem toWithGraphDist_mem_support (x : K.SimplicialMetric) :
-    (toWithGraphDist K x).toVert ∈ x.toRealization.1.support :=
+    (toWithGraphDist K x).toVert ∈ x.toRealization.val.support :=
   (K.isRelLowerSet_faces (support_mem K x.toRealization)).1.choose_spec
 
 /-- Projection `toWithGraphDist` evaluates to `v` on `SimplicialMetric.vertex K v`. -/
@@ -811,33 +813,33 @@ theorem continuous_ofRealization [Fact K.oneSkeleton.Connected] :
   intro x
   rw [ContinuousAt, Metric.tendsto_nhds]
   intro ε hε
-  let n : ℕ := σ.1.card
+  let n : ℕ := σ.val.card
   have hn_pos : (0 : ℝ) < (n : ℝ) := by
-    exact_mod_cast Finset.card_pos.mpr (K.isRelLowerSet_faces σ.2).1
+    exact_mod_cast Finset.card_pos.mpr (K.isRelLowerSet_faces σ.property).1
   let δ : ℝ := ε / (n : ℝ)
   have hδ : 0 < δ := div_pos hε hn_pos
-  have hcoord : ∀ v ∈ σ.1, ∀ᶠ y in 𝓝 x, |y.1 v - x.1 v| < δ := fun v _ ↦ by
-    have hc : Continuous (fun z : StandardSimplex σ.1 ↦ z.1 v) :=
+  have hcoord : ∀ v ∈ σ.val, ∀ᶠ y in 𝓝 x, |y.val v - x.val v| < δ := fun v _ ↦ by
+    have hc : Continuous (fun z : StandardSimplex σ.val ↦ z.val v) :=
       (continuous_apply v).comp continuous_induced_dom
     exact hc.continuousAt.tendsto (Metric.ball_mem_nhds _ hδ)
-  filter_upwards [(Finset.eventually_all σ.1).mpr hcoord] with y hy
-  have hy_sub : (K.faceInclusion σ y).1.support ⊆ σ.1 := by
+  filter_upwards [(Finset.eventually_all σ.val).mpr hcoord] with y hy
+  have hy_sub : (K.faceInclusion σ y).val.support ⊆ σ.val := by
     rw [faceInclusion_val]; exact StandardSimplex.support_subset y
-  have hx_sub : (K.faceInclusion σ x).1.support ⊆ σ.1 := by
+  have hx_sub : (K.faceInclusion σ x).val.support ⊆ σ.val := by
     rw [faceInclusion_val]; exact StandardSimplex.support_subset x
   have hsame : SameSimplex K (K.faceInclusion σ y) (K.faceInclusion σ x) :=
-    ⟨σ.1, σ.2, Finset.coe_subset.mpr hy_sub, Finset.coe_subset.mpr hx_sub⟩
+    ⟨σ.val, σ.property, Finset.coe_subset.mpr hy_sub, Finset.coe_subset.mpr hx_sub⟩
   have hle := dist_le_l1HalfDist_of_sameSimplex K hsame
   change dist (SimplicialMetric.ofRealization (K.faceInclusion σ y))
     (SimplicialMetric.ofRealization (K.faceInclusion σ x)) < ε
   have hsum : l1HalfDist K (K.faceInclusion σ y) (K.faceInclusion σ x) =
-      (1 / 2 : ℝ) * ∑ v ∈ σ.1, |y.1 v - x.1 v| := by
+      (1 / 2 : ℝ) * ∑ v ∈ σ.val, |y.val v - x.val v| := by
     rw [l1HalfDist_eq_sum K hy_sub hx_sub]
     simp [faceInclusion_val]
-  have hlt_sum : ∑ v ∈ σ.1, |y.1 v - x.1 v| < ∑ _v ∈ σ.1, δ :=
-    Finset.sum_lt_sum_of_nonempty (K.isRelLowerSet_faces σ.2).1 fun v hv ↦ hy v hv
-  have hsum_val : ∑ _v ∈ σ.1, δ = ε := by
-    rw [Finset.sum_const, nsmul_eq_mul, show σ.1.card = n from rfl, mul_div_cancel₀ _ hn_pos.ne']
+  have hlt_sum : ∑ v ∈ σ.val, |y.val v - x.val v| < ∑ _v ∈ σ.val, δ :=
+    Finset.sum_lt_sum_of_nonempty (K.isRelLowerSet_faces σ.property).1 fun v hv ↦ hy v hv
+  have hsum_val : ∑ _v ∈ σ.val, δ = ε := by
+    rw [Finset.sum_const, nsmul_eq_mul, show σ.val.card = n from rfl, mul_div_cancel₀ _ hn_pos.ne']
   rw [hsum_val] at hlt_sum
   exact hle.trans_lt (by rw [hsum]; linarith)
 
@@ -976,7 +978,7 @@ theorem properSpace_simplicialMetric_of_locallyFinite [Fact K.oneSkeleton.Connec
     rw [Finset.mem_coe, Finset.mem_powerset]
     exact fun v hv ↦ hSfin.mem_toFinset.mpr (hσS hv)
   have hC : IsCompact (SimplicialMetric.ofRealization ''
-      {x : K.Realization | x.1.support ∈ L}) :=
+      {x : K.Realization | x.val.support ∈ L}) :=
     (K.isCompact_setOf_support_mem hLK hLfin).image (continuous_ofRealization K)
   refine IsCompact.of_isClosed_subset hC Metric.isClosed_closedBall fun x hx ↦ ?_
   rw [Metric.mem_closedBall] at hx
@@ -1150,13 +1152,13 @@ private lemma l1HalfDist_smul [DecidableEq V] (K : AbstractSimplicialComplex V) 
     l1HalfDist K ((K.smulSimplicialMap g).realizationMap x)
       ((K.smulSimplicialMap g).realizationMap y) = l1HalfDist K x y := by
   have hval : ∀ z : K.Realization,
-      ((K.smulSimplicialMap g).realizationMap z).1 = Finsupp.mapDomain (g • ·) z.1 := fun z ↦
+      ((K.smulSimplicialMap g).realizationMap z).val = Finsupp.mapDomain (g • ·) z.val := fun z ↦
     PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val (K.smulSimplicialMap g) z
-  let s : Finset V := x.1.support ∪ y.1.support
-  have hsx : ((K.smulSimplicialMap g).realizationMap x).1.support ⊆ s.image (g • ·) := by
+  let s : Finset V := x.val.support ∪ y.val.support
+  have hsx : ((K.smulSimplicialMap g).realizationMap x).val.support ⊆ s.image (g • ·) := by
     rw [hval]
     exact Finsupp.mapDomain_support.trans (Finset.image_subset_image Finset.subset_union_left)
-  have hsy : ((K.smulSimplicialMap g).realizationMap y).1.support ⊆ s.image (g • ·) := by
+  have hsy : ((K.smulSimplicialMap g).realizationMap y).val.support ⊆ s.image (g • ·) := by
     rw [hval]
     exact Finsupp.mapDomain_support.trans (Finset.image_subset_image Finset.subset_union_right)
   rw [l1HalfDist_eq_sum K hsx hsy,
@@ -1230,7 +1232,7 @@ theorem simplicialActionIso_vertex (K : AbstractSimplicialComplex V) (G : Type*)
       SimplicialMetric.vertex K (g • v) := by
   classical
   apply SimplicialMetric.ext; apply Subtype.ext
-  change ((K.smulSimplicialMap g).realizationMap (K.vertex v)).1 = (K.vertex (g • v)).1
+  change ((K.smulSimplicialMap g).realizationMap (K.vertex v)).val = (K.vertex (g • v)).val
   simp [vertex_val]
 
 /-- A simplicial action with finitely many vertex orbits acts cocompactly by isometries on

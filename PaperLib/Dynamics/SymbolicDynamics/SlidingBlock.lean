@@ -36,6 +36,11 @@ conjugacies of subshifts, and the Curtis–Hedlund–Lyndon theorem over general
 * `SymbolicDynamics.FullShift.parityBlockCode`, `bitFlipEquiv`, `freezeZeroMap`,
   `tailZeroDetector`, and `unboundedLookaheadMap`: non-vacuity and hypothesis-separation witnesses
   on `ℕ → Bool` and `ℕ → ℕ`.
+
+## References
+
+* Eduardo Silva, *Subshifts and colorings on ascending HNN-extensions of finitely generated
+  abelian groups*, arXiv:2103.04414 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,16 +59,16 @@ variable {A B G : Type*}
 
 /-- The set of `X`-admissible `U`-blocks obtained by restricting configurations in `X` to `U`. -/
 def admissibleBlocks (X : Set (G → A)) (U : Finset G) : Set (U → A) :=
-  (fun (x : G → A) (u : U) ↦ x u.1) '' X
+  (fun (x : G → A) (u : U) ↦ x u.val) '' X
 
 /-- Definitional expansion of `admissibleBlocks`. -/
 theorem admissibleBlocks_def (X : Set (G → A)) (U : Finset G) :
-    admissibleBlocks X U = (fun (x : G → A) (u : U) ↦ x u.1) '' X := rfl
+    admissibleBlocks X U = (fun (x : G → A) (u : U) ↦ x u.val) '' X := rfl
 
 /-- A `U`-block belongs to `admissibleBlocks X U` iff it is the `U`-restriction of some `x ∈ X`. -/
 @[simp, grind =]
 theorem mem_admissibleBlocks_iff {X : Set (G → A)} {U : Finset G} {w : U → A} :
-    w ∈ admissibleBlocks X U ↔ ∃ x ∈ X, (fun u : U ↦ x u.1) = w := Iff.rfl
+    w ∈ admissibleBlocks X U ↔ ∃ x ∈ X, (fun u : U ↦ x u.val) = w := Iff.rfl
 
 /-- The empty configuration set has no admissible `U`-blocks. -/
 @[simp]
@@ -85,18 +90,18 @@ variable [Monoid G]
 @[to_additive slidingBlockCode /-- Global sliding-block code on `G → A` with finite window `U`
 and local rule `f : (U → A) → B`. -/]
 def mulSlidingBlockCode (U : Finset G) (f : (U → A) → B) (x : G → A) : G → B :=
-  fun g ↦ f fun u ↦ x (g * u.1)
+  fun g ↦ f fun u ↦ x (g * u.val)
 
 /-- Definitional expansion of `mulSlidingBlockCode`. -/
 @[to_additive slidingBlockCode_def /-- Definitional expansion of `slidingBlockCode`. -/]
 theorem mulSlidingBlockCode_def (U : Finset G) (f : (U → A) → B) (x : G → A) :
-    mulSlidingBlockCode U f x = fun g ↦ f fun u ↦ x (g * u.1) := rfl
+    mulSlidingBlockCode U f x = fun g ↦ f fun u ↦ x (g * u.val) := rfl
 
 /-- Pointwise evaluation of `mulSlidingBlockCode U f x` at coordinate `g`. -/
 @[to_additive (attr := simp, grind =) slidingBlockCode_apply
 /-- Pointwise evaluation of `slidingBlockCode U f x` at coordinate `g`. -/]
 theorem mulSlidingBlockCode_apply (U : Finset G) (f : (U → A) → B) (x : G → A) (g : G) :
-    mulSlidingBlockCode U f x g = f fun u ↦ x (g * u.1) := rfl
+    mulSlidingBlockCode U f x g = f fun u ↦ x (g * u.val) := rfl
 
 /-- Pointwise congruence for `mulSlidingBlockCode` when `x₁` and `x₂` agree on `g • U`. -/
 @[to_additive slidingBlockCode_apply_congr
@@ -104,7 +109,7 @@ theorem mulSlidingBlockCode_apply (U : Finset G) (f : (U → A) → B) (x : G �
 theorem mulSlidingBlockCode_apply_congr {U : Finset G} (f : (U → A) → B) {x₁ x₂ : G → A} {g : G}
     (h : ∀ u ∈ U, x₁ (g * u) = x₂ (g * u)) :
     mulSlidingBlockCode U f x₁ g = mulSlidingBlockCode U f x₂ g :=
-  congrArg f (funext fun u ↦ h u.1 u.2)
+  congrArg f (funext fun u ↦ h u.val u.property)
 
 /-- Every global sliding-block code commutes with `mulShift g` for every `g : G`, without any
 commutativity assumption on the monoid `G`. -/
@@ -126,8 +131,8 @@ variable {A B G : Type*} [TopologicalSpace A] [Monoid G]
 /-- For `x : X` and `g : G`, the `g`-shifted `U`-window of `x` is an `X`-admissible `U`-block. -/]
 theorem MulSubshift.shiftedBlock_mem_admissibleBlocks (X : MulSubshift A G) (U : Finset G)
     (x : X) (g : G) :
-    (fun u : U ↦ (x : G → A) (g * u.1)) ∈ admissibleBlocks (X : Set (G → A)) U :=
-  ⟨mulShift g x.1, X.mapsTo g x.2, rfl⟩
+    (fun u : U ↦ (x : G → A) (g * u.val)) ∈ admissibleBlocks (X : Set (G → A)) U :=
+  ⟨mulShift g x.val, X.mapsTo g x.property, rfl⟩
 
 /-- Restricted sliding-block code on `X : MulSubshift A G` induced by `U : Finset G` and a
 restricted local rule `f₀ : admissibleBlocks (X : Set (G → A)) U → B`. -/
@@ -135,14 +140,14 @@ restricted local rule `f₀ : admissibleBlocks (X : Set (G → A)) U → B`. -/
 a restricted local rule `f₀ : admissibleBlocks (X : Set (G → A)) U → B`. -/]
 def MulSubshift.restrictedSlidingBlockCode (X : MulSubshift A G) (U : Finset G)
     (f₀ : admissibleBlocks (X : Set (G → A)) U → B) (x : X) : G → B :=
-  fun g ↦ f₀ ⟨fun u ↦ (x : G → A) (g * u.1), X.shiftedBlock_mem_admissibleBlocks U x g⟩
+  fun g ↦ f₀ ⟨fun u ↦ (x : G → A) (g * u.val), X.shiftedBlock_mem_admissibleBlocks U x g⟩
 
 /-- Definitional expansion of `MulSubshift.restrictedSlidingBlockCode`. -/
 @[to_additive /-- Definitional expansion of `Subshift.restrictedSlidingBlockCode`. -/]
 theorem MulSubshift.restrictedSlidingBlockCode_def (X : MulSubshift A G) (U : Finset G)
     (f₀ : admissibleBlocks (X : Set (G → A)) U → B) (x : X) :
     X.restrictedSlidingBlockCode U f₀ x =
-      fun g ↦ f₀ ⟨fun u ↦ (x : G → A) (g * u.1), X.shiftedBlock_mem_admissibleBlocks U x g⟩ := rfl
+      fun g ↦ f₀ ⟨fun u ↦ (x : G → A) (g * u.val), X.shiftedBlock_mem_admissibleBlocks U x g⟩ := rfl
 
 /-- Pointwise evaluation of `MulSubshift.restrictedSlidingBlockCode` at coordinate `g`. -/
 @[to_additive (attr := simp, grind =)
@@ -150,7 +155,7 @@ theorem MulSubshift.restrictedSlidingBlockCode_def (X : MulSubshift A G) (U : Fi
 theorem MulSubshift.restrictedSlidingBlockCode_apply (X : MulSubshift A G) (U : Finset G)
     (f₀ : admissibleBlocks (X : Set (G → A)) U → B) (x : X) (g : G) :
     X.restrictedSlidingBlockCode U f₀ x g =
-      f₀ ⟨fun u ↦ (x : G → A) (g * u.1), X.shiftedBlock_mem_admissibleBlocks U x g⟩ := rfl
+      f₀ ⟨fun u ↦ (x : G → A) (g * u.val), X.shiftedBlock_mem_admissibleBlocks U x g⟩ := rfl
 
 /-- When `B` is nonempty, every restricted sliding-block code on `X` extends to the restriction of
 an ambient global sliding-block code `mulSlidingBlockCode U f`. -/
@@ -160,7 +165,7 @@ restriction of an ambient global sliding-block code `slidingBlockCode U f`. -/]
 theorem MulSubshift.exists_mulSlidingBlockCode_eq_restrictedSlidingBlockCode [Nonempty B]
     (X : MulSubshift A G) (U : Finset G) (f₀ : admissibleBlocks (X : Set (G → A)) U → B) :
     ∃ f : (U → A) → B, ∀ x : X, X.restrictedSlidingBlockCode U f₀ x =
-      mulSlidingBlockCode U f x.1 := by
+      mulSlidingBlockCode U f x.val := by
   classical
   refine ⟨fun w ↦ if hw : w ∈ admissibleBlocks (X : Set (G → A)) U then f₀ ⟨w, hw⟩
     else Classical.arbitrary B, fun x ↦ funext fun g ↦ ?_⟩
@@ -175,8 +180,8 @@ restricted local rule on `U` iff it is the restriction of `slidingBlockCode U f`
 theorem MulSubshift.exists_restrictedSlidingBlockCode_iff_exists_mulSlidingBlockCode [Nonempty B]
     (X : MulSubshift A G) (U : Finset G) (Φ : X → (G → B)) :
     (∃ f₀ : admissibleBlocks (X : Set (G → A)) U → B, Φ = X.restrictedSlidingBlockCode U f₀) ↔
-      ∃ f : (U → A) → B, ∀ x : X, Φ x = mulSlidingBlockCode U f x.1 := by
-  refine ⟨fun ⟨f₀, hΦ⟩ ↦ ?_, fun ⟨f, hΦ⟩ ↦ ⟨fun w ↦ f w.1, funext hΦ⟩⟩
+      ∃ f : (U → A) → B, ∀ x : X, Φ x = mulSlidingBlockCode U f x.val := by
+  refine ⟨fun ⟨f₀, hΦ⟩ ↦ ?_, fun ⟨f, hΦ⟩ ↦ ⟨fun w ↦ f w.val, funext hΦ⟩⟩
   obtain ⟨f, hf⟩ := X.exists_mulSlidingBlockCode_eq_restrictedSlidingBlockCode U f₀
   exact ⟨f, fun x ↦ (congrFun hΦ x).trans (hf x)⟩
 
@@ -213,8 +218,8 @@ theorem isMulShiftEquivariant_iff {X : MulSubshift A G} {Φ : X → (G → B)} :
 an additive subshift yields a shift-equivariant map. -/]
 theorem isMulShiftEquivariant_mulSlidingBlockCode (X : MulSubshift A G) (U : Finset G)
     (f : (U → A) → B) :
-    IsMulShiftEquivariant X (fun x : X ↦ mulSlidingBlockCode U f x.1) := fun g x ↦
-  mulSlidingBlockCode_mulShift U f g x.1
+    IsMulShiftEquivariant X (fun x : X ↦ mulSlidingBlockCode U f x.val) := fun g x ↦
+  mulSlidingBlockCode_mulShift U f g x.val
 
 /-- Every restricted sliding-block code on a subshift is shift-equivariant. -/
 @[to_additive /-- Every restricted sliding-block code on an additive subshift is shift-equivariant.
@@ -268,8 +273,8 @@ theorem isMorphism_iff_continuous_and_isMulShiftEquivariant {X : MulSubshift A G
     {Y : MulSubshift B G} {Ψ : X → Y} :
     X.IsMorphism Y Ψ ↔ Continuous (Subtype.val ∘ Ψ : X → (G → B)) ∧
       IsMulShiftEquivariant X (Subtype.val ∘ Ψ : X → (G → B)) := by
-  refine ⟨fun ⟨hcont, heq⟩ ↦ ⟨continuous_subtype_val.comp hcont, fun g x ↦ ?_⟩,
-    fun ⟨hcont, heq⟩ ↦ ⟨hcont.subtype_mk fun x ↦ (Ψ x).2, fun g x ↦ Subtype.ext (heq g x)⟩⟩
+  refine ⟨fun ⟨hcont, heq⟩ ↦ ⟨continuous_subtypeVal.comp hcont, fun g x ↦ ?_⟩,
+    fun ⟨hcont, heq⟩ ↦ ⟨hcont.subtype_mk fun x ↦ (Ψ x).property, fun g x ↦ Subtype.ext (heq g x)⟩⟩
   simpa only [Function.comp_apply, coe_restrictShift] using congrArg Subtype.val (heq g x)
 
 /-- The identity map on any subshift is a morphism. -/
@@ -494,7 +499,7 @@ variable {A B G : Type*} [TopologicalSpace A] [TopologicalSpace B] [Monoid G]
 /-- Every global sliding-block code with continuous local rule `f` is continuous. -/]
 theorem continuous_mulSlidingBlockCode (U : Finset G) {f : (U → A) → B} (hf : Continuous f) :
     Continuous (mulSlidingBlockCode U f) :=
-  continuous_pi fun g ↦ hf.comp (continuous_pi fun u ↦ continuous_apply (g * u.1))
+  continuous_pi fun g ↦ hf.comp (continuous_pi fun u ↦ continuous_apply (g * u.val))
 
 /-- Every restricted sliding-block code with continuous local rule `f₀` is continuous. -/
 @[to_additive (attr := fun_prop) /-- Every restricted sliding-block code on an additive subshift
@@ -503,7 +508,7 @@ theorem MulSubshift.continuous_restrictedSlidingBlockCode (X : MulSubshift A G) 
     {f₀ : admissibleBlocks (X : Set (G → A)) U → B} (hf₀ : Continuous f₀) :
     Continuous (X.restrictedSlidingBlockCode U f₀) :=
   continuous_pi fun g ↦ hf₀.comp <|
-    (continuous_pi fun u ↦ (continuous_apply (g * u.1)).comp continuous_subtype_val).subtype_mk
+    (continuous_pi fun u ↦ (continuous_apply (g * u.val)).comp continuous_subtypeVal).subtype_mk
       fun x ↦ X.shiftedBlock_mem_admissibleBlocks U x g
 
 variable [DiscreteTopology A]
@@ -565,7 +570,7 @@ mulSlidingBlockCode U f₁`. -/
 `slidingBlockCode V f₂ ∘ slidingBlockCode U f₁`. -/]
 def mulCompLocalRule [DecidableEq G] (U V : Finset G) (f₁ : (U → A) → B) (f₂ : (V → B) → C)
     (w : Finset.image₂ (· * ·) V U → A) : C :=
-  f₂ fun v ↦ f₁ fun u ↦ w ⟨v.1 * u.1, Finset.mem_image₂_of_mem v.2 u.2⟩
+  f₂ fun v ↦ f₁ fun u ↦ w ⟨v.val * u.val, Finset.mem_image₂_of_mem v.property u.property⟩
 
 /-- Pointwise evaluation of the composed local rule `mulCompLocalRule`. -/
 @[to_additive (attr := simp, grind =) compLocalRule_apply
@@ -573,7 +578,7 @@ def mulCompLocalRule [DecidableEq G] (U V : Finset G) (f₁ : (U → A) → B) (
 theorem mulCompLocalRule_apply [DecidableEq G] (U V : Finset G) (f₁ : (U → A) → B)
     (f₂ : (V → B) → C) (w : Finset.image₂ (· * ·) V U → A) :
     mulCompLocalRule U V f₁ f₂ w =
-      f₂ fun v ↦ f₁ fun u ↦ w ⟨v.1 * u.1, Finset.mem_image₂_of_mem v.2 u.2⟩ := rfl
+      f₂ fun v ↦ f₁ fun u ↦ w ⟨v.val * u.val, Finset.mem_image₂_of_mem v.property u.property⟩ := rfl
 
 /-- Composing two global sliding-block codes with windows `U` and `V` yields the global
 sliding-block code on the product window `Finset.image₂ (· * ·) V U`. -/
@@ -615,7 +620,8 @@ theorem continuous_mulCompLocalRule (U V : Finset G) {f₁ : (U → A) → B} {f
     (hf₁ : Continuous f₁) (hf₂ : Continuous f₂) :
     Continuous (mulCompLocalRule U V f₁ f₂) :=
   hf₂.comp <| continuous_pi fun v ↦ hf₁.comp <| continuous_pi fun u ↦
-    continuous_apply (⟨v.1 * u.1, Finset.mem_image₂_of_mem v.2 u.2⟩ : Finset.image₂ (· * ·) V U)
+    continuous_apply (⟨v.val * u.val, Finset.mem_image₂_of_mem v.property u.property⟩ :
+        Finset.image₂ (· * ·) V U)
 
 end SingletonAndComposition
 
@@ -698,10 +704,10 @@ variable {A B G : Type*} [TopologicalSpace A] [TopologicalSpace B] [DiscreteTopo
 
 private theorem exists_finset_open_pi_const {S : Set (G → A)} {ψ : S → B}
     (hψ : Continuous ψ) (x : S) :
-    ∃ (U : Finset G) (u : G → Set A), (∀ i ∈ U, IsOpen (u i) ∧ x.1 i ∈ u i) ∧
-      ∀ x' : S, x'.1 ∈ (↑U : Set G).pi u → ψ x' = ψ x := by
+    ∃ (U : Finset G) (u : G → Set A), (∀ i ∈ U, IsOpen (u i) ∧ x.val i ∈ u i) ∧
+      ∀ x' : S, x'.val ∈ (↑U : Set G).pi u → ψ x' = ψ x := by
   obtain ⟨V, hV_open, hV_eq⟩ := isOpen_induced_iff.mp ((isOpen_discrete {ψ x}).preimage hψ)
-  obtain ⟨U, u, hu, hpi⟩ := isOpen_pi_iff.mp hV_open x.1
+  obtain ⟨U, u, hu, hpi⟩ := isOpen_pi_iff.mp hV_open x.val
     (show x ∈ Subtype.val ⁻¹' V from hV_eq.symm ▸ mem_singleton _)
   refine ⟨U, u, fun i hi ↦ hu i (Finset.mem_coe.mp hi), fun x' hx' ↦ mem_singleton_iff.mp ?_⟩
   exact show x' ∈ ψ ⁻¹' {ψ x} from hV_eq ▸ (hpi hx' : x' ∈ Subtype.val ⁻¹' V)
@@ -726,17 +732,17 @@ theorem exists_restrictedSlidingBlockCode_of_continuous_of_isMulShiftEquivariant
   let O : X → Set X := fun x ↦ Subtype.val ⁻¹' ((↑(Ux x) : Set G).pi (ux x))
   have hO_open : ∀ x : X, IsOpen (O x) := fun x ↦
     (isOpen_set_pi (Ux x).finite_toSet fun i hi ↦ (hux_open x i hi).1).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover O hO_open fun x _ ↦
     mem_iUnion.mpr ⟨x, fun i hi ↦ (hux_open x i (Finset.mem_coe.mp hi)).2⟩
   let U : Finset G := t.biUnion Ux
-  have hψ_const : ∀ x₁ x₂ : X, (fun u : U ↦ x₁.1 u.1) = (fun u : U ↦ x₂.1 u.1) →
+  have hψ_const : ∀ x₁ x₂ : X, (fun u : U ↦ x₁.val u.val) = (fun u : U ↦ x₂.val u.val) →
       ψ x₁ = ψ x₂ := fun x₁ x₂ heq ↦ by
     obtain ⟨z, hzt, hx₁O⟩ := mem_iUnion₂.mp (ht (mem_univ x₁))
     refine (hux_eq z x₁ hx₁O).trans (hux_eq z x₂ (fun i hi ↦ ?_)).symm
     rw [← congrFun heq ⟨i, Finset.subset_biUnion_of_mem Ux hzt (Finset.mem_coe.mp hi)⟩]
     exact hx₁O i hi
-  refine ⟨U, fun w ↦ ψ ⟨Classical.choose w.2, (Classical.choose_spec w.2).1⟩, ?_⟩
+  refine ⟨U, fun w ↦ ψ ⟨Classical.choose w.property, (Classical.choose_spec w.property).1⟩, ?_⟩
   ext x g
   have hw := X.shiftedBlock_mem_admissibleBlocks U x g
   rw [MulSubshift.restrictedSlidingBlockCode_apply,
@@ -779,7 +785,7 @@ it is the restriction to `X` of `slidingBlockCode U f` for some `U` and `f : (U 
 theorem continuous_and_isMulShiftEquivariant_iff_exists_mulSlidingBlockCode [Nonempty B]
     (X : MulSubshift A G) (Φ : X → (G → B)) :
     (Continuous Φ ∧ IsMulShiftEquivariant X Φ) ↔
-      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, Φ x = mulSlidingBlockCode U f x.1 := by
+      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, Φ x = mulSlidingBlockCode U f x.val := by
   simp only [continuous_and_isMulShiftEquivariant_iff_restricted,
     X.exists_restrictedSlidingBlockCode_iff_exists_mulSlidingBlockCode]
 
@@ -790,7 +796,7 @@ no explicit `[Nonempty B]` assumption). -/]
 theorem continuous_and_isMulShiftEquivariant_iff_of_nonempty {X : MulSubshift A G}
     (hX : (X : Set (G → A)).Nonempty) (Φ : X → (G → B)) :
     (Continuous Φ ∧ IsMulShiftEquivariant X Φ) ↔
-      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, Φ x = mulSlidingBlockCode U f x.1 :=
+      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, Φ x = mulSlidingBlockCode U f x.val :=
   have := X.nonempty_codomain_of_nonempty hX Φ
   continuous_and_isMulShiftEquivariant_iff_exists_mulSlidingBlockCode X Φ
 
@@ -809,8 +815,8 @@ theorem continuous_and_mulShift_comm_iff_exists_mulSlidingBlockCode (Φ : (G →
     have : Nonempty B := ⟨Φ (fun _ ↦ a₀) 1⟩
     obtain ⟨U, f, hf⟩ :=
       (continuous_and_isMulShiftEquivariant_iff_exists_mulSlidingBlockCode
-        (⊤ : MulSubshift A G) fun x ↦ Φ x.1).mp
-        ⟨hcont.comp continuous_subtype_val, fun g x ↦ hequiv g x.1⟩
+        (⊤ : MulSubshift A G) fun x ↦ Φ x.val).mp
+        ⟨hcont.comp continuous_subtypeVal, fun g x ↦ hequiv g x.val⟩
     exact ⟨U, f, funext fun x ↦ hf ⟨x, trivial⟩⟩
   · have : IsEmpty A := not_nonempty_iff.mp hA
     exact ⟨{1}, fun w ↦ isEmptyElim (w ⟨1, Finset.mem_singleton_self 1⟩),
@@ -837,7 +843,7 @@ theorem MulSubshift.isMorphism_iff_exists_restrictedSlidingBlockCode (X : MulSub
 theorem MulSubshift.isMorphism_iff_exists_mulSlidingBlockCode [Nonempty B] (X : MulSubshift A G)
     (Y : MulSubshift B G) (Ψ : X → Y) :
     X.IsMorphism Y Ψ ↔
-      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, (Ψ x : G → B) = mulSlidingBlockCode U f x.1 :=
+      ∃ (U : Finset G) (f : (U → A) → B), ∀ x : X, (Ψ x : G → B) = mulSlidingBlockCode U f x.val :=
   MulSubshift.isMorphism_iff_continuous_and_isMulShiftEquivariant.trans
     (continuous_and_isMulShiftEquivariant_iff_exists_mulSlidingBlockCode X (Subtype.val ∘ Ψ))
 
@@ -889,19 +895,19 @@ each coordinate. -/
 def bitFlipEquiv : SubshiftEquiv (⊤ : Subshift Bool ℕ) (⊤ : Subshift Bool ℕ) :=
   let f : (({0} : Finset ℕ) → Bool) → Bool := fun w ↦ !(w ⟨0, Finset.mem_singleton_self 0⟩)
   have hcont : Continuous fun x : (⊤ : Subshift Bool ℕ) ↦
-      (⟨slidingBlockCode {0} f x.1, trivial⟩ : (⊤ : Subshift Bool ℕ)) :=
-    ((continuous_slidingBlockCode_of_discrete {0} f).comp continuous_subtype_val).subtype_mk _
+      (⟨slidingBlockCode {0} f x.val, trivial⟩ : (⊤ : Subshift Bool ℕ)) :=
+    ((continuous_slidingBlockCode_of_discrete {0} f).comp continuous_subtypeVal).subtype_mk _
   SubshiftEquiv.ofEquiv
-    { toFun := fun x ↦ ⟨slidingBlockCode {0} f x.1, trivial⟩
-      invFun := fun x ↦ ⟨slidingBlockCode {0} f x.1, trivial⟩
+    { toFun := fun x ↦ ⟨slidingBlockCode {0} f x.val, trivial⟩
+      invFun := fun x ↦ ⟨slidingBlockCode {0} f x.val, trivial⟩
       left_inv := fun x ↦ Subtype.ext <| funext fun n ↦ by simp [f]
       right_inv := fun x ↦ Subtype.ext <| funext fun n ↦ by simp [f] }
-    hcont hcont (fun g x ↦ Subtype.ext <| by simpa using slidingBlockCode_shift {0} f g x.1)
+    hcont hcont (fun g x ↦ Subtype.ext <| by simpa using slidingBlockCode_shift {0} f g x.val)
 
 /-- Pointwise evaluation of `bitFlipEquiv x` at coordinate `n`. -/
 @[simp, grind =]
 theorem coe_bitFlipEquiv_apply (x : (⊤ : Subshift Bool ℕ)) (n : ℕ) :
-    (bitFlipEquiv x : ℕ → Bool) n = !(x.1 n) := by simp [bitFlipEquiv]
+    (bitFlipEquiv x : ℕ → Bool) n = !(x.val n) := by simp [bitFlipEquiv]
 
 /-- `bitFlipEquiv` is distinct from the identity conjugacy `SubshiftEquiv.refl`. -/
 theorem bitFlipEquiv_ne_refl : bitFlipEquiv ≠ SubshiftEquiv.refl (⊤ : Subshift Bool ℕ) := by
@@ -911,19 +917,19 @@ theorem bitFlipEquiv_ne_refl : bitFlipEquiv ≠ SubshiftEquiv.refl (⊤ : Subshi
 
 /-- Continuous map `(⊤ : Subshift Bool ℕ) → (ℕ → Bool)` freezing every output coordinate to `x 0`,
 separating continuity from shift-equivariance. -/
-def freezeZeroMap (x : (⊤ : Subshift Bool ℕ)) : ℕ → Bool := fun _ ↦ x.1 0
+def freezeZeroMap (x : (⊤ : Subshift Bool ℕ)) : ℕ → Bool := fun _ ↦ x.val 0
 
 /-- Definitional expansion of `freezeZeroMap`. -/
-theorem freezeZeroMap_def (x : (⊤ : Subshift Bool ℕ)) : freezeZeroMap x = fun _ ↦ x.1 0 := rfl
+theorem freezeZeroMap_def (x : (⊤ : Subshift Bool ℕ)) : freezeZeroMap x = fun _ ↦ x.val 0 := rfl
 
 /-- Pointwise evaluation of `freezeZeroMap x` at coordinate `n`. -/
 @[simp, grind =]
-theorem freezeZeroMap_apply (x : (⊤ : Subshift Bool ℕ)) (n : ℕ) : freezeZeroMap x n = x.1 0 := rfl
+theorem freezeZeroMap_apply (x : (⊤ : Subshift Bool ℕ)) (n : ℕ) : freezeZeroMap x n = x.val 0 := rfl
 
 /-- `freezeZeroMap` is continuous on `(⊤ : Subshift Bool ℕ)` and **not** shift-equivariant. -/
 theorem continuous_and_not_isShiftEquivariant_freezeZeroMap :
     Continuous freezeZeroMap ∧ ¬ IsShiftEquivariant (⊤ : Subshift Bool ℕ) freezeZeroMap := by
-  refine ⟨continuous_pi fun _ ↦ (continuous_apply 0).comp continuous_subtype_val, fun heq ↦ ?_⟩
+  refine ⟨continuous_pi fun _ ↦ (continuous_apply 0).comp continuous_subtypeVal, fun heq ↦ ?_⟩
   have h0 := congrFun (heq 1 ⟨fun n ↦ decide (n = 0), trivial⟩) 0
   simp at h0
 
@@ -931,18 +937,18 @@ theorem continuous_and_not_isShiftEquivariant_freezeZeroMap :
 `shift n x` is identically `false`, separating shift-equivariance from continuity. -/
 def tailZeroDetector (x : (⊤ : Subshift Bool ℕ)) : ℕ → Bool := by
   classical
-  exact fun n ↦ decide (shift n x.1 = fun _ ↦ false)
+  exact fun n ↦ decide (shift n x.val = fun _ ↦ false)
 
 /-- Definitional expansion of `tailZeroDetector`. -/
 theorem tailZeroDetector_def (x : (⊤ : Subshift Bool ℕ)) :
     tailZeroDetector x =
       have := Classical.propDecidable
-      fun n ↦ decide (shift n x.1 = fun _ ↦ false) := rfl
+      fun n ↦ decide (shift n x.val = fun _ ↦ false) := rfl
 
 /-- `tailZeroDetector x n` is `true` if and only if `shift n x.1` is identically `false`. -/
 @[simp, grind =]
 theorem tailZeroDetector_eq_true_iff {x : (⊤ : Subshift Bool ℕ)} {n : ℕ} :
-    tailZeroDetector x n = true ↔ shift n x.1 = fun _ ↦ false := by
+    tailZeroDetector x n = true ↔ shift n x.val = fun _ ↦ false := by
   classical
   simp [tailZeroDetector]
 
@@ -952,14 +958,14 @@ theorem isShiftEquivariant_and_not_continuous_tailZeroDetector :
   have hequiv : IsShiftEquivariant (⊤ : Subshift Bool ℕ) tailZeroDetector := fun k x ↦
     funext fun n ↦ Bool.eq_iff_iff.mpr <| by
       rw [tailZeroDetector_eq_true_iff, Subshift.coe_restrictShift, shift_apply,
-        tailZeroDetector_eq_true_iff, ← shift_add k n x.1]
+        tailZeroDetector_eq_true_iff, ← shift_add k n x.val]
   refine ⟨hequiv, fun hcont ↦ ?_⟩
   obtain ⟨U, f, hf⟩ := (continuous_and_isShiftEquivariant_iff_exists_slidingBlockCode
     (⊤ : Subshift Bool ℕ) tailZeroDetector).mp ⟨hcont, hequiv⟩
   let M : ℕ := U.sup id + 1
   let x₀ : (⊤ : Subshift Bool ℕ) := ⟨fun _ ↦ false, trivial⟩
   let x₁ : (⊤ : Subshift Bool ℕ) := ⟨fun n ↦ decide (n = M), trivial⟩
-  have hblock : slidingBlockCode U f x₀.1 0 = slidingBlockCode U f x₁.1 0 :=
+  have hblock : slidingBlockCode U f x₀.val 0 = slidingBlockCode U f x₁.val 0 :=
     slidingBlockCode_apply_congr f fun u hu ↦ by
       simp [x₀, x₁, (Nat.ne_of_lt (Nat.lt_succ_of_le (Finset.le_sup (f := id) hu)) : u ≠ M)]
   have hdet : tailZeroDetector x₀ 0 = tailZeroDetector x₁ 0 := by rw [hf x₀, hf x₁, hblock]

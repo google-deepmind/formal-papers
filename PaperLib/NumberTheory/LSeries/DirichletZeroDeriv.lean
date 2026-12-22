@@ -10,6 +10,7 @@ import PaperLib.NumberTheory.LSeries.HurwitzZetaDeriv
 import PaperLib.NumberTheory.Transcendental.Baker
 import PaperLib.NumberTheory.Transcendental.GelfondSchneider
 import Mathlib.Analysis.Complex.IsIntegral
+import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.Niven
@@ -47,6 +48,11 @@ the cyclotomic log-sines $\log(2\sin(\pi a / p^n))$.
   `Real.linearIndependent_rat_log_two_log_two_mul_sin_odd_prime_pow`,
   `Real.linearIndependent_algebraic_pi_log_two_log_two_mul_sin_odd_prime_pow`: $\mathbb{Q}$- and
   $\overline{\mathbb{Q}}$-linear independence of cyclotomic log-sines, $\log 2$, and $\pi$.
+
+## References
+
+* Tapas Chatterjee, Sonika Dhillon, *Special values of derivatives of certain $L$-functions*,
+  arXiv:2408.13737 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,7 +571,7 @@ theorem deriv_LFunction_zero_trivChar {N : ℕ} [NeZero N] :
       (differentiableAt_riemannZeta zero_ne_one).hasDerivAt
     have hmul := (hprod_d.mul hzeta_d).congr_of_eventuallyEq hfeq
     have hpf_ne : N.primeFactors.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hN0 : N ≠ 0 := NeZero.ne N
       exact hN1 ((Nat.primeFactors_eq_empty.mp hemp).resolve_left hN0)
@@ -619,24 +625,6 @@ theorem deriv_LFunction_zero_trivChar_of_two_le_primeFactors {N : ℕ} [NeZero N
   rw [deriv_LFunction_zero_trivChar]
   simp only [hne1, ↓reduceIte, hcard]
 
-private lemma isPrimePow_iff_card_primeFactors_eq_one {N : ℕ} :
-    IsPrimePow N ↔ N.primeFactors.card = 1 := by
-  constructor
-  · rintro ⟨p, k, hp_prime, hk_pos, rfl⟩
-    have hp : p.Prime := Nat.prime_iff.mpr hp_prime
-    rw [Nat.primeFactors_prime_pow hk_pos.ne' hp, Finset.card_singleton]
-  · intro hcard
-    obtain ⟨p, hp_mem⟩ := Finset.card_eq_one.mp hcard
-    have hp_in : p ∈ N.primeFactors := by rw [hp_mem]; exact Finset.mem_singleton_self p
-    have hp : p.Prime := Nat.prime_of_mem_primeFactors hp_in
-    have hN0 : N ≠ 0 := fun h0 ↦ by simp [h0] at hcard
-    have hprod : N = ∏ q ∈ N.primeFactors, q ^ N.factorization q :=
-      Nat.prod_primeFactors_pow_factorization hN0
-    rw [hp_mem, Finset.prod_singleton] at hprod
-    have hfac_pos : 0 < N.factorization p :=
-      hp.factorization_pos_of_dvd hN0 (Nat.dvd_of_mem_primeFactors hp_in)
-    exact ⟨p, N.factorization p, Nat.prime_iff.mp hp, hfac_pos, hprod.symm⟩
-
 /-- Exact characterization of non-vanishing of `L'(0, χ)` for an even Dirichlet character `χ`
 of modulus `N ≥ 2`. -/
 theorem deriv_LFunction_zero_ne_zero_iff_of_even {N : ℕ} [NeZero N] (hN : 2 ≤ N)
@@ -654,7 +642,7 @@ theorem deriv_LFunction_zero_ne_zero_iff_of_even {N : ℕ} [NeZero N] (hN : 2 �
       have hcard_ne : N.primeFactors.card ≠ 1 :=
         mt isPrimePow_iff_card_primeFactors_eq_one.mpr hnp
       have hpf_ne : N.primeFactors.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         exact hN1 ((Nat.primeFactors_eq_empty.mp hemp).resolve_left hN0)
       have h2 : 2 ≤ N.primeFactors.card := by
@@ -933,7 +921,7 @@ private lemma eq_zero_of_forall_char_sum_eq_zero {N : ℕ} [NeZero N] (m : ZMod 
 theorem linearIndependent_rat_log_two_mul_sin_prime_pow {p n : ℕ} (hp : p.Prime) (hn : 1 ≤ n) :
     LinearIndependent ℚ
       (fun a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)} ↦
-        log (2 * sin (a.1 * Real.pi / (p ^ n)))) := by
+        log (2 * sin (a.val * Real.pi / (p ^ n)))) := by
   classical
   refine Fintype.linearIndependent_iff.mpr fun f hf a ↦ ?_
   have hpow2 : 2 ≤ p ^ n := prime_pow_ge_two hp hn
@@ -946,31 +934,31 @@ theorem linearIndependent_rat_log_two_mul_sin_prime_pow {p n : ℕ} (hp : p.Prim
           (m x : ℝ) * log (2 * sin (x * Real.pi / ((p ^ n : ℕ) : ℝ))) = 0 := by
       rw [Rat.cast_zero, zero_mul, zero_add]
       have hf' : ∑ x : {x ∈ Finset.Icc 1 (p ^ n / 2) | x.Coprime (p ^ n)},
-          (f x : ℝ) * log (2 * sin (x.1 * Real.pi / (p ^ n))) = 0 := by
+          (f x : ℝ) * log (2 * sin (x.val * Real.pi / (p ^ n))) = 0 := by
         simpa [Rat.smul_def] using hf
       rw [← hf', ← Finset.sum_coe_sort]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       dsimp only [m]
-      rw [zmodSymmHalfLift_apply_mem f x.2, Nat.cast_pow]
+      rw [zmodSymmHalfLift_apply_mem f x.property, Nat.cast_pow]
     have hchar : ∀ χ : DirichletCharacter ℂ (p ^ n),
         ∑ u : (ZMod (p ^ n))ˣ, χ u * (m u : ℂ) = 0 :=
       fun χ ↦ sum_units_char_mul_eq_zero hp hn hpow3 0 m hm_even hsum χ (Or.inl rfl)
-    have ha_cop : a.1.Coprime (p ^ n) := (Finset.mem_filter.mp a.2).2
+    have ha_cop : a.val.Coprime (p ^ n) := (Finset.mem_filter.mp a.property).2
     have hma := eq_zero_of_forall_char_sum_eq_zero m hchar ha_cop
     dsimp only [m] at hma
-    rwa [zmodSymmHalfLift_apply_mem f a.2] at hma
+    rwa [zmodSymmHalfLift_apply_mem f a.property] at hma
   · have hpow_eq : p ^ n = 2 := by omega
-    have ha_icc : a.1 ∈ Finset.Icc 1 (p ^ n / 2) := (Finset.mem_filter.mp a.2).1
-    have ha_eq : a.1 = 1 := by
+    have ha_icc : a.val ∈ Finset.Icc 1 (p ^ n / 2) := (Finset.mem_filter.mp a.property).1
+    have ha_eq : a.val = 1 := by
       simp only [hpow_eq, Finset.mem_Icc] at ha_icc
       omega
     have hf' : (f a : ℝ) * log 2 = 0 := by
       have ha_univ : ∀ b : {x ∈ Finset.Icc 1 (p ^ n / 2) | x.Coprime (p ^ n)}, b = a := fun b ↦ by
-        have hb_icc := (Finset.mem_filter.mp b.2).1
+        have hb_icc := (Finset.mem_filter.mp b.property).1
         simp only [hpow_eq, Finset.mem_Icc] at hb_icc
         exact Subtype.ext (by omega)
       have hsum_eq : ∑ b : {x ∈ Finset.Icc 1 (p ^ n / 2) | x.Coprime (p ^ n)},
-            (f b : ℝ) * log (2 * sin (b.1 * Real.pi / (p ^ n))) =
+            (f b : ℝ) * log (2 * sin (b.val * Real.pi / (p ^ n))) =
           (f a : ℝ) * log 2 := by
         rw [Finset.sum_eq_single a (fun b _ hba ↦ absurd (ha_univ b) hba) (by simp)]
         have hp2' : (p : ℝ) ^ n = 2 := by exact_mod_cast hpow_eq
@@ -992,7 +980,7 @@ private lemma log_two_mul_sin_mem_algebraicLogs (q a : ℕ) :
     exact isIntegral_two_mul_sin_rat_mul_pi ((a : ℚ) / (q : ℚ))
   have halg : IsAlgebraic ℚ (2 * sin (a * Real.pi / q)) :=
     (IsIntegral.tower_top (R := ℤ) (A := ℚ) (B := ℝ) hint).isAlgebraic
-  exact TauCeti.ofReal_log_mem_algebraicLogs halg
+  exact TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr halg
 
 private lemma linearIndependent_rat_ofReal_comp {ι : Type*} {f : ι → ℝ}
     (hf : LinearIndependent ℚ f) :
@@ -1062,13 +1050,13 @@ theorem linearIndependent_algebraic_log_two_mul_sin_prime_pow {p n : ℕ} (hp : 
     (hn : 1 ≤ n) :
     LinearIndependent (integralClosure ℚ ℂ)
       (fun a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)} ↦
-        (log (2 * sin (a.1 * Real.pi / (p ^ n))) : ℂ)) := by
+        (log (2 * sin (a.val * Real.pi / (p ^ n))) : ℂ)) := by
   have hl : ∀ a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)},
-      (log (2 * sin (a.1 * Real.pi / (p ^ n))) : ℂ) ∈ TauCeti.algebraicLogs := fun a ↦ by
-    have hpow : (a.1 : ℝ) * Real.pi / (p ^ n) =
-        (a.1 : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
+      (log (2 * sin (a.val * Real.pi / (p ^ n))) : ℂ) ∈ TauCeti.algebraicLogs := fun a ↦ by
+    have hpow : (a.val : ℝ) * Real.pi / (p ^ n) =
+        (a.val : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
     rw [hpow]
-    exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.1
+    exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.val
   have hli :=
     linearIndependent_rat_ofReal_comp (linearIndependent_rat_log_two_mul_sin_prime_pow hp hn)
   exact (TauCeti.linearIndependent_algebraic_iff_rat_of_algebraicLogs hl).mpr hli
@@ -1080,13 +1068,13 @@ theorem linearIndependent_algebraic_pi_log_two_mul_sin_prime_pow {p n : ℕ} (hp
     LinearIndependent (integralClosure ℚ ℂ)
       (Option.elim · (Real.pi : ℂ)
         (fun a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)} ↦
-          (log (2 * sin (a.1 * Real.pi / (p ^ n))) : ℂ))) :=
+          (log (2 * sin (a.val * Real.pi / (p ^ n))) : ℂ))) :=
   linearIndependent_algebraic_option_pi_of_rat
     (fun a ↦ by
-      have hpow : (a.1 : ℝ) * Real.pi / (p ^ n) =
-          (a.1 : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
+      have hpow : (a.val : ℝ) * Real.pi / (p ^ n) =
+          (a.val : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
       rw [hpow]
-      exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.1)
+      exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.val)
     (linearIndependent_rat_log_two_mul_sin_prime_pow hp hn)
 
 /-- For an odd prime `p ≠ 2` and `n ≥ 1`, `log 2` together with the logarithms
@@ -1096,7 +1084,7 @@ theorem linearIndependent_rat_log_two_log_two_mul_sin_odd_prime_pow {p n : ℕ} 
     LinearIndependent ℚ
       (Option.elim · (log 2)
         (fun a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)} ↦
-          log (2 * sin (a.1 * Real.pi / (p ^ n))))) := by
+          log (2 * sin (a.val * Real.pi / (p ^ n))))) := by
   classical
   have hp3 : 3 ≤ p := by have := hp.two_le; omega
   have hpow3 : 3 ≤ p ^ n := by
@@ -1116,12 +1104,12 @@ theorem linearIndependent_rat_log_two_log_two_mul_sin_odd_prime_pow {p n : ℕ} 
         (m a : ℝ) * log (2 * sin (a * Real.pi / ((p ^ n : ℕ) : ℝ))) = 0 := by
     rw [← Finset.sum_coe_sort]
     have hsum_f : ∑ a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)},
-        (m a.1 : ℝ) * log (2 * sin (a.1 * Real.pi / ((p ^ n : ℕ) : ℝ))) =
+        (m a.val : ℝ) * log (2 * sin (a.val * Real.pi / ((p ^ n : ℕ) : ℝ))) =
         ∑ a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)},
-          (f a : ℝ) * log (2 * sin (a.1 * Real.pi / (p ^ n))) := by
+          (f a : ℝ) * log (2 * sin (a.val * Real.pi / (p ^ n))) := by
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       dsimp only [m]
-      rw [zmodSymmHalfLift_apply_mem f a.2, Nat.cast_pow]
+      rw [zmodSymmHalfLift_apply_mem f a.property, Nat.cast_pow]
     rw [hsum_f]
     exact hq
   have htriv_sum :
@@ -1193,10 +1181,10 @@ theorem linearIndependent_rat_log_two_log_two_mul_sin_odd_prime_pow {p n : ℕ} 
   cases o with
   | none => exact hc₀_zero
   | some a =>
-    have ha_cop : a.1.Coprime (p ^ n) := (Finset.mem_filter.mp a.2).2
+    have ha_cop : a.val.Coprime (p ^ n) := (Finset.mem_filter.mp a.property).2
     have hma := eq_zero_of_forall_char_sum_eq_zero m hchar ha_cop
     dsimp only [m] at hma
-    rwa [zmodSymmHalfLift_apply_mem f a.2] at hma
+    rwa [zmodSymmHalfLift_apply_mem f a.property] at hma
 
 /-- For an odd prime `p ≠ 2` and `n ≥ 1`, `π`, `log 2`, and the logarithms
 `log(2 sin(π a / p^n))` (`1 ≤ a ≤ p^n / 2`, `gcd(a, p^n) = 1`) are linearly independent over
@@ -1206,20 +1194,21 @@ theorem linearIndependent_algebraic_pi_log_two_log_two_mul_sin_odd_prime_pow {p 
     LinearIndependent (integralClosure ℚ ℂ)
       (Sum.elim ![(Real.pi : ℂ), (log 2 : ℂ)]
         (fun a : {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)} ↦
-          (log (2 * sin (a.1 * Real.pi / (p ^ n))) : ℂ))) := by
+          (log (2 * sin (a.val * Real.pi / (p ^ n))) : ℂ))) := by
   let S := {a ∈ Finset.Icc 1 (p ^ n / 2) | a.Coprime (p ^ n)}
   let g : Option S → ℝ := fun o ↦ Option.elim o (log 2)
-    (fun a : S ↦ log (2 * sin (a.1 * Real.pi / (p ^ n))))
+    (fun a : S ↦ log (2 * sin (a.val * Real.pi / (p ^ n))))
   have hg_mem : ∀ o : Option S, (g o : ℂ) ∈ TauCeti.algebraicLogs := fun o ↦ by
     cases o with
     | none =>
-      simpa [g] using TauCeti.ofReal_log_mem_algebraicLogs (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2)
+      simpa [g] using
+        TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2)
     | some a =>
-      have hpow : (a.1 : ℝ) * Real.pi / (p ^ n) =
-          (a.1 : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
+      have hpow : (a.val : ℝ) * Real.pi / (p ^ n) =
+          (a.val : ℝ) * Real.pi / ((p ^ n : ℕ) : ℝ) := by rw [Nat.cast_pow]
       dsimp only [g]
       rw [Option.elim_some, hpow]
-      exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.1
+      exact log_two_mul_sin_mem_algebraicLogs (p ^ n) a.val
   have hli_g : LinearIndependent ℚ g :=
     linearIndependent_rat_log_two_log_two_mul_sin_odd_prime_pow hp hp2 hn
   have hopt := linearIndependent_algebraic_option_pi_of_rat hg_mem hli_g
@@ -1235,7 +1224,7 @@ theorem linearIndependent_algebraic_pi_log_two_log_two_mul_sin_odd_prime_pow {p 
   have hcomp :
       (fun o ↦ Option.elim o (Real.pi : ℂ) (fun o' ↦ (g o' : ℂ))) ∘ e =
         Sum.elim ![(Real.pi : ℂ), (log 2 : ℂ)]
-          (fun a : S ↦ (log (2 * sin (a.1 * Real.pi / (p ^ n))) : ℂ)) := by
+          (fun a : S ↦ (log (2 * sin (a.val * Real.pi / (p ^ n))) : ℂ)) := by
     ext x
     rcases x with i | a
     · fin_cases i <;> rfl

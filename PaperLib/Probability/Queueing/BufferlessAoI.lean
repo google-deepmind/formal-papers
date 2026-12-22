@@ -42,6 +42,11 @@ framework in `PaperLib.Probability.Queueing.CumulativeAoI`:
   `ProbabilityTheory.mm1BufferOnePathMeasure`,
   `ProbabilityTheory.tendsto_integral_timeAvg_mm1BufferOnePathMeasure`,
   `ProbabilityTheory.mm1BufferOneAverageAoI_half_one`.
+
+## References
+
+* Jixiang Zhang, Yinfei Xu, *On Discrete Age of Information of Infinite Size Status Updating
+  System*, arXiv:2204.11532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,8 @@ theorem isMM1BufferOneQueue_iff {Ω : Type*} [MeasurableSpace Ω] {lam mu : ℝ}
       (∀ n, Measurable (S n)) ∧ (∀ n, Measurable (I n)) ∧
       (∀ n, HasLaw (S n) (expMeasure mu) P) ∧ (∀ n, HasLaw (I n) (expMeasure lam) P) ∧
       (∀ n, IndepFun (S n) (I n) P) ∧ iIndepFun (fun n ω ↦ (S n ω, I n ω)) P :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.measurable_service, h.measurable_idle, h.hasLaw_service, h.hasLaw_idle,
+      h.indepFun_step, h.iIndepFun_pair⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 /-- Packet generation epochs `t_0 = 0`, `t_{k+1} = t_k + S_k + I_k` of a bufferless $M/M/1/1$
@@ -320,11 +326,11 @@ private lemma indepFun_genTime_service (hQ : IsMM1BufferOneQueue lam mu S I P) (
     (measurable_fst.comp (measurable_pi_apply j)).add (measurable_snd.comp (measurable_pi_apply j))
   have hψ : Measurable ψ := measurable_fst.comp (measurable_pi_apply bn)
   have hc := hfin.comp hφ hψ
-  have hleft : φ ∘ (fun ω (i : A) ↦ (S i.1 ω, I i.1 ω)) =
+  have hleft : φ ∘ (fun ω (i : A) ↦ (S i.val ω, I i.val ω)) =
       fun ω ↦ ∑ j ∈ Finset.range n, (S j ω + I j ω) := by
     ext ω; dsimp only [Function.comp_def, φ, A]
     exact Finset.sum_attach (Finset.range n) (fun j ↦ S j ω + I j ω)
-  have hright : ψ ∘ (fun ω (i : B) ↦ (S i.1 ω, I i.1 ω)) = S n := rfl
+  have hright : ψ ∘ (fun ω (i : B) ↦ (S i.val ω, I i.val ω)) = S n := rfl
   rwa [hleft, hright] at hc
 
 private lemma integrable_aoiTrapezoidArea [IsProbabilityMeasure P]
@@ -814,9 +820,9 @@ private lemma ae_tendsto_sum_aoiTrapezoidArea_div [IsProbabilityMeasure P]
     have hψB : Measurable ψB :=
       hΦ_meas.comp ((measurable_pi_apply b0).prodMk (measurable_pi_apply b1))
     have hc := hfin.comp hψA hψB
-    have hL : ψA ∘ (fun ω (i : A) ↦ (S i.1 ω, I i.1 ω)) = Q a := by
+    have hL : ψA ∘ (fun ω (i : A) ↦ (S i.val ω, I i.val ω)) = Q a := by
       ext ω; exact (aoiTrapezoidArea_mm1BufferOne (S · ω) (I · ω) a).symm
-    have hR : ψB ∘ (fun ω (i : B) ↦ (S i.1 ω, I i.1 ω)) = Q b := by
+    have hR : ψB ∘ (fun ω (i : B) ↦ (S i.val ω, I i.val ω)) = Q b := by
       ext ω; exact (aoiTrapezoidArea_mm1BufferOne (S · ω) (I · ω) b).symm
     rwa [hL, hR] at hc
   have h_even := strong_law_ae_real (μ := P) (fun j ↦ Q (2 * j)) (hQ_int 0)

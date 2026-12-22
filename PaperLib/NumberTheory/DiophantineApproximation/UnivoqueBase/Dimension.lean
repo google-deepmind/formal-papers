@@ -24,6 +24,11 @@ Kong–Li–Dekking zero-dimension theorem at and below the Komornik–Loreti co
   `PaperLib.Real.BetaExpansion.dimH_univoqueSet_of_lt_komornikLoretiConst`: zero Hausdorff
   dimension of the symbolic projections and real univoque sets at and below
   `komornikLoretiConst M`.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

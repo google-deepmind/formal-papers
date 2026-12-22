@@ -51,6 +51,12 @@ its constant $O(\log N / \eta)$ regret guarantee:
   `Optimization.hedgeWeights_eq_softmax`, `Optimization.hedgePred`,
   `Optimization.hedgePred_def`, `Optimization.hedgePred_apply`,
   `Optimization.hedge_expConcave_regret`.
+
+## References
+
+* Anastasios Vlachos, Anastasios Tsiamis, Aren Karapetyan, Efe C. Balta, John Lygeros, *Online
+  Residual Learning from Offline Experts for Pedestrian Tracking*, arXiv:2409.04069 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

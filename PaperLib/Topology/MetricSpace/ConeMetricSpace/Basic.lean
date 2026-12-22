@@ -68,6 +68,8 @@ Cauchy sequences in seminormed additive commutative groups:
   doi:10.1016/j.jmaa.2008.04.049.
 - H. X. Phu, *Rough convergence in normed linear spaces*, Numer. Funct. Anal. Optim. **22** (2001),
   199–222, doi:10.1081/nfa-100103794.
+* Rahul Mondal, *Rough Cauchy Sequences in a Cone Metric Space*, arXiv:2107.11343 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

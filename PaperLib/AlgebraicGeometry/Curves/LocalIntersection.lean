@@ -72,6 +72,11 @@ under standard Lean axioms:
   `MvPolynomial.affineIntersectionMult_rat_transverse_axes`,
   `MvPolynomial.affineIntersectionMult_rat_tangent_parabola`,
   `MvPolynomial.affineIntersectionMult_rat_cusp`.
+
+## References
+
+* Adriano De Santana, Rene Baltazar, Robson Vinciguerra, Wilian De Araujo, *On Isotropy Groups
+  of Quantum Plane*, arXiv:2505.19295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +502,7 @@ theorem finiteDimensional_localQuotient_of_isRelPrime (p : Fin 2 → K)
   refine Module.Finite.of_surjective π.toLinearMap fun q ↦ ?_
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective q
   obtain ⟨a, s, rfl⟩ := IsLocalization.exists_mk'_eq I₀.primeCompl z
-  rcases Ideal.Quotient.isUnit_mk_pow_of_notMem (I := I₀) (n := N) s.2 with ⟨u, hu⟩
+  rcases Ideal.Quotient.isUnit_mk_pow_of_notMem (I := I₀) (n := N) s.property with ⟨u, hu⟩
   obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (↑u⁻¹ : MvPolynomial (Fin 2) K ⧸ I₀ ^ N)
   have hbs : b * (s : MvPolynomial (Fin 2) K) - 1 ∈ I₀ ^ N := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, map_one, hb, ← hu]; simp
@@ -561,7 +566,7 @@ theorem affineIntersectionLength_X_zero_self (K : Type*) [Field K] :
             aeval (0 : Fin 2 → K) (s : MvPolynomial (Fin 2) K) := by
           congr 1; ext i; fin_cases i <;> simp [evY]
         simpa [hs0] using hcomp.symm
-      exact s.2 (mem_pointMaximalIdeal_iff.mpr hs0')
+      exact s.property (mem_pointMaximalIdeal_iff.mpr hs0')
     rw [map_mul, map_mul, hevP, show evY (X 0) = 0 by simp [evY], zero_mul] at hevEq
     exact (mul_eq_zero.mp hevEq).resolve_left hevs0
   have hlenK : Module.length K (Polynomial K) = ⊤ := by
@@ -644,7 +649,7 @@ theorem affineIntersectionMult_eq_zero_of_eval_ne_zero {p : Fin 2 → K}
 private def evalStalkAlgHom (p : Fin 2 → K) :
     Localization.AtPrime (pointMaximalIdeal p) →ₐ[K] K :=
   IsLocalization.liftAlgHom (M := (pointMaximalIdeal p).primeCompl) (f := aeval p) fun s ↦
-    isUnit_iff_ne_zero.mpr fun hs0 ↦ s.2 (mem_pointMaximalIdeal_iff.mpr hs0)
+    isUnit_iff_ne_zero.mpr fun hs0 ↦ s.property (mem_pointMaximalIdeal_iff.mpr hs0)
 
 /-- For relatively prime `f` and `g`, `0 < affineIntersectionMult K p f g` holds if and only if
 both `f` and `g` vanish at `p`. -/
@@ -1083,7 +1088,7 @@ private lemma ker_aeval_monomialBranch {m n : ℕ} (hn : 0 < n) (hcop : Nat.Copr
     rw [Finset.sum_eq_single e] at hcoeff0
     · rw [hterm_φ, Polynomial.coeff_monomial_same] at hcoeff0; exact (mem_support_iff.mp he) hcoeff0
     · intro e' he' hnee'; rw [hterm_φ, Polynomial.coeff_monomial, Finsupp.single_apply]
-      exact ite_eq_right_iff.mpr fun hdeg ↦ (hnee' (hinj_deg e' he' hdeg)).elim
+      exact ite_eq_right_iff.mpr fun hdeg ↦ (hnee' (hinj_deg e' he' hdeg.symm)).elim
     · exact fun hnot ↦ (hnot he).elim
   simpa [hred0] using hsub
 
@@ -1138,10 +1143,10 @@ private def idealQuotRestrictScalarsLinearEquiv {B : Type*} [CommRing B] [Algebr
     (J : Ideal B) : (B ⧸ J) ≃ₗ[K] (B ⧸ J.restrictScalars K) where
   toFun := Quotient.map' id fun _ _ h ↦ h
   invFun := Quotient.map' id fun _ _ h ↦ h
-  map_add' x y := Quotient.inductionOn₂' x y fun _ _ ↦ rfl
-  map_smul' _ x := Quotient.inductionOn' x fun _ ↦ rfl
-  left_inv x := Quotient.inductionOn' x fun _ ↦ rfl
-  right_inv x := Quotient.inductionOn' x fun _ ↦ rfl
+  map_add' x y := Quotient.inductionOn₂ x y fun _ _ ↦ rfl
+  map_smul' _ x := Quotient.inductionOn x fun _ ↦ rfl
+  left_inv x := Quotient.inductionOn x fun _ ↦ rfl
+  right_inv x := Quotient.inductionOn x fun _ ↦ rfl
 
 private lemma nonempty_polyStalkQuotXPowLinearEquiv
     [(Ideal.span {(Polynomial.X : Polynomial K)}).IsMaximal]
@@ -1163,7 +1168,7 @@ private lemma nonempty_polyStalkQuotXPowLinearEquiv
   have hs_unit : ∀ s : P₀.primeCompl, IsUnit ((Ideal.Quotient.mkₐ K J_K) s) := fun s ↦
     (Ideal.quotientEquivAlgOfEq K
       (Ideal.span_singleton_pow (Polynomial.X : Polynomial K) d)).toRingHom.isUnit_map
-      (Ideal.Quotient.isUnit_mk_pow_of_notMem (I := P₀) (n := d) s.2)
+      (Ideal.Quotient.isUnit_mk_pow_of_notMem (I := P₀) (n := d) s.property)
   let liftB : B →ₐ[K] (Polynomial K ⧸ J_K) :=
     IsLocalization.liftAlgHom (M := P₀.primeCompl) (f := Ideal.Quotient.mkₐ K J_K) hs_unit
   let bwd : (B ⧸ J_B) →ₐ[K] (Polynomial K ⧸ J_K) :=
@@ -1269,7 +1274,7 @@ theorem affineIntersectionMult_monomialBranch_eq_natTrailingDegree {m n : ℕ}
   have hs_unit : ∀ s : I₀.primeCompl,
       IsUnit (((IsScalarTower.toAlgHom K (Polynomial K) B).comp φ) s) := fun s ↦
     IsLocalization.map_units B
-      (⟨φ s, fun (hmP : φ s ∈ P₀) ↦ s.2 (mem_pointMaximalIdeal_iff.mpr <| by
+      (⟨φ s, fun (hmP : φ s ∈ P₀) ↦ s.property (mem_pointMaximalIdeal_iff.mpr <| by
         rwa [Ideal.mem_span_singleton, Polynomial.X_dvd_iff, Polynomial.coeff_zero_eq_eval_zero,
           hev0] at hmP)⟩ : P₀.primeCompl)
   let φLoc : O₀ →ₐ[K] B :=
@@ -1315,7 +1320,7 @@ theorem affineIntersectionMult_monomialBranch_eq_natTrailingDegree {m n : ℕ}
     intro b hb; obtain ⟨z, rfl⟩ := Ideal.mem_span_singleton.mp hb
     obtain ⟨h, s, rfl⟩ := IsLocalization.exists_mk'_eq P₀.primeCompl z
     have hs0 : (s : Polynomial K).eval 0 ≠ 0 := fun h0 ↦
-      s.2 (Ideal.mem_span_singleton.mpr
+      s.property (Ideal.mem_span_singleton.mpr
         (Polynomial.X_dvd_iff.mpr (Polynomial.coeff_zero_eq_eval_zero (s : Polynomial K) ▸ h0)))
     have hXcop : IsCoprime Polynomial.X (s : Polynomial K) := by
       refine isRelPrime_iff_isCoprime.mp fun d ⟨c, hc⟩ hds ↦ ?_

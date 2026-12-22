@@ -40,6 +40,12 @@ sharpness witnesses.
 - `ProbabilityTheory.gaussianMultilinearForm_bilinear_fin_two_witness`,
   `ProbabilityTheory.gaussian_coupled_vs_decoupled_second_moment`: non-vacuity and
   mode-independence sharpness witnesses.
+
+## References
+
+* Hussam Al Daas, Grey Ballard, Laura Grigori, Mariana Martinez Aguilar, Arvind K. Saibaba, et
+  al., *Adaptive Randomized Tensor Train Rounding Using Khatri–Rao Products*, arXiv:2511.03598
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +244,7 @@ private lemma memLp_multilinear_gaussian {d : ℕ} {α : Fin d → Type*} [∀ k
     Finset.measurable_prod Finset.univ fun k _ ↦
       (measurable_pi_apply (idx k)).comp (measurable_pi_apply k)
   rcases eq_or_ne q 0 with rfl | hq0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr hmeas.aestronglyMeasurable
+  · exact memLp_zero_iff.mpr ⟨hmeas.aestronglyMeasurable, measure_lt_top _ _⟩
   · rw [← integrable_norm_rpow_iff hmeas.aestronglyMeasurable
       (ENNReal.coe_ne_zero.mpr hq0) ENNReal.coe_ne_top]
     refine ⟨(hmeas.norm.pow_const _).aestronglyMeasurable,

@@ -44,6 +44,12 @@ continuity on `[0, l]`, and entire complex differentiability in the spectral par
 * `SingularSturmLiouville.transmutedCos`, `SingularSturmLiouville.transmutedSinc`,
   `SingularSturmLiouville.transmutedMonomial`: transmuted cosine, entire sinc, and monomial
   functions, with continuity, reality, conjugation, and entire analyticity in `ρ`.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Set Topology

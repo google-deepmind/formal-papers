@@ -61,6 +61,12 @@ and `HasDerivAt`) and measurable `IntervalIntegrable` Carathéodory integral-equ
 * `ODE.forwardIntegratingFactor_const_witness`, `ODE.backwardIntegratingFactor_const_witness`,
   `ODE.not_unique_scalarLinearODE_without_init`:
   explicit constant-coefficient witnesses and initial-condition sharpness counterexample.
+
+## References
+
+* Jiguang Yu, Louis Shuo Wang, Ye Liang, *Age-Structured Harvesting Models: A Structural
+  Comparison of Rate-Control and Effort-Control Optimality Systems*, arXiv:2603.09767 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,9 +243,9 @@ theorem hasDerivWithinAt_forwardIntegratingFactor {J : Set ℝ} (hJc : J.OrdConn
   let g' : ℝ → ℝ := fun t ↦ g (projIcc m M hmM t)
   let h' : ℝ → ℝ := fun t ↦ h (projIcc m M hmM t)
   have hg' : Continuous g' := (hg.mono hsub).comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun t ↦ Subtype.mem _
+    (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ Subtype.mem _
   have hh' : Continuous h' := (hh.mono hsub).comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun t ↦ Subtype.mem _
+    (continuous_subtypeVal.comp continuous_projIcc) fun t ↦ Subtype.mem _
   have hcongr_Icc : ∀ t ∈ Icc m M,
       forwardIntegratingFactor a g h y₀ t = forwardIntegratingFactor a g' h' y₀ t := fun t ht ↦
     forwardIntegratingFactor_congr_uIcc y₀

@@ -35,6 +35,8 @@ arithmetic chamber `D'` whose local Cartan integers satisfy one of three tight c
   Algebr. Represent. Theory **11** (2008), 115–132, Section 3.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,9 +250,9 @@ private lemma prodList_contractList_eq_one {n : ℕ} [NeZero n] (f : Fin n → �
   rfl
 
 private lemma prodList_eq_prodPrefix_of_length {L : List ℤ} [NeZero L.length] :
-    prodList L = prodPrefix (fun i : Fin L.length ↦ matS (L[i.1])) L.length := by
+    prodList L = prodPrefix (fun i : Fin L.length ↦ matS (L[i.val])) L.length := by
   have haux : ∀ k : ℕ, k ≤ L.length →
-      prodList (L.take k) = prodPrefix (fun i : Fin L.length ↦ matS (L[i.1])) k := by
+      prodList (L.take k) = prodPrefix (fun i : Fin L.length ↦ matS (L[i.val])) k := by
     intro k
     induction k with
     | zero => intro _; simp [prodList, prodPrefix]
@@ -258,7 +260,7 @@ private lemma prodList_eq_prodPrefix_of_length {L : List ℤ} [NeZero L.length] 
       intro hk
       have hlt : k < L.length := by omega
       rw [List.take_succ_eq_append_getElem hlt, prodList_append, ih (by omega), prodPrefix]
-      have hfin : (Fin.ofNat L.length k).1 = k := Nat.mod_eq_of_lt hlt
+      have hfin : (Fin.ofNat L.length k).val = k := Nat.mod_eq_of_lt hlt
       simp only [prodList, Matrix.one_mul, hfin]
   simpa using haux L.length le_rfl
 
@@ -267,14 +269,14 @@ private lemma finRange_filter_next {n : ℕ} [NeZero n] (hn : 3 ≤ n) (P : Fin 
     (r : Fin ((List.finRange n).filter P).length)
     (hm : 2 ≤ ((List.finRange n).filter P).length) :
     let idx := (List.finRange n).filter P
-    let i : Fin n := idx[r.1]
-    let j : Fin n := idx[(r + 1 : Fin idx.length).1]
+    let i : Fin n := idx[r.val]
+    let j : Fin n := idx[(r + 1 : Fin idx.length).val]
     (P (i + 1) = true → j = i + 1) ∧
     (P (i + 1) = false → P (i + 2) = true → j = i + 2) := by
   intro idx i j
   have hm_idx : 2 ≤ idx.length := hm
-  have hr_lt : r.1 < idx.length := r.2
-  have h1_idx : (1 : Fin idx.length).1 = 1 := by
+  have hr_lt : r.val < idx.length := r.isLt
+  have h1_idx : (1 : Fin idx.length).val = 1 := by
     change 1 % idx.length = 1
     exact Nat.mod_eq_of_lt (by omega)
   have hpw : idx.Pairwise (· < ·) :=
@@ -287,53 +289,54 @@ private lemma finRange_filter_next {n : ℕ} [NeZero n] (hn : 3 ≤ n) (P : Fin 
   have hget_mem : ∀ k : ℕ, (hk : k < idx.length) → P (idx[k]) = true :=
     fun k hk ↦ (hmem _).mp (List.getElem_mem hk)
   have hstep_val : ∀ (a : Fin n), a ≠ i → P a = true →
-      (∀ x : Fin n, (i.1 < a.1 ∧ i.1 < x.1 ∧ x.1 < a.1) ∨
-        (a.1 < i.1 ∧ (i.1 < x.1 ∨ x.1 < a.1)) → P x = false) →
+      (∀ x : Fin n, (i.val < a.val ∧ i.val < x.val ∧ x.val < a.val) ∨
+        (a.val < i.val ∧ (i.val < x.val ∨ x.val < a.val)) → P x = false) →
       j = a := by
     intro a hne ha hbetween
     obtain ⟨k, hk, hka⟩ := List.getElem_of_mem ((hmem a).mpr ha)
-    by_cases hlt : i.1 < a.1
-    · have hrk : r.1 < k := by
+    by_cases hlt : i.val < a.val
+    · have hrk : r.val < k := by
         by_contra hge
         push Not at hge
         rcases eq_or_lt_of_le hge with rfl | hkr
         · exact lt_irrefl _ (hka ▸ hlt)
-        · exact not_lt_of_gt (hsorted k r.1 hk r.2 hkr) (hka ▸ hlt)
-      have hr1 : r.1 + 1 = k := by
+        · exact not_lt_of_gt (hsorted k r.val hk r.isLt hkr) (hka ▸ hlt)
+      have hr1 : r.val + 1 = k := by
         by_contra hne1
-        have hr1_lt : r.1 + 1 < k := by omega
-        have hlt1 : i.1 < (idx[r.1 + 1]'(by omega)).1 :=
-          hsorted r.1 (r.1 + 1) r.2 (by omega) (by omega)
-        have hlt2 : (idx[r.1 + 1]'(by omega)).1 < a.1 := by
-          have := hsorted (r.1 + 1) k (by omega) hk hr1_lt
+        have hr1_lt : r.val + 1 < k := by omega
+        have hlt1 : i.val < (idx[r.val + 1]'(by omega)).val :=
+          hsorted r.val (r.val + 1) r.isLt (by omega) (by omega)
+        have hlt2 : (idx[r.val + 1]'(by omega)).val < a.val := by
+          have := hsorted (r.val + 1) k (by omega) hk hr1_lt
           rwa [hka] at this
-        have hfalse := hbetween (idx[r.1 + 1]'(by omega)) (Or.inl ⟨hlt, hlt1, hlt2⟩)
-        exact Bool.false_ne_true (hfalse.symm.trans (hget_mem (r.1 + 1) (by omega)))
-      have hr1_lt_m : r.1 + 1 < idx.length := by omega
-      have hj_eq : (r + 1 : Fin idx.length).1 = r.1 + 1 := by
+        have hfalse := hbetween (idx[r.val + 1]'(by omega)) (Or.inl ⟨hlt, hlt1, hlt2⟩)
+        exact Bool.false_ne_true (hfalse.symm.trans (hget_mem (r.val + 1) (by omega)))
+      have hr1_lt_m : r.val + 1 < idx.length := by omega
+      have hj_eq : (r + 1 : Fin idx.length).val = r.val + 1 := by
         rw [Fin.val_add, h1_idx, Nat.mod_eq_of_lt hr1_lt_m]
       simp only [j, hj_eq, hr1, hka]
-    · have hgt : a.1 < i.1 := by have := Fin.val_ne_of_ne hne; omega
-      have hrlast : r.1 + 1 = idx.length := by
+    · have hgt : a.val < i.val := by have := Fin.val_ne_of_ne hne; omega
+      have hrlast : r.val + 1 = idx.length := by
         by_contra hne_last
-        have hr1_lt : r.1 + 1 < idx.length := by omega
-        have hgt_i : i.1 < (idx[r.1 + 1]'hr1_lt).1 := hsorted r.1 (r.1 + 1) r.2 hr1_lt (by omega)
-        have hfalse := hbetween (idx[r.1 + 1]'hr1_lt) (Or.inr ⟨hgt, Or.inl hgt_i⟩)
-        exact Bool.false_ne_true (hfalse.symm.trans (hget_mem (r.1 + 1) hr1_lt))
+        have hr1_lt : r.val + 1 < idx.length := by omega
+        have hgt_i : i.val < (idx[r.val + 1]'hr1_lt).val :=
+            hsorted r.val (r.val + 1) r.isLt hr1_lt (by omega)
+        have hfalse := hbetween (idx[r.val + 1]'hr1_lt) (Or.inr ⟨hgt, Or.inl hgt_i⟩)
+        exact Bool.false_ne_true (hfalse.symm.trans (hget_mem (r.val + 1) hr1_lt))
       have hk0 : k = 0 := by
         by_contra hkpos
-        have hlt_a : (idx[0]'(by omega)).1 < a.1 := by
+        have hlt_a : (idx[0]'(by omega)).val < a.val := by
           have := hsorted 0 k (by omega) hk (by omega)
           rwa [hka] at this
         have hfalse := hbetween (idx[0]'(by omega)) (Or.inr ⟨hgt, Or.inr hlt_a⟩)
         exact Bool.false_ne_true (hfalse.symm.trans (hget_mem 0 (by omega)))
-      have hj_eq : (r + 1 : Fin idx.length).1 = 0 := by
+      have hj_eq : (r + 1 : Fin idx.length).val = 0 := by
         rw [Fin.val_add, h1_idx, hrlast, Nat.mod_self]
       simp only [j, hj_eq, ← hk0, hka]
-  have h1val : (i + 1 : Fin n).1 = (i.1 + 1) % n := by
+  have h1val : (i + 1 : Fin n).val = (i.val + 1) % n := by
     rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < n)]
-  have h2val : (i + 2 : Fin n).1 = (i.1 + 2) % n := by
-    have h2 : (2 : Fin n).1 = 2 % n := rfl
+  have h2val : (i + 2 : Fin n).val = (i.val + 2) % n := by
+    have h2 : (2 : Fin n).val = 2 % n := rfl
     rw [Fin.val_add, h2, Nat.add_mod_mod]
   have hne1 : i + 1 ≠ i := by
     intro heq
@@ -349,8 +352,8 @@ private lemma finRange_filter_next {n : ℕ} [NeZero n] (hn : 3 ≤ n) (P : Fin 
   · intro hP1
     refine hstep_val (i + 1) hne1 hP1 fun x hx ↦ ?_
     rw [h1val] at hx
-    have hi2 : i.1 < n := i.2
-    rcases (by omega : i.1 + 1 < n ∨ i.1 + 1 = n) with hlt | heq
+    have hi2 : i.val < n := i.isLt
+    rcases (by omega : i.val + 1 < n ∨ i.val + 1 = n) with hlt | heq
     · rw [Nat.mod_eq_of_lt hlt] at hx
       rcases hx with ⟨_, h1, h2⟩ | ⟨h1, _⟩ <;> omega
     · rw [heq, Nat.mod_self] at hx
@@ -360,20 +363,20 @@ private lemma finRange_filter_next {n : ℕ} [NeZero n] (hn : 3 ≤ n) (P : Fin 
     have hx1 : x = i + 1 := by
       apply Fin.ext
       rw [h1val]; rw [h2val] at hx
-      have hi2 : i.1 < n := i.2
-      have hx2 : x.1 < n := x.2
-      rcases (by omega : i.1 + 2 < n ∨ i.1 + 2 = n ∨ i.1 + 1 = n) with h | h | h
+      have hi2 : i.val < n := i.isLt
+      have hx2 : x.val < n := x.isLt
+      rcases (by omega : i.val + 2 < n ∨ i.val + 2 = n ∨ i.val + 1 = n) with h | h | h
       · rw [Nat.mod_eq_of_lt h] at hx
         rw [Nat.mod_eq_of_lt (by omega)]
         rcases hx with ⟨_, h1, h2⟩ | ⟨h1, _⟩ <;> omega
       · rw [h, Nat.mod_self] at hx
         rw [Nat.mod_eq_of_lt (by omega)]
         rcases hx with ⟨h1, _, _⟩ | ⟨_, h2 | h2⟩ <;> omega
-      · have hmod : (i.1 + 2) % n = 1 := by
-          have : i.1 + 2 = n + 1 := by omega
+      · have hmod : (i.val + 2) % n = 1 := by
+          have : i.val + 2 = n + 1 := by omega
           rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
         rw [hmod] at hx
-        rw [show i.1 + 1 = n by omega, Nat.mod_self]
+        rw [show i.val + 1 = n by omega, Nat.mod_self]
         rcases hx with ⟨h1, _, _⟩ | ⟨_, h2 | h2⟩ <;> omega
     rw [hx1]; exact hP1
 
@@ -417,19 +420,19 @@ private lemma sl2_two_round_contraction {n : ℕ} [NeZero n] (hn : 3 ≤ n) (f :
       have hne1 : i0 + 1 ≠ i0 := by
         intro heq
         have : (1 : Fin n) = 0 := by simpa using congrArg (· - i0) heq
-        have : (1 : Fin n).1 = (0 : Fin n).1 := congrArg Fin.val this
+        have : (1 : Fin n).val = (0 : Fin n).val := congrArg Fin.val this
         simp [Nat.mod_eq_of_lt (by omega : 1 < n)] at this
       have hne2 : i0 + 2 ≠ i0 := by
         intro heq
         have : (2 : Fin n) = 0 := by simpa using congrArg (· - i0) heq
-        have : (2 : Fin n).1 = (0 : Fin n).1 := congrArg Fin.val this
+        have : (2 : Fin n).val = (0 : Fin n).val := congrArg Fin.val this
         simp [Nat.mod_eq_of_lt (by omega : 2 < n)] at this
       have hf1 : f (i0 + 1) = 1 := by_contra fun h ↦ hne1 (hall _ h)
       have hf2 : f (i0 + 2) = 1 := by_contra fun h ↦ hne2 (hall _ h)
       exact h1 (i0 + 1) hf1 (by rwa [fin_add_one_add_one])
   have _ : NeZero m := ⟨by omega⟩
-  let f1 : Fin m → ℤ := fun r ↦ contractVal f (idx[r.1])
-  have hf1_eq : ∀ r : Fin m, (contractList f)[r.1]'(by simp [contractList, idx, m]) = f1 r := by
+  let f1 : Fin m → ℤ := fun r ↦ contractVal f (idx[r.val])
+  have hf1_eq : ∀ r : Fin m, (contractList f)[r.val]'(by simp [contractList, idx, m]) = f1 r := by
     intro r; simp [contractList, f1, idx]
   have hf1_prod : prodPrefix (fun r : Fin m ↦ matS (f1 r)) m = 1 := by
     have hlen : (contractList f).length = m := by simp [contractList, m, idx]
@@ -437,68 +440,68 @@ private lemma sl2_two_round_contraction {n : ℕ} [NeZero n] (hn : 3 ≤ n) (f :
     have h := prodList_eq_prodPrefix_of_length (L := contractList f)
     rw [hprod1] at h
     have heq : prodPrefix (fun r : Fin m ↦ matS (f1 r)) m =
-        prodPrefix (fun i : Fin (contractList f).length ↦ matS ((contractList f)[i.1]))
+        prodPrefix (fun i : Fin (contractList f).length ↦ matS ((contractList f)[i.val]))
           (contractList f).length := by
       have haux : ∀ k : ℕ, k ≤ m →
           prodPrefix (fun r : Fin m ↦ matS (f1 r)) k =
             prodPrefix (fun i : Fin (contractList f).length ↦
-              matS ((contractList f)[i.1])) k := by
+              matS ((contractList f)[i.val])) k := by
         intro k
         induction k with
         | zero => intro _; rfl
         | succ k ih =>
           intro hk
           rw [prodPrefix, prodPrefix, ih (by omega)]
-          have hk1 : (Fin.ofNat m k).1 = k := Nat.mod_eq_of_lt (by omega)
-          have hk2 : (Fin.ofNat (contractList f).length k).1 = k := Nat.mod_eq_of_lt (by omega)
+          have hk1 : (Fin.ofNat m k).val = k := Nat.mod_eq_of_lt (by omega)
+          have hk2 : (Fin.ofNat (contractList f).length k).val = k := Nat.mod_eq_of_lt (by omega)
           congr 2
           have hfin_eq : Fin.ofNat m k = ⟨k, by omega⟩ := Fin.ext hk1
           rw [hfin_eq, ← hf1_eq ⟨k, by omega⟩]
           simp only [hk2]
       exact (haux m le_rfl).trans (congrArg (prodPrefix _) hlen.symm)
     rw [heq, ← h]
-  have hidx_ne1 : ∀ r : Fin m, f (idx[r.1]) ≠ 1 := by
+  have hidx_ne1 : ∀ r : Fin m, f (idx[r.val]) ≠ 1 := by
     intro r
-    have hmem : idx[r.1] ∈ idx := List.getElem_mem r.2
+    have hmem : idx[r.val] ∈ idx := List.getElem_mem r.isLt
     simp only [idx, contractIdx, List.mem_filter, decide_eq_true_eq] at hmem
     exact hmem.2
   have hstep_next : ∀ r : Fin m,
-      idx[(r + 1 : Fin m).1] = idx[r.1] + 1 ∨
-        (idx[(r + 1 : Fin m).1] = idx[r.1] + 2 ∧ f (idx[r.1] + 1) = 1) := by
+      idx[(r + 1 : Fin m).val] = idx[r.val] + 1 ∨
+        (idx[(r + 1 : Fin m).val] = idx[r.val] + 2 ∧ f (idx[r.val] + 1) = 1) := by
     intro r
     have _ : NeZero ((List.finRange n).filter (fun i ↦ decide (f i ≠ 1))).length :=
       ‹NeZero m›
     have hnext := finRange_filter_next hn (fun i ↦ decide (f i ≠ 1)) r hm_ge2
-    by_cases h : f (idx[r.1] + 1) = 1
+    by_cases h : f (idx[r.val] + 1) = 1
     · right
-      have h2 : f (idx[r.1] + 2) ≠ 1 := by
-        have := h1 (idx[r.1] + 1) h
+      have h2 : f (idx[r.val] + 2) ≠ 1 := by
+        have := h1 (idx[r.val] + 1) h
         rwa [fin_add_one_add_one] at this
-      have h1b : decide (f (idx[r.1] + 1) ≠ 1) = false := decide_eq_false (not_not.mpr h)
-      have h2b' : decide (f (idx[r.1] + 2) ≠ 1) = true := decide_eq_true h2
+      have h1b : decide (f (idx[r.val] + 1) ≠ 1) = false := decide_eq_false (not_not.mpr h)
+      have h2b' : decide (f (idx[r.val] + 2) ≠ 1) = true := decide_eq_true h2
       exact ⟨hnext.2 h1b h2b', h⟩
     · left
       exact hnext.1 (decide_eq_true h)
   have hf1_ge1 : ∀ r : Fin m, 1 ≤ f1 r := by
     intro r
     have hne := hidx_ne1 r
-    have hge2 : 2 ≤ f (idx[r.1]) := by have := hge1 (idx[r.1]); omega
+    have hge2 : 2 ≤ f (idx[r.val]) := by have := hge1 (idx[r.val]); omega
     dsimp only [f1, contractVal]
-    by_cases h2 : f (idx[r.1]) = 2
-    · by_cases hp : f (idx[r.1] - 1) = 1
-      · have hnext4 : 4 ≤ f (idx[r.1] + 1) := by
-          have := (h2a (idx[r.1] - 1) hp (by simpa using h2)).2
+    by_cases h2 : f (idx[r.val]) = 2
+    · by_cases hp : f (idx[r.val] - 1) = 1
+      · have hnext4 : 4 ≤ f (idx[r.val] + 1) := by
+          have := (h2a (idx[r.val] - 1) hp (by simpa using h2)).2
           rwa [fin_sub_one_add_two] at this
-        have hne_next : f (idx[r.1] + 1) ≠ 1 := by omega
+        have hne_next : f (idx[r.val] + 1) ≠ 1 := by omega
         simp [h2, hp, hne_next]
       · split_ifs <;> omega
     · split_ifs <;> omega
   have h_one_left : ∀ r : Fin m, f1 r = 1 →
-      let j := idx[(r + 1 : Fin m).1]
+      let j := idx[(r + 1 : Fin m).val]
       (f (j - 1) ≠ 1 ∧ 4 ≤ f j) ∨ (f (j - 1) = 1 ∧ 6 ≤ f j) := by
     intro r hr1
-    set i := idx[r.1]
-    set j := idx[(r + 1 : Fin m).1]
+    set i := idx[r.val]
+    set j := idx[(r + 1 : Fin m).val]
     have hne : f i ≠ 1 := hidx_ne1 r
     have hge2 : 2 ≤ f i := by have := hge1 i; omega
     dsimp only [f1, contractVal] at hr1
@@ -529,11 +532,11 @@ private lemma sl2_two_round_contraction {n : ℕ} [NeZero n] (hn : 3 ≤ n) (f :
         have h6 := (h3 i hfi3.2 hfi3.1 hi1).2
         rwa [← hj] at h6
   have h_one_right : ∀ r : Fin m, f1 (r + 1) = 1 →
-      let i := idx[r.1]
+      let i := idx[r.val]
       (f (i + 1) ≠ 1 ∧ 4 ≤ f i) ∨ (f (i + 1) = 1 ∧ 6 ≤ f i) := by
     intro r hr1
-    set i := idx[r.1]
-    set j := idx[(r + 1 : Fin m).1]
+    set i := idx[r.val]
+    set j := idx[(r + 1 : Fin m).val]
     have hne : f j ≠ 1 := hidx_ne1 (r + 1)
     have hge2 : 2 ≤ f j := by have := hge1 j; omega
     dsimp only [f1, contractVal] at hr1
@@ -565,7 +568,7 @@ private lemma sl2_two_round_contraction {n : ℕ} [NeZero n] (hn : 3 ≤ n) (f :
         rwa [hj, add_sub_cancel_right] at h6
   have hf1_no11 : ∀ r : Fin m, f1 r = 1 → f1 (r + 1) ≠ 1 := by
     intro r hr1 hr2
-    have hge4 : 4 ≤ f (idx[(r + 1 : Fin m).1]) := by
+    have hge4 : 4 ≤ f (idx[(r + 1 : Fin m).val]) := by
       rcases h_one_left r hr1 with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
     dsimp only [f1, contractVal] at hr2
     split_ifs at hr2 <;> omega
@@ -901,7 +904,7 @@ private lemma exists_periodic_alt_cycle {q : Matrix (Fin 2) (Fin 2) Kˣ}
       (∀ t, 1 ≤ altCartan q t) ∧
       (∀ t, mutualBraiding (altMat q t) 0 1 ≠ 1) ∧
       (∀ (_ : NeZero P),
-        prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.1) : ℤ)) P = 1) := by
+        prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.val) : ℤ)) P = 1) := by
   obtain ⟨hq_adm, hq_diag, hq_fin⟩ := isArithmeticBraiding_iff.mp hq
   have hconn : ∀ k, mutualBraiding (altMat q k) 0 1 ≠ 1 := by
     intro k
@@ -991,11 +994,11 @@ private lemma exists_periodic_alt_cycle {q : Matrix (Fin 2) (Fin 2) Kˣ}
     · simpa [altRowMat] using congrFun hvec_eq.2 c
     · simpa [altRowMat] using congrFun hvec_eq.1 c
   have hprod_eq : ∀ (_ : NeZero P),
-      prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.1) : ℤ)) P = 1 := by
+      prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.val) : ℤ)) P = 1 := by
     intro _
     have hrec : ∀ t : ℕ, t ≤ P →
         altRowMat q (j + t) =
-          prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.1) : ℤ)) t * altRowMat q j := by
+          prodPrefix (fun r : Fin P ↦ matS (altCartan q (j + r.val) : ℤ)) t * altRowMat q j := by
       intro t
       induction t with
       | zero => intro _; simp [prodPrefix]
@@ -1003,7 +1006,7 @@ private lemma exists_periodic_alt_cycle {q : Matrix (Fin 2) (Fin 2) Kˣ}
         intro ht
         rw [show j + (t + 1) = (j + t) + 1 by omega, altRowMat_succ, ih (by omega),
           ← Matrix.mul_assoc, prodPrefix]
-        have hfin : (Fin.ofNat P t).1 = t := Nat.mod_eq_of_lt (by omega)
+        have hfin : (Fin.ofNat P t).val = t := Nat.mod_eq_of_lt (by omega)
         rw [hfin]
     have hP := hrec P le_rfl
     rw [hmat_eq] at hP
@@ -1126,12 +1129,12 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
     have hoth : altOther (j + t % P) = altOther (j + t) := by
       dsimp only [altOther]; simp [hpar]
     simp only [altCartan, altMat, hdiv, hidx, hoth]
-  let f : Fin P → ℤ := fun r ↦ (altCartan q₀ (j + r.1) : ℤ)
-  have hf_val : ∀ r : Fin P, f r = (altCartan q₀ (j + P + r.1) : ℤ) := fun r ↦ by
+  let f : Fin P → ℤ := fun r ↦ (altCartan q₀ (j + r.val) : ℤ)
+  have hf_val : ∀ r : Fin P, f r = (altCartan q₀ (j + P + r.val) : ℤ) := fun r ↦ by
     dsimp only [f]
-    have h1 := hper_cartan (P + r.1)
-    have h2 := hper_cartan r.1
-    have hm : (P + r.1) % P = r.1 % P := Nat.add_mod_left P r.1
+    have h1 := hper_cartan (P + r.val)
+    have h2 := hper_cartan r.val
+    have hm : (P + r.val) % P = r.val % P := Nat.add_mod_left P r.val
     rw [hm, h2] at h1
     rw [add_assoc, ← h1]
   have h_extract : ∀ (k : ℕ) (hk : 1 ≤ k) (swap : Bool),
@@ -1245,61 +1248,61 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
   by_contra hno
   have h1 : ∀ r : Fin P, f r = 1 → f (r + 1) ≠ 1 := by
     intro r hr0 hr1
-    have hfin1 : (r + 1 : Fin P).1 = (r.1 + 1) % P := by
+    have hfin1 : (r + 1 : Fin P).val = (r.val + 1) % P := by
       rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
-    have hk : 1 ≤ j + P + r.1 := by omega
-    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, _, _⟩ := h_extract (j + P + r.1) hk false
+    have hk : 1 ≤ j + P + r.val := by omega
+    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, _, _⟩ := h_extract (j + P + r.val) hk false
     simp only [Bool.false_eq_true, ↓reduceIte] at hm0 hm1
     apply hno
     refine ⟨w, D', hiso, hconn', harith', Or.inl ⟨?_, ?_⟩⟩
     · have := hf_val r; omega
-    · have hnext : altCartan q₀ (j + P + r.1 + 1) = altCartan q₀ (j + (r + 1 : Fin P).1) := by
-        rw [hfin1, hper_cartan, show j + P + r.1 + 1 = j + (P + (r.1 + 1)) by omega,
+    · have hnext : altCartan q₀ (j + P + r.val + 1) = altCartan q₀ (j + (r + 1 : Fin P).val) := by
+        rw [hfin1, hper_cartan, show j + P + r.val + 1 = j + (P + (r.val + 1)) by omega,
           ← hper_cartan, Nat.add_mod_left, hper_cartan]
       dsimp only [f] at hr1
       omega
   have h2a : ∀ r : Fin P, f r = 1 → f (r + 1) = 2 → 6 ≤ f (r - 1) ∧ 4 ≤ f (r + 2) := by
     intro r hr0 hr1
-    have hfin1 : (r + 1 : Fin P).1 = (r.1 + 1) % P := by
+    have hfin1 : (r + 1 : Fin P).val = (r.val + 1) % P := by
       rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
-    have hfin2 : (r + 2 : Fin P).1 = (r.1 + 2) % P := by
-      have h2 : (2 : Fin P).1 = 2 % P := rfl
+    have hfin2 : (r + 2 : Fin P).val = (r.val + 2) % P := by
+      have h2 : (2 : Fin P).val = 2 % P := rfl
       rw [Fin.val_add, h2, Nat.add_mod_mod]
-    have hfinm1 : (r - 1 : Fin P).1 = (P + r.1 - 1) % P := by
+    have hfinm1 : (r - 1 : Fin P).val = (P + r.val - 1) % P := by
       have hsub : (r - 1 : Fin P) + 1 = r := sub_add_cancel r 1
-      have hlt : (r - 1 : Fin P).1 < P := (r - 1 : Fin P).2
-      have h1 : ((r - 1 : Fin P) + 1 : Fin P).1 = ((r - 1 : Fin P).1 + 1) % P := by
+      have hlt : (r - 1 : Fin P).val < P := (r - 1 : Fin P).isLt
+      have h1 : ((r - 1 : Fin P) + 1 : Fin P).val = ((r - 1 : Fin P).val + 1) % P := by
         rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
       rw [hsub] at h1
-      by_cases hr_zero : r.1 = 0
+      by_cases hr_zero : r.val = 0
       · rw [hr_zero] at h1 ⊢
-        have : (r - 1 : Fin P).1 = P - 1 := by
+        have : (r - 1 : Fin P).val = P - 1 := by
           by_contra hne
-          have hlt' : (r - 1 : Fin P).1 + 1 < P := by omega
+          have hlt' : (r - 1 : Fin P).val + 1 < P := by omega
           rw [Nat.mod_eq_of_lt hlt'] at h1; omega
         rw [this, show P + 0 - 1 = P - 1 by omega, Nat.mod_eq_of_lt (by omega)]
-      · have : (r - 1 : Fin P).1 = r.1 - 1 := by
-          by_cases hlast : (r - 1 : Fin P).1 + 1 = P
+      · have : (r - 1 : Fin P).val = r.val - 1 := by
+          by_cases hlast : (r - 1 : Fin P).val + 1 = P
           · rw [hlast, Nat.mod_self] at h1; omega
           · rw [Nat.mod_eq_of_lt (by omega)] at h1; omega
-        rw [this, show P + r.1 - 1 = P + (r.1 - 1) by omega, Nat.add_mod_left,
+        rw [this, show P + r.val - 1 = P + (r.val - 1) by omega, Nat.add_mod_left,
           Nat.mod_eq_of_lt (by omega)]
-    have hk : 1 ≤ j + P + r.1 := by omega
-    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ := h_extract (j + P + r.1) hk false
+    have hk : 1 ≤ j + P + r.val := by omega
+    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ := h_extract (j + P + r.val) hk false
     simp only [Bool.false_eq_true, ↓reduceIte] at hm0 hm1 hb hf
-    have hc_0 : altCartan q₀ (j + P + r.1) = 1 := by have := hf_val r; omega
-    have hc_1 : altCartan q₀ (j + P + r.1 + 1) = 2 := by
-      have hnext : altCartan q₀ (j + P + r.1 + 1) = altCartan q₀ (j + (r + 1 : Fin P).1) := by
-        rw [hfin1, hper_cartan, show j + P + r.1 + 1 = j + (P + (r.1 + 1)) by omega,
+    have hc_0 : altCartan q₀ (j + P + r.val) = 1 := by have := hf_val r; omega
+    have hc_1 : altCartan q₀ (j + P + r.val + 1) = 2 := by
+      have hnext : altCartan q₀ (j + P + r.val + 1) = altCartan q₀ (j + (r + 1 : Fin P).val) := by
+        rw [hfin1, hper_cartan, show j + P + r.val + 1 = j + (P + (r.val + 1)) by omega,
           ← hper_cartan, Nat.add_mod_left, hper_cartan]
       dsimp only [f] at hr1; omega
-    have hc_m1 : (altCartan q₀ (j + P + r.1 - 1) : ℤ) = f (r - 1) := by
+    have hc_m1 : (altCartan q₀ (j + P + r.val - 1) : ℤ) = f (r - 1) := by
       dsimp only [f]; rw [hfinm1, hper_cartan]
-      have : j + P + r.1 - 1 = j + (P + r.1 - 1) := by omega
+      have : j + P + r.val - 1 = j + (P + r.val - 1) := by omega
       rw [this]
-    have hc_2 : (altCartan q₀ (j + P + r.1 + 2) : ℤ) = f (r + 2) := by
+    have hc_2 : (altCartan q₀ (j + P + r.val + 2) : ℤ) = f (r + 2) := by
       dsimp only [f]; rw [hfin2, hper_cartan]
-      have : j + P + r.1 + 2 = j + (P + (r.1 + 2)) := by omega
+      have : j + P + r.val + 2 = j + (P + (r.val + 2)) := by omega
       rw [this, ← hper_cartan, Nat.add_mod_left, hper_cartan]
     by_contra hbad
     apply hno
@@ -1309,46 +1312,46 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
     · right; omega
   have h2b : ∀ r : Fin P, f r = 2 → f (r + 1) = 1 → 4 ≤ f (r - 1) ∧ 6 ≤ f (r + 2) := by
     intro r hr0 hr1
-    have hfin1 : (r + 1 : Fin P).1 = (r.1 + 1) % P := by
+    have hfin1 : (r + 1 : Fin P).val = (r.val + 1) % P := by
       rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
-    have hfin2 : (r + 2 : Fin P).1 = (r.1 + 2) % P := by
-      have h2 : (2 : Fin P).1 = 2 % P := rfl
+    have hfin2 : (r + 2 : Fin P).val = (r.val + 2) % P := by
+      have h2 : (2 : Fin P).val = 2 % P := rfl
       rw [Fin.val_add, h2, Nat.add_mod_mod]
-    have hfinm1 : (r - 1 : Fin P).1 = (P + r.1 - 1) % P := by
+    have hfinm1 : (r - 1 : Fin P).val = (P + r.val - 1) % P := by
       have hsub : (r - 1 : Fin P) + 1 = r := sub_add_cancel r 1
-      have hlt : (r - 1 : Fin P).1 < P := (r - 1 : Fin P).2
-      have h1 : ((r - 1 : Fin P) + 1 : Fin P).1 = ((r - 1 : Fin P).1 + 1) % P := by
+      have hlt : (r - 1 : Fin P).val < P := (r - 1 : Fin P).isLt
+      have h1 : ((r - 1 : Fin P) + 1 : Fin P).val = ((r - 1 : Fin P).val + 1) % P := by
         rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
       rw [hsub] at h1
-      by_cases hr_zero : r.1 = 0
+      by_cases hr_zero : r.val = 0
       · rw [hr_zero] at h1 ⊢
-        have : (r - 1 : Fin P).1 = P - 1 := by
+        have : (r - 1 : Fin P).val = P - 1 := by
           by_contra hne
-          have hlt' : (r - 1 : Fin P).1 + 1 < P := by omega
+          have hlt' : (r - 1 : Fin P).val + 1 < P := by omega
           rw [Nat.mod_eq_of_lt hlt'] at h1; omega
         rw [this, show P + 0 - 1 = P - 1 by omega, Nat.mod_eq_of_lt (by omega)]
-      · have : (r - 1 : Fin P).1 = r.1 - 1 := by
-          by_cases hlast : (r - 1 : Fin P).1 + 1 = P
+      · have : (r - 1 : Fin P).val = r.val - 1 := by
+          by_cases hlast : (r - 1 : Fin P).val + 1 = P
           · rw [hlast, Nat.mod_self] at h1; omega
           · rw [Nat.mod_eq_of_lt (by omega)] at h1; omega
-        rw [this, show P + r.1 - 1 = P + (r.1 - 1) by omega, Nat.add_mod_left,
+        rw [this, show P + r.val - 1 = P + (r.val - 1) by omega, Nat.add_mod_left,
           Nat.mod_eq_of_lt (by omega)]
-    have hk : 1 ≤ j + P + r.1 := by omega
-    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ := h_extract (j + P + r.1) hk true
+    have hk : 1 ≤ j + P + r.val := by omega
+    obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ := h_extract (j + P + r.val) hk true
     simp only [↓reduceIte] at hm0 hm1 hb hf
-    have hc_0 : altCartan q₀ (j + P + r.1) = 2 := by have := hf_val r; omega
-    have hc_1 : altCartan q₀ (j + P + r.1 + 1) = 1 := by
-      have hnext : altCartan q₀ (j + P + r.1 + 1) = altCartan q₀ (j + (r + 1 : Fin P).1) := by
-        rw [hfin1, hper_cartan, show j + P + r.1 + 1 = j + (P + (r.1 + 1)) by omega,
+    have hc_0 : altCartan q₀ (j + P + r.val) = 2 := by have := hf_val r; omega
+    have hc_1 : altCartan q₀ (j + P + r.val + 1) = 1 := by
+      have hnext : altCartan q₀ (j + P + r.val + 1) = altCartan q₀ (j + (r + 1 : Fin P).val) := by
+        rw [hfin1, hper_cartan, show j + P + r.val + 1 = j + (P + (r.val + 1)) by omega,
           ← hper_cartan, Nat.add_mod_left, hper_cartan]
       dsimp only [f] at hr1; omega
-    have hc_m1 : (altCartan q₀ (j + P + r.1 - 1) : ℤ) = f (r - 1) := by
+    have hc_m1 : (altCartan q₀ (j + P + r.val - 1) : ℤ) = f (r - 1) := by
       dsimp only [f]; rw [hfinm1, hper_cartan]
-      have : j + P + r.1 - 1 = j + (P + r.1 - 1) := by omega
+      have : j + P + r.val - 1 = j + (P + r.val - 1) := by omega
       rw [this]
-    have hc_2 : (altCartan q₀ (j + P + r.1 + 2) : ℤ) = f (r + 2) := by
+    have hc_2 : (altCartan q₀ (j + P + r.val + 2) : ℤ) = f (r + 2) := by
       dsimp only [f]; rw [hfin2, hper_cartan]
-      have : j + P + r.1 + 2 = j + (P + (r.1 + 2)) := by omega
+      have : j + P + r.val + 2 = j + (P + (r.val + 2)) := by omega
       rw [this, ← hper_cartan, Nat.add_mod_left, hper_cartan]
     by_contra hbad
     apply hno
@@ -1360,52 +1363,52 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
       6 ≤ f (r - 2) ∧ 6 ≤ f (r + 2) := by
     intro r hrm1 hr0 hrp1
     have hfin_add : ∀ (x : Fin P) (d : ℕ),
-        altCartan q₀ (j + P + x.1 + d) = altCartan q₀ (j + (x + Fin.ofNat P d).1) := by
+        altCartan q₀ (j + P + x.val + d) = altCartan q₀ (j + (x + Fin.ofNat P d).val) := by
       intro x d
-      have hval : (x + Fin.ofNat P d).1 = (x.1 + d) % P := by
-        rw [Fin.val_add]; change (x.1 + d % P) % P = (x.1 + d) % P; rw [Nat.add_mod_mod]
-      rw [hval, hper_cartan, show j + P + x.1 + d = j + (P + (x.1 + d)) by omega,
+      have hval : (x + Fin.ofNat P d).val = (x.val + d) % P := by
+        rw [Fin.val_add]; change (x.val + d % P) % P = (x.val + d) % P; rw [Nat.add_mod_mod]
+      rw [hval, hper_cartan, show j + P + x.val + d = j + (P + (x.val + d)) by omega,
         ← hper_cartan, Nat.add_mod_left, hper_cartan]
     have hfin_sub1 : ∀ x : Fin P,
-        altCartan q₀ (j + P + x.1 - 1) = altCartan q₀ (j + (x - 1 : Fin P).1) := by
+        altCartan q₀ (j + P + x.val - 1) = altCartan q₀ (j + (x - 1 : Fin P).val) := by
       intro x
-      have hlt : (x - 1 : Fin P).1 < P := (x - 1 : Fin P).2
+      have hlt : (x - 1 : Fin P).val < P := (x - 1 : Fin P).isLt
       have hsub : (x - 1 : Fin P) + 1 = x := sub_add_cancel x 1
-      have h1 : ((x - 1 : Fin P) + 1 : Fin P).1 = ((x - 1 : Fin P).1 + 1) % P := by
+      have h1 : ((x - 1 : Fin P) + 1 : Fin P).val = ((x - 1 : Fin P).val + 1) % P := by
         rw [Fin.val_add]; simp [Nat.mod_eq_of_lt (by omega : 1 < P)]
       rw [hsub] at h1
-      have hm1 : (x - 1 : Fin P).1 = (P + x.1 - 1) % P := by
-        by_cases hx0 : x.1 = 0
+      have hm1 : (x - 1 : Fin P).val = (P + x.val - 1) % P := by
+        by_cases hx0 : x.val = 0
         · rw [hx0] at h1 ⊢
-          have : (x - 1 : Fin P).1 = P - 1 := by
+          have : (x - 1 : Fin P).val = P - 1 := by
             by_contra hne
             rw [Nat.mod_eq_of_lt (by omega)] at h1; omega
           rw [this, show P + 0 - 1 = P - 1 by omega, Nat.mod_eq_of_lt (by omega)]
-        · have : (x - 1 : Fin P).1 = x.1 - 1 := by
-            by_cases hlast : (x - 1 : Fin P).1 + 1 = P
+        · have : (x - 1 : Fin P).val = x.val - 1 := by
+            by_cases hlast : (x - 1 : Fin P).val + 1 = P
             · rw [hlast, Nat.mod_self] at h1; omega
             · rw [Nat.mod_eq_of_lt (by omega)] at h1; omega
-          rw [this, show P + x.1 - 1 = P + (x.1 - 1) by omega, Nat.add_mod_left,
+          rw [this, show P + x.val - 1 = P + (x.val - 1) by omega, Nat.add_mod_left,
             Nat.mod_eq_of_lt (by omega)]
-      rw [hm1, hper_cartan, show j + P + x.1 - 1 = j + (P + x.1 - 1) by omega]
+      rw [hm1, hper_cartan, show j + P + x.val - 1 = j + (P + x.val - 1) by omega]
     constructor
     · by_contra hle5
-      have hk : 1 ≤ j + P + (r - 1 : Fin P).1 := by omega
+      have hk : 1 ≤ j + P + (r - 1 : Fin P).val := by omega
       obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ :=
-        h_extract (j + P + (r - 1 : Fin P).1) hk false
+        h_extract (j + P + (r - 1 : Fin P).val) hk false
       simp only [Bool.false_eq_true, ↓reduceIte] at hm0 hm1 hb hf
-      have hc0 : (altCartan q₀ (j + P + (r - 1 : Fin P).1) : ℤ) = f (r - 1) :=
+      have hc0 : (altCartan q₀ (j + P + (r - 1 : Fin P).val) : ℤ) = f (r - 1) :=
         (hf_val (r - 1)).symm
-      have hc1 : (altCartan q₀ (j + P + (r - 1 : Fin P).1 + 1) : ℤ) = f r := by
+      have hc1 : (altCartan q₀ (j + P + (r - 1 : Fin P).val + 1) : ℤ) = f r := by
         have h := hfin_add (r - 1) 1
         have hof1 : Fin.ofNat P 1 = 1 := rfl
         rw [hof1, sub_add_cancel] at h
         dsimp only [f]; omega
-      have hcb : (altCartan q₀ (j + P + (r - 1 : Fin P).1 - 1) : ℤ) = f (r - 2) := by
+      have hcb : (altCartan q₀ (j + P + (r - 1 : Fin P).val - 1) : ℤ) = f (r - 2) := by
         have h := hfin_sub1 (r - 1)
         rw [fin_sub_one_sub_one] at h
         dsimp only [f]; omega
-      have hcf : (altCartan q₀ (j + P + (r - 1 : Fin P).1 + 2) : ℤ) = f (r + 1) := by
+      have hcf : (altCartan q₀ (j + P + (r - 1 : Fin P).val + 2) : ℤ) = f (r + 1) := by
         have h := hfin_add (r - 1) 2
         have hof2 : Fin.ofNat P 2 = 2 := rfl
         rw [hof2, fin_sub_one_add_two] at h
@@ -1413,20 +1416,20 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
       exact hno ⟨w, D', hiso, hconn', harith',
         Or.inr (Or.inr ⟨by omega, by omega, by omega, by omega⟩)⟩
     · by_contra hle5
-      have hk : 1 ≤ j + P + r.1 := by omega
+      have hk : 1 ≤ j + P + r.val := by omega
       obtain ⟨w, D', hiso, hconn', harith', hm0, hm1, hb, hf⟩ :=
-        h_extract (j + P + r.1) hk true
+        h_extract (j + P + r.val) hk true
       simp only [↓reduceIte] at hm0 hm1 hb hf
-      have hc0 : (altCartan q₀ (j + P + r.1) : ℤ) = f r := (hf_val r).symm
-      have hc1 : (altCartan q₀ (j + P + r.1 + 1) : ℤ) = f (r + 1) := by
+      have hc0 : (altCartan q₀ (j + P + r.val) : ℤ) = f r := (hf_val r).symm
+      have hc1 : (altCartan q₀ (j + P + r.val + 1) : ℤ) = f (r + 1) := by
         have h := hfin_add r 1
         have hof1 : Fin.ofNat P 1 = 1 := rfl
         rw [hof1] at h
         dsimp only [f]; omega
-      have hcb : (altCartan q₀ (j + P + r.1 - 1) : ℤ) = f (r - 1) := by
+      have hcb : (altCartan q₀ (j + P + r.val - 1) : ℤ) = f (r - 1) := by
         have h := hfin_sub1 r
         dsimp only [f]; omega
-      have hcf : (altCartan q₀ (j + P + r.1 + 2) : ℤ) = f (r + 2) := by
+      have hcf : (altCartan q₀ (j + P + r.val + 2) : ℤ) = f (r + 2) := by
         have h := hfin_add r 2
         have hof2 : Fin.ofNat P 2 = 2 := rfl
         rw [hof2] at h
@@ -1434,7 +1437,7 @@ theorem exists_local_chamber_violation (D : GeneralizedDynkinDiagram (Fin 2) Kˣ
       exact hno ⟨w, D', hiso, hconn', harith',
         Or.inr (Or.inr ⟨by omega, by omega, by omega, by omega⟩)⟩
   exact sl2_two_round_contraction hPge3 f (hprod_eq inferInstance)
-    (fun r ↦ Nat.cast_le.mpr (hge1 (j + r.1))) h1 h2a h2b h3
+    (fun r ↦ Nat.cast_le.mpr (hge1 (j + r.val))) h1 h2a h2b h3
 
 end AlternatingPeriodicity
 

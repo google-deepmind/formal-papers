@@ -45,13 +45,13 @@ private theorem coeff_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Diviso
 omit [Field k] [Finite k] [Field F] [Algebra k F] in
 private theorem prod_tsum_eq_tsum_prod {ι : Type*} (s : Finset ι)
     (f : ι → ℕ → ℂ) (hf : ∀ i ∈ s, Summable fun e ↦ ‖f i e‖) :
-    (∏ i ∈ s.attach, ∑' e : ℕ, f i.1 e) = ∑' g : s → ℕ, ∏ i : s, f i.1 (g i) := by
+    (∏ i ∈ s.attach, ∑' e : ℕ, f i.val e) = ∑' g : s → ℕ, ∏ i : s, f i.val (g i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     have _ : Unique (↥(∅ : Finset ι) → ℕ) :=
-      ⟨⟨fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)⟩,
-        fun g ↦ funext fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)⟩
+      ⟨⟨fun i ↦ False.elim (Finset.notMem_empty i.val i.property)⟩,
+        fun g ↦ funext fun i ↦ False.elim (Finset.notMem_empty i.val i.property)⟩
     rw [tsum_fintype, Fintype.sum_unique]
     simp
   | insert a s has ih =>
@@ -59,72 +59,72 @@ private theorem prod_tsum_eq_tsum_prod {ι : Type*} (s : Finset ι)
     have hfs : ∀ i ∈ s, Summable fun e ↦ ‖f i e‖ :=
       fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
     have hih := ih hfs
-    have hnorm_prod : Summable fun g : s → ℕ ↦ ‖∏ i : s, f i.1 (g i)‖ := by
+    have hnorm_prod : Summable fun g : s → ℕ ↦ ‖∏ i : s, f i.val (g i)‖ := by
       have hreal : ∀ (t : Finset ι), (∀ i ∈ t, Summable fun e ↦ ‖f i e‖) →
-          Summable fun g : t → ℕ ↦ ∏ i : t, ‖f i.1 (g i)‖ := by
+          Summable fun g : t → ℕ ↦ ∏ i : t, ‖f i.val (g i)‖ := by
         intro t
         induction t using Finset.induction_on with
         | empty =>
           intro _
           have _ : Unique (↥(∅ : Finset ι) → ℕ) :=
-            ⟨⟨fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)⟩,
-              fun g ↦ funext fun i ↦ False.elim (Finset.notMem_empty i.1 i.2)⟩
+            ⟨⟨fun i ↦ False.elim (Finset.notMem_empty i.val i.property)⟩,
+              fun g ↦ funext fun i ↦ False.elim (Finset.notMem_empty i.val i.property)⟩
           exact (hasSum_fintype _).summable
         | insert b t hbt iht =>
           intro hft
           have h1 := hft b (Finset.mem_insert_self b t)
           have h2 := iht fun i hi ↦ hft i (Finset.mem_insert_of_mem hi)
-          have hmul : Summable fun p : ℕ × (t → ℕ) ↦ ‖f b p.1‖ * ∏ i : t, ‖f i.1 (p.2 i)‖ :=
+          have hmul : Summable fun p : ℕ × (t → ℕ) ↦ ‖f b p.1‖ * ∏ i : t, ‖f i.val (p.2 i)‖ :=
             Summable.mul_of_nonneg h1 h2 (fun _ ↦ norm_nonneg _)
               (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
           let ebt : (ℕ × (↥t → ℕ)) ≃ (↥(insert b t) → ℕ) :=
-            { toFun := fun p i ↦ if h : i.1 = b then p.1
-                else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+            { toFun := fun p i ↦ if h : i.val = b then p.1
+                else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
               invFun := fun g ↦ (g ⟨b, Finset.mem_insert_self b t⟩,
-                fun i ↦ g ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+                fun i ↦ g ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
               left_inv := fun ⟨n, g⟩ ↦ Prod.ext (by simp) (funext fun i ↦ by
-                have hne : i.1 ≠ b := fun h ↦ hbt (h ▸ i.2)
+                have hne : i.val ≠ b := fun h ↦ hbt (h ▸ i.property)
                 simp [hne])
               right_inv := fun g ↦ funext fun i ↦ by
-                by_cases h : i.1 = b
+                by_cases h : i.val = b
                 · simp only [h, ↓reduceDIte]
                   congr 1; exact Subtype.ext h.symm
                 · simp only [h, ↓reduceDIte] }
           refine (ebt.summable_iff).mp (hmul.congr fun p ↦ ?_)
           let Fp : ι → ℝ := fun x ↦ ‖f x (if h : x = b then p.1
             else if hx : x ∈ t then p.2 ⟨x, hx⟩ else 0)‖
-          have hmatch : (∏ i : ↥(insert b t), ‖f i.1 (ebt p i)‖) =
+          have hmatch : (∏ i : ↥(insert b t), ‖f i.val (ebt p i)‖) =
               ∏ x ∈ insert b t, Fp x := by
             rw [← (insert b t).prod_attach Fp]
             refine Finset.prod_congr rfl fun i _ ↦ ?_
-            by_cases h : i.1 = b
+            by_cases h : i.val = b
             · simp only [ebt, Equiv.coe_fn_mk, Fp, h, ↓reduceDIte]
-            · have hi : i.1 ∈ t := (Finset.mem_insert.mp i.2).resolve_left h
+            · have hi : i.val ∈ t := (Finset.mem_insert.mp i.property).resolve_left h
               simp only [ebt, Equiv.coe_fn_mk, Fp, h, hi, ↓reduceDIte]
-          have hsub : (∏ x ∈ t, Fp x) = ∏ i : t, ‖f i.1 (p.2 i)‖ := by
+          have hsub : (∏ x ∈ t, Fp x) = ∏ i : t, ‖f i.val (p.2 i)‖ := by
             rw [← t.prod_attach Fp]
             refine Finset.prod_congr rfl fun i _ ↦ ?_
-            have hne : i.1 ≠ b := fun h ↦ hbt (h ▸ i.2)
-            simp only [Fp, hne, i.2, ↓reduceDIte]
-          change _ = ∏ i : ↥(insert b t), ‖f i.1 (ebt p i)‖
+            have hne : i.val ≠ b := fun h ↦ hbt (h ▸ i.property)
+            simp only [Fp, hne, i.property, ↓reduceDIte]
+          change _ = ∏ i : ↥(insert b t), ‖f i.val (ebt p i)‖
           rw [hmatch, Finset.prod_insert hbt, hsub]
           simp only [Fp, ↓reduceDIte]
       exact (hreal s hfs).congr fun g ↦ (norm_prod Finset.univ _).symm
-    have hlhs : (∏ i ∈ (insert a s).attach, ∑' e : ℕ, f i.1 e) =
-        (∑' e : ℕ, f a e) * ∏ i ∈ s.attach, ∑' e : ℕ, f i.1 e := by
+    have hlhs : (∏ i ∈ (insert a s).attach, ∑' e : ℕ, f i.val e) =
+        (∑' e : ℕ, f a e) * ∏ i ∈ s.attach, ∑' e : ℕ, f i.val e := by
       rw [Finset.prod_attach (insert a s) (fun x ↦ ∑' e : ℕ, f x e),
         Finset.prod_insert has, Finset.prod_attach s (fun x ↦ ∑' e : ℕ, f x e)]
     rw [hlhs, hih, tsum_mul_tsum_of_summable_norm hfa hnorm_prod]
     let e : (ℕ × (↥s → ℕ)) ≃ (↥(insert a s) → ℕ) :=
-      { toFun := fun p i ↦ if h : i.1 = a then p.1
-          else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+      { toFun := fun p i ↦ if h : i.val = a then p.1
+          else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
         invFun := fun g ↦ (g ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ g ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+          fun i ↦ g ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
         left_inv := fun ⟨n, g⟩ ↦ Prod.ext (by simp) (funext fun i ↦ by
-          have hne : i.1 ≠ a := fun h ↦ has (h ▸ i.2)
+          have hne : i.val ≠ a := fun h ↦ has (h ▸ i.property)
           simp [hne])
         right_inv := fun g ↦ funext fun i ↦ by
-          by_cases h : i.1 = a
+          by_cases h : i.val = a
           · simp only [h, ↓reduceDIte]
             congr 1; exact Subtype.ext h.symm
           · simp only [h, ↓reduceDIte] }
@@ -132,18 +132,18 @@ private theorem prod_tsum_eq_tsum_prod {ι : Type*} (s : Finset ι)
     refine tsum_congr fun p ↦ ?_
     let Fp : ι → ℂ := fun x ↦ f x (if h : x = a then p.1
       else if hx : x ∈ s then p.2 ⟨x, hx⟩ else 0)
-    have hmatch : (∏ i : ↥(insert a s), f i.1 (e p i)) = ∏ x ∈ insert a s, Fp x := by
+    have hmatch : (∏ i : ↥(insert a s), f i.val (e p i)) = ∏ x ∈ insert a s, Fp x := by
       rw [← (insert a s).prod_attach Fp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      by_cases h : i.1 = a
+      by_cases h : i.val = a
       · simp only [e, Equiv.coe_fn_mk, Fp, h, ↓reduceDIte]
-      · have hi : i.1 ∈ s := (Finset.mem_insert.mp i.2).resolve_left h
+      · have hi : i.val ∈ s := (Finset.mem_insert.mp i.property).resolve_left h
         simp only [e, Equiv.coe_fn_mk, Fp, h, hi, ↓reduceDIte]
-    have hsub : (∏ x ∈ s, Fp x) = ∏ i : s, f i.1 (p.2 i) := by
+    have hsub : (∏ x ∈ s, Fp x) = ∏ i : s, f i.val (p.2 i) := by
       rw [← s.prod_attach Fp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hne : i.1 ≠ a := fun h ↦ has (h ▸ i.2)
-      simp only [Fp, hne, i.2, ↓reduceDIte]
+      have hne : i.val ≠ a := fun h ↦ has (h ▸ i.property)
+      simp only [Fp, hne, i.property, ↓reduceDIte]
     rw [hmatch, Finset.prod_insert has, hsub]
     simp only [Fp, ↓reduceDIte]
 
@@ -165,43 +165,43 @@ theorem mem_placesAwayLe_iff (hF : IsFunctionField k F) (S : Finset (Place k F))
 
 /-- The partial zeta series `∑_{D ≥ 0, supp(D) ∩ S = ∅} t^{deg D}`. -/
 @[expose] noncomputable def rayZetaAway (S : Finset (Place k F)) (t : ℝ) : ℝ :=
-  ∑' D : effAway S, t ^ (Divisor.degree D.1.1).toNat
+  ∑' D : effAway S, t ^ (Divisor.degree D.val.val).toNat
 
 omit [Finite k] in
 theorem rayZetaAway_def (S : Finset (Place k F)) (t : ℝ) :
-    rayZetaAway S t = ∑' D : effAway S, t ^ (Divisor.degree D.1.1).toNat := rfl
+    rayZetaAway S t = ∑' D : effAway S, t ^ (Divisor.degree D.val.val).toNat := rfl
 
 /-- The ray-class L-series `∑_{D ≥ 0, supp(D) ∩ S = ∅} χ([D]) t^{deg D}`. -/
 @[expose] noncomputable def rayLSeries (hF : IsFunctionField k F) (S : Finset (Place k F))
     (m : Place k F → ℕ) (hm : ∀ P ∈ S, 1 ≤ m P) (t : ℝ)
     (χ : Multiplicative (RayCl hF S m hm) →* ℂˣ) : ℂ :=
   ∑' D : effAway S,
-    ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1)) : ℂˣ) : ℂ) *
-      (t : ℂ) ^ (Divisor.degree D.1.1).toNat
+    ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val)) : ℂˣ) : ℂ) *
+      (t : ℂ) ^ (Divisor.degree D.val.val).toNat
 
 omit [Finite k] in
 theorem rayLSeries_def (hF : IsFunctionField k F) (S : Finset (Place k F))
     (m : Place k F → ℕ) (hm : ∀ P ∈ S, 1 ≤ m P) (t : ℝ)
     (χ : Multiplicative (RayCl hF S m hm) →* ℂˣ) :
     rayLSeries hF S m hm t χ = ∑' D : effAway S,
-      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1)) : ℂˣ) : ℂ) *
-        (t : ℂ) ^ (Divisor.degree D.1.1).toNat := rfl
+      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val)) : ℂˣ) : ℂ) *
+        (t : ℂ) ^ (Divisor.degree D.val.val).toNat := rfl
 
 /-- Finite Euler product over a finite set of places `T` disjoint from `S`. -/
 @[expose] noncomputable def rayEulerProd (hF : IsFunctionField k F) (S : Finset (Place k F))
     (m : Place k F → ℕ) (hm : ∀ P ∈ S, 1 ≤ m P) (T : Finset (Place k F)) (hTS : Disjoint T S)
     (t : ℝ) (χ : Multiplicative (RayCl hF S m hm) →* ℂˣ) : ℂ :=
   ∏ P ∈ T.attach,
-    ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.1
-      (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹
+    ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.val
+      (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree)⁻¹
 
 omit [Finite k] in
 theorem rayEulerProd_def (hF : IsFunctionField k F) (S : Finset (Place k F))
     (m : Place k F → ℕ) (hm : ∀ P ∈ S, 1 ≤ m P) (T : Finset (Place k F)) (hTS : Disjoint T S)
     (t : ℝ) (χ : Multiplicative (RayCl hF S m hm) →* ℂˣ) :
     rayEulerProd hF S m hm T hTS t χ = ∏ P ∈ T.attach,
-      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.1
-        (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹ := rfl
+      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.val
+        (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree)⁻¹ := rfl
 
 /-- Real finite Euler product for the partial zeta function away from `S`. -/
 @[expose] noncomputable def rayZetaEulerProd (T : Finset (Place k F)) (t : ℝ) : ℝ :=
@@ -242,10 +242,10 @@ private theorem exists_pos_rayDeg_gen (hF : IsFunctionField k F) (S : Finset (Pl
   have hδpos : 0 < δ := Int.natAbs_pos.mpr ha0
   have hδmem : (δ : ℤ) ∈ (rayDeg hF S m hm).range := by
     rcases Int.natAbs_eq (a : ℤ) with h | h
-    · exact h ▸ a.2
+    · exact h ▸ a.property
     · have hneg : (δ : ℤ) = -(a : ℤ) := by omega
       rw [hneg]
-      exact (rayDeg hF S m hm).range.neg_mem a.2
+      exact (rayDeg hF S m hm).range.neg_mem a.property
   obtain ⟨g₀, hg₀⟩ := hδmem
   refine ⟨δ, g₀, hδpos, hg₀, fun c ↦ ?_⟩
   obtain ⟨t, ht⟩ := ha ⟨rayDeg hF S m hm c, ⟨c, rfl⟩⟩
@@ -260,15 +260,15 @@ private theorem exists_pos_rayDeg_gen (hF : IsFunctionField k F) (S : Finset (Pl
 
 /-- Degree fiber of `effAway S` at degree `n : ℕ`. -/
 abbrev effAwayDeg (S : Finset (Place k F)) (n : ℕ) : Type _ :=
-  {D : effAway S // (Divisor.degree D.1.1).toNat = n}
+  {D : effAway S // (Divisor.degree D.val.val).toNat = n}
 
 theorem finite_effAwayDeg (hF : IsFunctionField k F) (S : Finset (Place k F)) (n : ℕ) :
     Finite (effAwayDeg S n) := by
   have hfin := Divisor.finite_setOf_nonneg_degree_le hF n
   have _ : Finite {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D ≤ (n : ℤ)} := hfin.to_subtype
   refine Finite.of_injective
-    (fun D : effAwayDeg S n ↦ (⟨D.1.1.1, D.1.2, by
-      have h0 : 0 ≤ Divisor.degree D.1.1.1 := Divisor.degree_nonneg D.1.2
+    (fun D : effAwayDeg S n ↦ (⟨D.val.val.val, D.val.property, by
+      have h0 : 0 ≤ Divisor.degree D.val.val.val := Divisor.degree_nonneg D.val.property
       omega⟩ : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D ≤ (n : ℤ)})) ?_
   intro D₁ D₂ h
   dsimp only at h
@@ -280,7 +280,7 @@ noncomputable def rayLSeriesCoeff (hF : IsFunctionField k F) (S : Finset (Place 
     (χ : Multiplicative (RayCl hF S m hm) →* ℂˣ) (n : ℕ) : ℂ :=
   have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
   let _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
-  ∑ D : effAwayDeg S n, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ)
+  ∑ D : effAwayDeg S n, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ)
 
 private theorem norm_unit_eq_one_of_isOfFinOrder {u : ℂˣ} (hu : IsOfFinOrder u) :
     ‖(u : ℂ)‖ = 1 := by
@@ -320,46 +320,46 @@ theorem exists_card_effAwayDeg_le (hF : IsFunctionField k F) {S : Finset (Place 
     · obtain ⟨c₀, hc₀⟩ := hne
       let fiberCls : Set (RayCl hF S m hm) := {c | rayDeg hF S m hm c = n}
       let eCls : (rayDeg hF S m hm).ker ≃ fiberCls :=
-        { toFun := fun x ↦ ⟨c₀ + x.1, by
-            change rayDeg hF S m hm (c₀ + x.1) = n
-            rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.2, add_zero]⟩
-          invFun := fun c ↦ ⟨c.1 - c₀, by
-            rw [AddMonoidHom.mem_ker, map_sub, c.2, hc₀, sub_self]⟩
-          left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.1)
-          right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.1) }
+        { toFun := fun x ↦ ⟨c₀ + x.val, by
+            change rayDeg hF S m hm (c₀ + x.val) = n
+            rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.property, add_zero]⟩
+          invFun := fun c ↦ ⟨c.val - c₀, by
+            rw [AddMonoidHom.mem_ker, map_sub, c.property, hc₀, sub_self]⟩
+          left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.val)
+          right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.val) }
       have _ : Fintype fiberCls := Fintype.ofEquiv _ eCls
       have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
       have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
-      let eSig : effAwayDeg S n ≃ Σ c : fiberCls, rayEffSet hF S m hm c.1 :=
-        { toFun := fun D ↦ ⟨⟨QuotientAddGroup.mk D.1.1, by
-            change rayDeg hF S m hm (QuotientAddGroup.mk D.1.1) = n
+      let eSig : effAwayDeg S n ≃ Σ c : fiberCls, rayEffSet hF S m hm c.val :=
+        { toFun := fun D ↦ ⟨⟨QuotientAddGroup.mk D.val.val, by
+            change rayDeg hF S m hm (QuotientAddGroup.mk D.val.val) = n
             rw [rayDeg_mk]
-            have h0 : 0 ≤ Divisor.degree D.1.1.1 := Divisor.degree_nonneg D.1.2
-            have hdn := D.2
-            omega⟩, ⟨D.1.1, ⟨D.1.2, rfl⟩⟩⟩
-          invFun := fun p ↦ ⟨⟨p.2.1, p.2.2.1⟩, by
-            have hdeg : Divisor.degree p.2.1.1 = n := by
-              have h1 : rayDeg hF S m hm p.1.1 = n := p.1.2
-              rw [← p.2.2.2, rayDeg_mk] at h1
+            have h0 : 0 ≤ Divisor.degree D.val.val.val := Divisor.degree_nonneg D.val.property
+            have hdn := D.property
+            omega⟩, ⟨D.val.val, ⟨D.val.property, rfl⟩⟩⟩
+          invFun := fun p ↦ ⟨⟨p.2.val, p.2.property.1⟩, by
+            have hdeg : Divisor.degree p.2.val.val = n := by
+              have h1 : rayDeg hF S m hm p.1.val = n := p.1.property
+              rw [← p.2.property.2, rayDeg_mk] at h1
               exact h1
             rw [hdeg, Int.toNat_natCast]⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨c, hc⟩, ⟨D, ⟨hD0, hDc⟩⟩⟩ ↦ by
             cases hDc
             rfl }
-      have _ : Finite (Σ c : fiberCls, rayEffSet hF S m hm c.1) := Finite.of_equiv _ eSig
-      have _ (c : fiberCls) : Finite (rayEffSet hF S m hm c.1) :=
-        Finite.of_injective (fun x ↦ (⟨c, x⟩ : Σ c : fiberCls, rayEffSet hF S m hm c.1))
+      have _ : Finite (Σ c : fiberCls, rayEffSet hF S m hm c.val) := Finite.of_equiv _ eSig
+      have _ (c : fiberCls) : Finite (rayEffSet hF S m hm c.val) :=
+        Finite.of_injective (fun x ↦ (⟨c, x⟩ : Σ c : fiberCls, rayEffSet hF S m hm c.val))
           fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-      have _ (c : fiberCls) : Fintype (rayEffSet hF S m hm c.1) := Fintype.ofFinite _
+      have _ (c : fiberCls) : Fintype (rayEffSet hF S m hm c.val) := Fintype.ofFinite _
       have hcard_eq : Nat.card (effAwayDeg S n) =
           hR * Nat.card k ^ ((n : ℤ) - Divisor.degree M - γ₀).toNat := by
         rw [Nat.card_congr eSig, Nat.card_eq_fintype_card, Fintype.card_sigma]
         have hterm (c : fiberCls) :
-            Fintype.card (rayEffSet hF S m hm c.1) =
+            Fintype.card (rayEffSet hF S m hm c.val) =
               Nat.card k ^ ((n : ℤ) - Divisor.degree M - γ₀).toNat := by
           rw [← Nat.card_eq_fintype_card]
-          exact natCard_effAway_deg_eq hF hS m hm hRR hn_int c.1 c.2
+          exact natCard_effAway_deg_eq hF hS m hm hRR hn_int c.val c.property
         simp only [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul]
         congr 1
         rw [← Nat.card_eq_fintype_card, ← Nat.card_congr eCls]
@@ -377,9 +377,9 @@ theorem exists_card_effAwayDeg_le (hF : IsFunctionField k F) {S : Finset (Place 
       nlinarith [show 0 ≤ C_small * q ^ n by positivity]
     · have hempty : IsEmpty (effAwayDeg S n) := ⟨fun D ↦ by
         apply hne
-        refine ⟨QuotientAddGroup.mk D.1.1, ?_⟩
-        have h0 : 0 ≤ Divisor.degree D.1.1.1 := Divisor.degree_nonneg D.1.2
-        have hdn := D.2
+        refine ⟨QuotientAddGroup.mk D.val.val, ?_⟩
+        have h0 : 0 ≤ Divisor.degree D.val.val.val := Divisor.degree_nonneg D.val.property
+        have hdn := D.property
         rw [rayDeg_mk]
         omega⟩
       rw [Nat.card_eq_zero.mpr (Or.inl hempty), Nat.cast_zero]
@@ -404,16 +404,16 @@ private theorem exists_card_effAwayDeg_le_any (hF : IsFunctionField k F) (S : Fi
       exact_mod_cast Nat.succ_le_of_lt (Fintype.one_lt_card_iff_nontrivial.mpr inferInstance)
     refine ⟨2 * C₁, by positivity, fun n ↦ ?_⟩
     let f : effAwayDeg (∅ : Finset (Place k F)) n →
-        Σ r : Fin (n + 1), effAwayDeg ({P₀} : Finset (Place k F)) (n - r.1 * P₀.degree) :=
+        Σ r : Fin (n + 1), effAwayDeg ({P₀} : Finset (Place k F)) (n - r.val * P₀.degree) :=
       fun D ↦
-        let r : ℕ := (D.1.1.1.coeff P₀).toNat
-        have hr0 : 0 ≤ D.1.1.1.coeff P₀ := (WeilDivisor.nonneg_iff _).mp D.1.2 P₀
+        let r : ℕ := (D.val.val.val.coeff P₀).toNat
+        have hr0 : 0 ≤ D.val.val.val.coeff P₀ := (WeilDivisor.nonneg_iff _).mp D.val.property P₀
         have hrle : r ≤ n := by
-          have hle := Divisor.coeff_le_degree hF D.1.2 P₀
-          have hdeg0 := Divisor.degree_nonneg D.1.2
-          have hdn := D.2
+          have hle := Divisor.coeff_le_degree hF D.val.property P₀
+          have hdeg0 := Divisor.degree_nonneg D.val.property
+          have hdn := D.property
           omega
-        let E : Divisor k F := D.1.1.1 - (r : ℤ) • WeilDivisor.ofPoint P₀
+        let E : Divisor k F := D.val.val.val - (r : ℤ) • WeilDivisor.ofPoint P₀
         have hE0 : 0 ≤ E := (WeilDivisor.nonneg_iff _).mpr fun P ↦ by
           rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul]
           by_cases hP : P = P₀
@@ -422,64 +422,64 @@ private theorem exists_card_effAwayDeg_le_any (hF : IsFunctionField k F) (S : Fi
             simp only [mul_one]
             omega
           · rw [WeilDivisor.coeff_ofPoint_of_ne hP, mul_zero, sub_zero]
-            exact (WeilDivisor.nonneg_iff _).mp D.1.2 P
+            exact (WeilDivisor.nonneg_iff _).mp D.val.property P
         have hEaway : E ∈ divAway ({P₀} : Finset (Place k F)) := fun P hP ↦ by
           rw [Finset.mem_singleton.mp hP, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul,
             WeilDivisor.coeff_ofPoint_self]
           simp only [mul_one]
           omega
         have hEdeg : (Divisor.degree E).toNat = n - r * P₀.degree := by
-          have hdegE : Divisor.degree E = Divisor.degree D.1.1.1 - (r : ℤ) * P₀.degree := by
+          have hdegE : Divisor.degree E = Divisor.degree D.val.val.val - (r : ℤ) * P₀.degree := by
             rw [Divisor.degree_sub, Divisor.degree_zsmul, Divisor.degree_ofPoint]
-          have hdeg0 := Divisor.degree_nonneg D.1.2
+          have hdeg0 := Divisor.degree_nonneg D.val.property
           have hdegE0 := Divisor.degree_nonneg hE0
-          have hdn := D.2
+          have hdn := D.property
           omega
         ⟨⟨r, Nat.lt_succ_of_le hrle⟩, ⟨⟨⟨E, hEaway⟩, hE0⟩, hEdeg⟩⟩
     have hf_inj : Function.Injective f := by
       intro D₁ D₂ hEq
-      have hr : (D₁.1.1.1.coeff P₀).toNat = (D₂.1.1.1.coeff P₀).toNat :=
-        congrArg (fun p ↦ p.1.1) hEq
-      have hE : D₁.1.1.1 - ((D₁.1.1.1.coeff P₀).toNat : ℤ) • WeilDivisor.ofPoint P₀ =
-          D₂.1.1.1 - ((D₂.1.1.1.coeff P₀).toNat : ℤ) • WeilDivisor.ofPoint P₀ :=
-        congrArg (fun p ↦ p.2.1.1.1) hEq
+      have hr : (D₁.val.val.val.coeff P₀).toNat = (D₂.val.val.val.coeff P₀).toNat :=
+        congrArg (fun p ↦ p.1.val) hEq
+      have hE : D₁.val.val.val - ((D₁.val.val.val.coeff P₀).toNat : ℤ) • WeilDivisor.ofPoint P₀ =
+          D₂.val.val.val - ((D₂.val.val.val.coeff P₀).toNat : ℤ) • WeilDivisor.ofPoint P₀ :=
+        congrArg (fun p ↦ p.2.val.val.val) hEq
       rw [hr] at hE
       exact Subtype.ext (Subtype.ext (Subtype.ext (sub_left_inj.mp hE)))
     have _ : Finite (effAwayDeg (∅ : Finset (Place k F)) n) := finite_effAwayDeg hF ∅ n
     have _ : Fintype (effAwayDeg (∅ : Finset (Place k F)) n) := Fintype.ofFinite _
     have _ (r : Fin (n + 1)) :
-        Finite (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.1 * P₀.degree)) :=
-      finite_effAwayDeg hF {P₀} (n - r.1 * P₀.degree)
+        Finite (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.val * P₀.degree)) :=
+      finite_effAwayDeg hF {P₀} (n - r.val * P₀.degree)
     have _ (r : Fin (n + 1)) :
-        Fintype (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.1 * P₀.degree)) :=
+        Fintype (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.val * P₀.degree)) :=
       Fintype.ofFinite _
     have hcard_le : Nat.card (effAwayDeg (∅ : Finset (Place k F)) n) ≤
         ∑ r : Fin (n + 1),
-          Nat.card (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.1 * P₀.degree)) := by
+          Nat.card (effAwayDeg ({P₀} : Finset (Place k F)) (n - r.val * P₀.degree)) := by
       rw [Nat.card_eq_fintype_card]
       calc Fintype.card (effAwayDeg ∅ n)
-          ≤ Fintype.card (Σ r : Fin (n + 1), effAwayDeg {P₀} (n - r.1 * P₀.degree)) :=
+          ≤ Fintype.card (Σ r : Fin (n + 1), effAwayDeg {P₀} (n - r.val * P₀.degree)) :=
             Fintype.card_le_of_injective f hf_inj
-        _ = ∑ r : Fin (n + 1), Nat.card (effAwayDeg {P₀} (n - r.1 * P₀.degree)) := by
+        _ = ∑ r : Fin (n + 1), Nat.card (effAwayDeg {P₀} (n - r.val * P₀.degree)) := by
             rw [Fintype.card_sigma]
             refine Finset.sum_congr rfl fun r _ ↦ Nat.card_eq_fintype_card.symm
     set q : ℝ := (Nat.card k : ℝ)
     have hqpos : 0 < q := by linarith
     calc (Nat.card (effAwayDeg ∅ n) : ℝ)
-        ≤ ∑ r : Fin (n + 1), (Nat.card (effAwayDeg {P₀} (n - r.1 * P₀.degree)) : ℝ) := by
+        ≤ ∑ r : Fin (n + 1), (Nat.card (effAwayDeg {P₀} (n - r.val * P₀.degree)) : ℝ) := by
           exact_mod_cast hcard_le
-      _ ≤ ∑ r : Fin (n + 1), C₁ * q ^ (n - r.1 * P₀.degree) :=
-          Finset.sum_le_sum fun r _ ↦ hC₁ (n - r.1 * P₀.degree)
-      _ ≤ ∑ r : Fin (n + 1), C₁ * (q ^ n * (q⁻¹) ^ r.1) := by
+      _ ≤ ∑ r : Fin (n + 1), C₁ * q ^ (n - r.val * P₀.degree) :=
+          Finset.sum_le_sum fun r _ ↦ hC₁ (n - r.val * P₀.degree)
+      _ ≤ ∑ r : Fin (n + 1), C₁ * (q ^ n * (q⁻¹) ^ r.val) := by
           refine Finset.sum_le_sum fun r _ ↦ ?_
           refine mul_le_mul_of_nonneg_left ?_ hC₁0
-          have hle_exp : n - r.1 * P₀.degree ≤ n - r.1 :=
-            Nat.sub_le_sub_left (Nat.le_mul_of_pos_right r.1 hP₀deg) n
-          have h1 : q ^ (n - r.1 * P₀.degree) ≤ q ^ (n - r.1) :=
+          have hle_exp : n - r.val * P₀.degree ≤ n - r.val :=
+            Nat.sub_le_sub_left (Nat.le_mul_of_pos_right r.val hP₀deg) n
+          have h1 : q ^ (n - r.val * P₀.degree) ≤ q ^ (n - r.val) :=
             pow_le_pow_right₀ (by linarith) hle_exp
-          have h2 : q ^ (n - r.1) = q ^ n * (q⁻¹) ^ r.1 := by
+          have h2 : q ^ (n - r.val) = q ^ n * (q⁻¹) ^ r.val := by
             rw [inv_pow, ← div_eq_mul_inv, eq_div_iff (pow_ne_zero _ hqpos.ne'), ← pow_add,
-              Nat.sub_add_cancel (Nat.le_of_lt_succ r.2)]
+              Nat.sub_add_cancel (Nat.le_of_lt_succ r.isLt)]
           linarith
       _ = C₁ * q ^ n * ∑ r ∈ Finset.range (n + 1), (q⁻¹) ^ r := by
           rw [← Fin.sum_univ_eq_sum_range (fun r ↦ (q⁻¹) ^ r) (n + 1), Finset.mul_sum]
@@ -507,28 +507,28 @@ private theorem exists_card_effAwayDeg_le_any (hF : IsFunctionField k F) (S : Fi
 
 private noncomputable def effAwaySigmaEquiv (S : Finset (Place k F)) :
     (Σ n : ℕ, effAwayDeg S n) ≃ effAway S where
-  toFun p := p.2.1
-  invFun D := ⟨(Divisor.degree D.1.1).toNat, ⟨D, rfl⟩⟩
+  toFun p := p.2.val
+  invFun D := ⟨(Divisor.degree D.val.val).toNat, ⟨D, rfl⟩⟩
   left_inv := fun ⟨_, ⟨_, hD⟩⟩ ↦ by subst hD; rfl
   right_inv _ := rfl
 
 /-- Absolute summability of `rayZetaAway` for `0 ≤ t < |k|⁻¹`. -/
 theorem summable_rayZetaAway (hF : IsFunctionField k F) (S : Finset (Place k F))
     {t : ℝ} (ht0 : 0 ≤ t) (htq : (Nat.card k : ℝ) * t < 1) :
-    Summable fun D : effAway S ↦ t ^ (Divisor.degree D.1.1).toNat := by
+    Summable fun D : effAway S ↦ t ^ (Divisor.degree D.val.val).toNat := by
   classical
   obtain ⟨C₀, hC₀0, hC₀⟩ := exists_card_effAwayDeg_le_any hF S
   have hgeom : Summable fun n : ℕ ↦ C₀ * ((Nat.card k : ℝ) * t) ^ n :=
     (summable_geometric_of_lt_one (by positivity) htq).mul_left C₀
   have hsum_deg :
-      Summable fun n : ℕ ↦ ∑' D : effAwayDeg S n, t ^ (Divisor.degree D.1.1.1).toNat := by
+      Summable fun n : ℕ ↦ ∑' D : effAwayDeg S n, t ^ (Divisor.degree D.val.val.val).toNat := by
     refine Summable.of_nonneg_of_le
       (fun n ↦ tsum_nonneg fun _ ↦ pow_nonneg ht0 _) (fun n ↦ ?_) hgeom
     have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
     have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
     rw [tsum_fintype]
-    calc ∑ D : effAwayDeg S n, t ^ (Divisor.degree D.1.1.1).toNat
-        = ∑ _D : effAwayDeg S n, t ^ n := Finset.sum_congr rfl fun D _ ↦ by rw [D.2]
+    calc ∑ D : effAwayDeg S n, t ^ (Divisor.degree D.val.val.val).toNat
+        = ∑ _D : effAwayDeg S n, t ^ n := Finset.sum_congr rfl fun D _ ↦ by rw [D.property]
       _ = (Nat.card (effAwayDeg S n) : ℝ) * t ^ n := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.card_eq_fintype_card]
       _ ≤ (C₀ * (Nat.card k : ℝ) ^ n) * t ^ n :=
@@ -549,7 +549,7 @@ private theorem summable_natCard_effAwayDeg (hF : IsFunctionField k F) (S : Fins
   have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
   rw [tsum_fintype, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ,
     ← Finset.sum_const]
-  exact Finset.sum_congr rfl fun D _ ↦ by simp [effAwaySigmaEquiv, D.2]
+  exact Finset.sum_congr rfl fun D _ ↦ by simp [effAwaySigmaEquiv, D.property]
 
 /-- Absolute summability of `rayLSeries` for a finite-order character and `0 ≤ t < |k|⁻¹`. -/
 theorem summable_rayLSeries (hF : IsFunctionField k F) (S : Finset (Place k F))
@@ -557,8 +557,8 @@ theorem summable_rayLSeries (hF : IsFunctionField k F) (S : Finset (Place k F))
     (htq : (Nat.card k : ℝ) * t < 1) {χ : Multiplicative (RayCl hF S m hm) →* ℂˣ}
     (hχfin : ∀ c, IsOfFinOrder (χ c)) :
     Summable fun D : effAway S ↦
-      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1)) : ℂˣ) : ℂ) *
-        (t : ℂ) ^ (Divisor.degree D.1.1).toNat := by
+      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val)) : ℂˣ) : ℂ) *
+        (t : ℂ) ^ (Divisor.degree D.val.val).toNat := by
   refine Summable.of_norm_bounded (summable_rayZetaAway hF S ht0 htq) fun D ↦ ?_
   rw [norm_mul, norm_unit_eq_one_of_isOfFinOrder (hχfin _), one_mul, norm_pow, Complex.norm_real,
     Real.norm_of_nonneg ht0]
@@ -569,12 +569,12 @@ theorem rayLSeries_eq_tsum_deg (hF : IsFunctionField k F) (S : Finset (Place k F
     (hχfin : ∀ c, IsOfFinOrder (χ c)) :
     rayLSeries hF S m hm t χ = ∑' n : ℕ, rayLSeriesCoeff hF S m hm χ n * (t : ℂ) ^ n := by
   have hsum : Summable (fun p : Σ n : ℕ, effAwayDeg S n ↦
-      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk p.2.1.1)) : ℂˣ) : ℂ) *
-        (t : ℂ) ^ (Divisor.degree p.2.1.1.1).toNat) :=
+      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk p.2.val.val)) : ℂˣ) : ℂ) *
+        (t : ℂ) ^ (Divisor.degree p.2.val.val.val).toNat) :=
     ((effAwaySigmaEquiv S).summable_iff).mpr (summable_rayLSeries hF S m hm ht0 htq hχfin)
   have hfib (n : ℕ) : Summable fun D : effAwayDeg S n ↦
-      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-        (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat := by
+      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+        (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat := by
     have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
     have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
     exact (hasSum_fintype _).summable
@@ -586,15 +586,16 @@ theorem rayLSeries_eq_tsum_deg (hF : IsFunctionField k F) (S : Finset (Place k F
   have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
   rw [tsum_fintype, rayLSeriesCoeff, Finset.sum_mul]
   refine Finset.sum_congr (by ext x; simp) fun D _ ↦ ?_
-  simp only [D.2]
+  simp only [D.property]
 
 theorem rayZetaAway_eq_tsum_deg (hF : IsFunctionField k F) (S : Finset (Place k F))
     {t : ℝ} (ht0 : 0 ≤ t) (htq : (Nat.card k : ℝ) * t < 1) :
     rayZetaAway S t = ∑' n : ℕ, (Nat.card (effAwayDeg S n) : ℝ) * t ^ n := by
   have hsum : Summable (fun p : Σ n : ℕ, effAwayDeg S n ↦
-      t ^ (Divisor.degree p.2.1.1.1).toNat) :=
+      t ^ (Divisor.degree p.2.val.val.val).toNat) :=
     ((effAwaySigmaEquiv S).summable_iff).mpr (summable_rayZetaAway hF S ht0 htq)
-  have hfib (n : ℕ) : Summable fun D : effAwayDeg S n ↦ t ^ (Divisor.degree D.1.1.1).toNat := by
+  have hfib (n : ℕ) : Summable fun D : effAwayDeg S n ↦ t ^
+      (Divisor.degree D.val.val.val).toNat := by
     have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
     have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
     exact (hasSum_fintype _).summable
@@ -607,7 +608,7 @@ theorem rayZetaAway_eq_tsum_deg (hF : IsFunctionField k F) (S : Finset (Place k 
   rw [tsum_fintype, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ,
     ← Finset.sum_const]
   refine Finset.sum_congr rfl fun D _ ↦ ?_
-  simp only [D.2]
+  simp only [D.property]
 
 /-- Exact finite-Euler-product expansion: `rayEulerProd T` equals the sum over effective divisors
 supported on `T`. -/
@@ -616,9 +617,9 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
     {t : ℝ} (ht0 : 0 ≤ t) (htq : (Nat.card k : ℝ) * t < 1)
     {χ : Multiplicative (RayCl hF S m hm) →* ℂˣ} (hχfin : ∀ c, IsOfFinOrder (χ c)) :
     rayEulerProd hF S m hm T hTS t χ =
-      ∑' D : {D : effAway S // D.1.1.support ⊆ T},
-        ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat := by
+      ∑' D : {D : effAway S // D.val.val.support ⊆ T},
+        ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat := by
   classical
   have hq1 : (1 : ℝ) ≤ (Nat.card k : ℝ) := by
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.card_pos (α := k)).ne'
@@ -629,16 +630,16 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
         (t : ℂ) ^ P.degree) ^ e
     else 0
   have hgeom (P : T) :
-      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.1
-        (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹ =
-      ∑' e : ℕ, term P.1 e := by
-    have hlt : ‖((χ (rayPlaceClass hF S m hm P.1
-        (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree‖ < 1 := by
+      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.val
+        (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree)⁻¹ =
+      ∑' e : ℕ, term P.val e := by
+    have hlt : ‖((χ (rayPlaceClass hF S m hm P.val
+        (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree‖ < 1 := by
       rw [norm_mul, norm_unit_eq_one_of_isOfFinOrder (hχfin _), one_mul, norm_pow,
         Complex.norm_real, Real.norm_of_nonneg ht0]
       exact pow_lt_one₀ ht0 ht1
-        (Nat.one_le_iff_ne_zero.mp (P.1.one_le_degree_of_isFunctionField hF))
-    simpa only [term, P.2, ↓reduceDIte] using (tsum_geometric_of_norm_lt_one hlt).symm
+        (Nat.one_le_iff_ne_zero.mp (P.val.one_le_degree_of_isFunctionField hF))
+    simpa only [term, P.property, ↓reduceDIte] using (tsum_geometric_of_norm_lt_one hlt).symm
   have hsumm (P : Place k F) (hPT : P ∈ T) : Summable fun e : ℕ ↦ ‖term P e‖ := by
     have hlt : ‖((χ (rayPlaceClass hF S m hm P
         (Finset.disjoint_left.mp hTS hPT)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.degree‖ < 1 := by
@@ -651,20 +652,21 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
     simp only [term, hPT, ↓reduceDIte, norm_pow]
   rw [rayEulerProd]
   have hprod_eq : ∏ P ∈ T.attach,
-      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.1
-        (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹ =
+      ((1 : ℂ) - ((χ (rayPlaceClass hF S m hm P.val
+        (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree)⁻¹ =
       ∑' f : T → ℕ, ∏ P : T,
-        (((χ (rayPlaceClass hF S m hm P.1
-          (Finset.disjoint_left.mp hTS P.2)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree) ^ (f P) := by
-    trans ∏ P ∈ T.attach, ∑' e : ℕ, term P.1 e
+        (((χ (rayPlaceClass hF S m hm P.val
+          (Finset.disjoint_left.mp hTS P.property)) : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree) ^
+              (f P) := by
+    trans ∏ P ∈ T.attach, ∑' e : ℕ, term P.val e
     · exact Finset.prod_congr rfl fun P _ ↦ hgeom P
     · rw [prod_tsum_eq_tsum_prod T term hsumm]
       refine tsum_congr fun f ↦ Finset.prod_congr rfl fun P _ ↦ ?_
-      simp only [term, P.2, ↓reduceDIte]
+      simp only [term, P.property, ↓reduceDIte]
   rw [hprod_eq]
-  let equivSupp : (T → ℕ) ≃ {D : effAway S // D.1.1.support ⊆ T} :=
+  let equivSupp : (T → ℕ) ≃ {D : effAway S // D.val.val.support ⊆ T} :=
     { toFun := fun f ↦
-        let D : Divisor k F := ∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.1
+        let D : Divisor k F := ∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.val
         have hDcoeff (Q : Place k F) :
             D.coeff Q = if hQ : Q ∈ T then (f ⟨Q, hQ⟩ : ℤ) else 0 := by
           dsimp only [D]
@@ -675,12 +677,12 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
             · rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self]
               simp
             · intro P _ hPQ
-              have hne : Q ≠ P.1 := fun h ↦ hPQ (Subtype.ext h.symm)
+              have hne : Q ≠ P.val := fun h ↦ hPQ (Subtype.ext h.symm)
               rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
             · intro h; exact absurd (Finset.mem_univ _) h
           · simp only [hQT, ↓reduceDIte]
             refine Finset.sum_eq_zero fun P _ ↦ ?_
-            have hne : Q ≠ P.1 := fun h ↦ hQT (h ▸ P.2)
+            have hne : Q ≠ P.val := fun h ↦ hQT (h ▸ P.property)
             rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
         ⟨⟨⟨D, fun Q hQS ↦ by
             have hQT : Q ∉ T := Finset.disjoint_right.mp hTS hQS
@@ -692,14 +694,14 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
             have hc := WeilDivisor.mem_support_iff.mp hQ
             simp only [hDcoeff Q, hQT, ↓reduceDIte] at hc
             exact hc rfl⟩
-      invFun := fun D P ↦ (D.1.1.1.coeff P.1).toNat
+      invFun := fun D P ↦ (D.val.val.val.coeff P.val).toNat
       left_inv := fun f ↦ funext fun P ↦ by
         dsimp only
         rw [coeff_finset_sum, Finset.sum_eq_single P]
         · rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self]
           simp
         · intro Q _ hQP
-          have hne : P.1 ≠ Q.1 := fun h ↦ hQP (Subtype.ext h.symm)
+          have hne : P.val ≠ Q.val := fun h ↦ hQP (Subtype.ext h.symm)
           rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
         · intro h; exact absurd (Finset.mem_univ _) h
       right_inv := fun D ↦ Subtype.ext (Subtype.ext (Subtype.ext (WeilDivisor.ext fun Q ↦ by
@@ -709,34 +711,37 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
         · rw [Finset.sum_eq_single (⟨Q, hQT⟩ : T)]
           · rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self]
             simp only [mul_one]
-            exact Int.toNat_of_nonneg ((WeilDivisor.nonneg_iff _).mp D.1.2 Q)
+            exact Int.toNat_of_nonneg ((WeilDivisor.nonneg_iff _).mp D.val.property Q)
           · intro P _ hPQ
-            have hne : Q ≠ P.1 := fun h ↦ hPQ (Subtype.ext h.symm)
+            have hne : Q ≠ P.val := fun h ↦ hPQ (Subtype.ext h.symm)
             rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
           · intro h; exact absurd (Finset.mem_univ _) h
         · symm
-          have hQ0 : D.1.1.1.coeff Q = 0 := by
+          have hQ0 : D.val.val.val.coeff Q = 0 := by
             by_contra hne
-            exact hQT (D.2 (WeilDivisor.mem_support_iff.mpr hne))
+            exact hQT (D.property (WeilDivisor.mem_support_iff.mpr hne))
           rw [hQ0]
           symm
           refine Finset.sum_eq_zero fun P _ ↦ ?_
-          have hne : Q ≠ P.1 := fun h ↦ hQT (h ▸ P.2)
+          have hne : Q ≠ P.val := fun h ↦ hQT (h ▸ P.property)
           rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]))) }
   rw [← Equiv.tsum_eq equivSupp]
   congr 1
   funext f
-  have hD_eq : (equivSupp f).1.1 =
-      ∑ P : T, (f P) • divAwayOfPoint S P.1 (Finset.disjoint_left.mp hTS P.2) := by
+  have hD_eq : (equivSupp f).val.val =
+      ∑ P : T, (f P) • divAwayOfPoint S P.val (Finset.disjoint_left.mp hTS P.property) := by
     apply Subtype.ext
-    change ∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.1 =
-      (divAway S).subtype (∑ P : T, (f P) • divAwayOfPoint S P.1 (Finset.disjoint_left.mp hTS P.2))
+    change ∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.val =
+      (divAway S).subtype (∑ P : T, (f P) • divAwayOfPoint S P.val
+          (Finset.disjoint_left.mp hTS P.property))
     rw [map_sum]
     refine Finset.sum_congr rfl fun P _ ↦ ?_
     simp [coe_divAwayOfPoint]
-  have hdeg_eq : (Divisor.degree (equivSupp f).1.1.1).toNat = ∑ P : T, f P * P.1.degree := by
-    have hdeg : Divisor.degree (equivSupp f).1.1.1 = ∑ P : T, ((f P * P.1.degree : ℕ) : ℤ) := by
-      change Divisor.degree (∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.1) = _
+  have hdeg_eq : (Divisor.degree (equivSupp f).val.val.val).toNat =
+      ∑ P : T, f P * P.val.degree := by
+    have hdeg : Divisor.degree (equivSupp f).val.val.val =
+        ∑ P : T, ((f P * P.val.degree : ℕ) : ℤ) := by
+      change Divisor.degree (∑ P : T, (f P : ℤ) • WeilDivisor.ofPoint P.val) = _
       rw [map_sum]
       refine Finset.sum_congr rfl fun P _ ↦ ?_
       rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, Nat.cast_mul]
@@ -746,10 +751,10 @@ theorem rayEulerProd_eq_tsum_supp (hF : IsFunctionField k F) (S : Finset (Place 
   congr 1
   · rw [hD_eq]
     have hmk : (QuotientAddGroup.mk
-        (∑ P : T, f P • divAwayOfPoint S P.1 (Finset.disjoint_left.mp hTS P.2)) :
+        (∑ P : T, f P • divAwayOfPoint S P.val (Finset.disjoint_left.mp hTS P.property)) :
         RayCl hF S m hm) =
         ∑ P : T, f P • (QuotientAddGroup.mk
-          (divAwayOfPoint S P.1 (Finset.disjoint_left.mp hTS P.2)) : RayCl hF S m hm) := by
+          (divAwayOfPoint S P.val (Finset.disjoint_left.mp hTS P.property)) : RayCl hF S m hm) := by
       change QuotientAddGroup.mk' (rayPrincipalSubgroup hF S m hm) _ = _
       rw [map_sum]
       refine Finset.sum_congr rfl fun P _ ↦ ?_
@@ -776,7 +781,7 @@ theorem tendsto_rayEulerProd_rayLSeries (hF : IsFunctionField k F) (S : Finset (
   rw [Metric.tendsto_atTop]
   intro ε hε
   have htail : Tendsto (fun N : ℕ ↦ ∑' n : {n : ℕ // N < n},
-      (Nat.card (effAwayDeg S n.1) : ℝ) * t ^ n.1) atTop (nhds 0) := by
+      (Nat.card (effAwayDeg S n.val) : ℝ) * t ^ n.val) atTop (nhds 0) := by
     have hsum_nat : Summable fun n : ℕ ↦ (Nat.card (effAwayDeg S n) : ℝ) * t ^ n :=
       summable_natCard_effAwayDeg hF S ht0 htq
     have hsub := hsum_nat.hasSum.tendsto_sum_nat
@@ -789,13 +794,13 @@ theorem tendsto_rayEulerProd_rayLSeries (hF : IsFunctionField k F) (S : Finset (
           (hsub.comp (tendsto_add_atTop_nat 1)))
     refine hdiff.congr fun N ↦ ?_
     have hsplit := hsum_nat.sum_add_tsum_nat_add (N + 1)
-    have hcompl : (∑' n : {n : ℕ // N < n}, (Nat.card (effAwayDeg S n.1) : ℝ) * t ^ n.1) =
+    have hcompl : (∑' n : {n : ℕ // N < n}, (Nat.card (effAwayDeg S n.val) : ℝ) * t ^ n.val) =
         ∑' k : ℕ, (Nat.card (effAwayDeg S (k + (N + 1))) : ℝ) * t ^ (k + (N + 1)) := by
       let eN : ℕ ≃ {n : ℕ // N < n} :=
         { toFun := fun k ↦ ⟨k + (N + 1), by omega⟩
-          invFun := fun n ↦ n.1 - (N + 1)
+          invFun := fun n ↦ n.val - (N + 1)
           left_inv := fun k ↦ by dsimp only; omega
-          right_inv := fun n ↦ Subtype.ext (by dsimp only; have hn := n.2; omega) }
+          right_inv := fun n ↦ Subtype.ext (by dsimp only; have hn := n.property; omega) }
       exact (Equiv.tsum_eq eN _).symm
     rw [hcompl]
     linarith
@@ -806,41 +811,42 @@ theorem tendsto_rayEulerProd_rayLSeries (hF : IsFunctionField k F) (S : Finset (
   have hTS : Disjoint T S :=
     Finset.disjoint_left.mpr fun P hP ↦ ((mem_placesAwayLe_iff hF S N P).mp hP).2
   rw [dist_eq_norm, rayEulerProd_eq_tsum_supp hF S m hm T hTS ht0 htq hχfin]
-  let p : Set (effAway S) := {D | D.1.1.support ⊆ T}
+  let p : Set (effAway S) := {D | D.val.val.support ⊆ T}
   let fL : effAway S → ℂ := fun D ↦
-    ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1)) : ℂˣ) : ℂ) *
-      (t : ℂ) ^ (Divisor.degree D.1.1).toNat
+    ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val)) : ℂˣ) : ℂ) *
+      (t : ℂ) ^ (Divisor.degree D.val.val).toNat
   have hp_sum : Summable (fL ∘ (Subtype.val : p → effAway S)) :=
     hsumL.comp_injective Subtype.val_injective
   have hpc_sum : Summable (fL ∘ (Subtype.val : (pᶜ : Set (effAway S)) → effAway S)) :=
     hsumL.comp_injective Subtype.val_injective
   have hsplit := hp_sum.tsum_add_tsum_compl (s := p) hpc_sum
-  have hdiff_eq : (∑' D : p, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-      (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat) - rayLSeries hF S m hm t χ =
+  have hdiff_eq : (∑' D : p, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+      (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat) - rayLSeries hF S m hm t χ =
       -(∑' D : (pᶜ : Set (effAway S)),
-        ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat) := by
+        ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat) := by
     rw [rayLSeries, ← hsplit]
     ring
-  change ‖(∑' D : p, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-      (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat) - rayLSeries hF S m hm t χ‖ < ε
+  change ‖(∑' D : p, ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+      (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat) - rayLSeries hF S m hm t χ‖ < ε
   rw [hdiff_eq, norm_neg]
   have hnorm_le : ‖∑' D : (pᶜ : Set (effAway S)),
-      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-        (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat‖ ≤
-      ∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.1.1.1).toNat := by
+      ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+        (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat‖ ≤
+      ∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.val.val.val).toNat := by
     have hnorm_eq : ∀ D : (pᶜ : Set (effAway S)),
-        ‖((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat‖ = t ^ (Divisor.degree D.1.1.1).toNat :=
+        ‖((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat‖ =
+              t ^ (Divisor.degree D.val.val.val).toNat :=
       fun D ↦ by
         rw [norm_mul, norm_unit_eq_one_of_isOfFinOrder (hχfin _), one_mul, norm_pow,
           Complex.norm_real, Real.norm_of_nonneg ht0]
     have hpc_norm_sum : Summable (fun D : (pᶜ : Set (effAway S)) ↦
-        ‖((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ (Divisor.degree D.1.1.1).toNat‖) :=
+        ‖((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ (Divisor.degree D.val.val.val).toNat‖) :=
       (hsumZ.comp_injective Subtype.val_injective).congr fun D ↦ (hnorm_eq D).symm
     exact (norm_tsum_le_tsum_norm hpc_norm_sum).trans (le_of_eq (tsum_congr hnorm_eq))
-  let qSet : Set (effAway S) := {D | N < (Divisor.degree D.1.1).toNat}
+  let qSet : Set (effAway S) := {D | N < (Divisor.degree D.val.val).toNat}
   have hsub_deg : pᶜ ⊆ qSet := by
     intro D hD
     simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, p, qSet] at hD ⊢
@@ -851,50 +857,50 @@ theorem tendsto_rayEulerProd_rayLSeries (hF : IsFunctionField k F) (S : Finset (
     rw [mem_placesAwayLe_iff]
     refine ⟨?_, fun hPS ↦ ?_⟩
     · have hc := WeilDivisor.mem_support_iff.mp hP
-      have hd := Divisor.degree_le_degree_of_coeff_ne_zero D.2 hc
-      have h0 := Divisor.degree_nonneg D.2
+      have hd := Divisor.degree_le_degree_of_coeff_ne_zero D.property hc
+      have h0 := Divisor.degree_nonneg D.property
       omega
-    · exact WeilDivisor.mem_support_iff.mp hP (D.1.2 P hPS)
-  have hle_tail : (∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.1.1.1).toNat) ≤
-      ∑' n : {n : ℕ // N < n}, (Nat.card (effAwayDeg S n.1) : ℝ) * t ^ n.1 := by
+    · exact WeilDivisor.mem_support_iff.mp hP (D.val.property P hPS)
+  have hle_tail : (∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.val.val.val).toNat) ≤
+      ∑' n : {n : ℕ // N < n}, (Nat.card (effAwayDeg S n.val) : ℝ) * t ^ n.val := by
     have hsumZ_pc : Summable (fun D : (pᶜ : Set (effAway S)) ↦
-        t ^ (Divisor.degree D.1.1.1).toNat) :=
+        t ^ (Divisor.degree D.val.val.val).toNat) :=
       hsumZ.comp_injective Subtype.val_injective
-    have hsumZ_q : Summable (fun D : qSet ↦ t ^ (Divisor.degree D.1.1.1).toNat) :=
+    have hsumZ_q : Summable (fun D : qSet ↦ t ^ (Divisor.degree D.val.val.val).toNat) :=
       hsumZ.comp_injective Subtype.val_injective
-    have h1 : (∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.1.1.1).toNat) ≤
-        ∑' D : qSet, t ^ (Divisor.degree D.1.1.1).toNat :=
+    have h1 : (∑' D : (pᶜ : Set (effAway S)), t ^ (Divisor.degree D.val.val.val).toNat) ≤
+        ∑' D : qSet, t ^ (Divisor.degree D.val.val.val).toNat :=
       hsumZ_pc.tsum_le_tsum_of_inj (Set.inclusion hsub_deg)
         (Set.inclusion_injective hsub_deg) (fun _ _ ↦ pow_nonneg ht0 _) (fun _ ↦ le_rfl) hsumZ_q
     refine h1.trans (le_of_eq ?_)
-    let eGT : (Σ n : {n : ℕ // N < n}, effAwayDeg S n.1) ≃ qSet :=
-      { toFun := fun q ↦ ⟨q.2.1, by
-          change N < (Divisor.degree q.2.1.1.1).toNat
-          rw [q.2.2]
-          exact q.1.2⟩
-        invFun := fun D ↦ ⟨⟨(Divisor.degree D.1.1.1).toNat, D.2⟩, ⟨D.1, rfl⟩⟩
+    let eGT : (Σ n : {n : ℕ // N < n}, effAwayDeg S n.val) ≃ qSet :=
+      { toFun := fun q ↦ ⟨q.2.val, by
+          change N < (Divisor.degree q.2.val.val.val).toNat
+          rw [q.2.property]
+          exact q.1.property⟩
+        invFun := fun D ↦ ⟨⟨(Divisor.degree D.val.val.val).toNat, D.property⟩, ⟨D.val, rfl⟩⟩
         left_inv := fun ⟨⟨n, hn⟩, ⟨D, hD⟩⟩ ↦ by
           dsimp only at hD ⊢
           subst hD
           rfl
         right_inv := fun _ ↦ rfl }
-    have hsumGT : Summable (fun q : Σ n : {n : ℕ // N < n}, effAwayDeg S n.1 ↦
-        t ^ (Divisor.degree q.2.1.1.1).toNat) :=
+    have hsumGT : Summable (fun q : Σ n : {n : ℕ // N < n}, effAwayDeg S n.val ↦
+        t ^ (Divisor.degree q.2.val.val.val).toNat) :=
       (eGT.summable_iff).mpr hsumZ_q
     have hfib (n : {n : ℕ // N < n}) :
-        Summable fun D : effAwayDeg S n.1 ↦ t ^ (Divisor.degree D.1.1.1).toNat := by
-      have _ : Finite (effAwayDeg S n.1) := finite_effAwayDeg hF S n.1
-      have _ : Fintype (effAwayDeg S n.1) := Fintype.ofFinite _
+        Summable fun D : effAwayDeg S n.val ↦ t ^ (Divisor.degree D.val.val.val).toNat := by
+      have _ : Finite (effAwayDeg S n.val) := finite_effAwayDeg hF S n.val
+      have _ : Fintype (effAwayDeg S n.val) := Fintype.ofFinite _
       exact (hasSum_fintype _).summable
     rw [← Equiv.tsum_eq eGT]
     refine (hsumGT.tsum_sigma' hfib).trans ?_
     congr 1
     funext n
-    have _ : Finite (effAwayDeg S n.1) := finite_effAwayDeg hF S n.1
-    have _ : Fintype (effAwayDeg S n.1) := Fintype.ofFinite _
+    have _ : Finite (effAwayDeg S n.val) := finite_effAwayDeg hF S n.val
+    have _ : Fintype (effAwayDeg S n.val) := Fintype.ofFinite _
     rw [tsum_fintype, Nat.card_eq_fintype_card, ← nsmul_eq_mul, ← Finset.card_univ,
       ← Finset.sum_const]
-    refine Finset.sum_congr rfl fun D _ ↦ by simp only [D.2]
+    refine Finset.sum_congr rfl fun D _ ↦ by simp only [D.property]
   have hlt := hN₀ N hN
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg fun _ ↦ by positivity)] at hlt
   linarith
@@ -910,7 +916,7 @@ theorem tendsto_rayZetaEulerProd_rayZetaAway (hF : IsFunctionField k F) (S : Fin
   refine hre.congr' (Eventually.of_forall fun N ↦ ?_) |>.trans_eq ?_
   · dsimp only [Function.comp_apply, rayEulerProd, rayZetaEulerProd]
     have hcoe : (∏ P ∈ (placesAwayLe hF S N).attach,
-        ((1 : ℂ) - ((1 : ℂˣ) : ℂ) * (t : ℂ) ^ P.1.degree)⁻¹) =
+        ((1 : ℂ) - ((1 : ℂˣ) : ℂ) * (t : ℂ) ^ P.val.degree)⁻¹) =
         ((∏ P ∈ placesAwayLe hF S N, (1 - t ^ P.degree)⁻¹ : ℝ) : ℂ) := by
       rw [Complex.ofReal_prod,
         ← (placesAwayLe hF S N).prod_attach (fun P ↦ (((1 - t ^ P.degree)⁻¹ : ℝ) : ℂ))]
@@ -918,18 +924,18 @@ theorem tendsto_rayZetaEulerProd_rayZetaAway (hF : IsFunctionField k F) (S : Fin
       simp
     have heq : (∏ P ∈ (placesAwayLe hF S N).attach,
         ((1 : ℂ) - (((1 : Multiplicative (RayCl hF S (fun _ ↦ 1) (fun _ _ ↦ le_rfl)) →* ℂˣ)
-          (rayPlaceClass hF S (fun _ ↦ 1) (fun _ _ ↦ le_rfl) P.1
-            ((mem_placesAwayLe_iff hF S N P.1).mp P.2).2) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ P.1.degree)⁻¹) =
+          (rayPlaceClass hF S (fun _ ↦ 1) (fun _ _ ↦ le_rfl) P.val
+            ((mem_placesAwayLe_iff hF S N P.val).mp P.property).2) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ P.val.degree)⁻¹) =
         ((∏ P ∈ placesAwayLe hF S N, (1 - t ^ P.degree)⁻¹ : ℝ) : ℂ) := by
       simpa only [MonoidHom.one_apply] using hcoe
     rw [heq, Complex.ofReal_re]
   · rw [rayLSeries, rayZetaAway]
     have hcoe : (∑' D : effAway S,
         (((1 : Multiplicative (RayCl hF S (fun _ ↦ 1) (fun _ _ ↦ le_rfl)) →* ℂˣ)
-          (Multiplicative.ofAdd (QuotientAddGroup.mk D.1)) : ℂˣ) : ℂ) *
-          (t : ℂ) ^ (Divisor.degree D.1.1).toNat) =
-        ((∑' D : effAway S, t ^ (Divisor.degree D.1.1).toNat : ℝ) : ℂ) := by
+          (Multiplicative.ofAdd (QuotientAddGroup.mk D.val)) : ℂˣ) : ℂ) *
+          (t : ℂ) ^ (Divisor.degree D.val.val).toNat) =
+        ((∑' D : effAway S, t ^ (Divisor.degree D.val.val).toNat : ℝ) : ℂ) := by
       rw [Complex.ofReal_tsum]
       refine tsum_congr fun D ↦ ?_
       simp
@@ -960,7 +966,7 @@ theorem exists_norm_rayLSeries_le_of_ne_one (hF : IsFunctionField k F) {S : Fins
         if hdiv : δ ∣ n then
           ((Nat.card k ^ ((n : ℤ) - Divisor.degree M - γ₀).toNat : ℕ) : ℂ) *
             ((χ (Multiplicative.ofAdd ((n / δ : ℕ) • g₀)) : ℂˣ) : ℂ) *
-            ∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.1) : ℂˣ) : ℂ)
+            ∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.val) : ℂˣ) : ℂ)
         else 0 := by
     have hn_int : d₀ + Divisor.degree M ≤ (n : ℤ) := by omega
     by_cases hdiv : δ ∣ n
@@ -971,53 +977,53 @@ theorem exists_norm_rayLSeries_le_of_ne_one (hF : IsFunctionField k F) {S : Fins
         exact_mod_cast Nat.div_mul_cancel hdiv
       let fiberCls : Set (RayCl hF S m hm) := {c | rayDeg hF S m hm c = n}
       let eCls : (rayDeg hF S m hm).ker ≃ fiberCls :=
-        { toFun := fun x ↦ ⟨c₀ + x.1, by
-            change rayDeg hF S m hm (c₀ + x.1) = n
-            rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.2, add_zero]⟩
-          invFun := fun c ↦ ⟨c.1 - c₀, by
-            rw [AddMonoidHom.mem_ker, map_sub, c.2, hc₀, sub_self]⟩
-          left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.1)
-          right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.1) }
+        { toFun := fun x ↦ ⟨c₀ + x.val, by
+            change rayDeg hF S m hm (c₀ + x.val) = n
+            rw [map_add, hc₀, AddMonoidHom.mem_ker.mp x.property, add_zero]⟩
+          invFun := fun c ↦ ⟨c.val - c₀, by
+            rw [AddMonoidHom.mem_ker, map_sub, c.property, hc₀, sub_self]⟩
+          left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left c₀ x.val)
+          right_inv := fun c ↦ Subtype.ext (add_sub_cancel c₀ c.val) }
       have _ : Fintype fiberCls := Fintype.ofEquiv _ eCls
       have _ : Finite (effAwayDeg S n) := finite_effAwayDeg hF S n
       have _ : Fintype (effAwayDeg S n) := Fintype.ofFinite _
-      let eSig : effAwayDeg S n ≃ Σ c : fiberCls, rayEffSet hF S m hm c.1 :=
-        { toFun := fun D ↦ ⟨⟨QuotientAddGroup.mk D.1.1, by
-            change rayDeg hF S m hm (QuotientAddGroup.mk D.1.1) = n
+      let eSig : effAwayDeg S n ≃ Σ c : fiberCls, rayEffSet hF S m hm c.val :=
+        { toFun := fun D ↦ ⟨⟨QuotientAddGroup.mk D.val.val, by
+            change rayDeg hF S m hm (QuotientAddGroup.mk D.val.val) = n
             rw [rayDeg_mk]
-            have h0 : 0 ≤ Divisor.degree D.1.1.1 := Divisor.degree_nonneg D.1.2
-            have hdn := D.2
-            omega⟩, ⟨D.1.1, ⟨D.1.2, rfl⟩⟩⟩
-          invFun := fun p ↦ ⟨⟨p.2.1, p.2.2.1⟩, by
-            have hdeg : Divisor.degree p.2.1.1 = n := by
-              have h1 : rayDeg hF S m hm p.1.1 = n := p.1.2
-              rw [← p.2.2.2, rayDeg_mk] at h1
+            have h0 : 0 ≤ Divisor.degree D.val.val.val := Divisor.degree_nonneg D.val.property
+            have hdn := D.property
+            omega⟩, ⟨D.val.val, ⟨D.val.property, rfl⟩⟩⟩
+          invFun := fun p ↦ ⟨⟨p.2.val, p.2.property.1⟩, by
+            have hdeg : Divisor.degree p.2.val.val = n := by
+              have h1 : rayDeg hF S m hm p.1.val = n := p.1.property
+              rw [← p.2.property.2, rayDeg_mk] at h1
               exact h1
             rw [hdeg, Int.toNat_natCast]⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨c, hc⟩, ⟨D, ⟨hD0, hDc⟩⟩⟩ ↦ by cases hDc; rfl }
-      have _ : Finite (Σ c : fiberCls, rayEffSet hF S m hm c.1) := Finite.of_equiv _ eSig
-      have _ (c : fiberCls) : Finite (rayEffSet hF S m hm c.1) :=
-        Finite.of_injective (fun x ↦ (⟨c, x⟩ : Σ c : fiberCls, rayEffSet hF S m hm c.1))
+      have _ : Finite (Σ c : fiberCls, rayEffSet hF S m hm c.val) := Finite.of_equiv _ eSig
+      have _ (c : fiberCls) : Finite (rayEffSet hF S m hm c.val) :=
+        Finite.of_injective (fun x ↦ (⟨c, x⟩ : Σ c : fiberCls, rayEffSet hF S m hm c.val))
           fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-      have _ (c : fiberCls) : Fintype (rayEffSet hF S m hm c.1) := Fintype.ofFinite _
+      have _ (c : fiberCls) : Fintype (rayEffSet hF S m hm c.val) := Fintype.ofFinite _
       rw [rayLSeriesCoeff]
-      trans ∑ p : Σ c : fiberCls, rayEffSet hF S m hm c.1,
-          ((χ (Multiplicative.ofAdd p.1.1) : ℂˣ) : ℂ)
+      trans ∑ p : Σ c : fiberCls, rayEffSet hF S m hm c.val,
+          ((χ (Multiplicative.ofAdd p.1.val) : ℂˣ) : ℂ)
       · refine (Finset.sum_congr (s₂ := Finset.univ) (by ext x; simp) fun _ _ ↦ rfl).trans ?_
         exact Fintype.sum_equiv eSig
           (fun D : effAwayDeg S n ↦
-            ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.1.1)) : ℂˣ) : ℂ))
-          (fun p : Σ c : fiberCls, rayEffSet hF S m hm c.1 ↦
-            ((χ (Multiplicative.ofAdd p.1.1) : ℂˣ) : ℂ))
+            ((χ (Multiplicative.ofAdd (QuotientAddGroup.mk D.val.val)) : ℂˣ) : ℂ))
+          (fun p : Σ c : fiberCls, rayEffSet hF S m hm c.val ↦
+            ((χ (Multiplicative.ofAdd p.1.val) : ℂˣ) : ℂ))
           fun D ↦ rfl
       · rw [Fintype.sum_sigma]
         have hinner (c : fiberCls) :
-            ∑ _D : rayEffSet hF S m hm c.1, ((χ (Multiplicative.ofAdd c.1) : ℂˣ) : ℂ) =
+            ∑ _D : rayEffSet hF S m hm c.val, ((χ (Multiplicative.ofAdd c.val) : ℂˣ) : ℂ) =
               ((Nat.card k ^ ((n : ℤ) - Divisor.degree M - γ₀).toNat : ℕ) : ℂ) *
-                ((χ (Multiplicative.ofAdd c.1) : ℂˣ) : ℂ) := by
+                ((χ (Multiplicative.ofAdd c.val) : ℂˣ) : ℂ) := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
-            natCard_effAway_deg_eq hF hS m hm hRR hn_int c.1 c.2]
+            natCard_effAway_deg_eq hF hS m hm hRR hn_int c.val c.property]
         simp_rw [hinner, ← Finset.mul_sum]
         rw [mul_assoc]
         congr 1
@@ -1028,23 +1034,23 @@ theorem exists_norm_rayLSeries_le_of_ne_one (hF : IsFunctionField k F) {S : Fins
     · simp only [hdiv, ↓reduceDIte]
       rw [rayLSeriesCoeff]
       have hempty : IsEmpty (effAwayDeg S n) := ⟨fun D ↦ by
-        have hdvd := hδdvd (QuotientAddGroup.mk D.1.1)
-        have h0 : 0 ≤ Divisor.degree D.1.1.1 := Divisor.degree_nonneg D.1.2
-        have hdn := D.2
+        have hdvd := hδdvd (QuotientAddGroup.mk D.val.val)
+        have h0 : 0 ≤ Divisor.degree D.val.val.val := Divisor.degree_nonneg D.val.property
+        have hdn := D.property
         rw [rayDeg_mk] at hdvd
         have h1 : (δ : ℤ) ∣ (n : ℤ) := by
-          have : Divisor.degree D.1.1.1 = n := by omega
+          have : Divisor.degree D.val.val.val = n := by omega
           rwa [this] at hdvd
         exact hdiv (Int.ofNat_dvd.mp h1)⟩
       exact Finset.sum_eq_zero fun D _ ↦ (hempty.false D).elim
-  by_cases hker : ∃ x : (rayDeg hF S m hm).ker, χ (Multiplicative.ofAdd x.1) ≠ 1
+  by_cases hker : ∃ x : (rayDeg hF S m hm).ker, χ (Multiplicative.ofAdd x.val) ≠ 1
   · let ψ : Multiplicative (rayDeg hF S m hm).ker →* ℂˣ :=
       χ.comp (AddMonoidHom.toMultiplicative (rayDeg hF S m hm).ker.subtype)
     have hψne : ψ ≠ 1 := by
       obtain ⟨x, hx⟩ := hker
       intro h1
       exact hx (DFunLike.congr_fun h1 (Multiplicative.ofAdd x))
-    have hsum0 : ∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.1) : ℂˣ) : ℂ) = 0 := by
+    have hsum0 : ∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.val) : ℂˣ) : ℂ) = 0 := by
       have h := sum_char_eq_zero_of_ne_one ψ hψne
       exact (Fintype.sum_equiv Multiplicative.ofAdd _ _ fun _ ↦ rfl).trans h
     refine ⟨B₀, Finset.sum_nonneg fun _ _ ↦ norm_nonneg _, fun t ht0 htq ↦ ?_⟩
@@ -1102,7 +1108,7 @@ theorem exists_norm_rayLSeries_le_of_ne_one (hF : IsFunctionField k F) {S : Fins
       rw [tsum_fintype, rayLSeriesCoeff, Finset.sum_mul]
       refine Finset.sum_congr (by ext x; simp) fun D _ ↦ ?_
       dsimp only [Function.comp_apply, effAwaySigmaEquiv, Equiv.coe_fn_mk]
-      rw [D.2]
+      rw [D.property]
     rw [← hsum_deg.sum_add_tsum_nat_add (k₀ * δ)]
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
     · refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun n _ ↦ ?_)
@@ -1118,18 +1124,18 @@ theorem exists_norm_rayLSeries_le_of_ne_one (hF : IsFunctionField k F) {S : Fins
         rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), hζnorm, mul_one]
         exact pow_lt_one₀ (by positivity) htq hδpos.ne'
       have hker_sum :
-          (∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.1) : ℂˣ) : ℂ)) = hR := by
+          (∑ x : (rayDeg hF S m hm).ker, ((χ (Multiplicative.ofAdd x.val) : ℂˣ) : ℂ)) = hR := by
         simp [hker, hR]
       have hconst_nonneg : ∀ j : ℕ, 0 ≤ ((k₀ * δ : ℤ) + (j * δ : ℤ) - Divisor.degree M - γ₀) := by
         intro j
-        obtain ⟨Dc, hDc⟩ : ∃ Dc : divAway S, Divisor.degree Dc.1 = k₀ * δ := by
+        obtain ⟨Dc, hDc⟩ : ∃ Dc : divAway S, Divisor.degree Dc.val = k₀ * δ := by
           obtain ⟨D, hD⟩ := QuotientAddGroup.mk_surjective ((k₀ : ℕ) • g₀)
           refine ⟨D, ?_⟩
           have := congrArg (rayDeg hF S m hm) hD
           rw [rayDeg_mk, map_nsmul, hg₀, nsmul_eq_mul] at this
           exact this
-        have hdim_nn := hRR (Dc.1 - M) (by rw [Divisor.degree_sub, hDc]; omega)
-        have hdim0 : 0 ≤ (Divisor.dim (Dc.1 - M) : ℤ) := Nat.cast_nonneg _
+        have hdim_nn := hRR (Dc.val - M) (by rw [Divisor.degree_sub, hDc]; omega)
+        have hdim0 : 0 ≤ (Divisor.dim (Dc.val - M) : ℤ) := Nat.cast_nonneg _
         have hj0 : 0 ≤ (j : ℤ) * (δ : ℤ) := by positivity
         rw [Divisor.degree_sub, hDc] at hdim_nn
         omega
@@ -1255,9 +1261,9 @@ theorem exists_rayZetaAway_bounds (hF : IsFunctionField k F) (S : Finset (Place 
   have hsumZ' := summable_rayZetaAway hF S' ht0 htq
   constructor
   · let incl : effAway S' → effAway S :=
-      fun D ↦ ⟨⟨D.1.1, fun P hPS ↦ D.1.2 P (Finset.mem_insert_of_mem hPS)⟩, D.2⟩
+      fun D ↦ ⟨⟨D.val.val, fun P hPS ↦ D.val.property P (Finset.mem_insert_of_mem hPS)⟩, D.property⟩
     have hincl_inj : Function.Injective incl :=
-      fun D₁ D₂ h ↦ Subtype.ext (Subtype.ext (congrArg (fun x : effAway S ↦ x.1.1) h))
+      fun D₁ D₂ h ↦ Subtype.ext (Subtype.ext (congrArg (fun x : effAway S ↦ x.val.val) h))
     have hle_S : rayZetaAway S' t ≤ rayZetaAway S t :=
       hsumZ'.tsum_le_tsum_of_inj incl hincl_inj (fun _ _ ↦ pow_nonneg ht0 _) (fun _ ↦ le_rfl) hsumZ
     rw [rayZetaAway_eq_tsum_deg hF S' ht0 htq] at hle_S
@@ -1289,24 +1295,24 @@ theorem exists_rayZetaAway_bounds (hF : IsFunctionField k F) (S : Finset (Place 
           dsimp only [M] at hk₀_le ⊢
           omega) c hcdeg]
         let emb : rayEffSet hF S' m' hm' c → effAwayDeg S' n := fun D ↦
-          ⟨⟨D.1, D.2.1⟩, by
-            have hdeg : Divisor.degree D.1.1 = n := by
-              rw [← rayDeg_mk hF S' m' hm' D.1, D.2.2, hcdeg]
+          ⟨⟨D.val, D.property.1⟩, by
+            have hdeg : Divisor.degree D.val.val = n := by
+              rw [← rayDeg_mk hF S' m' hm' D.val, D.property.2, hcdeg]
             rw [hdeg, Int.toNat_natCast]⟩
         have hemb_inj : Function.Injective emb :=
-          fun D₁ D₂ h ↦ Subtype.ext (congrArg (fun x : effAwayDeg S' n ↦ x.1.1) h)
+          fun D₁ D₂ h ↦ Subtype.ext (congrArg (fun x : effAwayDeg S' n ↦ x.val.val) h)
         have _ : Finite (effAwayDeg S' n) := finite_effAwayDeg hF S' n
         exact Nat.card_le_card_of_injective emb hemb_inj
       have hnn : 0 ≤ (n : ℤ) - Divisor.degree M - γ₀ := by
         obtain ⟨Dc, hDc⟩ := QuotientAddGroup.mk_surjective c
-        have hDdeg : Divisor.degree Dc.1 = n := by
+        have hDdeg : Divisor.degree Dc.val = n := by
           rw [← rayDeg_mk hF S' m' hm' Dc, hDc, hcdeg]
-        have hdim := hRR (Dc.1 - M) (by
+        have hdim := hRR (Dc.val - M) (by
           rw [Divisor.degree_sub, hDdeg]
           have hle_n : k₀ * δ ≤ n := Nat.mul_le_mul_right δ (Nat.le_add_right k₀ j)
           have hle_nz : (k₀ * δ : ℤ) ≤ (n : ℤ) := by exact_mod_cast hle_n
           omega)
-        have hdim0 : 0 ≤ (Divisor.dim (Dc.1 - M) : ℤ) := Nat.cast_nonneg _
+        have hdim0 : 0 ≤ (Divisor.dim (Dc.val - M) : ℤ) := Nat.cast_nonneg _
         rw [Divisor.degree_sub, hDdeg] at hdim
         omega
       have hqpow : q ^ (-(Divisor.degree M + γ₀)) * q ^ n =

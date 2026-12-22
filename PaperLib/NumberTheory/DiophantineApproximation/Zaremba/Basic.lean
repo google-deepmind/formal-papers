@@ -50,6 +50,11 @@ Poorten–Shallit folding invariant `GenContFract.IsFoldableTail`.
   `Nat.exists_coprime_two_pow_maxPartialQuotient_le_three`,
   `Nat.exists_coprime_three_pow_maxPartialQuotient_le_three`,
   `Nat.exists_coprime_five_pow_maxPartialQuotient_le_four`.
+
+## References
+
+* Nikita Shulga, *Radical bound for Zaremba's conjecture*, arXiv:2310.09801 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

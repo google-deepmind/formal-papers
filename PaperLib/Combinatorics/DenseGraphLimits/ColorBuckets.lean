@@ -7,7 +7,8 @@ import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Combinatorics.DenseGraphLimits.CutMetric.Triangle
 import TauCeti.Combinatorics.DenseGraphLimits.StepGraphon.Regularity
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Color-Bucket Edge Partitions and Frieze--Kannan Bucket Estimates
@@ -346,9 +347,9 @@ private lemma ofFibers_coloring_eq_finpartition {n Kmax : ℕ}
       simp only [Set.mem_preimage, Set.mem_singleton_iff, c, hc_inj.eq_iff,
         P.indexedPartition.mem_iff_index_eq]
     rw [hpre]
-    exact (P.indexedPartition.index x).2
+    exact (P.indexedPartition.index x).property
   · intro hs
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.2 (P.ne_bot hs)
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.1 (P.ne_bot hs)
     have hidx : P.indexedPartition.index x = ⟨s, hs⟩ := P.indexedPartition.mem_iff_index_eq.1 hx
     refine ⟨x, ?_⟩
     ext y
@@ -569,26 +570,26 @@ theorem measureReal_binomialRandom_colorBucketGraphs_le {p : I}
       biUnion_colorBucketEdges, SimpleGraph.card_edgeFinset_top_eq_card_choose_two,
       Fintype.card_fin]
   let P_pi := Fintype.piFinset fun q : upperColorPairs Kmax ↦
-    (colorBucketEdges c q.1).powersetCard (m q.1)
+    (colorBucketEdges c q.val).powersetCard (m q.val)
   have hbij_card : (colorBucketGraphs c m).card =
       ∏ q ∈ upperColorPairs Kmax, (colorBucketEdges c q).card.choose (m q) := by
     have heq_card : (colorBucketGraphs c m).card = P_pi.card := by
       refine Finset.card_nbij' (fun G (q : upperColorPairs Kmax) ↦
-          G.edgeFinset ∩ colorBucketEdges c q.1)
+          G.edgeFinset ∩ colorBucketEdges c q.val)
         (fun S ↦ SimpleGraph.fromEdgeSet (Finset.univ.biUnion S : Set (Sym2 (Fin n))))
         ?_ ?_ ?_ ?_
       · intro G hG
         rw [Finset.mem_coe, mem_colorBucketGraphs] at hG
         rw [Finset.mem_coe, Fintype.mem_piFinset]
         intro q
-        exact Finset.mem_powersetCard.2 ⟨Finset.inter_subset_right, hG q.1 q.2⟩
+        exact Finset.mem_powersetCard.2 ⟨Finset.inter_subset_right, hG q.val q.property⟩
       · intro S hS
         rw [Finset.mem_coe, Fintype.mem_piFinset] at hS
         have hsub : (Finset.univ.biUnion S : Finset (Sym2 (Fin n))) ⊆
             (⊤ : SimpleGraph (Fin n)).edgeFinset := by
           rw [Finset.biUnion_subset]
           intro q _
-          exact ((Finset.mem_powersetCard.1 (hS q)).1).trans (colorBucketEdges_subset_top c q.1)
+          exact ((Finset.mem_powersetCard.1 (hS q)).1).trans (colorBucketEdges_subset_top c q.val)
         rw [Finset.mem_coe, mem_colorBucketGraphs]
         intro q hq
         dsimp only
@@ -599,17 +600,17 @@ theorem measureReal_binomialRandom_colorBucketGraphs_le {p : I}
           refine ⟨?_, fun he ↦ ⟨⟨⟨q, hq⟩, he⟩, (Finset.mem_powersetCard.1 (hS ⟨q, hq⟩)).1 he⟩⟩
           rintro ⟨⟨q', heS⟩, heB⟩
           have heB' := (Finset.mem_powersetCard.1 (hS q')).1 heS
-          by_cases hqq : q'.1 = q
+          by_cases hqq : q'.val = q
           · obtain rfl : q' = ⟨q, hq⟩ := Subtype.ext hqq
             exact heS
           · exact False.elim ((Finset.disjoint_left.1
-              (colorBucketEdges_pairwiseDisjoint c q'.2 hq hqq)) heB' heB)
+              (colorBucketEdges_pairwiseDisjoint c q'.property hq hqq)) heB' heB)
         rw [hinter]
         exact (Finset.mem_powersetCard.1 (hS ⟨q, hq⟩)).2
       · intro G _
         apply SimpleGraph.edgeSet_injective
         have hsub : (Finset.univ.biUnion fun q : upperColorPairs Kmax ↦
-            G.edgeFinset ∩ colorBucketEdges c q.1) = G.edgeFinset := by
+            G.edgeFinset ∩ colorBucketEdges c q.val) = G.edgeFinset := by
           ext e
           simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_inter,
             Subtype.exists, mem_colorBucketEdges]
@@ -626,7 +627,8 @@ theorem measureReal_binomialRandom_colorBucketGraphs_le {p : I}
             (⊤ : SimpleGraph (Fin n)).edgeFinset := by
           rw [Finset.biUnion_subset]
           intro q' _
-          exact ((Finset.mem_powersetCard.1 (hS q')).1).trans (colorBucketEdges_subset_top c q'.1)
+          exact ((Finset.mem_powersetCard.1 (hS q')).1).trans
+            (colorBucketEdges_subset_top c q'.val)
         dsimp only
         rw [edgeFinset_fromEdgeSet_of_subset_top _ hsub]
         ext e
@@ -637,7 +639,8 @@ theorem measureReal_binomialRandom_colorBucketGraphs_le {p : I}
         by_cases hqq : q' = q
         · exact hqq ▸ heS
         · exact False.elim ((Finset.disjoint_left.1
-            (colorBucketEdges_pairwiseDisjoint c q'.2 q.2 (fun h ↦ hqq (Subtype.ext h))))
+            (colorBucketEdges_pairwiseDisjoint c q'.property q.property
+              (fun h ↦ hqq (Subtype.ext h))))
             heB' heB)
     rw [heq_card, Fintype.card_piFinset]
     simp only [Finset.card_powersetCard]

@@ -81,7 +81,7 @@ $q^\delta \|q\alpha\|_{\mathbb{Z}} < \varepsilon$. -/
 theorem mem_irrationalityTypeSet_iff (α δ : ℝ) :
     δ ∈ irrationalityTypeSet α ↔
       ∀ ε > 0, ∀ N : ℕ, ∃ q ≥ N, 1 ≤ q ∧ (q : ℝ) ^ δ * distInt ((q : ℝ) * α) < ε := by
-  rw [mem_irrationalityTypeSet, ← le_zero_iff, Filter.liminf_le_iff]
+  rw [mem_irrationalityTypeSet, ← nonpos_iff_eq_zero, Filter.liminf_le_iff]
   constructor
   · intro h ε hε N
     have hfreq : ∃ᶠ q : ℕ in atTop,

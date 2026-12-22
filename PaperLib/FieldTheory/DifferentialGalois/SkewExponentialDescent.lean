@@ -38,6 +38,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   529–537, `doi:10.2140/pjm.1974.52.529`.
 * M. Rosenlicht, *Integration in finite terms*, Amer. Math. Monthly **79** (1972), 963–972,
   `doi:10.2307/2318066`.
+* Partha Kumbhakar, Varadharaj Ravi Srinivasan, *A note on internality of certain differential
+  systems*, arXiv:2509.02439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +271,7 @@ private lemma minpoly_root_of_evalTranscendentalHom_eq
       exact IntermediateField.mem_bot.mpr ⟨r, hr⟩
     obtain ⟨r', hr'⟩ := IntermediateField.mem_bot.mp
       (hsub (ht_eq_L₁.symm ▸ IntermediateField.mem_adjoin_simple_self C₀ θ₀))
-    exact hDθ₀_ne (hr' ▸ mem_constantSubfield_iff.mp r'.2)
+    exact hDθ₀_ne (hr' ▸ mem_constantSubfield_iff.mp r'.property)
   have ht_L₁_tr : Transcendental C₀ t_L₁ := fun ⟨p, hp0, hp⟩ ↦ ht_tr_C₀ ⟨p, hp0, by
     have h1 := congrArg L₁.val.toRingHom hp
     rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂] at h1
@@ -281,7 +283,7 @@ private lemma minpoly_root_of_evalTranscendentalHom_eq
   have ht_L₁_top : C₀⟮t_L₁⟯ = ⊤ := by
     rw [eq_top_iff]
     intro y _
-    have hy' : (y : K₀) ∈ C₀⟮t_γ⟯ := ht_eq_L₁.symm ▸ y.2
+    have hy' : (y : K₀) ∈ C₀⟮t_γ⟯ := ht_eq_L₁.symm ▸ y.property
     rw [← ht_eq_map, IntermediateField.mem_map] at hy'
     obtain ⟨y', hy'mem, hy'eq⟩ := hy'
     exact Subtype.ext hy'eq ▸ hy'mem
@@ -386,8 +388,8 @@ private lemma logDeriv_descent_galois_sum
     let N_deg : ℕ := Module.finrank L₁ F_gal
     let f_K₀ := RatFunc.mapFieldHom (algebraMap C K₀) f
     let g_K₀ := RatFunc.mapFieldHom (algebraMap C K₀) g
-    let γF (γ : S) : F_gal := ⟨γ.1, IntermediateField.subset_adjoin L₁ _ γ.2⟩
-    ∃ sum_σ : K₀, RatFunc.C sum_σ + ∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) *
+    let γF (γ : S) : F_gal := ⟨γ.val, IntermediateField.subset_adjoin L₁ _ γ.property⟩
+    ∃ sum_σ : K₀, RatFunc.C sum_σ + ∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) *
         ∑ σ : F_gal →ₐ[L₁] K₀,
           ((f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ)))) =
       ((N_deg * m : ℕ) : RatFunc K₀) * g_K₀ := by
@@ -402,10 +404,10 @@ private lemma logDeriv_descent_galois_sum
   let constMapC : C →+* C₀ := constSubfieldMapC D₀
   let cToL₁ : C →+* L₁ := (algebraMap C₀ L₁).comp constMapC
   let D₀C₀ : Derivation C₀ K₀ K₀ :=
-    toConstDerivation D₀ (fun a : C₀ ↦ mem_constantSubfield_iff.mp a.2)
+    toConstDerivation D₀ (fun a : C₀ ↦ mem_constantSubfield_iff.mp a.property)
   have hL₁_diffC₀ : L₁.IsDifferentialIntermediateField D₀C₀ :=
     isDifferentialIntermediateField_adjoin (D_M := (0 : Derivation C₀ C₀ C₀)) (D_F := D₀C₀)
-      (fun a ↦ (mem_constantSubfield_iff.mp a.2).trans (map_zero _).symm) {θ₀}
+      (fun a ↦ (mem_constantSubfield_iff.mp a.property).trans (map_zero _).symm) {θ₀}
       (fun _ hv ↦ Set.mem_singleton_iff.mp hv ▸ hDθ₀_mem)
   let D_L₁ : Derivation C₀ L₁ L₁ := hL₁_diffC₀.restrictDerivation
   have hL₁_K₀ : ∀ a : L₁, D₀C₀ (algebraMap L₁ K₀ a) = algebraMap L₁ K₀ (D_L₁ a) := fun _ ↦ rfl
@@ -516,15 +518,15 @@ private lemma logDeriv_descent_galois_sum
     have hdiv_F := F_gal.div_mem hcoeff_F hprod_F
     rwa [mul_div_cancel_right₀ _ (mul_ne_zero (mul_ne_zero hfd_x₀ hgd_x₀) hPS_x₀)] at hdiv_F
   -- Step 3: Transport the partial-fraction identity along all embeddings `σ : F_gal →ₐ[L₁] K₀`.
-  let γF (γ : S) : F_gal := ⟨γ.1, IntermediateField.subset_adjoin L₁ _ γ.2⟩
+  let γF (γ : S) : F_gal := ⟨γ.val, IntermediateField.subset_adjoin L₁ _ γ.property⟩
   let α_lc : F_gal := ⟨D₀ lc / lc, hlc_mem⟩
   let f_Fgal : RatFunc F_gal := RatFunc.mapFieldHom cToFgal f
   let g_Fgal : RatFunc F_gal := RatFunc.mapFieldHom cToFgal g
   have hlog_map_eval : ∀ (ψ : F_gal →ₐ[L₁] K₀),
       RatFunc.mapFieldHom ψ.toRingHom
-        (RatFunc.C α_lc + ∑ γ ∈ S.attach, RatFunc.C (k γ.1 : F_gal) *
+        (RatFunc.C α_lc + ∑ γ ∈ S.attach, RatFunc.C (k γ.val : F_gal) *
           ((f_Fgal - RatFunc.C (D_Fgal (γF γ))) / (RatFunc.X - RatFunc.C (γF γ)))) =
-      RatFunc.C (ψ α_lc) + ∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) *
+      RatFunc.C (ψ α_lc) + ∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) *
         ((f_K₀ - RatFunc.C (D₀ (ψ (γF γ)))) / (RatFunc.X - RatFunc.C (ψ (γF γ)))) := fun ψ ↦ by
     have hψ_c : ψ.toRingHom.comp cToFgal = algebraMap C K₀ := RingHom.ext fun a ↦ by
       change ψ (algebraMap L₁ F_gal (cToL₁ a)) = algebraMap C K₀ a
@@ -539,10 +541,10 @@ private lemma logDeriv_descent_galois_sum
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [map_mul, map_div₀, map_sub, map_sub, RatFunc.mapFieldHom_C, RatFunc.mapFieldHom_C,
       RatFunc.mapFieldHom_C, RatFunc.mapFieldHom_X, hf_map, _root_.map_intCast ψ.toRingHom]
-    change RatFunc.C (k γ.1 : K₀) * ((f_K₀ - RatFunc.C (ψ (D_Fgal (γF γ)))) /
+    change RatFunc.C (k γ.val : K₀) * ((f_K₀ - RatFunc.C (ψ (D_Fgal (γF γ)))) /
       (RatFunc.X - RatFunc.C (ψ (γF γ)))) = _
     rw [hσ_comm ψ (γF γ)]
-  have hlog_Fgal_id : RatFunc.C α_lc + ∑ γ ∈ S.attach, RatFunc.C (k γ.1 : F_gal) *
+  have hlog_Fgal_id : RatFunc.C α_lc + ∑ γ ∈ S.attach, RatFunc.C (k γ.val : F_gal) *
       ((f_Fgal - RatFunc.C (D_Fgal (γF γ))) / (RatFunc.X - RatFunc.C (γF γ))) =
       (m : RatFunc F_gal) * g_Fgal := by
     apply (RatFunc.mapFieldHom F_gal.val.toRingHom).injective
@@ -553,7 +555,7 @@ private lemma logDeriv_descent_galois_sum
     rw [hlog_map_eval (IntermediateField.val F_gal), map_mul, _root_.map_natCast, hg_map]
     let g_term : K₀ → RatFunc K₀ := fun δ ↦
       RatFunc.C (k δ : K₀) * ((f_K₀ - RatFunc.C (D₀ δ)) / (RatFunc.X - RatFunc.C δ))
-    have hsum_k : (∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) *
+    have hsum_k : (∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) *
         ((f_K₀ - RatFunc.C (D₀ ((IntermediateField.val F_gal) (γF γ)))) /
           (RatFunc.X - RatFunc.C ((IntermediateField.val F_gal) (γF γ))))) =
         ∑ γ ∈ S, g_term γ :=
@@ -562,7 +564,7 @@ private lemma logDeriv_descent_galois_sum
     rw [hsum_k]
     exact hlog_eq
   let term (σ : F_gal →ₐ[L₁] K₀) (γ : S) : RatFunc K₀ :=
-    RatFunc.C (k γ.1 : K₀) *
+    RatFunc.C (k γ.val : K₀) *
       ((f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ))))
   have hlog_σ : ∀ σ : F_gal →ₐ[L₁] K₀,
       RatFunc.C (σ α_lc) + ∑ γ ∈ S.attach, term σ γ = (m : RatFunc K₀) * g_K₀ := fun σ ↦ by
@@ -587,9 +589,9 @@ private lemma logDeriv_descent_galois_sum
   rw [← hsum]
   congr 1
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
-  change RatFunc.C (k γ.1 : K₀) * ∑ σ : F_gal →ₐ[L₁] K₀,
+  change RatFunc.C (k γ.val : K₀) * ∑ σ : F_gal →ₐ[L₁] K₀,
       ((f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ)))) =
-    ∑ σ : F_gal →ₐ[L₁] K₀, RatFunc.C (k γ.1 : K₀) *
+    ∑ σ : F_gal →ₐ[L₁] K₀, RatFunc.C (k γ.val : K₀) *
       ((f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ))))
   exact Finset.mul_sum _ _ _
 
@@ -677,17 +679,17 @@ private lemma logDeriv_descent_over_extension
   have _ : FiniteDimensional L₁ F_gal := IntermediateField.finiteDimensional_adjoin hS_int
   let N_deg : ℕ := Module.finrank L₁ F_gal
   have hN_pos : 0 < N_deg := Module.finrank_pos
-  let γF (γ : S) : F_gal := ⟨γ.1, IntermediateField.subset_adjoin L₁ _ γ.2⟩
+  let γF (γ : S) : F_gal := ⟨γ.val, IntermediateField.subset_adjoin L₁ _ γ.property⟩
   obtain ⟨sum_σ, hsum_eq⟩ := logDeriv_descent_galois_sum hDθ₀_mem S k hk_ne hlog_eq hS_int
     hD₀_γ_all
   -- Step 3: Express each Galois orbit sum as a `K₀`-constant plus `f_K₀` times a `C(X)` log-deriv.
   have hsum_card : (N_deg : ℕ) = Fintype.card (F_gal →ₐ[L₁] K₀) := (AlgHom.card L₁ F_gal K₀).symm
   let W_C : S → RatFunc C := fun γ ↦
-    if hC : γ.1 ∈ Set.range (algebraMap C K₀) then
+    if hC : γ.val ∈ Set.range (algebraMap C K₀) then
       RatFunc.X - RatFunc.C (Classical.choose hC)
     else algebraMap C[X] (RatFunc C) u.denom
   let pow_W : S → ℕ := fun γ ↦
-    if _ : γ.1 ∈ Set.range (algebraMap C K₀) then N_deg else Module.finrank L₁⟮γF γ⟯ F_gal
+    if _ : γ.val ∈ Set.range (algebraMap C K₀) then N_deg else Module.finrank L₁⟮γF γ⟯ F_gal
   have hW_C_ne : ∀ γ : S, W_C γ ≠ 0 := fun γ ↦ by
     dsimp [W_C]
     split_ifs
@@ -701,26 +703,26 @@ private lemma logDeriv_descent_over_extension
             RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) := by
     intro γ
     let γF_loc : F_gal := γF γ
-    by_cases hC : γ.1 ∈ Set.range (algebraMap C K₀)
+    by_cases hC : γ.val ∈ Set.range (algebraMap C K₀)
     · refine ⟨0, ?_⟩
       rw [map_zero, zero_add]
-      have hr : algebraMap C K₀ (Classical.choose hC) = γ.1 := Classical.choose_spec hC
-      have hσ_fix : ∀ σ : F_gal →ₐ[L₁] K₀, σ (γF γ) = γ.1 := fun σ ↦ by
+      have hr : algebraMap C K₀ (Classical.choose hC) = γ.val := Classical.choose_spec hC
+      have hσ_fix : ∀ σ : F_gal →ₐ[L₁] K₀, σ (γF γ) = γ.val := fun σ ↦ by
         have h1 : γF γ = algebraMap L₁ F_gal (cToL₁ (Classical.choose hC)) := Subtype.ext hr.symm
         rw [h1, σ.commutes]
         exact hr
-      have hDγ0 : D₀ γ.1 = 0 := by rw [← hr, D₀.map_algebraMap]
-      have hW_eq : RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ) = RatFunc.X - RatFunc.C γ.1 := by
+      have hDγ0 : D₀ γ.val = 0 := by rw [← hr, D₀.map_algebraMap]
+      have hW_eq : RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ) = RatFunc.X - RatFunc.C γ.val := by
         dsimp [W_C]
         rw [dite_eq_iff.mpr (Or.inl ⟨hC, rfl⟩), map_sub, RatFunc.mapFieldHom_X,
           RatFunc.mapFieldHom_C, hr]
       have hpow_eq : pow_W γ = N_deg := dite_eq_iff.mpr (Or.inl ⟨hC, rfl⟩)
       have hsum_const : (∑ σ : F_gal →ₐ[L₁] K₀,
           (f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ)))) =
-          (N_deg : RatFunc K₀) * (f_K₀ / (RatFunc.X - RatFunc.C γ.1)) := by
+          (N_deg : RatFunc K₀) * (f_K₀ / (RatFunc.X - RatFunc.C γ.val)) := by
         have hterm : ∀ σ : F_gal →ₐ[L₁] K₀,
             (f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ))) =
-            f_K₀ / (RatFunc.X - RatFunc.C γ.1) := fun σ ↦ by
+            f_K₀ / (RatFunc.X - RatFunc.C γ.val) := fun σ ↦ by
           rw [hσ_fix σ, hDγ0, map_zero, sub_zero]
         rw [Finset.sum_congr rfl fun σ _ ↦ hterm σ, Finset.sum_const, Finset.card_univ,
           ← hsum_card, nsmul_eq_mul]
@@ -729,8 +731,8 @@ private lemma logDeriv_descent_over_extension
       ring
     · let hγ_tr := transcendental_of_notMem_range hC
       let t_γ := evalTranscendentalHom hγ_tr u
-      obtain ⟨κ_γ, hκ_ne, _, hmin_eq⟩ := hminpoly_notC γ.1 γ.2 hC
-      obtain ⟨_, hD_ut⟩ := h_int γ.1 hγ_tr (hD₀_γ_all γ.1 γ.2 hγ_tr)
+      obtain ⟨κ_γ, hκ_ne, _, hmin_eq⟩ := hminpoly_notC γ.val γ.property hC
+      obtain ⟨_, hD_ut⟩ := h_int γ.val hγ_tr (hD₀_γ_all γ.val γ.property hγ_tr)
       let d_γ : ℕ := Module.finrank L₁⟮γF_loc⟯ F_gal
       have hpow_eq : pow_W γ = d_γ := dite_eq_right_iff.mpr (fun h ↦ (hC h).elim)
       let W_tot : RatFunc K₀ := ∏ σ : F_gal →ₐ[L₁] K₀, (RatFunc.X - RatFunc.C (σ γF_loc))
@@ -746,7 +748,7 @@ private lemma logDeriv_descent_over_extension
           (u_K₀ - RatFunc.C t_γ) ^ d_γ := by
         have hpoly := congrArg (algebraMap K₀[X] (RatFunc K₀))
           (prod_algHom_X_sub_C_eq_minpoly_pow (K := L₁) (F := F_gal) (E := K₀) γF_loc)
-        have hmin_γF : minpoly L₁ γF_loc = minpoly L₁ γ.1 :=
+        have hmin_γF : minpoly L₁ γF_loc = minpoly L₁ γ.val :=
           (minpoly.algebraMap_eq F_gal.val.injective γF_loc).symm
         rw [map_prod, map_pow, hmin_γF, hmin_eq, mul_pow, mul_pow, ← map_pow RatFunc.C] at hpoly
         refine Eq.trans (Finset.prod_congr rfl fun σ _ ↦ ?_) hpoly
@@ -785,20 +787,20 @@ private lemma logDeriv_descent_over_extension
       ring
   -- Step 4: Gather orbit factors into `v ∈ C(X)` and descend the additive constant `b₀` to `C`.
   choose c_γ hc_γ using hW_log
-  let b₀ : K₀ := sum_σ + ∑ γ ∈ S.attach, (k γ.1 : K₀) * c_γ γ
-  let v : RatFunc C := ∏ γ ∈ S.attach, W_C γ ^ (k γ.1 * (pow_W γ : ℤ))
+  let b₀ : K₀ := sum_σ + ∑ γ ∈ S.attach, (k γ.val : K₀) * c_γ γ
+  let v : RatFunc C := ∏ γ ∈ S.attach, W_C γ ^ (k γ.val * (pow_W γ : ℤ))
   have hv_ne : v ≠ 0 := Finset.prod_ne_zero_iff.mpr fun γ _ ↦ zpow_ne_zero _ (hW_C_ne γ)
   have hK₀_id : ((N_deg * m : ℕ) : RatFunc K₀) * g_K₀ =
       RatFunc.C b₀ + f_K₀ * (RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) v) /
         RatFunc.mapFieldHom (algebraMap C K₀) v) := by
     have hv_log : RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) v) /
         RatFunc.mapFieldHom (algebraMap C K₀) v =
-        ∑ γ ∈ S.attach, RatFunc.C ((k γ.1 : K₀) * (pow_W γ : K₀)) *
+        ∑ γ ∈ S.attach, RatFunc.C ((k γ.val : K₀) * (pow_W γ : K₀)) *
           (RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) /
             RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) := by
       have hv_map : RatFunc.mapFieldHom (algebraMap C K₀) v =
           ∏ γ ∈ S.attach,
-            (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) ^ (k γ.1 * (pow_W γ : ℤ)) := by
+            (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) ^ (k γ.val * (pow_W γ : ℤ)) := by
         dsimp [v]
         rw [map_prod]
         exact Finset.prod_congr rfl fun γ _ ↦ map_zpow₀ _ _ _
@@ -813,29 +815,29 @@ private lemma logDeriv_descent_over_extension
       rw [← RatFunc.algebraMap_eq_C, map_mul, _root_.map_intCast, _root_.map_natCast]
     rw [← hsum_eq, hv_log, Finset.mul_sum]
     have hterm_rw : ∀ γ ∈ S.attach,
-        f_K₀ * (RatFunc.C ((k γ.1 : K₀) * (pow_W γ : K₀)) *
+        f_K₀ * (RatFunc.C ((k γ.val : K₀) * (pow_W γ : K₀)) *
           (RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) /
             RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ))) =
-        RatFunc.C (k γ.1 : K₀) * ((pow_W γ : RatFunc K₀) * f_K₀ *
+        RatFunc.C (k γ.val : K₀) * ((pow_W γ : RatFunc K₀) * f_K₀ *
           (RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) /
             RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ))) := fun γ _ ↦ by
       rw [map_mul, ← RatFunc.algebraMap_eq_C, _root_.map_natCast, RatFunc.algebraMap_eq_C]
       ring
-    have hsum_split : (∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) *
+    have hsum_split : (∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) *
           (∑ σ : F_gal →ₐ[L₁] K₀,
             (f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ))))) =
-        (∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) * RatFunc.C (c_γ γ)) +
-        ∑ γ ∈ S.attach, f_K₀ * (RatFunc.C ((k γ.1 : K₀) * (pow_W γ : K₀)) *
+        (∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) * RatFunc.C (c_γ γ)) +
+        ∑ γ ∈ S.attach, f_K₀ * (RatFunc.C ((k γ.val : K₀) * (pow_W γ : K₀)) *
           (RatFunc.deriv (RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ)) /
             RatFunc.mapFieldHom (algebraMap C K₀) (W_C γ))) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun γ hγ ↦ ?_
       rw [hc_γ γ, mul_add, hterm_rw γ hγ]
-    have hconst : RatFunc.C sum_σ + ∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) * RatFunc.C (c_γ γ) =
+    have hconst : RatFunc.C sum_σ + ∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) * RatFunc.C (c_γ γ) =
         RatFunc.C b₀ := by
       simp only [b₀, map_add, map_sum, ← map_mul RatFunc.C]
     change RatFunc.C sum_σ +
-        (∑ γ ∈ S.attach, RatFunc.C (k γ.1 : K₀) *
+        (∑ γ ∈ S.attach, RatFunc.C (k γ.val : K₀) *
           (∑ σ : F_gal →ₐ[L₁] K₀,
             (f_K₀ - RatFunc.C (D₀ (σ (γF γ)))) / (RatFunc.X - RatFunc.C (σ (γF γ))))) = _
     rw [hsum_split, ← add_assoc, hconst]

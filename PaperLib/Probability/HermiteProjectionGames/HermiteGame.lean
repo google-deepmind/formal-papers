@@ -9,14 +9,19 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 
 This file defines bounded-coefficient Hermite projection games `ProbabilityTheory.hermiteGame`
 (`A = ∑' k, c k • Π_k`) on `Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ (Fin n)))`, induces the
-corresponding operators `ProbabilityTheory.hermiteGameOp : Lp ℝ ⊤ γ →L[ℝ] Lp ℝ 1 γ`, and proves:
+corresponding operators `ProbabilityTheory.hermiteGameOp: Lp ℝ ⊤ γ →L[ℝ] Lp ℝ 1 γ`, and proves:
 
-* `ProbabilityTheory.hermiteGameVal_comp_orthogonal` (`\label{lem:rotation-invariant}`):
+* `ProbabilityTheory.hermiteGameVal_comp_orthogonal`:
   orthogonal invariance `val_A(f ∘ T, g ∘ T) = val_A(f, g)` for all `T ∈ O(n)`.
-* `ProbabilityTheory.abs_hermiteGameVal_sub_le` (`\label{lem:value-stability}`):
+* `ProbabilityTheory.abs_hermiteGameVal_sub_le`:
   `L²` value stability `|val_A(f, g) - val_A(ftilde, g)| ≤ ‖A‖ * ‖f - ftilde‖`.
 * `ProbabilityTheory.abs_inner_hermiteProj_sub_le`: inner-product stability for degree-`k`
   Hermite projectors `Π_k`.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -456,8 +461,8 @@ theorem rotateLp_boundedMeasurableToLpTwo (n : ℕ)
       (fun x ↦ hC (E x))) x = f (E x) := h3
   exact (h1'.trans h2').trans h3'.symm
 
-/-- **Lemma (`\label{lem:rotation-invariant}`)**: For any Hermite projection game `A` and any
-orthogonal matrix `T : Matrix.orthogonalGroup (Fin n) ℝ`, `val_A(f ∘ T, g ∘ T) = val_A(f, g)`. -/
+/-- **Lemma**: For any Hermite projection game `A` and any
+orthogonal matrix `T: Matrix.orthogonalGroup (Fin n) ℝ`, `val_A(f ∘ T, g ∘ T) = val_A(f, g)`. -/
 theorem hermiteGameVal_comp_orthogonal (n : ℕ) (c : ℕ → ℝ)
     (hcb : BddAbove (Set.range fun k ↦ |c k|))
     (T : Matrix.orthogonalGroup (Fin n) ℝ)
@@ -486,7 +491,7 @@ theorem hermiteGameVal_comp_orthogonal_fn (n : ℕ) (c : ℕ → ℝ)
   rw [← rotateLp_boundedMeasurableToLpTwo, ← rotateLp_boundedMeasurableToLpTwo]
   exact hermiteGameVal_comp_orthogonal n c hcb T _ _
 
-/-- **Lemma (`\label{lem:value-stability}`)**: For any Hermite projection game `A` and
+/-- **Lemma**: For any Hermite projection game `A` and
 `f, ftilde, g ∈ L²(stdGaussian)` with `‖g‖ ≤ 1`,
 `|val_A(f, g) - val_A(ftilde, g)| ≤ ‖A‖ * ‖f - ftilde‖`. -/
 theorem abs_hermiteGameVal_sub_le (n : ℕ) (c : ℕ → ℝ)

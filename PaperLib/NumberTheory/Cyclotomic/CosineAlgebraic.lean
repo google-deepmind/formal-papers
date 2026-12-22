@@ -167,7 +167,7 @@ theorem natDegree_minpoly_add_inv {m : ℕ} (hm : 3 ≤ m) {ζ : ℂ}
   have hm_pos : 0 < m := by omega
   have : NeZero m := ⟨hm0⟩
   let K : IntermediateField ℚ ℂ := ℚ⟮ζ⟯
-  have : IsCyclotomicExtension {m} ℚ K := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {m} ℚ K := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {m} ℚ K
   let ζK : K := ⟨ζ, IntermediateField.mem_adjoin_simple_self ℚ ζ⟩
   have hζK0 : ζK ≠ 0 := by
@@ -182,7 +182,7 @@ theorem natDegree_minpoly_add_inv {m : ℕ} (hm : 3 ≤ m) {ζ : ℂ}
     have hle : K ≤ F.map K.val := by
       rw [IntermediateField.adjoin_simple_le_iff]
       exact ⟨ζK, hζF, rfl⟩
-    obtain ⟨y, hyF, hyx⟩ : ∃ y ∈ F, K.val y = (x : ℂ) := hle x.2
+    obtain ⟨y, hyF, hyx⟩ : ∃ y ∈ F, K.val y = (x : ℂ) := hle x.property
     have hy_eq : y = x := Subtype.ext hyx
     exact hy_eq ▸ hyF
   let ρE : E := ⟨ζK + ζK⁻¹, IntermediateField.mem_adjoin_simple_self ℚ (ζK + ζK⁻¹)⟩
@@ -223,7 +223,7 @@ theorem natDegree_minpoly_add_inv {m : ℕ} (hm : 3 ≤ m) {ζ : ℂ}
         rw [map_neg]
         exact eq_neg_of_add_eq_zero_left hroot
       rw [h_eq_neg]
-      exact (-(minpoly E ζK).coeff 0).2
+      exact (-(minpoly E ζK).coeff 0).property
     have hmap : ζ ∈ E.map K.val := ⟨ζK, hζ_mem_E, rfl⟩
     have hmap_eq : E.map K.val = ℚ⟮ζ + ζ⁻¹⟯ := by
       dsimp [E]
@@ -563,7 +563,7 @@ theorem sum_two_mul_cos_add_two_pi_mul_div {p : ℕ} (hp : 2 ≤ p) (θ : ℝ) :
     intro u
     have hpow : ζ ^ u = Complex.exp ((2 * Real.pi * (u : ℝ) / (p : ℝ) : ℝ) * Complex.I) := by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -594,7 +594,7 @@ theorem sum_cos_add_two_pi_mul_div {p : ℕ} (hp : 2 ≤ p) (θ : ℝ) :
 private lemma exp_pi_I_div_pow_eq_neg_one {M : ℕ} (hM : 0 < M) :
     (Complex.exp (Real.pi * Complex.I / (M : ℂ))) ^ M = -1 := by
   have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have harg : (M : ℂ) * (Real.pi * Complex.I / (M : ℂ)) = Real.pi * Complex.I := by
     field_simp [hM0]
   rw [harg, Complex.exp_pi_mul_I]
@@ -607,7 +607,7 @@ private lemma two_mul_cos_nat_mul_pi_div_coe {M : ℕ} (hM : 0 < M) {j : ℕ} (h
   have hωM : ω ^ M = -1 := exp_pi_I_div_pow_eq_neg_one hM
   have hωj : Complex.exp ((((j : ℝ) * Real.pi / (M : ℝ) : ℝ) : ℂ) * Complex.I) = ω ^ j := by
     dsimp [ω]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -632,7 +632,7 @@ over $\mathbb{Q}$. -/
 theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k) :
     LinearIndependent ℚ
       (fun j : Fin (2 ^ (k - 1)) ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / (2 ^ k : ℝ))) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / (2 ^ k : ℝ))) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc
   set N := 2 ^ k
@@ -667,7 +667,7 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
     rw [map_sum]
     simp only [aeval_monomial, eq_ratCast]
     have hc_C : ∑ j : Fin (2 ^ (k - 1)),
-        (c j : ℂ) * ((2 * Real.cos ((j.1 : ℝ) * Real.pi / (N : ℝ)) : ℝ) : ℂ) = 0 := by
+        (c j : ℂ) * ((2 * Real.cos ((j.val : ℝ) * Real.pi / (N : ℝ)) : ℝ) : ℂ) = 0 := by
       have hcast := congrArg (Complex.ofReal : ℝ → ℂ) hc
       rw [Complex.ofReal_sum, Complex.ofReal_zero] at hcast
       rw [← hcast]
@@ -676,9 +676,9 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
       rw [hN_cast, Rat.smul_def, Complex.ofReal_mul (c j : ℝ), Complex.ofReal_ratCast]
     rw [← hc_C]
     let term : Fin (2 ^ (k - 1)) → ℕ → ℂ := fun j t ↦
-      if j.1 = 0 then (if t = 0 then (2 * c j : ℚ) * ζ ^ t else 0)
-      else (if t = j.1 then (c j : ℂ) * ζ ^ t
-            else if t = N - j.1 then -(c j : ℂ) * ζ ^ t else 0)
+      if j.val = 0 then (if t = 0 then (2 * c j : ℚ) * ζ ^ t else 0)
+      else (if t = j.val then (c j : ℂ) * ζ ^ t
+            else if t = N - j.val then -(c j : ℂ) * ζ ^ t else 0)
     have h_col : ∀ t ∈ Finset.range N,
         (a t : ℂ) * ζ ^ t = ∑ j : Fin (2 ^ (k - 1)), term j t := by
       intro t ht
@@ -688,9 +688,9 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
         rw [Finset.sum_eq_single ⟨0, by positivity⟩]
         · simp [a, term]
         · intro j _ hj0
-          have hj_ne : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-          have hN_ne : (0 : ℕ) ≠ N - j.1 := by
-            have := j.2
+          have hj_ne : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+          have hN_ne : (0 : ℕ) ≠ N - j.val := by
+            have := j.isLt
             omega
           simp only [term, hj_ne, hj_ne.symm, hN_ne, ↓reduceIte]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
@@ -698,11 +698,11 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
         · rw [Finset.sum_eq_single ⟨t, ht1⟩]
           · simp [a, term, ht0, ht1]
           · intro j _ hjt
-            by_cases hj0 : j.1 = 0
+            by_cases hj0 : j.val = 0
             · simp only [term, hj0, ht0, ↓reduceIte]
-            · have hne1 : t ≠ j.1 := fun h ↦ hjt (Fin.ext h.symm)
-              have hne2 : t ≠ N - j.1 := by
-                have := j.2
+            · have hne1 : t ≠ j.val := fun h ↦ hjt (Fin.ext h.symm)
+              have hne2 : t ≠ N - j.val := by
+                have := j.isLt
                 omega
               simp only [term, hj0, hne1, hne2, ↓reduceIte]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
@@ -714,12 +714,12 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
               have hsub_sub : t = N - (N - t) := by omega
               simp [a, term, ht0, ht1, htN, hsub_ne0, hne_self, ← hsub_sub]
             · intro j _ hjt
-              by_cases hj0 : j.1 = 0
+              by_cases hj0 : j.val = 0
               · simp only [term, hj0, ht0, ↓reduceIte]
-              · have hne1 : t ≠ j.1 := by
-                  have := j.2
+              · have hne1 : t ≠ j.val := by
+                  have := j.isLt
                   omega
-                have hne2 : t ≠ N - j.1 := by
+                have hne2 : t ≠ N - j.val := by
                   intro heq
                   apply hjt
                   apply Fin.ext
@@ -733,24 +733,24 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
             rw [ha_zero, Rat.cast_zero, zero_mul]
             symm
             refine Finset.sum_eq_zero fun j _ ↦ ?_
-            by_cases hj0 : j.1 = 0
+            by_cases hj0 : j.val = 0
             · simp only [term, hj0, ht0, ↓reduceIte]
-            · have hne1 : 2 ^ (k - 1) ≠ j.1 := by have := j.2; omega
-              have hne2 : 2 ^ (k - 1) ≠ N - j.1 := by have := j.2; omega
+            · have hne1 : 2 ^ (k - 1) ≠ j.val := by have := j.isLt; omega
+              have hne2 : 2 ^ (k - 1) ≠ N - j.val := by have := j.isLt; omega
               simp only [term, hj0, hne1, hne2, ↓reduceIte]
     rw [Finset.sum_congr rfl h_col, Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · rw [Finset.sum_eq_single 0]
       · simp only [term, hj0, ↓reduceIte, pow_zero, mul_one, Rat.cast_mul, Rat.cast_ofNat,
           Nat.cast_zero, zero_mul, zero_div, Real.cos_zero, Complex.ofReal_ofNat]
         ring
       · intro t _ ht0; simp only [term, hj0, ht0, ↓reduceIte]
       · intro h0; exact absurd (Finset.mem_range.mpr hN_pos) h0
-    · have hj_lt : j.1 < N := by have := j.2; omega
-      have hNj_lt : N - j.1 < N := by omega
-      have hne_pair : j.1 ≠ N - j.1 := by have := j.2; omega
-      have hpair_sub : ({j.1, N - j.1} : Finset ℕ) ⊆ Finset.range N := by
+    · have hj_lt : j.val < N := by have := j.isLt; omega
+      have hNj_lt : N - j.val < N := by omega
+      have hne_pair : j.val ≠ N - j.val := by have := j.isLt; omega
+      have hpair_sub : ({j.val, N - j.val} : Finset ℕ) ⊆ Finset.range N := by
         intro t ht
         simp only [Finset.mem_insert, Finset.mem_singleton] at ht
         rcases ht with rfl | rfl <;> exact Finset.mem_range.mpr ‹_›
@@ -777,21 +777,21 @@ theorem linearIndependent_two_mul_cos_pi_div_two_pow_fin {k : ℕ} (hk : 1 ≤ k
       simp [hne]
     omega
   intro j
-  have hcoeff : P.coeff j.1 = 0 := by rw [hP_zero, coeff_zero]
-  have hj_lt_N : j.1 < N := by have := j.2; omega
-  have hcoeff_eq : P.coeff j.1 = a j.1 := by
+  have hcoeff : P.coeff j.val = 0 := by rw [hP_zero, coeff_zero]
+  have hj_lt_N : j.val < N := by have := j.isLt; omega
+  have hcoeff_eq : P.coeff j.val = a j.val := by
     simp only [P, finsetSum_coeff, coeff_monomial]
-    rw [Finset.sum_eq_single j.1]
+    rw [Finset.sum_eq_single j.val]
     · simp
     · intro t _ htj; simp [htj]
     · intro hmem; exact absurd (Finset.mem_range.mpr hj_lt_N) hmem
   rw [hcoeff_eq] at hcoeff
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · have hj_eq : j = ⟨0, by positivity⟩ := Fin.ext hj0
     subst hj_eq
     simp only [a, ↓reduceDIte] at hcoeff
     linarith
-  · simp only [a, hj0, j.2, ↓reduceDIte] at hcoeff
+  · simp only [a, hj0, j.isLt, ↓reduceDIte] at hcoeff
     exact hcoeff
 
 /-- **Dyadic cosine linear independence** (positive indices): for every $k \ge 1$, the family
@@ -799,9 +799,9 @@ $\{2\cos(j\pi / 2^k) : 1 \le j < 2^{k-1}\}$ is linearly independent over $\mathb
 theorem linearIndependent_two_mul_cos_pi_div_two_pow {k : ℕ} (hk : 1 ≤ k) :
     LinearIndependent ℚ
       (fun j : {j : ℕ // 1 ≤ j ∧ j < 2 ^ (k - 1)} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / (2 ^ k : ℝ))) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / (2 ^ k : ℝ))) := by
   let emb : {j : ℕ // 1 ≤ j ∧ j < 2 ^ (k - 1)} → Fin (2 ^ (k - 1)) :=
-    fun j ↦ ⟨j.1, j.2.2⟩
+    fun j ↦ ⟨j.val, j.property.2⟩
   have hemb : Function.Injective emb := fun x y h ↦ Subtype.ext (congrArg Fin.val h)
   exact (linearIndependent_two_mul_cos_pi_div_two_pow_fin hk).comp emb hemb
 
@@ -813,15 +813,15 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     (hp : p.Prime) (hp_odd : Odd p) :
     LinearIndependent ℚ
       (fun j : {j : ℕ // 1 ≤ j ∧ 2 * j < 2 ^ m * p ∧ ¬ p ∣ j} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / ((2 ^ m * p : ℕ) : ℝ))) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / ((2 ^ m * p : ℕ) : ℝ))) := by
   classical
   set M := 2 ^ m * p
   let E := {j : ℕ // 1 ≤ j ∧ 2 * j < M ∧ ¬ p ∣ j}
   have hE_fin : Finite E := Finite.of_injective
-    (fun j : E ↦ (⟨j.1, by have := j.2.2.1; omega⟩ : Fin M))
+    (fun j : E ↦ (⟨j.val, by have := j.property.2.1; omega⟩ : Fin M))
     (fun x y h ↦ Subtype.ext (congrArg Fin.val h))
   obtain ⟨_⟩ := nonempty_fintype E
-  change LinearIndependent ℚ (fun j : E ↦ 2 * Real.cos ((j.1 : ℝ) * Real.pi / (M : ℝ)))
+  change LinearIndependent ℚ (fun j : E ↦ 2 * Real.cos ((j.val : ℝ) * Real.pi / (M : ℝ)))
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have hp2 : 2 ≤ p := hp.two_le
@@ -853,7 +853,7 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     refine Finset.sum_eq_zero fun r hr ↦ ?_
     rw [Finset.mem_range] at hr
     have hle : 2 ^ m * r ≤ 2 ^ m * (p - 1) := Nat.mul_le_mul_left _ (by omega)
-    have hne : 2 ^ m * r ≠ t := by omega
+    have hne : t ≠ 2 ^ m * r := by omega
     simp [hne]
   have hΦ_coeff_top : Φ.coeff (2 ^ m * (p - 1)) = 1 := by
     simp only [Φ, finsetSum_coeff, coeff_monomial_apply]
@@ -864,8 +864,8 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
         exact ⟨u, by omega⟩
       exact heven.neg_one_pow
     · intro r hr hne
-      have hmul_ne : 2 ^ m * r ≠ 2 ^ m * (p - 1) :=
-        fun h ↦ hne (Nat.eq_of_mul_eq_mul_left (by positivity) h)
+      have hmul_ne : 2 ^ m * (p - 1) ≠ 2 ^ m * r :=
+        fun h ↦ hne (Nat.eq_of_mul_eq_mul_left (by positivity) h.symm)
       simp [hmul_ne]
     · intro hmem
       exact absurd (Finset.mem_range.mpr (by omega)) hmem
@@ -910,12 +910,12 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     have hω_int : IsIntegral ℚ ω := ⟨Φ, hΦ_monic, hΦ_aeval⟩
     exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hω_int) hΦ_monic hdvd
       (by rw [hΦ_deg, hdeg_min])).symm
-  let P : ℚ[X] := ∑ j : E, C (c j) * (monomial j.1 1 - monomial (M - j.1) 1)
+  let P : ℚ[X] := ∑ j : E, C (c j) * (monomial j.val 1 - monomial (M - j.val) 1)
   have hP_aeval : aeval ω P = 0 := by
     dsimp [P]
     rw [map_sum]
     have hc_C : ∑ j : E,
-        (c j : ℂ) * ((2 * Real.cos ((j.1 : ℝ) * Real.pi / (M : ℝ)) : ℝ) : ℂ) = 0 := by
+        (c j : ℂ) * ((2 * Real.cos ((j.val : ℝ) * Real.pi / (M : ℝ)) : ℝ) : ℂ) = 0 := by
       have hcast := congrArg (Complex.ofReal : ℝ → ℂ) hc
       rw [Complex.ofReal_sum, Complex.ofReal_zero] at hcast
       rw [← hcast]
@@ -924,25 +924,25 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     rw [← hc_C]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [map_mul, map_sub, aeval_C, eq_ratCast, aeval_monomial, map_one, one_mul]
-    have hj_le : j.1 ≤ M := by have := j.2.2.1; omega
+    have hj_le : j.val ≤ M := by have := j.property.2.1; omega
     rw [two_mul_cos_nat_mul_pi_div_coe hM_pos hj_le]
   have hP_hi : ∀ t : ℕ, M ≤ t → P.coeff t = 0 := by
     intro t ht
     simp only [P, finsetSum_coeff, coeff_C_mul, coeff_sub, coeff_monomial]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj1 : j.1 ≠ t := by have := j.2.2.1; omega
-    have hj2 : M - j.1 ≠ t := by have := j.2.1; omega
+    have hj1 : j.val ≠ t := by have := j.property.2.1; omega
+    have hj2 : M - j.val ≠ t := by have := j.property.1; omega
     simp [hj1, hj2]
   have hP_dvd_zero : ∀ t : ℕ, p ∣ t → P.coeff t = 0 := by
     intro t hpt
     simp only [P, finsetSum_coeff, coeff_C_mul, coeff_sub, coeff_monomial]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj1 : j.1 ≠ t := fun h ↦ j.2.2.2 (h ▸ hpt)
-    have hj2 : M - j.1 ≠ t := by
+    have hj1 : j.val ≠ t := fun h ↦ j.property.2.2 (h ▸ hpt)
+    have hj2 : M - j.val ≠ t := by
       intro h
-      apply j.2.2.2
-      have hsub : j.1 = M - t := by
-        have := j.2.2.1
+      apply j.property.2.2
+      have hsub : j.val = M - t := by
+        have := j.property.2.1
         omega
       rw [hsub]
       exact Nat.dvd_sub (dvd_mul_left p (2 ^ m)) hpt
@@ -978,13 +978,13 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     by_cases hs : s < 2 ^ m
     · rw [Finset.sum_eq_single s]
       · simp
-      · intro s' _ hne; simp [hne]
+      · intro s' _ hne; simp [hne.symm]
       · intro hmem; exact absurd (Finset.mem_range.mpr hs) hmem
     · rw [hQ_hi s (by omega)]
       symm
       refine Finset.sum_eq_zero fun s' hs' ↦ ?_
       rw [Finset.mem_range] at hs'
-      have hne : s' ≠ s := by omega
+      have hne : s ≠ s' := by omega
       simp [hne]
   have hP_coeff_prod : ∀ s < 2 ^ m, ∀ r < p,
       P.coeff (s + 2 ^ m * r) = (-1 : ℚ) ^ r * Q.coeff s := by
@@ -998,14 +998,14 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
       · rw [add_comm (2 ^ m * r) s]
         simp [hs]
       · intro s' _ hne
-        have hsum_ne : 2 ^ m * r + s' ≠ s + 2 ^ m * r := by omega
+        have hsum_ne : s + 2 ^ m * r ≠ 2 ^ m * r + s' := by omega
         simp [hsum_ne]
       · intro hmem; exact absurd (Finset.mem_range.mpr hs) hmem
     · intro r' hr' hne_r
       rw [Finset.mem_range] at hr'
       refine Finset.sum_eq_zero fun s' hs' ↦ ?_
       rw [Finset.mem_range] at hs'
-      have hsum_ne : 2 ^ m * r' + s' ≠ s + 2 ^ m * r := by
+      have hsum_ne : s + 2 ^ m * r ≠ 2 ^ m * r' + s' := by
         intro heq
         rcases lt_or_gt_of_ne hne_r with hlt | hgt
         · have h1 : 2 ^ m * (r' + 1) ≤ 2 ^ m * r := Nat.mul_le_mul_left _ hlt
@@ -1052,17 +1052,17 @@ theorem linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (m : ℕ) {p : �
     rw [hQ_coeff_zero s (Finset.mem_range.mp hs), monomial_zero_right]
   have hP_zero : P = 0 := by rw [hPQ, hQ_zero, mul_zero]
   intro j
-  have hcoeff0 : P.coeff j.1 = 0 := by rw [hP_zero, coeff_zero]
-  have hcoeff_j : P.coeff j.1 = c j := by
+  have hcoeff0 : P.coeff j.val = 0 := by rw [hP_zero, coeff_zero]
+  have hcoeff_j : P.coeff j.val = c j := by
     simp only [P, finsetSum_coeff, coeff_C_mul, coeff_sub, coeff_monomial]
     rw [Finset.sum_eq_single j]
-    · have hne_opp : M - j.1 ≠ j.1 := by have := j.2.2.1; omega
+    · have hne_opp : M - j.val ≠ j.val := by have := j.property.2.1; omega
       simp [hne_opp]
     · intro j' _ hne_j
-      have hne1 : j'.1 ≠ j.1 := fun h ↦ hne_j (Subtype.ext h)
-      have hne2 : M - j'.1 ≠ j.1 := by
-        have := j.2.2.1
-        have := j'.2.2.1
+      have hne1 : j'.val ≠ j.val := fun h ↦ hne_j (Subtype.ext h)
+      have hne2 : M - j'.val ≠ j.val := by
+        have := j.property.2.1
+        have := j'.property.2.1
         omega
       simp [hne1, hne2]
     · intro hmem; exact absurd (Finset.mem_univ j) hmem
@@ -1074,24 +1074,24 @@ theorem linearIndependent_two_mul_cos_pi_div_odd_prime {p : ℕ} (hp : p.Prime)
     (hp_odd : Odd p) :
     LinearIndependent ℚ
       (fun j : {j : ℕ // 1 ≤ j ∧ j ≤ (p - 1) / 2} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / (p : ℝ))) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / (p : ℝ))) := by
   let emb : {j : ℕ // 1 ≤ j ∧ j ≤ (p - 1) / 2} →
       {j : ℕ // 1 ≤ j ∧ 2 * j < 2 ^ 0 * p ∧ ¬ p ∣ j} :=
-    fun j ↦ ⟨j.1, j.2.1, by
+    fun j ↦ ⟨j.val, j.property.1, by
       obtain ⟨u, rfl⟩ := hp_odd
-      have := j.2.2
+      have := j.property.2
       omega, fun hdvd ↦ by
-      have hle := Nat.le_of_dvd j.2.1 hdvd
-      have := j.2.2
+      have hle := Nat.le_of_dvd j.property.1 hdvd
+      have := j.property.2
       have := hp.two_le
       omega⟩
-  have hemb : Function.Injective emb := fun x y h ↦ Subtype.ext (congrArg (·.1) h)
+  have hemb : Function.Injective emb := fun x y h ↦ Subtype.ext (congrArg (·.val) h)
   have hli := (linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime 0 hp hp_odd).comp emb hemb
   have h_eq :
       (fun j : {j : ℕ // 1 ≤ j ∧ j ≤ (p - 1) / 2} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / (p : ℝ))) =
+        2 * Real.cos ((j.val : ℝ) * Real.pi / (p : ℝ))) =
       ((fun j : {j : ℕ // 1 ≤ j ∧ 2 * j < 2 ^ 0 * p ∧ ¬ p ∣ j} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / ((2 ^ 0 * p : ℕ) : ℝ))) ∘ emb) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / ((2 ^ 0 * p : ℕ) : ℝ))) ∘ emb) := by
     ext j
     simp [emb]
   rw [h_eq]
@@ -1104,13 +1104,13 @@ theorem linearIndependent_two_mul_cos_even_not_dvd_two_pow_mul_prime {k p : ℕ}
     (hk : 1 ≤ k) (hp : p.Prime) (hp_odd : Odd p) :
     LinearIndependent ℚ
       (fun j' : {j' : ℕ // 1 ≤ j' ∧ 2 * j' < 2 ^ (k - 1) * p ∧ ¬ p ∣ j'} ↦
-        2 * Real.cos ((2 * j'.1 : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) := by
+        2 * Real.cos ((2 * j'.val : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) := by
   have hli := linearIndependent_two_mul_cos_not_dvd_two_pow_mul_prime (k - 1) hp hp_odd
   have h_eq :
       (fun j' : {j' : ℕ // 1 ≤ j' ∧ 2 * j' < 2 ^ (k - 1) * p ∧ ¬ p ∣ j'} ↦
-        2 * Real.cos ((2 * j'.1 : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) =
+        2 * Real.cos ((2 * j'.val : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) =
       (fun j' : {j' : ℕ // 1 ≤ j' ∧ 2 * j' < 2 ^ (k - 1) * p ∧ ¬ p ∣ j'} ↦
-        2 * Real.cos ((j'.1 : ℝ) * Real.pi / ((2 ^ (k - 1) * p : ℕ) : ℝ))) := by
+        2 * Real.cos ((j'.val : ℝ) * Real.pi / ((2 ^ (k - 1) * p : ℕ) : ℝ))) := by
     ext j'
     congr 2
     have hpow : (2 ^ k : ℕ) = 2 * 2 ^ (k - 1) := by
@@ -1131,7 +1131,7 @@ theorem linearIndependent_two_mul_cos_even_subtype_two_pow_mul_prime {k p : ℕ}
     (hk : 1 ≤ k) (hp : p.Prime) (hp_odd : Odd p) :
     LinearIndependent ℚ
       (fun j : {j : ℕ // 1 ≤ j ∧ j ≤ (2 ^ k * p) / 2 ∧ Even j ∧ ¬ (2 * p) ∣ j} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) := by
+        2 * Real.cos ((j.val : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) := by
   have h_half : (2 ^ k * p) / 2 = 2 ^ (k - 1) * p := by
     cases k with
     | zero => omega
@@ -1141,21 +1141,21 @@ theorem linearIndependent_two_mul_cos_even_subtype_two_pow_mul_prime {k p : ℕ}
       simp
   let emb : {j : ℕ // 1 ≤ j ∧ j ≤ (2 ^ k * p) / 2 ∧ Even j ∧ ¬ (2 * p) ∣ j} →
       {j' : ℕ // 1 ≤ j' ∧ 2 * j' < 2 ^ (k - 1) * p ∧ ¬ p ∣ j'} := fun j ↦
-    ⟨j.1 / 2, by
-      obtain ⟨r, hr⟩ := j.2.2.2.1
-      have := j.2.1
+    ⟨j.val / 2, by
+      obtain ⟨r, hr⟩ := j.property.2.2.1
+      have := j.property.1
       omega, by
-      obtain ⟨r, hr⟩ := j.2.2.2.1
-      have hj_le : j.1 ≤ 2 ^ (k - 1) * p := h_half ▸ j.2.2.1
-      have hdiv2 : 2 * (j.1 / 2) = j.1 := by omega
+      obtain ⟨r, hr⟩ := j.property.2.2.1
+      have hj_le : j.val ≤ 2 ^ (k - 1) * p := h_half ▸ j.property.2.1
+      have hdiv2 : 2 * (j.val / 2) = j.val := by omega
       rw [hdiv2]
       by_contra hge
-      have heq : j.1 = 2 ^ (k - 1) * p := by omega
+      have heq : j.val = 2 ^ (k - 1) * p := by omega
       rcases eq_or_lt_of_le hk with rfl | hk2
       · simp only [Nat.sub_self, pow_zero, one_mul] at heq
         obtain ⟨u, hu⟩ := hp_odd
         omega
-      · apply j.2.2.2.2
+      · apply j.property.2.2.2
         rw [heq]
         have hpow : 2 ^ (k - 1) = 2 * 2 ^ (k - 2) := by
           cases k with
@@ -1166,31 +1166,31 @@ theorem linearIndependent_two_mul_cos_even_subtype_two_pow_mul_prime {k p : ℕ}
             | succ k'' => simp [pow_succ']
         rw [hpow]
         exact ⟨2 ^ (k - 2), by ring⟩, fun hdvd ↦ by
-      apply j.2.2.2.2
-      obtain ⟨r, hr⟩ := j.2.2.2.1
-      have hdiv2 : 2 * (j.1 / 2) = j.1 := by omega
+      apply j.property.2.2.2
+      obtain ⟨r, hr⟩ := j.property.2.2.1
+      have hdiv2 : 2 * (j.val / 2) = j.val := by omega
       rw [← hdiv2]
       exact Nat.mul_dvd_mul_left 2 hdvd⟩
   have hemb : Function.Injective emb := by
     intro x y h
-    have hval : (emb x).1 = (emb y).1 := congrArg (·.1) h
+    have hval : (emb x).val = (emb y).val := congrArg (·.val) h
     dsimp [emb] at hval
-    obtain ⟨rx, hrx⟩ := x.2.2.2.1
-    obtain ⟨ry, hry⟩ := y.2.2.2.1
+    obtain ⟨rx, hrx⟩ := x.property.2.2.1
+    obtain ⟨ry, hry⟩ := y.property.2.2.1
     apply Subtype.ext
     omega
   have hli :=
     (linearIndependent_two_mul_cos_even_not_dvd_two_pow_mul_prime hk hp hp_odd).comp emb hemb
   have h_eq :
       (fun j : {j : ℕ // 1 ≤ j ∧ j ≤ (2 ^ k * p) / 2 ∧ Even j ∧ ¬ (2 * p) ∣ j} ↦
-        2 * Real.cos ((j.1 : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) =
+        2 * Real.cos ((j.val : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) =
       ((fun j' : {j' : ℕ // 1 ≤ j' ∧ 2 * j' < 2 ^ (k - 1) * p ∧ ¬ p ∣ j'} ↦
-        2 * Real.cos ((2 * j'.1 : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) ∘ emb) := by
+        2 * Real.cos ((2 * j'.val : ℝ) * Real.pi / ((2 ^ k * p : ℕ) : ℝ))) ∘ emb) := by
     ext j
     dsimp [emb]
-    obtain ⟨r, hr⟩ := j.2.2.2.1
-    have hdiv2 : 2 * (j.1 / 2) = j.1 := by omega
-    have hcast : (2 * ((j.1 / 2 : ℕ) : ℝ)) = (j.1 : ℝ) := by exact_mod_cast hdiv2
+    obtain ⟨r, hr⟩ := j.property.2.2.1
+    have hdiv2 : 2 * (j.val / 2) = j.val := by omega
+    have hcast : (2 * ((j.val / 2 : ℕ) : ℝ)) = (j.val : ℝ) := by exact_mod_cast hdiv2
     rw [hcast]
   rw [h_eq]
   exact hli
@@ -1233,7 +1233,7 @@ theorem sum_even_and_odd_two_mul_cos_pi_div_eq_zero_of_even {N : ℕ} (hN : 0 < 
     rw [← hneg_pow]
     exact hζ.pow_of_coprime (1 + N) hcop
   let K : IntermediateField ℚ ℂ := ℚ⟮ζ⟯
-  have : IsCyclotomicExtension {2 * N} ℚ K := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {2 * N} ℚ K := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   let ζK : K := ⟨ζ, IntermediateField.mem_adjoin_simple_self ℚ ζ⟩
   have hζK : IsPrimitiveRoot ζK (2 * N) := hζ.of_map_of_injective K.val.injective
   obtain ⟨τ, hτ, _⟩ := hζK.existsUnique_algHom_apply_eq
@@ -1244,7 +1244,7 @@ theorem sum_even_and_odd_two_mul_cos_pi_div_eq_zero_of_even {N : ℕ} (hN : 0 < 
     rw [ofReal_two_mul_cos_eq_exp_add_inv]
     have hpow : Complex.exp ((((j : ℝ) * Real.pi / (N : ℝ) : ℝ) : ℂ) * Complex.I) = ζ ^ j := by
       dsimp [ζ]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       push_cast
       ring

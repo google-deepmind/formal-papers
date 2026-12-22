@@ -7,7 +7,9 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.DoubleCover
 public import PaperLib.Combinatorics.SimpleGraph.PairStability.SymmGraph
 
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Pair Stability, Necessary Conditions, and Instability Taxonomy
@@ -50,6 +52,11 @@ criteria for double-cover pair automorphisms, and provides boundary/bipartite sh
   consistency.
 * Sharpness witnesses: `SimpleGraph.isPairStable_bot_fin_one_bot_fin_two`,
   `SimpleGraph.forall_eq_of_isDoubleCoverPairAut_completeGraph_fin_two`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

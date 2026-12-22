@@ -285,7 +285,7 @@ variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
 /-- The hyperplane `LinearMap.ker f` associated to a projective point `[f] ∈ ℙ F (Module.Dual F V)`
 of the dual space. -/
 def hyperplaneOfDualRay (p : Projectivization F (Module.Dual F V)) : Submodule F V :=
-  Projectivization.lift (fun f ↦ LinearMap.ker f.1) (by
+  Projectivization.lift (fun f ↦ LinearMap.ker f.val) (by
     rintro ⟨f, hf⟩ ⟨g, hg⟩ c hfg
     have hc : c ≠ 0 := by
       rintro rfl
@@ -300,7 +300,7 @@ def hyperplaneOfDualRay (p : Projectivization F (Module.Dual F V)) : Submodule F
 /-- Definitional unfolding of `Finset.hyperplaneOfDualRay`. -/
 lemma hyperplaneOfDualRay_def (p : Projectivization F (Module.Dual F V)) :
     hyperplaneOfDualRay p =
-      Projectivization.lift (fun f ↦ LinearMap.ker f.1) (by
+      Projectivization.lift (fun f ↦ LinearMap.ker f.val) (by
         rintro ⟨f, hf⟩ ⟨g, hg⟩ c hfg
         have hc : c ≠ 0 := by rintro rfl; exact hf (by simpa using hfg)
         ext v; change f v = 0 ↔ g v = 0
@@ -359,7 +359,7 @@ theorem exists_hyperplaneOfDualRay_eq [Module.Finite F V] {s : ℕ}
   let f : Module.Dual F V := e.toLinearMap.comp (Submodule.mkQ W)
   have hf_ker : LinearMap.ker f = W := by
     ext v
-    simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   have hf_ne : f ≠ 0 := by
     intro h0
@@ -600,9 +600,9 @@ theorem card_filter_mem {v : V} [DecidablePred fun i : ι ↦ v ∈ H i]
     rw [← h.hyperplaneOfDualRay_equivDualProjectivization, Equiv.apply_symm_apply]
     induction p using Projectivization.ind with | h f hf =>
     change v ∈ hyperplaneOfDualRay
-      (Projectivization.mk F (f.1 : Module.Dual F V) (by simpa using hf))
+      (Projectivization.mk F (f.val : Module.Dual F V) (by simpa using hf))
     rw [mem_hyperplaneOfDualRay_mk_iff]
-    exact f.2
+    exact f.property
   · intro p₁ _ p₂ _ heq
     exact hinc_inj (h.equivDualProjectivization.symm.injective heq)
   · intro i hi

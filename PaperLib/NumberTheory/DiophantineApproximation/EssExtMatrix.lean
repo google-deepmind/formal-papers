@@ -11,12 +11,13 @@ public import TauCeti.LinearAlgebra.Matrix.Divisibility
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Exterior power matrices, unimodular integer cell matrices, and Plücker subspaces
@@ -194,7 +195,7 @@ private theorem abs_det_le_one_of_at_most_one_dense_row :
           exact Fin.succAbove_right_injective (hsparse _ ha' _ _ hb₁ hb₂)
         have hih := abs_det_le_one_of_at_most_one_dense_row
           (M.submatrix i.succAbove j₀.succAbove) hsub_abs hsub_sparse
-        have hsign : |(-1 : ℤ) ^ (i.1 + j₀.1)| = 1 := by simp [abs_pow]
+        have hsign : |(-1 : ℤ) ^ (i.val + j₀.val)| = 1 := by simp [abs_pow]
         rw [abs_mul, abs_mul, hsign, one_mul]
         calc |M i j₀| * |(M.submatrix i.succAbove j₀.succAbove).det|
             ≤ 1 * 1 := mul_le_mul (h1 i j₀) hih (abs_nonneg _) zero_le_one
@@ -257,15 +258,15 @@ def extPowMatrix {R : Type*} [CommRing R] {n p : ℕ} (A : Matrix (Fin n) (Fin n
     Matrix (Fin (n.choose p)) (Fin (n.choose p)) R :=
   Matrix.of fun i j ↦
     (A.submatrix
-      (fun a : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 a)
-      (fun b : Fin p ↦ (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2 b)).det
+      (fun a : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property a)
+      (fun b : Fin p ↦ (extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property b)).det
 
 theorem extPowMatrix_apply {R : Type*} [CommRing R] {n p : ℕ} (A : Matrix (Fin n) (Fin n) R)
     (i j : Fin (n.choose p)) :
     extPowMatrix (p := p) A i j =
       (A.submatrix
-        (fun a : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 a)
-        (fun b : Fin p ↦ (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2 b)).det := by
+        (fun a : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property a)
+        (fun b : Fin p ↦ (extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property b)).det := by
   rfl
 
 @[simp]
@@ -276,23 +277,25 @@ theorem extPowMatrix_one {R : Type*} [CommRing R] {n p : ℕ} :
   by_cases hij : i = j
   · subst hij
     have hsub : (1 : Matrix (Fin n) (Fin n) R).submatrix
-        (fun a : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 a)
-        (fun b : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 b) = 1 := by
+        (fun a : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property a)
+        (fun b : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property b) = 1 := by
       ext a b
       simp [Matrix.one_apply]
     simp [hsub]
   · simp only [hij, ↓reduceIte]
-    have hne : (extEquiv n p i).1 ≠ (extEquiv n p j).1 := fun h ↦
+    have hne : (extEquiv n p i).val ≠ (extEquiv n p j).val := fun h ↦
       hij ((extEquiv n p).injective (Subtype.ext h))
-    have hnot : ¬ (extEquiv n p i).1 ⊆ (extEquiv n p j).1 := fun hsub ↦
-      hne (Finset.eq_of_subset_of_card_le hsub (by rw [(extEquiv n p i).2, (extEquiv n p j).2]))
+    have hnot : ¬ (extEquiv n p i).val ⊆ (extEquiv n p j).val := fun hsub ↦
+      hne (Finset.eq_of_subset_of_card_le hsub (by rw [(extEquiv n p i).property,
+          (extEquiv n p j).property]))
     obtain ⟨x, hxi, hxj⟩ := Finset.not_subset.mp hnot
-    have hx_range : x ∈ Set.range ((extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2) := by
+    have hx_range : x ∈ Set.range ((extEquiv n p i).val.orderEmbOfFin
+        (extEquiv n p i).property) := by
       rw [Finset.range_orderEmbOfFin]; exact hxi
     obtain ⟨a, ha⟩ := hx_range
     refine Matrix.det_eq_zero_of_row_eq_zero a fun b ↦ ?_
     simp only [Matrix.submatrix_apply, Matrix.one_apply, ha]
-    have hne' : x ≠ (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2 b := fun h ↦
+    have hne' : x ≠ (extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property b := fun h ↦
       hxj (h ▸ Finset.orderEmbOfFin_mem _ _ b)
     simp [hne']
 
@@ -309,11 +312,11 @@ theorem extPowMatrix_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
   ext i j
   rw [Matrix.map_apply, extPowMatrix_apply, extPowMatrix_apply]
   have hsub : (A.map f).submatrix
-      (fun a : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 a)
-      (fun b : Fin p ↦ (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2 b) =
+      (fun a : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property a)
+      (fun b : Fin p ↦ (extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property b) =
       f.mapMatrix (A.submatrix
-        (fun a : Fin p ↦ (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2 a)
-        (fun b : Fin p ↦ (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2 b)) := by
+        (fun a : Fin p ↦ (extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property a)
+        (fun b : Fin p ↦ (extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property b)) := by
     ext a b; rfl
   rw [hsub, RingHom.map_det]
 
@@ -322,94 +325,10 @@ theorem extPowMatrix_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
 theorem extPowMatrix_mul {R : Type*} [CommRing R] {n p : ℕ}
     (A B : Matrix (Fin n) (Fin n) R) :
     extPowMatrix (p := p) (A * B) = extPowMatrix (p := p) A * extPowMatrix (p := p) B := by
-  classical
   ext i j
-  rw [extPowMatrix_apply, Matrix.mul_apply]
-  set ei := (extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2
-  set ej := (extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2
-  rw [Matrix.submatrix_mul A B ei id ej Function.bijective_id,
-    Matrix.det_mul_eq_sum_prod_mul_det_submatrix]
-  have hnoninj : ∀ f : Fin p → Fin n, ¬ Function.Injective f →
-      (∏ a : Fin p, (A.submatrix ei id) a (f a)) *
-        ((B.submatrix id ej).submatrix f id).det = 0 := by
-    intro f hni
-    obtain ⟨a₁, a₂, hfeq, hne⟩ := Function.not_injective_iff.mp hni
-    have h0 : ((B.submatrix id ej).submatrix f id).det = 0 :=
-      Matrix.det_zero_of_row_eq hne (by funext b; simp [hfeq])
-    rw [h0, mul_zero]
-  rw [← Finset.sum_filter_of_ne (p := fun f ↦ Function.Injective f) (fun f _ hne ↦ by
-    by_contra hni; exact hne (hnoninj f hni))]
-  let φ : Fin (n.choose p) × Equiv.Perm (Fin p) → Fin p → Fin n :=
-    fun p' a ↦ (extEquiv n p p'.1).1.orderEmbOfFin (extEquiv n p p'.1).2 (p'.2 a)
-  have himg_eq : ∀ k : Fin (n.choose p), ∀ σ : Equiv.Perm (Fin p),
-      Finset.univ.image (φ (k, σ)) = (extEquiv n p k).1 := by
-    intro k σ; ext x
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, φ]
-    constructor
-    · rintro ⟨a, rfl⟩; exact Finset.orderEmbOfFin_mem _ _ _
-    · intro hx
-      have hr : x ∈ Set.range ((extEquiv n p k).1.orderEmbOfFin (extEquiv n p k).2) := by
-        rw [Finset.range_orderEmbOfFin]; exact hx
-      obtain ⟨a, rfl⟩ := hr
-      exact ⟨σ.symm a, by simp⟩
-  have hφ_inj : Function.Injective φ := by
-    rintro ⟨k₁, σ₁⟩ ⟨k₂, σ₂⟩ h
-    have himg : (extEquiv n p k₁).1 = (extEquiv n p k₂).1 := by
-      rw [← himg_eq k₁ σ₁, ← himg_eq k₂ σ₂, h]
-    have hk : k₁ = k₂ := (extEquiv n p).injective (Subtype.ext himg)
-    subst hk
-    have hσ : σ₁ = σ₂ := Equiv.ext fun a ↦
-      ((extEquiv n p k₁).1.orderEmbOfFin (extEquiv n p k₁).2).injective
-        (by simpa [φ] using congrFun h a)
-    exact Prod.ext rfl hσ
-  have hφ_mem : ∀ p' : Fin (n.choose p) × Equiv.Perm (Fin p),
-      φ p' ∈ Finset.univ.filter (fun f : Fin p → Fin n ↦ Function.Injective f) := by
-    rintro ⟨k, σ⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, φ]
-    exact ((extEquiv n p k).1.orderEmbOfFin (extEquiv n p k).2).injective.comp σ.injective
-  have hφ_surj : ∀ f ∈ Finset.univ.filter (fun f : Fin p → Fin n ↦ Function.Injective f),
-      ∃ p', ∃ (_ : p' ∈ (Finset.univ : Finset (Fin (n.choose p) × Equiv.Perm (Fin p)))),
-        φ p' = f := by
-    intro f hf
-    have hinj : Function.Injective f := (Finset.mem_filter.mp hf).2
-    let s : Finset (Fin n) := Finset.univ.image f
-    have hs : s.card = p := by
-      rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
-    let k : Fin (n.choose p) := (extEquiv n p).symm ⟨s, hs⟩
-    have hsk : (extEquiv n p k).1 = s := congrArg Subtype.val ((extEquiv n p).apply_symm_apply _)
-    let ek := (extEquiv n p k).1.orderEmbOfFin (extEquiv n p k).2
-    have hmem : ∀ a : Fin p, ∃ b : Fin p, ek b = f a := fun a ↦ by
-      have hfa : f a ∈ Set.range ek := by
-        rw [Finset.range_orderEmbOfFin, hsk]
-        exact Finset.mem_image_of_mem f (Finset.mem_univ a)
-      exact hfa
-    choose g hg using hmem
-    have hg_inj : Function.Injective g := fun a₁ a₂ h ↦
-      hinj (by rw [← hg a₁, ← hg a₂, h])
-    let σ : Equiv.Perm (Fin p) := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg_inj)
-    exact ⟨(k, σ), Finset.mem_univ _, funext hg⟩
-  rw [← Finset.sum_bij (fun p' _ ↦ φ p') (fun p' _ ↦ hφ_mem p')
-    (fun p₁ _ p₂ _ h ↦ hφ_inj h) hφ_surj (fun _ _ ↦ rfl)]
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  set ek := (extEquiv n p k).1.orderEmbOfFin (extEquiv n p k).2
-  have hterm : ∀ σ : Equiv.Perm (Fin p),
-      (∏ a : Fin p, (A.submatrix ei id) a (φ (k, σ) a)) *
-        ((B.submatrix id ej).submatrix (φ (k, σ)) id).det =
-      (Equiv.Perm.sign σ • ∏ a : Fin p, (A.submatrix ei ek) a (σ a)) *
-        (B.submatrix ek ej).det := by
-    intro σ
-    have hB : ((B.submatrix id ej).submatrix (φ (k, σ)) id).det =
-        Equiv.Perm.sign σ • (B.submatrix ek ej).det := by
-      have hsub : (B.submatrix id ej).submatrix (φ (k, σ)) id =
-          (B.submatrix ek ej).submatrix σ id := by ext a b; rfl
-      rw [hsub, Matrix.det_permute, Units.smul_def, zsmul_eq_mul]
-    rw [hB, mul_smul_comm, smul_mul_assoc]
-    rfl
-  simp_rw [hterm, ← Finset.sum_mul]
-  congr 1
-  rw [extPowMatrix_apply, ← Matrix.det_transpose, Matrix.det_apply]
-  exact Finset.sum_congr rfl fun σ _ ↦ rfl
+  rw [extPowMatrix_apply, Matrix.mul_apply, Matrix.det_submatrix_mul_eq_sum]
+  exact (Fintype.sum_equiv (κ := Set.powersetCard (Fin n) p) (M := R)
+    (extEquiv n p) _ _ fun _ ↦ rfl).symm
 
 theorem isUnit_det_extPowMatrix {R : Type*} [CommRing R] {n p : ℕ}
     {A : Matrix (Fin n) (Fin n) R} (hA : IsUnit A.det) :
@@ -465,8 +384,8 @@ theorem abs_extPowMatrix_essFixedMatrix_le_one {n : ℕ} (hn : 0 < n) (p : ℕ) 
   have hint : |extPowMatrix (p := p) (essFixedMatrix hn k) i j| ≤ 1 := by
     rw [extPowMatrix_apply]
     refine abs_submatrix_det_le_one_of_at_most_one_dense_row (essFixedMatrix hn k) ?_ ?_
-      ((extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2).injective
-      ((extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2).injective
+      ((extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property).injective
+      ((extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property).injective
     · refine Fin.cases ?_ (fun idx ↦ ?_) k
       · intro a b; rw [essFixedMatrix_zero, Matrix.one_apply]; split_ifs <;> simp
       · intro a b; rw [essFixedMatrix_succ]; split_ifs <;> simp
@@ -490,8 +409,8 @@ theorem abs_essExtDualMatrix_le_one {n : ℕ} (hn : 0 < n) (p : ℕ) (k : Fin (n
   have hint : |essExtDualMatrix hn p k i j| ≤ 1 := by
     rw [essExtDualMatrix_def, Matrix.transpose_apply, essFixedMatrix_inv_eq, extPowMatrix_apply]
     refine abs_submatrix_det_le_one_of_at_most_one_dense_row (essFixedMatrixInv hn k) ?_ ?_
-      ((extEquiv n p j).1.orderEmbOfFin (extEquiv n p j).2).injective
-      ((extEquiv n p i).1.orderEmbOfFin (extEquiv n p i).2).injective
+      ((extEquiv n p j).val.orderEmbOfFin (extEquiv n p j).property).injective
+      ((extEquiv n p i).val.orderEmbOfFin (extEquiv n p i).property).injective
     · refine Fin.cases ?_ (fun idx ↦ ?_) k
       · intro a b; simp only [essFixedMatrixInv, Fin.cases_zero, Matrix.one_apply]
         split_ifs <;> simp
@@ -528,9 +447,9 @@ section Plucker
 def essWedgeForm {E : Type*} [CommRing E] {n p : ℕ} (z : Fin (n.choose p) → E)
     (S : extIndex n (p + 1)) : (Fin n → E) →ₗ[E] E where
   toFun x := ∑ k : Fin (p + 1),
-    ((-1 : E) ^ k.1) * x (S.1.orderEmbOfFin S.2 k) *
-      z ((extEquiv n p).symm ⟨S.1.erase (S.1.orderEmbOfFin S.2 k), by
-        rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem S.1 S.2 k), S.2,
+    ((-1 : E) ^ k.val) * x (S.val.orderEmbOfFin S.property k) *
+      z ((extEquiv n p).symm ⟨S.val.erase (S.val.orderEmbOfFin S.property k), by
+        rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem S.val S.property k), S.property,
           Nat.add_sub_cancel]⟩)
   map_add' x y := by simp [mul_add, add_mul, Finset.sum_add_distrib]
   map_smul' c x := by
@@ -540,9 +459,9 @@ def essWedgeForm {E : Type*} [CommRing E] {n p : ℕ} (z : Fin (n.choose p) → 
 theorem essWedgeForm_apply {E : Type*} [CommRing E] {n p : ℕ} (z : Fin (n.choose p) → E)
     (S : extIndex n (p + 1)) (x : Fin n → E) :
     essWedgeForm z S x = ∑ k : Fin (p + 1),
-      ((-1 : E) ^ k.1) * x (S.1.orderEmbOfFin S.2 k) *
-        z ((extEquiv n p).symm ⟨S.1.erase (S.1.orderEmbOfFin S.2 k), by
-          rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem S.1 S.2 k), S.2,
+      ((-1 : E) ^ k.val) * x (S.val.orderEmbOfFin S.property k) *
+        z ((extEquiv n p).symm ⟨S.val.erase (S.val.orderEmbOfFin S.property k), by
+          rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem S.val S.property k), S.property,
             Nat.add_sub_cancel]⟩) := by
   rfl
 
@@ -591,13 +510,13 @@ def pluckerCoords {E : Type*} [CommRing E] {n p : ℕ} (u : Fin p → Fin n → 
     Fin (n.choose p) → E :=
   fun τ ↦
     (Matrix.of fun a b : Fin p ↦
-      u a ((extEquiv n p τ).1.orderEmbOfFin (extEquiv n p τ).2 b)).det
+      u a ((extEquiv n p τ).val.orderEmbOfFin (extEquiv n p τ).property b)).det
 
 theorem pluckerCoords_apply {E : Type*} [CommRing E] {n p : ℕ} (u : Fin p → Fin n → E)
     (τ : Fin (n.choose p)) :
     pluckerCoords u τ =
       (Matrix.of fun a b : Fin p ↦
-        u a ((extEquiv n p τ).1.orderEmbOfFin (extEquiv n p τ).2 b)).det := by
+        u a ((extEquiv n p τ).val.orderEmbOfFin (extEquiv n p τ).property b)).det := by
   rfl
 
 /-- **Laplace determinant identity**: `essWedgeForm (pluckerCoords u) S x` equals the determinant
@@ -605,26 +524,27 @@ of the `(p + 1) × (p + 1)` matrix with top row `x ∘ e_S` and lower rows `u a 
 theorem essWedgeForm_pluckerCoords_eq_det {E : Type*} [CommRing E] {n p : ℕ}
     (u : Fin p → Fin n → E) (S : extIndex n (p + 1)) (x : Fin n → E) :
     essWedgeForm (pluckerCoords u) S x =
-      (Matrix.of (Fin.cons (x ∘ S.1.orderEmbOfFin S.2)
-        (fun a b ↦ u a (S.1.orderEmbOfFin S.2 b)))).det := by
-  set eS := S.1.orderEmbOfFin S.2
+      (Matrix.of (Fin.cons (x ∘ S.val.orderEmbOfFin S.property)
+        (fun a b ↦ u a (S.val.orderEmbOfFin S.property b)))).det := by
+  set eS := S.val.orderEmbOfFin S.property
   rw [Matrix.det_succ_row_zero, essWedgeForm_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hcard : (S.1.erase (eS k)).card = p := by
-    rw [Finset.card_erase_of_mem (Finset.orderEmbOfFin_mem S.1 S.2 k), S.2, Nat.add_sub_cancel]
+  have hcard : (S.val.erase (eS k)).card = p := by
+    rw [Finset.card_erase_of_mem
+        (Finset.orderEmbOfFin_mem S.val S.property k), S.property, Nat.add_sub_cancel]
   have hemb : (fun b : Fin p ↦ eS (k.succAbove b)) =
-      (S.1.erase (eS k)).orderEmbOfFin hcard := by
+      (S.val.erase (eS k)).orderEmbOfFin hcard := by
     have hsm : StrictMono (fun b : Fin p ↦ eS (k.succAbove b)) :=
       eS.strictMono.comp (Fin.strictMono_succAbove k)
-    have hmem : ∀ b : Fin p, eS (k.succAbove b) ∈ S.1.erase (eS k) := fun b ↦
+    have hmem : ∀ b : Fin p, eS (k.succAbove b) ∈ S.val.erase (eS k) := fun b ↦
       Finset.mem_erase.mpr
-        ⟨fun h ↦ Fin.succAbove_ne k b (eS.injective h), Finset.orderEmbOfFin_mem S.1 S.2 _⟩
+        ⟨fun h ↦ Fin.succAbove_ne k b (eS.injective h), Finset.orderEmbOfFin_mem S.val S.property _⟩
     exact Finset.orderEmbOfFin_unique hcard hmem hsm
   have hsub : (Matrix.of (Fin.cons (x ∘ eS) (fun a b ↦ u a (eS b)))).submatrix
       Fin.succ k.succAbove =
       Matrix.of fun a b : Fin p ↦
-        u a (((extEquiv n p ((extEquiv n p).symm ⟨S.1.erase (eS k), hcard⟩)).1).orderEmbOfFin
-          ((extEquiv n p ((extEquiv n p).symm ⟨S.1.erase (eS k), hcard⟩)).2) b) := by
+        u a (((extEquiv n p ((extEquiv n p).symm ⟨S.val.erase (eS k), hcard⟩)).val).orderEmbOfFin
+          ((extEquiv n p ((extEquiv n p).symm ⟨S.val.erase (eS k), hcard⟩)).property) b) := by
     ext a b
     simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ, Equiv.apply_symm_apply]
     exact congrArg (u a) (congrFun hemb b)
@@ -640,7 +560,7 @@ theorem mem_pluckerSubspace_of_mem_span {K E : Type*} [Field K] [Field E] [Algeb
   rw [essWedgeForm_pluckerCoords_eq_det]
   rw [Submodule.mem_span_range_iff_exists_fun] at hx
   obtain ⟨c, hc⟩ := hx
-  set eS := S.1.orderEmbOfFin S.2
+  set eS := S.val.orderEmbOfFin S.property
   let M : Matrix (Fin (p + 1)) (Fin (p + 1)) E :=
     Matrix.of (Fin.cons ((algebraMap K E ∘ x) ∘ eS) (fun a b ↦ u a (eS b)))
   have hdep : ¬ LinearIndependent E (fun i ↦ M i) := by
@@ -664,10 +584,10 @@ theorem mem_pluckerSubspace_of_mem_span {K E : Type*} [Field K] [Field E] [Algeb
 
 theorem pluckerSubspace_lt_top_of_linearIndependent {K E : Type*} [Field K] [Field E] [Algebra K E]
     {n p : ℕ} (hpn : p < n) {u : Fin n → Fin n → E} (hu : LinearIndependent E u) :
-    pluckerSubspace K (pluckerCoords (fun a : Fin p ↦ u ⟨a.1, by omega⟩)) < ⊤ := by
+    pluckerSubspace K (pluckerCoords (fun a : Fin p ↦ u ⟨a.val, by omega⟩)) < ⊤ := by
   rw [lt_top_iff_ne_top]
   intro htop
-  let up : Fin p → Fin n → E := fun a ↦ u ⟨a.1, by omega⟩
+  let up : Fin p → Fin n → E := fun a ↦ u ⟨a.val, by omega⟩
   have hzero : ∀ (S : extIndex n (p + 1)) (v : Fin n → E),
       essWedgeForm (pluckerCoords up) S v = 0 := by
     intro S v
@@ -688,22 +608,22 @@ theorem pluckerSubspace_lt_top_of_linearIndependent {K E : Type*} [Field K] [Fie
     (Matrix.isUnit_iff_isUnit_det _).mp (Matrix.linearIndependent_row_iff_isUnit.mp hu)
   have hunitExt := isUnit_det_extPowMatrix (p := p + 1) hunitU
   let s₀ : Finset (Fin n) :=
-    Finset.univ.image (fun a : Fin (p + 1) ↦ (⟨a.1, by omega⟩ : Fin n))
+    Finset.univ.image (fun a : Fin (p + 1) ↦ (⟨a.val, by omega⟩ : Fin n))
   have hs₀ : s₀.card = p + 1 := by
-    have hinj : Function.Injective (fun a : Fin (p + 1) ↦ (⟨a.1, by omega⟩ : Fin n)) :=
+    have hinj : Function.Injective (fun a : Fin (p + 1) ↦ (⟨a.val, by omega⟩ : Fin n)) :=
       fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)
     rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
   let I₀ : Fin (n.choose (p + 1)) := (extEquiv n (p + 1)).symm ⟨s₀, hs₀⟩
-  have heI₀ : (fun a : Fin (p + 1) ↦ (⟨a.1, by omega⟩ : Fin n)) =
-      (extEquiv n (p + 1) I₀).1.orderEmbOfFin (extEquiv n (p + 1) I₀).2 := by
-    have hsm : StrictMono (fun a : Fin (p + 1) ↦ (⟨a.1, by omega⟩ : Fin n)) :=
+  have heI₀ : (fun a : Fin (p + 1) ↦ (⟨a.val, by omega⟩ : Fin n)) =
+      (extEquiv n (p + 1) I₀).val.orderEmbOfFin (extEquiv n (p + 1) I₀).property := by
+    have hsm : StrictMono (fun a : Fin (p + 1) ↦ (⟨a.val, by omega⟩ : Fin n)) :=
       fun a b hab ↦ hab
     have hmem : ∀ a : Fin (p + 1),
-        (⟨a.1, by omega⟩ : Fin n) ∈ (extEquiv n (p + 1) I₀).1 := by
+        (⟨a.val, by omega⟩ : Fin n) ∈ (extEquiv n (p + 1) I₀).val := by
       intro a
       simp only [I₀, Equiv.apply_symm_apply, s₀]
       exact Finset.mem_image_of_mem _ (Finset.mem_univ a)
-    exact Finset.orderEmbOfFin_unique (extEquiv n (p + 1) I₀).2 hmem hsm
+    exact Finset.orderEmbOfFin_unique (extEquiv n (p + 1) I₀).property hmem hsm
   have hrow0 : ∀ J : Fin (n.choose (p + 1)),
       extPowMatrix (p := p + 1) (Matrix.of u) I₀ J = 0 := by
     intro J
@@ -712,28 +632,28 @@ theorem pluckerSubspace_lt_top_of_linearIndependent {K E : Type*} [Field K] [Fie
     have hdet0 := hzero S (u ⟨p, hpn⟩)
     rw [essWedgeForm_pluckerCoords_eq_det] at hdet0
     let σ : Equiv.Perm (Fin (p + 1)) :=
-      { toFun := fun a ↦ if h : a.1 < p then (⟨a.1, h⟩ : Fin p).succ else 0
+      { toFun := fun a ↦ if h : a.val < p then (⟨a.val, h⟩ : Fin p).succ else 0
         invFun := Fin.cons ⟨p, Nat.lt_succ_self p⟩ Fin.castSucc
         left_inv := fun a ↦ by
-          by_cases h : a.1 < p
+          by_cases h : a.val < p
           · simp only [h, ↓reduceDIte, Fin.cons_succ]; rfl
-          · have hap : a.1 = p := by omega
+          · have hap : a.val = p := by omega
             have ha : a = ⟨p, Nat.lt_succ_self p⟩ := Fin.ext hap
             simp [ha]
-        right_inv := fun a ↦ Fin.cases (by simp) (fun b ↦ by simp [b.2]) a }
+        right_inv := fun a ↦ Fin.cases (by simp) (fun b ↦ by simp [b.isLt]) a }
     have hsub : (Matrix.of u).submatrix
         (fun a : Fin (p + 1) ↦
-          (extEquiv n (p + 1) I₀).1.orderEmbOfFin (extEquiv n (p + 1) I₀).2 a)
-        (fun b : Fin (p + 1) ↦ S.1.orderEmbOfFin S.2 b) =
-        (Matrix.of (Fin.cons (u ⟨p, hpn⟩ ∘ S.1.orderEmbOfFin S.2)
-          (fun a b ↦ up a (S.1.orderEmbOfFin S.2 b)))).submatrix σ id := by
+          (extEquiv n (p + 1) I₀).val.orderEmbOfFin (extEquiv n (p + 1) I₀).property a)
+        (fun b : Fin (p + 1) ↦ S.val.orderEmbOfFin S.property b) =
+        (Matrix.of (Fin.cons (u ⟨p, hpn⟩ ∘ S.val.orderEmbOfFin S.property)
+          (fun a b ↦ up a (S.val.orderEmbOfFin S.property b)))).submatrix σ id := by
       ext a b
       have haI := (congrFun heI₀ a).symm
       simp only [Matrix.submatrix_apply, Matrix.of_apply, id_eq, haI, σ, Equiv.coe_fn_mk]
       split_ifs with h
       · simp only [Fin.cons_succ, up]
-      · have hap : a.1 = p := by omega
-        have haeq : (⟨a.1, by omega⟩ : Fin n) = ⟨p, hpn⟩ := Fin.ext hap
+      · have hap : a.val = p := by omega
+        have haeq : (⟨a.val, by omega⟩ : Fin n) = ⟨p, hpn⟩ := Fin.ext hap
         simp [haeq]
     rw [hsub, Matrix.det_permute, hdet0, mul_zero]
   exact hunitExt.ne_zero (Matrix.det_eq_zero_of_row_eq_zero I₀ hrow0)
@@ -818,7 +738,7 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
   classical
   let Rrow : Fin ((n + 1) * n.choose p) → Fin (n.choose p) → ℚ :=
     fun idx j ↦ (essExtRows hn p idx j : ℚ)
-  let MZ : Matrix Z (Fin (n.choose p)) ℚ := Matrix.of fun idx j ↦ Rrow idx.1 j
+  let MZ : Matrix Z (Fin (n.choose p)) ℚ := Matrix.of fun idx j ↦ Rrow idx.val j
   have hker : LinearMap.ker MZ.mulVecLin = essZeroSubspace hn p Z := by
     ext x
     rw [LinearMap.mem_ker, mem_essZeroSubspace]
@@ -829,7 +749,7 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
       funext ⟨idx, hidx⟩
       simpa [MZ, mulVec] using h idx hidx
   let W : Submodule ℚ (Fin (n.choose p) → ℚ) := Submodule.span ℚ (Rrow '' (Z : Set _))
-  have hW_eq : W = Submodule.span ℚ (Set.range fun idx : Z ↦ Rrow idx.1) := by
+  have hW_eq : W = Submodule.span ℚ (Set.range fun idx : Z ↦ Rrow idx.val) := by
     dsimp only [W]; congr 1; ext w; simp [Set.mem_range, Set.mem_image]
   have hrangeT : LinearMap.range MZᵀ.mulVecLin = W := by
     ext v
@@ -842,9 +762,8 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
     have h1 := LinearMap.finrank_range_add_finrank_ker MZ.mulVecLin
     rw [hker, Module.finrank_fin_fun] at h1
     have h2 : Module.finrank ℚ (LinearMap.range MZ.mulVecLin) = Module.finrank ℚ W := by
-      have hr : MZ.rank = MZᵀ.rank := (Matrix.rank_transpose MZ).symm
-      rw [Matrix.rank, Matrix.rank, hrangeT] at hr
-      exact hr
+      rw [Matrix.finrank_range_mulVecLin, ← Matrix.rank_transpose MZ,
+        ← Matrix.finrank_range_mulVecLin, hrangeT]
     omega
   set r := n.choose p - Module.finrank ℚ (essZeroSubspace hn p Z)
   have hdimW : Module.finrank ℚ W = r := by omega
@@ -857,13 +776,13 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
     rw [← hdimW, hfin]
   let e_t : Fin r ≃ t := (Fintype.equivFinOfCardEq ht_card).symm
   have hpre : ∀ a : Fin r,
-      ∃ idx : Fin ((n + 1) * n.choose p), idx ∈ Z ∧ Rrow idx = (e_t a).1 :=
-    fun a ↦ ht_sub (e_t a).2
+      ∃ idx : Fin ((n + 1) * n.choose p), idx ∈ Z ∧ Rrow idx = (e_t a).val :=
+    fun a ↦ ht_sub (e_t a).property
   choose rows hrowsZ hrowsEq using hpre
   have hrows_span : Submodule.span ℚ (Set.range (Rrow ∘ rows)) = W := by
     have hrange : Set.range (Rrow ∘ rows) = t := by
       ext w; constructor
-      · rintro ⟨a, rfl⟩; simp only [Function.comp_apply, hrowsEq a]; exact (e_t a).2
+      · rintro ⟨a, rfl⟩; simp only [Function.comp_apply, hrowsEq a]; exact (e_t a).property
       · intro hw; exact ⟨e_t.symm ⟨w, hw⟩, by simp [hrowsEq]⟩
     rw [hrange, ht_span]
   let Mr : Matrix (Fin r) (Fin (n.choose p)) ℚ := Matrix.of fun a j ↦ Rrow (rows a) j
@@ -876,7 +795,7 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
       refine exists_congr fun c ↦ ?_
       constructor <;> intro h <;>
         (funext j; simpa [Mr, mulVec, vecMul, dotProduct, mul_comm] using congrFun h j)
-    rw [Matrix.rank, hrange_MrT, hrows_span]
+    rw [← Matrix.finrank_range_mulVecLin, hrange_MrT, hrows_span]
     exact hdimW
   have hcol_span :
       Submodule.span ℚ
@@ -889,7 +808,7 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
       constructor <;> intro h <;>
         (funext a; simpa [Mr, mulVec, dotProduct, mul_comm] using congrFun h a)
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← hrange_Mr, Module.finrank_fin_fun]
+    rw [← hrange_Mr, Matrix.finrank_range_mulVecLin, Module.finrank_fin_fun]
     exact hMr_rank
   obtain ⟨sc, hsc_sub, hsc_span, hsc_li⟩ :=
     exists_linearIndependent ℚ (Set.range fun j : Fin (n.choose p) ↦ fun a : Fin r ↦ Mr a j)
@@ -901,12 +820,12 @@ private theorem exists_pivot_submatrix_essZeroSubspace {n : ℕ} (hn : 0 < n) (p
       Module.finrank_fin_fun] at hfin
     exact hfin.symm
   let e_c : Fin r ≃ sc := (Fintype.equivFinOfCardEq hsc_card).symm
-  have hcpre : ∀ b : Fin r, ∃ j : Fin (n.choose p), (fun a : Fin r ↦ Mr a j) = (e_c b).1 :=
-    fun b ↦ hsc_sub (e_c b).2
+  have hcpre : ∀ b : Fin r, ∃ j : Fin (n.choose p), (fun a : Fin r ↦ Mr a j) = (e_c b).val :=
+    fun b ↦ hsc_sub (e_c b).property
   choose piv hpivEq using hcpre
   have hpiv_li : LinearIndependent ℚ (fun b : Fin r ↦ fun a : Fin r ↦ Mr a (piv b)) := by
     have hcomp : (fun b : Fin r ↦ fun a : Fin r ↦ Mr a (piv b)) =
-        (fun x : sc ↦ x.1) ∘ e_c := funext hpivEq
+        (fun x : sc ↦ x.val) ∘ e_c := funext hpivEq
     rw [hcomp]
     exact hsc_li.comp e_c e_c.injective
   have hpiv_inj : Function.Injective piv := fun b₁ b₂ h ↦
@@ -1259,19 +1178,19 @@ end ZeroSubspace
 section CombinatorialBounds
 
 theorem card_extIndex_mem {n p : ℕ} (hp1 : 1 ≤ p) (a : Fin n) :
-    (Finset.univ.filter fun i : Fin (n.choose p) ↦ a ∈ (extEquiv n p i).1).card =
+    (Finset.univ.filter fun i : Fin (n.choose p) ↦ a ∈ (extEquiv n p i).val).card =
       (n - 1).choose (p - 1) := by
   classical
-  have hbij : (Finset.univ.filter fun i : Fin (n.choose p) ↦ a ∈ (extEquiv n p i).1).card =
+  have hbij : (Finset.univ.filter fun i : Fin (n.choose p) ↦ a ∈ (extEquiv n p i).val).card =
       ((Finset.univ.erase a).powersetCard (p - 1)).card := by
-    refine Finset.card_bij (fun i _ ↦ (extEquiv n p i).1.erase a) (fun i hi ↦ ?_)
+    refine Finset.card_bij (fun i _ ↦ (extEquiv n p i).val.erase a) (fun i hi ↦ ?_)
       (fun i₁ hi₁ i₂ hi₂ heq ↦ ?_) (fun t ht ↦ ?_)
-    · have hm : a ∈ (extEquiv n p i).1 := (Finset.mem_filter.mp hi).2
-      rw [Finset.mem_powersetCard, Finset.card_erase_of_mem hm, (extEquiv n p i).2]
+    · have hm : a ∈ (extEquiv n p i).val := (Finset.mem_filter.mp hi).2
+      rw [Finset.mem_powersetCard, Finset.card_erase_of_mem hm, (extEquiv n p i).property]
       exact ⟨fun x hx ↦ Finset.mem_erase.mpr
         ⟨(Finset.mem_erase.mp hx).1, Finset.mem_univ _⟩, rfl⟩
-    · have hm₁ : a ∈ (extEquiv n p i₁).1 := (Finset.mem_filter.mp hi₁).2
-      have hm₂ : a ∈ (extEquiv n p i₂).1 := (Finset.mem_filter.mp hi₂).2
+    · have hm₁ : a ∈ (extEquiv n p i₁).val := (Finset.mem_filter.mp hi₁).2
+      have hm₂ : a ∈ (extEquiv n p i₂).val := (Finset.mem_filter.mp hi₂).2
       exact (extEquiv n p).injective (Subtype.ext (by
         rw [← Finset.insert_erase hm₁, ← Finset.insert_erase hm₂, heq]))
     · rw [Finset.mem_powersetCard] at ht
@@ -1284,23 +1203,17 @@ theorem card_extIndex_mem {n p : ℕ} (hp1 : 1 ≤ p) (a : Fin n) :
     Finset.card_univ, Fintype.card_fin]
 
 theorem sum_extWeights_eq {n p : ℕ} (hp1 : 1 ≤ p) (f : Fin n → ℝ) :
-    ∑ i : Fin (n.choose p), ∑ a ∈ (extEquiv n p i).1, f a =
+    ∑ i : Fin (n.choose p), ∑ a ∈ (extEquiv n p i).val, f a =
       ((n - 1).choose (p - 1) : ℝ) * ∑ a : Fin n, f a := by
   classical
-  calc ∑ i : Fin (n.choose p), ∑ a ∈ (extEquiv n p i).1, f a
-      = ∑ i : Fin (n.choose p), ∑ a : Fin n, if a ∈ (extEquiv n p i).1 then f a else 0 :=
+  calc ∑ i : Fin (n.choose p), ∑ a ∈ (extEquiv n p i).val, f a
+      = ∑ i : Fin (n.choose p), ∑ a : Fin n, if a ∈ (extEquiv n p i).val then f a else 0 :=
         Finset.sum_congr rfl fun i _ ↦ by rw [← Finset.sum_filter]; congr 1; ext a; simp
-    _ = ∑ a : Fin n, ∑ i : Fin (n.choose p), if a ∈ (extEquiv n p i).1 then f a else 0 :=
+    _ = ∑ a : Fin n, ∑ i : Fin (n.choose p), if a ∈ (extEquiv n p i).val then f a else 0 :=
         Finset.sum_comm
     _ = ∑ a : Fin n, ((n - 1).choose (p - 1) : ℝ) * f a := Finset.sum_congr rfl fun a _ ↦ by
         rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_extIndex_mem hp1 a]
     _ = ((n - 1).choose (p - 1) : ℝ) * ∑ a : Fin n, f a := (Finset.mul_sum ..).symm
-
-theorem choose_le_two_pow (n p : ℕ) : n.choose p ≤ 2 ^ n := by
-  by_cases hpn : p ≤ n
-  · exact (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
-      (Finset.mem_range.mpr (by omega))).trans_eq (Nat.sum_range_choose n)
-  · rw [Nat.choose_eq_zero_of_lt (by omega)]; exact Nat.zero_le _
 
 theorem log_factorial_le_mul : ∀ k : ℕ,
     Real.log (k.factorial : ℝ) ≤ (k : ℝ) * Real.log (max 1 (k : ℝ))
@@ -1313,17 +1226,17 @@ theorem log_factorial_le_mul : ∀ k : ℕ,
 
 theorem subset_prod_ratio_le {n p : ℕ} (hp1 : 1 ≤ p) (hpn : p < n)
     {μ : Fin n → ℝ} (hμ_pos : ∀ j, 0 < μ j) (hμ_mono : Monotone μ)
-    {s₀ s : Finset (Fin n)} (hs₀ : s₀ = Finset.univ.filter fun j : Fin n ↦ j.1 < p)
+    {s₀ s : Finset (Fin n)} (hs₀ : s₀ = Finset.univ.filter fun j : Fin n ↦ j.val < p)
     (hs_card : s.card = p) (hne : s ≠ s₀) :
     (∏ a ∈ s₀, μ a) / (∏ a ∈ s, μ a) ≤
       μ ⟨p - 1, by omega⟩ / μ ⟨p, hpn⟩ := by
   classical
   have hs₀_card : s₀.card = p := by
     rw [hs₀]
-    have heq : Finset.univ.filter (fun j : Fin n ↦ j.1 < p) =
-        Finset.univ.image (fun a : Fin p ↦ (⟨a.1, by omega⟩ : Fin n)) := by
+    have heq : Finset.univ.filter (fun j : Fin n ↦ j.val < p) =
+        Finset.univ.image (fun a : Fin p ↦ (⟨a.val, by omega⟩ : Fin n)) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+      exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
     rw [heq, Finset.card_image_of_injective _
       (fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)),
       Finset.card_univ, Fintype.card_fin]
@@ -1350,7 +1263,7 @@ theorem subset_prod_ratio_le {n p : ℕ} (hp1 : 1 ≤ p) (hpn : p < n)
     rw [hcard_eq, ← Finset.prod_const]
     exact Finset.prod_le_prod₀ (fun _ _ ↦ (hμ_pos _).le) fun a ha ↦ by
       have ha0 := (Finset.mem_sdiff.mp ha).2; rw [hs₀, Finset.mem_filter] at ha0
-      have : ¬ a.1 < p := by simpa using ha0
+      have : ¬ a.val < p := by simpa using ha0
       exact hμ_mono (Fin.le_def.mpr (by dsimp; omega))
   have hr1 : μ ⟨p - 1, by omega⟩ / μ ⟨p, hpn⟩ ≤ 1 :=
     (div_le_one (hμ_pos _)).mpr (hμ_mono (Fin.le_def.mpr (by dsimp; omega)))
@@ -1388,11 +1301,11 @@ theorem essExt_log_budgets {n p : ℕ} (hn : 2 ≤ n) (hp1 : 1 ≤ p) (hpn : p <
   have hpnr : (p : ℝ) ≤ (n : ℝ) := by exact_mod_cast hpn.le
   have h2le4 : (2 : ℝ) ^ n ≤ (4 : ℝ) ^ n := pow_le_pow_left₀ (by norm_num) (by norm_num) n
   have h2sq : ((2 : ℝ) ^ n) ^ 2 = (4 : ℝ) ^ n := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  have hN_le2 : (N : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast choose_le_two_pow n p
+  have hN_le2 : (N : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast Nat.choose_le_two_pow n p
   have hNm1_le2 : ((N - 1 : ℕ) : ℝ) ≤ (2 : ℝ) ^ n :=
     (by exact_mod_cast Nat.sub_le N 1 : ((N - 1 : ℕ) : ℝ) ≤ (N : ℝ)).trans hN_le2
   have hm1_le2 : (m1 : ℝ) ≤ (2 : ℝ) ^ n := by
-    exact_mod_cast (choose_le_two_pow (n - 1) (p - 1)).trans
+    exact_mod_cast (Nat.choose_le_two_pow (n - 1) (p - 1)).trans
       (Nat.pow_le_pow_right (by norm_num) (Nat.sub_le n 1))
   have hlog2 : Real.log 2 ≤ 1 := (Real.log_le_log (by norm_num)
     (by linarith [Real.add_one_le_exp (1 : ℝ)])).trans_eq (Real.log_exp 1)

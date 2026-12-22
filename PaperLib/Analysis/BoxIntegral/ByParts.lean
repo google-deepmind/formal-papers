@@ -38,6 +38,11 @@ sets, and the Sargent–Gordon–Henstock multiplier theorem without primitive d
 * `TauCeti.BoxIntegral.hasHenstockIntervalIntegral_one_add_mul_deriv_oscillatoryPrimitive`,
   `TauCeti.BoxIntegral.not_intervalIntegrable_one_add_mul_deriv_oscillatoryPrimitive`: explicit
   non-Lebesgue Henstock–Kurzweil integrable product `(1 + t) w'(t)` on `[0, 1]`.
+
+## References
+
+* Wei Liu, Muhammad Aamir Ali, Yanrong An, *New Interval Calculus with Application to Interval
+  Differential Equations*, arXiv:2511.21696 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ private lemma norm_henstockPrimitive_sub_le_of_lt {a b c d t₀ ε : ℝ} (hab :
     (hbox : BoxIntegral.Integrable (intervalBox a b hab) IntegrationParams.Henstock
       (fun x ↦ f (x 0)) BoxAdditiveMap.volume)
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (ht₀ : t₀ ∈ Icc c d) (hε : 0 < ε)
-    (hr : d - c ≤ (hbox.convergenceR ε 0 (fun _ ↦ t₀)).1) :
+    (hr : d - c ≤ (hbox.convergenceR ε 0 (fun _ ↦ t₀)).val) :
     ‖henstockPrimitive f a d - henstockPrimitive f a c‖ ≤ (d - c) * ‖f t₀‖ + ε := by
   let I := intervalBox a b hab
   let J := intervalBox c d hcd
@@ -198,7 +203,7 @@ private lemma norm_henstockPrimitive_sub_le_of_lt {a b c d t₀ ε : ℝ} (hab :
     rw [TaggedPrepartition.isSubordinate_single]
     intro x hx
     have hx' : x 0 ∈ Icc c d := mem_Icc_intervalBox.1 hx
-    rw [Metric.mem_closedBall, dist_pi_le_iff (hbox.convergenceR ε 0 x₀).2.le]
+    rw [Metric.mem_closedBall, dist_pi_le_iff (hbox.convergenceR ε 0 x₀).property.le]
     intro i; obtain rfl : i = 0 := Subsingleton.elim i 0
     simp only [x₀, Real.dist_eq]
     exact (abs_le.2 ⟨by linarith [hx'.1, ht₀.2], by linarith [hx'.2, ht₀.1]⟩).trans hr
@@ -235,8 +240,8 @@ private lemma continuousOn_henstockPrimitive_of_lt (hab : a < b)
   rw [Metric.continuousOn_iff]
   intro t₀ ht₀ ε hε
   have hε3 : 0 < ε / 3 := by linarith
-  let δ₀ : ℝ := (hbox.convergenceR (ε / 3) 0 (fun _ ↦ t₀)).1
-  have hδ₀ : 0 < δ₀ := (hbox.convergenceR (ε / 3) 0 (fun _ ↦ t₀)).2
+  let δ₀ : ℝ := (hbox.convergenceR (ε / 3) 0 (fun _ ↦ t₀)).val
+  have hδ₀ : 0 < δ₀ := (hbox.convergenceR (ε / 3) 0 (fun _ ↦ t₀)).property
   let δ : ℝ := min δ₀ ((ε / 3) / (‖f t₀‖ + 1))
   have hδ : 0 < δ := lt_min hδ₀ (div_pos hε3 (by positivity))
   refine ⟨δ, hδ, fun t ht hdist ↦ ?_⟩
@@ -537,7 +542,7 @@ private lemma sum_partition_upper_sub_lower {G : Type*} [AddCommGroup G] (H : �
     BoxAdditiveMap.ofMapSplitAdd (fun J ↦ H (J.upper 0) - H (J.lower 0)) ⊤
       fun J _ {i x} hx ↦ by
         obtain rfl : i = 0 := Subsingleton.elim i 0
-        simp only [Box.splitLower_def hx, Box.splitUpper_def hx, ← WithBot.some_eq_coe,
+        simp only [Box.splitLower_def hx, Box.splitUpper_def hx, ← WithBot.optionSome_eq_some,
           Option.elim', Function.update_self]
         abel
   exact Φ.sum_partition_boxes le_top hπ
@@ -628,8 +633,8 @@ private lemma hasHenstockIntervalIntegral_bilinear_multiplier_of_lt (B : E₁ �
     (2 * ‖B‖ * Mg + 2 * ‖B‖ * K * (b - a) + ∫ t in a..b, ‖L (g' t)‖) fun ε hε ↦ ?_
   obtain ⟨δ_F, hδ_F, huc⟩ := Metric.uniformContinuousOn_iff_le.1 hF_uc ε hε
   let r (c : ℝ≥0) (x : Fin 1 → ℝ) : Ioi (0 : ℝ) :=
-    ⟨min (hbox.convergenceR ε c x).1 (δ_F / 2),
-      lt_min (hbox.convergenceR ε c x).2 (half_pos hδ_F)⟩
+    ⟨min (hbox.convergenceR ε c x).val (δ_F / 2),
+      lt_min (hbox.convergenceR ε c x).property (half_pos hδ_F)⟩
   refine ⟨r, fun _ ↦ IntegrationParams.rCond_of_bRiemann_eq_false _ rfl, fun c π hπ hπp ↦ ?_⟩
   have hπ_f : IntegrationParams.Henstock.MemBaseSet I c (hbox.convergenceR ε c) π :=
     hπ.mono I le_rfl le_rfl fun x _ ↦ min_le_left (hbox.convergenceR ε c x : ℝ) (δ_F / 2)
@@ -647,7 +652,7 @@ private lemma hasHenstockIntervalIntegral_bilinear_multiplier_of_lt (B : E₁ �
       have hyJ : (fun _ : Fin 1 ↦ y) ∈ Box.Icc J :=
         ⟨fun i ↦ Subsingleton.elim i 0 ▸ hy.1, fun i ↦ Subsingleton.elim i 0 ▸ hy.2⟩
       have hcb := hπ.isSubordinate J hJ hyJ
-      rw [Metric.mem_closedBall, dist_pi_le_iff (r c (π.tag J)).2.le] at hcb
+      rw [Metric.mem_closedBall, dist_pi_le_iff (r c (π.tag J)).property.le] at hcb
       exact (Real.dist_eq _ _ ▸ hcb 0).trans (min_le_right _ _)
     have h1 := hsub_pt ⟨hlt.le, le_rfl⟩
     have h2 := hsub_pt ⟨le_rfl, hlt.le⟩
@@ -746,7 +751,7 @@ private lemma hasHenstockIntervalIntegral_bilinear_multiplier_of_lt (B : E₁ �
           have hglip : ‖g (endpt J) - g (π.tag J 0)‖ ≤ K * (J.upper 0 - J.lower 0) := by
             rw [← dist_eq_norm]
             exact (hg_lip_Icc.dist_le_mul _ he_ab _ ht_ab).trans
-              (mul_le_mul_of_nonneg_left hd_le K.2)
+              (mul_le_mul_of_nonneg_left hd_le K.val_nonneg)
           have hFosc : ‖F_a (endpt J) - F_a (π.tag J 0)‖ ≤ ε := by
             rw [← dist_eq_norm]
             exact huc _ he_ab _ ht_ab (hd_le.trans hdiam)

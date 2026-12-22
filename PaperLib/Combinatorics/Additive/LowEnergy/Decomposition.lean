@@ -49,6 +49,11 @@ fourth-root subadditivity of multiplicative energy:
   partition at exponent `30 / 11` with polylogarithmic factor for zero-free finite real sets.
 * `PaperLib.Finset.exists_partition_addEnergy_and_mulEnergy_le_rpow`: unconditional low-energy
   partition of arbitrary finite subsets `A ⊆ ℝ` at exponent `71 / 26`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -619,7 +624,7 @@ theorem exists_partition_energy_thirty_elevenths_of_notMem_zero {A₀ : Finset �
       (subset_biUnion_of_mem P (mem_univ i)).trans hC'_sub
     have hPi_0 : ∀ i : Fin m, (0 : ℝ) ∉ P i := fun i h0 ↦ hA₀ (hPi_sub i h0)
     let U : Fin m → Finset ℝˣ := fun i ↦
-      (P i).attach.image fun x ↦ Units.mk0 x.1 (fun h ↦ hPi_0 i (h ▸ x.2))
+      (P i).attach.image fun x ↦ Units.mk0 x.val (fun h ↦ hPi_0 i (h ▸ x.property))
     have hU_val : ∀ i : Fin m, (U i).image (Units.val : ℝˣ → ℝ) = P i := fun i ↦ by
       ext x
       simp only [U, mem_image, mem_attach, true_and, Subtype.exists]

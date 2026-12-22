@@ -7,7 +7,10 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.UniformSpace.Real
 
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Minimum Rank of Simple Graphs
@@ -52,6 +55,12 @@ field `K` and over `ℝ`, built directly on Mathlib's `SimpleGraph`, `Matrix.IsS
   `SimpleGraph.zero_notMem_symmPattern_fin2_top`, `SimpleGraph.minRank_pathGraph_three`,
   `SimpleGraph.minRank_top_three`, `SimpleGraph.minRank_bot_lt_minRank_top_three`, and sharpness
   witnesses.
+
+## References
+
+* Gábor Bacsó, Boštjan Brešar, Kirsti Kuenzel, Douglas F. Rall, *Graphs with equal Grundy
+  domination and independence number*, arXiv:2212.01335 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -305,11 +314,12 @@ end MinRank
 
 section Structural
 
-private lemma rank_pos_of_ne_zero {V K : Type*} [Fintype V] [Field K]
+private lemma rank_pos_of_ne_zero {V K : Type*} [Finite V] [Field K]
     {A : Matrix V V K} (hA : A ≠ 0) :
     0 < A.rank := by
   classical
-  rw [Nat.pos_iff_ne_zero, Matrix.rank]
+  let : Fintype V := Fintype.ofFinite V
+  rw [Nat.pos_iff_ne_zero, ← Matrix.finrank_range_mulVecLin]
   intro hfin
   rw [Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hfin
   apply hA
@@ -329,8 +339,7 @@ private lemma rank_le_card_sub_one_of_mulVec_eq_zero {V K : Type*} [Fintype V] [
     rw [hzero, Submodule.mem_bot] at hvmem
     exact hv hvmem
   have hrn := A.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_fintype_fun_eq_card] at hrn
-  change A.rank + Module.finrank K (LinearMap.ker A.mulVecLin) = Fintype.card V at hrn
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at hrn
   omega
 
 /-- The edgeless graph `⊥` on any finite vertex set has minimum rank `0` over every field `K`. -/

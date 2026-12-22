@@ -43,6 +43,11 @@ and Legendre's relation.
   `PaperLib.EllipticIntegral.legendreK_mul_legendreEc_singularModulusFiveThirds`,
   `PaperLib.EllipticIntegral.legendre_singularModulusFifteen_identity`,
   `PaperLib.EllipticIntegral.legendre_singularModulusFiveThirds_identity`.
+
+## References
+
+* Wadim Zudilin, *A supercongruence fantasy on Fibonacci and Lucas (after Guillera)*,
+  arXiv:2602.06679 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

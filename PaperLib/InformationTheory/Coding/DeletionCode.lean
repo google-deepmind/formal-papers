@@ -16,19 +16,24 @@ import Mathlib.Data.Rat.Floor
 # Deletion-Correcting Codes and Finite-Alphabet $L^1$ / $L^\infty$ Codes
 
 This module develops operational deletion-correcting codes via $(t, 0)$-deletion balls
-`delSubBall x t 0`, proves their equivalence with `PaperLib.Set.IsDeletionCode` (for $t \le n$),
-$(t, 0, 1)$ deletion-substitution list-decodability, and pure insertion-deletion correction,
-establishes extremal deletion code cardinalities over $q$-ary and binary alphabets, and develops
-finite-alphabet $L^1$ and $L^\infty$ error-correcting codes together with the exact box-partition
-upper bound and attainment for $L^\infty$ codes. All results are proved unconditionally under
-standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+`delSubBall x t 0`, factoring `Coding.IsDeletionCode`, `Coding.maxDeletionCodeCard`, and
+`Coding.binaryMaxDeletionCodeCard` onto the canonical `PaperLib.Set.IsDeletionCode` and
+`PaperLib.Set.maxDeletionCodeCard` carriers from
+`PaperLib.InformationTheory.Coding.AlonDeletionCode` (preserving vacuous behavior for $t > n$
+where `delSubBall x t 0 = ∅`), proves their equivalence with $(t, 0, 1)$ deletion-substitution
+list-decodability and pure insertion-deletion correction, and develops finite-alphabet $L^1$ and
+$L^\infty$ error-correcting codes together with the exact box-partition upper bound and attainment
+for $L^\infty$ codes. All results are proved unconditionally under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
 
-* `Coding.IsDeletionCode`: operational $t$-deletion-correcting code predicate on `Fin n → α` via
-  disjoint zero-substitution deletion balls `delSubBall x t 0`.
+* `Coding.IsDeletionCode`: operational $t$-deletion-correcting code predicate on `Fin n → α`,
+  factored onto `PaperLib.Set.IsDeletionCode` for $t \le n$ and equivalent to disjoint
+  zero-substitution deletion balls `delSubBall x t 0`.
 * `Coding.maxDeletionCodeCard`, `Coding.binaryMaxDeletionCodeCard`: extremal cardinalities of
-  $q$-ary (`Fin q`) and binary (`ZMod 2`) $t$-deletion codes of block length $n$.
+  $q$-ary (`Fin q`) and binary (`ZMod 2`) $t$-deletion codes of block length $n$, factored onto
+  `PaperLib.Set.maxDeletionCodeCard`.
 * `Coding.finL1Dist`, `Coding.finLInfDist`: Manhattan ($L^1$) and Chebyshev ($L^\infty$) metrics
   on finite-alphabet words `Fin n → Fin q`.
 * `Coding.IsL1Code`, `Coding.IsLInfCode`: $L^1$ and $L^\infty$ minimum-distance code predicates on
@@ -64,8 +69,7 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `Coding.maxLInfCodeCard_eq_ceil_div_pow`: box-partition upper bound and exact attainment
   `maxLInfCodeCard q n d = Nat.ceil ((q : ℚ) / d) ^ n` for $1 \le q$ and $1 \le d$.
 * `Coding.vtCode_four_zero_isDeletionCode`, `Coding.not_isDeletionCode_univ_fin_two_zmod_two`,
-  `Coding.maxLInfCodeCard_five_two_three`, `Coding.maxLInfCodeCard_five_two_three_witness`:
-  concrete positive, negative, and sharpness witnesses.
+  `Coding.maxLInfCodeCard_five_two_three`: concrete positive, negative, and box-partition values.
 
 ## References
 
@@ -76,6 +80,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1016/s0924-6509(08)x7030-8.
 * R. M. Roth, *Introduction to Coding Theory*, Cambridge University Press, 2006,
   ISBN 0-521-84504-1, doi:10.1017/cbo9780511808968.
+* Frederik Walter, Omer Sabary, Antonia Wachter-Zeh, Eitan Yaakobi, *Coding for Composite DNA to
+  Correct Substitutions, Strand Losses, and Deletions*, arXiv:2404.12868 (2024) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -126,37 +133,6 @@ private lemma exists_card_eq_sup_card_filter {α : Type*} [Fintype α]
 
 section DeletionCodes
 
-section
-
-variable {n : ℕ} {α : Type*} [DecidableEq α]
-
-/-- A code $C \subseteq \alpha^n$ is a *$t$-deletion code* if distinct codewords $x \neq y$ in
-$C$ have disjoint $t$-deletion zero-substitution error balls `delSubBall x t 0` and
-`delSubBall y t 0`. -/
-@[expose]
-def IsDeletionCode (C : Set (Fin n → α)) (t : ℕ) : Prop :=
-  ∀ x ∈ C, ∀ y ∈ C, x ≠ y → Disjoint (delSubBall x t 0) (delSubBall y t 0)
-
-/-- Definitional unfolding of `Coding.IsDeletionCode`. -/
-theorem isDeletionCode_def (C : Set (Fin n → α)) (t : ℕ) :
-    IsDeletionCode C t =
-      (∀ x ∈ C, ∀ y ∈ C, x ≠ y → Disjoint (delSubBall x t 0) (delSubBall y t 0)) :=
-  rfl
-
-/-- Equivalence characterization of `Coding.IsDeletionCode`. -/
-@[simp, grind =]
-theorem isDeletionCode_iff {C : Set (Fin n → α)} {t : ℕ} :
-    IsDeletionCode C t ↔
-      ∀ x ∈ C, ∀ y ∈ C, x ≠ y → Disjoint (delSubBall x t 0) (delSubBall y t 0) :=
-  Iff.rfl
-
-end
-
-/-- The empty code is a $t$-deletion code for every $t$. -/
-theorem isDeletionCode_empty {n : ℕ} (α : Type*) [DecidableEq α] (t : ℕ) :
-    IsDeletionCode (∅ : Set (Fin n → α)) t := by
-  simp
-
 private lemma ofFn_comp_orderEmb_sublist {n m : ℕ} {α : Type*}
     (x : Fin n → α) (f : Fin m ↪o Fin n) :
     List.ofFn (x ∘ f) <+ List.ofFn x := by
@@ -182,20 +158,8 @@ private lemma exists_orderEmb_of_sublist_ofFn {n m : ℕ} {α : Type*}
   rw [hidx]
   exact hget.symm
 
-variable {n : ℕ} {α : Type*} [DecidableEq α]
-
-/-- Every singleton code $\{x\}$ is a $t$-deletion code for every $t$. -/
-theorem isDeletionCode_singleton (x : Fin n → α) (t : ℕ) :
-    IsDeletionCode ({x} : Set (Fin n → α)) t := by
-  simp
-
-/-- Any subcode of a $t$-deletion code is a $t$-deletion code. -/
-theorem IsDeletionCode.subset {C₁ C₂ : Set (Fin n → α)} {t : ℕ} (hsub : C₁ ⊆ C₂)
-    (h : IsDeletionCode C₂ t) : IsDeletionCode C₁ t :=
-  fun x hx y hy hne ↦ h x (hsub hx) y (hsub hy) hne
-
-private lemma mem_delSubBall_zero_iff_sublist {t : ℕ} (ht : t ≤ n)
-    (x : Fin n → α) (z : Fin (n - t) → α) :
+private lemma mem_delSubBall_zero_iff_sublist {n : ℕ} {α : Type*} [DecidableEq α]
+    {t : ℕ} (ht : t ≤ n) (x : Fin n → α) (z : Fin (n - t) → α) :
     z ∈ delSubBall x t 0 ↔ List.ofFn z <+ List.ofFn x := by
   rw [mem_delSubBall_def]
   constructor
@@ -207,25 +171,79 @@ private lemma mem_delSubBall_zero_iff_sublist {t : ℕ} (ht : t ≤ n)
     have hcomp : x ∘ ι = z := funext fun r ↦ (hι r).trans (by simp)
     exact ⟨ht, ι, by simp [hcomp]⟩
 
-/-- **Operational–subsequence equivalence**: for $t \le n$, disjointness of $t$-deletion
-balls `delSubBall x t 0` coincides with `PaperLib.Set.IsDeletionCode C t`. -/
+section
+
+variable {n : ℕ} {α : Type*} [DecidableEq α]
+
+/-- A code $C \subseteq \alpha^n$ is a *$t$-deletion code* if distinct codewords $x \neq y$ in
+$C$ have disjoint $t$-deletion zero-substitution error balls `delSubBall x t 0` and
+`delSubBall y t 0`; factored onto `PaperLib.Set.IsDeletionCode` for $t \le n$ (and vacuously
+true when $t > n$, where `delSubBall x t 0 = ∅`). -/
+@[expose]
+def IsDeletionCode (C : Set (Fin n → α)) (t : ℕ) : Prop :=
+  have _ := ‹DecidableEq α›
+  t ≤ n → PaperLib.Set.IsDeletionCode C t
+
+/-- **Operational–subsequence equivalence**: for $t \le n$, `Coding.IsDeletionCode C t` coincides
+with `PaperLib.Set.IsDeletionCode C t`. -/
 theorem isDeletionCode_iff_set_isDeletionCode {C : Set (Fin n → α)} {t : ℕ} (ht : t ≤ n) :
-    IsDeletionCode C t ↔ PaperLib.Set.IsDeletionCode C t := by
-  rw [isDeletionCode_iff]
-  constructor
-  · intro h c hc c' hc' y hlen h₁ h₂
-    by_contra hne
-    let z : Fin (n - t) → α := fun i ↦ y[i.val]'(by rw [hlen]; exact i.isLt)
-    have hzy : List.ofFn z = y := List.ext_getElem (by simp [hlen]) fun i _ _ ↦ by simp [z]
-    exact Set.disjoint_left.mp (h c hc c' hc' hne)
-      ((mem_delSubBall_zero_iff_sublist ht c z).mpr (hzy ▸ h₁))
-      ((mem_delSubBall_zero_iff_sublist ht c' z).mpr (hzy ▸ h₂))
-  · intro h c hc c' hc' hne
-    rw [Set.disjoint_left]
-    intro z hzc hzc'
-    exact hne (h c hc c' hc' (List.ofFn z) (List.length_ofFn (f := z))
-      ((mem_delSubBall_zero_iff_sublist ht c z).mp hzc)
-      ((mem_delSubBall_zero_iff_sublist ht c' z).mp hzc'))
+    IsDeletionCode C t ↔ PaperLib.Set.IsDeletionCode C t :=
+  ⟨fun h ↦ h ht, fun h _ ↦ h⟩
+
+/-- Equivalence characterization of `Coding.IsDeletionCode` in terms of disjoint zero-substitution
+deletion balls `delSubBall x t 0`. -/
+@[simp, grind =]
+theorem isDeletionCode_iff {C : Set (Fin n → α)} {t : ℕ} :
+    IsDeletionCode C t ↔
+      ∀ x ∈ C, ∀ y ∈ C, x ≠ y → Disjoint (delSubBall x t 0) (delSubBall y t 0) := by
+  by_cases ht : t ≤ n
+  · rw [isDeletionCode_iff_set_isDeletionCode ht]
+    constructor
+    · intro h c hc c' hc' hne
+      rw [Set.disjoint_left]
+      intro z hzc hzc'
+      exact hne (h c hc c' hc' (List.ofFn z) (List.length_ofFn (f := z))
+        ((mem_delSubBall_zero_iff_sublist ht c z).mp hzc)
+        ((mem_delSubBall_zero_iff_sublist ht c' z).mp hzc'))
+    · intro h c hc c' hc' y hlen h₁ h₂
+      by_contra hne
+      let z : Fin (n - t) → α := fun i ↦ y[i.val]'(by rw [hlen]; exact i.isLt)
+      have hzy : List.ofFn z = y := List.ext_getElem (by simp [hlen]) fun i _ _ ↦ by simp [z]
+      exact Set.disjoint_left.mp (h c hc c' hc' hne)
+        ((mem_delSubBall_zero_iff_sublist ht c z).mpr (hzy ▸ h₁))
+        ((mem_delSubBall_zero_iff_sublist ht c' z).mpr (hzy ▸ h₂))
+  · have hemp : ∀ x : Fin n → α, delSubBall x t 0 = ∅ := fun x ↦ by
+      ext z
+      rw [mem_delSubBall_def]
+      simp only [Set.mem_empty_iff_false, iff_false]
+      rintro ⟨hle, _⟩
+      exact ht hle
+    exact ⟨fun _ x _ y _ _ ↦ by simp [hemp], fun _ hle ↦ absurd hle ht⟩
+
+/-- Disjoint-ball equality characterization of `Coding.IsDeletionCode`. -/
+theorem isDeletionCode_def (C : Set (Fin n → α)) (t : ℕ) :
+    IsDeletionCode C t =
+      (∀ x ∈ C, ∀ y ∈ C, x ≠ y → Disjoint (delSubBall x t 0) (delSubBall y t 0)) :=
+  propext isDeletionCode_iff
+
+end
+
+/-- The empty code is a $t$-deletion code for every $t$. -/
+theorem isDeletionCode_empty {n : ℕ} (α : Type*) [DecidableEq α] (t : ℕ) :
+    IsDeletionCode (∅ : Set (Fin n → α)) t :=
+  fun _ ↦ PaperLib.Set.isDeletionCode_empty α n t
+
+variable {n : ℕ} {α : Type*} [DecidableEq α]
+
+/-- Every singleton code $\{x\}$ is a $t$-deletion code for every $t$. -/
+theorem isDeletionCode_singleton (x : Fin n → α) (t : ℕ) :
+    IsDeletionCode ({x} : Set (Fin n → α)) t :=
+  fun _ ↦ PaperLib.Set.isDeletionCode_singleton x t
+
+/-- Any subcode of a $t$-deletion code is a $t$-deletion code. -/
+theorem IsDeletionCode.subset {C₁ C₂ : Set (Fin n → α)} {t : ℕ} (hsub : C₁ ⊆ C₂)
+    (h : IsDeletionCode C₂ t) : IsDeletionCode C₁ t :=
+  fun ht ↦ (h ht).subset hsub
 
 /-- For $t \le n$, two words $x, y \in \alpha^n$ have disjoint $t$-deletion balls if and only if
 their longest common subsequence has length at most $n - t - 1$. -/
@@ -274,12 +292,9 @@ $x, y \in C$ satisfies $\mathrm{ID}(x, y) \ge 2 t + 2$. -/
 theorem isDeletionCode_iff_insdelDist {C : Set (Fin n → α)} {t : ℕ} (ht : t ≤ n) :
     IsDeletionCode C t ↔
       ∀ x ∈ C, ∀ y ∈ C, x ≠ y →
-        2 * t + 2 ≤ PaperLib.List.insdelDist (List.ofFn x) (List.ofFn y) := by
-  rw [isDeletionCode_iff_lcsLength ht]
-  refine forall₂_congr fun x _ ↦ forall₂_congr fun y _ ↦ imp_congr_right fun _ ↦ ?_
-  have hid := PaperLib.List.insdelDist_add_two_mul_lcsLength (List.ofFn x) (List.ofFn y)
-  rw [List.length_ofFn, List.length_ofFn] at hid
-  omega
+        2 * t + 2 ≤ PaperLib.List.insdelDist (List.ofFn x) (List.ofFn y) :=
+  (isDeletionCode_iff_set_isDeletionCode ht).trans
+    (PaperLib.Set.isDeletionCode_iff_insdelDist ht)
 
 /-- **Deletion-insdel equivalence**: for $t \le n$, a code $C \subseteq \alpha^n$ is a
 $t$-deletion code if and only if it is $t$-insdel-correcting
@@ -292,15 +307,8 @@ theorem isDeletionCode_iff_isInsdelCorrecting {C : Set (Fin n → α)} {t : ℕ}
 /-- When $t > n$, every code $C \subseteq \alpha^n$ (in particular `Set.univ`) is vacuously a
 $t$-deletion code because `delSubBall x t 0 = ∅`. -/
 theorem isDeletionCode_univ_of_lt {t : ℕ} (ht : n < t) :
-    IsDeletionCode (Set.univ : Set (Fin n → α)) t := by
-  intro x _ y _ _
-  have hemp : delSubBall x t 0 = ∅ := by
-    ext z
-    rw [mem_delSubBall_def]
-    simp only [Set.mem_empty_iff_false, iff_false]
-    rintro ⟨hle, _⟩
-    omega
-  simp [hemp]
+    IsDeletionCode (Set.univ : Set (Fin n → α)) t :=
+  fun hle ↦ absurd hle (not_le_of_gt ht)
 
 /-- When $t > n$, the full space `Set.univ : Set (Fin n → α)` is vacuously $(t, 0, 1)$
 list-decodable for deletions. -/
@@ -318,12 +326,11 @@ theorem isListDecodableDelSub_univ_of_lt {t : ℕ} (ht : n < t) :
 /-- Monotonicity of `IsDeletionCode` in the deletion radius $t$ (for $t_2 \le n$). -/
 theorem IsDeletionCode.mono {C : Set (Fin n → α)} {t₁ t₂ : ℕ} (ht : t₁ ≤ t₂) (ht₂ : t₂ ≤ n)
     (h : IsDeletionCode C t₂) : IsDeletionCode C t₁ :=
-  (isDeletionCode_iff_set_isDeletionCode (ht.trans ht₂)).mpr
-    (((isDeletionCode_iff_set_isDeletionCode ht₂).mp h).mono ht)
+  fun _ ↦ (h ht₂).mono ht
 
 /-- Every code $C \subseteq \alpha^n$ is a $0$-deletion code. -/
 theorem isDeletionCode_zero (C : Set (Fin n → α)) : IsDeletionCode C 0 :=
-  (isDeletionCode_iff_set_isDeletionCode (Nat.zero_le n)).mpr (PaperLib.Set.isDeletionCode_zero C)
+  fun _ ↦ PaperLib.Set.isDeletionCode_zero C
 
 /-- Equivalence between $t$-deletion correction and $(t, 0, 1)$ deletion-substitution
 list-decodability (`IsListDecodableDelSub`) for finite codes. -/
@@ -365,14 +372,8 @@ theorem isDeletionCode_iff_isListDecodableDelSub [Finite α] (C : Set (Fin n →
 /-- Every classical binary Varshamov–Tenengolts code $\mathrm{VT}_n(a)$ is a $1$-deletion
 code. -/
 theorem vtCode_isDeletionCode (n : ℕ) (a : ZMod (n + 1)) :
-    IsDeletionCode (vtCode n a) 1 := by
-  cases n with
-  | zero =>
-    intro x _ y _ hne
-    exact absurd (Subsingleton.elim x y) hne
-  | succ m =>
-    exact (isDeletionCode_iff_set_isDeletionCode (Nat.succ_pos m)).mpr
-      (PaperLib.isDeletionCode_vtCode (m + 1) a)
+    IsDeletionCode (vtCode n a) 1 :=
+  fun _ ↦ PaperLib.isDeletionCode_vtCode n a
 
 /-- Every classical binary Varshamov–Tenengolts code $\mathrm{VT}_n(a)$ is $(1, 0, 1)$
 list-decodable for single deletions. -/
@@ -417,15 +418,43 @@ theorem not_isInsdelCorrecting_univ_of_lt {n : ℕ} {α : Type*} (hn : 1 ≤ n) 
 
 section MaxDeletionCodeCard
 
-/-- The maximum cardinality of a $t$-deletion code of length $n$ over the $q$-ary alphabet
-`Fin q`. -/
-@[expose]
-noncomputable def maxDeletionCodeCard (q n t : ℕ) : ℕ := by
+private lemma ite_maxDeletionCodeCard_eq_sup_card (α : Type*) [Fintype α] [DecidableEq α]
+    (n t : ℕ) :
+    (if t ≤ n then PaperLib.Set.maxDeletionCodeCard α n t else Fintype.card α ^ n) =
+      @Finset.sup ℕ (Finset (Fin n → α)) _ _
+        (@Finset.filter (Finset (Fin n → α))
+          (fun C ↦ IsDeletionCode (C : Set (Fin n → α)) t)
+          (Classical.decPred _) Finset.univ)
+        Finset.card := by
   classical
-  exact (Finset.univ.filter fun C : Finset (Fin n → Fin q) ↦
-    IsDeletionCode (C : Set (Fin n → Fin q)) t).sup Finset.card
+  by_cases ht : t ≤ n
+  · simp only [ht, ↓reduceIte, PaperLib.Set.maxDeletionCodeCard_eq_sup_card α n t]
+    congr 1
+    refine Finset.filter_congr fun C _ ↦ ?_
+    exact (isDeletionCode_iff_set_isDeletionCode ht).symm
+  · simp only [ht, ↓reduceIte]
+    have hfilt :
+        @Finset.filter (Finset (Fin n → α))
+          (fun C ↦ IsDeletionCode (C : Set (Fin n → α)) t)
+          (Classical.decPred _) Finset.univ = Finset.univ := by
+      ext C
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+      exact fun hle ↦ absurd hle ht
+    rw [hfilt]
+    refine le_antisymm ?_ ?_
+    · have hcard : (Finset.univ : Finset (Fin n → α)).card = Fintype.card α ^ n := by simp
+      rw [← hcard]
+      exact Finset.le_sup (f := Finset.card) (Finset.mem_univ (Finset.univ : Finset (Fin n → α)))
+    · refine Finset.sup_le fun C _ ↦ ?_
+      exact (Finset.card_le_univ C).trans_eq (by simp)
 
-/-- Definitional unfolding of `Coding.maxDeletionCodeCard`. -/
+/-- The maximum cardinality of a $t$-deletion code of length $n$ over the $q$-ary alphabet
+`Fin q`, factored onto `PaperLib.Set.maxDeletionCodeCard` for $t \le n$. -/
+@[expose]
+noncomputable def maxDeletionCodeCard (q n t : ℕ) : ℕ :=
+  if t ≤ n then PaperLib.Set.maxDeletionCodeCard (Fin q) n t else q ^ n
+
+/-- Finite-supremum characterization of `Coding.maxDeletionCodeCard`. -/
 theorem maxDeletionCodeCard_def (q n t : ℕ) :
     maxDeletionCodeCard q n t =
       @Finset.sup ℕ (Finset (Fin n → Fin q)) _ _
@@ -433,39 +462,46 @@ theorem maxDeletionCodeCard_def (q n t : ℕ) :
           (fun C ↦ IsDeletionCode (C : Set (Fin n → Fin q)) t)
           (Classical.decPred _) Finset.univ)
         Finset.card := by
-  classical
-  rfl
+  simpa [maxDeletionCodeCard] using ite_maxDeletionCodeCard_eq_sup_card (Fin q) n t
 
 /-- Every finite $q$-ary $t$-deletion code has cardinality at most
 `maxDeletionCodeCard q n t`. -/
 theorem IsDeletionCode.card_le_maxDeletionCodeCard {q n t : ℕ}
     {C : Finset (Fin n → Fin q)} (hC : IsDeletionCode (C : Set (Fin n → Fin q)) t) :
     C.card ≤ maxDeletionCodeCard q n t := by
-  classical
-  exact card_le_sup_card_filter _ hC
+  by_cases ht : t ≤ n
+  · simp only [maxDeletionCodeCard, ht, ↓reduceIte]
+    exact (hC ht).card_le_maxDeletionCodeCard
+  · simp only [maxDeletionCodeCard, ht, ↓reduceIte]
+    exact (Finset.card_le_univ C).trans_eq (card_univ_fin_fun q n)
 
 /-- Every $q$-ary $t$-deletion code has `Set.ncard` at most `maxDeletionCodeCard q n t`. -/
 theorem IsDeletionCode.ncard_le_maxDeletionCodeCard {q n t : ℕ}
     {C : Set (Fin n → Fin q)} (hC : IsDeletionCode C t) :
     C.ncard ≤ maxDeletionCodeCard q n t := by
-  classical
-  exact ncard_le_sup_card_filter (fun D ↦ IsDeletionCode D t) hC
+  by_cases ht : t ≤ n
+  · simp only [maxDeletionCodeCard, ht, ↓reduceIte]
+    exact (hC ht).ncard_le_maxDeletionCodeCard
+  · simp only [maxDeletionCodeCard, ht, ↓reduceIte]
+    exact (Set.ncard_le_ncard (Set.subset_univ C) (Set.toFinite _)).trans_eq (by simp)
 
 /-- Existence of an optimal $q$-ary $t$-deletion code attaining `maxDeletionCodeCard q n t`. -/
 theorem exists_isDeletionCode_card_eq_maxDeletionCodeCard (q n t : ℕ) :
     ∃ C : Finset (Fin n → Fin q),
       IsDeletionCode (C : Set (Fin n → Fin q)) t ∧ C.card = maxDeletionCodeCard q n t := by
-  classical
-  exact exists_card_eq_sup_card_filter _ (by simp)
+  by_cases ht : t ≤ n
+  · obtain ⟨C, hC, hcard⟩ :=
+      PaperLib.Set.exists_isDeletionCode_card_eq_maxDeletionCodeCard (Fin q) n t
+    exact ⟨C, fun _ ↦ hC, by simpa [maxDeletionCodeCard, ht] using hcard⟩
+  · exact ⟨Finset.univ, fun hle ↦ absurd hle ht, by simp [maxDeletionCodeCard, ht]⟩
 
-/-- The maximum cardinality of a binary $t$-deletion code of length $n$ over `ZMod 2`. -/
+/-- The maximum cardinality of a binary $t$-deletion code of length $n$ over `ZMod 2`,
+factored onto `PaperLib.Set.maxDeletionCodeCard` for $t \le n$. -/
 @[expose]
-noncomputable def binaryMaxDeletionCodeCard (n t : ℕ) : ℕ := by
-  classical
-  exact (Finset.univ.filter fun C : Finset (Fin n → ZMod 2) ↦
-    IsDeletionCode (C : Set (Fin n → ZMod 2)) t).sup Finset.card
+noncomputable def binaryMaxDeletionCodeCard (n t : ℕ) : ℕ :=
+  if t ≤ n then PaperLib.Set.maxDeletionCodeCard (ZMod 2) n t else 2 ^ n
 
-/-- Definitional unfolding of `Coding.binaryMaxDeletionCodeCard`. -/
+/-- Finite-supremum characterization of `Coding.binaryMaxDeletionCodeCard`. -/
 theorem binaryMaxDeletionCodeCard_def (n t : ℕ) :
     binaryMaxDeletionCodeCard n t =
       @Finset.sup ℕ (Finset (Fin n → ZMod 2)) _ _
@@ -473,100 +509,77 @@ theorem binaryMaxDeletionCodeCard_def (n t : ℕ) :
           (fun C ↦ IsDeletionCode (C : Set (Fin n → ZMod 2)) t)
           (Classical.decPred _) Finset.univ)
         Finset.card := by
-  classical
-  rfl
+  simpa [binaryMaxDeletionCodeCard] using ite_maxDeletionCodeCard_eq_sup_card (ZMod 2) n t
 
 /-- Every finite binary $t$-deletion code has cardinality at most
 `binaryMaxDeletionCodeCard n t`. -/
 theorem IsDeletionCode.card_le_binaryMaxDeletionCodeCard {n t : ℕ}
     {C : Finset (Fin n → ZMod 2)} (hC : IsDeletionCode (C : Set (Fin n → ZMod 2)) t) :
     C.card ≤ binaryMaxDeletionCodeCard n t := by
-  classical
-  exact card_le_sup_card_filter _ hC
+  by_cases ht : t ≤ n
+  · simp only [binaryMaxDeletionCodeCard, ht, ↓reduceIte]
+    exact (hC ht).card_le_maxDeletionCodeCard
+  · simp only [binaryMaxDeletionCodeCard, ht, ↓reduceIte]
+    exact (Finset.card_le_univ C).trans_eq (by simp)
 
 /-- Every binary $t$-deletion code has `Set.ncard` at most `binaryMaxDeletionCodeCard n t`. -/
 theorem IsDeletionCode.ncard_le_binaryMaxDeletionCodeCard {n t : ℕ}
     {C : Set (Fin n → ZMod 2)} (hC : IsDeletionCode C t) :
     C.ncard ≤ binaryMaxDeletionCodeCard n t := by
-  classical
-  exact ncard_le_sup_card_filter (fun D ↦ IsDeletionCode D t) hC
+  by_cases ht : t ≤ n
+  · simp only [binaryMaxDeletionCodeCard, ht, ↓reduceIte]
+    exact (hC ht).ncard_le_maxDeletionCodeCard
+  · simp only [binaryMaxDeletionCodeCard, ht, ↓reduceIte]
+    exact (Set.ncard_le_ncard (Set.subset_univ C) (Set.toFinite _)).trans_eq (by simp)
 
 /-- Existence of an optimal binary $t$-deletion code attaining
 `binaryMaxDeletionCodeCard n t`. -/
 theorem exists_isDeletionCode_card_eq_binaryMaxDeletionCodeCard (n t : ℕ) :
     ∃ C : Finset (Fin n → ZMod 2),
       IsDeletionCode (C : Set (Fin n → ZMod 2)) t ∧ C.card = binaryMaxDeletionCodeCard n t := by
-  classical
-  exact exists_card_eq_sup_card_filter _ (by simp)
+  by_cases ht : t ≤ n
+  · obtain ⟨C, hC, hcard⟩ :=
+      PaperLib.Set.exists_isDeletionCode_card_eq_maxDeletionCodeCard (ZMod 2) n t
+    exact ⟨C, fun _ ↦ hC, by simpa [binaryMaxDeletionCodeCard, ht] using hcard⟩
+  · exact ⟨Finset.univ, fun hle ↦ absurd hle ht, by simp [binaryMaxDeletionCodeCard, ht]⟩
 
 /-- Identification of binary and $2$-ary extremal deletion code cardinalities:
 `binaryMaxDeletionCodeCard n t = maxDeletionCodeCard 2 n t`. -/
 theorem binaryMaxDeletionCodeCard_eq_maxDeletionCodeCard (n t : ℕ) :
-    binaryMaxDeletionCodeCard n t = maxDeletionCodeCard 2 n t := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨C, hC, hcard⟩ := exists_isDeletionCode_card_eq_binaryMaxDeletionCodeCard n t
-    exact hcard ▸ hC.card_le_maxDeletionCodeCard
-  · obtain ⟨C, hC, hcard⟩ := exists_isDeletionCode_card_eq_maxDeletionCodeCard 2 n t
-    exact hcard ▸ hC.card_le_binaryMaxDeletionCodeCard
+    binaryMaxDeletionCodeCard n t = maxDeletionCodeCard 2 n t :=
+  rfl
 
 /-- Prefix projection bound: for $t \le n$, every finite $q$-ary $t$-deletion code
 $C \subseteq \{0, \dots, q - 1\}^n$ has cardinality at most $q^{n - t}$. -/
 theorem IsDeletionCode.card_le_pow_sub {q n t : ℕ} (ht : t ≤ n)
     {C : Finset (Fin n → Fin q)} (hC : IsDeletionCode (C : Set (Fin n → Fin q)) t) :
     C.card ≤ q ^ (n - t) := by
-  let ι : Fin (n - t) ↪o Fin n := Fin.castLEOrderEmb (Nat.sub_le n t)
-  let pref : (Fin n → Fin q) → (Fin (n - t) → Fin q) := fun x ↦ x ∘ ι
-  have hmem : ∀ x : Fin n → Fin q, pref x ∈ delSubBall x t 0 := by
-    intro x
-    rw [mem_delSubBall_def]
-    exact ⟨ht, ι, by simp [pref]⟩
-  have hinj : Set.InjOn pref (C : Set (Fin n → Fin q)) := by
-    intro x hx y hy hxy
-    by_contra hne
-    exact Set.disjoint_left.mp (hC x hx y hy hne) (hmem x) (hxy ▸ hmem y)
-  calc C.card
-      ≤ (Finset.univ : Finset (Fin (n - t) → Fin q)).card :=
-        Finset.card_le_card_of_injOn pref (fun _ _ ↦ Finset.mem_univ _) hinj
-    _ = q ^ (n - t) := card_univ_fin_fun q (n - t)
+  simpa using (hC ht).card_le_pow_sub
 
 /-- For $t \le n$, the extremal $q$-ary $t$-deletion code cardinality satisfies
 `maxDeletionCodeCard q n t ≤ q ^ (n - t)`. -/
 theorem maxDeletionCodeCard_le_pow_sub (q : ℕ) {n t : ℕ} (ht : t ≤ n) :
     maxDeletionCodeCard q n t ≤ q ^ (n - t) := by
-  obtain ⟨C, hC, hcard⟩ := exists_isDeletionCode_card_eq_maxDeletionCodeCard q n t
-  exact hcard ▸ hC.card_le_pow_sub ht
+  simp only [maxDeletionCodeCard, ht, ↓reduceIte]
+  simpa using PaperLib.Set.maxDeletionCodeCard_le_pow_sub (α := Fin q) n t
 
 /-- Boundary value at $t = 0$: `maxDeletionCodeCard q n 0 = q ^ n`. -/
 theorem maxDeletionCodeCard_zero (q n : ℕ) :
     maxDeletionCodeCard q n 0 = q ^ n := by
-  refine le_antisymm ?_ ?_
-  · simpa using maxDeletionCodeCard_le_pow_sub q (Nat.zero_le n)
-  · have huniv : IsDeletionCode ((Finset.univ : Finset (Fin n → Fin q)) : Set (Fin n → Fin q)) 0 :=
-      isDeletionCode_zero _
-    exact card_univ_fin_fun q n ▸ huniv.card_le_maxDeletionCodeCard
+  simp only [maxDeletionCodeCard, Nat.zero_le, ↓reduceIte]
+  simpa using PaperLib.Set.maxDeletionCodeCard_zero (α := Fin q) n
 
 /-- Boundary value at $t = n$ for $1 \le q$: `maxDeletionCodeCard q n n = 1`. -/
 theorem maxDeletionCodeCard_self {q : ℕ} (hq : 1 ≤ q) (n : ℕ) :
     maxDeletionCodeCard q n n = 1 := by
-  refine le_antisymm ?_ ?_
-  · simpa using maxDeletionCodeCard_le_pow_sub q le_rfl
-  · let x₀ : Fin n → Fin q := fun _ ↦ ⟨0, hq⟩
-    let C : Finset (Fin n → Fin q) := {x₀}
-    have hC : IsDeletionCode (C : Set (Fin n → Fin q)) n := by simp [C]
-    simpa [C] using hC.card_le_maxDeletionCodeCard
+  have : Nonempty (Fin q) := ⟨⟨0, hq⟩⟩
+  simp only [maxDeletionCodeCard, le_rfl, ↓reduceIte]
+  exact PaperLib.Set.maxDeletionCodeCard_of_le le_rfl
 
 /-- Boundary value for $t > n$: `maxDeletionCodeCard q n t = q ^ n`. -/
 theorem maxDeletionCodeCard_of_lt (q : ℕ) {n t : ℕ} (ht : n < t) :
     maxDeletionCodeCard q n t = q ^ n := by
-  have huniv : IsDeletionCode ((Finset.univ : Finset (Fin n → Fin q)) : Set (Fin n → Fin q)) t := by
-    rw [Finset.coe_univ]
-    exact isDeletionCode_univ_of_lt ht
-  refine le_antisymm ?_ (card_univ_fin_fun q n ▸ huniv.card_le_maxDeletionCodeCard)
-  obtain ⟨C, _, hCcard⟩ := exists_isDeletionCode_card_eq_maxDeletionCodeCard q n t
-  calc maxDeletionCodeCard q n t
-      = C.card := hCcard.symm
-    _ ≤ (Finset.univ : Finset (Fin n → Fin q)).card := Finset.card_le_univ C
-    _ = q ^ n := card_univ_fin_fun q n
+  simp [maxDeletionCodeCard, not_le_of_gt ht]
 
 end MaxDeletionCodeCard
 
@@ -1121,27 +1134,8 @@ the distinct words $00$ and $01$ share the deleted subsequence $0$. -/
 theorem not_isDeletionCode_univ_fin_two_zmod_two :
     ¬ IsDeletionCode (Set.univ : Set (Fin 2 → ZMod 2)) 1 := by
   intro hdel
-  let x : Fin 2 → ZMod 2 := ![0, 0]
-  let y : Fin 2 → ZMod 2 := ![0, 1]
-  have hne : x ≠ y := by
-    intro h
-    have h1 : x 1 = y 1 := congrFun h 1
-    revert h1
-    decide
-  let ι : Fin (2 - 1) ↪o Fin 2 := OrderEmbedding.ofStrictMono
-    (fun _ : Fin (2 - 1) ↦ (0 : Fin 2)) (fun a b h ↦ absurd (Fin.lt_def.mp h) (by omega))
-  let z : Fin (2 - 1) → ZMod 2 := fun _ ↦ 0
-  have hzx : z ∈ delSubBall x 1 0 := by
-    rw [mem_delSubBall_def]
-    refine ⟨by omega, ι, ?_⟩
-    have hcomp : x ∘ ι = z := funext fun _ ↦ rfl
-    simp [hcomp]
-  have hzy : z ∈ delSubBall y 1 0 := by
-    rw [mem_delSubBall_def]
-    refine ⟨by omega, ι, ?_⟩
-    have hcomp : y ∘ ι = z := funext fun _ ↦ rfl
-    simp [hcomp]
-  exact Set.disjoint_left.mp (hdel x (Set.mem_univ x) y (Set.mem_univ y) hne) hzx hzy
+  have hcard := (hdel (by omega)).ncard_le_pow_sub
+  simp [Set.ncard_univ] at hcard
 
 /-- Exact box-partition value at $q = 5$, $n = 2$, $d = 3$: `maxLInfCodeCard 5 2 3 = 4`. -/
 theorem maxLInfCodeCard_five_two_three :
@@ -1149,10 +1143,9 @@ theorem maxLInfCodeCard_five_two_three :
   rw [maxLInfCodeCard_eq_add_sub_div_pow (by omega) (by omega)]
   norm_num
 
-/-- Sharpness witness for the $L^\infty$ box-partition bound at $q = 5$, $n = 2$, $d = 3$:
-there exists an explicit $4$-element $L^\infty$-code of minimum distance $3$ in
-$\{0, \dots, 4\}^2$ attaining `maxLInfCodeCard 5 2 3 = 4`. -/
-theorem maxLInfCodeCard_five_two_three_witness :
+-- Sharpness witness for the $L^\infty$ box-partition bound at $q = 5$, $n = 2$, $d = 3$:
+-- there exists a $4$-element $L^\infty$-code of minimum distance $3$ in $\{0, \dots, 4\}^2$.
+example :
     ∃ C : Finset (Fin 2 → Fin 5),
       IsLInfCode (C : Set (Fin 2 → Fin 5)) 3 ∧
       C.card = 4 ∧

@@ -63,6 +63,8 @@ results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Q
   Springer-Verlag, New York, 1980, `doi:10.1007/978-1-4684-9339-9`.
 * Andreas R. Blass, "Combinatorial Cardinal Characteristics of the Continuum", in *Handbook of Set
   Theory*, Springer, Dordrecht, 2009, `doi:10.1007/978-1-4020-5764-9_7`.
+* Serhii Bardyla, *Extensions of Hindman's theorem via finite colorings of topological groups*,
+  arXiv:2608.31088 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

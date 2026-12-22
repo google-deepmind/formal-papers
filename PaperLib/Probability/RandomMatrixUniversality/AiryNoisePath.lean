@@ -203,15 +203,15 @@ private lemma stdWienerInfinitePi_wienerUnitOsc_ge_le (k : ℕ) {a : ℝ} (ha : 
       {ω | a ≤ processRunningMax (-gluedWienerProcess) 1 ω} := by
     intro ω hω
     obtain ⟨t, ht⟩ := exists_attains_wienerUnitOsc (ω 0)
-    let t' : ℝ≥0 := t.1.toNNReal
-    have ht'_val : (t' : ℝ) = t.1 := Real.coe_toNNReal t.1 t.2.1
-    have hle1 : t' ≤ 1 := Real.toNNReal_le_one.mpr t.2.2
+    let t' : ℝ≥0 := t.val.toNNReal
+    have ht'_val : (t' : ℝ) = t.val := Real.coe_toNNReal t.val t.property.1
+    have hle1 : t' ≤ 1 := Real.toNNReal_le_one.mpr t.property.2
     have ht_eq : ω 0 t - ω 0 0 = gluedWienerProcess t' ω := by
       have hmem : t' ∈ Icc ((0 : ℕ) : ℝ≥0) (((0 : ℕ) : ℝ≥0) + 1) :=
         ⟨by simp, by simpa using hle1⟩
       have hgl := gluedWienerProcess_eq_on_Icc 0 hmem ω
       simp only [Finset.range_zero, Finset.sum_empty, zero_add, Nat.cast_zero, sub_zero] at hgl
-      have hsub_eq : (⟨(t' : ℝ), ⟨t'.2, by exact_mod_cast hle1⟩⟩ : unitInterval) = t :=
+      have hsub_eq : (⟨(t' : ℝ), ⟨t'.val_nonneg, by exact_mod_cast hle1⟩⟩ : unitInterval) = t :=
         Subtype.ext ht'_val
       simpa [hsub_eq] using hgl.symm
     have hrun1 : gluedWienerProcess t' ω ≤
@@ -1138,10 +1138,10 @@ theorem measurable_airyPathEigenvalue_add_ramp (r : ℕ) :
   have hchar (c : ℝ) (p : (ℕ → C(unitInterval, ℝ)) × ℝ) (hp : p ∈ S_adm) :
       airyPathEigenvalue (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1) r ≤ c ↔
         ∀ m : ℕ, ∃ g : GoodTuple, ∀ a : Fin (r + 1) → ℚ,
-          airyFormCompact (maxL g.1 : ℝ) (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1)
-            (∑ i, (a i : ℝ) • ratAiryElem (g.1 i)) ≤
+          airyFormCompact (maxL g.val : ℝ) (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1)
+            (∑ i, (a i : ℝ) • ratAiryElem (g.val i)) ≤
           (c + 1 / ((m : ℝ) + 1)) *
-            ‖airyFormInclusion (∑ i, (a i : ℝ) • ratAiryElem (g.1 i))‖ ^ 2 := by
+            ‖airyFormInclusion (∑ i, (a i : ℝ) • ratAiryElem (g.val i))‖ ^ 2 := by
     let B : ℝ → ℝ := fun x ↦ airyWienerPath p.1 x + p.2 * min x 1
     obtain ⟨C, hB⟩ := (hadm_iff p).mpr hp
     rw [airyPathEigenvalue_of_admissible hB r]
@@ -1386,17 +1386,17 @@ theorem measurable_airyPathEigenvalue_add_ramp (r : ℕ) :
       obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
       obtain ⟨g, hg⟩ := hall m
       have hreal : ∀ a : Fin (r + 1) → ℝ,
-          airyForm B hB (∑ i, a i • ratAiryElem (g.1 i)) (∑ i, a i • ratAiryElem (g.1 i)) ≤
+          airyForm B hB (∑ i, a i • ratAiryElem (g.val i)) (∑ i, a i • ratAiryElem (g.val i)) ≤
             (c + 1 / ((m : ℝ) + 1)) *
-              ‖airyFormInclusion (∑ i, a i • ratAiryElem (g.1 i))‖ ^ 2 := by
+              ‖airyFormInclusion (∑ i, a i • ratAiryElem (g.val i))‖ ^ 2 := by
         intro a
         let lhs : (Fin (r + 1) → ℝ) → ℝ := fun b ↦
-          airyForm B hB (∑ i, b i • ratAiryElem (g.1 i)) (∑ i, b i • ratAiryElem (g.1 i))
+          airyForm B hB (∑ i, b i • ratAiryElem (g.val i)) (∑ i, b i • ratAiryElem (g.val i))
         let rhs : (Fin (r + 1) → ℝ) → ℝ := fun b ↦
           (c + 1 / ((m : ℝ) + 1)) *
-            ‖airyFormInclusion (∑ i, b i • ratAiryElem (g.1 i))‖ ^ 2
+            ‖airyFormInclusion (∑ i, b i • ratAiryElem (g.val i))‖ ^ 2
         have hlin_cont : Continuous (fun b : Fin (r + 1) → ℝ ↦
-            ∑ i, b i • ratAiryElem (g.1 i)) :=
+            ∑ i, b i • ratAiryElem (g.val i)) :=
           continuous_finsetSum Finset.univ fun i _ ↦ (continuous_apply i).smul continuous_const
         have hlhs_cont : Continuous lhs := by
           have hpair : Continuous (fun u : AiryFormSpace ↦ airyForm B hB u u) := by
@@ -1432,23 +1432,23 @@ theorem measurable_airyPathEigenvalue_add_ramp (r : ℕ) :
         refine le_of_tendsto_of_tendsto' (hlhs_cont.continuousAt.tendsto.comp hb_tend)
           (hrhs_cont.continuousAt.tendsto.comp hb_tend) fun k ↦ ?_
         dsimp only [Function.comp_apply, lhs, rhs, bseq]
-        rw [hcompact_comb g.1 (qseq k) B hB]
+        rw [hcompact_comb g.val (qseq k) B hB]
         exact hg (qseq k)
-      have hle_m := airyEigenvalue_le_of_span B hB (fun i ↦ ratAiryElem (g.1 i)) g.2 hreal
+      have hle_m := airyEigenvalue_le_of_span B hB (fun i ↦ ratAiryElem (g.val i)) g.property hreal
       linarith
   -- Deduce Borel measurability via `measurable_of_Iic`!
   refine measurable_of_Iic fun c ↦ ?_
   let A : Set ((ℕ → C(unitInterval, ℝ)) × ℝ) :=
     S_adm ∩ ⋂ (m : ℕ), ⋃ (g : GoodTuple), ⋂ (a : Fin (r + 1) → ℚ),
-      {p | airyFormCompact (maxL g.1 : ℝ) (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1)
-          (∑ i, (a i : ℝ) • ratAiryElem (g.1 i)) ≤
+      {p | airyFormCompact (maxL g.val : ℝ) (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1)
+          (∑ i, (a i : ℝ) • ratAiryElem (g.val i)) ≤
         (c + 1 / ((m : ℝ) + 1)) *
-          ‖airyFormInclusion (∑ i, (a i : ℝ) • ratAiryElem (g.1 i))‖ ^ 2}
+          ‖airyFormInclusion (∑ i, (a i : ℝ) • ratAiryElem (g.val i))‖ ^ 2}
   have hA_meas : MeasurableSet A := by
     refine hS_adm.inter (MeasurableSet.iInter fun m ↦ MeasurableSet.iUnion fun g ↦
       MeasurableSet.iInter fun a ↦ ?_)
-    exact (isClosed_le (continuous_airyFormCompact_add_ramp (maxL g.1)
-      (∑ i, (a i : ℝ) • ratAiryElem (g.1 i))) continuous_const).measurableSet
+    exact (isClosed_le (continuous_airyFormCompact_add_ramp (maxL g.val)
+      (∑ i, (a i : ℝ) • ratAiryElem (g.val i))) continuous_const).measurableSet
   have hpre_eq : (fun p : (ℕ → C(unitInterval, ℝ)) × ℝ ↦
       airyPathEigenvalue (fun x ↦ airyWienerPath p.1 x + p.2 * min x 1) r) ⁻¹' Iic c =
       A ∪ (if 0 ≤ c then S_admᶜ else ∅) := by

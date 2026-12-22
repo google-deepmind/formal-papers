@@ -65,6 +65,9 @@ The proof combines:
 * M. Struwe, *Variational Methods*, Springer, 1996.
 * T. Bartsch, *Topological Methods for Variational Problems with Symmetries*, Lecture Notes in
   Mathematics **1560**, Springer, 1993.
+* Elves Alves de Barros e Silva, Sergio H. Monari Soares, *Semilinear elliptic problems in
+  $\mathbb{R}^N$: the interplay between the potential and the nonlinear term*, arXiv:2212.13300
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,29 +218,29 @@ theorem exists_distinct_non_opposite_of_infinite {X : Type*} [AddCommGroup X]
     refine ⟨Fin.snoc u w, fun i ↦ ?_, fun i j hij ↦ ?_⟩
     · by_cases hi : i = Fin.last n
       · subst hi; simpa only [Fin.snoc_last] using hwK
-      · have hlt : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hi (Fin.ext h))
-        have heq : i = Fin.castSucc ⟨i.1, hlt⟩ := Fin.ext rfl
-        rw [heq, Fin.snoc_castSucc]; exact huK ⟨i.1, hlt⟩
+      · have hlt : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hi (Fin.ext h))
+        have heq : i = Fin.castSucc ⟨i.val, hlt⟩ := Fin.ext rfl
+        rw [heq, Fin.snoc_castSucc]; exact huK ⟨i.val, hlt⟩
     · by_cases hi : i = Fin.last n <;> by_cases hj : j = Fin.last n
       · exact (hij (hi.trans hj.symm)).elim
       · subst hi
-        have hlt : j.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) (fun h ↦ hj (Fin.ext h))
-        have heqj : j = Fin.castSucc ⟨j.1, hlt⟩ := Fin.ext rfl
+        have hlt : j.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) (fun h ↦ hj (Fin.ext h))
+        have heqj : j = Fin.castSucc ⟨j.val, hlt⟩ := Fin.ext rfl
         rw [heqj, Fin.snoc_last, Fin.snoc_castSucc]
-        exact ⟨fun h ↦ hwS (Or.inl ⟨⟨j.1, hlt⟩, h.symm⟩),
-          fun h ↦ hwS (Or.inr ⟨⟨j.1, hlt⟩, h.symm⟩)⟩
+        exact ⟨fun h ↦ hwS (Or.inl ⟨⟨j.val, hlt⟩, h.symm⟩),
+          fun h ↦ hwS (Or.inr ⟨⟨j.val, hlt⟩, h.symm⟩)⟩
       · subst hj
-        have hlt : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hi (Fin.ext h))
-        have heqi : i = Fin.castSucc ⟨i.1, hlt⟩ := Fin.ext rfl
+        have hlt : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hi (Fin.ext h))
+        have heqi : i = Fin.castSucc ⟨i.val, hlt⟩ := Fin.ext rfl
         rw [heqi, Fin.snoc_castSucc, Fin.snoc_last]
-        exact ⟨fun h ↦ hwS (Or.inl ⟨⟨i.1, hlt⟩, h⟩),
-          fun h ↦ hwS (Or.inr ⟨⟨i.1, hlt⟩, by dsimp only; rw [h, neg_neg]⟩)⟩
-      · have hlti : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hi (Fin.ext h))
-        have hltj : j.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) (fun h ↦ hj (Fin.ext h))
-        have heqi : i = Fin.castSucc ⟨i.1, hlti⟩ := Fin.ext rfl
-        have heqj : j = Fin.castSucc ⟨j.1, hltj⟩ := Fin.ext rfl
+        exact ⟨fun h ↦ hwS (Or.inl ⟨⟨i.val, hlt⟩, h⟩),
+          fun h ↦ hwS (Or.inr ⟨⟨i.val, hlt⟩, by dsimp only; rw [h, neg_neg]⟩)⟩
+      · have hlti : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hi (Fin.ext h))
+        have hltj : j.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) (fun h ↦ hj (Fin.ext h))
+        have heqi : i = Fin.castSucc ⟨i.val, hlti⟩ := Fin.ext rfl
+        have heqj : j = Fin.castSucc ⟨j.val, hltj⟩ := Fin.ext rfl
         rw [heqi, heqj, Fin.snoc_castSucc, Fin.snoc_castSucc]
-        exact hudist ⟨i.1, hlti⟩ ⟨j.1, hltj⟩ fun hab ↦
+        exact hudist ⟨i.val, hlti⟩ ⟨j.val, hltj⟩ fun hab ↦
           hij (heqi.trans ((congrArg Fin.castSucc hab).trans heqj.symm))
 
 end GenusAndPalaisSmaleHelpers
@@ -721,7 +724,7 @@ private theorem exists_mem_inter_sphere_of_isBBFAdmissible {X : Type*} [NormedAd
   rcases mem_descentOddHomeo_iff.mp hh with ⟨h_odd, ⟨M, hM⟩, _⟩
   let U : Set W := {w : W | ‖h (w : X)‖ < ρ}
   have hU_open : IsOpen U :=
-    isOpen_lt (h.continuous.comp continuous_subtype_val).norm continuous_const
+    isOpen_lt (h.continuous.comp continuous_subtypeVal).norm continuous_const
   have hU_symm : IsSymmetric U := by
     rw [isSymmetric_iff]
     intro w hw
@@ -749,14 +752,14 @@ private theorem exists_mem_inter_sphere_of_isBBFAdmissible {X : Type*} [NormedAd
     have hle : ‖h (w : X)‖ ≤ ρ := by
       have hsub : U ⊆ {v : W | ‖h (v : X)‖ ≤ ρ} := fun v (hv : ‖h (v : X)‖ < ρ) ↦ hv.le
       have hcl : IsClosed {v : W | ‖h (v : X)‖ ≤ ρ} :=
-        isClosed_le (h.continuous.comp continuous_subtype_val).norm continuous_const
+        isClosed_le (h.continuous.comp continuous_subtypeVal).norm continuous_const
       exact hcl.closure_subset_iff.mpr hsub hw.1
     exact le_antisymm hle hge
   let F : Set X := (Subtype.val : W → X) '' frontier U
   have : ProperSpace W := FiniteDimensional.proper ℝ W
   have hfr_comp : IsCompact (frontier U) :=
     hU_bdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  have hhF_comp : IsCompact (h '' F) := (hfr_comp.image continuous_subtype_val).image h.continuous
+  have hhF_comp : IsCompact (h '' F) := (hfr_comp.image continuous_subtypeVal).image h.continuous
   have hhF_symm : IsSymmetric (h '' F) :=
     isSymmetric_image_odd (isSymmetric_image_odd (f := (Subtype.val : W → X))
       hU_symm.frontier fun _ ↦ rfl) h_odd
@@ -764,7 +767,7 @@ private theorem exists_mem_inter_sphere_of_isBBFAdmissible {X : Type*} [NormedAd
     calc (Module.finrank ℝ W : ℕ∞) ≤ krasnoselskiiGenus (frontier U) :=
         finrank_le_krasnoselskiiGenus_frontier hU_open hU_bdd hU_symm h0U
       _ ≤ krasnoselskiiGenus F :=
-        krasnoselskiiGenus_le_image continuous_subtype_val.continuousOn fun _ _ ↦ rfl
+        krasnoselskiiGenus_le_image continuous_subtypeVal.continuousOn fun _ _ ↦ rfl
       _ ≤ krasnoselskiiGenus (h '' F) :=
         krasnoselskiiGenus_le_image h.continuous.continuousOn fun x _ ↦ h_odd x
   have hgen_split : krasnoselskiiGenus (h '' F) ≤
@@ -791,7 +794,7 @@ private theorem exists_mem_inter_sphere_of_isBBFAdmissible {X : Type*} [NormedAd
   obtain ⟨y, ⟨⟨_, ⟨w, hw, rfl⟩, rfl⟩, hyY⟩, hyX₂⟩ :=
     exists_mem_of_finrank_lt_krasnoselskiiGenus hcompl hX₂_closed
       ((Nat.cast_lt.mpr hj_gt).trans_le hgen_diff)
-  exact ⟨h (w : X), ⟨⟨(w : X), w.2, rfl⟩, hyY⟩, hyX₂, hfr_norm w hw⟩
+  exact ⟨h (w : X), ⟨⟨(w : X), w.property, rfl⟩, hyY⟩, hyX₂, hfr_norm w hw⟩
 
 private theorem sSup_le_gamma_of_isBBFAdmissible {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] {I : X → ℝ} {W : Submodule ℝ X} {γ : ℝ} (hγ_pos : 0 < γ)
@@ -985,14 +988,14 @@ theorem bartoloBenciFortunato_multiplicity
     exact not_bbfMinimaxLevel_eq_of_genus hcompl hX₂_closed hI hI_even hI_zero hβ_pos hρ_pos hI₁
       hγ_pos hI₂ (hc_bounds j hj_gt hj_le).1 (hps (c j) (hc_bounds j hj_gt hj_le)) hgen0
       hj_gt (by omega) ⟨rfl, rfl⟩
-  by_cases hstrict : ∀ i₁ i₂ : Fin l, i₁ < i₂ → c (k₁ + 1 + i₁.1) < c (k₁ + 1 + i₂.1)
-  · have hex (i : Fin l) : ∃ u : X, I u = c (k₁ + 1 + i.1) ∧ fderiv ℝ I u = 0 :=
-      hc_genus_pos (k₁ + 1 + i.1) (by omega) (by omega)
+  by_cases hstrict : ∀ i₁ i₂ : Fin l, i₁ < i₂ → c (k₁ + 1 + i₁.val) < c (k₁ + 1 + i₂.val)
+  · have hex (i : Fin l) : ∃ u : X, I u = c (k₁ + 1 + i.val) ∧ fderiv ℝ I u = 0 :=
+      hc_genus_pos (k₁ + 1 + i.val) (by omega) (by omega)
     choose u hu_val hu_crit using hex
     refine ⟨u, fun i h0 ↦ ?_, hu_crit, fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · have hge := (hc_bounds (k₁ + 1 + i.1) (by omega) (by omega)).1
+    · have hge := (hc_bounds (k₁ + 1 + i.val) (by omega) (by omega)).1
       linarith [hu_val i, h0 ▸ hI_zero]
-    · rw [hu_val i]; exact hc_bounds (k₁ + 1 + i.1) (by omega) (by omega)
+    · rw [hu_val i]; exact hc_bounds (k₁ + 1 + i.val) (by omega) (by omega)
     · have hne_val : I (u i) ≠ I (u j) := by
         rw [hu_val i, hu_val j]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
@@ -1001,11 +1004,11 @@ theorem bartoloBenciFortunato_multiplicity
       exact ⟨fun h ↦ hne_val (congrArg I h), fun h ↦ hne_val (by rw [h, hI_even])⟩
   · push Not at hstrict
     obtain ⟨i₁, i₂, hi₁₂, hle⟩ := hstrict
-    let j : ℕ := k₁ + 1 + i₁.1
+    let j : ℕ := k₁ + 1 + i₁.val
     have hj_gt : k₁ < j := by omega
     have hj1_le : j + 1 ≤ m := by omega
     have hcj_eq : c j = c (j + 1) := le_antisymm (hc_mono hj_gt (Nat.le_succ j) hj1_le)
-      ((hc_mono (by omega : k₁ < j + 1) (by omega : j + 1 ≤ k₁ + 1 + i₂.1) (by omega)).trans hle)
+      ((hc_mono (by omega : k₁ < j + 1) (by omega : j + 1 ≤ k₁ + 1 + i₂.val) (by omega)).trans hle)
     let c₀ : ℝ := c j
     have hc₀_mem : c₀ ∈ Icc β γ := hc_bounds j hj_gt (by omega)
     have hps₀ : IsPalaisSmaleAt I c₀ := hps c₀ hc₀_mem

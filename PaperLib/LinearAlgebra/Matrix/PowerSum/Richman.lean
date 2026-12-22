@@ -29,6 +29,12 @@ the following are equivalent:
 * `Matrix.tfae_mem_powerSumAddSubmonoid_richman`,
   `Matrix.mem_powerSumAddSubmonoid_iff_forall_mem_wittGhostSubring`: Richman's three-way
   equivalence and trace characterization for general `2 ≤ k ≤ n`.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

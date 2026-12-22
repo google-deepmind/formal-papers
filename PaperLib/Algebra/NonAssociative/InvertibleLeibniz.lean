@@ -246,22 +246,22 @@ theorem charTwoNonNilp_exists_isUnit_leibnizDer_and_not_isNilpotent :
   let D_sub : TauCeti.derivationLieAlgebra (ZMod 2) (CommutatorRing CharTwoNonNilp) :=
     TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation.symm charTwoNonNilpDeriv
   have hD_mem :
-      D_sub.1 ∈ NonAssocRing.leibnizDerSet (ZMod 2) (CommutatorRing CharTwoNonNilp) := by
+      D_sub.val ∈ NonAssocRing.leibnizDerSet (ZMod 2) (CommutatorRing CharTwoNonNilp) := by
     refine (NonAssocRing.mem_leibnizDerSet_iff).mpr ⟨2, le_rfl, ?_⟩
     rw [NonAssocRing.leibnizDerSubmodule_two_eq_derivation]
-    exact D_sub.2
+    exact D_sub.property
   have hD_bij :
-      Function.Bijective (D_sub.1 : Module.End (ZMod 2) (CommutatorRing CharTwoNonNilp)) := by
-    have h_eq : (D_sub.1 : CommutatorRing CharTwoNonNilp → CommutatorRing CharTwoNonNilp) =
+      Function.Bijective (D_sub.val : Module.End (ZMod 2) (CommutatorRing CharTwoNonNilp)) := by
+    have h_eq : (D_sub.val : CommutatorRing CharTwoNonNilp → CommutatorRing CharTwoNonNilp) =
         (charTwoNonNilpDeriv : CharTwoNonNilp → CharTwoNonNilp) := by
       ext x
       exact TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation_symm_apply
         charTwoNonNilpDeriv x
     rw [h_eq]
     exact bijective_charTwoNonNilpDeriv
-  let e := LinearEquiv.ofBijective D_sub.1 hD_bij
-  refine ⟨⟨D_sub.1, hD_mem,
-    ⟨⟨D_sub.1, e.symm.toLinearMap, LinearMap.ext e.apply_symm_apply,
+  let e := LinearEquiv.ofBijective D_sub.val hD_bij
+  refine ⟨⟨D_sub.val, hD_mem,
+    ⟨⟨D_sub.val, e.symm.toLinearMap, LinearMap.ext e.apply_symm_apply,
       LinearMap.ext e.symm_apply_apply⟩, rfl⟩⟩, not_isNilpotent_charTwoNonNilp⟩
 
 end LieAlgebra

@@ -42,6 +42,11 @@ functional calculus of the coerced Gram matrix `(T_g^* T_g)^{-1/2}` on `ℓ²(�
   `not_orthonormal_gaborSystemLp_half_one`,
   `not_isRieszSequence_gaborSystemLp_half_one`,
   `not_isBiorthogonalGabor_gaussian_half_one`.
+
+## References
+
+* Hai Lin, Jinhong Yuan, *On Delay-Doppler Plane Orthogonal Pulse*, arXiv:2301.06721 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,9 +249,9 @@ private lemma tsum_setIntegral_Ico_le_of_orthonormal_one {w : Lp ℂ 2 (volume :
     intro k
     let w_tr : ℝ → ℂ := fun x ↦ star ((translateLp (a * k) w : ℝ → ℂ) x)
     have hinner : ∀ m : ℤ,
-        ⟪gaborSystemLp w a 1 (k, m), unitIcoLp n⟫_ℂ = fourierCoeffOn hn_lt w_tr m := by
+        ⟪gaborSystemLp w a 1 (k, m), unitIcoLp n⟫_ℂ = AddCircle.fourierCoeffOn hn_lt w_tr m := by
       intro m
-      rw [gaborSystemLp_apply, one_mul, L2.inner_def, fourierCoeffOn_eq_integral]
+      rw [gaborSystemLp_apply, one_mul, L2.inner_def, AddCircle.fourierCoeffOn_eq_integral]
       simp only [show ((n : ℝ) + 1) - (n : ℝ) = 1 by ring, one_div_one, one_smul]
       rw [intervalIntegral.integral_of_le hn_lt.le,
         ← Measure.restrict_congr_set Ico_ae_eq_Ioc, ← integral_indicator measurableSet_Ico]
@@ -262,7 +267,7 @@ private lemma tsum_setIntegral_Ico_le_of_orthonormal_one {w : Lp ℂ 2 (volume :
       · rw [one_mul, timeFreqShiftLp_apply, hm, modulateFun_apply, smul_eq_mul, map_mul,
           show w_tr x = starRingEnd ℂ ((translateLp (a * k) w : ℝ → ℂ) x) from rfl]
         congr 1
-        rw [← Complex.exp_conj, fourier_coe_apply]
+        rw [← Complex.exp_conj, AddCircle.fourier_coe_apply]
         congr 1
         simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, Int.cast_neg]
         push_cast; simp
@@ -272,7 +277,7 @@ private lemma tsum_setIntegral_Ico_le_of_orthonormal_one {w : Lp ℂ 2 (volume :
         (continuous_star.comp_aestronglyMeasurable
           ((Lp.aestronglyMeasurable _).restrict))
         (.of_forall fun x ↦ by simp [w_tr])
-    have hP := hasSum_sq_fourierCoeffOn hn_lt hw_mem
+    have hP := AddCircle.hasSum_sq_fourierCoeffOn hn_lt hw_mem
     simp only [show ((n : ℝ) + 1) - (n : ℝ) = 1 by ring, inv_one, one_smul] at hP
     rw [intervalIntegral.integral_of_le hn_lt.le,
       ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP
@@ -598,7 +603,7 @@ private def latShiftMul (α β : ℝ) (n m : ℤ) :
           (⟨fun pq ↦ φ pq * c (σ pq), hmem_φ c⟩ : lp (fun _ : ℤ × ℤ ↦ ℂ) 2)
         have hn2 := lp.norm_rpow_eq_tsum (p := 2) (by rw [h2]; positivity) c
         rw [h2] at hn1 hn2
-        simp only [Real.rpow_two, norm_mul, hφ_norm, one_mul] at hn1
+        simp only [hcoe, Real.rpow_two, norm_mul, hφ_norm, one_mul] at hn1
         simp only [Real.rpow_two] at hn2
         have heq : ‖(⟨fun pq ↦ φ pq * c (σ pq), hmem_φ c⟩ : lp (fun _ : ℤ × ℤ ↦ ℂ) 2)‖ ^ 2 =
             ‖c‖ ^ 2 := by
@@ -649,8 +654,8 @@ private lemma latShiftMul_single (α β : ℝ) (n m p q : ℤ) :
         lp.single 2 (p + n, q + m) 1 := by
   ext ⟨p', q'⟩
   simp only [latShiftMul, LinearIsometryEquiv.coe_ofLinearIsometry, LinearIsometry.coe_mk,
-    LinearMap.coe_mk, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.coeFn_single, Pi.single_apply,
-    Prod.ext_iff]
+    LinearMap.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coeFn_single,
+    Pi.single_apply, Prod.ext_iff]
   by_cases h : p' = p + n ∧ q' = q + m
   · rcases h with ⟨rfl, rfl⟩
     simp [add_sub_cancel_right]

@@ -28,6 +28,11 @@ and partial sums of non-negative independent random variables in `ProbabilityThe
 - `ProbabilityTheory.exists_isTightMeasureSet_flatRightInterpD01_nonneg_indep`: non-vacuity witness
   for `isTightMeasureSet_flatRightInterpD01_of_nonneg_indep` via pure-jump Bernoulli triangular
   arrays on `Fin (n + 1) → Bool` with step counts $m_n = n + 1$ and jump probability $1 / (n + 1)$.
+
+## References
+
+* Mohamedou Ould-Haye, Anne Philippe, *Asymptotics for irregularly observed long memory
+  processes*, arXiv:2409.09498 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +59,7 @@ theorem skorokhodStepModulus_flatRightInterpD01_eq_zero_of_lt (f : ℕ → ℝ) 
     let t : Fin (k + 2) → I := fun i ↦
       ⟨(i : ℝ) / ((k + 1 : ℕ) : ℝ),
         unitInterval.div_mem (Nat.cast_nonneg i) (Nat.cast_nonneg (k + 1))
-          (Nat.cast_le.mpr (Nat.le_of_lt_succ i.2))⟩
+          (Nat.cast_le.mpr (Nat.le_of_lt_succ i.isLt))⟩
     refine le_antisymm ?_ (skorokhodStepModulus_nonneg _ δ)
     refine skorokhodStepModulus_le_of_partition (k := k) (t := t) le_rfl
       (Subtype.ext (by simp [t]))
@@ -71,8 +76,8 @@ theorem skorokhodStepModulus_flatRightInterpD01_eq_zero_of_lt (f : ℕ → ℝ) 
         linarith
       exact hδm.trans hhalf
     · have hfloor : ∀ s : I, t j.castSucc ≤ s → s < t j.succ →
-          ⌊((k + 1 : ℕ) : ℝ) * (s : ℝ)⌋₊ = j.1 := fun s hs1 hs2 ↦ by
-        rw [Nat.floor_eq_iff (mul_nonneg hm_pos.le s.2.1)]
+          ⌊((k + 1 : ℕ) : ℝ) * (s : ℝ)⌋₊ = j.val := fun s hs1 hs2 ↦ by
+        rw [Nat.floor_eq_iff (mul_nonneg hm_pos.le s.property.1)]
         refine ⟨?_, ?_⟩
         · rw [mul_comm]
           exact (div_le_iff₀ hm_pos).mp hs1
@@ -122,7 +127,7 @@ private lemma floor_mul_sub_le_floor_add_one (m : ℕ) {t₁ t₂ : I} (h12 : t�
   have hfl_le : ⌊(m : ℝ) * (t₁ : ℝ)⌋₊ ≤ ⌊(m : ℝ) * (t₂ : ℝ)⌋₊ :=
     Nat.floor_mono (mul_le_mul_of_nonneg_left h12 hm_nonneg)
   have h1 : (⌊(m : ℝ) * (t₂ : ℝ)⌋₊ : ℝ) ≤ (m : ℝ) * (t₂ : ℝ) :=
-    Nat.floor_le (mul_nonneg hm_nonneg t₂.2.1)
+    Nat.floor_le (mul_nonneg hm_nonneg t₂.property.1)
   have h2 : (m : ℝ) * (t₁ : ℝ) < (⌊(m : ℝ) * (t₁ : ℝ)⌋₊ : ℝ) + 1 :=
     Nat.lt_floor_add_one _
   have h3 : r * (m : ℝ) < (⌊r * (m : ℝ)⌋₊ : ℝ) + 1 :=
@@ -138,7 +143,7 @@ private lemma floor_mul_sub_le_floor_add_one (m : ℕ) {t₁ t₂ : I} (h12 : t�
 
 private lemma floor_mul_le_self_of_unitInterval (m : ℕ) (t : I) :
     ⌊(m : ℝ) * (t : ℝ)⌋₊ ≤ m :=
-  Nat.floor_le_of_le (by simpa using mul_le_mul_of_nonneg_left t.2.2 (Nat.cast_nonneg m))
+  Nat.floor_le_of_le (by simpa using mul_le_mul_of_nonneg_left t.property.2 (Nat.cast_nonneg m))
 
 /-- Bound on Billingsley's three-point modulus $w''(\Phi_m(f), 3\delta)$ for a nondecreasing
 sequence $f$ whose increments bounded by $a$ sum to at most $M$ and whose increments strictly
@@ -651,7 +656,7 @@ private lemma iIndepFun_bernoulliJumpArray (n : ℕ) :
       · intro h i
         dsimp [t]
         split_ifs with hiS
-        · simpa [X, bernoulliJumpRV_of_lt i.2] using h (i : ℕ) hiS
+        · simpa [X, bernoulliJumpRV_of_lt i.isLt] using h (i : ℕ) hiS
         · trivial
       · intro h j hjS
         by_cases hj : j < n + 1
@@ -699,7 +704,7 @@ private lemma iIndepFun_bernoulliJumpArray (n : ℕ) :
       _ = ∏ j ∈ S.filter (fun j ↦ j < n + 1), P (X j ⁻¹' sets j) := by
           refine Finset.prod_bij (fun i _ ↦ (i : ℕ)) ?_ ?_ ?_ ?_
           · intro i hi
-            exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, i.2⟩
+            exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).2, i.isLt⟩
           · intro i₁ _ i₂ _ h
             exact Fin.ext h
           · intro j hj
@@ -707,7 +712,7 @@ private lemma iIndepFun_bernoulliJumpArray (n : ℕ) :
             exact ⟨⟨j, hjn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjS⟩, rfl⟩
           · intro i hi
             have hiS : (i : ℕ) ∈ S := (Finset.mem_filter.mp hi).2
-            exact (hfactor (i : ℕ) hiS i.2).symm
+            exact (hfactor (i : ℕ) hiS i.isLt).symm
       _ = (∏ j ∈ S.filter (fun j ↦ j < n + 1), P (X j ⁻¹' sets j)) *
           (∏ j ∈ S.filter (fun j ↦ ¬ j < n + 1), P (X j ⁻¹' sets j)) := by
           have hrest : ∏ j ∈ S.filter (fun j ↦ ¬ j < n + 1), P (X j ⁻¹' sets j) = 1 :=

@@ -42,8 +42,8 @@ over all finitely many charts and applying `isKroneckerType_of_mvPolynomial` yie
 ## Source correspondence
 
 Companion exposition
-(`\label{sec:sl-semidirect-rem-pred}`):
-* `\label{thm:sl-rem-pred-kronecker}`: `isKroneckerType_of_rem_pred_zariski`.
+:
+* `isKroneckerType_of_rem_pred_zariski`.
 
 ## References
 
@@ -84,11 +84,12 @@ private lemma exists_det_submatrix_ne_zero_of_linearIndependent {K : Type*} [Fie
     have h0 := (Fintype.linearIndependent_iff.mp hli) c hsum
     exact funext h0
   have hrank : M.rank = m := by
-    rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_pi, Fintype.card_fin]
+    rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj,
+      Module.finrank_pi, Fintype.card_fin]
   have hrankT : Mᵀ.rank = m := by rw [Matrix.rank_transpose, hrank]
   have htop : LinearMap.range Mᵀ.mulVecLin = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [Module.finrank_pi, Fintype.card_fin]
+    rw [Module.finrank_pi, Fintype.card_fin, Matrix.finrank_range_mulVecLin]
     exact hrankT
   have hspan : Submodule.span K (Set.range fun i : Fin n ↦ M i) = ⊤ := by
     rw [← htop]
@@ -113,8 +114,8 @@ private lemma exists_det_submatrix_ne_zero_of_linearIndependent {K : Type*} [Fie
   have hs_fin : s.Finite := (Set.finite_range _).subset hs_sub
   let sfin : Finset (Fin m → K) := hs_fin.toFinset
   let es : sfin ≃ s :=
-    { toFun := fun x ↦ ⟨x.1, hs_fin.mem_toFinset.mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, hs_fin.mem_toFinset.mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hs_fin.mem_toFinset.mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, hs_fin.mem_toFinset.mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsfin_li : LinearIndependent K (Subtype.val : sfin → (Fin m → K)) :=
@@ -129,9 +130,9 @@ private lemma exists_det_submatrix_ne_zero_of_linearIndependent {K : Type*} [Fie
     rw [hrange, hs_span, finrank_top, Module.finrank_pi, Fintype.card_fin] at h1
     exact h1.symm
   let e : Fin m ≃ sfin := (Fintype.equivFinOfCardEq hcard_s).symm
-  let σ : Fin m → Fin n := fun a ↦ Classical.choose (hs_sub (hs_fin.mem_toFinset.mp (e a).2))
-  have hσ_spec : ∀ a : Fin m, M (σ a) = (e a).1 :=
-    fun a ↦ Classical.choose_spec (hs_sub (hs_fin.mem_toFinset.mp (e a).2))
+  let σ : Fin m → Fin n := fun a ↦ Classical.choose (hs_sub (hs_fin.mem_toFinset.mp (e a).property))
+  have hσ_spec : ∀ a : Fin m, M (σ a) = (e a).val :=
+    fun a ↦ Classical.choose_spec (hs_sub (hs_fin.mem_toFinset.mp (e a).property))
   have hrow_li : LinearIndependent K (fun a : Fin m ↦ M (σ a)) := by
     have hcomp : (fun a : Fin m ↦ M (σ a)) = (Subtype.val : sfin → (Fin m → K)) ∘ e := by
       funext a; exact hσ_spec a
@@ -164,7 +165,7 @@ private lemma ker_krylovMat_smul {K : Type*} [Field K] {n k m : ℕ}
   · intro h r
     have hr := h r
     rw [smul_pow, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.smul_mulVec] at hr
-    exact (smul_eq_zero.mp hr).resolve_left (mul_ne_zero hc (pow_ne_zero r.1 hc))
+    exact (smul_eq_zero.mp hr).resolve_left (mul_ne_zero hc (pow_ne_zero r.val hc))
   · intro h r
     rw [smul_pow, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.smul_mulVec, h r, smul_zero]
 
@@ -272,7 +273,7 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
           ∀ v : Fin n → K, v i₀ = 1 →
             krylovMat (d + 1) W X.val *ᵥ v = 0 →
             ((Matrix.of fun i (r : Fin (d + 1)) ↦
-              (X.val ^ r.1 *ᵥ v) i).submatrix σ id).det = 0 := by
+              (X.val ^ r.val *ᵥ v) i).submatrix σ id).det = 0 := by
   classical
   let I : Finset (Fin n) := Finset.univ.image σ
   let Ic := {i : Fin n // i ∉ I}
@@ -305,13 +306,13 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
     Matrix.of fun i j ↦
       if h : (i, j) = (⟨0, hn1⟩, ⟨0, hn1⟩) then
         -∑ m ∈ (Finset.univ.erase (⟨0, hn1⟩ : Fin n)).attach,
-          MvPolynomial.X (Sum.inl ⟨(m.1, m.1),
-            fun heq ↦ (Finset.mem_erase.mp m.2).1 (Prod.mk.inj heq).1⟩)
+          MvPolynomial.X (Sum.inl ⟨(m.val, m.val),
+            fun heq ↦ (Finset.mem_erase.mp m.property).1 (Prod.mk.inj heq).1⟩)
       else MvPolynomial.X (Sum.inl ⟨(i, j), h⟩)
   let vsym : Fin n → MvPolynomial ParamA K := fun i ↦
     if h : i = i₀ then 1 else MvPolynomial.X (Sum.inr (Sum.inl ⟨i, h⟩))
   let Msym : Matrix (Fin n) (Fin (d + 1)) (MvPolynomial ParamA K) :=
-    Matrix.of fun i r ↦ (Xsym ^ r.1 *ᵥ vsym) i
+    Matrix.of fun i r ↦ (Xsym ^ r.val *ᵥ vsym) i
   let MIsym : Matrix (Fin (d + 1)) (Fin (d + 1)) (MvPolynomial ParamA K) :=
     Msym.submatrix σ id
   let Moutsym : Matrix Ic (Fin (d + 1)) (MvPolynomial ParamA K) :=
@@ -332,8 +333,8 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
   refine ⟨Q, hQ_ne, fun X₀ X₁ W₀ W₁ hQval X W hXW v hv0 hkrylov ↦ ?_⟩
   by_contra hdet_ne
   let t : ParamA → K :=
-    Sum.elim (fun p ↦ X.val p.1.1 p.1.2)
-      (Sum.elim (fun i ↦ v i.1) (fun q ↦ W q.1 q.2.1))
+    Sum.elim (fun p ↦ X.val p.val.1 p.val.2)
+      (Sum.elim (fun i ↦ v i.val) (fun q ↦ W q.1 q.2.val))
   let ev := MvPolynomial.eval t
   have hX_ev : Xsym.map ev = X.val := by
     ext i j
@@ -354,7 +355,7 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
     by_cases h : i = i₀
     · simp only [h, ↓reduceDIte, map_one, hv0]
     · simp only [h, ↓reduceDIte, ev, t, MvPolynomial.eval_X, Sum.elim_inr, Sum.elim_inl]
-  have hM_ev : Msym.map ev = Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i := by
+  have hM_ev : Msym.map ev = Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i := by
     have hpow : ∀ r : ℕ, (Xsym ^ r).map ev = X.val ^ r := by
       intro r
       rw [← RingHom.mapMatrix_apply, map_pow, RingHom.mapMatrix_apply, hX_ev]
@@ -362,41 +363,41 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
     simp only [Matrix.map_apply, Msym, Matrix.of_apply, Matrix.mulVec, dotProduct, map_sum, map_mul]
     apply Finset.sum_congr rfl
     intro l _
-    have hpl := congrFun (congrFun (hpow r.1) i) l
+    have hpl := congrFun (congrFun (hpow r.val) i) l
     simp only [Matrix.map_apply] at hpl
     rw [hpl, ← congrFun hv_ev l]
   have hMI_ev : MIsym.map ev =
-      (Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i).submatrix σ id := by
+      (Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i).submatrix σ id := by
     ext a r
     have hme := congrFun (congrFun hM_ev (σ a)) r
     simpa [MIsym, Matrix.map_apply] using hme
   have hMout_ev : Moutsym.map ev =
-      (Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i).submatrix Subtype.val id := by
+      (Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i).submatrix Subtype.val id := by
     ext i r
-    have hme := congrFun (congrFun hM_ev i.1) r
+    have hme := congrFun (congrFun hM_ev i.val) r
     simpa [Moutsym, Matrix.map_apply] using hme
   have hWout_ev : Woutsym.map ev = W.submatrix id Subtype.val := by
     ext j i; simp [Woutsym, ev, t]
   have hden_ev : ev denA =
-      ((Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i).submatrix σ id).det := by
+      ((Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i).submatrix σ id).det := by
     dsimp only [denA]
     rw [RingHom.map_det]
     change (MIsym.map ev).det = _
     rw [hMI_ev]
   have hden_ne : ev denA ≠ 0 := by rw [hden_ev]; exact hdet_ne
-  let M := Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i
+  let M := Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i
   have hWM_zero : W * M = 0 := by
     ext j r
     have hr := congrFun hkrylov (r, j)
     simp only [krylovMat_apply, Matrix.mulVec, dotProduct, Pi.zero_apply] at hr
-    have hmul : (W * M) j r = ((W * X.val ^ r.1) *ᵥ v) j := by
+    have hmul : (W * M) j r = ((W * X.val ^ r.val) *ᵥ v) j := by
       simp only [Matrix.mul_apply, M, Matrix.of_apply, Matrix.mulVec, dotProduct]
-      calc ∑ l : Fin n, W j l * ∑ m : Fin n, (X.val ^ r.1) l m * v m
-          = ∑ l : Fin n, ∑ m : Fin n, W j l * (X.val ^ r.1) l m * v m := by
+      calc ∑ l : Fin n, W j l * ∑ m : Fin n, (X.val ^ r.val) l m * v m
+          = ∑ l : Fin n, ∑ m : Fin n, W j l * (X.val ^ r.val) l m * v m := by
             apply Finset.sum_congr rfl; intro l _; rw [Finset.mul_sum]
             apply Finset.sum_congr rfl; intro m _; ring
-        _ = ∑ m : Fin n, ∑ l : Fin n, W j l * (X.val ^ r.1) l m * v m := Finset.sum_comm
-        _ = ∑ m : Fin n, (∑ l : Fin n, W j l * (X.val ^ r.1) l m) * v m := by
+        _ = ∑ m : Fin n, ∑ l : Fin n, W j l * (X.val ^ r.val) l m * v m := Finset.sum_comm
+        _ = ∑ m : Fin n, (∑ l : Fin n, W j l * (X.val ^ r.val) l m) * v m := by
             apply Finset.sum_congr rfl; intro m _; rw [Finset.sum_mul]
     rw [hmul]
     simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply] using hr
@@ -412,7 +413,7 @@ private lemma exists_poly_caseA {K : Type*} [Field K] {n k d : ℕ}
       (Finset.sum_add_sum_compl I (fun i ↦ W j i * M i r)).symm
     have hsumI : ∑ i ∈ I, W j i * M i r = ∑ a : Fin (d + 1), W j (σ a) * M (σ a) r :=
       Finset.sum_image fun a _ b _ h ↦ hσ h
-    have hsumIc : ∑ i ∈ Iᶜ, W j i * M i r = ∑ i : Ic, W j i.1 * M i.1 r := by
+    have hsumIc : ∑ i ∈ Iᶜ, W j i * M i r = ∑ i : Ic, W j i.val * M i.val r := by
       rw [← Finset.sum_subtype Iᶜ (fun _ ↦ Finset.mem_compl) (fun i ↦ W j i * M i r)]
     rw [hsplit, hsumI, hsumIc] at h0
     linear_combination h0
@@ -457,12 +458,12 @@ end CaseA
 
 section CaseB
 
-/-- For fixed dimension `r' = r.1 + 1` (`1 ≤ r' ≤ d`) and injective pivot selection
+/-- For fixed dimension `r' = r.val + 1` (`1 ≤ r' ≤ d`) and injective pivot selection
 `σ : Fin r' → Fin n`, constructs a nonzero polynomial on `Coords n k hn1 ⊕ Coords n k hn1`
 avoiding all pencils hitting the Case B invariant-subspace chart `(r, σ)`. -/
 private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
     (hk : 2 ≤ k) (hd : 1 ≤ d) (hn : n = k * d + (k - 1)) (hn1 : 1 ≤ n)
-    (r : Fin d) (σ : Fin (r.1 + 1) → Fin n) (hσ : Function.Injective σ) :
+    (r : Fin d) (σ : Fin (r.val + 1) → Fin n) (hσ : Function.Injective σ) :
     ∃ Q : MvPolynomial (Coords n k hn1 ⊕ Coords n k hn1) K, Q ≠ 0 ∧
       ∀ (X₀ X₁ : SpecialLinear.sl (Fin n) K) (W₀ W₁ : Matrix (Fin k) (Fin n) K),
         MvPolynomial.eval (Sum.elim (coordsOf hn1 X₀.val W₀) (coordsOf hn1 X₁.val W₁)) Q ≠ 0 →
@@ -472,12 +473,12 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
               coordsOf hn1 X₀.val W₀ + s • coordsOf hn1 X₁.val W₁) →
           ∀ v : Fin n → K,
             krylovMat (d + 1) W X.val *ᵥ v = 0 →
-            ¬ LinearIndependent K (fun j : Fin (r.1 + 2) ↦ X.val ^ j.1 *ᵥ v) →
-            ((Matrix.of fun i (j : Fin (r.1 + 1)) ↦
-              (X.val ^ j.1 *ᵥ v) i).submatrix σ id).det = 0 := by
+            ¬ LinearIndependent K (fun j : Fin (r.val + 2) ↦ X.val ^ j.val *ᵥ v) →
+            ((Matrix.of fun i (j : Fin (r.val + 1)) ↦
+              (X.val ^ j.val *ᵥ v) i).submatrix σ id).det = 0 := by
   classical
-  let r' := r.1 + 1
-  have hr'1 : 1 ≤ r' := Nat.succ_pos r.1
+  let r' := r.val + 1
+  have hr'1 : 1 ≤ r' := Nat.succ_pos r.val
   have hr'd : r' ≤ d := r.isLt
   have hr'n : r' ≤ n := by
     have : 2 * d ≤ k * d := Nat.mul_le_mul_right d hk
@@ -498,7 +499,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
           congr 1
           exact hσ (Classical.choose_spec (Finset.mem_image.mp hmem)).2
         | inr i =>
-          simp only [Sum.elim_inr, i.2, ↓reduceDIte]
+          simp only [Sum.elim_inr, i.property, ↓reduceDIte]
           rfl
       right_inv := fun i ↦ by
         by_cases h : i ∈ I
@@ -572,9 +573,9 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
       if h21 : p.isRight ∧ q.isLeft then 0
       else if h00 : (p, q) = (Sum.inl zeroR, Sum.inl zeroR) then
         -∑ m ∈ (Finset.univ.erase (Sum.inl zeroR : Fin r' ⊕ Ic)).attach,
-          MvPolynomial.X (Sum.inr (Sum.inl ⟨(m.1, m.1), by
-            refine ⟨?_, fun heq ↦ (Finset.mem_erase.mp m.2).1 (Prod.mk.inj heq).1⟩
-            cases m.1 <;> simp⟩))
+          MvPolynomial.X (Sum.inr (Sum.inl ⟨(m.val, m.val), by
+            refine ⟨?_, fun heq ↦ (Finset.mem_erase.mp m.property).1 (Prod.mk.inj heq).1⟩
+            cases m.val <;> simp⟩))
       else MvPolynomial.X (Sum.inr (Sum.inl ⟨(p, q), ⟨h21, h00⟩⟩))
   let PCsym : Matrix (Fin r' ⊕ Ic) (Fin r' ⊕ Ic) (MvPolynomial ParamB K) :=
     Matrix.fromBlocks 1 0 Csym 1
@@ -587,7 +588,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   let WIsym : Matrix (Fin k) (Fin r') (MvPolynomial ParamB K) := -(Woutsym * Csym)
   let numB : Coords n k hn1 → MvPolynomial ParamB K :=
     Sum.elim
-      (fun p ↦ Xsym p.1.1 p.1.2)
+      (fun p ↦ Xsym p.val.1 p.val.2)
       (fun q ↦
         match e.symm q.2 with
         | Sum.inl a => WIsym q.1 a
@@ -595,7 +596,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   obtain ⟨Q, hQ_ne, hQ_avoid⟩ := exists_pencil_poly_avoid_chart hcodim numB 1
   refine ⟨Q, hQ_ne, fun X₀ X₁ W₀ W₁ hQval X W hXW v hkrylov hdep ↦ ?_⟩
   by_contra hdet_ne
-  let M : Matrix (Fin n) (Fin r') K := Matrix.of fun i j ↦ (X.val ^ j.1 *ᵥ v) i
+  let M : Matrix (Fin n) (Fin r') K := Matrix.of fun i j ↦ (X.val ^ j.val *ᵥ v) i
   let MI : Matrix (Fin r') (Fin r') K := M.submatrix σ id
   let Mout : Matrix Ic (Fin r') K := M.submatrix Subtype.val id
   have hMI_unit : IsUnit MI.det := isUnit_iff_ne_zero.mpr hdet_ne
@@ -609,7 +610,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   let Xe : Matrix (Fin r' ⊕ Ic) (Fin r' ⊕ Ic) K := X.val.submatrix e e
   let X' : Matrix (Fin r' ⊕ Ic) (Fin r' ⊕ Ic) K := PnegC * Xe * PC
   -- Columns of `M` are linearly independent because `MI.det ≠ 0`.
-  have hM_li : LinearIndependent K (fun j : Fin r' ↦ X.val ^ j.1 *ᵥ v) := by
+  have hM_li : LinearIndependent K (fun j : Fin r' ↦ X.val ^ j.val *ᵥ v) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have hMIc : MI *ᵥ c = 0 := by
@@ -623,43 +624,43 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
     exact fun j ↦ congrFun h0 j
   -- Since `r' + 1` Krylov vectors are dependent while the first `r'` are independent,
   -- `X^r' *ᵥ v` lies in the span of `{X^0 v, ..., X^(r'-1) v}`.
-  have hXrv_mem : ∃ α : Fin r' → K, X.val ^ r' *ᵥ v = ∑ j : Fin r', α j • (X.val ^ j.1 *ᵥ v) := by
+  have hXrv_mem : ∃ α : Fin r' → K, X.val ^ r' *ᵥ v = ∑ j : Fin r', α j • (X.val ^ j.val *ᵥ v) := by
     rw [Fintype.linearIndependent_iff] at hdep
     push Not at hdep
     obtain ⟨c, hc_sum, j₀, hj₀⟩ := hdep
     have hlast_ne : c ⟨r', Nat.lt_succ_self r'⟩ ≠ 0 := by
       intro hlast0
-      have hsum' : ∑ j : Fin r', c ⟨j.1, by omega⟩ • (X.val ^ j.1 *ᵥ v) = 0 := by
+      have hsum' : ∑ j : Fin r', c ⟨j.val, by omega⟩ • (X.val ^ j.val *ᵥ v) = 0 := by
         rw [Fin.sum_univ_castSucc] at hc_sum
-        have hlast_eq : (Fin.last r' : Fin (r.1 + 2)) = ⟨r', Nat.lt_succ_self r'⟩ := rfl
+        have hlast_eq : (Fin.last r' : Fin (r.val + 2)) = ⟨r', Nat.lt_succ_self r'⟩ := rfl
         rw [hlast_eq, hlast0, zero_smul, add_zero] at hc_sum
         exact hc_sum
       have hall := (Fintype.linearIndependent_iff.mp hM_li)
-        (fun j : Fin r' ↦ c ⟨j.1, by omega⟩) hsum'
-      by_cases hj : j₀.1 < r'
-      · exact hj₀ (by simpa [Fin.ext_iff] using hall ⟨j₀.1, hj⟩)
+        (fun j : Fin r' ↦ c ⟨j.val, by omega⟩) hsum'
+      by_cases hj : j₀.val < r'
+      · exact hj₀ (by simpa [Fin.ext_iff] using hall ⟨j₀.val, hj⟩)
       · have hjeq : j₀ = ⟨r', Nat.lt_succ_self r'⟩ :=
           Fin.ext (by have := j₀.isLt; dsimp only; omega)
         exact hj₀ (hjeq ▸ hlast0)
     refine ⟨fun j ↦ -(c ⟨r', Nat.lt_succ_self r'⟩)⁻¹ * c j.castSucc, ?_⟩
     rw [Fin.sum_univ_castSucc] at hc_sum
-    have hlast_eq : (Fin.last r' : Fin (r.1 + 2)) = ⟨r', Nat.lt_succ_self r'⟩ := rfl
+    have hlast_eq : (Fin.last r' : Fin (r.val + 2)) = ⟨r', Nat.lt_succ_self r'⟩ := rfl
     rw [hlast_eq] at hc_sum
     ext i
     have hi := congrFun hc_sum i
     simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
       Fin.val_castSucc] at hi ⊢
     have h1 : c ⟨r', Nat.lt_succ_self r'⟩ * (X.val ^ r' *ᵥ v) i =
-        -∑ j : Fin r', c j.castSucc * (X.val ^ j.1 *ᵥ v) i := by
+        -∑ j : Fin r', c j.castSucc * (X.val ^ j.val *ᵥ v) i := by
       linear_combination hi
     calc (X.val ^ r' *ᵥ v) i
         = (c ⟨r', Nat.lt_succ_self r'⟩)⁻¹ *
             (c ⟨r', Nat.lt_succ_self r'⟩ * (X.val ^ r' *ᵥ v) i) := by
           rw [inv_mul_cancel_left₀ hlast_ne]
       _ = (c ⟨r', Nat.lt_succ_self r'⟩)⁻¹ *
-            (-∑ j : Fin r', c j.castSucc * (X.val ^ j.1 *ᵥ v) i) := by rw [h1]
+            (-∑ j : Fin r', c j.castSucc * (X.val ^ j.val *ᵥ v) i) := by rw [h1]
       _ = ∑ j : Fin r', -(c ⟨r', Nat.lt_succ_self r'⟩)⁻¹ * c j.castSucc *
-            (X.val ^ j.1 *ᵥ v) i := by
+            (X.val ^ j.val *ᵥ v) i := by
           rw [mul_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
           apply Finset.sum_congr rfl; intro j _; ring
   -- Hence `X.val * M = M * B` for some `r' × r'` companion matrix `B`,
@@ -667,25 +668,25 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   obtain ⟨α, hα⟩ := hXrv_mem
   let B : Matrix (Fin r') (Fin r') K :=
     Matrix.of fun i j ↦
-      if j.1 + 1 = r' then α i
-      else if i.1 = j.1 + 1 then 1 else 0
+      if j.val + 1 = r' then α i
+      else if i.val = j.val + 1 then 1 else 0
   have hXM : X.val * M = M * B := by
     ext l j
-    have h1 : (X.val * M) l j = (X.val ^ (j.1 + 1) *ᵥ v) l := by
+    have h1 : (X.val * M) l j = (X.val ^ (j.val + 1) *ᵥ v) l := by
       rw [pow_succ', ← Matrix.mulVec_mulVec]
       simp only [Matrix.mul_apply, M, Matrix.of_apply, Matrix.mulVec, dotProduct]
     rw [h1]
-    by_cases hj : j.1 + 1 = r'
+    by_cases hj : j.val + 1 = r'
     · rw [hj, hα]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mul_apply, M, B,
         Matrix.of_apply, hj, ↓reduceIte]
       apply Finset.sum_congr rfl; intro i _; ring
-    · have hjlt : j.1 + 1 < r' := by have := j.isLt; omega
+    · have hjlt : j.val + 1 < r' := by have := j.isLt; omega
       simp only [Matrix.mul_apply, M, B, Matrix.of_apply, hj, ↓reduceIte]
-      rw [Finset.sum_eq_single ⟨j.1 + 1, hjlt⟩]
+      rw [Finset.sum_eq_single ⟨j.val + 1, hjlt⟩]
       · simp
       · intro i _ hne
-        have hne' : i.1 ≠ j.1 + 1 := fun h ↦ hne (Fin.ext h)
+        have hne' : i.val ≠ j.val + 1 := fun h ↦ hne (Fin.ext h)
         simp [hne']
       · intro h; exact absurd (Finset.mem_univ _) h
   have hX'_21 : ∀ (i : Ic) (a : Fin r'), X' (Sum.inr i) (Sum.inl a) = 0 := by
@@ -750,16 +751,16 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   -- Also `W * M = 0` gives `W_I = -(W_out * C)`.
   have hWM_zero : W * M = 0 := by
     ext j a
-    have hr := congrFun hkrylov (⟨a.1, by omega⟩, j)
+    have hr := congrFun hkrylov (⟨a.val, by omega⟩, j)
     simp only [krylovMat_apply, Matrix.mulVec, dotProduct, Pi.zero_apply] at hr
-    have hmul : (W * M) j a = ((W * X.val ^ a.1) *ᵥ v) j := by
+    have hmul : (W * M) j a = ((W * X.val ^ a.val) *ᵥ v) j := by
       simp only [Matrix.mul_apply, M, Matrix.of_apply, Matrix.mulVec, dotProduct]
-      calc ∑ l : Fin n, W j l * ∑ m : Fin n, (X.val ^ a.1) l m * v m
-          = ∑ l : Fin n, ∑ m : Fin n, W j l * (X.val ^ a.1) l m * v m := by
+      calc ∑ l : Fin n, W j l * ∑ m : Fin n, (X.val ^ a.val) l m * v m
+          = ∑ l : Fin n, ∑ m : Fin n, W j l * (X.val ^ a.val) l m * v m := by
             apply Finset.sum_congr rfl; intro l _; rw [Finset.mul_sum]
             apply Finset.sum_congr rfl; intro m _; ring
-        _ = ∑ m : Fin n, ∑ l : Fin n, W j l * (X.val ^ a.1) l m * v m := Finset.sum_comm
-        _ = ∑ m : Fin n, (∑ l : Fin n, W j l * (X.val ^ a.1) l m) * v m := by
+        _ = ∑ m : Fin n, ∑ l : Fin n, W j l * (X.val ^ a.val) l m * v m := Finset.sum_comm
+        _ = ∑ m : Fin n, (∑ l : Fin n, W j l * (X.val ^ a.val) l m) * v m := by
             apply Finset.sum_congr rfl; intro m _; rw [Finset.sum_mul]
     rw [hmul]
     simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply] using hr
@@ -774,7 +775,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
         (Finset.sum_add_sum_compl I (fun i ↦ W j i * M i a)).symm
       have hsumI : ∑ i ∈ I, W j i * M i a = ∑ b : Fin r', W j (σ b) * M (σ b) a :=
         Finset.sum_image fun b₁ _ b₂ _ h ↦ hσ h
-      have hsumIc : ∑ i ∈ Iᶜ, W j i * M i a = ∑ i : Ic, W j i.1 * M i.1 a := by
+      have hsumIc : ∑ i ∈ Iᶜ, W j i * M i a = ∑ i : Ic, W j i.val * M i.val a := by
         rw [← Finset.sum_subtype Iᶜ (fun _ ↦ Finset.mem_compl) (fun i ↦ W j i * M i a)]
       rw [hs, hsumI, hsumIc] at h0
       exact h0
@@ -786,7 +787,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
   -- Evaluate `numB` at `t := (C, X', W_out)` to recover `coordsOf hn1 X.val W`.
   let t : ParamB → K :=
     Sum.elim (fun q ↦ C q.1 q.2)
-      (Sum.elim (fun p ↦ X' p.1.1 p.1.2) (fun q ↦ W q.1 q.2.1))
+      (Sum.elim (fun p ↦ X' p.val.1 p.val.2) (fun q ↦ W q.1 q.2.val))
   let ev := MvPolynomial.eval t
   have hC_ev : Csym.map ev = C := by ext i a; simp [Csym, ev, t]
   have hX'_ev : X'sym.map ev = X' := by
@@ -847,7 +848,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
     rw [map_one, div_one]
     rcases u with p | ⟨j, i⟩
     · simp only [coordsOf_inl, numB, Sum.elim_inl]
-      have hxe := congrFun (congrFun hX_ev p.1.1) p.1.2
+      have hxe := congrFun (congrFun hX_ev p.val.1) p.val.2
       simpa [Matrix.map_apply] using hxe.symm
     · simp only [coordsOf_inr, numB, Sum.elim_inr]
       cases h : e.symm i with
@@ -859,7 +860,7 @@ private lemma exists_poly_caseB {K : Type*} [Field K] {n k d : ℕ}
         have hwe := congrFun (congrFun hWI_ev j) a
         simpa [Matrix.map_apply, hi] using hwe.symm
       | inr ic =>
-        have hi : i = ic.1 := by
+        have hi : i = ic.val := by
           have := congrArg e h
           rw [e.apply_symm_apply] at this
           simpa [e] using this
@@ -892,7 +893,7 @@ theorem isKroneckerType_of_rem_pred_zariski
   let IdxA := Fin (k * d + (k - 1)) ×
     {σ : Fin (d + 1) → Fin (k * d + (k - 1)) // Function.Injective σ}
   let IdxB :=
-    Σ r : Fin d, {σ : Fin (r.1 + 1) → Fin (k * d + (k - 1)) // Function.Injective σ}
+    Σ r : Fin d, {σ : Fin (r.val + 1) → Fin (k * d + (k - 1)) // Function.Injective σ}
   have hA : ∀ α : IdxA,
       ∃ Q : MvPolynomial (Coords (k * d + (k - 1)) k hn1 ⊕ Coords (k * d + (k - 1)) k hn1) K,
         Q ≠ 0 ∧
@@ -907,9 +908,9 @@ theorem isKroneckerType_of_rem_pred_zariski
                 coordsOf hn1 X₀.val W₀ + s • coordsOf hn1 X₁.val W₁) →
             ∀ v : Fin (k * d + (k - 1)) → K, v α.1 = 1 →
               krylovMat (d + 1) W X.val *ᵥ v = 0 →
-              ((Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.1 *ᵥ v) i).submatrix
-                α.2.1 id).det = 0 :=
-    fun α ↦ exists_poly_caseA hk hd rfl hn1 α.1 α.2.1 α.2.2
+              ((Matrix.of fun i (r : Fin (d + 1)) ↦ (X.val ^ r.val *ᵥ v) i).submatrix
+                α.2.val id).det = 0 :=
+    fun α ↦ exists_poly_caseA hk hd rfl hn1 α.1 α.2.val α.2.property
   have hB : ∀ β : IdxB,
       ∃ Q : MvPolynomial (Coords (k * d + (k - 1)) k hn1 ⊕ Coords (k * d + (k - 1)) k hn1) K,
         Q ≠ 0 ∧
@@ -924,10 +925,10 @@ theorem isKroneckerType_of_rem_pred_zariski
                 coordsOf hn1 X₀.val W₀ + s • coordsOf hn1 X₁.val W₁) →
             ∀ v : Fin (k * d + (k - 1)) → K,
               krylovMat (d + 1) W X.val *ᵥ v = 0 →
-              ¬ LinearIndependent K (fun j : Fin (β.1.1 + 2) ↦ X.val ^ j.1 *ᵥ v) →
-              ((Matrix.of fun i (j : Fin (β.1.1 + 1)) ↦
-                (X.val ^ j.1 *ᵥ v) i).submatrix β.2.1 id).det = 0 :=
-    fun β ↦ exists_poly_caseB hk hd rfl hn1 β.1 β.2.1 β.2.2
+              ¬ LinearIndependent K (fun j : Fin (β.1.val + 2) ↦ X.val ^ j.val *ᵥ v) →
+              ((Matrix.of fun i (j : Fin (β.1.val + 1)) ↦
+                (X.val ^ j.val *ᵥ v) i).submatrix β.2.val id).det = 0 :=
+    fun β ↦ exists_poly_caseB hk hd rfl hn1 β.1 β.2.val β.2.property
   let QA : IdxA →
       MvPolynomial (Coords (k * d + (k - 1)) k hn1 ⊕ Coords (k * d + (k - 1)) k hn1) K :=
     fun α ↦ Classical.choose (hA α)
@@ -967,7 +968,7 @@ theorem isKroneckerType_of_rem_pred_zariski
     intro v hv
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hv
     by_contra hv_ne
-    by_cases hli : LinearIndependent K (fun r : Fin (d + 1) ↦ X.val ^ r.1 *ᵥ v)
+    by_cases hli : LinearIndependent K (fun r : Fin (d + 1) ↦ X.val ^ r.val *ᵥ v)
     · have hex_i₀ : ∃ i₀ : Fin (k * d + (k - 1)), v i₀ ≠ 0 := by
         by_contra h; push Not at h; exact hv_ne (funext h)
       obtain ⟨i₀, hi₀⟩ := hex_i₀
@@ -975,10 +976,10 @@ theorem isKroneckerType_of_rem_pred_zariski
       have hv'_i₀ : v' i₀ = 1 := by simp [v', inv_mul_cancel₀ hi₀]
       have hv'_ker : krylovMat (d + 1) W X.val *ᵥ v' = 0 := by
         rw [Matrix.mulVec_smul, hv, smul_zero]
-      have hli' : LinearIndependent K (fun r : Fin (d + 1) ↦ X.val ^ r.1 *ᵥ v') := by
+      have hli' : LinearIndependent K (fun r : Fin (d + 1) ↦ X.val ^ r.val *ᵥ v') := by
         rw [Fintype.linearIndependent_iff]
         intro c hc
-        have hc' : ∑ r : Fin (d + 1), ((v i₀)⁻¹ * c r) • (X.val ^ r.1 *ᵥ v) = 0 := by
+        have hc' : ∑ r : Fin (d + 1), ((v i₀)⁻¹ * c r) • (X.val ^ r.val *ᵥ v) = 0 := by
           rw [← hc]
           apply Finset.sum_congr rfl
           intro r _
@@ -987,23 +988,23 @@ theorem isKroneckerType_of_rem_pred_zariski
         intro r
         exact (mul_eq_zero.mp (h0 r)).resolve_left (inv_ne_zero hi₀)
       let M : Matrix (Fin (k * d + (k - 1))) (Fin (d + 1)) K :=
-        Matrix.of fun i r ↦ (X.val ^ r.1 *ᵥ v') i
+        Matrix.of fun i r ↦ (X.val ^ r.val *ᵥ v') i
       obtain ⟨σ, hσ_inj, hσ_det⟩ := exists_det_submatrix_ne_zero_of_linearIndependent M hli'
       exact hσ_det ((Classical.choose_spec (hA (i₀, ⟨σ, hσ_inj⟩))).2 X₀ X₁ W₀ W₁
         (hQA_ne (i₀, ⟨σ, hσ_inj⟩)) X W hXW v' hv'_i₀ hv'_ker)
-    · have hex_dep : ∃ m : ℕ, ¬ LinearIndependent K (fun j : Fin (m + 2) ↦ X.val ^ j.1 *ᵥ v) := by
+    · have hex_dep : ∃ m : ℕ, ¬ LinearIndependent K (fun j : Fin (m + 2) ↦ X.val ^ j.val *ᵥ v) := by
         refine ⟨d - 1, ?_⟩
         intro hli_d
         apply hli
         have heq : d - 1 + 2 = d + 1 := by omega
         let eFin : Fin (d + 1) ≃ Fin (d - 1 + 2) := finCongr heq.symm
-        have hcomp : (fun r : Fin (d + 1) ↦ X.val ^ r.1 *ᵥ v) =
-            (fun j : Fin (d - 1 + 2) ↦ X.val ^ j.1 *ᵥ v) ∘ eFin := by
+        have hcomp : (fun r : Fin (d + 1) ↦ X.val ^ r.val *ᵥ v) =
+            (fun j : Fin (d - 1 + 2) ↦ X.val ^ j.val *ᵥ v) ∘ eFin := by
           funext r; simp [eFin]
         rw [hcomp]
         exact hli_d.comp eFin eFin.injective
       set m := Nat.find hex_dep with hm_def
-      have hm_dep : ¬ LinearIndependent K (fun j : Fin (m + 2) ↦ X.val ^ j.1 *ᵥ v) :=
+      have hm_dep : ¬ LinearIndependent K (fun j : Fin (m + 2) ↦ X.val ^ j.val *ᵥ v) :=
         Nat.find_spec hex_dep
       have hm_lt : m < d := by
         have hle : m ≤ d - 1 := Nat.find_min' hex_dep (by
@@ -1011,13 +1012,13 @@ theorem isKroneckerType_of_rem_pred_zariski
           apply hli
           have heq : d - 1 + 2 = d + 1 := by omega
           let eFin : Fin (d + 1) ≃ Fin (d - 1 + 2) := finCongr heq.symm
-          have hcomp : (fun r : Fin (d + 1) ↦ X.val ^ r.1 *ᵥ v) =
-              (fun j : Fin (d - 1 + 2) ↦ X.val ^ j.1 *ᵥ v) ∘ eFin := by
+          have hcomp : (fun r : Fin (d + 1) ↦ X.val ^ r.val *ᵥ v) =
+              (fun j : Fin (d - 1 + 2) ↦ X.val ^ j.val *ᵥ v) ∘ eFin := by
             funext r; simp [eFin]
           rw [hcomp]
           exact hli_d.comp eFin eFin.injective)
         omega
-      have hm_li : LinearIndependent K (fun j : Fin (m + 1) ↦ X.val ^ j.1 *ᵥ v) := by
+      have hm_li : LinearIndependent K (fun j : Fin (m + 1) ↦ X.val ^ j.val *ᵥ v) := by
         match hm : m with
         | 0 =>
           rw [Fintype.linearIndependent_iff]
@@ -1032,7 +1033,7 @@ theorem isKroneckerType_of_rem_pred_zariski
           push Not at hnot
           exact hnot
       let M : Matrix (Fin (k * d + (k - 1))) (Fin (m + 1)) K :=
-        Matrix.of fun i j ↦ (X.val ^ j.1 *ᵥ v) i
+        Matrix.of fun i j ↦ (X.val ^ j.val *ᵥ v) i
       obtain ⟨σ, hσ_inj, hσ_det⟩ := exists_det_submatrix_ne_zero_of_linearIndependent M hm_li
       let β : IdxB := ⟨⟨m, hm_lt⟩, ⟨σ, hσ_inj⟩⟩
       exact hσ_det ((Classical.choose_spec (hB β)).2 X₀ X₁ W₀ W₁ (hQB_ne β) X W hXW v hv hm_dep)

@@ -67,6 +67,11 @@ left Novikov algebras over arbitrary commutative rings:
   `LeftNovikovAlgebra.coboundaryDualMul`, `LeftNovikovAlgebra.coboundaryDualMul_eq`,
   `LeftNovikovAlgebra.CoboundaryDualAlg`, `LeftNovikovAlgebra.gnybeTensor1`,
   `LeftNovikovAlgebra.gnybeTensor2`, `LeftNovikovAlgebra.IsGNYBESolution`.
+
+## References
+
+* Jianfeng Yu, Yanyong Hong, *Extended $\mathcal{O}$-operators, Novikov Yang-Baxter equations
+  and post-Novikov algebras*, arXiv:2505.20735 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,7 +344,7 @@ theorem eq_zero_of_forall_pairDualEval_eq_zero {t : V ⊗[K] W}
   apply (bV.tensorProduct bW).repr.injective
   rw [map_zero]
   ext ⟨i, j⟩
-  rw [← pairDualEval_coord_eq_repr bV bW i j t, h, Finsupp.zero_apply]
+  rw [← pairDualEval_coord_eq_repr bV bW i j t, h, zero_apply]
 
 /-- Two $2$-tensors in `V ⊗[K] W` with identical factorized dual pairings are equal. -/
 theorem eq_of_forall_pairDualEval_eq {t₁ t₂ : V ⊗[K] W}
@@ -359,7 +364,7 @@ theorem eq_zero_of_forall_tripleDualEval_eq_zero {Ω : A ⊗[K] (A ⊗[K] A)}
   apply (b.tensorProduct (b.tensorProduct b)).repr.injective
   rw [map_zero]
   ext ⟨i, j, k⟩
-  rw [← tripleDualEval_coord_eq_repr b i j k Ω, h, Finsupp.zero_apply]
+  rw [← tripleDualEval_coord_eq_repr b i j k Ω, h, zero_apply]
 
 /-- Two $3$-tensors in `A ⊗[K] (A ⊗[K] A)` with identical factorized triple dual pairings are
 equal. -/
@@ -513,7 +518,7 @@ theorem homToDualTensor_eq_sum_basis {ι : Type*} [Fintype ι]
   refine b.ext fun j ↦ ?_
   simp only [map_sum, dualTensorHomEquiv_tmul, LinearMap.sum_apply,
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, ite_smul, one_smul,
-    zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
 private lemma tensorToHom_dual_eval_eq_dualTensorHom (t : Module.Dual R V ⊗[R] W) (v : V) :
     tensorToHom t (Module.Dual.eval R V v) = dualTensorHom R V W t v := by
@@ -585,7 +590,7 @@ theorem evalEquiv_symm_comp_dualMap_tensorToHom [Module.Finite R V] [Module.Free
   ext w'
   apply (Module.evalEquiv R V).injective
   ext v'
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.evalEquiv_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.evalEquiv_apply,
     Module.Dual.eval_apply, Module.apply_evalEquiv_symm_apply, LinearMap.dualMap_apply,
     dual_tensorToHom_apply, dual_tensorToHomTranspose_apply]
 
@@ -965,7 +970,7 @@ private lemma pairLeft_nybeTensor_eq (a' b' : Module.Dual R A) (r : A ⊗[R] A) 
       (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
       (fun _ _ _ ↦ by simp [map_add]; abel) (fun _ _ _ ↦ by simp; abel)
       (fun x y x' y' ↦ by
-        simp only [L, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+        simp only [L, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
           TensorProduct.assoc_symm_tmul, TensorProduct.map_tmul, pairDualEval_tmul,
           LinearMap.id_coe, id_eq, TensorProduct.lid_tmul, legSymm1223_tmul,
           LeftNovikovRing.symmMul_def, map_add, tensorToHom_tmul_apply, map_smul,

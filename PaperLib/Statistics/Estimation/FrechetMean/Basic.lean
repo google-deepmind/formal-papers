@@ -50,6 +50,11 @@ with their global minimizer sets (`IsMinOn ... Set.univ`).
   `PaperLib.ProbabilityTheory.exists_metricSpace_fin_two_bool_empiricalFrechetMeanSet`: concrete
   witnesses separating mean and median on `ℝ` under `TauCeti.Probability.rademacherMeasure` and on
   the discrete binary cube `Fin 2 → Bool` equipped with the Hamming metric.
+
+## References
+
+* Francois G. Meyer, *Sharp Threshold for the Frechet Mean (or Median) of Inhomogeneous
+  Erdos-Renyi Random Graphs*, arXiv:2201.11954 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

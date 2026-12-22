@@ -26,6 +26,12 @@ metric spaces, and non-vacuity/sharpness witnesses under standard Lean axioms.
 `tendsto_wassersteinSpace_iff_tendsto_probabilityMeasure`, `empiricalWasserstein`,
 `wassersteinEDist_empiricalMeasureOfFintype_rpow_le`, `dist_empiricalWasserstein_le`,
 `tendsto_uniform_integral_wassersteinOne_empiricalMeasure`.
+
+## References
+
+* Andrew Warren, Anton Afanassiev, Forest Kobayashi, Young-Heon Kim, Geoffrey Schiebinger,
+  *Principal Curves In Metric Spaces And The Space Of Probability Measures*, arXiv:2505.04168
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +53,8 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 theorem isGeodesicSegment_lineMap_subtype {s : Set E} (hs : Convex ℝ s) (x y : s) :
     IsGeodesicSegment (fun t : ℝ ↦
       (⟨AffineMap.lineMap (x : E) (y : E) (Set.projIcc 0 1 zero_le_one t : ℝ),
-        hs.lineMap_mem x.2 y.2 (Set.projIcc (0 : ℝ) 1 zero_le_one t).2⟩ : s)) x y where
+        hs.lineMap_mem x.property y.property (Set.projIcc (0 : ℝ) 1 zero_le_one t).property⟩
+          : s)) x y where
   source := Subtype.ext <| by simp only [Set.projIcc_left, AffineMap.lineMap_apply_zero]
   target := Subtype.ext <| by simp only [Set.projIcc_right, AffineMap.lineMap_apply_one]
   dist_eq a ha b hb := by simp [Subtype.dist_eq, Set.projIcc_of_mem zero_le_one ha,
@@ -125,7 +132,7 @@ theorem isCompact_univ_wassersteinSpace {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 
         hp x₀ IsTightMeasureSet.of_compactSpace fun ε _ ↦ ?_
     let R : ℝ≥0 := ⟨Metric.diam (Set.univ : Set X) + 1, add_nonneg Metric.diam_nonneg zero_le_one⟩
     refine ⟨R, fun μ _ ↦ ?_⟩
-    suffices {y : X | R ≤ nndist x₀ y} = ∅ by simp [this]
+    suffices h : {y : X | R ≤ nnDist x₀ y} = ∅ by simp [h]
     ext y; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_le, ← NNReal.coe_lt_coe]
     exact (Metric.dist_le_diam_of_mem Metric.isBounded_of_compactSpace (mem_univ x₀)
       (mem_univ y)).trans_lt (lt_add_one _)
@@ -579,7 +586,7 @@ theorem not_tendsto_wassersteinEDist_top_Icc :
         measurable_edist_left.aestronglyMeasurable, eLpNormEssSup_eq_essSup_eNorm]
     refine le_antisymm (essSup_le_of_ae_le _ (.of_forall fun x ↦ ?_)) ?_
     · dsimp only; rw [eNorm_eq_self, edist_dist]; exact ENNReal.ofReal_le_one.2 <| by
-        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg x.2.1]; exact x.2.2
+        rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg x.property.1]; exact x.property.2
     · by_contra! hlt
       have hae : ∀ᵐ x ∂(μs n : Measure V), edist x x₀ < 1 :=
         (ae_le_essSup (f := fun x : V ↦ ‖edist x x₀‖ₑ) (μ := (μs n : Measure V))).mono

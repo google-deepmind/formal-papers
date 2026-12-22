@@ -7,6 +7,7 @@ public import TauCeti.Computability.Simple.Low
 
 import TauCeti.Computability.Approximation.CEDegree
 import TauCeti.Computability.Approximation.CEOracle
+import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Simple.Lowness
 
 /-!
@@ -284,7 +285,7 @@ variable {A : ℕ → Finset ℕ}
 private theorem computable₂_indicator_of_stages
     (hAc : Computable fun s ↦ Finset.equivBitIndices.symm (A s)) :
     Computable₂ fun s x ↦ (A s : Set ℕ).indicator (1 : ℕ → ℕ) x := by
-  have hmem := computablePred_mem_of_computable_equivBitIndices hAc
+  have hmem := TauCeti.computablePred_mem_of_computable_equivBitIndices hAc
   exact (Computable.cond hmem.decide (Computable.const 1) (Computable.const 0)).of_eq
     fun ⟨s, x⟩ ↦ by by_cases hx : x ∈ A s <;> simp [hx]
 
@@ -305,7 +306,7 @@ theorem computableIn_entryModulus_stageLimit
     ComputableIn {(stageLimit A).oracle} (entryModulus A) := by
   classical
   have hmemA : ComputablePred fun p : ℕ × ℕ ↦ p.2 ∈ A p.1 :=
-    computablePred_mem_of_computable_equivBitIndices hAc
+    TauCeti.computablePred_mem_of_computable_equivBitIndices hAc
   have hmem_stage : ComputableIn {(stageLimit A).oracle} fun p : ℕ × ℕ ↦ decide (p.1 ∈ A p.2) :=
     (hmemA.decide.comp (Computable.snd.pair Computable.fst)).computableIn
   have hnot_lim : ComputableIn {(stageLimit A).oracle}
@@ -736,7 +737,7 @@ theorem IsCEDegree.sup {d₁ d₂ : _root_.TuringDegree} (h₁ : IsCEDegree d₁
 a join-semilattice under the inherited Turing join `⊔`. -/
 instance instSemilatticeSupSubtypeIsCEDegree :
     SemilatticeSup {d : _root_.TuringDegree // IsCEDegree d} where
-  sup a b := ⟨a.1 ⊔ b.1, a.2.sup b.2⟩
+  sup a b := ⟨a.val ⊔ b.val, a.property.sup b.property⟩
   le_sup_left _ _ := Subtype.mk_le_mk.2 le_sup_left
   le_sup_right _ _ := Subtype.mk_le_mk.2 le_sup_right
   sup_le _ _ _ h₁ h₂ := Subtype.mk_le_mk.2 (sup_le (Subtype.mk_le_mk.1 h₁) (Subtype.mk_le_mk.1 h₂))

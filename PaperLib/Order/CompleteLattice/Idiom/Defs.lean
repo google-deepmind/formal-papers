@@ -90,6 +90,9 @@ are reused directly from `PaperLib.Order.Lattice.ForbiddenSublattice`, and
   `doi:10.1007/978-3-642-67678-9`, ISBN `3-540-10111-X`.
 - J. Picado and A. Pultr, *Frames and Locales: Topology without Points*, Frontiers in Mathematics,
   Birkhäuser Basel, 2012, `doi:10.1007/978-3-0348-0154-6`.
+* Mauricio Medina-Bárcenas, Martha Lizbeth Shaid Sandoval-Miranda, Ángel Zaldívar-Corichi, *A
+  point-free version of torsionfree classes and the Goldie torsion theory*, arXiv:2402.17084
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +111,7 @@ variable {ι : Sort*} {α : Type*} [CompleteLattice α] {a : α}
 complete lattice `α`, dual to `Set.Iic.instCompleteLattice`. -/
 scoped instance instCompleteLattice : CompleteLattice (Set.Ici a) where
   sSup S := ⟨a ⊔ sSup ((↑) '' S), le_sup_left⟩
-  sInf S := ⟨sInf ((↑) '' S), le_sInf <| by rintro _ ⟨b, _, rfl⟩; exact b.2⟩
+  sInf S := ⟨sInf ((↑) '' S), le_sInf <| by rintro _ ⟨b, _, rfl⟩; exact b.property⟩
   isLUB_sSup _ :=
     ⟨fun _ hb ↦ le_sup_of_le_right <| le_sSup <| Set.mem_image_of_mem Subtype.val hb,
       fun b hb ↦ sup_le b.property <| sSup_le fun _ ⟨_, hd, hd'⟩ ↦ hd' ▸ hb hd⟩
@@ -126,7 +129,8 @@ supremum `sSup ((↑) '' S)`. -/
 theorem coe_sSup_of_nonempty {S : Set (Set.Ici a)} (hS : S.Nonempty) :
     (↑(sSup S) : α) = sSup ((↑) '' S) := by
   obtain ⟨c, hc⟩ := hS
-  exact (coe_sSup S).trans (sup_eq_right.mpr (c.2.trans (le_sSup (Set.mem_image_of_mem _ hc))))
+  exact (coe_sSup S).trans (sup_eq_right.mpr (c.property.trans (le_sSup
+      (Set.mem_image_of_mem _ hc))))
 
 /-- Coercion of an indexed supremum `⨆ i, f i` in `Set.Ici a` to `α`. -/
 @[simp]
@@ -242,15 +246,16 @@ supremum of meets over all finite subsets of `s`. -/
 theorem inf_sSup_eq_iSup_finset_sup (a : α) (s : Set α) :
     a ⊓ sSup s = ⨆ (t : Finset α) (_ : (↑t : Set α) ⊆ s), a ⊓ t.sup id := by
   classical
-  let g : {t : Finset α // (↑t : Set α) ⊆ s} → α := fun t ↦ t.1.sup id
+  let g : {t : Finset α // (↑t : Set α) ⊆ s} → α := fun t ↦ t.val.sup id
   have hdir : Directed (· ≤ ·) g := fun t₁ t₂ ↦
-    ⟨⟨t₁.1 ∪ t₂.1, by simp [t₁.2, t₂.2]⟩, Finset.sup_mono Finset.subset_union_left,
+    ⟨⟨t₁.val ∪ t₂.val, by simp [t₁.property, t₂.property]⟩, Finset.sup_mono
+        Finset.subset_union_left,
       Finset.sup_mono Finset.subset_union_right⟩
   have hsSup : sSup s = ⨆ t, g t := le_antisymm
     (sSup_le fun x hx ↦ by
       let tx : {t : Finset α // (↑t : Set α) ⊆ s} := ⟨{x}, by simpa using hx⟩
       exact (show x = g tx by simp [g, tx]).trans_le (le_iSup g tx))
-    (iSup_le fun t ↦ Finset.sup_le fun x hx ↦ le_sSup (t.2 hx))
+    (iSup_le fun t ↦ Finset.sup_le fun x hx ↦ le_sSup (t.property hx))
   rw [hsSup, inf_iSup_directed_eq a hdir, iSup_subtype]
 
 end Helpers
@@ -331,7 +336,7 @@ instance instIsUpperContinuousPi {ι : Type*} {α : ι → Type*} [∀ i, Comple
   inf_sSup_eq_of_directedOn a {s} _ hs := by
     funext i
     have hdir : Directed (· ≤ ·) (fun f : s ↦ (f : ∀ j, α j) i) := fun f₁ f₂ ↦ by
-      obtain ⟨f₃, hf₃, h₁₃, h₂₃⟩ := hs f₁.1 f₁.2 f₂.1 f₂.2
+      obtain ⟨f₃, hf₃, h₁₃, h₂₃⟩ := hs f₁.val f₁.property f₂.val f₂.property
       exact ⟨⟨f₃, hf₃⟩, h₁₃ i, h₂₃ i⟩
     rw [Pi.inf_apply, sSup_apply, inf_iSup_directed_eq (a i) hdir, ← iSup_subtype'', iSup_apply]
     rfl
@@ -343,7 +348,7 @@ continuous. -/
 instance instIsUpperContinuous {α : Type*} [CompleteLattice α] [PaperLib.Order.IsUpperContinuous α]
     {a : α} : PaperLib.Order.IsUpperContinuous (Set.Iic a) where
   inf_sSup_eq_of_directedOn x {S} _ hS := by
-    have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.mono_coe _)
+    have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.val_monotone _)
     apply Subtype.ext
     rw [Set.Iic.coe_inf, Set.Iic.coe_sSup, inf_sSup_directed_eq (x : α) hS', iSup_image,
       Set.Iic.coe_biSup]
@@ -360,7 +365,7 @@ instance instIsUpperContinuous {α : Type*} [CompleteLattice α] [PaperLib.Order
   inf_sSup_eq_of_directedOn x {S} _ hS := by
     rcases S.eq_empty_or_nonempty with rfl | hSne
     · simp
-    · have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.mono_coe _)
+    · have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.val_monotone _)
       apply Subtype.ext
       rw [← sSup_image, Set.Ici.coe_inf, Ici.coe_sSup_of_nonempty hSne,
         Ici.coe_sSup_of_nonempty (hSne.image _), inf_sSup_directed_eq (x : α) hS',
@@ -378,7 +383,7 @@ instance instIsUpperContinuous {α : Type*} [CompleteLattice α] [PaperLib.Order
   inf_sSup_eq_of_directedOn x {S} _ hS := by
     rcases S.eq_empty_or_nonempty with rfl | hSne
     · simp
-    · have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.mono_coe _)
+    · have hS' : DirectedOn (· ≤ ·) ((↑) '' S : Set α) := hS.mono_comp (Subtype.val_monotone _)
       apply Subtype.ext
       rw [← sSup_image, Set.Icc.coe_inf, Set.Icc.coe_sSup Fact.out hSne,
         Set.Icc.coe_sSup Fact.out (hSne.image _), inf_sSup_directed_eq (x : α) hS',
@@ -773,9 +778,9 @@ theorem isIdiomQuotient_snd : IsIdiomQuotient (sndFrameHom α β) :=
 end IsIdiomQuotient
 
 /-- Every order isomorphism `e : α ≃o β` between complete lattices induces an idiom quotient
-`(e : FrameHom α β)`. -/
+`e.toFrameHom : FrameHom α β`. -/
 theorem orderIso_isIdiomQuotient {α β : Type*} [CompleteLattice α] [CompleteLattice β]
-    (e : α ≃o β) : IsIdiomQuotient (e : FrameHom α β) :=
+    (e : α ≃o β) : IsIdiomQuotient e.toFrameHom :=
   e.surjective
 
 end PaperLib.Idiom

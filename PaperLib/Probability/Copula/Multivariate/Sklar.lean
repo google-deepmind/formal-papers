@@ -3,6 +3,8 @@ module
 public import PaperLib.Probability.Copula.Measure
 public import PaperLib.Probability.Copula.Multivariate.Calculus
 
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Atom
 import TauCeti.MeasureTheory.Measure.Real
@@ -42,6 +44,11 @@ mixed-partial copula density factorizations via iterated coordinate derivatives 
   and iterated mixed-partial copula density factorization.
 * `ProbabilityTheory.multivariateJointCdf_dirac_eq_copula_cdfUnit`: atomic non-uniqueness
   witness on `Fin d → ℝ`.
+
+## References
+
+* Heyang Gong, *An Information Aggregation Operator*, arXiv:2401.15867 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -776,7 +783,7 @@ theorem cdf_def {d : ℕ} (C : MultivariateCopula d) (u : Fin d → ℝ) :
 theorem cdf_coe {d : ℕ} (C : MultivariateCopula d) (u : Fin d → unitInterval) :
     C.cdf (fun i ↦ (u i : ℝ)) = C u := by
   rw [cdf_def]
-  congr 1; ext i; exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (u i).2)
+  congr 1; ext i; exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (u i).property)
 
 /-- Joint continuity of `C.cdf` on `Fin d → ℝ`. -/
 theorem continuous_cdf {d : ℕ} (C : MultivariateCopula d) : Continuous C.cdf := by

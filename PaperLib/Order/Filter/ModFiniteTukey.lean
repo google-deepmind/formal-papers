@@ -78,14 +78,14 @@ theorem Filter.hasCountablePseudointersections_iff_isCountablyDirected {α : Typ
   · rcases A.eq_empty_or_nonempty with rfl | hne
     · exact ⟨default, by simp⟩
     · rcases hA.exists_eq_range hne with ⟨f, rfl⟩
-      rcases hp (fun n ↦ (f n).elem.1) (fun n ↦ (f n).elem.2) with ⟨B, hBF, hB⟩
+      rcases hp (fun n ↦ (f n).elem.val) (fun n ↦ (f n).elem.property) with ⟨B, hBF, hB⟩
       refine ⟨ModFiniteInclusionPoset.ofMem B hBF, ?_⟩
       rintro _ ⟨n, rfl⟩
       simpa using hB n
   · let A : Set F.ModFiniteInclusionPoset :=
       Set.range fun n : ℕ ↦ ModFiniteInclusionPoset.ofMem (S n) (hSF n)
     rcases hcd A (Set.countable_range _) with ⟨u, hu⟩
-    exact ⟨u.elem.1, u.elem.2, fun n ↦ by simpa using hu _ (Set.mem_range_self n)⟩
+    exact ⟨u.elem.val, u.elem.property, fun n ↦ by simpa using hu _ (Set.mem_range_self n)⟩
 
 /-- If $F$ has countable pseudo-intersections, then $(F, \supseteq^*)$ does not Tukey dominate
 $\mathbb{N}$. -/
@@ -529,11 +529,11 @@ theorem Ultrafilter.hasCountablePseudointersections_or_exists_tukeyGe_revInclusi
       exact ⟨hxX, rfl⟩
     refine ⟨U.map π, hVcof, ?_⟩
     rw [tukeyGe_iff_exists_isGaloisTukeyConnection]
-    refine ⟨fun A ↦ Filter.ModFiniteInclusionPoset.ofMem (π ⁻¹' A.elem.1) A.elem.2,
-      fun X ↦ Filter.RevInclusionPoset.ofMem {n : ℕ | (X.elem.1 ∩ π ⁻¹' {n}).Infinite}
-        (hfib X.elem.1 X.elem.2), ?_⟩
+    refine ⟨fun A ↦ Filter.ModFiniteInclusionPoset.ofMem (π ⁻¹' A.elem.val) A.elem.property,
+      fun X ↦ Filter.RevInclusionPoset.ofMem {n : ℕ | (X.elem.val ∩ π ⁻¹' {n}).Infinite}
+        (hfib X.elem.val X.elem.property), ?_⟩
     rw [isGaloisTukeyConnection_iff]
-    intro A X hle n (hn : (X.elem.1 ∩ π ⁻¹' {n}).Infinite)
+    intro A X hle n (hn : (X.elem.val ∩ π ⁻¹' {n}).Infinite)
     rw [Filter.ModFiniteInclusionPoset.le_iff] at hle
     by_contra hnA
     refine hn (hle.subset fun x ⟨hxX, hπx⟩ ↦ ⟨hxX, ?_⟩)
@@ -606,24 +606,25 @@ theorem Ultrafilter.tukeyEquiv_nhds_revInclusionPoset {α : Type*} (U : Ultrafil
   rw [tukeyEquiv_iff_tukeyGe, tukeyGe_iff_exists_isGaloisTukeyConnection,
     tukeyGe_iff_exists_isGaloisTukeyConnection]
   have hbasis : ∀ N : (𝓝 U).RevInclusionPoset,
-      ∃ s : Set α, s ∈ U ∧ {V : Ultrafilter α | s ∈ V} ⊆ N.elem.1 := fun N ↦ by
-    rcases (TopologicalSpace.IsTopologicalBasis.mem_nhds_iff ultrafilterBasis_is_basis).mp N.elem.2
+      ∃ s : Set α, s ∈ U ∧ {V : Ultrafilter α | s ∈ V} ⊆ N.elem.val := fun N ↦ by
+    rcases (TopologicalSpace.IsTopologicalBasis.mem_nhds_iff ultrafilterBasis_is_basis).mp
+        N.elem.property
       with ⟨W, ⟨s, rfl⟩, hUs, hWN⟩
     exact ⟨s, hUs, hWN⟩
   choose s hs hsub using hbasis
-  refine ⟨⟨fun A ↦ Filter.RevInclusionPoset.ofMem {V : Ultrafilter α | A.elem.1 ∈ V}
-      ((ultrafilter_isOpen_basic A.elem.1).mem_nhds A.elem.2),
+  refine ⟨⟨fun A ↦ Filter.RevInclusionPoset.ofMem {V : Ultrafilter α | A.elem.val ∈ V}
+      ((ultrafilter_isOpen_basic A.elem.val).mem_nhds A.elem.property),
     fun N ↦ Filter.RevInclusionPoset.ofMem (s N) (hs N), ?_⟩,
     ⟨fun N ↦ Filter.RevInclusionPoset.ofMem (s N) (hs N),
-      fun A ↦ Filter.RevInclusionPoset.ofMem {V : Ultrafilter α | A.elem.1 ∈ V}
-        ((ultrafilter_isOpen_basic A.elem.1).mem_nhds A.elem.2), ?_⟩⟩
+      fun A ↦ Filter.RevInclusionPoset.ofMem {V : Ultrafilter α | A.elem.val ∈ V}
+        ((ultrafilter_isOpen_basic A.elem.val).mem_nhds A.elem.property), ?_⟩⟩
   · rw [isGaloisTukeyConnection_iff]
     intro A N hle
     rw [Filter.RevInclusionPoset.le_iff] at hle ⊢
     intro x hx
     by_contra hxA
     have hpure : (pure x : Ultrafilter α) ∈ {V : Ultrafilter α | s N ∈ V} := hx
-    have hmem : (pure x : Ultrafilter α) ∈ {V : Ultrafilter α | A.elem.1 ∈ V} :=
+    have hmem : (pure x : Ultrafilter α) ∈ {V : Ultrafilter α | A.elem.val ∈ V} :=
       hle (hsub N hpure)
     exact hxA hmem
   · rw [isGaloisTukeyConnection_iff]
@@ -644,65 +645,67 @@ theorem Ultrafilter.isTukeyTop_of_homeomorph_ultrafilter {α : Type*} [Infinite 
 
 private def homeomorphSubtypeIsFreeCofinite (α : Type*) :
     {U : Ultrafilter α // U.IsFree} ≃ₜ {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} where
-  toFun p := ⟨p.1, (Ultrafilter.isFree_iff p.1).mp p.2⟩
-  invFun p := ⟨p.1, (Ultrafilter.isFree_iff p.1).mpr p.2⟩
+  toFun p := ⟨p.val, (Ultrafilter.isFree_iff p.val).mp p.property⟩
+  invFun p := ⟨p.val, (Ultrafilter.isFree_iff p.val).mpr p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 /-- In the Stone–Čech remainder $\beta\alpha \setminus \alpha$ of ultrafilters refining
 `Filter.cofinite` equipped with the subspace topology, the neighborhood filter $\mathcal{N}(p)$ at
 each point $p$ satisfies $(\mathcal{N}(p), \supseteq) \equiv_T (p, \supseteq^*)$. -/
 theorem Ultrafilter.tukeyEquiv_nhds_subtype_cofinite_modFiniteInclusionPoset {α : Type*}
     (p : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite}) :
-    TukeyEquiv (𝓝 p).RevInclusionPoset (p.1 : Filter α).ModFiniteInclusionPoset := by
+    TukeyEquiv (𝓝 p).RevInclusionPoset (p.val : Filter α).ModFiniteInclusionPoset := by
   rw [tukeyEquiv_iff_tukeyGe, tukeyGe_iff_exists_isGaloisTukeyConnection,
     tukeyGe_iff_exists_isGaloisTukeyConnection]
   have hbasis0 : ∀ (M : Set {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite}),
-      M ∈ 𝓝 p → ∃ s : Set α, s ∈ p.1 ∧
-        {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | s ∈ q.1} ⊆ M :=
+      M ∈ 𝓝 p → ∃ s : Set α, s ∈ p.val ∧
+        {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | s ∈ q.val} ⊆ M :=
     fun M hmem ↦ by
       rw [nhds_induced, Filter.mem_comap] at hmem
       rcases hmem with ⟨V, hVp, hVM⟩
       rcases (TopologicalSpace.IsTopologicalBasis.mem_nhds_iff ultrafilterBasis_is_basis).mp hVp
         with ⟨W, ⟨s, rfl⟩, hps, hWV⟩
       exact ⟨s, hps, fun q hq ↦ hVM (hWV hq)⟩
-  choose s hs hsub using fun N : (𝓝 p).RevInclusionPoset ↦ hbasis0 N.elem.1 N.elem.2
+  choose s hs hsub using fun N : (𝓝 p).RevInclusionPoset ↦ hbasis0 N.elem.val N.elem.property
   refine ⟨⟨fun A ↦ Filter.RevInclusionPoset.ofMem
-      {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | A.elem.1 ∈ q.1}
-      ((isOpen_induced (ultrafilter_isOpen_basic A.elem.1)).mem_nhds A.elem.2),
+      {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | A.elem.val ∈ q.val}
+      ((isOpen_induced (ultrafilter_isOpen_basic A.elem.val)).mem_nhds A.elem.property),
     fun N ↦ Filter.ModFiniteInclusionPoset.ofMem (s N) (hs N), ?_⟩,
     ⟨fun N ↦ Filter.ModFiniteInclusionPoset.ofMem (s N) (hs N),
       fun A ↦ Filter.RevInclusionPoset.ofMem
-        {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | A.elem.1 ∈ q.1}
-        ((isOpen_induced (ultrafilter_isOpen_basic A.elem.1)).mem_nhds A.elem.2), ?_⟩⟩
+        {q : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} | A.elem.val ∈ q.val}
+        ((isOpen_induced (ultrafilter_isOpen_basic A.elem.val)).mem_nhds A.elem.property), ?_⟩⟩
   · rw [isGaloisTukeyConnection_iff]
     intro A N hle
     rw [Filter.RevInclusionPoset.le_iff, Filter.RevInclusionPoset.elem_val_ofMem] at hle
     rw [Filter.ModFiniteInclusionPoset.le_iff, Filter.ModFiniteInclusionPoset.elem_val_ofMem]
     by_contra hinf
-    have hinf' : Set.Infinite (s N \ A.elem.1) := hinf
-    have : (Filter.principal (s N \ A.elem.1) ⊓ Filter.cofinite).NeBot := by
+    have hinf' : Set.Infinite (s N \ A.elem.val) := hinf
+    have : (Filter.principal (s N \ A.elem.val) ⊓ Filter.cofinite).NeBot := by
       rw [Filter.inf_neBot_iff]
       intro u hu v hv
       rcases (hinf'.sdiff (Filter.mem_cofinite.mp hv)).nonempty with ⟨x, hx1, hx2⟩
       exact ⟨x, Filter.mem_principal.mp hu hx1, not_not.mp hx2⟩
-    rcases Ultrafilter.exists_le (Filter.principal (s N \ A.elem.1) ⊓ Filter.cofinite) with ⟨q, hq⟩
+    rcases Ultrafilter.exists_le (Filter.principal
+        (s N \ A.elem.val) ⊓ Filter.cofinite) with ⟨q, hq⟩
     have hqcof : (q : Filter α) ≤ Filter.cofinite := hq.trans inf_le_right
-    have hqdiff : s N \ A.elem.1 ∈ q := Filter.le_principal_iff.mp (hq.trans inf_le_left)
+    have hqdiff : s N \ A.elem.val ∈ q := Filter.le_principal_iff.mp (hq.trans inf_le_left)
     let qsub : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} := ⟨q, hqcof⟩
-    have hqA : A.elem.1 ∈ q :=
-      hle (hsub N (Filter.mem_of_superset hqdiff Set.sdiff_subset : s N ∈ qsub.1))
-    have hqAc : A.elem.1ᶜ ∈ q := Filter.mem_of_superset hqdiff fun _ hx ↦ hx.2
+    have hqA : A.elem.val ∈ q :=
+      hle (hsub N (Filter.mem_of_superset hqdiff Set.sdiff_subset : s N ∈ qsub.val))
+    have hqAc : A.elem.valᶜ ∈ q := Filter.mem_of_superset hqdiff fun _ hx ↦ hx.2
     exact q.empty_notMem (by simpa using Filter.inter_mem hqA hqAc)
   · rw [isGaloisTukeyConnection_iff]
     intro N A hle
     rw [Filter.ModFiniteInclusionPoset.le_iff, Filter.ModFiniteInclusionPoset.elem_val_ofMem] at hle
     rw [Filter.RevInclusionPoset.le_iff, Filter.RevInclusionPoset.elem_val_ofMem]
-    intro q (hqA : A.elem.1 ∈ q.1)
+    intro q (hqA : A.elem.val ∈ q.val)
     refine hsub N ?_
-    have hcompl : (A.elem.1 \ s N)ᶜ ∈ q.1 := q.2 (Filter.mem_cofinite.mpr (by simpa using hle))
+    have hcompl : (A.elem.val \ s N)ᶜ ∈ q.val :=
+        q.property (Filter.mem_cofinite.mpr (by simpa using hle))
     exact Filter.mem_of_superset (Filter.inter_mem hqA hcompl) fun x ⟨hxA, hxnot⟩ ↦ by
       by_contra hxs
       exact hxnot ⟨hxA, hxs⟩
@@ -712,7 +715,7 @@ with the subspace topology, the neighborhood filter $\mathcal{N}(p)$ at each fre
 satisfies $(\mathcal{N}(p), \supseteq) \equiv_T (p, \supseteq^*)$. -/
 theorem Ultrafilter.tukeyEquiv_nhds_subtype_isFree_modFiniteInclusionPoset {α : Type*}
     (p : {U : Ultrafilter α // U.IsFree}) :
-    TukeyEquiv (𝓝 p).RevInclusionPoset (p.1 : Filter α).ModFiniteInclusionPoset :=
+    TukeyEquiv (𝓝 p).RevInclusionPoset (p.val : Filter α).ModFiniteInclusionPoset :=
   (tukeyEquiv_nhds_of_homeomorph (homeomorphSubtypeIsFreeCofinite α) p).trans
     (Ultrafilter.tukeyEquiv_nhds_subtype_cofinite_modFiniteInclusionPoset
       (homeomorphSubtypeIsFreeCofinite α p))
@@ -724,8 +727,8 @@ theorem Ultrafilter.isModFiniteTukeyTop_of_homeomorph_remainder_cofinite {α : T
     (h : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite} ≃ₜ
       {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite})
     (p : {U : Ultrafilter α // (U : Filter α) ≤ Filter.cofinite})
-    (hp : p.1.IsModFiniteTukeyTop) :
-    (h p).1.IsModFiniteTukeyTop := by
+    (hp : p.val.IsModFiniteTukeyTop) :
+    (h p).val.IsModFiniteTukeyTop := by
   rw [Ultrafilter.isModFiniteTukeyTop_iff_filter_isModFiniteTukeyTop,
     Filter.isModFiniteTukeyTop_iff] at hp ⊢
   exact (Ultrafilter.tukeyEquiv_nhds_subtype_cofinite_modFiniteInclusionPoset (h p)).symm.trans
@@ -738,8 +741,8 @@ subtype): every self-homeomorphism of `{U : Ultrafilter α // U.IsFree}` preserv
 theorem Ultrafilter.isModFiniteTukeyTop_of_homeomorph_remainder {α : Type*} [Infinite α]
     (h : {U : Ultrafilter α // U.IsFree} ≃ₜ {U : Ultrafilter α // U.IsFree})
     (p : {U : Ultrafilter α // U.IsFree})
-    (hp : p.1.IsModFiniteTukeyTop) :
-    (h p).1.IsModFiniteTukeyTop := by
+    (hp : p.val.IsModFiniteTukeyTop) :
+    (h p).val.IsModFiniteTukeyTop := by
   rw [Ultrafilter.isModFiniteTukeyTop_iff_filter_isModFiniteTukeyTop,
     Filter.isModFiniteTukeyTop_iff] at hp ⊢
   exact (Ultrafilter.tukeyEquiv_nhds_subtype_isFree_modFiniteInclusionPoset (h p)).symm.trans

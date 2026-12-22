@@ -54,6 +54,11 @@ inner model of $\mathrm{ZF}$ over `ZFSet.{u}` and `ZFClass.{u}`:
   `ZFSet.satisfiesReplacement_constructibleClass`, `ZFSet.isZFModel_constructibleClass`,
   `ZFSet.isInnerModel_constructibleClass`, `ZFSet.constructibleClass_notCMem_univ`,
   `ZFSet.not_isAlmostUniversal_constructible`, `ZFSet.not_isInnerModel_constructible`.
+
+## References
+
+* Vera Fischer, Corey Bacal Switzer, *Cohen Preservation and Independence*, arXiv:2208.09854
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,7 +278,7 @@ theorem sUnion_mem_definablePowerset_of_isTransitive {t x : ZFSet.{u}}
   simp only [φ, BoundedFormula.realize_ex, BoundedFormula.realize_inf, Term.realize_bdMem,
     Term.realize_var, Sum.elim_inl, id_eq]
   exact ⟨fun hz ↦ let ⟨w, hwx, hzw⟩ := mem_sUnion.mp hz; ⟨⟨w, ht.mem_trans hwx hx⟩, hwx, hzw⟩,
-    fun ⟨w, hwx, hzw⟩ ↦ mem_sUnion.mpr ⟨w.1, hwx, hzw⟩⟩
+    fun ⟨w, hwx, hzw⟩ ↦ mem_sUnion.mpr ⟨w.val, hwx, hzw⟩⟩
 
 /-- Over any transitive set `t`, if `x, y ∈ t`, then `x \ y ∈ t.definablePowerset`. -/
 theorem sdiff_mem_definablePowerset_of_isTransitive {t x y : ZFSet.{u}}
@@ -309,14 +314,14 @@ private def singletonRelFormula {M : ZFClass.{u}} {n : ℕ}
 private lemma realize_singletonRelFormula {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {n : ℕ}
     (a s : Language.set.Term (M ⊕ Fin n)) (xs : Fin n → M) :
     (singletonRelFormula a s).Realize id xs ↔
-      (s.realize (Sum.elim id xs)).1 = ({(a.realize (Sum.elim id xs)).1} : ZFSet.{u}) := by
+      (s.realize (Sum.elim id xs)).val = ({(a.realize (Sum.elim id xs)).val} : ZFSet.{u}) := by
   simp only [singletonRelFormula, BoundedFormula.realize_all, BoundedFormula.realize_iff,
     Term.realize_bdMem, BoundedFormula.realize_bdEqual, ZFClass.relMap_memSymb,
     Matrix.cons_val_zero, Matrix.cons_val_one, Term.realize_liftAt_one_self, Term.realize_var,
     Sum.elim_inr, Fin.snoc_last, Subtype.ext_iff]
   refine ⟨fun h ↦ ?_, fun h _ ↦ by simp [h]⟩
   ext z; rw [mem_singleton]
-  exact ⟨fun hzs ↦ (h ⟨z, hM.mem_of_mem (s.realize (Sum.elim id xs)).2 hzs⟩).mp hzs,
+  exact ⟨fun hzs ↦ (h ⟨z, hM.mem_of_mem (s.realize (Sum.elim id xs)).property hzs⟩).mp hzs,
     fun hza ↦ hza ▸ (h (a.realize (Sum.elim id xs))).mpr rfl⟩
 
 private def prodDefFormula {M : ZFClass.{u}} (cx cy : M) : Language.set.BoundedFormula M 1 :=
@@ -357,7 +362,7 @@ theorem prod_mem_definablePowerset_iterate_three_of_isTransitive {t x y : ZFSet.
     exact ⟨⟨a, htt₂ hat⟩, ⟨b, htt₂ hbt⟩, ⟨{a}, ht₁t₂ (singleton_mem_definablePowerset hat)⟩,
       ⟨{a, b}, ht₁t₂ (upair_mem_definablePowerset hat hbt)⟩, ⟨⟨⟨⟨hax, hby⟩, rfl⟩, rfl⟩, hpair⟩⟩
   · rintro ⟨a, b, s, p, ⟨⟨⟨⟨hax, hby⟩, hs⟩, hp⟩, hz⟩⟩
-    rw [hz, hs, hp]; exact mem_prod.mpr ⟨a.1, hax, b.1, hby, rfl⟩
+    rw [hz, hs, hp]; exact mem_prod.mpr ⟨a.val, hax, b.val, hby, rfl⟩
 
 /-- Stage bound for singletons: `x ∈ constructible α` implies `{x} ∈ constructible (α + 1)`. -/
 theorem singleton_mem_constructible_add_one {x : ZFSet.{u}} {α : Ordinal.{u}}

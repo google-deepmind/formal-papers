@@ -240,7 +240,7 @@ private lemma le_l2_opNorm_of_svd {m n r : Type*}
     mul_one, mul_one] at hle
   exact hle
 
-private lemma rank_mul_left_of_transpose_mul_self {m n r : Type*} [Fintype m] [Fintype n]
+private lemma rank_mul_left_of_transpose_mul_self {m n r : Type*} [Fintype m] [Finite n]
     [Fintype r] [DecidableEq r] {U : Matrix m r ℝ} (hU : Uᵀ * U = 1) (A : Matrix r n ℝ) :
     (U * A).rank = A.rank :=
   le_antisymm (rank_mul_le_right U A) <| by
@@ -282,13 +282,13 @@ private lemma submatrix_cols_orth {p : Type*} [Fintype p] {r a : ℕ}
 private lemma submatrix_cols_disj {p : Type*} [Fintype p] {r k : ℕ} (hk : k ≤ r)
     {Q : Matrix p (Fin r) ℝ} (hQ : Qᵀ * Q = 1) :
     (Q.submatrix id (Fin.castLE hk))ᵀ *
-      Q.submatrix id (fun j : Fin (r - k) ↦ ⟨k + j.1, by omega⟩) = 0 := by
+      Q.submatrix id (fun j : Fin (r - k) ↦ ⟨k + j.val, by omega⟩) = 0 := by
   ext x y
-  have hne : (Fin.castLE hk x : Fin r) ≠ ⟨k + y.1, by omega⟩ := fun h ↦ by
+  have hne : (Fin.castLE hk x : Fin r) ≠ ⟨k + y.val, by omega⟩ := fun h ↦ by
     have hv := congrArg Fin.val h; dsimp at hv; omega
-  have hxy : (Qᵀ * Q) (Fin.castLE hk x) ⟨k + y.1, by omega⟩ =
-      (1 : Matrix (Fin r) (Fin r) ℝ) (Fin.castLE hk x) ⟨k + y.1, by omega⟩ :=
-    congrFun (congrFun hQ (Fin.castLE hk x)) ⟨k + y.1, by omega⟩
+  have hxy : (Qᵀ * Q) (Fin.castLE hk x) ⟨k + y.val, by omega⟩ =
+      (1 : Matrix (Fin r) (Fin r) ℝ) (Fin.castLE hk x) ⟨k + y.val, by omega⟩ :=
+    congrFun (congrFun hQ (Fin.castLE hk x)) ⟨k + y.val, by omega⟩
   rw [Matrix.one_apply_ne hne] at hxy
   simpa only [Matrix.mul_apply, transpose_apply, submatrix_apply, id_eq, Matrix.zero_apply]
     using hxy
@@ -861,19 +861,19 @@ theorem exists_isNuclearSubgradWitness_split_of_svd {r k : ℕ} (hk : k ≤ r)
     {U : Matrix m (Fin r) ℝ} {V : Matrix n (Fin r) ℝ} {σ : Fin r → ℝ} {Y : Matrix m n ℝ}
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) (hσ : ∀ i, 0 ≤ σ i)
     (hY : Y = U * diagonal σ * Vᵀ) {ν : ℝ} (hν : 0 < ν)
-    (hgt : ∀ i : Fin r, i.1 < k → ν < σ i) (hle : ∀ i : Fin r, k ≤ i.1 → σ i ≤ ν) :
+    (hgt : ∀ i : Fin r, i.val < k → ν < σ i) (hle : ∀ i : Fin r, k ≤ i.val → σ i ≤ ν) :
     let U₁ : Matrix m (Fin k) ℝ := U.submatrix id (Fin.castLE hk)
     let V₁ : Matrix n (Fin k) ℝ := V.submatrix id (Fin.castLE hk)
     let σ₁ : Fin k → ℝ := fun i ↦ σ (Fin.castLE hk i) - ν
-    let U₂ : Matrix m (Fin (r - k)) ℝ := U.submatrix id fun j ↦ ⟨k + j.1, by omega⟩
-    let V₂ : Matrix n (Fin (r - k)) ℝ := V.submatrix id fun j ↦ ⟨k + j.1, by omega⟩
-    let W : Matrix m n ℝ := U₂ * diagonal (fun j ↦ σ ⟨k + j.1, by omega⟩ / ν) * V₂ᵀ
+    let U₂ : Matrix m (Fin (r - k)) ℝ := U.submatrix id fun j ↦ ⟨k + j.val, by omega⟩
+    let V₂ : Matrix n (Fin (r - k)) ℝ := V.submatrix id fun j ↦ ⟨k + j.val, by omega⟩
+    let W : Matrix m n ℝ := U₂ * diagonal (fun j ↦ σ ⟨k + j.val, by omega⟩ / ν) * V₂ᵀ
     U₁ᵀ * U₁ = 1 ∧ V₁ᵀ * V₁ = 1 ∧ (∀ i, 0 < σ₁ i) ∧
       singularValueThreshold ν Y = U₁ * diagonal σ₁ * V₁ᵀ ∧
       (ν⁻¹ : ℝ) • (Y - singularValueThreshold ν Y) = U₁ * V₁ᵀ + W ∧
       IsNuclearSubgradWitness U₁ V₁ W := by
   intro U₁ V₁ σ₁ U₂ V₂ W
-  have hf2 : Function.Injective (fun j : Fin (r - k) ↦ (⟨k + j.1, by omega⟩ : Fin r)) :=
+  have hf2 : Function.Injective (fun j : Fin (r - k) ↦ (⟨k + j.val, by omega⟩ : Fin r)) :=
     fun _ _ h ↦ Fin.ext (by have hv := congrArg Fin.val h; dsimp at hv; omega)
   have hU₁ : U₁ᵀ * U₁ = 1 := submatrix_cols_orth hU (Fin.castLE hk) (Fin.castLE_injective hk)
   have hV₁ : V₁ᵀ * V₁ = 1 := submatrix_cols_orth hV (Fin.castLE hk) (Fin.castLE_injective hk)
@@ -882,7 +882,7 @@ theorem exists_isNuclearSubgradWitness_split_of_svd {r k : ℕ} (hk : k ≤ r)
   have sum_split : ∀ f : Fin r → ℝ,
       ∑ l : Fin r, f l =
         (∑ i : Fin k, f (Fin.castLE hk i)) +
-          ∑ j : Fin (r - k), f ⟨k + j.1, by omega⟩ := fun f ↦ by
+          ∑ j : Fin (r - k), f ⟨k + j.val, by omega⟩ := fun f ↦ by
     let e : Fin k ⊕ Fin (r - k) ≃ Fin r :=
       (finSumFinEquiv (m := k) (n := r - k)).trans (finCongr (Nat.add_sub_cancel' hk))
     rw [← Fintype.sum_equiv e (fun x ↦ f (e x)) f (fun _ ↦ rfl), Fintype.sum_sum_type]
@@ -897,8 +897,8 @@ theorem exists_isNuclearSubgradWitness_split_of_svd {r k : ℕ} (hk : k ≤ r)
     ext a b
     rw [mul_diag_apply, mul_diag_apply, sum_split]
     have htail : ∑ j : Fin (r - k),
-        U a ⟨k + j.1, by omega⟩ * nonnegVecShrinkage ν σ ⟨k + j.1, by omega⟩ *
-          V b ⟨k + j.1, by omega⟩ = 0 := Finset.sum_eq_zero fun j _ ↦ by
+        U a ⟨k + j.val, by omega⟩ * nonnegVecShrinkage ν σ ⟨k + j.val, by omega⟩ *
+          V b ⟨k + j.val, by omega⟩ = 0 := Finset.sum_eq_zero fun j _ ↦ by
       rw [nonnegVecShrinkage_of_le (hle _ (by dsimp; omega)), mul_zero, zero_mul]
     rw [htail, add_zero]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -917,8 +917,9 @@ theorem exists_isNuclearSubgradWitness_split_of_svd {r k : ℕ} (hk : k ≤ r)
       field_simp [hν.ne']
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [min_eq_left (hle _ (by dsimp; omega))]
-      change ν⁻¹ * (U a ⟨k + j.1, by omega⟩ * σ ⟨k + j.1, by omega⟩ * V b ⟨k + j.1, by omega⟩) =
-        U a ⟨k + j.1, by omega⟩ * (σ ⟨k + j.1, by omega⟩ / ν) * V b ⟨k + j.1, by omega⟩
+      change ν⁻¹ * (U a ⟨k + j.val, by omega⟩ * σ ⟨k + j.val, by omega⟩ * V b ⟨k +
+          j.val, by omega⟩) =
+        U a ⟨k + j.val, by omega⟩ * (σ ⟨k + j.val, by omega⟩ / ν) * V b ⟨k + j.val, by omega⟩
       field_simp [hν.ne']
   · open scoped Matrix.Norms.L2Operator in
     refine ⟨?_, ?_, ?_⟩
@@ -932,7 +933,7 @@ theorem exists_isNuclearSubgradWitness_split_of_svd {r k : ℕ} (hk : k ≤ r)
           congrArg Matrix.transpose hV12
       rw [Matrix.mul_assoc (U₂ * _) V₂ᵀ V₁, hV21, Matrix.mul_zero]
     · refine l2_opNorm_mul_diagonal_mul_transpose_le hU₂ hV₂ zero_le_one fun j ↦ ?_
-      have hj_nn : 0 ≤ σ ⟨k + j.1, by omega⟩ / ν := div_nonneg (hσ _) hν.le
+      have hj_nn : 0 ≤ σ ⟨k + j.val, by omega⟩ / ν := div_nonneg (hσ _) hν.le
       rw [abs_of_nonneg hj_nn, div_le_one hν]
       exact hle _ (by dsimp; omega)
 

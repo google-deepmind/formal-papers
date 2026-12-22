@@ -55,6 +55,11 @@ and Banach algebras whose group of two-sided invertible elements is norm-dense:
 * `ContinuousMap.witness_dense_isUnit_Icc_complex`,
   `ContinuousLinearMap.not_isDedekindFiniteMonoid_lp_two_nat`,
   `ContinuousLinearMap.not_dense_isUnit_lp_two_nat`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Hayden Julius, *Fixed product preserving mappings on Banach algebras*, arXiv:2201.12912 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,12 +165,13 @@ theorem dense_isUnit_Icc_complex (a b : ℝ) :
   obtain ⟨p₁, hp₁⟩ := exists_polynomial_near_continuousMap a b f₁ (ε / 4) (by positivity)
   obtain ⟨p₂, hp₂⟩ := exists_polynomial_near_continuousMap a b f₂ (ε / 4) (by positivity)
   have hcomp_pt : ∀ (q₁ q₂ : ℝ[X]) (c₁ c₂ : ℝ) (x : Set.Icc a b),
-      ‖(((q₁.eval x.1 + c₁ : ℝ) : ℂ) + Complex.I * ((q₂.eval x.1 + c₂ : ℝ) : ℂ)) - f x‖ ≤
-        |q₁.eval x.1 - f₁ x| + |c₁| + (|q₂.eval x.1 - f₂ x| + |c₂|) := by
+      ‖(((q₁.eval x.val + c₁ : ℝ) : ℂ) + Complex.I * ((q₂.eval x.val + c₂ : ℝ) : ℂ)) - f x‖ ≤
+        |q₁.eval x.val - f₁ x| + |c₁| + (|q₂.eval x.val - f₂ x| + |c₂|) := by
     intro q₁ q₂ c₁ c₂ x
-    have hsplit : (((q₁.eval x.1 + c₁ : ℝ) : ℂ) + Complex.I * ((q₂.eval x.1 + c₂ : ℝ) : ℂ)) - f x =
-        (((q₁.eval x.1 - f₁ x + c₁ : ℝ) : ℂ)) +
-          Complex.I * (((q₂.eval x.1 - f₂ x + c₂ : ℝ) : ℂ)) := by
+    have hsplit : (((q₁.eval x.val + c₁ : ℝ) : ℂ) + Complex.I * ((q₂.eval x.val +
+        c₂ : ℝ) : ℂ)) - f x =
+        (((q₁.eval x.val - f₁ x + c₁ : ℝ) : ℂ)) +
+          Complex.I * (((q₂.eval x.val - f₂ x + c₂ : ℝ) : ℂ)) := by
       have hf : f x = ((f₁ x : ℝ) : ℂ) + Complex.I * ((f₂ x : ℝ) : ℂ) := by
         calc
           f x = ((f x).re : ℂ) + ((f x).im : ℂ) * Complex.I := (Complex.re_add_im (f x)).symm
@@ -176,20 +182,20 @@ theorem dense_isUnit_Icc_complex (a b : ℝ) :
       ring
     rw [hsplit]
     calc
-      ‖(((q₁.eval x.1 - f₁ x + c₁ : ℝ) : ℂ)) +
-            Complex.I * (((q₂.eval x.1 - f₂ x + c₂ : ℝ) : ℂ))‖
-          ≤ ‖(((q₁.eval x.1 - f₁ x + c₁ : ℝ) : ℂ))‖ +
-              ‖Complex.I * (((q₂.eval x.1 - f₂ x + c₂ : ℝ) : ℂ))‖ := norm_add_le _ _
-      _ = |q₁.eval x.1 - f₁ x + c₁| + |q₂.eval x.1 - f₂ x + c₂| := by
+      ‖(((q₁.eval x.val - f₁ x + c₁ : ℝ) : ℂ)) +
+            Complex.I * (((q₂.eval x.val - f₂ x + c₂ : ℝ) : ℂ))‖
+          ≤ ‖(((q₁.eval x.val - f₁ x + c₁ : ℝ) : ℂ))‖ +
+              ‖Complex.I * (((q₂.eval x.val - f₂ x + c₂ : ℝ) : ℂ))‖ := norm_add_le _ _
+      _ = |q₁.eval x.val - f₁ x + c₁| + |q₂.eval x.val - f₂ x + c₂| := by
             rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Complex.norm_real,
               Real.norm_eq_abs, Real.norm_eq_abs]
-      _ ≤ (|q₁.eval x.1 - f₁ x| + |c₁|) + (|q₂.eval x.1 - f₂ x| + |c₂|) :=
+      _ ≤ (|q₁.eval x.val - f₁ x| + |c₁|) + (|q₂.eval x.val - f₂ x| + |c₂|) :=
             add_le_add (abs_add_le _ _) (abs_add_le _ _)
   by_cases hp₂_zero : p₂ = 0
   · let u : C(Set.Icc a b, ℂ) :=
-      ⟨fun x ↦ ((p₁.eval x.1 : ℝ) : ℂ) + Complex.I * ((ε / 4 : ℝ) : ℂ),
+      ⟨fun x ↦ ((p₁.eval x.val : ℝ) : ℂ) + Complex.I * ((ε / 4 : ℝ) : ℂ),
         (Complex.continuous_ofReal.comp
-          (p₁.continuous.comp continuous_subtype_val)).add continuous_const⟩
+          (p₁.continuous.comp continuous_subtypeVal)).add continuous_const⟩
     have hu_nz : ∀ x : Set.Icc a b, u x ≠ 0 := fun x hx ↦ by
       have him : (u x).im = ε / 4 := by simp [u]
       rw [hx, Complex.zero_im] at him
@@ -198,7 +204,7 @@ theorem dense_isUnit_Icc_complex (a b : ℝ) :
       rw [Metric.mem_ball, dist_eq_norm]
       have hle : ‖u - f‖ ≤ 3 * ε / 4 := by
         refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
-        have h1 : |p₁.eval x.1 - f₁ x| < ε / 4 :=
+        have h1 : |p₁.eval x.val - f₁ x| < ε / 4 :=
           (ContinuousMap.norm_coe_le_norm (p₁.toContinuousMapOn (Set.Icc a b) - f₁) x).trans_lt
             hp₁
         have h2 : |0 - f₂ x| < ε / 4 := by
@@ -207,8 +213,8 @@ theorem dense_isUnit_Icc_complex (a b : ℝ) :
               hp₂
           simpa [hp₂_zero] using h
         have hpt := hcomp_pt p₁ 0 0 (ε / 4) x
-        have hu_eq : u x = ((p₁.eval x.1 + 0 : ℝ) : ℂ) +
-            Complex.I * (((0 : ℝ[X]).eval x.1 + ε / 4 : ℝ) : ℂ) := by
+        have hu_eq : u x = ((p₁.eval x.val + 0 : ℝ) : ℂ) +
+            Complex.I * (((0 : ℝ[X]).eval x.val + ε / 4 : ℝ) : ℂ) := by
           simp [u]
         rw [← hu_eq] at hpt
         simp only [Polynomial.eval_zero, abs_zero, add_zero,
@@ -221,34 +227,34 @@ theorem dense_isUnit_Icc_complex (a b : ℝ) :
       (Set.Ioo_infinite (show 0 < ε / 4 by positivity)).exists_notMem_finset
         (p₂.roots.toFinset.image (fun r ↦ -p₁.eval r))
     let u : C(Set.Icc a b, ℂ) :=
-      ⟨fun x ↦ ((p₁.eval x.1 + c : ℝ) : ℂ) + Complex.I * ((p₂.eval x.1 : ℝ) : ℂ),
+      ⟨fun x ↦ ((p₁.eval x.val + c : ℝ) : ℂ) + Complex.I * ((p₂.eval x.val : ℝ) : ℂ),
         (Complex.continuous_ofReal.comp
-          ((p₁.continuous.comp continuous_subtype_val).add continuous_const)).add
+          ((p₁.continuous.comp continuous_subtypeVal).add continuous_const)).add
           (continuous_const.mul
-            (Complex.continuous_ofReal.comp (p₂.continuous.comp continuous_subtype_val)))⟩
+            (Complex.continuous_ofReal.comp (p₂.continuous.comp continuous_subtypeVal)))⟩
     have hu_nz : ∀ x : Set.Icc a b, u x ≠ 0 := fun x hx ↦ by
-      have him : p₂.IsRoot x.1 := by
+      have him : p₂.IsRoot x.val := by
         have h := congrArg Complex.im hx
         simpa [u, Polynomial.IsRoot] using h
-      have hre : p₁.eval x.1 + c = 0 := by
+      have hre : p₁.eval x.val + c = 0 := by
         have h := congrArg Complex.re hx
         simpa [u] using h
-      have hrt : x.1 ∈ p₂.roots.toFinset :=
+      have hrt : x.val ∈ p₂.roots.toFinset :=
         Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hp₂_zero).mpr him)
-      exact hc_not_S (Finset.mem_image.mpr ⟨x.1, hrt, by linarith⟩)
+      exact hc_not_S (Finset.mem_image.mpr ⟨x.val, hrt, by linarith⟩)
     have hu_dist : u ∈ Metric.ball f ε := by
       rw [Metric.mem_ball, dist_eq_norm]
       have hle : ‖u - f‖ ≤ 3 * ε / 4 := by
         refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
-        have h1 : |p₁.eval x.1 - f₁ x| < ε / 4 :=
+        have h1 : |p₁.eval x.val - f₁ x| < ε / 4 :=
           (ContinuousMap.norm_coe_le_norm (p₁.toContinuousMapOn (Set.Icc a b) - f₁) x).trans_lt
             hp₁
-        have h2 : |p₂.eval x.1 - f₂ x| < ε / 4 :=
+        have h2 : |p₂.eval x.val - f₂ x| < ε / 4 :=
           (ContinuousMap.norm_coe_le_norm (p₂.toContinuousMapOn (Set.Icc a b) - f₂) x).trans_lt
             hp₂
         have hpt := hcomp_pt p₁ p₂ c 0 x
-        have hu_eq : u x = ((p₁.eval x.1 + c : ℝ) : ℂ) +
-            Complex.I * ((p₂.eval x.1 + 0 : ℝ) : ℂ) := by
+        have hu_eq : u x = ((p₁.eval x.val + c : ℝ) : ℂ) +
+            Complex.I * ((p₂.eval x.val + 0 : ℝ) : ℂ) := by
           simp [u]
         rw [← hu_eq] at hpt
         simp only [abs_zero, add_zero, abs_of_pos hc_mem.1] at hpt
@@ -329,8 +335,8 @@ theorem witness_dense_isUnit_Icc_complex :
     have h0 := congrArg (fun f : A ↦ f ⟨0, by norm_num, by norm_num⟩) h
     change (1 : ℂ) = 0 at h0
     exact one_ne_zero h0⟩⟩
-  let f₀ : A := ⟨fun t ↦ ((t.1 - 1 / 2 : ℝ) : ℂ),
-    Complex.continuous_ofReal.comp (continuous_subtype_val.sub continuous_const)⟩
+  let f₀ : A := ⟨fun t ↦ ((t.val - 1 / 2 : ℝ) : ℂ),
+    Complex.continuous_ofReal.comp (continuous_subtypeVal.sub continuous_const)⟩
   let u : A := f₀ + ContinuousMap.const _ (((1 / 8 : ℝ) : ℂ) * Complex.I)
   have hf₀_not_unit : ¬ IsUnit f₀ := fun hu ↦ by
     have hhalf : f₀ ⟨1 / 2, by norm_num, by norm_num⟩ = 0 := by
@@ -343,17 +349,17 @@ theorem witness_dense_isUnit_Icc_complex :
     ext t
     have hpt := congrArg (fun f : A ↦ f t) hg
     change f₀ t * g₁ t = f₀ t * g₂ t at hpt
-    by_cases ht : t.1 = 1 / 2
+    by_cases ht : t.val = 1 / 2
     · have hcont : Continuous (fun s : Set.Icc (0 : ℝ) 1 ↦ g₁ s - g₂ s) :=
         g₁.continuous.sub g₂.continuous
-      have heq_ne : ∀ s : Set.Icc (0 : ℝ) 1, s.1 ≠ 1 / 2 → g₁ s - g₂ s = 0 := fun s hs ↦ by
+      have heq_ne : ∀ s : Set.Icc (0 : ℝ) 1, s.val ≠ 1 / 2 → g₁ s - g₂ s = 0 := fun s hs ↦ by
         have hps := congrArg (fun f : A ↦ f s) hg
         change f₀ s * g₁ s = f₀ s * g₂ s at hps
         have hnz : f₀ s ≠ 0 := by
-          change (((s.1 - 1 / 2 : ℝ) : ℂ) ≠ 0)
+          change (((s.val - 1 / 2 : ℝ) : ℂ) ≠ 0)
           exact Complex.ofReal_ne_zero.mpr (sub_ne_zero.mpr hs)
         exact sub_eq_zero.mpr (mul_left_cancel₀ hnz hps)
-      have ht_mem : t ∈ closure {s : Set.Icc (0 : ℝ) 1 | s.1 ≠ 1 / 2} := by
+      have ht_mem : t ∈ closure {s : Set.Icc (0 : ℝ) 1 | s.val ≠ 1 / 2} := by
         rw [Metric.mem_closure_iff]
         intro ε hε
         let δ : ℝ := min (ε / 2) (1 / 4)
@@ -366,19 +372,19 @@ theorem witness_dense_isUnit_Icc_complex :
           change |1 / 2 - (1 / 2 + δ)| < ε
           rw [show 1 / 2 - (1 / 2 + δ) = -δ by ring, abs_neg, abs_of_pos hδ_pos]
           exact (min_le_left (ε / 2) (1 / 4 : ℝ)).trans_lt (by linarith)
-      have hsub : {s : Set.Icc (0 : ℝ) 1 | s.1 ≠ 1 / 2} ⊆
+      have hsub : {s : Set.Icc (0 : ℝ) 1 | s.val ≠ 1 / 2} ⊆
           {s : Set.Icc (0 : ℝ) 1 | g₁ s - g₂ s = 0} := heq_ne
       have h0 : g₁ t - g₂ t = 0 :=
         (isClosed_eq hcont continuous_const).closure_subset (closure_mono hsub ht_mem)
       exact sub_eq_zero.mp h0
     · have hnz : f₀ t ≠ 0 := by
-        change (((t.1 - 1 / 2 : ℝ) : ℂ) ≠ 0)
+        change (((t.val - 1 / 2 : ℝ) : ℂ) ≠ 0)
         exact Complex.ofReal_ne_zero.mpr (sub_ne_zero.mpr ht)
       exact mul_left_cancel₀ hnz hpt
   have hf₀_rreg : IsRightRegular f₀ := fun g₁ g₂ hg ↦ hf₀_reg (by
     simpa only [mul_comm f₀] using hg)
   have hu_apply : ∀ s : Set.Icc (0 : ℝ) 1,
-      u s = ((s.1 - 1 / 2 : ℝ) : ℂ) + ((1 / 8 : ℝ) : ℂ) * Complex.I := fun s ↦ rfl
+      u s = ((s.val - 1 / 2 : ℝ) : ℂ) + ((1 / 8 : ℝ) : ℂ) * Complex.I := fun s ↦ rfl
   have hu_unit : IsUnit u := (ContinuousMap.isUnit_iff_forall_ne_zero u).mpr fun t h0 ↦ by
     have him : (u t).im = 1 / 8 := by
       rw [hu_apply]
@@ -391,8 +397,8 @@ theorem witness_dense_isUnit_Icc_complex :
       change ‖u t - f₀ t‖ ≤ 1 / 8
       have hdiff : u t - f₀ t = ((1 / 8 : ℝ) : ℂ) * Complex.I := by
         rw [hu_apply]
-        change (((t.1 - 1 / 2 : ℝ) : ℂ) + ((1 / 8 : ℝ) : ℂ) * Complex.I) -
-          ((t.1 - 1 / 2 : ℝ) : ℂ) = ((1 / 8 : ℝ) : ℂ) * Complex.I
+        change (((t.val - 1 / 2 : ℝ) : ℂ) + ((1 / 8 : ℝ) : ℂ) * Complex.I) -
+          ((t.val - 1 / 2 : ℝ) : ℂ) = ((1 / 8 : ℝ) : ℂ) * Complex.I
         ring
       rw [hdiff, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
         Real.norm_of_nonneg (by positivity)]
@@ -414,7 +420,7 @@ private noncomputable def l2RightShift :
         rw [← summable_nat_add_iff 1]
         simpa using hs⟩
       map_add' := fun x y ↦ by
-        refine Subtype.ext (funext fun n ↦ ?_)
+        ext n
         change (match n with | 0 => (0 : ℂ) | n + 1 => (x + y) n) =
           ((match n with | 0 => (0 : ℂ) | n + 1 => x n) +
             (match n with | 0 => (0 : ℂ) | n + 1 => y n))
@@ -422,7 +428,7 @@ private noncomputable def l2RightShift :
         | zero => exact (zero_add 0).symm
         | succ k => rfl
       map_smul' := fun c x ↦ by
-        refine Subtype.ext (funext fun n ↦ ?_)
+        ext n
         change (match n with | 0 => (0 : ℂ) | n + 1 => (c • x) n) =
           c • (match n with | 0 => (0 : ℂ) | n + 1 => x n)
         cases n with
@@ -449,8 +455,8 @@ private noncomputable def l2LeftShift :
         refine memℓp_gen ?_
         simp only [ENNReal.toReal_ofNat]
         exact ((lp.memℓp x).summable (by norm_num)).comp_injective Nat.succ_injective⟩
-      map_add' := fun x y ↦ Subtype.ext (funext fun n ↦ rfl)
-      map_smul' := fun c x ↦ Subtype.ext (funext fun n ↦ rfl) }
+      map_add' := fun x y ↦ by ext n; rfl
+      map_smul' := fun c x ↦ by ext n; rfl }
   LinearMap.mkContinuous f 1 fun x ↦ by
     rw [one_mul]
     refine lp.norm_le_of_tsum_le (by norm_num) (norm_nonneg x) ?_

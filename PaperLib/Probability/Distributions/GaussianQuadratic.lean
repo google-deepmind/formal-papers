@@ -3,8 +3,11 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 /-!
 # Exponential Integrals of Shifted Gaussian Quadratic Forms
@@ -48,6 +51,11 @@ integrability threshold reduces to positive definiteness of `W⁻¹ - (2 * θ) �
   criterion at `z = 0`.
 * `ProbabilityTheory.exists_exp_mul_quad_add_multivariateGaussian_fin_two_witness`: non-diagonal
   `Fin 2` evaluation witness and divergence sharpness witness.
+
+## References
+
+* Yeongjun Jang, *On the invariance of risk-sensitive LQR gain under input randomization*,
+  arXiv:2609.02363 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +337,7 @@ theorem integrable_exp_mul_quad_add_multivariateGaussian_of_isSymm
   set μ : EuclideanSpace ℝ ι := (2 * θ) • (S⁻¹.toEuclideanLin (P.toEuclideanLin z))
   rw [TauCeti.Probability.multivariateGaussian_eq_withDensity hW 0,
     TauCeti.Probability.multivariateGaussianPDF_def,
-    TauCeti.Probability.integrable_withDensity_ofReal_iff
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal 0 W).aemeasurable
       (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 W))]
   have hlaw_eq :
@@ -339,7 +347,7 @@ theorem integrable_exp_mul_quad_add_multivariateGaussian_of_isSymm
     rw [TauCeti.Probability.multivariateGaussian_eq_withDensity hS.inv μ,
       TauCeti.Probability.multivariateGaussianPDF_def]
   have hpdf_int : Integrable (TauCeti.Probability.multivariateGaussianPDFReal μ S⁻¹) volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity hlaw_eq
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hlaw_eq
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal μ S⁻¹).aemeasurable
       (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg μ S⁻¹))
   have hcongr :
@@ -384,7 +392,7 @@ theorem integral_exp_mul_quad_add_multivariateGaussian_of_isSymm
           simp [smul_eq_mul]
       _ = ∫ _, (1 : ℝ) ∂(volume.withDensity fun x ↦
             ENNReal.ofReal (TauCeti.Probability.multivariateGaussianPDFReal μ S⁻¹ x)) :=
-          (TauCeti.Probability.integral_withDensity_ofReal
+          (TauCeti.MeasureTheory.integral_withDensity_ofReal
             (TauCeti.Probability.measurable_multivariateGaussianPDFReal μ S⁻¹).aemeasurable
             (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg μ S⁻¹))
             (fun _ ↦ (1 : ℝ))).symm
@@ -394,7 +402,7 @@ theorem integral_exp_mul_quad_add_multivariateGaussian_of_isSymm
       _ = 1 := by simp
   rw [TauCeti.Probability.multivariateGaussian_eq_withDensity hW 0,
     TauCeti.Probability.multivariateGaussianPDF_def,
-    TauCeti.Probability.integral_withDensity_ofReal
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
       (TauCeti.Probability.measurable_multivariateGaussianPDFReal 0 W).aemeasurable
       (ae_of_all _ (TauCeti.Probability.multivariateGaussianPDFReal_nonneg 0 W))]
   have hcongr :

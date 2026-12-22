@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.DistanceBalanced
 public import PaperLib.Combinatorics.SimpleGraph.EdgeCloseness
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Prod
@@ -7,8 +8,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Prod
 /-!
 # Edge-Distance-Balanced Graphs and Cartesian Product Closeness
 
-This module builds on `PaperLib.Combinatorics.SimpleGraph.EdgeCloseness` to develop classical
-edge-wise distance-balanced (`DB`, `EDB`, `NEDB`, `SEDB`) graph predicates, Cartesian product
+This module builds on `PaperLib.Combinatorics.SimpleGraph.DistanceBalanced` and
+`PaperLib.Combinatorics.SimpleGraph.EdgeCloseness` to develop classical edge-wise
+distance-balanced (`DB`) and edge distance-balanced (`EDB`, `NEDB`, `SEDB`) graph predicates
+(together with bridge theorems to `SimpleGraph.IsDistanceBalanced`), Cartesian product
 edge-closeness decompositions (Tavakoli--Yousefi-Azari--Ashrafi), and concrete separation and
 benchmark witnesses on `K_{2,3}` and `cycleGraph 4` under standard Lean axioms.
 
@@ -20,17 +23,25 @@ benchmark witnesses on `K_{2,3}` and `cycleGraph 4` under standard Lean axioms.
   `SimpleGraph.IsStronglyEdgeDistBalanced.isEdgeDistBalanced`,
   `SimpleGraph.Iso.isDistBalanced_iff`, `SimpleGraph.Iso.isEdgeDistBalanced_iff`,
   `SimpleGraph.Iso.isNicelyEdgeDistBalanced_iff`,
-  `SimpleGraph.Iso.isStronglyEdgeDistBalanced_iff`.
+  `SimpleGraph.Iso.isStronglyEdgeDistBalanced_iff`,
+  `SimpleGraph.IsDistanceBalanced.isDistBalanced`,
+  `SimpleGraph.isDistanceBalanced_iff_isDistBalanced`.
 * `SimpleGraph.edgeEDist_boxProd_left`, `SimpleGraph.edgeEDist_boxProd_right`,
   `SimpleGraph.edgePairEDist_boxProd`, `SimpleGraph.edgePairDist_boxProd`,
   `SimpleGraph.closerVertexCard_boxProd_left`, `SimpleGraph.closerVertexCard_boxProd_right`,
   `SimpleGraph.closerEdgeCard_boxProd_left`, `SimpleGraph.closerEdgeCard_boxProd_right`,
-  `SimpleGraph.IsDistBalanced.boxProd`, `SimpleGraph.isEdgeDistBalanced_boxProd`.
+  `SimpleGraph.IsDistBalanced.boxProd`, `SimpleGraph.isEdgeDistBalanced_boxProd`,
+  `SimpleGraph.isEdgeDistBalanced_boxProd_of_isDistanceBalanced`.
 * `SimpleGraph.not_isEdgeDistBalanced_completeBipartite_fin_two_three`,
   `SimpleGraph.isStronglyEdgeDistBalanced_cycleGraph_four`,
   `SimpleGraph.isEdgeDistBalanced_cycleGraph_four`,
   `SimpleGraph.szegedIndex_cycleGraph_four`,
   `SimpleGraph.edgeSzegedIndex_cycleGraph_four`.
+
+## References
+
+* Zohreh Aliannejadi, Mehdi Alaeiyan, Alireza Gilani, *Generalized T-Edge Distance-Balanced
+  Graphs*, arXiv:2312.14863 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,6 +135,21 @@ theorem Iso.isStronglyEdgeDistBalanced_iff {G : SimpleGraph V} {H : SimpleGraph 
     H.IsStronglyEdgeDistBalanced ↔ G.IsStronglyEdgeDistBalanced :=
   iso_forall_adj_iff f fun a b ↦ by simp [f.edgeDistShellCard_eq]
 
+/-- Every distance-balanced graph in the sense of `SimpleGraph.IsDistanceBalanced` is
+edge-wise distance-balanced (`SimpleGraph.IsDistBalanced`). -/
+theorem IsDistanceBalanced.isDistBalanced {G : SimpleGraph V} (h : G.IsDistanceBalanced) :
+    G.IsDistBalanced := by
+  intro a b hab
+  obtain ⟨e⟩ := h.areDistanceBalanced (edist_eq_one_iff_adj.mpr hab)
+  simp only [closerVertexCard_eq_ncard_closerSet, Set.ncard_def]
+  exact Nat.card_congr e
+
+/-- On a finite vertex type `V`, `SimpleGraph.IsDistanceBalanced` is equivalent to connectedness,
+`1 ≤ G.diam`, and `SimpleGraph.IsDistBalanced`. -/
+theorem isDistanceBalanced_iff_isDistBalanced [Finite V] {G : SimpleGraph V} :
+    G.IsDistanceBalanced ↔ G.Connected ∧ 1 ≤ G.diam ∧ G.IsDistBalanced :=
+  isDistanceBalanced_iff_closerVertexCard
+
 end DistanceBalancedPredicates
 
 /-! ### 2. Cartesian product edge-closeness decomposition -/
@@ -184,29 +210,29 @@ theorem edgePairDist_boxProd {G : SimpleGraph V} {H : SimpleGraph W}
 theorem closerVertexCard_boxProd_left {G : SimpleGraph V}
     {H : SimpleGraph W} (hH : H.Connected) (a₁ a₂ : V) (b : W) :
     (G □ H).closerVertexCard (a₁, b) (a₂, b) = G.closerVertexCard a₁ a₂ * Nat.card W := by
-  have hset : {p : V × W | (G □ H).edist p (a₁, b) < (G □ H).edist p (a₂, b)} =
-      {x : V | G.edist x a₁ < G.edist x a₂} ×ˢ Set.univ := by
-    ext ⟨x, y⟩; simp only [Set.mem_ofPred_eq, edist_boxProd, Set.mem_prod, Set.mem_univ, and_true]
+  have hset : (G □ H).closerSet (a₁, b) (a₂, b) = G.closerSet a₁ a₂ ×ˢ Set.univ := by
+    ext ⟨x, y⟩; simp only [mem_closerSet, edist_boxProd, Set.mem_prod, Set.mem_univ, and_true]
     exact WithTop.add_lt_add_iff_right (edist_ne_top_iff_reachable.mpr (hH y b))
-  rw [closerVertexCard_def, hset, Set.ncard_prod, Set.ncard_univ, closerVertexCard_def]
+  rw [closerVertexCard_eq_ncard_closerSet, hset, Set.ncard_prod, Set.ncard_univ,
+    closerVertexCard_eq_ncard_closerSet]
 
 /-- Vertex-closeness cardinality along an `H`-direction pair in `G □ H`. -/
 theorem closerVertexCard_boxProd_right {G : SimpleGraph V}
     {H : SimpleGraph W} (hG : G.Connected) (a : V) (b₁ b₂ : W) :
     (G □ H).closerVertexCard (a, b₁) (a, b₂) = H.closerVertexCard b₁ b₂ * Nat.card V := by
-  have hset : {p : V × W | (G □ H).edist p (a, b₁) < (G □ H).edist p (a, b₂)} =
-      Set.univ ×ˢ {y : W | H.edist y b₁ < H.edist y b₂} := by
-    ext ⟨x, y⟩; simp only [Set.mem_ofPred_eq, edist_boxProd, Set.mem_prod, Set.mem_univ, true_and]
+  have hset : (G □ H).closerSet (a, b₁) (a, b₂) = Set.univ ×ˢ H.closerSet b₁ b₂ := by
+    ext ⟨x, y⟩; simp only [mem_closerSet, edist_boxProd, Set.mem_prod, Set.mem_univ, true_and]
     exact WithTop.add_lt_add_iff_left (edist_ne_top_iff_reachable.mpr (hG x a))
-  rw [closerVertexCard_def, hset, Set.ncard_prod, Set.ncard_univ, mul_comm, closerVertexCard_def]
+  rw [closerVertexCard_eq_ncard_closerSet, hset, Set.ncard_prod, Set.ncard_univ, mul_comm,
+    closerVertexCard_eq_ncard_closerSet]
 
 private def boxProdEdgeMap (G : SimpleGraph V) (H : SimpleGraph W) :
     (G.edgeSet × W) ⊕ (V × H.edgeSet) → (G □ H).edgeSet
-  | .inl (e, b') => ⟨Sym2.map (·, b') e.1, by
+  | .inl (e, b') => ⟨Sym2.map (·, b') e.val, by
       rcases e with ⟨s, hs⟩
       induction s using Sym2.ind with
       | _ u v => rw [mem_edgeSet] at hs; exact boxProd_adj.mpr (Or.inl ⟨hs, rfl⟩)⟩
-  | .inr (a', e') => ⟨Sym2.map (a', ·) e'.1, by
+  | .inr (a', e') => ⟨Sym2.map (a', ·) e'.val, by
       rcases e' with ⟨s, hs⟩
       induction s using Sym2.ind with
       | _ u v => rw [mem_edgeSet] at hs; exact boxProd_adj.mpr (Or.inr ⟨hs, rfl⟩)⟩
@@ -257,7 +283,7 @@ theorem closerEdgeCard_boxProd_left [Finite V] [Finite W] {G : SimpleGraph V}
       G.closerEdgeCard a₁ a₂ * Nat.card W + G.closerVertexCard a₁ a₂ * Nat.card H.edgeSet := by
   let S : Set ((G.edgeSet × W) ⊕ (V × H.edgeSet)) :=
     Sum.inl '' (G.closerEdgeSet a₁ a₂ ×ˢ Set.univ) ∪
-      Sum.inr '' ({x : V | G.edist x a₁ < G.edist x a₂} ×ˢ Set.univ)
+      Sum.inr '' (G.closerSet a₁ a₂ ×ˢ Set.univ)
   have himg : (G □ H).closerEdgeSet (a₁, b) (a₂, b) = boxProdEdgeMap G H '' S := by
     ext E; obtain ⟨x, rfl⟩ := boxProdEdgeMap_surjective G H E
     rw [(boxProdEdgeMap_injective G H).mem_set_image]
@@ -266,10 +292,10 @@ theorem closerEdgeCard_boxProd_left [Finite V] [Finite W] {G : SimpleGraph V}
       rw [hinl, mem_closerEdgeSet, boxProdEdgeMap, mem_closerEdgeSet, edgeEDist_boxProd_left,
         edgeEDist_boxProd_left]
       exact WithTop.add_lt_add_iff_right (edist_ne_top_iff_reachable.mpr (hH b b'))
-    · have hinr : Sum.inr (a', e') ∈ S ↔ G.edist a' a₁ < G.edist a' a₂ := by simp [S]
-      have hfin : H.edgeEDist b e'.1 ≠ ⊤ := by
-        rw [← hH.coe_edgeDist_eq_edgeEDist b e'.1]; exact ENat.natCast_ne_top _
-      rw [hinr, mem_closerEdgeSet, boxProdEdgeMap, edgeEDist_boxProd_right,
+    · have hinr : Sum.inr (a', e') ∈ S ↔ a' ∈ G.closerSet a₁ a₂ := by simp [S]
+      have hfin : H.edgeEDist b e'.val ≠ ⊤ := by
+        rw [← hH.coe_edgeDist_eq_edgeEDist b e'.val]; exact ENat.natCast_ne_top _
+      rw [hinr, mem_closerSet, mem_closerEdgeSet, boxProdEdgeMap, edgeEDist_boxProd_right,
         edgeEDist_boxProd_right, edist_comm (u := a') (v := a₁), edist_comm (u := a') (v := a₂)]
       exact WithTop.add_lt_add_iff_right hfin
   rw [closerEdgeCard_def, himg, Set.ncard_image_of_injective _ (boxProdEdgeMap_injective G H)]
@@ -278,7 +304,7 @@ theorem closerEdgeCard_boxProd_left [Finite V] [Finite W] {G : SimpleGraph V}
     Set.ncard_image_of_injective _ Sum.inl_injective,
     Set.ncard_image_of_injective _ Sum.inr_injective,
     Set.ncard_prod, Set.ncard_prod, Set.ncard_univ, Set.ncard_univ,
-    closerEdgeCard_def, closerVertexCard_def]
+    closerEdgeCard_def, closerVertexCard_eq_ncard_closerSet]
 
 /-- Tavakoli--Yousefi-Azari--Ashrafi edge-closeness decomposition in the `H`-direction of a
 Cartesian product `G □ H`. -/
@@ -308,9 +334,18 @@ theorem isEdgeDistBalanced_boxProd [Finite V] [Finite W] {G : SimpleGraph V}
   rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ hadj
   rcases boxProd_adj.mp hadj with ⟨hGa, rfl⟩ | ⟨hHb, rfl⟩
   · rw [closerEdgeCard_boxProd_left hHconn, closerEdgeCard_boxProd_left hHconn,
-       hGe hGa, hGv hGa]
+      hGe hGa, hGv hGa]
   · rw [closerEdgeCard_boxProd_right hGconn, closerEdgeCard_boxProd_right hGconn,
       hHe hHb, hHv hHb]
+
+/-- The Cartesian product of finite `SimpleGraph.IsDistanceBalanced` and edge distance-balanced
+graphs is edge distance-balanced. -/
+theorem isEdgeDistBalanced_boxProd_of_isDistanceBalanced [Finite V] [Finite W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (hGv : G.IsDistanceBalanced)
+    (hGe : G.IsEdgeDistBalanced) (hHv : H.IsDistanceBalanced) (hHe : H.IsEdgeDistBalanced) :
+    (G □ H).IsEdgeDistBalanced :=
+  isEdgeDistBalanced_boxProd hGv.connected hHv.connected hGv.isDistBalanced hGe
+    hHv.isDistBalanced hHe
 
 end BoxProduct
 
@@ -386,7 +421,7 @@ private lemma cycleGraph_four_closerEdgeSet_zero_one :
       decide
 
 private lemma not_mem_edgeDistShell_of_le_one {V : Type*} {G : SimpleGraph V} {a b : V}
-    {e : G.edgeSet} {i j : ℕ} (ha : G.edgeEDist a e.1 ≤ 1) (hb : G.edgeEDist b e.1 ≤ 1)
+    {e : G.edgeSet} {i j : ℕ} (ha : G.edgeEDist a e.val ≤ 1) (hb : G.edgeEDist b e.val ≤ 1)
     (hij : 2 ≤ i ∨ 2 ≤ j) : e ∉ G.edgeDistShell a b i j := by
   intro hmem
   obtain ⟨h1, h2⟩ := (mem_edgeDistShell G a b i j e).mp hmem
@@ -453,12 +488,12 @@ theorem szegedIndex_cycleGraph_four : (cycleGraph 4).szegedIndex = 16 := by
     intro a b hadj
     obtain ⟨f, ha, hb⟩ := exists_iso_cycleGraph_four_pair hadj
     rw [← f.closerVertexCard_eq a b, ha, hb]
-    have hset : {x : Fin 4 | (cycleGraph 4).edist x 0 < (cycleGraph 4).edist x 1} = {0, 3} := by
-      ext x; rw [Set.mem_ofPred_eq, edist_comm (u := x) (v := 0), edist_comm (u := x) (v := 1)]
+    have hset : (cycleGraph 4).closerSet 0 1 = {0, 3} := by
+      ext x; rw [mem_closerSet, edist_comm (u := x) (v := 0), edist_comm (u := x) (v := 1)]
       fin_cases x <;>
         · simp only [Set.mem_insert_iff, Set.mem_singleton_iff, edist_cycleGraph_four]
           decide
-    rw [closerVertexCard_def, hset, Set.ncard_pair (by decide)]
+    rw [closerVertexCard_eq_ncard_closerSet, hset, Set.ncard_pair (by decide)]
   rw [szegedIndex_def, finsum_cycleGraph_four_const _ 4 (fun ⟨s, hs⟩ ↦ by
     induction s using Sym2.ind with
     | _ a b =>

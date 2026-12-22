@@ -49,6 +49,12 @@ convex sublevel feasibility problems:
   `PaperLib.Optimization.bisectionIter_suboptimality_le`,
   `PaperLib.Optimization.exists_bisectionIter_width_lt`,
   `PaperLib.Optimization.bisectionIter_congr`.
+
+## References
+
+* Vinesha Peiris, Nadezda Sukhorukova, *The extension of linear inequality method for
+  generalised rational Chebyshev approximation to approximation by general quasilinear
+  functions*, arXiv:2011.07731 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

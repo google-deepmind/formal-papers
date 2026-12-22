@@ -11,7 +11,7 @@ public import PaperLib.Combinatorics.SpectralGraph.NormalizedSignlessLaplacian
 public import PaperLib.Combinatorics.WeightedSpectrum.Multipartite
 
 import PaperLib.Combinatorics.SpectralGraph.JoinSpectrum
-import PaperLib.LinearAlgebra.Charpoly.Algebraic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
 /-!
 # Normalized Spectra of Simple Contractions, Pendant Graphs, and 1-Subdivisions
@@ -40,6 +40,11 @@ signless contraction interlacing & `2 - λ` reflection, Randi\'{c} bridges & aux
   `charpoly_*_pendantCompleteBipartite`, `roots_*_pendantCompleteBipartite`,
   `degree_oneSubdivision_inl`/`inr`, `X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision`,
   `roots_charpoly_*_oneSubdivision*`, `charpoly_*_oneSubdivision_eq`, concrete witnesses).
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1038,7 +1043,7 @@ end PendantAttachment
 section OneSubdivisionSpectrum
 
 private lemma mem_edgeSet_and_mem_iff {V : Type*} {G : SimpleGraph V} {u v : V} (huv : u ≠ v)
-    (e : {e : Sym2 V // e ∈ G.edgeSet}) : u ∈ e.1 ∧ v ∈ e.1 ↔ e.1 = s(u, v) := by
+    (e : {e : Sym2 V // e ∈ G.edgeSet}) : u ∈ e.val ∧ v ∈ e.val ↔ e.val = s(u, v) := by
   rcases e with ⟨e₀, he₀⟩; induction e₀ using Sym2.ind with | _ a b =>
     simp only [Sym2.mem_iff, Sym2.eq_iff]
     exact ⟨fun ⟨h1, h2⟩ ↦ by
@@ -1053,7 +1058,7 @@ section OneSubdivV
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma card_filter_mem_edgeSet_eq_degree (G : SimpleGraph V) [DecidableRel G.Adj]
-    (v : V) : #{e : {e : Sym2 V // e ∈ G.edgeSet} | v ∈ e.1} = G.degree v := by
+    (v : V) : #{e : {e : Sym2 V // e ∈ G.edgeSet} | v ∈ e.val} = G.degree v := by
   classical
   rw [← card_neighborFinset_eq_degree]; symm
   refine Finset.card_bij
@@ -1076,7 +1081,7 @@ theorem degree_oneSubdivision_inl (G : SimpleGraph V) [DecidableRel G.Adj] (v : 
     G.oneSubdivision.degree (Sum.inl v) = G.degree v := by
   classical
   have hnf : G.oneSubdivision.neighborFinset (Sum.inl v) =
-      (Finset.univ.filter fun e : {e : Sym2 V // e ∈ G.edgeSet} ↦ v ∈ e.1).map
+      (Finset.univ.filter fun e : {e : Sym2 V // e ∈ G.edgeSet} ↦ v ∈ e.val).map
         ⟨Sum.inr, Sum.inr_injective⟩ := by ext (u | e) <;> simp [mem_neighborFinset]
   rw [← card_neighborFinset_eq_degree, hnf, Finset.card_map, card_filter_mem_edgeSet_eq_degree]
 
@@ -1123,7 +1128,7 @@ theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGrap
   have hre : A_R.charpoly = (A_R.submatrix eTot eTot).charpoly := by
     classical exact charpoly_submatrix_equiv A_R eTot
   let w : V → ℝ := fun v ↦ (Real.sqrt (2 * (G.degree v : ℝ)))⁻¹
-  let B : Matrix V E ℝ[X] := Matrix.of fun v e ↦ if v ∈ e.1 then -Polynomial.C (w v) else 0
+  let B : Matrix V E ℝ[X] := Matrix.of fun v e ↦ if v ∈ e.val then -Polynomial.C (w v) else 0
   have hcm : (A_R.submatrix eTot eTot).charmatrix =
       Matrix.fromBlocks ((Polynomial.X : ℝ[X]) • (1 : Matrix V V ℝ[X])) B Bᵀ
         ((Polynomial.X : ℝ[X]) • (1 : Matrix E E ℝ[X])) := by
@@ -1131,13 +1136,13 @@ theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGrap
     · by_cases huv : u = v <;> simp [A_R, eTot, huv]
     · rw [Matrix.charmatrix_apply_ne _ _ _ Sum.inl_ne_inr, Matrix.fromBlocks_apply₁₂,
         Matrix.submatrix_apply]
-      have hval : (eSub e₂).1 = e₂.1 := rfl
-      by_cases hu : u ∈ e₂.1 <;> simp [B, A_R, eTot, hval, hu, degree_oneSubdivision_inl,
+      have hval : (eSub e₂).val = e₂.val := rfl
+      by_cases hu : u ∈ e₂.val <;> simp [B, A_R, eTot, hval, hu, degree_oneSubdivision_inl,
         degree_oneSubdivision_inr, randicWeight_def, mul_comm (G.degree u : ℝ) 2, w]
     · rw [Matrix.charmatrix_apply_ne _ _ _ Sum.inr_ne_inl, Matrix.fromBlocks_apply₂₁,
         Matrix.transpose_apply, Matrix.submatrix_apply]
-      have hval : (eSub e₁).1 = e₁.1 := rfl
-      by_cases hv : v ∈ e₁.1 <;> simp [B, A_R, eTot, hval, hv, degree_oneSubdivision_inl,
+      have hval : (eSub e₁).val = e₁.val := rfl
+      by_cases hv : v ∈ e₁.val <;> simp [B, A_R, eTot, hval, hv, degree_oneSubdivision_inl,
         degree_oneSubdivision_inr, randicWeight_def, w]
     · by_cases he : e₁ = e₂ <;> simp [A_R, eTot, eSub, he]
   have hschur := Matrix.pow_card_mul_det_fromBlocks_scalar (Polynomial.X : ℝ[X])
@@ -1149,17 +1154,17 @@ theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGrap
     refine Matrix.ext fun u v ↦ ?_
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
       Matrix.transpose_apply, Matrix.map_apply, B, Matrix.of_apply]
-    have hprod_sum : (∑ e : E, (if u ∈ e.1 then -Polynomial.C (w u) else 0) *
-          (if v ∈ e.1 then -Polynomial.C (w v) else 0)) =
+    have hprod_sum : (∑ e : E, (if u ∈ e.val then -Polynomial.C (w u) else 0) *
+          (if v ∈ e.val then -Polynomial.C (w v) else 0)) =
         Polynomial.C ((1 / 2 : ℝ) * G.normSignlessLapMatrix u v) := by
       by_cases huv : u = v
       · subst huv; have hu_pos : (0 : ℝ) < G.degree u := Nat.cast_pos.mpr (hdeg u)
-        have hsum_ite : (∑ e : E, (if u ∈ e.1 then -Polynomial.C (w u) else 0) *
-            (if u ∈ e.1 then -Polynomial.C (w u) else 0)) =
-            ∑ _e ∈ Finset.univ.filter (fun e : E ↦ u ∈ e.1), Polynomial.C (w u * w u) := by
+        have hsum_ite : (∑ e : E, (if u ∈ e.val then -Polynomial.C (w u) else 0) *
+            (if u ∈ e.val then -Polynomial.C (w u) else 0)) =
+            ∑ _e ∈ Finset.univ.filter (fun e : E ↦ u ∈ e.val), Polynomial.C (w u * w u) := by
           rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun e _ ↦ ?_
-          by_cases hu : u ∈ e.1 <;> simp [hu, ← map_mul]
-        have hcard_u : #{e : E | u ∈ e.1} = G.degree u := by
+          by_cases hu : u ∈ e.val <;> simp [hu, ← map_mul]
+        have hcard_u : #{e : E | u ∈ e.val} = G.degree u := by
           classical
           rw [← card_filter_mem_edgeSet_eq_degree G u]
           refine Finset.card_bij (fun e _ ↦ eSub e) ?_ (fun _ _ _ _ h ↦ eSub.injective h) ?_
@@ -1174,12 +1179,12 @@ theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGrap
         congr 1; field_simp [hu_pos.ne']
       · by_cases hadj : G.Adj u v
         · let e₀ : E := ⟨s(u, v), G.mem_edgeFinset.mpr hadj⟩
-          have hsingle : (∑ e : E, (if u ∈ e.1 then -Polynomial.C (w u) else 0) *
-                (if v ∈ e.1 then -Polynomial.C (w v) else 0)) = Polynomial.C (w u * w v) := by
+          have hsingle : (∑ e : E, (if u ∈ e.val then -Polynomial.C (w u) else 0) *
+                (if v ∈ e.val then -Polynomial.C (w v) else 0)) = Polynomial.C (w u * w v) := by
             rw [Finset.sum_eq_single e₀]
             · simp [e₀, Sym2.mem_iff, ← map_mul]
-            · intro e _ hene; by_cases hu : u ∈ e.1
-              · by_cases hv : v ∈ e.1
+            · intro e _ hene; by_cases hu : u ∈ e.val
+              · by_cases hv : v ∈ e.val
                 · exact absurd (Subtype.ext ((mem_edgeSet_and_mem_iff huv (eSub e)).mp ⟨hu, hv⟩))
                     hene
                 · simp [hv]
@@ -1194,12 +1199,12 @@ theorem X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision (G : SimpleGrap
               (Real.sqrt 2 * Real.sqrt 2)⁻¹ *
                 ((Real.sqrt (G.degree u))⁻¹ * (Real.sqrt (G.degree v))⁻¹) by rw [mul_inv]; ring,
             hs2, one_div]
-        · have hzero : (∑ e : E, (if u ∈ e.1 then -Polynomial.C (w u) else 0) *
-                (if v ∈ e.1 then -Polynomial.C (w v) else 0)) = 0 := by
-            refine Finset.sum_eq_zero fun e _ ↦ ?_; by_cases hu : u ∈ e.1
-            · by_cases hv : v ∈ e.1
+        · have hzero : (∑ e : E, (if u ∈ e.val then -Polynomial.C (w u) else 0) *
+                (if v ∈ e.val then -Polynomial.C (w v) else 0)) = 0 := by
+            refine Finset.sum_eq_zero fun e _ ↦ ?_; by_cases hu : u ∈ e.val
+            · by_cases hv : v ∈ e.val
               · exact absurd (G.mem_edgeFinset.mp (((mem_edgeSet_and_mem_iff huv (eSub e)).mp
-                  ⟨hu, hv⟩) ▸ e.2)) hadj
+                  ⟨hu, hv⟩) ▸ e.property)) hadj
               · simp [hv]
             · simp [hu]
           rw [hzero, G.normSignlessLapMatrix_apply_of_ne_not_adj huv hadj, mul_zero, map_zero]
@@ -1228,7 +1233,7 @@ private lemma roots_charpoly_half_comp_X_sq {G : SimpleGraph V} [DecidableRel G.
   have hcp : ((1 / 2 : ℝ) • G.normSignlessLapMatrix).charpoly.comp (Polynomial.X ^ 2) =
       ((Finset.univ.val.map f₁).map fun a ↦ Polynomial.X - Polynomial.C a).prod *
       ((Finset.univ.val.map f₂).map fun a ↦ Polynomial.X - Polynomial.C a).prod := by
-    rw [Matrix.charpoly_smul, hQ.charpoly_eq,
+    rw [Matrix.charpoly_smul_eq_scaleRoots, hQ.charpoly_eq,
       show (∏ i : V, (Polynomial.X - Polynomial.C (RCLike.ofReal (hQ.eigenvalues i)))) =
         ∏ i : V, (Polynomial.X - Polynomial.C (hQ.eigenvalues i)) from rfl,
       prod_X_sub_C_scaleRoots, Polynomial.prod_comp, Multiset.map_map, Multiset.map_map]
@@ -1358,7 +1363,7 @@ theorem charpoly_normLapMatrix_oneSubdivision_eq {V₁ V₂ : Type*} [Fintype V�
       (G₂.oneSubdivision.degreeWeightedAdjMatrix randicWeight).charpoly := by
     apply mul_left_cancel₀ (pow_ne_zero (Fintype.card V₂) Polynomial.X_ne_zero)
     rw [← hcardV, G₁.X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision hdeg₁, hcardV,
-      hedges, Matrix.charpoly_smul, hchar, ← Matrix.charpoly_smul,
+      hedges, Matrix.charpoly_smul_eq_scaleRoots, hchar, ← Matrix.charpoly_smul_eq_scaleRoots,
       ← G₂.X_pow_card_mul_charpoly_weightedAdjMatrix_oneSubdivision hdeg₂]
   let e₁ : (V₁ ⊕ {e : Sym2 V₁ // e ∈ G₁.edgeFinset}) ≃ OneSubdivVertex G₁ :=
     (Equiv.refl V₁).sumCongr (Equiv.subtypeEquivRight fun _ ↦ G₁.mem_edgeFinset)

@@ -8,14 +8,11 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 
-/-!
-# Nearest-Neighbor Graph, Lazy Simple Random Walk, and Dirichlet Form on Discrete Tori
-
+/-! # Nearest-Neighbor Graph, Lazy Simple Random Walk, and Dirichlet Form on Discrete Tori
 On the $d$-dimensional finite discrete torus $(\mathbb{Z}/N\mathbb{Z})^d$ modeled canonically as
 `Fin d → ZMod N`, this module develops the nearest-neighbor graph geometry, the continuous-time
 lazy simple random walk rate kernel, generator, and heat-kernel symmetries, the uniform stationary
 law, and the reversible Dirichlet form:
-
 1. **Discrete torus graph `SimpleGraph.discreteTorusGraph`**: loopless nearest-neighbor adjacency
    for arbitrary `d N : ℕ`, decidability, translation, reflection, coordinate-sign, and
    coordinate-permutation symmetries, unit-step characterization for `2 ≤ N`, the signed coordinate
@@ -31,6 +28,13 @@ law, and the reversible Dirichlet form:
    the reversible Dirichlet form `ProbabilityTheory.torusDirichletForm` with bilinear and quadratic
    Green–Gauss summation by parts, kernel characterization via connectedness, convexity, and finite
    and Bochner integral Jensen inequalities.
+3. **Canonical multigraph coordinate-step SRW rate, discrete Laplacian, and heat kernel**:
+   `ProbabilityTheory.torusStepRate1D`, `ProbabilityTheory.torusStepRate`,
+   `ProbabilityTheory.discreteTorusSrwLaplacian`, `ProbabilityTheory.discreteTorusSrwKernel1D`, and
+   `ProbabilityTheory.discreteTorusSrwKernel` on `Fin d → ZMod N` (with exact `+1` and `-1` step
+   rates including at `N = 2`), together with self-adjointness, time-rate scaling, coordinate
+   tensorization, Chapman–Kolmogorov semigroup, forward heat ODE, and exact bridges to
+   `ProbabilityTheory.torusSrwRate`.
 
 ## Main declarations
 
@@ -49,15 +53,24 @@ law, and the reversible Dirichlet form:
   `ProbabilityTheory.heatKernelMatrix_torusSrwRate_add_right`,
   `ProbabilityTheory.heatKernelMatrix_torusSrwRate_neg`.
 * `ProbabilityTheory.torusUniform`, `ProbabilityTheory.isProbDist_torusUniform`,
-  `ProbabilityTheory.torusDirichletForm`,
-  `ProbabilityTheory.sum_mul_neg_jumpGenerator_torusSrwRate`,
-  `ProbabilityTheory.torusDirichletForm_eq_neg_sum_mul_jumpGenerator`,
-  `ProbabilityTheory.torusDirichletForm_eq_zero_iff`,
-  `ProbabilityTheory.convexOn_torusDirichletForm`, `ProbabilityTheory.torusDirichletForm_sum_le`,
-  `ProbabilityTheory.torusDirichletForm_integral_le`.
--/
+`ProbabilityTheory.torusDirichletForm`, `ProbabilityTheory.sum_mul_neg_jumpGenerator_torusSrwRate`,
+`ProbabilityTheory.torusDirichletForm_eq_neg_sum_mul_jumpGenerator`,
+`ProbabilityTheory.torusDirichletForm_eq_zero_iff`,
+`ProbabilityTheory.convexOn_torusDirichletForm`, `ProbabilityTheory.torusDirichletForm_sum_le`,
+`ProbabilityTheory.torusDirichletForm_integral_le`.
+* `ProbabilityTheory.torusStepRate1D`, `ProbabilityTheory.torusStepRate`,
+  `ProbabilityTheory.discreteTorusSrwLaplacian`, `ProbabilityTheory.discreteTorusSrwKernel1D`,
+  `ProbabilityTheory.discreteTorusSrwKernel`, `ProbabilityTheory.jumpGenerator_torusStepRate`,
+  `ProbabilityTheory.discreteTorusSrwKernel_eq_prod`,
+  `ProbabilityTheory.hasDerivAt_discreteTorusSrwKernel`,
+  `ProbabilityTheory.discreteTorusSrwKernel_eq_heatKernelMatrix_torusSrwRate`.
 
-@[expose] public section
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0). -/
+
+public section
 
 noncomputable section
 
@@ -72,7 +85,7 @@ section DiscreteTorusGraph
 /-- The nearest-neighbor discrete torus graph on `Fin d → ZMod N`, where `x` and `y` are adjacent
 iff `x ≠ y` and `y` is obtained from `x` by shifting a single coordinate by `1` or `-1`. Including
 `x ≠ y` ensures looplessness unconditionally for every `d N : ℕ` (including `N = 1`). -/
-def discreteTorusGraph (d N : ℕ) : SimpleGraph (Fin d → ZMod N) where
+@[expose] def discreteTorusGraph (d N : ℕ) : SimpleGraph (Fin d → ZMod N) where
   Adj x y :=
     ∃ (i : Fin d) (s : ZMod N), (s = 1 ∨ s = -1) ∧ x ≠ y ∧ y = Function.update x i (x i + s)
   symm := ⟨fun x y ↦ by
@@ -212,7 +225,7 @@ theorem discreteTorusGraph_adj_comp_equiv {d N : ℕ} (σ : Fin d ≃ Fin d) (x 
     simpa [Pi.single_apply, σ.eq_symm_apply] using congrFun hsub (σ j)
 
 /-- Right translation by `z` as a graph automorphism of `SimpleGraph.discreteTorusGraph d N`. -/
-def discreteTorusTranslateIso (d N : ℕ) (z : Fin d → ZMod N) :
+@[expose] def discreteTorusTranslateIso (d N : ℕ) (z : Fin d → ZMod N) :
     discreteTorusGraph d N ≃g discreteTorusGraph d N where
   toEquiv := Equiv.addRight z
   map_rel_iff' := discreteTorusGraph_adj_add_right d N _ _ z
@@ -225,7 +238,7 @@ def discreteTorusTranslateIso (d N : ℕ) (z : Fin d → ZMod N) :
   sub_eq_add_neg x z ▸ rfl
 
 /-- Negation as a graph automorphism of `SimpleGraph.discreteTorusGraph d N`. -/
-def discreteTorusNegIso (d N : ℕ) :
+@[expose] def discreteTorusNegIso (d N : ℕ) :
     discreteTorusGraph d N ≃g discreteTorusGraph d N where
   toEquiv := Equiv.neg (Fin d → ZMod N)
   map_rel_iff' := discreteTorusGraph_adj_neg d N _ _
@@ -238,7 +251,7 @@ def discreteTorusNegIso (d N : ℕ) :
 
 /-- Coordinate permutation by `σ : Fin d ≃ Fin d` as a graph automorphism of
 `SimpleGraph.discreteTorusGraph d N`. -/
-def discreteTorusPermIso (d N : ℕ) (σ : Fin d ≃ Fin d) :
+@[expose] def discreteTorusPermIso (d N : ℕ) (σ : Fin d ≃ Fin d) :
     discreteTorusGraph d N ≃g discreteTorusGraph d N where
   toEquiv :=
     { toFun := fun x ↦ x ∘ σ, invFun := fun x ↦ x ∘ σ.symm
@@ -299,7 +312,7 @@ theorem discreteTorusGraph_update_mem_neighborSet {d N : ℕ} (hN : 2 ≤ N) (x 
 
 /-- For `3 ≤ N`, the signed coordinate step map `(i, b) ↦ Function.update x i (x i ± 1)` is a
 bijection from `Fin d × Bool` onto `(discreteTorusGraph d N).neighborSet x`. -/
-def discreteTorusNeighborEquiv {d N : ℕ} (hN : 3 ≤ N) (x : Fin d → ZMod N) :
+@[expose] def discreteTorusNeighborEquiv {d N : ℕ} (hN : 3 ≤ N) (x : Fin d → ZMod N) :
     Fin d × Bool ≃ (discreteTorusGraph d N).neighborSet x :=
   Equiv.ofBijective
     (fun p ↦
@@ -424,7 +437,7 @@ private lemma reachable_update_natCast {d N : ℕ} (z : Fin d → ZMod N) (i : F
 theorem connected_discreteTorusGraph (d N : ℕ) [NeZero N] :
     (discreteTorusGraph d N).Connected := by
   have hreach0 : ∀ x : Fin d → ZMod N, (discreteTorusGraph d N).Reachable 0 x := fun x ↦ by
-    let pref : ℕ → Fin d → ZMod N := fun m j ↦ if j.1 < m then x j else 0
+    let pref : ℕ → Fin d → ZMod N := fun m j ↦ if j.val < m then x j else 0
     have hstep : ∀ m ≤ d, (discreteTorusGraph d N).Reachable 0 (pref m) := by
       intro m hm
       induction m with
@@ -436,12 +449,12 @@ theorem connected_discreteTorusGraph (d N : ℕ) [NeZero N] :
           ext j
           by_cases hji : j = i
           · subst hji; simp [pref, i]
-          · have hne_val : j.1 ≠ m := fun h ↦ hji (Fin.ext h)
-            have hlt_iff : j.1 < m + 1 ↔ j.1 < m := by omega
+          · have hne_val : j.val ≠ m := fun h ↦ hji (Fin.ext h)
+            have hlt_iff : j.val < m + 1 ↔ j.val < m := by omega
             simp [pref, hji, hlt_iff]
         rw [hupd]
         exact (ih (by omega)).trans (reachable_update_natCast (pref m) i (x i).val)
-    have hpref_d : pref d = x := funext fun j ↦ by simp [pref, j.2]
+    have hpref_d : pref d = x := funext fun j ↦ by simp [pref, j.isLt]
     simpa [hpref_d] using hstep d le_rfl
   exact { preconnected := fun x y ↦ (hreach0 x).symm.trans (hreach0 y) }
 
@@ -490,7 +503,7 @@ section TorusSrwAndDirichlet
 
 /-- Continuous-time nearest-neighbor jump rate kernel on `Fin d → ZMod N`, assigning rate `1 / 2`
 to each edge of `SimpleGraph.discreteTorusGraph d N` and `0` to non-edges. -/
-def torusSrwRate (d N : ℕ) (x y : Fin d → ZMod N) : ℝ :=
+@[expose] def torusSrwRate (d N : ℕ) (x y : Fin d → ZMod N) : ℝ :=
   if (SimpleGraph.discreteTorusGraph d N).Adj x y then (1 / 2 : ℝ) else 0
 
 /-- Function-level definitional formula for `ProbabilityTheory.torusSrwRate`. -/
@@ -540,9 +553,13 @@ theorem eq_jumpSemigroup_of_hasDerivAt {S : Type*} [Fintype S] (q : S → S → 
         (-((jumpSemigroup q (-s)).comp (jumpGeneratorCLM q))) s := by
       have hexp :=
         (hasDerivAt_jumpSemigroup_clm q (-s)).hasFDerivAt.comp_hasDerivAt s (hasDerivAt_neg s)
-      change HasDerivAt (fun r ↦ jumpSemigroup q (-r))
-        ((-1 : ℝ) • ((jumpGeneratorCLM q).comp (jumpSemigroup q (-s)))) s at hexp
-      rwa [jumpGeneratorCLM_comp_jumpSemigroup, neg_one_smul] at hexp
+      have hderiv_eq :
+          (-1 : ℝ) • ((jumpGeneratorCLM q).comp (jumpSemigroup q (-s))) =
+            -((jumpSemigroup q (-s)).comp (jumpGeneratorCLM q)) := by
+        rw [jumpGeneratorCLM_comp_jumpSemigroup]
+        ext f x
+        simp
+      exact hderiv_eq ▸ hexp
     have hu : HasDerivAt u (jumpGeneratorCLM q (u s)) s := by
       rw [jumpGeneratorCLM_apply]
       exact hasDerivAt_pi.mpr (hderiv s)
@@ -613,11 +630,11 @@ theorem jumpGenerator_torusSrwRate_eq_sum_coord (hN : 3 ≤ N) (ψ : (Fin d → 
         (SimpleGraph.mem_neighborSet _ _ _).trans (SimpleGraph.mem_neighborFinset _ _ _).symm)
   have hbij : ∑ y ∈ (SimpleGraph.discreteTorusGraph d N).neighborFinset x, (ψ y - ψ x) =
       ∑ p : Fin d × Bool,
-        (ψ ((SimpleGraph.discreteTorusNeighborEquiv hN x p : _).1) - ψ x) := by
+        (ψ ((SimpleGraph.discreteTorusNeighborEquiv hN x p : _).val) - ψ x) := by
     rw [← Finset.sum_attach ((SimpleGraph.discreteTorusGraph d N).neighborFinset x)]
     exact (Fintype.sum_equiv e
-      (fun p ↦ ψ ((SimpleGraph.discreteTorusNeighborEquiv hN x p : _).1) - ψ x)
-      (fun y ↦ ψ y.1 - ψ x) fun _ ↦ rfl).symm
+      (fun p ↦ ψ ((SimpleGraph.discreteTorusNeighborEquiv hN x p : _).val) - ψ x)
+      (fun y ↦ ψ y.val - ψ x) fun _ ↦ rfl).symm
   rw [hbij, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Fintype.sum_bool]
@@ -694,7 +711,7 @@ theorem heatKernelMatrix_torusSrwRate_eq_sub_zero (t : ℝ) (x y : Fin d → ZMo
 end FiniteTorusSrw
 
 /-- The uniform probability distribution `x ↦ (N ^ d)⁻¹` on `Fin d → ZMod N`. -/
-def torusUniform (d N : ℕ) : (Fin d → ZMod N) → ℝ := fun _ ↦ ((N : ℝ) ^ d)⁻¹
+@[expose] def torusUniform (d N : ℕ) : (Fin d → ZMod N) → ℝ := fun _ ↦ ((N : ℝ) ^ d)⁻¹
 
 /-- Function-level definitional formula for `ProbabilityTheory.torusUniform`. -/
 theorem torusUniform_def (d N : ℕ) :
@@ -720,7 +737,7 @@ theorem isProbDist_torusUniform (d N : ℕ) [NeZero N] : IsProbDist (torusUnifor
 
 /-- The reversible Dirichlet form of the discrete torus simple random walk with respect to
 `torusUniform d N`: `ℰ(ψ) = (4 N^d)⁻¹ ∑_x ∑_{y ∼ x} (ψ x - ψ y)^2`. -/
-def torusDirichletForm (d N : ℕ) [NeZero N] (ψ : (Fin d → ZMod N) → ℝ) : ℝ :=
+@[expose] def torusDirichletForm (d N : ℕ) [NeZero N] (ψ : (Fin d → ZMod N) → ℝ) : ℝ :=
   (1 / (4 * (N : ℝ) ^ d)) *
     ∑ x : Fin d → ZMod N,
       ∑ y ∈ (SimpleGraph.discreteTorusGraph d N).neighborFinset x, (ψ x - ψ y) ^ 2
@@ -954,6 +971,527 @@ theorem torusDirichletForm_integral_le {d N : ℕ} [NeZero N] {Ω : Type*} [Meas
           (integral_finset_sum_fun _ fun y _ ↦ hIntSq x y).symm
 
 end TorusSrwAndDirichlet
+
+/-! ### 3. Canonical Coordinate-Step SRW Rate, Discrete Laplacian, and Heat Kernel -/
+
+section CanonicalTorusKernel
+
+/-- Nearest-neighbor coordinate-step transition rate kernel on `ZMod N`, assigning rate `r` to
+each signed unit step `+1` and `-1` (accounting for multiplicity `2 * r` at `N = 2`). -/
+@[expose] def torusStepRate1D (N : ℕ) (r : ℝ) (u v : ZMod N) : ℝ :=
+  (if v = u + 1 then r else 0) + (if v = u - 1 then r else 0)
+
+theorem torusStepRate1D_def (N : ℕ) (r : ℝ) (u v : ZMod N) :
+    torusStepRate1D N r u v = (if v = u + 1 then r else 0) + (if v = u - 1 then r else 0) := rfl
+
+theorem torusStepRate1D_nonneg {N : ℕ} {r : ℝ} (hr : 0 ≤ r) (u v : ZMod N) :
+    0 ≤ torusStepRate1D N r u v := by
+  dsimp [torusStepRate1D]; split_ifs <;> linarith
+
+theorem hasNonnegOffDiag_torusStepRate1D {N : ℕ} {r : ℝ} (hr : 0 ≤ r) :
+    HasNonnegOffDiag (torusStepRate1D N r) :=
+  hasNonnegOffDiag_of_nonneg (torusStepRate1D_nonneg hr)
+
+theorem torusStepRate1D_symm (N : ℕ) (r : ℝ) (u v : ZMod N) :
+    torusStepRate1D N r u v = torusStepRate1D N r v u := by
+  have h1 : (v = u + 1) ↔ (u = v - 1) :=
+    ⟨fun h ↦ by subst h; ring, fun h ↦ by subst h; ring⟩
+  have h2 : (v = u - 1) ↔ (u = v + 1) :=
+    ⟨fun h ↦ by subst h; ring, fun h ↦ by subst h; ring⟩
+  simp only [torusStepRate1D_def, h1, h2, add_comm]
+
+theorem torusStepRate1D_add_right (N : ℕ) (r : ℝ) (u v z : ZMod N) :
+    torusStepRate1D N r (u + z) (v + z) = torusStepRate1D N r u v := by
+  have h1 : (v + z = u + z + 1) ↔ (v = u + 1) := by
+    rw [add_right_comm u z 1]; exact add_right_cancel_iff
+  have h2 : (v + z = u + z - 1) ↔ (v = u - 1) := by
+    rw [sub_eq_add_neg, add_right_comm u z (-1), ← sub_eq_add_neg]
+    exact add_right_cancel_iff
+  simp only [torusStepRate1D_def, h1, h2]
+
+theorem torusStepRate1D_neg (N : ℕ) (r : ℝ) (u v : ZMod N) :
+    torusStepRate1D N r (-u) (-v) = torusStepRate1D N r u v := by
+  have h1 : (-v = -u + 1) ↔ (v = u - 1) :=
+    ⟨fun h ↦ by linear_combination -h, fun h ↦ by linear_combination -h⟩
+  have h2 : (-v = -u - 1) ↔ (v = u + 1) :=
+    ⟨fun h ↦ by linear_combination -h, fun h ↦ by linear_combination -h⟩
+  simp only [torusStepRate1D_def, h1, h2, add_comm]
+
+/-- Nearest-neighbor coordinate-step transition rate kernel on `Fin d → ZMod N`, summing single
+coordinate shifts `±e_i` of rate `r` across all `i : Fin d`. -/
+@[expose] def torusStepRate (d N : ℕ) (r : ℝ) (x y : Fin d → ZMod N) : ℝ :=
+  ∑ i : Fin d, ((if y = x + Pi.single i 1 then r else 0) +
+    (if y = x - Pi.single i 1 then r else 0))
+
+theorem torusStepRate_def (d N : ℕ) (r : ℝ) (x y : Fin d → ZMod N) :
+    torusStepRate d N r x y =
+      ∑ i : Fin d, ((if y = x + Pi.single i 1 then r else 0) +
+        (if y = x - Pi.single i 1 then r else 0)) := rfl
+
+theorem torusStepRate_nonneg {d N : ℕ} {r : ℝ} (hr : 0 ≤ r) (x y : Fin d → ZMod N) :
+    0 ≤ torusStepRate d N r x y :=
+  Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> linarith
+
+theorem hasNonnegOffDiag_torusStepRate {d N : ℕ} {r : ℝ} (hr : 0 ≤ r) :
+    HasNonnegOffDiag (torusStepRate d N r) :=
+  hasNonnegOffDiag_of_nonneg (torusStepRate_nonneg hr)
+
+theorem torusStepRate_symm (d N : ℕ) (r : ℝ) (x y : Fin d → ZMod N) :
+    torusStepRate d N r x y = torusStepRate d N r y x := by
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h1 : (y = x + Pi.single i 1) ↔ (x = y - Pi.single i 1) :=
+    ⟨fun h ↦ by subst h; abel, fun h ↦ by subst h; abel⟩
+  have h2 : (y = x - Pi.single i 1) ↔ (x = y + Pi.single i 1) :=
+    ⟨fun h ↦ by subst h; abel, fun h ↦ by subst h; abel⟩
+  simp only [h1, h2, add_comm]
+
+theorem torusStepRate_add_right (d N : ℕ) (r : ℝ) (x y z : Fin d → ZMod N) :
+    torusStepRate d N r (x + z) (y + z) = torusStepRate d N r x y := by
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h1 : (y + z = x + z + Pi.single i 1) ↔ (y = x + Pi.single i 1) := by
+    rw [add_right_comm x z (Pi.single i 1)]; exact add_right_cancel_iff
+  have h2 : (y + z = x + z - Pi.single i 1) ↔ (y = x - Pi.single i 1) := by
+    rw [sub_eq_add_neg, add_right_comm x z (-Pi.single i 1), ← sub_eq_add_neg]
+    exact add_right_cancel_iff
+  simp only [h1, h2]
+
+theorem torusStepRate_smul (d N : ℕ) (c r : ℝ) (x y : Fin d → ZMod N) :
+    torusStepRate d N (c * r) x y = c * torusStepRate d N r x y := by
+  simp only [torusStepRate_def, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
+
+theorem torusStepRate_one_dim (N : ℕ) (r : ℝ) (x y : Fin 1 → ZMod N) :
+    torusStepRate 1 N r x y = torusStepRate1D N r (x 0) (y 0) := by
+  rw [torusStepRate_def, Fin.sum_univ_one, torusStepRate1D_def]
+  have hp : (y = x + (Pi.single 0 1 : Fin 1 → ZMod N)) ↔ y 0 = x 0 + 1 :=
+    ⟨fun h ↦ by simpa using congrFun h 0, fun h ↦ funext fun i ↦ by fin_cases i; exact h⟩
+  have hm : (y = x - (Pi.single 0 1 : Fin 1 → ZMod N)) ↔ y 0 = x 0 - 1 :=
+    ⟨fun h ↦ by simpa using congrFun h 0, fun h ↦ funext fun i ↦ by fin_cases i; exact h⟩
+  simp only [hp, hm]
+
+private lemma single_eq_single_iff_of_two_le {d N : ℕ} (hN : 2 ≤ N) {i j : Fin d}
+    {s : ZMod N} (hs : s = 1 ∨ s = -1)
+    (h : (Pi.single i s : Fin d → ZMod N) = Pi.single j 1) : i = j := by
+  have h10 : (1 : ZMod N) ≠ 0 := SimpleGraph.one_ne_zero_zmod_of_two_le hN
+  by_contra hne
+  have hi := congrFun h i
+  rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at hi
+  rcases hs with rfl | rfl <;> [exact h10 hi; exact h10 (neg_eq_zero.mp hi)]
+
+private lemma torusStepRate_eq_zero_of_not_adj {d N : ℕ} (hN : 2 ≤ N) (r : ℝ)
+    {x y : Fin d → ZMod N} (hadj : ¬ (SimpleGraph.discreteTorusGraph d N).Adj x y) :
+    torusStepRate d N r x y = 0 := by
+  have h10 : (1 : ZMod N) ≠ 0 := SimpleGraph.one_ne_zero_zmod_of_two_le hN
+  rw [torusStepRate_def]; refine Finset.sum_eq_zero fun i _ ↦ ?_
+  have hp : y ≠ x + (Pi.single i 1 : Fin d → ZMod N) := fun h ↦ by
+    by_cases hxy : x = y
+    · exact h10 (by simpa [hxy] using congrFun h i)
+    · exact hadj ((SimpleGraph.discreteTorusGraph_adj_iff_sub_eq_single d N x y).mpr
+        ⟨hxy, i, 1, Or.inl rfl, by rw [h]; abel⟩)
+  have hm : y ≠ x - (Pi.single i 1 : Fin d → ZMod N) := fun h ↦ by
+    by_cases hxy : x = y
+    · exact h10 (by simpa [hxy, sub_eq_add_neg] using congrFun h i)
+    · exact hadj ((SimpleGraph.discreteTorusGraph_adj_iff_sub_eq_single d N x y).mpr
+        ⟨hxy, i, -1, Or.inr rfl, by rw [Pi.single_neg, h]; abel⟩)
+  simp [hp, hm]
+
+/-- Bridge between `torusStepRate d N r` and `torusSrwRate d N` for `3 ≤ N`:
+`torusStepRate d N r = (2 * r) * torusSrwRate d N`. -/
+theorem torusStepRate_eq_two_mul_torusSrwRate_of_three_le {d N : ℕ} (hN : 3 ≤ N) (r : ℝ)
+    (x y : Fin d → ZMod N) :
+    torusStepRate d N r x y = (2 * r) * torusSrwRate d N x y := by
+  have h1m1 : (1 : ZMod N) ≠ -1 := SimpleGraph.one_ne_neg_one_zmod_of_three_le hN
+  rw [torusSrwRate_apply]
+  by_cases hadj : (SimpleGraph.discreteTorusGraph d N).Adj x y
+  · simp only [hadj, ↓reduceIte]
+    rcases (SimpleGraph.discreteTorusGraph_adj_iff_sub_eq_single d N x y).mp hadj with
+      ⟨_, i₀, s, hs, hsub⟩
+    rw [torusStepRate_def, Finset.sum_eq_single i₀]
+    · have hne : x + (Pi.single i₀ 1 : Fin d → ZMod N) ≠ x - Pi.single i₀ 1 := fun h ↦ by
+        have hd := congrFun h i₀
+        simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same] at hd
+        exact h1m1 (by linear_combination hd)
+      rcases hs with rfl | rfl
+      · have hy : y = x + (Pi.single i₀ 1 : Fin d → ZMod N) := by
+          rw [← sub_add_cancel y x, hsub]; abel
+        subst hy; simp [hne]; ring
+      · have hy : y = x - (Pi.single i₀ 1 : Fin d → ZMod N) := by
+          rw [← sub_add_cancel y x, hsub, Pi.single_neg]; abel
+        subst hy; simp [hne.symm]; ring
+    · intro j _ hji
+      have hp : y ≠ x + (Pi.single j 1 : Fin d → ZMod N) := fun hj ↦ hji
+        (single_eq_single_iff_of_two_le (by omega) hs (hsub.symm.trans (by rw [hj]; abel))).symm
+      have hm : y ≠ x - (Pi.single j 1 : Fin d → ZMod N) := fun hj ↦ hji <| by
+        have hd : (Pi.single j (-1 : ZMod N) : Fin d → ZMod N) = Pi.single i₀ s :=
+          (by rw [Pi.single_neg, hj]; abel : (Pi.single j (-1 : ZMod N) : Fin d → ZMod N) =
+            y - x).trans hsub
+        have hs' : -s = 1 ∨ -s = -1 := by rcases hs with rfl | rfl <;> simp
+        exact (single_eq_single_iff_of_two_le (by omega) hs'
+          (by simpa [Pi.single_neg] using congrArg Neg.neg hd.symm)).symm
+      simp [hp, hm]
+    · intro hm; exact False.elim (hm (Finset.mem_univ i₀))
+  · simp only [hadj, ↓reduceIte, mul_zero]
+    exact torusStepRate_eq_zero_of_not_adj (by omega) r hadj
+
+/-- At `r = 1 / 2` and `3 ≤ N`, `torusStepRate d N (1 / 2)` equals `torusSrwRate d N`. -/
+theorem torusStepRate_half_eq_torusSrwRate {d N : ℕ} (hN : 3 ≤ N) :
+    torusStepRate d N (1 / 2) = torusSrwRate d N := by
+  ext x y; rw [torusStepRate_eq_two_mul_torusSrwRate_of_three_le hN]; ring
+
+/-- At `N = 2`, `+1 = -1` doubles each edge in `torusStepRate d 2 r`, giving
+`torusStepRate d 2 r = (4 * r) * torusSrwRate d 2`. -/
+theorem torusStepRate_two_eq_four_mul_torusSrwRate (d : ℕ) (r : ℝ) (x y : Fin d → ZMod 2) :
+    torusStepRate d 2 r x y = (4 * r) * torusSrwRate d 2 x y := by
+  have h1m1 : (-1 : ZMod 2) = 1 := by decide
+  have hneg (i : Fin d) : x - Pi.single i (1 : ZMod 2) = x + Pi.single i 1 := by
+    rw [sub_eq_add_neg, ← Pi.single_neg, h1m1]
+  rw [torusSrwRate_apply]
+  by_cases hadj : (SimpleGraph.discreteTorusGraph d 2).Adj x y
+  · simp only [hadj, ↓reduceIte]
+    rcases (SimpleGraph.discreteTorusGraph_adj_iff_sub_eq_single d 2 x y).mp hadj with
+      ⟨_, i₀, s, hs, hsub⟩
+    have hs1 : s = 1 := by rcases hs with rfl | rfl <;> [rfl; exact h1m1]
+    subst hs1
+    rw [torusStepRate_def, Finset.sum_eq_single i₀]
+    · have hy1 : y = x + Pi.single i₀ (1 : ZMod 2) := by rw [← sub_add_cancel y x, hsub]; abel
+      simp [hy1, hneg]; ring
+    · intro j _ hji
+      have hp : y ≠ x + (Pi.single j 1 : Fin d → ZMod 2) := fun hj ↦ hji
+        (single_eq_single_iff_of_two_le (by norm_num) (Or.inl rfl)
+          (hsub.symm.trans (by rw [hj]; abel))).symm
+      simp [hp, hneg]
+    · intro hm; exact False.elim (hm (Finset.mem_univ i₀))
+  · simp only [hadj, ↓reduceIte, mul_zero]
+    exact torusStepRate_eq_zero_of_not_adj (by norm_num) r hadj
+
+/-- Nearest-neighbor discrete Laplacian on `Fin d → ZMod N`:
+`(Δ_disc u)(i) = ∑ k, (u (i + e_k) + u (i - e_k) - 2 * u i)`. -/
+@[expose] def discreteTorusSrwLaplacian {d N : ℕ} (u : (Fin d → ZMod N) → ℝ)
+    (i : Fin d → ZMod N) : ℝ :=
+  ∑ k : Fin d, (u (i + Pi.single k 1) + u (i - Pi.single k 1) - 2 * u i)
+
+theorem discreteTorusSrwLaplacian_def {d N : ℕ} (u : (Fin d → ZMod N) → ℝ)
+    (i : Fin d → ZMod N) :
+    discreteTorusSrwLaplacian u i =
+      ∑ k : Fin d, (u (i + Pi.single k 1) + u (i - Pi.single k 1) - 2 * u i) := rfl
+
+@[simp, grind =] theorem discreteTorusSrwLaplacian_zero {d N : ℕ} (i : Fin d → ZMod N) :
+    discreteTorusSrwLaplacian (0 : (Fin d → ZMod N) → ℝ) i = 0 := by
+  simp [discreteTorusSrwLaplacian_def]
+
+@[simp, grind =] theorem discreteTorusSrwLaplacian_add {d N : ℕ}
+    (u v : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
+    discreteTorusSrwLaplacian (u + v) i =
+      discreteTorusSrwLaplacian u i + discreteTorusSrwLaplacian v i := by
+  simp only [discreteTorusSrwLaplacian_def, Pi.add_apply, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+@[simp, grind =] theorem discreteTorusSrwLaplacian_smul {d N : ℕ} (c : ℝ)
+    (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
+    discreteTorusSrwLaplacian (c • u) i = c * discreteTorusSrwLaplacian u i := by
+  simp only [discreteTorusSrwLaplacian_def, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+theorem sum_mul_discreteTorusSrwLaplacian {d N : ℕ} [NeZero N]
+    (u v : (Fin d → ZMod N) → ℝ) :
+    (∑ i : Fin d → ZMod N, u i * discreteTorusSrwLaplacian v i) =
+      ∑ i : Fin d → ZMod N, discreteTorusSrwLaplacian u i * v i := by
+  simp only [discreteTorusSrwLaplacian_def, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]; conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  have h1 : (∑ i : Fin d → ZMod N, u i * v (i + Pi.single k 1)) =
+      ∑ i : Fin d → ZMod N, u (i - Pi.single k 1) * v i := by
+    rw [← Equiv.sum_comp (Equiv.subRight (Pi.single k (1 : ZMod N)))]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp
+  have h2 : (∑ i : Fin d → ZMod N, u i * v (i - Pi.single k 1)) =
+      ∑ i : Fin d → ZMod N, u (i + Pi.single k 1) * v i := by
+    rw [← Equiv.sum_comp (Equiv.addRight (Pi.single k (1 : ZMod N)))]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp
+  simp only [mul_sub, sub_mul, mul_add, add_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  rw [h1, h2, show (∑ x : Fin d → ZMod N, u x * (2 * v x)) = ∑ x, 2 * u x * v x from
+    Finset.sum_congr rfl fun _ _ ↦ by ring]; ring
+
+theorem jumpGenerator_torusStepRate1D {N : ℕ} [NeZero N] (r : ℝ)
+    (f : ZMod N → ℝ) (u : ZMod N) :
+    jumpGenerator (torusStepRate1D N r) f u = r * (f (u + 1) + f (u - 1) - 2 * f u) := by
+  rw [jumpGenerator_apply]
+  simp only [torusStepRate1D_def, add_mul, ite_mul, zero_mul, Finset.sum_add_distrib,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  ring
+
+theorem jumpGenerator_torusStepRate {d N : ℕ} [NeZero N] (r : ℝ)
+    (u : (Fin d → ZMod N) → ℝ) (i : Fin d → ZMod N) :
+    jumpGenerator (torusStepRate d N r) u i = r * discreteTorusSrwLaplacian u i := by
+  rw [jumpGenerator_apply, discreteTorusSrwLaplacian_def, Finset.mul_sum]
+  simp_rw [torusStepRate_def, Finset.sum_mul]; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp only [add_mul, ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  ring
+
+theorem jumpGenerator_torusSrwRate_eq_half_laplacian {d N : ℕ} [NeZero N] (hN : 3 ≤ N)
+    (ψ : (Fin d → ZMod N) → ℝ) (x : Fin d → ZMod N) :
+    jumpGenerator (torusSrwRate d N) ψ x = (1 / 2 : ℝ) * discreteTorusSrwLaplacian ψ x := by
+  rw [← torusStepRate_half_eq_torusSrwRate hN, jumpGenerator_torusStepRate]
+
+/-- Canonical $1$-dimensional continuous-time discrete torus SRW heat kernel on `ZMod N` with
+coordinate step rate `r` at time `t`. -/
+@[expose] def discreteTorusSrwKernel1D (N : ℕ) [NeZero N] (r t : ℝ) (u v : ZMod N) : ℝ :=
+  heatKernelMatrix (torusStepRate1D N r) t u v
+
+theorem discreteTorusSrwKernel1D_def (N : ℕ) [NeZero N] (r t : ℝ) (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r t u v = heatKernelMatrix (torusStepRate1D N r) t u v := rfl
+
+/-- Canonical $d$-dimensional continuous-time discrete torus SRW heat kernel on `Fin d → ZMod N`
+with coordinate step rate `r` at time `t`. -/
+@[expose] def discreteTorusSrwKernel (d N : ℕ) [NeZero N] (r t : ℝ)
+    (x y : Fin d → ZMod N) : ℝ :=
+  heatKernelMatrix (torusStepRate d N r) t x y
+
+theorem discreteTorusSrwKernel_def (d N : ℕ) [NeZero N] (r t : ℝ) (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r t x y = heatKernelMatrix (torusStepRate d N r) t x y := rfl
+
+private lemma graphLapMatrix_scale {V : Type*} [Fintype V] (c : ℝ) (w : V → V → ℝ) :
+    graphLapMatrix (fun x y ↦ c * w x y) = c • graphLapMatrix w := by
+  classical
+  ext x y; rw [Matrix.smul_apply, smul_eq_mul]
+  by_cases hxy : x = y
+  · subst hxy; rw [graphLapMatrix_diag, graphLapMatrix_diag, Finset.mul_sum]
+  · rw [graphLapMatrix_of_ne _ hxy, graphLapMatrix_of_ne _ hxy]; ring
+
+private lemma heatKernelMatrix_scale {V : Type*} [Fintype V] [DecidableEq V] (c : ℝ)
+    (w : V → V → ℝ) (t : ℝ) :
+    heatKernelMatrix (fun x y ↦ c * w x y) t = heatKernelMatrix w (c * t) := by
+  rw [heatKernelMatrix_def, heatKernelMatrix_def, graphLapMatrix_scale]
+  congr 1; rw [neg_smul, neg_smul, smul_smul, mul_comm]
+
+theorem discreteTorusSrwKernel1D_mul_time (N : ℕ) [NeZero N] (c r t : ℝ) (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r (c * t) u v = discreteTorusSrwKernel1D N (c * r) t u v := by
+  have hrate : torusStepRate1D N (c * r) = fun x y ↦ c * torusStepRate1D N r x y := by
+    ext x y; dsimp [torusStepRate1D]; split_ifs <;> ring
+  rw [discreteTorusSrwKernel1D_def, discreteTorusSrwKernel1D_def, hrate, heatKernelMatrix_scale]
+
+theorem discreteTorusSrwKernel_mul_time (d N : ℕ) [NeZero N] (c r t : ℝ)
+    (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r (c * t) x y = discreteTorusSrwKernel d N (c * r) t x y := by
+  have hrate : torusStepRate d N (c * r) = fun a b ↦ c * torusStepRate d N r a b :=
+    funext fun a ↦ funext fun b ↦ torusStepRate_smul d N c r a b
+  rw [discreteTorusSrwKernel_def, discreteTorusSrwKernel_def, hrate, heatKernelMatrix_scale]
+
+theorem discreteTorusSrwKernel1D_symm {N : ℕ} [NeZero N] (r t : ℝ) (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r t u v = discreteTorusSrwKernel1D N r t v u := by
+  simpa [discreteTorusSrwKernel1D_def, Matrix.transpose_apply] using
+    congrFun (congrFun (heatKernelMatrix_isSymm (torusStepRate1D_symm N r) t) v) u
+
+theorem discreteTorusSrwKernel_symm {d N : ℕ} [NeZero N] (r t : ℝ) (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r t x y = discreteTorusSrwKernel d N r t y x := by
+  simpa [discreteTorusSrwKernel_def, Matrix.transpose_apply] using
+    congrFun (congrFun (heatKernelMatrix_isSymm (torusStepRate_symm d N r) t) y) x
+
+theorem sum_discreteTorusSrwKernel1D_row {N : ℕ} [NeZero N] (r t : ℝ) (u : ZMod N) :
+    ∑ v : ZMod N, discreteTorusSrwKernel1D N r t u v = 1 :=
+  sum_heatKernelMatrix_row (torusStepRate1D N r) t u
+
+theorem sum_discreteTorusSrwKernel_row {d N : ℕ} [NeZero N] (r t : ℝ) (x : Fin d → ZMod N) :
+    ∑ y : Fin d → ZMod N, discreteTorusSrwKernel d N r t x y = 1 :=
+  sum_heatKernelMatrix_row (torusStepRate d N r) t x
+
+theorem discreteTorusSrwKernel1D_nonneg {N : ℕ} [NeZero N] {r t : ℝ} (hr : 0 ≤ r)
+    (ht : 0 ≤ t) (u v : ZMod N) : 0 ≤ discreteTorusSrwKernel1D N r t u v :=
+  heatKernelMatrix_nonneg (hasNonnegOffDiag_torusStepRate1D hr) ht u v
+
+theorem isProbDist_discreteTorusSrwKernel1D {N : ℕ} [NeZero N] {r t : ℝ} (hr : 0 ≤ r)
+    (ht : 0 ≤ t) (u : ZMod N) : IsProbDist (discreteTorusSrwKernel1D N r t u) :=
+  ⟨discreteTorusSrwKernel1D_nonneg hr ht u, sum_discreteTorusSrwKernel1D_row r t u⟩
+
+theorem discreteTorusSrwKernel_nonneg {d N : ℕ} [NeZero N] {r t : ℝ} (hr : 0 ≤ r)
+    (ht : 0 ≤ t) (x y : Fin d → ZMod N) : 0 ≤ discreteTorusSrwKernel d N r t x y :=
+  heatKernelMatrix_nonneg (hasNonnegOffDiag_torusStepRate hr) ht x y
+
+theorem isProbDist_discreteTorusSrwKernel {d N : ℕ} [NeZero N] {r t : ℝ} (hr : 0 ≤ r)
+    (ht : 0 ≤ t) (x : Fin d → ZMod N) : IsProbDist (discreteTorusSrwKernel d N r t x) :=
+  ⟨discreteTorusSrwKernel_nonneg hr ht x, sum_discreteTorusSrwKernel_row r t x⟩
+
+@[simp, grind =] theorem discreteTorusSrwKernel1D_zero {N : ℕ} [NeZero N] (r : ℝ)
+    (u v : ZMod N) : discreteTorusSrwKernel1D N r 0 u v = if u = v then 1 else 0 := by
+  simp [discreteTorusSrwKernel1D_def, Matrix.one_apply]
+
+@[simp, grind =] theorem discreteTorusSrwKernel_zero {d N : ℕ} [NeZero N] (r : ℝ)
+    (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r 0 x y = if x = y then 1 else 0 := by
+  simp [discreteTorusSrwKernel_def, Matrix.one_apply]
+
+@[simp] theorem discreteTorusSrwKernel1D_add_right {N : ℕ} [NeZero N] (r t : ℝ)
+    (u v z : ZMod N) :
+    discreteTorusSrwKernel1D N r t (u + z) (v + z) = discreteTorusSrwKernel1D N r t u v :=
+  heatKernelMatrix_equiv (torusStepRate1D N r) (Equiv.addRight z)
+    (fun a b ↦ torusStepRate1D_add_right N r a b z) t u v
+
+theorem discreteTorusSrwKernel1D_eq_sub_zero {N : ℕ} [NeZero N] (r t : ℝ) (u v : ZMod N) :
+    discreteTorusSrwKernel1D N r t u v = discreteTorusSrwKernel1D N r t (u - v) 0 := by
+  simpa [sub_eq_add_neg] using (discreteTorusSrwKernel1D_add_right r t u v (-v)).symm
+
+@[simp] theorem discreteTorusSrwKernel_add_right {d N : ℕ} [NeZero N] (r t : ℝ)
+    (x y z : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r t (x + z) (y + z) = discreteTorusSrwKernel d N r t x y :=
+  heatKernelMatrix_equiv (torusStepRate d N r) (Equiv.addRight z)
+    (fun a b ↦ torusStepRate_add_right d N r a b z) t x y
+
+theorem discreteTorusSrwKernel1D_semigroup {N : ℕ} [NeZero N] (r t₁ t₂ : ℝ) (u v : ZMod N) :
+    (∑ k : ZMod N,
+        discreteTorusSrwKernel1D N r t₁ u k * discreteTorusSrwKernel1D N r t₂ k v) =
+      discreteTorusSrwKernel1D N r (t₁ + t₂) u v := by
+  simpa [discreteTorusSrwKernel1D_def, Matrix.mul_apply] using
+    (congrFun (congrFun (heatKernelMatrix_add (torusStepRate1D N r) t₁ t₂) u) v).symm
+
+theorem discreteTorusSrwKernel_semigroup {d N : ℕ} [NeZero N] (r t₁ t₂ : ℝ)
+    (x y : Fin d → ZMod N) :
+    (∑ z : Fin d → ZMod N,
+        discreteTorusSrwKernel d N r t₁ x z * discreteTorusSrwKernel d N r t₂ z y) =
+      discreteTorusSrwKernel d N r (t₁ + t₂) x y := by
+  simpa [discreteTorusSrwKernel_def, Matrix.mul_apply] using
+    (congrFun (congrFun (heatKernelMatrix_add (torusStepRate d N r) t₁ t₂) x) y).symm
+
+theorem hasDerivAt_discreteTorusSrwKernel1D {N : ℕ} [NeZero N] (r t : ℝ) (u v : ZMod N) :
+    HasDerivAt (fun s ↦ discreteTorusSrwKernel1D N r s u v)
+      (r * (discreteTorusSrwKernel1D N r t (u + 1) v +
+        discreteTorusSrwKernel1D N r t (u - 1) v -
+        2 * discreteTorusSrwKernel1D N r t u v)) t := by
+  let f : ZMod N → ℝ := fun k ↦ if k = v then 1 else 0
+  have hfun : (fun s ↦ discreteTorusSrwKernel1D N r s u v) =
+      fun s ↦ jumpSemigroup (torusStepRate1D N r) s f u := funext fun s ↦
+    heatKernelMatrix_apply_eq_jumpSemigroup (torusStepRate1D N r) s u v
+  have harg : jumpSemigroup (torusStepRate1D N r) t f =
+      fun k ↦ discreteTorusSrwKernel1D N r t k v := funext fun k ↦
+    (heatKernelMatrix_apply_eq_jumpSemigroup (torusStepRate1D N r) t k v).symm
+  rw [hfun, ← jumpGenerator_torusStepRate1D r (fun k ↦ discreteTorusSrwKernel1D N r t k v) u,
+    ← harg]
+  exact hasDerivAt_jumpSemigroup (torusStepRate1D N r) f u t
+
+theorem continuous_discreteTorusSrwKernel1D {N : ℕ} [NeZero N] (r : ℝ) (u v : ZMod N) :
+    Continuous (fun t ↦ discreteTorusSrwKernel1D N r t u v) :=
+  continuous_iff_continuousAt.mpr fun t ↦
+    (hasDerivAt_discreteTorusSrwKernel1D r t u v).continuousAt
+
+theorem hasDerivAt_discreteTorusSrwKernel {d N : ℕ} [NeZero N] (r t : ℝ)
+    (x y : Fin d → ZMod N) :
+    HasDerivAt (fun s ↦ discreteTorusSrwKernel d N r s x y)
+      (r * discreteTorusSrwLaplacian (fun z ↦ discreteTorusSrwKernel d N r t z y) x) t := by
+  let f : (Fin d → ZMod N) → ℝ := fun k ↦ if k = y then 1 else 0
+  have hfun : (fun s ↦ discreteTorusSrwKernel d N r s x y) =
+      fun s ↦ jumpSemigroup (torusStepRate d N r) s f x := funext fun s ↦
+    heatKernelMatrix_apply_eq_jumpSemigroup (torusStepRate d N r) s x y
+  have harg : jumpSemigroup (torusStepRate d N r) t f =
+      fun k ↦ discreteTorusSrwKernel d N r t k y := funext fun k ↦
+    (heatKernelMatrix_apply_eq_jumpSemigroup (torusStepRate d N r) t k y).symm
+  rw [hfun, ← jumpGenerator_torusStepRate r (fun k ↦ discreteTorusSrwKernel d N r t k y) x,
+    ← harg]
+  exact hasDerivAt_jumpSemigroup (torusStepRate d N r) f x t
+
+theorem continuous_discreteTorusSrwKernel {d N : ℕ} [NeZero N] (r : ℝ)
+    (x y : Fin d → ZMod N) : Continuous (fun t ↦ discreteTorusSrwKernel d N r t x y) :=
+  continuous_iff_continuousAt.mpr fun t ↦
+    (hasDerivAt_discreteTorusSrwKernel r t x y).continuousAt
+
+private lemma hasDerivAt_finset_prod_real' {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    {f : ι → ℝ → ℝ} {f' : ι → ℝ} {r : ℝ}
+    (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) r) :
+    HasDerivAt (fun t ↦ ∏ i ∈ s, f i t)
+      (∑ i ∈ s, (∏ j ∈ s.erase i, f j r) * f' i) r := by
+  induction s using Finset.induction_on with
+  | empty => simpa using hasDerivAt_const r (1 : ℝ)
+  | insert a s ha ih =>
+      have hd := (hf a (Finset.mem_insert_self a s)).mul
+        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+      simp_rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.erase_insert ha]
+      refine hd.congr_deriv ?_
+      rw [mul_comm (f' a), Finset.mul_sum]; congr 1
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      have hia : a ≠ i := fun h ↦ ha (h ▸ hi)
+      rw [Finset.erase_insert_of_ne hia,
+        Finset.prod_insert (fun hm ↦ ha (Finset.mem_of_mem_erase hm)), mul_assoc]
+
+/-- Coordinate tensorization of `discreteTorusSrwKernel d N r t` into the product of
+$1$-dimensional `discreteTorusSrwKernel1D N r t` factors. -/
+theorem discreteTorusSrwKernel_eq_prod (d N : ℕ) [NeZero N] (r t : ℝ)
+    (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r t x y =
+      ∏ i : Fin d, discreteTorusSrwKernel1D N r t (x i) (y i) := by
+  let u : ℝ → (Fin d → ZMod N) → ℝ :=
+    fun s z ↦ ∏ i : Fin d, discreteTorusSrwKernel1D N r s (z i) (y i)
+  have hu_deriv : ∀ s z, HasDerivAt (fun τ ↦ u τ z)
+      (jumpGenerator (torusStepRate d N r) (u s) z) s := fun s z ↦ by
+    have hprod := hasDerivAt_finset_prod_real' (Finset.univ : Finset (Fin d))
+      fun i _ ↦ hasDerivAt_discreteTorusSrwKernel1D r s (z i) (y i)
+    rw [jumpGenerator_torusStepRate, discreteTorusSrwLaplacian_def, Finset.mul_sum]
+    refine hprod.congr_deriv (Finset.sum_congr rfl fun i _ ↦ ?_)
+    let c : ℝ := ∏ j ∈ Finset.univ.erase i, discreteTorusSrwKernel1D N r s (z j) (y j)
+    have hsh (δ : ZMod N) :
+        u s (z + Pi.single i δ) = c * discreteTorusSrwKernel1D N r s (z i + δ) (y i) := by
+      dsimp only [u, c]
+      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), mul_comm]
+      exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun j hj ↦ by
+        simp [Pi.add_apply, Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj)])
+        (by simp [Pi.add_apply])
+    have hp := hsh 1
+    have hm : u s (z - Pi.single i 1) = c * discreteTorusSrwKernel1D N r s (z i - 1) (y i) := by
+      simpa [sub_eq_add_neg, Pi.single_neg] using hsh (-1)
+    have h0 : u s z = c * discreteTorusSrwKernel1D N r s (z i) (y i) := by simpa using hsh 0
+    dsimp [c] at hp hm h0 ⊢; rw [hp, hm, h0]; ring
+  have heq := congrFun (eq_jumpSemigroup_of_hasDerivAt (torusStepRate d N r) u hu_deriv t) x
+  have hu0 : u 0 = fun k : Fin d → ZMod N ↦ if k = y then 1 else 0 := by
+    ext k; simp only [u, discreteTorusSrwKernel1D_zero]
+    by_cases hky : k = y
+    · subst hky; simp
+    · simp only [hky, ↓reduceIte]
+      obtain ⟨i, hi⟩ : ∃ i : Fin d, k i ≠ y i := by by_contra! h; exact hky (funext h)
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+  rw [hu0, ← heatKernelMatrix_apply_eq_jumpSemigroup, ← discreteTorusSrwKernel_def] at heq
+  exact heq.symm
+
+theorem discreteTorusSrwKernel_one_dim_eq (N : ℕ) [NeZero N] (r t : ℝ)
+    (x y : Fin 1 → ZMod N) :
+    discreteTorusSrwKernel 1 N r t x y = discreteTorusSrwKernel1D N r t (x 0) (y 0) := by
+  rw [discreteTorusSrwKernel_eq_prod, Fin.prod_univ_one]
+
+/-- Bridge between `discreteTorusSrwKernel` and `heatKernelMatrix (torusSrwRate d N)` for `3 ≤ N`:
+`discreteTorusSrwKernel d N r t x y = heatKernelMatrix (torusSrwRate d N) (2 * r * t) x y`. -/
+theorem discreteTorusSrwKernel_eq_heatKernelMatrix_torusSrwRate {d N : ℕ} [NeZero N]
+    (hN : 3 ≤ N) (r t : ℝ) (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N r t x y = heatKernelMatrix (torusSrwRate d N) (2 * r * t) x y := by
+  have hrate : torusStepRate d N r = fun a b ↦ (2 * r) * torusSrwRate d N a b :=
+    funext fun a ↦ funext fun b ↦ torusStepRate_eq_two_mul_torusSrwRate_of_three_le hN r a b
+  rw [discreteTorusSrwKernel_def, hrate, heatKernelMatrix_scale, mul_assoc]
+
+/-- At `r = 1 / 2` and `3 ≤ N`, `discreteTorusSrwKernel d N (1 / 2) t` equals
+`heatKernelMatrix (torusSrwRate d N) t`. -/
+theorem discreteTorusSrwKernel_half_eq_heatKernelMatrix_torusSrwRate {d N : ℕ} [NeZero N]
+    (hN : 3 ≤ N) (t : ℝ) (x y : Fin d → ZMod N) :
+    discreteTorusSrwKernel d N (1 / 2) t x y = heatKernelMatrix (torusSrwRate d N) t x y := by
+  rw [discreteTorusSrwKernel_eq_heatKernelMatrix_torusSrwRate hN]; ring_nf
+
+/-- At `N = 2`, `discreteTorusSrwKernel d 2 r t` relates to `heatKernelMatrix (torusSrwRate d 2)`
+via time factor `4 * r`. -/
+theorem discreteTorusSrwKernel_two_eq_heatKernelMatrix_torusSrwRate (d : ℕ) (r t : ℝ)
+    (x y : Fin d → ZMod 2) :
+    discreteTorusSrwKernel d 2 r t x y = heatKernelMatrix (torusSrwRate d 2) (4 * r * t) x y := by
+  have hrate : torusStepRate d 2 r = fun a b ↦ (4 * r) * torusSrwRate d 2 a b :=
+    funext fun a ↦ funext fun b ↦ torusStepRate_two_eq_four_mul_torusSrwRate d r a b
+  rw [discreteTorusSrwKernel_def, hrate, heatKernelMatrix_scale, mul_assoc]
+
+/-- At `N = 1`, `discreteTorusSrwKernel d 1 r t x y = 1`. -/
+theorem discreteTorusSrwKernel_one_eq_one (d : ℕ) (r t : ℝ) (x y : Fin d → ZMod 1) :
+    discreteTorusSrwKernel d 1 r t x y = 1 := by
+  have h := sum_discreteTorusSrwKernel_row (d := d) (N := 1) r t x
+  rwa [Fintype.sum_subsingleton _ y] at h
+
+/-- At `N = 1`, `heatKernelMatrix (torusSrwRate d 1) t x y = 1`. -/
+theorem heatKernelMatrix_torusSrwRate_one_eq_one (d : ℕ) (t : ℝ) (x y : Fin d → ZMod 1) :
+    heatKernelMatrix (torusSrwRate d 1) t x y = 1 := by
+  have h := sum_heatKernelMatrix_row (torusSrwRate d 1) t x
+  rwa [Fintype.sum_subsingleton _ y] at h
+
+end CanonicalTorusKernel
 
 end ProbabilityTheory
 

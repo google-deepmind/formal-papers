@@ -23,6 +23,11 @@ $M$-summands, and $M$-ideals (via the induced dual linear isometry equivalence o
 * `LinearIsometryEquiv.isLSummand_map`, `Submodule.IsLSummand.map_linearIsometryEquiv`
 * `LinearIsometryEquiv.isMSummand_map`, `Submodule.IsMSummand.map_linearIsometryEquiv`
 * `LinearIsometryEquiv.isMIdeal_map`, `Submodule.IsMIdeal.map_linearIsometryEquiv`
+
+## References
+
+* Charalampos Magiatis, *Ideals with approximate unit in semicrossed products*, arXiv:2301.04380
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,20 +91,28 @@ private lemma conj_norm_eq_iff (e : E ≃ₗᵢ[𝕜] F) (P : E →L[𝕜] E) (g
 /-- Conjugating a bounded linear operator by a linear isometry equivalence preserves and reflects
 being an $L$-projection. -/
 theorem LinearIsometryEquiv.isLProjection_conj_iff (e : E ≃ₗᵢ[𝕜] F) (P : E →L[𝕜] E) :
-    NormedSpace.IsLProjection F (e.toLinearIsometry.toContinuousLinearMap.comp
+    IsLprojection F (e.toLinearIsometry.toContinuousLinearMap.comp
         (P.comp e.symm.toLinearIsometry.toContinuousLinearMap)) ↔
-      NormedSpace.IsLProjection E P := by
-  simp only [NormedSpace.isLProjection_def, conj_idem_iff, ContinuousLinearMap.smul_def]
-  exact and_congr_right fun _ ↦ conj_norm_eq_iff e P (· + ·)
+      IsLprojection E P := by
+  refine ⟨fun h ↦ ⟨(conj_idem_iff e P).mp h.proj, ?_⟩,
+    fun h ↦ ⟨(conj_idem_iff e P).mpr h.proj, ?_⟩⟩
+  · simpa only [ContinuousLinearMap.smul_def] using
+      (conj_norm_eq_iff e P (· + ·)).mp fun y ↦ by simpa using h.Lnorm y
+  · simpa only [ContinuousLinearMap.smul_def] using
+      (conj_norm_eq_iff e P (· + ·)).mpr fun x ↦ by simpa using h.Lnorm x
 
 /-- Conjugating a bounded linear operator by a linear isometry equivalence preserves and reflects
 being an $M$-projection. -/
 theorem LinearIsometryEquiv.isMProjection_conj_iff (e : E ≃ₗᵢ[𝕜] F) (P : E →L[𝕜] E) :
-    NormedSpace.IsMProjection F (e.toLinearIsometry.toContinuousLinearMap.comp
+    IsMprojection F (e.toLinearIsometry.toContinuousLinearMap.comp
         (P.comp e.symm.toLinearIsometry.toContinuousLinearMap)) ↔
-      NormedSpace.IsMProjection E P := by
-  simp only [NormedSpace.isMProjection_def, conj_idem_iff, ContinuousLinearMap.smul_def]
-  exact and_congr_right fun _ ↦ conj_norm_eq_iff e P max
+      IsMprojection E P := by
+  refine ⟨fun h ↦ ⟨(conj_idem_iff e P).mp h.proj, ?_⟩,
+    fun h ↦ ⟨(conj_idem_iff e P).mpr h.proj, ?_⟩⟩
+  · simpa only [ContinuousLinearMap.smul_def] using
+      (conj_norm_eq_iff e P max).mp fun y ↦ by simpa using h.Mnorm y
+  · simpa only [ContinuousLinearMap.smul_def] using
+      (conj_norm_eq_iff e P max).mpr fun x ↦ by simpa using h.Mnorm x
 
 private lemma range_conj_eq_map (e : E ≃ₗᵢ[𝕜] F) (P : E →L[𝕜] E) :
     LinearMap.range (e.toLinearIsometry.toContinuousLinearMap.comp

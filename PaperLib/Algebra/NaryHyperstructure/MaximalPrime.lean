@@ -42,6 +42,11 @@ This module builds maximal, local, prime, and hyperintegral-domain theory on top
   `DiscreteHyper.idealOrderIso_isMaximal_iff`, `DiscreteHyper.isNaryHyperdomain_iff`
 - `NaryHyper.exists_naryHyperdomain`, `NaryHyper.exists_proper_nontrivial_hyperideal`,
   `NaryHyper.exists_not_isLocal`
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

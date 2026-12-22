@@ -43,6 +43,8 @@ identity of `PaperLib.Analysis.BoundedVariation.OperatorBV.CancellingAdjugate` t
 
 * J. Van Schaftingen, *Limiting Sobolev inequalities for vector fields and canceling linear
   differential operators*, J. Eur. Math. Soc. (JEMS) 15 (2013), no. 3, 877–921.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (CC BY 4.0).
 -/
 
 public section
@@ -407,20 +409,21 @@ theorem exists_integral_inner_firstOrderApply_model_le {H V W : Type*}
     p.1 ≤ 2 * m ∧ (∑ i, p.2 i) ≤ 2 * m ∧ 1 ≤ p.1 + ∑ i, p.2 i }
   have hFinIdx : Finite IdxD := by
     let emb : IdxD → Fin (2 * m + 1) × (Fin n → Fin (2 * m + 1)) := fun p ↦
-      (⟨p.1.1, Nat.lt_succ_of_le p.2.1⟩, fun i ↦ ⟨p.1.2 i, Nat.lt_succ_of_le
-          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans p.2.2.1)⟩)
+      (⟨p.val.1, Nat.lt_succ_of_le p.property.1⟩, fun i ↦ ⟨p.val.2 i, Nat.lt_succ_of_le
+          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+              (Finset.mem_univ i)).trans p.property.2.1)⟩)
     exact Finite.of_injective emb fun p q hpq ↦ Subtype.ext <| Prod.ext
       (Fin.mk.inj (Prod.mk.inj hpq).1)
       (funext fun i ↦ Fin.mk.inj (congrFun (Prod.mk.inj hpq).2 i))
   let _ : Fintype IdxD := @Fintype.ofFinite IdxD hFinIdx
   have hD_each (p : IdxD) : ∃ C : ℝ, 0 < C ∧
-      ∀ {g : H → ℝ}, ContDiff ℝ ∞ g → ∀ (σ : ℝ), 0 < σ → ∀ x' : H, ‖iteratedDeriv p.1.1
-            (fun s ↦ iteratedCoordDerivFun p.1.2
+      ∀ {g : H → ℝ}, ContDiff ℝ ∞ g → ∀ (σ : ℝ), 0 < σ → ∀ x' : H, ‖iteratedDeriv p.val.1
+            (fun s ↦ iteratedCoordDerivFun p.val.2
               (fun y' ↦ ∫ z', ρ.normed volume z' * g (y' - s • z')) x') σ‖ₑ ≤
           ENNReal.ofReal C * ENNReal.ofReal
-              (σ ^ ((1 : ℝ) / (d : ℝ) - (p.1.1 : ℝ) - ((∑ i, p.1.2 i : ℕ) : ℝ))) *
+              (σ ^ ((1 : ℝ) / (d : ℝ) - (p.val.1 : ℝ) - ((∑ i, p.val.2 i : ℕ) : ℝ))) *
             eLpNorm (fderiv ℝ g) (d : ℝ≥0∞) volume :=
-    exists_scaled_bump_conv_deriv_bound hH ρ p.1.1 p.1.2 p.2.2.2
+    exists_scaled_bump_conv_deriv_bound hH ρ p.val.1 p.val.2 p.property.2.2
   choose C_D hCD_pos hCD_bd using hD_each
   let B_D : ℝ := (∑ p : IdxD, C_D p) + 1
   have hBD_pos : 0 < B_D := add_pos_of_nonneg_of_pos
@@ -443,9 +446,10 @@ theorem exists_integral_inner_firstOrderApply_model_le {H V W : Type*}
   let C₂_low : ℝ := ∑ j ∈ Finset.range (2 * m),
     ((2 * m).choose j : ℝ) * ‖w‖ *
       ∑ q ∈ Finset.range (j + 1), ((j.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)
-  let C₂_top : ℝ := ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
+  let C₂_top : ℝ := ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
     ‖R_op k β‖ *
-      ∑ q ∈ Finset.range (k.1 + 1), ((k.1.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)
+      ∑ q ∈ Finset.range (k.val +
+          1), ((k.val.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)
   let C₂ : ℝ := (C₂_low + C₂_top) / (Nat.factorial (2 * m - 1) : ℝ) + 1
   have hC₂_low_nn : 0 ≤ C₂_low := Finset.sum_nonneg fun _ _ ↦ mul_nonneg (by positivity)
     (Finset.sum_nonneg fun _ _ ↦ by positivity)
@@ -959,31 +963,31 @@ theorem exists_integral_inner_firstOrderApply_model_le {H V W : Type*}
       rw [← integral_prod_symm _ hint_prod1, integral_prod _ hint_prod1]
       let piece (k : Fin (2 * m)) (β : Fin n → ℕ) (s : ℝ) (x' : H) : ℝ :=
         iteratedCoordDerivFun β
-          (fun y' ↦ iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) x'
+          (fun y' ↦ iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) x'
       have hfk_cd_x (k : Fin (2 * m)) (β : Fin n → ℕ) (s : ℝ) :
           ContDiff ℝ ∞ (fun y' : H ↦
-            iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) :=
-        (contDiff_iteratedDeriv_fst_withLp ((R_op k β).contDiff.comp hf_cd) k.1).comp
+            iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) :=
+        (contDiff_iteratedDeriv_fst_withLp ((R_op k β).contDiff.comp hf_cd) k.val).comp
           (contDiff_const.prodMk contDiff_id)
       have hfk_cs_x (k : Fin (2 * m)) (β : Fin n → ℕ) (s : ℝ) :
           HasCompactSupport (fun y' : H ↦
-            iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) := by
+            iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, y')))) s) := by
         refine HasCompactSupport.of_support_subset_isCompact
           (isCompact_closedBall (0 : H) (max R₀ 0 + 1)) fun y' hy' ↦ ?_
         rw [mem_closedBall_zero_iff]; by_contra! hgt
-        exact Function.mem_support.mp hy' (hL_zero_x (R_op k β) k.1 s hgt)
+        exact Function.mem_support.mp hy' (hL_zero_x (R_op k β) k.val s hgt)
       have hslice_ibp (s : ℝ) :
           ∫ x' : H, (s - t₀) ^ (2 * m - 1) *
               iteratedDeriv (2 * m) (fun r ↦ ⟪f (WithLp.toLp 2 (r, x')), w⟫_ℝ) s * Ψ s x' =
-            ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
+            ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
               (-1 : ℝ) ^ (∑ i, β i) * ∫ x' : H,
                 (s - t₀) ^ (2 * m - 1) *
-                  iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
+                  iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
                   iteratedCoordDerivFun β (Ψ s) x' := by
         have hpde_pt (x' : H) :
             (s - t₀) ^ (2 * m - 1) *
                 iteratedDeriv (2 * m) (fun r ↦ ⟪f (WithLp.toLp 2 (r, x')), w⟫_ℝ) s * Ψ s x' =
-              ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.1),
+              ∑ k : Fin (2 * m), ∑ β ∈ multiIndicesEq n (2 * m - k.val),
                 (s - t₀) ^ (2 * m - 1) * (piece k β s x' * Ψ s x') := by
           rw [hR_pde (u : E₀ → V) u.contDiff s x', Finset.mul_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -1036,55 +1040,55 @@ theorem exists_integral_inner_firstOrderApply_model_le {H V W : Type*}
         rwa [funext hset] at hp
       have hint_prod2 (k : Fin (2 * m)) (β : Fin n → ℕ) :
           Integrable (fun p : ℝ × H ↦ (p.1 - t₀) ^ (2 * m - 1) *
-              iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, p.2)))) p.1 *
+              iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, p.2)))) p.1 *
               iteratedCoordDerivFun β (Ψ p.1) p.2)
             ((volume.restrict (Ioc t₀ S)).prod volume) := by
         have hc : Continuous (fun p : ℝ × H ↦ (p.1 - t₀) ^ (2 * m - 1) *
-            iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, p.2)))) p.1 *
+            iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, p.2)))) p.1 *
             iteratedCoordDerivFun β (Ψ p.1) p.2) :=
           (((continuous_fst.sub continuous_const).pow _).mul
             (contDiff_iteratedDeriv_fst_withLp
-              ((R_op k β).contDiff.comp hf_cd) k.1).continuous).mul (hΨβ_prod_cont β)
+              ((R_op k β).contDiff.comp hf_cd) k.val).continuous).mul (hΨβ_prod_cont β)
         exact integrable_restrict_Ioc_prod hc t₀ S (max R₀ 0 + 1)
-          fun s x' hx' ↦ by rw [hL_zero_x (R_op k β) k.1 s hx']; ring
+          fun s x' hx' ↦ by rw [hL_zero_x (R_op k β) k.val s hx']; ring
       have hint_s_kβ (k : Fin (2 * m)) (β : Fin n → ℕ) :
           Integrable (fun s : ℝ ↦ (-1 : ℝ) ^ (∑ i, β i) * ∫ x' : H,
               (s - t₀) ^ (2 * m - 1) *
-                iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
+                iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
                 iteratedCoordDerivFun β (Ψ s) x')
             (volume.restrict (Ioc t₀ S)) :=
         (hint_prod2 k β).integral_prod_left.const_mul _
       rw [integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun β _ ↦ hint_s_kβ k β]
       refine (eNorm_sum_le _ _).trans ?_
       have hk_bd (k : Fin (2 * m)) (_ : k ∈ Finset.univ) :
-          ‖∫ s in Ioc t₀ S, ∑ β ∈ multiIndicesEq n (2 * m - k.1),
+          ‖∫ s in Ioc t₀ S, ∑ β ∈ multiIndicesEq n (2 * m - k.val),
               (-1 : ℝ) ^ (∑ i, β i) * ∫ x' : H,
                 (s - t₀) ^ (2 * m - 1) *
-                  iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
+                  iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
                   iteratedCoordDerivFun β (Ψ s) x'‖ₑ ≤
-            ENNReal.ofReal (∑ β ∈ multiIndicesEq n (2 * m - k.1),
-                ‖R_op k β‖ * ∑ q ∈ Finset.range (k.1 + 1),
-                  ((k.1.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)) *
+            ENNReal.ofReal (∑ β ∈ multiIndicesEq n (2 * m - k.val),
+                ‖R_op k β‖ * ∑ q ∈ Finset.range (k.val + 1),
+                  ((k.val.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)) *
               eLpNorm f 1 volume *
               ENNReal.ofReal (τ ^ ((1 : ℝ) / (d : ℝ) - 1)) * D_g := by
         rw [integral_finsetSum _ fun β _ ↦ hint_s_kβ k β]
         refine (eNorm_sum_le _ _).trans ?_
-        have hβ_bd (β : Fin n → ℕ) (hβ : β ∈ multiIndicesEq n (2 * m - k.1)) :
+        have hβ_bd (β : Fin n → ℕ) (hβ : β ∈ multiIndicesEq n (2 * m - k.val)) :
             ‖∫ s in Ioc t₀ S, (-1 : ℝ) ^ (∑ i, β i) * ∫ x' : H,
                 (s - t₀) ^ (2 * m - 1) *
-                  iteratedDeriv k.1 (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
+                  iteratedDeriv k.val (fun t ↦ R_op k β (f (WithLp.toLp 2 (t, x')))) s *
                   iteratedCoordDerivFun β (Ψ s) x'‖ₑ ≤
-              ENNReal.ofReal (‖R_op k β‖ * ∑ q ∈ Finset.range (k.1 + 1),
-                  ((k.1.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)) *
+              ENNReal.ofReal (‖R_op k β‖ * ∑ q ∈ Finset.range (k.val + 1),
+                  ((k.val.choose q : ℝ) * ((2 * m - 1).descFactorial q : ℝ) * B_D)) *
                  eLpNorm f 1 volume *
                  ENNReal.ofReal (τ ^ ((1 : ℝ) / (d : ℝ) - 1)) * D_g := by
           rw [integral_const_mul, eNorm_mul, show ‖(-1 : ℝ) ^ (∑ i, β i)‖ₑ = 1 by simp, one_mul,
             ← integral_prod _ (hint_prod2 k β), integral_prod_symm _ (hint_prod2 k β)]
           simp_rw [← intervalIntegral.integral_of_le htS]
-          have hsum_β : ∑ i, β i = 2 * m - k.1 := mem_multiIndicesEq.mp hβ
-          have hk_le : k.1 ≤ 2 * m - 1 := by omega
+          have hsum_β : ∑ i, β i = 2 * m - k.val := mem_multiIndicesEq.mp hβ
+          have hk_le : k.val ≤ 2 * m - 1 := by omega
           simpa only [iteratedDeriv_zero] using
-            hclm_mixed_bd (R_op k β) k.1 0 β hk_le (by omega)
+            hclm_mixed_bd (R_op k β) k.val 0 β hk_le (by omega)
         refine (Finset.sum_le_sum hβ_bd).trans_eq ?_
         rw [← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul,
           ← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]

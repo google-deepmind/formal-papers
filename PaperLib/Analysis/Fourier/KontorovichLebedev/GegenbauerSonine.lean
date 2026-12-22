@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.BesselAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -53,6 +53,12 @@ Gegenbauer–Sonine integral representation:
   `PaperLib.Complex.integral_cexp_neg_mul_cosh_eq_gegenbauer_sonine`,
   `PaperLib.Real.integral_exp_neg_mul_cosh_eq_gegenbauer_sonine`: Gegenbauer–Sonine integral
   representation and absolute integrability on `(0, ∞)`.
+
+## References
+
+* S. Yakubovich, *Upper bounds and asymptotic expansion for Macdonald's function and the
+  summability of the Kontorovich-Lebedev integrals*, arXiv:2211.03435 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -562,7 +568,7 @@ theorem integral_cexp_neg_mul_cosh_eq_integral_rpow {x : ℝ} (hx : 0 < x) (μ :
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     dsimp only
     rw [Complex.real_smul, abs_of_pos (mul_pos hx2 (Real.exp_pos t)), ofReal_mul,
-      mul_cpow_ofReal_nonneg hx2.le (Real.exp_pos t).le, ofReal_exp,
+      ofReal_mul_cpow hx2.le, ofReal_exp,
       ← ofReal_exp, cpow_def_of_ne_zero (ofReal_ne_zero.mpr (Real.exp_pos t).ne'),
       ← ofReal_log (Real.exp_pos t).le, Real.log_exp, ofReal_exp]
     have hx_pow : ((x / 2 : ℝ) : ℂ) * ((x / 2 : ℝ) : ℂ) ^ (μ - 1) = ((x / 2 : ℝ) : ℂ) ^ μ := by
@@ -1013,7 +1019,7 @@ theorem integral_cexp_neg_mul_cosh_eq_gegenbauer_sonine {x ν : ℝ} {ρ : ℂ}
     exact Real.pi_pos.ne
   have h2x : (2 / (x : ℂ)) ^ (ρ - 1) = (2 : ℂ) ^ (ρ - 1) * (x : ℂ) ^ (1 - ρ) := by
     have hdiv : 2 / (x : ℂ) = ((2 * x⁻¹ : ℝ) : ℂ) := by push_cast; rw [div_eq_mul_inv]
-    rw [hdiv, ofReal_mul, mul_cpow_ofReal_nonneg zero_le_two (inv_nonneg.mpr hx.le), ofReal_inv,
+    rw [hdiv, ofReal_mul, ofReal_mul_cpow zero_le_two, ofReal_inv,
       inv_cpow (x : ℂ) (ρ - 1) harg_x, ← cpow_neg]
     norm_num
   have h2x_comb : (2 : ℂ) ^ (ρ - 1) / (2 : ℂ) ^ ((ν : ℂ) + 1) *
@@ -1024,7 +1030,7 @@ theorem integral_cexp_neg_mul_cosh_eq_gegenbauer_sonine {x ν : ℝ} {ρ : ℂ}
       cpow_neg_one, show -((ρ - ν - 1)) = ν - ρ + 1 by ring,
       show (1 - ρ) + (ν : ℂ) = ν - ρ + 1 by ring,
       show ((x / 2 : ℝ) : ℂ) = ((x * 2⁻¹ : ℝ) : ℂ) by ring_nf,
-      ofReal_mul, mul_cpow_ofReal_nonneg hx.le (by positivity), ofReal_inv, ofReal_ofNat,
+      ofReal_mul, ofReal_mul_cpow hx.le, ofReal_inv, ofReal_ofNat,
       inv_cpow (2 : ℂ) (ν - ρ + 1) harg_2, ← cpow_neg,
       show -(ν - ρ + 1) = ρ - ν - 1 by ring]
     ring
@@ -1050,7 +1056,7 @@ theorem integral_cexp_neg_mul_cosh_eq_gegenbauer_sonine {x ν : ℝ} {ρ : ℂ}
               (2 : ℂ) ^ ((ν : ℂ) + 1) * (t : ℂ) ^ ((ν : ℂ) + 1) := by
             have h := ofReal_cpow (by positivity : 0 ≤ 2 * t) (ν + 1)
             push_cast at h
-            rw [h, ← ofReal_ofNat, mul_cpow_ofReal_nonneg zero_le_two ht.le]
+            rw [h, ← ofReal_ofNat, ofReal_mul_cpow zero_le_two]
           rw [hrhs_inner t ht, h2x, ofReal_mul, ofReal_div, hx_pow, h2t_pow, ofReal_exp]
           have ht_comb : (t : ℂ) ^ (ρ - 1) / (t : ℂ) ^ ((ν : ℂ) + 1) =
               (t : ℂ) ^ ((ρ - ν - 1) - 1) := by

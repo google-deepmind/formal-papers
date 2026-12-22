@@ -224,9 +224,9 @@ def IsTeardrop (M : PolyhedralMap D) (T : Finset (M.Vert ⊕ M.Face)) : Prop :=
       (∀ v : dartVert (medialRot M),
         (∀ i : Fin L, dartVertMk (medialRot M) (γ i) ≠ v) →
           IsMedInterior M T v ∨ IsMedExterior M T v) ∧
-      (∀ i : Fin L, i.1 ≠ 0 →
+      (∀ i : Fin L, i.val ≠ 0 →
         γ i = (medialRot M ^ 2) (medialInv M (γ (cyclePrev i)))) ∧
-      (∀ i : Fin L, i.1 = 0 →
+      (∀ i : Fin L, i.val = 0 →
         γ i = medialRot M (medialInv M (γ (cyclePrev i))))
 
 private theorem exists_notMem_of_ne_medAllFaces (M : PolyhedralMap D)
@@ -245,7 +245,7 @@ private theorem exists_lens_or_teardrop_of_interior_loop (M : PolyhedralMap D)
     {L : ℕ} {γ : Fin L → D × Bool} (hγ : IsMedialSimpleCycle M γ)
     (hγ_in : ∀ i : Fin L,
       medialFaceOf M (γ i) ∈ U ∧ medialFaceOf M (medialInv M (γ i)) ∈ U)
-    (hγ_str : ∀ i : Fin L, i.1 ≠ 0 →
+    (hγ_str : ∀ i : Fin L, i.val ≠ 0 →
       γ i = (medialRot M ^ 2) (medialInv M (γ (cyclePrev i)))) :
     ∃ S : Finset (M.Vert ⊕ M.Face),
       S ⊆ U ∧ S.card < U.card ∧ (IsLens M S ∨ IsTeardrop M S) := by
@@ -255,7 +255,7 @@ private theorem exists_lens_or_teardrop_of_interior_loop (M : PolyhedralMap D)
   have horient : ∃ γ' : Fin L → D × Bool,
       IsMedialSimpleCycle M γ' ∧
       (∀ i : Fin L, medialFaceOf M (γ' i) ∈ U ∧ medialFaceOf M (medialInv M (γ' i)) ∈ U) ∧
-      (∀ i : Fin L, i.1 ≠ 0 →
+      (∀ i : Fin L, i.val ≠ 0 →
         γ' i = (medialRot M ^ 2) (medialInv M (γ' (cyclePrev i)))) ∧
       ∃ S : Finset (M.Vert ⊕ M.Face),
         S.Nonempty ∧ S ≠ medAllFaces M ∧ f₀ ∉ S ∧
@@ -280,20 +280,20 @@ private theorem exists_lens_or_teardrop_of_interior_loop (M : PolyhedralMap D)
     · push Not at hf₀S
       obtain ⟨hγ'_cyc, _, hγ'_prev⟩ := isMedialSimpleCycle_cycleRev0 M hγ
       have hγ'_apply : ∀ i : Fin L,
-          cycleRev0 M γ i = medialInv M (γ (cyclePrev ⟨(L - i.1) % L, Nat.mod_lt _ hLpos⟩)) :=
+          cycleRev0 M γ i = medialInv M (γ (cyclePrev ⟨(L - i.val) % L, Nat.mod_lt _ hLpos⟩)) :=
         fun _ ↦ rfl
       have hγ'_in : ∀ i : Fin L,
           medialFaceOf M (cycleRev0 M γ i) ∈ U ∧
             medialFaceOf M (medialInv M (cycleRev0 M γ i)) ∈ U := fun i ↦ by
         rw [hγ'_apply i, medialInv_apply_self]
         exact ⟨(hγ_in _).2, (hγ_in _).1⟩
-      have hγ'_str : ∀ i : Fin L, i.1 ≠ 0 →
+      have hγ'_str : ∀ i : Fin L, i.val ≠ 0 →
           cycleRev0 M γ i = (medialRot M ^ 2) (medialInv M (cycleRev0 M γ (cyclePrev i))) := by
         intro i hi0
-        set k : Fin L := ⟨(L - i.1) % L, Nat.mod_lt _ hLpos⟩
-        have hk0 : k.1 ≠ 0 := by
+        set k : Fin L := ⟨(L - i.val) % L, Nat.mod_lt _ hLpos⟩
+        have hk0 : k.val ≠ 0 := by
           dsimp only [k]
-          have hi := i.2
+          have hi := i.isLt
           rw [Nat.mod_eq_of_lt (by omega)]; omega
         rw [hγ'_prev i, medialInv_apply_self, hγ'_apply i]
         have hstep := hγ_str k hk0
@@ -315,18 +315,18 @@ private theorem exists_lens_or_teardrop_of_interior_loop (M : PolyhedralMap D)
         apply not_congr
         apply hS₀_out p
         intro j
-        set k : Fin L := ⟨(L - (cycleNext j).1) % L, Nat.mod_lt _ hLpos⟩
-        have hprev_k : cyclePrev ⟨(L - k.1) % L, Nat.mod_lt _ hLpos⟩ = j := by
-          have hkk : (L - k.1) % L = (cycleNext j).1 := by
-            have hn := (cycleNext j).2
-            by_cases hn0 : (cycleNext j).1 = 0
-            · have hk0 : k.1 = 0 := by
+        set k : Fin L := ⟨(L - (cycleNext j).val) % L, Nat.mod_lt _ hLpos⟩
+        have hprev_k : cyclePrev ⟨(L - k.val) % L, Nat.mod_lt _ hLpos⟩ = j := by
+          have hkk : (L - k.val) % L = (cycleNext j).val := by
+            have hn := (cycleNext j).isLt
+            by_cases hn0 : (cycleNext j).val = 0
+            · have hk0 : k.val = 0 := by
                 dsimp only [k]; rw [hn0, Nat.sub_zero, Nat.mod_self]
               rw [hk0, Nat.sub_zero, Nat.mod_self, hn0]
-            · have hk_val : k.1 = L - (cycleNext j).1 := Nat.mod_eq_of_lt (by omega)
-              rw [hk_val, show L - (L - (cycleNext j).1) = (cycleNext j).1 by omega,
+            · have hk_val : k.val = L - (cycleNext j).val := Nat.mod_eq_of_lt (by omega)
+              rw [hk_val, show L - (L - (cycleNext j).val) = (cycleNext j).val by omega,
                 Nat.mod_eq_of_lt hn]
-          have hfin : (⟨(L - k.1) % L, Nat.mod_lt _ hLpos⟩ : Fin L) = cycleNext j := Fin.ext hkk
+          have hfin : (⟨(L - k.val) % L, Nat.mod_lt _ hLpos⟩ : Fin L) = cycleNext j := Fin.ext hkk
           rw [hfin, cyclePrev_cycleNext]
         have hEqk : cycleRev0 M γ k = medialInv M (γ j) := by
           rw [hγ'_apply k, hprev_k]
@@ -373,7 +373,7 @@ theorem three_le_of_straight_loop (M : PolyhedralMap D)
     {L : ℕ} (hL : 0 < L) {γ : Fin L → D × Bool}
     (hstep : ∀ i : Fin L, dartVertMk (medialRot M) (medialInv M (γ i)) =
       dartVertMk (medialRot M) (γ (cycleNext i)))
-    (hstep_lt : ∀ i : Fin L, i.1 + 1 < L → γ (cycleNext i) = medialStep M (γ i)) :
+    (hstep_lt : ∀ i : Fin L, i.val + 1 < L → γ (cycleNext i) = medialStep M (γ i)) :
     3 ≤ L := by
   by_contra hlt3
   have hcases : L = 1 ∨ L = 2 := by omega
@@ -400,14 +400,14 @@ theorem three_le_of_straight_loop (M : PolyhedralMap D)
 /-- Every nonzero index along a `medialStep`-advanced loop satisfies the straight-turn identity. -/
 theorem straight_of_step_lt (M : PolyhedralMap D)
     {L : ℕ} {γ : Fin L → D × Bool}
-    (hstep_lt : ∀ i : Fin L, i.1 + 1 < L → γ (cycleNext i) = medialStep M (γ i))
-    {i : Fin L} (hi0 : i.1 ≠ 0) :
+    (hstep_lt : ∀ i : Fin L, i.val + 1 < L → γ (cycleNext i) = medialStep M (γ i))
+    {i : Fin L} (hi0 : i.val ≠ 0) :
     γ i = (medialRot M ^ 2) (medialInv M (γ (cyclePrev i))) := by
-  have hp_lt : (cyclePrev i).1 + 1 < L := by
+  have hp_lt : (cyclePrev i).val + 1 < L := by
     rw [cyclePrev_val]
-    have hi := i.2
-    have h1 : (i.1 + L - 1) % L = i.1 - 1 := by
-      have h2 : i.1 + L - 1 = (i.1 - 1) + L := by omega
+    have hi := i.isLt
+    have h1 : (i.val + L - 1) % L = i.val - 1 := by
+      have h2 : i.val + L - 1 = (i.val - 1) + L := by omega
       rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [h1]; omega
   have h := hstep_lt (cyclePrev i) hp_lt
@@ -425,12 +425,12 @@ private theorem ray_first_hit (M : PolyhedralMap D)
     (hp₀_v : dartVertMk (medialRot M) p₀ = dartVertMk (medialRot M) (γ a))
     (hp₀_in : medialFaceOf M p₀ ∈ U ∧ medialFaceOf M (medialInv M p₀) ∈ U) :
     (∃ (m : ℕ) (_ : 1 ≤ m) (b : Fin L),
-      let σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.1) p₀
+      let σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.val) p₀
       Function.Injective (fun k : Fin m ↦ dartVertMk (medialRot M) (σ k)) ∧
       (∀ k : Fin m, medialFaceOf M (σ k) ∈ U ∧ medialFaceOf M (medialInv M (σ k)) ∈ U) ∧
-      (∀ k : Fin m, 0 < k.1 → ∀ i : Fin L,
+      (∀ k : Fin m, 0 < k.val → ∀ i : Fin L,
         dartVertMk (medialRot M) (σ k) ≠ dartVertMk (medialRot M) (γ i)) ∧
-      (∀ k : Fin m, 0 < k.1 → IsMedInterior M U (dartVertMk (medialRot M) (σ k))) ∧
+      (∀ k : Fin m, 0 < k.val → IsMedInterior M U (dartVertMk (medialRot M) (σ k))) ∧
       dartVertMk (medialRot M) (medialInv M (σ ⟨m - 1, by omega⟩)) =
         dartVertMk (medialRot M) (γ b)) ∨
     (∃ S : Finset (M.Vert ⊕ M.Face),
@@ -457,21 +457,21 @@ private theorem ray_first_hit (M : PolyhedralMap D)
   have hT_no_self : ∀ s k : ℕ, 0 < s → s < k → k < T →
       dartVertMk (medialRot M) (seq s) ≠ dartVertMk (medialRot M) (seq k) :=
     fun s k hs hsk hklt hEq ↦ Nat.find_min hex hklt ⟨by omega, Or.inr ⟨s, hs, hsk, hEq⟩⟩
-  have hT_inj : Function.Injective (fun k : Fin T ↦ dartVertMk (medialRot M) (seq k.1)) := by
+  have hT_inj : Function.Injective (fun k : Fin T ↦ dartVertMk (medialRot M) (seq k.val)) := by
     intro i j hEq
     dsimp only at hEq
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · by_cases hi0 : i.1 = 0
+    · by_cases hi0 : i.val = 0
       · rw [hi0] at hEq
         have hv0 : dartVertMk (medialRot M) (seq 0) = dartVertMk (medialRot M) (γ a) := hp₀_v
-        exact hT_no_bd j.1 (by omega) j.2 a (hEq.symm.trans hv0)
-      · exact hT_no_self i.1 j.1 (by omega) hlt j.2 hEq
-    · by_cases hj0 : j.1 = 0
+        exact hT_no_bd j.val (by omega) j.isLt a (hEq.symm.trans hv0)
+      · exact hT_no_self i.val j.val (by omega) hlt j.isLt hEq
+    · by_cases hj0 : j.val = 0
       · rw [hj0] at hEq
         have hv0 : dartVertMk (medialRot M) (seq 0) = dartVertMk (medialRot M) (γ a) := hp₀_v
-        exact hT_no_bd i.1 (by omega) i.2 a (hEq.trans hv0)
-      · exact hT_no_self j.1 i.1 (by omega) hgt i.2 hEq.symm
+        exact hT_no_bd i.val (by omega) i.isLt a (hEq.trans hv0)
+      · exact hT_no_self j.val i.val (by omega) hgt i.isLt hEq.symm
   have hT_in_int : ∀ k : ℕ, k < T →
       (medialFaceOf M (seq k) ∈ U ∧ medialFaceOf M (medialInv M (seq k)) ∈ U) ∧
       (0 < k → IsMedInterior M U (dartVertMk (medialRot M) (seq k))) := by
@@ -493,42 +493,42 @@ private theorem ray_first_hit (M : PolyhedralMap D)
       exact hint _ (dartVertMk_pow (medialRot M) 3 _)
   rcases hT_hit with ⟨b, hb⟩ | ⟨s, hspos, hslt, hsEq⟩
   · left
-    refine ⟨T, hT_pos, b, hT_inj, fun k ↦ (hT_in_int k.1 k.2).1,
-      fun k hk ↦ hT_no_bd k.1 hk k.2, fun k hk ↦ (hT_in_int k.1 k.2).2 hk, ?_⟩
+    refine ⟨T, hT_pos, b, hT_inj, fun k ↦ (hT_in_int k.val k.isLt).1,
+      fun k hk ↦ hT_no_bd k.val hk k.isLt, fun k hk ↦ (hT_in_int k.val k.isLt).2 hk, ?_⟩
     have h1 := hseq_v (T - 1)
     rw [Nat.sub_add_cancel hT_pos] at h1
     exact h1.trans hb
   · right
     set L' : ℕ := T - s
     have hL'pos : 0 < L' := by omega
-    let γL : Fin L' → D × Bool := fun i ↦ seq (s + i.1)
+    let γL : Fin L' → D × Bool := fun i ↦ seq (s + i.val)
     have hγL_inj : Function.Injective (fun i : Fin L' ↦ dartVertMk (medialRot M) (γL i)) := by
       intro i j hEq
-      have hfin := hT_inj (a₁ := ⟨s + i.1, by omega⟩) (a₂ := ⟨s + j.1, by omega⟩) hEq
+      have hfin := hT_inj (a₁ := ⟨s + i.val, by omega⟩) (a₂ := ⟨s + j.val, by omega⟩) hEq
       have hval := congrArg Fin.val hfin; dsimp only at hval
       exact Fin.ext (by omega)
-    have hγL_step_lt : ∀ i : Fin L', i.1 + 1 < L' →
+    have hγL_step_lt : ∀ i : Fin L', i.val + 1 < L' →
         γL (cycleNext i) = medialStep M (γL i) := fun i hi ↦ by
-      have hn : (cycleNext i).1 = i.1 + 1 := by
+      have hn : (cycleNext i).val = i.val + 1 := by
         rw [cycleNext_val]; exact Nat.mod_eq_of_lt hi
       dsimp only [γL]; rw [hn, ← add_assoc, hseq_succ]
     have hγL_step : ∀ i : Fin L',
         dartVertMk (medialRot M) (medialInv M (γL i)) =
           dartVertMk (medialRot M) (γL (cycleNext i)) := fun i ↦ by
-      by_cases hi : i.1 + 1 < L'
+      by_cases hi : i.val + 1 < L'
       · rw [hγL_step_lt i hi, medialStep_eq]
         exact (dartVertMk_pow (medialRot M) 2 _).symm
-      · have hlast : i.1 + 1 = L' := by omega
-        have hn0 : (cycleNext i).1 = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
-        have hEq : s + i.1 + 1 = T := by omega
+      · have hlast : i.val + 1 = L' := by omega
+        have hn0 : (cycleNext i).val = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
+        have hEq : s + i.val + 1 = T := by omega
         dsimp only [γL]
-        rw [hseq_v (s + i.1), hEq, ← hsEq, hn0, add_zero]
+        rw [hseq_v (s + i.val), hEq, ← hsEq, hn0, add_zero]
     have hL'3 : 3 ≤ L' := three_le_of_straight_loop M hL'pos hγL_step hγL_step_lt
-    have hγL_str : ∀ i : Fin L', i.1 ≠ 0 →
+    have hγL_str : ∀ i : Fin L', i.val ≠ 0 →
         γL i = (medialRot M ^ 2) (medialInv M (γL (cyclePrev i))) :=
       fun _ hi0 ↦ straight_of_step_lt M hγL_step_lt hi0
     exact exists_lens_or_teardrop_of_interior_loop M hU_prop hcompC
-      ⟨hL'3, hγL_inj, hγL_step⟩ (fun i ↦ (hT_in_int (s + i.1) (by omega)).1) hγL_str
+      ⟨hL'3, hγL_inj, hγL_step⟩ (fun i ↦ (hT_in_int (s + i.val) (by omega)).1) hγL_str
 
 /-! ### 3. Teardrop Elimination -/
 
@@ -583,7 +583,7 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
     have hp₀_inT : medialFaceOf M p₀ ∈ T := (hγ_out p₀ hp₀_not_γ).mpr hp₀_α_inT
     rcases ray_first_hit M hT_prop hT_compC hγ_vout i₀ p₀ hp₀_v ⟨hp₀_inT, hp₀_α_inT⟩ with
       ⟨m, hm, b, hσ_inj, hσ_in, hσ_disj, _, hσ_end⟩ | ⟨S, hS_sub, hS_lt, hS_or⟩
-    · set σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.1) p₀
+    · set σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.val) p₀
       set r := medialInv M (σ ⟨m - 1, by omega⟩)
       have hr_inT : medialFaceOf M r ∈ T := (hσ_in ⟨m - 1, by omega⟩).2
       have hr3_inT : medialFaceOf M ((medialRot M ^ 3) r) ∈ T := by
@@ -608,20 +608,20 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
           · rw [h1, medialRot_cube_apply] at hr3_inT; exact absurd hr3_inT hq₀_notT
           · exact absurd h2 hr_ne_p₀
           · exact h3
-        have hσ_step_lt : ∀ k : Fin m, k.1 + 1 < m →
+        have hσ_step_lt : ∀ k : Fin m, k.val + 1 < m →
             σ (cycleNext k) = medialStep M (σ k) := fun k hk ↦ by
-          have hn : (cycleNext k).1 = k.1 + 1 := by
+          have hn : (cycleNext k).val = k.val + 1 := by
             rw [cycleNext_val]; exact Nat.mod_eq_of_lt hk
           dsimp only [σ]; rw [hn, pow_succ', Perm.mul_apply]
         have hσ_step : ∀ k : Fin m,
             dartVertMk (medialRot M) (medialInv M (σ k)) =
               dartVertMk (medialRot M) (σ (cycleNext k)) := fun k ↦ by
-          by_cases hk : k.1 + 1 < m
+          by_cases hk : k.val + 1 < m
           · rw [hσ_step_lt k hk, medialStep_eq]
             exact (dartVertMk_pow (medialRot M) 2 _).symm
-          · have hk2 := k.2
-            have hlast : k.1 + 1 = m := by omega
-            have hn0 : (cycleNext k).1 = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
+          · have hk2 := k.isLt
+            have hlast : k.val + 1 = m := by omega
+            have hn0 : (cycleNext k).val = 0 := by rw [cycleNext_val, hlast, Nat.mod_self]
             have hk_eq : k = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp only; omega)
             rw [hk_eq, hσ_end, hb0, ← hp₀_v]
             have h0 : σ (cycleNext ⟨m - 1, by omega⟩) = p₀ := by
@@ -655,7 +655,7 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
             ⟨medialFaceOf M q₀, hq₀_notT, hq₀_notS⟩
         exact ⟨S, hS_sub, hS_lens⟩
       · -- Subcase 1b: ray hits a straight boundary vertex `b ≠ 0`.
-        have hb0_val : b.1 ≠ 0 := Fin.val_ne_of_ne hb0
+        have hb0_val : b.val ≠ 0 := Fin.val_ne_of_ne hb0
         have hr_eq : r = medialRot M (γ b) :=
           unique_interior_dart_at_straight M hγ_sides (hγ_str b hb0_val) hσ_end hr_inT hr3_inT
         set d := arcDist b i₀
@@ -665,16 +665,16 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
             dartVertMk (medialRot M) (σ k) ≠ dartVertMk (medialRot M) (subArc γ b i₀ j) := by
           intro k j hEq
           rw [subArc_apply] at hEq
-          by_cases hk0 : k.1 = 0
+          by_cases hk0 : k.val = 0
           · have hk_eq : k = ⟨0, hm⟩ := Fin.ext hk0
             rw [hk_eq] at hEq
             have h0 : dartVertMk (medialRot M) (γ i₀) =
-                dartVertMk (medialRot M) (γ (arcIdx b j.1)) := hp₀_v.symm.trans hEq
-            have hi_eq : i₀ = arcIdx b j.1 := hγ.2.1 h0
-            have hd_eq : arcDist b i₀ = j.1 := by
-              rw [hi_eq, arcDist_arcIdx b (lt_trans j.2 (arcDist_lt b i₀))]
-            have hj2 := j.2; omega
-          · exact hσ_disj k (by omega) (arcIdx b j.1) hEq
+                dartVertMk (medialRot M) (γ (arcIdx b j.val)) := hp₀_v.symm.trans hEq
+            have hi_eq : i₀ = arcIdx b j.val := hγ.2.1 h0
+            have hd_eq : arcDist b i₀ = j.val := by
+              rw [hi_eq, arcDist_arcIdx b (lt_trans j.isLt (arcDist_lt b i₀))]
+            have hj2 := j.isLt; omega
+          · exact hσ_disj k (by omega) (arcIdx b j.val) hEq
         have hjoin₁ : dartVertMk (medialRot M) (medialInv M (σ ⟨m - 1, by omega⟩)) =
             dartVertMk (medialRot M) (subArc γ b i₀ ⟨0, hd_pos⟩) := by
           rw [subArc_apply, arcIdx_zero]; exact hσ_end
@@ -718,22 +718,22 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
           intro i hne
           have hcp := concatArcs_cyclePrev hm hd_pos σ (subArc γ b i₀) i
           dsimp only [γ₁]
-          by_cases hi0 : i.1 = 0
+          by_cases hi0 : i.val = 0
           · rw [hcp.1 hi0, subArc_last γ hb0, concatArcs_left _ _ i (by omega)]
-            change (medialStep M ^ i.1) p₀ = (medialRot M ^ 2) q₀
+            change (medialStep M ^ i.val) p₀ = (medialRot M ^ 2) q₀
             rw [hi0, pow_zero, Perm.one_apply]
-          · by_cases him : i.1 < m
+          · by_cases him : i.val < m
             · rw [hcp.2.1 (by omega) him, concatArcs_left _ _ i him]
-              change (medialStep M ^ i.1) p₀ = medialStep M ((medialStep M ^ (i.1 - 1)) p₀)
-              conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ i.1 by omega), pow_succ',
+              change (medialStep M ^ i.val) p₀ = medialStep M ((medialStep M ^ (i.val - 1)) p₀)
+              conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ i.val by omega), pow_succ',
                 Perm.mul_apply]
-            · have hm_lt : m < i.1 := by
-                have hne_val : i.1 ≠ m := fun hEq ↦ hne (Fin.ext hEq)
+            · have hm_lt : m < i.val := by
+                have hne_val : i.val ≠ m := fun hEq ↦ hne (Fin.ext hEq)
                 omega
               rw [hcp.2.2.2 hm_lt, concatArcs_right _ _ i (by omega), subArc_apply, subArc_apply,
                 ← cyclePrev_arcIdx b (by omega)]
-              have hc_ne : arcIdx b (i.1 - m) ≠ i₀ := fun hEq ↦ by
-                have h1 : arcDist b (arcIdx b (i.1 - m)) = i.1 - m :=
+              have hc_ne : arcIdx b (i.val - m) ≠ i₀ := fun hEq ↦ by
+                have h1 : arcDist b (arcIdx b (i.val - m)) = i.val - m :=
                   arcDist_arcIdx b (lt_trans (by omega) (arcDist_lt b i₀))
                 rw [hEq] at h1; omega
               exact hγ_str _ (Fin.val_ne_of_ne hc_ne)
@@ -744,8 +744,8 @@ theorem exists_lens_subset_of_teardrop (M : PolyhedralMap D)
             medialFaceOf M (γ₁ i) ∈ T ∨ medialFaceOf M (medialInv M (γ₁ i)) ∈ T := fun i ↦ by
           left
           dsimp only [γ₁]
-          by_cases hi : i.1 < m
-          · rw [concatArcs_left _ _ i hi]; exact (hσ_in ⟨i.1, hi⟩).1
+          by_cases hi : i.val < m
+          · rw [concatArcs_left _ _ i hi]; exact (hσ_in ⟨i.val, hi⟩).1
           · rw [concatArcs_right _ _ i (by omega), subArc_apply]; exact (hγ_sides _).1
         have hwit : medialFaceOf M (medialInv M (γ b)) ∉ T ∧
             medialFaceOf M (medialInv M (γ b)) ∉ S :=
@@ -781,7 +781,7 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       b ≠ a ∧
       IsMedStraight M U (dartVertMk (medialRot M) (γ b)) ∧
       let γ₁ := concatArcs σ (subArc γ b a)
-      let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.1, by omega⟩)
+      let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.val, by omega⟩)
       let γ₂ := concatArcs (subArc γ a b) σRev
       IsConvexDisk M U₁ ∧ IsConvexDisk M U₂ ∧
       U₁ ⊆ U ∧ U₂ ⊆ U ∧ Disjoint U₁ U₂ ∧
@@ -799,19 +799,19 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
         (medialFaceOf M p ∈ U₂ ↔ medialFaceOf M (medialInv M p) ∈ U₂)) ∧
       (∀ i : Fin (m + arcDist b a),
         IsMedCorner M U₁ (dartVertMk (medialRot M) (γ₁ i)) ↔
-          i.1 = 0 ∨ i.1 = m ∨
-          (m < i.1 ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.1 - m)))))) ∧
+          i.val = 0 ∨ i.val = m ∨
+          (m < i.val ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.val - m)))))) ∧
       (∀ i : Fin (arcDist a b + m),
         IsMedCorner M U₂ (dartVertMk (medialRot M) (γ₂ i)) ↔
-          i.1 = 0 ∨ i.1 = arcDist a b ∨
-          (0 < i.1 ∧ i.1 < arcDist a b ∧
-            IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.1))))) ∧
+          i.val = 0 ∨ i.val = arcDist a b ∨
+          (0 < i.val ∧ i.val < arcDist a b ∧
+            IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.val))))) ∧
       (∃ c : Fin L, 0 < arcDist b c ∧ arcDist b c < arcDist b a ∧
         IsMedCorner M U (dartVertMk (medialRot M) (γ c))) ∧
       (∃ c : Fin L, 0 < arcDist a c ∧ arcDist a c < arcDist a b ∧
         IsMedCorner M U (dartVertMk (medialRot M) (γ c))) ∧
-      (∀ k : Fin m, σ k = (medialStep M ^ k.1) (medialRot M (γ a))) ∧
-      (∀ k : Fin m, 0 < k.1 → IsMedInterior M U (dartVertMk (medialRot M) (σ k))) ∧
+      (∀ k : Fin m, σ k = (medialStep M ^ k.val) (medialRot M (γ a))) ∧
+      (∀ k : Fin m, 0 < k.val → IsMedInterior M U (dartVertMk (medialRot M) (σ k))) ∧
       medialInv M (σ ⟨m - 1, by omega⟩) = medialRot M (γ b) := by
   obtain ⟨_, _, _, _, _, _, _, _, hU_comp, _, hU_compC⟩ :=
     exists_boundary_cycle_of_isConvexDisk M hU
@@ -828,7 +828,7 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
     exact (hγ_sides a).1
   rcases ray_first_hit M hU.2.1 hU_compC hγ_vout a p₀ hp₀_v hp₀_in with
     ⟨m, hm, b, hσ_inj, hσ_in, hσ_disj, hσ_int, hσ_end⟩ | ⟨S, hS_sub, hS_lt, hS_or⟩
-  · set σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.1) p₀
+  · set σ : Fin m → D × Bool := fun k ↦ (medialStep M ^ k.val) p₀
     set r := medialInv M (σ ⟨m - 1, by omega⟩)
     have hr_inU : medialFaceOf M r ∈ U := (hσ_in ⟨m - 1, by omega⟩).2
     have hr3_inU : medialFaceOf M ((medialRot M ^ 3) r) ∈ U := by
@@ -886,16 +886,16 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
         dartVertMk (medialRot M) (σ k) ≠ dartVertMk (medialRot M) (subArc γ b a j) := by
       intro k j hEq
       rw [subArc_apply] at hEq
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · have hk_eq : k = ⟨0, hm⟩ := Fin.ext hk0
         rw [hk_eq] at hEq
         have h0 : dartVertMk (medialRot M) (γ a) =
-            dartVertMk (medialRot M) (γ (arcIdx b j.1)) := hp₀_v.symm.trans hEq
-        have ha_idx : a = arcIdx b j.1 := hγ.2.1 h0
-        have hd_eq : arcDist b a = j.1 := by
-          rw [ha_idx, arcDist_arcIdx b (lt_trans j.2 (arcDist_lt b a))]
-        have hj2 := j.2; omega
-      · exact hσ_disj k (by omega) (arcIdx b j.1) hEq
+            dartVertMk (medialRot M) (γ (arcIdx b j.val)) := hp₀_v.symm.trans hEq
+        have ha_idx : a = arcIdx b j.val := hγ.2.1 h0
+        have hd_eq : arcDist b a = j.val := by
+          rw [ha_idx, arcDist_arcIdx b (lt_trans j.isLt (arcDist_lt b a))]
+        have hj2 := j.isLt; omega
+      · exact hσ_disj k (by omega) (arcIdx b j.val) hEq
     have hγ₁_cyc : IsMedialSimpleCycle M γ₁ :=
       isMedialSimpleCycle_concatArcs M hm hd₁_pos hσ_inj (subArc_inj M hγ b a) hdisj₁
         hσ_step (subArc_step M hγ b a)
@@ -911,28 +911,28 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
     obtain ⟨U₁, hU₁_ne, hU₁_prop, hU₁_sides, hU₁_out, hU₁_vout, hU₁_turns, hU₁_pinch,
       hU₁_comp, hU₁_bd, _, _, _, _⟩ := simple_cycle_separates_medial M hγ₁_cyc
     have hγ₁_turn_eq : ∀ i : Fin (m + d₁),
-        (i.1 = 0 → γ₁ i = (medialRot M ^ 3) (medialInv M (γ₁ (cyclePrev i)))) ∧
-        (0 < i.1 → i.1 < m → γ₁ i = (medialRot M ^ 2) (medialInv M (γ₁ (cyclePrev i)))) ∧
-        (i.1 = m → γ₁ i = (medialRot M ^ 3) (medialInv M (γ₁ (cyclePrev i)))) ∧
-        (m < i.1 →
-          γ₁ i = γ (arcIdx b (i.1 - m)) ∧
-          γ₁ (cyclePrev i) = γ (cyclePrev (arcIdx b (i.1 - m)))) := by
+        (i.val = 0 → γ₁ i = (medialRot M ^ 3) (medialInv M (γ₁ (cyclePrev i)))) ∧
+        (0 < i.val → i.val < m → γ₁ i = (medialRot M ^ 2) (medialInv M (γ₁ (cyclePrev i)))) ∧
+        (i.val = m → γ₁ i = (medialRot M ^ 3) (medialInv M (γ₁ (cyclePrev i)))) ∧
+        (m < i.val →
+          γ₁ i = γ (arcIdx b (i.val - m)) ∧
+          γ₁ (cyclePrev i) = γ (cyclePrev (arcIdx b (i.val - m)))) := by
       intro i
       have hcp := concatArcs_cyclePrev hm hd₁_pos σ (subArc γ b a) i
       refine ⟨fun hi0 ↦ ?_, fun h1 h2 ↦ ?_, fun him ↦ ?_, fun h1 ↦ ?_⟩
       · dsimp only [γ₁]
         rw [hcp.1 hi0, subArc_last γ hba, concatArcs_left _ _ i (by omega)]
-        change (medialStep M ^ i.1) p₀ = (medialRot M ^ 3) (medialInv M (γ (cyclePrev a)))
+        change (medialStep M ^ i.val) p₀ = (medialRot M ^ 3) (medialInv M (γ (cyclePrev a)))
         rw [hi0, pow_zero, Perm.one_apply]
         dsimp only [p₀]; rw [ha_eq, medialRot_apply_sq]
       · dsimp only [γ₁]
         rw [hcp.2.1 h1 h2, concatArcs_left _ _ i h2]
-        change (medialStep M ^ i.1) p₀ = medialStep M ((medialStep M ^ (i.1 - 1)) p₀)
-        conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ i.1 by omega), pow_succ', Perm.mul_apply]
+        change (medialStep M ^ i.val) p₀ = medialStep M ((medialStep M ^ (i.val - 1)) p₀)
+        conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ i.val by omega), pow_succ', Perm.mul_apply]
       · dsimp only [γ₁]
         rw [hcp.2.2.1 him, concatArcs_right _ _ i (by omega), subArc_apply]
         dsimp only
-        have hz : i.1 - m = 0 := by omega
+        have hz : i.val - m = 0 := by omega
         rw [hz, arcIdx_zero]
         change γ b = (medialRot M ^ 3) r
         rw [hr_eq, medialRot_cube_apply]
@@ -943,65 +943,66 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       isConvexDisk_of_simple_cycle_no_right M hU₁_ne hU₁_prop hU₁_vout hU₁_turns
         hU₁_pinch hU₁_bd fun i ↦ by
           have ht := hγ₁_turn_eq i
-          by_cases hi0 : i.1 = 0
+          by_cases hi0 : i.val = 0
           · exact Or.inr (ht.1 hi0)
-          · by_cases him : i.1 < m
+          · by_cases him : i.val < m
             · exact Or.inl (ht.2.1 (by omega) him)
-            · by_cases hEq : i.1 = m
+            · by_cases hEq : i.val = m
               · exact Or.inr (ht.2.2.1 hEq)
               · obtain ⟨h1, h2⟩ := ht.2.2.2 (by omega)
                 rw [h1, h2]; exact hγ_turn_cases _
     have hU₁_props := boundary_cycle_props_of_isConvexDisk M hU₁_conv hγ₁_cyc hU₁_sides hU₁_out
     have hU₁_corn : ∀ i : Fin (m + d₁),
         IsMedCorner M U₁ (dartVertMk (medialRot M) (γ₁ i)) ↔
-          i.1 = 0 ∨ i.1 = m ∨
-          (m < i.1 ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.1 - m))))) := by
+          i.val = 0 ∨ i.val = m ∨
+          (m < i.val ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.val - m))))) := by
       intro i
       have ht := hγ₁_turn_eq i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp only [hi0, true_or, iff_true]; exact (hU₁_props.2.1 i).1.mpr (ht.1 hi0)
-      · by_cases him : i.1 < m
-        · have hnot : ¬ (i.1 = 0 ∨ i.1 = m ∨
-              (m < i.1 ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.1 - m)))))) :=
+      · by_cases him : i.val < m
+        · have hnot : ¬ (i.val = 0 ∨ i.val = m ∨
+              (m < i.val ∧ IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx b (i.val -
+                  m)))))) :=
             by omega
           simp only [hnot, iff_false]
           exact not_isMedCorner_of_straight M ((hU₁_turns i).2.1 (ht.2.1 (by omega) him))
-        · by_cases hEq : i.1 = m
+        · by_cases hEq : i.val = m
           · simp only [hEq, true_or, or_true, iff_true]
             exact (hU₁_props.2.1 i).1.mpr (ht.2.2.1 hEq)
-          · have hm_lt : m < i.1 := by omega
+          · have hm_lt : m < i.val := by omega
             obtain ⟨h1, h2⟩ := ht.2.2.2 hm_lt
             simp only [hi0, hEq, hm_lt, true_and, false_or]
-            rw [(hU₁_props.2.1 i).1, h1, h2, ← (hγ_turns (arcIdx b (i.1 - m))).1]
+            rw [(hU₁_props.2.1 i).1, h1, h2, ← (hγ_turns (arcIdx b (i.val - m))).1]
     -- Build `σRev`, `γ₂ = concatArcs (subArc γ a b) σRev`, and `U₂`.
-    let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.1, by omega⟩)
+    let σRev : Fin m → D × Bool := fun k ↦ medialInv M (σ ⟨m - 1 - k.val, by omega⟩)
     have hσRev_v0 : dartVertMk (medialRot M) (σRev ⟨0, hm⟩) =
         dartVertMk (medialRot M) (γ b) := by
       dsimp only [σRev]
       have hf : (⟨m - 1 - 0, by omega⟩ : Fin m) = ⟨m - 1, by omega⟩ :=
         Fin.ext (by dsimp only; omega)
       rw [hf]; exact hσ_end
-    have hσRev_vpos : ∀ (k : Fin m) (_ : 0 < k.1),
+    have hσRev_vpos : ∀ (k : Fin m) (_ : 0 < k.val),
         dartVertMk (medialRot M) (σRev k) =
-          dartVertMk (medialRot M) (σ ⟨m - k.1, by have := k.2; omega⟩) := fun k hk ↦ by
+          dartVertMk (medialRot M) (σ ⟨m - k.val, by have := k.isLt; omega⟩) := fun k hk ↦ by
       dsimp only [σRev]
-      have hk2 := k.2
-      have h1 := hσ_step (m - 1 - k.1) (by omega)
-      have hf : (⟨m - 1 - k.1 + 1, by omega⟩ : Fin m) = ⟨m - k.1, by omega⟩ :=
+      have hk2 := k.isLt
+      have h1 := hσ_step (m - 1 - k.val) (by omega)
+      have hf : (⟨m - 1 - k.val + 1, by omega⟩ : Fin m) = ⟨m - k.val, by omega⟩ :=
         Fin.ext (by dsimp only; omega)
       rw [hf] at h1; exact h1
     have hσRev_inj : Function.Injective (fun k : Fin m ↦ dartVertMk (medialRot M) (σRev k)) := by
       intro k₁ k₂ hEq
       dsimp only at hEq
-      have hk12 := k₁.2; have hk22 := k₂.2
-      by_cases h1 : k₁.1 = 0 <;> by_cases h2 : k₂.1 = 0
+      have hk12 := k₁.isLt; have hk22 := k₂.isLt
+      by_cases h1 : k₁.val = 0 <;> by_cases h2 : k₂.val = 0
       · exact Fin.ext (by omega)
       · have hk1 : k₁ = ⟨0, hm⟩ := Fin.ext h1
         rw [hk1, hσRev_v0, hσRev_vpos k₂ (by omega)] at hEq
-        exact absurd hEq.symm (hσ_disj ⟨m - k₂.1, by omega⟩ (by dsimp only; omega) b)
+        exact absurd hEq.symm (hσ_disj ⟨m - k₂.val, by omega⟩ (by dsimp only; omega) b)
       · have hk2 : k₂ = ⟨0, hm⟩ := Fin.ext h2
         rw [hk2, hσRev_v0, hσRev_vpos k₁ (by omega)] at hEq
-        exact absurd hEq (hσ_disj ⟨m - k₁.1, by omega⟩ (by dsimp only; omega) b)
+        exact absurd hEq (hσ_disj ⟨m - k₁.val, by omega⟩ (by dsimp only; omega) b)
       · rw [hσRev_vpos k₁ (by omega), hσRev_vpos k₂ (by omega)] at hEq
         have hval := congrArg Fin.val (hσ_inj hEq); dsimp only at hval
         exact Fin.ext (by omega)
@@ -1016,16 +1017,16 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
         dartVertMk (medialRot M) (subArc γ a b j) ≠ dartVertMk (medialRot M) (σRev k) := by
       intro j k hEq
       rw [subArc_apply] at hEq
-      have hk2 := k.2
-      by_cases hk0 : k.1 = 0
+      have hk2 := k.isLt
+      by_cases hk0 : k.val = 0
       · have hk_eq : k = ⟨0, hm⟩ := Fin.ext hk0
         rw [hk_eq, hσRev_v0] at hEq
-        have hb_idx : arcIdx a j.1 = b := hγ.2.1 hEq
-        have hd_eq : arcDist a b = j.1 := by
-          rw [← hb_idx, arcDist_arcIdx a (lt_trans j.2 (arcDist_lt a b))]
-        have hj2 := j.2; omega
+        have hb_idx : arcIdx a j.val = b := hγ.2.1 hEq
+        have hd_eq : arcDist a b = j.val := by
+          rw [← hb_idx, arcDist_arcIdx a (lt_trans j.isLt (arcDist_lt a b))]
+        have hj2 := j.isLt; omega
       · rw [hσRev_vpos k (by omega)] at hEq
-        exact hσ_disj ⟨m - k.1, by omega⟩ (by dsimp only; omega) (arcIdx a j.1) hEq.symm
+        exact hσ_disj ⟨m - k.val, by omega⟩ (by dsimp only; omega) (arcIdx a j.val) hEq.symm
     let γ₂ := concatArcs (subArc γ a b) σRev
     have hγ₂_cyc : IsMedialSimpleCycle M γ₂ :=
       isMedialSimpleCycle_concatArcs M hd₂_pos hm (subArc_inj M hγ a b) hσRev_inj hdisj₂
@@ -1047,11 +1048,11 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
     obtain ⟨U₂, hU₂_ne, hU₂_prop, hU₂_sides, hU₂_out, hU₂_vout, hU₂_turns, hU₂_pinch,
       _, hU₂_bd, _, _, _, _⟩ := simple_cycle_separates_medial M hγ₂_cyc
     have hγ₂_turn_eq : ∀ i : Fin (d₂ + m),
-        (i.1 = 0 → γ₂ i = (medialRot M ^ 3) (medialInv M (γ₂ (cyclePrev i)))) ∧
-        (0 < i.1 → i.1 < d₂ →
-          γ₂ i = γ (arcIdx a i.1) ∧ γ₂ (cyclePrev i) = γ (cyclePrev (arcIdx a i.1))) ∧
-        (i.1 = d₂ → γ₂ i = (medialRot M ^ 3) (medialInv M (γ₂ (cyclePrev i)))) ∧
-        (d₂ < i.1 → γ₂ i = (medialRot M ^ 2) (medialInv M (γ₂ (cyclePrev i)))) := by
+        (i.val = 0 → γ₂ i = (medialRot M ^ 3) (medialInv M (γ₂ (cyclePrev i)))) ∧
+        (0 < i.val → i.val < d₂ →
+          γ₂ i = γ (arcIdx a i.val) ∧ γ₂ (cyclePrev i) = γ (cyclePrev (arcIdx a i.val))) ∧
+        (i.val = d₂ → γ₂ i = (medialRot M ^ 3) (medialInv M (γ₂ (cyclePrev i)))) ∧
+        (d₂ < i.val → γ₂ i = (medialRot M ^ 2) (medialInv M (γ₂ (cyclePrev i)))) := by
       intro i
       have hcp := concatArcs_cyclePrev hd₂_pos hm (subArc γ a b) σRev i
       refine ⟨fun hi0 ↦ ?_, fun h1 h2 ↦ ?_, fun hid ↦ ?_, fun h1 ↦ ?_⟩
@@ -1069,7 +1070,7 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       · dsimp only [γ₂]
         rw [hcp.2.2.1 hid, subArc_last γ hba.symm]
         dsimp only [σRev]; rw [concatArcs_right _ _ i (by omega)]
-        have hf : (⟨m - 1 - (i.1 - d₂), by omega⟩ : Fin m) = ⟨m - 1, by omega⟩ :=
+        have hf : (⟨m - 1 - (i.val - d₂), by omega⟩ : Fin m) = ⟨m - 1, by omega⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [hf]
         change r = (medialRot M ^ 3) (medialInv M (γ (cyclePrev b)))
@@ -1078,10 +1079,10 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
         rw [hcp.2.2.2 h1]
         dsimp only [σRev]
         rw [concatArcs_right _ _ i (by omega), medialInv_apply_self]
-        set t := m - 1 - (i.1 - d₂)
-        have hi2 := i.2
-        have ht_succ : m - 1 - (i.1 - d₂ - 1) = t + 1 := by omega
-        have hf : (⟨m - 1 - (i.1 - d₂ - 1), by omega⟩ : Fin m) = ⟨t + 1, by omega⟩ :=
+        set t := m - 1 - (i.val - d₂)
+        have hi2 := i.isLt
+        have ht_succ : m - 1 - (i.val - d₂ - 1) = t + 1 := by omega
+        have hf : (⟨m - 1 - (i.val - d₂ - 1), by omega⟩ : Fin m) = ⟨t + 1, by omega⟩ :=
           Fin.ext ht_succ
         rw [hf]
         change medialInv M ((medialStep M ^ t) p₀) =
@@ -1093,36 +1094,36 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       isConvexDisk_of_simple_cycle_no_right M hU₂_ne hU₂_prop hU₂_vout hU₂_turns
         hU₂_pinch hU₂_bd fun i ↦ by
           have ht := hγ₂_turn_eq i
-          by_cases hi0 : i.1 = 0
+          by_cases hi0 : i.val = 0
           · exact Or.inr (ht.1 hi0)
-          · by_cases hid : i.1 < d₂
+          · by_cases hid : i.val < d₂
             · obtain ⟨h1, h2⟩ := ht.2.1 (by omega) hid
               rw [h1, h2]; exact hγ_turn_cases _
-            · by_cases hEq : i.1 = d₂
+            · by_cases hEq : i.val = d₂
               · exact Or.inr (ht.2.2.1 hEq)
               · exact Or.inl (ht.2.2.2 (by omega))
     have hU₂_props := boundary_cycle_props_of_isConvexDisk M hU₂_conv hγ₂_cyc hU₂_sides hU₂_out
     have hU₂_corn : ∀ i : Fin (d₂ + m),
         IsMedCorner M U₂ (dartVertMk (medialRot M) (γ₂ i)) ↔
-          i.1 = 0 ∨ i.1 = d₂ ∨
-          (0 < i.1 ∧ i.1 < d₂ ∧
-            IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.1)))) := by
+          i.val = 0 ∨ i.val = d₂ ∨
+          (0 < i.val ∧ i.val < d₂ ∧
+            IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.val)))) := by
       intro i
       have ht := hγ₂_turn_eq i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp only [hi0, true_or, iff_true]; exact (hU₂_props.2.1 i).1.mpr (ht.1 hi0)
-      · by_cases hid : i.1 < d₂
-        · have hpos : 0 < i.1 := by omega
-          have hne_d : i.1 ≠ d₂ := by omega
+      · by_cases hid : i.val < d₂
+        · have hpos : 0 < i.val := by omega
+          have hne_d : i.val ≠ d₂ := by omega
           obtain ⟨h1, h2⟩ := ht.2.1 hpos hid
           simp only [hi0, hne_d, hpos, hid, true_and, false_or]
-          rw [(hU₂_props.2.1 i).1, h1, h2, ← (hγ_turns (arcIdx a i.1)).1]
-        · by_cases hEq : i.1 = d₂
+          rw [(hU₂_props.2.1 i).1, h1, h2, ← (hγ_turns (arcIdx a i.val)).1]
+        · by_cases hEq : i.val = d₂
           · simp only [hEq, true_or, or_true, iff_true]
             exact (hU₂_props.2.1 i).1.mpr (ht.2.2.1 hEq)
-          · have hnot : ¬ (i.1 = 0 ∨ i.1 = d₂ ∨
-                (0 < i.1 ∧ i.1 < d₂ ∧
-                  IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.1))))) := by omega
+          · have hnot : ¬ (i.val = 0 ∨ i.val = d₂ ∨
+                (0 < i.val ∧ i.val < d₂ ∧
+                  IsMedCorner M U (dartVertMk (medialRot M) (γ (arcIdx a i.val))))) := by omega
             simp only [hnot, iff_false]
             exact not_isMedCorner_of_straight M ((hU₂_turns i).2.1 (ht.2.2.2 (by omega)))
     -- Establish `U₁ ⊆ U`, `U₂ ⊆ U`, `Disjoint U₁ U₂`, and `U = U₁ ⊔ U₂`.
@@ -1130,8 +1131,8 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       refine region_subset_of_cycle_edges_in M hU_compC hU₁_out (fun i ↦ Or.inl ?_)
         ⟨medialFaceOf M (medialInv M (γ b)), (hγ_sides b).2, ?_⟩
       · dsimp only [γ₁]
-        by_cases hi : i.1 < m
-        · rw [concatArcs_left _ _ i hi]; exact (hσ_in ⟨i.1, hi⟩).1
+        by_cases hi : i.val < m
+        · rw [concatArcs_left _ _ i hi]; exact (hσ_in ⟨i.val, hi⟩).1
         · rw [concatArcs_right _ _ i (by omega), subArc_apply]; exact (hγ_sides _).1
       · have hEq : γ₁ ⟨m, by omega⟩ = γ b := by
           dsimp only [γ₁]; rw [concatArcs_right _ _ _ (le_refl m)]; simp [subArc_apply]
@@ -1140,7 +1141,7 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
       refine region_subset_of_cycle_edges_in M hU_compC hU₂_out (fun i ↦ Or.inl ?_)
         ⟨medialFaceOf M (medialInv M (γ a)), (hγ_sides a).2, ?_⟩
       · dsimp only [γ₂]
-        by_cases hi : i.1 < d₂
+        by_cases hi : i.val < d₂
         · rw [concatArcs_left _ _ i hi, subArc_apply]; exact (hγ_sides _).1
         · rw [concatArcs_right _ _ i (by omega)]; exact (hσ_in _).2
       · have hEq : γ₂ ⟨0, by omega⟩ = γ a := by
@@ -1151,21 +1152,21 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
         refine region_subset_of_cycle_edges_in M
           (by rw [medCompl_involutive]; exact hU₁_comp) hU₂_out ?_ ?_
         · intro i
-          by_cases hi : i.1 < d₂
+          by_cases hi : i.val < d₂
           · right
             rw [mem_medCompl]
-            have hEq : γ₂ i = γ (arcIdx a i.1) := by
+            have hEq : γ₂ i = γ (arcIdx a i.val) := by
               dsimp only [γ₂]; rw [concatArcs_left _ _ i hi, subArc_apply]
             rw [hEq]
-            exact fun hmem ↦ (hγ_sides (arcIdx a i.1)).2 (hU₁_sub hmem)
+            exact fun hmem ↦ (hγ_sides (arcIdx a i.val)).2 (hU₁_sub hmem)
           · left
             rw [mem_medCompl]
-            have hi2 := i.2
-            have hEq : γ₂ i = medialInv M (γ₁ ⟨m - 1 - (i.1 - d₂), by omega⟩) := by
+            have hi2 := i.isLt
+            have hEq : γ₂ i = medialInv M (γ₁ ⟨m - 1 - (i.val - d₂), by omega⟩) := by
               dsimp only [γ₂, γ₁, σRev]
               rw [concatArcs_right _ _ i (by omega),
                 concatArcs_left _ _ _ (by dsimp only; omega)]
-            rw [hEq]; exact (hU₁_sides ⟨m - 1 - (i.1 - d₂), by omega⟩).2
+            rw [hEq]; exact (hU₁_sides ⟨m - 1 - (i.val - d₂), by omega⟩).2
         · refine ⟨medialFaceOf M p₀, ?_, ?_⟩
           · rw [mem_medCompl, not_not]
             have hEq : γ₁ ⟨0, by omega⟩ = p₀ := by
@@ -1192,32 +1193,32 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
     have hγ₁_cross : ∀ i : Fin (m + d₁), medialFaceOf M (medialInv M (γ₁ i)) ∈ U →
         medialFaceOf M (γ₁ i) ∈ U₁ ∧ medialFaceOf M (medialInv M (γ₁ i)) ∈ U₂ := by
       intro i hα
-      have him : i.1 < m := by
+      have him : i.val < m := by
         by_contra hge
-        have hEq : γ₁ i = γ (arcIdx b (i.1 - m)) := by
+        have hEq : γ₁ i = γ (arcIdx b (i.val - m)) := by
           dsimp only [γ₁]; rw [concatArcs_right _ _ i (by omega), subArc_apply]
         rw [hEq] at hα; exact (hγ_sides _).2 hα
       refine ⟨(hU₁_sides i).1, ?_⟩
-      have hEq : γ₂ ⟨d₂ + (m - 1 - i.1), by omega⟩ = medialInv M (γ₁ i) := by
+      have hEq : γ₂ ⟨d₂ + (m - 1 - i.val), by omega⟩ = medialInv M (γ₁ i) := by
         dsimp only [γ₂, γ₁, σRev]
         rw [concatArcs_right _ _ _ (by dsimp only; omega), concatArcs_left _ _ i him]
         congr 2; apply Fin.ext; dsimp only; omega
-      rw [← hEq]; exact (hU₂_sides ⟨d₂ + (m - 1 - i.1), by omega⟩).1
+      rw [← hEq]; exact (hU₂_sides ⟨d₂ + (m - 1 - i.val), by omega⟩).1
     have hγ₂_cross : ∀ i : Fin (d₂ + m), medialFaceOf M (medialInv M (γ₂ i)) ∈ U →
         medialFaceOf M (γ₂ i) ∈ U₂ ∧ medialFaceOf M (medialInv M (γ₂ i)) ∈ U₁ := by
       intro i hα
-      have hid : d₂ ≤ i.1 := by
+      have hid : d₂ ≤ i.val := by
         by_contra hlt
-        have hEq : γ₂ i = γ (arcIdx a i.1) := by
+        have hEq : γ₂ i = γ (arcIdx a i.val) := by
           dsimp only [γ₂]; rw [concatArcs_left _ _ i (by omega), subArc_apply]
         rw [hEq] at hα; exact (hγ_sides _).2 hα
       refine ⟨(hU₂_sides i).1, ?_⟩
-      have hi2 := i.2
-      have hEq : γ₁ ⟨m - 1 - (i.1 - d₂), by omega⟩ = medialInv M (γ₂ i) := by
+      have hi2 := i.isLt
+      have hEq : γ₁ ⟨m - 1 - (i.val - d₂), by omega⟩ = medialInv M (γ₂ i) := by
         dsimp only [γ₁, γ₂, σRev]
         rw [concatArcs_left _ _ _ (by dsimp only; omega), concatArcs_right _ _ i hid,
           medialInv_apply_self]
-      rw [← hEq]; exact (hU₁_sides ⟨m - 1 - (i.1 - d₂), by omega⟩).1
+      rw [← hEq]; exact (hU₁_sides ⟨m - 1 - (i.val - d₂), by omega⟩).1
     have hunion : ∀ f : M.Vert ⊕ M.Face, f ∈ U ↔ f ∈ U₁ ∨ f ∈ U₂ := by
       refine mem_union_of_componentCount_eq_one M hU_comp hU₁_sub hU₂_sub
         ⟨medialFaceOf M p₀, Or.inl hmem_p₀⟩ ?_
@@ -1263,10 +1264,10 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
           · exact Or.inl (Fin.ext h0)
           · exact Or.inr (Fin.ext hm')
           · exfalso
-            have hi2 := i.2
-            have hd_eq : arcDist b (arcIdx b (i.1 - m)) = i.1 - m :=
+            have hi2 := i.isLt
+            have hd_eq : arcDist b (arcIdx b (i.val - m)) = i.val - m :=
               arcDist_arcIdx b (lt_trans (by omega) (arcDist_lt b a))
-            exact hno (arcIdx b (i.1 - m)) (by omega) (by omega) hcu
+            exact hno (arcIdx b (i.val - m)) (by omega) (by omega) hcu
         exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans
           ((Set.ncard_insert_le _ _).trans (by rw [Set.ncard_singleton]))
       have hlens := isLens_of_isConvexDisk_cornerCount_le_two M hU₁_conv hc_le
@@ -1287,9 +1288,9 @@ theorem shoot_ray_splits_convex (M : PolyhedralMap D)
           · exact Or.inl (Fin.ext h0)
           · exact Or.inr (Fin.ext hd')
           · exfalso
-            have hd_eq : arcDist a (arcIdx a i.1) = i.1 :=
+            have hd_eq : arcDist a (arcIdx a i.val) = i.val :=
               arcDist_arcIdx a (lt_trans hlt (arcDist_lt a b))
-            exact hno (arcIdx a i.1) (by omega) (by omega) hcu
+            exact hno (arcIdx a i.val) (by omega) (by omega) hcu
         exact (Set.ncard_le_ncard hsub (Set.toFinite _)).trans
           ((Set.ncard_insert_le _ _).trans (by rw [Set.ncard_singleton]))
       have hlens := isLens_of_isConvexDisk_cornerCount_le_two M hU₂_conv hc_le

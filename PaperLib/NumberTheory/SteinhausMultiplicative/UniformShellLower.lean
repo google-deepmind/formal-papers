@@ -24,6 +24,12 @@ prime-shell (`m = 1`) and factorial-growth bounds needed for the two-sided unifo
 - `SteinhausMultiplicative.pow_div_factorial_ge_sqrt_of_le_two_mul`
 - `SteinhausMultiplicative.exists_card_omegaShell_one_bounds`
 - `SteinhausMultiplicative.exists_uniform_omegaShell_lower_bound`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

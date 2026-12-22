@@ -84,6 +84,9 @@ complementarity:
   Operations Research and Financial Engineering, Springer, Ch. 12 (Theorems 12.5 and 12.6).
 * M. S. Bazaraa, H. D. Sherali, and C. M. Shetty, *Nonlinear Programming: Theory and Algorithms*
   (3rd ed., 2006), Wiley-Interscience, Ch. 4.
+* Christian Kanzow, Alexandra Schwarz, Felix Weiß, *The Sparse(st) Optimization Problem:
+  Reformulations, Optimality, Stationarity, and Numerical Results*, arXiv:2210.09589 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -532,41 +535,41 @@ theorem exists_feasible_curve_kktCriticalCone_of_hasLICQ
   classical
   let A0 := {j : ιIneq // j ∈ P.activeSet x ∧ fderiv ℝ (P.ineqCon j) x d = 0}
   let PEq : NonlinearProgram E (ιEq ⊕ A0) Empty :=
-    ⟨P.obj, Sum.elim P.eqCon (fun j ↦ P.ineqCon j.1), isEmptyElim⟩
+    ⟨P.obj, Sum.elim P.eqCon (fun j ↦ P.ineqCon j.val), isEmptyElim⟩
   have hPEq_feas : PEq.IsFeasible x :=
-    ⟨Sum.rec hx.1 (fun j ↦ (P.mem_activeSet_iff).1 j.2.1), isEmptyElim⟩
+    ⟨Sum.rec hx.1 (fun j ↦ (P.mem_activeSet_iff).1 j.property.1), isEmptyElim⟩
   have hPEq_cd : ∀ k, ContDiffAt ℝ 2 (PEq.eqCon k) x :=
-    Sum.rec hEq (fun j ↦ hIneq j.1)
+    Sum.rec hEq (fun j ↦ hIneq j.val)
   let mapIdx : (ιEq ⊕ A0) ⊕ {j : Empty // PEq.ineqCon j x = 0} →
       ιEq ⊕ {j : ιIneq // P.ineqCon j x = 0} :=
-    Sum.elim (Sum.elim Sum.inl (fun j ↦ Sum.inr ⟨j.1, (P.mem_activeSet_iff).1 j.2.1⟩))
-      (fun j ↦ isEmptyElim j.1)
+    Sum.elim (Sum.elim Sum.inl (fun j ↦ Sum.inr ⟨j.val, (P.mem_activeSet_iff).1 j.property.1⟩))
+      (fun j ↦ isEmptyElim j.val)
   have hmapInj : Function.Injective mapIdx := by
     rintro ((i₁ | j₁) | j₁) ((i₂ | j₂) | j₂) h
     · exact congrArg (Sum.inl ∘ Sum.inl) (Sum.inl.inj h)
     · cases h
-    · exact isEmptyElim j₂.1
+    · exact isEmptyElim j₂.val
     · cases h
     · exact congrArg (Sum.inl ∘ Sum.inr) (Subtype.ext (Subtype.mk.inj (Sum.inr.inj h)))
-    · exact isEmptyElim j₂.1
-    · exact isEmptyElim j₁.1
-    · exact isEmptyElim j₁.1
-    · exact isEmptyElim j₁.1
+    · exact isEmptyElim j₂.val
+    · exact isEmptyElim j₁.val
+    · exact isEmptyElim j₁.val
+    · exact isEmptyElim j₁.val
   have hcomp : Sum.elim (fun k : ιEq ⊕ A0 ↦ fderiv ℝ (PEq.eqCon k) x)
-      (fun j : {j : Empty // PEq.ineqCon j x = 0} ↦ fderiv ℝ (PEq.ineqCon j.1) x) =
+      (fun j : {j : Empty // PEq.ineqCon j x = 0} ↦ fderiv ℝ (PEq.ineqCon j.val) x) =
       Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) x)
-        (fun j : {j : ιIneq // P.ineqCon j x = 0} ↦ fderiv ℝ (P.ineqCon j.1) x) ∘ mapIdx := by
+        (fun j : {j : ιIneq // P.ineqCon j x = 0} ↦ fderiv ℝ (P.ineqCon j.val) x) ∘ mapIdx := by
     funext k
     rcases k with (i | j) | j
     · rfl
     · rfl
-    · exact isEmptyElim j.1
+    · exact isEmptyElim j.val
   have hPEq_licq : PEq.HasLICQ x := by
     rw [PEq.hasLICQ_iff, hcomp]
     exact hlicq.comp mapIdx hmapInj
   have hd_ker : d ∈ PEq.activeKernel x := by
     rw [PEq.mem_activeKernel_iff]
-    exact ⟨Sum.rec hd.1 (fun j ↦ j.2.2), isEmptyElim⟩
+    exact ⟨Sum.rec hd.1 (fun j ↦ j.property.2), isEmptyElim⟩
   obtain ⟨γ, hγ_cd, hγ0, hγ_deriv, hγ_PEq⟩ :=
     PEq.exists_eqFeasible_contDiffAt_curve_of_hasLICQ (by norm_num) hPEq_feas hPEq_cd
       hPEq_licq hd_ker

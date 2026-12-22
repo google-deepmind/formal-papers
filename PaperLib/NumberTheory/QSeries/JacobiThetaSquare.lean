@@ -21,6 +21,11 @@ extraction lemma and characteristic-$2$ specialization.
 * `PowerSeries.constantTermZ_thetaZ_sq_mul_laurentMulPow_two`: evaluation of
   $\mathrm{CT}_z(\Theta(z, q)^2 g(z^2, q))$.
 * `PowerSeries.thetaZ_sq_of_two_eq_zero`: simplification of $\Theta(z, q)^2$ when $2 = 0$ in $R$.
+
+## References
+
+* Manjil P. Saikia, *Generalized Frobenius Partitions Modulo Powers of $2$*, arXiv:2609.11813
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -53,11 +58,12 @@ private lemma laurent_coeff_finset_sum_sq {ι R : Type*} [Semiring R] (s : Finse
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma coeff_T_apply_sq {R : Type*} [Semiring R] (a b : ℤ) :
     (LaurentPolynomial.T a : LaurentPolynomial R).coeff b = if a = b then 1 else 0 := by
   rw [LaurentPolynomial.T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private lemma card_sum_Icc_eq_filter_sq {R : Type*} [Semiring R] (S : Finset ℤ) (P : ℤ → Prop)
     [DecidablePred P] :
@@ -111,7 +117,7 @@ lemma coeff_thetaZSqOdd_mod_two {R : Type*} [Semiring R] (n : ℕ) (m : ℤ)
   · exact False.elim (hm rfl)
 
 lemma coeffZ_thetaZSqOdd_of_mod_ne {R : Type*} [Semiring R] {m : ℤ} (hm : m % 2 ≠ 1) :
-    coeffZ m (thetaZSqOdd R) = 0 := by
+    laurentCoeffZ m (thetaZSqOdd R) = 0 := by
   apply coeffZ_eq_zero_of_forall; intro n
   rw [coeff_coeff_thetaZSqOdd]; split_ifs with h
   · exact False.elim (hm h.1)
@@ -298,7 +304,7 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
           thetaZSqOdd R) := by
   ext n r
   rw [coeff_coeff_thetaZ_sq, map_add, two_nsmul, map_add (coeff n), AddMonoidAlgebra.coeff_add,
-    Finsupp.add_apply]
+    add_apply]
   have hcollapse : ∀ (c : ℤ) (p : ℤ → Prop) [DecidablePred p],
       (∑ a ∈ Finset.Icc (-(n : ℤ) - 1) n, ∑ b ∈ Finset.Icc (-(n : ℤ) - 1) n,
         if a + b = c ∧ a * (a + 1) / 2 + b * (b + 1) / 2 = (n : ℤ) then (1 : R) else 0) =
@@ -331,8 +337,8 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
           thetaZSqOdd R) +
         coeff n (map LaurentPolynomial.C (expand 2 (NeZero.ne 2) (ramanujanPsi R)) *
           thetaZSqOdd R)).coeff (2 * k)) = 0 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ← coeff_coeffZ, coeffZ_map_C_mul]
-      have h0 : coeffZ (2 * k) (thetaZSqOdd R) = 0 :=
+      rw [AddMonoidAlgebra.coeff_add, add_apply, ← coeff_coeffZ, coeffZ_map_C_mul]
+      have h0 : laurentCoeffZ (2 * k) (thetaZSqOdd R) = 0 :=
         coeffZ_thetaZSqOdd_of_mod_ne (by omega)
       rw [h0, mul_zero, map_zero (coeff n)]; simp
     rw [hodd_zero, add_zero]
@@ -341,7 +347,8 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
         ∑ s ∈ Finset.Icc (-(n : ℤ) - 1) (n + 1),
           if s ^ 2 + k * (k + 1) = (n : ℤ) then 1 else 0 := by
       rw [← coeff_coeffZ, coeffZ_map_C_mul]
-      have hc : coeffZ (2 * k) (map (laurentMulPow R 2) (expand 2 (NeZero.ne 2) (thetaZ R))) =
+      have hc :
+          laurentCoeffZ (2 * k) (map (laurentMulPow R 2) (expand 2 (NeZero.ne 2) (thetaZ R))) =
           X ^ (k * (k + 1)).toNat := by
         ext m; rw [coeff_coeffZ, coeff_map]
         by_cases hm : 2 ∣ m
@@ -365,7 +372,7 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
           split_ifs with h1 h2 h2 <;> [rfl; exact False.elim (h2 h1.symm);
             exact False.elim (h1 h2.symm); rfl]
         · rw [coeff_expand_of_not_dvd 2 (NeZero.ne 2) _ hm, map_zero, AddMonoidAlgebra.coeff_zero,
-            Finsupp.coe_zero, Pi.zero_apply, coeff_X_pow]
+            FunLike.coe_zero, Pi.zero_apply, coeff_X_pow]
           split_ifs with hq
           · exfalso
             have hk0 : 0 ≤ k * (k + 1) := by rcases le_or_gt 0 k with _ | _ <;> nlinarith
@@ -436,7 +443,7 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
     have heven_zero : (coeff n (map LaurentPolynomial.C (ramanujanPhi R) *
         map (laurentMulPow R 2) (expand 2 (NeZero.ne 2) (thetaZ R)))).coeff (2 * k + 1) = 0 := by
       rw [← coeff_coeffZ, coeffZ_map_C_mul]
-      have h0 : coeffZ (2 * k + 1)
+      have h0 : laurentCoeffZ (2 * k + 1)
           (map (laurentMulPow R 2) (expand 2 (NeZero.ne 2) (thetaZ R))) = 0 := by
         apply coeffZ_eq_zero_of_forall; intro m
         rw [coeff_map]
@@ -448,7 +455,7 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
           · rw [laurentMulPow_T, coeff_T_apply_sq]; simp [show j * 2 ≠ 2 * k + 1 by omega]
           · rfl
         · rw [coeff_expand_of_not_dvd 2 (NeZero.ne 2) _ hm, map_zero,
-            AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+            AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
       rw [h0, mul_zero, map_zero (coeff n)]
     rw [heven_zero, zero_add]
     have hodd : (coeff n (map LaurentPolynomial.C (expand 2 (NeZero.ne 2) (ramanujanPsi R)) *
@@ -457,8 +464,8 @@ theorem thetaZ_sq (R : Type*) [CommRing R] :
           thetaZSqOdd R)).coeff (2 * k + 1) =
         ∑ s ∈ Finset.Icc (-(n : ℤ) - 1) (n + 1),
           if s * (s + 1) + (k + 1) ^ 2 = (n : ℤ) then 1 else 0 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ← coeff_coeffZ, coeffZ_map_C_mul]
-      have hc : coeffZ (2 * k + 1) (thetaZSqOdd R) = X ^ ((k + 1) ^ 2).toNat := by
+      rw [AddMonoidAlgebra.coeff_add, add_apply, ← coeff_coeffZ, coeffZ_map_C_mul]
+      have hc : laurentCoeffZ (2 * k + 1) (thetaZSqOdd R) = X ^ ((k + 1) ^ 2).toNat := by
         ext m; rw [coeff_coeffZ, coeff_coeff_thetaZSqOdd, coeff_X_pow]
         have hmod : (2 * k + 1 : ℤ) % 2 = 1 := by omega
         have hquot : (2 * k + 1 - 1) / 2 = k := by omega
@@ -537,14 +544,14 @@ theorem constantTermZ_thetaZ_sq_mul_laurentMulPow_two {R : Type*} [CommRing R]
     (g : (LaurentPolynomial R)⟦X⟧) :
     constantTermZ (thetaZ R ^ 2 * map (laurentMulPow R 2) g) =
       ramanujanPhi R * constantTermZ (expand 2 (NeZero.ne 2) (thetaZ R) * g) := by
-  change coeffZ 0 (thetaZ R ^ 2 * map (laurentMulPow R 2) g) =
-    ramanujanPhi R * coeffZ 0 (expand 2 (NeZero.ne 2) (thetaZ R) * g)
+  change laurentCoeffZ 0 (thetaZ R ^ 2 * map (laurentMulPow R 2) g) =
+    ramanujanPhi R * laurentCoeffZ 0 (expand 2 (NeZero.ne 2) (thetaZ R) * g)
   rw [thetaZ_sq, add_mul, coeffZ_add, two_nsmul, add_mul, coeffZ_add]
-  have hodd : coeffZ 0
+  have hodd : laurentCoeffZ 0
       (map LaurentPolynomial.C (expand 2 (NeZero.ne 2) (ramanujanPsi R)) *
         thetaZSqOdd R * map (laurentMulPow R 2) g) = 0 := by
     rw [mul_assoc, coeffZ_map_C_mul]
-    have h0 : coeffZ 0 (thetaZSqOdd R * map (laurentMulPow R 2) g) = 0 := by
+    have h0 : laurentCoeffZ 0 (thetaZSqOdd R * map (laurentMulPow R 2) g) = 0 := by
       refine coeffZ_mul_eq_zero_of_mod (m := 2) 1 0 0 (by decide)
         (fun n r hr ↦ coeff_thetaZSqOdd_mod_two n r hr) fun n r hr ↦ ?_
       rw [coeff_map] at hr
@@ -557,7 +564,7 @@ theorem constantTermZ_thetaZ_sq_mul_laurentMulPow_two {R : Type*} [CommRing R]
           rw [laurentMulPow_def, AddMonoidAlgebra.mapDomainRingHom_apply,
             AddMonoidAlgebra.mapDomain_single, AddMonoidAlgebra.coeff_single,
             Finsupp.single_apply]
-          change (if a * 2 = r then b else 0) = 0
+          change (if r = a * 2 then b else 0) = 0
           split_ifs with ha
           · exact False.elim (hmod (by omega))
           · rfl

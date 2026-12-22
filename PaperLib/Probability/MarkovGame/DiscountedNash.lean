@@ -571,26 +571,26 @@ theorem hasClosedGraphOn_mgBestResponseSet [Fintype S] [Fintype A] [Nonempty A] 
       mgBestResponseValue P r γ (Matrix.of y))) :=
     continuousOn_iff_continuous_domRestrict.mp (continuousOn_mgBestResponseValue hP r hγ₀ hγ₁)
   have hQ_cont : ∀ s a, Continuous (fun p : ↥KB × ↥KA ↦
-      mgBestResponseQ P r γ (Matrix.of p.1.1) s a) := fun s a ↦ by
+      mgBestResponseQ P r γ (Matrix.of p.1.val) s a) := fun s a ↦ by
     simp only [mgBestResponseQ_apply, Matrix.of_apply]
     refine continuous_finsetSum _ fun b _ ↦ Continuous.mul ?_ (Continuous.add continuous_const
       (Continuous.mul continuous_const (continuous_finsetSum _ fun s' _ ↦ Continuous.mul
         continuous_const ((continuous_apply s').comp (hv_cont.comp continuous_fst)))))
     exact (continuous_apply b).comp ((continuous_apply s).comp
-      (continuous_subtype_val.comp continuous_fst))
+      (continuous_subtypeVal.comp continuous_fst))
   have heq : {p : ↥KB × ↥KA |
       (p.2 : S → A → ℝ) ∈ mgBestResponseSet P r γ (Matrix.of (p.1 : S → B → ℝ))} =
       ⋂ s : S, ⋂ a : A, {p : ↥KB × ↥KA |
-        mgBestResponseQ P r γ (Matrix.of p.1.1) s a ≤
-          ∑ a', p.2.1 s a' * mgBestResponseQ P r γ (Matrix.of p.1.1) s a'} := by
+        mgBestResponseQ P r γ (Matrix.of p.1.val) s a ≤
+          ∑ a', p.2.val s a' * mgBestResponseQ P r γ (Matrix.of p.1.val) s a'} := by
     ext p
     simp only [Set.mem_ofPred_eq, Set.mem_iInter, mem_mgBestResponseSet_iff]
-    exact ⟨fun h s a ↦ h.2 s a, fun h ↦ ⟨p.2.2, h⟩⟩
+    exact ⟨fun h s a ↦ h.2 s a, fun h ↦ ⟨p.2.property, h⟩⟩
   rw [heq]
   refine isClosed_iInter fun s ↦ isClosed_iInter fun a ↦ isClosed_le (hQ_cont s a) ?_
   refine continuous_finsetSum _ fun a' _ ↦ Continuous.mul ?_ (hQ_cont s a')
   exact (continuous_apply a').comp ((continuous_apply s).comp
-    (continuous_subtype_val.comp continuous_snd))
+    (continuous_subtypeVal.comp continuous_snd))
 
 private lemma sum_mul_mgBestResponseQ_eq [Fintype S] [Fintype A] [Nonempty A] [Fintype B]
     (P : S → A → B → S → ℝ) (r : S → A → B → ℝ) (γ : ℝ)

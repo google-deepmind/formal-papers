@@ -66,6 +66,8 @@ This module establishes the derived Morita invariance of algebraic Hochschild co
 * B. Keller, *Deriving DG categories*, Ann. Sci. École Norm. Sup. (4) 27 (1994), 63–102, §4.
 * A. Zimmermann, *Representation Theory: A Homological Algebra Point of View*, Springer (2014),
   Theorem 6.3.20.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

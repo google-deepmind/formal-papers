@@ -20,6 +20,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
@@ -82,6 +83,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   und ihrer Grenzgebiete (3) **51**, Springer-Verlag, Berlin, 2009.
 - L. Guieu and C. Roger, *L'algèbre et le groupe de Virasoro : aspects géométriques et
   algébriques, généralisations*, Les Publications CRM, Montreal, 2007.
+* Matthias Blau, Donald Ray Youmans, *$\mathrm{SL}(2,\mathbb{R})$ Gauge Theory, Hyperbolic
+  Geometry and Virasoro Coadjoint Orbits*, arXiv:2410.01302 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

@@ -71,6 +71,12 @@ shift-invariant ergodic tempered path space `PaperLib.ProbabilityTheory.ErgodicT
   `tendsto_integral_abs_ergodicOuVar_div_atTop`, `tendsto_integral_abs_ergodicOuVar_div_atBot`,
   `tendsto_integral_ergodicOuVar_div_atTop`, `tendsto_integral_ergodicOuVar_div_atBot`,
   `integrableOn_exp_add_ergodicOuVar_Iic`, `tendsto_exp_neg_mul_integral_exp_ergodicOuVar_atTop`.
+
+## References
+
+* Anhui Gu, Yangrong Li, *Sufficient Criteria for Existence of Pullback Attractors for
+  Stochastic Lattice Dynamical Systems with Deterministic Non-autonomous Terms*, arXiv:1404.0488
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -147,18 +153,18 @@ private lemma measurableSpace_eq_generateFrom_wienerPathCylinders :
 
 private lemma hasGaussianLaw_shifted_restrict_pair (I J : Finset ℝ) (u : ℝ) :
     HasGaussianLaw
-      (fun ω : TwoSidedWienerPath ↦ (fun i : I ↦ ω (i.1 + u) - ω u, fun j : J ↦ ω j.1))
+      (fun ω : TwoSidedWienerPath ↦ (fun i : I ↦ ω (i.val + u) - ω u, fun j : J ↦ ω j.val))
       twoSidedWienerMeasure := by
   classical
   let F : Finset ℝ := I.image (· + u) ∪ {u} ∪ J
-  have hi_mem (i : I) : i.1 + u ∈ F :=
-    Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ i.2))
+  have hi_mem (i : I) : i.val + u ∈ F :=
+    Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ i.property))
   have hu_mem : u ∈ F :=
     Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_singleton_self u))
-  have hj_mem (j : J) : j.1 ∈ F := Finset.mem_union_right _ j.2
+  have hj_mem (j : J) : j.val ∈ F := Finset.mem_union_right _ j.property
   let L : (F → ℝ) →L[ℝ] (I → ℝ) × (J → ℝ) :=
-    { toFun z := (fun i : I ↦ z ⟨i.1 + u, hi_mem i⟩ - z ⟨u, hu_mem⟩,
-        fun j : J ↦ z ⟨j.1, hj_mem j⟩)
+    { toFun z := (fun i : I ↦ z ⟨i.val + u, hi_mem i⟩ - z ⟨u, hu_mem⟩,
+        fun j : J ↦ z ⟨j.val, hj_mem j⟩)
       map_add' z w := by ext i <;> simp [sub_add_sub_comm]
       map_smul' c z := by ext i <;> simp [mul_sub]
       cont := by fun_prop }
@@ -189,10 +195,10 @@ private lemma covariance_shift_eval_eq_zero_of_lt {i j u : ℝ} (h : |i| + |j| <
 
 private lemma indepFun_shifted_restrict_of_lt {I J : Finset ℝ} {u : ℝ}
     (hu : ∀ i ∈ I, ∀ j ∈ J, |i| + |j| < |u|) :
-    IndepFun (fun (ω : TwoSidedWienerPath) (i : I) ↦ ω (i.1 + u) - ω u)
-      (fun (ω : TwoSidedWienerPath) (j : J) ↦ ω j.1) twoSidedWienerMeasure :=
+    IndepFun (fun (ω : TwoSidedWienerPath) (i : I) ↦ ω (i.val + u) - ω u)
+      (fun (ω : TwoSidedWienerPath) (j : J) ↦ ω j.val) twoSidedWienerMeasure :=
   (hasGaussianLaw_shifted_restrict_pair I J u).indepFun_of_covariance_eval fun i j ↦
-    covariance_shift_eval_eq_zero_of_lt (hu i.1 i.2 j.1 j.2)
+    covariance_shift_eval_eq_zero_of_lt (hu i.val i.property j.val j.property)
 
 /-- **Strong mixing of the two-sided Wiener shift**: for every `t ≠ 0`, `wienerShift t` is
 strongly mixing with respect to `twoSidedWienerMeasure`. -/
@@ -228,9 +234,9 @@ theorem isStronglyMixing_wienerShift {t : ℝ} (ht : t ≠ 0) :
   have hind := indepFun_shifted_restrict_of_lt hM_lt
   have hpreA (u : ℝ) :
       wienerShift u ⁻¹' A_set =
-        (fun (ω : TwoSidedWienerPath) (i : I) ↦ ω (i.1 + u) - ω u) ⁻¹' S := by
+        (fun (ω : TwoSidedWienerPath) (i : I) ↦ ω (i.val + u) - ω u) ⁻¹' S := by
     ext ω; simp [A_set, Finset.restrict_def]
-  have hpreB : B_set = (fun (ω : TwoSidedWienerPath) (j : J) ↦ ω j.1) ⁻¹' T := by
+  have hpreB : B_set = (fun (ω : TwoSidedWienerPath) (j : J) ↦ ω j.val) ⁻¹' T := by
     ext ω; simp [B_set, Finset.restrict_def]
   have hmeas_eq :
       twoSidedWienerMeasure ((wienerShift t)^[n] ⁻¹' A_set ∩ B_set) =
@@ -653,9 +659,9 @@ private lemma hasLaw_ouApprox_temperedWienerMeasure (m : ℕ) :
     Finset.mem_image_of_mem _ (Finset.mem_range.mpr (Nat.succ_lt_succ (Finset.mem_range.mp hk)))
   let L : (F → ℝ) →L[ℝ] ℝ :=
     { toFun z := ∑ k ∈ (Finset.range N).attach,
-        Real.exp (-(k.1 : ℝ) * ouStep m) *
-          (z ⟨-(k.1 : ℝ) * ouStep m, hk_mem k.2⟩ -
-            z ⟨-((k.1 + 1 : ℕ) : ℝ) * ouStep m, hk1_mem k.2⟩)
+        Real.exp (-(k.val : ℝ) * ouStep m) *
+          (z ⟨-(k.val : ℝ) * ouStep m, hk_mem k.property⟩ -
+            z ⟨-((k.val + 1 : ℕ) : ℝ) * ouStep m, hk1_mem k.property⟩)
       map_add' z w := by
         simp only [Pi.add_apply, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -664,9 +670,9 @@ private lemma hasLaw_ouApprox_temperedWienerMeasure (m : ℕ) :
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
       cont := by fun_prop }
   have hgauss_L : HasGaussianLaw
-      (fun ω : TwoSidedWienerPath ↦ L (fun r : F ↦ ω r.1)) twoSidedWienerMeasure :=
+      (fun ω : TwoSidedWienerPath ↦ L (fun r : F ↦ ω r.val)) twoSidedWienerMeasure :=
     (isGaussianProcess_eval_twoSidedWienerMeasure.hasGaussianLaw F).map_fun L
-  have hL_eq : (fun ω : TwoSidedWienerPath ↦ L (fun r : F ↦ ω r.1)) = ouApprox m := by
+  have hL_eq : (fun ω : TwoSidedWienerPath ↦ L (fun r : F ↦ ω r.val)) = ouApprox m := by
     ext ω
     exact Finset.sum_attach (Finset.range N) fun k ↦
       Real.exp (-(k : ℝ) * ouStep m) *
@@ -752,13 +758,13 @@ private lemma tendsto_ouApproxVar :
   refine hprod.congr fun m ↦ ?_
   rw [coe_ouApproxVar, ouApproxVarReal, ← Finset.sum_mul]
   have hpow : ∀ k : ℕ, Real.exp (-2 * (k : ℝ) * ouStep m) = (Real.exp (-2 * ouStep m)) ^ k :=
-    fun k ↦ by rw [← Real.exp_nat_mul]; congr 1; ring
+    fun k ↦ by rw [← Real.exp_natCast_mul]; congr 1; ring
   simp_rw [hpow]
   have hr_ne : Real.exp (-2 * ouStep m) ≠ 1 := by
     rw [Ne, Real.exp_eq_one_iff]; linarith [ouStep_pos m]
   have hN_mul : (((m + 1) ^ 2 : ℕ) : ℝ) * (-2 * ouStep m) = -2 * ((m : ℝ) + 1) := by
     rw [ouStep]; push_cast; field_simp
-  rw [geom_sum_eq hr_ne, ← Real.exp_nat_mul, hN_mul,
+  rw [geom_sum_eq hr_ne, ← Real.exp_natCast_mul, hN_mul,
     show Real.exp (-2 * ((m : ℝ) + 1)) - 1 = -(1 - Real.exp (-2 * ((m : ℝ) + 1))) by ring,
     show Real.exp (-2 * ouStep m) - 1 = -(1 - Real.exp (-2 * ouStep m)) by ring,
     neg_div_neg_eq]
@@ -1157,16 +1163,16 @@ namespace ErgodicTemperedWienerPath
 
 /-- Function-like coercion from `ErgodicTemperedWienerPath` to `ℝ → ℝ`. -/
 instance instFunLike : FunLike ErgodicTemperedWienerPath ℝ ℝ where
-  coe ω := ω.1
+  coe ω := ω.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- Every `ω : ErgodicTemperedWienerPath` is continuous as a map `ℝ → ℝ`. -/
 instance instContinuousMapClass : ContinuousMapClass ErgodicTemperedWienerPath ℝ ℝ where
-  map_continuous ω := map_continuous ω.1
+  map_continuous ω := map_continuous ω.val
 
 /-- Every `ω : ErgodicTemperedWienerPath` maps `0` to `0`. -/
 instance instZeroHomClass : ZeroHomClass ErgodicTemperedWienerPath ℝ ℝ where
-  map_zero ω := map_zero ω.1
+  map_zero ω := map_zero ω.val
 
 /-- Extensionality for `ErgodicTemperedWienerPath`. -/
 @[ext]
@@ -1175,29 +1181,29 @@ theorem ext {ω₁ ω₂ : ErgodicTemperedWienerPath} (h : ∀ t : ℝ, ω₁ t 
 
 /-- Coercion of `ω.1 : TemperedWienerPath` applied at `t : ℝ` equals `ω t`. -/
 @[simp, grind =]
-theorem coe_apply (ω : ErgodicTemperedWienerPath) (t : ℝ) : ω.1 t = ω t := rfl
+theorem coe_apply (ω : ErgodicTemperedWienerPath) (t : ℝ) : ω.val t = ω t := rfl
 
 /-- Every `ω : ErgodicTemperedWienerPath` vanishes at `0`. -/
 @[simp, grind =]
-theorem map_zero (ω : ErgodicTemperedWienerPath) : ω 0 = 0 := ω.1.map_zero
+theorem map_zero (ω : ErgodicTemperedWienerPath) : ω 0 = 0 := ω.val.map_zero
 
 /-- The inclusion `Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_val :
     Continuous (Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath) :=
-  continuous_subtype_val
+  continuous_subtypeVal
 
 /-- The inclusion `Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath` is measurable. -/
 @[fun_prop]
 theorem measurable_val :
     Measurable (Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath) :=
-  measurable_subtype_coe
+  measurable_subtypeVal
 
 /-- The inclusion `Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath` is a measurable
 embedding. -/
 theorem measurableEmbedding_val :
     MeasurableEmbedding (Subtype.val : ErgodicTemperedWienerPath → TemperedWienerPath) :=
-  MeasurableEmbedding.subtype_coe measurableSet_ergodicTemperedWienerSet
+  MeasurableEmbedding.subtypeVal measurableSet_ergodicTemperedWienerSet
 
 /-- `ErgodicTemperedWienerPath` has a second-countable topology induced from `C(ℝ, ℝ)`. -/
 instance instSecondCountableTopology : SecondCountableTopology ErgodicTemperedWienerPath :=
@@ -1229,18 +1235,20 @@ instance isProbabilityMeasure_ergodicTemperedWienerMeasure :
 /-- Restricted Wiener shift dynamical system on `ErgodicTemperedWienerPath`. -/
 def ergodicTemperedWienerShift (t : ℝ) (ω : ErgodicTemperedWienerPath) :
     ErgodicTemperedWienerPath :=
-  ⟨temperedWienerShift t ω.1, temperedWienerShift_mem_ergodicTemperedWienerSet t ω.2⟩
+  ⟨temperedWienerShift t ω.val, temperedWienerShift_mem_ergodicTemperedWienerSet t ω.property⟩
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.ergodicTemperedWienerShift`. -/
 theorem ergodicTemperedWienerShift_def (t : ℝ) (ω : ErgodicTemperedWienerPath) :
     ergodicTemperedWienerShift t ω =
-      ⟨temperedWienerShift t ω.1, temperedWienerShift_mem_ergodicTemperedWienerSet t ω.2⟩ := by rfl
+      ⟨temperedWienerShift t ω.val,
+        temperedWienerShift_mem_ergodicTemperedWienerSet t ω.property⟩ := by
+  rfl
 
 /-- Pointwise evaluation of `ergodicTemperedWienerShift t ω` at `s : ℝ`. -/
 @[simp, grind =]
 theorem ergodicTemperedWienerShift_apply (t : ℝ) (ω : ErgodicTemperedWienerPath) (s : ℝ) :
     ergodicTemperedWienerShift t ω s = ω (s + t) - ω t :=
-  temperedWienerShift_apply t ω.1 s
+  temperedWienerShift_apply t ω.val s
 
 /-- Shifting by `0` is the identity on `ErgodicTemperedWienerPath`. -/
 @[simp]
@@ -1251,7 +1259,7 @@ theorem ergodicTemperedWienerShift_zero (ω : ErgodicTemperedWienerPath) :
 theorem ergodicTemperedWienerShift_add (s t : ℝ) (ω : ErgodicTemperedWienerPath) :
     ergodicTemperedWienerShift (s + t) ω =
       ergodicTemperedWienerShift t (ergodicTemperedWienerShift s ω) := by
-  ext u; exact DFunLike.congr_fun (temperedWienerShift_add s t ω.1) u
+  ext u; exact DFunLike.congr_fun (temperedWienerShift_add s t ω.val) u
 
 /-- The `n`-th iterate of `ergodicTemperedWienerShift t` equals
 `ergodicTemperedWienerShift ((n : ℝ) * t)`. -/
@@ -1295,7 +1303,7 @@ theorem measurePreserving_ergodicTemperedWienerShift (t : ℝ) :
     rw [← ErgodicTemperedWienerPath.measurableEmbedding_val.map_injective.eq_iff]
     have hmap_val : ergodicTemperedWienerMeasure.map ι = temperedWienerMeasure := by
       rw [ergodicTemperedWienerMeasure_def,
-        map_comap_subtype_coe measurableSet_ergodicTemperedWienerSet]
+        map_comap_subtypeVal measurableSet_ergodicTemperedWienerSet]
       exact Measure.restrict_eq_self_of_ae_mem ae_mem_ergodicTemperedWienerSet
     have hcomm : ι ∘ ergodicTemperedWienerShift t = temperedWienerShift t ∘ ι := rfl
     rw [Measure.map_map ErgodicTemperedWienerPath.measurable_val
@@ -1330,10 +1338,10 @@ theorem isErgodicSemiflow_ergodicTemperedWienerShift :
     hA.nullMeasurableSet (by rw [hinv 1 zero_le_one])
 
 /-- Stationary Ornstein–Uhlenbeck random variable restricted to `ErgodicTemperedWienerPath`. -/
-noncomputable def ergodicOuVar (ω : ErgodicTemperedWienerPath) : ℝ := ouVar ω.1
+noncomputable def ergodicOuVar (ω : ErgodicTemperedWienerPath) : ℝ := ouVar ω.val
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.ergodicOuVar`. -/
-theorem ergodicOuVar_def (ω : ErgodicTemperedWienerPath) : ergodicOuVar ω = ouVar ω.1 := by rfl
+theorem ergodicOuVar_def (ω : ErgodicTemperedWienerPath) : ergodicOuVar ω = ouVar ω.val := by rfl
 
 /-- `ergodicOuVar` is Borel measurable on `ErgodicTemperedWienerPath`. -/
 @[fun_prop]
@@ -1347,7 +1355,7 @@ theorem hasLaw_ergodicOuVar :
   refine ⟨measurable_ergodicOuVar.aemeasurable, ?_⟩
   have hmap_val : ergodicTemperedWienerMeasure.map Subtype.val = temperedWienerMeasure := by
     rw [ergodicTemperedWienerMeasure_def,
-      map_comap_subtype_coe measurableSet_ergodicTemperedWienerSet]
+      map_comap_subtypeVal measurableSet_ergodicTemperedWienerSet]
     exact Measure.restrict_eq_self_of_ae_mem ae_mem_ergodicTemperedWienerSet
   have hcomp : ergodicOuVar = ouVar ∘ Subtype.val := rfl
   rw [hcomp, ← Measure.map_map measurable_ouVar ErgodicTemperedWienerPath.measurable_val,
@@ -1358,55 +1366,55 @@ theorem hasLaw_ergodicOuVar :
 @[continuity, fun_prop]
 theorem continuous_ergodicOuVar_shift (ω : ErgodicTemperedWienerPath) :
     Continuous (fun t : ℝ ↦ ergodicOuVar (ergodicTemperedWienerShift t ω)) :=
-  continuous_ouVar_temperedWienerShift ω.1
+  continuous_ouVar_temperedWienerShift ω.val
 
 /-- Pathwise integrated Langevin identity on `ErgodicTemperedWienerPath`. -/
 theorem ergodicOuVar_shift_sub_add_integral (t : ℝ) (ω : ErgodicTemperedWienerPath) :
     ergodicOuVar (ergodicTemperedWienerShift t ω) - ergodicOuVar ω +
       ∫ s in (0 : ℝ)..t, ergodicOuVar (ergodicTemperedWienerShift s ω) = ω t :=
-  ouVar_temperedWienerShift_sub_add_integral t ω.1
+  ouVar_temperedWienerShift_sub_add_integral t ω.val
 
 /-- Forward exponential temperedness of `ergodicOuVar` along `ergodicTemperedWienerShift`. -/
 theorem tendsto_exp_neg_mul_abs_ergodicOuVar_shift_atTop
     (ω : ErgodicTemperedWienerPath) {γ : ℝ} (hγ : 0 < γ) :
     Tendsto (fun t : ℝ ↦ Real.exp (-γ * t) * |ergodicOuVar (ergodicTemperedWienerShift t ω)|)
       atTop (𝓝 0) :=
-  tendsto_exp_neg_mul_abs_ouVar_temperedWienerShift_atTop ω.1 hγ
+  tendsto_exp_neg_mul_abs_ouVar_temperedWienerShift_atTop ω.val hγ
 
 /-- Backward exponential temperedness of `ergodicOuVar` along `ergodicTemperedWienerShift`. -/
 theorem tendsto_exp_mul_abs_ergodicOuVar_shift_atBot
     (ω : ErgodicTemperedWienerPath) {γ : ℝ} (hγ : 0 < γ) :
     Tendsto (fun t : ℝ ↦ Real.exp (γ * t) * |ergodicOuVar (ergodicTemperedWienerShift t ω)|)
       atBot (𝓝 0) :=
-  tendsto_exp_mul_abs_ouVar_temperedWienerShift_atBot ω.1 hγ
+  tendsto_exp_mul_abs_ouVar_temperedWienerShift_atBot ω.val hγ
 
 /-- Forward ergodic Cesàro limit of `|ergodicOuVar|` for every `ω : ErgodicTemperedWienerPath`. -/
 theorem tendsto_integral_abs_ergodicOuVar_div_atTop (ω : ErgodicTemperedWienerPath) :
     Tendsto
       (fun t : ℝ ↦ (∫ s in (0 : ℝ)..t, |ergodicOuVar (ergodicTemperedWienerShift s ω)|) / t)
       atTop (𝓝 (1 / Real.sqrt Real.pi)) :=
-  (mem_ergodicTemperedWienerSet_iff.mp ω.2).1
+  (mem_ergodicTemperedWienerSet_iff.mp ω.property).1
 
 /-- Backward ergodic Cesàro limit of `|ergodicOuVar|` for every `ω : ErgodicTemperedWienerPath`. -/
 theorem tendsto_integral_abs_ergodicOuVar_div_atBot (ω : ErgodicTemperedWienerPath) :
     Tendsto
       (fun t : ℝ ↦ (∫ s in (0 : ℝ)..t, |ergodicOuVar (ergodicTemperedWienerShift s ω)|) / t)
       atBot (𝓝 (1 / Real.sqrt Real.pi)) :=
-  (mem_ergodicTemperedWienerSet_iff.mp ω.2).2
+  (mem_ergodicTemperedWienerSet_iff.mp ω.property).2
 
 /-- Forward Cesàro limit of `ergodicOuVar` for every `ω : ErgodicTemperedWienerPath`. -/
 theorem tendsto_integral_ergodicOuVar_div_atTop (ω : ErgodicTemperedWienerPath) :
     Tendsto
       (fun t : ℝ ↦ (∫ s in (0 : ℝ)..t, ergodicOuVar (ergodicTemperedWienerShift s ω)) / t)
       atTop (𝓝 0) :=
-  tendsto_integral_ouVar_temperedWienerShift_div_atTop ω.1
+  tendsto_integral_ouVar_temperedWienerShift_div_atTop ω.val
 
 /-- Backward Cesàro limit of `ergodicOuVar` for every `ω : ErgodicTemperedWienerPath`. -/
 theorem tendsto_integral_ergodicOuVar_div_atBot (ω : ErgodicTemperedWienerPath) :
     Tendsto
       (fun t : ℝ ↦ (∫ s in (0 : ℝ)..t, ergodicOuVar (ergodicTemperedWienerShift s ω)) / t)
       atBot (𝓝 0) :=
-  tendsto_integral_ouVar_temperedWienerShift_div_atBot ω.1
+  tendsto_integral_ouVar_temperedWienerShift_div_atBot ω.val
 
 /-- Damped exponential tail integrability for `ergodicOuVar` on `Set.Iic T`. -/
 theorem integrableOn_exp_add_ergodicOuVar_Iic (ω : ErgodicTemperedWienerPath) {c : ℝ}
@@ -1415,7 +1423,7 @@ theorem integrableOn_exp_add_ergodicOuVar_Iic (ω : ErgodicTemperedWienerPath) {
       Real.exp (c * s + a * ergodicOuVar (ergodicTemperedWienerShift s ω) +
         b * ∫ r in s..0, ergodicOuVar (ergodicTemperedWienerShift r ω)))
       (Set.Iic T) volume :=
-  integrableOn_exp_add_ouVar_Iic ω.1 hc a b T
+  integrableOn_exp_add_ouVar_Iic ω.val hc a b T
 
 /-- Tempered exponential pullback tail decay for `ergodicOuVar` as `t → +∞`. -/
 theorem tendsto_exp_neg_mul_integral_exp_ergodicOuVar_atTop (ω : ErgodicTemperedWienerPath)
@@ -1425,6 +1433,6 @@ theorem tendsto_exp_neg_mul_integral_exp_ergodicOuVar_atTop (ω : ErgodicTempere
         Real.exp (c * s + a * ergodicOuVar (ergodicTemperedWienerShift (s - t) ω) +
           b * ∫ r in s..0, ergodicOuVar (ergodicTemperedWienerShift (r - t) ω)))
       atTop (𝓝 0) :=
-  tendsto_exp_neg_mul_integral_exp_ouVar_atTop ω.1 hγ hc a b
+  tendsto_exp_neg_mul_integral_exp_ouVar_atTop ω.val hγ hc a b
 
 end PaperLib.ProbabilityTheory

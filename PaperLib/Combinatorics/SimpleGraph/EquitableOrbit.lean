@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.ColorRefinement
+public import PaperLib.Combinatorics.SimpleGraph.ColorRefinementIteration
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 
@@ -26,11 +26,11 @@ locally finite and finite simple graphs, proved under standard Lean axioms:
    `PaperLib.SimpleGraph.orbitSetoid`.
 2. **Equitability of orbit partitions**: for every subgroup `Γ` of color-preserving automorphisms,
    `orbitSetoid G χ₀ Γ` refines `Setoid.ker χ₀`, forms an equitable partition of `G`, and refines
-   every round of color refinement as well as the stable coloring `G.stableColoring χ₀`.
+   every round of color refinement as well as the stable coloring `stableColoring G χ₀`.
 3. **Individualization and sequential stabilization**: pointwise stabilizers correspond to
    automorphisms preserving `PaperLib.SimpleGraph.individualizeSet`, and stabilizing before versus
    only after individualizing vertices yields the exact same stable partition (`Setoid V`).
-4. **Discrete completeness and refinable graphs**: when `Setoid.ker (G.stableColoring χ₀) = ⊥`,
+4. **Discrete completeness and refinable graphs**: when `Setoid.ker (stableColoring G χ₀) = ⊥`,
    color-histogram equality at round `Fintype.card V` is necessary and sufficient for
    color-preserving isomorphism, and `PaperLib.SimpleGraph.IsRefinable` holds automatically.
 
@@ -80,6 +80,12 @@ public section
 namespace PaperLib
 
 namespace SimpleGraph
+
+/-- The stable color-refinement coloring of `(G, χ₀)` after `|V|` rounds. -/
+@[expose]
+def stableColoring {V α : Type*} [Fintype V] (G : _root_.SimpleGraph V) [G.LocallyFinite]
+    (χ₀ : V → α) : V → _root_.SimpleGraph.RefinementColor α (Fintype.card V) :=
+  G.refinementColoring χ₀ (Fintype.card V)
 
 /-! ### 1. Color-Preserving Isomorphisms and Automorphism Groups -/
 
@@ -185,8 +191,14 @@ theorem refinementColoring_apply [G.LocallyFinite] [H.LocallyFinite]
 /-- Isomorphic vertex-colored finite graphs have identical color histograms in every round. -/
 theorem colorHistogram_eq [Fintype V] [Fintype W] [G.LocallyFinite] [H.LocallyFinite]
     (φ : VertexColoredIso G χ₀ H ψ₀) (n : ℕ) :
-    H.colorHistogram ψ₀ n = G.colorHistogram χ₀ n :=
-  φ.toIso.colorHistogram_eq φ.map_color n
+    H.colorHistogram ψ₀ n = G.colorHistogram χ₀ n := by
+  rw [_root_.SimpleGraph.colorHistogram_eq, _root_.SimpleGraph.colorHistogram_eq]
+  have huniv : (Finset.univ : Finset W) = Finset.univ.map φ.toIso.toEquiv.toEmbedding := by
+    ext w; simp
+  rw [huniv, Finset.map_val, Multiset.map_map]
+  congr 1
+  funext v
+  exact φ.refinementColoring_apply n v
 
 end Basic
 
@@ -236,9 +248,8 @@ theorem smul_apply (φ : VertexColoredAut G χ₀) (v : V) : φ • v = φ v := 
 /-- Every color-preserving automorphism preserves the stable coloring of `(G, χ₀)`. -/
 theorem stableColoring_apply [Fintype V] [G.LocallyFinite]
     (φ : VertexColoredAut G χ₀) (v : V) :
-    G.stableColoring χ₀ (φ v) = G.stableColoring χ₀ v := by
-  rw [_root_.SimpleGraph.stableColoring_eq]
-  exact φ.refinementColoring_apply (Fintype.card V) v
+    stableColoring G χ₀ (φ v) = stableColoring G χ₀ v :=
+  φ.refinementColoring_apply (Fintype.card V) v
 
 end VertexColoredAut
 
@@ -302,21 +313,73 @@ theorem orbitSetoid_le_ker {G : _root_.SimpleGraph V} {χ₀ : V → α}
   intro u v ⟨φ, _, hφ⟩
   rw [Setoid.ker_def, ← hφ, φ.color_apply]
 
+/-- A vertex partition `s : Setoid V` is **equitable** in `G` if its canonical quotient projection
+`Quotient.mk s` is an equitable coloring of `G`. -/
+@[expose]
+def IsEquitableSetoidPartition (G : _root_.SimpleGraph V) [G.LocallyFinite] (s : Setoid V) : Prop :=
+  G.IsEquitable (Quotient.mk s)
+
+private theorem isEquitablePartition_ker_iff {β : Type*} {G : _root_.SimpleGraph V}
+    [G.LocallyFinite] {χ : V → β} :
+    IsEquitableSetoidPartition G (Setoid.ker χ) ↔ G.IsEquitable χ := by
+  rw [IsEquitableSetoidPartition, _root_.SimpleGraph.isEquitable_iff_ker_le,
+    _root_.SimpleGraph.isEquitable_iff_ker_le]
+  have hker : Setoid.ker (Quotient.mk (Setoid.ker χ)) = Setoid.ker χ := by
+    ext x y; exact Quotient.eq
+  have href : Setoid.ker (G.refineColoring (Quotient.mk (Setoid.ker χ))) =
+      Setoid.ker (G.refineColoring χ) :=
+    le_antisymm (G.ker_refineColoring_mono hker.le) (G.ker_refineColoring_mono hker.ge)
+  rw [hker, href]
+
+private theorem ker_refinementColoring_le_init {G : _root_.SimpleGraph V} [G.LocallyFinite]
+    {χ₀ : V → α} : ∀ n : ℕ, Setoid.ker (G.refinementColoring χ₀ n) ≤ Setoid.ker χ₀
+  | 0 => by rw [_root_.SimpleGraph.refinementColoring_zero]; exact le_rfl
+  | n + 1 => (G.ker_refinementColoring_succ_le n).trans (ker_refinementColoring_le_init n)
+
+private theorem isEquitable_stableColoring [Fintype V] {G : _root_.SimpleGraph V}
+    [G.LocallyFinite] {χ₀ : V → α} :
+    G.IsEquitable (stableColoring G χ₀) := by
+  rw [stableColoring, G.isEquitable_refinementColoring_iff]
+  have h1 := G.ker_refinementColoring_eq (χ₀ := χ₀) (m := Fintype.card V + 1) (by omega)
+  have h2 := G.ker_refinementColoring_eq (χ₀ := χ₀) (m := Fintype.card V) (by omega)
+  exact h1.trans h2.symm
+
+private theorem le_ker_stableColoring_of_isEquitable [Fintype V] {G : _root_.SimpleGraph V}
+    [G.LocallyFinite] {χ₀ : V → α} {s : Setoid V} (hs : s ≤ Setoid.ker χ₀)
+    (heq : IsEquitableSetoidPartition G s) :
+    s ≤ Setoid.ker (stableColoring G χ₀) := by
+  have hker : Setoid.ker (Quotient.mk s) = s := by ext x y; exact Quotient.eq
+  have hstep : ∀ n : ℕ, s ≤ Setoid.ker (G.refinementColoring χ₀ n) := by
+    intro n
+    induction n with
+    | zero => rwa [_root_.SimpleGraph.refinementColoring_zero]
+    | succ n ih =>
+      rw [_root_.SimpleGraph.refinementColoring_succ]
+      have h1 : s ≤ Setoid.ker (G.refineColoring (Quotient.mk s)) := by
+        have := G.isEquitable_iff_ker_le.mp heq
+        rwa [hker] at this
+      exact h1.trans (G.ker_refineColoring_mono (hker.symm ▸ ih))
+  exact hstep (Fintype.card V)
+
 /-- For every subgroup `Γ` of color-preserving automorphisms of a locally finite graph `(G, χ₀)`,
 the orbit partition `orbitSetoid G χ₀ Γ` is an equitable partition of `G`. -/
 theorem isEquitablePartition_orbitSetoid {G : _root_.SimpleGraph V} [G.LocallyFinite]
     {χ₀ : V → α} (Γ : Subgroup (VertexColoredAut G χ₀)) :
-    G.IsEquitablePartition (orbitSetoid G χ₀ Γ) := by
-  rw [_root_.SimpleGraph.isEquitablePartition_iff_isEquitable_mk,
-    _root_.SimpleGraph.isEquitable_iff]
+    IsEquitableSetoidPartition G (orbitSetoid G χ₀ Γ) := by
+  rw [IsEquitableSetoidPartition, _root_.SimpleGraph.isEquitable_iff_ker_le]
   intro v w hvw
+  rw [Setoid.ker_def] at hvw
   obtain ⟨φ, hφ, rfl⟩ := Quotient.exact hvw
+  rw [Setoid.ker_def, _root_.SimpleGraph.refineColoring_apply,
+    _root_.SimpleGraph.refineColoring_apply]
   have hnei : G.neighborFinset (φ v) = (G.neighborFinset v).map φ.toIso.toEquiv.toEmbedding :=
     φ.toIso.neighborFinset_apply v
+  refine Prod.ext hvw ?_
+  dsimp only
   rw [hnei, Finset.map_val, Multiset.map_map]
   congr 1
   funext x
-  exact Quotient.sound ⟨φ, hφ, rfl⟩
+  exact Quotient.sound (s := orbitSetoid G χ₀ Γ) ⟨φ, hφ, rfl⟩
 
 /-- Every subgroup orbit partition refines every round of color refinement. -/
 theorem orbitSetoid_le_ker_refinementColoring {G : _root_.SimpleGraph V} [G.LocallyFinite]
@@ -328,9 +391,8 @@ theorem orbitSetoid_le_ker_refinementColoring {G : _root_.SimpleGraph V} [G.Loca
 /-- Every subgroup orbit partition refines the stable color-refinement partition. -/
 theorem orbitSetoid_le_ker_stableColoring [Fintype V] {G : _root_.SimpleGraph V}
     [G.LocallyFinite] {χ₀ : V → α} (Γ : Subgroup (VertexColoredAut G χ₀)) :
-    orbitSetoid G χ₀ Γ ≤ Setoid.ker (G.stableColoring χ₀) := by
-  rw [_root_.SimpleGraph.stableColoring_eq]
-  exact orbitSetoid_le_ker_refinementColoring Γ (Fintype.card V)
+    orbitSetoid G χ₀ Γ ≤ Setoid.ker (stableColoring G χ₀) :=
+  orbitSetoid_le_ker_refinementColoring Γ (Fintype.card V)
 
 end IsoAndAut
 
@@ -343,8 +405,7 @@ variable {V α β γ : Type*}
 /-- Monotonicity of `stableColoring` in the initial partition `Setoid.ker`. -/
 theorem ker_stableColoring_mono [Fintype V] (G : _root_.SimpleGraph V) [G.LocallyFinite]
     {χ : V → β} {ψ : V → γ} (h : Setoid.ker χ ≤ Setoid.ker ψ) :
-    Setoid.ker (G.stableColoring χ) ≤ Setoid.ker (G.stableColoring ψ) := by
-  rw [_root_.SimpleGraph.stableColoring_eq, _root_.SimpleGraph.stableColoring_eq]
+    Setoid.ker (stableColoring G χ) ≤ Setoid.ker (stableColoring G ψ) := by
   have hmono : ∀ n, Setoid.ker (G.refinementColoring χ n) ≤
       Setoid.ker (G.refinementColoring ψ n) := by
     intro n
@@ -356,11 +417,11 @@ theorem ker_stableColoring_mono [Fintype V] (G : _root_.SimpleGraph V) [G.Locall
       exact G.ker_refineColoring_mono ih
   exact hmono (Fintype.card V)
 
-/-- Congruence of `Setoid.ker (G.stableColoring ·)` with respect to `Setoid.ker` of initial
+/-- Congruence of `Setoid.ker (stableColoring G ·)` with respect to `Setoid.ker` of initial
 colorings. -/
 theorem ker_stableColoring_congr [Fintype V] (G : _root_.SimpleGraph V) [G.LocallyFinite]
     {χ : V → β} {ψ : V → γ} (h : Setoid.ker χ = Setoid.ker ψ) :
-    Setoid.ker (G.stableColoring χ) = Setoid.ker (G.stableColoring ψ) :=
+    Setoid.ker (stableColoring G χ) = Setoid.ker (stableColoring G ψ) :=
   le_antisymm (ker_stableColoring_mono G h.le) (ker_stableColoring_mono G h.ge)
 
 /-- Recoloring that assigns a fresh color `Sum.inr ()` to `u` and preserves `χ₀` elsewhere. -/
@@ -398,14 +459,14 @@ theorem individualizeSet_of_mem (χ₀ : V → α) (S : Set V) [DecidablePred (�
     individualizeSet χ₀ S v = .inr ⟨v, hv⟩ := by
   simp [individualizeSet, hv]
 
-/-- `individualizeSet χ₀ S v` equals `Sum.inr s` if and only if `v = s.1`. -/
+/-- `individualizeSet χ₀ S v` equals `Sum.inr s` if and only if `v = s.val`. -/
 theorem individualizeSet_eq_inr_iff {χ₀ : V → α} {S : Set V} [DecidablePred (· ∈ S)]
     {v : V} {s : S} :
-    individualizeSet χ₀ S v = .inr s ↔ v = s.1 := by
+    individualizeSet χ₀ S v = .inr s ↔ v = s.val := by
   by_cases hv : v ∈ S
   · simp [individualizeSet, hv, Subtype.ext_iff]
   · simp only [individualizeSet, hv, ↓reduceDIte, reduceCtorEq, false_iff]
-    exact fun h => hv (h ▸ s.2)
+    exact fun h => hv (h ▸ s.property)
 
 theorem ker_individualizeVertex_iff [DecidableEq V] {χ₀ : V → α} {u x y : V} :
     Setoid.ker (individualizeVertex χ₀ u) x y ↔
@@ -480,23 +541,24 @@ same stable partition as individualizing `u` directly on `χ₀` and stabilizing
 theorem ker_stableColoring_individualizeVertex_stableColoring
     [Fintype V] [DecidableEq V] (G : _root_.SimpleGraph V) [G.LocallyFinite]
     (χ₀ : V → α) (u : V) :
-    Setoid.ker (G.stableColoring (individualizeVertex (G.stableColoring χ₀) u)) =
-      Setoid.ker (G.stableColoring (individualizeVertex χ₀ u)) := by
-  have hle_init : Setoid.ker (individualizeVertex (G.stableColoring χ₀) u) ≤
+    Setoid.ker (stableColoring G (individualizeVertex (stableColoring G χ₀) u)) =
+      Setoid.ker (stableColoring G (individualizeVertex χ₀ u)) := by
+  have hle_init : Setoid.ker (individualizeVertex (stableColoring G χ₀) u) ≤
       Setoid.ker (individualizeVertex χ₀ u) := by
     intro x y hxy
     obtain ⟨huxy, hst⟩ := ker_individualizeVertex_iff.mp hxy
-    exact ker_individualizeVertex_iff.mpr ⟨huxy, G.ker_stableColoring_le hst⟩
+    exact ker_individualizeVertex_iff.mpr ⟨huxy,
+      ker_refinementColoring_le_init (Fintype.card V) hst⟩
   refine le_antisymm (ker_stableColoring_mono G hle_init)
-    (G.isGreatest_ker_stableColoring.2
-      ⟨?_, G.isEquitablePartition_ker_iff.mpr G.isEquitable_stableColoring⟩)
-  have hsim_le_init : Setoid.ker (G.stableColoring (individualizeVertex χ₀ u)) ≤
-      Setoid.ker (individualizeVertex χ₀ u) := G.ker_stableColoring_le
-  have hsim_le_stable : Setoid.ker (G.stableColoring (individualizeVertex χ₀ u)) ≤
-      Setoid.ker (G.stableColoring χ₀) :=
-    G.isGreatest_ker_stableColoring.2
-      ⟨fun x y hxy => (ker_individualizeVertex_iff.mp (hsim_le_init hxy)).2,
-        G.isEquitablePartition_ker_iff.mpr G.isEquitable_stableColoring⟩
+    (le_ker_stableColoring_of_isEquitable ?_
+      (isEquitablePartition_ker_iff.mpr isEquitable_stableColoring))
+  have hsim_le_init : Setoid.ker (stableColoring G (individualizeVertex χ₀ u)) ≤
+      Setoid.ker (individualizeVertex χ₀ u) := ker_refinementColoring_le_init (Fintype.card V)
+  have hsim_le_stable : Setoid.ker (stableColoring G (individualizeVertex χ₀ u)) ≤
+      Setoid.ker (stableColoring G χ₀) :=
+    le_ker_stableColoring_of_isEquitable
+      (fun x y hxy => (ker_individualizeVertex_iff.mp (hsim_le_init hxy)).2)
+      (isEquitablePartition_ker_iff.mpr isEquitable_stableColoring)
   intro x y hxy
   exact ker_individualizeVertex_iff.mpr
     ⟨(ker_individualizeVertex_iff.mp (hsim_le_init hxy)).1, hsim_le_stable hxy⟩
@@ -505,15 +567,15 @@ theorem ker_stableColoring_individualizeVertex_stableColoring
 of vertices starting from `(G, χ₀)`. -/
 def sequentialStableSetoid [Fintype V] [DecidableEq V] (G : _root_.SimpleGraph V)
     [G.LocallyFinite] {α : Type*} (χ₀ : V → α) : List V → Setoid V
-  | [] => Setoid.ker (G.stableColoring χ₀)
-  | u :: L => sequentialStableSetoid G (G.stableColoring (individualizeVertex χ₀ u)) L
+  | [] => Setoid.ker (stableColoring G χ₀)
+  | u :: L => sequentialStableSetoid G (stableColoring G (individualizeVertex χ₀ u)) L
 
 /-- Sequential individualization and stabilization along `L : List V` yields the exact same
 stable partition as simultaneously individualizing `L.toFinset`. -/
 theorem sequentialStableSetoid_eq_ker_individualizeSet [Fintype V] [DecidableEq V]
     (G : _root_.SimpleGraph V) [G.LocallyFinite] (χ₀ : V → α) (L : List V) :
     sequentialStableSetoid G χ₀ L =
-      Setoid.ker (G.stableColoring (individualizeSet χ₀ (L.toFinset : Set V))) := by
+      Setoid.ker (stableColoring G (individualizeSet χ₀ (L.toFinset : Set V))) := by
   induction L generalizing α χ₀ with
   | nil =>
     rw [sequentialStableSetoid]
@@ -524,28 +586,29 @@ theorem sequentialStableSetoid_eq_ker_individualizeSet [Fintype V] [DecidableEq 
   | cons u L ih =>
     rw [sequentialStableSetoid, ih]
     let S_tail : Set V := (L.toFinset : Set V)
-    have hstep : Setoid.ker (G.stableColoring
-        (individualizeSet (G.stableColoring (individualizeVertex χ₀ u)) S_tail)) =
-        Setoid.ker (G.stableColoring (individualizeSet (individualizeVertex χ₀ u) S_tail)) := by
+    have hstep : Setoid.ker (stableColoring G
+        (individualizeSet (stableColoring G (individualizeVertex χ₀ u)) S_tail)) =
+        Setoid.ker (stableColoring G (individualizeSet (individualizeVertex χ₀ u) S_tail)) := by
       have hle1 : Setoid.ker (individualizeSet
-          (G.stableColoring (individualizeVertex χ₀ u)) S_tail) ≤
+          (stableColoring G (individualizeVertex χ₀ u)) S_tail) ≤
           Setoid.ker (individualizeSet (individualizeVertex χ₀ u) S_tail) := by
         intro x y hxy
         obtain ⟨h1, h2, h3⟩ := ker_individualizeSet_iff.mp hxy
-        exact ker_individualizeSet_iff.mpr ⟨h1, h2, G.ker_stableColoring_le h3⟩
+        exact ker_individualizeSet_iff.mpr
+          ⟨h1, h2, ker_refinementColoring_le_init (Fintype.card V) h3⟩
       refine le_antisymm (ker_stableColoring_mono G hle1)
-        (G.isGreatest_ker_stableColoring.2
-          ⟨?_, G.isEquitablePartition_ker_iff.mpr G.isEquitable_stableColoring⟩)
-      have hinit : Setoid.ker (G.stableColoring
+        (le_ker_stableColoring_of_isEquitable ?_
+          (isEquitablePartition_ker_iff.mpr isEquitable_stableColoring))
+      have hinit : Setoid.ker (stableColoring G
           (individualizeSet (individualizeVertex χ₀ u) S_tail)) ≤
           Setoid.ker (individualizeSet (individualizeVertex χ₀ u) S_tail) :=
-        G.ker_stableColoring_le
-      have hstab : Setoid.ker (G.stableColoring
+        ker_refinementColoring_le_init (Fintype.card V)
+      have hstab : Setoid.ker (stableColoring G
           (individualizeSet (individualizeVertex χ₀ u) S_tail)) ≤
-          Setoid.ker (G.stableColoring (individualizeVertex χ₀ u)) :=
-        G.isGreatest_ker_stableColoring.2
-          ⟨fun x y hxy => (ker_individualizeSet_iff.mp (hinit hxy)).2.2,
-            G.isEquitablePartition_ker_iff.mpr G.isEquitable_stableColoring⟩
+          Setoid.ker (stableColoring G (individualizeVertex χ₀ u)) :=
+        le_ker_stableColoring_of_isEquitable
+          (fun x y hxy => (ker_individualizeSet_iff.mp (hinit hxy)).2.2)
+          (isEquitablePartition_ker_iff.mpr isEquitable_stableColoring)
       intro x y hxy
       obtain ⟨h1, h2, _⟩ := ker_individualizeSet_iff.mp (hinit hxy)
       exact ker_individualizeSet_iff.mpr ⟨h1, h2, hstab hxy⟩
@@ -569,13 +632,13 @@ section DiscreteAndRefinable
 
 variable {V W α : Type*}
 
-/-- If `G`'s stable coloring is discrete (`Setoid.ker (G.stableColoring χ₀) = ⊥`) and `(G, χ₀)`
+/-- If `G`'s stable coloring is discrete (`Setoid.ker (stableColoring G χ₀) = ⊥`) and `(G, χ₀)`
 and `(H, ψ₀)` have equal color histograms at round `Fintype.card V`, then `(G, χ₀)` and `(H, ψ₀)`
 are color-preservingly isomorphic. -/
 theorem nonempty_vertexColoredIso_of_colorHistogram_eq_of_ker_eq_bot
     [Fintype V] [Fintype W] {G : _root_.SimpleGraph V} [G.LocallyFinite]
     {H : _root_.SimpleGraph W} [H.LocallyFinite] {χ₀ : V → α} {ψ₀ : W → α}
-    (hbot : Setoid.ker (G.stableColoring χ₀) = ⊥)
+    (hbot : Setoid.ker (stableColoring G χ₀) = ⊥)
     (hhist : G.colorHistogram χ₀ (Fintype.card V) = H.colorHistogram ψ₀ (Fintype.card V)) :
     Nonempty (VertexColoredIso G χ₀ H ψ₀) := by
   classical
@@ -588,10 +651,10 @@ theorem nonempty_vertexColoredIso_of_colorHistogram_eq_of_ker_eq_bot
     exact ⟨⟨⟨Equiv.equivOfIsEmpty V W, fun {u} => isEmptyElim u⟩, fun u => isEmptyElim u⟩⟩
   set n := Fintype.card V
   have hn_pos : 0 < n := Fintype.card_pos
-  have hblocks_pos : 0 < Cslib.SetPartition.blocks (Setoid.ker χ₀) :=
-    Cslib.SetPartition.blocks_pos (Setoid.ker χ₀)
-  have hbot_n : Setoid.ker (G.refinementColoring χ₀ n) = ⊥ := by
-    rwa [← _root_.SimpleGraph.stableColoring_eq]
+  have hblocks_pos : 0 < blocks (Setoid.ker χ₀) := by
+    have : Nonempty (Quotient (Setoid.ker χ₀)) := ⟨Quotient.mk _ (Classical.arbitrary V)⟩
+    exact Nat.card_pos
+  have hbot_n : Setoid.ker (G.refinementColoring χ₀ n) = ⊥ := hbot
   have hker_pred : Setoid.ker (G.refinementColoring χ₀ (n - 1)) = ⊥ := by
     have heq1 := G.ker_refinementColoring_eq (χ₀ := χ₀) (m := n - 1) (by omega)
     have heq2 := G.ker_refinementColoring_eq (χ₀ := χ₀) (m := n) (by omega)
@@ -605,9 +668,10 @@ theorem nonempty_vertexColoredIso_of_colorHistogram_eq_of_ker_eq_bot
   have hex : ∀ v : V, ∃ w : W, H.refinementColoring ψ₀ n w = G.refinementColoring χ₀ n v := by
     intro v
     have hmem : G.refinementColoring χ₀ n v ∈ H.colorHistogram ψ₀ n := by
-      rw [← hhist]
-      exact _root_.SimpleGraph.mem_colorHistogram.mpr ⟨v, rfl⟩
-    obtain ⟨w, hw⟩ := _root_.SimpleGraph.mem_colorHistogram.mp hmem
+      rw [← hhist, _root_.SimpleGraph.colorHistogram_eq]
+      exact Multiset.mem_map_of_mem _ (Finset.mem_univ v)
+    rw [_root_.SimpleGraph.colorHistogram_eq, Multiset.mem_map] at hmem
+    obtain ⟨w, _, hw⟩ := hmem
     exact ⟨w, hw⟩
   let f : V → W := fun v => Classical.choose (hex v)
   have hf_col : ∀ v : V, H.refinementColoring ψ₀ n (f v) = G.refinementColoring χ₀ n v :=
@@ -653,7 +717,7 @@ color histograms coincide. -/
 theorem nonempty_vertexColoredIso_iff_colorHistogram_eq_of_ker_eq_bot
     [Fintype V] [Fintype W] {G : _root_.SimpleGraph V} [G.LocallyFinite]
     {H : _root_.SimpleGraph W} [H.LocallyFinite] {χ₀ : V → α} {ψ₀ : W → α}
-    (hbot : Setoid.ker (G.stableColoring χ₀) = ⊥) :
+    (hbot : Setoid.ker (stableColoring G χ₀) = ⊥) :
     Nonempty (VertexColoredIso G χ₀ H ψ₀) ↔
       G.colorHistogram χ₀ (Fintype.card V) = H.colorHistogram ψ₀ (Fintype.card V) :=
   ⟨fun ⟨φ⟩ => (φ.colorHistogram_eq (Fintype.card V)).symm,
@@ -664,14 +728,14 @@ respect to color refinement) if its full color-preserving automorphism orbit par
 with its stable color-refinement partition. -/
 @[expose]
 def IsRefinable [Fintype V] (G : _root_.SimpleGraph V) [G.LocallyFinite] (χ₀ : V → α) : Prop :=
-  orbitSetoid G χ₀ ⊤ = Setoid.ker (G.stableColoring χ₀)
+  orbitSetoid G χ₀ ⊤ = Setoid.ker (stableColoring G χ₀)
 
 /-- Refinability holds as soon as every pair of vertices with equal stable colors lies in a
 single `VertexColoredAut G χ₀`-orbit. -/
 theorem isRefinable_iff_forall_exists_aut [Fintype V] {G : _root_.SimpleGraph V}
     [G.LocallyFinite] {χ₀ : V → α} :
     IsRefinable G χ₀ ↔
-      ∀ u v : V, G.stableColoring χ₀ u = G.stableColoring χ₀ v →
+      ∀ u v : V, stableColoring G χ₀ u = stableColoring G χ₀ v →
         ∃ φ : VertexColoredAut G χ₀, φ u = v := by
   constructor
   · intro h u v huv
@@ -685,7 +749,7 @@ theorem isRefinable_iff_forall_exists_aut [Fintype V] {G : _root_.SimpleGraph V}
 
 /-- Every finite vertex-colored graph whose stable coloring is discrete is refinable. -/
 theorem IsRefinable.of_ker_stableColoring_eq_bot [Fintype V] {G : _root_.SimpleGraph V}
-    [G.LocallyFinite] {χ₀ : V → α} (hbot : Setoid.ker (G.stableColoring χ₀) = ⊥) :
+    [G.LocallyFinite] {χ₀ : V → α} (hbot : Setoid.ker (stableColoring G χ₀) = ⊥) :
     IsRefinable G χ₀ := by
   unfold IsRefinable
   rw [hbot]

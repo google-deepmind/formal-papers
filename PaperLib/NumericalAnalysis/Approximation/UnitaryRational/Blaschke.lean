@@ -24,6 +24,11 @@ unitary `(n, n)`-rational function whose uniform approximation error to `exp (i 
   `(X + a - I * c) / (a + I * c - X)`.
 * `RatFunc.exists_unitaryRatSet_imagUniformError_lt_two`: existence of a unitary `(n, n)`-rational
   approximant with `imagUniformError ω r < 2` whenever `0 ≤ ω < (n + 1) * π`.
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

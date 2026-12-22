@@ -41,18 +41,16 @@ existence theorem, together with concrete witnesses:
 * `MovingFrame.isSmoothRightMovingFrameOn_units_real_Ioi`
 * `MovingFrame.not_existsSmoothMovingFrameNear_units_real_zero`
 
-## Source correspondence,
-following M. Fels and P. J. Olver, *Moving coframes. II. Regularization and theoretical
-foundations*, Acta Appl. Math. 55 (1999), 127–208, Theorem 4.4, and P. J. Olver, *Equivalence,
-Invariants, and Symmetry*, Cambridge Univ. Press (1995):
-* `\label{thm:moving-frame-fels-olver}`:
-  `MovingFrame.existsSmoothMovingFrameNear_of_free_of_regularAt`,
-  `MovingFrame.existsSmoothMovingFrameNear_iff_free_and_regularAt`,
-  `MovingFrame.existsSmoothMovingFrameNear_iff_free_and_regularNear`.
-* `\label{ex:moving-frame-witnesses}`:
-  `MovingFrame.isSmoothRightMovingFrameOn_multiplicative_real`,
-  `MovingFrame.isSmoothRightMovingFrameOn_units_real_Ioi`,
-  `MovingFrame.not_existsSmoothMovingFrameNear_units_real_zero`.
+## References
+
+* M. Fels and P. J. Olver, *Moving coframes. II. Regularization and theoretical foundations*,
+  Acta Appl. Math. 55 (1999), 127–208, Theorem 4.4. DOI: `10.1023/a:1006195823000`.
+* M. Fels and P. J. Olver, *Moving coframes. I. A Practical Algorithm*,
+  Acta Appl. Math. 51 (1998), 161–213. DOI: `10.1023/a:1005878210297`.
+* P. J. Olver, *Equivalence, Invariants, and Symmetry*, Cambridge Univ. Press (1995).
+  DOI: `10.1017/cbo9780511609565`.
+* Leonid Bedratyuk, *Relative Invariants from Moving Frames on an Extended Manifold*,
+  arXiv:2601.06660 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +188,7 @@ private lemma countable_image_of_locally_constant_on_open
     · exact (hsub hy).2
     · exact absurd rfl (hsub (mem_connectedComponentIn hx)).2
   let ι := {C : Set X // ∃ x ∈ S, C = connectedComponentIn S x}
-  have hdisj : Pairwise (Disjoint on fun c : ι ↦ c.1) := by
+  have hdisj : Pairwise (Disjoint on fun c : ι ↦ c.val) := by
     rintro ⟨C₁, x₁, hx₁, rfl⟩ ⟨C₂, x₂, hx₂, rfl⟩ hne
     change Disjoint (connectedComponentIn S x₁) (connectedComponentIn S x₂)
     rw [Set.disjoint_left]
@@ -200,24 +198,24 @@ private lemma countable_image_of_locally_constant_on_open
       have h2 := connectedComponentIn_eq hz₂
       exact h1.trans h2.symm
     exact hne (Subtype.ext heq)
-  have hopen : ∀ c : ι, IsOpen c.1 := by
+  have hopen : ∀ c : ι, IsOpen c.val := by
     rintro ⟨_, x, _, rfl⟩
     exact isOpen_connectedComponentIn_of_boundaryless I hS x
-  have hne : ∀ c : ι, c.1.Nonempty := by
+  have hne : ∀ c : ι, c.val.Nonempty := by
     rintro ⟨_, x, hx, rfl⟩
     exact ⟨x, mem_connectedComponentIn hx⟩
   have hcnt_ι : Countable ι := hdisj.countable_of_isOpen_disjoint hopen hne
-  let val : ι → α := fun c ↦ f c.2.choose
+  let val : ι → α := fun c ↦ f c.property.choose
   have himg_sub : f '' S ⊆ Set.range val := by
     rintro _ ⟨x, hx, rfl⟩
     let c : ι := ⟨connectedComponentIn S x, x, hx, rfl⟩
     refine ⟨c, ?_⟩
-    have hc_eq : connectedComponentIn S x = connectedComponentIn S c.2.choose :=
-      c.2.choose_spec.2
-    have hx_mem : x ∈ connectedComponentIn S c.2.choose := by
+    have hc_eq : connectedComponentIn S x = connectedComponentIn S c.property.choose :=
+      c.property.choose_spec.2
+    have hx_mem : x ∈ connectedComponentIn S c.property.choose := by
       rw [← hc_eq]
       exact mem_connectedComponentIn hx
-    exact (hcpt_const c.2.choose c.2.choose_spec.1 x hx_mem).symm
+    exact (hcpt_const c.property.choose c.property.choose_spec.1 x hx_mem).symm
   exact (Set.countable_range val).mono himg_sub
 
 /-- When the stabilizer at `x` is trivial, the infinitesimal orbit map
@@ -865,20 +863,18 @@ private lemma implicit_frame_of_flattened
     rfl
   have he₂' : (e₂ : E →L[ℝ] ↥W) = B₂ := he₂
   let eG : (F × E) ≃L[ℝ] (F × ↥W) :=
-    ContinuousLinearEquiv.equivOfInverse D D_inv
-      (fun ⟨du, dv⟩ ↦ by
-        apply Prod.ext
-        · rfl
-        · change e₂.symm (B (du, dv) - B₁ du) = dv
-          rw [hB_split, add_sub_cancel_left]
-          rw [← he₂']
-          exact e₂.symm_apply_apply dv)
-      (fun ⟨du, dw⟩ ↦ by
+    ContinuousLinearEquiv.ofContinuousLinearMap D D_inv
+      (ContinuousLinearMap.ext fun ⟨du, dw⟩ ↦ by
         apply Prod.ext
         · rfl
         · change B (du, e₂.symm (dw - B₁ du)) = dw
-          rw [hB_split]
-          rw [← he₂', ContinuousLinearEquiv.coe_coe, e₂.apply_symm_apply, add_sub_cancel])
+          rw [hB_split, ← he₂', ContinuousLinearEquiv.coe_coe, e₂.apply_symm_apply, add_sub_cancel])
+      (ContinuousLinearMap.ext fun ⟨du, dv⟩ ↦ by
+        apply Prod.ext
+        · rfl
+        · change e₂.symm (B (du, dv) - B₁ du) = dv
+          rw [hB_split, add_sub_cancel_left, ← he₂']
+          exact e₂.symm_apply_apply dv)
   have hfc_at : DifferentiableAt ℝ f_coord (u₀, v₀) :=
     hcoord_smooth.differentiableAt (by simp)
   have heG : (eG : (F × E) →L[ℝ] (F × ↥W)) = fderiv ℝ G_map (u₀, v₀) := by
@@ -1153,7 +1149,7 @@ theorem existsSmoothMovingFrameNear_of_free_of_regularAt
       let w0 : ↥W := ⟨infMap₀ ξ, ξ, rfl⟩
       exact ⟨w0, (hL_left w0).symm.trans hwt⟩
     · rintro ⟨w', hw'⟩
-      rcases w'.2 with ⟨ξ, hξ⟩
+      rcases w'.property with ⟨ξ, hξ⟩
       refine ⟨infMap₀ ξ, ⟨ξ, rfl⟩, ?_⟩
       rw [show (infMap₀ ξ : F) = (w' : F) from hξ]
       exact (hL_left w').trans hw'

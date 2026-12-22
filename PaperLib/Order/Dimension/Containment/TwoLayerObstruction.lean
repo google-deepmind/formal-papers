@@ -35,6 +35,8 @@ along the upper layer yield either a flat 4-tuple or an exponentially growing ch
 * S. Felsner, P. C. Fishburn, and W. T. Trotter, *Finite three dimensional partial orders which are
   not sphere orders*, Discrete Mathematics 201 (1999), no. 1–3, 101–132,
   doi:10.1016/S0012-365X(98)00314-8.
+* Kira Adaricheva, Arav Agarwal, Na'ama Nevo, *Representation of convex geometries of convex
+  dimension 3 by spheres*, arXiv:2308.07384 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +73,7 @@ private lemma pair_orderEmb_zero_one {M : ℕ} {x y : Fin M} (hxy : x < y) :
 
 private def liftThreeTwoEmb {M : ℕ} (hM3 : 3 ≤ M) (g₂ : Fin 3 ↪o Fin M) :
     Fin 3 × Fin 3 × Fin 2 ↪o Fin M × Fin M × Fin 2 where
-  toFun p := (⟨p.1.1, by omega⟩, g₂ p.2.1, p.2.2)
+  toFun p := (⟨p.1.val, by omega⟩, g₂ p.2.1, p.2.2)
   inj' a b hab := by
     rcases a with ⟨a₁, a₂, a₃⟩; rcases b with ⟨b₁, b₂, b₃⟩
     simp only [Prod.mk.injEq, Fin.ext_iff] at hab
@@ -79,7 +81,7 @@ private def liftThreeTwoEmb {M : ℕ} (hM3 : 3 ≤ M) (g₂ : Fin 3 ↪o Fin M) 
       (Prod.ext (g₂.injective (Fin.ext hab.2.1)) (Fin.ext hab.2.2))
   map_rel_iff' := @fun a b ↦ by
     rcases a with ⟨a₁, a₂, a₃⟩; rcases b with ⟨b₁, b₂, b₃⟩
-    change ((⟨a₁.1, by omega⟩ : Fin M) ≤ ⟨b₁.1, by omega⟩ ∧
+    change ((⟨a₁.val, by omega⟩ : Fin M) ≤ ⟨b₁.val, by omega⟩ ∧
         g₂ a₂ ≤ g₂ b₂ ∧ a₃ ≤ b₃) ↔ (a₁ ≤ b₁ ∧ a₂ ≤ b₂ ∧ a₃ ≤ b₃)
     exact and_congr (Fin.mk_le_mk.trans Fin.le_def.symm)
       (and_congr g₂.le_iff_le Iff.rfl)
@@ -142,12 +144,12 @@ private lemma not_sphereRep_of_lex_flat {k M Nj : ℕ} [NeZero M] (hk : 1 ≤ k)
   let y : Fin Nj → ℝ := fun j ↦ r (0, Fin.castLE hMN j, 1)
   let emb := S.orderEmbOfFin hScard
   let g₂ : Fin 3 ↪o Fin M :=
-    { toFun := fun j ↦ Fin.castLE hMN (emb ⟨j.1, by omega⟩)
+    { toFun := fun j ↦ Fin.castLE hMN (emb ⟨j.val, by omega⟩)
       inj' := fun a b hab ↦ by
         have := emb.injective (Fin.castLE_inj.mp hab)
         exact Fin.ext (by simpa using congrArg Fin.val this)
       map_rel_iff' := @fun a b ↦ by
-        change (emb ⟨a.1, by omega⟩).val ≤ (emb ⟨b.1, by omega⟩).val ↔ a ≤ b
+        change (emb ⟨a.val, by omega⟩).val ≤ (emb ⟨b.val, by omega⟩).val ↔ a ≤ b
         rw [← Fin.le_def, emb.le_iff_le]
         exact Fin.mk_le_mk.trans Fin.le_def.symm }
   let j₃ := emb ⟨3, by omega⟩
@@ -156,7 +158,7 @@ private lemma not_sphereRep_of_lex_flat {k M Nj : ℕ} [NeZero M] (hk : 1 ≤ k)
     exact hSflat _ _ hlt (Finset.orderEmbOfFin_mem _ _ _) (Finset.orderEmbOfFin_mem _ _ _)
   let eFull := liftThreeTwoEmb hM3 g₂
   have hePts_apply : ∀ p : Pts10,
-      (pts10OrderEmbedding.trans eFull) p = (⟨p.fst.1, by omega⟩, g₂ p.snd, p.layer) :=
+      (pts10OrderEmbedding.trans eFull) p = (⟨p.fst.val, by omega⟩, g₂ p.snd, p.layer) :=
     fun _ ↦ rfl
   refine not_inclusionRep_pts10_of_flat hk (fun p ↦ hrpos _)
     (hrep.comp_orderEmbedding (pts10OrderEmbedding.trans eFull)) (ε := ε)
@@ -220,7 +222,7 @@ theorem not_sphereRep_of_lex_separated {k M Nj : ℕ} (hk : 1 ≤ k) (hM3 : 3 �
   let ε : ℝ := (1 : ℝ) / 1000000
   let y : Fin Nj → ℝ := fun j ↦ r (0, Fin.castLE hMN j, 1)
   let col : {e : Finset (Fin Nj) // e.card = 2} → Fin 2 := fun e ↦
-    let emb := e.1.orderEmbOfFin e.2
+    let emb := e.val.orderEmbOfFin e.property
     if y (emb 1) ≤ (1 + ε) * y (emb 0) then 0 else 1
   have hy_mono : StrictMono y := fun a b hab ↦
     hlex.j_lt 0 0 (Fin.castLE hMN a) (Fin.castLE hMN b) 1 (Fin.lt_def.mpr (Fin.lt_def.mp hab))
@@ -286,7 +288,7 @@ theorem not_sphereRep_of_lex_separated {k M Nj : ℕ} (hk : 1 ≤ k) (hM3 : 3 �
       exact (mul_lt_mul_of_pos_right hpow (hy_pos _)).trans_le h20M
     let eFull := liftThreeTwoEmb hM3 g₂
     have hePts_apply : ∀ p : Pts10,
-        (pts10OrderEmbedding.trans eFull) p = (⟨p.fst.1, by omega⟩, g₂ p.snd, p.layer) :=
+        (pts10OrderEmbedding.trans eFull) p = (⟨p.fst.val, by omega⟩, g₂ p.snd, p.layer) :=
       fun _ ↦ rfl
     refine not_inclusionRep_pts10_of_separated hk (fun p ↦ hrpos _)
       (hrep.comp_orderEmbedding (pts10OrderEmbedding.trans eFull)) (ε := ε)
@@ -311,7 +313,7 @@ theorem not_sphereRep_of_lex_separated {k M Nj : ℕ} (hk : 1 ≤ k) (hM3 : 3 �
             Fin.lt_def.mpr (Fin.lt_def.mp (emb.strictMono (Fin.lt_def.mpr (by dsimp; omega))))
           exact (hlex.j_lt 0 _ _ _ 1 h24).le
         · rw [hsnd1, hg1]
-          have h0i : (0 : Fin M) < ⟨p.fst.1, by omega⟩ :=
+          have h0i : (0 : Fin M) < ⟨p.fst.val, by omega⟩ :=
             Fin.lt_def.mpr (by rw [Fin.val_zero]; exact Fin.lt_def.mp hfst_pos)
           exact (hlex.mono_poset _ _ (Prod.mk_lt_mk_iff_left.mpr h0i)).le
       have hrx_pos : 0 < r ((pts10OrderEmbedding.trans eFull) p) := hrpos _

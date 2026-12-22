@@ -70,6 +70,11 @@ spaces) in Lean with standard Lean axioms:
 * `EuclideanGeometry.exists_orientedHalfPlane_bisect_volumeReal`,
   `EuclideanGeometry.exists_planarPolytope_halfPlane_bisect`,
   `EuclideanGeometry.exists_convex_slab_partition`.
+
+## References
+
+* Rishikesh Gajjala, Jayanth Ravi, *Improved upper bounds for the Heilbronn's Problem for
+  $k$-gons*, arXiv:2405.12945 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,37 +393,38 @@ theorem IsPolytope.inter_affine_nonneg {E : Type*} [AddCommGroup E] [Module ℝ 
         (Finset.mem_convexHull'.mpr ⟨w, fun u hu ↦ hw0 u (Finset.mem_filter.mp hu).1,
           hsum_Vp, hx_Vp⟩)
     · let ι := {u // u ∈ Vp} ⊕ ({u // u ∈ Vp} × {v // v ∈ Vn})
-      let c : ι → ℝ := Sum.elim (fun u ↦ w u.1 * (1 - B / A))
-        (fun p ↦ w p.1.1 * w p.2.1 * (φ p.1.1 - φ p.2.1) / A)
-      let f : ι → E := Sum.elim (fun u ↦ u.1) (fun p ↦ cross (p.1.1, p.2.1))
+      let c : ι → ℝ := Sum.elim (fun u ↦ w u.val * (1 - B / A))
+        (fun p ↦ w p.1.val * w p.2.val * (φ p.1.val - φ p.2.val) / A)
+      let f : ι → E := Sum.elim (fun u ↦ u.val) (fun p ↦ cross (p.1.val, p.2.val))
       have hc_nn : ∀ i : ι, 0 ≤ c i := by
         rintro (u | ⟨u, v⟩)
-        · exact mul_nonneg (hw0 u.1 (Finset.mem_filter.mp u.2).1)
+        · exact mul_nonneg (hw0 u.val (Finset.mem_filter.mp u.property).1)
             (sub_nonneg.mpr ((div_le_one hApos).mpr hBA))
-        · have huφ := (Finset.mem_filter.mp u.2).2
-          have hvφ := lt_of_not_ge (Finset.mem_filter.mp v.2).2
-          exact div_nonneg (mul_nonneg (mul_nonneg (hw0 u.1 (Finset.mem_filter.mp u.2).1)
-            (hw0 v.1 (Finset.mem_filter.mp v.2).1)) (by linarith)) hApos.le
+        · have huφ := (Finset.mem_filter.mp u.property).2
+          have hvφ := lt_of_not_ge (Finset.mem_filter.mp v.property).2
+          exact div_nonneg (mul_nonneg (mul_nonneg (hw0 u.val (Finset.mem_filter.mp u.property).1)
+            (hw0 v.val (Finset.mem_filter.mp v.property).1)) (by linarith)) hApos.le
       have hf_mem : ∀ i : ι, f i ∈ (V' : Set E) := by
         rintro (u | ⟨u, v⟩)
-        · exact Finset.mem_coe.mpr (Finset.mem_union_left _ u.2)
+        · exact Finset.mem_coe.mpr (Finset.mem_union_left _ u.property)
         · exact Finset.mem_coe.mpr (Finset.mem_union_right _
-            (Finset.mem_image_of_mem cross (Finset.mem_product.mpr ⟨u.2, v.2⟩)))
-      have hA_att : ∑ u : {u // u ∈ Vp}, w u.1 * φ u.1 = A := by
+            (Finset.mem_image_of_mem cross (Finset.mem_product.mpr ⟨u.property, v.property⟩)))
+      have hA_att : ∑ u : {u // u ∈ Vp}, w u.val * φ u.val = A := by
         rw [Finset.univ_eq_attach, Finset.sum_attach Vp (fun u ↦ w u * φ u)]
-      have hB_att : ∑ v : {v // v ∈ Vn}, w v.1 * (-φ v.1) = B := by
+      have hB_att : ∑ v : {v // v ∈ Vn}, w v.val * (-φ v.val) = B := by
         rw [Finset.univ_eq_attach, Finset.sum_attach Vn (fun v ↦ w v * (-φ v))]
       have hc_sum : ∑ i : ι, c i = 1 := by
         rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
         simp only [c, Sum.elim_inl, Sum.elim_inr]
-        have h1 : ∑ u : {u // u ∈ Vp}, w u.1 * (1 - B / A) = (∑ u ∈ Vp, w u) * (1 - B / A) := by
+        have h1 : ∑ u : {u // u ∈ Vp}, w u.val * (1 - B / A) = (∑ u ∈ Vp, w u) * (1 - B / A) := by
           rw [← Finset.sum_mul, Finset.univ_eq_attach, Finset.sum_attach Vp w]
         have h2 : (∑ u : {u // u ∈ Vp}, ∑ v : {v // v ∈ Vn},
-            w u.1 * w v.1 * (φ u.1 - φ v.1) / A) =
+            w u.val * w v.val * (φ u.val - φ v.val) / A) =
             (A * (∑ v ∈ Vn, w v) + (∑ u ∈ Vp, w u) * B) / A := by
           have hterm : ∀ (u : {u // u ∈ Vp}) (v : {v // v ∈ Vn}),
-              w u.1 * w v.1 * (φ u.1 - φ v.1) / A =
-              ((w u.1 * φ u.1) * w v.1 + w u.1 * (w v.1 * (-φ v.1))) / A := fun _ _ ↦ by ring
+              w u.val * w v.val * (φ u.val - φ v.val) / A =
+              ((w u.val * φ u.val) * w v.val + w u.val * (w v.val * (-φ v.val))) / A :=
+                fun _ _ ↦ by ring
           simp_rw [hterm, ← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum,
             ← Finset.sum_mul, hA_att, hB_att, Finset.univ_eq_attach, Finset.sum_attach Vp w,
             Finset.sum_attach Vn w]
@@ -429,12 +435,12 @@ theorem IsPolytope.inter_affine_nonneg {E : Type*} [AddCommGroup E] [Module ℝ 
         rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
         simp only [c, f, Sum.elim_inl, Sum.elim_inr]
         have hcross : ∀ (u : {u // u ∈ Vp}) (v : {v // v ∈ Vn}),
-            (w u.1 * w v.1 * (φ u.1 - φ v.1) / A) • cross (u.1, v.1) =
-            (w u.1 * (w v.1 * (-φ v.1)) / A) • u.1 +
-              ((w u.1 * φ u.1 / A) * w v.1) • v.1 := fun u v ↦ by
-          have huφ := (Finset.mem_filter.mp u.2).2
-          have hvφ := lt_of_not_ge (Finset.mem_filter.mp v.2).2
-          have hden : φ u.1 - φ v.1 ≠ 0 := by linarith
+            (w u.val * w v.val * (φ u.val - φ v.val) / A) • cross (u.val, v.val) =
+            (w u.val * (w v.val * (-φ v.val)) / A) • u.val +
+              ((w u.val * φ u.val / A) * w v.val) • v.val := fun u v ↦ by
+          have huφ := (Finset.mem_filter.mp u.property).2
+          have hvφ := lt_of_not_ge (Finset.mem_filter.mp v.property).2
+          have hden : φ u.val - φ v.val ≠ 0 := by linarith
           dsimp [cross]
           rw [AffineMap.lineMap_apply_module, smul_add, smul_smul, smul_smul]
           congr 1
@@ -444,18 +450,19 @@ theorem IsPolytope.inter_affine_nonneg {E : Type*} [AddCommGroup E] [Module ℝ 
           · congr 1
             field_simp [hden, hApos.ne']
         simp_rw [hcross, Finset.sum_add_distrib, ← Finset.sum_smul]
-        have hVp_eq : (∑ u : {u // u ∈ Vp}, (w u.1 * (1 - B / A)) • u.1) +
-            (∑ u : {u // u ∈ Vp}, (∑ v : {v // v ∈ Vn}, w u.1 * (w v.1 * (-φ v.1)) / A) • u.1) =
+        have hVp_eq : (∑ u : {u // u ∈ Vp}, (w u.val * (1 - B / A)) • u.val) +
+            (∑ u : {u // u ∈ Vp}, (∑ v : {v // v ∈ Vn},
+              w u.val * (w v.val * (-φ v.val)) / A) • u.val) =
             ∑ u ∈ Vp, w u • u := by
           rw [← Finset.sum_add_distrib]
           have hterm : ∀ u : {u // u ∈ Vp},
-              (w u.1 * (1 - B / A)) • u.1 +
-                (∑ v : {v // v ∈ Vn}, w u.1 * (w v.1 * (-φ v.1)) / A) • u.1 =
-              w u.1 • u.1 := fun u ↦ by
+              (w u.val * (1 - B / A)) • u.val +
+                (∑ v : {v // v ∈ Vn}, w u.val * (w v.val * (-φ v.val)) / A) • u.val =
+              w u.val • u.val := fun u ↦ by
             rw [← add_smul]
             congr 1
-            have hsum_v : (∑ v : {v // v ∈ Vn}, w u.1 * (w v.1 * (-φ v.1)) / A) =
-                w u.1 * B / A := by
+            have hsum_v : (∑ v : {v // v ∈ Vn}, w u.val * (w v.val * (-φ v.val)) / A) =
+                w u.val * B / A := by
               simp_rw [← Finset.sum_div, ← Finset.mul_sum, hB_att]
             rw [hsum_v]
             field_simp [hApos.ne']
@@ -463,14 +470,16 @@ theorem IsPolytope.inter_affine_nonneg {E : Type*} [AddCommGroup E] [Module ℝ 
           simp_rw [hterm, Finset.univ_eq_attach]
           exact Finset.sum_attach Vp (fun u ↦ w u • u)
         have hVn_eq : (∑ u : {u // u ∈ Vp}, ∑ v : {v // v ∈ Vn},
-            ((w u.1 * φ u.1 / A) * w v.1) • v.1) = ∑ v ∈ Vn, w v • v := by
+            ((w u.val * φ u.val / A) * w v.val) • v.val) = ∑ v ∈ Vn, w v • v := by
           rw [Finset.sum_comm]
           have hterm : ∀ v : {v // v ∈ Vn},
-              (∑ u : {u // u ∈ Vp}, ((w u.1 * φ u.1 / A) * w v.1) • v.1) = w v.1 • v.1 := fun v ↦ by
+              (∑ u : {u // u ∈ Vp},
+                ((w u.val * φ u.val / A) * w v.val) • v.val) = w v.val • v.val :=
+                fun v ↦ by
             rw [← Finset.sum_smul]
             congr 1
-            have hsum_u : (∑ u : {u // u ∈ Vp}, (w u.1 * φ u.1 / A) * w v.1) =
-                (A / A) * w v.1 := by
+            have hsum_u : (∑ u : {u // u ∈ Vp}, (w u.val * φ u.val / A) * w v.val) =
+                (A / A) * w v.val := by
               simp_rw [← Finset.sum_mul, ← Finset.sum_div, hA_att]
             rw [hsum_u, div_self hApos.ne', one_mul]
           simp_rw [hterm, Finset.univ_eq_attach]

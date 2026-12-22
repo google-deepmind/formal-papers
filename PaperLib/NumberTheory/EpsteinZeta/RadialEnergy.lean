@@ -36,6 +36,11 @@ energies:
 * `ZLattice.strictAntiOn_latticeEnergy_smul`, `ZLattice.continuousOn_latticeEnergy_smul`,
   `ZLattice.tendsto_latticeEnergy_smul_atTop`, `ZLattice.tendsto_latticeEnergy_smul_nhdsGT_zero`:
   regularity, monotonicity, and asymptotic limits in the lattice scale parameter.
+
+## References
+
+* Laurent Bétermin, Manuel Friedrich, Ulisse Stefanelli, *Lattice ground states for
+  Embedded-Atom Models in 2D and 3D*, arXiv:2101.05602 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -224,7 +229,7 @@ private lemma summable_norm_rpow_of_moduleFinite {E : Type*} [NormedAddCommGroup
   have hLF : L ≤ F.restrictScalars ℤ := Submodule.subset_span
   let e : L₀ ≃ₗ[ℤ] L := Submodule.comapSubtypeEquivOfLe hLF
   have : DiscreteTopology L₀ := DiscreteTopology.of_continuous_injective
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _) e.injective
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _) e.injective
   have : FiniteDimensional ℝ F :=
     Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp inferInstance : L.FG).span)
   have hsum : Summable fun q : L₀ ↦ ‖(q : F)‖ ^ r :=
@@ -239,7 +244,7 @@ private lemma finite_lattice_norm_le {E : Type*} [NormedAddCommGroup E] [NormedS
   have hLF : L ≤ F.restrictScalars ℤ := Submodule.subset_span
   let e : L₀ ≃ₗ[ℤ] L := Submodule.comapSubtypeEquivOfLe hLF
   have : DiscreteTopology L₀ := DiscreteTopology.of_continuous_injective
-    ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _) e.injective
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _) e.injective
   have : FiniteDimensional ℝ F :=
     Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp inferInstance : L.FG).span)
   have hfin : (Metric.closedBall (0 : F) R ∩ (L₀ : Set F)).Finite :=
@@ -281,9 +286,9 @@ theorem HasRadialDecay.summable_latticeEnergy {E : Type*} [NormedAddCommGroup E]
   rw [Filter.eventually_cofinite]
   refine ((finite_lattice_norm_le L R).preimage Subtype.coe_injective.injOn).subset ?_
   intro q hq
-  change ‖(q.1 : E)‖ ≤ R
+  change ‖(q.val : E)‖ ≤ R
   by_contra! hlt
-  exact hq (hR ‖(q.1 : E)‖ hlt.le)
+  exact hq (hR ‖(q.val : E)‖ hlt.le)
 
 /-- The zero profile has lattice energy `0`. -/
 @[simp]
@@ -294,7 +299,7 @@ theorem latticeEnergy_zero {E : Type*} [NormedAddCommGroup E] (L : Submodule ℤ
 @[simp]
 theorem latticeEnergy_bot {E : Type*} [NormedAddCommGroup E] (ρ : ℝ → ℝ) :
     latticeEnergy ρ (⊥ : Submodule ℤ E) = 0 := by
-  have : IsEmpty {q : (⊥ : Submodule ℤ E) // q ≠ 0} := ⟨fun q ↦ q.2 (Subsingleton.elim _ _)⟩
+  have : IsEmpty {q : (⊥ : Submodule ℤ E) // q ≠ 0} := ⟨fun q ↦ q.property (Subsingleton.elim _ _)⟩
   simp [latticeEnergy_def]
 
 /-- Additivity of lattice energy in the radial profile. -/
@@ -326,7 +331,7 @@ theorem latticeEnergy_smul {E : Type*} [NormedAddCommGroup E] (c : ℝ) (ρ : �
 /-- A nonnegative radial profile has nonnegative lattice energy. -/
 theorem latticeEnergy_nonneg {E : Type*} [NormedAddCommGroup E] {ρ : ℝ → ℝ}
     {L : Submodule ℤ E} (hρ : ∀ r > 0, 0 ≤ ρ r) : 0 ≤ latticeEnergy ρ L :=
-  tsum_nonneg fun q ↦ hρ _ (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
+  tsum_nonneg fun q ↦ hρ _ (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
 
 /-- A strictly positive summable radial profile on a nontrivial lattice has strictly positive
 lattice energy. -/
@@ -337,7 +342,7 @@ theorem latticeEnergy_pos {E : Type*} [NormedAddCommGroup E] {ρ : ℝ → ℝ}
   obtain ⟨q₀, hq₀⟩ := exists_ne (0 : L)
   have hpos : 0 < ρ ‖(q₀ : E)‖ := hρ _ (norm_pos_iff.mpr fun h0 ↦ hq₀ (Subtype.ext h0))
   exact hpos.trans_le (hsum.le_tsum ⟨q₀, hq₀⟩ fun q _ ↦
-    (hρ _ (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))).le)
+    (hρ _ (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))).le)
 
 /-- Monotonicity of lattice energy in the radial profile. -/
 theorem latticeEnergy_le_latticeEnergy {E : Type*} [NormedAddCommGroup E] {ρ₁ ρ₂ : ℝ → ℝ}
@@ -345,7 +350,7 @@ theorem latticeEnergy_le_latticeEnergy {E : Type*} [NormedAddCommGroup E] {ρ₁
     (h₁ : Summable fun q : {q : L // q ≠ 0} ↦ ρ₁ ‖(q : E)‖)
     (h₂ : Summable fun q : {q : L // q ≠ 0} ↦ ρ₂ ‖(q : E)‖) :
     latticeEnergy ρ₁ L ≤ latticeEnergy ρ₂ L :=
-  h₁.tsum_le_tsum (fun q ↦ hmono _ (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))) h₂
+  h₁.tsum_le_tsum (fun q ↦ hmono _ (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))) h₂
 
 /-- Monotonicity of lattice energy under lattice inclusion for nonnegative summable profiles. -/
 theorem latticeEnergy_le_of_le {E : Type*} [NormedAddCommGroup E] {ρ : ℝ → ℝ}
@@ -353,11 +358,12 @@ theorem latticeEnergy_le_of_le {E : Type*} [NormedAddCommGroup E] {ρ : ℝ → 
     (hsum : Summable fun q : {q : L₂ // q ≠ 0} ↦ ρ ‖(q : E)‖) :
     latticeEnergy ρ L₁ ≤ latticeEnergy ρ L₂ := by
   let ι : {q : L₁ // q ≠ 0} → {q : L₂ // q ≠ 0} :=
-    fun q ↦ ⟨⟨q.1, hle q.1.2⟩, fun h0 ↦ q.2 (Subtype.ext (congr_arg (fun p : L₂ ↦ (p : E)) h0))⟩
+    fun q ↦ ⟨⟨q.val, hle q.val.property⟩, fun h0 ↦ q.property (Subtype.ext (congr_arg
+        (fun p : L₂ ↦ (p : E)) h0))⟩
   have hinj : Function.Injective ι := fun q₁ q₂ h ↦
-    Subtype.ext (Subtype.ext (congr_arg (fun p : {q : L₂ // q ≠ 0} ↦ (p.1 : E)) h))
+    Subtype.ext (Subtype.ext (congr_arg (fun p : {q : L₂ // q ≠ 0} ↦ (p.val : E)) h))
   exact (hsum.comp_injective hinj).tsum_le_tsum_of_inj ι hinj
-    (fun p _ ↦ hρ _ (norm_pos_iff.mpr fun h0 ↦ p.2 (Subtype.ext h0))) (fun _ ↦ le_rfl) hsum
+    (fun p _ ↦ hρ _ (norm_pos_iff.mpr fun h0 ↦ p.property (Subtype.ext h0))) (fun _ ↦ le_rfl) hsum
 
 /-- Isometric lattices have equal lattice energies for every radial profile `ρ`. -/
 theorem IsIsometric.latticeEnergy_eq {E F : Type*}
@@ -367,14 +373,14 @@ theorem IsIsometric.latticeEnergy_eq {E F : Type*}
     latticeEnergy ρ L = latticeEnergy ρ M := by
   obtain ⟨e, he⟩ := isIsometric_iff_forall_mem.mp h
   let σ : {q : L // q ≠ 0} ≃ {p : M // p ≠ 0} :=
-    { toFun := fun q ↦ ⟨⟨e q.1, (he q.1).mpr q.1.2⟩, fun h0 ↦
-        q.2 (Subtype.ext (e.injective (by simpa using congr_arg Subtype.val h0)))⟩
-      invFun := fun p ↦ ⟨⟨e.symm p.1, (he (e.symm p.1)).mp (by simp)⟩, fun h0 ↦
-        p.2 (Subtype.ext (e.symm.injective (by simpa using congr_arg Subtype.val h0)))⟩
+    { toFun := fun q ↦ ⟨⟨e q.val, (he q.val).mpr q.val.property⟩, fun h0 ↦
+        q.property (Subtype.ext (e.injective (by simpa using congr_arg Subtype.val h0)))⟩
+      invFun := fun p ↦ ⟨⟨e.symm p.val, (he (e.symm p.val)).mp (by simp)⟩, fun h0 ↦
+        p.property (Subtype.ext (e.symm.injective (by simpa using congr_arg Subtype.val h0)))⟩
       left_inv := fun q ↦ by ext; simp
       right_inv := fun p ↦ by ext; simp }
   rw [latticeEnergy_def, latticeEnergy_def]
-  refine (σ.symm.tsum_eq (fun q ↦ ρ ‖(q.1 : E)‖)).symm.trans ?_
+  refine (σ.symm.tsum_eq (fun q ↦ ρ ‖(q.val : E)‖)).symm.trans ?_
   congr 1; ext p; simp [σ, e.symm.norm_map]
 
 /-- Scaling the lattice by `c ≠ 0` scales the radial norm argument by `|c|`. -/
@@ -382,17 +388,18 @@ theorem latticeEnergy_smul_lattice {E : Type*} [NormedAddCommGroup E] [NormedSpa
     (ρ : ℝ → ℝ) (L : Submodule ℤ E) {c : ℝ} (hc : c ≠ 0) :
     latticeEnergy ρ (c • L) = latticeEnergy (fun r ↦ ρ (|c| * r)) L := by
   let σ : {q : L // q ≠ 0} ≃ {p : (c • L : Submodule ℤ E) // p ≠ 0} :=
-    { toFun := fun q ↦ ⟨⟨c • (q.1 : E), Submodule.smul_mem_pointwise_smul _ _ _ q.1.2⟩,
-        fun h0 ↦ q.2 (Subtype.ext ((smul_eq_zero.mp (congr_arg Subtype.val h0)).resolve_left hc))⟩
-      invFun := fun p ↦ ⟨⟨c⁻¹ • (p.1 : E), by
-          obtain ⟨y, hy, hyx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp p.1.2
+    { toFun := fun q ↦ ⟨⟨c • (q.val : E), Submodule.smul_mem_pointwise_smul _ _ _ q.val.property⟩,
+        fun h0 ↦ q.property (Subtype.ext ((smul_eq_zero.mp
+            (congr_arg Subtype.val h0)).resolve_left hc))⟩
+      invFun := fun p ↦ ⟨⟨c⁻¹ • (p.val : E), by
+          obtain ⟨y, hy, hyx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp p.val.property
           simpa [← hyx, inv_smul_smul₀ hc] using hy⟩, fun h0 ↦
-        p.2 (Subtype.ext ((smul_eq_zero.mp (congr_arg Subtype.val h0)).resolve_left
+        p.property (Subtype.ext ((smul_eq_zero.mp (congr_arg Subtype.val h0)).resolve_left
           (inv_ne_zero hc)))⟩
       left_inv := fun q ↦ by ext; simp [inv_smul_smul₀ hc]
       right_inv := fun p ↦ by ext; simp [smul_inv_smul₀ hc] }
   rw [latticeEnergy_def, latticeEnergy_def]
-  refine (σ.tsum_eq (f := fun p ↦ ρ ‖(p.1 : E)‖)).symm.trans ?_
+  refine (σ.tsum_eq (f := fun p ↦ ρ ‖(p.val : E)‖)).symm.trans ?_
   congr 1; ext q; simp [σ, norm_smul, Real.norm_eq_abs]
 
 private lemma summable_latticeEnergy_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -420,9 +427,9 @@ theorem strictAntiOn_latticeEnergy_smul {E : Type*} [NormedAddCommGroup E] [Norm
   have hs2 := summable_latticeEnergy_smul hρ.hasRadialDecay hrank h2_pos
   obtain ⟨q₀, hq₀⟩ := exists_ne (0 : L)
   refine hs2.tsum_lt_tsum (fun q ↦ (hanti ?_ ?_ ?_).le) (i := ⟨q₀, hq₀⟩) (hanti ?_ ?_ ?_) hs1
-  · exact mul_pos h1_pos (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
-  · exact mul_pos h2_pos (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
-  · exact mul_lt_mul_of_pos_right hlt (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
+  · exact mul_pos h1_pos (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
+  · exact mul_pos h2_pos (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
+  · exact mul_lt_mul_of_pos_right hlt (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
   · exact mul_pos h1_pos (norm_pos_iff.mpr fun h0 ↦ hq₀ (Subtype.ext h0))
   · exact mul_pos h2_pos (norm_pos_iff.mpr fun h0 ↦ hq₀ (Subtype.ext h0))
   · exact mul_lt_mul_of_pos_right hlt (norm_pos_iff.mpr fun h0 ↦ hq₀ (Subtype.ext h0))
@@ -441,41 +448,41 @@ theorem continuousOn_latticeEnergy_smul {E : Type*} [NormedAddCommGroup E] [Norm
   let s : Set ℝ := Set.Icc a (2 * l₀)
   have hs_nhds : s ∈ 𝓝 l₀ := Icc_mem_nhds (half_lt_self hl₀_pos) (lt_two_mul_self hl₀_pos)
   obtain ⟨η, hη, C, hC, R, _, hR⟩ := hasRadialDecay_bound hρ
-  let u : {q : L // q ≠ 0} → ℝ := fun q ↦ C * (a * ‖(q.1 : E)‖) ^ (-(d : ℝ) - η)
+  let u : {q : L // q ≠ 0} → ℝ := fun q ↦ C * (a * ‖(q.val : E)‖) ^ (-(d : ℝ) - η)
   have hu : Summable u := by
     have hexp : -(d : ℝ) - η < -(Module.finrank ℤ L : ℝ) := by
       have : (Module.finrank ℤ L : ℝ) ≤ d := by exact_mod_cast hrank
       linarith
     have heq : u = fun q : {q : L // q ≠ 0} ↦
-        (C * a ^ (-(d : ℝ) - η)) * ‖(q.1 : E)‖ ^ (-(d : ℝ) - η) := by
+        (C * a ^ (-(d : ℝ) - η)) * ‖(q.val : E)‖ ^ (-(d : ℝ) - η) := by
       ext q; simp [u, Real.mul_rpow ha_pos.le (norm_nonneg _), mul_assoc]
     rw [heq]
     exact ((summable_norm_rpow_of_moduleFinite hexp).subtype _).mul_left _
-  have hfu : ∀ᶠ q : {q : L // q ≠ 0} in cofinite, ∀ l ∈ s, ‖ρ (l * ‖(q.1 : E)‖)‖ ≤ u q := by
+  have hfu : ∀ᶠ q : {q : L // q ≠ 0} in cofinite, ∀ l ∈ s, ‖ρ (l * ‖(q.val : E)‖)‖ ≤ u q := by
     rw [Filter.eventually_cofinite]
     refine ((finite_lattice_norm_le L (R / a)).preimage Subtype.coe_injective.injOn).subset ?_
     intro q hq
-    change ‖(q.1 : E)‖ ≤ R / a
+    change ‖(q.val : E)‖ ≤ R / a
     by_contra! hlt
     rw [Set.mem_ofPred_eq, not_forall] at hq
     obtain ⟨l, hl⟩ := hq
     rw [not_imp] at hl
     obtain ⟨hl_mem, hl_gt⟩ := hl
-    have haq_ge_R : R ≤ a * ‖(q.1 : E)‖ := ((div_lt_iff₀' ha_pos).mp hlt).le
-    have hbd := hR (l * ‖(q.1 : E)‖)
+    have haq_ge_R : R ≤ a * ‖(q.val : E)‖ := ((div_lt_iff₀' ha_pos).mp hlt).le
+    have hbd := hR (l * ‖(q.val : E)‖)
       (haq_ge_R.trans (mul_le_mul_of_nonneg_right hl_mem.1 (norm_nonneg _)))
-    have haq_pos : 0 < a * ‖(q.1 : E)‖ :=
-      mul_pos ha_pos (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
+    have haq_pos : 0 < a * ‖(q.val : E)‖ :=
+      mul_pos ha_pos (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
     have hpow_le := Real.rpow_le_rpow_of_nonpos haq_pos
       (mul_le_mul_of_nonneg_right hl_mem.1 (norm_nonneg _)) (by linarith : -(d : ℝ) - η ≤ 0)
     linarith [hbd.trans (mul_le_mul_of_nonneg_left hpow_le hC.le)]
-  have hcont_sum : ContinuousOn (fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.1 : E)‖)) s := by
+  have hcont_sum : ContinuousOn (fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.val : E)‖)) s := by
     refine (tendstoUniformlyOn_tsum_of_cofinite_eventually hu hfu).continuousOn
       (Frequently.of_forall fun t ↦ continuousOn_finsetSum t fun q _ ↦ ?_)
     exact hcont.comp (continuousOn_id.mul continuousOn_const) fun l hl ↦
-      mul_pos (ha_pos.trans_le hl.1) (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0))
+      mul_pos (ha_pos.trans_le hl.1) (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0))
   have heq : (fun l : ℝ ↦ latticeEnergy ρ (l • L)) =ᶠ[𝓝 l₀]
-      fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.1 : E)‖) := by
+      fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.val : E)‖) := by
     filter_upwards [Ioi_mem_nhds hl₀_pos] with l hl
     rw [latticeEnergy_smul_lattice ρ L hl.ne', abs_of_pos hl, latticeEnergy_def]
   exact ((hcont_sum.continuousAt hs_nhds).congr heq.symm).continuousWithinAt
@@ -488,31 +495,31 @@ theorem tendsto_latticeEnergy_smul_atTop {E : Type*} [NormedAddCommGroup E] [Nor
     Tendsto (fun l : ℝ ↦ latticeEnergy ρ (l • L)) atTop (𝓝 0) := by
   obtain ⟨η, hη, C, hC, R, _, hR⟩ := hasRadialDecay_bound hρ
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.isOpen_singleton_iff.mp (isOpen_discrete ({0} : Set L))
-  have hnorm_ge (q : {q : L // q ≠ 0}) : δ ≤ ‖(q.1 : E)‖ := by
-    by_contra! h; exact q.2 (hδ q.1 (by simpa [dist_eq_norm] using h))
-  let bound : {q : L // q ≠ 0} → ℝ := fun q ↦ C * ‖(q.1 : E)‖ ^ (-(d : ℝ) - η)
+  have hnorm_ge (q : {q : L // q ≠ 0}) : δ ≤ ‖(q.val : E)‖ := by
+    by_contra! h; exact q.property (hδ q.val (by simpa [dist_eq_norm] using h))
+  let bound : {q : L // q ≠ 0} → ℝ := fun q ↦ C * ‖(q.val : E)‖ ^ (-(d : ℝ) - η)
   have h_sum : Summable bound := by
     have hexp : -(d : ℝ) - η < -(Module.finrank ℤ L : ℝ) := by
       have : (Module.finrank ℤ L : ℝ) ≤ d := by exact_mod_cast hrank
       linarith
     exact ((summable_norm_rpow_of_moduleFinite hexp).subtype _).mul_left C
-  have hab (q : {q : L // q ≠ 0}) : Tendsto (fun l : ℝ ↦ ρ (l * ‖(q.1 : E)‖)) atTop (𝓝 0) :=
+  have hab (q : {q : L // q ≠ 0}) : Tendsto (fun l : ℝ ↦ ρ (l * ‖(q.val : E)‖)) atTop (𝓝 0) :=
     hρ.tendsto_atTop_zero.comp
-      (tendsto_id.atTop_mul_const (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0)))
+      (tendsto_id.atTop_mul_const (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0)))
   have h_bound : ∀ᶠ l : ℝ in atTop, ∀ q : {q : L // q ≠ 0},
-      ‖ρ (l * ‖(q.1 : E)‖)‖ ≤ bound q := by
+      ‖ρ (l * ‖(q.val : E)‖)‖ ≤ bound q := by
     filter_upwards [eventually_ge_atTop (max 1 (R / δ))] with l hl q
     have hl1 : 1 ≤ l := (le_max_left _ _).trans hl
     have hlRδ : R / δ ≤ l := (le_max_right _ _).trans hl
-    have hlq_ge_R : R ≤ l * ‖(q.1 : E)‖ :=
+    have hlq_ge_R : R ≤ l * ‖(q.val : E)‖ :=
       calc R = (R / δ) * δ := (div_mul_cancel₀ _ hδ_pos.ne').symm
         _ ≤ l * δ := mul_le_mul_of_nonneg_right hlRδ hδ_pos.le
-        _ ≤ l * ‖(q.1 : E)‖ := mul_le_mul_of_nonneg_left (hnorm_ge q) (zero_le_one.trans hl1)
-    have hq_pos : 0 < ‖(q.1 : E)‖ := norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0)
-    have hpow_le : (l * ‖(q.1 : E)‖) ^ (-(d : ℝ) - η) ≤ ‖(q.1 : E)‖ ^ (-(d : ℝ) - η) :=
+        _ ≤ l * ‖(q.val : E)‖ := mul_le_mul_of_nonneg_left (hnorm_ge q) (zero_le_one.trans hl1)
+    have hq_pos : 0 < ‖(q.val : E)‖ := norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0)
+    have hpow_le : (l * ‖(q.val : E)‖) ^ (-(d : ℝ) - η) ≤ ‖(q.val : E)‖ ^ (-(d : ℝ) - η) :=
       Real.rpow_le_rpow_of_nonpos hq_pos (le_mul_of_one_le_left hq_pos.le hl1) (by linarith)
-    exact (hR (l * ‖(q.1 : E)‖) hlq_ge_R).trans (mul_le_mul_of_nonneg_left hpow_le hC.le)
-  have htsum : Tendsto (fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.1 : E)‖))
+    exact (hR (l * ‖(q.val : E)‖) hlq_ge_R).trans (mul_le_mul_of_nonneg_left hpow_le hC.le)
+  have htsum : Tendsto (fun l : ℝ ↦ ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.val : E)‖))
       atTop (𝓝 (∑' _ : {q : L // q ≠ 0}, (0 : ℝ))) :=
     tendsto_tsum_of_dominated_convergence h_sum hab h_bound
   rw [tsum_zero] at htsum
@@ -549,7 +556,7 @@ theorem tendsto_latticeEnergy_smul_nhdsGT_zero {E : Type*} [NormedAddCommGroup E
   have hf_inj : Function.Injective f := by
     intro k₁ k₂ hk
     have hv : (((k₁ + 1 : ℕ) : ℤ) • (q₀ : E)) = (((k₂ + 1 : ℕ) : ℤ) • (q₀ : E)) :=
-      congr_arg (fun x : {q : L // q ≠ 0} ↦ (x.1 : E)) hk
+      congr_arg (fun x : {q : L // q ≠ 0} ↦ (x.val : E)) hk
     rw [← Int.cast_smul_eq_zsmul ℝ, ← Int.cast_smul_eq_zsmul ℝ,
       Int.cast_natCast, Int.cast_natCast] at hv
     exact Nat.succ.inj (Nat.cast_injective (smul_left_injective ℝ hq₀E hv))
@@ -562,22 +569,22 @@ theorem tendsto_latticeEnergy_smul_nhdsGT_zero {E : Type*} [NormedAddCommGroup E
   have hl_pos : 0 < l := hl.1
   rw [latticeEnergy_smul_lattice ρ L hl_pos.ne', abs_of_pos hl_pos, latticeEnergy_def]
   have hsum := summable_latticeEnergy_smul hρ.hasRadialDecay hrank hl_pos
-  have hS_le : ∑ q ∈ S, ρ (l * ‖(q.1 : E)‖) ≤
-      ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.1 : E)‖) :=
+  have hS_le : ∑ q ∈ S, ρ (l * ‖(q.val : E)‖) ≤
+      ∑' q : {q : L // q ≠ 0}, ρ (l * ‖(q.val : E)‖) :=
     hsum.sum_le_tsum S fun q _ ↦
-      hρ.nonneg (mul_pos hl_pos (norm_pos_iff.mpr fun h0 ↦ q.2 (Subtype.ext h0)))
-  have hterm_ge : ∑ q ∈ S, ρ 1 ≤ ∑ q ∈ S, ρ (l * ‖(q.1 : E)‖) := by
+      hρ.nonneg (mul_pos hl_pos (norm_pos_iff.mpr fun h0 ↦ q.property (Subtype.ext h0)))
+  have hterm_ge : ∑ q ∈ S, ρ 1 ≤ ∑ q ∈ S, ρ (l * ‖(q.val : E)‖) := by
     refine Finset.sum_le_sum fun q hqS ↦ ?_
     obtain ⟨k, hk, rfl⟩ := Finset.mem_map.mp hqS
     have hk_lt : k < N' := Finset.mem_range.mp hk
-    have hnorm_f : ‖((f k).1 : E)‖ = ((k + 1 : ℕ) : ℝ) * ‖(q₀ : E)‖ := by
-      have hcast : ((f k).1 : E) = ((k + 1 : ℕ) : ℝ) • (q₀ : E) := by
+    have hnorm_f : ‖((f k).val : E)‖ = ((k + 1 : ℕ) : ℝ) * ‖(q₀ : E)‖ := by
+      have hcast : ((f k).val : E) = ((k + 1 : ℕ) : ℝ) • (q₀ : E) := by
         change (((k + 1 : ℕ) : ℤ) • (q₀ : E)) = _
         rw [← Int.cast_smul_eq_zsmul ℝ, Int.cast_natCast]
       rw [hcast, norm_smul, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg _)]
-    have hl_mul_pos : 0 < l * ‖((f k).1 : E)‖ :=
-      mul_pos hl_pos (norm_pos_iff.mpr fun h0 ↦ (f k).2 (Subtype.ext h0))
-    have hl_mul_le : l * ‖((f k).1 : E)‖ ≤ 1 := by
+    have hl_mul_pos : 0 < l * ‖((f k).val : E)‖ :=
+      mul_pos hl_pos (norm_pos_iff.mpr fun h0 ↦ (f k).property (Subtype.ext h0))
+    have hl_mul_le : l * ‖((f k).val : E)‖ ≤ 1 := by
       rw [hnorm_f]
       calc l * (((k + 1 : ℕ) : ℝ) * ‖(q₀ : E)‖)
           ≤ l₀ * ((N' : ℝ) * ‖(q₀ : E)‖) := by

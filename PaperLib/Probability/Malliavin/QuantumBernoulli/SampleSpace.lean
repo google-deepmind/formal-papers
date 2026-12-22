@@ -42,6 +42,11 @@ span, and their symmetric Rademacher specialization (`ProbabilityTheory.fairBern
   `ProbabilityTheory.bernoulliStdVarReal_fairBernoulliSeq`,
   `ProbabilityTheory.bernoulliStdVar_fairBernoulliSeq`: symmetric fair-coin parameter sequence
   `p_n = 1 / 2` and Rademacher specialization.
+
+## References
+
+* Ce Wang, *The uniform measure for quantum walk on hypercube: A quantum Bernoulli noises
+  approach*, arXiv:2211.07948 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,7 +256,7 @@ theorem eq_bernoulliNoiseMeasure (p : ℕ → ℝ) (hp : ∀ n, p n ∈ Set.Ioo 
   classical
   rw [bernoulliNoiseMeasure_def]
   refine Measure.eq_infinitePi (bernoulliSpinCoordMeasure p hp) fun I t ht ↦ ?_
-  rw [← Measure.infinitePi_pi (bernoulliSpinCoordMeasure p hp) (fun i _ ↦ ht i),
+  rw [← Measure.infinitePi_pi (bernoulliSpinCoordMeasure p hp) ht,
     ← bernoulliNoiseMeasure_def]
   rcases I.eq_empty_or_nonempty with rfl | hI
   · simp
@@ -263,11 +268,11 @@ theorem eq_bernoulliNoiseMeasure (p : ℕ → ℝ) (hp : ∀ n, p n ∈ Set.Ioo 
     let Φ : BernoulliSampleSpace → (Fin k → BernoulliSpin) := fun ω j ↦ bernoulliCoord (idx j) ω
     have hΦ : Measurable Φ := by fun_prop
     let A : Set (Fin k → BernoulliSpin) := Set.univ.pi fun j ↦ t (idx j)
-    have hA : MeasurableSet A := MeasurableSet.univ_pi fun j ↦ ht (idx j)
+    have hA : MeasurableSet A := MeasurableSet.univ_pi fun j ↦ ht (idx j) (e j).property
     have hpre : Φ ⁻¹' A = (I : Set ℕ).pi t := by
       ext ω
       simp only [Φ, A, bernoulliCoord_apply, mem_preimage, Set.mem_pi]
-      refine ⟨fun h i hi ↦ ?_, fun h j _ ↦ h (idx j) (e j).2⟩
+      refine ⟨fun h i hi ↦ ?_, fun h j _ ↦ h (idx j) (e j).property⟩
       simpa [idx, e] using h (I.equivFin ⟨i, hi⟩) (mem_univ _)
     rw [← hpre, ← Measure.map_apply hΦ hA, ← Measure.map_apply hΦ hA]
     have h_sing : ∀ ε : Fin k → BernoulliSpin,

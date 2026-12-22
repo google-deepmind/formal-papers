@@ -33,6 +33,11 @@ positive ($p = 2$) and negative ($p = 3$) separation witnesses on $\mathrm{Sym}(
   `Group.isPNilpotent_of_sylow_forall_isPGroup_normalizer_quotient_centralizer`.
 - `Subgroup.natCard_normalizerQuotientCentralizer_alternatingGroup_fin_three`,
   `Group.frobenius_two_witness_perm_fin_three`, `Group.frobenius_three_witness_perm_fin_three`.
+
+## References
+
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ theorem subsingleton_normalizerQuotientCentralizer_of_normalizer_le_centralizer 
     (hle : normalizer (H : Set G) ≤ centralizer (H : Set G)) :
     Subsingleton H.normalizerQuotientCentralizer := by
   have htop : (centralizer (H : Set G)).subgroupOf (normalizer (H : Set G)) = ⊤ :=
-    eq_top_iff.mpr fun x _ ↦ hle x.2
+    eq_top_iff.mpr fun x _ ↦ hle x.property
   change Subsingleton
     (↥(normalizer (H : Set G)) ⧸ (centralizer (H : Set G)).subgroupOf (normalizer (H : Set G)))
   rw [htop]
@@ -107,11 +112,12 @@ theorem isPGroup_normalizerQuotientCentralizer_of_map_subtype {p : ℕ} {K : Sub
   let f : ↥(normalizer (H : Set K)) →* ↥(normalizer (H.map K.subtype : Set G)) :=
     { toFun := fun n ↦ ⟨(n : K), mem_normalizer_iff.mpr fun s ↦ ⟨fun hs ↦ by
         obtain ⟨x, hx, rfl⟩ := mem_map.mp hs
-        exact ⟨(n : K) * x * (n : K)⁻¹, (mem_normalizer_iff.mp n.2 x).mp hx, rfl⟩, fun hs ↦ by
+        exact ⟨(n : K) * x * (n : K)⁻¹,
+            (mem_normalizer_iff.mp n.property x).mp hx, rfl⟩, fun hs ↦ by
           obtain ⟨y, hy, hy_eq⟩ := mem_map.mp hs; change (y : G) = (n : G) * s * (n : G)⁻¹ at hy_eq
           let x : K := (n : K)⁻¹ * y * (n : K)
           have hx_conj : (n : K) * x * (n : K)⁻¹ = y := by simp [x, mul_assoc]
-          refine ⟨x, (mem_normalizer_iff.mp n.2 x).mpr (hx_conj ▸ hy), ?_⟩
+          refine ⟨x, (mem_normalizer_iff.mp n.property x).mpr (hx_conj ▸ hy), ?_⟩
           change (n : G)⁻¹ * (y : G) * (n : G) = s; rw [hy_eq]; group⟩⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
   let φ : H.normalizerQuotientCentralizer →* (H.map K.subtype).normalizerQuotientCentralizer :=
@@ -170,7 +176,7 @@ theorem isPGroup_normalizerQuotientCentralizer_of_isPNilpotent_normalizer (hp : 
   have hC_eq : centralizer (H₀ : Set N) = (centralizer (H : Set G)).subgroupOf N := by
     ext n; simp only [mem_centralizer_iff, mem_subgroupOf, SetLike.mem_coe, Subtype.ext_iff,
       MulMemClass.coe_mul]
-    exact ⟨fun h x hx ↦ h ⟨x, le_normalizer hx⟩ hx, fun h x hx ↦ h x.1 hx⟩
+    exact ⟨fun h x hx ↦ h ⟨x, le_normalizer hx⟩ hx, fun h x hx ↦ h x.val hx⟩
   exact (isPGroup_quotient_centralizer_of_isPNilpotent hp hN hH₀_p).of_equiv
     (QuotientGroup.quotientMulEquivOfEq hC_eq)
 

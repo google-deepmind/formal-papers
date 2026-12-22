@@ -81,6 +81,12 @@ sequence space $\ell^2(\mathbb{Z}, \mathbb{R})$ (`lp (fun _ : ℤ ↦ ℝ) 2`):
   `PaperLib.Dynamics.isPullbackAbsorbing_radialUnitBallCocycle_closedBall`,
   `PaperLib.Dynamics.not_isAsymptoticallyNullOn_radialUnitBallCocycle_closedBall`,
   `PaperLib.Dynamics.not_exists_isPullbackAttractor_radialUnitBallCocycle`.
+
+## References
+
+* Anhui Gu, Yangrong Li, *Sufficient Criteria for Existence of Pullback Attractors for
+  Stochastic Lattice Dynamical Systems with Deterministic Non-autonomous Terms*, arXiv:1404.0488
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -275,7 +281,7 @@ theorem tailSqEnergy_def (I : ℕ) (u : lp (fun _ : ℤ ↦ ℝ) 2) :
 private lemma summable_sq_of_lp (u : lp (fun _ : ℤ ↦ ℝ) 2) :
     Summable (fun i : ℤ ↦ (u i) ^ 2) := by
   simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-    (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp u.2
+    (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp u.memℓp
 
 private lemma norm_sq_eq_tsum_sq_of_lp (u : lp (fun _ : ℤ ↦ ℝ) 2) :
     ‖u‖ ^ 2 = ∑' i : ℤ, (u i) ^ 2 := by
@@ -299,7 +305,7 @@ theorem tailSqEnergy_nonneg (I : ℕ) (u : lp (fun _ : ℤ ↦ ℝ) 2) : 0 ≤ t
 theorem sum_Icc_sq_add_tailSqEnergy (I : ℕ) (u : lp (fun _ : ℤ ↦ ℝ) 2) :
     (∑ i ∈ Finset.Icc (-(I : ℤ)) I, (u i) ^ 2) + tailSqEnergy I u = ‖u‖ ^ 2 := by
   have hsplit := (summable_sq_of_lp u).sum_add_tsum_compl (s := Finset.Icc (-(I : ℤ)) I)
-  have hind : (∑' i : {i : ℤ | (I : ℤ) < |i|}, (u i.1) ^ 2) = tailSqEnergy I u := by
+  have hind : (∑' i : {i : ℤ | (I : ℤ) < |i|}, (u i.val) ^ 2) = tailSqEnergy I u := by
     rw [tsum_subtype {i : ℤ | (I : ℤ) < |i|} fun i ↦ (u i) ^ 2, tailSqEnergy_def]
     congr 1; ext i; simp [Set.indicator]
   let S : Set ℤ := (Finset.Icc (-(I : ℤ)) I : Finset ℤ)
@@ -307,7 +313,7 @@ theorem sum_Icc_sq_add_tailSqEnergy (I : ℕ) (u : lp (fun _ : ℤ ↦ ℝ) 2) :
   have hST : Sᶜ = T := by
     ext i; simp only [S, T, Set.mem_compl_iff, Finset.mem_coe, notMem_Icc_neg_iff_abs_gt,
       Set.mem_ofPred_eq]
-  have hcompl : (∑' i : ↥(Sᶜ), (u i.1) ^ 2) = ∑' i : ↥T, (u i.1) ^ 2 := by
+  have hcompl : (∑' i : ↥(Sᶜ), (u i.val) ^ 2) = ∑' i : ↥T, (u i.val) ^ 2 := by
     rw [hST]
   rw [norm_sq_eq_tsum_sq_of_lp, ← hsplit, hcompl, hind]
 
@@ -342,7 +348,7 @@ theorem tailSqEnergy_zero (I : ℕ) : tailSqEnergy I 0 = 0 := by
 @[simp, grind =]
 theorem tailSqEnergy_smul (I : ℕ) (c : ℝ) (u : lp (fun _ : ℤ ↦ ℝ) 2) :
     tailSqEnergy I (c • u) = c ^ 2 * tailSqEnergy I u := by
-  simp only [tailSqEnergy_def, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_pow]
+  simp only [tailSqEnergy_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_pow]
   rw [← tsum_mul_left]
   congr 1; ext i; split_ifs <;> ring
 
@@ -358,7 +364,7 @@ theorem tailSqEnergy_add_le (I : ℕ) (u v : lp (fun _ : ℤ ↦ ℝ) 2) :
     ← ((h_sum u).mul_left 2).tsum_add ((h_sum v).mul_left 2)]
   refine (h_sum (u + v)).tsum_le_tsum (fun i ↦ ?_)
     (((h_sum u).mul_left 2).add ((h_sum v).mul_left 2))
-  simp only [lp.coeFn_add, Pi.add_apply]
+  simp only [FunLike.coe_add, Pi.add_apply]
   split_ifs
   · nlinarith [sq_nonneg (u i - v i)]
   · norm_num
@@ -478,25 +484,25 @@ open PaperLib.Dynamics
 private noncomputable def boxGridCenter (I₀ M : ℕ) (r₀ : ℝ)
     (f : Finset.Icc (-(I₀ : ℤ)) I₀ → Fin M) : lp (fun _ : ℤ ↦ ℝ) 2 :=
   ∑ i : Finset.Icc (-(I₀ : ℤ)) I₀,
-    lp.single (E := fun _ : ℤ ↦ ℝ) 2 i.1 (-r₀ + (2 * (f i : ℝ) + 1) * r₀ / (M : ℝ))
+    lp.single (E := fun _ : ℤ ↦ ℝ) 2 i.val (-r₀ + (2 * (f i : ℝ) + 1) * r₀ / (M : ℝ))
 
 private lemma boxGridCenter_apply_mem (I₀ M : ℕ) (r₀ : ℝ)
     (f : Finset.Icc (-(I₀ : ℤ)) I₀ → Fin M) {i : ℤ} (hi : i ∈ Finset.Icc (-(I₀ : ℤ)) I₀) :
     boxGridCenter I₀ M r₀ f i = -r₀ + (2 * (f ⟨i, hi⟩ : ℝ) + 1) * r₀ / (M : ℝ) := by
   classical
-  rw [boxGridCenter, lp.coeFn_sum, Finset.sum_apply,
+  rw [boxGridCenter, FunLike.coe_sum, Finset.sum_apply,
     Finset.sum_eq_single ⟨i, hi⟩ (fun j _ hj ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)]
   · simp [lp.single_apply]
-  · have hne : i ≠ j.1 := fun heq ↦ hj (Subtype.ext heq.symm)
+  · have hne : i ≠ j.val := fun heq ↦ hj (Subtype.ext heq.symm)
     simp [lp.single_apply, Pi.single_eq_of_ne hne]
 
 private lemma boxGridCenter_apply_notMem (I₀ M : ℕ) (r₀ : ℝ)
     (f : Finset.Icc (-(I₀ : ℤ)) I₀ → Fin M) {i : ℤ} (hi : i ∉ Finset.Icc (-(I₀ : ℤ)) I₀) :
     boxGridCenter I₀ M r₀ f i = 0 := by
   classical
-  rw [boxGridCenter, lp.coeFn_sum, Finset.sum_apply]
+  rw [boxGridCenter, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hne : i ≠ j.1 := fun heq ↦ hi (heq ▸ j.2)
+  have hne : i ≠ j.val := fun heq ↦ hi (heq ▸ j.property)
   simp [lp.single_apply, Pi.single_eq_of_ne hne]
 
 private lemma exists_grid_midpoint_abs_le {M : ℕ} (hM : 1 ≤ M) {r₀ x : ℝ} (hr₀ : 0 ≤ r₀)
@@ -559,7 +565,7 @@ private lemma exists_finset_ball_cover_of_tailSqEnergy_aux {Y : Set (lp (fun _ :
     have h1 : ‖u i‖ ≤ ‖u‖ := lp.norm_apply_le_norm (by norm_num) u i
     rw [Real.norm_eq_abs] at h1
     exact h1.trans (hnorm u hu)
-  choose f hf using fun i : sI ↦ exists_grid_midpoint_abs_le hM1 hr₀ (hcoord_le i.1)
+  choose f hf using fun i : sI ↦ exists_grid_midpoint_abs_le hM1 hr₀ (hcoord_le i.val)
   refine mem_iUnion.mpr ⟨e.symm f, Metric.mem_ball.mpr ?_⟩
   have _hsqrt_pos : 0 < Real.sqrt (2 * I₀ + 1) := Real.sqrt_pos.mpr (by positivity)
   have hM_gt : 2 * r₀ * Real.sqrt (2 * I₀ + 1) / ε < (M : ℝ) := by
@@ -1009,7 +1015,7 @@ theorem existsUnique_isPullbackAttractor_geomAffineCocycle :
         simpa only [Metric.mem_closedBall, dist_eq_norm] using hu_ball
       exact (tailSqEnergy_le_norm_sq I₀ _).trans (by nlinarith [norm_nonneg (u - geomHalfSeq)])
     have hexp_sq : Real.exp (-(t : ℝ)) ^ 2 = Real.exp (-2 * (t : ℝ)) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     have h3 : 2 * (Real.exp (-(t : ℝ)) ^ 2 * tailSqEnergy I₀ (u - geomHalfSeq)) ≤ ε / 2 := by
       rw [hexp_sq]
       calc 2 * (Real.exp (-2 * (t : ℝ)) * tailSqEnergy I₀ (u - geomHalfSeq))
@@ -1148,7 +1154,7 @@ theorem isPullbackAbsorbing_radialUnitBallCocycle_closedBall :
   · have hsq : (Real.exp (-(t : ℝ)) * familyNorm B () ()) ^ 2 ≤ 1 := by
       have h_eq' : (Real.exp (-(t : ℝ)) * familyNorm B () ()) ^ 2 =
           Real.exp (-2 * (t : ℝ)) * familyNorm B () () ^ 2 := by
-        rw [mul_pow, ← Real.exp_nat_mul,
+        rw [mul_pow, ← Real.exp_natCast_mul,
           show ((2 : ℕ) : ℝ) * -(t : ℝ) = -2 * (t : ℝ) by push_cast; ring]
       exact h_eq' ▸ hT t ((le_max_left T 1).trans ht)
     have hmul1 : Real.exp (-(t : ℝ)) * familyNorm B () () ≤ 1 := by nlinarith

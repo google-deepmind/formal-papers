@@ -34,6 +34,11 @@ Reciprocal expectations $E_\lambda(1 / D)$ and positive product-space realizatio
 - `ProbabilityTheory.parametricExpectation_trapezoidal`,
   `ProbabilityTheory.credibilityExpectation_trapezoidal`,
   `ProbabilityTheory.parametricExpectation_triangular`.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

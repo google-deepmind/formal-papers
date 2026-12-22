@@ -42,6 +42,12 @@ via the dyadic Calderón–Zygmund decomposition and $A_\infty$ subset decay.
   `MeasureTheory.not_reverseHolder_realPowerWeight_neg_one`,
   `MeasureTheory.isMaximalDyadic_indicator_Ico_half`,
   `MeasureTheory.not_isMaximalDyadic_const`: positive and negative witnesses.
+
+## References
+
+* Dariusz Kosz, Javier Martínez Perales, Victoria Paternostro, Ezequiel Rela, Luz Roncal,
+  *Maximal operators on the infinite-dimensional torus*, arXiv:2109.04811 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,11 +352,12 @@ theorem isMaximalDyadic_iff {a b : ℝ} {w : ℝ → ℝ≥0∞} {t : ℝ≥0∞
 
 /-- The Calderón–Zygmund union of all maximal dyadic subintervals of `Ico a b` at level `t`. -/
 noncomputable def calderonZygmundSet (a b : ℝ) (w : ℝ → ℝ≥0∞) (t : ℝ≥0∞) : Set ℝ :=
-  ⋃ q : {q : Σ n : ℕ, Fin (2 ^ n) // IsMaximalDyadic a b w t q}, dyadicSubinterval a b q.1.1 q.1.2
+  ⋃ q : {q : Σ n : ℕ, Fin
+      (2 ^ n) // IsMaximalDyadic a b w t q}, dyadicSubinterval a b q.val.1 q.val.2
 
 theorem calderonZygmundSet_def (a b : ℝ) (w : ℝ → ℝ≥0∞) (t : ℝ≥0∞) :
     calderonZygmundSet a b w t = ⋃ q : {q : Σ n : ℕ, Fin (2 ^ n) // IsMaximalDyadic a b w t q},
-      dyadicSubinterval a b q.1.1 q.1.2 := rfl
+      dyadicSubinterval a b q.val.1 q.val.2 := rfl
 
 /-- The Calderón–Zygmund set `calderonZygmundSet a b w t` is measurable. -/
 theorem measurableSet_calderonZygmundSet (a b : ℝ) (w : ℝ → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -360,13 +367,13 @@ theorem measurableSet_calderonZygmundSet (a b : ℝ) (w : ℝ → ℝ≥0∞) (t
 /-- For `a ≤ b`, `calderonZygmundSet a b w t` is contained in `Ico a b`. -/
 theorem calderonZygmundSet_subset_Ico {a b : ℝ} (hab : a ≤ b) (w : ℝ → ℝ≥0∞) (t : ℝ≥0∞) :
     calderonZygmundSet a b w t ⊆ Ico a b :=
-  iUnion_subset fun q ↦ dyadicSubinterval_subset_Ico hab q.1.1 q.1.2
+  iUnion_subset fun q ↦ dyadicSubinterval_subset_Ico hab q.val.1 q.val.2
 
 /-- Pairwise disjointness of maximal dyadic subintervals at level `t` (`a ≤ b`). -/
 theorem pairwiseDisjoint_dyadicSubinterval_of_isMaximalDyadic {a b : ℝ} (hab : a ≤ b)
     (w : ℝ → ℝ≥0∞) (t : ℝ≥0∞) :
     Pairwise (Disjoint on fun q : {q : Σ n : ℕ, Fin (2 ^ n) // IsMaximalDyadic a b w t q} ↦
-      dyadicSubinterval a b q.1.1 q.1.2) := by
+      dyadicSubinterval a b q.val.1 q.val.2) := by
   rintro ⟨⟨n₁, j₁⟩, h₁⟩ ⟨⟨n₂, j₂⟩, h₂⟩ hne
   rcases lt_trichotomy n₁ n₂ with hlt | rfl | hgt
   · exact (dyadicSubinterval_subset_or_disjoint_of_le hab hlt.le j₁ j₂).resolve_left fun hsub ↦

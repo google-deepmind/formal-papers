@@ -27,6 +27,11 @@ radius `r > 0` such that `Λ` is a radius-`r` sphere packing of density
   `EuclideanGeometry.exists_unimodularLattice_spherePacking_ball_density`.
 - **Dimension-`2` nontriviality witness**:
   `EuclideanGeometry.exists_unimodularLattice_spherePacking_two`.
+
+## References
+
+* William Verreault, *Plank theorems and their applications: a survey*, arXiv:2203.05540 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1026,8 +1031,8 @@ theorem exists_unimodularLattice_systole_ge_of_admissible_ballEllipsoid {n : ℕ
     exact (LinearMap.det_conj T eLp).trans hT_det
   let g : SL(n, ℝ) := ⟨M, hM_det⟩
   have hg_apply (z : Fin n → ℤ) :
-      WithLp.toLp 2 (g.1.mulVec (fun i ↦ (z i : ℝ))) = T (intToEuclid z) := by
-    have hm : g.1.mulVec (fun i ↦ (z i : ℝ)) = (eLp.conj T) (fun i ↦ (z i : ℝ)) := by
+      WithLp.toLp 2 (g.val.mulVec (fun i ↦ (z i : ℝ))) = T (intToEuclid z) := by
+    have hm : g.val.mulVec (fun i ↦ (z i : ℝ)) = (eLp.conj T) (fun i ↦ (z i : ℝ)) := by
       simp [g, M]
     rw [hm, LinearEquiv.conj_apply]; rfl
   obtain ⟨v, hv_mem, hv_ne, hv_norm⟩ :=

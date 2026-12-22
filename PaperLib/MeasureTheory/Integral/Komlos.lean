@@ -20,6 +20,11 @@ the $L^2(\mu)$ subsequence Cesàro almost-everywhere convergence theorem on fini
   the closed linear span.
 - `MeasureTheory.exists_subseq_cesaro_tendsto_ae_of_eLpNorm_two_le`: $L^2(\mu)$ subsequence Cesàro
   almost-everywhere convergence on finite measure spaces.
+
+## References
+
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,14 +62,14 @@ private lemma exists_subseq_inner_tendsto_of_norm_le
       isCompact_Icc.tendsto_subseq (fun k ↦ hbdd m (τ k))
     exact ⟨σ, hσ, L, hlim⟩
   choose σ hσ_mono hσ_lim using fun (p : Σ _ : ℕ, {τ : ℕ → ℕ // StrictMono τ}) ↦
-    hstep p.1 p.2.1 p.2.2
+    hstep p.1 p.2.val p.2.property
   let chain : ℕ → {τ : ℕ → ℕ // StrictMono τ} :=
     Nat.rec ⟨id, strictMono_id⟩ fun m prev ↦
-      ⟨prev.1 ∘ σ ⟨m, prev⟩, prev.2.comp (hσ_mono ⟨m, prev⟩)⟩
-  have hchain_succ : ∀ m k, (chain (m + 1)).1 k = (chain m).1 (σ ⟨m, chain m⟩ k) :=
+      ⟨prev.val ∘ σ ⟨m, prev⟩, prev.property.comp (hσ_mono ⟨m, prev⟩)⟩
+  have hchain_succ : ∀ m k, (chain (m + 1)).val k = (chain m).val (σ ⟨m, chain m⟩ k) :=
     fun _ _ ↦ rfl
   have hchain_le : ∀ m d : ℕ, ∃ ρ : ℕ → ℕ, StrictMono ρ ∧
-      ∀ k, (chain (m + d)).1 k = (chain m).1 (ρ k) := by
+      ∀ k, (chain (m + d)).val k = (chain m).val (ρ k) := by
     intro m d
     induction d with
     | zero => exact ⟨id, strictMono_id, fun _ ↦ rfl⟩
@@ -73,17 +78,17 @@ private lemma exists_subseq_inner_tendsto_of_norm_le
       refine ⟨ρ ∘ σ ⟨m + d, chain (m + d)⟩, hρ.comp (hσ_mono ⟨m + d, chain (m + d)⟩), fun k ↦ ?_⟩
       rw [← Nat.add_assoc, hchain_succ, heq]
       rfl
-  refine ⟨fun k ↦ (chain (k + 1)).1 k, ?_, ?_⟩
+  refine ⟨fun k ↦ (chain (k + 1)).val k, ?_, ?_⟩
   · refine strictMono_nat_of_lt_succ fun k ↦ ?_
     rw [hchain_succ (k + 1) (k + 1)]
     have hlt : k < σ ⟨k + 1, chain (k + 1)⟩ (k + 1) :=
       lt_of_lt_of_le (Nat.lt_succ_self k) ((hσ_mono ⟨k + 1, chain (k + 1)⟩).id_le (k + 1))
-    exact (chain (k + 1)).2 hlt
+    exact (chain (k + 1)).property hlt
   · intro m
     obtain ⟨L, hL⟩ := hσ_lim ⟨m, chain m⟩
     refine ⟨L, ?_⟩
     rw [← tendsto_add_atTop_iff_nat m]
-    have hsub : ∀ k : ℕ, ∃ r : ℕ, (chain (k + m + 1)).1 (k + m) = (chain (m + 1)).1 r ∧
+    have hsub : ∀ k : ℕ, ∃ r : ℕ, (chain (k + m + 1)).val (k + m) = (chain (m + 1)).val r ∧
         k ≤ r := by
       intro k
       have heq_idx : k + m + 1 = (m + 1) + k := by omega
@@ -93,17 +98,17 @@ private lemma exists_subseq_inner_tendsto_of_norm_le
     choose r hr_eq hr_ge using hsub
     have hr_strict : StrictMono r := by
       refine strictMono_nat_of_lt_succ fun k ↦ ?_
-      have h1 : (chain (k + m + 1)).1 (k + m) < (chain (k + 1 + m + 1)).1 (k + 1 + m) := by
-        have hlt1 : (chain (k + m + 1)).1 (k + m) <
-            (chain (k + m + 1 + 1)).1 (k + m + 1) := by
+      have h1 : (chain (k + m + 1)).val (k + m) < (chain (k + 1 + m + 1)).val (k + 1 + m) := by
+        have hlt1 : (chain (k + m + 1)).val (k + m) <
+            (chain (k + m + 1 + 1)).val (k + m + 1) := by
           rw [hchain_succ (k + m + 1)]
-          apply (chain (k + m + 1)).2
+          apply (chain (k + m + 1)).property
           exact lt_of_lt_of_le (Nat.lt_succ_self _)
             ((hσ_mono ⟨k + m + 1, chain (k + m + 1)⟩).id_le _)
         have heq3 : k + 1 + m = k + m + 1 := by omega
         rwa [heq3]
       rw [hr_eq k, hr_eq (k + 1)] at h1
-      exact (chain (m + 1)).2.lt_iff_lt.mp h1
+      exact (chain (m + 1)).property.lt_iff_lt.mp h1
     have hcomp := hL.comp hr_strict.tendsto_atTop
     convert hcomp using 1
     ext k
@@ -172,7 +177,7 @@ theorem exists_weak_tendsto_subseq_of_norm_le
   have hV_lim : ∀ v : V,
       Tendsto (fun k ↦ ⟪(v : H), x (φ k)⟫_ℝ) atTop
         (𝓝 (limUnder atTop fun k ↦ ⟪(v : H), x (φ k)⟫_ℝ)) :=
-    fun v ↦ tendsto_nhds_limUnder (hV_le v.2)
+    fun v ↦ tendsto_nhds_limUnder (hV_le v.property)
   let ℓ₀ : V →ₗ[ℝ] ℝ :=
     { toFun := fun v ↦ limUnder atTop fun k ↦ ⟪(v : H), x (φ k)⟫_ℝ
       map_add' := fun u v ↦ by
@@ -208,7 +213,7 @@ theorem exists_weak_tendsto_subseq_of_norm_le
     have hinner_proj : ∀ v : V, ⟪y, (v : H)⟫_ℝ = ⟪(p : H), (v : H)⟫_ℝ := by
       intro v
       have h0 : ⟪(v : H), y - (p : H)⟫_ℝ = 0 :=
-        Submodule.inner_right_of_mem_orthogonal v.2 horth
+        Submodule.inner_right_of_mem_orthogonal v.property horth
       rw [inner_sub_right, sub_eq_zero] at h0
       simpa [real_inner_comm] using h0
     have hx_mem : ∀ k, x (φ k) ∈ V := fun k ↦
@@ -524,7 +529,7 @@ theorem exists_subseq_cesaro_tendsto_ae_of_eLpNorm_two_le
           atTop (𝓝 (g ω)) := by
   obtain ⟨M, hM⟩ := hM
   have hmem : ∀ n, MemLp (f n) 2 μ := fun n ↦
-    memLp_iff.mpr (lt_of_le_of_lt (hM n) ENNReal.coe_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (lt_of_le_of_lt (hM n) ENNReal.coe_lt_top)
   let x : ℕ → Lp ℝ 2 μ := fun n ↦ (hmem n).toLp (f n)
   have hx_norm : ∀ n, ‖x n‖ ≤ (M : ℝ) := by
     intro n

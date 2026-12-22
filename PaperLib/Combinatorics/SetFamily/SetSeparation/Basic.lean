@@ -65,6 +65,8 @@ and Elbracht, Kneip, and Teegen (*Advances in Combinatorics* 2020:9).
   beyond*, Combinatorica 39 (2019), 37--75, doi:10.1007/s00493-017-3595-y.
 * C. Elbracht, J. Kneip, and M. Teegen, *Trees of tangles in abstract separation systems*,
   Advances in Combinatorics 2020:9 (2020).
+* Christian Elbracht, Jay Lilian Kneip, Maximilian Teegen, *Tangles are Decided by Weighted
+  Vertex Sets*, arXiv:1811.06821 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +146,7 @@ theorem isSmall_iff_sdiff_eq_empty {s : Set V × Set V} :
 -/
 theorem not_isSmall_iff_sdiff_nonempty {s : Set V × Set V} :
     ¬ IsSmall s ↔ (s.1 \ s.2).Nonempty := by
-  rw [isSmall_iff_sdiff_eq_empty, Set.nonempty_iff_ne_empty]
+  rw [isSmall_iff_sdiff_eq_empty, ← Set.ne_empty_iff_nonempty]
 
 /-- A set separation `(A, B)` is small if and only if its right side equals `Set.univ`. -/
 theorem IsSetSeparation.isSmall_iff_snd_eq_univ {A B : Set V} (h : IsSetSeparation A B) :
@@ -188,7 +190,7 @@ theorem isCoSmall_iff_sdiff_eq_empty {s : Set V × Set V} :
 nonempty. -/
 theorem not_isCoSmall_iff_sdiff_nonempty {s : Set V × Set V} :
     ¬ IsCoSmall s ↔ (s.2 \ s.1).Nonempty := by
-  rw [isCoSmall_iff_sdiff_eq_empty, Set.nonempty_iff_ne_empty]
+  rw [isCoSmall_iff_sdiff_eq_empty, ← Set.ne_empty_iff_nonempty]
 
 /-- A set separation `(A, B)` is co-small if and only if its left side equals `Set.univ`. -/
 theorem IsSetSeparation.isCoSmall_iff_fst_eq_univ {A B : Set V} (h : IsSetSeparation A B) :
@@ -571,20 +573,20 @@ theorem mem_vertexSepUniverse_iff_isSeparation_image {H : _root_.Hypergraph V}
     {p : Set H.vertexSet × Set H.vertexSet} :
     p ∈ vertexSepUniverse H ↔ IsSeparation H (Subtype.val '' p.1) (Subtype.val '' p.2) := by
   rw [mem_vertexSepUniverse_iff, isSeparation_iff]
-  have hsub1 : Subtype.val '' p.1 ⊆ H.vertexSet := by rintro _ ⟨x, -, rfl⟩; exact x.2
-  have hsub2 : Subtype.val '' p.2 ⊆ H.vertexSet := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hsub1 : Subtype.val '' p.1 ⊆ H.vertexSet := by rintro _ ⟨x, -, rfl⟩; exact x.property
+  have hsub2 : Subtype.val '' p.2 ⊆ H.vertexSet := by rintro _ ⟨x, -, rfl⟩; exact x.property
   refine ⟨fun ⟨huniv, hedge⟩ ↦ ⟨hsub1, hsub2, ?_, fun e he ↦ ?_⟩,
     fun ⟨_, _, hunion, hedge⟩ ↦ ⟨?_, fun e he ↦ ?_⟩⟩
   · rw [← Set.image_union, huniv]
     ext v
-    exact ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ x.2, fun hv ↦ ⟨⟨v, hv⟩, Set.mem_univ _, rfl⟩⟩
+    exact ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ x.property, fun hv ↦ ⟨⟨v, hv⟩, Set.mem_univ _, rfl⟩⟩
   · have heV := H.subset_vertexSet_of_mem_edgeSet he
     exact (hedge he).imp
       (fun h v hv ↦ ⟨⟨v, heV hv⟩, h hv, rfl⟩)
       (fun h v hv ↦ ⟨⟨v, heV hv⟩, h hv, rfl⟩)
   · ext x
     simp only [Set.mem_union, Set.mem_univ, iff_true]
-    have hx : x.1 ∈ Subtype.val '' p.1 ∪ Subtype.val '' p.2 := hunion.symm ▸ x.2
+    have hx : x.val ∈ Subtype.val '' p.1 ∪ Subtype.val '' p.2 := hunion.symm ▸ x.property
     rcases hx with ⟨y, hy, hyx⟩ | ⟨y, hy, hyx⟩
     · exact .inl (Subtype.val_injective hyx ▸ hy)
     · exact .inr (Subtype.val_injective hyx ▸ hy)

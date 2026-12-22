@@ -33,6 +33,12 @@ convex embeddings.
   `exists_isKakutaniFixedPtOn_of_upperHemicontinuousOn_of_continuousOn_injOn`,
   `exists_isFixedPt_of_continuousOn_injOn`: Tychonoff's fixed-point theorem and fixed-point
   transfer along injective continuous convex embeddings.
+
+## References
+
+* Carlos Hervés-Beloso, Monica Patriche, *A Fixed Point Theorem and Equilibria of Abstract
+  Economies with w-Upper Semicontinuous Set-Valued Maps*, arXiv:1304.1033 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -116,9 +122,9 @@ lemma upperHemicontinuousOn_Icc_half :
       ext p
       exact mem_correspondenceSubspaceGraph_iff
     rw [hasClosedGraphOn_iff, heq]
-    exact (isClosed_le ((continuous_subtype_val.comp continuous_fst).div_const 2)
-      (continuous_subtype_val.comp continuous_snd)).inter
-      (isClosed_le (continuous_subtype_val.comp continuous_snd) continuous_const)
+    exact (isClosed_le ((continuous_subtypeVal.comp continuous_fst).div_const 2)
+      (continuous_subtypeVal.comp continuous_snd)).inter
+      (isClosed_le (continuous_subtypeVal.comp continuous_snd) continuous_const)
   have hsub : ∀ z ∈ Set.Icc (0 : ℝ) 1, Set.Icc (z / 2) 1 ⊆ Set.Icc (0 : ℝ) 1 :=
     fun z hz y hy ↦ ⟨by linarith [hz.1, hy.1], hy.2⟩
   rw [upperHemicontinuousOn_iff_exists_nhds]
@@ -172,7 +178,7 @@ theorem upperHemicontinuousOn_of_isClosed_subspace_graph {E F : Type*} [Topologi
   let bad : Set (K × L) := {p : K × L | (p.2 : F) ∈ Φ (p.1 : E)} ∩
     {p : K × L | (p.2 : F) ∉ U}
   have hbad_closed : IsClosed bad :=
-    hclosed.inter (hU.isClosed_compl.preimage (continuous_subtype_val.comp continuous_snd))
+    hclosed.inter (hU.isClosed_compl.preimage (continuous_subtypeVal.comp continuous_snd))
   have hproj_closed : IsClosed (Prod.fst '' bad) :=
     isClosedMap_fst_of_compactSpace bad hbad_closed
   have hx_not_mem : (⟨x, hx⟩ : K) ∉ Prod.fst '' bad := by
@@ -217,7 +223,7 @@ theorem isClosed_subspace_graph_of_upperHemicontinuousOn_of_isCompact {E F : Typ
   refine ⟨(Subtype.val ⁻¹' V) ×ˢ (Subtype.val ⁻¹' W), ?_, ?_, ⟨hxV, hyW⟩⟩
   · rintro ⟨⟨x', hx'K⟩, ⟨y', hy'L⟩⟩ ⟨hx'V, hy'W⟩ hy'Φ
     exact Set.disjoint_left.mp hdisj (hsub x' hx'K hx'V hy'Φ) hy'W
-  · exact (hVo.preimage continuous_subtype_val).prod (hWo.preimage continuous_subtype_val)
+  · exact (hVo.preimage continuous_subtypeVal).prod (hWo.preimage continuous_subtypeVal)
 
 /-- In a Hausdorff space $X$, any correspondence $\Phi : X \to \mathcal{P}(X)$ that is upper
 hemicontinuous on $K \subseteq X$ with compact values $\Phi(x)$ for every $x \in K$ satisfies
@@ -254,12 +260,12 @@ theorem hasClosedGraphOn_iff_seq_subspace {X : Type*} [TopologicalSpace X] {K : 
   rw [hasClosedGraphOn_iff, ← isSeqClosed_iff_isClosed]
   intro pseq p hp_mem hp_tendsto
   have htx : Tendsto (fun n ↦ ((pseq n).1 : X)) atTop (𝓝 (p.1 : X)) :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hp_tendsto
+    (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hp_tendsto
   have hty : Tendsto (fun n ↦ ((pseq n).2 : X)) atTop (𝓝 (p.2 : X)) :=
-    (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hp_tendsto
+    (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hp_tendsto
   exact mem_correspondenceSubspaceGraph_iff.mpr
-    (hseq (fun n ↦ (pseq n).1) (fun n ↦ (pseq n).2) p.1.2 p.2.2
-      (fun n ↦ (pseq n).1.2) (fun n ↦ (pseq n).2.2)
+    (hseq (fun n ↦ (pseq n).1) (fun n ↦ (pseq n).2) p.1.property p.2.property
+      (fun n ↦ (pseq n).1.property) (fun n ↦ (pseq n).2.property)
       (fun n ↦ mem_correspondenceSubspaceGraph_iff.mp (hp_mem n)) htx hty)
 
 /-- Sequential characterization of `HasClosedGraphOn` on a closed first-countable subset
@@ -315,11 +321,11 @@ theorem upperHemicontinuousOn_of_seq_tendsto_subseq {E F : Type*} [TopologicalSp
     hB.toHasBasis.tendsto_right_iff.mpr fun n _ ↦
       Filter.eventually_atTop.mpr ⟨n, fun m hm ↦ hB.antitone hm (hzB m)⟩
   have htz : Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) :=
-    continuous_subtype_val.continuousAt.tendsto.comp htz_sub
+    continuous_subtypeVal.continuousAt.tendsto.comp htz_sub
   obtain ⟨yStar, φ, hφ_mono, hty⟩ :=
-    hrel_cpt (fun n ↦ z n) y hx (fun n ↦ (z n).2) hyΦ htz
+    hrel_cpt (fun n ↦ z n) y hx (fun n ↦ (z n).property) hyΦ htz
   have hyStar_Φ : yStar ∈ Φ x :=
-    hseq_closed (fun k ↦ z (φ k)) (y ∘ φ) hx (fun k ↦ (z (φ k)).2) (fun k ↦ hyΦ (φ k))
+    hseq_closed (fun k ↦ z (φ k)) (y ∘ φ) hx (fun k ↦ (z (φ k)).property) (fun k ↦ hyΦ (φ k))
       (htz.comp hφ_mono.tendsto_atTop) hty
   have hyStar_compl : yStar ∈ Uᶜ :=
     hU.isClosed_compl.mem_of_tendsto hty (Eventually.of_forall fun k ↦ hyU (φ k))
@@ -514,18 +520,18 @@ lemma hasClosedGraphOn_fanThickenedSimplexMap {E : Type*} [AddCommGroup E] [Modu
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   let Δ : Set (ι → ℝ) := kkmSimplex ι
   let bK : Δ → K := fun w ↦
-    ⟨simplexBarycenter z w.1, simplexBarycenter_mem_of_convex hK_conv hz w.2⟩
+    ⟨simplexBarycenter z w.val, simplexBarycenter_mem_of_convex hK_conv hz w.property⟩
   have hbK_cont : Continuous bK :=
-    ((continuous_simplexBarycenter z).comp continuous_subtype_val).subtype_mk _
+    ((continuous_simplexBarycenter z).comp continuous_subtypeVal).subtype_mk _
   let gMap : (Δ × Δ) × K → K × K := fun q ↦ (bK q.1.1, q.2)
   have hgMap_cont : Continuous gMap :=
     (hbK_cont.comp (continuous_fst.comp continuous_fst)).prodMk continuous_snd
   let dMap : (Δ × Δ) × K → E :=
-    fun q ↦ simplexBarycenter z q.1.2.1 - (q.2 : E)
+    fun q ↦ simplexBarycenter z q.1.2.val - (q.2 : E)
   have hdMap_cont : Continuous dMap :=
     ((continuous_simplexBarycenter z).comp
-      (continuous_subtype_val.comp (continuous_snd.comp continuous_fst))).sub
-      (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp (continuous_snd.comp continuous_fst))).sub
+      (continuous_subtypeVal.comp continuous_snd)
   let S : Set ((Δ × Δ) × K) :=
     (gMap ⁻¹' correspondenceSubspaceGraph K Φ) ∩ (dMap ⁻¹' C)
   have hS_closed : IsClosed S :=
@@ -542,9 +548,9 @@ lemma hasClosedGraphOn_fanThickenedSimplexMap {E : Type*} [AddCommGroup E] [Modu
       simp only at hfst
       injection hfst with hw' hu'
       subst hw' hu'
-      exact ⟨u'.2, y.1, mem_correspondenceSubspaceGraph_iff.mp hyΦ, hdiff⟩
+      exact ⟨u'.property, y.val, mem_correspondenceSubspaceGraph_iff.mp hyΦ, hdiff⟩
     · rintro ⟨_, y, hyΦ, hdiff⟩
-      have hyK : y ∈ K := hΦ_sub _ (simplexBarycenter_mem_of_convex hK_conv hz w.2) hyΦ
+      have hyK : y ∈ K := hΦ_sub _ (simplexBarycenter_mem_of_convex hK_conv hz w.property) hyΦ
       exact ⟨((w, u), ⟨y, hyK⟩), ⟨mem_correspondenceSubspaceGraph_iff.mpr hyΦ, hdiff⟩, rfl⟩
   rw [hasClosedGraphOn_iff, ← heq]
   exact hproj_closed
@@ -574,7 +580,7 @@ theorem exists_approx_fixedPt_of_mem_nhds_zero {E : Type*} [AddCommGroup E] [Mod
     exact ⟨z, hzt⟩
   have : Nonempty t := ht_ne.to_subtype
   let z : t → E := Subtype.val
-  have hz : ∀ i : t, z i ∈ K := fun i ↦ htK i.1 i.2
+  have hz : ∀ i : t, z i ∈ K := fun i ↦ htK i.val i.property
   have hcov : K ⊆ ⋃ i : t, {x : E | x - z i ∈ W} := by
     intro x hx
     rcases Set.mem_iUnion₂.mp (ht_cov hx) with ⟨zi, hzi, hmem⟩
@@ -616,15 +622,15 @@ theorem exists_isKakutaniFixedPtOn_of_locallyConvexSpace {E : Type*} [AddCommGro
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_compact
   let idx := {U : Set E // U ∈ 𝓝 (0 : E)}
   let F : idx → Set (K × K) := fun U ↦
-    correspondenceSubspaceGraph K Φ ∩ {p : K × K | (p.2 : E) - (p.1 : E) ∈ closure U.1}
+    correspondenceSubspaceGraph K Φ ∩ {p : K × K | (p.2 : E) - (p.1 : E) ∈ closure U.val}
   have hF_closed : ∀ U : idx, IsClosed (F U) := fun U ↦
     hΦ_closed.isClosed_correspondenceSubspaceGraph.inter (isClosed_closure.preimage
-      ((continuous_subtype_val.comp continuous_snd).sub
-        (continuous_subtype_val.comp continuous_fst)))
+      ((continuous_subtypeVal.comp continuous_snd).sub
+        (continuous_subtypeVal.comp continuous_fst)))
   have hF_fip : ∀ s : Finset idx, (⋂ U ∈ s, F U).Nonempty := by
     intro s
-    have hInter_nhds : (⋂ U ∈ s, U.1) ∈ 𝓝 (0 : E) :=
-      (Filter.biInter_finset_mem s).mpr fun U _ ↦ U.2
+    have hInter_nhds : (⋂ U ∈ s, U.val) ∈ 𝓝 (0 : E) :=
+      (Filter.biInter_finset_mem s).mpr fun U _ ↦ U.property
     obtain ⟨x, hxK, y, hyΦ, hdiff⟩ := exists_approx_fixedPt_of_mem_nhds_zero hne hK_compact
       hK_convex hΦ_closed hΦ_ne hΦ_convex hΦ_sub hInter_nhds
     have hyK : y ∈ K := hΦ_sub x hxK hyΦ
@@ -761,7 +767,7 @@ theorem exists_isKakutaniFixedPtOn_of_continuousOn_injOn {X E : Type*} [Topologi
     rintro _ ⟨x, hx, rfl⟩
     rw [hΦ'_eq x hx]
     exact Set.image_mono (hΦ_sub x hx)
-  let ιK : K → K' := fun x ↦ ⟨ι x.1, ⟨x.1, x.2, rfl⟩⟩
+  let ιK : K → K' := fun x ↦ ⟨ι x.val, ⟨x.val, x.property, rfl⟩⟩
   have hιK_cont : Continuous ιK :=
     (continuousOn_iff_continuous_domRestrict.mp hι_cont).subtype_mk _
   let pairMap : K × K → K' × K' := Prod.map ιK ιK
@@ -776,8 +782,8 @@ theorem exists_isKakutaniFixedPtOn_of_continuousOn_injOn {X E : Type*} [Topologi
     constructor
     · rintro ⟨⟨x', y'⟩, hy'Φ, hpair⟩
       injection hpair with hx'eq hy'eq
-      have hx_eq : x'.1 = x := hι_inj x'.2 hxK (congrArg Subtype.val hx'eq)
-      have hy_eq : y'.1 = y := hι_inj y'.2 hyK (congrArg Subtype.val hy'eq)
+      have hx_eq : x'.val = x := hι_inj x'.property hxK (congrArg Subtype.val hx'eq)
+      have hy_eq : y'.val = y := hι_inj y'.property hyK (congrArg Subtype.val hy'eq)
       have hy'Φ_mem : (y' : X) ∈ Φ (x' : X) := mem_correspondenceSubspaceGraph_iff.mp hy'Φ
       rw [mem_correspondenceSubspaceGraph_iff, hΦ'_eq x hxK]
       exact ⟨y, by simpa [hx_eq, hy_eq] using hy'Φ_mem, rfl⟩

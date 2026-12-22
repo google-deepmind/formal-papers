@@ -35,6 +35,11 @@ axioms:
   `Matrix.elementaryRowEquiv_int_two_three_single`,
   `Matrix.elementaryRowEquiv_int_two_three_five_single`,
   `Matrix.not_elementaryRowEquiv_int_fin_one_neg_one`.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

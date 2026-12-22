@@ -25,6 +25,11 @@ the complete structural API:
   `RieszEquiv.map_inf`, `RieszEquiv.map_posPart`, `RieszEquiv.map_negPart`, `RieszEquiv.map_abs`
 - Concrete witness: `RieszEquiv.neg_equiv_real` (`x ↦ -x` is a `LinearEquiv` on `ℝ` that is not a
   `RieszEquiv`), `RieszEquiv.identity_witness_real`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

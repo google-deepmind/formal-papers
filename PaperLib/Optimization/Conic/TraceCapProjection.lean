@@ -78,6 +78,9 @@ in `Matrix.HermFrobenius n`, proved under standard Lean axioms (`propext`, `Clas
 - J. Duchi, S. Shalev-Shwartz, Y. Singer, and T. Chandra, *Efficient projections onto the l1-ball
   for learning in high dimensions*, Proc. 25th ICML (2008), 272–279,
   doi:10.1145/1390156.1390191.
+* Anastasios Papazafeiropoulos, Jiancheng An, Pandelis Kourtessis, Tharmalingam Ratnarajah,
+  Symeon Chatzinotas, *Achievable Rate Optimization for Stacked Intelligent Metasurface-Assisted
+  Holographic MIMO Communications*, arXiv:2402.16415 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

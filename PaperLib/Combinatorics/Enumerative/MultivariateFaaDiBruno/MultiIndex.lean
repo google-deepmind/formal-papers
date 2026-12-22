@@ -55,6 +55,8 @@ $u \le \nu$, all proved under standard Lean axioms.
 - L. Comtet (1974), *Advanced Combinatorics*, Springer, doi:10.1007/978-94-010-2196-8.
 - R. P. Stanley (2011), *Enumerative Combinatorics*, Vol. 1, Cambridge University Press,
   doi:10.1017/cbo9781139058520.
+* Siegfried Van Hille, *The symmetric function theorem via the Fa\`a di Bruno formula*,
+  arXiv:2207.11241 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,7 +518,7 @@ private lemma card_filter_ge_sub (m s : ℕ) (hsm : s ≤ m) :
     (Finset.univ.filter fun j : Fin m ↦ m - s ≤ j.val).card = s := by
   have hmap : (Finset.univ.filter fun j : Fin m ↦ m - s ≤ j.val) =
       (Finset.Ico (m - s) m).attach.map
-        ⟨fun x ↦ ⟨x.1, (Finset.mem_Ico.1 x.2).2⟩, fun a b h ↦ by
+        ⟨fun x ↦ ⟨x.val, (Finset.mem_Ico.1 x.property).2⟩, fun a b h ↦ by
           ext; exact Fin.mk.inj h⟩ := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_attach]
@@ -590,25 +592,26 @@ table $\kappa_{i, u} = \sum_{l_j = u \ne 0} k_{j, i}$. -/
 @[expose] noncomputable def faaPartitionToTable {ν lmb : Fin n → ℕ}
     (kl : { kl // kl ∈ faaPartitions ν lmb }) :
     { κ // κ ∈ activeMultiplicityTables ν lmb } :=
-  ⟨fun i u ↦ ∑ j ∈ @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.1.2 j = u ∧ u ≠ 0)
-      (Classical.decPred _) Finset.univ, kl.1.1 j i, by
+  ⟨fun i u ↦ ∑ j ∈ @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.val.2 j = u ∧ u ≠ 0)
+      (Classical.decPred _) Finset.univ, kl.val.1 j i, by
     classical
     have hflt : ∀ u : Fin n → ℕ,
-        @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.1.2 j = u ∧ u ≠ 0)
+        @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.val.2 j = u ∧ u ≠ 0)
           (Classical.decPred _) Finset.univ =
-          Finset.univ.filter fun j : Fin (multiDegree ν) ↦ kl.1.2 j = u ∧ u ≠ 0 := by
+          Finset.univ.filter fun j : Fin (multiDegree ν) ↦ kl.val.2 j = u ∧ u ≠ 0 := by
       intro u; ext j; simp
     simp_rw [hflt]
-    rcases faaPartition_active_props kl.2 with ⟨hz0, hmemS, _⟩
-    rcases (mem_faaPartitions_iff ν lmb kl.1).1 kl.2 with ⟨_, _, _, _, _, _, _, hsumk, hsuml⟩
+    rcases faaPartition_active_props kl.property with ⟨hz0, hmemS, _⟩
+    rcases (mem_faaPartitions_iff ν lmb kl.val).1 kl.property with ⟨_, _, _, _, _, _, _, hsumk,
+      hsuml⟩
     rw [mem_activeMultiplicityTables_iff]
     refine ⟨fun i ↦ Finset.mem_piAntidiag.2 ⟨?_, fun u hu ↦ ?_⟩, ?_⟩
-    · trans ∑ j : Fin (multiDegree ν), kl.1.1 j i
+    · trans ∑ j : Fin (multiDegree ν), kl.val.1 j i
       · symm
-        rw [← Finset.sum_fiberwise_of_maps_to (g := kl.1.2)
+        rw [← Finset.sum_fiberwise_of_maps_to (g := kl.val.2)
           (t := insert 0 (nonzeroSubMultiIndices ν))
           (fun j _ ↦ by
-            by_cases hj : kl.1.2 j = 0
+            by_cases hj : kl.val.2 j = 0
             · simp [hj]
             · exact Finset.mem_insert_of_mem (hmemS j hj))]
         rw [Finset.sum_insert (by simp [mem_nonzeroSubMultiIndices_iff]),
@@ -621,8 +624,9 @@ table $\kappa_{i, u} = \sum_{l_j = u \ne 0} k_{j, i}$. -/
       rcases (Finset.mem_filter.1 hj).2 with ⟨rfl, hj0⟩
       exact hmemS j hj0
     · have hinner : ∀ u ∈ nonzeroSubMultiIndices ν,
-          (∑ i : Fin n, ∑ j : Fin (multiDegree ν) with kl.1.2 j = u ∧ u ≠ 0, kl.1.1 j i) • u =
-            ∑ j : Fin (multiDegree ν) with kl.1.2 j = u, multiDegree (kl.1.1 j) • kl.1.2 j := by
+          (∑ i : Fin n, ∑ j : Fin (multiDegree ν) with kl.val.2 j = u ∧ u ≠ 0, kl.val.1 j i) • u =
+            ∑ j : Fin (multiDegree ν) with kl.val.2 j =
+              u, multiDegree (kl.val.1 j) • kl.val.2 j := by
         intro u hu
         have hu0 := (mem_nonzeroSubMultiIndices_iff.1 hu).1
         rw [Finset.sum_comm]
@@ -631,21 +635,21 @@ table $\kappa_{i, u} = \sum_{l_j = u \ne 0} k_{j, i}$. -/
         rw [(Finset.mem_filter.1 hj).2]
       rw [Finset.sum_congr rfl hinner]
       trans ∑ u ∈ insert 0 (nonzeroSubMultiIndices ν),
-          ∑ j : Fin (multiDegree ν) with kl.1.2 j = u, multiDegree (kl.1.1 j) • kl.1.2 j
+          ∑ j : Fin (multiDegree ν) with kl.val.2 j = u, multiDegree (kl.val.1 j) • kl.val.2 j
       · symm
         rw [Finset.sum_insert (by simp [mem_nonzeroSubMultiIndices_iff]),
           Finset.sum_eq_zero (fun j hj ↦ by simp [(Finset.mem_filter.1 hj).2]), zero_add]
       · rw [Finset.sum_fiberwise_of_maps_to (fun j _ ↦ by
-          by_cases hj : kl.1.2 j = 0
+          by_cases hj : kl.val.2 j = 0
           · simp [hj]
           · exact Finset.mem_insert_of_mem (hmemS j hj))]
         exact hsuml⟩
 
 lemma faaPartitionToTable_def {ν lmb : Fin n → ℕ}
     (kl : { kl // kl ∈ faaPartitions ν lmb }) (i : Fin n) (u : Fin n → ℕ) :
-    (faaPartitionToTable kl).1 i u =
-      ∑ j ∈ @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.1.2 j = u ∧ u ≠ 0)
-        (Classical.decPred _) Finset.univ, kl.1.1 j i :=
+    (faaPartitionToTable kl).val i u =
+      ∑ j ∈ @Finset.filter _ (fun j : Fin (multiDegree ν) ↦ kl.val.2 j = u ∧ u ≠ 0)
+        (Classical.decPred _) Finset.univ, kl.val.1 j i :=
   rfl
 
 /-- Distinct padded decompositions in $p(\nu, \lambda)$ induce distinct active multiplicity

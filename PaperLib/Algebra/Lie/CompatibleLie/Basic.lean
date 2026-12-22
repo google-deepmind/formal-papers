@@ -38,6 +38,11 @@ characterizations of nilpotency.
   `CompatibleLie.CompatibleLieAlgebra.{isNilpotent_iff_quotient_center}`,
   `CompatibleLie.CompatibleLieAlgebra.IsNilpotent.{firstLie, secondLie, linearComb, switched_iff}`:
   central series and nilpotency criteria.
+
+## References
+
+* Manuel Ladra, Bernardo Leite da Cunha, Samuel A. Lopes, *A classification of nilpotent
+  compatible Lie algebras*, arXiv:2406.04036 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1032,21 +1037,21 @@ instance instCompatibleLieRingQuotient : CompatibleLieRing (L ⧸ I.toSubmodule)
       CompatibleLieAlgebra.smul_bracket₁ I.bracket₁_mem_left' I.bracket₁_mem_right
     bracket₂ := mkBr CompatibleLieRing.bracket₂ CompatibleLieAlgebra.lie₂_smul
       CompatibleLieAlgebra.smul_bracket₂ I.bracket₂_mem_left' I.bracket₂_mem_right
-    bracket₁_self := fun x ↦ Quotient.inductionOn' x fun x ↦
+    bracket₁_self := fun x ↦ Quotient.inductionOn x fun x ↦
       congrArg Submodule.Quotient.mk (CompatibleLieRing.bracket₁_self x)
-    leibniz₁ := fun x y z ↦ Quotient.inductionOn₃' x y z fun x y z ↦
+    leibniz₁ := fun x y z ↦ Quotient.inductionOn₃ x y z fun x y z ↦
       congrArg Submodule.Quotient.mk (CompatibleLieRing.leibniz₁ x y z)
-    bracket₂_self := fun x ↦ Quotient.inductionOn' x fun x ↦
+    bracket₂_self := fun x ↦ Quotient.inductionOn x fun x ↦
       congrArg Submodule.Quotient.mk (CompatibleLieRing.bracket₂_self x)
-    leibniz₂ := fun x y z ↦ Quotient.inductionOn₃' x y z fun x y z ↦
+    leibniz₂ := fun x y z ↦ Quotient.inductionOn₃ x y z fun x y z ↦
       congrArg Submodule.Quotient.mk (CompatibleLieRing.leibniz₂ x y z)
-    mixed_jacobi := fun x y z ↦ Quotient.inductionOn₃' x y z fun x y z ↦
+    mixed_jacobi := fun x y z ↦ Quotient.inductionOn₃ x y z fun x y z ↦
       congrArg Submodule.Quotient.mk (CompatibleLieRing.mixed_jacobi x y z) }
 
 instance instCompatibleLieAlgebraQuotient : CompatibleLieAlgebra R (L ⧸ I.toSubmodule) where
-  lie₁_smul r x y := Quotient.inductionOn₂' x y fun x y ↦
+  lie₁_smul r x y := Quotient.inductionOn₂ x y fun x y ↦
     congrArg Submodule.Quotient.mk (CompatibleLieAlgebra.lie₁_smul r x y)
-  lie₂_smul r x y := Quotient.inductionOn₂' x y fun x y ↦
+  lie₂_smul r x y := Quotient.inductionOn₂ x y fun x y ↦
     congrArg Submodule.Quotient.mk (CompatibleLieAlgebra.lie₂_smul r x y)
 
 /-- The canonical quotient compatible Lie homomorphism `L → L ⧸ I`. -/

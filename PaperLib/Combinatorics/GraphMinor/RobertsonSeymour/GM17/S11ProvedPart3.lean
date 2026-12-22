@@ -620,9 +620,9 @@ theorem theorem_11_3_proof
     -- Compare `π'.truth` and `π.truth`.
     have hc₁_card : (tilde c₁).ncard = 3 := by
       rw [← hFN_card, hFN, htilde_c₁]
-    have htruth_sub_pos : ∀ i : Fin 6, 0 < i.1 → i.1 < 4 →
-        {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1} ⊆
-        {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.1} := by
+    have htruth_sub_pos : ∀ i : Fin 6, 0 < i.val → i.val < 4 →
+        {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val} ⊆
+        {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - i.val} := by
       intro i hi_pos _ c ⟨hc_mem, hint, hcard_c⟩
       have hne₁ : c ≠ c₁ := by
         rintro rfl
@@ -667,7 +667,7 @@ theorem theorem_11_3_proof
       intro i
       by_cases hi0 : i = 0
       · exact hi0 ▸ htruth_le_0
-      · have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero (fun h => hi0 (Fin.ext h))
+      · have hi_pos : 0 < i.val := Nat.pos_of_ne_zero (fun h => hi0 (Fin.ext h))
         simp only [Portrayal.truth]
         split_ifs with h4 h5
         · exact ncard_le_ncard (htruth_sub_pos i hi_pos h4)
@@ -690,7 +690,7 @@ theorem theorem_11_3_proof
         refine ⟨⟨m, hm6⟩, fun j hj => ?_, hm_lt⟩
         apply le_antisymm (htruth_le j)
         by_contra hlt_j
-        exact Nat.find_min hex_nat hj ⟨j.2, lt_of_not_ge hlt_j⟩
+        exact Nat.find_min hex_nat hj ⟨j.isLt, lt_of_not_ge hlt_j⟩
       exact htrue.2.2 π' hπ'_central htruer hπ'_resembles
     have hN_int_eq : Γ'.N \ bd π.S = π.Γ.N \ bd π.S := by
       apply eq_of_subset_of_ncard_le (sdiff_subset_sdiff hN'_sub Subset.rfl) _
@@ -1287,8 +1287,8 @@ theorem theorem_11_5_proof
   · obtain ⟨d₀, hd₀⟩ := hD_ne
     have hex : ∀ d : π.crossingCells A B,
         ∃ v : α, v ∈ (A ∩ B).vertexSet ∧
-          v ∈ (π.cellGraph d.1).vertexSet \ (sys.S ∪ π.otherVertices d.1) :=
-      fun d => theorem_11_4_proof h𝒯 π htrue hred hwarp hθ sys hsep d.2
+          v ∈ (π.cellGraph d.val).vertexSet \ (sys.S ∪ π.otherVertices d.val) :=
+      fun d => theorem_11_4_proof h𝒯 π htrue hred hwarp hθ sys hsep d.property
     choose v_fn hv_spec using hex
     let f : Set π.S → α := fun d =>
       if hd : d ∈ π.crossingCells A B then v_fn ⟨d, hd⟩ else v_fn ⟨d₀, hd₀⟩

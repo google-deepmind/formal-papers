@@ -33,6 +33,11 @@ predicates from the graph labeling literature.
   `SimpleGraph.PrimeImpliesOddPrimeConjecture`,
   `SimpleGraph.GeneralizedPetersenOddPrimeConjecture`, and
   `SimpleGraph.StackedPrismOddPrimeConjecture`, together with finite-carrier equivalences.
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

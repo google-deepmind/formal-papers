@@ -70,6 +70,12 @@ Building on `PaperLib.Topology.Algebra.PontryaginDual.CompactAbelian` and
   `DirichletGroup.bohrMap`, `DirichletGroup.kroneckerTorusMap`,
   `DirichletGroup.linearIndependent_rat_log_nth_prime`, `DirichletGroup.primeExpVec`,
   `DirichletGroup.log_eq_sum_primeExpVec`, `DirichletGroup.ordinaryKroneckerMap`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,7 +327,7 @@ theorem existsUnique_freq_of_continuous_hom {ψ : ℝ → Circle}
   let φ : ℝ → ℂ := fun t ↦ (ψ t : ℂ)
   have hφ0 : φ 0 = 1 := by simp [φ, h0]
   have hφ_add : ∀ s t : ℝ, φ (s + t) = φ s * φ t := fun s t ↦ by simp [φ, hadd]
-  have hφ_cont : Continuous φ := continuous_subtype_val.comp hcont
+  have hφ_cont : Continuous φ := continuous_subtypeVal.comp hcont
   let fre : ℝ → ℝ := fun u ↦ (φ u).re
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := Metric.continuousAt_iff.mp
     ((Complex.continuous_re.comp hφ_cont).continuousAt : ContinuousAt fre 0) (1 / 2) (by norm_num)
@@ -503,7 +509,7 @@ theorem tendsto_ergodic_mean_circle_exp (ξ : ℝ) [Decidable (ξ = 0)] :
       congr 1; dsimp [c]; push_cast; ring
     have hint_eq : ∀ T : ℝ, ∫ t in (-T)..T, (Circle.exp (-ξ * t) : ℂ) = F T - F (-T) := fun T ↦
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-        ((continuous_subtype_val.comp
+        ((continuous_subtypeVal.comp
           (Circle.exp.continuous.comp
             (continuous_const.mul continuous_id))).intervalIntegrable _ _)
     rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -582,13 +588,15 @@ theorem tendsto_ergodic_mean_complex (f : C(G, ℂ)) :
       rw [h0, hh0]; exact tendsto_const_nhds
     | add u v _ _ hu hv =>
       have hadd_avg : avg (u + v) = fun T ↦ avg u T + avg v T := by
-        ext T; dsimp [avg]; rw [intervalIntegral.integral_add (hint_R u T) (hint_R v T), mul_add]
+        ext T; dsimp [avg]; simp only [add_apply]
+        rw [intervalIntegral.integral_add (hint_R u T) (hint_R v T), mul_add]
       rw [hadd_avg, show haarInt (u + v) = haarInt u + haarInt v from
         integral_add (hint_G u) (hint_G v)]
       exact hu.add hv
     | smul c u _ hu =>
       have hsmul_avg : avg (c • u) = fun T ↦ c * avg u T := by
-        ext T; dsimp [avg]; rw [intervalIntegral.integral_const_mul]; ring
+        ext T; dsimp [avg]; simp only [smul_apply, smul_eq_mul]
+        rw [intervalIntegral.integral_const_mul]; ring
       rw [hsmul_avg, show haarInt (c • u) = c * haarInt u from integral_const_mul c _]
       exact hu.const_mul c
   rw [Metric.tendsto_atTop]; intro ε hε
@@ -602,7 +610,8 @@ theorem tendsto_ergodic_mean_complex (f : C(G, ℂ)) :
   have hTP : dist (avg P T) (haarInt P) < ε / 3 := hT₀ T ((le_max_left T₀ 1).trans hT)
   rw [dist_eq_norm] at hTP ⊢
   have hsub_avg : avg f T - avg P T = avg (f - P) T := by
-    dsimp [avg]; rw [← mul_sub, ← intervalIntegral.integral_sub (hint_R f T) (hint_R P T)]
+    dsimp [avg]; simp only [sub_apply]
+    rw [← mul_sub, ← intervalIntegral.integral_sub (hint_R f T) (hint_R P T)]
   have hsub_haar : haarInt f - haarInt P = haarInt (f - P) :=
     (integral_sub (hint_G f) (hint_G P)).symm
   have hsplit : avg f T - haarInt f =
@@ -933,12 +942,12 @@ private lemma factorization_prod_nth_prime_pow (S : Finset ℕ) [DecidableEq ℕ
       pow_ne_zero _ (prime_nth_prime k).ne_zero
     have hprod_ne : ∏ k ∈ S, Nat.nth Nat.Prime k ^ f k ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun k _ ↦ hpow_ne k
-    rw [Finset.prod_insert ha, Nat.factorization_mul (hpow_ne a) hprod_ne, Finsupp.add_apply,
+    rw [Finset.prod_insert ha, Nat.factorization_mul (hpow_ne a) hprod_ne, add_apply,
       (prime_nth_prime a).factorization_pow, Finsupp.single_apply, ih]
     by_cases hka : k₀ = a
     · subst hka; simp [ha]
-    · have hne : Nat.nth Nat.Prime a ≠ Nat.nth Nat.Prime k₀ := fun heq ↦
-        hka (Nat.nth_injective Nat.infinite_setOfPred_prime heq.symm)
+    · have hne : Nat.nth Nat.Prime k₀ ≠ Nat.nth Nat.Prime a := fun heq ↦
+        hka (Nat.nth_injective Nat.infinite_setOfPred_prime heq)
       simp [hka, hne]
 
 /-- **$\mathbb{Q}$-linear independence of prime logarithms** ($\log 2, \log 3, \log 5, \dots$):
@@ -980,11 +989,11 @@ theorem linearIndependent_rat_log_nth_prime :
         ((∏ k ∈ c.support, Nat.nth Nat.Prime k ^ f k : ℕ) : ℝ) := fun f ↦ by
     rw [Real.exp_sum, Nat.cast_prod]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    rw [Real.exp_nat_mul, Real.exp_log (Nat.cast_pos.mpr (prime_nth_prime k).pos), Nat.cast_pow]
+    rw [Real.exp_natCast_mul, Real.exp_log (Nat.cast_pos.mpr (prime_nth_prime k).pos), Nat.cast_pow]
   have hprod_nat : ∏ k ∈ c.support, Nat.nth Nat.Prime k ^ a k =
       ∏ k ∈ c.support, Nat.nth Nat.Prime k ^ b k :=
     Nat.cast_injective (R := ℝ) (by rw [← hexp_prod a, ← hexp_prod b, hsum_eq])
-  ext k₀; rw [Finsupp.coe_zero, Pi.zero_apply]
+  ext k₀; rw [FunLike.coe_zero, Pi.zero_apply]
   by_cases hk₀ : k₀ ∈ c.support
   · have ha_eq_b : a k₀ = b k₀ := by
       have hfac := congrArg (fun N : ℕ ↦ N.factorization (Nat.nth Nat.Prime k₀)) hprod_nat
@@ -1083,11 +1092,11 @@ instance isAdaptedDirichletMap_pnat_ordinaryKroneckerMap :
 
 /-- `(ℕ → Circle, ordinaryKroneckerMap)` is adapted to $n \mapsto \log n$ on `{n : ℕ // 1 ≤ n}`. -/
 instance isAdaptedDirichletMap_subtype_ordinaryKroneckerMap :
-    IsAdaptedDirichletMap (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.1 : ℝ))
+    IsAdaptedDirichletMap (fun n : {n : ℕ // 1 ≤ n} ↦ Real.log (n.val : ℝ))
       ordinaryKroneckerMap where
   exists_char_lift n :=
-    ⟨PontryaginDual.piCircleMonomial (primeExpVec n.1),
-      piCircleMonomial_primeExpVec_ordinaryKroneckerMap n.2⟩
+    ⟨PontryaginDual.piCircleMonomial (primeExpVec n.val),
+      piCircleMonomial_primeExpVec_ordinaryKroneckerMap n.property⟩
 
 /-- Character lifts on `ℕ → Circle` for `ℕ+`-indexed logarithmic frequencies. -/
 @[simp, grind =]
@@ -1099,9 +1108,9 @@ theorem adaptedChar_pnat_ordinaryKroneckerMap (n : ℕ+) :
 /-- Character lifts on `ℕ → Circle` for `{n : ℕ // 1 ≤ n}`-indexed logarithmic frequencies. -/
 @[simp, grind =]
 theorem adaptedChar_subtype_ordinaryKroneckerMap (n : {m : ℕ // 1 ≤ m}) :
-    adaptedChar (fun m : {m : ℕ // 1 ≤ m} ↦ Real.log (m.1 : ℝ)) ordinaryKroneckerMap n =
-      PontryaginDual.piCircleMonomial (primeExpVec n.1) :=
-  (adaptedChar_eq_iff _ _ _ _).mpr (piCircleMonomial_primeExpVec_ordinaryKroneckerMap n.2)
+    adaptedChar (fun m : {m : ℕ // 1 ≤ m} ↦ Real.log (m.val : ℝ)) ordinaryKroneckerMap n =
+      PontryaginDual.piCircleMonomial (primeExpVec n.val) :=
+  (adaptedChar_eq_iff _ _ _ _).mpr (piCircleMonomial_primeExpVec_ordinaryKroneckerMap n.property)
 
 end DirichletGroup
 

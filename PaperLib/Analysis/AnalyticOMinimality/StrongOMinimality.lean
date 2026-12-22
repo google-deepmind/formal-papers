@@ -30,7 +30,7 @@ Proves uniform finiteness for every geometric o-minimal structure `D : Real.OMin
   expansion `realExpansion F` on `ℝ` is strongly o-minimal.
 -/
 
-@[expose] public section
+public section
 
 namespace Real.OMinimalStructure
 
@@ -691,14 +691,14 @@ private lemma locally_constant_encard_at_goodPoint {C : Set (Fin 2 → ℝ)}
     exact Finset.min'_le _ _ (Finset.mem_image_of_mem distFn hmem)
   have hChoice : ∀ y : F₀, ∃ p : ℝ × ℝ, 0 < p.1 ∧ p.1 ≤ ε₀ ∧ 0 < p.2 ∧
       ∀ x' : ℝ, x₀ - p.2 < x' → x' < x₀ + p.2 →
-        ∃ y' : ℝ, y.1 - p.1 < y' ∧ y' < y.1 + p.1 ∧ ![x', y'] ∈ C ∧
-          ∀ y'', y.1 - p.1 < y'' → y'' < y.1 + p.1 → ![x', y''] ∈ C → y'' = y' := fun y ↦ by
-    have hyIoo := hbound x₀ y.1 ((hF₀_mem y.1).mp y.2)
-    have hGA := (goodAt_zero_iff C x₀ y.1).mp (hgood y.1 hyIoo.1.le hyIoo.2.le)
-    obtain ⟨ε, hε1, hε2, δ, hδ, hprop⟩ := hGA.1 ((hF₀_mem y.1).mp y.2) ε₀ hε₀_pos
+        ∃ y' : ℝ, y.val - p.1 < y' ∧ y' < y.val + p.1 ∧ ![x', y'] ∈ C ∧
+          ∀ y'', y.val - p.1 < y'' → y'' < y.val + p.1 → ![x', y''] ∈ C → y'' = y' := fun y ↦ by
+    have hyIoo := hbound x₀ y.val ((hF₀_mem y.val).mp y.property)
+    have hGA := (goodAt_zero_iff C x₀ y.val).mp (hgood y.val hyIoo.1.le hyIoo.2.le)
+    obtain ⟨ε, hε1, hε2, δ, hδ, hprop⟩ := hGA.1 ((hF₀_mem y.val).mp y.property) ε₀ hε₀_pos
     exact ⟨(ε, δ), hε1, hε2, hδ, hprop⟩
   choose pF hpF_e1 hpF_e2 hpF_d hpF_prop using hChoice
-  let U : Set ℝ := ⋃ y : F₀, Set.Ioo (y.1 - (pF y).1) (y.1 + (pF y).1)
+  let U : Set ℝ := ⋃ y : F₀, Set.Ioo (y.val - (pF y).1) (y.val + (pF y).1)
   have hK_comp : IsCompact (Set.Icc (-1 : ℝ) 1 \ U) :=
     isCompact_Icc.diff (isOpen_iUnion fun _ ↦ isOpen_Ioo)
   have hK_cover : ∀ z ∈ Set.Icc (-1 : ℝ) 1 \ U,
@@ -751,8 +751,8 @@ private lemma locally_constant_encard_at_goodPoint {C : Set (Fin 2 → ℝ)}
       exact Or.inr ⟨z, hz, rfl⟩)
   refine ⟨δ, hδ_pos, fun x' hx1 hx2 ↦ ?_⟩
   have hex : ∀ y : F₀, ∃ y' : ℝ,
-      y.1 - (pF y).1 < y' ∧ y' < y.1 + (pF y).1 ∧ ![x', y'] ∈ C ∧
-        ∀ y'', y.1 - (pF y).1 < y'' → y'' < y.1 + (pF y).1 → ![x', y''] ∈ C → y'' = y' :=
+      y.val - (pF y).1 < y' ∧ y' < y.val + (pF y).1 ∧ ![x', y'] ∈ C ∧
+        ∀ y'', y.val - (pF y).1 < y'' → y'' < y.val + (pF y).1 → ![x', y''] ∈ C → y'' = y' :=
     fun y ↦ hpF_prop y x' (by linarith [hδ_le_F y]) (by linarith [hδ_le_F y])
   let φ : F₀ → {y' : ℝ | ![x', y'] ∈ C} :=
     fun y ↦ ⟨(hex y).choose, (hex y).choose_spec.2.2.1⟩
@@ -762,13 +762,13 @@ private lemma locally_constant_encard_at_goodPoint {C : Set (Fin 2 → ℝ)}
       have hval : (hex y₁).choose = (hex y₂).choose := congrArg Subtype.val heq
       have h1 := (hex y₁).choose_spec
       have h2 := (hex y₂).choose_spec
-      have hsep := hε₀_sep y₁.1 y₁.2 y₂.1 y₂.2 (fun h ↦ hne (Subtype.ext h))
-      have habs1 : |y₁.1 - (hex y₁).choose| < ε₀ :=
+      have hsep := hε₀_sep y₁.val y₁.property y₂.val y₂.property (fun h ↦ hne (Subtype.ext h))
+      have habs1 : |y₁.val - (hex y₁).choose| < ε₀ :=
         (abs_lt.mpr ⟨by linarith [h1.2.1], by linarith [h1.1]⟩).trans_le (hpF_e2 y₁)
-      have habs2 : |(hex y₁).choose - y₂.1| < ε₀ := by
+      have habs2 : |(hex y₁).choose - y₂.val| < ε₀ := by
         rw [hval]
         exact (abs_lt.mpr ⟨by linarith [h2.1], by linarith [h2.2.1]⟩).trans_le (hpF_e2 y₂)
-      have htri := abs_sub_le y₁.1 (hex y₁).choose y₂.1
+      have htri := abs_sub_le y₁.val (hex y₁).choose y₂.val
       linarith
     · have hy'Ioo := hbound x' y' hy'
       have hy'U : y' ∈ U := by
@@ -1318,9 +1318,9 @@ theorem hasIntervalComplexityLe_of_frontier_encard_le {A : Set ℝ} {N : ℕ}
     have hF_eq : frontier A = Set.range p := by
       rw [← hfin.coe_toFinset]; exact (Finset.range_orderEmbOfFin F hm).symm
     let ivl : Fin (m' + 2) → Set ℝ := fun j ↦
-      if h0 : j.1 = 0 then Set.Iio (p 0)
-      else if hlast : j.1 = m' + 1 then Set.Ioi (p (Fin.last m'))
-      else Set.Ioo (p ⟨j.1 - 1, by omega⟩) (p ⟨j.1, by omega⟩)
+      if h0 : j.val = 0 then Set.Iio (p 0)
+      else if hlast : j.val = m' + 1 then Set.Ioi (p (Fin.last m'))
+      else Set.Ioo (p ⟨j.val - 1, by omega⟩) (p ⟨j.val, by omega⟩)
     have hivl_open : ∀ j, (ivl j).IsOpenIntervalOrRay := fun j ↦ by
       dsimp only [ivl]; split_ifs
       · exact .Iio _
@@ -1338,10 +1338,10 @@ theorem hasIntervalComplexityLe_of_frontier_encard_le {A : Set ℝ} {N : ℕ}
       split_ifs at hx with h0 hlast
       · exact not_lt_of_ge (p.monotone (Fin.zero_le i)) hx
       · exact not_lt_of_ge (p.monotone (Fin.le_last i)) hx
-      · have h1 : (⟨j.1 - 1, by omega⟩ : Fin (m' + 1)) < i := p.lt_iff_lt.mp hx.1
-        have h2 : i < (⟨j.1, by omega⟩ : Fin (m' + 1)) := p.lt_iff_lt.mp hx.2
-        have h1' : j.1 - 1 < i.1 := h1
-        have h2' : i.1 < j.1 := h2
+      · have h1 : (⟨j.val - 1, by omega⟩ : Fin (m' + 1)) < i := p.lt_iff_lt.mp hx.1
+        have h2 : i < (⟨j.val, by omega⟩ : Fin (m' + 1)) := p.lt_iff_lt.mp hx.2
+        have h1' : j.val - 1 < i.val := h1
+        have h2' : i.val < j.val := h2
         omega
     have hivl_cover : ∀ x : ℝ, x ∉ frontier A → ∃ j : Fin (m' + 2), x ∈ ivl j := by
       intro x hx
@@ -1356,23 +1356,23 @@ theorem hasIntervalComplexityLe_of_frontier_encard_le {A : Set ℝ} {N : ℕ}
             ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_le_of_ne hlow (hne_i 0)⟩⟩
           let i₀ : Fin (m' + 1) := (Finset.univ.filter fun i ↦ p i < x).max' hS_ne
           have hi₀_lt : p i₀ < x := (Finset.mem_filter.mp (Finset.max'_mem _ hS_ne)).2
-          have hi₀_ne_last : i₀.1 < m' := by
+          have hi₀_ne_last : i₀.val < m' := by
             by_contra hge
-            have hlt : i₀.1 < m' + 1 := i₀.2
+            have hlt : i₀.val < m' + 1 := i₀.isLt
             have : i₀ = Fin.last m' := by ext; dsimp; omega
             rw [this] at hi₀_lt; linarith
-          let j : Fin (m' + 2) := ⟨i₀.1 + 1, by omega⟩
+          let j : Fin (m' + 2) := ⟨i₀.val + 1, by omega⟩
           refine ⟨j, ?_⟩
-          have hj0 : j.1 ≠ 0 := by dsimp only [j]; omega
-          have hjlast : j.1 ≠ m' + 1 := by dsimp only [j]; omega
+          have hj0 : j.val ≠ 0 := by dsimp only [j]; omega
+          have hjlast : j.val ≠ m' + 1 := by dsimp only [j]; omega
           dsimp only [ivl]; rw [dite_eq_right hj0, dite_eq_right hjlast]
           refine ⟨by convert hi₀_lt using 2; ext; simp [j], ?_⟩
-          let i₁ : Fin (m' + 1) := ⟨i₀.1 + 1, by omega⟩
+          let i₁ : Fin (m' + 1) := ⟨i₀.val + 1, by omega⟩
           have hnot : ¬ p i₁ < x := fun hlt ↦ by
             have hle : i₁ ≤ i₀ :=
               Finset.le_max' (Finset.univ.filter fun i : Fin (m' + 1) ↦ p i < x) i₁
                 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
-            have : i₁.1 ≤ i₀.1 := hle
+            have : i₁.val ≤ i₀.val := hle
             dsimp only [i₁] at this; omega
           exact lt_of_le_of_ne (not_lt.mp hnot) (Ne.symm (hne_i i₁))
     let P : Set ℝ := A ∩ frontier A

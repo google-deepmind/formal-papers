@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.NormedSpace.Smoothness
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
@@ -60,6 +61,11 @@ Banach--Saks* (`NormedSpace.HasUniformWeakBanachSaksProperty E`) properties.
   uniformly convex Banach space has the Banach--Saks property.
 * `MeasureTheory.Lp.hasBanachSaksProperty`: `MeasureTheory.Lp ℝ p μ` has the Banach--Saks
   property for `1 < p < ∞`.
+
+## References
+
+* Guy Foghem, *Banach-Saks Theorem for $L^1$ revisited*, arXiv:2311.07319 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ private theorem tendsto_toWeakSpace_apply {E : Type*} [SeminormedAddCommGroup E]
     (hx : Tendsto (fun n ↦ toWeakSpace ℝ E (x n)) atTop (nhds (toWeakSpace ℝ E y)))
     (f : StrongDual ℝ E) :
     Tendsto (fun n ↦ f (x n)) atTop (nhds (f y)) :=
-  ((WeakBilin.eval (topDualPairing ℝ E).flip f).continuous.tendsto _).comp hx
+  ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) f).tendsto _).comp hx
 
 namespace NormedSpace
 
@@ -495,48 +501,48 @@ private theorem exists_strictMono_abs_real_inner_le
       fun _ _ hij hj ↦ absurd (lt_of_lt_of_le hij hj) (Nat.not_lt_zero _),
       fun _ _ hij hj ↦ absurd (lt_of_lt_of_le hij hj) (Nat.not_lt_zero _)⟩
     fun m prev ↦
-      ⟨fun j ↦ if j ≤ m then prev.1 j else next m prev.1,
+      ⟨fun j ↦ if j ≤ m then prev.val j else next m prev.val,
         by
           intro i j hij hj
           dsimp only
           have hi : i ≤ m := by omega
           rw [ite_eq_left hi]
           by_cases hjm : j ≤ m
-          · rw [ite_eq_left hjm]; exact prev.2.1 i j hij hjm
+          · rw [ite_eq_left hjm]; exact prev.property.1 i j hij hjm
           · rw [ite_eq_right hjm]
-            have hle : prev.1 i ≤ prev.1 m := by
+            have hle : prev.val i ≤ prev.val m := by
               rcases eq_or_lt_of_le hi with rfl | hilt
               · exact le_rfl
-              · exact (prev.2.1 i m hilt le_rfl).le
-            exact lt_of_le_of_lt hle (hnext_gt m prev.1),
+              · exact (prev.property.1 i m hilt le_rfl).le
+            exact lt_of_le_of_lt hle (hnext_gt m prev.val),
         by
           intro i j hij hj
           dsimp only
           have hi : i ≤ m := by omega
           rw [ite_eq_left hi]
           by_cases hjm : j ≤ m
-          · rw [ite_eq_left hjm]; exact prev.2.2 i j hij hjm
+          · rw [ite_eq_left hjm]; exact prev.property.2 i j hij hjm
           · rw [ite_eq_right hjm]
             have hjm_eq : j = m + 1 := by omega
             subst hjm_eq
-            convert hnext_le m prev.1 i hi using 2
+            convert hnext_le m prev.val i hi using 2
             push_cast; ring⟩
-  have hcoh (m j : ℕ) (hj : j ≤ m) : (build (m + 1)).1 j = (build m).1 j := by
-    change (if j ≤ m then (build m).1 j else next m (build m).1) = (build m).1 j
+  have hcoh (m j : ℕ) (hj : j ≤ m) : (build (m + 1)).val j = (build m).val j := by
+    change (if j ≤ m then (build m).val j else next m (build m).val) = (build m).val j
     rw [ite_eq_left hj]
-  have hcoh_le {m n j : ℕ} (hmn : m ≤ n) (hj : j ≤ m) : (build n).1 j = (build m).1 j := by
+  have hcoh_le {m n j : ℕ} (hmn : m ≤ n) (hj : j ≤ m) : (build n).val j = (build m).val j := by
     induction hmn with
     | refl => rfl
     | step h ih => exact (hcoh _ j (le_trans hj h)).trans ih
-  refine ⟨fun n ↦ (build n).1 n, ?_, ?_⟩
+  refine ⟨fun n ↦ (build n).val n, ?_, ?_⟩
   · intro i j hij
     dsimp only
     rw [← hcoh_le hij.le le_rfl]
-    exact (build j).2.1 i j hij le_rfl
+    exact (build j).property.1 i j hij le_rfl
   · intro i j hij
     dsimp only
     rw [← hcoh_le hij.le le_rfl]
-    exact (build j).2.2 i j hij le_rfl
+    exact (build j).property.2 i j hij le_rfl
 
 private theorem norm_sum_sq_le_of_abs_real_inner_le
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]

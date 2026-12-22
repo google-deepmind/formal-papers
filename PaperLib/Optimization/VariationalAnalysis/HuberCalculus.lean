@@ -61,6 +61,12 @@ regularity:
   `VariationalAnalysis.isSemialgebraicEReal_sum`
 * `VariationalAnalysis.exists_nontrivial_huberLoss_contDiff_one`,
   `VariationalAnalysis.not_differentiableAt_huberDeriv_one`
+
+## References
+
+* Jun Fan, Ailing Yan, Xianchao Xiu, Wanquan Liu, *Robust sparse phase retrieval: statistical
+  guarantee, optimality theory and convergent algorithm*, arXiv:2505.23273 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

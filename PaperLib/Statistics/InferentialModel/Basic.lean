@@ -42,24 +42,24 @@ admissibility and closed-form atom-free belief evaluations.
 
 ## Source correspondence
 
-- `\label{def:focal_maps_and_a_events}` — `ProbabilityTheory.assocFocalSet`,
+- — `ProbabilityTheory.assocFocalSet`,
   `ProbabilityTheory.pivotalFocalSet`, `ProbabilityTheory.combinedFocalSet`,
   `ProbabilityTheory.aEvent`, `ProbabilityTheory.IsSubsingletonFocal`,
   `ProbabilityTheory.IsNonemptyFocal`
-- `\label{prop:a_event_set_algebra}` — `ProbabilityTheory.combinedFocalSet_subset_iff`,
+- — `ProbabilityTheory.combinedFocalSet_subset_iff`,
   `ProbabilityTheory.nonempty_combinedFocalSet_inter_iff`, `ProbabilityTheory.aEvent_mono`,
   `ProbabilityTheory.aEvent_univ`, `ProbabilityTheory.aEvent_empty_of_isNonemptyFocal`,
   `ProbabilityTheory.aEvent_inter`, `ProbabilityTheory.aEvent_iInter`,
   `ProbabilityTheory.aEvent_union_of_isSubsingletonFocal`,
   `ProbabilityTheory.aEvent_iUnion_of_isSubsingletonFocal`,
   `ProbabilityTheory.disjoint_aEvent_of_disjoint`, `ProbabilityTheory.aEvent_compl_eq_compl`
-- `\label{def:prs_belief_and_admissibility}` — `ProbabilityTheory.PredictiveRandomSet`,
+- — `ProbabilityTheory.PredictiveRandomSet`,
   `ProbabilityTheory.IsNestedFamily`, `ProbabilityTheory.isNestedFamily_iff_isChain`,
   `ProbabilityTheory.belief`, `ProbabilityTheory.plausibility`,
   `ProbabilityTheory.IsAdmissiblePRS`, `ProbabilityTheory.bddAbove_measureReal_image_subset`,
   `ProbabilityTheory.IsAdmissiblePRS.belief_eq_sSup`,
   `ProbabilityTheory.IsAdmissiblePRS.belief_le_measureReal_aEvent`
-- `\label{prop:belief_plausibility_basic}` — `ProbabilityTheory.belief_nonneg`,
+- — `ProbabilityTheory.belief_nonneg`,
   `ProbabilityTheory.belief_le_one`, `ProbabilityTheory.belief_univ`,
   `ProbabilityTheory.belief_empty_of_isNonemptyFocal`, `ProbabilityTheory.belief_mono`,
   `ProbabilityTheory.plausibility_nonneg`, `ProbabilityTheory.plausibility_le_one`,
@@ -68,7 +68,7 @@ admissibility and closed-form atom-free belief evaluations.
   `ProbabilityTheory.plausibility_eq_measureReal_inter`,
   `ProbabilityTheory.belief_le_plausibility`, `ProbabilityTheory.belief_superadditive_disjoint`,
   `ProbabilityTheory.plausibility_subadditive_union`
-- `\label{thm:sublevel_prs_admissibility_and_belief}` — `ProbabilityTheory.sublevelSet`,
+- — `ProbabilityTheory.sublevelSet`,
   `ProbabilityTheory.sublevelSupport`, `ProbabilityTheory.sublevelPRS`,
   `ProbabilityTheory.isAdmissiblePRS_sublevelPRS`,
   `ProbabilityTheory.isClosed_of_mem_sublevelSupport`,
@@ -76,6 +76,11 @@ admissibility and closed-form atom-free belief evaluations.
   `ProbabilityTheory.belief_sublevelPRS_eq_measureReal_lt_of_not_mem`,
   `ProbabilityTheory.belief_sublevelPRS_eq_measureReal_lt`,
   `ProbabilityTheory.belief_sublevelPRS_eq_measureReal_le`
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Validity, consonant plausibility measures, and conformal
+  prediction*, arXiv:2001.09225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

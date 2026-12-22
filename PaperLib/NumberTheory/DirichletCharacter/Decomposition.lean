@@ -50,6 +50,12 @@ modulo $N \in \mathbb{N}$ over an arbitrary commutative monoid with zero $R$:
   `DirichletCharacter.exists_isPrimitive_and_atkinLehner_five_fifteen_eq`,
   `DirichletCharacter.exists_isPrimitive_and_atkinLehner_five_fifteen_ne`: composite-level
   witnesses at $N = 15$, $Q = 5$.
+
+## References
+
+* Arya Chandran, Neha Elizabeth Thomas, K Vishnu Namboothiri, *A Menon-type Identity concerning
+  Dirichlet characters and a generalization of the gcd function*, arXiv:2005.12509 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

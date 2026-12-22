@@ -35,6 +35,11 @@ witnesses.
   `BooleanFunction.exists_not_isLevelOnePseudorandom`:
   explicit $3 \times 2$ non-vacuity witness and $2 \times 2$ separation witnesses showing
   independence of the Boolean, basis-invariance, and pseudorandomness hypotheses.
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,10 +69,10 @@ private lemma card_fin_fun_zmod2 (k : ℕ) : Fintype.card (Fin k → ZMod 2) = 2
 
 private lemma sum_ne_zero_subtype {G : Type*} [AddCommMonoid G] [Fintype G] [DecidableEq G]
     (g : G → ℝ) (hg : g 0 = 0) :
-    ∑ x : {x : G // x ≠ 0}, g x.1 = ∑ x : G, g x := by
+    ∑ x : {x : G // x ≠ 0}, g x.val = ∑ x : G, g x := by
   rw [← Finset.add_sum_erase Finset.univ g (Finset.mem_univ 0), hg, zero_add]
-  refine Finset.sum_bij (fun x _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -84,18 +89,18 @@ private lemma sum_le_of_card_le {α : Type*} (s : Finset α) (g : α → ℝ) {B
 section BalancedQuadHelpers
 
 private def IsBalancedQuad {ℓ : ℕ} (v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}) : Prop :=
-  ∀ i : Fin 4, ∃ c : Fin 4 → ZMod 2, c i = 0 ∧ (v i).1 = ∑ j : Fin 4, c j • (v j).1
+  ∀ i : Fin 4, ∃ c : Fin 4 → ZMod 2, c i = 0 ∧ (v i).val = ∑ j : Fin 4, c j • (v j).val
 
 private lemma rankOne_sum_four_balanced {n ℓ : ℕ}
     {u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0}} {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}}
-    (hsum : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0) : IsBalancedQuad v := fun i ↦ by
-  obtain ⟨r, hr⟩ := Function.ne_iff.mp (u i).2
-  have hri : (u i).1 r = 1 := (zmod2_eq_zero_or_one' ((u i).1 r)).resolve_left hr
-  refine ⟨fun j ↦ if j = i then 0 else (u j).1 r, by simp, ?_⟩
+    (hsum : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0) : IsBalancedQuad v := fun i ↦ by
+  obtain ⟨r, hr⟩ := Function.ne_iff.mp (u i).property
+  have hri : (u i).val r = 1 := (zmod2_eq_zero_or_one' ((u i).val r)).resolve_left hr
+  refine ⟨fun j ↦ if j = i then 0 else (u j).val r, by simp, ?_⟩
   ext col
-  have hrow : ∑ k : Fin 4, (u k).1 r * (v k).1 col = 0 := by
+  have hrow : ∑ k : Fin 4, (u k).val r * (v k).val col = 0 := by
     simpa [Matrix.sum_apply, rankOneMatrix_apply] using congrFun (congrFun hsum r) col
-  rw [← Finset.add_sum_erase Finset.univ (fun k ↦ (u k).1 r * (v k).1 col)
+  rw [← Finset.add_sum_erase Finset.univ (fun k ↦ (u k).val r * (v k).val col)
     (Finset.mem_univ i), hri, one_mul] at hrow
   rw [eq_of_add_eq_zero_zmod2 hrow]
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
@@ -108,8 +113,8 @@ private lemma isBalancedQuad_comp_perm {ℓ : ℕ} {v : Fin 4 → {v : Fin ℓ �
   obtain ⟨c, hci, hsum⟩ := hbal (π i)
   refine ⟨c ∘ π, by simp [hci], ?_⟩
   simpa [Function.comp_def] using
-    hsum.trans (Fintype.sum_equiv π (fun j ↦ c (π j) • (v (π j)).1)
-      (fun j ↦ c j • (v j).1) (fun _ ↦ rfl)).symm
+    hsum.trans (Fintype.sum_equiv π (fun j ↦ c (π j) • (v (π j)).val)
+      (fun j ↦ c j • (v j).val) (fun _ ↦ rfl)).symm
 
 private lemma eq_all_of_three_eq_of_isBalancedQuad {ℓ : ℕ}
     {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}}
@@ -117,14 +122,14 @@ private lemma eq_all_of_three_eq_of_isBalancedQuad {ℓ : ℕ}
     (hall : ∀ j : Fin 4, j ≠ i → v j = v j₀) : ∀ j : Fin 4, v j = v j₀ := fun j ↦ by
   by_cases hj : j = i
   · subst hj; obtain ⟨c, hcj, hsum⟩ := hbal j
-    have hsum' : (v j).1 = (∑ k : Fin 4, c k) • (v j₀).1 := by
+    have hsum' : (v j).val = (∑ k : Fin 4, c k) • (v j₀).val := by
       rw [hsum, Finset.sum_smul]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       by_cases hk : k = j
       · subst hk; simp [hcj]
       · rw [hall k hk]
     rcases zmod2_eq_zero_or_one' (∑ k : Fin 4, c k) with h0 | h1
-    · rw [h0, zero_smul] at hsum'; exact ((v j).2 hsum').elim
+    · rw [h0, zero_smul] at hsum'; exact ((v j).property hsum').elim
     · rw [h1, one_smul] at hsum'; exact Subtype.ext hsum'
   · exact hall j hj
 
@@ -160,28 +165,28 @@ private lemma rankOne_three_eq_zero_iff {n ℓ : ℕ} {u₀ u₁ u₂ : Fin n �
 private lemma sum_prod_perm_eq {n ℓ : ℕ} (a : (Fin n → ZMod 2) → ℝ)
     (π : Equiv.Perm (Fin 4)) (v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}) :
     (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if ∑ k : Fin 4, rankOneMatrix (u k).1 (v (π k)).1 = 0 then
-        ∏ k : Fin 4, a (u k).1 else 0) =
+      if ∑ k : Fin 4, rankOneMatrix (u k).val (v (π k)).val = 0 then
+        ∏ k : Fin 4, a (u k).val else 0) =
     (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-        ∏ k : Fin 4, a (u k).1 else 0) := by
+      if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+        ∏ k : Fin 4, a (u k).val else 0) := by
   let eqv : (Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0}) ≃
       (Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0}) :=
     { toFun := fun u k ↦ u (π k), invFun := fun u k ↦ u (π.symm k)
       left_inv := fun u ↦ funext fun k ↦ by simp
       right_inv := fun u ↦ funext fun k ↦ by simp }
   refine (Fintype.sum_equiv eqv
-    (fun u ↦ if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-      ∏ k : Fin 4, a (u k).1 else 0)
-    (fun u ↦ if ∑ k : Fin 4, rankOneMatrix (u k).1 (v (π k)).1 = 0 then
-      ∏ k : Fin 4, a (u k).1 else 0)
+    (fun u ↦ if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+      ∏ k : Fin 4, a (u k).val else 0)
+    (fun u ↦ if ∑ k : Fin 4, rankOneMatrix (u k).val (v (π k)).val = 0 then
+      ∏ k : Fin 4, a (u k).val else 0)
     fun u ↦ ?_).symm
-  have hs : ∑ k : Fin 4, rankOneMatrix (u (π k)).1 (v (π k)).1 =
-      ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 := Fintype.sum_equiv π _ _ fun _ ↦ rfl
-  have hp : ∏ k : Fin 4, a (u (π k)).1 = ∏ k : Fin 4, a (u k).1 :=
+  have hs : ∑ k : Fin 4, rankOneMatrix (u (π k)).val (v (π k)).val =
+      ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val := Fintype.sum_equiv π _ _ fun _ ↦ rfl
+  have hp : ∏ k : Fin 4, a (u (π k)).val = ∏ k : Fin 4, a (u k).val :=
     Fintype.prod_equiv π _ _ fun _ ↦ rfl
   dsimp only [eqv, Equiv.coe_fn_mk]
-  by_cases h : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0
+  by_cases h : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0
   · simp [hs, h, hp]
   · simp [hs, h]
 
@@ -189,17 +194,18 @@ private lemma inner_sum_two_two_le {n ℓ : ℕ} (a : (Fin n → ZMod 2) → ℝ
     {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}}
     (hv01 : v 0 = v 1) (hv23 : v 2 = v 3) (hne : v 0 ≠ v 2) :
     (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-        ∏ k : Fin 4, a (u k).1 else 0) ≤
-      (∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.1) ^ 2) ^ 2 := by
+      if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+        ∏ k : Fin 4, a (u k).val else 0) ≤
+      (∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.val) ^ 2) ^ 2 := by
   let U₀ := {u : Fin n → ZMod 2 // u ≠ 0}
   have hcond : ∀ u : Fin 4 → U₀,
-      (∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0) ↔ u 0 = u 1 ∧ u 2 = u 3 := fun u ↦ by
-    have hs : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 =
-        rankOneMatrix ((u 0).1 + (u 1).1) (v 0).1 +
-          rankOneMatrix ((u 2).1 + (u 3).1) (v 2).1 := by
+      (∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0) ↔
+        u 0 = u 1 ∧ u 2 = u 3 := fun u ↦ by
+    have hs : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val =
+        rankOneMatrix ((u 0).val + (u 1).val) (v 0).val +
+          rankOneMatrix ((u 2).val + (u 3).val) (v 2).val := by
       simp only [Fin.sum_univ_four, hv01, hv23, rankOneMatrix_add_left]; abel
-    rw [hs, rankOne_two_eq_zero_iff (v 0).2 (v 2).2 (fun h ↦ hne (Subtype.ext h))]
+    rw [hs, rankOne_two_eq_zero_iff (v 0).property (v 2).property (fun h ↦ hne (Subtype.ext h))]
     refine ⟨fun ⟨h01, h23⟩ ↦ ⟨Subtype.ext (eq_of_add_eq_zero_zmod2 h01),
       Subtype.ext (eq_of_add_eq_zero_zmod2 h23)⟩, fun ⟨h01, h23⟩ ↦ ?_⟩
     simp [h01, h23, add_self_zmod2]
@@ -210,13 +216,14 @@ private lemma inner_sum_two_two_le {n ℓ : ℕ} (a : (Fin n → ZMod 2) → ℝ
       right_inv := fun _ ↦ rfl }
   simp_rw [hcond]
   rw [Fintype.sum_equiv eqv _ (fun p ↦
-    if p.1.1 = p.2.1 ∧ p.1.2 = p.2.2 then a p.1.1.1 * a p.2.1.1 * a p.1.2.1 * a p.2.2.1 else 0)
+    if p.1.1 = p.2.1 ∧ p.1.2 = p.2.2 then
+      a p.1.1.val * a p.2.1.val * a p.1.2.val * a p.2.2.val else 0)
     (fun u ↦ by simp only [eqv, Equiv.coe_fn_mk, Fin.prod_univ_four]),
     Fintype.sum_prod_type]
   have hsplit : ∀ p₁ : U₀ × U₀,
       (∑ p₂ : U₀ × U₀, if p₁.1 = p₂.1 ∧ p₁.2 = p₂.2 then
-        a p₁.1.1 * a p₂.1.1 * a p₁.2.1 * a p₂.2.1 else 0) =
-      (a p₁.1.1) ^ 2 * (a p₁.2.1) ^ 2 := fun p₁ ↦ by
+        a p₁.1.val * a p₂.1.val * a p₁.2.val * a p₂.2.val else 0) =
+      (a p₁.1.val) ^ 2 * (a p₁.2.val) ^ 2 := fun p₁ ↦ by
     rw [Finset.sum_eq_single p₁
       (fun p₂ _ hp₂ ↦ by simp [show ¬(p₁.1 = p₂.1 ∧ p₁.2 = p₂.2) from
         fun ⟨h1, h2⟩ ↦ hp₂ (Prod.ext h1.symm h2.symm)])
@@ -226,13 +233,14 @@ private lemma inner_sum_two_two_le {n ℓ : ℕ} (a : (Fin n → ZMod 2) → ℝ
 private lemma case_three_v_relation {ℓ : ℕ}
     {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}}
     (hbal : IsBalancedQuad v) (hv01 : v 0 = v 1)
-    (hv03 : v 0 ≠ v 3) (hv23 : v 2 ≠ v 3) : (v 3).1 = (v 0).1 + (v 2).1 := by
+    (hv03 : v 0 ≠ v 3) (hv23 : v 2 ≠ v 3) : (v 3).val = (v 0).val + (v 2).val := by
   obtain ⟨c, hc3, hsum⟩ := hbal 3
-  have hsum' : (v 3).1 = (c 0 + c 1) • (v 0).1 + c 2 • (v 2).1 := by
+  have hsum' : (v 3).val = (c 0 + c 1) • (v 0).val + c 2 • (v 2).val := by
     rw [hsum, Fin.sum_univ_four, hc3, zero_smul, add_zero, hv01, add_smul]
   rcases zmod2_eq_zero_or_one' (c 0 + c 1) with hc01 | hc01 <;>
     rcases zmod2_eq_zero_or_one' (c 2) with hc2 | hc2
-  · rw [hc01, hc2, zero_smul, zero_smul, add_zero] at hsum'; exact ((v 3).2 hsum').elim
+  · rw [hc01, hc2, zero_smul, zero_smul, add_zero] at hsum'
+    exact ((v 3).property hsum').elim
   · rw [hc01, hc2, zero_smul, one_smul, zero_add] at hsum'
     exact (hv23 (Subtype.ext hsum'.symm)).elim
   · rw [hc01, hc2, one_smul, zero_smul, add_zero] at hsum'
@@ -244,78 +252,81 @@ private lemma inner_sum_three_base_le {n ℓ : ℕ} (a : (Fin n → ZMod 2) → 
     (hbal : IsBalancedQuad v) (hv01 : v 0 = v 1)
     (hv02 : v 0 ≠ v 2) (hv03 : v 0 ≠ v 3) (hv23 : v 2 ≠ v 3) :
     (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-        ∏ k : Fin 4, a (u k).1 else 0) ≤
-      (∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.1) ^ 2) ^ 2 := by
+      if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+        ∏ k : Fin 4, a (u k).val else 0) ≤
+      (∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.val) ^ 2) ^ 2 := by
   classical
   let U₀ := {u : Fin n → ZMod 2 // u ≠ 0}
-  have hv3 : (v 3).1 = (v 0).1 + (v 2).1 := case_three_v_relation hbal hv01 hv03 hv23
+  have hv3 : (v 3).val = (v 0).val + (v 2).val := case_three_v_relation hbal hv01 hv03 hv23
   have hcond : ∀ u : Fin 4 → U₀,
-      (∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0) ↔
-        (u 3).1 = (u 2).1 ∧ (u 1).1 = (u 0).1 + (u 2).1 := fun u ↦ by
-    have hs : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 =
-        rankOneMatrix ((u 0).1 + (u 1).1 + (u 3).1) (v 0).1 +
-          rankOneMatrix ((u 2).1 + (u 3).1) (v 2).1 := by
+      (∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0) ↔
+        (u 3).val = (u 2).val ∧ (u 1).val = (u 0).val + (u 2).val := fun u ↦ by
+    have hs : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val =
+        rankOneMatrix ((u 0).val + (u 1).val + (u 3).val) (v 0).val +
+          rankOneMatrix ((u 2).val + (u 3).val) (v 2).val := by
       simp only [Fin.sum_univ_four, hv01, hv3, rankOneMatrix_add_left,
         rankOneMatrix_add_right]
       abel
-    rw [hs, rankOne_two_eq_zero_iff (v 0).2 (v 2).2 (fun h ↦ hv02 (Subtype.ext h))]
+    rw [hs, rankOne_two_eq_zero_iff (v 0).property (v 2).property (fun h ↦ hv02 (Subtype.ext h))]
     refine ⟨fun ⟨hA, hB⟩ ↦ ?_, fun ⟨h32, h1⟩ ↦ ⟨?_, by rw [h32, add_self_zmod2]⟩⟩
-    · have h32 : (u 3).1 = (u 2).1 := (eq_of_add_eq_zero_zmod2 hB).symm
+    · have h32 : (u 3).val = (u 2).val := (eq_of_add_eq_zero_zmod2 hB).symm
       rw [h32] at hA
       have h1 := eq_of_add_eq_zero_zmod2 hA
-      have h1' : (u 0).1 + ((u 0).1 + (u 1).1) = (u 0).1 + (u 2).1 :=
-        congrArg ((u 0).1 + ·) h1
+      have h1' : (u 0).val + ((u 0).val + (u 1).val) = (u 0).val + (u 2).val :=
+        congrArg ((u 0).val + ·) h1
       rw [← add_assoc, add_self_zmod2, zero_add] at h1'
       exact ⟨h32, h1'⟩
     · rw [h32, h1]
-      calc (u 0).1 + ((u 0).1 + (u 2).1) + (u 2).1
-          = ((u 0).1 + (u 0).1) + ((u 2).1 + (u 2).1) := by abel
+      calc (u 0).val + ((u 0).val + (u 2).val) + (u 2).val
+          = ((u 0).val + (u 0).val) + ((u 2).val + (u 2).val) := by abel
         _ = 0 := by simp [add_self_zmod2]
   let a₀ : (Fin n → ZMod 2) → ℝ := fun u ↦ if u = 0 then 0 else a u
-  have ha₀_sq : ∑ u : Fin n → ZMod 2, (a₀ u) ^ 2 = ∑ u : U₀, (a u.1) ^ 2 := by
+  have ha₀_sq : ∑ u : Fin n → ZMod 2, (a₀ u) ^ 2 = ∑ u : U₀, (a u.val) ^ 2 := by
     rw [← sum_ne_zero_subtype (fun u ↦ (a₀ u) ^ 2) (by simp [a₀])]
-    exact Finset.sum_congr rfl fun u _ ↦ by simp [a₀, u.2]
+    exact Finset.sum_congr rfl fun u _ ↦ by simp [a₀, u.property]
   let eqv : (Fin 4 → U₀) ≃ (U₀ × U₀) × (U₀ × U₀) :=
     { toFun := fun u ↦ ((u 0, u 2), (u 1, u 3))
       invFun := fun p k ↦ match k with | 0 => p.1.1 | 1 => p.2.1 | 2 => p.1.2 | 3 => p.2.2
       left_inv := fun u ↦ funext fun k ↦ by fin_cases k <;> rfl
       right_inv := fun _ ↦ rfl }
   have hsum_eq : (∑ u : Fin 4 → U₀,
-      if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then ∏ k : Fin 4, a (u k).1 else 0) =
-      ∑ u₂ : U₀, (a u₂.1) ^ 2 * ∑ u₀ : Fin n → ZMod 2, a₀ u₀ * a₀ (u₀ + u₂.1) := by
+      if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+        ∏ k : Fin 4, a (u k).val else 0) =
+      ∑ u₂ : U₀, (a u₂.val) ^ 2 * ∑ u₀ : Fin n → ZMod 2, a₀ u₀ * a₀ (u₀ + u₂.val) := by
     simp_rw [hcond]
     rw [Fintype.sum_equiv eqv _ (fun p ↦
-      if p.2.2.1 = p.1.2.1 ∧ p.2.1.1 = p.1.1.1 + p.1.2.1 then
-        a p.1.1.1 * a p.2.1.1 * a p.1.2.1 * a p.2.2.1 else 0)
+      if p.2.2.val = p.1.2.val ∧ p.2.1.val = p.1.1.val + p.1.2.val then
+        a p.1.1.val * a p.2.1.val * a p.1.2.val * a p.2.2.val else 0)
       (fun u ↦ by simp only [eqv, Equiv.coe_fn_mk, Fin.prod_univ_four]),
       Fintype.sum_prod_type]
     have hinner : ∀ p₁ : U₀ × U₀,
-        (∑ p₂ : U₀ × U₀, if p₂.2.1 = p₁.2.1 ∧ p₂.1.1 = p₁.1.1 + p₁.2.1 then
-          a p₁.1.1 * a p₂.1.1 * a p₁.2.1 * a p₂.2.1 else 0) =
-        (a p₁.2.1) ^ 2 * (a₀ p₁.1.1 * a₀ (p₁.1.1 + p₁.2.1)) := fun p₁ ↦ by
-      by_cases hsum0 : p₁.1.1 + p₁.2.1 = 0
+        (∑ p₂ : U₀ × U₀,
+          if p₂.2.val = p₁.2.val ∧ p₂.1.val = p₁.1.val + p₁.2.val then
+            a p₁.1.val * a p₂.1.val * a p₁.2.val * a p₂.2.val else 0) =
+        (a p₁.2.val) ^ 2 * (a₀ p₁.1.val * a₀ (p₁.1.val + p₁.2.val)) := fun p₁ ↦ by
+      by_cases hsum0 : p₁.1.val + p₁.2.val = 0
       · rw [Finset.sum_eq_zero fun p₂ _ ↦ by
-          simp [show ¬(p₂.2.1 = p₁.2.1 ∧ p₂.1.1 = p₁.1.1 + p₁.2.1) from
-            fun ⟨_, h⟩ ↦ p₂.1.2 (h.trans hsum0)]]
+          simp [show ¬(p₂.2.val = p₁.2.val ∧ p₂.1.val = p₁.1.val + p₁.2.val) from
+            fun ⟨_, h⟩ ↦ p₂.1.property (h.trans hsum0)]]
         simp [a₀, hsum0]
-      · let q : U₀ × U₀ := (⟨p₁.1.1 + p₁.2.1, hsum0⟩, p₁.2)
+      · let q : U₀ × U₀ := (⟨p₁.1.val + p₁.2.val, hsum0⟩, p₁.2)
         rw [Finset.sum_eq_single q
-          (fun p₂ _ hp₂ ↦ by simp [show ¬(p₂.2.1 = p₁.2.1 ∧ p₂.1.1 = p₁.1.1 + p₁.2.1) from
-            fun ⟨h2, h1⟩ ↦ hp₂ (Prod.ext (Subtype.ext h1) (Subtype.ext h2))])
+          (fun p₂ _ hp₂ ↦ by
+            simp [show ¬(p₂.2.val = p₁.2.val ∧ p₂.1.val = p₁.1.val + p₁.2.val) from
+              fun ⟨h2, h1⟩ ↦ hp₂ (Prod.ext (Subtype.ext h1) (Subtype.ext h2))])
           (fun h ↦ (h (Finset.mem_univ q)).elim)]
-        simp [q, a₀, p₁.1.2, hsum0]; ring
+        simp [q, a₀, p₁.1.property, hsum0]; ring
     simp_rw [hinner, Fintype.sum_prod_type]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun u₂ _ ↦ ?_
     rw [← Finset.mul_sum]; congr 1
-    rw [← sum_ne_zero_subtype (fun u₀ ↦ a₀ u₀ * a₀ (u₀ + u₂.1)) (by simp [a₀])]
+    rw [← sum_ne_zero_subtype (fun u₀ ↦ a₀ u₀ * a₀ (u₀ + u₂.val)) (by simp [a₀])]
   rw [hsum_eq]; conv_rhs => rw [sq]; rhs; rw [← ha₀_sq]
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun u₂ _ ↦ mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a₀ (fun u₀ ↦ a₀ (u₀ + u₂.1))
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a₀ (fun u₀ ↦ a₀ (u₀ + u₂.val))
   have hshift :
-      ∑ u₀ : Fin n → ZMod 2, (a₀ (u₀ + u₂.1)) ^ 2 = ∑ u₀ : Fin n → ZMod 2, (a₀ u₀) ^ 2 :=
-    Fintype.sum_equiv (Equiv.addRight u₂.1) _ _ fun _ ↦ rfl
+      ∑ u₀ : Fin n → ZMod 2, (a₀ (u₀ + u₂.val)) ^ 2 = ∑ u₀ : Fin n → ZMod 2, (a₀ u₀) ^ 2 :=
+    Fintype.sum_equiv (Equiv.addRight u₂.val) _ _ fun _ ↦ rfl
   rw [hshift, ← sq] at hcs
   have hnn : 0 ≤ ∑ u₀ : Fin n → ZMod 2, (a₀ u₀) ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   nlinarith
@@ -323,32 +334,32 @@ private lemma inner_sum_three_base_le {n ℓ : ℕ} (a : (Fin n → ZMod 2) → 
 private lemma case_four_linear_indep_and_sum {ℓ : ℕ}
     {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}}
     (hinj : Function.Injective v) (hbal : IsBalancedQuad v) :
-    (∀ c₀ c₁ c₂ : ZMod 2, c₀ • (v 0).1 + c₁ • (v 1).1 + c₂ • (v 2).1 = 0 →
+    (∀ c₀ c₁ c₂ : ZMod 2, c₀ • (v 0).val + c₁ • (v 1).val + c₂ • (v 2).val = 0 →
       c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0) ∧
-    (v 3).1 = (v 0).1 + (v 1).1 + (v 2).1 := by
-  have hne : ∀ i j : Fin 4, i ≠ j → (v i).1 ≠ (v j).1 :=
+    (v 3).val = (v 0).val + (v 1).val + (v 2).val := by
+  have hne : ∀ i j : Fin 4, i ≠ j → (v i).val ≠ (v j).val :=
     fun i j hij h ↦ hij (hinj (Subtype.ext h))
-  have hind : ∀ c₀ c₁ c₂ : ZMod 2, c₀ • (v 0).1 + c₁ • (v 1).1 + c₂ • (v 2).1 = 0 →
+  have hind : ∀ c₀ c₁ c₂ : ZMod 2, c₀ • (v 0).val + c₁ • (v 1).val + c₂ • (v 2).val = 0 →
       c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0 := fun c₀ c₁ c₂ h ↦ by
     rcases zmod2_eq_zero_or_one' c₀ with rfl | rfl <;>
       rcases zmod2_eq_zero_or_one' c₁ with rfl | rfl <;>
       rcases zmod2_eq_zero_or_one' c₂ with rfl | rfl
     · exact ⟨rfl, rfl, rfl⟩
-    · exact ((v 2).2 (by simpa using h)).elim
-    · exact ((v 1).2 (by simpa using h)).elim
+    · exact ((v 2).property (by simpa using h)).elim
+    · exact ((v 1).property (by simpa using h)).elim
     · exact (hne 1 2 (by decide) (eq_of_add_eq_zero_zmod2 (by simpa using h))).elim
-    · exact ((v 0).2 (by simpa using h)).elim
+    · exact ((v 0).property (by simpa using h)).elim
     · exact (hne 0 2 (by decide) (eq_of_add_eq_zero_zmod2 (by simpa using h))).elim
     · exact (hne 0 1 (by decide) (eq_of_add_eq_zero_zmod2 (by simpa using h))).elim
-    · have hv2 : (v 2).1 = (v 0).1 + (v 1).1 :=
+    · have hv2 : (v 2).val = (v 0).val + (v 1).val :=
         (eq_of_add_eq_zero_zmod2 (by simpa [one_smul] using h)).symm
       obtain ⟨d, hd3, hsum3⟩ := hbal 3
-      have hsum3' : (v 3).1 = (d 0 + d 2) • (v 0).1 + (d 1 + d 2) • (v 1).1 := by
+      have hsum3' : (v 3).val = (d 0 + d 2) • (v 0).val + (d 1 + d 2) • (v 1).val := by
         rw [hsum3, Fin.sum_univ_four, hd3, zero_smul, add_zero, hv2, smul_add, add_smul, add_smul]
         abel
       rcases zmod2_eq_zero_or_one' (d 0 + d 2) with ha | ha <;>
         rcases zmod2_eq_zero_or_one' (d 1 + d 2) with hb | hb
-      · exact ((v 3).2 (by simpa [ha, hb] using hsum3')).elim
+      · exact ((v 3).property (by simpa [ha, hb] using hsum3')).elim
       · exact (hne 3 1 (by decide) (by simpa [ha, hb] using hsum3')).elim
       · exact (hne 3 0 (by decide) (by simpa [ha, hb] using hsum3')).elim
       · exact (hne 3 2 (by decide) (by simpa [ha, hb, ← hv2] using hsum3')).elim
@@ -359,8 +370,8 @@ private lemma case_four_linear_indep_and_sum {ℓ : ℕ}
   have hd0 : d 0 = 1 := (zmod2_eq_zero_or_one' (d 0)).resolve_left fun hz ↦ by
     obtain ⟨e, he0, hsum0⟩ := hbal 0
     rw [Fin.sum_univ_four, he0, zero_smul, hsum3, hz, zero_smul, zero_add] at hsum0
-    have hc : (1 : ZMod 2) • (v 0).1 + (e 1 + e 3 * d 1) • (v 1).1 +
-        (e 2 + e 3 * d 2) • (v 2).1 = 0 := by
+    have hc : (1 : ZMod 2) • (v 0).val + (e 1 + e 3 * d 1) • (v 1).val +
+        (e 2 + e 3 * d 2) • (v 2).val = 0 := by
       ext t; have ht := congrFun hsum0 t
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ht ⊢
       rw [ht]; ring_nf; simp [htwo]
@@ -368,8 +379,8 @@ private lemma case_four_linear_indep_and_sum {ℓ : ℕ}
   have hd1 : d 1 = 1 := (zmod2_eq_zero_or_one' (d 1)).resolve_left fun hz ↦ by
     obtain ⟨e, he1, hsum1⟩ := hbal 1
     rw [Fin.sum_univ_four, he1, zero_smul, hsum3, hz, zero_smul, add_zero] at hsum1
-    have hc : (e 0 + e 3 * d 0) • (v 0).1 + (1 : ZMod 2) • (v 1).1 +
-        (e 2 + e 3 * d 2) • (v 2).1 = 0 := by
+    have hc : (e 0 + e 3 * d 0) • (v 0).val + (1 : ZMod 2) • (v 1).val +
+        (e 2 + e 3 * d 2) • (v 2).val = 0 := by
       ext t; have ht := congrFun hsum1 t
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ht ⊢
       rw [ht]; ring_nf; simp [htwo]
@@ -377,8 +388,8 @@ private lemma case_four_linear_indep_and_sum {ℓ : ℕ}
   have hd2 : d 2 = 1 := (zmod2_eq_zero_or_one' (d 2)).resolve_left fun hz ↦ by
     obtain ⟨e, he2, hsum2⟩ := hbal 2
     rw [Fin.sum_univ_four, he2, zero_smul, hsum3, hz, zero_smul, add_zero] at hsum2
-    have hc : (e 0 + e 3 * d 0) • (v 0).1 + (e 1 + e 3 * d 1) • (v 1).1 +
-        (1 : ZMod 2) • (v 2).1 = 0 := by
+    have hc : (e 0 + e 3 * d 0) • (v 0).val + (e 1 + e 3 * d 1) • (v 1).val +
+        (1 : ZMod 2) • (v 2).val = 0 := by
       ext t; have ht := congrFun hsum2 t
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ht ⊢
       rw [ht]; ring_nf; simp [htwo]
@@ -386,26 +397,26 @@ private lemma case_four_linear_indep_and_sum {ℓ : ℕ}
   simpa [hd0, hd1, hd2] using hsum3
 
 private def pairPerm (p : {p : Fin 4 × Fin 4 // p.1 < p.2}) : Equiv.Perm (Fin 4) :=
-  if p.1 = (0, 1) then 1
-  else if p.1 = (0, 2) then Equiv.swap 1 2
-  else if p.1 = (0, 3) then Equiv.swap 1 3
-  else if p.1 = (1, 2) then Equiv.swap 0 1 * Equiv.swap 1 2
-  else if p.1 = (1, 3) then Equiv.swap 0 1 * Equiv.swap 1 3
+  if p.val = (0, 1) then 1
+  else if p.val = (0, 2) then Equiv.swap 1 2
+  else if p.val = (0, 3) then Equiv.swap 1 3
+  else if p.val = (1, 2) then Equiv.swap 0 1 * Equiv.swap 1 2
+  else if p.val = (1, 3) then Equiv.swap 0 1 * Equiv.swap 1 3
   else Equiv.swap 0 2 * Equiv.swap 1 3
 
 private lemma pairPerm_zero_aux :
     ∀ a b : Fin 4, (h : a < b) → pairPerm ⟨(a, b), h⟩ 0 = a := by
   decide
 
-private lemma pairPerm_zero (p : {p : Fin 4 × Fin 4 // p.1 < p.2}) : pairPerm p 0 = p.1.1 :=
-  pairPerm_zero_aux p.1.1 p.1.2 p.2
+private lemma pairPerm_zero (p : {p : Fin 4 × Fin 4 // p.1 < p.2}) : pairPerm p 0 = p.val.1 :=
+  pairPerm_zero_aux p.val.1 p.val.2 p.property
 
 private lemma pairPerm_one_aux :
     ∀ a b : Fin 4, (h : a < b) → pairPerm ⟨(a, b), h⟩ 1 = b := by
   decide
 
-private lemma pairPerm_one (p : {p : Fin 4 × Fin 4 // p.1 < p.2}) : pairPerm p 1 = p.1.2 :=
-  pairPerm_one_aux p.1.1 p.1.2 p.2
+private lemma pairPerm_one (p : {p : Fin 4 × Fin 4 // p.1 < p.2}) : pairPerm p 1 = p.val.2 :=
+  pairPerm_one_aux p.val.1 p.val.2 p.property
 
 private lemma fin4_two_pairs_disj :
     ∀ a b c d : Fin 4, a < b → c < d → (a, b) ≠ (c, d) →
@@ -430,7 +441,7 @@ private lemma fin4_exists_complement_of_share :
 private lemma balanced_two_pairs_dichotomy {ℓ : ℕ}
     {v : Fin 4 → {v : Fin ℓ → ZMod 2 // v ≠ 0}} (hbal : IsBalancedQuad v)
     {p q : {p : Fin 4 × Fin 4 // p.1 < p.2}} (hpq : p ≠ q)
-    (hvp : v p.1.1 = v p.1.2) (hvq : v q.1.1 = v q.1.2) :
+    (hvp : v p.val.1 = v p.val.2) (hvq : v q.val.1 = v q.val.2) :
     (v 0 = v 1 ∧ v 0 = v 2 ∧ v 0 = v 3) ∨
       (v 0 = v 1 ∧ v 2 = v 3 ∧ v 0 ≠ v 2) ∨
       (v 0 = v 2 ∧ v 1 = v 3 ∧ v 0 ≠ v 1) ∨
@@ -534,28 +545,28 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
       rw [← card_fin_fun_zmod2 ℓ, ← hc, ← Fintype.card_coe]
       exact Fintype.card_congr (Equiv.subtypeEquivRight (by simp))
     rw [h1, Nat.cast_sub (Nat.one_le_pow ℓ 2 (by norm_num))]; push_cast; rfl
-  let S : ℝ := ∑ u : U₀, (a u.1) ^ 2
+  let S : ℝ := ∑ u : U₀, (a u.val) ^ 2
   have hS_nn : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hy : y = (Fintype.card V₀ : ℝ) * S := by
     change bilinExpect (fun M ↦ (bilinearLevelOneProj f M) ^ 2) = _
     rw [bilinExpect_bilinearLevelOneProj_sq, sum_rankOne_eq_subtype, Fintype.sum_prod_type]
     have hconst : ∀ u : U₀, ∑ v : V₀,
-        (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.1 v.1))) ^ 2 =
-        (Fintype.card V₀ : ℝ) * (a u.1) ^ 2 := fun u ↦ by
+        (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.val v.val))) ^ 2 =
+        (Fintype.card V₀ : ℝ) * (a u.val) ^ 2 := fun u ↦ by
       have h_eq : ∀ v : V₀,
-          (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.1 v.1))) ^ 2 = (a u.1) ^ 2 :=
-        fun v ↦ by rw [walshFourier_rankOne_eq_of_isBasisInvariant hf_inv u.1 v.2 hv₀]
+          (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.val v.val))) ^ 2 = (a u.val) ^ 2 :=
+        fun v ↦ by rw [walshFourier_rankOne_eq_of_isBasisInvariant hf_inv u.val v.property hv₀]
       rw [Finset.sum_congr rfl fun v _ ↦ h_eq v, Finset.sum_const, Finset.card_univ,
         nsmul_eq_mul]
     rw [Finset.sum_congr rfl fun u _ ↦ hconst u, ← Finset.mul_sum]
   have hP1 : ∀ M, bilinearLevelOneProj f M = ∑ p : U₀ × V₀,
-      a p.1.1 * zmod2Sign (matrixDotEquiv n ℓ (rankOneMatrix p.1.1 p.2.1) M) := fun M ↦ by
+      a p.1.val * zmod2Sign (matrixDotEquiv n ℓ (rankOneMatrix p.1.val p.2.val) M) := fun M ↦ by
     rw [bilinearLevelOneProj_def, sum_rankOne_eq_subtype]
     exact Finset.sum_congr rfl fun p _ ↦ by
-      rw [walshFourier_rankOne_eq_of_isBasisInvariant hf_inv p.1.1 p.2.2 hv₀]
+      rw [walshFourier_rankOne_eq_of_isBasisInvariant hf_inv p.1.val p.2.property hv₀]
   let innerSum : (Fin 4 → V₀) → ℝ := fun v ↦
-    ∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-      ∏ k : Fin 4, a (u k).1 else 0
+    ∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+      ∏ k : Fin 4, a (u k).val else 0
   have hpi :
       (Fintype.piFinset fun _ : Fin 4 ↦ (Finset.univ : Finset (U₀ × V₀))) = Finset.univ := by
     ext p; simp
@@ -565,8 +576,8 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
   have hexpand : bilinExpect (fun M ↦ (bilinearLevelOneProj f M) ^ 4) =
       ∑ v : Fin 4 → V₀, innerSum v := by
     have hpow : ∀ M, (bilinearLevelOneProj f M) ^ 4 = ∑ p : Fin 4 → U₀ × V₀,
-        (∏ k : Fin 4, a (p k).1.1) *
-          zmod2Sign (matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1) M) :=
+        (∏ k : Fin 4, a (p k).1.val) * zmod2Sign
+          (matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val) M) :=
       fun M ↦ by
       rw [hP1 M, Finset.sum_pow', hpi]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -576,24 +587,25 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
     simp_rw [bilinExpect_def, hpow]; rw [Finset.sum_comm, Finset.mul_sum]
     have hterm : ∀ p : Fin 4 → U₀ × V₀,
         (Fintype.card (Matrix (Fin n) (Fin ℓ) (ZMod 2)) : ℝ)⁻¹ * ∑ M,
-          (∏ k : Fin 4, a (p k).1.1) *
-            zmod2Sign (matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1) M) =
-        if ∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1 = 0 then
-          ∏ k : Fin 4, a (p k).1.1 else 0 := fun p ↦ by
-      rw [← Finset.mul_sum, mul_comm (∏ k : Fin 4, a (p k).1.1), mul_left_comm]
-      by_cases h0 : ∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1 = 0
+          (∏ k : Fin 4, a (p k).1.val) * zmod2Sign
+            (matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val) M) =
+        if ∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val = 0 then
+          ∏ k : Fin 4, a (p k).1.val else 0 := fun p ↦ by
+      rw [← Finset.mul_sum, mul_comm (∏ k : Fin 4, a (p k).1.val), mul_left_comm]
+      by_cases h0 : ∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val = 0
       · rw [h0, map_zero]
         simp [Nat.cast_ne_zero.mpr Fintype.card_ne_zero]
-      · have hne : matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1) ≠ 0 :=
+      · have hne :
+            matrixDotEquiv n ℓ (∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val) ≠ 0 :=
           (matrixDotEquiv n ℓ).map_ne_zero_iff.mpr h0
         rw [sum_zmod2Sign_eq_zero_of_ne hne, zero_mul]
         exact (ite_eq_right_iff.mpr fun h ↦ (h0 h).elim).symm
     simp_rw [hterm]
     rw [Fintype.sum_equiv pairFnEquiv
-      (fun p ↦ if ∑ k : Fin 4, rankOneMatrix (p k).1.1 (p k).2.1 = 0 then
-        ∏ k : Fin 4, a (p k).1.1 else 0)
-      (fun q ↦ if ∑ k : Fin 4, rankOneMatrix (q.1 k).1 (q.2 k).1 = 0 then
-        ∏ k : Fin 4, a (q.1 k).1 else 0)
+      (fun p ↦ if ∑ k : Fin 4, rankOneMatrix (p k).1.val (p k).2.val = 0 then
+        ∏ k : Fin 4, a (p k).1.val else 0)
+      (fun q ↦ if ∑ k : Fin 4, rankOneMatrix (q.1 k).val (q.2 k).val = 0 then
+        ∏ k : Fin 4, a (q.1 k).val else 0)
       (fun _ ↦ rfl), Fintype.sum_prod_type, Finset.sum_comm]
   let balSet : Finset (Fin 4 → V₀) := Finset.univ.filter IsBalancedQuad
   have hfilter_bal : ∑ v : Fin 4 → V₀, innerSum v =
@@ -601,7 +613,7 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
     refine (Finset.sum_subset (Finset.filter_subset _ _) fun v _ hv ↦ ?_).symm
     have hnb : ¬ IsBalancedQuad v := by simpa [balSet] using hv
     exact Finset.sum_eq_zero fun u _ ↦ by
-      by_cases hsum : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0
+      by_cases hsum : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0
       · exact (hnb (rankOne_sum_four_balanced hsum)).elim
       · simp [hsum]
   let P := {p : Fin 4 × Fin 4 // p.1 < p.2}
@@ -613,9 +625,9 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
   let π₃ : Equiv.Perm (Fin 4) := Equiv.swap 1 3
   let Q₂ := Q₂p π₁ ∪ Q₂p π₂ ∪ Q₂p π₃
   let Q₃p (p : P) := balSet.filter
-    (fun v ↦ v p.1.1 = v p.1.2 ∧ ∀ q : P, v q.1.1 = v q.1.2 → q = p)
+    (fun v ↦ v p.val.1 = v p.val.2 ∧ ∀ q : P, v q.val.1 = v q.val.2 → q = p)
   let Q₃ := Finset.univ.biUnion Q₃p
-  let Q₄ := balSet.filter (fun v ↦ ∀ p : P, v p.1.1 ≠ v p.1.2)
+  let Q₄ := balSet.filter (fun v ↦ ∀ p : P, v p.val.1 ≠ v p.val.2)
   have h12 : Disjoint Q₁ Q₂ := Finset.disjoint_left.mpr fun v hv1 hv2 ↦ by
     have h := (Finset.mem_filter.mp hv1).2
     dsimp only [Q₂, Q₂p] at hv2
@@ -636,7 +648,7 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
       have hp01 : v 0 = v 1 := h1.1; have hp23 : v 2 = v 3 := h1.2.1.symm.trans h1.2.2
       have h01 := h3.2 ⟨(0, 1), by decide⟩ hp01
       have h23 := h3.2 ⟨(2, 3), by decide⟩ hp23
-      exact absurd (congrArg (fun q : P ↦ q.1.1) (h01.trans h23.symm)) (by decide)
+      exact absurd (congrArg (fun q : P ↦ q.val.1) (h01.trans h23.symm)) (by decide)
   have hQ₃_disj2 : Disjoint Q₃ Q₂ := (Finset.disjoint_biUnion_left _ _ _).mpr fun p _ ↦
     Finset.disjoint_left.mpr fun v hv3 hv2 ↦ by
       have h3 := (Finset.mem_filter.mp hv3).2
@@ -650,11 +662,11 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
         Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 4) ≠ 1)
           (by decide : (2 : Fin 4) ≠ 3)] at hv2
       rcases hv2 with (⟨_, h01, h23, _⟩ | ⟨_, h02, h13, _⟩) | ⟨_, h03, h21, _⟩
-      · exact absurd (congrArg (fun q : P ↦ q.1.1)
+      · exact absurd (congrArg (fun q : P ↦ q.val.1)
           ((h3.2 ⟨(0, 1), by decide⟩ h01).trans (h3.2 ⟨(2, 3), by decide⟩ h23).symm)) (by decide)
-      · exact absurd (congrArg (fun q : P ↦ q.1.2)
+      · exact absurd (congrArg (fun q : P ↦ q.val.2)
           ((h3.2 ⟨(0, 2), by decide⟩ h02).trans (h3.2 ⟨(1, 3), by decide⟩ h13).symm)) (by decide)
-      · exact absurd (congrArg (fun q : P ↦ q.1.1)
+      · exact absurd (congrArg (fun q : P ↦ q.val.1)
           ((h3.2 ⟨(0, 3), by decide⟩ h03).trans
             (h3.2 ⟨(1, 2), by decide⟩ h21.symm).symm)) (by decide)
   have hQ₄_disj1 : Disjoint Q₁ Q₄ := Finset.disjoint_filter.mpr fun v _ h1 h4 ↦
@@ -681,10 +693,10 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
     refine ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩
     · rcases hv with ((hv | ((hv | hv) | hv)) | ⟨_, hv⟩) | hv <;> exact hv.1
     · have hbal : IsBalancedQuad v := (Finset.mem_filter.mp hv).2
-      by_cases hall : ∀ p : P, v p.1.1 ≠ v p.1.2
+      by_cases hall : ∀ p : P, v p.val.1 ≠ v p.val.2
       · exact Or.inr ⟨hv, hall⟩
       · push Not at hall; obtain ⟨p, hvp⟩ := hall
-        by_cases huniq : ∀ q : P, v q.1.1 = v q.1.2 → q = p
+        by_cases huniq : ∀ q : P, v q.val.1 = v q.val.2 → q = p
         · exact Or.inl (Or.inr ⟨p, hv, hvp, huniq⟩)
         · push Not at huniq; obtain ⟨q, hvq, hne⟩ := huniq
           have hdich := balanced_two_pairs_dichotomy hbal (Ne.symm hne) hvp hvq
@@ -711,12 +723,13 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
     have hterm : ∀ v ∈ Q₁, innerSum v ≤ η ^ 2 * S := fun v hv ↦ by
       have h := (Finset.mem_filter.mp hv).2
       have hiff : ∀ u : Fin 4 → U₀,
-          (∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0) ↔
-            (u 0).1 + (u 1).1 + (u 2).1 + (u 3).1 = 0 := fun u ↦ by
-        have hs : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 =
-            rankOneMatrix ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) (v 0).1 := by
+          (∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0) ↔
+            (u 0).val + (u 1).val + (u 2).val + (u 3).val = 0 := fun u ↦ by
+        have hs : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val =
+            rankOneMatrix ((u 0).val + (u 1).val + (u 2).val + (u 3).val) (v 0).val := by
           simp only [Fin.sum_univ_four, ← h.1, ← h.2.1, ← h.2.2, rankOneMatrix_add_left]
-        rw [hs, rankOneMatrix_eq_zero_iff]; exact ⟨fun h0 ↦ h0.resolve_right (v 0).2, Or.inl⟩
+        rw [hs, rankOneMatrix_eq_zero_iff]
+        exact ⟨fun h0 ↦ h0.resolve_right (v 0).property, Or.inl⟩
       simpa [innerSum, hiff, a, v₀] using bilinear_rankOne_col_fourth_moment_le hf_bool hf_pr j₀
     have hc : Q₁.card ≤ Fintype.card V₀ :=
       Finset.card_le_card_of_injOn (fun v ↦ v 0) (fun _ _ ↦ Finset.mem_univ _)
@@ -752,8 +765,8 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
     have hbr : ∀ π : Equiv.Perm (Fin 4), ∑ v ∈ Q₂p π, innerSum v ≤ y ^ 2 := fun π ↦ by
       have hterm : ∀ v ∈ Q₂p π, innerSum v ≤ S ^ 2 := fun v hv ↦ by
         have h := (Finset.mem_filter.mp hv).2
-        change (∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-          ∏ k : Fin 4, a (u k).1 else 0) ≤ S ^ 2
+        change (∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+          ∏ k : Fin 4, a (u k).val else 0) ≤ S ^ 2
         rw [← sum_prod_perm_eq a π v]
         exact inner_sum_two_two_le a h.1 h.2.1 h.2.2
       have hc : (Q₂p π).card ≤ Fintype.card (V₀ × V₀) :=
@@ -796,10 +809,10 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
               rcases lt_or_gt_of_ne hπne with hlt | hgt
               · exact hy1 (π.injective (by
                   rw [pairPerm_one p]
-                  exact congrArg (fun q : P ↦ q.1.2) (hv'.2.2 ⟨(π x, π y), hlt⟩ heq)))
+                  exact congrArg (fun q : P ↦ q.val.2) (hv'.2.2 ⟨(π x, π y), hlt⟩ heq)))
               · exact hx1 (π.injective (by
                   rw [pairPerm_one p]
-                  exact congrArg (fun q : P ↦ q.1.2) (hv'.2.2 ⟨(π y, π x), hgt⟩ heq.symm)))
+                  exact congrArg (fun q : P ↦ q.val.2) (hv'.2.2 ⟨(π y, π x), hgt⟩ heq.symm)))
           exact ⟨isBalancedQuad_comp_perm (Finset.mem_filter.mp hv'.1).2 π,
             by dsimp only [Function.comp_def, π]; rw [pairPerm_zero, pairPerm_one]; exact hv'.2.1,
             hdis 0 2 (by decide) (by decide) (by decide),
@@ -807,8 +820,8 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
             hdis 2 3 (by decide) (by decide) (by decide)⟩
       have hterm : ∀ v ∈ Q₃p p, innerSum v ≤ S ^ 2 := fun v hv ↦ by
         have ⟨hbal, h01, h02, h03, h23⟩ := hdata v hv
-        change (∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0 then
-          ∏ k : Fin 4, a (u k).1 else 0) ≤ S ^ 2
+        change (∑ u : Fin 4 → U₀, if ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0 then
+          ∏ k : Fin 4, a (u k).val else 0) ≤ S ^ 2
         rw [← sum_prod_perm_eq a π v]
         exact inner_sum_three_base_le a hbal h01 h02 h03 h23
       have hc : (Q₃p p).card ≤ Fintype.card (V₀ × V₀) :=
@@ -853,8 +866,9 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
         left_inv := fun u ↦ funext fun k ↦ by fin_cases k <;> rfl
         right_inv := fun p ↦ Prod.ext rfl (funext fun i ↦ by fin_cases i <;> rfl) }
     have hVdata : ∀ v ∈ Q₄, (∀ c₀ c₁ c₂ : ZMod 2,
-          c₀ • (v 0).1 + c₁ • (v 1).1 + c₂ • (v 2).1 = 0 → c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0) ∧
-        (v 3).1 = (v 0).1 + (v 1).1 + (v 2).1 := fun v hv ↦ by
+          c₀ • (v 0).val + c₁ • (v 1).val + c₂ • (v 2).val = 0 →
+          c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0) ∧
+        (v 3).val = (v 0).val + (v 1).val + (v 2).val := fun v hv ↦ by
       have hv' := Finset.mem_filter.mp hv
       have hinj : Function.Injective v := fun i j hij ↦ by
         rcases lt_trichotomy i j with hlt | rfl | hgt
@@ -862,15 +876,15 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
         · rfl
         · exact (hv'.2 ⟨(j, i), hgt⟩ hij.symm).elim
       exact case_four_linear_indep_and_sum hinj (Finset.mem_filter.mp hv'.1).2
-    have hterm : ∀ v ∈ Q₄, innerSum v = ∑ u : U₀, (a u.1) ^ 4 := fun v hv ↦ by
+    have hterm : ∀ v ∈ Q₄, innerSum v = ∑ u : U₀, (a u.val) ^ 4 := fun v hv ↦ by
       have ⟨hind, hv3⟩ := hVdata v hv
       have hcond : ∀ u : Fin 4 → U₀,
-          (∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 = 0) ↔
+          (∑ k : Fin 4, rankOneMatrix (u k).val (v k).val = 0) ↔
             u 0 = u 3 ∧ u 1 = u 3 ∧ u 2 = u 3 := fun u ↦ by
-        have hs : ∑ k : Fin 4, rankOneMatrix (u k).1 (v k).1 =
-            rankOneMatrix ((u 0).1 + (u 3).1) (v 0).1 +
-              rankOneMatrix ((u 1).1 + (u 3).1) (v 1).1 +
-              rankOneMatrix ((u 2).1 + (u 3).1) (v 2).1 := by
+        have hs : ∑ k : Fin 4, rankOneMatrix (u k).val (v k).val =
+            rankOneMatrix ((u 0).val + (u 3).val) (v 0).val +
+              rankOneMatrix ((u 1).val + (u 3).val) (v 1).val +
+              rankOneMatrix ((u 2).val + (u 3).val) (v 2).val := by
           simp only [Fin.sum_univ_four, hv3, rankOneMatrix_add_left,
             rankOneMatrix_add_right]
           abel
@@ -880,7 +894,8 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
           fun ⟨h0, h1, h2⟩ ↦ by simp [h0, h1, h2, add_self_zmod2]⟩
       simp_rw [innerSum, hcond]
       rw [Fintype.sum_equiv eqv4 _ (fun p ↦
-        if p.2 = fun _ ↦ p.1 then a (p.2 0).1 * a (p.2 1).1 * a (p.2 2).1 * a p.1.1 else 0)
+        if p.2 = fun _ ↦ p.1 then
+          a (p.2 0).val * a (p.2 1).val * a (p.2 2).val * a p.1.val else 0)
         (fun u ↦ by
           dsimp only [eqv4, Equiv.coe_fn_mk]
           have hiff : (u 0 = u 3 ∧ u 1 = u 3 ∧ u 2 = u 3) ↔
@@ -914,27 +929,28 @@ theorem bilinear_level_one_l4_pow_four_le {n ℓ : ℕ} {η : ℝ} (hη : 0 ≤ 
           · exact e1
           · exact e2
           · exact e3
-    have hpow4_le : ∑ u : U₀, (Fintype.card V₀ : ℝ) ^ 2 * (a u.1) ^ 4 ≤
-        ∑ u : U₀, η ^ 2 * (a u.1) ^ 2 := Finset.sum_le_sum fun u _ ↦ by
-      have hbd :=
-        mul_abs_walshFourier_rankOne_le_of_isLevelOnePseudorandom hη hf_bool hf_inv hf_pr u.2 hv₀
+    have hpow4_le : ∑ u : U₀, (Fintype.card V₀ : ℝ) ^ 2 * (a u.val) ^ 4 ≤
+        ∑ u : U₀, η ^ 2 * (a u.val) ^ 2 := Finset.sum_le_sum fun u _ ↦ by
+      have hbd := mul_abs_walshFourier_rankOne_le_of_isLevelOnePseudorandom
+        hη hf_bool hf_inv hf_pr u.property hv₀
       rw [← hV₀_card] at hbd
-      have hsq : (Fintype.card V₀ : ℝ) ^ 2 * (a u.1) ^ 2 ≤ η ^ 2 := by
-        have h1 : |((Fintype.card V₀ : ℝ) * a u.1)| ≤ η := by
+      have hsq : (Fintype.card V₀ : ℝ) ^ 2 * (a u.val) ^ 2 ≤ η ^ 2 := by
+        have h1 : |((Fintype.card V₀ : ℝ) * a u.val)| ≤ η := by
           rwa [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
         have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
         rw [sq_abs, mul_pow] at h2; exact h2
-      calc (Fintype.card V₀ : ℝ) ^ 2 * (a u.1) ^ 4
-          = ((Fintype.card V₀ : ℝ) ^ 2 * (a u.1) ^ 2) * (a u.1) ^ 2 := by ring
-        _ ≤ η ^ 2 * (a u.1) ^ 2 := mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
-    calc ∑ v ∈ Q₄, innerSum v ≤ (Fintype.card (V₀ × (V₀ × V₀)) : ℝ) * ∑ u : U₀, (a u.1) ^ 4 :=
+      calc (Fintype.card V₀ : ℝ) ^ 2 * (a u.val) ^ 4
+          = ((Fintype.card V₀ : ℝ) ^ 2 * (a u.val) ^ 2) * (a u.val) ^ 2 := by ring
+        _ ≤ η ^ 2 * (a u.val) ^ 2 := mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
+    calc ∑ v ∈ Q₄, innerSum v ≤
+          (Fintype.card (V₀ × (V₀ × V₀)) : ℝ) * ∑ u : U₀, (a u.val) ^ 4 :=
           sum_le_of_card_le Q₄ innerSum (fun v hv ↦ (hterm v hv).le) hc
             (Finset.sum_nonneg fun _ _ ↦ by positivity)
-      _ = (Fintype.card V₀ : ℝ) * ∑ u : U₀, (Fintype.card V₀ : ℝ) ^ 2 * (a u.1) ^ 4 := by
+      _ = (Fintype.card V₀ : ℝ) * ∑ u : U₀, (Fintype.card V₀ : ℝ) ^ 2 * (a u.val) ^ 4 := by
           rw [Fintype.card_prod, Fintype.card_prod, Nat.cast_mul, Nat.cast_mul,
             Finset.mul_sum, Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ ≤ (Fintype.card V₀ : ℝ) * ∑ u : U₀, η ^ 2 * (a u.1) ^ 2 :=
+      _ ≤ (Fintype.card V₀ : ℝ) * ∑ u : U₀, η ^ 2 * (a u.val) ^ 2 :=
           mul_le_mul_of_nonneg_left hpow4_le (Nat.cast_nonneg _)
       _ = η ^ 2 * y := by rw [← Finset.mul_sum, hy]; ring
   rw [hexpand, hfilter_bal, hpart]; linarith
@@ -1115,15 +1131,15 @@ private lemma card_colFilter {n ℓ : ℕ} (j₀ : Fin ℓ) (x : Fin n → ZMod 
   classical
   rw [colFilter, ← Fintype.card_coe]
   refine Fintype.card_congr
-    { toFun := fun M i j ↦ (M.1 : Matrix (Fin n) (Fin ℓ) (ZMod 2)) i j.1
+    { toFun := fun M i j ↦ (M.val : Matrix (Fin n) (Fin ℓ) (ZMod 2)) i j.val
       invFun := fun y ↦ ⟨Matrix.of fun i j ↦ if h : j = j₀ then x i else y i ⟨j, h⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ by simp⟩⟩
       left_inv := fun M ↦ Subtype.ext (Matrix.ext fun i j ↦ by
-        have hM : ∀ k, M.1 k j₀ = x k := (Finset.mem_filter.mp M.2).2
+        have hM : ∀ k, M.val k j₀ = x k := (Finset.mem_filter.mp M.property).2
         by_cases h : j = j₀
         · subst h; simp [hM i]
         · simp [h])
-      right_inv := fun y ↦ by ext i j; simp [j.2] }
+      right_inv := fun y ↦ by ext i j; simp [j.property] }
 
 private def hyperFilter {n ℓ : ℕ} (W : Submodule (ZMod 2) (Fin n → ZMod 2)) :
     Finset (Matrix (Fin n) (Fin ℓ) (ZMod 2)) :=
@@ -1141,9 +1157,9 @@ private lemma card_hyperFilter {n ℓ : ℕ} (W : Submodule (ZMod 2) (Fin n → 
     (hyperFilter (ℓ := ℓ) W).card = 2 ^ ((n - 1) * ℓ) := by
   classical
   let eqv : ↥(hyperFilter (ℓ := ℓ) W) ≃ (Fin ℓ → W) :=
-    { toFun := fun M j ↦ ⟨fun i ↦ M.1 i j, mem_hyperFilter.mp M.2 j⟩
-      invFun := fun p ↦ ⟨Matrix.of fun i j ↦ (p j).1 i,
-        mem_hyperFilter.mpr fun j ↦ (p j).2⟩
+    { toFun := fun M j ↦ ⟨fun i ↦ M.val i j, mem_hyperFilter.mp M.property j⟩
+      invFun := fun p ↦ ⟨Matrix.of fun i j ↦ (p j).val i,
+        mem_hyperFilter.mpr fun j ↦ (p j).property⟩
       left_inv := fun _ ↦ Subtype.ext (Matrix.ext fun _ _ ↦ rfl)
       right_inv := fun _ ↦ rfl }
   have hdim : Module.finrank (ZMod 2) W = n - 1 := by omega

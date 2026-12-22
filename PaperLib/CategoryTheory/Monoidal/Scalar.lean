@@ -87,6 +87,9 @@ Drinfeld center `Center C`. All results are proved under standard Lean axioms.
   **19** (1980), 193–213, `doi:10.1016/0022-4049(80)90101-2`.
 * S. Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics **5**,
   Springer-Verlag, New York, 1971, `doi:10.1007/978-1-4612-9839-7`.
+* Nathan Corbyn, Lukas Heidemann, Nick Hu, Chiara Sarti, Calin Tataru, et al., *homotopy.io: a
+  proof assistant for finitely-presented globular $n$-categories*, arXiv:2402.13179 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -742,7 +745,8 @@ center `Center C` with `centralScalarSubmonoid C`. -/
   toFun φ := ⟨End.of φ.asHom.f,
     (centralScalarSubmonoid_def (End.of φ.asHom.f)).mpr
       ((unit_comm_iff_isCentralScalar φ.asHom.f).mp φ.asHom.comm)⟩
-  invFun a := End.of (Hom.mk a.1.asHom ((unit_comm_iff_isCentralScalar a.1.asHom).mpr a.2))
+  invFun a :=
+    End.of (Hom.mk a.val.asHom ((unit_comm_iff_isCentralScalar a.val.asHom).mpr a.property))
   left_inv _ := End.ext (Center.ext _ _ rfl)
   right_inv _ := Subtype.ext (End.ext rfl)
   map_mul' _ _ := Subtype.ext (End.ext rfl)

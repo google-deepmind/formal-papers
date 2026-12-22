@@ -136,14 +136,14 @@ private lemma fin_sum_sub_telescope {n : ℕ} (g : Fin (n + 1) → ℝ) :
     ring
 
 private lemma fin_sum_Ico_sub_telescope {n : ℕ} (g : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    ∑ s : Fin n, (if s.1 < k.1 then g s.succ - g s.castSucc else 0) = g k - g 0 := by
+    ∑ s : Fin n, (if s.val < k.val then g s.succ - g s.castSucc else 0) = g k - g 0 := by
   induction n with
   | zero => fin_cases k; simp
   | succ q ih =>
     rw [Fin.sum_univ_castSucc]
     by_cases hk : k = Fin.last (q + 1)
     · subst hk
-      have h1 : (∑ x : Fin q, if x.castSucc.1 < (Fin.last (q + 1)).1 then
+      have h1 : (∑ x : Fin q, if x.castSucc.val < (Fin.last (q + 1)).val then
           g x.castSucc.succ - g x.castSucc.castSucc else 0) =
           ∑ x : Fin q, (g x.succ.castSucc - g x.castSucc.castSucc) :=
         Finset.sum_congr rfl fun x _ ↦ by
@@ -152,9 +152,9 @@ private lemma fin_sum_Ico_sub_telescope {n : ℕ} (g : Fin (n + 1) → ℝ) (k :
         ite_eq_left (by simp), Fin.castSucc_zero, Fin.succ_last]
       ring
     · obtain ⟨k', rfl⟩ := Fin.exists_castSucc_eq.mpr hk
-      have h1 : (∑ x : Fin q, if x.castSucc.1 < k'.castSucc.1 then
+      have h1 : (∑ x : Fin q, if x.castSucc.val < k'.castSucc.val then
           g x.castSucc.succ - g x.castSucc.castSucc else 0) =
-          ∑ x : Fin q, (if x.1 < k'.1 then g x.succ.castSucc - g x.castSucc.castSucc else 0) :=
+          ∑ x : Fin q, (if x.val < k'.val then g x.succ.castSucc - g x.castSucc.castSucc else 0) :=
         Finset.sum_congr rfl fun x _ ↦ by simp only [Fin.val_castSucc, Fin.castSucc_succ]
       rw [h1, ih (fun i : Fin (q + 1) ↦ g i.castSucc) k',
         ite_eq_right (by simp only [Fin.val_last, Fin.val_castSucc]; omega),
@@ -211,9 +211,9 @@ private lemma monoPiecewiseCurve_apply_node {m p : ℕ}
   have hterm : ∀ s : Fin (m + 1), (if t s.succ ≤ t s.castSucc then 0 else
       (min (max (t k) (t s.castSucc)) (t s.succ) - t s.castSucc) /
         (t s.succ - t s.castSucc) * (v s.succ r - v s.castSucc r)) =
-      if s.1 < k.1 then v s.succ r - v s.castSucc r else 0 := fun s ↦ by
+      if s.val < k.val then v s.succ r - v s.castSucc r else 0 := fun s ↦ by
     have hts_le : t s.castSucc ≤ t s.succ := ht_mono (Fin.castSucc_le_succ s)
-    by_cases hlt : s.1 < k.1
+    by_cases hlt : s.val < k.val
     · have htk_ge : t s.succ ≤ t k := ht_mono hlt
       split_ifs with hts
       · rw [ht_eq s hts r, sub_self]
@@ -644,7 +644,7 @@ private lemma sum_rademacher_sup_curve_sq_le {p m : ℕ} {M : ℝ} (hM : 0 ≤ M
 
 private def monoExtendVec {m p : ℕ} (v : Fin (m + 1) → Fin p → ℝ) (w : Fin p → ℝ)
     (j : Fin (m + 2)) (r : Fin p) : ℝ :=
-  if hj : j.1 ≤ m then v ⟨j.1, Nat.lt_succ_of_le hj⟩ r else w r
+  if hj : j.val ≤ m then v ⟨j.val, Nat.lt_succ_of_le hj⟩ r else w r
 
 private lemma sum_rademacher_monotone_vectors_sq_le {m p : ℕ}
     (v : Fin (m + 1) → Fin p → ℝ) (w : Fin p → ℝ)
@@ -658,7 +658,7 @@ private lemma sum_rademacher_monotone_vectors_sq_le {m p : ℕ}
   have hv_ext_cast : ∀ (s : Fin (m + 1)) (r : Fin p), monoExtendVec v w s.castSucc r = v s r :=
     fun s r ↦ by
       dsimp only [monoExtendVec]
-      rw [dite_eq_left (show s.castSucc.1 ≤ m from Nat.le_of_lt_succ s.2)]
+      rw [dite_eq_left (show s.castSucc.val ≤ m from Nat.le_of_lt_succ s.isLt)]
       rfl
   have hv_ext0 : ∀ r : Fin p, monoExtendVec v w 0 r = 0 := fun r ↦ by
     rw [show (0 : Fin (m + 2)) = (0 : Fin (m + 1)).castSucc from rfl, hv_ext_cast, hv0 r]
@@ -1052,11 +1052,11 @@ theorem integral_mbbUnifProb_finset_sup_monotone_sq_le {n l p : ℕ} (hp : 1 ≤
   have hm_eq : T.card = (T.card - 1) + 1 :=
     (Nat.sub_add_cancel (Finset.card_pos.mpr (Finset.insert_nonempty a S))).symm
   let e : Fin ((T.card - 1) + 1) ≃o T := T.orderIsoOfFin hm_eq
-  let xSeq : Fin ((T.card - 1) + 1) → EReal := fun s ↦ (e s).1
+  let xSeq : Fin ((T.card - 1) + 1) → EReal := fun s ↦ (e s).val
   have hxSeq_a : xSeq 0 = a := by
     have ha_mem : a ∈ T := Finset.mem_insert_self a S
     have hle1 : a ≤ xSeq 0 := by
-      rcases Finset.mem_insert.mp (e 0).2 with hEq | hMem
+      rcases Finset.mem_insert.mp (e 0).property with hEq | hMem
       · exact hEq.ge
       · exact (hS_sub _ hMem).1
     have hle2 : xSeq 0 ≤ a := by
@@ -1065,7 +1065,7 @@ theorem integral_mbbUnifProb_finset_sup_monotone_sq_le {n l p : ℕ} (hp : 1 ≤
       exact h1
     exact le_antisymm hle2 hle1
   have hxSeq_lt : ∀ s : Fin ((T.card - 1) + 1), xSeq s < b := fun s ↦ by
-    rcases Finset.mem_insert.mp (e s).2 with hEq | hMem
+    rcases Finset.mem_insert.mp (e s).property with hEq | hMem
     · obtain ⟨y, hy⟩ := hS_ne
       exact hEq.trans_lt ((hS_sub y hy).1.trans_lt (hS_sub y hy).2)
     · exact (hS_sub (xSeq s) hMem).2
@@ -1082,7 +1082,7 @@ theorem integral_mbbUnifProb_finset_sup_monotone_sq_le {n l p : ℕ} (hp : 1 ≤
       |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
         (f (b_draw r) x - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x)|)
     set s₀ := e.symm ⟨x₀, Finset.mem_insert_of_mem hx₀S⟩
-    have hs₀_eq : xSeq s₀ = x₀ := by change (e (e.symm ⟨x₀, _⟩)).1 = x₀; simp
+    have hs₀_eq : xSeq s₀ = x₀ := by change (e (e.symm ⟨x₀, _⟩)).val = x₀; simp
     rw [hx₀_eq, sq_abs, show ((Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
         (f (b_draw r) x₀ - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x₀)) ^ 2 =
       ((Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
@@ -1130,35 +1130,35 @@ theorem integral_mbbUnifProb_sup_monotone_cell_sq_le {n l p : ℕ} (hp : 1 ≤ p
     (hfa : ∀ i : Fin (n - l + 1), f i a = 0)
     (hf_mono : ∀ i : Fin (n - l + 1), Monotone (f i))
     (hfM : ∀ i : Fin (n - l + 1), ∀ x < b, f i x ≤ M i)
-    (hfin : (Set.range fun x : Set.Ico a b ↦ fun i : Fin (n - l + 1) ↦ f i x.1).Finite) :
+    (hfin : (Set.range fun x : Set.Ico a b ↦ fun i : Fin (n - l + 1) ↦ f i x.val).Finite) :
     ∫ b_draw, (sSup (Set.range fun x : Set.Ico a b ↦
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-          (f (b_draw r) x.1 -
-            ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)|)) ^ 2
+          (f (b_draw r) x.val -
+            ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)|)) ^ 2
         ∂(mbbUnifProb n l p : Measure (MBBDraw n l p)) ≤
       1220 * (((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), (M i) ^ 2) := by
   classical
   let V : Finset (Fin (n - l + 1) → ℝ) := hfin.toFinset
   choose rep hrep using fun v (hv : v ∈ V) ↦ hfin.mem_toFinset.mp hv
-  let S : Finset EReal := V.attach.image (fun v ↦ (rep v.1 v.2).1)
+  let S : Finset EReal := V.attach.image (fun v ↦ (rep v.val v.property).val)
   have hS_ne : S.Nonempty := by
     have hv0 : (fun i : Fin (n - l + 1) ↦ f i a) ∈ V :=
       hfin.mem_toFinset.mpr ⟨⟨a, le_rfl, hab⟩, rfl⟩
-    exact ⟨(rep _ hv0).1, Finset.mem_image.mpr ⟨⟨_, hv0⟩, Finset.mem_attach _ _, rfl⟩⟩
+    exact ⟨(rep _ hv0).val, Finset.mem_image.mpr ⟨⟨_, hv0⟩, Finset.mem_attach _ _, rfl⟩⟩
   have hS_sub : ∀ x ∈ S, a ≤ x ∧ x < b := fun x hx ↦ by
-    rcases Finset.mem_image.mp hx with ⟨⟨v, hv⟩, _, rfl⟩; exact (rep v hv).2
+    rcases Finset.mem_image.mp hx with ⟨⟨v, hv⟩, _, rfl⟩; exact (rep v hv).property
   have hpt_x : ∀ (b_draw : MBBDraw n l p) (x : Set.Ico a b),
       |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-        (f (b_draw r) x.1 - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)| ≤
+        (f (b_draw r) x.val - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)| ≤
       S.sup' hS_ne fun z ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
         (f (b_draw r) z - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i z)| := by
     intro b_draw x
-    have hv : (fun i : Fin (n - l + 1) ↦ f i x.1) ∈ V := hfin.mem_toFinset.mpr ⟨x, rfl⟩
-    set y : EReal := (rep _ hv).1
-    have hfeq : ∀ i : Fin (n - l + 1), f i y = f i x.1 := fun i ↦ congr_fun (hrep _ hv) i
+    have hv : (fun i : Fin (n - l + 1) ↦ f i x.val) ∈ V := hfin.mem_toFinset.mpr ⟨x, rfl⟩
+    set y : EReal := (rep _ hv).val
+    have hfeq : ∀ i : Fin (n - l + 1), f i y = f i x.val := fun i ↦ congr_fun (hrep _ hv) i
     have hval :
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-          (f (b_draw r) x.1 - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)| =
+          (f (b_draw r) x.val - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)| =
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
           (f (b_draw r) y - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i y)| := by
       congr 2; refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -1169,13 +1169,13 @@ theorem integral_mbbUnifProb_sup_monotone_cell_sq_le {n l p : ℕ} (hp : 1 ≤ p
       (f (b_draw r) z - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i z)|) hyS
   have hpt : ∀ b_draw : MBBDraw n l p,
       sSup (Set.range fun x : Set.Ico a b ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-        (f (b_draw r) x.1 - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)|) ≤
+        (f (b_draw r) x.val - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)|) ≤
       S.sup' hS_ne fun z ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
         (f (b_draw r) z - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i z)| := fun b_draw ↦
     csSup_le ⟨_, ⟨⟨a, le_rfl, hab⟩, rfl⟩⟩ (by rintro _ ⟨x, rfl⟩; exact hpt_x b_draw x)
   have hsSup_nn : ∀ b_draw : MBBDraw n l p,
       0 ≤ sSup (Set.range fun x : Set.Ico a b ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-        (f (b_draw r) x.1 - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)|) :=
+        (f (b_draw r) x.val - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)|) :=
     fun b_draw ↦ (abs_nonneg _).trans
       (le_csSup ⟨_, by rintro _ ⟨x, rfl⟩; exact hpt_x b_draw x⟩ ⟨⟨a, le_rfl, hab⟩, rfl⟩)
   refine (integral_mono Integrable.of_finite Integrable.of_finite fun b_draw ↦
@@ -1191,20 +1191,20 @@ theorem integral_mbbUnifProb_sup_monotone_cell_le {n l p : ℕ} (hp : 1 ≤ p)
     (hfa : ∀ i : Fin (n - l + 1), f i a = 0)
     (hf_mono : ∀ i : Fin (n - l + 1), Monotone (f i))
     (hfM : ∀ i : Fin (n - l + 1), ∀ x < b, f i x ≤ M i)
-    (hfin : (Set.range fun x : Set.Ico a b ↦ fun i : Fin (n - l + 1) ↦ f i x.1).Finite) :
+    (hfin : (Set.range fun x : Set.Ico a b ↦ fun i : Fin (n - l + 1) ↦ f i x.val).Finite) :
     ∫ b_draw, (sSup (Set.range fun x : Set.Ico a b ↦
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-          (f (b_draw r) x.1 -
-            ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)|))
+          (f (b_draw r) x.val -
+            ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)|))
         ∂(mbbUnifProb n l p : Measure (MBBDraw n l p)) ≤
       35 * Real.sqrt (((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), (M i) ^ 2) :=
   integral_mbbUnifProb_le_sqrt_sq_mul
     (fun b_draw ↦ by
       have hbdd : BddAbove (Set.range fun x : Set.Ico a b ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
-          (f (b_draw r) x.1 - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.1)|) :=
+          (f (b_draw r) x.val - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), f i x.val)|) :=
         ((hfin.image fun v : Fin (n - l + 1) → ℝ ↦ |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
             (v (b_draw r) - ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), v i)|).subset
-          (by rintro _ ⟨x, rfl⟩; exact ⟨fun i ↦ f i x.1, ⟨x, rfl⟩, rfl⟩)).bddAbove
+          (by rintro _ ⟨x, rfl⟩; exact ⟨fun i ↦ f i x.val, ⟨x, rfl⟩, rfl⟩)).bddAbove
       exact (abs_nonneg _).trans (le_csSup hbdd ⟨⟨a, le_rfl, hab⟩, rfl⟩))
     (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
     (integral_mbbUnifProb_sup_monotone_cell_sq_le hp f M hab hfa hf_mono hfM hfin)
@@ -1212,19 +1212,19 @@ theorem integral_mbbUnifProb_sup_monotone_cell_le {n l p : ℕ} (hp : 1 ≤ p)
 private noncomputable def mbbCellCount (Y : ℕ → ℝ) (n l : ℕ) (a : EReal)
     (i : Fin (n - l + 1)) (x : EReal) : ℝ :=
   ∑ s ∈ Finset.range l,
-    if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) ≤ x then (1 : ℝ) else 0
+    if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) ≤ x then (1 : ℝ) else 0
 
 private noncomputable def mbbCellTotal (Y : ℕ → ℝ) (n l : ℕ) (a b : EReal)
     (i : Fin (n - l + 1)) : ℝ :=
   ∑ s ∈ Finset.range l,
-    if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) < b then (1 : ℝ) else 0
+    if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) < b then (1 : ℝ) else 0
 
 private lemma mbbCellCount_hypotheses (Y : ℕ → ℝ) (n l : ℕ) (a b : EReal) :
     (∀ i, mbbCellCount Y n l a i a = 0) ∧
     (∀ i, Monotone (mbbCellCount Y n l a i)) ∧
     (∀ i, ∀ x < b, mbbCellCount Y n l a i x ≤ mbbCellTotal Y n l a b i) ∧
     (Set.range fun x : Set.Ico a b ↦
-      fun i : Fin (n - l + 1) ↦ mbbCellCount Y n l a i x.1).Finite := by
+      fun i : Fin (n - l + 1) ↦ mbbCellCount Y n l a i x.val).Finite := by
   classical
   refine ⟨fun i ↦ Finset.sum_eq_zero fun s _ ↦ ite_eq_right fun ⟨h1, h2⟩ ↦ (h1.trans_le h2).false,
     fun i _ _ hx ↦ Finset.sum_le_sum fun s _ ↦ by
@@ -1242,13 +1242,13 @@ private lemma mbbCellCount_hypotheses (Y : ℕ → ℝ) (n l : ℕ) (a b : EReal
   let K : ℕ := n - l + 1 + l
   let Ψ : Finset (Fin K) → Fin (n - l + 1) → ℝ := fun A i ↦
     ∑ s ∈ Finset.range l,
-      if h : i.1 + s < K then (if ⟨i.1 + s, h⟩ ∈ A then (1 : ℝ) else 0) else 0
+      if h : i.val + s < K then (if ⟨i.val + s, h⟩ ∈ A then (1 : ℝ) else 0) else 0
   refine (Set.finite_univ.image Ψ).subset ?_
   rintro _ ⟨x, rfl⟩
   let A : Finset (Fin K) :=
-    Finset.univ.filter fun j : Fin K ↦ a < (Y j.1 : EReal) ∧ (Y j.1 : EReal) ≤ x.1
+    Finset.univ.filter fun j : Fin K ↦ a < (Y j.val : EReal) ∧ (Y j.val : EReal) ≤ x.val
   refine ⟨A, Set.mem_univ A, funext fun i ↦ Finset.sum_congr rfl fun s hs ↦ ?_⟩
-  have hlt : i.1 + s < K := by have := i.isLt; have := Finset.mem_range.mp hs; omega
+  have hlt : i.val + s < K := by have := i.isLt; have := Finset.mem_range.mp hs; omega
   simp [A, hlt]
 
 /-- $p$-independent $L^2$ uniform cell-supremum bound for moving-block-bootstrap indicator counts
@@ -1259,15 +1259,15 @@ theorem integral_mbbUnifProb_sSup_indicator_cell_sq_le {n l p : ℕ} (hp : 1 ≤
     ∫ b_draw, (sSup (Set.range fun x : Set.Ico a b ↦
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
           ((∑ s ∈ Finset.range l,
-              if a < (Y ((b_draw r).1 + s) : EReal) ∧ (Y ((b_draw r).1 + s) : EReal) ≤ x.1
+              if a < (Y ((b_draw r).val + s) : EReal) ∧ (Y ((b_draw r).val + s) : EReal) ≤ x.val
               then (1 : ℝ) else 0) -
             ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), ∑ s ∈ Finset.range l,
-              if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) ≤ x.1
+              if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) ≤ x.val
               then (1 : ℝ) else 0)|)) ^ 2
         ∂(mbbUnifProb n l p : Measure (MBBDraw n l p)) ≤
       1220 * (((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1),
         (∑ s ∈ Finset.range l,
-          if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) < b
+          if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) < b
           then (1 : ℝ) else 0) ^ 2) := by
   obtain ⟨hfa, hf_mono, hfM, hfin⟩ := mbbCellCount_hypotheses Y n l a b
   exact integral_mbbUnifProb_sup_monotone_cell_sq_le hp
@@ -1281,15 +1281,15 @@ theorem integral_mbbUnifProb_sSup_indicator_cell_le {n l p : ℕ} (hp : 1 ≤ p)
     ∫ b_draw, (sSup (Set.range fun x : Set.Ico a b ↦
         |(Real.sqrt (p : ℝ))⁻¹ * ∑ r : Fin p,
           ((∑ s ∈ Finset.range l,
-              if a < (Y ((b_draw r).1 + s) : EReal) ∧ (Y ((b_draw r).1 + s) : EReal) ≤ x.1
+              if a < (Y ((b_draw r).val + s) : EReal) ∧ (Y ((b_draw r).val + s) : EReal) ≤ x.val
               then (1 : ℝ) else 0) -
             ((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1), ∑ s ∈ Finset.range l,
-              if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) ≤ x.1
+              if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) ≤ x.val
               then (1 : ℝ) else 0)|))
         ∂(mbbUnifProb n l p : Measure (MBBDraw n l p)) ≤
       35 * Real.sqrt (((n - l + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n - l + 1),
         (∑ s ∈ Finset.range l,
-          if a < (Y (i.1 + s) : EReal) ∧ (Y (i.1 + s) : EReal) < b
+          if a < (Y (i.val + s) : EReal) ∧ (Y (i.val + s) : EReal) < b
           then (1 : ℝ) else 0) ^ 2) := by
   obtain ⟨hfa, hf_mono, hfM, hfin⟩ := mbbCellCount_hypotheses Y n l a b
   exact integral_mbbUnifProb_sup_monotone_cell_le hp

@@ -136,7 +136,7 @@ theorem MeasurePreserving.infoFun_preimage {X Y : Type*} [MeasurableSpace X] [Me
   obtain ⟨A, hA, hfxA⟩ := Set.mem_iUnion₂.mp (hsup.symm ▸ Set.mem_univ (f x))
   have hBmem : f ⁻¹' A ∈ (P.preimage f).parts :=
     Finpartition.mem_parts_preimage_iff.mpr
-      ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hfxA⟩, A, hA, rfl⟩
+      ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hfxA⟩, A, hA, rfl⟩
   rw [infoFun_apply_of_mem μ hBmem hfxA, infoFun_apply_of_mem ν hA hfxA,
     hf.measureReal_preimage (hP A hA).nullMeasurableSet]
 
@@ -259,7 +259,7 @@ private lemma condExp_indicator_generateFrom_finpartition_ae_eq (μ : Measure[m�
     constructor
     · intro hx
       have hmem : (Q.indexedPartition.index x : Set Ω) ∈ Q.parts :=
-        (Q.indexedPartition.index x).2
+        (Q.indexedPartition.index x).property
       have hx_in : x ∈ (Q.indexedPartition.index x : Set Ω) :=
         Q.indexedPartition.mem_iff_index_eq.mpr rfl
       refine ⟨Q.indexedPartition.index x, ⟨hmem, fun y hy ↦ ?_⟩, hx_in⟩
@@ -346,7 +346,8 @@ theorem infoFun_inf_ae_eq (μ : Measure[m₀] Ω) [IsFiniteMeasure μ]
   obtain ⟨B, hB, hωB⟩ := Set.mem_iUnion₂.mp (hsupQ.symm ▸ Set.mem_univ ω)
   have hABmem : A ∩ B ∈ (P ⊓ Q).parts := by
     rw [Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image]
-    exact ⟨Set.nonempty_iff_ne_empty.mp ⟨ω, hωA, hωB⟩, (A, B), Finset.mem_product.mpr ⟨hA, hB⟩, rfl⟩
+    exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨ω, hωA, hωB⟩, (A, B),
+      Finset.mem_product.mpr ⟨hA, hB⟩, rfl⟩
   rw [infoFun_apply_of_mem μ hABmem ⟨hωA, hωB⟩, infoFun_apply_of_mem μ hB hωB,
     condInfoFun_apply_of_mem (MeasurableSpace.generateFrom (Q.parts : Set (Set Ω))) μ hA hωA,
     hceω A hA]
@@ -714,7 +715,7 @@ private lemma lintegral_sup_condInfoFun_lt_top {μ : Measure Ω} [IsProbabilityM
         (Real.exp_lt_one_iff.mpr (by norm_num))).mul_left _
     have heq : (fun k : ℕ ↦ ENNReal.ofReal ((P.parts.card : ℝ) * Real.exp (-(k : ℝ)))) =
         fun k : ℕ ↦ ENNReal.ofReal ((P.parts.card : ℝ) * (Real.exp (-1)) ^ k) := by
-      ext k; congr 2; rw [← Real.exp_nat_mul]; congr 1; ring
+      ext k; congr 2; rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [heq, ← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hr]
     exact ENNReal.ofReal_lt_top
   have hMk (k : ℕ) : MeasurableSet {x : Ω | (k : ℝ≥0∞) < M x} := hM_meas measurableSet_Ioi
@@ -1315,7 +1316,7 @@ theorem exists_nontrivial_infoFun_dynamicalRefinement_zero_and_pos :
             congr 1; omega
         have hmem : (fun ω : ℕ → Bool ↦ ω j) ⁻¹' {b} ∈ (Q.preimage (S^[j])).parts := by
           rw [Finpartition.mem_parts_preimage_iff]
-          refine ⟨Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ b, rfl⟩,
+          refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ b, rfl⟩,
             (fun ω : ℕ → Bool ↦ ω 0) ⁻¹' {b},
             Finpartition.mem_ofFibers_parts.mpr ⟨fun _ ↦ b, rfl⟩, ?_⟩
           ext ω; simp [hshift]

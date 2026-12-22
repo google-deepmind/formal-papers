@@ -6,6 +6,7 @@ public import PaperLib.Dynamics.RationalParameterTeichmuller.FixedPointMultiplic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Polynomial.Basic
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Contour.Residue.Theorem
 
@@ -52,6 +53,11 @@ multiplier balance laws, and the sharpness counterexample $z \mapsto z^{-(n - 1)
   `Dynamics.RatMap.re_projMultiplier_invPowRatMap_lt_one`,
   `Dynamics.RatMap.not_exists_isSuperattractingFixedPt_invPowRatMap`,
   `Dynamics.RatMap.invPowRatMap_three_witness`.
+
+## References
+
+* Mohd Vaseem, *Real non-attractive fixed point conjecture for complex harmonic functions*,
+  arXiv:2507.18414 (2025) (source licensed under CC BY 4.0).
 -/
 open Filter Topology Metric Complex
 open scoped Matrix MatrixGroups Pointwise Polynomial Real
@@ -83,31 +89,32 @@ noncomputable def residueFixedPtIndex (f : RatMap d ℂ) (z : P1 ℂ) : ℂ :=
       classical
       exact match z with
       | P1.finite x =>
-        if P1.finite x ∈ (mkPair pq.1.1 pq.1.2 pq.2).fixedPoints then
-          Dynamics.holomorphicFixedPtIndex (fun w : ℂ ↦ pq.1.1.eval w / pq.1.2.eval w) x
+        if P1.finite x ∈ (mkPair pq.val.1 pq.val.2 pq.property).fixedPoints then
+          Dynamics.holomorphicFixedPtIndex (fun w : ℂ ↦ pq.val.1.eval w / pq.val.2.eval w) x
         else 0
       | P1.infty =>
-        if P1.infty ∈ (mkPair pq.1.1 pq.1.2 pq.2).fixedPoints then
+        if P1.infty ∈ (mkPair pq.val.1 pq.val.2 pq.property).fixedPoints then
           Dynamics.holomorphicFixedPtIndex
-            (fun w : ℂ ↦ (reflect d pq.1.2).eval w / (reflect d pq.1.1).eval w) 0
+            (fun w : ℂ ↦ (reflect d pq.val.2).eval w / (reflect d pq.val.1).eval w) 0
         else 0)
     fun pq₁ pq₂ ⟨u, hp, hq⟩ ↦ by
       classical
-      have hmk : mkPair pq₂.1.1 pq₂.1.2 pq₂.2 = mkPair pq₁.1.1 pq₁.1.2 pq₁.2 :=
+      have hmk : mkPair pq₂.val.1 pq₂.val.2 pq₂.property =
+          mkPair pq₁.val.1 pq₁.val.2 pq₁.property :=
         ((mkPair_eq_mkPair_iff _ _).mpr ⟨u, hp, hq⟩).symm
       cases z with
       | finite x =>
         dsimp only
-        have hfn : (fun w : ℂ ↦ pq₂.1.1.eval w / pq₂.1.2.eval w) =
-            fun w : ℂ ↦ pq₁.1.1.eval w / pq₁.1.2.eval w := by
+        have hfn : (fun w : ℂ ↦ pq₂.val.1.eval w / pq₂.val.2.eval w) =
+            fun w : ℂ ↦ pq₁.val.1.eval w / pq₁.val.2.eval w := by
           funext w; simp [hp, hq, mul_div_mul_left _ _ u.ne_zero]
         rw [hmk, hfn]
       | infty =>
         dsimp only
         have hr (r : ℂ[X]) : reflect d (C (u : ℂ) * r) = C (u : ℂ) * reflect d r := by
           ext j; simp [coeff_reflect]
-        have hfn : (fun w : ℂ ↦ (reflect d pq₂.1.2).eval w / (reflect d pq₂.1.1).eval w) =
-            fun w : ℂ ↦ (reflect d pq₁.1.2).eval w / (reflect d pq₁.1.1).eval w := by
+        have hfn : (fun w : ℂ ↦ (reflect d pq₂.val.2).eval w / (reflect d pq₂.val.1).eval w) =
+            fun w : ℂ ↦ (reflect d pq₁.val.2).eval w / (reflect d pq₁.val.1).eval w := by
           funext w; simp [hp, hq, hr, mul_div_mul_left _ _ u.ne_zero]
         rw [hmk, hfn]
 

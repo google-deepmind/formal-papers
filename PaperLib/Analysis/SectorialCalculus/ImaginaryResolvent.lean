@@ -75,6 +75,13 @@ proved under standard Lean axioms; companion higher-order domain regularity live
   `hasGrowthBound_slowDampingLadderSemigroup`, `mem_resolventSet_slowDampingLadder_imag`,
   `not_isAnalyticSemigroup_slowDampingLadderSemigroup`,
   `not_differentiableWithinAt_slowDampingLadder_zero`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,8 +109,8 @@ theorem isDissipative_restrictScalars_iff_re_inner_nonpos (B : H →ₗ.[ℂ] H)
   let instR : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
   rw [isDissipative_iff_real_inner_nonpos]
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · simpa [real_inner_eq_re_inner] using h ⟨x, (B.mem_restrictScalars_domain ℝ).mpr x.2⟩
-  · simpa [real_inner_eq_re_inner] using h ⟨x, (B.mem_restrictScalars_domain ℝ).mp x.2⟩
+  · simpa [real_inner_eq_re_inner] using h ⟨x, (B.mem_restrictScalars_domain ℝ).mpr x.property⟩
+  · simpa [real_inner_eq_re_inner] using h ⟨x, (B.mem_restrictScalars_domain ℝ).mp x.property⟩
 
 end HilbertDissipative
 
@@ -132,7 +139,7 @@ generator `B`. -/
 theorem exists_contractionSemigroup_of_isDissipative_restrictScalars_zero_mem_resolventSet
     {B : X →ₗ.[ℂ] X} (hdense : Dense (B.domain : Set X))
     (hdiss : IsDissipative (B.restrictScalars ℝ))
-    (h0 : (0 : ℂ) ∈ B.resolventSet) :
+    (h0 : (0 : ℂ) ∈ B.continuousResolventSet) :
     ∃ (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
       S.toStronglyContinuousSemigroup.complexGenerator hS = B := by
   let lam : ℝ := (2 * (‖B.resolvent 0‖ + 1))⁻¹
@@ -143,10 +150,10 @@ theorem exists_contractionSemigroup_of_isDissipative_restrictScalars_zero_mem_re
         < lam * (‖B.resolvent 0‖ + 1) := mul_lt_mul_of_pos_left (lt_add_one _) hlam_pos
       _ = 1 / 2 := by dsimp [lam]; field_simp
       _ < 1 := by norm_num
-  have hlam_C : (lam : ℂ) ∈ B.resolventSet :=
-    TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one h0 hstep
-  have hlam_R : lam ∈ (B.restrictScalars ℝ).resolventSet :=
-    LinearPMap.mem_resolventSet_restrictScalars_iff.mpr (by simpa using hlam_C)
+  have hlam_C : (lam : ℂ) ∈ B.continuousResolventSet :=
+    TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one h0 hstep
+  have hlam_R : lam ∈ (B.restrictScalars ℝ).continuousResolventSet :=
+    LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mpr (by simpa using hlam_C)
   have hm : IsMDissipative (B.restrictScalars ℝ) :=
     hdiss.isMDissipative hlam_pos (LinearPMap.isResolventAt_resolvent hlam_R).smul_sub_surjective
   have hdenseR : Dense ((B.restrictScalars ℝ).domain : Set X) := by
@@ -164,7 +171,7 @@ theorem exists_contractionSemigroup_of_re_inner_nonpos_zero_mem_resolventSet
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {B : H →ₗ.[ℂ] H} (hdense : Dense (B.domain : Set H))
     (hdiss : ∀ x : B.domain, (⟪B x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ B.resolventSet) :
+    (h0 : (0 : ℂ) ∈ B.continuousResolventSet) :
     ∃ (S : ContractionSemigroup H) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
       S.toStronglyContinuousSemigroup.complexGenerator hS = B :=
   exists_contractionSemigroup_of_isDissipative_restrictScalars_zero_mem_resolventSet hdense
@@ -178,14 +185,15 @@ theorem exists_contractionSemigroup_complex_hilleYosida_iff (B : X →ₗ.[ℂ] 
     (∃ (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
         S.toStronglyContinuousSemigroup.complexGenerator hS = B) ↔
       Dense (B.domain : Set X) ∧
-        (∀ lam : ℝ, 0 < lam → (lam : ℂ) ∈ B.resolventSet) ∧
+        (∀ lam : ℝ, 0 < lam → (lam : ℂ) ∈ B.continuousResolventSet) ∧
         ∀ lam : ℝ, 0 < lam → ‖B.resolvent (lam : ℂ)‖ ≤ lam⁻¹ := by
   rw [contraction_complexGenerator_eq_iff_generator_eq_restrictScalars,
     exists_contractionSemigroup_generator_eq_iff_forall_norm_resolvent_le]
   have hr_iff (lam : ℝ) :
-      lam ∈ (B.restrictScalars ℝ).resolventSet ↔ (lam : ℂ) ∈ B.resolventSet := by
-    simp [Complex.coe_algebraMap]
-  have hn_eq {lam : ℝ} (h : lam ∈ (B.restrictScalars ℝ).resolventSet) :
+      lam ∈ (B.restrictScalars ℝ).continuousResolventSet ↔
+        (lam : ℂ) ∈ B.continuousResolventSet := by
+    simp [LinearPMap.mem_continuousResolventSet_restrictScalars_iff]
+  have hn_eq {lam : ℝ} (h : lam ∈ (B.restrictScalars ℝ).continuousResolventSet) :
       ‖(B.restrictScalars ℝ).resolvent lam‖ = ‖B.resolvent (lam : ℂ)‖ := by
     rw [← LinearPMap.restrictScalars_resolvent h, Complex.coe_algebraMap,
       ContinuousLinearMap.norm_restrictScalars]
@@ -199,7 +207,7 @@ theorem exists_contractionSemigroup_complex_hilleYosida_iff (B : X →ₗ.[ℂ] 
 /-- **Complex Hille–Yosida generation theorem for contraction semigroups**. -/
 theorem exists_contractionSemigroup_complex_hilleYosida {B : X →ₗ.[ℂ] X}
     (hdense : Dense (B.domain : Set X))
-    (hres : ∀ lam : ℝ, 0 < lam → (lam : ℂ) ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, 0 < lam → (lam : ℂ) ∈ B.continuousResolventSet)
     (hnorm : ∀ lam : ℝ, 0 < lam → ‖B.resolvent (lam : ℂ)‖ ≤ lam⁻¹) :
     ∃ (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
       S.toStronglyContinuousSemigroup.complexGenerator hS = B :=
@@ -214,7 +222,7 @@ theorem exists_stronglyContinuousSemigroup_complex_hilleYosida_iff
     (∃ (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear),
         S.complexGenerator hS = B ∧ S.HasGrowthBound omega M) ↔
       1 ≤ M ∧ Dense (B.domain : Set X) ∧
-        (∀ lam : ℝ, omega < lam → (lam : ℂ) ∈ B.resolventSet) ∧
+        (∀ lam : ℝ, omega < lam → (lam : ℂ) ∈ B.continuousResolventSet) ∧
         ∀ n : ℕ, 1 ≤ n → ∀ lam : ℝ, omega < lam →
           ‖B.resolvent (lam : ℂ) ^ n‖ ≤ M / (lam - omega) ^ n := by
   have heq :
@@ -227,9 +235,10 @@ theorem exists_stronglyContinuousSemigroup_complex_hilleYosida_iff
       ⟨S, hS, S.complexGenerator_eq_of_generator_eq_restrictScalars hS hgen, hb⟩⟩
   rw [heq, hilleYosida_generation_iff]
   have hr_iff (lam : ℝ) :
-      lam ∈ (B.restrictScalars ℝ).resolventSet ↔ (lam : ℂ) ∈ B.resolventSet := by
-    simp [Complex.coe_algebraMap]
-  have hpow_norm : ∀ {lam : ℝ} (_ : lam ∈ (B.restrictScalars ℝ).resolventSet) (n : ℕ),
+      lam ∈ (B.restrictScalars ℝ).continuousResolventSet ↔
+        (lam : ℂ) ∈ B.continuousResolventSet := by
+    simp [LinearPMap.mem_continuousResolventSet_restrictScalars_iff]
+  have hpow_norm : ∀ {lam : ℝ} (_ : lam ∈ (B.restrictScalars ℝ).continuousResolventSet) (n : ℕ),
       ‖(B.restrictScalars ℝ).resolvent lam ^ n‖ = ‖B.resolvent (lam : ℂ) ^ n‖ := by
     intro lam hresR n
     have hpow : (B.resolvent (lam : ℂ) ^ n).restrictScalars ℝ =
@@ -248,7 +257,7 @@ theorem exists_stronglyContinuousSemigroup_complex_hilleYosida_iff
 theorem exists_stronglyContinuousSemigroup_complex_hilleYosida
     {B : X →ₗ.[ℂ] X} {M omega : ℝ} (hM : 1 ≤ M)
     (hdense : Dense (B.domain : Set X))
-    (hres : ∀ lam : ℝ, omega < lam → (lam : ℂ) ∈ B.resolventSet)
+    (hres : ∀ lam : ℝ, omega < lam → (lam : ℂ) ∈ B.continuousResolventSet)
     (hpow : ∀ n : ℕ, 1 ≤ n → ∀ lam : ℝ, omega < lam →
       ‖B.resolvent (lam : ℂ) ^ n‖ ≤ M / (lam - omega) ^ n) :
     ∃ (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear),
@@ -320,7 +329,7 @@ private lemma sub_ofReal_mul_I_notMem_closedSector {r θ ω : ℝ} (hθ : θ < R
 
 private lemma imag_resolvent_bounds_of_limsup
     {G : X →ₗ.[ℂ] X}
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ G.resolventSet)
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ G.continuousResolventSet)
     (hbd : Filter.limsup (fun ω : ℝ ↦
       (‖(ω : ℂ) • G.resolvent ((ω : ℂ) * Complex.I)‖ : EReal)) (Filter.cocompact ℝ) < ⊤) :
     (∃ K₁ : ℝ, 0 < K₁ ∧ ∀ ω : ℝ, ‖G.resolvent ((ω : ℂ) * Complex.I)‖ ≤ K₁) ∧
@@ -365,16 +374,17 @@ private lemma imag_resolvent_bounds_of_limsup
 
 private lemma norm_resolvent_le_two_mul_of_re_mul_le_half
     {G : X →ₗ.[ℂ] X} {z : ℂ}
-    (hlam : ((z.im : ℂ) * Complex.I) ∈ G.resolventSet)
+    (hlam : ((z.im : ℂ) * Complex.I) ∈ G.continuousResolventSet)
     (hq : |z.re| * ‖G.resolvent ((z.im : ℂ) * Complex.I)‖ ≤ 1 / 2) :
-    z ∈ G.resolventSet ∧ ‖G.resolvent z‖ ≤ 2 * ‖G.resolvent ((z.im : ℂ) * Complex.I)‖ := by
+    z ∈ G.continuousResolventSet ∧
+      ‖G.resolvent z‖ ≤ 2 * ‖G.resolvent ((z.im : ℂ) * Complex.I)‖ := by
   let lam : ℂ := (z.im : ℂ) * Complex.I
   have hz_diff : z - lam = (z.re : ℂ) := by apply Complex.ext <;> simp [lam]
   have hdiff_norm : ‖z - lam‖ = |z.re| := by
     rw [hz_diff, Complex.norm_real, Real.norm_eq_abs]
   have hq1 : ‖z - lam‖ * ‖G.resolvent lam‖ < 1 := by
     rw [hdiff_norm]; exact hq.trans_lt (by norm_num)
-  refine ⟨TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hlam hq1, ?_⟩
+  refine ⟨TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hlam hq1, ?_⟩
   have hneum := LinearPMap.norm_resolvent_sub_sum_le hlam hq1 0
   simp only [Finset.range_zero, Finset.sum_empty, sub_zero, _root_.pow_zero, mul_one] at hneum
   rw [hdiff_norm] at hneum
@@ -392,18 +402,18 @@ semigroup. -/
 theorem isBoundedAnalyticSemigroup_of_imag_resolvent_limsup
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbd : Filter.limsup (fun ω : ℝ ↦
       (‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ : EReal))
       (Filter.cocompact ℝ) < ⊤) :
     S.IsBoundedAnalyticSemigroup hS := by
   let G := S.complexGenerator hS
-  change ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ G.resolventSet at hres
+  change ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ G.continuousResolventSet at hres
   obtain ⟨⟨K₁, hK₁, hbound₁⟩, ⟨K₂, hK₂, hbound₂⟩⟩ := imag_resolvent_bounds_of_limsup hres hbd
   let r₀ : ℝ := -(1 / (2 * K₁))
   have hr₀ : r₀ < 0 := neg_lt_zero.mpr (by positivity)
   have hstrip : ∀ z : ℂ, r₀ < z.re →
-      z ∈ G.resolventSet ∧ ‖z • G.resolvent z‖ ≤ M * (1 + 2 * K₂) := by
+      z ∈ G.continuousResolventSet ∧ ‖z • G.resolvent z‖ ≤ M * (1 + 2 * K₂) := by
     intro z hz
     have hM1 : 1 ≤ M := hb.one_le
     have hzim_bound : |z.im| * ‖G.resolvent ((z.im : ℂ) * Complex.I)‖ ≤ K₂ := by
@@ -446,7 +456,7 @@ theorem isBoundedAnalyticSemigroup_of_imag_resolvent_limsup
           ((le_of_eq (by field_simp [hK₂.ne', him_pos.ne'])).trans
             (le_mul_of_one_le_left (by positivity) hM1))
       · push Not at him_large
-        refine ⟨S.mem_resolventSet_complexGenerator hS hb hz_pos, ?_⟩
+        refine ⟨S.mem_continuousResolventSet_complexGenerator hS hb hz_pos, ?_⟩
         have hRz : ‖G.resolvent z‖ ≤ M / z.re := by
           simpa only [sub_zero] using S.norm_resolvent_complexGenerator_le hS hb hz_pos
         have hnorm_z : ‖z‖ ≤ (1 + 2 * K₂) * z.re := by
@@ -469,7 +479,7 @@ theorem isBoundedAnalyticSemigroup_of_imag_resolvent_limsup
 theorem isBoundedAnalyticSemigroup_of_imag_resolvent_bounded
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbd : ∃ K : ℝ, ∀ ω : ℝ,
       ‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ ≤ K) :
     S.IsBoundedAnalyticSemigroup hS := by
@@ -483,7 +493,7 @@ theorem isBoundedAnalyticSemigroup_of_imag_resolvent_bounded
 theorem isBoundedAnalyticSemigroup_of_imag_resolvent_bddAbove
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbd : BddAbove (Set.range fun ω : ℝ ↦
       ‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖)) :
     S.IsBoundedAnalyticSemigroup hS :=
@@ -496,7 +506,7 @@ $\omega \in \mathbb{R}$, with $\|\omega R(i\omega, G)\| \le K$ uniformly for $\o
 theorem IsBoundedAnalyticSemigroup.imag_resolvent_bounded_ne_zero
     {S : StronglyContinuousSemigroup X} {hS : S.IsComplexLinear}
     (hba : S.IsBoundedAnalyticSemigroup hS) :
-    (∀ ω : ℝ, ω ≠ 0 → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) ∧
+    (∀ ω : ℝ, ω ≠ 0 → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet) ∧
       ∃ K : ℝ, 0 < K ∧ ∀ ω : ℝ, ω ≠ 0 →
         ‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ ≤ K := by
   obtain ⟨θ₀, ⟨_, hθ₀π⟩, hsec⟩ :=
@@ -513,10 +523,10 @@ theorem IsBoundedAnalyticSemigroup.imag_resolvent_bounded_ne_zero
     have hre := (re_pos_and_abs_im_le_of_mem_closedSector hθπ2 hmem hz0).1
     simp at hre
   refine ⟨fun ω hω ↦ ?_, K, hK, fun ω hω ↦ ?_⟩
-  · exact LinearPMap.mem_resolventSet_neg_iff.mp <|
+  · exact LinearPMap.mem_continuousResolventSet_neg_iff.mp <|
       hsec.mem_resolventSet fun hmem ↦ hnot_mem hω (Complex.closedSector_mono hθ₀θ.le hmem)
-  · have hmem_G : ((ω : ℂ) * Complex.I) ∈ G.resolventSet :=
-      LinearPMap.mem_resolventSet_neg_iff.mp <|
+  · have hmem_G : ((ω : ℂ) * Complex.I) ∈ G.continuousResolventSet :=
+      LinearPMap.mem_continuousResolventSet_neg_iff.mp <|
         hsec.mem_resolventSet fun hmem ↦ hnot_mem hω (Complex.closedSector_mono hθ₀θ.le hmem)
     have hres_neg : (-G).resolvent (-((ω : ℂ) * Complex.I)) =
         -G.resolvent ((ω : ℂ) * Complex.I) := by
@@ -532,8 +542,8 @@ $\omega \in \mathbb{R}$. -/
 theorem IsBoundedAnalyticSemigroup.imag_resolvent_bounded_of_zero_mem
     {S : StronglyContinuousSemigroup X} {hS : S.IsComplexLinear}
     (hba : S.IsBoundedAnalyticSemigroup hS)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) :
-    (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) ∧
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) :
+    (∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet) ∧
       ∃ K : ℝ, 0 < K ∧ ∀ ω : ℝ,
         ‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ ≤ K := by
   obtain ⟨hres, K, hK, hbd⟩ := hba.imag_resolvent_bounded_ne_zero
@@ -552,7 +562,7 @@ theorem IsAnalyticSemigroup.limsup_norm_smul_resolvent_imag_lt_top
     {S : StronglyContinuousSemigroup X} {hS : S.IsComplexLinear}
     (ha : S.IsAnalyticSemigroup hS) :
     (∀ᶠ ω : ℝ in Filter.cocompact ℝ,
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) ∧
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet) ∧
       Filter.limsup (fun ω : ℝ ↦
         (‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ : EReal))
         (Filter.cocompact ℝ) < ⊤ := by
@@ -574,18 +584,19 @@ theorem IsAnalyticSemigroup.limsup_norm_smul_resolvent_imag_lt_top
       fun ω hω ↦ ?_⟩
     simpa only [Set.mem_compl_iff, Metric.mem_closedBall, Real.dist_0_eq_abs, not_le] using hω
   have hpt : ∀ ω : ℝ, R < |ω| →
-      ((ω : ℂ) * Complex.I) ∈ G.resolventSet ∧
+      ((ω : ℂ) * Complex.I) ∈ G.continuousResolventSet ∧
         ‖(ω : ℂ) • G.resolvent ((ω : ℂ) * Complex.I)‖ ≤ K := by
     intro ω hω
     let w : ℂ := (r : ℂ) - (ω : ℂ) * Complex.I
     have hw_not : w ∉ Complex.closedSector θ := sub_ofReal_mul_I_notMem_closedSector hθπ2 hω
-    have hw_sub : -w ∈ (LinearPMap.subScalar G (r : ℂ)).resolventSet :=
-      LinearPMap.mem_resolventSet_neg_iff.mp (by
+    have hw_sub : -w ∈ (LinearPMap.subScalar G (r : ℂ)).continuousResolventSet :=
+      LinearPMap.mem_continuousResolventSet_neg_iff.mp (by
         simpa only [neg_neg] using
           hsec.mem_resolventSet fun hmem ↦ hw_not (Complex.closedSector_mono hθ₀θ.le hmem))
     have hw_eq : -w + (r : ℂ) = (ω : ℂ) * Complex.I := by dsimp only [w]; ring
-    have hω_resG : ((ω : ℂ) * Complex.I) ∈ G.resolventSet := by
-      have h := TauCeti.LinearPMap.mem_resolventSet_subScalar_iff.mp hw_sub; rwa [hw_eq] at h
+    have hω_resG : ((ω : ℂ) * Complex.I) ∈ G.continuousResolventSet := by
+      have h := TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff.mp hw_sub
+      rwa [hw_eq] at h
     have hres_eq : A₀.resolvent w = -G.resolvent ((ω : ℂ) * Complex.I) := by
       dsimp only [A₀]
       have hneg : A₀.resolvent (-(-w)) = -(LinearPMap.subScalar G (r : ℂ)).resolvent (-w) :=
@@ -611,7 +622,8 @@ and only if $\limsup_{|\omega| \to \infty} \|\omega R(i\omega, G)\| < \infty$. -
 theorem isBoundedAnalyticSemigroup_iff_limsup_imag_resolvent
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) :
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
+      (S.complexGenerator hS).continuousResolventSet) :
     S.IsBoundedAnalyticSemigroup hS ↔ Filter.limsup (fun ω : ℝ ↦
       (‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ : EReal))
       (Filter.cocompact ℝ) < ⊤ :=
@@ -624,7 +636,8 @@ $\limsup_{|\omega| \to \infty} \|\omega R(i\omega, G)\| < \infty$. -/
 theorem isAnalyticSemigroup_iff_limsup_imag_resolvent
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) :
+    (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
+      (S.complexGenerator hS).continuousResolventSet) :
     S.IsAnalyticSemigroup hS ↔ Filter.limsup (fun ω : ℝ ↦
       (‖(ω : ℂ) • (S.complexGenerator hS).resolvent ((ω : ℂ) * Complex.I)‖ : EReal))
       (Filter.cocompact ℝ) < ⊤ :=
@@ -645,7 +658,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 theorem isBoundedAnalyticSemigroup_of_imag_resolvent
     (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
-      (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet)
+      (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet)
     (hbd : ∃ K : ℝ, ∀ ω : ℝ, ‖(ω : ℂ) • (S.toStronglyContinuousSemigroup.complexGenerator
       hS).resolvent ((ω : ℂ) * Complex.I)‖ ≤ K) :
     S.toStronglyContinuousSemigroup.IsBoundedAnalyticSemigroup hS :=
@@ -656,7 +669,7 @@ theorem isBoundedAnalyticSemigroup_of_imag_resolvent
 theorem isBoundedAnalyticSemigroup_of_imag_resolvent_limsup
     (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
-      (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet)
+      (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet)
     (hbd : Filter.limsup (fun ω : ℝ ↦ (‖(ω : ℂ) •
       (S.toStronglyContinuousSemigroup.complexGenerator hS).resolvent
         ((ω : ℂ) * Complex.I)‖ : EReal)) (Filter.cocompact ℝ) < ⊤) :
@@ -668,7 +681,7 @@ theorem isBoundedAnalyticSemigroup_of_imag_resolvent_limsup
 theorem isBoundedAnalyticSemigroup_iff_limsup_imag_resolvent
     (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (hres : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈
-      (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet) :
+      (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet) :
     S.toStronglyContinuousSemigroup.IsBoundedAnalyticSemigroup hS ↔
       Filter.limsup (fun ω : ℝ ↦ (‖(ω : ℂ) •
         (S.toStronglyContinuousSemigroup.complexGenerator hS).resolvent
@@ -742,7 +755,7 @@ private lemma dampedDiagOp_dissipative (x : dampedDiagOp.domain) :
     sq_nonneg ((x : EuclideanSpace ℂ (Fin 2)) 1).im]
 
 private lemma dampedDiagOp_imag_resolvent (ω : ℝ) :
-    ((ω : ℂ) * Complex.I) ∈ dampedDiagOp.resolventSet ∧
+    ((ω : ℂ) * Complex.I) ∈ dampedDiagOp.continuousResolventSet ∧
       ‖(ω : ℂ) • dampedDiagOp.resolvent ((ω : ℂ) * Complex.I)‖ ≤ 2 := by
   have hne0 : (ω : ℂ) * Complex.I - ((-1 : ℂ) + Complex.I) ≠ 0 := fun h ↦ by
     have := congrArg Complex.re h; simp at this
@@ -752,7 +765,7 @@ private lemma dampedDiagOp_imag_resolvent (ω : ℝ) :
       (diagTwoOp fun i ↦
         ((ω : ℂ) * Complex.I - ![(-1 : ℂ) + Complex.I, (-2 : ℂ) - Complex.I] i)⁻¹) :=
     isResolventAt_diagTwo hne0 hne1
-  refine ⟨hres.mem_resolventSet, ?_⟩
+  refine ⟨hres.mem_continuousResolventSet, ?_⟩
   rw [LinearPMap.resolvent_eq_of_isResolventAt hres, norm_smul, Complex.norm_real, Real.norm_eq_abs]
   refine (mul_le_mul_of_nonneg_left
     (LinearMap.mkContinuous_norm_le _ (le_trans (norm_nonneg _) (le_max_left _ _)) _)
@@ -804,15 +817,15 @@ def posIdOp : ℂ →ₗ.[ℂ] ℂ := (LinearMap.id : ℂ →ₗ[ℂ] ℂ).toPMa
 with $0 \in \rho(\mathrm{id})$, yet fails inner-product dissipativity and does not generate a
 contraction semigroup. -/
 theorem not_exists_contractionSemigroup_posIdOp :
-    Dense (posIdOp.domain : Set ℂ) ∧ (0 : ℂ) ∈ posIdOp.resolventSet ∧
+    Dense (posIdOp.domain : Set ℂ) ∧ (0 : ℂ) ∈ posIdOp.continuousResolventSet ∧
       ¬ (∀ x : posIdOp.domain, (⟪posIdOp x, (x : ℂ)⟫_ℂ).re ≤ 0) ∧
       ¬ ∃ (S : TauCeti.Semigroups.ContractionSemigroup ℂ)
           (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
           S.toStronglyContinuousSemigroup.complexGenerator hS = posIdOp := by
   have hdense : Dense (posIdOp.domain : Set ℂ) := by
     rw [posIdOp_domain, Submodule.top_coe]; exact dense_univ
-  have h0 : (0 : ℂ) ∈ posIdOp.resolventSet := by
-    refine LinearPMap.IsResolventAt.mem_resolventSet (R := -ContinuousLinearMap.id ℂ ℂ)
+  have h0 : (0 : ℂ) ∈ posIdOp.continuousResolventSet := by
+    refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := -ContinuousLinearMap.id ℂ ℂ)
       ⟨fun _ ↦ Submodule.mem_top, fun y ↦ ?_, fun x ↦ ?_⟩
     · change (0 : ℂ) • (-y) - posIdOp ⟨-y, Submodule.mem_top⟩ = y; simp
     · change -((0 : ℂ) • (x : ℂ) - posIdOp x) = (x : ℂ); simp
@@ -836,7 +849,7 @@ semigroup whose complex generator has $i \notin \rho(G)$. -/
 theorem not_mem_resolventSet_unitaryPhaseSemigroup_I :
     ((1 : ℝ) : ℂ) * Complex.I ∉
       (unitaryPhaseSemigroup.complexGenerator
-        isComplexLinear_unitaryPhaseSemigroup).resolventSet := by
+        isComplexLinear_unitaryPhaseSemigroup).continuousResolventSet := by
   intro hres
   let S := unitaryPhaseSemigroup
   let hS := isComplexLinear_unitaryPhaseSemigroup
@@ -953,7 +966,7 @@ def slowDampingLadderSemigroup :
     TauCeti.Semigroups.StronglyContinuousSemigroup
       (TauCeti.Complexification (lp (fun _ : ℕ ↦ ℝ) 1)) where
   toFun t := (cLp1DiagOp (fun n ↦ Complex.exp (ladderEig n * (t : ℂ))) 1
-    (norm_exp_ladderEig_le_one t t.2)).restrictScalars ℝ
+    (norm_exp_ladderEig_le_one t t.val_nonneg)).restrictScalars ℝ
   map_zero' := by ext z n <;> simp [cLp1DiagOp_apply_re, cLp1DiagOp_apply_im]
   map_add' s t := by
     ext z n <;>
@@ -969,10 +982,11 @@ def slowDampingLadderSemigroup :
     let fC (t : ℝ≥0) (n : ℕ) : ℝ := (Complex.exp (ladderEig n * (t : ℂ))).re - 1
     let fS (t : ℝ≥0) (n : ℕ) : ℝ := (Complex.exp (ladderEig n * (t : ℂ))).im
     have hfCb : ∀ t n, |fC t n| ≤ 2 := fun t n ↦ (abs_sub _ _).trans <| by
-      linarith [(Complex.abs_re_le_norm _).trans (norm_exp_ladderEig_le_one t t.2 n),
+      linarith [(Complex.abs_re_le_norm _).trans (norm_exp_ladderEig_le_one t t.val_nonneg n),
         abs_one (α := ℝ)]
     have hfSb : ∀ t n, |fS t n| ≤ 2 := fun t n ↦
-      ((Complex.abs_im_le_norm _).trans (norm_exp_ladderEig_le_one t t.2 n)).trans (by norm_num)
+      ((Complex.abs_im_le_norm _).trans (norm_exp_ladderEig_le_one t t.val_nonneg n)).trans
+          (by norm_num)
     have hC_lim : ∀ n, Tendsto (fun t : ℝ≥0 ↦ fC t n) (𝓝 0) (𝓝 0) := fun n ↦ by
       have hc : Continuous (fun t : ℝ≥0 ↦ fC t n) := by dsimp [fC]; fun_prop
       simpa [fC] using (hc.continuousAt (x := (0 : ℝ≥0))).tendsto
@@ -987,21 +1001,21 @@ def slowDampingLadderSemigroup :
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ ?_) hsum
     refine (TauCeti.Complexification.norm_le_norm_re_add_norm_im _).trans (add_le_add ?_ ?_)
     · have hre : ((cLp1DiagOp (fun n ↦ Complex.exp (ladderEig n * (t : ℂ))) 1
-          (norm_exp_ladderEig_le_one t t.2)).restrictScalars ℝ z - z).re =
+          (norm_exp_ladderEig_le_one t t.val_nonneg)).restrictScalars ℝ z - z).re =
           lp1DiagOp (fC t) 2 (fun n ↦ by simpa [Real.norm_eq_abs] using hfCb t n) z.re -
           lp1DiagOp (fS t) 2 (fun n ↦ by simpa [Real.norm_eq_abs] using hfSb t n) z.im := by
         ext n
-        rw [TauCeti.Complexification.sub_re, lp.coeFn_sub, lp.coeFn_sub, Pi.sub_apply,
+        rw [TauCeti.Complexification.sub_re, FunLike.coe_sub, FunLike.coe_sub, Pi.sub_apply,
           Pi.sub_apply, ContinuousLinearMap.coe_restrictScalars', cLp1DiagOp_apply_re,
           lp1DiagOp_apply, lp1DiagOp_apply]
         dsimp [fC, fS]; ring
       rw [hre]; exact norm_sub_le _ _
     · have him : ((cLp1DiagOp (fun n ↦ Complex.exp (ladderEig n * (t : ℂ))) 1
-          (norm_exp_ladderEig_le_one t t.2)).restrictScalars ℝ z - z).im =
+          (norm_exp_ladderEig_le_one t t.val_nonneg)).restrictScalars ℝ z - z).im =
           lp1DiagOp (fC t) 2 (fun n ↦ by simpa [Real.norm_eq_abs] using hfCb t n) z.im +
           lp1DiagOp (fS t) 2 (fun n ↦ by simpa [Real.norm_eq_abs] using hfSb t n) z.re := by
         ext n
-        rw [TauCeti.Complexification.sub_im, lp.coeFn_sub, lp.coeFn_add, Pi.sub_apply,
+        rw [TauCeti.Complexification.sub_im, FunLike.coe_sub, FunLike.coe_add, Pi.sub_apply,
           Pi.add_apply, ContinuousLinearMap.coe_restrictScalars', cLp1DiagOp_apply_im,
           lp1DiagOp_apply, lp1DiagOp_apply]
         dsimp [fC, fS]; ring
@@ -1013,7 +1027,7 @@ def slowDampingLadderSemigroup :
       (Complex.exp ((⟨-(1 / ((n : ℝ) + 1)), (n : ℝ)⟩ : ℂ) * (t : ℂ))).re * z.re n -
         (Complex.exp ((⟨-(1 / ((n : ℝ) + 1)), (n : ℝ)⟩ : ℂ) * (t : ℂ))).im * z.im n := by
   exact cLp1DiagOp_apply_re (fun m ↦ Complex.exp (ladderEig m * (t : ℂ))) 1
-    (norm_exp_ladderEig_le_one t t.2) z n
+    (norm_exp_ladderEig_le_one t t.val_nonneg) z n
 
 @[simp, grind =] lemma slowDampingLadderSemigroup_apply_im (t : ℝ≥0)
     (z : TauCeti.Complexification (lp (fun _ : ℕ ↦ ℝ) 1)) (n : ℕ) :
@@ -1021,7 +1035,7 @@ def slowDampingLadderSemigroup :
       (Complex.exp ((⟨-(1 / ((n : ℝ) + 1)), (n : ℝ)⟩ : ℂ) * (t : ℂ))).re * z.im n +
         (Complex.exp ((⟨-(1 / ((n : ℝ) + 1)), (n : ℝ)⟩ : ℂ) * (t : ℂ))).im * z.re n := by
   exact cLp1DiagOp_apply_im (fun m ↦ Complex.exp (ladderEig m * (t : ℂ))) 1
-    (norm_exp_ladderEig_le_one t t.2) z n
+    (norm_exp_ladderEig_le_one t t.val_nonneg) z n
 
 /-- `slowDampingLadderSemigroup` is complex linear. -/
 theorem isComplexLinear_slowDampingLadderSemigroup :
@@ -1029,7 +1043,7 @@ theorem isComplexLinear_slowDampingLadderSemigroup :
   rw [TauCeti.Semigroups.StronglyContinuousSemigroup.isComplexLinear_iff]
   intro t c z
   exact (cLp1DiagOp (fun n ↦ Complex.exp (ladderEig n * (t : ℂ))) 1
-    (norm_exp_ladderEig_le_one t t.2)).map_smul c z
+    (norm_exp_ladderEig_le_one t t.val_nonneg)).map_smul c z
 
 /-- `slowDampingLadderSemigroup` has growth bound `(0, 2)`. -/
 theorem hasGrowthBound_slowDampingLadderSemigroup :
@@ -1040,8 +1054,8 @@ theorem hasGrowthBound_slowDampingLadderSemigroup :
     TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_def]
   change ‖(cLp1DiagOp _ 1 _).restrictScalars ℝ‖ ≤ 2
   rw [ContinuousLinearMap.norm_restrictScalars]
-  simpa using
-    norm_cLp1DiagOp_le _ 1 zero_le_one (norm_exp_ladderEig_le_one t.toNNReal t.toNNReal.2)
+  simpa using norm_cLp1DiagOp_le _ 1 zero_le_one
+    (norm_exp_ladderEig_le_one t.toNNReal t.toNNReal.val_nonneg)
 
 private def evCoordCLM (isIm : Bool) (n : ℕ) :
     TauCeti.Complexification (lp (fun _ : ℕ ↦ ℝ) 1) →L[ℝ] ℝ :=
@@ -1063,12 +1077,12 @@ private def evCoordCLM (isIm : Bool) (n : ℕ) :
 private lemma slowDampingLadder_generator_apply
     (x : slowDampingLadderSemigroup.generator.domain) (n : ℕ) :
     (slowDampingLadderSemigroup.generator x).re n =
-      (ladderEig n).re * x.1.re n - (ladderEig n).im * x.1.im n ∧
+      (ladderEig n).re * x.val.re n - (ladderEig n).im * x.val.im n ∧
     (slowDampingLadderSemigroup.generator x).im n =
-      (ladderEig n).re * x.1.im n + (ladderEig n).im * x.1.re n := by
+      (ladderEig n).re * x.val.im n + (ladderEig n).im * x.val.re n := by
   let S := slowDampingLadderSemigroup
   have hxS : (x : TauCeti.Complexification (lp (fun _ : ℕ ↦ ℝ) 1)) ∈ S.domain := by
-    rw [← S.generator_domain]; exact x.2
+    rw [← S.generator_domain]; exact x.property
   have hexp_split (t : ℝ) :
       Complex.exp (ladderEig n * (t : ℂ)) =
         ((Real.exp ((ladderEig n).re * t) : ℝ) : ℂ) *
@@ -1108,36 +1122,37 @@ private lemma slowDampingLadder_generator_apply
       hasDerivWithinAt_iff_tendsto_slope.mp (hf.hasDerivWithinAt (s := Set.Ici 0))
   constructor
   · have h1 := ((evCoordCLM false n).continuous.continuousAt.tendsto).comp
-      (S.generator_tendsto ⟨x.1, hxS⟩)
+      (S.generator_tendsto ⟨x.val, hxS⟩)
     have heq : (fun t : ℝ ↦
-        slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).re) 0 t * x.1.re n -
-          slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).im) 0 t * x.1.im n) =ᶠ[𝓝[>] 0]
-        (fun t : ℝ ↦ evCoordCLM false n ((1 / t) • (S.realOperator t x.1 - x.1))) := by
+        slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).re) 0 t * x.val.re n -
+          slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).im) 0 t * x.val.im n) =ᶠ[𝓝[>] 0]
+        (fun t : ℝ ↦ evCoordCLM false n ((1 / t) • (S.realOperator t x.val - x.val))) := by
       filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
       dsimp only [S]
       simp only [evCoordCLM, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
         Bool.false_eq_true, ↓reduceIte, TauCeti.Complexification.real_smul_re,
-        TauCeti.Complexification.sub_re, lp.coeFn_smul, lp.coeFn_sub, Pi.smul_apply, Pi.sub_apply,
-        smul_eq_mul, TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_def,
+        TauCeti.Complexification.sub_re, FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply,
+        Pi.sub_apply, smul_eq_mul,
+        TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_def,
         slowDampingLadderSemigroup_apply_re, Real.coe_toNNReal t ht.le, slope_def_module, one_div,
         sub_zero]
       rw [show ladderEig n * ((0 : ℝ) : ℂ) = 0 by simp, Complex.exp_zero, Complex.one_re,
         Complex.one_im]
       dsimp only [ladderEig]; rw [one_div, add_comm (n : ℝ) 1]; ring
     exact tendsto_nhds_unique h1
-      ((((hslope_lim hd_re).mul_const (x.1.re n)).sub
-        ((hslope_lim hd_im).mul_const (x.1.im n))).congr' heq)
+      ((((hslope_lim hd_re).mul_const (x.val.re n)).sub
+        ((hslope_lim hd_im).mul_const (x.val.im n))).congr' heq)
   · have h1 := ((evCoordCLM true n).continuous.continuousAt.tendsto).comp
-      (S.generator_tendsto ⟨x.1, hxS⟩)
+      (S.generator_tendsto ⟨x.val, hxS⟩)
     have heq : (fun t : ℝ ↦
-        slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).re) 0 t * x.1.im n +
-          slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).im) 0 t * x.1.re n) =ᶠ[𝓝[>] 0]
-        (fun t : ℝ ↦ evCoordCLM true n ((1 / t) • (S.realOperator t x.1 - x.1))) := by
+        slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).re) 0 t * x.val.im n +
+          slope (fun s : ℝ ↦ (Complex.exp (ladderEig n * (s : ℂ))).im) 0 t * x.val.re n) =ᶠ[𝓝[>] 0]
+        (fun t : ℝ ↦ evCoordCLM true n ((1 / t) • (S.realOperator t x.val - x.val))) := by
       filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
       dsimp only [S]
       simp only [evCoordCLM, ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
         ↓reduceIte, TauCeti.Complexification.real_smul_im, TauCeti.Complexification.sub_im,
-        lp.coeFn_smul, lp.coeFn_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+        FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
         TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_def,
         slowDampingLadderSemigroup_apply_im, Real.coe_toNNReal t ht.le, slope_def_module, one_div,
         sub_zero]
@@ -1145,8 +1160,8 @@ private lemma slowDampingLadder_generator_apply
         Complex.one_im]
       dsimp only [ladderEig]; rw [one_div, add_comm (n : ℝ) 1]; ring
     exact tendsto_nhds_unique h1
-      ((((hslope_lim hd_re).mul_const (x.1.im n)).add
-        ((hslope_lim hd_im).mul_const (x.1.re n))).congr' heq)
+      ((((hslope_lim hd_re).mul_const (x.val.im n)).add
+        ((hslope_lim hd_im).mul_const (x.val.re n))).congr' heq)
 
 private lemma slowDampingLadder_isResolventAt (ω : ℝ) :
     let C : ℝ := Nat.ceil |ω| + 2
@@ -1276,28 +1291,29 @@ private lemma slowDampingLadder_isResolventAt (ω : ℝ) :
   refine ⟨hgraph, fun p hp ↦ ?_⟩
   obtain ⟨x, hx1, hAx⟩ := G.mem_graph_iff.mp hp; rw [← hx1, ← hAx]
   have hxdom : (x : TauCeti.Complexification (lp (fun _ : ℕ ↦ ℝ) 1)) ∈ S.generator.domain := by
-    rw [S.generator_domain, ← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS]; exact x.2
+    rw [S.generator_domain, ← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS]; exact
+        x.property
   have hcoord_id (n : ℕ) :
-      ((R (((ω : ℂ) * Complex.I) • x.1 - S.complexGenerator hS x)).re n = x.1.re n ∧
-       (R (((ω : ℂ) * Complex.I) • x.1 - S.complexGenerator hS x)).im n = x.1.im n) := by
-    obtain ⟨hre, him⟩ := slowDampingLadder_generator_apply ⟨x.1, hxdom⟩ n
+      ((R (((ω : ℂ) * Complex.I) • x.val - S.complexGenerator hS x)).re n = x.val.re n ∧
+       (R (((ω : ℂ) * Complex.I) • x.val - S.complexGenerator hS x)).im n = x.val.im n) := by
+    obtain ⟨hre, him⟩ := slowDampingLadder_generator_apply ⟨x.val, hxdom⟩ n
     have hinv_re := congrArg Complex.re (inv_mul_cancel₀ (hne n))
     have hinv_im := congrArg Complex.im (inv_mul_cancel₀ (hne n))
     simp only [Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.one_re, Complex.one_im]
       at hinv_re hinv_im
     rw [S.complexGenerator_apply hS]
-    change (R (((ω : ℂ) * Complex.I) • x.1 - S.generator ⟨x.1, _⟩)).re n = x.1.re n ∧
-      (R (((ω : ℂ) * Complex.I) • x.1 - S.generator ⟨x.1, _⟩)).im n = x.1.im n
+    change (R (((ω : ℂ) * Complex.I) • x.val - S.generator ⟨x.val, _⟩)).re n = x.val.re n ∧
+      (R (((ω : ℂ) * Complex.I) • x.val - S.generator ⟨x.val, _⟩)).im n = x.val.im n
     rw [cLp1DiagOp_apply_re, cLp1DiagOp_apply_im]
     simp only [TauCeti.Complexification.sub_re, TauCeti.Complexification.sub_im,
-      TauCeti.Complexification.smul_re, TauCeti.Complexification.smul_im, lp.coeFn_sub,
-      lp.coeFn_add, lp.coeFn_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      TauCeti.Complexification.smul_re, TauCeti.Complexification.smul_im, FunLike.coe_sub,
+      FunLike.coe_add, FunLike.coe_smul, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
       Complex.I_im]
     rw [hre, him]
-    exact ⟨by linear_combination x.1.re n * hinv_re - x.1.im n * hinv_im,
-           by linear_combination x.1.im n * hinv_re + x.1.re n * hinv_im⟩
+    exact ⟨by linear_combination x.val.re n * hinv_re - x.val.im n * hinv_im,
+           by linear_combination x.val.im n * hinv_re + x.val.re n * hinv_im⟩
   ext n
   · exact (hcoord_id n).1
   · exact (hcoord_id n).2
@@ -1307,8 +1323,8 @@ generator of `slowDampingLadderSemigroup`. -/
 theorem mem_resolventSet_slowDampingLadder_imag (ω : ℝ) :
     ((ω : ℂ) * Complex.I) ∈
       (slowDampingLadderSemigroup.complexGenerator
-        isComplexLinear_slowDampingLadderSemigroup).resolventSet :=
-  (slowDampingLadder_isResolventAt ω).2.mem_resolventSet
+        isComplexLinear_slowDampingLadderSemigroup).continuousResolventSet :=
+  (slowDampingLadder_isResolventAt ω).2.mem_continuousResolventSet
 
 /-- Sharpness witness for imaginary-axis resolvent analyticity: although
 `slowDampingLadderSemigroup` is a bounded complex-linear $C_0$-semigroup
@@ -1358,7 +1374,7 @@ theorem not_isAnalyticSemigroup_slowDampingLadderSemigroup :
         (n : ℝ) * ((n : ℝ) + 1) := by
       rw [_root_.smul_apply, TauCeti.Complexification.smul_re, hReq,
         Complex.natCast_re, Complex.natCast_im, zero_smul, sub_zero,
-        lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, cLp1DiagOp_apply_re]
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, cLp1DiagOp_apply_re]
       have hsub : (n : ℂ) * Complex.I - ladderEig n = (((1 / ((n : ℝ) + 1)) : ℝ) : ℂ) := by
         apply Complex.ext
         · simp only [ladderEig, Complex.sub_re, Complex.mul_re, Complex.natCast_re, Complex.I_re,
@@ -1381,7 +1397,6 @@ theorem not_isAnalyticSemigroup_slowDampingLadderSemigroup :
 
 private noncomputable def ladderNonDomRe : lp (fun _ : ℕ ↦ ℝ) 1 :=
   ⟨fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2, by
-    change Memℓp (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) 1
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)]
     have hs : Summable (fun n : ℕ ↦ (1 : ℝ) / (n : ℝ) ^ 2) :=
       Real.summable_one_div_nat_pow.mpr (by norm_num)

@@ -52,6 +52,12 @@ characteristic `2`), under standard Lean axioms:
   `CodingTheory.card_pairQuadForm_zero_rank_two_eq`,
   `CodingTheory.sq_sub_card_pairQuadForm_zero_le`,
   `CodingTheory.card_pairQuadForm_zero_le`, `CodingTheory.card_symmZeroDiag_rank_le`.
+
+## References
+
+* Alain Couvreur, Rakhi Pratihar, Nihan Tanısalı, Ilaria Zappatore, *On the structure of the
+  Schur squares of Twisted Generalized Reed-Solomon codes and application to cryptanalysis*,
+  arXiv:2412.15160 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,14 +150,14 @@ abbrev StrictPair (k : ℕ) : Type :=
   { p : Fin k × Fin k // p.1 < p.2 }
 
 /-- Explicit equivalence between `StrictPair k` and the dependent sum `Σ j : Fin k, Fin j.1`. -/
-def strictPairEquivSigma (k : ℕ) : StrictPair k ≃ Σ j : Fin k, Fin j.1 where
-  toFun p := ⟨p.1.2, ⟨p.1.1.1, p.2⟩⟩
-  invFun q := ⟨(⟨q.2.1, lt_trans q.2.2 q.1.2⟩, q.1), q.2.2⟩
+@[expose] def strictPairEquivSigma (k : ℕ) : StrictPair k ≃ Σ j : Fin k, Fin j.val where
+  toFun p := ⟨p.val.2, ⟨p.val.1.val, p.property⟩⟩
+  invFun q := ⟨(⟨q.2.val, lt_trans q.2.isLt q.1.isLt⟩, q.1), q.2.isLt⟩
   left_inv p := by ext <;> rfl
   right_inv q := by rcases q with ⟨j, ⟨i, hij⟩⟩; rfl
 
 /-- The number of strict pairs `i < j` in `Fin k` is `k.choose 2`. -/
-@[simp]
+@[simp, nolint simpNF]
 theorem card_strictPair (k : ℕ) : Fintype.card (StrictPair k) = k.choose 2 := by
   rw [Fintype.card_congr (strictPairEquivSigma k), Fintype.card_sigma]
   simp only [Fintype.card_fin]
@@ -160,12 +166,12 @@ theorem card_strictPair (k : ℕ) : Fintype.card (StrictPair k) = k.choose 2 := 
 /-- The zero-diagonal quadratic form `∑_{i < j} a_{ij} u_i u_j` attached to `a`. -/
 def pairQuadForm {F : Type*} [CommSemiring F] {k : ℕ}
     (a : StrictPair k → F) (u : Fin k → F) : F :=
-  ∑ p : StrictPair k, a p * u p.1.1 * u p.1.2
+  ∑ p : StrictPair k, a p * u p.val.1 * u p.val.2
 
 /-- Defining sum formula for `pairQuadForm`. -/
 theorem pairQuadForm_def {F : Type*} [CommSemiring F] {k : ℕ}
     (a : StrictPair k → F) (u : Fin k → F) :
-    pairQuadForm a u = ∑ p : StrictPair k, a p * u p.1.1 * u p.1.2 := (rfl)
+    pairQuadForm a u = ∑ p : StrictPair k, a p * u p.val.1 * u p.val.2 := (rfl)
 
 /-- `pairQuadForm` vanishes at `a = 0`. -/
 @[simp]
@@ -210,7 +216,7 @@ theorem pairQuadForm_smul_right {F : Type*} [CommSemiring F] {k : ℕ}
 `pairQuadForm a` on the columns of `Rmat : Matrix (Fin k) n F`. -/
 def quadraticEvalMap {F n : Type*} [CommSemiring F] {k : ℕ}
     (Rmat : Matrix (Fin k) n F) : (StrictPair k → F) →ₗ[F] (n → F) where
-  toFun a col := ∑ p : StrictPair k, a p * Rmat p.1.1 col * Rmat p.1.2 col
+  toFun a col := ∑ p : StrictPair k, a p * Rmat p.val.1 col * Rmat p.val.2 col
   map_add' a b := by
     ext col
     exact pairQuadForm_add a b (fun i ↦ Rmat i col)
@@ -222,7 +228,7 @@ def quadraticEvalMap {F n : Type*} [CommSemiring F] {k : ℕ}
 theorem quadraticEvalMap_def {F n : Type*} [CommSemiring F] {k : ℕ}
     (Rmat : Matrix (Fin k) n F) :
     quadraticEvalMap Rmat =
-      { toFun := fun a col ↦ ∑ p : StrictPair k, a p * Rmat p.1.1 col * Rmat p.1.2 col
+      { toFun := fun a col ↦ ∑ p : StrictPair k, a p * Rmat p.val.1 col * Rmat p.val.2 col
         map_add' := fun a b ↦ by ext col; exact pairQuadForm_add a b (fun i ↦ Rmat i col)
         map_smul' := fun c a ↦ by ext col; exact pairQuadForm_smul c a (fun i ↦ Rmat i col) } :=
   (rfl)
@@ -247,8 +253,8 @@ private def schurSquareParamMap {F n : Type*} [Field F] {k : ℕ}
   toFun da :=
     (∑ i : Fin k, da.1 i • ((systematicGeneratorMatrix Rmat).row i *
       (systematicGeneratorMatrix Rmat).row i)) +
-    (∑ p : StrictPair k, da.2 p • ((systematicGeneratorMatrix Rmat).row p.1.1 *
-      (systematicGeneratorMatrix Rmat).row p.1.2))
+    (∑ p : StrictPair k, da.2 p • ((systematicGeneratorMatrix Rmat).row p.val.1 *
+      (systematicGeneratorMatrix Rmat).row p.val.2))
   map_add' x y := by
     simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_smul, Finset.sum_add_distrib]; abel
   map_smul' c x := by
@@ -267,11 +273,11 @@ private theorem schurSquareParamMap_apply_inl {F n : Type*} [Field F] {k : ℕ}
     · simp
     · intro i _ hij; simp [hij]
     · intro h; exact absurd (Finset.mem_univ j) h
-  have hoff : (∑ p : StrictPair k, da.2 p * ((if p.1.1 = j then (1 : F) else 0) *
-      (if p.1.2 = j then (1 : F) else 0))) = 0 :=
+  have hoff : (∑ p : StrictPair k, da.2 p * ((if p.val.1 = j then (1 : F) else 0) *
+      (if p.val.2 = j then (1 : F) else 0))) = 0 :=
     Finset.sum_eq_zero fun p _ ↦ by
-      by_cases h1 : p.1.1 = j
-      · simp [h1, ne_of_gt (h1 ▸ p.2)]
+      by_cases h1 : p.val.1 = j
+      · simp [h1, ne_of_gt (h1 ▸ p.property)]
       · simp [h1]
   rw [hdiag, hoff, add_zero]
 
@@ -293,8 +299,8 @@ private theorem range_schurSquareParamMap {F n : Type*} [Field F] {k : ℕ}
     refine Submodule.add_mem _ (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ (d i)
         (mul_mem_schurSquare (Matrix.row_mem_generatedBy G i) (Matrix.row_mem_generatedBy G i)))
       (Submodule.sum_mem _ fun p _ ↦ Submodule.smul_mem _ (a p)
-        (mul_mem_schurSquare (Matrix.row_mem_generatedBy G p.1.1)
-          (Matrix.row_mem_generatedBy G p.1.2)))
+        (mul_mem_schurSquare (Matrix.row_mem_generatedBy G p.val.1)
+          (Matrix.row_mem_generatedBy G p.val.2)))
   · rw [schurSquare_def, schurCode_def, Submodule.span_le]
     rintro _ ⟨x, hx, y, hy, rfl⟩
     obtain ⟨u, rfl⟩ := Matrix.mem_generatedBy_iff.mp hx
@@ -469,8 +475,8 @@ theorem injective_symmZeroDiagMatrix {F : Type*} [Zero F] {k : ℕ} :
     Function.Injective (symmZeroDiagMatrix (F := F) (k := k)) := by
   intro a b hab
   ext p
-  have hp := congrFun (congrFun hab p.1.1) p.1.2
-  simpa [p.2] using hp
+  have hp := congrFun (congrFun hab p.val.1) p.val.2
+  simpa [p.property] using hp
 
 /-- `symmZeroDiagMatrix a = 0` iff `a = 0`. -/
 @[simp]
@@ -490,18 +496,18 @@ theorem symmZeroDiagMatrix_eq_zero_iff {F : Type*} [Zero F] {k : ℕ}
 
 private theorem sum_strictPair_eq_sum_ite {M : Type*} [AddCommMonoid M] {k : ℕ}
     (f : ∀ i j : Fin k, i < j → M) :
-    ∑ p : StrictPair k, f p.1.1 p.1.2 p.2 =
+    ∑ p : StrictPair k, f p.val.1 p.val.2 p.property =
       ∑ i : Fin k, ∑ j : Fin k, if hij : i < j then f i j hij else 0 := by
   classical
   let s : Finset (Fin k × Fin k) := Finset.univ.filter fun q : Fin k × Fin k ↦ q.1 < q.2
   let e : StrictPair k ≃ s :=
-    { toFun := fun p ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩⟩
-      invFun := fun q ↦ ⟨q.1, (Finset.mem_filter.mp q.2).2⟩
+    { toFun := fun p ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩⟩
+      invFun := fun q ↦ ⟨q.val, (Finset.mem_filter.mp q.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have h1 : ∑ p : StrictPair k, f p.1.1 p.1.2 p.2 =
-      ∑ q : s, if hq : q.1.1 < q.1.2 then f q.1.1 q.1.2 hq else 0 :=
-    Fintype.sum_equiv e _ _ fun p ↦ by simp [e, p.2]
+  have h1 : ∑ p : StrictPair k, f p.val.1 p.val.2 p.property =
+      ∑ q : s, if hq : q.val.1 < q.val.2 then f q.val.1 q.val.2 hq else 0 :=
+    Fintype.sum_equiv e _ _ fun p ↦ by simp [e, p.property]
   rw [h1, Finset.sum_coe_sort s (fun q ↦ if hq : q.1 < q.2 then f q.1 q.2 hq else 0),
     Finset.sum_filter, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -515,7 +521,7 @@ theorem pairQuadForm_add_sub_sub {F : Type*} [CommRing F] {k : ℕ}
       u ⬝ᵥ (symmZeroDiagMatrix a *ᵥ w) := by
   have hlhs :
       pairQuadForm a (u + w) - pairQuadForm a u - pairQuadForm a w =
-        ∑ p : StrictPair k, (a p * u p.1.1 * w p.1.2 + a p * w p.1.1 * u p.1.2) := by
+        ∑ p : StrictPair k, (a p * u p.val.1 * w p.val.2 + a p * w p.val.1 * u p.val.2) := by
     simp only [pairQuadForm_def, Pi.add_apply, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     ring
@@ -544,7 +550,7 @@ theorem pairQuadForm_add_sub_sub {F : Type*} [CommRing F] {k : ℕ}
     by_cases hji : j < i <;> simp [hji, mul_left_comm, mul_comm]
 
 /-- No symmetric zero-diagonal matrix over a field has rank `1`. -/
-theorem rank_ne_one_of_isSymm_diag_zero {F ι : Type*} [Field F] [Fintype ι]
+theorem rank_ne_one_of_isSymm_diag_zero {F ι : Type*} [Field F] [Finite ι]
     {M : Matrix ι ι F} (hsym : M.IsSymm) (hdiag : ∀ i, M i i = 0) :
     M.rank ≠ 1 := by
   intro hr
@@ -631,7 +637,7 @@ private theorem card_filter_bilin_eq_zero_eq {F : Type*} [Field F] [Fintype F] [
 
 private noncomputable def twoCoordDecomp {F : Type*} {k : ℕ} {i₀ j₀ : Fin k} (hij : i₀ ≠ j₀) :
     (Fin k → F) ≃ (F × F) × ({ l : Fin k // l ∉ ({i₀, j₀} : Finset (Fin k)) } → F) where
-  toFun u := ((u i₀, u j₀), fun l ↦ u l.1)
+  toFun u := ((u i₀, u j₀), fun l ↦ u l.val)
   invFun xyz l :=
     if hl1 : l = i₀ then xyz.1.1 else if hl2 : l = j₀ then xyz.1.2
     else xyz.2 ⟨l, by simp [hl1, hl2]⟩
@@ -650,14 +656,14 @@ private theorem twoCoordDecomp_symm_apply {F : Type*} {k : ℕ} {i₀ j₀ : Fin
 
 private theorem pairQuadForm_twoCoordDecomp {F : Type*} [CommRing F] {k : ℕ}
     (a : StrictPair k → F) (p₀ : StrictPair k) (x y : F)
-    (z : { l : Fin k // l ∉ ({p₀.1.1, p₀.1.2} : Finset (Fin k)) } → F) :
-    let i₀ := p₀.1.1; let j₀ := p₀.1.2
-    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.2)
+    (z : { l : Fin k // l ∉ ({p₀.val.1, p₀.val.2} : Finset (Fin k)) } → F) :
+    let i₀ := p₀.val.1; let j₀ := p₀.val.2
+    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.property)
     let tail := e.symm ((0, 0), z)
     pairQuadForm a (e.symm ((x, y), z)) =
       a p₀ * x * y + (symmZeroDiagMatrix a *ᵥ tail) i₀ * x +
         (symmZeroDiagMatrix a *ᵥ tail) j₀ * y + pairQuadForm a tail := by
-  intro i₀ j₀ e tail; have hi₀j₀ : i₀ ≠ j₀ := ne_of_lt p₀.2
+  intro i₀ j₀ e tail; have hi₀j₀ : i₀ ≠ j₀ := ne_of_lt p₀.property
   let uS : Fin k → F := x • Pi.single i₀ 1 + y • Pi.single j₀ 1
   have huS_val : ∀ l, uS l = if l = i₀ then x else if l = j₀ then y else 0 := fun l ↦ by
     simp only [uS, Pi.add_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
@@ -675,19 +681,20 @@ private theorem pairQuadForm_twoCoordDecomp {F : Type*} [CommRing F] {k : ℕ}
     rw [pairQuadForm_def, Finset.sum_eq_single p₀]
     · simp [huS_val, i₀, j₀, hi₀j₀.symm]
     · intro p _ hp
-      have hzero : uS p.1.1 = 0 ∨ uS p.1.2 = 0 := by
+      have hzero : uS p.val.1 = 0 ∨ uS p.val.2 = 0 := by
         rw [huS_val, huS_val]
-        by_cases h1 : p.1.1 = i₀
-        · by_cases h2 : p.1.2 = j₀
+        by_cases h1 : p.val.1 = i₀
+        · by_cases h2 : p.val.2 = j₀
           · exact False.elim (hp (Subtype.ext (Prod.ext h1 h2)))
-          · right; have h2i : p.1.2 ≠ i₀ := fun heq ↦
-              lt_irrefl i₀ (by have := p.2; rwa [h1, heq] at this)
+          · right; have h2i : p.val.2 ≠ i₀ := fun heq ↦
+              lt_irrefl i₀ (by have := p.property; rwa [h1, heq] at this)
             simp [h2i, h2]
-        · by_cases h1' : p.1.1 = j₀
+        · by_cases h1' : p.val.1 = j₀
           · right
-            have h2i : p.1.2 ≠ i₀ := fun heq ↦ by
-              have := p.2; rw [h1', heq] at this; exact absurd this (not_lt.mpr p₀.2.le)
-            simp [h2i, ne_of_gt (h1' ▸ p.2)]
+            have h2i : p.val.2 ≠ i₀ := fun heq ↦ by
+              have := p.property; rw [h1', heq] at this; exact absurd this
+                  (not_lt.mpr p₀.property.le)
+            simp [h2i, ne_of_gt (h1' ▸ p.property)]
           · left; simp [h1, h1']
       rcases hzero with h | h <;> simp [h]
     · intro h; exact absurd (Finset.mem_univ p₀) h
@@ -699,9 +706,9 @@ private theorem pairQuadForm_twoCoordDecomp {F : Type*} [CommRing F] {k : ℕ}
 
 private theorem card_pairQuadForm_zero_eq_sum_twoCoord {F : Type*} [Field F] [Fintype F]
     [DecidableEq F] {k : ℕ} (a : StrictPair k → F) (p₀ : StrictPair k) :
-    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.2)
+    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.property)
     (Finset.univ.filter fun u : Fin k → F ↦ pairQuadForm a u = 0).card =
-      ∑ z : { l : Fin k // l ∉ ({p₀.1.1, p₀.1.2} : Finset (Fin k)) } → F,
+      ∑ z : { l : Fin k // l ∉ ({p₀.val.1, p₀.val.2} : Finset (Fin k)) } → F,
         (Finset.univ.filter fun xy : F × F ↦ pairQuadForm a (e.symm (xy, z)) = 0).card := by
   classical
   intro e; rw [← Finset.card_sigma]
@@ -716,17 +723,17 @@ private theorem card_pairQuadForm_zero_eq_sum_twoCoord {F : Type*} [Field F] [Fi
 
 private theorem card_pairQuadForm_zero_fiber_eq {F : Type*} [Field F] [Fintype F]
     [DecidableEq F] {k : ℕ} (a : StrictPair k → F) {p₀ : StrictPair k} (hp₀ : a p₀ ≠ 0)
-    (z : { l : Fin k // l ∉ ({p₀.1.1, p₀.1.2} : Finset (Fin k)) } → F) :
-    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.2); let tail := e.symm ((0, 0), z)
+    (z : { l : Fin k // l ∉ ({p₀.val.1, p₀.val.2} : Finset (Fin k)) } → F) :
+    let e := twoCoordDecomp (F := F) (ne_of_lt p₀.property); let tail := e.symm ((0, 0), z)
     (Finset.univ.filter fun xy : F × F ↦ pairQuadForm a (e.symm (xy, z)) = 0).card =
-      if pairQuadForm a tail - (symmZeroDiagMatrix a *ᵥ tail) p₀.1.1 *
-          (symmZeroDiagMatrix a *ᵥ tail) p₀.1.2 / a p₀ = 0
+      if pairQuadForm a tail - (symmZeroDiagMatrix a *ᵥ tail) p₀.val.1 *
+          (symmZeroDiagMatrix a *ᵥ tail) p₀.val.2 / a p₀ = 0
       then 2 * Fintype.card F - 1 else Fintype.card F - 1 := by
   intro e tail
   have hrew : (Finset.univ.filter fun xy : F × F ↦ pairQuadForm a (e.symm (xy, z)) = 0) =
       Finset.univ.filter fun xy : F × F ↦
-        a p₀ * xy.1 * xy.2 + (symmZeroDiagMatrix a *ᵥ tail) p₀.1.1 * xy.1 +
-          (symmZeroDiagMatrix a *ᵥ tail) p₀.1.2 * xy.2 + pairQuadForm a tail = 0 := by
+        a p₀ * xy.1 * xy.2 + (symmZeroDiagMatrix a *ᵥ tail) p₀.val.1 * xy.1 +
+          (symmZeroDiagMatrix a *ᵥ tail) p₀.val.2 * xy.2 + pairQuadForm a tail = 0 := by
     ext xy; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rw [pairQuadForm_twoCoordDecomp a p₀ xy.1 xy.2 z]
   rw [hrew, card_filter_bilin_eq_zero_eq hp₀]
@@ -748,10 +755,10 @@ theorem card_pairQuadForm_zero_rank_two_le {F : Type*} [Field F] [Fintype F] [De
       (2 * Fintype.card F - 1) * Fintype.card F ^ (k - 2) := by
   classical
   obtain ⟨p₀, hp₀⟩ := exists_nonzero_of_rank_two hrank
-  let R := { l : Fin k // l ∉ ({p₀.1.1, p₀.1.2} : Finset (Fin k)) }
+  let R := { l : Fin k // l ∉ ({p₀.val.1, p₀.val.2} : Finset (Fin k)) }
   have hRcard : Fintype.card R = k - 2 := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe,
-      Finset.card_pair (ne_of_lt p₀.2)]
+      Finset.card_pair (ne_of_lt p₀.property)]
   rw [card_pairQuadForm_zero_eq_sum_twoCoord a p₀]
   calc ∑ z : R → F, _
       ≤ ∑ _ : R → F, (2 * Fintype.card F - 1) := by
@@ -775,12 +782,12 @@ theorem card_pairQuadForm_zero_rank_two_eq {F : Type*} [Field F] [Fintype F] [De
       (2 * Fintype.card F - 1) * Fintype.card F ^ (k - 2) := by
   classical
   obtain ⟨p₀, hp₀⟩ := exists_nonzero_of_rank_two hrank
-  let i₀ := p₀.1.1; let j₀ := p₀.1.2; have hi₀j₀ : i₀ ≠ j₀ := ne_of_lt p₀.2
+  let i₀ := p₀.val.1; let j₀ := p₀.val.2; have hi₀j₀ : i₀ ≠ j₀ := ne_of_lt p₀.property
   let c := a p₀; let M := symmZeroDiagMatrix a
   let e2 : Fin 2 ↪ Fin k :=
     ⟨![i₀, j₀], fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all⟩
   have he0 : e2 0 = i₀ := rfl; have he1 : e2 1 = j₀ := rfl
-  have hMij : M i₀ j₀ = c := symmZeroDiagMatrix_apply_lt a p₀.2
+  have hMij : M i₀ j₀ = c := symmZeroDiagMatrix_apply_lt a p₀.property
   have hMji : M j₀ i₀ = c := (symmZeroDiagMatrix_symm a i₀ j₀).trans hMij
   have hM2_det : (M.submatrix e2 e2).det ≠ 0 := by
     rw [Matrix.det_fin_two]; simp only [Matrix.submatrix_apply, he0, he1]
@@ -865,7 +872,7 @@ private theorem card_dotProduct_eq_const {F : Type*} [Field F] [Fintype F] [Deci
   have hbij :
       (Finset.univ.filter fun u : Fin k → F ↦ u ⬝ᵥ v = c).card = Fintype.card (R → F) := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun u _ l ↦ u l.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+    refine Finset.card_bij (fun u _ l ↦ u l.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
     · intro u₁ hu₁ u₂ hu₂ heq
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu₁ hu₂
       ext i; by_cases hi : i = i₀
@@ -1054,7 +1061,7 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
     refine ⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ s, hscard⟩, ?_⟩
     have hcol_rank : (M.submatrix id ((↑) : s → Fin k)).rank = s.card := by
       have hMt : (M.submatrix ((↑) : s → Fin k) id)ᵀ = M.submatrix id ((↑) : s → Fin k) := by
-        ext i j; exact symmZeroDiagMatrix_symm a i j.1
+        ext i j; exact symmZeroDiagMatrix_symm a i j.val
       rw [← hMt, Matrix.rank_transpose, ← Matrix.finrank_generatedBy, hgen,
         Matrix.finrank_generatedBy, hr, hscard]
     choose c hc using fun i ↦ Matrix.mem_generatedBy_iff.mp
@@ -1062,7 +1069,7 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
     have hsub_col : M.submatrix id ((↑) : s → Fin k) =
         Matrix.of c * M.submatrix ((↑) : s → Fin k) ((↑) : s → Fin k) := by
       ext i j
-      simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct] using (congrFun (hc i) j.1).symm
+      simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct] using (congrFun (hc i) j.val).symm
     have hss_rank : (M.submatrix ((↑) : s → Fin k) ((↑) : s → Fin k)).rank = s.card := by
       refine le_antisymm ((Matrix.rank_le_card_height _).trans_eq (Fintype.card_coe s)) ?_
       calc s.card = (M.submatrix id ((↑) : s → Fin k)).rank := hcol_rank.symm
@@ -1080,23 +1087,24 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
         Fintype.card F ^ (k.choose 2 - (k - r).choose 2) := by
     intro s hs
     have hscard : s.card = r := (Finset.mem_powersetCard.mp hs).2
-    let T : Type := { p : StrictPair k // p.1.1 ∈ s ∨ p.1.2 ∈ s }
+    let T : Type := { p : StrictPair k // p.val.1 ∈ s ∨ p.val.2 ∈ s }
     have hTcard : Fintype.card T = k.choose 2 - (k - r).choose 2 := by
-      let S_T := Finset.univ.filter fun p : StrictPair k ↦ p.1.1 ∈ s ∨ p.1.2 ∈ s
+      let S_T := Finset.univ.filter fun p : StrictPair k ↦ p.val.1 ∈ s ∨ p.val.2 ∈ s
       have hST_eq : Fintype.card T = S_T.card := Fintype.card_subtype _
       have hscomp : sᶜ.card = k - r := by rw [Finset.card_compl, Fintype.card_fin, hscard]
       let eIso : Fin (k - r) ≃o ↥(sᶜ : Finset (Fin k)) := Finset.orderIsoOfFin sᶜ hscomp
       let eCompl : StrictPair (k - r) ≃ ↥S_Tᶜ :=
-        { toFun := fun q ↦ ⟨⟨(eIso q.1.1, eIso q.1.2), eIso.strictMono q.2⟩, by
+        { toFun := fun q ↦ ⟨⟨(eIso q.val.1, eIso q.val.2), eIso.strictMono q.property⟩, by
             simp only [S_T, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and,
               not_or]
-            exact ⟨Finset.mem_compl.mp (eIso q.1.1).2, Finset.mem_compl.mp (eIso q.1.2).2⟩⟩
-          invFun := fun p ↦ ⟨(eIso.symm ⟨p.1.1.1, Finset.mem_compl.mpr
-              (by simpa [S_T] using p.2 : p.1.1.1 ∉ s ∧ p.1.1.2 ∉ s).1⟩,
-            eIso.symm ⟨p.1.1.2, Finset.mem_compl.mpr
-              (by simpa [S_T] using p.2 : p.1.1.1 ∉ s ∧ p.1.1.2 ∉ s).2⟩), by
+            exact ⟨Finset.mem_compl.mp (eIso q.val.1).property, Finset.mem_compl.mp
+                (eIso q.val.2).property⟩⟩
+          invFun := fun p ↦ ⟨(eIso.symm ⟨p.val.val.1, Finset.mem_compl.mpr
+              (by simpa [S_T] using p.property : p.val.val.1 ∉ s ∧ p.val.val.2 ∉ s).1⟩,
+            eIso.symm ⟨p.val.val.2, Finset.mem_compl.mpr
+              (by simpa [S_T] using p.property : p.val.val.1 ∉ s ∧ p.val.val.2 ∉ s).2⟩), by
             rw [← eIso.strictMono.lt_iff_lt, eIso.apply_symm_apply, eIso.apply_symm_apply]
-            exact p.1.2⟩
+            exact p.val.property⟩
           left_inv := fun q ↦ by ext <;> simp
           right_inv := fun p ↦ by ext <;> simp }
       have hcompl_card : S_Tᶜ.card = (k - r).choose 2 := by
@@ -1104,7 +1112,7 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
       have htot : S_T.card + S_Tᶜ.card = k.choose 2 := by
         rw [Finset.card_add_card_compl]; exact card_strictPair k
       omega
-    have hinj : Set.InjOn (fun (a : StrictPair k → F) (p : T) ↦ a p.1)
+    have hinj : Set.InjOn (fun (a : StrictPair k → F) (p : T) ↦ a p.val)
         ((Finset.univ.filter fun a : StrictPair k → F ↦ (symmZeroDiagMatrix a).rank = r ∧
           ((symmZeroDiagMatrix a).submatrix
             ((↑) : s → Fin k) ((↑) : s → Fin k)).det ≠ 0 : Finset (StrictPair k → F)) :
@@ -1132,7 +1140,9 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
           ∃ C : Matrix (Fin k) s F, M = C * B ∧ M.submatrix id ((↑) : s → Fin k) = C * U := by
         intro M hMr hMB
         have hgen : B.generatedBy = M.generatedBy := Submodule.eq_of_le_of_finrank_eq
-          (by rw [← hMB, Matrix.generatedBy_le_iff]; exact fun x ↦ Matrix.row_mem_generatedBy M x.1)
+          (by
+            rw [← hMB, Matrix.generatedBy_le_iff]
+            exact fun x ↦ Matrix.row_mem_generatedBy M x.val)
           (by rw [Matrix.finrank_generatedBy, Matrix.finrank_generatedBy, hB_rank, hMr, hscard])
         choose c hc using fun i ↦ Matrix.mem_generatedBy_iff.mp
           (hgen ▸ Matrix.row_mem_generatedBy M i)
@@ -1140,13 +1150,13 @@ theorem card_symmZeroDiag_rank_le {F : Type*} [Field F] [Fintype F]
           by ext i j; simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct] using
             (congrFun (hc i) j).symm,
           by ext i j; simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, U, B, hMB] using
-            (congrFun (hc i) j.1).symm⟩
+            (congrFun (hc i) j.val).symm⟩
       obtain ⟨C₁, hM₁C, hcol₁⟩ := hfactor (symmZeroDiagMatrix a) ha.1 rfl
       obtain ⟨C₂, hM₂C, hcol₂⟩ := hfactor (symmZeroDiagMatrix b) hb.1 hsub_row.symm
       have hcol_eq : (symmZeroDiagMatrix a).submatrix id ((↑) : s → Fin k) =
           (symmZeroDiagMatrix b).submatrix id ((↑) : s → Fin k) := by
         ext i j; simp only [Matrix.submatrix_apply, id_eq]
-        rw [← symmZeroDiagMatrix_symm a i j.1, ← symmZeroDiagMatrix_symm b i j.1]
+        rw [← symmZeroDiagMatrix_symm a i j.val, ← symmZeroDiagMatrix_symm b i j.val]
         exact congrFun (congrFun hsub_row j) i
       have hmul : C₁ * U = C₂ * U := hcol₁.symm.trans (hcol_eq.trans hcol₂)
       have hUinv : U * U⁻¹ = (1 : Matrix s s F) :=

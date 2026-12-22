@@ -48,6 +48,12 @@ algebras.
   `NearlyAssociative.SixDimNearlyAssoc.not_isLiePoissonJordanAdmissible`,
   `NearlyAssociative.SixDimNearlyAssoc.solvable_and_not_flexible_center`: Lie solvability,
   normalized Jordan-admissibility, coupled characterization, and separation over `ℚ`.
+
+## References
+
+* Elisabete Barreiro, Saïd Benayadi, Carla Rizzo, *Bialgebra theory for nearly associative
+  algebras and LR-algebras: Equivalence, characterization, and LR-Yang-Baxter equation*,
+  arXiv:2409.00390 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,12 @@ Lean axioms.
   strong `Y`-continuity and the variation-of-constants Duhamel formula on `Set.Icc 0 τ`.
 * `PaperLib.QuasilinearEvolution.kato_local_existence`: clean local existence corollary on
   `lifespanIco (ENNReal.ofReal τ)`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -210,12 +216,13 @@ private lemma continuousOn_katoPicardMap {X Y : Type*}
       (continuousOn_id.prodMk continuousOn_const) fun t ht ↦ ⟨le_rfl, ht.1, ht.2⟩
   have h2 : ContinuousOn (fun t ↦ ∫ s in Set.Ioc 0 t, V t s (f (v s))) (Set.Icc 0 T) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    let F : Set.Icc 0 T → ℝ → Y := fun t s ↦ (Set.Ioc 0 t.1).indicator (fun s ↦ V t.1 s (f (v s))) s
+    let F : Set.Icc 0 T → ℝ → Y :=
+      fun t s ↦ (Set.Ioc 0 t.val).indicator (fun s ↦ V t.val s (f (v s))) s
     have h_eq : ((Set.Icc 0 T).domRestrict fun t ↦ ∫ s in Set.Ioc 0 t, V t s (f (v s))) =
         fun t ↦ ∫ s in Set.Ioc 0 T, F t s := funext fun t ↦ by
       dsimp only [Set.domRestrict, F]
       rw [MeasureTheory.setIntegral_indicator measurableSet_Ioc,
-        Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right t.2.2)]
+        Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc_right t.property.2)]
     rw [h_eq, continuous_iff_continuousAt]
     intro t₀
     let bound : ℝ := ‖(S.symm : X →L[ℝ] Y)‖ * ‖(S : Y →L[ℝ] X)‖ *
@@ -226,58 +233,60 @@ private lemma continuousOn_katoPicardMap {X Y : Type*}
       (aestronglyMeasurable_comp_f_Icc hι_inj d hA4 hT hv_ball hv_cont).mono_measure
         (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl)
     have h_asm : ∀ t : Set.Icc 0 T, AEStronglyMeasurable (F t) (volume.restrict (Set.Ioc 0 T)) :=
-      fun t ↦ (aestronglyMeasurable_strongCont_apply measurableSet_Ioc (fun s ↦ V t.1 s)
+      fun t ↦ (aestronglyMeasurable_strongCont_apply measurableSet_Ioc (fun s ↦ V t.val s)
         (fun y ↦ (continuousOn_katoLinearEvoY_Icc_right hι_inj hι_dense d hT hv_ball hv_cont
-          t.2.1 t.2.2 y).mono Set.Ioc_subset_Icc_self) hfv_Ioc).indicator measurableSet_Ioc
+          t.property.1 t.property.2 y).mono Set.Ioc_subset_Icc_self) hfv_Ioc).indicator
+          measurableSet_Ioc
     have h_bd : ∀ t : Set.Icc 0 T, ∀ᵐ s ∂(volume.restrict (Set.Ioc 0 T)), ‖F t s‖ ≤ bound :=
       fun t ↦ ae_restrict_mem measurableSet_Ioc |>.mono fun s hs ↦ by
         dsimp only [F]
-        by_cases hmem : s ∈ Set.Ioc 0 t.1
+        by_cases hmem : s ∈ Set.Ioc 0 t.val
         · rw [Set.indicator_of_mem hmem]
-          have h_op : ‖V t.1 s‖ ≤ ‖(S.symm : X →L[ℝ] Y)‖ * ‖(S : Y →L[ℝ] X)‖ *
+          have h_op : ‖V t.val s‖ ≤ ‖(S.symm : X →L[ℝ] Y)‖ * ‖(S : Y →L[ℝ] X)‖ *
               Real.exp ((d.ω + d.boundB) * T) :=
             (norm_katoLinearEvoY_le hι_inj hι_dense d hT hv_ball hv_cont
-              hmem.1.le hmem.2 t.2.2).trans (mul_le_mul_of_nonneg_left
-                (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [hmem.1, t.2.2])
+              hmem.1.le hmem.2 t.property.2).trans (mul_le_mul_of_nonneg_left
+                (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
+                  (by linarith [hmem.1, t.property.2])
                   (add_nonneg d.ω_nonneg d.boundB_nonneg)))
                 (mul_nonneg (norm_nonneg _) (norm_nonneg _)))
-          exact ((V t.1 s).le_opNorm _).trans (mul_le_mul h_op
+          exact ((V t.val s).le_opNorm _).trans (mul_le_mul h_op
             (d.f_norm_le (v s) (hv_ball s (Set.Ioc_subset_Icc_self hs))) (norm_nonneg _)
             (mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (Real.exp_nonneg _)))
         · rw [Set.indicator_of_notMem hmem, norm_zero]; exact hbound_nn
-    have hnot : ∀ᵐ s ∂(volume.restrict (Set.Ioc 0 T)), s ∉ ({t₀.1} : Set ℝ) :=
+    have hnot : ∀ᵐ s ∂(volume.restrict (Set.Ioc 0 T)), s ∉ ({t₀.val} : Set ℝ) :=
       ae_restrict_of_ae (compl_mem_ae_iff.mpr ((Set.finite_singleton _).measure_zero volume))
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ bound)
       (Eventually.of_forall h_asm) (Eventually.of_forall h_bd)
       (integrableOn_const (hs := measure_Ioc_lt_top.ne)) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioc, hnot] with s hs hs_ne
     rcases lt_or_gt_of_ne hs_ne with hlt | hgt
-    · have hev_open : IsOpen {t : Set.Icc 0 T | s < t.1} :=
-        isOpen_lt continuous_const continuous_subtype_val
-      have hev : ∀ᶠ t in 𝓝 t₀, s < t.1 := hev_open.mem_nhds hlt
-      have hF0 : F t₀ s = V t₀.1 s (f (v s)) := by
-        have hmem : s ∈ Set.Ioc 0 t₀.1 := ⟨hs.1, hlt.le⟩
+    · have hev_open : IsOpen {t : Set.Icc 0 T | s < t.val} :=
+        isOpen_lt continuous_const continuous_subtypeVal
+      have hev : ∀ᶠ t in 𝓝 t₀, s < t.val := hev_open.mem_nhds hlt
+      have hF0 : F t₀ s = V t₀.val s (f (v s)) := by
+        have hmem : s ∈ Set.Ioc 0 t₀.val := ⟨hs.1, hlt.le⟩
         dsimp only [F]; rw [Set.indicator_of_mem hmem]
       rw [hF0]
-      have hcont_pt : ContinuousOn (fun t : Set.Icc 0 T ↦ V t.1 s (f (v s)))
-          {t : Set.Icc 0 T | s < t.1} :=
+      have hcont_pt : ContinuousOn (fun t : Set.Icc 0 T ↦ V t.val s (f (v s)))
+          {t : Set.Icc 0 T | s < t.val} :=
         (continuousOn_katoLinearEvoY_apply hι_inj hι_dense d hT hv_ball hv_cont (f (v s))).comp
-          (continuous_subtype_val.prodMk continuous_const).continuousOn
-          fun t ht ↦ ⟨hs.1.le, ht.le, t.2.2⟩
-      have hlim : Tendsto (fun t : Set.Icc 0 T ↦ V t.1 s (f (v s))) (𝓝 t₀)
-          (𝓝 (V t₀.1 s (f (v s)))) :=
+          (continuous_subtypeVal.prodMk continuous_const).continuousOn
+          fun t ht ↦ ⟨hs.1.le, ht.le, t.property.2⟩
+      have hlim : Tendsto (fun t : Set.Icc 0 T ↦ V t.val s (f (v s))) (𝓝 t₀)
+          (𝓝 (V t₀.val s (f (v s)))) :=
         (nhdsWithin_eq_nhds.mpr hev) ▸ hcont_pt.continuousWithinAt hlt
       exact hlim.congr' (hev.mono fun t ht ↦ by
-        have hmem : s ∈ Set.Ioc 0 t.1 := ⟨hs.1, ht.le⟩
+        have hmem : s ∈ Set.Ioc 0 t.val := ⟨hs.1, ht.le⟩
         dsimp only [F]; rw [Set.indicator_of_mem hmem])
-    · have hev : ∀ᶠ t in 𝓝 t₀, t.1 < s :=
-        (isOpen_lt continuous_subtype_val continuous_const).mem_nhds hgt
+    · have hev : ∀ᶠ t in 𝓝 t₀, t.val < s :=
+        (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds hgt
       have hF0 : F t₀ s = 0 := by
-        have hnot_mem : s ∉ Set.Ioc 0 t₀.1 := fun h ↦ not_lt_of_ge h.2 hgt
+        have hnot_mem : s ∉ Set.Ioc 0 t₀.val := fun h ↦ not_lt_of_ge h.2 hgt
         dsimp only [F]; rw [Set.indicator_of_notMem hnot_mem]
       rw [hF0]
       exact tendsto_const_nhds.congr' (hev.mono fun t ht ↦ by
-        have hnot_mem : s ∉ Set.Ioc 0 t.1 := fun h ↦ not_lt_of_ge h.2 ht
+        have hnot_mem : s ∉ Set.Ioc 0 t.val := fun h ↦ not_lt_of_ge h.2 ht
         dsimp only [F]; rw [Set.indicator_of_notMem hnot_mem])
   exact h1.add h2
 

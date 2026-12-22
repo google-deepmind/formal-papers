@@ -63,10 +63,10 @@ private lemma card_fiber_of_surjective_linearMap {K V W : Type*} [Field K] [Fint
       Fintype.card (LinearMap.ker L) := by
     rw [← card_univ]
     symm
-    refine card_bij (fun (z : LinearMap.ker L) _ ↦ v₀ + z.1) ?_ ?_ ?_
+    refine card_bij (fun (z : LinearMap.ker L) _ ↦ v₀ + z.val) ?_ ?_ ?_
     · intro z _
       rw [mem_filter]
-      exact ⟨mem_univ _, by rw [map_add, hv₀, LinearMap.mem_ker.mp z.2, add_zero]⟩
+      exact ⟨mem_univ _, by rw [map_add, hv₀, LinearMap.mem_ker.mp z.property, add_zero]⟩
     · intro z₁ _ z₂ _ hEq
       exact Subtype.ext (add_left_cancel hEq)
     · intro v hv
@@ -90,24 +90,24 @@ private lemma card_minimalDualAccessSets_filter_eq_card_codewords {ι K : Type*}
     (((univ : Finset (Finset {i : ι // i ≠ i₀})).filter (IsMinimalDualAccessSet C i₀)).filter
       Pred).card =
       ((univ : Finset C).filter fun c : C ↦
-        c.1 i₀ = 1 ∧ Pred (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.1 p.1 ≠ 0)).card := by
+        c.val i₀ = 1 ∧ Pred (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.val p.val ≠ 0)).card := by
   symm
-  refine card_bij (fun (c : C) _ ↦ univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.1 p.1 ≠ 0) ?_ ?_ ?_
+  refine card_bij (fun (c : C) _ ↦ univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.val p.val ≠ 0) ?_ ?_ ?_
   · intro c hc
     rcases (mem_filter.mp hc).2 with ⟨hci0, hpred⟩
-    have hc_ne : c.1 ≠ 0 := fun h0 ↦ one_ne_zero (hci0 ▸ congrFun h0 i₀)
+    have hc_ne : c.val ≠ 0 := fun h0 ↦ one_ne_zero (hci0 ▸ congrFun h0 i₀)
     have hmin_acc : IsMinimalDualAccessSet C i₀
-        (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.1 p.1 ≠ 0) :=
+        (univ.filter fun p : {i : ι // i ≠ i₀} ↦ c.val p.val ≠ 0) :=
       (isMinimalDualAccessSet_iff_exists_minimalCodeword C i₀ _).mpr
-        ⟨c.1, c.2, hmin c.1 c.2 hc_ne, hci0, rfl⟩
+        ⟨c.val, c.property, hmin c.val c.property hc_ne, hci0, rfl⟩
     exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, hmin_acc⟩, hpred⟩
   · intro c₁ hc₁ c₂ hc₂ hEq
     rcases (mem_filter.mp hc₁).2 with ⟨hc₁0, _⟩
     rcases (mem_filter.mp hc₂).2 with ⟨hc₂0, _⟩
-    have h1_ne : c₁.1 ≠ 0 := fun h0 ↦ one_ne_zero (hc₁0 ▸ congrFun h0 i₀)
-    have h2_ne : c₂.1 ≠ 0 := fun h0 ↦ one_ne_zero (hc₂0 ▸ congrFun h0 i₀)
+    have h1_ne : c₁.val ≠ 0 := fun h0 ↦ one_ne_zero (hc₁0 ▸ congrFun h0 i₀)
+    have h2_ne : c₂.val ≠ 0 := fun h0 ↦ one_ne_zero (hc₂0 ▸ congrFun h0 i₀)
     exact Subtype.ext (eq_of_isMinimalCodeword_same_participant_support
-      (hmin c₁.1 c₁.2 h1_ne) hc₁0 (hmin c₂.1 c₂.2 h2_ne) hc₂0 hEq)
+      (hmin c₁.val c₁.property h1_ne) hc₁0 (hmin c₂.val c₂.property h2_ne) hc₂0 hEq)
   · intro P hP
     rcases mem_filter.mp hP with ⟨hP_min, hpred⟩
     obtain ⟨c, hcC, _, hci0, rfl⟩ :=
@@ -130,7 +130,7 @@ theorem card_minimalDualAccessSets_of_all_minimal {ι K : Type*} [Fintype ι] [D
   simp only [and_true] at heq
   rw [heq]
   let L : C →ₗ[K] K :=
-    { toFun := fun c ↦ c.1 i₀
+    { toFun := fun c ↦ c.val i₀
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hsurj : Function.Surjective L := by
@@ -190,14 +190,14 @@ belongs to every minimal access set of $\mathcal{C}^\perp$. -/
 theorem mem_every_minimalDualAccessSet_of_col_multiple {ι K : Type*} [Fintype ι]
     [Field K] [DecidableEq K] {C : LinearCode K ι} {i₀ : ι}
     (hd2 : 2 ≤ (Submodule.euclideanDual C : Set (ι → K)).hammingMinDist)
-    {p : {i : ι // i ≠ i₀}} (hmult : ∃ a : K, ∀ c ∈ C, c p.1 = a * c i₀)
+    {p : {i : ι // i ≠ i₀}} (hmult : ∃ a : K, ∀ c ∈ C, c p.val = a * c i₀)
     {P : Finset {i : ι // i ≠ i₀}} (hP : IsMinimalDualAccessSet C i₀ P) :
     p ∈ P := by
   let _ : DecidableEq ι := Classical.decEq ι
   obtain ⟨a, ha⟩ := hmult
   have ha_ne : a ≠ 0 := by
     rintro rfl
-    obtain ⟨c, hc, hcp⟩ := exists_eval_ne_zero_of_two_le_dual_minDist hd2 p.1
+    obtain ⟨c, hc, hcp⟩ := exists_eval_ne_zero_of_two_le_dual_minDist hd2 p.val
     exact hcp (by simpa using ha c hc)
   obtain ⟨c, hcC, _, hci0, rfl⟩ :=
     (isMinimalDualAccessSet_iff_exists_minimalCodeword C i₀ P).mp hP
@@ -214,7 +214,7 @@ theorem card_minimalDualAccessSets_containing_of_not_col_multiple {ι K : Type*}
     [DecidableEq ι] [Field K] [Fintype K] [DecidableEq K] {C : LinearCode K ι} {i₀ : ι}
     (hmin : ∀ c ∈ C, c ≠ 0 → IsMinimalCodeword C c)
     (hd2 : 2 ≤ (Submodule.euclideanDual C : Set (ι → K)).hammingMinDist)
-    {p : {i : ι // i ≠ i₀}} (hnot_mult : ¬ ∃ a : K, ∀ c ∈ C, c p.1 = a * c i₀)
+    {p : {i : ι // i ≠ i₀}} (hnot_mult : ¬ ∃ a : K, ∀ c ∈ C, c p.val = a * c i₀)
     [DecidablePred (IsMinimalDualAccessSet C i₀)] :
     (((univ : Finset (Finset {i : ι // i ≠ i₀})).filter (IsMinimalDualAccessSet C i₀)).filter
       (fun P ↦ p ∈ P)).card =
@@ -224,33 +224,33 @@ theorem card_minimalDualAccessSets_containing_of_not_col_multiple {ι K : Type*}
     (fun P ↦ p ∈ P)
   rw [heq]
   let L : C →ₗ[K] K × K :=
-    { toFun := fun c ↦ (c.1 i₀, c.1 p.1)
+    { toFun := fun c ↦ (c.val i₀, c.val p.val)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hsurj : Function.Surjective L := by
     obtain ⟨c₀, hc₀C, hc₀⟩ := exists_eval_ne_zero_of_two_le_dual_minDist hd2 i₀
     let c₁ : C := (c₀ i₀)⁻¹ • ⟨c₀, hc₀C⟩
-    have hc₁0 : c₁.1 i₀ = 1 := by simp [c₁, inv_mul_cancel₀ hc₀]
-    have hex_ker : ∃ d : C, d.1 i₀ = 0 ∧ d.1 p.1 ≠ 0 := by
+    have hc₁0 : c₁.val i₀ = 1 := by simp [c₁, inv_mul_cancel₀ hc₀]
+    have hex_ker : ∃ d : C, d.val i₀ = 0 ∧ d.val p.val ≠ 0 := by
       by_contra! hall
       apply hnot_mult
-      refine ⟨c₁.1 p.1, fun c hcC ↦ ?_⟩
+      refine ⟨c₁.val p.val, fun c hcC ↦ ?_⟩
       let d : C := ⟨c, hcC⟩ - (c i₀) • c₁
-      have hd0 : d.1 i₀ = 0 := by simp [d, hc₁0]
+      have hd0 : d.val i₀ = 0 := by simp [d, hc₁0]
       have hdp := hall d hd0
       simp only [d, AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply, Pi.smul_apply,
         smul_eq_mul, sub_eq_zero] at hdp
       rw [hdp, mul_comm]
     obtain ⟨d₀, hd₀0, hd₀p⟩ := hex_ker
-    let d₁ : C := (d₀.1 p.1)⁻¹ • d₀
-    have hd₁0 : d₁.1 i₀ = 0 := by simp [d₁, hd₀0]
-    have hd₁p : d₁.1 p.1 = 1 := by simp [d₁, inv_mul_cancel₀ hd₀p]
+    let d₁ : C := (d₀.val p.val)⁻¹ • d₀
+    have hd₁0 : d₁.val i₀ = 0 := by simp [d₁, hd₀0]
+    have hd₁p : d₁.val p.val = 1 := by simp [d₁, inv_mul_cancel₀ hd₀p]
     rintro ⟨u, v⟩
-    refine ⟨u • c₁ + (v - u * c₁.1 p.1) • d₁, Prod.ext ?_ ?_⟩
+    refine ⟨u • c₁ + (v - u * c₁.val p.val) • d₁, Prod.ext ?_ ?_⟩
     · simp [L, hc₁0, hd₁0]
     · simp [L, hd₁p]
   have hbiu : ((univ : Finset C).filter fun c : C ↦
-      c.1 i₀ = 1 ∧ p ∈ univ.filter (fun q : {i : ι // i ≠ i₀} ↦ c.1 q.1 ≠ 0)) =
+      c.val i₀ = 1 ∧ p ∈ univ.filter (fun q : {i : ι // i ≠ i₀} ↦ c.val q.val ≠ 0)) =
       (univ : Finset Kˣ).biUnion (fun u : Kˣ ↦ (univ : Finset C).filter fun c : C ↦
         L c = (1, (u : K))) := by
     ext c
@@ -258,7 +258,7 @@ theorem card_minimalDualAccessSets_containing_of_not_col_multiple {ι K : Type*}
       Prod.mk.injEq]
     constructor
     · rintro ⟨hc0, hcp⟩
-      exact ⟨Units.mk0 (c.1 p.1) hcp, hc0, rfl⟩
+      exact ⟨Units.mk0 (c.val p.val) hcp, hc0, rfl⟩
     · rintro ⟨u, hc0, hcp⟩
       exact ⟨hc0, hcp ▸ u.ne_zero⟩
   rw [hbiu, card_biUnion]
@@ -292,15 +292,15 @@ private lemma puncture_eq_top_of_card_lt_dual_minDist {ι K : Type*} [Fintype ι
   have hw_ext_ne : w_ext ≠ 0 := by
     obtain ⟨j, hj⟩ : ∃ j : ↥(S : Set ι), w j ≠ 0 := Function.ne_iff.mp hw_ne
     intro h0
-    have hj0 : w_ext j.1 = 0 := congrFun h0 j.1
-    have hjS : j.1 ∈ S := mem_coe.mp j.2
+    have hj0 : w_ext j.val = 0 := congrFun h0 j.val
+    have hjS : j.val ∈ S := mem_coe.mp j.property
     dsimp only [w_ext] at hj0
     rw [dite_eq_left_of_eq_true (eq_true hjS)] at hj0
     exact hj hj0
   have hw_ext_dual : w_ext ∈ Submodule.euclideanDual C := by
     rw [Submodule.mem_euclideanDual]
     intro c hcC
-    have hres : (fun j : ↥(S : Set ι) ↦ c j.1) ∈ puncture C (S : Set ι) :=
+    have hres : (fun j : ↥(S : Set ι) ↦ c j.val) ∈ puncture C (S : Set ι) :=
       mem_puncture.mpr ⟨c, hcC, fun _ ↦ rfl⟩
     have hdot := Submodule.mem_euclideanDual.mp hw _ hres
     change (∑ i : ι, c i * w_ext i) = 0
@@ -309,7 +309,7 @@ private lemma puncture_eq_top_of_card_lt_dual_minDist {ι K : Type*} [Fintype ι
       convert hdot using 1
       refine sum_congr rfl fun j _ ↦ ?_
       dsimp only [w_ext]
-      rw [dite_eq_left_of_eq_true (eq_true j.2)]
+      rw [dite_eq_left_of_eq_true (eq_true j.property)]
       rfl
     · intro i _ hiS
       dsimp only [w_ext]
@@ -352,7 +352,7 @@ theorem card_minimalDualAccessSets_containing_subset_of_three_le_dual_minDist
   have hi0_notMem : i₀ ∉ T.image Subtype.val := by
     rw [mem_image]
     rintro ⟨p, _, hp0⟩
-    exact p.2 hp0
+    exact p.property hp0
   have hS_card : S.card = t + 1 := by
     rw [card_insert_of_notMem hi0_notMem, card_image_of_injective _ Subtype.val_injective, hT,
       add_comm]
@@ -362,16 +362,16 @@ theorem card_minimalDualAccessSets_containing_subset_of_three_le_dual_minDist
   have hpunc_top : puncture C (S : Set ι) = ⊤ :=
     puncture_eq_top_of_card_lt_dual_minDist (hS_card ▸ ht_dual)
   let Ψ : C →ₗ[K] K × (T → K) :=
-    { toFun := fun c ↦ (c.1 i₀, fun p ↦ c.1 p.1.1)
+    { toFun := fun c ↦ (c.val i₀, fun p ↦ c.val p.val.val)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hΨ_surj : Function.Surjective Ψ := by
     rintro ⟨a₀, f⟩
     let y : ↥(S : Set ι) → K := fun j ↦
-      if hj0 : j.1 = i₀ then a₀
+      if hj0 : j.val = i₀ then a₀
       else
-        have hex : ∃ p ∈ T, p.1 = j.1 := by
-          have hj_mem : j.1 ∈ S := j.2
+        have hex : ∃ p ∈ T, p.val = j.val := by
+          have hj_mem : j.val ∈ S := j.property
           rcases mem_insert.mp hj_mem with hEq | himg
           · exact absurd hEq hj0
           · exact mem_image.mp himg
@@ -384,10 +384,10 @@ theorem card_minimalDualAccessSets_containing_subset_of_three_le_dual_minDist
       change c i₀ = a₀
       simpa [y] using h
     · ext p
-      have hpS : p.1.1 ∈ (S : Set ι) :=
-        mem_insert_of_mem (mem_image.mpr ⟨p.1, p.2, rfl⟩)
-      have h := hcy ⟨p.1.1, hpS⟩
-      have hp_ne0 : p.1.1 ≠ i₀ := p.1.2
+      have hpS : p.val.val ∈ (S : Set ι) :=
+        mem_insert_of_mem (mem_image.mpr ⟨p.val, p.property, rfl⟩)
+      have h := hcy ⟨p.val.val, hpS⟩
+      have hp_ne0 : p.val.val ≠ i₀ := p.val.property
       simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk]
       rw [h]
       dsimp only [y]
@@ -395,10 +395,10 @@ theorem card_minimalDualAccessSets_containing_subset_of_three_le_dual_minDist
       congr 1
       apply Subtype.ext
       apply Subtype.ext
-      have hex : ∃ q ∈ T, q.1 = p.1.1 := ⟨p.1, p.2, rfl⟩
+      have hex : ∃ q ∈ T, q.val = p.val.val := ⟨p.val, p.property, rfl⟩
       exact (Classical.choose_spec hex).2
   have hbiu : ((univ : Finset C).filter fun c : C ↦
-      c.1 i₀ = 1 ∧ T ⊆ univ.filter (fun p : {i : ι // i ≠ i₀} ↦ c.1 p.1 ≠ 0)) =
+      c.val i₀ = 1 ∧ T ⊆ univ.filter (fun p : {i : ι // i ≠ i₀} ↦ c.val p.val ≠ 0)) =
       (univ : Finset (T → Kˣ)).biUnion (fun u : T → Kˣ ↦
         (univ : Finset C).filter fun c : C ↦ Ψ c = (1, fun p ↦ (u p : K))) := by
     ext c
@@ -406,7 +406,7 @@ theorem card_minimalDualAccessSets_containing_subset_of_three_le_dual_minDist
       Prod.mk.injEq]
     constructor
     · rintro ⟨hc0, hTsub⟩
-      refine ⟨fun p ↦ Units.mk0 (c.1 p.1.1) (mem_filter.mp (hTsub p.2)).2, hc0, ?_⟩
+      refine ⟨fun p ↦ Units.mk0 (c.val p.val.val) (mem_filter.mp (hTsub p.property)).2, hc0, ?_⟩
       ext p; rfl
     · rintro ⟨u, hc0, hfun⟩
       refine ⟨hc0, fun p hpT ↦ mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
@@ -452,7 +452,7 @@ theorem LinearCode.IsMinimalCode.card_minimalDualAccessSets_containing_of_not_co
     {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K] [Fintype K] [DecidableEq K]
     {C : LinearCode K ι} {i₀ : ι} (hmin : C.IsMinimalCode 1)
     (hd2 : 2 ≤ (Submodule.euclideanDual C : Set (ι → K)).hammingMinDist)
-    {p : {i : ι // i ≠ i₀}} (hnot_mult : ¬ ∃ a : K, ∀ c ∈ C, c p.1 = a * c i₀)
+    {p : {i : ι // i ≠ i₀}} (hnot_mult : ¬ ∃ a : K, ∀ c ∈ C, c p.val = a * c i₀)
     [DecidablePred (IsMinimalDualAccessSet C i₀)] :
     (((univ : Finset (Finset {i : ι // i ≠ i₀})).filter (IsMinimalDualAccessSet C i₀)).filter
       (fun P ↦ p ∈ P)).card =

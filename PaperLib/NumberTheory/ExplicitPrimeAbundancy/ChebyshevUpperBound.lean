@@ -239,7 +239,7 @@ private lemma log_two_pi_ge_four_thirds : (4 / 3 : ℝ) ≤ Real.log (2 * Real.p
   have hpi := Real.pi_gt_three
   have he := Real.exp_one_lt_d9
   have hpow : Real.exp 4 ≤ (2 * Real.pi) ^ 3 := by
-    have he4 : Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+    have he4 : Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [he4]
     have he2 : (Real.exp 1) ^ 2 < 8 := by nlinarith [Real.exp_pos 1]
     have he4' : (Real.exp 1) ^ 4 < 64 := by
@@ -579,12 +579,12 @@ private lemma checkCertInterval_sound (c : CertInterval) (hchk : checkCertInterv
       _ ≤ (eHalfZ : ℝ) / (fpS : ℝ) := exp_neg_le_of_expNegSplit _
   have he_one : Real.exp (-L) ≤ (eOneZ : ℝ) / (fpS : ℝ) := by
     have hsq : Real.exp (-L) = (Real.exp (-L / 2)) ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hsq]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le he_half 2).trans (sq_div_fpS_le eHalfZ)
   have he_two : Real.exp (-2 * L) ≤ (eTwoZ : ℝ) / (fpS : ℝ) := by
     have hsq : Real.exp (-2 * L) = (Real.exp (-L)) ^ 2 := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hsq]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le he_one 2).trans (sq_div_fpS_le eOneZ)
   have he_stech : Real.exp (-L / ((97 / 10) * Real.log T1)) ≤ (eStechZ : ℝ) / (fpS : ℝ) :=
@@ -810,7 +810,7 @@ private lemma large_term3_le {s : ℝ} (hs0 : (774 / 100 : ℝ) ≤ s) :
   have hg3_0 : g3 (774 / 100) ≤ 8 := by simp only [g3]; norm_num
   have hexp8 : Real.exp 8 ≤ 3000 := by
     have he := Real.exp_one_lt_d9
-    have hpow : Real.exp 8 = (Real.exp 1) ^ 8 := by rw [← Real.exp_nat_mul]; norm_num
+    have hpow : Real.exp 8 = (Real.exp 1) ^ 8 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [hpow]
     have h2 : (Real.exp 1) ^ 2 ≤ 74 / 10 := by nlinarith [Real.exp_pos 1]
     have h4 : (Real.exp 1) ^ 4 ≤ (74 / 10) ^ 2 := by
@@ -885,7 +885,7 @@ private lemma large_tail_le {u : ℝ} (hu0 : (1124 / 100 : ℝ) ≤ u) :
     have h10 : Real.exp 10 ≤ T1 := Real.exp_le_exp.mpr (by linarith)
     have he10 : (10000 : ℝ) ≤ Real.exp 10 := by
       have he := Real.exp_one_gt_d9
-      have hpow : Real.exp 10 = (Real.exp 1) ^ 10 := by rw [← Real.exp_nat_mul]; norm_num
+      have hpow : Real.exp 10 = (Real.exp 1) ^ 10 := by rw [← Real.exp_natCast_mul]; norm_num
       rw [hpow]
       have h2 : (738 / 100 : ℝ) ≤ (Real.exp 1) ^ 2 := by nlinarith
       have h4 : (54 : ℝ) ≤ (Real.exp 1) ^ 4 := by
@@ -895,7 +895,7 @@ private lemma large_tail_le {u : ℝ} (hu0 : (1124 / 100 : ℝ) ≤ u) :
       rw [show (Real.exp 1) ^ 10 = (Real.exp 1) ^ 8 * (Real.exp 1) ^ 2 by ring]; nlinarith
     linarith
   have hT1_3 : (T1 ^ 3)⁻¹ = Real.exp (-3 * u) := by
-    simp only [T1, ← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; ring
+    simp only [T1, ← Real.exp_natCast_mul, ← Real.exp_neg]; congr 1; ring
   have hp1 : (1 / (3 * Real.pi * T1 ^ 3)) *
       (Real.log (T1 / (2 * Real.pi * Real.exp 1)) + 4 / 3) ≤
       (1 / 9) * u * Real.exp (-3 * u) := by
@@ -976,7 +976,7 @@ private lemma large_term5_le {L η : ℝ} (hL1800 : 1800 ≤ L)
 
 private lemma large_exp7_gt : (671 : ℝ) < Real.exp 7 := by
   have he := Real.exp_one_gt_d9
-  have hpow : Real.exp 7 = (Real.exp 1) ^ 7 := by rw [← Real.exp_nat_mul]; norm_num
+  have hpow : Real.exp 7 = (Real.exp 1) ^ 7 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [hpow]
   have h2 : (738 / 100 : ℝ) ≤ (Real.exp 1) ^ 2 := by nlinarith
   have h3 : (20 : ℝ) ≤ (Real.exp 1) ^ 3 := by
@@ -987,7 +987,7 @@ private lemma large_exp7_gt : (671 : ℝ) < Real.exp 7 := by
 
 private lemma large_exp4_ge : (50 : ℝ) ≤ Real.exp 4 := by
   have he := Real.exp_one_gt_d9
-  have hpow : Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+  have hpow : Real.exp 4 = (Real.exp 1) ^ 4 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [hpow]
   have h2 : (738 / 100 : ℝ) ≤ (Real.exp 1) ^ 2 := by nlinarith
   rw [show (Real.exp 1) ^ 4 = ((Real.exp 1) ^ 2) ^ 2 by ring]; nlinarith
@@ -1025,7 +1025,7 @@ private lemma large_psi_bound {x : ℝ} (hx_pos : 0 < x) (hL1800 : (1800 : ℝ) 
   have hker_le9 : ((2 + 2 * η) / η) ^ 3 ≤ 9 * Real.exp ((216 / 100) * u) := by
     have hnum : (2 + 2 * η) ^ 3 ≤ 9 := by nlinarith [sq_nonneg η, hη0, hη1]
     have hinv : (η⁻¹) ^ 3 = Real.exp ((216 / 100) * u) := by
-      simp only [η, ← Real.exp_neg, ← Real.exp_nat_mul]; congr 1; ring
+      simp only [η, ← Real.exp_neg, ← Real.exp_natCast_mul]; congr 1; ring
     rw [div_pow, div_eq_mul_inv, ← inv_pow, hinv]
     exact mul_le_mul_of_nonneg_right hnum (Real.exp_pos _).le
   have hterm3 : (235 / 10 ^ 11) * Real.exp (-L / ((97 / 10) * Real.log T1)) *
@@ -1104,7 +1104,7 @@ private lemma chebyshev_theta_upper_large {m : ℕ} (hm : 2900 ≤ m)
       push_cast at hle; linarith
     have he6 : Real.exp 6 ≤ 900 := by
       have he := Real.exp_one_lt_d9
-      have hpow : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+      have hpow : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_natCast_mul]; norm_num
       rw [hpow]
       have h2 : (Real.exp 1) ^ 2 ≤ 74 / 10 := by nlinarith [Real.exp_pos 1]
       have h4 : (Real.exp 1) ^ 4 ≤ (74 / 10) ^ 2 := by

@@ -37,6 +37,11 @@ separation witnesses establishing `{SFTs} ⊂ {Sofic shifts} ⊂ Subshifts` on `
   `SymbolicDynamics.FullShift.sft_ssubset_sofic_and_sofic_ssubset_univ`: union and intersection
   closure, strict soficity of `sunnySideUpSubshift`, non-soficity of `increasingGapSubshift`, and
   the strict hierarchy on `ℕ → Bool`.
+
+## References
+
+* Vicente Saavedra-Araya, *Distribution of integers with digit restrictions via Markov chains*,
+  arXiv:2411.07418 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,11 +56,11 @@ namespace SymbolicDynamics.FullShift
 section PrefixWord
 variable {A : Type*}
 /-- The finite prefix word `(x 0, …, x (m - 1))` of length `m` extracted from `x : ℕ → A`. -/
-def prefixWord (x : ℕ → A) (m : ℕ) : List A := List.ofFn fun i : Fin m ↦ x i.1
+def prefixWord (x : ℕ → A) (m : ℕ) : List A := List.ofFn fun i : Fin m ↦ x i.val
 
 /-- Definitional expansion of `prefixWord`. -/
 theorem prefixWord_def (x : ℕ → A) (m : ℕ) :
-    prefixWord x m = List.ofFn fun i : Fin m ↦ x i.1 := rfl
+    prefixWord x m = List.ofFn fun i : Fin m ↦ x i.val := rfl
 
 /-- The prefix word `prefixWord x m` has length `m`. -/
 @[simp, grind =] theorem length_prefixWord (x : ℕ → A) (m : ℕ) : (prefixWord x m).length = m := by
@@ -143,9 +148,9 @@ theorem IsOfFiniteType.isSofic {A : Type u} {G : Type v} [TopologicalSpace A]
 theorem isSofic_bot {A : Type u} {G : Type v} [TopologicalSpace A] [Monoid G]
     [IsLeftCancelMul G] : (⊥ : MulSubshift A G).IsSofic :=
   ⟨PUnit.{u + 1}, inferInstance, inferInstance, inferInstance, inferInstance,
-    (⊥ : MulSubshift PUnit.{u + 1} G), fun x ↦ False.elim x.2, isOfFiniteType_bot,
-    ⟨⟨continuous_iff_continuousAt.mpr fun x ↦ False.elim x.2,
-      fun _ x ↦ False.elim x.2⟩, fun y ↦ False.elim y.2⟩⟩
+    (⊥ : MulSubshift PUnit.{u + 1} G), fun x ↦ False.elim x.property, isOfFiniteType_bot,
+    ⟨⟨continuous_iff_continuousAt.mpr fun x ↦ False.elim x.property,
+      fun _ x ↦ False.elim x.property⟩, fun y ↦ False.elim y.property⟩⟩
 
 /-- The full shift `⊤` over any finite discrete alphabet `A` is sofic (even if `A` is empty). -/
 @[to_additive /-- The additive full shift `⊤` over any finite discrete alphabet `A` is sofic. -/]
@@ -182,13 +187,13 @@ theorem IsSofic.of_isFactorMap {A B G : Type*} [TopologicalSpace A] [Topological
     rw [Pattern.fromConfig_config_of_mem _ _ hh]
     exact ⟨fun heq ↦ by simpa using congrArg e heq, fun heq ↦ by simpa using congrArg e.symm heq⟩
   let back : X' → MulSubshift.ofForbidden (↑F : Set (Pattern C G)) :=
-    fun x ↦ ⟨e.symm ∘ x.1, (hmem x.1).mpr x.2⟩
+    fun x ↦ ⟨e.symm ∘ x.val, (hmem x.val).mpr x.property⟩
   have hback_cont : Continuous back :=
     ((continuous_pi fun g ↦ continuous_of_discreteTopology.comp (continuous_apply g)).comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
   have hback_surj : Surjective back := fun x ↦
-    ⟨⟨e ∘ x.1, (hmem (e ∘ x.1)).mp (by simp [Function.comp_def, x.2])⟩,
-      Subtype.ext (funext fun g ↦ e.symm_apply_apply (x.1 g))⟩
+    ⟨⟨e ∘ x.val, (hmem (e ∘ x.val)).mp (by simp [Function.comp_def, x.property])⟩,
+      Subtype.ext (funext fun g ↦ e.symm_apply_apply (x.val g))⟩
   exact ⟨C', ⊥, ⟨rfl⟩, ‹Finite C'›, ‹Inhabited C'›, X', Ψ ∘ Φ ∘ back,
     ⟨F', rfl⟩, hΨ.comp (hΦ.comp ⟨⟨hback_cont, fun _ _ ↦ rfl⟩, hback_surj⟩)⟩
 
@@ -253,16 +258,16 @@ variable {Q : Type*} {A : Type u} [TopologicalSpace Q] [DiscreteTopology Q] [Fin
   [TopologicalSpace A] [T2Space A]
 /-- The one-sided subshift `Φ_λ(Σ_M⁺) ⊆ ℕ → A` presented by `(Q, M, lbl)`. -/
 def labeledMarkovShift (M : Matrix Q Q ℕ) (lbl : Q → A) : Subshift A ℕ :=
-  (oneSidedMarkovShift M).imageOfMorphism (fun ω ↦ oneBlockCode lbl ω.1)
-    ((continuous_oneBlockCode_of_discrete lbl).comp continuous_subtype_val)
-    (isShiftEquivariant_iff.mpr fun k ω ↦ oneBlockCode_shift lbl k ω.1)
+  (oneSidedMarkovShift M).imageOfMorphism (fun ω ↦ oneBlockCode lbl ω.val)
+    ((continuous_oneBlockCode_of_discrete lbl).comp continuous_subtypeVal)
+    (isShiftEquivariant_iff.mpr fun k ω ↦ oneBlockCode_shift lbl k ω.val)
 
 /-- Definitional expansion of `labeledMarkovShift`. -/
 theorem labeledMarkovShift_def (M : Matrix Q Q ℕ) (lbl : Q → A) :
     labeledMarkovShift M lbl =
-      (oneSidedMarkovShift M).imageOfMorphism (fun ω ↦ oneBlockCode lbl ω.1)
-        ((continuous_oneBlockCode_of_discrete lbl).comp continuous_subtype_val)
-        (isShiftEquivariant_iff.mpr fun k ω ↦ oneBlockCode_shift lbl k ω.1) := rfl
+      (oneSidedMarkovShift M).imageOfMorphism (fun ω ↦ oneBlockCode lbl ω.val)
+        ((continuous_oneBlockCode_of_discrete lbl).comp continuous_subtypeVal)
+        (isShiftEquivariant_iff.mpr fun k ω ↦ oneBlockCode_shift lbl k ω.val) := rfl
 
 /-- The underlying carrier of `labeledMarkovShift M lbl` is the `1`-block image of
 `oneSidedMarkovShift M`. -/
@@ -270,7 +275,7 @@ theorem labeledMarkovShift_def (M : Matrix Q Q ℕ) (lbl : Q → A) :
     ((labeledMarkovShift M lbl : Subshift A ℕ) : Set (ℕ → A)) =
       oneBlockCode lbl '' (oneSidedMarkovShift M : Set (ℕ → Q)) := by
   rw [labeledMarkovShift_def, Subshift.coe_imageOfMorphism]
-  exact Set.ext fun _ ↦ ⟨fun ⟨ω, hω⟩ ↦ ⟨ω.1, ω.2, hω⟩, fun ⟨ω, hω, hy⟩ ↦ ⟨⟨ω, hω⟩, hy⟩⟩
+  exact Set.ext fun _ ↦ ⟨fun ⟨ω, hω⟩ ↦ ⟨ω.val, ω.property, hω⟩, fun ⟨ω, hω, hy⟩ ↦ ⟨⟨ω, hω⟩, hy⟩⟩
 
 /-- Membership in `labeledMarkovShift M lbl` holds if and only if `y` is the `1`-block image of
 some admissible walk in `oneSidedMarkovShift M`. -/
@@ -282,7 +287,7 @@ some admissible walk in `oneSidedMarkovShift M`. -/
 `labeledMarkovShift M lbl`. -/
 theorem isFactorMap_labeledMarkovShift (M : Matrix Q Q ℕ) (lbl : Q → A) :
     (oneSidedMarkovShift M).IsFactorMap (labeledMarkovShift M lbl)
-      (Set.rangeFactorization fun ω : oneSidedMarkovShift M ↦ oneBlockCode lbl ω.1) :=
+      (Set.rangeFactorization fun ω : oneSidedMarkovShift M ↦ oneBlockCode lbl ω.val) :=
   (oneSidedMarkovShift M).isFactorMap_rangeFactorization _ _ _
 
 /-- Every subshift `labeledMarkovShift M lbl` over a finite discrete state space `Q` is sofic. -/
@@ -460,11 +465,11 @@ end LanguageAndFollowerSets
 section KriegerPresentation
 variable {A : Type u}
 /-- Krieger's canonical follower-set edge-state space `{(F, a) ∈ 𝒬_Y × A | [a] ∈ F}`. -/
-def kriegerState (Y : Set (ℕ → A)) : Type u := {p : followerSetFamily Y × A // [p.2] ∈ p.1.1}
+def kriegerState (Y : Set (ℕ → A)) : Type u := {p : followerSetFamily Y × A // [p.2] ∈ p.1.val}
 
 /-- Definitional expansion of `kriegerState`. -/
 theorem kriegerState_def (Y : Set (ℕ → A)) :
-    kriegerState Y = {p : followerSetFamily Y × A // [p.2] ∈ p.1.1} := rfl
+    kriegerState Y = {p : followerSetFamily Y × A // [p.2] ∈ p.1.val} := rfl
 
 /-- Discrete topology on `kriegerState Y`. -/
 instance instTopologicalSpaceKriegerState (Y : Set (ℕ → A)) :
@@ -485,18 +490,18 @@ theorem finite_kriegerState [Finite A] {Y : Set (ℕ → A)} (hfin : (followerSe
 `F₂ = a₁⁻¹ F₁`). -/
 def kriegerMatrix (Y : Set (ℕ → A)) : Matrix (kriegerState Y) (kriegerState Y) ℕ := by
   classical
-  exact Matrix.of fun q₁ q₂ ↦ if q₂.1.1.1 = wordLeftQuotient q₁.1.2 q₁.1.1.1 then 1 else 0
+  exact Matrix.of fun q₁ q₂ ↦ if q₂.val.1.val = wordLeftQuotient q₁.val.2 q₁.val.1.val then 1 else 0
 
 /-- Definitional expansion of `kriegerMatrix`. -/
 theorem kriegerMatrix_def (Y : Set (ℕ → A)) :
     kriegerMatrix Y = Matrix.of fun q₁ q₂ ↦ by
       classical
-      exact if q₂.1.1.1 = wordLeftQuotient q₁.1.2 q₁.1.1.1 then 1 else 0 := rfl
+      exact if q₂.val.1.val = wordLeftQuotient q₁.val.2 q₁.val.1.val then 1 else 0 := rfl
 
 /-- A transition `q₁ → q₂` is allowed in `kriegerMatrix Y` if and only if the follower set of `q₂`
 equals the left quotient of the follower set of `q₁` by the symbol of `q₁`. -/
 @[simp, grind =] theorem kriegerMatrix_apply_eq_one_iff {Y : Set (ℕ → A)} {q₁ q₂ : kriegerState Y} :
-    kriegerMatrix Y q₁ q₂ = 1 ↔ q₂.1.1.1 = wordLeftQuotient q₁.1.2 q₁.1.1.1 := by
+    kriegerMatrix Y q₁ q₂ = 1 ↔ q₂.val.1.val = wordLeftQuotient q₁.val.2 q₁.val.1.val := by
   classical
   change (if _ then (1 : ℕ) else 0) = 1 ↔ _
   split_ifs with h
@@ -510,11 +515,11 @@ theorem isZeroOne_kriegerMatrix (Y : Set (ℕ → A)) : (kriegerMatrix Y).IsZero
   split_ifs <;> simp
 
 /-- Krieger's `1`-block state-labeling map `(F, a) ↦ a` on `kriegerState Y`. -/
-def kriegerLabel (Y : Set (ℕ → A)) (q : kriegerState Y) : A := q.1.2
+def kriegerLabel (Y : Set (ℕ → A)) (q : kriegerState Y) : A := q.val.2
 
 /-- Evaluation of `kriegerLabel Y` at a state `q : kriegerState Y`. -/
 @[simp, grind =] theorem kriegerLabel_apply (Y : Set (ℕ → A)) (q : kriegerState Y) :
-    kriegerLabel Y q = q.1.2 := rfl
+    kriegerLabel Y q = q.val.2 := rfl
 
 /-- **Krieger follower-set presentation of an arbitrary one-sided subshift**: for every topological
 alphabet `A` and `Y : Subshift A ℕ`, the `1`-block image of `oneSidedMarkovShift (kriegerMatrix Y)`
@@ -528,13 +533,13 @@ theorem oneBlockCode_kriegerLabel_image_eq [TopologicalSpace A] (Y : Subshift A 
   refine Subset.antisymm ?_ fun y hy ↦ ?_
   · rintro _ ⟨ω, hω, rfl⟩
     let y : ℕ → A := oneBlockCode (kriegerLabel S) ω
-    obtain ⟨u, huL, huF⟩ := (ω 0).1.1.2
+    obtain ⟨u, huL, huF⟩ := (ω 0).val.1.property
     have hind : ∀ k : ℕ, u ++ prefixWord y k ∈ prefixLanguage S ∧
-        (ω k).1.1.1 = followerSet S (u ++ prefixWord y k) := fun k ↦ by
+        (ω k).val.1.val = followerSet S (u ++ prefixWord y k) := fun k ↦ by
       induction k with
       | zero => simpa using ⟨huL, huF.symm⟩
       | succ k ih =>
-        have ha_mem : [y k] ∈ followerSet S (u ++ prefixWord y k) := ih.2 ▸ (ω k).2
+        have ha_mem : [y k] ∈ followerSet S (u ++ prefixWord y k) := ih.2 ▸ (ω k).property
         have hstep : u ++ prefixWord y (k + 1) ∈ prefixLanguage S := by
           rw [prefixWord_succ, ← List.append_assoc]; exact mem_followerSet_iff.mp ha_mem
         have htrans := kriegerMatrix_apply_eq_one_iff.mp (mem_oneSidedMarkovShift_iff.mp hω k)
@@ -620,14 +625,14 @@ theorem Subshift.IsSofic.exists_oneBlockCode_markovShift {Y : Subshift A ℕ} (h
     obtain ⟨W, F, hFW, rfl⟩ := hX_sft.exists_hasWindow
     let N : ℕ := max (U.sup id) (W.sup id) + 1
     have hN : 0 < N := Nat.succ_pos _
-    have hu_lt : ∀ u : U, u.1 < N := fun u ↦ by
-      have hle : u.1 ≤ U.sup id := Finset.le_sup (f := id) u.2; omega
+    have hu_lt : ∀ u : U, u.val < N := fun u ↦ by
+      have hle : u.val ≤ U.sup id := Finset.le_sup (f := id) u.property; omega
     have hF_range : ∀ p ∈ F, p.support ⊆ Finset.range (N + 1) := fun p hp h hh ↦ by
       have hle : h ≤ W.sup id := Finset.le_sup (f := id) (hFW p hp hh)
       exact Finset.mem_range.mpr (by omega)
-    let lbl : (Fin N → B) → A := fun q ↦ f fun u ↦ q ⟨u.1, hu_lt u⟩
+    let lbl : (Fin N → B) → A := fun q ↦ f fun u ↦ q ⟨u.val, hu_lt u⟩
     have hrec : ∀ x : Subshift.ofForbidden F,
-        oneBlockCode lbl (higherBlockMap N x.1) = (Φ x : ℕ → A) := fun x ↦ by
+        oneBlockCode lbl (higherBlockMap N x.val) = (Φ x : ℕ → A) := fun x ↦ by
       rw [hf x]; ext n; simp [lbl]
     have hmarkov :=
       congrArg SetLike.coe (higherBlock_ofForbidden_eq_oneSidedMarkovShift hN hF_range)
@@ -637,8 +642,8 @@ theorem Subshift.IsSofic.exists_oneBlockCode_markovShift {Y : Subshift A ℕ} (h
     rw [← hmarkov, ← image_comp]; ext y
     refine ⟨fun hy ↦ ?_, fun ⟨x, hx, hy⟩ ↦ ?_⟩
     · obtain ⟨x, hx⟩ := hΦ_fac.2 ⟨y, hy⟩
-      exact ⟨x.1, x.2, (hrec x).trans (congrArg Subtype.val hx)⟩
-    · rw [← hy, Function.comp_apply, hrec ⟨x, hx⟩]; exact (Φ ⟨x, hx⟩).2
+      exact ⟨x.val, x.property, (hrec x).trans (congrArg Subtype.val hx)⟩
+    · rw [← hy, Function.comp_apply, hrec ⟨x, hx⟩]; exact (Φ ⟨x, hx⟩).property
   · rw [not_nonempty_iff_eq_empty] at hY_ne
     refine ⟨PEmpty.{u + 1}, inferInstance, inferInstance, inferInstance, 0, PEmpty.elim,
       Matrix.IsZeroOne.zero, ?_⟩
@@ -735,32 +740,32 @@ abbrev fiberProductState (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A) : Type _ :=
 def fiberMarkovMatrix (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A)
     (M₁ : Matrix Q₁ Q₁ ℕ) (M₂ : Matrix Q₂ Q₂ ℕ) :
     Matrix (fiberProductState lbl₁ lbl₂) (fiberProductState lbl₁ lbl₂) ℕ :=
-  Matrix.of fun p p' ↦ M₁ p.1.1 p'.1.1 * M₂ p.1.2 p'.1.2
+  Matrix.of fun p p' ↦ M₁ p.val.1 p'.val.1 * M₂ p.val.2 p'.val.2
 
 /-- Definitional expansion of `fiberMarkovMatrix`. -/
 theorem fiberMarkovMatrix_def (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A)
     (M₁ : Matrix Q₁ Q₁ ℕ) (M₂ : Matrix Q₂ Q₂ ℕ) :
     fiberMarkovMatrix lbl₁ lbl₂ M₁ M₂ =
-      Matrix.of fun p p' ↦ M₁ p.1.1 p'.1.1 * M₂ p.1.2 p'.1.2 := rfl
+      Matrix.of fun p p' ↦ M₁ p.val.1 p'.val.1 * M₂ p.val.2 p'.val.2 := rfl
 
 /-- Entrywise evaluation of `fiberMarkovMatrix`. -/
 @[simp, grind =] theorem fiberMarkovMatrix_apply (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A)
     (M₁ : Matrix Q₁ Q₁ ℕ) (M₂ : Matrix Q₂ Q₂ ℕ) (p p' : fiberProductState lbl₁ lbl₂) :
-    fiberMarkovMatrix lbl₁ lbl₂ M₁ M₂ p p' = M₁ p.1.1 p'.1.1 * M₂ p.1.2 p'.1.2 := rfl
+    fiberMarkovMatrix lbl₁ lbl₂ M₁ M₂ p p' = M₁ p.val.1 p'.val.1 * M₂ p.val.2 p'.val.2 := rfl
 
 /-- `fiberMarkovMatrix` preserves `Matrix.IsZeroOne`. -/
 theorem isZeroOne_fiberMarkovMatrix (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A)
     {M₁ : Matrix Q₁ Q₁ ℕ} {M₂ : Matrix Q₂ Q₂ ℕ} (h₁ : M₁.IsZeroOne) (h₂ : M₂.IsZeroOne) :
     (fiberMarkovMatrix lbl₁ lbl₂ M₁ M₂).IsZeroOne := fun p p' ↦ by
-  rcases h₁ p.1.1 p'.1.1 with hm₁ | hm₁ <;> rcases h₂ p.1.2 p'.1.2 with hm₂ | hm₂ <;>
+  rcases h₁ p.val.1 p'.val.1 with hm₁ | hm₁ <;> rcases h₂ p.val.2 p'.val.2 with hm₂ | hm₂ <;>
     simp [hm₁, hm₂]
 
 /-- Common `1`-block label map `(q₁, q₂) ↦ lbl₁ q₁` on `fiberProductState lbl₁ lbl₂`. -/
-def fiberLabel (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A) (p : fiberProductState lbl₁ lbl₂) : A := lbl₁ p.1.1
+def fiberLabel (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A) (p : fiberProductState lbl₁ lbl₂) : A := lbl₁ p.val.1
 
 /-- Evaluation of `fiberLabel` at a fiber-product state `p`. -/
 @[simp, grind =] theorem fiberLabel_apply (lbl₁ : Q₁ → A) (lbl₂ : Q₂ → A)
-    (p : fiberProductState lbl₁ lbl₂) : fiberLabel lbl₁ lbl₂ p = lbl₁ p.1.1 := rfl
+    (p : fiberProductState lbl₁ lbl₂) : fiberLabel lbl₁ lbl₂ p = lbl₁ p.val.1 := rfl
 variable [TopologicalSpace Q₁] [DiscreteTopology Q₁] [Finite Q₁]
   [TopologicalSpace Q₂] [DiscreteTopology Q₂] [Finite Q₂]
   [TopologicalSpace A] [T2Space A]
@@ -817,11 +822,11 @@ theorem labeledMarkovShift_fiberMarkovMatrix (M₁ : Matrix Q₁ Q₁ ℕ) (lbl�
   ext y
   rw [mem_labeledMarkovShift_iff, Subshift.mem_inf, mem_labeledMarkovShift_iff,
     mem_labeledMarkovShift_iff]
-  refine ⟨fun ⟨ω, hω, hy⟩ ↦ ⟨⟨fun n ↦ (ω n).1.1, mem_oneSidedMarkovShift_iff.mpr fun n ↦
+  refine ⟨fun ⟨ω, hω, hy⟩ ↦ ⟨⟨fun n ↦ (ω n).val.1, mem_oneSidedMarkovShift_iff.mpr fun n ↦
       (hmul (mem_oneSidedMarkovShift_iff.mp hω n)).1, hy⟩,
-    ⟨fun n ↦ (ω n).1.2, mem_oneSidedMarkovShift_iff.mpr fun n ↦
+    ⟨fun n ↦ (ω n).val.2, mem_oneSidedMarkovShift_iff.mpr fun n ↦
       (hmul (mem_oneSidedMarkovShift_iff.mp hω n)).2,
-      (funext fun n ↦ ((ω n).2).symm).trans hy⟩⟩, ?_⟩
+      (funext fun n ↦ ((ω n).property).symm).trans hy⟩⟩, ?_⟩
   rintro ⟨⟨ω₁, hω₁, rfl⟩, ⟨ω₂, hω₂, heq⟩⟩
   refine ⟨fun n ↦ ⟨(ω₁ n, ω₂ n), (congrFun heq n).symm⟩, mem_oneSidedMarkovShift_iff.mpr fun n ↦ by
     rw [fiberMarkovMatrix_apply, mem_oneSidedMarkovShift_iff.mp hω₁ n,
@@ -1000,10 +1005,10 @@ theorem increasingGapSubshift_lt_top : increasingGapSubshift < ⊤ := by
   omega
 
 private abbrev gapPrefixWord (m : ℕ) : List Bool :=
-  List.ofFn fun i : Fin (m + 1) ↦ decide (i.1 = 0 ∨ i.1 = m)
+  List.ofFn fun i : Fin (m + 1) ↦ decide (i.val = 0 ∨ i.val = m)
 
 private abbrev gapFollowerWord (n : ℕ) : List Bool :=
-  List.ofFn fun i : Fin n ↦ decide (i.1 + 1 = n)
+  List.ofFn fun i : Fin n ↦ decide (i.val + 1 = n)
 
 private theorem gapPrefixWord_mem_prefixLanguage (m : ℕ) :
     gapPrefixWord m ∈ prefixLanguage (increasingGapSubshift : Set (ℕ → Bool)) := by
@@ -1129,12 +1134,12 @@ theorem labeledMarkovShift_eq_labeledEdgeShift {Q A : Type*} [TopologicalSpace Q
     [DiscreteTopology Q] [Finite Q] [TopologicalSpace A] [T2Space A]
     (M : Matrix Q Q ℕ) (lbl : Q → A) :
     labeledMarkovShift M lbl = labeledEdgeShift (E := {e : Q × Q // M e.1 e.2 = 1})
-      (fun e ↦ e.1.1) (fun e ↦ e.1.2) (fun e ↦ lbl e.1.1) := by
+      (fun e ↦ e.val.1) (fun e ↦ e.val.2) (fun e ↦ lbl e.val.1) := by
   ext y
   rw [mem_labeledMarkovShift_iff, mem_labeledEdgeShift_iff]
   refine ⟨fun ⟨ω, hω, hy⟩ ↦ ⟨fun n ↦ ⟨(ω n, ω (n + 1)), mem_oneSidedMarkovShift_iff.mp hω n⟩,
       mem_oneSidedEdgeShift_iff.mpr fun _ ↦ rfl, hy⟩, fun ⟨ξ, hξ, hy⟩ ↦ ?_⟩
-  refine ⟨fun n ↦ (ξ n).1.1, mem_oneSidedMarkovShift_iff.mpr fun n ↦ ?_, hy⟩
-  rw [← mem_oneSidedEdgeShift_iff.mp hξ n]; exact (ξ n).2
+  refine ⟨fun n ↦ (ξ n).val.1, mem_oneSidedMarkovShift_iff.mpr fun n ↦ ?_, hy⟩
+  rw [← mem_oneSidedEdgeShift_iff.mp hξ n]; exact (ξ n).property
 end VertexEdgeEquivalence
 end SymbolicDynamics.FullShift

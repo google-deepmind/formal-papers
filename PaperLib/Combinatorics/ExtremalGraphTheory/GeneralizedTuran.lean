@@ -108,10 +108,11 @@ theorem copyCount_iso_congr [Fintype V₁] [Fintype V₂]
   let eSub : {G' : G₁.Subgraph // Nonempty (H₁ ≃g G'.coe)} ≃
       {G' : G₂.Subgraph // Nonempty (H₂ ≃g G'.coe)} :=
     { toFun := fun x ↦
-        ⟨x.1.map eG.toHom, x.2.map fun φ ↦ ((eG.toCopy.isoSubgraphMap x.1).comp φ).comp eH.symm⟩
+        ⟨x.val.map eG.toHom,
+          x.property.map fun φ ↦ ((eG.toCopy.isoSubgraphMap x.val).comp φ).comp eH.symm⟩
       invFun := fun x ↦
-        ⟨x.1.map eG.symm.toHom,
-          x.2.map fun ψ ↦ ((eG.symm.toCopy.isoSubgraphMap x.1).comp ψ).comp eH⟩
+        ⟨x.val.map eG.symm.toHom,
+          x.property.map fun ψ ↦ ((eG.symm.toCopy.isoSubgraphMap x.val).comp ψ).comp eH⟩
       left_inv := fun x ↦ Subtype.ext <| by
         dsimp only; rw [← Subgraph.map_comp,
           show eG.symm.toHom.comp eG.toHom = Hom.id by ext v; exact eG.symm_apply_apply v,
@@ -120,7 +121,7 @@ theorem copyCount_iso_congr [Fintype V₁] [Fintype V₂]
         dsimp only; rw [← Subgraph.map_comp,
           show eG.toHom.comp eG.symm.toHom = Hom.id by ext v; exact eG.apply_symm_apply v,
           Subgraph.map_id] }
-  rw [copyCount, copyCount, ← Fintype.card_subtype, ← Fintype.card_subtype]
+  rw [copyCount, copyCount]
   exact Fintype.card_congr eSub
 
 /-- Bipartiteness is preserved across graph isomorphisms. -/
@@ -142,18 +143,18 @@ theorem labelledCopyCount_eq_card_iso_mul_copyCount [Fintype W]
   let T := {G' : G.Subgraph // Nonempty (H ≃g G'.coe)}
   let π : Copy H G → T := fun f ↦ ⟨f.toSubgraph, ⟨f.isoToSubgraph⟩⟩
   have hfib (G' : T) : {f : Copy H G // π f = G'} ≃ (H ≃g H) := by
-    let e₀ : H ≃g G'.1.coe := G'.2.some
+    let e₀ : H ≃g G'.val.coe := G'.property.some
     refine
       { toFun := fun ⟨f, hf⟩ ↦
-          let hsub : f.toSubgraph = G'.1 := congrArg Subtype.val hf
-          let gfun : W → G'.1.verts := fun x ↦ ⟨f x, hsub ▸ ⟨x, Set.mem_univ x, rfl⟩⟩
-          let giso : H ≃g G'.1.coe :=
+          let hsub : f.toSubgraph = G'.val := congrArg Subtype.val hf
+          let gfun : W → G'.val.verts := fun x ↦ ⟨f x, hsub ▸ ⟨x, Set.mem_univ x, rfl⟩⟩
+          let giso : H ≃g G'.val.coe :=
             { toEquiv := Equiv.ofBijective gfun
                 ⟨fun _ _ h ↦ f.injective (congrArg Subtype.val h), fun ⟨_, hv⟩ ↦ by
                   rw [← hsub] at hv; rcases hv with ⟨x, _, rfl⟩; exact ⟨x, rfl⟩⟩
               map_rel_iff' := by
                 intro x y
-                change G'.1.Adj (f x) (f y) ↔ H.Adj x y
+                change G'.val.Adj (f x) (f y) ↔ H.Adj x y
                 rw [← hsub, Copy.toSubgraph, Subgraph.map_adj]
                 refine ⟨fun ⟨a, b, hab, hax, hby⟩ ↦ ?_, fun hxy ↦ ⟨x, y, hxy, rfl, rfl⟩⟩
                 have ha : a = x := f.injective hax
@@ -161,23 +162,23 @@ theorem labelledCopyCount_eq_card_iso_mul_copyCount [Fintype W]
                 subst ha; subst hb; exact hab }
           e₀.symm.comp giso
         invFun := fun σ ↦
-          ⟨G'.1.coeCopy.comp (e₀.comp σ).toCopy, Subtype.ext <| by
-            change Subgraph.map (G'.1.hom.comp (e₀.comp σ).toHom) ⊤ = G'.1
+          ⟨G'.val.coeCopy.comp (e₀.comp σ).toCopy, Subtype.ext <| by
+            change Subgraph.map (G'.val.hom.comp (e₀.comp σ).toHom) ⊤ = G'.val
             rw [Subgraph.map_comp, Subgraph.map_iso_top, Subgraph.map_hom_top]⟩
         left_inv := fun ⟨f, _⟩ ↦ by
           apply Subtype.ext; ext x
-          change (e₀ (e₀.symm ⟨f x, _⟩)).1 = f x
+          change (e₀ (e₀.symm ⟨f x, _⟩)).val = f x
           rw [e₀.apply_symm_apply]
         right_inv := fun σ ↦ by
           ext x
-          exact (congrArg e₀.symm (Subtype.ext rfl : (⟨(e₀ (σ x)).1, _⟩ : G'.1.verts) =
+          exact (congrArg e₀.symm (Subtype.ext rfl : (⟨(e₀ (σ x)).val, _⟩ : G'.val.verts) =
             e₀ (σ x))).trans (e₀.symm_apply_apply (σ x)) }
   have hcard (G' : T) : Nat.card {f : Copy H G // π f = G'} = Nat.card (H ≃g H) :=
     Nat.card_congr (hfib G')
   have hkey : Nat.card (Copy H G) = Nat.card (H ≃g H) * Fintype.card T := by
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv π), Nat.card_sigma]
     simp only [hcard, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
-  rw [labelledCopyCount, Fintype.card_eq_nat_card, hkey, copyCount, ← Fintype.card_subtype]
+  rw [labelledCopyCount, Fintype.card_eq_nat_card, hkey, copyCount]
 
 /-- The unlabelled copies of `K₂` in a finite simple graph `G` are counted by its edges. -/
 theorem copyCount_top_fin_two (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -272,7 +273,7 @@ private lemma nat_sSup_le_of_forall_mem {s : Set ℕ} {m : ℕ} (h : ∀ k ∈ s
     sSup s ≤ m := by
   by_cases hne : s.Nonempty
   · exact csSup_le hne h
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]; exact bot_le
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]; exact bot_le
 
 /-- The bipartite generalized Turán number is at most the unrestricted generalized Turán number. -/
 theorem bipartiteGeneralizedExtremalNumber_le_generalizedExtremalNumber (n : ℕ) {W U : Type*}

@@ -70,6 +70,8 @@ operators `G : V → C(K₂, ℝ)` between function spaces under standard Lean a
   no. 1, tnac001. DOI: `10.1093/imatrm/tnac001`.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften, Springer, Berlin, 1993. DOI: `10.1007/978-3-662-02888-9`.
+* Zecheng Zhang, Wing Tat Leung, Hayden Schaeffer, *BelNet: Basis enhanced learning, a mesh-free
+  neural operator*, arXiv:2212.07336 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +115,7 @@ theorem exists_schauder_partition_approx {V Y : Type*} [TopologicalSpace V] [Com
   let R : ℕ := s.card
   have hR : 0 < R := Finset.card_pos.mpr ⟨v₀, hv₀s⟩
   let e : Fin R ≃ s := (Fintype.equivFinOfCardEq (by simp [R])).symm
-  let w : Fin R → C(Y, ℝ) := fun r ↦ G (e r).1
+  let w : Fin R → C(Y, ℝ) := fun r ↦ G (e r).val
   let tent : Fin R → C(V, ℝ) := fun r ↦
     ⟨fun u ↦ max 0 (δ - ‖G u - w r‖),
       continuous_const.max (continuous_const.sub (hG.sub continuous_const).norm)⟩
@@ -129,7 +131,7 @@ theorem exists_schauder_partition_approx {V Y : Type*} [TopologicalSpace V] [Com
   let denom : C(V, ℝ) := ∑ r : Fin R, tent r
   have hdenom_pos : ∀ u : V, 0 < denom u := fun u ↦ by
     obtain ⟨r₀, -, hr₀⟩ := hex_pos u
-    have hsum : denom u = ∑ r : Fin R, tent r u := by simp [denom, ContinuousMap.coe_sum]
+    have hsum : denom u = ∑ r : Fin R, tent r u := by simp [denom]
     rw [hsum]
     exact lt_of_lt_of_le hr₀
       (Finset.single_le_sum (fun r _ ↦ htent_nonneg r u) (Finset.mem_univ r₀))
@@ -139,7 +141,7 @@ theorem exists_schauder_partition_approx {V Y : Type*} [TopologicalSpace V] [Com
   have hγ_nonneg : ∀ (r : Fin R) (u : V), 0 ≤ γ r u :=
     fun r u ↦ div_nonneg (htent_nonneg r u) (hdenom_pos u).le
   have hγ_sum : ∀ u : V, ∑ r : Fin R, γ r u = 1 := fun u ↦ by
-    have hsum : ∑ r : Fin R, tent r u = denom u := by simp [denom, ContinuousMap.coe_sum]
+    have hsum : ∑ r : Fin R, tent r u = denom u := by simp [denom]
     calc ∑ r : Fin R, γ r u
         = (∑ r : Fin R, tent r u) / denom u := (Finset.sum_div _ _ _).symm
       _ = denom u / denom u := by rw [hsum]
@@ -189,7 +191,7 @@ theorem exists_schauder_partition_approx {V Y : Type*} [TopologicalSpace V] [Com
   have hsup : sSup (Set.range err) < δ :=
     (csSup_le (Set.range_nonempty err)
       (by rintro _ ⟨u, rfl⟩; exact hu_max (Set.mem_univ u))).trans_lt (hnorm_lt u_max)
-  exact ⟨R, hR, w, γ, fun r ↦ ⟨(e r).1, rfl⟩,
+  exact ⟨R, hR, w, γ, fun r ↦ ⟨(e r).val, rfl⟩,
     fun u ↦ by obtain ⟨r, hr, -⟩ := hex_pos u; exact ⟨r, hr⟩,
     hγ_nonneg, hγ_sum, hnorm_lt, hbdd, hsup⟩
 
@@ -208,7 +210,7 @@ theorem exists_pos_finite_rank_approx {V Y : Type*} [TopologicalSpace V] [Compac
     have hpt : |(G u - ∑ r : Fin R, γ r u • w r) x| ≤ ‖G u - ∑ r : Fin R, γ r u • w r‖ := by
       simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (G u - ∑ r, γ r u • w r) x
     have heq : (G u - ∑ r : Fin R, γ r u • w r) x = G u x - ∑ r : Fin R, γ r u * w r x := by
-      simp [ContinuousMap.coe_sum]
+      simp
     rw [heq] at hpt
     exact hpt.trans_lt (hnorm u)
   · have : IsEmpty V := not_nonempty_iff.mp hV
@@ -231,13 +233,13 @@ theorem exists_finite_rank_approx {V Y : Type*} [TopologicalSpace V] [CompactSpa
 `C(V, ℝ)`. -/
 def sensorEvalMap {X : Type*} [TopologicalSpace X] {K₁ : Set X} (V : Set C(K₁, ℝ)) (y : K₁) :
     C(V, ℝ) :=
-  ⟨fun u : V ↦ (u : C(K₁, ℝ)) y, (continuous_eval_const y).comp continuous_subtype_val⟩
+  ⟨fun u : V ↦ (u : C(K₁, ℝ)) y, (continuous_eval_const y).comp continuous_subtypeVal⟩
 
 /-- Definitional unfolding of `PaperLib.ContinuousMap.sensorEvalMap`. -/
 theorem sensorEvalMap_def {X : Type*} [TopologicalSpace X] {K₁ : Set X} (V : Set C(K₁, ℝ))
     (y : K₁) :
     sensorEvalMap V y =
-      ⟨fun u : V ↦ (u : C(K₁, ℝ)) y, (continuous_eval_const y).comp continuous_subtype_val⟩ := by
+      ⟨fun u : V ↦ (u : C(K₁, ℝ)) y, (continuous_eval_const y).comp continuous_subtypeVal⟩ := by
   rfl
 
 /-- Pointwise evaluation of `PaperLib.ContinuousMap.sensorEvalMap`. -/
@@ -300,9 +302,9 @@ theorem mem_sensorEvalSubalgebra_iff {X : Type*} [TopologicalSpace X] {K₁ : Se
     rw [MvPolynomial.supported_eq_range_rename, AlgHom.mem_range] at hmem
     obtain ⟨p₁, hp₁⟩ := hmem
     let e : Fin S.card ≃ S_set := (Fintype.equivFinOfCardEq (by simp [S_set])).symm
-    refine ⟨S.card, fun j ↦ (e j).1, MvPolynomial.rename e.symm p₁, fun u ↦ ?_⟩
+    refine ⟨S.card, fun j ↦ (e j).val, MvPolynomial.rename e.symm p₁, fun u ↦ ?_⟩
     rw [MvPolynomial.eval_rename]
-    have hcomp : ((fun j : Fin S.card ↦ (u : C(K₁, ℝ)) (e j).1) ∘ e.symm) =
+    have hcomp : ((fun j : Fin S.card ↦ (u : C(K₁, ℝ)) (e j).val) ∘ e.symm) =
         ((fun pt : K₁ ↦ (u : C(K₁, ℝ)) pt) ∘ (Subtype.val : S_set → K₁)) := by
       ext s; simp
     rw [hcomp, ← MvPolynomial.eval_rename, hp₁, aeval_continuousMap_apply]
@@ -339,12 +341,12 @@ private lemma exists_sensor_mvPolynomial_approx_aux {X : Type*} [TopologicalSpac
     ∃ (S : Finset K₁), extra ⊆ S ∧ ∃ (P : Fin R → MvPolynomial (Fin S.card) ℝ)
       (e : Fin S.card ≃ S),
       (∀ (r : Fin R) (u : V),
-        |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).1) (P r)| < δ) ∧
+        |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).val) (P r)| < δ) ∧
       (∀ r : Fin R,
         BddAbove (Set.range fun u : V ↦
-          |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).1) (P r)|) ∧
+          |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).val) (P r)|) ∧
         sSup (Set.range fun u : V ↦
-          |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).1) (P r)|) < δ) := by
+          |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).val) (P r)|) < δ) := by
   classical
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
   have hnear : ∀ r : Fin R, ∃ p : MvPolynomial K₁ ℝ,
@@ -374,12 +376,12 @@ private lemma exists_sensor_mvPolynomial_approx_aux {X : Type*} [TopologicalSpac
   let e : Fin S.card ≃ S_set := (Fintype.equivFinOfCardEq (by simp [S_set])).symm
   let P : Fin R → MvPolynomial (Fin S.card) ℝ := fun r ↦ MvPolynomial.rename e.symm (p₁ r)
   have hhalf : ∀ (r : Fin R) (u : V),
-      |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).1) (P r)| < δ / 2 := fun r u ↦ by
-    have heval : MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).1) (P r) =
+      |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).val) (P r)| < δ / 2 := fun r u ↦ by
+    have heval : MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (e j).val) (P r) =
         (MvPolynomial.aeval (sensorEvalMap V) (p₀ r)) u := by
       dsimp only [P]
       rw [MvPolynomial.eval_rename]
-      have hcomp : ((fun j : Fin S.card ↦ (u : C(K₁, ℝ)) (e j).1) ∘ e.symm) =
+      have hcomp : ((fun j : Fin S.card ↦ (u : C(K₁, ℝ)) (e j).val) ∘ e.symm) =
           ((fun pt : K₁ ↦ (u : C(K₁, ℝ)) pt) ∘ (Subtype.val : S_set → K₁)) := by
         ext s; simp
       rw [hcomp, ← MvPolynomial.eval_rename, hp₁ r, aeval_continuousMap_apply]
@@ -410,7 +412,7 @@ theorem exists_sensor_mvPolynomial_approx {X : Type*} [TopologicalSpace X] {K₁
           |γ r u - MvPolynomial.eval (fun j ↦ (u : C(K₁, ℝ)) (y j)) (P r)|) < δ) := by
   classical
   obtain ⟨S, -, P, e, hpt, hsup⟩ := exists_sensor_mvPolynomial_approx_aux hV γ hδ ∅
-  exact ⟨S.card, fun j ↦ (e j).1, P, hpt, hsup⟩
+  exact ⟨S.card, fun j ↦ (e j).val, P, hpt, hsup⟩
 
 /-- Positive-sensor form of `PaperLib.ContinuousMap.exists_sensor_mvPolynomial_approx`: when
 `K₁.Nonempty`, the number of sensors `N` can be chosen strictly positive (`0 < N`). -/
@@ -430,7 +432,7 @@ theorem exists_pos_sensor_mvPolynomial_approx {X : Type*} [TopologicalSpace X] {
   let pt₀ : K₁ := ⟨y₀, hy₀⟩
   obtain ⟨S, hextra, P, e, hpt, hsup⟩ := exists_sensor_mvPolynomial_approx_aux hV γ hδ {pt₀}
   have hS_pos : 0 < S.card := Finset.card_pos.mpr ⟨pt₀, hextra (Finset.mem_singleton_self pt₀)⟩
-  exact ⟨S.card, hS_pos, fun j ↦ (e j).1, P, hpt, hsup⟩
+  exact ⟨S.card, hS_pos, fun j ↦ (e j).val, P, hpt, hsup⟩
 
 /-! ### 3. Branch–Trunk (DeepONet) Universal Approximation Theorem -/
 
@@ -583,13 +585,13 @@ private lemma exists_chen_chen_from_branch_trunk {g : ℝ → ℝ} (hg : IsTaube
     fun u ↦ WithLp.toLp 2 fun j ↦ (u : C(K₁, ℝ)) (y j)
   have hsamp : Continuous samp :=
     (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
-      (continuous_eval_const (y j)).comp continuous_subtype_val
+      (continuous_eval_const (y j)).comp continuous_subtypeVal
   let brCont : Fin R → C(V, ℝ) := fun r ↦
     ⟨fun u ↦ (gBr (samp u)).ofLp r,
       (EuclideanSpace.proj (𝕜 := ℝ) r).continuous.comp (hgBr.comp hsamp)⟩
   let trCont : Fin R → C(K₂, ℝ) := fun r ↦
     ⟨fun x ↦ (fTr (x : EuclideanSpace ℝ (Fin d))).ofLp r,
-      (EuclideanSpace.proj (𝕜 := ℝ) r).continuous.comp (hfTr.comp continuous_subtype_val)⟩
+      (EuclideanSpace.proj (𝕜 := ℝ) r).continuous.comp (hfTr.comp continuous_subtypeVal)⟩
   have hbt_sum : ∀ (u : V) (x : K₂),
       |G u x - ∑ r : Fin R, brCont r u * trCont r x| < η / 3 := fun u x ↦ by
     have hinner : ⟪gBr (samp u), fTr (x : EuclideanSpace ℝ (Fin d))⟫_ℝ =
@@ -646,11 +648,11 @@ private lemma exists_chen_chen_from_branch_trunk {g : ℝ → ℝ} (hg : IsTaube
   have hMr_le : ∀ r : Fin R, M_r r ≤ M := fun r ↦ Finset.le_sup' M_r (Finset.mem_univ r)
   have hM_pos : 0 < M := lt_of_lt_of_le (hM_r r₀) (hMr_le r₀)
   let cPad : Fin R → Fin M → ℝ := fun r i ↦
-    if hi : i.1 < M_r r then c_r r ⟨i.1, hi⟩ else 0
+    if hi : i.val < M_r r then c_r r ⟨i.val, hi⟩ else 0
   let θPad : Fin R → Fin M → ℝ := fun r i ↦
-    if hi : i.1 < M_r r then θ_r r ⟨i.1, hi⟩ else 0
+    if hi : i.val < M_r r then θ_r r ⟨i.val, hi⟩ else 0
   let εPad : Fin R → Fin M → Fin N → ℝ := fun r i j ↦
-    if hi : i.1 < M_r r then (εVec r ⟨i.1, hi⟩).ofLp j else 0
+    if hi : i.val < M_r r then (εVec r ⟨i.val, hi⟩).ofLp j else 0
   let brApprox : Fin R → V → ℝ := fun r u ↦
     ∑ i : Fin M, cPad r i * g (∑ j : Fin N, εPad r i j * (u : C(K₁, ℝ)) (y j) + θPad r i)
   have hbrPad_eq : ∀ (r : Fin R) (u : V), brApprox r u =
@@ -659,9 +661,9 @@ private lemma exists_chen_chen_from_branch_trunk {g : ℝ → ℝ} (hg : IsTaube
           cPad r i * g (∑ j : Fin N, εPad r i j * (u : C(K₁, ℝ)) (y j) + θPad r i) =
         brApprox r u := by
       refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_
-      have hge : M_r r ≤ i.1 := by
+      have hge : M_r r ≤ i.val := by
         by_contra hlt; push Not at hlt
-        exact hi (Finset.mem_map.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, rfl⟩)
+        exact hi (Finset.mem_map.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, rfl⟩)
       simp [cPad, not_lt.mpr hge]
     rw [← hmap, Finset.sum_map]
     refine Finset.sum_congr rfl fun i₀ _ ↦ ?_

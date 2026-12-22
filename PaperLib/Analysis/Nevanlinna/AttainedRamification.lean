@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Complex.ValueDistribution.LogCounting.Truncated
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.Meromorphic.Divisor
 
 /-!
@@ -17,12 +18,7 @@ transcendental entire functions, develops small-error and multiplicity compariso
 `Complex.IsAttainedTotallyRamified` (`a ∈ Set.range f ∧ Complex.IsTotallyRamifiedValue f a`)
 together with Picard's Great Theorem for entire functions and Nevanlinna's multiplicity theorems:
 
-1. **Analytic order and truncated counting bounds (`namespace ValueDistribution`)**:
-   `ValueDistribution.entire_analyticOrderAt_ne_top`,
-   `ValueDistribution.entire_meromorphicOrderAt_ne_top`,
-   `ValueDistribution.entire_eq_zero_of_meromorphicOrderAt_top`,
-   `ValueDistribution.analyticOrderAt_sub_const_pow`,
-   `ValueDistribution.analyticOrderNatAt_deriv_eq_sub_one_of_pos`,
+1. **Truncated Nevanlinna counting bounds (`namespace ValueDistribution`)**:
    `ValueDistribution.truncatedLogCounting_eq_zero_of_forall_ne`,
    `ValueDistribution.mul_truncatedLogCounting_le_logCounting_of_forall_mult_ge`,
    `ValueDistribution.mul_truncatedLogCounting_le_characteristic_add`,
@@ -61,13 +57,18 @@ together with Picard's Great Theorem for entire functions and Nevanlinna's multi
   `Complex.not_isAttainedTotallyRamified_of_omits`
 * `Complex.attainedTotallyRamifiedValues_exp`, `Complex.attainedTotallyRamifiedValues_sin`,
   `Complex.attainedTotallyRamifiedValues_cos`, `Complex.attainedTotallyRamifiedValues_const`
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *A Picard little theorem for entire functions of matrices*,
+  arXiv:2412.08678 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Asymptotics Filter MeromorphicOn Metric Polynomial Real Set Topology
 
-/-! ### Section 1: Analytic Order Helpers and Truncated Nevanlinna Counting Bounds -/
+/-! ### Section 1: Truncated Nevanlinna Counting Bounds -/
 
 namespace ValueDistribution
 
@@ -80,82 +81,6 @@ private lemma meromorphic_of_differentiable_entire {f : ℂ → ℂ} (hf : Diffe
 private lemma differentiable_deriv_entire {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (deriv f) :=
   fun z ↦ (hf.analyticAt z).deriv.differentiableAt
-
-/-- For an entire function `f : ℂ → ℂ` that does not vanish identically, the analytic order of `f`
-at every point `z : ℂ` is finite (`analyticOrderAt f z ≠ ⊤`). -/
-theorem entire_analyticOrderAt_ne_top {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hne : ∃ z : ℂ, f z ≠ 0) (z : ℂ) : analyticOrderAt f z ≠ ⊤ := by
-  refine (AnalyticOnNhd.analyticOrderAt_eq_top_iff_eq_zero z fun z₀ ↦ hf.analyticAt z₀).not.mpr ?_
-  intro h0
-  obtain ⟨w, hw⟩ := hne
-  exact hw (congr_fun h0 w)
-
-/-- For an entire function `f : ℂ → ℂ` that does not vanish identically, the meromorphic order of
-`f` at every point `z : ℂ` is finite (`meromorphicOrderAt f z ≠ ⊤`). -/
-theorem entire_meromorphicOrderAt_ne_top {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hne : ∃ z : ℂ, f z ≠ 0) (z : ℂ) : meromorphicOrderAt f z ≠ ⊤ := by
-  rw [(hf.analyticAt z).meromorphicOrderAt_eq, ne_eq, ENat.map_eq_top_iff]
-  exact entire_analyticOrderAt_ne_top hf hne z
-
-/-- If an entire function `f : ℂ → ℂ` has infinite meromorphic order at some point `z₀ : ℂ`, then
-`f` vanishes identically on `ℂ`. -/
-theorem entire_eq_zero_of_meromorphicOrderAt_top {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    {z₀ : ℂ} (htop : meromorphicOrderAt f z₀ = ⊤) (w : ℂ) : f w = 0 := by
-  have hzero := (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero
-    (meromorphic_of_differentiable_entire hf)).mp ⟨z₀, htop⟩
-  exact ((DifferentiableAt.continuousAt (hf w)).eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
-    continuousAt_const).mp (mem_codiscrete_iff_forall_mem_nhdsNE.mp hzero w) |>.eq_of_nhds
-
-/-- The analytic order of `w ↦ (w - z) ^ k` at `z : ℂ` equals `(k : ENat)`. -/
-theorem analyticOrderAt_sub_const_pow (z : ℂ) (k : ℕ) :
-    analyticOrderAt (fun w : ℂ ↦ (w - z) ^ k) z = (k : ENat) := by
-  have hsub : AnalyticAt ℂ (fun w : ℂ ↦ w - z) z := analyticAt_id.sub analyticAt_const
-  have h1 : analyticOrderAt (fun w : ℂ ↦ w - z) z = (1 : ℕ) :=
-    hsub.analyticOrderAt_eq_natCast.mpr
-      ⟨fun _ ↦ 1, analyticAt_const, one_ne_zero, Filter.Eventually.of_forall fun _ ↦ by ring⟩
-  change analyticOrderAt ((fun w : ℂ ↦ w - z) ^ k) z = (k : ENat)
-  rw [analyticOrderAt_pow hsub k, h1, nsmul_eq_mul, Nat.cast_one, mul_one]
-
-private lemma analyticOrderAt_deriv_eq_sub_one_of_pos {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    {z : ℂ} (hord_ne : analyticOrderAt g z ≠ ⊤) (hpos : 1 ≤ analyticOrderNatAt g z) :
-    analyticOrderAt (deriv g) z = ((analyticOrderNatAt g z - 1 : ℕ) : ENat) := by
-  set m := analyticOrderNatAt g z
-  have hord_cast : analyticOrderAt g z = (m : ENat) := (Nat.cast_analyticOrderNatAt hord_ne).symm
-  obtain ⟨h, hha, hhz0, hfac⟩ := (hg.analyticAt z).analyticOrderAt_eq_natCast.mp hord_cast
-  have hderiv_eq : deriv g =ᶠ[𝓝 z]
-      fun w ↦ (m : ℂ) * (w - z) ^ (m - 1) * h w + (w - z) ^ m * deriv h w := by
-    filter_upwards [EventuallyEq.deriv hfac, hha.eventually_analyticAt] with w hdw hhw
-    rw [hdw]
-    have hd1 : HasDerivAt (fun u : ℂ ↦ (u - z) ^ m) ((m : ℂ) * (w - z) ^ (m - 1)) w := by
-      simpa using (((hasDerivAt_id w).sub_const z).fun_pow m)
-    have hd2 : HasDerivAt h (deriv h w) w := hhw.differentiableAt.hasDerivAt
-    simpa [smul_eq_mul, mul_assoc] using (hd1.fun_mul hd2).deriv
-  have hsub : (fun w ↦ (m : ℂ) * (w - z) ^ (m - 1) * h w + (w - z) ^ m * deriv h w) =
-      fun w ↦ (w - z) ^ (m - 1) * ((m : ℂ) * h w + (w - z) * deriv h w) := by
-    ext w
-    have hm_split : (w - z) ^ m = (w - z) ^ (m - 1) * (w - z) := by
-      conv_lhs => rw [← Nat.sub_add_cancel hpos, pow_succ]
-    rw [hm_split]
-    ring
-  have hP_an : AnalyticAt ℂ (fun w : ℂ ↦ (w - z) ^ (m - 1)) z :=
-    (analyticAt_id.sub analyticAt_const).pow (m - 1)
-  have hR_an : AnalyticAt ℂ (fun w : ℂ ↦ (m : ℂ) * h w + (w - z) * deriv h w) z :=
-    (analyticAt_const.mul hha).add ((analyticAt_id.sub analyticAt_const).mul hha.deriv)
-  have hR_ne : (m : ℂ) * h z + (z - z) * deriv h z ≠ 0 := by
-    simp [Nat.cast_ne_zero.mpr (by omega : m ≠ 0), hhz0]
-  rw [analyticOrderAt_congr hderiv_eq, hsub]
-  change analyticOrderAt ((fun w ↦ (w - z) ^ (m - 1)) *
-    (fun w ↦ (m : ℂ) * h w + (w - z) * deriv h w)) z = _
-  rw [analyticOrderAt_mul hP_an hR_an, analyticOrderAt_sub_const_pow z (m - 1),
-    hR_an.analyticOrderAt_eq_zero.mpr hR_ne, add_zero]
-
-/-- If an entire function `g : ℂ → ℂ` vanishes to finite positive order `m ≥ 1` at `z : ℂ`, then
-its derivative vanishes to exact order `m - 1` at `z`. -/
-theorem analyticOrderNatAt_deriv_eq_sub_one_of_pos {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    {z : ℂ} (hord_ne : analyticOrderAt g z ≠ ⊤) (hpos : 1 ≤ analyticOrderNatAt g z) :
-    analyticOrderNatAt (deriv g) z = analyticOrderNatAt g z - 1 := by
-  rw [analyticOrderNatAt, analyticOrderAt_deriv_eq_sub_one_of_pos hg hord_ne hpos,
-    ENat.toNat_natCast]
 
 private lemma divisor_posPart_entire_apply {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : ℂ) :
     (divisor f univ)⁺ z = (analyticOrderNatAt f z : ℤ) := by
@@ -365,26 +290,25 @@ private lemma sum_logCounting_sub_truncatedLogCounting_le_deriv {f : ℂ → ℂ
       split_ifs with hfa
       · let ga : ℂ → ℂ := fun w ↦ f w - a
         have hga_diff : Differentiable ℂ ga := hf.sub_const a
-        have hga_ne : ∃ w : ℂ, ga w ≠ 0 := by
-          by_contra! hall
-          exact hnc ⟨a, fun w ↦ sub_eq_zero.mp (hall w)⟩
         have hga_ord : analyticOrderAt ga z ≠ ⊤ :=
-          entire_analyticOrderAt_ne_top hga_diff hga_ne z
+          (AnalyticOnNhd.analyticOrderAt_eq_top_iff_eq_zero z fun w ↦ hga_diff.analyticAt w).not.mpr
+            fun h0 ↦ hnc ⟨a, fun w ↦ sub_eq_zero.mp (congr_fun h0 w)⟩
         have hga_pos : 1 ≤ analyticOrderNatAt ga z := by
           have hne0 : analyticOrderAt ga z ≠ 0 :=
-            (hga_diff.analyticAt z).analyticOrderAt_eq_zero.not.mpr
-              (not_not.mpr (sub_eq_zero.mpr hfa))
-          cases hord : analyticOrderAt ga z with
-          | top => exact absurd hord hga_ord
-          | coe k =>
-            simp only [analyticOrderNatAt, hord, ENat.toNat_natCast]
-            have hk : k ≠ 0 := fun hk0 ↦ hne0 (by simp [hord, hk0])
-            omega
+            (hga_diff.analyticAt z).analyticOrderAt_ne_zero.mpr (sub_eq_zero.mpr hfa)
+          have hcast := Nat.cast_analyticOrderNatAt hga_ord
+          cases h : analyticOrderNatAt ga z with
+          | zero => simp [h] at hcast; exact absurd hcast.symm hne0
+          | succ _ => omega
         have hDa_eq : (divisor ga univ)⁺ z = (analyticOrderNatAt ga z : ℤ) :=
           divisor_posPart_entire_apply hga_diff z
         have hdg_eq : deriv ga = deriv f := funext fun _ ↦ deriv_sub_const a
-        have hdg_ord := analyticOrderNatAt_deriv_eq_sub_one_of_pos hga_diff hga_ord hga_pos
-        rw [hdg_eq] at hdg_ord
+        have hga_cast : analyticOrderAt ga z = ((analyticOrderNatAt ga z - 1 : ℕ) : ENat) + 1 := by
+          rw [← Nat.cast_analyticOrderNatAt hga_ord]
+          exact_mod_cast (Nat.sub_add_cancel hga_pos).symm
+        have hdg_ord : analyticOrderNatAt (deriv f) z = analyticOrderNatAt ga z - 1 := by
+          rw [← hdg_eq, analyticOrderNatAt,
+            analyticOrderAt_deriv_of_pos (hga_diff.analyticAt z) hga_cast, ENat.toNat_natCast]
         change (divisor ga univ)⁺ z - min ((divisor ga univ)⁺ z) 1 = _
         rw [hDa_eq, min_eq_right (by omega)]
         omega
@@ -490,44 +414,10 @@ theorem isAttainedTotallyRamified_iff_analyticOrderAt {f : ℂ → ℂ} (hf : Di
     fun z ↦ (hg_diff.analyticAt z).deriv.differentiableAt
   refine and_congr_right fun _ ↦ forall₂_congr fun z hfz ↦ ?_
   have hderiv_eq : deriv f z = deriv g z := (deriv_sub_const a).symm
-  rw [hderiv_eq]
-  by_cases htop : analyticOrderAt g z = ⊤
-  · rw [htop]
-    have hg0 : g =ᶠ[𝓝 z] 0 := analyticOrderAt_eq_top.mp htop
-    have hdz0 : deriv g z = 0 := by
-      have hd := EventuallyEq.deriv hg0
-      simpa using hd.eq_of_nhds
-    exact ⟨fun _ ↦ le_top, fun _ ↦ hdz0⟩
-  · have hpos : 1 ≤ analyticOrderNatAt g z := by
-      have hne0 : analyticOrderAt g z ≠ 0 :=
-        (hg_diff.analyticAt z).analyticOrderAt_eq_zero.not.mpr
-          (not_not.mpr (sub_eq_zero.mpr hfz))
-      cases hord : analyticOrderAt g z with
-      | top => exact absurd hord htop
-      | coe k =>
-        simp only [analyticOrderNatAt, hord, ENat.toNat_natCast]
-        have hk : k ≠ 0 := fun hk0 ↦ hne0 (by simp [hord, hk0])
-        omega
-    have hdg_ord := ValueDistribution.analyticOrderAt_deriv_eq_sub_one_of_pos hg_diff htop hpos
-    have hord_cast : analyticOrderAt g z = (analyticOrderNatAt g z : ENat) :=
-      (Nat.cast_analyticOrderNatAt htop).symm
-    rw [hord_cast]
-    constructor
-    · intro hdz
-      have hdg_ne0 : analyticOrderAt (deriv g) z ≠ 0 :=
-        (hdf_diff.analyticAt z).analyticOrderAt_eq_zero.not.mpr (not_not.mpr hdz)
-      rw [hdg_ord] at hdg_ne0
-      have hm2 : 2 ≤ analyticOrderNatAt g z := by
-        by_contra hlt
-        have hm1 : analyticOrderNatAt g z - 1 = 0 := by omega
-        exact hdg_ne0 (by simp [hm1])
-      exact_mod_cast hm2
-    · intro hm2
-      have hm2' : 2 ≤ analyticOrderNatAt g z := by exact_mod_cast hm2
-      have hdg_ne0 : analyticOrderAt (deriv g) z ≠ 0 := by
-        rw [hdg_ord]
-        exact Nat.cast_ne_zero.mpr (by omega)
-      exact not_not.mp ((hdf_diff.analyticAt z).analyticOrderAt_eq_zero.not.mp hdg_ne0)
+  rw [hderiv_eq, ← (hdf_diff.analyticAt z).analyticOrderAt_ne_zero, ← pos_iff_ne_zero,
+    ← Order.one_le_iff_pos, ← Nat.cast_one,
+    analyticOrderAt_deriv_ge_iff (hg_diff.analyticAt z) (sub_eq_zero.mpr hfz)]
+  norm_num [g]
 
 /-- Zero-multiplicity characterization of `Complex.IsAttainedTotallyRamified` for an entire
 function `f : ℂ → ℂ` not identically equal to `a`: `a` is an attained totally ramified value of
@@ -542,12 +432,10 @@ theorem isAttainedTotallyRamified_iff_zeroMultiplicity {f : ℂ → ℂ} (hf : D
   let g : ℂ → ℂ := fun w ↦ f w - a
   have hg_diff : Differentiable ℂ g := hf.sub_const a
   have hg_mer : Meromorphic g := fun z ↦ (hg_diff.analyticAt z).meromorphicAt
-  have hg_ne : ∃ w : ℂ, g w ≠ 0 := by
-    by_contra! hall
-    exact hne (funext fun w ↦ sub_eq_zero.mp (hall w))
   refine and_congr_right fun _ ↦ forall₂_congr fun z _ ↦ ?_
   have hntop : analyticOrderAt g z ≠ ⊤ :=
-    ValueDistribution.entire_analyticOrderAt_ne_top hg_diff hg_ne z
+    (AnalyticOnNhd.analyticOrderAt_eq_top_iff_eq_zero z fun w ↦ hg_diff.analyticAt w).not.mpr
+      fun h0 ↦ hne (funext fun w ↦ sub_eq_zero.mp (congr_fun h0 w))
   have hmult_eq : ValueDistribution.zeroMultiplicity g z = analyticOrderNatAt g z := by
     rw [ValueDistribution.zeroMultiplicity_def,
       divisor_eq_analyticOrderNatAt hg_mer.meromorphicOn (hg_diff.analyticAt z) (mem_univ z),
@@ -782,14 +670,14 @@ theorem attainedTotallyRamifiedValues_exp :
 @[simp]
 theorem attainedTotallyRamifiedValues_sin :
     attainedTotallyRamifiedValues Complex.sin = {1, -1} := by
-  rw [attainedTotallyRamifiedValues_eq_range_inter, surjective_sin.range_eq,
+  rw [attainedTotallyRamifiedValues_eq_range_inter, Complex.range_sin,
     totallyRamifiedValues_sin, Set.univ_inter]
 
 /-- The attained totally ramified values of `Complex.cos` are `1` and `-1`. -/
 @[simp]
 theorem attainedTotallyRamifiedValues_cos :
     attainedTotallyRamifiedValues Complex.cos = {1, -1} := by
-  rw [attainedTotallyRamifiedValues_eq_range_inter, surjective_cos.range_eq,
+  rw [attainedTotallyRamifiedValues_eq_range_inter, Complex.range_cos,
     totallyRamifiedValues_cos, Set.univ_inter]
 
 /-- The unique attained totally ramified value of a constant map `fun _ ↦ c` is `c`. -/

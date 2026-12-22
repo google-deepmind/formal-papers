@@ -52,6 +52,11 @@ Volterra integral operators along dual boundary rays.
   `ODE.eq_sectorVolterraOp_of_hasDerivAt_of_bdd`:
   holomorphic sectorial Volterra operators, weighted inverse-power norm bounds, first-order ODE
   differentiation under the integral sign, and bounded uniqueness on open truncated cones.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

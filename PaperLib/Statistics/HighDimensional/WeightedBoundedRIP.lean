@@ -43,6 +43,12 @@ theorems under standard Lean axioms:
 - `ProbabilityTheory.bounded_orthonormal_wrip_and_heavy_col_of_floor`.
 - `ProbabilityTheory.prob_wrip_const_one_unique_eq_one`.
 - `ProbabilityTheory.prob_wrip_twoPoint_walsh_one_sample_eq_zero`.
+
+## References
+
+* Ben Adcock, Simone Brugiapaglia, Nick Dexter, Sebastian Moraga, *Learning smooth functions in
+  high dimensions: from sparse polynomials to deep neural networks*, arXiv:2404.03761 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,13 +129,13 @@ private lemma bounded_orthonormal_wrip_of_event {Ω : Type*} [MeasurableSpace Ω
   have _ : Nonempty T := hT_ne.to_subtype
   have hsup_le : rieszSupSecondMoment μ X T ≤ 1 := by
     refine ciSup_le fun z ↦ ?_
-    change rieszLinearSecondMoment μ X z.1 ≤ 1
-    have hiso : rieszLinearSecondMoment μ X z.1 = PaperLib.Matrix.vecL2NormSq z.1 :=
-      hbos.integral_sq_linear_comb z.1
+    change rieszLinearSecondMoment μ X z.val ≤ 1
+    have hiso : rieszLinearSecondMoment μ X z.val = PaperLib.Matrix.vecL2NormSq z.val :=
+      hbos.integral_sq_linear_comb z.val
     rw [hiso, PaperLib.Matrix.vecL2NormSq_def]
-    exact z.2.1
+    exact z.property.1
   have hsup_nn : 0 ≤ rieszSupSecondMoment μ X T :=
-    Real.iSup_nonneg fun z ↦ rieszLinearSecondMoment_nonneg μ X z.1
+    Real.iSup_nonneg fun z ↦ rieszLinearSecondMoment_nonneg μ X z.val
   have hbd_scale : c₁ * δ' * (1 + rieszSupSecondMoment μ X T) ≤ δ := calc
     c₁ * δ' * (1 + rieszSupSecondMoment μ X T) ≤ c₁ * δ' * 2 :=
       mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hc₁.le hδ'_pos.le)
@@ -443,7 +449,7 @@ theorem bounded_orthonormal_wrip_and_heavy_col.{u, v} :
     have h74 : (74 : ℝ) ≤ Real.exp 7 := calc
       (74 : ℝ) ≤ (2 : ℝ) ^ (7 : ℕ) := by norm_num
       _ ≤ (Real.exp 1) ^ (7 : ℕ) := pow_le_pow_left₀ (by norm_num) h2e 7
-      _ = Real.exp 7 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 7 := by rw [← Real.exp_natCast_mul]; norm_num
     exact (Real.log_le_log (by norm_num) h74).trans_eq (Real.log_exp 7)
   have hlog_74k : Real.log (Real.exp 1 * (74 * k) / δ) ^ 2 ≤
       64 * Real.log (Real.exp 1 * k / δ) ^ 2 := by

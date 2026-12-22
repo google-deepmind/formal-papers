@@ -423,7 +423,7 @@ private lemma norm_airyVec_le_of_le {s₁ s : ℝ} (h : s₁ ≤ s) :
         calc |Real.airyAi (x + s₁)| ^ 2
             ≤ (C * Real.exp (-1 * (x + s₁))) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hAi _) 2
           _ = C ^ 2 * Real.exp (-2 * s₁) * Real.exp (-(2 : ℝ) * x) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+              rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← Real.exp_add]
               congr 2; push_cast; ring
       exact (measurePreserving_add_right_Ioi s₁).integrable_comp_emb
         (MeasurableEquiv.addRight s₁).measurableEmbedding |>.mp h1
@@ -690,7 +690,7 @@ private lemma norm_sq_airyShiftedKernelL2_le :
               pow_le_pow_left₀ (abs_nonneg _) (hK _ _) 2
           _ = (CK ^ 2 * Real.exp (-4 * s)) *
                 (Real.exp (-(2 : ℝ) * p.1) * Real.exp (-(2 : ℝ) * p.2)) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+              rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← Real.exp_add, ← Real.exp_add]
               congr 2; push_cast; ring
     _ = CK ^ 2 / 4 * Real.exp (-4 * s) := by
         rw [integral_const_mul,
@@ -733,7 +733,7 @@ private lemma norm_sq_airyHankelKernelL2_le :
               pow_le_pow_left₀ (abs_nonneg _) (hAi _) 2
           _ = (CA ^ 2 * Real.exp (-2 * s)) *
                 (Real.exp (-(2 : ℝ) * p.1) * Real.exp (-(2 : ℝ) * p.2)) := by
-              rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+              rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← Real.exp_add, ← Real.exp_add]
               congr 2; push_cast; ring
     _ = CA ^ 2 / 4 * Real.exp (-2 * s) := by
         rw [integral_const_mul,

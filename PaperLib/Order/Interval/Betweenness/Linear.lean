@@ -35,6 +35,12 @@ via Postulate **9** for both betweenness relations and strict cycle orders.
   `Order.Betweenness.isBetweenness_iff_isPointSplit`,
   `Order.Betweenness.isStrictCycleOrder_iff_isPointSplit`: Huntington's Postulate **9**
   characterizations of betweenness relations and strict cycle orders.
+
+## References
+
+* Guillermo Gamboa Quintero, Martín Matamala, Juan Pablo Peña, *A characterization of locally
+  ordered ternary relations in terms of digraphs*, arXiv:2509.11956 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

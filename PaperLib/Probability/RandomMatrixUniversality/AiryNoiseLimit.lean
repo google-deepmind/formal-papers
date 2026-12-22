@@ -52,7 +52,7 @@ namespace ProbabilityTheory
 private def bridgeZero (γ : C(unitInterval, ℝ)) : C(unitInterval, ℝ) :=
   ⟨fun s : unitInterval ↦ γ s - γ 0 - (s : ℝ) * (γ 1 - γ 0),
     (γ.continuous.sub continuous_const).sub
-      (continuous_subtype_val.mul continuous_const)⟩
+      (continuous_subtypeVal.mul continuous_const)⟩
 
 private lemma measurable_bridgeZero : Measurable bridgeZero := by
   rw [ContinuousMap.measurable_iff_eval_of_dense dense_univ]
@@ -135,26 +135,27 @@ private lemma indepFun_bridgeDecomp_eval :
       MeasurableSpace.comap_iSup, iSup_le_iff]
     intro t
     rw [MeasurableSpace.comap_comp]
-    let s : ℝ≥0 := ⟨(t.1 : ℝ), unitInterval.nonneg t.1⟩
-    have hs1 : s ≤ 1 := by exact_mod_cast unitInterval.le_one t.1
-    have heval : (fun f : C(unitInterval, ℝ) ↦ f t.1) ∘ (fun ω ↦ bridgeZero (ω 0)) =
+    let s : ℝ≥0 := ⟨(t.val : ℝ), unitInterval.nonneg t.val⟩
+    have hs1 : s ≤ 1 := by exact_mod_cast unitInterval.le_one t.val
+    have heval : (fun f : C(unitInterval, ℝ) ↦ f t.val) ∘ (fun ω ↦ bridgeZero (ω 0)) =
         (fun g : ℝ≥0 → ℝ ↦ g s) ∘
           (fun ω r ↦ brownianBridge 1 gluedWienerProcess r ω) := by
       ext ω
       simp only [Function.comp_apply, bridgeZero, ContinuousMap.coe_mk]
       rw [brownianBridge_eq_min (zero_lt_one : (0 : ℝ≥0) < 1), min_eq_left hs1]
       have hgl1 : gluedWienerProcess 1 ω = ω 0 1 - ω 0 0 := gluedWienerProcess_one_eq ω
-      have hglt : gluedWienerProcess s ω = ω 0 t.1 - ω 0 0 := by
+      have hglt : gluedWienerProcess s ω = ω 0 t.val - ω 0 0 := by
         have hmem : s ∈ Icc ((0 : ℕ) : ℝ≥0) (((0 : ℕ) : ℝ≥0) + 1) := by
           refine ⟨by rw [Nat.cast_zero]; exact zero_le, ?_⟩
           rw [Nat.cast_zero, zero_add]; exact hs1
         have h := gluedWienerProcess_eq_on_Icc 0 hmem ω
         simp only [Finset.range_zero, Finset.sum_empty, zero_add, Nat.cast_zero, sub_zero] at h
         rw [h]
-        have hpt : (⟨(s : ℝ), by exact ⟨s.2, hs1⟩⟩ : unitInterval) = t.1 := Subtype.ext rfl
+        have hpt : (⟨(s : ℝ), by exact ⟨s.val_nonneg, hs1⟩⟩ : unitInterval) = t.val :=
+          Subtype.ext rfl
         rw [hpt]
       rw [hgl1, hglt]
-      have hs_val : (s : ℝ) = (t.1 : ℝ) := rfl
+      have hs_val : (s : ℝ) = (t.val : ℝ) := rfl
       rw [hs_val]; simp
     rw [heval, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (le_iSup (fun r : ℝ≥0 ↦

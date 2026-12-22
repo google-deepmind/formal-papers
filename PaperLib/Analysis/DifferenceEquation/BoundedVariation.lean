@@ -44,6 +44,11 @@ where `c : ℕ → ℝ` satisfies `c n → q` with `1 < q` and `∑ |c (n + 1) -
   `DifferenceEquation.not_exists_isMinimalSol_of_boundedVariation_real`
 * `DifferenceEquation.exists_boundedVariation_witness`,
   `DifferenceEquation.exists_minimalSol_of_boundedVariation_zero_init`
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

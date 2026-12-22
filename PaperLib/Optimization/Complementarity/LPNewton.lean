@@ -30,6 +30,12 @@ systems `F : E → G` over constrained domains `Ω : Set E` represented as a fin
    a genuine 2-piece nonsmooth `IsLPNewtonTrajectory` converging Q-quadratically with unit steps
    `m k = 0` for all `k`, and a smooth `IsLPNewtonTrajectory` with singular Jacobian at the limit
    converging only Q-linearly (`a_{k+1} / a_k ≥ 1 / 2`) and failing Q-superlinear convergence.
+
+## References
+
+* Yaru Qian, Qingna Li, Alain Zemkoho, *Global relaxation-based LP-Newton method for multiple
+  hyperparameter selection in support vector classification with feature selection*,
+  arXiv:2312.10848 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

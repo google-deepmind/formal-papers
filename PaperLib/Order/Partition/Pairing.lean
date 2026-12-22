@@ -155,13 +155,14 @@ theorem sup_erase_erase_pair {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y �
 `y ∈ s.erase x` yields a finite partition of `s`. -/
 def insertPair {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y ∈ s.erase x)
     (Q : Finpartition ((s.erase x).erase y)) : Finpartition s :=
-  Q.extend (insert_ne_empty x {y}) (disjoint_erase_erase_pair s x y) (sup_erase_erase_pair hx hy)
+  Q.extend (insert_nonempty x {y}).ne_empty (disjoint_erase_erase_pair s x y)
+    (sup_erase_erase_pair hx hy)
 
 /-- Definitional formula for `Finpartition.insertPair` via `Finpartition.extend`. -/
 theorem insertPair_def {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y ∈ s.erase x)
     (Q : Finpartition ((s.erase x).erase y)) :
     insertPair hx hy Q =
-      Q.extend (insert_ne_empty x {y}) (disjoint_erase_erase_pair s x y)
+      Q.extend (insert_nonempty x {y}).ne_empty (disjoint_erase_erase_pair s x y)
         (sup_erase_erase_pair hx hy) := by
   rfl
 
@@ -218,23 +219,24 @@ theorem erasePair_insertPair {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y �
 def erasePairEquiv {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y ∈ s.erase x) :
     {P : Finpartition s // P.IsPairing ∧ {x, y} ∈ P.parts} ≃
       {Q : Finpartition ((s.erase x).erase y) // Q.IsPairing} where
-  toFun P := ⟨P.1.erasePair P.2.2, P.2.1.erasePair P.2.2⟩
-  invFun Q := ⟨insertPair hx hy Q.1, Q.2.insertPair hx hy, mem_insertPair_parts hx hy Q.1⟩
-  left_inv P := Subtype.ext (insertPair_erasePair P.1 hx hy P.2.2)
-  right_inv Q := Subtype.ext (erasePair_insertPair hx hy Q.1)
+  toFun P := ⟨P.val.erasePair P.property.2, P.property.1.erasePair P.property.2⟩
+  invFun Q := ⟨insertPair hx hy Q.val, Q.property.insertPair hx hy,
+    mem_insertPair_parts hx hy Q.val⟩
+  left_inv P := Subtype.ext (insertPair_erasePair P.val hx hy P.property.2)
+  right_inv Q := Subtype.ext (erasePair_insertPair hx hy Q.val)
 
 /-- Forward evaluation of `Finpartition.erasePairEquiv` via `Finpartition.erasePair`. -/
 @[simp, grind =]
 theorem erasePairEquiv_apply {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y ∈ s.erase x)
     (P : {P : Finpartition s // P.IsPairing ∧ {x, y} ∈ P.parts}) :
-    (erasePairEquiv hx hy P).1 = P.1.erasePair P.2.2 := by
+    (erasePairEquiv hx hy P).val = P.val.erasePair P.property.2 := by
   rfl
 
 /-- Inverse evaluation of `Finpartition.erasePairEquiv` via `Finpartition.insertPair`. -/
 @[simp, grind =]
 theorem erasePairEquiv_symm_apply {s : Finset α} {x y : α} (hx : x ∈ s) (hy : y ∈ s.erase x)
     (Q : {Q : Finpartition ((s.erase x).erase y) // Q.IsPairing}) :
-    ((erasePairEquiv hx hy).symm Q).1 = insertPair hx hy Q.1 := by
+    ((erasePairEquiv hx hy).symm Q).val = insertPair hx hy Q.val := by
   rfl
 
 /-- For any `x ∈ s`, a pairing `P` of `s` has a partner `y ∈ s.erase x` such that

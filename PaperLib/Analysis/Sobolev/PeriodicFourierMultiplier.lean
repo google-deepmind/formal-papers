@@ -11,20 +11,28 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.Torus.Smooth
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -42,9 +50,13 @@ Young's `L^p` bound), box-windowed de Leeuw transference, periodic Mihlin–Hör
 periodic inhomogeneous Littlewood–Paley theory (`lpBump`, `lpPieceSym`, `lpPartialSym`, `lpBlock`,
 `lpPartial`, dyadic maximal bounds, square function, and Bessel-weighted `besselWeightedBlock`).
 
-* Outline:
-  (`\label{sec:pfm-periodic-multipliers}`).
 * References: Grafakos, *Classical Fourier Analysis* (3rd ed., Ch. 3–6); Stein–Weiss, Ch. VII.
+
+## References
+
+* Alexei A. Belyaev, Andrei A. Shkalikov, *Multipliers in the scale of periodic Bessel potential
+  spaces with smoothness indices of different signs*, arXiv:2212.05681 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -74,9 +86,7 @@ private theorem nontrivial_euc {n : ℕ} (hn : n ≠ 0) : Nontrivial (Euc n) :=
     simpa using congrArg (fun v : Euc n ↦ v.ofLp ⟨0, Nat.pos_of_ne_zero hn⟩) h⟩⟩
 private theorem iteratedFDeriv_le_of_ev_zero {n : ℕ} {f : Euc n → ℂ} {ξ : Euc n} {k : ℕ} {c : ℝ}
     (hc : 0 ≤ c) (h : f =ᶠ[𝓝 ξ] fun _ ↦ 0) : ‖iteratedFDeriv ℝ k f ξ‖ ≤ c := by
-  rw [(h.iteratedFDeriv ℝ k).eq_of_nhds]; rcases eq_or_ne k 0 with rfl | hk0
-  · simpa using hc
-  · rw [iteratedFDeriv_const_of_ne hk0, Pi.zero_apply, norm_zero]; exact hc
+  rw [(h.iteratedFDeriv ℝ k).eq_of_nhds]; rcases eq_or_ne k 0 with rfl | hk0 <;> simp [*]
 private theorem mem_stdDom_iff {n : ℕ} (u : Euc n) :
     u ∈ stdDom n ↔ ∀ i : Fin n, u.ofLp i ∈ Ico (0 : ℝ) 1 := by
   simp [stdDom, ZSpan.mem_fundamentalDomain, EuclideanSpace.basisFun_repr]
@@ -86,8 +96,8 @@ private theorem smooth_aesm {n : ℕ} {f : Tor n → ℂ} (hf : f ∈ smoothFunc
 private theorem smooth_enorm_m {n : ℕ} {f : Tor n → ℂ} (hf : f ∈ smoothFunctions (Fin n)) :
     Measurable fun z ↦ ‖f z‖ₑ := (continuous_of_mem_smoothFunctions hf).eNorm.measurable
 private theorem summable_mFourierCoeff {n : ℕ} (f : smoothFunctions (Fin n)) :
-    Summable fun k : Fin n → ℤ ↦ ‖mFourierCoeff f.1 k‖ := by
-  simpa using summable_norm_mFourierCoeff_mul_pow f.2 le_rfl 0
+    Summable fun k : Fin n → ℤ ↦ ‖mFourierCoeff f.val k‖ := by
+  simpa using summable_norm_mFourierCoeff_mul_pow f.property le_rfl 0
 /-! ### 1. Euclidean Frequency Embedding -/
 /-- Embed `k : Fin n → ℤ` into `EuclideanSpace ℝ (Fin n)` with Euclidean `ℓ²` norm. -/
 @[expose] def freqVec {n : ℕ} (k : Fin n → ℤ) : EuclideanSpace ℝ (Fin n) :=
@@ -147,12 +157,17 @@ private theorem norm_mFourierCoeff_le_integral_norm {n : ℕ} (f : Tor n → ℂ
         change mFourier k z • (mFourier (-k) z • f z) = f z
         rw [smul_smul, ← mFourier_add, add_neg_cancel, mFourier_zero]; simp), norm_zero]
     exact integral_nonneg fun _ ↦ norm_nonneg _
+private theorem smooth_eq_of_mFourierCoeff_eq {n : ℕ} {f g : Tor n → ℂ}
+    (hf : f ∈ smoothFunctions (Fin n)) (hg : g ∈ smoothFunctions (Fin n))
+    (h : ∀ k, mFourierCoeff f k = mFourierCoeff g k) : f = g :=
+  (hasSum_mFourierCoeff_smul_mFourier hf).unique <| by
+    simpa only [h] using hasSum_mFourierCoeff_smul_mFourier hg
 private theorem summable_norm_schwartz_freqVec (n : ℕ) (σ : 𝓢(Euc n, ℂ)) :
     Summable fun k : Fin n → ℤ ↦ ‖σ (freqVec k)‖ := by
   obtain ⟨C, _, hC⟩ := exists_one_add_norm_pow_mul_norm_le σ (n + 1)
-  refine ((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin n)).mul_left C).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) fun k ↦ ?_
-  simp only [Fintype.card_fin]; rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]
+  refine ((TauCeti.summable_pi_int_one_add_norm_pow_inv (d := Fin n) (r := n + 1)
+    (by simp)).mul_left C).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ ?_
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]
   exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity)
     (add_le_add_right (norm_le_norm_freqVec k) 1) (n + 1)) (norm_nonneg _)).trans (hC (freqVec k))
 private theorem summable_norm_schwartz_mul_mFourierCoeff (n : ℕ) (σ : 𝓢(Euc n, ℂ))
@@ -186,7 +201,7 @@ theorem schwartzMultiplier_mem_smoothFunctions (n : ℕ) (σ : 𝓢(EuclideanSpa
 theorem schwartzMultiplier_symbol_add (n : ℕ) (σ₁ σ₂ : 𝓢(EuclideanSpace ℝ (Fin n), ℂ))
     (f : UnitAddTorus (Fin n) → ℂ) :
     schwartzMultiplier n (σ₁ + σ₂) f = schwartzMultiplier n σ₁ f + schwartzMultiplier n σ₂ f :=
-  eq_of_mFourierCoeff_eq (schwartzMultiplier_mem_smoothFunctions n _ f)
+  smooth_eq_of_mFourierCoeff_eq (schwartzMultiplier_mem_smoothFunctions n _ f)
     ((smoothFunctions (Fin n)).add_mem (schwartzMultiplier_mem_smoothFunctions n σ₁ f)
       (schwartzMultiplier_mem_smoothFunctions n σ₂ f)) fun k ↦ by
     rw [mFourierCoeff_add (integrable_of_mem_smoothFunctions
@@ -213,13 +228,6 @@ private theorem mFourier_eucToTorus {n : ℕ} (k : Fin n → ℤ) (x : Euc n) :
   change mFourier k (fun i ↦ (x.ofLp i : UnitAddCircle)) = _
   rw [mFourier_coe_apply, EuclideanSpace.inner_eq_star_dotProduct]
   congr 1; simp only [star_trivial, dotProduct, freqVec_apply]; push_cast; simp [Finset.mul_sum]
-private theorem mFourier_apply_sub {n : ℕ} (k : Fin n → ℤ) (a b : Tor n) :
-    mFourier k (a - b) = mFourier k a * mFourier (-k) b := by
-  obtain ⟨x, rfl⟩ := surjective_coe b
-  rw [sub_eq_add_neg, mFourier_apply_add, show -(fun i ↦ (x i : UnitAddCircle)) =
-      fun i ↦ ((-x i : ℝ) : UnitAddCircle) from funext fun i ↦ by simp,
-    mFourier_coe_apply, mFourier_coe_apply]
-  congr 2; simp only [Pi.neg_apply, Int.cast_neg, Complex.ofReal_neg, neg_mul, mul_neg]
 private theorem stdDom_ae_eq_pi_Ioc (n : ℕ) :
     stdDom n =ᵐ[volume] toLpS n ⁻¹' {y : Fin n → ℝ | ∀ i, y i ∈ Ioc (0 : ℝ) (0 + 1)} := by
   rw [show stdDom n = toLpS n ⁻¹' (Set.univ.pi fun _ : Fin n ↦ Ico (0 : ℝ) 1) from Set.ext fun x ↦
@@ -343,18 +351,17 @@ theorem eLpNorm_schwartzMultiplier_le (n : ℕ) (σ : 𝓢(EuclideanSpace ℝ (F
       eLpNorm (𝓕⁻ (σ : EuclideanSpace ℝ (Fin n) → ℂ)) 1 volume * eLpNorm f p volume := by
   set K : 𝓢(Euc n, ℂ) := 𝓕⁻ σ; set A := eLpNorm (𝓕⁻ (σ : Euc n → ℂ)) 1 volume
   have hKcoe : (K : Euc n → ℂ) = 𝓕⁻ (σ : Euc n → ℂ) := SchwartzMap.fourierInv_coe σ
-  have hA_eq : A = ∫⁻ y : Euc n, ‖K y‖ₑ := by
-    rw [show A = eLpNorm (K : Euc n → ℂ) 1 volume by rw [hKcoe],
-      eLpNorm_one_eq_lintegral_eNorm K.continuous.aestronglyMeasurable]
+  have hA_eq : A = ∫⁻ y : Euc n, ‖K y‖ₑ := by rw [show A = eLpNorm (K : Euc n → ℂ) 1 volume by
+    rw [hKcoe], eLpNorm_one_eq_lintegral_eNorm K.continuous.aestronglyMeasurable]
   by_cases hftop : eLpNorm f p volume = ⊤
   · by_cases hA0 : A = 0
-    · have hK0 : K = 0 := by
-        ext y; exact congrFun ((K.continuous.ae_eq_iff_eq volume continuous_const).1
-          (hKcoe ▸ (eLpNorm_eq_zero_iff (one_ne_zero : (1 : ℝ≥0∞) ≠ 0)).1 hA0)) y
+    · have hK0 : K = 0 := by ext y; exact congrFun ((K.continuous.ae_eq_iff_eq volume
+        continuous_const).1 (hKcoe ▸ (eLpNorm_eq_zero_iff (one_ne_zero : (1 : ℝ≥0∞) ≠ 0)).1 hA0)) y
       simp [show σ = 0 by
         simpa [K] using congrArg (FourierTransform.fourier (E := 𝓢(Euc n, ℂ))) hK0]
     · rw [hftop, ENNReal.mul_top hA0]; exact le_top
-  have hf_mem : MemLp f p volume := lt_top_iff_ne_top.2 hftop
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hf_mem : MemLp f p volume := (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hftop)
   have hmeas_sm := smooth_aesm (schwartzMultiplier_mem_smoothFunctions n σ f) (μ := volume)
   have hpt (z : Tor n) : ‖schwartzMultiplier n σ f z‖ₑ ≤
       ∫⁻ y : Euc n, ‖K y‖ₑ * ‖f (z - eucToTorus y)‖ₑ := by
@@ -364,9 +371,8 @@ theorem eLpNorm_schwartzMultiplier_le (n : ℕ) (σ : 𝓢(EuclideanSpace ℝ (F
       (lintegral_congr fun y ↦ by rw [← hKcoe, eNorm_mul]; congr 2)
   set ν : Measure (Euc n) := volume.withDensity fun y ↦ ‖K y‖ₑ
   have hν_univ : ν Set.univ = A := by rw [withDensity_apply _ .univ, Measure.restrict_univ, hA_eq]
-  have hν_lt_top : ν Set.univ < ⊤ :=
-    (hν_univ.trans (by rw [hA_eq, ← eLpNorm_one_eq_lintegral_eNorm
-      K.continuous.aestronglyMeasurable])).trans_lt (K.memLp 1 volume).eLpNorm_lt_top
+  have hν_lt_top : ν Set.univ < ⊤ := (hν_univ.trans (by rw [hA_eq, ← eLpNorm_one_eq_lintegral_eNorm
+    K.continuous.aestronglyMeasurable])).trans_lt (K.memLp 1 one_ne_zero volume).eLpNorm_lt_top
   have : IsFiniteMeasure ν := ⟨hν_lt_top⟩
   have hν_eq (g : Euc n → ℝ≥0∞) (hg : AEMeasurable g volume) : ∫⁻ y, ‖K y‖ₑ * g y = ∫⁻ y, g y ∂ν :=
     (lintegral_withDensity_eq_lintegral_mul₀ K.continuous.eNorm.measurable.aemeasurable hg).symm
@@ -377,8 +383,7 @@ theorem eLpNorm_schwartzMultiplier_le (n : ℕ) (σ : 𝓢(EuclideanSpace ℝ (F
       z).quasiMeasurePreserving.ae (ae_le_eLpNormEssSup (f := f) (μ := volume)))).mono
         fun _ hy ↦ mul_le_mul_right hy _)).trans_eq
       (by rw [lintegral_mul_const _ K.continuous.eNorm.measurable, hA_eq])
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'; set q := p.toReal
-  have hq1 : 1 ≤ q := by simpa [q] using ENNReal.toReal_mono hp_top hp
+  set q := p.toReal; have hq1 : 1 ≤ q := by simpa [q] using ENNReal.toReal_mono hp_top hp
   have hq0 : 0 < q := zero_lt_one.trans_le hq1
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hmeas_sm,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hf_mem.aestronglyMeasurable]
@@ -392,9 +397,8 @@ theorem eLpNorm_schwartzMultiplier_le (n : ℕ) (σ : 𝓢(EuclideanSpace ℝ (F
     rcases hq1.eq_or_lt with hqeq | hqlt
     · simp [← hqeq]
     · have hconj : q.HolderConjugate q.conjExponent := Real.HolderConjugate.conjExponent hqlt
-      have hhol := ENNReal.lintegral_mul_le_Lp_mul_Lq ν hconj
-        ((hf_mv z).mono_ac (withDensity_absolutelyContinuous volume _))
-        (aemeasurable_const (b := 1))
+      have hhol := ENNReal.lintegral_mul_le_Lp_mul_Lq ν hconj ((hf_mv z).mono_ac
+        (withDensity_absolutelyContinuous volume _)) (aemeasurable_const (b := 1))
       simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, lintegral_const, one_mul, hν_univ] at hhol
       refine (ENNReal.rpow_le_rpow hhol hq0.le).trans_eq ?_
       rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
@@ -414,8 +418,7 @@ theorem eLpNorm_schwartzMultiplier_le (n : ℕ) (σ : 𝓢(EuclideanSpace ℝ (F
         lintegral_indicator_one hs, hvol]).trans lintegral_zero
   have hmain : ∫⁻ z, ‖schwartzMultiplier n σ f z‖ₑ ^ q ≤ A ^ q * ∫⁻ w, ‖f w‖ₑ ^ q := by
     refine (lintegral_mono fun z ↦ (ENNReal.rpow_le_rpow (hpt z) hq0.le).trans
-      (hpow_pt z)).trans_eq ?_
-    simp_rw [fun z ↦ hν_eq _ ((hf_mv z).pow_const q)]
+      (hpow_pt z)).trans_eq ?_; simp_rw [fun z ↦ hν_eq _ ((hf_mv z).pow_const q)]
     rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hq1)
         (hν_univ ▸ hν_lt_top.ne)), lintegral_lintegral_swap hjoint,
       lintegral_congr fun y ↦ lintegral_sub_right_eq_self (fun w ↦ ‖f w‖ₑ ^ q) (eucToTorus y),
@@ -492,12 +495,12 @@ theorem eLpNorm_sqFun_schwartzMultiplier_le_of_euclidean (n : ℕ)
     (f : smoothFunctions (Fin n)) :
     eLpNorm (fun z ↦ (∑' j : ℕ, ‖schwartzMultiplier n (m j) (f : UnitAddTorus (Fin n) → ℂ) z‖ₑ ^
         2) ^ (2⁻¹ : ℝ)) p volume ≤ A * eLpNorm (f : UnitAddTorus (Fin n) → ℂ) p volume := by
-  set fc : Tor n → ℂ := f.1
+  set fc : Tor n → ℂ := f.val
   by_cases htop : A * eLpNorm fc p volume = ⊤
   · rw [htop]; exact le_top
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'; set q := p.toReal
   have hq0 : 0 < q := ENNReal.toReal_pos hp0 hp_top
-  have hfc_cont := continuous_of_mem_smoothFunctions f.2
+  have hfc_cont := continuous_of_mem_smoothFunctions f.property
   obtain ⟨Bf, hBf⟩ := isCompact_univ.exists_bound_of_continuousOn hfc_cont.continuousOn
   let T : ℕ → Tor n → ℂ := fun j ↦ schwartzMultiplier n (m j) fc
   let Mop : ℕ → Lp ℂ 2 volume → Lp ℂ 2 volume :=
@@ -522,7 +525,8 @@ theorem eLpNorm_sqFun_schwartzMultiplier_le_of_euclidean (n : ℕ)
       have hF_m : AEStronglyMeasurable F volume :=
         (hfc_cont.aestronglyMeasurable.comp_quasiMeasurePreserving (qmp_eucToTorus n)).indicator
           (measurableSet_eucBox n L)
-      have hF_mem2 : MemLp F 2 volume := lt_top_iff_ne_top.2 <| by
+      have hF_mem2 : MemLp F 2 volume :=
+        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| lt_top_iff_ne_top.2 <| by
         rw [eLpNorm_indicator_eucBox_eucToTorus n L hfc_cont.aestronglyMeasurable two_ne_zero
           ENNReal.ofNat_ne_top]
         exact ENNReal.mul_ne_top (by finiteness) (MemLp.of_bound (p := 2)
@@ -544,9 +548,10 @@ theorem eLpNorm_sqFun_schwartzMultiplier_le_of_euclidean (n : ℕ)
             · simp [F, hxy, (norm_nonneg _).trans (hBf 0 (mem_univ _))])).congr
           (.of_forall fun _ ↦ mul_comm _ _)
         rw [show T j (eucToTorus x) = ∫ y, K y * fc (eucToTorus (x - y)) by
-            rw [show T j (eucToTorus x) = schwartzMultiplier n (m j) f.1
+            rw [show T j (eucToTorus x) = schwartzMultiplier n (m j) f.val
                 (fun i ↦ (x.ofLp i : UnitAddCircle)) from rfl,
-              schwartzMultiplier_eq_integral n (m j) (integrable_of_mem_smoothFunctions f.2) x.ofLp]
+              schwartzMultiplier_eq_integral n (m j)
+                  (integrable_of_mem_smoothFunctions f.property) x.ofLp]
             congr 1; ext y; rw [← SchwartzMap.fourierInv_coe]; rfl,
           show Mop j FLp x = ∫ y, K y * F (x - y) by
             change Lp.fourierMultiplierCLM ℂ ((m j).toLp ⊤ volume) FLp x = _
@@ -643,7 +648,7 @@ theorem eLpNorm_sqFun_schwartzMultiplier_le_of_euclidean (n : ℕ)
       (fun R ↦ K.continuous.eNorm.measurable.indicator isClosed_closedBall.measurableSet.compl)
       (fun _ ↦ .of_forall fun y ↦ indicator_le_self _ _ y)
       (by rw [← eLpNorm_one_eq_lintegral_eNorm K.continuous.aestronglyMeasurable]
-          exact (K.memLp 1 volume).eLpNorm_lt_top.ne)
+          exact (K.memLp 1 one_ne_zero volume).eLpNorm_lt_top.ne)
       (.of_forall fun y ↦ tendsto_const_nhds (x := (0 : ℝ≥0∞)).congr' <|
         (Filter.eventually_ge_atTop (Nat.ceil ‖y‖)).mono fun R hR ↦
           (Set.indicator_of_notMem (Set.notMem_compl_iff.2 (mem_closedBall_zero_iff.2
@@ -682,10 +687,10 @@ theorem eLpNorm_schwartzMultiplier_le_of_euclidean (n : ℕ)
     rw [eLpNorm_congr_ae (hall.mono fun x hx ↦ by
         rw [tsum_eq_single 0 fun j hj ↦ by simp [hx j hj], show m 0 = σ from rfl, rpow_two_half]),
       eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]; exact hA F) f
-  rwa [show (fun z ↦ (∑' j : ℕ, ‖schwartzMultiplier n (m j) f.1 z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =
-      fun z ↦ ‖schwartzMultiplier n σ f.1 z‖ₑ from funext fun z ↦ by
+  rwa [show (fun z ↦ (∑' j : ℕ, ‖schwartzMultiplier n (m j) f.val z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =
+      fun z ↦ ‖schwartzMultiplier n σ f.val z‖ₑ from funext fun z ↦ by
         rw [tsum_eq_single 0 fun j hj ↦ by simp [m, hj], show m 0 = σ from rfl, rpow_two_half],
-    eLpNorm_eNorm _ (smooth_aesm (schwartzMultiplier_mem_smoothFunctions n σ f.1))] at hres
+    eLpNorm_eNorm _ (smooth_aesm (schwartzMultiplier_mem_smoothFunctions n σ f.val))] at hres
 
 /-! ### 4. Periodic Mihlin–Hörmander Multiplier Theorem -/
 private theorem exists_mihlin_bound_bump (n N : ℕ) (φ : ContDiffBump (0 : Euc n)) :
@@ -728,21 +733,22 @@ theorem exists_eLpNorm_periodicMihlin_le (n : ℕ) {N : ℕ} (hN : n < 2 * N)
           p volume ≤ C * A * eLpNorm (f : UnitAddTorus (Fin n) → ℂ) p volume := by
   by_cases hn0 : n = 0
   · subst hn0; refine ⟨1, fun {m} _ {A} _ hm0 f ↦ ?_⟩
-    rw [show (fun z : Tor 0 ↦ ∑' k : Fin 0 → ℤ, m (freqVec k) * mFourierCoeff f.1 k * mFourier k z)
-        = m 0 • f.1 from funext fun z ↦ by
+    rw [show (fun z : Tor 0 ↦ ∑' k : Fin 0 →
+        ℤ, m (freqVec k) * mFourierCoeff f.val k * mFourier k z)
+        = m 0 • f.val from funext fun z ↦ by
       rw [tsum_eq_single (0 : Fin 0 → ℤ) fun k hk ↦ (hk (Subsingleton.elim k 0)).elim,
-        mFourierCoeff_eq_integral_volume, show (fun w : Tor 0 ↦ mFourier (-0) w • f.1 w) =
-          fun _ ↦ f.1 z from funext fun w ↦ by
+        mFourierCoeff_eq_integral_volume, show (fun w : Tor 0 ↦ mFourier (-0) w • f.val w) =
+          fun _ ↦ f.val z from funext fun w ↦ by
             rw [neg_zero, mFourier_zero, Subsingleton.elim w z]; simp,
         integral_const, freqVec_zero, mFourier_zero]; simp,
-      eLpNorm_const_smul (c := m 0) (f := f.1), ENNReal.coe_one, one_mul]
+      eLpNorm_const_smul (c := m 0) (f := f.val), ENNReal.coe_one, one_mul]
     exact mul_le_mul_left (by simpa [ofReal_norm] using ENNReal.ofReal_le_ofReal hm0) _
   have := nontrivial_euc hn0
   obtain ⟨C_e, hC_e⟩ := TauCeti.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
     (V := Euc n) (F := ℂ) (by simpa [finrank_euclideanSpace_fin] using hN) hp1 hp_top
   let φ : ContDiffBump (0 : Euc n) := ⟨1 / 2, 1, by positivity, by norm_num⟩
   obtain ⟨Bφ, hBφ⟩ := exists_mihlin_bound_bump n N φ
-  refine ⟨C_e * (2 * Bφ) * C_e + 1, fun {m} hm {A} hA hm0 f ↦ ?_⟩; set fc : Tor n → ℂ := f.1
+  refine ⟨C_e * (2 * Bφ) * C_e + 1, fun {m} hm {A} hA hm0 f ↦ ?_⟩; set fc : Tor n → ℂ := f.val
   have hfc_sum := summable_mFourierCoeff f
   have hae_ne0 : ∀ᵐ ξ : Euc n ∂volume, ξ ≠ 0 := by rw [ae_iff]; simp
   have hm_bdd (ξ : Euc n) (hξ : ξ ≠ 0) : ‖m ξ‖ ≤ (A : ℝ) := by
@@ -814,12 +820,15 @@ theorem exists_eLpNorm_periodicMihlin_le (n : ℕ) {N : ℕ} (hN : n < 2 * N)
       linarith [hBφ ((2 : ℝ) ^ (M : ℤ)) (by positivity) k hk ξ hξ,
         hBφ ((2 : ℝ) ^ (-1 : ℤ)) (by positivity) k hk ξ hξ]
     rw [show (σ M).toLp ⊤ volume = (χ M).toLp ⊤ volume • m' from Lp.ext <| by
-        filter_upwards [(σ M).coeFn_toLp ⊤ volume, (χ M).coeFn_toLp ⊤ volume,
+        filter_upwards [(σ M).coeFn_toLp (p := ⊤) ENNReal.top_ne_zero volume,
+          (χ M).coeFn_toLp (p := ⊤) ENNReal.top_ne_zero volume,
           Lp.coeFn_lpSMul (r := ⊤) ((χ M).toLp ⊤ volume) m', hm_mem.coeFn_toLp] with ξ h1 h2 h3 h4
         rw [h1, h3, Pi.smul_apply', h2, h4, smul_eq_mul, hσ_apply],
       ← Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
-    exact ((hC_e ((χ M).smooth ⊤).contDiffOn hχ_mihlin _ ((χ M).coeFn_toLp ⊤ volume) _).trans
-      (mul_le_mul_right (hC_e hm hA m' hm_mem.coeFn_toLp F) _)).trans_eq (by push_cast; ring)
+    exact ((hC_e ((χ M).smooth N).contDiffOn hχ_mihlin _
+        ((χ M).coeFn_toLp (p := ⊤) ENNReal.top_ne_zero volume) _).trans
+      (mul_le_mul_right (hC_e (hm.of_le (by simp)) hA m' hm_mem.coeFn_toLp F) _)).trans_eq
+      (by push_cast; ring)
   rw [show (fun z : Tor n ↦ ∑' k : Fin n → ℤ, m (freqVec k) * mFourierCoeff fc k * mFourier k z) =
       T₀ + fun _ ↦ m 0 * mFourierCoeff fc 0 from funext fun z ↦ by
     have hsum0 : Summable fun k : Fin n → ℤ ↦
@@ -840,8 +849,8 @@ theorem exists_eLpNorm_periodicMihlin_le (n : ℕ) {N : ℕ} (hN : n < 2 * N)
     rw [eLpNorm_const _ (zero_lt_one.trans hp1).ne' (IsProbabilityMeasure.ne_zero volume),
       measure_univ, ENNReal.one_rpow, mul_one, eNorm_mul]
     exact mul_le_mul' (by simpa [ofReal_norm] using ENNReal.ofReal_le_ofReal hm0)
-      ((by rw [eLpNorm_one_eq_lintegral_eNorm (smooth_aesm f.2),
-        ← ofReal_integral_norm_eq_lintegral_eNorm (integrable_of_mem_smoothFunctions f.2),
+      ((by rw [eLpNorm_one_eq_lintegral_eNorm (smooth_aesm f.property),
+        ← ofReal_integral_norm_eq_lintegral_eNorm (integrable_of_mem_smoothFunctions f.property),
         ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (norm_mFourierCoeff_le_integral_norm fc 0) :
         ‖mFourierCoeff fc 0‖ₑ ≤ eLpNorm fc 1 volume).trans
           (eLpNorm_le_eLpNorm_of_exponent_le hp1.le))
@@ -897,13 +906,12 @@ theorem sum_lpBlock_range (n M : ℕ) (f : UnitAddTorus (Fin n) → ℂ) :
 /-- Low-frequency vanishing of `lpBlock n (j + 1) f` for `‖freqVec k‖ ≤ 2 ^ j`. -/
 theorem mFourierCoeff_lpBlock_eq_zero_of_lt (n j : ℕ) (f : UnitAddTorus (Fin n) → ℂ)
     {k : Fin n → ℤ} (hk : ‖freqVec k‖ ≤ (2 : ℝ) ^ j) : mFourierCoeff (lpBlock n (j + 1) f) k = 0 :=
-  by simp [mFourierCoeff_lpBlock,
-    (lpBump n).inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (by simpa using hk)]
+  by simp [(lpBump n).inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (by simpa using hk)]
 /-- High-frequency vanishing of `lpBlock n j f` for `2 ^ (j + 1) ≤ ‖freqVec k‖`. -/
 theorem mFourierCoeff_lpBlock_eq_zero_of_gt (n j : ℕ) (f : UnitAddTorus (Fin n) → ℂ)
     {k : Fin n → ℤ} (hk : (2 : ℝ) ^ (j + 1) ≤ ‖freqVec k‖) : mFourierCoeff (lpBlock n j f) k = 0 :=
-  by simp [mFourierCoeff_lpBlock,
-    (lpBump n).inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (by simpa [pow_succ] using hk)]
+  by simp [(lpBump n).inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (by
+    simpa [lpBump_rOut, pow_succ] using hk)]
 /-- High-frequency vanishing of `lpPartial n M f` for `2 ^ (M + 1) ≤ ‖freqVec k‖`. -/
 theorem mFourierCoeff_lpPartial_eq_zero_of_gt (n M : ℕ) (f : UnitAddTorus (Fin n) → ℂ)
     {k : Fin n → ℤ} (hk : (2 : ℝ) ^ (M + 1) ≤ ‖freqVec k‖) :
@@ -916,7 +924,7 @@ theorem mFourierCoeff_lpPartial_eq_zero_of_gt (n M : ℕ) (f : UnitAddTorus (Fin
 theorem tendsto_lpPartial_smooth (n : ℕ) (f : smoothFunctions (Fin n)) :
     TendstoUniformly (fun M ↦ lpPartial n M (f : UnitAddTorus (Fin n) → ℂ))
       (f : UnitAddTorus (Fin n) → ℂ) atTop := by
-  set fc : Tor n → ℂ := f.1; set φ := lpBump n; have hsum := summable_mFourierCoeff f
+  set fc : Tor n → ℂ := f.val; set φ := lpBump n; have hsum := summable_mFourierCoeff f
   have herr : Tendsto (fun M ↦
       ∑' k : Fin n → ℤ, (1 - φ (((2 : ℝ) ^ M)⁻¹ • freqVec k)) * ‖mFourierCoeff fc k‖)
       atTop (𝓝 0) := by
@@ -934,7 +942,7 @@ theorem tendsto_lpPartial_smooth (n : ℕ) (f : smoothFunctions (Fin n)) :
   filter_upwards [(tendsto_order.1 herr).2 ε hε] with M hM z
   have hs0 : HasSum (fun k : Fin n → ℤ ↦ mFourierCoeff fc k * mFourier k z) (fc z) := by
     simpa only [Pi.smul_apply, smul_eq_mul] using
-      Pi.hasSum.1 (hasSum_mFourierCoeff_smul_mFourier f.2) z
+      Pi.hasSum.1 (hasSum_mFourierCoeff_smul_mFourier f.property) z
   have hterm (k : Fin n → ℤ) :
       ‖(1 - lpPartialSym n M (freqVec k)) * mFourierCoeff fc k * mFourier k z‖ =
         (1 - φ (((2 : ℝ) ^ M)⁻¹ • freqVec k)) * ‖mFourierCoeff fc k‖ := by
@@ -953,9 +961,10 @@ theorem tendsto_lpPartial_smooth (n : ℕ) (f : smoothFunctions (Fin n)) :
       fun k ↦ (hterm k).symm)).trans_eq (tsum_congr hterm)).trans_lt hM
 private theorem exists_lpPartial_enorm_le_maximal (n : ℕ) :
     ∃ C₁ C₂ : ℝ≥0, ∀ (f : smoothFunctions (Fin n)) {x : Euc n}, x ∈ stdDom n → ∀ M : ℕ,
-      ‖lpPartial n M f.1 (eucToTorus x)‖ₑ ≤
-        C₁ * TauCeti.maximalFunction volume ((eucBox n 2).indicator fun w ↦ f.1 (eucToTorus w)) x +
-          C₂ * eLpNorm f.1 1 volume := by
+      ‖lpPartial n M f.val (eucToTorus x)‖ₑ ≤
+        C₁ * TauCeti.maximalFunction volume ((eucBox n 2).indicator fun w ↦ f.val
+            (eucToTorus w)) x +
+          C₂ * eLpNorm f.val 1 volume := by
   set K₀ : 𝓢(Euc n, ℂ) := 𝓕⁻ (lpPartialSym n 0); set D := stdDom n
   have hDm : MeasurableSet D := ZSpan.fundamentalDomain_measurableSet _
   obtain ⟨B, hB0, hB⟩ := exists_one_add_norm_pow_mul_norm_le K₀ (n + 1)
@@ -965,13 +974,13 @@ private theorem exists_lpPartial_enorm_le_maximal (n : ℕ) :
   rw [ENNReal.coe_toNNReal (ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne),
     ENNReal.coe_toNNReal ENNReal.ofReal_ne_top]
   set R : ℝ := (2 : ℝ) ^ M; have hRpos : 0 < R := by positivity
-  set F₂ : Euc n → ℂ := (eucBox n 2).indicator fun w ↦ f.1 (eucToTorus w)
-  have hF₂_meas : Measurable F₂ := ((continuous_of_mem_smoothFunctions f.2).comp
+  set F₂ : Euc n → ℂ := (eucBox n 2).indicator fun w ↦ f.val (eucToTorus w)
+  have hF₂_meas : Measurable F₂ := ((continuous_of_mem_smoothFunctions f.property).comp
     (continuous_eucToTorus n)).measurable.indicator (measurableSet_eucBox n 2)
-  have hstart : ‖lpPartial n M f.1 (eucToTorus x)‖ₑ ≤
-      ∫⁻ y, ENNReal.ofReal (R ^ n * ‖K₀ (R • y)‖) * ‖f.1 (eucToTorus (x - y))‖ₑ := by
+  have hstart : ‖lpPartial n M f.val (eucToTorus x)‖ₑ ≤
+      ∫⁻ y, ENNReal.ofReal (R ^ n * ‖K₀ (R • y)‖) * ‖f.val (eucToTorus (x - y))‖ₑ := by
     refine (congrArg (‖·‖ₑ) (schwartzMultiplier_eq_integral n (lpPartialSym n M)
-      (integrable_of_mem_smoothFunctions f.2) x.ofLp)).le.trans
+      (integrable_of_mem_smoothFunctions f.property) x.ofLp)).le.trans
         ((eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun y ↦ ?_))
     rw [show (lpPartialSym n M : Euc n → ℂ) = fun ξ ↦ (lpPartialSym n 0 : Euc n → ℂ)
         (((2 : ℝ) ^ M)⁻¹ • ξ) from funext fun _ ↦ by simp, TauCeti.fourierInv_comp_smul,
@@ -1023,7 +1032,7 @@ private theorem exists_lpPartial_enorm_le_maximal (n : ℕ) :
         (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hK_k y hy) (by positivity)))
         _)).trans_eq (lintegral_const_mul _ (hF₂_meas.comp (measurable_const.sub
           measurable_id)).eNorm)).trans (mul_le_mul_right ((lintegral_mono_set hAsub).trans
-        (hch.trans_le ((TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity)
+        (hch.trans_le ((TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
           measure_ball_lt_top.ne).trans_eq (by
             rw [Measure.addHaar_ball_of_pos volume x (by positivity),
               finrank_euclideanSpace_fin])))) _)).trans_eq ?_
@@ -1063,10 +1072,10 @@ private theorem exists_lpPartial_enorm_le_maximal (n : ℕ) :
           gcongr : B / (R * ‖y‖ ^ (n + 1)) ≤ B / (1 * ‖y‖ ^ (n + 1)))).trans ?_
       rw [mul_pow] at h2y; rw [one_mul, div_le_div_iff₀ (by positivity) (by positivity)]
       exact (mul_le_mul_of_nonneg_left h2y hB0).trans_eq (by ring)
-    have hlat_sum : Summable fun k : Fin n → ℤ ↦ ((1 + ‖k‖) ^ (n + 1))⁻¹ := by
-      simpa [Fintype.card_fin] using TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin n)
-    have hm_fx : Measurable (fun u : Euc n ↦ ‖f.1 (eucToTorus (x - u))‖ₑ) :=
-      ((continuous_of_mem_smoothFunctions f.2).comp ((continuous_eucToTorus n).comp
+    have hlat_sum : Summable fun k : Fin n → ℤ ↦ ((1 + ‖k‖) ^ (n + 1))⁻¹ :=
+      TauCeti.summable_pi_int_one_add_norm_pow_inv (d := Fin n) (r := n + 1) (by simp)
+    have hm_fx : Measurable (fun u : Euc n ↦ ‖f.val (eucToTorus (x - u))‖ₑ) :=
+      ((continuous_of_mem_smoothFunctions f.property).comp ((continuous_eucToTorus n).comp
         (continuous_const.sub continuous_id))).eNorm.measurable
     refine ((setLIntegral_mono_ae' measurableSet_ball.compl (.of_forall fun y hy ↦
       mul_le_mul_left (ENNReal.ofReal_le_ofReal (htail_pt y hy)) _)).trans
@@ -1095,14 +1104,14 @@ private theorem exists_lpPartial_enorm_le_maximal (n : ℕ) :
           exact (mul_le_mul_of_nonneg_left hp (by positivity)).trans_eq (by rw [mul_pow]; ring))) _
         )).trans_eq (lintegral_const_mul _ hm_fx))).trans_eq ?_
     rw [ENNReal.tsum_mul_right, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
-      (hlat_sum.mul_left _), tsum_mul_left, show ∫⁻ u in D, ‖f.1 (eucToTorus (x - u))‖ₑ =
-        eLpNorm f.1 1 volume by
-          rw [show (fun u : Euc n ↦ ‖f.1 (eucToTorus (x - u))‖ₑ) =
-              fun u ↦ ‖f.1 (eucToTorus x - eucToTorus u)‖ₑ from funext fun u ↦
-                congrArg (fun z ↦ ‖f.1 z‖ₑ) (funext fun i ↦ by simp [eucToTorus]),
-            setLIntegral_stdDom n (fun z ↦ ‖f.1 (eucToTorus x - z)‖ₑ),
-            lintegral_sub_left_eq_self (fun z ↦ ‖f.1 z‖ₑ) (eucToTorus x),
-            eLpNorm_one_eq_lintegral_eNorm (smooth_aesm f.2)]]
+      (hlat_sum.mul_left _), tsum_mul_left, show ∫⁻ u in D, ‖f.val (eucToTorus (x - u))‖ₑ =
+        eLpNorm f.val 1 volume by
+          rw [show (fun u : Euc n ↦ ‖f.val (eucToTorus (x - u))‖ₑ) =
+              fun u ↦ ‖f.val (eucToTorus x - eucToTorus u)‖ₑ from funext fun u ↦
+                congrArg (fun z ↦ ‖f.val z‖ₑ) (funext fun i ↦ by simp [eucToTorus]),
+            setLIntegral_stdDom n (fun z ↦ ‖f.val (eucToTorus x - z)‖ₑ),
+            lintegral_sub_left_eq_self (fun z ↦ ‖f.val z‖ₑ) (eucToTorus x),
+            eLpNorm_one_eq_lintegral_eNorm (smooth_aesm f.property)]]
 /-- **Uniform dyadic maximal bound for Littlewood–Paley partial sums**: for `1 < r ≤ ∞` and all
 `n : ℕ`, `‖sup_M |S_M f|‖_r ≤ C ‖f‖_r`. -/
 theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r) :
@@ -1111,10 +1120,10 @@ theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r)
         C * eLpNorm (f : UnitAddTorus (Fin n) → ℂ) r volume := by
   rcases eq_or_ne r ⊤ with rfl | hr_top
   · set K₀ : 𝓢(Euc n, ℂ) := 𝓕⁻ (lpPartialSym n 0); set L₁ := eLpNorm (K₀ : Euc n → ℂ) 1 volume
-    refine ⟨L₁.toNNReal, fun f ↦ ?_⟩; set fc : Tor n → ℂ := f.1
-    rw [ENNReal.coe_toNNReal (K₀.memLp 1 volume).eLpNorm_lt_top.ne, eLpNorm_exponent_top
+    refine ⟨L₁.toNNReal, fun f ↦ ?_⟩; set fc : Tor n → ℂ := f.val
+    rw [ENNReal.coe_toNNReal (K₀.memLp 1 one_ne_zero volume).eLpNorm_lt_top.ne, eLpNorm_exponent_top
       (Measurable.iSup fun M ↦ smooth_enorm_m (lpPartial_mem_smoothFunctions n M fc)
-        ).aestronglyMeasurable, eLpNorm_exponent_top (smooth_aesm f.2)]
+        ).aestronglyMeasurable, eLpNorm_exponent_top (smooth_aesm f.property)]
     refine eLpNormEssSup_le_of_ae_eNorm_bound ((ae_all_iff.2 fun M ↦ ?_).mono fun z hz ↦ by
       simpa [eNorm_eq_self] using iSup_le hz)
     have hM := eLpNorm_schwartzMultiplier_le n (lpPartialSym n M) fc le_top
@@ -1129,7 +1138,7 @@ theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r)
           TauCeti.integral_norm_fourierInv_comp_smul _ (by positivity), ← hm1 0]
         simp [L₁, K₀, SchwartzMap.fourierInv_coe],
       eLpNorm_exponent_top (smooth_aesm (lpPartial_mem_smoothFunctions n M fc)),
-      eLpNorm_exponent_top (smooth_aesm f.2)] at hM
+      eLpNorm_exponent_top (smooth_aesm f.property)] at hM
     exact (ae_le_eLpNormEssSup (f := lpPartial n M fc) (μ := volume)).mono fun z hz ↦ hz.trans hM
   have hr0 : r ≠ 0 := (zero_lt_one.trans hr).ne'; set q := r.toReal; set D := stdDom n
   have hDm : MeasurableSet D := ZSpan.fundamentalDomain_measurableSet _
@@ -1140,7 +1149,8 @@ theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r)
     (ENNReal.ofReal (2 * q * (2 : ℝ) ^ (q - 1) / (q - 1)) * (4 : ℝ≥0∞) ^ n) ^ (1 / q)
   refine ⟨(C₁ * C_hl * ((2 * 2 : ℕ) ^ n : ℝ≥0∞) ^ (1 / q) + C₂).toNNReal, fun f ↦ ?_⟩
   rw [ENNReal.coe_toNNReal (by finiteness)]
-  set fc : Tor n → ℂ := f.1; set F₂ : Euc n → ℂ := (eucBox n 2).indicator fun w ↦ fc (eucToTorus w)
+  set fc : Tor n → ℂ := f.val; set F₂ : Euc n → ℂ :=
+      (eucBox n 2).indicator fun w ↦ fc (eucToTorus w)
   set S : Tor n → ℝ≥0∞ := fun z ↦ ⨆ M : ℕ, ‖lpPartial n M fc z‖ₑ
   have hstep1 : eLpNorm S r volume ≤ eLpNorm (fun x ↦ C₁ * TauCeti.maximalFunction volume F₂ x +
       C₂ * eLpNorm fc 1 volume) r (volume.restrict D) := by
@@ -1160,7 +1170,8 @@ theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r)
   have hHL : eLpNorm (TauCeti.maximalFunction volume F₂) r volume ≤ C_hl * eLpNorm F₂ r volume := by
     simpa [F₂, Function.comp_def, C_hl, q, finrank_euclideanSpace_fin,
       TauCeti.maximalFunctionConst_def] using TauCeti.eLpNorm_maximalFunction_le volume
-      (((continuous_of_mem_smoothFunctions f.2).comp (continuous_eucToTorus n)).measurable.indicator
+      (((continuous_of_mem_smoothFunctions f.property).comp
+          (continuous_eucToTorus n)).measurable.indicator
         (measurableSet_eucBox n 2)).aestronglyMeasurable.eNorm hr hr_top
   refine (hstep1.trans ((eLpNorm_add_le hr.le).trans <| add_le_add
     (((eLpNorm_mono_measure _ Measure.restrict_le_self).trans hmulC₁).trans
@@ -1171,7 +1182,7 @@ theorem exists_eLpNorm_iSup_lpPartial_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r)
         ENNReal.one_rpow, mul_one] : eLpNorm (fun _ : Euc n ↦ (C₂ : ℝ≥0∞) * eLpNorm fc 1 volume) r
           (volume.restrict D) = C₂ * eLpNorm fc 1 volume).le.trans
       (mul_le_mul_right (eLpNorm_le_eLpNorm_of_exponent_le hr.le) C₂)))).trans_eq ?_
-  rw [eLpNorm_indicator_eucBox_eucToTorus n 2 (smooth_aesm f.2) hr0 hr_top]; ring
+  rw [eLpNorm_indicator_eucBox_eucToTorus n 2 (smooth_aesm f.property) hr0 hr_top]; ring
 /-- **Uniform dyadic maximal bound for Littlewood–Paley blocks**: for `1 < r ≤ ∞` and all
 `n : ℕ`, `‖sup_j |Δ_j f|‖_r ≤ C ‖f‖_r`. -/
 theorem exists_eLpNorm_iSup_lpBlock_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r) :
@@ -1179,7 +1190,7 @@ theorem exists_eLpNorm_iSup_lpBlock_le (n : ℕ) {r : ℝ≥0∞} (hr : 1 < r) :
       eLpNorm (fun z ↦ ⨆ j : ℕ, ‖lpBlock n j (f : UnitAddTorus (Fin n) → ℂ) z‖ₑ) r volume ≤
         C * eLpNorm (f : UnitAddTorus (Fin n) → ℂ) r volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_iSup_lpPartial_le n hr
-  refine ⟨2 * C, fun f ↦ ?_⟩; set fc : Tor n → ℂ := f.1
+  refine ⟨2 * C, fun f ↦ ?_⟩; set fc : Tor n → ℂ := f.val
   have h1 := eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul' (μ := volume) (c := (2 : ℝ≥0))
     (g := fun z ↦ ⨆ M : ℕ, ‖lpPartial n M fc z‖ₑ) (Measurable.iSup fun j ↦ smooth_enorm_m
       (lpBlock_mem_smoothFunctions n j fc)).aestronglyMeasurable (.of_forall fun z ↦ by
@@ -1205,28 +1216,29 @@ theorem exists_eLpNorm_lpSquare_le (n : ℕ) {p : ℝ≥0∞} (hp1 : 1 < p) (hp_
         (2⁻¹ : ℝ)) p volume ≤ C * eLpNorm (f : UnitAddTorus (Fin n) → ℂ) p volume := by
   by_cases hn0 : n = 0
   · subst hn0; refine ⟨1, fun f ↦ ?_⟩
-    have h0 : lpBlock 0 0 f.1 = f.1 := eq_of_mFourierCoeff_eq
-      (lpBlock_mem_smoothFunctions 0 0 f.1) f.2 fun k ↦ by
+    have h0 : lpBlock 0 0 f.val = f.val :=
+      smooth_eq_of_mFourierCoeff_eq (lpBlock_mem_smoothFunctions 0 0 f.val) f.property fun k ↦ by
         obtain rfl : k = 0 := Subsingleton.elim k 0
         rw [mFourierCoeff_lpBlock, freqVec_zero, lpPieceSym_apply,
           (lpBump 0).inhomogeneousLittlewoodPaley_zero,
           (lpBump 0).one_of_mem_closedBall (mem_closedBall_zero_iff.2 (by simp))]; simp
-    have hs (j : ℕ) : lpBlock 0 (j + 1) f.1 = 0 := eq_of_mFourierCoeff_eq
-      (lpBlock_mem_smoothFunctions 0 (j + 1) f.1) (Submodule.zero_mem _) fun k ↦ by
+    have hs (j : ℕ) : lpBlock 0 (j + 1) f.val = 0 :=
+      smooth_eq_of_mFourierCoeff_eq (lpBlock_mem_smoothFunctions 0 (j + 1) f.val)
+        (Submodule.zero_mem _) fun k ↦ by
         obtain rfl : k = 0 := Subsingleton.elim k 0
-        rw [mFourierCoeff_lpBlock_eq_zero_of_lt 0 j f.1 (by
+        rw [mFourierCoeff_lpBlock_eq_zero_of_lt 0 j f.val (by
           rw [freqVec_zero, norm_zero]; positivity)]; simp [mFourierCoeff]
-    rw [show (fun z : Tor 0 ↦ (∑' j : ℕ, ‖lpBlock 0 j f.1 z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =
-        fun z ↦ ‖f.1 z‖ₑ from funext fun z ↦ by
+    rw [show (fun z : Tor 0 ↦ (∑' j : ℕ, ‖lpBlock 0 j f.val z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =
+        fun z ↦ ‖f.val z‖ₑ from funext fun z ↦ by
           rw [tsum_eq_single 0 (fun j hj ↦ by
             obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj; simp [hs]), h0, rpow_two_half],
-      eLpNorm_eNorm _ (smooth_aesm f.2), ENNReal.coe_one, one_mul]
+      eLpNorm_eNorm _ (smooth_aesm f.property), ENNReal.coe_one, one_mul]
   have := nontrivial_euc hn0
   obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
     (V := Euc n) (F := ℂ) (lpBump n) hp1 hp_top
   exact ⟨C, fun f ↦ eLpNorm_sqFun_schwartzMultiplier_le_of_euclidean n (lpPieceSym n) hp1.le hp_top
     (fun F ↦ hC (fun j ↦ (lpPieceSym n j).toLp ⊤ volume)
-      (fun j ↦ (lpPieceSym n j).coeFn_toLp ⊤ volume) F) f⟩
+      (fun j ↦ (lpPieceSym n j).coeFn_toLp (p := ⊤) ENNReal.top_ne_zero volume) F) f⟩
 
 /-! ### 6. Bessel-Weighted Periodic Littlewood–Paley Square Function -/
 private def besselWeightedSym (n : ℕ) (s : ℝ) (j : ℕ) : 𝓢(Euc n, ℂ) :=
@@ -1264,18 +1276,18 @@ private theorem finset_sum_rpow_half_le {ι : Type*} (s : Finset ι) (g : ι →
       (add_le_add_right ih _)
 private theorem tsum_mod7_rpow_half_le (az : ℕ → ℝ≥0∞) :
     (∑' j : ℕ, az j) ^ (2⁻¹ : ℝ) ≤ (az 0) ^ (2⁻¹ : ℝ) + (az 1) ^ (2⁻¹ : ℝ) +
-      ∑ r : Fin 7, (∑' m : ℕ, az (7 * m + r.1 + 2)) ^ (2⁻¹ : ℝ) := by
+      ∑ r : Fin 7, (∑' m : ℕ, az (7 * m + r.val + 2)) ^ (2⁻¹ : ℝ) := by
   have hrpow (a b : ℝ≥0∞) := ENNReal.rpow_add_le_add_rpow a b (by positivity : (0 : ℝ) ≤ 2⁻¹)
     (by norm_num)
-  have htsum : ∑' j : ℕ, az j ≤ az 0 + az 1 + ∑ r : Fin 7, ∑' m : ℕ, az (7 * m + r.1 + 2) := by
+  have htsum : ∑' j : ℕ, az j ≤ az 0 + az 1 + ∑ r : Fin 7, ∑' m : ℕ, az (7 * m + r.val + 2) := by
     rw [ENNReal.tsum_eq_iSup_nat]; refine iSup_le fun K ↦ ?_
     have hK (M : ℕ) : ∑ j ∈ Finset.range (7 * M + 2), az j =
-        az 0 + az 1 + ∑ r : Fin 7, ∑ m ∈ Finset.range M, az (7 * m + r.1 + 2) := by
+        az 0 + az 1 + ∑ r : Fin 7, ∑ m ∈ Finset.range M, az (7 * m + r.val + 2) := by
       induction M with
       | zero => simp [Finset.sum_range_succ, add_comm]
       | succ M ih =>
         rw [show 7 * (M + 1) + 2 = (7 * M + 2) + 7 by omega, Finset.sum_range_add, ih,
-          show ∑ r ∈ Finset.range 7, az (7 * M + 2 + r) = ∑ r : Fin 7, az (7 * M + r.1 + 2) from
+          show ∑ r ∈ Finset.range 7, az (7 * M + 2 + r) = ∑ r : Fin 7, az (7 * M + r.val + 2) from
             (Fin.sum_univ_eq_sum_range (fun r ↦ az (7 * M + 2 + r)) 7).symm.trans
               (Finset.sum_congr rfl fun r _ ↦ congrArg az (by omega))]
         simp_rw [Finset.sum_range_succ, Finset.sum_add_distrib, add_assoc]
@@ -1287,27 +1299,25 @@ private theorem exists_besselWeighted_mihlin_family (n : ℕ) (s : ℝ) :
     ∃ (A : ℝ≥0) (M : Fin 7 → Euc n → ℂ), (∀ r, ContDiffOn ℝ ∞ (M r) {0}ᶜ) ∧
       (∀ r, ∀ k ≤ n + 1, ∀ ξ : Euc n, ξ ≠ 0 → ‖iteratedFDeriv ℝ k (M r) ξ‖ ≤ A / ‖ξ‖ ^ k) ∧
       (∀ r, M r 0 = 0) ∧ (∀ (r : Fin 7) (m : ℕ) (ξ : Euc n),
-        lpPieceSym n (7 * m + r.1 + 2) ξ * M r ξ =
-          (((2 : ℝ) ^ (-((7 * m + r.1 + 2 : ℕ) : ℝ) * s) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) *
-            lpPieceSym n (7 * m + r.1 + 2) ξ) := by
-  set φ := lpBump n; set N := n + 1; let idx : Fin 7 → ℕ → ℕ := fun r m ↦ 7 * m + r.1 + 2
+        lpPieceSym n (7 * m + r.val + 2) ξ * M r ξ =
+          (((2 : ℝ) ^ (-((7 * m + r.val + 2 : ℕ) : ℝ) * s) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) *
+            lpPieceSym n (7 * m + r.val + 2) ξ) := by
+  set φ := lpBump n; set N := n + 1; let idx : Fin 7 → ℕ → ℕ := fun r m ↦ 7 * m + r.val + 2
   set eL := φ.enlargedLittlewoodPaley 2; set iL := φ.inhomogeneousLittlewoodPaley
   obtain ⟨a, b, ha, hab⟩ := φ.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley 2
   choose B _ hB using fun k ↦ φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le 2 k
-  obtain ⟨K, _, hK⟩ := TauCeti.exists_norm_iteratedFDeriv_cutoff_smul_le
-    (w := fun ξ : Euc n ↦ (1 + ‖ξ‖ ^ 2) ^ (s / 2)) (N := N) (m := s)
-    (TauCeti.contDiff_one_add_norm_sq_rpow (s / 2)) (fun i _ ↦ by
+  obtain ⟨W, hW⟩ := TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_one_add_norm_sq_rpow
+    (w := fun ξ : Euc n ↦ (1 + ‖ξ‖ ^ 2) ^ (s / 2)) (m := s) (N := N) fun i _ ↦ by
       obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le (E := Euc n)
-        (s / 2) i; exact ⟨C, fun ξ ↦ by simpa [sub_div] using hC ξ⟩) ha B
+        (s / 2) i; exact ⟨C, fun ξ ↦ by simpa [sub_div] using hC ξ⟩
+  obtain ⟨K₀, hK₀0, hK₀⟩ := TauCeti.exists_norm_iteratedFDeriv_cutoff_smul_le (E := Euc n) (G := ℝ)
+    N s (b := b) ha B
+  set K := K₀ * W; have hK0 : 0 ≤ K := mul_nonneg hK₀0
+    (TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hW 0 (Nat.zero_le _)))
+  have hK := hK₀ _ W (TauCeti.contDiff_one_add_norm_sq_rpow (s / 2)) hW
   set A : ℝ≥0 := Real.toNNReal (K * (8 : ℝ) ^ N)
-  have hL : ∀ j k : ℕ, j + 2 ≤ k → ∀ ξ : Euc n, iL j ξ * iL k ξ = 0 := fun j k hjk ξ ↦ by
-    dsimp only [iL]; obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    by_cases hle : ‖ξ‖ ≤ (2 : ℝ) ^ k'
-    · rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (by simpa [φ] using hle), mul_zero]
-    · rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (by
-        rw [show φ.rOut = 2 from rfl, ← pow_succ]
-        exact (pow_le_pow_right₀ one_le_two (by omega : j + 1 ≤ k')).trans (not_le.1 hle).le),
-        zero_mul]
+  have hL : ∀ j k : ℕ, j + 2 ≤ k → ∀ ξ : Euc n, iL j ξ * iL k ξ = 0 := fun _ _ hjk ξ ↦
+    φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ (by simp [φ]) hjk ξ
   let term : Fin 7 → ℕ → Euc n → ℂ := fun r m ξ ↦
     (((2 : ℝ) ^ (-(idx r m : ℝ) * s) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) * eL (idx r m) ξ : ℝ) : ℂ)
   let M : Fin 7 → Euc n → ℂ := fun r ξ ↦ ∑' m : ℕ, term r m ξ
@@ -1428,12 +1438,13 @@ theorem exists_eLpNorm_weighted_lpSquare_le (n : ℕ) (s : ℝ) {p : ℝ≥0∞}
   obtain ⟨C_lp, hC_lp⟩ := exists_eLpNorm_lpSquare_le n hp1 hp_top
   obtain ⟨A, M, hM_cd, hM_mihlin, hM_0, hM_mul_psi⟩ := exists_besselWeighted_mihlin_family n s
   have hK_top (j : ℕ) : eLpNorm (𝓕⁻ (bs j : Euc n → ℂ)) 1 volume ≠ ⊤ := by
-    rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ (bs j)).memLp 1 volume).eLpNorm_lt_top.ne
+    rw [← SchwartzMap.fourierInv_coe]
+    exact ((𝓕⁻ (bs j)).memLp 1 one_ne_zero volume).eLpNorm_lt_top.ne
   refine ⟨(eLpNorm (𝓕⁻ (bs 0 : Euc n → ℂ)) 1 volume + eLpNorm (𝓕⁻ (bs 1 : Euc n → ℂ)) 1 volume +
     7 * (C_lp * (C_mh * A))).toNNReal, fun f ↦ ?_⟩
   rw [ENNReal.coe_toNNReal (ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hK_top 0, hK_top 1⟩,
     ENNReal.mul_ne_top (by norm_num) (by finiteness)⟩)]
-  set fc : Tor n → ℂ := f.1; set bw := fun j ↦ besselWeightedBlock n s j fc
+  set fc : Tor n → ℂ := f.val; set bw := fun j ↦ besselWeightedBlock n s j fc
   let TM : Fin 7 → Tor n → ℂ := fun r z ↦
     ∑' k : Fin n → ℤ, M r (freqVec k) * mFourierCoeff fc k * mFourier k z
   have hM_bdd (r : Fin 7) (k : Fin n → ℤ) : ‖M r (freqVec k)‖ ≤ (A : ℝ) := by
@@ -1441,25 +1452,20 @@ theorem exists_eLpNorm_weighted_lpSquare_le (n : ℕ) (s : ℝ) {p : ℝ≥0∞}
     · simp [hk, hM_0]
     · simpa [norm_iteratedFDeriv_zero] using hM_mihlin r 0 (Nat.zero_le _) (freqVec k)
         (fun h ↦ hk (freqVec_injective n (h.trans (freqVec_zero n).symm)))
-  have hTM_smooth (r : Fin 7) : TM r ∈ smoothFunctions (Fin n) :=
-    tsum_smul_mFourier_mem_smoothFunctions_of_bounded (d := Fin n)
-      (c := fun k ↦ M r (freqVec k) * mFourierCoeff fc k) fun d ↦ by
-      have hs := summable_norm_mFourierCoeff_mul_pow f.2 (R := 1) zero_le_one d
-      refine ⟨A * ∑' k : Fin n → ℤ, ‖mFourierCoeff fc k‖ * (1 + 1 * ‖k‖) ^ d, fun k ↦ ?_⟩
-      exact ((by rw [norm_mul]; ring : ‖k‖ ^ d * ‖M r (freqVec k) * mFourierCoeff fc k‖ =
-        ‖M r (freqVec k)‖ * (‖mFourierCoeff fc k‖ * ‖k‖ ^ d)).le.trans
-        (mul_le_mul (hM_bdd r k) (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _)
-          (by linarith) d) (norm_nonneg _)) (by positivity) (by positivity))).trans
-        (mul_le_mul_of_nonneg_left (hs.le_tsum k fun _ _ ↦ by positivity) (by positivity))
-  have hblk_eq (r : Fin 7) (m : ℕ) : bw (7 * m + r.1 + 2) = lpBlock n (7 * m + r.1 + 2) (TM r) :=
-    eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n s _ fc)
+  have hTM_norm (r : Fin 7) (k : Fin n → ℤ) :
+      ‖M r (freqVec k) * mFourierCoeff fc k‖ ≤ A * ‖mFourierCoeff fc k‖ := by
+    rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hM_bdd r k) (norm_nonneg _)
+  have hTM_smooth (r : Fin 7) : TM r ∈ smoothFunctions (Fin n) := by
+    simpa only [TM, smul_eq_mul] using
+      tsum_smul_mFourier_mem_smoothFunctions_of_norm_le f.property (hTM_norm r)
+  have hblk_eq (r : Fin 7) (m : ℕ) : bw (7 * m + r.val + 2) =
+      lpBlock n (7 * m + r.val + 2) (TM r) :=
+    smooth_eq_of_mFourierCoeff_eq (besselWeightedBlock_mem_smoothFunctions n s _ fc)
       (lpBlock_mem_smoothFunctions n _ (TM r)) fun k ↦ by
         rw [mFourierCoeff_besselWeightedBlock, mFourierCoeff_lpBlock, show mFourierCoeff (TM r) k =
           M r (freqVec k) * mFourierCoeff fc k by
-            simpa [TM, smul_eq_mul] using mFourierCoeff_tsum_smul_mFourier
-              (((summable_mFourierCoeff f).mul_left (A : ℝ)).of_nonneg_of_le
-                (fun _ ↦ norm_nonneg _) fun k ↦ by
-                  rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hM_bdd r k) (norm_nonneg _)) k,
+            simpa only [TM, smul_eq_mul] using
+              mFourierCoeff_tsum_smul_mFourier_of_norm_le f.property (hTM_norm r) k,
           ← mul_assoc, hM_mul_psi]
   set G : Fin 7 → Tor n → ℝ≥0∞ := fun r z ↦ (∑' j : ℕ, ‖lpBlock n j (TM r) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)
   have hb01 (j : ℕ) : eLpNorm (fun z ↦ ‖bw j z‖ₑ) p volume ≤

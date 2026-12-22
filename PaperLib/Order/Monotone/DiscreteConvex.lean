@@ -75,6 +75,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - K. Murota, *Discrete Convex Analysis*, SIAM, 2003, `doi:10.1137/1.9780898718508`.
 - A. W. Marshall, I. Olkin, and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer, 2010 (1st ed. 1979), `doi:10.1007/978-0-387-68276-1`.
+* Liang Hong, *On the problem of assigning multiple interceptors over multiple aerial threats*,
+  arXiv:2608.31143 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

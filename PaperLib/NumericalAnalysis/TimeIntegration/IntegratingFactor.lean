@@ -27,6 +27,11 @@ and moving-interface equations:
   `expIntFactorStep_pos`, `expIntFactorStep_le_one`, `expIntFactorStep_lt_one`,
   `norm_ifAb2Step_homogeneous_le`: modified Helmholtz reformulation, quadratic exactness,
   semigroup factorization, and unconditional A-stability.
+
+## References
+
+* Xianyi Zeng, *An Explicit Fourth-Order Hybrid-Variable Method for Euler Equations with A
+  Residual-Consistent Viscosity*, arXiv:2308.10357 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

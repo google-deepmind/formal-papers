@@ -77,6 +77,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * C. Carlet, P. Charpin, and V. Zinoviev (1998), *Codes, bent functions and permutations suitable
   for DES-like cryptosystems*, Designs, Codes and Cryptography 15(2), 125--156,
   `doi:10.1023/a:1008344232130`.
+* Sartaj Ul Hasan, Mohit Pal, Pantelimon Stanica, *Boomerang uniformity of a class of power
+  maps*, arXiv:2105.04284 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -146,7 +148,7 @@ theorem sum_diffTableCount_eq_card [Add G] [Sub H] [Fintype G] [Fintype H]
   simp_rw [diffTableCount_def, Nat.card_eq_fintype_card]
   rw [← Fintype.card_sigma]
   refine Fintype.card_congr
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun x ↦ ⟨addDeriv f a x, ⟨x, rfl⟩⟩
       left_inv := fun ⟨b, ⟨x, hx⟩⟩ ↦ by
         subst hx
@@ -417,7 +419,7 @@ theorem diffTableCount_le_boomerangTableCount [AddCommGroup G] [Finite G]
       {p : G × G // f p.1 + f p.2 = b ∧ f (p.1 + a) + f (p.2 + a) = b} :=
     fun ⟨x, hx⟩ ↦ ⟨(x, x + a), addDeriv_pair_mem_bct hG hH hx⟩
   have hinj : Function.Injective φ := fun ⟨_, _⟩ ⟨_, _⟩ h ↦
-    Subtype.ext (congrArg (fun q ↦ q.1.1) h)
+    Subtype.ext (congrArg (fun q ↦ q.val.1) h)
   exact Nat.card_le_card_of_injective φ hinj
 
 /-- Over finite elementary abelian `2`-groups, the differential uniformity of an injective map is

@@ -8,12 +8,12 @@ public import Mathlib.FieldTheory.PurelyInseparable.Exponent
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.FieldTheory.Frobenius.PBasis
 public import TauCeti.FieldTheory.Frobenius.PIndependent
 public import TauCeti.FieldTheory.Frobenius.Range
 
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.Order.Zorn
 
 /-!
 # Frobenius Subfields, $p$-Monomials, and $p$-Bases
@@ -28,8 +28,8 @@ $p$-bases (`PaperLib.Field.IsPBasis`, `PaperLib.Field.IsTuplePBasis`), the four-
 `PaperLib.Field.isPIndependent_tfae`, existence of $p$-bases (`PaperLib.Field.exists_isPBasis`),
 iterated $F^{p^n}$-bases (`PaperLib.Field.IsPBasis.pPowBasis`), multivariate polynomial reduction
 modulo $X_b^q - c_b$ (`PaperLib.Field.exists_mvPolynomial_reduced`), bridges to
-`TauCeti.frobeniusPowers` and `TauCeti.IsPIndependentPair`, and concrete positive and negative
-witnesses over $\mathbb{F}_p(X)$.
+`TauCeti.frobeniusPowers`, `TauCeti.IsPIndependent`, and `TauCeti.IsPBasis`, and concrete positive
+and negative witnesses over $\mathbb{F}_p(X)$.
 
 ## Main definitions
 
@@ -63,10 +63,11 @@ witnesses over $\mathbb{F}_p(X)$.
   `PaperLib.Field.IsPBasis.pPowBasis_apply`, `PaperLib.Field.exists_mvPolynomial_reduced`:
   bounded-monomial basis characterizations, Teichmüller existence of $p$-bases in characteristic
   $p$, evaluation of `pPowBasis`, and multivariate polynomial reduction modulo $X_b^q - c_b$.
-- `PaperLib.Field.frobeniusPowers_one_toSubfield`,
-  `PaperLib.Field.isPIndependent_pair_iff_isPIndependentPair`,
-  `PaperLib.Field.isTuplePBasis_X_ratFunc_zmod`, `PaperLib.Field.isPBasis_singleton_X_ratFunc_zmod`:
-  bridges to `TauCeti` and singleton $p$-basis witnesses on $\mathbb{F}_p(X)$.
+- `PaperLib.Field.frobeniusPowers_one_toSubfield`, `PaperLib.Field.isPIndependent_iff_tauCeti`,
+  `PaperLib.Field.isPIndependentSet_iff_tauCeti`, `PaperLib.Field.isPBasis_iff_tauCeti`,
+  `PaperLib.Field.isTuplePBasis_iff_tauCeti`, `PaperLib.Field.isTuplePBasis_X_ratFunc_zmod`,
+  `PaperLib.Field.isPBasis_singleton_X_ratFunc_zmod`: bridges to `TauCeti` and singleton $p$-basis
+  witnesses on $\mathbb{F}_p(X)$.
 
 ## References
 
@@ -345,7 +346,7 @@ theorem mem_frobeniusAdjoin_range_iff_exists_sum_pow_mul_pMonomialEval {n : ℕ}
     Submodule.mem_span_range_iff_exists_fun]
   constructor
   · rintro ⟨r, rfl⟩
-    choose c hc using fun m : PMonomialIndex p n ↦ (r m).2
+    choose c hc using fun m : PMonomialIndex p n ↦ (r m).property
     refine ⟨c, Finset.sum_congr rfl fun m _ ↦ ?_⟩
     rw [Subsemiring.smul_def, ← hc m, frobenius_def, smul_eq_mul]
   · rintro ⟨c, rfl⟩
@@ -549,7 +550,7 @@ lemma finrank_adjoin_simple_of_notMem [Fact p.Prime]
       have h0 := minpoly.aeval L x
       rw [hmin, map_sub, aeval_X, aeval_C] at h0
       exact sub_eq_zero.mp h0
-    exact hx (hx_eq ▸ y.2)
+    exact hx (hx_eq ▸ y.property)
   have hk1 : k = 1 := by
     have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
     have hkl : k ≤ 1 := by
@@ -803,17 +804,61 @@ theorem frobeniusPowers_one_toSubfield (k F : Type*) [Field k] [Field F] [Algebr
     (expChar_of_injective_algebraMap (algebraMap k F).injective p) ‹ExpChar F p›]
   exact iterateFrobenius_one F p
 
-/-- In prime characteristic $p > 0$, a $2$-tuple `![a, b]` in $F$ satisfies
-`PaperLib.Field.IsPIndependent F p ![a, b]` if and only if `a` and `b` form a $p$-independent pair
-in the sense of `TauCeti.IsPIndependentPair p a b`. -/
-theorem isPIndependent_pair_iff_isPIndependentPair {F : Type*} [Field F] (p : ℕ) [Fact p.Prime]
-    [ExpChar F p] (a b : F) :
-    IsPIndependent F p ![a, b] ↔ TauCeti.IsPIndependentPair p a b := by
-  rw [isPIndependent_iff_linearIndependent, TauCeti.isPIndependentPair_iff_linearIndependent,
-    ← frobeniusSubfield_def]
-  refine linearIndependent_equiv' (finTwoArrowEquiv (Fin p)) ?_
-  ext m
-  simp [pMonomialEval_apply, Fin.prod_univ_two, finTwoArrowEquiv]
+/-- In prime characteristic $p > 0$, an $n$-tuple $b : \mathrm{Fin}\;n \to F$ satisfies
+`PaperLib.Field.IsPIndependent F p b` if and only if it satisfies `TauCeti.IsPIndependent p b`. -/
+theorem isPIndependent_iff_tauCeti {F : Type*} [Field F] (p : ℕ) [Fact p.Prime]
+    [ExpChar F p] {n : ℕ} (b : Fin n → F) :
+    IsPIndependent F p b ↔ TauCeti.IsPIndependent p b := by
+  rw [isPIndependent_iff_linearIndependent, TauCeti.isPIndependent_iff_fintype]
+  rfl
+
+/-- In prime characteristic $p > 0$, a subset $B \subseteq F$ satisfies
+`PaperLib.Field.IsPIndependentSet F p B` if and only if its subtype inclusion satisfies
+`TauCeti.IsPIndependent p ((↑) : B → F)`. -/
+theorem isPIndependentSet_iff_tauCeti {F : Type*} [Field F] (p : ℕ) [Fact p.Prime]
+    [ExpChar F p] (B : Set F) :
+    IsPIndependentSet F p B ↔ TauCeti.IsPIndependent p ((↑) : B → F) := by
+  constructor
+  · intro hB
+    rw [TauCeti.isPIndependent_iff_finset]
+    intro s
+    let e : s ≃ Fin (Fintype.card s) := Fintype.equivFin s
+    let b : Fin (Fintype.card s) → F := fun i ↦ ((e.symm i).val : F)
+    have hb : Function.Injective b :=
+      Subtype.val_injective.comp (Subtype.val_injective.comp e.symm.injective)
+    have hsub : Set.range b ⊆ B := by
+      rintro _ ⟨i, rfl⟩
+      exact (e.symm i).val.property
+    have htau : TauCeti.IsPIndependent p b := (isPIndependent_iff_tauCeti p b).mp (hB _ b hb hsub)
+    have hcomp : (fun i : s ↦ (i.val : F)) = b ∘ e := by
+      funext i
+      simp [b]
+    rw [hcomp]
+    exact (TauCeti.isPIndependent_equiv b e).mpr htau
+  · intro hB n b hb hsub
+    rw [isPIndependent_iff_tauCeti]
+    let f : Fin n → B := fun i ↦ ⟨b i, hsub ⟨i, rfl⟩⟩
+    have hf : Function.Injective f := fun i j hij ↦ hb (congrArg Subtype.val hij)
+    exact hB.comp hf
+
+/-- In prime characteristic $p > 0$, a subset $B \subseteq F$ satisfies
+`PaperLib.Field.IsPBasis F p B` if and only if its subtype inclusion satisfies
+`TauCeti.IsPBasis p ((↑) : B → F)`. -/
+theorem isPBasis_iff_tauCeti {F : Type*} [Field F] (p : ℕ) [Fact p.Prime]
+    [ExpChar F p] (B : Set F) :
+    IsPBasis F p B ↔ TauCeti.IsPBasis p ((↑) : B → F) := by
+  rw [isPBasis_iff, isPIndependentSet_iff_tauCeti,
+    TauCeti.isPBasis_iff_isPIndependent_and_adjoin_eq_top, Subtype.range_coe_subtype]
+  rfl
+
+/-- In prime characteristic $p > 0$, an $n$-tuple $b : \mathrm{Fin}\;n \to F$ satisfies
+`PaperLib.Field.IsTuplePBasis F p b` if and only if it satisfies `TauCeti.IsPBasis p b`. -/
+theorem isTuplePBasis_iff_tauCeti {F : Type*} [Field F] (p : ℕ) [Fact p.Prime]
+    [ExpChar F p] {n : ℕ} (b : Fin n → F) :
+    IsTuplePBasis F p b ↔ TauCeti.IsPBasis p b := by
+  rw [isTuplePBasis_iff, isPIndependent_iff_tauCeti,
+    TauCeti.isPBasis_iff_isPIndependent_and_adjoin_eq_top]
+  rfl
 
 end TauCetiBridges
 
@@ -944,7 +989,7 @@ power. -/
 theorem mem_pPowSubfield_iff {k : Type u} [Field k] {p : ℕ} [Fact p.Prime] [CharP k p]
     {n : ℕ} {x : k} :
     x ∈ pPowSubfield k p n ↔ ∃ y : k, y ^ (p ^ n) = x := by
-  simp [pPowSubfield, RingHom.mem_fieldRange, iterateFrobenius_def]
+  simp [pPowSubfield, iterateFrobenius_def]
 
 /-- At exponent $1$, `PaperLib.Field.pPowSubfield k p 1` coincides with
 `PaperLib.Field.frobeniusSubfield k p`. -/
@@ -993,11 +1038,11 @@ abbrev PMonomial {k : Type u} (S : Set k) (q : ℕ) : Type u :=
 /-- Value of a bounded monomial `m : PMonomial S q` in `k`. -/
 @[expose] def evalPMonomial {k : Type u} [CommSemiring k] {S : Set k} {q : ℕ}
     (m : PMonomial S q) : k :=
-  m.1.prod fun b e ↦ (b : k) ^ e
+  m.val.prod fun b e ↦ (b : k) ^ e
 
 /-- Definitional unfolding of `PaperLib.Field.evalPMonomial`. -/
 theorem evalPMonomial_def {k : Type u} [CommSemiring k] {S : Set k} {q : ℕ}
-    (m : PMonomial S q) : evalPMonomial m = m.1.prod fun b e ↦ (b : k) ^ e := rfl
+    (m : PMonomial S q) : evalPMonomial m = m.val.prod fun b e ↦ (b : k) ^ e := rfl
 
 /-- Evaluating the zero bounded monomial yields $1$. -/
 @[simp]
@@ -1016,7 +1061,7 @@ private lemma prod_smul_finsupp {α R : Type*} [CommMonoid R] (f : α →₀ ℕ
   · simp
   · rw [Finsupp.prod, Finsupp.prod, Finsupp.support_smul_eq hn, ← Finset.prod_pow]
     refine Finset.prod_congr rfl fun a _ ↦ ?_
-    simp only [Finsupp.smul_apply, smul_eq_mul, mul_comm n (f a), pow_mul]
+    simp only [smul_apply, smul_eq_mul, mul_comm n (f a), pow_mul]
 
 private lemma finsuppProd_divMod_eq {ι R : Type*} [CommMonoid R] (f : ι → R)
     (e : ι →₀ ℕ) (N : ℕ) :
@@ -1059,7 +1104,7 @@ private lemma adjoin_pPowSubfield_one_eq_span_bounded (B : Set k) :
       (Submodule.subset_span ⟨⟨e.mapRange (· % p) (Nat.zero_mod p),
         fun _ ↦ by simp [Nat.mod_lt _ hp.out.pos]⟩, rfl⟩)
   · rintro _ ⟨m, rfl⟩
-    exact Submonoid.prod_mem _ fun b _ ↦ pow_mem (Submonoid.subset_closure b.2) _
+    exact Submonoid.prod_mem _ fun b _ ↦ pow_mem (Submonoid.subset_closure b.property) _
 
 /-- `Finsupp`-monomial characterization of `PaperLib.Field.IsPIndependentSet` over
 `PaperLib.Field.pPowSubfield k p 1`. -/
@@ -1072,32 +1117,37 @@ theorem isPIndependentSet_iff_linearIndependent_pPow (S : Set k) :
     intro n f; rw [pPowSubfield_one_eq_frobeniusSubfield]
   constructor
   · intro hS; rw [linearIndependent_iff']; intro s g hsum e he; classical
-    let U : Finset S := s.biUnion fun d ↦ d.1.support
+    let U : Finset S := s.biUnion fun d ↦ d.val.support
     let embF : Fin U.card ↪ S := (U.equivFin.symm.toEmbedding).trans (Function.Embedding.subtype _)
-    let bTuple : Fin U.card → k := fun j ↦ (embF j).1
+    let bTuple : Fin U.card → k := fun j ↦ (embF j).val
     have hli_tuple := hsub.mp (isPIndependent_iff_linearIndependent.mp
       (hS U.card bTuple (Subtype.val_injective.comp embF.injective)
-        (by rintro _ ⟨j, rfl⟩; exact (embF j).2)))
-    let liftM : {d // d ∈ s} → PMonomialIndex p U.card := fun d j ↦ ⟨d.1.1 (embF j), d.1.2 (embF j)⟩
+        (by rintro _ ⟨j, rfl⟩; exact (embF j).property)))
+    let liftM : {d // d ∈ s} → PMonomialIndex p U.card :=
+      fun d j ↦ ⟨d.val.val (embF j), d.val.property (embF j)⟩
     have hlift_prod : ∀ d : {d // d ∈ s},
-        pMonomialEval (liftM d) bTuple = evalPMonomial d.1 := fun d ↦ by
-      have hsupp : d.1.1.support ⊆ U := fun x hx ↦ Finset.mem_biUnion.mpr ⟨d.1, d.2, hx⟩
-      rw [evalPMonomial_def, Finsupp.prod_of_support_subset d.1.1 hsupp _ (fun _ _ ↦ pow_zero _),
+        pMonomialEval (liftM d) bTuple = evalPMonomial d.val := fun d ↦ by
+      have hsupp : d.val.val.support ⊆ U :=
+        fun x hx ↦ Finset.mem_biUnion.mpr ⟨d.val, d.property, hx⟩
+      rw [evalPMonomial_def,
+        Finsupp.prod_of_support_subset d.val.val hsupp _ (fun _ _ ↦ pow_zero _),
         pMonomialEval_apply]
-      exact Finset.prod_bij (fun j _ ↦ embF j) (fun j _ ↦ (U.equivFin.symm j).2)
+      exact Finset.prod_bij (fun j _ ↦ embF j) (fun j _ ↦ (U.equivFin.symm j).property)
         (fun _ _ _ _ h ↦ embF.injective h)
         (fun x hxU ↦ ⟨U.equivFin ⟨x, hxU⟩, Finset.mem_univ _, by simp [embF]⟩) (fun _ _ ↦ rfl)
     have hlift_inj : Function.Injective liftM := fun d₁ d₂ h ↦ Subtype.ext <| Subtype.ext <|
       Finsupp.ext fun x ↦ by
         by_cases hxU : x ∈ U
         · simpa [liftM, embF] using congrArg Fin.val (congrFun h (U.equivFin ⟨x, hxU⟩))
-        · have hx₁ : x ∉ d₁.1.1.support := fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₁.1, d₁.2, hx⟩)
-          have hx₂ : x ∉ d₂.1.1.support := fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₂.1, d₂.2, hx⟩)
+        · have hx₁ : x ∉ d₁.val.val.support :=
+          fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₁.val, d₁.property, hx⟩)
+          have hx₂ : x ∉ d₂.val.val.support :=
+            fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₂.val, d₂.property, hx⟩)
           rw [Finsupp.notMem_support_iff.mp hx₁, Finsupp.notMem_support_iff.mp hx₂]
     have hli_sub : LinearIndependent (pPowSubfield k p 1)
-        (fun d : {d // d ∈ s} ↦ evalPMonomial d.1) := by
+        (fun d : {d // d ∈ s} ↦ evalPMonomial d.val) := by
       simpa only [Function.comp_def, hlift_prod] using hli_tuple.comp liftM hlift_inj
-    exact linearIndependent_iff'.mp hli_sub Finset.univ (fun d ↦ g d.1)
+    exact linearIndependent_iff'.mp hli_sub Finset.univ (fun d ↦ g d.val)
       (by rw [Finset.univ_eq_attach, Finset.sum_attach s fun d ↦ g d • evalPMonomial d]; exact hsum)
       ⟨e, he⟩ (Finset.mem_univ _)
   · intro hli n b hb_inj hb_sub
@@ -1111,7 +1161,7 @@ theorem isPIndependentSet_iff_linearIndependent_pPow (S : Set k) :
         · obtain ⟨j, rfl⟩ := hx; rw [Finsupp.embDomain_apply_self]; simp
         · rw [Finsupp.embDomain_of_notMem_range]; exacts [hp.out.pos, hx]⟩
     have hto_inj : Function.Injective toBounded := fun _ _ h ↦ funext fun j ↦ Fin.ext <| by
-      simpa [toBounded] using congrArg (fun e : PMonomial S p ↦ e.1 (emb j)) h
+      simpa [toBounded] using congrArg (fun e : PMonomial S p ↦ e.val (emb j)) h
     have hcomp : (fun m : PMonomialIndex p n ↦ pMonomialEval m b) =
         (fun e : PMonomial S p ↦ evalPMonomial e) ∘ toBounded := by
       ext m; dsimp only [Function.comp_apply, toBounded]
@@ -1139,64 +1189,11 @@ theorem isPBasis_iff_pPow (B : Set k) :
       change x ∈ (IntermediateField.adjoin (pPowSubfield k p 1) B).toSubmodule; rw [h]; trivial⟩⟩
   rw [isPBasis_iff, isPIndependentSet_iff_linearIndependent_pPow, hadj, hspan]
 
-private theorem isPIndependentSet_sUnion_chain {c : Set (Set k)}
-    (hc : ∀ B ∈ c, IsPIndependentSet k p B) (hchain : IsChain (· ⊆ ·) c) :
-    IsPIndependentSet k p (⋃₀ c) := by
-  intro n b hb_inj hb_sub
-  by_cases hne : c.Nonempty
-  · have hfin : ∃ B ∈ c, Set.range b ⊆ B := by
-      induction n with
-      | zero => obtain ⟨B₀, hB₀⟩ := hne; exact ⟨B₀, hB₀, by simp⟩
-      | succ m ih =>
-        obtain ⟨B₁, hB₁, hsub₁⟩ := ih (b ∘ Fin.castSucc) (hb_inj.comp (Fin.castSucc_injective m))
-          (by rintro _ ⟨i, rfl⟩; exact hb_sub ⟨i.castSucc, rfl⟩)
-        obtain ⟨B₂, hB₂, hb₂⟩ := Set.mem_sUnion.mp (hb_sub ⟨Fin.last m, rfl⟩)
-        rcases hchain.total hB₁ hB₂ with h12 | h21
-        · exact ⟨B₂, hB₂, by
-            rintro _ ⟨i, rfl⟩; exact Fin.lastCases hb₂ (fun j ↦ h12 (hsub₁ ⟨j, rfl⟩)) i⟩
-        · exact ⟨B₁, hB₁, by
-            rintro _ ⟨i, rfl⟩; exact Fin.lastCases (h21 hb₂) (fun j ↦ hsub₁ ⟨j, rfl⟩) i⟩
-    obtain ⟨B, hBc, hBsub⟩ := hfin; exact hc B hBc n b hb_inj hBsub
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, Set.sUnion_empty] at hb_sub
-    exact isPIndependentSet_empty n b hb_inj hb_sub
-
-private theorem isPIndependentSet_insert {B : Set k} (hB : IsPIndependentSet k p B)
-    {a : k} (ha : a ∉ frobeniusAdjoin k p B) :
-    IsPIndependentSet k p (insert a B) := by
-  intro n b hb_inj hb_sub
-  by_cases ha_mem : a ∈ Set.range b
-  · obtain ⟨i, rfl⟩ := ha_mem
-    rcases n with _ | m
-    · exact Fin.elim0 i
-    · let b' : Fin m → k := b ∘ i.succAbove
-      have hb'_sub : Set.range b' ⊆ B := by
-        rintro _ ⟨j, rfl⟩
-        exact (hb_sub (Set.mem_range_self (i.succAbove j))).resolve_left
-          fun h_eq ↦ Fin.succAbove_ne i j (hb_inj h_eq)
-      have hsnoc : IsPIndependent k p (Fin.snoc b' (b i)) :=
-        isPIndependent_snoc_iff.mpr ⟨hB m b' (hb_inj.comp Fin.succAbove_right_injective) hb'_sub,
-          fun h ↦ ha (IntermediateField.adjoin.mono _ _ _ hb'_sub h)⟩
-      have hrange : Set.range (Fin.snoc b' (b i)) = Set.range b := by
-        rw [Fin.range_snoc]; ext x
-        simp only [Set.mem_insert_iff, Set.mem_range, b', Function.comp_apply]
-        refine ⟨by rintro (rfl | ⟨j, rfl⟩); exacts [⟨i, rfl⟩, ⟨i.succAbove j, rfl⟩], ?_⟩
-        rintro ⟨k, hk⟩; rcases eq_or_ne k i with rfl | hne
-        · exact Or.inl hk.symm
-        · obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hne; exact Or.inr ⟨j, hk⟩
-      rw [isPIndependent_iff_finrank_eq_pow] at hsnoc ⊢; rwa [← hrange]
-  · exact hB n b hb_inj fun x hx ↦ (hb_sub hx).resolve_left fun hxa ↦ ha_mem (hxa ▸ hx)
-
 variable (k p) in
 /-- Every field `k` of prime characteristic `p` admits a `p`-basis `B ⊆ k`. -/
-theorem exists_isPBasis : ∃ B : Set k, IsPBasis k p B := by
-  obtain ⟨B, hB, hmax⟩ := zorn_subset {B : Set k | IsPIndependentSet k p B}
-    fun c hc hchain ↦ ⟨⋃₀ c, isPIndependentSet_sUnion_chain hc hchain,
-      fun _ ↦ Set.subset_sUnion_of_mem⟩
-  refine ⟨B, hB, ?_⟩; by_contra htop
-  obtain ⟨a, ha⟩ : ∃ a : k, a ∉ frobeniusAdjoin k p B := by
-    by_contra! hall; exact htop (IntermediateField.ext fun x ↦ ⟨fun _ ↦ trivial, fun _ ↦ hall x⟩)
-  exact (fun h ↦ ha (IntermediateField.subset_adjoin _ _ h))
-    (hmax (isPIndependentSet_insert hB ha) (Set.subset_insert a B) (Set.mem_insert a B))
+theorem exists_isPBasis : ∃ B : Set k, IsPBasis k p B :=
+  let ⟨B, hB⟩ := TauCeti.exists_isPBasis p k
+  ⟨B, (isPBasis_iff_tauCeti p B).mpr hB⟩
 
 private theorem exists_basis_pPow_aux {B : Set k} (hB : IsPBasis k p B) (n : ℕ) :
     ∃ b : Module.Basis (PMonomial B (p ^ n)) (pPowSubfield k p n) k,
@@ -1209,11 +1206,11 @@ private theorem exists_basis_pPow_aux {B : Set k} (hB : IsPBasis k p B) (n : ℕ
         (fun m : PMonomial B (p ^ 0) ↦ evalPMonomial m) := by
       rw [linearIndependent_iff']
       intro s g hsum m hm
-      have hm0 : m.1 = 0 := by ext b; exact Nat.lt_one_iff.mp (by simpa using m.2 b)
+      have hm0 : m.val = 0 := by ext b; exact Nat.lt_one_iff.mp (by simpa using m.property b)
       have hs_eq : s = {m} := Finset.Subset.antisymm (fun n _ ↦ by
         simp only [Finset.mem_singleton]
         apply Subtype.ext; ext b
-        have hn0 : n.1 b = 0 := Nat.lt_one_iff.mp (by simpa using n.2 b)
+        have hn0 : n.val b = 0 := Nat.lt_one_iff.mp (by simpa using n.property b)
         rw [hn0, hm0]; rfl)
         (Finset.singleton_subset_iff.mpr hm)
       rw [hs_eq, Finset.sum_singleton] at hsum
@@ -1247,7 +1244,7 @@ private theorem exists_basis_pPow_aux {B : Set k} (hB : IsPBasis k p B) (n : ℕ
     have hmid_li : LinearIndependent (pPowSubfield k p (n + 1)) v_mid := by
       rw [linearIndependent_iff']
       intro s g hsum m hm
-      choose r hr using fun t : PMonomial B p ↦ mem_pPowSubfield_iff.mp (g t).2
+      choose r hr using fun t : PMonomial B p ↦ mem_pPowSubfield_iff.mp (g t).property
       let c (t : PMonomial B p) : pPowSubfield k p 1 :=
         ⟨r t ^ p, mem_pPowSubfield_iff.mpr ⟨r t, by simp⟩⟩
       have hsum_pow : (∑ t ∈ s, c t • evalPMonomial t) ^ (p ^ n) = 0 := by
@@ -1282,7 +1279,7 @@ private theorem exists_basis_pPow_aux {B : Set k} (hB : IsPBasis k p B) (n : ℕ
       · rw [map_zero]; exact Submodule.zero_mem _
       · intro a b _ _ ha hb; rw [map_add]; exact Submodule.add_mem _ ha hb
       · intro d a _ ha
-        obtain ⟨y, hy⟩ := mem_pPowSubfield_iff.mp d.2
+        obtain ⟨y, hy⟩ := mem_pPowSubfield_iff.mp d.property
         rw [pow_one] at hy
         have hd : (d : k) ^ (p ^ n) ∈ pPowSubfield k p (n + 1) :=
           mem_pPowSubfield_iff.mpr ⟨y, by rw [pow_succ', pow_mul, hy]⟩
@@ -1296,32 +1293,32 @@ private theorem exists_basis_pPow_aux {B : Set k} (hB : IsPBasis k p B) (n : ℕ
       Module.Basis.mk hmid_li hmid_sp
     have hpn_pos : 0 < p ^ n := pow_pos hp.out.pos n
     let eqv : PMonomial B p × PMonomial B (p ^ n) ≃ PMonomial B (p ^ (n + 1)) :=
-      { toFun := fun ⟨m₁, m₀⟩ ↦ ⟨m₀.1 + p ^ n • m₁.1, fun b ↦ by
-          simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
-          have h0 := m₀.2 b; have h1 := m₁.2 b
-          calc m₀.1 b + p ^ n * m₁.1 b < p ^ n + p ^ n * m₁.1 b := by omega
-            _ = p ^ n * (m₁.1 b + 1) := by ring
+      { toFun := fun ⟨m₁, m₀⟩ ↦ ⟨m₀.val + p ^ n • m₁.val, fun b ↦ by
+          simp only [add_apply, smul_apply, smul_eq_mul]
+          have h0 := m₀.property b; have h1 := m₁.property b
+          calc m₀.val b + p ^ n * m₁.val b < p ^ n + p ^ n * m₁.val b := by omega
+            _ = p ^ n * (m₁.val b + 1) := by ring
             _ ≤ p ^ n * p := Nat.mul_le_mul_left _ h1
             _ = p ^ (n + 1) := by rw [pow_succ]⟩
         invFun := fun m ↦
-          (⟨m.1.mapRange (· / p ^ n) (Nat.zero_div _), fun b ↦ by
+          (⟨m.val.mapRange (· / p ^ n) (Nat.zero_div _), fun b ↦ by
             simp only [Finsupp.mapRange_apply]
-            exact Nat.div_lt_of_lt_mul (by rw [← pow_succ]; exact m.2 b)⟩,
-           ⟨m.1.mapRange (· % p ^ n) (Nat.zero_mod _), fun b ↦ by
+            exact Nat.div_lt_of_lt_mul (by rw [← pow_succ]; exact m.property b)⟩,
+           ⟨m.val.mapRange (· % p ^ n) (Nat.zero_mod _), fun b ↦ by
             simp only [Finsupp.mapRange_apply]; exact Nat.mod_lt _ hpn_pos⟩)
         left_inv := fun ⟨m₁, m₀⟩ ↦ by
           refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
           · ext b
-            simp only [Finsupp.mapRange_apply, Finsupp.add_apply, Finsupp.smul_apply,
+            simp only [Finsupp.mapRange_apply, add_apply, smul_apply,
               smul_eq_mul]
-            rw [Nat.add_mul_div_left _ _ hpn_pos, Nat.div_eq_of_lt (m₀.2 b), zero_add]
+            rw [Nat.add_mul_div_left _ _ hpn_pos, Nat.div_eq_of_lt (m₀.property b), zero_add]
           · ext b
-            simp only [Finsupp.mapRange_apply, Finsupp.add_apply, Finsupp.smul_apply,
+            simp only [Finsupp.mapRange_apply, add_apply, smul_apply,
               smul_eq_mul]
-            rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (m₀.2 b)]
+            rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (m₀.property b)]
         right_inv := fun m ↦ by
           apply Subtype.ext; ext b
-          simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
+          simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
           exact Nat.mod_add_div _ _ }
     refine ⟨(b_mid.smulTower bn).reindex eqv, fun m ↦ ?_⟩
     rw [Module.Basis.reindex_apply, Module.Basis.smulTower_apply]
@@ -1418,7 +1415,7 @@ theorem exists_mvPolynomial_reduced {σ R : Type*} [CommRing R] {q : ℕ} (hq : 
               have h1 : e_r + q • Finsupp.single b t + Finsupp.single b q =
                   e_r + q • Finsupp.single b (t + 1) := by
                 ext x
-                simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+                simp only [add_apply, smul_apply, smul_eq_mul,
                   Finsupp.single_apply]
                 split_ifs <;> ring
               have h2 : MvPolynomial.monomial (e_r + q • Finsupp.single b t) 1 *

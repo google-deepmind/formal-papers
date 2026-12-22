@@ -82,6 +82,11 @@ This module develops three interconnected Frobenius-norm matrix approximation th
   `Matrix.exists_isSkewProcrustesMin`, `Matrix.existsUnique_isSkewProcrustesMin_iff`,
   `Matrix.isSkewProcrustesMin_fin_two_rank_one_witness`,
   `Matrix.not_existsUnique_isSkewProcrustesMin_fin_two_zero`.
+
+## References
+
+* Riccardo Morandin, Jonas Nicodemus, Benjamin Unger, *Port-Hamiltonian Dynamic Mode
+  Decomposition*, arXiv:2204.13474 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

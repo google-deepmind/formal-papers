@@ -37,6 +37,11 @@ This module develops facial-splicing criteria for upper-embeddable finite simple
 * `SimpleGraph.exists_oneFace_rotation_sup_pair`, `SimpleGraph.exists_twoFace_rotation_sup_edge`
 * `SimpleGraph.exists_edge_pairing_of_connected`,
   `SimpleGraph.IsUpperEmbeddable.of_connected_cotree`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -810,10 +815,10 @@ private lemma exists_edge_pairing_aux {V : Type u} [Fintype V] [DecidableEq V]
     obtain ⟨v₀, hv₀_deg⟩ := hTU.exists_vert_degree_one_of_nontrivial
     obtain ⟨w₀, hadj_vw, -⟩ := (degree_eq_one_iff_existsUnique_adj (G := T.induce (U : Set V))).mp
       hv₀_deg
-    let v : V := v₀.1
-    let w : V := w₀.1
-    have hvU : v ∈ U := v₀.2
-    have hwU : w ∈ U := w₀.2
+    let v : V := v₀.val
+    let w : V := w₀.val
+    have hvU : v ∈ U := v₀.property
+    have hwU : w ∈ U := w₀.property
     have hvw : v ≠ w := fun h ↦ hadj_vw.ne (Subtype.ext h)
     have hT_vw : T.Adj v w := hadj_vw
     let e_v : Sym2 V := s(v, w)
@@ -825,10 +830,10 @@ private lemma exists_edge_pairing_aux {V : Type u} [Fintype V] [DecidableEq V]
     have hTU' : (T.induce (U' : Set V)).IsTree := by
       have hconn_compl := hTU.connected.induce_compl_singleton_of_degree_eq_one hv₀_deg
       let φ : (T.induce (U : Set V)).induce {v₀}ᶜ ≃g T.induce (U' : Set V) :=
-        { toFun := fun x ↦ ⟨x.1.1, Finset.mem_erase.mpr
-            ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-          invFun := fun y ↦ ⟨⟨y.1, Finset.erase_subset v U y.2⟩,
-            fun h ↦ (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+        { toFun := fun x ↦ ⟨x.val.val, Finset.mem_erase.mpr
+            ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+          invFun := fun y ↦ ⟨⟨y.val, Finset.erase_subset v U y.property⟩,
+            fun h ↦ (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
@@ -1210,7 +1215,7 @@ theorem IsUpperEmbeddable.of_connected_cotree {V : Type u} [Finite V]
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
     obtain ⟨hq1, hq2, hqne, v, hv1, hv2⟩ := hL₀ q hq
     exact ⟨edgeSet_mono hD_le_G (hC_to_D q.1 hq1), edgeSet_mono hD_le_G (hC_to_D q.2 hq2),
-      fun h ↦ hqne (hmapE_inj h), v.1, Sym2.mem_map.mpr ⟨v, hv1, rfl⟩,
+      fun h ↦ hqne (hmapE_inj h), v.val, Sym2.mem_map.mpr ⟨v, hv1, rfl⟩,
       Sym2.mem_map.mpr ⟨v, hv2, rfl⟩⟩
   · intro e he hT_mem
     have heD := (hmem_D e).mp he

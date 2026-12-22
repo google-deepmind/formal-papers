@@ -33,6 +33,11 @@ and the decision language `boxEqualityILPFeasibleLanguage`, all under standard L
 - `Optimization.BoxEqualityILP.toIntList`, `Optimization.encodeBoxEqualityILP`,
   `Optimization.encodeBoxEqualityILP_injective`, `Optimization.boxEqualityILPFeasibleLanguage`:
   injective prefix-free binary encoding, random-access token-lookup formulas, and decision language.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,18 +115,18 @@ theorem BoxEqualityILP.isFeasible_iff_toIntHalfspace (P : BoxEqualityILP) :
 private def boxInequalityA (P : BoxEqualityILP) :
     Matrix (Fin (2 * P.numEqs + 2 * P.numVars)) (Fin P.numVars) ℤ :=
   Matrix.of fun i j ↦
-    if h₁ : i.1 < P.numEqs then P.A ⟨i.1, h₁⟩ j
-    else if _ : i.1 < 2 * P.numEqs then -P.A ⟨i.1 - P.numEqs, by omega⟩ j
-    else if _ : i.1 < 2 * P.numEqs + P.numVars then
-      if j.1 = i.1 - 2 * P.numEqs then -1 else 0
-    else if j.1 = i.1 - (2 * P.numEqs + P.numVars) then 1 else 0
+    if h₁ : i.val < P.numEqs then P.A ⟨i.val, h₁⟩ j
+    else if _ : i.val < 2 * P.numEqs then -P.A ⟨i.val - P.numEqs, by omega⟩ j
+    else if _ : i.val < 2 * P.numEqs + P.numVars then
+      if j.val = i.val - 2 * P.numEqs then -1 else 0
+    else if j.val = i.val - (2 * P.numEqs + P.numVars) then 1 else 0
 
 private def boxInequalityB (P : BoxEqualityILP) : Fin (2 * P.numEqs + 2 * P.numVars) → ℤ :=
   fun i ↦
-    if h₁ : i.1 < P.numEqs then P.b ⟨i.1, h₁⟩
-    else if _ : i.1 < 2 * P.numEqs then -P.b ⟨i.1 - P.numEqs, by omega⟩
-    else if _ : i.1 < 2 * P.numEqs + P.numVars then -P.lb ⟨i.1 - 2 * P.numEqs, by omega⟩
-    else P.ub ⟨i.1 - (2 * P.numEqs + P.numVars), by omega⟩
+    if h₁ : i.val < P.numEqs then P.b ⟨i.val, h₁⟩
+    else if _ : i.val < 2 * P.numEqs then -P.b ⟨i.val - P.numEqs, by omega⟩
+    else if _ : i.val < 2 * P.numEqs + P.numVars then -P.lb ⟨i.val - 2 * P.numEqs, by omega⟩
+    else P.ub ⟨i.val - (2 * P.numEqs + P.numVars), by omega⟩
 
 /-- Real relaxation polyhedron $\{x \in \mathbb{R}^{d} \mid A x = b,\; \ell \le x \le u\}$
 associated to `P`. -/
@@ -155,101 +160,102 @@ private lemma BoxEqualityILP.realPolyhedron_eq_halfspace (P : BoxEqualityILP) :
   let b' := fun i ↦ (boxInequalityB P i : ℝ)
   change _ ↔ (∀ i, (A' *ᵥ x) i ≤ b' i)
   have hpos (r : Fin P.numEqs) :
-      (A' *ᵥ x) ⟨r.1, by omega⟩ = ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ x) r := by
-    simp [A', boxInequalityA, r.2, Matrix.mulVec, dotProduct]
+      (A' *ᵥ x) ⟨r.val, by omega⟩ = ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ x) r := by
+    simp [A', boxInequalityA, r.isLt, Matrix.mulVec, dotProduct]
   have hneg (r : Fin P.numEqs) :
-      (A' *ᵥ x) ⟨P.numEqs + r.1, by omega⟩ =
+      (A' *ᵥ x) ⟨P.numEqs + r.val, by omega⟩ =
         -((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ x) r := by
-    have h1 : ¬ P.numEqs + r.1 < P.numEqs := by omega
-    have h2 : P.numEqs + r.1 < 2 * P.numEqs := by omega
+    have h1 : ¬ P.numEqs + r.val < P.numEqs := by omega
+    have h2 : P.numEqs + r.val < 2 * P.numEqs := by omega
     simp [A', boxInequalityA, h1, h2, Matrix.mulVec, dotProduct, ← Finset.sum_neg_distrib]
   have hlow (k : Fin P.numVars) :
-      (A' *ᵥ x) ⟨2 * P.numEqs + k.1, by omega⟩ = -x k := by
-    have h1 : ¬ 2 * P.numEqs + k.1 < P.numEqs := by omega
-    have h2 : ¬ 2 * P.numEqs + k.1 < 2 * P.numEqs := by omega
-    have h3 : 2 * P.numEqs + k.1 < 2 * P.numEqs + P.numVars := by omega
-    have hsub : 2 * P.numEqs + k.1 - 2 * P.numEqs = k.1 := by omega
+      (A' *ᵥ x) ⟨2 * P.numEqs + k.val, by omega⟩ = -x k := by
+    have h1 : ¬ 2 * P.numEqs + k.val < P.numEqs := by omega
+    have h2 : ¬ 2 * P.numEqs + k.val < 2 * P.numEqs := by omega
+    have h3 : 2 * P.numEqs + k.val < 2 * P.numEqs + P.numVars := by omega
+    have hsub : 2 * P.numEqs + k.val - 2 * P.numEqs = k.val := by omega
     simp only [A', Matrix.map_apply, boxInequalityA, Matrix.mulVec, dotProduct,
       Matrix.of_apply, h1, h2, h3, ↓reduceDIte, hsub]
     have hterm : (fun j : Fin P.numVars ↦
-        (((if j.1 = k.1 then (-1 : ℤ) else 0) : ℤ) : ℝ) * x j) =
+        (((if j.val = k.val then (-1 : ℤ) else 0) : ℤ) : ℝ) * x j) =
         fun j : Fin P.numVars ↦ if j = k then -x k else 0 := by
       ext j
       by_cases hjk : j = k
       · subst hjk; simp
-      · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+      · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
         simp [hjk, hval]
     rw [hterm]
     simp
   have hupp (k : Fin P.numVars) :
-      (A' *ᵥ x) ⟨2 * P.numEqs + P.numVars + k.1, by omega⟩ = x k := by
-    have h1 : ¬ 2 * P.numEqs + P.numVars + k.1 < P.numEqs := by omega
-    have h2 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs := by omega
-    have h3 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs + P.numVars := by omega
-    have hsub : 2 * P.numEqs + P.numVars + k.1 - (2 * P.numEqs + P.numVars) = k.1 := by omega
+      (A' *ᵥ x) ⟨2 * P.numEqs + P.numVars + k.val, by omega⟩ = x k := by
+    have h1 : ¬ 2 * P.numEqs + P.numVars + k.val < P.numEqs := by omega
+    have h2 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs := by omega
+    have h3 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs + P.numVars := by omega
+    have hsub : 2 * P.numEqs + P.numVars + k.val - (2 * P.numEqs + P.numVars) = k.val := by omega
     simp only [A', Matrix.map_apply, boxInequalityA, Matrix.mulVec, dotProduct,
       Matrix.of_apply, h1, h2, h3, ↓reduceDIte, hsub]
     have hterm : (fun j : Fin P.numVars ↦
-        (((if j.1 = k.1 then (1 : ℤ) else 0) : ℤ) : ℝ) * x j) =
+        (((if j.val = k.val then (1 : ℤ) else 0) : ℤ) : ℝ) * x j) =
         fun j : Fin P.numVars ↦ if j = k then x k else 0 := by
       ext j
       by_cases hjk : j = k
       · subst hjk; simp
-      · have hval : j.1 ≠ k.1 := fun hv ↦ hjk (Fin.ext hv)
+      · have hval : j.val ≠ k.val := fun hv ↦ hjk (Fin.ext hv)
         simp [hjk, hval]
     rw [hterm]
     simp
   constructor
   · rintro ⟨heq, hbox⟩ i
-    by_cases h1 : i.1 < P.numEqs
-    · let r : Fin P.numEqs := ⟨i.1, h1⟩
-      have hi : i = ⟨r.1, by omega⟩ := rfl
-      simp [hi, b', hpos r, heq, boxInequalityB, r.2]
-    · by_cases h2 : i.1 < 2 * P.numEqs
-      · let r : Fin P.numEqs := ⟨i.1 - P.numEqs, by omega⟩
-        have hi : i = ⟨P.numEqs + r.1, by omega⟩ := Fin.ext (by dsimp [r]; omega)
-        have hn1 : ¬ P.numEqs + r.1 < P.numEqs := by omega
-        have hn2 : P.numEqs + r.1 < 2 * P.numEqs := by omega
+    by_cases h1 : i.val < P.numEqs
+    · let r : Fin P.numEqs := ⟨i.val, h1⟩
+      have hi : i = ⟨r.val, by omega⟩ := rfl
+      simp [hi, b', hpos r, heq, boxInequalityB, r.isLt]
+    · by_cases h2 : i.val < 2 * P.numEqs
+      · let r : Fin P.numEqs := ⟨i.val - P.numEqs, by omega⟩
+        have hi : i = ⟨P.numEqs + r.val, by omega⟩ := Fin.ext (by dsimp [r]; omega)
+        have hn1 : ¬ P.numEqs + r.val < P.numEqs := by omega
+        have hn2 : P.numEqs + r.val < 2 * P.numEqs := by omega
         simp [hi, b', hneg r, heq, boxInequalityB, hn1, hn2]
-      · by_cases h3 : i.1 < 2 * P.numEqs + P.numVars
-        · let k : Fin P.numVars := ⟨i.1 - 2 * P.numEqs, by omega⟩
-          have hi : i = ⟨2 * P.numEqs + k.1, by omega⟩ := Fin.ext (by dsimp [k]; omega)
-          have hk1 : ¬ 2 * P.numEqs + k.1 < P.numEqs := by omega
-          have hk2 : ¬ 2 * P.numEqs + k.1 < 2 * P.numEqs := by omega
-          have hk3 : 2 * P.numEqs + k.1 < 2 * P.numEqs + P.numVars := by omega
+      · by_cases h3 : i.val < 2 * P.numEqs + P.numVars
+        · let k : Fin P.numVars := ⟨i.val - 2 * P.numEqs, by omega⟩
+          have hi : i = ⟨2 * P.numEqs + k.val, by omega⟩ := Fin.ext (by dsimp [k]; omega)
+          have hk1 : ¬ 2 * P.numEqs + k.val < P.numEqs := by omega
+          have hk2 : ¬ 2 * P.numEqs + k.val < 2 * P.numEqs := by omega
+          have hk3 : 2 * P.numEqs + k.val < 2 * P.numEqs + P.numVars := by omega
           simpa [hi, b', hlow k, boxInequalityB, hk1, hk2, hk3] using neg_le_neg (hbox k).1
-        · let k : Fin P.numVars := ⟨i.1 - (2 * P.numEqs + P.numVars), by omega⟩
-          have hi : i = ⟨2 * P.numEqs + P.numVars + k.1, by omega⟩ :=
+        · let k : Fin P.numVars := ⟨i.val - (2 * P.numEqs + P.numVars), by omega⟩
+          have hi : i = ⟨2 * P.numEqs + P.numVars + k.val, by omega⟩ :=
             Fin.ext (by dsimp [k]; omega)
-          have hk1 : ¬ 2 * P.numEqs + P.numVars + k.1 < P.numEqs := by omega
-          have hk2 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs := by omega
-          have hk3 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs + P.numVars := by omega
-          have hsub : 2 * P.numEqs + P.numVars + k.1 - (2 * P.numEqs + P.numVars) = k.1 := by
+          have hk1 : ¬ 2 * P.numEqs + P.numVars + k.val < P.numEqs := by omega
+          have hk2 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs := by omega
+          have hk3 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs + P.numVars := by omega
+          have hsub : 2 * P.numEqs + P.numVars + k.val - (2 * P.numEqs + P.numVars) = k.val := by
             omega
           simpa [hi, b', hupp k, boxInequalityB, hk1, hk2, hk3, hsub] using (hbox k).2
   · intro hx
     refine ⟨funext fun r ↦ le_antisymm ?_ ?_, fun k ↦ ⟨?_, ?_⟩⟩
-    · simpa [b', hpos r, boxInequalityB, r.2] using hx ⟨r.1, by omega⟩
-    · have h1 : ¬ P.numEqs + r.1 < P.numEqs := by omega
-      have h2 : P.numEqs + r.1 < 2 * P.numEqs := by omega
-      have hn := hx ⟨P.numEqs + r.1, by omega⟩
+    · simpa [b', hpos r, boxInequalityB, r.isLt] using hx ⟨r.val, by omega⟩
+    · have h1 : ¬ P.numEqs + r.val < P.numEqs := by omega
+      have h2 : P.numEqs + r.val < 2 * P.numEqs := by omega
+      have hn := hx ⟨P.numEqs + r.val, by omega⟩
       simpa [b', hneg r, boxInequalityB, h1, h2] using hn
-    · have h1 : ¬ 2 * P.numEqs + k.1 < P.numEqs := by omega
-      have h2 : ¬ 2 * P.numEqs + k.1 < 2 * P.numEqs := by omega
-      have h3 : 2 * P.numEqs + k.1 < 2 * P.numEqs + P.numVars := by omega
-      have hn := hx ⟨2 * P.numEqs + k.1, by omega⟩
+    · have h1 : ¬ 2 * P.numEqs + k.val < P.numEqs := by omega
+      have h2 : ¬ 2 * P.numEqs + k.val < 2 * P.numEqs := by omega
+      have h3 : 2 * P.numEqs + k.val < 2 * P.numEqs + P.numVars := by omega
+      have hn := hx ⟨2 * P.numEqs + k.val, by omega⟩
       simpa [b', hlow k, boxInequalityB, h1, h2, h3] using hn
-    · have h1 : ¬ 2 * P.numEqs + P.numVars + k.1 < P.numEqs := by omega
-      have h2 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs := by omega
-      have h3 : ¬ 2 * P.numEqs + P.numVars + k.1 < 2 * P.numEqs + P.numVars := by omega
-      have hsub : 2 * P.numEqs + P.numVars + k.1 - (2 * P.numEqs + P.numVars) = k.1 := by omega
-      have hn := hx ⟨2 * P.numEqs + P.numVars + k.1, by omega⟩
+    · have h1 : ¬ 2 * P.numEqs + P.numVars + k.val < P.numEqs := by omega
+      have h2 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs := by omega
+      have h3 : ¬ 2 * P.numEqs + P.numVars + k.val < 2 * P.numEqs + P.numVars := by omega
+      have hsub : 2 * P.numEqs + P.numVars + k.val - (2 * P.numEqs + P.numVars) = k.val := by omega
+      have hn := hx ⟨2 * P.numEqs + P.numVars + k.val, by omega⟩
       simpa [b', hupp k, boxInequalityB, h1, h2, h3, hsub] using hn
 
-/-- Every `P.realPolyhedron` is a rational polyhedron with respect to `Pi.isIntegralLatticeInt`.
--/
+/-- Every `P.realPolyhedron` is a rational polyhedron with respect to
+`TauCeti.Toric.isIntegralLattice_intCast_compLeft`. -/
 theorem BoxEqualityILP.isRationalPolyhedron_realPolyhedron (P : BoxEqualityILP) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin P.numVars)) P.realPolyhedron := by
+    TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin P.numVars)) P.realPolyhedron := by
   rw [P.realPolyhedron_eq_halfspace]
   exact isRationalPolyhedron_int_halfspacePolyhedron (boxInequalityA P) (boxInequalityB P)
 
@@ -273,8 +279,8 @@ theorem BoxEqualityILP.isFeasible_iff_realPolyhedron_inter_intPoints_nonempty
     rw [BoxEqualityILP.mem_realPolyhedron_iff] at hyP
     refine ⟨x, funext fun i ↦ ?_, fun j ↦ ?_⟩
     · have hi := congrFun hyP.1 i
-      have hrow : ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ Pi.intCastAddMonoidHom (Fin P.numVars) x) i =
-          ((P.A *ᵥ x) i : ℝ) := by
+      have hrow : ((P.A.map (Int.cast : ℤ → ℝ)) *ᵥ
+          (Int.castAddHom ℝ).compLeft (Fin P.numVars) x) i = ((P.A *ᵥ x) i : ℝ) := by
         simp [Matrix.mulVec, dotProduct]
       rw [hrow] at hi
       exact Int.cast_injective hi
@@ -416,20 +422,20 @@ theorem BoxEqualityILP.getD_toIntList_one (P : BoxEqualityILP) :
 
 /-- Token `2 + i * (1 + P.numVars)` of `P.toIntList` equals `P.b i`. -/
 theorem BoxEqualityILP.getD_toIntList_b (P : BoxEqualityILP) (i : Fin P.numEqs) :
-    P.toIntList.getD (2 + i.1 * (1 + P.numVars)) 0 = P.b i := by
+    P.toIntList.getD (2 + i.val * (1 + P.numVars)) 0 = P.b i := by
   rw [BoxEqualityILP.toIntList_def,
-    show 2 + i.1 * (1 + P.numVars) = (i.1 * (1 + P.numVars)).succ.succ by omega,
+    show 2 + i.val * (1 + P.numVars) = (i.val * (1 + P.numVars)).succ.succ by omega,
     List.getD_cons_succ, List.getD_cons_succ, List.append_assoc]
-  have hlt : i.1 * (1 + P.numVars) < ((List.finRange P.numEqs).flatMap fun r ↦
+  have hlt : i.val * (1 + P.numVars) < ((List.finRange P.numEqs).flatMap fun r ↦
       P.b r :: (List.finRange P.numVars).map fun j ↦ P.A r j).length := by
     rw [length_eqRows_box]
-    have hi : i.1 + 1 ≤ P.numEqs := i.2
-    calc i.1 * (1 + P.numVars) < (i.1 + 1) * (1 + P.numVars) := by nlinarith
+    have hi : i.val + 1 ≤ P.numEqs := i.isLt
+    calc i.val * (1 + P.numVars) < (i.val + 1) * (1 + P.numVars) := by nlinarith
       _ ≤ P.numEqs * (1 + P.numVars) := Nat.mul_le_mul_right _ hi
   rw [getD_append_left_lt _ _ 0 _ hlt]
   have hfm := getD_flatMap_fixed (List.finRange P.numEqs)
     (fun r ↦ P.b r :: (List.finRange P.numVars).map fun j ↦ P.A r j)
-    (1 + P.numVars) (by intro r _; simp; omega) 0 i.1 (by simp) 0 (by omega)
+    (1 + P.numVars) (by intro r _; simp; omega) 0 i.val (by simp) 0 (by omega)
   rw [Nat.add_zero] at hfm
   rw [hfm]
   simp
@@ -437,57 +443,57 @@ theorem BoxEqualityILP.getD_toIntList_b (P : BoxEqualityILP) (i : Fin P.numEqs) 
 /-- Token `2 + i * (1 + P.numVars) + 1 + j` of `P.toIntList` equals `P.A i j`. -/
 theorem BoxEqualityILP.getD_toIntList_A (P : BoxEqualityILP)
     (i : Fin P.numEqs) (j : Fin P.numVars) :
-    P.toIntList.getD (2 + i.1 * (1 + P.numVars) + 1 + j.1) 0 = P.A i j := by
+    P.toIntList.getD (2 + i.val * (1 + P.numVars) + 1 + j.val) 0 = P.A i j := by
   rw [BoxEqualityILP.toIntList_def,
-    show 2 + i.1 * (1 + P.numVars) + 1 + j.1 =
-      (i.1 * (1 + P.numVars) + (1 + j.1)).succ.succ by omega,
+    show 2 + i.val * (1 + P.numVars) + 1 + j.val =
+      (i.val * (1 + P.numVars) + (1 + j.val)).succ.succ by omega,
     List.getD_cons_succ, List.getD_cons_succ, List.append_assoc]
-  have hlt : i.1 * (1 + P.numVars) + (1 + j.1) < ((List.finRange P.numEqs).flatMap fun r ↦
+  have hlt : i.val * (1 + P.numVars) + (1 + j.val) < ((List.finRange P.numEqs).flatMap fun r ↦
       P.b r :: (List.finRange P.numVars).map fun c ↦ P.A r c).length := by
     rw [length_eqRows_box]
-    have hi : i.1 + 1 ≤ P.numEqs := i.2
-    have hj : 1 + j.1 < 1 + P.numVars := by omega
-    calc i.1 * (1 + P.numVars) + (1 + j.1) < (i.1 + 1) * (1 + P.numVars) := by nlinarith
+    have hi : i.val + 1 ≤ P.numEqs := i.isLt
+    have hj : 1 + j.val < 1 + P.numVars := by omega
+    calc i.val * (1 + P.numVars) + (1 + j.val) < (i.val + 1) * (1 + P.numVars) := by nlinarith
       _ ≤ P.numEqs * (1 + P.numVars) := Nat.mul_le_mul_right _ hi
   rw [getD_append_left_lt _ _ 0 _ hlt]
   have hfm := getD_flatMap_fixed (List.finRange P.numEqs)
     (fun r ↦ P.b r :: (List.finRange P.numVars).map fun c ↦ P.A r c)
-    (1 + P.numVars) (by intro r _; simp; omega) 0 i.1 (by simp) (1 + j.1) (by omega)
+    (1 + P.numVars) (by intro r _; simp; omega) 0 i.val (by simp) (1 + j.val) (by omega)
   simp only [List.getElem_finRange, Fin.cast_mk, Fin.eta] at hfm
-  rw [hfm, show 1 + j.1 = j.1.succ from by omega, List.getD_cons_succ]
-  simp [List.getD_eq_getElem?_getD, j.2]
+  rw [hfm, show 1 + j.val = j.val.succ from by omega, List.getD_cons_succ]
+  simp [List.getD_eq_getElem?_getD, j.isLt]
 
 /-- Token `2 + P.numEqs * (1 + P.numVars) + j` of `P.toIntList` equals `P.lb j`. -/
 theorem BoxEqualityILP.getD_toIntList_lb (P : BoxEqualityILP) (j : Fin P.numVars) :
-    P.toIntList.getD (2 + P.numEqs * (1 + P.numVars) + j.1) 0 = P.lb j := by
+    P.toIntList.getD (2 + P.numEqs * (1 + P.numVars) + j.val) 0 = P.lb j := by
   rw [BoxEqualityILP.toIntList_def,
-    show 2 + P.numEqs * (1 + P.numVars) + j.1 =
-      (P.numEqs * (1 + P.numVars) + j.1).succ.succ by omega,
+    show 2 + P.numEqs * (1 + P.numVars) + j.val =
+      (P.numEqs * (1 + P.numVars) + j.val).succ.succ by omega,
     List.getD_cons_succ, List.getD_cons_succ]
-  have hlt_lb : P.numEqs * (1 + P.numVars) + j.1 <
+  have hlt_lb : P.numEqs * (1 + P.numVars) + j.val <
       (((List.finRange P.numEqs).flatMap fun r ↦
           P.b r :: (List.finRange P.numVars).map fun c ↦ P.A r c) ++
         (List.finRange P.numVars).map P.lb).length := by
     rw [List.length_append, length_eqRows_box, List.length_map, List.length_finRange]
-    exact Nat.add_lt_add_left j.2 _
+    exact Nat.add_lt_add_left j.isLt _
   rw [getD_append_left_lt _ _ 0 _ hlt_lb]
   rw [getD_append_right_le _ _ 0 _ (by rw [length_eqRows_box]; exact Nat.le_add_right _ _)]
   rw [length_eqRows_box, Nat.add_sub_cancel_left]
-  simp [List.getD_eq_getElem?_getD, j.2]
+  simp [List.getD_eq_getElem?_getD, j.isLt]
 
 /-- Token `2 + P.numEqs * (1 + P.numVars) + P.numVars + j` of `P.toIntList` equals `P.ub j`. -/
 theorem BoxEqualityILP.getD_toIntList_ub (P : BoxEqualityILP) (j : Fin P.numVars) :
-    P.toIntList.getD (2 + P.numEqs * (1 + P.numVars) + P.numVars + j.1) 0 = P.ub j := by
+    P.toIntList.getD (2 + P.numEqs * (1 + P.numVars) + P.numVars + j.val) 0 = P.ub j := by
   rw [BoxEqualityILP.toIntList_def,
-    show 2 + P.numEqs * (1 + P.numVars) + P.numVars + j.1 =
-      (P.numEqs * (1 + P.numVars) + P.numVars + j.1).succ.succ by omega,
+    show 2 + P.numEqs * (1 + P.numVars) + P.numVars + j.val =
+      (P.numEqs * (1 + P.numVars) + P.numVars + j.val).succ.succ by omega,
     List.getD_cons_succ, List.getD_cons_succ]
   rw [getD_append_right_le _ _ 0 _ (by
     rw [List.length_append, length_eqRows_box, List.length_map, List.length_finRange]; omega)]
   rw [List.length_append, length_eqRows_box, List.length_map, List.length_finRange,
-    show P.numEqs * (1 + P.numVars) + P.numVars + j.1 -
-      (P.numEqs * (1 + P.numVars) + P.numVars) = j.1 by omega]
-  simp [List.getD_eq_getElem?_getD, j.2]
+    show P.numEqs * (1 + P.numVars) + P.numVars + j.val -
+      (P.numEqs * (1 + P.numVars) + P.numVars) = j.val by omega]
+  simp [List.getD_eq_getElem?_getD, j.isLt]
 
 /-- Canonical prefix-free binary encoding of `P : BoxEqualityILP`, defined as
 `Computability.encodeBinaryIntList P.toIntList`. -/

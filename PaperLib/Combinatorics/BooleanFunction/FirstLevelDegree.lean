@@ -6,8 +6,6 @@ module
 
 public import PaperLib.Combinatorics.BooleanFunction.FourierMeasures
 
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegreePhase
-import CslibFrontier.Foundations.Data.BitString.Weight
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -61,12 +59,62 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
 
 section LowWeightInterpolation
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+private def weight {ι : Type*} [Fintype ι] (x : ι → Bool) : ℕ :=
+  #(univ.filter fun i ↦ x i = true)
+
+private theorem chi_eq_prod_signVal {ι : Type*} (S : Finset ι) (x : ι → Bool) :
+    chi ℝ S x = ∏ i ∈ S, signVal (x i) := by
+  rw [chi]
+  refine prod_congr rfl fun i _ ↦ ?_
+  cases x i <;> simp [signVal]
+
+private theorem chi_singleton {ι : Type*} (i : ι) (x : ι → Bool) :
+    chi ℝ {i} x = signVal (x i) := by
+  rw [chi_eq_prod_signVal, prod_singleton]
+
+private theorem card_le_of_forall_exists_agree {ι : Type*} [Fintype ι]
+    {D : ℕ} (A : Finset (ι → Bool))
+    (h : ∀ φ : (ι → Bool) → ZMod 2, ∃ q ∈ lowDegree (ZMod 2) ι D, ∀ x ∈ A, q x = φ x) :
+    #A ≤ #{S : Finset ι | #S ≤ D} := by
+  classical
+  let T : Finset (Finset ι) := univ.filter fun S : Finset ι ↦ #S ≤ D
+  let Φ : (T → ZMod 2) → (A → ZMod 2) :=
+    fun c x ↦ ∑ S : T, c S * monomial (ZMod 2) S.val x.val
+  have hsurj : Function.Surjective Φ := by
+    intro g
+    let φ : (ι → Bool) → ZMod 2 := fun x ↦ if hx : x ∈ A then g ⟨x, hx⟩ else 0
+    obtain ⟨q, hq_mem, hq_eq⟩ := h φ
+    have hcoeff : ∀ q ∈ lowDegree (ZMod 2) ι D,
+        ∃ c : T → ZMod 2, ∀ x : ι → Bool, ∑ S : T, c S * monomial (ZMod 2) S.val x = q x := by
+      intro q₀ hq₀
+      refine Submodule.span_induction ?_ ?_ ?_ ?_ hq₀
+      · rintro _ ⟨S, hS, rfl⟩
+        have hST : S ∈ T := mem_filter.mpr ⟨mem_univ S, hS⟩
+        refine ⟨fun U ↦ if U = ⟨S, hST⟩ then 1 else 0, fun x ↦ ?_⟩
+        rw [Finset.sum_eq_single ⟨S, hST⟩]
+        · simp
+        · intro U _ hne; simp [hne]
+        · intro hmem; exact absurd (mem_univ _) hmem
+      · exact ⟨0, fun _ ↦ by simp⟩
+      · rintro _ _ _ _ ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩
+        refine ⟨c₁ + c₂, fun x ↦ ?_⟩
+        simp only [Pi.add_apply, add_mul, sum_add_distrib, hc₁, hc₂]
+      · rintro a _ _ ⟨c, hc⟩
+        refine ⟨fun U ↦ a * c U, fun x ↦ ?_⟩
+        simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← mul_sum, hc]
+    obtain ⟨c, hc⟩ := hcoeff q hq_mem
+    refine ⟨c, funext fun x ↦ ?_⟩
+    simp only [Φ, hc x.val, hq_eq x.val x.property, φ, x.property, ↓reduceDIte]
+  have hcard := Fintype.card_le_of_surjective Φ hsurj
+  simp only [Fintype.card_fun, ZMod.card, Fintype.card_coe] at hcard
+  exact (Nat.pow_le_pow_iff_right (by omega : 1 < 2)).mp hcard
 
 private def trueSet (x : ι → Bool) : Finset ι :=
   univ.filter fun i ↦ x i = true
@@ -123,11 +171,11 @@ private theorem exists_lowWeight_indicator (H : ℕ) (S : Finset ι) (hS : #S �
     · exact ih T hT hle
     let supers : Finset (Finset ι) := univ.filter fun U ↦ T ⊂ U ∧ #U ≤ H
     have hsup : ∀ U : supers, ∃ qU ∈ lowDegree (ZMod 2) ι H,
-        ∀ x : ι → Bool, weight x ≤ H → qU x = if trueSet x = U.1 then 1 else 0 := by
+        ∀ x : ι → Bool, weight x ≤ H → qU x = if trueSet x = U.val then 1 else 0 := by
       intro U
-      obtain ⟨hTU, hUH⟩ := (mem_filter.1 U.2).2
-      have hlt : #T < #U.1 := card_lt_card hTU
-      exact ih U.1 hUH (by omega)
+      obtain ⟨hTU, hUH⟩ := (mem_filter.1 U.property).2
+      have hlt : #T < #U.val := card_lt_card hTU
+      exact ih U.val hUH (by omega)
     choose qU hqU_mem hqU_val using hsup
     refine ⟨monomial (ZMod 2) T - ∑ U : supers, qU U,
       Submodule.sub_mem _ (monomial_mem_lowDegree hT) (Submodule.sum_mem _ fun U _ ↦ hqU_mem U),
@@ -143,7 +191,7 @@ private theorem exists_lowWeight_indicator (H : ℕ) (S : Finset ι) (hS : #S �
             (by simp)).trans (ite_eq_left rfl)
       · rw [ite_eq_right hss]
         exact sum_eq_zero fun U _ ↦
-          ite_eq_right fun heq ↦ hss (by rw [heq]; exact (mem_filter.1 U.2).2.1)
+          ite_eq_right fun heq ↦ hss (by rw [heq]; exact (mem_filter.1 U.property).2.1)
     rw [hsum_val]
     have hsub_iff : (∀ i ∈ T, x i = true) ↔ T ⊆ trueSet x := by
       simp [trueSet, subset_iff]
@@ -167,39 +215,23 @@ private theorem exists_mem_lowDegree_agree_of_weight_le (H : ℕ) (g : (ι → B
   classical
   let lowPts : Finset (ι → Bool) := univ.filter fun y ↦ weight y ≤ H
   have hind : ∀ y : lowPts, ∃ qy ∈ lowDegree (ZMod 2) ι H,
-      ∀ x : ι → Bool, weight x ≤ H → qy x = if x = y.1 then 1 else 0 := by
+      ∀ x : ι → Bool, weight x ≤ H → qy x = if x = y.val then 1 else 0 := by
     intro y
-    have hy : #(trueSet y.1) ≤ H := (mem_filter.1 y.2).2
-    obtain ⟨qy, hqy_mem, hqy_val⟩ := exists_lowWeight_indicator H (trueSet y.1) hy
+    have hy : #(trueSet y.val) ≤ H := (mem_filter.1 y.property).2
+    obtain ⟨qy, hqy_mem, hqy_val⟩ := exists_lowWeight_indicator H (trueSet y.val) hy
     refine ⟨qy, hqy_mem, fun x hx ↦ ?_⟩
     rw [hqy_val x hx]
     simp [trueSet_injective.eq_iff]
   choose qy hqy_mem hqy_val using hind
-  refine ⟨∑ y : lowPts, g y.1 • qy y,
+  refine ⟨∑ y : lowPts, g y.val • qy y,
     Submodule.sum_mem _ fun y _ ↦ Submodule.smul_mem _ _ (hqy_mem y),
     fun x hx ↦ ?_⟩
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   simp_rw [hqy_val _ x hx]
   have hxmem : x ∈ lowPts := mem_filter.2 ⟨mem_univ x, hx⟩
   refine (sum_eq_single ⟨x, hxmem⟩
-    (fun y _ hne ↦ by simp [show x ≠ y.1 from fun h ↦ hne (Subtype.ext h.symm)])
+    (fun y _ hne ↦ by simp [show x ≠ y.val from fun h ↦ hne (Subtype.ext h.symm)])
     (by simp)).trans ?_
-  simp
-
-omit [DecidableEq ι] in
-/-- Every `𝔽₂`-valued function agrees on `{x : |ι| ≤ weight x + H}` with a polynomial in
-`lowDegree (ZMod 2) ι H`. -/
-private theorem exists_mem_lowDegree_agree_of_le_weight (H : ℕ) (g : (ι → Bool) → ZMod 2) :
-    ∃ q ∈ lowDegree (ZMod 2) ι H,
-      ∀ x : ι → Bool, Fintype.card ι ≤ weight x + H → q x = g x := by
-  obtain ⟨q₀, hq₀_mem, hq₀_val⟩ :=
-    exists_mem_lowDegree_agree_of_weight_le H (fun x ↦ g fun i ↦ !x i)
-  refine ⟨fun x ↦ q₀ fun i ↦ !x i, comp_not_mem_lowDegree hq₀_mem, fun x hx ↦ ?_⟩
-  have hwt := weight_not_add_weight x
-  dsimp only
-  rw [hq₀_val (fun i ↦ !x i) (by omega)]
-  congr 1
-  ext i
   simp
 
 omit [Fintype ι] [DecidableEq ι] in
@@ -238,6 +270,25 @@ private theorem comp_xor_mem_lowDegree {D : ℕ} {p : (ι → Bool) → ZMod 2}
   refine Submodule.sum_mem _ fun T hT ↦ Submodule.smul_mem _ _ (monomial_mem_lowDegree ?_)
   exact (card_le_card (mem_powerset.1 hT)).trans hS
 
+omit [DecidableEq ι] in
+/-- Every `𝔽₂`-valued function agrees on `{x : |ι| ≤ weight x + H}` with a polynomial in
+`lowDegree (ZMod 2) ι H`. -/
+private theorem exists_mem_lowDegree_agree_of_le_weight (H : ℕ) (g : (ι → Bool) → ZMod 2) :
+    ∃ q ∈ lowDegree (ZMod 2) ι H,
+      ∀ x : ι → Bool, Fintype.card ι ≤ weight x + H → q x = g x := by
+  obtain ⟨q₀, hq₀_mem, hq₀_val⟩ :=
+    exists_mem_lowDegree_agree_of_weight_le H (fun x ↦ g fun i ↦ !x i)
+  have hnot_eq : (fun x : ι → Bool ↦ q₀ fun i ↦ !x i) = (fun x ↦ q₀ (x + fun _ ↦ true)) :=
+    funext fun x ↦ congrArg q₀ (funext fun i ↦ by change (!x i) = (x i ^^ true); cases x i <;> rfl)
+  refine ⟨fun x ↦ q₀ fun i ↦ !x i, hnot_eq ▸ comp_xor_mem_lowDegree hq₀_mem (fun _ ↦ true),
+    fun x hx ↦ ?_⟩
+  have hwt := weight_not_add_weight x
+  dsimp only
+  rw [hq₀_val (fun i ↦ !x i) (by omega)]
+  congr 1
+  ext i
+  simp
+
 /-- **Chattopadhyay–Hatami–Lovett–Tal Theorem 13** on even-dimensional cubes (`|ι| = 2 m`):
 `∑ i, |f̂({i})| ≤ 4 * deg_{𝔽₂}(f)`. -/
 private theorem sum_abs_singleton_le_four_mul_f2Degree_even {m : ℕ}
@@ -253,7 +304,8 @@ private theorem sum_abs_singleton_le_four_mul_f2Degree_even {m : ℕ}
   have hsum_eq : ∑ i : ι, |boolFourierCoeff f {i}| = ∑ i : ι, boolFourierCoeff g {i} := by
     refine sum_congr rfl fun i _ ↦ ?_
     have hcomp := fourierCoeff_comp_add (fun x ↦ signVal (f x)) a {i}
-    rw [chi_singleton] at hcomp
+    have hchi : chi ℝ {i} a = signVal (a i) := by cases ha : a i <;> simp [chi, ha]
+    rw [hchi] at hcomp
     change |boolFourierCoeff f {i}| = fourierCoeff (fun x ↦ signVal (f (x + a))) {i}
     rw [hcomp]
     change |boolFourierCoeff f {i}| = signVal (a i) * boolFourierCoeff f {i}
@@ -337,13 +389,16 @@ private theorem sum_abs_singleton_le_four_mul_f2Degree_even {m : ℕ}
     let At : Finset (ι → Bool) :=
       (Ulow.filter fun x ↦ g x = false) ∪ (Uhi.filter fun x ↦ g x = true)
     have hAt_card : #At ≤ #{S : Finset ι | #S ≤ m - t + d} := by
-      refine card_le_of_forall_exists_agree (F := ZMod 2) At fun φ ↦ ?_
+      refine card_le_of_forall_exists_agree At fun φ ↦ ?_
       obtain ⟨q₁, hq₁_mem, hq₁_val⟩ := exists_mem_lowDegree_agree_of_weight_le (m - t) φ
       obtain ⟨q₂, hq₂_mem, hq₂_val⟩ := exists_mem_lowDegree_agree_of_le_weight (m - t) φ
       let q : (ι → Bool) → ZMod 2 := (1 - p) * q₁ + p * q₂
       have hq_mem : q ∈ lowDegree (ZMod 2) ι (m - t + d) := by
+        have h1mem : (1 : (ι → Bool) → ZMod 2) ∈ lowDegree (ZMod 2) ι d := by
+          have h0 : monomial (ZMod 2) (∅ : Finset ι) = 1 := by ext x; simp [monomial_apply]
+          exact h0 ▸ monomial_mem_lowDegree (Nat.zero_le d)
         have h1 : (1 - p) * q₁ ∈ lowDegree (ZMod 2) ι (d + (m - t)) :=
-          mul_mem_lowDegree (one_sub_mem_lowDegree hp_deg) hq₁_mem
+          mul_mem_lowDegree (Submodule.sub_mem _ h1mem hp_deg) hq₁_mem
         have h2 : p * q₂ ∈ lowDegree (ZMod 2) ι (d + (m - t)) :=
           mul_mem_lowDegree hp_deg hq₂_mem
         rw [add_comm (m - t) d]
@@ -561,16 +616,17 @@ theorem sum_abs_boolFourierCoeff_singleton_le_four_mul_f2Degree
 independent family `ℬ` of character indices, `∑ S ∈ ℬ, |f̂(S)| ≤ 4 * deg_{𝔽₂}(f)`. -/
 theorem sum_abs_boolFourierCoeff_linearIndep_le_four_mul_f2Degree
     (f : (ι → Bool) → Bool) {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∑ S ∈ ℬ, |boolFourierCoeff f S| ≤ 4 * (f2Degree f : ℝ) := by
   obtain ⟨B, emb, hB, _⟩ := exists_linearEquiv_extending_finset hli
   let h := fourierBasisChange B f
   calc ∑ S ∈ ℬ, |boolFourierCoeff f S|
-      = ∑ S : ℬ, |boolFourierCoeff f S.1| := (sum_attach ℬ _).symm
+      = ∑ S : ℬ, |boolFourierCoeff f S.val| := (sum_attach ℬ _).symm
     _ = ∑ S : ℬ, |boolFourierCoeff h {emb S}| := by
         refine sum_congr rfl fun S _ ↦ ?_
         rw [boolFourierCoeff_fourierBasisChange, hB S]
-        exact congr_arg (fun T ↦ |boolFourierCoeff f T|) (parityVecEquiv.symm_apply_apply S.1).symm
+        exact congr_arg (fun T ↦ |boolFourierCoeff f T|)
+          (parityVecEquiv.symm_apply_apply S.val).symm
     _ = ∑ i ∈ univ.map emb, |boolFourierCoeff h {i}| :=
         (sum_map univ emb fun i ↦ |boolFourierCoeff h {i}|).symm
     _ ≤ ∑ i : ι, |boolFourierCoeff h {i}| :=
@@ -582,7 +638,7 @@ theorem sum_abs_boolFourierCoeff_linearIndep_le_four_mul_f2Degree
 `∑ S ∈ ℬ, |f̂(S)| ≤ 4 * log₂ k(f)`. -/
 theorem sum_abs_boolFourierCoeff_linearIndep_le_four_mul_logb
     {f : (ι → Bool) → Bool} (hk : 1 < boolSparsity f) {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∑ S ∈ ℬ, |boolFourierCoeff f S| ≤ 4 * Real.logb 2 (boolSparsity f) :=
   (sum_abs_boolFourierCoeff_linearIndep_le_four_mul_f2Degree f hli).trans
     (mul_le_mul_of_nonneg_left (f2Degree_le_logb_boolSparsity hk) (by norm_num))
@@ -746,17 +802,17 @@ theorem sum_abs_boolFourierCoeff_singleton_le_mul_weight_f2Degree
 `∑ S ∈ ℬ, |f̂(S)| ≤ 32 * δ(f) * deg_{𝔽₂}(f)`. -/
 theorem sum_abs_boolFourierCoeff_linearIndep_le_mul_weight_f2Degree
     (f : (ι → Bool) → Bool) {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∑ S ∈ ℬ, |boolFourierCoeff f S| ≤ 32 * boolWeight f * (f2Degree f : ℝ) := by
   obtain ⟨B, emb, hB, _⟩ := exists_linearEquiv_extending_finset hli
   let h := fourierBasisChange B f
   calc ∑ S ∈ ℬ, |boolFourierCoeff f S|
-      = ∑ S : ℬ, |boolFourierCoeff f S.1| := (sum_attach ℬ _).symm
+      = ∑ S : ℬ, |boolFourierCoeff f S.val| := (sum_attach ℬ _).symm
     _ = ∑ S : ℬ, |boolFourierCoeff h {emb S}| :=
         sum_congr rfl fun S _ ↦ by
           rw [boolFourierCoeff_fourierBasisChange, hB S]
           exact congr_arg (fun T ↦ |boolFourierCoeff f T|)
-            (parityVecEquiv.symm_apply_apply S.1).symm
+            (parityVecEquiv.symm_apply_apply S.val).symm
     _ = ∑ i ∈ univ.map emb, |boolFourierCoeff h {i}| :=
         (sum_map univ emb fun i ↦ |boolFourierCoeff h {i}|).symm
     _ ≤ ∑ i : ι, |boolFourierCoeff h {i}| :=
@@ -771,7 +827,7 @@ and every `𝔽₂`-linearly independent family `ℬ`,
 `∑ S ∈ ℬ, |f̂(S)| ≤ 32 * δ(f) * log₂ k(f)`. -/
 theorem sum_abs_boolFourierCoeff_linearIndep_le_mul_weight_logb
     {f : (ι → Bool) → Bool} (hk : 1 < boolSparsity f) {ℬ : Finset (Finset ι)}
-    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.1)) :
+    (hli : LinearIndependent (ZMod 2) (fun S : ℬ ↦ parityVec S.val)) :
     ∑ S ∈ ℬ, |boolFourierCoeff f S| ≤
       32 * boolWeight f * Real.logb 2 (boolSparsity f) :=
   (sum_abs_boolFourierCoeff_linearIndep_le_mul_weight_f2Degree f hli).trans

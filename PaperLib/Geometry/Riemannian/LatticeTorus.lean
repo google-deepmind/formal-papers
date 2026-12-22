@@ -66,6 +66,12 @@ All declarations in this module are proved under standard Lean axioms.
 * `UnitAddTorus.hexAspectCLE`, `UnitAddTorus.hexBasisCLE`, `UnitAddTorus.HexagonalTorus`,
   `UnitAddTorus.riemannianTotalVolume_hexagonalTorus`, `UnitAddTorus.eulerChar_hexagonalTorus`,
   `UnitAddTorus.latticeSystole_hexBasisCLE`: concrete 2D hexagonal flat tori.
+
+## References
+
+* Jack Edward Tisdell, Rustum Choksi, Xin Yang Lu, *On the Number of Defects in Optimal
+  Quantizers on Closed Surfaces: The Hexagonal Torus*, arXiv:2503.22680 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -511,7 +517,7 @@ private theorem exists_lift_curve_mkLatticeTorus {γ : ℝ → LatticeTorus B}
   let γI : C(unitInterval, UnitAddTorus (Fin n)) :=
     ⟨fun t ↦ (γ t).ofWithMetric,
       TauCeti.WithMetric.continuous_ofWithMetric.comp
-        (hγ_cont.comp_continuous continuous_subtype_val fun t ↦ t.2)⟩
+        (hγ_cont.comp_continuous continuous_subtypeVal fun t ↦ t.property)⟩
   have hγ0_i : ∀ i : Fin n,
       ((ContinuousMap.eval i).comp γI) 0 = ((B.symm x).ofLp i : AddCircle (1 : ℝ)) := fun i ↦ by
     change (γ (0 : ℝ)).ofWithMetric i = ((B.symm x).ofLp i : AddCircle (1 : ℝ))
@@ -716,7 +722,7 @@ variable {n : ℕ}
 integer vectors `z ∈ ℤⁿ \ {0}`. -/
 def latticeSystole (B : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n)) : ℝ :=
   ⨅ z : {z : Fin n → ℤ // z ≠ 0},
-    ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (z.1 i : ℝ))‖
+    ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (z.val i : ℝ))‖
 
 variable (B : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n))
 
@@ -724,7 +730,7 @@ variable (B : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n))
 theorem latticeSystole_def :
     latticeSystole B =
       ⨅ z : {z : Fin n → ℤ // z ≠ 0},
-        ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (z.1 i : ℝ))‖ :=
+        ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (z.val i : ℝ))‖ :=
   (rfl)
 
 /-- Every nonzero integer vector has lattice norm at least `latticeSystole B`. -/
@@ -732,7 +738,7 @@ theorem latticeSystole_le {z : Fin n → ℤ} (hz : z ≠ 0) :
     latticeSystole B ≤ ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (z i : ℝ))‖ := by
   rw [latticeSystole]
   exact ciInf_le (f := fun w : {z : Fin n → ℤ // z ≠ 0} ↦
-    ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (w.1 i : ℝ))‖)
+    ‖B ((EuclideanSpace.equiv (Fin n) ℝ).symm fun i ↦ (w.val i : ℝ))‖)
     ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩ ⟨z, hz⟩
 
 /-- In positive dimension, the lattice systole is attained by a nonzero integer vector. -/
@@ -765,14 +771,14 @@ theorem exists_latticeSystole_eq [NeZero n] :
   obtain ⟨z₀, hz₀_mem, hz₀_min⟩ :=
     hS_fin.toFinset.exists_min_image (fun z ↦ ‖v z‖) ⟨e₀, hS_fin.mem_toFinset.2 he₀_mem⟩
   have hz₀S : z₀ ∈ S := hS_fin.mem_toFinset.1 hz₀_mem
-  have hz₀_all : ∀ z : {z : Fin n → ℤ // z ≠ 0}, ‖v z₀‖ ≤ ‖v z.1‖ := fun ⟨z, hz⟩ ↦ by
+  have hz₀_all : ∀ z : {z : Fin n → ℤ // z ≠ 0}, ‖v z₀‖ ≤ ‖v z.val‖ := fun ⟨z, hz⟩ ↦ by
     by_cases hle : ‖v z‖ ≤ ‖v e₀‖
     · exact hz₀_min z (hS_fin.mem_toFinset.2 ⟨fun i _ ↦ he₀_box z hle i, hz⟩)
     · exact (hz₀_min e₀ (hS_fin.mem_toFinset.2 he₀_mem)).trans (le_of_not_ge hle)
   refine ⟨z₀, hz₀S.2, ?_⟩
   rw [latticeSystole]
   exact le_antisymm
-    (ciInf_le (f := fun w : {z : Fin n → ℤ // z ≠ 0} ↦ v w.1 |> norm)
+    (ciInf_le (f := fun w : {z : Fin n → ℤ // z ≠ 0} ↦ v w.val |> norm)
       ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩ ⟨z₀, hz₀S.2⟩)
     (le_ciInf hz₀_all)
 
@@ -942,7 +948,7 @@ private lemma map_volume_mkLatticeTorus_subset_open {U t : Set (EuclideanSpace �
   have htgt : Φ.target = mkLatticeTorus B '' U :=
     IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target _ _ _
   have himg_eq : mkLatticeTorus B '' t =
-      Subtype.val '' ((fun p : Φ.target ↦ Φ.symm p.1) ⁻¹' t) := by
+      Subtype.val '' ((fun p : Φ.target ↦ Φ.symm p.val) ⁻¹' t) := by
     ext p
     simp only [mem_image, Subtype.exists, mem_preimage]
     constructor
@@ -955,11 +961,11 @@ private lemma map_volume_mkLatticeTorus_subset_open {U t : Set (EuclideanSpace �
       refine ⟨Φ.symm p, hsymm, ?_⟩
       rw [← hcoe]
       exact Φ.toPartialEquiv.right_inv hp_tgt
-  have hsymm_cont : Continuous fun p : Φ.target ↦ Φ.symm p.1 :=
-    Φ.contMDiffOn_invFun.continuousOn.comp_continuous continuous_subtype_val fun p ↦ p.2
+  have hsymm_cont : Continuous fun p : Φ.target ↦ Φ.symm p.val :=
+    Φ.contMDiffOn_invFun.continuousOn.comp_continuous continuous_subtypeVal fun p ↦ p.property
   have himg_meas : MeasurableSet (mkLatticeTorus B '' t) := by
     rw [himg_eq]
-    exact (MeasurableEmbedding.subtype_coe Φ.open_target.measurableSet).measurableSet_image.2
+    exact (MeasurableEmbedding.subtypeVal Φ.open_target.measurableSet).measurableSet_image.2
       (ht_meas.preimage hsymm_cont.measurable)
   refine ⟨himg_meas, ?_⟩
   have hriem := Φ.map_withDensity_riemannianJacobian one_ne_zero
@@ -1082,15 +1088,15 @@ theorem riemannianVolume_image_mkLatticeTorus_of_injOn {s : Set (EuclideanSpace 
 private lemma measurableEmbedding_restrict_mkLatticeTorus_of_injOn
     {s : Set (EuclideanSpace ℝ (Fin n))} (hs : MeasurableSet s)
     (hinj : InjOn (mkLatticeTorus B) s) :
-    MeasurableEmbedding fun x : s ↦ mkLatticeTorus B x.1 where
-  injective x y h := Subtype.ext (hinj x.2 y.2 h)
-  measurable := (continuous_mkLatticeTorus B).measurable.comp measurable_subtype_coe
+    MeasurableEmbedding fun x : s ↦ mkLatticeTorus B x.val where
+  injective x y h := Subtype.ext (hinj x.property y.property h)
+  measurable := (continuous_mkLatticeTorus B).measurable.comp measurable_subtypeVal
   measurableSet_image' A hA := by
-    have heq : (fun x : s ↦ mkLatticeTorus B x.1) '' A =
+    have heq : (fun x : s ↦ mkLatticeTorus B x.val) '' A =
         mkLatticeTorus B '' (Subtype.val '' A) := by ext p; simp
     rw [heq]
     exact measurableSet_image_mkLatticeTorus_of_injOn B
-      ((MeasurableEmbedding.subtype_coe hs).measurableSet_image.2 hA)
+      ((MeasurableEmbedding.subtypeVal hs).measurableSet_image.2 hA)
       (hinj.mono (Subtype.coe_image_subset s A))
 
 /-- Bochner integral change of variables along `mkLatticeTorus B` on any injective measurable
@@ -1101,14 +1107,14 @@ theorem setIntegral_image_mkLatticeTorus_of_injOn {F : Type*} [NormedAddCommGrou
     ∫ p in mkLatticeTorus B '' s, f p
         ∂TauCeti.riemannianVolume (ModelWithCorners.pi fun _ : Fin n ↦ 𝓘(ℝ)) (LatticeTorus B) =
       ∫ x in s, f (mkLatticeTorus B x) := by
-  let e : s → LatticeTorus B := fun x ↦ mkLatticeTorus B x.1
+  let e : s → LatticeTorus B := fun x ↦ mkLatticeTorus B x.val
   have hemb := measurableEmbedding_restrict_mkLatticeTorus_of_injOn B hs hinj
   have hmap : Measure.map e ((volume : Measure (EuclideanSpace ℝ (Fin n))).comap Subtype.val) =
       (TauCeti.riemannianVolume (ModelWithCorners.pi fun _ : Fin n ↦ 𝓘(ℝ))
         (LatticeTorus B)).restrict (mkLatticeTorus B '' s) := by
     rw [show e = mkLatticeTorus B ∘ Subtype.val from rfl,
-      ← Measure.map_map (continuous_mkLatticeTorus B).measurable measurable_subtype_coe,
-      map_comap_subtype_coe hs, map_volume_restrict_mkLatticeTorus_of_injOn B hs hinj]
+      ← Measure.map_map (continuous_mkLatticeTorus B).measurable measurable_subtypeVal,
+      map_comap_subtypeVal hs, map_volume_restrict_mkLatticeTorus_of_injOn B hs hinj]
   rw [← hmap, hemb.integral_map, ← integral_subtype_comap hs]
 
 /-- The half-open Euclidean unit cube `[0, 1)ⁿ ⊆ EuclideanSpace ℝ (Fin n)`. -/

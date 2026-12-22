@@ -471,7 +471,7 @@ private lemma re_operatorTrace_resolventRHS_eq_and_le {ι : Type*} [Fintype ι]
   set B : V →L[ℂ] V := T.comp (adjoint T)
   have hA_pos : A.IsPositive := isPositive_adjoint_comp_self T
   have hB_pos : B.IsPositive := by
-    simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint T)
+    simp [B]
   have hRA_adj : adjoint (posResolvent A s) = posResolvent A s := adjoint_posResolvent hA_pos hs
   have hRB_adj : adjoint (posResolvent B s) = posResolvent B s := adjoint_posResolvent hB_pos hs
   have hRA_eigen (a : κ) : posResolvent A s (bA a) = (((lamA a + s)⁻¹ : ℝ) : ℂ) • bA a :=
@@ -662,14 +662,13 @@ theorem integrableOn_and_integral_resolventRHS_le {ι : Type*} [Fintype ι]
   set R2 : V →L[ℂ] V := ∑ j : ι, (x j).comp (adjoint (x j))
   have hA_pos : A.IsPositive := isPositive_adjoint_comp_self T
   have hB_pos : B.IsPositive := by
-    simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint T)
+    simp [B]
   have hC2_pos : C2.IsPositive :=
     nonneg_iff_isPositive.1 (Finset.sum_nonneg fun j _ ↦
       nonneg_iff_isPositive.2 (isPositive_adjoint_comp_self (x j)))
   have hR2_pos : R2.IsPositive :=
     nonneg_iff_isPositive.1 (Finset.sum_nonneg fun j _ ↦
-      nonneg_iff_isPositive.2 (by simpa [adjoint_adjoint] using
-        isPositive_adjoint_comp_self (adjoint (x j))))
+      nonneg_iff_isPositive.2 (by simp))
   obtain ⟨bA, lamA, hlamA, hAb, hspecA⟩ := exists_finDim_pos_eigenbasis hA_pos
   obtain ⟨bB, lamB, hlamB, hBb, hspecB⟩ := exists_finDim_pos_eigenbasis hB_pos
   set NT : ℝ := ((OperatorIdealFamily.schatten ℂ p hp1).gauge T).toReal

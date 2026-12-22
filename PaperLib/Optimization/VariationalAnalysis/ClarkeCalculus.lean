@@ -48,6 +48,12 @@ normed vector spaces:
   `VariationalAnalysis.exists_nontrivial_not_isLocallyLipschitzWithAt`,
   `VariationalAnalysis.exists_nontrivial_isLocallyLipschitzAt`,
   `VariationalAnalysis.exists_nontrivial_not_isLocallyLipschitzAt`.
+
+## References
+
+* Kilian Fatras, Thibault Séjourné, Nicolas Courty, Rémi Flamary, *Unbalanced minibatch Optimal
+  Transport; applications to Domain Adaptation*, arXiv:2103.03606 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -726,14 +732,16 @@ theorem isLocallyLipschitzAt_of_convexOn_of_continuousAt {f : E → ℝ} {x : E}
     (locallyLipschitz_of_convexOn_of_continuousAt hf hcont) x
 
 /-- Convex subdifferential agreement: if `f : E → ℝ` is convex on `E` and continuous at `x`, then
-`clarkeSubdiff f x = TauCeti.subdifferential (evalPairing E) (fun z ↦ f z) x`. -/
+`clarkeSubdiff f x = TauCeti.subdifferential (topDualPairing ℝ E).flip (fun z ↦ f z) x`. -/
 theorem clarkeSubdiff_eq_subdifferential_of_convexOn {f : E → ℝ} {x : E}
     (hf : ConvexOn ℝ Set.univ f) (hcont : ContinuousAt f x) :
-    clarkeSubdiff f x = TauCeti.subdifferential (evalPairing E) (fun z ↦ (f z : EReal)) x := by
+    clarkeSubdiff f x =
+      TauCeti.subdifferential (topDualPairing ℝ E).flip (fun z ↦ (f z : EReal)) x := by
   refine Subset.antisymm ?_
     (subdifferential_subset_frechetSubdiff.trans (frechetSubdiff_coe_subset_clarkeSubdiff f x))
   have hf_cont : Continuous f := (locallyLipschitz_of_convexOn_of_continuousAt hf hcont).continuous
-  intro ξ hξ; rw [TauCeti.mem_subdifferential_coe_iff]; intro z; rw [evalPairing_apply]
+  intro ξ hξ; rw [TauCeti.mem_subdifferential_coe_iff]; intro z
+  rw [LinearMap.flip_apply, topDualPairing_apply]
   suffices hsub : ξ (z - x) ≤ f z - f x by linarith
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hdiff_cont : Continuous (fun y : E ↦ f (y + (z - x)) - f y) :=
@@ -907,7 +915,7 @@ theorem frechetSubdiff_neg_abs_zero :
 
 /-- For the concave cusp `t ↦ -|t|` on `ℝ` at `0`, the global subdifferential is empty. -/
 theorem subdifferential_neg_abs_zero :
-    TauCeti.subdifferential (evalPairing ℝ) (fun t : ℝ ↦ ((-|t| : ℝ) : EReal)) 0 = ∅ :=
+    TauCeti.subdifferential (topDualPairing ℝ ℝ).flip (fun t : ℝ ↦ ((-|t| : ℝ) : EReal)) 0 = ∅ :=
   subset_empty_iff.1 (frechetSubdiff_neg_abs_zero ▸ subdifferential_subset_frechetSubdiff)
 
 /-- For `t ↦ -|t|` on `ℝ` at `0`, the Clarke directional derivative in direction `v` is `|v|`. -/

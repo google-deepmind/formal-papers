@@ -387,7 +387,7 @@ theorem ceWedge_one_one_eq (α β : Cochain R L 1) :
         {Quotient.mk'' σ₀, Quotient.mk'' σ₁} := by
     ext q
     simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h σ =>
       rcases h0 : σ (Sum.inl 0) with a | a
       · have ha : a = 0 := Subsingleton.elim a 0

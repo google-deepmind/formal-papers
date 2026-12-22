@@ -44,6 +44,11 @@ affine spaces, together with two-dimensional planar intersection and symmetric-f
 * `EuclideanGeometry.exists_radicalAxis_intersecting_circles_witness`,
   `EuclideanGeometry.exists_radicalAxis_concentric_eq_bot_witness`,
   `EuclideanGeometry.existsUnique_radicalCenter_three_circles_witness`.
+
+## References
+
+* Dina Kamber Hamzić, László Németh, Zenan Šabanac, *Generalisation of an IMO Geometry Problem*,
+  arXiv:2408.01071 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

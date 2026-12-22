@@ -40,6 +40,11 @@ and Avoider wins iff Avoider's final stone set does not satisfy $\mathrm{Loses}$
   `Combinatorics.subsetAvoiderLoses_inducedSubsetFamily_iff`,
   `Combinatorics.avoiderWinsFrom_iff_inducedSubsetFamily`
 - `Combinatorics.exists_avoiderWins_fin_two`, `Combinatorics.exists_not_avoiderWins_fin_two`
+
+## References
+
+* Tillmann Miltzow, Miloš Stojaković, *Avoider-Enforcer Game is NP-hard*, arXiv:2208.06687
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,7 +216,7 @@ private lemma enforcerWinsFrom_iff_not_avoiderWinsFrom_aux {B : Finset X}
     intro turn A E hk
     by_cases hEmpty : B \ (A ∪ E) = ∅
     · rw [enforcerWinsFrom_terminal_iff hEmpty, avoiderWinsFrom_terminal_iff hEmpty, not_not]
-    · have hne : (B \ (A ∪ E)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (A ∪ E)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases turn
       · rw [enforcerWinsFrom_false_iff hne, avoiderWinsFrom_false_iff hne]
         push Not

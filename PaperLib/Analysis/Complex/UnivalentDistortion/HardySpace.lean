@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Disk Integral Means, Maximum Modulus, and Hardy Spaces on the Unit Disc
@@ -317,12 +318,12 @@ $\|f\|_{H^p}^p = \sup_{0 < r < 1} \int_0^{2\pi} |f(r e^{i\theta})|^p \, d\theta 
 on the unit disc `Metric.ball (0 : ℂ) 1`. -/
 noncomputable def hardyNormPow (p : ℝ) (f : ℂ → ℂ) : ℝ≥0∞ :=
   ⨆ r : Set.Ioo (0 : ℝ) 1,
-    ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p
+    ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p
 
 /-- Definitional formula for `Complex.hardyNormPow`. -/
 theorem hardyNormPow_def (p : ℝ) (f : ℂ → ℂ) :
     hardyNormPow p f = ⨆ r : Set.Ioo (0 : ℝ) 1,
-      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p := by rfl
+      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p := by rfl
 
 /-- Membership of an arbitrary function `f : ℂ → ℂ` in the disc Hardy space $H^p(\mathbb{D})$:
 $0 < p$ and $\sup_{0 < r < 1} \int_0^{2\pi} |f(r e^{i\theta})|^p \, d\theta < \infty$. -/
@@ -350,14 +351,14 @@ theorem inHardySpace_iff_exists_bound {p : ℝ} {f : ℂ → ℂ} (hp : 0 < p) :
   constructor
   · intro hlt
     refine ⟨(⨆ r : Set.Ioo (0 : ℝ) 1,
-        ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p).toReal,
+        ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p).toReal,
       ENNReal.toReal_nonneg, fun r hr ↦ ?_⟩
     rw [ENNReal.ofReal_toReal hlt.ne]
     exact le_iSup (f := fun r : Set.Ioo (0 : ℝ) 1 ↦
-      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) ⟨r, hr⟩
+      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p) ⟨r, hr⟩
   · rintro ⟨C, _, hC⟩
     refine lt_of_le_of_lt ?_ (ENNReal.ofReal_lt_top (r := C))
-    exact iSup_le fun r ↦ hC r.1 r.2
+    exact iSup_le fun r ↦ hC r.val r.property
 
 /-- Any function bounded in norm on `Metric.ball (0 : ℂ) 1` belongs to `InHardySpace p` for all
 `0 < p`. -/
@@ -393,8 +394,8 @@ theorem inHardySpace_of_norm_le {p : ℝ} {f g : ℂ → ℂ} (hg : InHardySpace
   have hle : hardyNormPow p f ≤ hardyNormPow p g := by
     rw [hardyNormPow_def, hardyNormPow_def]
     refine iSup_mono fun r ↦ setLIntegral_mono' measurableSet_Ioc fun θ _ ↦ ?_
-    have hmem : circleMap 0 r.1 θ ∈ Metric.ball (0 : ℂ) 1 := by
-      rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]; exact r.2.2
+    have hmem : circleMap 0 r.val θ ∈ Metric.ball (0 : ℂ) 1 := by
+      rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]; exact r.property.2
     rw [← ofReal_norm, ← ofReal_norm]
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (h _ hmem)) hg.pos.le
   exact hle.trans_lt hg.hardyNormPow_lt_top
@@ -420,8 +421,8 @@ theorem inHardySpace_iff_of_norm_eq_rpow {p α : ℝ} {f g : ℂ → ℂ} (hα :
     have heq : hardyNormPow (p * α) g = hardyNormPow p f := by
       rw [hardyNormPow_def, hardyNormPow_def]
       refine iSup_congr fun r ↦ setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
-      have hmem : circleMap 0 r.1 θ ∈ Metric.ball (0 : ℂ) 1 := by
-        rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]; exact r.2.2
+      have hmem : circleMap 0 r.val θ ∈ Metric.ball (0 : ℂ) 1 := by
+        rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]; exact r.property.2
       rw [← ofReal_norm, ← ofReal_norm, h _ hmem,
         ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpa.le,
         ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _) hp'.le,
@@ -431,8 +432,8 @@ theorem inHardySpace_iff_of_norm_eq_rpow {p α : ℝ} {f g : ℂ → ℂ} (hα :
     have heq : hardyNormPow p f = hardyNormPow (p * α) g := by
       rw [hardyNormPow_def, hardyNormPow_def]
       refine iSup_congr fun r ↦ setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
-      have hmem : circleMap 0 r.1 θ ∈ Metric.ball (0 : ℂ) 1 := by
-        rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]; exact r.2.2
+      have hmem : circleMap 0 r.val θ ∈ Metric.ball (0 : ℂ) 1 := by
+        rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]; exact r.property.2
       rw [← ofReal_norm, ← ofReal_norm, h _ hmem,
         ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le,
         ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _) hp.le,
@@ -462,35 +463,35 @@ theorem InHardySpace.add {p : ℝ} {f g : ℂ → ℂ} (hf : InHardySpace p f)
   rw [hardyNormPow_def]
   have hbound : ∀ r : Set.Ioo (0 : ℝ) 1,
       (∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-        ‖f (circleMap 0 r.1 θ) + g (circleMap 0 r.1 θ)‖ₑ ^ p) ≤
+        ‖f (circleMap 0 r.val θ) + g (circleMap 0 r.val θ)‖ₑ ^ p) ≤
         (2 : ℝ≥0∞) ^ p * (hardyNormPow p f + hardyNormPow p g) := fun r ↦ by
-    have hf_meas : Measurable (fun θ : ℝ ↦ ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) := by
-      have hc : Continuous (fun θ : ℝ ↦ f (circleMap 0 r.1 θ)) :=
-        hfc.comp_continuous (continuous_circleMap 0 r.1) fun θ ↦ by
-          rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.2.1]; exact r.2.2
+    have hf_meas : Measurable (fun θ : ℝ ↦ ‖f (circleMap 0 r.val θ)‖ₑ ^ p) := by
+      have hc : Continuous (fun θ : ℝ ↦ f (circleMap 0 r.val θ)) :=
+        hfc.comp_continuous (continuous_circleMap 0 r.val) fun θ ↦ by
+          rw [mem_ball_zero_iff, norm_circleMap_zero, abs_of_pos r.property.1]; exact r.property.2
       exact hc.eNorm.measurable.pow_const p
     calc
       ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-          ‖f (circleMap 0 r.1 θ) + g (circleMap 0 r.1 θ)‖ₑ ^ p
+          ‖f (circleMap 0 r.val θ) + g (circleMap 0 r.val θ)‖ₑ ^ p
         ≤ ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
             (2 : ℝ≥0∞) ^ p *
-              (‖f (circleMap 0 r.1 θ)‖ₑ ^ p + ‖g (circleMap 0 r.1 θ)‖ₑ ^ p) :=
+              (‖f (circleMap 0 r.val θ)‖ₑ ^ p + ‖g (circleMap 0 r.val θ)‖ₑ ^ p) :=
           lintegral_mono fun θ ↦ enorm_add_rpow_le hf.pos.le _ _
       _ = (2 : ℝ≥0∞) ^ p * ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-            (‖f (circleMap 0 r.1 θ)‖ₑ ^ p + ‖g (circleMap 0 r.1 θ)‖ₑ ^ p) :=
+            (‖f (circleMap 0 r.val θ)‖ₑ ^ p + ‖g (circleMap 0 r.val θ)‖ₑ ^ p) :=
           lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hf.pos.le (by simp))
       _ = (2 : ℝ≥0∞) ^ p *
-            ((∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) +
+            ((∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p) +
               ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-                ‖g (circleMap 0 r.1 θ)‖ₑ ^ p) := by
+                ‖g (circleMap 0 r.val θ)‖ₑ ^ p) := by
           rw [lintegral_add_left hf_meas]
       _ ≤ (2 : ℝ≥0∞) ^ p * (hardyNormPow p f + hardyNormPow p g) :=
           mul_le_mul_right (add_le_add
             (le_iSup (f := fun r : Set.Ioo (0 : ℝ) 1 ↦
-              ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) r)
+              ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p) r)
             (le_iSup (f := fun r : Set.Ioo (0 : ℝ) 1 ↦
               ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-                ‖g (circleMap 0 r.1 θ)‖ₑ ^ p) r)) _
+                ‖g (circleMap 0 r.val θ)‖ₑ ^ p) r)) _
   exact (iSup_le hbound).trans_lt
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hf.pos.le (by simp))
       (ENNReal.add_lt_top.mpr ⟨hf.hardyNormPow_lt_top, hg.hardyNormPow_lt_top⟩))
@@ -513,20 +514,20 @@ theorem InHardySpace.const_mul {p : ℝ} {f : ℂ → ℂ} (hf : InHardySpace p 
   refine ⟨hf.pos, ?_⟩
   rw [hardyNormPow_def]
   have hbound : ∀ r : Set.Ioo (0 : ℝ) 1,
-      (∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖c * f (circleMap 0 r.1 θ)‖ₑ ^ p) ≤
+      (∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖c * f (circleMap 0 r.val θ)‖ₑ ^ p) ≤
         ‖c‖ₑ ^ p * hardyNormPow p f := fun r ↦ by
     calc
-      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖c * f (circleMap 0 r.1 θ)‖ₑ ^ p
+      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖c * f (circleMap 0 r.val θ)‖ₑ ^ p
         = ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-            ‖c‖ₑ ^ p * ‖f (circleMap 0 r.1 θ)‖ₑ ^ p := by
+            ‖c‖ₑ ^ p * ‖f (circleMap 0 r.val θ)‖ₑ ^ p := by
           refine setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
           rw [eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hf.pos.le]
       _ = ‖c‖ₑ ^ p *
-            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p :=
+            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p :=
           lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hf.pos.le ENNReal.coe_ne_top)
       _ ≤ ‖c‖ₑ ^ p * hardyNormPow p f :=
           mul_le_mul_right (le_iSup (f := fun r : Set.Ioo (0 : ℝ) 1 ↦
-            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) r) _
+            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p) r) _
   exact (iSup_le hbound).trans_lt
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hf.pos.le ENNReal.coe_ne_top)
       hf.hardyNormPow_lt_top)
@@ -562,20 +563,20 @@ theorem InHardySpace.anti {p q : ℝ} {f : ℂ → ℂ} (hf : InHardySpace q f)
     · exact (ENNReal.rpow_le_rpow hx hp.le).trans (by rw [ENNReal.one_rpow]; exact le_self_add)
     · exact (ENNReal.rpow_le_rpow_of_exponent_le hx hpq).trans le_add_self
   have hbound : ∀ r : Set.Ioo (0 : ℝ) 1,
-      (∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p) ≤
+      (∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p) ≤
         ENNReal.ofReal (2 * Real.pi) + hardyNormPow q f := fun r ↦ by
     calc
-      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ p
+      ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ p
         ≤ ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi),
-            (1 + ‖f (circleMap 0 r.1 θ)‖ₑ ^ q) :=
+            (1 + ‖f (circleMap 0 r.val θ)‖ₑ ^ q) :=
           lintegral_mono fun θ ↦ hpoint _
       _ = (∫⁻ _ in Set.Ioc (0 : ℝ) (2 * Real.pi), (1 : ℝ≥0∞)) +
-            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ q :=
+            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ q :=
           lintegral_add_left measurable_const _
       _ ≤ ENNReal.ofReal (2 * Real.pi) + hardyNormPow q f := by
           rw [setLIntegral_one, Real.volume_Ioc, sub_zero]
           exact add_le_add_right (le_iSup (f := fun r : Set.Ioo (0 : ℝ) 1 ↦
-            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.1 θ)‖ₑ ^ q) r) _
+            ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ‖f (circleMap 0 r.val θ)‖ₑ ^ q) r) _
   exact (iSup_le hbound).trans_lt
     (ENNReal.add_lt_top.mpr ⟨ENNReal.ofReal_lt_top, hf.hardyNormPow_lt_top⟩)
 

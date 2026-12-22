@@ -155,14 +155,14 @@ private lemma negInertiaIndex_le_of_proj_emb {G₁ G₂ G : Type*}
   rw [← LinearMap.BilinForm.negInertiaIndex_def] at hN_dim
   let φ : N →ₗ[ℝ] G := proj.comp (W.subtype.comp N.subtype)
   have hinj : Function.Injective φ := (injective_iff_map_eq_zero φ).mpr fun x hx ↦ by
-    obtain ⟨u, hu⟩ := hSm x.1 (hNS x.2); have hu0 : u = 0 := by rw [← hpe u, hu]; exact hx
+    obtain ⟨u, hu⟩ := hSm x.val (hNS x.property); have hu0 : u = 0 := by rw [← hpe u, hu]; exact hx
     exact Subtype.ext (Subtype.ext (by rw [← hu, hu0, map_zero]; rfl))
   rw [← hN_dim, ← LinearMap.finrank_range_of_inj hinj]
   refine le_negInertia_of_isNegDefOn (Module.Finite.range φ) fun y ⟨x, hx⟩ hyne ↦ ?_
   subst hx
-  have hlt := hN_neg x.1 x.2 fun h ↦ hyne ((congrArg φ (Subtype.ext h)).trans (map_zero φ))
-  obtain ⟨u, hu⟩ := hSm x.1 (hNS x.2); rw [hQ_diag, ← hu, hq] at hlt
-  have hφx : φ x = u := by change proj (x.1 : WithLp 2 (G₁ × G₂)) = u; rw [← hu, hpe]
+  have hlt := hN_neg x.val x.property fun h ↦ hyne ((congrArg φ (Subtype.ext h)).trans (map_zero φ))
+  obtain ⟨u, hu⟩ := hSm x.val (hNS x.property); rw [hQ_diag, ← hu, hq] at hlt
+  have hφx : φ x = u := by change proj (x.val : WithLp 2 (G₁ × G₂)) = u; rw [← hu, hpe]
   rwa [innerBilinForm_apply, hφx]
 
 private lemma exists_negDef_finrank_eq {G : Type*} [NormedAddCommGroup G]
@@ -217,7 +217,7 @@ theorem negInertia_prodOp (A₁ : H₁ →L[ℝ] H₁) (A₂ : H₂ →L[ℝ] H�
         have hv' : e₂ u₂ = (w : WithLp 2 (H₁ × H₂)) := hv
         have hu1_0 : u₁ = 0 := congrArg WithLp.fst (hu'.trans hv'.symm)
         exact Subtype.ext (by rw [← hu', hu1_0, map_zero]; rfl)
-      · obtain ⟨z₁, hz₁, z₂, hz₂, hsum⟩ := Submodule.mem_sup.mp w.2
+      · obtain ⟨z₁, hz₁, z₂, hz₂, hsum⟩ := Submodule.mem_sup.mp w.property
         have hw_eq : w = ⟨z₁, Submodule.mem_sup_left hz₁⟩ + ⟨z₂, Submodule.mem_sup_right hz₂⟩ :=
           Subtype.ext hsum.symm
         rw [hw_eq]
@@ -249,7 +249,7 @@ theorem negInertia_prodOp (A₁ : H₁ →L[ℝ] H₁) (A₂ : H₂ →L[ℝ] H�
       rw [← hV_eq, Submodule.finrank_map_subtype_eq W (V.comap W.subtype)]
       exact Q.finrank_le_negInertiaIndex (Q.negDefDims_bddAbove_of_finite ⊤) le_top
         fun w hw hwne ↦ by
-        rw [hQ_diag]; simpa [innerBilinForm_apply] using hNegV w.1 hw fun h ↦ hwne (Subtype.ext h)
+        rw [hQ_diag]; simpa [innerBilinForm_apply] using hNegV w.val hw fun h ↦ hwne (Subtype.ext h)
     calc (Module.finrank ℝ V : ℕ∞) ≤ (Q.negInertiaIndex ⊤ : ℕ∞) := Nat.cast_le.mpr hV_le_Q
       _ = (Q.negInertiaIndex A : ℕ∞) + (Q.negInertiaIndex B : ℕ∞) := by
           rw [LinearMap.BilinForm.negInertiaIndex_top_eq_add_of_isCompl_of_ortho
@@ -363,7 +363,8 @@ theorem isAdmissibleSchurSubspace_ker {T : H →L[ℝ] H}
       rw [inner_rieszOp_left, restrictBilin_apply]
       simp only [Q, bilinOfOp_apply, comp_apply, Submodule.coe_inner,
         Submodule.coe_orthogonalProjectionOnto_apply, Submodule.inner_starProjection_left_eq_right,
-        Submodule.starProjection_eq_self_iff.mpr v.2, Submodule.coe_subtypeL, Submodule.coe_subtype]
+        Submodule.starProjection_eq_self_iff.mpr v.property, Submodule.coe_subtypeL,
+          Submodule.coe_subtype]
   rwa [← isInvertible_rieszOp_iff, hRiesz] at hInvRes
 
 /-- Admissibility of a fixed finite-dimensional subspace `K` is an open condition in operator
@@ -398,7 +399,7 @@ theorem schurComplementOp_eq (T : H →L[ℝ] H) (K : Submodule ℝ H) [K.HasOrt
           (Kᗮ.orthogonalProjectionOnto ∘L T ∘L Kᗮ.subtypeL).inverse ∘L
           (Kᗮ.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) := by
   classical
-  rw [schurComplementOp]; split_ifs with h
+  rw [schurComplementOp]; dsimp only; split_ifs with h
   · rfl
   · exact absurd ⟨‹K.HasOrthogonalProjection›, hD⟩ h
 
@@ -406,12 +407,13 @@ lemma inner_orthProj_eq {G : Type*} [NormedAddCommGroup G] [InnerProductSpace �
     (W : Submodule ℝ G) [W.HasOrthogonalProjection] (w : W) (y : G) :
     ⟪w, W.orthogonalProjectionOnto y⟫_ℝ = ⟪(w : G), y⟫_ℝ := by
   rw [Submodule.coe_inner, Submodule.coe_orthogonalProjectionOnto_apply, real_inner_comm,
-    Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.mpr w.2,
+    Submodule.inner_starProjection_left_eq_right,
+      Submodule.starProjection_eq_self_iff.mpr w.property,
     real_inner_comm]
 
 lemma orthProj_inner_subtype {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
     (W : Submodule ℝ G) [W.HasOrthogonalProjection] (z : G) (w : W) :
-    ⟪W.orthogonalProjectionOnto z, w⟫_ℝ = ⟪z, w.1⟫_ℝ := by
+    ⟪W.orthogonalProjectionOnto z, w⟫_ℝ = ⟪z, w.val⟫_ℝ := by
   rw [real_inner_comm, inner_orthProj_eq, real_inner_comm]
 
 private lemma orthProj_coe_of_mem {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
@@ -532,33 +534,34 @@ theorem negInertia_eq_add_schurComplementOp {T : H →L[ℝ] H} {K : Submodule �
   let B := Kᗮ.orthogonalProjectionOnto ∘L T ∘L K.subtypeL
   let C := K.orthogonalProjectionOnto ∘L T ∘L Kᗮ.subtypeL
   obtain ⟨eD, heD⟩ := hAdm.2; have hDinv := inverse_of_equiv_eq heD; let X := D.inverse ∘L B
-  let M : WithLp 2 (K × Kᗮ) ≃L[ℝ] H := ContinuousLinearEquiv.equivOfInverse
+  let M : WithLp 2 (K × Kᗮ) ≃L[ℝ] H := ContinuousLinearEquiv.ofContinuousLinearMap
     (K.subtypeL ∘L WithLp.fstL 2 ℝ K Kᗮ +
       Kᗮ.subtypeL ∘L (WithLp.sndL 2 ℝ K Kᗮ - X ∘L WithLp.fstL 2 ℝ K Kᗮ))
     ((WithLp.prodContinuousLinearEquiv 2 ℝ K Kᗮ).symm.toContinuousLinearMap ∘L
       K.orthogonalProjectionOnto.prod
         (Kᗮ.orthogonalProjectionOnto + X ∘L K.orthogonalProjectionOnto))
-    (fun z ↦ (WithLp.prodContinuousLinearEquiv 2 ℝ K Kᗮ).injective (by
+    (ContinuousLinearMap.ext fun x ↦ by
+      simp only [add_apply, comp_apply, sub_apply, prod_apply, WithLp.fstL_apply, WithLp.sndL_apply,
+        Submodule.coe_subtypeL, Submodule.coe_subtype, ContinuousLinearMap.id_apply]
+      change (K.orthogonalProjectionOnto x : H) +
+        ((Kᗮ.orthogonalProjectionOnto x + X (K.orthogonalProjectionOnto x)) -
+          X (K.orthogonalProjectionOnto x) : H) = x
+      rw [add_sub_cancel_right]; exact orthProj_add_orth_coe K x)
+    (ContinuousLinearMap.ext fun z ↦ (WithLp.prodContinuousLinearEquiv 2 ℝ K Kᗮ).injective (by
       have hK : K.orthogonalProjectionOnto
           ((z.ofLp.1 : H) + ((z.ofLp.2 : H) - (X z.ofLp.1 : H))) = z.ofLp.1 := Subtype.ext (by
         rw [map_add, map_sub, Submodule.coe_add, Submodule.coe_sub,
-          orthProj_coe_of_mem K z.ofLp.1.2, orthProj_coe_of_mem_orth K z.ofLp.2.2,
-          orthProj_coe_of_mem_orth K (X z.ofLp.1).2]; abel)
+          orthProj_coe_of_mem K z.ofLp.1.property, orthProj_coe_of_mem_orth K z.ofLp.2.property,
+          orthProj_coe_of_mem_orth K (X z.ofLp.1).property]; abel)
       refine Prod.ext hK (Subtype.ext ?_)
       change (Kᗮ.orthogonalProjectionOnto
           ((z.ofLp.1 : H) + ((z.ofLp.2 : H) - (X z.ofLp.1 : H))) : H) +
         (X (K.orthogonalProjectionOnto
           ((z.ofLp.1 : H) + ((z.ofLp.2 : H) - (X z.ofLp.1 : H)))) : H) = z.ofLp.2
       rw [hK, map_add, map_sub, Submodule.coe_add, Submodule.coe_sub,
-        orthProj_coe_of_mem_orth Kᗮ (K.le_orthogonal_orthogonal z.ofLp.1.2),
-        orthProj_coe_of_mem Kᗮ z.ofLp.2.2, orthProj_coe_of_mem Kᗮ (X z.ofLp.1).2]; abel))
-    (fun x ↦ by
-      simp only [add_apply, comp_apply, sub_apply, prod_apply, WithLp.fstL_apply, WithLp.sndL_apply,
-        Submodule.coe_subtypeL, Submodule.coe_subtype]
-      change (K.orthogonalProjectionOnto x : H) +
-        ((Kᗮ.orthogonalProjectionOnto x + X (K.orthogonalProjectionOnto x)) -
-          X (K.orthogonalProjectionOnto x) : H) = x
-      rw [add_sub_cancel_right]; exact orthProj_add_orth_coe K x)
+        orthProj_coe_of_mem_orth Kᗮ (K.le_orthogonal_orthogonal z.ofLp.1.property),
+        orthProj_coe_of_mem Kᗮ z.ofLp.2.property,
+          orthProj_coe_of_mem Kᗮ (X z.ofLp.1).property]; abel))
   have hcongr : M.toContinuousLinearMap.adjoint ∘L T ∘L M.toContinuousLinearMap =
       prodOp (schurComplementOp T K) D := by
     ext z₁; apply ext_inner_left ℝ; intro z₂
@@ -567,9 +570,9 @@ theorem negInertia_eq_add_schurComplementOp {T : H →L[ℝ] H} {K : Submodule �
     let w₁ : Kᗮ := z₁.snd - D.inverse (B z₁.fst); let w₂ : Kᗮ := z₂.snd - D.inverse (B z₂.fst)
     have hDinv_sa := adjoint_inverse_of_isSelfAdjoint (isSelfAdjoint_compress hSA Kᗮ) ⟨eD, heD⟩
     have hadjCB : C.adjoint = B := by rw [adjoint_proj_comp_subtype, hSA.adjoint_eq]
-    have horth1 (a : K) (b : Kᗮ) : ⟪(a : H), (b : H)⟫_ℝ = 0 := b.2 a.1 a.2
+    have horth1 (a : K) (b : Kᗮ) : ⟪(a : H), (b : H)⟫_ℝ = 0 := b.property a.val a.property
     have horth2 (b : Kᗮ) (a : K) : ⟪(b : H), (a : H)⟫_ℝ = 0 :=
-      (real_inner_comm _ _).trans (b.2 a.1 a.2)
+      (real_inner_comm _ _).trans (b.property a.val a.property)
     change ⟪(z₂.fst : H) + (w₂ : H), T ((z₁.fst : H) + (w₁ : H))⟫_ℝ = _
     rw [map_add, inner_add_left, inner_add_right, inner_add_right,
       ← orthProj_add_orth_coe K (T z₁.fst), ← orthProj_add_orth_coe K (T w₁),
@@ -612,41 +615,44 @@ def kerSchurComplementEquiv (T : H →L[ℝ] H) (K : Submodule ℝ H)
   let D := Kᗮ.orthogonalProjectionOnto ∘L T ∘L Kᗮ.subtypeL; let eD := Classical.choose hAdm.2
   have heD : eD.toContinuousLinearMap = D := Classical.choose_spec hAdm.2
   have hDinv := inverse_of_equiv_eq heD; have hkern_rel (x : T.ker) :
-      (K.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) (K.orthogonalProjectionOnto x.1) +
-        C (Kᗮ.orthogonalProjectionOnto x.1) = 0 ∧
-      Kᗮ.orthogonalProjectionOnto x.1 = -(D.inverse (B (K.orthogonalProjectionOnto x.1))) := by
+      (K.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) (K.orthogonalProjectionOnto x.val) +
+        C (Kᗮ.orthogonalProjectionOnto x.val) = 0 ∧
+      Kᗮ.orthogonalProjectionOnto x.val = -(D.inverse (B (K.orthogonalProjectionOnto x.val))) := by
     have hT0 :
-        T (K.orthogonalProjectionOnto x.1 : H) + T (Kᗮ.orthogonalProjectionOnto x.1 : H) = 0 := by
-      rw [← map_add, orthProj_add_orth_coe K x.1]; exact x.2
-    have hKp0 : B (K.orthogonalProjectionOnto x.1) + D (Kᗮ.orthogonalProjectionOnto x.1) = 0 := by
+        T (K.orthogonalProjectionOnto x.val : H) + T (Kᗮ.orthogonalProjectionOnto x.val : H) =
+          0 := by
+      rw [← map_add, orthProj_add_orth_coe K x.val]; exact x.property
+    have hKp0 : B (K.orthogonalProjectionOnto x.val) + D (Kᗮ.orthogonalProjectionOnto x.val) =
+      0 := by
       simpa only [B, D, comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype, map_add,
         map_zero] using congrArg Kᗮ.orthogonalProjectionOnto hT0
     refine ⟨by simpa only [C, comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
       map_add, map_zero] using congrArg K.orthogonalProjectionOnto hT0, ?_⟩
-    calc Kᗮ.orthogonalProjectionOnto x.1 = D.inverse (D (Kᗮ.orthogonalProjectionOnto x.1)) := by
+    calc Kᗮ.orthogonalProjectionOnto x.val = D.inverse (D (Kᗮ.orthogonalProjectionOnto x.val)) := by
           rw [hDinv, ← heD]; simp [eD.symm_apply_apply]
-      _ = -(D.inverse (B (K.orthogonalProjectionOnto x.1))) := by
+      _ = -(D.inverse (B (K.orthogonalProjectionOnto x.val))) := by
           rw [eq_neg_of_add_eq_zero_right hKp0, map_neg]
   exact
-    { toFun := fun u ↦ ⟨(u.1 : H) - (D.inverse (B u.1) : H), by
+    { toFun := fun u ↦ ⟨(u.val : H) - (D.inverse (B u.val) : H), by
         rw [LinearMap.mem_ker, coe_coe, map_sub, sub_eq_zero]
-        set u₀ : K := u.1; have hu0 : (schurComplementOp T K) u₀ = 0 := u.2
+        set u₀ : K := u.val; have hu0 : (schurComplementOp T K) u₀ = 0 := u.property
         rw [schurComplementOp_eq T K ⟨eD, heD⟩, sub_apply, sub_eq_zero] at hu0
         have hDD' : Kᗮ.orthogonalProjectionOnto (T (D.inverse (B u₀) : H)) = B u₀ := by
           change D (D.inverse (B u₀)) = B u₀; rw [hDinv, ← heD]; simp [eD.apply_symm_apply]
         change T (u₀ : H) = T (D.inverse (B u₀) : H)
-        rw [← orthProj_add_orth_coe K (T u₀.1), ← orthProj_add_orth_coe K (T (D.inverse (B u₀)).1),
+        rw [← orthProj_add_orth_coe K (T u₀.val),
+          ← orthProj_add_orth_coe K (T (D.inverse (B u₀)).val),
           hDD']
         exact congrArg (fun k : K ↦ (k : H) + (B u₀ : H)) hu0⟩
-      invFun := fun x ↦ ⟨K.orthogonalProjectionOnto x.1, by
+      invFun := fun x ↦ ⟨K.orthogonalProjectionOnto x.val, by
         rw [LinearMap.mem_ker, coe_coe, schurComplementOp_eq T K ⟨eD, heD⟩, sub_apply, sub_eq_zero]
         obtain ⟨hK0, hw⟩ := hkern_rel x; rwa [hw, map_neg, add_neg_eq_zero] at hK0⟩
       left_inv := fun u ↦ Subtype.ext (Subtype.ext (by
-        dsimp only; rw [map_sub, Submodule.coe_sub, orthProj_coe_of_mem K u.1.2,
-          orthProj_coe_of_mem_orth K (D.inverse (B u.1)).2, sub_zero]))
+        dsimp only; rw [map_sub, Submodule.coe_sub, orthProj_coe_of_mem K u.val.property,
+          orthProj_coe_of_mem_orth K (D.inverse (B u.val)).property, sub_zero]))
       right_inv := fun x ↦ Subtype.ext (by
         dsimp only; obtain ⟨_, hw⟩ := hkern_rel x
-        rw [sub_eq_add_neg, ← Submodule.coe_neg, ← hw, orthProj_add_orth_coe K x.1])
+        rw [sub_eq_add_neg, ← Submodule.coe_neg, ← hw, orthProj_add_orth_coe K x.val])
       map_add' := fun _ _ ↦ Subtype.ext (by simp [map_add, sub_add_sub_comm])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [map_smul, smul_sub]) }
 
@@ -676,15 +682,15 @@ lemma negInertia_toNat_const_of_const_nullity {K : Type*} [NormedAddCommGroup K]
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw₀_ne)]⟩
       let f : W → ℝ := fun w ↦ ⟪(w : K), B t₀ (w : K)⟫_ℝ
       obtain ⟨w_max, hw_sph, hw_max⟩ := (isCompact_sphere (0 : W) 1).exists_isMaxOn hne_sph
-        (Continuous.continuousOn (Continuous.inner (𝕜 := ℝ) continuous_subtype_val
-          ((B t₀).continuous.comp continuous_subtype_val)))
+        (Continuous.continuousOn (Continuous.inner (𝕜 := ℝ) continuous_subtypeVal
+          ((B t₀).continuous.comp continuous_subtypeVal)))
       have hw_ne : (w_max : K) ≠ 0 := fun h ↦ by
         have h1 : ‖w_max‖ = 1 := by simpa using hw_sph
         have hw0 : w_max = 0 := Subtype.ext h
         rw [hw0, norm_zero] at h1; exact zero_ne_one h1
       set ε := -f w_max
       have hε : 0 < ε :=
-        neg_pos.mpr (by simpa [f, innerBilinForm_apply] using hWNeg w_max.1 w_max.2 hw_ne)
+        neg_pos.mpr (by simpa [f, innerBilinForm_apply] using hWNeg w_max.val w_max.property hw_ne)
       filter_upwards [(hBcont t₀ ht₀).eventually (Metric.ball_mem_nhds (B t₀) hε)] with t ht
       have hnorm_lt : ‖B t - B t₀‖ < ε := by simpa [dist_eq_norm] using ht
       have hle := le_negInertia_of_isNegDefOn (H := K) inferInstance fun u hu hune ↦ by
@@ -741,16 +747,17 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 
 private def orthComapEquiv {K U : Submodule ℝ H} [K.HasOrthogonalProjection] (hKU : K ≤ U) :
     Uᗮ ≃ₗᵢ[ℝ] (U.comap Kᗮ.subtype)ᗮ where
-  toFun x := ⟨⟨x.1, Submodule.orthogonal_le hKU x.2⟩, fun z hz ↦ by
-    change ⟪(z.1 : H), x.1⟫_ℝ = 0; exact x.2 (z.1 : H) hz⟩
-  invFun y := ⟨y.1.1, fun u hu ↦ by
+  toFun x := ⟨⟨x.val, Submodule.orthogonal_le hKU x.property⟩, fun z hz ↦ by
+    change ⟪(z.val : H), x.val⟫_ℝ = 0; exact x.property (z.val : H) hz⟩
+  invFun y := ⟨y.val.val, fun u hu ↦ by
     have hz : Kᗮ.orthogonalProjectionOnto u ∈ U.comap Kᗮ.subtype := by
       change (Kᗮ.orthogonalProjectionOnto u : H) ∈ U
       have hsub : (Kᗮ.orthogonalProjectionOnto u : H) = u - (K.orthogonalProjectionOnto u : H) :=
         (sub_eq_of_eq_add ((orthProj_add_orth_coe K u).symm.trans (add_comm _ _))).symm
-      rw [hsub]; exact U.sub_mem hu (hKU (K.orthogonalProjectionOnto u).2)
-    rw [← orthProj_add_orth_coe K u, inner_add_left, y.1.2 _ (K.orthogonalProjectionOnto u).2,
-      zero_add]; exact y.2 _ hz⟩
+      rw [hsub]; exact U.sub_mem hu (hKU (K.orthogonalProjectionOnto u).property)
+    rw [← orthProj_add_orth_coe K u, inner_add_left,
+      y.val.property _ (K.orthogonalProjectionOnto u).property,
+      zero_add]; exact y.property _ hz⟩
   left_inv _ := Subtype.ext rfl; right_inv _ := Subtype.ext (Subtype.ext rfl)
   map_add' _ _ := Subtype.ext (Subtype.ext rfl); map_smul' _ _ := Subtype.ext (Subtype.ext rfl)
   norm_map' _ := rfl
@@ -777,7 +784,7 @@ lemma schurComplementOp_inner_of_orth_eq_zero {T : H →L[ℝ] H} {K : Submodule
   let D := Kᗮ.orthogonalProjectionOnto ∘L T ∘L Kᗮ.subtypeL; obtain ⟨eD, heD⟩ := hAdm.2
   have hw_eq : w = -(D.inverse ((Kᗮ.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) k₁)) := by
     have hsum : D w + (Kᗮ.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) k₁ = 0 := by
-      change Kᗮ.orthogonalProjectionOnto (T w.1) + Kᗮ.orthogonalProjectionOnto (T k₁.1) = 0
+      change Kᗮ.orthogonalProjectionOnto (T w.val) + Kᗮ.orthogonalProjectionOnto (T k₁.val) = 0
       rw [← map_add, ← map_add, add_comm]; exact hw
     have h1 : D.inverse (D w) = w := by
       rw [inverse_of_equiv_eq heD]; dsimp only [D]; rw [← heD]; exact eD.symm_apply_apply w
@@ -805,7 +812,7 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
   let D_U := Uᗮ.orthogonalProjectionOnto ∘L T ∘L Uᗮ.subtypeL
   let Z : Submodule ℝ Kᗮ := U.comap Kᗮ.subtype
   have hfinZ : FiniteDimensional ℝ Z := Module.Finite.of_injective
-    ({ toFun := fun z ↦ ⟨(z.1 : H), z.2⟩,
+    ({ toFun := fun z ↦ ⟨(z.val : H), z.property⟩,
        map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } : Z →ₗ[ℝ] U)
     fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun u : U ↦ (u : H)) h))
   have : CompleteSpace Z := FiniteDimensional.completeSpace ℝ Z
@@ -821,14 +828,14 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
   have hAdmZ : IsAdmissibleSchurSubspace D_K Z := ⟨hfinZ, ⟨ψ.symm.trans (eU.trans ψ), hDZ_eq⟩⟩
   let S_U := schurComplementOp T U; let K_U : Submodule ℝ U := K.comap U.subtype
   have : FiniteDimensional ℝ K_U := Module.Finite.of_injective
-    ({ toFun := fun k ↦ ⟨(k.1 : H), k.2⟩,
+    ({ toFun := fun k ↦ ⟨(k.val : H), k.property⟩,
        map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } : K_U →ₗ[ℝ] K)
     fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun k : K ↦ (k : H)) h))
   have : CompleteSpace K_U := FiniteDimensional.completeSpace ℝ K_U
   let φ : Z ≃ₗᵢ[ℝ] K_Uᗮ :=
-    { toFun := fun z ↦ ⟨⟨(z.1 : H), z.2⟩, fun k hk ↦ by
-        change ⟪(k.1 : H), (z.1 : H)⟫_ℝ = 0; exact z.1.2 (k.1 : H) hk⟩
-      invFun := fun w ↦ ⟨⟨(w.1 : H), fun k hk ↦ w.2 ⟨k, hKU hk⟩ hk⟩, w.1.2⟩
+    { toFun := fun z ↦ ⟨⟨(z.val : H), z.property⟩, fun k hk ↦ by
+        change ⟪(k.val : H), (z.val : H)⟫_ℝ = 0; exact z.val.property (k.val : H) hk⟩
+      invFun := fun w ↦ ⟨⟨(w.val : H), fun k hk ↦ w.property ⟨k, hKU hk⟩ hk⟩, w.val.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl
@@ -849,35 +856,35 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
               (Zᗮ.orthogonalProjectionOnto ∘L D_K ∘L Z.subtypeL) z₁ := by
           rw [inverse_of_equiv_eq hDZ_eq, ← hDZ_eq]; simp
         dsimp only [wZ]; rw [map_neg, hDZ_inv, neg_add_cancel]
-      change Zᗮ.orthogonalProjectionOnto (D_K wZ.1) + Zᗮ.orthogonalProjectionOnto (D_K z₁.1) = 0
+      change Zᗮ.orthogonalProjectionOnto (D_K wZ.val) + Zᗮ.orthogonalProjectionOnto (D_K z₁.val) = 0
         at hsum
       rw [map_add, map_add, add_comm]; exact hsum
     let vZ : Uᗮ := ψ.symm wZ
-    have hwZ_val : (wZ.1 : H) = (vZ : H) :=
-      congrArg (fun x : Kᗮ ↦ (x.1 : H)) (congrArg Subtype.val (ψ.apply_symm_apply wZ)).symm
+    have hwZ_val : (wZ.val : H) = (vZ : H) :=
+      congrArg (fun x : Kᗮ ↦ (x.val : H)) (congrArg Subtype.val (ψ.apply_symm_apply wZ)).symm
     have hPU_z : Uᗮ.orthogonalProjectionOnto (T (((φ z₁ : U) : H) + (vZ : H))) = 0 := by
       apply ext_inner_right ℝ; intro u'; rw [orthProj_inner_subtype, inner_zero_left]
       have h0 : ⟪ψ u', Zᗮ.orthogonalProjectionOnto (D_K ((z₁ : Kᗮ) + (wZ : Kᗮ)))⟫_ℝ = 0 := by
         rw [hwZ, inner_zero_right]
       rw [inner_orthProj_eq] at h0
-      change ⟪(⟨(u' : H), Submodule.orthogonal_le hKU u'.2⟩ : Kᗮ),
-        Kᗮ.orthogonalProjectionOnto (T ((z₁.1 : H) + (wZ.1 : H)))⟫_ℝ = 0 at h0
+      change ⟪(⟨(u' : H), Submodule.orthogonal_le hKU u'.property⟩ : Kᗮ),
+        Kᗮ.orthogonalProjectionOnto (T ((z₁.val : H) + (wZ.val : H)))⟫_ℝ = 0 at h0
       rw [inner_orthProj_eq] at h0
-      change ⟪(u' : H), T ((z₁.1 : H) + (wZ.1 : H))⟫_ℝ = 0 at h0
+      change ⟪(u' : H), T ((z₁.val : H) + (wZ.val : H))⟫_ℝ = 0 at h0
       rw [hwZ_val, real_inner_comm] at h0; exact h0
     dsimp only [D_KU, S_Z, S_U]
     simp only [comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype]
     rw [orthProj_inner_subtype, schurComplementOp_inner_of_orth_eq_zero hAdmU _ _ hPU_z,
       schurComplementOp_inner_of_orth_eq_zero hAdmZ _ _ hwZ]
-    change ⟪T ((z₁.1 : H) + (vZ : H)), (z₂.1 : H)⟫_ℝ =
-      ⟪Kᗮ.orthogonalProjectionOnto (T ((z₁.1 : H) + (wZ.1 : H))), z₂.1⟫_ℝ
+    change ⟪T ((z₁.val : H) + (vZ : H)), (z₂.val : H)⟫_ℝ =
+      ⟪Kᗮ.orthogonalProjectionOnto (T ((z₁.val : H) + (wZ.val : H))), z₂.val⟫_ℝ
     rw [orthProj_inner_subtype, hwZ_val]
   have hSZ_inv : S_Z.IsInvertible := by
     have hinj : Function.Injective S_Z.toLinearMap := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro z hz
-      have h1 : eK (kerSchurComplementEquiv D_K Z hAdmZ ⟨z, hz⟩).1 = 0 := by
+      have h1 : eK (kerSchurComplementEquiv D_K Z hAdmZ ⟨z, hz⟩).val = 0 := by
         rw [← ContinuousLinearEquiv.coe_coe, heK]
-        exact (kerSchurComplementEquiv D_K Z hAdmZ ⟨z, hz⟩).2
+        exact (kerSchurComplementEquiv D_K Z hAdmZ ⟨z, hz⟩).property
       exact congrArg Subtype.val ((kerSchurComplementEquiv D_K Z hAdmZ).map_eq_zero_iff.mp
         (Subtype.ext (eK.map_eq_zero_iff.mp h1)))
     exact ⟨(LinearEquiv.ofInjectiveEndo S_Z.toLinearMap hinj).toContinuousLinearEquiv,
@@ -886,7 +893,8 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
       isInvertible_conj_cle φc ((linearIsometryCLE_adjoint φ).symm ▸ hDKU_conj) hSZ_inv⟩
   refine ⟨hAdmZ, ?_⟩
   let ιK : K ≃ₗᵢ[ℝ] K_U :=
-    { toFun := fun k ↦ ⟨⟨k.1, hKU k.2⟩, k.2⟩, invFun := fun k ↦ ⟨(k.1 : H), k.2⟩
+    { toFun := fun k ↦ ⟨⟨k.val, hKU k.property⟩, k.property⟩, invFun :=
+      fun k ↦ ⟨(k.val : H), k.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       map_add' := fun _ _ ↦ Subtype.ext (Subtype.ext rfl)
       map_smul' := fun _ _ ↦ Subtype.ext (Subtype.ext rfl), norm_map' := fun _ ↦ rfl }
@@ -900,11 +908,12 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
     have hPKp0 : Kᗮ.orthogonalProjectionOnto (T ((k₁ : H) + (wK : H))) = 0 := by
       have hsum : D_K wK + (Kᗮ.orthogonalProjectionOnto ∘L T ∘L K.subtypeL) k₁ = 0 := by
         dsimp only [wK]; rw [map_neg, inverse_of_equiv_eq heK]; dsimp only [D_K]; rw [← heK]; simp
-      change Kᗮ.orthogonalProjectionOnto (T wK.1) + Kᗮ.orthogonalProjectionOnto (T k₁.1) = 0 at hsum
+      change Kᗮ.orthogonalProjectionOnto (T wK.val) + Kᗮ.orthogonalProjectionOnto (T k₁.val) =
+        0 at hsum
       rw [map_add, map_add, add_comm]; exact hsum
     let zK : Z := Z.orthogonalProjectionOnto wK
     let vK : Uᗮ := ψ.symm (Zᗮ.orthogonalProjectionOnto wK)
-    have hwK_split : (wK : H) = (zK.1 : H) + (vK : H) := by
+    have hwK_split : (wK : H) = (zK.val : H) + (vK : H) := by
       have hv : (ψ vK : Kᗮ) = Zᗮ.orthogonalProjectionOnto wK :=
         congrArg Subtype.val (ψ.apply_symm_apply _)
       rw [← orthProj_add_orth_coe Z wK, ← hv]; rfl
@@ -913,7 +922,7 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
     have hPU0 :
         Uᗮ.orthogonalProjectionOnto (T (((ιK k₁ : U) + (φ zK : U) : U) + (vK : H))) = 0 := by
       apply ext_inner_right ℝ; intro u'; rw [orthProj_inner_subtype, hsub_u]
-      have h0 : ⟪(⟨(u' : H), Submodule.orthogonal_le hKU u'.2⟩ : Kᗮ),
+      have h0 : ⟪(⟨(u' : H), Submodule.orthogonal_le hKU u'.property⟩ : Kᗮ),
           Kᗮ.orthogonalProjectionOnto (T ((k₁ : H) + (wK : H)))⟫_ℝ = 0 := by
         rw [hPKp0, inner_zero_right]
       rw [inner_orthProj_eq, real_inner_comm] at h0; rw [inner_zero_left]; exact h0
@@ -921,7 +930,7 @@ private lemma two_stage_schurComplementOp {T : H →L[ℝ] H} {K U : Submodule �
       apply ext_inner_right ℝ; intro w'; obtain ⟨z', rfl⟩ := φ.surjective w'
       rw [orthProj_inner_subtype]
       dsimp only [S_U]; rw [schurComplementOp_inner_of_orth_eq_zero hAdmU _ _ hPU0, hsub_u]
-      have h0 : ⟪z'.1, Kᗮ.orthogonalProjectionOnto (T ((k₁ : H) + (wK : H)))⟫_ℝ = 0 := by
+      have h0 : ⟪z'.val, Kᗮ.orthogonalProjectionOnto (T ((k₁ : H) + (wK : H)))⟫_ℝ = 0 := by
         rw [hPKp0, inner_zero_right]
       rw [inner_orthProj_eq, real_inner_comm] at h0; rw [inner_zero_left]; exact h0
     rw [schurComplementOp_inner_of_orth_eq_zero hAdmKU _ _ hPKU0,
@@ -973,26 +982,26 @@ theorem isAdmissibleSchurPartition_def (L : ℝ → H →L[ℝ] H) (a b : ℝ) (
   Iff.rfl
 
 private lemma exists_uniform_subdivision_of_nhdsWithin {a b : ℝ} (hab : a ≤ b)
-    (U : Set.Icc a b → Set ℝ) (hU : ∀ x : Set.Icc a b, U x ∈ 𝓝[Set.Icc a b] x.1) :
+    (U : Set.Icc a b → Set ℝ) (hU : ∀ x : Set.Icc a b, U x ∈ 𝓝[Set.Icc a b] x.val) :
     ∃ (N : ℕ) (t : Fin (N + 1) → ℝ) (idx : Fin N → Set.Icc a b),
       t 0 = a ∧ t (Fin.last N) = b ∧ (∀ j : Fin N, t j.castSucc ≤ t j.succ) ∧
       ∀ j : Fin N, Set.Icc (t j.castSucc) (t j.succ) ⊆ U (idx j) := by
   choose r hr using fun x : Set.Icc a b ↦ Metric.mem_nhdsWithin_iff.mp (hU x)
   have hr_pos (x : Set.Icc a b) : 0 < r x := (hr x).1
-  have hr_sub (x : Set.Icc a b) : Metric.ball x.1 (r x) ∩ Set.Icc a b ⊆ U x := (hr x).2
+  have hr_sub (x : Set.Icc a b) : Metric.ball x.val (r x) ∩ Set.Icc a b ⊆ U x := (hr x).2
   obtain ⟨δ, hδpos, hδ⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-    (c := fun p : Set.Icc a b ↦ Metric.ball p.1 (r p)) (fun _ ↦ Metric.isOpen_ball)
+    (c := fun p : Set.Icc a b ↦ Metric.ball p.val (r p)) (fun _ ↦ Metric.isOpen_ball)
     (fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (hr_pos ⟨y, hy⟩)⟩)
   obtain ⟨M, hM⟩ := exists_nat_gt ((b - a) / δ)
   let N : ℕ := M + 1; have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.succ_pos M)
-  let t : Fin (N + 1) → ℝ := fun j ↦ a + (j.1 : ℝ) / (N : ℝ) * (b - a)
+  let t : Fin (N + 1) → ℝ := fun j ↦ a + (j.val : ℝ) / (N : ℝ) * (b - a)
   have htl : t (Fin.last N) = b := by simp only [t, Fin.val_last]; field_simp [hN_pos.ne']; ring
   have ht_mono : ∀ j : Fin N, t j.castSucc ≤ t j.succ := fun j ↦ by
-    dsimp only [t]; gcongr; exact Nat.le_succ j.1
+    dsimp only [t]; gcongr; exact Nat.le_succ j.val
   have ht_mem (j : Fin (N + 1)) : t j ∈ Set.Icc a b :=
-    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.1) hN_pos.le)
+    ⟨by dsimp only [t]; linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.val) hN_pos.le)
           (sub_nonneg.mpr hab)],
-     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.2⟩
+     by rw [← htl]; dsimp only [t, Fin.val_last]; gcongr; exact Nat.le_of_lt_succ j.isLt⟩
   have hstep : (b - a) / (N : ℝ) < δ := by
     rw [div_lt_iff₀ hN_pos]; rw [div_lt_iff₀ hδpos] at hM
     have : (M : ℝ) < (N : ℝ) := Nat.cast_lt.mpr (Nat.lt_succ_self M)
@@ -1016,11 +1025,11 @@ theorem exists_isAdmissibleSchurPartition {L : ℝ → H →L[ℝ] H} {a b : ℝ
     ∃ (N : ℕ) (t : Fin (N + 1) → ℝ) (K : Fin N → Submodule ℝ H),
       IsAdmissibleSchurPartition L a b N t K := by
   obtain ⟨N, t, idx, ht0, htl, ht_mono, hsub⟩ := exists_uniform_subdivision_of_nhdsWithin hab
-    (fun x : Set.Icc a b ↦ L ⁻¹' {T : H →L[ℝ] H | IsAdmissibleSchurSubspace T (L x.1).ker})
-    fun x ↦ hcont x.1 x.2
-      ((isOpen_setOf_isAdmissibleSchurSubspace (hFred x.1 x.2).2.finite_ker).mem_nhds
-        (isAdmissibleSchurSubspace_ker (hFred x.1 x.2).1 (hFred x.1 x.2).2))
-  exact ⟨N, t, fun j ↦ (L (idx j).1).ker, ht0, htl, ht_mono, fun j s hs ↦ hsub j hs⟩
+    (fun x : Set.Icc a b ↦ L ⁻¹' {T : H →L[ℝ] H | IsAdmissibleSchurSubspace T (L x.val).ker})
+    fun x ↦ hcont x.val x.property
+      ((isOpen_setOf_isAdmissibleSchurSubspace (hFred x.val x.property).2.finite_ker).mem_nhds
+        (isAdmissibleSchurSubspace_ker (hFred x.val x.property).1 (hFred x.val x.property).2))
+  exact ⟨N, t, fun j ↦ (L (idx j).val).ker, ht0, htl, ht_mono, fun j s hs ↦ hsub j hs⟩
 
 /-- Local Schur-complement spectral flow of a continuous path `L : ℝ → H →L[ℝ] H` of self-adjoint
 Fredholm operators on `[a, b]` (defined as `0` outside the domain `a ≤ b` of continuous
@@ -1060,7 +1069,7 @@ theorem schurDiffSum_def (L : ℝ → H →L[ℝ] H) (N : ℕ) (t : Fin (N + 1) 
         ((schurComplementOp (L (t i.succ)) (K i)).negInertia.toNat : ℤ)) := rfl
 
 private lemma fin_sum_sub_ico {R : ℕ} (f : Fin (R + 1) → ℤ) (p q : Fin (R + 1)) (hpq : p ≤ q) :
-    ∑ j ∈ Finset.univ.filter (fun j : Fin R ↦ p.1 ≤ j.1 ∧ j.1 < q.1),
+    ∑ j ∈ Finset.univ.filter (fun j : Fin R ↦ p.val ≤ j.val ∧ j.val < q.val),
       (f j.castSucc - f j.succ) = f p - f q := by
   obtain ⟨pv, hpv⟩ := p; obtain ⟨m, hm⟩ := q; have hle : pv ≤ m := Fin.le_iff_val_le_val.mp hpq
   induction m generalizing pv with
@@ -1070,8 +1079,8 @@ private lemma fin_sum_sub_ico {R : ℕ} (f : Fin (R + 1) → ℤ) (p q : Fin (R 
     rcases eq_or_lt_of_le hle with rfl | hplt
     · rw [Finset.filter_eq_empty_iff.mpr (fun j _ ↦ by simp), Finset.sum_empty, sub_self]
     · let j₀ : Fin R := ⟨m, Nat.succ_lt_succ_iff.mp hm⟩
-      have hfilt : Finset.univ.filter (fun j : Fin R ↦ pv ≤ j.1 ∧ j.1 < m + 1) =
-          insert j₀ (Finset.univ.filter (fun j : Fin R ↦ pv ≤ j.1 ∧ j.1 < m)) := by
+      have hfilt : Finset.univ.filter (fun j : Fin R ↦ pv ≤ j.val ∧ j.val < m + 1) =
+          insert j₀ (Finset.univ.filter (fun j : Fin R ↦ pv ≤ j.val ∧ j.val < m)) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, j₀]
@@ -1086,7 +1095,7 @@ lemma exists_refine_to_finset {L : ℝ → H →L[ℝ] H} {a b : ℝ} (hab : a <
     (hP : IsAdmissibleSchurPartition L a b N t K)
     {S : Finset ℝ} (hsubS : Finset.univ.image t ⊆ S) (hS_Icc : ∀ x ∈ S, x ∈ Set.Icc a b)
     {R : ℕ} (hR : S.card = R + 1) :
-    let v : Fin (R + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).1
+    let v : Fin (R + 1) → ℝ := fun j ↦ ((S.orderIsoOfFin hR) j).val
     ∃ K' : Fin R → Submodule ℝ H,
       IsAdmissibleSchurPartition L a b R v K' ∧ schurDiffSum L R v K' = schurDiffSum L N t K := by
   intro v; let eS := S.orderIsoOfFin hR
@@ -1096,8 +1105,9 @@ lemma exists_refine_to_finset {L : ℝ → H →L[ℝ] H} {a b : ℝ} (hab : a <
   have hv_idx (k : Fin (N + 1)) : v (idx k) = t k := congrArg Subtype.val (eS.apply_symm_apply _)
   have hv0 : v 0 = a := le_antisymm
     (by have := hv_strict.monotone (Fin.zero_le (idx 0)); rwa [hv_idx 0, hP.1] at this)
-    (hS_Icc (v 0) (eS 0).2).1
-  have hvl : v (Fin.last R) = b := le_antisymm (hS_Icc (v (Fin.last R)) (eS (Fin.last R)).2).2
+    (hS_Icc (v 0) (eS 0).property).1
+  have hvl : v (Fin.last R) = b :=
+    le_antisymm (hS_Icc (v (Fin.last R)) (eS (Fin.last R)).property).2
     (by have := hv_strict.monotone (Fin.le_last (idx (Fin.last N))); rwa [hv_idx _, hP.2.1] at this)
   have hidx0 : idx 0 = 0 := hv_strict.injective ((hv_idx 0).trans (hP.1.trans hv0.symm))
   have hidxl : idx (Fin.last N) = Fin.last R :=
@@ -1112,14 +1122,14 @@ lemma exists_refine_to_finset {L : ℝ → H →L[ℝ] H} {a b : ℝ} (hab : a <
       have hAj : Aj.Nonempty := ⟨⟨0, hN0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         rw [show (⟨0, hN0⟩ : Fin N).castSucc = 0 from Fin.ext rfl, hidx0]; exact Fin.zero_le _⟩⟩
       let i := Aj.max' hAj; refine ⟨i, (Finset.mem_filter.mp (Finset.max'_mem Aj hAj)).2, ?_⟩
-      by_cases hi1 : i.1 + 1 = N
+      by_cases hi1 : i.val + 1 = N
       · rw [show i.succ = Fin.last N from Fin.ext hi1, hidxl]; exact Fin.le_last _
-      · have hnot : ¬(idx (⟨i.1 + 1, by omega⟩ : Fin N).castSucc ≤ j.castSucc) := fun hle ↦
+      · have hnot : ¬(idx (⟨i.val + 1, by omega⟩ : Fin N).castSucc ≤ j.castSucc) := fun hle ↦
           not_lt_of_ge (Finset.le_max' Aj _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-            (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+            (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
         exact Fin.mk_le_mk.mpr (Nat.succ_le_of_lt (not_le.mp hnot))
   let I (i : Fin N) : Finset (Fin R) :=
-    Finset.univ.filter (fun j : Fin R ↦ (idx i.castSucc).1 ≤ j.1 ∧ j.1 < (idx i.succ).1)
+    Finset.univ.filter (fun j : Fin R ↦ (idx i.castSucc).val ≤ j.val ∧ j.val < (idx i.succ).val)
   have hpick_eq {i : Fin N} {j : Fin R} (hj : j ∈ I i) : pick j = i := by
     obtain ⟨hj1, hj2⟩ := (Finset.mem_filter.mp hj).2; refine Fin.ext (by_contra fun hne ↦ ?_)
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -1130,7 +1140,7 @@ lemma exists_refine_to_finset {L : ℝ → H →L[ℝ] H} {a b : ℝ} (hab : a <
     · have h1 := Fin.le_iff_val_le_val.mp ((hidx_mono
         (Fin.le_iff_val_le_val.mpr (Nat.succ_le_of_lt hgt) :
           i.succ ≤ (pick j).castSucc)).trans (hpick j).1)
-      change (idx i.succ).1 ≤ j.1 at h1; omega
+      change (idx i.succ).val ≤ j.val at h1; omega
   have hcov : Finset.univ.biUnion I = (Finset.univ : Finset (Fin R)) := by
     ext j; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, I, Finset.mem_filter]
     refine ⟨fun _ ↦ trivial, fun _ ↦ ⟨pick j, (hpick j).1, ?_⟩⟩
@@ -1199,7 +1209,7 @@ private lemma isAdmissible_sup_ker_orth {T : H →L[ℝ] H} (hSA : IsSelfAdjoint
     have hsub := Submodule.isFredholm_subtypeL W.isClosed_orthogonal
     have h1 : (Wᗮ.orthogonalProjectionOnto ∘L Wᗮ.subtypeL).IsFredholm := by
       rw [show Wᗮ.orthogonalProjectionOnto ∘L Wᗮ.subtypeL = 1 from ContinuousLinearMap.ext fun v ↦
-        Subtype.ext (Submodule.starProjection_eq_self_iff.mpr v.2)]
+        Subtype.ext (Submodule.starProjection_eq_self_iff.mpr v.property)]
       exact (ContinuousLinearEquiv.refl ℝ Wᗮ).isFredholm
     exact ((ContinuousLinearMap.IsFredholm.comp_iff_left hsub).mp h1).comp (hF.comp hsub)
   have hAdmZ₀ := isAdmissibleSchurSubspace_ker (isSelfAdjoint_compress hSA Wᗮ) hDW_fred
@@ -1212,10 +1222,11 @@ private lemma isAdmissible_sup_ker_orth {T : H →L[ℝ] H} (hSA : IsSelfAdjoint
     rintro ⟨w, hw, _, ⟨z', hz', rfl⟩, heq⟩
     have hw0 : w = 0 := Submodule.disjoint_def.mp W.isCompl_orthogonal.disjoint w hw
       (by rw [show w = (z : H) - (z' : H) from eq_sub_of_add_eq heq]
-          exact (Submodule.orthogonal W).sub_mem z.2 z'.2)
+          exact (Submodule.orthogonal W).sub_mem z.property z'.property)
     subst hw0; rw [zero_add] at heq; exact (Subtype.ext heq : z' = z) ▸ hz'
   let e_map : D_W.kerᗮ ≃ₗᵢ[ℝ] (U.comap Wᗮ.subtype)ᗮ :=
-    { toFun := fun x ↦ ⟨x.1, hcomap_eq.symm ▸ x.2⟩, invFun := fun x ↦ ⟨x.1, hcomap_eq ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hcomap_eq.symm ▸ x.property⟩, invFun :=
+      fun x ↦ ⟨x.val, hcomap_eq ▸ x.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl, map_smul' := fun _ _ ↦ Subtype.ext rfl
       norm_map' := fun _ ↦ rfl }
@@ -1250,12 +1261,12 @@ private lemma local_subspace_indep {L : ℝ → H →L[ℝ] H} {x y : ℝ} (hxy 
   have hfinW : FiniteDimensional ℝ W := by
     have := (hAdm₁ x hx).1; have := (hAdm₂ x hx).1; exact Submodule.finite_sup K₁ K₂
   let U_pt (p : Set.Icc x y) : Submodule ℝ H :=
-    W ⊔ ((Wᗮ.orthogonalProjectionOnto ∘L L p.1 ∘L Wᗮ.subtypeL).ker).map Wᗮ.subtype
-  have hAdm_pt (p : Set.Icc x y) : IsAdmissibleSchurSubspace (L p.1) (U_pt p) :=
-    isAdmissible_sup_ker_orth (hFred p.1 p.2).1 (hFred p.1 p.2).2 W
+    W ⊔ ((Wᗮ.orthogonalProjectionOnto ∘L L p.val ∘L Wᗮ.subtypeL).ker).map Wᗮ.subtype
+  have hAdm_pt (p : Set.Icc x y) : IsAdmissibleSchurSubspace (L p.val) (U_pt p) :=
+    isAdmissible_sup_ker_orth (hFred p.val p.property).1 (hFred p.val p.property).2 W
   obtain ⟨N, t, idx, ht0, htl, ht_mono, hsub⟩ := exists_uniform_subdivision_of_nhdsWithin hxy
     (fun p : Set.Icc x y ↦ L ⁻¹' {T : H →L[ℝ] H | IsAdmissibleSchurSubspace T (U_pt p)})
-    fun p ↦ hcont p.1 p.2
+    fun p ↦ hcont p.val p.property
       ((isOpen_setOf_isAdmissibleSchurSubspace (hAdm_pt p).1).mem_nhds (hAdm_pt p))
   have htel (K : Submodule ℝ H) :
       ∑ j : Fin N, (((schurComplementOp (L (t j.castSucc)) K).negInertia.toNat : ℤ) -
@@ -1319,7 +1330,7 @@ theorem spectralFlow_eq_sum_schur {L : ℝ → H →L[ℝ] H} {a b : ℝ} (hab :
         exists_refine_to_finset hlt hPart Finset.subset_union_right hS_Icc hR
       refine hSum₁.symm.trans ((Finset.sum_congr rfl fun j _ ↦ ?_).trans hSum₂)
       have hsub_j := subinterval_subset_Icc
-        (t := fun j ↦ ((S.orderIsoOfFin hR) j).1) hPR₁.1 hPR₁.2.1 hPR₁.2.2.1 j
+        (t := fun j ↦ ((S.orderIsoOfFin hR) j).val) hPR₁.1 hPR₁.2.1 hPR₁.2.2.1 j
       exact local_subspace_indep (hPR₁.2.2.1 j) (hcont.mono hsub_j) (fun s hs ↦ hFred s (hsub_j hs))
         (fun s hs ↦ hPR₁.2.2.2 j s hs) (fun s hs ↦ hPR₂.2.2.2 j s hs)
   · exact absurd hcond h

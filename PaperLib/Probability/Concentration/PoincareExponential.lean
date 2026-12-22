@@ -4,7 +4,8 @@ public import PaperLib.Probability.Concentration.SubGamma
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
 
@@ -178,7 +179,7 @@ theorem prod_inv_one_sub_div_four_pow_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u 
     calc ((1 - w)⁻¹) ^ (2 ^ k)
         ≤ (exp (w / (1 - w))) ^ (2 ^ k) :=
           pow_le_pow_left₀ (inv_nonneg.mpr hk_pos.le) hinv_le (2 ^ k)
-      _ = exp (((2 ^ k : ℕ) : ℝ) * (w / (1 - w))) := by rw [← exp_nat_mul]
+      _ = exp (((2 ^ k : ℕ) : ℝ) * (w / (1 - w))) := by rw [← exp_natCast_mul]
       _ ≤ exp (((2 ^ k : ℕ) : ℝ) * (w / (1 - u))) := exp_le_exp.mpr <|
           mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left hw0 h1u h1wk_ge) (Nat.cast_nonneg _)
       _ = exp ((u / (1 - u)) * (1 / 2) ^ k) := by
@@ -233,7 +234,7 @@ private lemma tendsto_mgf_div_two_pow_pow_two_pow {Ω : Type*} [MeasurableSpace 
         simp only [slope_def_field, sub_zero, hZ0, Real.log_one, Nat.cast_pow, Nat.cast_ofNat]
         field_simp
     refine (Real.continuous_exp.tendsto _).comp hlog |>.congr fun m ↦ ?_
-    simp only [Function.comp_apply, exp_nat_mul, exp_log (hZ_pos _), Z]
+    simp only [Function.comp_apply, exp_natCast_mul, exp_log (hZ_pos _), Z]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E]

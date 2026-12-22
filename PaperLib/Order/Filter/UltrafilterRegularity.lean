@@ -75,6 +75,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   1809–1818, `doi:10.1090/s0002-9939-06-08433-4`.
 * A. Blass, *Combinatorial Cardinal Characteristics of the Continuum*, in *Handbook of Set Theory*,
   Springer, 2010, `doi:10.1007/978-1-4020-5764-9_7`.
+* Marco Forti, *A topological interpretation of three Leibnizian principles within the
+  functional extensions*, arXiv:1712.06901 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -129,16 +131,16 @@ section SelectiveFamilies
 
 private lemma card_sub_lt_of_ord_toType.{u} {κ : Cardinal.{u}} (b : κ.ord.ToType) :
     #{s : κ.ord.ToType // s < b} < κ := by
-  let o : Ordinal.{u} := (Ordinal.ToType.mk.symm b).1
-  have ho : o < κ.ord := (Ordinal.ToType.mk.symm b).2
+  let o : Ordinal.{u} := (Ordinal.ToType.mk.symm b).val
+  have ho : o < κ.ord := (Ordinal.ToType.mk.symm b).property
   have hcard : o.card < κ := Cardinal.lt_ord.mp ho
   have heq : #{s : κ.ord.ToType // s < b} = #o.ToType := Cardinal.mk_congr
-    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.1).1,
-        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.2⟩
-      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).1,
-        (Ordinal.ToType.mk.symm y).2.trans ho⟩, by
+    { toFun := fun x ↦ Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm x.val).val,
+        (Ordinal.ToType.mk.symm.lt_iff_lt).mpr x.property⟩
+      invFun := fun y ↦ ⟨Ordinal.ToType.mk ⟨(Ordinal.ToType.mk.symm y).val,
+        (Ordinal.ToType.mk.symm y).property.trans ho⟩, by
         rw [← Ordinal.ToType.mk.apply_symm_apply b, Ordinal.ToType.mk.lt_iff_lt]
-        exact (Ordinal.ToType.mk.symm y).2⟩
+        exact (Ordinal.ToType.mk.symm y).property⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by simp }
   simpa [Cardinal.mk_toType, heq] using hcard
@@ -285,7 +287,7 @@ theorem exists_isSelective_not_rudinKeislerLe_of_martinsAxiomFull.{u} {ι : Type
     (∀ a : Set.Iio b, (fam a).Infinite) ∧
       ∀ a₁ a₂ : Set.Iio b, a₁ ≤ a₂ → (fam a₂ \ fam a₁).Finite
   let step : ∀ b : T, (∀ a < b, Set ℕ) → Set ℕ := fun b rec ↦
-    let fam : Set.Iio b → Set ℕ := fun a ↦ rec a.1 a.2
+    let fam : Set.Iio b → Set ℕ := fun a ↦ rec a.val a.property
     if hgood : GoodChainBelow b fam then
       (exists_selective_step_set hMA W b (card_sub_lt_of_ord_toType b) fam hgood.1 hgood.2
         (taskFun b) (taskOpt b)).choose
@@ -298,10 +300,10 @@ theorem exists_isSelective_not_rudinKeislerLe_of_martinsAxiomFull.{u} {ι : Type
     wfT.induction (C := fun b ↦ (X b).Infinite ∧ (∀ a < b, (X b \ X a).Finite) ∧
       ((∃ c : ℕ, ∀ y ∈ X b, taskFun b y = c) ∨ Set.InjOn (taskFun b) (X b)) ∧
       (∀ i π, taskOpt b = some (i, π) → X b ∉ Ultrafilter.map π (W i))) b fun b ih ↦ by
-      let fam : Set.Iio b → Set ℕ := fun a ↦ X a.1
-      have hgood : GoodChainBelow b fam := ⟨fun a ↦ (ih a.1 a.2).1, fun a₁ a₂ hle ↦ by
+      let fam : Set.Iio b → Set ℕ := fun a ↦ X a.val
+      have hgood : GoodChainBelow b fam := ⟨fun a ↦ (ih a.val a.property).1, fun a₁ a₂ hle ↦ by
         rcases lt_or_eq_of_le (Subtype.coe_le_coe.mpr hle) with hlt | hEq
-        · exact (ih a₂.1 a₂.2).2.1 a₁.1 hlt
+        · exact (ih a₂.val a₂.property).2.1 a₁.val hlt
         · simp [fam, hEq]⟩
       have hstep_b : X b = step b (fun a _ ↦ X a) := WellFounded.fix_eq wfT step b
       dsimp only [step] at hstep_b
@@ -356,7 +358,7 @@ private noncomputable def selectiveSeqAux (hMA : Cardinal.MartinsAxiomFull.{0}) 
   | n + 1 =>
     let prev := selectiveSeqAux hMA n
     have hfin_le : #(Fin n) ≤ (𝔠 : Cardinal.{0}) :=
-      (Cardinal.lt_aleph0_iff_finite.mpr inferInstance).le.trans Cardinal.aleph0_le_continuum
+      (Cardinal.mk_lt_aleph0_iff.mpr inferInstance).le.trans Cardinal.aleph0_le_continuum
     let next := (exists_isSelective_not_rudinKeislerLe_of_martinsAxiomFull hfin_le prev hMA).choose
     Fin.snoc prev next
 
@@ -364,7 +366,7 @@ private lemma selectiveSeqAux_spec (hMA : Cardinal.MartinsAxiomFull.{0}) (n : �
     let next := selectiveSeqAux hMA (n + 1) (Fin.last n)
     next.IsSelective ∧ ∀ k : Fin n, ¬ next.RudinKeislerLe (selectiveSeqAux hMA n k) := by
   have hfin_le : #(Fin n) ≤ (𝔠 : Cardinal.{0}) :=
-    (Cardinal.lt_aleph0_iff_finite.mpr inferInstance).le.trans Cardinal.aleph0_le_continuum
+    (Cardinal.mk_lt_aleph0_iff.mpr inferInstance).le.trans Cardinal.aleph0_le_continuum
   have hspec :=
     (exists_isSelective_not_rudinKeislerLe_of_martinsAxiomFull hfin_le
       (selectiveSeqAux hMA n) hMA).choose_spec
@@ -693,7 +695,7 @@ theorem IsHausdorff.not_isRegularOn_of_hasBasis_card_le.{u, v} {α : Type u} {I 
       y ∈ (⋂ b ∈ {b : ℬ | a ∈ E b}, (b : Set ℕ)) ∧ x ≠ y := fun a ↦ by
     have hV_mem : (⋂ b ∈ {b : ℬ | a ∈ E b}, (b : Set ℕ)) ∈ V := by
       refine (Filter.biInter_mem (hfin a)).mpr fun b _ ↦ ?_
-      exact hbasis.mem_iff.mpr ⟨b.1, b.2, Subset.rfl⟩
+      exact hbasis.mem_iff.mpr ⟨b.val, b.property, Subset.rfl⟩
     have hV_inf : (⋂ b ∈ {b : ℬ | a ∈ E b}, (b : Set ℕ)).Infinite := fun hfin_S ↦
       (isFree_iff_notMem_of_finite V).mp hV_free _ hfin_S hV_mem
     obtain ⟨x, hx, y, hy, hxy⟩ := hV_inf.nontrivial

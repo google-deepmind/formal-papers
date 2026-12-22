@@ -58,6 +58,9 @@ isomorphism, Maddux's structural representation theorem for Peircean atom struct
   Elsevier, 2006, ISBN 0-444-52013-9.
 * R. Hirsch, M. Jackson, and T. Kowalski, *Algebraic foundations for qualitative calculi and
   networks*, Theoretical Computer Science **768** (2019), 99–116, doi:10.1016/j.tcs.2019.02.033.
+* A. Tarski (1941), On the calculus of relations, J. Symbolic Logic 6, 73-89, doi:10.2307/2268577.
+* Badriah Al Juaid, Marcel Jackson, James Koussas, Tomasz Kowalski, *Qualitative representations
+  of chromatic algebras*, arXiv:2201.03098 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -322,7 +325,7 @@ private lemma eq_bot_of_carrier_eq_empty {S : ComplexAlgebra X} (h : S.carrier =
 
 private lemma carrier_nonempty_of_ne_bot {S : ComplexAlgebra X} (hS : S ≠ ⊥) :
     S.carrier.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   exact fun he ↦ hS (eq_bot_of_carrier_eq_empty he)
 
 private lemma singleton_ne_bot (X : AtomStructure α) (a : α) : singleton X a ≠ ⊥ :=
@@ -528,82 +531,83 @@ theorem AtomStructure.isPeircean_iff_complexAlgebra {α : Type u} (X : AtomStruc
 /-- The atom structure `At(A)` of a `NonAssocRelAlg A`, on subtype `{a : A // IsAtom a}`. -/
 @[expose] noncomputable def atomStructureOf (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A] :
     AtomStructure {a : A // IsAtom a} where
-  conv a := ⟨a.1⌣, by
-    refine ⟨fun h ↦ a.2.ne_bot ?_, fun b hba ↦ ?_⟩
+  conv a := ⟨a.val⌣, by
+    refine ⟨fun h ↦ a.property.ne_bot ?_, fun b hba ↦ ?_⟩
     · have := congrArg NonAssocRelAlg.conv h
       simpa [NonAssocRelAlg.conv_conv, NonAssocRelAlg.conv_bot] using this
-    · have hlt : b⌣ < a.1 := by
+    · have hlt : b⌣ < a.val := by
         refine lt_of_le_of_ne (conv_le_iff.mpr hba.le) fun heq ↦ hba.ne ?_
         have := congrArg NonAssocRelAlg.conv heq
         simpa [NonAssocRelAlg.conv_conv] using this
-      have hb0 := a.2.lt_iff.mp hlt
+      have hb0 := a.property.lt_iff.mp hlt
       have := congrArg NonAssocRelAlg.conv hb0
       simpa [NonAssocRelAlg.conv_conv, NonAssocRelAlg.conv_bot] using this⟩
-  idAtoms := {a | a.1 ≤ NonAssocRelAlg.relId}
-  triples := {t | t.2.2.1 ≤ t.1.1 ;ᵣ t.2.1.1}
+  idAtoms := {a | a.val ≤ NonAssocRelAlg.relId}
+  triples := {t | t.2.2.val ≤ t.1.val ;ᵣ t.2.1.val}
 
 @[simp] lemma atomStructureOf_conv {A : Type u} [BooleanAlgebra A] [NonAssocRelAlg A]
-    (a : {a : A // IsAtom a}) : ((atomStructureOf A).conv a).1 = a.1⌣ := rfl
+    (a : {a : A // IsAtom a}) : ((atomStructureOf A).conv a).val = a.val⌣ := rfl
 
 @[simp] lemma mem_atomStructureOf_idAtoms {A : Type u} [BooleanAlgebra A] [NonAssocRelAlg A]
-    (a : {a : A // IsAtom a}) : a ∈ (atomStructureOf A).idAtoms ↔ a.1 ≤ NonAssocRelAlg.relId :=
+    (a : {a : A // IsAtom a}) : a ∈ (atomStructureOf A).idAtoms ↔ a.val ≤ NonAssocRelAlg.relId :=
   Iff.rfl
 
 @[simp] lemma mem_atomStructureOf_triples {A : Type u} [BooleanAlgebra A] [NonAssocRelAlg A]
-    (a b c : {a : A // IsAtom a}) : (a, b, c) ∈ (atomStructureOf A).triples ↔ c.1 ≤ a.1 ;ᵣ b.1 :=
+    (a b c : {a : A // IsAtom a}) : (a, b, c) ∈ (atomStructureOf A).triples ↔
+        c.val ≤ a.val ;ᵣ b.val :=
   Iff.rfl
 
 /-- The atom structure of an atomic `NonAssocRelAlg` is Peircean. -/
 lemma atomStructureOf_isPeircean (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A] [IsAtomic A] :
     (atomStructureOf A).IsPeircean where
-  conv_conv a := Subtype.ext (NonAssocRelAlg.conv_conv a.1)
+  conv_conv a := Subtype.ext (NonAssocRelAlg.conv_conv a.val)
   id_iff b c := by
     constructor
     · rintro rfl
       by_contra hnot
       push Not at hnot
-      have hne : (b.1 ;ᵣ b.1⌣) ⊓ NonAssocRelAlg.relId ≠ ⊥ := by
+      have hne : (b.val ;ᵣ b.val⌣) ⊓ NonAssocRelAlg.relId ≠ ⊥ := by
         rw [ne_eq, ← peirce_right, NonAssocRelAlg.relId_comp, inf_idem]
-        exact b.2.ne_bot
+        exact b.property.ne_bot
       obtain ⟨e, he, hele⟩ := (IsAtomic.eq_bot_or_exists_atom_le _).resolve_left hne
       refine hnot ⟨e, he⟩ (hele.trans inf_le_right) ?_
       rw [mem_atomStructureOf_triples]
-      have hne2 : (e ;ᵣ b.1) ⊓ b.1 ≠ ⊥ := by
+      have hne2 : (e ;ᵣ b.val) ⊓ b.val ≠ ⊥ := by
         rw [ne_eq, peirce_right, inf_of_le_right (hele.trans inf_le_left)]
         exact he.ne_bot
-      exact b.2.not_disjoint_iff_le.mp (fun hd ↦ hne2 (disjoint_iff.mp hd.symm))
+      exact b.property.not_disjoint_iff_le.mp (fun hd ↦ hne2 (disjoint_iff.mp hd.symm))
     · rintro ⟨e, he, heb⟩
       rw [mem_atomStructureOf_idAtoms] at he
       rw [mem_atomStructureOf_triples] at heb
-      have hle : c.1 ≤ NonAssocRelAlg.relId ;ᵣ b.1 :=
-        heb.trans (comp_mono_left b.1 he)
+      have hle : c.val ≤ NonAssocRelAlg.relId ;ᵣ b.val :=
+        heb.trans (comp_mono_left b.val he)
       rw [NonAssocRelAlg.relId_comp] at hle
-      exact Subtype.ext ((b.2.le_iff_eq c.2.ne_bot).mp hle).symm
+      exact Subtype.ext ((b.property.le_iff_eq c.property.ne_bot).mp hle).symm
   peirce_rot₁ {a b c} h := by
     rw [mem_atomStructureOf_triples] at h ⊢
     rw [atomStructureOf_conv, atomStructureOf_conv]
-    have hne : (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := by
-      rw [inf_of_le_right h]; exact c.2.ne_bot
+    have hne : (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := by
+      rw [inf_of_le_right h]; exact c.property.ne_bot
     rw [ne_eq, peirce_right, peirce_left] at hne
-    have hdisj : ¬ Disjoint (b.1⌣) (c.1⌣ ;ᵣ a.1) := fun hd ↦ hne (disjoint_iff.mp hd.symm)
-    exact ((atomStructureOf A).conv b).2.not_disjoint_iff_le.mp hdisj
+    have hdisj : ¬ Disjoint (b.val⌣) (c.val⌣ ;ᵣ a.val) := fun hd ↦ hne (disjoint_iff.mp hd.symm)
+    exact ((atomStructureOf A).conv b).property.not_disjoint_iff_le.mp hdisj
   peirce_rot₂ {a b c} h := by
     rw [mem_atomStructureOf_triples] at h ⊢
     rw [atomStructureOf_conv, atomStructureOf_conv, atomStructureOf_conv]
-    have hne : (a.1 ;ᵣ b.1) ⊓ c.1 ≠ ⊥ := by rw [inf_of_le_right h]; exact c.2.ne_bot
-    have hne' : (b.1⌣ ;ᵣ a.1⌣) ⊓ c.1⌣ ≠ ⊥ := by
+    have hne : (a.val ;ᵣ b.val) ⊓ c.val ≠ ⊥ := by rw [inf_of_le_right h]; exact c.property.ne_bot
+    have hne' : (b.val⌣ ;ᵣ a.val⌣) ⊓ c.val⌣ ≠ ⊥ := by
       rw [ne_eq, peirce_left, NonAssocRelAlg.conv_conv, ← peirce_right, ← peirce_left]
       exact hne
-    exact ((atomStructureOf A).conv c).2.not_disjoint_iff_le.mp
+    exact ((atomStructureOf A).conv c).property.not_disjoint_iff_le.mp
       (fun hd ↦ hne' (disjoint_iff.mp hd.symm))
 
 /-- Canonical map `A → ComplexAlgebra (atomStructureOf A)` sending `x` to `{a | a ≤ x}`. -/
 @[expose] def toComplexAlgebra (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A] (x : A) :
     ComplexAlgebra (atomStructureOf A) :=
-  ⟨{a | a.1 ≤ x}⟩
+  ⟨{a | a.val ≤ x}⟩
 
 @[simp] lemma mem_toComplexAlgebra {A : Type u} [BooleanAlgebra A] [NonAssocRelAlg A] {x : A}
-    {a : {t : A // IsAtom t}} : a ∈ toComplexAlgebra A x ↔ a.1 ≤ x := Iff.rfl
+    {a : {t : A // IsAtom t}} : a ∈ toComplexAlgebra A x ↔ a.val ≤ x := Iff.rfl
 
 private lemma le_of_toComplexAlgebra_le (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A]
     [IsAtomic A] {x y : A} (hxy : toComplexAlgebra A x ≤ toComplexAlgebra A y) : x ≤ y := by
@@ -625,7 +629,7 @@ lemma toComplexAlgebra_injective (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg
   ext a
   simp only [ComplexAlgebra.mem_carrier, mem_toComplexAlgebra, ComplexAlgebra.mem_bot,
     le_bot_iff]
-  exact iff_false_intro a.2.ne_bot
+  exact iff_false_intro a.property.ne_bot
 
 /-- `toComplexAlgebra` preserves `⊤`. -/
 @[simp] lemma toComplexAlgebra_top (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A] :
@@ -644,8 +648,9 @@ lemma toComplexAlgebra_injective (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg
     toComplexAlgebra A xᶜ = (toComplexAlgebra A x)ᶜ := by
   ext a
   simp only [ComplexAlgebra.mem_carrier, mem_toComplexAlgebra, ComplexAlgebra.mem_compl]
-  exact ⟨fun hle hx ↦ a.2.ne_bot (le_bot_iff.mp ((le_inf hx hle).trans inf_compl_eq_bot'.le)),
-    fun hnle ↦ le_compl_iff_disjoint_right.mpr (a.2.not_le_iff_disjoint.mp hnle)⟩
+  exact ⟨fun hle hx ↦ a.property.ne_bot (le_bot_iff.mp
+      ((le_inf hx hle).trans inf_compl_eq_bot'.le)),
+    fun hnle ↦ le_compl_iff_disjoint_right.mpr (a.property.not_le_iff_disjoint.mp hnle)⟩
 
 /-- `toComplexAlgebra` preserves binary joins `⊔`. -/
 @[simp] lemma toComplexAlgebra_sup (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A]
@@ -653,7 +658,7 @@ lemma toComplexAlgebra_injective (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg
     toComplexAlgebra A (x ⊔ y) = toComplexAlgebra A x ⊔ toComplexAlgebra A y := by
   ext a
   simp only [ComplexAlgebra.mem_carrier, mem_toComplexAlgebra, ComplexAlgebra.mem_sup]
-  exact BooleanAlgebra.isAtom_le_sup_iff a.2
+  exact BooleanAlgebra.isAtom_le_sup_iff a.property
 
 /-- `toComplexAlgebra` preserves `relId`. -/
 @[simp] lemma toComplexAlgebra_relId (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg A] :
@@ -669,9 +674,9 @@ lemma toComplexAlgebra_injective (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg
   constructor
   · intro ha
     refine ⟨(atomStructureOf A).conv a, conv_le_iff.mpr ha, ?_⟩
-    exact Subtype.ext (NonAssocRelAlg.conv_conv a.1)
+    exact Subtype.ext (NonAssocRelAlg.conv_conv a.val)
   · rintro ⟨s, hs, hsa⟩
-    have h1 : a.1 = s.1⌣ := by rw [← hsa]; rfl
+    have h1 : a.val = s.val⌣ := by rw [← hsa]; rfl
     rw [h1]
     exact conv_mono hs
 
@@ -685,25 +690,25 @@ lemma toComplexAlgebra_injective (A : Type u) [BooleanAlgebra A] [NonAssocRelAlg
     mem_atomStructureOf_triples]
   constructor
   · intro hc
-    have hne₁ : (x ;ᵣ y) ⊓ c.1 ≠ ⊥ := by
+    have hne₁ : (x ;ᵣ y) ⊓ c.val ≠ ⊥ := by
       rw [inf_of_le_right hc]
-      exact c.2.ne_bot
+      exact c.property.ne_bot
     rw [ne_eq, peirce_right] at hne₁
     obtain ⟨a, ha, hale⟩ := (IsAtomic.eq_bot_or_exists_atom_le _).resolve_left hne₁
-    have ha_comp : a ≤ c.1 ;ᵣ y⌣ := hale.trans inf_le_left
+    have ha_comp : a ≤ c.val ;ᵣ y⌣ := hale.trans inf_le_left
     have ha_x : a ≤ x := hale.trans inf_le_right
-    have hne₂ : (a ;ᵣ y) ⊓ c.1 ≠ ⊥ := by
+    have hne₂ : (a ;ᵣ y) ⊓ c.val ≠ ⊥ := by
       rw [ne_eq, peirce_right, inf_of_le_right ha_comp]
       exact ha.ne_bot
     rw [ne_eq, peirce_left] at hne₂
     obtain ⟨b, hb, hble⟩ := (IsAtomic.eq_bot_or_exists_atom_le _).resolve_left hne₂
-    have hb_comp : b ≤ a⌣ ;ᵣ c.1 := hble.trans inf_le_left
+    have hb_comp : b ≤ a⌣ ;ᵣ c.val := hble.trans inf_le_left
     have hb_y : b ≤ y := hble.trans inf_le_right
-    have hne₃ : (a ;ᵣ b) ⊓ c.1 ≠ ⊥ := by
+    have hne₃ : (a ;ᵣ b) ⊓ c.val ≠ ⊥ := by
       rw [ne_eq, peirce_left, inf_of_le_right hb_comp]
       exact hb.ne_bot
-    have hcle : c.1 ≤ a ;ᵣ b :=
-      c.2.not_disjoint_iff_le.mp (fun hd ↦ hne₃ (disjoint_iff.mp hd.symm))
+    have hcle : c.val ≤ a ;ᵣ b :=
+      c.property.not_disjoint_iff_le.mp (fun hd ↦ hne₃ (disjoint_iff.mp hd.symm))
     exact ⟨⟨a, ha⟩, ha_x, ⟨b, hb⟩, hb_y, hcle⟩
   · rintro ⟨a, hax, b, hby, hcab⟩
     exact hcab.trans (comp_mono hax hby)
@@ -731,7 +736,7 @@ def toComplexAlgebraOrderEmbedding (A : Type u) [BooleanAlgebra A] [NonAssocRelA
 set of atoms to its supremum in `A`. -/
 noncomputable def fromComplexAlgebra (A : Type u) [CompleteBooleanAlgebra A] [NonAssocRelAlg A]
     (S : ComplexAlgebra (atomStructureOf A)) : A :=
-  ⨆ a ∈ S.carrier, a.1
+  ⨆ a ∈ S.carrier, a.val
 
 @[simp] lemma toComplexAlgebra_fromComplexAlgebra (A : Type u) [CompleteBooleanAlgebra A]
     [NonAssocRelAlg A] (S : ComplexAlgebra (atomStructureOf A)) :
@@ -741,11 +746,11 @@ noncomputable def fromComplexAlgebra (A : Type u) [CompleteBooleanAlgebra A] [No
   constructor
   · intro hle
     by_contra hbS
-    have hdisj : (⨆ a ∈ S.carrier, a.1) ≤ b.1ᶜ := iSup₂_le fun a ha ↦ by
+    have hdisj : (⨆ a ∈ S.carrier, a.val) ≤ b.valᶜ := iSup₂_le fun a ha ↦ by
       have hne : a ≠ b := fun heq ↦ hbS (heq ▸ ha)
       exact le_compl_iff_disjoint_right.mpr
         ((BooleanAlgebra.disjoint_coe_atom_iff_ne (a := a) (b := b)).mpr hne)
-    exact b.2.ne_bot
+    exact b.property.ne_bot
       (le_bot_iff.mp ((le_inf le_rfl (hle.trans hdisj)).trans inf_compl_eq_bot'.le))
   · intro hbS
     exact le_iSup₂_of_le b hbS le_rfl
@@ -812,7 +817,7 @@ noncomputable def atomStructureOfComplexAlgebraIso {α : Type u} (X : AtomStruct
       { toFun := fun a ↦
           ⟨ComplexAlgebra.singleton X a,
             ComplexAlgebra.isAtom_iff_eq_singleton.mpr ⟨a, rfl⟩⟩
-        invFun := fun S ↦ (ComplexAlgebra.isAtom_iff_eq_singleton.mp S.2).choose
+        invFun := fun S ↦ (ComplexAlgebra.isAtom_iff_eq_singleton.mp S.property).choose
         left_inv := fun a ↦ by
           have ha : IsAtom (ComplexAlgebra.singleton X a) :=
             ComplexAlgebra.isAtom_iff_eq_singleton.mpr ⟨a, rfl⟩
@@ -823,7 +828,7 @@ noncomputable def atomStructureOfComplexAlgebraIso {α : Type u} (X : AtomStruct
             exact ComplexAlgebra.mem_singleton.mpr rfl
           exact (ComplexAlgebra.mem_singleton.mp hmem).symm
         right_inv := fun S ↦
-          Subtype.ext (ComplexAlgebra.isAtom_iff_eq_singleton.mp S.2).choose_spec.symm }
+          Subtype.ext (ComplexAlgebra.isAtom_iff_eq_singleton.mp S.property).choose_spec.symm }
     map_conv' := fun a ↦ Subtype.ext <| by
       change ComplexAlgebra.singleton X (X.conv a) =
         ComplexAlgebra.conv (ComplexAlgebra.singleton X a)
@@ -902,11 +907,11 @@ theorem exists_finite_qualRep_card_le {A : Type u} [BooleanAlgebra A] [NonAssocR
     let _ : Fintype {a : A // IsAtom a} := Fintype.ofFinite _
     let At := {a : A // IsAtom a}
     let T : Finset (At × At × At) :=
-      Finset.univ.filter fun t ↦ (t.1.1 ;ᵣ t.2.1.1) ⊓ t.2.2.1 ≠ ⊥
+      Finset.univ.filter fun t ↦ (t.1.val ;ᵣ t.2.1.val) ⊓ t.2.2.val ≠ ⊥
     have hq2 := (satisfiesQualAtomCond_iff).mp hφ.satisfiesQualAtomCond
     have hwit : ∀ t : At × At × At, t ∈ T →
-        ∃ w : U × U × U, (w.1, w.2.2) ∈ φ t.1.1 ∧ (w.2.2, w.2.1) ∈ φ t.2.1.1 ∧
-          (w.1, w.2.1) ∈ φ t.2.2.1 := fun t ht ↦ by
+        ∃ w : U × U × U, (w.1, w.2.2) ∈ φ t.1.val ∧ (w.2.2, w.2.1) ∈ φ t.2.1.val ∧
+          (w.1, w.2.1) ∈ φ t.2.2.val := fun t ht ↦ by
       obtain ⟨x, y, z, hxz, hzy, hxy⟩ := (hq2 t.1 t.2.1 t.2.2).mp (Finset.mem_filter.mp ht).2
       exact ⟨(x, y, z), hxz, hzy, hxy⟩
     let pick : At × At × At → Finset U := fun t ↦
@@ -916,7 +921,7 @@ theorem exists_finite_qualRep_card_le {A : Type u} [BooleanAlgebra A] [NonAssocR
       else ∅
     let W : Finset U := T.biUnion pick
     let e : Fin W.card ≃ W := (Fintype.equivFinOfCardEq (Fintype.card_coe W)).symm
-    let f : Fin W.card → U := fun i ↦ (e i).1
+    let f : Fin W.card → U := fun i ↦ (e i).val
     have hf_inj : Function.Injective f := fun i j hij ↦ e.injective (Subtype.ext hij)
     let ψ : A → SetRel (Fin W.card) (Fin W.card) := fun a ↦ Prod.map f f ⁻¹' (φ a)
     -- Step 3: Verify that the restriction `ψ` to `Fin W.card` is a herd embedding.

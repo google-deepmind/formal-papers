@@ -41,6 +41,11 @@ martingale couplings on `ℝ`:
 
 All results in this module are proved under the standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Tongseok Lim, *Optimal exercise decision of American options under model uncertainty*,
+  arXiv:2310.14473 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

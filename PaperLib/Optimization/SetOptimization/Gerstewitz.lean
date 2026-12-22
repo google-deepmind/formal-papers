@@ -49,6 +49,11 @@ $$\varphi_{K, e}(x) := \inf \{t \in \mathbb{R} \mid t e - x \in K\}.$$
 - `ProperCone.gerstewitz_nonnegOrthant_finTwo`,
   `ProperCone.nonnegOrthant_finTwo_ne_top_and_mem_interior`,
   `ProperCone.gerstewitzSet_top_eq_univ`, `ProperCone.not_bddBelow_gerstewitzSet_top`.
+
+## References
+
+* Marius Durea, Elena-Andreea Florea, *Conic cancellation laws and some applications*,
+  arXiv:2307.07185 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

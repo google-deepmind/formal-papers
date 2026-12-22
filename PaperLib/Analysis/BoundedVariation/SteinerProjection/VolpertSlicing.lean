@@ -44,6 +44,11 @@ finite-atomic-derivative structure theorem and countable `C¹`-dense test family
 - `MeasureTheory.ae_volpert_slicing_reducedBoundary_of_volume_lt_top`,
 - `MeasureTheory.exists_measurableSet_volpert_good_slices`,
 - `MeasureTheory.volpert_slicing_ball_fin2`.
+
+## References
+
+* Youjiang Lin, *The Petty projection inequality for sets of finite perimeter*, arXiv:2102.07103
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,12 +216,10 @@ private lemma tensor_gaussGreen_lineSection {e : E} (he : ‖e‖ = 1) {s : Set 
           deriv ψ ⟪e, orthogonalLineEquiv e he (x', t)⟫) =
         η x' * ({u : ℝ | (x' : E) + u • e ∈ s}.indicator (fun u ↦ deriv ψ u) t) := by
       have hπ : π ((x' : E) + t • e) = x' := by
-        simp [π, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-          Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-            (Submodule.mem_span_singleton_self e)]
+        simp [π]
       have hinner : ⟪e, (x' : E) + t • e⟫ = t := by
-        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.2, zero_add,
-          real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
+        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.property,
+          zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
       rw [orthogonalLineEquiv_apply, hπ, hinner]
       by_cases ht : (x' : E) + t • e ∈ s <;> simp [ht]
     simp_rw [hsimp, integral_const_mul, integral_indicator₀ hx'm]
@@ -287,12 +290,10 @@ private lemma tensor_gaussGreen_lineSection {e : E} (he : ‖e‖ = 1) {s : Set 
         (measurableSet_reducedBoundary_measurability.preimage
           (continuous_const.add (continuous_id.smul continuous_const)).measurable) fun t ht ↦ ?_
       have hπ : π ((x' : E) + t • e) = x' := by
-        simp [π, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-          Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-            (Submodule.mem_span_singleton_self e)]
+        simp [π]
       have hinner : ⟪e, (x' : E) + t • e⟫ = t := by
-        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.2, zero_add,
-          real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
+        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.property,
+          zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
       dsimp only [g]
       rw [hπ, hinner, outerNormalBorel_of_mem ht, mul_assoc]
     dsimp only
@@ -347,9 +348,7 @@ private lemma ae_lineSection_atomic_deriv {e : E} (he : ‖e‖ = 1) {s : Set E}
         exact volume_image_orthogonalProjection_verticalReducedBoundary he s)
     filter_upwards [hnull] with x' hx' t ht h0
     refine hx' ⟨(x' : E) + t • e, ⟨ht, h0⟩, ?_⟩
-    simp [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
-      Submodule.orthogonalProjectionOnto_orthogonal_apply_eq_zero
-        (Submodule.mem_span_singleton_self e)]
+    simp
   have hsingle (ψ : 𝓓((⊤ : Opens ℝ), ℝ)) :
       ∀ᵐ x' : (ℝ ∙ e)ᗮ,
         ∫ t in {t : ℝ | (x' : E) + t • e ∈ s}, deriv ψ t =
@@ -448,27 +447,27 @@ private lemma ae_lineSection_atomic_deriv {e : E} (he : ‖e‖ = 1) {s : Set E}
         (measurableSet_reducedBoundary_measurability.preimage
           (continuous_const.add (continuous_id.smul continuous_const)).measurable) fun t ht ↦ ?_
       have hinner : ⟪e, (x' : E) + t • e⟫ = t := by
-        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.2, zero_add,
-          real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
+        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.property,
+          zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
       dsimp only [g]
       rw [hinner, outerNormalBorel_of_mem ht]
     have hsub_loc : LocallyIntegrable (fun x' : (ℝ ∙ e)ᗮ ↦ F₁ x' - F₂ x') volume :=
       hF₁_loc.sub hF₂_int.locallyIntegrable
-    have hdiff_loc : LocallyIntegrable (fun x' : (⊤ : Opens (ℝ ∙ e)ᗮ) ↦ F₁ x'.1 - F₂ x'.1)
+    have hdiff_loc : LocallyIntegrable (fun x' : (⊤ : Opens (ℝ ∙ e)ᗮ) ↦ F₁ x'.val - F₂ x'.val)
         (volume.comap Subtype.val) := by
       have hcomap : (volume : Measure (ℝ ∙ e)ᗮ).comap
           ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) =
           Measure.map (Homeomorph.Set.univ (ℝ ∙ e)ᗮ).symm volume := by
         ext A hA
         have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) :=
-          MeasurableEmbedding.subtype_coe MeasurableSet.univ
+          MeasurableEmbedding.subtypeVal MeasurableSet.univ
         rw [hemb.comap_apply,
           Measure.map_apply (Homeomorph.Set.univ _).symm.continuous.measurable hA]
         congr 1; ext x; simp [Homeomorph.Set.univ]
       rw [hcomap]
       refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
       have hK' : IsCompact (((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) '' K) :=
-        hK.image continuous_subtype_val
+        hK.image continuous_subtypeVal
       have hintK := hsub_loc.integrableOn_isCompact hK'
       have hemb_symm : MeasurableEmbedding (Homeomorph.Set.univ (ℝ ∙ e)ᗮ).symm :=
         (Homeomorph.Set.univ (ℝ ∙ e)ᗮ).symm.measurableEmbedding
@@ -478,12 +477,12 @@ private lemma ae_lineSection_atomic_deriv {e : E} (he : ‖e‖ = 1) {s : Set E}
       rw [hpre]
       exact hintK.integrable
     have hzero_pair (η : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), ℝ)) :
-        ∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.1 - F₂ x'.1)
+        ∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.val - F₂ x'.val)
           ∂(volume.comap Subtype.val) = 0 := by
-      have h1 : (∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.1 - F₂ x'.1)
+      have h1 : (∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.val - F₂ x'.val)
           ∂(volume.comap Subtype.val)) = ∫ x' : (ℝ ∙ e)ᗮ, η x' * (F₁ x' - F₂ x') := by
         have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) :=
-          MeasurableEmbedding.subtype_coe MeasurableSet.univ
+          MeasurableEmbedding.subtypeVal MeasurableSet.univ
         have hmap : Measure.map ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ)
             (volume.comap Subtype.val) = volume := by
           ext A hA
@@ -514,24 +513,25 @@ private lemma ae_lineSection_atomic_deriv {e : E} (he : ‖e‖ = 1) {s : Set E}
       fun η _ ↦ (hzero_pair η).ge
     have hle := ae_nonneg_of_forall_integral_mul_nonneg hdiff_loc.neg fun η _ ↦ by
       have h0 := hzero_pair η
-      have hneg : (∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * -(F₁ x'.1 - F₂ x'.1)
+      have hneg : (∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * -(F₁ x'.val - F₂ x'.val)
           ∂(volume.comap Subtype.val)) =
-          -(∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.1 - F₂ x'.1)
+          -(∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * (F₁ x'.val - F₂ x'.val)
             ∂(volume.comap Subtype.val)) := by
         simp_rw [mul_neg, integral_neg]
-      change 0 ≤ ∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * -(F₁ x'.1 - F₂ x'.1)
+      change 0 ≤ ∫ x' : (⊤ : Opens (ℝ ∙ e)ᗮ), η x' * -(F₁ x'.val - F₂ x'.val)
           ∂(volume.comap Subtype.val)
       rw [hneg, h0, neg_zero]
-    have hboth : ∀ᵐ x' : (⊤ : Opens (ℝ ∙ e)ᗮ) ∂(volume.comap Subtype.val), F₁ x'.1 = F₂ x'.1 := by
+    have hboth :
+        ∀ᵐ x' : (⊤ : Opens (ℝ ∙ e)ᗮ) ∂(volume.comap Subtype.val), F₁ x'.val = F₂ x'.val := by
       filter_upwards [hge, hle] with x' h1 h2
-      have h1' : 0 ≤ F₁ x'.1 - F₂ x'.1 := h1
-      have h2' : 0 ≤ -(F₁ x'.1 - F₂ x'.1) := h2
+      have h1' : 0 ≤ F₁ x'.val - F₂ x'.val := h1
+      have h2' : 0 ≤ -(F₁ x'.val - F₂ x'.val) := h2
       linarith
     rw [ae_iff] at hboth ⊢
     have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) :=
-      MeasurableEmbedding.subtype_coe MeasurableSet.univ
+      MeasurableEmbedding.subtypeVal MeasurableSet.univ
     have himg : ((↑) : (⊤ : Opens (ℝ ∙ e)ᗮ) → (ℝ ∙ e)ᗮ) ''
-        {x' : (⊤ : Opens (ℝ ∙ e)ᗮ) | ¬ F₁ x'.1 = F₂ x'.1} =
+        {x' : (⊤ : Opens (ℝ ∙ e)ᗮ) | ¬ F₁ x'.val = F₂ x'.val} =
         {x' : (ℝ ∙ e)ᗮ | ¬ F₁ x' = F₂ x'} := by
       ext x; simp
     rw [← himg, ← hemb.comap_apply]
@@ -656,39 +656,42 @@ private lemma ae_preciseRepresentative_eq_lineSection {e : E} (he : ‖e‖ = 1)
     rwa [← hsloc.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary]
   let Q := {q : ℚ × ℚ // q.1 < q.2}
   let L : Q → (ℝ ∙ e)ᗮ → ℝ := fun q w ↦
-    ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹ *
-      ∫ t in Ioo (q.1.1 : ℝ) (q.1.2 : ℝ), s.indicator (1 : E → ℝ) ((w : E) + t • e)
+    ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹ *
+      ∫ t in Ioo (q.val.1 : ℝ) (q.val.2 : ℝ), s.indicator (1 : E → ℝ) ((w : E) + t • e)
   let p : Q → (ℝ ∙ e)ᗮ → ℝ := fun q w ↦
-    (Measure.count {t : ℝ | t ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ) ∧
+    (Measure.count {t : ℝ | t ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ) ∧
       (w : E) + t • e ∈ reducedBoundary volume ⊤ s}).toReal
   have hL_loc (q : Q) : LocallyIntegrable (L q) volume := by
-    have hq_pos : (0 : ℝ) < (q.1.2 : ℝ) - (q.1.1 : ℝ) := sub_pos.mpr (Rat.cast_lt.mpr q.2)
+    have hq_pos : (0 : ℝ) < (q.val.2 : ℝ) - (q.val.1 : ℝ) :=
+      sub_pos.mpr (Rat.cast_lt.mpr q.property)
     refine locallyIntegrable_iff.mpr fun K hK ↦ ?_
     have hint_prod : Integrable (fun z : (ℝ ∙ e)ᗮ × ℝ ↦
-        (K ×ˢ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)).indicator (fun z ↦
-          ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹ * s.indicator (1 : E → ℝ) (orthogonalLineEquiv e he z)) z)
+        (K ×ˢ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)).indicator (fun z ↦
+          ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹ *
+            s.indicator (1 : E → ℝ) (orthogonalLineEquiv e he z)) z)
         (volume.prod volume) := by
       have hs_prod : NullMeasurableSet ((orthogonalLineEquiv e he) ⁻¹' s) (volume.prod volume) :=
         hsm.preimage (measurePreserving_orthogonalLineEquiv e he).quasiMeasurePreserving
       have haesm : AEStronglyMeasurable (fun z : (ℝ ∙ e)ᗮ × ℝ ↦
-          ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹ * s.indicator (1 : E → ℝ) (orthogonalLineEquiv e he z))
+          ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹ *
+            s.indicator (1 : E → ℝ) (orthogonalLineEquiv e he z))
           (volume.prod volume) := by
         have h1 : (fun z : (ℝ ∙ e)ᗮ × ℝ ↦
-            ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹ *
+            ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹ *
               s.indicator (1 : E → ℝ) (orthogonalLineEquiv e he z)) =
-            fun z ↦ ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹ *
+            fun z ↦ ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹ *
               ((orthogonalLineEquiv e he) ⁻¹' s).indicator (1 : (ℝ ∙ e)ᗮ × ℝ → ℝ) z := by
           funext z; by_cases hz : orthogonalLineEquiv e he z ∈ s <;> simp [hz]
         rw [h1]
         exact aestronglyMeasurable_const.mul (aestronglyMeasurable_const.indicator₀ hs_prod)
-      have hmeas_box : MeasurableSet (K ×ˢ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)) :=
+      have hmeas_box : MeasurableSet (K ×ˢ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)) :=
         hK.isClosed.measurableSet.prod measurableSet_Ioo
-      have hfin_box : (volume.prod volume) (K ×ˢ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)) ≠ ⊤ := by
+      have hfin_box : (volume.prod volume) (K ×ˢ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)) ≠ ⊤ := by
         rw [Measure.prod_prod]
         exact ENNReal.mul_ne_top hK.measure_lt_top.ne measure_Ioo_lt_top.ne
       refine (integrable_indicator_iff hmeas_box).mpr ?_
       exact Measure.integrableOn_of_bounded hfin_box haesm
-        (M := ((q.1.2 : ℝ) - (q.1.1 : ℝ))⁻¹) (Eventually.of_forall fun z ↦ by
+        (M := ((q.val.2 : ℝ) - (q.val.1 : ℝ))⁻¹) (Eventually.of_forall fun z ↦ by
           rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr hq_pos.le)]
           by_cases hz : orthogonalLineEquiv e he z ∈ s <;> simp [hz, inv_nonneg.mpr hq_pos.le])
     have hintK : Integrable (K.indicator (L q)) volume := by
@@ -697,13 +700,14 @@ private lemma ae_preciseRepresentative_eq_lineSection {e : E} (he : ‖e‖ = 1)
       · simp only [indicator_of_mem hw, L]
         rw [← integral_indicator measurableSet_Ioo, ← integral_const_mul]
         refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-        by_cases ht : t ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ) <;> simp [hw, ht, orthogonalLineEquiv_apply]
+        by_cases ht : t ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ) <;>
+          simp [hw, ht, orthogonalLineEquiv_apply]
       · simp only [indicator_of_notMem hw]
         refine integral_eq_zero_of_ae (Eventually.of_forall fun t ↦ ?_)
         simp [hw]
     exact (integrable_indicator_iff hK.isClosed.measurableSet).mp hintK
   have hp_int (q : Q) : Integrable (p q) volume := by
-    let gq : E → ℝ≥0∞ := {x : E | ⟪e, x⟫ ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)}.indicator 1
+    let gq : E → ℝ≥0∞ := {x : E | ⟪e, x⟫ ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)}.indicator 1
     have hgqm : Measurable gq :=
       measurable_one.indicator (measurableSet_Ioo.preimage (innerSL ℝ e).continuous.measurable)
     have haem := aemeasurable_lintegral_count_reducedBoundary_lineSection he s hgqm
@@ -715,7 +719,7 @@ private lemma ae_preciseRepresentative_eq_lineSection {e : E} (he : ‖e‖ = 1)
       · filter_upwards [ae_restrict_mem measurableSet_reducedBoundary_measurability] with x hx
         have h1 : gq x ≤ 1 := by
           dsimp only [gq]
-          by_cases h : x ∈ {x : E | ⟪e, x⟫ ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)}
+          by_cases h : x ∈ {x : E | ⟪e, x⟫ ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)}
           · rw [Set.indicator_of_mem h]; rfl
           · rw [Set.indicator_of_notMem h]; exact zero_le_one
         have h2 : ENNReal.ofReal |⟪e, outerNormal volume ⊤ s x⟫| ≤ 1 := by
@@ -730,16 +734,16 @@ private lemma ae_preciseRepresentative_eq_lineSection {e : E} (he : ‖e‖ = 1)
       dsimp only [p]
       congr 1
       have hinner (t : ℝ) : ⟪e, (w : E) + t • e⟫ = t := by
-        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, zero_add,
-          real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
+        rw [inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property,
+          zero_add, real_inner_smul_right, real_inner_self_eq_norm_sq, he]; ring
       have hgq_eq : (fun t : ℝ ↦ gq ((w : E) + t • e)) =
-          (Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)).indicator (1 : ℝ → ℝ≥0∞) := by
+          (Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)).indicator (1 : ℝ → ℝ≥0∞) := by
         funext t
         dsimp only [gq]
-        have hmem : (w : E) + t • e ∈ {x : E | ⟪e, x⟫ ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)} ↔
-            t ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ) := by
+        have hmem : (w : E) + t • e ∈ {x : E | ⟪e, x⟫ ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)} ↔
+            t ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ) := by
           simp only [mem_ofPred_eq, hinner t]
-        by_cases ht : t ∈ Ioo (q.1.1 : ℝ) (q.1.2 : ℝ)
+        by_cases ht : t ∈ Ioo (q.val.1 : ℝ) (q.val.2 : ℝ)
         · rw [Set.indicator_of_mem (hmem.mpr ht), Set.indicator_of_mem ht]; rfl
         · rw [Set.indicator_of_notMem (mt hmem.mp ht), Set.indicator_of_notMem ht]
       rw [hgq_eq, lintegral_indicator_one measurableSet_Ioo,
@@ -858,7 +862,7 @@ private lemma ae_preciseRepresentative_eq_lineSection {e : E} (he : ‖e‖ = 1)
         module
       rw [hdecomp, norm_add_sq_real, real_inner_smul_right,
         Submodule.mem_orthogonal_singleton_iff_inner_left.mp
-          (((orthogonalLineEquiv e he).symm z).1 - x').2,
+          (((orthogonalLineEquiv e he).symm z).1 - x').property,
         mul_zero, mul_zero, add_zero, norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
       rfl
     have hdist_sq : ‖z - ((x' : E) + y • e)‖ ^ 2 ≤ r ^ 2 :=
@@ -1370,7 +1374,6 @@ theorem volpert_slicing_ball_fin2 :
           ((x' : EuclideanSpace ℝ (Fin 2)) + (-r) • e₁)⟫ < 0) := by
   intro e₁ x' hx' r
   have he₁ : ‖e₁‖ = 1 := by simp [e₁, PiLp.norm_single]
-  have h1 : 1 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 2)) := by simp
   have hr_pos : 0 < r :=
     Real.sqrt_pos.mpr (by nlinarith [norm_nonneg (x' : EuclideanSpace ℝ (Fin 2))])
   have hrsq : r ^ 2 = 1 - ‖(x' : EuclideanSpace ℝ (Fin 2))‖ ^ 2 :=
@@ -1378,12 +1381,12 @@ theorem volpert_slicing_ball_fin2 :
   have hnorm_add (t : ℝ) : ‖(x' : EuclideanSpace ℝ (Fin 2)) + t • e₁‖ ^ 2 =
       ‖(x' : EuclideanSpace ℝ (Fin 2))‖ ^ 2 + t ^ 2 := by
     rw [norm_add_sq_real, real_inner_smul_right,
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp x'.2, mul_zero, mul_zero, add_zero,
-      norm_smul, he₁, mul_one, Real.norm_eq_abs, sq_abs]
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp x'.property, mul_zero, mul_zero,
+      add_zero, norm_smul, he₁, mul_one, Real.norm_eq_abs, sq_abs]
   have hrb : {t : ℝ | (x' : EuclideanSpace ℝ (Fin 2)) + t • e₁ ∈
       reducedBoundary volume ⊤ (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)} = {-r, r} := by
     ext t
-    rw [mem_ofPred_eq, reducedBoundary_ball h1 0 one_pos, mem_sphere_zero_iff_norm,
+    rw [mem_ofPred_eq, reducedBoundary_ball one_pos, mem_sphere_zero_iff_norm,
       mem_insert_iff, mem_singleton_iff]
     constructor
     · intro h
@@ -1403,25 +1406,25 @@ theorem volpert_slicing_ball_fin2 :
         rw [hnorm_add, hrsq]; ring
   have hmem_pos : (x' : EuclideanSpace ℝ (Fin 2)) + r • e₁ ∈
       sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
-    rw [← reducedBoundary_ball h1 0 one_pos]
+    rw [← reducedBoundary_ball (μ := volume) one_pos]
     have hr_in : r ∈ {t : ℝ | (x' : EuclideanSpace ℝ (Fin 2)) + t • e₁ ∈
         reducedBoundary volume ⊤ (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)} := by
       rw [hrb]; exact Or.inr rfl
     exact hr_in
   have hmem_neg : (x' : EuclideanSpace ℝ (Fin 2)) + (-r) • e₁ ∈
       sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
-    rw [← reducedBoundary_ball h1 0 one_pos]
+    rw [← reducedBoundary_ball (μ := volume) one_pos]
     have hr_in : -r ∈ {t : ℝ | (x' : EuclideanSpace ℝ (Fin 2)) + t • e₁ ∈
         reducedBoundary volume ⊤ (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)} := by
       rw [hrb]; exact Or.inl rfl
     exact hr_in
   refine ⟨hrb, ?_, ?_⟩
-  · rw [outerNormal_ball_eq_of_mem_sphere h1 one_pos hmem_pos, inv_one, one_smul, sub_zero,
-      inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.2, zero_add,
+  · rw [outerNormal_ball one_pos hmem_pos, inv_one, one_smul, sub_zero, inner_add_right,
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.property, zero_add,
       real_inner_smul_right, real_inner_self_eq_norm_sq, he₁]
     linarith
-  · rw [outerNormal_ball_eq_of_mem_sphere h1 one_pos hmem_neg, inv_one, one_smul, sub_zero,
-      inner_add_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.2, zero_add,
+  · rw [outerNormal_ball one_pos hmem_neg, inv_one, one_smul, sub_zero, inner_add_right,
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp x'.property, zero_add,
       real_inner_smul_right, real_inner_self_eq_norm_sq, he₁]
     linarith
 

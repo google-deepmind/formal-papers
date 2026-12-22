@@ -43,9 +43,9 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
     have hEqS : sStage (Ordinal.omega0 * δ + (0 : ℕ)) = jensen δ := by
       simp [sStage_omega0_mul]
     rw [hEqS]
-    let f : ZFSet.{u} := ⋃ x : jensen δ, ({pair x.1 x.1} : ZFSet.{u})
+    let f : ZFSet.{u} := ⋃ x : jensen δ, ({pair x.val x.val} : ZFSet.{u})
     have hfR : IsRudimentary (fun xs : Fin 1 → ZFSet.{u} ↦
-        ⋃ x : xs 0, ({pair x.1 x.1} : ZFSet.{u})) :=
+        ⋃ x : xs 0, ({pair x.val x.val} : ZFSet.{u})) :=
       (((IsRudimentary.proj (n := 1) 0).pair (IsRudimentary.proj 0)).singleton).biUnion.congr
         fun _ ↦ rfl
     have hfJ : f ∈ jensen (δ + 1) :=
@@ -171,9 +171,9 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
           | 2 => exact hg0J)
     let fOpCell (i : Fin 17) (a y b z g : ZFSet.{u}) : ZFSet.{u} :=
       ZFSet.sep (fun _ ↦ pair a y ∈ g ∧ pair b z ∈ g)
-        (singleton (pair (pair (natZF.{u} (i.1 + 1)) (pair a b)) (basisOp i y z)))
+        (singleton (pair (pair (natZF.{u} (i.val + 1)) (pair a b)) (basisOp i y z)))
     let fOp (i : Fin 17) : ZFSet.{u} :=
-      ⋃ a : jensen δ, ⋃ y : u', ⋃ b : jensen δ, ⋃ z : u', fOpCell i a.1 y.1 b.1 z.1 g0
+      ⋃ a : jensen δ, ⋃ y : u', ⋃ b : jensen δ, ⋃ z : u', fOpCell i a.val y.val b.val z.val g0
     have hfOpJ : ∀ i : Fin 17, fOp i ∈ jensen (δ + 1) := by
       intro i
       have hD0 : IsD0 6 (fun ws : Fin 6 → ZFSet.{u} ↦
@@ -182,16 +182,16 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
       have hSepSingle : IsRudimentary (fun vs : Fin 5 → ZFSet.{u} ↦
           fOpCell i (vs 0) (vs 1) (vs 2) (vs 3) (vs 4)) := by
         have hS : IsRudimentary (fun vs : Fin 5 → ZFSet.{u} ↦
-            singleton (pair (pair (natZF.{u} (i.1 + 1)) (pair (vs 0) (vs 2)))
+            singleton (pair (pair (natZF.{u} (i.val + 1)) (pair (vs 0) (vs 2)))
               (basisOp i (vs 1) (vs 3)))) :=
-          (((isRudimentary_constNatOrdinal 5 (i.1 + 1)).pair
+          (((isRudimentary_constNatOrdinal 5 (i.val + 1)).pair
             ((IsRudimentary.proj 0).pair (IsRudimentary.proj 2))).pair
             ((isRudimentary_basisOp.{u} i).comp (Hs := ![fun vs ↦ vs 1, fun vs ↦ vs 3])
               (fun k ↦ by match k with
                 | 0 => exact IsRudimentary.proj 1
                 | 1 => exact IsRudimentary.proj 3))).singleton
         exact (hD0.isRudimentary_sep.comp
-          (Hs := ![fun vs ↦ singleton (pair (pair (natZF.{u} (i.1 + 1)) (pair (vs 0) (vs 2)))
+          (Hs := ![fun vs ↦ singleton (pair (pair (natZF.{u} (i.val + 1)) (pair (vs 0) (vs 2)))
               (basisOp i (vs 1) (vs 3))),
             fun vs ↦ vs 0, fun vs ↦ vs 1, fun vs ↦ vs 2, fun vs ↦ vs 3, fun vs ↦ vs 4])
           (fun k ↦ by match k with
@@ -202,16 +202,17 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
             | 4 => exact IsRudimentary.proj 3
             | 5 => exact IsRudimentary.proj 4)).congr fun _ ↦ rfl
       have hZ : IsRudimentary (fun vs : Fin 5 → ZFSet.{u} ↦
-          ⋃ z : vs 0, fOpCell i (vs 1) (vs 2) (vs 3) z.1 (vs 4)) :=
+          ⋃ z : vs 0, fOpCell i (vs 1) (vs 2) (vs 3) z.val (vs 4)) :=
         (hSepSingle.reindex ![1, 2, 3, 0, 4]).biUnion.congr fun _ ↦ rfl
       have hB : IsRudimentary (fun vs : Fin 5 → ZFSet.{u} ↦
-          ⋃ b : vs 0, ⋃ z : vs 1, fOpCell i (vs 2) (vs 3) b.1 z.1 (vs 4)) :=
+          ⋃ b : vs 0, ⋃ z : vs 1, fOpCell i (vs 2) (vs 3) b.val z.val (vs 4)) :=
         (hZ.reindex ![1, 2, 3, 0, 4]).biUnion.congr fun _ ↦ rfl
       have hY : IsRudimentary (fun vs : Fin 5 → ZFSet.{u} ↦
-          ⋃ y : vs 0, ⋃ b : vs 1, ⋃ z : vs 2, fOpCell i (vs 3) y.1 b.1 z.1 (vs 4)) :=
+          ⋃ y : vs 0, ⋃ b : vs 1, ⋃ z : vs 2, fOpCell i (vs 3) y.val b.val z.val (vs 4)) :=
         (hB.reindex ![1, 2, 3, 0, 4]).biUnion.congr fun _ ↦ rfl
       have hA : IsRudimentary (fun vs : Fin 4 → ZFSet.{u} ↦
-          ⋃ a : vs 0, ⋃ y : vs 2, ⋃ b : vs 1, ⋃ z : vs 2, fOpCell i a.1 y.1 b.1 z.1 (vs 3)) :=
+          ⋃ a : vs 0, ⋃ y : vs 2, ⋃ b : vs 1, ⋃ z : vs 2, fOpCell i a.val y.val b.val z.val
+              (vs 3)) :=
         (hY.reindex (n := 4) ![2, 1, 2, 0, 3]).biUnion.congr fun _ ↦ rfl
       exact hrc1 hA ![jensen δ, jensen δ, u', g0]
         (fun k ↦ by match k with
@@ -244,12 +245,12 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
       · obtain ⟨i, hi⟩ := mem_iUnion.mp hpO
         simp only [fOp, fOpCell, mem_iUnion, mem_sep, mem_singleton] at hi
         obtain ⟨⟨a, ha⟩, ⟨y, hy⟩, ⟨b, hb⟩, ⟨z, hz⟩, rfl, _, _⟩ := hi
-        exact mem_prod.mpr ⟨_, hrcδ.pair_mem (natZF_mem_jensen hδ (i.1 + 1))
+        exact mem_prod.mpr ⟨_, hrcδ.pair_mem (natZF_mem_jensen hδ (i.val + 1))
           (hrcδ.pair_mem ha hb), _, basisOp_mem_basisStep i hy hz, rfl⟩
     · intro x y₁ y₂ h1 h2
       have hMem : ∀ {w : ZFSet.{u}}, pair x w ∈ f' →
           (∃ a, x = pair (natZF.{u} 0) a ∧ pair a w ∈ g0) ∨
-          (∃ (i : Fin 17) (a y b z : ZFSet.{u}), x = pair (natZF.{u} (i.1 + 1)) (pair a b) ∧
+          (∃ (i : Fin 17) (a y b z : ZFSet.{u}), x = pair (natZF.{u} (i.val + 1)) (pair a b) ∧
             w = basisOp i y z ∧ pair a y ∈ g0 ∧ pair b z ∈ g0) := by
         intro w hw
         rcases mem_union.mp hw with hwB | hwO
@@ -283,8 +284,8 @@ theorem exists_surj_jensen_sStage_add_nat {δ : Ordinal.{u}} (hδ : 0 < δ) :
             a, y, rfl, hga⟩))⟩
       · obtain ⟨a, haδ, hga⟩ := hg0Surj v hv
         obtain ⟨b, hbδ, hgb⟩ := hg0Surj w hw
-        refine ⟨pair (natZF (i.1 + 1)) (pair a b),
-          hrcδ.pair_mem (natZF_mem_jensen hδ (i.1 + 1)) (hrcδ.pair_mem haδ hbδ),
+        refine ⟨pair (natZF (i.val + 1)) (pair a b),
+          hrcδ.pair_mem (natZF_mem_jensen hδ (i.val + 1)) (hrcδ.pair_mem haδ hbδ),
           mem_union.mpr (Or.inr (mem_iUnion.mpr ⟨i, ?_⟩))⟩
         simp only [fOp, fOpCell, mem_iUnion, mem_sep, mem_singleton]
         exact ⟨⟨a, haδ⟩, ⟨v, hv⟩, ⟨b, hbδ⟩, ⟨w, hw⟩, rfl, hga, hgb⟩

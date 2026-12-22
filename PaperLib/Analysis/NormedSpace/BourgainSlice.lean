@@ -34,6 +34,11 @@ Lemma II.1), without assuming completeness.
   `NormedSpace.isRelWeaklyOpen_ball_fin_two_real`,
   `NormedSpace.not_single_slice_of_subset_ball`,
   `NormedSpace.not_single_slice_ball_fin_two_real`.
+
+## References
+
+* Stefano Ciaci, *On the transfinite symmetric strong diameter two property*, arXiv:2302.14414
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ theorem isRelWeaklyOpen_sep_lt_abs {ι : Type*} [Finite ι] (S : Set E)
   let V : Set (WeakSpace ℝ E) :=
     ⋂ i : ι, (fun y : WeakSpace ℝ E ↦ |f i ((toWeakSpace ℝ E).symm y)|) ⁻¹' Iio δ
   have hV_open : IsOpen V := isOpen_iInter_of_finite fun i ↦
-    isOpen_Iio.preimage (WeakBilin.eval_continuous (topDualPairing ℝ E).flip (f i)).abs
+    isOpen_Iio.preimage (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (f i)).abs
   have hEq : {x ∈ S | ∀ i : ι, |f i x| < δ} = S ∩ toWeakSpace ℝ E ⁻¹' V := by ext x; simp [V]
   exact hEq ▸ isRelWeaklyOpen_inter_preimage S hV_open
 
@@ -132,7 +137,7 @@ theorem isRelWeaklyOpen_sep_gt {ι : Type*} [Finite ι] (S : Set E)
   let V : Set (WeakSpace ℝ E) :=
     ⋂ i : ι, (fun y : WeakSpace ℝ E ↦ f i ((toWeakSpace ℝ E).symm y)) ⁻¹' Ioi (α i)
   have hV_open : IsOpen V := isOpen_iInter_of_finite fun i ↦
-    isOpen_Ioi.preimage (WeakBilin.eval_continuous (topDualPairing ℝ E).flip (f i))
+    isOpen_Ioi.preimage (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (f i))
   have hEq : {x ∈ S | ∀ i : ι, α i < f i x} = S ∩ toWeakSpace ℝ E ⁻¹' V := by ext x; simp [V]
   exact hEq ▸ isRelWeaklyOpen_inter_preimage S hV_open
 

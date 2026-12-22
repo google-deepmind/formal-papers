@@ -16,10 +16,17 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.ContDiffRepresentative
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -34,6 +41,12 @@ depend only on the chart ball and derivative order (independent of any ambient d
 Parseval derivative bound for exponentially damped eigenfunction expansions.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,8 +243,8 @@ private lemma exists_clm_of_exists_value_eq_on_closedSubmodule {n : ℕ}
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ x ∈ S, ∀ (U : Wkp volume V 2 m), Wkp.value m U = L x → ‖U‖ ≤ C * ‖x‖ := by
   have _ : CompleteSpace S := hS.completeSpace_coe
-  let Tfun : S → Wkp volume V 2 m := fun x ↦ (hex x.1 x.2).choose
-  have hTfun : ∀ x : S, Wkp.value m (Tfun x) = L x.1 := fun x ↦ (hex x.1 x.2).choose_spec
+  let Tfun : S → Wkp volume V 2 m := fun x ↦ (hex x.val x.property).choose
+  have hTfun : ∀ x : S, Wkp.value m (Tfun x) = L x.val := fun x ↦ (hex x.val x.property).choose_spec
   let T : S →ₗ[ℝ] Wkp volume V 2 m :=
     { toFun := Tfun
       map_add' := fun x y ↦ Wkp.ext m <| by
@@ -244,9 +257,9 @@ private lemma exists_clm_of_exists_value_eq_on_closedSubmodule {n : ℕ}
       have h1 : Tendsto (fun i ↦ Wkp.value m (T (seq i))) atTop (𝓝 (Wkp.value m U)) := by
         simpa only [Function.comp_def, Wkp.valueL_apply] using
           (Wkp.valueL m).continuous.continuousAt.tendsto.comp hTseq
-      have h2 : Tendsto (fun i ↦ Wkp.value m (T (seq i))) atTop (𝓝 (L x.1)) :=
+      have h2 : Tendsto (fun i ↦ Wkp.value m (T (seq i))) atTop (𝓝 (L x.val)) :=
         (L.continuous.continuousAt.tendsto.comp
-          (continuous_subtype_val.continuousAt.tendsto.comp hseq)).congr fun i ↦
+          (continuous_subtypeVal.continuousAt.tendsto.comp hseq)).congr fun i ↦
             (hTfun (seq i)).symm
       exact Wkp.ext m <| (tendsto_nhds_unique h1 h2).trans (hTfun x).symm
   refine ⟨‖Tclm‖, norm_nonneg Tclm, fun x hx U hU ↦ ?_⟩
@@ -297,14 +310,15 @@ private lemma exists_wkp_elliptic_gain_bound {n : ℕ}
       isClosed_singleton.preimage (weakSolResidual hcoeff' k v).continuous
   let L : W1p volume Ω 2 × Wkp volume Ω 2 k →L[ℝ]
       Lp ℝ 2 (volume.restrict (V : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (W1p.valueL.comp (W1p.restrictL hVΩ_le)).comp (ContinuousLinearMap.fst ℝ _ _)
+    (W1p.value.comp (W1p.restrictL hVΩ_le)).comp (ContinuousLinearMap.fst ℝ _ _)
   have hL : ∀ p : W1p volume Ω 2 × Wkp volume Ω 2 k,
-      L p = W1p.value (W1p.restrictL hVΩ_le p.1) := fun _ ↦ W1p.valueL_apply _
+      L p = W1p.value (W1p.restrictL hVΩ_le p.1) := fun _ ↦ rfl
   obtain ⟨C, hC_nn, hC⟩ := exists_clm_of_exists_value_eq_on_closedSubmodule
     (weakSolSubmodule hcoeff' k) hS_closed (V := V) (k + 2) L fun p hp ↦ by
       rw [hL]
-      exact ha_ell.exists_value_eq_value_restrictL_of_contDiffOn ha_smooth contDiffOn_const
-        contDiffOn_const k ((hmem_iff p).mp hp) hV hVΩ
+      exact ha_ell.exists_value_eq_value_restrictL_of_contDiffOn k
+        (fun i j ↦ (ha_smooth i j).of_le (by simp)) contDiffOn_const contDiffOn_const
+        ((hmem_iff p).mp hp) hV hVΩ
   refine ⟨C, hC_nn, fun u F hu U hU ↦ ?_⟩
   calc ‖U‖ ≤ C * ‖(u, F)‖ := hC (u, F) ((hmem_iff (u, F)).mpr hu) U (hU.trans (hL (u, F)).symm)
     _ ≤ C * (‖u‖ + ‖F‖) := mul_le_mul_of_nonneg_left
@@ -327,7 +341,8 @@ private lemma exists_wkp_mul_contDiffOn_bound {n : ℕ}
           ‖F‖ ≤ C * ‖w‖ := by
   have hex : ∀ w : Wkp volume Ω 2 k, ∃ F : Wkp volume Ω 2 k,
       (Wkp.value k F : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)] fun ξ ↦ ρ ξ * Wkp.value k w ξ :=
-    fun w ↦ Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ_comp hΩU k hρ w
+    fun w ↦ Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ_comp hΩU k
+      (hρ.of_le (by simp)) w
   let Mfun : Wkp volume Ω 2 k → Wkp volume Ω 2 k := fun w ↦ (hex w).choose
   have hMfun : ∀ w, (Wkp.value k (Mfun w) : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
       fun ξ ↦ ρ ξ * Wkp.value k w ξ := fun w ↦ (hex w).choose_spec
@@ -726,7 +741,7 @@ private lemma exists_sup_le_mul_wkp_norm_ball {n : ℕ}
     Measure.eqOn_open_of_ae_eq ((hrep_ae u).symm.trans hgu) V.isOpen (hrep_cont u) hg
   let evalL : Wkp volume V 2 k₀ →ₗ[ℝ] C(K, ℝ) :=
     { toFun := fun u ↦
-        ⟨fun x ↦ rep u x.1, (hrep_cont u).domRestrict.comp (continuous_inclusion hKV)⟩
+        ⟨fun x ↦ rep u x.val, (hrep_cont u).domRestrict.comp (continuous_inclusion hKV)⟩
       map_add' := fun u v ↦ by
         ext ⟨ξ, hξ⟩
         refine hrep_unique (u + v) ((hrep_cont u).add (hrep_cont v)) ?_ (hKV hξ)
@@ -734,7 +749,7 @@ private lemma exists_sup_le_mul_wkp_norm_ball {n : ℕ}
           with x hx hu hv; rw [Wkp.value_add, hx, Pi.add_apply, hu, hv]; rfl
       map_smul' := fun c u ↦ by
         ext ⟨ξ, hξ⟩
-        simp only [RingHom.id_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul]
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         refine hrep_unique (c • u) (continuousOn_const.mul (hrep_cont u)) ?_ (hKV hξ)
         filter_upwards [Lp.coeFn_smul c (Wkp.value k₀ u), hrep_ae u] with x hx hu
         rw [Wkp.value_smul, hx, Pi.smul_apply, smul_eq_mul, hu]; rfl }
@@ -770,7 +785,7 @@ private lemma exists_sup_le_mul_wkp_norm_ball {n : ℕ}
         have hbound : ∀ᵐ ξ ∂volume.restrict W, ‖(rep (seq m) - hExt) ξ‖ ≤ ‖evalL (seq m) - h‖ := by
           filter_upwards [ae_restrict_mem isOpen_ball.measurableSet] with ξ hξ
           have hval : (rep (seq m) - hExt) ξ = (evalL (seq m) - h) ⟨ξ, hWK hξ⟩ := by
-            simp only [Pi.sub_apply, hExt, hWK hξ, ↓reduceDIte, ContinuousMap.coe_sub]; rfl
+            simp only [Pi.sub_apply, hExt, hWK hξ, ↓reduceDIte, FunLike.coe_sub]; rfl
           rw [hval]; exact ContinuousMap.norm_coe_le_norm (evalL (seq m) - h) ⟨ξ, hWK hξ⟩
         simpa only [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound
           ((((hrep_cont (seq m)).mono hWV).sub hhExt_cont).aestronglyMeasurable
@@ -785,7 +800,7 @@ private lemma exists_sup_le_mul_wkp_norm_ball {n : ℕ}
       have heq_W : EqOn (rep u) hExt W := Measure.eqOn_open_of_ae_eq
         (((eLpNorm_eq_zero_iff (by norm_num)).mp hzero).mono fun _ h ↦ sub_eq_zero.mp h)
         isOpen_ball ((hrep_cont u).mono hWV) hhExt_cont
-      have hdense : Dense ({x : K | x.1 ∈ W}) := by
+      have hdense : Dense ({x : K | x.val ∈ W}) := by
         rw [dense_iff_closure_eq]; ext ⟨ξ, hξ⟩; simp only [mem_univ, iff_true]
         have hξ_cl : ξ ∈ closure W := by rwa [closure_ball ξ₀ hr₁.ne']
         obtain ⟨xseq, hxW, hxtend⟩ := mem_closure_iff_seq_limit.1 hξ_cl
@@ -965,11 +980,11 @@ private lemma energyFormH1_eq_setIntegral_of_divMatrixGradient {n : ℕ}
     ∀ v : W1p0 volume B 2,
       energyFormH1 a 0 0 u (v : W1p volume B 2) =
         ∫ ξ in B, F ξ * W1p.value (v : W1p volume B 2) ξ := by
-  let Φ : W1p volume B 2 →L[ℝ] ℝ := energyFormH1L hcoeff u - (innerSL ℝ F).comp W1p.valueL
+  let Φ : W1p volume B 2 →L[ℝ] ℝ := energyFormH1L hcoeff u - (innerSL ℝ F).comp W1p.value
   have hΦ_eq : ∀ w : W1p volume B 2,
       Φ w = energyFormH1 a 0 0 u w - ∫ ξ in B, F ξ * W1p.value w ξ := fun w ↦ by
     simp only [Φ, sub_apply, ContinuousLinearMap.comp_apply, energyFormH1L_apply,
-      innerSL_apply_apply, W1p.valueL_apply, L2.inner_def, RCLike.inner_apply, conj_trivial]
+      innerSL_apply_apply, L2.inner_def, RCLike.inner_apply, conj_trivial]
     congr 1; exact integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ mul_comm _ _)
   have hgrad := W1p.gradient_ae_eq_of_contDiffOn u (hg.of_le one_le_two) hug
   have hzero : ∀ φ : 𝓓(B, ℝ), W1p.ofTestFunctionₗ volume B 2 φ ∈ Φ ⁻¹' ({0} : Set ℝ) := fun φ ↦ by
@@ -998,7 +1013,7 @@ private lemma energyFormH1_eq_setIntegral_of_divMatrixGradient {n : ℕ}
             with ξ hF hφ; rw [hF, hφ]
   intro v
   exact sub_eq_zero.mp ((hΦ_eq _).symm.trans
-    (w1p0Submodule_subset_of_isClosed (isClosed_singleton.preimage Φ.continuous) hzero v.2))
+    (w1p0Submodule_subset_of_isClosed (isClosed_singleton.preimage Φ.continuous) hzero v.property))
 
 omit [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]

@@ -34,9 +34,15 @@ homogeneity and trivial involutions.
 - `Quandle.SymmetricRack.IsHomogeneous`, `Quandle.SymmetricRack.IsHomogeneous.rack`,
   `Quandle.SymmetricRack.isHomogeneous_congr`, `Quandle.SymmetricRack.IsTrivialSymm`,
   `Quandle.SymmetricRack.IsTrivialSymm.isInvolutory`: homogeneity and trivial good involutions.
+
+## References
+
+* Biswadeep Karmakar, Deepanshi Saraf, Mahender Singh, *Generalized (co)homology of symmetric
+  quandles over homogeneous Beck modules*, arXiv:2401.14143 (2024) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Quandles
 
@@ -46,7 +52,7 @@ namespace Rack
 
 /-- A map `symm : R → R` on a rack `R` is a **good involution** if for all `x y : R`:
 (S1) `symm (symm x) = x`, (S2) `symm (y ◃ x) = y ◃ symm x`, and (S3) `symm y ◃ x = y ◃⁻¹ x`. -/
-def IsGoodInvolution {R : Type*} [Rack R] (symm : R → R) : Prop :=
+@[expose] def IsGoodInvolution {R : Type*} [Rack R] (symm : R → R) : Prop :=
   (∀ x : R, symm (symm x) = x) ∧
     (∀ x y : R, symm (y ◃ x) = y ◃ symm x) ∧
     (∀ x y : R, symm y ◃ x = y ◃⁻¹ x)
@@ -141,7 +147,7 @@ namespace SymmetricRack
 
 /-- Constructs a `Quandle.SymmetricRack R` instance from an existing `[Rack R]` and a map
 `symm : R → R` satisfying `Rack.IsGoodInvolution symm`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofGoodInvolution {R : Type*} [Rack R] (symm : R → R) (h : Rack.IsGoodInvolution symm) :
     SymmetricRack R where
   symm := symm
@@ -206,7 +212,7 @@ theorem symm_eq_symm_iff {x y : R} : symm x = symm y ↔ x = y := symm_injective
 
 variable (R) in
 /-- Bundles `SymmetricRack.symm : R → R` as a self-inverse bijection `R ≃ R`. -/
-def symmEquiv : R ≃ R := ⟨symm, symm, symm_symm, symm_symm⟩
+@[expose] def symmEquiv : R ≃ R := ⟨symm, symm, symm_symm, symm_symm⟩
 
 /-- Evaluation of `SymmetricRack.symmEquiv R` at `x : R`. -/
 @[simp, grind =] theorem symmEquiv_apply (x : R) : symmEquiv R x = symm x := rfl
@@ -271,7 +277,7 @@ namespace SymmetricQuandle
 
 /-- Constructs a `Quandle.SymmetricQuandle Q` instance from an existing `[Quandle Q]` and a map
 `symm : Q → Q` satisfying `Rack.IsGoodInvolution symm`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofGoodInvolution {Q : Type*} [_root_.Quandle Q] (symm : Q → Q)
     (h : Rack.IsGoodInvolution symm) : SymmetricQuandle Q where
   symm := symm
@@ -371,7 +377,7 @@ instance instFunLike : FunLike (SymRackHom X Y) X Y where
 
 variable (X) in
 /-- Identity symmetric rack homomorphism on `X`. -/
-def id : SymRackHom X X := { ShelfHom.id X with map_symm' := fun _ ↦ rfl }
+@[expose] def id : SymRackHom X X := { ShelfHom.id X with map_symm' := fun _ ↦ rfl }
 
 variable (X) in
 /-- `SymRackHom X X` is inhabited by `SymRackHom.id X`. -/
@@ -384,7 +390,7 @@ instance instInhabited : Inhabited (SymRackHom X X) := ⟨id X⟩
 @[simp] theorem toShelfHom_id : (id X).toShelfHom = ShelfHom.id X := rfl
 
 /-- Composition of symmetric rack homomorphisms. -/
-def comp (g : SymRackHom Y Z) (f : SymRackHom X Y) : SymRackHom X Z :=
+@[expose] def comp (g : SymRackHom Y Z) (f : SymRackHom X Y) : SymRackHom X Z :=
   { g.toShelfHom.comp f.toShelfHom with map_symm' := fun x ↦ by simp }
 
 @[simp, grind =] theorem comp_apply (g : SymRackHom Y Z) (f : SymRackHom X Y) (x : X) :
@@ -410,18 +416,18 @@ variable {T X Y : Type*} [SymmetricRack T] [SymmetricRack X] [SymmetricRack Y]
 
 variable (X Y) in
 /-- First projection `SymRackHom (X × Y) X` from a product of symmetric racks. -/
-def fst : SymRackHom (X × Y) X := { ShelfHom.fst X Y with map_symm' := fun _ ↦ rfl }
+@[expose] def fst : SymRackHom (X × Y) X := { ShelfHom.fst X Y with map_symm' := fun _ ↦ rfl }
 
 variable (X Y) in
 /-- Second projection `SymRackHom (X × Y) Y` from a product of symmetric racks. -/
-def snd : SymRackHom (X × Y) Y := { ShelfHom.snd X Y with map_symm' := fun _ ↦ rfl }
+@[expose] def snd : SymRackHom (X × Y) Y := { ShelfHom.snd X Y with map_symm' := fun _ ↦ rfl }
 
 @[simp, grind =] theorem fst_apply (p : X × Y) : fst X Y p = p.1 := rfl
 
 @[simp, grind =] theorem snd_apply (p : X × Y) : snd X Y p = p.2 := rfl
 
 /-- Universal product morphism `SymRackHom T (X × Y)` of two symmetric rack homomorphisms. -/
-def prod (f : SymRackHom T X) (g : SymRackHom T Y) : SymRackHom T (X × Y) :=
+@[expose] def prod (f : SymRackHom T X) (g : SymRackHom T Y) : SymRackHom T (X × Y) :=
   { f.toShelfHom.prod g.toShelfHom with
     map_symm' := fun x ↦ Prod.ext (f.map_symm x) (g.map_symm x) }
 
@@ -438,7 +444,7 @@ def prod (f : SymRackHom T X) (g : SymRackHom T Y) : SymRackHom T (X × Y) :=
     ((fst X Y).comp h).prod ((snd X Y).comp h) = h := by ext x <;> rfl
 
 /-- Coordinate projection `SymRackHom (∀ j, R j) (R i)` from an indexed product. -/
-def piEval {ι : Type*} (R : ι → Type*) [∀ j, SymmetricRack (R j)] (i : ι) :
+@[expose] def piEval {ι : Type*} (R : ι → Type*) [∀ j, SymmetricRack (R j)] (i : ι) :
     SymRackHom (∀ j, R j) (R i) :=
   { ShelfHom.piEval R i with map_symm' := fun _ ↦ rfl }
 
@@ -446,7 +452,7 @@ def piEval {ι : Type*} (R : ι → Type*) [∀ j, SymmetricRack (R j)] (i : ι)
     (i : ι) (f : ∀ j, R j) : piEval R i f = f i := rfl
 
 /-- Universal morphism `SymRackHom T (∀ i, R i)` into an indexed direct product. -/
-def pi {ι : Type*} {R : ι → Type*} [∀ i, SymmetricRack (R i)]
+@[expose] def pi {ι : Type*} {R : ι → Type*} [∀ i, SymmetricRack (R i)]
     (f : ∀ i, SymRackHom T (R i)) : SymRackHom T (∀ i, R i) :=
   { ShelfHom.pi (fun i ↦ (f i).toShelfHom) with
     map_symm' := fun x ↦ funext fun i ↦ (f i).map_symm x }
@@ -522,7 +528,7 @@ protected theorem surjective (e : SymRackEquiv X Y) : Function.Surjective e :=
 
 variable (X) in
 /-- Identity symmetric rack equivalence on `X`. -/
-@[refl] def refl : SymRackEquiv X X :=
+@[expose, refl] def refl : SymRackEquiv X X :=
   { ShelfEquiv.refl X with map_symm' := fun _ ↦ rfl }
 
 variable (X) in
@@ -538,7 +544,7 @@ instance instInhabited : Inhabited (SymRackEquiv X X) := ⟨refl X⟩
 @[simp] theorem toSymRackHom_refl : (refl X).toSymRackHom = SymRackHom.id X := rfl
 
 /-- Inverse symmetric rack equivalence: the inverse bijection preserves `◃` and `symm`. -/
-@[symm] def symm (e : SymRackEquiv X Y) : SymRackEquiv Y X :=
+@[expose, symm] def symm (e : SymRackEquiv X Y) : SymRackEquiv Y X :=
   { e.toShelfEquiv.symm with
     map_symm' := fun u ↦ e.injective <| by
       change e (e.toShelfEquiv.symm (SymmetricRack.symm u)) =
@@ -571,7 +577,7 @@ theorem eq_symm_apply (e : SymRackEquiv X Y) {x : Y} {y : X} : y = e.symm x ↔ 
   e.toEquiv.eq_symm_apply
 
 /-- Composition of symmetric rack equivalences in diagram order (`(e₁.trans e₂) x = e₂ (e₁ x)`). -/
-@[trans] def trans (e₁ : SymRackEquiv X Y) (e₂ : SymRackEquiv Y Z) : SymRackEquiv X Z :=
+@[expose, trans] def trans (e₁ : SymRackEquiv X Y) (e₂ : SymRackEquiv Y Z) : SymRackEquiv X Z :=
   { e₁.toShelfEquiv.trans e₂.toShelfEquiv with map_symm' := fun x ↦ by simp }
 
 @[simp, grind =] theorem trans_apply (e₁ : SymRackEquiv X Y) (e₂ : SymRackEquiv Y Z) (x : X) :
@@ -604,7 +610,7 @@ theorem trans_assoc (e₁ : SymRackEquiv X Y) (e₂ : SymRackEquiv Y Z) (e₃ : 
   ext x; simp
 
 /-- Upgrades a bijective `SymRackHom` to a `SymRackEquiv`. -/
-noncomputable def ofBijective (f : SymRackHom X Y) (hf : Function.Bijective f) :
+@[expose] noncomputable def ofBijective (f : SymRackHom X Y) (hf : Function.Bijective f) :
     SymRackEquiv X Y :=
   { ShelfEquiv.ofBijective f.toShelfHom hf with map_symm' := f.map_symm }
 
@@ -655,7 +661,7 @@ theorem inv_eq_symm (e : SymRackEquiv X X) : e⁻¹ = e.symm := rfl
 
 variable (X) in
 /-- Faithful group homomorphism embedding `SymRackEquiv X X` into `Equiv.Perm X`. -/
-def toPermHom : SymRackEquiv X X →* Equiv.Perm X where
+@[expose] def toPermHom : SymRackEquiv X X →* Equiv.Perm X where
   toFun e := e.toEquiv
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -674,7 +680,8 @@ instance instMulAction : MulAction (SymRackEquiv X X) X where
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
-@[simp, grind =] theorem smul_def (e : SymRackEquiv X X) (x : X) : e • x = e x := rfl
+/-- Definitional unfolding of the evaluation action `e • x = e x`. -/
+@[grind =] theorem smul_def (e : SymRackEquiv X X) (x : X) : e • x = e x := rfl
 
 /-- The evaluation action of `SymRackEquiv X X` on `X` is faithful. -/
 instance instFaithfulSMul : FaithfulSMul (SymRackEquiv X X) X := ⟨fun h ↦ ext h⟩
@@ -687,7 +694,7 @@ namespace SymmetricRack
 
 /-- A symmetric rack `R` is **homogeneous** if `R` is nonempty and its symmetric rack
 automorphism group `SymRackEquiv R R` acts pretransitively on `R`. -/
-def IsHomogeneous (R : Type*) [SymmetricRack R] : Prop :=
+@[expose] def IsHomogeneous (R : Type*) [SymmetricRack R] : Prop :=
   Nonempty R ∧ MulAction.IsPretransitive (SymRackEquiv R R) R
 
 /-- Definitional unfolding of `SymmetricRack.IsHomogeneous`. -/
@@ -719,7 +726,7 @@ theorem isHomogeneous_congr {R₁ R₂ : Type*} [SymmetricRack R₁] [SymmetricR
     exact ⟨e.trans (β.trans e.symm), by simp [hβ]⟩
 
 /-- A symmetric rack `R` has a **trivial good involution** when `symm x = x` for all `x : R`. -/
-def IsTrivialSymm (R : Type*) [SymmetricRack R] : Prop := ∀ x : R, symm x = x
+@[expose] def IsTrivialSymm (R : Type*) [SymmetricRack R] : Prop := ∀ x : R, symm x = x
 
 /-- Definitional unfolding of `SymmetricRack.IsTrivialSymm`. -/
 theorem isTrivialSymm_def (R : Type*) [SymmetricRack R] :

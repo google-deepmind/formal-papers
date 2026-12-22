@@ -54,6 +54,11 @@ from `PaperLib.Combinatorics.SimpleGraph.EquitableChromaticNumber`:
   `SimpleGraph.not_equitablyColorable_completeEquipartiteGraph_two_odd`,
   `SimpleGraph.equitableChromaticThreshold_completeEquipartiteGraph_two_odd`,
   `SimpleGraph.equitableChromaticNumber_lt_threshold_completeEquipartiteGraph_two_odd`.
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Yaping Mao, *On the equitable vertex arboricity of complete
+  tripartite graphs*, arXiv:1506.03530 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

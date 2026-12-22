@@ -38,6 +38,11 @@ Radon–Nikodym derivatives (`ProbabilityTheory.finKlDiv_le_of_rn_le`), and `Fin
   `ProbabilityTheory.rvExpectedShortfall_le_entropicValueAtRisk`,
   `ProbabilityTheory.finKlDiv_le_of_rn_le`, `ProbabilityTheory.finCVaR_lt_finEVaR_fin2`,
   `ProbabilityTheory.exists_finKlDiv_gt_neg_log_add_inv_mul`.
+
+## References
+
+* Xinyi Ni, Lifeng Lai, *Robust Risk-Sensitive Reinforcement Learning with Conditional
+  Value-at-Risk*, arXiv:2405.01718 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1416,7 +1421,7 @@ theorem exists_notMem_finKlAmbiguitySet_fin2 :
 
 /-- Strict separation `finCVaR p (1 - 3 / 4) Z = 2 / 3 < finEVaR p (3 / 4) Z` on `Fin 2`. -/
 theorem finCVaR_lt_finEVaR_fin2 :
-    let p : Fin 2 → ℝ := fun _ ↦ 1 / 2; let Z : Fin 2 → ℝ := fun i ↦ (i.1 : ℝ)
+    let p : Fin 2 → ℝ := fun _ ↦ 1 / 2; let Z : Fin 2 → ℝ := fun i ↦ (i.val : ℝ)
     finCVaR p (1 - 3 / 4) Z = 2 / 3 ∧ finCVaR p (1 - 3 / 4) Z < finEVaR p (3 / 4) Z := by
   intro p Z
   have hp : IsProbDist p := ⟨fun _ ↦ by norm_num, by simp [p]⟩

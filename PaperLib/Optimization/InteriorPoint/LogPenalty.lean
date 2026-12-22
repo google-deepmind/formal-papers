@@ -72,6 +72,12 @@ This module extends `Optimization.quadLogBarrier`
   `Optimization.tendsto_quadLogBarrier_inv_add_two_neg_one`,
   `Optimization.tendsto_quadLogBarrier_sq_inv_add_two_neg_one`,
   `Optimization.not_tendsto_quadLogBarrier_sq_inv_add_two_atTop`.
+
+## References
+
+* Tingwei Meng, Zhen Zhang, Jérôme Darbon, George Em Karniadakis, *SympOCnet: Solving Optimal
+  Control Problems with Applications to High-Dimensional Multiagent Path Planning Problems*,
+  arXiv:2201.05475 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

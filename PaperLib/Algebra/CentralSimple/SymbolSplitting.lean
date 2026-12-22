@@ -18,7 +18,10 @@ import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.Algebra.BrauerGroup.Splitting
 import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import TauCeti.FieldTheory.GaloisCohomology.Cyclic
-import TauCeti.FieldTheory.GaloisCohomology.Kummer
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.CoeffProP
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.Compact
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.InverseLimit
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.NumberTheory.ClassFieldTheory.Local.CyclicClass
@@ -56,6 +59,11 @@ classification for degree-$m$ cyclic symbol algebras `(a, b)_ζ = CyclicSymbolAl
   `Algebra.cyclicSymbolBrauer_two_eq_one_iff_of_ringEquiv_real`,
   `Algebra.nonempty_algEquiv_matrix_real_two_neg_one_two`,
   `Algebra.forall_isUnit_cyclicSymbolAlgebra_real_neg_one_neg_one`
+
+## References
+
+* Diana Savin, *About split quaternion algebras over quadratic fields and symbol algebras of
+  degree $n$*, arXiv:1511.07509 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,27 +476,27 @@ theorem isSplittingField_cyclicSymbolAlgebra_of_pow_eq_right {K : Type v} [Field
 private lemma cyclicShiftEndo_pow_apply' {R : Type*} [CommRing R] {m : ℕ} (hm : 1 ≤ m) (b : R)
     (j : ℕ) (hj : j ≤ m) (v : Fin m → R) (r : Fin m) :
     ((cyclicShiftEndo m b ^ j) v) r =
-      if h : r.1 + j < m then v ⟨r.1 + j, h⟩ else b * v ⟨r.1 + j - m, by omega⟩ := by
+      if h : r.val + j < m then v ⟨r.val + j, h⟩ else b * v ⟨r.val + j - m, by omega⟩ := by
   induction j generalizing r with
   | zero => simp
   | succ j ih =>
     rw [pow_succ', mul_apply_eq_comp, cyclicShiftEndo_apply]
     have hm0 : 0 < m := by omega
-    by_cases hr1 : r.1 + 1 < m
-    · simp only [hr1, ↓reduceDIte, ih (by omega) ⟨r.1 + 1, hr1⟩]
-      by_cases hrj : r.1 + 1 + j < m
-      · simp only [hrj, show r.1 + (j + 1) < m by omega, ↓reduceDIte]
+    by_cases hr1 : r.val + 1 < m
+    · simp only [hr1, ↓reduceDIte, ih (by omega) ⟨r.val + 1, hr1⟩]
+      by_cases hrj : r.val + 1 + j < m
+      · simp only [hrj, show r.val + (j + 1) < m by omega, ↓reduceDIte]
         congr 1; exact Fin.ext (by dsimp; omega)
-      · simp only [hrj, show ¬ (r.1 + (j + 1) < m) by omega, ↓reduceDIte]
+      · simp only [hrj, show ¬ (r.val + (j + 1) < m) by omega, ↓reduceDIte]
         congr 2; exact Fin.ext (by dsimp; omega)
     · simp only [hr1, hm0, ↓reduceDIte, ih (by omega) ⟨0, hm0⟩, show 0 + j < m by omega,
-        show ¬ (r.1 + (j + 1) < m) by omega]
+        show ¬ (r.val + (j + 1) < m) by omega]
       congr 2; exact Fin.ext (by dsimp; omega)
 
 private lemma cyclicShiftEndo_pow_self' {R : Type*} [CommRing R] {m : ℕ} (hm : 1 ≤ m) (b : R) :
     cyclicShiftEndo m b ^ m = algebraMap R (Module.End R (Fin m → R)) b := by
   apply LinearMap.ext; intro v; funext r
-  rw [cyclicShiftEndo_pow_apply' hm b m le_rfl v r]; simp [show ¬ (r.1 + m < m) by omega]
+  rw [cyclicShiftEndo_pow_apply' hm b m le_rfl v r]; simp [show ¬ (r.val + m < m) by omega]
 
 private lemma cyclicShiftEndo_mul_diag' {R : Type*} [CommRing R] {m : ℕ} (hm : 1 ≤ m) (b ζ : R)
     (hζ : ζ ^ m = 1) :
@@ -497,13 +505,13 @@ private lemma cyclicShiftEndo_mul_diag' {R : Type*} [CommRing R] {m : ℕ} (hm :
         (cyclicDiagEndo m 1 ζ * cyclicShiftEndo m b) := by
   apply LinearMap.ext; intro v; funext r
   have hm0 : 0 < m := by omega
-  by_cases hr1 : r.1 + 1 < m
+  by_cases hr1 : r.val + 1 < m
   · simp [mul_apply_eq_comp, hr1, pow_succ]; ring
-  · have hrm : r.1 + 1 = m := by omega
+  · have hrm : r.val + 1 = m := by omega
     simp only [mul_apply_eq_comp, Module.algebraMap_end_apply, cyclicDiagEndo_apply,
       cyclicShiftEndo_apply, hr1, hm0, ↓reduceDIte, pow_zero, Pi.smul_apply, smul_eq_mul]
-    calc b * (1 * 1 * v ⟨0, hm0⟩) = 1 * ζ ^ (r.1 + 1) * (b * v ⟨0, hm0⟩) := by rw [hrm, hζ]; ring
-      _ = ζ * (1 * ζ ^ r.1 * (b * v ⟨0, hm0⟩)) := by rw [pow_succ]; ring
+    calc b * (1 * 1 * v ⟨0, hm0⟩) = 1 * ζ ^ (r.val + 1) * (b * v ⟨0, hm0⟩) := by rw [hrm, hζ]; ring
+      _ = ζ * (1 * ζ ^ r.val * (b * v ⟨0, hm0⟩)) := by rw [pow_succ]; ring
 
 /-- **Steinberg splitting isomorphism**: whenever $a + b = 1$ in $F$, the cyclic symbol algebra
 $(a, b)_\zeta$ splits directly over $F$ as $M_m(F)$. -/
@@ -520,11 +528,11 @@ theorem nonempty_algEquiv_matrix_of_add_eq_one {m : ℕ} (hm : 1 ≤ m) (hunit :
       ← mul_inv_cancel₀ hζ0, map_mul, mul_assoc, ← hSD']
   have hD'_pow : D' ^ m = 1 := by
     apply LinearMap.ext; intro v; funext r
-    have hpow (k : ℕ) : ((D' ^ k) v) r = (1 * (ζ⁻¹) ^ r.1) ^ k * v r := by
+    have hpow (k : ℕ) : ((D' ^ k) v) r = (1 * (ζ⁻¹) ^ r.val) ^ k * v r := by
       induction k with
       | zero => simp
       | succ k ih => rw [pow_succ', mul_apply_eq_comp, cyclicDiagEndo_apply, ih, pow_succ']; ring
-    rw [hpow m, one_mul, ← pow_mul, mul_comm r.1 m, pow_mul, inv_pow, hζ.pow_eq_one, inv_one,
+    rw [hpow m, one_mul, ← pow_mul, mul_comm r.val m, pow_mul, inv_pow, hζ.pow_eq_one, inv_one,
       one_pow, one_mul]; rfl
   have hD'kS (k : ℕ) : D' ^ k * S = (ζ ^ k) • (S * D' ^ k) := by
     induction k with
@@ -1036,7 +1044,7 @@ private lemma cyclicSplitUnitS_map {L : Type} [Field L] [Algebra K L]
   have hm0 : 0 < m := by omega
   rw [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, cyclicSplitUnitS_val,
     cyclicSplitOfPowEqAlgEquiv_one_tmul_genY, algEquivMatrix_piFun_apply, cyclicShiftEndo_apply]
-  by_cases h1 : i.1 + 1 < m
+  by_cases h1 : i.val + 1 < m
   · simp [h1, Pi.single_apply]
   · simp only [h1, hm0, ↓reduceDIte, Pi.single_apply, mul_ite, mul_one, mul_zero]
     split_ifs <;> simp [AlgEquiv.commutes]
@@ -1064,7 +1072,7 @@ private lemma cyclicSplit_conj_splittingAut {L : Type} [Field L] [Algebra K L]
     ext i j; rw [Matrix.map_apply, ← huS_val]
     simpa [uS, Matrix.GeneralLinearGroup.map_apply] using
       congrArg (fun U : GLm ↦ U.val i j) (cyclicSplitUnitS_map hm hunit hζ a b s hs σ)
-  have hD_diag : D = Matrix.diagonal fun r : Fin m ↦ (s : L) * algebraMap K L (ζ ^ r.1) := by
+  have hD_diag : D = Matrix.diagonal fun r : Fin m ↦ (s : L) * algebraMap K L (ζ ^ r.val) := by
     ext i j
     rw [show D = _ from cyclicSplitOfPowEqAlgEquiv_one_tmul_genX hm hunit b hζ s hs,
       algEquivMatrix_piFun_apply]
@@ -1253,7 +1261,7 @@ theorem brauerGroupEquivBr_cyclicSymbolAlgebra_eq_kummerBrauerClass
   have hgen : K⟮s.val⟯ = ⊤ := top_unique fun x _ ↦ by
     have hsub : L ≤ (K⟮s.val⟯).map L.val := IntermediateField.adjoin_simple_le_iff.mpr
       ⟨s.val, IntermediateField.mem_adjoin_simple_self K s.val, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := hsub x.2; exact L.val.injective hyx ▸ hy
+    obtain ⟨y, hy, hyx⟩ := hsub x.property; exact L.val.injective hyx ▸ hy
   have := TauCeti.isSplittingField_X_pow_sub_C_of_adjoin_eq_top hζ hs hgen
   have : FiniteDimensional K L :=
     Polynomial.IsSplittingField.finiteDimensional L (Polynomial.X ^ m - Polynomial.C (a : K))

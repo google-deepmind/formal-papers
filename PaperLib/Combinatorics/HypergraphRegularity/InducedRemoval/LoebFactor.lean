@@ -49,34 +49,37 @@ lower-arity face `S ∈ LowerFaces m r`. -/
 def coordMap {r : ℕ}
     (ξ : ∀ j : ℕ, 1 ≤ j → j < r → UltraTuple N U j → ℝ) (m : ℕ) :
     UltraTuple N U m → (LowerFaces m r → ℝ) :=
-  fun x S ↦ ξ #S.1 S.2.1 S.2.2 (x.reindex (S.1.orderEmbOfFin rfl))
+  fun x S ↦ ξ #S.val S.property.1 S.property.2 (x.reindex (S.val.orderEmbOfFin rfl))
 
 @[simp] lemma coordMap_apply {r : ℕ}
     (ξ : ∀ j : ℕ, 1 ≤ j → j < r → UltraTuple N U j → ℝ)
     (m : ℕ) (x : UltraTuple N U m) (S : LowerFaces m r) :
-    coordMap ξ m x S = ξ #S.1 S.2.1 S.2.2 (x.reindex (S.1.orderEmbOfFin rfl)) := by rfl
+    coordMap ξ m x S =
+        ξ #S.val S.property.1 S.property.2 (x.reindex (S.val.orderEmbOfFin rfl)) := by rfl
 
 /-- Coordinate action of a permutation `π : Equiv.Perm (Fin r)` on `LowerFaces r r → α`. -/
 def reindexLower {α : Type*} {r : ℕ} (π : Equiv.Perm (Fin r)) (u : LowerFaces r r → α) :
     LowerFaces r r → α :=
-  fun S ↦ u ⟨S.1.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.2⟩
+  fun S ↦ u ⟨S.val.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.property⟩
 
 @[simp] lemma reindexLower_apply {α : Type*} {r : ℕ} (π : Equiv.Perm (Fin r))
     (u : LowerFaces r r → α) (S : LowerFaces r r) :
     reindexLower π u S =
-      u ⟨S.1.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.2⟩ := by
+      u ⟨S.val.image π, by rw [Finset.card_image_of_injective _ π.injective]; exact S.property⟩ :=
+          by
   rfl
 
 /-- Restrict a lower-face assignment `z : LowerFaces m r → α` to an `r`-element subset
 `e ⊆ Fin m` along `e.orderEmbOfFin he`. -/
 def restrictLower {α : Type*} {m r : ℕ} (e : Finset (Fin m)) (he : #e = r)
     (z : LowerFaces m r → α) : LowerFaces r r → α :=
-  fun S ↦ z ⟨S.1.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.2⟩
+  fun S ↦ z ⟨S.val.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.property⟩
 
 @[simp] lemma restrictLower_apply {α : Type*} {m r : ℕ} (e : Finset (Fin m)) (he : #e = r)
     (z : LowerFaces m r → α) (S : LowerFaces r r) :
     restrictLower e he z S =
-      z ⟨S.1.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.2⟩ := by rfl
+      z ⟨S.val.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.property⟩ :=
+          by rfl
 
 /-- The i.i.d. uniform product measure on `LowerFaces m r → ℝ` supported on `[0, 1]`. -/
 noncomputable def lowerMeasure (m r : ℕ) : Measure (LowerFaces m r → ℝ) :=
@@ -95,9 +98,9 @@ lemma measurable_coordMap_loeb (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ 
       (loebMeasurableSpace hN U m) inferInstance (coordMap ξ m) := by
   let _ : MeasurableSpace (UltraTuple N U m) := loebMeasurableSpace hN U m
   refine measurable_pi_iff.mpr fun S ↦ ?_
-  let _ : MeasurableSpace (UltraTuple N U #S.1) := loebMeasurableSpace hN U #S.1
-  exact (hξ #S.1 S.2.1 S.2.2).comp
-    (measurePreserving_reindex hN hU (S.1.orderEmbOfFin rfl).injective).measurable
+  let _ : MeasurableSpace (UltraTuple N U #S.val) := loebMeasurableSpace hN U #S.val
+  exact (hξ #S.val S.property.1 S.property.2).comp
+    (measurePreserving_reindex hN hU (S.val.orderEmbOfFin rfl).injective).measurable
 
 lemma measurable_coordMap_lowerSigma (hN : ∀ n, 0 < N n) {r : ℕ}
     {ξ : ∀ j : ℕ, 1 ≤ j → j < r → UltraTuple N U j → ℝ}
@@ -106,12 +109,12 @@ lemma measurable_coordMap_lowerSigma (hN : ∀ n, 0 < N n) {r : ℕ}
       (lowerSigma hN U r) inferInstance (coordMap ξ r) := by
   let _ : MeasurableSpace (UltraTuple N U r) := lowerSigma hN U r
   refine measurable_pi_iff.mpr fun S ↦ ?_
-  let _ : MeasurableSpace (UltraTuple N U #S.1) := loebMeasurableSpace hN U #S.1
-  have hre : @Measurable (UltraTuple N U r) (UltraTuple N U #S.1)
-      (lowerSigma hN U r) (loebMeasurableSpace hN U #S.1)
-      (UltraTuple.reindex (S.1.orderEmbOfFin rfl)) :=
-    measurable_iff_comap_le.mpr (faceSigma_le_lowerSigma hN S.2.2)
-  exact (hξ #S.1 S.2.1 S.2.2).comp hre
+  let _ : MeasurableSpace (UltraTuple N U #S.val) := loebMeasurableSpace hN U #S.val
+  have hre : @Measurable (UltraTuple N U r) (UltraTuple N U #S.val)
+      (lowerSigma hN U r) (loebMeasurableSpace hN U #S.val)
+      (UltraTuple.reindex (S.val.orderEmbOfFin rfl)) :=
+    measurable_iff_comap_le.mpr (faceSigma_le_lowerSigma hN S.property.2)
+  exact (hξ #S.val S.property.1 S.property.2).comp hre
 
 private lemma ξ_reindex_eq_of_image_eq {r j k m : ℕ} (hjk : j = k) (h1 : 1 ≤ j) (h2 : j < r)
     {ξ : ∀ i : ℕ, 1 ≤ i → i < r → UltraTuple N U i → ℝ}
@@ -144,30 +147,30 @@ lemma coordMap_reindex_perm {r : ℕ}
     coordMap ξ r (x.reindex π) = reindexLower π (coordMap ξ r x) := by
   funext S
   simp only [coordMap_apply, reindexLower_apply]
-  have hcard : #S.1 = #(S.1.image π) := (Finset.card_image_of_injective _ π.injective).symm
-  have hre : (x.reindex π).reindex (S.1.orderEmbOfFin rfl) =
-      x.reindex (π ∘ S.1.orderEmbOfFin rfl) := by ext a; rfl
+  have hcard : #S.val = #(S.val.image π) := (Finset.card_image_of_injective _ π.injective).symm
+  have hre : (x.reindex π).reindex (S.val.orderEmbOfFin rfl) =
+      x.reindex (π ∘ S.val.orderEmbOfFin rfl) := by ext a; rfl
   rw [hre]
-  refine ξ_reindex_eq_of_image_eq hcard S.2.1 S.2.2 hξ_sym
-    (π ∘ S.1.orderEmbOfFin rfl) ((S.1.image π).orderEmbOfFin rfl)
-    (π.injective.comp (S.1.orderEmbOfFin rfl).injective)
-    ((S.1.image π).orderEmbOfFin rfl).injective ?_ x
+  refine ξ_reindex_eq_of_image_eq hcard S.property.1 S.property.2 hξ_sym
+    (π ∘ S.val.orderEmbOfFin rfl) ((S.val.image π).orderEmbOfFin rfl)
+    (π.injective.comp (S.val.orderEmbOfFin rfl).injective)
+    ((S.val.image π).orderEmbOfFin rfl).injective ?_ x
   ext v
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
   constructor
   · rintro ⟨a, rfl⟩
-    have hv : π (S.1.orderEmbOfFin rfl a) ∈ S.1.image π :=
-      Finset.mem_image_of_mem π (S.1.orderEmbOfFin_mem rfl a)
-    have hrange := Finset.range_orderEmbOfFin (S.1.image π) rfl
-    have hmem : π (S.1.orderEmbOfFin rfl a) ∈ Set.range ((S.1.image π).orderEmbOfFin rfl) := by
+    have hv : π (S.val.orderEmbOfFin rfl a) ∈ S.val.image π :=
+      Finset.mem_image_of_mem π (S.val.orderEmbOfFin_mem rfl a)
+    have hrange := Finset.range_orderEmbOfFin (S.val.image π) rfl
+    have hmem : π (S.val.orderEmbOfFin rfl a) ∈ Set.range ((S.val.image π).orderEmbOfFin rfl) := by
       rw [hrange]; exact hv
     exact hmem
   · rintro ⟨b, rfl⟩
-    have hv : (S.1.image π).orderEmbOfFin rfl b ∈ S.1.image π :=
-      (S.1.image π).orderEmbOfFin_mem rfl b
+    have hv : (S.val.image π).orderEmbOfFin rfl b ∈ S.val.image π :=
+      (S.val.image π).orderEmbOfFin_mem rfl b
     rcases Finset.mem_image.mp hv with ⟨w, hw, hwv⟩
-    have hmem : w ∈ Set.range (S.1.orderEmbOfFin rfl) := by
-      rw [Finset.range_orderEmbOfFin S.1 rfl]; exact hw
+    have hmem : w ∈ Set.range (S.val.orderEmbOfFin rfl) := by
+      rw [Finset.range_orderEmbOfFin S.val rfl]; exact hw
     rcases hmem with ⟨a, rfl⟩
     exact ⟨a, hwv⟩
 
@@ -179,32 +182,32 @@ lemma coordMap_reindex_orderEmb {m r : ℕ}
     coordMap ξ r (x.reindex (e.orderEmbOfFin he)) = restrictLower e he (coordMap ξ m x) := by
   funext S
   simp only [coordMap_apply, restrictLower_apply]
-  have hcard : #S.1 = #(S.1.map (e.orderEmbOfFin he).toEmbedding) := (Finset.card_map _).symm
-  have hre : (x.reindex (e.orderEmbOfFin he)).reindex (S.1.orderEmbOfFin rfl) =
-      x.reindex (e.orderEmbOfFin he ∘ S.1.orderEmbOfFin rfl) := by ext a; rfl
+  have hcard : #S.val = #(S.val.map (e.orderEmbOfFin he).toEmbedding) := (Finset.card_map _).symm
+  have hre : (x.reindex (e.orderEmbOfFin he)).reindex (S.val.orderEmbOfFin rfl) =
+      x.reindex (e.orderEmbOfFin he ∘ S.val.orderEmbOfFin rfl) := by ext a; rfl
   rw [hre]
-  refine ξ_reindex_eq_of_image_eq hcard S.2.1 S.2.2 hξ_sym
-    (e.orderEmbOfFin he ∘ S.1.orderEmbOfFin rfl)
-    ((S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl)
-    ((e.orderEmbOfFin he).injective.comp (S.1.orderEmbOfFin rfl).injective)
-    ((S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl).injective ?_ x
+  refine ξ_reindex_eq_of_image_eq hcard S.property.1 S.property.2 hξ_sym
+    (e.orderEmbOfFin he ∘ S.val.orderEmbOfFin rfl)
+    ((S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl)
+    ((e.orderEmbOfFin he).injective.comp (S.val.orderEmbOfFin rfl).injective)
+    ((S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl).injective ?_ x
   ext v
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
   constructor
   · rintro ⟨a, rfl⟩
-    have hv : e.orderEmbOfFin he (S.1.orderEmbOfFin rfl a) ∈
-        S.1.map (e.orderEmbOfFin he).toEmbedding :=
-      Finset.mem_map_of_mem _ (S.1.orderEmbOfFin_mem rfl a)
-    have hmem : e.orderEmbOfFin he (S.1.orderEmbOfFin rfl a) ∈
-        Set.range ((S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl) := by
+    have hv : e.orderEmbOfFin he (S.val.orderEmbOfFin rfl a) ∈
+        S.val.map (e.orderEmbOfFin he).toEmbedding :=
+      Finset.mem_map_of_mem _ (S.val.orderEmbOfFin_mem rfl a)
+    have hmem : e.orderEmbOfFin he (S.val.orderEmbOfFin rfl a) ∈
+        Set.range ((S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl) := by
       rw [Finset.range_orderEmbOfFin]; exact hv
     exact hmem
   · rintro ⟨b, rfl⟩
-    have hv : (S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl b ∈
-        S.1.map (e.orderEmbOfFin he).toEmbedding :=
-      (S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin_mem rfl b
+    have hv : (S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin rfl b ∈
+        S.val.map (e.orderEmbOfFin he).toEmbedding :=
+      (S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin_mem rfl b
     rcases Finset.mem_map.mp hv with ⟨w, hw, hwv⟩
-    have hmem : w ∈ Set.range (S.1.orderEmbOfFin rfl) := by
+    have hmem : w ∈ Set.range (S.val.orderEmbOfFin rfl) := by
       rw [Finset.range_orderEmbOfFin]; exact hw
     rcases hmem with ⟨a, rfl⟩
     exact ⟨a, hwv⟩
@@ -335,16 +338,17 @@ theorem map_loebMeasure_coordMap (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) �
     induction hn : #F using Nat.strong_induction_on generalizing F with
     | ind n ih =>
       by_cases hF : F.Nonempty
-      · obtain ⟨S₀, hS₀F, hS₀max⟩ := Finset.exists_max_image F (fun S ↦ #S.1) hF
+      · obtain ⟨S₀, hS₀F, hS₀max⟩ := Finset.exists_max_image F (fun S ↦ #S.val) hF
         let F' := F.erase S₀
         have hcardF' : #F' < n := by
           rw [← hn]; exact Finset.card_erase_lt_of_mem hS₀F
         have hsplit : (fun x : UltraTuple N U m ↦
             ∏ S ∈ F, (s S).indicator (fun _ ↦ (1 : ℝ)) (coordMap ξ m x S)) =
-            fun x ↦ (ξ #S₀.1 S₀.2.1 S₀.2.2 ⁻¹' s S₀).indicator (fun _ ↦ (1 : ℝ))
-              (x.reindex (S₀.1.orderEmbOfFin rfl)) *
-              (∏ S : {S // S ∈ F'}, (ξ #S.1.1 S.1.2.1 S.1.2.2 ⁻¹' s S.1).indicator
-                (fun _ ↦ (1 : ℝ)) (x.reindex (S.1.1.orderEmbOfFin rfl))) := by
+            fun x ↦ (ξ #S₀.val S₀.property.1 S₀.property.2 ⁻¹' s S₀).indicator (fun _ ↦ (1 : ℝ))
+              (x.reindex (S₀.val.orderEmbOfFin rfl)) *
+              (∏ S : {S // S ∈ F'},
+                  (ξ #S.val.val S.val.property.1 S.val.property.2 ⁻¹' s S.val).indicator
+                (fun _ ↦ (1 : ℝ)) (x.reindex (S.val.val.orderEmbOfFin rfl))) := by
           funext x
           rw [← Finset.mul_prod_erase F _ hS₀F, ← Finset.prod_coe_sort F']
           rfl
@@ -359,40 +363,44 @@ theorem map_loebMeasure_coordMap (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) �
                 rw [Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Icc,
                   sub_zero, ENNReal.ofReal_one]
           exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hle1)
-        have hrepl := loeb_integral_replace_subset hN hU S₀.1 rfl
-          (f := (ξ #S₀.1 S₀.2.1 S₀.2.2 ⁻¹' s S₀).indicator (fun _ ↦ (1 : ℝ)))
+        have hrepl := loeb_integral_replace_subset hN hU S₀.val rfl
+          (f := (ξ #S₀.val S₀.property.1 S₀.property.2 ⁻¹' s S₀).indicator (fun _ ↦ (1 : ℝ)))
           (f' := fun _ ↦ c₀) (Cf := 1) (Cf' := 1)
-          (measurable_const.indicator ((hξ_meas #S₀.1 S₀.2.1 S₀.2.2) (hs S₀)))
+          (measurable_const.indicator ((hξ_meas #S₀.val S₀.property.1 S₀.property.2) (hs S₀)))
           (fun y ↦ by
-            by_cases hy : y ∈ ξ #S₀.1 S₀.2.1 S₀.2.2 ⁻¹' s S₀
+            by_cases hy : y ∈ ξ #S₀.val S₀.property.1 S₀.property.2 ⁻¹' s S₀
             · rw [Set.indicator_of_mem hy]; norm_num
             · rw [Set.indicator_of_notMem hy]; norm_num)
           measurable_const (fun _ ↦ hc₀_le)
-          (condExp_indicator_preimage_eq_const hN hU (hξ_meas #S₀.1 S₀.2.1 S₀.2.2)
-            (hξ_bounds #S₀.1 S₀.2.1 S₀.2.2) (hξ_indep #S₀.1 S₀.2.1 S₀.2.2) (hs S₀))
+          (condExp_indicator_preimage_eq_const hN hU (hξ_meas #S₀.val S₀.property.1 S₀.property.2)
+            (hξ_bounds #S₀.val S₀.property.1 S₀.property.2)
+                (hξ_indep #S₀.val S₀.property.1 S₀.property.2) (hs S₀))
           (ι := {S // S ∈ F'})
-          (p := fun S ↦ #S.1.1)
-          (φ := fun S ↦ S.1.1.orderEmbOfFin rfl)
-          (fun S ↦ (S.1.1.orderEmbOfFin rfl).injective)
+          (p := fun S ↦ #S.val.val)
+          (φ := fun S ↦ S.val.val.orderEmbOfFin rfl)
+          (fun S ↦ (S.val.val.orderEmbOfFin rfl).injective)
           (fun S ↦ by
-            have hne : S.1 ≠ S₀ := (Finset.mem_erase.mp S.2).1
-            have hmemF : S.1 ∈ F := (Finset.mem_erase.mp S.2).2
-            have hcard_le : #S.1.1 ≤ #S₀.1 := hS₀max S.1 hmemF
-            have hnot_sub : ¬ S₀.1 ⊆ S.1.1 := fun hsub ↦
+            have hne : S.val ≠ S₀ := (Finset.mem_erase.mp S.property).1
+            have hmemF : S.val ∈ F := (Finset.mem_erase.mp S.property).2
+            have hcard_le : #S.val.val ≤ #S₀.val := hS₀max S.val hmemF
+            have hnot_sub : ¬ S₀.val ⊆ S.val.val := fun hsub ↦
               hne (Subtype.ext (Finset.eq_of_subset_of_card_le hsub hcard_le).symm)
             rcases Finset.not_subset.mp hnot_sub with ⟨a, haS₀, haS⟩
-            exact ⟨a, haS₀, fun t ht ↦ haS (ht ▸ S.1.1.orderEmbOfFin_mem rfl t)⟩)
-          (fun S ↦ (ξ #S.1.1 S.1.2.1 S.1.2.2 ⁻¹' s S.1).indicator (fun _ ↦ (1 : ℝ)))
+            exact ⟨a, haS₀, fun t ht ↦ haS (ht ▸ S.val.val.orderEmbOfFin_mem rfl t)⟩)
+          (fun S ↦ (ξ #S.val.val S.val.property.1 S.val.property.2 ⁻¹' s S.val).indicator
+              (fun _ ↦ (1 : ℝ)))
           (fun _ ↦ 1)
-          (fun S ↦ measurable_const.indicator ((hξ_meas #S.1.1 S.1.2.1 S.1.2.2) (hs S.1)))
+          (fun S ↦ measurable_const.indicator
+              ((hξ_meas #S.val.val S.val.property.1 S.val.property.2) (hs S.val)))
           (fun S y ↦ by
-            by_cases hy : y ∈ ξ #S.1.1 S.1.2.1 S.1.2.2 ⁻¹' s S.1
+            by_cases hy : y ∈ ξ #S.val.val S.val.property.1 S.val.property.2 ⁻¹' s S.val
             · rw [Set.indicator_of_mem hy]; norm_num
             · rw [Set.indicator_of_notMem hy]; norm_num)
         rw [hsplit, hrepl, integral_const_mul]
         have hback : (fun x : UltraTuple N U m ↦
-            ∏ S : {S // S ∈ F'}, (ξ #S.1.1 S.1.2.1 S.1.2.2 ⁻¹' s S.1).indicator
-              (fun _ ↦ (1 : ℝ)) (x.reindex (S.1.1.orderEmbOfFin rfl))) =
+            ∏ S : {S // S ∈ F'},
+                (ξ #S.val.val S.val.property.1 S.val.property.2 ⁻¹' s S.val).indicator
+              (fun _ ↦ (1 : ℝ)) (x.reindex (S.val.val.orderEmbOfFin rfl))) =
             fun x ↦ ∏ S ∈ F', (s S).indicator (fun _ ↦ (1 : ℝ)) (coordMap ξ m x S) := by
           funext x
           rw [← Finset.prod_coe_sort F']
@@ -555,36 +563,37 @@ private lemma exists_lowerSigma_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8
             MeasurableSpace.comap (coordMap ξ (j + 1)) inferInstance
           refine measurable_pi_iff.mpr fun S ↦ ?_
           let S' : LowerFaces (j + 1) (j + 1) :=
-            ⟨S.1.map i.succAboveEmb,
-              by rw [Finset.card_map]; exact ⟨S.2.1, Nat.lt_succ_of_lt S.2.2⟩⟩
+            ⟨S.val.map i.succAboveEmb,
+              by rw [Finset.card_map]; exact ⟨S.property.1, Nat.lt_succ_of_lt S.property.2⟩⟩
           have hfun : (fun x : UltraTuple N U (j + 1) ↦
               (coordMap ξb j ∘ UltraTuple.reindex i.succAbove) x S) =
               fun x ↦ coordMap ξ (j + 1) x S' := by
             funext x
             simp only [Function.comp_apply, coordMap_apply]
-            have hre : (x.reindex i.succAbove).reindex (S.1.orderEmbOfFin rfl) =
-                x.reindex (i.succAbove ∘ S.1.orderEmbOfFin rfl) := by ext a; rfl
-            rw [hre, ← hξ_eq_b #S.1 S.2.1 S.2.2]
-            have hcard : #S.1 = #S'.1 := (Finset.card_map _).symm
-            refine ξ_reindex_eq_of_image_eq hcard S.2.1 (Nat.lt_succ_of_lt S.2.2) hξs
-              (i.succAbove ∘ S.1.orderEmbOfFin rfl) (S'.1.orderEmbOfFin rfl)
-              (Fin.succAbove_right_injective.comp (S.1.orderEmbOfFin rfl).injective)
-              (S'.1.orderEmbOfFin rfl).injective ?_ x
+            have hre : (x.reindex i.succAbove).reindex (S.val.orderEmbOfFin rfl) =
+                x.reindex (i.succAbove ∘ S.val.orderEmbOfFin rfl) := by ext a; rfl
+            rw [hre, ← hξ_eq_b #S.val S.property.1 S.property.2]
+            have hcard : #S.val = #S'.val := (Finset.card_map _).symm
+            refine ξ_reindex_eq_of_image_eq hcard S.property.1 (Nat.lt_succ_of_lt S.property.2) hξs
+              (i.succAbove ∘ S.val.orderEmbOfFin rfl) (S'.val.orderEmbOfFin rfl)
+              (Fin.succAbove_right_injective.comp (S.val.orderEmbOfFin rfl).injective)
+              (S'.val.orderEmbOfFin rfl).injective ?_ x
             ext v
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
             constructor
             · rintro ⟨a, rfl⟩
-              have hv : i.succAbove (S.1.orderEmbOfFin rfl a) ∈ S'.1 :=
-                Finset.mem_map_of_mem i.succAboveEmb (S.1.orderEmbOfFin_mem rfl a)
+              have hv : i.succAbove (S.val.orderEmbOfFin rfl a) ∈ S'.val :=
+                Finset.mem_map_of_mem i.succAboveEmb (S.val.orderEmbOfFin_mem rfl a)
               have hmem :
-                  i.succAbove (S.1.orderEmbOfFin rfl a) ∈ Set.range (S'.1.orderEmbOfFin rfl) := by
+                  i.succAbove (S.val.orderEmbOfFin rfl a) ∈ Set.range
+                      (S'.val.orderEmbOfFin rfl) := by
                 rw [Finset.range_orderEmbOfFin]; exact hv
               exact hmem
             · rintro ⟨b, rfl⟩
-              have hv : S'.1.orderEmbOfFin rfl b ∈ S.1.map i.succAboveEmb :=
-                S'.1.orderEmbOfFin_mem rfl b
+              have hv : S'.val.orderEmbOfFin rfl b ∈ S.val.map i.succAboveEmb :=
+                S'.val.orderEmbOfFin_mem rfl b
               rcases Finset.mem_map.mp hv with ⟨w, hw, hwv⟩
-              have hmem : w ∈ Set.range (S.1.orderEmbOfFin rfl) := by
+              have hmem : w ∈ Set.range (S.val.orderEmbOfFin rfl) := by
                 rw [Finset.range_orderEmbOfFin]; exact hw
               rcases hmem with ⟨a, rfl⟩
               exact ⟨a, hwv⟩

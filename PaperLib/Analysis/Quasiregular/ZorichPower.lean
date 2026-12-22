@@ -57,6 +57,11 @@ $\mathbb{R}^3$:
   `MeasureTheory.stdZorichBaseMap_apply`, `MeasureTheory.stdZorichMap`,
   `MeasureTheory.stdZorichMap_def`, `MeasureTheory.stdPowerMap`, `MeasureTheory.stdPowerMap_def`:
   Rickman's explicit sinusoidal Zorich base map, standard Zorich map, and standard power maps.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ theorem norm_zorichPowerMap {d : ℕ} (hd : Odd d) (x : EuclideanSpace ℝ (Fin 
   · subst hx; rw [zorichPowerMap_zero, norm_zero, zero_pow hd.pos.ne']
   · obtain ⟨y, rfl⟩ := surjOn_zorichMap h hx
     rw [zorichPowerMap_comp_zorichMap h hd y, norm_zorichMap, norm_zorichMap]
-    exact Real.exp_nat_mul (y 2) d
+    exact Real.exp_natCast_mul d (y 2)
 
 /-- For odd $d \in \mathbb{N}$, the origin is the unique zero of `zorichPowerMap h d`. -/
 theorem zorichPowerMap_eq_zero_iff {d : ℕ} (hd : Odd d) {x : EuclideanSpace ℝ (Fin 3)} :
@@ -192,7 +197,7 @@ theorem zorichPowerMap_smul {d : ℕ} (hd : Odd d) {r : ℝ} (hr : 0 ≤ r)
       have hvec : (d : ℝ) • (WithLp.toLp 2 ![0, 0, Real.log r] : EuclideanSpace ℝ (Fin 3)) =
           WithLp.toLp 2 ![0, 0, (d : ℝ) * Real.log r] := by ext j; fin_cases j <;> simp
       rw [hshift, zorichPowerMap_comp_zorichMap h hd, zorichPowerMap_comp_zorichMap h hd y,
-        smul_add, hvec, zorichMap_add_z, Real.exp_nat_mul, Real.exp_log hr_pos]
+        smul_add, hvec, zorichMap_add_z, Real.exp_natCast_mul, Real.exp_log hr_pos]
 
 /-- Positive scalar multiples of `zorichPowerMap h d ∘ zorichMap h` act by vertical translation
 inside `zorichMap h`. -/
@@ -214,7 +219,7 @@ theorem zorichPowerMap_zaxis {d : ℕ} (hd : Odd d) {t : ℝ} (ht : 0 ≤ t) :
       rw [zorichMap_zaxis, Real.exp_log ht_pos]
     have hsmul : (d : ℝ) • (WithLp.toLp 2 ![0, 0, Real.log t] : EuclideanSpace ℝ (Fin 3)) =
         WithLp.toLp 2 ![0, 0, (d : ℝ) * Real.log t] := by ext j; fin_cases j <;> simp
-    rw [hlog, zorichPowerMap_comp_zorichMap h hd, hsmul, zorichMap_zaxis, Real.exp_nat_mul,
+    rw [hlog, zorichPowerMap_comp_zorichMap h hd, hsmul, zorichMap_zaxis, Real.exp_natCast_mul,
       Real.exp_log ht_pos]
 
 /-- Every odd-degree Zorich power map is surjective onto $\mathbb{R}^3$. -/

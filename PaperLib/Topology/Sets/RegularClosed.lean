@@ -55,6 +55,11 @@ subsets (`TopologicalSpace.RegularCloseds X`), complementing `Mathlib.Topology.S
   `TopologicalSpace.RegularCloseds.inf_Icc_zero_one_Icc_one_two`,
   `TopologicalSpace.isRegularClosed_bool`,
   `TopologicalSpace.RegularCloseds.exists_strict_bool`: `[Nontrivial]` witnesses on `ℝ` and `Bool`.
+
+## References
+
+* Layth M. Alabdulsada, *On the class of weakly almost contra-T*-continuous functions*,
+  arXiv:1901.09204 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,7 +446,7 @@ lemma coe_eq_univ {U : RegularCloseds X} : (U : Set X) = Set.univ ↔ U = ⊤ :=
 
 /-- The carrier of a regular closed subset is nonempty if and only if the element is nonzero. -/
 lemma coe_nonempty {U : RegularCloseds X} : (U : Set X).Nonempty ↔ U ≠ ⊥ :=
-  nonempty_iff_ne_empty.trans coe_eq_empty.not
+  ne_empty_iff_nonempty.symm.trans coe_eq_empty.not
 
 end CompleteBooleanAlgebra
 
@@ -456,7 +461,8 @@ variable (X : Type*) [TopologicalSpace X]
 $U \mapsto \mathrm{int}(U)$ and inversely $V \mapsto \overline{V}$. -/
 def orderIsoRegularOpens : RegularCloseds X ≃o Heyting.Regular (Opens X) where
   toFun U := ⟨Opens.interior (U : Set X), U.isRegularClosed.isRegular_interior⟩
-  invFun V := ⟨closure ((V : Opens X) : Set X), isRegularClosed_closure_of_isOpen (V : Opens X).2⟩
+  invFun V := ⟨closure ((V : Opens X) : Set X),
+    isRegularClosed_closure_of_isOpen (V : Opens X).is_open'⟩
   left_inv U := RegularCloseds.ext U.isRegularClosed
   right_inv V := by
     refine Subtype.ext <| Opens.ext ?_
@@ -516,7 +522,7 @@ theorem isClosed_singleton_not_isRegularClosed :
     IsClosed ({0} : Set ℝ) ∧ ¬ IsRegularClosed ({0} : Set ℝ) := by
   refine ⟨isClosed_singleton, fun h ↦ ?_⟩
   rw [isRegularClosed_iff, interior_singleton_real, closure_empty] at h
-  exact Set.singleton_ne_empty (0 : ℝ) h.symm
+  exact (Set.singleton_nonempty (0 : ℝ)).ne_empty h.symm
 
 /-- On $\mathbb{R}$, binary meet in `RegularCloseds ℝ` strictly differs from set intersection:
 $[0, 1] \cap [1, 2] = \{1\}$, whereas $[0, 1] \sqcap [1, 2] = \bot$ in `RegularCloseds ℝ`. -/

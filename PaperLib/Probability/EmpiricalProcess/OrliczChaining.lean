@@ -120,16 +120,16 @@ private lemma packingNumber_image_isometry {T T' : Type*} [PseudoMetricSpace T]
   refine le_antisymm ?_ ?_
   · simp only [Metric.packingNumber, iSup_le_iff]
     intro C hC hsep
-    have hex : ∀ x : C, ∃ y ∈ S, φ y = x := fun x ↦ by simpa using hC x.2
+    have hex : ∀ x : C, ∃ y ∈ S, φ y = x := fun x ↦ by simpa using hC x.property
     choose g hgS hg using hex
     have hsep' : Metric.IsSeparated ε (range g) := by
       rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hne
       have hxy : (x : T') ≠ (y : T') := fun h ↦ hne (congrArg g (Subtype.ext h))
       rw [← hφ.edist_eq, hg x, hg y]
-      exact hsep x.2 y.2 hxy
+      exact hsep x.property y.property hxy
     have himg : φ '' range g = C := by
       ext z; simp only [mem_image, mem_range]
-      exact ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hg x]; exact x.2,
+      exact ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; rw [hg x]; exact x.property,
         fun hz ↦ ⟨g ⟨z, hz⟩, ⟨⟨z, hz⟩, rfl⟩, hg ⟨z, hz⟩⟩⟩
     have hrg : range g ⊆ S := range_subset_iff.2 hgS
     have hcard : C.encard = (range g).encard :=
@@ -467,7 +467,7 @@ theorem eLuxemburgNorm_sup'_abs_sub_le {T Ω : Type*} [PseudoMetricSpace T] [Mea
     continuous_abs.measurable.comp ((hX.measurable t).sub (hX.measurable t₀))
   have hM_nn : ∀ ω, 0 ≤ M ω := fun ω ↦
     (abs_nonneg _).trans (Finset.le_sup' (fun t ↦ |X t ω - X t₀ ω|) ht₀)
-  have hzero_case : (∀ t ∈ S, (σ * nndist t t₀) ^ 2 = 0) →
+  have hzero_case : (∀ t ∈ S, (σ * nnDist t t₀) ^ 2 = 0) →
       MeasureTheory.eLuxemburgNorm (expPowerYoung 2) M μ ≤
         ENNReal.ofReal (orliczDudleyConst * (σ : ℝ) * packingEntropyIntegral D (S : Set T)) := by
     intro h0
@@ -490,11 +490,11 @@ theorem eLuxemburgNorm_sup'_abs_sub_le {T Ω : Type*} [PseudoMetricSpace T] [Mea
   rcases eq_or_lt_of_le hD with rfl | hD_pos
   · exact hzero_case fun t ht ↦ by
       have hd0 : dist t t₀ = 0 := le_antisymm (hdiam t ht t₀ ht₀) dist_nonneg
-      have hn0 : nndist t t₀ = 0 := NNReal.eq (by simpa [coe_nndist] using hd0)
+      have hn0 : nnDist t t₀ = 0 := NNReal.eq (by simpa [coe_nnDist] using hd0)
       simp [hn0]
   by_cases hflat : ∀ s ∈ S, ∀ t ∈ S, dist s t = 0
   · exact hzero_case fun t ht ↦ by
-      have hn0 : nndist t t₀ = 0 := NNReal.eq (by simpa [coe_nndist] using hflat t ht t₀ ht₀)
+      have hn0 : nnDist t t₀ = 0 := NNReal.eq (by simpa [coe_nnDist] using hflat t ht t₀ ht₀)
       simp [hn0]
   push Not at hflat
   have hex_δ : ∃ δ : ℝ, 0 < δ ∧ ∀ s ∈ S, ∀ t ∈ S, 0 < dist s t → δ ≤ dist s t := by
@@ -528,7 +528,7 @@ theorem eLuxemburgNorm_sup'_abs_sub_le {T Ω : Type*} [PseudoMetricSpace T] [Mea
       have hd0 : dist t (proj K t) = 0 := by
         by_contra hne
         linarith [hδ_le t ht (proj K t) hprojS (lt_of_le_of_ne dist_nonneg (Ne.symm hne))]
-      have hn0 : nndist t (proj K t) = 0 := NNReal.eq (by simpa [coe_nndist] using hd0)
+      have hn0 : nnDist t (proj K t) = 0 := NNReal.eq (by simpa [coe_nnDist] using hd0)
       have hs := hX.hasSubgaussianMGF_sub t (proj K t)
       rw [hn0, mul_zero, zero_pow two_ne_zero] at hs
       exact hs.ae_eq_zero_of_hasSubgaussianMGF_zero
@@ -645,9 +645,9 @@ theorem eLuxemburgNorm_sup'_abs_sub_le {T Ω : Type*} [PseudoMetricSpace T] [Mea
           have hck_pos : 0 < ck := pow_pos (mul_pos hσ_pos
             (Real.toNNReal_pos.2 (by positivity))) 2
           have hP_subg : ∀ p ∈ P k, HasSubgaussianMGF (fun ω ↦ X p.1 ω - X p.2 ω) ck μ :=
-            fun p hp ↦ (hX.hasSubgaussianMGF_sub p.1 p.2).mono (pow_le_pow_left'
+            fun p hp ↦ (hX.hasSubgaussianMGF_sub p.1 p.2).mono (pow_le_pow_left
               (mul_le_mul_of_nonneg_left (by
-                rw [← NNReal.coe_le_coe, coe_nndist, Real.coe_toNNReal _ (by positivity)]
+                rw [← NNReal.coe_le_coe, coe_nnDist, Real.coe_toNNReal _ (by positivity)]
                 exact hlink k hk1 p hp) (zero_le : (0 : ℝ≥0) ≤ σ)) 2)
           have hbd := measure_sup'_abs_ge_le_of_hasSubgaussianMGF (hP_ne k) hP_subg hck_pos
             (mul_nonneg hu0 (hr_nn k))
@@ -685,7 +685,7 @@ theorem eLuxemburgNorm_sup'_abs_sub_le {T Ω : Type*} [PseudoMetricSpace T] [Mea
               rw [neg_div]
               nlinarith
             refine (Real.exp_le_exp.2 hneg).trans_eq ?_
-            rw [Real.exp_add, Real.exp_neg, Real.exp_nat_mul, show 2 * Real.log (1 + (Dk k : ℝ)) =
+            rw [Real.exp_add, Real.exp_neg, exp_natCast_mul, show 2 * Real.log (1 + (Dk k : ℝ)) =
               Real.log ((1 + (Dk k : ℝ)) ^ 2) by rw [Real.log_pow]; norm_num,
               Real.exp_log (by positivity)]
           have hpos_d : 0 < (1 + (Dk k : ℝ)) ^ 2 := by positivity

@@ -628,7 +628,7 @@ private lemma riesz_l1_bound {Ω I : Type*} [MeasurableSpace Ω] (μ : Measure �
           MeasureTheory.lpNorm (∑ i ∈ J, a i • D i) (ENNReal.ofReal p) μ := by ring
 
 private abbrev RatIdx (I : Type*) (u : ℕ) :=
-  {q : {J : Finset I // J.card ≤ u} × (I → ℚ × ℚ) // ∃ i ∈ q.1.1, q.2 i ≠ (0, 0)}
+  {q : {J : Finset I // J.card ≤ u} × (I → ℚ × ℚ) // ∃ i ∈ q.1.val, q.2 i ≠ (0, 0)}
 
 private lemma riesz_countable_sphere {Ω I : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] [Fintype I] {p R₁ R₂ ε : ℝ} (hp : 2 < p)
@@ -649,30 +649,30 @@ private lemma riesz_countable_sphere {Ω I : Type*} [MeasurableSpace Ω] (μ : M
   have hp1 : 1 ≤ p := by linarith
   have hR₁ : 0 < R₁ := hR.1
   let rawA : RatIdx I u → I → ℂ := fun idx i ↦
-    if i ∈ idx.1.1.1 then ((idx.1.2 i).1 : ℝ) + ((idx.1.2 i).2 : ℝ) * Complex.I else 0
-  let rawF : RatIdx I u → Ω → ℂ := fun idx ↦ ∑ i ∈ idx.1.1.1, rawA idx i • D i
+    if i ∈ idx.val.1.val then ((idx.val.2 i).1 : ℝ) + ((idx.val.2 i).2 : ℝ) * Complex.I else 0
+  let rawF : RatIdx I u → Ω → ℂ := fun idx ↦ ∑ i ∈ idx.val.1.val, rawA idx i • D i
   have hrawF_meas : ∀ idx, Measurable (rawF idx) := fun idx ↦ by
-    have heq : rawF idx = fun x ↦ ∑ i ∈ idx.1.1.1, rawA idx i * D i x := by
+    have heq : rawF idx = fun x ↦ ∑ i ∈ idx.val.1.val, rawA idx i * D i x := by
       ext x; simp [rawF, Finset.sum_apply]
     rw [heq]
     exact Finset.measurable_sum _ fun i _ ↦ (hD_meas i).const_mul _
   have hraw_pos : ∀ idx : RatIdx I u, 0 < MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ := by
     intro idx
-    rcases idx.2 with ⟨i₀, hi₀J, hi₀ne⟩
+    rcases idx.property with ⟨i₀, hi₀J, hi₀ne⟩
     have hcoeff_ne : rawA idx i₀ ≠ 0 := by
       simp only [rawA, hi₀J, ↓reduceIte]
       intro h0
-      have hre : ((idx.1.2 i₀).1 : ℝ) = 0 := by
+      have hre : ((idx.val.2 i₀).1 : ℝ) = 0 := by
         have := congr_arg Complex.re h0
         simpa using this
-      have him : ((idx.1.2 i₀).2 : ℝ) = 0 := by
+      have him : ((idx.val.2 i₀).2 : ℝ) = 0 := by
         have := congr_arg Complex.im h0
         simpa using this
       exact hi₀ne (Prod.ext (Rat.cast_eq_zero.mp hre) (Rat.cast_eq_zero.mp him))
-    have hl1_pos : 0 < ∑ i ∈ idx.1.1.1, ‖rawA idx i‖ :=
+    have hl1_pos : 0 < ∑ i ∈ idx.val.1.val, ‖rawA idx i‖ :=
       lt_of_lt_of_le (norm_pos_iff.mpr hcoeff_ne)
         (Finset.single_le_sum (f := fun i ↦ ‖rawA idx i‖) (fun i _ ↦ norm_nonneg _) hi₀J)
-    have hb := riesz_l1_bound μ hp hD_meas hD_ub hR idx.1.1.1 idx.1.1.2 (rawA idx)
+    have hb := riesz_l1_bound μ hp hD_meas hD_ub hR idx.val.1.val idx.val.1.property (rawA idx)
     by_contra hle
     push Not at hle
     have hlp0 : MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ = 0 :=
@@ -699,7 +699,7 @@ private lemma riesz_countable_sphere {Ω I : Type*} [MeasurableSpace Ω] (μ : M
     have hpos := hraw_pos idx
     have hsum_eq : ∑ i : I, ‖normA idx i‖ =
         (MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ)⁻¹ *
-          ∑ i ∈ idx.1.1.1, ‖rawA idx i‖ := by
+          ∑ i ∈ idx.val.1.val, ‖rawA idx i‖ := by
       rw [Finset.mul_sum]
       symm
       refine Finset.sum_subset (Finset.subset_univ _) ?_ |>.trans ?_
@@ -707,9 +707,9 @@ private lemma riesz_countable_sphere {Ω I : Type*} [MeasurableSpace Ω] (μ : M
       · refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp only [normA, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le]
     rw [hsum_eq]
-    have hb := riesz_l1_bound μ hp hD_meas hD_ub hR idx.1.1.1 idx.1.1.2 (rawA idx)
+    have hb := riesz_l1_bound μ hp hD_meas hD_ub hR idx.val.1.val idx.val.1.property (rawA idx)
     calc
-      (MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ)⁻¹ * ∑ i ∈ idx.1.1.1, ‖rawA idx i‖
+      (MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ)⁻¹ * ∑ i ∈ idx.val.1.val, ‖rawA idx i‖
         ≤ (MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ)⁻¹ *
             (R₁⁻¹ * Real.sqrt (u : ℝ) * MeasureTheory.lpNorm (rawF idx) (ENNReal.ofReal p) μ) :=
           mul_le_mul_of_nonneg_left hb (inv_pos.mpr hpos).le

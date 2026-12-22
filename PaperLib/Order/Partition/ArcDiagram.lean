@@ -70,6 +70,8 @@ All results are proved unconditionally under standard Lean axioms.
   333–350, doi:10.1016/0012-365x(72)90041-6.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge Studies in Advanced
   Mathematics 49, Cambridge University Press, 2012, ISBN 978-1-107-60262-5.
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -495,34 +497,34 @@ theorem ofArcSet_arcs {s : Finset α} (P : Finpartition s) :
 noncomputable def equivArcSet (s : Finset α) :
     Finpartition s ≃ {A : Finset (α × α) // IsArcSet s A} where
   toFun P := ⟨P.arcs, isArcSet_arcs P⟩
-  invFun A := ofArcSet A.1 A.2
+  invFun A := ofArcSet A.val A.property
   left_inv := ofArcSet_arcs
-  right_inv A := Subtype.ext (arcs_ofArcSet A.1 A.2)
+  right_inv A := Subtype.ext (arcs_ofArcSet A.val A.property)
 
 /-- The underlying arc set of `Finpartition.equivArcSet s P` is `P.arcs`. -/
 @[simp]
 theorem equivArcSet_apply (s : Finset α) (P : Finpartition s) :
-    (equivArcSet s P).1 = P.arcs := by
+    (equivArcSet s P).val = P.arcs := by
   rfl
 
 /-- Unfolding of `(equivArcSet s).symm`. -/
 theorem equivArcSet_symm_apply (s : Finset α)
     (A : {A : Finset (α × α) // IsArcSet s A}) :
-    (equivArcSet s).symm A = ofArcSet A.1 A.2 := by
+    (equivArcSet s).symm A = ofArcSet A.val A.property := by
   rfl
 
 /-- The arc set of `(Finpartition.equivArcSet s).symm A` recovers `A.1`. -/
 @[simp]
 theorem arcs_equivArcSet_symm (s : Finset α)
     (A : {A : Finset (α × α) // IsArcSet s A}) :
-    ((equivArcSet s).symm A).arcs = A.1 := by
+    ((equivArcSet s).symm A).arcs = A.val := by
   rw [equivArcSet_symm_apply, arcs_ofArcSet]
 
 /-- A partition `P : Finpartition s` has empty arc set if and only if `P = ⊥`. -/
 theorem arcs_eq_empty_iff {s : Finset α} {P : Finpartition s} :
     P.arcs = ∅ ↔ P = ⊥ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ arcs_bot s⟩
-  have hbot : (equivArcSet s P).1 = (equivArcSet s ⊥).1 := by
+  have hbot : (equivArcSet s P).val = (equivArcSet s ⊥).val := by
     rw [equivArcSet_apply, equivArcSet_apply, h, arcs_bot]
   exact (equivArcSet s).injective (Subtype.ext hbot)
 
@@ -981,9 +983,9 @@ private lemma arcs_rainbowFin6 : rainbowFin6.arcs = {(0, 5), (1, 4), (2, 3)} := 
 therefore not $3$-nonnesting. -/
 theorem not_isKNonnesting_three_rainbowFin6 : ¬ rainbowFin6.IsKNonnesting 3 := by
   rw [isKNonnesting_iff, not_not, hasKNesting_iff]
-  refine ⟨fun r ↦ ⟨r.1, by omega⟩, fun r ↦ ⟨5 - r.1, by omega⟩, fun _ _ h ↦ h, ?_, by decide⟩
+  refine ⟨fun r ↦ ⟨r.val, by omega⟩, fun r ↦ ⟨5 - r.val, by omega⟩, fun _ _ h ↦ h, ?_, by decide⟩
   intro a b hab
-  change (5 - b.1 : ℕ) < 5 - a.1
+  change (5 - b.val : ℕ) < 5 - a.val
   omega
 
 /-- The rainbow partition `{{0, 5}, {1, 4}, {2, 3}}` on `Fin 6` is $2$-noncrossing (hence

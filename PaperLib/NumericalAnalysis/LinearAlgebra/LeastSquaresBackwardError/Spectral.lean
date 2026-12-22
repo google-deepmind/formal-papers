@@ -51,6 +51,11 @@ full-column-rank augmentation for the binary backward error `Matrix.lsBinaryBack
 - `Matrix.lsBinaryBackwardError_fromRows_zero`,
   `Matrix.mulVec_fromCols_fromRows_perturb_injective`,
   `Matrix.tendsto_lsBinaryBackwardError_perturb`.
+
+## References
+
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

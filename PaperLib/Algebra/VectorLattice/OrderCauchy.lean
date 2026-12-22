@@ -115,6 +115,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Amsterdam, 1983 (`doi:10.1016/s0924-6509(08)x7015-1`).
 - A. C. Zaanen, *Introduction to Operator Theory in Riesz Spaces*, Springer-Verlag, Berlin, 1997
   (`doi:10.1007/978-3-642-60637-3`).
+* Eduard Emelyanov, *On Levi operators between normed and vector lattices*, arXiv:2506.12578
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -31,6 +31,12 @@ establish:
   `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_contDiffOn_vector_predictable`.
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.ito_formula_exp_drift_mul_multiSemimartingale`,
   `IsFilteredIndepPreBrownian.ito_formula_exp_drift_mul_multiSemimartingale_predictable`.
+
+## References
+
+* Yunian Pan, Tao Li, Quanyan Zhu, *A Unified Variational Design of Predictive Mirror Descent in
+  Convex Games under Stochastic Feedback*, arXiv:2606.01729 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -113,9 +119,10 @@ private lemma locallyBrownianIntegrable_vec_continuousOn_mul_on
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hg.comp hcX.continuousOn fun s hs ↦ hmemω s hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hσlp S
   refine (hmem'.const_mul C).mono
     (((hH_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
@@ -137,8 +144,7 @@ private lemma locallyBrownianIntegrable_finsetSum' {ι Ω : Type*} [Fintype ι]
     induction S using Finset.induction_on with
     | empty =>
       simp only [Finset.sum_empty]
-      exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ by
-        rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]; exact MemLp.zero⟩
+      exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ MemLp.zero⟩
     | insert a S ha ih =>
       simp_rw [Finset.sum_insert ha]
       exact (hH a).add ih
@@ -267,7 +273,8 @@ theorem ito_formula_contDiffOn_vector
       hU ((isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).image_of_continuousOn hcX.continuousOn)
       (fun _ ⟨s, hs, hxs⟩ ↦ hxs ▸ hmem s hs.2) hF
     refine (integrableOn_vector_ito_drift hg_c2 hcX hbω fun k j ↦ by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp k j T).congr_fun
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+        using hσlp k j T).congr_fun
       (fun s hs ↦ ?_) measurableSet_Iic
     have hxW : X s ω ∈ W := hKW ⟨s, ⟨zero_le, hs⟩, rfl⟩
     have hev : g =ᶠ[𝓝 (X s ω)] F := Filter.eventually_of_mem (hW_open.mem_nhds hxW) hgeq
@@ -460,8 +467,7 @@ theorem ito_formula_exp_drift_mul_multiSemimartingale
       (continuous_pi fun i ↦ by fin_cases i <;> [exact hcA; exact hcU])
   have hσ_loc (k : κ) (j : Fin 2) : LocallyBrownianIntegrable ℱ P (fun s ω ↦ (σ k s ω).ofLp j) := by
     fin_cases j
-    · exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ by
-        rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]; exact MemLp.zero⟩
+    · exact ⟨stronglyMeasurable_const, .of_forall fun _ _ ↦ MemLp.zero⟩
     · exact hη k
   have hbZ (j : Fin 2) : ∀ᵐ ω ∂P, IntegrableOn (fun s ↦ (bZ s ω).ofLp j) (Iic T) nnvolume := by
     fin_cases j <;> [exact ha; exact hb]

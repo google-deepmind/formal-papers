@@ -21,6 +21,12 @@ Ruan's axioms `(R₁)`–`(R₂)`, invariance/embedding bounds, and the normed s
   typeclass and isometric zero-extension along arbitrary index injections and upper-left padding.
 - `OpMatrix`, `OpMatrix.ofMatrixL`, `OpMatrix.embedMatrixₗᵢ`: normed `𝕜`-space wrapper on
   `Matrix (Fin m) (Fin n) E`, product-topology continuous linear equivalence, and completeness.
+
+## References
+
+* Junhyung Lyle Kim, George Kollias, Amir Kalev, Ken X. Wei, Anastasios Kyrillidis, *Fast
+  quantum state reconstruction via accelerated non-convex programming*, arXiv:2104.07006 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -817,18 +823,19 @@ lemma padMatrix_eq_embedMatrix (hm : m ≤ m') (hn : n ≤ n') (x : Matrix (Fin 
 /-- Entrywise piecewise formula for `OperatorSpace.padMatrix hm hn x`. -/
 lemma padMatrix_apply (hm : m ≤ m') (hn : n ≤ n') (x : Matrix (Fin m) (Fin n) E)
     (i' : Fin m') (j' : Fin n') : padMatrix hm hn x i' j' =
-      if hi : i'.1 < m then if hj : j'.1 < n then x ⟨i'.1, hi⟩ ⟨j'.1, hj⟩ else 0 else 0 := by
-  by_cases h : i'.1 < m ∧ j'.1 < n
+      if hi : i'.val < m then if hj : j'.val < n then x ⟨i'.val, hi⟩ ⟨j'.val,
+        hj⟩ else 0 else 0 := by
+  by_cases h : i'.val < m ∧ j'.val < n
   · rcases h with ⟨hi, hj⟩
-    let i₀ : Fin m := ⟨i'.1, hi⟩; let j₀ : Fin n := ⟨j'.1, hj⟩
+    let i₀ : Fin m := ⟨i'.val, hi⟩; let j₀ : Fin n := ⟨j'.val, hj⟩
     have hval := padMatrix_castLE_castLE hm hn x i₀ j₀
     have hi' : Fin.castLE hm i₀ = i' := Fin.ext rfl
     have hj' : Fin.castLE hn j₀ = j' := Fin.ext rfl
     rw [hi', hj'] at hval; simp [hval, i₀, j₀, hi, hj]
   · rw [padMatrix_eq_embedMatrix, embedMatrix_apply_eq_zero _ _ _ fun ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ ↦
-      h ⟨hi ▸ i.2, hj ▸ j.2⟩]
-    by_cases hi : i'.1 < m
-    · have hj : ¬j'.1 < n := fun hj ↦ h ⟨hi, hj⟩; simp [hi, hj]
+      h ⟨hi ▸ i.isLt, hj ▸ j.isLt⟩]
+    by_cases hi : i'.val < m
+    · have hj : ¬j'.val < n := fun hj ↦ h ⟨hi, hj⟩; simp [hi, hj]
     · simp [hi]
 
 /-- Upper-left zero-padding maps the zero matrix to `0`. -/

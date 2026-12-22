@@ -46,6 +46,11 @@ self-maps of the two-dimensional unit additive torus `UnitAddTorus (Fin 2) = (�
   `UnitAddTorus.two_le_natAbs_det_of_isCoveringMap_not_bijective`,
   `UnitAddTorus.two_le_ncard_fiber_of_isCoveringMap_not_bijective`,
   `UnitAddTorus.two_le_ncard_fiber_of_lift_det_gt_one`.
+
+## References
+
+* Victor Janeiro, *Existence of robust non-uniformly hyperbolic endomorphism in homotopy
+  classes*, arXiv:2301.02180 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ private noncomputable abbrev torusMfderiv (g : T2 → T2) (y : T2) := mfderiv M2
 private lemma contractibleSpace_R2 : ContractibleSpace R2 := by
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨0, ⟨⟨fun p ↦ (1 - (p.1 : ℝ)) • p.2, ?_⟩, fun x ↦ ?_, fun x ↦ ?_⟩⟩
-  · exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul continuous_snd
+  · exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul continuous_snd
   · simp
   · simp
 

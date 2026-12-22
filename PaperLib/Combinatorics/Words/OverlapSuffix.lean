@@ -57,6 +57,11 @@ canonical Thue–Morse morphism `TauCeti.thueMorseMorphism.expandWord`:
   `List.isOverlapFree_false_cons_infPrefix_thueMorse`:
   Thue–Morse morphism overlap-freeness preservation and reflection, and square-prefix avoidance on
   Thue–Morse prefixes.
+
+## References
+
+* Tero Harju, *A Note on Squares in Binary Words*, arXiv:2108.04572 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

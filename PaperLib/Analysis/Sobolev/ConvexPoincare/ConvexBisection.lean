@@ -31,6 +31,9 @@ estimate (`proj_triangle_det_le`) combined with Lagrange's identity
   Arch. Rational Mech. Anal. 5 (1960), 286–292.
 * M. Bebendorf, *A note on the Poincaré inequality for convex domains*,
   Arch. Math. 80 (2003), 394–398.
+* Mats K. Brun, Elyes Ahmed, Jan Martin Nordbotten, Nils Christian Stenseth, *Modeling the
+  process of speciation using a multi-scale framework including error estimates*,
+  arXiv:2102.04746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -516,8 +519,8 @@ theorem exists_convex_needle_partition {d : ℕ} (hd : 2 ≤ d)
   · intro k₁ k₂ hne
     have hpw_get := List.pairwise_iff_getElem.1 hpw'
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact hpw_get k₁.1 k₂.1 k₁.isLt k₂.isLt hlt
-    · exact (hpw_get k₂.1 k₁.1 k₂.isLt k₁.isLt hgt).symm
+    · exact hpw_get k₁.val k₂.val k₁.isLt k₂.isLt hlt
+    · exact (hpw_get k₂.val k₁.val k₂.isLt k₁.isLt hgt).symm
   · have hU_eq : (⋃ T ∈ ([V] : List (Set (EuclideanSpace ℝ (Fin d)))), T) = V := by
       simp
     have hU'_eq : (⋃ T ∈ L', T) = ⋃ k : ι, S k := by

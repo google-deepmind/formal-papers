@@ -40,6 +40,11 @@ type $V$:
 * `MvPolynomial.ncard_card_eq_le_succ_of_succ_le_depth`
 * `MvPolynomial.ncard_card_succ_le_add_of_add_two_le_depth`
 * `MvPolynomial.witness_subquotient_hilbert_finThree_rat`
+
+## References
+
+* Dorin Popescu, Andrei Zarojanu, *Depth of some special monomial ideals*, arXiv:1301.5171
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -260,9 +265,9 @@ private lemma exists_isSMulRegular_degOne {V : Type v} {K : Type u} {M : Type (m
       ((𝔪.one_le_depth_tfae (ModuleCat.of S M)).out 1 3).mp h1
     exact hall p hp_ass hm_le
   obtain ⟨ℓ, hℓ⟩ := exists_notMem_finset_of_infinite s hs
-  refine ⟨ℓ.1, ℓ.2, ?_⟩
+  refine ⟨ℓ.val, ℓ.property, ?_⟩
   by_contra hnot
-  have hmemU : ℓ.1 ∈ ⋃ p ∈ associatedPrimes S M, (p : Set S) := by
+  have hmemU : ℓ.val ∈ ⋃ p ∈ associatedPrimes S M, (p : Set S) := by
     rw [biUnion_associatedPrimes_eq_compl_regular S M]
     exact hnot
   rw [Set.mem_iUnion₂] at hmemU
@@ -292,7 +297,7 @@ private lemma decompose_smul_degOne_eq {V : Type v} {K : Type u} {M : Type (max 
       (DirectSum.decompose G.deg (ℓ • (dec j : M)) i : M) =
         if 1 + j = i then ℓ • (dec j : M) else 0 := by
     intro j i
-    have hmem : ℓ • (dec j : M) ∈ G.deg (1 + j) := G.graded_smul hℓ (dec j).2
+    have hmem : ℓ • (dec j : M) ∈ G.deg (1 + j) := G.graded_smul hℓ (dec j).property
     rw [DirectSum.decompose_of_mem G.deg hmem]
     by_cases hij : 1 + j = i
     · subst hij; simp
@@ -368,7 +373,7 @@ private lemma quotStep_iSupIndep {V : Type v} {K : Type u} {M : Type (max u v)} 
     refine Submodule.sum_mem _ fun t _ ↦ Submodule.mem_iSup_of_mem t ⟨?_, ?_⟩
     · simpa [LinearMap.mem_ker, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using
         quotStep_hom G hℓ t hxU
-    · exact (DirectSum.decompose G.deg x t).2
+    · exact (DirectSum.decompose G.deg x t).property
   exact iSupIndep.map_of_ker_inf_iSup_le
     (DirectSum.Decomposition.isInternal G.deg).submodule_iSupIndep
     (U.mkQ.restrictScalars K) hker
@@ -399,7 +404,7 @@ private noncomputable def quotStep {V : Type v} {K : Type u} {M : Type (max u v)
       let _ := G.deg_finite t
       let φt : G.deg t →ₗ[K] degQ t :=
         LinearMap.codRestrict (degQ t) ((U.mkQ.restrictScalars K).comp (G.deg t).subtype)
-          fun x ↦ Submodule.mem_map_of_mem x.2
+          fun x ↦ Submodule.mem_map_of_mem x.property
       have hsurj : Function.Surjective φt := by
         rintro ⟨_, x, hx, rfl⟩
         exact ⟨⟨x, hx⟩, rfl⟩
@@ -430,12 +435,12 @@ private lemma quotStep_finrank_add_and_mono {V : Type v} {K : Type u} {M : Type 
     rw [add_comm t 1]
     exact G.graded_smul hℓ hx
   let mulMap : ∀ t : ℕ, G.deg t →ₗ[K] G.deg (t + 1) := fun t ↦
-    { toFun := fun x ↦ ⟨ℓ • x.1, hsmul_K t x.1 x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (smul_add ℓ x.1 y.1)
+    { toFun := fun x ↦ ⟨ℓ • x.val, hsmul_K t x.val x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (smul_add ℓ x.val y.val)
       map_smul' := fun c x ↦ Subtype.ext (by
         rw [RingHom.id_apply]
-        change ℓ • (c • x.1) = c • (ℓ • x.1)
-        rw [← algebraMap_smul S c x.1, ← algebraMap_smul S c (ℓ • x.1), smul_comm]) }
+        change ℓ • (c • x.val) = c • (ℓ • x.val)
+        rw [← algebraMap_smul S c x.val, ← algebraMap_smul S c (ℓ • x.val), smul_comm]) }
   have hmul_inj : ∀ t : ℕ, Function.Injective (mulMap t) := fun t x y hxy ↦
     Subtype.ext (hreg (congrArg Subtype.val hxy))
   have hmono : ∀ t : ℕ, Module.finrank K (G.deg t) ≤ Module.finrank K (G.deg (t + 1)) := by
@@ -444,30 +449,30 @@ private lemma quotStep_finrank_add_and_mono {V : Type v} {K : Type u} {M : Type 
     let _ := G.deg_finite (t + 1)
     exact (mulMap t).finrank_le_finrank_of_injective (hmul_inj t)
   have hpi : ∀ t : ℕ, ∃ (π : G.deg t →ₗ[K] (quotStep G hℓ).deg t),
-      Function.Surjective π ∧ (∀ x : G.deg t, π x = 0 ↔ x.1 ∈ U) := by
+      Function.Surjective π ∧ (∀ x : G.deg t, π x = 0 ↔ x.val ∈ U) := by
     intro t
     let π : G.deg t →ₗ[K] (quotStep G hℓ).deg t :=
       LinearMap.codRestrict ((quotStep G hℓ).deg t)
         ((U.mkQ.restrictScalars K).comp (G.deg t).subtype)
-        fun x ↦ Submodule.mem_map_of_mem x.2
+        fun x ↦ Submodule.mem_map_of_mem x.property
     refine ⟨π, ?_, fun x ↦ ?_⟩
     · rintro ⟨_, y, hy, rfl⟩
       exact ⟨⟨y, hy⟩, rfl⟩
     · rw [Subtype.ext_iff, ZeroMemClass.coe_zero]
-      change U.mkQ x.1 = 0 ↔ x.1 ∈ U
+      change U.mkQ x.val = 0 ↔ x.val ∈ U
       rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   refine ⟨hmono, ?_, ?_, ?_⟩
   · obtain ⟨π₀, hsurj₀, hker₀⟩ := hpi 0
     have hinj₀ : Function.Injective π₀ := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro x hx
-      have hxU : x.1 ∈ U := (hker₀ x).mp (LinearMap.mem_ker.mp hx)
+      have hxU : x.val ∈ U := (hker₀ x).mp (LinearMap.mem_ker.mp hx)
       rw [Submodule.mem_smul_pointwise_iff_exists] at hxU
       obtain ⟨y, _, hy⟩ := hxU
       exact Subtype.ext (by
-        have hx' : x.1 = (DirectSum.decompose G.deg x.1 0 : M) :=
-          (DirectSum.decompose_of_mem_same G.deg x.2).symm
-        change x.1 = 0
+        have hx' : x.val = (DirectSum.decompose G.deg x.val 0 : M) :=
+          (DirectSum.decompose_of_mem_same G.deg x.property).symm
+        change x.val = 0
         rw [hx', ← hy, (decompose_smul_degOne_eq G hℓ y).1])
     exact (LinearEquiv.ofBijective π₀ ⟨hinj₀, hsurj₀⟩).finrank_eq.symm
   · intro t
@@ -483,17 +488,17 @@ private lemma quotStep_finrank_add_and_mono {V : Type v} {K : Type u} {M : Type 
       let ψ : G.deg t →ₗ[K] LinearMap.ker π :=
         LinearMap.codRestrict (LinearMap.ker π) (mulMap t) fun x ↦ by
           rw [LinearMap.mem_ker, hker, Submodule.mem_smul_pointwise_iff_exists]
-          exact ⟨x.1, trivial, rfl⟩
+          exact ⟨x.val, trivial, rfl⟩
       have hψ_inj : Function.Injective ψ := fun x y hxy ↦
         hmul_inj t (congrArg Subtype.val hxy)
       have hψ_surj : Function.Surjective ψ := by
         rintro ⟨x, hx⟩
-        have hxU : x.1 ∈ U := (hker x).mp (LinearMap.mem_ker.mp hx)
+        have hxU : x.val ∈ U := (hker x).mp (LinearMap.mem_ker.mp hx)
         rw [Submodule.mem_smul_pointwise_iff_exists] at hxU
         obtain ⟨y, _, hy⟩ := hxU
-        have hx_dec : x.1 = (DirectSum.decompose G.deg x.1 (t + 1) : M) :=
-          (DirectSum.decompose_of_mem_same G.deg x.2).symm
-        have hy_eq : x.1 = ℓ • (DirectSum.decompose G.deg y t : M) := by
+        have hx_dec : x.val = (DirectSum.decompose G.deg x.val (t + 1) : M) :=
+          (DirectSum.decompose_of_mem_same G.deg x.property).symm
+        have hy_eq : x.val = ℓ • (DirectSum.decompose G.deg y t : M) := by
           rw [hx_dec, ← hy, (decompose_smul_degOne_eq G hℓ y).2 t]
         refine ⟨DirectSum.decompose G.deg y t, Subtype.ext (Subtype.ext hy_eq.symm)⟩
       exact (LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).finrank_eq.symm
@@ -520,25 +525,25 @@ private lemma mem_subquotientDeg_iff {V : Type v} {K : Type u} [Field K]
         (J : Submodule (MvPolynomial V K) (MvPolynomial V K))) :
     y ∈ subquotientDeg I J t ↔
       ∀ α ∈ (PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp hI hJ y).support,
-        α.1.degree = t := by
+        α.val.degree = t := by
   let S := MvPolynomial V K
   let eK := PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp hI hJ
   refine ⟨?_, ?_⟩
   · rintro ⟨⟨f, hfI⟩, hf_deg, rfl⟩ α hα
     have hf_hom : f.IsHomogeneous t := (mem_homogeneousSubmodule t f).mp hf_deg
-    have hcoeff : (eK (Submodule.Quotient.mk ⟨f, hfI⟩)) α = f.coeff α.1 :=
+    have hcoeff : (eK (Submodule.Quotient.mk ⟨f, hfI⟩)) α = f.coeff α.val :=
       PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp_apply hI hJ ⟨f, hfI⟩ α
-    have hne : f.coeff α.1 ≠ 0 := hcoeff ▸ Finsupp.mem_support_iff.mp hα
+    have hne : f.coeff α.val ≠ 0 := hcoeff ▸ Finsupp.mem_support_iff.mp hα
     rw [Finsupp.degree_eq_weight_one]
     exact hf_hom hne
   · intro hdeg
     have hy_eq : y = eK.symm (eK y) := (eK.symm_apply_apply y).symm
     rw [hy_eq, PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp_symm_apply]
-    let p : S := (eK y).sum fun α c ↦ monomial α.1 c
+    let p : S := (eK y).sum fun α c ↦ monomial α.val c
     have hpI : p ∈ I := I.sum_mem fun α _ ↦ by
       dsimp only
       rw [← mul_one ((eK y) α), ← C_mul_monomial]
-      exact I.mul_mem_left _ α.2.1
+      exact I.mul_mem_left _ α.property.1
     have hp_deg : p ∈ homogeneousSubmodule V K t := by
       dsimp only [p]
       rw [Finsupp.sum]
@@ -561,9 +566,9 @@ private lemma gradedSubquotient_iSupIndep {V : Type v} {K : Type u} [Field K]
   refine le_antisymm ?_ bot_le
   intro y ⟨hyt, hy_other⟩
   rw [Submodule.mem_bot]
-  have hdeg_eq : ∀ α ∈ (eK y).support, α.1.degree = t := (mem_subquotientDeg_iff hI hJ t y).mp hyt
+  have hdeg_eq : ∀ α ∈ (eK y).support, α.val.degree = t := (mem_subquotientDeg_iff hI hJ t y).mp hyt
   let S₀ : Submodule K M :=
-    { carrier := {z | ∀ α ∈ (eK z).support, α.1.degree ≠ t}
+    { carrier := {z | ∀ α ∈ (eK z).support, α.val.degree ≠ t}
       add_mem' := fun ha hb α hα ↦ by
         rw [map_add] at hα
         rcases Finset.mem_union.mp (Finsupp.support_add hα) with h | h
@@ -577,7 +582,7 @@ private lemma gradedSubquotient_iSupIndep {V : Type v} {K : Type u} [Field K]
     iSup₂_le fun j hj z hz α hα ↦ by
       rw [(mem_subquotientDeg_iff hI hJ j z).mp hz α hα]
       exact hj
-  have hdeg_ne : ∀ α ∈ (eK y).support, α.1.degree ≠ t := hle_supp hy_other
+  have hdeg_ne : ∀ α ∈ (eK y).support, α.val.degree ≠ t := hle_supp hy_other
   have he0 : eK y = 0 := by
     rw [← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
     intro α hα
@@ -593,15 +598,15 @@ private lemma gradedSubquotient_iSup_top {V : Type v} {K : Type u} [Field K]
   rw [eq_top_iff]
   intro y _
   induction y using Submodule.Quotient.induction_on with | H x =>
-  let dec := DirectSum.decompose (homogeneousSubmodule V K) x.1
-  have hx_sum : x.1 = ∑ t ∈ dec.support, (dec t : S) :=
-    (DirectSum.sum_support_decompose (homogeneousSubmodule V K) x.1).symm
+  let dec := DirectSum.decompose (homogeneousSubmodule V K) x.val
+  have hx_sum : x.val = ∑ t ∈ dec.support, (dec t : S) :=
+    (DirectSum.sum_support_decompose (homogeneousSubmodule V K) x.val).symm
   have hI_hom := hI.isHomogeneous
   have hcoe_sum : ∀ s : Finset ℕ,
       (∑ t ∈ s,
-          (Submodule.Quotient.mk ⟨(dec t : S), hI_hom t x.2⟩ : (I : Submodule S S) ⧸ Jsub)) =
+          (Submodule.Quotient.mk ⟨(dec t : S), hI_hom t x.property⟩ : (I : Submodule S S) ⧸ Jsub)) =
         Submodule.Quotient.mk
-          ⟨∑ t ∈ s, (dec t : S), I.sum_mem fun t _ ↦ hI_hom t x.2⟩ := fun s ↦ by
+          ⟨∑ t ∈ s, (dec t : S), I.sum_mem fun t _ ↦ hI_hom t x.property⟩ := fun s ↦ by
     induction s using Finset.induction_on with
     | empty => simp; rfl
     | @insert a s has ih =>
@@ -611,13 +616,14 @@ private lemma gradedSubquotient_iSup_top {V : Type v} {K : Type u} [Field K]
       rw [Finset.sum_insert has]
   have hy_sum : Submodule.Quotient.mk x =
       ∑ t ∈ dec.support,
-        (Submodule.Quotient.mk ⟨(dec t : S), hI_hom t x.2⟩ : (I : Submodule S S) ⧸ Jsub) := by
+        (Submodule.Quotient.mk ⟨(dec t : S), hI_hom t x.property⟩ :
+            (I : Submodule S S) ⧸ Jsub) := by
     rw [hcoe_sum dec.support]
     congr 1; apply Subtype.ext
     exact hx_sum
   rw [hy_sum]
   refine Submodule.sum_mem _ fun t _ ↦ Submodule.mem_iSup_of_mem t ?_
-  exact ⟨⟨_, hI_hom t x.2⟩, (dec t).2, rfl⟩
+  exact ⟨⟨_, hI_hom t x.property⟩, (dec t).property, rfl⟩
 
 private noncomputable def gradedSubquotient {V : Type v} {K : Type u} [Field K] [Finite V]
     (I J : Ideal (MvPolynomial V K)) (hI : IsMonomialIdeal I) (hJ : IsMonomialIdeal J) :
@@ -636,14 +642,14 @@ private noncomputable def gradedSubquotient {V : Type v} {K : Type u} [Field K] 
         ((I : Submodule S S).subtype.restrictScalars K)
       let ιI : homSub →ₗ[K] homogeneousSubmodule V K t :=
         LinearMap.codRestrict (homogeneousSubmodule V K t)
-          (((I : Submodule S S).subtype.restrictScalars K).comp homSub.subtype) fun x ↦ x.2
+          (((I : Submodule S S).subtype.restrictScalars K).comp homSub.subtype) fun x ↦ x.property
       have hιI_inj : Function.Injective ιI := fun a b hab ↦
         Subtype.ext (Subtype.ext (congrArg (fun z : homogeneousSubmodule V K t ↦ (z : S)) hab))
       have hfinI : Module.Finite K homSub := Module.Finite.of_injective ιI hιI_inj
       let πI : homSub →ₗ[K] subquotientDeg I J t :=
         LinearMap.codRestrict (subquotientDeg I J t)
           ((Jsub.mkQ.restrictScalars K).comp homSub.subtype)
-          fun x ↦ Submodule.mem_map_of_mem x.2
+          fun x ↦ Submodule.mem_map_of_mem x.property
       have hπI_surj : Function.Surjective πI := by
         rintro ⟨_, x, hx, rfl⟩
         exact ⟨⟨x, hx⟩, rfl⟩
@@ -676,39 +682,41 @@ private lemma finrank_gradedSubquotient_deg {V : Type v} {K : Type u} [Field K] 
   let At := {α : V →₀ ℕ | α ∈ A ∧ α.degree = t}
   let eK := PaperLib.MvPolynomial.monomialSubquotientEquivFinsupp
     hI.isMonomialIdeal hJ.isMonomialIdeal
-  let incl : ↥At → ↥A := fun α ↦ ⟨α.1, α.2.1⟩
+  let incl : ↥At → ↥A := fun α ↦ ⟨α.val, α.property.1⟩
   have hincl : Function.Injective incl := fun a b hab ↦
     Subtype.ext (congrArg (fun z : ↥A ↦ (z : V →₀ ℕ)) hab)
   let fwd : subquotientDeg I J t →ₗ[K] (↥At →₀ K) :=
-    { toFun := fun y ↦ Finsupp.comapDomain incl (eK y.1) hincl.injOn
+    { toFun := fun y ↦ Finsupp.comapDomain incl (eK y.val) hincl.injOn
       map_add' := fun y₁ y₂ ↦ by
         ext α
-        change (eK (y₁.1 + y₂.1)) (incl α) = _
+        change (eK (y₁.val + y₂.val)) (incl α) = _
         rw [map_add]
         rfl
       map_smul' := fun c y ↦ by
         ext α
-        change (eK (c • y.1)) (incl α) = c * (eK y.1) (incl α)
-        rw [map_smul, Finsupp.smul_apply, smul_eq_mul] }
+        change (eK (c • y.val)) (incl α) = c * (eK y.val) (incl α)
+        rw [map_smul, smul_apply, smul_eq_mul] }
   have hfwd_inj : Function.Injective fwd := by
     intro y₁ y₂ hxy
     apply Subtype.ext; apply eK.injective; ext α
-    by_cases hα : α.1.degree = t
-    · have hα_mem : α.1 ∈ At := ⟨α.2, hα⟩
-      have heq := DFunLike.congr_fun hxy ⟨α.1, hα_mem⟩
+    by_cases hα : α.val.degree = t
+    · have hα_mem : α.val ∈ At := ⟨α.property, hα⟩
+      have heq := DFunLike.congr_fun hxy ⟨α.val, hα_mem⟩
       simpa [fwd, incl] using heq
-    · have h1 : α ∉ (eK y₁.1).support := fun hmem ↦
-        hα ((mem_subquotientDeg_iff hI.isMonomialIdeal hJ.isMonomialIdeal t y₁.1).mp y₁.2 α hmem)
-      have h2 : α ∉ (eK y₂.1).support := fun hmem ↦
-        hα ((mem_subquotientDeg_iff hI.isMonomialIdeal hJ.isMonomialIdeal t y₂.1).mp y₂.2 α hmem)
+    · have h1 : α ∉ (eK y₁.val).support := fun hmem ↦
+        hα ((mem_subquotientDeg_iff hI.isMonomialIdeal hJ.isMonomialIdeal t y₁.val).mp y₁.property
+            α hmem)
+      have h2 : α ∉ (eK y₂.val).support := fun hmem ↦
+        hα ((mem_subquotientDeg_iff hI.isMonomialIdeal hJ.isMonomialIdeal t y₂.val).mp y₂.property
+            α hmem)
       rw [Finsupp.notMem_support_iff.mp h1, Finsupp.notMem_support_iff.mp h2]
   have hfwd_surj : Function.Surjective fwd := by
     intro g
     let g' : ↥A →₀ K := g.mapDomain incl
-    have hg' : ∀ α ∈ g'.support, α.1.degree = t := by
+    have hg' : ∀ α ∈ g'.support, α.val.degree = t := by
       intro α hα
       obtain ⟨β, _, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hα)
-      exact β.2.2
+      exact β.property.2
     refine ⟨⟨eK.symm g', (mem_subquotientDeg_iff hI.isMonomialIdeal hJ.isMonomialIdeal t _).mpr
       fun α hα ↦ by
         rw [eK.apply_symm_apply] at hα
@@ -720,9 +728,9 @@ private lemma finrank_gradedSubquotient_deg {V : Type v} {K : Type u} [Field K] 
   let eDeg : (gradedSubquotient I J hI.isMonomialIdeal hJ.isMonomialIdeal).deg t ≃ₗ[K] (↥At →₀ K) :=
     LinearEquiv.ofBijective fwd ⟨hfwd_inj, hfwd_surj⟩
   let toFunDeg : ↥At → (V → Fin (t + 1)) := fun α v ↦
-    ⟨α.1 v, Nat.lt_succ_of_le (by
-      have hle : α.1 v ≤ α.1.degree := Finsupp.le_degree v α.1
-      have hdt : α.1.degree = t := α.2.2
+    ⟨α.val v, Nat.lt_succ_of_le (by
+      have hle : α.val v ≤ α.val.degree := Finsupp.le_degree v α.val
+      have hdt : α.val.degree = t := α.property.2
       omega)⟩
   have htoFun_inj : Function.Injective toFunDeg := fun a b hab ↦ Subtype.ext (Finsupp.ext fun v ↦
     congrArg Fin.val (congrFun hab v))
@@ -737,115 +745,118 @@ private lemma finrank_gradedSubquotient_deg {V : Type v} {K : Type u} [Field K] 
   let P := {w : Finset V | squarefreeMonomial K w ∈ I ∧ squarefreeMonomial K w ∉ J}
   let _ : Fintype ↥P := inferInstance
   let suppMap : ↥At → ↥P := fun α ↦
-    ⟨α.1.support,
-      hI.monomial_one_mem_iff_squarefreeMonomial_mem.mp α.2.1.1,
-      fun h ↦ α.2.1.2 (hJ.monomial_one_mem_iff_squarefreeMonomial_mem.mpr h)⟩
+    ⟨α.val.support,
+      hI.monomial_one_mem_iff_squarefreeMonomial_mem.mp α.property.1.1,
+      fun h ↦ α.property.1.2 (hJ.monomial_one_mem_iff_squarefreeMonomial_mem.mpr h)⟩
   have hfiber_card : ∀ w : ↥P,
-      Fintype.card {α : ↥At // suppMap α = w} = basisPoly w.1.card t := by
+      Fintype.card {α : ↥At // suppMap α = w} = basisPoly w.val.card t := by
     intro w
-    let eFiber : {α : ↥At // suppMap α = w} ≃ {β : ↥w.1 →₀ ℕ // w.1.card + β.degree = t} :=
+    let eFiber : {α : ↥At // suppMap α = w} ≃ {β : ↥w.val →₀ ℕ // w.val.card + β.degree = t} :=
       { toFun := fun α ↦
-          ⟨(α.1.1 - finsetExp w.1).comapDomain Subtype.val Subtype.val_injective.injOn, by
-            have hsupp_w : α.1.1.support = w.1 := congrArg Subtype.val α.2
-            have hle : finsetExp w.1 ≤ α.1.1 := finsetExp_le_iff.mpr (hsupp_w ▸ Set.Subset.rfl)
-            have hsupp_sub : ↑(α.1.1 - finsetExp w.1).support ⊆
-                Set.range (Subtype.val : ↥w.1 → V) := by
+          ⟨(α.val.val - finsetExp w.val).comapDomain Subtype.val Subtype.val_injective.injOn, by
+            have hsupp_w : α.val.val.support = w.val := congrArg Subtype.val α.property
+            have hle : finsetExp w.val ≤ α.val.val :=
+                finsetExp_le_iff.mpr (hsupp_w ▸ Set.Subset.rfl)
+            have hsupp_sub : ↑(α.val.val - finsetExp w.val).support ⊆
+                Set.range (Subtype.val : ↥w.val → V) := by
               intro v hv
-              have hv_supp : v ∈ w.1 := by
+              have hv_supp : v ∈ w.val := by
                 rw [← hsupp_w, Finsupp.mem_support_iff]
                 rw [Finset.mem_coe, Finsupp.mem_support_iff] at hv
                 intro hv0; apply hv; simp [hv0]
               exact ⟨⟨v, hv_supp⟩, rfl⟩
             have hmap := Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective
-              (α.1.1 - finsetExp w.1) hsupp_sub
-            have hdeg_eq : (finsetExp w.1 +
-                ((α.1.1 - finsetExp w.1).comapDomain (Subtype.val : ↥w.1 → V)
-                  Subtype.val_injective.injOn).mapDomain (Subtype.val : ↥w.1 → V)).degree = t := by
+              (α.val.val - finsetExp w.val) hsupp_sub
+            have hdeg_eq : (finsetExp w.val +
+                ((α.val.val - finsetExp w.val).comapDomain (Subtype.val : ↥w.val → V)
+                  Subtype.val_injective.injOn).mapDomain (Subtype.val : ↥w.val →
+                      V)).degree = t := by
               rw [hmap, add_tsub_cancel_of_le hle]
-              exact α.1.2.2
+              exact α.val.property.2
             rwa [map_add, degree_finsetExp,
-              Finsupp.degree_mapDomain (Subtype.val : ↥w.1 → V)] at hdeg_eq⟩
+              Finsupp.degree_mapDomain (Subtype.val : ↥w.val → V)] at hdeg_eq⟩
         invFun := fun β ↦
-          ⟨⟨finsetExp w.1 + β.1.mapDomain Subtype.val, by
-            have hsupp : (finsetExp w.1 +
-                β.1.mapDomain (Subtype.val : ↥w.1 → V)).support = w.1 := by
+          ⟨⟨finsetExp w.val + β.val.mapDomain Subtype.val, by
+            have hsupp : (finsetExp w.val +
+                β.val.mapDomain (Subtype.val : ↥w.val → V)).support = w.val := by
               ext v
-              rw [Finsupp.mem_support_iff, Finsupp.add_apply]
-              by_cases hv : v ∈ w.1
+              rw [Finsupp.mem_support_iff, add_apply]
+              by_cases hv : v ∈ w.val
               · rw [finsetExp_apply]; simp [hv]
-              · have h0 : β.1.mapDomain (Subtype.val : ↥w.1 → V) v = 0 :=
-                  Finsupp.mapDomain_of_notMem_range β.1 v
+              · have h0 : β.val.mapDomain (Subtype.val : ↥w.val → V) v = 0 :=
+                  Finsupp.mapDomain_of_notMem_range β.val v
                     (by rintro ⟨⟨u, hu⟩, rfl⟩; exact hv hu)
                 rw [finsetExp_apply]; simp [hv, h0]
             refine ⟨⟨?_, ?_⟩, ?_⟩
-            · rw [hI.monomial_one_mem_iff_squarefreeMonomial_mem, hsupp]; exact w.2.1
-            · rw [hJ.monomial_one_mem_iff_squarefreeMonomial_mem, hsupp]; exact w.2.2
-            · rw [map_add, degree_finsetExp, Finsupp.degree_mapDomain]; exact β.2⟩,
+            · rw [hI.monomial_one_mem_iff_squarefreeMonomial_mem, hsupp]; exact w.property.1
+            · rw [hJ.monomial_one_mem_iff_squarefreeMonomial_mem, hsupp]; exact w.property.2
+            · rw [map_add, degree_finsetExp, Finsupp.degree_mapDomain]; exact β.property⟩,
             Subtype.ext (by
               ext v
-              rw [Finsupp.mem_support_iff, Finsupp.add_apply]
-              by_cases hv : v ∈ w.1
+              rw [Finsupp.mem_support_iff, add_apply]
+              by_cases hv : v ∈ w.val
               · rw [finsetExp_apply]; simp [hv]
-              · have h0 : β.1.mapDomain (Subtype.val : ↥w.1 → V) v = 0 :=
-                  Finsupp.mapDomain_of_notMem_range β.1 v
+              · have h0 : β.val.mapDomain (Subtype.val : ↥w.val → V) v = 0 :=
+                  Finsupp.mapDomain_of_notMem_range β.val v
                     (by rintro ⟨⟨u, hu⟩, rfl⟩; exact hv hu)
                 rw [finsetExp_apply]; simp [hv, h0])⟩
         left_inv := fun α ↦ Subtype.ext (Subtype.ext (by
-          have hsupp_w : α.1.1.support = w.1 := congrArg Subtype.val α.2
-          have hle : finsetExp w.1 ≤ α.1.1 := finsetExp_le_iff.mpr (hsupp_w ▸ Set.Subset.rfl)
-          have hsupp_sub : ↑(α.1.1 - finsetExp w.1).support ⊆
-              Set.range (Subtype.val : ↥w.1 → V) := by
+          have hsupp_w : α.val.val.support = w.val := congrArg Subtype.val α.property
+          have hle : finsetExp w.val ≤ α.val.val := finsetExp_le_iff.mpr (hsupp_w ▸ Set.Subset.rfl)
+          have hsupp_sub : ↑(α.val.val - finsetExp w.val).support ⊆
+              Set.range (Subtype.val : ↥w.val → V) := by
             intro v hv
-            have hv_supp : v ∈ w.1 := by
+            have hv_supp : v ∈ w.val := by
               rw [← hsupp_w, Finsupp.mem_support_iff]
               rw [Finset.mem_coe, Finsupp.mem_support_iff] at hv
               intro hv0; apply hv; simp [hv0]
             exact ⟨⟨v, hv_supp⟩, rfl⟩
-          change finsetExp w.1 + _ = α.1.1
+          change finsetExp w.val + _ = α.val.val
           rw [Finsupp.mapDomain_comapDomain Subtype.val Subtype.val_injective _ hsupp_sub,
             add_tsub_cancel_of_le hle]))
         right_inv := fun β ↦ Subtype.ext (by
-          change ((finsetExp w.1 + β.1.mapDomain Subtype.val - finsetExp w.1).comapDomain
-            Subtype.val Subtype.val_injective.injOn) = β.1
+          change ((finsetExp w.val + β.val.mapDomain Subtype.val - finsetExp w.val).comapDomain
+            Subtype.val Subtype.val_injective.injOn) = β.val
           rw [add_tsub_cancel_left]
-          exact Finsupp.comapDomain_mapDomain Subtype.val Subtype.val_injective β.1) }
+          exact Finsupp.comapDomain_mapDomain Subtype.val Subtype.val_injective β.val) }
     rw [← Nat.card_eq_fintype_card, Nat.card_congr eFiber]
-    by_cases ht : t < w.1.card
+    by_cases ht : t < w.val.card
     · rw [basisPoly_of_lt ht]
-      have : IsEmpty {β : ↥w.1 →₀ ℕ // w.1.card + β.degree = t} := ⟨fun β ↦ by
-        have h : w.1.card + β.1.degree = t := β.2; omega⟩
+      have : IsEmpty {β : ↥w.val →₀ ℕ // w.val.card + β.degree = t} := ⟨fun β ↦ by
+        have h : w.val.card + β.val.degree = t := β.property; omega⟩
       simp
     · simp only [basisPoly, ht, ↓reduceIte]
-      let eSub : {β : ↥w.1 →₀ ℕ // w.1.card + β.degree = t} ≃
-          ↥{β : ↥w.1 →₀ ℕ | β.degree = t - w.1.card} :=
-        { toFun := fun β ↦ ⟨β.1, Nat.eq_sub_of_add_eq' β.2⟩
-          invFun := fun β ↦ ⟨β.1, by
-            have h : β.1.degree = t - w.1.card := β.2
+      let eSub : {β : ↥w.val →₀ ℕ // w.val.card + β.degree = t} ≃
+          ↥{β : ↥w.val →₀ ℕ | β.degree = t - w.val.card} :=
+        { toFun := fun β ↦ ⟨β.val, Nat.eq_sub_of_add_eq' β.property⟩
+          invFun := fun β ↦ ⟨β.val, by
+            have h : β.val.degree = t - w.val.card := β.property
             rw [h, Nat.add_sub_of_le (Nat.not_lt.mp ht)]⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Nat.card_congr eSub,
-        ← TauCeti.finrank_homogeneousSubmodule ↥w.1 K (t - w.1.card),
+        ← TauCeti.finrank_homogeneousSubmodule ↥w.val K (t - w.val.card),
         TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_coe]
   rw [Fintype.card_congr (Equiv.sigmaFiberEquiv suppMap).symm, Fintype.card_sigma]
   simp_rw [hfiber_card]
-  have hmap : ∀ w ∈ (Finset.univ : Finset ↥P), w.1.card ∈ Finset.Icc d (Fintype.card V) := by
+  have hmap : ∀ w ∈ (Finset.univ : Finset ↥P), w.val.card ∈ Finset.Icc d (Fintype.card V) := by
     intro w _
-    exact Finset.mem_Icc.mpr ⟨hd w.1 w.2.1 w.2.2, w.1.card_le_univ⟩
-  rw [← Finset.sum_fiberwise_of_maps_to hmap (fun w : ↥P ↦ basisPoly w.1.card t)]
+    exact Finset.mem_Icc.mpr ⟨hd w.val w.property.1 w.property.2, w.val.card_le_univ⟩
+  rw [← Finset.sum_fiberwise_of_maps_to hmap (fun w : ↥P ↦ basisPoly w.val.card t)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hsum_const : ∑ x ∈ (Finset.univ : Finset ↥P).filter (fun w ↦ w.1.card = k),
-        basisPoly x.1.card t =
-      ((Finset.univ : Finset ↥P).filter (fun w ↦ w.1.card = k)).card * basisPoly k t := by
+  have hsum_const : ∑ x ∈ (Finset.univ : Finset ↥P).filter (fun w ↦ w.val.card = k),
+        basisPoly x.val.card t =
+      ((Finset.univ : Finset ↥P).filter (fun w ↦ w.val.card = k)).card * basisPoly k t := by
     rw [Finset.sum_congr rfl (fun x hx ↦ by
       rw [(Finset.mem_filter.mp hx).2]), Finset.sum_const, smul_eq_mul]
   rw [hsum_const]
   congr 1
   let Pk := {w : Finset V | squarefreeMonomial K w ∈ I ∧ squarefreeMonomial K w ∉ J ∧ w.card = k}
-  let eCard : ↥((Finset.univ : Finset ↥P).filter (fun w ↦ w.1.card = k)) ≃ ↥Pk :=
-    { toFun := fun w ↦ ⟨w.1.1, w.1.2.1, w.1.2.2, (Finset.mem_filter.mp w.2).2⟩
-      invFun := fun w ↦ ⟨⟨w.1, w.2.1, w.2.2.1⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2.2.2⟩⟩
+  let eCard : ↥((Finset.univ : Finset ↥P).filter (fun w ↦ w.val.card = k)) ≃ ↥Pk :=
+    { toFun := fun w ↦ ⟨w.val.val, w.val.property.1, w.val.property.2,
+        (Finset.mem_filter.mp w.property).2⟩
+      invFun := fun w ↦ ⟨⟨w.val, w.property.1, w.property.2.1⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property.2.2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Fintype.card_coe, Fintype.card_congr eCard, ← Nat.card_eq_fintype_card,

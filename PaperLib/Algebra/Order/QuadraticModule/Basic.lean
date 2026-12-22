@@ -28,6 +28,11 @@ proves the abstract Krivine–Stengle Positivstellensatz and real-closed separat
 - `AddSubmonoid.IsQuadraticModule`, `AddSubmonoid.quadraticModuleClosure`,
   `AddSubmonoid.IsQuadraticModule.supportIdeal`, `Subsemiring.preorderingClosure`: quadratic
   modules, generated quadratic modules and preorderings, and the `Submonoid.closure` product bridge.
+
+## References
+
+* R. Ben Taher, K. Schmüdgen, E. H. Zerouali, *The Quaternionic Moment Problem*,
+  arXiv:2608.00188 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +153,7 @@ theorem exists_le_isOrdering_disjoint_supportIdeal {T : Subsemiring R} (hT : .su
       refine ⟨sSup c, Set.disjoint_left.mpr fun x hxI hxS ↦ ?_, fun _ hz ↦ le_sSup hz⟩
       obtain ⟨J, hJ⟩ := (Submodule.mem_iSup_of_directed _ hc_chain.directed).mp
         (sSup_eq_iSup' c ▸ hxI)
-      exact Set.disjoint_left.mp (hc J.2) hJ hxS) ⊥ hdisj_bot
+      exact Set.disjoint_left.mp (hc J.property) hJ hxS) ⊥ hdisj_bot
   have _ : I.IsPrime :=
     Ideal.isPrime_of_maximally_disjoint I S hmax.prop fun _ ↦ hmax.not_prop_of_gt
   have hpre : (localizedCone T hT I).IsPreordering :=

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -34,6 +35,11 @@ concrete `2 × 2` non-vacuity and hypothesis-sharpness witnesses.
   `Matrix.not_exists_bangSign_fin2_of_not_isSymm`, and
   `Matrix.not_exists_bangSign_fin2_of_neg_weight`: concrete `Fin 2` non-vacuity and sharpness
   witnesses over `ℤ`.
+
+## References
+
+* Igor Araujo, József Balogh, Letícia Mattos, *New Lower Bounds For Essential Covers Of The
+  Cube*, arXiv:2209.00140 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

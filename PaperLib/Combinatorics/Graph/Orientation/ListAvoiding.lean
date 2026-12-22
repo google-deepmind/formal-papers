@@ -9,7 +9,7 @@ public import PaperLib.Combinatorics.Graph.Eulerian
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Graph.Orientation.Hakimi
-public import TauCeti.Combinatorics.Graph.Regular
+public import TauCeti.Combinatorics.Graph.Regular.Basic
 
 /-!
 # List-Avoiding Orientations, Intervals, Balanced Orientations, and Cut Criteria
@@ -41,6 +41,11 @@ finite multigraphs whose outdegrees avoid vertex-dependent sets of forbidden nat
   of the Akbari--Dalirrooyfard--Ehsani--Ozeki--Sherkati constant-list regular and generalized
   list-avoiding orientation conjectures, the Ma--Lu unit-hole list-avoiding orientation hypothesis,
   and strict list-size sharpness on `K₃`.
+
+## References
+
+* Owen Henderschedt, Jessica McDonald, *On orientations with forbidden out-degrees*,
+  arXiv:2406.05095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,28 +121,32 @@ noncomputable def combinePartition (G : Graph α β) {E₁ E₂ : Set β}
     G.Orientation where
   tail e := by
     classical
-    by_cases h1 : e.1 ∈ E₁
-    · exact ⟨(o₁.tail ⟨e.1, e.2, h1⟩).1,
-        (G.restrict_le : G.restrict E₁ ≤ G).vertexSet_mono (o₁.tail ⟨e.1, e.2, h1⟩).2⟩
-    · have h2 : e.1 ∈ E₂ := (hcov e.2).resolve_left h1
-      exact ⟨(o₂.tail ⟨e.1, e.2, h2⟩).1,
-        (G.restrict_le : G.restrict E₂ ≤ G).vertexSet_mono (o₂.tail ⟨e.1, e.2, h2⟩).2⟩
+    by_cases h1 : e.val ∈ E₁
+    · exact ⟨(o₁.tail ⟨e.val, e.property, h1⟩).val,
+        (G.restrict_le : G.restrict E₁ ≤
+            G).vertexSet_mono (o₁.tail ⟨e.val, e.property, h1⟩).property⟩
+    · have h2 : e.val ∈ E₂ := (hcov e.property).resolve_left h1
+      exact ⟨(o₂.tail ⟨e.val, e.property, h2⟩).val,
+        (G.restrict_le : G.restrict E₂ ≤
+            G).vertexSet_mono (o₂.tail ⟨e.val, e.property, h2⟩).property⟩
   head e := by
     classical
-    by_cases h1 : e.1 ∈ E₁
-    · exact ⟨(o₁.head ⟨e.1, e.2, h1⟩).1,
-        (G.restrict_le : G.restrict E₁ ≤ G).vertexSet_mono (o₁.head ⟨e.1, e.2, h1⟩).2⟩
-    · have h2 : e.1 ∈ E₂ := (hcov e.2).resolve_left h1
-      exact ⟨(o₂.head ⟨e.1, e.2, h2⟩).1,
-        (G.restrict_le : G.restrict E₂ ≤ G).vertexSet_mono (o₂.head ⟨e.1, e.2, h2⟩).2⟩
+    by_cases h1 : e.val ∈ E₁
+    · exact ⟨(o₁.head ⟨e.val, e.property, h1⟩).val,
+        (G.restrict_le : G.restrict E₁ ≤
+            G).vertexSet_mono (o₁.head ⟨e.val, e.property, h1⟩).property⟩
+    · have h2 : e.val ∈ E₂ := (hcov e.property).resolve_left h1
+      exact ⟨(o₂.head ⟨e.val, e.property, h2⟩).val,
+        (G.restrict_le : G.restrict E₂ ≤
+            G).vertexSet_mono (o₂.head ⟨e.val, e.property, h2⟩).property⟩
   isLink e := by
     classical
-    by_cases h1 : e.1 ∈ E₁
+    by_cases h1 : e.val ∈ E₁
     · simp only [dite_eq_left h1]
-      exact (o₁.isLink ⟨e.1, e.2, h1⟩).mono (G.restrict_le : G.restrict E₁ ≤ G)
-    · have h2 : e.1 ∈ E₂ := (hcov e.2).resolve_left h1
+      exact (o₁.isLink ⟨e.val, e.property, h1⟩).mono (G.restrict_le : G.restrict E₁ ≤ G)
+    · have h2 : e.val ∈ E₂ := (hcov e.property).resolve_left h1
       simp only [dite_eq_right h1]
-      exact (o₂.isLink ⟨e.1, e.2, h2⟩).mono (G.restrict_le : G.restrict E₂ ≤ G)
+      exact (o₂.isLink ⟨e.val, e.property, h2⟩).mono (G.restrict_le : G.restrict E₂ ≤ G)
 
 /-- Outdegree of `v` under `combinePartition` equals the sum of outdegrees in `G.restrict E₁` and
 `G.restrict E₂`. -/
@@ -147,13 +156,13 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
     [Fintype E(G.restrict E₁)] [Fintype E(G.restrict E₂)]
     [DecidablePred (· ∈ V(G.restrict E₁))] [DecidablePred (· ∈ V(G.restrict E₂))] (v : V(G)) :
     (combinePartition G hcov o₁ o₂).outdegree v =
-      (if hv : v.1 ∈ V(G.restrict E₁) then o₁.outdegree ⟨v.1, hv⟩ else 0) +
-      (if hv : v.1 ∈ V(G.restrict E₂) then o₂.outdegree ⟨v.1, hv⟩ else 0) := by
+      (if hv : v.val ∈ V(G.restrict E₁) then o₁.outdegree ⟨v.val, hv⟩ else 0) +
+      (if hv : v.val ∈ V(G.restrict E₂) then o₂.outdegree ⟨v.val, hv⟩ else 0) := by
   classical
   let o := combinePartition G hcov o₁ o₂
   let S := Finset.univ.filter fun e : E(G) ↦ o.tail e = v
-  let S₁ := S.filter fun e : E(G) ↦ e.1 ∈ E₁
-  let S₂ := S.filter fun e : E(G) ↦ e.1 ∉ E₁
+  let S₁ := S.filter fun e : E(G) ↦ e.val ∈ E₁
+  let S₂ := S.filter fun e : E(G) ↦ e.val ∉ E₁
   have hS : S = S₁ ∪ S₂ := by
     ext e
     simp only [S₁, S₂, Finset.mem_union, Finset.mem_filter]
@@ -163,10 +172,10 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
     intro e he1 he2
     exact (Finset.mem_filter.mp he2).2 (Finset.mem_filter.mp he1).2
   have hcard1 : S₁.card =
-      if hv : v.1 ∈ V(G.restrict E₁) then o₁.outdegree ⟨v.1, hv⟩ else 0 := by
-    by_cases hv : v.1 ∈ V(G.restrict E₁)
+      if hv : v.val ∈ V(G.restrict E₁) then o₁.outdegree ⟨v.val, hv⟩ else 0 := by
+    by_cases hv : v.val ∈ V(G.restrict E₁)
     · rw [dite_eq_left hv, o₁.outdegree_def]
-      refine Finset.card_bij (fun e he ↦ ⟨e.1, e.2, (Finset.mem_filter.mp he).2⟩) ?_ ?_ ?_
+      refine Finset.card_bij (fun e he ↦ ⟨e.val, e.property, (Finset.mem_filter.mp he).2⟩) ?_ ?_ ?_
       · intro e he
         obtain ⟨heS, he1⟩ := Finset.mem_filter.mp he
         have htail : o.tail e = v := (Finset.mem_filter.mp heS).2
@@ -175,7 +184,7 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
       · intro e₁ _ e₂ _ h
         exact Subtype.ext (Subtype.mk.inj h)
       · rintro ⟨e, heG, he1⟩ heo1
-        have htail : o₁.tail ⟨e, heG, he1⟩ = ⟨v.1, hv⟩ := (Finset.mem_filter.mp heo1).2
+        have htail : o₁.tail ⟨e, heG, he1⟩ = ⟨v.val, hv⟩ := (Finset.mem_filter.mp heo1).2
         refine ⟨⟨e, heG⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, he1⟩, rfl⟩
         simp only [o, combinePartition, dite_eq_left he1]
@@ -185,15 +194,16 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
       obtain ⟨heS, he1⟩ := Finset.mem_filter.mp he
       have htail : o.tail e = v := (Finset.mem_filter.mp heS).2
       simp only [o, combinePartition, dite_eq_left he1] at htail
-      have hmem := (o₁.tail ⟨e.1, e.2, he1⟩).2
+      have hmem := (o₁.tail ⟨e.val, e.property, he1⟩).property
       rw [congrArg Subtype.val htail] at hmem
       exact hv hmem
   have hcard2 : S₂.card =
-      if hv : v.1 ∈ V(G.restrict E₂) then o₂.outdegree ⟨v.1, hv⟩ else 0 := by
-    by_cases hv : v.1 ∈ V(G.restrict E₂)
+      if hv : v.val ∈ V(G.restrict E₂) then o₂.outdegree ⟨v.val, hv⟩ else 0 := by
+    by_cases hv : v.val ∈ V(G.restrict E₂)
     · rw [dite_eq_left hv, o₂.outdegree_def]
       refine Finset.card_bij
-        (fun e he ↦ ⟨e.1, e.2, (hcov e.2).resolve_left (Finset.mem_filter.mp he).2⟩) ?_ ?_ ?_
+        (fun e he ↦ ⟨e.val, e.property, (hcov e.property).resolve_left
+            (Finset.mem_filter.mp he).2⟩) ?_ ?_ ?_
       · intro e he
         obtain ⟨heS, he1⟩ := Finset.mem_filter.mp he
         have htail : o.tail e = v := (Finset.mem_filter.mp heS).2
@@ -203,7 +213,7 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
         exact Subtype.ext (Subtype.mk.inj h)
       · rintro ⟨e, heG, he2⟩ heo2
         have h1 : e ∉ E₁ := fun h1 ↦ Set.disjoint_left.mp hdisj h1 he2
-        have htail : o₂.tail ⟨e, heG, he2⟩ = ⟨v.1, hv⟩ := (Finset.mem_filter.mp heo2).2
+        have htail : o₂.tail ⟨e, heG, he2⟩ = ⟨v.val, hv⟩ := (Finset.mem_filter.mp heo2).2
         refine ⟨⟨e, heG⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, h1⟩, rfl⟩
         simp only [o, combinePartition, dite_eq_right h1]
@@ -213,7 +223,7 @@ theorem outdegree_combinePartition [Fintype E(G)] {E₁ E₂ : Set β}
       obtain ⟨heS, he1⟩ := Finset.mem_filter.mp he
       have htail : o.tail e = v := (Finset.mem_filter.mp heS).2
       simp only [o, combinePartition, dite_eq_right he1] at htail
-      have hmem := (o₂.tail ⟨e.1, e.2, (hcov e.2).resolve_left he1⟩).2
+      have hmem := (o₂.tail ⟨e.val, e.property, (hcov e.property).resolve_left he1⟩).property
       rw [congrArg Subtype.val htail] at hmem
       exact hv hmem
   rw [o.outdegree_def]
@@ -462,7 +472,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 
 private lemma sum_subtype_vertexSet_eq {M : Type*} [AddCommMonoid M]
     (S : Finset α) (hSV : (S : Set α) ⊆ V(G)) [DecidablePred (· ∈ V(G))] (f : α → M) :
-    ∑ v ∈ S.subtype (· ∈ V(G)), f v.1 = ∑ x ∈ S, f x :=
+    ∑ v ∈ S.subtype (· ∈ V(G)), f v.val = ∑ x ∈ S, f x :=
   Finset.sum_subtype_of_mem f fun _ hx ↦ hSV hx
 
 private lemma card_subtype_eq_of_subset [DecidablePred (· ∈ V(G))]
@@ -500,13 +510,13 @@ private lemma card_incidentEdges_eq_ncard_induce_add_ncard_edgeCut
   let S' : Finset V(G) := S.subtype (· ∈ V(G))
   have hcomp : (G.incidentEdges S').card + (G.internalEdges S'ᶜ).card = Fintype.card E(G) :=
     G.card_incidentEdges_add_card_internalEdges_compl S'
-  have htot : ∑ v : V(G), G.degree v.1 = 2 * Fintype.card E(G) := by
+  have htot : ∑ v : V(G), G.degree v.val = 2 * Fintype.card E(G) := by
     simpa using G.sum_degree_eq_two_mul_card_edgeSet
   let T : Finset α := (S'ᶜ).map ⟨Subtype.val, Subtype.val_injective⟩
   have hTV : (T : Set α) ⊆ V(G) := by
     intro x hx
     obtain ⟨v, _, rfl⟩ := Finset.mem_map.mp hx
-    exact v.2
+    exact v.property
   have hT_sub : T.subtype (· ∈ V(G)) = S'ᶜ := by ext v; simp [T, S']
   have hdegS := G.sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut hSV
   have hdegT := G.sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut hTV
@@ -516,10 +526,10 @@ private lemma card_incidentEdges_eq_ncard_induce_add_ncard_edgeCut
   have hcut_eq : G.edgeCut (T : Set α) = G.edgeCut (S : Set α) := edgeCut_map_compl S
   rw [hcut_eq] at hdegT
   have hsum_split :
-      (∑ x ∈ S, G.degree x) + ∑ x ∈ T, G.degree x = ∑ v : V(G), G.degree v.1 := by
+      (∑ x ∈ S, G.degree x) + ∑ x ∈ T, G.degree x = ∑ v : V(G), G.degree v.val := by
     rw [← sum_subtype_vertexSet_eq S hSV G.degree,
       ← sum_subtype_vertexSet_eq T hTV G.degree, hT_sub]
-    exact Finset.sum_add_sum_compl S' (fun v : V(G) ↦ G.degree v.1)
+    exact Finset.sum_add_sum_compl S' (fun v : V(G) ↦ G.degree v.val)
   change (G.incidentEdges S').card = _
   omega
 
@@ -543,7 +553,7 @@ theorem exists_orientation_outdegree_mem_Icc_iff_edgeCut
     refine ⟨S.map ⟨Subtype.val, Subtype.val_injective⟩, ?_, ?_⟩
     · intro x hx
       obtain ⟨v, _, rfl⟩ := Finset.mem_map.mp hx
-      exact v.2
+      exact v.property
     · ext v
       simp
   constructor
@@ -570,24 +580,24 @@ theorem exists_orientation_outdegree_mem_Icc_floor_ceil
     ∃ o : G.Orientation, ∀ v : V(G),
       o.outdegree v ∈ Set.Icc (G.degree v / 2) ((G.degree v + 1) / 2) := by
   classical
-  let l : V(G) → ℕ := fun v ↦ G.degree v.1 / 2
-  let u : V(G) → ℕ := fun v ↦ (G.degree v.1 + 1) / 2
+  let l : V(G) → ℕ := fun v ↦ G.degree v.val / 2
+  let u : V(G) → ℕ := fun v ↦ (G.degree v.val + 1) / 2
   have hlu : l ≤ u := fun v ↦ by simp only [l, u]; omega
   refine (G.exists_orientation_outdegree_mem_Icc_iff_edgeCut hlu).mpr ⟨?_, ?_⟩
   · intro S hSV _
     have hdeg := G.sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut hSV
-    have hsum_deg : ∑ x ∈ S, G.degree x = ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.1 :=
+    have hsum_deg : ∑ x ∈ S, G.degree x = ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.val :=
       (sum_subtype_vertexSet_eq S hSV G.degree).symm
     have hsum_l : ∑ v ∈ S.subtype (· ∈ V(G)), 2 * l v ≤
-        ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.1 :=
+        ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.val :=
       Finset.sum_le_sum fun v _ ↦ by simp only [l]; omega
     rw [← Finset.mul_sum] at hsum_l
     omega
   · intro S hSV _
     have hdeg := G.sum_degree_eq_two_mul_ncard_induce_add_ncard_edgeCut hSV
-    have hsum_deg : ∑ x ∈ S, G.degree x = ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.1 :=
+    have hsum_deg : ∑ x ∈ S, G.degree x = ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.val :=
       (sum_subtype_vertexSet_eq S hSV G.degree).symm
-    have hsum_u : ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.1 ≤
+    have hsum_u : ∑ v ∈ S.subtype (· ∈ V(G)), G.degree v.val ≤
         ∑ v ∈ S.subtype (· ∈ V(G)), 2 * u v :=
       Finset.sum_le_sum fun v _ ↦ by simp only [u]; omega
     rw [← Finset.mul_sum] at hsum_u
@@ -596,7 +606,7 @@ theorem exists_orientation_outdegree_mem_Icc_floor_ceil
 /-- Any finite multigraph `G` with `G.degree v ≤ 2` for all `v` admits an orientation with
 `o.outdegree v ≤ 1` for all `v`. -/
 theorem exists_orientation_outdegree_le_one_of_degree_le_two
-    [Fintype E(G)] [Finite V(G)] (hmax : ∀ v : V(G), G.degree v.1 ≤ 2) :
+    [Fintype E(G)] [Finite V(G)] (hmax : ∀ v : V(G), G.degree v.val ≤ 2) :
     ∃ o : G.Orientation, ∀ v : V(G), o.outdegree v ≤ 1 := by
   obtain ⟨o, ho⟩ := G.exists_orientation_outdegree_mem_Icc_floor_ceil
   refine ⟨o, fun v ↦ ?_⟩
@@ -749,13 +759,13 @@ theorem maxAverageDegree_le_two_mul_iff [Fintype E(G)] [Finite V(G)] (a : ℕ) :
   · intro hmad S
     by_cases hS : S = ∅
     · subst hS; simp
-    · obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hS
       let T : Finset α := S.map ⟨Subtype.val, Subtype.val_injective⟩
       have hTV : (T : Set α) ⊆ V(G) := by
-        intro x hx; obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hx; exact w.2
+        intro x hx; obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hx; exact w.property
       have hT_sub : T.subtype (· ∈ V(G)) = S := by ext w; simp [T]
       let H := G.induce (T : Set α)
-      have hVHne : V(H).Nonempty := ⟨v.1, Finset.mem_coe.mpr
+      have hVHne : V(H).Nonempty := ⟨v.val, Finset.mem_coe.mpr
         (Finset.mem_map.mpr ⟨v, hv, rfl⟩)⟩
       have hq : ((2 * (E(H).ncard : ℝ)) / (V(H).ncard : ℝ)) ≤ G.maxAverageDegree :=
         le_csSup hbdd ⟨H, G.induce_le hTV, hVHne, rfl⟩
@@ -779,7 +789,7 @@ theorem maxAverageDegree_le_two_mul_iff [Fintype E(G)] [Finite V(G)] (a : ℕ) :
     have hVfin : V(H).Finite := (Set.toFinite V(G)).subset hHG.vertexSet_mono
     have hVpos : (0 : ℝ) < V(H).ncard := by
       exact_mod_cast hVH.ncard_pos hVfin
-    let S : Finset V(G) := Finset.univ.filter fun v ↦ v.1 ∈ V(H)
+    let S : Finset V(G) := Finset.univ.filter fun v ↦ v.val ∈ V(H)
     have hScard : S.card = V(H).ncard := by
       rw [← Set.ncard_coe_finset]
       have : (S : Set V(G)) = Subtype.val ⁻¹' V(H) := by ext v; simp [S]
@@ -819,7 +829,7 @@ theorem maxAverageDegree_le_two_mul_iff_induce [Finite E(G)] [Finite V(G)] (a : 
   · intro h S
     let T : Finset α := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have hTV : (T : Set α) ⊆ V(G) := by
-      intro x hx; obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hx; exact w.2
+      intro x hx; obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hx; exact w.property
     have hT_sub : T.subtype (· ∈ V(G)) = S := by ext w; simp [T]
     have h1 := G.card_internalEdges_subtype_eq_ncard_induce T
     rw [hT_sub] at h1
@@ -898,7 +908,7 @@ theorem exists_orientation_outdegree_le_or_indegree_le_iff
         Finset.sum_le_sum fun v hv ↦ by
           have hv2 := hSV2 (Finset.mem_subtype.mp hv)
           rcases ho v with ha | hb
-          · exact absurd ⟨v.2, ha⟩ hv2.2
+          · exact absurd ⟨v.property, ha⟩ hv2.2
           · exact hb
       rw [Finset.sum_const, smul_eq_mul, hS'] at h3
       exact (h1.trans (h2.trans h3)).trans_eq (mul_comm S.card b)
@@ -929,17 +939,17 @@ theorem exists_orientation_outdegree_le_or_indegree_le_iff
     obtain ⟨o₁, ho₁⟩ := (G.induce V₁).exists_orientation_outdegree_le_iff (fun _ ↦ a) |>.mpr hint1
     obtain ⟨o₂, ho₂⟩ := (G.induce V₂).exists_orientation_indegree_le_iff (fun _ ↦ b) |>.mpr hint2
     have hchoose : ∀ e : E(G),
-        ∃ u w : V(G), G.IsLink e.1 u.1 w.1 ∧
-          ((∃ he1 : e.1 ∈ E(G.induce V₁), (o₁.tail ⟨e.1, he1⟩).1 = u.1) ∨
-           (∃ he2 : e.1 ∈ E(G.induce V₂), (o₂.tail ⟨e.1, he2⟩).1 = u.1) ∨
-           (u.1 ∈ V₂ ∧ w.1 ∈ V₁)) := by
+        ∃ u w : V(G), G.IsLink e.val u.val w.val ∧
+          ((∃ he1 : e.val ∈ E(G.induce V₁), (o₁.tail ⟨e.val, he1⟩).val = u.val) ∨
+           (∃ he2 : e.val ∈ E(G.induce V₂), (o₂.tail ⟨e.val, he2⟩).val = u.val) ∨
+           (u.val ∈ V₂ ∧ w.val ∈ V₁)) := by
       intro e
-      obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+      obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
       by_cases hx1 : x ∈ V₁ <;> by_cases hy1 : y ∈ V₁
-      · have he1 : e.1 ∈ E(G.induce V₁) := ⟨x, y, hxy, hx1, hy1⟩
-        let u := (o₁.tail ⟨e.1, he1⟩).1
-        let w := (o₁.head ⟨e.1, he1⟩).1
-        have huw : G.IsLink e.1 u w := (o₁.isLink ⟨e.1, he1⟩).1
+      · have he1 : e.val ∈ E(G.induce V₁) := ⟨x, y, hxy, hx1, hy1⟩
+        let u := (o₁.tail ⟨e.val, he1⟩).val
+        let w := (o₁.head ⟨e.val, he1⟩).val
+        have huw : G.IsLink e.val u w := (o₁.isLink ⟨e.val, he1⟩).1
         exact ⟨⟨u, huw.left_mem⟩, ⟨w, huw.right_mem⟩, huw, .inl ⟨he1, rfl⟩⟩
       · have hy2 : y ∈ V₂ := (Set.mem_union _ _ _).mp (hunion ▸ hxy.right_mem) |>.resolve_left hy1
         exact ⟨⟨y, hxy.right_mem⟩, ⟨x, hxy.left_mem⟩, hxy.symm, .inr (.inr ⟨hy2, hx1⟩)⟩
@@ -947,74 +957,74 @@ theorem exists_orientation_outdegree_le_or_indegree_le_iff
         exact ⟨⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, hxy, .inr (.inr ⟨hx2, hy1⟩)⟩
       · have hx2 : x ∈ V₂ := (Set.mem_union _ _ _).mp (hunion ▸ hxy.left_mem) |>.resolve_left hx1
         have hy2 : y ∈ V₂ := (Set.mem_union _ _ _).mp (hunion ▸ hxy.right_mem) |>.resolve_left hy1
-        have he2 : e.1 ∈ E(G.induce V₂) := ⟨x, y, hxy, hx2, hy2⟩
-        let u := (o₂.tail ⟨e.1, he2⟩).1
-        let w := (o₂.head ⟨e.1, he2⟩).1
-        have huw : G.IsLink e.1 u w := (o₂.isLink ⟨e.1, he2⟩).1
+        have he2 : e.val ∈ E(G.induce V₂) := ⟨x, y, hxy, hx2, hy2⟩
+        let u := (o₂.tail ⟨e.val, he2⟩).val
+        let w := (o₂.head ⟨e.val, he2⟩).val
+        have huw : G.IsLink e.val u w := (o₂.isLink ⟨e.val, he2⟩).1
         exact ⟨⟨u, huw.left_mem⟩, ⟨w, huw.right_mem⟩, huw, .inr (.inl ⟨he2, rfl⟩)⟩
     choose u w huw hprop using hchoose
     let o : G.Orientation := ⟨u, w, huw⟩
     refine ⟨o, fun v ↦ ?_⟩
-    by_cases hv1 : v.1 ∈ V₁
+    by_cases hv1 : v.val ∈ V₁
     · refine .inl ?_
       let A : Finset E(G) := Finset.univ.filter fun e ↦ o.tail e = v
-      let B : Finset E(G.induce V₁) := Finset.univ.filter fun e ↦ o₁.tail e = ⟨v.1, hv1⟩
+      let B : Finset E(G.induce V₁) := Finset.univ.filter fun e ↦ o₁.tail e = ⟨v.val, hv1⟩
       have hsub : Subtype.val '' (A : Set E(G)) ⊆ Subtype.val '' (B : Set E(G.induce V₁)) := by
         rintro _ ⟨e, he, rfl⟩
         have he' := (Finset.mem_filter.mp (Finset.mem_coe.mp he)).2
         rcases hprop e with ⟨he1, htail⟩ | ⟨he2, htail⟩ | ⟨hu2, _⟩
-        · exact ⟨⟨e.1, he1⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        · exact ⟨⟨e.val, he1⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             Subtype.ext (htail.trans (congrArg Subtype.val he'))⟩), rfl⟩
         · exfalso
-          have h2 : (o₂.tail ⟨e.1, he2⟩).1 ∈ V₂ := (o₂.tail ⟨e.1, he2⟩).2
+          have h2 : (o₂.tail ⟨e.val, he2⟩).val ∈ V₂ := (o₂.tail ⟨e.val, he2⟩).property
           rw [htail, congrArg Subtype.val he'] at h2
           exact Set.disjoint_left.mp hdisj hv1 h2
         · exfalso
-          have h1 : (u e).1 = v.1 := congrArg Subtype.val he'
+          have h1 : (u e).val = v.val := congrArg Subtype.val he'
           exact Set.disjoint_left.mp hdisj hv1 (h1 ▸ hu2)
       have hnc := Set.ncard_le_ncard hsub (B.finite_toSet.image _)
       rw [Set.ncard_image_of_injective _ Subtype.val_injective,
         Set.ncard_image_of_injective _ Subtype.val_injective,
         Set.ncard_coe_finset, Set.ncard_coe_finset] at hnc
       rw [← o.outdegree_def, ← o₁.outdegree_def] at hnc
-      exact hnc.trans (ho₁ ⟨v.1, hv1⟩)
-    · have hv12 : v.1 ∈ V₁ ∪ V₂ := by rw [hunion]; exact v.2
-      have hv2 : v.1 ∈ V₂ := hv12.resolve_left hv1
+      exact hnc.trans (ho₁ ⟨v.val, hv1⟩)
+    · have hv12 : v.val ∈ V₁ ∪ V₂ := by rw [hunion]; exact v.property
+      have hv2 : v.val ∈ V₂ := hv12.resolve_left hv1
       refine .inr ?_
       let A : Finset E(G) := Finset.univ.filter fun e ↦ o.head e = v
-      let B : Finset E(G.induce V₂) := Finset.univ.filter fun e ↦ o₂.head e = ⟨v.1, hv2⟩
+      let B : Finset E(G.induce V₂) := Finset.univ.filter fun e ↦ o₂.head e = ⟨v.val, hv2⟩
       have hsub : Subtype.val '' (A : Set E(G)) ⊆ Subtype.val '' (B : Set E(G.induce V₂)) := by
         rintro _ ⟨e, he, rfl⟩
         have he' := (Finset.mem_filter.mp (Finset.mem_coe.mp he)).2
         rcases hprop e with ⟨he1, htail1⟩ | ⟨he2, htail⟩ | ⟨_, hw1⟩
         · exfalso
-          have hlinkG : G.IsLink e.1 (u e).1 (w e).1 := o.isLink e
-          have hlink1 : G.IsLink e.1 (o₁.tail ⟨e.1, he1⟩).1 (o₁.head ⟨e.1, he1⟩).1 :=
-            (o₁.isLink ⟨e.1, he1⟩).1
+          have hlinkG : G.IsLink e.val (u e).val (w e).val := o.isLink e
+          have hlink1 : G.IsLink e.val (o₁.tail ⟨e.val, he1⟩).val (o₁.head ⟨e.val, he1⟩).val :=
+            (o₁.isLink ⟨e.val, he1⟩).1
           rw [htail1] at hlink1
-          have hweq : (w e).1 = (o₁.head ⟨e.1, he1⟩).1 := hlinkG.right_unique hlink1
-          have h1 : (w e).1 = v.1 := congrArg Subtype.val he'
-          have hmem : (o₁.head ⟨e.1, he1⟩).1 ∈ V₁ := (o₁.head ⟨e.1, he1⟩).2
+          have hweq : (w e).val = (o₁.head ⟨e.val, he1⟩).val := hlinkG.right_unique hlink1
+          have h1 : (w e).val = v.val := congrArg Subtype.val he'
+          have hmem : (o₁.head ⟨e.val, he1⟩).val ∈ V₁ := (o₁.head ⟨e.val, he1⟩).property
           rw [← hweq, h1] at hmem
           exact hv1 hmem
-        · have hlinkG : G.IsLink e.1 (u e).1 (w e).1 := o.isLink e
-          have hlink2 : G.IsLink e.1 (o₂.tail ⟨e.1, he2⟩).1 (o₂.head ⟨e.1, he2⟩).1 :=
-            (o₂.isLink ⟨e.1, he2⟩).1
-          have hhead2 : (o₂.head ⟨e.1, he2⟩).1 = v.1 := by
+        · have hlinkG : G.IsLink e.val (u e).val (w e).val := o.isLink e
+          have hlink2 : G.IsLink e.val (o₂.tail ⟨e.val, he2⟩).val (o₂.head ⟨e.val, he2⟩).val :=
+            (o₂.isLink ⟨e.val, he2⟩).1
+          have hhead2 : (o₂.head ⟨e.val, he2⟩).val = v.val := by
             have h1 := hlink2
             rw [htail] at h1
             exact (hlinkG.right_unique h1).symm.trans (congrArg Subtype.val he')
-          exact ⟨⟨e.1, he2⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr
+          exact ⟨⟨e.val, he2⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr
             ⟨Finset.mem_univ _, Subtype.ext hhead2⟩), rfl⟩
         · exfalso
-          have h1 : (w e).1 = v.1 := congrArg Subtype.val he'
+          have h1 : (w e).val = v.val := congrArg Subtype.val he'
           exact hv1 (h1 ▸ hw1)
       have hnc := Set.ncard_le_ncard hsub (B.finite_toSet.image _)
       rw [Set.ncard_image_of_injective _ Subtype.val_injective,
         Set.ncard_image_of_injective _ Subtype.val_injective,
         Set.ncard_coe_finset, Set.ncard_coe_finset] at hnc
       rw [← o.indegree_def, ← o₂.indegree_def] at hnc
-      exact hnc.trans (ho₂ ⟨v.1, hv2⟩)
+      exact hnc.trans (ho₂ ⟨v.val, hv2⟩)
 
 end MaximumAverageDegree
 
@@ -1119,12 +1129,12 @@ is odd. -/
 theorem exists_loopless_forall_isHole_card_le_one_not_isAvoiding :
     ∃ (G : Graph (Fin 3) (Sym2 (Fin 3))) (_ : G.Loopless) (_ : Fintype E(G)) (_ : Finite V(G))
       (F : V(G) → Finset ℕ),
-      (∀ v : V(G), 2 * (F v).card ≤ G.degree v.1) ∧
-      (∀ v : V(G), ∀ I, IsHole (F v) (G.degree v.1) I → I.card ≤ 1) ∧
+      (∀ v : V(G), 2 * (F v).card ≤ G.degree v.val) ∧
+      (∀ v : V(G), ∀ I, IsHole (F v) (G.degree v.val) I → I.card ≤ 1) ∧
       ¬ ∃ o : G.Orientation, o.IsAvoiding F := by
   classical
   let G : Graph (Fin 3) (Sym2 (Fin 3)) := Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 3))
-  have hdeg : ∀ v : V(G), G.degree v.1 = 2 := by
+  have hdeg : ∀ v : V(G), G.degree v.val = 2 := by
     intro v
     rw [Graph.degree_ofSimpleGraph]
     simp
@@ -1156,11 +1166,11 @@ theorem exists_loopless_forall_isHole_card_le_one_not_isAvoiding :
       rw [Finset.sum_nat_mod]
       simp [hmod]
     rw [o.sum_outdegree] at hsum_mod
-    have htot : ∑ v : V(G), G.degree v.1 = 2 * Fintype.card E(G) := by
+    have htot : ∑ v : V(G), G.degree v.val = 2 * Fintype.card E(G) := by
       simpa using G.sum_degree_eq_two_mul_card_edgeSet
     have hcardV : Fintype.card V(G) = 3 :=
       (Fintype.card_of_bijective (f := fun i : Fin 3 ↦ (⟨i, by simp [G]⟩ : V(G)))
-        ⟨fun _ _ h ↦ Subtype.mk.inj h, fun v ↦ ⟨v.1, Subtype.ext rfl⟩⟩).symm
+        ⟨fun _ _ h ↦ Subtype.mk.inj h, fun v ↦ ⟨v.val, Subtype.ext rfl⟩⟩).symm
     simp only [hdeg, Finset.sum_const, Finset.card_univ, hcardV, smul_eq_mul] at htot
     omega
 

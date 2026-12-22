@@ -38,6 +38,11 @@ ring `R`.
   commutative algebras.
 * `RingTheory.subsingleton_hochschildCohomologyDeg_self_succ`: vanishing of positive-degree
   Hochschild cohomology of the ground ring `R`.
+
+## References
+
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,28 +79,28 @@ variable (R Λ)
 /-- Degree-zero Hochschild cocycles are canonically isomorphic to the center of `Λ`. -/
 def centerEquivKerZero :
     Subalgebra.center R Λ ≃ₗ[R] LinearMap.ker (hochschildCoboundaryDeg R Λ 0) where
-  toFun x := ⟨HochschildCochain.constOfIsEmpty R Λ x.1,
-    (hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.1).mpr x.2⟩
-  invFun f := ⟨(HochschildCochain.constOfIsEmpty R Λ).symm f.1,
+  toFun x := ⟨HochschildCochain.constOfIsEmpty R Λ x.val,
+    (hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.val).mpr x.property⟩
+  invFun f := ⟨(HochschildCochain.constOfIsEmpty R Λ).symm f.val,
     (hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff _).mp <| by
-      rw [(HochschildCochain.constOfIsEmpty R Λ).apply_symm_apply f.1]
-      exact f.2⟩
+      rw [(HochschildCochain.constOfIsEmpty R Λ).apply_symm_apply f.val]
+      exact f.property⟩
   left_inv x := Subtype.ext (by simp)
-  right_inv f := Subtype.ext ((HochschildCochain.constOfIsEmpty R Λ).apply_symm_apply f.1)
+  right_inv f := Subtype.ext ((HochschildCochain.constOfIsEmpty R Λ).apply_symm_apply f.val)
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
 
 @[simp]
 theorem centerEquivKerZero_coe (x : Subalgebra.center R Λ) :
     ((centerEquivKerZero R Λ x : LinearMap.ker (hochschildCoboundaryDeg R Λ 0)) :
-      HochschildCochain R Λ 0) = HochschildCochain.constOfIsEmpty R Λ x.1 := by
+      HochschildCochain R Λ 0) = HochschildCochain.constOfIsEmpty R Λ x.val := by
   rfl
 
 @[simp]
 theorem centerEquivKerZero_symm_coe (f : LinearMap.ker (hochschildCoboundaryDeg R Λ 0)) :
     (((centerEquivKerZero R Λ).symm f : Subalgebra.center R Λ) : Λ) =
       (f : HochschildCochain R Λ 0) 0 :=
-  HochschildCochain.constOfIsEmpty_symm_apply R Λ f.1
+  HochschildCochain.constOfIsEmpty_symm_apply R Λ f.val
 
 /-- `HH^0(Λ)` is `R`-linearly isomorphic to the center `Subalgebra.center R Λ`. -/
 def centerEquivDegZero : Subalgebra.center R Λ ≃ₗ[R] HochschildCohomologyDeg R Λ 0 :=
@@ -115,8 +120,8 @@ noncomputable def centerEquivGradingZero :
 @[simp]
 theorem centerEquivGradingZero_val (x : Subalgebra.center R Λ) :
     (centerEquivGradingZero R Λ x : HochschildCohomology R Λ) =
-      mkDeg 0 (HochschildCochain.constOfIsEmpty R Λ x.1)
-        ((hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.1).mpr x.2) := by
+      mkDeg 0 (HochschildCochain.constOfIsEmpty R Λ x.val)
+        ((hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.val).mpr x.property) := by
   rw [centerEquivGradingZero, LinearEquiv.trans_apply, centerEquivDegZero_apply]
   exact congrArg Subtype.val (gradingEquivDeg_symm_mk 0 _ _)
 
@@ -125,11 +130,11 @@ the center `Subalgebra.center R Λ`. -/
 noncomputable def centerAlgEquivGradeZero :
     Subalgebra.center R Λ ≃ₐ[R]
       SetLike.GradeZero.subalgebra (hochschildCohomologyGrading R Λ) where
-  toFun x := ⟨(centerEquivGradingZero R Λ x).1, (centerEquivGradingZero R Λ x).2⟩
-  invFun y := (centerEquivGradingZero R Λ).symm ⟨y.1, y.2⟩
+  toFun x := ⟨(centerEquivGradingZero R Λ x).val, (centerEquivGradingZero R Λ x).property⟩
+  invFun y := (centerEquivGradingZero R Λ).symm ⟨y.val, y.property⟩
   left_inv x := (centerEquivGradingZero R Λ).left_inv x
   right_inv y := Subtype.ext <| congrArg Subtype.val <|
-    (centerEquivGradingZero R Λ).right_inv ⟨y.1, y.2⟩
+    (centerEquivGradingZero R Λ).right_inv ⟨y.val, y.property⟩
   map_mul' x y := by
     apply Subtype.ext
     change (centerEquivGradingZero R Λ (x * y) : HochschildCohomology R Λ) =
@@ -142,34 +147,26 @@ noncomputable def centerAlgEquivGradeZero :
     rw [HochschildCochain.cupProduct_apply]
     simp
   map_add' x y := Subtype.ext (congrArg Subtype.val ((centerEquivGradingZero R Λ).map_add x y))
-  commutes' r := by
-    apply Subtype.ext
-    have h1 : (centerEquivGradingZero R Λ 1 : HochschildCohomology R Λ) = 1 := by
-      rw [centerEquivGradingZero_val]
-      simpa [HochschildCochain.one_def] using mkDeg_one (R := R) (Λ := Λ)
-    change (centerEquivGradingZero R Λ (algebraMap R _ r) : HochschildCohomology R Λ) =
-      (algebraMap R _ r : HochschildCohomology R Λ)
-    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-      (centerEquivGradingZero R Λ).map_smul, Submodule.coe_smul, h1]
+  map_smul' r x := Subtype.ext (congrArg Subtype.val ((centerEquivGradingZero R Λ).map_smul r x))
 
 @[simp]
 theorem centerAlgEquivGradeZero_coe (x : Subalgebra.center R Λ) :
     ((centerAlgEquivGradeZero R Λ x :
         SetLike.GradeZero.subalgebra (hochschildCohomologyGrading R Λ)) :
       HochschildCohomology R Λ) =
-      mkDeg 0 (HochschildCochain.constOfIsEmpty R Λ x.1)
-        ((hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.1).mpr x.2) := by
+      mkDeg 0 (HochschildCochain.constOfIsEmpty R Λ x.val)
+        ((hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff x.val).mpr x.property) := by
   exact centerEquivGradingZero_val R Λ x
 
 /-- Bijection between degree-one Hochschild cocycles and `TauCeti.BimoduleDerivation R Λ Λ`. -/
 def kerOneEquivBimoduleDerivation :
     LinearMap.ker (hochschildCoboundaryDeg R Λ 1) ≃ TauCeti.BimoduleDerivation R Λ Λ where
   toFun f :=
-    let φ := (HochschildCochain.ofSubsingleton R Λ).symm f.1
+    let φ := (HochschildCochain.ofSubsingleton R Λ).symm f.val
     have hleib : ∀ x y : Λ, φ (x * y) = x * φ y + φ x * y :=
       (hochschildCoboundaryDeg_ofSubsingleton_eq_zero_iff φ).mp <| by
-        have hf : hochschildCoboundaryDeg R Λ 1 f.1 = 0 := f.2
-        rwa [(HochschildCochain.ofSubsingleton R Λ).apply_symm_apply f.1]
+        have hf : hochschildCoboundaryDeg R Λ 1 f.val = 0 := f.property
+        rwa [(HochschildCochain.ofSubsingleton R Λ).apply_symm_apply f.val]
     have h1 : φ 1 = φ 1 + φ 1 := by simpa using hleib 1 1
     { toLinearMap := φ
       map_one_eq_zero' := left_eq_add.mp h1
@@ -183,7 +180,7 @@ def kerOneEquivBimoduleDerivation :
 theorem kerOneEquivBimoduleDerivation_apply
     (f : LinearMap.ker (hochschildCoboundaryDeg R Λ 1)) (x : Λ) :
     kerOneEquivBimoduleDerivation R Λ f x = (f : HochschildCochain R Λ 1) (fun _ ↦ x) :=
-  HochschildCochain.ofSubsingleton_symm_apply R Λ f.1 x
+  HochschildCochain.ofSubsingleton_symm_apply R Λ f.val x
 
 @[simp]
 theorem kerOneEquivBimoduleDerivation_symm_coe (D : TauCeti.BimoduleDerivation R Λ Λ) :
@@ -250,11 +247,11 @@ def HochschildCohomology.derivationEquivDegOne :
         (hochschildCoboundaryDeg_ofSubsingleton_eq_zero_iff (D : Λ →ₗ[R] Λ)).mpr fun x y ↦ by
           simp [smul_eq_mul, mul_comm]⟩
       invFun := fun f ↦
-        let φ := (HochschildCochain.ofSubsingleton R Λ).symm f.1
+        let φ := (HochschildCochain.ofSubsingleton R Λ).symm f.val
         have hleib : ∀ x y : Λ, φ (x * y) = x * φ y + φ x * y :=
           (hochschildCoboundaryDeg_ofSubsingleton_eq_zero_iff φ).mp <| by
-            have hf : hochschildCoboundaryDeg R Λ 1 f.1 = 0 := f.2
-            rwa [(HochschildCochain.ofSubsingleton R Λ).apply_symm_apply f.1]
+            have hf : hochschildCoboundaryDeg R Λ 1 f.val = 0 := f.property
+            rwa [(HochschildCochain.ofSubsingleton R Λ).apply_symm_apply f.val]
         have h1 : φ 1 = φ 1 + φ 1 := by simpa using hleib 1 1
         { toLinearMap := φ
           map_one_eq_zero' := left_eq_add.mp h1
@@ -351,17 +348,17 @@ theorem subsingleton_hochschildCohomologyDeg_self_succ (R : Type*) [CommRing R] 
     · have hkpos : ∃ m : ℕ, n = 2 * m + 1 := ⟨k - 1, by omega⟩
       obtain ⟨m, rfl⟩ := hkpos
       let g : HochschildCochain R R (2 * m + 1) :=
-        ⟨MultilinearMap.mkPiRing R (Fin (2 * m + 1)) (f.1 (fun _ ↦ 1))⟩
+        ⟨MultilinearMap.mkPiRing R (Fin (2 * m + 1)) (f.val (fun _ ↦ 1))⟩
       refine ⟨g, ?_⟩
       apply HochschildCochain.toMultilinearMap_injective
       apply MultilinearMap.ext_ring
-      change hochschildCoboundaryDeg R R (2 * m + 1) g (fun _ ↦ 1) = f.1 (fun _ ↦ 1)
+      change hochschildCoboundaryDeg R R (2 * m + 1) g (fun _ ↦ 1) = f.val (fun _ ↦ 1)
       rw [hochschildCoboundaryDeg_self_odd_apply]; simp [g]
-    · have hf1 : f.1 (fun _ ↦ 1) = 0 := by
-        have hval := DFunLike.congr_fun f.2 (fun _ ↦ 1)
-        rwa [hochschildCoboundaryDeg_self_odd_apply_eq R hn_odd f.1,
+    · have hf1 : f.val (fun _ ↦ 1) = 0 := by
+        have hval := DFunLike.congr_fun f.property (fun _ ↦ 1)
+        rwa [hochschildCoboundaryDeg_self_odd_apply_eq R hn_odd f.val,
           HochschildCochain.zero_apply] at hval
-      have hf0 : f.1 = 0 := by
+      have hf0 : f.val = 0 := by
         apply HochschildCochain.toMultilinearMap_injective
         apply MultilinearMap.ext_ring; simpa using hf1
       exact ⟨0, by rw [map_zero, hf0]⟩
@@ -389,7 +386,7 @@ noncomputable def hochschildCohomologySelfAlgEquiv (R : Type*) [CommRing R] :
     have hzero_ne : ∀ p : ℤ, p ≠ 0 →
         (decompose (hochschildCohomologyGrading R R) x p : HochschildCohomology R R) = 0 := by
       intro p hp
-      have hmem := (decompose (hochschildCohomologyGrading R R) x p).2
+      have hmem := (decompose (hochschildCohomologyGrading R R) x p).property
       cases p with
       | negSucc k => exact HochschildCohomology.eq_zero_of_mem_grading_negSucc k hmem
       | ofNat n =>
@@ -417,7 +414,7 @@ noncomputable def hochschildCohomologySelfAlgEquiv (R : Type*) [CommRing R] :
           exact Finset.sum_eq_zero fun p hp ↦ hzero_ne p (fun hp0 ↦ hmem (hp0 ▸ hp))
         rw [hzero_x, decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero]
     obtain ⟨f, hf, hfx⟩ := HochschildCohomology.exists_mkDeg_of_mem_grading 0
-      (decompose (hochschildCohomologyGrading R R) x 0).2
+      (decompose (hochschildCohomologyGrading R R) x 0).property
     refine ⟨f 0, ?_⟩
     rw [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, ← HochschildCohomology.mkDeg_one,
       ← HochschildCohomology.mkDeg_smul, hx0, ← hfx]

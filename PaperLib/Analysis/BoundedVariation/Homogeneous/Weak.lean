@@ -45,6 +45,11 @@ develops weak convergence for both `TauCeti.BV` and `BoundedVariation.DotBV`.
   boundedness sufficiency (`DotBV.tendstoWeak_of_tendsto_lintegral_of_bdd`), lower semicontinuity
   (`DotBV.norm_le_liminf_of_tendstoWeak`), closure under linear operations and `DotBV.scaleShift`,
   and the sliding-bump non-vacuity witness (`DotBV.exists_tendstoWeak_zero_const_norm_pos`).
+
+## References
+
+* Lin Zhao, *Cocompact imbedding theorem for functions of bounded variation into Lorentz
+  spaces*, arXiv:2112.02327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,7 +287,7 @@ theorem totalVariationOn_le_sum_norm_weakLineDerivDual (hu : LocallyIntegrableOn
   have hint : ∀ k, Integrable (fun x : E ↦ lineDeriv ℝ (ψ k : E → ℝ) x (b k) * u x) μ := fun k ↦ by
     have hcoe : (fun x : E ↦ lineDeriv ℝ (ψ k : E → ℝ) x (b k) * u x) =
         fun x : E ↦ ((lineDerivCLM ℝ (b k) (ψ k) : 𝓓(Ω, ℝ)) : E → ℝ) x • u x := by
-      ext x; rw [TestFunction.coe_lineDerivCLM, smul_eq_mul]
+      ext x; rw [TestFunction.coe_lineDerivCLM _ le_top, smul_eq_mul]
     rw [hcoe]
     exact (lineDerivCLM ℝ (b k) (ψ k) : 𝓓(Ω, ℝ)).integrable_smul hu
   have hpair : ∫ x, divergenceCLM φ x * u x ∂μ =
@@ -325,11 +330,11 @@ theorem denseRange_testFunction_toZeroAtInfty (Ω : Opens E) :
     (half_pos hε)
   let gExt : E → ℝ := Function.extend Subtype.val g 0
   have hK : IsCompact (Subtype.val '' tsupport g) :=
-    g.hasCompactSupport.isCompact.image continuous_subtype_val
+    g.hasCompactSupport.isCompact.image continuous_subtypeVal
   obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open Ω.isOpen (Subtype.coe_image_subset _ _)
   obtain ⟨φ, -, hφ⟩ :=
     (g.hasCompactSupport.continuous_extend_zero Ω.isOpen g.continuous).exists_testFunction_dist_le
-      hK (g.hasCompactSupport.tsupport_extend_zero_subset continuous_subtype_val) hδ hδΩ
+      hK (g.hasCompactSupport.tsupport_extend_zero_subset continuous_subtypeVal) hδ hδΩ
       (half_pos hε)
   refine ⟨φ, ?_⟩
   have hdist1 : dist g.toZeroAtInfty
@@ -371,7 +376,7 @@ theorem weakLineDerivDual_add_fun {u₁ u₂ : E → ℝ} (hu₁ : LocallyIntegr
       Integrable (fun x ↦ lineDeriv ℝ (φ : E → ℝ) x v * f x) μ := fun f hf ↦ by
     have hcoe : (fun x ↦ lineDeriv ℝ (φ : E → ℝ) x v * f x) =
         fun x ↦ ((lineDerivCLM ℝ v φ : 𝓓(Ω, ℝ)) : E → ℝ) x • f x := by
-      ext x; rw [TestFunction.coe_lineDerivCLM, smul_eq_mul]
+      ext x; rw [TestFunction.coe_lineDerivCLM _ le_top, smul_eq_mul]
     rw [hcoe]; exact (lineDerivCLM ℝ v φ : 𝓓(Ω, ℝ)).integrable_smul hf
   simp_rw [Pi.add_apply, mul_add]
   rw [integral_add (hint u₁ hu₁) (hint u₂ hu₂), neg_add]
@@ -788,9 +793,9 @@ private lemma tendsto_weakLineDerivDual_of_tendsto_lintegral_of_bdd
     let f : E → E := fun x ↦ gExt x • v
     have hf_supp : tsupport f ⊆ (↑) '' tsupport g :=
       (tsupport_smul_subset_left gExt (fun _ ↦ v)).trans
-        (g.hasCompactSupport.tsupport_extend_zero_subset continuous_subtype_val)
+        (g.hasCompactSupport.tsupport_extend_zero_subset continuous_subtypeVal)
     have hf_comp : HasCompactSupport f :=
-      (g.hasCompactSupport.isCompact.image continuous_subtype_val).of_isClosed_subset
+      (g.hasCompactSupport.isCompact.image continuous_subtypeVal).of_isClosed_subset
         (isClosed_tsupport f) hf_supp
     have hpair (w : E → ℝ) (hw : LocallyIntegrableOn w Ω μ)
         (hwfin : totalVariationOn μ Ω w ≠ ∞) :

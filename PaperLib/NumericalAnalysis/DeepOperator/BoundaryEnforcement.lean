@@ -78,6 +78,11 @@ functions on `EuclideanSpace ℝ (Fin d)`:
   `DeepOperator.normalizedCutoff_unitSquareBubble_eq`,
   `DeepOperator.normalizedCutoff_unitSquareBubble_zero`,
   `DeepOperator.hardConstrainedOp_unitSquareBubble_eq_of_frontier`.
+
+## References
+
+* Ottar Hellan, *Mesh motion in fluid-structure interaction with deep operator networks*,
+  arXiv:2402.00774 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -225,23 +225,23 @@ lemma Iso.rk_pair (iso : P.Iso Q) {x y : α} (hx : x ∈ P.E) (hy : y ∈ P.E) :
 
 lemma Iso.isLoop_iff (iso : P.Iso Q) {x : α} (hx : x ∈ P.E) :
     P.IsLoop x ↔ Q.IsLoop (iso.toEquiv ⟨x, hx⟩) := by
-  simp only [isLoop_def, hx, (iso.toEquiv ⟨x, hx⟩).2, iso.rk_singleton hx, true_and]
+  simp only [isLoop_def, hx, (iso.toEquiv ⟨x, hx⟩).property, iso.rk_singleton hx, true_and]
 
 lemma Iso.isPoint_iff (iso : P.Iso Q) {x : α} (hx : x ∈ P.E) :
     P.IsPoint x ↔ Q.IsPoint (iso.toEquiv ⟨x, hx⟩) := by
-  simp only [isPoint_def, hx, (iso.toEquiv ⟨x, hx⟩).2, iso.rk_singleton hx, true_and]
+  simp only [isPoint_def, hx, (iso.toEquiv ⟨x, hx⟩).property, iso.rk_singleton hx, true_and]
 
 lemma Iso.isLine_iff (iso : P.Iso Q) {x : α} (hx : x ∈ P.E) :
     P.IsLine x ↔ Q.IsLine (iso.toEquiv ⟨x, hx⟩) := by
-  simp only [isLine_def, hx, (iso.toEquiv ⟨x, hx⟩).2, iso.rk_singleton hx, true_and]
+  simp only [isLine_def, hx, (iso.toEquiv ⟨x, hx⟩).property, iso.rk_singleton hx, true_and]
 
 lemma Iso.isPlane_iff (iso : P.Iso Q) {x : α} (hx : x ∈ P.E) :
     P.IsPlane x ↔ Q.IsPlane (iso.toEquiv ⟨x, hx⟩) := by
-  simp only [isPlane_def, hx, (iso.toEquiv ⟨x, hx⟩).2, iso.rk_singleton hx, true_and]
+  simp only [isPlane_def, hx, (iso.toEquiv ⟨x, hx⟩).property, iso.rk_singleton hx, true_and]
 
 lemma Iso.parallel_iff (iso : P.Iso Q) {x y : α} (hx : x ∈ P.E) (hy : y ∈ P.E) :
     P.Parallel x y ↔ Q.Parallel (iso.toEquiv ⟨x, hx⟩) (iso.toEquiv ⟨y, hy⟩) := by
-  simp only [parallel_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).2, (iso.toEquiv ⟨y, hy⟩).2,
+  simp only [parallel_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).property, (iso.toEquiv ⟨y, hy⟩).property,
     iso.rk_singleton hx, iso.rk_singleton hy, iso.rk_pair hx hy, true_and]
 
 lemma Iso.collinear_iff (iso : P.Iso Q) {X : Set α} (hX : X ⊆ P.E) :
@@ -254,12 +254,12 @@ lemma Iso.coplanar_iff (iso : P.Iso Q) {X : Set α} (hX : X ⊆ P.E) :
 
 lemma Iso.skew_iff (iso : P.Iso Q) {x y : α} (hx : x ∈ P.E) (hy : y ∈ P.E) :
     P.Skew x y ↔ Q.Skew (iso.toEquiv ⟨x, hx⟩) (iso.toEquiv ⟨y, hy⟩) := by
-  simp only [skew_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).2, (iso.toEquiv ⟨y, hy⟩).2,
+  simp only [skew_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).property, (iso.toEquiv ⟨y, hy⟩).property,
     iso.rk_singleton hx, iso.rk_singleton hy, iso.rk_pair hx hy, true_and]
 
 lemma Iso.liesOn_iff (iso : P.Iso Q) {x y : α} (hx : x ∈ P.E) (hy : y ∈ P.E) :
     P.LiesOn x y ↔ Q.LiesOn (iso.toEquiv ⟨x, hx⟩) (iso.toEquiv ⟨y, hy⟩) := by
-  simp only [liesOn_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).2, (iso.toEquiv ⟨y, hy⟩).2,
+  simp only [liesOn_def, hx, hy, (iso.toEquiv ⟨x, hx⟩).property, (iso.toEquiv ⟨y, hy⟩).property,
     iso.rk_singleton hx, iso.rk_singleton hy, iso.rk_pair hx hy, true_and]
 
 end Geometry
@@ -357,11 +357,12 @@ theorem Iso.closure_image (iso : P.Iso Q) (X : Set α) :
   · rintro ⟨hyE, hyrk⟩
     let x : P.E := iso.toEquiv.symm ⟨y, hyE⟩
     have hxy : (iso.toEquiv x : β) = y := by simp [x]
-    have hins : iso.image (insert x.1 X) = insert y (iso.image X) := by
-      rw [← singleton_union, iso.image_union, iso.image_singleton x.2, hxy, singleton_union]
-    exact ⟨iso.toEquiv x, ⟨x, ⟨x.2, by rw [← iso.rk_image, hins, hyrk, iso.rk_image]⟩, rfl⟩, hxy⟩
+    have hins : iso.image (insert x.val X) = insert y (iso.image X) := by
+      rw [← singleton_union, iso.image_union, iso.image_singleton x.property, hxy, singleton_union]
+    exact ⟨iso.toEquiv x, ⟨x, ⟨x.property, by rw [← iso.rk_image, hins, hyrk, iso.rk_image]⟩,
+        rfl⟩, hxy⟩
   · rintro ⟨_, ⟨⟨x, hxE⟩, hxcl, rfl⟩, rfl⟩
-    refine ⟨(iso.toEquiv ⟨x, hxE⟩).2, ?_⟩
+    refine ⟨(iso.toEquiv ⟨x, hxE⟩).property, ?_⟩
     have hins : iso.image (insert x X) = insert (iso.toEquiv ⟨x, hxE⟩ : β) (iso.image X) := by
       rw [← singleton_union, iso.image_union, iso.image_singleton hxE, singleton_union]
     rw [← hins, iso.rk_image, iso.rk_image, hxcl.2]
@@ -861,76 +862,80 @@ theorem simplify_eq_self_iff (P : Polymatroid α) : P.simplify = P ↔ P.Simple 
 lemma simplify_isKPolymatroid (hP : P.IsKPolymatroid k) : P.simplify.IsKPolymatroid k :=
   hP.restrict (simplifySet P)
 
-private lemma simplify_rk_pos {P : Polymatroid α} {x : P.simplify.E} : 0 < P.rk {x.1} := by
+private lemma simplify_rk_pos {P : Polymatroid α} {x : P.simplify.E} : 0 < P.rk {x.val} := by
   by_contra h0
-  exact P.simplify_simple.not_isLoop x.1
-    ⟨x.2, by rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr x.2)]; omega⟩
+  exact P.simplify_simple.not_isLoop x.val
+    ⟨x.property, by rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr x.property)]; omega⟩
 
 private noncomputable def simplifyMapElem (iso : P.Iso Q) (x : P.simplify.E) : Q.simplify.E := by
   classical
-  let hxE : x.1 ∈ P.E := P.simplify_subset_ground x.2
-  let y : β := (iso.toEquiv ⟨x.1, hxE⟩ : β)
-  let hyE : y ∈ Q.E := (iso.toEquiv ⟨x.1, hxE⟩).2
+  let hxE : x.val ∈ P.E := P.simplify_subset_ground x.property
+  let y : β := (iso.toEquiv ⟨x.val, hxE⟩ : β)
+  let hyE : y ∈ Q.E := (iso.toEquiv ⟨x.val, hxE⟩).property
   exact if hy : Q.IsPoint y then ⟨pointRep Q y hy, pointRep_mem_simplify hy⟩
   else ⟨y, mem_simplify_of_two_le_rk hyE (by
-    have hpos : 0 < P.rk {x.1} := simplify_rk_pos
-    have hrk : Q.rk {y} = P.rk {x.1} := iso.rk_singleton hxE
+    have hpos : 0 < P.rk {x.val} := simplify_rk_pos
+    have hrk : Q.rk {y} = P.rk {x.val} := iso.rk_singleton hxE
     have h1 : Q.rk {y} ≠ 1 := fun h1 ↦ hy ⟨hyE, h1⟩
     omega)⟩
 
 private lemma simplifyMapElem_parallel (iso : P.Iso Q) (x : P.simplify.E) :
-    Q.Parallel (iso.toEquiv ⟨x.1, P.simplify_subset_ground x.2⟩ : β) (simplifyMapElem iso x).1 := by
+    Q.Parallel (iso.toEquiv ⟨x.val, P.simplify_subset_ground x.property⟩ : β)
+        (simplifyMapElem iso x).val := by
   classical
-  let hxE : x.1 ∈ P.E := P.simplify_subset_ground x.2
-  let y : β := (iso.toEquiv ⟨x.1, hxE⟩ : β)
-  have hyE : y ∈ Q.E := (iso.toEquiv ⟨x.1, hxE⟩).2
+  let hxE : x.val ∈ P.E := P.simplify_subset_ground x.property
+  let y : β := (iso.toEquiv ⟨x.val, hxE⟩ : β)
+  have hyE : y ∈ Q.E := (iso.toEquiv ⟨x.val, hxE⟩).property
   change Q.Parallel y (if hy : Q.IsPoint y then
-    (⟨pointRep Q y hy, pointRep_mem_simplify hy⟩ : Q.simplify.E) else _).1
+    (⟨pointRep Q y hy, pointRep_mem_simplify hy⟩ : Q.simplify.E) else _).val
   split_ifs with hy
   · exact pointRep_parallel hy
-  · have hpos : 0 < P.rk {x.1} := simplify_rk_pos
-    have hrk : Q.rk {y} = P.rk {x.1} := iso.rk_singleton hxE
+  · have hpos : 0 < P.rk {x.val} := simplify_rk_pos
+    have hrk : Q.rk {y} = P.rk {x.val} := iso.rk_singleton hxE
     exact (parallel_self_iff Q y).mpr ⟨hyE, by omega⟩
 
 private lemma simplifyMapElem_symm_apply (iso : P.Iso Q) (x : P.simplify.E) :
     simplifyMapElem iso.symm (simplifyMapElem iso x) = x := by
   classical
-  let hxE : x.1 ∈ P.E := P.simplify_subset_ground x.2
-  let y : β := (iso.toEquiv ⟨x.1, hxE⟩ : β)
-  have hyE : y ∈ Q.E := (iso.toEquiv ⟨x.1, hxE⟩).2
-  by_cases hx : P.IsPoint x.1
+  let hxE : x.val ∈ P.E := P.simplify_subset_ground x.property
+  let y : β := (iso.toEquiv ⟨x.val, hxE⟩ : β)
+  have hyE : y ∈ Q.E := (iso.toEquiv ⟨x.val, hxE⟩).property
+  by_cases hx : P.IsPoint x.val
   · have hpar1 := (iso.symm.parallel_iff hyE
-      (Q.simplify_subset_ground (simplifyMapElem iso x).2)).mp (simplifyMapElem_parallel iso x)
-    have hsym : (iso.symm.toEquiv ⟨y, hyE⟩ : α) = x.1 := by
-      change (iso.toEquiv.symm (iso.toEquiv ⟨x.1, hxE⟩) : α) = x.1; simp
+      (Q.simplify_subset_ground (simplifyMapElem iso x).property)).mp
+          (simplifyMapElem_parallel iso x)
+    have hsym : (iso.symm.toEquiv ⟨y, hyE⟩ : α) = x.val := by
+      change (iso.toEquiv.symm (iso.toEquiv ⟨x.val, hxE⟩) : α) = x.val; simp
     rw [hsym] at hpar1
     have hpar := hpar1.trans (simplifyMapElem_parallel iso.symm (simplifyMapElem iso x))
-    have hx' := (simplifyMapElem iso.symm (simplifyMapElem iso x)).2
-    have hparS : P.simplify.Parallel x.1 (simplifyMapElem iso.symm (simplifyMapElem iso x)).1 := by
-      refine ⟨x.2, hx', ?_, ?_, ?_⟩ <;>
-        rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr x.2)]
+    have hx' := (simplifyMapElem iso.symm (simplifyMapElem iso x)).property
+    have hparS : P.simplify.Parallel x.val (simplifyMapElem iso.symm
+        (simplifyMapElem iso x)).val := by
+      refine ⟨x.property, hx', ?_, ?_, ?_⟩ <;>
+        rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr x.property)]
       · exact hpar.rk_pos_left
       · rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr hx')]; exact hpar.rk_eq
-      · rw [P.simplify_rk_of_subset (pair_subset x.2 hx')]; exact hpar.rk_pair_eq
+      · rw [P.simplify_rk_of_subset (pair_subset x.property hx')]; exact hpar.rk_pair_eq
     refine Subtype.ext (P.simplify_simple.eq_of_parallel_points
       ⟨hx', by
         rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr hx'), ← hpar.rk_eq]; exact hx.2⟩
-      ⟨x.2, by rw [P.simplify_rk_of_subset (singleton_subset_iff.mpr x.2)]; exact hx.2⟩
+      ⟨x.property, by rw [P.simplify_rk_of_subset
+          (singleton_subset_iff.mpr x.property)]; exact hx.2⟩
       hparS.symm)
   · have hny : ¬ Q.IsPoint y := fun hy ↦ hx ((iso.isPoint_iff hxE).mpr hy)
-    have hval1 : (simplifyMapElem iso x).1 = y := by
+    have hval1 : (simplifyMapElem iso x).val = y := by
       change (if hy : Q.IsPoint y then
-        (⟨pointRep Q y hy, pointRep_mem_simplify hy⟩ : Q.simplify.E) else _).1 = y
+        (⟨pointRep Q y hy, pointRep_mem_simplify hy⟩ : Q.simplify.E) else _).val = y
       simp only [hny, ↓reduceDIte]; rfl
-    have hsym : (iso.symm.toEquiv ⟨(simplifyMapElem iso x).1,
-        Q.simplify_subset_ground (simplifyMapElem iso x).2⟩ : α) = x.1 := by
-      have hsub : (⟨(simplifyMapElem iso x).1,
-          Q.simplify_subset_ground (simplifyMapElem iso x).2⟩ : Q.E) =
-          iso.toEquiv ⟨x.1, hxE⟩ := Subtype.ext hval1
-      change (iso.toEquiv.symm _ : α) = x.1; rw [hsub, Equiv.symm_apply_apply]
+    have hsym : (iso.symm.toEquiv ⟨(simplifyMapElem iso x).val,
+        Q.simplify_subset_ground (simplifyMapElem iso x).property⟩ : α) = x.val := by
+      have hsub : (⟨(simplifyMapElem iso x).val,
+          Q.simplify_subset_ground (simplifyMapElem iso x).property⟩ : Q.E) =
+          iso.toEquiv ⟨x.val, hxE⟩ := Subtype.ext hval1
+      change (iso.toEquiv.symm _ : α) = x.val; rw [hsub, Equiv.symm_apply_apply]
     apply Subtype.ext
     change (if hx' : P.IsPoint _ then
-      (⟨pointRep P _ hx', pointRep_mem_simplify hx'⟩ : P.simplify.E) else _).1 = x.1
+      (⟨pointRep P _ hx', pointRep_mem_simplify hx'⟩ : P.simplify.E) else _).val = x.val
     split_ifs with hx'
     · rw [hsym] at hx'; exact (hx hx').elim
     · exact hsym
@@ -958,7 +963,7 @@ noncomputable def Iso.simplify (iso : P.Iso Q) : P.simplify.Iso Q.simplify where
     have hImgsub : iso.image X ⊆ Q.closure Y := by
       rintro _ ⟨_, ⟨⟨a, haE⟩, haX, rfl⟩, rfl⟩
       have haS : a ∈ P.simplify.E := hX haX
-      have hmem : (simplifyMapElem iso ⟨a, haS⟩).1 ∈ Y :=
+      have hmem : (simplifyMapElem iso ⟨a, haS⟩).val ∈ Y :=
         ⟨simplifyMapElem iso ⟨a, haS⟩, ⟨⟨a, haS⟩, haX, rfl⟩, rfl⟩
       exact Q.closure_mono (singleton_subset_iff.mpr hmem)
         (simplifyMapElem_parallel iso ⟨a, haS⟩).symm.mem_closure_singleton

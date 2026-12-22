@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 
 /-!
@@ -57,6 +57,11 @@ This module develops two complementary analytic tools around Euler's complex Gam
   `Complex.norm_Gamma_add_two_div_Gamma_mul_cpow_two_sub_one`,
   `Complex.integral_Ioc_cpow_mul_neg_log_cpow_one_one`,
   `Complex.integral_Ioc_cpow_mul_one_sub_cpow_one_one`: concrete witnesses and 1-term sharpness.
+
+## References
+
+* Zakaria Derbazi, *A Probabilistic Sign Rule for Quotients of Positive Series and Integral
+  Transforms*, arXiv:2607.02511 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,10 +252,9 @@ theorem exists_norm_logGamma_add_sub_logGamma_sub_le {δ : ℝ} (hδ : 0 < δ) (
   obtain ⟨R₀, _, hseg⟩ := exists_sector_add_unit_segment hδ α
   let R : ℝ := max R₀ (max 1 (max (2 * ‖α‖) (2 * Real.pi * ‖α‖ / δ)))
   have hRpos : 0 < R := lt_of_lt_of_le one_pos (le_trans (le_max_left _ _) (le_max_right _ _))
-  let K : ℝ := 2 / (1 - Real.cos (δ / 2)) ^ 3
-  have hcos_pos : 0 < 1 - Real.cos (δ / 2) := by
-    have := Real.cos_lt_cos_of_nonneg_of_le_pi le_rfl (by linarith) (half_pos hδ)
-    simp only [Real.cos_zero] at this; linarith
+  let K : ℝ := 1 / (8 * Real.sin (δ / 4) ^ 3)
+  have hsin_pos : 0 < Real.sin (δ / 4) := by
+    apply Real.sin_pos_of_pos_of_lt_pi <;> linarith
   have hKpos : 0 < K := by positivity
   let C : ℝ := 1 + ‖α‖ * (4 * K + ‖α‖ ^ 2 + ‖α‖)
   refine ⟨R, hRpos, C, by positivity, fun s hs hRs ↦ ?_⟩
@@ -308,11 +312,11 @@ theorem exists_norm_logGamma_add_sub_logGamma_sub_le {δ : ℝ} (hδ : 0 < δ) (
     rw [hsplit, norm_mul]
     have hterm1 : ‖digamma (s + (u : ℂ) * α) - Complex.log (s + (u : ℂ) * α) +
         (2 * (s + (u : ℂ) * α))⁻¹‖ ≤ 4 * K / ‖s‖ ^ 2 := by
-      have hd := norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-        (half_pos hδ) (by linarith) hu_arg
-      calc _ ≤ 2 / ((1 - Real.cos (δ / 2)) ^ 3 * ‖s + (u : ℂ) * α‖ ^ 2) := hd
-        _ ≤ 2 / ((1 - Real.cos (δ / 2)) ^ 3 * (‖s‖ / 2) ^ 2) := by gcongr
-        _ = 4 * K / ‖s‖ ^ 2 := by dsimp only [K]; field_simp [hcos_pos.ne', hs_pos.ne']; ring
+      have hd := norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le (half_pos hδ) hu_arg
+      rw [show (δ / 2) / 2 = δ / 4 by ring] at hd
+      calc _ ≤ 1 / (8 * Real.sin (δ / 4) ^ 3 * ‖s + (u : ℂ) * α‖ ^ 2) := hd
+        _ ≤ 1 / (8 * Real.sin (δ / 4) ^ 3 * (‖s‖ / 2) ^ 2) := by gcongr
+        _ = 4 * K / ‖s‖ ^ 2 := by dsimp only [K]; field_simp [hsin_pos.ne', hs_pos.ne']; ring
     have hterm2 : ‖Complex.log (1 + w) - w‖ ≤ ‖α‖ ^ 2 / ‖s‖ ^ 2 := by
       have hl := norm_log_one_add_sub_self_le (lt_of_le_of_lt hw_half one_half_lt_one)
       have h1w_pos : 0 < 1 - ‖w‖ := by linarith

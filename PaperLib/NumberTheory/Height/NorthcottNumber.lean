@@ -52,6 +52,11 @@ form over subfields of algebraic extensions of `ℚ`.
   intrinsic projective ratio fields and relative degrees, bounded-degree sets `L^(N)`, the
   Dvornicich–Zannier scalar and projective bounded-degree Northcott theorems, number-field
   instances, and concrete Northcott-number evaluations `Nor(ℚ, h) = ⊤` and `Nor(ℚ̄, h) = 0`.
+
+## References
+
+* Masao Okazaki, Kaoru Sano, *Northcott numbers for generalized weighted Weil heights*,
+  arXiv:2308.03981 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -384,16 +389,16 @@ theorem hasNorthcottSetProperty_iff_forall_finite_le {S : Set α} {𝔥 : α →
 /-- `S` has the `𝔥`-Northcott property if and only if the restriction `fun s : S ↦ 𝔥 s.1`
 satisfies Mathlib's `Northcott` typeclass. -/
 theorem hasNorthcottSetProperty_iff_northcott {S : Set α} {𝔥 : α → ℝ} :
-    HasNorthcottSetProperty S 𝔥 ↔ Northcott (fun s : S ↦ 𝔥 s.1) := by
+    HasNorthcottSetProperty S 𝔥 ↔ Northcott (fun s : S ↦ 𝔥 s.val) := by
   rw [hasNorthcottSetProperty_iff_forall_finite_le]
   constructor
   · intro h
-    exact ⟨fun B ↦ ((h B).preimage Subtype.val_injective.injOn).subset fun s hs ↦ ⟨s.2, hs⟩⟩
+    exact ⟨fun B ↦ ((h B).preimage Subtype.val_injective.injOn).subset fun s hs ↦ ⟨s.property, hs⟩⟩
   · intro h B
-    have hsub : {s ∈ S | 𝔥 s ≤ B} = Subtype.val '' {s : S | 𝔥 s.1 ≤ B} := by
+    have hsub : {s ∈ S | 𝔥 s ≤ B} = Subtype.val '' {s : S | 𝔥 s.val ≤ B} := by
       ext x; simp [and_comm]
     rw [hsub]
-    exact (Northcott.finite_le (h := fun s : S ↦ 𝔥 s.1) B).image Subtype.val
+    exact (Northcott.finite_le (h := fun s : S ↦ 𝔥 s.val) B).image Subtype.val
 
 /-- For a Northcott set `S`, every open height ball `heightBall S 𝔥 C` (for all `C : ℝ`) is
 finite. -/
@@ -409,7 +414,7 @@ theorem HasNorthcottSetProperty.finite_le {S : Set α} {𝔥 : α → ℝ}
 
 /-- For a Northcott set `S`, `fun s : S ↦ 𝔥 s.1` is `Northcott`. -/
 theorem HasNorthcottSetProperty.northcott {S : Set α} {𝔥 : α → ℝ}
-    (h : HasNorthcottSetProperty S 𝔥) : Northcott (fun s : S ↦ 𝔥 s.1) :=
+    (h : HasNorthcottSetProperty S 𝔥) : Northcott (fun s : S ↦ 𝔥 s.val) :=
   hasNorthcottSetProperty_iff_northcott.mp h
 
 /-- For a Northcott set `S`, the zero-height locus `Z(S, 𝔥)` is finite. -/
@@ -597,7 +602,7 @@ theorem northcottNumber_iUnion_eq_liminf {S : ℕ → Set α} {𝔥 : α → ℝ
       have hsub_N : ∃ N : ℕ, heightBall (⋃ i, S i) 𝔥 C ⊆ S N := by
         classical
         choose idx hidx using fun x : heightBall (⋃ i, S i) 𝔥 C ↦
-          Set.mem_iUnion.mp (mem_heightBall.mp x.2).1
+          Set.mem_iUnion.mp (mem_heightBall.mp x.property).1
         have : Fintype (heightBall (⋃ i, S i) 𝔥 C) := hfin.fintype
         exact ⟨Finset.univ.sup idx, fun x hx ↦
           hmono (Finset.le_sup (f := idx) (Finset.mem_univ ⟨x, hx⟩)) (hidx ⟨x, hx⟩)⟩
@@ -937,7 +942,7 @@ theorem boundedDegreeSet_one (L : IntermediateField ℚ Ω) :
     rw [IntermediateField.finrank_bot, hfin]
   obtain ⟨b, rfl⟩ :=
     IntermediateField.mem_bot.mp (hbot ▸ IntermediateField.mem_adjoin_simple_self L a)
-  exact b.2
+  exact b.property
 
 /-- Enlarging the base field `L₁ ≤ L₂` shrinks `[L(a) : L]` and enlarges `boundedDegreeSet`. -/
 theorem boundedDegreeSet_mono_field {L₁ L₂ : IntermediateField ℚ Ω} (h : L₁ ≤ L₂) (N : ℕ) :
@@ -1063,7 +1068,7 @@ theorem hasNorthcottSetProperty_boundedDegreeSet [Algebra.IsAlgebraic ℚ Ω]
   have hM : 0 ≤ M := by positivity
   let C_L : Set L := {c : L | NumberField.absLogHeight₁ (c : Ω) ≤ M}
   have hC_L : C_L.Finite :=
-    ((hL.finite_le M).preimage Subtype.val_injective.injOn).subset fun c hc ↦ ⟨c.2, hc⟩
+    ((hL.finite_le M).preimage Subtype.val_injective.injOn).subset fun c hc ↦ ⟨c.property, hc⟩
   let P_set : Set L[X] :=
     {f : L[X] | f ≠ 0 ∧ f.natDegree ≤ N ∧ ∀ k : Fin (N + 1), f.coeff k ∈ C_L}
   have hP_fin : P_set.Finite := by
@@ -1216,10 +1221,10 @@ theorem hasNorthcottSetProperty_relDeg_le [Algebra.IsAlgebraic ℚ Ω] {ι : Typ
       (show L⟮v j⟯.toSubmodule ≤ (IntermediateField.adjoin L _).toSubmodule from hle_field)).trans
       hv_deg
   · have hv_smul : v = (p.rep i₀)⁻¹ • p.rep := by
-      ext k; rw [hratio k, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
+      ext k; rw [hratio k, Pi.smul_apply, smul_eq_mul]
     have hp_i0 : p.rep i₀ ≠ 0 := by
       intro h0
-      have hv0 : v i₀ = 0 := by rw [hratio i₀, h0, div_zero]
+      have hv0 : v i₀ = 0 := by rw [hratio i₀, h0, mul_zero]
       exact one_ne_zero (hi₀.symm.trans hv0)
     have hht_v : TauCeti.absoluteProjectiveTupleHeight v =
         TauCeti.absoluteProjectiveTupleHeight p.rep := by
@@ -1289,7 +1294,7 @@ theorem northcottNumber_diff_heightZeroSet_univ_of_isAlgClosed (Ω : Type*) [Fie
       NumberField.absLogHeight₁ = 0 := by
   choose x hx using fun n : ℕ ↦ IsAlgClosed.exists_pow_nat_eq (2 : Ω) (Nat.succ_pos (n + 1))
   have h2 : NumberField.absLogHeight₁ (2 : Ω) = Real.log 2 := by
-    simpa using NumberField.absLogHeight₁_natCast (F := Ω) 2
+    simp
   have hht : ∀ n : ℕ, NumberField.absLogHeight₁ (x n) = Real.log 2 / (n + 2 : ℕ) := by
     intro n
     have hp := NumberField.absLogHeight₁_pow (x n) (n + 2)

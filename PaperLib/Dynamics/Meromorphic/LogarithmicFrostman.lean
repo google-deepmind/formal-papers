@@ -40,6 +40,12 @@ mass-counting estimates on branching trees of univalent logarithmic branches (`L
   `Dynamics.LogarithmicTree.two_antichain_parents_card_le`,
   `Dynamics.LogarithmicTree.parent_fiber_card_le`,
   `Dynamics.LogarithmicTree.parent_fiber_weight_le`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -222,18 +228,18 @@ abbrev TreeIdx (children : ℝ → Finset (ℝ × ℤ)) (s_init : ℝ) : Type :=
 /-- Strict prefix relation on tree nodes `TreeIdx children s_init`. -/
 def isStrictPrefix {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
     (u₁ u₂ : TreeIdx children s_init) : Prop :=
-  ∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.1 = u₁.2.1
+  ∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.val = u₁.2.val
 
 /-- Definitional formula for `isStrictPrefix`. -/
 theorem isStrictPrefix_def {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
     (u₁ u₂ : TreeIdx children s_init) :
-    isStrictPrefix u₁ u₂ = (∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.1 = u₁.2.1) := rfl
+    isStrictPrefix u₁ u₂ = (∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.val = u₁.2.val) := rfl
 
 /-- Equivalent characterization of `isStrictPrefix`. -/
 @[simp]
 theorem isStrictPrefix_iff {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
     {u₁ u₂ : TreeIdx children s_init} :
-    isStrictPrefix u₁ u₂ ↔ ∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.1 = u₁.2.1 := Iff.rfl
+    isStrictPrefix u₁ u₂ ↔ ∃ h : u₁.1 < u₂.1, truncWord h.le u₂.2.val = u₁.2.val := Iff.rfl
 
 /-- Strict prefixes are irreflexive. -/
 theorem not_isStrictPrefix_self {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
@@ -244,7 +250,7 @@ def parentOf {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
     (w : TreeIdx children s_init) : TreeIdx children s_init :=
   match w with
   | ⟨0, u⟩ => ⟨0, u⟩
-  | ⟨n + 1, u⟩ => ⟨n, ⟨Fin.init u.1, (mem_validWords_succ.mp u.2).1⟩⟩
+  | ⟨n + 1, u⟩ => ⟨n, ⟨Fin.init u.val, (mem_validWords_succ.mp u.property).1⟩⟩
 
 /-- Value of `parentOf` on length-`0` nodes. -/
 @[simp]
@@ -257,7 +263,7 @@ theorem parentOf_zero {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ}
 theorem parentOf_succ {children : ℝ → Finset (ℝ × ℤ)} {s_init : ℝ} {n : ℕ}
     (u : ↥(validWords children s_init (n + 1))) :
     parentOf (⟨n + 1, u⟩ : TreeIdx children s_init) =
-      ⟨n, ⟨Fin.init u.1, (mem_validWords_succ.mp u.2).1⟩⟩ := rfl
+      ⟨n, ⟨Fin.init u.val, (mem_validWords_succ.mp u.property).1⟩⟩ := rfl
 
 /-- Witness check: `parentOf` drops one coordinate while `isStrictPrefix` detects strict
 ancestors on a concrete single-child tree. -/
@@ -286,9 +292,9 @@ theorem antichain_ball_card_le {a : ℝ} {G : ℂ → ℂ} {children : ℝ → F
     (hch_disj : ∀ s : ℝ, s₀ ≤ s → (children s : Set (ℝ × ℤ)).PairwiseDisjoint
       fun p ↦ branchMap G p '' Metric.ball (p.1 : ℂ) (p.1 / 2))
     {x : ℂ} {r : ℝ} (hr_pos : 0 < r) (A : Finset (TreeIdx children s_init))
-    (hA_spec : ∀ u ∈ A, r ≤ scaleRadius G s_init u.2.1 ∧
-      (compMap G u.2.1 ''
-        Metric.closedBall (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 8) ∩
+    (hA_spec : ∀ u ∈ A, r ≤ scaleRadius G s_init u.2.val ∧
+      (compMap G u.2.val ''
+        Metric.closedBall (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 8) ∩
         Metric.ball x r).Nonempty)
     (hA_anti : ∀ u₁ ∈ A, ∀ u₂ ∈ A, u₁ ≠ u₂ → ¬ isStrictPrefix u₁ u₂) :
     (A.card : ℝ) ≤ (432 : ℝ) ^ 2 := by
@@ -296,25 +302,26 @@ theorem antichain_ball_card_le {a : ℝ} {G : ℂ → ℂ} {children : ℝ → F
   have hch_pair : ∀ s : ℝ, s₀ ≤ s → ∀ p ∈ children s, 2 * s ≤ p.1 ∧ s₀ ≤ p.1 :=
     fun s hs p hp ↦ ⟨(hch_maps s hs p hp).1, (hch_maps s hs p hp).2.1⟩
   have hex_pt : ∀ u ∈ A, ∃ ζ : ℂ,
-      ζ ∈ Metric.closedBall (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 8) ∧
-      compMap G u.2.1 ζ ∈ Metric.ball x r := fun u hu ↦ by
+      ζ ∈ Metric.closedBall (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 8) ∧
+      compMap G u.2.val ζ ∈ Metric.ball x r := fun u hu ↦ by
     obtain ⟨y, ⟨ζ, hζ, rfl⟩, hy_ball⟩ := (hA_spec u hu).2
     exact ⟨ζ, hζ, hy_ball⟩
-  choose ζ_pt hζ_ball hζ_im using fun u : ↥A ↦ hex_pt u.1 u.2
+  choose ζ_pt hζ_ball hζ_im using fun u : ↥A ↦ hex_pt u.val u.property
   let c_pt : TreeIdx children s_init → ℂ := fun u ↦
-    if hu : u ∈ A then compMap G u.2.1 (ζ_pt ⟨u, hu⟩) else 0
+    if hu : u ∈ A then compMap G u.2.val (ζ_pt ⟨u, hu⟩) else 0
   have hsub_u : ∀ u ∈ A, Metric.ball (c_pt u) (r / 216) ⊆
-      compMap G u.2.1 ''
-        Metric.ball (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 4) := fun u hu ↦ by
-    have hsu_pos : 0 < wordScale s_init u.2.1 :=
-      lt_of_lt_of_le hinit_pos (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.2).2.2
-    have hcomp_props := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.2
+      compMap G u.2.val ''
+        Metric.ball (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 4) := fun u hu ↦ by
+    have hsu_pos : 0 < wordScale s_init u.2.val :=
+      lt_of_lt_of_le hinit_pos (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.property).2.2
+    have hcomp_props :=
+        compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.property
     have hkoebe := koebe_quarter_concentric_bounds hsu_pos hcomp_props.1 hcomp_props.2.1
     have hbuf := hkoebe.2.2.2.1 (ζ_pt ⟨u, hu⟩) (hζ_ball ⟨u, hu⟩)
-    have hrad : r / 216 ≤ scaleRadius G s_init u.2.1 / 216 :=
+    have hrad : r / 216 ≤ scaleRadius G s_init u.2.val / 216 :=
       div_le_div_of_nonneg_right (hA_spec u hu).1 (by norm_num)
     rw [scaleRadius_def] at hrad
-    have hc_eq : c_pt u = compMap G u.2.1 (ζ_pt ⟨u, hu⟩) := by
+    have hc_eq : c_pt u = compMap G u.2.val (ζ_pt ⟨u, hu⟩) := by
       dsimp [c_pt]; simp only [hu, ↓reduceDIte]
     rw [hc_eq]
     exact (Metric.ball_subset_ball hrad).trans hbuf
@@ -323,7 +330,7 @@ theorem antichain_ball_card_le {a : ℝ} {G : ℂ → ℂ} {children : ℝ → F
     rw [PairwiseDisjoint]
     intro u₁ hu₁ u₂ hu₂ hne
     dsimp [Function.onFun]
-    have hincomp₁ : ∀ h : u₁.1 ≤ u₂.1, truncWord h u₂.2.1 ≠ u₁.2.1 := fun h heq ↦ by
+    have hincomp₁ : ∀ h : u₁.1 ≤ u₂.1, truncWord h u₂.2.val ≠ u₁.2.val := fun h heq ↦ by
       rcases eq_or_lt_of_le h with h_eq | h_lt
       · apply hne
         rcases u₁ with ⟨n₁, ⟨w₁, hw₁⟩⟩
@@ -333,7 +340,7 @@ theorem antichain_ball_card_le {a : ℝ} {G : ℂ → ℂ} {children : ℝ → F
         simp only [truncWord_rfl] at heq
         exact Sigma.ext rfl (heq_of_eq (Subtype.ext heq.symm))
       · exact hA_anti u₁ hu₁ u₂ hu₂ hne ⟨h_lt, heq⟩
-    have hincomp₂ : ∀ h : u₂.1 ≤ u₁.1, truncWord h u₁.2.1 ≠ u₂.2.1 := fun h heq ↦ by
+    have hincomp₂ : ∀ h : u₂.1 ≤ u₁.1, truncWord h u₁.2.val ≠ u₂.2.val := fun h heq ↦ by
       rcases eq_or_lt_of_le h with h_eq | h_lt
       · apply hne.symm
         rcases u₁ with ⟨n₁, ⟨w₁, hw₁⟩⟩
@@ -344,19 +351,19 @@ theorem antichain_ball_card_le {a : ℝ} {G : ℂ → ℂ} {children : ℝ → F
         exact Sigma.ext rfl (heq_of_eq (Subtype.ext heq.symm))
       · exact hA_anti u₂ hu₂ u₁ hu₁ hne.symm ⟨h_lt, heq⟩
     have hdisj_big := pairwiseDisjoint_incomparable_images hs₀_gt ha_pos hs₀_le hinit_pos
-      hG_an hG_inj hch_maps hch_disj u₁.2.2 u₂.2.2 hincomp₁ hincomp₂
-    have hpos₁ : 0 < wordScale s_init u₁.2.1 := lt_of_lt_of_le hinit_pos
-      (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.2).2.2
-    have hpos₂ : 0 < wordScale s_init u₂.2.1 := lt_of_lt_of_le hinit_pos
-      (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₂.2.2).2.2
+      hG_an hG_inj hch_maps hch_disj u₁.2.property u₂.2.property hincomp₁ hincomp₂
+    have hpos₁ : 0 < wordScale s_init u₁.2.val := lt_of_lt_of_le hinit_pos
+      (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.property).2.2
+    have hpos₂ : 0 < wordScale s_init u₂.2.val := lt_of_lt_of_le hinit_pos
+      (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₂.2.property).2.2
     have h4_to_2_1 := (hsub_u u₁ hu₁).trans (Set.image_mono (Metric.ball_subset_ball
-      (show wordScale s_init u₁.2.1 / 4 ≤ wordScale s_init u₁.2.1 / 2 by linarith)))
+      (show wordScale s_init u₁.2.val / 4 ≤ wordScale s_init u₁.2.val / 2 by linarith)))
     have h4_to_2_2 := (hsub_u u₂ hu₂).trans (Set.image_mono (Metric.ball_subset_ball
-      (show wordScale s_init u₂.2.1 / 4 ≤ wordScale s_init u₂.2.1 / 2 by linarith)))
+      (show wordScale s_init u₂.2.val / 4 ≤ wordScale s_init u₂.2.val / 2 by linarith)))
     exact hdisj_big.mono h4_to_2_1 h4_to_2_2
   have hsub_big : ∀ u ∈ A, Metric.ball (c_pt u) (r / 216) ⊆ Metric.ball x (2 * r) :=
     fun u hu z hz ↦ by
-    have hc_eq : c_pt u = compMap G u.2.1 (ζ_pt ⟨u, hu⟩) := by
+    have hc_eq : c_pt u = compMap G u.2.val (ζ_pt ⟨u, hu⟩) := by
       dsimp [c_pt]; simp only [hu, ↓reduceDIte]
     have hz1 : dist z (c_pt u) < r / 216 := Metric.mem_ball.mp hz
     have hz2 : dist (c_pt u) x < r := by rw [hc_eq]; exact Metric.mem_ball.mp (hζ_im ⟨u, hu⟩)
@@ -408,12 +415,12 @@ theorem two_antichain_parents_card_le {a c_min : ℝ} {G : ℂ → ℂ}
       fun p ↦ branchMap G p '' Metric.ball (p.1 : ℂ) (p.1 / 2))
     {x : ℂ} {r : ℝ} (hr_pos : 0 < r)
     (parents : Finset (TreeIdx children s_init))
-    (hparents_spec : ∀ u ∈ parents, r ≤ scaleRadius G s_init u.2.1 ∧
-      (compMap G u.2.1 ''
-        Metric.closedBall (wordScale s_init u.2.1 : ℂ) (wordScale s_init u.2.1 / 8) ∩
+    (hparents_spec : ∀ u ∈ parents, r ≤ scaleRadius G s_init u.2.val ∧
+      (compMap G u.2.val ''
+        Metric.closedBall (wordScale s_init u.2.val : ℂ) (wordScale s_init u.2.val / 8) ∩
         Metric.ball x r).Nonempty ∧
-      ∃ p ∈ children (wordScale s_init u.2.1),
-        scaleRadius G s_init (Fin.snoc u.2.1 p) < r) :
+      ∃ p ∈ children (wordScale s_init u.2.val),
+        scaleRadius G s_init (Fin.snoc u.2.val p) < r) :
     (parents.card : ℝ) ≤ 2 * (432 : ℝ) ^ 2 := by
   classical
   let c_lo : ℝ := (4 / 27 : ℝ) * c_min
@@ -449,42 +456,42 @@ theorem two_antichain_parents_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     intro u₁ hu₁ u₂ hu₂ ⟨h12, htr⟩
     by_contra hne_succ
     have h2_ge : u₁.1 + 2 ≤ u₂.1 := by omega
-    let w₂ : Fin (u₁.1 + 2) → ℝ × ℤ := truncWord h2_ge u₂.2.1
+    let w₂ : Fin (u₁.1 + 2) → ℝ × ℤ := truncWord h2_ge u₂.2.val
     have hw₂_mem : w₂ ∈ validWords children s_init (u₁.1 + 2) :=
-      truncWord_mem_validWords h2_ge u₂.2.2
+      truncWord_mem_validWords h2_ge u₂.2.property
     obtain ⟨hw₂_init_mem, hp₃_mem⟩ := mem_validWords_succ.mp hw₂_mem
     obtain ⟨_, hp₂_mem⟩ := mem_validWords_succ.mp hw₂_init_mem
-    have hinit₂_eq : Fin.init (Fin.init w₂) = u₁.2.1 := by
+    have hinit₂_eq : Fin.init (Fin.init w₂) = u₁.2.val := by
       dsimp [w₂]
       rw [← truncWord_succ_eq_init, ← truncWord_succ_eq_init, truncWord_trans, truncWord_trans]
       exact htr
     obtain ⟨p₁, hp₁_mem, hp₁_lt⟩ := (hparents_spec u₁ hu₁).2.2
     have hR₁_lo := (scaleRadius_step_bounds hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos
-      hG_an hG_inj hch_step u₁.2.2 hp₁_mem).1
-    have hs₁_pos : 0 < wordScale s_init u₁.2.1 :=
-      lt_of_lt_of_le hinit_pos (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.2).2.2
-    have hR₁_lt : scaleRadius G s_init u₁.2.1 < (wordScale s_init u₁.2.1 / c_lo) * r := by
-      have h1 : scaleRadius G s_init u₁.2.1 * (c_lo / wordScale s_init u₁.2.1) < r := by
+      hG_an hG_inj hch_step u₁.2.property hp₁_mem).1
+    have hs₁_pos : 0 < wordScale s_init u₁.2.val :=
+      lt_of_lt_of_le hinit_pos (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.property).2.2
+    have hR₁_lt : scaleRadius G s_init u₁.2.val < (wordScale s_init u₁.2.val / c_lo) * r := by
+      have h1 : scaleRadius G s_init u₁.2.val * (c_lo / wordScale s_init u₁.2.val) < r := by
         simpa [c_lo, mul_comm] using hR₁_lo.trans_lt hp₁_lt
-      calc scaleRadius G s_init u₁.2.1
-          = (scaleRadius G s_init u₁.2.1 * (c_lo / wordScale s_init u₁.2.1)) *
-              (wordScale s_init u₁.2.1 / c_lo) := by
+      calc scaleRadius G s_init u₁.2.val
+          = (scaleRadius G s_init u₁.2.val * (c_lo / wordScale s_init u₁.2.val)) *
+              (wordScale s_init u₁.2.val / c_lo) := by
               field_simp [hc_lo_pos.ne', hs₁_pos.ne']
-        _ < r * (wordScale s_init u₁.2.1 / c_lo) :=
+        _ < r * (wordScale s_init u₁.2.val / c_lo) :=
               mul_lt_mul_of_pos_right h1 (div_pos hs₁_pos hc_lo_pos)
-        _ = (wordScale s_init u₁.2.1 / c_lo) * r := mul_comm _ _
-    have hp₂_mem' : Fin.init w₂ (Fin.last u₁.1) ∈ children (wordScale s_init u₁.2.1) := by
+        _ = (wordScale s_init u₁.2.val / c_lo) * r := mul_comm _ _
+    have hp₂_mem' : Fin.init w₂ (Fin.last u₁.1) ∈ children (wordScale s_init u₁.2.val) := by
       rwa [hinit₂_eq] at hp₂_mem
     have hR₂_hi := (scaleRadius_step_bounds hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos
-      hG_an hG_inj hch_step u₁.2.2 hp₂_mem').2
+      hG_an hG_inj hch_step u₁.2.property hp₂_mem').2
     have hR₂_eq : scaleRadius G s_init (Fin.init w₂) =
-        scaleRadius G s_init (Fin.snoc u₁.2.1 (Fin.init w₂ (Fin.last u₁.1))) := by
+        scaleRadius G s_init (Fin.snoc u₁.2.val (Fin.init w₂ (Fin.last u₁.1))) := by
       congr 1; rw [← hinit₂_eq]; exact (Fin.snoc_init_self (Fin.init w₂)).symm
     have hR₂_lt : scaleRadius G s_init (Fin.init w₂) < K_sib * r := by
       rw [hR₂_eq]
-      calc scaleRadius G s_init (Fin.snoc u₁.2.1 (Fin.init w₂ (Fin.last u₁.1)))
-          ≤ (c_hi / wordScale s_init u₁.2.1) * scaleRadius G s_init u₁.2.1 := hR₂_hi
-        _ < (c_hi / wordScale s_init u₁.2.1) * ((wordScale s_init u₁.2.1 / c_lo) * r) :=
+      calc scaleRadius G s_init (Fin.snoc u₁.2.val (Fin.init w₂ (Fin.last u₁.1)))
+          ≤ (c_hi / wordScale s_init u₁.2.val) * scaleRadius G s_init u₁.2.val := hR₂_hi
+        _ < (c_hi / wordScale s_init u₁.2.val) * ((wordScale s_init u₁.2.val / c_lo) * r) :=
             mul_lt_mul_of_pos_left hR₁_lt (div_pos hc_hi_pos hs₁_pos)
         _ = K_sib * r := by
             dsimp [K_sib]; field_simp [hs₁_pos.ne', hc_lo_pos.ne']
@@ -492,8 +499,8 @@ theorem two_antichain_parents_card_le {a c_min : ℝ} {G : ℂ → ℂ}
       hG_an hG_inj hch_step hw₂_init_mem hp₃_mem).2
     rw [Fin.snoc_init_self w₂] at hR₃_hi
     have hs₂_ge : 2 * s_init ≤ wordScale s_init (Fin.init w₂) := by
-      have h1 := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.2).2.2
-      have h2 := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.2).2.1
+      have h1 := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.property).2.2
+      have h2 := (wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u₁.2.property).2.1
       have h3 := (hch_pair _ h2 _ hp₂_mem').1
       have h4 : wordScale s_init (Fin.init w₂) = (Fin.init w₂ (Fin.last u₁.1)).1 :=
         wordScale_succ s_init (Fin.init w₂)
@@ -534,7 +541,7 @@ theorem two_antichain_parents_card_le {a c_min : ℝ} {G : ℂ → ℂ}
           exact htr_v
         exact hstep_le.trans (ih hv_init htr_init)
     obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le h2_ge
-    let v : Fin (u₁.1 + 2 + k) → ℝ × ℤ := fun i ↦ u₂.2.1 (Fin.cast hk.symm i)
+    let v : Fin (u₁.1 + 2 + k) → ℝ × ℤ := fun i ↦ u₂.2.val (Fin.cast hk.symm i)
     have hv_mem : v ∈ validWords children s_init (u₁.1 + 2 + k) := by
       rcases u₂ with ⟨n₂, ⟨u₂_fn, hu₂_valid⟩⟩
       dsimp at hk
@@ -542,12 +549,12 @@ theorem two_antichain_parents_card_le {a c_min : ℝ} {G : ℂ → ℂ}
       exact hu₂_valid
     have hv_tr : truncWord (Nat.le_add_right (u₁.1 + 2) k) v = w₂ := by
       ext i <;> rfl
-    have hRu₂_eq : scaleRadius G s_init u₂.2.1 = scaleRadius G s_init v := by
+    have hRu₂_eq : scaleRadius G s_init u₂.2.val = scaleRadius G s_init v := by
       rcases u₂ with ⟨n₂, ⟨u₂_fn, hu₂_valid⟩⟩
       dsimp at hk
       subst hk
       rfl
-    have hRu₂_lt : scaleRadius G s_init u₂.2.1 < r :=
+    have hRu₂_lt : scaleRadius G s_init u₂.2.val < r :=
       hRu₂_eq.symm ▸ (hdesc_le hv_mem hv_tr).trans_lt hR₃_lt
     exact hRu₂_lt.not_ge (hparents_spec u₂ hu₂).1
   let minP : Finset (TreeIdx children s_init) :=
@@ -600,30 +607,30 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     (hch_disj : ∀ s : ℝ, s₀ ≤ s → (children s : Set (ℝ × ℤ)).PairwiseDisjoint
       fun p ↦ branchMap G p '' Metric.ball (p.1 : ℂ) (p.1 / 2))
     {x : ℂ} {r : ℝ} (hr_pos : 0 < r)
-    {u : TreeIdx children s_init} (hu_ge : r ≤ scaleRadius G s_init u.2.1)
+    {u : TreeIdx children s_init} (hu_ge : r ≤ scaleRadius G s_init u.2.val)
     {fib : Finset (TreeIdx children s_init)} (hfib_ne : fib.Nonempty)
     (hfib_spec : ∀ w ∈ fib, 1 ≤ w.1 ∧ parentOf w = u ∧
-      scaleRadius G s_init w.2.1 < r ∧
-      (compMap G w.2.1 ''
-        Metric.closedBall (wordScale s_init w.2.1 : ℂ) (wordScale s_init w.2.1 / 8) ∩
+      scaleRadius G s_init w.2.val < r ∧
+      (compMap G w.2.val ''
+        Metric.closedBall (wordScale s_init w.2.val : ℂ) (wordScale s_init w.2.val / 8) ∩
         Metric.ball x r).Nonempty) :
     let ρ_child := c_min / 216
     let K_ball := 2 * (75 / 2 : ℝ) ^ 2 / ρ_child ^ 2 + 2
-    let s_u := wordScale s_init u.2.1
-    (fib.card : ℝ) ≤ K_ball * ((r / scaleRadius G s_init u.2.1 * s_u) ^ 2 + 1) ∧
-      ∃ p ∈ children s_u, scaleRadius G s_init (Fin.snoc u.2.1 p) < r := by
+    let s_u := wordScale s_init u.2.val
+    (fib.card : ℝ) ≤ K_ball * ((r / scaleRadius G s_init u.2.val * s_u) ^ 2 + 1) ∧
+      ∃ p ∈ children s_u, scaleRadius G s_init (Fin.snoc u.2.val p) < r := by
   classical
   intro ρ_child K_ball s_u
   have hρ_child_pos : 0 < ρ_child := by dsimp [ρ_child]; positivity
-  have hru_pos : 0 < scaleRadius G s_init u.2.1 := hr_pos.trans_le hu_ge
+  have hru_pos : 0 < scaleRadius G s_init u.2.val := hr_pos.trans_le hu_ge
   have hch_maps := ch_maps_of_step hch_step
   have hch_pair := ch_pair_of_maps hch_maps
-  have hs_u_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.2
+  have hs_u_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.property
   have hs_u_pos : 0 < s_u := lt_of_lt_of_le hinit_pos hs_u_ge.2.2
-  have hcomp_u := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.2
+  have hcomp_u := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.property
   have hk_u := koebe_quarter_concentric_bounds hs_u_pos hcomp_u.1 hcomp_u.2.1
   let lastOf : TreeIdx children s_init → ℝ × ℤ := fun w ↦
-    if h : w.1 = u.1 + 1 then w.2.1 ⟨u.1, by omega⟩ else (0, 0)
+    if h : w.1 = u.1 + 1 then w.2.val ⟨u.1, by omega⟩ else (0, 0)
   have hfib_len : ∀ w ∈ fib, w.1 = u.1 + 1 := fun w hw ↦ by
     have hw_1 := (hfib_spec w hw).1
     have hpar_eq := (hfib_spec w hw).2.1
@@ -674,7 +681,7 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     rw [hp_last]
     have hmem := (mem_validWords_succ.mp hf).2
     rw [parentOf_succ] at hpar
-    have hinit_eq : Fin.init f = u.2.1 :=
+    have hinit_eq : Fin.init f = u.2.val :=
       congrArg Subtype.val (eq_of_heq (Sigma.ext_iff.mp hpar).2)
     rwa [hinit_eq] at hmem
   have hCh_card : fib.card = Ch_set.card := (Finset.card_image_of_injOn hfib_inj).symm
@@ -683,8 +690,8 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
   have hex_ch_pt : ∀ p ∈ Ch_set, ∃ ζ : ℂ,
       ζ ∈ Metric.closedBall (p.1 : ℂ) (p.1 / 8) ∧
       branchMap G p ζ ∈ Metric.closedBall (s_u : ℂ) (s_u / 8) ∧
-      compMap G u.2.1 (branchMap G p ζ) ∈ Metric.ball x r ∧
-      scaleRadius G s_init (Fin.snoc u.2.1 p) < r := by
+      compMap G u.2.val (branchMap G p ζ) ∈ Metric.ball x r ∧
+      scaleRadius G s_init (Fin.snoc u.2.val p) < r := by
     intro p hp
     rw [Finset.mem_image] at hp
     obtain ⟨w, hw, rfl⟩ := hp
@@ -695,11 +702,11 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     subst hm
     have hpar := hw_spec.2.1
     rw [parentOf_succ] at hpar
-    have hinit_eq : Fin.init f = u.2.1 :=
+    have hinit_eq : Fin.init f = u.2.val :=
       congrArg Subtype.val (eq_of_heq (Sigma.ext_iff.mp hpar).2)
     have hp_last : lastOf ⟨u.1 + 1, ⟨f, hf⟩⟩ = f (Fin.last u.1) := by
       dsimp [lastOf]; simp only [↓reduceDIte]; rfl
-    have hf_eq : f = Fin.snoc u.2.1 (f (Fin.last u.1)) := by
+    have hf_eq : f = Fin.snoc u.2.val (f (Fin.last u.1)) := by
       rw [← hinit_eq]; exact (Fin.snoc_init_self f).symm
     obtain ⟨y, ⟨ζ, hζ, rfl⟩, hy_ball⟩ := hw_spec.2.2.2
     rw [hp_last]
@@ -713,21 +720,22 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     have hbp_in : branchMap G (f (Fin.last u.1)) ζ ∈
         Metric.closedBall (s_u : ℂ) (s_u / 8) :=
       Metric.ball_subset_closedBall ((hch_maps _ hs_u_ge.2.1 _ hp_mem).2.2 hζ_open)
-    have hcomp_eq : compMap G u.2.1 (branchMap G (f (Fin.last u.1)) ζ) = compMap G f ζ := by
+    have hcomp_eq : compMap G u.2.val (branchMap G (f (Fin.last u.1)) ζ) = compMap G f ζ := by
       conv_rhs => rw [hf_eq, compMap_snoc]
       rfl
-    have hsr_lt : scaleRadius G s_init (Fin.snoc u.2.1 (f (Fin.last u.1))) < r := by
+    have hsr_lt : scaleRadius G s_init (Fin.snoc u.2.val (f (Fin.last u.1))) < r := by
       rw [← hf_eq]; exact hw_spec.2.2.1
     exact ⟨ζ, hζ, hbp_in, hcomp_eq.symm ▸ hy_ball, hsr_lt⟩
-  choose ζ_ch hζ_ch_ball hbp_ch_ball hbp_im hbp_sr using fun p : ↥Ch_set ↦ hex_ch_pt p.1 p.2
+  choose ζ_ch hζ_ch_ball hbp_ch_ball hbp_im hbp_sr using fun p : ↥Ch_set ↦ hex_ch_pt p.val
+      p.property
   obtain ⟨p_ref, hp_ref⟩ := hCh_ne
   let ζ_star : ℂ := branchMap G p_ref (ζ_ch ⟨p_ref, hp_ref⟩)
   have hζ_star_ball : ζ_star ∈ Metric.closedBall (s_u : ℂ) (s_u / 8) :=
     hbp_ch_ball ⟨p_ref, hp_ref⟩
-  have hζ_star_im : compMap G u.2.1 ζ_star ∈ Metric.ball x r := hbp_im ⟨p_ref, hp_ref⟩
+  have hζ_star_im : compMap G u.2.val ζ_star ∈ Metric.ball x r := hbp_im ⟨p_ref, hp_ref⟩
   let c_ch : ℝ × ℤ → ℂ := fun p ↦
     if hp : p ∈ Ch_set then branchMap G p (ζ_ch ⟨p, hp⟩) else 0
-  let R_pack : ℝ := (75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.1) * s_u + ρ_child
+  let R_pack : ℝ := (75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.val) * s_u + ρ_child
   have hR_pack_pos : 0 < R_pack := by dsimp [R_pack]; positivity
   have hch_sub_big : ∀ p ∈ Ch_set, Metric.ball (c_ch p) ρ_child ⊆ Metric.ball ζ_star R_pack :=
     fun p hp z hz ↦ by
@@ -736,27 +744,27 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
     have hz1 : ‖z - c_ch p‖ < ρ_child := by simpa [Metric.mem_ball, dist_eq_norm] using hz
     have hbp_in := hbp_ch_ball ⟨p, hp⟩
     have him_p := hbp_im ⟨p, hp⟩
-    have him_dist : ‖compMap G u.2.1 (branchMap G p (ζ_ch ⟨p, hp⟩)) -
-        compMap G u.2.1 ζ_star‖ < 2 * r := by
-      have h1 : dist (compMap G u.2.1 (branchMap G p (ζ_ch ⟨p, hp⟩))) x < r := him_p
-      have h2 : dist x (compMap G u.2.1 ζ_star) < r := by rw [dist_comm]; exact hζ_star_im
+    have him_dist : ‖compMap G u.2.val (branchMap G p (ζ_ch ⟨p, hp⟩)) -
+        compMap G u.2.val ζ_star‖ < 2 * r := by
+      have h1 : dist (compMap G u.2.val (branchMap G p (ζ_ch ⟨p, hp⟩))) x < r := him_p
+      have h2 : dist x (compMap G u.2.val ζ_star) < r := by rw [dist_comm]; exact hζ_star_im
       rw [← dist_eq_norm]
-      linarith [dist_triangle (compMap G u.2.1 (branchMap G p (ζ_ch ⟨p, hp⟩))) x
-        (compMap G u.2.1 ζ_star)]
+      linarith [dist_triangle (compMap G u.2.val (branchMap G p (ζ_ch ⟨p, hp⟩))) x
+        (compMap G u.2.val ζ_star)]
     have hbi := (hk_u.2.2.2.2 _ hζ_star_ball _ hbp_in).1
     have hd_ne := TauCeti.deriv_ne_zero_of_injOn hcomp_u.1 isOpen_ball hcomp_u.2.1
       (Metric.mem_ball_self (by positivity))
-    have hd_pos : 0 < ‖deriv (compMap G u.2.1) (s_u : ℂ)‖ := norm_pos_iff.mpr hd_ne
+    have hd_pos : 0 < ‖deriv (compMap G u.2.val) (s_u : ℂ)‖ := norm_pos_iff.mpr hd_ne
     have hnorm_diff : ‖branchMap G p (ζ_ch ⟨p, hp⟩) - ζ_star‖ ≤
-        (75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.1) * s_u := by
-      have h1 : (4 / 75 : ℝ) * ‖deriv (compMap G u.2.1) (s_u : ℂ)‖ *
+        (75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.val) * s_u := by
+      have h1 : (4 / 75 : ℝ) * ‖deriv (compMap G u.2.val) (s_u : ℂ)‖ *
           ‖branchMap G p (ζ_ch ⟨p, hp⟩) - ζ_star‖ ≤ 2 * r := hbi.trans him_dist.le
       rw [mul_comm _ ‖branchMap G p (ζ_ch ⟨p, hp⟩) - ζ_star‖,
         ← le_div_iff₀ (mul_pos (by norm_num) hd_pos)] at h1
       refine h1.trans_eq ?_
       rw [scaleRadius_def]
-      have hsu_ne : wordScale s_init u.2.1 ≠ 0 := hs_u_pos.ne'
-      have hdu_ne : ‖deriv (compMap G u.2.1) (wordScale s_init u.2.1 : ℂ)‖ ≠ 0 := hd_pos.ne'
+      have hsu_ne : wordScale s_init u.2.val ≠ 0 := hs_u_pos.ne'
+      have hdu_ne : ‖deriv (compMap G u.2.val) (wordScale s_init u.2.val : ℂ)‖ ≠ 0 := hd_pos.ne'
       dsimp [s_u]
       field_simp [hdu_ne, hsu_ne]
       ring
@@ -827,26 +835,26 @@ theorem parent_fiber_card_le {a c_min : ℝ} {G : ℂ → ℂ}
   have hCh_area := disjoint_balls_card_le Ch_set c_ch hρ_child_pos hR_pack_pos
     hch_disj_ball hch_sub_big
   have hsq_add : R_pack ^ 2 ≤
-      2 * ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.1 * s_u)) ^ 2 +
+      2 * ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.val * s_u)) ^ 2 +
         2 * ρ_child ^ 2 := by
     dsimp [R_pack]
-    nlinarith [sq_nonneg ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.1 * s_u) - ρ_child)]
+    nlinarith [sq_nonneg ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.val * s_u) - ρ_child)]
   have hdiv_area : (Ch_set.card : ℝ) ≤ R_pack ^ 2 / ρ_child ^ 2 :=
     (le_div_iff₀ (sq_pos_of_pos hρ_child_pos)).mpr hCh_area
   refine ⟨?_, p_ref, hCh_sub hp_ref, hbp_sr ⟨p_ref, hp_ref⟩⟩
   rw [hCh_card]
   calc (Ch_set.card : ℝ) ≤ R_pack ^ 2 / ρ_child ^ 2 := hdiv_area
-    _ ≤ (2 * ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.1 * s_u)) ^ 2 +
+    _ ≤ (2 * ((75 / 2 : ℝ) * (r / scaleRadius G s_init u.2.val * s_u)) ^ 2 +
           2 * ρ_child ^ 2) / ρ_child ^ 2 :=
         div_le_div_of_nonneg_right hsq_add (sq_nonneg ρ_child)
     _ = (2 * (75 / 2 : ℝ) ^ 2 / ρ_child ^ 2) *
-          (r / scaleRadius G s_init u.2.1 * s_u) ^ 2 + 2 := by
+          (r / scaleRadius G s_init u.2.val * s_u) ^ 2 + 2 := by
         rw [add_div, mul_div_cancel_right₀ _ (sq_pos_of_pos hρ_child_pos).ne']
         ring
-    _ ≤ K_ball * ((r / scaleRadius G s_init u.2.1 * s_u) ^ 2 + 1) := by
+    _ ≤ K_ball * ((r / scaleRadius G s_init u.2.val * s_u) ^ 2 + 1) := by
         have hA_nn : 0 ≤ 2 * (75 / 2 : ℝ) ^ 2 / ρ_child ^ 2 := by positivity
         dsimp [K_ball]
-        nlinarith [sq_nonneg (r / scaleRadius G s_init u.2.1 * s_u), hA_nn]
+        nlinarith [sq_nonneg (r / scaleRadius G s_init u.2.val * s_u), hA_nn]
 
 /-- Frostman parent-fiber weight bound: the total weight of all cut children of `u` is bounded by
 `ENNReal.ofReal (C_par * r ^ t)`. -/
@@ -867,18 +875,18 @@ theorem parent_fiber_weight_le {a c_min c_card t : ℝ} {G : ℂ → ℂ}
     (hch_disj : ∀ s : ℝ, s₀ ≤ s → (children s : Set (ℝ × ℤ)).PairwiseDisjoint
       fun p ↦ branchMap G p '' Metric.ball (p.1 : ℂ) (p.1 / 2))
     {x : ℂ} {r : ℝ} (hr_pos : 0 < r)
-    {u : TreeIdx children s_init} (hu_ge : r ≤ scaleRadius G s_init u.2.1)
+    {u : TreeIdx children s_init} (hu_ge : r ≤ scaleRadius G s_init u.2.val)
     (fib : Finset (TreeIdx children s_init))
     (hfib_spec : ∀ w ∈ fib, 1 ≤ w.1 ∧ parentOf w = u ∧
-      scaleRadius G s_init w.2.1 < r ∧
-      (compMap G w.2.1 ''
-        Metric.closedBall (wordScale s_init w.2.1 : ℂ) (wordScale s_init w.2.1 / 8) ∩
+      scaleRadius G s_init w.2.val < r ∧
+      (compMap G w.2.val ''
+        Metric.closedBall (wordScale s_init w.2.val : ℂ) (wordScale s_init w.2.val / 8) ∩
         Metric.ball x r).Nonempty) :
     let c_lo := (4 / 27 : ℝ) * c_min
     let ρ_child := c_min / 216
     let K_ball := 2 * (75 / 2 : ℝ) ^ 2 / ρ_child ^ 2 + 2
     let C_par := K_ball * s_init ^ (-t) / c_card * (1 + c_lo ^ (-t))
-    ∑ w ∈ fib, ENNReal.ofReal (wordWeight children s_init w.2.1) ≤
+    ∑ w ∈ fib, ENNReal.ofReal (wordWeight children s_init w.2.val) ≤
       ENNReal.ofReal (C_par * r ^ t) := by
   intro c_lo ρ_child K_ball C_par
   rcases fib.eq_empty_or_nonempty with hemp | hfib_ne
@@ -887,28 +895,28 @@ theorem parent_fiber_weight_le {a c_min c_card t : ℝ} {G : ℂ → ℂ}
   have hK_ball_pos : 0 < K_ball := by dsimp [K_ball, ρ_child]; positivity
   have hch_maps := ch_maps_of_step hch_step
   have hch_pair := ch_pair_of_maps hch_maps
-  let s_u := wordScale s_init u.2.1
-  have hs_u_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.2
+  let s_u := wordScale s_init u.2.val
+  have hs_u_ge := wordScale_ge_of_mem hs₀_le hinit_pos hch_pair u.2.property
   have hs_u_pos : 0 < s_u := lt_of_lt_of_le hinit_pos hs_u_ge.2.2
   have hs_u_ge1 : 1 ≤ s_u := by linarith [hs₀_gt.trans_le hs_u_ge.2.1, ha_pos]
-  have hcomp_u := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.2
-  have hRu_pos : 0 < scaleRadius G s_init u.2.1 := hr_pos.trans_le hu_ge
+  have hcomp_u := compMap_props hs₀_gt ha_pos hs₀_le hinit_pos hG_an hG_inj hch_maps u.2.property
+  have hRu_pos : 0 < scaleRadius G s_init u.2.val := hr_pos.trans_le hu_ge
   obtain ⟨hfib_card, p_ref, hp_ref_ch, hp_ref_sr⟩ :=
     parent_fiber_card_le hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos hG_an hG_inj hch_step
       hch_disj hr_pos hu_ge hfib_ne hfib_spec
-  have hRu_lt : scaleRadius G s_init u.2.1 < (s_u / c_lo) * r := by
+  have hRu_lt : scaleRadius G s_init u.2.val < (s_u / c_lo) * r := by
     have hlo := (scaleRadius_step_bounds hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos
-      hG_an hG_inj hch_step u.2.2 hp_ref_ch).1
-    have h1 : scaleRadius G s_init u.2.1 * (c_lo / s_u) < r := by
+      hG_an hG_inj hch_step u.2.property hp_ref_ch).1
+    have h1 : scaleRadius G s_init u.2.val * (c_lo / s_u) < r := by
       simpa [c_lo, s_u, mul_comm] using hlo.trans_lt hp_ref_sr
-    calc scaleRadius G s_init u.2.1
-        = (scaleRadius G s_init u.2.1 * (c_lo / s_u)) * (s_u / c_lo) := by
+    calc scaleRadius G s_init u.2.val
+        = (scaleRadius G s_init u.2.val * (c_lo / s_u)) * (s_u / c_lo) := by
             field_simp [hc_lo_pos.ne', hs_u_pos.ne']
       _ < r * (s_u / c_lo) := mul_lt_mul_of_pos_right h1 (div_pos hs_u_pos hc_lo_pos)
       _ = (s_u / c_lo) * r := mul_comm _ _
   have hw_each : ∀ w ∈ fib,
-      wordWeight children s_init w.2.1 ≤
-        s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2) := by
+      wordWeight children s_init w.2.val ≤
+        s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2) := by
     intro w hw
     have hw_1 := (hfib_spec w hw).1
     have hpar := (hfib_spec w hw).2.1
@@ -919,24 +927,24 @@ theorem parent_fiber_weight_le {a c_min c_card t : ℝ} {G : ℂ → ℂ}
     rw [parentOf_succ] at hpar
     have hk_u : k = u.1 := congrArg Sigma.fst hpar
     subst hk_u
-    have hinit_eq : Fin.init f = u.2.1 :=
+    have hinit_eq : Fin.init f = u.2.val :=
       congrArg Subtype.val (eq_of_heq (Sigma.ext_iff.mp hpar).2)
     have hwf : wordWeight children s_init f =
-        wordWeight children s_init u.2.1 / ((children s_u).card : ℝ) := by
+        wordWeight children s_init u.2.val / ((children s_u).card : ℝ) := by
       rw [wordWeight_succ, hinit_eq]
     rw [hwf]
     have hw_u := wordWeight_le_scaleRadius_rpow hs₀_gt ha_pos hs₀_le hinit_pos hc_min_pos
-      hc_card_pos ht_pos.le ht_lt hcap hG_an hG_inj hch_card hch_step u.2.2
+      hc_card_pos ht_pos.le ht_lt hcap hG_an hG_inj hch_card hch_step u.2.property
     exact div_le_div₀ (by positivity) hw_u
       (mul_pos hc_card_pos (sq_pos_of_pos hs_u_pos)) (hch_card s_u hs_u_ge.2.1)
-  have hterm1 : (r / scaleRadius G s_init u.2.1 * s_u) ^ 2 *
-      (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) ≤
+  have hterm1 : (r / scaleRadius G s_init u.2.val * s_u) ^ 2 *
+      (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) ≤
       s_init ^ (-t) / c_card * r ^ t := by
-    have hR_split : scaleRadius G s_init u.2.1 ^ (t - 2) ≤ r ^ (t - 2) :=
+    have hR_split : scaleRadius G s_init u.2.val ^ (t - 2) ≤ r ^ (t - 2) :=
       Real.rpow_le_rpow_of_nonpos hr_pos hu_ge (sub_nonpos.mpr ht_lt.le)
-    have heq1 : (r / scaleRadius G s_init u.2.1 * s_u) ^ 2 *
-        (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) =
-        s_init ^ (-t) / c_card * r ^ (2 : ℝ) * scaleRadius G s_init u.2.1 ^ (t - 2) := by
+    have heq1 : (r / scaleRadius G s_init u.2.val * s_u) ^ 2 *
+        (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) =
+        s_init ^ (-t) / c_card * r ^ (2 : ℝ) * scaleRadius G s_init u.2.val ^ (t - 2) := by
       rw [Real.rpow_sub hRu_pos, Real.rpow_two, Real.rpow_two]
       field_simp [hRu_pos.ne', hs_u_pos.ne', hc_card_pos.ne']
     have heq2 : s_init ^ (-t) / c_card * r ^ (2 : ℝ) * r ^ (t - 2) =
@@ -944,15 +952,15 @@ theorem parent_fiber_weight_le {a c_min c_card t : ℝ} {G : ℂ → ℂ}
       rw [mul_assoc, ← Real.rpow_add hr_pos, show (2 : ℝ) + (t - 2) = t by ring]
     rw [heq1, ← heq2]
     exact mul_le_mul_of_nonneg_left hR_split (by positivity)
-  have hterm2 : s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2) ≤
+  have hterm2 : s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2) ≤
       s_init ^ (-t) / c_card * c_lo ^ (-t) * r ^ t := by
-    have hrpow_u : scaleRadius G s_init u.2.1 ^ t ≤ ((s_u / c_lo) * r) ^ t :=
+    have hrpow_u : scaleRadius G s_init u.2.val ^ t ≤ ((s_u / c_lo) * r) ^ t :=
       Real.rpow_le_rpow hRu_pos.le hRu_lt.le ht_pos.le
     have hsu_ge1_pow : 1 ≤ s_u ^ (2 - t) := Real.one_le_rpow hs_u_ge1 (sub_pos.mpr ht_lt).le
     have hsu_neg_le : s_u ^ (t - 2) ≤ 1 := by
       rw [show t - 2 = -(2 - t) by ring, Real.rpow_neg hs_u_pos.le]
       exact inv_le_one_of_one_le₀ hsu_ge1_pow
-    calc s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)
+    calc s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)
         ≤ s_init ^ (-t) * ((s_u / c_lo) * r) ^ t / (c_card * s_u ^ 2) := by gcongr
       _ = s_init ^ (-t) / c_card * c_lo ^ (-t) * r ^ t * s_u ^ (t - 2) := by
           rw [Real.mul_rpow (div_nonneg hs_u_pos.le hc_lo_pos.le) hr_pos.le,
@@ -963,28 +971,28 @@ theorem parent_fiber_weight_le {a c_min c_card t : ℝ} {G : ℂ → ℂ}
           mul_le_mul_of_nonneg_left hsu_neg_le (by positivity)
       _ = s_init ^ (-t) / c_card * c_lo ^ (-t) * r ^ t := mul_one _
   have hsum_real : (fib.card : ℝ) *
-      (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) ≤ C_par * r ^ t := by
+      (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) ≤ C_par * r ^ t := by
     calc (fib.card : ℝ) *
-          (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2))
-        ≤ K_ball * ((r / scaleRadius G s_init u.2.1 * s_u) ^ 2 + 1) *
-            (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) :=
+          (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2))
+        ≤ K_ball * ((r / scaleRadius G s_init u.2.val * s_u) ^ 2 + 1) *
+            (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) :=
           mul_le_mul_of_nonneg_right hfib_card (by positivity)
-      _ = K_ball * ((r / scaleRadius G s_init u.2.1 * s_u) ^ 2 *
-            (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) +
-            (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2))) := by ring
+      _ = K_ball * ((r / scaleRadius G s_init u.2.val * s_u) ^ 2 *
+            (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) +
+            (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2))) := by ring
       _ ≤ K_ball * (s_init ^ (-t) / c_card * r ^ t +
             s_init ^ (-t) / c_card * c_lo ^ (-t) * r ^ t) :=
           mul_le_mul_of_nonneg_left (add_le_add hterm1 hterm2) hK_ball_pos.le
       _ = C_par * r ^ t := by dsimp [C_par]; ring
-  calc ∑ w ∈ fib, ENNReal.ofReal (wordWeight children s_init w.2.1)
+  calc ∑ w ∈ fib, ENNReal.ofReal (wordWeight children s_init w.2.val)
       ≤ ∑ _w ∈ fib, ENNReal.ofReal
-          (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) :=
+          (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) :=
         Finset.sum_le_sum fun w hw ↦ ENNReal.ofReal_le_ofReal (hw_each w hw)
     _ = (fib.card : ℝ≥0∞) * ENNReal.ofReal
-          (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2)) := by
+          (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2)) := by
         rw [Finset.sum_const, nsmul_eq_mul]
     _ = ENNReal.ofReal ((fib.card : ℝ) *
-          (s_init ^ (-t) * scaleRadius G s_init u.2.1 ^ t / (c_card * s_u ^ 2))) := by
+          (s_init ^ (-t) * scaleRadius G s_init u.2.val ^ t / (c_card * s_u ^ 2))) := by
         rw [← ENNReal.ofReal_natCast fib.card, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
     _ ≤ ENNReal.ofReal (C_par * r ^ t) := ENNReal.ofReal_le_ofReal hsum_real
 

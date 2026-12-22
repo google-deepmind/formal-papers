@@ -27,6 +27,13 @@ Wendland dimension-walk integration, and proves `C^∞` smoothness of the expone
 function on arbitrary real inner product spaces.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Marcus M. Noack, Mark D. Risser, Hengrui Luo, Vardaan Tekriwal, Ronald J. Pandolfi, *gp2Scale:
+  A Class of Compactly Supported Non-Stationary Kernels and Distributed Computing for Exact
+  Gaussian Processes on 10 Million Data Points*, arXiv:2512.06143 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -53,7 +60,7 @@ theorem isStrictlyPosDef_of_fourier_nonneg_pos_at_zero {d : ℕ}
   let w : EuclideanSpace ℝ (Fin d) → ℝ := fun ξ ↦ (𝓕 fC ξ).re
   let w₀ : EuclideanSpace ℝ (Fin d) → NNReal := fun ξ ↦ ⟨w ξ, hft_nonneg ξ⟩
   have hw_cont : Continuous w := Complex.continuous_re.comp hf.ofReal.continuous_fourier
-  have hw₀_cont : Continuous w₀ := hw_cont.subtype_mk hft_nonneg
+  have hw₀_cont : Continuous w₀ := hw_cont.nonnegMk hft_nonneg
   have hw₀_meas : Measurable w₀ := hw₀_cont.measurable
   have hw_int : Integrable w := hft_int.re
   have hft_eq : 𝓕 fC = fun ξ ↦ (w ξ : ℂ) :=

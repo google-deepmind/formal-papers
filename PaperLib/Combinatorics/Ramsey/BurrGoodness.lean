@@ -43,6 +43,11 @@ $2 K_2$-good connected graphs.
   `SimpleGraph.IsAcyclic.exists_ne_not_adj`,
   `SimpleGraph.IsTree.isRamseyGood_cliqueUnion_two_two`,
   `SimpleGraph.IsTree.edgeRamseyNumber₂_cliqueUnion_two_two`.
+
+## References
+
+* Sinan Hu, Yuejian Peng, *The Ramsey Number for a Forest versus Disjoint Union of Complete
+  Graphs*, arXiv:2201.04884 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -474,7 +479,7 @@ theorem not_cliqueUnion_two_two_isContained_iff {U : Type*} {Γ : SimpleGraph U}
         | 3 => ⟨w, hwS⟩
       have hφ : Function.Injective φ := by
         intro i j hij
-        have hv : (φ i).1 = (φ j).1 := congrArg Subtype.val hij
+        have hv : (φ i).val = (φ j).val := congrArg Subtype.val hij
         fin_cases i <;> fin_cases j <;> dsimp [φ] at hv
         exacts [rfl, (hxy.ne hv).elim, (hxu hv).elim, (hxw hv).elim,
           (hxy.ne hv.symm).elim, rfl, (hyu hv).elim, (hyw hv).elim,
@@ -509,13 +514,13 @@ theorem edgeRamseyNumber₂_cliqueUnion_two_two_le_of_not_adj {V : Type*} [Finit
         exact Fintype.card_congr (Equiv.subtypeEquivRight fun u ↦ by simp)
       omega
     let e : V ≃ {u : Fin (n + 1) // u ≠ c} := Fintype.equivOfCardEq (hcardV.trans hU_card.symm)
-    let f : V → Fin (n + 1) := fun v ↦ (e v).1
+    let f : V → Fin (n + 1) := fun v ↦ (e v).val
     have hf_inj : Function.Injective f := Subtype.val_injective.comp e.injective
     refine ⟨⟨⟨f, fun {u v} hadj ↦ ?_⟩, hf_inj⟩⟩
     by_contra hnot
     have hadjc : Γᶜ.Adj (f u) (f v) := (compl_adj _ _ _).mpr ⟨hf_inj.ne hadj.ne, hnot⟩
     rcases hc hadjc with hfc | hfc
-    exacts [(e u).2 hfc, (e v).2 hfc]
+    exacts [(e u).property hfc, (e v).property hfc]
   · let Sf : Finset (Fin (n + 1)) := hSfin.toFinset
     have hSf_le : Sf.card ≤ 3 := by
       rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset]
@@ -552,14 +557,14 @@ theorem edgeRamseyNumber₂_cliqueUnion_two_two_le_of_not_adj {V : Type*} [Finit
     let ψ : {v : V // v ≠ x ∧ v ≠ y} ≃ {u : Fin (n + 1) // u ∉ S'} :=
       Fintype.equivOfCardEq (hVrem_card.trans hUrem_card.symm)
     let f : V → Fin (n + 1) := fun v ↦
-      if hvx : v = x then s₁ else if hvy : v = y then s₂ else (ψ ⟨v, hvx, hvy⟩).1
+      if hvx : v = x then s₁ else if hvy : v = y then s₂ else (ψ ⟨v, hvx, hvy⟩).val
     have hf_mem : ∀ z : V, f z ∈ S' ↔ z = x ∨ z = y := by
       intro z
       by_cases hzx : z = x
       · subst hzx; simp [f, hs₁]
       · by_cases hzy : z = y
         · subst hzy; simp [f, hzx, hs₂]
-        · simp [f, hzx, hzy, (ψ ⟨z, hzx, hzy⟩).2]
+        · simp [f, hzx, hzy, (ψ ⟨z, hzx, hzy⟩).property]
     have hf_inj : Function.Injective f := by
       intro u v huv
       by_cases huS : f u ∈ S'

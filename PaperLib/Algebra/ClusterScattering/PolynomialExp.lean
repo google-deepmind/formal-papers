@@ -515,9 +515,9 @@ theorem expPoly_comp_logPoly (L : ℕ) :
       | succ r =>
         rw [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X] at hprev ⊢
         have hne1 : r + 1 + 1 ≠ 0 := by omega
-        have hne2 : 1 ≠ r + 1 + 1 := by omega
+        have hne2 : r + 1 + 1 ≠ 1 := by omega
         have hne3 : r + 1 + 1 + 1 ≠ 0 := by omega
-        have hne4 : 1 ≠ r + 1 + 1 + 1 := by omega
+        have hne4 : r + 1 + 1 + 1 ≠ 1 := by omega
         simp only [hne1, hne2, hne3, hne4, ↓reduceIte, add_zero] at hprev ⊢
         rw [hprev] at h
         have hmul : P.coeff (r + 1 + 1 + 1) * (((r + 1 + 1 : ℕ) : ℚ) + 1) = 0 := by

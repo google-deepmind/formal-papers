@@ -75,6 +75,9 @@ requires the explicit `Group.IsNilpotent G` guard.
   Mathematical Society (1934), DOI `10.1112/plms/s2-36.1.29`.
 - Reinhold Baer, *Groups with Abelian Central Quotient Group*, Transactions of the American
   Mathematical Society (1938), DOI `10.1090/s0002-9947-1938-1501972-1`.
+* Vitaly Roman'kov, *Undecidability of the submonoid membership problem for a sufficiently large
+  finite direct power of the Heisenberg group*, arXiv:2209.14786 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

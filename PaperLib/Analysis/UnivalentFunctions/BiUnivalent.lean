@@ -6,6 +6,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -42,6 +43,11 @@ coefficients up to order `2`, and closed-form evaluation on `w ↦ w / (1 - c * 
   `Complex.IsNormalizedAnalytic.taylorCoeffZero_mocanuOp_one`,
   `Complex.IsNormalizedAnalytic.taylorCoeffZero_mocanuOp_two`,
   `Complex.mocanuOp_div_one_sub_mul`
+
+## References
+
+* Şahsene Altınkaya, Sibel Yalçın, *Chebyshev polynomial coefficient bounds for a subclass of
+  bi-univalent functions*, arXiv:1605.08224 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

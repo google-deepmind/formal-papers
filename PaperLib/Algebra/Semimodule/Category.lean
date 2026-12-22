@@ -38,6 +38,11 @@ infrastructure for `SemimoduleCat R` over a semiring `R`.
   `SemimoduleCat.finite_iff_preservesFilteredColimits_mono`: finite presentation and compactness.
 - `SemimoduleCat.internalHom`, `SemimoduleCat.monoidalClosedHomEquiv`,
   `SemimoduleCat.instMonoidalClosed`: closed symmetric monoidal structure on `SemimoduleCat.{u} R`.
+
+## References
+
+* James Borger, Jaiung Jun, *Facets of module theory over semirings*, arXiv:2405.18645 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,17 +183,17 @@ def moduleConGenLiftEquiv (r : M → M → Prop) :
     ((moduleConGen R r).Quotient →ₗ[R] N) ≃ { g : M →ₗ[R] N // ∀ a b, r a b → g a = g b } where
   toFun f := ⟨f.comp (moduleConGen R r).mkLinearMap, fun _ _ hab ↦
     congrArg f (((moduleConGen R r).mkLinearMap_eq_iff).mpr (le_moduleConGen hab))⟩
-  invFun g := moduleConGenLift r g.1 g.2
+  invFun g := moduleConGenLift r g.val g.property
   left_inv _ := hom_ext rfl
   right_inv _ := Subtype.ext rfl
 
 @[simp, grind =] theorem moduleConGenLiftEquiv_apply_coe (r : M → M → Prop)
     (f : (moduleConGen R r).Quotient →ₗ[R] N) :
-    (moduleConGenLiftEquiv r f).1 = f.comp (moduleConGen R r).mkLinearMap := rfl
+    (moduleConGenLiftEquiv r f).val = f.comp (moduleConGen R r).mkLinearMap := rfl
 
 @[simp, grind =] theorem moduleConGenLiftEquiv_symm_apply (r : M → M → Prop)
     (g : { g : M →ₗ[R] N // ∀ a b, r a b → g a = g b }) :
-    (moduleConGenLiftEquiv r).symm g = moduleConGenLift r g.1 g.2 := rfl
+    (moduleConGenLiftEquiv r).symm g = moduleConGenLift r g.val g.property := rfl
 end Semiring
 
 end ModuleCon
@@ -283,7 +288,7 @@ instance instHasCoproductOfSmall {ι : Type w} [Small.{v} ι] (M : ι → Semimo
 
 /-- `SemimoduleCat.{v} R` has all `v`-indexed coproducts. -/
 instance instHasCoproducts : HasCoproducts.{v} (SemimoduleCat.{v} R) :=
-  fun _ ↦ ⟨fun _ ↦ hasColimit_of_iso Discrete.natIsoFunctor⟩
+  ⟨fun _ ↦ ⟨fun _ ↦ hasColimit_of_iso Discrete.natIsoFunctor⟩⟩
 
 /-- `SemimoduleCat.{v} R` has coproducts of every `v`-small shape. -/
 instance instHasCoproductsOfShapeOfSmall {ι : Type w} [Small.{v} ι] :
@@ -724,7 +729,7 @@ theorem Module.isFinitelyPresented_iff_finitePresentation {R : Type*} [Ring R] {
     let c := ModuleCon.moduleConGen R fun x y ↦ ∃ j, x = u j ∧ y = v j
     let K : Submodule R (Fin n → R) := Submodule.span R (Set.range fun j : Fin m ↦ u j - v j)
     have hker : LinearMap.ker (e.toLinearMap.comp c.mkLinearMap) = K := by
-      ext x; simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      ext x; simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         map_eq_zero_iff e e.injective]
       exact (c.mkLinearMap_eq_iff).trans ((hcon_ker u v x 0).trans (by rw [sub_zero]))
     exact Module.finitePresentation_of_free_of_surjective (e.toLinearMap.comp c.mkLinearMap)
@@ -733,7 +738,7 @@ theorem Module.isFinitelyPresented_iff_finitePresentation {R : Type*} [Ring R] {
   · intro _
     obtain ⟨n, K, e, ⟨s, hs⟩⟩ := Module.FinitePresentation.exists_fin R M
     let es : Fin s.card ≃ s := s.equivFin.symm
-    let u : Fin s.card → (Fin n → R) := fun j ↦ (es j).1
+    let u : Fin s.card → (Fin n → R) := fun j ↦ (es j).val
     let v : Fin s.card → (Fin n → R) := fun _ ↦ 0
     let c := ModuleCon.moduleConGen R fun x y ↦ ∃ j, x = u j ∧ y = v j
     have hspan : Submodule.span R (Set.range fun j : Fin s.card ↦ u j - v j) = K := by
@@ -767,7 +772,7 @@ theorem preservesColimit_coyoneda_of_finite_of_mono {J : Type u} [SmallCategory 
   obtain ⟨s, hs⟩ := ‹Module.Finite R M›
   have hcT := isColimitOfPreserves (forget (SemimoduleCat.{u} R)) hc
   refine ⟨Types.FilteredColimit.isColimitOf' _ _ (fun f ↦ ?_) (fun i f₁ f₂ h₁₂ ↦ ?_)⟩
-  · choose j x hx using fun m : s ↦ Types.jointly_surjective_of_isColimit hcT (f.hom m.1)
+  · choose j x hx using fun m : s ↦ Types.jointly_surjective_of_isColimit hcT (f.hom m.val)
     let k : J := IsFiltered.sup (Finset.univ.image j) ∅
     let toK : ∀ m : s, j m ⟶ k := fun m ↦ IsFiltered.toSup (Finset.univ.image j) ∅ (by simp)
     have hmem : ∀ z : M, f.hom z ∈ LinearMap.range (c.ι.app k).hom := fun z ↦ by
@@ -792,7 +797,7 @@ theorem preservesColimit_coyoneda_of_finite_of_mono {J : Type u} [SmallCategory 
 /-- Directed diagram of finitely generated `R`-submodules of `M : SemimoduleCat.{u} R`. -/
 def fgSubmoduleDiagram (M : SemimoduleCat.{u} R) :
     { P : Submodule R M // P.FG } ⥤ SemimoduleCat.{u} R where
-  obj P := of R P.1
+  obj P := of R P.val
   map h := ofHom (Submodule.inclusion (leOfHom h))
   map_id _ := hom_ext <| LinearMap.ext fun _ ↦ rfl
   map_comp _ _ := hom_ext <| LinearMap.ext fun _ ↦ rfl
@@ -805,13 +810,13 @@ instance instMonoFgSubmoduleDiagramMap (M : SemimoduleCat.{u} R)
 /-- Canonical cocone on `fgSubmoduleDiagram M` with apex `M` and submodule inclusions as legs. -/
 def fgSubmoduleCocone (M : SemimoduleCat.{u} R) : Cocone (fgSubmoduleDiagram M) where
   pt := M
-  ι := { app := fun P ↦ ofHom P.1.subtype
+  ι := { app := fun P ↦ ofHom P.val.subtype
          naturality := fun _ _ _ ↦ hom_ext <| LinearMap.ext fun _ ↦ rfl }
 
 /-- Legs of `fgSubmoduleCocone M` are monomorphisms. -/
 instance instMonoFgSubmoduleCoconeApp (M : SemimoduleCat.{u} R)
     (P : { P : Submodule R M // P.FG }) : Mono ((fgSubmoduleCocone M).ι.app P) :=
-  (mono_iff_injective _).mpr P.1.injective_subtype
+  (mono_iff_injective _).mpr P.val.injective_subtype
 
 /-- `M` is the filtered colimit of its finitely generated submodules `fgSubmoduleDiagram M`. -/
 noncomputable def fgSubmoduleCoconeIsColimit (M : SemimoduleCat.{u} R) :
@@ -834,10 +839,11 @@ theorem finite_iff_preservesFilteredColimits_mono (M : SemimoduleCat.{u} R) :
     fun H ↦ ?_⟩
   obtain ⟨hcM⟩ := H (fgSubmoduleDiagram M) (fgSubmoduleCoconeIsColimit M)
   obtain ⟨P, g, hg⟩ := Types.jointly_surjective_of_isColimit hcM (𝟙 M)
-  have htop : (⊤ : Submodule R M) = P.1 := le_antisymm
-    (fun x _ ↦ (show (g.hom x).1 = x from congrArg (fun k : M ⟶ M ↦ k.hom x) hg) ▸ (g.hom x).2)
+  have htop : (⊤ : Submodule R M) = P.val := le_antisymm
+    (fun x _ ↦ (show (g.hom x).val =
+        x from congrArg (fun k : M ⟶ M ↦ k.hom x) hg) ▸ (g.hom x).property)
     le_top
-  exact ⟨htop ▸ P.2⟩
+  exact ⟨htop ▸ P.property⟩
 
 /-- The regular object `of R R` is finitely presentable (compact) in `SemimoduleCat.{u} R`. -/
 theorem isFinitelyPresentable_self : IsFinitelyPresentable.{u} (of R R) := by
@@ -867,8 +873,8 @@ theorem isFinitelyPresentable_piFin (n : ℕ) : IsFinitelyPresentable.{u} (of R 
   exact isCardinalPresentable_of_isColimit' fan hfan Cardinal.aleph0
     (by rw [hasCardinalLT_aleph0_iff]; infer_instance)
 
-/-- Compactness characterization (`\label{thm:semimodule-fp-compact}`): for `R : Type u` and
-`M : SemimoduleCat.{u} R`, `Module.IsFinitelyPresented R M ↔ IsFinitelyPresentable.{u} M`. -/
+/-- Compactness characterization: for `R: Type u` and
+`M: SemimoduleCat.{u} R`, `Module.IsFinitelyPresented R M ↔ IsFinitelyPresentable.{u} M`. -/
 theorem isFinitelyPresented_iff_isFinitelyPresentable (M : SemimoduleCat.{u} R) :
     Module.IsFinitelyPresented R M ↔ IsFinitelyPresentable.{u} M := by
   classical
@@ -886,7 +892,7 @@ theorem isFinitelyPresented_iff_isFinitelyPresentable (M : SemimoduleCat.{u} R) 
       intro J _ _ F _ c hc _; exact ⟨isColimitOfPreserves (coyoneda.obj (op M)) hc⟩
     obtain ⟨s, hs⟩ := hfin; let n := s.card; let es : Fin n ≃ s := s.equivFin.symm
     let b : Module.Basis (Fin n) R (Fin n → R) := Pi.basisFun R (Fin n)
-    let π : (Fin n → R) →ₗ[R] M := b.constr ℕ fun i ↦ (es i).1
+    let π : (Fin n → R) →ₗ[R] M := b.constr ℕ fun i ↦ (es i).val
     have hπ : Function.Surjective π := fun x ↦ by
       have hx : x ∈ (⊤ : Submodule R M) := trivial; rw [← hs] at hx
       exact Submodule.span_induction (p := fun x _ ↦ ∃ v : Fin n → R, π v = x)
@@ -895,7 +901,7 @@ theorem isFinitelyPresented_iff_isFinitelyPresentable (M : SemimoduleCat.{u} R) 
         (fun r _ _ ⟨v₁, hv₁⟩ ↦ ⟨r • v₁, by rw [map_smul, hv₁]⟩) hx
     let RelPair := { p : (Fin n → R) × (Fin n → R) // π p.1 = π p.2 }
     let conOf : Finset RelPair → ModuleCon R (Fin n → R) := fun t ↦
-      ModuleCon.moduleConGen R fun x y ↦ ∃ p ∈ t, x = p.1.1 ∧ y = p.1.2
+      ModuleCon.moduleConGen R fun x y ↦ ∃ p ∈ t, x = p.val.1 ∧ y = p.val.2
     let D : Finset RelPair ⥤ SemimoduleCat.{u} R :=
       { obj := fun t ↦ of R (conOf t).Quotient
         map := fun {t₁ t₂} h ↦ ofHom <| (conOf t₁).lift (conOf t₂).mkLinearMap fun _ _ hab ↦
@@ -906,7 +912,7 @@ theorem isFinitelyPresented_iff_isFinitelyPresentable (M : SemimoduleCat.{u} R) 
     let coconeD : Cocone D :=
       { pt := M
         ι := { app := fun _ ↦ ofHom <| ModuleCon.moduleConGenLift _ π
-                 fun _ _ ⟨p, _, hx, hy⟩ ↦ hx ▸ hy ▸ p.2
+                 fun _ _ ⟨p, _, hx, hy⟩ ↦ hx ▸ hy ▸ p.property
                naturality := fun _ _ _ ↦
                  hom_ext <| ModuleCon.hom_ext <| LinearMap.ext fun _ ↦ rfl } }
     have hcolimD : IsColimit coconeD := isColimitOfReflects (forget (SemimoduleCat.{u} R)) <|
@@ -946,12 +952,12 @@ theorem isFinitelyPresented_iff_isFinitelyPresentable (M : SemimoduleCat.{u} R) 
     have hsec_proj : (coconeD.ι.app tStar ≫ σStar) = 𝟙 (of R (conOf tStar).Quotient) :=
       hom_ext <| ModuleCon.hom_ext <| LinearMap.ext fun v ↦ DFunLike.congr_fun hsec_π v
     let m := tStar.card; let et : Fin m ≃ tStar := tStar.equivFin.symm
-    let u : Fin m → (Fin n → R) := fun j ↦ (et j).1.1.1
-    let v : Fin m → (Fin n → R) := fun j ↦ (et j).1.1.2
+    let u : Fin m → (Fin n → R) := fun j ↦ (et j).val.val.1
+    let v : Fin m → (Fin n → R) := fun j ↦ (et j).val.val.2
     let cFin := ModuleCon.moduleConGen R fun x y ↦ ∃ j, x = u j ∧ y = v j
     have hcon_eq : cFin = conOf tStar := le_antisymm
       (ModuleCon.moduleConGen_le.mpr fun _ _ ⟨j, hx, hy⟩ ↦
-        ModuleCon.le_moduleConGen ⟨(et j).1, (et j).2, hx, hy⟩)
+        ModuleCon.le_moduleConGen ⟨(et j).val, (et j).property, hx, hy⟩)
       (ModuleCon.moduleConGen_le.mpr fun _ _ ⟨p, hp, hx, hy⟩ ↦
         ModuleCon.le_moduleConGen ⟨et.symm ⟨p, hp⟩, by simp [u, hx], by simp [v, hy]⟩)
     let eStar : (conOf tStar).Quotient ≃ₗ[R] M :=

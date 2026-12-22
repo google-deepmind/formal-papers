@@ -54,6 +54,11 @@ squared Förstner distance `Matrix.forstnerDistSq`, and the Förstner distance
   `Matrix.exists_forstnerDist_pos_fin_two`,
   `Matrix.exists_forstnerDist_pencil_separation_fin_two`,
   `Matrix.exists_forstnerDist_posSemidef_boundary_fin_two`.
+
+## References
+
+* Haibo Li, *Data-informed posterior approximation for Bayesian linear inverse problems*,
+  arXiv:2605.20770 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -889,12 +894,12 @@ theorem exists_forstnerDist_pencil_separation_fin_two :
       have hexp1 : (27 : ℝ) / 10 < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       have hpow : ((27 : ℝ) / 10) ^ 3 < (Real.exp 1) ^ 3 :=
         pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul] at hpow
+      rw [← Real.exp_natCast_mul] at hpow
       norm_num at hpow
       linarith
     have hlog2_lt : Real.log 2 < (3 : ℝ) / 4 := by
       have h1 : (2 : ℝ) ^ 4 < (Real.exp ((3 : ℝ) / 4)) ^ 4 := by
-        rw [← Real.exp_nat_mul]; simpa [show (4 : ℝ) * (3 / 4) = 3 by ring] using hexp_gt
+        rw [← Real.exp_natCast_mul]; simpa [show (4 : ℝ) * (3 / 4) = 3 by ring] using hexp_gt
       have h2 : (2 : ℝ) < Real.exp ((3 : ℝ) / 4) := by
         by_contra hle; push Not at hle
         exact absurd (pow_le_pow_left₀ (Real.exp_pos _).le hle 4) h1.not_ge

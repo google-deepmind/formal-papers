@@ -56,6 +56,12 @@ abelian groups under standard Lean axioms:
   `BooleanFunction.stab_and_stepOne_of_addSubgroup_sdiff_singleton`,
   `BooleanFunction.exists_card_two_stepOne_not_addSubgroup_sdiff_singleton`: cyclic
   subgroup-minus-one rigidity, punctured-coset converse, and $|B| \ge 3$ sharpness witness.
+
+## References
+
+* Alexandr Polujan, Enes Pasalic, Sadmir Kudin, Fengrong Zhang, *Bent functions satisfying the
+  dual bent condition and permutations with the $(\mathcal{A}_m)$ property*, arXiv:2310.10162
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,17 +77,17 @@ section BitSupport
 /-- The finite set of coordinate positions $b \in \mathrm{Fin}\,m$ where the $b$-th binary bit of
 $s$ equals $1$. -/
 def bitSupport (m s : ℕ) : Finset (Fin m) :=
-  Finset.univ.filter fun b : Fin m ↦ Nat.testBit s b.1
+  Finset.univ.filter fun b : Fin m ↦ Nat.testBit s b.val
 
 /-- Definitional expansion of `BooleanFunction.bitSupport` as a filtered `Finset`. -/
 theorem bitSupport_def (m s : ℕ) :
-    bitSupport m s = Finset.univ.filter fun b : Fin m ↦ Nat.testBit s b.1 := by rfl
+    bitSupport m s = Finset.univ.filter fun b : Fin m ↦ Nat.testBit s b.val := by rfl
 
 /-- A coordinate $b \in \mathrm{Fin}\,m$ lies in `BooleanFunction.bitSupport m s` if and only if
 bit $b$ of $s$ is $1$. -/
 @[simp, grind =]
 theorem mem_bitSupport {m s : ℕ} {b : Fin m} :
-    b ∈ bitSupport m s ↔ Nat.testBit s b.1 = true := by
+    b ∈ bitSupport m s ↔ Nat.testBit s b.val = true := by
   simp [bitSupport]
 
 /-- The bounded bit support of `0` is empty. -/
@@ -94,7 +100,7 @@ theorem bitSupport_zero (m : ℕ) : bitSupport m 0 = ∅ := by
 theorem bitSupport_two_pow_sub_one (m : ℕ) : bitSupport m (2 ^ m - 1) = Finset.univ := by
   ext b
   simp only [mem_bitSupport, Finset.mem_univ, iff_true, Nat.testBit_two_pow_sub_one]
-  exact decide_eq_true b.2
+  exact decide_eq_true b.isLt
 
 private lemma testBit_add_of_disjoint :
     ∀ (n x y : ℕ), x < 2 ^ n → y < 2 ^ n →
@@ -129,32 +135,33 @@ private lemma testBit_add_of_disjoint :
           have := hdj (j + 1); simpa [Nat.testBit_succ] using this) k
 
 private lemma testBit_sum_two_pow {m : ℕ} (S : Finset (Fin m)) (t : ℕ) :
-    Nat.testBit (∑ b ∈ S, 2 ^ b.1) t = decide (∃ b ∈ S, b.1 = t) := by
+    Nat.testBit (∑ b ∈ S, 2 ^ b.val) t = decide (∃ b ∈ S, b.val = t) := by
   induction S using Finset.induction_on generalizing t with
   | empty => simp
   | insert a S ha ih =>
     rw [Finset.sum_insert ha]
-    have hdisj : ∀ k, (Nat.testBit (2 ^ a.1) k && Nat.testBit (∑ b ∈ S, 2 ^ b.1) k) = false := by
+    have hdisj : ∀ k, (Nat.testBit (2 ^ a.val) k && Nat.testBit (∑ b ∈ S, 2 ^ b.val) k) =
+      false := by
       intro k
       rw [Nat.testBit_two_pow]
-      by_cases hak : a.1 = k
+      by_cases hak : a.val = k
       · subst hak
-        rw [ih a.1]
-        have hnot : ¬ ∃ b ∈ S, b.1 = a.1 := by
+        rw [ih a.val]
+        have hnot : ¬ ∃ b ∈ S, b.val = a.val := by
           rintro ⟨b, hb, hba⟩
           exact ha (Fin.ext hba ▸ hb)
         simp [hnot]
       · simp [hak]
     have hmax_lt : ∀ u : ℕ, u < 2 ^ (u + 1) := fun u ↦
       (Nat.lt_succ_self u).trans Nat.lt_two_pow_self
-    have hadd := testBit_add_of_disjoint (max (2 ^ a.1) (∑ b ∈ S, 2 ^ b.1) + 1)
-      (2 ^ a.1) (∑ b ∈ S, 2 ^ b.1)
+    have hadd := testBit_add_of_disjoint (max (2 ^ a.val) (∑ b ∈ S, 2 ^ b.val) + 1)
+      (2 ^ a.val) (∑ b ∈ S, 2 ^ b.val)
       ((le_max_left _ _).trans_lt (hmax_lt _))
       ((le_max_right _ _).trans_lt (hmax_lt _)) hdisj t
     rw [hadd, Nat.testBit_two_pow, ih t]
-    by_cases hat : a.1 = t
+    by_cases hat : a.val = t
     · subst hat
-      have hnot : ¬ ∃ b ∈ S, b.1 = a.1 := by
+      have hnot : ¬ ∃ b ∈ S, b.val = a.val := by
         rintro ⟨b, hb, hba⟩
         exact ha (Fin.ext hba ▸ hb)
       simp [hnot]
@@ -162,7 +169,7 @@ private lemma testBit_sum_two_pow {m : ℕ} (S : Finset (Fin m)) (t : ℕ) :
 
 /-- Summing $2^b$ over a subset $S \subseteq \mathrm{Fin}\,m$ has $m$-bounded bit support $S$. -/
 theorem bitSupport_sum_two_pow {m : ℕ} (S : Finset (Fin m)) :
-    bitSupport m (∑ b ∈ S, 2 ^ b.1) = S := by
+    bitSupport m (∑ b ∈ S, 2 ^ b.val) = S := by
   ext k
   rw [mem_bitSupport, testBit_sum_two_pow]
   simp only [decide_eq_true_eq]
@@ -170,13 +177,13 @@ theorem bitSupport_sum_two_pow {m : ℕ} (S : Finset (Fin m)) :
 
 /-- Every $s < 2^m$ equals the sum of $2^b$ over `BooleanFunction.bitSupport m s`. -/
 theorem sum_two_pow_bitSupport {m s : ℕ} (hs : s < 2 ^ m) :
-    ∑ b ∈ bitSupport m s, 2 ^ b.1 = s := by
+    ∑ b ∈ bitSupport m s, 2 ^ b.val = s := by
   apply Nat.eq_of_testBit_eq
   intro t
   rw [testBit_sum_two_pow]
   by_cases htm : t < m
   · simp only [mem_bitSupport]
-    have hiff : (∃ b : Fin m, Nat.testBit s b.1 = true ∧ b.1 = t) ↔ Nat.testBit s t = true :=
+    have hiff : (∃ b : Fin m, Nat.testBit s b.val = true ∧ b.val = t) ↔ Nat.testBit s t = true :=
       ⟨fun ⟨b, hb, hbt⟩ ↦ hbt ▸ hb, fun ht ↦ ⟨⟨t, htm⟩, ht, rfl⟩⟩
     cases h : Nat.testBit s t <;> simp [hiff, h]
   · have hfalse : Nat.testBit s t = false :=
@@ -184,7 +191,7 @@ theorem sum_two_pow_bitSupport {m s : ℕ} (hs : s < 2 ^ m) :
     rw [hfalse]
     simp only [decide_eq_false_iff_not, mem_bitSupport]
     rintro ⟨b, _, hbt⟩
-    exact htm (hbt ▸ b.2)
+    exact htm (hbt ▸ b.isLt)
 
 /-- For $s < 2^m$, the cardinality of `BooleanFunction.bitSupport m s` equals `s.popcount`. -/
 theorem card_bitSupport_eq_popcount {m s : ℕ} (hs : s < 2 ^ m) :
@@ -226,20 +233,20 @@ theorem popcount_eq_two_iff_two_pow_mul_add_one {m s : ℕ} (hs : s < 2 ^ m) :
   constructor
   · intro hcard
     rcases Finset.card_eq_two.mp hcard with ⟨a, b, hab, hset⟩
-    have hne : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-    have hsum : s = 2 ^ a.1 + 2 ^ b.1 := by
+    have hne : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+    have hsum : s = 2 ^ a.val + 2 ^ b.val := by
       rw [← sum_two_pow_bitSupport hs, hset, Finset.sum_pair hab]
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · refine ⟨a.1, b.1 - a.1, by omega, by omega, ?_⟩
+    · refine ⟨a.val, b.val - a.val, by omega, by omega, ?_⟩
       rw [hsum, mul_add, mul_one, ← pow_add, Nat.add_sub_cancel' hlt.le, add_comm]
-    · refine ⟨b.1, a.1 - b.1, by omega, by omega, ?_⟩
+    · refine ⟨b.val, a.val - b.val, by omega, by omega, ?_⟩
       rw [hsum, mul_add, mul_one, ← pow_add, Nat.add_sub_cancel' hgt.le]
   · rintro ⟨j, i, hi, hji, rfl⟩
     let a : Fin m := ⟨j, by omega⟩
     let b : Fin m := ⟨j + i, hji⟩
     have hab : a ≠ b := fun h ↦ by
       have := congrArg Fin.val h; dsimp [a, b] at this; omega
-    have heq : 2 ^ j * (2 ^ i + 1) = ∑ k ∈ ({a, b} : Finset (Fin m)), 2 ^ k.1 := by
+    have heq : 2 ^ j * (2 ^ i + 1) = ∑ k ∈ ({a, b} : Finset (Fin m)), 2 ^ k.val := by
       rw [Finset.sum_pair hab]
       dsimp [a, b]
       rw [mul_add, mul_one, ← pow_add, add_comm]
@@ -267,13 +274,13 @@ $2$, $(x + 1)^s = \sum_{A \subseteq \mathrm{supp}_m(s)} \prod_{b \in A} x^{2^b}$
 $s < 2^m$. -/
 theorem add_one_pow_eq_sum_powerset_bitSupport {R : Type*} [CommRing R] [CharP R 2]
     {m s : ℕ} (hs : s < 2 ^ m) (x : R) :
-    (x + 1) ^ s = ∑ A ∈ (bitSupport m s).powerset, ∏ b ∈ A, x ^ (2 ^ b.1) := by
-  have hprod : (x + 1) ^ s = ∏ b ∈ bitSupport m s, (x ^ (2 ^ b.1) + 1) := by
+    (x + 1) ^ s = ∑ A ∈ (bitSupport m s).powerset, ∏ b ∈ A, x ^ (2 ^ b.val) := by
+  have hprod : (x + 1) ^ s = ∏ b ∈ bitSupport m s, (x ^ (2 ^ b.val) + 1) := by
     conv_lhs => rw [← sum_two_pow_bitSupport hs]
     rw [← Finset.prod_pow_eq_pow_sum]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
-    have hchar : (x + 1) ^ (2 ^ b.1) = x ^ (2 ^ b.1) + 1 ^ (2 ^ b.1) :=
-      add_pow_char_pow x 1 2 b.1
+    have hchar : (x + 1) ^ (2 ^ b.val) = x ^ (2 ^ b.val) + 1 ^ (2 ^ b.val) :=
+      add_pow_char_pow x 1 2 b.val
     simpa only [one_pow] using hchar
   rw [hprod, Finset.prod_add]
   refine Finset.sum_congr rfl fun A _ ↦ by simp
@@ -284,35 +291,35 @@ for every subset $A \subseteq \mathrm{Fin}\,m$. -/
 theorem eq_zero_of_sum_pow_bitSum_eq_zero {m : ℕ} {F : Type*} [Field F] [Fintype F]
     (hcard : Fintype.card F = 2 ^ m)
     {c : Finset (Fin m) → F} (hc_univ : c Finset.univ = 0)
-    (heval : ∀ x : F, (∑ A : Finset (Fin m), c A * ∏ b ∈ A, x ^ (2 ^ b.1)) = 0) :
+    (heval : ∀ x : F, (∑ A : Finset (Fin m), c A * ∏ b ∈ A, x ^ (2 ^ b.val)) = 0) :
     ∀ A : Finset (Fin m), c A = 0 := by
   let P : Polynomial F :=
     ∑ A ∈ (Finset.univ : Finset (Finset (Fin m))).erase Finset.univ,
-      Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.1)
-  have hsum_all : ∑ b : Fin m, 2 ^ b.1 = 2 ^ m - 1 := by
+      Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.val)
+  have hsum_all : ∑ b : Fin m, 2 ^ b.val = 2 ^ m - 1 := by
     have h1 := sum_two_pow_bitSupport (m := m) (s := 2 ^ m - 1)
       (Nat.sub_lt (Nat.two_pow_pos m) one_pos)
     rwa [bitSupport_two_pow_sub_one] at h1
-  have hlt : ∀ A : Finset (Fin m), A ≠ Finset.univ → ∑ b ∈ A, 2 ^ b.1 < 2 ^ m - 1 := by
+  have hlt : ∀ A : Finset (Fin m), A ≠ Finset.univ → ∑ b ∈ A, 2 ^ b.val < 2 ^ m - 1 := by
     intro A hA
     obtain ⟨b₀, _, hb₀⟩ := Finset.exists_of_ssubset (Finset.ssubset_univ_iff.mpr hA)
-    have hle : 2 ^ b₀.1 + ∑ b ∈ A, 2 ^ b.1 ≤ ∑ b : Fin m, 2 ^ b.1 := by
-      rw [← Finset.sum_insert (f := fun b : Fin m ↦ 2 ^ b.1) hb₀]
+    have hle : 2 ^ b₀.val + ∑ b ∈ A, 2 ^ b.val ≤ ∑ b : Fin m, 2 ^ b.val := by
+      rw [← Finset.sum_insert (f := fun b : Fin m ↦ 2 ^ b.val) hb₀]
       exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
-    have hpos : 0 < 2 ^ b₀.1 := Nat.two_pow_pos b₀.1
+    have hpos : 0 < 2 ^ b₀.val := Nat.two_pow_pos b₀.val
     omega
   have hdeg : P.degree < (Finset.univ : Finset F).card := by
     rw [Finset.card_univ, hcard]
     refine (Polynomial.degree_sum_le _ _).trans_lt ?_
     rw [Finset.sup_lt_iff (WithBot.bot_lt_coe (2 ^ m))]
     intro A hA
-    have hA_lt : ∑ b ∈ A, 2 ^ b.1 < 2 ^ m :=
+    have hA_lt : ∑ b ∈ A, 2 ^ b.val < 2 ^ m :=
       (hlt A (Finset.mem_erase.mp hA).1).trans (Nat.sub_lt (Nat.two_pow_pos m) one_pos)
-    calc (Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.1)).degree
+    calc (Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.val)).degree
         ≤ (Polynomial.C (c A)).degree +
-            (Polynomial.X ^ (∑ b ∈ A, 2 ^ b.1) : Polynomial F).degree :=
+            (Polynomial.X ^ (∑ b ∈ A, 2 ^ b.val) : Polynomial F).degree :=
           Polynomial.degree_mul_le _ _
-      _ ≤ 0 + (∑ b ∈ A, 2 ^ b.1 : ℕ) := by
+      _ ≤ 0 + (∑ b ∈ A, 2 ^ b.val : ℕ) := by
           gcongr
           · exact Polynomial.degree_C_le
           · exact Polynomial.degree_X_pow_le _
@@ -323,28 +330,28 @@ theorem eq_zero_of_sum_pow_bitSum_eq_zero {m : ℕ} {F : Type*} [Field F] [Finty
     rw [← h1]
     change (Polynomial.evalRingHom x)
       (∑ A ∈ (Finset.univ : Finset (Finset (Fin m))).erase Finset.univ,
-        Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.1)) = _
+        Polynomial.C (c A) * Polynomial.X ^ (∑ b ∈ A, 2 ^ b.val)) = _
     rw [map_sum]
     refine Finset.sum_congr rfl fun A _ ↦ ?_
     simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.eval_pow, Polynomial.eval_X, Finset.prod_pow_eq_pow_sum]
   have hP0 : P = 0 :=
     Polynomial.eq_zero_of_degree_lt_of_eval_finset_eq_zero Finset.univ hdeg fun x _ ↦ hPeval x
-  have hinj : Function.Injective (fun A : Finset (Fin m) ↦ ∑ b ∈ A, 2 ^ b.1) := fun A₁ A₂ h ↦ by
+  have hinj : Function.Injective (fun A : Finset (Fin m) ↦ ∑ b ∈ A, 2 ^ b.val) := fun A₁ A₂ h ↦ by
     dsimp only at h
     rw [← bitSupport_sum_two_pow A₁, h, bitSupport_sum_two_pow A₂]
   intro A
   by_cases hAu : A = Finset.univ
   · exact hAu ▸ hc_univ
-  · have hcoeff : (Polynomial.lcoeff F (∑ b ∈ A, 2 ^ b.1)) P = 0 :=
-      congrArg (fun Q : Polynomial F ↦ Q.coeff (∑ b ∈ A, 2 ^ b.1)) hP0
-    change (Polynomial.lcoeff F (∑ b ∈ A, 2 ^ b.1))
+  · have hcoeff : (Polynomial.lcoeff F (∑ b ∈ A, 2 ^ b.val)) P = 0 :=
+      congrArg (fun Q : Polynomial F ↦ Q.coeff (∑ b ∈ A, 2 ^ b.val)) hP0
+    change (Polynomial.lcoeff F (∑ b ∈ A, 2 ^ b.val))
         (∑ B ∈ (Finset.univ : Finset (Finset (Fin m))).erase Finset.univ,
-          Polynomial.C (c B) * Polynomial.X ^ (∑ b ∈ B, 2 ^ b.1)) = 0 at hcoeff
+          Polynomial.C (c B) * Polynomial.X ^ (∑ b ∈ B, 2 ^ b.val)) = 0 at hcoeff
     rw [map_sum, Finset.sum_eq_single A] at hcoeff
     · simpa [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] using hcoeff
     · intro B _ hBA
-      have hne : ∑ b ∈ A, 2 ^ b.1 ≠ ∑ b ∈ B, 2 ^ b.1 := fun h ↦ hBA (hinj h.symm)
+      have hne : ∑ b ∈ A, 2 ^ b.val ≠ ∑ b ∈ B, 2 ^ b.val := fun h ↦ hBA (hinj h.symm)
       simp [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, hne]
     · intro hnot
       exact absurd (Finset.mem_erase.mpr ⟨hAu, Finset.mem_univ A⟩) hnot
@@ -962,7 +969,7 @@ theorem exists_addSubgroup_sdiff_singleton_of_stepOne {G : Type*} [AddCommGroup 
       rw [Finset.mem_singleton]
       by_contra hzx
       exact hz.2 (hsub (Finset.mem_erase.mpr ⟨hzx, hz.1⟩))
-    obtain ⟨z, hz⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨z, hz⟩ := Finset.ne_empty_iff_nonempty.mp hne
     refine ⟨r, Finset.Subset.antisymm hsub_sing ?_⟩
     rw [Finset.singleton_subset_iff]
     exact Finset.mem_singleton.mp (hsub_sing hz) ▸ hz
@@ -1142,12 +1149,12 @@ theorem exists_card_two_stepOne_not_addSubgroup_sdiff_singleton :
     obtain ⟨u, hu⟩ := hex_ne
     have hu0 : u ≠ 0 := (Finset.mem_erase.mp hu).1
     have huH : u ∈ H := (Finset.mem_filter.mp (Finset.mem_of_mem_erase hu)).2
-    have hgen : ∀ v : ZMod 5, v ≠ 0 → ∀ z : ZMod 5, ∃ k : Fin 5, k.1 • v = z := by decide
+    have hgen : ∀ v : ZMod 5, v ≠ 0 → ∀ z : ZMod 5, ∃ k : Fin 5, k.val • v = z := by decide
     have hall : Hfin = Finset.univ := by
       ext z
       simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
       obtain ⟨k, rfl⟩ := hgen u hu0 z
-      exact H.nsmul_mem huH k.1
+      exact H.nsmul_mem huH k.val
     rw [hall, Finset.card_univ, ZMod.card] at hHfin_card
     omega
 

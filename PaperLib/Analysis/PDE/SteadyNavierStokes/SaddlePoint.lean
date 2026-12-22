@@ -105,14 +105,14 @@ private theorem existsUnique_repr_of_clm_infSup {E F : Type*} [NormedAddCommGrou
     {X : Submodule ℝ E} {Q : Submodule ℝ F} [FiniteDimensional ℝ Q]
     (A : X →ₗ[ℝ] X →ₗ[ℝ] ℝ) {P : X → Prop}
     (hP : ∀ v : X, P v ↔ formNorm A v ≤ 1) {β : ℝ} (hβ : 0 < β)
-    (hinf : ∀ q : Q, β * ‖q‖ ≤ sSup {r : ℝ | ∃ v : X, P v ∧ r = |L v.1 q.1|})
-    (Z : Submodule ℝ X) (hZ : ∀ v : X, v ∈ Z ↔ ∀ q : Q, L v.1 q.1 = 0)
+    (hinf : ∀ q : Q, β * ‖q‖ ≤ sSup {r : ℝ | ∃ v : X, P v ∧ r = |L v.val q.val|})
+    (Z : Submodule ℝ X) (hZ : ∀ v : X, v ∈ Z ↔ ∀ q : Q, L v.val q.val = 0)
     (ℓ : X →ₗ[ℝ] ℝ) (hℓ : ∀ v ∈ Z, ℓ v = 0) :
-    ∃! p : Q, (∀ v : X, L v.1 p.1 = ℓ v) ∧ β * ‖p‖ ≤ dualFormNorm A ℓ := by
+    ∃! p : Q, (∀ v : X, L v.val p.val = ℓ v) ∧ β * ‖p‖ ≤ dualFormNorm A ℓ := by
   let B : Q →ₗ[ℝ] Module.Dual ℝ X :=
     (L.toLinearMap₁₂.compl₁₂ X.subtype Q.subtype).flip
   have hB_dual (q : Q) : β * ‖q‖ ≤ dualFormNorm A (B q) := by
-    have hset : {r : ℝ | ∃ v : X, P v ∧ r = |L v.1 q.1|} =
+    have hset : {r : ℝ | ∃ v : X, P v ∧ r = |L v.val q.val|} =
         {r : ℝ | ∃ v : X, formNorm A v ≤ 1 ∧ r = |B q v|} := by
       ext r; simp only [Set.mem_ofPred_eq, hP]; rfl
     rw [dualFormNorm_def, ← hset]; exact hinf q
@@ -263,20 +263,25 @@ private theorem existsUnique_oseenPicardStep_of_hilbert_lin {H : Type*} [NormedA
 end Helpers
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-/-- High-priority local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) : NormedAddCommGroup (SobolevH10Vec Ω) := inferInstance
+/-- Local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instSaddlePointNormedAddCommGroup :
+    NormedAddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) : InnerProductSpace ℝ (SobolevH10Vec Ω) := inferInstance
+/-- Local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instSaddlePointInnerProductSpace :
+    InnerProductSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) : NormedSpace ℝ (SobolevH10Vec Ω) := inferInstance
+/-- Local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
+local instance instSaddlePointNormedSpace :
+    NormedSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) : AddCommGroup (SobolevH10Vec Ω) := inferInstance
+/-- Local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
+local instance instSaddlePointAddCommGroup :
+    AddCommGroup (SobolevH10Vec Ω) := inferInstance
 
-/-- High-priority local `Module` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) : Module ℝ (SobolevH10Vec Ω) := inferInstance
+/-- Local `Module` shortcut on `SobolevH10Vec Ω`. -/
+local instance instSaddlePointModule :
+    Module ℝ (SobolevH10Vec Ω) := inferInstance
 
 /-- Restriction monotonicity of `dualFormNorm`: restricting an `H¹₀(Ω)`-bounded functional `f` to
 any velocity submodule `V ≤ SobolevH10Vec Ω` does not increase its dual norm. -/
@@ -293,25 +298,25 @@ theorem dualFormNorm_galerkinGradForm_le (V : Submodule ℝ (SobolevH10Vec Ω))
           mul_le_mul_of_nonneg_right (le_max_left C 0) (formNorm_nonneg _ u)
       _ ≤ max C 0 * 1 := mul_le_mul_of_nonneg_left hu (le_max_right C 0)
       _ = max C 0 := mul_one _
-  · rintro r ⟨v, hv, rfl⟩; exact ⟨v.1, by rwa [formNorm_galerkinGradForm_eq] at hv, rfl⟩
+  · rintro r ⟨v, hv, rfl⟩; exact ⟨v.val, by rwa [formNorm_galerkinGradForm_eq] at hv, rfl⟩
 
 private theorem abs_galerkinGradForm_le (Vh : Submodule ℝ (SobolevH10Vec Ω)) (u v : Vh) :
     |galerkinGradForm Vh u v| ≤ 1 * ‖u‖ * ‖v‖ := by
   rw [one_mul, galerkinGradForm_apply, velocityGradForm_apply, ← Submodule.norm_coe u,
     ← Submodule.norm_coe v]
-  exact (abs_real_inner_le_norm (sobolevH10VecGradL u.1) (sobolevH10VecGradL v.1)).trans
-    (mul_le_mul (norm_sobolevH10VecGradL_le u.1) (norm_sobolevH10VecGradL_le v.1)
-      (norm_nonneg _) (norm_nonneg u.1))
+  exact (abs_real_inner_le_norm (sobolevH10VecGradL u.val) (sobolevH10VecGradL v.val)).trans
+    (mul_le_mul (norm_sobolevH10VecGradL_le u.val) (norm_sobolevH10VecGradL_le v.val)
+      (norm_nonneg _) (norm_nonneg u.val))
 
 private theorem abs_divPressure_le (v : SobolevH10Vec Ω) (q : l2ZeroMeanSubmodule Ω) :
     |(-((innerₗ _).compl₁₂ (sobolevDivH10L (Ω := Ω)).toLinearMap
       (l2ZeroMeanSubmodule Ω).subtype)) v q| ≤
       ‖sobolevDivH10L (Ω := Ω)‖ * ‖v‖ * ‖q‖ := by
   have hval : (-((innerₗ _).compl₁₂ (sobolevDivH10L (Ω := Ω)).toLinearMap
-      (l2ZeroMeanSubmodule Ω).subtype)) v q = -⟪sobolevDivH10L v, q.1⟫_ℝ := rfl
+      (l2ZeroMeanSubmodule Ω).subtype)) v q = -⟪sobolevDivH10L v, q.val⟫_ℝ := rfl
   rw [hval, abs_neg, ← Submodule.norm_coe q]
   exact (abs_real_inner_le_norm _ _).trans
-    (mul_le_mul_of_nonneg_right (sobolevDivH10L.le_opNorm v) (norm_nonneg q.1))
+    (mul_le_mul_of_nonneg_right (sobolevDivH10L.le_opNorm v) (norm_nonneg q.val))
 
 private theorem abs_solenoidalTemam_le (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
     (hd1 : 1 ≤ d) (hd3 : d ≤ 3) {M : ℝ} (hMpos : 0 < M)
@@ -321,16 +326,16 @@ private theorem abs_solenoidalTemam_le (hb : IsBounded (Ω : Set (EuclideanSpace
     |galerkinTemamForm hb hd1 hd3 (solenoidalH10Submodule Ω) u v w| ≤
       M * ‖u‖ * ‖v‖ * ‖w‖ :=
   let heq := congrArg abs (galerkinTemamForm_apply hb hd1 hd3 (solenoidalH10Submodule Ω) u v w)
-  let hrhs : M * ‖u.1‖ * ‖v.1‖ * ‖w.1‖ = M * ‖u‖ * ‖v‖ * ‖w‖ :=
+  let hrhs : M * ‖u.val‖ * ‖v.val‖ * ‖w.val‖ = M * ‖u‖ * ‖v‖ * ‖w‖ :=
     congrArg₂ (· * ·)
       (congrArg₂ (· * ·) (congrArg (M * ·) (Submodule.norm_coe u)) (Submodule.norm_coe v))
       (Submodule.norm_coe w)
-  heq.le.trans (((hM u.1 v.1 w.1).trans (mul_le_mul (mul_le_mul
-    (mul_le_mul_of_nonneg_left (formNorm_velocityGradForm_le_norm u.1) hMpos.le)
-    (formNorm_velocityGradForm_le_norm v.1) (formNorm_nonneg _ _)
-    (mul_nonneg hMpos.le (norm_nonneg u.1))) (formNorm_velocityGradForm_le_norm w.1)
+  heq.le.trans (((hM u.val v.val w.val).trans (mul_le_mul (mul_le_mul
+    (mul_le_mul_of_nonneg_left (formNorm_velocityGradForm_le_norm u.val) hMpos.le)
+    (formNorm_velocityGradForm_le_norm v.val) (formNorm_nonneg _ _)
+    (mul_nonneg hMpos.le (norm_nonneg u.val))) (formNorm_velocityGradForm_le_norm w.val)
     (formNorm_nonneg _ _)
-    (mul_nonneg (mul_nonneg hMpos.le (norm_nonneg u.1)) (norm_nonneg v.1)))).trans_eq hrhs)
+    (mul_nonneg (mul_nonneg hMpos.le (norm_nonneg u.val)) (norm_nonneg v.val)))).trans_eq hrhs)
 
 section GalerkinOseen
 variable (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
@@ -409,7 +414,7 @@ theorem exists_coercive_solenoidalGradBilinL
     (isInnerProductForm_galerkinGradForm hb (solenoidalH10Submodule Ω))
     (fun v ↦ solenoidalGradBilinL_apply v v)
     ((exists_mul_norm_le_formNorm_velocityGradForm (Ω := Ω) hb).elim fun c ⟨hc, hcbd⟩ ↦
-      ⟨c, hc, fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.1⟩)
+      ⟨c, hc, fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.val⟩)
 
 section SolenoidalOseen
 variable (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hd1 : 1 ≤ d) (hd3 : d ≤ 3)
@@ -503,7 +508,7 @@ theorem formNorm_solenoidalOseenPicardMap_le {ν : ℝ} (hν : 0 < ν)
       (isInnerProductForm_galerkinGradForm hb _) hν
       ⟨‖f‖ * c⁻¹, fun v ↦ ((Real.norm_eq_abs _).symm.trans_le (f.le_opNorm v)).trans
         ((mul_le_mul_of_nonneg_left
-          (by rw [formNorm_galerkinGradForm_eq, le_inv_mul_iff₀ hc_and.1]; exact hc_and.2 v.1)
+          (by rw [formNorm_galerkinGradForm_eq, le_inv_mul_iff₀ hc_and.1]; exact hc_and.2 v.val)
           (norm_nonneg f)).trans_eq (mul_assoc _ _ _).symm)⟩
       (galerkinTemamForm_self_eq_zero hb hd1 hd3 _ _ _)
       (solenoidalOseenPicardMap_spec hb hd1 hd3 hν f uPrev)
@@ -546,10 +551,10 @@ theorem existsUnique_solenoidalSteadyNS_of_kappa_lt_one {ν M : ℝ} (hν : 0 < 
     have := completeSpace_solenoidalH10Submodule (Ω := Ω)
     existsUnique_steadyNS_of_hilbert_picard
       (isInnerProductForm_galerkinGradForm hb (solenoidalH10Submodule Ω)) hc_and.1 hν hM
-      (fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hc_and.2 v.1)
+      (fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hc_and.2 v.val)
       (fun v ↦ by
         rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]
-        exact formNorm_velocityGradForm_le_norm v.1)
+        exact formNorm_velocityGradForm_le_norm v.val)
       (galerkinTemamForm_self_eq_zero hb hd1 hd3 _) hbBound f
       (solenoidalOseenPicardMap hb hd1 hd3 hν f)
       (solenoidalOseenPicardMap_spec hb hd1 hd3 hν f) hκ
@@ -562,11 +567,11 @@ def divPressureBilin (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
     (l2ZeroMeanSubmodule Ω).subtype)) ‖sobolevDivH10L (Ω := Ω)‖ abs_divPressure_le
 
 theorem divPressureBilin_def (v : SobolevH10Vec Ω) (q : l2ZeroMeanSubmodule Ω) :
-    divPressureBilin Ω v q = -⟪sobolevDivH10L v, q.1⟫_ℝ := by exact mkBilinL_apply _ _ _ v q
+    divPressureBilin Ω v q = -⟪sobolevDivH10L v, q.val⟫_ℝ := by exact mkBilinL_apply _ _ _ v q
 
 @[simp, grind =]
 theorem divPressureBilin_apply (v : SobolevH10Vec Ω) (q : l2ZeroMeanSubmodule Ω) :
-    divPressureBilin Ω v q = -⟪sobolevDivH10L v, q.1⟫_ℝ := by exact mkBilinL_apply _ _ _ v q
+    divPressureBilin Ω v q = -⟪sobolevDivH10L v, q.val⟫_ℝ := by exact mkBilinL_apply _ _ _ v q
 
 section SaddlePoint
 variable (Xh : Submodule ℝ (SobolevH10Vec Ω)) (Qh : Submodule ℝ (l2ZeroMeanSubmodule Ω))
@@ -580,7 +585,7 @@ theorem discretelyDivFreeSubmodule_def :
 @[simp, grind =]
 theorem mem_discretelyDivFreeSubmodule_iff (v : Xh) :
     v ∈ discretelyDivFreeSubmodule Xh Qh ↔
-      ∀ q ∈ Qh, ⟪sobolevDivH10L v.1, q.1⟫_ℝ = 0 := by
+      ∀ q ∈ Qh, ⟪sobolevDivH10L v.val, q.val⟫_ℝ = 0 := by
   rw [discretelyDivFreeSubmodule_def,
     ContinuousLinearMap.mem_discreteConstraintKer_iff (b := divPressureBilin Ω)]
   simp only [divPressureBilin_apply, neg_eq_zero]
@@ -588,20 +593,20 @@ theorem mem_discretelyDivFreeSubmodule_iff (v : Xh) :
 /-- Gradient-norm discrete Babuška--Brezzi (LBB) inf--sup condition on `(Xh, Qh)`. -/
 def IsGradBabuskaBrezziWith (β : ℝ) : Prop :=
   0 < β ∧ ∀ q : Qh, β * ‖q‖ ≤
-    sSup {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-      r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|}
+    sSup {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+      r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|}
 
 theorem isGradBabuskaBrezziWith_iff (β : ℝ) :
     IsGradBabuskaBrezziWith Xh Qh β ↔ 0 < β ∧ ∀ q : Qh, β * ‖q‖ ≤
-      sSup {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-        r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|} := by rfl
+      sSup {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+        r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|} := by rfl
 end SaddlePoint
 
 private theorem exists_ne_zero_div_l2ZeroMean
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hd1 : 1 ≤ d)
     (hΩ : (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty) :
     ∃ (u₀ : SobolevH10Vec Ω) (q₀ : l2ZeroMeanSubmodule Ω),
-      u₀ ≠ 0 ∧ q₀ ≠ 0 ∧ q₀.1 = sobolevDivH10L u₀ := by
+      u₀ ≠ 0 ∧ q₀ ≠ 0 ∧ q₀.val = sobolevDivH10L u₀ := by
   obtain ⟨u₀, hu₀⟩ := exists_not_mem_solenoidalH10Submodule hd1 hΩ
   rw [mem_solenoidalH10Submodule_iff] at hu₀
   refine ⟨u₀, ⟨sobolevDivH10L u₀, sobolevDivH10L_mem_l2ZeroMeanSubmodule hb u₀⟩,
@@ -620,36 +625,36 @@ private theorem exists_span_singleton_babuskaBrezzi {V Q H : Type*}
     let Xh : Submodule ℝ V := ℝ ∙ u₀
     let Qh : Submodule ℝ Q := ℝ ∙ q₀
     ∃ β > 0, ∀ q : Qh, β * ‖q‖ ≤
-      sSup {r : ℝ | ∃ v : Xh, gNorm v.1 ≤ 1 ∧ r = |⟪D v.1, iota q.1⟫_ℝ|} := by
+      sSup {r : ℝ | ∃ v : Xh, gNorm v.val ≤ 1 ∧ r = |⟪D v.val, iota q.val⟫_ℝ|} := by
   intro Xh Qh
   have hG : 0 < gNorm u₀ := hg_pos hu₀
   have hqn : 0 < ‖q₀‖ := norm_pos_iff.mpr hq₀
   let v₁ : Xh := (gNorm u₀)⁻¹ • ⟨u₀, Submodule.mem_span_singleton_self u₀⟩
-  have hv₁ : gNorm v₁.1 ≤ 1 := by
+  have hv₁ : gNorm v₁.val ≤ 1 := by
     change gNorm ((gNorm u₀)⁻¹ • u₀) ≤ 1
     rw [hg_smul, abs_of_pos (inv_pos.mpr hG), inv_mul_cancel₀ hG.ne']
   set β := ‖q₀‖ / gNorm u₀
   refine ⟨β, div_pos hqn hG, fun q ↦ ?_⟩
-  have hbdd : BddAbove {r : ℝ | ∃ v : Xh, gNorm v.1 ≤ 1 ∧ r = |⟪D v.1, iota q.1⟫_ℝ|} := by
+  have hbdd : BddAbove {r : ℝ | ∃ v : Xh, gNorm v.val ≤ 1 ∧ r = |⟪D v.val, iota q.val⟫_ℝ|} := by
     refine ⟨Cd * ‖q‖, ?_⟩
     rintro _ ⟨v, hv, rfl⟩
-    calc |⟪D v.1, iota q.1⟫_ℝ|
-        ≤ ‖D v.1‖ * ‖iota q.1‖ := abs_real_inner_le_norm _ _
-      _ ≤ (Cd * gNorm v.1) * ‖q‖ := by
-          rw [hiota q.1, Submodule.norm_coe]
-          exact mul_le_mul_of_nonneg_right (hD_le v.1) (norm_nonneg q)
+    calc |⟪D v.val, iota q.val⟫_ℝ|
+        ≤ ‖D v.val‖ * ‖iota q.val‖ := abs_real_inner_le_norm _ _
+      _ ≤ (Cd * gNorm v.val) * ‖q‖ := by
+          rw [hiota q.val, Submodule.norm_coe]
+          exact mul_le_mul_of_nonneg_right (hD_le v.val) (norm_nonneg q)
       _ ≤ (Cd * 1) * ‖q‖ := mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left hv hCd) (norm_nonneg q)
       _ = Cd * ‖q‖ := by rw [mul_one]
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp q.2
-  have hval : |⟪D v₁.1, iota q.1⟫_ℝ| = β * ‖q‖ := by
-    have hq_iota : iota q.1 = c • D u₀ := by
-      have h1 : q.1 = c • q₀ := hc.symm
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp q.property
+  have hval : |⟪D v₁.val, iota q.val⟫_ℝ| = β * ‖q‖ := by
+    have hq_iota : iota q.val = c • D u₀ := by
+      have h1 : q.val = c • q₀ := hc.symm
       rw [h1, map_smul, hq_eq]
     have hnorm_q : ‖q‖ = |c| * ‖q₀‖ := by
       rw [← Submodule.norm_coe, ← hc, norm_smul, Real.norm_eq_abs]
     have hDu_norm : ‖D u₀‖ = ‖q₀‖ := by rw [← hq_eq, hiota]
-    change |⟪D ((gNorm u₀)⁻¹ • u₀), iota q.1⟫_ℝ| = _
+    change |⟪D ((gNorm u₀)⁻¹ • u₀), iota q.val⟫_ℝ| = _
     rw [map_smul, hq_iota, real_inner_smul_left, real_inner_smul_right,
       real_inner_self_eq_norm_sq, hDu_norm, hnorm_q, abs_mul, abs_mul,
       abs_of_pos (inv_pos.mpr hG), abs_of_nonneg (sq_nonneg ‖q₀‖)]
@@ -664,12 +669,12 @@ private theorem not_span_singleton_babuskaBrezzi {V Q H : Type*}
     {β : ℝ} (hβ : 0 < β)
     (hinf : ∀ q : (ℝ ∙ q₀ : Submodule ℝ Q), β * ‖q‖ ≤
       sSup {r : ℝ | ∃ v : (ℝ ∙ u_sol : Submodule ℝ V),
-        gNorm v.1 ≤ 1 ∧ r = |⟪D v.1, iota q.1⟫_ℝ|}) : False := by
+        gNorm v.val ≤ 1 ∧ r = |⟪D v.val, iota q.val⟫_ℝ|}) : False := by
   let q : (ℝ ∙ q₀ : Submodule ℝ Q) := ⟨q₀, Submodule.mem_span_singleton_self q₀⟩
   have hq_pos : 0 < ‖q‖ := norm_pos_iff.mpr (Subtype.coe_ne_coe.mp hq₀)
   refine not_lt.mpr ((hinf q).trans <| sSup_le_zero_of_eq_zero _ _ fun v ↦ ?_) (mul_pos hβ hq_pos)
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.2
-  have hv1 : v.1 = c • u_sol := hc.symm
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.property
+  have hv1 : v.val = c • u_sol := hc.symm
   rw [hv1, map_smul, hu_sol, smul_zero, inner_zero_left]
 
 private theorem existsUnique_pressure_of_oseen_abstract {X Q : Type*}
@@ -764,21 +769,21 @@ theorem existsUnique_pressure_of_isGradBabuskaBrezziWith
     {Qh : Submodule ℝ (l2ZeroMeanSubmodule Ω)} [FiniteDimensional ℝ Qh]
     {β : ℝ} (hBB : IsGradBabuskaBrezziWith Xh Qh β) (ℓ : Xh →ₗ[ℝ] ℝ)
     (hℓ : ∀ v ∈ discretelyDivFreeSubmodule Xh Qh, ℓ v = 0) :
-    ∃! p : Qh, (∀ v : Xh, -⟪sobolevDivH10L v.1, p.1.1⟫_ℝ = ℓ v) ∧
+    ∃! p : Qh, (∀ v : Xh, -⟪sobolevDivH10L v.val, p.val.val⟫_ℝ = ℓ v) ∧
       β * ‖p‖ ≤ dualFormNorm (galerkinGradForm Xh) ℓ := by
   have h := existsUnique_repr_of_clm_infSup (divPressureBilin Ω)
-    (galerkinGradForm Xh) (P := fun v : Xh ↦ formNorm (velocityGradForm Ω) v.1 ≤ 1)
+    (galerkinGradForm Xh) (P := fun v : Xh ↦ formNorm (velocityGradForm Ω) v.val ≤ 1)
     (fun v ↦ (iff_of_eq (congrArg (· ≤ 1) (formNorm_galerkinGradForm_eq Xh v))).symm) hBB.1
     (fun q ↦ by
-      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-          r = |divPressureBilin Ω v.1 q.1|} =
-        {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-          r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|} := by
+      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+          r = |divPressureBilin Ω v.val q.val|} =
+        {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+          r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|} := by
         ext r; simp only [Set.mem_ofPred_eq, divPressureBilin_apply, abs_neg]
       rw [hset]; exact hBB.2 q)
     (discretelyDivFreeSubmodule Xh Qh)
     (fun v ↦ (mem_discretelyDivFreeSubmodule_iff Xh Qh v).trans
-      ⟨fun h q ↦ by rw [divPressureBilin_apply, neg_eq_zero]; exact h q.1 q.2,
+      ⟨fun h q ↦ by rw [divPressureBilin_apply, neg_eq_zero]; exact h q.val q.property,
        fun h q hq ↦ by
          have h0 := h ⟨q, hq⟩; rwa [divPressureBilin_apply, neg_eq_zero] at h0⟩)
     ℓ hℓ
@@ -797,19 +802,19 @@ private theorem existsUnique_repr_of_subspace_complete_infSup {E' F' : Type*}
     (b0 : E' →L[ℝ] F' →L[ℝ] ℝ) {D : E' →ₗ[ℝ] F' →ₗ[ℝ] ℝ}
     (hb0 : ∀ v q, b0 v q = -D v q)
     {β : ℝ} (hβ : 0 < β)
-    (hinf0 : ∀ q : Qh, β * ‖q‖ ≤ sSup {r : ℝ | ∃ v : Xh, formNorm A v ≤ 1 ∧ r = |D v.1 q.1|})
+    (hinf0 : ∀ q : Qh, β * ‖q‖ ≤ sSup {r : ℝ | ∃ v : Xh, formNorm A v ≤ 1 ∧ r = |D v.val q.val|})
     (ℓ : Xh →ₗ[ℝ] ℝ) (hℓ_bdd : ∃ C : ℝ, ∀ v : Xh, |ℓ v| ≤ C * formNorm A v)
-    (hℓ_ker : ∀ v : Xh, (∀ q : Qh, D v.1 q.1 = 0) → ℓ v = 0) :
-    ∃! p : Qh, (∀ v : Xh, -D v.1 p.1 = ℓ v) ∧ β * ‖p‖ ≤ dualFormNorm A ℓ := by
+    (hℓ_ker : ∀ v : Xh, (∀ q : Qh, D v.val q.val = 0) → ℓ v = 0) :
+    ∃! p : Qh, (∀ v : Xh, -D v.val p.val = ℓ v) ∧ β * ‖p‖ ≤ dualFormNorm A ℓ := by
   let aX : Xh →L[ℝ] Xh →L[ℝ] ℝ := mkBilinL A 1 hA_le
   let bXQ : Xh →L[ℝ] Qh →L[ℝ] ℝ := b0.bilinearComp Xh.subtypeL Qh.subtypeL
-  have hbXQ_apply (v : Xh) (q : Qh) : bXQ v q = -D v.1 q.1 := hb0 v.1 q.1
-  have hfl_abs (q : Qh) (v : Xh) : |bXQ.toLinearMap₁₂.flip q v| = |D v.1 q.1| := by
-    change |bXQ v q| = |D v.1 q.1|
+  have hbXQ_apply (v : Xh) (q : Qh) : bXQ v q = -D v.val q.val := hb0 v.val q.val
+  have hfl_abs (q : Qh) (v : Xh) : |bXQ.toLinearMap₁₂.flip q v| = |D v.val q.val| := by
+    change |bXQ v q| = |D v.val q.val|
     rw [hbXQ_apply, abs_neg]
   have hinf (q : Qh) : β * ‖q‖ ≤ dualFormNorm A (bXQ.toLinearMap₁₂.flip q) := by
     rw [dualFormNorm_def]
-    have hset : {r : ℝ | ∃ v : Xh, formNorm A v ≤ 1 ∧ r = |D v.1 q.1|} =
+    have hset : {r : ℝ | ∃ v : Xh, formNorm A v ≤ 1 ∧ r = |D v.val q.val|} =
         {r : ℝ | ∃ v : Xh, formNorm A v ≤ 1 ∧ r = |bXQ.toLinearMap₁₂.flip q v|} := by
       ext r; simp only [Set.mem_ofPred_eq, hfl_abs]
     rw [← hset]; exact hinf0 q
@@ -838,22 +843,22 @@ theorem existsUnique_pressure_of_isGradBabuskaBrezziWith_complete
     {β : ℝ} (hBB : IsGradBabuskaBrezziWith Xh Qh β) (ℓ : Xh →ₗ[ℝ] ℝ)
     (hℓ_bdd : ∃ C : ℝ, ∀ v : Xh, |ℓ v| ≤ C * formNorm (galerkinGradForm Xh) v)
     (hℓ : ∀ v ∈ discretelyDivFreeSubmodule Xh Qh, ℓ v = 0) :
-    ∃! p : Qh, (∀ v : Xh, -⟪sobolevDivH10L v.1, p.1.1⟫_ℝ = ℓ v) ∧
+    ∃! p : Qh, (∀ v : Xh, -⟪sobolevDivH10L v.val, p.val.val⟫_ℝ = ℓ v) ∧
       β * ‖p‖ ≤ dualFormNorm (galerkinGradForm Xh) ℓ := by
   obtain ⟨c, hc, hcbd⟩ := exists_mul_norm_le_formNorm_velocityGradForm (Ω := Ω) hb
   let D : SobolevH10Vec Ω →ₗ[ℝ] l2ZeroMeanSubmodule Ω →ₗ[ℝ] ℝ :=
     (innerₗ _).compl₁₂ (sobolevDivH10L (Ω := Ω)).toLinearMap (l2ZeroMeanSubmodule Ω).subtype
   exact existsUnique_repr_of_subspace_complete_infSup (galerkinGradForm Xh)
     (isInnerProductForm_galerkinGradForm hb Xh) (abs_galerkinGradForm_le Xh) hc
-    (fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.1)
+    (fun v ↦ by rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.val)
     (fun v ↦ by
       rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]
-      exact formNorm_velocityGradForm_le_norm v.1)
+      exact formNorm_velocityGradForm_le_norm v.val)
     (divPressureBilin Ω) (D := D) (fun v q ↦ divPressureBilin_apply v q) hBB.1
     (fun q ↦ by
-      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-          r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|} =
-        {r : ℝ | ∃ v : Xh, formNorm (galerkinGradForm Xh) v ≤ 1 ∧ r = |D v.1 q.1|} := by
+      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+          r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|} =
+        {r : ℝ | ∃ v : Xh, formNorm (galerkinGradForm Xh) v ≤ 1 ∧ r = |D v.val q.val|} := by
         ext r
         exact exists_congr fun v ↦ and_congr_left fun _ ↦
           iff_of_eq (congrArg (· ≤ 1) (formNorm_galerkinGradForm_eq Xh v)).symm
@@ -881,17 +886,17 @@ theorem existsUnique_pressure_of_oseenPicard_complete
       ν * galerkinGradForm Xh u v + galerkinTemamForm hb hd1 hd3 Xh uPrev u v = F v) :
     ∃! p : Qh,
       (∀ v : Xh, ν * galerkinGradForm Xh u v + galerkinTemamForm hb hd1 hd3 Xh uPrev u v -
-          ⟪sobolevDivH10L v.1, p.1.1⟫_ℝ = F v) ∧
+          ⟪sobolevDivH10L v.val, p.val.val⟫_ℝ = F v) ∧
       ‖p‖ ≤ β⁻¹ * (dualFormNorm (galerkinGradForm Xh) F +
         ν * formNorm (galerkinGradForm Xh) u +
         M * formNorm (galerkinGradForm Xh) uPrev * formNorm (galerkinGradForm Xh) u) :=
   existsUnique_pressure_of_oseen_abstract
     (isInnerProductForm_galerkinGradForm hb Xh) hBB.1 hν hM hbBound
     (fun q ↦ by
-      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.1 ≤ 1 ∧
-          r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|} =
+      have hset : {r : ℝ | ∃ v : Xh, formNorm (velocityGradForm Ω) v.val ≤ 1 ∧
+          r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|} =
         {r : ℝ | ∃ v : Xh, formNorm (galerkinGradForm Xh) v ≤ 1 ∧
-          r = |⟪sobolevDivH10L v.1, q.1.1⟫_ℝ|} := by
+          r = |⟪sobolevDivH10L v.val, q.val.val⟫_ℝ|} := by
         ext r
         exact exists_congr fun v ↦ and_congr_left fun _ ↦
           iff_of_eq (congrArg (· ≤ 1) (formNorm_galerkinGradForm_eq Xh v)).symm
@@ -925,8 +930,8 @@ theorem existsUnique_pressure_of_steadyNS_complete
       ν * galerkinGradForm Xh u v + galerkinTemamForm hb hd1 hd3 Xh u u v = F v) :
     ∃! p : Qh,
       (∀ v : Xh, ν * galerkinGradForm Xh u v + galerkinTemamForm hb hd1 hd3 Xh u u v -
-          ⟪sobolevDivH10L v.1, p.1.1⟫_ℝ = F v) ∧
-      (∀ q ∈ Qh, ⟪sobolevDivH10L u.1, q.1⟫_ℝ = 0) ∧
+          ⟪sobolevDivH10L v.val, p.val.val⟫_ℝ = F v) ∧
+      (∀ q ∈ Qh, ⟪sobolevDivH10L u.val, q.val⟫_ℝ = 0) ∧
       ‖p‖ ≤ β⁻¹ * (dualFormNorm (galerkinGradForm Xh) F +
         ν * formNorm (galerkinGradForm Xh) u +
         M * formNorm (galerkinGradForm Xh) u ^ 2) :=

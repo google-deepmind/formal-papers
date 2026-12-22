@@ -32,6 +32,11 @@ space $E$ (Diestel–Uhl, *Vector Measures*, Theorem IV.2.1):
 ## Main declarations
 
 * `MeasureTheory.Lp.isBounded_and_uniformIntegrable_of_isCompact_closure_toWeakSpace`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -48,28 +53,29 @@ variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
 private lemma exists_nat_strongRec_seq {α : Type*} (P : ∀ n : ℕ, (Fin n → α) → α → Prop)
     (hstep : ∀ (n : ℕ) (prev : Fin n → α),
-      (∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ prev ⟨j.1, lt_trans j.2 i.2⟩) (prev i)) →
+      (∀ i : Fin n, P i.val (fun j : Fin i.val ↦ prev ⟨j.val, lt_trans j.isLt i.isLt⟩) (prev i)) →
       ∃ a : α, P n prev a) :
-    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.1) (u n) := by
+    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.val) (u n) := by
   classical
   let a₀ : α := Classical.choose (hstep 0 Fin.elim0 fun i ↦ Fin.elim0 i)
   let u : ℕ → α := Nat.strongRec fun n ih ↦
-    if h : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ ih j.1 (lt_trans j.2 i.2)) (ih i.1 i.2) then
-      Classical.choose (hstep n (fun i : Fin n ↦ ih i.1 i.2) h)
+    if h : ∀ i : Fin n,
+      P i.val (fun j : Fin i.val ↦ ih j.val (lt_trans j.isLt i.isLt)) (ih i.val i.isLt) then
+      Classical.choose (hstep n (fun i : Fin n ↦ ih i.val i.isLt) h)
     else a₀
   refine ⟨u, fun n ↦ Nat.strong_induction_on n fun n ih ↦ ?_⟩
-  have hp : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ u j.1) (u i.1) := fun i ↦ ih i.1 i.2
-  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.1) hp) := by
+  have hp : ∀ i : Fin n, P i.val (fun j : Fin i.val ↦ u j.val) (u i.val) := fun i ↦ ih i.val i.isLt
+  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.val) hp) := by
     unfold u; rw [Nat.strongRec_eq]; exact dite_eq_left hp
-  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.1) hp)
+  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.val) hp)
 
 private lemma tendsto_dual_of_tendsto_toWeakSpace {Z : Type*} [NormedAddCommGroup Z]
     [NormedSpace ℝ Z] {u : ℕ → Z} {z : Z}
     (hu : Tendsto (fun n ↦ toWeakSpace ℝ Z (u n)) atTop (𝓝 (toWeakSpace ℝ Z z)))
     (Λ : StrongDual ℝ Z) :
     Tendsto (fun n ↦ Λ (u n)) atTop (𝓝 (Λ z)) :=
-  (((WeakDual.eval_continuous Λ).comp
-    (NormedSpace.inclusionInDoubleDualWeak ℝ Z).continuous).tendsto (toWeakSpace ℝ Z z)).comp hu
+  ((WeakDual.continuous_eval (NormedSpace.inclusionInDoubleDualWeak ℝ Z).continuous Λ).tendsto
+    (toWeakSpace ℝ Z z)).comp hu
 
 private lemma tendsto_dual_zero_of_tendsto_toWeakSpace_zero {Z : Type*} [NormedAddCommGroup Z]
     [NormedSpace ℝ Z] {u : ℕ → Z}
@@ -240,8 +246,8 @@ private lemma disjoint_support_summable_and_norm_le
     refine ⟨summable_of_ne_finset_zero (s := ∅) fun n _ ↦ hzero n, by simp [hzero]⟩
 
 private lemma geom_tail_sum_le {η : ℝ} (hη : 0 < η) (m : ℕ) :
-    Summable (fun j : {j : ℕ // m < j} ↦ (η / 12) * (2⁻¹ : ℝ) ^ j.1) ∧
-    ∑' j : {j : ℕ // m < j}, (η / 12) * (2⁻¹ : ℝ) ^ j.1 ≤ η / 12 := by
+    Summable (fun j : {j : ℕ // m < j} ↦ (η / 12) * (2⁻¹ : ℝ) ^ j.val) ∧
+    ∑' j : {j : ℕ // m < j}, (η / 12) * (2⁻¹ : ℝ) ^ j.val ≤ η / 12 := by
   have hs0 : Summable (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ n) :=
     summable_geometric_of_lt_one (by positivity) (by norm_num)
   have hgeom : ∑' n : ℕ, (2⁻¹ : ℝ) ^ n = 2 := by
@@ -250,12 +256,13 @@ private lemma geom_tail_sum_le {η : ℝ} (hη : 0 < η) (m : ℕ) :
     simp_rw [pow_succ', tsum_mul_left, hgeom]; norm_num
   refine ⟨(hs0.mul_left (η / 12)).comp_injective Subtype.val_injective, ?_⟩
   let emb : {j : ℕ // m < j} ↪ ℕ :=
-    ⟨fun j ↦ j.1 - 1, fun j₁ j₂ h ↦ Subtype.ext (by have := j₁.2; have := j₂.2; dsimp at h; omega)⟩
-  have h_eq : ∀ j : {j : ℕ // m < j}, (2⁻¹ : ℝ) ^ j.1 = (2⁻¹ : ℝ) ^ (emb j + 1) := fun j ↦ by
-    have hj : m < j.1 := j.2; congr 1; change j.1 = (j.1 - 1) + 1; omega
+    ⟨fun j ↦ j.val - 1, fun j₁ j₂ h ↦ Subtype.ext <| by
+      have := j₁.property; have := j₂.property; dsimp at h; omega⟩
+  have h_eq : ∀ j : {j : ℕ // m < j}, (2⁻¹ : ℝ) ^ j.val = (2⁻¹ : ℝ) ^ (emb j + 1) := fun j ↦ by
+    have hj : m < j.val := j.property; congr 1; change j.val = (j.val - 1) + 1; omega
   have hs2 : Summable (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1)) :=
     hs0.comp_injective (add_left_injective 1)
-  calc ∑' j : {j : ℕ // m < j}, (η / 12) * (2⁻¹ : ℝ) ^ j.1
+  calc ∑' j : {j : ℕ // m < j}, (η / 12) * (2⁻¹ : ℝ) ^ j.val
     _ = (η / 12) * ∑' j : {j : ℕ // m < j}, (2⁻¹ : ℝ) ^ (emb j + 1) := by
         rw [tsum_mul_left]; congr 1; exact tsum_congr h_eq
     _ ≤ (η / 12) * ∑' n : ℕ, (2⁻¹ : ℝ) ^ (n + 1) :=
@@ -307,7 +314,7 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
     (fun (m : ℕ) (prev : Fin m → SlidingHumpCand g E_seq η) (cur : SlidingHumpCand g E_seq η) ↦
       (∀ i : Fin m, (prev i).1 < cur.1) ∧
       (∀ i : Fin m, ∫ ω in E_seq cur.1, ‖g (prev i).1 ω‖ ∂μ < η / (12 * (2 : ℝ) ^ m)) ∧
-      (∀ i : Fin m, |∫ ω, (prev i).2.1 ω (g cur.1 ω) ∂μ| < η / (12 * (2 : ℝ) ^ m)))
+      (∀ i : Fin m, |∫ ω, (prev i).2.val ω (g cur.1 ω) ∂μ| < η / (12 * (2 : ℝ) ^ m)))
     fun m prev _ ↦ by
       have hr_pos : 0 < η / (12 * (2 : ℝ) ^ m) := div_pos hη (by positivity)
       have h1 : ∀ᶠ k in atTop, ∀ i : Fin m, (prev i).1 < k :=
@@ -319,10 +326,10 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
           exact (hE_tendsto.eventually (ge_mem_nhds hδ_pos)).mono fun k hk ↦
             hδ (E_seq k) (hE_meas k) hk
       have h3 : ∀ᶠ k in atTop, ∀ i : Fin m,
-          |∫ ω, (prev i).2.1 ω (g k ω) ∂μ| < η / (12 * (2 : ℝ) ^ m) :=
+          |∫ ω, (prev i).2.val ω (g k ω) ∂μ| < η / (12 * (2 : ℝ) ^ m) :=
         eventually_all.mpr fun i ↦ by
           obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp
-            (h_eval_sf (prev i).2.1 (prev i).2.2.2.1) _ hr_pos
+            (h_eval_sf (prev i).2.val (prev i).2.property.2.1) _ hr_pos
           exact eventually_atTop.mpr ⟨N, fun k hk ↦ by simpa [Real.dist_eq] using hN k hk⟩
       obtain ⟨k, hk1, hk2, hk3⟩ := (h1.and (h2.and h3)).exists
       obtain ⟨φ, hφs, hφn, hφg⟩ :=
@@ -330,7 +337,7 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
           (r := 5 * η / 6) (by linarith [hgt k])
       exact ⟨⟨k, ⟨φ, hφs, hφn, hφg⟩⟩, hk1, hk2, hk3⟩
   let k : ℕ → ℕ := fun m ↦ (seq m).1
-  let φ : ℕ → SimpleFunc Ω (StrongDual ℝ E) := fun m ↦ (seq m).2.1
+  let φ : ℕ → SimpleFunc Ω (StrongDual ℝ E) := fun m ↦ (seq m).2.val
   have hk_mono : StrictMono k :=
     strictMono_nat_of_lt_succ fun n ↦ (hseq_spec (n + 1)).1 ⟨n, Nat.lt_succ_self n⟩
   let A : ℕ → Set Ω := fun m ↦ E_seq (k m) \ ⋃ j > m, E_seq (k j)
@@ -348,62 +355,63 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
   have hφ_res_norm : ∀ m ω, ‖φ_res m ω‖ ≤ 1 := fun m ω ↦ by
     simp only [φ_res, SimpleFunc.restrict_apply _ (hA_meas m), Set.indicator]
     split_ifs
-    · exact (seq m).2.2.2.1 ω
+    · exact (seq m).2.property.2.1 ω
     · simp
   have h_res_abs_le : ∀ (i : ℕ) (h : Lp E 1 μ),
       |∫ ω, φ_res i ω (h ω) ∂μ| ≤ ∫ ω in E_seq (k i), ‖h ω‖ ∂μ := fun i h ↦ by
     rw [integral_restrict_simpleFunc_dual (φ i) (hA_meas i) h]
     have h_int_pair := integrable_dual_apply_of_bound (φ i).stronglyMeasurable.aestronglyMeasurable
-      (Eventually.of_forall ((seq i).2.2.2.1)) h
+      (Eventually.of_forall ((seq i).2.property.2.1)) h
     calc |∫ ω in A i, φ i ω (h ω) ∂μ|
       _ ≤ ∫ ω in A i, ‖φ i ω (h ω)‖ ∂μ := abs_integral_le_integral_abs
       _ ≤ ∫ ω in A i, ‖h ω‖ ∂μ := by
           refine setIntegral_mono_on h_int_pair.norm.integrableOn
             (integrable_norm_lp h).integrableOn (hA_meas i) fun ω _ ↦ ?_
           exact ((φ i ω).le_opNorm _).trans
-            ((mul_le_mul_of_nonneg_right ((seq i).2.2.2.1 ω) (norm_nonneg _)).trans_eq (one_mul _))
+            ((mul_le_mul_of_nonneg_right ((seq i).2.property.2.1 ω)
+              (norm_nonneg _)).trans_eq (one_mul _))
       _ ≤ ∫ ω in E_seq (k i), ‖h ω‖ ∂μ :=
           setIntegral_mono_set (integrable_norm_lp h).integrableOn
             (Eventually.of_forall fun _ ↦ norm_nonneg _) (Eventually.of_forall fun _ hω ↦ hω.1)
   have h_tail_term : ∀ m (j : {j : ℕ // m < j}),
-      ∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ ≤ (η / 12) * (2⁻¹ : ℝ) ^ j.1 := fun m j ↦
-    ((hseq_spec j.1).2.1 ⟨m, j.2⟩).le.trans_eq (by
+      ∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ ≤ (η / 12) * (2⁻¹ : ℝ) ^ j.val := fun m j ↦
+    ((hseq_spec j.val).2.1 ⟨m, j.property⟩).le.trans_eq (by
       rw [inv_pow, div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_assoc])
   have h_tail_bound : ∀ m,
-      ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ ≤ η / 12 := fun m ↦
+      ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ ≤ η / 12 := fun m ↦
     (Summable.tsum_le_tsum (h_tail_term m)
       (Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
         (h_tail_term m) (geom_tail_sum_le hη m).1)
       (geom_tail_sum_le hη m).1).trans (geom_tail_sum_le hη m).2
   have h_diag_term : ∀ m, 3 * η / 4 ≤ ∫ ω, φ_res m ω (g (k m) ω) ∂μ := fun m ↦ by
     have h_int_pair := integrable_dual_apply_of_bound (φ m).stronglyMeasurable.aestronglyMeasurable
-      (Eventually.of_forall ((seq m).2.2.2.1)) (g (k m))
+      (Eventually.of_forall ((seq m).2.property.2.1)) (g (k m))
     have h1 : ∫ ω, φ m ω (g (k m) ω) ∂μ = ∫ ω in E_seq (k m), φ m ω (g (k m) ω) ∂μ := by
       rw [← integral_indicator (hE_meas (k m))]
       refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
       by_cases hω : ω ∈ E_seq (k m)
       · simp [hω]
-      · simp [φ, hω, (seq m).2.2.1 ω hω]
+      · simp [φ, hω, (seq m).2.property.1 ω hω]
     have h_diff_eq : ∫ ω, φ m ω (g (k m) ω) ∂μ - ∫ ω, φ_res m ω (g (k m) ω) ∂μ =
         ∫ ω in E_seq (k m) \ A m, φ m ω (g (k m) ω) ∂μ := by
       rw [h1, integral_restrict_simpleFunc_dual (φ m) (hA_meas m) (g (k m)),
         ← setIntegral_sdiff (hA_meas m) h_int_pair.integrableOn (fun _ hω ↦ hω.1)]
-    have h_sub : E_seq (k m) \ A m ⊆ ⋃ j : {j : ℕ // m < j}, E_seq (k j.1) := fun ω hω ↦ by
+    have h_sub : E_seq (k m) \ A m ⊆ ⋃ j : {j : ℕ // m < j}, E_seq (k j.val) := fun ω hω ↦ by
       have hmem : ω ∈ ⋃ j > m, E_seq (k j) := by by_contra hnot; exact hω.2 ⟨hω.1, hnot⟩
       rcases Set.mem_iUnion₂.mp hmem with ⟨j, hjm, hωj⟩
       exact Set.mem_iUnion.mpr ⟨⟨j, hjm⟩, hωj⟩
-    have h_iUnion_le : ∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.1), ‖g (k m) ω‖ ∂μ ≤
-        ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ := by
+    have h_iUnion_le : ∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.val), ‖g (k m) ω‖ ∂μ ≤
+        ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ := by
       have h_each : ∀ j : {j : ℕ // m < j},
-          ∫⁻ ω in E_seq (k j.1), ‖g (k m) ω‖ₑ ∂μ =
-            ENNReal.ofReal (∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ) := fun j ↦ by
+          ∫⁻ ω in E_seq (k j.val), ‖g (k m) ω‖ₑ ∂μ =
+            ENNReal.ofReal (∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ) := fun j ↦ by
         rw [← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable (g (k m))).restrict,
           lp_one_eLpNorm_restrict_eq]
       have h_summ := Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
         (h_tail_term m) (geom_tail_sum_le hη m).1
       have h_ofReal_le :
-          ENNReal.ofReal (∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.1), ‖g (k m) ω‖ ∂μ) ≤
-            ENNReal.ofReal (∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ) := by
+          ENNReal.ofReal (∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.val), ‖g (k m) ω‖ ∂μ) ≤
+            ENNReal.ofReal (∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ) := by
         rw [← lp_one_eLpNorm_restrict_eq,
           eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable (g (k m))).restrict,
           ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) h_summ]
@@ -419,14 +427,14 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
               (integrable_norm_lp (g (k m))).integrableOn
               ((hE_meas (k m)).diff (hA_meas m)) fun ω _ ↦ ?_
             exact ((φ m ω).le_opNorm _).trans
-              ((mul_le_mul_of_nonneg_right ((seq m).2.2.2.1 ω) (norm_nonneg _)).trans_eq
+              ((mul_le_mul_of_nonneg_right ((seq m).2.property.2.1 ω) (norm_nonneg _)).trans_eq
                 (one_mul _))
-        _ ≤ ∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.1), ‖g (k m) ω‖ ∂μ :=
+        _ ≤ ∫ ω in ⋃ j : {j : ℕ // m < j}, E_seq (k j.val), ‖g (k m) ω‖ ∂μ :=
             setIntegral_mono_set (integrable_norm_lp (g (k m))).integrableOn
               (Eventually.of_forall fun _ ↦ norm_nonneg _) (Eventually.of_forall h_sub)
-        _ ≤ ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.1), ‖g (k m) ω‖ ∂μ := h_iUnion_le
+        _ ≤ ∑' j : {j : ℕ // m < j}, ∫ ω in E_seq (k j.val), ‖g (k m) ω‖ ∂μ := h_iUnion_le
         _ ≤ η / 12 := h_tail_bound m
-    have h_main := (seq m).2.2.2.2
+    have h_main := (seq m).2.property.2.2
     linarith [(abs_sub_le_iff.mp h_diff_le).1]
   obtain ⟨m_seq, hm_spec⟩ := exists_nat_strongRec_seq
     (fun (r : ℕ) (prev : Fin r → ℕ) (m : ℕ) ↦
@@ -539,7 +547,7 @@ private lemma not_unifIntegrable_of_tendsto_weak_zero_and_setIntegral_gt
         calc |∑' s : ℕ, ∫ ω, φ_res (m_seq (s + (r + 1))) ω (h ω) ∂μ|
           _ ≤ ∑' s : ℕ, |∫ ω, φ_res (m_seq (s + (r + 1))) ω (h ω) ∂μ| := by
               simpa [Real.norm_eq_abs] using norm_tsum_le_tsum_norm h_tail_s.norm
-          _ ≤ ∑' j : {j : ℕ // m_seq r < j}, ∫ ω in E_seq (k j.1), ‖h ω‖ ∂μ :=
+          _ ≤ ∑' j : {j : ℕ // m_seq r < j}, ∫ ω in E_seq (k j.val), ‖h ω‖ ∂μ :=
               Summable.tsum_le_tsum_of_inj emb emb.injective
                 (fun _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
                 (fun s ↦ h_res_abs_le (m_seq (s + (r + 1))) h)
@@ -554,7 +562,7 @@ topology `WeakSpace ℝ (Lp E 1 μ)`, then `K` is norm-bounded and the family of
 functions `fun f : K ↦ (f.1 : Ω → E)` is uniformly integrable. -/
 theorem isBounded_and_uniformIntegrable_of_isCompact_closure_toWeakSpace
     {K : Set (Lp E 1 μ)} (hK : IsCompact (closure (toWeakSpace ℝ (Lp E 1 μ) '' K))) :
-    Bornology.IsBounded K ∧ UniformIntegrable (fun f : K ↦ (f.1 : Ω → E)) 1 μ := by
+    Bornology.IsBounded K ∧ UniformIntegrable (fun f : K ↦ (f.val : Ω → E)) 1 μ := by
   have hK_bdd : Bornology.IsBounded K :=
     hK.isBounded_toWeakSpace_preimage.subset fun f hf ↦
       subset_closure (s := toWeakSpace ℝ (Lp E 1 μ) '' K) ⟨f, hf, rfl⟩
@@ -568,11 +576,11 @@ theorem isBounded_and_uniformIntegrable_of_isCompact_closure_toWeakSpace
     choose f_seq E_seq hE_meas hE_le hE_gt using
       fun n : ℕ ↦ H (ENNReal.ofReal (1 / (n + 1 : ℝ))) (ENNReal.ofReal_pos.mpr (by positivity))
     obtain ⟨f₀, σ, hσ_mono, hσ_tendsto⟩ :=
-      TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hK fun n ↦ (f_seq n).2
-    let g : ℕ → Lp E 1 μ := fun n ↦ (f_seq (σ n)).1 - f₀
+      TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure hK fun n ↦ (f_seq n).property
+    let g : ℕ → Lp E 1 μ := fun n ↦ (f_seq (σ n)).val - f₀
     have hg_weak : Tendsto (fun n ↦ toWeakSpace ℝ (Lp E 1 μ) (g n)) atTop (𝓝 0) := by
       have h_sub : (fun n ↦ toWeakSpace ℝ (Lp E 1 μ) (g n)) =
-          fun n ↦ toWeakSpace ℝ (Lp E 1 μ) (f_seq (σ n)).1 - toWeakSpace ℝ (Lp E 1 μ) f₀ :=
+          fun n ↦ toWeakSpace ℝ (Lp E 1 μ) (f_seq (σ n)).val - toWeakSpace ℝ (Lp E 1 μ) f₀ :=
         funext fun n ↦ map_sub _ _ _
       rw [h_sub]
       have h_sub_t := hσ_tendsto.sub (tendsto_const_nhds (x := toWeakSpace ℝ (Lp E 1 μ) f₀))
@@ -590,33 +598,33 @@ theorem isBounded_and_uniformIntegrable_of_isCompact_closure_toWeakSpace
       (g := fun n ↦ g (n + N₀)) (hg_weak.comp (tendsto_add_atTop_nat N₀))
       (fun n ↦ hE_meas (σ (n + N₀))) (hE_sub_tendsto.comp (tendsto_add_atTop_nat N₀))
       (half_pos hε_pos) fun n ↦ ?_
-    have h_gt_n : ε.toReal < ∫ ω in E_seq (σ (n + N₀)), ‖(f_seq (σ (n + N₀))).1 ω‖ ∂μ := by
+    have h_gt_n : ε.toReal < ∫ ω in E_seq (σ (n + N₀)), ‖(f_seq (σ (n + N₀))).val ω‖ ∂μ := by
       have h1 := hE_gt (σ (n + N₀))
       rw [lp_one_eLpNorm_restrict_eq, ← ENNReal.ofReal_toReal hε_top] at h1
       exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hε_pos.le).mp h1
     have h_f₀_le : ∫ ω in E_seq (σ (n + N₀)), ‖f₀ ω‖ ∂μ < ε.toReal / 2 :=
       hδ₀ (E_seq (σ (n + N₀))) (hE_meas _) (hN₀ (n + N₀) (Nat.le_add_left N₀ n))
-    have h_tri : ∫ ω in E_seq (σ (n + N₀)), ‖(f_seq (σ (n + N₀))).1 ω‖ ∂μ ≤
+    have h_tri : ∫ ω in E_seq (σ (n + N₀)), ‖(f_seq (σ (n + N₀))).val ω‖ ∂μ ≤
         ∫ ω in E_seq (σ (n + N₀)), ‖g (n + N₀) ω‖ ∂μ +
         ∫ ω in E_seq (σ (n + N₀)), ‖f₀ ω‖ ∂μ := by
       rw [← integral_add (integrable_norm_lp (g (n + N₀))).integrableOn
         (integrable_norm_lp f₀).integrableOn]
       refine setIntegral_mono_ae (integrable_norm_lp _).integrableOn
         ((integrable_norm_lp (g (n + N₀))).add (integrable_norm_lp f₀)).integrableOn ?_
-      filter_upwards [Lp.coeFn_sub (f_seq (σ (n + N₀))).1 f₀] with ω hω
-      have h1 : (f_seq (σ (n + N₀))).1 ω =
-          ((f_seq (σ (n + N₀))).1 - f₀) ω + f₀ ω := by
+      filter_upwards [Lp.coeFn_sub (f_seq (σ (n + N₀))).val f₀] with ω hω
+      have h1 : (f_seq (σ (n + N₀))).val ω =
+          ((f_seq (σ (n + N₀))).val - f₀) ω + f₀ ω := by
         rw [hω, Pi.sub_apply, sub_add_cancel]
       exact h1 ▸ norm_add_le _ _
     linarith
   · obtain ⟨R, hR⟩ := hK_bdd.subset_closedBall (0 : Lp E 1 μ)
     let M : ℝ≥0 := ⟨max R 0, le_max_right R 0⟩
     refine (iSup_le fun f ↦ ?_).trans_lt (ENNReal.coe_lt_top (r := M))
-    have hf_le : ‖f.1‖ ≤ max R 0 := by
-      have h1 := hR f.2; rw [Metric.mem_closedBall, dist_zero_right] at h1
+    have hf_le : ‖f.val‖ ≤ max R 0 := by
+      have h1 := hR f.property; rw [Metric.mem_closedBall, dist_zero_right] at h1
       exact h1.trans (le_max_left R 0)
-    calc eLpNorm (f.1 : Ω → E) 1 μ = ENNReal.ofReal ‖f.1‖ := by
-          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f.1)]
+    calc eLpNorm (f.val : Ω → E) 1 μ = ENNReal.ofReal ‖f.val‖ := by
+          rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f.val)]
       _ ≤ ENNReal.ofReal (max R 0) := ENNReal.ofReal_le_ofReal hf_le
       _ = M := ENNReal.ofReal_coe_nnreal (p := M)
 

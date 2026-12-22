@@ -59,6 +59,12 @@ via the fundamental discriminant `-4D`.
   `nonempty_classGroup_mulEquiv_fin_zmod_two_of_forall_mem_primitiveReducedForms`:
   transfer to `ClassGroup (𝓞 (QuadraticAlgebra ℚ (-(D : ℚ)) 0))` for squarefree `D ≥ 1` with
   `D % 4 = 1 ∨ D % 4 = 2`, plus concrete witnesses at `D = 5`, `D = 6`, and `n = 23`.
+
+## References
+
+* Thomas Jaklitsch, Thomas C. Martinez, Steven J. Miller, Sagnik Mukherjee, *Class Numbers and
+  Pell's Equation $x^2 + 105y^2 = z^2$*, arXiv:2203.16709 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -209,7 +215,8 @@ theorem forall_pic_sq_eq_one_iff_forall_mem_primitiveReducedForms
   rw [(picClass_primitiveReducedForms_bijective n hn).surjective.forall]
   refine ⟨fun h f hf ↦ ?_, fun h f ↦ ?_⟩
   · exact (picClass_sq_eq_one_iff_of_mem_primitiveReducedForms n hn hf).mp (h ⟨f, hf⟩)
-  · exact (picClass_sq_eq_one_iff_of_mem_primitiveReducedForms n hn f.2).mpr (h f.1 f.2)
+  · exact (picClass_sq_eq_one_iff_of_mem_primitiveReducedForms n hn f.property).mpr
+      (h f.val f.property)
 
 /-- **Elementary-`2` criterion for `Pic(O_{-n})` (`orderOf` form)**: every element of the Picard
 group of the quadratic order of discriminant `-n` has order at most `2` if and only if every

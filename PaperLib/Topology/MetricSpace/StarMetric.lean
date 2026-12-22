@@ -33,6 +33,11 @@ showing that $(X, \mathscr{T}_{d^\star})$ is metrizable for every $\star$-metric
   $\mathscr{B}_{1/(n+1)} = \{B_{d^\star}(x, 1/(n+1)) : x \in X\}$.
 - `StarMetric.IsStarMetric.metrizableSpace`: every $\star$-metric space is metrizable in its
   induced topology.
+
+## References
+
+* Shi-yao He, Li-Hong Xie, Peng-Fei Yan, *On $\star$-metric spaces*, arXiv:2111.14752 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +275,7 @@ theorem isTDefiner_sqrtSqTDefiner : IsTDefiner sqrtSqTDefiner := by
     ext
     simp [Real.sq_sqrt a.coe_nonneg]
   · intro b
-    refine Continuous.subtype_mk ?_ _
+    refine Continuous.nonnegMk ?_ _
     exact ((Real.continuous_sqrt.comp NNReal.continuous_coe).add continuous_const).pow 2
 
 end TDefiner
@@ -342,13 +347,13 @@ end IsStarMetric
 
 /-- Every metric space distance `nndist` is a $\star_L$-metric for the Łukasiewicz $t$-definer. -/
 theorem isStarMetric_lukasiewicz_nndist [MetricSpace X] :
-    IsStarMetric lukasiewiczTDefiner (nndist : X → X → ℝ≥0) :=
-  ⟨fun _ _ ↦ nndist_eq_zero, nndist_comm, fun x y z ↦ nndist_triangle x z y⟩
+    IsStarMetric lukasiewiczTDefiner (nnDist : X → X → ℝ≥0) :=
+  ⟨fun _ _ ↦ nnDist_eq_zero, nnDist_comm, fun x y z ↦ nnDist_triangle x z y⟩
 
 /-- Every ultrametric space distance `nndist` is a $\star_m$-metric for the maximum $t$-definer. -/
 theorem isStarMetric_max_nndist_of_isUltrametricDist [MetricSpace X] [IsUltrametricDist X] :
-    IsStarMetric maxTDefiner (nndist : X → X → ℝ≥0) := by
-  refine ⟨fun _ _ ↦ nndist_eq_zero, nndist_comm, fun x y z ↦ ?_⟩
+    IsStarMetric maxTDefiner (nnDist : X → X → ℝ≥0) := by
+  refine ⟨fun _ _ ↦ nnDist_eq_zero, nnDist_comm, fun x y z ↦ ?_⟩
   rw [← NNReal.coe_le_coe]
   exact IsUltrametricDist.dist_triangle_max x z y
 
@@ -500,41 +505,44 @@ theorem IsStarMetric.mem_nhds_iff {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : 
 
 /-- On a metric space, `inducedTopology nndist` coincides with the metric topology. -/
 theorem inducedTopology_nndist_eq [MetricSpace X] :
-    inducedTopology (nndist : X → X → ℝ≥0) = (inferInstance : TopologicalSpace X) := by
+    inducedTopology (nnDist : X → X → ℝ≥0) = (inferInstance : TopologicalSpace X) := by
   ext U
   rw [isOpen_inducedTopology_iff, Metric.isOpen_iff]
-  simp only [Set.subset_def, mem_ball_iff, Metric.mem_ball, coe_nndist]
+  simp only [Set.subset_def, mem_ball_iff, Metric.mem_ball, coe_nnDist]
   exact forall₂_congr fun a _ ↦ exists_congr fun r ↦ and_congr_right fun _ ↦
     forall_congr' fun y ↦ by rw [dist_comm]
 
 /-- The cover $\mathscr{B}_{1/(n+1)} = \{B_{d^\star}(x, 1/(n+1)) : x \in X\}$ of $X$ by open
 $\star$-balls of radius $1/(n+1)$. -/
+@[expose]
 noncomputable def ballCover (d : X → X → ℝ≥0) (n : ℕ) : Set (Set X) :=
   Set.range fun x : X ↦ ball d x (1 / (n + 1 : ℝ))
 
 /-- The countable family $\{\mathscr{B}_{1/(n+1)} : n \in \mathbb{N}\}$ of ball covers. -/
+@[expose]
 noncomputable def ballCoverFamily (d : X → X → ℝ≥0) : Set (Set (Set X)) :=
   Set.range (ballCover d)
 
-private lemma isCover_ballCover {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
-    (hd : IsStarMetric star d) (n : ℕ) : ⋃₀ ballCover d n = Set.univ := by
+private lemma isUnrestrictedCover_ballCover {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
+    (hd : IsStarMetric star d) (n : ℕ) : Topology.IsUnrestrictedCover (ballCover d n) := by
+  refine Topology.isUnrestrictedCover_iff.mpr ?_
   ext x
   simp only [Set.mem_sUnion, ballCover, Set.mem_range, exists_exists_eq_and, Set.mem_univ,
     iff_true]
   exact ⟨x, hd.mem_ball_self x (by positivity)⟩
 
 private lemma ballCoverFamily_directed (d : X → X → ℝ≥0) :
-    ∀ 𝒱₁ ∈ ballCoverFamily d, ∀ 𝒱₂ ∈ ballCoverFamily d,
+    ∀ ⦃𝒱₁⦄, 𝒱₁ ∈ ballCoverFamily d → ∀ ⦃𝒱₂⦄, 𝒱₂ ∈ ballCoverFamily d →
       ∃ 𝒱₃ ∈ ballCoverFamily d,
-        UniformSpace.CoverRefines 𝒱₁ 𝒱₃ ∧ UniformSpace.CoverRefines 𝒱₂ 𝒱₃ := by
+        Topology.IsRefinement 𝒱₃ 𝒱₁ ∧ Topology.IsRefinement 𝒱₃ 𝒱₂ := by
   rintro _ ⟨n₁, rfl⟩ _ ⟨n₂, rfl⟩
   refine ⟨ballCover d (max n₁ n₂), ⟨max n₁ n₂, rfl⟩, ?_, ?_⟩
-  · rw [UniformSpace.coverRefines_iff]
+  · rw [Topology.isRefinement_iff]
     rintro _ ⟨x, rfl⟩
     refine ⟨ball d x (1 / (n₁ + 1 : ℝ)), ⟨x, rfl⟩, ball_subset_ball ?_⟩
     exact one_div_le_one_div_of_le (by positivity)
       (add_le_add_left (Nat.cast_le.mpr (le_max_left n₁ n₂)) 1)
-  · rw [UniformSpace.coverRefines_iff]
+  · rw [Topology.isRefinement_iff]
     rintro _ ⟨x, rfl⟩
     refine ⟨ball d x (1 / (n₂ + 1 : ℝ)), ⟨x, rfl⟩, ball_subset_ball ?_⟩
     exact one_div_le_one_div_of_le (by positivity)
@@ -542,8 +550,8 @@ private lemma ballCoverFamily_directed (d : X → X → ℝ≥0) :
 
 private lemma ballCoverFamily_star_refine {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
     (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
-    ∀ 𝒱₁ ∈ ballCoverFamily d, ∃ 𝒱₂ ∈ ballCoverFamily d,
-      UniformSpace.CoverStarRefines 𝒱₁ 𝒱₂ := by
+    ∀ ⦃𝒱₁⦄, 𝒱₁ ∈ ballCoverFamily d → ∃ 𝒱₂ ∈ ballCoverFamily d,
+      PaperLib.CoveringUniformity.IsStarRefinement 𝒱₂ 𝒱₁ := by
   rintro _ ⟨n₀, rfl⟩
   have hr₀ : (0 : ℝ) < 1 / (n₀ + 1 : ℝ) := by positivity
   rcases hstar.exists_iter_lt 3 hr₀ with ⟨r₁, hr₁, htriple⟩
@@ -553,12 +561,11 @@ private lemma ballCoverFamily_star_refine {star : ℝ≥0 → ℝ≥0 → ℝ≥
     have : 1 < (n₁ : ℝ) * r₁ := (div_lt_iff₀ hr₁).mp hn₁
     nlinarith
   refine ⟨ballCover d n₁, ⟨n₁, rfl⟩, ?_⟩
-  rw [UniformSpace.coverStarRefines_iff]
   rintro _ ⟨x, rfl⟩
   refine ⟨ball d x (1 / (n₀ + 1 : ℝ)), ⟨x, rfl⟩, ?_⟩
   intro z₂ hz₂
-  rw [UniformSpace.mem_coverSetStar_iff] at hz₂
-  rcases hz₂ with ⟨z₁, hz₁x, _, ⟨y, rfl⟩, hz₁y, hz₂y⟩
+  rw [PaperLib.CoveringUniformity.mem_coverSetStar_iff] at hz₂
+  rcases hz₂ with ⟨_, ⟨y, rfl⟩, ⟨z₁, hz₁x, hz₁y⟩, hz₂y⟩
   rw [mem_ball_iff] at hz₁x hz₁y hz₂y ⊢
   have hd_z₂y : ((d z₂ y : ℝ≥0) : ℝ) < r₁ := by
     rw [hd.symm]
@@ -582,9 +589,22 @@ private lemma ballCoverFamily_star_refine {star : ℝ≥0 → ℝ≥0 → ℝ≥
       · exact hd_yz₁
       · exact hd_z₁x
 
+private lemma ballCoverFamily_isBasis {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
+    (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
+    PaperLib.CoveringUniformity.IsBasis (ballCoverFamily d) := by
+  refine ⟨⟨ballCover d 0, 0, rfl⟩, ?_, ballCoverFamily_directed d, ?_⟩
+  · rintro _ ⟨n, rfl⟩
+    exact isUnrestrictedCover_ballCover hd n
+  · intro 𝒱₁ h𝒱₁
+    obtain ⟨𝒱₂, h𝒱₂, hsr⟩ := ballCoverFamily_star_refine hstar hd h𝒱₁
+    obtain ⟨n₂, rfl⟩ := h𝒱₂
+    exact ⟨ballCover d n₂, ⟨n₂, rfl⟩,
+      hsr.isBarycentricRefinement (isUnrestrictedCover_ballCover hd n₂)⟩
+
 private lemma ballCoverFamily_t0 {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
     (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
-    ∀ x y : X, x ≠ y → ∃ 𝒱 ∈ ballCoverFamily d, x ∉ UniformSpace.coverStar 𝒱 y := by
+    ∀ x y : X, x ≠ y →
+      ∃ 𝒱 ∈ ballCoverFamily d, x ∉ PaperLib.CoveringUniformity.coverPointStar 𝒱 y := by
   intro x y hxy
   have hr : (0 : ℝ) < (d x y : ℝ) := NNReal.coe_pos.mpr (hd.pos_of_ne hxy)
   obtain ⟨n₁, hn₁⟩ := exists_nat_gt (1 / (d x y : ℝ))
@@ -600,7 +620,7 @@ private lemma ballCoverFamily_t0 {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X
     have : 1 < (n₀ : ℝ) * r₀ := (div_lt_iff₀ hr₀).mp hn₀
     nlinarith
   refine ⟨ballCover d n₀, ⟨n₀, rfl⟩, ?_⟩
-  rw [UniformSpace.mem_coverStar_iff]
+  rw [PaperLib.CoveringUniformity.mem_coverPointStar_iff]
   rintro ⟨_, ⟨z₀, rfl⟩, hyz₀, hxz₀⟩
   rw [mem_ball_iff] at hyz₀ hxz₀
   have hlt : ((d x y : ℝ≥0) : ℝ) < (d x y : ℝ) :=
@@ -612,37 +632,39 @@ private lemma ballCoverFamily_t0 {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X
       _ < (d x y : ℝ) := hn₁_lt
   exact lt_irrefl _ hlt
 
+private noncomputable def coveringUniformity {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
+    (hstar : IsTDefiner star) (hd : IsStarMetric star d) : PaperLib.CoveringUniformity X :=
+  PaperLib.CoveringUniformity.ofBasis (ballCoverFamily d) (ballCoverFamily_isBasis hstar hd)
+
 /-- The cover uniformity $\Phi_{d^\star}$ generated by the countable family of open $\star$-ball
 covers $\{\mathscr{B}_{1/(n+1)} : n \in \mathbb{N}\}$. -/
 noncomputable def coverUniformity {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
-    (hstar : IsTDefiner star) (hd : IsStarMetric star d) : UniformSpace.CoverUniformity X :=
-  UniformSpace.CoverUniformity.ofBasis (ballCoverFamily d)
-    ⟨ballCover d 0, 0, rfl⟩
-    (by rintro _ ⟨n, rfl⟩; exact isCover_ballCover hd n)
-    (ballCoverFamily_directed d)
-    (ballCoverFamily_star_refine hstar hd)
-    (ballCoverFamily_t0 hstar hd)
+    (hstar : IsTDefiner star) (hd : IsStarMetric star d) : UniformSpace.CoverUniformity X where
+  toCoveringUniformity := coveringUniformity hstar hd
+  t0' x y hxy :=
+    let ⟨𝒱, h𝒱, hx⟩ := ballCoverFamily_t0 hstar hd x y hxy
+    ⟨𝒱, (PaperLib.CoveringUniformity.hasBasis_ofBasis (ballCoverFamily d) _).mem_of_mem h𝒱, hx⟩
 
-private lemma coverUniformity_isBasis {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
+private lemma coveringUniformity_hasBasis {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
     (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
-    (coverUniformity hstar hd).IsBasis (ballCoverFamily d) := by
-  unfold coverUniformity
-  exact UniformSpace.CoverUniformity.isBasis_ofBasis
+    (coveringUniformity hstar hd).HasBasis (ballCoverFamily d) :=
+  PaperLib.CoveringUniformity.hasBasis_ofBasis (ballCoverFamily d) _
 
 /-- The topology induced by `coverUniformity` coincides with `inducedTopology d`. -/
 theorem inducedTopology_coverUniformity_eq {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d : X → X → ℝ≥0}
     (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
     (coverUniformity hstar hd).inducedTopology = inducedTopology d := by
   ext U
-  rw [UniformSpace.CoverUniformity.isOpen_inducedTopology_iff, isOpen_inducedTopology_iff]
-  have hbas := coverUniformity_isBasis hstar hd
-  rw [UniformSpace.CoverUniformity.isBasis_iff] at hbas
+  change @IsOpen X (coveringUniformity hstar hd).toTopologicalSpace U ↔ _
+  rw [PaperLib.CoveringUniformity.isOpen_toTopologicalSpace_iff, isOpen_inducedTopology_iff]
+  have hbas := coveringUniformity_hasBasis hstar hd
   constructor
   · intro hU x hx
     rcases hU x hx with ⟨𝒰, h𝒰, hsub⟩
     rcases hbas.2 𝒰 h𝒰 with ⟨_, ⟨n, rfl⟩, href⟩
-    refine ⟨1 / (n + 1 : ℝ), by positivity, fun y hy ↦ hsub (href.coverStar_subset x ?_)⟩
-    rw [UniformSpace.mem_coverStar_iff]
+    refine ⟨1 / (n + 1 : ℝ), by positivity, fun y hy ↦ hsub
+      (PaperLib.CoveringUniformity.coverPointStar_mono_of_isRefinement href x ?_)⟩
+    rw [PaperLib.CoveringUniformity.mem_coverPointStar_iff]
     exact ⟨ball d x (1 / (n + 1 : ℝ)), ⟨x, rfl⟩, hd.mem_ball_self x (by positivity), hy⟩
   · intro hU x hx
     rcases hU x hx with ⟨r, hr, hsub⟩
@@ -653,7 +675,7 @@ theorem inducedTopology_coverUniformity_eq {star : ℝ≥0 → ℝ≥0 → ℝ�
       have : 1 < (n₀ : ℝ) * r₁ := (div_lt_iff₀ hr₁).mp hn₀
       nlinarith
     refine ⟨ballCover d n₀, hbas.1 ⟨n₀, rfl⟩, fun z hz ↦ hsub ?_⟩
-    rw [UniformSpace.mem_coverStar_iff] at hz
+    rw [PaperLib.CoveringUniformity.mem_coverPointStar_iff] at hz
     rcases hz with ⟨_, ⟨y, rfl⟩, hxy, hzy⟩
     rw [mem_ball_iff] at hxy hzy ⊢
     calc
@@ -667,8 +689,9 @@ theorem IsStarMetric.metrizableSpace {star : ℝ≥0 → ℝ≥0 → ℝ≥0} {d
     (hstar : IsTDefiner star) (hd : IsStarMetric star d) :
     @TopologicalSpace.MetrizableSpace X (inducedTopology d) := by
   rw [← inducedTopology_coverUniformity_eq hstar hd]
-  exact (coverUniformity hstar hd).metrizableSpace_of_countable_basis
-    ⟨ballCoverFamily d, Set.countable_range _, coverUniformity_isBasis hstar hd⟩
+  exact (coveringUniformity hstar hd).metrizableSpace_of_countable_basis
+    ⟨ballCoverFamily d, Set.countable_range _, coveringUniformity_hasBasis hstar hd⟩
+    (coverUniformity hstar hd).t0'
 
 end StarMetricSpace
 

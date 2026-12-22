@@ -53,6 +53,11 @@ sawtooth series:
 
 - Davenport (1937), *On some infinite series involving arithmetical functions (II)*,
   Quart. J. Math. Oxford Ser. 8, 313–320.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

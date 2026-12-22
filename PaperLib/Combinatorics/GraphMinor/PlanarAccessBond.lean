@@ -197,11 +197,11 @@ lemma IsBond.smul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
       (G.induce ((g • ·) '' S)).Connected := by
     intro S hS
     have e : G.induce S ≃g G.induce ((g • ·) '' S) :=
-      { toFun := fun x ↦ ⟨g • x.1, x.1, x.2, rfl⟩
-        invFun := fun y ↦ ⟨g⁻¹ • y.1, by
-          obtain ⟨a, ha, hEq⟩ := y.2; rw [← hEq, inv_smul_smul]; exact ha⟩
-        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.1)
-        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.1)
+      { toFun := fun x ↦ ⟨g • x.val, x.val, x.property, rfl⟩
+        invFun := fun y ↦ ⟨g⁻¹ • y.val, by
+          obtain ⟨a, ha, hEq⟩ := y.property; rw [← hEq, inv_smul_smul]; exact ha⟩
+        left_inv := fun x ↦ Subtype.ext (inv_smul_smul g x.val)
+        right_inv := fun y ↦ Subtype.ext (smul_inv_smul g y.val)
         map_rel_iff' := fun {x y} ↦ IsIsometricAction.adj_smul_iff g }
     rw [connected_iff]
     refine ⟨fun a b ↦ ?_, ⟨e hS.nonempty.some⟩⟩
@@ -272,7 +272,8 @@ theorem finite_bonds_containing_edge :
                   | nil => exact Walk.nil
                   | @cons p1 p2 p3 hp rest ihr =>
                     exact Walk.cons (G.deleteEdges_adj.mpr
-                      ⟨hp, fun hmem ↦ hav p1.1 p1.2 p2.1 p2.2 (Set.mem_singleton_iff.mp hmem)⟩) ihr
+                      ⟨hp, fun hmem ↦ hav p1.val p1.property p2.val p2.property
+                          (Set.mem_singleton_iff.mp hmem)⟩) ihr
                 exact ⟨hlift w⟩
               have hA_conn' : (G'.induce A).Connected := hG'_ind (fun a ha b hb hEq ↦ by
                 rcases Sym2.eq_iff.mp hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -305,7 +306,7 @@ theorem finite_bonds_containing_edge :
         constructor
         · intro hwA
           obtain ⟨q⟩ := hA.2.2.2.1.preconnected ⟨u, huA⟩ ⟨w, hwA⟩
-          have hlift : ∀ {p q' : ↑A}, (G.induce A).Walk p q' → G'.Walk p.1 q'.1 := by
+          have hlift : ∀ {p q' : ↑A}, (G.induce A).Walk p q' → G'.Walk p.val q'.val := by
             intro p q' w'
             induction w' with
             | nil => exact Walk.nil
@@ -313,13 +314,13 @@ theorem finite_bonds_containing_edge :
               refine Walk.cons (G.deleteEdges_adj.mpr ⟨hp, fun hmem ↦ ?_⟩) ihr
               rw [Set.mem_singleton_iff] at hmem
               rcases Sym2.eq_iff.mp hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩
-              · exact hvAc (h2 ▸ p2.2)
-              · exact hvAc (h1 ▸ p1.2)
+              · exact hvAc (h2 ▸ p2.property)
+              · exact hvAc (h1 ▸ p1.property)
           exact ⟨hlift q⟩
         · intro hruw
           by_contra hwAc
           obtain ⟨q⟩ := hA.2.2.2.2.preconnected ⟨v, hvAc⟩ ⟨w, hwAc⟩
-          have hlift : ∀ {p q' : ↑(Aᶜ)}, (G.induce Aᶜ).Walk p q' → G'.Walk p.1 q'.1 := by
+          have hlift : ∀ {p q' : ↑(Aᶜ)}, (G.induce Aᶜ).Walk p q' → G'.Walk p.val q'.val := by
             intro p q' w'
             induction w' with
             | nil => exact Walk.nil
@@ -327,8 +328,8 @@ theorem finite_bonds_containing_edge :
               refine Walk.cons (G.deleteEdges_adj.mpr ⟨hp, fun hmem ↦ ?_⟩) ihr
               rw [Set.mem_singleton_iff] at hmem
               rcases Sym2.eq_iff.mp hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩
-              · exact p1.2 (by rw [show p1.1 = u from h1]; exact huA)
-              · exact p2.2 (by rw [show p2.1 = u from h2]; exact huA)
+              · exact p1.property (by rw [show p1.val = u from h1]; exact huA)
+              · exact p2.property (by rw [show p2.val = u from h2]; exact huA)
           exact hreach (hruw.trans ⟨(hlift q).reverse⟩)
       exact (hEq_reach h₁.1 h₁.2.1 h₁.2.2.1).trans (hEq_reach h₂.1 h₂.2.1 h₂.2.2.1).symm
 
@@ -379,16 +380,16 @@ theorem finite_bonds_crossing {G : SimpleGraph V} (hconn : G.Connected)
   obtain ⟨u₁, hu₁A, hu₁B⟩ := hcross.1
   obtain ⟨u₂, hu₂Ac, hu₂B⟩ := hcross.2.2.1
   obtain ⟨pB⟩ := hB.2.2.2.1.preconnected ⟨u₁, hu₁B⟩ ⟨u₂, hu₂B⟩
-  obtain ⟨x, y, hxA, hyA, hxy⟩ := walk_exists_adj_mem_notMem pB (A := {z : ↑B | z.1 ∈ A})
+  obtain ⟨x, y, hxA, hyA, hxy⟩ := walk_exists_adj_mem_notMem pB (A := {z : ↑B | z.val ∈ A})
     hu₁A hu₂Ac
-  have hxF : x.1 ∈ F := ⟨y.1, mem_edgeBoundary_pair.mpr ⟨hxy, Or.inl ⟨hxA, hyA⟩⟩⟩
+  have hxF : x.val ∈ F := ⟨y.val, mem_edgeBoundary_pair.mpr ⟨hxy, Or.inl ⟨hxA, hyA⟩⟩⟩
   obtain ⟨v₁, hv₁A, hv₁Bc⟩ := hcross.2.1
   obtain ⟨v₂, hv₂Ac, hv₂Bc⟩ := hcross.2.2.2
   obtain ⟨pBc⟩ := hB.2.2.2.2.preconnected ⟨v₁, hv₁Bc⟩ ⟨v₂, hv₂Bc⟩
-  obtain ⟨z, w, hzA, hwA, hzw⟩ := walk_exists_adj_mem_notMem pBc (A := {t : ↑(Bᶜ) | t.1 ∈ A})
+  obtain ⟨z, w, hzA, hwA, hzw⟩ := walk_exists_adj_mem_notMem pBc (A := {t : ↑(Bᶜ) | t.val ∈ A})
     hv₁A hv₂Ac
-  have hzF : z.1 ∈ F := ⟨w.1, mem_edgeBoundary_pair.mpr ⟨hzw, Or.inl ⟨hzA, hwA⟩⟩⟩
-  exact Set.mem_biUnion (⟨hxF, hzF⟩ : (x.1, z.1) ∈ F ×ˢ F) ⟨hB, x.2, z.2, hcard⟩
+  have hzF : z.val ∈ F := ⟨w.val, mem_edgeBoundary_pair.mpr ⟨hzw, Or.inl ⟨hzA, hwA⟩⟩⟩
+  exact Set.mem_biUnion (⟨hxF, hzF⟩ : (x.val, z.val) ∈ F ×ˢ F) ⟨hB, x.property, z.property, hcard⟩
 
 end EdgeCuts
 
@@ -406,14 +407,15 @@ lemma innerBoundary_finite_and_ncard_le {G : SimpleGraph V} {A : Set V}
     (hfin : (G.paEdgeBdy A).Finite) :
     (G.innerBoundary A).Finite ∧ (G.innerBoundary A).ncard ≤ (G.paEdgeBdy A).ncard := by
   classical
-  let f : G.innerBoundary A → Sym2 V := fun u ↦ s(u.1, u.2.2.choose)
+  let f : G.innerBoundary A → Sym2 V := fun u ↦ s(u.val, u.property.2.choose)
   have hf_mem : ∀ u : G.innerBoundary A, f u ∈ G.paEdgeBdy A := fun u ↦
-    mem_edgeBoundary_pair.mpr ⟨u.2.2.choose_spec.2, Or.inl ⟨u.2.1, u.2.2.choose_spec.1⟩⟩
+    mem_edgeBoundary_pair.mpr ⟨u.property.2.choose_spec.2, Or.inl ⟨u.property.1,
+        u.property.2.choose_spec.1⟩⟩
   have hf_inj : Function.Injective f := by
     intro u₁ u₂ hEq
     rcases Sym2.eq_iff.mp hEq with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact Subtype.ext h1
-    · exact (u₂.2.2.choose_spec.1 (h1 ▸ u₁.2.1)).elim
+    · exact (u₂.property.2.choose_spec.1 (h1 ▸ u₁.property.1)).elim
   let _ : Finite (G.paEdgeBdy A) := hfin.to_subtype
   have hfin_sub : Finite (G.innerBoundary A) :=
     Finite.of_injective (fun u ↦ (⟨f u, hf_mem u⟩ : G.paEdgeBdy A))
@@ -433,28 +435,28 @@ lemma innerBoundary_finite_and_ncard_le {G : SimpleGraph V} {A : Set V}
 
 lemma walk_avoid_innerBoundary_mem_iff {G : SimpleGraph V} {A : Set V}
     {a b : ↑((G.innerBoundary A)ᶜ)} (p : (G.induce (G.innerBoundary A)ᶜ).Walk a b) :
-    a.1 ∈ A ↔ b.1 ∈ A := by
+    a.val ∈ A ↔ b.val ∈ A := by
   induction p with
   | nil => exact Iff.rfl
   | @cons x y z hxy q ih =>
-    have hstep : x.1 ∈ A ↔ y.1 ∈ A := by
+    have hstep : x.val ∈ A ↔ y.val ∈ A := by
       constructor
       · intro hxA
         by_contra hyAc
-        exact x.2 ⟨hxA, y.1, hyAc, hxy⟩
+        exact x.property ⟨hxA, y.val, hyAc, hxy⟩
       · intro hyA
         by_contra hxAc
-        exact y.2 ⟨hyA, x.1, hxAc, hxy.symm⟩
+        exact y.property ⟨hyA, x.val, hxAc, hxy.symm⟩
     exact hstep.trans ih
 
 /-- Every ray eventually stays entirely in `A` or entirely in `Aᶜ` whenever `G.paEdgeBdy A` is
 finite. -/
 lemma ray_eventually_mem_or_compl {G : SimpleGraph V} {A : Set V}
     (hfin : (G.paEdgeBdy A).Finite) (r : G.Ray) :
-    (∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ A) ∨ (∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ Aᶜ) := by
+    (∃ N : ℕ, ∀ n ≥ N, r.val n ∈ A) ∨ (∃ N : ℕ, ∀ n ≥ N, r.val n ∈ Aᶜ) := by
   have hK := (innerBoundary_finite_and_ncard_le hfin).1
   obtain ⟨N, hN⟩ := r.eventually_notMem_of_finite hK
-  by_cases hNA : r.1 N ∈ A
+  by_cases hNA : r.val N ∈ A
   · left
     refine ⟨N, fun n hn ↦ ?_⟩
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
@@ -463,30 +465,30 @@ lemma ray_eventually_mem_or_compl {G : SimpleGraph V} {A : Set V}
     | succ d ih =>
       have hcur := ih (Nat.le_add_right N d)
       by_contra hnext
-      have hnext' : r.1 (N + d + 1) ∉ A := by rw [Nat.add_assoc]; exact hnext
-      exact hN (N + d) (Nat.le_add_right N d) ⟨hcur, r.1 (N + d + 1), hnext', r.adj (N + d)⟩
+      have hnext' : r.val (N + d + 1) ∉ A := by rw [Nat.add_assoc]; exact hnext
+      exact hN (N + d) (Nat.le_add_right N d) ⟨hcur, r.val (N + d + 1), hnext', r.adj (N + d)⟩
   · right
     refine ⟨N, fun n hn ↦ ?_⟩
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
     induction d with
     | zero => simpa using hNA
     | succ d ih =>
-      have hcur : r.1 (N + d) ∉ A := ih (Nat.le_add_right N d)
+      have hcur : r.val (N + d) ∉ A := ih (Nat.le_add_right N d)
       by_contra hnext
-      have hnextA : r.1 (N + d + 1) ∈ A := by
+      have hnextA : r.val (N + d + 1) ∈ A := by
         rw [Nat.add_assoc]; exact Classical.not_not.mp hnext
-      exact hN (N + d + 1) (by omega) ⟨hnextA, r.1 (N + d), hcur, (r.adj (N + d)).symm⟩
+      exact hN (N + d + 1) (by omega) ⟨hnextA, r.val (N + d), hcur, (r.adj (N + d)).symm⟩
 
 /-- An end `ω` lies on the `A`-side of a finite-edge-boundary cut `A` iff every (equivalently, some)
 ray representing `ω` eventually stays in `A`. -/
 def endInCut (G : SimpleGraph V) (A : Set V) (hfin : (G.paEdgeBdy A).Finite)
     (ω : G.GraphEnd) : Prop :=
-  Quotient.liftOn ω (fun r : G.Ray ↦ ∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ A) (fun r₁ r₂ heq ↦ by
+  Quotient.liftOn ω (fun r : G.Ray ↦ ∃ N : ℕ, ∀ n ≥ N, r.val n ∈ A) (fun r₁ r₂ heq ↦ by
     have hK := (innerBoundary_finite_and_ncard_le hfin).1
     have hcomp := heq hK
     obtain ⟨N₁, hN₁⟩ := r₁.eventually_mem_endComponent hK
     obtain ⟨N₂, hN₂⟩ := r₂.eventually_mem_endComponent hK
-    have hbridge : ∀ n₁ ≥ N₁, ∀ n₂ ≥ N₂, r₁.1 n₁ ∈ A ↔ r₂.1 n₂ ∈ A := by
+    have hbridge : ∀ n₁ ≥ N₁, ∀ n₂ ≥ N₂, r₁.val n₁ ∈ A ↔ r₂.val n₂ ∈ A := by
       intro n₁ hn₁ n₂ hn₂
       obtain ⟨h1, hc1⟩ := hN₁ n₁ hn₁
       obtain ⟨h2, hc2⟩ := hN₂ n₂ hn₂
@@ -502,7 +504,7 @@ def endInCut (G : SimpleGraph V) (A : Set V) (hfin : (G.paEdgeBdy A).Finite)
       exact (hbridge n₁ hn₁ (max N₂ M₂) (le_max_left _ _)).mpr (hM₂ _ (le_max_right _ _)))
 
 lemma endInCut_toEnd {G : SimpleGraph V} {A : Set V} (hfin : (G.paEdgeBdy A).Finite)
-    (r : G.Ray) : endInCut G A hfin r.toEnd ↔ ∃ N : ℕ, ∀ n ≥ N, r.1 n ∈ A := Iff.rfl
+    (r : G.Ray) : endInCut G A hfin r.toEnd ↔ ∃ N : ℕ, ∀ n ≥ N, r.val n ∈ A := Iff.rfl
 
 lemma endInCut_compl {G : SimpleGraph V} {A : Set V} (hfin : (G.paEdgeBdy A).Finite)
     (ω : G.GraphEnd) :
@@ -564,20 +566,21 @@ def endSmul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
     obtain ⟨h2, hc2⟩ := hM₂ m ((le_max_right _ _).trans (le_max_right _ _))
     obtain ⟨p⟩ := ConnectedComponent.exact (hc1'.trans (hcomp.trans hc2'.symm))
     have hmap : ∀ {a b : ↑(K'ᶜ)}, (G.induce K'ᶜ).Walk a b →
-        (G.induce Kᶜ).Walk ⟨g • a.1, fun hmem ↦ a.2 ⟨g • a.1, hmem, inv_smul_smul g a.1⟩⟩
-          ⟨g • b.1, fun hmem ↦ b.2 ⟨g • b.1, hmem, inv_smul_smul g b.1⟩⟩ := by
+        (G.induce Kᶜ).Walk ⟨g • a.val, fun hmem ↦ a.property ⟨g • a.val, hmem, inv_smul_smul g
+            a.val⟩⟩
+          ⟨g • b.val, fun hmem ↦ b.property ⟨g • b.val, hmem, inv_smul_smul g b.val⟩⟩ := by
       intro a b w
       induction w with
       | nil => exact Walk.nil
       | @cons x y z hxy q ih =>
-          have hxy' : G.Adj x.1 y.1 := hxy
+          have hxy' : G.Adj x.val y.val := hxy
           have hadj : (G.induce Kᶜ).Adj
-              ⟨g • x.1, fun hmem ↦ x.2 ⟨g • x.1, hmem, inv_smul_smul g x.1⟩⟩
-              ⟨g • y.1, fun hmem ↦ y.2 ⟨g • y.1, hmem, inv_smul_smul g y.1⟩⟩ :=
+              ⟨g • x.val, fun hmem ↦ x.property ⟨g • x.val, hmem, inv_smul_smul g x.val⟩⟩
+              ⟨g • y.val, fun hmem ↦ y.property ⟨g • y.val, hmem, inv_smul_smul g y.val⟩⟩ :=
             (IsIsometricAction.adj_smul_iff g).mpr hxy'
           exact Walk.cons hadj ih
-    have hreach : (G.induce Kᶜ).Reachable ⟨((G.mulActionIso g).mapRay r₁).1 m, h1⟩
-        ⟨((G.mulActionIso g).mapRay r₂).1 m, h2⟩ := ⟨hmap p⟩
+    have hreach : (G.induce Kᶜ).Reachable ⟨((G.mulActionIso g).mapRay r₁).val m, h1⟩
+        ⟨((G.mulActionIso g).mapRay r₂).val m, h2⟩ := ⟨hmap p⟩
     exact hc1.symm.trans ((ConnectedComponent.sound hreach).trans hc2))
 
 lemma endInCut_smul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
@@ -586,14 +589,14 @@ lemma endInCut_smul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
     endInCut G ((g • ·) '' A) (paEdgeBdy_finite_smul g hfin) (endSmul g ω) ↔
       endInCut G A hfin ω := by
   induction ω using GraphEnd.ind with | h r =>
-  change (∃ N, ∀ n ≥ N, g • r.1 n ∈ (g • ·) '' A) ↔ ∃ N, ∀ n ≥ N, r.1 n ∈ A
+  change (∃ N, ∀ n ≥ N, g • r.val n ∈ (g • ·) '' A) ↔ ∃ N, ∀ n ≥ N, r.val n ∈ A
   constructor
   · rintro ⟨N, hN⟩
     refine ⟨N, fun n hn ↦ ?_⟩
     obtain ⟨a, ha, hEq⟩ := hN n hn
     exact MulAction.injective g hEq ▸ ha
   · rintro ⟨N, hN⟩
-    exact ⟨N, fun n hn ↦ ⟨r.1 n, hN n hn, rfl⟩⟩
+    exact ⟨N, fun n hn ↦ ⟨r.val n, hN n hn, rfl⟩⟩
 
 lemma endSmul_inv_smul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
     [G.IsIsometricAction Γ] (g : Γ) (ω : G.GraphEnd) :
@@ -602,7 +605,7 @@ lemma endSmul_inv_smul {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ
   apply Quotient.sound
   dsimp only
   have heq : (G.mulActionIso g⁻¹).mapRay ((G.mulActionIso g).mapRay r) = r := by
-    apply Subtype.ext; ext n; exact inv_smul_smul g (r.1 n)
+    apply Subtype.ext; ext n; exact inv_smul_smul g (r.val n)
   rw [heq]
 
 lemma endSmul_smul_inv {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ V]
@@ -612,7 +615,7 @@ lemma endSmul_smul_inv {G : SimpleGraph V} {Γ : Type*} [Group Γ] [MulAction Γ
   apply Quotient.sound
   dsimp only
   have heq : (G.mulActionIso g).mapRay ((G.mulActionIso g⁻¹).mapRay r) = r := by
-    apply Subtype.ext; ext n; exact smul_inv_smul g (r.1 n)
+    apply Subtype.ext; ext n; exact smul_inv_smul g (r.val n)
   rw [heq]
 
 /-- If a finite-edge-boundary cut `A` separates two ends `ω₁` and `ω₂`, then `innerBoundary G A`
@@ -726,9 +729,9 @@ theorem IsMinEndSeparator.isBond {G : SimpleGraph V} (hconn : G.Connected) {A : 
     intro B ⟨hfin, ω₁, ω₂, h1, h2, hmin⟩
     induction ω₁ using GraphEnd.ind with | h r₁ =>
     obtain ⟨N, hN⟩ := h1
-    have hBne : B.Nonempty := ⟨r₁.1 N, hN N le_rfl⟩
+    have hBne : B.Nonempty := ⟨r₁.val N, hN N le_rfl⟩
     let C : Set V :=
-      {x : V | ∃ hx : x ∈ B, (G.induce B).Reachable ⟨r₁.1 N, hN N le_rfl⟩ ⟨x, hx⟩}
+      {x : V | ∃ hx : x ∈ B, (G.induce B).Reachable ⟨r₁.val N, hN N le_rfl⟩ ⟨x, hx⟩}
     have hCB : C ⊆ B := fun _ ⟨hx, _⟩ ↦ hx
     have hbd_sub : G.paEdgeBdy C ⊆ G.paEdgeBdy B := by
       intro e he
@@ -750,8 +753,8 @@ theorem IsMinEndSeparator.isBond {G : SimpleGraph V} (hconn : G.Connected) {A : 
       | zero => exact Reachable.refl _
       | succ d ih =>
         exact (ih (Nat.le_add_right N d)).trans
-          (Adj.reachable (show (G.induce B).Adj ⟨r₁.1 (N + d), hN _ (by omega)⟩
-            ⟨r₁.1 (N + d + 1), hN _ (by omega)⟩ from r₁.adj (N + d)))
+          (Adj.reachable (show (G.induce B).Adj ⟨r₁.val (N + d), hN _ (by omega)⟩
+            ⟨r₁.val (N + d + 1), hN _ (by omega)⟩ from r₁.adj (N + d)))
     have hC2 : ¬ endInCut G C hCfin ω₂ := by
       induction ω₂ using GraphEnd.ind with | h r₂ =>
       rintro ⟨M, hM⟩
@@ -764,7 +767,7 @@ theorem IsMinEndSeparator.isBond {G : SimpleGraph V} (hconn : G.Connected) {A : 
       intro x hxB
       by_contra hxC
       have hne1 : (B \ C).Nonempty := ⟨x, hxB, hxC⟩
-      have hne2 : (B \ C)ᶜ.Nonempty := ⟨r₁.1 N, fun hm ↦ hm.2 ⟨hN N le_rfl, Reachable.refl _⟩⟩
+      have hne2 : (B \ C)ᶜ.Nonempty := ⟨r₁.val N, fun hm ↦ hm.2 ⟨hN N le_rfl, Reachable.refl _⟩⟩
       obtain ⟨e, he⟩ := paEdgeBdy_nonempty_of_conn hconn hne1 hne2
       induction e using Sym2.ind with | _ u v =>
       rw [mem_edgeBoundary_pair] at he
@@ -786,9 +789,9 @@ theorem IsMinEndSeparator.isBond {G : SimpleGraph V} (hconn : G.Connected) {A : 
       · exact hcontra he.1.symm hv hu
     refine ⟨hBne, ?_⟩
     rw [connected_iff]
-    refine ⟨fun a b ↦ ?_, ⟨⟨r₁.1 N, hN N le_rfl⟩⟩⟩
-    have ha : a.1 ∈ C := by rw [hCB_eq]; exact a.2
-    have hb : b.1 ∈ C := by rw [hCB_eq]; exact b.2
+    refine ⟨fun a b ↦ ?_, ⟨⟨r₁.val N, hN N le_rfl⟩⟩⟩
+    have ha : a.val ∈ C := by rw [hCB_eq]; exact a.property
+    have hb : b.val ∈ C := by rw [hCB_eq]; exact b.property
     obtain ⟨_, hra⟩ := ha
     obtain ⟨_, hrb⟩ := hb
     exact hra.symm.trans hrb

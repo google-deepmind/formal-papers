@@ -67,6 +67,11 @@ homogeneous two-step complex linear recurrences:
   `Complex.not_exists_tendsto_twoStepRec_of_saddle`.
 * `Complex.exists_nonreal_quadratic_schurCohn_witnesses`,
   `Complex.schurCohnBezoutian_sharpness_norm_lt`.
+
+## References
+
+* Yekini Shehu, *The sharp step-size constant for one-call reflection splittings on monotone
+  inclusions*, arXiv:2609.18373 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

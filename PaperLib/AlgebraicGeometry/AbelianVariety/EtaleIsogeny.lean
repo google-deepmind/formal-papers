@@ -5,9 +5,11 @@ public import PaperLib.AlgebraicGeometry.AbelianVariety.LineBundle.Ample
 public import PaperLib.AlgebraicGeometry.AbelianVariety.LineBundle.Basic
 public import PaperLib.AlgebraicGeometry.AbelianVariety.LineBundle.CubeIdentity
 public import PaperLib.AlgebraicGeometry.AbelianVariety.Torsion
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import Mathlib.RingTheory.RingHom.EssFiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -31,7 +33,7 @@ separation witnesses over `ℚ` and `ZMod 2`.
   `etale_toSchemeHom_iff_tangentMap_injective_of_dim_eq`,
   `isIsogeny_of_etale_toSchemeHom_of_dim_eq`, `tangentMap_injective_iff_bijective_of_dim_eq`,
   `tangentLinearEquivOfEtale`, `IsIsogeny.tangentLinearEquivOfEtale`, `etale_toSchemeHom_tfae`.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.etale_mulBy_of_ne_zero`, `isIsogeny_mulBy_of_ne_zero`,
+* `TauCeti.AlgebraicGeometry.AbelianVariety.etale_mulBy_of_ne_zero`,
   `etale_torsion_of_ne_zero`, `IsIsogeny.etale_mulBy_and_torsion`, `one_le_dim_iff_dim_ne_zero`,
   `not_unramified_and_not_etale_mulBy_of_charP_dvd`,
   `not_unramified_and_not_etale_mulBy_of_charP_dvd_of_one_le_dim`.
@@ -133,96 +135,122 @@ theorem tangentSpaceEval_tangentDualCotangentLinearEquiv_symm (A : AbelianVariet
       A.zeroResidueFieldRingEquiv.symm (φ ω) := by
   rw [tangentSpaceEval_apply, tangentSpaceLinearEquiv_tangentDualCotangentLinearEquiv_symm]
 
-/-- `tangentDualCotangentLinearEquiv` intertwines `tangentMap f` with `(cotangentMap f).dualMap`. -/
-theorem tangentDualCotangentLinearEquiv_tangentMap (f : A ⟶ B) (v : A.TangentSpace) :
-    B.tangentDualCotangentLinearEquiv (tangentMap f v) =
-      (cotangentMap f).dualMap (A.tangentDualCotangentLinearEquiv v) := by
-  ext ω
-  rw [tangentDualCotangentLinearEquiv_apply, LinearMap.dualMap_apply,
-    tangentDualCotangentLinearEquiv_apply, zeroResidueFieldRingEquiv_tangentSpaceEval_tangentMap]
+/-- `tangentDualCotangentLinearEquiv` intertwines `tangentSpaceMap f` with pullback along
+`IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom`. -/
+theorem tangentDualCotangentLinearEquiv_tangentMap (f : A ⟶ B) (v : A.TangentSpace)
+    (ω : ZariskiCotangentSpace B.toScheme B.zeroPoint) :
+    B.tangentDualCotangentLinearEquiv (tangentSpaceMap f v) ω =
+      A.tangentDualCotangentLinearEquiv v
+        (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom ω) := by
+  simp only [tangentDualCotangentLinearEquiv_apply, tangentSpaceEval_apply,
+    tangentSpaceMap_apply, RingEquiv.apply_symm_apply]
 
-/-- `tangentMap f` is injective if and only if `cotangentMap f` is surjective. -/
+/-- `tangentSpaceMap f` is injective if and only if
+`IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom` is surjective. -/
 theorem tangentMap_injective_iff_cotangentMap_surjective (f : A ⟶ B) :
-    Function.Injective (tangentMap f) ↔ Function.Surjective (cotangentMap f) := by
+    Function.Injective (tangentSpaceMap f) ↔
+      Function.Surjective (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom) := by
+  let cotK : ZariskiCotangentSpace B.toScheme B.zeroPoint →ₗ[K]
+      ZariskiCotangentSpace A.toScheme A.zeroPoint :=
+    { toFun := IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom
+      map_add' := map_add _
+      map_smul' := fun k ω ↦ by
+        rw [RingHom.id_apply, zariskiCotangentSpace_smul_eq, zariskiCotangentSpace_smul_eq,
+          LinearMap.map_smulₛₗ]
+        congr 1
+        apply A.zeroResidueFieldRingEquiv.injective
+        rw [zeroResidueFieldRingEquiv_map_stalkMapZeroPoint,
+          RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply] }
+  have hinter : ∀ v : A.TangentSpace,
+      B.tangentDualCotangentLinearEquiv (tangentSpaceMap f v) =
+        cotK.dualMap (A.tangentDualCotangentLinearEquiv v) := fun v ↦ by
+    ext ω
+    exact tangentDualCotangentLinearEquiv_tangentMap f v ω
   have hinj :
-      Function.Injective (tangentMap f) ↔ Function.Injective (cotangentMap f).dualMap := by
+      Function.Injective (tangentSpaceMap f) ↔ Function.Injective cotK.dualMap := by
     refine ⟨fun hf φ₁ φ₂ hφ ↦ ?_, fun hd v₁ v₂ hv ↦ ?_⟩
     · apply A.tangentDualCotangentLinearEquiv.symm.injective
       apply hf
       apply B.tangentDualCotangentLinearEquiv.injective
-      simpa only [tangentDualCotangentLinearEquiv_tangentMap,
-        LinearEquiv.apply_symm_apply] using hφ
+      simpa only [hinter, LinearEquiv.apply_symm_apply] using hφ
     · apply A.tangentDualCotangentLinearEquiv.injective
       apply hd
-      simpa only [← tangentDualCotangentLinearEquiv_tangentMap] using
-        congrArg B.tangentDualCotangentLinearEquiv hv
+      simpa only [← hinter] using congrArg B.tangentDualCotangentLinearEquiv hv
   rw [hinj, LinearMap.dualMap_injective_iff]
+  rfl
 
 private lemma cotangentMap_surjective_of_map_maximalIdeal_eq (f : A ⟶ B)
     (heq : (IsLocalRing.maximalIdeal (B.toScheme.presheaf.stalk B.zeroPoint)).map
-      (zeroStalkCommHom f).hom =
+      (stalkMapZeroPoint f).hom =
       IsLocalRing.maximalIdeal (A.toScheme.presheaf.stalk A.zeroPoint)) :
-    Function.Surjective (cotangentMap f) := by
+    Function.Surjective (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom) := by
   intro ω
   set S := (A.toScheme.presheaf.stalk A.zeroPoint : Type u)
   let mR := IsLocalRing.maximalIdeal (B.toScheme.presheaf.stalk B.zeroPoint)
   let mS := IsLocalRing.maximalIdeal S
-  have hmle : mR.map (zeroStalkCommHom f).hom ≤ mS := IsLocalRing.map_maximalIdeal_le _
+  have hmle : mR.map (stalkMapZeroPoint f).hom ≤ mS := IsLocalRing.map_maximalIdeal_le _
   obtain ⟨⟨s, hs⟩, rfl⟩ := Ideal.toCotangent_surjective mS ω
-  have hs' : s ∈ mR.map (zeroStalkCommHom f).hom := heq.symm ▸ hs
-  refine Submodule.span_induction (p := fun s hs' ↦ ∃ b, cotangentMap f b =
-      mS.toCotangent ⟨s, hmle hs'⟩) ?_ ?_ ?_ ?_ hs'
+  have hs' : s ∈ mR.map (stalkMapZeroPoint f).hom := heq.symm ▸ hs
+  refine Submodule.span_induction (p := fun s hs' ↦ ∃ b,
+      IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom b =
+        mS.toCotangent ⟨s, hmle hs'⟩) ?_ ?_ ?_ ?_ hs'
   · rintro _ ⟨r, hr, rfl⟩
-    exact ⟨mR.toCotangent ⟨r, hr⟩, cotangentMap_toCotangent f ⟨r, hr⟩⟩
+    exact ⟨mR.toCotangent ⟨r, hr⟩,
+      IsLocalRing.cotangentSpaceMap_toCotangent (stalkMapZeroPoint f).hom ⟨r, hr⟩⟩
   · exact ⟨0, by rw [map_zero]; exact (map_zero mS.toCotangent).symm⟩
   · rintro x y _ _ ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩
     exact ⟨b₁ + b₂, by rw [map_add, hb₁, hb₂, ← map_add]; rfl⟩
   · rintro c x _ ⟨b, hb⟩
-    let k : K := A.zeroResidueFieldRingEquiv (IsLocalRing.residue S c)
-    refine ⟨k • b, ?_⟩
-    rw [map_smul, hb, zariskiCotangentSpace_smul_eq,
-      show A.zeroResidueFieldRingEquiv.symm k = IsLocalRing.residue S c from
-        A.zeroResidueFieldRingEquiv.symm_apply_apply _,
-      ← IsLocalRing.ResidueField.algebraMap_eq, IsScalarTower.algebraMap_smul, ← map_smul]
+    let r : IsLocalRing.ResidueField (B.toScheme.presheaf.stalk B.zeroPoint) :=
+      B.zeroResidueFieldRingEquiv.symm (A.zeroResidueFieldRingEquiv (IsLocalRing.residue S c))
+    refine ⟨r • b, ?_⟩
+    have hr : IsLocalRing.ResidueField.map (stalkMapZeroPoint f).hom r =
+        IsLocalRing.residue S c := by
+      apply A.zeroResidueFieldRingEquiv.injective
+      rw [zeroResidueFieldRingEquiv_map_stalkMapZeroPoint, RingEquiv.apply_symm_apply]
+    rw [LinearMap.map_smulₛₗ, hr, hb, ← IsLocalRing.ResidueField.algebraMap_eq,
+      IsScalarTower.algebraMap_smul, ← map_smul]
     rfl
 
-/-- By Nakayama's lemma at the rational identity points `0_A` and `0_B`, `cotangentMap f` is
-surjective if and only if the stalk map of `Hom.toSchemeHom f` at `A.zeroPoint` is formally
-unramified. -/
+/-- By Nakayama's lemma at the rational identity points `0_A` and `0_B`,
+`IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom` is surjective if and only if the stalk
+map of `Hom.toSchemeHom f` at `A.zeroPoint` is formally unramified. -/
 theorem cotangentMap_surjective_iff_formallyUnramified_stalkMap_zeroPoint (f : A ⟶ B) :
-    Function.Surjective (cotangentMap f) ↔
+    Function.Surjective (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom) ↔
       ((Hom.toSchemeHom f).stalkMap A.zeroPoint).hom.FormallyUnramified := by
   set R := (B.toScheme.presheaf.stalk B.zeroPoint : Type u)
   set S := (A.toScheme.presheaf.stalk A.zeroPoint : Type u)
   have hstalk : ((Hom.toSchemeHom f).stalkMap A.zeroPoint).hom.FormallyUnramified ↔
-      (zeroStalkCommHom f).hom.FormallyUnramified := by
-    rw [zeroStalkCommHom_def]
+      (stalkMapZeroPoint f).hom.FormallyUnramified := by
+    rw [stalkMapZeroPoint_eq_stalkCongr_comp]
     exact (RingHom.FormallyUnramified.respectsIso.cancel_left_isIso
-      (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom
+      (B.toScheme.presheaf.stalkCongr (.of_eq (toSchemeHom_zeroPoint f).symm)).hom
       ((Hom.toSchemeHom f).stalkMap A.zeroPoint)).symm
   rw [hstalk]
-  have hess : (zeroStalkCommHom f).hom.EssFiniteType := by
-    rw [zeroStalkCommHom_def]
+  have hess : (stalkMapZeroPoint f).hom.EssFiniteType := by
+    rw [stalkMapZeroPoint_eq_stalkCongr_comp]
     exact (RingHom.EssFiniteType.respectsIso.cancel_left_isIso
-      (B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom
+      (B.toScheme.presheaf.stalkCongr (.of_eq (toSchemeHom_zeroPoint f).symm)).hom
       ((Hom.toSchemeHom f).stalkMap A.zeroPoint)).mpr
       (LocallyOfFiniteType.stalkMap (Hom.toSchemeHom f) A.zeroPoint)
-  algebraize [(zeroStalkCommHom f).hom]
-  have : IsLocalHom (algebraMap R S) := inferInstanceAs (IsLocalHom (zeroStalkCommHom f).hom)
-  have hres_bij : Function.Bijective (IsLocalRing.ResidueField.map (zeroStalkCommHom f).hom) := by
-    refine ⟨(IsLocalRing.ResidueField.map (zeroStalkCommHom f).hom).injective, fun x ↦
+  algebraize [(stalkMapZeroPoint f).hom]
+  have : IsLocalHom (algebraMap R S) := inferInstanceAs (IsLocalHom (stalkMapZeroPoint f).hom)
+  have hres_bij : Function.Bijective (IsLocalRing.ResidueField.map (stalkMapZeroPoint f).hom) := by
+    refine ⟨(IsLocalRing.ResidueField.map (stalkMapZeroPoint f).hom).injective, fun x ↦
       ⟨B.zeroResidueFieldRingEquiv.symm (A.zeroResidueFieldRingEquiv x), by
-        rw [map_zeroStalkCommHom_symm, RingEquiv.symm_apply_apply]⟩⟩
+        apply A.zeroResidueFieldRingEquiv.injective
+        rw [zeroResidueFieldRingEquiv_map_stalkMapZeroPoint, RingEquiv.apply_symm_apply]⟩⟩
   have hsep : Algebra.IsSeparable (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) := by
     let e : IsLocalRing.ResidueField R ≃ₐ[IsLocalRing.ResidueField R]
         IsLocalRing.ResidueField S :=
       AlgEquiv.ofBijective (Algebra.ofId _ _) (by
-        change Function.Bijective (IsLocalRing.ResidueField.map (zeroStalkCommHom f).hom)
+        change Function.Bijective (IsLocalRing.ResidueField.map (stalkMapZeroPoint f).hom)
         exact hres_bij)
     exact Algebra.IsSeparable.of_equiv_equiv (RingEquiv.refl _) e.toRingEquiv rfl
-  rw [← RingHom.algebraMap_toAlgebra (zeroStalkCommHom f).hom,
-    RingHom.formallyUnramified_algebraMap, Algebra.FormallyUnramified.iff_map_maximalIdeal_eq,
-    and_iff_right hsep]
+  conv_rhs =>
+    rw [← RingHom.algebraMap_toAlgebra (stalkMapZeroPoint f).hom,
+      RingHom.formallyUnramified_algebraMap, Algebra.FormallyUnramified.iff_map_maximalIdeal_eq,
+      and_iff_right hsep]
   let mR := IsLocalRing.maximalIdeal R
   let mS := IsLocalRing.maximalIdeal S
   have hmle : mR.map (algebraMap R S) ≤ mS := IsLocalRing.map_maximalIdeal_le _
@@ -232,11 +260,11 @@ theorem cotangentMap_surjective_iff_formallyUnramified_stalkMap_zeroPoint (f : A
   intro s hs
   obtain ⟨ω, hω⟩ := hsurj (mS.toCotangent ⟨s, hs⟩)
   obtain ⟨⟨r, hr⟩, rfl⟩ := Ideal.toCotangent_surjective mR ω
-  rw [cotangentMap_toCotangent, ← sub_eq_zero, ← map_sub,
+  rw [IsLocalRing.cotangentSpaceMap_toCotangent, ← sub_eq_zero, ← map_sub,
     Ideal.toCotangent_eq_zero, pow_two] at hω
-  have hdiff : (zeroStalkCommHom f).hom r - s ∈ mS • mS := by rwa [smul_eq_mul]
-  have hφr : (zeroStalkCommHom f).hom r ∈ mR.map (algebraMap R S) := Ideal.mem_map_of_mem _ hr
-  have hs_eq : s = (zeroStalkCommHom f).hom r - ((zeroStalkCommHom f).hom r - s) := by ring
+  have hdiff : (stalkMapZeroPoint f).hom r - s ∈ mS • mS := by rwa [smul_eq_mul]
+  have hφr : (stalkMapZeroPoint f).hom r ∈ mR.map (algebraMap R S) := Ideal.mem_map_of_mem _ hr
+  have hs_eq : s = (stalkMapZeroPoint f).hom r - ((stalkMapZeroPoint f).hom r - s) := by ring
   rw [hs_eq]
   exact sub_mem (Submodule.mem_sup_left hφr) (Submodule.mem_sup_right hdiff)
 
@@ -248,7 +276,7 @@ private lemma unramified_toSchemeHom_algClosed_of_stalkMap_zeroPoint
   have hram_empty : (Hom.toSchemeHom f').ramificationLocus = ∅ := by
     by_contra hne
     obtain ⟨x, hxram, hxc⟩ := nonempty_inter_closedPoints
-      (Set.nonempty_iff_ne_empty.mpr hne)
+      (Set.ne_empty_iff_nonempty.mp hne)
       (Hom.toSchemeHom f').isClosed_ramificationLocus.isLocallyClosed
     have hxclosed : IsClosed {x} := mem_closedPoints_iff.mp hxc
     let px : 𝟙_ (Over (Spec (.of L))) ⟶ A'.toOver :=
@@ -367,9 +395,9 @@ theorem unramified_toSchemeHom_iff_stalkMap_zeroPoint (f : A ⟶ B) :
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hpb.flip ⟨⟨hpB_surj, hpB_flat⟩, hpB_qc⟩ hUnram_fL
 
 /-- **Differential criterion for unramified homomorphisms.** The underlying scheme morphism of
-`f : A ⟶ B` is unramified if and only if `tangentMap f` is injective. -/
+`f : A ⟶ B` is unramified if and only if `tangentSpaceMap f` is injective. -/
 theorem unramified_toSchemeHom_iff_tangentMap_injective (f : A ⟶ B) :
-    Unramified (Hom.toSchemeHom f) ↔ Function.Injective (tangentMap f) := by
+    Unramified (Hom.toSchemeHom f) ↔ Function.Injective (tangentSpaceMap f) := by
   rw [unramified_toSchemeHom_iff_stalkMap_zeroPoint,
     ← cotangentMap_surjective_iff_formallyUnramified_stalkMap_zeroPoint,
     tangentMap_injective_iff_cotangentMap_surjective]
@@ -426,9 +454,11 @@ private lemma map_maximalIdeal_localRingHom_of_formallyUnramified_fiber
         RingHom.formallyUnramified_algebraMap] at h1
     let QPt := PrimeSpectrum.preimageEquivFiber R S pPt ⟨qPt, hpq_pt⟩
     set Q := QPt.asIdeal
-    have hQ_under : Q.comap Algebra.TensorProduct.includeRight = q :=
-      congrArg (fun x ↦ x.1.asIdeal)
-        ((PrimeSpectrum.preimageEquivFiber R S pPt).left_inv ⟨qPt, hpq_pt⟩)
+    have hQ_under : Q.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = q := by
+      have h := congrArg (fun x ↦ x.val.asIdeal)
+        ((PrimeSpectrum.preimageEquivFiber R S pPt).symm_apply_apply ⟨qPt, hpq_pt⟩)
+      simpa only [PrimeSpectrum.preimageEquivFiber_symm_apply_coe, PrimeSpectrum.comap_asIdeal,
+        AlgHom.toRingHom_eq_coe] using h
     have hfu_locQ : Algebra.FormallyUnramified p.ResidueField (Localization.AtPrime Q) :=
       Algebra.FormallyUnramified.comp p.ResidueField (p.Fiber S) (Localization.AtPrime Q)
     have hft_fib : Algebra.FiniteType p.ResidueField (p.Fiber S) := inferInstance
@@ -440,7 +470,7 @@ private lemma map_maximalIdeal_localRingHom_of_formallyUnramified_fiber
       rwa [IsLocalRing.maximalIdeal_eq_bot, Ideal.map_bot, eq_comm] at hmap
     have hfield_locQ : IsField (Localization.AtPrime Q) :=
       IsLocalRing.isField_iff_maximalIdeal_eq.mpr hmax_locQ
-    let r' := Q.comap Algebra.TensorProduct.includeRight
+    let r' := Q.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight)
     have hfield_quot : IsField (Localization.AtPrime r' ⧸
         (p.map (algebraMap R S)).map (algebraMap S (Localization.AtPrime r'))) :=
       (Ideal.Fiber.algEquivAux₂ p Q).toRingEquiv.symm.toMulEquiv.isField hfield_locQ
@@ -472,7 +502,7 @@ private lemma map_maximalIdeal_stalkMap_of_localRingHom
         (hU.primeIdealOf ⟨g x, hVU hx⟩).asIdeal
         (hV.primeIdealOf ⟨x, hx⟩).asIdeal
         (g.appLE U V hVU).hom
-        congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).1).symm) =
+        congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm) =
       IsLocalRing.maximalIdeal (Localization.AtPrime (hV.primeIdealOf ⟨x, hx⟩).asIdeal)) :
     (IsLocalRing.maximalIdeal (Y.presheaf.stalk (g x))).map (g.stalkMap x).hom =
       IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
@@ -487,7 +517,7 @@ private lemma map_maximalIdeal_stalkMap_of_localRingHom
       (Localization.localRingHom
         (hU.primeIdealOf ⟨g x, hVU hx⟩).asIdeal (hV.primeIdealOf ⟨x, hx⟩).asIdeal
         (g.appLE U V hVU).hom
-        congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).1).symm) =
+        congr($(IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU hx).asIdeal).symm) =
       (g.stalkMap x).hom.comp eL.symm.toRingHom :=
     (congrArg CommRingCat.Hom.hom arrowIso.inv.w).symm
   rw [← IsLocalRing.map_maximalIdeal_of_surjective eL.symm.toRingHom eL.symm.surjective,
@@ -509,15 +539,15 @@ theorem unramified_toSchemeHom_iff_unramified_ker (f : A ⟶ B) :
   obtain ⟨_, ⟨V, hV, rfl⟩, h0A, hVU⟩ :=
     A.toScheme.isBasis_affineOpens.exists_subset_of_mem_open
       (show A.zeroPoint ∈ (Hom.toSchemeHom f) ⁻¹ᵁ U by
-        change Hom.toSchemeHom f A.zeroPoint ∈ U; rwa [Hom.toSchemeHom_zeroPoint])
-      (U.2.preimage (Hom.toSchemeHom f).continuous)
+        change Hom.toSchemeHom f A.zeroPoint ∈ U; rwa [toSchemeHom_zeroPoint])
+      (U.is_open'.preimage (Hom.toSchemeHom f).continuous)
   let pPt := hU.primeIdealOf ⟨(Hom.toSchemeHom f) A.zeroPoint, hVU h0A⟩
   let qPt := hV.primeIdealOf ⟨A.zeroPoint, h0A⟩
   have hpq_pt : PrimeSpectrum.comap ((Hom.toSchemeHom f).appLE U V hVU).hom qPt = pPt :=
     IsAffineOpen.comap_primeIdealOf_appLE U hU V hV hVU h0A
   have hpPt_img : hU.fromSpec pPt = B.zeroPoint :=
     (hU.fromSpec_primeIdealOf ⟨(Hom.toSchemeHom f) A.zeroPoint, hVU h0A⟩).trans
-      (Hom.toSchemeHom_zeroPoint f)
+      (toSchemeHom_zeroPoint f)
   have hzar : IsZariskiLocalAtSource @FormallyUnramified.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := @FormallyUnramified.{u})
       (Q := @RingHom.FormallyUnramified)
@@ -553,11 +583,11 @@ theorem unramified_toSchemeHom_iff_unramified_ker (f : A ⟶ B) :
       ((Hom.toSchemeHom f).appLE U V hVU).hom ((Hom.toSchemeHom f).finiteType_appLE hU hV hVU)
       pPt qPt hpq_pt hfu_spec_fib)
   let eCongr := (B.toScheme.presheaf.stalkCongr
-    (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).commRingCatIsoToRingEquiv
+    (.of_eq (toSchemeHom_zeroPoint f).symm)).commRingCatIsoToRingEquiv
   refine cotangentMap_surjective_of_map_maximalIdeal_eq f ?_
-  rw [zeroStalkCommHom_def, CommRingCat.hom_comp, ← Ideal.map_map,
+  rw [stalkMapZeroPoint_eq_stalkCongr_comp, CommRingCat.hom_comp, ← Ideal.map_map,
     show (IsLocalRing.maximalIdeal _).map
-        ((B.toScheme.presheaf.stalkCongr (.of_eq (Hom.toSchemeHom_zeroPoint f).symm)).hom).hom =
+        ((B.toScheme.presheaf.stalkCongr (.of_eq (toSchemeHom_zeroPoint f).symm)).hom).hom =
         IsLocalRing.maximalIdeal _ from
       IsLocalRing.map_maximalIdeal_of_surjective eCongr.toRingHom eCongr.surjective,
     hmax_stalk]
@@ -583,11 +613,11 @@ private lemma isIsogeny_of_unramified_toSchemeHom_of_dim_eq (f : A ⟶ B) (hdim 
   have : FormallyUnramified (ker f).X.hom := hker_unram.toFormallyUnramified
   exact (isIsogeny_iff_locallyQuasiFinite_ker_and_dim_eq f).mpr ⟨inferInstance, hdim⟩
 
-/-- If `A.dim = B.dim`, then `Hom.toSchemeHom f` is étale if and only if `tangentMap f` is
+/-- If `A.dim = B.dim`, then `Hom.toSchemeHom f` is étale if and only if `tangentSpaceMap f` is
 injective. -/
 theorem etale_toSchemeHom_iff_tangentMap_injective_of_dim_eq (f : A ⟶ B)
     (hdim : A.dim = B.dim) :
-    Etale (Hom.toSchemeHom f) ↔ Function.Injective (tangentMap f) := by
+    Etale (Hom.toSchemeHom f) ↔ Function.Injective (tangentSpaceMap f) := by
   refine ⟨fun _ ↦ (unramified_toSchemeHom_iff_tangentMap_injective f).mp inferInstance,
     fun hinj ↦ ?_⟩
   have hunram := (unramified_toSchemeHom_iff_tangentMap_injective f).mpr hinj
@@ -601,9 +631,9 @@ theorem isIsogeny_of_etale_toSchemeHom_of_dim_eq (f : A ⟶ B) (hdim : A.dim = B
     [Etale (Hom.toSchemeHom f)] : IsIsogeny f :=
   isIsogeny_of_unramified_toSchemeHom_of_dim_eq f hdim inferInstance
 
-/-- If `A.dim = B.dim`, then `tangentMap f` is injective if and only if it is bijective. -/
+/-- If `A.dim = B.dim`, then `tangentSpaceMap f` is injective if and only if it is bijective. -/
 theorem tangentMap_injective_iff_bijective_of_dim_eq (f : A ⟶ B) (hdim : A.dim = B.dim) :
-    Function.Injective (tangentMap f) ↔ Function.Bijective (tangentMap f) := by
+    Function.Injective (tangentSpaceMap f) ↔ Function.Bijective (tangentSpaceMap f) := by
   have hfin : Module.finrank K A.TangentSpace = Module.finrank K B.TangentSpace := by
     have h : (Module.finrank K A.TangentSpace : WithBot ℕ∞) =
         (Module.finrank K B.TangentSpace : WithBot ℕ∞) := by
@@ -613,21 +643,23 @@ theorem tangentMap_injective_iff_bijective_of_dim_eq (f : A ⟶ B) (hdim : A.dim
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mp hinj⟩, fun hbij ↦ hbij.1⟩
 
 /-- **Explicit `K`-linear tangent isomorphism of an étale homomorphism.** When `A.dim = B.dim` and
-`Hom.toSchemeHom f` is étale, `tangentMap f` upgrades to `A.TangentSpace ≃ₗ[K] B.TangentSpace`. -/
+`Hom.toSchemeHom f` is étale, `tangentSpaceMap f` upgrades to
+`A.TangentSpace ≃ₗ[K] B.TangentSpace`. -/
 def tangentLinearEquivOfEtale (f : A ⟶ B) (hdim : A.dim = B.dim)
     [Etale (Hom.toSchemeHom f)] : A.TangentSpace ≃ₗ[K] B.TangentSpace :=
-  LinearEquiv.ofBijective (tangentMap f)
+  LinearEquiv.ofBijective (tangentSpaceMap f)
     ((tangentMap_injective_iff_bijective_of_dim_eq f hdim).mp
       ((etale_toSchemeHom_iff_tangentMap_injective_of_dim_eq f hdim).mp inferInstance))
 
 @[simp, grind =]
 theorem tangentLinearEquivOfEtale_apply (f : A ⟶ B) (hdim : A.dim = B.dim)
     [Etale (Hom.toSchemeHom f)] (v : A.TangentSpace) :
-    tangentLinearEquivOfEtale f hdim v = tangentMap f v := by
+    tangentLinearEquivOfEtale f hdim v = tangentSpaceMap f v := by
   rw [tangentLinearEquivOfEtale]; rfl
 
 /-- **Explicit `K`-linear tangent isomorphism of an étale isogeny.** Any étale isogeny `f : A ⟶ B`
-induces a `K`-linear isomorphism `A.TangentSpace ≃ₗ[K] B.TangentSpace` acting as `tangentMap f`. -/
+induces a `K`-linear isomorphism `A.TangentSpace ≃ₗ[K] B.TangentSpace` acting as
+`tangentSpaceMap f`. -/
 def IsIsogeny.tangentLinearEquivOfEtale {f : A ⟶ B} (hf : IsIsogeny f)
     [Etale (Hom.toSchemeHom f)] : A.TangentSpace ≃ₗ[K] B.TangentSpace :=
   AbelianVariety.tangentLinearEquivOfEtale f (IsIsogeny.dim_eq hf)
@@ -635,7 +667,7 @@ def IsIsogeny.tangentLinearEquivOfEtale {f : A ⟶ B} (hf : IsIsogeny f)
 @[simp, grind =]
 theorem IsIsogeny.tangentLinearEquivOfEtale_apply {f : A ⟶ B} (hf : IsIsogeny f)
     [Etale (Hom.toSchemeHom f)] (v : A.TangentSpace) :
-    hf.tangentLinearEquivOfEtale v = tangentMap f v := by
+    hf.tangentLinearEquivOfEtale v = tangentSpaceMap f v := by
   rw [IsIsogeny.tangentLinearEquivOfEtale, AbelianVariety.tangentLinearEquivOfEtale_apply]
 
 /-- **Five-way differential and kernel criterion for étale isogenies.** Assuming `A.dim = B.dim`,
@@ -643,15 +675,15 @@ the following are equivalent for any homomorphism `f : A ⟶ B`:
 1. `IsIsogeny f ∧ Etale (Hom.toSchemeHom f)`;
 2. `IsIsogeny f ∧ Etale (ker f).X.hom`;
 3. `Etale (Hom.toSchemeHom f)`;
-4. `Function.Injective (tangentMap f)`;
-5. `Function.Bijective (tangentMap f)`. -/
+4. `Function.Injective (tangentSpaceMap f)`;
+5. `Function.Bijective (tangentSpaceMap f)`. -/
 theorem etale_toSchemeHom_tfae (f : A ⟶ B) (hdim : A.dim = B.dim) :
     List.TFAE
       [IsIsogeny f ∧ Etale (Hom.toSchemeHom f),
        IsIsogeny f ∧ Etale (ker f).X.hom,
        Etale (Hom.toSchemeHom f),
-       Function.Injective (tangentMap f),
-       Function.Bijective (tangentMap f)] := by
+       Function.Injective (tangentSpaceMap f),
+       Function.Bijective (tangentSpaceMap f)] := by
   tfae_have 1 ↔ 2 := and_congr_right fun hf ↦ hf.etale_toSchemeHom_iff_etale_ker
   tfae_have 1 → 3 := fun h ↦ h.2
   tfae_have 3 → 1 := fun het ↦
@@ -670,16 +702,11 @@ section MulByEtaleAndInseparability
 `A` over `K`. -/
 theorem etale_mulBy_of_ne_zero (A : AbelianVariety K) {n : ℤ} (hn : (n : K) ≠ 0) :
     Etale (Hom.toSchemeHom (mulBy A n)) := by
-  rw [etale_toSchemeHom_iff_tangentMap_injective_of_dim_eq (mulBy A n) rfl, tangentMap_mulBy]
+  rw [etale_toSchemeHom_iff_tangentMap_injective_of_dim_eq (mulBy A n) rfl, tangentSpaceMap_mulBy]
   intro v₁ v₂ hv
-  simpa only [LinearMap.smul_apply, LinearMap.id_apply, (Ne.isUnit hn).smul_left_cancel] using hv
-
-/-- When `(n : K) ≠ 0`, `mulBy A n` is automatically an isogeny on any abelian variety `A` over
-`K`. -/
-theorem isIsogeny_mulBy_of_ne_zero (A : AbelianVariety K) {n : ℤ} (hn : (n : K) ≠ 0) :
-    IsIsogeny (mulBy A n) := by
-  have : Etale (Hom.toSchemeHom (mulBy A n)) := etale_mulBy_of_ne_zero A hn
-  exact isIsogeny_of_etale_toSchemeHom_of_dim_eq (mulBy A n) rfl
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.id_apply,
+    ← Int.cast_smul_eq_zsmul K, ← Int.cast_smul_eq_zsmul K] at hv
+  exact smul_right_injective _ hn hv
 
 /-- When `(n : K) ≠ 0`, the `n`-torsion group scheme `torsion A n` is étale over `Spec K`. -/
 theorem etale_torsion_of_ne_zero (A : AbelianVariety K) {n : ℤ} (hn : (n : K) ≠ 0) :
@@ -707,11 +734,11 @@ theorem one_le_dim_iff_dim_ne_zero (A : AbelianVariety K) :
     Nat.one_le_iff_ne_zero.mpr fun hf ↦ h0 (by rw [hf]; rfl)
   exact_mod_cast h1
 
-/-- When `(n : K) = 0`, the tangent differential `tangentMap (mulBy A n)` vanishes. -/
+/-- When `(n : K) = 0`, the tangent differential `tangentSpaceMap (mulBy A n)` vanishes. -/
 theorem tangentMap_mulBy_eq_zero_of_cast_eq_zero (A : AbelianVariety K) {n : ℤ}
     (hn : (n : K) = 0) :
-    tangentMap (mulBy A n) = 0 := by
-  rw [tangentMap_mulBy, hn, zero_smul]
+    tangentSpaceMap (mulBy A n) = 0 := by
+  rw [tangentSpaceMap_mulBy, ← Int.cast_smul_eq_zsmul K, hn, zero_smul]
 
 /-- When `(n : K) = 0` and `1 ≤ Module.finrank K A.TangentSpace`, `[n]_A` is not unramified. -/
 theorem not_unramified_mulBy_of_cast_eq_zero {A : AbelianVariety K} {n : ℤ}
@@ -730,11 +757,11 @@ theorem not_etale_mulBy_of_cast_eq_zero {A : AbelianVariety K} {n : ℤ}
   intro; exact not_unramified_mulBy_of_cast_eq_zero hn hA inferInstance
 
 /-- **Inseparability of `[n]_A` in characteristic `p ∣ n` (`A.dim ≠ 0` form).** When
-`[CharP K p]`, `(p : ℤ) ∣ n`, and `A.dim ≠ 0`, `tangentMap (mulBy A n) = 0` and `[n]_A` is
+`[CharP K p]`, `(p : ℤ) ∣ n`, and `A.dim ≠ 0`, `tangentSpaceMap (mulBy A n) = 0` and `[n]_A` is
 neither unramified nor étale. -/
 theorem not_unramified_and_not_etale_mulBy_of_charP_dvd {A : AbelianVariety K}
     (p : ℕ) [CharP K p] {n : ℤ} (hdvd : (p : ℤ) ∣ n) (hdim : A.dim ≠ 0) :
-    tangentMap (mulBy A n) = 0 ∧
+    tangentSpaceMap (mulBy A n) = 0 ∧
       ¬ Unramified (Hom.toSchemeHom (mulBy A n)) ∧
       ¬ Etale (Hom.toSchemeHom (mulBy A n)) := by
   have hn : (n : K) = 0 := by
@@ -746,11 +773,11 @@ theorem not_unramified_and_not_etale_mulBy_of_charP_dvd {A : AbelianVariety K}
     not_unramified_mulBy_of_cast_eq_zero hn hfin, not_etale_mulBy_of_cast_eq_zero hn hfin⟩
 
 /-- **Inseparability of `[n]_A` in characteristic `p ∣ n` (`1 ≤ A.dim` form).** When
-`[CharP K p]`, `(p : ℤ) ∣ n`, and `1 ≤ A.dim`, `tangentMap (mulBy A n) = 0` and `[n]_A` is
+`[CharP K p]`, `(p : ℤ) ∣ n`, and `1 ≤ A.dim`, `tangentSpaceMap (mulBy A n) = 0` and `[n]_A` is
 neither unramified nor étale. -/
 theorem not_unramified_and_not_etale_mulBy_of_charP_dvd_of_one_le_dim {A : AbelianVariety K}
     (p : ℕ) [CharP K p] {n : ℤ} (hdvd : (p : ℤ) ∣ n) (hdim : 1 ≤ A.dim) :
-    tangentMap (mulBy A n) = 0 ∧
+    tangentSpaceMap (mulBy A n) = 0 ∧
       ¬ Unramified (Hom.toSchemeHom (mulBy A n)) ∧
       ¬ Etale (Hom.toSchemeHom (mulBy A n)) :=
   not_unramified_and_not_etale_mulBy_of_charP_dvd p hdvd

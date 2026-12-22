@@ -54,6 +54,12 @@ on the positive affine group $\Gamma(\mathrm{PosAff2}, (4, 0))$.
   unit $(4, 0)$, and explicit weak square root on $\Gamma(\mathrm{PosAff2}, (4, 0))$ separating
   `PseudoMVAlgebra.IsWeakSquareRoot` / `PseudoMVAlgebra.HasWeakSquareRoot` from
   `PseudoMVAlgebra.IsSquareRoot` / `PseudoMVAlgebra.HasSquareRoot`.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ Reusable foundations for digital topology on integer lattices $\mathbb{Z}^n$
   `isDigitalRetract_iff_exists_endo`.
 - Witnesses: `cuAdjGraph_two_one_vs_two_witness`, `isDigitalContinuous_pathGraph_proj_witness`,
   `not_isDigitalContinuous_jump_witness`, `intInterval_digitalImage_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,39 +214,39 @@ theorem intInterval_finite (a b : ℤ) : (intInterval a b).Finite := by
 def intIntervalIsoPathGraph (a b : ℤ) :
     ((cuAdjGraph 1 1).induce (intInterval a b)) ≃g SimpleGraph.pathGraph (b - a + 1).toNat where
   toEquiv :=
-    { toFun := fun x ↦ ⟨(x.1 0 - a).toNat, by obtain ⟨ha, hb⟩ := x.2; omega⟩
-      invFun := fun i ↦ ⟨fun _ ↦ a + (i.1 : ℤ), mem_intInterval.mpr ⟨by omega, by
-        have hi : (i.1 : ℤ) < b - a + 1 := Int.lt_toNat.mp i.isLt; omega⟩⟩
+    { toFun := fun x ↦ ⟨(x.val 0 - a).toNat, by obtain ⟨ha, hb⟩ := x.property; omega⟩
+      invFun := fun i ↦ ⟨fun _ ↦ a + (i.val : ℤ), mem_intInterval.mpr ⟨by omega, by
+        have hi : (i.val : ℤ) < b - a + 1 := Int.lt_toNat.mp i.isLt; omega⟩⟩
       left_inv := fun x ↦ Subtype.ext (funext fun j ↦ by
-        obtain ⟨ha, _⟩ := x.2; rw [Fin.eq_zero j]; dsimp only; omega)
+        obtain ⟨ha, _⟩ := x.property; rw [Fin.eq_zero j]; dsimp only; omega)
       right_inv := fun i ↦ Fin.ext (by dsimp only; omega) }
   map_rel_iff' {x y} := by
-    obtain ⟨hxa, _⟩ := x.2; obtain ⟨hya, _⟩ := y.2
+    obtain ⟨hxa, _⟩ := x.property; obtain ⟨hya, _⟩ := y.property
     change (SimpleGraph.pathGraph (b - a + 1).toNat).Adj
-      ⟨(x.1 0 - a).toNat, _⟩ ⟨(y.1 0 - a).toNat, _⟩ ↔ (cuAdjGraph 1 1).Adj x.1 y.1
+      ⟨(x.val 0 - a).toNat, _⟩ ⟨(y.val 0 - a).toNat, _⟩ ↔ (cuAdjGraph 1 1).Adj x.val y.val
     rw [SimpleGraph.pathGraph_adj, cuAdjGraph_adj, cuAdj_iff]
     constructor
     · intro h
-      have hne0 : x.1 0 ≠ y.1 0 := by dsimp only at h; omega
-      have hdiff : x.1 0 - y.1 0 = -1 ∨ x.1 0 - y.1 0 = 1 := by
+      have hne0 : x.val 0 ≠ y.val 0 := by dsimp only at h; omega
+      have hdiff : x.val 0 - y.val 0 = -1 ∨ x.val 0 - y.val 0 = 1 := by
         rcases h with h | h <;> dsimp only at h <;> omega
-      have h1 : |x.1 0 - y.1 0| = 1 := by rcases hdiff with hd | hd <;> simp [hd]
+      have h1 : |x.val 0 - y.val 0| = 1 := by rcases hdiff with hd | hd <;> simp [hd]
       refine ⟨fun hEq ↦ hne0 (congrFun hEq 0), (Finset.card_le_univ _).trans (by simp),
         fun j hj ↦ by rw [Fin.eq_zero j] at hj; exact absurd h1 hj⟩
     · rintro ⟨hne, _, hall⟩
-      have hne0 : x.1 0 ≠ y.1 0 := fun h0 ↦ hne (funext fun j ↦ by rw [Fin.eq_zero j]; exact h0)
-      have h1 : |x.1 0 - y.1 0| = 1 := by_contra fun hn1 ↦ hne0 (hall 0 hn1)
+      have hne0 : x.val 0 ≠ y.val 0 := fun h0 ↦ hne (funext fun j ↦ by rw [Fin.eq_zero j]; exact h0)
+      have h1 : |x.val 0 - y.val 0| = 1 := by_contra fun hn1 ↦ hne0 (hall 0 hn1)
       have hcases := (abs_eq (by norm_num : (0 : ℤ) ≤ 1)).mp h1
       dsimp only; omega
 
 /-- Forward evaluation of `Combinatorics.Grid.intIntervalIsoPathGraph`. -/
 @[simp] lemma intIntervalIsoPathGraph_apply (a b : ℤ) (x : intInterval a b) :
-    (intIntervalIsoPathGraph a b x).1 = (x.1 0 - a).toNat := rfl
+    (intIntervalIsoPathGraph a b x).val = (x.val 0 - a).toNat := rfl
 
 /-- Inverse evaluation of `Combinatorics.Grid.intIntervalIsoPathGraph`. -/
 @[simp] lemma intIntervalIsoPathGraph_symm_apply (a b : ℤ)
     (i : Fin (b - a + 1).toNat) (j : Fin 1) :
-    ((intIntervalIsoPathGraph a b).symm i).1 j = a + (i.1 : ℤ) := rfl
+    ((intIntervalIsoPathGraph a b).symm i).val j = a + (i.val : ℤ) := rfl
 
 end IntInterval
 
@@ -342,16 +347,17 @@ private lemma preconnected_induce_pair_of_adj {x y : V} (hadj : G.Adj x y) :
 private lemma reachable_induce_image_of_adjOrEq {f : V → W}
     (hf : ∀ ⦃x y : V⦄, G.Adj x y → H.AdjOrEq (f x) (f y)) {A : Set V} {a b : A}
     (hreach : (G.induce A).Reachable a b) :
-    (H.induce (f '' A)).Reachable ⟨f a.1, a.1, a.2, rfl⟩ ⟨f b.1, b.1, b.2, rfl⟩ := by
+    (H.induce (f '' A)).Reachable ⟨f a.val, a.val, a.property, rfl⟩ ⟨f b.val, b.val, b.property,
+        rfl⟩ := by
   obtain ⟨w⟩ := hreach
   induction w with
   | nil => exact Reachable.refl _
   | @cons a b _ hadj _ ih =>
     rcases adjOrEq_iff.mp (hf hadj) with hadj' | hEq
     · exact (Adj.reachable (show (H.induce (f '' A)).Adj
-        ⟨f a.1, a.1, a.2, rfl⟩ ⟨f b.1, b.1, b.2, rfl⟩ from hadj')).trans ih
+        ⟨f a.val, a.val, a.property, rfl⟩ ⟨f b.val, b.val, b.property, rfl⟩ from hadj')).trans ih
     · exact (Subtype.ext hEq :
-        (⟨f a.1, a.1, a.2, rfl⟩ : f '' A) = ⟨f b.1, b.1, b.2, rfl⟩) ▸ ih
+        (⟨f a.val, a.val, a.property, rfl⟩ : f '' A) = ⟨f b.val, b.val, b.property, rfl⟩) ▸ ih
 
 /-- **Rosenfeld's Characterization of Digital Continuity**: $f : V \to W$ is digitally continuous
 from $G$ to $H$ if and only if adjacent vertices in $G$ map to adjacent or equal vertices in $H$. -/
@@ -366,8 +372,8 @@ theorem isDigitalContinuous_iff_adjOrEq {f : V → W} :
       have hne : (⟨f x, x, by simp, rfl⟩ : f '' {x, y}) ≠ ⟨f y, y, by simp, rfl⟩ :=
         fun h ↦ hEq (congrArg Subtype.val h)
       obtain ⟨z, hadj', _⟩ := Walk.exists_eq_cons_of_ne hne w
-      obtain ⟨z₀, hz₀, hfz⟩ := z.2
-      change H.Adj (f x) z.1 at hadj'
+      obtain ⟨z₀, hz₀, hfz⟩ := z.property
+      change H.Adj (f x) z.val at hadj'
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz₀
       rcases hz₀ with rfl | rfl
       · exact False.elim (H.ne_of_adj hadj' hfz)
@@ -414,7 +420,8 @@ theorem IsDigitalContinuous.preconnected_image {f : V → W} (hf : G.IsDigitalCo
 theorem IsDigitalContinuous.connected_image {f : V → W} (hf : G.IsDigitalContinuous H f)
     {A : Set V} (hA : (G.induce A).Connected) : (H.induce (f '' A)).Connected :=
   { preconnected := hf A hA.preconnected
-    nonempty := Nonempty.map (fun x : A ↦ (⟨f x.1, x.1, x.2, rfl⟩ : f '' A)) hA.nonempty }
+    nonempty := Nonempty.map (fun x : A ↦
+        (⟨f x.val, x.val, x.property, rfl⟩ : f '' A)) hA.nonempty }
 
 end DigitalContinuity
 
@@ -501,14 +508,14 @@ def DigitalMap.restrict (f : DigitalMap G H) {s : Set V} {t : Set W} (hst : Set.
     · exact adjOrEq_iff.mpr (Or.inr (Subtype.ext hEq))
 
 @[simp] theorem DigitalMap.restrict_apply (f : DigitalMap G H) {s : Set V} {t : Set W}
-    (hst : Set.MapsTo f s t) (x : s) : f.restrict hst x = ⟨f x.1, hst x.2⟩ := rfl
+    (hst : Set.MapsTo f s t) (x : s) : f.restrict hst x = ⟨f x.val, hst x.property⟩ := rfl
 
 /-- The inclusion `Subtype.val : S → V` as a `SimpleGraph.DigitalMap` from `G.induce S` to `G`. -/
 def DigitalMap.subtypeVal (G : SimpleGraph V) (S : Set V) : DigitalMap (G.induce S) G :=
   ⟨Subtype.val, fun h ↦ adjOrEq_iff.mpr (Or.inl h)⟩
 
 @[simp] theorem DigitalMap.subtypeVal_apply (G : SimpleGraph V) (S : Set V) (x : S) :
-    DigitalMap.subtypeVal G S x = x.1 := rfl
+    DigitalMap.subtypeVal G S x = x.val := rfl
 
 /-- Every simple graph isomorphism induces a `SimpleGraph.DigitalMap`. -/
 def Iso.toDigitalMap (e : G ≃g H) : DigitalMap G H := e.toHom.toDigitalMap
@@ -671,13 +678,14 @@ def DigitalPath.reverse {m : ℕ} {a b : V} (p : DigitalPath G m a b) : DigitalP
   DigitalPath.ext fun i ↦ by simp only [reverse_apply, Fin.rev_rev]
 
 private lemma concat_ite_ge {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
-    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : m ≤ i.1) :
-    (if h : i.1 ≤ m then p ⟨i.1, Nat.lt_succ_of_le h⟩ else q ⟨i.1 - m, by omega⟩) =
-      q ⟨i.1 - m, by omega⟩ := by
-  by_cases him : i.1 ≤ m
+    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : m ≤ i.val) :
+    (if h : i.val ≤ m then p ⟨i.val, Nat.lt_succ_of_le h⟩ else q ⟨i.val - m, by omega⟩) =
+      q ⟨i.val - m, by omega⟩ := by
+  by_cases him : i.val ≤ m
   · simp only [him, ↓reduceDIte]
-    have hp : (⟨i.1, Nat.lt_succ_of_le him⟩ : Fin (m + 1)) = Fin.last m := Fin.ext (by simp; omega)
-    have hq : (⟨i.1 - m, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (by simp; omega)
+    have hp : (⟨i.val, Nat.lt_succ_of_le him⟩ : Fin (m + 1)) = Fin.last m :=
+        Fin.ext (by simp; omega)
+    have hq : (⟨i.val - m, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (by simp; omega)
     rw [hp, hq, p.apply_last, q.apply_zero]
   · simp only [him, ↓reduceDIte]
 
@@ -685,15 +693,16 @@ private lemma concat_ite_ge {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
 path of step length `m + n` from `a` to `c`. -/
 def DigitalPath.concat {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
     (q : DigitalPath G n b c) : DigitalPath G (m + n) a c where
-  toFun i := if hi : i.1 ≤ m then p ⟨i.1, Nat.lt_succ_of_le hi⟩ else q ⟨i.1 - m, by omega⟩
+  toFun i := if hi : i.val ≤ m then p ⟨i.val, Nat.lt_succ_of_le hi⟩ else q ⟨i.val - m, by omega⟩
   map_adjOrEq' {i j} hij := by
-    have hadj_step : ∀ {u v : Fin (m + n + 1)}, u.1 + 1 = v.1 →
+    have hadj_step : ∀ {u v : Fin (m + n + 1)}, u.val + 1 = v.val →
         G.AdjOrEq
-          (if hu : u.1 ≤ m then p ⟨u.1, Nat.lt_succ_of_le hu⟩ else q ⟨u.1 - m, by omega⟩)
-          (if hv : v.1 ≤ m then p ⟨v.1, Nat.lt_succ_of_le hv⟩ else q ⟨v.1 - m, by omega⟩) := by
+          (if hu : u.val ≤ m then p ⟨u.val, Nat.lt_succ_of_le hu⟩ else q ⟨u.val - m, by omega⟩)
+          (if hv : v.val ≤
+              m then p ⟨v.val, Nat.lt_succ_of_le hv⟩ else q ⟨v.val - m, by omega⟩) := by
       intro u v huv
-      by_cases hvm : v.1 ≤ m
-      · have hum : u.1 ≤ m := by omega
+      by_cases hvm : v.val ≤ m
+      · have hum : u.val ≤ m := by omega
         simp only [hum, hvm, ↓reduceDIte]
         exact p.map_adjOrEq (pathGraph_adj.mpr (Or.inl huv))
       · rw [concat_ite_ge p q (by omega), concat_ite_ge p q (by omega)]
@@ -704,37 +713,37 @@ def DigitalPath.concat {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
   map_zero' := by simp
   map_last' := by
     rw [concat_ite_ge p q (by simp)]
-    have hlast : (⟨(Fin.last (m + n)).1 - m, by simp⟩ : Fin (n + 1)) = Fin.last n :=
+    have hlast : (⟨(Fin.last (m + n)).val - m, by simp⟩ : Fin (n + 1)) = Fin.last n :=
       Fin.ext (by simp)
     rw [hlast, q.apply_last]
 
 /-- On indices `i ≤ m`, concatenation `(p.concat q) i` agrees with `p`. -/
 theorem DigitalPath.concat_apply_le {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
-    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : i.1 ≤ m) :
-    (p.concat q) i = p ⟨i.1, Nat.lt_succ_of_le hi⟩ := by
+    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : i.val ≤ m) :
+    (p.concat q) i = p ⟨i.val, Nat.lt_succ_of_le hi⟩ := by
   simp only [DigitalPath.concat, coe_mk, hi, ↓reduceDIte]
 
 /-- On indices `m ≤ i`, concatenation `(p.concat q) i` agrees with shifted `q`. -/
 theorem DigitalPath.concat_apply_ge {m n : ℕ} {a b c : V} (p : DigitalPath G m a b)
-    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : m ≤ i.1) :
-    (p.concat q) i = q ⟨i.1 - m, by omega⟩ := concat_ite_ge p q hi
+    (q : DigitalPath G n b c) {i : Fin (m + n + 1)} (hi : m ≤ i.val) :
+    (p.concat q) i = q ⟨i.val - m, by omega⟩ := concat_ite_ge p q hi
 
 /-- Associativity of `SimpleGraph.DigitalPath.concat` over `Fin.cast (add_assoc m n k)`. -/
 theorem DigitalPath.concat_assoc {m n k : ℕ} {a b c d : V} (p : DigitalPath G m a b)
     (q : DigitalPath G n b c) (r : DigitalPath G k c d) (i : Fin (m + n + k + 1)) :
     ((p.concat q).concat r) i =
       (p.concat (q.concat r)) (i.cast (congrArg (· + 1) (add_assoc m n k))) := by
-  by_cases him : i.1 ≤ m
-  · have himn : i.1 ≤ m + n := by omega
+  by_cases him : i.val ≤ m
+  · have himn : i.val ≤ m + n := by omega
     rw [DigitalPath.concat_apply_le _ r himn, DigitalPath.concat_apply_le p q him,
       DigitalPath.concat_apply_le p _ (by simpa using him)]; rfl
-  · by_cases himn : i.1 ≤ m + n
-    · have hmi : m ≤ i.1 := by omega
+  · by_cases himn : i.val ≤ m + n
+    · have hmi : m ≤ i.val := by omega
       rw [DigitalPath.concat_apply_le _ r himn, DigitalPath.concat_apply_ge p q hmi,
         DigitalPath.concat_apply_ge p _ (by simpa using hmi),
         DigitalPath.concat_apply_le q r (by simp only [Fin.val_cast]; omega)]; rfl
-    · have hmni : m + n ≤ i.1 := by omega
-      have hmi : m ≤ i.1 := by omega
+    · have hmni : m + n ≤ i.val := by omega
+      have hmi : m ≤ i.val := by omega
       rw [DigitalPath.concat_apply_ge _ r hmni,
         DigitalPath.concat_apply_ge p _ (by simpa using hmi),
         DigitalPath.concat_apply_ge q r (by simp only [Fin.val_cast]; omega)]
@@ -754,7 +763,7 @@ def DigitalPath.map (f : DigitalMap G H) {m : ℕ} {a b : V} (p : DigitalPath G 
 
 /-- Convert a graph walk `w : G.Walk a b` into a `SimpleGraph.DigitalPath` of length `w.length`. -/
 def Walk.toDigitalPath {a b : V} (w : G.Walk a b) : DigitalPath G w.length a b where
-  toFun i := w.getVert i.1
+  toFun i := w.getVert i.val
   map_adjOrEq' {i j} hij := by
     rcases pathGraph_adj.mp hij with h1 | h2
     · exact adjOrEq_iff.mpr (Or.inl (h1 ▸ w.adj_getVert_succ (by omega)))
@@ -763,7 +772,7 @@ def Walk.toDigitalPath {a b : V} (w : G.Walk a b) : DigitalPath G w.length a b w
   map_last' := Walk.getVert_length w
 
 @[simp] theorem Walk.toDigitalPath_apply {a b : V} (w : G.Walk a b) (i : Fin (w.length + 1)) :
-    w.toDigitalPath i = w.getVert i.1 := rfl
+    w.toDigitalPath i = w.getVert i.val := rfl
 
 private lemma walk_length_eq_rec {x y z : V} (h : x = y) (w : G.Walk y z) :
     (h ▸ w).length = w.length := by subst h; rfl
@@ -806,7 +815,7 @@ theorem preconnected_induce_iff_exists_digitalPath {S : Set V} :
   constructor
   · intro hpre a ha b hb
     obtain ⟨m, ⟨q⟩⟩ := reachable_iff_exists_digitalPath.mp (hpre ⟨a, ha⟩ ⟨b, hb⟩)
-    exact ⟨m, q.map (DigitalMap.subtypeVal G S), fun i ↦ (q i).2⟩
+    exact ⟨m, q.map (DigitalMap.subtypeVal G S), fun i ↦ (q i).property⟩
   · rintro h ⟨a, ha⟩ ⟨b, hb⟩
     obtain ⟨m, p, hpS⟩ := h ha hb
     refine reachable_iff_exists_digitalPath.mpr ⟨m, ⟨⟨fun i ↦ ⟨p i, hpS i⟩, ?_, ?_, ?_⟩⟩⟩
@@ -865,11 +874,11 @@ theorem isDigitalRetract_iff_exists_endo {G : SimpleGraph V} {Y : Set V} :
       ∃ r' : DigitalMap G G, Set.range r' ⊆ Y ∧ ∀ y ∈ Y, r' y = y := by
   constructor
   · rintro ⟨r, hr⟩
-    refine ⟨(DigitalMap.subtypeVal G Y).comp r, fun _ ⟨x, hx⟩ ↦ hx ▸ (r x).2, fun y hy ↦ ?_⟩
+    refine ⟨(DigitalMap.subtypeVal G Y).comp r, fun _ ⟨x, hx⟩ ↦ hx ▸ (r x).property, fun y hy ↦ ?_⟩
     exact congrArg Subtype.val (hr ⟨y, hy⟩)
   · rintro ⟨r', hrange, hfix⟩
     refine ⟨⟨fun x ↦ ⟨r' x, hrange ⟨x, rfl⟩⟩, fun {a b} hab ↦ ?_⟩,
-      fun y ↦ Subtype.ext (hfix y.1 y.2)⟩
+      fun y ↦ Subtype.ext (hfix y.val y.property)⟩
     rcases adjOrEq_iff.mp (r'.map_adjOrEq hab) with hadj | hEq
     · exact adjOrEq_iff.mpr (Or.inl hadj)
     · exact adjOrEq_iff.mpr (Or.inr (Subtype.ext hEq))
@@ -877,7 +886,7 @@ theorem isDigitalRetract_iff_exists_endo {G : SimpleGraph V} {Y : Set V} :
 /-- If `V` is nonempty, every digital retract `Y` of `G` is nonempty. -/
 theorem IsDigitalRetract.nonempty_of_nonempty [Nonempty V] {G : SimpleGraph V} {Y : Set V}
     (hY : G.IsDigitalRetract Y) : Y.Nonempty := by
-  obtain ⟨r, _⟩ := hY; obtain ⟨v⟩ := ‹Nonempty V›; exact ⟨(r v).1, (r v).2⟩
+  obtain ⟨r, _⟩ := hY; obtain ⟨v⟩ := ‹Nonempty V›; exact ⟨(r v).val, (r v).property⟩
 
 end DigitalRetraction
 
@@ -919,10 +928,10 @@ theorem cuAdjGraph_two_one_vs_two_witness :
 continuous (and witnesses that `{0, 1}` is a digital retract of `pathGraph 3`) without being a
 `SimpleGraph.Hom`, whereas `{0, 2}` is not a digital retract of `pathGraph 3`. -/
 theorem isDigitalContinuous_pathGraph_proj_witness :
-    let f : Fin 3 → Fin 2 := fun i ↦ ⟨min i.1 1, by omega⟩
+    let f : Fin 3 → Fin 2 := fun i ↦ ⟨min i.val 1, by omega⟩
     (pathGraph 3).IsDigitalContinuous (pathGraph 2) f ∧
       ¬ (∀ ⦃x y : Fin 3⦄, (pathGraph 3).Adj x y → (pathGraph 2).Adj (f x) (f y)) ∧
-      (pathGraph 3).IsDigitalRetract {x : Fin 3 | x.1 ≤ 1} ∧
+      (pathGraph 3).IsDigitalRetract {x : Fin 3 | x.val ≤ 1} ∧
       ¬ (pathGraph 3).IsDigitalRetract ({0, 2} : Set (Fin 3)) := by
   intro f
   have hf : (pathGraph 3).IsDigitalContinuous (pathGraph 2) f := by
@@ -930,15 +939,15 @@ theorem isDigitalContinuous_pathGraph_proj_witness :
     fin_cases x <;> fin_cases y <;> simp_all [f, pathGraph_adj, adjOrEq_iff]
   have hnot_hom : ¬ (∀ ⦃x y : Fin 3⦄, (pathGraph 3).Adj x y → (pathGraph 2).Adj (f x) (f y)) := by
     intro h; have bad := h (x := (1 : Fin 3)) (y := (2 : Fin 3)) (by decide); simp [f] at bad
-  have hret : (pathGraph 3).IsDigitalRetract {x : Fin 3 | x.1 ≤ 1} := by
-    refine ⟨⟨fun i ↦ ⟨⟨min i.1 1, by omega⟩, by simp⟩, fun {a b} hab ↦ ?_⟩, fun y ↦ ?_⟩
+  have hret : (pathGraph 3).IsDigitalRetract {x : Fin 3 | x.val ≤ 1} := by
+    refine ⟨⟨fun i ↦ ⟨⟨min i.val 1, by omega⟩, by simp⟩, fun {a b} hab ↦ ?_⟩, fun y ↦ ?_⟩
     · fin_cases a <;> fin_cases b <;> simp_all [pathGraph_adj, adjOrEq_iff]
-    · ext; simp [Nat.min_eq_left y.2]
+    · ext; simp [Nat.min_eq_left y.property]
   have hnot_ret : ¬ (pathGraph 3).IsDigitalRetract ({0, 2} : Set (Fin 3)) := by
     rintro ⟨r, hr⟩
-    have h0 : (r 0).1 = 0 := congrArg Subtype.val (hr ⟨0, by simp⟩)
-    have h2 : (r 2).1 = 2 := congrArg Subtype.val (hr ⟨2, by simp⟩)
-    have hr1 := (r 1).2; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr1
+    have h0 : (r 0).val = 0 := congrArg Subtype.val (hr ⟨0, by simp⟩)
+    have h2 : (r 2).val = 2 := congrArg Subtype.val (hr ⟨2, by simp⟩)
+    have hr1 := (r 1).property; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr1
     have h01 := adjOrEq_iff.mp (r.map_adjOrEq (a := (0 : Fin 3)) (b := (1 : Fin 3)) (by decide))
     have h12 := adjOrEq_iff.mp (r.map_adjOrEq (a := (1 : Fin 3)) (b := (2 : Fin 3)) (by decide))
     rw [comap_adj, Function.Embedding.coe_subtype, Subtype.ext_iff, h0] at h01
@@ -983,15 +992,16 @@ theorem intInterval_digitalImage_witness :
     have hne : (⟨0, Or.inl rfl⟩ : S₂) ≠ ⟨fun _ ↦ 1, Or.inr rfl⟩ := by
       intro h; have h0 := congrFun (congrArg Subtype.val h) 0; simp at h0
     obtain ⟨z, hadj, _⟩ := Walk.exists_eq_cons_of_ne hne w
-    rcases z.2 with hz | hz
+    rcases z.property with hz | hz
     · exact X₂₁.adj.ne_of_adj hadj (Subtype.ext hz.symm)
-    · rw [cuDigitalImage_adj] at hadj; change (Combinatorics.Grid.cuAdjGraph 2 1).Adj 0 z.1 at hadj
+    · rw [cuDigitalImage_adj] at hadj; change
+        (Combinatorics.Grid.cuAdjGraph 2 1).Adj 0 z.val at hadj
       rw [hz] at hadj; exact cuAdjGraph_two_one_vs_two_witness.2.1 hadj
   have hconn₂₂ : X₂₂.adj.Connected := by
     let p0 : S₂ := ⟨0, Or.inl rfl⟩; let p1 : S₂ := ⟨fun _ ↦ 1, Or.inr rfl⟩
     have h02 : X₂₂.adj.Adj p0 p1 := cuAdjGraph_two_one_vs_two_witness.2.2.1
     refine ⟨fun u v ↦ ?_⟩
-    rcases u.2 with hu | hu <;> rcases v.2 with hv | hv
+    rcases u.property with hu | hu <;> rcases v.property with hv | hv
     · exact (Subtype.ext (hu.trans hv.symm) : u = v) ▸ Reachable.refl _
     · exact (Subtype.ext hu : u = p0) ▸ (Subtype.ext hv : v = p1) ▸ h02.reachable
     · exact (Subtype.ext hu : u = p1) ▸ (Subtype.ext hv : v = p0) ▸ h02.symm.reachable

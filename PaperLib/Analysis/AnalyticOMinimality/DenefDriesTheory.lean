@@ -15,10 +15,13 @@ import Mathlib.FieldTheory.IsRealClosed.Real
 Foundational first-order model-theoretic infrastructure for the Denef–van den Dries quantifier
 elimination proof for $\mathbb{R}_{\mathrm{an}}$:
 
-1. The expanded function family `Real.anDivInvFamily`, adjoining unary reciprocal
-   `Real.invUnaryFun` ($x \mapsto x^{-1}$) and binary restricted division
-   `Real.restrictedDivFun` ($D(x, y) = x / y$ for $|x| \le |y|$ with $y \ne 0$, else $0$) to
-   `Real.restrictedAnalyticFamily`, and its language `FirstOrder.Language.anDivInvLang`.
+1. The canonical restricted-analytic operators—binary restricted division `Real.restrictedDivFun`
+   ($D(x, y) = x / y$ for $|x| \le |y|$ with $y \ne 0$, else $0$), totalized unary reciprocal
+   `Real.invUnaryFun` ($x \mapsto x^{-1}$), and totalized unary $k$-th roots `Real.nthRootUnaryFun`—
+   together with the unified function families `Real.restrictedDivFamily`, `Real.invFunctionFamily`,
+   `Real.rootFunctionFamily`, `Real.invRootFamily`, `Real.divInvFamily`, `Real.anDivFamily`,
+   `Real.anInvFamily`, `Real.anDivInvFamily`, `Real.anStarFamily`, and `Real.anDivRootFamily`,
+   and the language `FirstOrder.Language.anDivInvLang`.
 2. Syntactic term and formula constructors in `anDivInvLang`, plus translation from
    `Language.ring.sum Language.order` to `anDivInvLang` and the canonical ordered-ring reduct
    `orderRingStructureOfAnDivInv`.
@@ -35,15 +38,15 @@ elimination proof for $\mathbb{R}_{\mathrm{an}}$:
    positivity inequalities, realized both algebraically and via pure `anDivInvLang` syntax.
 -/
 
-@[expose] public section
+public section
 
 namespace Real
 
-/-! ### 1. Restricted Division, Reciprocal, and the Expanded Function Family -/
+/-! ### 1. Restricted Division, Reciprocal, Roots, and Expanded Function Families -/
 
 /-- Binary restricted division $D(x, y) = x / y$ when $|x| \le |y|$ and $y \ne 0$, and $0$
 otherwise. -/
-noncomputable def restrictedDivFun (x : Fin 2 → ℝ) : ℝ :=
+@[expose] noncomputable def restrictedDivFun (x : Fin 2 → ℝ) : ℝ :=
   if |x 0| ≤ |x 1| ∧ x 1 ≠ 0 then x 0 / x 1 else 0
 
 lemma restrictedDivFun_def :
@@ -73,32 +76,109 @@ lemma restrictedDivFun_mul_eq {x y : ℝ} (hle : |x| ≤ |y|) (hy : y ≠ 0) :
     restrictedDivFun ![x, y] * y = x := by
   rw [restrictedDivFun_of_le_of_ne_zero hle hy, div_mul_cancel₀ x hy]
 
+lemma restrictedDivFun_zero_right (x : ℝ) : restrictedDivFun ![x, 0] = 0 := by
+  simp [restrictedDivFun]
+
 /-- Totalized unary reciprocal $x \mapsto x^{-1}$ on `Fin 1 → ℝ` (with $0^{-1} = 0$). -/
-noncomputable def invUnaryFun (x : Fin 1 → ℝ) : ℝ := (x 0)⁻¹
+@[expose] noncomputable def invUnaryFun (x : Fin 1 → ℝ) : ℝ := (x 0)⁻¹
 
 lemma invUnaryFun_def : invUnaryFun = fun x : Fin 1 → ℝ ↦ (x 0)⁻¹ := rfl
 
 @[simp, grind =]
 lemma invUnaryFun_apply (x : Fin 1 → ℝ) : invUnaryFun x = (x 0)⁻¹ := rfl
 
+/-- Totalized unary `k`-th root on `Fin 1 → ℝ`: `(x 0)^(1 / k)` for `x 0 > 0` and `0` else. -/
+@[expose] noncomputable def nthRootUnaryFun (k : ℕ) (x : Fin 1 → ℝ) : ℝ :=
+  if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0
+
+lemma nthRootUnaryFun_def (k : ℕ) :
+    nthRootUnaryFun k =
+      fun x : Fin 1 → ℝ ↦ if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0 := rfl
+
+@[simp, grind =] lemma nthRootUnaryFun_apply (k : ℕ) (x : Fin 1 → ℝ) :
+    nthRootUnaryFun k x = if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0 := rfl
+
+lemma nthRootUnaryFun_of_pos (k : ℕ) {x : Fin 1 → ℝ} (hx : 0 < x 0) :
+    nthRootUnaryFun k x = (x 0) ^ ((k : ℝ)⁻¹) := by simp [hx]
+
+lemma nthRootUnaryFun_of_nonpos (k : ℕ) {x : Fin 1 → ℝ} (hx : x 0 ≤ 0) :
+    nthRootUnaryFun k x = 0 := by simp [not_lt.mpr hx]
+
+lemma nthRootUnaryFun_pos_of_pos (k : ℕ) {x : Fin 1 → ℝ} (hx : 0 < x 0) :
+    0 < nthRootUnaryFun k x := by
+  rw [nthRootUnaryFun_of_pos k hx]; exact Real.rpow_pos_of_pos hx _
+
+lemma nthRootUnaryFun_pow_of_pos {k : ℕ} (hk : k ≠ 0) {x : Fin 1 → ℝ} (hx : 0 < x 0) :
+    (nthRootUnaryFun k x) ^ k = x 0 := by
+  rw [nthRootUnaryFun_of_pos k hx, ← Real.rpow_natCast, ← Real.rpow_mul hx.le,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hk), Real.rpow_one]
+
+lemma nthRootUnaryFun_le_one_of_pos_le_one (k : ℕ) {x : Fin 1 → ℝ} (hx0 : 0 < x 0)
+    (hx1 : x 0 ≤ 1) : nthRootUnaryFun k x ≤ 1 := by
+  rw [nthRootUnaryFun_of_pos k hx0]; exact Real.rpow_le_one hx0.le hx1 (by positivity)
+
+lemma eq_nthRootUnaryFun_of_pos_pow {k : ℕ} (hk : k ≠ 0) {x : Fin 1 → ℝ} {y : ℝ}
+    (hy : 0 < y) (hpow : y ^ k = x 0) : y = nthRootUnaryFun k x := by
+  have hx : 0 < x 0 := hpow ▸ pow_pos hy k
+  have h1 : y ^ k = (nthRootUnaryFun k x) ^ k := by rw [hpow, nthRootUnaryFun_pow_of_pos hk hx]
+  have h2 := congrArg (fun t : ℝ ↦ t ^ ((k : ℝ)⁻¹)) h1
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hy.le,
+    ← Real.rpow_mul (nthRootUnaryFun_pos_of_pos k hx).le,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hk), Real.rpow_one, Real.rpow_one] at h2
+  exact h2
+
+/-- The arity-graded family consisting solely of binary restricted division
+`Real.restrictedDivFun`. -/
+@[expose] noncomputable def restrictedDivFamily : Real.FunctionFamily
+  | 2 => {restrictedDivFun} | _ => ∅
+
+/-- The arity-graded function family generated by `Real.invUnaryFun`. -/
+@[expose] noncomputable def invFunctionFamily : Real.FunctionFamily
+  | 1 => {invUnaryFun} | _ => ∅
+
+/-- The arity-graded family of totalized positive $n$-th root functions. -/
+@[expose] noncomputable def rootFunctionFamily : Real.FunctionFamily
+  | 1 => {f | ∃ d : ℕ, f = nthRootUnaryFun (d + 1)} | _ => ∅
+
+/-- The arity-graded family containing `Real.invUnaryFun` and `Real.nthRootUnaryFun k` (`k ≥ 1`)
+in arity `1`. -/
+@[expose] noncomputable def invRootFamily : Real.FunctionFamily
+  | 1 => {invUnaryFun} ∪ {f | ∃ k : ℕ, 1 ≤ k ∧ f = nthRootUnaryFun k} | _ => ∅
+
 /-- The arity-graded family consisting of unary reciprocal and binary restricted division. -/
-noncomputable def divInvFamily : Real.FunctionFamily
-  | 1 => {invUnaryFun}
-  | 2 => {restrictedDivFun}
-  | _ => ∅
+@[expose] noncomputable def divInvFamily : Real.FunctionFamily
+  | 1 => {invUnaryFun} | 2 => {restrictedDivFun} | _ => ∅
 
 lemma invUnaryFun_mem_divInvFamily : invUnaryFun ∈ divInvFamily 1 := rfl
-
 lemma restrictedDivFun_mem_divInvFamily : restrictedDivFun ∈ divInvFamily 2 := rfl
+
+/-- The Denef–van den Dries function family $\mathcal{F}_{\mathrm{an}, D}$: restricted
+real-analytic functions together with restricted division. -/
+@[expose] noncomputable def anDivFamily : Real.FunctionFamily :=
+  restrictedAnalyticFamily.union restrictedDivFamily
+
+/-- The restricted analytic inverse family $\mathcal{F}_{\mathrm{an}}(\cdot^{-1})$. -/
+@[expose] noncomputable def anInvFamily : Real.FunctionFamily :=
+  restrictedAnalyticFamily.union invFunctionFamily
 
 /-- The Denef–van den Dries expanded function family
 $\mathcal{F}_{\mathrm{an}, D, {}^{-1}} = \mathcal{F}_{\mathrm{an}} \cup \{D, {}^{-1}\}$. -/
-noncomputable def anDivInvFamily : Real.FunctionFamily :=
+@[expose] noncomputable def anDivInvFamily : Real.FunctionFamily :=
   restrictedAnalyticFamily.union divInvFamily
 
+/-- The Denef–van den Dries–Macintyre–Marker family
+$\mathcal{F}_{\mathrm{an}}^* = \mathcal{F}_{\mathrm{an}}(\cdot^{-1}, (\sqrt[n]{\cdot})_{n \ge 1})$.
+-/
+@[expose] noncomputable def anStarFamily : Real.FunctionFamily :=
+  anInvFamily.union rootFunctionFamily
+
+/-- The expanded analytic family $\mathcal{F}^* = \mathcal{F}_{\mathrm{an}, D, \mathrm{inv},
+(\cdot)^{1/k}}$. -/
+@[expose] noncomputable def anDivRootFamily : Real.FunctionFamily :=
+  anDivFamily.union invRootFamily
+
 lemma restrictedAnalyticFamily_subset_anDivInvFamily (n : ℕ) :
-    restrictedAnalyticFamily n ⊆ anDivInvFamily n :=
-  Set.subset_union_left
+    restrictedAnalyticFamily n ⊆ anDivInvFamily n := Set.subset_union_left
 
 lemma invUnaryFun_mem_anDivInvFamily : invUnaryFun ∈ anDivInvFamily 1 :=
   Or.inr invUnaryFun_mem_divInvFamily
@@ -107,9 +187,42 @@ lemma restrictedDivFun_mem_anDivInvFamily : restrictedDivFun ∈ anDivInvFamily 
   Or.inr restrictedDivFun_mem_divInvFamily
 
 lemma indicator_unitCube_mem_anDivInvFamily {n : ℕ} {g : (Fin n → ℝ) → ℝ}
-    (hg : AnalyticOnNhd ℝ g (unitCube n)) :
-    (unitCube n).indicator g ∈ anDivInvFamily n :=
+    (hg : AnalyticOnNhd ℝ g (unitCube n)) : (unitCube n).indicator g ∈ anDivInvFamily n :=
   Or.inl (indicator_unitCube_mem_restrictedAnalyticFamily hg)
+
+lemma divInvFamily_eq_union : divInvFamily = invFunctionFamily.union restrictedDivFamily := by
+  ext n f
+  rcases n with _ | _ | _ | n <;> simp [divInvFamily, invFunctionFamily, restrictedDivFamily,
+    FunctionFamily.union]
+
+lemma invRootFamily_eq_union : invRootFamily = invFunctionFamily.union rootFunctionFamily := by
+  ext n f
+  rcases n with _ | _ | n
+  · simp [invRootFamily, invFunctionFamily, rootFunctionFamily, FunctionFamily.union]
+  · simp only [invRootFamily, invFunctionFamily, rootFunctionFamily, FunctionFamily.union,
+      Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq]
+    exact or_congr_right ⟨fun ⟨k, hk, h⟩ ↦ ⟨k - 1, by rwa [Nat.sub_add_cancel hk]⟩,
+      fun ⟨d, h⟩ ↦ ⟨d + 1, Nat.succ_pos d, h⟩⟩
+  · simp [invRootFamily, invFunctionFamily, rootFunctionFamily, FunctionFamily.union]
+
+lemma anDivInvFamily_subset_anDivRootFamily (n : ℕ) :
+    anDivInvFamily n ⊆ anDivRootFamily n := by
+  intro f hf
+  rcases hf with hf | hf
+  · exact Or.inl (Or.inl hf)
+  · rcases n with _ | _ | _ | n
+    · exact hf.elim
+    · exact Or.inr (Or.inl hf)
+    · exact Or.inl (Or.inr hf)
+    · exact hf.elim
+
+lemma anStarFamily_subset_anDivRootFamily (n : ℕ) :
+    anStarFamily n ⊆ anDivRootFamily n := by
+  intro f hf
+  rcases hf with (hf | hf) | hf
+  · exact Or.inl (Or.inl hf)
+  · exact Or.inr (by simpa [invRootFamily_eq_union, FunctionFamily.union] using Or.inl hf)
+  · exact Or.inr (by simpa [invRootFamily_eq_union, FunctionFamily.union] using Or.inr hf)
 
 end Real
 
@@ -123,93 +236,91 @@ open FirstOrder Structure BoundedFormula
 noncomputable abbrev anDivInvLang : Language := realExpansion Real.anDivInvFamily
 
 /-- Constant term for $r \in \mathbb{R}$ in `anDivInvLang`. -/
-noncomputable def anConst {γ : Type*} (r : ℝ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anConst {γ : Type*} (r : ℝ) : anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.constSym r : anDivInvLang.Functions 0) Fin.elim0
 
 /-- Addition term in `anDivInvLang`. -/
-noncomputable def anAdd {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anAdd {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) :
+    anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.addSym : anDivInvLang.Functions 2) ![t₁, t₂]
 
 /-- Multiplication term in `anDivInvLang`. -/
-noncomputable def anMul {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anMul {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) :
+    anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.mulSym : anDivInvLang.Functions 2) ![t₁, t₂]
 
 /-- Negation term $(-1) \cdot t$ in `anDivInvLang`. -/
-noncomputable def anNeg {γ : Type*} (t : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anNeg {γ : Type*} (t : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
   anMul (anConst (-1)) t
 
 /-- Subtraction term $t_1 + (-1) \cdot t_2$ in `anDivInvLang`. -/
-noncomputable def anSub {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anSub {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) :
+    anDivInvLang.Term γ :=
   anAdd t₁ (anNeg t₂)
 
 /-- Natural-number power term in `anDivInvLang`. -/
-noncomputable def anPow {γ : Type*} (t : anDivInvLang.Term γ) : ℕ → anDivInvLang.Term γ
+@[expose] noncomputable def anPow {γ : Type*} (t : anDivInvLang.Term γ) :
+    ℕ → anDivInvLang.Term γ
   | 0 => anConst 1
   | n + 1 => anMul (anPow t n) t
 
 /-- Reciprocal term $t^{-1}$ in `anDivInvLang`. -/
-noncomputable def anInv {γ : Type*} (t : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anInv {γ : Type*} (t : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.familySym Real.invUnaryFun
     Real.invUnaryFun_mem_anDivInvFamily : anDivInvLang.Functions 1) ![t]
 
 /-- Restricted division term $D(t_1, t_2)$ in `anDivInvLang`. -/
-noncomputable def anDiv {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) : anDivInvLang.Term γ :=
+@[expose] noncomputable def anDiv {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) :
+    anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.familySym Real.restrictedDivFun
     Real.restrictedDivFun_mem_anDivInvFamily : anDivInvLang.Functions 2) ![t₁, t₂]
 
 /-- Family function application term in `anDivInvLang`. -/
-noncomputable def anFun {γ : Type*} {k : ℕ} (f : (Fin k → ℝ) → ℝ)
+@[expose] noncomputable def anFun {γ : Type*} {k : ℕ} (f : (Fin k → ℝ) → ℝ)
     (hf : f ∈ Real.anDivInvFamily k) (ts : Fin k → anDivInvLang.Term γ) : anDivInvLang.Term γ :=
   Term.func (RealExpansionFunc.familySym f hf : anDivInvLang.Functions k) ts
 
 /-- Restricted analytic function application term in `anDivInvLang`. -/
-noncomputable def anAnalyticFun {γ : Type*} {k : ℕ} (g : (Fin k → ℝ) → ℝ)
+@[expose] noncomputable def anAnalyticFun {γ : Type*} {k : ℕ} (g : (Fin k → ℝ) → ℝ)
     (hg : AnalyticOnNhd ℝ g (Real.unitCube k))
     (ts : Fin k → anDivInvLang.Term γ) : anDivInvLang.Term γ :=
   anFun ((Real.unitCube k).indicator g) (Real.indicator_unitCube_mem_anDivInvFamily hg) ts
 
 /-- Inequality formula $t_1 \le t_2$ in `anDivInvLang`. -/
-noncomputable def anLe {α : Type*} {n : ℕ} (t₁ t₂ : anDivInvLang.Term (α ⊕ Fin n)) :
+@[expose] noncomputable def anLe {α : Type*} {n : ℕ} (t₁ t₂ : anDivInvLang.Term (α ⊕ Fin n)) :
     anDivInvLang.BoundedFormula α n :=
   Relations.boundedFormula₂ (leSymb : anDivInvLang.Relations 2) t₁ t₂
 
 /-- Strict inequality formula $t_1 < t_2$ (encoded as $\neg (t_2 \le t_1)$) in `anDivInvLang`. -/
-noncomputable def anLt {α : Type*} {n : ℕ} (t₁ t₂ : anDivInvLang.Term (α ⊕ Fin n)) :
+@[expose] noncomputable def anLt {α : Type*} {n : ℕ} (t₁ t₂ : anDivInvLang.Term (α ⊕ Fin n)) :
     anDivInvLang.BoundedFormula α n :=
   ∼(anLe t₂ t₁)
 
 /-- Cube membership formula $\bigwedge_{i < k} (-1 \le t_i \land t_i \le 1)$ in `anDivInvLang`. -/
-noncomputable def anInCube {α : Type*} {n k : ℕ} (ts : Fin k → anDivInvLang.Term (α ⊕ Fin n)) :
+@[expose] noncomputable def anInCube {α : Type*} {n k : ℕ}
+    (ts : Fin k → anDivInvLang.Term (α ⊕ Fin n)) :
     anDivInvLang.BoundedFormula α n :=
   BoundedFormula.listInf ((List.finRange k).map fun i ↦
     anLe (anConst (-1)) (ts i) ⊓ anLe (ts i) (anConst 1))
 
-@[simp]
-lemma realize_anConst_real {γ : Type*} (r : ℝ) (v : γ → ℝ) :
+@[simp] lemma realize_anConst_real {γ : Type*} (r : ℝ) (v : γ → ℝ) :
     (anConst r).realize v = r := rfl
 
-@[simp]
-lemma realize_anAdd_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anAdd_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anAdd t₁ t₂).realize v = t₁.realize v + t₂.realize v := rfl
 
-@[simp]
-lemma realize_anMul_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anMul_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anMul t₁ t₂).realize v = t₁.realize v * t₂.realize v := rfl
 
-@[simp]
-lemma realize_anNeg_real {γ : Type*} (t : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anNeg_real {γ : Type*} (t : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anNeg t).realize v = -(t.realize v) := by
-  change (-1 : ℝ) * t.realize v = -(t.realize v)
-  ring
+  change (-1 : ℝ) * t.realize v = -(t.realize v); ring
 
-@[simp]
-lemma realize_anSub_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anSub_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anSub t₁ t₂).realize v = t₁.realize v - t₂.realize v := by
-  change t₁.realize v + (-1 : ℝ) * t₂.realize v = t₁.realize v - t₂.realize v
-  ring
+  change t₁.realize v + (-1 : ℝ) * t₂.realize v = t₁.realize v - t₂.realize v; ring
 
-@[simp]
-lemma realize_anPow_real {γ : Type*} (t : anDivInvLang.Term γ) (m : ℕ) (v : γ → ℝ) :
+@[simp] lemma realize_anPow_real {γ : Type*} (t : anDivInvLang.Term γ) (m : ℕ) (v : γ → ℝ) :
     (anPow t m).realize v = (t.realize v) ^ m := by
   induction m with
   | zero => rfl
@@ -217,12 +328,10 @@ lemma realize_anPow_real {γ : Type*} (t : anDivInvLang.Term γ) (m : ℕ) (v : 
     change (anPow t m).realize v * t.realize v = (t.realize v) ^ (m + 1)
     rw [ih, pow_succ]
 
-@[simp]
-lemma realize_anInv_real {γ : Type*} (t : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anInv_real {γ : Type*} (t : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anInv t).realize v = (t.realize v)⁻¹ := rfl
 
-@[simp]
-lemma realize_anDiv_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
+@[simp] lemma realize_anDiv_real {γ : Type*} (t₁ t₂ : anDivInvLang.Term γ) (v : γ → ℝ) :
     (anDiv t₁ t₂).realize v = Real.restrictedDivFun ![t₁.realize v, t₂.realize v] := by
   change Real.restrictedDivFun (fun i ↦ (![t₁, t₂] i).realize v) = _
   congr 1; ext i; fin_cases i <;> rfl
@@ -315,7 +424,7 @@ lemma isUniversal_alls {L : Language} {α : Type*} {n : ℕ} {φ : L.BoundedForm
 /-! ### 3. Translation from `Language.ring.sum Language.order` and Ordered-Ring Reduct -/
 
 /-- Syntactic translation of `(Language.ring.sum Language.order)`-terms into `anDivInvLang`. -/
-noncomputable def translateOrderRingTerm {γ : Type*} :
+@[expose] noncomputable def translateOrderRingTerm {γ : Type*} :
     (Language.ring.sum Language.order).Term γ → anDivInvLang.Term γ
   | .var a => Term.var a
   | .func (Sum.inl f) ts =>
@@ -329,7 +438,7 @@ noncomputable def translateOrderRingTerm {γ : Type*} :
 
 /-- Syntactic translation of `(Language.ring.sum Language.order)`-bounded formulas into
 `anDivInvLang`. -/
-noncomputable def translateOrderRingFormula {α : Type*} :
+@[expose] noncomputable def translateOrderRingFormula {α : Type*} :
     ∀ {n : ℕ}, (Language.ring.sum Language.order).BoundedFormula α n →
       anDivInvLang.BoundedFormula α n
   | _, .falsum => ⊥
@@ -362,7 +471,7 @@ lemma isQF_translateOrderRingFormula {α : Type*} {n : ℕ}
 
 /-- Canonical `(Language.ring.sum Language.order)`-structure induced by an
 `anDivInvLang`-structure, interpreting `-x` as `(-1) * x`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def orderRingStructureOfAnDivInv (M : Type*) [anDivInvLang.Structure M] :
     (Language.ring.sum Language.order).Structure M where
   funMap := fun {n} f x ↦
@@ -514,7 +623,7 @@ private lemma models_RCF_real_orderRingStructureOfAnDivInv :
 /-- The Denef–van den Dries base theory in `anDivInvLang`: all universal sentences true in
 $\mathbb{R}_{\mathrm{an}, D, {}^{-1}}$ together with the translated axioms of real closed fields
 `Theory.RCF`. -/
-noncomputable def anDivInvTheory : anDivInvLang.Theory :=
+@[expose] noncomputable def anDivInvTheory : anDivInvLang.Theory :=
   {σ : anDivInvLang.Sentence | σ.IsUniversal ∧ ℝ ⊨ σ} ∪
     translateOrderRingSentence '' Theory.RCF
 
@@ -589,7 +698,7 @@ theorem nonempty_of_model_anDivInvTheory (M : Type*) [anDivInvLang.Structure M] 
   ⟨funMap (L := anDivInvLang) (RealExpansionFunc.constSym 0 : anDivInvLang.Functions 0) Fin.elim0⟩
 
 /-- Canonical `Field` structure extracted from a model of `anDivInvTheory`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def anDivInvField (M : Type*) [anDivInvLang.Structure M] [M ⊨ anDivInvTheory] :
     Field M := by
   let _ : (Language.ring.sum Language.order).Structure M := orderRingStructureOfAnDivInv M
@@ -597,7 +706,7 @@ noncomputable def anDivInvField (M : Type*) [anDivInvLang.Structure M] [M ⊨ an
   exact OrderedRing.fieldOfModelOrderedField M
 
 /-- Canonical `LinearOrder` structure extracted from a model of `anDivInvTheory`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def anDivInvLinearOrder (M : Type*) [anDivInvLang.Structure M] [M ⊨ anDivInvTheory] :
     LinearOrder M := by
   let _ : (Language.ring.sum Language.order).Structure M := orderRingStructureOfAnDivInv M
@@ -755,7 +864,7 @@ lemma anDivInv_realize_anInCube {α : Type*} {n k : ℕ}
 
 /-- Canonical order-preserving ring homomorphism $\mathbb{R} \hookrightarrow M$ given by
 interpreting the constant symbols `RealExpansionFunc.constSym r`. -/
-noncomputable def anConstHom : ℝ →+*o M where
+@[expose] noncomputable def anConstHom : ℝ →+*o M where
   toFun r :=
     funMap (L := anDivInvLang) (RealExpansionFunc.constSym r : anDivInvLang.Functions 0) Fin.elim0
   map_one' := anDivInv_funMap_one M
@@ -939,7 +1048,7 @@ lemma analyticOnNhd_aeval_mvPolynomial {E : Type*} [NormedAddCommGroup E] [Norme
 
 /-- Convert a `(Language.ring.sum Language.order)`-term over `Fin k ⊕ Fin 0` into a multivariate
 integer polynomial in `MvPolynomial (Fin k) ℤ`. -/
-noncomputable def orderRingTermToMvPoly {k : ℕ} :
+@[expose] noncomputable def orderRingTermToMvPoly {k : ℕ} :
     (Language.ring.sum Language.order).Term (Fin k ⊕ Fin 0) → MvPolynomial (Fin k) ℤ
   | .var (Sum.inl i) => MvPolynomial.X i
   | .var (Sum.inr j) => Fin.elim0 j
@@ -953,7 +1062,7 @@ noncomputable def orderRingTermToMvPoly {k : ℕ} :
   | .func (Sum.inr f) _ => Empty.elim f
 
 /-- Canonical `anDivInvLang`-term evaluating a multivariate integer polynomial on `ts`. -/
-noncomputable def mvPolyAnTerm {k : ℕ} {γ : Type*} (p : MvPolynomial (Fin k) ℤ)
+@[expose] noncomputable def mvPolyAnTerm {k : ℕ} {γ : Type*} (p : MvPolynomial (Fin k) ℤ)
     (ts : Fin k → anDivInvLang.Term γ) : anDivInvLang.Term γ :=
   p.support.toList.foldr (fun d acc ↦
     anAdd (anMul (anConst (p.coeff d : ℝ))
@@ -1248,49 +1357,49 @@ end MvPolyBridge
 /-! ### 7. Helper Constructors for `(Language.ring.sum Language.order)` Terms & Formulas -/
 
 /-- Zero term in `Language.ring.sum Language.order`. -/
-def orZero {γ : Type*} : (Language.ring.sum Language.order).Term γ :=
+@[expose] def orZero {γ : Type*} : (Language.ring.sum Language.order).Term γ :=
   Term.func (Sum.inl FirstOrder.Ring.zeroFunc) Fin.elim0
 
 /-- One term in `Language.ring.sum Language.order`. -/
-def orOne {γ : Type*} : (Language.ring.sum Language.order).Term γ :=
+@[expose] def orOne {γ : Type*} : (Language.ring.sum Language.order).Term γ :=
   Term.func (Sum.inl FirstOrder.Ring.oneFunc) Fin.elim0
 
 /-- Addition term in `Language.ring.sum Language.order`. -/
-def orAdd {γ : Type*} (t₁ t₂ : (Language.ring.sum Language.order).Term γ) :
+@[expose] def orAdd {γ : Type*} (t₁ t₂ : (Language.ring.sum Language.order).Term γ) :
     (Language.ring.sum Language.order).Term γ :=
   Term.func (Sum.inl FirstOrder.Ring.addFunc) ![t₁, t₂]
 
 /-- Multiplication term in `Language.ring.sum Language.order`. -/
-def orMul {γ : Type*} (t₁ t₂ : (Language.ring.sum Language.order).Term γ) :
+@[expose] def orMul {γ : Type*} (t₁ t₂ : (Language.ring.sum Language.order).Term γ) :
     (Language.ring.sum Language.order).Term γ :=
   Term.func (Sum.inl FirstOrder.Ring.mulFunc) ![t₁, t₂]
 
 /-- Negation term in `Language.ring.sum Language.order`. -/
-def orNeg {γ : Type*} (t : (Language.ring.sum Language.order).Term γ) :
+@[expose] def orNeg {γ : Type*} (t : (Language.ring.sum Language.order).Term γ) :
     (Language.ring.sum Language.order).Term γ :=
   Term.func (Sum.inl FirstOrder.Ring.negFunc) ![t]
 
 /-- Natural-number power term in `Language.ring.sum Language.order`. -/
-def orPow {γ : Type*} (t : (Language.ring.sum Language.order).Term γ) :
+@[expose] def orPow {γ : Type*} (t : (Language.ring.sum Language.order).Term γ) :
     ℕ → (Language.ring.sum Language.order).Term γ
   | 0 => orOne
   | n + 1 => orMul (orPow t n) t
 
 /-- Inequality formula $t_1 \le t_2$ in `Language.ring.sum Language.order`. -/
-def orLe {α : Type*} {n : ℕ}
+@[expose] def orLe {α : Type*} {n : ℕ}
     (t₁ t₂ : (Language.ring.sum Language.order).Term (α ⊕ Fin n)) :
     (Language.ring.sum Language.order).BoundedFormula α n :=
   Relations.boundedFormula₂ (L := Language.ring.sum Language.order)
     (Sum.inr Language.orderRel.le) t₁ t₂
 
 /-- Strict inequality formula $t_1 < t_2$ in `Language.ring.sum Language.order`. -/
-def orLt {α : Type*} {n : ℕ}
+@[expose] def orLt {α : Type*} {n : ℕ}
     (t₁ t₂ : (Language.ring.sum Language.order).Term (α ⊕ Fin n)) :
     (Language.ring.sum Language.order).BoundedFormula α n :=
   ∼(orLe t₂ t₁)
 
 /-- Monic polynomial term $t^d + \sum_{i < d} c_i t^i$ in `Language.ring.sum Language.order`. -/
-def orMonicPoly {γ : Type*} {d : ℕ}
+@[expose] def orMonicPoly {γ : Type*} {d : ℕ}
     (cs : Fin d → (Language.ring.sum Language.order).Term γ)
     (t : (Language.ring.sum Language.order).Term γ) :
     (Language.ring.sum Language.order).Term γ :=

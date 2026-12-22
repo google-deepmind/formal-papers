@@ -38,6 +38,11 @@ Beltrami--Klein and parabolic separating witnesses.
   `isBerwaldMetricOn_euclidean`, `isDouglasMetricOn_euclidean`, `isProjectivelyFlatOn_euclidean`,
   `isLocallyProjectivelyFlatOn_euclidean`, `isConstantSectionalCurvatureRiemannianOn_beltrami`,
   `isLocallyProjectivelyFlat_not_projectivelyFlat_parabola`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma fderiv_congr_nhds {E G : Type*} [NormedAddCommGroup E] [NormedSpac
 private lemma differentiableAt_smulRight {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {L : E → E →L[ℝ] ℝ} {g : E → E} {x : E} (hL : DifferentiableAt ℝ L x)
     (hg : DifferentiableAt ℝ g x) : DifferentiableAt ℝ (fun z ↦ (L z).smulRight (g z)) x :=
-  (((ContinuousLinearMap.smulRightL ℝ E E).hasFDerivAt.comp x hL.hasFDerivAt).clm_apply
+  (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).hasFDerivAt.comp x hL.hasFDerivAt).clm_apply
     hg.hasFDerivAt).differentiableAt
 
 private lemma fderiv_eval {E G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

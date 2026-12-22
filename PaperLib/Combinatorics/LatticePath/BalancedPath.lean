@@ -30,6 +30,11 @@ mirror symmetry on every flaw slice, and binomial enumeration.
   `staircaseFlaws`, `staircaseRightAbove`, `staircaseUpBelow`, `staircaseRightBelow`,
   `IsStaircaseDyck`, `staircaseDyckEquivDyckWord`, `mirrorPath`, `FlawSlice`, `mirrorSliceEquiv`,
   `card_latticePath_eq_choose`, `card_latticePath_diag`, `card_latticePath_diag_eq_centralBinom`.
+
+## References
+
+* Muhammad Adam Dombrowski, *Mirror Variations on Catalan Multijections*, arXiv:2608.00431
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,26 +113,26 @@ abbrev MountainGridPath (n : ℕ) : Type :=
     γ.vertex 0 = ![0, 0] ∧ γ.vertex (Fin.last (2 * n)) = ![(2 * n : ℤ), 0]}
 
 private theorem staircaseGrid_vertex_eq_count {m n : ℕ} (γ : StaircaseGridPath m n) :
-    let steps := List.ofFn fun i : Fin (m + n) ↦ decide (γ.1.stepVec i 0 = 0)
+    let steps := List.ofFn fun i : Fin (m + n) ↦ decide (γ.val.stepVec i 0 = 0)
     ∀ j (hj : j ≤ m + n),
-      γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = ((steps.take j).count false : ℤ) ∧
-      γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = ((steps.take j).count true : ℤ) := by
-  intro steps j; induction j with | zero => exact fun _ ↦ by simp [γ.2.1] | succ j ih =>
+      γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = ((steps.take j).count false : ℤ) ∧
+      γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = ((steps.take j).count true : ℤ) := by
+  intro steps j; induction j with | zero => exact fun _ ↦ by simp [γ.property.1] | succ j ih =>
     intro hj; obtain ⟨h0, h1⟩ := ih (Nat.le_of_succ_le hj); let i : Fin (m + n) := ⟨j, hj⟩
     have hjlt : j < steps.length := by simp only [steps, List.length_ofFn]; omega
-    have hv0 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 0
-    have hv1 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 1
+    have hv0 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 0
+    have hv1 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 1
     rw [List.take_succ_eq_append_getElem hjlt, List.count_append, List.count_append]
-    rcases (mem_staircaseStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;>
-      (have hb : steps[j]'hjlt = decide (γ.1.stepVec i 0 = 0) := by simp [steps, i]
+    rcases (mem_staircaseStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;>
+      (have hb : steps[j]'hjlt = decide (γ.val.stepVec i 0 = 0) := by simp [steps, i]
        rw [hs] at hb; rw [hb]; simp_all [i])
 
 private theorem staircaseGrid_endPoint_eq {m n : ℕ} (γ : StaircaseGridPath m n) :
     PaperLib.CylindricPartition.endPoint (0, 0)
-      (List.ofFn fun i : Fin (m + n) ↦ decide (γ.1.stepVec i 0 = 0)) = ((m : ℤ), (n : ℤ)) := by
+      (List.ofFn fun i : Fin (m + n) ↦ decide (γ.val.stepVec i 0 = 0)) = ((m : ℤ), (n : ℤ)) := by
   have hlast := staircaseGrid_vertex_eq_count γ (m + n) le_rfl
   rw [List.take_of_length_le List.length_ofFn.le,
-    show (⟨m + n, _⟩ : Fin (m + n + 1)) = Fin.last (m + n) from rfl, γ.2.2] at hlast
+    show (⟨m + n, _⟩ : Fin (m + n + 1)) = Fin.last (m + n) from rfl, γ.property.2] at hlast
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hlast
   rw [PaperLib.CylindricPartition.endPoint_def, zero_add,
     zero_add]; exact Prod.ext hlast.1.symm hlast.2.symm
@@ -148,17 +153,17 @@ private theorem latticePath_stepDelta_vec {m n : ℕ}
 `PaperLib.CylindricPartition.LatticePath (0, 0) (m, n)`. -/
 def staircaseGridEquivLatticePath (m n : ℕ) :
     StaircaseGridPath m n ≃ PaperLib.CylindricPartition.LatticePath (0, 0) (m, n) where
-  toFun γ := ⟨List.ofFn fun i : Fin (m + n) ↦ decide (γ.1.stepVec i 0 = 0),
+  toFun γ := ⟨List.ofFn fun i : Fin (m + n) ↦ decide (γ.val.stepVec i 0 = 0),
     by exact staircaseGrid_endPoint_eq γ⟩
   invFun P := ⟨⟨fun t ↦ ![(P.vertex t.val).1, (P.vertex t.val).2], fun i ↦ by
       rw [latticePath_stepDelta_vec P i, mem_staircaseStepSet_iff]; split_ifs <;> simp⟩,
     by simp [P.vertex_zero], by have h : P.steps.length = m + n := by have := P.length_eq; omega
                                 simp [Fin.val_last, ← h, P.vertex_length]⟩
-  left_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec γ.2.1.symm fun i ↦ by
+  left_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec γ.property.1.symm fun i ↦ by
     change ![(PaperLib.CylindricPartition.LatticePath.vertex _ i.succ.val).1, _] -
       ![(PaperLib.CylindricPartition.LatticePath.vertex _ i.castSucc.val).1, _] = _
     rw [latticePath_stepDelta_vec _ i]; simp only [List.getElem_ofFn, Fin.eta]
-    rcases (mem_staircaseStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;> simp [hs])
+    rcases (mem_staircaseStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;> simp [hs])
   right_inv P := PaperLib.CylindricPartition.LatticePath.ext (List.ext_getElem
     (by have := P.length_eq; simp; omega) fun j _ hj₂ ↦ by
       dsimp only; rw [List.getElem_ofFn, LatticeStepPath.stepVec_def]; dsimp only
@@ -168,12 +173,12 @@ def staircaseGridEquivLatticePath (m n : ℕ) :
 /-- Forward step-list formula for `staircaseGridEquivLatticePath`. -/
 @[simp, grind =] theorem staircaseGridEquivLatticePath_apply_steps (m n : ℕ)
     (γ : StaircaseGridPath m n) : (staircaseGridEquivLatticePath m n γ).steps =
-      List.ofFn fun i : Fin (m + n) ↦ decide (γ.1.stepVec i 0 = 0) := rfl
+      List.ofFn fun i : Fin (m + n) ↦ decide (γ.val.stepVec i 0 = 0) := rfl
 
 /-- Inverse vertex formula for `staircaseGridEquivLatticePath`. -/
 @[simp, grind =] theorem staircaseGridEquivLatticePath_symm_apply_vertex (m n : ℕ)
     (P : PaperLib.CylindricPartition.LatticePath (0, 0) (m, n)) (t : Fin (m + n + 1)) :
-    ((staircaseGridEquivLatticePath m n).symm P).1.vertex t =
+    ((staircaseGridEquivLatticePath m n).symm P).val.vertex t =
       ![(P.vertex t.val).1, (P.vertex t.val).2] := rfl
 
 /-- `Fintype` instance on `StaircaseGridPath m n`. -/
@@ -746,9 +751,9 @@ def latticePathEquivBalancedStepList (n : ℕ) :
   toFun P := ⟨P.steps.map staircaseToDyckStep,
     by rw [count_U_map_staircaseToDyckStep]; have := P.count_true; omega,
     by rw [count_D_map_staircaseToDyckStep]; have := P.count_false; omega⟩
-  invFun l := ⟨l.1.map dyckToStaircaseStep, by
+  invFun l := ⟨l.val.map dyckToStaircaseStep, by
     rw [PaperLib.CylindricPartition.endPoint_def, count_false_map_dyckToStaircaseStep,
-      count_true_map_dyckToStaircaseStep, l.2.1, l.2.2]; simp⟩
+      count_true_map_dyckToStaircaseStep, l.property.1, l.property.2]; simp⟩
   left_inv P := by apply PaperLib.CylindricPartition.LatticePath.ext; simp [List.map_map,
     Function.comp_def]
   right_inv l := by apply Subtype.ext; simp [List.map_map, Function.comp_def]
@@ -756,48 +761,49 @@ def latticePathEquivBalancedStepList (n : ℕ) :
 /-- Forward formula for `latticePathEquivBalancedStepList`. -/
 @[simp, grind =] theorem latticePathEquivBalancedStepList_apply_val (n : ℕ)
     (P : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n)) :
-    (latticePathEquivBalancedStepList n P).1 = P.steps.map staircaseToDyckStep := rfl
+    (latticePathEquivBalancedStepList n P).val = P.steps.map staircaseToDyckStep := rfl
 
 /-- Inverse step-list formula for `latticePathEquivBalancedStepList`. -/
 @[simp, grind =] theorem latticePathEquivBalancedStepList_symm_apply_steps (n : ℕ)
     (l : BalancedStepList n) :
-    ((latticePathEquivBalancedStepList n).symm l).steps = l.1.map dyckToStaircaseStep := rfl
+    ((latticePathEquivBalancedStepList n).symm l).steps = l.val.map dyckToStaircaseStep := rfl
 
 /-- `Fintype` instance on `BalancedStepList n`. -/
 noncomputable instance instFintypeBalancedStepList (n : ℕ) : Fintype (BalancedStepList n) :=
   Fintype.ofEquiv _ (latticePathEquivBalancedStepList n)
 
-private theorem balancedStepList_length {n : ℕ} (l : BalancedStepList n) : l.1.length = 2 * n := by
-  have := count_U_add_count_D l.1; rw [l.2.1, l.2.2] at this; omega
+private theorem balancedStepList_length {n : ℕ} (l : BalancedStepList n) : l.val.length =
+    2 * n := by
+  have := count_U_add_count_D l.val; rw [l.property.1, l.property.2] at this; omega
 
 private theorem dyckHeight_take_succ_sub (l : List DyckStep) {j : ℕ} (hj : j < l.length) :
     dyckHeight (l.take (j + 1)) - dyckHeight (l.take j) = if l[j] = U then 1 else -1 := by
   rw [List.take_succ_eq_append_getElem hj, dyckHeight_append]; cases l[j] <;> simp [dyckHeight_def]
 
 private theorem mountainGrid_vertex_eq_dyckHeight {n : ℕ} (γ : MountainGridPath n) :
-    let l := List.ofFn fun i : Fin (2 * n) ↦ if γ.1.stepVec i 1 = 1 then U else D
-    ∀ j (hj : j ≤ 2 * n), γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = (j : ℤ) ∧
-      γ.1.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = dyckHeight (l.take j) := by
-  intro l j; induction j with | zero => exact fun _ ↦ by simp [γ.2.1] | succ j ih =>
+    let l := List.ofFn fun i : Fin (2 * n) ↦ if γ.val.stepVec i 1 = 1 then U else D
+    ∀ j (hj : j ≤ 2 * n), γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 0 = (j : ℤ) ∧
+      γ.val.vertex ⟨j, Nat.lt_succ_of_le hj⟩ 1 = dyckHeight (l.take j) := by
+  intro l j; induction j with | zero => exact fun _ ↦ by simp [γ.property.1] | succ j ih =>
     intro hj; obtain ⟨h0, h1⟩ := ih (Nat.le_of_succ_le hj); let i : Fin (2 * n) := ⟨j, hj⟩
     have hjlt : j < l.length := by simp only [l, List.length_ofFn]; omega
-    have hv0 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 0
-    have hv1 := congrFun (γ.1.vertex_succ_eq_add_stepVec i) 1
+    have hv0 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 0
+    have hv1 := congrFun (γ.val.vertex_succ_eq_add_stepVec i) 1
     simp only [Pi.add_apply] at hv0 hv1
     rw [show i.castSucc = ⟨j, Nat.lt_succ_of_le (Nat.le_of_succ_le hj)⟩ from rfl,
       show i.succ = ⟨j + 1, Nat.lt_succ_of_le hj⟩ from rfl] at hv0 hv1
-    have hs1 : γ.1.stepVec i 0 = 1 ∧
-        (if l[j]'hjlt = U then (1 : ℤ) else -1) = γ.1.stepVec i 1 := by
-      rcases (mem_mountainStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;> simp [l, hs, i]
+    have hs1 : γ.val.stepVec i 0 = 1 ∧
+        (if l[j]'hjlt = U then (1 : ℤ) else -1) = γ.val.stepVec i 1 := by
+      rcases (mem_mountainStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;> simp [l, hs, i]
     rw [hv0, hv1, hs1.1, ← hs1.2, ← dyckHeight_take_succ_sub l hjlt]
     exact ⟨by omega, by omega⟩
 
 private theorem mountainGrid_list_balanced {n : ℕ} (γ : MountainGridPath n) :
-    let l := List.ofFn fun i : Fin (2 * n) ↦ if γ.1.stepVec i 1 = 1 then U else D
+    let l := List.ofFn fun i : Fin (2 * n) ↦ if γ.val.stepVec i 1 = 1 then U else D
     l.count U = n ∧ l.count D = n := by
   intro l; have hlast := mountainGrid_vertex_eq_dyckHeight γ (2 * n) le_rfl
   rw [List.take_of_length_le List.length_ofFn.le,
-    show (⟨2 * n, _⟩ : Fin (2 * n + 1)) = Fin.last (2 * n) from rfl, γ.2.2] at hlast
+    show (⟨2 * n, _⟩ : Fin (2 * n + 1)) = Fin.last (2 * n) from rfl, γ.property.2] at hlast
   have hdy : dyckHeight l = 0 := by simpa using hlast.2.symm
   have hsum := count_U_add_count_D l; rw [List.length_ofFn] at hsum; rw [dyckHeight_def] at hdy
   exact ⟨by omega, by omega⟩
@@ -814,35 +820,35 @@ private theorem mountain_stepVec_eq (l : List DyckStep) {i : ℕ} (hi : i < l.le
 /-- Canonical equivalence between `MountainGridPath n` and `BalancedStepList n`. -/
 def mountainGridEquivBalancedStepList (n : ℕ) : MountainGridPath n ≃ BalancedStepList n where
   toFun γ := ⟨List.ofFn fun i : Fin (2 * n) ↦
-    if γ.1.stepVec i 1 = 1 then U else D, by exact mountainGrid_list_balanced γ⟩
-  invFun l := ⟨⟨fun t ↦ ![(t.val : ℤ), dyckHeight (l.1.take t.val)], fun i ↦ by
+    if γ.val.stepVec i 1 = 1 then U else D, by exact mountainGrid_list_balanced γ⟩
+  invFun l := ⟨⟨fun t ↦ ![(t.val : ℤ), dyckHeight (l.val.take t.val)], fun i ↦ by
       have hlen := balancedStepList_length l
       change ![((i.succ.val : ℕ) : ℤ), _] - ![(i.castSucc.val : ℤ), _] ∈ mountainStepSet
       simp only [Fin.val_succ, Fin.val_castSucc]
-      rw [mountain_stepVec_eq l.1 (by omega), mem_mountainStepSet_iff]; split_ifs <;> simp⟩,
+      rw [mountain_stepVec_eq l.val (by omega), mem_mountainStepSet_iff]; split_ifs <;> simp⟩,
     by simp, by simp only [Fin.val_last, List.take_of_length_le (balancedStepList_length l).le,
-      dyckHeight_def, l.2.1, l.2.2, sub_self]; rfl⟩
-  left_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec γ.2.1.symm fun i ↦ by
+      dyckHeight_def, l.property.1, l.property.2, sub_self]; rfl⟩
+  left_inv γ := Subtype.ext (LatticeStepPath.ext_start_stepVec γ.property.1.symm fun i ↦ by
     dsimp only [LatticeStepPath.stepVec]; simp only [Fin.val_succ, Fin.val_castSucc]
     rw [mountain_stepVec_eq _ (by simp)]
     simp only [List.getElem_ofFn, Fin.eta, ← LatticeStepPath.stepVec_def]
-    rcases (mem_mountainStepSet_iff.mp (γ.1.stepVec_mem i)) with hs | hs <;> simp [hs])
+    rcases (mem_mountainStepSet_iff.mp (γ.val.stepVec_mem i)) with hs | hs <;> simp [hs])
   right_inv l := Subtype.ext (List.ext_getElem (by simp [balancedStepList_length l])
     fun j _ hj₂ ↦ by
       dsimp only; rw [List.getElem_ofFn, LatticeStepPath.stepVec_def]; dsimp only
-      simp only [Fin.val_succ, Fin.val_castSucc]; simp_rw [mountain_stepVec_eq l.1 hj₂]
-      cases l.1[j]'hj₂ <;> simp)
+      simp only [Fin.val_succ, Fin.val_castSucc]; simp_rw [mountain_stepVec_eq l.val hj₂]
+      cases l.val[j]'hj₂ <;> simp)
 
 /-- Forward step-list formula for `mountainGridEquivBalancedStepList`. -/
 @[simp, grind =] theorem mountainGridEquivBalancedStepList_apply_val (n : ℕ)
-    (γ : MountainGridPath n) : (mountainGridEquivBalancedStepList n γ).1 =
-      List.ofFn fun i : Fin (2 * n) ↦ if γ.1.stepVec i 1 = 1 then U else D := rfl
+    (γ : MountainGridPath n) : (mountainGridEquivBalancedStepList n γ).val =
+      List.ofFn fun i : Fin (2 * n) ↦ if γ.val.stepVec i 1 = 1 then U else D := rfl
 
 /-- Inverse vertex formula for `mountainGridEquivBalancedStepList`. -/
 @[simp, grind =] theorem mountainGridEquivBalancedStepList_symm_apply_vertex (n : ℕ)
     (l : BalancedStepList n) (t : Fin (2 * n + 1)) :
-    ((mountainGridEquivBalancedStepList n).symm l).1.vertex t =
-      ![(t.val : ℤ), dyckHeight (l.1.take t.val)] := rfl
+    ((mountainGridEquivBalancedStepList n).symm l).val.vertex t =
+      ![(t.val : ℤ), dyckHeight (l.val.take t.val)] := rfl
 
 /-- `Fintype` instance on `MountainGridPath n`. -/
 noncomputable instance instFintypeMountainGridPath (n : ℕ) : Fintype (MountainGridPath n) :=
@@ -862,7 +868,7 @@ theorem staircaseEquivMountain_def (n : ℕ) :
 /-- Vertex formula for `staircaseEquivMountain`. -/
 @[simp, grind =] theorem staircaseEquivMountain_apply_vertex (n : ℕ)
     (P : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n)) (t : Fin (2 * n + 1)) :
-    (staircaseEquivMountain n P).1.vertex t =
+    (staircaseEquivMountain n P).val.vertex t =
       ![(t.val : ℤ), (P.vertex t.val).2 - (P.vertex t.val).1] := by
   simp [staircaseEquivMountain_def, dyckHeight_take_map_staircaseToDyckStep]
 
@@ -985,10 +991,10 @@ theorem isStaircaseDyck_iff_flaws_eq_zero {n : ℕ}
 
 private theorem dyckWord_to_staircase_endPoint {n : ℕ} (p : {p : DyckWord // p.semilength = n}) :
     PaperLib.CylindricPartition.endPoint (0, 0)
-      ((p.1.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep) = ((n : ℤ), (n : ℤ)) := by
+      ((p.val.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep) = ((n : ℤ), (n : ℤ)) := by
   rw [PaperLib.CylindricPartition.endPoint_def, count_false_map_dyckToStaircaseStep,
     count_true_map_dyckToStaircaseStep, count_D_map_flip, count_U_map_flip,
-    ← p.1.count_U_eq_count_D, show p.1.toList.count U = n from p.2]; simp
+    ← p.val.count_U_eq_count_D, show p.val.toList.count U = n from p.property]; simp
 
 /-- Canonical equivalence between subdiagonal Dyck paths from `(0, 0)` to `(n, n)` and Mathlib
 `DyckWord`s of semilength `n`. -/
@@ -996,17 +1002,17 @@ def staircaseDyckEquivDyckWord (n : ℕ) :
     {P : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n) // IsStaircaseDyck P} ≃
       {p : DyckWord // p.semilength = n} where
   toFun P :=
-    let hdy := (isDyckList_map_flip _).mpr ((isStaircaseDyck_iff_isNegDyckList P.1).mp P.2)
-    ⟨⟨(P.1.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip,
+    let hdy := (isDyckList_map_flip _).mpr ((isStaircaseDyck_iff_isNegDyckList P.val).mp P.property)
+    ⟨⟨(P.val.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip,
       by have h0 := ((isDyckList_def _).mp hdy).1; rw [dyckHeight_def] at h0; omega,
       fun i ↦ by have hi := ((isDyckList_def _).mp hdy).2 i; rw [dyckHeight_def] at hi; omega⟩,
-      by change ((P.1.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip).count U = n
+      by change ((P.val.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip).count U = n
          simp only [count_U_map_flip, count_D_map_staircaseToDyckStep]
-         have := P.1.count_false; omega⟩
-  invFun p := ⟨⟨(p.1.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep,
+         have := P.val.count_false; omega⟩
+  invFun p := ⟨⟨(p.val.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep,
     by exact dyckWord_to_staircase_endPoint p⟩, by
       rw [isStaircaseDyck_iff_isNegDyckList, List.map_map]
-      simpa [Function.comp_def, isNegDyckList_map_flip] using isDyckList_toList p.1⟩
+      simpa [Function.comp_def, isNegDyckList_map_flip] using isDyckList_toList p.val⟩
   left_inv P := Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext (by
     dsimp only; simp [List.map_map, Function.comp_def]))
   right_inv p := Subtype.ext (DyckWord.ext (by dsimp only; simp [List.map_map, Function.comp_def]))
@@ -1014,14 +1020,14 @@ def staircaseDyckEquivDyckWord (n : ℕ) :
 /-- Forward step-list formula for `staircaseDyckEquivDyckWord`. -/
 @[simp, grind =] theorem staircaseDyckEquivDyckWord_apply_toList (n : ℕ)
     (P : {P : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n) // IsStaircaseDyck P}) :
-    ((staircaseDyckEquivDyckWord n P).1 : DyckWord).toList =
-      (P.1.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip := rfl
+    ((staircaseDyckEquivDyckWord n P).val : DyckWord).toList =
+      (P.val.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip := rfl
 
 /-- Inverse step-list formula for `staircaseDyckEquivDyckWord`. -/
 @[simp, grind =] theorem staircaseDyckEquivDyckWord_symm_apply_steps (n : ℕ)
     (p : {p : DyckWord // p.semilength = n}) :
-    ((staircaseDyckEquivDyckWord n).symm p).1.steps =
-      (p.1.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep := rfl
+    ((staircaseDyckEquivDyckWord n).symm p).val.steps =
+      (p.val.toList.map PaperLib.DyckStep.flip).map dyckToStaircaseStep := rfl
 
 private theorem mirrorPath_endPoint {n : ℕ} (P : PaperLib.CylindricPartition.LatticePath (0, 0) (n,
     n)) :
@@ -1101,14 +1107,14 @@ abbrev FlawSlice (n k : ℕ) : Type :=
 
 /-- Mirror involution restricted to each flaw slice `FlawSlice n k`. -/
 def mirrorSliceEquiv (n k : ℕ) : FlawSlice n k ≃ FlawSlice n k where
-  toFun P := ⟨mirrorPath P.1, by rw [staircaseFlaws_mirrorPath, P.2]⟩
-  invFun P := ⟨mirrorPath P.1, by rw [staircaseFlaws_mirrorPath, P.2]⟩
-  left_inv P := Subtype.ext (mirrorPath_mirrorPath P.1)
-  right_inv P := Subtype.ext (mirrorPath_mirrorPath P.1)
+  toFun P := ⟨mirrorPath P.val, by rw [staircaseFlaws_mirrorPath, P.property]⟩
+  invFun P := ⟨mirrorPath P.val, by rw [staircaseFlaws_mirrorPath, P.property]⟩
+  left_inv P := Subtype.ext (mirrorPath_mirrorPath P.val)
+  right_inv P := Subtype.ext (mirrorPath_mirrorPath P.val)
 
 /-- Underlying path of `mirrorSliceEquiv n k P` equals `mirrorPath P.1`. -/
 @[simp, grind =] theorem coe_mirrorSliceEquiv_apply (n k : ℕ) (P : FlawSlice n k) :
-    (mirrorSliceEquiv n k P).1 = mirrorPath P.1 := rfl
+    (mirrorSliceEquiv n k P).val = mirrorPath P.val := rfl
 
 /-- `mirrorSliceEquiv n k` is self-inverse. -/
 @[simp] theorem mirrorSliceEquiv_symm (n k : ℕ) :
@@ -1132,12 +1138,12 @@ theorem card_latticePath_eq_choose (m n : ℕ) :
           P.steps[i.val]'(by have := P.length_eq; omega) = false,
         Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (count_false_list_eq
           (by have := P.length_eq; omega)).symm.trans (by have := P.count_false; omega)⟩⟩
-      invFun := fun s ↦ ⟨f s.1, by
-        have hcf : (f s.1).count false = m := (count_false_list_eq List.length_ofFn).trans
-          (by simpa [f] using (Finset.mem_powersetCard.mp s.2).2)
-        have hc := PaperLib.CylindricPartition.count_false_add_count_true (f s.1)
+      invFun := fun s ↦ ⟨f s.val, by
+        have hcf : (f s.val).count false = m := (count_false_list_eq List.length_ofFn).trans
+          (by simpa [f] using (Finset.mem_powersetCard.mp s.property).2)
+        have hc := PaperLib.CylindricPartition.count_false_add_count_true (f s.val)
         rw [List.length_ofFn, hcf] at hc
-        rw [PaperLib.CylindricPartition.endPoint_def, hcf, show (f s.1).count true =
+        rw [PaperLib.CylindricPartition.endPoint_def, hcf, show (f s.val).count true =
           n by omega]; simp⟩
       left_inv := fun P ↦ PaperLib.CylindricPartition.LatticePath.ext (List.ext_getElem
         (by have := P.length_eq; simp [f]; omega) fun j _ hj₂ ↦ by

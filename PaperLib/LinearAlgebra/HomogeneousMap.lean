@@ -40,6 +40,11 @@ Subsingleton Y`.
   `HomogeneousMap.rational_fin_two_rat_notMem_linearSubmodule`, and
   `HomogeneousMap.not_isHomogeneousMap_const_one_rat`: non-vacuity and non-tautology witnesses on
   `Fin 1 → ℚ`, `Fin 2 → ℚ`, and `ℚ`.
+
+## References
+
+* Yang Chen, Yongqi Luo, Junzi Xu, *Module-Valued 2-Local Derivations on Reductive Lie
+  Algebras*, arXiv:2608.20681 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,7 +472,7 @@ private lemma exists_dual_pair_witness {α β : Module.Dual F X}
     have hinf : (⨅ _ : Unit, LinearMap.ker α) ≤ LinearMap.ker β := by simpa using hle
     have hspan := mem_span_of_iInf_ker_le_ker hinf
     exact hβ_not (by simpa [Set.range_const] using hspan)
-  rw [IsConcreteLE.not_le_iff_exists] at hker_not_le₁ hker_not_le₂
+  rw [not_le_iff_exists_mem_notMem] at hker_not_le₁ hker_not_le₂
   obtain ⟨x₀, hx₀β, hx₀α⟩ := hker_not_le₁
   obtain ⟨y₀, hy₀α, hy₀β⟩ := hker_not_le₂
   rw [LinearMap.mem_ker] at hx₀β hx₀α hy₀α hy₀β

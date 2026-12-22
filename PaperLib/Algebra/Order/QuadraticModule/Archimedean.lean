@@ -4,6 +4,7 @@ public import PaperLib.Algebra.Order.Positivstellensatz
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Ring.Semireal
 
 /-!
 # Real Character Loci and Archimedean Quadratic Modules on Commutative Real Algebras
@@ -47,12 +48,6 @@ theorem, and the finitely-generated-subalgebra criterion for Archimedean preorde
 
 open Set Topology
 open scoped TauCeti.PointTopology
-
-private lemma isSumSq_map {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
-    {s : R} (hs : IsSumSq s) : IsSumSq (f s) := by
-  induction hs with
-  | zero => simp
-  | sq_add a _ ih => rw [map_add, map_mul]; exact (IsSumSq.mul_self _).add ih
 
 namespace AlgHom
 
@@ -125,11 +120,11 @@ theorem realCharacterLocus_comap_of_surjective (φ : B →ₐ[ℝ] A) (hφ : Fun
   ext β
   constructor
   · intro hβ
-    have hker : ∀ b ∈ RingHom.ker φ, β b = 0 := fun b hb ↦ by
-      rw [RingHom.mem_ker] at hb
-      have hpos : 0 ≤ β b := hβ b (by change φ b ∈ Q; rw [hb]; exact Q.zero_mem)
+    have hker : ∀ b ∈ RingHom.ker (φ : B →+* A), β b = 0 := fun b hb ↦ by
+      have hφb : φ b = 0 := RingHom.mem_ker.mp hb
+      have hpos : 0 ≤ β b := hβ b (by change φ b ∈ Q; rw [hφb]; exact Q.zero_mem)
       have hneg : 0 ≤ β (-b) :=
-        hβ (-b) (by change φ (-b) ∈ Q; rw [map_neg, hb, neg_zero]; exact Q.zero_mem)
+        hβ (-b) (by change φ (-b) ∈ Q; rw [map_neg, hφb, neg_zero]; exact Q.zero_mem)
       rw [map_neg] at hneg
       linarith
     have hmem : β ∈ Set.range (fun α : A →ₐ[ℝ] ℝ ↦ α.comp φ) := by
@@ -176,7 +171,7 @@ unchanged. -/
     fun α hα ↦ ?_
   let Sα : Subsemiring A := (Subsemiring.nonneg ℝ).comap α.toRingHom
   refine (Subsemiring.preorderingClosure_le_iff (S := Sα)).mpr ⟨fun s hs ↦ ?_, hα⟩
-  exact (isSumSq_map α.toRingHom (Subsemiring.mem_sumSq.mp hs)).nonneg
+  exact ((Subsemiring.mem_sumSq.mp hs).map α).nonneg
 
 end CommSemiring
 
@@ -598,8 +593,8 @@ theorem isCompact_realCharacterLocus_iff_isArchimedeanOn_of_finiteType [Algebra.
       rw [← AlgHom.range_eq_top, ← Algebra.adjoin_range_eq_range_aeval]
       simpa using hs
     have hnoeth : IsNoetherianRing (MvPolynomial s ℝ) := inferInstance
-    obtain ⟨K₀, hK₀⟩ := hnoeth.noetherian (RingHom.ker φ)
-    have hlift : ∀ g : G, ∃ p : MvPolynomial s ℝ, φ p = g.1 := fun g ↦ hφ g.1
+    obtain ⟨K₀, hK₀⟩ := hnoeth.noetherian (RingHom.ker φ.toRingHom)
+    have hlift : ∀ g : G, ∃ p : MvPolynomial s ℝ, φ p = g.val := fun g ↦ hφ g.val
     choose lift hlift_eq using hlift
     have : Finite G := hG.to_subtype
     let Glift : Set (MvPolynomial s ℝ) := Set.range lift
@@ -607,12 +602,12 @@ theorem isCompact_realCharacterLocus_iff_isArchimedeanOn_of_finiteType [Algebra.
       (Neg.neg '' (K₀ : Set (MvPolynomial s ℝ)))
     have hG'_fin : G'.Finite :=
       ((Set.finite_range lift).union K₀.finite_toSet).union (K₀.finite_toSet.image Neg.neg)
-    let e : (A →ₐ[ℝ] ℝ) → (s → ℝ) := fun α i ↦ α i.1
+    let e : (A →ₐ[ℝ] ℝ) → (s → ℝ) := fun α i ↦ α i.val
     have he_cont : Continuous e :=
-      continuous_pi fun i ↦ TauCeti.PointTopology.continuous_eval i.1
+      continuous_pi fun i ↦ TauCeti.PointTopology.continuous_eval i.val
     have heval_comp (α : A →ₐ[ℝ] ℝ) (q : MvPolynomial s ℝ) :
         MvPolynomial.eval (e α) q = α (φ q) := by
-      change MvPolynomial.aeval (fun i : s ↦ α i.1) q = α (MvPolynomial.aeval Subtype.val q)
+      change MvPolynomial.aeval (fun i : s ↦ α i.val) q = α (MvPolynomial.aeval Subtype.val q)
       rw [← MvPolynomial.comp_aeval_apply]
     have himg : e '' AlgHom.realCharacterLocus G = MvPolynomial.basicClosedSet G' := by
       ext x
@@ -620,14 +615,14 @@ theorem isCompact_realCharacterLocus_iff_isArchimedeanOn_of_finiteType [Algebra.
       · rintro ⟨α, hα, rfl⟩ q hq
         rw [heval_comp]
         rcases hq with (⟨g, rfl⟩ | hqK) | ⟨k, hkK, rfl⟩
-        · rw [hlift_eq]; exact hα g.1 g.2
-        · have hmem : q ∈ RingHom.ker φ := hK₀ ▸ Ideal.subset_span hqK
-          rw [RingHom.mem_ker.mp hmem, map_zero]
-        · have hmem : k ∈ RingHom.ker φ := hK₀ ▸ Ideal.subset_span hkK
-          rw [map_neg, RingHom.mem_ker.mp hmem, neg_zero, map_zero]
+        · rw [hlift_eq]; exact hα g.val g.property
+        · have hmem : q ∈ RingHom.ker φ.toRingHom := hK₀ ▸ Ideal.subset_span hqK
+          rw [show φ q = 0 from RingHom.mem_ker.mp hmem, map_zero]
+        · have hmem : k ∈ RingHom.ker φ.toRingHom := hK₀ ▸ Ideal.subset_span hkK
+          rw [map_neg, show φ k = 0 from RingHom.mem_ker.mp hmem, neg_zero, map_zero]
       · intro hx
-        have hker_le : RingHom.ker φ ≤
-            RingHom.ker (MvPolynomial.aeval x : MvPolynomial s ℝ →ₐ[ℝ] ℝ) := by
+        have hker_le : RingHom.ker φ.toRingHom ≤
+            RingHom.ker (MvPolynomial.aeval x : MvPolynomial s ℝ →ₐ[ℝ] ℝ).toRingHom := by
           rw [← hK₀, Ideal.span_le]
           intro k hk
           change MvPolynomial.eval x k = 0
@@ -636,8 +631,7 @@ theorem isCompact_realCharacterLocus_iff_isArchimedeanOn_of_finiteType [Algebra.
           rw [map_neg] at hneg
           linarith
         let α : A →ₐ[ℝ] ℝ :=
-          AlgHom.liftOfSurjective φ hφ (MvPolynomial.aeval x) fun p hp ↦
-            RingHom.mem_ker.mp (hker_le hp)
+          AlgHom.liftOfSurjective φ hφ (MvPolynomial.aeval x) hker_le
         have hα_comp (q : MvPolynomial s ℝ) : α (φ q) = MvPolynomial.eval x q :=
           AlgHom.liftOfSurjective_apply φ hφ (MvPolynomial.aeval x) _ q
         refine ⟨α, fun g hg ↦ ?_, ?_⟩
@@ -659,14 +653,15 @@ theorem isCompact_realCharacterLocus_iff_isArchimedeanOn_of_finiteType [Algebra.
       rw [Subsemiring.map_le_iff_le_comap, Subsemiring.preorderingClosure_le_iff]
       refine ⟨fun q hq ↦ ?_, fun q hq ↦ ?_⟩
       · exact Subsemiring.sumSq_le_preorderingClosure G
-          (Subsemiring.mem_sumSq.mpr (isSumSq_map φ.toRingHom (Subsemiring.mem_sumSq.mp hq)))
+          (Subsemiring.mem_sumSq.mpr ((Subsemiring.mem_sumSq.mp hq).map φ))
       · change φ q ∈ Subsemiring.preorderingClosure G
         rcases hq with (⟨g, rfl⟩ | hqK) | ⟨k, hkK, rfl⟩
-        · rw [hlift_eq]; exact Subsemiring.subset_preorderingClosure G g.2
-        · have hmem : q ∈ RingHom.ker φ := hK₀ ▸ Ideal.subset_span hqK
-          rw [RingHom.mem_ker.mp hmem]; exact (Subsemiring.preorderingClosure G).zero_mem
-        · have hmem : k ∈ RingHom.ker φ := hK₀ ▸ Ideal.subset_span hkK
-          rw [map_neg, RingHom.mem_ker.mp hmem, neg_zero]
+        · rw [hlift_eq]; exact Subsemiring.subset_preorderingClosure G g.property
+        · have hmem : q ∈ RingHom.ker φ.toRingHom := hK₀ ▸ Ideal.subset_span hqK
+          rw [show φ q = 0 from RingHom.mem_ker.mp hmem]
+          exact (Subsemiring.preorderingClosure G).zero_mem
+        · have hmem : k ∈ RingHom.ker φ.toRingHom := hK₀ ▸ Ideal.subset_span hkK
+          rw [map_neg, show φ k = 0 from RingHom.mem_ker.mp hmem, neg_zero]
           exact (Subsemiring.preorderingClosure G).zero_mem
     have hqm : (Subsemiring.preorderingClosure G).toAddSubmonoid.IsQuadraticModule :=
       Subsemiring.isQuadraticModule_toAddSubmonoid_iff.mpr
@@ -733,7 +728,7 @@ theorem not_isArchimedeanOn_sumSq_polynomial :
   rintro ⟨-, hall⟩
   obtain ⟨N, hN⟩ := hall Polynomial.X
   have hge : 0 ≤ Polynomial.eval ((N : ℝ) + 1) ((N : Polynomial ℝ) - Polynomial.X) :=
-    (isSumSq_map (Polynomial.evalRingHom ((N : ℝ) + 1)) (AddSubmonoid.mem_sumSq.mp hN)).nonneg
+    ((AddSubmonoid.mem_sumSq.mp hN).map (Polynomial.evalRingHom ((N : ℝ) + 1))).nonneg
   simp only [Polynomial.eval_sub, Polynomial.eval_natCast, Polynomial.eval_X] at hge
   linarith
 

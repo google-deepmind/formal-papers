@@ -401,11 +401,11 @@ theorem aemeasurable_walkMax {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- Prefix sum of the first `r` coordinates of a finite real vector `x : Fin m → ℝ`. -/
 def finPrefSum {m : ℕ} (x : Fin m → ℝ) (r : ℕ) : ℝ :=
-  ∑ i : Fin m with i.1 < r, x i
+  ∑ i : Fin m with i.val < r, x i
 
 /-- Definitional expansion of `finPrefSum`. -/
 theorem finPrefSum_def {m : ℕ} (x : Fin m → ℝ) (r : ℕ) :
-    finPrefSum x r = ∑ i : Fin m with i.1 < r, x i := rfl
+    finPrefSum x r = ∑ i : Fin m with i.val < r, x i := rfl
 
 @[simp, grind =]
 theorem finPrefSum_zero {m : ℕ} (x : Fin m → ℝ) :
@@ -422,8 +422,8 @@ theorem measurable_finPrefSum {m : ℕ} (r : ℕ) :
 
 /-- Evaluation of `finPrefSum` on a shifted block of `X` agrees with `walkSum`. -/
 theorem finPrefSum_eq_walkSum {Ω : Type*} (X : ℕ → Ω → ℝ) (s m r : ℕ) (hr : r ≤ m) (ω : Ω) :
-    finPrefSum (fun i : Fin m ↦ X (s + i.1) ω) r = walkSum (fun i ↦ X (s + i)) r ω :=
-  Finset.sum_nbij (fun i ↦ i.1)
+    finPrefSum (fun i : Fin m ↦ X (s + i.val) ω) r = walkSum (fun i ↦ X (s + i)) r ω :=
+  Finset.sum_nbij (fun i ↦ i.val)
     (fun _ hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.mp hj) hr⟩,
@@ -432,32 +432,32 @@ theorem finPrefSum_eq_walkSum {Ω : Type*} (X : ℕ → Ω → ℝ) (s m r : ℕ
 /-- Independence of disjoint contiguous finite blocks of an independent sequence. -/
 theorem indepFun_fin_blocks {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℕ → Ω → ℝ} (hind : iIndepFun X P) (hae : ∀ i, AEMeasurable (X i) P) (k m : ℕ) :
-    IndepFun (fun ω (i : Fin k) ↦ X i.1 ω) (fun ω (i : Fin m) ↦ X (k + i.1) ω) P :=
+    IndepFun (fun ω (i : Fin k) ↦ X i.val ω) (fun ω (i : Fin m) ↦ X (k + i.val) ω) P :=
   (hind.indepFun_finset₀ (Finset.range k) (Finset.Ico k (k + m))
     (Finset.disjoint_left.mpr fun _ h1 h2 ↦ by
       have := Finset.mem_range.mp h1; have := (Finset.mem_Ico.mp h2).1; omega) hae).comp
     (Measurable.of_eval fun i : Fin k ↦
-      measurable_pi_apply (⟨i.1, Finset.mem_range.mpr i.2⟩ : Finset.range k))
+      measurable_pi_apply (⟨i.val, Finset.mem_range.mpr i.isLt⟩ : Finset.range k))
     (Measurable.of_eval fun i : Fin m ↦
-      measurable_pi_apply (⟨k + i.1, Finset.mem_Ico.mpr
-        ⟨Nat.le_add_right k _, Nat.add_lt_add_left i.2 k⟩⟩ : Finset.Ico k (k + m)))
+      measurable_pi_apply (⟨k + i.val, Finset.mem_Ico.mpr
+        ⟨Nat.le_add_right k _, Nat.add_lt_add_left i.isLt k⟩⟩ : Finset.Ico k (k + m)))
 
 /-- Stationarity of shifted finite blocks of an i.i.d. sequence. -/
 theorem identDistrib_fin_shift {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℕ → Ω → ℝ} (hind : iIndepFun X P)
     (hident : ∀ j, IdentDistrib (X j) (X 0) P P) (k m : ℕ) :
-    IdentDistrib (fun ω (i : Fin m) ↦ X (k + i.1) ω) (fun ω (i : Fin m) ↦ X i.1 ω) P P :=
-  IdentDistrib.pi (fun i ↦ (hident (k + i.1)).trans (hident i.1).symm)
-    (hind.precomp (g := fun i : Fin m ↦ k + i.1) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
-    (hind.precomp (g := fun i : Fin m ↦ i.1) fun _ _ h ↦ Fin.ext h)
+    IdentDistrib (fun ω (i : Fin m) ↦ X (k + i.val) ω) (fun ω (i : Fin m) ↦ X i.val ω) P P :=
+  IdentDistrib.pi (fun i ↦ (hident (k + i.val)).trans (hident i.val).symm)
+    (hind.precomp (g := fun i : Fin m ↦ k + i.val) fun _ _ h ↦ Fin.ext (by dsimp at h; omega))
+    (hind.precomp (g := fun i : Fin m ↦ i.val) fun _ _ h ↦ Fin.ext h)
 
 private lemma lintegral_restrict_map_finSum {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℕ → Ω → ℝ} (hae : ∀ i, AEMeasurable (X i) P) {m : ℕ} {A : Set (Fin m → ℝ)}
     (hA : MeasurableSet A) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ z, g z ∂((P.restrict ((fun ω (i : Fin m) ↦ X i.1 ω) ⁻¹' A)).map (walkSum X m)) =
-      ∫⁻ u in A, g (∑ i, u i) ∂(P.map fun ω (i : Fin m) ↦ X i.1 ω) := by
-  let U : Ω → Fin m → ℝ := fun ω i ↦ X i.1 ω
-  have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.1
+    ∫⁻ z, g z ∂((P.restrict ((fun ω (i : Fin m) ↦ X i.val ω) ⁻¹' A)).map (walkSum X m)) =
+      ∫⁻ u in A, g (∑ i, u i) ∂(P.map fun ω (i : Fin m) ↦ X i.val ω) := by
+  let U : Ω → Fin m → ℝ := fun ω i ↦ X i.val ω
+  have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.val
   have hms : Measurable (fun u : Fin m → ℝ ↦ ∑ i, u i) :=
     Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
   have hsum : walkSum X m = (fun u : Fin m → ℝ ↦ ∑ i, u i) ∘ U := by
@@ -477,17 +477,17 @@ private lemma restrict_map_walkSum_conv_factor {Ω : Type*} [MeasurableSpace Ω]
     (hident : ∀ j, IdentDistrib (X j) (X 0) P P)
     {k m : ℕ} {A : Set (Fin k → ℝ)} {B : Set (Fin m → ℝ)}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    (P.restrict ({ω | (fun i : Fin k ↦ X i.1 ω) ∈ A} ∩
-        {ω | (fun i : Fin m ↦ X (k + i.1) ω) ∈ B})).map (walkSum X (k + m)) =
-      ((P.restrict {ω | (fun i : Fin k ↦ X i.1 ω) ∈ A}).map (walkSum X k)) ∗
-      ((P.restrict {ω | (fun i : Fin m ↦ X i.1 ω) ∈ B}).map (walkSum X m)) := by
+    (P.restrict ({ω | (fun i : Fin k ↦ X i.val ω) ∈ A} ∩
+        {ω | (fun i : Fin m ↦ X (k + i.val) ω) ∈ B})).map (walkSum X (k + m)) =
+      ((P.restrict {ω | (fun i : Fin k ↦ X i.val ω) ∈ A}).map (walkSum X k)) ∗
+      ((P.restrict {ω | (fun i : Fin m ↦ X i.val ω) ∈ B}).map (walkSum X m)) := by
   have hae : ∀ i, AEMeasurable (X i) P := fun i ↦ (hident i).aemeasurable_fst
-  let U : Ω → Fin k → ℝ := fun ω i ↦ X i.1 ω
-  let V : Ω → Fin m → ℝ := fun ω i ↦ X (k + i.1) ω
-  let V₀ : Ω → Fin m → ℝ := fun ω i ↦ X i.1 ω
-  have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.1
-  have hV_ae : AEMeasurable V P := AEMeasurable.of_eval fun i ↦ hae (k + i.1)
-  have hV₀_ae : AEMeasurable V₀ P := AEMeasurable.of_eval fun i ↦ hae i.1
+  let U : Ω → Fin k → ℝ := fun ω i ↦ X i.val ω
+  let V : Ω → Fin m → ℝ := fun ω i ↦ X (k + i.val) ω
+  let V₀ : Ω → Fin m → ℝ := fun ω i ↦ X i.val ω
+  have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.val
+  have hV_ae : AEMeasurable V P := AEMeasurable.of_eval fun i ↦ hae (k + i.val)
+  have hV₀_ae : AEMeasurable V₀ P := AEMeasurable.of_eval fun i ↦ hae i.val
   have hindUV : IndepFun U V P := indepFun_fin_blocks hind hae k m
   have hV_id : IdentDistrib V V₀ P P := identDistrib_fin_shift hind hident k m
   have hsum_km : walkSum X (k + m) =
@@ -570,11 +570,12 @@ theorem spitzer_block_measure_eq {Ω : Type*} [MeasurableSpace Ω]
     (hApos_supp : ∀ k, 1 ≤ k → ∀ x ∈ Apos k, ∑ i, x i ∈ Ipos)
     (hAneg_supp : ∀ m, 1 ≤ m → ∀ x ∈ Aneg m, ∑ i, x i ∈ Ineg)
     (hpart : ∀ n ω, ∃! k, k ∈ Finset.range (n + 1) ∧
-      (fun i : Fin k ↦ X i.1 ω) ∈ Apos k ∧ (fun i : Fin (n - k) ↦ X (k + i.1) ω) ∈ Aneg (n - k)) :
+      (fun i : Fin k ↦ X i.val ω) ∈ Apos k ∧
+          (fun i : Fin (n - k) ↦ X (k + i.val) ω) ∈ Aneg (n - k)) :
     ∀ n,
-      (P.restrict {ω | (fun i : Fin n ↦ X i.1 ω) ∈ Apos n}).map (walkSum X n) =
+      (P.restrict {ω | (fun i : Fin n ↦ X i.val ω) ∈ Apos n}).map (walkSum X n) =
         spitzerMeasure (P.map (X 0)) Ipos n ∧
-      (P.restrict {ω | (fun i : Fin n ↦ X i.1 ω) ∈ Aneg n}).map (walkSum X n) =
+      (P.restrict {ω | (fun i : Fin n ↦ X i.val ω) ∈ Aneg n}).map (walkSum X n) =
         spitzerMeasure (P.map (X 0)) Ineg n := by
   let μ : Measure ℝ := P.map (X 0)
   have : IsProbabilityMeasure μ :=
@@ -582,8 +583,8 @@ theorem spitzer_block_measure_eq {Ω : Type*} [MeasurableSpace Ω]
   have hae : ∀ i, AEMeasurable (X i) P := fun i ↦ (hident i).aemeasurable_fst
   have haeS : ∀ k, AEMeasurable (walkSum X k) P := fun k ↦
     Finset.aemeasurable_fun_sum _ fun i _ ↦ hae i
-  let Epos (k : ℕ) : Set Ω := {ω | (fun i : Fin k ↦ X i.1 ω) ∈ Apos k}
-  let Eneg (m : ℕ) : Set Ω := {ω | (fun i : Fin m ↦ X i.1 ω) ∈ Aneg m}
+  let Epos (k : ℕ) : Set Ω := {ω | (fun i : Fin k ↦ X i.val ω) ∈ Apos k}
+  let Eneg (m : ℕ) : Set Ω := {ω | (fun i : Fin m ↦ X i.val ω) ∈ Aneg m}
   let Bpos (k : ℕ) : Measure ℝ := (P.restrict (Epos k)).map (walkSum X k)
   let Bneg (m : ℕ) : Measure ℝ := (P.restrict (Eneg m)).map (walkSum X m)
   have hB0 : Bpos 0 = Measure.dirac 0 ∧ Bneg 0 = Measure.dirac 0 := by
@@ -593,25 +594,26 @@ theorem spitzer_block_measure_eq {Ω : Type*} [MeasurableSpace Ω]
     simp [Bpos, Bneg, hE0p, hE0n, hS0]
   have hsupp_gen : ∀ {I : Set ℝ}, MeasurableSet I → ∀ (A : ∀ k, Set (Fin k → ℝ)),
       (∀ k, MeasurableSet (A k)) → (∀ k, 1 ≤ k → ∀ x ∈ A k, ∑ i, x i ∈ I) →
-      ∀ k, 1 ≤ k → ((P.restrict {ω | (fun i : Fin k ↦ X i.1 ω) ∈ A k}).map (walkSum X k)) Iᶜ = 0 :=
+      ∀ k, 1 ≤ k → ((P.restrict {ω | (fun i : Fin k ↦ X i.val ω) ∈ A k}).map (walkSum X k)) Iᶜ =
+          0 :=
     fun {I} hI A hAm hAs k hk ↦ by
-      have hnull : NullMeasurableSet {ω | (fun i : Fin k ↦ X i.1 ω) ∈ A k} P :=
-        (AEMeasurable.of_eval fun i : Fin k ↦ hae i.1).nullMeasurableSet_preimage (hAm k)
+      have hnull : NullMeasurableSet {ω | (fun i : Fin k ↦ X i.val ω) ∈ A k} P :=
+        (AEMeasurable.of_eval fun i : Fin k ↦ hae i.val).nullMeasurableSet_preimage (hAm k)
       rw [Measure.map_apply_of_aemeasurable (haeS k).restrict hI.compl,
         Measure.restrict_apply₀' hnull]
       refine measure_mono_null (fun ω hω ↦ ?_) measure_empty
       exfalso
-      have hmem : ∑ i : Fin k, X i.1 ω ∈ I := hAs k hk _ hω.2
+      have hmem : ∑ i : Fin k, X i.val ω ∈ I := hAs k hk _ hω.2
       rw [Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) k] at hmem
       exact hω.1 hmem
   have hB_conv : ∀ n,
       ∑ k ∈ Finset.range (n + 1), Bpos k ∗ Bneg (n - k) = μ.convolutionPower n := by
     intro n
-    let D (k : ℕ) : Set Ω := Epos k ∩ {ω | (fun i : Fin (n - k) ↦ X (k + i.1) ω) ∈ Aneg (n - k)}
+    let D (k : ℕ) : Set Ω := Epos k ∩ {ω | (fun i : Fin (n - k) ↦ X (k + i.val) ω) ∈ Aneg (n - k)}
     have hD_null : ∀ k, NullMeasurableSet (D k) P := fun k ↦
-      ((AEMeasurable.of_eval fun i : Fin k ↦ hae i.1).nullMeasurableSet_preimage
+      ((AEMeasurable.of_eval fun i : Fin k ↦ hae i.val).nullMeasurableSet_preimage
         (hApos_m k)).inter
-        ((AEMeasurable.of_eval fun i : Fin (n - k) ↦ hae (k + i.1)).nullMeasurableSet_preimage
+        ((AEMeasurable.of_eval fun i : Fin (n - k) ↦ hae (k + i.val)).nullMeasurableSet_preimage
           (hAneg_m (n - k)))
     have hD_fact : ∀ k ∈ Finset.range (n + 1),
         (P.restrict (D k)).map (walkSum X n) = Bpos k ∗ Bneg (n - k) := fun k hk ↦ by

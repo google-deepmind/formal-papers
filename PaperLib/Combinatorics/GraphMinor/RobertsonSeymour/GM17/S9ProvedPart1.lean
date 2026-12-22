@@ -74,14 +74,14 @@ theorem exists_chord_in_closedDisc {S : Type*} [TopologicalSpace S] [T2Space S]
   have hz_ne : h s ≠ h t := fun hEq => hst (c.gh.injOn hs_D ht_D hEq)
   let ℓ : 𝕀 → ℂ := fun u => (1 - (u : ℝ) : ℂ) * h s + (u : ℝ) * h t
   have hℓ_cont : Continuous ℓ :=
-    ((continuous_const.sub (Complex.continuous_ofReal.comp continuous_subtype_val)).mul
+    ((continuous_const.sub (Complex.continuous_ofReal.comp continuous_subtypeVal)).mul
       continuous_const).add
-      ((Complex.continuous_ofReal.comp continuous_subtype_val).mul continuous_const)
+      ((Complex.continuous_ofReal.comp continuous_subtypeVal).mul continuous_const)
   have hℓ_ball : ∀ u : 𝕀, ℓ u ∈ closedBall (0 : ℂ) 1 := fun u => by
     rw [mem_closedBall_zero_iff]
     have hid := norm_convex_combo_eq hzs_norm hzt_norm (u : ℝ)
     have hnonneg : 0 ≤ (u : ℝ) * (1 - (u : ℝ)) * ‖h s - h t‖ ^ 2 :=
-      mul_nonneg (mul_nonneg u.2.1 (sub_nonneg.mpr u.2.2)) (sq_nonneg _)
+      mul_nonneg (mul_nonneg u.property.1 (sub_nonneg.mpr u.property.2)) (sq_nonneg _)
     have hsq : ‖ℓ u‖ ^ 2 ≤ 1 ^ 2 := by dsimp [ℓ]; linarith
     exact (abs_le_of_sq_le_sq' hsq zero_le_one).2
   have hℓ_sphere : ∀ u : 𝕀, ℓ u ∈ sphere (0 : ℂ) 1 → u = 0 ∨ u = 1 := fun u hu => by
@@ -145,7 +145,7 @@ theorem exists_chord_in_closedDisc {S : Type*} [TopologicalSpace S] [T2Space S]
       constructor
       · rintro ⟨⟨u, rfl⟩, hne⟩
         have hu1 : u ≠ 1 := fun h => hne (h ▸ hφ1)
-        exact ⟨u, lt_of_le_of_ne u.2.2 (Subtype.ext_iff.not.mp hu1), rfl⟩
+        exact ⟨u, lt_of_le_of_ne u.property.2 (Subtype.ext_iff.not.mp hu1), rfl⟩
       · rintro ⟨u, hu, rfl⟩
         refine ⟨⟨u, rfl⟩, fun hEq => ?_⟩
         have hu1 : u = 1 := hφ_inj (hEq.trans hφ1.symm)
@@ -156,7 +156,7 @@ theorem exists_chord_in_closedDisc {S : Type*} [TopologicalSpace S] [T2Space S]
       exact isPreconnected_iff_preconnectedSpace.mpr (Subtype.preconnectedSpace (by
         have hconv : Convex ℝ (Ico (0 : ℝ) 1) := convex_Ico 0 1
         have hEq2 : {u : 𝕀 | (u : ℝ) < 1} = Subtype.val ⁻¹' Ico (0 : ℝ) 1 := by
-          ext u; simp [u.2.1]
+          ext u; simp [u.property.1]
         rw [hEq2]
         exact (IsInducing.subtypeVal.isPreconnected_image.mp (by
           rw [Subtype.image_preimage_coe]
@@ -841,7 +841,7 @@ theorem exists_truer_of_splitInternalCell
         exact ⟨n, ⟨hn_tc, fun h => hn_not_pair (Or.inr h)⟩, rfl⟩
       · rw [hcellG_other d hdI] at hvd
         obtain ⟨n, ⟨hn_tc, _⟩, rfl⟩ :=
-          π.p5 c₀ hc₀ hint₀ v (hA₁_le.1 hvc) ⟨d, hdI.1, hdI.2, hvd⟩
+          π.p5 c₀ hc₀ hint₀ v (hA₁_le.vertexSet_subset hvc) ⟨d, hdI.1, hdI.2, hvd⟩
         have hnn₂ : n ≠ n₂ := fun h => hA₁_not_n₂ (h ▸ hvc)
         exact ⟨n, ⟨hn_tc, hnn₂⟩, rfl⟩
     · rw [hcellG_c₂] at hvc
@@ -854,15 +854,15 @@ theorem exists_truer_of_splitInternalCell
       · exact (hne_dc rfl).elim
       · rw [hcellG_other d hdI] at hvd
         obtain ⟨n, ⟨hn_tc, _⟩, rfl⟩ :=
-          π.p5 c₀ hc₀ hint₀ v (hA₂_le.1 hvc) ⟨d, hdI.1, hdI.2, hvd⟩
+          π.p5 c₀ hc₀ hint₀ v (hA₂_le.vertexSet_subset hvc) ⟨d, hdI.1, hdI.2, hvd⟩
         have hnn₁ : n ≠ n₁ := fun h => hA₂_not_n₁ (h ▸ hvc)
         exact ⟨n, ⟨hn_tc, hnn₁⟩, rfl⟩
     · rw [hcellG_other c hcI] at hvc
       rcases hd with rfl | rfl | hdI
       · rw [hcellG_c₁] at hvd
-        exact π.p5 c hcI.1 hint v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁_le.1 hvd⟩
+        exact π.p5 c hcI.1 hint v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁_le.vertexSet_subset hvd⟩
       · rw [hcellG_c₂] at hvd
-        exact π.p5 c hcI.1 hint v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.1 hvd⟩
+        exact π.p5 c hcI.1 hint v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.vertexSet_subset hvd⟩
       · rw [hcellG_other d hdI] at hvd
         exact π.p5 c hcI.1 hint v hvc ⟨d, hdI.1, hne_dc, hvd⟩
   let π' : Portrayal G :=
@@ -906,15 +906,15 @@ theorem exists_truer_of_splitInternalCell
         · exact (hne rfl).elim
         · rw [hcellG_c₁, hcellG_c₂]; exact hA_disj_E
         · rw [hcellG_c₁, hcellG_other d₂ hd₂I]
-          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₁_le.2
+          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₁_le.edgeSet_subset
         · rw [hcellG_c₂, hcellG_c₁]; exact hA_disj_E.symm
         · exact (hne rfl).elim
         · rw [hcellG_c₂, hcellG_other d₂ hd₂I]
-          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₂_le.2
+          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₂_le.edgeSet_subset
         · rw [hcellG_other d₁ hd₁I, hcellG_c₁]
-          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₁_le.2
+          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₁_le.edgeSet_subset
         · rw [hcellG_other d₁ hd₁I, hcellG_c₂]
-          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₂_le.2
+          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₂_le.edgeSet_subset
         · rw [hcellG_other d₁ hd₁I, hcellG_other d₂ hd₂I]
           exact π.p1_disjoint d₁ hd₁I.1 d₂ hd₂I.1 hne
       p2 := fun c hc n hn => by
@@ -945,9 +945,9 @@ theorem exists_truer_of_splitInternalCell
         · rw [hcellG_other c hcI] at hvc
           rcases hd with rfl | rfl | hdI
           · rw [hcellG_c₁] at hvd
-            exact π.p6 c hcI.1 hbd v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁_le.1 hvd⟩
+            exact π.p6 c hcI.1 hbd v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁_le.vertexSet_subset hvd⟩
           · rw [hcellG_c₂] at hvd
-            exact π.p6 c hcI.1 hbd v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.1 hvd⟩
+            exact π.p6 c hcI.1 hbd v hvc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.vertexSet_subset hvd⟩
           · rw [hcellG_other d hdI] at hvd
             exact π.p6 c hcI.1 hbd v hvc ⟨d, hdI.1, hne_dc, hvd⟩
       p7 := π.p7 }
@@ -961,7 +961,7 @@ theorem exists_truer_of_splitInternalCell
         obtain ⟨d, hd, hed⟩ := π'.p1_edge e heG
         have hd_ne : d ≠ c₁ := fun h => he_not (h ▸ hed)
         have hvd : v ∈ (cellG d).vertexSet := by
-          have hends := (π'.cellGraph_le d hd).3 e hed
+          have hends := (π'.cellGraph_le d hd).ends_eq e hed
           exact (cellG d).vertex_mem_of_inc
               (by change v ∈ (cellG d).ends e; rw [← hends]; exact hinc)
         exact hp5_aux c₁ hc₁_C' hint₁ v hvc₁ ⟨d, hd, hd_ne, hvd⟩
@@ -979,7 +979,7 @@ theorem exists_truer_of_splitInternalCell
         obtain ⟨d, hd, hed⟩ := π'.p1_edge e heG
         have hd_ne : d ≠ c₂ := fun h => he_not (h ▸ hed)
         have hvd : v ∈ (cellG d).vertexSet := by
-          have hends := (π'.cellGraph_le d hd).3 e hed
+          have hends := (π'.cellGraph_le d hd).ends_eq e hed
           exact (cellG d).vertex_mem_of_inc
               (by change v ∈ (cellG d).ends e; rw [← hends]; exact hinc)
         exact hp5_aux c₂ hc₂_C' hint₂ v hvc₂ ⟨d, hd, hd_ne, hvd⟩
@@ -1036,12 +1036,12 @@ theorem exists_truer_of_splitInternalCell
       rw [show tilde c₁ = tilde c₀ \ {n₂} from htc₁, ncard_sdiff_singleton_of_mem hn₂]
     have htc₂_card : (tilde c₂).ncard = (tilde c₀).ncard - 1 := by
       rw [show tilde c₂ = tilde c₀ \ {n₁} from htc₂, ncard_sdiff_singleton_of_mem hn₁]
-    have hk₀_lt4 : k₀.1 < 4 := by dsimp [k₀]; omega
+    have hk₀_lt4 : k₀.val < 4 := by dsimp [k₀]; omega
     simp only [Portrayal.truth, π', hk₀_lt4, ↓reduceIte]
-    have hm_eq : 3 - k₀.1 = (tilde c₀).ncard := by dsimp [k₀]; omega
+    have hm_eq : 3 - k₀.val = (tilde c₀).ncard := by dsimp [k₀]; omega
     have hset_eq :
-        {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.1} =
-        {c ∈ π.Γ.C \ {c₀} | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.1} := by
+        {c ∈ Γ'.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.val} =
+        {c ∈ π.Γ.C \ {c₀} | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.val} := by
       rw [hC']
       ext d
       simp only [mem_sep_iff, mem_insert_iff]
@@ -1053,10 +1053,10 @@ theorem exists_truer_of_splitInternalCell
       · rintro ⟨hdI, hint_d, hcard_d⟩
         exact ⟨Or.inr (Or.inr hdI), hint_d, hcard_d⟩
     rw [hset_eq]
-    have hssub : {c ∈ π.Γ.C \ {c₀} | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.1} ⊂
-        {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.1} := by
+    have hssub : {c ∈ π.Γ.C \ {c₀} | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.val} ⊂
+        {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.val} := by
       refine ⟨fun d hd => ⟨hd.1.1, hd.2⟩, fun h => ?_⟩
-      have hc₀_mem : c₀ ∈ {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.1} :=
+      have hc₀_mem : c₀ ∈ {c ∈ π.Γ.C | ¬ (c ∩ bd π.S).Nonempty ∧ (tilde c).ncard = 3 - k₀.val} :=
         ⟨hc₀, hint₀, hm_eq.symm⟩
       exact (h hc₀_mem).1.2 rfl
     exact ncard_lt_ncard hssub (π.Γ.finite_cells.subset fun _ hd => hd.1)
@@ -1080,10 +1080,10 @@ theorem exists_truer_of_splitInternalCell
       · rintro ⟨hdI, hint_d, hcard_d⟩
         exact ⟨Or.inr (Or.inr hdI), hint_d, hcard_d⟩
     refine ⟨k₀, fun i hi => ?_, hk₀_lt⟩
-    have hi_lt : i.1 < 3 - (tilde c₀).ncard := hi
-    have hi4 : i.1 < 4 := by omega
+    have hi_lt : i.val < 3 - (tilde c₀).ncard := hi
+    have hi4 : i.val < 4 := by omega
     simp only [Portrayal.truth, π', hi4, ↓reduceIte]
-    rw [hset_eq (3 - i.1) (by omega)]
+    rw [hset_eq (3 - i.val) (by omega)]
     congr 1; ext d
     simp only [mem_sep_iff, mem_sdiff, mem_singleton_iff]
     exact ⟨fun ⟨⟨hd, _⟩, h⟩ => ⟨hd, h⟩,
@@ -1143,7 +1143,7 @@ theorem theorem_9_1_proof
   have hv₂_not_X₁ : v₂ ∉ X₁ := by
     rintro ⟨_, w, hw⟩
     apply hno_path
-    refine ⟨⟨v₁, v₂, w.toPath, w.toPath.2, rfl, rfl⟩, ?_⟩
+    refine ⟨⟨v₁, v₂, w.toPath, w.toPath.property, rfl, rfl⟩, ?_⟩
     intro z hz hz_img
     by_contra hnot
     exact hw z (SimpleGraph.Walk.support_toPath_subset_support w hz) ⟨hz_img, hnot⟩
@@ -1187,7 +1187,8 @@ theorem theorem_9_1_proof
     ⟨sdiff_subset, sep_subset _ _, fun e he => by
       ext y; exact ⟨fun hy => ⟨he, hy⟩, fun hy => hy.2⟩⟩
   have hA_union_V : A₁.vertexSet ∪ A₂.vertexSet = H₀.vertexSet := by
-    refine Subset.antisymm (union_subset hA₁_le.1 hA₂_le.1) fun v hv => ?_
+    refine Subset.antisymm
+        (union_subset hA₁_le.vertexSet_subset hA₂_le.vertexSet_subset) fun v hv => ?_
     by_cases hvX₁ : v ∈ X₁
     · exact Or.inl (Or.inl hvX₁)
     · exact Or.inr ⟨hv, hvX₁⟩

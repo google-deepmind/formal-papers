@@ -51,6 +51,11 @@ actions.
   uniqueness of invariant Borel probability measures for minimal profinite actions.
 - `MulAction.IsProfiniteAction.hasComparison_of_isMinimal`: every minimal profinite action on a
   compact metrizable zero-dimensional Borel space has dynamical comparison.
+
+## References
+
+* Matthieu Joseph, *Amenable wreath products with non almost finite actions of mean dimension
+  zero*, arXiv:2301.07616 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,7 +462,8 @@ theorem isTopologicallyFree_iff_trivialStabilizer_mem_residual {G X : Type*} [Gr
       interior_eq_empty_iff_dense_compl.mp (hTF g hg)
     rw [heq, biInter_eq_iInter]
     have : Countable {g : G | g ≠ 1} := to_countable _
-    exact countable_iInter_mem.mpr fun g ↦ residual_of_dense_open (hopen g.1) (hdense g.1 g.2)
+    exact countable_iInter_mem.mpr fun g ↦ residual_of_dense_open (hopen g.val)
+        (hdense g.val g.property)
   · intro hres g hg
     rw [interior_eq_empty_iff_dense_compl]
     refine (dense_of_mem_residual hres).mono ?_
@@ -503,7 +509,7 @@ theorem IsEssentiallyFree.isTopologicallyFree_of_isMinimal {G X : Type*} [Group 
   intro g hg
   by_contra hne
   have hpos : 0 < μ (interior (fixedBy X g)) :=
-    (hop.open_pos _ isOpen_interior (nonempty_iff_ne_empty.mpr hne)).bot_lt
+    (hop.open_pos _ isOpen_interior (ne_empty_iff_nonempty.mp hne)).bot_lt
   have hsub : interior (fixedBy X g) ⊆ {x : X | stabilizer G x = ⊥}ᶜ := by
     intro x hx
     have hxfix : g • x = x := mem_fixedBy.mp (interior_subset hx)
@@ -1049,14 +1055,14 @@ private noncomputable def orbitAtomProbMeasure {G X : Type*} [Group G] [Topologi
 private noncomputable def atomAvgProbMeasure {G X : Type*} [Group G] [TopologicalSpace X]
     [Nonempty X] [MeasurableSpace X] [MulAction G X] [ContinuousConstSMul G X]
     [IsProfiniteAction G X] (F : Finset (Clopens X))
-    (rep : ∀ C : Clopens X, C ∈ (orbitAtomProbMeasure (G := G) F).1 → X) :
+    (rep : ∀ C : Clopens X, C ∈ (orbitAtomProbMeasure (G := G) F).val → X) :
     ProbabilityMeasure X :=
-  let 𝒪 := (orbitAtomProbMeasure (G := G) F).1
-  let h𝒪 := (orbitAtomProbMeasure (G := G) F).2.1
-  ⟨(𝒪.card : ℝ≥0∞)⁻¹ • ∑ C ∈ 𝒪.attach, Measure.dirac (rep C.1 C.2),
+  let 𝒪 := (orbitAtomProbMeasure (G := G) F).val
+  let h𝒪 := (orbitAtomProbMeasure (G := G) F).property.1
+  ⟨(𝒪.card : ℝ≥0∞)⁻¹ • ∑ C ∈ 𝒪.attach, Measure.dirac (rep C.val C.property),
     ⟨by
       have hsum : ∀ T : Finset {C : Clopens X // C ∈ 𝒪},
-          (∑ C ∈ T, Measure.dirac (rep C.1 C.2)) Set.univ = T.card := fun T ↦ by
+          (∑ C ∈ T, Measure.dirac (rep C.val C.property)) Set.univ = T.card := fun T ↦ by
         classical
         induction T using Finset.induction_on with
         | empty => simp
@@ -1077,11 +1083,11 @@ theorem IsProfiniteAction.exists_isProbabilityMeasure_smulInvariantMeasure {G X 
   classical
   have : T2Space X := TopologicalSpace.t2Space_of_metrizableSpace
   let rep (F : Finset (Clopens X)) (C : Clopens X)
-      (hC : C ∈ (orbitAtomProbMeasure (G := G) F).1) : X :=
-    ((orbitAtomProbMeasure (G := G) F).2.2.1 C hC).some
+      (hC : C ∈ (orbitAtomProbMeasure (G := G) F).val) : X :=
+    ((orbitAtomProbMeasure (G := G) F).property.2.1 C hC).some
   have hrep_mem (F : Finset (Clopens X)) (C : Clopens X)
-      (hC : C ∈ (orbitAtomProbMeasure (G := G) F).1) : rep F C hC ∈ C :=
-    ((orbitAtomProbMeasure (G := G) F).2.2.1 C hC).some_mem
+      (hC : C ∈ (orbitAtomProbMeasure (G := G) F).val) : rep F C hC ∈ C :=
+    ((orbitAtomProbMeasure (G := G) F).property.2.1 C hC).some_mem
   let ν : Finset (Clopens X) → ProbabilityMeasure X := fun F ↦ atomAvgProbMeasure F (rep F)
   let 𝒰 : Ultrafilter (Finset (Clopens X)) := Ultrafilter.of atTop
   have h𝒰_le : (𝒰 : Filter (Finset (Clopens X))) ≤ atTop := Ultrafilter.of_le atTop
@@ -1102,47 +1108,49 @@ theorem IsProfiniteAction.exists_isProbabilityMeasure_smulInvariantMeasure {G X 
         intro ε hε
         obtain ⟨F₀, hF₀⟩ := exists_clopen_oscillation_lt f hε
         filter_upwards [mem_atTop F₀] with F hFF₀
-        let 𝒪 := (orbitAtomProbMeasure (G := G) F).1
-        have h𝒪 := (orbitAtomProbMeasure (G := G) F).2
+        let 𝒪 := (orbitAtomProbMeasure (G := G) F).val
+        have h𝒪 := (orbitAtomProbMeasure (G := G) F).property
         have hint_ν (h : X →ᵇ ℝ) :
             ∫ z, h z ∂(ν F : Measure X) =
-              (𝒪.card : ℝ)⁻¹ * ∑ C ∈ 𝒪.attach, h (rep F C.1 C.2) := by
+              (𝒪.card : ℝ)⁻¹ * ∑ C ∈ 𝒪.attach, h (rep F C.val C.property) := by
           change ∫ z, h z ∂((𝒪.card : ℝ≥0∞)⁻¹ •
-              ∑ C ∈ 𝒪.attach, Measure.dirac (rep F C.1 C.2)) = _
+              ∑ C ∈ 𝒪.attach, Measure.dirac (rep F C.val C.property)) = _
           rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_natCast, smul_eq_mul,
             integral_finsetSum_measure (fun _ _ ↦ integrable_dirac (by simp))]
           congr 1
           exact Finset.sum_congr rfl fun C _ ↦ integral_dirac h _
         have hmap_int :
             ∫ z, f z ∂((ν F).map (g • ·) : Measure X) =
-              (𝒪.card : ℝ)⁻¹ * ∑ C ∈ 𝒪.attach, f (g • rep F C.1 C.2) := by
+              (𝒪.card : ℝ)⁻¹ * ∑ C ∈ 𝒪.attach, f (g • rep F C.val C.property) := by
           rw [ProbabilityMeasure.toMeasure_map,
             integral_map hcont_g.aemeasurable f.continuous.aestronglyMeasurable]
           let fg : X →ᵇ ℝ := f.compContinuous ⟨(g • ·), hcont_g⟩
           exact hint_ν fg
         let σ : {C // C ∈ 𝒪} → {C // C ∈ 𝒪} :=
-          fun C ↦ ⟨smulClopen g C.1, h𝒪.2.2.2 g C.1 C.2⟩
+          fun C ↦ ⟨smulClopen g C.val, h𝒪.2.2.2 g C.val C.property⟩
         have hσ_bij : Function.Bijective σ := by
-          refine ⟨fun C₁ C₂ heq ↦ Subtype.ext (smulClopen_injective g congr(($heq).1)), fun C ↦ ?_⟩
-          exact ⟨⟨smulClopen g⁻¹ C.1, h𝒪.2.2.2 g⁻¹ C.1 C.2⟩, Subtype.ext (by simp [σ])⟩
+          refine ⟨fun C₁ C₂ heq ↦ Subtype.ext
+              (smulClopen_injective g congr(($heq).val)), fun C ↦ ?_⟩
+          exact ⟨⟨smulClopen g⁻¹ C.val, h𝒪.2.2.2 g⁻¹ C.val C.property⟩, Subtype.ext (by simp [σ])⟩
         have hsum_perm :
-            ∑ C ∈ 𝒪.attach, f (rep F (σ C).1 (σ C).2) =
-              ∑ C ∈ 𝒪.attach, f (rep F C.1 C.2) := by
+            ∑ C ∈ 𝒪.attach, f (rep F (σ C).val (σ C).property) =
+              ∑ C ∈ 𝒪.attach, f (rep F C.val C.property) := by
           refine Finset.sum_bij (fun C _ ↦ σ C) (fun _ _ ↦ Finset.mem_attach _ _)
             (fun C₁ _ C₂ _ h ↦ hσ_bij.injective h) (fun C _ ↦ ?_) (fun _ _ ↦ rfl)
           obtain ⟨C', hC'⟩ := hσ_bij.surjective C
           exact ⟨C', Finset.mem_attach _ _, hC'⟩
         have hosc_C (C : {C // C ∈ 𝒪}) :
-            dist (f (g • rep F C.1 C.2)) (f (rep F (σ C).1 (σ C).2)) < ε := by
-          have hmem1 : g • rep F C.1 C.2 ∈ (σ C).1 :=
-            (mem_smulClopen_iff g C.1 _).mpr (by simpa using hrep_mem F C.1 C.2)
-          have hmem2 : rep F (σ C).1 (σ C).2 ∈ (σ C).1 := hrep_mem F (σ C).1 (σ C).2
-          let xσ := rep F (σ C).1 (σ C).2
-          have hle_atom : ((σ C).1 : Set X) ⊆ (clopenAtom F₀ xσ : Set X) := by
+            dist (f (g • rep F C.val C.property)) (f (rep F (σ C).val (σ C).property)) < ε := by
+          have hmem1 : g • rep F C.val C.property ∈ (σ C).val :=
+            (mem_smulClopen_iff g C.val _).mpr (by simpa using hrep_mem F C.val C.property)
+          have hmem2 : rep F (σ C).val (σ C).property ∈ (σ C).val :=
+              hrep_mem F (σ C).val (σ C).property
+          let xσ := rep F (σ C).val (σ C).property
+          have hle_atom : ((σ C).val : Set X) ⊆ (clopenAtom F₀ xσ : Set X) := by
             intro z hz
             rw [SetLike.mem_coe, mem_clopenAtom_iff]
             intro U hU
-            rcases h𝒪.2.2.1 (σ C).1 (σ C).2 U (hFF₀ hU) with hle | hdisj
+            rcases h𝒪.2.2.1 (σ C).val (σ C).property U (hFF₀ hU) with hle | hdisj
             · exact iff_of_true (hle hz) (hle hmem2)
             · have hnd := Set.disjoint_left.mp (Clopens.coe_disjoint.mpr hdisj)
               exact iff_of_false (hnd hz) (hnd hmem2)
@@ -1150,16 +1158,20 @@ theorem IsProfiniteAction.exists_isProbabilityMeasure_smulInvariantMeasure {G X 
             _ (hle_atom hmem1) _ (hle_atom hmem2)
         have hcard_pos : (0 : ℝ) < (𝒪.card : ℝ) := Nat.cast_pos.mpr h𝒪.1.card_pos
         have hdiff_eq : diff F = (𝒪.card : ℝ)⁻¹ *
-            ∑ C ∈ 𝒪.attach, (f (g • rep F C.1 C.2) - f (rep F (σ C).1 (σ C).2)) := by
+            ∑ C ∈ 𝒪.attach, (f (g • rep F C.val C.property) -
+                f (rep F (σ C).val (σ C).property)) := by
           dsimp only [diff]
           rw [hmap_int, hint_ν f, ← hsum_perm, ← mul_sub, ← Finset.sum_sub_distrib]
         have hsum_abs :
-            |∑ C ∈ 𝒪.attach, (f (g • rep F C.1 C.2) - f (rep F (σ C).1 (σ C).2))| <
+            |∑ C ∈ 𝒪.attach, (f (g • rep F C.val C.property) -
+                f (rep F (σ C).val (σ C).property))| <
               (𝒪.card : ℝ) * ε := by
           have h1 := Finset.abs_sum_le_sum_abs
-            (fun C : {C // C ∈ 𝒪} ↦ f (g • rep F C.1 C.2) - f (rep F (σ C).1 (σ C).2))
+            (fun C : {C // C ∈ 𝒪} ↦ f (g • rep F C.val C.property) -
+                f (rep F (σ C).val (σ C).property))
             𝒪.attach
-          have h2 : ∑ C ∈ 𝒪.attach, |f (g • rep F C.1 C.2) - f (rep F (σ C).1 (σ C).2)| <
+          have h2 : ∑ C ∈ 𝒪.attach, |f (g • rep F C.val C.property) -
+              f (rep F (σ C).val (σ C).property)| <
               ∑ _C ∈ 𝒪.attach, ε := by
             refine Finset.sum_lt_sum_of_nonempty ?_ fun C _ ↦ ?_
             · obtain ⟨C₀, hC₀⟩ := h𝒪.1
@@ -1170,7 +1182,8 @@ theorem IsProfiniteAction.exists_isProbabilityMeasure_smulInvariantMeasure {G X 
         rw [Real.dist_eq, sub_zero, hdiff_eq, abs_mul, abs_of_pos (inv_pos.mpr hcard_pos)]
         calc
           (𝒪.card : ℝ)⁻¹ *
-              |∑ C ∈ 𝒪.attach, (f (g • rep F C.1 C.2) - f (rep F (σ C).1 (σ C).2))|
+              |∑ C ∈ 𝒪.attach, (f (g • rep F C.val C.property) -
+                  f (rep F (σ C).val (σ C).property))|
               < (𝒪.card : ℝ)⁻¹ * ((𝒪.card : ℝ) * ε) :=
               mul_lt_mul_of_pos_left hsum_abs (inv_pos.mpr hcard_pos)
           _ = ε := by field_simp [hcard_pos.ne']
@@ -1241,20 +1254,20 @@ theorem IsProfiniteAction.hasComparison_of_exists_smulInvariant {G X : Type*} [G
   let target : Fin 𝒜_A.card → ↥𝒜_B := fun i ↦ eB (Fin.castLE hcard_lt.le i)
   have htarget_inj : Function.Injective target := fun i₁ i₂ h ↦
     Fin.castLE_injective _ (eB.injective h)
-  have hex_elem : ∀ i : Fin 𝒜_A.card, ∃ g : G, smulClopen g (eA i).1 = (target i).1 :=
-    fun i ↦ htrans (eA i).1 (Finset.mem_filter.mp (eA i).2).1
-      (target i).1 (Finset.mem_filter.mp (target i).2).1
+  have hex_elem : ∀ i : Fin 𝒜_A.card, ∃ g : G, smulClopen g (eA i).val = (target i).val :=
+    fun i ↦ htrans (eA i).val (Finset.mem_filter.mp (eA i).property).1
+      (target i).val (Finset.mem_filter.mp (target i).property).1
   choose elem helem using hex_elem
   rw [dynamicallySubequiv_iff]
-  refine ⟨𝒜_A.card, fun i ↦ (eA i).1, elem, ?_, ?_, ?_, ?_⟩
+  refine ⟨𝒜_A.card, fun i ↦ (eA i).val, elem, ?_, ?_, ?_, ?_⟩
   · intro i₁ i₂ hij
-    exact hdisj_sets (Finset.mem_filter.mp (eA i₁).2).1
-      (Finset.mem_filter.mp (eA i₂).2).1 fun heq ↦ hij (eA.injective (Subtype.ext heq))
+    exact hdisj_sets (Finset.mem_filter.mp (eA i₁).property).1
+      (Finset.mem_filter.mp (eA i₂).property).1 fun heq ↦ hij (eA.injective (Subtype.ext heq))
   · ext x
     simp only [mem_iUnion, SetLike.mem_coe]
     constructor
     · rintro ⟨i, hx⟩
-      exact (Finset.mem_filter.mp (eA i).2).2 hx
+      exact (Finset.mem_filter.mp (eA i).property).2 hx
     · intro hxA
       have hx_sup : x ∈ ((𝒜_A.sup id : Clopens X) : Set X) := by rwa [hsupA']
       rw [Clopens.coe_finset_sup, mem_iUnion₂] at hx_sup
@@ -1264,12 +1277,12 @@ theorem IsProfiniteAction.hasComparison_of_exists_smulInvariant {G X : Type*} [G
   · intro i₁ i₂ hij
     dsimp only
     rw [← coe_smulClopen, helem i₁, ← coe_smulClopen, helem i₂]
-    exact hdisj_sets (Finset.mem_filter.mp (target i₁).2).1
-      (Finset.mem_filter.mp (target i₂).2).1 fun heq ↦
+    exact hdisj_sets (Finset.mem_filter.mp (target i₁).property).1
+      (Finset.mem_filter.mp (target i₂).property).1 fun heq ↦
         hij (htarget_inj (Subtype.ext heq))
   · intro i
     rw [← coe_smulClopen, helem i]
-    exact (Finset.mem_filter.mp (target i).2).2
+    exact (Finset.mem_filter.mp (target i).property).2
 
 /-- **Dynamical comparison for minimal profinite actions**: every minimal profinite continuous
 action on a compact metrizable zero-dimensional Borel space has dynamical comparison. -/

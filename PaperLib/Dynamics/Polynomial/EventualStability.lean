@@ -538,7 +538,7 @@ lemma natDegree_div_of_isCoprime {p q : K[X]} (hpq : IsCoprime p q) (hq : q ≠ 
         algebraMap K[X] (RatFunc K) (Polynomial.C c * q) := by
     rw [map_mul, map_mul,
       mul_div_mul_left _ _ (RatFunc.algebraMap_ne_zero (Polynomial.C_ne_zero.mpr hc))]
-  have hnd := (RatFunc.num_eq_and_denom_eq_iff_eq_div hcop hq_monic).mpr hdiv
+  have hnd := (TauCeti.RatFunc.num_eq_and_denom_eq_iff_eq_div hcop hq_monic).mpr hdiv
   rw [natDegree_def, hnd.1, hnd.2, Polynomial.natDegree_C_mul hc, Polynomial.natDegree_C_mul hc]
 
 /-- The field-extension degree $[K(X) : K(\phi)]$ equals `RatFunc.natDegree φ`. -/

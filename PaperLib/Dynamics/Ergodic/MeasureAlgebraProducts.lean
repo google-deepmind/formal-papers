@@ -47,6 +47,11 @@ their continuity in the weak topology, and the finite-partition matching isomorp
 - `MeasureTheory.exists_nontrivial_measureAlgebraIso_prod_unitInterval`,
   `MeasureTheory.exists_nontrivial_measureAlgebraIso_infinitePi_unitInterval`:
   `[Nontrivial]` non-vacuity witnesses on the unit interval `(unitInterval, volume)`.
+
+## References
+
+* S. V. Tikhonov, *On mixing actions of locally compact groups*, arXiv:2412.12352 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -220,31 +225,34 @@ theorem isometry [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂] (v : MeasureAlg
 `[A] ↦ [e.invFun ⁻¹' A]`. -/
 def ofMod0MeasureIso (e : TauCeti.Mod0MeasureIso Ω₁ Ω₂ μ₁ μ₂) : MeasureAlgebraIso μ₂ μ₁ where
   toOrderIso :=
-    { toFun := Quotient.map (fun B ↦ ⟨e.toFun ⁻¹' B.1, e.measurable_toFun B.2⟩) fun A B h ↦ by
-        change μ₁ ((e.toFun ⁻¹' A.1) ∆ (e.toFun ⁻¹' B.1)) = 0
+    { toFun := Quotient.map
+        (fun B ↦ ⟨e.toFun ⁻¹' B.val, e.measurable_toFun B.property⟩) fun A B h ↦ by
+        change μ₁ ((e.toFun ⁻¹' A.val) ∆ (e.toFun ⁻¹' B.val)) = 0
         rw [← preimage_symmDiff,
-          e.measurePreserving.measure_preimage (A.2.symmDiff B.2).nullMeasurableSet]
+          e.measurePreserving.measure_preimage (A.property.symmDiff B.property).nullMeasurableSet]
         exact h
-      invFun := Quotient.map (fun A ↦ ⟨e.invFun ⁻¹' A.1, e.measurable_invFun A.2⟩) fun A B h ↦ by
-        change μ₂ ((e.invFun ⁻¹' A.1) ∆ (e.invFun ⁻¹' B.1)) = 0
+      invFun := Quotient.map
+          (fun A ↦ ⟨e.invFun ⁻¹' A.val, e.measurable_invFun A.property⟩) fun A B h ↦ by
+        change μ₂ ((e.invFun ⁻¹' A.val) ∆ (e.invFun ⁻¹' B.val)) = 0
         rw [← preimage_symmDiff,
-          e.measurePreserving_invFun.measure_preimage (A.2.symmDiff B.2).nullMeasurableSet]
+          e.measurePreserving_invFun.measure_preimage
+              (A.property.symmDiff B.property).nullMeasurableSet]
         exact h
       left_inv := Quotient.ind fun B ↦ Quotient.sound <| by
-        change μ₂ ((e.invFun ⁻¹' (e.toFun ⁻¹' B.1)) ∆ B.1) = 0
+        change μ₂ ((e.invFun ⁻¹' (e.toFun ⁻¹' B.val)) ∆ B.val) = 0
         rw [measure_symmDiff_eq_zero_iff]; filter_upwards [e.right_inv_ae] with y hy
         simp only [mem_preimage]; rw [hy, id_eq]
       right_inv := Quotient.ind fun A ↦ Quotient.sound <| by
-        change μ₁ ((e.toFun ⁻¹' (e.invFun ⁻¹' A.1)) ∆ A.1) = 0
+        change μ₁ ((e.toFun ⁻¹' (e.invFun ⁻¹' A.val)) ∆ A.val) = 0
         rw [measure_symmDiff_eq_zero_iff]; filter_upwards [e.left_inv_ae] with x hx
         simp only [mem_preimage]; rw [hx, id_eq]
       map_rel_iff' := by
         intro q₁ q₂
         induction q₁ using Quotient.ind with | _ A =>
         induction q₂ using Quotient.ind with | _ B =>
-        change μ₁ ((e.toFun ⁻¹' A.1) \ (e.toFun ⁻¹' B.1)) = 0 ↔ μ₂ (A.1 \ B.1) = 0
+        change μ₁ ((e.toFun ⁻¹' A.val) \ (e.toFun ⁻¹' B.val)) = 0 ↔ μ₂ (A.val \ B.val) = 0
         rw [← preimage_sdiff,
-          e.measurePreserving.measure_preimage (A.2.diff B.2).nullMeasurableSet] }
+          e.measurePreserving.measure_preimage (A.property.diff B.property).nullMeasurableSet] }
   measure_map := by
     intro q
     induction q using MeasureAlgebra.ind with | _ B hB =>
@@ -362,15 +370,15 @@ variable {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
 `b = [B]`. -/
 noncomputable def prodClass [SFinite μ₂] (a : MeasureAlgebra μ₁) (b : MeasureAlgebra μ₂) :
     MeasureAlgebra (μ₁.prod μ₂) :=
-  Quotient.map₂ (fun A B ↦ ⟨A.1 ×ˢ B.1, A.2.prod B.2⟩) (fun A₁ A₂ hA B₁ B₂ hB ↦ by
-    change (μ₁.prod μ₂) ((A₁.1 ×ˢ B₁.1) ∆ (A₂.1 ×ˢ B₂.1)) = 0
-    have hsub : (A₁.1 ×ˢ B₁.1) ∆ (A₂.1 ×ˢ B₂.1) ⊆
-        ((A₁.1 ∆ A₂.1) ×ˢ univ) ∪ (univ ×ˢ (B₁.1 ∆ B₂.1)) := by
+  Quotient.map₂ (fun A B ↦ ⟨A.val ×ˢ B.val, A.property.prod B.property⟩) (fun A₁ A₂ hA B₁ B₂ hB ↦ by
+    change (μ₁.prod μ₂) ((A₁.val ×ˢ B₁.val) ∆ (A₂.val ×ˢ B₂.val)) = 0
+    have hsub : (A₁.val ×ˢ B₁.val) ∆ (A₂.val ×ˢ B₂.val) ⊆
+        ((A₁.val ∆ A₂.val) ×ˢ univ) ∪ (univ ×ˢ (B₁.val ∆ B₂.val)) := by
       rintro ⟨x, y⟩ (⟨⟨hx₁, hy₁⟩, h₂⟩ | ⟨⟨hx₂, hy₂⟩, h₁⟩)
-      · by_cases hx₂ : x ∈ A₂.1
+      · by_cases hx₂ : x ∈ A₂.val
         · exact Or.inr ⟨mem_univ x, Or.inl ⟨hy₁, fun hy₂ ↦ h₂ ⟨hx₂, hy₂⟩⟩⟩
         · exact Or.inl ⟨Or.inl ⟨hx₁, hx₂⟩, mem_univ y⟩
-      · by_cases hx₁ : x ∈ A₁.1
+      · by_cases hx₁ : x ∈ A₁.val
         · exact Or.inr ⟨mem_univ x, Or.inr ⟨hy₂, fun hy₁ ↦ h₁ ⟨hx₁, hy₁⟩⟩⟩
         · exact Or.inl ⟨Or.inr ⟨hx₂, hx₁⟩, mem_univ y⟩
     refine measure_mono_null hsub (measure_union_null ?_ ?_)
@@ -459,12 +467,13 @@ variable {ι Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMe
 `MeasureAlgebra (Measure.infinitePi (fun _ : ι ↦ μ))`. -/
 noncomputable def evalClass (i : ι) (a : MeasureAlgebra μ) :
     MeasureAlgebra (Measure.infinitePi (fun _ : ι ↦ μ)) :=
-  Quotient.map (fun A ↦ ⟨Function.eval i ⁻¹' A.1, measurable_pi_apply i A.2⟩) (fun A B h ↦ by
+  Quotient.map (fun A ↦ ⟨Function.eval i ⁻¹' A.val, measurable_pi_apply i A.property⟩)
+      (fun A B h ↦ by
     change Measure.infinitePi (fun _ : ι ↦ μ)
-      ((Function.eval i ⁻¹' A.1) ∆ (Function.eval i ⁻¹' B.1)) = 0
+      ((Function.eval i ⁻¹' A.val) ∆ (Function.eval i ⁻¹' B.val)) = 0
     rw [← preimage_symmDiff,
       (measurePreserving_eval_infinitePi (fun _ : ι ↦ μ) i).measure_preimage
-        (A.2.symmDiff B.2).nullMeasurableSet]
+        (A.property.symmDiff B.property).nullMeasurableSet]
     exact h) a
 
 /-- Definitional unfolding of `MeasureTheory.MeasureAlgebra.evalClass` on measurable sets. -/
@@ -1253,11 +1262,11 @@ theorem exists_measureAlgebraIso_of_finite_measure_eq {Ω₁ Ω₂ : Type*}
       (MeasureAlgebra.boolAtom a s).measure = (MeasureAlgebra.boolAtom b s).measure) :
     ∃ v : MeasureAlgebraIso μ₁ μ₂, ∀ k : Fin m, v (a k) = b k := by
   classical
-  let A₀ : Fin m → Set Ω₁ := fun k ↦ (Quotient.out (a k)).1
-  have hA₀m : ∀ k, MeasurableSet (A₀ k) := fun k ↦ (Quotient.out (a k)).2
+  let A₀ : Fin m → Set Ω₁ := fun k ↦ (Quotient.out (a k)).val
+  have hA₀m : ∀ k, MeasurableSet (A₀ k) := fun k ↦ (Quotient.out (a k)).property
   have hA₀mk : ∀ k, MeasureAlgebra.mk μ₁ (A₀ k) (hA₀m k) = a k := fun k ↦ Quotient.out_eq (a k)
-  let B₀ : Fin m → Set Ω₂ := fun k ↦ (Quotient.out (b k)).1
-  have hB₀m : ∀ k, MeasurableSet (B₀ k) := fun k ↦ (Quotient.out (b k)).2
+  let B₀ : Fin m → Set Ω₂ := fun k ↦ (Quotient.out (b k)).val
+  have hB₀m : ∀ k, MeasurableSet (B₀ k) := fun k ↦ (Quotient.out (b k)).property
   have hB₀mk : ∀ k, MeasureAlgebra.mk μ₂ (B₀ k) (hB₀m k) = b k := fun k ↦ Quotient.out_eq (b k)
   let P : (Fin m → Bool) → Set Ω₁ := fun s ↦ ⋂ k : Fin m, if s k then A₀ k else (A₀ k)ᶜ
   let Q : (Fin m → Bool) → Set Ω₂ := fun s ↦ ⋂ k : Fin m, if s k then B₀ k else (B₀ k)ᶜ
@@ -1307,9 +1316,9 @@ theorem exists_measureAlgebraIso_of_finite_measure_eq {Ω₁ Ω₂ : Type*}
   let F : Ω₂ → Ω₁ := Set.liftCover Q (fun s y ↦ (ecell s).toFun y) hQcompat hQuniv
   let G : Ω₁ → Ω₂ := Set.liftCover P (fun s x ↦ (ecell s).invFun x) hPcompat hPuniv
   have hFm : Measurable F := measurable_liftCover Q hQm _
-    (fun s ↦ (ecell s).measurable_toFun.comp measurable_subtype_coe) hQcompat hQuniv
+    (fun s ↦ (ecell s).measurable_toFun.comp measurable_subtypeVal) hQcompat hQuniv
   have hGm : Measurable G := measurable_liftCover P hPm _
-    (fun s ↦ (ecell s).measurable_invFun.comp measurable_subtype_coe) hPcompat hPuniv
+    (fun s ↦ (ecell s).measurable_invFun.comp measurable_subtypeVal) hPcompat hPuniv
   have hF_eq : ∀ s, F =ᵐ[μ₂.restrict (Q s)] (ecell s).toFun := fun s ↦
     (ae_restrict_mem (hQm s)).mono fun y hy ↦
       Set.liftCover_of_mem (f := fun s y ↦ (ecell s).toFun y) (hf := hQcompat) (hS := hQuniv) hy

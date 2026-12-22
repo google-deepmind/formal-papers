@@ -52,6 +52,11 @@ $\mathbb{Z}^2$ whose prefix vertices remain in a closed integer half-plane $a x 
   `Combinatorics.sum_map_runBlockLengths_eq_countP`: maximal contiguous run-block lengths.
 - `Combinatorics.exists_latticePath_dyck_and_reversal_witness`: positive, negative, and reversal
   witnesses.
+
+## References
+
+* Jun Yan, *Lattice paths enumerations weighted by ascent lengths*, arXiv:2501.01152 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -628,27 +633,28 @@ def latticePathReversalEquiv {S S' : Set (ℤ × ℤ)} {target target' : ℤ × 
     {P // IsLinearBoundedLatticePath S (0, 0) target a b 0 P} ≃
       {P' // IsLinearBoundedLatticePath S' (0, 0) target' a' b' 0 P'} where
   toFun P :=
-    ⟨(P.1.map f).reverse,
+    ⟨(P.val.map f).reverse,
       isLinearBoundedLatticePath_reverse_map zero_lt_one hm ht f (fun s hs ↦ (hfS s hs).1)
-        hf_end (fun s hs ↦ by simpa using hlin s hs) P.2⟩
+        hf_end (fun s hs ↦ by simpa using hlin s hs) P.property⟩
   invFun P' :=
-    ⟨(P'.1.map g).reverse,
+    ⟨(P'.val.map g).reverse,
       isLinearBoundedLatticePath_reverse_map hm zero_lt_one ht' g (fun t ht'' ↦ (hgS' t ht'').1)
         hg_end (fun t ht'' ↦ by
           obtain ⟨hgtS, hfgt⟩ := hgS' t ht''
           have hl := hlin (g t) hgtS
           rw [hfgt] at hl
           linarith)
-        P'.2⟩
+        P'.property⟩
   left_inv P := by
     ext1
     simp only [List.map_reverse, List.reverse_reverse, List.map_map, Function.comp_def]
-    exact (List.map_congr_left fun s hs ↦ (hfS s (P.2.step_mem hs)).2).trans (List.map_id P.1)
+    exact (List.map_congr_left fun s hs ↦
+      (hfS s (P.property.step_mem hs)).2).trans (List.map_id P.val)
   right_inv P' := by
     ext1
     simp only [List.map_reverse, List.reverse_reverse, List.map_map, Function.comp_def]
-    exact (List.map_congr_left fun t ht'' ↦ (hgS' t (P'.2.step_mem ht'')).2).trans
-      (List.map_id P'.1)
+    exact (List.map_congr_left fun t ht'' ↦ (hgS' t (P'.property.step_mem ht'')).2).trans
+      (List.map_id P'.val)
 
 @[simp]
 theorem latticePathReversalEquiv_apply {S S' : Set (ℤ × ℤ)} {target target' : ℤ × ℤ}
@@ -661,8 +667,8 @@ theorem latticePathReversalEquiv_apply {S S' : Set (ℤ × ℤ)} {target target'
       pathEnd (0, 0) (P'.map g) = target)
     (hlin : ∀ s ∈ S, a' * (f s).1 + b' * (f s).2 = -(m * (a * s.1 + b * s.2)))
     (P : {P // IsLinearBoundedLatticePath S (0, 0) target a b 0 P}) :
-    (latticePathReversalEquiv hm ht ht' f g hfS hgS' hf_end hg_end hlin P).1 =
-      (P.1.map f).reverse := rfl
+    (latticePathReversalEquiv hm ht ht' f g hfS hgS' hf_end hg_end hlin P).val =
+      (P.val.map f).reverse := rfl
 
 @[simp]
 theorem latticePathReversalEquiv_symm_apply {S S' : Set (ℤ × ℤ)} {target target' : ℤ × ℤ}
@@ -675,8 +681,8 @@ theorem latticePathReversalEquiv_symm_apply {S S' : Set (ℤ × ℤ)} {target ta
       pathEnd (0, 0) (P'.map g) = target)
     (hlin : ∀ s ∈ S, a' * (f s).1 + b' * (f s).2 = -(m * (a * s.1 + b * s.2)))
     (P' : {P' // IsLinearBoundedLatticePath S' (0, 0) target' a' b' 0 P'}) :
-    ((latticePathReversalEquiv hm ht ht' f g hfS hgS' hf_end hg_end hlin).symm P').1 =
-      (P'.1.map g).reverse := rfl
+    ((latticePathReversalEquiv hm ht ht' f g hfS hgS' hf_end hg_end hlin).symm P').val =
+      (P'.val.map g).reverse := rfl
 
 /-- Cardinality equality between two finite `latticePathFinset` collections connected by
 `Combinatorics.latticePathReversalEquiv`. -/
@@ -697,16 +703,16 @@ theorem card_latticePathFinset_reversalEquiv {S S' : Set (ℤ × ℤ)} {target t
   refine Finset.card_bij (fun P _ ↦ (P.map f).reverse) ?_ ?_ ?_
   · intro P hP
     rw [mem_latticePathFinset_iff] at hP ⊢
-    exact (e ⟨P, hP⟩).2
+    exact (e ⟨P, hP⟩).property
   · intro P₁ hP₁ P₂ hP₂ heq
     rw [mem_latticePathFinset_iff] at hP₁ hP₂
     have hcoe : e ⟨P₁, hP₁⟩ = e ⟨P₂, hP₂⟩ := Subtype.ext heq
     exact congrArg Subtype.val (e.injective hcoe)
   · intro P' hP'
     rw [mem_latticePathFinset_iff] at hP'
-    refine ⟨(e.symm ⟨P', hP'⟩).1, ?_, ?_⟩
+    refine ⟨(e.symm ⟨P', hP'⟩).val, ?_, ?_⟩
     · rw [mem_latticePathFinset_iff]
-      exact (e.symm ⟨P', hP'⟩).2
+      exact (e.symm ⟨P', hP'⟩).property
     · exact congrArg Subtype.val (e.apply_symm_apply ⟨P', hP'⟩)
 
 end ReversalEquiv
@@ -944,7 +950,7 @@ theorem exists_latticePath_dyck_and_reversal_witness :
           (fun t ht ↦ by rcases ht with rfl | rfl <;> simp [g])
           (by decide) (by decide) hP'' hend)
         (by intro s hs; rcases hs with rfl | rfl <;> simp [f])
-        ⟨P, hP⟩).1 = [(0, 1), (0, 1), (1, 0), (1, 0)] := by
+        ⟨P, hP⟩).val = [(0, 1), (0, 1), (1, 0), (1, 0)] := by
   intro S S' P P_bad f g
   have hP : IsNonnegLatticePath S (0, 0) (4, 0) P := by
     dsimp only [S, P]

@@ -2,7 +2,10 @@ module
 
 public import PaperLib.NumberTheory.Kloosterman.Defs
 
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 /-!
 # Carlitz's Kloosterman Polynomial Character and Exact Degree-Sum Collapse
@@ -214,7 +217,7 @@ noncomputable def carlitzKloostermanCharHom (ψ : AddChar F S) (a b : F) :
     monicNonzeroConstSubmonoid F →* S where
   toFun f := carlitzKloostermanChar ψ a b f
   map_one' := carlitzKloostermanChar_one ψ a b
-  map_mul' f g := carlitzKloostermanChar_mul ψ a b f.2 g.2
+  map_mul' f g := carlitzKloostermanChar_mul ψ a b f.property g.property
 
 /-- Underlying evaluation of `Polynomial.carlitzKloostermanCharHom` via
 `Polynomial.carlitzKloostermanChar`. -/
@@ -407,9 +410,9 @@ theorem carlitzDegreeSum_of_three_le {S : Type*} [CommRing S] [IsDomain S]
           (Finset.mem_filter.mp (Finset.mem_product.mp hp).1).2⟩)
       (fun p₁ _ p₂ _ heq ↦ Prod.ext
         (_root_.funext fun i : Fin (m - 1) ↦ by
-          simpa [comb, i.isLt] using congrFun heq ⟨i.1, by omega⟩)
+          simpa [comb, i.isLt] using congrFun heq ⟨i.val, by omega⟩)
         (by simpa [comb] using congrFun heq ⟨m - 1, by omega⟩))
-      (fun c hc ↦ ⟨(fun i : Fin (m - 1) ↦ c ⟨i.1, by omega⟩, c ⟨m - 1, by omega⟩),
+      (fun c hc ↦ ⟨(fun i : Fin (m - 1) ↦ c ⟨i.val, by omega⟩, c ⟨m - 1, by omega⟩),
         Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           (Finset.mem_filter.mp hc).2⟩, Finset.mem_univ _⟩,
         _root_.funext fun i : Fin m ↦ by

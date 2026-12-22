@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -592,7 +593,7 @@ theorem deltaDomain_iteratedDeriv_div_factorial_eq_polar_integral
   have hU₀_open : IsOpen (U \ {0}) := hU_open.sdiff isClosed_singleton
   let F : ℂ → ℂ := fun z ↦ E z / z ^ (n + 1)
   have hF_diff : DifferentiableOn ℂ F (U \ {0}) :=
-    (hE.mono Set.sdiff_subset).div (differentiableOn_id.pow _) fun z hz ↦
+    (hE.mono Set.sdiff_subset).div (differentiableOn_pow _) fun z hz ↦
       pow_ne_zero _ (Set.mem_sdiff_singleton.mp hz).2
   have hdF_cont : ContinuousOn (deriv F) (U \ {0}) :=
     (hF_diff.analyticOnNhd hU₀_open).deriv.continuousOn

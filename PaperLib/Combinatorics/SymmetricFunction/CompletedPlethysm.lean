@@ -2,16 +2,18 @@ module
 
 public import PaperLib.Combinatorics.SymmetricFunction.Plethysm
 public import PaperLib.RepresentationTheory.Symmetric.PlethysmHeisenberg
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
 import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 
 /-!
-# Adams Operations, Base Change, and Plethysm on Symmetric Functions
+# Adams Operations, Base Change Compatibility, and Plethysm on Symmetric Functions
 
-This module develops Adams operations, functorial base change, and plethystic substitution on
-`TauCeti.SymmetricFunction R` and its graded completion
-`TauCeti.SymmetricFunction.CompletedSymmetricFunction R`:
+This module develops Adams operations, plethystic substitution on `TauCeti.SymmetricFunction R`
+and its graded completion `TauCeti.SymmetricFunction.CompletedSymmetricFunction R`, and
+base-change compatibility lemmas complementing
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map`:
 
 1. **Adams operations and plethysm**: the $R$-algebra endomorphisms
    `TauCeti.SymmetricFunction.adamsOp` ($\psi_k$) and
@@ -21,11 +23,14 @@ This module develops Adams operations, functorial base change, and plethystic su
    associativity, antipode, and degree-vanishing laws.
 2. **Completed truncation and composition**: `TauCeti.SymmetricFunction.completedTrunc`
    ($G_{\le N}$) and `TauCeti.SymmetricFunction.plethysmCompletedBoth` ($F[G]$ for $G_0 = 0$).
-3. **Functorial base change and $\mathbb{Z}$-integrality of plethysm**:
-   `TauCeti.SymmetricFunction.symBaseChange` ($\Lambda_R \to+* \Lambda_S$ for $\varphi : R \to+* S$)
-   commuting with classical bases, the Hall inner product, Adams operations, and plethysm, and
-   `TauCeti.SymmetricFunction.exists_integral_plethysm` showing $f_{\mathbb{Q}}[g_{\mathbb{Q}}] \in
-   \Lambda_{\mathbb{Z}}$ for all $f, g \in \Lambda_{\mathbb{Z}}$.
+3. **Base-change compatibility and $\mathbb{Z}$-integrality of plethysm**: compatibility of
+   `TauCeti.SymmetricFunction.map` and `TauCeti.stableSymmetricMap` with
+   `TauCeti.stablePsumPart`, the Hall inner product (`TauCeti.SymmetricFunction.hallInner_map`),
+   Adams operations (`TauCeti.SymmetricFunction.map_adamsOp`), and plethysm
+   (`TauCeti.SymmetricFunction.map_plethysm`), together with
+   `TauCeti.SymmetricFunction.exists_integral_plethysm` showing
+   $f_{\mathbb{Q}}[g_{\mathbb{Q}}] \in \Lambda_{\mathbb{Z}}$ for all
+   $f, g \in \Lambda_{\mathbb{Z}}$.
 
 ## Main declarations
 
@@ -34,17 +39,23 @@ This module develops Adams operations, functorial base change, and plethystic su
   `TauCeti.SymmetricFunction.plethysmCompletedBoth`,
   `TauCeti.SymmetricFunction.completedTrunc`: Adams operations, plethystic substitution,
   truncation, and completed composition.
-- `TauCeti.SymmetricFunction.symBaseChange`, `TauCeti.SymmetricFunction.hallInner_symBaseChange`,
-  `TauCeti.SymmetricFunction.symBaseChange_plethysm`,
-  `TauCeti.SymmetricFunction.exists_integral_plethysm`: base-change functoriality and
-  $\mathbb{Z}$-integrality of plethysm.
+- `TauCeti.stableSymmetricMap_stablePsumPart`, `TauCeti.stableHallInner_stableSymmetricMap`,
+  `TauCeti.SymmetricFunction.hallInner_map`, `TauCeti.SymmetricFunction.map_adamsOp`,
+  `TauCeti.SymmetricFunction.map_plethysm`,
+  `TauCeti.SymmetricFunction.exists_integral_plethysm`: base-change compatibility with
+  `TauCeti.SymmetricFunction.map` and $\mathbb{Z}$-integrality of plethysm.
+
+## References
+
+* Christopher Ryba, *Kronecker Comultiplication of Stable Characters and Restriction From
+  $S_{mn}$ to $S_m \times S_n$*, arXiv:2112.01456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace TauCeti.SymmetricFunction
 
-open DirectSum Finset MvPolynomial TensorProduct PaperLib.RepresentationTheory.Symmetric
+open DirectSum Finset MvPolynomial TensorProduct
 
 /-! ### 1. Adams operations $\psi_k$ and plethysm $f[g]$ -/
 
@@ -82,7 +93,7 @@ private theorem adamsPoly_isHomogeneous (d k m : ℕ) {p : MvPolynomial (Fin d) 
         Finsupp.prod, Finsupp.support_smul_eq hk]
       refine congrArg (algebraMap R (MvPolynomial (Fin d) R) (p.coeff s) * ·)
         (Finset.prod_congr rfl fun i _ ↦ ?_)
-      rw [Finsupp.smul_apply, smul_eq_mul, ← pow_mul, mul_comm k (s i)]
+      rw [_root_.smul_apply, smul_eq_mul, ← pow_mul, mul_comm k (s i)]
   rw [hmon]
   refine MvPolynomial.isHomogeneous_monomial (p.coeff s) ?_
   rw [map_nsmul, hdeg, smul_eq_mul]
@@ -226,7 +237,8 @@ theorem adamsOp_apply_degree (k : ℕ+) (g : SymmetricFunction R) (n : ℕ) :
       DirectSum.of _ ((k : ℕ) * m) (stablePsum R (mul_ne_zero k.ne_zero hm)) :=
   ext_specialization fun d ↦ by
     rw [specialization_adamsOp, specialization_of, specialization_of,
-      coe_stableSymmetricProj_stablePsum, coe_stableSymmetricProj_stablePsum, psum, psum, map_sum]
+      coe_stableSymmetricProj_stablePsum, coe_stableSymmetricProj_stablePsum,
+      MvPolynomial.psum, MvPolynomial.psum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_pow, MvPolynomial.aeval_X, ← pow_mul, mul_comm (k : ℕ) m]
 
@@ -234,7 +246,7 @@ theorem adamsOp_apply_degree (k : ℕ+) (g : SymmetricFunction R) (n : ℕ) :
 @[simp, grind =] theorem adamsOp_one : adamsOp R 1 = AlgHom.id R (SymmetricFunction R) :=
   AlgHom.ext fun f ↦ ext_specialization fun d ↦ by
     rw [specialization_adamsOp, AlgHom.id_apply]
-    simp
+    simp [MvPolynomial.aeval_X_left_apply]
 
 /-- Composition law $\psi_{km} = \psi_k \circ \psi_m$. -/
 theorem adamsOp_mul (k m : ℕ+) :
@@ -262,7 +274,8 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 defined on power-sum generators by $p_k \mapsto \psi_k(g)$. -/
 @[expose] noncomputable def plethysmRightHom (g : SymmetricFunction R) :
     SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-  (MvPolynomial.aeval fun k : ℕ+ ↦ adamsOp R k g).comp (psumAlgEquiv R).symm.toAlgHom
+  (MvPolynomial.aeval fun r : ℕ ↦ adamsOp R ⟨r + 1, r.succ_pos⟩ g).comp
+    (psumAlgEquiv R).symm.toAlgHom
 
 /-- **Plethysm $f[g]$** of two symmetric functions $f, g \in \Lambda_R$ over a commutative
 $\mathbb{Q}$-algebra $R$. -/
@@ -276,7 +289,9 @@ variable {R}
 
 @[simp, grind =] theorem plethysm_of_stablePsum (k : ℕ+) (g : SymmetricFunction R) :
     plethysm R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) g = adamsOp R k g := by
-  simp [plethysm, plethysmRightHom]
+  have hk : (⟨(k : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = k :=
+    PNat.eq (Nat.sub_add_cancel k.pos)
+  simp [plethysm, plethysmRightHom, hk]
 
 @[grind =] theorem plethysm_of_stablePsum_of_stablePsum (k m : ℕ+) :
     plethysm R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
@@ -310,8 +325,15 @@ theorem plethysm_smul_left (c : R) (f g : SymmetricFunction R) :
   change plethysmRightHom R (DirectSum.of _ 1 (stablePsum R Nat.one_ne_zero)) f = f
   have hid : plethysmRightHom R (DirectSum.of _ 1 (stablePsum R Nat.one_ne_zero)) =
       AlgHom.id R (SymmetricFunction R) :=
-    algHom_ext_psum fun k ↦ ext_specialization fun d ↦ by
-      simp [specialization_of, coe_stableSymmetricProj_stablePsum]
+    algHom_ext_of_stablePsum fun r ↦ by
+      let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+      change plethysm R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
+        (DirectSum.of _ 1 (stablePsum R Nat.one_ne_zero)) = _
+      rw [plethysm_of_stablePsum, adamsOp_of_stablePsum]
+      exact ext_specialization fun d ↦ by
+        rw [AlgHom.id_apply, specialization_of, specialization_of,
+          coe_stableSymmetricProj_stablePsum, coe_stableSymmetricProj_stablePsum]
+        simp [k]
   exact DFunLike.congr_fun hid f
 
 @[simp, grind =] theorem plethysm_p1_left (g : SymmetricFunction R) :
@@ -331,7 +353,10 @@ theorem plethysm_add_right (f g h : SymmetricFunction R) :
   let rhsHom : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
     (Algebra.TensorProduct.productMap (plethysmRightHom R g) (plethysmRightHom R h)).comp
       (Bialgebra.comulAlgHom R (SymmetricFunction R))
-  have heq : plethysmRightHom R (g + h) = rhsHom := algHom_ext_psum fun k ↦ by
+  have heq : plethysmRightHom R (g + h) = rhsHom := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change plethysmRightHom R (g + h) (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      rhsHom (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     dsimp only [rhsHom]
     rw [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, comul_of_stablePsum,
       plethysmRightHom_apply, plethysm_of_stablePsum, map_add, map_add,
@@ -354,13 +379,19 @@ theorem plethysm_assoc (f g h : SymmetricFunction R) :
   let lhs : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
     (plethysmRightHom R h).comp (plethysmRightHom R g)
   let rhs : SymmetricFunction R →ₐ[R] SymmetricFunction R := plethysmRightHom R (plethysm R g h)
-  have heq : lhs = rhs := algHom_ext_psum fun k ↦ by
+  have heq : lhs = rhs := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change lhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      rhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     simp only [lhs, rhs, AlgHom.comp_apply, plethysmRightHom_apply, plethysm_of_stablePsum]
     let lhs2 : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
       (plethysmRightHom R h).comp (adamsOp R k)
     let rhs2 : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
       (adamsOp R k).comp (plethysmRightHom R h)
-    have heq2 : lhs2 = rhs2 := algHom_ext_psum fun m ↦ by
+    have heq2 : lhs2 = rhs2 := algHom_ext_of_stablePsum fun s ↦ by
+      let m : ℕ+ := ⟨s + 1, s.succ_pos⟩
+      change lhs2 (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero)) =
+        rhs2 (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero))
       simp only [lhs2, rhs2, AlgHom.comp_apply, adamsOp_of_stablePsum, plethysmRightHom_apply]
       have hkm : DirectSum.of (fun n ↦ stableSymmetricSubmodule R n) ((k : ℕ) * (m : ℕ))
           (stablePsum R (mul_ne_zero k.ne_zero m.ne_zero)) =
@@ -371,30 +402,33 @@ theorem plethysm_assoc (f g h : SymmetricFunction R) :
 
 /-- **Antipode equivariance of Adams operations**: $S(\psi_k(g)) = \psi_k(S(g))$. -/
 theorem antipodeAlgEquiv_adamsOp (k : ℕ+) (g : SymmetricFunction R) :
-    antipodeAlgEquiv R (adamsOp R k g) = adamsOp R k (antipodeAlgEquiv R g) := by
-  let lhs : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-    (antipodeAlgEquiv R).toAlgHom.comp (adamsOp R k)
-  let rhs : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-    (adamsOp R k).comp (antipodeAlgEquiv R).toAlgHom
-  have heq : lhs = rhs := algHom_ext_psum fun m ↦ by
-    change antipodeAlgEquiv R (adamsOp R k (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero))) =
-      adamsOp R k (antipodeAlgEquiv R (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero)))
-    rw [adamsOp_of_stablePsum, ← antipode_eq_antipodeAlgEquiv, ← antipode_eq_antipodeAlgEquiv,
-      antipode_of_stablePsum, antipode_of_stablePsum, map_neg, adamsOp_of_stablePsum]
+    TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R) (adamsOp R k g) =
+      adamsOp R k
+        (TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R) g) := by
+  let S := TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R)
+  let lhs : SymmetricFunction R →ₐ[R] SymmetricFunction R := S.toAlgHom.comp (adamsOp R k)
+  let rhs : SymmetricFunction R →ₐ[R] SymmetricFunction R := (adamsOp R k).comp S.toAlgHom
+  have heq : lhs = rhs := algHom_ext_of_stablePsum fun r ↦ by
+    let m : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change S (adamsOp R k (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero))) =
+      adamsOp R k (S (DirectSum.of _ (m : ℕ) (stablePsum R m.ne_zero)))
+    rw [adamsOp_of_stablePsum, TauCeti.HopfAlgebra.antipodeAlgEquiv_apply,
+      TauCeti.HopfAlgebra.antipodeAlgEquiv_apply, antipode_of_stablePsum,
+      antipode_of_stablePsum, map_neg, adamsOp_of_stablePsum]
   exact DFunLike.congr_fun heq g
 
 /-- **Antipode equivariance of plethysm**: $S(f[g]) = f[S(g)]$ for all $f, g \in \Lambda_R$. -/
 theorem antipodeAlgEquiv_plethysm (f g : SymmetricFunction R) :
-    antipodeAlgEquiv R (plethysm R f g) = plethysm R f (antipodeAlgEquiv R g) := by
-  let lhs : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-    (antipodeAlgEquiv R).toAlgHom.comp (plethysmRightHom R g)
-  let rhs : SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-    plethysmRightHom R (antipodeAlgEquiv R g)
-  have heq : lhs = rhs := algHom_ext_psum fun k ↦ by
-    change antipodeAlgEquiv R
-        (plethysmRightHom R g (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))) =
-      plethysmRightHom R (antipodeAlgEquiv R g)
-        (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
+    TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R) (plethysm R f g) =
+      plethysm R f
+        (TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R) g) := by
+  let S := TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := SymmetricFunction R)
+  let lhs : SymmetricFunction R →ₐ[R] SymmetricFunction R := S.toAlgHom.comp (plethysmRightHom R g)
+  let rhs : SymmetricFunction R →ₐ[R] SymmetricFunction R := plethysmRightHom R (S g)
+  have heq : lhs = rhs := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change S (plethysmRightHom R g (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))) =
+      plethysmRightHom R (S g) (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     rw [plethysmRightHom_apply, plethysmRightHom_apply,
       plethysm_of_stablePsum, plethysm_of_stablePsum, antipodeAlgEquiv_adamsOp]
   exact DFunLike.congr_fun heq f
@@ -443,7 +477,7 @@ theorem plethysm_of_eq_zero_of_lt {g : SymmetricFunction R} {r : ℕ}
       refine mul_apply_eq_zero_of_vanish ihc (fun p₂ hp₂ ↦ adamsOp_apply_eq_zero_of_lt hg a hp₂) ?_
       have : r * ((c + 1) * (a : ℕ)) = r * (c * (a : ℕ)) + r * (a : ℕ) := by ring
       omega
-  have hmon_van : ∀ (t : ℕ+ →₀ ℕ) (k : ℕ), k < r * Finsupp.weight PNat.val t →
+  have hmon_van : ∀ (t : ℕ →₀ ℕ) (k : ℕ), k < r * Finsupp.weight (· + 1) t →
       (plethysm R (psumAlgEquiv R (MvPolynomial.monomial t 1)) g) k = 0 := by
     intro t
     induction t using Finsupp.induction with
@@ -452,22 +486,23 @@ theorem plethysm_of_eq_zero_of_lt {g : SymmetricFunction R} {r : ℕ}
       intro k hk
       rw [map_add, Finsupp.weight_single, smul_eq_mul] at hk
       rw [← mul_one (1 : R), ← MvPolynomial.monomial_mul_monomial, map_mul, plethysm_mul_left]
+      let ap : ℕ+ := ⟨a + 1, a.succ_pos⟩
       have hxb : psumAlgEquiv R (MvPolynomial.monomial (Finsupp.single a b) 1) =
-          (DirectSum.of _ (a : ℕ) (stablePsum R a.ne_zero)) ^ b := by
-        rw [← MvPolynomial.X_pow_eq_monomial, map_pow, psumAlgEquiv_X]
-      have hpow_eq : plethysm R ((DirectSum.of _ (a : ℕ) (stablePsum R a.ne_zero)) ^ b) g =
-          (adamsOp R a g) ^ b := by
+          (DirectSum.of _ (ap : ℕ) (stablePsum R ap.ne_zero)) ^ b := by
+        rw [← MvPolynomial.X_pow_eq_monomial, map_pow, psumAlgEquiv_apply, psumAlgHom_X]; rfl
+      have hpow_eq : plethysm R ((DirectSum.of _ (ap : ℕ) (stablePsum R ap.ne_zero)) ^ b) g =
+          (adamsOp R ap g) ^ b := by
         change plethysmRightHom R g (_ ^ b) = _
         rw [map_pow, plethysmRightHom_apply, plethysm_of_stablePsum]
       rw [hxb, hpow_eq]
-      refine mul_apply_eq_zero_of_vanish (hpow_van a b) ih ?_
-      have : r * (b * (a : ℕ) + Finsupp.weight PNat.val f) =
-          r * (b * (a : ℕ)) + r * Finsupp.weight PNat.val f := by ring
+      refine mul_apply_eq_zero_of_vanish (hpow_van ap b) ih ?_
+      have : r * (b * (a + 1) + Finsupp.weight (· + 1) f) =
+          r * (b * (ap : ℕ)) + r * Finsupp.weight (· + 1) f := by simp [ap]; ring
       omega
   set q := (psumAlgEquiv R).symm (DirectSum.of _ m u)
-  have hq_hom : q.IsWeightedHomogeneous PNat.val m :=
+  have hq_hom : q.IsWeightedHomogeneous (· + 1) m :=
     isWeightedHomogeneous_psumAlgEquiv_symm_of R u
-  have hsum_apply : ∀ (T : Finset (ℕ+ →₀ ℕ)) (F : (ℕ+ →₀ ℕ) → SymmetricFunction R),
+  have hsum_apply : ∀ (T : Finset (ℕ →₀ ℕ)) (F : (ℕ →₀ ℕ) → SymmetricFunction R),
       (∑ s ∈ T, F s) n = ∑ s ∈ T, (F s) n := by
     intro T F
     induction T using Finset.induction_on with
@@ -479,7 +514,7 @@ theorem plethysm_of_eq_zero_of_lt {g : SymmetricFunction R} {r : ℕ}
     (∑ x ∈ q.support, (psumAlgEquiv R) (MvPolynomial.monomial x (q.coeff x)))) n = 0
   rw [map_sum, hsum_apply]
   refine Finset.sum_eq_zero fun s hs ↦ ?_
-  have hsm : Finsupp.weight PNat.val s = m := hq_hom (MvPolynomial.mem_support_iff.mp hs)
+  have hsm : Finsupp.weight (· + 1) s = m := hq_hom (MvPolynomial.mem_support_iff.mp hs)
   have hsm_mon : MvPolynomial.monomial s (q.coeff s) =
       q.coeff s • MvPolynomial.monomial s 1 := by
     rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
@@ -661,7 +696,8 @@ $f \mapsto f[G] : \Lambda_R \to_{\mathrm{Alg}} \widehat{\Lambda}_R$ for a fixed
 $G \in \widehat{\Lambda}_R$. -/
 @[expose] noncomputable def plethysmCompletedHom (G : CompletedSymmetricFunction R) :
     SymmetricFunction R →ₐ[R] CompletedSymmetricFunction R :=
-  (MvPolynomial.aeval fun k : ℕ+ ↦ adamsOpCompleted R k G).comp (psumAlgEquiv R).symm.toAlgHom
+  (MvPolynomial.aeval fun r : ℕ ↦ adamsOpCompleted R ⟨r + 1, r.succ_pos⟩ G).comp
+    (psumAlgEquiv R).symm.toAlgHom
 
 /-- **Completed plethysm $f[G] \in \widehat{\Lambda}_R$** for $f \in \Lambda_R$ and
 $G \in \widehat{\Lambda}_R$. -/
@@ -683,7 +719,9 @@ variable {R}
     (G : CompletedSymmetricFunction R) :
     plethysmCompleted R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) G =
       adamsOpCompleted R k G := by
-  simp [plethysmCompleted, plethysmCompletedHom]
+  have hk : (⟨(k : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = k :=
+    PNat.eq (Nat.sub_add_cancel k.pos)
+  simp [plethysmCompleted, plethysmCompletedHom, hk]
 
 @[simp, grind =] theorem plethysmCompleted_ofSymmetricFunction (f g : SymmetricFunction R) :
     plethysmCompleted R f (ofSymmetricFunction R g) = ofSymmetricFunction R (plethysm R f g) := by
@@ -691,7 +729,10 @@ variable {R}
     plethysmCompletedHom R (ofSymmetricFunction R g)
   let rhs : SymmetricFunction R →ₐ[R] CompletedSymmetricFunction R :=
     (ofSymmetricFunction R).comp (plethysmRightHom R g)
-  have heq : lhs = rhs := algHom_ext_psum fun k ↦ by
+  have heq : lhs = rhs := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change lhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      rhs (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     simp only [lhs, rhs, AlgHom.comp_apply, plethysmCompletedHom_apply,
       plethysmCompleted_of_stablePsum, adamsOpCompleted_ofSymmetricFunction,
       plethysmRightHom_apply, plethysm_of_stablePsum]
@@ -709,7 +750,10 @@ theorem plethysmCompleted_add_right (f : SymmetricFunction R)
   let rhsHom : SymmetricFunction R →ₐ[R] CompletedSymmetricFunction R :=
     (Algebra.TensorProduct.productMap (plethysmCompletedHom R G) (plethysmCompletedHom R H)).comp
       (Bialgebra.comulAlgHom R (SymmetricFunction R))
-  have heq : plethysmCompletedHom R (G + H) = rhsHom := algHom_ext_psum fun k ↦ by
+  have heq : plethysmCompletedHom R (G + H) = rhsHom := algHom_ext_of_stablePsum fun r ↦ by
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    change plethysmCompletedHom R (G + H) (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      rhsHom (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
     dsimp only [rhsHom]
     rw [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, comul_of_stablePsum,
       plethysmCompletedHom_apply, plethysmCompleted_of_stablePsum, map_add, map_add,
@@ -749,7 +793,7 @@ theorem plethysmCompleted_coeff_eq_trunc (f : SymmetricFunction R)
       rw [adamsOpCompleted_coeff, adamsOpCompleted_coeff, ofSymmetricFunction_coeff,
         completedTrunc_apply_of_le G ((Nat.div_le_self b (k : ℕ)).trans hbN)]
     rw [hAB a haN, hbk]
-  have hq : ∀ (q : MvPolynomial ℕ+ R) (m : ℕ), m ≤ N →
+  have hq : ∀ (q : MvPolynomial ℕ R) (m : ℕ), m ≤ N →
       (plethysmCompleted R (psumAlgEquiv R q) G).coeff m =
         (plethysm R (psumAlgEquiv R q) (completedTrunc R N G)) m := by
     intro q
@@ -767,11 +811,16 @@ theorem plethysmCompleted_coeff_eq_trunc (f : SymmetricFunction R)
         (plethysmRightHom R (completedTrunc R N G) (psumAlgEquiv R (p + q))) m
       rw [map_add, map_add, map_add, CompletedSymmetricFunction.add_coeff, DirectSum.add_apply]
       exact congrArg₂ (· + ·) (hp m hm) (hq m hm)
-    | mul_X p k ih =>
+    | mul_X p r ih =>
       intro m hm
-      change (plethysmCompletedHom R G (psumAlgEquiv R (p * MvPolynomial.X k))).coeff m =
-        (plethysmRightHom R (completedTrunc R N G) (psumAlgEquiv R (p * MvPolynomial.X k))) m
-      rw [map_mul, map_mul, psumAlgEquiv_X, map_mul]
+      let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+      change (plethysmCompletedHom R G (psumAlgEquiv R (p * MvPolynomial.X r))).coeff m =
+        (plethysmRightHom R (completedTrunc R N G) (psumAlgEquiv R (p * MvPolynomial.X r))) m
+      rw [map_mul, map_mul, psumAlgEquiv_apply R (MvPolynomial.X r), psumAlgHom_X, map_mul]
+      have hk : DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) (r + 1)
+          (stablePsum R r.succ_ne_zero) =
+          DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := rfl
+      rw [hk]
       conv_lhs =>
         rw [plethysmCompletedHom_apply, plethysmCompletedHom_apply, plethysmCompleted_of_stablePsum]
       conv_rhs =>
@@ -824,163 +873,32 @@ theorem plethysmCompletedBoth_coeff (F G : CompletedSymmetricFunction R) (hG0 : 
 
 end QAlgebra
 
-/-! ### 4. Functorial base change on $\Lambda_R$ and $\mathbb{Z}$-integrality of plethysm -/
+/-! ### 3. Base-change compatibility and $\mathbb{Z}$-integrality of plethysm -/
 
 section BaseChange
 
-/-- **Functorial base-change ring homomorphism** $\Lambda_R \to+* \Lambda_S$ induced by a ring
-homomorphism $\varphi : R \to+* S$ via `hsymmAlgEquiv`. -/
-@[expose] noncomputable def symBaseChange {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    SymmetricFunction R →+* SymmetricFunction S :=
-  (hsymmAlgEquiv S).toRingHom.comp
-    ((MvPolynomial.map φ).comp (hsymmAlgEquiv R).symm.toRingHom)
+/-- Changing coefficients fixes the power-sum product symmetric functions `p_μ`. -/
+@[simp] theorem _root_.TauCeti.stableSymmetricMap_stablePsumPart {R S : Type*}
+    [CommSemiring R] [CommSemiring S] (φ : R →+* S) {n : ℕ} (μ : n.Partition) :
+    stableSymmetricMap φ n (stablePsumPart R μ) = stablePsumPart S μ :=
+  DirectSum.of_injective (β := fun i ↦ stableSymmetricSubmodule S i) n <| by
+    rw [← map_of, of_stablePsumPart, of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
+    refine congrArg Multiset.prod (Multiset.pmap_congr μ.parts fun r _ hr _ ↦ ?_)
+    rw [map_of, stableSymmetricMap_stablePsum]
 
-/-- Definitional expansion of `symBaseChange`. -/
-theorem symBaseChange_def {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) :
-    symBaseChange φ = (hsymmAlgEquiv S).toRingHom.comp
-      ((MvPolynomial.map φ).comp (hsymmAlgEquiv R).symm.toRingHom) := rfl
-
-@[simp] theorem symBaseChange_algebraMap {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
-    (r : R) :
-    symBaseChange φ (algebraMap R (SymmetricFunction R) r) =
-      algebraMap S (SymmetricFunction S) (φ r) := by
-  change hsymmAlgEquiv S (MvPolynomial.map φ ((hsymmAlgEquiv R).symm (algebraMap R _ r))) = _
-  rw [AlgEquiv.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.map_C,
-    ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes]
-
-@[simp] theorem symBaseChange_smul {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (r : R)
-    (x : SymmetricFunction R) :
-    symBaseChange φ (r • x) = φ r • symBaseChange φ x := by
-  rw [Algebra.smul_def, Algebra.smul_def, map_mul, symBaseChange_algebraMap]
-
-@[simp] theorem symBaseChange_of_stableHsymm {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) (n : ℕ) :
-    symBaseChange φ (DirectSum.of _ n (stableHsymm R n)) =
-      DirectSum.of _ n (stableHsymm S n) := by
-  cases n with
-  | zero => rw [stableHsymm_zero, of_stableSymmetricOne, map_one, stableHsymm_zero,
-      of_stableSymmetricOne]
-  | succ r =>
-    change hsymmAlgEquiv S (MvPolynomial.map φ ((hsymmAlgEquiv R).symm
-      (DirectSum.of _ (r + 1) (stableHsymm R (r + 1))))) = _
-    rw [hsymmAlgEquiv_symm_of_stableHsymm, MvPolynomial.map_X, hsymmAlgEquiv_apply, hsymmAlgHom_X]
-
-/-- `symBaseChange φ` commutes with finite-variable `specialization` via `MvPolynomial.map φ`. -/
-theorem specialization_symBaseChange {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
-    (d : ℕ) (x : SymmetricFunction R) :
-    specialization S d (symBaseChange φ x) = MvPolynomial.map φ (specialization R d x) := by
-  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
-  induction p using MvPolynomial.induction_on with
-  | C a =>
-    rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, symBaseChange_algebraMap,
-      AlgHom.commutes, AlgHom.commutes, MvPolynomial.algebraMap_eq, MvPolynomial.algebraMap_eq,
-      MvPolynomial.map_C]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p r hp =>
-    rw [map_mul, map_mul, map_mul, map_mul, map_mul, hp]; congr 1
-    rw [hsymmAlgEquiv_apply, hsymmAlgHom_X, symBaseChange_of_stableHsymm,
-      specialization_of, specialization_of, coe_stableSymmetricProj_stableHsymm,
-      coe_stableSymmetricProj_stableHsymm, MvPolynomial.map_hsymm]
-
-@[simp] theorem symBaseChange_of_stableEsymm {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) (n : ℕ) :
-    symBaseChange φ (DirectSum.of _ n (stableEsymm R n)) =
-      DirectSum.of _ n (stableEsymm S n) :=
-  ext_specialization fun d ↦ by
-    rw [specialization_symBaseChange, specialization_of, specialization_of,
-      coe_stableSymmetricProj_stableEsymm, coe_stableSymmetricProj_stableEsymm,
-      MvPolynomial.map_esymm]
-
-@[simp] theorem symBaseChange_of_stableSchur {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) {n : ℕ} (μ : n.Partition) :
-    symBaseChange φ (DirectSum.of _ n (stableSchur R μ)) =
-      DirectSum.of _ n (stableSchur S μ) :=
-  ext_specialization fun d ↦ by
-    rw [specialization_symBaseChange, specialization_of, specialization_of,
-      coe_stableSymmetricProj_stableSchur, coe_stableSymmetricProj_stableSchur,
-      TauCeti.map_schurPoly]
-
-@[simp] theorem symBaseChange_of_stablePsum {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) {n : ℕ} (hn : n ≠ 0) :
-    symBaseChange φ (DirectSum.of _ n (stablePsum R hn)) =
-      DirectSum.of _ n (stablePsum S hn) :=
-  ext_specialization fun d ↦ by
-    rw [specialization_symBaseChange, specialization_of, specialization_of,
-      coe_stableSymmetricProj_stablePsum, coe_stableSymmetricProj_stablePsum]
-    simp [psum]
-
-@[simp] theorem symBaseChange_of_stablePsumPart {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) {n : ℕ} (μ : n.Partition) :
-    symBaseChange φ (DirectSum.of _ n (stablePsumPartBases R μ)) =
-      DirectSum.of _ n (stablePsumPartBases S μ) := by
-  rw [of_stablePsumPart_bases, of_stablePsumPart_bases, map_multiset_prod, Multiset.map_pmap]
-  exact congrArg Multiset.prod (Multiset.pmap_congr μ.parts fun r _ hr _ ↦
-    symBaseChange_of_stablePsum φ (Nat.pos_iff_ne_zero.mp hr))
-
-@[simp] theorem symBaseChange_id (R : Type*) [CommRing R] (x : SymmetricFunction R) :
-    symBaseChange (RingHom.id R) x = x := by
-  change hsymmAlgEquiv R (MvPolynomial.map (RingHom.id R) ((hsymmAlgEquiv R).symm x)) = x
-  rw [MvPolynomial.map_id, AlgEquiv.apply_symm_apply]
-
-theorem symBaseChange_comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-    (ψ : S →+* T) (φ : R →+* S) (x : SymmetricFunction R) :
-    symBaseChange (ψ.comp φ) x = symBaseChange ψ (symBaseChange φ x) := by
-  change hsymmAlgEquiv T (MvPolynomial.map (ψ.comp φ) ((hsymmAlgEquiv R).symm x)) = _
-  rw [← MvPolynomial.map_map]
-  change _ = hsymmAlgEquiv T (MvPolynomial.map ψ ((hsymmAlgEquiv S).symm
-    (hsymmAlgEquiv S (MvPolynomial.map φ ((hsymmAlgEquiv R).symm x)))))
-  rw [AlgEquiv.symm_apply_apply]
-
-theorem symBaseChange_injective {R S : Type*} [CommRing R] [CommRing S] {φ : R →+* S}
-    (hφ : Function.Injective φ) : Function.Injective (symBaseChange φ) :=
-  (hsymmAlgEquiv S).injective.comp
-    ((MvPolynomial.map_injective φ hφ).comp (hsymmAlgEquiv R).symm.injective)
-
-/-- `symBaseChange φ` preserves homogeneous degrees and acts on degree-$n$ elements via
-coefficientwise `φ` in the Schur basis. -/
-theorem symBaseChange_of {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) {n : ℕ}
-    (u : stableSymmetricSubmodule R n) :
-    symBaseChange φ (DirectSum.of _ n u) = DirectSum.of _ n
-      (∑ μ : n.Partition, φ ((stableSchurBasis R n).repr u μ) • stableSchur S μ) := by
-  classical
-  conv_lhs => rw [← (stableSchurBasis R n).sum_repr u, ← DirectSum.lof_eq_of R, map_sum]
-  simp_rw [map_sum, map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of, symBaseChange_smul,
-    symBaseChange_of_stableSchur, ← DirectSum.of_smul]
-
-/-- Degree-$n$ component formula for `symBaseChange`. -/
-theorem symBaseChange_degree {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
-    (x : SymmetricFunction R) (n : ℕ) :
-    (symBaseChange φ x) n =
-      ∑ μ : n.Partition, φ ((stableSchurBasis R n).repr (x n) μ) • stableSchur S μ := by
-  classical
-  have hx : ∀ m : ℕ, (symBaseChange φ (DirectSum.of _ m (x m))) n =
-      if m = n then
-        ∑ μ : n.Partition, φ ((stableSchurBasis R n).repr (x n) μ) • stableSchur S μ
-      else 0 := fun m ↦ by
-    rw [symBaseChange_of]
-    split_ifs with hmn
-    · subst hmn; rw [DirectSum.of_eq_same]
-    · exact DirectSum.of_eq_of_ne (β := fun i ↦ stableSymmetricSubmodule S i) m n _ (Ne.symm hmn)
-  conv_lhs => rw [← DirectSum.sum_support_of x, map_sum]
-  rw [DirectSum.sum_apply]
-  by_cases hn : n ∈ x.support
-  · rw [Finset.sum_eq_single n]
-    · rw [hx n, ite_eq_left rfl]
-    · intro m _ hmn; rw [hx m, ite_eq_right hmn]
-    · intro hnot; exact absurd hn hnot
-  · have hxn : x n = 0 := DFinsupp.notMem_support_iff.mp hn
-    rw [hxn, map_zero]
-    simp only [Finsupp.coe_zero, Pi.zero_apply, map_zero, zero_smul, Finset.sum_const_zero]
-    refine Finset.sum_eq_zero fun m hm ↦ ?_
-    have hmn : m ≠ n := fun h ↦ hn (h ▸ hm)
-    rw [hx m, ite_eq_right hmn]
+/-- **Functoriality of the degree-$n$ Hall inner product under base change**:
+$\langle \varphi_*(x), \varphi_*(y) \rangle_S = \varphi(\langle x, y \rangle_R)$. -/
+theorem _root_.TauCeti.stableHallInner_stableSymmetricMap {R S : Type*} [CommRing R] [CommRing S]
+    (φ : R →+* S) {n : ℕ} (x y : stableSymmetricSubmodule R n) :
+    stableHallInner S n (stableSymmetricMap φ n x) (stableSymmetricMap φ n y) =
+      φ (stableHallInner R n x y) := by
+  simp only [stableHallInner_apply, stableSchurBasis_repr_stableSymmetricMap, map_sum, map_mul]
 
 /-- **Functoriality of the Hall inner product under base change**:
 $\langle \varphi_*(x), \varphi_*(y) \rangle_S = \varphi(\langle x, y \rangle_R)$. -/
-theorem hallInner_symBaseChange {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+theorem hallInner_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     (x y : SymmetricFunction R) :
-    hallInner S (symBaseChange φ x) (symBaseChange φ y) = φ (hallInner R x y) := by
-  classical
+    hallInner S (map φ x) (map φ y) = φ (hallInner R x y) := by
   induction x using DirectSum.induction_on with
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
@@ -990,35 +908,15 @@ theorem hallInner_symBaseChange {R S : Type*} [CommRing R] [CommRing S] (φ : R 
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | of n v =>
       rcases eq_or_ne m n with rfl | hmn
-      · have hu : DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) m u =
-            ∑ μ : m.Partition, ((stableSchurBasis R m).repr u μ) •
-              DirectSum.of _ m (stableSchur R μ) := by
-          conv_lhs => rw [← (stableSchurBasis R m).sum_repr u, ← DirectSum.lof_eq_of R, map_sum]
-          exact Finset.sum_congr rfl fun μ _ ↦ by
-            rw [map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of]
-        have hv : DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) m v =
-            ∑ ν : m.Partition, ((stableSchurBasis R m).repr v ν) •
-              DirectSum.of _ m (stableSchur R ν) := by
-          conv_lhs => rw [← (stableSchurBasis R m).sum_repr v, ← DirectSum.lof_eq_of R, map_sum]
-          exact Finset.sum_congr rfl fun ν _ ↦ by
-            rw [map_smul, stableSchurBasis_apply, DirectSum.lof_eq_of]
-        conv_lhs => rw [hu, hv, map_sum, map_sum]
-        conv_rhs => rw [hu, hv]
-        simp only [symBaseChange_smul, symBaseChange_of_stableSchur, map_sum,
-          LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, map_mul,
-          hallInner_of_same, stableHallInner_stableSchur]
-        simp only [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun ν _ ↦ ?_
-        split_ifs <;> simp
-      · rw [symBaseChange_of, symBaseChange_of, hallInner_of_ne hmn, hallInner_of_ne hmn, map_zero]
+      · simp [stableHallInner_stableSymmetricMap]
+      · rw [map_of, map_of, hallInner_of_of_of_ne hmn, hallInner_of_of_of_ne hmn, map_zero]
 
-/-- `symBaseChange φ` commutes with Adams operations $\psi_k$. -/
-theorem symBaseChange_adamsOp {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (k : ℕ+)
+/-- `map φ` commutes with Adams operations $\psi_k$. -/
+theorem map_adamsOp {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (k : ℕ+)
     (f : SymmetricFunction R) :
-    symBaseChange φ (adamsOp R k f) = adamsOp S k (symBaseChange φ f) :=
+    map φ (adamsOp R k f) = adamsOp S k (map φ f) :=
   ext_specialization fun d ↦ by
-    rw [specialization_symBaseChange, specialization_adamsOp, specialization_adamsOp,
-      specialization_symBaseChange]
+    rw [specialization_map, specialization_adamsOp, specialization_adamsOp, specialization_map]
     induction (specialization R d f) using MvPolynomial.induction_on with
     | C a =>
       rw [MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.map_C,
@@ -1029,20 +927,24 @@ theorem symBaseChange_adamsOp {R S : Type*} [CommRing R] [CommRing S] (φ : R �
 
 /-- **Base-change equivariance of plethysm**: for any ring homomorphism $\varphi : R \to+* S$
 between commutative $\mathbb{Q}$-algebras, $\varphi_*(u[v]) = \varphi_*(u)[\varphi_*(v)]$. -/
-theorem symBaseChange_plethysm {R S : Type*} [CommRing R] [CommRing S]
+theorem map_plethysm {R S : Type*} [CommRing R] [CommRing S]
     [Algebra ℚ R] [Algebra ℚ S] (φ : R →+* S) (u v : SymmetricFunction R) :
-    symBaseChange φ (plethysm R u v) = plethysm S (symBaseChange φ u) (symBaseChange φ v) := by
+    map φ (plethysm R u v) = plethysm S (map φ u) (map φ v) := by
   obtain ⟨q, rfl⟩ := (psumAlgEquiv R).surjective u
   induction q using MvPolynomial.induction_on with
   | C a =>
     rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, plethysm, AlgHom.commutes,
-      symBaseChange_algebraMap, plethysm, AlgHom.commutes]
+      map_algebraMap, plethysm, AlgHom.commutes]
   | add p q hp hq =>
     rw [map_add, plethysm_add_left, map_add, map_add, plethysm_add_left, hp, hq]
-  | mul_X p k ih =>
-    rw [map_mul, psumAlgEquiv_X, plethysm_mul_left, plethysm_of_stablePsum, map_mul, map_mul,
-      symBaseChange_adamsOp, ih, symBaseChange_of_stablePsum, plethysm_mul_left,
-      plethysm_of_stablePsum]
+  | mul_X p r ih =>
+    let k : ℕ+ := ⟨r + 1, r.succ_pos⟩
+    have hkR : DirectSum.of (fun i ↦ stableSymmetricSubmodule R i) (r + 1)
+        (stablePsum R r.succ_ne_zero) =
+        DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := rfl
+    rw [map_mul, psumAlgEquiv_apply R (MvPolynomial.X r), psumAlgHom_X, hkR, plethysm_mul_left,
+      plethysm_of_stablePsum, map_mul, map_mul, map_adamsOp, ih, map_of,
+      stableSymmetricMap_stablePsum, plethysm_mul_left, plethysm_of_stablePsum]
 
 end BaseChange
 
@@ -1198,11 +1100,11 @@ private theorem map_homogeneousComponent_eq {R S σ : Type*} [CommRing R] [CommR
 
 private theorem exists_integral_plethysm_hsymm (n : ℕ) (g : SymmetricFunction ℤ) :
     ∃ h : SymmetricFunction ℤ,
-      symBaseChange (Int.castRingHom ℚ) h =
+      map (Int.castRingHom ℚ) h =
         plethysm ℚ (DirectSum.of _ n (stableHsymm ℚ n))
-          (symBaseChange (Int.castRingHom ℚ) g) := by
+          (map (Int.castRingHom ℚ) g) := by
   classical
-  let gQ : SymmetricFunction ℚ := symBaseChange (Int.castRingHom ℚ) g
+  let gQ : SymmetricFunction ℚ := map (Int.castRingHom ℚ) g
   let u : SymmetricFunction ℚ := plethysm ℚ (DirectSum.of _ n (stableHsymm ℚ n)) gQ
   have hdeg : ∀ (d : ℕ), ∃ Q : MvPolynomial (Fin d) ℤ,
       specialization ℚ d u = Q.map (Int.castRingHom ℚ) := by
@@ -1230,7 +1132,7 @@ private theorem exists_integral_plethysm_hsymm (n : ℕ) (g : SymmetricFunction 
       let k1 : ℕ+ := ⟨k + 1, k.succ_pos⟩
       change mapIntQ (Bseries.coeff k) =
         specialization ℚ d (plethysm ℚ (DirectSum.of _ (k1 : ℕ) (stablePsum ℚ k1.ne_zero)) gQ)
-      rw [plethysm_of_stablePsum k1 gQ, specialization_adamsOp, specialization_symBaseChange]
+      rw [plethysm_of_stablePsum k1 gQ, specialization_adamsOp, specialization_map]
       change mapIntQ (Bseries.coeff k) =
         MvPolynomial.aeval (fun i : Fin d ↦ (MvPolynomial.X i) ^ (k + 1))
           (P.map (Int.castRingHom ℚ))
@@ -1324,7 +1226,7 @@ private theorem exists_integral_plethysm_hsymm (n : ℕ) (g : SymmetricFunction 
     refine ⟨Qseries.coeff n, ?_⟩
     simpa [F, φ, mapIntQ] using hcoeff_eq n
   have hcomp : ∀ k : ℕ, ∃ w : stableSymmetricSubmodule ℤ k,
-      symBaseChange (Int.castRingHom ℚ) (DirectSum.of _ k w) = DirectSum.of _ k (u k) := by
+      map (Int.castRingHom ℚ) (DirectSum.of _ k w) = DirectSum.of _ k (u k) := by
     intro k
     obtain ⟨Qk, hQk⟩ := hdeg k
     let W : MvPolynomial (Fin k) ℤ := Qk.homogeneousComponent k
@@ -1343,22 +1245,18 @@ private theorem exists_integral_plethysm_hsymm (n : ℕ) (g : SymmetricFunction 
       (stableSymmetricProjEquiv ℤ (le_refl k)).symm
         ⟨W, mem_symmetricHomogeneousSubmodule.mpr ⟨hW_symm, hW_hom⟩⟩
     refine ⟨w, ?_⟩
-    rw [symBaseChange_of]
-    set v : stableSymmetricSubmodule ℚ k :=
-      ∑ μ : k.Partition, (Int.castRingHom ℚ ((stableSchurBasis ℤ k).repr w μ)) • stableSchur ℚ μ
+    rw [map_of]
     congr 1
     refine (stableSymmetricProjEquiv ℚ (le_refl k)).injective (Subtype.ext ?_)
-    have hv_spec : (stableSymmetricProjEquiv ℚ (le_refl k) v : MvPolynomial (Fin k) ℚ) =
-        (specialization ℚ k (symBaseChange (Int.castRingHom ℚ) (DirectSum.of _ k w))) := by
-      rw [symBaseChange_of, specialization_of, stableSymmetricProjEquiv_apply]
-    rw [hv_spec, specialization_symBaseChange, specialization_of]
+    rw [stableSymmetricProjEquiv_apply, stableSymmetricProjEquiv_apply,
+      coe_stableSymmetricProj_stableSymmetricMap]
     have hw_eq : (stableSymmetricProj ℤ k k w : MvPolynomial (Fin k) ℤ) = W := by
       have h := congrArg Subtype.val
         ((stableSymmetricProjEquiv ℤ (le_refl k)).apply_symm_apply
           ⟨W, mem_symmetricHomogeneousSubmodule.mpr ⟨hW_symm, hW_hom⟩⟩)
       rw [stableSymmetricProjEquiv_apply] at h
       exact h
-    rw [hw_eq, hW_map, stableSymmetricProjEquiv_apply]
+    rw [hw_eq, hW_map]
   choose w hw using hcomp
   refine ⟨∑ k ∈ u.support, DirectSum.of _ k (w k), ?_⟩
   rw [map_sum]
@@ -1366,18 +1264,17 @@ private theorem exists_integral_plethysm_hsymm (n : ℕ) (g : SymmetricFunction 
 
 /-- **$\mathbb{Z}$-integrality of plethysm**: for any $f, g \in \Lambda_{\mathbb{Z}}$, their
 rational plethysm $f_{\mathbb{Q}}[g_{\mathbb{Q}}]$ lies in the image of $\Lambda_{\mathbb{Z}}
-\hookrightarrow \Lambda_{\mathbb{Q}}$ under `symBaseChange (Int.castRingHom ℚ)`. -/
+\hookrightarrow \Lambda_{\mathbb{Q}}$ under `map (Int.castRingHom ℚ)`. -/
 theorem exists_integral_plethysm (f g : SymmetricFunction ℤ) :
     ∃ h : SymmetricFunction ℤ,
-      symBaseChange (Int.castRingHom ℚ) h =
-        plethysm ℚ (symBaseChange (Int.castRingHom ℚ) f)
-          (symBaseChange (Int.castRingHom ℚ) g) := by
+      map (Int.castRingHom ℚ) h =
+        plethysm ℚ (map (Int.castRingHom ℚ) f) (map (Int.castRingHom ℚ) g) := by
   obtain ⟨p, rfl⟩ := (hsymmAlgEquiv ℤ).surjective f
   induction p using MvPolynomial.induction_on with
   | C a =>
     refine ⟨algebraMap ℤ (SymmetricFunction ℤ) a, ?_⟩
-    rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, symBaseChange_algebraMap]
-    exact ((plethysmRightHom ℚ (symBaseChange (Int.castRingHom ℚ) g)).commutes
+    rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, map_algebraMap]
+    exact ((plethysmRightHom ℚ (map (Int.castRingHom ℚ) g)).commutes
       ((Int.castRingHom ℚ) a)).symm
   | add p₁ p₂ hp₁ hp₂ =>
     obtain ⟨h₁, hh₁⟩ := hp₁
@@ -1389,7 +1286,7 @@ theorem exists_integral_plethysm (f g : SymmetricFunction ℤ) :
     obtain ⟨h₂, hh₂⟩ := exists_integral_plethysm_hsymm (r + 1) g
     refine ⟨h₁ * h₂, ?_⟩
     rw [map_mul, map_mul, map_mul, hsymmAlgEquiv_apply (R := ℤ) (MvPolynomial.X r),
-      hsymmAlgHom_X, symBaseChange_of_stableHsymm, plethysm_mul_left, hh₁, hh₂]
+      hsymmAlgHom_X, map_of, stableSymmetricMap_stableHsymm, plethysm_mul_left, hh₁, hh₂]
 
 end IntegralPlethysm
 

@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Matrix.Realify
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Complex Matrix Bernstein via Realification and Hilbert-Space Sample Covariance Concentration
@@ -51,6 +52,12 @@ concentration for sample covariance operators on Euclidean and Hilbert spaces (M
   `Matrix.not_intrinsic_matrix_bernstein_norm_effective_of_zero_threshold`,
   `ProbabilityTheory.sampleCovariance_concentration_witness_fin_two`,
   `ProbabilityTheory.not_sampleCovariance_concentration_without_norm_bound`
+
+## References
+
+* Felix Bartel, Alexander D. Gilbert, Frances Y. Kuo, Ian H. Sloan, *Minimal Subsampled Rank-1
+  Lattices for Multivariate Approximation with Optimal Convergence Rate*, arXiv:2506.07729
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

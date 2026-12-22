@@ -245,7 +245,7 @@ private lemma summable_hadamard_series (R : ℝ) (hR : 0 ≤ R) :
             refine mul_le_mul_of_nonneg_right ?_ (by positivity)
             exact mul_le_mul hk_le hpow_fac (by positivity) (by positivity)
         _ = Real.exp 1 * ((8 * R ^ 2 * Real.exp 1) ^ k / (k.factorial : ℝ)) := by
-            rw [Real.exp_add, show (k : ℝ) = (k : ℝ) * 1 by ring, Real.exp_nat_mul, mul_pow,
+            rw [Real.exp_add, show (k : ℝ) = (k : ℝ) * 1 by ring, Real.exp_natCast_mul, mul_pow,
               mul_pow]
             have h8 : (8 : ℝ) ^ k = 2 ^ k * 4 ^ k := by rw [← mul_pow]; norm_num
             rw [mul_pow, h8]
@@ -765,22 +765,22 @@ theorem continuousOn_borderedMinor_snd {K : ℝ × ℝ → ℝ} {M c : ℝ} (hco
     ContinuousOn (fun y ↦ borderedMinor K k x y) (Set.Ici 0) := by
   refine continuousOn_iff_continuous_domRestrict.mpr ?_
   refine continuous_of_dominated (μ := Measure.pi fun _ : Fin k ↦ airyPosMeasure)
-    (F := fun y : Set.Ici (0 : ℝ) ↦ fun t : Fin k → ℝ ↦ (borderedMatrix K x y.1 t).det)
+    (F := fun y : Set.Ici (0 : ℝ) ↦ fun t : Fin k → ℝ ↦ (borderedMatrix K x y.val t).det)
     (bound := fun t : Fin k → ℝ ↦ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) *
       ∏ i : Fin k, Real.exp (-(2 * c) * t i)) ?_ ?_ ?_ ?_
   · intro y
-    exact (integrable_bordered_det hcont hM hc hbound k hx y.2).aestronglyMeasurable
+    exact (integrable_bordered_det hcont hM hc hbound k hx y.property).aestronglyMeasurable
   · intro y
     filter_upwards [ae_pi_nonneg_airyPosMeasure k] with t ht
     rw [Real.norm_eq_abs, borderedMatrix_def]
     have hdet := det_exp_decay_bound hM hbound
-      (Fin.cons (α := fun _ ↦ ℝ) x t) (Fin.cons (α := fun _ ↦ ℝ) y.1 t)
-      (Fin.cases hx ht) (Fin.cases y.2 ht)
+      (Fin.cons (α := fun _ ↦ ℝ) x t) (Fin.cons (α := fun _ ↦ ℝ) y.val t)
+      (Fin.cases hx ht) (Fin.cases y.property ht)
     simp only [Nat.cast_add, Nat.cast_one, Fin.prod_univ_succ, Fin.cons_zero,
       Fin.cons_succ] at hdet
-    have hexp_le : Real.exp (-c * x) * Real.exp (-c * y.1) ≤ 1 := by
+    have hexp_le : Real.exp (-c * x) * Real.exp (-c * y.val) ≤ 1 := by
       rw [← Real.exp_add, Real.exp_le_one_iff]
-      have hy0 : 0 ≤ y.1 := y.2
+      have hy0 : 0 ≤ y.val := y.property
       nlinarith
     have hprod : (∏ i : Fin k, Real.exp (-c * t i)) * (∏ j : Fin k, Real.exp (-c * t j)) =
         ∏ i : Fin k, Real.exp (-(2 * c) * t i) := by
@@ -788,9 +788,9 @@ theorem continuousOn_borderedMinor_snd {K : ℝ × ℝ → ℝ} {M c : ℝ} (hco
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [← Real.exp_add]; congr 1; ring
     calc |(Matrix.of fun i j ↦
-          K (Fin.cons (α := fun _ ↦ ℝ) x t i, Fin.cons (α := fun _ ↦ ℝ) y.1 t j)).det|
+          K (Fin.cons (α := fun _ ↦ ℝ) x t i, Fin.cons (α := fun _ ↦ ℝ) y.val t j)).det|
         ≤ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) *
-            (Real.exp (-c * x) * Real.exp (-c * y.1)) *
+            (Real.exp (-c * x) * Real.exp (-c * y.val)) *
             ((∏ i : Fin k, Real.exp (-c * t i)) * (∏ j : Fin k, Real.exp (-c * t j))) := by
           linarith [hdet]
       _ ≤ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) * 1 * ∏ i : Fin k, Real.exp (-(2 * c) * t i) := by
@@ -803,8 +803,8 @@ theorem continuousOn_borderedMinor_snd {K : ℝ × ℝ → ℝ} {M c : ℝ} (hco
       integrableOn_exp_neg_mul_Ioi_zero (by linarith : 0 < 2 * c)).const_mul _
   · refine .of_forall fun t ↦ Continuous.matrix_det <|
       continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-    have h2 : Continuous fun y : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) y.1 t j :=
-      Fin.cases continuous_subtype_val (fun _ ↦ continuous_const) j
+    have h2 : Continuous fun y : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) y.val t j :=
+      Fin.cases continuous_subtypeVal (fun _ ↦ continuous_const) j
     exact hcont.comp (continuous_const.prodMk h2)
 
 private lemma continuousOn_borderedMinor_diag {K : ℝ × ℝ → ℝ} {M c : ℝ} (hcont : Continuous K)
@@ -813,22 +813,22 @@ private lemma continuousOn_borderedMinor_diag {K : ℝ × ℝ → ℝ} {M c : �
     ContinuousOn (fun x ↦ borderedMinor K k x x) (Set.Ici 0) := by
   refine continuousOn_iff_continuous_domRestrict.mpr ?_
   refine continuous_of_dominated (μ := Measure.pi fun _ : Fin k ↦ airyPosMeasure)
-    (F := fun x : Set.Ici (0 : ℝ) ↦ fun t : Fin k → ℝ ↦ (borderedMatrix K x.1 x.1 t).det)
+    (F := fun x : Set.Ici (0 : ℝ) ↦ fun t : Fin k → ℝ ↦ (borderedMatrix K x.val x.val t).det)
     (bound := fun t : Fin k → ℝ ↦ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) *
       ∏ i : Fin k, Real.exp (-(2 * c) * t i)) ?_ ?_ ?_ ?_
   · intro x
-    exact (integrable_bordered_det hcont hM hc hbound k x.2 x.2).aestronglyMeasurable
+    exact (integrable_bordered_det hcont hM hc hbound k x.property x.property).aestronglyMeasurable
   · intro x
     filter_upwards [ae_pi_nonneg_airyPosMeasure k] with t ht
     rw [Real.norm_eq_abs, borderedMatrix_def]
     have hdet := det_exp_decay_bound hM hbound
-      (Fin.cons (α := fun _ ↦ ℝ) x.1 t) (Fin.cons (α := fun _ ↦ ℝ) x.1 t)
-      (Fin.cases x.2 ht) (Fin.cases x.2 ht)
+      (Fin.cons (α := fun _ ↦ ℝ) x.val t) (Fin.cons (α := fun _ ↦ ℝ) x.val t)
+      (Fin.cases x.property ht) (Fin.cases x.property ht)
     simp only [Nat.cast_add, Nat.cast_one, Fin.prod_univ_succ, Fin.cons_zero,
       Fin.cons_succ] at hdet
-    have hexp_le : Real.exp (-c * x.1) * Real.exp (-c * x.1) ≤ 1 := by
+    have hexp_le : Real.exp (-c * x.val) * Real.exp (-c * x.val) ≤ 1 := by
       rw [← Real.exp_add, Real.exp_le_one_iff]
-      have hx0 : 0 ≤ x.1 := x.2
+      have hx0 : 0 ≤ x.val := x.property
       nlinarith
     have hprod : (∏ i : Fin k, Real.exp (-c * t i)) * (∏ j : Fin k, Real.exp (-c * t j)) =
         ∏ i : Fin k, Real.exp (-(2 * c) * t i) := by
@@ -836,9 +836,9 @@ private lemma continuousOn_borderedMinor_diag {K : ℝ × ℝ → ℝ} {M c : �
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [← Real.exp_add]; congr 1; ring
     calc |(Matrix.of fun i j ↦
-          K (Fin.cons (α := fun _ ↦ ℝ) x.1 t i, Fin.cons (α := fun _ ↦ ℝ) x.1 t j)).det|
+          K (Fin.cons (α := fun _ ↦ ℝ) x.val t i, Fin.cons (α := fun _ ↦ ℝ) x.val t j)).det|
         ≤ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) *
-            (Real.exp (-c * x.1) * Real.exp (-c * x.1)) *
+            (Real.exp (-c * x.val) * Real.exp (-c * x.val)) *
             ((∏ i : Fin k, Real.exp (-c * t i)) * (∏ j : Fin k, Real.exp (-c * t j))) := by
           linarith [hdet]
       _ ≤ (M * Real.sqrt (k + 1 : ℝ)) ^ (k + 1) * 1 * ∏ i : Fin k, Real.exp (-(2 * c) * t i) := by
@@ -851,10 +851,10 @@ private lemma continuousOn_borderedMinor_diag {K : ℝ × ℝ → ℝ} {M c : �
       integrableOn_exp_neg_mul_Ioi_zero (by linarith : 0 < 2 * c)).const_mul _
   · refine .of_forall fun t ↦ Continuous.matrix_det <|
       continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-    have h1 : Continuous fun x : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) x.1 t i :=
-      Fin.cases continuous_subtype_val (fun _ ↦ continuous_const) i
-    have h2 : Continuous fun x : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) x.1 t j :=
-      Fin.cases continuous_subtype_val (fun _ ↦ continuous_const) j
+    have h1 : Continuous fun x : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) x.val t i :=
+      Fin.cases continuous_subtypeVal (fun _ ↦ continuous_const) i
+    have h2 : Continuous fun x : Set.Ici (0 : ℝ) ↦ Fin.cons (α := fun _ ↦ ℝ) x.val t j :=
+      Fin.cases continuous_subtypeVal (fun _ ↦ continuous_const) j
     exact hcont.comp (h1.prodMk h2)
 
 /-- Fredholm's first-minor integral equation for every `z : ℂ` and `0 ≤ x, y`:

@@ -22,6 +22,12 @@ $W_{k + 2}([0, 1])$ ($k \ge 1$):
   `Approximation.abs_iteratedDeriv_jetTaylorRemainder_le`,
   `Approximation.abs_jetTaylorRemainder_le_on_Icc`.
 - `Approximation.pow_weight_mul_abs_iteratedDeriv_bernsteinRemainder_interior_le`.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +108,7 @@ private lemma mul_rpow_one_sub_pow_le {N k : ℕ} {x : ℝ} (hx0 : 0 ≤ x) (hx1
     have hbase : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
     calc (1 - x) ^ N ≤ (Real.exp (-x)) ^ N := pow_le_pow_left₀ (sub_nonneg.mpr hx1) hbase N
       _ = Real.exp (-u) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           dsimp only [u]
           congr 1
           ring
@@ -131,7 +137,7 @@ private lemma x_mul_rpow_one_sub_pow_le {N k : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx
     have hbase : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
     calc (1 - x) ^ N ≤ (Real.exp (-x)) ^ N := pow_le_pow_left₀ (sub_nonneg.mpr hx1) hbase N
       _ = Real.exp (-u) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           dsimp only [u]
           congr 1
           ring
@@ -176,7 +182,7 @@ private lemma pow_mul_half_pow_le_inv {k m : ℕ} (hm : 8 * (k + 2) < m) :
     calc (1 / 2 : ℝ) ^ N ≤ (Real.exp (-(1 / 2 : ℝ))) ^ N :=
           pow_le_pow_left₀ (by positivity) hbase N
       _ = Real.exp (-(N : ℝ) / 2) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
   have hexp_inv : Real.exp (-(N : ℝ) / 2) ≤

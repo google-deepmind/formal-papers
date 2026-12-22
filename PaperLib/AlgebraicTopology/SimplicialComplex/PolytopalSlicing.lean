@@ -30,6 +30,11 @@ space with the same underlying space have intrinsically stellar equivalent face 
   vertex type.
 - `PaperLib.stellarEquivalent_faceOrderComplex_of_same_space`: intrinsic stellar equivalence of
   the face order complexes of two finite geometric simplicial complexes in `E` with equal spaces.
+
+## References
+
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1299,7 +1304,7 @@ private lemma exists_mem_intrinsicInterior_of_mem_sUnion {𝒞 : Set (Set E)}
   let U : Set (affineSpan ℝ D) := ⋂ i ∈ (Finset.univ \ I), {y : affineSpan ℝ D | g i y < 0}
   have hUopen : IsOpen U :=
     isOpen_biInter_finset fun i _ ↦
-      isOpen_lt ((g i).continuous.comp continuous_subtype_val) continuous_const
+      isOpen_lt ((g i).continuous.comp continuous_subtypeVal) continuous_const
   have hxU : (⟨x, subset_affineSpan ℝ D hxD⟩ : affineSpan ℝ D) ∈ U := by
     simp only [U, mem_iInter, Finset.mem_sdiff, Finset.mem_univ, true_and, mem_ofPred_eq]
     intro i hi
@@ -1307,10 +1312,10 @@ private lemma exists_mem_intrinsicInterior_of_mem_sUnion {𝒞 : Set (Set E)}
     exact lt_of_le_of_ne (hxD' i) hne
   have hUsub : U ⊆ ((↑) : affineSpan ℝ D → E) ⁻¹' D := by
     intro y hyU
-    have hy : y.1 ∈ {z : E | ∀ i, g i z ≤ 0} := by
+    have hy : y.val ∈ {z : E | ∀ i, g i z ≤ 0} := by
       intro i
       by_cases hi : i ∈ I
-      · exact (hzero_span i hi y.1 y.2).le
+      · exact (hzero_span i hi y.val y.property).le
       · simp only [U, mem_iInter, Finset.mem_sdiff, Finset.mem_univ, true_and,
           mem_ofPred_eq] at hyU
         exact (hyU i hi).le
@@ -1396,7 +1401,7 @@ theorem stellarEquivalent_faceOrderComplex_of_same_space
   -- Collect defining affine functionals for all cells of `𝒞A ∪ 𝒞B`.
   have hABfin : (𝒞A ∪ 𝒞B).Finite := h𝒞A.finite.union h𝒞B.finite
   have hcell_def : ∀ C : (𝒞A ∪ 𝒞B : Set (Set E)),
-      ∃ L : Finset (E →ᴬ[ℝ] ℝ), C.1 = {x | ∀ h ∈ L, h x ≤ 0} := by
+      ∃ L : Finset (E →ᴬ[ℝ] ℝ), C.val = {x | ∀ h ∈ L, h x ≤ 0} := by
     intro ⟨C, hC⟩
     have hpoly : IsConvexPolyhedron C :=
       hC.elim (h𝒞A.isConvexPolyhedron C) (h𝒞B.isConvexPolyhedron C)
@@ -1409,7 +1414,7 @@ theorem stellarEquivalent_faceOrderComplex_of_same_space
       forall_apply_eq_imp_iff]
   choose Lcell hLcell using hcell_def
   let F_all : Finset (E →ᴬ[ℝ] ℝ) :=
-    hABfin.toFinset.attach.biUnion fun C ↦ Lcell ⟨C.1, hABfin.mem_toFinset.mp C.2⟩
+    hABfin.toFinset.attach.biUnion fun C ↦ Lcell ⟨C.val, hABfin.mem_toFinset.mp C.property⟩
   let gs : List (E →ᴬ[ℝ] ℝ) := F_all.toList
   have hdef_of_mem : ∀ C ∈ 𝒞A ∪ 𝒞B, DefinedBy gs C := by
     intro C hC

@@ -35,6 +35,11 @@ monotonicity, and right-hand convergence to `Copula.indep` as `θ → 0⁺`.
   `ProbabilityTheory.Copula.frank_strictMono`,
   `ProbabilityTheory.Copula.tendsto_frank_nhdsGT_zero`: strict positive quadrant dependence,
   strict upper-bound separation, strict parameter monotonicity, and independence limit `θ → 0⁺`.
+
+## References
+
+* Zhaolei Cui, Yuebao Wang, *A Breiman's theorem for conditional dependent random vector and its
+  applications to risk theory*, arXiv:2404.17404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,12 +257,13 @@ theorem frank_def (θ : ℝ) (hθ : 0 < θ) :
   · rw [show v = 0 from Subtype.ext hv0.symm]
     simp
   have hgen := isStrictLaplaceGenerator_frankGen hθ
-  have hqu := (frankInvQuot_mem_Ioc hθ ⟨hu, u.2.2⟩).1
-  have hqv := (frankInvQuot_mem_Ioc hθ ⟨hv, v.2.2⟩).1
+  have hqu := (frankInvQuot_mem_Ioc hθ ⟨hu, u.property.2⟩).1
+  have hqv := (frankInvQuot_mem_Ioc hθ ⟨hv, v.property.2⟩).1
   have hden_ne : Real.exp (-θ) - 1 ≠ 0 :=
     (sub_neg.mpr (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hθ))).ne
   rw [frank_def, ofStrictLaplace_apply_of_pos hgen hu hv,
-    strictLaplaceInv_frankGen hθ ⟨hu, u.2.2⟩, strictLaplaceInv_frankGen hθ ⟨hv, v.2.2⟩,
+    strictLaplaceInv_frankGen hθ ⟨hu, u.property.2⟩, strictLaplaceInv_frankGen hθ ⟨hv,
+        v.property.2⟩,
     frankGen_apply, neg_add, neg_neg, neg_neg, Real.exp_add, Real.exp_log hqu, Real.exp_log hqv]
   congr 2
   field_simp [hden_ne]
@@ -564,7 +570,7 @@ theorem frank_strictMono {θ₁ θ₂ : ℝ} (hθ₁ : 0 < θ₁) (hθ₁₂ : �
 
 /-- Pointwise convergence of the Frank copula to the independence copula as `θ → 0⁺`. -/
 theorem tendsto_frank_nhdsGT_zero (u v : unitInterval) :
-    Tendsto (fun θ : Set.Ioi (0 : ℝ) ↦ frank θ.1 θ.2 u v)
+    Tendsto (fun θ : Set.Ioi (0 : ℝ) ↦ frank θ.val θ.property u v)
       (Filter.comap Subtype.val (𝓝[>] 0)) (𝓝 (indep u v)) := by
   rcases eq_or_lt_of_le (unitInterval.nonneg u) with hu0 | hu
   · rw [show u = 0 from Subtype.ext hu0.symm]
@@ -618,14 +624,14 @@ theorem tendsto_frank_nhdsGT_zero (u v : unitInterval) :
   refine (hprod.comp tendsto_comap).congr' ?_
   filter_upwards [eventually_mem_set.mpr
     (Filter.preimage_mem_comap self_mem_nhdsWithin)] with θ hθ_pos
-  have hpos : 0 < θ.1 := hθ_pos
-  have hnu : Real.exp (-θ.1 * u) - 1 ≠ 0 :=
+  have hpos : 0 < θ.val := hθ_pos
+  have hnu : Real.exp (-θ.val * u) - 1 ≠ 0 :=
     (sub_neg.mpr (Real.exp_lt_one_iff.mpr (by nlinarith))).ne
-  have hnv : Real.exp (-θ.1 * v) - 1 ≠ 0 :=
+  have hnv : Real.exp (-θ.val * v) - 1 ≠ 0 :=
     (sub_neg.mpr (Real.exp_lt_one_iff.mpr (by nlinarith))).ne
-  have hnd : Real.exp (-θ.1) - 1 ≠ 0 :=
+  have hnd : Real.exp (-θ.val) - 1 ≠ 0 :=
     (sub_neg.mpr (Real.exp_lt_one_iff.mpr (by linarith))).ne
-  rw [frank_apply θ.2]
+  rw [frank_apply θ.property]
   dsimp [g, Q]
   simp only [neg_mul] at hnu hnv ⊢
   field_simp [hpos.ne', hnu, hnv, hnd]

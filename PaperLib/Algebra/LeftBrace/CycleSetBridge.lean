@@ -39,6 +39,12 @@ retraction witnesses on `ZMod4LeftBrace`.
   `ZMod4LeftBrace.retractSetoid_ne_bot`, `ZMod4LeftBrace.retractSetoid_ne_top`,
   `ZMod4LeftBrace.not_isSimple_cycleSet`, `LeftBrace.exists_nontrivial_leftBrace_nonSwap_ybe`:
   concrete four-element witnesses.
+
+## References
+
+* Valeriy Bardakov, Mahender Singh, *A Wells type exact sequence for non-degenerate unitary
+  solutions of the Yang--Baxter equation*, arXiv:2102.12709 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

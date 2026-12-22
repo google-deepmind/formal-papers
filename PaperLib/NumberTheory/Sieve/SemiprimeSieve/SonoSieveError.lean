@@ -21,6 +21,11 @@ and proves that the error differences `(sonoS1Sum - sonoS1Main) / sonoNormFactor
 - `sonoY`, `sonoS1Main`, `sonoS2AMain`, `sonoS2ABMain`, `sonoS2BMain`
 - `eventually_sonoNormFactor_ge`, `tendsto_div_sonoNormFactor_zero_of_div_nat_zero`
 - `tendsto_sonoS1_err_zero`, `tendsto_sonoS2A_err_zero`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

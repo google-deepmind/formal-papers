@@ -17,6 +17,11 @@ initial-value problem `y'(x) = p y(x), y(0) = 1` over both `ℂ` and `ℝ`.
   the unique real-differentiable solution to `deriv y x = y (p * x)`, `y 0 = 1` for `|p| ≤ 1`.
 * `PaperLib.Pantograph.autonomous_ivp_real_iff`, `PaperLib.Pantograph.autonomous_ivp_complex_iff`:
   global uniqueness for `deriv y x = p * y x`, `y 0 = 1` over `ℝ` and `ℂ`.
+
+## References
+
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

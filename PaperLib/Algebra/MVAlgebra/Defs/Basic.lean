@@ -750,7 +750,7 @@ section Witnesses
 
 /-- Positive witness: `Set.Icc (0 : ℤ) 2` (`Ł₃`) is a nontrivial MV-chain. -/
 theorem MVAlgebra.isMVChain_icc_two_int :
-    MVAlgebra.IsMVChain (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) := by
+    MVAlgebra.IsMVChain (Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val) := by
   refine ⟨inferInstance, fun x y ↦ ?_⟩
   rw [mvLe_icc_iff, mvLe_icc_iff]
   exact le_total x y
@@ -762,12 +762,12 @@ theorem MVAlgebra.isArchimedeanMV_icc_two_int :
   have h2 := (MVAlgebra.isInfinitesimal_iff_forall_mvNSMul_le_mvNeg x).mp hx 2
   rw [mvLe_icc_iff, Subtype.mk_le_mk, coe_mvNeg_icc] at h2
   have hval : ((MVAlgebra.mvNSMul 2 x : Set.Icc (0 : ℤ) 2) : ℤ) =
-      (((0 + x.1) ⊓ 2) + x.1) ⊓ 2 := rfl
+      (((0 + x.val) ⊓ 2) + x.val) ⊓ 2 := rfl
   rw [hval] at h2
   ext
-  change x.1 = 0
-  have hx0 := x.2.1
-  have hx2 := x.2.2
+  change x.val = 0
+  have hx0 := x.property.1
+  have hx2 := x.property.2
   omega
 
 end Witnesses

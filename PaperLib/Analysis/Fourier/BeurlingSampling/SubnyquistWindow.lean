@@ -17,6 +17,11 @@ $y \in [3 \delta_{\mathrm{frac}} L, 3L]$ and on $[-3L, 0)$ and $(0, 3L]$.
 
 * `Real.exists_subnyquist_window`: existence of a shifted center $c'$ and scale $L \ge L_{\min}/3$
   with origin separation $\delta / 6$ and uniform sub-Nyquist interval bounds on $[-3L, 3L]$.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

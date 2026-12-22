@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Dual
+public import PaperLib.InformationTheory.Coding.Hull
 public import TauCeti.InformationTheory.Coding.EuclideanDual
 public import TauCeti.InformationTheory.Coding.Reindex
 
@@ -102,21 +103,21 @@ theorem fin2MulEquivSum_def (n : ℕ) :
 
 @[simp, grind =]
 theorem fin2MulEquivSum_symm_inl (n : ℕ) (i : Fin n) :
-    (fin2MulEquivSum n).symm (.inl i) = ⟨i.1, by omega⟩ := by rfl
+    (fin2MulEquivSum n).symm (.inl i) = ⟨i.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem fin2MulEquivSum_symm_inr (n : ℕ) (i : Fin n) :
-    (fin2MulEquivSum n).symm (.inr i) = ⟨n + i.1, by omega⟩ := by rfl
+    (fin2MulEquivSum n).symm (.inr i) = ⟨n + i.val, by omega⟩ := by rfl
 
 @[simp]
 theorem fin2MulEquivSum_castAdd (n : ℕ) (i : Fin n) :
-    fin2MulEquivSum n ⟨i.1, by omega⟩ = .inl i := by
+    fin2MulEquivSum n ⟨i.val, by omega⟩ = .inl i := by
   rw [← fin2MulEquivSum_symm_inl]
   exact (fin2MulEquivSum n).apply_symm_apply _
 
 @[simp]
 theorem fin2MulEquivSum_natAdd (n : ℕ) (i : Fin n) :
-    fin2MulEquivSum n ⟨n + i.1, by omega⟩ = .inr i := by
+    fin2MulEquivSum n ⟨n + i.val, by omega⟩ = .inr i := by
   rw [← fin2MulEquivSum_symm_inr]
   exact (fin2MulEquivSum n).apply_symm_apply _
 
@@ -133,12 +134,12 @@ theorem fin2MulLinearEquivSum_def (R : Type*) [Semiring R] (n : ℕ) :
 @[simp, grind =]
 theorem fin2MulLinearEquivSum_apply_inl {R : Type*} [Semiring R] {n : ℕ}
     (x : Fin (2 * n) → R) (i : Fin n) :
-    fin2MulLinearEquivSum R n x (.inl i) = x ⟨i.1, by omega⟩ := by rfl
+    fin2MulLinearEquivSum R n x (.inl i) = x ⟨i.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem fin2MulLinearEquivSum_apply_inr {R : Type*} [Semiring R] {n : ℕ}
     (x : Fin (2 * n) → R) (i : Fin n) :
-    fin2MulLinearEquivSum R n x (.inr i) = x ⟨n + i.1, by omega⟩ := by rfl
+    fin2MulLinearEquivSum R n x (.inr i) = x ⟨n + i.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem fin2MulLinearEquivSum_symm_apply {R : Type*} [Semiring R] {n : ℕ}
@@ -162,19 +163,28 @@ section SymplecticForm
 variable {R ι : Type*}
 
 /-- The standard symplectic pairing `∑ i, (x (.inl i) * y (.inr i) - x (.inr i) * y (.inl i))` on
-paired coordinates `ι ⊕ ι → R`. -/
+paired coordinates `ι ⊕ ι → R`, factored onto `TauCeti.symplecticPairing`. -/
 @[expose] def symplecticForm [Ring R] [Fintype ι] (x y : ι ⊕ ι → R) : R :=
-  ∑ i : ι, (x (.inl i) * y (.inr i) - x (.inr i) * y (.inl i))
+  TauCeti.symplecticPairing (x ∘ Sum.inl, x ∘ Sum.inr) (y ∘ Sum.inl, y ∘ Sum.inr)
 
 /-- Defining equation for `symplecticForm`. -/
 theorem symplecticForm_def [Ring R] [Fintype ι] (x y : ι ⊕ ι → R) :
-    symplecticForm x y = ∑ i : ι, (x (.inl i) * y (.inr i) - x (.inr i) * y (.inl i)) := by rfl
+    symplecticForm x y = ∑ i : ι, (x (.inl i) * y (.inr i) - x (.inr i) * y (.inl i)) := by
+  simp only [symplecticForm, TauCeti.symplecticPairing, dotProduct, Function.comp_apply,
+    sum_sub_distrib]
+
+/-- Identification of `PaperLib.Coding.symplecticForm` with `TauCeti.symplecticForm`. -/
+theorem symplecticForm_eq_tauCeti [CommRing R] [Fintype ι] (x y : ι ⊕ ι → R) :
+    symplecticForm x y =
+      TauCeti.symplecticForm (x ∘ Sum.inl, x ∘ Sum.inr) (y ∘ Sum.inl, y ∘ Sum.inr) := by
+  rw [TauCeti.symplecticForm_eq_symplecticPairing]
+  rfl
 
 @[simp]
 theorem symplecticForm_sumElim [Ring R] [Fintype ι] (u₁ v₁ u₂ v₂ : ι → R) :
     symplecticForm (Sum.elim u₁ v₁) (Sum.elim u₂ v₂) =
       u₁ ⬝ᵥ v₂ - v₁ ⬝ᵥ u₂ := by
-  simp only [symplecticForm_def, Sum.elim_inl, Sum.elim_inr, dotProduct, sum_sub_distrib]
+  rfl
 
 section RingProps
 
@@ -283,24 +293,28 @@ theorem dotProduct_symplecticSwapEquiv_symm [Ring R] [Fintype ι] (x y : ι ⊕ 
     funext fun j ↦ match j with | .inl _ => rfl | .inr _ => (neg_neg _).symm
   rw [hneg, dotProduct_neg, dotProduct_symplecticSwapEquiv]
 
-/-- The standard symplectic form on `ι ⊕ ι → R` packaged as a `LinearMap.BilinForm`. -/
+/-- The standard symplectic form on `ι ⊕ ι → R` packaged as a `LinearMap.BilinForm`,
+factored onto `TauCeti.symplecticForm`. -/
 @[expose] def symplecticBilinForm (R ι : Type*) [CommRing R] [Fintype ι] :
     LinearMap.BilinForm R (ι ⊕ ι → R) :=
-  LinearMap.mk₂ R symplecticForm symplecticForm_add_left symplecticForm_smul_left
-    symplecticForm_add_right symplecticForm_smul_right
+  (TauCeti.symplecticForm (F := R) (ι := ι)).comp
+    (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap
+    (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap
 
 @[simp, grind =]
 theorem symplecticBilinForm_apply [CommRing R] [Fintype ι] (x y : ι ⊕ ι → R) :
-    symplecticBilinForm R ι x y = symplecticForm x y := by rfl
+    symplecticBilinForm R ι x y = symplecticForm x y := by
+  rw [symplecticForm_eq_tauCeti]
+  rfl
 
 theorem isAlt_symplecticBilinForm (R ι : Type*) [CommRing R] [Fintype ι] :
-    (symplecticBilinForm R ι).IsAlt :=
-  fun x ↦ symplecticForm_self x
+    (symplecticBilinForm R ι).IsAlt := fun x ↦ by
+  rw [symplecticBilinForm_apply, symplecticForm_self]
 
 theorem symplecticBilinForm_swap (R ι : Type*) [CommRing R] [Fintype ι]
     (x y : ι ⊕ ι → R) :
-    symplecticBilinForm R ι x y = -symplecticBilinForm R ι y x :=
-  symplecticForm_comm x y
+    symplecticBilinForm R ι x y = -symplecticBilinForm R ι y x := by
+  rw [symplecticBilinForm_apply, symplecticBilinForm_apply, symplecticForm_comm]
 
 theorem isRefl_symplecticBilinForm (R ι : Type*) [CommRing R] [Fintype ι] :
     (symplecticBilinForm R ι).IsRefl :=
@@ -336,18 +350,29 @@ section CommRingDual
 
 variable {R ι : Type*} [CommRing R] [Fintype ι]
 
-/-- The **symplectic dual** of a linear code `C ≤ ι ⊕ ι → R`: its orthogonal complement under
-`symplecticBilinForm R ι`. -/
+/-- The **symplectic dual** of a linear code `C ≤ ι ⊕ ι → R`, factored onto
+`TauCeti.symplecticDual`. -/
 @[expose] def symplecticDual (C : _root_.Submodule R (ι ⊕ ι → R)) :
     _root_.Submodule R (ι ⊕ ι → R) :=
-  LinearMap.BilinForm.orthogonal (symplecticBilinForm R ι) C
+  (TauCeti.symplecticDual
+    (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap)).comap
+    (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap
+
+private lemma symplecticDual_eq_orthogonalBilin (C : _root_.Submodule R (ι ⊕ ι → R)) :
+    symplecticDual C = LinearMap.BilinForm.orthogonal (symplecticBilinForm R ι) C := by
+  ext y
+  simp only [symplecticDual, _root_.Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    TauCeti.mem_symplecticDual, _root_.Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff,
+    symplecticBilinForm_apply, symplecticForm_eq_tauCeti]
+  exact ⟨fun h x hx ↦ h _ ⟨x, hx, rfl⟩, fun h _ ⟨x, hx, hxe⟩ ↦ hxe ▸ h x hx⟩
 
 /-- Membership in `symplecticDual C` means vanishing symplectic inner product against all codewords.
 -/
 @[simp]
 theorem mem_symplecticDual {C : _root_.Submodule R (ι ⊕ ι → R)} {y : ι ⊕ ι → R} :
     y ∈ symplecticDual C ↔ ∀ x ∈ C, symplecticForm x y = 0 := by
-  simp only [symplecticDual, LinearMap.BilinForm.mem_orthogonal_iff, symplecticBilinForm_apply]
+  rw [symplecticDual_eq_orthogonalBilin]
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, symplecticBilinForm_apply]
 
 /-- Equivalent membership test putting the codeword on the right. -/
 theorem mem_symplecticDual' {C : _root_.Submodule R (ι ⊕ ι → R)} {y : ι ⊕ ι → R} :
@@ -362,8 +387,9 @@ theorem mem_symplecticDual' {C : _root_.Submodule R (ι ⊕ ι → R)} {y : ι �
 theorem mem_symplecticDual_span {s : _root_.Set (ι ⊕ ι → R)} {y : ι ⊕ ι → R} :
     y ∈ symplecticDual (_root_.Submodule.span R s) ↔
       ∀ ⦃x⦄, x ∈ s → symplecticForm x y = 0 := by
-  simp only [symplecticDual, LinearMap.BilinForm.orthogonal,
-    _root_.Submodule.mem_orthogonalBilin_span, symplecticBilinForm_apply]
+  rw [symplecticDual_eq_orthogonalBilin]
+  simp only [LinearMap.BilinForm.orthogonal, _root_.Submodule.mem_orthogonalBilin_span,
+    symplecticBilinForm_apply]
 
 /-- Membership in the symplectic dual reduces to membership in the Euclidean dual via
 `symplecticSwapEquiv`. -/
@@ -414,8 +440,9 @@ theorem symplecticDual_top_eq_bot :
     symplecticDual (⊤ : _root_.Submodule R (ι ⊕ ι → R)) = ⊥ := by
   simp [symplecticDual_eq_map_euclideanDual]
 
-theorem symplecticDual_antitone : Antitone (symplecticDual (R := R) (ι := ι)) :=
-  fun _ _ h ↦ LinearMap.BilinForm.orthogonal_le h
+theorem symplecticDual_antitone : Antitone (symplecticDual (R := R) (ι := ι)) := fun _ _ h ↦ by
+  rw [symplecticDual_eq_orthogonalBilin, symplecticDual_eq_orthogonalBilin]
+  exact LinearMap.BilinForm.orthogonal_le h
 
 theorem le_symplecticDual_comm {C D : _root_.Submodule R (ι ⊕ ι → R)} :
     C ≤ symplecticDual D ↔ D ≤ symplecticDual C := by
@@ -427,21 +454,27 @@ theorem le_symplecticDual_comm {C D : _root_.Submodule R (ι ⊕ ι → R)} :
 @[simp]
 theorem symplecticDual_sup (C D : _root_.Submodule R (ι ⊕ ι → R)) :
     symplecticDual (C ⊔ D) = symplecticDual C ⊓ symplecticDual D := by
-  simp only [symplecticDual, LinearMap.BilinForm.orthogonal]
+  simp only [symplecticDual_eq_orthogonalBilin, LinearMap.BilinForm.orthogonal]
   exact _root_.Submodule.orthogonalBilin_sup (B := symplecticBilinForm R ι) C D
 
-/-- A linear code `C ≤ ι ⊕ ι → R` is **symplectic self-orthogonal** if `C ≤ symplecticDual C`. -/
+/-- A linear code `C ≤ ι ⊕ ι → R` is **symplectic self-orthogonal** if `C ≤ symplecticDual C`,
+factored onto `TauCeti.IsSymplecticSelfOrthogonal`. -/
 @[expose] def IsSymplecticSelfOrthogonal (C : _root_.Submodule R (ι ⊕ ι → R)) : Prop :=
-  C ≤ symplecticDual C
+  TauCeti.IsSymplecticSelfOrthogonal
+    (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap)
 
-/-- A linear code `C ≤ ι ⊕ ι → R` is **symplectic self-dual** if `C = symplecticDual C`. -/
+/-- A linear code `C ≤ ι ⊕ ι → R` is **symplectic self-dual** if `C = symplecticDual C`, factored
+onto `TauCeti.IsSymplecticSelfDual`. -/
 @[expose] def IsSymplecticSelfDual (C : _root_.Submodule R (ι ⊕ ι → R)) : Prop :=
-  C = symplecticDual C
+  TauCeti.IsSymplecticSelfDual
+    (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap)
 
 variable {C D : _root_.Submodule R (ι ⊕ ι → R)}
 
 theorem isSymplecticSelfOrthogonal_iff_le :
-    IsSymplecticSelfOrthogonal C ↔ C ≤ symplecticDual C := Iff.rfl
+    IsSymplecticSelfOrthogonal C ↔ C ≤ symplecticDual C := by
+  simp only [IsSymplecticSelfOrthogonal, TauCeti.isSymplecticSelfOrthogonal_def, symplecticDual,
+    _root_.Submodule.map_le_iff_le_comap]
 
 /-- A code is symplectic self-orthogonal iff all pairs of codewords have zero symplectic pairing. -/
 theorem isSymplecticSelfOrthogonal_iff :
@@ -450,24 +483,51 @@ theorem isSymplecticSelfOrthogonal_iff :
   refine ⟨fun h x hx y hy ↦ mem_symplecticDual.mp (h hy) x hx,
     fun h y hy ↦ mem_symplecticDual.mpr fun x hx ↦ h x hx y hy⟩
 
-theorem isSymplecticSelfDual_iff : IsSymplecticSelfDual C ↔ C = symplecticDual C := Iff.rfl
+theorem isSymplecticSelfDual_iff : IsSymplecticSelfDual C ↔ C = symplecticDual C := by
+  simp only [IsSymplecticSelfDual, TauCeti.isSymplecticSelfDual_def, symplecticDual]
+  constructor
+  · intro h
+    calc C = (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap).comap
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap :=
+          (_root_.Submodule.comap_map_eq_of_injective
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).injective C).symm
+      _ = (TauCeti.symplecticDual
+            (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap)).comap
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap :=
+          congrArg (·.comap (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap) h
+  · intro h
+    calc C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap
+        = ((TauCeti.symplecticDual
+            (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap)).comap
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap).map
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap :=
+          congrArg (·.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap) h
+      _ = TauCeti.symplecticDual
+            (C.map (LinearEquiv.sumArrowLequivProdArrow ι ι R R).toLinearMap) :=
+          _root_.Submodule.map_comap_eq_of_surjective
+            (LinearEquiv.sumArrowLequivProdArrow ι ι R R).surjective _
 
 theorem IsSymplecticSelfOrthogonal.le_symplecticDual (hC : IsSymplecticSelfOrthogonal C) :
-    C ≤ symplecticDual C := hC
+    C ≤ symplecticDual C :=
+  isSymplecticSelfOrthogonal_iff_le.mp hC
 
 theorem IsSymplecticSelfDual.symplecticDual_eq (hC : IsSymplecticSelfDual C) :
-    symplecticDual C = C := hC.symm
+    symplecticDual C = C :=
+  (isSymplecticSelfDual_iff.mp hC).symm
 
 theorem IsSymplecticSelfDual.isSymplecticSelfOrthogonal (hC : IsSymplecticSelfDual C) :
-    IsSymplecticSelfOrthogonal C := hC.le
+    IsSymplecticSelfOrthogonal C :=
+  isSymplecticSelfOrthogonal_iff_le.mpr (isSymplecticSelfDual_iff.mp hC).le
 
 theorem IsSymplecticSelfOrthogonal.mono (hD : IsSymplecticSelfOrthogonal D) (hCD : C ≤ D) :
     IsSymplecticSelfOrthogonal C :=
-  hCD.trans (hD.le_symplecticDual.trans (symplecticDual_antitone hCD))
+  isSymplecticSelfOrthogonal_iff_le.mpr
+    (hCD.trans (hD.le_symplecticDual.trans (symplecticDual_antitone hCD)))
 
 @[simp]
 theorem isSymplecticSelfOrthogonal_bot :
-    IsSymplecticSelfOrthogonal (⊥ : _root_.Submodule R (ι ⊕ ι → R)) := bot_le
+    IsSymplecticSelfOrthogonal (⊥ : _root_.Submodule R (ι ⊕ ι → R)) :=
+  isSymplecticSelfOrthogonal_iff_le.mpr bot_le
 
 end CommRingDual
 
@@ -478,7 +538,7 @@ variable {K ι : Type*} [Field K] [Fintype ι]
 @[simp]
 theorem symplecticDual_symplecticDual (C : _root_.Submodule K (ι ⊕ ι → K)) :
     symplecticDual (symplecticDual C) = C := by
-  simpa only [symplecticDual] using
+  simpa only [symplecticDual_eq_orthogonalBilin] using
     LinearMap.BilinForm.orthogonal_orthogonal (B := symplecticBilinForm K ι)
       (nondegenerate_symplecticBilinForm K ι) (isRefl_symplecticBilinForm K ι) C
 
@@ -528,6 +588,7 @@ theorem IsSymplecticSelfDual.finrank_eq_card {C : _root_.Submodule K (ι ⊕ ι 
 theorem IsSymplecticSelfOrthogonal.isSymplecticSelfDual_of_card_le_finrank
     {C : _root_.Submodule K (ι ⊕ ι → K)} (hC : IsSymplecticSelfOrthogonal C)
     (hdim : Fintype.card ι ≤ finrank K C) : IsSymplecticSelfDual C := by
+  rw [isSymplecticSelfDual_iff]
   apply _root_.Submodule.eq_of_le_of_finrank_le hC.le_symplecticDual
   have h1 := finrank_add_finrank_symplecticDual C
   omega
@@ -572,8 +633,9 @@ theorem finSymplecticForm_def [Ring R] {n : ℕ} (x y : Fin (2 * n) → R) :
 /-- Coordinate expansion of `finSymplecticForm`. -/
 theorem finSymplecticForm_eq_sum [Ring R] {n : ℕ} (x y : Fin (2 * n) → R) :
     finSymplecticForm x y =
-      ∑ i : Fin n, (x ⟨i.1, by omega⟩ * y ⟨n + i.1, by omega⟩ -
-        x ⟨n + i.1, by omega⟩ * y ⟨i.1, by omega⟩) := by rfl
+      ∑ i : Fin n, (x ⟨i.val, by omega⟩ * y ⟨n + i.val, by omega⟩ -
+        x ⟨n + i.val, by omega⟩ * y ⟨i.val, by omega⟩) := by
+  simp [finSymplecticForm_def, symplecticForm_def]
 
 /-- The standard symplectic bilinear form on `Fin (2 * n) → R`. -/
 @[expose] def finSymplecticBilinForm (R : Type*) [CommRing R] (n : ℕ) :
@@ -583,7 +645,8 @@ theorem finSymplecticForm_eq_sum [Ring R] {n : ℕ} (x y : Fin (2 * n) → R) :
 
 @[simp, grind =]
 theorem finSymplecticBilinForm_apply [CommRing R] {n : ℕ} (x y : Fin (2 * n) → R) :
-    finSymplecticBilinForm R n x y = finSymplecticForm x y := by rfl
+    finSymplecticBilinForm R n x y = finSymplecticForm x y := by
+  simp [finSymplecticBilinForm, finSymplecticForm]
 
 end FinSymplectic
 
@@ -621,10 +684,12 @@ theorem map_finSymplecticDual_eq_symplecticDual {n : ℕ}
   · intro h z hz
     obtain ⟨x, hx, rfl⟩ := _root_.Submodule.mem_map.mp hz
     have hxy := h x hx
-    simpa only [finSymplecticForm_def, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hxy
+    simpa only [finSymplecticForm_def, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+        using hxy
   · intro h x hx
     have hxy := h (fin2MulLinearEquivSum R n x) (_root_.Submodule.mem_map_of_mem hx)
-    simpa only [finSymplecticForm_def, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hxy
+    simpa only [finSymplecticForm_def, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+        using hxy
 
 theorem finSymplecticDual_eq_comap_symplecticDual {n : ℕ}
     (C : _root_.Submodule R (Fin (2 * n) → R)) :
@@ -632,7 +697,8 @@ theorem finSymplecticDual_eq_comap_symplecticDual {n : ℕ}
       (symplecticDual (C.map (fin2MulLinearEquivSum R n).toLinearMap)).comap
         (fin2MulLinearEquivSum R n).toLinearMap := by
   ext y
-  rw [_root_.Submodule.mem_comap, LinearEquiv.coe_coe, ← map_finSymplecticDual_eq_symplecticDual,
+  rw [_root_.Submodule.mem_comap, LinearEquiv.coe_toLinearMap, ←
+      map_finSymplecticDual_eq_symplecticDual,
     _root_.Submodule.mem_map_equiv]
   simp
 
@@ -721,17 +787,21 @@ section SymplecticWeight
 variable {β ι : Type*}
 
 /-- The **symplectic weight** of `x : ι ⊕ ι → β`: the number of paired positions `i : ι` where
-`(x (.inl i), x (.inr i)) ≠ (0, 0)`. -/
+`(x (.inl i), x (.inr i)) ≠ (0, 0)`, factored onto `TauCeti.symplecticWeight`. -/
 @[expose] def symplecticWeight [Zero β] [DecidableEq β] [Fintype ι] (x : ι ⊕ ι → β) : ℕ :=
-  #{i : ι | x (.inl i) ≠ 0 ∨ x (.inr i) ≠ 0}
+  TauCeti.symplecticWeight (x ∘ Sum.inl, x ∘ Sum.inr)
 
 /-- Defining equation for `symplecticWeight`. -/
 theorem symplecticWeight_def [Zero β] [DecidableEq β] [Fintype ι] (x : ι ⊕ ι → β) :
-    symplecticWeight x = #{i : ι | x (.inl i) ≠ 0 ∨ x (.inr i) ≠ 0} := by rfl
+    symplecticWeight x = #{i : ι | x (.inl i) ≠ 0 ∨ x (.inr i) ≠ 0} := by
+  rw [symplecticWeight, TauCeti.symplecticWeight_def, hammingNorm]
+  congr 1; ext i; by_cases hx : x (.inl i) = 0 <;> simp [Prod.ext_iff, hx]
 
 @[simp]
 theorem symplecticWeight_sumElim [Zero β] [DecidableEq β] [Fintype ι] (u v : ι → β) :
-    symplecticWeight (Sum.elim u v) = #{i : ι | u i ≠ 0 ∨ v i ≠ 0} := by rfl
+    symplecticWeight (Sum.elim u v) = #{i : ι | u i ≠ 0 ∨ v i ≠ 0} := by
+  rw [symplecticWeight_def]
+  congr 1
 
 /-- The **symplectic distance** between `x y : ι ⊕ ι → β`: the number of paired positions `i : ι`
 where `(x (.inl i), x (.inr i)) ≠ (y (.inl i), y (.inr i))`. -/

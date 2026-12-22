@@ -1,8 +1,8 @@
 module
 
+public import PaperLib.Probability.BranchingProcess.ContinuousTime.Semigroup
 public import PaperLib.Probability.BranchingProcess.Semigroup
 public import Mathlib.Analysis.Complex.Norm
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -17,20 +17,23 @@ import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Continuous-Time Markov Branching Semigroups and Kolmogorov Differential Equations
-
 This module develops the analytical and measure-theoretic foundation of homogeneous continuous-time
-Markov branching processes (`\label{sec:bp-ct-mbp}`) on canonical transition measures
-`P : ℝ → ℕ → Measure ℕ` and discrete offspring intensities `a : ℕ → ℝ`:
+Markov branching processes on canonical transition measures `P : ℝ → ℕ → Measure ℕ` and discrete
+offspring intensities `a : ℕ → ℝ`, unifying the semigroup class interface with the canonical
+rate/PGF hierarchy from `PaperLib.Probability.BranchingProcess.ContinuousTime.Defs` and
+`PaperLib.Probability.BranchingProcess.ContinuousTime.Semigroup`:
 
 1. **Continuous-time branching semigroups and infinitesimal generating functions**:
    `ProbabilityTheory.IsMarkovBranchingSemigroup` encoding the transition probability semigroup law,
    branching convolution-power identity $P_{ij}(t) = P_{1j}^{\ast i}(t)$, intensity balance
    $0 < a_0 < -a_1 = \sum_{j \ne 1} a_j < \infty$, and right derivative at $t = 0$;
    `ProbabilityTheory.IsCriticalBranchingIntensity` encoding finite zero net mean
-   $\sum_{j=0}^\infty j a_j = 0$; and real/complex generating functions
-   `ProbabilityTheory.infinitesimalPGF`, `ProbabilityTheory.infinitesimalCPGF`,
-   `ProbabilityTheory.mbpCPGF`, `ProbabilityTheory.mbpSurvivalPGF`, and
-   `ProbabilityTheory.mbpSurvivalProb`.
+   $\sum_{j=0}^\infty j a_j = 0$; canonical bridges to `IsMarkovBranchingRates`,
+   `HasFiniteBranchingMean`, and `IsCriticalMBP` (including
+   `HasFiniteBranchingMean.isMarkovBranchingSemigroup_mbpTransitionMeasure`); and real/complex
+   generating functions `ProbabilityTheory.infinitesimalPGF` (factored onto
+   `mbpInfinitesimalPGF`), `ProbabilityTheory.infinitesimalCPGF`, `ProbabilityTheory.mbpCPGF`,
+   `ProbabilityTheory.mbpSurvivalPGF`, and `ProbabilityTheory.mbpSurvivalProb`.
 2. **Discrete Scheffé $\ell^1(\mathbb{N})$ convergence and Kolmogorov equations**:
    $\ell^1(\mathbb{N})$ convergence of the difference quotients at $0^+$ yielding uniform
    convergence $(F_{\mathbb{C}}(\varepsilon; z) - z) / \varepsilon \to f_{\mathbb{C}}(z)$ on
@@ -42,10 +45,14 @@ Markov branching processes (`\label{sec:bp-ct-mbp}`) on canonical transition mea
    $\|z\| < 1$, and $P_{11}(t) = f(1 - q(t)) / a_0$.
 
 ## Main declarations
-
 - `ProbabilityTheory.IsMarkovBranchingSemigroup`,
   `ProbabilityTheory.IsCriticalBranchingIntensity`: continuous-time Markov branching semigroup and
-  critical intensity predicates.
+  critical intensity predicates, with canonical bridges
+  `ProbabilityTheory.IsMarkovBranchingSemigroup.isMarkovBranchingRates`,
+  `ProbabilityTheory.IsMarkovBranchingSemigroup.hasFiniteBranchingMean`,
+  `ProbabilityTheory.IsMarkovBranchingSemigroup.isCriticalMBP`,
+  `ProbabilityTheory.IsCriticalMBP.isCriticalBranchingIntensity`, and
+  `ProbabilityTheory.HasFiniteBranchingMean.isMarkovBranchingSemigroup_mbpTransitionMeasure`.
 - `ProbabilityTheory.infinitesimalPGF`, `ProbabilityTheory.infinitesimalCPGF`,
   `ProbabilityTheory.mbpCPGF`, `ProbabilityTheory.mbpSurvivalPGF`,
   `ProbabilityTheory.mbpSurvivalProb`, `ProbabilityTheory.tailSumCoeff`: infinitesimal and
@@ -61,9 +68,13 @@ Markov branching processes (`\label{sec:bp-ct-mbp}`) on canonical transition mea
   `ProbabilityTheory.IsMarkovBranchingSemigroup.infinitesimalCPGF_mbpCPGF_eq_mul_deriv`,
   `ProbabilityTheory.IsMarkovBranchingSemigroup.mbp_real_one_one_eq_div`: tail-sum factorization,
   forward Kolmogorov identity, and exact formula for $P_{11}(t)$.
--/
 
-@[expose] public section
+## References
+* A. Imomov, A. Meyliyev, *On application of slowly varying functions with remainder in the
+  theory of Markov branching processes with mean one and infinite variance*, arXiv:2108.12180
+  (2021) (source licensed under CC BY 4.0). -/
+
+public section
 
 noncomputable section
 
@@ -112,7 +123,8 @@ theorem isMarkovBranchingSemigroup_iff (P : ℝ → ℕ → Measure ℕ) (a : �
       0 < a 0 ∧ (∀ j : ℕ, j ≠ 1 → 0 ≤ a j) ∧ a 0 < -a 1 ∧
       Summable a ∧ (∑' j : ℕ, a j = 0) ∧
       (∀ j : ℕ, HasDerivWithinAt (fun t : ℝ ↦ (P t 1).real {j}) (a j) (Set.Ici 0) 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10⟩,
+  ⟨fun h ↦ ⟨h.isProbabilityMeasure, h.zero_apply, h.semigroup, h.branching, h.a_zero_pos,
+      h.a_nonneg_of_ne_one, h.a_zero_lt_neg_a_one, h.summable_a, h.tsum_a, h.hasDerivWithinAt_zero⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩⟩
 
 /-- Predicate class asserting that an intensity sequence `a : ℕ → ℝ` is critical (`m = 0`), i.e.
@@ -128,19 +140,75 @@ class IsCriticalBranchingIntensity (a : ℕ → ℝ) : Prop where
 theorem isCriticalBranchingIntensity_iff (a : ℕ → ℝ) :
     IsCriticalBranchingIntensity a ↔
       Summable (fun j : ℕ ↦ (j : ℝ) * a j) ∧ ∑' j : ℕ, (j : ℝ) * a j = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.summable_nat_mul, h.tsum_nat_mul⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+
+/-- Extract the canonical `IsMarkovBranchingRates` predicate from an
+`IsMarkovBranchingSemigroup`. -/
+theorem IsMarkovBranchingSemigroup.isMarkovBranchingRates {P : ℝ → ℕ → Measure ℕ}
+    {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) : IsMarkovBranchingRates a :=
+  ⟨hP.a_zero_pos, hP.a_nonneg_of_ne_one, hP.summable_a, hP.tsum_a, hP.a_zero_lt_neg_a_one⟩
+
+/-- Extract `HasFiniteBranchingMean` from an `IsMarkovBranchingSemigroup` with critical
+intensity. -/
+theorem IsMarkovBranchingSemigroup.hasFiniteBranchingMean {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+    HasFiniteBranchingMean a :=
+  ⟨hP.isMarkovBranchingRates, hcrit.summable_nat_mul⟩
+
+/-- Extract the canonical `IsCriticalMBP` predicate from an `IsMarkovBranchingSemigroup` with
+`IsCriticalBranchingIntensity`. -/
+theorem IsMarkovBranchingSemigroup.isCriticalMBP {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+    IsCriticalMBP a :=
+  ⟨hP.hasFiniteBranchingMean hcrit, (branchingMean_def a).trans hcrit.tsum_nat_mul⟩
+
+/-- Extract `IsCriticalBranchingIntensity` from the canonical `IsCriticalMBP` predicate. -/
+theorem IsCriticalMBP.isCriticalBranchingIntensity {a : ℕ → ℝ} (ha : IsCriticalMBP a) :
+    IsCriticalBranchingIntensity a :=
+  ⟨ha.hasFiniteBranchingMean.summable_mul,
+    (branchingMean_def a).symm.trans ha.branchingMean_eq_zero⟩
+
+/-- Equivalence between `IsCriticalMBP a` and the conjunction of `IsMarkovBranchingRates a` and
+`IsCriticalBranchingIntensity a`. -/
+theorem isCriticalMBP_iff_isMarkovBranchingRates_and_isCriticalBranchingIntensity (a : ℕ → ℝ) :
+    IsCriticalMBP a ↔ IsMarkovBranchingRates a ∧ IsCriticalBranchingIntensity a :=
+  ⟨fun h ↦ ⟨h.hasFiniteBranchingMean.isMarkovBranchingRates, h.isCriticalBranchingIntensity⟩,
+    fun ⟨hr, hc⟩ ↦ ⟨⟨hr, hc.summable_nat_mul⟩, (branchingMean_def a).trans hc.tsum_nat_mul⟩⟩
+
+/-- Any finite-mean Markov branching rate sequence `a` induces an `IsMarkovBranchingSemigroup`
+via the minimal Duhamel transition measures `mbpTransitionMeasure`. -/
+theorem HasFiniteBranchingMean.isMarkovBranchingSemigroup_mbpTransitionMeasure {a : ℕ → ℝ}
+    (ha : HasFiniteBranchingMean a) :
+    IsMarkovBranchingSemigroup (fun t i ↦ mbpTransitionMeasure a i t) a := by
+  refine ⟨fun t ht i ↦ isProbabilityMeasure_mbpTransitionMeasure ha i ht,
+    fun i ↦ mbpTransitionMeasure_zero_time a i,
+    fun t ht s hs i ↦ (mbpTransitionMeasure_add_time ha i ht hs).symm,
+    fun t _ i ↦ by rw [mbpTransitionMeasure_def, mbpTransitionMeasure_one_ancestor],
+    ha.isMarkovBranchingRates.a_zero_pos,
+    fun j hj ↦ ha.isMarkovBranchingRates.nonneg_of_ne_one hj,
+    ha.isMarkovBranchingRates.a_zero_lt_neg_a_one,
+    ha.isMarkovBranchingRates.summable,
+    ha.isMarkovBranchingRates.tsum_eq_zero,
+    fun j ↦ ?_⟩
+  simpa [mbpTransitionProb_def] using
+    hasDerivWithinAt_mbpTransitionProb_one_zero ha.isMarkovBranchingRates j
 
 /-- The real infinitesimal generating function $f(s) = \sum_{j=0}^\infty a_j s^j$. -/
-def infinitesimalPGF (a : ℕ → ℝ) (s : ℝ) : ℝ :=
-  ∑' j : ℕ, a j * s ^ j
+@[expose] def infinitesimalPGF (a : ℕ → ℝ) (s : ℝ) : ℝ :=
+  mbpInfinitesimalPGF a s
 
 /-- Definitional unfolding of `ProbabilityTheory.infinitesimalPGF`. -/
 theorem infinitesimalPGF_def (a : ℕ → ℝ) (s : ℝ) :
-    infinitesimalPGF a s = ∑' j : ℕ, a j * s ^ j := rfl
+    infinitesimalPGF a s = ∑' j : ℕ, a j * s ^ j :=
+  mbpInfinitesimalPGF_apply a s
+
+/-- Identification `infinitesimalPGF a s = mbpInfinitesimalPGF a s`. -/
+theorem infinitesimalPGF_eq_mbpInfinitesimalPGF (a : ℕ → ℝ) (s : ℝ) :
+    infinitesimalPGF a s = mbpInfinitesimalPGF a s := rfl
 
 /-- The complex infinitesimal generating function
 $f_{\mathbb{C}}(z) = \sum_{j=0}^\infty a_j z^j$. -/
-def infinitesimalCPGF (a : ℕ → ℝ) (z : ℂ) : ℂ :=
+@[expose] def infinitesimalCPGF (a : ℕ → ℝ) (z : ℂ) : ℂ :=
   ∑' j : ℕ, (a j : ℂ) * z ^ j
 
 /-- Definitional unfolding of `ProbabilityTheory.infinitesimalCPGF`. -/
@@ -149,7 +217,7 @@ theorem infinitesimalCPGF_def (a : ℕ → ℝ) (z : ℂ) :
 
 /-- The complex transition generating function
 $F_{\mathbb{C}}(t; z) = \sum_{j=0}^\infty P_{1j}(t) z^j$ starting from one ancestor. -/
-def mbpCPGF (P : ℝ → ℕ → Measure ℕ) (t : ℝ) (z : ℂ) : ℂ :=
+@[expose] def mbpCPGF (P : ℝ → ℕ → Measure ℕ) (t : ℝ) (z : ℂ) : ℂ :=
   ∑' j : ℕ, ((P t 1).real {j} : ℂ) * z ^ j
 
 /-- Definitional unfolding of `ProbabilityTheory.mbpCPGF`. -/
@@ -158,7 +226,7 @@ theorem mbpCPGF_def (P : ℝ → ℕ → Measure ℕ) (t : ℝ) (z : ℂ) :
 
 /-- The survival generating function $R(t; s) = 1 - F(t; s)$ of a continuous-time Markov branching
 semigroup. -/
-def mbpSurvivalPGF (P : ℝ → ℕ → Measure ℕ) (t s : ℝ) : ℝ :=
+@[expose] def mbpSurvivalPGF (P : ℝ → ℕ → Measure ℕ) (t s : ℝ) : ℝ :=
   1 - TauCeti.Probability.pgf id (P t 1) s
 
 /-- Definitional unfolding of `ProbabilityTheory.mbpSurvivalPGF`. -/
@@ -166,7 +234,7 @@ theorem mbpSurvivalPGF_def (P : ℝ → ℕ → Measure ℕ) (t s : ℝ) :
     mbpSurvivalPGF P t s = 1 - TauCeti.Probability.pgf id (P t 1) s := rfl
 
 /-- The survival probability $q(t) = R(t; 0) = 1 - P_{10}(t)$ at time $t$. -/
-def mbpSurvivalProb (P : ℝ → ℕ → Measure ℕ) (t : ℝ) : ℝ :=
+@[expose] def mbpSurvivalProb (P : ℝ → ℕ → Measure ℕ) (t : ℝ) : ℝ :=
   mbpSurvivalPGF P t 0
 
 /-- Definitional unfolding of `ProbabilityTheory.mbpSurvivalProb`. -/
@@ -181,107 +249,133 @@ private lemma summable_ite_eq_self {G : Type*} [AddCommMonoid G] [TopologicalSpa
     (k : ℕ) (c : G) : Summable (fun j : ℕ ↦ if j = k then c else 0) :=
   summable_of_ne_finset_zero (s := {k}) fun j hj ↦ by simp_all
 
-private lemma tsum_ite_eq_self {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
-    (k : ℕ) (c : G) : (∑' j : ℕ, if j = k then c else 0) = c := by
-  rw [tsum_eq_single k]
-  · simp
-  · intro j hj; simp [hj]
-
 lemma IsMarkovBranchingSemigroup.a_one_neg {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : a 1 < 0 := by
-  linarith [hP.a_zero_pos, hP.a_zero_lt_neg_a_one]
+    (hP : IsMarkovBranchingSemigroup P a) : a 1 < 0 :=
+  hP.isMarkovBranchingRates.a_one_lt_zero
 
-private lemma norm_a_eq_add_ite {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) (j : ℕ) :
+private lemma norm_a_eq_add_ite {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) (j : ℕ) :
     ‖a j‖ = a j + if j = 1 then 2 * (-a 1) else 0 := by
   by_cases hj : j = 1
-  · subst hj
-    simp only [Real.norm_eq_abs, abs_of_neg hP.a_one_neg, ↓reduceIte]
-    ring
-  · simp only [Real.norm_eq_abs, abs_of_nonneg (hP.a_nonneg_of_ne_one j hj), hj, ↓reduceIte,
-      add_zero]
+  · subst hj; simp only [Real.norm_eq_abs, abs_of_neg ha.a_one_lt_zero, ↓reduceIte]; ring
+  · simp only [Real.norm_eq_abs, abs_of_nonneg (ha.nonneg_of_ne_one hj), hj, ↓reduceIte, add_zero]
+
+/-- Absolute summability of the transformation intensities `a` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.summable_norm_a {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
+    Summable (fun j : ℕ ↦ ‖a j‖) := by
+  simpa only [Real.norm_eq_abs] using ha.summable_abs
 
 /-- Absolute summability of the transformation intensities `a` in a Markov branching semigroup. -/
 theorem IsMarkovBranchingSemigroup.summable_norm_a {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : Summable (fun j : ℕ ↦ ‖a j‖) := by
-  refine (hP.summable_a.add (summable_ite_eq_self 1 (2 * (-a 1)))).congr fun j ↦ ?_
-  exact (norm_a_eq_add_ite hP j).symm
+    (hP : IsMarkovBranchingSemigroup P a) : Summable (fun j : ℕ ↦ ‖a j‖) :=
+  hP.isMarkovBranchingRates.summable_norm_a
+
+/-- Total $\ell^1$ mass of the transformation intensities: $\sum_{j=0}^\infty |a_j| = -2 a_1$. -/
+theorem IsMarkovBranchingRates.tsum_norm_a {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
+    ∑' j : ℕ, ‖a j‖ = 2 * (-a 1) := by
+  rw [tsum_congr (norm_a_eq_add_ite ha),
+    Summable.tsum_add ha.summable (summable_ite_eq_self 1 (2 * (-a 1))), ha.tsum_eq_zero,
+    zero_add, tsum_ite_eq 1 (fun _ ↦ 2 * (-a 1))]
 
 /-- Total $\ell^1$ mass of the transformation intensities: $\sum_{j=0}^\infty |a_j| = -2 a_1$. -/
 theorem IsMarkovBranchingSemigroup.tsum_norm_a {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : ∑' j : ℕ, ‖a j‖ = 2 * (-a 1) := by
-  have hsum : (fun j : ℕ ↦ ‖a j‖) = fun j ↦ a j + if j = 1 then 2 * (-a 1) else 0 :=
-    funext (norm_a_eq_add_ite hP)
-  rw [hsum, Summable.tsum_add hP.summable_a (summable_ite_eq_self 1 (2 * (-a 1))), hP.tsum_a,
-    zero_add, tsum_ite_eq_self]
+    (hP : IsMarkovBranchingSemigroup P a) : ∑' j : ℕ, ‖a j‖ = 2 * (-a 1) :=
+  hP.isMarkovBranchingRates.tsum_norm_a
+
+/-- Summability of `j ↦ a_j * s^j` for `|s| ≤ 1` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.summable_a_mul_pow {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    {s : ℝ} (hs : |s| ≤ 1) : Summable (fun j : ℕ ↦ a j * s ^ j) :=
+  summable_mbpInfinitesimalPGF ha hs
 
 /-- Summability of `j ↦ a_j * s^j` for `|s| ≤ 1`. -/
 theorem IsMarkovBranchingSemigroup.summable_a_mul_pow {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) {s : ℝ} (hs : |s| ≤ 1) :
     Summable (fun j : ℕ ↦ a j * s ^ j) :=
-  Summable.of_norm <| hP.summable_norm_a.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦ by
-    rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ (abs_nonneg _) hs)
+  hP.isMarkovBranchingRates.summable_a_mul_pow hs
+
+/-- Summability of `j ↦ (a_j : ℂ) * z^j` on `‖z‖ ≤ 1` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.summable_a_cpow {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    {z : ℂ} (hz : ‖z‖ ≤ 1) : Summable (fun j : ℕ ↦ (a j : ℂ) * z ^ j) :=
+  Summable.of_norm <| ha.summable_norm_a.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦ by
+    rw [norm_mul, Complex.norm_real, norm_pow]
+    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
 
 /-- Summability of `j ↦ (a_j : ℂ) * z^j` on the closed unit disk `‖z‖ ≤ 1`. -/
 theorem IsMarkovBranchingSemigroup.summable_a_cpow {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     Summable (fun j : ℕ ↦ (a j : ℂ) * z ^ j) :=
-  Summable.of_norm <| hP.summable_norm_a.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦ by
-    rw [norm_mul, Complex.norm_real, norm_pow]
-    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
+  hP.isMarkovBranchingRates.summable_a_cpow hz
 
 @[simp, grind =]
-theorem infinitesimalPGF_zero (a : ℕ → ℝ) : infinitesimalPGF a 0 = a 0 := by
-  rw [infinitesimalPGF_def, tsum_eq_single 0]
-  · simp
-  · intro j hj; simp [hj]
+theorem infinitesimalPGF_zero (a : ℕ → ℝ) : infinitesimalPGF a 0 = a 0 :=
+  mbpInfinitesimalPGF_zero a
+
+theorem IsMarkovBranchingRates.infinitesimalPGF_one {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
+    infinitesimalPGF a 1 = 0 := mbpInfinitesimalPGF_one ha
 
 theorem IsMarkovBranchingSemigroup.infinitesimalPGF_one {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : infinitesimalPGF a 1 = 0 := by
-  simp [infinitesimalPGF_def, hP.tsum_a]
+    (hP : IsMarkovBranchingSemigroup P a) : infinitesimalPGF a 1 = 0 :=
+  hP.isMarkovBranchingRates.infinitesimalPGF_one
 
 @[simp, grind =]
 theorem infinitesimalCPGF_zero (a : ℕ → ℝ) : infinitesimalCPGF a 0 = a 0 := by
-  rw [infinitesimalCPGF_def, tsum_eq_single 0]
-  · simp
-  · intro j hj; simp [hj]
+  rw [infinitesimalCPGF_def, tsum_eq_single 0]; exacts [by simp, fun j hj ↦ by simp [hj]]
+
+theorem IsMarkovBranchingRates.infinitesimalCPGF_one {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
+    infinitesimalCPGF a 1 = 0 := by
+  simp only [infinitesimalCPGF_def, one_pow, mul_one, ← Complex.ofReal_tsum, ha.tsum_eq_zero,
+    Complex.ofReal_zero]
 
 theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_one {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : infinitesimalCPGF a 1 = 0 := by
-  simp only [infinitesimalCPGF_def, one_pow, mul_one, ← Complex.ofReal_tsum, hP.tsum_a,
-    Complex.ofReal_zero]
+    (hP : IsMarkovBranchingSemigroup P a) : infinitesimalCPGF a 1 = 0 :=
+  hP.isMarkovBranchingRates.infinitesimalCPGF_one
+
+/-- Real-to-complex bridge for `infinitesimalCPGF` on `ℝ` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.infinitesimalCPGF_ofReal {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    {s : ℝ} (hs : |s| ≤ 1) : infinitesimalCPGF a (s : ℂ) = (infinitesimalPGF a s : ℂ) := by
+  rw [infinitesimalCPGF_def, infinitesimalPGF_def]
+  have hsum := Complex.ofRealCLM.map_tsum (ha.summable_a_mul_pow hs)
+  simpa only [Complex.ofRealCLM_apply, Complex.ofReal_mul, Complex.ofReal_pow] using hsum.symm
 
 /-- Real-to-complex bridge for `infinitesimalCPGF` on `ℝ`. -/
 theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_ofReal {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) {s : ℝ} (hs : |s| ≤ 1) :
-    infinitesimalCPGF a (s : ℂ) = (infinitesimalPGF a s : ℂ) := by
-  rw [infinitesimalCPGF_def, infinitesimalPGF_def]
-  have hsum := Complex.ofRealCLM.map_tsum (hP.summable_a_mul_pow hs)
-  simpa only [Complex.ofRealCLM_apply, Complex.ofReal_mul, Complex.ofReal_pow] using hsum.symm
+    infinitesimalCPGF a (s : ℂ) = (infinitesimalPGF a s : ℂ) :=
+  hP.isMarkovBranchingRates.infinitesimalCPGF_ofReal hs
+
+/-- Norm bound `‖infinitesimalCPGF a z‖ ≤ -2 a_1` on `‖z‖ ≤ 1` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.norm_infinitesimalCPGF_le {a : ℕ → ℝ}
+    (ha : IsMarkovBranchingRates a) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖infinitesimalCPGF a z‖ ≤ 2 * (-a 1) := by
+  rw [infinitesimalCPGF_def, ← ha.tsum_norm_a]
+  refine (norm_tsum_le_tsum_norm (ha.summable_a_cpow hz).norm).trans ?_
+  refine Summable.tsum_le_tsum (fun j ↦ ?_) (ha.summable_a_cpow hz).norm ha.summable_norm_a
+  rw [norm_mul, Complex.norm_real, norm_pow]
+  exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
 
 /-- Norm bound `‖infinitesimalCPGF a z‖ ≤ -2 a_1` on `‖z‖ ≤ 1`. -/
 theorem IsMarkovBranchingSemigroup.norm_infinitesimalCPGF_le {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    ‖infinitesimalCPGF a z‖ ≤ 2 * (-a 1) := by
-  rw [infinitesimalCPGF_def, ← hP.tsum_norm_a]
-  refine (norm_tsum_le_tsum_norm (hP.summable_a_cpow hz).norm).trans ?_
-  refine Summable.tsum_le_tsum (fun j ↦ ?_) (hP.summable_a_cpow hz).norm hP.summable_norm_a
-  rw [norm_mul, Complex.norm_real, norm_pow]
-  exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
+    ‖infinitesimalCPGF a z‖ ≤ 2 * (-a 1) :=
+  hP.isMarkovBranchingRates.norm_infinitesimalCPGF_le hz
+
+/-- Continuity of `infinitesimalCPGF a` on the closed unit disk `‖z‖ ≤ 1` under
+`IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.continuousOn_infinitesimalCPGF {a : ℕ → ℝ}
+    (ha : IsMarkovBranchingRates a) :
+    ContinuousOn (infinitesimalCPGF a) (Metric.closedBall (0 : ℂ) 1) := by
+  have hunif : TendstoUniformlyOn (fun (s : Finset ℕ) (z : ℂ) ↦ ∑ j ∈ s, (a j : ℂ) * z ^ j)
+      (infinitesimalCPGF a) atTop (Metric.closedBall (0 : ℂ) 1) := by
+    refine tendstoUniformlyOn_tsum ha.summable_norm_a fun j z hz ↦ ?_
+    rw [Metric.mem_closedBall, dist_zero_right] at hz; rw [norm_mul, Complex.norm_real, norm_pow]
+    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
+  exact hunif.continuousOn ((Eventually.of_forall fun s : Finset ℕ ↦
+    continuousOn_finsetSum s fun j _ ↦ continuousOn_const.mul (continuousOn_pow j)).frequently)
 
 /-- Continuity of `infinitesimalCPGF a` on the closed unit disk `‖z‖ ≤ 1`. -/
 theorem IsMarkovBranchingSemigroup.continuousOn_infinitesimalCPGF {P : ℝ → ℕ → Measure ℕ}
     {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) :
-    ContinuousOn (infinitesimalCPGF a) (Metric.closedBall (0 : ℂ) 1) := by
-  have hunif : TendstoUniformlyOn (fun (s : Finset ℕ) (z : ℂ) ↦ ∑ j ∈ s, (a j : ℂ) * z ^ j)
-      (infinitesimalCPGF a) atTop (Metric.closedBall (0 : ℂ) 1) := by
-    refine tendstoUniformlyOn_tsum hP.summable_norm_a fun j z hz ↦ ?_
-    rw [Metric.mem_closedBall, dist_zero_right] at hz
-    rw [norm_mul, Complex.norm_real, norm_pow]
-    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
-  exact hunif.continuousOn ((Eventually.of_forall fun s : Finset ℕ ↦
-    continuousOn_finsetSum s fun j _ ↦ continuousOn_const.mul (continuousOn_pow j)).frequently)
+    ContinuousOn (infinitesimalCPGF a) (Metric.closedBall (0 : ℂ) 1) :=
+  hP.isMarkovBranchingRates.continuousOn_infinitesimalCPGF
 
 private lemma summable_measureReal_cpow (ν : Measure ℕ) [IsFiniteMeasure ν] {z : ℂ}
     (hz : ‖z‖ ≤ 1) : Summable (fun j : ℕ ↦ (ν.real {j} : ℂ) * z ^ j) := by
@@ -345,42 +439,44 @@ theorem IsMarkovBranchingSemigroup.mbpSurvivalPGF_one_eq_zero {P : ℝ → ℕ �
   let _ := hP.isProbabilityMeasure t ht 1
   simp [mbpSurvivalPGF_def]
 
-/-- Global Lipschitz bound on the closed unit disk for `infinitesimalCPGF a` when `a` has critical
-finite mean. -/
-theorem IsMarkovBranchingSemigroup.lipschitzOn_infinitesimalCPGF {P : ℝ → ℕ → Measure ℕ}
-    {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+/-- Global Lipschitz bound on the closed unit disk for `infinitesimalCPGF a` under
+`IsCriticalMBP a`. -/
+theorem IsCriticalMBP.lipschitzOn_infinitesimalCPGF {a : ℕ → ℝ} (ha : IsCriticalMBP a) :
     LipschitzOnWith (Real.toNNReal (2 * (-a 1))) (infinitesimalCPGF a)
       (Metric.closedBall (0 : ℂ) 1) := by
+  have hr := ha.hasFiniteBranchingMean.isMarkovBranchingRates
   have hsum_j : Summable (fun j : ℕ ↦ (j : ℝ) * ‖a j‖) := by
     have heq : (fun j : ℕ ↦ (j : ℝ) * ‖a j‖) =
         fun j : ℕ ↦ (j : ℝ) * a j + if j = 1 then 2 * (-a 1) else 0 := by
       funext j
-      rw [norm_a_eq_add_ite hP j, mul_add]
+      rw [norm_a_eq_add_ite hr j, mul_add]
       congr 1
       split_ifs with hj
       · subst hj; ring
       · simp
     rw [heq]
-    exact hcrit.summable_nat_mul.add (summable_ite_eq_self 1 (2 * (-a 1)))
+    exact ha.hasFiniteBranchingMean.summable_mul.add (summable_ite_eq_self 1 (2 * (-a 1)))
   have htsum_j : ∑' j : ℕ, (j : ℝ) * ‖a j‖ = 2 * (-a 1) := by
     have heq : (fun j : ℕ ↦ (j : ℝ) * ‖a j‖) =
         fun j : ℕ ↦ (j : ℝ) * a j + if j = 1 then 2 * (-a 1) else 0 := by
       funext j
-      rw [norm_a_eq_add_ite hP j, mul_add]
+      rw [norm_a_eq_add_ite hr j, mul_add]
       congr 1
       split_ifs with hj
       · subst hj; ring
       · simp
-    rw [heq, Summable.tsum_add hcrit.summable_nat_mul (summable_ite_eq_self 1 (2 * (-a 1))),
-      hcrit.tsum_nat_mul, zero_add, tsum_ite_eq_self]
+    rw [heq, Summable.tsum_add ha.hasFiniteBranchingMean.summable_mul
+        (summable_ite_eq_self 1 (2 * (-a 1))),
+      ← branchingMean_def, ha.branchingMean_eq_zero, zero_add,
+      tsum_ite_eq 1 (fun _ ↦ 2 * (-a 1))]
   rw [lipschitzOnWith_iff_dist_le_mul]
   intro w₁ hw₁ w₂ hw₂
   rw [Metric.mem_closedBall, dist_zero_right] at hw₁ hw₂
   rw [Complex.dist_eq, infinitesimalCPGF_def, infinitesimalCPGF_def,
-    ← Summable.tsum_sub (hP.summable_a_cpow hw₁) (hP.summable_a_cpow hw₂),
-    Real.coe_toNNReal _ (by linarith [hP.a_one_neg]), ← htsum_j, ← tsum_mul_right]
+    ← Summable.tsum_sub (hr.summable_a_cpow hw₁) (hr.summable_a_cpow hw₂),
+    Real.coe_toNNReal _ (by linarith [hr.a_one_lt_zero]), ← htsum_j, ← tsum_mul_right]
   have hdiff_summ : Summable (fun j : ℕ ↦ (a j : ℂ) * (w₁ ^ j - w₂ ^ j)) :=
-    ((hP.summable_a_cpow hw₁).sub (hP.summable_a_cpow hw₂)).congr fun j ↦ by ring
+    ((hr.summable_a_cpow hw₁).sub (hr.summable_a_cpow hw₂)).congr fun j ↦ by ring
   have hsub_eq : (∑' j : ℕ, ((a j : ℂ) * w₁ ^ j - (a j : ℂ) * w₂ ^ j)) =
       ∑' j : ℕ, (a j : ℂ) * (w₁ ^ j - w₂ ^ j) := tsum_congr fun j ↦ by ring
   rw [hsub_eq]
@@ -403,6 +499,14 @@ theorem IsMarkovBranchingSemigroup.lipschitzOn_infinitesimalCPGF {P : ℝ → �
   calc ‖a j‖ * ‖w₁ ^ j - w₂ ^ j‖
       ≤ ‖a j‖ * ((j : ℝ) * ‖w₁ - w₂‖) := mul_le_mul_of_nonneg_left hpow_le (norm_nonneg _)
     _ = (j : ℝ) * ‖a j‖ * dist w₁ w₂ := by rw [Complex.dist_eq]; ring
+
+/-- Global Lipschitz bound on the closed unit disk for `infinitesimalCPGF a` when `a` has critical
+finite mean. -/
+theorem IsMarkovBranchingSemigroup.lipschitzOn_infinitesimalCPGF {P : ℝ → ℕ → Measure ℕ}
+    {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+    LipschitzOnWith (Real.toNNReal (2 * (-a 1))) (infinitesimalCPGF a)
+      (Metric.closedBall (0 : ℂ) 1) :=
+  (hP.isCriticalMBP hcrit).lipschitzOn_infinitesimalCPGF
 
 end BasicAPI
 
@@ -444,7 +548,7 @@ theorem IsMarkovBranchingSemigroup.tendsto_tsum_abs_mbp_sub_div_nhdsGT_zero
     have hsub := hP1.sub (summable_ite_eq_self 1 (1 : ℝ))
     refine ⟨hsub.mul_right ε⁻¹, ?_⟩
     rw [tsum_mul_right, hP1.tsum_sub (summable_ite_eq_self 1 (1 : ℝ)), hP1_tsum,
-      tsum_ite_eq_self, sub_self, zero_mul]
+      tsum_ite_eq 1 (fun _ ↦ (1 : ℝ)), sub_self, zero_mul]
   let g : ℝ → ℕ → ℝ := fun ε j ↦ if j = 1 then 0 else max (a j - d ε j) 0
   have hg_le : ∀ ε > (0 : ℝ), ∀ j : ℕ, ‖g ε j‖ ≤ ‖a j‖ := fun ε hε j ↦ by
     dsimp only [g]
@@ -496,7 +600,7 @@ theorem IsMarkovBranchingSemigroup.tendsto_tsum_abs_mbp_sub_div_nhdsGT_zero
     rw [tsum_congr h_term, Summable.tsum_add
         ((summable_ite_eq_self 1 _).add (hd_summ.sub hP.summable_a)) h_2g_summ,
       Summable.tsum_add (summable_ite_eq_self 1 _) (hd_summ.sub hP.summable_a),
-      tsum_ite_eq_self, hd_summ.tsum_sub hP.summable_a, hd_tsum,
+      tsum_ite_eq 1 _, hd_summ.tsum_sub hP.summable_a, hd_tsum,
       hP.tsum_a, sub_self, add_zero, tsum_mul_left]
   have h1 : Tendsto (fun ε : ℝ ↦ |d ε 1 - a 1| - (d ε 1 - a 1) + 2 * ∑' j : ℕ, g ε j)
       (𝓝[>] (0 : ℝ)) (𝓝 (|a 1 - a 1| - (a 1 - a 1) + 2 * 0)) :=
@@ -504,8 +608,7 @@ theorem IsMarkovBranchingSemigroup.tendsto_tsum_abs_mbp_sub_div_nhdsGT_zero
   rw [sub_self, abs_zero, sub_zero, mul_zero, add_zero] at h1
   exact h1.congr' (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦ (hidentity ε hε).symm)
 
-/-- Uniform convergence of `(F_ℂ(ε; z) - z) / ε` to `f_ℂ(z)` on the closed unit disk as
-`ε → 0⁺`. -/
+/-- Uniform convergence of `(F_ℂ(ε; z) - z) / ε` to `f_ℂ(z)` on the closed unit disk as `ε → 0⁺`. -/
 theorem IsMarkovBranchingSemigroup.tendstoUniformlyOn_mbpCPGF_sub_div_closedBall
     {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) :
     TendstoUniformlyOn (fun ε z ↦ (mbpCPGF P ε z - z) / (ε : ℂ)) (infinitesimalCPGF a)
@@ -864,27 +967,33 @@ section FactorizationAndForwardODE
 
 /-- Tail-sum coefficient $c_k = \sum_{n=0}^\infty a_{n + k + 1} = \sum_{j=k+1}^\infty a_j$
 for the $(1 - z)$ factorization of `infinitesimalCPGF`. -/
-def tailSumCoeff (a : ℕ → ℝ) (k : ℕ) : ℝ :=
+@[expose] def tailSumCoeff (a : ℕ → ℝ) (k : ℕ) : ℝ :=
   ∑' n : ℕ, a (n + k + 1)
 
 /-- Definitional unfolding of `ProbabilityTheory.tailSumCoeff`. -/
 theorem tailSumCoeff_def (a : ℕ → ℝ) (k : ℕ) :
     tailSumCoeff a k = ∑' n : ℕ, a (n + k + 1) := rfl
 
-lemma IsMarkovBranchingSemigroup.tailSumCoeff_zero {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) : tailSumCoeff a 0 = -a 0 := by
+/-- Zero-index identity `tailSumCoeff a 0 = -a 0` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.tailSumCoeff_zero {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
+    tailSumCoeff a 0 = -a 0 := by
   have hsum : 0 = a 0 + ∑' n : ℕ, a (n + 1) := by
-    rw [← hP.tsum_a]
-    exact hP.summable_a.tsum_eq_zero_add
+    rw [← ha.tsum_eq_zero]
+    exact ha.summable.tsum_eq_zero_add
   rw [tailSumCoeff_def]
   simp only [add_zero]
   linarith
 
-lemma IsMarkovBranchingSemigroup.tailSumCoeff_sub_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) (k : ℕ) :
-    tailSumCoeff a k - tailSumCoeff a (k + 1) = a (k + 1) := by
+lemma IsMarkovBranchingSemigroup.tailSumCoeff_zero {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) : tailSumCoeff a 0 = -a 0 :=
+  hP.isMarkovBranchingRates.tailSumCoeff_zero
+
+/-- Recurrence `tailSumCoeff a k - tailSumCoeff a (k + 1) = a (k + 1)` under
+`IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.tailSumCoeff_sub_succ {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    (k : ℕ) : tailSumCoeff a k - tailSumCoeff a (k + 1) = a (k + 1) := by
   have hsum : Summable (fun n : ℕ ↦ a (n + (k + 1))) :=
-    (summable_nat_add_iff (k + 1)).mpr hP.summable_a
+    (summable_nat_add_iff (k + 1)).mpr ha.summable
   have hsplit := hsum.tsum_eq_zero_add
   simp only [zero_add] at hsplit
   have h1 : (∑' n : ℕ, a (n + 1 + (k + 1))) = tailSumCoeff a (k + 1) := by
@@ -895,16 +1004,29 @@ lemma IsMarkovBranchingSemigroup.tailSumCoeff_sub_succ {P : ℝ → ℕ → Meas
     tsum_congr fun n ↦ by ring_nf
   linarith [h0, hsplit, h1]
 
+lemma IsMarkovBranchingSemigroup.tailSumCoeff_sub_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (k : ℕ) :
+    tailSumCoeff a k - tailSumCoeff a (k + 1) = a (k + 1) :=
+  hP.isMarkovBranchingRates.tailSumCoeff_sub_succ k
+
+/-- Nonnegativity `0 ≤ tailSumCoeff a k` for `1 ≤ k` under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.tailSumCoeff_nonneg {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    {k : ℕ} (hk : 1 ≤ k) : 0 ≤ tailSumCoeff a k := by
+  rw [tailSumCoeff_def]
+  exact tsum_nonneg fun n ↦ ha.nonneg_of_ne_one (by omega)
+
 theorem IsMarkovBranchingSemigroup.tailSumCoeff_nonneg {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) {k : ℕ} (hk : 1 ≤ k) :
-    0 ≤ tailSumCoeff a k := by
-  rw [tailSumCoeff_def]
-  exact tsum_nonneg fun n ↦ hP.a_nonneg_of_ne_one _ (by omega)
+    0 ≤ tailSumCoeff a k :=
+  hP.isMarkovBranchingRates.tailSumCoeff_nonneg hk
 
-/-- Under critical finite mean, $\sum_{k=1}^\infty c_k = a_0$ with summable terms. -/
-theorem IsMarkovBranchingSemigroup.hasSum_tailSumCoeff_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+/-- Under `IsCriticalMBP a`, $\sum_{k=1}^\infty c_k = a_0$ with summable terms. -/
+theorem IsCriticalMBP.hasSum_tailSumCoeff_succ {a : ℕ → ℝ} (ha : IsCriticalMBP a) :
     HasSum (fun k : ℕ ↦ tailSumCoeff a (k + 1)) (a 0) := by
+  have hr := ha.hasFiniteBranchingMean.isMarkovBranchingRates
+  have hsumm_mul := ha.hasFiniteBranchingMean.summable_mul
+  have htsum_mul : ∑' j : ℕ, (j : ℝ) * a j = 0 :=
+    (branchingMean_def a).symm.trans ha.branchingMean_eq_zero
   have hid : ∀ N : ℕ, (∑ k ∈ Finset.range N, tailSumCoeff a (k + 1)) =
       a 0 + (∑ j ∈ Finset.range (N + 1), (j : ℝ) * a j) -
         (∑ j ∈ Finset.range (N + 1), a j) + (N : ℝ) * tailSumCoeff a N := by
@@ -914,7 +1036,7 @@ theorem IsMarkovBranchingSemigroup.hasSum_tailSumCoeff_succ {P : ℝ → ℕ →
     | succ N ih =>
       have hadd : (N : ℝ) * tailSumCoeff a N - (N : ℝ) * tailSumCoeff a (N + 1) =
           (N : ℝ) * a (N + 1) := by
-        linear_combination (N : ℝ) * hP.tailSumCoeff_sub_succ N
+        linear_combination (N : ℝ) * hr.tailSumCoeff_sub_succ N
       rw [Finset.sum_range_succ, ih, Finset.sum_range_succ (n := N + 1),
         Finset.sum_range_succ (f := a) (n := N + 1)]
       push_cast
@@ -924,22 +1046,22 @@ theorem IsMarkovBranchingSemigroup.hasSum_tailSumCoeff_succ {P : ℝ → ℕ →
         (∑' j : ℕ, (j : ℝ) * a j) - ∑ j ∈ Finset.range (N + 1), (j : ℝ) * a j) atTop (𝓝 0) := by
       have ht : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range (N + 1), (j : ℝ) * a j) atTop
           (𝓝 (∑' j : ℕ, (j : ℝ) * a j)) :=
-        (hcrit.summable_nat_mul.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
+        (hsumm_mul.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
       simpa only [sub_self] using (tendsto_const_nhds (x := ∑' j : ℕ, (j : ℝ) * a j)).sub ht
     refine squeeze_zero (fun N ↦ ?_) (fun N ↦ ?_) hrem
     · cases N with
       | zero => simp
-      | succ m => exact mul_nonneg (Nat.cast_nonneg _) (hP.tailSumCoeff_nonneg (by omega))
+      | succ m => exact mul_nonneg (Nat.cast_nonneg _) (hr.tailSumCoeff_nonneg (by omega))
     · cases N with
       | zero =>
-        simp [hcrit.tsum_nat_mul]
+        simp [htsum_mul]
       | succ m =>
-        have hsum_j := (summable_nat_add_iff (m + 2)).mpr hcrit.summable_nat_mul
-        have hsum_t := (summable_nat_add_iff (m + 2)).mpr hP.summable_a
+        have hsum_j := (summable_nat_add_iff (m + 2)).mpr hsumm_mul
+        have hsum_t := (summable_nat_add_iff (m + 2)).mpr hr.summable
         have hrem_eq : (∑' j : ℕ, (j : ℝ) * a j) -
             ∑ j ∈ Finset.range (m + 2), (j : ℝ) * a j =
             ∑' n : ℕ, ((n + (m + 2) : ℕ) : ℝ) * a (n + (m + 2)) := by
-          have hsp := hcrit.summable_nat_mul.sum_add_tsum_nat_add (m + 2)
+          have hsp := hsumm_mul.sum_add_tsum_nat_add (m + 2)
           linarith
         rw [hrem_eq, tailSumCoeff_def, ← tsum_mul_left]
         have h1 : (∑' n : ℕ, ((m + 1 : ℕ) : ℝ) * a (n + (m + 1) + 1)) =
@@ -947,42 +1069,58 @@ theorem IsMarkovBranchingSemigroup.hasSum_tailSumCoeff_succ {P : ℝ → ℕ →
           tsum_congr fun n ↦ by ring_nf
         rw [h1]
         refine Summable.tsum_le_tsum (fun n ↦ ?_) (hsum_t.mul_left _) hsum_j
-        have ha_nn : 0 ≤ a (n + (m + 2)) := hP.a_nonneg_of_ne_one _ (by omega)
+        have ha_nn : 0 ≤ a (n + (m + 2)) := hr.nonneg_of_ne_one (by omega)
         refine mul_le_mul_of_nonneg_right ?_ ha_nn
         exact_mod_cast (by omega : m + 1 ≤ n + (m + 2))
   have ht1 : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range (N + 1), (j : ℝ) * a j) atTop (𝓝 0) := by
-    rw [← hcrit.tsum_nat_mul]
-    exact (hcrit.summable_nat_mul.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
+    rw [← htsum_mul]
+    exact (hsumm_mul.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
   have ht2 : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range (N + 1), a j) atTop (𝓝 0) := by
-    rw [← hP.tsum_a]
-    exact (hP.summable_a.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
+    rw [← hr.tsum_eq_zero]
+    exact (hr.summable.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
   refine (hasSum_iff_tendsto_nat_of_nonneg (f := fun k : ℕ ↦ tailSumCoeff a (k + 1))
-    (fun k ↦ hP.tailSumCoeff_nonneg (by omega)) (a 0)).mpr ?_
+    (fun k ↦ hr.tailSumCoeff_nonneg (by omega)) (a 0)).mpr ?_
   have hlim : Tendsto (fun N : ℕ ↦ a 0 + (∑ j ∈ Finset.range (N + 1), (j : ℝ) * a j) -
       (∑ j ∈ Finset.range (N + 1), a j) + (N : ℝ) * tailSumCoeff a N) atTop
       (𝓝 (a 0 + 0 - 0 + 0)) := ((tendsto_const_nhds.add ht1).sub ht2).add htail_tend
   rw [add_zero, sub_zero, add_zero] at hlim
   exact hlim.congr fun N ↦ (hid N).symm
 
+/-- Under critical finite mean, $\sum_{k=1}^\infty c_k = a_0$ with summable terms. -/
+theorem IsMarkovBranchingSemigroup.hasSum_tailSumCoeff_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
+    HasSum (fun k : ℕ ↦ tailSumCoeff a (k + 1)) (a 0) :=
+  (hP.isCriticalMBP hcrit).hasSum_tailSumCoeff_succ
+
+/-- Summability of `k ↦ tailSumCoeff a (k + 1)` under `IsCriticalMBP a`. -/
+theorem IsCriticalMBP.summable_tailSumCoeff_succ {a : ℕ → ℝ} (ha : IsCriticalMBP a) :
+    Summable (fun k : ℕ ↦ tailSumCoeff a (k + 1)) :=
+  ha.hasSum_tailSumCoeff_succ.summable
+
 /-- Summability of `k ↦ tailSumCoeff a (k + 1)` under critical finite mean. -/
 theorem IsMarkovBranchingSemigroup.summable_tailSumCoeff_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
     Summable (fun k : ℕ ↦ tailSumCoeff a (k + 1)) :=
-  (hP.hasSum_tailSumCoeff_succ hcrit).summable
+  (hP.isCriticalMBP hcrit).summable_tailSumCoeff_succ
+
+/-- Total sum identity $\sum_{k=0}^\infty c_{k+1} = a_0$ under `IsCriticalMBP a`. -/
+theorem IsCriticalMBP.tsum_tailSumCoeff_succ {a : ℕ → ℝ} (ha : IsCriticalMBP a) :
+    ∑' k : ℕ, tailSumCoeff a (k + 1) = a 0 :=
+  ha.hasSum_tailSumCoeff_succ.tsum_eq
 
 /-- Total sum identity $\sum_{k=0}^\infty c_{k+1} = a_0$ under critical finite mean. -/
 theorem IsMarkovBranchingSemigroup.tsum_tailSumCoeff_succ {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) :
     ∑' k : ℕ, tailSumCoeff a (k + 1) = a 0 :=
-  (hP.hasSum_tailSumCoeff_succ hcrit).tsum_eq
+  (hP.isCriticalMBP hcrit).tsum_tailSumCoeff_succ
 
-/-- Tail-sum factorization on the closed unit disk under critical finite mean:
+/-- Tail-sum factorization on the closed unit disk under `IsCriticalMBP a`:
 $f_{\mathbb{C}}(z) = (1 - z)\bigl(a_0 - \sum_{k=0}^\infty c_{k+1} z^{k+1}\bigr)$ for `‖z‖ ≤ 1`. -/
-theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ → ℕ → Measure ℕ}
-    {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a)
+theorem IsCriticalMBP.infinitesimalCPGF_eq_one_sub_mul {a : ℕ → ℝ} (ha : IsCriticalMBP a)
     {z : ℂ} (hz : ‖z‖ ≤ 1) :
     infinitesimalCPGF a z =
       (1 - z) * ((a 0 : ℂ) - ∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)) := by
+  have hr := ha.hasFiniteBranchingMean.isMarkovBranchingRates
   have hid : ∀ N : ℕ, (1 - z) * ((a 0 : ℂ) -
       ∑ k ∈ Finset.range N, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)) =
       (∑ j ∈ Finset.range (N + 1), (a j : ℂ) * z ^ j) +
@@ -991,7 +1129,7 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ →
     induction N with
     | zero =>
       rw [Finset.range_zero, Finset.sum_empty, sub_zero, Finset.range_one, Finset.sum_singleton,
-        pow_zero, mul_one, pow_one, hP.tailSumCoeff_zero, Complex.ofReal_neg]
+        pow_zero, mul_one, pow_one, hr.tailSumCoeff_zero, Complex.ofReal_neg]
       ring
     | succ N ih =>
       have hsplit : (1 - z) * ((a 0 : ℂ) -
@@ -1001,15 +1139,15 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ →
         rw [Finset.sum_range_succ]; ring
       rw [hsplit, ih, Finset.sum_range_succ (n := N + 1)]
       have hsub : (a (N + 1) : ℂ) = (tailSumCoeff a N : ℂ) - (tailSumCoeff a (N + 1) : ℂ) := by
-        exact_mod_cast (hP.tailSumCoeff_sub_succ N).symm
+        exact_mod_cast (hr.tailSumCoeff_sub_succ N).symm
       rw [hsub]
       ring
   have hsum_c : Summable (fun k : ℕ ↦ (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)) := by
-    refine Summable.of_norm ((hP.summable_tailSumCoeff_succ hcrit).of_nonneg_of_le
+    refine Summable.of_norm (ha.summable_tailSumCoeff_succ.of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) fun k ↦ ?_)
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hP.tailSumCoeff_nonneg (by omega)),
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hr.tailSumCoeff_nonneg (by omega)),
       norm_pow]
-    exact mul_le_of_le_one_right (hP.tailSumCoeff_nonneg (by omega))
+    exact mul_le_of_le_one_right (hr.tailSumCoeff_nonneg (by omega))
       (pow_le_one₀ (norm_nonneg _) hz)
   have hlim_lhs : Tendsto (fun N : ℕ ↦ (1 - z) * ((a 0 : ℂ) -
       ∑ k ∈ Finset.range N, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1))) atTop
@@ -1017,7 +1155,7 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ →
     tendsto_const_nhds.mul (tendsto_const_nhds.sub hsum_c.hasSum.tendsto_sum_nat)
   have hrem0 : Tendsto (fun N : ℕ ↦ (tailSumCoeff a N : ℂ) * z ^ (N + 1)) atTop (𝓝 0) := by
     have hT0 : Tendsto (fun N : ℕ ↦ tailSumCoeff a (N + 1)) atTop (𝓝 0) :=
-      (hP.summable_tailSumCoeff_succ hcrit).tendsto_atTop_zero
+      ha.summable_tailSumCoeff_succ.tendsto_atTop_zero
     have hT0' : Tendsto (fun N : ℕ ↦ tailSumCoeff a N) atTop (𝓝 0) := by
       simpa using (tendsto_add_atTop_iff_nat 1).mp hT0
     refine tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
@@ -1028,24 +1166,33 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ →
       (tailSumCoeff a N : ℂ) * z ^ (N + 1)) atTop (𝓝 (infinitesimalCPGF a z)) := by
     have hmain : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range (N + 1), (a j : ℂ) * z ^ j) atTop
         (𝓝 (infinitesimalCPGF a z)) :=
-      ((hP.summable_a_cpow hz).hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
+      ((hr.summable_a_cpow hz).hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
     simpa only [add_zero] using hmain.add hrem0
   exact tendsto_nhds_unique hlim_rhs (hlim_lhs.congr hid)
 
-/-- Nonvanishing of `infinitesimalCPGF a z` on the open unit disk `‖z‖ < 1` under critical
-finite mean. -/
-theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_ne_zero {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) {z : ℂ}
+/-- Tail-sum factorization on the closed unit disk under critical finite mean:
+$f_{\mathbb{C}}(z) = (1 - z)\bigl(a_0 - \sum_{k=0}^\infty c_{k+1} z^{k+1}\bigr)$ for `‖z‖ ≤ 1`. -/
+theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_eq_one_sub_mul {P : ℝ → ℕ → Measure ℕ}
+    {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a)
+    {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    infinitesimalCPGF a z =
+      (1 - z) * ((a 0 : ℂ) - ∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)) :=
+  (hP.isCriticalMBP hcrit).infinitesimalCPGF_eq_one_sub_mul hz
+
+/-- Nonvanishing of `infinitesimalCPGF a z` on the open unit disk `‖z‖ < 1` under
+`IsCriticalMBP a`. -/
+theorem IsCriticalMBP.infinitesimalCPGF_ne_zero {a : ℕ → ℝ} (ha : IsCriticalMBP a) {z : ℂ}
     (hz : ‖z‖ < 1) : infinitesimalCPGF a z ≠ 0 := by
-  rw [hP.infinitesimalCPGF_eq_one_sub_mul hcrit hz.le]
+  have hr := ha.hasFiniteBranchingMean.isMarkovBranchingRates
+  rw [ha.infinitesimalCPGF_eq_one_sub_mul hz.le]
   refine mul_ne_zero (sub_ne_zero.mpr fun h ↦ by
     rw [← h, norm_one] at hz; exact lt_irrefl 1 hz) ?_
   have hsum_c : Summable (fun k : ℕ ↦ (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)) := by
-    refine Summable.of_norm ((hP.summable_tailSumCoeff_succ hcrit).of_nonneg_of_le
+    refine Summable.of_norm (ha.summable_tailSumCoeff_succ.of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) fun k ↦ ?_)
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hP.tailSumCoeff_nonneg (by omega)),
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hr.tailSumCoeff_nonneg (by omega)),
       norm_pow]
-    exact mul_le_of_le_one_right (hP.tailSumCoeff_nonneg (by omega))
+    exact mul_le_of_le_one_right (hr.tailSumCoeff_nonneg (by omega))
       (pow_le_one₀ (norm_nonneg _) hz.le)
   have hnorm_lt : ‖∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)‖ < a 0 := by
     calc ‖∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1)‖
@@ -1053,34 +1200,40 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_ne_zero {P : ℝ → ℕ �
           norm_tsum_le_tsum_norm hsum_c.norm
       _ ≤ ∑' k : ℕ, tailSumCoeff a (k + 1) * ‖z‖ := by
           refine Summable.tsum_le_tsum (fun k ↦ ?_) hsum_c.norm
-            ((hP.summable_tailSumCoeff_succ hcrit).mul_right ‖z‖)
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hP.tailSumCoeff_nonneg (by omega)),
+            (ha.summable_tailSumCoeff_succ.mul_right ‖z‖)
+          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hr.tailSumCoeff_nonneg (by omega)),
             norm_pow]
           exact mul_le_mul_of_nonneg_left (pow_le_of_le_one (norm_nonneg _) hz.le (by omega))
-            (hP.tailSumCoeff_nonneg (by omega))
+            (hr.tailSumCoeff_nonneg (by omega))
       _ = (∑' k : ℕ, tailSumCoeff a (k + 1)) * ‖z‖ := tsum_mul_right
-      _ = a 0 * ‖z‖ := by rw [hP.tsum_tailSumCoeff_succ hcrit]
-      _ < a 0 * 1 := mul_lt_mul_of_pos_left hz hP.a_zero_pos
+      _ = a 0 * ‖z‖ := by rw [ha.tsum_tailSumCoeff_succ]
+      _ < a 0 * 1 := mul_lt_mul_of_pos_left hz hr.a_zero_pos
       _ = a 0 := mul_one _
   intro h0
   have h_eq : (a 0 : ℂ) = ∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * z ^ (k + 1) := sub_eq_zero.mp h0
   have hnorm_eq : ‖(a 0 : ℂ)‖ = a 0 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg hP.a_zero_pos.le]
+    rw [Complex.norm_real, Real.norm_of_nonneg hr.a_zero_pos.le]
   linarith [congrArg norm h_eq]
 
-/-- Lower bound $f(s) \ge a_0 (1 - s)^2$ on `[0, 1]` under critical finite mean. -/
-theorem IsMarkovBranchingSemigroup.infinitesimalPGF_ge_mul_sq {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) {s : ℝ}
-    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    a 0 * (1 - s) ^ 2 ≤ infinitesimalPGF a s := by
+/-- Nonvanishing of `infinitesimalCPGF a z` on the open unit disk `‖z‖ < 1` under critical
+finite mean. -/
+theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_ne_zero {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) {z : ℂ}
+    (hz : ‖z‖ < 1) : infinitesimalCPGF a z ≠ 0 :=
+  (hP.isCriticalMBP hcrit).infinitesimalCPGF_ne_zero hz
+
+/-- Lower bound $f(s) \ge a_0 (1 - s)^2$ on `[0, 1]` under `IsCriticalMBP a`. -/
+theorem IsCriticalMBP.infinitesimalPGF_ge_mul_sq {a : ℕ → ℝ} (ha : IsCriticalMBP a) {s : ℝ}
+    (hs : s ∈ Set.Icc (0 : ℝ) 1) : a 0 * (1 - s) ^ 2 ≤ infinitesimalPGF a s := by
+  have hr := ha.hasFiniteBranchingMean.isMarkovBranchingRates
   have hs_abs : |s| ≤ 1 := abs_le.mpr ⟨by linarith [hs.1], hs.2⟩
-  have hC := hP.infinitesimalCPGF_eq_one_sub_mul hcrit (z := (s : ℂ))
+  have hC := ha.infinitesimalCPGF_eq_one_sub_mul (z := (s : ℂ))
     (by simpa only [Complex.norm_real, Real.norm_eq_abs] using hs_abs)
-  rw [hP.infinitesimalCPGF_ofReal hs_abs] at hC
+  rw [hr.infinitesimalCPGF_ofReal hs_abs] at hC
   have hsum_c : Summable (fun k : ℕ ↦ tailSumCoeff a (k + 1) * s ^ (k + 1)) :=
-    (hP.summable_tailSumCoeff_succ hcrit).of_nonneg_of_le
-      (fun k ↦ mul_nonneg (hP.tailSumCoeff_nonneg (by omega)) (pow_nonneg hs.1 _))
-      fun k ↦ mul_le_of_le_one_right (hP.tailSumCoeff_nonneg (by omega))
+    ha.summable_tailSumCoeff_succ.of_nonneg_of_le
+      (fun k ↦ mul_nonneg (hr.tailSumCoeff_nonneg (by omega)) (pow_nonneg hs.1 _))
+      fun k ↦ mul_le_of_le_one_right (hr.tailSumCoeff_nonneg (by omega))
         (pow_le_one₀ hs.1 hs.2)
   have hsum_c_C : (∑' k : ℕ, (tailSumCoeff a (k + 1) : ℂ) * (s : ℂ) ^ (k + 1)) =
       ((∑' k : ℕ, tailSumCoeff a (k + 1) * s ^ (k + 1) : ℝ) : ℂ) := by
@@ -1088,39 +1241,46 @@ theorem IsMarkovBranchingSemigroup.infinitesimalPGF_ge_mul_sq {P : ℝ → ℕ �
     simpa only [Complex.ofRealCLM_apply, Complex.ofReal_mul, Complex.ofReal_pow] using hm.symm
   rw [hsum_c_C] at hC
   have hR : infinitesimalPGF a s =
-      (1 - s) * (a 0 - ∑' k : ℕ, tailSumCoeff a (k + 1) * s ^ (k + 1)) := by
-    exact_mod_cast hC
+      (1 - s) * (a 0 - ∑' k : ℕ, tailSumCoeff a (k + 1) * s ^ (k + 1)) := by exact_mod_cast hC
   have hsum_le : ∑' k : ℕ, tailSumCoeff a (k + 1) * s ^ (k + 1) ≤ a 0 * s := by
     calc ∑' k : ℕ, tailSumCoeff a (k + 1) * s ^ (k + 1)
-        ≤ ∑' k : ℕ, tailSumCoeff a (k + 1) * s := by
-          refine Summable.tsum_le_tsum (fun k ↦ ?_) hsum_c
-            ((hP.summable_tailSumCoeff_succ hcrit).mul_right s)
-          exact mul_le_mul_of_nonneg_left (pow_le_of_le_one hs.1 hs.2 (by omega))
-            (hP.tailSumCoeff_nonneg (by omega))
+        ≤ ∑' k : ℕ, tailSumCoeff a (k + 1) * s := Summable.tsum_le_tsum
+          (fun k ↦ mul_le_mul_of_nonneg_left (pow_le_of_le_one hs.1 hs.2 (by omega))
+            (hr.tailSumCoeff_nonneg (by omega))) hsum_c (ha.summable_tailSumCoeff_succ.mul_right s)
       _ = (∑' k : ℕ, tailSumCoeff a (k + 1)) * s := tsum_mul_right
-      _ = a 0 * s := by rw [hP.tsum_tailSumCoeff_succ hcrit]
-  rw [hR]
-  nlinarith [sub_nonneg.mpr hs.2]
+      _ = a 0 * s := by rw [ha.tsum_tailSumCoeff_succ]
+  rw [hR]; nlinarith [sub_nonneg.mpr hs.2]
+
+/-- Lower bound $f(s) \ge a_0 (1 - s)^2$ on `[0, 1]` under critical finite mean. -/
+theorem IsMarkovBranchingSemigroup.infinitesimalPGF_ge_mul_sq {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) {s : ℝ}
+    (hs : s ∈ Set.Icc (0 : ℝ) 1) : a 0 * (1 - s) ^ 2 ≤ infinitesimalPGF a s :=
+  (hP.isCriticalMBP hcrit).infinitesimalPGF_ge_mul_sq hs
+
+/-- Strict positivity $f(s) > 0$ on `[0, 1)` under `IsCriticalMBP a`. -/
+theorem IsCriticalMBP.infinitesimalPGF_pos {a : ℕ → ℝ} (ha : IsCriticalMBP a) {s : ℝ}
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) : 0 < infinitesimalPGF a s :=
+  lt_of_lt_of_le (mul_pos ha.hasFiniteBranchingMean.isMarkovBranchingRates.a_zero_pos
+    (sq_pos_of_pos (sub_pos.mpr hs.2))) (ha.infinitesimalPGF_ge_mul_sq ⟨hs.1, hs.2.le⟩)
 
 /-- Strict positivity $f(s) > 0$ on `[0, 1)` under critical finite mean. -/
 theorem IsMarkovBranchingSemigroup.infinitesimalPGF_pos {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
     (hP : IsMarkovBranchingSemigroup P a) (hcrit : IsCriticalBranchingIntensity a) {s : ℝ}
     (hs : s ∈ Set.Ico (0 : ℝ) 1) : 0 < infinitesimalPGF a s :=
-  lt_of_lt_of_le (mul_pos hP.a_zero_pos (sq_pos_of_pos (sub_pos.mpr hs.2)))
-    (hP.infinitesimalPGF_ge_mul_sq hcrit ⟨hs.1, hs.2.le⟩)
+  (hP.isCriticalMBP hcrit).infinitesimalPGF_pos hs
 
-/-- Upper bound $f(w) \le -a_1 (1 - w)$ for $w \in [0, 1]$. -/
-theorem IsMarkovBranchingSemigroup.infinitesimalPGF_le_neg_mul {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
-    (hP : IsMarkovBranchingSemigroup P a) {w : ℝ} (hw : w ∈ Set.Icc (0 : ℝ) 1) :
+/-- Upper bound $f(w) \le -a_1 (1 - w)$ for $w \in [0, 1]$ under `IsMarkovBranchingRates`. -/
+theorem IsMarkovBranchingRates.infinitesimalPGF_le_neg_mul {a : ℕ → ℝ}
+    (ha : IsMarkovBranchingRates a) {w : ℝ} (hw : w ∈ Set.Icc (0 : ℝ) 1) :
     infinitesimalPGF a w ≤ (-a 1) * (1 - w) := by
   have hw_abs : |w| ≤ 1 := abs_le.mpr ⟨by linarith [hw.1], hw.2⟩
-  have hsum : Summable (fun j : ℕ ↦ a j * w ^ j) := hP.summable_a_mul_pow hw_abs
+  have hsum : Summable (fun j : ℕ ↦ a j * w ^ j) := ha.summable_a_mul_pow hw_abs
   have hsum_top : Summable (fun j : ℕ ↦ a (j + 2) * w ^ (j + 2)) :=
     (summable_nat_add_iff 2).mpr hsum
-  have hsum_2 : Summable (fun j : ℕ ↦ a (j + 2)) := (summable_nat_add_iff 2).mpr hP.summable_a
+  have hsum_2 : Summable (fun j : ℕ ↦ a (j + 2)) := (summable_nat_add_iff 2).mpr ha.summable
   have hsplit_a : 0 = a 0 + a 1 + ∑' j : ℕ, a (j + 2) := by
-    rw [← hP.tsum_a, hP.summable_a.tsum_eq_zero_add,
-      ((summable_nat_add_iff 1).mpr hP.summable_a).tsum_eq_zero_add]
+    rw [← ha.tsum_eq_zero, ha.summable.tsum_eq_zero_add,
+      ((summable_nat_add_iff 1).mpr ha.summable).tsum_eq_zero_add]
     have hsh : (∑' n : ℕ, a (n + 1 + 1)) = ∑' j : ℕ, a (j + 2) := tsum_congr fun n ↦ rfl
     linarith
   have hsplit_f : infinitesimalPGF a w = a 0 + a 1 * w + ∑' j : ℕ, a (j + 2) * w ^ (j + 2) := by
@@ -1128,19 +1288,23 @@ theorem IsMarkovBranchingSemigroup.infinitesimalPGF_le_neg_mul {P : ℝ → ℕ 
       ((summable_nat_add_iff 1).mpr hsum).tsum_eq_zero_add]
     have hsh : (∑' n : ℕ, a (n + 1 + 1) * w ^ (n + 1 + 1)) =
         ∑' j : ℕ, a (j + 2) * w ^ (j + 2) := tsum_congr fun n ↦ rfl
-    simp [hsh]
-    ring
+    simp [hsh]; ring
   have hle : ∑' j : ℕ, a (j + 2) * w ^ (j + 2) ≤ ∑' j : ℕ, a (j + 2) :=
     Summable.tsum_le_tsum (fun j ↦ mul_le_of_le_one_right
-      (hP.a_nonneg_of_ne_one _ (by omega)) (pow_le_one₀ hw.1 hw.2)) hsum_top hsum_2
+      (ha.nonneg_of_ne_one (by omega)) (pow_le_one₀ hw.1 hw.2)) hsum_top hsum_2
   linarith
+
+/-- Upper bound $f(w) \le -a_1 (1 - w)$ for $w \in [0, 1]$. -/
+theorem IsMarkovBranchingSemigroup.infinitesimalPGF_le_neg_mul {P : ℝ → ℕ → Measure ℕ} {a : ℕ → ℝ}
+    (hP : IsMarkovBranchingSemigroup P a) {w : ℝ} (hw : w ∈ Set.Icc (0 : ℝ) 1) :
+    infinitesimalPGF a w ≤ (-a 1) * (1 - w) :=
+  hP.isMarkovBranchingRates.infinitesimalPGF_le_neg_mul hw
 
 /-- Exponential lower bound $(1 - s) e^{a_1 t} \le R(t; s)$ for $t \ge 0$ and $s \in [0, 1]$,
 so in particular $R(t; s) > 0$ for $s \in [0, 1)$ and $q(t) \ge e^{a_1 t} > 0$. -/
 theorem IsMarkovBranchingSemigroup.one_sub_mul_exp_le_mbpSurvivalPGF {P : ℝ → ℕ → Measure ℕ}
     {a : ℕ → ℝ} (hP : IsMarkovBranchingSemigroup P a) {t : ℝ} (ht : 0 ≤ t) {s : ℝ}
-    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    (1 - s) * Real.exp (a 1 * t) ≤ mbpSurvivalPGF P t s := by
+    (hs : s ∈ Set.Icc (0 : ℝ) 1) : (1 - s) * Real.exp (a 1 * t) ≤ mbpSurvivalPGF P t s := by
   have hs_abs : |s| ≤ 1 := abs_le.mpr ⟨by linarith [hs.1], hs.2⟩
   let g : ℝ → ℝ := fun u ↦ Real.exp (-a 1 * u) * mbpSurvivalPGF P u s
   have hderiv : ∀ u ∈ Set.Icc (0 : ℝ) t, HasDerivWithinAt g
@@ -1149,13 +1313,10 @@ theorem IsMarkovBranchingSemigroup.one_sub_mul_exp_le_mbpSurvivalPGF {P : ℝ �
     have hd1 : HasDerivWithinAt (fun v : ℝ ↦ Real.exp (-a 1 * v))
         ((-a 1) * Real.exp (-a 1 * u)) (Set.Icc 0 t) u := by
       refine (((hasDerivAt_id u).const_mul (-a 1)).exp).hasDerivWithinAt.congr_deriv ?_
-      simp only [id_eq]
-      ring
+      simp only [id_eq]; ring
     have hd2 := (hP.hasDerivWithinAt_mbpSurvivalPGF_Ici hu.1 hs_abs).mono
       (Set.Icc_subset_Ici_self : Set.Icc (0 : ℝ) t ⊆ Set.Ici 0)
-    refine (hd1.mul hd2).congr_deriv ?_
-    simp only [mbpSurvivalPGF_def, sub_sub_cancel]
-    ring
+    refine (hd1.mul hd2).congr_deriv ?_; simp only [mbpSurvivalPGF_def, sub_sub_cancel]; ring
   have hnonneg : ∀ u ∈ Set.Icc (0 : ℝ) t, 0 ≤ Real.exp (-a 1 * u) *
       ((-a 1) * mbpSurvivalPGF P u s -
         infinitesimalPGF a (TauCeti.Probability.pgf id (P u 1) s)) := fun u hu ↦ by
@@ -1195,12 +1356,12 @@ theorem IsMarkovBranchingSemigroup.hasFPowerSeriesOnBall_mbpCPGF {P : ℝ → �
     refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
     have hr_lt : (r : ℝ) < 1 := by exact_mod_cast hr
     have hgeom : Summable (fun n : ℕ ↦ (r : ℝ) ^ n) :=
-      summable_geometric_of_lt_one r.2 hr_lt
+      summable_geometric_of_lt_one r.val_nonneg hr_lt
     have hnorm : Summable (fun n : ℕ ↦ ‖p n‖ * (r : ℝ) ^ n) := by
       refine hgeom.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
       rw [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
         Real.norm_of_nonneg measureReal_nonneg]
-      exact mul_le_of_le_one_left (pow_nonneg r.2 n) measureReal_le_one
+      exact mul_le_of_le_one_left (pow_nonneg r.val_nonneg n) measureReal_le_one
     exact p.le_radius_of_summable_norm hnorm
   refine ⟨hrad, one_pos, fun {y} hy ↦ ?_⟩
   have hy_lt : ‖y‖ < 1 := by
@@ -1233,15 +1394,13 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_mbpCPGF_eq_mul_deriv {P : �
   have hd_lhs : HasDerivWithinAt (fun h : ℝ ↦ mbpCPGF P (t + h) z)
       (infinitesimalCPGF a (mbpCPGF P t z)) (Set.Ici 0) 0 := by
     have ht_add : HasDerivWithinAt (fun h : ℝ ↦ t + h) (1 : ℝ) (Set.Ici 0) 0 :=
-      (hasDerivWithinAt_id (0 : ℝ) (Set.Ici 0)).const_add t |>.congr
-        (fun _ _ ↦ rfl) rfl
+      (hasDerivWithinAt_id (0 : ℝ) (Set.Ici 0)).const_add t |>.congr (fun _ _ ↦ rfl) rfl
     have hmaps : Set.MapsTo (fun h : ℝ ↦ t + h) (Set.Ici 0) (Set.Ici 0) :=
       fun h hh ↦ add_nonneg ht hh
     have h_outer : HasDerivWithinAt (fun u : ℝ ↦ mbpCPGF P u z)
         (infinitesimalCPGF a (mbpCPGF P t z)) (Set.Ici 0) (t + 0) := by
       simpa only [add_zero] using hP.hasDerivWithinAt_mbpCPGF_Ici ht hz.le
-    simpa only [Function.comp_def, one_smul] using
-      h_outer.scomp (0 : ℝ) ht_add hmaps
+    simpa only [Function.comp_def, one_smul] using h_outer.scomp (0 : ℝ) ht_add hmaps
   have hd_rhs : HasDerivWithinAt (fun h : ℝ ↦ mbpCPGF P t (mbpCPGF P h z))
       (deriv (mbpCPGF P t) z * infinitesimalCPGF a z) (Set.Ici 0) 0 := by
     have hz_e : ‖z‖ₑ < 1 := by rw [← ofReal_norm, ENNReal.ofReal_lt_one]; exact hz
@@ -1256,8 +1415,7 @@ theorem IsMarkovBranchingSemigroup.infinitesimalCPGF_mbpCPGF_eq_mul_deriv {P : �
       simpa only [h0_eq] using hP.hasDerivWithinAt_mbpCPGF_Ici le_rfl hz.le
     exact h_space.comp_hasDerivWithinAt 0 h_time
   have heq : Set.EqOn (fun h : ℝ ↦ mbpCPGF P (t + h) z)
-      (fun h : ℝ ↦ mbpCPGF P t (mbpCPGF P h z)) (Set.Ici 0) :=
-    fun h hh ↦ hP.mbpCPGF_add ht hh hz.le
+      (fun h : ℝ ↦ mbpCPGF P t (mbpCPGF P h z)) (Set.Ici 0) := fun h hh ↦ hP.mbpCPGF_add ht hh hz.le
   have hd_rhs' := hd_rhs.congr heq (heq (by simp))
   have huniq : infinitesimalCPGF a (mbpCPGF P t z) =
       deriv (mbpCPGF P t) z * infinitesimalCPGF a z :=
@@ -1273,14 +1431,12 @@ theorem IsMarkovBranchingSemigroup.hasDerivAt_pgf_mbp_space {P : ℝ → ℕ →
   let _ := hP.isProbabilityMeasure t ht 1
   have hfps := TauCeti.Probability.hasFPowerSeriesOnBall_pgf (P t 1)
   have hs_e : ‖s‖ₑ < 1 := by
-    rw [← ofReal_norm, ENNReal.ofReal_lt_one]
-    simpa [Real.norm_eq_abs] using hs
+    rw [← ofReal_norm, ENNReal.ofReal_lt_one]; simpa [Real.norm_eq_abs] using hs
   have hdiff : DifferentiableAt ℝ (TauCeti.Probability.pgf id (P t 1)) s :=
     (TauCeti.Probability.analyticOnNhd_pgf (P t 1)).differentiableOn.differentiableAt
       (Ioo_mem_nhds (abs_lt.mp hs).1 (abs_lt.mp hs).2)
   have hderiv := hfps.iteratedDeriv_eq_tsum_descFactorial_mul_pow hs_e 1
-  simp only [iteratedDeriv_one, Nat.descFactorial_one] at hderiv
-  exact hderiv ▸ hdiff.hasDerivAt
+  simp only [iteratedDeriv_one, Nat.descFactorial_one] at hderiv; exact hderiv ▸ hdiff.hasDerivAt
 
 /-- Forward Kolmogorov quotient formula on `(-1, 1)` under critical finite mean:
 $\partial_s F(t; s) = f(F(t; s)) / f(s)$. -/
@@ -1315,14 +1471,11 @@ theorem IsMarkovBranchingSemigroup.deriv_pgf_mbp_eq_div {P : ℝ → ℕ → Mea
   rw [hP.mbpCPGF_ofReal ht hs.le, hP.infinitesimalCPGF_ofReal hFs,
     hP.infinitesimalCPGF_ofReal hs.le, h_eq_deriv] at hC
   have h_ne : (infinitesimalPGF a s : ℂ) ≠ 0 := by
-    rw [← hP.infinitesimalCPGF_ofReal hs.le]
-    exact hP.infinitesimalCPGF_ne_zero hcrit hs_C
+    rw [← hP.infinitesimalCPGF_ofReal hs.le]; exact hP.infinitesimalCPGF_ne_zero hcrit hs_C
   have hR : (infinitesimalPGF a (TauCeti.Probability.pgf id (P t 1) s) : ℂ) =
-      ((infinitesimalPGF a s * dR : ℝ) : ℂ) := by
-    simpa only [Complex.ofReal_mul] using hC
+      ((infinitesimalPGF a s * dR : ℝ) : ℂ) := by simpa only [Complex.ofReal_mul] using hC
   have hR' : infinitesimalPGF a (TauCeti.Probability.pgf id (P t 1) s) =
-      infinitesimalPGF a s * dR :=
-    Complex.ofReal_injective hR
+      infinitesimalPGF a s * dR := Complex.ofReal_injective hR
   have hne_R : infinitesimalPGF a s ≠ 0 := fun h0 ↦ h_ne (by simp [h0])
   exact (eq_div_iff hne_R).mpr (by linarith)
 

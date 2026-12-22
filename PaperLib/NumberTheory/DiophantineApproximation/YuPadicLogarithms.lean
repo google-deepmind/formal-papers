@@ -148,15 +148,15 @@ theorem under_int_asIdeal_rat (v : HeightOneSpectrum (𝓞 ℚ)) :
   ext x
   rw [Ideal.mem_comap, algebraMap_int_ringOfIntegers_rat_eq_symm]
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · have h1 := Ideal.mem_map_of_mem (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)) hx
-    have h2 : (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ))
+  · have h1 := Ideal.mem_map_of_mem (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ) : 𝓞 ℚ →+* ℤ) hx
+    have h2 : (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ) : 𝓞 ℚ →+* ℤ)
         ((Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).symm.toRingHom x) = x :=
       (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).apply_symm_apply x
     rwa [h2] at h1
   · obtain ⟨y, hy, hyx⟩ := (Ideal.mem_map_iff_of_surjective _
       (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).surjective).mp hx
     change (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).symm x ∈ v.asIdeal
-    rw [← hyx, RingEquiv.symm_apply_apply]
+    rw [← hyx, RingHom.coe_coe, RingEquiv.symm_apply_apply]
     exact hy
 
 private theorem ramificationIdx_mul_inertiaDeg_int_rat (v : HeightOneSpectrum (𝓞 ℚ)) :
@@ -167,11 +167,11 @@ private theorem ramificationIdx_mul_inertiaDeg_int_rat (v : HeightOneSpectrum (�
   have hfin : Module.finrank ℤ (𝓞 ℚ) = 1 := by
     rw [(Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).toAddEquiv.toIntLinearEquiv.finrank_eq,
       Module.finrank_self]
-  have hsum : ∑ q : p.primesOver (𝓞 ℚ), q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ = 1 := by
+  have hsum : ∑ q : p.primesOver (𝓞 ℚ), q.val.ramificationIdx ℤ * q.val.inertiaDeg ℤ = 1 := by
     simpa [hfin] using Ideal.sum_ramification_inertia_eq_finrank p (𝓞 ℚ)
   have hterm : v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ ≤ 1 := by
     have h := Finset.single_le_sum
-      (f := fun q : p.primesOver (𝓞 ℚ) ↦ q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ)
+      (f := fun q : p.primesOver (𝓞 ℚ) ↦ q.val.ramificationIdx ℤ * q.val.inertiaDeg ℤ)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ⟨v.asIdeal, ⟨v.isPrime, ⟨rfl⟩⟩⟩)
     simpa [hsum] using h
   have hge : 1 ≤ v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ :=
@@ -196,7 +196,7 @@ private theorem valuation_rat_primesEquiv (v : HeightOneSpectrum (𝓞 ℚ)) :
   set pO : 𝓞 ℚ := algebraMap ℤ (𝓞 ℚ) (p : ℤ)
   have hp_cast : (p : ℚ) = algebraMap (𝓞 ℚ) ℚ pO := by simp [pO]
   have hpO_ne : pO ≠ 0 := fun h0 ↦
-    Nat.cast_ne_zero.mpr (Rat.HeightOneSpectrum.primesEquiv v).2.ne_zero
+    Nat.cast_ne_zero.mpr (Rat.HeightOneSpectrum.primesEquiv v).property.ne_zero
       (by rw [hp_cast, h0, map_zero])
   have hspan : (Ideal.span {pO} : Ideal (𝓞 ℚ)) = v.asIdeal := by
     let e : 𝓞 ℚ ≃+* ℤ := Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)
@@ -222,7 +222,7 @@ private theorem valuation_rat_primesEquiv (v : HeightOneSpectrum (𝓞 ℚ)) :
 theorem padicOrder_rat_eq_padicValRat (v : HeightOneSpectrum (𝓞 ℚ)) (x : ℚ) :
     padicOrder v x = padicValRat (Rat.HeightOneSpectrum.primesEquiv v) x := by
   set p : ℕ := (Rat.HeightOneSpectrum.primesEquiv v : ℕ)
-  have hp : p.Prime := (Rat.HeightOneSpectrum.primesEquiv v).2
+  have hp : p.Prime := (Rat.HeightOneSpectrum.primesEquiv v).property
   have : Fact p.Prime := ⟨hp⟩
   rcases eq_or_ne x 0 with rfl | hx
   · simp
@@ -797,15 +797,15 @@ private theorem padicValRat_prod_eq_sum {ι : Type*} (t : Finset ι) {p : ℕ} [
 private theorem padicValRat_prod_primes_eq_zero {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime)
     (p : S) (b : S → ℤ) (hbp : b p = 0) :
     padicValRat p (∏ q : S, ((q : ℕ) : ℚ) ^ b q) = 0 := by
-  have : Fact (p : ℕ).Prime := ⟨hS p p.2⟩
+  have : Fact (p : ℕ).Prime := ⟨hS p p.property⟩
   rw [padicValRat_prod_eq_sum (t := (Finset.univ : Finset S))
     (f := fun q : S ↦ ((q : ℕ) : ℚ) ^ b q)
-    (fun q _ ↦ zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS q q.2).ne_zero))]
+    (fun q _ ↦ zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS q q.property).ne_zero))]
   refine Finset.sum_eq_zero fun q _ ↦ ?_
   rw [padicValRat.zpow]
   rcases eq_or_ne q p with rfl | hqp
   · simp [hbp]
-  · have : Fact (q : ℕ).Prime := ⟨hS q q.2⟩
+  · have : Fact (q : ℕ).Prime := ⟨hS q q.property⟩
     have hne : (p : ℕ) ≠ (q : ℕ) := fun h ↦ hqp (Subtype.ext h.symm)
     rw [padicValRat.of_nat, multiplicity_primes hne]; simp
 
@@ -821,7 +821,7 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
     (Real.exp 1 * max 1 ((Finset.univ.sup fun q ↦ (b q).natAbs : ℕ) : ℝ)) ^
         (-ratSUnitPadicConst S) ≤
       (padicNorm p ((ε : ℚ) * ∏ q : S, ((q : ℕ) : ℚ) ^ b q - 1) : ℝ) := by
-  have hp_prime : (p : ℕ).Prime := hS p p.2
+  have hp_prime : (p : ℕ).Prime := hS p p.property
   have : Fact (p : ℕ).Prime := ⟨hp_prime⟩
   set z : ℚ := (ε : ℚ) * ∏ q : S, ((q : ℕ) : ℚ) ^ b q
   set Sb : ℕ := Finset.univ.sup fun q : S ↦ (b q).natAbs
@@ -837,7 +837,8 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
     (Real.log_exp 1).symm.trans_le (Real.log_le_log (Real.exp_pos 1) hEM_ge_e)
   have hlogp_pos : 0 < Real.log (p : ℝ) := Real.log_pos (Nat.one_lt_cast.mpr hp_prime.one_lt)
   have hlogp_le : Real.log (p : ℝ) ≤ Real.log (P : ℝ) :=
-    Real.log_le_log (Nat.cast_pos.mpr hp_prime.pos) (Nat.cast_le.mpr (Finset.le_sup (f := id) p.2))
+    Real.log_le_log (Nat.cast_pos.mpr hp_prime.pos) (Nat.cast_le.mpr (Finset.le_sup (f :=
+        id) p.property))
   have hz_sub_ne : z - 1 ≠ 0 := sub_ne_zero.mpr hz1
   have hnorm_eq : (padicNorm p (z - 1) : ℝ) =
       Real.exp (-(padicValRat p (z - 1) : ℝ) * Real.log (p : ℝ)) := by
@@ -867,7 +868,7 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
   · have hz_add_ne : z + 1 ≠ 0 := fun h ↦ hz_neg1 (by linarith)
     have hprod_ne : (∏ q : S, ((q : ℕ) : ℚ) ^ b q) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun q _ ↦
-        zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS q q.2).ne_zero)
+        zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS q q.property).ne_zero)
     have hz_val : padicValRat p z = 0 := by
       rw [padicValRat.mul (Int.cast_ne_zero.mpr ε.ne_zero) hprod_ne,
         padicValRat_prod_primes_eq_zero hS p b hbp, add_zero]
@@ -896,12 +897,13 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
         Finset.prod_congr rfl fun j _ ↦ by simp [α, b', Finset.orderEmbOfFin_mem]
       rw [h1, prod_orderEmbOfFin S (fun q : ℕ ↦
         if h : q ∈ S then (q : ℚ) ^ (2 * b ⟨q, h⟩) else 1), ← Finset.prod_attach S]
-      exact (Finset.prod_congr rfl fun q _ ↦ by simp [q.2]).symm
+      exact (Finset.prod_congr rfl fun q _ ↦ by simp [q.property]).symm
     have hΞ_ne : (∏ j : Fin S.card, α j ^ b' j) - 1 ≠ 0 := by
       rw [← hz_sq_eq, show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
       exact mul_ne_zero hz_sub_ne hz_add_ne
     have hb'_ne : b' ≠ 0 := fun h0 ↦ hΞ_ne (by simp [h0])
-    have hyu := Rat.yu_padicValRat_prod_zpow_sub_one_le hp_prime (Finset.card_pos.mpr ⟨p.1, p.2⟩) α
+    have hyu := Rat.yu_padicValRat_prod_zpow_sub_one_le hp_prime
+        (Finset.card_pos.mpr ⟨p.val, p.property⟩) α
       (fun j ↦ Nat.cast_ne_zero.mpr (hS _ (Finset.orderEmbOfFin_mem S rfl j)).ne_zero)
       b' hb'_ne hΞ_ne
     rw [← hz_sq_eq] at hyu
@@ -928,7 +930,7 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
         _ ≤ Real.log ((Real.exp 1 * M) ^ 2) := Real.log_le_log hB'_pos hB'_le
         _ = 2 * Real.log (Real.exp 1 * M) := by rw [Real.log_pow]; norm_num
     have hC_yu_le : yuPadicConst S.card 1 1 1 p ≤ yuPadicConst S.card 1 1 1 P :=
-      yuPadicConst_mono_prime (Finset.le_sup (f := id) p.2)
+      yuPadicConst_mono_prime (Finset.le_sup (f := id) p.property)
     have hvalR : (padicValRat p (z - 1) : ℝ) ≤ (padicValRat p (z ^ 2 - 1) : ℝ) := by
       exact_mod_cast hval_le_sq
     have hord_bound : (padicValRat p (z - 1) : ℝ) ≤
@@ -936,7 +938,7 @@ theorem ratSUnit_padicNorm_sub_one_ge {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prim
       have h1 : yuPadicConst S.card 1 1 1 p * Real.log (yuMaxExponent b' : ℝ) ≤
           yuPadicConst S.card 1 1 1 P * (2 * Real.log (Real.exp 1 * M)) :=
         mul_le_mul hC_yu_le hlogB' (log_yuMaxExponent_pos b').le (yuPadicConst_nonneg _ _ _ _ _)
-      have h2 := mul_le_mul h1 (prod_yuModifiedLogHeight_prime_le hS p.2)
+      have h2 := mul_le_mul h1 (prod_yuModifiedLogHeight_prime_le hS p.property)
         (Finset.prod_nonneg fun j _ ↦ yuModifiedLogHeight_nonneg 1 1 p _)
         (mul_nonneg (yuPadicConst_nonneg _ _ _ _ _) (by linarith))
       linarith

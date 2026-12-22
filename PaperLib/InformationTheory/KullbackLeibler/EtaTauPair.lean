@@ -61,6 +61,8 @@ finiteness for $\tau_1 < 1$ and monotonicity in $\eta \in [0, 1 / 2]$
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer Nature Switzerland, 2021, Ch. 1 and Ch. 4,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
+* Jun Chen, Shun Watanabe, Lei Yu, *On The Most Discriminative Boolean Functions for Correlated
+  Sources*, arXiv:2607.28162 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -87,10 +89,10 @@ private def etaTauWeight (η τ : unitInterval) : Bool × Bool → ℝ
 
 private lemma etaTauWeight_nonneg (η τ : unitInterval) (b : Bool × Bool) :
     0 ≤ etaTauWeight η τ b := by
-  have hη0 : 0 ≤ (η : ℝ) := η.2.1
-  have hη1 : 0 ≤ 1 - (η : ℝ) := sub_nonneg.mpr η.2.2
-  have hτ0 : 0 ≤ (τ : ℝ) := τ.2.1
-  have hτ1 : 0 ≤ 1 - (τ : ℝ) := sub_nonneg.mpr τ.2.2
+  have hη0 : 0 ≤ (η : ℝ) := η.property.1
+  have hη1 : 0 ≤ 1 - (η : ℝ) := sub_nonneg.mpr η.property.2
+  have hτ0 : 0 ≤ (τ : ℝ) := τ.property.1
+  have hτ1 : 0 ≤ 1 - (τ : ℝ) := sub_nonneg.mpr τ.property.2
   rcases b with ⟨_ | _, _ | _⟩ <;> dsimp [etaTauWeight] <;> positivity
 
 /-- The `(η, τ)`-pair joint probability mass function on `Bool × Bool`, assigning mass
@@ -296,10 +298,11 @@ theorem etaTauPairMeasure_finset_sum {ι : Type*} (s : Finset ι) (w : ι → �
       etaTauPairMeasure η
         ⟨∑ i ∈ s, (w i : ℝ) * (τ i : ℝ), by
           have hw_real : ∑ i ∈ s, (w i : ℝ) = 1 := by exact_mod_cast hw
-          refine ⟨Finset.sum_nonneg fun i _ ↦ mul_nonneg (w i).2 (τ i).2.1, ?_⟩
+          refine ⟨Finset.sum_nonneg fun i _ ↦ mul_nonneg (w i).val_nonneg (τ i).property.1, ?_⟩
           calc ∑ i ∈ s, (w i : ℝ) * (τ i : ℝ)
               ≤ ∑ i ∈ s, (w i : ℝ) * 1 :=
-                Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (τ i).2.2 (w i).2
+                Finset.sum_le_sum fun i _ ↦
+                  mul_le_mul_of_nonneg_left (τ i).property.2 (w i).val_nonneg
             _ = 1 := by simpa using hw_real⟩ := by
   classical
   have hw_real : ∑ i ∈ s, (w i : ℝ) = 1 := by exact_mod_cast hw
@@ -311,7 +314,7 @@ theorem etaTauPairMeasure_finset_sum {ι : Type*} (s : Finset ι) (w : ι → �
       ENNReal.ofReal ((w i : ℝ) * etaTauWeight η (τ i) b) := fun i _ ↦ by
     rw [Measure.coe_nnreal_smul_apply, etaTauPairMeasure, hsing, etaTauPairPMF_apply,
       ← ENNReal.ofReal_coe_nnreal]
-    exact (ENNReal.ofReal_mul (w i).2).symm
+    exact (ENNReal.ofReal_mul (w i).val_nonneg).symm
   rw [Finset.sum_congr rfl hterm, etaTauPairMeasure, hsing, etaTauPairPMF_apply,
     ← ENNReal.ofReal_sum_of_nonneg]
   · congr 1
@@ -328,7 +331,7 @@ theorem etaTauPairMeasure_finset_sum {ι : Type*} (s : Finset ι) (w : ι → �
         ((η : ℝ) * (1 - (η : ℝ))) (-((η : ℝ) * (1 - (η : ℝ))))
     · exact finset_sum_affine_weight s (fun i ↦ (w i : ℝ)) (fun i ↦ (τ i : ℝ)) hw_real
         ((1 - (η : ℝ)) ^ 2) ((η : ℝ) * (1 - (η : ℝ)))
-  · exact fun i _ ↦ mul_nonneg (w i).2 (etaTauWeight_nonneg η (τ i) b)
+  · exact fun i _ ↦ mul_nonneg (w i).val_nonneg (etaTauWeight_nonneg η (τ i) b)
 
 private noncomputable def etaTauKLPhi (η x y : ℝ) : ℝ :=
   (1 - η) * (1 - η * x) * Real.log ((1 - η * x) / (1 - η * y)) +
@@ -379,13 +382,13 @@ private lemma klDiv_etaTauPairMeasure_eq_ofReal_etaTauKLPhi
   have hK_pos : ∀ i j : Bool, 0 < K i j := by
     rintro (_ | _) (_ | _) <;> simp only [K, Matrix.of_apply]
     · rw [etaTauPairMeasure_real_false_false]
-      nlinarith [sq_pos_of_pos hη0, τ₁.2.1]
+      nlinarith [sq_pos_of_pos hη0, τ₁.property.1]
     · rw [etaTauPairMeasure_real_false_true]
       positivity
     · rw [etaTauPairMeasure_real_true_false]
       positivity
     · rw [etaTauPairMeasure_real_true_true]
-      nlinarith [sq_pos_of_pos h1η, τ₁.2.1]
+      nlinarith [sq_pos_of_pos h1η, τ₁.property.1]
   have hkl := Measure.klDiv_eq_ofReal_relEntropy_add_mass_correction_of_real_singleton
     (etaTauPairMeasure η τ₀) (etaTauPairMeasure η τ₁) P K
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun i j h0 ↦ absurd h0 (hK_pos i j).ne')
@@ -400,11 +403,11 @@ private lemma klDiv_etaTauPairMeasure_eq_ofReal_etaTauKLPhi
     etaTauPairMeasure_real_false_false]
   set x : ℝ := 1 - (τ₀ : ℝ)
   set y : ℝ := 1 - (τ₁ : ℝ)
-  have hx0 : 0 ≤ x := sub_nonneg.mpr τ₀.2.2
-  have h1ηx : 0 < 1 - (η : ℝ) * x := by nlinarith [τ₀.2.1]
-  have h1ηy : 0 < 1 - (η : ℝ) * y := by nlinarith [τ₁.2.1]
-  have h11ηx : 0 < 1 - (1 - (η : ℝ)) * x := by nlinarith [τ₀.2.1]
-  have h11ηy : 0 < 1 - (1 - (η : ℝ)) * y := by nlinarith [τ₁.2.1]
+  have hx0 : 0 ≤ x := sub_nonneg.mpr τ₀.property.2
+  have h1ηx : 0 < 1 - (η : ℝ) * x := by nlinarith [τ₀.property.1]
+  have h1ηy : 0 < 1 - (η : ℝ) * y := by nlinarith [τ₁.property.1]
+  have h11ηx : 0 < 1 - (1 - (η : ℝ)) * x := by nlinarith [τ₀.property.1]
+  have h11ηy : 0 < 1 - (1 - (η : ℝ)) * y := by nlinarith [τ₁.property.1]
   have ha1 : (1 - (η : ℝ)) ^ 2 + (η : ℝ) * (1 - (η : ℝ)) * (τ₀ : ℝ) =
       (1 - (η : ℝ)) * (1 - (η : ℝ) * x) := by dsimp [x]; ring
   have hb1 : (1 - (η : ℝ)) ^ 2 + (η : ℝ) * (1 - (η : ℝ)) * (τ₁ : ℝ) =
@@ -447,37 +450,39 @@ theorem klDiv_etaTauPairMeasure_half (τ₀ τ₁ : unitInterval) :
     klDiv (etaTauPairMeasure ⟨1 / 2, by norm_num⟩ τ₀)
         (etaTauPairMeasure ⟨1 / 2, by norm_num⟩ τ₁) =
       binaryKL
-        ⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.2.1], by linarith [τ₀.2.2]⟩⟩
-        ⟨(1 + (τ₁ : ℝ)) / 2, ⟨by linarith [τ₁.2.1], by linarith [τ₁.2.2]⟩⟩ := by
+        ⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.property.1], by linarith [τ₀.property.2]⟩⟩
+        ⟨(1 + (τ₁ : ℝ)) / 2, ⟨by linarith [τ₁.property.1], by linarith [τ₁.property.2]⟩⟩ := by
   have hhalf_pos : (0 : ℝ) < (⟨1 / 2, by norm_num⟩ : unitInterval) := by norm_num
   have hhalf_lt : ((⟨1 / 2, by norm_num⟩ : unitInterval) : ℝ) < 1 := by norm_num
-  rcases eq_or_lt_of_le τ₁.2.2 with hτ₁_one | hτ₁_lt
+  rcases eq_or_lt_of_le τ₁.property.2 with hτ₁_one | hτ₁_lt
   · -- Case 1: Boundary `τ₁ = 1`, splitting on `τ₀ = 1` vs `τ₀ < 1`.
     have hτ₁_eq : τ₁ = 1 := Subtype.ext hτ₁_one
     have hp1 :
-        (⟨(1 + (τ₁ : ℝ)) / 2, ⟨by linarith [τ₁.2.1], by linarith [τ₁.2.2]⟩⟩ :
+        (⟨(1 + (τ₁ : ℝ)) / 2, ⟨by linarith [τ₁.property.1], by linarith [τ₁.property.2]⟩⟩ :
           unitInterval) = 1 := by
       ext; simp [hτ₁_one]
     rw [hp1, binaryKL_one_right]
-    rcases eq_or_lt_of_le τ₀.2.2 with hτ₀_one | hτ₀_lt
+    rcases eq_or_lt_of_le τ₀.property.2 with hτ₀_one | hτ₀_lt
     · have hτ₀_eq : τ₀ = 1 := Subtype.ext hτ₀_one
       have hp0 :
-          (⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.2.1], by linarith [τ₀.2.2]⟩⟩ :
+          (⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.property.1], by linarith [τ₀.property.2]⟩⟩ :
             unitInterval) = 1 := by
         ext; simp [hτ₀_one]
       have hite : (if (⟨(1 + (τ₀ : ℝ)) / 2,
-          ⟨by linarith [τ₀.2.1], by linarith [τ₀.2.2]⟩⟩ : unitInterval) = 1 then (0 : ℝ≥0∞)
+          ⟨by linarith [τ₀.property.1], by linarith [τ₀.property.2]⟩⟩ : unitInterval) =
+            1 then (0 : ℝ≥0∞)
           else ∞) = 0 := ite_eq_left hp0
       rw [hite, hτ₀_eq, hτ₁_eq, klDiv_self]
     · have hp0_ne :
-          (⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.2.1], by linarith [τ₀.2.2]⟩⟩ :
+          (⟨(1 + (τ₀ : ℝ)) / 2, ⟨by linarith [τ₀.property.1], by linarith [τ₀.property.2]⟩⟩ :
             unitInterval) ≠ 1 := by
         intro h
         have hv := congrArg Subtype.val h
         change (1 + (τ₀ : ℝ)) / 2 = 1 at hv
         linarith
       have hite : (if (⟨(1 + (τ₀ : ℝ)) / 2,
-          ⟨by linarith [τ₀.2.1], by linarith [τ₀.2.2]⟩⟩ : unitInterval) = 1 then (0 : ℝ≥0∞)
+          ⟨by linarith [τ₀.property.1], by linarith [τ₀.property.2]⟩⟩ : unitInterval) =
+            1 then (0 : ℝ≥0∞)
           else ∞) = ∞ := ite_eq_right hp0_ne
       rw [hite]
       refine klDiv_of_not_ac fun hac ↦ ?_
@@ -494,7 +499,7 @@ theorem klDiv_etaTauPairMeasure_half (τ₀ τ₁ : unitInterval) :
       linarith
   · -- Case 2: Interior `τ₁ < 1`, matching `etaTauKLPhi` against `binaryKL_of_pos_of_lt_one`.
     rw [klDiv_etaTauPairMeasure_eq_ofReal_etaTauKLPhi hτ₁_lt hhalf_pos hhalf_lt]
-    have hq0 : 0 < (1 + (τ₁ : ℝ)) / 2 := by linarith [τ₁.2.1]
+    have hq0 : 0 < (1 + (τ₁ : ℝ)) / 2 := by linarith [τ₁.property.1]
     have hq1 : (1 + (τ₁ : ℝ)) / 2 < 1 := by linarith
     rw [binaryKL_of_pos_of_lt_one _ hq0 hq1]
     congr 1
@@ -808,7 +813,7 @@ theorem etaTauPairKL_le {τ₀ τ₁ : unitInterval} (hτ₀ : (τ₀ : ℝ) < 1
     klDiv (etaTauPairMeasure η τ₀) (etaTauPairMeasure η τ₁) ≤
       klDiv (etaTauPairMeasure ⟨1 / 2, by norm_num⟩ τ₀)
         (etaTauPairMeasure ⟨1 / 2, by norm_num⟩ τ₁) := by
-  rcases η.2.1.eq_or_lt with hη0 | hη_pos
+  rcases η.property.1.eq_or_lt with hη0 | hη_pos
   · rw [klDiv_etaTauPairMeasure_eq_zero_of_coe_eq_zero hη0.symm]
     exact bot_le
   · rcases hη.eq_or_lt with hη_half | hη_lt
@@ -823,8 +828,8 @@ theorem etaTauPairKL_le {τ₀ τ₁ : unitInterval} (hτ₀ : (τ₀ : ℝ) < 1
       -- Step 2: Apply mean-value monotonicity on `[η, 1 / 2]` using `etaTauKLF_nonneg`.
       set x : ℝ := 1 - (τ₀ : ℝ)
       set y : ℝ := 1 - (τ₁ : ℝ)
-      have hx : x ∈ Set.Ioc (0 : ℝ) 1 := ⟨sub_pos.mpr hτ₀, sub_le_self _ τ₀.2.1⟩
-      have hy : y ∈ Set.Ioc (0 : ℝ) 1 := ⟨sub_pos.mpr hτ₁, sub_le_self _ τ₁.2.1⟩
+      have hx : x ∈ Set.Ioc (0 : ℝ) 1 := ⟨sub_pos.mpr hτ₀, sub_le_self _ τ₀.property.1⟩
+      have hy : y ∈ Set.Ioc (0 : ℝ) 1 := ⟨sub_pos.mpr hτ₁, sub_le_self _ τ₁.property.1⟩
       have hsub : Set.Icc (η : ℝ) (1 / 2) ⊆ Set.Ioo (0 : ℝ) (2 / 3) := fun t ht ↦
         ⟨hη_pos.trans_le ht.1, by linarith [ht.2]⟩
       have hdiff : ∀ t ∈ Set.Icc (η : ℝ) (1 / 2),
@@ -844,10 +849,10 @@ theorem etaTauPairKL_le {τ₀ τ₁ : unitInterval} (hτ₀ : (τ₀ : ℝ) < 1
 all `η, τ₀ : unitInterval`. -/
 theorem etaTauPairKL_ne_top {τ₀ τ₁ : unitInterval} (hτ₁ : (τ₁ : ℝ) < 1) (η : unitInterval) :
     klDiv (etaTauPairMeasure η τ₀) (etaTauPairMeasure η τ₁) ≠ ∞ := by
-  rcases η.2.1.eq_or_lt with hη0 | hη_pos
+  rcases η.property.1.eq_or_lt with hη0 | hη_pos
   · rw [klDiv_etaTauPairMeasure_eq_zero_of_coe_eq_zero hη0.symm]
     exact ENNReal.zero_ne_top
-  · rcases η.2.2.eq_or_lt with hη1 | hη_lt
+  · rcases η.property.2.eq_or_lt with hη1 | hη_lt
     · rw [klDiv_etaTauPairMeasure_eq_zero_of_coe_eq_one hη1]
       exact ENNReal.zero_ne_top
     · rw [klDiv_etaTauPairMeasure_eq_ofReal_etaTauKLPhi hτ₁ hη_pos hη_lt]

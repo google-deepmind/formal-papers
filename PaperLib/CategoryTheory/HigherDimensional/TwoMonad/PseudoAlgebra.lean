@@ -40,6 +40,11 @@ concrete `Cat.{0, 0}` separation witnesses.
   `CategoryTheory.TwoMonad.singleObjIntNonIdLaxHom`,
   `CategoryTheory.TwoMonad.singleObjIntNonIdHom₂`: identity $2$-monad classification and
   `Cat.{0, 0}` separation witnesses.
+
+## References
+
+* Joaquim Reizi Higuchi, *The Strict 2-Category Structure of Distorted Monoidal Categories*,
+  arXiv:2511.17544 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

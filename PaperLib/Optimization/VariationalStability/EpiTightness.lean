@@ -35,6 +35,11 @@ recovery in pseudometric spaces, and concrete witnesses on $\mathbb{R}$.
   `TauCeti.exists_tendstoGamma_not_tight_real_witness`,
   `TauCeti.exists_equicoercive_not_tight_real_witness`: positive, negative, and sharpness
   witnesses on $\mathbb{R}$.
+
+## References
+
+* Johannes O. Royset, *On Stability in Optimistic Bilevel Optimization*, arXiv:2408.13323 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

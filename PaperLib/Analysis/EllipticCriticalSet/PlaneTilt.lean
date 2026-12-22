@@ -221,7 +221,7 @@ theorem exists_orthonormal_tangent_isometry {d k : ℕ} (hk : k ≤ d)
       · exact inner_zero_left v
       · intro x y _ _ hx hy; rw [inner_add_left, hx, hy, add_zero]
       · intro c x _ hx; rw [real_inner_smul_left, hx, mul_zero]
-  refine ⟨ι, fun u ↦ (hmem_iff _).mp (bK.repr.symm u).2, fun v hv ↦ ?_⟩
+  refine ⟨ι, fun u ↦ (hmem_iff _).mp (bK.repr.symm u).property, fun v hv ↦ ?_⟩
   refine ⟨bK.repr ⟨v, (hmem_iff v).mpr hv⟩, ?_⟩
   simp [ι]
 
@@ -389,18 +389,18 @@ private lemma gramSchmidt_exists {d k : ℕ} {γ : ℝ} (hγ : 0 < γ)
     {u : Fin k → EuclideanSpace ℝ (Fin d)}
     (hu_le : ∀ j : Fin k, ‖u j‖ ≤ 2)
     (hu_sep : ∀ j : Fin k, ∀ v ∈ Submodule.span ℝ
-      (Set.range fun i : Fin j.1 ↦ u ⟨i.1, Nat.lt_trans i.2 j.2⟩), γ ≤ ‖u j - v‖) :
+      (Set.range fun i : Fin j.val ↦ u ⟨i.val, Nat.lt_trans i.isLt j.isLt⟩), γ ≤ ‖u j - v‖) :
     ∃ e : Fin k → EuclideanSpace ℝ (Fin d), Orthonormal ℝ e ∧
       (∀ (T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)) (M : ℝ),
         0 ≤ M → (∀ j, ‖T (u j)‖ ≤ M) →
-        ∀ j : Fin k, ‖T (e j)‖ ≤ γ⁻¹ * (1 + 2 / γ) ^ j.1 * M) := by
+        ∀ j : Fin k, ‖T (e j)‖ ≤ γ⁻¹ * (1 + 2 / γ) ^ j.val * M) := by
   suffices hrec : ∀ (m : ℕ) (hm : m ≤ k),
       ∃ e : Fin m → EuclideanSpace ℝ (Fin d), Orthonormal ℝ e ∧
         (∀ i : Fin m, e i ∈ Submodule.span ℝ
-          (Set.range fun a : Fin m ↦ u ⟨a.1, Nat.lt_of_lt_of_le a.2 hm⟩)) ∧
+          (Set.range fun a : Fin m ↦ u ⟨a.val, Nat.lt_of_lt_of_le a.isLt hm⟩)) ∧
         (∀ (T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)) (M : ℝ),
           0 ≤ M → (∀ j, ‖T (u j)‖ ≤ M) →
-          ∀ i : Fin m, ‖T (e i)‖ ≤ γ⁻¹ * (1 + 2 / γ) ^ i.1 * M) by
+          ∀ i : Fin m, ‖T (e i)‖ ≤ γ⁻¹ * (1 + 2 / γ) ^ i.val * M) by
     obtain ⟨e, he, _, hbound⟩ := hrec k le_rfl
     exact ⟨e, he, hbound⟩
   intro m
@@ -416,12 +416,12 @@ private lemma gramSchmidt_exists {d k : ℕ} {γ : ℝ} (hγ : 0 < γ)
     let proj : EuclideanSpace ℝ (Fin d) := ∑ i : Fin m, ⟪u ⟨m, hmk⟩, e i⟫_ℝ • e i
     let w : EuclideanSpace ℝ (Fin d) := uj - proj
     have hproj_mem : proj ∈ Submodule.span ℝ
-        (Set.range fun i : Fin m ↦ u ⟨i.1, Nat.lt_trans i.2 hmk⟩) := by
+        (Set.range fun i : Fin m ↦ u ⟨i.val, Nat.lt_trans i.isLt hmk⟩) := by
       refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
       have hsub : Submodule.span ℝ
           (Set.range fun a : Fin m ↦
-            u ⟨a.1, Nat.lt_of_lt_of_le a.2 (Nat.le_of_succ_le hmk)⟩) =
-          Submodule.span ℝ (Set.range fun a : Fin m ↦ u ⟨a.1, Nat.lt_trans a.2 hmk⟩) := rfl
+            u ⟨a.val, Nat.lt_of_lt_of_le a.isLt (Nat.le_of_succ_le hmk)⟩) =
+          Submodule.span ℝ (Set.range fun a : Fin m ↦ u ⟨a.val, Nat.lt_trans a.isLt hmk⟩) := rfl
       exact hsub ▸ he_span i
     have hw_ge : γ ≤ ‖w‖ := hu_sep ⟨m, hmk⟩ proj hproj_mem
     have hw_pos : 0 < ‖w‖ := lt_of_lt_of_le hγ hw_ge
@@ -452,11 +452,11 @@ private lemma gramSchmidt_exists {d k : ℕ} {γ : ℝ} (hγ : 0 < γ)
           · simp only [e', Fin.snoc_castSucc]
             exact he_orth.2 fun h ↦ hne' (congrArg Fin.castSucc h)
     have he'_span : ∀ i : Fin (m + 1), e' i ∈ Submodule.span ℝ
-        (Set.range fun a : Fin (m + 1) ↦ u ⟨a.1, Nat.lt_of_lt_of_le a.2 hmk⟩) := by
+        (Set.range fun a : Fin (m + 1) ↦ u ⟨a.val, Nat.lt_of_lt_of_le a.isLt hmk⟩) := by
       have hmono : Submodule.span ℝ
-          (Set.range fun a : Fin m ↦ u ⟨a.1, Nat.lt_trans a.2 hmk⟩) ≤
+          (Set.range fun a : Fin m ↦ u ⟨a.val, Nat.lt_trans a.isLt hmk⟩) ≤
           Submodule.span ℝ
-            (Set.range fun a : Fin (m + 1) ↦ u ⟨a.1, Nat.lt_of_lt_of_le a.2 hmk⟩) := by
+            (Set.range fun a : Fin (m + 1) ↦ u ⟨a.val, Nat.lt_of_lt_of_le a.isLt hmk⟩) := by
         refine Submodule.span_mono ?_
         rintro _ ⟨a, rfl⟩
         exact ⟨a.castSucc, rfl⟩
@@ -481,7 +481,7 @@ private lemma gramSchmidt_exists {d k : ℕ} {γ : ℝ} (hγ : 0 < γ)
           refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
           rw [norm_smul, Real.norm_eq_abs]
         have hsum_le : ∑ j : Fin m, |⟪uj, e j⟫_ℝ| * ‖T (e j)‖ ≤
-            ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.1 * M := by
+            ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.val * M := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
           have hinn : |⟪uj, e j⟫_ℝ| ≤ 2 := by
             calc |⟪uj, e j⟫_ℝ| ≤ ‖uj‖ * ‖e j‖ := abs_real_inner_le_norm _ _
@@ -490,19 +490,19 @@ private lemma gramSchmidt_exists {d k : ℕ} {γ : ℝ} (hγ : 0 < γ)
                   exact mul_le_mul_of_nonneg_right (hu_le _) zero_le_one
               _ = 2 := mul_one 2
           calc |⟪uj, e j⟫_ℝ| * ‖T (e j)‖
-              ≤ 2 * (γ⁻¹ * (1 + 2 / γ) ^ j.1 * M) :=
+              ≤ 2 * (γ⁻¹ * (1 + 2 / γ) ^ j.val * M) :=
                 mul_le_mul hinn (he_bound T M hM hTu j) (norm_nonneg _) zero_le_two
-            _ = (2 / γ) * (1 + 2 / γ) ^ j.1 * M := by ring
-        have hgeom : 1 + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.1 = (1 + 2 / γ) ^ m := by
+            _ = (2 / γ) * (1 + 2 / γ) ^ j.val * M := by ring
+        have hgeom : 1 + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.val = (1 + 2 / γ) ^ m := by
           rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun a ↦ (1 + 2 / γ) ^ a)]
           have h1 : (1 + 2 / γ) - 1 = 2 / γ := by ring
           have hg := geom_sum_mul (1 + 2 / γ) m
           rw [h1] at hg
           linarith
         calc ‖T w‖
-            ≤ M + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.1 * M :=
+            ≤ M + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.val * M :=
               htri.trans (add_le_add (hTu ⟨m, hmk⟩) hsum_le)
-          _ = (1 + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.1) * M := by
+          _ = (1 + ∑ j : Fin m, (2 / γ) * (1 + 2 / γ) ^ j.val) * M := by
               rw [add_mul, one_mul, Finset.sum_mul]
           _ = (1 + 2 / γ) ^ m * M := by rw [hgeom]
       have hinv : ‖w‖⁻¹ ≤ γ⁻¹ := inv_anti₀ hγ hw_ge
@@ -532,7 +532,7 @@ theorem plane_tilt_of_separated_points {d k : ℕ} (hk : k ≤ d)
     {q : Fin (k + 1) → EuclideanSpace ℝ (Fin d)}
     (hq_rad : ∀ j : Fin k, ‖q j.succ - q 0‖ ≤ 2 * r)
     (hq_sep : ∀ j : Fin k, ∀ v ∈ Submodule.span ℝ
-      (Set.range fun i : Fin j.1 ↦ q ⟨i.1 + 1, by omega⟩ - q 0),
+      (Set.range fun i : Fin j.val ↦ q ⟨i.val + 1, by omega⟩ - q 0),
       γ * r ≤ ‖(q j.succ - q 0) - v‖)
     {p₁ p₂ : EuclideanSpace ℝ (Fin d)}
     {w₁ w₂ : Fin (d - k) → EuclideanSpace ℝ (Fin d)}
@@ -550,13 +550,13 @@ theorem plane_tilt_of_separated_points {d k : ℕ} (hk : k ≤ d)
           mul_le_mul_of_nonneg_left (hq_rad j) (inv_nonneg.mpr hr.le)
       _ = 2 := by field_simp [hr.ne']
   have hu_sep : ∀ j : Fin k, ∀ v ∈ Submodule.span ℝ
-      (Set.range fun i : Fin j.1 ↦ u ⟨i.1, Nat.lt_trans i.2 j.2⟩), γ ≤ ‖u j - v‖ := by
+      (Set.range fun i : Fin j.val ↦ u ⟨i.val, Nat.lt_trans i.isLt j.isLt⟩), γ ≤ ‖u j - v‖ := by
     intro j v hv
     have hrv : r • v ∈ Submodule.span ℝ
-        (Set.range fun i : Fin j.1 ↦ q ⟨i.1 + 1, by omega⟩ - q 0) := by
+        (Set.range fun i : Fin j.val ↦ q ⟨i.val + 1, by omega⟩ - q 0) := by
       have hspan : Submodule.span ℝ
-          (Set.range fun i : Fin j.1 ↦ u ⟨i.1, Nat.lt_trans i.2 j.2⟩) ≤
-          Submodule.span ℝ (Set.range fun i : Fin j.1 ↦ q ⟨i.1 + 1, by omega⟩ - q 0) := by
+          (Set.range fun i : Fin j.val ↦ u ⟨i.val, Nat.lt_trans i.isLt j.isLt⟩) ≤
+          Submodule.span ℝ (Set.range fun i : Fin j.val ↦ q ⟨i.val + 1, by omega⟩ - q 0) := by
         refine Submodule.span_le.mpr ?_
         rintro _ ⟨i, rfl⟩
         exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
@@ -583,17 +583,17 @@ theorem plane_tilt_of_separated_points {d k : ℕ} (hk : k ≤ d)
         _ ≤ r⁻¹ * (M * r + M * r) :=
             mul_le_mul_of_nonneg_left (add_le_add (hdist j.succ) (hdist 0)) (inv_nonneg.mpr hr.le)
         _ = 2 * M := by field_simp [hr.ne']; ring
-    have hpow_le : ∀ j : Fin k, (1 + 2 / γ) ^ j.1 ≤ (1 + 2 / γ) ^ k := fun j ↦
-      pow_le_pow_right₀ (by linarith [div_pos zero_lt_two hγ]) (Nat.le_of_lt j.2)
+    have hpow_le : ∀ j : Fin k, (1 + 2 / γ) ^ j.val ≤ (1 + 2 / γ) ^ k := fun j ↦
+      pow_le_pow_right₀ (by linarith [div_pos zero_lt_two hγ]) (Nat.le_of_lt j.isLt)
     have he_j : ∀ j : Fin k,
         ‖normalProjCLM w (e j)‖ ≤ (2 / γ) * (1 + 2 / γ) ^ k * M := fun j ↦ by
       have hb := he_bound (normalProjCLM w) (2 * M) (by positivity) hTu j
-      have hstep : γ⁻¹ * (1 + 2 / γ) ^ j.1 * (2 * M) ≤
+      have hstep : γ⁻¹ * (1 + 2 / γ) ^ j.val * (2 * M) ≤
           γ⁻¹ * (1 + 2 / γ) ^ k * (2 * M) :=
         mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left (hpow_le j) (inv_nonneg.mpr hγ.le)) (by positivity)
       calc ‖normalProjCLM w (e j)‖
-          ≤ γ⁻¹ * (1 + 2 / γ) ^ j.1 * (2 * M) := hb
+          ≤ γ⁻¹ * (1 + 2 / γ) ^ j.val * (2 * M) := hb
         _ ≤ γ⁻¹ * (1 + 2 / γ) ^ k * (2 * M) := hstep
         _ = (2 / γ) * (1 + 2 / γ) ^ k * M := by ring
     have hsum_le : 2 * ∑ j : Fin k, ‖normalProjCLM w (e j)‖ ^ 2 ≤

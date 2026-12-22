@@ -845,9 +845,9 @@ private lemma packingPreMeasure_eq_top_of_forall_le_upperPointwiseDim {X : Type*
       μ F ≤ ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * packingPreMeasureAux t δ F := by
     intro η hη_pos hη_le
     have hex_r : ∀ a : F, ∃ R : ℝ, 0 < R ∧ R < 6 * η ∧
-        μ (Metric.ball a.1 R) ≤ ENNReal.ofReal (R ^ u) := fun a ↦ by
+        μ (Metric.ball a.val R) ≤ ENNReal.ofReal (R ^ u) := fun a ↦ by
       have hfreq := (ofReal_le_upperPointwiseDim_iff
-        (exists_fin_ball_of_locallyFinite μ a.1) s).mp (h a.1 a.2) u hus
+        (exists_fin_ball_of_locallyFinite μ a.val) s).mp (h a.val a.property) u hus
       obtain ⟨R, hR_m, hR⟩ :=
         (hfreq.and_eventually (Ioo_mem_nhdsGT (by linarith : 0 < 6 * η))).exists
       exact ⟨R, hR.1, hR.2, hR_m⟩
@@ -857,40 +857,43 @@ private lemma packingPreMeasure_eq_top_of_forall_le_upperPointwiseDim {X : Type*
     have hr_le : ∀ a : F, r a ≤ η := fun a ↦ by dsimp [r]; linarith [hR_lt a]
     obtain ⟨U, _, hU_disj, hU_cov⟩ :=
       Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall
-        (Set.univ : Set F) (fun a : F ↦ a.1) r η (fun a _ ↦ hr_le a) 5 (by norm_num)
+        (Set.univ : Set F) (fun a : F ↦ a.val) r η (fun a _ ↦ hr_le a) 5 (by norm_num)
     have hU_cnt : U.Countable := hU_disj.countable_of_nonempty_interior fun a _ ↦
-      ⟨a.1, interior_maximal ball_subset_closedBall Metric.isOpen_ball (mem_ball_self (hr_pos a))⟩
+      ⟨a.val, interior_maximal ball_subset_closedBall Metric.isOpen_ball (mem_ball_self (hr_pos a))⟩
     have : Countable U := hU_cnt.to_subtype
-    have hF_sub : F ⊆ ⋃ b : U, Metric.closedBall b.1.1 (5 * r b.1) := fun x hx ↦
+    have hF_sub : F ⊆ ⋃ b : U, Metric.closedBall b.val.val (5 * r b.val) := fun x hx ↦
       let ⟨b, hbU, hsub⟩ := hU_cov ⟨x, hx⟩ trivial
       mem_iUnion.mpr ⟨⟨b, hbU⟩, hsub (mem_closedBall_self (hr_pos ⟨x, hx⟩).le)⟩
-    have hball_bound : ∀ b : U, μ (Metric.closedBall b.1.1 (5 * r b.1)) ≤
-        ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ENNReal.ofReal (2 * r b.1) ^ t := fun b ↦ by
-      refine (measure_mono (closedBall_subset_ball (by dsimp [r]; linarith [hR_pos b.1]))).trans
-        ((hR_meas b.1).trans ?_)
-      have h2r_pos : 0 < 2 * r b.1 := by linarith [hr_pos b.1]
-      rw [show R b.1 = 3 * (2 * r b.1) by dsimp [r]; ring, Real.mul_rpow (by norm_num) h2r_pos.le,
-        show (2 * r b.1) ^ u = (2 * r b.1) ^ (u - t) * (2 * r b.1) ^ t by
+    have hball_bound : ∀ b : U, μ (Metric.closedBall b.val.val (5 * r b.val)) ≤
+        ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ENNReal.ofReal (2 * r b.val) ^ t := fun b ↦ by
+      refine (measure_mono (closedBall_subset_ball (by dsimp [r]; linarith [hR_pos b.val]))).trans
+        ((hR_meas b.val).trans ?_)
+      have h2r_pos : 0 < 2 * r b.val := by linarith [hr_pos b.val]
+      rw [show R b.val =
+          3 * (2 * r b.val) by dsimp [r]; ring, Real.mul_rpow (by norm_num) h2r_pos.le,
+        show (2 * r b.val) ^ u = (2 * r b.val) ^ (u - t) * (2 * r b.val) ^ t by
           rw [← Real.rpow_add h2r_pos, sub_add_cancel],
         ← mul_assoc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_pos h2r_pos]
       exact mul_left_mono (ENNReal.ofReal_le_ofReal <| mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow h2r_pos.le (by linarith [hr_le b.1]) hut_pos.le) (by positivity))
-    have htsum_le : (∑' b : U, ENNReal.ofReal (2 * r b.1) ^ t) ≤ packingPreMeasureAux t δ F := by
+        (Real.rpow_le_rpow h2r_pos.le (by linarith [hr_le b.val]) hut_pos.le) (by positivity))
+    have htsum_le : (∑' b : U, ENNReal.ofReal (2 * r b.val) ^ t) ≤ packingPreMeasureAux t δ F := by
       rw [tsum_eq_iSup_sum]; refine iSup_le fun S ↦ ?_
       let e : Fin S.card ≃ S := (Finset.equivFin S).symm
-      have hp : Metric.IsClosedBallPacking δ F (fun i ↦ (e i).1.1.1) (fun i ↦ r (e i).1.1) :=
-        ⟨fun i ↦ (e i).1.1.2, fun i ↦ ⟨hr_pos _, (hr_le _).trans hη_le⟩, fun i j hij ↦
-          hU_disj (e i).1.2 (e j).1.2 (fun heq ↦ hij (e.injective (Subtype.ext (Subtype.ext heq))))⟩
-      have hsum_eq : (∑ b ∈ S, ENNReal.ofReal (2 * r b.1) ^ t) =
-          ∑ i : Fin S.card, ENNReal.ofReal (2 * r (e i).1.1) ^ t := by
+      have hp : Metric.IsClosedBallPacking δ F (fun i ↦ (e i).val.val.val) (fun i ↦ r
+          (e i).val.val) :=
+        ⟨fun i ↦ (e i).val.val.property, fun i ↦ ⟨hr_pos _, (hr_le _).trans hη_le⟩, fun i j hij ↦
+          hU_disj (e i).val.property (e j).val.property (fun heq ↦ hij (e.injective (Subtype.ext
+              (Subtype.ext heq))))⟩
+      have hsum_eq : (∑ b ∈ S, ENNReal.ofReal (2 * r b.val) ^ t) =
+          ∑ i : Fin S.card, ENNReal.ofReal (2 * r (e i).val.val) ^ t := by
         rw [← Finset.sum_coe_sort S]
-        exact (e.sum_comp fun b : S ↦ ENNReal.ofReal (2 * r b.1.1) ^ t).symm
+        exact (e.sum_comp fun b : S ↦ ENNReal.ofReal (2 * r b.val.val) ^ t).symm
       exact hsum_eq ▸ le_packingPreMeasureAux_of_isClosedBallPacking hp
-    calc μ F ≤ ∑' b : U, μ (Metric.closedBall b.1.1 (5 * r b.1)) :=
+    calc μ F ≤ ∑' b : U, μ (Metric.closedBall b.val.val (5 * r b.val)) :=
           (measure_mono hF_sub).trans (measure_iUnion_le _)
-      _ ≤ ∑' b : U, ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ENNReal.ofReal (2 * r b.1) ^ t :=
+      _ ≤ ∑' b : U, ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ENNReal.ofReal (2 * r b.val) ^ t :=
           tsum_le_tsum hball_bound
-      _ = ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ∑' b : U, ENNReal.ofReal (2 * r b.1) ^ t :=
+      _ = ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * ∑' b : U, ENNReal.ofReal (2 * r b.val) ^ t :=
           ENNReal.tsum_mul_left
       _ ≤ ENNReal.ofReal (3 ^ u * (2 * η) ^ (u - t)) * packingPreMeasureAux t δ F :=
           mul_right_mono htsum_le
@@ -1017,8 +1020,8 @@ theorem ofReal_le_dimH_of_forall_le_lowerPointwiseDim {X : Type*} [MetricSpace X
 private lemma dimH_le_of_closedBall_covers {X : Type*} [MetricSpace X] {t : ℝ} (ht0 : 0 < t)
     {E : Set X} (M : ℝ≥0∞) (hM : M ≠ ⊤)
     (hcov : ∀ δ : ℝ, 0 < δ → ∃ (U : Set E), U.Countable ∧ ∃ r : E → ℝ,
-      (∀ b : U, 5 * r b.1 ≤ δ) ∧ E ⊆ ⋃ b : U, Metric.closedBall b.1.1 (5 * r b.1) ∧
-      (∑' b : U, ENNReal.ofReal (2 * (5 * r b.1)) ^ t) ≤ M) :
+      (∀ b : U, 5 * r b.val ≤ δ) ∧ E ⊆ ⋃ b : U, Metric.closedBall b.val.val (5 * r b.val) ∧
+      (∑' b : U, ENNReal.ofReal (2 * (5 * r b.val)) ^ t) ≤ M) :
     dimH E ≤ ENNReal.ofReal t := by
   borelize X; let tnn : ℝ≥0 := ⟨t, ht0.le⟩
   rw [show ENNReal.ofReal t = (tnn : ℝ≥0∞) from ENNReal.ofReal_coe_nnreal (p := tnn)]
@@ -1026,7 +1029,8 @@ private lemma dimH_le_of_closedBall_covers {X : Type*} [MetricSpace X] {t : ℝ}
     TauCeti.hausdorffMeasure_le_of_forall_exists_closedBall_cover fun δ hδ ε _ ↦ ?_
   obtain ⟨U, hU_cnt, r, hrδ, hE_sub, hsum⟩ := hcov δ hδ
   have : Countable U := hU_cnt.to_subtype
-  exact ⟨U, inferInstance, fun b ↦ b.1.1, fun b ↦ 5 * r b.1, hrδ, hE_sub, hsum.trans le_self_add⟩
+  exact ⟨U, inferInstance, fun b ↦ b.val.val, fun b ↦ 5 * r b.val, hrδ, hE_sub, hsum.trans
+      le_self_add⟩
 
 /-- **Hausdorff dimension upper bound (Rogers–Taylor–Tricot / Frostman)**: for any finite measure
 $\mu$ on a separable metric space with measurable open sets, if $\underline{d}_\mu(x) \le s$
@@ -1042,31 +1046,34 @@ theorem dimH_le_of_forall_lowerPointwiseDim_le {X : Type*} [MetricSpace X] [Sepa
   refine dimH_le_of_closedBall_covers ht_pos (ENNReal.ofReal (10 ^ t) * μ Set.univ)
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top μ Set.univ)).ne fun δ hδ ↦ ?_
   have hex_r : ∀ a : E, ∃ r : ℝ, 0 < r ∧ r < δ / 5 ∧
-      ENNReal.ofReal (r ^ t) ≤ μ (Metric.ball a.1 r) := fun a ↦ by
-    have hfreq := (lowerPointwiseDim_le_ofReal_iff hs).mp (h a.1 a.2) t hst
+      ENNReal.ofReal (r ^ t) ≤ μ (Metric.ball a.val r) := fun a ↦ by
+    have hfreq := (lowerPointwiseDim_le_ofReal_iff hs).mp (h a.val a.property) t hst
     have hδ5 : 0 < δ / 5 := div_pos hδ (by norm_num : (0 : ℝ) < 5)
     obtain ⟨r, hmr, hr⟩ := (hfreq.and_eventually (Ioo_mem_nhdsGT hδ5)).exists
     exact ⟨r, hr.1, hr.2, hmr⟩
   choose r hr_pos hr_lt hr_meas using hex_r
   obtain ⟨U, _, hU_disj, hU_cov⟩ :=
     Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall
-      (Set.univ : Set E) (fun a : E ↦ a.1) r (δ / 5) (fun a _ ↦ (hr_lt a).le) 5 (by norm_num)
+      (Set.univ : Set E) (fun a : E ↦ a.val) r (δ / 5) (fun a _ ↦ (hr_lt a).le) 5 (by norm_num)
   have hU_cnt : U.Countable := hU_disj.countable_of_nonempty_interior fun a _ ↦
-    ⟨a.1, interior_maximal ball_subset_closedBall Metric.isOpen_ball (mem_ball_self (hr_pos a))⟩
+    ⟨a.val, interior_maximal ball_subset_closedBall Metric.isOpen_ball (mem_ball_self (hr_pos a))⟩
   have : Countable U := hU_cnt.to_subtype
-  refine ⟨U, hU_cnt, r, fun b ↦ by linarith [hr_lt b.1], fun x hx ↦
+  refine ⟨U, hU_cnt, r, fun b ↦ by linarith [hr_lt b.val], fun x hx ↦
     let ⟨b, hbU, hsub⟩ := hU_cov ⟨x, hx⟩ trivial
     mem_iUnion.mpr ⟨⟨b, hbU⟩, hsub (mem_closedBall_self (hr_pos ⟨x, hx⟩).le)⟩, ?_⟩
-  have hterm : ∀ b : U, ENNReal.ofReal (2 * (5 * r b.1)) ^ t ≤
-      ENNReal.ofReal (10 ^ t) * μ (Metric.ball b.1.1 (r b.1)) := fun b ↦ by
-    rw [show 2 * (5 * r b.1) = 10 * r b.1 by ring, ofReal_mul_rpow_eq (by norm_num) (hr_pos b.1)]
-    exact mul_right_mono (hr_meas b.1)
-  have hdisj : Pairwise (Function.onFun Disjoint fun b : U ↦ Metric.ball b.1.1 (r b.1)) :=
-    fun b₁ b₂ hne ↦ (hU_disj b₁.2 b₂.2 fun heq ↦ hne (Subtype.ext heq)).mono
+  have hterm : ∀ b : U, ENNReal.ofReal (2 * (5 * r b.val)) ^ t ≤
+      ENNReal.ofReal (10 ^ t) * μ (Metric.ball b.val.val (r b.val)) := fun b ↦ by
+    rw [show 2 * (5 * r b.val) =
+        10 * r b.val by ring, ofReal_mul_rpow_eq (by norm_num) (hr_pos b.val)]
+    exact mul_right_mono (hr_meas b.val)
+  have hdisj : Pairwise (Function.onFun Disjoint fun b : U ↦ Metric.ball b.val.val (r b.val)) :=
+    fun b₁ b₂ hne ↦ (hU_disj b₁.property b₂.property fun heq ↦ hne (Subtype.ext heq)).mono
       ball_subset_closedBall ball_subset_closedBall
-  calc (∑' b : U, ENNReal.ofReal (2 * (5 * r b.1)) ^ t)
-        ≤ ∑' b : U, ENNReal.ofReal (10 ^ t) * μ (Metric.ball b.1.1 (r b.1)) := tsum_le_tsum hterm
-    _ = ENNReal.ofReal (10 ^ t) * ∑' b : U, μ (Metric.ball b.1.1 (r b.1)) := ENNReal.tsum_mul_left
+  calc (∑' b : U, ENNReal.ofReal (2 * (5 * r b.val)) ^ t)
+        ≤ ∑' b : U, ENNReal.ofReal (10 ^ t) * μ (Metric.ball b.val.val (r b.val)) :=
+            tsum_le_tsum hterm
+    _ = ENNReal.ofReal (10 ^ t) * ∑' b : U, μ (Metric.ball b.val.val (r b.val)) :=
+        ENNReal.tsum_mul_left
     _ ≤ ENNReal.ofReal (10 ^ t) * μ Set.univ := mul_right_mono <| by
           rw [← measure_iUnion hdisj (fun _ ↦ Metric.isOpen_ball.measurableSet)]
           exact measure_mono (subset_univ _)

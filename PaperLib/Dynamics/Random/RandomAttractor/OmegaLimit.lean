@@ -69,6 +69,11 @@ attraction in metric spaces:
   `PaperLib.Dynamics.tendsto_hausdorffESemidist_of_subset_randomOmegaLimit`.
 - `PaperLib.Dynamics.randomOmegaLimit_expContraction`,
   `PaperLib.Dynamics.randomOmegaLimit_add_right`.
+
+## References
+
+* Hans Crauel, Sarah Geiss, Michael Scheutzow, *Correction to: Criteria for Strong and Weak
+  Random Attractors*, arXiv:2309.00571 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,14 +230,14 @@ theorem nullMeasurableSet_pullbackTail_subset_of_isClosed
     NullMeasurableSet {ω | pullbackTail φ ϑ B T ω ⊆ F} P := by
   have hSuslin_T : IsSuslinSpace (Set.Ici T) := isClosed_Ici.isSuslinSpace
   have hSuslin_B : IsSuslinSpace B := hB.isSuslinSpace
-  let f : Ω × (Set.Ici T × B) → E := fun p ↦ φ p.2.1.1 (ϑ (-p.2.1.1) p.1) p.2.2.1
+  let f : Ω × (Set.Ici T × B) → E := fun p ↦ φ p.2.1.val (ϑ (-p.2.1.val) p.1) p.2.2.val
   have hf_meas : Measurable f := by
     let g : Ω × (Set.Ici T × B) → Set.Ici (0 : ℝ) × Ω × E :=
-      fun p ↦ (⟨p.2.1.1, hT.trans p.2.1.2⟩, p.1, p.2.2.1)
+      fun p ↦ (⟨p.2.1.val, hT.trans p.2.1.property⟩, p.1, p.2.2.val)
     have hg_meas : Measurable g :=
-      ((measurable_subtype_coe.comp (measurable_fst.comp measurable_snd)).subtype_mk).prodMk
+      ((measurable_subtypeVal.comp (measurable_fst.comp measurable_snd)).subtype_mk).prodMk
         (measurable_fst.prodMk
-          (measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)))
+          (measurable_subtypeVal.comp (measurable_snd.comp measurable_snd)))
     exact (hφ.measurable_pullback_joint hϑ_meas).comp hg_meas
   let G : Set (Ω × (Set.Ici T × B)) := f ⁻¹' Fᶜ
   have hG_meas : MeasurableSet G := hf_meas hF.measurableSet.compl
@@ -357,14 +362,14 @@ theorem nullMeasurableSet_pullbackTail_subset_cthickening
     NullMeasurableSet {ω | pullbackTail φ ϑ B T ω ⊆ Metric.cthickening δ (A ω)} P := by
   have hSuslin_T : IsSuslinSpace (Set.Ici T) := isClosed_Ici.isSuslinSpace
   have hSuslin_B : IsSuslinSpace B := hB.isSuslinSpace
-  let f : Ω × (Set.Ici T × B) → E := fun p ↦ φ p.2.1.1 (ϑ (-p.2.1.1) p.1) p.2.2.1
+  let f : Ω × (Set.Ici T × B) → E := fun p ↦ φ p.2.1.val (ϑ (-p.2.1.val) p.1) p.2.2.val
   have hf_meas : Measurable f := by
     let g : Ω × (Set.Ici T × B) → Set.Ici (0 : ℝ) × Ω × E :=
-      fun p ↦ (⟨p.2.1.1, hT.trans p.2.1.2⟩, p.1, p.2.2.1)
+      fun p ↦ (⟨p.2.1.val, hT.trans p.2.1.property⟩, p.1, p.2.2.val)
     have hg_meas : Measurable g :=
-      ((measurable_subtype_coe.comp (measurable_fst.comp measurable_snd)).subtype_mk).prodMk
+      ((measurable_subtypeVal.comp (measurable_fst.comp measurable_snd)).subtype_mk).prodMk
         (measurable_fst.prodMk
-          (measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)))
+          (measurable_subtypeVal.comp (measurable_snd.comp measurable_snd)))
     exact (hφ.measurable_pullback_joint hϑ_meas).comp hg_meas
   have hdist_meas : Measurable (fun p : Ω × (Set.Ici T × B) ↦
       Metric.infEDist (f p) (A p.1)) :=

@@ -31,6 +31,12 @@ attachment as $t \to 0^+$ for the two-dimensional parabolic–elliptic Patlak–
 * Translation invariance, uniqueness of maximal blow-up time, and `t → 0⁺` heat-regularization
   attachment
   `PatlakKellerSegel.IsNonnegTwoDPKSMildSolutionOn.tendsto_heatKernel_convolution_sub_zero_right`.
+
+## References
+
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

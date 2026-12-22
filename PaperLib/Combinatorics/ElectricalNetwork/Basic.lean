@@ -7,6 +7,7 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Basic.Real.Pointwise
@@ -52,7 +53,7 @@ edge-transitive effective resistance formulas.
   `ResistorNetwork.foster_first_theorem`: effective resistance, Dirichlet duality, Rayleigh
   monotonicity, and Foster's first theorem.
 - `SimpleGraph.resistorNetwork`, `SimpleGraph.effectiveResistance`,
-  `SimpleGraph.effectiveResistance_map_iso`, `SimpleGraph.IsEdgeTransitive`,
+  `SimpleGraph.effectiveResistance_map_iso`, `SimpleGraph.IsEdgeTransitive.effectiveResistance_eq`,
   `SimpleGraph.IsEdgeTransitive.effectiveResistance_eq_of_isRegularOfDegree`: simple-graph
   resistor networks and edge-transitive Foster corollaries.
 -/
@@ -475,7 +476,7 @@ theorem exists_netCurrent_eq_iff (N : ResistorNetwork V) (b : V → ℝ) :
   let L := N.laplacianLin; let K := LinearMap.ker L
   let Φ : (V → ℝ) →ₗ[ℝ] Module.Dual ℝ K :=
     { toFun := fun v ↦
-        { toFun := fun ψ ↦ ∑ x : V, ψ.1 x * v x
+        { toFun := fun ψ ↦ ∑ x : V, ψ.val x * v x
           map_add' := fun _ _ ↦ by simp [add_mul, Finset.sum_add_distrib]
           map_smul' := fun _ _ ↦ by simp [Finset.mul_sum, mul_assoc] }
       map_add' := fun _ _ ↦ by ext; simp [mul_add, Finset.sum_add_distrib]
@@ -496,7 +497,7 @@ theorem exists_netCurrent_eq_iff (N : ResistorNetwork V) (b : V → ℝ) :
   have hsurj : Function.Surjective Φ := fun f ↦
     let ⟨v, hv⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (Subspace.dual_finrank_eq (K := ℝ) (V := K)).symm).mp hinj f
-    ⟨v.1, hv⟩
+    ⟨v.val, hv⟩
   have heq : LinearMap.range L = LinearMap.ker Φ := by
     refine Submodule.eq_of_le_of_finrank_eq hle ?_
     have h1 := L.finrank_range_add_finrank_ker; have h2 := Φ.finrank_range_add_finrank_ker
@@ -976,16 +977,6 @@ theorem effectiveResistance_anti_of_le [Fintype V] {G H : SimpleGraph V} (hle : 
   · rw [resistorNetwork_conductance_of_not_adj R h]
     exact (H.resistorNetwork R).conductance_nonneg x y
 
-/-- A simple graph `G` is **edge-transitive** if `Aut(G)` acts transitively on undirected edges. -/
-def IsEdgeTransitive (G : SimpleGraph V) : Prop :=
-  ∀ ⦃u₁ v₁ u₂ v₂ : V⦄, G.Adj u₁ v₁ → G.Adj u₂ v₂ → ∃ σ : G ≃g G, s(σ u₁, σ v₁) = s(u₂, v₂)
-
-@[simp, grind =]
-theorem isEdgeTransitive_iff (G : SimpleGraph V) :
-    G.IsEdgeTransitive ↔
-      ∀ ⦃u₁ v₁ u₂ v₂ : V⦄, G.Adj u₁ v₁ → G.Adj u₂ v₂ → ∃ σ : G ≃g G, s(σ u₁, σ v₁) = s(u₂, v₂) :=
-  Iff.rfl
-
 /-- **Foster's formula for connected edge-transitive simple graphs.** -/
 theorem IsEdgeTransitive.effectiveResistance_eq [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (het : G.IsEdgeTransitive) {R : ℝ} (hR : 0 < R)
@@ -994,7 +985,9 @@ theorem IsEdgeTransitive.effectiveResistance_eq [Fintype V] {G : SimpleGraph V}
   classical
   have hconst : ∀ x y : V, G.Adj x y →
       G.effectiveResistance R x y = G.effectiveResistance R u v := fun x y hxy ↦ by
-    obtain ⟨σ, hσ⟩ := het huv hxy; have h1 := effectiveResistance_map_iso σ R u v
+    obtain ⟨σ, hσ⟩ := isEdgeTransitive_iff.mp het s(u, v) huv s(x, y) hxy
+    have h1 := effectiveResistance_map_iso σ R u v
+    rw [Sym2.map_mk] at hσ
     rcases Sym2.eq_iff.mp hσ with ⟨hux, hvy⟩ | ⟨huy, hvx⟩
     · rwa [hux, hvy] at h1
     · rw [huy, hvx] at h1
@@ -1077,23 +1070,16 @@ theorem effectiveResistance_pathGraph_three {R : ℝ} (hR : 0 < R) :
 /-- Positive and negative nontrivial witnesses for `SimpleGraph.IsEdgeTransitive`. -/
 theorem exists_nontrivial_isEdgeTransitive_and_not :
     (⊤ : SimpleGraph (Fin 3)).IsEdgeTransitive ∧ ¬ (pathGraph 4).IsEdgeTransitive := by
-  refine ⟨fun u₁ v₁ u₂ v₂ h₁ h₂ ↦ ?_, fun het ↦ ?_⟩
-  · have hne1 : u₁ ≠ v₁ := h₁; have hne2 : u₂ ≠ v₂ := h₂
-    let σ₁ : Equiv.Perm (Fin 3) := Equiv.swap u₁ u₂
-    let σ : Equiv.Perm (Fin 3) := Equiv.swap (σ₁ v₁) v₂ * σ₁
-    have hσu : σ u₁ = u₂ := by
-      change Equiv.swap (σ₁ v₁) v₂ (σ₁ u₁) = u₂
-      have h1 : σ₁ u₁ = u₂ := Equiv.swap_apply_left u₁ u₂
-      rw [h1, Equiv.swap_apply_of_ne_of_ne (by rw [← h1]; exact σ₁.injective.ne hne1) hne2]
-    refine ⟨{ toEquiv := σ, map_rel_iff' := fun {_ _} ↦ σ.injective.ne_iff }, ?_⟩
-    change s(σ u₁, σ v₁) = s(u₂, v₂); rw [hσu, show σ v₁ = v₂ from Equiv.swap_apply_left _ _]
-  · obtain ⟨σ, hσ⟩ := het (by decide : (pathGraph 4).Adj 0 1) (by decide : (pathGraph 4).Adj 1 2)
-    have hdeg0 : (pathGraph 4).degree (σ 0) = 1 := by rw [σ.degree_eq 0]; decide
-    have hdeg1 : (pathGraph 4).degree 1 = 2 := by decide
-    have hdeg2 : (pathGraph 4).degree 2 = 2 := by decide
-    rcases Sym2.eq_iff.mp hσ with ⟨h0, _⟩ | ⟨h0, _⟩
-    · rw [h0, hdeg1] at hdeg0; omega
-    · rw [h0, hdeg2] at hdeg0; omega
+  refine ⟨isArcTransitive_top.isEdgeTransitive, fun het ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := isEdgeTransitive_iff.mp het s(0, 1) (by decide : (pathGraph 4).Adj 0 1)
+    s(1, 2) (by decide : (pathGraph 4).Adj 1 2)
+  rw [Sym2.map_mk] at hσ
+  have hdeg0 : (pathGraph 4).degree (σ 0) = 1 := by rw [σ.degree_eq 0]; decide
+  have hdeg1 : (pathGraph 4).degree 1 = 2 := by decide
+  have hdeg2 : (pathGraph 4).degree 2 = 2 := by decide
+  rcases Sym2.eq_iff.mp hσ with ⟨h0, _⟩ | ⟨h0, _⟩
+  · rw [h0, hdeg1] at hdeg0; omega
+  · rw [h0, hdeg2] at hdeg0; omega
 
 /-- On `⊤ : SimpleGraph (Fin 3)` with edge resistance `R > 0`, `R_eff(0, 2) = (2 / 3) * R`. -/
 theorem effectiveResistance_top_fin_three {R : ℝ} (hR : 0 < R) :

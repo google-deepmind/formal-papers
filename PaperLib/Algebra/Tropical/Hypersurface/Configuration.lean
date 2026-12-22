@@ -33,6 +33,11 @@ $\mathbb{R}^n$:
   `TropicalPolynomial.hypersurface_ofConfig`, `TropicalPolynomial.closedCell_ofConfig`,
   `TropicalPolynomial.tropConfigHypersurface_supportConfig`,
   `TropicalPolynomial.normalCellCone_supportConfig`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,7 +446,7 @@ theorem closedCell_ofConfig {A : Fin m → Fin n → ℝ} (hA : Function.Injecti
 
 /-- Canonical injective enumeration `Fin f.support.card → Fin n → ℝ` of `f.support`. -/
 noncomputable def supportConfig (f : TropicalPolynomial n) : Fin f.support.card → Fin n → ℝ :=
-  fun j ↦ (f.support.equivFin.symm j).1
+  fun j ↦ (f.support.equivFin.symm j).val
 
 /-- Coefficient tuple `Fin f.support.card → ℝ` induced by `f.coeff` along `f.supportConfig`. -/
 noncomputable def coeffConfig (f : TropicalPolynomial n) : Fin f.support.card → ℝ :=
@@ -467,12 +472,12 @@ theorem isTropMaximizer_supportConfig_iff (f : TropicalPolynomial n) (x : Fin n 
     IsTropMaximizer f.supportConfig f.coeffConfig x j ↔
       f.supportConfig j ∈ f.activeMonomials x := by
   rw [isTropMaximizer_iff, mem_activeMonomials]
-  refine ⟨fun h ↦ ⟨(f.support.equivFin.symm j).2, fun w' hw' ↦ ?_⟩, fun h k ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨(f.support.equivFin.symm j).property, fun w' hw' ↦ ?_⟩, fun h k ↦ ?_⟩
   · have h' := h (f.support.equivFin ⟨w', hw'⟩)
     simp only [supportConfig, coeffConfig, Equiv.symm_apply_apply] at h'
     rwa [dotProduct_comm x w', dotProduct_comm x]
   · simpa only [coeffConfig, dotProduct_comm] using
-      h.2 (f.supportConfig k) (f.support.equivFin.symm k).2
+      h.2 (f.supportConfig k) (f.support.equivFin.symm k).property
 
 /-- `tropConfigHypersurface f.supportConfig f.coeffConfig = f.hypersurface`. -/
 theorem tropConfigHypersurface_supportConfig (f : TropicalPolynomial n) :
@@ -480,7 +485,7 @@ theorem tropConfigHypersurface_supportConfig (f : TropicalPolynomial n) :
   rw [← hypersurface_ofConfig f.supportConfig_injective]
   have hsup : (ofConfig f.supportConfig f.coeffConfig).support = f.support := by
     ext w; rw [mem_support_ofConfig]
-    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (f.support.equivFin.symm j).2,
+    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (f.support.equivFin.symm j).property,
       fun hw ↦ ⟨f.support.equivFin ⟨w, hw⟩, by simp [supportConfig]⟩⟩
   ext x; simp only [mem_hypersurface_iff]
   have hact : (ofConfig f.supportConfig f.coeffConfig).activeMonomials x = f.activeMonomials x := by
@@ -508,7 +513,7 @@ theorem trop_eval_eq_maxTropEval_supportConfig (f : TropicalPolynomial n)
       Finset.le_sup' (tropTermEval f.supportConfig f.coeffConfig x)
         (Finset.mem_univ (f.support.equivFin ⟨w, hw⟩))
   · rw [tropTermEval_apply, coeffConfig, dotProduct_comm]
-    exact Finset.le_sup' (fun w ↦ f.coeff w + dotProduct x w) (f.support.equivFin.symm j).2
+    exact Finset.le_sup' (fun w ↦ f.coeff w + dotProduct x w) (f.support.equivFin.symm j).property
 
 /-- For $B \subseteq \mathrm{supp}(f)$, `normalCellCone` on the preimage index set equals
 `f.closedCell B`. -/
@@ -523,7 +528,7 @@ theorem normalCellCone_supportConfig (f : TropicalPolynomial n) {B : Finset (Fin
     simp only [supportConfig, coeffConfig, Equiv.symm_apply_apply] at hm
     rwa [dotProduct_comm x w', dotProduct_comm x w]
   · simpa only [coeffConfig, dotProduct_comm] using
-      hx (f.supportConfig j) hj (f.supportConfig k) (f.support.equivFin.symm k).2
+      hx (f.supportConfig j) hj (f.supportConfig k) (f.support.equivFin.symm k).property
 
 end TropicalPolynomial
 

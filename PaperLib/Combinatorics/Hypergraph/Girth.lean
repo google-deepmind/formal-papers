@@ -39,6 +39,11 @@ edge-minimal non-`2`-colorable (just non-`2`-colorable) hypergraphs
   hypergraphs, connectedness, and trivial zero-sum kernel.
 - `Hypergraph.exists_egirth_and_isTwoColorable_witnesses`: `[Nontrivial]` separation witnesses on
   `Fin 4` and `Fin 5`.
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,8 +178,8 @@ theorem egirth_anti_of_isSubhypergraph {H₁ H₂ : Hypergraph V} (hsub : H₁.I
 
 private def isoWalkMap {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H) :
     ∀ {u v : V} (w : G.Walk u v),
-      H.Walk (φ.toEquiv ⟨u, w.start_mem⟩).1 (φ.toEquiv ⟨v, w.end_mem⟩).1
-  | _, _, .nil hu => .nil (φ.toEquiv ⟨_, hu⟩).2
+      H.Walk (φ.toEquiv ⟨u, w.start_mem⟩).val (φ.toEquiv ⟨v, w.end_mem⟩).val
+  | _, _, .nil hu => .nil (φ.toEquiv ⟨_, hu⟩).property
   | u, _, .cons e he ha hb hne p =>
     .cons (mapSet φ.toEquiv e) (φ.map_edgeSet ▸ Set.mem_image_of_mem _ he)
       ((val_mem_mapSet_iff φ.toEquiv ⟨u, G.mem_vertexSet_of_mem_edgeSet he ha⟩).mpr ha)
@@ -190,10 +195,10 @@ private lemma length_isoWalkMap {G : Hypergraph V} {H : Hypergraph W} (φ : G.Is
 
 private lemma val_mem_vertices_isoWalkMap {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     {u v : V} (w : G.Walk u v) (x : V(G)) :
-    (φ.toEquiv x).1 ∈ (isoWalkMap φ w).vertices ↔ x.1 ∈ w.vertices := by
-  have heq : ∀ y : V(G), (φ.toEquiv x).1 = (φ.toEquiv y).1 ↔ x.1 = y.1 := fun y ↦
+    (φ.toEquiv x).val ∈ (isoWalkMap φ w).vertices ↔ x.val ∈ w.vertices := by
+  have heq : ∀ y : V(G), (φ.toEquiv x).val = (φ.toEquiv y).val ↔ x.val = y.val := fun y ↦
     ⟨fun h ↦ congrArg Subtype.val (φ.toEquiv.injective (Subtype.ext h)),
-      fun h ↦ congrArg (fun z : V(G) ↦ (φ.toEquiv z).1) (Subtype.ext h)⟩
+      fun h ↦ congrArg (fun z : V(G) ↦ (φ.toEquiv z).val) (Subtype.ext h)⟩
   induction w with
   | nil hu => simpa [isoWalkMap] using heq ⟨_, hu⟩
   | cons _ he ha _ _ _ ih =>
@@ -248,7 +253,7 @@ private lemma Iso.egirth_le {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
   refine le_iInf fun u ↦ le_iInf fun w ↦ le_iInf fun hw ↦ ?_
   calc (⨅ (x : W) (q : H.Walk x x) (_ : q.IsCycle), (q.length : ℕ∞))
       ≤ ((isoWalkMap φ w).length : ℕ∞) :=
-        iInf_le_of_le (φ.toEquiv ⟨u, w.start_mem⟩).1
+        iInf_le_of_le (φ.toEquiv ⟨u, w.start_mem⟩).val
           (iInf_le_of_le (isoWalkMap φ w) (iInf_le_of_le (Walk.isCycle_isoWalkMap φ hw) le_rfl))
     _ = (w.length : ℕ∞) := by rw [length_isoWalkMap]
 
@@ -297,8 +302,9 @@ theorem mem_edgeSet_of_pairwise_adj_of_four_le_egirth {H : Hypergraph V} (hu3 : 
     ({u, v, w} : Set V) ∈ E(H) ↔ H.Adj u v ∧ H.Adj v w ∧ H.Adj u w := by
   constructor
   · intro he
-    exact ⟨⟨_, he, by simp, by simp⟩, ⟨_, he, by simp, by simp⟩, ⟨_, he, by simp, by simp⟩⟩
-  · rintro ⟨⟨e₁, he₁, hu₁, hv₁⟩, ⟨e₂, he₂, hv₂, hw₂⟩, ⟨e₃, he₃, hu₃, hw₃⟩⟩
+    exact ⟨⟨huv, _, he, by simp, by simp⟩, ⟨hvw, _, he, by simp, by simp⟩,
+      ⟨huw, _, he, by simp, by simp⟩⟩
+  · rintro ⟨⟨_, e₁, he₁, hu₁, hv₁⟩, ⟨_, e₂, he₂, hv₂, hw₂⟩, ⟨_, e₃, he₃, hu₃, hw₃⟩⟩
     have hcard_uvw : ({u, v, w} : Set V).ncard = 3 := by
       rw [Set.ncard_insert_of_notMem (by simp [huv, huw]), Set.ncard_pair hvw]
     have heq_of_subset : ∀ {e : Set V}, e ∈ E(H) → ({u, v, w} : Set V) ⊆ e →
@@ -388,7 +394,7 @@ private lemma Iso.isTwoColorable_mp {G : Hypergraph V} {H : Hypergraph W} (φ : 
     (hG : G.IsTwoColorable) : H.IsTwoColorable := by
   classical
   obtain ⟨c, hc⟩ := hG
-  refine ⟨fun y ↦ if hy : y ∈ V(H) then c (φ.toEquiv.symm ⟨y, hy⟩).1 else false, fun f hf ↦ ?_⟩
+  refine ⟨fun y ↦ if hy : y ∈ V(H) then c (φ.toEquiv.symm ⟨y, hy⟩).val else false, fun f hf ↦ ?_⟩
   rw [← φ.map_edgeSet] at hf
   obtain ⟨e, he, rfl⟩ := hf
   obtain ⟨u, hu, v, hv, huv⟩ := hc e he
@@ -396,11 +402,11 @@ private lemma Iso.isTwoColorable_mp {G : Hypergraph V} {H : Hypergraph W} (φ : 
   have hvV : v ∈ V(G) := G.mem_vertexSet_of_mem_edgeSet he hv
   let u' := φ.toEquiv ⟨u, huV⟩
   let v' := φ.toEquiv ⟨v, hvV⟩
-  refine ⟨u'.1, (val_mem_mapSet_iff φ.toEquiv ⟨u, huV⟩).mpr hu,
-    v'.1, (val_mem_mapSet_iff φ.toEquiv ⟨v, hvV⟩).mpr hv, ?_⟩
+  refine ⟨u'.val, (val_mem_mapSet_iff φ.toEquiv ⟨u, huV⟩).mpr hu,
+    v'.val, (val_mem_mapSet_iff φ.toEquiv ⟨v, hvV⟩).mpr hv, ?_⟩
   dsimp only
-  rw [dite_eq_left u'.2, dite_eq_left v'.2]
-  change c (φ.toEquiv.symm u').1 ≠ c (φ.toEquiv.symm v').1
+  rw [dite_eq_left u'.property, dite_eq_left v'.property]
+  change c (φ.toEquiv.symm u').val ≠ c (φ.toEquiv.symm v').val
   simpa [u', v'] using huv
 
 /-- Hypergraph isomorphisms preserve `2`-colorability. -/
@@ -430,7 +436,7 @@ theorem isJustNonTwoColorable_iff {H : Hypergraph V} :
 /-- Every just non-`2`-colorable hypergraph has at least one hyperedge. -/
 theorem IsJustNonTwoColorable.edgeSet_nonempty {H : Hypergraph V}
     (h : H.IsJustNonTwoColorable) : E(H).Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun hE ↦ h.1 (isTwoColorable_of_empty_edges hE)
+  Set.ne_empty_iff_nonempty.mp fun hE ↦ h.1 (isTwoColorable_of_empty_edges hE)
 
 /-- A just non-`2`-colorable hypergraph with nonempty vertex set and no isolated vertices has
 nonempty hyperedges (`∅ ∉ E(H)`). -/
@@ -583,7 +589,7 @@ theorem exists_egirth_and_isTwoColorable_witnesses :
         edgeSet := {e | e.ncard = 3}
         subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
     refine ⟨H4, fun e he ↦ ⟨Set.toFinite e, he⟩, ?_, ?_⟩
-    · refine ⟨fun i ↦ i.1 < 2, fun e he ↦ ?_⟩
+    · refine ⟨fun i ↦ i.val < 2, fun e he ↦ ?_⟩
       by_contra hmono
       push Not at hmono
       have hcard3 : (Set.toFinite e).toFinset.card = 3 := by
@@ -592,14 +598,14 @@ theorem exists_egirth_and_isTwoColorable_witnesses :
           (Set.toFinite e).toFinset ⊆ ({2, 3} : Finset (Fin 4)) := by
         obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (Set.toFinite e).toFinset.card)
         have hxe : x ∈ e := (Set.toFinite e).mem_toFinset.mp hx
-        by_cases hx2 : x.1 < 2
+        by_cases hx2 : x.val < 2
         · left; intro y hy
           have hye := (Set.toFinite e).mem_toFinset.mp hy
-          have hy2 : y.1 < 2 := by simpa [hx2] using hmono x hxe y hye
+          have hy2 : y.val < 2 := by simpa [hx2] using hmono x hxe y hye
           fin_cases y <;> simp_all
         · right; intro y hy
           have hye := (Set.toFinite e).mem_toFinset.mp hy
-          have hy2 : ¬ y.1 < 2 := by simpa [hx2] using hmono x hxe y hye
+          have hy2 : ¬ y.val < 2 := by simpa [hx2] using hmono x hxe y hye
           fin_cases y <;> simp_all
       rcases hsub with h | h <;> have hle := Finset.card_le_card h <;> simp [hcard3] at hle
     · refine le_antisymm ?_ (two_le_egirth H4)

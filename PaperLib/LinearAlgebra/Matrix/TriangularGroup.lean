@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.RingTheory.UnimodularRow.BassStableRange
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.BlockSucc
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
@@ -38,6 +38,11 @@ stable range one (`Ring.HasStableRangeOne R`), inside `namespace Matrix`:
   `Matrix.LowerUnitriangularGroup.map_surjective`.
 - `Matrix.exists_upperTri_mul_lowerUnitri_mul_upperUnitri_of_hasStableRangeOne`,
   `Matrix.exists_lowerTri_mul_upperUnitri_mul_lowerUnitri_of_hasStableRangeOne`.
+
+## References
+
+* V. A. Bovdi, V. P. Shchedryk, *Generating solutions of a linear equation and structure of
+  elements of the Zelisko group*, arXiv:2104.11439 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +260,7 @@ theorem mem_iff {g : GL m R} :
 /-- The matrix underlying an element of `Matrix.lowerTriangularGroup` is lower triangular. -/
 theorem isLowerTriangular (g : lowerTriangularGroup m R) :
     ((g : GL m R) : Matrix m m R).IsLowerTriangular := by
-  exact g.2
+  exact g.property
 
 /-- Base change along a commutative ring homomorphism maps `lowerTriangularGroup m R` to
 `lowerTriangularGroup m S`. -/
@@ -292,7 +297,7 @@ theorem mem_iff {g : GL m R} :
 unitriangular. -/
 theorem isLowerUnitriangular (g : lowerUnitriangularGroup m R) :
     ((g : GL m R) : Matrix m m R).IsLowerUnitriangular := by
-  exact g.2
+  exact g.property
 
 /-- A lower-unitriangular matrix is lower triangular. -/
 theorem isLowerTriangular (g : lowerUnitriangularGroup m R) :
@@ -396,11 +401,11 @@ groups. -/
 def lowerTriangularGroupEquivUpper :
     lowerTriangularGroup m R ≃* TauCeti.upperTriangularGroup m R where
   toFun g := ⟨Matrix.GeneralLinearGroup.inverseTranspose g,
-    mem_lowerTriangularGroup_iff_inverseTranspose_mem.mp g.2⟩
+    mem_lowerTriangularGroup_iff_inverseTranspose_mem.mp g.property⟩
   invFun u := ⟨Matrix.GeneralLinearGroup.inverseTranspose u, by
     rw [mem_lowerTriangularGroup_iff_inverseTranspose_mem,
       Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose]
-    exact u.2⟩
+    exact u.property⟩
   left_inv g := by
     apply Subtype.ext
     exact Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose _
@@ -416,11 +421,11 @@ matrix groups. -/
 def lowerUnitriangularGroupEquivUpper :
     lowerUnitriangularGroup m R ≃* TauCeti.upperUnitriangularGroup m R where
   toFun g := ⟨Matrix.GeneralLinearGroup.inverseTranspose g,
-    mem_lowerUnitriangularGroup_iff_inverseTranspose_mem.mp g.2⟩
+    mem_lowerUnitriangularGroup_iff_inverseTranspose_mem.mp g.property⟩
   invFun u := ⟨Matrix.GeneralLinearGroup.inverseTranspose u, by
     rw [mem_lowerUnitriangularGroup_iff_inverseTranspose_mem,
       Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose]
-    exact u.2⟩
+    exact u.property⟩
   left_inv g := by
     apply Subtype.ext
     exact Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose _
@@ -646,16 +651,16 @@ theorem exists_upperTri_mul_lowerUnitri_mul_upperUnitri_of_hasStableRangeOne
       have hdet := Matrix.twoBlockTriangular_det' (B : Matrix (Fin (n + 1)) (Fin (n + 1)) R) p hp
       let eSub : Fin n ≃ {i : Fin (n + 1) // p i} :=
         { toFun := fun i ↦ ⟨i.castSucc, (Fin.castSucc_lt_last i).ne⟩
-          invFun := fun i ↦ Fin.castPred i.1 i.2
+          invFun := fun i ↦ Fin.castPred i.val i.property
           left_inv := fun _ ↦ Fin.castPred_castSucc
-          right_inv := fun i ↦ Subtype.ext (Fin.castSucc_castPred i.1 i.2) }
-      have hsub : ((B : Matrix (Fin (n + 1)) (Fin (n + 1)) R).toSquareBlockProp p).det =
+          right_inv := fun i ↦ Subtype.ext (Fin.castSucc_castPred i.val i.property) }
+      have hsub : ((B : Matrix (Fin (n + 1)) (Fin (n + 1)) R).toBlock p p).det =
           B₀.det := by
         rw [← Matrix.det_reindex_self eSub.symm]
         rfl
       let _ : Unique {i : Fin (n + 1) // ¬ p i} :=
-        ⟨⟨⟨Fin.last n, not_not.mpr rfl⟩⟩, fun i ↦ Subtype.ext (not_not.mp i.2)⟩
-      have hlast : ((B : Matrix (Fin (n + 1)) (Fin (n + 1)) R).toSquareBlockProp (¬ p ·)).det =
+        ⟨⟨⟨Fin.last n, not_not.mpr rfl⟩⟩, fun i ↦ Subtype.ext (not_not.mp i.property)⟩
+      have hlast : ((B : Matrix (Fin (n + 1)) (Fin (n + 1)) R).toBlock (¬ p ·) (¬ p ·)).det =
           (u : R) := by
         rw [Matrix.det_unique]
         exact hB_last_last
@@ -671,7 +676,7 @@ theorem exists_upperTri_mul_lowerUnitri_mul_upperUnitri_of_hasStableRangeOne
     let w : Fin n → R := ((u⁻¹ : Rˣ) : R) • (rowLast ᵥ*
       ((U₀⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R))
     let T₂ : GL (Fin (n + 1)) R :=
-      TauCeti.glBlockSucc R n T₀ * diagGL (Fin.snoc (fun _ ↦ 1) u)
+      TauCeti.glBlockSucc R n T₀ * Matrix.GeneralLinearGroup.diagonal (Fin.snoc (fun _ ↦ 1) u)
     let U₂ : GL (Fin (n + 1)) R := TauCeti.glBlockSucc R n U₀
     let L₂M : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
       Matrix.blockSucc (L₀ : Matrix (Fin n) (Fin n) R) +
@@ -724,16 +729,16 @@ theorem exists_upperTri_mul_lowerUnitri_mul_upperUnitri_of_hasStableRangeOne
       have hT₂_cs_cs (a b : Fin n) :
           (T₂ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) a.castSucc b.castSucc =
             (T₀ : Matrix (Fin n) (Fin n) R) a b := by
-        simp [T₂, Units.val_mul, Matrix.mul_diagonal]
+        simp [T₂, Units.val_mul]
       have hT₂_cs_last (a : Fin n) :
           (T₂ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) a.castSucc (Fin.last n) = 0 := by
-        simp [T₂, Units.val_mul, Matrix.mul_diagonal]
+        simp [T₂, Units.val_mul]
       have hT₂_last_cs (b : Fin n) :
           (T₂ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (Fin.last n) b.castSucc = 0 := by
-        simp [T₂, Units.val_mul, Matrix.mul_diagonal]
+        simp [T₂, Units.val_mul]
       have hT₂_last_last :
           (T₂ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (Fin.last n) (Fin.last n) = (u : R) := by
-        simp [T₂, Units.val_mul, Matrix.mul_diagonal]
+        simp [T₂, Units.val_mul]
       have hL₂_cs_cs (a b : Fin n) :
           (L₂ : Matrix (Fin (n + 1)) (Fin (n + 1)) R) a.castSucc b.castSucc =
             (L₀ : Matrix (Fin n) (Fin n) R) a b := by

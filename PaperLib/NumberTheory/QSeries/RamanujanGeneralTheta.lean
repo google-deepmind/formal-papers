@@ -57,6 +57,12 @@ fraction for the reciprocal Rogers--Ramanujan quotient:
   `QSeries.ramanujanF_rogers_ramanujan_quotient`.
 * `QSeries.ramanujanF_half_ne_zero`, `QSeries.ramanujanPsiAnalytic_half_ne_zero`,
   `QSeries.rogers_ramanujan_half_witness`, `QSeries.ramanujanF_sub_neg_zero_counterexample`.
+
+## References
+
+* Shruthi C. Bhat, B. R. Srivatsa Kumar, *On Ramanujan's Continued Fractions of Orders Five,
+  Ten, and Twenty and Associated Lambert Series Identities*, arXiv:2601.10752 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

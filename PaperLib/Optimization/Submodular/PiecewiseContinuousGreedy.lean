@@ -40,6 +40,9 @@ avoiding the Darboux constancy obstruction of everywhere-differentiable indicato
 * Jan Vondrák, *Optimal Approximation for the Submodular Welfare Problem in the Value Oracle
   Model*, Proceedings of the 40th Annual ACM Symposium on Theory of Computing (STOC 2008),
   pp. 67–74 (2008), DOI `10.1145/1374376.1374389`.
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

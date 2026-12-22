@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.ErgodicDualityPrinciple.OrderUnit
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.Normed.Module.WeakDual
@@ -33,10 +34,9 @@ identity map and boolean negation.
 
 * `MeasureTheory.integrable_continuousMap`: every continuous real-valued function on a compact
   Borel space is integrable against any finite measure.
-* `MeasureTheory.integralPositiveLinearMap`: integration against a finite Borel measure on a
-  compact space as a positive linear functional `C(X, ℝ) →ₚ[ℝ] ℝ`.
 * `MeasureTheory.isInvariantState_integralPositiveLinearMap`: a `τ`-invariant probability measure
-  induces a `ContinuousMap.koopman τ`-invariant state on `(C(X, ℝ), 1)`.
+  induces a `ContinuousMap.koopman τ`-invariant state on `(C(X, ℝ), 1)` via
+  `ContinuousMap.integralPositiveLinearMap`.
 * `MeasureTheory.eq_of_regular_forall_integral_continuousMap_eq`: two regular Borel measures on a
   compact Hausdorff space having equal integrals on all `C(X, ℝ)` coincide.
 * `MeasureTheory.existsUnique_regular_measurePreserving_isProbabilityMeasure_of_isInvariantState`:
@@ -84,37 +84,20 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [
 any finite measure. -/
 theorem integrable_continuousMap {μ : Measure X} [IsFiniteMeasure μ] (h : C(X, ℝ)) :
     Integrable h μ :=
-  h.continuous.integrable_of_hasCompactSupport (.of_compactSpace h)
-
-/-- Integration against a finite Borel measure `μ` on a compact space `X` viewed as a positive
-linear functional `C(X, ℝ) →ₚ[ℝ] ℝ`. -/
-noncomputable def integralPositiveLinearMap (μ : Measure X) [IsFiniteMeasure μ] :
-    C(X, ℝ) →ₚ[ℝ] ℝ where
-  toFun h := ∫ x, h x ∂μ
-  map_add' f g := integral_add (integrable_continuousMap f) (integrable_continuousMap g)
-  map_smul' c f := integral_smul c f
-  monotone' _ _ hfg := integral_mono (integrable_continuousMap _) (integrable_continuousMap _) hfg
-
-/-- Definitional characterization of the underlying function of `integralPositiveLinearMap μ`. -/
-lemma integralPositiveLinearMap_def (μ : Measure X) [IsFiniteMeasure μ] :
-    ⇑(integralPositiveLinearMap μ) = fun h : C(X, ℝ) ↦ ∫ x, h x ∂μ := by rfl
-
-/-- Evaluation of `integralPositiveLinearMap μ` on a continuous function `h : C(X, ℝ)`. -/
-@[simp, grind =]
-lemma integralPositiveLinearMap_apply (μ : Measure X) [IsFiniteMeasure μ] (h : C(X, ℝ)) :
-    integralPositiveLinearMap μ h = ∫ x, h x ∂μ := by rfl
+  h.integrable μ
 
 /-- Integration against a `τ`-invariant Borel probability measure `μ` on a compact space `X` forms
 a `ContinuousMap.koopman τ`-invariant state with respect to `1 : C(X, ℝ)`. -/
 theorem isInvariantState_integralPositiveLinearMap {τ : C(X, X)} {μ : Measure X}
     [IsProbabilityMeasure μ] (hμ : MeasurePreserving τ μ μ) :
     PositiveLinearMap.IsInvariantState (ContinuousMap.koopman τ) 1
-      (integralPositiveLinearMap μ) := by
+      (ContinuousMap.integralPositiveLinearMap μ) := by
   rw [PositiveLinearMap.isInvariantState_iff]
   refine ⟨by simp, ?_⟩
   ext h
-  change integralPositiveLinearMap μ (ContinuousMap.koopman τ h) = integralPositiveLinearMap μ h
-  rw [integralPositiveLinearMap_apply, integralPositiveLinearMap_apply]
+  change ContinuousMap.integralPositiveLinearMap μ (ContinuousMap.koopman τ h) =
+    ContinuousMap.integralPositiveLinearMap μ h
+  rw [ContinuousMap.integralPositiveLinearMap_apply, ContinuousMap.integralPositiveLinearMap_apply]
   calc
     ∫ x, ContinuousMap.koopman τ h x ∂μ = ∫ x, h (τ x) ∂μ := by simp
     _ = ∫ y, h y ∂(μ.map τ) :=
@@ -125,17 +108,19 @@ theorem isInvariantState_integralPositiveLinearMap {τ : C(X, X)} {μ : Measure 
 probability measure is bounded above by the upper cohomological ergodic envelope. -/
 theorem integral_le_ergodicUpperEnvelope_of_measurePreserving {τ : C(X, X)} {μ : Measure X}
     [IsProbabilityMeasure μ] (hμ : MeasurePreserving τ μ μ) (f : C(X, ℝ)) :
-    ∫ x, f x ∂μ ≤ PositiveLinearMap.ergodicUpperEnvelope (ContinuousMap.koopman τ) 1 f :=
-  (isInvariantState_integralPositiveLinearMap hμ).apply_le_ergodicUpperEnvelope
-    ContinuousMap.isOrderUnit_one f
+    ∫ x, f x ∂μ ≤ PositiveLinearMap.ergodicUpperEnvelope (ContinuousMap.koopman τ) 1 f := by
+  simpa only [ContinuousMap.integralPositiveLinearMap_apply] using
+    (isInvariantState_integralPositiveLinearMap hμ).apply_le_ergodicUpperEnvelope
+      ContinuousMap.isOrderUnit_one f
 
 /-- On a compact Borel space `X`, the integral of `f : C(X, ℝ)` against any `τ`-invariant
 probability measure is bounded below by the lower cohomological ergodic envelope. -/
 theorem ergodicLowerEnvelope_le_integral_of_measurePreserving {τ : C(X, X)} {μ : Measure X}
     [IsProbabilityMeasure μ] (hμ : MeasurePreserving τ μ μ) (f : C(X, ℝ)) :
-    PositiveLinearMap.ergodicLowerEnvelope (ContinuousMap.koopman τ) 1 f ≤ ∫ x, f x ∂μ :=
-  (isInvariantState_integralPositiveLinearMap hμ).ergodicLowerEnvelope_le_apply
-    ContinuousMap.isOrderUnit_one f
+    PositiveLinearMap.ergodicLowerEnvelope (ContinuousMap.koopman τ) 1 f ≤ ∫ x, f x ∂μ := by
+  simpa only [ContinuousMap.integralPositiveLinearMap_apply] using
+    (isInvariantState_integralPositiveLinearMap hμ).ergodicLowerEnvelope_le_apply
+      ContinuousMap.isOrderUnit_one f
 
 end CompactBorel
 
@@ -190,7 +175,7 @@ private noncomputable def invariantStateToWeakDual {X : Type*} [TopologicalSpace
   StrongDual.toWeakDual (L.toLinearMap.mkContinuous ‖L 1‖ fun g ↦ by
     have hdom : ∀ h : C(X, ℝ), h ≤ ‖h‖ • (1 : C(X, ℝ)) := fun h x ↦ by
       simpa using h.apply_le_norm x
-    have habs := PositiveLinearMap.abs_apply_le_mul_norm L hdom g
+    have habs := PositiveLinearMap.abs_apply_le_mul_norm L (fun _ _ ↦ map_rel L) hdom g
     simpa [Real.norm_eq_abs] using habs.trans
       (mul_le_mul_of_nonneg_right (le_abs_self (L 1)) (norm_nonneg g)))
 
@@ -219,18 +204,18 @@ private lemma isCompact_weakDualInvariantStateSet {X : Type*} [TopologicalSpace 
     let L : C(X, ℝ) →ₚ[ℝ] ℝ := weakDualToPositiveLinearMap ψ hψpos
     have hdom : ∀ h : C(X, ℝ), h ≤ ‖h‖ • (1 : C(X, ℝ)) := fun h x ↦ by
       simpa using h.apply_le_norm x
-    have habs := PositiveLinearMap.abs_apply_le_mul_norm L hdom g
+    have habs := PositiveLinearMap.abs_apply_le_mul_norm L (fun _ _ ↦ map_rel L) hdom g
     simpa [L, Real.norm_eq_abs, hψ1] using habs
   have hclosed : IsClosed (weakDualInvariantStateSet τ) := by
     have hc1 : IsClosed {ψ : WeakDual ℝ C(X, ℝ) | ψ 1 = 1} :=
-      isClosed_eq (WeakDual.eval_continuous 1) continuous_const
+      isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const
     have hc2 : IsClosed {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), 0 ≤ g → 0 ≤ ψ g} := by
       have h2 : {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), 0 ≤ g → 0 ≤ ψ g} =
           ⋂ g : C(X, ℝ), ⋂ (_ : 0 ≤ g), {ψ : WeakDual ℝ C(X, ℝ) | 0 ≤ ψ g} := by
         ext ψ; simp
       rw [h2]
       exact isClosed_iInter fun g ↦ isClosed_iInter fun _ ↦
-        isClosed_le continuous_const (WeakDual.eval_continuous g)
+        isClosed_le continuous_const (WeakDual.continuous_eval continuous_id g)
     have hc3 : IsClosed
         {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), ψ (ContinuousMap.koopman τ g) = ψ g} := by
       have h3 : {ψ : WeakDual ℝ C(X, ℝ) | ∀ g : C(X, ℝ), ψ (ContinuousMap.koopman τ g) = ψ g} =
@@ -238,8 +223,8 @@ private lemma isCompact_weakDualInvariantStateSet {X : Type*} [TopologicalSpace 
         ext ψ; simp
       rw [h3]
       exact isClosed_iInter fun g ↦
-        isClosed_eq (WeakDual.eval_continuous (ContinuousMap.koopman τ g))
-          (WeakDual.eval_continuous g)
+        isClosed_eq (WeakDual.continuous_eval continuous_id (ContinuousMap.koopman τ g))
+          (WeakDual.continuous_eval continuous_id g)
     exact hc1.inter (hc2.inter hc3)
   exact (WeakDual.isCompact_closedBall (0 : StrongDual ℝ C(X, ℝ)) 1).of_isClosed_subset
     hclosed hsub
@@ -253,7 +238,7 @@ private lemma exists_extreme_weakDualInvariantState_apply_eq {X : Type*} [Topolo
     { toFun := fun ψ ↦ ψ f
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      cont := WeakDual.eval_continuous f }
+      cont := WeakDual.continuous_eval continuous_id f }
   let Fset : Set (WeakDual ℝ C(X, ℝ)) := evalF.toExposed S
   have hexp : IsExposed ℝ S Fset := ContinuousLinearMap.toExposed.isExposed
   have hcompF : IsCompact Fset := hexp.isCompact (isCompact_weakDualInvariantStateSet τ)
@@ -322,36 +307,43 @@ theorem exists_ergodic_regular_isProbabilityMeasure_integral_eq_ergodicUpperEnve
       rw [← hcomb]
       exact (Measure.absolutelyContinuous_smul ha.ne').add_right (b • ν₂)
     have hν₁_reg : ν₁.Regular := Measure.AbsolutelyContinuous.regular hac₁
-    let ψ₁ : WeakDual ℝ C(X, ℝ) := invariantStateToWeakDual (integralPositiveLinearMap ν₁)
-    let ψ₂ : WeakDual ℝ C(X, ℝ) := invariantStateToWeakDual (integralPositiveLinearMap ν₂)
+    let ψ₁ : WeakDual ℝ C(X, ℝ) :=
+      invariantStateToWeakDual (ContinuousMap.integralPositiveLinearMap ν₁)
+    let ψ₂ : WeakDual ℝ C(X, ℝ) :=
+      invariantStateToWeakDual (ContinuousMap.integralPositiveLinearMap ν₂)
     have hL₁ := isInvariantState_integralPositiveLinearMap hν₁_mp
     have hL₂ := isInvariantState_integralPositiveLinearMap hν₂_mp
     have hψ₁_mem : ψ₁ ∈ weakDualInvariantStateSet τ :=
-      ⟨hL₁.map_unit, fun g hg ↦ map_nonneg (integralPositiveLinearMap ν₁) hg,
+      ⟨hL₁.map_unit, fun g hg ↦ map_nonneg (ContinuousMap.integralPositiveLinearMap ν₁) hg,
         fun g ↦ hL₁.map_apply g⟩
     have hψ₂_mem : ψ₂ ∈ weakDualInvariantStateSet τ :=
-      ⟨hL₂.map_unit, fun g hg ↦ map_nonneg (integralPositiveLinearMap ν₂) hg,
+      ⟨hL₂.map_unit, fun g hg ↦ map_nonneg (ContinuousMap.integralPositiveLinearMap ν₂) hg,
         fun g ↦ hL₂.map_apply g⟩
     have hψ_seg : ψ_star ∈ openSegment ℝ ψ₁ ψ₂ := by
       refine ⟨a.toReal, b.toReal, ENNReal.toReal_pos ha.ne' ha_top,
         ENNReal.toReal_pos hb.ne' hb_top, ?_, ?_⟩
       · rw [← ENNReal.toReal_add ha_top hb_top, hab, ENNReal.toReal_one]
       · refine DFunLike.ext _ _ fun g ↦ ?_
-        change a.toReal * (∫ x, g x ∂ν₁) + b.toReal * (∫ x, g x ∂ν₂) = ψ_star g
+        have hψ₁g : ψ₁ g = ∫ x, g x ∂ν₁ := ContinuousMap.integralPositiveLinearMap_apply ν₁ g
+        have hψ₂g : ψ₂ g = ∫ x, g x ∂ν₂ := ContinuousMap.integralPositiveLinearMap_apply ν₂ g
         have hfin₁ : IsFiniteMeasure (a • ν₁) := ⟨by simp [ha_top.lt_top]⟩
         have hfin₂ : IsFiniteMeasure (b • ν₂) := ⟨by simp [hb_top.lt_top]⟩
         calc
-          a.toReal * (∫ x, g x ∂ν₁) + b.toReal * (∫ x, g x ∂ν₂)
-              = (∫ x, g x ∂(a • ν₁)) + (∫ x, g x ∂(b • ν₂)) := by
+          (a.toReal • ψ₁ + b.toReal • ψ₂) g
+              = a.toReal * (∫ x, g x ∂ν₁) + b.toReal * (∫ x, g x ∂ν₂) := by
+                simp [hψ₁g, hψ₂g]
+          _ = (∫ x, g x ∂(a • ν₁)) + (∫ x, g x ∂(b • ν₂)) := by
                 simp [integral_smul_measure]
           _ = ∫ x, g x ∂(a • ν₁ + b • ν₂) :=
-                (integral_add_measure (integrable_continuousMap g)
-                  (integrable_continuousMap g)).symm
+                (integral_add_measure (g.integrable _) (g.integrable _)).symm
           _ = ∫ x, g x ∂μ_star := by rw [hcomb]
           _ = L_star g := hμ_int g
           _ = ψ_star g := rfl
     have hψ₁_eq : ψ₁ = ψ_star := hψ_ext.2 hψ₁_mem hψ₂_mem hψ_seg
-    exact hμ_uniq ν₁ ⟨hν₁_mp, hν₁_reg, hν₁_prob, fun g ↦ DFunLike.congr_fun hψ₁_eq g⟩
+    exact hμ_uniq ν₁ ⟨hν₁_mp, hν₁_reg, hν₁_prob, fun g ↦ by
+      have h : ContinuousMap.integralPositiveLinearMap ν₁ g = L_star g :=
+        DFunLike.congr_fun hψ₁_eq g
+      rwa [ContinuousMap.integralPositiveLinearMap_apply] at h⟩
   exact ⟨μ_star, Ergodic.of_mem_extremePoints hμ_ext, hμ_reg, hμ_prob, (hμ_int f).trans hψ_f⟩
 
 /-- **Ergodic optimization duality (lower attainment)**: for every continuous self-map `τ : C(X, X)`
@@ -385,7 +377,7 @@ theorem sSup_integral_measurePreserving_eq_ergodicUpperEnvelope (τ : C(X, X)) (
       PositiveLinearMap.ergodicUpperEnvelope (ContinuousMap.koopman τ) 1 f := by
   obtain ⟨μ₀, hμ₀_erg, -, hμ₀_prob, hμ₀_int⟩ :=
     exists_ergodic_regular_isProbabilityMeasure_integral_eq_ergodicUpperEnvelope τ f
-  refine IsLUB.csSup_eq ⟨?_, ?_⟩ ⟨∫ x, f x ∂μ₀, μ₀, hμ₀_erg.toMeasurePreserving, hμ₀_prob, rfl⟩
+  refine IsLUB.sSup_eq ⟨?_, ?_⟩
   · rintro _ ⟨μ, hμ_mp, hμ_prob, rfl⟩
     exact integral_le_ergodicUpperEnvelope_of_measurePreserving hμ_mp f
   · intro b hb
@@ -399,7 +391,7 @@ theorem sSup_integral_ergodic_eq_ergodicUpperEnvelope (τ : C(X, X)) (f : C(X, �
       PositiveLinearMap.ergodicUpperEnvelope (ContinuousMap.koopman τ) 1 f := by
   obtain ⟨μ₀, hμ₀_erg, -, hμ₀_prob, hμ₀_int⟩ :=
     exists_ergodic_regular_isProbabilityMeasure_integral_eq_ergodicUpperEnvelope τ f
-  refine IsLUB.csSup_eq ⟨?_, ?_⟩ ⟨∫ x, f x ∂μ₀, μ₀, hμ₀_erg, hμ₀_prob, rfl⟩
+  refine IsLUB.sSup_eq ⟨?_, ?_⟩
   · rintro _ ⟨μ, hμ_erg, hμ_prob, rfl⟩
     exact integral_le_ergodicUpperEnvelope_of_measurePreserving hμ_erg.toMeasurePreserving f
   · intro b hb
@@ -413,7 +405,7 @@ theorem sInf_integral_measurePreserving_eq_ergodicLowerEnvelope (τ : C(X, X)) (
       PositiveLinearMap.ergodicLowerEnvelope (ContinuousMap.koopman τ) 1 f := by
   obtain ⟨μ₀, hμ₀_erg, -, hμ₀_prob, hμ₀_int⟩ :=
     exists_ergodic_regular_isProbabilityMeasure_integral_eq_ergodicLowerEnvelope τ f
-  refine IsGLB.csInf_eq ⟨?_, ?_⟩ ⟨∫ x, f x ∂μ₀, μ₀, hμ₀_erg.toMeasurePreserving, hμ₀_prob, rfl⟩
+  refine IsGLB.sInf_eq ⟨?_, ?_⟩
   · rintro _ ⟨μ, hμ_mp, hμ_prob, rfl⟩
     exact ergodicLowerEnvelope_le_integral_of_measurePreserving hμ_mp f
   · intro b hb
@@ -427,7 +419,7 @@ theorem sInf_integral_ergodic_eq_ergodicLowerEnvelope (τ : C(X, X)) (f : C(X, �
       PositiveLinearMap.ergodicLowerEnvelope (ContinuousMap.koopman τ) 1 f := by
   obtain ⟨μ₀, hμ₀_erg, -, hμ₀_prob, hμ₀_int⟩ :=
     exists_ergodic_regular_isProbabilityMeasure_integral_eq_ergodicLowerEnvelope τ f
-  refine IsGLB.csInf_eq ⟨?_, ?_⟩ ⟨∫ x, f x ∂μ₀, μ₀, hμ₀_erg, hμ₀_prob, rfl⟩
+  refine IsGLB.sInf_eq ⟨?_, ?_⟩
   · rintro _ ⟨μ, hμ_erg, hμ_prob, rfl⟩
     exact ergodicLowerEnvelope_le_integral_of_measurePreserving hμ_erg.toMeasurePreserving f
   · intro b hb

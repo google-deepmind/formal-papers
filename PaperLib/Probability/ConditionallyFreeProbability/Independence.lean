@@ -562,7 +562,7 @@ private theorem mul_mem_span_and_apply_mul_of_fiber
     obtain ⟨t, -, rfl⟩ := List.mem_map.mp (List.mem_of_mem_getLast? ha)
     rw [List.head?_map, Option.mem_map] at hb
     obtain ⟨y, hy, rfl⟩ := hb
-    exact hg₂ y hy (hab ▸ t.2)
+    exact hg₂ y hy (hab ▸ t.property)
   have hwu : ∀ x ∈ u, x.2 ∈ B x.1 := by
     simp only [u, f, List.mem_map]
     rintro _ ⟨x, hx, rfl⟩
@@ -584,7 +584,7 @@ private theorem mul_mem_span_and_apply_mul_of_fiber
   have hphi_u : (u.map fun x ↦ φ x.2).prod = ((z :: w₁').map fun x ↦ φ x.2).prod := by
     simp [u, f, Function.comp_def]
   refine ⟨fun k' hk' ↦ ⟨u ++ w₂, halt_app, hw_app, hc_app, ?_, ?_⟩, ?_⟩
-  · simp [u, f, z.1.2, hk'.symm]
+  · simp [u, f, z.1.property, hk'.symm]
   · rw [List.map_append, List.prod_append, hsnd_u]
   · calc
       φ (((z :: w₁').map Prod.snd).prod * (w₂.map Prod.snd).prod)

@@ -40,6 +40,8 @@ boundaryless smooth manifolds, unconditionally under standard Lean axioms.
   **46**, Academic Press, 1972 (Ch. II, §7).
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics **8**, Walter de
   Gruyter, 1987.
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,10 +225,10 @@ private theorem exists_orthogonal_ball_covering_homotopy
         congrArg Subtype.val (Subsingleton.elim _ 0)
       have hsum := hproj_add (w : W); rwa [h0, add_zero] at hsum
     refine ⟨fun p ↦ ⟨(a p : W), ha_mem p⟩,
-      Continuous.subtype_mk (continuous_subtype_val.comp ha_cont) _, ?_, ?_, ?_, ?_⟩
+      Continuous.subtype_mk (continuous_subtypeVal.comp ha_cont) _, ?_, ?_, ?_, ?_⟩
     · intro k x t; apply Subtype.ext
       have hπ : πX₀ (k • x) = πX₀ x := Quotient.sound ⟨k, rfl⟩
-      change (a (k • x, t) : W) = k • (a (x, t) : W); rw [(a (x, t)).2 k]; simp only [a, hπ]
+      change (a (k • x, t) : W) = k • (a (x, t) : W); rw [(a (x, t)).property k]; simp only [a, hπ]
     · intro x; apply Subtype.ext
       change (decomp.fixedProj (F₀ (πX₀ x, 0)) : W) = (w₀ x : W)
       rw [hF₀_zero, decomp.fixedProj_mk, hproj_eq]
@@ -243,7 +245,7 @@ private theorem exists_orthogonal_ball_covering_homotopy
     let ρ_perp : K →* (W_perp →L[ℝ] W_perp) :=
       { toFun := fun k ↦ LinearMap.toContinuousLinearMap
           { toFun := fun v ↦ ⟨k • (v : W),
-              PaperLib.Manifold.smul_mem_fixedSubspace_orthogonal hnormW k v.2⟩
+              PaperLib.Manifold.smul_mem_fixedSubspace_orthogonal hnormW k v.property⟩
             map_add' := fun u v ↦ Subtype.ext (smul_add k (u : W) (v : W))
             map_smul' := fun c v ↦ Subtype.ext (smul_comm c k (v : W)).symm }
         map_one' := by ext v; exact one_smul K (v : W)
@@ -255,7 +257,8 @@ private theorem exists_orthogonal_ball_covering_homotopy
         change ((ρ_perp k v : W_perp) : W) = (W_perp.orthogonalProjectionOnto (ρ k (v : W)) : W)
         rw [← hsmul_eq k (v : W)]
         exact (congrArg Subtype.val (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-          ⟨k • (v : W), PaperLib.Manifold.smul_mem_fixedSubspace_orthogonal hnormW k v.2⟩)).symm
+          ⟨k • (v : W), PaperLib.Manifold.smul_mem_fixedSubspace_orthogonal hnormW k
+              v.property⟩)).symm
       rw [hfun]
       exact (ContinuousLinearMap.compL ℝ W_perp W W_perp
         W_perp.orthogonalProjectionOnto).continuous.comp
@@ -272,56 +275,56 @@ private theorem exists_orthogonal_ball_covering_homotopy
       have hπ : πX₀ (k • x) = πX₀ x := Quotient.sound ⟨k, rfl⟩
       change 0 < decomp.radialNorm (F₀ (πX₀ (k • x), 0)); rwa [hπ]
     let actU₀ : MulAction K U₀ :=
-      { smul := fun k x ↦ ⟨k • x.1, hU₀_inv k x.2⟩
-        one_smul := fun x ↦ Subtype.ext (one_smul K x.1)
-        mul_smul := fun k₁ k₂ x ↦ Subtype.ext (mul_smul k₁ k₂ x.1) }
+      { smul := fun k x ↦ ⟨k • x.val, hU₀_inv k x.property⟩
+        one_smul := fun x ↦ Subtype.ext (one_smul K x.val)
+        mul_smul := fun k₁ k₂ x ↦ Subtype.ext (mul_smul k₁ k₂ x.val) }
     let _ := actU₀
     have _ : ContinuousSMul K U₀ :=
-      ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)) _⟩
+      ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)) _⟩
     have _ : SecondCountableTopology U₀ := Topology.IsInducing.subtypeVal.secondCountableTopology
-    have hb₀_pos : ∀ x : U₀, 0 < ‖W_perp.orthogonalProjectionOnto (w₀ x.1 : W)‖ := fun x ↦ by
-      have hx : 0 < decomp.radialNorm (F₀ (πX₀ x.1, 0)) := x.2
+    have hb₀_pos : ∀ x : U₀, 0 < ‖W_perp.orthogonalProjectionOnto (w₀ x.val : W)‖ := fun x ↦ by
+      have hx : 0 < decomp.radialNorm (F₀ (πX₀ x.val, 0)) := x.property
       rwa [hF₀_zero, decomp.radialNorm_mk] at hx
     let b₀_hat : U₀ → Su := fun x ↦
-      ULift.up ⟨‖W_perp.orthogonalProjectionOnto (w₀ x.1 : W)‖⁻¹ •
-          W_perp.orthogonalProjectionOnto (w₀ x.1 : W),
+      ULift.up ⟨‖W_perp.orthogonalProjectionOnto (w₀ x.val : W)‖⁻¹ •
+          W_perp.orthogonalProjectionOnto (w₀ x.val : W),
         PaperLib.Manifold.inv_norm_smul_mem_sphere (hb₀_pos x).ne'⟩
     have hb₀_cont : Continuous b₀_hat := by
-      have hproj : Continuous fun x : U₀ ↦ W_perp.orthogonalProjectionOnto (w₀ x.1 : W) :=
+      have hproj : Continuous fun x : U₀ ↦ W_perp.orthogonalProjectionOnto (w₀ x.val : W) :=
         W_perp.orthogonalProjectionOnto.continuous.comp
-          (continuous_subtype_val.comp (hw₀_cont.comp continuous_subtype_val))
+          (continuous_subtypeVal.comp (hw₀_cont.comp continuous_subtypeVal))
       exact continuous_uliftUp.comp (Continuous.subtype_mk
         (((continuous_norm.comp hproj).inv₀ fun x ↦ (hb₀_pos x).ne').smul hproj) _)
     have hb₀_eq : ∀ (k : K) (x : U₀), b₀_hat (k • x) = k • b₀_hat x := fun k x ↦ by
       refine ULift.ext (Subtype.ext (Subtype.ext ?_))
-      have h1 : (W_perp.orthogonalProjectionOnto (w₀ (k • x).1 : W) : W) =
-          k • (W_perp.orthogonalProjectionOnto (w₀ x.1 : W) : W) := by
-        change (W_perp.orthogonalProjectionOnto (w₀ (k • x.1) : W) : W) = _
-        rw [hw₀_eq k x.1]
+      have h1 : (W_perp.orthogonalProjectionOnto (w₀ (k • x).val : W) : W) =
+          k • (W_perp.orthogonalProjectionOnto (w₀ x.val : W) : W) := by
+        change (W_perp.orthogonalProjectionOnto (w₀ (k • x.val) : W) : W) = _
+        rw [hw₀_eq k x.val]
         exact PaperLib.Manifold.orthogonalProjectionOnto_fixedSubspace_orthogonal_smul
-          hnormW k (w₀ x.1 : W)
-      have hnorm_eq : ‖W_perp.orthogonalProjectionOnto (w₀ (k • x).1 : W)‖ =
-          ‖W_perp.orthogonalProjectionOnto (w₀ x.1 : W)‖ := by
-        change ‖(W_perp.orthogonalProjectionOnto (w₀ (k • x).1 : W) : W)‖ =
-          ‖(W_perp.orthogonalProjectionOnto (w₀ x.1 : W) : W)‖; rw [h1, hnormW]
+          hnormW k (w₀ x.val : W)
+      have hnorm_eq : ‖W_perp.orthogonalProjectionOnto (w₀ (k • x).val : W)‖ =
+          ‖W_perp.orthogonalProjectionOnto (w₀ x.val : W)‖ := by
+        change ‖(W_perp.orthogonalProjectionOnto (w₀ (k • x).val : W) : W)‖ =
+          ‖(W_perp.orthogonalProjectionOnto (w₀ x.val : W) : W)‖; rw [h1, hnormW]
       rw [congrArg Subtype.val (hactS k (b₀_hat x))]
-      change ‖W_perp.orthogonalProjectionOnto (w₀ (k • x).1 : W)‖⁻¹ •
-          (W_perp.orthogonalProjectionOnto (w₀ (k • x).1 : W) : W) =
-        k • (‖W_perp.orthogonalProjectionOnto (w₀ x.1 : W)‖⁻¹ •
-          (W_perp.orthogonalProjectionOnto (w₀ x.1 : W) : W))
+      change ‖W_perp.orthogonalProjectionOnto (w₀ (k • x).val : W)‖⁻¹ •
+          (W_perp.orthogonalProjectionOnto (w₀ (k • x).val : W) : W) =
+        k • (‖W_perp.orthogonalProjectionOnto (w₀ x.val : W)‖⁻¹ •
+          (W_perp.orthogonalProjectionOnto (w₀ x.val : W) : W))
       rw [hnorm_eq, h1, smul_comm]
     let πU₀ : U₀ → MulAction.orbitRel.Quotient K U₀ := Quotient.mk (MulAction.orbitRel K U₀)
     let πSu : Su → MulAction.orbitRel.Quotient K Su := Quotient.mk (MulAction.orbitRel K Su)
     let ιU₀ : MulAction.orbitRel.Quotient K U₀ → MulAction.orbitRel.Quotient K X₀ :=
-      Quotient.lift (fun x : U₀ ↦ πX₀ x.1) fun _ _ ⟨k, hk⟩ ↦
+      Quotient.lift (fun x : U₀ ↦ πX₀ x.val) fun _ _ ⟨k, hk⟩ ↦
         Quotient.sound ⟨k, congrArg Subtype.val hk⟩
     have hιU₀_cont : Continuous ιU₀ :=
-      continuous_quot_lift _ (continuous_quotient_mk'.comp continuous_subtype_val)
+      continuous_quot_lift _ (continuous_quotient_mk'.comp continuous_subtypeVal)
     have hrad_pos : ∀ (q : MulAction.orbitRel.Quotient K U₀) (t : unitInterval),
         0 < decomp.radialNorm (F₀ (ιU₀ q, t)) := fun q t ↦ by
       obtain ⟨x, rfl⟩ := Quotient.exists_rep q
       exact lt_of_le_of_ne (decomp.radialNorm_nonneg _)
-        (fun h0 ↦ (x.2).ne' ((hr_zero_iff x.1 t).mp h0.symm))
+        (fun h0 ↦ (x.property).ne' ((hr_zero_iff x.val t).mp h0.symm))
     let toSuQ :
         @MulAction.orbitRel.Quotient K (Metric.sphere (0 : W_perp) 1) _
             (PaperLib.Manifold.orthogonalSphereMulAction hnormW) →
@@ -329,7 +332,7 @@ private theorem exists_orthogonal_ball_covering_homotopy
       Quotient.lift (fun u ↦ πSu (ULift.up u)) fun _ u₂ ⟨k, hk⟩ ↦
         Quotient.sound ⟨k, ULift.ext (Subtype.ext (Subtype.ext (by
           rw [congrArg Subtype.val (hactS k (ULift.up u₂))]
-          exact congrArg (fun a : Metric.sphere (0 : W_perp) 1 ↦ (a.1 : W)) hk)))⟩
+          exact congrArg (fun a : Metric.sphere (0 : W_perp) 1 ↦ (a.val : W)) hk)))⟩
     let F_hat : MulAction.orbitRel.Quotient K U₀ × unitInterval →
         MulAction.orbitRel.Quotient K Su :=
       fun p ↦ toSuQ (decomp.unitDir ⟨F₀ (ιU₀ p.1, p.2), hrad_pos p.1 p.2⟩)
@@ -339,11 +342,11 @@ private theorem exists_orthogonal_ball_covering_homotopy
           (hF₀_cont.comp ((hιU₀_cont.comp continuous_fst).prodMk continuous_snd)) _))
     have hF_hat_zero : ∀ x : U₀, F_hat (πU₀ x, 0) = πSu (b₀_hat x) := fun x ↦ by
       dsimp only [F_hat]
-      have hpos' : 0 < decomp.radialNorm (πB (w₀ x.1)) := by
-        have h : 0 < decomp.radialNorm (F₀ (πX₀ x.1, 0)) := hrad_pos (πU₀ x) 0
+      have hpos' : 0 < decomp.radialNorm (πB (w₀ x.val)) := by
+        have h : 0 < decomp.radialNorm (F₀ (πX₀ x.val, 0)) := hrad_pos (πU₀ x) 0
         rwa [hF₀_zero] at h
       rw [show (⟨F₀ (ιU₀ (πU₀ x), 0), hrad_pos (πU₀ x) 0⟩ : {q // 0 < decomp.radialNorm q}) =
-        ⟨πB (w₀ x.1), hpos'⟩ from Subtype.ext (hF₀_zero x.1), decomp.unitDir_mk]; rfl
+        ⟨πB (w₀ x.val), hpos'⟩ from Subtype.ext (hF₀_zero x.val), decomp.unitDir_mk]; rfl
     have hstab_Su_eq : ∀ u : Metric.sphere (0 : W_perp) 1,
         MulAction.stabilizer K (ULift.up u : Su) =
           @MulAction.stabilizer K (Metric.sphere (0 : W_perp) 1) _
@@ -351,16 +354,16 @@ private theorem exists_orthogonal_ball_covering_homotopy
       ext k
       refine ⟨fun hk ↦ Subtype.ext (Subtype.ext ?_),
         fun hk ↦ ULift.ext (Subtype.ext (Subtype.ext ?_))⟩
-      · have hk' := congrArg (fun a : Su ↦ (a.down.1 : W)) hk
+      · have hk' := congrArg (fun a : Su ↦ (a.down.val : W)) hk
         rwa [congrArg Subtype.val (hactS k (ULift.up u))] at hk'
       · rw [congrArg Subtype.val (hactS k (ULift.up u))]
-        exact congrArg (fun a : Metric.sphere (0 : W_perp) 1 ↦ (a.1 : W)) hk
+        exact congrArg (fun a : Metric.sphere (0 : W_perp) 1 ↦ (a.val : W)) hk
     have hF_hat_orbit : ∀ (q : MulAction.orbitRel.Quotient K U₀) (t : unitInterval),
         HasSameOrbitType K (F_hat (q, t)) (F_hat (q, 0)) := fun q t ↦ by
       obtain ⟨x, rfl⟩ := Quotient.exists_rep q
-      obtain ⟨w, hw⟩ := Quotient.exists_rep (F₀ (πX₀ x.1, t))
+      obtain ⟨w, hw⟩ := Quotient.exists_rep (F₀ (πX₀ x.val, t))
       have hpos_w : 0 < decomp.radialNorm (πB w) := by
-        have h : 0 < decomp.radialNorm (F₀ (πX₀ x.1, t)) := hrad_pos (πU₀ x) t
+        have h : 0 < decomp.radialNorm (F₀ (πX₀ x.val, t)) := hrad_pos (πU₀ x) t
         rwa [← hw] at h
       have hne_w : ‖W_perp.orthogonalProjectionOnto (w : W)‖ ≠ 0 :=
         (decomp.radialNorm_mk w ▸ hpos_w).ne'
@@ -372,21 +375,21 @@ private theorem exists_orthogonal_ball_covering_homotopy
         rw [show (⟨F₀ (ιU₀ (πU₀ x), t), hrad_pos (πU₀ x) t⟩ : {q // 0 < decomp.radialNorm q}) =
           ⟨πB w, hpos_w⟩ from Subtype.ext hw.symm, decomp.unitDir_mk]; rfl
       rw [hFt, hF_hat_zero, hasSameOrbitType_mk_iff, hstab_Su_eq u_w,
-        show MulAction.stabilizer K (b₀_hat x) = MulAction.stabilizer K (w₀ x.1 : W) by
-          rw [hstab_Su_eq, decomp.stabilizer_unitDir_eq (w₀ x.1) (hb₀_pos x).ne'],
+        show MulAction.stabilizer K (b₀_hat x) = MulAction.stabilizer K (w₀ x.val : W) by
+          rw [hstab_Su_eq, decomp.stabilizer_unitDir_eq (w₀ x.val) (hb₀_pos x).ne'],
         decomp.stabilizer_unitDir_eq w hne_w,
         ← PaperLib.Manifold.stabilizer_ballMulAction_eq hnormW ε w,
-        ← PaperLib.Manifold.stabilizer_ballMulAction_eq hnormW ε (w₀ x.1)]
-      exact (hasSameOrbitType_mk_iff w (w₀ x.1)).mp (by
-        rw [hw, ← hF₀_zero]; exact hF₀_orbit (πX₀ x.1) t)
+        ← PaperLib.Manifold.stabilizer_ballMulAction_eq hnormW ε (w₀ x.val)]
+      exact (hasSameOrbitType_mk_iff w (w₀ x.val)).mp (by
+        rw [hw, ← hF₀_zero]; exact hF₀_orbit (πX₀ x.val) t)
     obtain ⟨btilde_sph, hbtilde_cont, hbtilde_eq, hbtilde_zero, hbtilde_lift, hbtilde_stat⟩ :=
       hIH m hm_lt Su U₀ b₀_hat hb₀_cont hb₀_eq F_hat hF_hat_cont hF_hat_zero hF_hat_orbit
     let btilde : X₀ × unitInterval → W_perp := fun p ↦
-      if hx : p.1 ∈ U₀ then r p • (btilde_sph (⟨p.1, hx⟩, p.2)).down.1 else 0
+      if hx : p.1 ∈ U₀ then r p • (btilde_sph (⟨p.1, hx⟩, p.2)).down.val else 0
     have hnorm_btilde : ∀ p : X₀ × unitInterval, ‖btilde p‖ = r p := fun p ↦ by
       dsimp only [btilde]; split_ifs with hx
       · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (decomp.radialNorm_nonneg _),
-          mem_sphere_zero_iff_norm.mp (btilde_sph (⟨p.1, hx⟩, p.2)).down.2, mul_one]
+          mem_sphere_zero_iff_norm.mp (btilde_sph (⟨p.1, hx⟩, p.2)).down.property, mul_one]
       · rw [norm_zero, ((hr_zero_iff p.1 p.2).mpr
           (le_antisymm (not_lt.mp hx) (decomp.radialNorm_nonneg _))).symm]
     have hbtilde_cont_all : Continuous btilde := by
@@ -394,15 +397,15 @@ private theorem exists_orthogonal_ball_covering_homotopy
       by_cases hx : x_star ∈ U₀
       · have hopen : IsOpen (U₀ ×ˢ (univ : Set unitInterval)) := hU₀_open.prod isOpen_univ
         let g_loc : (U₀ ×ˢ (univ : Set unitInterval)) → W_perp := fun p ↦
-          r p.1 • (btilde_sph (⟨p.1.1, p.2.1⟩, p.1.2)).down.1
+          r p.val • (btilde_sph (⟨p.val.1, p.property.1⟩, p.val.2)).down.val
         have hg_cont : Continuous g_loc :=
-          (hr_cont.comp continuous_subtype_val).smul
-            (continuous_subtype_val.comp (continuous_uliftDown.comp
+          (hr_cont.comp continuous_subtypeVal).smul
+            (continuous_subtypeVal.comp (continuous_uliftDown.comp
               (hbtilde_cont.comp ((Continuous.subtype_mk
-                (continuous_fst.comp continuous_subtype_val) _).prodMk
-                (continuous_snd.comp continuous_subtype_val)))))
+                (continuous_fst.comp continuous_subtypeVal) _).prodMk
+                (continuous_snd.comp continuous_subtypeVal)))))
         have hres : (U₀ ×ˢ (univ : Set unitInterval)).domRestrict btilde = g_loc :=
-          funext fun p ↦ dite_eq_left p.2.1
+          funext fun p ↦ dite_eq_left p.property.1
         exact (continuousOn_iff_continuous_domRestrict.mpr (hres ▸ hg_cont)).continuousAt
           (hopen.mem_nhds ⟨hx, mem_univ _⟩)
       · have hr_star : r (x_star, t_star) = 0 :=
@@ -415,7 +418,7 @@ private theorem exists_orthogonal_ball_covering_homotopy
         (a p : W) + (btilde p : W) ∈ Metric.ball (0 : W) ε := fun p ↦ by
       rw [Metric.mem_ball, dist_zero_right]
       have horth : inner ℝ (a p : W) (btilde p : W) = 0 :=
-        Submodule.inner_right_of_mem_orthogonal (a p).2 (btilde p).2
+        Submodule.inner_right_of_mem_orthogonal (a p).property (btilde p).property
       have hpyth : ‖(a p : W) + (btilde p : W)‖ ^ 2 = ‖(a p : W)‖ ^ 2 + (r p) ^ 2 := by
         rw [norm_add_sq_real, horth, mul_zero, add_zero,
           show ‖(btilde p : W)‖ = r p from hnorm_btilde p]
@@ -439,20 +442,20 @@ private theorem exists_orthogonal_ball_covering_homotopy
           exact (congrArg Subtype.val hr0).symm
       change (a (x, 0) : W) + (btilde (x, 0) : W) = (w₀ x : W); rw [ha0, hb0]; exact hproj_add _
     refine ⟨wtilde, Continuous.subtype_mk
-      ((continuous_subtype_val.comp ha_cont).add
-        (continuous_subtype_val.comp hbtilde_cont_all)) _, ?_, hwtilde_zero, ?_, ?_⟩
+      ((continuous_subtypeVal.comp ha_cont).add
+        (continuous_subtypeVal.comp hbtilde_cont_all)) _, ?_, hwtilde_zero, ?_, ?_⟩
     · intro k x t; apply Subtype.ext
       have hπ : πX₀ (k • x) = πX₀ x := Quotient.sound ⟨k, rfl⟩
       have ha_eq : (a (k • x, t) : W) = k • (a (x, t) : W) := by
-        rw [(a (x, t)).2 k]; simp only [a, hπ]
+        rw [(a (x, t)).property k]; simp only [a, hπ]
       have hr_eq : r (k • x, t) = r (x, t) := by simp only [r, hπ]
       have hb_eq : (btilde (k • x, t) : W) = k • (btilde (x, t) : W) := by
         dsimp only [btilde]; by_cases hx : x ∈ U₀
         · have hkx : k • x ∈ U₀ := hU₀_inv k hx
           rw [dite_eq_left hkx, dite_eq_left hx, show (⟨k • x, hkx⟩ : U₀) = k • ⟨x, hx⟩ from rfl,
             hbtilde_eq, hr_eq]
-          change r (x, t) • ((k • btilde_sph (⟨x, hx⟩, t)).down.1 : W) =
-            k • (r (x, t) • ((btilde_sph (⟨x, hx⟩, t)).down.1 : W))
+          change r (x, t) • ((k • btilde_sph (⟨x, hx⟩, t)).down.val : W) =
+            k • (r (x, t) • ((btilde_sph (⟨x, hx⟩, t)).down.val : W))
           rw [congrArg Subtype.val (hactS k (btilde_sph (⟨x, hx⟩, t))),
             (smul_comm (r (x, t)) k _).symm]; rfl
         · have hkx : k • x ∉ U₀ := fun h ↦ hx (by simpa using hU₀_inv k⁻¹ h)
@@ -482,12 +485,12 @@ private theorem exists_orthogonal_ball_covering_homotopy
             decomp.unitDir_mk]; rfl
         obtain ⟨k, hk⟩ := Quotient.exact hlift_sph
         refine Quotient.sound ⟨k, Subtype.ext ?_⟩
-        have hk_val : k • (u_w.1 : W) = ((btilde_sph (⟨x, hx⟩, t)).down.1 : W) := by
-          have h := congrArg (fun a : Su ↦ (a.down.1 : W)) hk
+        have hk_val : k • (u_w.val : W) = ((btilde_sph (⟨x, hx⟩, t)).down.val : W) := by
+          have h := congrArg (fun a : Su ↦ (a.down.val : W)) hk
           rwa [congrArg Subtype.val (hactS k (ULift.up u_w))] at h
         have hb_w : (btilde (x, t) : W) = k • (W_perp.orthogonalProjectionOnto (w : W) : W) := by
           dsimp only [btilde]; rw [dite_eq_left hx]
-          change r (x, t) • ((btilde_sph (⟨x, hx⟩, t)).down.1 : W) = _
+          change r (x, t) • ((btilde_sph (⟨x, hx⟩, t)).down.val : W) = _
           rw [← hk_val, smul_comm, hr_w]
           change k • (‖W_perp.orthogonalProjectionOnto (w : W)‖ •
             (‖W_perp.orthogonalProjectionOnto (w : W)‖⁻¹ •
@@ -495,7 +498,7 @@ private theorem exists_orthogonal_ball_covering_homotopy
           rw [smul_smul, mul_inv_cancel₀ hne_w, one_smul]
         change k • (w : W) = (a (x, t) : W) + (btilde (x, t) : W)
         conv_lhs => rw [← hproj_add (w : W)]
-        rw [smul_add, (W_fix.orthogonalProjectionOnto (w : W)).2 k, ha_w, hb_w]
+        rw [smul_add, (W_fix.orthogonalProjectionOnto (w : W)).property k, ha_w, hb_w]
       · have hr0 : r (x, t) = 0 :=
           (hr_zero_iff x t).mpr (le_antisymm (not_lt.mp hx) (decomp.radialNorm_nonneg _))
         rw [hr_w, norm_eq_zero] at hr0
@@ -585,7 +588,7 @@ private theorem hasSameOrbitType_sliceBall_of_tube
       Quotient.mk (MulAction.orbitRel K Bu) u by dsimp only at hs; rw [← hw] at hs; exact hs)
     have hku : (k : G) • expW u.down = expW w := by
       have hval := congrArg (fun a : Bu ↦ (a.down : W)) hk
-      rw [hactB_u k u] at hval; exact (htube_iff (k : G) u.down w).mpr ⟨k.2, hval⟩
+      rw [hactB_u k u] at hval; exact (htube_iff (k : G) u.down w).mpr ⟨k.property, hval⟩
     rw [hstab_map u]
     have hconj_uw : Subgroup.IsConjugate (MulAction.stabilizer G (expW u.down))
         (MulAction.stabilizer G (expW w)) := ⟨(k : G), by
@@ -623,7 +626,7 @@ private theorem exists_sliceTube_proj_and_orbitHomeomorph
       ∀ (g : G) (v : B) (h : sw (g, v) ∈ Set.range sw), projV ⟨sw (g, v), h⟩ = (g : G ⧸ K)) ∧
     (∃ ψ : MulAction.orbitRel.Quotient K B ≃ₜ
         (Quotient.mk (MulAction.orbitRel G M) '' Set.range sw),
-      ∀ v : B, (ψ (Quotient.mk (MulAction.orbitRel K B) v)).1 =
+      ∀ v : B, (ψ (Quotient.mk (MulAction.orbitRel K B) v)).val =
         Quotient.mk (MulAction.orbitRel G M) (expW v)) := by
   classical
   let V : Set M := Set.range sw
@@ -640,11 +643,11 @@ private theorem exists_sliceTube_proj_and_orbitHomeomorph
         ext ⟨y, hy⟩; simp only [mem_image, mem_preimage, sweptToV]
         exact ⟨fun ⟨p, hp, hpy⟩ ↦ ⟨p, hp, congrArg Subtype.val hpy⟩,
           fun ⟨p, hp, hpy⟩ ↦ ⟨p, hp, Subtype.ext hpy⟩⟩
-      exact heq ▸ (hopen_swept O hO).preimage continuous_subtype_val
-    let projV : V → G ⧸ K := fun y ↦ ((show ∃ p, sw p = y.1 from y.2).choose.1 : G ⧸ K)
+      exact heq ▸ (hopen_swept O hO).preimage continuous_subtypeVal
+    let projV : V → G ⧸ K := fun y ↦ ((show ∃ p, sw p = y.val from y.property).choose.1 : G ⧸ K)
     have hprojV_swept : ∀ p : G × B, projV (sweptToV p) = (p.1 : G ⧸ K) := fun p ↦ by
       dsimp only [projV]
-      set hex : ∃ q, sw q = (sweptToV p).1 := (sweptToV p).2
+      set hex : ∃ q, sw q = (sweptToV p).val := (sweptToV p).property
       have hp' : hex.choose.1 • expW hex.choose.2 = p.1 • expW p.2 := by
         have h : sw hex.choose = sw p := hex.choose_spec; rwa [hsw_apply, hsw_apply] at h
       have hmul : (p.1⁻¹ * hex.choose.1) • expW hex.choose.2 = expW p.2 := by
@@ -684,7 +687,7 @@ private theorem exists_sliceTube_proj_and_orbitHomeomorph
             change πM (expW v) = πM (sw (g, v)); rw [hsw_apply]
             exact (Quotient.sound (s := MulAction.orbitRel G M) ⟨g, rfl⟩).symm)⟩
       rw [hset]
-      exact hQ_open.preimage continuous_subtype_val
+      exact hQ_open.preimage continuous_subtypeVal
     let ψ : MulAction.orbitRel.Quotient K B ≃ₜ (πM '' V) :=
       (Equiv.ofBijective ψFun hψ_bij).toHomeomorphOfIsInducing
         (Topology.isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
@@ -707,15 +710,15 @@ private theorem extend_sliceBall_lift_to_tube
     (F : MulAction.orbitRel.Quotient G X × unitInterval → MulAction.orbitRel.Quotient G M)
     (ψ : MulAction.orbitRel.Quotient K B ≃ₜ
       (Quotient.mk (MulAction.orbitRel G M) '' Set.range sw))
-    (hψ_mk : ∀ v : B, (ψ (Quotient.mk (MulAction.orbitRel K B) v)).1 =
+    (hψ_mk : ∀ v : B, (ψ (Quotient.mk (MulAction.orbitRel K B) v)).val =
       Quotient.mk (MulAction.orbitRel G M) (expW v))
     (w₀ : MulAction.equivMapFiberSubMulAction hEquiv → B)
-    (hw₀_exp : ∀ x : MulAction.equivMapFiberSubMulAction hEquiv, expW (w₀ x) = f₀ x.1)
+    (hw₀_exp : ∀ x : MulAction.equivMapFiberSubMulAction hEquiv, expW (w₀ x) = f₀ x.val)
     (F₀ : MulAction.orbitRel.Quotient K (MulAction.equivMapFiberSubMulAction hEquiv) ×
       unitInterval → MulAction.orbitRel.Quotient K B)
     (hF₀_psi : ∀ (x : MulAction.equivMapFiberSubMulAction hEquiv) (t : unitInterval),
-      (ψ (F₀ (Quotient.mk (MulAction.orbitRel K _) x, t))).1 =
-        F (Quotient.mk (MulAction.orbitRel G X) x.1, t))
+      (ψ (F₀ (Quotient.mk (MulAction.orbitRel K _) x, t))).val =
+        F (Quotient.mk (MulAction.orbitRel G X) x.val, t))
     (wtilde : MulAction.equivMapFiberSubMulAction hEquiv × unitInterval → B)
     (hwtilde_cont : Continuous wtilde)
     (hwtilde_eq : ∀ (k : K) (x : MulAction.equivMapFiberSubMulAction hEquiv) (t : unitInterval),
@@ -767,14 +770,14 @@ private theorem extend_sliceBall_lift_to_tube
         ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))
   let Ftilde : X × unitInterval → M := fun p ↦ F_tw (e_tw.symm p.1, p.2)
   have hFtilde_mk : ∀ (g : G) (x₁ : X₀) (t : unitInterval),
-      Ftilde (g • x₁.1, t) = g • expW (wtilde (x₁, t)) := fun g x₁ t ↦ by
-    have he : e_tw (MulAction.TwistedProduct.mk G K X₀ g x₁) = g • x₁.1 :=
+      Ftilde (g • x₁.val, t) = g • expW (wtilde (x₁, t)) := fun g x₁ t ↦ by
+    have he : e_tw (MulAction.TwistedProduct.mk G K X₀ g x₁) = g • x₁.val :=
       MulAction.equivariantHomeomorphTwistedProduct_apply_mk hK_closed hEquiv g x₁
     dsimp only [Ftilde]
     rw [← he, show e_tw.symm (e_tw (MulAction.TwistedProduct.mk G K X₀ g x₁)) =
       MulAction.TwistedProduct.mk G K X₀ g x₁ from e_tw.toHomeomorph.symm_apply_apply _]
     exact MulAction.TwistedProduct.lift_mk _ _ g x₁
-  have hrep : ∀ x : X, ∃ (g : G) (x₁ : X₀), g • x₁.1 = x := fun x ↦ by
+  have hrep : ∀ x : X, ∃ (g : G) (x₁ : X₀), g • x₁.val = x := fun x ↦ by
     obtain ⟨⟨g, x₁⟩, hgx⟩ := MulAction.TwistedProduct.mk_surjective G K X₀ (e_tw.symm x)
     have hgx' : e_tw (MulAction.TwistedProduct.mk G K X₀ g x₁) = x := by
       have h1 := congrArg e_tw hgx
@@ -793,8 +796,8 @@ private theorem extend_sliceBall_lift_to_tube
     have h1 : Quotient.mk (MulAction.orbitRel G M) (g₁ • expW (wtilde (x₁, t))) =
         Quotient.mk (MulAction.orbitRel G M) (expW (wtilde (x₁, t))) :=
       Quotient.sound (s := MulAction.orbitRel G M) ⟨g₁, rfl⟩
-    have h4 : Quotient.mk (MulAction.orbitRel G X) (g₁ • x₁.1) =
-        Quotient.mk (MulAction.orbitRel G X) x₁.1 := Quotient.sound ⟨g₁, rfl⟩
+    have h4 : Quotient.mk (MulAction.orbitRel G X) (g₁ • x₁.val) =
+        Quotient.mk (MulAction.orbitRel G X) x₁.val := Quotient.sound ⟨g₁, rfl⟩
     rw [h1, ← hψ_mk (wtilde (x₁, t)), hwtilde_lift, hF₀_psi x₁ t, h4]
   · intro x t; obtain ⟨g₁, x₁, rfl⟩ := hrep x; rw [hFtilde_mk]
     exact ⟨(g₁, wtilde (x₁, t)), hsw_apply _⟩
@@ -802,8 +805,8 @@ private theorem extend_sliceBall_lift_to_tube
     have hF₀_const : ∀ s : unitInterval, F₀ (πX₀ x₁, s) = F₀ (πX₀ x₁, 0) := fun s ↦
       ψ.injective (Subtype.ext (by
         rw [hF₀_psi x₁ s, hF₀_psi x₁ 0]
-        have hπ : Quotient.mk (MulAction.orbitRel G X) (g₁ • x₁.1) =
-            Quotient.mk (MulAction.orbitRel G X) x₁.1 := Quotient.sound ⟨g₁, rfl⟩
+        have hπ : Quotient.mk (MulAction.orbitRel G X) (g₁ • x₁.val) =
+            Quotient.mk (MulAction.orbitRel G X) x₁.val := Quotient.sound ⟨g₁, rfl⟩
         simpa [hπ] using hconst s))
     rw [hFtilde_mk, hwtilde_stat x₁ hF₀_const t, hw₀_exp, hf₀_eq]
 
@@ -885,12 +888,12 @@ private theorem exists_equivariant_covering_homotopy_of_sliceTube_data
   let B := Metric.ball (0 : W) ε
   let _ : MulAction K B := PaperLib.Manifold.ballMulAction hnormW ε
   have _ : ContinuousSMul K B :=
-    ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)) _⟩
+    ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)) _⟩
   obtain ⟨logW, hlogW_cont, hlogW_left⟩ := hexp_leftInv
   have hexpW_inj : Function.Injective expW := fun v₁ v₂ h ↦
     Subtype.ext (by rw [← hlogW_left v₁, ← hlogW_left v₂, h])
   have hexpW_eq : ∀ (k : K) (v : B), (k : G) • expW v = expW (k • v) := fun k v ↦
-    (htube_iff (k : G) v (k • v)).mpr ⟨k.2, (hsmul_eq k (v : W)).symm⟩
+    (htube_iff (k : G) v (k • v)).mpr ⟨k.property, (hsmul_eq k (v : W)).symm⟩
   have htube_ball_iff : ∀ (g : G) (v w : B),
       g • expW v = expW w ↔ ∃ hg : g ∈ K, (⟨g, hg⟩ : K) • v = w := fun g v w ↦
     (htube_iff g v w).trans
@@ -913,44 +916,44 @@ private theorem exists_equivariant_covering_homotopy_of_sliceTube_data
         change projV ⟨f₀ (g • x), hf₀_range (g • x)⟩ = g • projV ⟨f₀ x, hf₀_range x⟩
         rw [hx, hgx, hprojV_apply, hprojV_apply]; rfl }
   let X₀ := MulAction.equivMapFiberSubMulAction hEquiv
-  have hX₀_mem_slice : ∀ x : X₀, f₀ x.1 ∈ Set.range expW := fun x ↦ by
-    obtain ⟨⟨g, v⟩, hv⟩ := hf₀_range x.1
+  have hX₀_mem_slice : ∀ x : X₀, f₀ x.val ∈ Set.range expW := fun x ↦ by
+    obtain ⟨⟨g, v⟩, hv⟩ := hf₀_range x.val
     have h1 : (g : G ⧸ K) = ((1 : G) : G ⧸ K) := by
-      have hx_mem : projV ⟨f₀ x.1, hf₀_range x.1⟩ = ((1 : G) : G ⧸ K) :=
-        (MulAction.mem_equivMapFiberSubMulAction_iff hEquiv).mp x.2
-      have hxV : (⟨f₀ x.1, hf₀_range x.1⟩ : Set.range sw) =
+      have hx_mem : projV ⟨f₀ x.val, hf₀_range x.val⟩ = ((1 : G) : G ⧸ K) :=
+        (MulAction.mem_equivMapFiberSubMulAction_iff hEquiv).mp x.property
+      have hxV : (⟨f₀ x.val, hf₀_range x.val⟩ : Set.range sw) =
           ⟨sw (g, v), Set.mem_range_self (g, v)⟩ := Subtype.ext hv.symm
       rw [hxV, hprojV_apply] at hx_mem
       exact hx_mem
     have hgK : g ∈ K := by simpa using K.inv_mem (QuotientGroup.eq.mp h1)
     exact ⟨(⟨g, hgK⟩ : K) • v, by rw [← hexpW_eq ⟨g, hgK⟩ v, ← hv, hsw_apply]⟩
   have _ : ContinuousSMul K X₀ := ⟨Continuous.subtype_mk
-    ((continuous_subtype_val.comp continuous_fst).smul
-      (continuous_subtype_val.comp continuous_snd)) _⟩
+    ((continuous_subtypeVal.comp continuous_fst).smul
+      (continuous_subtypeVal.comp continuous_snd)) _⟩
   have _ : SecondCountableTopology X₀ := Topology.IsInducing.subtypeVal.secondCountableTopology
   let πM : M → MulAction.orbitRel.Quotient G M := Quotient.mk (MulAction.orbitRel G M)
   let πX : X → MulAction.orbitRel.Quotient G X := Quotient.mk (MulAction.orbitRel G X)
   let πB : B → MulAction.orbitRel.Quotient K B := Quotient.mk (MulAction.orbitRel K B)
   let πX₀ : X₀ → MulAction.orbitRel.Quotient K X₀ := Quotient.mk (MulAction.orbitRel K X₀)
   let w₀ : X₀ → B := fun x ↦ (hX₀_mem_slice x).choose
-  have hw₀_exp : ∀ x : X₀, expW (w₀ x) = f₀ x.1 := fun x ↦ (hX₀_mem_slice x).choose_spec
+  have hw₀_exp : ∀ x : X₀, expW (w₀ x) = f₀ x.val := fun x ↦ (hX₀_mem_slice x).choose_spec
   have hw₀_cont : Continuous w₀ := by
-    have hval : (fun x : X₀ ↦ (w₀ x : W)) = fun x : X₀ ↦ logW (f₀ x.1) :=
+    have hval : (fun x : X₀ ↦ (w₀ x : W)) = fun x : X₀ ↦ logW (f₀ x.val) :=
       funext fun x ↦ by rw [← hw₀_exp x, hlogW_left]
     exact Continuous.subtype_mk (hval ▸ hlogW_cont.comp_continuous
-      (hf₀_cont.comp continuous_subtype_val) fun x ↦ ⟨w₀ x, hw₀_exp x⟩) _
+      (hf₀_cont.comp continuous_subtypeVal) fun x ↦ ⟨w₀ x, hw₀_exp x⟩) _
   have hw₀_eq : ∀ (k : K) (x : X₀), w₀ (k • x) = k • w₀ x := fun k x ↦
-    hexpW_inj (by rw [hw₀_exp, ← hexpW_eq k (w₀ x), hw₀_exp]; exact hf₀_eq (k : G) x.1)
+    hexpW_inj (by rw [hw₀_exp, ← hexpW_eq k (w₀ x), hw₀_exp]; exact hf₀_eq (k : G) x.val)
   let ιX₀ : MulAction.orbitRel.Quotient K X₀ → MulAction.orbitRel.Quotient G X :=
-    Quotient.lift (fun x : X₀ ↦ πX x.1) fun _ _ ⟨k, hk⟩ ↦
+    Quotient.lift (fun x : X₀ ↦ πX x.val) fun _ _ ⟨k, hk⟩ ↦
       Quotient.sound ⟨(k : G), congrArg Subtype.val hk⟩
   have hιX₀_cont : Continuous ιX₀ :=
-    continuous_quot_lift _ (continuous_quotient_mk'.comp continuous_subtype_val)
+    continuous_quot_lift _ (continuous_quotient_mk'.comp continuous_subtypeVal)
   let F₀ : MulAction.orbitRel.Quotient K X₀ × unitInterval → MulAction.orbitRel.Quotient K B :=
     fun p ↦ ψ.symm ⟨F (ιX₀ p.1, p.2), hF_range (ιX₀ p.1) p.2⟩
   have hF₀_cont : Continuous F₀ := ψ.symm.continuous.comp
     (Continuous.subtype_mk (hF_cont.comp ((hιX₀_cont.comp continuous_fst).prodMk continuous_snd)) _)
-  have hF₀_psi : ∀ (x : X₀) (t : unitInterval), (ψ (F₀ (πX₀ x, t))).1 = F (πX x.1, t) :=
+  have hF₀_psi : ∀ (x : X₀) (t : unitInterval), (ψ (F₀ (πX₀ x, t))).val = F (πX x.val, t) :=
     fun x t ↦ by dsimp only [F₀]; rw [ψ.apply_symm_apply]; rfl
   have hF₀_zero : ∀ x : X₀, F₀ (πX₀ x, 0) = πB (w₀ x) := fun x ↦ ψ.injective (by
     apply Subtype.ext; rw [hF₀_psi, hψ_mk, hF_zero, hw₀_exp])
@@ -960,10 +963,10 @@ private theorem exists_equivariant_covering_homotopy_of_sliceTube_data
     refine hasSameOrbitType_sliceBall_of_tube (d := d) (dK := dK) K hK_closed ρ hρ_cont hρ_norm
       hnormW hsmul_eq expW htube_iff (fun s ↦ F₀ (πX₀ x₁, s))
       (hF₀_cont.comp (continuous_const.prodMk continuous_id)) (w₀ x₁) (hF₀_zero x₁) (fun s w hw ↦ by
-        have hF_s : πM (expW w) = F (πX x₁.1, s) := by
+        have hF_s : πM (expW w) = F (πX x₁.val, s) := by
           have h1 := hF₀_psi x₁ s; rwa [← hw, hψ_mk] at h1
         rw [hw₀_exp x₁]
-        exact hF_orbit (πX x₁.1) s (expW w) (f₀ x₁.1) hF_s (hF_zero x₁.1).symm) t
+        exact hF_orbit (πX x₁.val) s (expW w) (f₀ x₁.val) hF_s (hF_zero x₁.val).symm) t
   obtain ⟨wtilde, hwtilde_cont, hwtilde_eq, hwtilde_zero, hwtilde_lift, hwtilde_stat⟩ :=
     exists_orthogonal_ball_covering_homotopy (dK := dK) (n := n) hdimW_le ρ hρ_cont hε
       hsmul_eq hIH hnormW w₀ hw₀_cont hw₀_eq F₀ hF₀_cont hF₀_zero hF₀_orbit
@@ -1101,7 +1104,7 @@ theorem exists_equivariant_covering_homotopy_sliceTube
     TauCeti.Manifold.riemannianExp (𝓡 n) M x₀ ((v : W) : TangentSpace (𝓡 n) x₀)
   have hmem_tan : ∀ v : Metric.ball (0 : W) ε,
       ((v : W) : TangentSpace (𝓡 n) x₀) ∈ Metric.ball (0 : TangentSpace (𝓡 n) x₀) ε :=
-    fun v ↦ Metric.mem_ball.mpr (by rw [dist_zero_right]; exact mem_ball_zero_iff.mp v.2)
+    fun v ↦ Metric.mem_ball.mpr (by rw [dist_zero_right]; exact mem_ball_zero_iff.mp v.property)
   have hexp_leftInv : ∃ logW : M → W, ContinuousOn logW (Set.range expW) ∧
       ∀ v : Metric.ball (0 : W) ε, logW (expW v) = (v : W) :=
     ⟨fun y ↦ W.orthogonalProjectionOnto

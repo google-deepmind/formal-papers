@@ -67,6 +67,8 @@ categorified Burnside and commuting-pair formulas on the inertia $G$-set.
   2001 and Beyond*, Springer, 2001, doi:10.1007/978-3-642-56478-9_3
 - E. Riehl, *Category Theory in Context*, Dover Publications, 2017, ISBN 048680903X
 - T. tom Dieck, *Transformation Groups*, De Gruyter, 1987, doi:10.1515/9783110858372
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,7 +867,7 @@ variable (G X) in
 /-- Projecting onto the first coordinate identifies `InertiaPoint G X` bijectively with the
 disjoint union $\bigsqcup_{g \in G} X^g$ (`Σ g : G, fixedBy X g`). -/
 def inertiaPointEquivSigmaFixedBy : InertiaPoint G X ≃ Σ g : G, fixedBy X g :=
-  ⟨fun p ↦ ⟨p.elem, ⟨p.point, p.smul_eq⟩⟩, fun q ↦ ⟨q.1, q.2.1, q.2.2⟩,
+  ⟨fun p ↦ ⟨p.elem, ⟨p.point, p.smul_eq⟩⟩, fun q ↦ ⟨q.1, q.2.val, q.2.property⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- The first component of `inertiaPointEquivSigmaFixedBy G X p` is `p.elem`. -/
@@ -882,7 +884,7 @@ def inertiaPointEquivSigmaFixedBy : InertiaPoint G X ≃ Σ g : G, fixedBy X g :
 
 /-- The fixed point of `(inertiaPointEquivSigmaFixedBy G X).symm q` is `q.2.1`. -/
 @[simp] theorem inertiaPointEquivSigmaFixedBy_symm_apply_point (q : Σ g : G, fixedBy X g) :
-    ((inertiaPointEquivSigmaFixedBy G X).symm q).point = q.2.1 := by rfl
+    ((inertiaPointEquivSigmaFixedBy G X).symm q).point = q.2.val := by rfl
 
 /-- `InertiaPoint G X` is finite whenever `G` and `X` are finite. -/
 instance instFiniteInertiaPoint [Finite G] [Finite X] : Finite (InertiaPoint G X) :=
@@ -947,10 +949,11 @@ theorem mem_fixedBy_iff {h : G} {p : InertiaPoint G X} :
 into common fixed points $X^g \cap X^h$. -/
 def fixedByEquivSigma (h : G) :
     fixedBy (InertiaPoint G X) h ≃
-      Σ g : {g : G // Commute g h}, {x : X // g.1 • x = x ∧ h • x = x} :=
-  ⟨fun p ↦ ⟨⟨p.1.elem, (mem_fixedBy_iff.mp p.2).1⟩,
-      ⟨p.1.point, p.1.smul_eq, (mem_fixedBy_iff.mp p.2).2⟩⟩,
-    fun q ↦ ⟨⟨q.1.1, q.2.1, q.2.2.1⟩, mem_fixedBy_iff.mpr ⟨q.1.2, q.2.2.2⟩⟩,
+      Σ g : {g : G // Commute g h}, {x : X // g.val • x = x ∧ h • x = x} :=
+  ⟨fun p ↦ ⟨⟨p.val.elem, (mem_fixedBy_iff.mp p.property).1⟩,
+      ⟨p.val.point, p.val.smul_eq, (mem_fixedBy_iff.mp p.property).2⟩⟩,
+    fun q ↦ ⟨⟨q.1.val, q.2.val, q.2.property.1⟩, mem_fixedBy_iff.mpr ⟨q.1.property,
+      q.2.property.2⟩⟩,
     fun _ ↦ by ext <;> rfl, fun _ ↦ rfl⟩
 
 end InertiaPoint
@@ -963,23 +966,23 @@ theorem card_mul_card_orbits_inertiaPoint_eq_sum_commute [Finite G] [Finite X] :
     Nat.card G * Nat.card (orbitRel.Quotient G (InertiaPoint G X)) =
       let _ := Fintype.ofFinite {q : G × G // Commute q.1 q.2}
       ∑ p : {q : G × G // Commute q.1 q.2},
-        Nat.card {x : X // p.1.1 • x = x ∧ p.1.2 • x = x} := by
+        Nat.card {x : X // p.val.1 • x = x ∧ p.val.2 • x = x} := by
   classical
   let _ := Fintype.ofFinite G; let _ := Fintype.ofFinite X
   let _ := Fintype.ofFinite (InertiaPoint G X)
   let _ := Fintype.ofFinite (orbitRel.Quotient G (InertiaPoint G X))
   let _ := Fintype.ofFinite {q : G × G // Commute q.1 q.2}
   change Nat.card G * Nat.card (orbitRel.Quotient G (InertiaPoint G X)) =
-    ∑ p : {q : G × G // Commute q.1 q.2}, Nat.card {x : X // p.1.1 • x = x ∧ p.1.2 • x = x}
+    ∑ p : {q : G × G // Commute q.1 q.2}, Nat.card {x : X // p.val.1 • x = x ∧ p.val.2 • x = x}
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, mul_comm,
     ← sum_card_fixedBy_eq_card_orbits_mul_card_group G (InertiaPoint G X)]
   have h1 : ∀ h : G, Fintype.card (fixedBy (InertiaPoint G X) h) =
-      ∑ g : {g : G // Commute g h}, Nat.card {x : X // g.1 • x = x ∧ h • x = x} := fun h ↦ by
+      ∑ g : {g : G // Commute g h}, Nat.card {x : X // g.val • x = x ∧ h • x = x} := fun h ↦ by
     rw [← Nat.card_eq_fintype_card, Nat.card_congr (InertiaPoint.fixedByEquivSigma h),
       Nat.card_eq_fintype_card, Fintype.card_sigma]
     exact Finset.sum_congr rfl fun _ _ ↦ Nat.card_eq_fintype_card.symm
   simp_rw [h1, ← Fintype.sum_sigma (fun s : Σ h : G, {g : G // Commute g h} ↦
-    Nat.card {x : X // s.2.1 • x = x ∧ s.1 • x = x})]
+    Nat.card {x : X // s.2.val • x = x ∧ s.1 • x = x})]
   exact Fintype.sum_equiv
     ⟨fun ⟨h, g, hgh⟩ ↦ ⟨(g, h), hgh⟩, fun ⟨⟨g, h⟩, hgh⟩ ↦ ⟨h, g, hgh⟩,
       fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩ _ _ (fun _ ↦ rfl)

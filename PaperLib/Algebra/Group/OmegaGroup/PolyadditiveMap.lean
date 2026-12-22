@@ -477,7 +477,7 @@ lemma IsAdditiveMap.two_mul_int_ne_id : (fun x : ℤ ↦ 2 * x) ≠ _root_.id :=
 $\mathbb{Z}$ via the non-identity doubling map $x \mapsto 2x$. -/
 lemma exists_isAdditiveMap_nontrivial :
     ∃ (A : Type) (_ : Nontrivial A) (_ : AddGroup A) (f : {f : A → A // f ≠ id}),
-      IsAdditiveMap f.1 :=
+      IsAdditiveMap f.val :=
   ⟨ℤ, inferInstance, inferInstance, ⟨fun x ↦ 2 * x, IsAdditiveMap.two_mul_int_ne_id⟩,
     isAdditiveMap_two_mul⟩
 
@@ -512,7 +512,7 @@ lemma mul_pair_int_ne_zero : (fun a : Fin 2 → ℤ ↦ a 0 * a 1) ≠ 0 := by
 $\mathbb{Z}$ via the nonzero binary multiplication map $(a_0, a_1) \mapsto a_0 a_1$. -/
 lemma exists_isPolyadditiveMap_nontrivial :
     ∃ (A : Type) (_ : Nontrivial A) (_ : AddCommGroup A)
-      (f : {f : (Fin 2 → A) → A // f ≠ 0}), IsPolyadditiveMap f.1 :=
+      (f : {f : (Fin 2 → A) → A // f ≠ 0}), IsPolyadditiveMap f.val :=
   ⟨ℤ, inferInstance, inferInstance, ⟨fun a ↦ a 0 * a 1, mul_pair_int_ne_zero⟩,
     isPolyadditiveMap_mul_pair⟩
 
@@ -535,7 +535,7 @@ lemma two_mul_eval_zero_int_ne_zero : (fun a : Fin 1 → ℤ ↦ 2 * a 0) ≠ 0 
 group $\mathbb{Z}$ via the nonzero map $a \mapsto 2 a_0$. -/
 lemma exists_isPolyadditiveMap_one_nontrivial :
     ∃ (A : Type) (_ : Nontrivial A) (_ : AddCommGroup A)
-      (f : {f : (Fin 1 → A) → A // f ≠ 0}), IsPolyadditiveMap f.1 :=
+      (f : {f : (Fin 1 → A) → A // f ≠ 0}), IsPolyadditiveMap f.val :=
   ⟨ℤ, inferInstance, inferInstance, ⟨fun a ↦ 2 * a 0, two_mul_eval_zero_int_ne_zero⟩,
     isPolyadditiveMap_two_mul_eval_zero⟩
 

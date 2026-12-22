@@ -67,6 +67,11 @@ Caffarelli--Silvestre fractional Poisson convolution extension `U(x, y) = (P_y^s
   `TauCeti.RealFracSobolev.ae_eq_zero_of_csPoissonExtension_eq_zero`:
   Caffarelli--Silvestre convolution extension, `L^1_{\mathrm{loc}}` convergence, and trace
   uniqueness.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

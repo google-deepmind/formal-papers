@@ -79,6 +79,11 @@ centrality indices together with Gutman's pairwise distance invariant on finite 
   `SimpleGraph.IsTree.genCloseness_ge_pathGraph`, `SimpleGraph.IsTree.closeness_ge_pathGraph`,
   `SimpleGraph.closeness_pathGraph_four`, `SimpleGraph.closeness_starGraph_fin_four`,
   `SimpleGraph.closeness_starGraph_fin_four_gt_pathGraph_four`.
+
+## References
+
+* Sanju Vaidya, Cheng Chang, *Vulnerability Measures and Zagreb Indices of Graphs*,
+  arXiv:2505.24707 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -479,7 +484,7 @@ theorem genCloseness_eq_two_mul_distInvariant_rpow {V : Type*} [Fintype V] (G : 
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   split_ifs
   · rfl
-  · rw [Real.rpow_def_of_pos hα, mul_comm (Real.log α), Real.exp_nat_mul, Real.exp_log hα]
+  · rw [Real.rpow_def_of_pos hα, mul_comm (Real.log α), Real.exp_natCast_mul, Real.exp_log hα]
 
 /-! ### 3. Closed-Form Evaluations on Complete, Star, and Path Graphs -/
 
@@ -895,9 +900,9 @@ private lemma leaf_induce_isTree_and_dist {V : Type*} {G : SimpleGraph V} (hG : 
     {v w : V} (hvw : ∀ z : V, G.Adj v z ↔ z = w) :
     ∃ hw : w ≠ v,
       (G.induce {x : V | x ≠ v}).IsTree ∧
-      (∀ x y : {x : V | x ≠ v}, (G.induce {x : V | x ≠ v}).dist x y = G.dist x.1 y.1) ∧
+      (∀ x y : {x : V | x ≠ v}, (G.induce {x : V | x ≠ v}).dist x y = G.dist x.val y.val) ∧
       (∀ x : {x : V | x ≠ v},
-        G.dist v x.1 = (G.induce {x : V | x ≠ v}).dist ⟨w, hw⟩ x + 1) := by
+        G.dist v x.val = (G.induce {x : V | x ≠ v}).dist ⟨w, hw⟩ x + 1) := by
   classical
   let S : Set V := {x : V | x ≠ v}
   let T' : SimpleGraph S := G.induce S
@@ -905,29 +910,31 @@ private lemma leaf_induce_isTree_and_dist {V : Type*} {G : SimpleGraph V} (hG : 
   have hadj_vw : G.Adj v w := (hvw w).mpr rfl
   have hw : w ∈ S := hadj_vw.ne.symm
   let w' : S := ⟨w, hw⟩
-  have hreach_S : ∀ x y : S, ∃ q' : T'.Walk x y, q'.length ≤ G.dist x.1 y.1 := by
+  have hreach_S : ∀ x y : S, ∃ q' : T'.Walk x y, q'.length ≤ G.dist x.val y.val := by
     intro x y
-    obtain ⟨p, hp⟩ := (hG.connected x.1 y.1).exists_walk_length_eq_dist
+    obtain ⟨p, hp⟩ := (hG.connected x.val y.val).exists_walk_length_eq_dist
     let q := p.bypass
     have hq_path : q.IsPath := p.bypass_isPath
-    have hq_len : q.length ≤ G.dist x.1 y.1 := p.length_bypass_le_length.trans_eq hp
-    have hv_not : v ∉ q.support := notMem_support_isPath_of_unique_neighbor hvw x.2 y.2 hq_path
+    have hq_len : q.length ≤ G.dist x.val y.val := p.length_bypass_le_length.trans_eq hp
+    have hv_not : v ∉ q.support :=
+        notMem_support_isPath_of_unique_neighbor hvw x.property y.property hq_path
     have hmem : ∀ z ∈ q.support, z ∈ S := fun z hz hzv ↦ hv_not (hzv ▸ hz)
-    exact ⟨liftWalkInduce q x.2 y.2 hmem, (length_liftWalkInduce q x.2 y.2 hmem).trans_le hq_len⟩
+    exact ⟨liftWalkInduce q x.property y.property hmem,
+        (length_liftWalkInduce q x.property y.property hmem).trans_le hq_len⟩
   have hT'_conn : T'.Connected :=
     { preconnected := fun x y ↦ let ⟨q', _⟩ := hreach_S x y; q'.reachable
       nonempty := ⟨w'⟩ }
   have hT'_acyc : T'.IsAcyclic :=
     IsAcyclic.comap hom Subtype.val_injective hG.isAcyclic
-  have hdist_S : ∀ x y : S, T'.dist x y = G.dist x.1 y.1 := by
+  have hdist_S : ∀ x y : S, T'.dist x y = G.dist x.val y.val := by
     intro x y
     refine le_antisymm ?_ ?_
     · obtain ⟨q', hq'⟩ := hreach_S x y
       exact (dist_le q').trans hq'
     · obtain ⟨q', hq'⟩ := (hT'_conn x y).exists_walk_length_eq_dist
-      let p : G.Walk x.1 y.1 := q'.map hom
+      let p : G.Walk x.val y.val := q'.map hom
       exact (dist_le p).trans_eq ((Walk.length_map _ _).trans hq')
-  have hdist_v : ∀ x : S, G.dist v x.1 = T'.dist w' x + 1 := by
+  have hdist_v : ∀ x : S, G.dist v x.val = T'.dist w' x + 1 := by
     rintro ⟨xval, hxval⟩
     refine le_antisymm ?_ ?_
     · obtain ⟨q', hq'⟩ := (hT'_conn w' ⟨xval, hxval⟩).exists_walk_length_eq_dist
@@ -995,11 +1002,11 @@ private lemma Iso.offDiagDistLeCount_eq {V W : Type*} [Fintype V] [Fintype W] [D
 
 private lemma offDiagDistLeCount_peel {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (v : V)
-    (hsub : ∀ x y : {x : V | x ≠ v}, (G.induce {x : V | x ≠ v}).dist x y = G.dist x.1 y.1)
+    (hsub : ∀ x y : {x : V | x ≠ v}, (G.induce {x : V | x ≠ v}).dist x y = G.dist x.val y.val)
     (k : ℕ) :
     offDiagDistLeCount G k =
       offDiagDistLeCount (G.induce {x : V | x ≠ v}) k +
-        2 * (Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.1 ≤ k)).card := by
+        2 * (Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.val ≤ k)).card := by
   let S : Set V := {x : V | x ≠ v}
   let emb : S ↪ V := Function.Embedding.subtype _
   have hmap_erase : Finset.univ.erase v = (Finset.univ : Finset S).map emb := by
@@ -1008,7 +1015,7 @@ private lemma offDiagDistLeCount_peel {V : Type*} [Fintype V] [DecidableEq V]
     exact ⟨fun hx ↦ ⟨x, hx, trivial, rfl⟩, by rintro ⟨y, hy, _, rfl⟩; exact hy⟩
   rw [offDiagDistLeCount, ← Finset.add_sum_erase _ _ (Finset.mem_univ v)]
   have hv_card : ((Finset.univ.erase v).filter (fun y ↦ G.dist v y ≤ k)).card =
-      (Finset.univ.filter (fun x : S ↦ G.dist v x.1 ≤ k)).card := by
+      (Finset.univ.filter (fun x : S ↦ G.dist v x.val ≤ k)).card := by
     rw [hmap_erase, Finset.filter_map, Finset.card_map]
     rfl
   have hrest : ∀ u ∈ Finset.univ.erase v,
@@ -1025,7 +1032,7 @@ private lemma offDiagDistLeCount_peel {V : Type*} [Fintype V] [DecidableEq V]
     · rw [add_zero]
   rw [hv_card, Finset.sum_congr rfl hrest, Finset.sum_add_distrib]
   have htail : (∑ u ∈ Finset.univ.erase v, if G.dist v u ≤ k then 1 else 0) =
-      (Finset.univ.filter (fun x : S ↦ G.dist v x.1 ≤ k)).card := by
+      (Finset.univ.filter (fun x : S ↦ G.dist v x.val ≤ k)).card := by
     rw [← Finset.card_filter, hv_card]
   have hbody : (∑ u ∈ Finset.univ.erase v,
       (((Finset.univ.erase u).erase v).filter (fun y ↦ G.dist u y ≤ k)).card) =
@@ -1043,7 +1050,7 @@ private lemma offDiagDistLeCount_peel {V : Type*} [Fintype V] [DecidableEq V]
     congr 1
     ext y
     rw [Finset.mem_filter, Finset.mem_filter, Function.comp_apply]
-    change (y ∈ Finset.univ.erase x ∧ G.dist x.1 y.1 ≤ k) ↔
+    change (y ∈ Finset.univ.erase x ∧ G.dist x.val y.val ≤ k) ↔
       y ∈ Finset.univ.erase x ∧ (G.induce {z : V | z ≠ v}).dist x y ≤ k
     rw [hsub x y]
   rw [htail, hbody]
@@ -1058,15 +1065,15 @@ private lemma offDiagDistLeCount_pathGraph_succ (m k : ℕ) :
   let e : pathGraph m ≃g (pathGraph (m + 1)).induce S :=
     { toEquiv :=
         { toFun := fun i ↦ ⟨i.castSucc, Fin.castSucc_ne_last i⟩
-          invFun := fun x ↦ x.1.castPred x.2
+          invFun := fun x ↦ x.val.castPred x.property
           left_inv := fun i ↦ by simp
-          right_inv := fun x ↦ Subtype.ext (Fin.castSucc_castPred x.1 x.2) }
+          right_inv := fun x ↦ Subtype.ext (Fin.castSucc_castPred x.val x.property) }
       map_rel_iff' := by
         intro i j
         change (pathGraph (m + 1)).Adj i.castSucc j.castSucc ↔ (pathGraph m).Adj i j
         simp [pathGraph_adj] }
   have hsub : ∀ x y : S, ((pathGraph (m + 1)).induce S).dist x y =
-      (pathGraph (m + 1)).dist x.1 y.1 := by
+      (pathGraph (m + 1)).dist x.val y.val := by
     intro x y
     obtain ⟨i, rfl⟩ := e.surjective x
     obtain ⟨j, rfl⟩ := e.surjective y
@@ -1075,9 +1082,9 @@ private lemma offDiagDistLeCount_pathGraph_succ (m k : ℕ) :
     simp [dist_pathGraph]
   rw [offDiagDistLeCount_peel (pathGraph (m + 1)) v hsub k,
     ← Iso.offDiagDistLeCount_eq e k]
-  have hleaf : (Finset.univ.filter (fun x : S ↦ (pathGraph (m + 1)).dist v x.1 ≤ k)).card =
+  have hleaf : (Finset.univ.filter (fun x : S ↦ (pathGraph (m + 1)).dist v x.val ≤ k)).card =
       min k m := by
-    have hmap : Finset.univ.filter (fun x : S ↦ (pathGraph (m + 1)).dist v x.1 ≤ k) =
+    have hmap : Finset.univ.filter (fun x : S ↦ (pathGraph (m + 1)).dist v x.val ≤ k) =
         (Finset.univ.filter (fun i : Fin m ↦ m - i.val ≤ k)).map e.toEquiv.toEmbedding := by
       ext x
       obtain ⟨i, rfl⟩ := e.surjective x
@@ -1139,11 +1146,11 @@ private lemma offDiagDistLeCount_ge_pathGraph :
     rw [offDiagDistLeCount_pathGraph_succ (m + 1) k,
       offDiagDistLeCount_peel G v hdist_S k]
     have hball : min k (m + 1) ≤
-        (Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.1 ≤ k)).card := by
+        (Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.val ≤ k)).card := by
       cases k with
       | zero => simp
       | succ r =>
-        have hrew : Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.1 ≤ r + 1) =
+        have hrew : Finset.univ.filter (fun x : {x : V | x ≠ v} ↦ G.dist v x.val ≤ r + 1) =
             Finset.univ.filter
               (fun x : {x : V | x ≠ v} ↦ (G.induce {x : V | x ≠ v}).dist ⟨w, hw⟩ x ≤ r) := by
           ext x

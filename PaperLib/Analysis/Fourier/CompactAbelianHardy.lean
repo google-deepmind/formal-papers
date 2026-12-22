@@ -3,8 +3,10 @@ module
 public import PaperLib.Topology.Algebra.PontryaginDual.CompactAbelian
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Group.Circle
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import Mathlib.Algebra.Order.Monoid.Unbundled.TypeTags
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
@@ -32,6 +34,11 @@ outer factorization theorem under standard Lean axioms:
 3. **Bounded analytic functions and Helson–Lowdenslager factorization**: `hInftySubmodule`,
    `hInftySubalgebra`, and `exists_hInfty_factorization_of_bounds`, together with a nontrivial
    realization on `Circle`.
+
+## References
+
+* A. R. Mirotin, *$\mu$-Hankel Operators on Compact Abelian Groups*, arXiv:2208.06215 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +103,7 @@ theorem inv_mem_negativeCone_iff (χ : PontryaginDual G) :
 
 /-- The inverse of a character lies in `strictPosCone G` iff the character is below `1`. -/
 theorem inv_mem_strictPosCone_iff (χ : PontryaginDual G) :
-    χ⁻¹ ∈ strictPosCone G ↔ χ < 1 := by rw [mem_strictPosCone_iff, one_lt_inv']
+    χ⁻¹ ∈ strictPosCone G ↔ χ < 1 := by rw [mem_strictPosCone_iff, one_lt_inv]
 
 /-- A character lies outside `negativeCone G` iff it lies in `positiveCone G`. -/
 theorem not_mem_negativeCone_iff (χ : PontryaginDual G) :
@@ -133,7 +140,7 @@ theorem dense_span_toContinuousMap :
         (∫ z : G, k z * star (χ z : ℂ) ∂TauCeti.haarProb G) •
           PontryaginDual.toContinuousMap χ := by
     ext x
-    rw [PontryaginDual.toLp_def, TauCeti.convolutionCLM_toLp_apply, ContinuousMap.smul_apply,
+    rw [PontryaginDual.toLp_def, TauCeti.convolutionCLM_toLp_apply, smul_apply,
       PontryaginDual.toContinuousMap_apply, smul_eq_mul, ← integral_mul_const]
     refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
     dsimp only; rw [PontryaginDual.toContinuousMap_apply, map_mul, map_inv, Circle.coe_mul,
@@ -473,7 +480,7 @@ section HardyBasisSec
 variable [IsOrderedMonoid (PontryaginDual G)]
 
 private def hardyMode (χ : positiveCone G) : HardySpace G :=
-  ⟨PontryaginDual.toLp χ.1, toLp_mem_hardySubmodule ((mem_positiveCone_iff G _).mp χ.2)⟩
+  ⟨PontryaginDual.toLp χ.val, toLp_mem_hardySubmodule ((mem_positiveCone_iff G _).mp χ.property)⟩
 
 private lemma orthonormal_hardyMode : Orthonormal ℂ (hardyMode G) :=
   ((hardySubmodule G).subtypeₗᵢ.orthonormal_comp_iff).mp <| PontryaginDual.orthonormal_toLp.comp
@@ -484,13 +491,13 @@ private lemma orthogonal_span_hardyMode_eq_bot :
   refine le_antisymm (fun x hx ↦ Subtype.ext ?_) bot_le
   rw [Submodule.coe_zero]; apply (PontryaginDual.hilbertBasis G).repr.injective
   rw [map_zero]; apply lp.ext; funext χ
-  rw [lp.coeFn_zero, Pi.zero_apply, PontryaginDual.hilbertBasis_repr_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply, PontryaginDual.hilbertBasis_repr_apply]
   by_cases hχ : 1 ≤ χ
   · rw [← PontryaginDual.hilbertBasis_repr_apply, HilbertBasis.repr_apply_apply,
       PontryaginDual.coe_hilbertBasis]
-    change ⟪(hardyMode G ⟨χ, hχ⟩ : Lp ℂ 2 (TauCeti.haarProb G)), x.1⟫_ℂ = 0
+    change ⟪(hardyMode G ⟨χ, hχ⟩ : Lp ℂ 2 (TauCeti.haarProb G)), x.val⟫_ℂ = 0
     exact (Submodule.mem_orthogonal _ _).mp hx _ (Submodule.subset_span ⟨⟨χ, hχ⟩, rfl⟩)
-  · exact (mem_hardySubmodule_iff x.1).mp x.2 χ (lt_of_not_ge hχ)
+  · exact (mem_hardySubmodule_iff x.val).mp x.property χ (lt_of_not_ge hχ)
 
 /-- Canonical Hilbert basis of `HardySpace G` indexed by `positiveCone G`. -/
 def hardyBasis : HilbertBasis (positiveCone G) ℂ (HardySpace G) :=
@@ -501,22 +508,22 @@ variable {G}
 /-- Each `hardyBasis G χ` coerces to the character `PontryaginDual.toLp χ.1` in $L^2$. -/
 @[simp]
 theorem coe_hardyBasis (χ : positiveCone G) :
-    (hardyBasis G χ : Lp ℂ 2 (TauCeti.haarProb G)) = PontryaginDual.toLp χ.1 := by
+    (hardyBasis G χ : Lp ℂ 2 (TauCeti.haarProb G)) = PontryaginDual.toLp χ.val := by
   rw [hardyBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]; rfl
 
 /-- Coordinates in `hardyBasis G` are the nonnegative Fourier coefficients. -/
 @[simp]
 theorem hardyBasis_repr (f : HardySpace G) (χ : positiveCone G) :
     (hardyBasis G).repr f χ =
-      PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ.1 := by
+      PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ.val := by
   rw [HilbertBasis.repr_apply_apply, ← (hardySubmodule G).subtypeₗᵢ.inner_map_map]
   simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, coe_hardyBasis,
-    ← PontryaginDual.coe_hilbertBasis χ.1, ← HilbertBasis.repr_apply_apply,
+    ← PontryaginDual.coe_hilbertBasis χ.val, ← HilbertBasis.repr_apply_apply,
     PontryaginDual.hilbertBasis_repr_apply]
 
 /-- Each nonnegative Fourier coefficient of `f : HardySpace G` is bounded by `‖f‖`. -/
 theorem HardySpace.norm_fourierCoeff_le (f : HardySpace G) (χ : positiveCone G) :
-    ‖PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ.1‖ ≤ ‖f‖ := by
+    ‖PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ.val‖ ≤ ‖f‖ := by
   rw [← hardyBasis_repr, ← (hardyBasis G).repr.norm_map f]
   exact lp.norm_apply_le_norm two_ne_zero _ χ
 
@@ -527,7 +534,7 @@ variable {G}
 /-- Functions in `HardySpace G` have vanishing Fourier coefficients on `χ < 1`. -/
 theorem HardySpace.fourierCoeff_eq_zero (f : HardySpace G) {χ : PontryaginDual G} (hχ : χ < 1) :
     PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ = 0 :=
-  (mem_hardySubmodule_iff (f : Lp ℂ 2 (TauCeti.haarProb G))).mp f.2 χ hχ
+  (mem_hardySubmodule_iff (f : Lp ℂ 2 (TauCeti.haarProb G))).mp f.property χ hχ
 end
 
 section NegBasis
@@ -535,11 +542,11 @@ section NegBasis
 variable [IsOrderedMonoid (PontryaginDual G)]
 
 private def negMode (ξ : {ξ : PontryaginDual G // 1 < ξ}) : NegHardySpace G :=
-  ⟨PontryaginDual.toLp ξ.1⁻¹, toLp_mem_negHardySubmodule (inv_lt_one_iff_one_lt.mpr ξ.2)⟩
+  ⟨PontryaginDual.toLp ξ.val⁻¹, toLp_mem_negHardySubmodule (inv_lt_one_iff_one_lt.mpr ξ.property)⟩
 
 private lemma orthonormal_negMode : Orthonormal ℂ (negMode G) :=
   ((negHardySubmodule G).subtypeₗᵢ.orthonormal_comp_iff).mp <|
-    PontryaginDual.orthonormal_toLp.comp (fun ξ : {ξ : PontryaginDual G // 1 < ξ} ↦ ξ.1⁻¹)
+    PontryaginDual.orthonormal_toLp.comp (fun ξ : {ξ : PontryaginDual G // 1 < ξ} ↦ ξ.val⁻¹)
       fun _ _ h ↦ Subtype.ext (inv_injective h)
 
 private lemma orthogonal_span_negMode_eq_bot :
@@ -547,15 +554,15 @@ private lemma orthogonal_span_negMode_eq_bot :
   refine le_antisymm (fun x hx ↦ Subtype.ext ?_) bot_le
   rw [Submodule.coe_zero]; apply (PontryaginDual.hilbertBasis G).repr.injective
   rw [map_zero]; apply lp.ext; funext χ
-  rw [lp.coeFn_zero, Pi.zero_apply, PontryaginDual.hilbertBasis_repr_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply, PontryaginDual.hilbertBasis_repr_apply]
   by_cases hχ : χ < 1
-  · have hinv : 1 < χ⁻¹ := one_lt_inv'.mpr hχ
+  · have hinv : 1 < χ⁻¹ := one_lt_inv.mpr hχ
     rw [← PontryaginDual.hilbertBasis_repr_apply, HilbertBasis.repr_apply_apply,
       PontryaginDual.coe_hilbertBasis, show PontryaginDual.toLp χ =
         (negMode G ⟨χ⁻¹, hinv⟩ : Lp ℂ 2 (TauCeti.haarProb G)) by
           change _ = PontryaginDual.toLp χ⁻¹⁻¹; rw [inv_inv]]
     exact (Submodule.mem_orthogonal _ _).mp hx _ (Submodule.subset_span ⟨⟨χ⁻¹, hinv⟩, rfl⟩)
-  · exact (mem_negHardySubmodule_iff x.1).mp x.2 χ (not_lt.mp hχ)
+  · exact (mem_negHardySubmodule_iff x.val).mp x.property χ (not_lt.mp hχ)
 
 /-- Canonical Hilbert basis of `NegHardySpace G` sending `ξ` (`1 < ξ`) to `toLp ξ⁻¹`. -/
 def negHardyBasis : HilbertBasis {ξ : PontryaginDual G // 1 < ξ} ℂ (NegHardySpace G) :=
@@ -566,17 +573,17 @@ variable {G}
 /-- Each `negHardyBasis G ξ` coerces to `PontryaginDual.toLp ξ.1⁻¹` in $L^2$. -/
 @[simp]
 theorem coe_negHardyBasis (ξ : {ξ : PontryaginDual G // 1 < ξ}) :
-    (negHardyBasis G ξ : Lp ℂ 2 (TauCeti.haarProb G)) = PontryaginDual.toLp ξ.1⁻¹ := by
+    (negHardyBasis G ξ : Lp ℂ 2 (TauCeti.haarProb G)) = PontryaginDual.toLp ξ.val⁻¹ := by
   rw [negHardyBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]; rfl
 
 /-- Coordinates in `negHardyBasis G` are the Fourier coefficients at `ξ.1⁻¹`. -/
 @[simp]
 theorem negHardyBasis_repr (f : NegHardySpace G) (ξ : {ξ : PontryaginDual G // 1 < ξ}) :
     (negHardyBasis G).repr f ξ =
-      PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) ξ.1⁻¹ := by
+      PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) ξ.val⁻¹ := by
   rw [HilbertBasis.repr_apply_apply, ← (negHardySubmodule G).subtypeₗᵢ.inner_map_map]
   simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, coe_negHardyBasis,
-    ← PontryaginDual.coe_hilbertBasis ξ.1⁻¹, ← HilbertBasis.repr_apply_apply,
+    ← PontryaginDual.coe_hilbertBasis ξ.val⁻¹, ← HilbertBasis.repr_apply_apply,
     PontryaginDual.hilbertBasis_repr_apply]
 
 end NegBasis
@@ -586,7 +593,7 @@ variable {G}
 /-- Functions in `NegHardySpace G` have vanishing Fourier coefficients on `1 ≤ χ`. -/
 theorem NegHardySpace.fourierCoeff_eq_zero (f : NegHardySpace G) {χ : PontryaginDual G}
     (hχ : 1 ≤ χ) : PontryaginDual.fourierCoeff (f : Lp ℂ 2 (TauCeti.haarProb G)) χ = 0 :=
-  (mem_negHardySubmodule_iff (f : Lp ℂ 2 (TauCeti.haarProb G))).mp f.2 χ hχ
+  (mem_negHardySubmodule_iff (f : Lp ℂ 2 (TauCeti.haarProb G))).mp f.property χ hχ
 end
 
 section Projections
@@ -640,7 +647,7 @@ theorem fourierCoeff_coe_projMinus [IsOrderedMonoid (PontryaginDual G)]
         ((projMinus G f : NegHardySpace G) : Lp ℂ 2 (TauCeti.haarProb G)) χ =
       if χ < 1 then PontryaginDual.fourierCoeff f χ else 0 := by
   split_ifs with hχ
-  · have hrepr := negHardyBasis_repr (projMinus G f) ⟨χ⁻¹, one_lt_inv'.mpr hχ⟩
+  · have hrepr := negHardyBasis_repr (projMinus G f) ⟨χ⁻¹, one_lt_inv.mpr hχ⟩
     rw [inv_inv] at hrepr
     rw [← hrepr, projMinus_def, HilbertBasis.repr_apply_apply,
       Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left, coe_negHardyBasis, inv_inv,
@@ -781,44 +788,44 @@ variable [LinearOrder (PontryaginDual G)] [IsOrderedMonoid (PontryaginDual G)]
 
 private lemma bilateralShift_mem_hardySubmodule (χ : positiveCone G)
     {f : Lp ℂ 2 (TauCeti.haarProb G)} (hf : f ∈ hardySubmodule G) :
-    bilateralShift χ.1 f ∈ hardySubmodule G := by
+    bilateralShift χ.val f ∈ hardySubmodule G := by
   rw [mem_hardySubmodule_iff] at hf ⊢; intro ψ hψ; rw [fourierCoeff_bilateralShift]
   exact hf _ (lt_of_le_of_lt ((mul_le_mul_left (inv_le_one_of_one_le
-    ((mem_positiveCone_iff G _).mp χ.2)) ψ).trans_eq (one_mul ψ)) hψ)
+    ((mem_positiveCone_iff G _).mp χ.property)) ψ).trans_eq (one_mul ψ)) hψ)
 
 private lemma bilateralShift_inv_mem_negHardySubmodule (χ : positiveCone G)
     {f : Lp ℂ 2 (TauCeti.haarProb G)} (hf : f ∈ negHardySubmodule G) :
-    bilateralShift χ.1⁻¹ f ∈ negHardySubmodule G := by
+    bilateralShift χ.val⁻¹ f ∈ negHardySubmodule G := by
   rw [mem_negHardySubmodule_iff] at hf ⊢; intro ψ hψ; rw [fourierCoeff_bilateralShift, inv_inv]
-  exact hf _ (one_le_mul ((mem_positiveCone_iff G _).mp χ.2) hψ)
+  exact hf _ (one_le_mul ((mem_positiveCone_iff G _).mp χ.property) hψ)
 
 /-- The unilateral forward shift $S_\chi : H^2(G) \to H^2(G)$ for $\chi \ge 1$. -/
 def posShift (χ : positiveCone G) : HardySpace G →L[ℂ] HardySpace G :=
-  (bilateralShift χ.1).restrict fun _ hf ↦ bilateralShift_mem_hardySubmodule χ hf
+  (bilateralShift χ.val).restrict fun _ hf ↦ bilateralShift_mem_hardySubmodule χ hf
 
 /-- The conjugate shift $S_{\overline{\chi}} : H^2_-(G) \to H^2_-(G)$ for $\chi \ge 1$. -/
 def negShift (χ : positiveCone G) : NegHardySpace G →L[ℂ] NegHardySpace G :=
-  (bilateralShift χ.1⁻¹).restrict fun _ hf ↦ bilateralShift_inv_mem_negHardySubmodule χ hf
+  (bilateralShift χ.val⁻¹).restrict fun _ hf ↦ bilateralShift_inv_mem_negHardySubmodule χ hf
 
 /-- `posShift χ f` acts in $L^2$ as `bilateralShift χ.1 f`. -/
 @[simp]
 theorem coe_posShift_apply (χ : positiveCone G) (f : HardySpace G) :
-    (posShift χ f : Lp ℂ 2 (TauCeti.haarProb G)) = bilateralShift χ.1 f := by rfl
+    (posShift χ f : Lp ℂ 2 (TauCeti.haarProb G)) = bilateralShift χ.val f := by rfl
 
 /-- `negShift χ f` acts in $L^2$ as `bilateralShift χ.1⁻¹ f`. -/
 @[simp]
 theorem coe_negShift_apply (χ : positiveCone G) (f : NegHardySpace G) :
-    (negShift χ f : Lp ℂ 2 (TauCeti.haarProb G)) = bilateralShift χ.1⁻¹ f := by rfl
+    (negShift χ f : Lp ℂ 2 (TauCeti.haarProb G)) = bilateralShift χ.val⁻¹ f := by rfl
 
 /-- Every positive shift `posShift χ` is an isometry on `HardySpace G`. -/
 theorem isometry_posShift (χ : positiveCone G) : Isometry (posShift χ) :=
   AddMonoidHomClass.isometry_of_norm _ fun f ↦
-    (isometry_bilateralShift χ.1).norm_map_of_map_zero (map_zero _) f.1
+    (isometry_bilateralShift χ.val).norm_map_of_map_zero (map_zero _) f.val
 
 /-- Every negative shift `negShift χ` is an isometry on `NegHardySpace G`. -/
 theorem isometry_negShift (χ : positiveCone G) : Isometry (negShift χ) :=
   AddMonoidHomClass.isometry_of_norm _ fun f ↦
-    (isometry_bilateralShift χ.1⁻¹).norm_map_of_map_zero (map_zero _) f.1
+    (isometry_bilateralShift χ.val⁻¹).norm_map_of_map_zero (map_zero _) f.val
 
 /-- `posShift χ` sends `hardyBasis G ψ` to `hardyBasis G (χ * ψ)`. -/
 @[simp]
@@ -830,30 +837,31 @@ theorem posShift_hardyBasis (χ ψ : positiveCone G) :
 /-- `negShift χ` sends `negHardyBasis G ξ` to `negHardyBasis G ⟨χ.1 * ξ.1, ...⟩`. -/
 @[simp]
 theorem negShift_negHardyBasis (χ : positiveCone G) (ξ : {ξ : PontryaginDual G // 1 < ξ}) :
-    negShift χ (negHardyBasis G ξ) = negHardyBasis G ⟨χ.1 * ξ.1,
-      lt_of_lt_of_le ξ.2 (le_mul_of_one_le_left' ((mem_positiveCone_iff G _).mp χ.2))⟩ := by
+    negShift χ (negHardyBasis G ξ) = negHardyBasis G ⟨χ.val * ξ.val,
+      lt_of_lt_of_le ξ.property (le_mul_of_one_le_left'
+          ((mem_positiveCone_iff G _).mp χ.property))⟩ := by
   apply Subtype.ext; rw [coe_negShift_apply, coe_negHardyBasis, coe_negHardyBasis,
-    bilateralShift_toLp, mul_inv_rev, mul_comm ξ.1⁻¹ χ.1⁻¹]
+    bilateralShift_toLp, mul_inv_rev, mul_comm ξ.val⁻¹ χ.val⁻¹]
 
 /-- The adjoint of `posShift χ` is the compression $P_+ \circ \mathcal{S}_{\chi^{-1}}|_{H^2}$. -/
 theorem adjoint_posShift (χ : positiveCone G) :
     ContinuousLinearMap.adjoint (posShift χ) =
-      projPlus G ∘L bilateralShift χ.1⁻¹ ∘L (hardySubmodule G).subtypeL := by
+      projPlus G ∘L bilateralShift χ.val⁻¹ ∘L (hardySubmodule G).subtypeL := by
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun f g ↦ ?_).symm
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     projPlus_def, ← inner_conj_symm, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
-    inner_conj_symm, Submodule.coe_inner, coe_posShift_apply, ← adjoint_bilateralShift χ.1,
+    inner_conj_symm, Submodule.coe_inner, coe_posShift_apply, ← adjoint_bilateralShift χ.val,
     ContinuousLinearMap.adjoint_inner_left]
 
 /-- The adjoint of `negShift χ` is the compression $P_- \circ \mathcal{S}_\chi|_{H^2_-}$. -/
 theorem adjoint_negShift (χ : positiveCone G) :
     ContinuousLinearMap.adjoint (negShift χ) =
-      projMinus G ∘L bilateralShift χ.1 ∘L (negHardySubmodule G).subtypeL := by
+      projMinus G ∘L bilateralShift χ.val ∘L (negHardySubmodule G).subtypeL := by
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun f g ↦ ?_).symm
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     projMinus_def, ← inner_conj_symm, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
-    inner_conj_symm, Submodule.coe_inner, coe_negShift_apply, ← inv_inv χ.1,
-    ← adjoint_bilateralShift χ.1⁻¹, inv_inv, ContinuousLinearMap.adjoint_inner_left]
+    inner_conj_symm, Submodule.coe_inner, coe_negShift_apply, ← inv_inv χ.val,
+    ← adjoint_bilateralShift χ.val⁻¹, inv_inv, ContinuousLinearMap.adjoint_inner_left]
 
 end PositiveShifts
 
@@ -940,26 +948,26 @@ variable (G)
 /-- Left translation by $g \in G$ restricted to a linear isometric equivalence of
 `HardySpace G`. -/
 def translateHardy (g : G) : HardySpace G ≃ₗᵢ[ℂ] HardySpace G where
-  toFun f := ⟨translateLpG G g f.1, translateLpG_mem_hardySubmodule g f.2⟩
-  invFun f := ⟨(translateLpG G g).symm f.1, translateLpG_symm_mem_hardySubmodule g f.2⟩
-  left_inv f := Subtype.ext ((translateLpG G g).left_inv f.1)
-  right_inv f := Subtype.ext ((translateLpG G g).right_inv f.1)
-  map_add' f₁ f₂ := Subtype.ext ((translateLpG G g).map_add f₁.1 f₂.1)
-  map_smul' c f := Subtype.ext ((translateLpG G g).map_smul c f.1)
-  norm_map' f := (translateLpG G g).norm_map f.1
+  toFun f := ⟨translateLpG G g f.val, translateLpG_mem_hardySubmodule g f.property⟩
+  invFun f := ⟨(translateLpG G g).symm f.val, translateLpG_symm_mem_hardySubmodule g f.property⟩
+  left_inv f := Subtype.ext ((translateLpG G g).left_inv f.val)
+  right_inv f := Subtype.ext ((translateLpG G g).right_inv f.val)
+  map_add' f₁ f₂ := Subtype.ext ((translateLpG G g).map_add f₁.val f₂.val)
+  map_smul' c f := Subtype.ext ((translateLpG G g).map_smul c f.val)
+  norm_map' f := (translateLpG G g).norm_map f.val
 
 variable {G}
 
 /-- `translateHardy G g` coerces to `translateLpG G g` in $L^2$. -/
 @[simp]
 theorem coe_translateHardy_apply (g : G) (f : HardySpace G) :
-    (translateHardy G g f : Lp ℂ 2 (TauCeti.haarProb G)) = translateLpG G g f.1 := by rfl
+    (translateHardy G g f : Lp ℂ 2 (TauCeti.haarProb G)) = translateLpG G g f.val := by rfl
 
 /-- `hardyBasis G χ` is an eigenvector of `translateHardy G g` with eigenvalue `(χ.1 g : ℂ)`. -/
 @[simp]
 theorem translateHardy_hardyBasis [IsOrderedMonoid (PontryaginDual G)] (g : G)
     (χ : positiveCone G) :
-    translateHardy G g (hardyBasis G χ) = (χ.1 g : ℂ) • hardyBasis G χ := by
+    translateHardy G g (hardyBasis G χ) = (χ.val g : ℂ) • hardyBasis G χ := by
   apply Subtype.ext; rw [coe_translateHardy_apply, coe_hardyBasis, translateLpG_toLp,
     Submodule.coe_smul_of_tower, coe_hardyBasis]
 
@@ -968,18 +976,18 @@ $T_g \circ S_\chi = \chi(g)\, S_\chi \circ T_g$ on $H^2(G)$. -/
 theorem translateHardy_comp_posShift [IsOrderedMonoid (PontryaginDual G)]
     (g : G) (χ : positiveCone G) :
     (translateHardy G g).toLinearIsometry.toContinuousLinearMap ∘L posShift χ =
-      (χ.1 g : ℂ) • (posShift χ ∘L
+      (χ.val g : ℂ) • (posShift χ ∘L
         (translateHardy G g).toLinearIsometry.toContinuousLinearMap) := by
   refine ContinuousLinearMap.ext fun f ↦ Subtype.ext (Lp.ext ?_)
-  have h1 : (translateLpG G g (bilateralShift χ.1 f.1) : G → ℂ) =ᵐ[TauCeti.haarProb G]
-      fun x ↦ (χ.1 (g * x) : ℂ) * f.1 (g * x) := (coeFn_translateLpG g _).trans
+  have h1 : (translateLpG G g (bilateralShift χ.val f.val) : G → ℂ) =ᵐ[TauCeti.haarProb G]
+      fun x ↦ (χ.val (g * x) : ℂ) * f.val (g * x) := (coeFn_translateLpG g _).trans
     ((measurePreserving_mul_left (TauCeti.haarProb G) g).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_bilateralShift χ.1 f.1))
-  filter_upwards [h1, Lp.coeFn_smul (χ.1 g : ℂ) (bilateralShift χ.1 (translateLpG G g f.1)),
-    coeFn_bilateralShift χ.1 (translateLpG G g f.1), coeFn_translateLpG g f.1] with
+      (coeFn_bilateralShift χ.val f.val))
+  filter_upwards [h1, Lp.coeFn_smul (χ.val g : ℂ) (bilateralShift χ.val (translateLpG G g f.val)),
+    coeFn_bilateralShift χ.val (translateLpG G g f.val), coeFn_translateLpG g f.val] with
     x hx1 hsm hb ht
-  change (translateLpG G g (bilateralShift χ.1 f.1) : G → ℂ) x =
-    (((χ.1 g : ℂ) • bilateralShift χ.1 (translateLpG G g f.1) :
+  change (translateLpG G g (bilateralShift χ.val f.val) : G → ℂ) x =
+    (((χ.val g : ℂ) • bilateralShift χ.val (translateLpG G g f.val) :
       Lp ℂ 2 (TauCeti.haarProb G)) : G → ℂ) x
   rw [hx1, hsm, Pi.smul_apply, smul_eq_mul, hb, ht, map_mul, Circle.coe_mul, mul_assoc]
 
@@ -1077,9 +1085,9 @@ variable (G)
 theorem isClosed_hInftySubmodule :
     IsClosed (hInftySubmodule G : Set (Lp ℂ ∞ (TauCeti.haarProb G))) := by
   have heq : (hInftySubmodule G : Set (Lp ℂ ∞ (TauCeti.haarProb G))) =
-      ⋂ χ : {χ : PontryaginDual G // χ < 1}, (fourierCoeffLpInfty G χ.1).ker := by
+      ⋂ χ : {χ : PontryaginDual G // χ < 1}, (fourierCoeffLpInfty G χ.val).ker := by
     ext φ; simp [mem_hInftySubmodule_iff, fourierCoeffLpInfty_apply]
-  rw [heq]; exact isClosed_iInter fun χ ↦ (fourierCoeffLpInfty G χ.1).isClosed_ker
+  rw [heq]; exact isClosed_iInter fun χ ↦ (fourierCoeffLpInfty G χ.val).isClosed_ker
 
 private lemma toLp2OfInfty_mem_hardy {φ : Lp ℂ ∞ (TauCeti.haarProb G)}
     (hφ : φ ∈ hInftySubmodule G) : toLp2OfInfty G φ ∈ hardySubmodule G := by
@@ -1184,7 +1192,7 @@ theorem exists_hInfty_factorization_of_bounds {w : G → ℝ} {ε M : ℝ}
   have hw₀_ae : w₀ =ᵐ[μ] w := hw_bd.mp (hw.ae_eq_mk.mono fun g hmk ⟨hge, hle⟩ ↦ by
     rw [hmk] at hge hle; dsimp [w₀]; rw [min_eq_right hle, max_eq_right hge, ← hmk])
   let wNN : G → ℝ≥0 := fun g ↦ ⟨w₀ g, (hw₀_pos g).le⟩
-  have hwNN_meas : Measurable wNN := hw₀_meas.subtype_mk
+  have hwNN_meas : Measurable wNN := hw₀_meas.nnreal_mk
   let μw : Measure G := μ.withDensity (fun g ↦ (wNN g : ℝ≥0∞))
   have hμw_fin : IsFiniteMeasure μw := isFiniteMeasure_withDensity <| by
     have hle : (∫⁻ g : G, (wNN g : ℝ≥0∞) ∂μ) ≤ ∫⁻ _ : G, ENNReal.ofReal M ∂μ :=
@@ -1194,17 +1202,19 @@ theorem exists_hInfty_factorization_of_bounds {w : G → ℝ} {ε M : ℝ}
     exact (hle.trans_lt ENNReal.ofReal_lt_top).ne
   have hac₂ : μ ≪ μw := withDensity_absolutelyContinuous'
     hwNN_meas.coe_nnreal_ennreal.aemeasurable (Eventually.of_forall fun g ↦
-      ENNReal.coe_ne_zero.mpr (mt (congrArg Subtype.val) (hw₀_pos g).ne'))
+      ENNReal.coe_ne_zero.mpr (NNReal.coe_ne_zero.mp (hw₀_pos g).ne'))
   let e_w : PontryaginDual G → Lp ℂ 2 μw :=
     fun χ ↦ ContinuousMap.toLp 2 μw ℂ (PontryaginDual.toContinuousMap χ)
   have he_w_ae (χ : PontryaginDual G) : (e_w χ : G → ℂ) =ᵐ[μw] fun g ↦ (χ g : ℂ) :=
     (ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) μw _).trans
       (Eventually.of_forall fun g ↦ PontryaginDual.toContinuousMap_apply χ g)
-  let S_w : PontryaginDual G → Lp ℂ 2 μw →L[ℂ] Lp ℂ 2 μw := fun χ ↦
-    Lp.multiplicationOperator (ContinuousMap.toLp ∞ μw ℂ (PontryaginDual.toContinuousMap χ))
+  let χ_w (χ : PontryaginDual G) : Lp ℂ ∞ μw :=
+    ContinuousMap.toLp ∞ μw ℂ (PontryaginDual.toContinuousMap χ)
+  let S_w : PontryaginDual G → Lp ℂ 2 μw →L[ℂ] Lp ℂ 2 μw :=
+    fun χ ↦ Lp.multiplicationOperator (χ_w χ)
   have hSw_apply (χ ψ : PontryaginDual G) : S_w χ (e_w ψ) = e_w (χ * ψ) := by
-    apply Lp.ext; filter_upwards [Lp.multiplicationOperator_ae _ (e_w ψ),
-      ContinuousMap.coeFn_toLp (E := ℂ) (p := ∞) (𝕜 := ℂ) μw (PontryaginDual.toContinuousMap χ),
+    apply Lp.ext; filter_upwards [Lp.multiplicationOperator_ae (χ_w χ) (e_w ψ),
+      ContinuousMap.coeFn_toLp (E := ℂ) (p := ∞) (𝕜 := ℂ) μw _,
       he_w_ae ψ, he_w_ae (χ * ψ)] with g hm hc hp hcp
     rw [hm, smul_eq_mul, hc, PontryaginDual.toContinuousMap_apply, hp, hcp,
       PontryaginDual.mul_apply, Circle.coe_mul]
@@ -1309,8 +1319,8 @@ theorem exists_hInfty_factorization_of_bounds {w : G → ℝ} {ε M : ℝ}
     have hinner0 : ⟪S_w ξ F, F⟫_ℂ = 0 := (Submodule.mem_orthogonal _ _).mp hF_orth _ hSwF
     have hintegrand : (fun g : G ↦ ⟪(S_w ξ F : G → ℂ) g, (F : G → ℂ) g⟫_ℂ) =ᵐ[μw]
         fun g : G ↦ star (ξ g : ℂ) * (star ((F : G → ℂ) g) * (F : G → ℂ) g) := by
-      filter_upwards [Lp.multiplicationOperator_ae _ F, ContinuousMap.coeFn_toLp (E := ℂ)
-        (p := ∞) (𝕜 := ℂ) μw (PontryaginDual.toContinuousMap ξ)] with g hm hc
+      filter_upwards [Lp.multiplicationOperator_ae (χ_w ξ) F,
+        ContinuousMap.coeFn_toLp (E := ℂ) (p := ∞) (𝕜 := ℂ) μw _] with g hm hc
       rw [RCLike.inner_apply, hm, smul_eq_mul, hc, PontryaginDual.toContinuousMap_apply,
         ← Complex.star_def, star_mul]; ring
     rw [L2.inner_def, integral_congr_ae hintegrand,
@@ -1342,7 +1352,7 @@ theorem exists_hInfty_factorization_of_bounds {w : G → ℝ} {ε M : ℝ}
         change star (star ((ξ⁻¹ g : Circle) : ℂ) * f g) = star ((ξ g : Circle) : ℂ) * f g
         rw [star_mul, star_star, PontryaginDual.inv_apply, Circle.coe_inv_eq_conj,
           ← Complex.star_def, show star (f g) = f g from Complex.conj_ofReal _, mul_comm]
-      rw [← hstar, hf_pos ξ⁻¹ (one_lt_inv'.mpr hlt), star_zero]
+      rw [← hstar, hf_pos ξ⁻¹ (one_lt_inv.mpr hlt), star_zero]
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, PontryaginDual.fourierCoeff_def,
         show (fun g : G ↦ star ((1 : PontryaginDual G) g : ℂ) * f g) =
           fun g ↦ ((w₀ g * ‖(F : G → ℂ) g‖ ^ 2 : ℝ) : ℂ) by ext; simp [f],
@@ -1377,7 +1387,7 @@ theorem exists_hInfty_factorization_of_bounds {w : G → ℝ} {ε M : ℝ}
   · rw [mem_hInftySubmodule_iff]; intro χ hχ
     rw [fourierCoeff_congr_ae hΨ_mem.coeFn_toLp χ, PontryaginDual.fourierCoeff_def]
     have hinner0 : ⟪e_w χ⁻¹, F⟫_ℂ = 0 := (Submodule.mem_orthogonal _ _).mp hF_orth _
-      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨χ⁻¹, one_lt_inv'.mpr hχ, rfl⟩))
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨χ⁻¹, one_lt_inv.mpr hχ, rfl⟩))
     have hint_ae : (fun g : G ↦ ⟪(e_w χ⁻¹ : G → ℂ) g, (F : G → ℂ) g⟫_ℂ) =ᵐ[μw]
         fun g : G ↦ (χ g : ℂ) * (F : G → ℂ) g := (he_w_ae χ⁻¹).mono fun g hg ↦ by
       change ⟪(e_w χ⁻¹ : G → ℂ) g, (F : G → ℂ) g⟫_ℂ = ((χ g : Circle) : ℂ) * (F : G → ℂ) g
@@ -1480,7 +1490,7 @@ theorem circle_hardy_witness :
       have hre := abs_le.mp <| by simpa [Circle.norm_coe] using Complex.abs_re_le_norm (z : ℂ)
       dsimp [w]; constructor <;> linarith
   have hw_meas : AEMeasurable w (TauCeti.haarProb Circle) := (continuous_const.add
-    (Complex.continuous_re.comp continuous_subtype_val)).measurable.aemeasurable
+    (Complex.continuous_re.comp continuous_subtypeVal)).measurable.aemeasurable
   exact ⟨hord, hbot, htop, exists_hInfty_factorization_of_bounds hw_meas one_pos hw_bd⟩
 
 end CircleWitness

@@ -37,6 +37,12 @@ fractional-calculus corollaries and base-case convergence theorems under standar
   initial derivative vanishing.
 * `NumericalAnalysis.bromwichHalfPlaneReal_cpow_neg`: Bromwich half-plane inversion of
   `s ↦ s ^ (-β : ℂ)` (`β ≥ 2`).
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex MeasureTheory Metric Set Filter Topology
@@ -868,7 +874,7 @@ private lemma holomorphicCalculusOn_inv_eq {s : ℕ} {a : Matrix (Fin s) (Fin s)
   have hid_eq : TauCeti.HolomorphicFunctions.of U id differentiableOn_id *
       TauCeti.HolomorphicFunctions.of U (·⁻¹) hU = 1 := by
     ext w
-    have hw0 : w.1 ≠ 0 := fun h0 ↦ h0U (h0 ▸ w.2)
+    have hw0 : w.val ≠ 0 := fun h0 ↦ h0U (h0 ▸ w.property)
     simp [mul_inv_cancel₀ hw0]
   have hmul : a *
       TauCeti.holomorphicCalculusOn a U ha (TauCeti.HolomorphicFunctions.of U (·⁻¹) hU) = 1 := by

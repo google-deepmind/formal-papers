@@ -54,6 +54,11 @@ between tilting and silting objects:
   strictly silting complex, silting proof, one-dimensional negative-shift morphism space, failure
   of pretilting and tilting, and opposite endomorphism $K$-algebra equivalence
   $K \times K \simeq_{\mathrm{Alg}/K} \mathrm{End}(S)^{\mathrm{op}}$.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +241,6 @@ private noncomputable def biprodEndOpAlgEquivUpperTriangularTwo
     {X₁ X₂ : C} [HasBinaryBiproduct X₁ X₂]
     (e11 : (X₁ ⟶ X₁) ≃ₗ[K] K) (e12 : (X₁ ⟶ X₂) ≃ₗ[K] K) (e22 : (X₂ ⟶ X₂) ≃ₗ[K] K)
     (h21 : ∀ g : X₂ ⟶ X₁, g = 0)
-    (hid1 : e11 (𝟙 X₁) = 1) (hid2 : e22 (𝟙 X₂) = 1)
     (hmul11 : ∀ f g : X₁ ⟶ X₁, e11 (f ≫ g) = e11 f * e11 g)
     (hmul22 : ∀ f g : X₂ ⟶ X₂, e22 (f ≫ g) = e22 f * e22 g)
     (hmul12_left : ∀ (f : X₁ ⟶ X₁) (g : X₁ ⟶ X₂), e12 (f ≫ g) = e11 f * e12 g)
@@ -244,8 +248,8 @@ private noncomputable def biprodEndOpAlgEquivUpperTriangularTwo
     UpperTriangularTwo K ≃ₐ[K] (End (X₁ ⊞ X₂))ᵐᵒᵖ where
   toFun M := MulOpposite.op <| End.of <|
     biprod.desc
-      (biprod.lift (e11.symm (M.1 0 0)) (e12.symm (M.1 0 1)))
-      (biprod.lift 0 (e22.symm (M.1 1 1)))
+      (biprod.lift (e11.symm (M.val 0 0)) (e12.symm (M.val 0 1)))
+      (biprod.lift 0 (e22.symm (M.val 1 1)))
   invFun φ := ⟨Matrix.of fun i j ↦ match i, j with
     | 0, 0 => e11 (biprod.inl ≫ φ.unop.asHom ≫ biprod.fst)
     | 0, 1 => e12 (biprod.inl ≫ φ.unop.asHom ≫ biprod.snd)
@@ -259,7 +263,7 @@ private noncomputable def biprodEndOpAlgEquivUpperTriangularTwo
       · exact absurd hij (lt_irrefl _)⟩
   left_inv M := by
     apply Subtype.ext; ext i j
-    have h10 : M.1 1 0 = 0 := M.2 (by decide : (0 : Fin 2) < 1)
+    have h10 : M.val 1 0 = 0 := M.property (by decide : (0 : Fin 2) < 1)
     fin_cases i <;> fin_cases j <;> simp [h10]
   right_inv φ := by
     apply MulOpposite.unop_injective; apply End.ext
@@ -274,58 +278,38 @@ private noncomputable def biprodEndOpAlgEquivUpperTriangularTwo
   map_mul' M N := by
     apply MulOpposite.unop_injective; apply End.ext
     change biprod.desc
-        (biprod.lift (e11.symm ((M * N).1 0 0)) (e12.symm ((M * N).1 0 1)))
-        (biprod.lift 0 (e22.symm ((M * N).1 1 1))) =
-      biprod.desc (biprod.lift (e11.symm (M.1 0 0)) (e12.symm (M.1 0 1)))
-        (biprod.lift 0 (e22.symm (M.1 1 1))) ≫
-      biprod.desc (biprod.lift (e11.symm (N.1 0 0)) (e12.symm (N.1 0 1)))
-        (biprod.lift 0 (e22.symm (N.1 1 1)))
+        (biprod.lift (e11.symm ((M * N).val 0 0)) (e12.symm ((M * N).val 0 1)))
+        (biprod.lift 0 (e22.symm ((M * N).val 1 1))) =
+      biprod.desc (biprod.lift (e11.symm (M.val 0 0)) (e12.symm (M.val 0 1)))
+        (biprod.lift 0 (e22.symm (M.val 1 1))) ≫
+      biprod.desc (biprod.lift (e11.symm (N.val 0 0)) (e12.symm (N.val 0 1)))
+        (biprod.lift 0 (e22.symm (N.val 1 1)))
     apply biprod.hom_ext' <;> apply biprod.hom_ext
     · simp only [biprod.inl_desc_assoc, biprod.inl_desc, biprod.lift_fst, Category.assoc,
         biprod.lift_desc, Preadditive.add_comp, comp_zero, add_zero]
       apply e11.injective
-      have h00 : (M * N).1 0 0 = M.1 0 0 * N.1 0 0 := by
-        have hN10 : N.1 1 0 = 0 := N.2 (by decide : (0 : Fin 2) < 1)
-        change (M.1 * N.1) 0 0 = _; simp [Matrix.mul_apply, Fin.sum_univ_two, hN10]
+      have h00 : (M * N).val 0 0 = M.val 0 0 * N.val 0 0 := by
+        have hN10 : N.val 1 0 = 0 := N.property (by decide : (0 : Fin 2) < 1)
+        change (M.val * N.val) 0 0 = _; simp [Matrix.mul_apply, Fin.sum_univ_two, hN10]
       rw [e11.apply_symm_apply, hmul11, e11.apply_symm_apply, e11.apply_symm_apply, h00]
     · simp only [biprod.inl_desc_assoc, biprod.inl_desc, biprod.lift_snd, Category.assoc,
         biprod.lift_desc, Preadditive.add_comp]
       apply e12.injective
-      have h01 : (M * N).1 0 1 = M.1 0 0 * N.1 0 1 + M.1 0 1 * N.1 1 1 := by
-        change (M.1 * N.1) 0 1 = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
+      have h01 : (M * N).val 0 1 = M.val 0 0 * N.val 0 1 + M.val 0 1 * N.val 1 1 := by
+        change (M.val * N.val) 0 1 = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
       rw [e12.apply_symm_apply, map_add, hmul12_left, hmul12_right]
       simp only [e11.apply_symm_apply, e12.apply_symm_apply, e22.apply_symm_apply, h01]
     · simp
     · simp only [biprod.inr_desc_assoc, biprod.inr_desc, biprod.lift_snd, Category.assoc,
         biprod.lift_desc, zero_comp, zero_add]
       apply e22.injective
-      have h11 : (M * N).1 1 1 = M.1 1 1 * N.1 1 1 := by
-        have hM10 : M.1 1 0 = 0 := M.2 (by decide : (0 : Fin 2) < 1)
-        change (M.1 * N.1) 1 1 = _; simp [Matrix.mul_apply, Fin.sum_univ_two, hM10]
+      have h11 : (M * N).val 1 1 = M.val 1 1 * N.val 1 1 := by
+        have hM10 : M.val 1 0 = 0 := M.property (by decide : (0 : Fin 2) < 1)
+        change (M.val * N.val) 1 1 = _; simp [Matrix.mul_apply, Fin.sum_univ_two, hM10]
       rw [e22.apply_symm_apply, hmul22, e22.apply_symm_apply, e22.apply_symm_apply, h11]
-  commutes' k := by
+  map_smul' _ _ := by
     apply MulOpposite.unop_injective; apply End.ext
-    let Ak := algebraMap K (UpperTriangularTwo K) k
-    have hrhs : (algebraMap K (End (X₁ ⊞ X₂)) k).asHom = k • 𝟙 (X₁ ⊞ X₂) := by
-      rw [Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
-    change biprod.desc (biprod.lift (e11.symm (Ak.1 0 0)) (e12.symm (Ak.1 0 1)))
-        (biprod.lift 0 (e22.symm (Ak.1 1 1))) = (algebraMap K (End (X₁ ⊞ X₂)) k).asHom
-    rw [hrhs]
-    have hk00 : Ak.1 0 0 = k := by
-      change (algebraMap K (Matrix (Fin 2) (Fin 2) K) k) 0 0 = k
-      simp [Algebra.algebraMap_eq_smul_one]
-    have hk01 : Ak.1 0 1 = 0 := by
-      change (algebraMap K (Matrix (Fin 2) (Fin 2) K) k) 0 1 = 0
-      simp [Algebra.algebraMap_eq_smul_one]
-    have hk11 : Ak.1 1 1 = k := by
-      change (algebraMap K (Matrix (Fin 2) (Fin 2) K) k) 1 1 = k
-      simp [Algebra.algebraMap_eq_smul_one]
-    rw [hk00, hk01, hk11, map_zero]
-    have he11 : e11.symm k = k • 𝟙 X₁ :=
-      e11.injective (by rw [e11.apply_symm_apply, map_smul, hid1, smul_eq_mul, mul_one])
-    have he22 : e22.symm k = k • 𝟙 X₂ :=
-      e22.injective (by rw [e22.apply_symm_apply, map_smul, hid2, smul_eq_mul, mul_one])
-    rw [he11, he22]; apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp
+    apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [-smul_eq_mul]
 
 private noncomputable def biprodEndOpAlgEquivUpperTriangularTwoOfSpan
     (K : Type u) [Field K] {C : Type*} [Category* C] [Preadditive C] [CategoryTheory.Linear K C]
@@ -341,7 +325,7 @@ private noncomputable def biprodEndOpAlgEquivUpperTriangularTwoOfSpan
   have hid1 : e11 (𝟙 X₁) = 1 := homLinearEquivOfUniqueSmul_self K hid1_ne hspan11
   have hid2 : e22 (𝟙 X₂) = 1 := homLinearEquivOfUniqueSmul_self K hid2_ne hspan22
   have hg12 : e12 g12 = 1 := homLinearEquivOfUniqueSmul_self K hg12_ne hspan12
-  refine biprodEndOpAlgEquivUpperTriangularTwo K e11 e12 e22 h21 hid1 hid2
+  refine biprodEndOpAlgEquivUpperTriangularTwo K e11 e12 e22 h21
     (fun f g ↦ ?_) (fun f g ↦ ?_) (fun f g ↦ ?_) (fun f g ↦ ?_)
   · obtain ⟨a, rfl⟩ := hspan11 f; obtain ⟨b, rfl⟩ := hspan11 g
     rw [Linear.smul_comp, Linear.comp_smul, Category.comp_id, smul_smul, map_smul, hid1,
@@ -411,7 +395,6 @@ private noncomputable def biprodEndOpAlgEquivProd
     {X₁ X₂ : C} [HasBinaryBiproduct X₁ X₂]
     (e11 : (X₁ ⟶ X₁) ≃ₗ[K] K) (e22 : (X₂ ⟶ X₂) ≃ₗ[K] K)
     (h12 : ∀ f : X₁ ⟶ X₂, f = 0) (h21 : ∀ g : X₂ ⟶ X₁, g = 0)
-    (hid1 : e11 (𝟙 X₁) = 1) (hid2 : e22 (𝟙 X₂) = 1)
     (hmul11 : ∀ f g : X₁ ⟶ X₁, e11 (f ≫ g) = e11 f * e11 g)
     (hmul22 : ∀ f g : X₂ ⟶ X₂, e22 (f ≫ g) = e22 f * e22 g) :
     (K × K) ≃ₐ[K] (End (X₁ ⊞ X₂))ᵐᵒᵖ where
@@ -446,18 +429,9 @@ private noncomputable def biprodEndOpAlgEquivProd
         biprod.lift_desc, zero_comp, zero_add]
       apply e22.injective
       rw [e22.apply_symm_apply, hmul22, e22.apply_symm_apply, e22.apply_symm_apply]; rfl
-  commutes' k := by
+  map_smul' _ _ := by
     apply MulOpposite.unop_injective; apply End.ext
-    have hrhs : (algebraMap K (End (X₁ ⊞ X₂)) k).asHom = k • 𝟙 (X₁ ⊞ X₂) := by
-      rw [Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
-    change biprod.desc (biprod.lift (e11.symm k) 0) (biprod.lift 0 (e22.symm k)) =
-      (algebraMap K (End (X₁ ⊞ X₂)) k).asHom
-    rw [hrhs]
-    have he11 : e11.symm k = k • 𝟙 X₁ :=
-      e11.injective (by rw [e11.apply_symm_apply, map_smul, hid1, smul_eq_mul, mul_one])
-    have he22 : e22.symm k = k • 𝟙 X₂ :=
-      e22.injective (by rw [e22.apply_symm_apply, map_smul, hid2, smul_eq_mul, mul_one])
-    rw [he11, he22]; apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp
+    apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [-smul_eq_mul]
 
 private noncomputable def biprodEndOpAlgEquivProdOfSpan
     (K : Type u) [Field K] {C : Type*} [Category* C] [Preadditive C] [CategoryTheory.Linear K C]
@@ -470,7 +444,7 @@ private noncomputable def biprodEndOpAlgEquivProdOfSpan
   let e22 : (X₂ ⟶ X₂) ≃ₗ[K] K := homLinearEquivOfUniqueSmul K hid2_ne hspan22
   have hid1 : e11 (𝟙 X₁) = 1 := homLinearEquivOfUniqueSmul_self K hid1_ne hspan11
   have hid2 : e22 (𝟙 X₂) = 1 := homLinearEquivOfUniqueSmul_self K hid2_ne hspan22
-  refine biprodEndOpAlgEquivProd K e11 e22 h12 h21 hid1 hid2 (fun f g ↦ ?_) (fun f g ↦ ?_)
+  refine biprodEndOpAlgEquivProd K e11 e22 h12 h21 (fun f g ↦ ?_) (fun f g ↦ ?_)
   · obtain ⟨a, rfl⟩ := hspan11 f; obtain ⟨b, rfl⟩ := hspan11 g
     rw [Linear.smul_comp, Linear.comp_smul, Category.comp_id, smul_smul, map_smul, hid1,
       map_smul, map_smul, hid1]; simp
@@ -665,18 +639,19 @@ theorem not_projective_quotient_upperTriangularProjIncl :
   let v : ↥(upperTriangularProjTwoSubmodule K) := s (mkQ gen2)
   have hv_mk : mkQ v = mkQ gen2 := LinearMap.congr_fun hs (mkQ gen2)
   obtain ⟨x, hx⟩ := (Submodule.Quotient.eq _).mp hv_mk.symm
-  have hv11 : (v.1 : Matrix (Fin 2) (Fin 2) K) 1 1 = 1 := by
+  have hv11 : (v.val : Matrix (Fin 2) (Fin 2) K) 1 1 = 1 := by
     have h := congr_fun (congr_fun (congrArg (fun z : (upperTriangularProjTwo K).obj ↦
-      ((z : ↥(upperTriangularProjTwoSubmodule K)).1 : Matrix (Fin 2) (Fin 2) K)) hx) 1) 1
+      ((z : ↥(upperTriangularProjTwoSubmodule K)).val : Matrix (Fin 2) (Fin 2) K)) hx) 1) 1
     let x' : ↥(upperTriangularProjOneSubmodule K) := x
-    have hx10 := (mem_upperTriangularTwoSubalgebra_iff).mp x'.1.2
-    change (((upperTriangularProjInclLinearMap K x').1 : Matrix (Fin 2) (Fin 2) K) 1 1) =
-      ((gen2 : ↥(upperTriangularProjTwoSubmodule K)).1 : Matrix (Fin 2) (Fin 2) K) 1 1 -
-        (v.1 : Matrix (Fin 2) (Fin 2) K) 1 1 at h
-    have hx11 : ((upperTriangularProjInclLinearMap K x').1 : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
+    have hx10 := (mem_upperTriangularTwoSubalgebra_iff).mp x'.val.property
+    change (((upperTriangularProjInclLinearMap K x').val : Matrix (Fin 2) (Fin 2) K) 1 1) =
+      ((gen2 : ↥(upperTriangularProjTwoSubmodule K)).val : Matrix (Fin 2) (Fin 2) K) 1 1 -
+        (v.val : Matrix (Fin 2) (Fin 2) K) 1 1 at h
+    have hx11 : ((upperTriangularProjInclLinearMap K x').val : Matrix (Fin 2) (Fin 2) K) 1 1 =
+        0 := by
       simp [upperTriangularProjInclLinearMap_apply_coe, Matrix.mul_apply, single, hx10]
     rw [hx11] at h
-    have hg11 : ((gen2 : ↥(upperTriangularProjTwoSubmodule K)).1 :
+    have hg11 : ((gen2 : ↥(upperTriangularProjTwoSubmodule K)).val :
         Matrix (Fin 2) (Fin 2) K) 1 1 = 1 := by simp [gen2, single]
     rw [hg11, eq_comm, sub_eq_zero] at h; exact h.symm
   have hann : upperTriangularUnitOneTwo K • mkQ gen2 = 0 := by
@@ -694,9 +669,9 @@ theorem not_projective_quotient_upperTriangularProjIncl :
   have hsv0 : upperTriangularUnitOneTwo K • v = 0 := by
     change upperTriangularUnitOneTwo K • s (mkQ gen2) = 0
     rw [← s.map_smul, hann, map_zero]
-  have h01 : ((upperTriangularUnitOneTwo K • v).1 : Matrix (Fin 2) (Fin 2) K) 0 1 = 1 := by
+  have h01 : ((upperTriangularUnitOneTwo K • v).val : Matrix (Fin 2) (Fin 2) K) 0 1 = 1 := by
     change ((upperTriangularUnitOneTwo K : Matrix (Fin 2) (Fin 2) K) *
-      (v.1 : Matrix (Fin 2) (Fin 2) K)) 0 1 = 1
+      (v.val : Matrix (Fin 2) (Fin 2) K)) 0 1 = 1
     simp [Matrix.mul_apply, single, hv11]
   rw [hsv0] at h01; exact zero_ne_one h01
 

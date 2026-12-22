@@ -132,7 +132,7 @@ theorem setWordLength_eq_wordLength (S : Set M) (x : M) :
     rw [isWordRep_iff, List.map_pmap, List.pmap_eq_map, List.map_id', hprod]
   · rintro ⟨u, hu, hlen⟩
     refine ⟨u.map Subtype.val, ⟨?_, (isWordRep_iff _ _ _).mp hu⟩, by simp [hlen]⟩
-    rintro a ha; rcases List.mem_map.mp ha with ⟨s, _, rfl⟩; exact s.2
+    rintro a ha; rcases List.mem_map.mp ha with ⟨s, _, rfl⟩; exact s.property
 
 /-- Every word over $S$ representing $x$ has length at least `Monoid.setWordLength S x`. -/
 lemma setWordLength_le_length {S : Set M} {w : List M} {x : M} (hw : IsWordOver S w x) :

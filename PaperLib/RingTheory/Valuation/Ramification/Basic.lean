@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
-import PaperLib.RingTheory.Henselian.Valuation
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.AdjoinRoot
@@ -105,10 +104,10 @@ theorem valuation_algebraMap_le_iff (hAB : B.comap (algebraMap K L) = A) {x y : 
       A.valuation x ≤ A.valuation y := by
   by_cases hy : y = 0
   · subst hy
-    simp only [map_zero, le_zero_iff, map_eq_zero]
+    simp only [map_zero, nonpos_iff_eq_zero, map_eq_zero]
   · have hyL : algebraMap K L y ≠ 0 := (map_ne_zero_iff _ (algebraMap K L).injective).mpr hy
-    rw [← div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hyL)),
-      ← div_le_one₀ (zero_lt_iff.mpr (A.valuation.ne_zero_iff.mpr hy)),
+    rw [← div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hyL)),
+      ← div_le_one₀ (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hy)),
       ← map_div₀, ← map_div₀ (A.valuation), ← map_div₀ (algebraMap K L),
       B.valuation_le_one_iff, A.valuation_le_one_iff, ← hAB, mem_comap]
 
@@ -464,7 +463,7 @@ noncomputable def residueFieldEquivOfEq {B₁ B₂ : ValuationSubring L} (h : B�
 /-- Evaluation of `residueFieldEquivOfEq` on `IsLocalRing.residue B₁ x`. -/
 @[simp]
 theorem residueFieldEquivOfEq_residue {B₁ B₂ : ValuationSubring L} (h : B₁ = B₂) (x : B₁) :
-    residueFieldEquivOfEq h (residue B₁ x) = residue B₂ ⟨(x : L), h ▸ x.2⟩ := rfl
+    residueFieldEquivOfEq h (residue B₁ x) = residue B₂ ⟨(x : L), h ▸ x.property⟩ := rfl
 
 /-- Canonical ring isomorphism `ResidueField B ≃+* ResidueField C` induced by a field equivalence
 `σ : L ≃+* M` with `C.comap σ.toRingHom = B`. -/
@@ -472,23 +471,25 @@ noncomputable def residueFieldEquivOfRingEquiv {C : ValuationSubring M} (σ : L 
     (hBC : C.comap σ.toRingHom = B) :
     ResidueField B ≃+* ResidueField C :=
   ResidueField.mapEquiv
-    { toFun := fun x ↦ ⟨σ x.1, (mem_comap (A := C) (f := σ.toRingHom)).mp (by rw [hBC]; exact x.2)⟩
-      invFun := fun y ↦ ⟨σ.symm y.1, by
+    { toFun := fun x ↦ ⟨σ x.val, (mem_comap (A := C) (f :=
+        σ.toRingHom)).mp (by rw [hBC]; exact x.property)⟩
+      invFun := fun y ↦ ⟨σ.symm y.val, by
         rw [← hBC, mem_comap]
-        change σ (σ.symm y.1) ∈ C
+        change σ (σ.symm y.val) ∈ C
         rw [σ.apply_symm_apply]
-        exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul σ x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add σ x.1 y.1) }
+        exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul σ x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add σ x.val y.val) }
 
 /-- Evaluation of `residueFieldEquivOfRingEquiv` on `IsLocalRing.residue B x`. -/
 @[simp]
 theorem residueFieldEquivOfRingEquiv_residue {C : ValuationSubring M} (σ : L ≃+* M)
     (hBC : C.comap σ.toRingHom = B) (x : B) :
     residueFieldEquivOfRingEquiv σ hBC (residue B x) =
-      residue C ⟨σ x.1, (mem_comap (A := C) (f := σ.toRingHom)).mp (by rw [hBC]; exact x.2)⟩ := rfl
+      residue C ⟨σ x.val, (mem_comap (A := C) (f :=
+          σ.toRingHom)).mp (by rw [hBC]; exact x.property)⟩ := rfl
 
 /-- Canonical `ResidueField A`-algebra equivalence between `ResidueField B` and `ResidueField C`
 induced by `σ : L ≃ₐ[K] M` with `C.comap σ.toRingHom = B`. -/
@@ -500,7 +501,7 @@ noncomputable def residueFieldEquivOfAlgEquiv [Algebra K M] {C : ValuationSubrin
     ResidueField B ≃ₐ[ResidueField A] ResidueField C := by
   let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
   let _ : Algebra (ResidueField A) (ResidueField C) := (residueFieldMap hAC).toAlgebra
-  refine AlgEquiv.ofRingEquiv (f := residueFieldEquivOfRingEquiv σ.toRingEquiv hBC) fun r ↦ ?_
+  refine AlgEquiv.ofCommutes (e := residueFieldEquivOfRingEquiv σ.toRingEquiv hBC) fun r ↦ ?_
   obtain ⟨a, rfl⟩ := residue_surjective r
   change residueFieldEquivOfRingEquiv σ.toRingEquiv hBC (residueFieldMap hAB (residue A a)) =
     residueFieldMap hAC (residue A a)
@@ -824,7 +825,7 @@ theorem exists_unramified_quadratic_witness :
   have hrank : Module.finrank ℚ L = 2 := by
     rw [hpb.finrank, AdjoinRoot.powerBasis_dim, hdeg]
   let A : ValuationSubring ℚ := (Rat.padicValuation 3).valuationSubring
-  obtain ⟨B, hAB⟩ := exists_comap_eq (L := L) A
+  obtain ⟨B, hAB⟩ := A.exists_comap_eq (algebraMap ℚ L)
   let α : L := AdjoinRoot.root (X ^ 2 + 1 : ℚ[X])
   have hα_sq : α ^ 2 = -1 := by
     have hroot := AdjoinRoot.eval₂_root (X ^ 2 + 1 : ℚ[X])
@@ -864,7 +865,7 @@ theorem exists_unramified_quadratic_witness :
         ((a : ℚ) ^ 2 + 1)).not
       simpa only [not_le, map_one] using hle.mpr (not_le.mpr hv_lt)
     have h3_ndvd_den : ¬ (3 ∣ (a : ℚ).den) :=
-      Rat.padicValuation_le_one_iff.mp a.2
+      Rat.padicValuation_le_one_iff.mp a.property
     have h3_ndvd_top : ¬ ((3 : ℤ) ∣ (a : ℚ).num ^ 2 + ((a : ℚ).den : ℤ) ^ 2) := by
       intro hdvd
       have hd : ((a : ℚ).den : ℤ) % 3 ≠ 0 := fun h0 ↦
@@ -925,7 +926,7 @@ theorem exists_totally_ramified_quadratic_witness :
   have hrank : Module.finrank ℚ L = 2 := by
     rw [hpb.finrank, AdjoinRoot.powerBasis_dim, hdeg]
   let A : ValuationSubring ℚ := (Rat.padicValuation 2).valuationSubring
-  obtain ⟨B, hAB⟩ := exists_comap_eq (L := L) A
+  obtain ⟨B, hAB⟩ := A.exists_comap_eq (algebraMap ℚ L)
   let π : L := AdjoinRoot.root (X ^ 2 - C 2 : ℚ[X])
   have hπ_sq : π ^ 2 = algebraMap ℚ L 2 := by
     have hroot := AdjoinRoot.eval₂_root (X ^ 2 - C 2 : ℚ[X])

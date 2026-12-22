@@ -38,6 +38,12 @@ All declarations are proved under standard Lean axioms.
   `MagneticDirichlet.rieszMean_eventually_ge_weyl_of_pos`: layer-cake representation and
   asymptotic Weyl lower bound `R_γ(Ω, B, λ) ≥ (1 - η) (|Ω| / (4π(1 + γ))) λ^{1 + γ}` for
   `γ > 0`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -104,16 +110,7 @@ private theorem value_w1p0_sub {U : Opens (EuclideanSpace ℝ (Fin 2))}
     TauCeti.W1p.value ((u - v : TauCeti.W1p0 volume U 2) : TauCeti.W1p volume U 2) =
       TauCeti.W1p.value (u : TauCeti.W1p volume U 2) -
         TauCeti.W1p.value (v : TauCeti.W1p volume U 2) := by
-  have hcoe : ((u - v : TauCeti.W1p0 volume U 2) : TauCeti.W1p volume U 2) =
-      (u : TauCeti.W1p volume U 2) - (v : TauCeti.W1p volume U 2) :=
-    AddSubgroupClass.coe_sub u v
-  exact (congrArg TauCeti.W1p.value hcoe).trans
-    ((TauCeti.W1p.valueL_apply ((u : TauCeti.W1p volume U 2) -
-      (v : TauCeti.W1p volume U 2))).symm.trans
-      (((TauCeti.W1p.valueL (mu := volume) (Omega := U) (p := 2)).map_sub
-        (u : TauCeti.W1p volume U 2) (v : TauCeti.W1p volume U 2)).trans
-        (congrArg₂ (· - ·) (TauCeti.W1p.valueL_apply (u : TauCeti.W1p volume U 2))
-          (TauCeti.W1p.valueL_apply (v : TauCeti.W1p volume U 2)))))
+  rw [AddSubgroupClass.coe_sub, map_sub]
 
 private theorem value_w1p0_smul {U : Opens (EuclideanSpace ℝ (Fin 2))} (c : ℝ)
     (u : TauCeti.W1p0 volume U 2) :
@@ -421,20 +418,17 @@ private theorem toW1p0_zero {U : Opens (EuclideanSpace ℝ (Fin 2))} :
 private theorem realTestToForm_zero {U : Opens (EuclideanSpace ℝ (Fin 2))} (B : ℝ) :
     realTestToForm B (0 : 𝓓(U, ℝ)) = 0 := by
   refine valueCLM_injective U B ?_
-  rw [map_zero, valueCLM_realTestToForm, toW1p0_zero, Submodule.coe_zero,
-    ← TauCeti.W1p.valueL_apply (u := (0 : TauCeti.W1p volume U 2)), map_zero, map_zero]
+  rw [map_zero, valueCLM_realTestToForm, toW1p0_zero, Submodule.coe_zero, map_zero, map_zero]
 
 private theorem dirichletEnergy_zero {U : Opens (EuclideanSpace ℝ (Fin 2))} :
     TauCeti.PDE.dirichletEnergy (0 : TauCeti.W1p0 volume U 2) = 0 := by
-  rw [TauCeti.PDE.dirichletEnergy_def, Submodule.coe_zero,
-    ← TauCeti.W1p.gradientL_apply (u := (0 : TauCeti.W1p volume U 2)),
-    map_zero, norm_zero, zero_pow two_ne_zero]
+  rw [TauCeti.PDE.dirichletEnergy_def, Submodule.coe_zero, map_zero, norm_zero,
+    zero_pow two_ne_zero]
 
 private theorem dirichletL2NormSq_zero {U : Opens (EuclideanSpace ℝ (Fin 2))} :
     TauCeti.PDE.dirichletL2NormSq (0 : TauCeti.W1p0 volume U 2) = 0 := by
-  rw [TauCeti.PDE.dirichletL2NormSq_def, Submodule.coe_zero,
-    ← TauCeti.W1p.valueL_apply (u := (0 : TauCeti.W1p volume U 2)),
-    map_zero, norm_zero, zero_pow two_ne_zero]
+  rw [TauCeti.PDE.dirichletL2NormSq_def, Submodule.coe_zero, map_zero, norm_zero,
+    zero_pow two_ne_zero]
 
 private theorem energy_realTestToForm_le {U : Opens (EuclideanSpace ℝ (Fin 2))} (B : ℝ)
     {M : ℝ} (hU : (U : Set (EuclideanSpace ℝ (Fin 2))) ⊆ closedBall 0 M) (φ : 𝓓(U, ℝ)) :
@@ -481,7 +475,7 @@ private theorem exists_seq_realTestFun_tendsto {U : Opens (EuclideanSpace ℝ (F
   have hmem : (u : TauCeti.W1p volume U 2) ∈
       closure (Set.range (TauCeti.W1p.ofTestFunctionₗ volume U 2)) := by
     rw [← TauCeti.coe_w1p0Submodule]
-    exact u.2
+    exact u.property
   obtain ⟨y, hy_mem, hy_lim⟩ := mem_closure_iff_seq_limit.mp hmem
   choose φ hφ using hy_mem
   refine ⟨φ, ?_⟩
@@ -534,10 +528,9 @@ private theorem exists_ofRealW1p0_with_bound {U : Opens (EuclideanSpace ℝ (Fin
     have hR : Tendsto (fun k ↦
         ofRealLp U (TauCeti.W1p.value (toW1p0 (φ k) : TauCeti.W1p volume U 2))) atTop
         (𝓝 (ofRealLp U (TauCeti.W1p.value (u : TauCeti.W1p volume U 2)))) := by
-      have hval := ((TauCeti.W1p.valueL (mu := volume) (Omega := U) (p := 2)).continuous.tendsto
+      have hval := ((TauCeti.W1p.value (mu := volume) (Omega := U) (p := 2)).continuous.tendsto
         (u : TauCeti.W1p volume U 2)).comp hlim_w1p
-      simpa only [Function.comp_def, TauCeti.W1p.valueL_apply] using
-        ((ofRealLp U).continuous.tendsto _).comp hval
+      exact ((ofRealLp U).continuous.tendsto _).comp hval
     exact tendsto_nhds_unique hL (hR.congr fun k ↦ (valueCLM_realTestToForm B (φ k)).symm)
   · have hL : Tendsto (fun k ↦ ‖realTestToForm B (φ k)‖) atTop (𝓝 ‖w‖) :=
       (continuous_norm.tendsto w).comp hw
@@ -638,9 +631,9 @@ private theorem ofRealW1p0_toW1p0 {U : Opens (EuclideanSpace ℝ (Fin 2))}
 
 private theorem continuous_dirichletEnergy {U : Opens (EuclideanSpace ℝ (Fin 2))} :
     Continuous fun w : TauCeti.W1p0 volume U 2 ↦ TauCeti.PDE.dirichletEnergy w := by
-  simp_rw [TauCeti.PDE.dirichletEnergy_def, ← TauCeti.W1p.gradientL_apply]
-  exact ((TauCeti.W1p.gradientL (mu := volume) (Omega := U) (p := 2)).continuous.comp
-    continuous_subtype_val).norm.pow 2
+  simp_rw [TauCeti.PDE.dirichletEnergy_def]
+  exact ((TauCeti.W1p.gradient (mu := volume) (Omega := U) (p := 2)).continuous.comp
+    continuous_subtypeVal).norm.pow 2
 
 private theorem continuous_dirichletL2NormSq {U : Opens (EuclideanSpace ℝ (Fin 2))} :
     Continuous fun w : TauCeti.W1p0 volume U 2 ↦ TauCeti.PDE.dirichletL2NormSq w := by
@@ -809,15 +802,14 @@ private theorem dirichletEnergy_sum_smul_of_ortho {U : Opens (EuclideanSpace ℝ
     TauCeti.PDE.dirichletEnergy (∑ k : Fin K, a k • e k) = ∑ k : Fin K, a k ^ 2 * μ k := by
   let gradW1p0 : TauCeti.W1p0 volume U 2 →ₗ[ℝ]
       Lp (EuclideanSpace ℝ (Fin 2)) 2 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin 2)))) :=
-    (TauCeti.W1p.gradientL (mu := volume) (Omega := U) (p := 2)).toLinearMap.comp
+    (TauCeti.W1p.gradient (mu := volume) (Omega := U) (p := 2)).toLinearMap.comp
       (TauCeti.w1p0Submodule volume U 2).toSubmodule.subtype
-  rw [TauCeti.PDE.dirichletEnergy_def, ← TauCeti.W1p.gradientL_apply]
+  rw [TauCeti.PDE.dirichletEnergy_def]
   change ‖gradW1p0 (∑ k : Fin K, a k • e k)‖ ^ 2 = _
   have hsq := norm_sq_linearMap_sum_of_orth_rclike gradW1p0 Finset.univ a e μ fun i _ j _ ↦ by
     dsimp only [gradW1p0, LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
       Submodule.coe_subtype]
-    rw [TauCeti.W1p.gradientL_apply, TauCeti.W1p.gradientL_apply,
-      ← TauCeti.PDE.dirichletBilin_def, horth i j]
+    rw [← TauCeti.PDE.dirichletBilin_def, horth i j]
     simp
   simpa only [Real.norm_eq_abs, sq_abs] using hsq
 
@@ -841,15 +833,15 @@ theorem dirichletCountingLe_openBox_le_countingLe {r B : ℝ} (hr : 0 < r)
   have hfin : volume (U : Set (EuclideanSpace ℝ (Fin 2))) ≠ ⊤ := hbd.measure_lt_top.ne
   obtain ⟨basis, μ, eigvec, _, hmono, _, hval, heig, hcf, _⟩ :=
     TauCeti.PDE.exists_dirichlet_hilbertBasis_of_isBounded hbd hne
-  have hμ_le (k : Fin K) : μ k.1 ≤ Λ := by
+  have hμ_le (k : Fin K) : μ k.val ≤ Λ := by
     have hK_le : TauCeti.PDE.dirichletVariationalEigenvalue U K ≤ Λ :=
       (TauCeti.PDE.dirichletVariationalEigenvalue_le_iff_le_dirichletCountingLe hne
         (TauCeti.PDE.finite_setOf_dirichletVariationalEigenvalue_le_of_isBounded hbd hne Λ)
         hKpos).mpr le_rfl
     have hK_eq : K = (K - 1) + 1 := (Nat.sub_add_cancel hKpos).symm
     have hμ_K : μ (K - 1) ≤ Λ := by rwa [← hcf (K - 1), ← hK_eq]
-    exact (hmono (Nat.le_sub_one_of_lt k.2)).trans hμ_K
-  let Φ : Fin K → FormDomain U B := fun k ↦ ofRealW1p0 hbd B (eigvec k.1)
+    exact (hmono (Nat.le_sub_one_of_lt k.isLt)).trans hμ_K
+  let Φ : Fin K → FormDomain U B := fun k ↦ ofRealW1p0 hbd B (eigvec k.val)
   have hL2_eig (i j : ℕ) :
       TauCeti.PDE.dirichletL2Inner (eigvec i) (eigvec j) = if i = j then 1 else 0 := by
     rw [TauCeti.PDE.dirichletL2Inner_def, hval i, hval j]
@@ -860,14 +852,14 @@ theorem dirichletCountingLe_openBox_le_countingLe {r B : ℝ} (hr : 0 < r)
       TauCeti.PDE.dirichletBilin (eigvec i) (eigvec j) = if i = j then μ i else 0 := by
     rw [heig i (eigvec j), hL2_eig i j]; split_ifs <;> ring
   have hL2_fin (i j : Fin K) :
-      TauCeti.PDE.dirichletL2Inner (eigvec i.1) (eigvec j.1) = if i = j then 1 else 0 := by
-    rw [hL2_eig i.1 j.1]; by_cases hij : i = j <;> simp [hij, Fin.val_injective.ne]
+      TauCeti.PDE.dirichletL2Inner (eigvec i.val) (eigvec j.val) = if i = j then 1 else 0 := by
+    rw [hL2_eig i.val j.val]; by_cases hij : i = j <;> simp [hij, Fin.val_injective.ne]
   have hBi_fin (i j : Fin K) :
-      TauCeti.PDE.dirichletBilin (eigvec i.1) (eigvec j.1) = if i = j then μ i.1 else 0 := by
-    rw [hBi_eig i.1 j.1]; by_cases hij : i = j <;> simp [hij, Fin.val_injective.ne]
+      TauCeti.PDE.dirichletBilin (eigvec i.val) (eigvec j.val) = if i = j then μ i.val else 0 := by
+    rw [hBi_eig i.val j.val]; by_cases hij : i = j <;> simp [hij, Fin.val_injective.ne]
   have horth_Φ (i j : Fin K) :
       ⟪valueCLM U B (Φ i), valueCLM U B (Φ j)⟫_ℂ = if i = j then 1 else 0 := by
-    rw [inner_valueCLM_ofRealW1p0 hbd B (eigvec i.1) (eigvec j.1), hL2_fin i j]
+    rw [inner_valueCLM_ofRealW1p0 hbd B (eigvec i.val) (eigvec j.val), hL2_fin i j]
     split_ifs <;> simp
   have hli := linearIndependent_of_l2_orthonormal horth_Φ
   let L : Submodule ℂ (FormDomain U B) := Submodule.span ℂ (Set.range Φ)
@@ -877,25 +869,25 @@ theorem dirichletCountingLe_openBox_le_countingLe {r B : ℝ} (hr : 0 < r)
       rayleighQuotient w ≤ (1 + δ) * Λ + (1 + δ⁻¹) * (B ^ 2 * r ^ 2 / 8) := by
     intro w hwL hw0
     obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hwL
-    let f : TauCeti.W1p0 volume U 2 := ∑ k : Fin K, (c k).re • eigvec k.1
-    let g : TauCeti.W1p0 volume U 2 := ∑ k : Fin K, (c k).im • eigvec k.1
+    let f : TauCeti.W1p0 volume U 2 := ∑ k : Fin K, (c k).re • eigvec k.val
+    let g : TauCeti.W1p0 volume U 2 := ∑ k : Fin K, (c k).im • eigvec k.val
     have hw_eq : ∑ k : Fin K, c k • Φ k =
         ofRealW1p0 hbd B f + Complex.I • ofRealW1p0 hbd B g :=
-      sum_complex_smul_ofRealW1p0 hbd B c fun k ↦ eigvec k.1
+      sum_complex_smul_ofRealW1p0 hbd B c fun k ↦ eigvec k.val
     have hL2_w : ‖valueCLM U B (∑ k : Fin K, c k • Φ k)‖ ^ 2 = ∑ k : Fin K, ‖c k‖ ^ 2 := by
       simpa only [mul_one] using
         norm_sq_clm_sum_of_orth_rclike (valueCLM U B)
           Finset.univ c Φ (fun _ ↦ 1) (fun i _ j _ ↦ horth_Φ i j)
     have hL2_f : TauCeti.PDE.dirichletL2NormSq f = ∑ k : Fin K, ((c k).re) ^ 2 :=
-      dirichletL2NormSq_sum_smul_of_ortho (fun k ↦ (c k).re) (fun k ↦ eigvec k.1) hL2_fin
+      dirichletL2NormSq_sum_smul_of_ortho (fun k ↦ (c k).re) (fun k ↦ eigvec k.val) hL2_fin
     have hL2_g : TauCeti.PDE.dirichletL2NormSq g = ∑ k : Fin K, ((c k).im) ^ 2 :=
-      dirichletL2NormSq_sum_smul_of_ortho (fun k ↦ (c k).im) (fun k ↦ eigvec k.1) hL2_fin
-    have hEn_f : TauCeti.PDE.dirichletEnergy f = ∑ k : Fin K, ((c k).re) ^ 2 * μ k.1 :=
-      dirichletEnergy_sum_smul_of_ortho (fun k ↦ (c k).re) (fun k ↦ eigvec k.1)
-        (fun k ↦ μ k.1) hBi_fin
-    have hEn_g : TauCeti.PDE.dirichletEnergy g = ∑ k : Fin K, ((c k).im) ^ 2 * μ k.1 :=
-      dirichletEnergy_sum_smul_of_ortho (fun k ↦ (c k).im) (fun k ↦ eigvec k.1)
-        (fun k ↦ μ k.1) hBi_fin
+      dirichletL2NormSq_sum_smul_of_ortho (fun k ↦ (c k).im) (fun k ↦ eigvec k.val) hL2_fin
+    have hEn_f : TauCeti.PDE.dirichletEnergy f = ∑ k : Fin K, ((c k).re) ^ 2 * μ k.val :=
+      dirichletEnergy_sum_smul_of_ortho (fun k ↦ (c k).re) (fun k ↦ eigvec k.val)
+        (fun k ↦ μ k.val) hBi_fin
+    have hEn_g : TauCeti.PDE.dirichletEnergy g = ∑ k : Fin K, ((c k).im) ^ 2 * μ k.val :=
+      dirichletEnergy_sum_smul_of_ortho (fun k ↦ (c k).im) (fun k ↦ eigvec k.val)
+        (fun k ↦ μ k.val) hBi_fin
     have hL2_sum : TauCeti.PDE.dirichletL2NormSq f + TauCeti.PDE.dirichletL2NormSq g =
         ‖valueCLM U B (∑ k : Fin K, c k • Φ k)‖ ^ 2 := by
       rw [hL2_f, hL2_g, hL2_w, ← Finset.sum_add_distrib]
@@ -1018,7 +1010,7 @@ theorem countingLt_eventually_ge_weyl_lower {Ω : Opens (EuclideanSpace ℝ (Fin
   let _ : NeZero G.card := ⟨hG_pos.ne'⟩
   let e : Fin G.card ≃ G := G.equivFin.symm
   let Qs : Fin G.card → Opens (EuclideanSpace ℝ (Fin 2)) :=
-    fun i ↦ TauCeti.PDE.scaledUnitOpenCube r (e i).1
+    fun i ↦ TauCeti.PDE.scaledUnitOpenCube r (e i).val
   have hne_Qs (i : Fin G.card) : (Qs i : Set (EuclideanSpace ℝ (Fin 2))).Nonempty := by
     dsimp only [Qs]; rw [TauCeti.PDE.scaledUnitOpenCube_def, TauCeti.PDE.nonempty_openBox_iff]
     intro j; linarith
@@ -1029,7 +1021,7 @@ theorem countingLt_eventually_ge_weyl_lower {Ω : Opens (EuclideanSpace ℝ (Fin
     fun i j hij ↦ TauCeti.PDE.pairwise_disjoint_scaledUnitOpenCube hr
       (fun h ↦ hij (e.injective (Subtype.ext h)))
   have hiSup_le : ⨆ i, Qs i ≤ Ω :=
-    (iSup_le fun i ↦ (TauCeti.PDE.mem_innerCubeGrid_iff hr).mp (e i).2).trans hΩR_le
+    (iSup_le fun i ↦ (TauCeti.PDE.mem_innerCubeGrid_iff hr).mp (e i).property).trans hΩR_le
   have hne_iSup : ((⨆ i, Qs i : Opens (EuclideanSpace ℝ (Fin 2))) :
       Set (EuclideanSpace ℝ (Fin 2))).Nonempty := by
     obtain ⟨x, hx⟩ := hne_Qs ⟨0, hG_pos⟩

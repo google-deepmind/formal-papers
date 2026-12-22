@@ -35,6 +35,12 @@ and rank-one nonlocal continuous linear functional perturbations:
   with `_def`, `_iff`, and superposition lemmas.
 * Homogeneous Green's function predicate:
   `ODE.IsHomGreenFunctionOn`, `ODE.isHomGreenFunctionOn_def`, `ODE.isHomGreenFunctionOn_iff`.
+
+## References
+
+* Alberto Cabada, Lucía López-Somoza, Mouhcine Yousfi, *Constant sign Green's function of a
+  second order perturbed periodic problem*, arXiv:2201.09843 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -73,9 +79,9 @@ noncomputable def integralFunctional (a b : ℝ) (hab : a ≤ b) : C(Icc a b, �
           (f.continuous.comp continuous_projIcc).intervalIntegrable a b
         have hg : IntervalIntegrable (fun t ↦ g (Set.projIcc a b hab t)) volume a b :=
           (g.continuous.comp continuous_projIcc).intervalIntegrable a b
-        simpa [ContinuousMap.add_apply] using intervalIntegral.integral_add hf hg
+        simpa [add_apply] using intervalIntegral.integral_add hf hg
       map_smul' := fun c f ↦ by
-        simp [ContinuousMap.smul_apply, intervalIntegral.integral_const_mul] }
+        simp [intervalIntegral.integral_const_mul] }
     (b - a)
     (fun f ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk, Real.norm_eq_abs]
@@ -185,7 +191,7 @@ theorem monicNthOrderOpOn_add {a b t : ℝ} (hab : a < b) (n : ℕ) (coeff : Fin
           ∑ k : Fin n, coeff k t * iteratedDerivWithin (k : ℕ) v (Icc a b) t := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [iteratedDerivWithin_Icc_add hab (le_of_lt k.2) hu hv ht, mul_add]
+    rw [iteratedDerivWithin_Icc_add hab (le_of_lt k.isLt) hu hv ht, mul_add]
   rw [hsum]
   ring
 
@@ -217,7 +223,7 @@ theorem monicNthOrderOpOn_sub {a b t : ℝ} (hab : a < b) (n : ℕ) (coeff : Fin
           ∑ k : Fin n, coeff k t * iteratedDerivWithin (k : ℕ) v (Icc a b) t := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [iteratedDerivWithin_Icc_sub hab (le_of_lt k.2) hu hv ht, mul_sub]
+    rw [iteratedDerivWithin_Icc_sub hab (le_of_lt k.isLt) hu hv ht, mul_sub]
   rw [hsum]
   ring
 
@@ -263,8 +269,8 @@ theorem twoPointBoundaryFunctional_add {a b : ℝ} (hab : a < b) (n : ℕ) (α �
       twoPointBoundaryFunctional a b n α β u + twoPointBoundaryFunctional a b n α β v := by
   simp only [twoPointBoundaryFunctional_apply, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [iteratedDerivWithin_Icc_add hab (le_of_lt j.2) hu hv (left_mem_Icc.mpr hab.le),
-    iteratedDerivWithin_Icc_add hab (le_of_lt j.2) hu hv (right_mem_Icc.mpr hab.le)]
+  rw [iteratedDerivWithin_Icc_add hab (le_of_lt j.isLt) hu hv (left_mem_Icc.mpr hab.le),
+    iteratedDerivWithin_Icc_add hab (le_of_lt j.isLt) hu hv (right_mem_Icc.mpr hab.le)]
   ring
 
 /-- Scalar homogeneity of `ODE.twoPointBoundaryFunctional`. -/
@@ -282,8 +288,8 @@ theorem twoPointBoundaryFunctional_sub {a b : ℝ} (hab : a < b) (n : ℕ) (α �
       twoPointBoundaryFunctional a b n α β u - twoPointBoundaryFunctional a b n α β v := by
   simp only [twoPointBoundaryFunctional_apply, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [iteratedDerivWithin_Icc_sub hab (le_of_lt j.2) hu hv (left_mem_Icc.mpr hab.le),
-    iteratedDerivWithin_Icc_sub hab (le_of_lt j.2) hu hv (right_mem_Icc.mpr hab.le)]
+  rw [iteratedDerivWithin_Icc_sub hab (le_of_lt j.isLt) hu hv (left_mem_Icc.mpr hab.le),
+    iteratedDerivWithin_Icc_sub hab (le_of_lt j.isLt) hu hv (right_mem_Icc.mpr hab.le)]
   ring
 
 /-- Finite-sum additivity of `ODE.twoPointBoundaryFunctional` on `Cⁿ([a, b])` when `a < b`. -/

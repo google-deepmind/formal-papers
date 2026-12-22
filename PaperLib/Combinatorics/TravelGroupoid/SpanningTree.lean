@@ -50,6 +50,11 @@ and establishes the Cho--Park--Sano and Matsumoto--Mizusawa bijections:
   `SimpleGraph.card_simpleNonConfusingTravelGroupoidOn`
 - `SimpleGraph.IncidentSpanningTree.top`, `SimpleGraph.card_incidentSpanningTree_cycleGraph_four`,
   `SimpleGraph.card_nonConfusingTravelGroupoidOn_cycleGraph_four`
+
+## References
+
+* Diogo Kendy Matsumoto, *Travel groupoids on complete multipartite graphs*, arXiv:2412.05510
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ def incidentSpanningTreeEquivSubtype (G : SimpleGraph V) (v : V) :
     G.IncidentSpanningTree v ≃
       {H : SimpleGraph V // H ≤ G ∧ H.IsTree ∧ ∀ u : V, G.Adj v u → H.Adj v u} where
   toFun T := ⟨T.toSimpleGraph, T.le, T.isTree, fun _ ↦ T.adj_of_adj⟩
-  invFun H := ⟨⟨H.1, H.2.1, H.2.2.1⟩, H.2.2.2 _⟩
+  invFun H := ⟨⟨H.val, H.property.1, H.property.2.1⟩, H.property.2.2 _⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -143,14 +148,15 @@ theorem incidentSpanningTreeEquivSubtype_apply {G : SimpleGraph V} {v : V}
 @[simp]
 theorem incidentSpanningTreeEquivSubtype_symm_apply {G : SimpleGraph V} {v : V}
     (H : {H : SimpleGraph V // H ≤ G ∧ H.IsTree ∧ ∀ u : V, G.Adj v u → H.Adj v u}) :
-    (incidentSpanningTreeEquivSubtype G v).symm H = ⟨⟨H.1, H.2.1, H.2.2.1⟩, H.2.2.2 _⟩ := rfl
+    (incidentSpanningTreeEquivSubtype G v).symm H =
+        ⟨⟨H.val, H.property.1, H.property.2.1⟩, H.property.2.2 _⟩ := rfl
 
 /-- Incidence-set subtype characterization of `G.IncidentSpanningTree v`. -/
 def incidentSpanningTreeEquivIncidenceSet (G : SimpleGraph V) (v : V) :
     G.IncidentSpanningTree v ≃
       {T : G.SpanningTree // G.incidenceSet v ⊆ T.toSimpleGraph.edgeSet} where
   toFun T := ⟨T.toSpanningTree, T.incidenceSet_subset_edgeSet⟩
-  invFun T := ⟨T.1, fun h ↦ (T.1.incidenceSet_subset_edgeSet_iff v).mp T.2 _ h⟩
+  invFun T := ⟨T.val, fun h ↦ (T.val.incidenceSet_subset_edgeSet_iff v).mp T.property _ h⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -308,7 +314,8 @@ theorem treeGraph_adj_of_adj (T : G.TravelGroupoidOn) {v u : V} (hadj : G.Adj v 
 noncomputable def treeGraphEdgeEquiv (T : G.TravelGroupoidOn) (v : V) :
     {u : V // u ≠ v} ≃ (T.treeGraph v).edgeSet := by
   refine Equiv.ofBijective
-    (fun u ↦ ⟨s(u.1, T u.1 v), (T.treeGraph v).mem_edgeSet.mpr (T.adj_treeGraph_apply u.2)⟩)
+    (fun u ↦ ⟨s(u.val, T u.val v), (T.treeGraph v).mem_edgeSet.mpr
+        (T.adj_treeGraph_apply u.property)⟩)
     ⟨?_, ?_⟩
   · rintro ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ heq
     apply Subtype.ext
@@ -474,22 +481,23 @@ groupoids on `G : SimpleGraph V` are in canonical bijection with families of ver
 spanning trees `∀ v : V, G.IncidentSpanningTree v`. -/
 noncomputable def nonConfusingTravelGroupoidOnEquiv {V : Type*} [Finite V] (G : SimpleGraph V) :
     G.NonConfusingTravelGroupoidOn ≃ (∀ v : V, G.IncidentSpanningTree v) where
-  toFun T v := T.1.incidentSpanningTree T.2 v
+  toFun T v := T.val.incidentSpanningTree T.property v
   invFun S := ⟨TravelGroupoidOn.ofIncidentSpanningTrees S,
     TravelGroupoidOn.isNonConfusing_ofIncidentSpanningTrees S⟩
-  left_inv T := Subtype.ext (TravelGroupoidOn.ext_apply fun u v ↦ T.1.firstStep_treeGraph T.2 u v)
+  left_inv T := Subtype.ext
+      (TravelGroupoidOn.ext_apply fun u v ↦ T.val.firstStep_treeGraph T.property u v)
   right_inv S := funext fun v ↦ IncidentSpanningTree.ext
     (TravelGroupoidOn.treeGraph_ofIncidentSpanningTrees S v)
 
 @[simp]
 theorem nonConfusingTravelGroupoidOnEquiv_apply {V : Type*} [Finite V] {G : SimpleGraph V}
     (T : G.NonConfusingTravelGroupoidOn) (v : V) :
-    nonConfusingTravelGroupoidOnEquiv G T v = T.1.incidentSpanningTree T.2 v := rfl
+    nonConfusingTravelGroupoidOnEquiv G T v = T.val.incidentSpanningTree T.property v := rfl
 
 @[simp]
 theorem nonConfusingTravelGroupoidOnEquiv_symm_apply {V : Type*} [Finite V] {G : SimpleGraph V}
     (S : ∀ v : V, G.IncidentSpanningTree v) :
-    ((nonConfusingTravelGroupoidOnEquiv G).symm S).1 =
+    ((nonConfusingTravelGroupoidOnEquiv G).symm S).val =
       TravelGroupoidOn.ofIncidentSpanningTrees S := rfl
 
 /-- **Enumeration of Non-Confusing Travel Groupoids** (Cho--Park--Sano): on a finite graph `G`,
@@ -711,9 +719,9 @@ finite graph `G`, `T.1.IsSimple` holds if and only if `IsSimpleIncidentTreeSyste
 (nonConfusingTravelGroupoidOnEquiv G T)`. -/
 theorem isSimple_iff_isSimpleIncidentTreeSystem {V : Type*} [Finite V] {G : SimpleGraph V}
     (T : G.NonConfusingTravelGroupoidOn) :
-    T.1.IsSimple ↔ IsSimpleIncidentTreeSystem (nonConfusingTravelGroupoidOnEquiv G T) := by
+    T.val.IsSimple ↔ IsSimpleIncidentTreeSystem (nonConfusingTravelGroupoidOnEquiv G T) := by
   have heq : TravelGroupoidOn.ofIncidentSpanningTrees
-      (nonConfusingTravelGroupoidOnEquiv G T) = T.1 :=
+      (nonConfusingTravelGroupoidOnEquiv G T) = T.val :=
     congrArg Subtype.val ((nonConfusingTravelGroupoidOnEquiv G).symm_apply_apply T)
   rw [← TravelGroupoidOn.isSimple_ofIncidentSpanningTrees_iff, heq]
 
@@ -721,7 +729,7 @@ theorem isSimple_iff_isSimpleIncidentTreeSystem {V : Type*} [Finite V] {G : Simp
 `T` is simple. -/
 theorem isSimpleIncidentTreeSystem_nonConfusingTravelGroupoidOnEquiv_iff {V : Type*} [Finite V]
     {G : SimpleGraph V} (T : G.NonConfusingTravelGroupoidOn) :
-    IsSimpleIncidentTreeSystem (nonConfusingTravelGroupoidOnEquiv G T) ↔ T.1.IsSimple :=
+    IsSimpleIncidentTreeSystem (nonConfusingTravelGroupoidOnEquiv G T) ↔ T.val.IsSimple :=
   (isSimple_iff_isSimpleIncidentTreeSystem T).symm
 
 /-- **Matsumoto--Mizusawa Bijection**: on any finite vertex type `V`, simple non-confusing travel
@@ -729,26 +737,26 @@ groupoids on `G : SimpleGraph V` are in canonical bijection with `G.SimpleIncide
 noncomputable def simpleNonConfusingTravelGroupoidOnEquiv {V : Type*} [Finite V]
     (G : SimpleGraph V) :
     G.SimpleNonConfusingTravelGroupoidOn ≃ G.SimpleIncidentTreeSystem where
-  toFun T := ⟨nonConfusingTravelGroupoidOnEquiv G ⟨T.1, T.2.2⟩,
-    (isSimple_iff_isSimpleIncidentTreeSystem ⟨T.1, T.2.2⟩).mp T.2.1⟩
-  invFun S := ⟨TravelGroupoidOn.ofIncidentSpanningTrees S.1,
-    ⟨(TravelGroupoidOn.isSimple_ofIncidentSpanningTrees_iff S.1).mpr S.2,
-      TravelGroupoidOn.isNonConfusing_ofIncidentSpanningTrees S.1⟩⟩
+  toFun T := ⟨nonConfusingTravelGroupoidOnEquiv G ⟨T.val, T.property.2⟩,
+    (isSimple_iff_isSimpleIncidentTreeSystem ⟨T.val, T.property.2⟩).mp T.property.1⟩
+  invFun S := ⟨TravelGroupoidOn.ofIncidentSpanningTrees S.val,
+    ⟨(TravelGroupoidOn.isSimple_ofIncidentSpanningTrees_iff S.val).mpr S.property,
+      TravelGroupoidOn.isNonConfusing_ofIncidentSpanningTrees S.val⟩⟩
   left_inv T := Subtype.ext (TravelGroupoidOn.ext_apply
-    fun u v ↦ T.1.firstStep_treeGraph T.2.2 u v)
-  right_inv S := Subtype.ext ((nonConfusingTravelGroupoidOnEquiv G).apply_symm_apply S.1)
+    fun u v ↦ T.val.firstStep_treeGraph T.property.2 u v)
+  right_inv S := Subtype.ext ((nonConfusingTravelGroupoidOnEquiv G).apply_symm_apply S.val)
 
 @[simp]
 theorem simpleNonConfusingTravelGroupoidOnEquiv_apply {V : Type*} [Finite V]
     {G : SimpleGraph V} (T : G.SimpleNonConfusingTravelGroupoidOn) :
-    (simpleNonConfusingTravelGroupoidOnEquiv G T).1 =
-      nonConfusingTravelGroupoidOnEquiv G ⟨T.1, T.2.2⟩ := rfl
+    (simpleNonConfusingTravelGroupoidOnEquiv G T).val =
+      nonConfusingTravelGroupoidOnEquiv G ⟨T.val, T.property.2⟩ := rfl
 
 @[simp]
 theorem simpleNonConfusingTravelGroupoidOnEquiv_symm_apply {V : Type*} [Finite V]
     {G : SimpleGraph V} (S : G.SimpleIncidentTreeSystem) :
-    ((simpleNonConfusingTravelGroupoidOnEquiv G).symm S).1 =
-      TravelGroupoidOn.ofIncidentSpanningTrees S.1 := rfl
+    ((simpleNonConfusingTravelGroupoidOnEquiv G).symm S).val =
+      TravelGroupoidOn.ofIncidentSpanningTrees S.val := rfl
 
 /-- **Enumeration of Simple Non-Confusing Travel Groupoids**: on a finite graph `G`, the number of
 simple non-confusing travel groupoids on `G` equals `Fintype.card G.SimpleIncidentTreeSystem`. -/

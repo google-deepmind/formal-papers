@@ -37,6 +37,11 @@ axioms.
   `LocalFieldAnalysis.isRankZeroAddChar_padicStdAddChar`.
 * `LocalFieldAnalysis.exists_isRankZeroAddChar`.
 * `LocalFieldAnalysis.padicStdAddChar_two_witness`.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +259,7 @@ theorem padicStdAddChar_def (p : ℕ) [Fact p.Prime] {x : ℚ_[p]} {k : ℕ} [Ne
 @[simp, grind =]
 theorem padicStdAddChar_coe_padicInt (p : ℕ) [Fact p.Prime] (z : ℤ_[p]) :
     padicStdAddChar p (z : ℚ_[p]) = 1 := by
-  have hz : ‖(p : ℚ_[p]) ^ 0 * (z : ℚ_[p])‖ ≤ 1 := by simpa using z.2
+  have hz : ‖(p : ℚ_[p]) ^ 0 * (z : ℚ_[p])‖ ≤ 1 := by simpa using z.property
   have _ : NeZero (p ^ 0) := ⟨by simp⟩
   rw [padicStdAddChar_def p hz]
   have hsub : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance

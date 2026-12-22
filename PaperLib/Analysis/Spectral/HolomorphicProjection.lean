@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import PaperLib.Analysis.Spectral.RieszProjection.SimplePole
 
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.ParametricCircleIntegral
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -50,6 +49,11 @@ subsets $\Omega \subset \mathbb{C}$, together with real-analytic Gram–Schmidt 
   `Matrix.exists_holomorphic_invariant_frame`: matrix Riesz rank formulas and global frames.
 * `analyticOnNhd_gramSchmidt`, `analyticOnNhd_gramSchmidtNormed`: real-analytic Gram–Schmidt.
 * `Matrix.holoShearFin2`, `Matrix.branchPointFin2`: positive and negative `Fin 2` witnesses.
+
+## References
+
+* Francesco Hrobat, Yuji Nakatsukasa, *Solving a sequence of eigenvalue problems using snapshot
+  and row subsampling*, arXiv:2610.19326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -699,14 +703,15 @@ private lemma isSpectralCycle_toPMap_circleCycle {T : E →L[ℂ] E} {c : ℂ} {
       (lt_of_le_of_ne (Metric.mem_closedBall.mp hcb) fun heq ↦
         (_root_.spectrum.mem_iff.mp hsp) (hres (Metric.mem_sphere.mpr heq)))⟩,
       fun ⟨hsp, hb⟩ ↦ ⟨Metric.ball_subset_closedBall hb, hsp⟩⟩
-  have hspec_closed : IsClosed (_root_.spectrum ℂ T) := _root_.spectrum.isClosed T
+  have hspec_closed : IsClosed (_root_.spectrum ℂ T) := _root_.spectrum.isClosed ℂ T
   have hsdiff : _root_.spectrum ℂ T \ (_root_.spectrum ℂ T ∩ Metric.ball c R) =
       _root_.spectrum ℂ T ∩ (Metric.ball c R)ᶜ := by ext z; simp [and_comm]
   refine ⟨?_, ?_, hcl ▸ (isCompact_closedBall c R).inter_right hspec_closed, ?_,
     fun w hw ↦ TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt
       (Metric.mem_ball.mp hw.2), ?_⟩
   · rw [TauCeti.Contour.Cycle.isIn_iff, TauCeti.Contour.Cycle.trace_circleCycle, abs_of_pos hR]
-    exact fun z hz ↦ (ContinuousLinearMap.mem_resolventSet_toPMap_top_iff _ _).mpr (hres hz)
+    exact fun z hz ↦
+      (ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff _ _).mpr (hres hz)
   · rw [ContinuousLinearMap.spectrum_toPMap_top]; exact inter_subset_left
   · rw [ContinuousLinearMap.spectrum_toPMap_top, hsdiff]
     exact hspec_closed.inter Metric.isOpen_ball.isClosed_compl
@@ -860,43 +865,49 @@ theorem differentiableAt_circleRieszProjection {Ω : Set ℂ} (hΩ : IsOpen Ω)
   have hp₀_cb : p₀ ∈ Metric.closedBall p₀ δ := Metric.mem_closedBall_self hδ.le
   have hF'_cont0 : ContinuousOn (F' p₀) (Metric.sphere c R) :=
     ((hF_cont p₀ hp₀_cb).mul continuousOn_const).mul (hF_cont p₀ hp₀_cb)
-  have hdiff : ∀ z ∈ Metric.sphere c |R|, ∀ p ∈ Metric.ball p₀ δ,
-      HasDerivAt (fun q ↦ F q z) (F' p z) p := fun z hz p hp ↦ by
-    rw [abs_of_nonneg hR] at hz
+  have hd_cont : Continuous (fun θ : ℝ ↦ deriv (circleMap c R) θ) := by
+    simp_rw [deriv_circleMap]; exact (continuous_circleMap 0 R).mul continuous_const
+  let G : ℂ → ℝ → (E →L[ℂ] E) := fun p θ ↦ deriv (circleMap c R) θ • F p (circleMap c R θ)
+  let G' : ℂ → ℝ → (E →L[ℂ] E) := fun p θ ↦ deriv (circleMap c R) θ • F' p (circleMap c R θ)
+  have hG_cont : ∀ p ∈ Metric.closedBall p₀ δ, Continuous (G p) := fun p hp ↦
+    hd_cont.smul <| continuousOn_univ.mp <| (hF_cont p hp).comp
+      (continuous_circleMap c R).continuousOn fun θ _ ↦ circleMap_mem_sphere c hR θ
+  have hG'_cont0 : Continuous (G' p₀) := hd_cont.smul <| continuousOn_univ.mp <|
+    hF'_cont0.comp (continuous_circleMap c R).continuousOn fun θ _ ↦ circleMap_mem_sphere c hR θ
+  have hG_diff : ∀ᵐ θ ∂volume, θ ∈ Set.uIoc 0 (2 * Real.pi) → ∀ p ∈ Metric.ball p₀ δ,
+      HasDerivAt (fun q ↦ G q θ) (G' p θ) p := Filter.Eventually.of_forall fun θ _ p hp ↦ by
     have hp_cb := Metric.ball_subset_closedBall hp
-    have hu : IsUnit (algebraMap ℂ (E →L[ℂ] E) z - T p) := (hbound p ⟨trivial, hcb_δ₁ hp_cb⟩ z hz).1
-    have hsub : HasDerivAt (fun q ↦ algebraMap ℂ (E →L[ℂ] E) z - T q) (-deriv T p) p := by
-      have h := (hasDerivAt_const p (algebraMap ℂ (E →L[ℂ] E) z)).sub
+    have hu : IsUnit (algebraMap ℂ (E →L[ℂ] E) (circleMap c R θ) - T p) :=
+      (hbound p ⟨trivial, hcb_δ₁ hp_cb⟩ _ (circleMap_mem_sphere c hR θ)).1
+    have hsub : HasDerivAt (fun q ↦ algebraMap ℂ (E →L[ℂ] E) (circleMap c R θ) - T q)
+        (-deriv T p) p := by
+      have h := (hasDerivAt_const p (algebraMap ℂ (E →L[ℂ] E) (circleMap c R θ))).sub
         (hT.differentiableAt (hΩ.mem_nhds (hcb_Ω hp_cb))).hasDerivAt
-      change HasDerivAt (fun q ↦ algebraMap ℂ (E →L[ℂ] E) z - T q) (0 - deriv T p) p at h
+      change HasDerivAt (fun q ↦ algebraMap ℂ (E →L[ℂ] E) (circleMap c R θ) - T q)
+        (0 - deriv T p) p at h
       simpa only [zero_sub] using h
-    refine ((hasFDerivAt_ringInverse (𝕜 := ℂ) hu.unit).comp_hasDerivAt p hsub).congr_deriv ?_
+    refine (((hasFDerivAt_ringInverse (𝕜 := ℂ) hu.unit).comp_hasDerivAt p hsub).congr_deriv ?_
+      ).const_smul (deriv (circleMap c R) θ)
     simp only [F', neg_apply, mulLeftRight_apply, neg_mul, mul_neg, neg_neg]
     rw [_root_.spectrum.resolvent_eq hu]
-  have hF_meas : ∀ᶠ p in 𝓝 p₀,
-      AEStronglyMeasurable (fun θ : ℝ ↦ F p (circleMap c R θ))
-        (volume.restrict (Set.uIoc 0 (2 * Real.pi))) := by
-    filter_upwards [Metric.ball_mem_nhds p₀ hδ] with p hp
-    exact ((hF_cont p (Metric.ball_subset_closedBall hp)).comp
-      (continuous_circleMap c R).continuousOn (fun θ _ ↦ circleMap_mem_sphere c hR θ)
-      ).aestronglyMeasurable measurableSet_uIoc
-  have hF'_meas : AEStronglyMeasurable (fun θ : ℝ ↦ F' p₀ (circleMap c R θ))
-      (volume.restrict (Set.uIoc 0 (2 * Real.pi))) :=
-    (hF'_cont0.comp (continuous_circleMap c R).continuousOn
-      (fun θ _ ↦ circleMap_mem_sphere c hR θ)).aestronglyMeasurable measurableSet_uIoc
-  have h_bound : ∀ z ∈ Metric.sphere c |R|, ∀ p ∈ Metric.ball p₀ δ,
-      ‖F' p z‖ ≤ (2 * M₀) * D * (2 * M₀) := fun z hz p hp ↦ by
-    rw [abs_of_nonneg hR] at hz
+  have hG_bound : ∀ᵐ θ ∂volume, θ ∈ Set.uIoc 0 (2 * Real.pi) → ∀ p ∈ Metric.ball p₀ δ,
+      ‖G' p θ‖ ≤ R * ((2 * M₀) * D * (2 * M₀)) := Filter.Eventually.of_forall fun θ _ p hp ↦ by
     have hp_cb := Metric.ball_subset_closedBall hp
-    have hM1 := (hbound p ⟨trivial, hcb_δ₁ hp_cb⟩ z hz).2
-    exact ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _)
-      (norm_nonneg _))).trans (mul_le_mul (mul_le_mul hM1 (hD p hp_cb) (norm_nonneg _)
-        (mul_nonneg zero_le_two hM₀_nn)) hM1 (norm_nonneg _)
-        (mul_nonneg (mul_nonneg zero_le_two hM₀_nn) hD0))
-  have hderiv_int := hasDerivAt_circleIntegral_of_dominated_loc_of_deriv_le (c := c) (R := R)
-    (F := F) (F' := F') (bound := fun _ ↦ (2 * M₀) * D * (2 * M₀))
-    (Metric.ball_mem_nhds p₀ hδ) hF_meas ((hF_cont p₀ hp₀_cb).circleIntegrable hR) hF'_meas
-    h_bound (circleIntegrable_const _ c R) hdiff
+    have hM1 := (hbound p ⟨trivial, hcb_δ₁ hp_cb⟩ _ (circleMap_mem_sphere c hR θ)).2
+    simp only [G', deriv_circleMap, norm_smul, norm_mul, norm_circleMap_zero, abs_of_nonneg hR,
+      norm_I, mul_one]
+    exact mul_le_mul_of_nonneg_left (((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right
+      (norm_mul_le _ _) (norm_nonneg _))).trans (mul_le_mul (mul_le_mul hM1 (hD p hp_cb)
+        (norm_nonneg _) (mul_nonneg zero_le_two hM₀_nn)) hM1 (norm_nonneg _)
+        (mul_nonneg (mul_nonneg zero_le_two hM₀_nn) hD0))) hR
+  have hderiv_int := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := volume) (a := (0 : ℝ)) (b := 2 * Real.pi)
+    (F := G) (F' := G') (bound := fun _ ↦ R * ((2 * M₀) * D * (2 * M₀)))
+    (Metric.ball_mem_nhds p₀ hδ)
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds p₀ hδ) fun p hp ↦
+      (hG_cont p (Metric.ball_subset_closedBall hp)).aestronglyMeasurable)
+    ((hG_cont p₀ hp₀_cb).intervalIntegrable 0 (2 * Real.pi)) hG'_cont0.aestronglyMeasurable
+    hG_bound intervalIntegrable_const hG_diff
   exact (hderiv_int.2.differentiableAt.const_smul (2 * (Real.pi : ℂ) * Complex.I)⁻¹
     ).congr_of_eventuallyEq (Filter.Eventually.of_forall fun p ↦
       circleRieszProjection_def (T p) c R)
@@ -983,41 +994,42 @@ theorem finrank_range_circleRieszProjection_eq_card_roots (A : Matrix n n ℂ) {
   have hroots_M : ∀ μ ∈ TM.charpoly.roots, μ ∈ Metric.ball c R := fun μ hμ ↦ by
     obtain ⟨v, hv_eig⟩ := ((Module.End.hasEigenvalue_iff_isRoot_charpoly TM μ).mpr
       ((Polynomial.mem_roots TM.charpoly_monic.ne_zero).mp hμ)).exists_hasEigenvector
-    have hTv : T v.1 = μ • v.1 := by simpa [TM] using congrArg Subtype.val hv_eig.apply_eq_smul
+    have hTv : T v.val = μ • v.val := by simpa [TM] using congrArg Subtype.val hv_eig.apply_eq_smul
     let v' : LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection C).toLinearMap :=
-      ⟨v.1, hP_eq ▸ v.2⟩
+      ⟨v.val, hP_eq ▸ v.property⟩
     have hspecM : μ ∈ _root_.spectrum ℂ (LinearPMap.spectralPartOnRange hC) := by
       rw [_root_.spectrum.mem_iff]; intro hu
       have h0 : (algebraMap ℂ _ μ - LinearPMap.spectralPartOnRange hC) v' = 0 := Subtype.ext <| by
-        change μ • v.1 - (LinearPMap.spectralPartOnRange hC v' : EuclideanSpace ℂ n) = 0
+        change μ • v.val - (LinearPMap.spectralPartOnRange hC v' : EuclideanSpace ℂ n) = 0
         rw [LinearPMap.coe_spectralPartOnRange_apply]
-        change μ • v.1 - T v.1 = 0; rw [hTv, sub_self]
+        change μ • v.val - T v.val = 0; rw [hTv, sub_self]
       let ui : LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection C).toLinearMap →L[ℂ]
           LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection C).toLinearMap :=
         ((hu.unit⁻¹ : (_ →L[ℂ] _)ˣ) : _ →L[ℂ] _)
       have h1 := congrArg ui h0; rw [map_zero, ← mul_apply_eq_comp] at h1
       have h2 : ui * (algebraMap ℂ _ μ - LinearPMap.spectralPartOnRange hC) = 1 := by
         simpa only [ui, IsUnit.unit_spec] using hu.unit.inv_mul
-      rw [h2, one_apply_eq_self] at h1; exact hv_eig.2 (Subtype.ext (congrArg (·.1) h1))
+      rw [h2, one_apply_eq_self] at h1; exact hv_eig.2 (Subtype.ext (congrArg (·.val) h1))
     exact (LinearPMap.spectrum_spectralPartOnRange hC ▸ hspecM).2
   have hroots_N : ∀ μ ∈ TN.charpoly.roots, μ ∉ Metric.ball c R := fun μ hμ hball ↦ by
     have hroot := (Polynomial.mem_roots TN.charpoly_monic.ne_zero).mp hμ
     obtain ⟨v, hv_eig⟩ := ((Module.End.hasEigenvalue_iff_isRoot_charpoly TN μ).mpr
       hroot).exists_hasEigenvector
     let y : (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).domain :=
-      ⟨⟨v.1, hP_eq ▸ v.2⟩,
+      ⟨⟨v.val, hP_eq ▸ v.property⟩,
         (LinearPMap.mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 trivial⟩
     have hAy : LinearPMap.spectralPartOnKer hC.isIn_resolventSet y = μ • (y : _) := by
       apply Subtype.ext; rw [LinearPMap.coe_spectralPartOnKer_apply]
-      exact (by simpa [TN] using congrArg Subtype.val hv_eig.apply_eq_smul : T v.1 = μ • v.1)
+      exact (by simpa [TN] using congrArg Subtype.val hv_eig.apply_eq_smul : T v.val = μ • v.val)
     have hμ_spec : μ ∈ _root_.spectrum ℂ T := by
       rw [spectrum_toEuclideanCLM_eq, Matrix.mem_spectrum_iff_isRoot_charpoly, hchar_mul,
         Polynomial.IsRoot, Polynomial.eval_mul, show TN.charpoly.eval μ = 0 from hroot, mul_zero]
-    have hμ_res : μ ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+    have hμ_res :
+        μ ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
       by_contra hnot
       have hsp := (LinearPMap.mem_spectrum_iff _ _).mpr hnot
       rw [LinearPMap.spectrum_spectralPartOnKer hC] at hsp; exact hsp.2 ⟨hμ_spec, hball⟩
-    exact hv_eig.2 (Subtype.ext (congrArg (fun u ↦ (u.1 : EuclideanSpace ℂ n))
+    exact hv_eig.2 (Subtype.ext (congrArg (fun u ↦ (u.val : EuclideanSpace ℂ n))
       (LinearPMap.eq_zero_of_apply_eq_smul hμ_res y hAy)))
   have hfilt : A.charpoly.roots.filter (· ∈ Metric.ball c R) = TM.charpoly.roots := by
     classical
@@ -1216,17 +1228,16 @@ theorem exists_holomorphic_invariant_frame {Ω : Set ℂ} (hΩ : IsOpen Ω)
     ContinuousLinearMap.exists_continuousOn_closure_holomorphic_frame_range hΩ hbdd hconv h0
       (Matrix.continuous_toEuclideanCLM.comp_continuousOn hP_cont)
       ((toEuclideanCLMEquiv (n := n)).differentiable.comp_differentiableOn hP_diff)
-      hPe_idem (v := v) (fun j ↦ (b j).2) hv_li
+      hPe_idem (v := v) (fun j ↦ (b j).property) hv_li
   let coord : Fin (P 0).rank → (EuclideanSpace ℂ n →L[ℂ] ℂ) := fun i ↦
     ((b.coord i).comp ((Pe 0).toLinearMap.rangeRestrict)).toContinuousLinearMap
   have hcoord_v : ∀ i j, coord i (v j) = if i = j then 1 else 0 := fun i j ↦ by
     have hPe0_v : Pe 0 (v j) = v j := by
-      obtain ⟨w, hw⟩ := (b j).2; change Pe 0 (b j : EuclideanSpace ℂ n) = b j; rw [← hw]
+      obtain ⟨w, hw⟩ := (b j).property; change Pe 0 (b j : EuclideanSpace ℂ n) = b j; rw [← hw]
       simpa [mul_apply_eq_comp] using DFunLike.congr_fun (hPe_idem 0 (subset_closure h0)) w
     change b.coord i ((Pe 0).toLinearMap.rangeRestrict (v j)) = _
     rw [show (Pe 0).toLinearMap.rangeRestrict (v j) = b j from Subtype.ext hPe0_v,
       Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    simp only [eq_comm]
   let M : ℂ → Matrix (Fin (P 0).rank) (Fin (P 0).rank) ℂ := fun p i j ↦ coord i (L p (Ae p (x j p)))
   have hM_cont : ContinuousOn M (closure Ω) :=
     continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ (coord i).continuous.comp_continuousOn

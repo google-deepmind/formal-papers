@@ -3,9 +3,11 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.BrownianMotion.Filtered
 
-import PaperLib.Probability.BrownianMotion.ReflectionHitting.TimeInversion
+import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Data.Set.Countable
 import TauCeti.Probability.BrownianMotion.RunningMaximum
 import TauCeti.Probability.Martingale.CountableStopping
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.StoppingApproximation
@@ -105,21 +107,22 @@ theorem processRunningMax_le_iff {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
   obtain ⟨t, ht, heq⟩ := exists_mem_Icc_eq_processRunningMax hcont T
   exact heq ▸ h t ht
 
-/-- **First-passage time** `τ^X_a(ω) = hittingAfter X (Ici a) 0 ω ∈ WithTop ℝ≥0` of a real process
-`X` into `[a, ∞)`. -/
+/-- **First-passage time** `τ^X_a(ω) = Function.hittingAfter (X · ω) (Ici a) 0 ∈ WithTop ℝ≥0` of a
+real process `X` into `[a, ∞)`. -/
 noncomputable def levelPassageTime (X : ℝ≥0 → Ω → ℝ) (a : ℝ) (ω : Ω) : WithTop ℝ≥0 :=
-  hittingAfter X (Ici a) 0 ω
+  Function.hittingAfter (X · ω) (Ici a) 0
 
 /-- Definitional unfolding of `levelPassageTime`. -/
 theorem levelPassageTime_def (X : ℝ≥0 → Ω → ℝ) (a : ℝ) (ω : Ω) :
-    levelPassageTime X a ω = hittingAfter X (Ici a) 0 ω := rfl
+    levelPassageTime X a ω = Function.hittingAfter (X · ω) (Ici a) 0 := rfl
 
 /-- **Pathwise duality between first-passage time and running maximum**: on a continuous path,
 `levelPassageTime X a ω ≤ T ↔ a ≤ processRunningMax X T ω`. -/
 theorem levelPassageTime_le_iff_le_processRunningMax {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hcont : Continuous (X · ω)) (T : ℝ≥0) (a : ℝ) :
     levelPassageTime X a ω ≤ T ↔ a ≤ processRunningMax X T ω := by
-  rw [levelPassageTime_def, isClosed_Ici.hittingAfter_le_iff hcont]
+  rw [levelPassageTime_def,
+    isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous hcont.isRightContinuous]
   obtain ⟨t₀, ht₀, heq⟩ := exists_mem_Icc_eq_processRunningMax hcont T
   constructor
   · rintro ⟨u, hu, hau⟩
@@ -134,14 +137,15 @@ theorem levelPassageTime_spec_of_lt_top {X : ℝ≥0 → Ω → ℝ} {ω : Ω} {
     (hfin : levelPassageTime X a ω < ⊤) :
     X ((levelPassageTime X a ω).untopD 0) ω = a ∧
       ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ levelPassageTime X a ω → X t ω ≤ a := by
-  obtain ⟨u, hu_eq, _, hu_mem⟩ := isClosed_Ici.exists_hittingAfter_eq hcont hfin.ne
+  obtain ⟨u, hu_eq, _, hu_mem⟩ :=
+    isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous hcont.isRightContinuous hfin.ne
   have huntop : (levelPassageTime X a ω).untopD 0 = u := by
     rw [levelPassageTime_def, hu_eq]
     rfl
   have hle_before : ∀ t : ℝ≥0, t < u → X t ω < a := fun t htu ↦ by
     by_contra hge
-    have hhit : hittingAfter X (Ici a) 0 ω ≤ t :=
-      hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (not_lt.mp hge)
+    have hhit : Function.hittingAfter (X · ω) (Ici a) 0 ≤ t :=
+      Function.hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (not_lt.mp hge)
     exact (WithTop.coe_lt_coe.mpr htu).not_ge (hu_eq ▸ hhit)
   have heq_a : X u ω = a := by
     rcases eq_or_lt_of_le (bot_le : (0 : ℝ≥0) ≤ u) with rfl | hu_pos
@@ -251,8 +255,8 @@ private lemma stoppedValue_exponentialMartingale_min_const
   have hσn_st : ∀ n, IsStoppingTime ℱ (σn n) := fun n ↦
     (hτ.dyadicCeilTime n).min (isStoppingTime_const ℱ T)
   have hσn_cnt : ∀ n, (range (σn n)).Countable := fun n ↦
-    (TauCeti.countable_range_dyadicCeilTime τ n).range_min
-      ((countable_singleton _).mono range_const_subset)
+    (TauCeti.countable_range_dyadicCeilTime τ n).range_comp₂
+      ((countable_singleton _).mono range_const_subset) min
   have hσn_le : ∀ n ω, σn n ω ≤ T := fun n ω ↦ min_le_right _ _
   have hM := hW.martingale_exponentialMartingale θ
   have hint_n : ∀ n, Integrable (stoppedValue (exponentialMartingale θ W) (σn n)) P := fun n ↦
@@ -319,13 +323,82 @@ private lemma measurable_levelPassageTime_drifted (hW : IsFilteredPreBrownianRea
     (fun s ↦ (hW.adapted s).mono (ℱ.le s) le_rfl) t)
     (fun ω ↦ continuous_driftedBrownian μ 1 (hcont ω)) a
 
+private lemma ae_tendsto_nat_div_atTop_zero (hW : IsFilteredPreBrownianReal ℱ W P) :
+    ∀ᵐ ω ∂P, Tendsto (fun N : ℕ ↦ W (N : ℝ≥0) ω / (N : ℝ)) atTop (𝓝 0) := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hq_bound : ∀ (q : ℚ), 0 < q →
+      ∀ᵐ ω ∂P, ∀ᶠ N : ℕ in atTop, |W (N : ℝ≥0) ω| < (q : ℝ) * (N : ℝ) := by
+    intro q hq
+    have hq_pos : (0 : ℝ) < q := Rat.cast_pos.mpr hq
+    let A : ℕ → Set Ω := fun N ↦ {ω | (q : ℝ) * (N : ℝ) ≤ |W (N : ℝ≥0) ω|}
+    let r : ℝ≥0∞ := ENNReal.ofReal (exp (-((q : ℝ) ^ 2 / 2)))
+    have hr_lt : r < 1 := by
+      rw [← ENNReal.ofReal_one]
+      exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr
+        (exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity)))
+    have hle : ∀ N : ℕ, P (A N) ≤ ENNReal.ofReal 2 * r ^ N := fun N ↦ by
+      rcases eq_or_ne N 0 with rfl | hN
+      · simp only [pow_zero, mul_one]
+        exact (prob_le_one (μ := P)).trans
+          (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by norm_num))
+      · have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
+        have hsg : HasSubgaussianMGF (W (N : ℝ≥0)) (N : ℝ≥0) P :=
+          (hW.hasLaw_eval (N : ℝ≥0)).hasSubgaussianMGF
+        have hsub : A N ⊆ {ω | (q : ℝ) * (N : ℝ) ≤ W (N : ℝ≥0) ω} ∪
+            {ω | (q : ℝ) * (N : ℝ) ≤ (-W (N : ℝ≥0)) ω} := fun ω hω ↦ by
+          simpa [Pi.neg_apply] using le_abs.mp hω
+        have hreal : P.real (A N) ≤ 2 * exp (-((q : ℝ) ^ 2 / 2)) ^ N := by
+          have h1 := hsg.measure_ge_le (ε := (q : ℝ) * (N : ℝ)) (by positivity)
+          have h2 := hsg.neg.measure_ge_le (ε := (q : ℝ) * (N : ℝ)) (by positivity)
+          have hexp : -((q : ℝ) * (N : ℝ)) ^ 2 / (2 * ((N : ℝ≥0) : ℝ)) =
+              (N : ℝ) * (-((q : ℝ) ^ 2 / 2)) := by
+            rw [NNReal.coe_natCast]; field_simp [hN_pos.ne']
+          rw [hexp, Real.exp_natCast_mul] at h1 h2
+          calc P.real (A N)
+              ≤ P.real ({ω | (q : ℝ) * (N : ℝ) ≤ W (N : ℝ≥0) ω} ∪
+                  {ω | (q : ℝ) * (N : ℝ) ≤ (-W (N : ℝ≥0)) ω}) := measureReal_mono hsub
+            _ ≤ P.real {ω | (q : ℝ) * (N : ℝ) ≤ W (N : ℝ≥0) ω} +
+                  P.real {ω | (q : ℝ) * (N : ℝ) ≤ (-W (N : ℝ≥0)) ω} := measureReal_union_le _ _
+            _ ≤ exp (-((q : ℝ) ^ 2 / 2)) ^ N + exp (-((q : ℝ) ^ 2 / 2)) ^ N := add_le_add h1 h2
+            _ = 2 * exp (-((q : ℝ) ^ 2 / 2)) ^ N := (two_mul _).symm
+        rw [← ofReal_measureReal]
+        exact (ENNReal.ofReal_le_ofReal hreal).trans_eq (by
+          rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (exp_pos _).le])
+    have hsum : ∑' N : ℕ, P (A N) ≠ ∞ := by
+      refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hle)
+      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+        (ENNReal.inv_ne_top.mpr (tsub_pos_of_lt hr_lt).ne')
+    have hbc := measure_limsup_atTop_eq_zero hsum
+    rw [ae_iff]
+    refine measure_mono_null (fun ω hω ↦ ?_) hbc
+    rw [mem_ofPred_eq, not_eventually] at hω
+    rw [mem_limsup_iff_frequently_mem]
+    exact hω.mono fun N hN ↦ not_lt.mp hN
+  have hall : ∀ᵐ ω ∂P, ∀ (q : ℚ), 0 < q →
+      ∀ᶠ N : ℕ in atTop, |W (N : ℝ≥0) ω| < (q : ℝ) * (N : ℝ) :=
+    ae_all_iff.mpr fun q ↦ by
+      by_cases hq : 0 < q
+      · exact (hq_bound q hq).mono fun _ h _ ↦ h
+      · exact Eventually.of_forall fun _ hq' ↦ absurd hq' hq
+  filter_upwards [hall] with ω hω
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨q, hq0, hqε⟩ := exists_rat_btwn hε
+  obtain ⟨K, hK⟩ := eventually_atTop.mp (hω q (Rat.cast_pos.mp hq0))
+  refine ⟨max K 1, fun N hN ↦ ?_⟩
+  have hN_pos : (0 : ℝ) < N :=
+    Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one (le_of_max_le_right hN))
+  rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hN_pos, div_lt_iff₀ hN_pos]
+  exact (hK N (le_of_max_le_left hN)).trans (mul_lt_mul_of_pos_right hqε hN_pos)
+
 private lemma tendsto_exp_stopped_atTop (hcont : ∀ ω, Continuous (W · ω)) (h0 : ∀ ω, W 0 ω = 0)
     (μ : ℝ) {a : ℝ} (ha : 0 < a) {lam : ℝ} (hlam : 0 ≤ lam)
     {θ : ℝ} (hθ_pos : 0 < θ) (hθ_def : θ = √(μ ^ 2 + 2 * lam) - μ)
     (hZ_X : ∀ t ω, exponentialMartingale θ W t ω = exp (θ * driftedBrownian μ 1 W t ω - lam * t))
     (hX_le_a : ∀ ω (t : ℝ≥0), (t : WithTop ℝ≥0) ≤ levelPassageTime (driftedBrownian μ 1 W) a ω →
       driftedBrownian μ 1 W t ω ≤ a)
-    {ω : Ω} (hω_slln : Tendsto (fun t : ℝ≥0 ↦ W t ω / (t : ℝ)) atTop (𝓝 0)) :
+    {ω : Ω} (hω_slln : Tendsto (fun N : ℕ ↦ W (N : ℝ≥0) ω / (N : ℝ)) atTop (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ stoppedValue (exponentialMartingale θ W)
       (fun ω' ↦ min (levelPassageTime (driftedBrownian μ 1 W) a ω') ((N : ℝ≥0) : WithTop ℝ≥0)) ω)
       atTop (𝓝 ({ω' | levelPassageTime (driftedBrownian μ 1 W) a ω' < ⊤}.indicator
@@ -371,9 +444,8 @@ private lemma tendsto_exp_stopped_atTop (hcont : ∀ ω, Continuous (W · ω)) (
         by_contra hμ_nonneg
         push Not at hμ_nonneg
         exact hθ_pos.ne' (by rw [hθ_def, mul_zero, add_zero, sqrt_sq hμ_nonneg, sub_self])
-      have hWN := hω_slln.comp (tendsto_natCast_atTop_atTop (R := ℝ≥0))
       have hslope : Tendsto (fun N : ℕ ↦ θ * (μ + W (N : ℝ≥0) ω / (N : ℝ))) atTop (𝓝 (θ * μ)) := by
-        have hadd := tendsto_const_nhds (x := μ).add hWN
+        have hadd := tendsto_const_nhds (x := μ).add hω_slln
         rw [add_zero] at hadd
         exact hadd.const_mul θ
       refine (tendsto_natCast_atTop_atTop.atTop_mul_neg
@@ -428,7 +500,7 @@ private lemma laplace_stopped_of_theta_pos (hW : IsFilteredPreBrownianReal ℱ W
     | top =>
       by_contra hgt
       have hhit : τ ω ≤ t :=
-        hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (mem_Ici.mpr (not_le.mp hgt).le)
+        Function.hittingAfter_le_of_mem (bot_le : (0 : ℝ≥0) ≤ t) (mem_Ici.mpr (not_le.mp hgt).le)
       exact WithTop.not_top_le_coe t (hτ_val ▸ hhit)
     | coe u =>
       have hfin : τ ω < ⊤ := hτ_val ▸ WithTop.coe_lt_top u
@@ -451,7 +523,7 @@ private lemma laplace_stopped_of_theta_pos (hW : IsFilteredPreBrownianReal ℱ W
   let g : Ω → ℝ := fun ω ↦ {ω' | τ ω' < ⊤}.indicator
     (fun ω' ↦ exp (θ * a - lam * (((τ ω').untopD 0 : ℝ≥0) : ℝ))) ω
   have hlim_ae : ∀ᵐ ω ∂P, Tendsto (fun N ↦ fn N ω) atTop (𝓝 (g ω)) :=
-    (hW.ae_tendsto_div_atTop_zero (Eventually.of_forall hcont)).mono fun ω hω ↦
+    (ae_tendsto_nat_div_atTop_zero hW).mono fun ω hω ↦
       tendsto_exp_stopped_atTop hcont h0 μ ha hlam hθ_pos rfl hZ_X hX_le_a hω
   have hint_lim := tendsto_integral_of_dominated_convergence (fun _ ↦ exp (θ * a))
     (fun N ↦ (hfn_step N).1) (integrable_const _) hfn_dom hlim_ae

@@ -18,12 +18,12 @@ This module combines `OneLipschitzContent`, `MixedChainPotential`, `ConeFlatteni
 `AlbertiDichotomy`, `AlbertiConeExhaustion`, and `EuclideanDavid` to prove
 **Bate (2020) Theorem 1.1** (*Purely unrectifiable metric spaces and perturbations of
 Lipschitz functions*, *Acta Math.* 224 (2020), Theorem 1.1; cited as Theorem 6.3
-`\label{perturbations}` in Bate (2022)):
+ in Bate (2022)):
 
-- On any complete metric Borel space `X`, for all dimensions `m n : ℕ` and any purely
+- On any complete metric Borel space `X`, for all dimensions `m n: ℕ` and any purely
   `n`-unrectifiable subset `S ⊆ X` with `μH[n] S < ⊤` and `(μH[n].restrict S)`-almost everywhere
   positive `n`-dimensional lower ball density (`0 < lowerBallDensity ((μH[n]).restrict S) n x`), the
-  set `{f : OneLipschitzMap X (EuclideanSpace ℝ (Fin m)) | μH[n] (f '' S) = 0}` contains a dense
+  set `{f: OneLipschitzMap X (EuclideanSpace ℝ (Fin m)) | μH[n] (f '' S) = 0}` contains a dense
   `Gδ` subset of `OneLipschitzMap X (EuclideanSpace ℝ (Fin m))`, hence is residual (comeager) and
   dense.
 
@@ -35,7 +35,7 @@ Lipschitz functions*, *Acta Math.* 224 (2020), Theorem 1.1; cited as Theorem 6.3
   `EuclideanSpace ℝ (Fin m)`.
 - `MeasureTheory.dense_setOf_hausdorffContent_image_lt_of_isCompact`: on any metric Borel space
   `X` (`1 ≤ n ≤ m`), for compact purely `n`-unrectifiable `K ⊆ X` with `μH[n] K < ⊤` and a.e.
-  positive `lowerBallDensity`, `{f : OneLipschitzMap X (EuclideanSpace ℝ (Fin m)) |
+  positive `lowerBallDensity`, `{f: OneLipschitzMap X (EuclideanSpace ℝ (Fin m)) |
   hausdorffContent n (f '' K) < c}` is dense for every `c > 0`.
 - `MeasureTheory.exists_dense_isGδ_oneLipschitzMap_hausdorffMeasure_image_eq_zero`,
   `MeasureTheory.mem_residual_oneLipschitzMap_hausdorffMeasure_image_eq_zero`,
@@ -46,6 +46,11 @@ Lipschitz functions*, *Acta Math.* 224 (2020), Theorem 1.1; cited as Theorem 6.3
 - `MeasureTheory.lipschitzPerturbation_positiveWitness_singleton`,
   `MeasureTheory.lipschitzPerturbation_negativeWitness_unitInterval`: `[Nontrivial]` positive and
   negative witnesses demonstrating sharpness of `PurelyUnrectifiable`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,9 +151,9 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
     rw [ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right c 1))]
     exact min_le_left c 1
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  have hval_iso : Isometry (Subtype.val : K → X) := isometry_subtype_coe
+  have hval_iso : Isometry (Subtype.val : K → X) := isometry_subtypeVal
   have hval_me : MeasurableEmbedding (Subtype.val : K → X) :=
-    MeasurableEmbedding.subtype_coe hK.isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
   let μK : Measure K := μH[(n : ℝ)]
   have hμK_img : ∀ E : Set K, μK E = μH[(n : ℝ)] (Subtype.val '' E) := fun E ↦
     (hval_iso.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg n)) E).symm
@@ -156,7 +161,7 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
   have : IsFiniteMeasure μK := ⟨hμK_univ ▸ hK_fin⟩
   have hμK_map : μK.map Subtype.val = (μH[(n : ℝ)]).restrict K := by
     ext s hs
-    rw [Measure.map_apply continuous_subtype_val.measurable hs, Measure.restrict_apply hs,
+    rw [Measure.map_apply continuous_subtypeVal.measurable hs, Measure.restrict_apply hs,
       hμK_img (Subtype.val ⁻¹' s)]
     congr 1; ext x; simp [and_comm]
   have hK_pu' : PurelyUnrectifiable n (univ : Set K) := by
@@ -168,7 +173,7 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
       measurable_lowerBallDensity _ _ measurableSet_Ioi
     have h2 := (ae_map_iff hval_me.measurable.aemeasurable hmeas_set).mp h1
     refine h2.mono fun x hx ↦ ?_
-    have heq : lowerBallDensity μK n x = lowerBallDensity ((μH[(n : ℝ)]).restrict K) n x.1 := by
+    have heq : lowerBallDensity μK n x = lowerBallDensity ((μH[(n : ℝ)]).restrict K) n x.val := by
       rw [lowerBallDensity_def, lowerBallDensity_def]; congr 1; ext r; congr 1
       rw [hμK_img (ball x r), Measure.restrict_apply isOpen_ball.measurableSet]
       congr 1; ext y; simp [mem_ball]
@@ -305,15 +310,15 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
     mem_sphere_zero_iff_norm.mp (hE_sub_set (hE_fin.mem_toFinset.mp he))
   have hE_cov : sphere (0 : EuclideanSpace ℝ (Fin m)) 1 ⊆ ⋃ e ∈ E_net, ball e δ_net := by
     simpa [E_net] using hE_cov_set
-  let fK : K → EuclideanSpace ℝ (Fin m) := fun x ↦ f₀ x.1
+  let fK : K → EuclideanSpace ℝ (Fin m) := fun x ↦ f₀ x.val
   have hfK : LipschitzWith 1 fK := LipschitzWith.of_dist_le_mul fun a b ↦ by
-    rw [NNReal.coe_one, one_mul]; exact f₀.dist_le a.1 b.1
+    rw [NNReal.coe_one, one_mul]; exact f₀.dist_le a.val b.val
   let Lmax : ℝ := Metric.diam (f₀ '' K) + 1
   let τ_e : ℝ := (c' / 8) / ((E_net.card : ℝ) + 1)
   have hτ_e : 0 < τ_e := by positivity
   choose De Fe hDe_meas hDe_disj hDe_rep hFe_comp hFe_disj hFe_err hFe_no using fun e : E_net ↦
     exists_disjoint_alberti_exhaustion_and_compact_avoidance μK
-      (coneSpeedCurves fK (1 / β) Lmax e.1 σ₀ (β / 2))
+      (coneSpeedCurves fK (1 / β) Lmax e.val σ₀ (β / 2))
       (isClosed_coneSpeedCurves hfK.continuous _ _ _ _ _) hτ_e
   let B_pos (e : E_net) : Set K := ⋃ k : ℕ, De e k
   have hB_meas : ∀ e : E_net, MeasurableSet (B_pos e) := fun e ↦ .iUnion (hDe_meas e)
@@ -334,9 +339,9 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
       _ ≤ ENNReal.ofReal (c' / 8) := ENNReal.ofReal_le_ofReal (by
           dsimp only [τ_e]; rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith)
   let P (J : Finset (EuclideanSpace ℝ (Fin m))) : Set K :=
-    {x ∈ G₀ | ∀ e : E_net, x ∈ B_pos e ↔ e.1 ∈ J}
+    {x ∈ G₀ | ∀ e : E_net, x ∈ B_pos e ↔ e.val ∈ J}
   have hP_meas : ∀ J ∈ E_net.powerset, MeasurableSet (P J) := fun J _ ↦ by
-    have heq : P J = G₀ ∩ ⋂ e : E_net, if e.1 ∈ J then B_pos e else (B_pos e)ᶜ := by
+    have heq : P J = G₀ ∩ ⋂ e : E_net, if e.val ∈ J then B_pos e else (B_pos e)ᶜ := by
       ext x; simp only [P, mem_ofPred_eq, mem_inter_iff, mem_iInter]
       refine ⟨fun ⟨hxG, hxiff⟩ ↦ ⟨hxG, fun e ↦ ?_⟩, fun ⟨hxG, hxall⟩ ↦ ⟨hxG, fun e ↦ ?_⟩⟩
       · split_ifs with h <;> [exact (hxiff e).mpr h; exact fun hB ↦ h ((hxiff e).mp hB)]
@@ -357,7 +362,7 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
       · exact False.elim (hu (Finset.mem_powerset.mp hJ₂ huJ))
   have hG₀_cov : G₀ ⊆ ⋃ J ∈ E_net.powerset, P J := fun x hxG ↦
     mem_biUnion (Finset.mem_powerset.mpr (Finset.filter_subset (fun u ↦ ∃ hu : u ∈ E_net,
-      x ∈ B_pos ⟨u, hu⟩) E_net)) ⟨hxG, fun e ↦ by simp [e.2]⟩
+      x ∈ B_pos ⟨u, hu⟩) E_net)) ⟨hxG, fun e ↦ by simp [e.property]⟩
   have hJ_frame : ∀ J ∈ E_net.powerset, 0 < μK (P J) →
       ∃ (W : Submodule ℝ (EuclideanSpace ℝ (Fin m)))
         (v : Fin (m - n + 1) → EuclideanSpace ℝ (Fin m)),
@@ -373,14 +378,14 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
         mem_iInter.mpr fun i ↦ (hx.2 (e_sub i)).mpr (he_J i)
       have hex_k : ∃ k_sel : Fin n → ℕ, 0 < μK (P J ∩ ⋂ i : Fin n, De (e_sub i) (k_sel i)) := by
         have hind : ∀ r (hr : r ≤ n), ∃ k_sel : Fin n → ℕ,
-            0 < μK (P J ∩ ⋂ i : Fin n, if i.1 < r then De (e_sub i) (k_sel i) else univ) := by
+            0 < μK (P J ∩ ⋂ i : Fin n, if i.val < r then De (e_sub i) (k_sel i) else univ) := by
           intro r hr; induction r with
           | zero =>
             refine ⟨fun _ ↦ 0, ?_⟩
             simpa using hPJ_pos
           | succ r ih =>
             obtain ⟨ks, hks_pos⟩ := ih (Nat.le_of_succ_le hr)
-            let S_prev := P J ∩ ⋂ i : Fin n, if i.1 < r then De (e_sub i) (ks i) else univ
+            let S_prev := P J ∩ ⋂ i : Fin n, if i.val < r then De (e_sub i) (ks i) else univ
             have hcov_r : S_prev ⊆ ⋃ k : ℕ, S_prev ∩ De (e_sub ⟨r, hr⟩) k := fun x hx ↦ by
               obtain ⟨k, hxk⟩ := mem_iUnion.mp (mem_iInter.mp (hPJ_sub hx.1) ⟨r, hr⟩)
               exact mem_iUnion.mpr ⟨k, hx, hxk⟩
@@ -389,10 +394,10 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
               exact hks_pos.ne' (measure_mono_null hcov_r
                 (measure_iUnion_null fun k ↦ nonpos_iff_eq_zero.mp (h0 k)))
             obtain ⟨kr, hkr_pos⟩ := hex_kr
-            let ks' : Fin n → ℕ := fun i ↦ if i.1 = r then kr else ks i
+            let ks' : Fin n → ℕ := fun i ↦ if i.val = r then kr else ks i
             refine ⟨ks', ?_⟩
             have heq_set : (P J ∩ ⋂ i : Fin n,
-                if i.1 < r + 1 then De (e_sub i) (ks' i) else univ) =
+                if i.val < r + 1 then De (e_sub i) (ks' i) else univ) =
                 S_prev ∩ De (e_sub ⟨r, hr⟩) kr := by
               ext x; simp only [S_prev, mem_inter_iff, mem_iInter]
               refine ⟨fun ⟨hxP, hall⟩ ↦ ⟨⟨hxP, fun i ↦ ?_⟩, ?_⟩,
@@ -497,9 +502,9 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
   let FX (J : Finset (EuclideanSpace ℝ (Fin m))) : Set X := Subtype.val '' FK J
   have hFX_sub : ∀ J ∈ I_pos, FX J ⊆ K := by
     rintro J _ _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hFX_comp : ∀ J ∈ I_pos, IsCompact (FX J) := fun J hJ ↦
-    (hFK_comp J hJ).image continuous_subtype_val
+    (hFK_comp J hJ).image continuous_subtypeVal
   have hFX_disj : (I_pos : Set (Finset (EuclideanSpace ℝ (Fin m)))).PairwiseDisjoint FX :=
     fun J₁ hJ₁ J₂ hJ₂ hne ↦ Set.disjoint_left.mpr fun _ ⟨a, ha, hax⟩ ⟨b, hb, hbx⟩ ↦
       Set.disjoint_left.mp
@@ -518,13 +523,14 @@ theorem dense_setOf_hausdorffContent_image_lt_of_isCompact
     let γK : BoundedBiLipCurve K (1 / β) Lmax :=
       { dom := γ.dom, dom_nonempty := γ.dom_nonempty, dom_isCompact := γ.dom_isCompact
         dom_subset := γ.dom_subset.trans (Icc_subset_Icc_right (by dsimp only [Lmax]; linarith))
-        toFun := fun t ↦ ⟨(γ.toFun t).1, hFX_sub J hJ (γ.toFun t).2⟩
+        toFun := fun t ↦ ⟨(γ.toFun t).val, hFX_sub J hJ (γ.toFun t).property⟩
         dist_ge := γ.dist_ge, dist_le := γ.dist_le }
     have hγK_img : γK.image ⊆ FK J := by
       rintro _ ⟨t, rfl⟩
-      rcases (γ.toFun t).2 with ⟨z, hz, hzeq⟩
-      change (⟨(γ.toFun t).1, hFX_sub J hJ (γ.toFun t).2⟩ : K) ∈ FK J
-      rwa [show (⟨(γ.toFun t).1, hFX_sub J hJ (γ.toFun t).2⟩ : K) = z from Subtype.ext hzeq.symm]
+      rcases (γ.toFun t).property with ⟨z, hz, hzeq⟩
+      change (⟨(γ.toFun t).val, hFX_sub J hJ (γ.toFun t).property⟩ : K) ∈ FK J
+      rwa [show (⟨(γ.toFun t).val, hFX_sub J hJ (γ.toFun t).property⟩ : K) =
+          z from Subtype.ext hzeq.symm]
     have hspec := (hJ_frame J (Finset.mem_filter.mp hJ).1
       (Finset.mem_filter.mp hJ).2).choose_spec.choose_spec
     have hv_unit : ‖v_J J s‖ = 1 := (hv_orth J hJ).1 s

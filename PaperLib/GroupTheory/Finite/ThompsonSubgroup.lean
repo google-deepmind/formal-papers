@@ -7,6 +7,7 @@ public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.SetTheory.Cardinal.NatCard
 
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Data.SetLike.Fintype
@@ -55,6 +56,11 @@ and evaluates $J(D_8) = D_8$ on `DihedralGroup 4`.
   action normalized nontrivially by an odd-prime-order quadratic element.
 - `Group.maxAbelianCard_dihedralGroup_four`, `Subgroup.thompsonSubgroup_dihedralGroup_four`:
   concrete evaluation $d(D_8) = 4$ and $J(D_8) = \top$ on `DihedralGroup 4`.
+
+## References
+
+* Jiangtao Shi, Fanjie Xu, Na Li, *On an extension of Shlyk's theorem*, arXiv:2506.02885 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +80,7 @@ private lemma isMulCommutative_of_mulEquiv {M N : Type*} [Mul M] [Mul N] [IsMulC
 private lemma isMulCommutative_of_le {G : Type*} [Group G] {H K : Subgroup G}
     [IsMulCommutative K] (h : H ≤ K) : IsMulCommutative H :=
   ⟨⟨fun x y ↦ Subtype.ext <| by
-    have hc := congrArg Subtype.val (mul_comm' (⟨x.1, h x.2⟩ : K) ⟨y.1, h y.2⟩)
+    have hc := congrArg Subtype.val (mul_comm' (⟨x.val, h x.property⟩ : K) ⟨y.val, h y.property⟩)
     exact hc⟩⟩
 
 private lemma le_centralizer_self_of_isMulCommutative {G : Type*} [Group G] (H : Subgroup G)
@@ -92,8 +98,8 @@ private lemma isMulCommutative_sup_of_le_centralizer {G : Type*} [Group G]
     Subgroup.le_centralizer_iff.mpr (sup_le hHK (le_centralizer_self_of_isMulCommutative K))
   have hsub := sup_le h1 h2
   exact ⟨⟨fun x y ↦ Subtype.ext <| by
-    change x.1 * y.1 = y.1 * x.1
-    exact Subgroup.mem_centralizer_iff.mp (hsub y.2) x.1 x.2⟩⟩
+    change x.val * y.val = y.val * x.val
+    exact Subgroup.mem_centralizer_iff.mp (hsub y.property) x.val x.property⟩⟩
 
 private lemma natCard_lt_of_subgroup_lt {G : Type*} [Group G] [Finite G] {H K : Subgroup G}
     (hlt : H < K) : Nat.card H < Nat.card K := by
@@ -435,23 +441,25 @@ theorem exists_mem_maxAbelianSubgroups_replacement
   have _ : IsMulCommutative A' := isMulCommutative_sup_of_le_centralizer inf_le_right
   have hcocy : ∀ b a : P, ⁅x, b * a⁆ = ⁅x, b⁆ * (b * ⁅x, a⁆ * b⁻¹) := fun b a ↦ by group
   have hrel : ∀ a₁ a₂ : A,
-      (⟨⁅x, (a₁ : P)⁆, subset_closure ⟨a₁.1, a₁.2, rfl⟩⟩ : W)⁻¹ *
-        ⟨⁅x, (a₂ : P)⁆, subset_closure ⟨a₂.1, a₂.2, rfl⟩⟩ ∈ (W ⊓ A).subgroupOf W ↔
+      (⟨⁅x, (a₁ : P)⁆, subset_closure ⟨a₁.val, a₁.property, rfl⟩⟩ : W)⁻¹ *
+        ⟨⁅x, (a₂ : P)⁆, subset_closure ⟨a₂.val, a₂.property, rfl⟩⟩ ∈ (W ⊓ A).subgroupOf W ↔
         a₁⁻¹ * a₂ ∈ A₀.subgroupOf A := by
     intro a₁ a₂
     let dP : P := (a₁ : P)⁻¹ * (a₂ : P)
-    have hdA : dP ∈ A := A.mul_mem (A.inv_mem a₁.2) a₂.2
+    have hdA : dP ∈ A := A.mul_mem (A.inv_mem a₁.property) a₂.property
     have ha₂ : (a₂ : P) = (a₁ : P) * dP := by dsimp only [dP]; group
     have hprod : (⁅x, (a₁ : P)⁆)⁻¹ * ⁅x, (a₂ : P)⁆ = (a₁ : P) * ⁅x, dP⁆ * (a₁ : P)⁻¹ := by
       rw [ha₂, hcocy]; group
     change ((⁅x, (a₁ : P)⁆)⁻¹ * ⁅x, (a₂ : P)⁆ ∈ W ∧ (⁅x, (a₁ : P)⁆)⁻¹ * ⁅x, (a₂ : P)⁆ ∈ A) ↔
       (dP ∈ A ∧ dP ∈ C)
     have hw_mem : (⁅x, (a₁ : P)⁆)⁻¹ * ⁅x, (a₂ : P)⁆ ∈ W :=
-      W.mul_mem (W.inv_mem (subset_closure ⟨a₁.1, a₁.2, rfl⟩)) (subset_closure ⟨a₂.1, a₂.2, rfl⟩)
+      W.mul_mem (W.inv_mem (subset_closure ⟨a₁.val, a₁.property, rfl⟩)) (subset_closure ⟨a₂.val,
+        a₂.property, rfl⟩)
     rw [and_iff_right hw_mem, and_iff_right hdA, hprod]
     have hconjA : (a₁ : P) * ⁅x, dP⁆ * (a₁ : P)⁻¹ ∈ A ↔ ⁅x, dP⁆ ∈ A :=
-      ⟨fun h ↦ by simpa [mul_assoc] using A.mul_mem (A.mul_mem (A.inv_mem a₁.2) h) a₁.2,
-       fun h ↦ A.mul_mem (A.mul_mem a₁.2 h) (A.inv_mem a₁.2)⟩
+      ⟨fun h ↦ by
+         simpa [mul_assoc] using A.mul_mem (A.mul_mem (A.inv_mem a₁.property) h) a₁.property,
+       fun h ↦ A.mul_mem (A.mul_mem a₁.property h) (A.inv_mem a₁.property)⟩
     have hmem_CA : ⁅x, dP⁆ ∈ A ↔ ⁅x, dP⁆ ∈ centralizer (A : Set P) := by rw [hCA]
     rw [hconjA, hmem_CA, mem_centralizer_iff]
     change (∀ b ∈ A, b * ⁅x, dP⁆ = ⁅x, dP⁆ * b) ↔ dP ∈ centralizer (closure S)
@@ -466,7 +474,8 @@ theorem exists_mem_maxAbelianSubgroups_replacement
       have hsym := commutatorElement_comm_of_mem_abelian_normalized hAM hxM hb hdA
       exact (commutatorElement_eq_one_iff_mul_comm.mp (hsym.symm.trans hc1)).symm
   let f : (A ⧸ A₀.subgroupOf A) → (W ⧸ (W ⊓ A).subgroupOf W) :=
-    Quotient.lift (fun a : A ↦ QuotientGroup.mk ⟨⁅x, (a : P)⁆, subset_closure ⟨a.1, a.2, rfl⟩⟩)
+    Quotient.lift (fun a : A ↦ QuotientGroup.mk ⟨⁅x, (a : P)⁆, subset_closure ⟨a.val, a.property,
+      rfl⟩⟩)
       fun a₁ a₂ h ↦ QuotientGroup.eq.mpr ((hrel a₁ a₂).mpr (QuotientGroup.leftRel_apply.mp h))
   have hf_inj : Function.Injective f :=
     Quotient.ind₂ fun a₁ a₂ h ↦ QuotientGroup.eq.mpr ((hrel a₁ a₂).mp (QuotientGroup.eq.mp h))
@@ -479,8 +488,8 @@ theorem exists_mem_maxAbelianSubgroups_replacement
     ext w
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
     change (w : P) ∈ A₀ ↔ (w : P) ∈ W ∧ (w : P) ∈ A
-    exact ⟨fun hw ↦ ⟨w.2, hw.1⟩,
-      fun hw ↦ ⟨hw.2, le_centralizer_self_of_isMulCommutative W w.2⟩⟩
+    exact ⟨fun hw ↦ ⟨w.property, hw.1⟩,
+      fun hw ↦ ⟨hw.2, le_centralizer_self_of_isMulCommutative W w.property⟩⟩
   have hq_le2 : Nat.card (W ⧸ (W ⊓ A).subgroupOf W) ≤ Nat.card (A' ⧸ A₀') := by
     rw [← hπ_ker, Nat.card_congr (QuotientGroup.quotientKerEquivRange π).toEquiv]
     exact card_le_card_group π.range
@@ -668,19 +677,19 @@ theorem LinearEquiv.false_of_odd_prime_quadratic_faithful_coprime_action
   let αWinv : Module.End (ZMod p) W :=
     LinearMap.restrict α⁻¹.toLinearMap (hmem_of_comm hαinv_comm_S)
   have hρW_one : ρW 1 = 1 := LinearMap.ext fun w ↦ Subtype.ext <| by
-    change ((ρ 1).toLinearMap w.1 : V) = w.1; rw [map_one]; rfl
+    change ((ρ 1).toLinearMap w.val : V) = w.val; rw [map_one]; rfl
   have hsum_ρW : (∑ u : U, ρW u) = 0 := LinearMap.ext fun w ↦ Subtype.ext <| by
-    obtain ⟨v, hv⟩ := LinearMap.mem_range.mp w.2
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.mp w.property
     have hval : ((∑ u : U, ρW u) w : V) = S (w : V) := by
       rw [LinearMap.sum_apply, Submodule.coe_sum]; simp [ρW, S, LinearMap.sum_apply]
     rw [hval, ← hv]
     simpa [Module.End.mul_eq_comp] using congrArg (fun f : Module.End (ZMod p) V ↦ f v) hSQ
   have hαW_inv : αWinv * αW = 1 := LinearMap.ext fun w ↦ Subtype.ext <| by
-    change α⁻¹.toLinearMap (α.toLinearMap w.1) = w.1; exact α.symm_apply_apply w.1
+    change α⁻¹.toLinearMap (α.toLinearMap w.val) = w.val; exact α.symm_apply_apply w.val
   have hconjW : ∀ u : U, αW * ρW u * αWinv = ρW (τ u) := fun u ↦
     LinearMap.ext fun w ↦ Subtype.ext <| by
       simpa [αW, ρW, αWinv, Module.End.mul_eq_comp] using
-        congrArg (fun e : V ≃ₗ[ZMod p] V ↦ e w.1) (hconj u)
+        congrArg (fun e : V ≃ₗ[ZMod p] V ↦ e w.val) (hconj u)
   have hconjW_pow : ∀ (k : ℕ) (u : U), αW ^ k * ρW u * αWinv ^ k = ρW ((τ ^ k) u) := by
     intro k; induction k with
     | zero => intro _; simp
@@ -691,7 +700,7 @@ theorem LinearEquiv.false_of_odd_prime_quadratic_faithful_coprime_action
         _ = ρW ((τ ^ (k + 1)) u) := by rw [ih u, hconjW, pow_succ']; rfl
   let D : Module.End (ZMod p) W := αW - 1
   have hD_mul : D * D = 0 := LinearMap.ext fun w ↦ Subtype.ext <| by
-    have hq := congrArg (fun f : Module.End (ZMod p) V ↦ f w.1) (by simpa [sq] using hquad)
+    have hq := congrArg (fun f : Module.End (ZMod p) V ↦ f w.val) (by simpa [sq] using hquad)
     simpa [D, αW, Module.End.mul_eq_comp, LinearMap.sub_apply] using hq
   have hαW_eq : αW = 1 + D := by dsimp only [D]; abel
   have hαWinv_eq : αWinv = 1 - D := by
@@ -914,30 +923,30 @@ theorem Subgroup.false_of_odd_prime_quadratic_faithful_action
     exact τ₀.injective (by rw [← hN_τ₀_comm, τ₀.apply_symm_apply, show normEnd u = 1 from hu,
       map_one])
   let τ : MulAut U₁ :=
-    { toFun := fun u ↦ ⟨τ₀ u.1, hU₁_τ₀ u.1 u.2⟩
-      invFun := fun u ↦ ⟨τ₀.symm u.1, hU₁_τ₀inv u.1 u.2⟩
-      left_inv := fun u ↦ Subtype.ext (τ₀.symm_apply_apply u.1)
-      right_inv := fun u ↦ Subtype.ext (τ₀.apply_symm_apply u.1)
-      map_mul' := fun u₁ u₂ ↦ Subtype.ext (map_mul τ₀ u₁.1 u₂.1) }
-  have hτ_pow_val : ∀ (k : ℕ) (u : U₁), ((τ ^ k) u : U) = (τ₀ ^ k) u.1 := by
+    { toFun := fun u ↦ ⟨τ₀ u.val, hU₁_τ₀ u.val u.property⟩
+      invFun := fun u ↦ ⟨τ₀.symm u.val, hU₁_τ₀inv u.val u.property⟩
+      left_inv := fun u ↦ Subtype.ext (τ₀.symm_apply_apply u.val)
+      right_inv := fun u ↦ Subtype.ext (τ₀.apply_symm_apply u.val)
+      map_mul' := fun u₁ u₂ ↦ Subtype.ext (map_mul τ₀ u₁.val u₂.val) }
+  have hτ_pow_val : ∀ (k : ℕ) (u : U₁), ((τ ^ k) u : U) = (τ₀ ^ k) u.val := by
     intro k; induction k with
     | zero => intro _; rfl
     | succ k ih => intro u; rw [pow_succ', pow_succ']; exact congrArg τ₀ (ih u)
   have hτp : τ ^ p = 1 := by ext u; rw [hτ_pow_val p u, hτ₀p]; rfl
   have hτ_free : ∀ u : U₁, τ u = u → u = 1 := fun u hfix ↦ by
-    have hfix0 : τ₀ u.1 = u.1 := congrArg Subtype.val hfix
-    have hfix_pow : ∀ k : ℕ, (τ₀ ^ k) u.1 = u.1 := by
+    have hfix0 : τ₀ u.val = u.val := congrArg Subtype.val hfix
+    have hfix_pow : ∀ k : ℕ, (τ₀ ^ k) u.val = u.val := by
       intro k; induction k with
       | zero => rfl
-      | succ k ih => rw [pow_succ']; change τ₀ ((τ₀ ^ k) u.1) = u.1; rw [ih, hfix0]
-    have hup : (u.1 : U) ^ p = 1 := by
-      have hNu : normEnd u.1 = 1 := u.2
-      change (∏ k ∈ Finset.range p, (τ₀ ^ k) u.1) = 1 at hNu
-      have hprod_eq : (∏ k ∈ Finset.range p, (τ₀ ^ k) u.1) = ∏ _k ∈ Finset.range p, u.1 :=
+      | succ k ih => rw [pow_succ']; change τ₀ ((τ₀ ^ k) u.val) = u.val; rw [ih, hfix0]
+    have hup : (u.val : U) ^ p = 1 := by
+      have hNu : normEnd u.val = 1 := u.property
+      change (∏ k ∈ Finset.range p, (τ₀ ^ k) u.val) = 1 at hNu
+      have hprod_eq : (∏ k ∈ Finset.range p, (τ₀ ^ k) u.val) = ∏ _k ∈ Finset.range p, u.val :=
         Finset.prod_congr rfl fun k _ ↦ hfix_pow k
-      rw [hprod_eq, Finset.prod_const, Finset.card_range] at hNu; change u.1 ^ p = 1; exact hNu
-    have hord : orderOf (u.1 : U) ∣ 1 :=
-      hcop ▸ Nat.dvd_gcd (_root_.orderOf_dvd_natCard u.1) (orderOf_dvd_of_pow_eq_one hup)
+      rw [hprod_eq, Finset.prod_const, Finset.card_range] at hNu; change u.val ^ p = 1; exact hNu
+    have hord : orderOf (u.val : U) ∣ 1 :=
+      hcop ▸ Nat.dvd_gcd (_root_.orderOf_dvd_natCard u.val) (orderOf_dvd_of_pow_eq_one hup)
     exact Subtype.ext (orderOf_eq_one_iff.mp (Nat.dvd_one.mp hord))
   have hcop₁ : Nat.Coprime (Nat.card U₁) p :=
     hcop.coprime_dvd_left (Subgroup.card_subgroup_dvd_card U₁)
@@ -947,7 +956,7 @@ theorem Subgroup.false_of_odd_prime_quadratic_faithful_action
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]; intro u hu
     have hφ1 : φ (u : G) = 1 :=
       htoLinAut_inj ((MonoidHom.mem_ker.mp hu).trans toLinAut.map_one.symm)
-    exact Subtype.ext (Subtype.ext (hfaith (u : G) u.1.2 hφ1))
+    exact Subtype.ext (Subtype.ext (hfaith (u : G) u.val.property hφ1))
   let α : Additive V ≃ₗ[ZMod p] Additive V := toLinAut (φ a)
   have hquad_lin : (α.toLinearMap - 1) ^ 2 = 0 := by
     rw [sq]; ext x; let v : V := Additive.toMul x
@@ -1007,7 +1016,9 @@ theorem Subgroup.thompsonSubgroup_dihedralGroup_four :
       DihedralGroup.sr 0 * x = x * DihedralGroup.sr 0 →
       DihedralGroup.sr 0 * y = y * DihedralGroup.sr 0 → x * y = y * x := by decide
   have _ : IsMulCommutative K :=
-    ⟨⟨fun x y ↦ Subtype.ext (hK_comm_dec x.1 y.1 ((hmemK x.1).mp x.2) ((hmemK y.1).mp y.2))⟩⟩
+    ⟨⟨fun x y ↦
+      Subtype.ext (hK_comm_dec x.val y.val ((hmemK x.val).mp x.property)
+      ((hmemK y.val).mp y.property))⟩⟩
   have hK_card : Nat.card K = 4 := by
     classical
     have hdec : ({x : DihedralGroup 4 | DihedralGroup.sr 0 * x = x * DihedralGroup.sr 0} :

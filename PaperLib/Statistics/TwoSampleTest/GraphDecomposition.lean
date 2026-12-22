@@ -78,6 +78,11 @@ regular-graph, complete-graph, additive-degree, and duplicate-view singularity c
   `ProbabilityTheory.graphCovDiff_additiveDegreeWeightMatrix_pos_of_ne`,
   `ProbabilityTheory.not_posDef_multiViewCovW_of_smul_eq`,
   `ProbabilityTheory.not_posDef_multiViewCovDiff_of_smul_eq`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -41,6 +41,11 @@ $K = O(\alpha^{-3})$ constant bound from the stationary lazy random walk avoidan
   `PaperLib.SimpleGraph.min_half_or_pow_le_card_neighborBall`.
 - `PaperLib.SimpleGraph.exists_krivelevichNenadov_connected_hitting_general`,
   `PaperLib.SimpleGraph.exists_krivelevichNenadov_connected_hitting`.
+
+## References
+
+* Chengli Li, Leyou Xu, Bo Zhou, *Large Complete Minors from a Cheeger Condition*,
+  arXiv:2609.15414 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,10 +126,10 @@ theorem connected_union_of_not_disjoint {V : Type*} [DecidableEq V] {G : SimpleG
     (G.induce ((A ∪ B : Finset V) : Set V)).Connected := by
   obtain ⟨v, hvA, hvB⟩ := Finset.not_disjoint_iff.mp hAB
   let iA : G.induce (A : Set V) →g G.induce ((A ∪ B : Finset V) : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_left B x.2)⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_left B x.property)⟩
       map_rel' := id }
   let iB : G.induce (B : Set V) →g G.induce ((A ∪ B : Finset V) : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_right A x.2)⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_right A x.property)⟩
       map_rel' := id }
   let vAB : ((A ∪ B : Finset V) : Set V) := ⟨v, Finset.mem_coe.mpr (Finset.mem_union_left B hvA)⟩
   have hreach_v : ∀ x : ((A ∪ B : Finset V) : Set V),
@@ -150,7 +155,7 @@ theorem exists_connected_subset_of_mem_neighborBall {V : Type*} [Fintype V] [Dec
     refine ⟨{v}, Finset.mem_singleton_self v, ?_, ?_, by simp⟩
     · rw [Finset.coe_singleton]
       exact ⟨fun a b ↦ by
-        obtain rfl : a = b := Subtype.ext (a.2.trans b.2.symm)
+        obtain rfl : a = b := Subtype.ext (a.property.trans b.property.symm)
         exact Reachable.refl a⟩
     · exact Finset.not_disjoint_iff.mpr ⟨v, Finset.mem_singleton_self v, hv⟩
   | succ r ih =>
@@ -164,7 +169,7 @@ theorem exists_connected_subset_of_mem_neighborBall {V : Type*} [Fintype V] [Dec
       have hsing : (G.induce (({v} : Finset V) : Set V)).Connected := by
         rw [Finset.coe_singleton]
         exact ⟨fun a b ↦ by
-          obtain rfl : a = b := Subtype.ext (a.2.trans b.2.symm)
+          obtain rfl : a = b := Subtype.ext (a.property.trans b.property.symm)
           exact Reachable.refl a⟩
       refine ⟨insert v P₀, Finset.mem_insert_self v P₀, ?_, ?_, ?_⟩
       · rw [← Finset.union_singleton]
@@ -253,7 +258,7 @@ universe u
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   rw [← Real.exp_lt_exp, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
   have hexp_sq : (Real.exp (1 / 2)) ^ 2 = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   have h1 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   nlinarith [Real.exp_pos (1 / 2)]
@@ -808,16 +813,16 @@ theorem exists_krivelevichNenadov_connected_hitting_general :
       ⟨hP.choose, Or.inr ⟨hP.choose_spec.2.1,
         Finset.not_disjoint_iff.mpr ⟨v, hv_T₀, hP.choose_spec.1⟩,
         hP.choose_spec.2.2.1⟩, hcard_le⟩
-  let P : Fin q → Finset V := fun i ↦ (P_choice i).1
+  let P : Fin q → Finset V := fun i ↦ (P_choice i).val
   let T : Finset V := T₀ ∪ Finset.univ.biUnion P
   have hT_ne : T.Nonempty := hT₀_ne.mono Finset.subset_union_left
   have hT_conn : (H.induce (T : Set V)).Connected := by
     refine connected_biUnion_attach hT₀_conn P (fun i ↦ ?_) Finset.univ
-    rcases (P_choice i).2.1 with ⟨hPe, _⟩ | ⟨hPc, hPm, _⟩
+    rcases (P_choice i).property.1 with ⟨hPe, _⟩ | ⟨hPc, hPm, _⟩
     · exact Or.inl hPe
     · exact Or.inr ⟨hPc, hPm⟩
   have hT_hit : ∀ i : Fin q, ¬ Disjoint T (W i) := fun i ↦ by
-    rcases (P_choice i).2.1 with ⟨_, hT₀W⟩ | ⟨_, _, hPW⟩
+    rcases (P_choice i).property.1 with ⟨_, hT₀W⟩ | ⟨_, _, hPW⟩
     · exact fun hdisj ↦ hT₀W (hdisj.mono_left Finset.subset_union_left)
     · exact fun hdisj ↦ hPW (hdisj.mono_left
         ((Finset.subset_biUnion_of_mem P (Finset.mem_univ i)).trans Finset.subset_union_right))
@@ -826,7 +831,7 @@ theorem exists_krivelevichNenadov_connected_hitting_general :
     _ ≤ (t₀ + 1) + ∑ i : Fin q, (P i).card :=
       Nat.add_le_add hT₀_card Finset.card_biUnion_le
     _ ≤ (t₀ + 1) + ∑ i : Fin q, (R₀ + 1) * ki i :=
-      Nat.add_le_add_left (Finset.sum_le_sum fun i _ ↦ (P_choice i).2.2) _
+      Nat.add_le_add_left (Finset.sum_le_sum fun i _ ↦ (P_choice i).property.2) _
     _ = (t₀ + 1) + (R₀ + 1) * ∑ i : Fin q, ki i := by rw [Finset.mul_sum]
   have hT_card_real : (T.card : ℝ) ≤ (t₀ : ℝ) + 1 + ((R₀ : ℝ) + 1) * x := by
     have h1 : (T.card : ℝ) ≤ ((t₀ : ℝ) + 1) + ((R₀ : ℝ) + 1) * ∑ i : Fin q, (ki i : ℝ) := by

@@ -31,6 +31,11 @@ dual-number specialization $w = 1 + \varepsilon \in R[\varepsilon]^\times$:
   `PowerSeries.crankNumOnesSeries_def`, `PowerSeries.coeff_crankNumOnesSeries`,
   `PowerSeries.constantCoeff_crankNumOnesSeries`, `PowerSeries.crankNumOnesSeries_eq`:
   auxiliary Lambert series and $\omega$-weighted crank generating identity.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -39,7 +44,7 @@ namespace PowerSeries
 
 open scoped Finset PowerSeries PowerSeries.WithPiTopology
 open TauCeti (qPochhammer qPochhammer_def qPochhammer_zero qPochhammer_zero_left
-  qPochhammer_one qPochhammer_succ_left)
+  qPochhammer_one qPochhammer_succ')
 
 section BivariateCrank
 
@@ -125,7 +130,7 @@ private lemma qPochhammer_self_eq_one_sub_mul_Icc (m : ℕ) (hm : 1 ≤ m) :
     qPochhammer (X : R⟦X⟧) X m =
       (1 - X) * ∏ j ∈ Finset.Icc 2 m, (1 - (X : R⟦X⟧) ^ j) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  rw [qPochhammer_succ_left, qPochhammer_def]
+  rw [qPochhammer_succ', qPochhammer_def]
   congr 1
   refine Finset.prod_nbij (· + 2)
     (fun j hj ↦ Finset.mem_Icc.mpr (by rw [Finset.mem_range] at hj; omega))
@@ -276,23 +281,24 @@ private def noOnesLargestEquiv (n m : ℕ) (hm2 : 2 ≤ m) (hmn : m ≤ n) :
     {p : n.Partition // p.numOnes = 0 ∧ p.largestPart = m} ≃
       ↥(Nat.Partition.restricted (n - m) (fun i ↦ 2 ≤ i ∧ i ≤ m)) where
   toFun p :=
-    have hm_mem : m ∈ p.1.parts := (Nat.Partition.largestPart_eq_iff (by omega)).mp p.2.2 |>.1
-    have hmax : ∀ a ∈ p.1.parts, a ≤ m :=
-      (Nat.Partition.largestPart_eq_iff (by omega)).mp p.2.2 |>.2
-    have hno1 : 1 ∉ p.1.parts := by rw [← Multiset.count_eq_zero]; exact p.2.1
-    let q := Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ m) hmn ⟨p.1, hm_mem⟩
+    have hm_mem : m ∈ p.val.parts :=
+      (Nat.Partition.largestPart_eq_iff (by omega)).mp p.property.2 |>.1
+    have hmax : ∀ a ∈ p.val.parts, a ≤ m :=
+      (Nat.Partition.largestPart_eq_iff (by omega)).mp p.property.2 |>.2
+    have hno1 : 1 ∉ p.val.parts := by rw [← Multiset.count_eq_zero]; exact p.property.1
+    let q := Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ m) hmn ⟨p.val, hm_mem⟩
     ⟨q, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun a ha ↦ by
-      have ha_p : a ∈ p.1.parts := by
+      have ha_p : a ∈ p.val.parts := by
         rw [Nat.Partition.partitionWithPartEquiv_apply_parts] at ha
-        exact p.1.parts.erase_subset m ha
+        exact p.val.parts.erase_subset m ha
       have ha_ne1 : a ≠ 1 := fun h1 ↦ hno1 (h1 ▸ ha_p)
-      have ha_pos : 0 < a := p.1.parts_pos ha_p
+      have ha_pos : 0 < a := p.val.parts_pos ha_p
       exact ⟨by omega, hmax a ha_p⟩⟩⟩
   invFun q :=
-    let p := (Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ m) hmn).symm q.1
-    have hq : ∀ a ∈ q.1.parts, 2 ≤ a ∧ a ≤ m := (Finset.mem_filter.mp q.2).2
-    have hp_parts : p.1.parts = m ::ₘ q.1.parts := rfl
-    ⟨p.1,
+    let p := (Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ m) hmn).symm q.val
+    have hq : ∀ a ∈ q.val.parts, 2 ≤ a ∧ a ≤ m := (Finset.mem_filter.mp q.property).2
+    have hp_parts : p.val.parts = m ::ₘ q.val.parts := rfl
+    ⟨p.val,
      by
        rw [Nat.Partition.numOnes_def, hp_parts, Multiset.count_cons]
        split_ifs with h1m

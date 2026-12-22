@@ -74,6 +74,11 @@ disjointness of the resulting spectral arcs under fiberwise spectral separation:
   `Polynomial.not_exists_continuous_roots_circleMonodromyPoly`, `Matrix.circleCompanionFamily`,
   `Matrix.not_exists_continuous_eigenvalues_circleCompanionFamily`: monodromy obstruction over
   `Circle` despite everywhere separable fibers.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,26 +103,26 @@ theorem exists_continuous_roots_of_separable_unitInterval {𝕜 : Type*} [Nontri
       (∀ t, F t = C ((F t).coeff d) * ∏ j : Fin d, (X - C (r j t))) := by
   classical
   let E := {q : unitInterval × 𝕜 // (F q.1).IsRoot q.2}
-  let p : E → unitInterval := fun q ↦ q.1.1
+  let p : E → unitInterval := fun q ↦ q.val.1
   have hcov : IsCoveringMap p := TauCeti.Polynomial.isCoveringMap_fst_isRoot hF hdeg hsep
   have hcard : (F 0).roots.toFinset.card = d := by
     rw [Multiset.toFinset_card_of_nodup (nodup_roots (hsep 0)),
       IsAlgClosed.card_roots_eq_natDegree, hdeg]
   let e₀ := (F 0).roots.toFinset.equivFinOfCardEq hcard
-  let z₀ : Fin d → 𝕜 := fun j ↦ (e₀.symm j).1
+  let z₀ : Fin d → 𝕜 := fun j ↦ (e₀.symm j).val
   have hz₀_inj : Function.Injective z₀ := Subtype.val_injective.comp e₀.symm.injective
   have hz₀_root : ∀ j : Fin d, (F 0).IsRoot (z₀ j) := fun j ↦
-    (mem_roots (hsep 0).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm j).2)
+    (mem_roots (hsep 0).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm j).property)
   let q₀ : Fin d → E := fun j ↦ ⟨(0, z₀ j), hz₀_root j⟩
   let γ : C(unitInterval, unitInterval) := ContinuousMap.id unitInterval
   let Γ : Fin d → C(unitInterval, E) := fun j ↦ hcov.liftPath γ (q₀ j) rfl
-  have hΓ_fst : ∀ j t, (Γ j t).1.1 = t := fun j t ↦
+  have hΓ_fst : ∀ j t, (Γ j t).val.1 = t := fun j t ↦
     congrFun (hcov.liftPath_lifts γ (q₀ j) rfl) t
   have hΓ_zero : ∀ j, Γ j 0 = q₀ j := fun j ↦ hcov.liftPath_zero γ (q₀ j) rfl
   let r : Fin d → C(unitInterval, 𝕜) := fun j ↦
-    ⟨fun t ↦ (Γ j t).1.2, continuous_snd.comp (continuous_subtype_val.comp (Γ j).continuous)⟩
+    ⟨fun t ↦ (Γ j t).val.2, continuous_snd.comp (continuous_subtypeVal.comp (Γ j).continuous)⟩
   have hroot : ∀ j t, (F t).IsRoot (r j t) := fun j t ↦ by
-    have hmem := (Γ j t).2
+    have hmem := (Γ j t).property
     rwa [hΓ_fst j t] at hmem
   have hinj : ∀ t, Function.Injective (fun j ↦ r j t) := by
     intro t i j hij
@@ -128,7 +133,7 @@ theorem exists_continuous_roots_of_separable_unitInterval {𝕜 : Type*} [Nontri
       hcov.eq_of_comp_eq (Γ i).continuous (Γ j).continuous hcomp t hpt
     have h0 : Γ i 0 = Γ j 0 := congrFun hpath 0
     rw [hΓ_zero i, hΓ_zero j] at h0
-    have hz : z₀ i = z₀ j := congrArg (fun q : E ↦ q.1.2) h0
+    have hz : z₀ i = z₀ j := congrArg (fun q : E ↦ q.val.2) h0
     exact hz₀_inj hz
   have hprod : ∀ t, F t = C ((F t).coeff d) * ∏ j : Fin d, (X - C (r j t)) := by
     intro t
@@ -251,11 +256,12 @@ theorem exists_continuous_roots_of_separable_Icc {𝕜 : Type*} [NontriviallyNor
       rw [Multiset.toFinset_card_of_nodup (nodup_roots (hsep t₀)),
         IsAlgClosed.card_roots_eq_natDegree, hdeg]
     let e₀ := (F t₀).roots.toFinset.equivFinOfCardEq hcard
-    let z₀ : Fin d → 𝕜 := fun j ↦ (e₀.symm j).1
+    let z₀ : Fin d → 𝕜 := fun j ↦ (e₀.symm j).val
     have hz₀_inj : Function.Injective z₀ := Subtype.val_injective.comp e₀.symm.injective
     have hz₀_root : ∀ j : Fin d, (F t₀).IsRoot (z₀ j) := fun j ↦
-      (mem_roots (hsep t₀).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm j).2)
-    have hsub : ∀ t : Set.Icc a a, t = t₀ := fun t ↦ Subtype.ext (le_antisymm t.2.2 t.2.1)
+      (mem_roots (hsep t₀).ne_zero).1 (Multiset.mem_toFinset.1 (e₀.symm j).property)
+    have hsub : ∀ t : Set.Icc a a, t = t₀ :=
+      fun t ↦ Subtype.ext (le_antisymm t.property.2 t.property.1)
     let r : Fin d → C(Set.Icc a a, 𝕜) := fun j ↦ ContinuousMap.const (Set.Icc a a) (z₀ j)
     have hprod : ∀ t, F t = C ((F t).coeff d) * ∏ j : Fin d, (X - C (r j t)) := by
       intro t
@@ -579,10 +585,10 @@ theorem disjoint_spectrum_upperShearFamily {s t : unitInterval} (hst : s ≠ t) 
   · exact hne_real (Complex.ofReal_injective h1)
   · have hre := congrArg Complex.re h2
     simp only [Complex.ofReal_re, Complex.add_re, Complex.ofReal_re, Complex.re_ofNat] at hre
-    linarith [s.2.2, t.2.1]
+    linarith [s.property.2, t.property.1]
   · have hre := congrArg Complex.re h1
     simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofNat] at hre
-    linarith [s.2.1, t.2.2]
+    linarith [s.property.1, t.property.2]
   · have hre := congrArg Complex.re h2
     simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofNat] at hre
     exact hne_real (by linarith)
@@ -644,7 +650,7 @@ theorem continuous_coeff_circleMonodromyPoly (i : ℕ) :
   by_cases hi : i = 0
   · subst hi
     simp only [coeff_X_pow, OfNat.zero_ne_ofNat, ↓reduceIte, coeff_C_zero, zero_sub]
-    exact (continuous_subtype_val : Continuous fun z : Circle ↦ (z : ℂ)).neg
+    exact (continuous_subtypeVal : Continuous fun z : Circle ↦ (z : ℂ)).neg
   · simp [coeff_C, hi, continuous_const]
 
 /-- For every `z : Circle`, `Polynomial.circleMonodromyPoly z` is separable. -/
@@ -671,7 +677,7 @@ theorem not_exists_continuous_isRoot_circleMonodromyPoly :
     calc
       (q t) ^ 2 = (s (Circle.exp t)) ^ 2 * (Complex.exp (-(t * Complex.I / 2))) ^ 2 := by ring
       _ = Complex.exp (t * Complex.I) * Complex.exp ((2 : ℕ) * -(t * Complex.I / 2)) := by
-          rw [hroot, ← Complex.exp_nat_mul]
+          rw [hroot, ← Complex.exp_natCast_mul]
       _ = Complex.exp (t * Complex.I + -(t * Complex.I)) := by rw [h2, ← Complex.exp_add]
       _ = 1 := by simp
   have hq_pm : ∀ t : ℝ, q t = 1 ∨ q t = -1 := fun t ↦ sq_eq_one_iff.mp (hq_sq t)

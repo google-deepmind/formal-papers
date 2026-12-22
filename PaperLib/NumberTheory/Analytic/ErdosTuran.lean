@@ -5,6 +5,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Basic
 
 import PaperLib.NumberTheory.Analytic.FareyArcs.Basic
 import PaperLib.NumberTheory.Analytic.VaalerApproximation
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.MulChar.Lemmas
 
@@ -262,13 +263,13 @@ theorem abs_arg_mul_le (z w : ℂ) : |Complex.arg (z * w)| ≤ |Complex.arg z| +
   have huzw_norm : ‖uz * uw‖ = 1 := by rw [norm_mul, huz_norm, huw_norm, mul_one]
   have harg_z : Complex.arg uz = Complex.arg z := by
     dsimp [uz]; rw [div_eq_mul_inv, ← Complex.ofReal_inv]
-    exact Complex.arg_mul_real (inv_pos.mpr hnz) z
+    exact Complex.arg_mul_ofReal z (inv_pos.mpr hnz)
   have harg_w : Complex.arg uw = Complex.arg w := by
     dsimp [uw]; rw [div_eq_mul_inv, ← Complex.ofReal_inv]
-    exact Complex.arg_mul_real (inv_pos.mpr hnw) w
+    exact Complex.arg_mul_ofReal w (inv_pos.mpr hnw)
   have harg_zw : Complex.arg (uz * uw) = Complex.arg (z * w) := by
     rw [show uz * uw = (z * w) * (((‖z‖ * ‖w‖)⁻¹ : ℝ) : ℂ) by dsimp [uz, uw]; push_cast; ring]
-    exact Complex.arg_mul_real (inv_pos.mpr (mul_pos hnz hnw)) (z * w)
+    exact Complex.arg_mul_ofReal (z * w) (inv_pos.mpr (mul_pos hnz hnw))
   have hexp_eq : CircleMethod.stdExp (Complex.arg (uz * uw) / (2 * Real.pi)) =
       CircleMethod.stdExp (Complex.arg uz / (2 * Real.pi) + Complex.arg uw / (2 * Real.pi)) := by
     rw [CircleMethod.stdExp_add, CircleMethod.stdExp_arg_div_two_pi huzw_norm,

@@ -86,6 +86,8 @@ unconditionally under standard Lean axioms:
 * M. Makkai and A. M. Pitts, *Some Results on Locally Finitely Presentable Categories*,
   Transactions of the American Mathematical Society 299(2) (1987), 473–496,
   doi:10.1090/s0002-9947-1987-0869216-2.
+* Luca Reggio, *On implicit operations and balanced categories*, arXiv:2609.15626 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -422,7 +424,7 @@ theorem isFinitelyGenerated_iff_exists_extremalEpi {C : Type u} [Category.{v} C]
 @[expose]
 noncomputable def finitelyGeneratedSubobjectDiagram {C : Type u} [Category.{v} C] (X : C) :
     { S : Subobject X // IsFinitelyGenerated.{v} (S : C) } ⥤ C where
-  obj S := (S.1 : C)
+  obj S := (S.val : C)
   map h := Subobject.ofLE _ _ (leOfHom h)
   map_id _ := Subobject.ofLE_refl _
   map_comp _ _ := (cancel_mono (Subobject.arrow _)).1 (by simp)
@@ -431,7 +433,7 @@ noncomputable def finitelyGeneratedSubobjectDiagram {C : Type u} [Category.{v} C
 @[simp]
 lemma finitelyGeneratedSubobjectDiagram_obj {C : Type u} [Category.{v} C] (X : C)
     (S : { S : Subobject X // IsFinitelyGenerated.{v} (S : C) }) :
-    (finitelyGeneratedSubobjectDiagram X).obj S = (S.1 : C) :=
+    (finitelyGeneratedSubobjectDiagram X).obj S = (S.val : C) :=
   rfl
 
 /-- Morphism action of `finitelyGeneratedSubobjectDiagram X`. -/
@@ -447,7 +449,7 @@ noncomputable def finitelyGeneratedSubobjectCocone {C : Type u} [Category.{v} C]
     Cocone (finitelyGeneratedSubobjectDiagram X) where
   pt := X
   ι :=
-    { app S := S.1.arrow
+    { app S := S.val.arrow
       naturality _ _ _ := by simp }
 
 /-- Nadir point of `finitelyGeneratedSubobjectCocone X`. -/
@@ -460,7 +462,7 @@ lemma finitelyGeneratedSubobjectCocone_pt {C : Type u} [Category.{v} C] (X : C) 
 @[simp]
 lemma finitelyGeneratedSubobjectCocone_iota_app {C : Type u} [Category.{v} C] (X : C)
     (S : { S : Subobject X // IsFinitelyGenerated.{v} (S : C) }) :
-    (finitelyGeneratedSubobjectCocone X).ι.app S = S.1.arrow :=
+    (finitelyGeneratedSubobjectCocone X).ι.app S = S.val.arrow :=
   rfl
 
 /-- In a locally finitely presentable category, the poset of finitely generated subobjects of any
@@ -487,8 +489,10 @@ instance instIsFilteredFinitelyGeneratedSubobject {C : Type u} [Category.{v} C]
     have : HasLimitsOfSize.{v, v} C := hasLimits_of_isLocallyFinitelyPresentable' C
     have : IsDirectedOrder { S : Subobject X // IsFinitelyGenerated.{v} (S : C) } :=
       ⟨fun S₁ S₂ ↦ by
-        obtain ⟨P₁, e₁, hP₁, _⟩ := (isFinitelyGenerated_iff_exists_extremalEpi (S₁.1 : C)).1 S₁.2
-        obtain ⟨P₂, e₂, hP₂, _⟩ := (isFinitelyGenerated_iff_exists_extremalEpi (S₂.1 : C)).1 S₂.2
+        obtain ⟨P₁, e₁, hP₁, _⟩ :=
+            (isFinitelyGenerated_iff_exists_extremalEpi (S₁.val : C)).1 S₁.property
+        obtain ⟨P₂, e₂, hP₂, _⟩ :=
+            (isFinitelyGenerated_iff_exists_extremalEpi (S₂.val : C)).1 S₂.property
         let _ : Fact Cardinal.aleph0.{v}.IsRegular := Cardinal.fact_isRegular_aleph0
         have hfp : IsFinitelyPresentable.{v} (P₁ ⨿ P₂) := by
           have _ (k : Discrete WalkingPair) :
@@ -506,24 +510,24 @@ instance instIsFilteredFinitelyGeneratedSubobject {C : Type u} [Category.{v} C]
               hArr)
         have : IsFinitelyGenerated.{v} (P₁ ⨿ P₂) :=
           @instIsFinitelyGeneratedOfIsFinitelyPresentable C _ (P₁ ⨿ P₂) hfp
-        let f : P₁ ⨿ P₂ ⟶ X := coprod.desc (e₁ ≫ S₁.1.arrow) (e₂ ≫ S₂.1.arrow)
+        let f : P₁ ⨿ P₂ ⟶ X := coprod.desc (e₁ ≫ S₁.val.arrow) (e₂ ≫ S₂.val.arrow)
         let S : Subobject X := imageSubobject f
         have : ExtremalEpi (factorThruImageSubobject f) :=
           extremalEpi_factorThruImageSubobject f
         have hS_fg : IsFinitelyGenerated.{v} (S : C) :=
           isFinitelyGenerated_of_extremalEpi (factorThruImageSubobject f)
-        have hS₁_le : S₁.1 ≤ S := by
+        have hS₁_le : S₁.val ≤ S := by
           have : StrongEpi e₁ := (extremalEpi_iff_strongEpi_of_hasPullbacks e₁).1 inferInstance
-          have hsq : CommSq (coprod.inl ≫ factorThruImageSubobject f) e₁ S.arrow S₁.1.arrow :=
+          have hsq : CommSq (coprod.inl ≫ factorThruImageSubobject f) e₁ S.arrow S₁.val.arrow :=
             ⟨by simp [f, S]⟩
           exact Subobject.le_of_comm hsq.lift (CommSq.fac_right hsq)
-        have hS₂_le : S₂.1 ≤ S := by
+        have hS₂_le : S₂.val ≤ S := by
           have : StrongEpi e₂ := (extremalEpi_iff_strongEpi_of_hasPullbacks e₂).1 inferInstance
-          have hsq : CommSq (coprod.inr ≫ factorThruImageSubobject f) e₂ S.arrow S₂.1.arrow :=
+          have hsq : CommSq (coprod.inr ≫ factorThruImageSubobject f) e₂ S.arrow S₂.val.arrow :=
             ⟨by simp [f, S]⟩
           exact Subobject.le_of_comm hsq.lift (CommSq.fac_right hsq)
         exact ⟨⟨S, hS_fg⟩, hS₁_le, hS₂_le⟩⟩
-    exact isFilteredOrEmpty_of_directed_le _
+    exact instIsFilteredOrEmptyOfIsDirectedOrder _
 
 /-- Every object of a locally finitely presentable category is the colimit of the filtered
 diagram of its finitely generated subobjects. -/
@@ -553,10 +557,10 @@ theorem exists_isColimit_finitelyGenerated_subobjects {C : Type u} [Category.{v}
   have : Mono φ := by
     let F := eIso.equivalence.functor
     have hcol_small : IsColimit (Cocone.whisker F (colimit.cocone D)) :=
-      (Functor.Final.isColimitWhiskerEquiv F (colimit.cocone D)).2 (colimit.isColimit D)
+      (Functor.Final.isColimitWhiskerEquiv F (colimit.cocone D)).invFun (colimit.isColimit D)
     let s_small : Cocone (F ⋙ D) := Cocone.whisker F c
     have _ (i : Shrink.{v} I) : Mono (s_small.ι.app i) := by
-      change Mono (F.obj i).1.arrow; infer_instance
+      change Mono (F.obj i).val.arrow; infer_instance
     have hdesc_eq : hcol_small.desc s_small = φ :=
       (hcol_small.uniq s_small φ fun i ↦ colimit.ι_desc c (F.obj i)).symm
     rw [← hdesc_eq]
@@ -795,7 +799,7 @@ theorem isRegularMono_iota_of_isColimit {C : Type u} [Category.{v} C]
   let c₀ : Cocone F₀ := constCocone (D.obj j₀)
   have hc₀ : IsColimit c₀ := isColimitConstCocone (D.obj j₀) (Under.mk (𝟙 j₀))
   let c₁ : Cocone F₁ := Cocone.whisker (Under.forget j₀) c
-  have hc₁ : IsColimit c₁ := (Functor.Final.isColimitWhiskerEquiv (Under.forget j₀) c).2 hc
+  have hc₁ : IsColimit c₁ := (Functor.Final.isColimitWhiskerEquiv (Under.forget j₀) c).invFun hc
   have hm (u : U) : α.app u ≫ c₁.ι.app u = c₀.ι.app u ≫ c.ι.app j₀ := by
     change D.map u.hom ≫ c.ι.app u.right = 𝟙 (D.obj j₀) ≫ c.ι.app j₀
     rw [Category.id_comp, c.w u.hom]
@@ -912,16 +916,16 @@ theorem finite_iff_isFinitelyGenerated_type (X : Type u) :
       (HasCardinalLT.Set.isColimitCocone X Cardinal.aleph0.{u} le_rfl) (𝟙 X)
     obtain rfl : A = Set.univ := by
       ext x
-      have hx : (f x).1 = x :=
+      have hx : (f x).val = x :=
         (ConcreteCategory.comp_apply f
           ((HasCardinalLT.Set.cocone X Cardinal.aleph0.{u}).ι.app ⟨A, hA⟩) x).symm.trans
           (congrArg (fun g : X ⟶ X ↦ g x) hf)
-      exact ⟨fun _ ↦ trivial, fun _ ↦ hx ▸ (f x).2⟩
+      exact ⟨fun _ ↦ trivial, fun _ ↦ hx ▸ (f x).property⟩
     have huniv : HasCardinalLT X Cardinal.aleph0.{u} :=
       (hasCardinalLT_iff_of_equiv (Equiv.Set.univ X) Cardinal.aleph0.{u}).1 hA
     have hlt : Cardinal.mk X < Cardinal.aleph0.{u} := by
       simpa [hasCardinalLT_iff_cardinal_mk_lt] using huniv
-    exact Cardinal.lt_aleph0_iff_finite.1 hlt
+    exact Cardinal.mk_lt_aleph0_iff.1 hlt
 
 /-- For every `n : ℕ`, `ULift.{u} (Fin n)` is a finitely generated object of `Type u`. -/
 theorem isFinitelyGenerated_ulift_fin (n : ℕ) :

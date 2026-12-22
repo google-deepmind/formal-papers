@@ -55,6 +55,11 @@ subspace $J(S) \subseteq \beta S$ for arbitrary semigroups, building on
   `Semigroup.jSetUltrafilters_multiplicative_pnat_nonempty`,
   `Semigroup.exists_isIdempotentElem_mem_jSetUltrafilters_multiplicative_pnat`,
   `AddSemigroup.exists_isIdempotent_add_jSet_pnat`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

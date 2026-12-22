@@ -41,6 +41,12 @@ covariance kernel on compact intervals:
 - `ProbabilityTheory`: `measureReal_le_and_gt_of_hasGaussianLaw`, `prob_exists_gt_Icc_le_rice`,
   `prob_sSup_gt_Icc_le_rice`, `prob_exists_abs_gt_Icc_le_rice`, `prob_sSup_abs_gt_Icc_le_rice`,
   `prob_exists_gt_cos_witness`, `prob_exists_gt_singleton_eq`
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

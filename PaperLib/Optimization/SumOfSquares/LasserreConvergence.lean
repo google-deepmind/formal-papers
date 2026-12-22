@@ -76,6 +76,11 @@ semialgebraic sets cut out by Archimedean quadratic modules:
   `Optimization.SumOfSquares.tendsto_momentRelaxationSup_nhds_momentMeasureSup`.
 - `Optimization.SumOfSquares.momentRelaxationSup_unitInterval_linear`,
   `Optimization.SumOfSquares.not_bddBelow_momentRelaxationSup_nonArchimedean`.
+
+## References
+
+* Karolína Sehnalová, *On the Peak Estimation of Scalar Polynomial Systems via Integrability*,
+  arXiv:2610.26132 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -685,17 +690,17 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
   have hK_comp : IsCompact K := hM.isCompact_basicClosedSet
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   let res : MvPolynomial σ ℝ →ₐ[ℝ] C(K, ℝ) :=
-    { toFun := fun p ↦ ⟨fun x : K ↦ eval x.1 p, (continuous_eval p).comp continuous_subtype_val⟩
+    { toFun := fun p ↦ ⟨fun x : K ↦ eval x.val p, (continuous_eval p).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   let P : Subalgebra ℝ C(K, ℝ) := res.range
-  have hres_apply (p : MvPolynomial σ ℝ) (x : K) : res p x = eval x.1 p := rfl
+  have hres_apply (p : MvPolynomial σ ℝ) (x : K) : res p x = eval x.val p := rfl
   have hP_sep : P.SeparatesPoints := by
     intro x y hxy
-    obtain ⟨s, hs⟩ : ∃ s : σ, x.1 s ≠ y.1 s := by
+    obtain ⟨s, hs⟩ : ∃ s : σ, x.val s ≠ y.val s := by
       by_contra hall
       push Not at hall
       exact hxy (Subtype.ext (funext hall))
@@ -705,7 +710,7 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
     refine Metric.dense_iff.mpr fun f ε hε ↦ ?_
     obtain ⟨g, hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints
       P hP_sep f ε hε
-    exact ⟨g.1, Metric.mem_ball.mpr (by simpa [dist_eq_norm] using hg), g.2⟩
+    exact ⟨g.val, Metric.mem_ball.mpr (by simpa [dist_eq_norm] using hg), g.property⟩
   have hres_eq : ∀ {p q : MvPolynomial σ ℝ}, res p = res q → L p = L q := by
     intro p q hpq
     have h1 : 0 ≤ L (p - q) := rieszFunctional_nonneg_of_eval_nonneg hM hLM hL1_nn fun x hx ↦ by
@@ -758,7 +763,7 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
         (P.add_mem hCmP (P.smul_mem hg (-1))) fun x ↦ by
         have hle := ContinuousMap.norm_coe_le_norm g x
         have habs := abs_le.mp ((Real.norm_eq_abs (g x)).symm.trans_le hle)
-        simp only [hres_apply, eval_C, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+        simp only [hres_apply, eval_C, _root_.add_apply, _root_.smul_apply,
           smul_eq_mul]
         linarith
       rw [hL₀_add hCmP (P.smul_mem hg (-1)), hL₀_smul (-1) hg, hL₀_res,
@@ -768,7 +773,7 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
       have hnonneg := hL₀_nonneg (P.add_mem hCmP hg) fun x ↦ by
         have hle := ContinuousMap.norm_coe_le_norm g x
         have habs := abs_le.mp ((Real.norm_eq_abs (g x)).symm.trans_le hle)
-        simp only [hres_apply, eval_C, ContinuousMap.add_apply]
+        simp only [hres_apply, eval_C, _root_.add_apply]
         linarith
       rw [hL₀_add hCmP hg, hL₀_res, MvPolynomial.C_eq_smul_one, map_smul,
         smul_eq_mul] at hnonneg
@@ -777,19 +782,19 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
     refine ⟨?_, ?_⟩
     · linarith [mul_comm m (L 1)]
     · linarith [mul_comm m (L 1)]
-  have hL₀_lip : LipschitzWith (Real.toNNReal (L 1)) (fun g : P ↦ L₀ g.1 g.2) := by
+  have hL₀_lip : LipschitzWith (Real.toNNReal (L 1)) (fun g : P ↦ L₀ g.val g.property) := by
     refine LipschitzWith.of_dist_le_mul fun g₁ g₂ ↦ ?_
     rw [Real.coe_toNNReal _ hL1_nn, Real.dist_eq, dist_eq_norm]
-    have hdiff : g₁.1 - g₂.1 = g₁.1 + (-1 : ℝ) • g₂.1 := by ext x; simp [sub_eq_add_neg]
-    have hsub : L₀ g₁.1 g₁.2 - L₀ g₂.1 g₂.2 =
-        L₀ (g₁.1 + (-1 : ℝ) • g₂.1) (P.add_mem g₁.2 (P.smul_mem g₂.2 (-1))) := by
-      rw [hL₀_add g₁.2 (P.smul_mem g₂.2 (-1)), hL₀_smul (-1) g₂.2]; ring
+    have hdiff : g₁.val - g₂.val = g₁.val + (-1 : ℝ) • g₂.val := by ext x; simp [sub_eq_add_neg]
+    have hsub : L₀ g₁.val g₁.property - L₀ g₂.val g₂.property =
+        L₀ (g₁.val + (-1 : ℝ) • g₂.val) (P.add_mem g₁.property (P.smul_mem g₂.property (-1))) := by
+      rw [hL₀_add g₁.property (P.smul_mem g₂.property (-1)), hL₀_smul (-1) g₂.property]; ring
     rw [hsub]
-    change |L₀ (g₁.1 + (-1 : ℝ) • g₂.1) (P.add_mem g₁.2 (P.smul_mem g₂.2 (-1)))| ≤
-      L 1 * ‖g₁.1 - g₂.1‖
+    change |L₀ (g₁.val + (-1 : ℝ) • g₂.val) (P.add_mem g₁.property (P.smul_mem g₂.property (-1)))| ≤
+      L 1 * ‖g₁.val - g₂.val‖
     rw [hdiff]
-    exact hL₀_bound (P.add_mem g₁.2 (P.smul_mem g₂.2 (-1)))
-  let Λ_fun : C(K, ℝ) → ℝ := hP_dense.extend (fun g : P ↦ L₀ g.1 g.2)
+    exact hL₀_bound (P.add_mem g₁.property (P.smul_mem g₂.property (-1)))
+  let Λ_fun : C(K, ℝ) → ℝ := hP_dense.extend (fun g : P ↦ L₀ g.val g.property)
   have hΛ_cont : Continuous Λ_fun :=
     (hP_dense.uniformContinuous_extend hL₀_lip.uniformContinuous).continuous
   have hΛ_eq : ∀ {g : C(K, ℝ)} (hg : g ∈ P), Λ_fun g = L₀ g hg := fun {g} hg ↦
@@ -834,7 +839,7 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
         (ContinuousMap.dist_apply_le_dist x).trans_lt huf
       rw [Real.dist_eq, abs_lt] at hd
       have hfx := hf x
-      simp only [ContinuousMap.add_apply, res, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
+      simp only [_root_.add_apply, res, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
         OneHom.coe_mk, ContinuousMap.coe_mk, eval_C]
       linarith
     have hCepsP : res (MvPolynomial.C ε) ∈ P := ⟨MvPolynomial.C ε, rfl⟩
@@ -869,25 +874,25 @@ private lemma exists_representingMeasure_single {σ : Type*} [Finite σ]
         dsimp only
         linarith }
   let ν : Measure K := RealRMK.rieszMeasure Λ
-  have hν_int : ∀ p : MvPolynomial σ ℝ, ∫ x : K, eval x.1 p ∂ν = L p := fun p ↦ by
+  have hν_int : ∀ p : MvPolynomial σ ℝ, ∫ x : K, eval x.val p ∂ν = L p := fun p ↦ by
     let fp : C_c(K, ℝ) := ⟨res p, HasCompactSupport.of_compactSpace _⟩
     have h : ∫ x : K, fp x ∂ν = Λ fp := RealRMK.integral_rieszMeasure Λ fp
-    have hfp : ∀ x : K, fp x = eval x.1 p := fun _ ↦ rfl
+    have hfp : ∀ x : K, fp x = eval x.val p := fun _ ↦ rfl
     simp_rw [hfp] at h
     rw [h]
     have hpP : res p ∈ P := ⟨p, rfl⟩
     change Λ_fun (res p) = L p
     rw [hΛ_eq hpP, hL₀_res]
   refine ⟨ν.map Subtype.val, Measure.isFiniteMeasure_map ν Subtype.val, ?_, ?_, fun p ↦ ?_⟩
-  · rw [Measure.map_apply measurable_subtype_coe hK_comp.isClosed.measurableSet.compl]
+  · rw [Measure.map_apply measurable_subtypeVal hK_comp.isClosed.measurableSet.compl]
     simp
-  · rw [Measure.real, Measure.map_apply measurable_subtype_coe MeasurableSet.univ,
+  · rw [Measure.real, Measure.map_apply measurable_subtypeVal MeasurableSet.univ,
       Set.preimage_univ, ← Measure.real]
-    have h1 : ν.real Set.univ = ∫ x : K, eval x.1 (1 : MvPolynomial σ ℝ) ∂ν := by
+    have h1 : ν.real Set.univ = ∫ x : K, eval x.val (1 : MvPolynomial σ ℝ) ∂ν := by
       simp [integral_const, smul_eq_mul, mul_one]
     rw [h1, hν_int 1]
     exact hL1_le
-  · rw [integral_map continuous_subtype_val.aemeasurable (continuous_eval p).aestronglyMeasurable]
+  · rw [integral_map continuous_subtypeVal.aemeasurable (continuous_eval p).aestronglyMeasurable]
     exact hν_int p
 
 /-- **Existence of Representing Measures for Limit Moment Functionals**: if
@@ -996,13 +1001,13 @@ theorem tendsto_momentRelaxationSup_nhds_momentMeasureSup
   choose ySeq hySeq_feas hySeq_gt using hex_y
   let Idx := ι × (Σ d : ℕ, BoundedDegreeIndex σ d)
   have hmon_bound : ∀ idx : Idx, ∃ R : ℝ, ∀ n : ℕ,
-      ySeq n idx.1 (monomial idx.2.2.1 (1 : ℝ)) ∈ Set.Icc (-R) R := by
+      ySeq n idx.1 (monomial idx.2.2.val (1 : ℝ)) ∈ Set.Icc (-R) R := by
     rintro ⟨i, d, α⟩
     obtain ⟨ki, Npi, Nmi, hbd⟩ :=
-      exists_degree_bound_of_isArchimedeanQuadraticModule (hG i) (monomial α.1 (1 : ℝ))
+      exists_degree_bound_of_isArchimedeanQuadraticModule (hG i) (monomial α.val (1 : ℝ))
     let B : ℝ := max ((Npi : ℝ) * C i) ((Nmi : ℝ) * C i)
     let R : ℝ := max B ((Finset.range (ki + 1)).sup' Finset.nonempty_range_add_one
-      fun m ↦ |ySeq m i (monomial α.1 (1 : ℝ))|)
+      fun m ↦ |ySeq m i (monomial α.val (1 : ℝ))|)
     refine ⟨R, fun n ↦ ?_⟩
     by_cases hnk : ki ≤ n
     · have ⟨hlo, hhi⟩ := hbd (hnk.trans ((Nat.le_add_right n K₀).trans_eq (Nat.add_comm n K₀)))
@@ -1014,30 +1019,30 @@ theorem tendsto_momentRelaxationSup_nhds_momentMeasureSup
       exact ⟨by linarith, by linarith⟩
     · push Not at hnk
       have hmem : n ∈ Finset.range (ki + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_lt hnk)
-      have habs : |ySeq n i (monomial α.1 (1 : ℝ))| ≤ R :=
-        (Finset.le_sup' (fun m ↦ |ySeq m i (monomial α.1 (1 : ℝ))|) hmem).trans (le_max_right _ _)
+      have habs : |ySeq n i (monomial α.val (1 : ℝ))| ≤ R :=
+        (Finset.le_sup' (fun m ↦ |ySeq m i (monomial α.val (1 : ℝ))|) hmem).trans (le_max_right _ _)
       exact abs_le.mp habs
   choose R hR using hmon_bound
   let Ω := ∀ idx : Idx, Set.Icc (-R idx) (R idx)
   have : ∀ idx : Idx, CompactSpace (Set.Icc (-R idx) (R idx)) :=
     fun _ ↦ isCompact_iff_compactSpace.mp isCompact_Icc
   have : CompactSpace Ω := Pi.compactSpace
-  let seqΩ : ℕ → Ω := fun n idx ↦ ⟨ySeq n idx.1 (monomial idx.2.2.1 (1 : ℝ)), hR idx n⟩
+  let seqΩ : ℕ → Ω := fun n idx ↦ ⟨ySeq n idx.1 (monomial idx.2.2.val (1 : ℝ)), hR idx n⟩
   obtain ⟨ω, φ, hφ_mono, hφ_tendsto⟩ := CompactSpace.tendsto_subseq seqΩ
   have hω_tendsto : ∀ idx : Idx,
-      Tendsto (fun n ↦ ySeq (φ n) idx.1 (monomial idx.2.2.1 (1 : ℝ))) atTop (𝓝 (ω idx).1) :=
-    fun idx ↦ (continuous_subtype_val.continuousAt.tendsto).comp (tendsto_pi_nhds.mp hφ_tendsto idx)
+      Tendsto (fun n ↦ ySeq (φ n) idx.1 (monomial idx.2.2.val (1 : ℝ))) atTop (𝓝 (ω idx).val) :=
+    fun idx ↦ (continuous_subtypeVal.continuousAt.tendsto).comp (tendsto_pi_nhds.mp hφ_tendsto idx)
   let y_lim : ι → MvPolynomial σ ℝ →ₗ[ℝ] ℝ := fun i ↦
-    { toFun := fun p ↦ ∑ s ∈ p.support, p.coeff s * (ω (i, ⟨s.degree, ⟨s, le_rfl⟩⟩)).1
+    { toFun := fun p ↦ ∑ s ∈ p.support, p.coeff s * (ω (i, ⟨s.degree, ⟨s, le_rfl⟩⟩)).val
       map_add' := fun p q ↦ by
         rw [sum_support_coeff_mul (p + q) _ (S := p.support ∪ q.support) MvPolynomial.support_add,
           sum_support_coeff_mul p _ (S := p.support ∪ q.support) Finset.subset_union_left,
           sum_support_coeff_mul q _ (S := p.support ∪ q.support) Finset.subset_union_right]
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+        simp only [AddMonoidAlgebra.coeff_add, _root_.add_apply, add_mul, Finset.sum_add_distrib]
       map_smul' := fun r p ↦ by
         rw [sum_support_coeff_mul (r • p) _ MvPolynomial.support_smul]
-        simp only [MvPolynomial.coeff_smul, smul_eq_mul, RingHom.id_apply, mul_assoc,
-          Finset.mul_sum] }
+        simp only [AddMonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul, RingHom.id_apply,
+          mul_assoc, Finset.mul_sum] }
   have hy_lim_tendsto : ∀ (i : ι) (p : MvPolynomial σ ℝ),
       Tendsto (fun n ↦ ySeq (φ n) i p) atTop (𝓝 (y_lim i p)) := by
     intro i p

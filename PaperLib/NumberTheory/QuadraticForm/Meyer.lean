@@ -6,46 +6,44 @@ public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.Algebra.BrauerGroup.Splitting
 public import TauCeti.NumberTheory.QuadraticForm.Global.Predicates
 
-import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.LowRank
-import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
+import TauCeti.Algebra.Quaternion.BrauerClass
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.NumberTheory.HilbertSymbol.Pfister
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.QuadraticForm.Global.AnisotropicPlaces
-import TauCeti.NumberTheory.QuadraticForm.Global.HigherRank
-import TauCeti.NumberTheory.QuadraticForm.Global.Quaternary
+import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
 
 /-!
-# Hasse–Minkowski Isotropy, Meyer's Theorem, and Indefinite Integral Forms
+# Meyer's Theorem, Indefinite Integral Forms, and Hasse–Minkowski Corollaries
 
-This module proves ternary and full Hasse–Minkowski isotropy over number fields (`rk ≥ 3`) and
-`ℚ` (all ranks), Meyer's isotropy theorem over `ℚ` and `ℤ` (`rk ≥ 5`), arbitrarily negative
-primitive vectors in indefinite integral forms (`rk ≥ 2`, signature `(1, 1)`), and explicit
-rank-`5` non-vacuity and rank-`4` sharpness witnesses:
+Building on TauCeti's Hasse–Minkowski isotropy theorem
+(`TauCeti.NumberTheory.QuadraticForm.Global.Isotropy`), this module proves ternary quaternion
+splitting, Meyer's isotropy theorem over number fields, `ℚ`, and `ℤ` (`rk ≥ 5`), arbitrarily
+negative primitive vectors in indefinite integral forms (`rk ≥ 2`, signature `(1, 1)`), and
+explicit rank-`5` non-vacuity and rank-`4` sharpness witnesses:
 
-1. **Ternary Hasse–Minkowski & quaternion splitting**: isotropy of `⟨w₀, w₁, w₂⟩` iff
-   `ℍ[K, -w₁/w₀, -w₂/w₀]` splits (`not_anisotropic_weightedSumSquares_ternary_iff_isSplittingField`)
-   and ternary Hasse–Minkowski over `K : Type` and `ℚ`.
-2. **Full Hasse–Minkowski isotropy**: rank `≥ 3` over number fields `K : Type` and all ranks over
-   `ℚ` (`QuadraticForm.isLocallyIsotropic_iff_not_anisotropic_rat`).
-3. **Meyer's theorem (`rk ≥ 5`, over `ℚ` and `ℤ`)**: indefinite rational forms of rank `≥ 5` are
-   isotropic, and symmetric bilinear forms on finite free `ℤ`-modules of rank `≥ 5` whose real
-   extension is indefinite (or satisfies `HasHodgeIndexAt`) admit nonzero primitive isotropic
-   vectors.
-4. **Arbitrarily negative primitive vectors (`rk ≥ 2`, signature `(1, 1)`)**: indefinite integral
+1. **Ternary quaternion splitting & Hasse–Minkowski specializations**: isotropy of `⟨w₀, w₁, w₂⟩`
+   iff `ℍ[K, -w₁/w₀, -w₂/w₀]` splits
+   (`not_anisotropic_weightedSumSquares_ternary_iff_isSplittingField`), plus rational and `rk ≥ 3`
+   specializations of `TauCeti`'s Hasse–Minkowski isotropy theorem.
+2. **Meyer's theorem (`rk ≥ 5`, over number fields, `ℚ`, and `ℤ`)**: indefinite rational forms of
+   rank `≥ 5` are isotropic, and symmetric bilinear forms on finite free `ℤ`-modules of rank `≥ 5`
+   whose real extension is indefinite (or satisfies `HasHodgeIndexAt`) admit nonzero primitive
+   isotropic vectors.
+3. **Arbitrarily negative primitive vectors (`rk ≥ 2`, signature `(1, 1)`)**: indefinite integral
    forms of rank `≥ 2` admit primitive vectors `x` with `B x x ≤ -N` for every `N : ℤ`.
-5. **Non-vacuity & sharpness witnesses**: indefinite rank-`5` witnesses `meyerRankFiveFormRat` and
+4. **Non-vacuity & sharpness witnesses**: indefinite rank-`5` witnesses `meyerRankFiveFormRat` and
    `lorentzForm ℤ 4`, rank-`2` witness `lorentzForm ℤ 1`, and rank-`4` sharpness counterexample
    `sharpnessRankFourFormRat` (`⟨1, -2, 3, -6⟩`, locally anisotropic at `ℚ_3`).
 
 ## Main declarations
 
 * `QuadraticForm.not_anisotropic_weightedSumSquares_ternary_iff_isSplittingField`,
-  `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_ternary`,
   `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_ternary_rat`,
   `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank`,
-  `QuadraticForm.isLocallyIsotropic_iff_not_anisotropic_of_three_le_finrank`,
-  `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_rat`,
-  `QuadraticForm.isLocallyIsotropic_iff_not_anisotropic_rat`.
+  `QuadraticForm.not_anisotropic_of_isLocallyIsotropic_rat`.
 * `QuadraticForm.exists_pos_neg_iff_exists_pos_neg_baseChange_real`,
   `QuadraticForm.not_anisotropic_atRealPlace_of_exists_pos_neg`,
   `QuadraticForm.not_anisotropic_of_five_le_finrank_of_forall_realPlace`,
@@ -63,6 +61,11 @@ rank-`5` non-vacuity and rank-`4` sharpness witnesses:
   `QuadraticForm.anisotropic_sharpnessRankFourFormRat`,
   `LinearMap.BilinForm.exists_primitive_isotropic_lorentzForm_four`,
   `LinearMap.BilinForm.exists_primitive_le_lorentzForm_one`.
+
+## References
+
+* Ekaterina Amerik, Misha Verbitsky, *Parabolic automorphisms of hyperkahler manifolds*,
+  arXiv:2112.01951 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,8 +132,8 @@ private lemma sum_intCast_smul_baseChange {R M ι : Type*} [Ring R] [AddCommGrou
   have h3 := (TensorProduct.mk ℤ R M 1).toAddMonoidHom.map_zsmul (k i) (b i)
   exact h1.trans (h2.trans h3.symm)
 
-private noncomputable def padicCompletionRingEquiv (p : Nat.Primes) [Fact p.1.Prime] :
-    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).adicCompletion ℚ ≃+* ℚ_[p.1] :=
+private noncomputable def padicCompletionRingEquiv (p : Nat.Primes) [Fact p.val.Prime] :
+    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).adicCompletion ℚ ≃+* ℚ_[p.val] :=
   let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).adicCompletion ℚ) :=
     instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
   (Padic.adicCompletionEquiv (𝓞 ℚ) p).symm.toAlgEquiv.toRingEquiv
@@ -139,15 +142,9 @@ end Helpers
 
 namespace QuadraticForm
 
-/-! ### 1. Ternary Hasse–Minkowski and quaternion splitting -/
+/-! ### 1. Ternary quaternion splitting and Hasse–Minkowski specializations -/
 
 section QuaternionTernary
-
-private lemma anisotropic_smul_iff {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    {c : K} (hc : c ≠ 0) (Q : _root_.QuadraticForm K V) :
-    (c • Q).Anisotropic ↔ Q.Anisotropic :=
-  ⟨fun h x hx ↦ h x (by simp [hx]), fun h x hx ↦ h x <| by
-    simp only [_root_.smul_apply, smul_eq_mul, mul_eq_zero] at hx; exact hx.resolve_left hc⟩
 
 private lemma weightedSumSquares_ternary_eq_smul {K : Type*} [Field K] (w : Fin 3 → Kˣ) :
     weightedSumSquares K (fun i ↦ (w i : K)) = (w 0 : K) • weightedSumSquares K
@@ -166,7 +163,7 @@ theorem not_anisotropic_weightedSumSquares_ternary_iff_isSplittingField {K : Typ
       TauCeti.Algebra.IsSplittingField K
         ℍ[K, -((w 1 : K) / (w 0 : K)), -((w 2 : K) / (w 0 : K))] K := by
   let a : Kˣ := -(w 1 / w 0); let b : Kˣ := -(w 2 / w 0)
-  rw [weightedSumSquares_ternary_eq_smul w, anisotropic_smul_iff (w 0).ne_zero,
+  rw [weightedSumSquares_ternary_eq_smul w, anisotropic_smul_iff (w 0).isUnit,
     ← TauCeti.BrauerGroup.quaternionClass_eq_one_iff_not_anisotropic_weightedSumSquares a b,
     TauCeti.BrauerGroup.quaternionClass_def,
     TauCeti.BrauerGroup.mk_eq_one_iff_isSplittingField]
@@ -176,155 +173,15 @@ theorem not_anisotropic_weightedSumSquares_ternary_iff_isSplittingField {K : Typ
 
 end QuaternionTernary
 
-section TernaryHasseMinkowski
-
-private lemma exists_sq_sub_mul_sq_of_ternary_zero {F : Type*} [Field F] (h2 : (2 : F) ≠ 0)
-    {c₀ c₁ c₂ : F} (hc₀ : c₀ ≠ 0) (hc₁ : c₁ ≠ 0) {X : Fin 3 → F}
-    (hX0 : X ≠ 0) (hX : c₀ * (X 0 * X 0) + c₁ * (X 1 * X 1) + c₂ * (X 2 * X 2) = 0) :
-    ∃ x y : F, -(c₂ / c₀) = x ^ 2 - (-(c₁ / c₀)) * y ^ 2 := by
-  by_cases hX2 : X 2 = 0
-  · have hX1 : X 1 ≠ 0 := fun h1 ↦ hX0 <| funext fun i ↦ by
-      fin_cases i
-      · exact (mul_eq_zero.mp (by simpa [h1, hX2] using hX)).elim (absurd · hc₀) mul_self_eq_zero.mp
-      · exact h1
-      · exact hX2
-    have hX0' : X 0 ≠ 0 := fun h0 ↦ (mul_eq_zero.mp (by simpa [h0, hX2] using hX)).elim
-      (absurd · hc₁) fun h ↦ hX1 (mul_self_eq_zero.mp h)
-    set s : F := X 0 / X 1
-    have hs0 : s ≠ 0 := div_ne_zero hX0' hX1
-    have hs2 : s ^ 2 = -(c₁ / c₀) := by
-      have h01 : c₀ * (X 0 * X 0) + c₁ * (X 1 * X 1) = 0 := by simpa [hX2] using hX
-      simp only [s]; field_simp [hc₀, hX1]; linear_combination h01
-    refine ⟨(-(c₂ / c₀) + 1) / 2, (-(c₂ / c₀) - 1) / (2 * s), ?_⟩
-    rw [← hs2]; field_simp [h2, hs0]; ring
-  · refine ⟨X 0 / X 2, X 1 / X 2, ?_⟩
-    field_simp [hc₀, hX2]; linear_combination -hX
-
-private theorem not_anisotropic_presentedForm_three {K : Type} [Field K] [NumberField K]
-    (p : RegularFormPresentation K) (hp : p.1 = 3)
-    (hloc : (presentedForm p).IsLocallyIsotropic) : ¬ (presentedForm p).Anisotropic := by
-  obtain ⟨n, w⟩ := p; dsimp only at hp; subst hp
-  rw [isLocallyIsotropic_iff] at hloc
-  let d : K := -((w 1 : K) / (w 0 : K))
-  let a : Kˣ := -(w 2 / w 0)
-  by_cases hd : IsSquare d
-  · obtain ⟨s, hs⟩ := hd
-    refine (not_anisotropic_iff_exists _).mpr ⟨![s, 1, 0], fun h ↦ one_ne_zero (congrFun h 1), ?_⟩
-    rw [presentedForm_apply, Fin.sum_univ_three]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons, mul_zero, mul_one, add_zero]
-    rw [show s * s = -((w 1 : K) / (w 0 : K)) from hs.symm]
-    field_simp [(w 0).ne_zero]; ring
-  · have hlocal : (∀ v : HeightOneSpectrum (𝓞 K), ∃ x y : v.adicCompletion K,
-        algebraMap K (v.adicCompletion K) (a : K) =
-          x ^ 2 - algebraMap K (v.adicCompletion K) d * y ^ 2) ∧
-        ∀ u : InfinitePlace K, ∃ x y : u.Completion,
-          algebraMap K u.Completion (a : K) =
-            x ^ 2 - algebraMap K u.Completion d * y ^ 2 := by
-      refine ⟨fun v ↦ ?_, fun u ↦ ?_⟩
-      · have hv := hloc.1 v
-        rw [presentedForm_eq_weightedSumSquares_coe,
-          Equivalent.anisotropic_iff ⟨atFinitePlaceWeightedSumSquares v _⟩,
-          not_anisotropic_iff_exists] at hv
-        obtain ⟨X, hX0, hX⟩ := hv
-        rw [weightedSumSquares_apply, Fin.sum_univ_three] at hX
-        have : CharZero (v.adicCompletion K) :=
-          charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-        have hinj := (algebraMap K (v.adicCompletion K)).injective
-        simpa [a, d, map_neg, map_div₀] using exists_sq_sub_mul_sq_of_ternary_zero two_ne_zero
-          ((map_ne_zero_iff _ hinj).mpr (w 0).ne_zero)
-          ((map_ne_zero_iff _ hinj).mpr (w 1).ne_zero) hX0 (by simpa [smul_eq_mul] using hX)
-      · by_cases hur : u.IsReal
-        · have hu := hloc.2 ⟨u, hur⟩
-          rw [presentedForm_eq_weightedSumSquares_coe,
-            Equivalent.anisotropic_iff ⟨atRealPlaceWeightedSumSquares ⟨u, hur⟩ _⟩,
-            not_anisotropic_iff_exists] at hu
-          obtain ⟨X, hX0, hX⟩ := hu
-          rw [weightedSumSquares_apply, Fin.sum_univ_three] at hX
-          have hinj := (embedding_of_isReal hur).injective
-          obtain ⟨xr, yr, hxy⟩ := exists_sq_sub_mul_sq_of_ternary_zero two_ne_zero
-            ((map_ne_zero_iff _ hinj).mpr (w 0).ne_zero)
-            ((map_ne_zero_iff _ hinj).mpr (w 1).ne_zero) hX0 (by simpa [smul_eq_mul] using hX)
-          let e : u.Completion ≃+* ℝ := InfinitePlace.Completion.ringEquivRealOfIsReal hur
-          have he_alg (z : K) : e (algebraMap K u.Completion z) = embedding_of_isReal hur z := by
-            simp only [e, InfinitePlace.Completion.ringEquivRealOfIsReal_apply,
-              AbsoluteValue.Completion.algebraMap_def, WithAbs.algebraMap_right_apply,
-              Algebra.algebraMap_self_apply]
-            exact (InfinitePlace.Completion.extensionEmbeddingOfIsReal_coe hur
-              (WithAbs.toAbs u.1 z)).trans (by simp)
-          refine ⟨e.symm xr, e.symm yr, e.injective ?_⟩
-          rw [he_alg, map_sub, map_mul, map_pow, map_pow, he_alg, e.apply_symm_apply,
-            e.apply_symm_apply]
-          simpa [a, d, map_neg, map_div₀] using hxy
-        · let e : u.Completion ≃+* ℂ :=
-            InfinitePlace.Completion.ringEquivComplexOfIsComplex
-              (InfinitePlace.not_isReal_iff_isComplex.mp hur)
-          obtain ⟨z, hz⟩ := IsAlgClosed.isSquare (e (algebraMap K u.Completion (a : K)))
-          refine ⟨e.symm z, 0, e.injective ?_⟩
-          rw [map_sub, map_mul, map_pow, map_pow, map_zero, e.apply_symm_apply]
-          simpa [pow_two] using hz
-    obtain ⟨x, y, hxy⟩ :=
-      (ClassFieldTheory.exists_sq_sub_mul_sq_iff_forall_completion hd a).mpr hlocal
-    refine (not_anisotropic_iff_exists _).mpr ⟨![x, y, 1], fun h ↦ one_ne_zero (congrFun h 2), ?_⟩
-    rw [presentedForm_apply, Fin.sum_univ_three]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons, mul_one]
-    simp only [a, d, Units.val_neg, Units.val_div_eq_div_val] at hxy
-    have hxy' : -((w 2 : K) / (w 0 : K)) = x * x - -((w 1 : K) / (w 0 : K)) * (y * y) := by
-      simpa [pow_two] using hxy
-    field_simp [(w 0).ne_zero] at hxy'; linear_combination -hxy'
-
-/-- **Ternary Hasse–Minkowski isotropy theorem** over any number field `K : Type`: every quadratic
-form on a `3`-dimensional `K`-vector space that is isotropic at all finite and real places is
-isotropic over `K`. -/
-theorem not_anisotropic_of_isLocallyIsotropic_ternary {K : Type} [Field K] [NumberField K]
-    {V : Type*} [AddCommGroup V] [Module K V] (Q : _root_.QuadraticForm K V)
-    (hV : Module.finrank K V = 3) (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic := by
-  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  by_cases hQ : Q.Nondegenerate
-  · obtain ⟨p, ⟨e⟩⟩ := exists_presentedForm_equivalent Q hQ
-    rw [Equivalent.anisotropic_iff ⟨e⟩]
-    exact not_anisotropic_presentedForm_three p
-      (by simpa [hV] using e.toLinearEquiv.finrank_eq.symm)
-      ((QuadraticMap.Equivalent.isLocallyIsotropic_iff ⟨e⟩).mp hloc)
-  · exact fun hani ↦ hQ (QuadraticMap.Anisotropic.nondegenerate hani)
+section HasseMinkowskiSpecializations
 
 /-- **Ternary Hasse–Minkowski isotropy theorem over `ℚ`**: every ternary quadratic form over `ℚ`
 that is locally isotropic at every `ℚ_p` and `ℝ` is isotropic over `ℚ`. -/
 theorem not_anisotropic_of_isLocallyIsotropic_ternary_rat {V : Type*} [AddCommGroup V]
     [Module ℚ V] (Q : _root_.QuadraticForm ℚ V) (hV : Module.finrank ℚ V = 3)
     (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic :=
-  not_anisotropic_of_isLocallyIsotropic_ternary Q hV hloc
-
-end TernaryHasseMinkowski
-
-/-! ### 2. Full Hasse–Minkowski isotropy over number fields (rk ≥ 3) and over `ℚ` (all ranks) -/
-
-section FullHasseMinkowski
-
-private theorem not_anisotropic_of_isLocallyIsotropic_of_three_le_aux {K : Type} [Field K]
-    [NumberField K] :
-    ∀ n : ℕ, 3 ≤ n → ∀ {V : Type} [AddCommGroup V] [Module K V],
-      ∀ (Q : _root_.QuadraticForm K V), Module.finrank K V = n → Q.IsLocallyIsotropic →
-        ¬ Q.Anisotropic := by
-  intro n hn
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro V _ _ Q hV hloc
-    have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-    let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    by_cases hQ : Q.Nondegenerate
-    swap
-    · exact fun hani ↦ hQ (QuadraticMap.Anisotropic.nondegenerate hani)
-    rcases eq_or_lt_of_le hn with rfl | hn4
-    · exact not_anisotropic_of_isLocallyIsotropic_ternary Q hV hloc
-    rcases eq_or_lt_of_le (by omega : 4 ≤ n) with rfl | hn5
-    · exact not_anisotropic_of_isLocallyIsotropic_quaternary hQ hV hloc
-        (fun L _ _ p hp hploc ↦ not_anisotropic_presentedForm_three p hp hploc)
-    · refine not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank hQ (by omega) hloc ?_
-      intro p hp hploc
-      exact ih p.1 (by omega) (by omega) (presentedForm p) (Module.finrank_fin_fun K) hploc
+  have : FiniteDimensional ℚ V := Module.finite_of_finrank_pos (by omega)
+  not_anisotropic_of_isLocallyIsotropic hloc
 
 /-- **Hasse–Minkowski isotropy theorem (`finrank ≥ 3`)** over any number field `K : Type`: a
 quadratic form on a `K`-vector space of dimension at least `3` is isotropic over `K` if it is
@@ -332,121 +189,21 @@ locally isotropic at all finite and real places. -/
 theorem not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank {K : Type} [Field K]
     [NumberField K] {V : Type*} [AddCommGroup V] [Module K V]
     (Q : _root_.QuadraticForm K V) (hV : 3 ≤ Module.finrank K V)
-    (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic := by
+    (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic :=
   have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  by_cases hQ : Q.Nondegenerate
-  swap
-  · exact fun hani ↦ hQ (QuadraticMap.Anisotropic.nondegenerate hani)
-  rcases eq_or_lt_of_le hV with h3 | h4
-  · exact not_anisotropic_of_isLocallyIsotropic_ternary Q h3.symm hloc
-  rcases eq_or_lt_of_le (by omega : 4 ≤ Module.finrank K V) with h4' | h5
-  · exact not_anisotropic_of_isLocallyIsotropic_quaternary hQ h4'.symm hloc
-      (fun L _ _ p hp hploc ↦ not_anisotropic_presentedForm_three p hp hploc)
-  · refine not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank hQ (by omega) hloc ?_
-    intro p hp hploc
-    exact not_anisotropic_of_isLocallyIsotropic_of_three_le_aux p.1 (by omega)
-      (presentedForm p) (Module.finrank_fin_fun K) hploc
-
-/-- **Hasse–Minkowski isotropy equivalence (`finrank ≥ 3`)** over any number field `K : Type`: a
-quadratic form on a `K`-vector space of dimension at least `3` is isotropic over `K` if and only if
-it is locally isotropic at all finite and real places. -/
-theorem isLocallyIsotropic_iff_not_anisotropic_of_three_le_finrank {K : Type} [Field K]
-    [NumberField K] {V : Type*} [AddCommGroup V] [Module K V]
-    (Q : _root_.QuadraticForm K V) (hV : 3 ≤ Module.finrank K V) :
-    Q.IsLocallyIsotropic ↔ ¬ Q.Anisotropic :=
-  ⟨not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank Q hV,
-    Q.isLocallyIsotropic_of_not_anisotropic⟩
-
-private lemma isSquare_rat_of_pos_of_forall_padic {q : ℚ} (hq : 0 < q)
-    (hpadic : ∀ (p : ℕ) [Fact p.Prime], IsSquare (q : ℚ_[p])) : IsSquare q := by
-  refine Rat.isSquare_iff_even_factorization.mpr ⟨hq.le, fun p hp ↦ ?_⟩
-  let _ : Fact p.Prime := ⟨hp⟩
-  obtain ⟨y, hy⟩ := hpadic p
-  have hy0 : y ≠ 0 := fun hy0 ↦ by
-    rw [hy0, mul_zero] at hy
-    exact (Rat.cast_ne_zero.mpr hq.ne') hy
-  have hval := congrArg Padic.valuation hy
-  rw [Padic.valuation_ratCast, Padic.valuation_mul hy0 hy0] at hval
-  exact ⟨Padic.valuation y, by omega⟩
-
-private theorem not_anisotropic_binary_rat {V : Type*} [AddCommGroup V] [Module ℚ V]
-    [FiniteDimensional ℚ V] (Q : _root_.QuadraticForm ℚ V) (hQ : Q.Nondegenerate)
-    (hV : Module.finrank ℚ V = 2) (hloc : Q.IsLocallyIsotropic) : ¬ Q.Anisotropic := by
-  let _ : Invertible (2 : ℚ) := invertibleOfNonzero two_ne_zero
-  let u : ℚˣ := Additive.toMul (Quotient.out (RegularFormClass.discr (formClass Q hQ)))
-  have hu : RegularFormClass.discr (formClass Q hQ) = squareClass u :=
-    (squareClass_toMul_out _).symm
-  rw [not_anisotropic_iff_discr_eq_neg_one_of_finrank_eq_two Q hQ hV, hu,
-    squareClass_eq_iff_isSquare_mul]
-  have hreal : 0 < -((u : ℚ)) := by
-    let w : {w : InfinitePlace ℚ // w.IsReal} := ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩
-    let _ : Algebra ℚ ℝ := (embedding_of_isReal w.2).toAlgebra
-    have hloc_w := (isLocallyIsotropic_iff Q).mp hloc |>.2 w
-    have hd_w := discr_atRealPlace Q hQ w
-    dsimp only at hd_w
-    rw [not_anisotropic_iff_discr_eq_neg_one_of_finrank_eq_two _ (Nondegenerate.atRealPlace hQ w)
-      (by simpa using hV)] at hloc_w
-    rw [hloc_w, hu, RingHom.squareClassMap_apply, eq_comm,
-      squareClass_eq_iff_isSquare_mul] at hd_w
-    have hsq : IsSquare (-((u : ℚ) : ℝ)) := by
-      simpa [mul_comm, eq_ratCast] using Units.isSquare_coe_iff.mpr hd_w
-    rcases lt_or_gt_of_ne (neg_ne_zero.mpr u.ne_zero) with hlt | hgt
-    · exfalso; obtain ⟨r, hr⟩ := hsq
-      have : (0 : ℝ) ≤ r * r := mul_self_nonneg r
-      have : (-((u : ℚ) : ℝ)) < 0 := by exact_mod_cast hlt
-      linarith
-    · exact hgt
-  have hpadic (p : ℕ) [Fact p.Prime] : IsSquare (-((u : ℚ) : ℚ_[p])) := by
-    let v := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩
-    let _ : Algebra ℚ (v.adicCompletion ℚ) := instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
-    let _ : Invertible (2 : v.adicCompletion ℚ) :=
-      (Invertible.map (algebraMap ℚ (v.adicCompletion ℚ)) 2).copy 2 (map_ofNat _ _).symm
-    have hloc_v := (isLocallyIsotropic_iff Q).mp hloc |>.1 v
-    have hd_v := discr_atFinitePlace Q hQ v
-    dsimp only at hd_v
-    rw [not_anisotropic_iff_discr_eq_neg_one_of_finrank_eq_two _ (Nondegenerate.atFinitePlace hQ v)
-      (by simpa using hV)] at hloc_v
-    rw [hloc_v, hu, RingHom.squareClassMap_apply, eq_comm,
-      squareClass_eq_iff_isSquare_mul] at hd_v
-    have hsq_v : IsSquare (-(algebraMap ℚ (v.adicCompletion ℚ) (u : ℚ))) := by
-      simpa [mul_comm] using Units.isSquare_coe_iff.mpr hd_v
-    simpa [padicCompletionRingEquiv, eq_ratCast] using
-      hsq_v.map (padicCompletionRingEquiv ⟨p, Fact.out⟩)
-  obtain ⟨r, hr⟩ := isSquare_rat_of_pos_of_forall_padic hreal hpadic
-  refine Units.isSquare_coe_iff.mp ⟨r, ?_⟩
-  simpa [show (-1 : ℚ) * u = -u by ring, mul_comm] using hr
+  not_anisotropic_of_isLocallyIsotropic hloc
 
 /-- **Full Hasse–Minkowski isotropy theorem over `ℚ`**: every quadratic form on a
 finite-dimensional `ℚ`-vector space (of any rank) that is locally isotropic at every `ℚ_p` and `ℝ`
 is isotropic over `ℚ`. -/
 theorem not_anisotropic_of_isLocallyIsotropic_rat {V : Type*} [AddCommGroup V] [Module ℚ V]
     [FiniteDimensional ℚ V] (Q : _root_.QuadraticForm ℚ V) (hloc : Q.IsLocallyIsotropic) :
-    ¬ Q.Anisotropic := by
-  by_cases hQ : Q.Nondegenerate
-  swap; · exact fun hani ↦ hQ (QuadraticMap.Anisotropic.nondegenerate hani)
-  rcases (by omega : 3 ≤ Module.finrank ℚ V ∨ Module.finrank ℚ V = 2 ∨ Module.finrank ℚ V ≤ 1)
-    with h3 | h2 | h1
-  · exact not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank Q h3 hloc
-  · exact not_anisotropic_binary_rat Q hQ h2 hloc
-  · exfalso
-    let w : {w : InfinitePlace ℚ // w.IsReal} := ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩
-    let _ : Algebra ℚ ℝ := (embedding_of_isReal w.2).toAlgebra
-    exact ((isLocallyIsotropic_iff Q).mp hloc).2 w (QuadraticForm.anisotropic_of_finrank_le_one
-      (Q.atRealPlace w) (Nondegenerate.atRealPlace hQ w)
-      (by simpa [Module.finrank_baseChange] using h1))
+    ¬ Q.Anisotropic :=
+  not_anisotropic_of_isLocallyIsotropic hloc
 
-/-- **Full Hasse–Minkowski isotropy equivalence over `ℚ`**: a quadratic form on a
-finite-dimensional `ℚ`-vector space is isotropic over `ℚ` if and only if it is locally isotropic
-at every `ℚ_p` and `ℝ`. -/
-theorem isLocallyIsotropic_iff_not_anisotropic_rat {V : Type*} [AddCommGroup V] [Module ℚ V]
-    [FiniteDimensional ℚ V] (Q : _root_.QuadraticForm ℚ V) :
-    Q.IsLocallyIsotropic ↔ ¬ Q.Anisotropic :=
-  ⟨not_anisotropic_of_isLocallyIsotropic_rat Q, Q.isLocallyIsotropic_of_not_anisotropic⟩
+end HasseMinkowskiSpecializations
 
-end FullHasseMinkowski
-
-/-! ### 3. Real indefiniteness bridges and Meyer's theorem over `ℚ` -/
+/-! ### 2. Real indefiniteness bridges and Meyer's theorem over `ℚ` -/
 
 section RatMeyer
 
@@ -490,7 +247,7 @@ real localization is isotropic at every real place of `ℚ`. -/
 theorem not_anisotropic_atRealPlace_of_exists_pos_neg {V : Type*} [AddCommGroup V] [Module ℚ V]
     {Q : _root_.QuadraticForm ℚ V} (h : ∃ u v : V, 0 < Q u ∧ Q v < 0)
     (w : {w : InfinitePlace ℚ // w.IsReal}) :
-    let : Algebra ℚ ℝ := (embedding_of_isReal w.2).toAlgebra
+    let : Algebra ℚ ℝ := (embedding_of_isReal w.property).toAlgebra
     ¬ (Q.atRealPlace w).Anisotropic := by
   intro _ hani
   obtain ⟨u, v, hu, hv⟩ := h
@@ -498,7 +255,7 @@ theorem not_anisotropic_atRealPlace_of_exists_pos_neg {V : Type*} [AddCommGroup 
     ((represents_iff _ _).mp (((represents_iff _ _).mpr ⟨u, rfl⟩).atRealPlace w))
   obtain ⟨y, hy⟩ := Set.mem_range.mp
     ((represents_iff _ _).mp (((represents_iff _ _).mpr ⟨v, rfl⟩).atRealPlace w))
-  have hemb (q : ℚ) : embedding_of_isReal w.2 q = (q : ℝ) := by simp
+  have hemb (q : ℚ) : embedding_of_isReal w.property q = (q : ℝ) := by simp
   rcases (anisotropic_iff_posDef_or_negDef _).mp hani with hpos | hneg
   · have hy0 : y ≠ 0 := fun hy0 ↦ by
       rw [hy0, map_zero, hemb] at hy
@@ -516,14 +273,15 @@ theorem not_anisotropic_atRealPlace_of_exists_pos_neg {V : Type*} [AddCommGroup 
     have : (0 : ℝ) < (Q u : ℚ) := by exact_mod_cast hu
     rw [hemb] at hx; linarith
 
-/-- **Generalized Meyer's theorem over any number field `K : Type`**: a quadratic form of rank at
+/-- **Generalized Meyer's theorem over any number field `K`**: a quadratic form of rank at
 least `5` over `K` that is isotropic at every real place of `K` is isotropic over `K`. -/
-theorem not_anisotropic_of_five_le_finrank_of_forall_realPlace {K : Type} [Field K]
+theorem not_anisotropic_of_five_le_finrank_of_forall_realPlace {K : Type*} [Field K]
     [NumberField K] {V : Type*} [AddCommGroup V] [Module K V]
     (Q : _root_.QuadraticForm K V) (hV : 5 ≤ Module.finrank K V)
     (hreal : ∀ w : {w : InfinitePlace K // w.IsReal}, ¬ (Q.atRealPlace w).Anisotropic) :
     ¬ Q.Anisotropic :=
-  not_anisotropic_of_isLocallyIsotropic_of_three_le_finrank Q (by omega)
+  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
+  not_anisotropic_of_isLocallyIsotropic
     ((isLocallyIsotropic_iff Q).mpr ⟨not_anisotropic_atFinitePlace_of_five_le_finrank Q hV, hreal⟩)
 
 /-- **Meyer's theorem over `ℚ` (rational indefiniteness form)**: any quadratic form on a
@@ -533,7 +291,7 @@ theorem not_anisotropic_of_five_le_finrank_of_indefinite {V : Type*} [AddCommGro
     (Q : _root_.QuadraticForm ℚ V) (hV : 5 ≤ Module.finrank ℚ V)
     (hind : ∃ u v : V, 0 < Q u ∧ Q v < 0) : ¬ Q.Anisotropic :=
   not_anisotropic_of_five_le_finrank_of_forall_realPlace Q hV fun w ↦ by
-    let _ : Algebra ℚ ℝ := (embedding_of_isReal w.2).toAlgebra
+    let _ : Algebra ℚ ℝ := (embedding_of_isReal w.property).toAlgebra
     exact not_anisotropic_atRealPlace_of_exists_pos_neg hind w
 
 /-- **Meyer's theorem over `ℚ` (real base-change indefiniteness form)**: any quadratic form on a
@@ -550,7 +308,7 @@ end RatMeyer
 
 end QuadraticForm
 
-/-! ### 4. Integral Meyer's theorem and arbitrarily negative primitive vectors -/
+/-! ### 3. Integral Meyer's theorem and arbitrarily negative primitive vectors -/
 
 section IntegralSection
 
@@ -585,7 +343,7 @@ private lemma exists_primitive_smul_eq {M : Type*} [AddCommGroup M] [Module ℤ 
   refine ⟨g, y, hg_pos, hgy, hy_ne, fun d z hdz ↦ ?_⟩
   have hcoord (i) : d * b.repr z i = c i / (g : ℤ) := by
     have h1 := congrArg (fun m ↦ b.repr m i) hdz
-    rw [LinearMapClass.map_smul_of_tower, Finsupp.smul_apply, smul_eq_mul] at h1
+    rw [LinearMapClass.map_smul_of_tower, smul_apply, smul_eq_mul] at h1
     exact h1.trans (by simp [y, map_sum, Finsupp.single_apply])
   have hgdvd : g * d.natAbs ∣ g := by
     refine Finset.dvd_gcd fun i _ ↦ ?_
@@ -838,7 +596,7 @@ end LinearMap.BilinForm
 
 end IntegralSection
 
-/-! ### 5. Non-vacuity and sharpness witnesses -/
+/-! ### 4. Non-vacuity and sharpness witnesses -/
 
 section Witnesses
 
@@ -862,7 +620,8 @@ theorem meyerRankFiveFormRat_apply (x : Fin 5 → ℚ) :
 
 /-- `meyerRankFiveFormRat` is nondegenerate. -/
 theorem nondegenerate_meyerRankFiveFormRat : meyerRankFiveFormRat.Nondegenerate :=
-  nondegenerate_weightedSumSquares fun i ↦ isRegular_iff_ne_zero.mpr (by fin_cases i <;> norm_num)
+  nondegenerate_weightedSumSquares_iff.mpr fun i ↦
+    isRegular_iff_ne_zero.mpr (by fin_cases i <;> norm_num)
 
 /-- `meyerRankFiveFormRat` is indefinite over `ℚ` (and hence over `ℝ`). -/
 theorem indefinite_meyerRankFiveFormRat :
@@ -893,7 +652,8 @@ theorem sharpnessRankFourFormRat_apply (x : Fin 4 → ℚ) :
 
 /-- `sharpnessRankFourFormRat` is nondegenerate. -/
 theorem nondegenerate_sharpnessRankFourFormRat : sharpnessRankFourFormRat.Nondegenerate :=
-  nondegenerate_weightedSumSquares fun i ↦ isRegular_iff_ne_zero.mpr (by fin_cases i <;> norm_num)
+  nondegenerate_weightedSumSquares_iff.mpr fun i ↦
+    isRegular_iff_ne_zero.mpr (by fin_cases i <;> norm_num)
 
 /-- `sharpnessRankFourFormRat` is indefinite over `ℚ`. -/
 theorem indefinite_sharpnessRankFourFormRat :
@@ -903,7 +663,7 @@ theorem indefinite_sharpnessRankFourFormRat :
 /-- `sharpnessRankFourFormRat` is isotropic at the real place of `ℚ`. -/
 theorem not_anisotropic_atRealPlace_sharpnessRankFourFormRat
     (w : {w : InfinitePlace ℚ // w.IsReal}) :
-    let : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.2).toAlgebra
+    let : Algebra ℚ ℝ := (InfinitePlace.embedding_of_isReal w.property).toAlgebra
     ¬ (sharpnessRankFourFormRat.atRealPlace w).Anisotropic := by
   intro _
   exact not_anisotropic_atRealPlace_of_exists_pos_neg indefinite_sharpnessRankFourFormRat w
@@ -911,7 +671,7 @@ theorem not_anisotropic_atRealPlace_sharpnessRankFourFormRat
 /-- `sharpnessRankFourFormRat` is anisotropic at the finite place of `ℚ` above `3`, because it is
 the norm form of the quaternion algebra `(2, -3)_3` whose Hilbert symbol is `(2/3) = -1`. -/
 theorem anisotropic_sharpnessRankFourFormRat_atFinitePlace (v : HeightOneSpectrum (𝓞 ℚ))
-    (hv : (Rat.HeightOneSpectrum.primesEquiv v).1 = 3) :
+    (hv : (Rat.HeightOneSpectrum.primesEquiv v).val = 3) :
     (sharpnessRankFourFormRat.atFinitePlace v).Anisotropic := by
   obtain ⟨p, rfl⟩ := Rat.HeightOneSpectrum.primesEquiv.symm.surjective v
   simp only [Equiv.apply_symm_apply] at hv

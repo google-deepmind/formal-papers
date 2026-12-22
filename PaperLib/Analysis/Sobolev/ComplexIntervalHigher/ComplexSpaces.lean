@@ -69,6 +69,12 @@ subsets `Ω ⊆ ℝ` and bounded open intervals `(a, b)` (`a < b`), on top of
   `Sobolev.H20Complex.norm_deriv1L_le`, `Sobolev.H20Complex.norm_valueL_le`,
   `Sobolev.H20Complex.norm_le_mul_norm_deriv2L`, `Sobolev.H20Complex.norm_deriv2L_le`,
   `Sobolev.H20Complex.inner_deriv1L_h10`.
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -656,7 +662,7 @@ namespace W12Complex
 `W^{1,2}(Ω; ℂ) →L[ℂ] L²(Ω; ℂ)`. -/
 def derivL (Omega : Opens ℝ) :
     TauCeti.W12Complex (volume : Measure ℝ) Omega →L[ℂ] Lp ℂ 2 (volume.restrict (Omega : Set ℝ)) :=
-  (mkComplexLp Omega).comp (W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).complexifyL2
+  (mkComplexLp Omega).comp (W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).complexifyL2
 
 /-- Almost-everywhere evaluation of `Sobolev.W12Complex.derivL` in terms of `gradRe` and
 `gradIm`. -/
@@ -665,10 +671,10 @@ theorem derivL_apply_ae (Omega : Opens ℝ) (u : TauCeti.W12Complex (volume : Me
       derivL Omega u x =
         (TauCeti.W12Complex.gradRe u x : ℂ) + Complex.I * (TauCeti.W12Complex.gradIm u x : ℂ) := by
   filter_upwards [mkComplexLp_apply_ae Omega
-    ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 u)] with x hx
+    ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 u)] with x hx
   simpa only [derivL, comp_apply, ContinuousLinearMap.ofLp_complexifyL2_apply,
     ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im,
-    W1p.gradientL_apply, TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
+    TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
     TauCeti.W12Complex.re_def, TauCeti.W12Complex.im_def] using hx
 
 /-- Norm-squared decomposition `‖derivL Omega u‖² = ‖∇ u.re‖² + ‖∇ u.im‖²`. -/
@@ -676,7 +682,7 @@ theorem norm_derivL_sq (Omega : Opens ℝ) (u : TauCeti.W12Complex (volume : Mea
     ‖derivL Omega u‖ ^ 2 = ‖W1p.gradient u.re‖ ^ 2 + ‖W1p.gradient u.im‖ ^ 2 := by
   rw [derivL, comp_apply, norm_mkComplexLp, WithLp.complexification_norm_sq_eq]
   simp only [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_re,
-    ContinuousLinearMap.complexify_apply_im, W1p.gradientL_apply, TauCeti.W12Complex.re_def,
+    ContinuousLinearMap.complexify_apply_im, TauCeti.W12Complex.re_def,
     TauCeti.W12Complex.im_def]
 
 /-- Exact squared-norm decomposition on 1D `W^{1,2}(Ω; ℂ)`:
@@ -699,26 +705,26 @@ theorem inner_value_deriv_eq_neg_of_mem_w12Zero {Omega : Opens ℝ}
   have ⟨hre, him⟩ := (mem_w12ZeroSubmodule_iff u).mp hu
   have hval : ∀ w : TauCeti.W12Complex (volume : Measure ℝ) Omega,
       TauCeti.W12Complex.value w =
-        mkComplexLp Omega ((W1p.valueL (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 w) :=
+        mkComplexLp Omega ((W1p.value (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 w) :=
     fun w ↦ Lp.ext <| by
       filter_upwards [TauCeti.W12Complex.value_apply_ae w, mkComplexLp_apply_ae Omega
-        ((W1p.valueL (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 w)] with x h1 h2
+        ((W1p.value (mu := volume) (Omega := Omega) (p := 2)).complexifyL2 w)] with x h1 h2
       rw [h1, h2]
       simp only [ContinuousLinearMap.ofLp_complexifyL2_apply,
         ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im,
-        W1p.valueL_apply, TauCeti.W12Complex.re_def, TauCeti.W12Complex.im_def]
+        TauCeti.W12Complex.re_def, TauCeti.W12Complex.im_def]
   rw [hval u, hval v, derivL, comp_apply, comp_apply, inner_mkComplexLp, inner_mkComplexLp]
   apply Complex.ext
   · simp only [WithLp.complexification_re_inner, Complex.neg_re,
       ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_re,
-      ContinuousLinearMap.complexify_apply_im, W1p.valueL_apply, W1p.gradientL_apply]
+      ContinuousLinearMap.complexify_apply_im]
     rw [← TauCeti.W12Complex.re_def u, ← TauCeti.W12Complex.im_def u,
       ← TauCeti.W12Complex.re_def v, ← TauCeti.W12Complex.im_def v,
       Sobolev.inner_value_gradient_eq_neg_of_mem_w1p0Submodule hre v.re,
       Sobolev.inner_value_gradient_eq_neg_of_mem_w1p0Submodule him v.im]; ring
   · simp only [WithLp.complexification_im_inner, Complex.neg_im,
       ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_re,
-      ContinuousLinearMap.complexify_apply_im, W1p.valueL_apply, W1p.gradientL_apply]
+      ContinuousLinearMap.complexify_apply_im]
     rw [← TauCeti.W12Complex.re_def u, ← TauCeti.W12Complex.im_def u,
       ← TauCeti.W12Complex.re_def v, ← TauCeti.W12Complex.im_def v,
       Sobolev.inner_value_gradient_eq_neg_of_mem_w1p0Submodule hre v.im,
@@ -820,7 +826,7 @@ theorem norm_val {a b : ℝ} (u : H10Complex a b) : ‖u‖ = ‖u.val‖ := rfl
 private def toSubtypeLinearIsometryEquiv (a b : ℝ) :
     H10Complex a b ≃ₗᵢ[ℂ] w12ZeroSubmodule (volume : Measure ℝ) ⟨Ioo a b, isOpen_Ioo⟩ where
   toFun u := ⟨u.val, u.mem⟩
-  invFun u := ⟨u.1, u.2⟩
+  invFun u := ⟨u.val, u.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -880,18 +886,18 @@ theorem isCompactOperator_valueL {a b : ℝ} (hab : a < b) : IsCompactOperator (
   have hW1p := W1p.isCompactOperator_valueL_interval (p := 2) ENNReal.ofNat_ne_top hab
   have hcx : IsCompactOperator (TauCeti.W12Complex.valueL (mu := volume) (Omega := Ω)) := by
     have hcomp : IsCompactOperator
-        ((mkComplexLp Ω).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).complexifyL2) :=
+        ((mkComplexLp Ω).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2)).complexifyL2) :=
       (ContinuousLinearMap.isCompactOperator_complexifyL2 hW1p).clm_comp (mkComplexLp Ω)
     have heq : (TauCeti.W12Complex.valueL (mu := volume) (Omega := Ω) :
         TauCeti.W12Complex (volume : Measure ℝ) Ω → Lp ℂ 2 (volume.restrict (Ioo a b))) =
-        (mkComplexLp Ω).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).complexifyL2 := by
+        (mkComplexLp Ω).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2)).complexifyL2 := by
       funext u; apply Lp.ext
       filter_upwards [TauCeti.W12Complex.value_apply_ae u, mkComplexLp_apply_ae Ω
-        ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).complexifyL2 u)] with x h1 h2
+        ((W1p.value (mu := volume) (Omega := Ω) (p := 2)).complexifyL2 u)] with x h1 h2
       rw [TauCeti.W12Complex.valueL_apply, h1, comp_apply, h2]
       simp only [ContinuousLinearMap.ofLp_complexifyL2_apply,
         ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im,
-        W1p.valueL_apply, TauCeti.W12Complex.re_def, TauCeti.W12Complex.im_def]
+        TauCeti.W12Complex.re_def, TauCeti.W12Complex.im_def]
     exact heq ▸ hcomp
   exact hcx.comp_clm (valL a b)
 
@@ -1098,7 +1104,7 @@ theorem norm_val {a b : ℝ} (w : H20Complex a b) : ‖w‖ = ‖w.val‖ := rfl
 private def toSubtypeLinearIsometryEquiv (a b : ℝ) :
     H20Complex a b ≃ₗᵢ[ℂ] w22ZeroSubmodule ⟨Ioo a b, isOpen_Ioo⟩ where
   toFun w := ⟨w.val, w.mem⟩
-  invFun w := ⟨w.1, w.2⟩
+  invFun w := ⟨w.val, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

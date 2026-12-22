@@ -7,7 +7,6 @@ module
 public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.Complex.CanonicalProduct.ElementaryFactor
-public import TauCeti.Analysis.Complex.GrowthOrder
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 
 import Mathlib.Analysis.Complex.AbsMax
@@ -17,24 +16,22 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
-import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
-import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Topology.Algebra.InfiniteSum.Field
 import TauCeti.Analysis.Complex.DivisorFactorization
+import TauCeti.Analysis.Complex.GrowthOrder
 import TauCeti.Analysis.Complex.GrowthOrder.Exponential
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 import TauCeti.Analysis.Meromorphic.Conj
-import TauCeti.NumberTheory.LSeries.MellinGrowth
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 
 /-!
 # Hadamard Factorization and Partial Fraction Expansion of `ξ`
 
-This module establishes the foundational analytic estimates for `riemannZeta`, the order-one
-growth and zero-indexing of `TauCeti.LFunctions.zetaEntireCompletion`, its genus-one Hadamard
-factorization, and the symmetric partial-fraction expansion of `ξ'/ξ`.
+This module establishes the foundational analytic estimates for `riemannZeta`, the zero-indexing of
+`TauCeti.LFunctions.zetaEntireCompletion`, its genus-one Hadamard factorization in
+multiplicity-expanded form, and the symmetric partial-fraction expansion of `ξ'/ξ`.
 
 ## Main results
 
@@ -42,7 +39,6 @@ factorization, and the symmetric partial-fraction expansion of `ξ'/ξ`.
   `ζ(s) = s / (s - 1) - s ∫_1^∞ {t} t^{-(s + 1)} dt` for `0 < s.re` and `s ≠ 1`.
 * `Complex.norm_riemannZeta_le_of_re_pos`, `Complex.norm_riemannZeta_le_twelve_mul`,
   `Complex.re_riemannZeta_ge_one_third`: explicit upper and lower bounds for `ζ(s)`.
-* `Complex.orderLE_zetaEntireCompletion`: `TauCeti.OrderLE zetaEntireCompletion 1`.
 * `Complex.ZetaZeroIdx` and `Complex.zetaZeroVal`: multiplicity-expanded index type of
   nontrivial zeros of `ζ`, with symmetries `zetaZeroOneSub`, `zetaZeroConj`,
   `zetaZeroOneSubConj` and summability `summable_zetaZeroVal_norm_rpow`.
@@ -323,173 +319,7 @@ theorem re_riemannZeta_ge_one_third {s : ℂ} (hs : 2 ≤ s.re) :
     linarith [neg_le_of_abs_le (Complex.abs_re_le_norm (∑' n : ℕ, 1 / ((n : ℂ) + 2) ^ s))]
   nlinarith
 
-/-! ### 2. Order-one growth, symmetries, and zero indexing of `ξ` -/
-
-private lemma norm_evenKernel_zero_sub_one_le {u : ℝ} (hu : 1 < u) :
-    ‖(HurwitzZeta.evenKernel 0 u : ℂ) - 1‖ ≤ 4 * Real.exp (-π * u ^ (1 : ℝ)) := by
-  have hu0 : 0 < u := zero_lt_one.trans hu
-  have hsum := HurwitzZeta.hasSum_int_evenKernel₀ (0 : ℝ) hu0
-  simp only [QuotientAddGroup.mk_zero, ↓reduceIte, add_zero] at hsum
-  set f : ℤ → ℝ := fun n ↦ if n = 0 then (0 : ℝ) else Real.exp (-π * (n : ℝ) ^ 2 * u)
-  have hf_sum : HasSum f (HurwitzZeta.evenKernel 0 u - 1) := by
-    refine hsum.congr_fun fun n ↦ ?_
-    by_cases hn : n = 0 <;> simp [f, hn]
-  have hf_even : ∀ n : ℤ, f (-n) = f n := fun n ↦ by simp [f]
-  have hsum_pos : Summable fun k : ℕ ↦ Real.exp (-π * ((k : ℝ) + 1) ^ 2 * u) := by
-    have h1 := hf_sum.summable.comp_injective
-      (show Function.Injective (fun k : ℕ ↦ ((k + 1 : ℕ) : ℤ)) from fun a b h ↦ by
-        dsimp at h; omega)
-    refine h1.congr fun k ↦ ?_
-    have hk : ((k : ℤ) + 1) ≠ 0 := by omega
-    simp [f, Nat.cast_add, Nat.cast_one, hk]
-  have hgeom : Summable fun k : ℕ ↦ Real.exp (-π * u) ^ (k + 1) := by
-    have hr : Real.exp (-π * u) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos])
-    exact ((summable_geometric_of_lt_one (Real.exp_pos _).le hr).mul_left
-      (Real.exp (-π * u))).congr fun k ↦ by rw [pow_succ']
-  have hsplit : HurwitzZeta.evenKernel 0 u - 1 =
-      2 * ∑' k : ℕ, Real.exp (-π * ((k : ℝ) + 1) ^ 2 * u) := by
-    rw [← hf_sum.tsum_eq, tsum_int_eq_zero_add_two_mul_tsum_pnat hf_even hf_sum.summable]
-    simp only [f, ↓reduceIte, zero_add, nsmul_eq_mul, Nat.cast_ofNat]
-    congr 1
-    rw [← (Equiv.pnatEquivNat.symm).tsum_eq]
-    refine tsum_congr fun k ↦ ?_
-    have hk : ((k : ℤ) + 1) ≠ 0 := by omega
-    simp [Nat.cast_add, Nat.cast_one, hk]
-  have hterm_le (k : ℕ) :
-      Real.exp (-π * ((k : ℝ) + 1) ^ 2 * u) ≤ Real.exp (-π * u) ^ (k + 1) := by
-    rw [← Real.exp_nat_mul]
-    apply Real.exp_le_exp.mpr
-    have hk : (k : ℝ) + 1 ≤ ((k : ℝ) + 1) ^ 2 := by
-      nlinarith [Nat.cast_nonneg (α := ℝ) k]
-    have hpu : 0 ≤ π * u := by positivity
-    push_cast
-    nlinarith
-  have hge0 : 0 ≤ HurwitzZeta.evenKernel 0 u - 1 := by
-    rw [hsplit]
-    exact mul_nonneg zero_le_two (tsum_nonneg fun _ ↦ (Real.exp_pos _).le)
-  have hgeom_val : ∑' k : ℕ, Real.exp (-π * u) ^ (k + 1) =
-      Real.exp (-π * u) * (1 - Real.exp (-π * u))⁻¹ := by
-    have hr : Real.exp (-π * u) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos])
-    rw [show (fun k : ℕ ↦ Real.exp (-π * u) ^ (k + 1)) =
-        fun k ↦ Real.exp (-π * u) * Real.exp (-π * u) ^ k from funext fun k ↦ pow_succ' _ _,
-      tsum_mul_left, tsum_geometric_of_lt_one (Real.exp_pos _).le hr]
-  have hexp_half : Real.exp (-π * u) ≤ 1 / 2 := by
-    have hpi3 : (3 : ℝ) < π := Real.pi_gt_three
-    have hpu : π * u + 1 ≤ Real.exp (π * u) := Real.add_one_le_exp (π * u)
-    rw [show -π * u = -(π * u) by ring, Real.exp_neg, one_div]
-    have h1 : (2 : ℝ) ≤ Real.exp (π * u) := by nlinarith
-    exact inv_anti₀ two_pos h1
-  have hnorm_eq : ‖(HurwitzZeta.evenKernel 0 u : ℂ) - 1‖ = HurwitzZeta.evenKernel 0 u - 1 := by
-    rw [← ofReal_one, ← ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hge0]
-  rw [hnorm_eq, hsplit, Real.rpow_one]
-  calc 2 * ∑' k : ℕ, Real.exp (-π * ((k : ℝ) + 1) ^ 2 * u)
-      ≤ 2 * ∑' k : ℕ, Real.exp (-π * u) ^ (k + 1) :=
-        mul_le_mul_of_nonneg_left (hsum_pos.tsum_le_tsum hterm_le hgeom) zero_le_two
-    _ = 2 * (Real.exp (-π * u) * (1 - Real.exp (-π * u))⁻¹) := by rw [hgeom_val]
-    _ ≤ 2 * (Real.exp (-π * u) * 2) := by
-        have hpos : 0 < 1 - Real.exp (-π * u) := by linarith
-        have hinv : (1 - Real.exp (-π * u))⁻¹ ≤ 2 := by
-          rw [inv_le_comm₀ hpos two_pos]; linarith
-        gcongr
-    _ = 4 * Real.exp (-π * u) := by ring
-
-/-- The entire completion `ξ(s) = s(s - 1) Λ₀(s) + 1` has order at most `1`. -/
-theorem orderLE_zetaEntireCompletion :
-    TauCeti.OrderLE TauCeti.LFunctions.zetaEntireCompletion 1 := by
-  have hΛ₀_fe : TauCeti.OrderLE (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ 1 := by
-    refine (HurwitzZeta.hurwitzEvenFEPair 0).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow
-      (C₁ := 4) (c₁ := π) (α₁ := 1) (C₂ := 4) (c₂ := π) (α₂ := 1)
-      (by norm_num) Real.pi_pos zero_lt_one (by norm_num) Real.pi_pos zero_lt_one ?_ ?_
-    · intro u hu
-      simpa [HurwitzZeta.hurwitzEvenFEPair] using norm_evenKernel_zero_sub_one_le hu
-    · intro u hu
-      simpa [HurwitzZeta.hurwitzEvenFEPair, ← HurwitzZeta.evenKernel_eq_cosKernel_of_zero] using
-        norm_evenKernel_zero_sub_one_le hu
-  have hΛ₀ : TauCeti.OrderLE completedRiemannZeta₀ 1 := by
-    have heq : completedRiemannZeta₀ =
-        fun s : ℂ ↦ (2 : ℂ)⁻¹ * (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ ((2 : ℂ)⁻¹ * s + 0) := by
-      ext s
-      rw [completedRiemannZeta₀, HurwitzZeta.completedHurwitzZetaEven₀, add_zero, div_eq_inv_mul,
-        div_eq_inv_mul]
-    rw [heq]
-    exact (hΛ₀_fe.comp_mul_add (2 : ℂ)⁻¹ 0).const_mul (2 : ℂ)⁻¹
-  have hpoly : TauCeti.OrderLE (fun s : ℂ ↦ s * (s - 1)) 1 := by
-    have hp : TauCeti.OrderLE (Polynomial.X * (Polynomial.X - 1 : Polynomial ℂ)).eval 1 :=
-      (Polynomial.orderLE_eval _).mono zero_le_one
-    have hfun : (Polynomial.X * (Polynomial.X - 1 : Polynomial ℂ)).eval =
-        fun s : ℂ ↦ s * (s - 1) := by
-      ext s; simp
-    rwa [hfun] at hp
-  have heq_xi : TauCeti.LFunctions.zetaEntireCompletion =
-      fun s : ℂ ↦ (s * (s - 1)) * completedRiemannZeta₀ s + 1 :=
-    funext TauCeti.LFunctions.zetaEntireCompletion_def
-  rw [heq_xi]
-  exact (hpoly.mul hΛ₀).add (TauCeti.orderLE_const 1 1)
-
-/-- Conjugation symmetry of the entire completion: `ξ(conj s) = conj (ξ s)`. -/
-theorem zetaEntireCompletion_conj (s : ℂ) :
-    TauCeti.LFunctions.zetaEntireCompletion (conj s) =
-      conj (TauCeti.LFunctions.zetaEntireCompletion s) := by
-  by_cases hs0 : s = 0
-  · subst hs0; simp
-  by_cases hs1 : s = 1
-  · subst hs1; simp
-  have hcs0 : conj s ≠ 0 := by simpa using hs0
-  have hcs1 : conj s ≠ 1 := by
-    intro h
-    apply hs1
-    simpa using congrArg conj h
-  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hcs0 hcs1,
-    TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs0 hs1, completedRiemannZeta_conj]
-  simp
-
-/-- The entire completion `ξ` has no zeros on the closed half-plane `1 ≤ s.re`. -/
-theorem zetaEntireCompletion_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
-    TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 := by
-  by_cases hs1 : s = 1
-  · subst hs1; simp
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs; linarith
-  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs0 hs1]
-  have hG : Gammaℝ s ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by linarith)
-  have hζ : riemannZeta s ≠ 0 := riemannZeta_ne_zero_of_one_le_re hs
-  have hΛ : completedRiemannZeta s = Gammaℝ s * riemannZeta s := by
-    rw [riemannZeta_def_of_ne_zero hs0, mul_div_cancel₀ _ hG]
-  rw [hΛ]
-  exact mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) (mul_ne_zero hG hζ)
-
-/-- The entire completion `ξ` has no zeros on the closed half-plane `s.re ≤ 0`. -/
-theorem zetaEntireCompletion_ne_zero_of_re_le_zero {s : ℂ} (hs : s.re ≤ 0) :
-    TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 := by
-  rw [← TauCeti.LFunctions.zetaEntireCompletion_one_sub]
-  exact zetaEntireCompletion_ne_zero_of_one_le_re (by simp; linarith)
-
-/-- The entire completion `ξ` has no real zeros. -/
-theorem zetaEntireCompletion_ne_zero_of_real (σ : ℝ) :
-    TauCeti.LFunctions.zetaEntireCompletion (σ : ℂ) ≠ 0 := by
-  rcases le_or_gt σ 0 with h0 | h0
-  · exact zetaEntireCompletion_ne_zero_of_re_le_zero (by simpa using h0)
-  rcases le_or_gt 1 σ with h1 | h1
-  · exact zetaEntireCompletion_ne_zero_of_one_le_re (by simpa using h1)
-  have hs0 : (σ : ℂ) ≠ 0 := ofReal_ne_zero.mpr h0.ne'
-  have hs1 : (σ : ℂ) ≠ 1 := by exact_mod_cast h1.ne
-  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs0 hs1]
-  have hG : Gammaℝ (σ : ℂ) ≠ 0 := Gammaℝ_ne_zero_of_re_pos (by simpa using h0)
-  have hζ : riemannZeta (σ : ℂ) ≠ 0 := (TauCeti.riemannZeta_lt_zero h0 h1).ne
-  have hΛ : completedRiemannZeta (σ : ℂ) = Gammaℝ (σ : ℂ) * riemannZeta (σ : ℂ) := by
-    rw [riemannZeta_def_of_ne_zero hs0, mul_div_cancel₀ _ hG]
-  rw [hΛ]
-  exact mul_ne_zero (mul_ne_zero hs0 (sub_ne_zero.mpr hs1)) (mul_ne_zero hG hζ)
-
-/-- In the right half-plane away from `1`, the zeros of `ξ` coincide with the zeros of `ζ`. -/
-theorem zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) :
-    TauCeti.LFunctions.zetaEntireCompletion s = 0 ↔ riemannZeta s = 0 := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
-  rw [TauCeti.LFunctions.zetaEntireCompletion_eq_mul hs0 hs1]
-  have hG : Gammaℝ s ≠ 0 := Gammaℝ_ne_zero_of_re_pos hs
-  have hΛ : completedRiemannZeta s = Gammaℝ s * riemannZeta s := by
-    rw [riemannZeta_def_of_ne_zero hs0, mul_div_cancel₀ _ hG]
-  rw [hΛ]
-  simp [hs0, sub_ne_zero.mpr hs1, hG]
+/-! ### 2. Symmetries and zero indexing of `ξ` -/
 
 /-- Distinct zeros of `ξ` as the support subtype of its divisor on `ℂ`. -/
 abbrev ZetaZeroSupport : Type :=
@@ -563,12 +393,12 @@ theorem divisor_zetaEntireCompletion_ne_zero_iff (s : ℂ) :
 /-- Every zero in the divisor support satisfies `ξ ρ = 0`. -/
 theorem zetaEntireCompletion_zetaZeroVal (i : ZetaZeroIdx) :
     TauCeti.LFunctions.zetaEntireCompletion (zetaZeroVal i) = 0 :=
-  (divisor_zetaEntireCompletion_ne_zero_iff _).mp i.1.2
+  (divisor_zetaEntireCompletion_ne_zero_iff _).mp i.1.property
 
 /-- Every nontrivial zero has strictly positive multiplicity. -/
 theorem zetaZeroMult_pos (ρ : ZetaZeroSupport) : 0 < zetaZeroMult ρ := by
   have hne : MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (ρ : ℂ) ≠ 0 :=
-    ρ.2
+    ρ.property
   have hge := divisor_zetaEntireCompletion_nonneg (ρ : ℂ)
   rw [zetaZeroMult_def]
   omega
@@ -583,15 +413,9 @@ theorem intCast_zetaZeroMult (ρ : ZetaZeroSupport) :
 theorem zetaZeroVal_mem_criticalStrip (i : ZetaZeroIdx) :
     0 < (zetaZeroVal i).re ∧ (zetaZeroVal i).re < 1 ∧ (zetaZeroVal i).im ≠ 0 := by
   have hz := zetaEntireCompletion_zetaZeroVal i
-  refine ⟨?_, ?_, ?_⟩
-  · by_contra h
-    exact zetaEntireCompletion_ne_zero_of_re_le_zero (not_lt.mp h) hz
-  · by_contra h
-    exact zetaEntireCompletion_ne_zero_of_one_le_re (not_lt.mp h) hz
-  · intro him
-    have hreal : zetaZeroVal i = ((zetaZeroVal i).re : ℂ) := Complex.ext rfl (by simpa using him)
-    rw [hreal] at hz
-    exact zetaEntireCompletion_ne_zero_of_real _ hz
+  have hre := TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero hz
+  exact ⟨hre.1, hre.2,
+    fun him ↦ TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_im_eq_zero him hz⟩
 
 /-- Every nontrivial zero is nonzero. -/
 theorem zetaZeroVal_ne_zero (i : ZetaZeroIdx) : zetaZeroVal i ≠ 0 := by
@@ -621,7 +445,7 @@ private lemma divisor_zetaEntireCompletion_conj (s : ℂ) :
   have hfun : conj ∘ TauCeti.LFunctions.zetaEntireCompletion ∘ conj =
       TauCeti.LFunctions.zetaEntireCompletion := by
     ext z
-    simp
+    simp [TauCeti.LFunctions.zetaEntireCompletion_conj]
   have hord := TauCeti.meromorphicOrderAt_conj_conj
     (f := TauCeti.LFunctions.zetaEntireCompletion) (x := s)
   rw [hfun] at hord
@@ -631,12 +455,12 @@ private noncomputable def zetaZeroOneSubSupport : ZetaZeroSupport ≃ ZetaZeroSu
   toFun ρ := ⟨1 - (ρ : ℂ), by
     have h : MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (1 - (ρ : ℂ)) ≠
         0 := by
-      rw [divisor_zetaEntireCompletion_one_sub]; exact ρ.2
+      rw [divisor_zetaEntireCompletion_one_sub]; exact ρ.property
     exact h⟩
   invFun ρ := ⟨1 - (ρ : ℂ), by
     have h : MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (1 - (ρ : ℂ)) ≠
         0 := by
-      rw [divisor_zetaEntireCompletion_one_sub]; exact ρ.2
+      rw [divisor_zetaEntireCompletion_one_sub]; exact ρ.property
     exact h⟩
   left_inv ρ := Subtype.ext (by simp)
   right_inv ρ := Subtype.ext (by simp)
@@ -658,10 +482,10 @@ theorem zetaZeroVal_zetaZeroOneSub (i : ZetaZeroIdx) :
 private noncomputable def zetaZeroConjSupport : ZetaZeroSupport ≃ ZetaZeroSupport where
   toFun ρ := ⟨conj (ρ : ℂ), by
     change MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (conj (ρ : ℂ)) ≠ 0
-    rw [divisor_zetaEntireCompletion_conj]; exact ρ.2⟩
+    rw [divisor_zetaEntireCompletion_conj]; exact ρ.property⟩
   invFun ρ := ⟨conj (ρ : ℂ), by
     change MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ (conj (ρ : ℂ)) ≠ 0
-    rw [divisor_zetaEntireCompletion_conj]; exact ρ.2⟩
+    rw [divisor_zetaEntireCompletion_conj]; exact ρ.property⟩
   left_inv ρ := Subtype.ext (by simp)
   right_inv ρ := Subtype.ext (by simp)
 
@@ -704,7 +528,7 @@ theorem finite_zetaZeroIdx_norm_le (R : ℝ) :
 /-- Summability of `‖ρ_i‖ ^ (-p)` over all nontrivial zeros (with multiplicity) for `p > 1`. -/
 theorem summable_zetaZeroVal_norm_rpow {p : ℝ} (hp : 1 < p) :
     Summable (fun i : ZetaZeroIdx ↦ ‖zetaZeroVal i‖ ^ (-p)) := by
-  have hsupp := orderLE_zetaEntireCompletion.summable_divisor_mul_norm_rpow
+  have hsupp := TauCeti.LFunctions.orderLE_zetaEntireCompletion.summable_divisor_mul_norm_rpow
     TauCeti.LFunctions.differentiable_zetaEntireCompletion hp
   refine (summable_sigma_of_nonneg (fun i : ZetaZeroIdx ↦
     Real.rpow_nonneg (norm_nonneg (zetaZeroVal i)) (-p))).mpr ⟨fun ρ ↦
@@ -794,54 +618,54 @@ private lemma zetaCanonicalProd_zero : zetaCanonicalProd 0 = 1 := by simp [zetaC
 private lemma zetaCanonicalProd_split (F : Finset ZetaZeroIdx) (s : ℂ) :
     zetaCanonicalProd s =
       (∏ i ∈ F, weierstrassFactor 1 (s / zetaZeroVal i)) *
-        ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.1) := by
+        ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.val) := by
   have htail_m : Multipliable (fun i : ↑(F : Set ZetaZeroIdx)ᶜ ↦
-      weierstrassFactor 1 (s / zetaZeroVal i.1)) := by
+      weierstrassFactor 1 (s / zetaZeroVal i.val)) := by
     simpa [add_sub_cancel] using
       multipliable_one_add_of_summable ((summable_norm_weierstrass_sub_one s).subtype _)
   have hfin_m : Multipliable (fun i : ↑(F : Set ZetaZeroIdx) ↦
-      weierstrassFactor 1 (s / zetaZeroVal i.1)) := (hasProd_fintype _).multipliable
+      weierstrassFactor 1 (s / zetaZeroVal i.val)) := (hasProd_fintype _).multipliable
   rw [zetaCanonicalProd_def, ← Multipliable.tprod_mul_tprod_compl hfin_m htail_m, tprod_fintype]
   congr 1
-  exact Finset.prod_bij (fun (b : ↑(F : Set ZetaZeroIdx)) _ ↦ b.1) (fun b _ ↦ b.2)
+  exact Finset.prod_bij (fun (b : ↑(F : Set ZetaZeroIdx)) _ ↦ b.val) (fun b _ ↦ b.property)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun i hi ↦ ⟨⟨i, hi⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma differentiableOn_tailProd (F : Finset ZetaZeroIdx) :
     Differentiable ℂ (fun s : ℂ ↦
-      ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.1)) := by
+      ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.val)) := by
   rw [← differentiableOn_univ]
   have hloc : TendstoLocallyUniformlyOn
       (fun G : Finset ↑(F : Set ZetaZeroIdx)ᶜ ↦ fun s : ℂ ↦
-        ∏ i ∈ G, weierstrassFactor 1 (s / zetaZeroVal i.1))
+        ∏ i ∈ G, weierstrassFactor 1 (s / zetaZeroVal i.val))
       (fun s : ℂ ↦ ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ,
-        weierstrassFactor 1 (s / zetaZeroVal i.1)) atTop Set.univ := by
+        weierstrassFactor 1 (s / zetaZeroVal i.val)) atTop Set.univ := by
     refine hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ fun K _ hK ↦ ?_
     obtain ⟨M, _, hbd⟩ := eventually_norm_weierstrass_sub_one_le hK
     have hbd' : ∀ᶠ i : ↑(F : Set ZetaZeroIdx)ᶜ in cofinite, ∀ s ∈ K,
-        ‖weierstrassFactor 1 (s / zetaZeroVal i.1) - 1‖ ≤
-          (3 * M ^ 2) * (‖zetaZeroVal i.1‖ ^ 2)⁻¹ :=
+        ‖weierstrassFactor 1 (s / zetaZeroVal i.val) - 1‖ ≤
+          (3 * M ^ 2) * (‖zetaZeroVal i.val‖ ^ 2)⁻¹ :=
       Subtype.coe_injective.tendsto_cofinite.eventually hbd
     have hprod := Summable.hasProdUniformlyOn_one_add
       (f := fun i : ↑(F : Set ZetaZeroIdx)ᶜ ↦ fun s : ℂ ↦
-        weierstrassFactor 1 (s / zetaZeroVal i.1) - 1)
+        weierstrassFactor 1 (s / zetaZeroVal i.val) - 1)
       hK ((summable_zetaZeroVal_inv_norm_sq.mul_left (3 * M ^ 2)).subtype _) hbd'
       (fun i ↦ (((differentiable_weierstrassFactor 1).comp
-        (differentiable_id.div_const (zetaZeroVal i.1))).sub_const 1).continuous.continuousOn)
+        (differentiable_id.div_const (zetaZeroVal i.val))).sub_const 1).continuous.continuousOn)
     exact (hprod.congr (Eventually.of_forall fun G s _ ↦
       Finset.prod_congr rfl fun i _ ↦ by ring)).congr_right fun _ _ ↦ by simp
   exact hloc.differentiableOn
     (Eventually.of_forall fun G ↦ (differentiable_finset_prod G fun i _ ↦
       (differentiable_weierstrassFactor 1).comp
-        (differentiable_id.div_const (zetaZeroVal i.1))).differentiableOn) isOpen_univ
+        (differentiable_id.div_const (zetaZeroVal i.val))).differentiableOn) isOpen_univ
 
 private lemma tailProd_ne_zero {F : Finset ZetaZeroIdx} {s : ℂ}
     (hs : ∀ i : ZetaZeroIdx, i ∉ F → s ≠ zetaZeroVal i) :
-    (∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.1)) ≠ 0 := by
+    (∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.val)) ≠ 0 := by
   have hne : ∀ i : ↑(F : Set ZetaZeroIdx)ᶜ,
-      1 + (weierstrassFactor 1 (s / zetaZeroVal i.1) - 1) ≠ 0 := fun i ↦ by
+      1 + (weierstrassFactor 1 (s / zetaZeroVal i.val) - 1) ≠ 0 := fun i ↦ by
     rw [add_sub_cancel, ne_eq, weierstrassFactor_eq_zero_iff 1]
-    exact fun hdiv ↦ hs i.1 i.2 ((div_eq_one_iff_eq (zetaZeroVal_ne_zero i.1)).mp hdiv)
+    exact fun hdiv ↦ hs i.val i.property ((div_eq_one_iff_eq (zetaZeroVal_ne_zero i.val)).mp hdiv)
   simpa [add_sub_cancel] using
     tprod_one_add_ne_zero_of_summable hne ((summable_norm_weierstrass_sub_one s).subtype _)
 
@@ -857,14 +681,14 @@ private lemma divisor_zetaCanonicalProd :
   set F : Finset ZetaZeroIdx := (finite_zetaZeroIdx_norm_le (‖z‖ + 1)).toFinset
   have hsplit : zetaCanonicalProd = fun s : ℂ ↦
       (∏ i ∈ F, weierstrassFactor 1 (s / zetaZeroVal i)) *
-        ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.1) :=
+        ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (s / zetaZeroVal i.val) :=
     funext (zetaCanonicalProd_split F)
   have hQ_ne : (∏' i : ↑(F : Set ZetaZeroIdx)ᶜ,
-      weierstrassFactor 1 (z / zetaZeroVal i.1)) ≠ 0 :=
+      weierstrassFactor 1 (z / zetaZeroVal i.val)) ≠ 0 :=
     tailProd_ne_zero fun i hi hiz ↦ hi (by rw [Set.Finite.mem_toFinset]; simp [← hiz])
   have hQ_ord : meromorphicOrderAt
       (fun s : ℂ ↦ ∏' i : ↑(F : Set ZetaZeroIdx)ᶜ,
-        weierstrassFactor 1 (s / zetaZeroVal i.1)) z = 0 := by
+        weierstrassFactor 1 (s / zetaZeroVal i.val)) z = 0 := by
     have han := (differentiableOn_tailProd F).analyticAt z
     rw [han.meromorphicOrderAt_eq, han.analyticOrderAt_eq_zero.mpr hQ_ne]; rfl
   have hfac_ord (i : ZetaZeroIdx) :
@@ -911,7 +735,7 @@ private lemma divisor_zetaCanonicalProd :
       ext i
       simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
       intro _ hiz
-      have hne := i.1.2
+      have hne := i.1.property
       rw [← zetaZeroVal_def i, hiz] at hne
       exact hne hz
     rw [hfilt, Finset.card_empty, Nat.cast_zero, ← hmξ.divisor_apply (mem_univ z), hz]
@@ -1014,88 +838,88 @@ private lemma norm_zetaCanonicalProd_ge_on_good_circle {q : ℝ} (hq1 : 1 < q) (
   rw [zetaCanonicalProd_split F z, norm_mul]
   -- 1. Lower bound on the infinite tail (where ‖ρ_i‖ > 6R ≥ 3r, so ‖z/ρ_i‖ ≤ 1/3).
   have htail_ge : Real.exp (-(6 * r ^ q * S)) ≤
-      ‖∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (z / zetaZeroVal i.1)‖ := by
+      ‖∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (z / zetaZeroVal i.val)‖ := by
     have htail_m : Multipliable (fun i : ↑(F : Set ZetaZeroIdx)ᶜ ↦
-        weierstrassFactor 1 (z / zetaZeroVal i.1)) := by
+        weierstrassFactor 1 (z / zetaZeroVal i.val)) := by
       simpa [add_sub_cancel] using
         multipliable_one_add_of_summable ((summable_norm_weierstrass_sub_one z).subtype _)
     rw [Multipliable.norm_tprod htail_m]
     have hterm_log (i : ↑(F : Set ZetaZeroIdx)ᶜ) :
-        -(6 * r ^ q * ‖zetaZeroVal i.1‖ ^ (-q)) ≤
-          Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ := by
-      have hgt : 6 * R < ‖zetaZeroVal i.1‖ := by
-        have hnot := i.2
+        -(6 * r ^ q * ‖zetaZeroVal i.val‖ ^ (-q)) ≤
+          Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ := by
+      have hgt : 6 * R < ‖zetaZeroVal i.val‖ := by
+        have hnot := i.property
         simp only [Set.mem_compl_iff, Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
           not_le, F] at hnot
         exact hnot
-      have hρ0 : 0 < ‖zetaZeroVal i.1‖ := by linarith
-      have hrat : ‖z / zetaZeroVal i.1‖ ≤ 1 / 3 := by
+      have hρ0 : 0 < ‖zetaZeroVal i.val‖ := by linarith
+      have hrat : ‖z / zetaZeroVal i.val‖ ≤ 1 / 3 := by
         rw [norm_div, hz_norm, div_le_iff₀ hρ0]; linarith [hr_mem.2]
-      have hdev : ‖weierstrassFactor 1 (z / zetaZeroVal i.1) - 1‖ ≤
-          3 * ‖z / zetaZeroVal i.1‖ ^ 2 :=
+      have hdev : ‖weierstrassFactor 1 (z / zetaZeroVal i.val) - 1‖ ≤
+          3 * ‖z / zetaZeroVal i.val‖ ^ 2 :=
         (norm_weierstrassFactor_sub_one_le 1 (hrat.trans (by norm_num))).trans
-          (by nlinarith [sq_nonneg ‖z / zetaZeroVal i.1‖])
-      have hdev_half : ‖weierstrassFactor 1 (z / zetaZeroVal i.1) - 1‖ ≤ 1 / 2 := by
-        have : 3 * ‖z / zetaZeroVal i.1‖ ^ 2 ≤ 3 * (1 / 3 : ℝ) ^ 2 := by gcongr
+          (by nlinarith [sq_nonneg ‖z / zetaZeroVal i.val‖])
+      have hdev_half : ‖weierstrassFactor 1 (z / zetaZeroVal i.val) - 1‖ ≤ 1 / 2 := by
+        have : 3 * ‖z / zetaZeroVal i.val‖ ^ 2 ≤ 3 * (1 / 3 : ℝ) ^ 2 := by gcongr
         linarith
-      have hnorm_ge : 1 - ‖weierstrassFactor 1 (z / zetaZeroVal i.1) - 1‖ ≤
-          ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ := by
-        have := norm_sub_norm_le (1 : ℂ) (1 - weierstrassFactor 1 (z / zetaZeroVal i.1))
+      have hnorm_ge : 1 - ‖weierstrassFactor 1 (z / zetaZeroVal i.val) - 1‖ ≤
+          ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ := by
+        have := norm_sub_norm_le (1 : ℂ) (1 - weierstrassFactor 1 (z / zetaZeroVal i.val))
         rw [sub_sub_cancel, norm_one, norm_sub_rev] at this; linarith
       -- For t ∈ [0, 1/2], -2t ≤ log(1 - t).
-      have hlog_ineq : -(2 * ‖weierstrassFactor 1 (z / zetaZeroVal i.1) - 1‖) ≤
-          Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ := by
-        set t := ‖weierstrassFactor 1 (z / zetaZeroVal i.1) - 1‖
+      have hlog_ineq : -(2 * ‖weierstrassFactor 1 (z / zetaZeroVal i.val) - 1‖) ≤
+          Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ := by
+        set t := ‖weierstrassFactor 1 (z / zetaZeroVal i.val) - 1‖
         have ht0 : 0 ≤ t := norm_nonneg _
         have h1t : 0 < 1 - t := by linarith
-        have hstep1 : Real.log (1 - t) ≤ Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ :=
+        have hstep1 : Real.log (1 - t) ≤ Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ :=
           Real.log_le_log h1t hnorm_ge
         -- exp(-2t) ≤ 1 - t since (1 - t) exp(2t) ≥ (1 - t)(1 + 2t) = 1 + t(1 - 2t) ≥ 1.
         have hstep2 : -(2 * t) ≤ Real.log (1 - t) := by
           rw [Real.le_log_iff_exp_le h1t, Real.exp_neg, inv_le_iff_one_le_mul₀ (Real.exp_pos _)]
           nlinarith [Real.add_one_le_exp (2 * t)]
         linarith
-      have hpow : ‖z / zetaZeroVal i.1‖ ^ 2 ≤ ‖z / zetaZeroVal i.1‖ ^ q := by
+      have hpow : ‖z / zetaZeroVal i.val‖ ^ 2 ≤ ‖z / zetaZeroVal i.val‖ ^ q := by
         rw [← Real.rpow_two]
         exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _)
           (hrat.trans (by norm_num)) (by linarith) hq2.le
-      have hpow_eq : ‖z / zetaZeroVal i.1‖ ^ q = r ^ q * ‖zetaZeroVal i.1‖ ^ (-q) := by
+      have hpow_eq : ‖z / zetaZeroVal i.val‖ ^ q = r ^ q * ‖zetaZeroVal i.val‖ ^ (-q) := by
         rw [norm_div, hz_norm, Real.div_rpow hr_pos.le hρ0.le, Real.rpow_neg hρ0.le,
           div_eq_mul_inv]
       linarith
     have hlog_sum : Summable (fun i : ↑(F : Set ZetaZeroIdx)ᶜ ↦
-        Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖) := by
+        Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖) := by
       have hls := ((summable_norm_weierstrass_sub_one z).subtype
         (· ∈ (F : Set ZetaZeroIdx)ᶜ)).summable_log_norm_one_add
       simpa [add_sub_cancel] using hls
     have hpos_i : ∀ i : ↑(F : Set ZetaZeroIdx)ᶜ,
-        0 < ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ := fun i ↦ by
-      have hgt : 6 * R < ‖zetaZeroVal i.1‖ := by
-        have hnot := i.2
+        0 < ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ := fun i ↦ by
+      have hgt : 6 * R < ‖zetaZeroVal i.val‖ := by
+        have hnot := i.property
         simp only [Set.mem_compl_iff, Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
           not_le, F] at hnot
         exact hnot
-      have hne : z / zetaZeroVal i.1 ≠ 1 := fun h1 ↦ by
-        have := (div_eq_one_iff_eq (zetaZeroVal_ne_zero i.1)).mp h1
+      have hne : z / zetaZeroVal i.val ≠ 1 := fun h1 ↦ by
+        have := (div_eq_one_iff_eq (zetaZeroVal_ne_zero i.val)).mp h1
         linarith [hr_mem.2, congrArg norm this]
       exact norm_pos_iff.mpr ((weierstrassFactor_eq_zero_iff 1).not.mpr hne)
     rw [← Real.rexp_tsum_eq_tprod hpos_i hlog_sum]
     apply Real.exp_le_exp.mpr
     have hlow_sum : Summable (fun i : ↑(F : Set ZetaZeroIdx)ᶜ ↦
-        -(6 * r ^ q * ‖zetaZeroVal i.1‖ ^ (-q))) :=
+        -(6 * r ^ q * ‖zetaZeroVal i.val‖ ^ (-q))) :=
       ((hS_sum.subtype _).mul_left (6 * r ^ q)).neg
     calc -(6 * r ^ q * S)
-        ≤ -(6 * r ^ q * ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, ‖zetaZeroVal i.1‖ ^ (-q)) := by
-          have hle : ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, ‖zetaZeroVal i.1‖ ^ (-q) ≤ S := by
+        ≤ -(6 * r ^ q * ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, ‖zetaZeroVal i.val‖ ^ (-q)) := by
+          have hle : ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, ‖zetaZeroVal i.val‖ ^ (-q) ≤ S := by
             rw [tsum_subtype (F : Set ZetaZeroIdx)ᶜ (fun i ↦ ‖zetaZeroVal i‖ ^ (-q))]
             exact (hS_sum.indicator _).tsum_le_tsum
               (fun i ↦ Set.indicator_le_self' (fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) i)
               hS_sum
           nlinarith [Real.rpow_nonneg hr_pos.le q]
-      _ = ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, -(6 * r ^ q * ‖zetaZeroVal i.1‖ ^ (-q)) := by
+      _ = ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ, -(6 * r ^ q * ‖zetaZeroVal i.val‖ ^ (-q)) := by
           rw [tsum_neg, tsum_mul_left]
       _ ≤ ∑' i : ↑(F : Set ZetaZeroIdx)ᶜ,
-            Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.1)‖ :=
+            Real.log ‖weierstrassFactor 1 (z / zetaZeroVal i.val)‖ :=
           hlow_sum.tsum_le_tsum hterm_log hlog_sum
   -- 2. Lower bound on the finite product over F (‖ρ_i‖ ≤ 6R).
   have hfin_ge : Real.exp (-(6 ^ (q - 1) * r ^ q * S +
@@ -1185,7 +1009,7 @@ private lemma norm_zetaCanonicalProd_ge_on_good_circle {q : ℝ} (hq1 : 1 < q) (
         have hRq : 0 ≤ R ^ q := Real.rpow_nonneg (by linarith : 0 ≤ R) q
         dsimp [C]; nlinarith
     _ ≤ ‖∏ i ∈ F, weierstrassFactor 1 (z / zetaZeroVal i)‖ *
-          ‖∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (z / zetaZeroVal i.1)‖ :=
+          ‖∏' i : ↑(F : Set ZetaZeroIdx)ᶜ, weierstrassFactor 1 (z / zetaZeroVal i.val)‖ :=
         mul_le_mul hfin_ge htail_ge (Real.exp_pos _).le (norm_nonneg _)
 
 /-- **Hadamard factorization of `ξ`:** there exist `a, b : ℂ` such that
@@ -1218,7 +1042,8 @@ theorem hadamard_factorization_zetaEntireCompletion :
     have hε_pos : 0 < ε := div_pos (by linarith) (by linarith)
     have hq₁ε : q₁ * (1 + ε) = q := by dsimp [ε]; field_simp [show q₁ ≠ 0 by linarith]; ring
     obtain ⟨C_P, hCP_pos, hCP⟩ := norm_zetaCanonicalProd_ge_on_good_circle hq1 hq2
-    obtain ⟨c_ξ, hcξ_pos, hξ_bd⟩ := (orderLE_zetaEntireCompletion.isBigO hq1).exists_pos
+    obtain ⟨c_ξ, hcξ_pos, hξ_bd⟩ :=
+      (TauCeti.LFunctions.orderLE_zetaEntireCompletion.isBigO hq1).exists_pos
     obtain ⟨R_ξ, _, hRξ⟩ := Filter.hasBasis_cobounded_norm.mem_iff.mp hξ_bd.bound
     set S₁ : ℝ := ∑' i : ZetaZeroIdx, ‖zetaZeroVal i‖ ^ (-q₁)
     have hS₁_sum : Summable (fun i : ZetaZeroIdx ↦ ‖zetaZeroVal i‖ ^ (-q₁)) :=
@@ -1391,17 +1216,6 @@ theorem hasSum_logDeriv_zetaCanonicalProd {s : ℂ} (hs : zetaCanonicalProd s �
       (differentiable_id.div_const (zetaZeroVal i))) (fun i _ ↦ hne_i i)]
   exact Finset.sum_congr rfl fun i _ ↦ hterm i
 
-private lemma logDeriv_zetaEntireCompletion_one_sub (s : ℂ) :
-    logDeriv TauCeti.LFunctions.zetaEntireCompletion (1 - s) =
-      -logDeriv TauCeti.LFunctions.zetaEntireCompletion s := by
-  have h : logDeriv (fun z ↦ TauCeti.LFunctions.zetaEntireCompletion (1 - z)) s =
-      -logDeriv TauCeti.LFunctions.zetaEntireCompletion (1 - s) := by
-    rw [logDeriv_apply, logDeriv_apply, deriv_comp_const_sub, neg_div]
-  rw [show (fun z ↦ TauCeti.LFunctions.zetaEntireCompletion (1 - z)) =
-      TauCeti.LFunctions.zetaEntireCompletion from
-      funext TauCeti.LFunctions.zetaEntireCompletion_one_sub] at h
-  linear_combination h
-
 /-- Symmetric Hadamard partial-fraction expansion of `ξ'/ξ`, eliminating both the linear
 exponential constant `b` and the convergence terms `ρ_i⁻¹`. -/
 theorem hasSum_logDeriv_zetaEntireCompletion {s : ℂ}
@@ -1433,7 +1247,7 @@ theorem hasSum_logDeriv_zetaEntireCompletion {s : ℂ}
   have hsum_val : (1 / 2 : ℂ) * (logDeriv zetaCanonicalProd s -
       logDeriv zetaCanonicalProd (1 - s)) =
       logDeriv TauCeti.LFunctions.zetaEntireCompletion s := by
-    have href := logDeriv_zetaEntireCompletion_one_sub s
+    have href := TauCeti.LFunctions.logDeriv_zetaEntireCompletion_one_sub s
     linear_combination (1 / 2 : ℂ) * (-hls + hls1 - href)
   rw [hsum_val] at hsub
   refine hsub.congr_fun fun i ↦ ?_

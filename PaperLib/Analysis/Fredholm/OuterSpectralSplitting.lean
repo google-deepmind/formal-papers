@@ -93,8 +93,8 @@ private lemma outer_unit_witness (T : E →L[ℂ] E) :
   have hnorm : ‖((‖T‖ + 1 : ℝ) : ℂ)‖ = ‖T‖ + 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
   refine ⟨by rw [hnorm]; linarith [T.essentialSpectralRadiusReal_le_opNorm], ?_⟩
-  have hres : ((‖T‖ + 1 : ℝ) : ℂ) ∈ resolventSet ℂ T := spectrum.mem_resolventSet_of_norm_lt_mul (by
-    rw [hnorm]; have h1 : ‖(1 : E →L[ℂ] E)‖ ≤ 1 := norm_id_le; nlinarith [norm_nonneg T])
+  have hres : ((‖T‖ + 1 : ℝ) : ℂ) ∈ resolventSet ℂ T :=
+    mem_resolventSet_of_norm_lt (by rw [hnorm]; linarith)
   rw [resolventSet, Set.mem_ofPred_eq, Algebra.algebraMap_eq_smul_one] at hres
   simpa only [neg_sub] using hres.neg
 
@@ -130,9 +130,10 @@ section OuterDiscreteSpectrum
 
 private lemma coe_restrict_sub_smul_pow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {T : E →L[ℂ] E} {X : Submodule ℂ E} (hX : ∀ x ∈ X, T x ∈ X) (μ : ℂ) (n : ℕ) (x : X) :
-    (((((T.comp X.subtypeL).codRestrict X fun y ↦ hX y y.2).toLinearMap - μ • 1) ^ n) x : E) =
+    (((((T.comp X.subtypeL).codRestrict X fun y ↦ hX y y.property).toLinearMap -
+        μ • 1) ^ n) x : E) =
       ((T.toLinearMap - μ • 1) ^ n) (x : E) := by
-  let TX : X →L[ℂ] X := (T.comp X.subtypeL).codRestrict X fun y ↦ hX y y.2
+  let TX : X →L[ℂ] X := (T.comp X.subtypeL).codRestrict X fun y ↦ hX y y.property
   induction n with
   | zero => simp
   | succ n ih =>
@@ -371,10 +372,10 @@ private lemma genEigenspace_le_range_of_commute_idempotent {T P : E →L[ℂ] E}
     (hP_idem : P * P = P) (hTP : Commute T P)
     (hN_inv : ∀ x ∈ LinearMap.ker P.toLinearMap, T x ∈ LinearMap.ker P.toLinearMap) {μ : ℂ}
     (hμ_not : μ ∉ spectrum ℂ ((T.comp (LinearMap.ker P.toLinearMap).subtypeL).codRestrict
-      (LinearMap.ker P.toLinearMap) fun x ↦ hN_inv x x.2)) (k : ℕ∞) :
+      (LinearMap.ker P.toLinearMap) fun x ↦ hN_inv x x.property)) (k : ℕ∞) :
     Module.End.genEigenspace T.toLinearMap μ k ≤ LinearMap.range P.toLinearMap := by
   let N := LinearMap.ker P.toLinearMap
-  let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.2
+  let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.property
   have hTN_unit : IsUnit (TN - μ • (1 : N →L[ℂ] N)) := by
     have h1 : IsUnit (algebraMap ℂ (N →L[ℂ] N) μ - TN) :=
       not_not.mp (spectrum.mem_iff.not.mp hμ_not)
@@ -403,14 +404,15 @@ private lemma spectrum_restrict_ker_rieszProjection {T : E →L[ℂ] E} {W : Set
     let P := (T.toLinearMap.toPMap ⊤).rieszProjection C
     let N := LinearMap.ker P.toLinearMap
     ∃ hN_inv : ∀ x ∈ N, T x ∈ N,
-      spectrum ℂ ((T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.2) = spectrum ℂ T \ W := by
+      spectrum ℂ ((T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.property) =
+          spectrum ℂ T \ W := by
   let P := (T.toLinearMap.toPMap ⊤).rieszProjection C
   let N := LinearMap.ker P.toLinearMap
   have hN_inv : ∀ x ∈ N, T x ∈ N := fun x hx ↦
     (LinearPMap.isInvariant_ker_rieszProjection hC.isIn_resolventSet).apply_mem
       ⟨x, Submodule.mem_top⟩ hx
   refine ⟨hN_inv, ?_⟩
-  let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.2
+  let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.property
   have hpmap : TN.toLinearMap.toPMap ⊤ = LinearPMap.spectralPartOnKer hC.isIn_resolventSet := by
     apply LinearPMap.ext
     · ext x; rw [LinearMap.toPMap_domain, LinearPMap.mem_spectralPartOnKer_domain]; simp
@@ -449,7 +451,7 @@ theorem maxGenEigenspace_eq_range_pointRieszProjection_of_essentialSpectralRadiu
   have hM_inv : ∀ x ∈ M, T x ∈ M := by
     rintro x ⟨u, rfl⟩; exact ⟨T u, (DFunLike.congr_fun hP_comm.eq u).symm⟩
   have hTM_eq : LinearPMap.spectralPartOnRange hC =
-      (T.comp M.subtypeL).codRestrict M fun x ↦ hM_inv x x.2 :=
+      (T.comp M.subtypeL).codRestrict M fun x ↦ hM_inv x x.property :=
     ext fun x ↦ Subtype.ext (LinearPMap.coe_spectralPartOnRange_apply hC x)
   refine le_antisymm (genEigenspace_le_range_of_commute_idempotent
     (LinearPMap.rieszProjection_mul_self hC) hP_comm hN_inv
@@ -470,7 +472,7 @@ theorem isBrowder_sub_smul_of_essentialSpectralRadius_lt {T : E →L[ℂ] E} {μ
     have hM_fin : FiniteDimensional ℂ M :=
       finiteDimensional_range_rieszProjection_of_cycle hμ hlt hC
     obtain ⟨hN_inv, hTN_spec⟩ := spectrum_restrict_ker_rieszProjection hC
-    let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.2
+    let TN : N →L[ℂ] N := (T.comp N.subtypeL).codRestrict N fun x ↦ hN_inv x x.property
     have hTN_bij : Function.Bijective (TN - μ • (1 : N →L[ℂ] N)) := by
       have hnot : μ ∉ spectrum ℂ TN := by rw [hTN_spec]; exact fun h ↦ h.2 rfl
       have h1 : IsUnit (algebraMap ℂ (N →L[ℂ] N) μ - TN) :=
@@ -499,7 +501,7 @@ theorem isBrowder_sub_smul_of_essentialSpectralRadius_lt {T : E →L[ℂ] E} {μ
         obtain ⟨v, hv⟩ := hTN_bij.surjective ⟨w - P w, hwN⟩
         refine ⟨P w + (v : E), ?_⟩
         change A ((P w + (v : E)) - P (P w + (v : E))) + P (P w + (v : E)) = w
-        rw [map_add, LinearPMap.rieszProjection_apply_idem hC w, show P (v : E) = 0 from v.2,
+        rw [map_add, LinearPMap.rieszProjection_apply_idem hC w, show P (v : E) = 0 from v.property,
           add_zero, add_sub_cancel_left, show A (v : E) = w - P w from congrArg Subtype.val hv]
         abel⟩
     have hR_fin : LinearMap.HasFiniteRange R.toLinearMap := by
@@ -590,8 +592,8 @@ theorem isClosed_ker_outerRieszProjection (T : E →L[ℂ] E) (ρ : ℝ) :
 
 private lemma spectrum_codRestrict_congr {T : E →L[ℂ] E} {X Y : Submodule ℂ E} (hXY : X = Y)
     (hX : ∀ x ∈ X, T x ∈ X) (hY : ∀ y ∈ Y, T y ∈ Y) :
-    spectrum ℂ ((T.comp X.subtypeL).codRestrict X fun x ↦ hX x x.2) =
-      spectrum ℂ ((T.comp Y.subtypeL).codRestrict Y fun y ↦ hY y y.2) := by
+    spectrum ℂ ((T.comp X.subtypeL).codRestrict X fun x ↦ hX x x.property) =
+      spectrum ℂ ((T.comp Y.subtypeL).codRestrict Y fun y ↦ hY y y.property) := by
   subst hXY; rfl
 
 end OuterRieszDef
@@ -726,14 +728,14 @@ noncomputable def outerSpectralPart (T : E →L[ℂ] E) (ρ : ℝ)
       LinearMap.range (T.outerRieszProjection ρ).toLinearMap :=
   (T.comp (LinearMap.range (T.outerRieszProjection ρ).toLinearMap).subtypeL).codRestrict
     (LinearMap.range (T.outerRieszProjection ρ).toLinearMap)
-    fun x ↦ mapsTo_range_outerRieszProjection T hρ x x.2
+    fun x ↦ mapsTo_range_outerRieszProjection T hρ x x.property
 
 /-- Definitional unfolding of `ContinuousLinearMap.outerSpectralPart`. -/
 theorem outerSpectralPart_def (T : E →L[ℂ] E) (ρ : ℝ) (hρ : T.essentialSpectralRadiusReal < ρ) :
     T.outerSpectralPart ρ hρ =
       (T.comp (LinearMap.range (T.outerRieszProjection ρ).toLinearMap).subtypeL).codRestrict
         (LinearMap.range (T.outerRieszProjection ρ).toLinearMap)
-        fun x ↦ mapsTo_range_outerRieszProjection T hρ x x.2 := rfl
+        fun x ↦ mapsTo_range_outerRieszProjection T hρ x x.property := rfl
 
 @[simp, grind =] theorem coe_outerSpectralPart_apply (T : E →L[ℂ] E) {ρ : ℝ}
     (hρ : T.essentialSpectralRadiusReal < ρ)
@@ -748,14 +750,14 @@ noncomputable def innerSpectralPart (T : E →L[ℂ] E) (ρ : ℝ)
       LinearMap.ker (T.outerRieszProjection ρ).toLinearMap :=
   (T.comp (LinearMap.ker (T.outerRieszProjection ρ).toLinearMap).subtypeL).codRestrict
     (LinearMap.ker (T.outerRieszProjection ρ).toLinearMap)
-    fun x ↦ mapsTo_ker_outerRieszProjection T hρ x x.2
+    fun x ↦ mapsTo_ker_outerRieszProjection T hρ x x.property
 
 /-- Definitional unfolding of `ContinuousLinearMap.innerSpectralPart`. -/
 theorem innerSpectralPart_def (T : E →L[ℂ] E) (ρ : ℝ) (hρ : T.essentialSpectralRadiusReal < ρ) :
     T.innerSpectralPart ρ hρ =
       (T.comp (LinearMap.ker (T.outerRieszProjection ρ).toLinearMap).subtypeL).codRestrict
         (LinearMap.ker (T.outerRieszProjection ρ).toLinearMap)
-        fun x ↦ mapsTo_ker_outerRieszProjection T hρ x x.2 := rfl
+        fun x ↦ mapsTo_ker_outerRieszProjection T hρ x x.property := rfl
 
 @[simp, grind =] theorem coe_innerSpectralPart_apply (T : E →L[ℂ] E) {ρ : ℝ}
     (hρ : T.essentialSpectralRadiusReal < ρ)
@@ -773,7 +775,7 @@ theorem spectrum_outerSpectralPart (T : E →L[ℂ] E) {ρ : ℝ}
   have hTM_eq : LinearPMap.spectralPartOnRange hC =
       (T.comp (LinearMap.range
         ((T.toLinearMap.toPMap ⊤).rieszProjection C).toLinearMap).subtypeL).codRestrict
-        _ fun x ↦ hM_inv x x.2 :=
+        _ fun x ↦ hM_inv x x.property :=
     ext fun x ↦ Subtype.ext (LinearPMap.coe_spectralPartOnRange_apply hC x)
   rw [outerSpectralPart_def,
     spectrum_codRestrict_congr (congrArg (fun Q : E →L[ℂ] E ↦ LinearMap.range Q.toLinearMap) hP)
@@ -801,7 +803,7 @@ theorem gelfandRadius_innerSpectralPart_le (T : E →L[ℂ] E) {ρ : ℝ}
   rw [← ENNReal.ofReal_le_ofReal_iff hρ0, ← spectrum.spectralRadius_eq_gelfandRadius,
     spectralRadius_eq_of_unital, spectrum_innerSpectralPart T hρ]
   refine iSup₂_le fun z hz ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal]; exact ENNReal.ofReal_le_ofReal hz.2
+  rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal hz.2
 
 /-- When `ρ < gelfandRadius T`, every peripheral spectral point `μ ∈ spectrum ℂ T` with
 `‖μ‖ = gelfandRadius T` lies in `spectrum ℂ (T.outerSpectralPart ρ hρ)`. -/
@@ -824,8 +826,8 @@ theorem nontrivial_and_gelfandRadius_outerSpectralPart_eq (T : E →L[ℂ] E) {�
     linarith [essentialSpectralRadiusReal_nonneg (0 : E →L[ℂ] E), hT0 ▸ hρ]
   have : Nontrivial (E →L[ℂ] E) := ⟨1, 0, fun h10 ↦ by
     obtain ⟨x, hx⟩ := exists_ne (0 : E); exact hx (by simpa using DFunLike.congr_fun h10 x)⟩
-  obtain ⟨μ₀, hμ₀_spec, hμ₀_norm⟩ := spectrum.exists_nnNorm_eq_spectralRadius T
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ← ENNReal.ofReal_coe_nnreal] at hμ₀_norm
+  obtain ⟨μ₀, hμ₀_spec, hμ₀_norm⟩ := spectrum.exists_eNorm_eq_spectralRadius T
+  rw [spectrum.spectralRadius_eq_gelfandRadius, ← ofReal_norm] at hμ₀_norm
   have hnorm_eq : ‖μ₀‖ = gelfandRadius T :=
     (ENNReal.ofReal_eq_ofReal_iff (norm_nonneg μ₀) (gelfandRadius_nonneg T)).mp hμ₀_norm
   have hμ₀_T1 := mem_spectrum_outerSpectralPart_of_norm_eq_gelfandRadius hρ hρr hμ₀_spec hnorm_eq
@@ -1027,12 +1029,10 @@ theorem outerSpectralSplitting_lpTwo_witness :
       ext n; by_cases hn : n = 0
       · subst hn
         simp only [T, add_apply, smul_apply, one_apply_eq_self, lpCoordProjZero_apply,
-          lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, e₀,
-          lp.single_apply]
+          smul_eq_mul, e₀, lp.single_apply]
         norm_num
       · simp only [T, add_apply, smul_apply, one_apply_eq_self, lpCoordProjZero_apply,
-          lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, e₀,
-          lp.single_apply, Pi.single_eq_of_ne hn, mul_zero, add_zero]
+          smul_eq_mul, e₀, lp.single_apply, Pi.single_eq_of_ne hn, mul_zero, add_zero]
     have he₀_0 : e₀ = 0 := (isUnit_iff_bijective.mp hu).injective (by simp [hTe₀])
     have h10 := congrArg (fun v : lp (fun _ : ℕ ↦ ℂ) 2 ↦ v 0) he₀_0
     simp [e₀, lp.single_apply] at h10

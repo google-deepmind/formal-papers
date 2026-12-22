@@ -32,12 +32,12 @@ theorem Circle_exp_add_int (t : ℝ) (m : ℤ) : Circle.exp (t + 2 * Real.pi * m
 
 /-- A parametrization of the boundary of a closed disc extends to a chart of the disc. -/
 theorem exists_chart_extending {D : Set S} (hD : IsClosedDisc D) (φ : Circle ≃ₜ discBd D) :
-    ∃ h g, IsChart D h g ∧ ∀ t, g (eC t) = (φ (Circle.exp t)).1 := by
+    ∃ h g, IsChart D h g ∧ ∀ t, g (eC t) = (φ (Circle.exp t)).val := by
   obtain ⟨h, g, c⟩ := hD.exists_isChart
   have hpi := Real.pi_pos
   have hm : 0 < 1 := one_pos
-  let β : ℝ → ℂ := fun x => h (φ (Circle.exp (2 * Real.pi * x))).1
-  have hφ : ∀ w, (φ w).1 ∈ D := fun w => discBd_subset _ (φ w).2
+  let β : ℝ → ℂ := fun x => h (φ (Circle.exp (2 * Real.pi * x))).val
+  have hφ : ∀ w, (φ w).val ∈ D := fun w => discBd_subset _ (φ w).property
   have hfr : ∀ t : ℝ, ∃ x ∈ Ico (0 : ℝ) 1, Circle.exp t = Circle.exp (2 * Real.pi * x) ∧ eC t =
       cis' (2 * Real.pi * x) := fun t => by
     let u := t / (2 * Real.pi)
@@ -51,11 +51,11 @@ theorem exists_chart_extending {D : Set S} (hD : IsClosedDisc D) (φ : Circle �
     · conv_lhs => rw [ht]
       rw [eC_add_int, eC_eq_cis']
   have hc : ContinuousOn β (Icc 0 (1 : ℕ)) := by
-    have hcc : Continuous fun x : ℝ => (φ (Circle.exp (2 * Real.pi * x))).1 :=
-        continuous_subtype_val.comp (φ.continuous.comp (Circle.exp.continuous.comp (by fun_prop)))
+    have hcc : Continuous fun x : ℝ => (φ (Circle.exp (2 * Real.pi * x))).val :=
+        continuous_subtypeVal.comp (φ.continuous.comp (Circle.exp.continuous.comp (by fun_prop)))
     exact (c.hc.comp_continuous hcc fun x => hφ _).continuousOn
   have hi : InjOn β (Ico 0 (1 : ℕ)) := fun x hx y hy he => by
-    have h1 : (φ (Circle.exp (2 * Real.pi * x))).1 = (φ (Circle.exp (2 * Real.pi * y))).1 := by
+    have h1 : (φ (Circle.exp (2 * Real.pi * x))).val = (φ (Circle.exp (2 * Real.pi * y))).val := by
       rw [← c.gh (hφ _), ← c.gh (hφ (Circle.exp (2 * Real.pi * y)))]
       exact congrArg g he
     have h2 := φ.injective (Subtype.ext h1)
@@ -84,12 +84,12 @@ theorem exists_chart_extending {D : Set S} (hD : IsClosedDisc D) (φ : Circle �
     ext z
     constructor
     · rintro ⟨x, -, rfl⟩
-      exact ⟨_, (φ _).2, rfl⟩
+      exact ⟨_, (φ _).property, rfl⟩
     · rintro ⟨y, hy, rfl⟩
       obtain ⟨t, ht⟩ : ∃ t : ℝ, Circle.exp t = φ.symm ⟨y, hy⟩ := ⟨_, Circle.exp_arg _⟩
       obtain ⟨x, hx, he, -⟩ := hfr t
       refine ⟨x, ⟨hx.1, by simpa using hx.2.le⟩, ?_⟩
-      change h (φ (Circle.exp (2 * Real.pi * x))).1 = h y
+      change h (φ (Circle.exp (2 * Real.pi * x))).val = h y
       rw [← he, ht, φ.apply_symm_apply]
   obtain ⟨Θ, Θ', hmt, hval⟩ := exists_polygon_map isClosedDisc_closedBall.1 hm hc hi h0 hr
   refine ⟨fun y => Θ' (h y), fun z => g (Θ z), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun t => ?_⟩
@@ -137,22 +137,23 @@ theorem exists_chart_extending {D : Set S} (hD : IsClosedDisc D) (φ : Circle �
       simp
     change g (Θ (eC t)) = _
     rw [← hper, hv]
-    change g (h (φ (Circle.exp (2 * Real.pi * x))).1) = _
+    change g (h (φ (Circle.exp (2 * Real.pi * x))).val) = _
     rw [c.gh (hφ _), he]
 
 theorem IsLineWithEnds.image_injOn [T2Space S] {Z : Set ℂ} {a b : ℂ} (hl : IsLineWithEnds Z a b)
     {g : ℂ → S} (hc : ContinuousOn g Z) (hi : InjOn g Z) :
     IsLineWithEnds (g '' Z) (g a) (g b) := by
   obtain ⟨f, h0, h1⟩ := hl
-  let e : unitInterval → S := fun t => g (f t).1
-  have hec : Continuous e := hc.comp_continuous (continuous_subtype_val.comp f.continuous) fun t =>
-      (f t).2
-  have hei : Function.Injective e := fun x y he => f.injective (Subtype.ext (hi (f x).2 (f y).2 he))
+  let e : unitInterval → S := fun t => g (f t).val
+  have hec : Continuous e := hc.comp_continuous (continuous_subtypeVal.comp f.continuous) fun t =>
+      (f t).property
+  have hei : Function.Injective e :=
+      fun x y he => f.injective (Subtype.ext (hi (f x).property (f y).property he))
   have hr : range e = g '' Z := by
     ext y
     constructor
     · rintro ⟨t, rfl⟩
-      exact ⟨_, (f t).2, rfl⟩
+      exact ⟨_, (f t).property, rfl⟩
     · rintro ⟨z, hz, rfl⟩
       exact ⟨f.symm ⟨z, hz⟩, by simp [e]⟩
   have hem := hec.isClosedEmbedding hei
@@ -168,8 +169,8 @@ into a polygon and one lune for each side, with the properties of `exists_polygo
 theorem exists_polygon_in_disc [T2Space S] {E : Set S} (hE : IsClosedDisc E)
     (φ : Circle ≃ₜ discBd E) {k : ℕ} (hk : 3 ≤ k) (s : Fin k → ℝ) (hs : StrictMono s)
     (hl : ∀ i, s i < s ⟨0, by omega⟩ + 2 * Real.pi) (nx : Fin k → Fin k)
-        (hnx : ∀ i, (nx i).1 = (i.1 + 1) % k) (n : Fin k → S)
-    (hn : ∀ i, n i = (φ (Circle.exp (s i))).1) :
+        (hnx : ∀ i, (nx i).val = (i.val + 1) % k) (n : Fin k → S)
+    (hn : ∀ i, n i = (φ (Circle.exp (s i))).val) :
     ∃ (P : Set S) (L F : Fin k → Set S), IsClosedDisc P ∧ P ⊆ E ∧ discBd P = ⋃ i, F i ∧ E = P ∪ ⋃ i,
         L i ∧
       (∀ i, IsClosedDisc (L i) ∧ L i ⊆ E ∧ L i ∩ P = F i ∧ F i ⊆ discBd (L i) ∧ IsLineWithEnds (F i)

@@ -44,6 +44,12 @@ identity, and Carathéodory / Fenchel–Eggleston support reduction for discrete
   `InformationTheory.exists_pmf_bool_condEntropyReal_continuity`,
   `InformationTheory.exists_fin_three_csiszar_sum_identity_pos`,
   `InformationTheory.exists_fin_four_pmf_supportReduction`.
+
+## References
+
+* Sidong Guo, Tyler Kann, Teodora Baluta, Matthieu R. Bloch, *Covert Multi-bit LLM Watermarking:
+  An Information Theory and Coding Approach*, arXiv:2605.16709 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -514,10 +520,10 @@ theorem abs_condEntropyRVReal_sub_le_tvDist {Ω X Y : Type*} [MeasurableSpace Ω
 /-! ### 3. Csiszár's sum identity -/
 
 private def prefixSlice {Ω α : Type*} {n : ℕ} (X : Fin n → Ω → α) (k : ℕ) (hk : k ≤ n)
-    (ω : Ω) (j : Fin k) : α := X ⟨j.1, j.2.trans_le hk⟩ ω
+    (ω : Ω) (j : Fin k) : α := X ⟨j.val, j.isLt.trans_le hk⟩ ω
 
 private def suffixSlice {Ω β : Type*} {n : ℕ} (S : Fin n → Ω → β) (k : ℕ) (hk : k ≤ n)
-    (ω : Ω) (j : Fin (n - k)) : β := S ⟨k + j.1, by omega⟩ ω
+    (ω : Ω) (j : Fin (n - k)) : β := S ⟨k + j.val, by omega⟩ ω
 
 private lemma shannonEntropyRVReal_of_equiv {Ω α β : Type*} [MeasurableSpace Ω] [Fintype α]
     [Fintype β] [MeasurableSpace α] [MeasurableSpace β] [MeasurableSingletonClass α]
@@ -528,17 +534,17 @@ private lemma shannonEntropyRVReal_of_equiv {Ω α β : Type*} [MeasurableSpace 
   rw [← show em ∘ U = V from funext hUV, shannonEntropyRVReal_comp_equiv em hU]
 
 private def preStepEquiv (α : Type*) (k : ℕ) : (α × (Fin k → α)) ≃ (Fin (k + 1) → α) where
-  toFun p j := if hj : j.1 < k then p.2 ⟨j.1, hj⟩ else p.1
-  invFun f := (f ⟨k, Nat.lt_succ_self k⟩, fun j ↦ f ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
+  toFun p j := if hj : j.val < k then p.2 ⟨j.val, hj⟩ else p.1
+  invFun f := (f ⟨k, Nat.lt_succ_self k⟩, fun j ↦ f ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩)
   left_inv p := Prod.ext (by simp) (funext fun ⟨j, hj⟩ ↦ by simp [hj])
   right_inv f := funext fun ⟨j, hj⟩ ↦ by
     by_cases hjk : j < k <;> [simp [hjk];
       (dsimp only; rw [dite_eq_right hjk]; exact congrArg f (Fin.ext (by dsimp; omega)))]
 
 private def sufStepEquiv (β : Type*) (n : ℕ) (i : Fin n) :
-    (β × (Fin (n - 1 - i.1) → β)) ≃ (Fin (n - i.1) → β) where
-  toFun p j := if hj : j.1 = 0 then p.1 else p.2 ⟨j.1 - 1, by omega⟩
-  invFun f := (f ⟨0, by omega⟩, fun j ↦ f ⟨j.1 + 1, by omega⟩)
+    (β × (Fin (n - 1 - i.val) → β)) ≃ (Fin (n - i.val) → β) where
+  toFun p j := if hj : j.val = 0 then p.1 else p.2 ⟨j.val - 1, by omega⟩
+  invFun f := (f ⟨0, by omega⟩, fun j ↦ f ⟨j.val + 1, by omega⟩)
   left_inv p := Prod.ext (by simp) (funext fun ⟨j, hj⟩ ↦ by simp)
   right_inv f := funext fun ⟨j, hj⟩ ↦ by
     by_cases h0 : j = 0 <;> [simp [h0];
@@ -567,84 +573,87 @@ theorem csiszar_sum_identity {Ω α β γ : Type*} [MeasurableSpace Ω] [Fintype
     {S : Fin n → Ω → β} (hW : AEMeasurable W P) (hX : ∀ i, AEMeasurable (X i) P)
     (hS : ∀ i, AEMeasurable (S i) P) :
     ∑ i : Fin n, condMutualInfoRVReal (X i)
-        (fun ω (j : Fin (n - 1 - i.1)) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)
-        (fun ω ↦ (W ω, fun j : Fin i.1 ↦ X ⟨j.1, by omega⟩ ω)) P =
+        (fun ω (j : Fin (n - 1 - i.val)) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)
+        (fun ω ↦ (W ω, fun j : Fin i.val ↦ X ⟨j.val, by omega⟩ ω)) P =
       ∑ i : Fin n, condMutualInfoRVReal
-        (fun ω (j : Fin i.1) ↦ X ⟨j.1, by omega⟩ ω) (S i)
-        (fun ω ↦ (W ω, fun j : Fin (n - 1 - i.1) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)) P := by
+        (fun ω (j : Fin i.val) ↦ X ⟨j.val, by omega⟩ ω) (S i)
+        (fun ω ↦ (W ω, fun j : Fin (n - 1 - i.val) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)) P := by
   let F (k : ℕ) (hk : k ≤ n) : ℝ :=
     shannonEntropyRVReal (fun ω ↦ (W ω, (prefixSlice X k hk ω, suffixSlice S k hk ω))) P
   let GX (k : ℕ) (hk : k ≤ n) : ℝ := shannonEntropyRVReal (fun ω ↦ (W ω, prefixSlice X k hk ω)) P
   let GS (k : ℕ) (hk : k ≤ n) : ℝ := shannonEntropyRVReal (fun ω ↦ (W ω, suffixSlice S k hk ω)) P
   let M (i : Fin n) : ℝ := shannonEntropyRVReal
-    (fun ω ↦ (W ω, (prefixSlice X i.1 i.2.le ω, suffixSlice S (i.1 + 1) (by omega) ω))) P
-  let sufCast (i : Fin n) : (Fin (n - 1 - i.1) → β) ≃ (Fin (n - (i.1 + 1)) → β) :=
+    (fun ω ↦ (W ω, (prefixSlice X i.val i.isLt.le ω, suffixSlice S (i.val + 1) (by omega) ω))) P
+  let sufCast (i : Fin n) : (Fin (n - 1 - i.val) → β) ≃ (Fin (n - (i.val + 1)) → β) :=
     Equiv.arrowCongr (finCongr (by omega)) (Equiv.refl β)
-  let suf (i : Fin n) (ω : Ω) (j : Fin (n - 1 - i.1)) : β := S ⟨i.1 + 1 + j.1, by omega⟩ ω
+  let suf (i : Fin n) (ω : Ω) (j : Fin (n - 1 - i.val)) : β := S ⟨i.val + 1 + j.val, by omega⟩ ω
   have hpre_k (k : ℕ) (hk : k ≤ n) : AEMeasurable (prefixSlice X k hk) P :=
-    AEMeasurable.of_eval fun j ↦ hX ⟨j.1, j.2.trans_le hk⟩
+    AEMeasurable.of_eval fun j ↦ hX ⟨j.val, j.isLt.trans_le hk⟩
   have hsuf_k (k : ℕ) (hk : k ≤ n) : AEMeasurable (suffixSlice S k hk) P :=
-    AEMeasurable.of_eval fun j ↦ hS ⟨k + j.1, by omega⟩
+    AEMeasurable.of_eval fun j ↦ hS ⟨k + j.val, by omega⟩
   have hsuf_ae (i : Fin n) : AEMeasurable (suf i) P :=
-    AEMeasurable.of_eval fun j ↦ hS ⟨i.1 + 1 + j.1, by omega⟩
+    AEMeasurable.of_eval fun j ↦ hS ⟨i.val + 1 + j.val, by omega⟩
   have hpre_snoc (i : Fin n) (ω : Ω) :
-      preStepEquiv α i.1 (X i ω, prefixSlice X i.1 i.2.le ω) =
-        prefixSlice X (i.1 + 1) (by omega) ω := funext fun ⟨j, hj⟩ ↦ by
-    by_cases hjk : j < i.1
+      preStepEquiv α i.val (X i ω, prefixSlice X i.val i.isLt.le ω) =
+        prefixSlice X (i.val + 1) (by omega) ω := funext fun ⟨j, hj⟩ ↦ by
+    by_cases hjk : j < i.val
     · simp [preStepEquiv, prefixSlice, hjk]
     · dsimp only [preStepEquiv, Equiv.coe_fn_mk, prefixSlice]; rw [dite_eq_right hjk]
       exact congrArg (fun x ↦ X x ω) (Fin.ext (by dsimp; omega))
   have hsuf_cons (i : Fin n) (ω : Ω) :
-      sufStepEquiv β n i (S i ω, suf i ω) = suffixSlice S i.1 i.2.le ω := funext fun ⟨j, hj⟩ ↦ by
+      sufStepEquiv β n i (S i ω, suf i ω) = suffixSlice S i.val i.isLt.le ω :=
+          funext fun ⟨j, hj⟩ ↦ by
     by_cases h0 : j = 0
     · dsimp only [sufStepEquiv, Equiv.coe_fn_mk, suffixSlice]; rw [dite_eq_left h0]
       exact congrArg (fun x ↦ S x ω) (Fin.ext (by dsimp; omega))
     · dsimp only [sufStepEquiv, Equiv.coe_fn_mk, suffixSlice]; rw [dite_eq_right h0]
       exact congrArg (fun x ↦ S x ω) (Fin.ext (by dsimp; omega))
   have hLHS (i : Fin n) : condMutualInfoRVReal (X i) (suf i)
-      (fun ω ↦ (W ω, prefixSlice X i.1 i.2.le ω)) P =
-      GX (i.1 + 1) (by omega) - GX i.1 i.2.le + M i - F (i.1 + 1) (by omega) := by
-    have hcond := hW.prodMk (hpre_k i.1 i.2.le)
+      (fun ω ↦ (W ω, prefixSlice X i.val i.isLt.le ω)) P =
+      GX (i.val + 1) (by omega) - GX i.val i.isLt.le + M i - F (i.val + 1) (by omega) := by
+    have hcond := hW.prodMk (hpre_k i.val i.isLt.le)
     rw [condMutualInfoRVReal_eq_joint (hX i) (hsuf_ae i) hcond]
-    have h1 : _ = GX (i.1 + 1) (by omega) := shannonEntropyRVReal_of_equiv ((hX i).prodMk hcond)
-      ((flipLeftEquiv _ _ _).trans ((Equiv.refl γ).prodCongr (preStepEquiv α i.1)))
+    have h1 : _ = GX (i.val + 1) (by omega) := shannonEntropyRVReal_of_equiv ((hX i).prodMk hcond)
+      ((flipLeftEquiv _ _ _).trans ((Equiv.refl γ).prodCongr (preStepEquiv α i.val)))
       fun ω ↦ Prod.ext rfl (hpre_snoc i ω)
     have h2 : _ = M i := shannonEntropyRVReal_of_equiv ((hsuf_ae i).prodMk hcond)
       ((flipLeftEquiv _ _ _).trans ((Equiv.refl γ).prodCongr
         ((Equiv.prodComm _ _).trans ((Equiv.refl _).prodCongr (sufCast i))))) fun _ ↦ rfl
-    have h3 : _ = F (i.1 + 1) (by omega) := shannonEntropyRVReal_of_equiv
+    have h3 : _ = F (i.val + 1) (by omega) := shannonEntropyRVReal_of_equiv
       (((hX i).prodMk (hsuf_ae i)).prodMk hcond) ((swapMidLeftEquiv _ _ _ _).trans
-        ((Equiv.refl γ).prodCongr ((preStepEquiv α i.1).prodCongr (sufCast i))))
+        ((Equiv.refl γ).prodCongr ((preStepEquiv α i.val).prodCongr (sufCast i))))
       fun ω ↦ Prod.ext rfl (Prod.ext (hpre_snoc i ω) rfl)
     rw [h1, h2, h3]; dsimp only [GX]; ring
-  have hRHS (i : Fin n) : condMutualInfoRVReal (prefixSlice X i.1 i.2.le) (S i)
+  have hRHS (i : Fin n) : condMutualInfoRVReal (prefixSlice X i.val i.isLt.le) (S i)
       (fun ω ↦ (W ω, suf i ω)) P =
-      GS i.1 i.2.le - GS (i.1 + 1) (by omega) + M i - F i.1 i.2.le := by
+      GS i.val i.isLt.le - GS (i.val + 1) (by omega) + M i - F i.val i.isLt.le := by
     have hcond := hW.prodMk (hsuf_ae i)
-    rw [condMutualInfoRVReal_eq_joint (hpre_k i.1 i.2.le) (hS i) hcond]
-    have h1 : _ = M i := shannonEntropyRVReal_of_equiv ((hpre_k i.1 i.2.le).prodMk hcond)
+    rw [condMutualInfoRVReal_eq_joint (hpre_k i.val i.isLt.le) (hS i) hcond]
+    have h1 : _ = M i := shannonEntropyRVReal_of_equiv ((hpre_k i.val i.isLt.le).prodMk hcond)
       ((flipLeftEquiv _ _ _).trans ((Equiv.refl γ).prodCongr
         ((Equiv.refl _).prodCongr (sufCast i)))) fun _ ↦ rfl
-    have h2 : _ = GS i.1 i.2.le := shannonEntropyRVReal_of_equiv ((hS i).prodMk hcond)
+    have h2 : _ = GS i.val i.isLt.le := shannonEntropyRVReal_of_equiv ((hS i).prodMk hcond)
       ((flipLeftEquiv _ _ _).trans ((Equiv.refl γ).prodCongr (sufStepEquiv β n i)))
       fun ω ↦ Prod.ext rfl (hsuf_cons i ω)
-    have h3 : _ = F i.1 i.2.le := shannonEntropyRVReal_of_equiv
-      (((hpre_k i.1 i.2.le).prodMk (hS i)).prodMk hcond) ((swapMidRightEquiv _ _ _ _).trans
+    have h3 : _ = F i.val i.isLt.le := shannonEntropyRVReal_of_equiv
+      (((hpre_k i.val i.isLt.le).prodMk (hS i)).prodMk hcond) ((swapMidRightEquiv _ _ _ _).trans
         ((Equiv.refl γ).prodCongr ((Equiv.refl _).prodCongr (sufStepEquiv β n i))))
       fun ω ↦ Prod.ext rfl (Prod.ext rfl (hsuf_cons i ω))
-    have h4 : _ = GS (i.1 + 1) (by omega) := shannonEntropyRVReal_of_equiv hcond
+    have h4 : _ = GS (i.val + 1) (by omega) := shannonEntropyRVReal_of_equiv hcond
       ((Equiv.refl γ).prodCongr (sufCast i)) fun _ ↦ rfl
     rw [h1, h2, h3, h4]; dsimp only [GS]; ring
   change ∑ i : Fin n, condMutualInfoRVReal (X i) (suf i)
-      (fun ω ↦ (W ω, prefixSlice X i.1 i.2.le ω)) P =
-    ∑ i : Fin n, condMutualInfoRVReal (prefixSlice X i.1 i.2.le) (S i) (fun ω ↦ (W ω, suf i ω)) P
+      (fun ω ↦ (W ω, prefixSlice X i.val i.isLt.le ω)) P =
+    ∑ i : Fin n, condMutualInfoRVReal (prefixSlice X i.val i.isLt.le) (S i) (fun ω ↦
+        (W ω, suf i ω)) P
   simp_rw [hLHS, hRHS]
   have htel (f : ∀ k : ℕ, k ≤ n → ℝ) :
-      (∑ i : Fin n, (f (i.1 + 1) (by omega) - f i.1 i.2.le)) =
+      (∑ i : Fin n, (f (i.val + 1) (by omega) - f i.val i.isLt.le)) =
         f n le_rfl - f 0 (Nat.zero_le n) := by
     let g (k : ℕ) : ℝ := if hk : k ≤ n then f k hk else 0
-    have hc (i : Fin n) : f (i.1 + 1) (by omega) - f i.1 i.2.le = g (i.1 + 1) - g i.1 := by
-      simp [g, i.2.le, show i.1 + 1 ≤ n by omega]
+    have hc (i : Fin n) : f (i.val + 1) (by omega) - f i.val i.isLt.le =
+        g (i.val + 1) - g i.val := by
+      simp [g, i.isLt.le, show i.val + 1 ≤ n by omega]
     simp_rw [hc, Fin.sum_univ_eq_sum_range (fun k ↦ g (k + 1) - g k) n,
       Finset.sum_range_sub g n]; simp [g]
   have hGX_tel := htel GX; have hGS_tel := htel GS; have hF_tel := htel F
@@ -665,13 +674,13 @@ theorem csiszar_sum_identity {Ω α β γ : Type*} [MeasurableSpace Ω] [Fintype
 
 private lemma sum_fin_ite_lt {M : Type*} [AddCommMonoid M] {m N : ℕ} (hm : m ≤ N)
     (f : Fin m → M) :
-    (∑ r : Fin N, if hr : r.1 < m then f ⟨r.1, hr⟩ else 0) = ∑ i : Fin m, f i := by
+    (∑ r : Fin N, if hr : r.val < m then f ⟨r.val, hr⟩ else 0) = ∑ i : Fin m, f i := by
   let e : Fin m ↪ Fin N := ⟨Fin.castLE hm, Fin.castLE_injective hm⟩
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e)) fun r _ hr ↦
-    dite_eq_right fun hlt ↦ hr (Finset.mem_map.mpr ⟨⟨r.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩),
+    dite_eq_right fun hlt ↦ hr (Finset.mem_map.mpr ⟨⟨r.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩),
     Finset.sum_map]
   exact Finset.sum_congr rfl fun i _ ↦ by
-    have hi : (e i).1 < m := i.2; rw [dite_eq_left hi]; exact congrArg f (Fin.ext rfl)
+    have hi : (e i).val < m := i.isLt; rw [dite_eq_left hi]; exact congrArg f (Fin.ext rfl)
 
 /-- **Carathéodory / Fenchel–Eggleston support reduction (channel-composition form)**:
 given finite alphabets `U, A` with `Nonempty A`, an input distribution `pU : PMF U`, a channel
@@ -688,7 +697,7 @@ theorem exists_pmf_supportReduction_comp {U A : Type*} [Fintype U] [Fintype A] [
   let a₀ : A := Classical.arbitrary A
   let A' := {a : A // a ≠ a₀}
   let E := A' ⊕ Fin k → ℝ
-  let Φ : PMF A → E := fun q ↦ Sum.elim (fun a : A' ↦ (q a.1).toReal) (F q)
+  let Φ : PMF A → E := fun q ↦ Sum.elim (fun a : A' ↦ (q a.val).toReal) (F q)
   let S : Set E := Set.range fun u : U ↦ Φ (W u)
   let z : E := ∑ u : U, (pU u).toReal • Φ (W u)
   have hz_mem : z ∈ convexHull ℝ S := by
@@ -709,8 +718,8 @@ theorem exists_pmf_supportReduction_comp {U A : Type*} [Fintype U] [Fintype A] [
   let eι : Fin m ≃ ι := (Fintype.equivFin ι).symm
   obtain ⟨u₀, _⟩ := pU.support_nonempty
   let g : Fin (Fintype.card A + k) → U := fun r ↦
-    if hr : r.1 < m then (hy_sub ⟨eι ⟨r.1, hr⟩, rfl⟩).choose else u₀
-  let q_fun (r : Fin (Fintype.card A + k)) : ℝ := if hr : r.1 < m then w (eι ⟨r.1, hr⟩) else 0
+    if hr : r.val < m then (hy_sub ⟨eι ⟨r.val, hr⟩, rfl⟩).choose else u₀
+  let q_fun (r : Fin (Fintype.card A + k)) : ℝ := if hr : r.val < m then w (eι ⟨r.val, hr⟩) else 0
   have hq_nn (r) : 0 ≤ q_fun r := by
     dsimp only [q_fun]; split_ifs with hr <;> [exact (hw_pos _).le; exact le_rfl]
   let qU : PMF (Fin (Fintype.card A + k)) := PMF.ofFintype (fun r ↦ ENNReal.ofReal (q_fun r)) (by
@@ -719,11 +728,11 @@ theorem exists_pmf_supportReduction_comp {U A : Type*} [Fintype U] [Fintype A] [
       ENNReal.ofReal_one])
   have hE_eq : ∑ r : Fin (Fintype.card A + k), (qU r).toReal • Φ (W (g r)) = z := by
     have hterm (r : Fin (Fintype.card A + k)) : (qU r).toReal • Φ (W (g r)) =
-        if hr : r.1 < m then w (eι ⟨r.1, hr⟩) • y (eι ⟨r.1, hr⟩) else 0 := by
+        if hr : r.val < m then w (eι ⟨r.val, hr⟩) • y (eι ⟨r.val, hr⟩) else 0 := by
       rw [PMF.ofFintype_apply, ENNReal.toReal_ofReal (hq_nn r)]; dsimp only [q_fun]
-      by_cases hr : r.1 < m
+      by_cases hr : r.val < m
       · rw [dite_eq_left hr, dite_eq_left hr]; congr 1
-        dsimp only [g]; rw [dite_eq_left hr]; exact (hy_sub ⟨eι ⟨r.1, hr⟩, rfl⟩).choose_spec
+        dsimp only [g]; rw [dite_eq_left hr]; exact (hy_sub ⟨eι ⟨r.val, hr⟩, rfl⟩).choose_spec
       · rw [dite_eq_right hr, dite_eq_right hr, zero_smul]
     rw [Finset.sum_congr rfl fun r _ ↦ hterm r,
       sum_fin_ite_lt hcard_le (fun i ↦ w (eι i) • y (eι i)),
@@ -861,22 +870,22 @@ theorem exists_fin_three_csiszar_sum_identity_pos :
       IsProbabilityMeasure P ∧ Measurable W ∧ (∀ i, Measurable (X i)) ∧
         (∀ i, Measurable (S i)) ∧
         0 < ∑ i : Fin 3, condMutualInfoRVReal (X i)
-          (fun ω (j : Fin (3 - 1 - i.1)) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)
-          (fun ω ↦ (W ω, fun j : Fin i.1 ↦ X ⟨j.1, by omega⟩ ω)) P ∧
+          (fun ω (j : Fin (3 - 1 - i.val)) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)
+          (fun ω ↦ (W ω, fun j : Fin i.val ↦ X ⟨j.val, by omega⟩ ω)) P ∧
         ∑ i : Fin 3, condMutualInfoRVReal (X i)
-            (fun ω (j : Fin (3 - 1 - i.1)) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)
-            (fun ω ↦ (W ω, fun j : Fin i.1 ↦ X ⟨j.1, by omega⟩ ω)) P =
+            (fun ω (j : Fin (3 - 1 - i.val)) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)
+            (fun ω ↦ (W ω, fun j : Fin i.val ↦ X ⟨j.val, by omega⟩ ω)) P =
           ∑ i : Fin 3, condMutualInfoRVReal
-            (fun ω (j : Fin i.1) ↦ X ⟨j.1, by omega⟩ ω) (S i)
-            (fun ω ↦ (W ω, fun j : Fin (3 - 1 - i.1) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)) P := by
+            (fun ω (j : Fin i.val) ↦ X ⟨j.val, by omega⟩ ω) (S i)
+            (fun ω ↦ (W ω, fun j : Fin (3 - 1 - i.val) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)) P := by
   let P := (PMF.uniformFintype Bool).toMeasure.prod (PMF.uniformFintype Bool).toMeasure
   let W : Bool × Bool → Bool := fun _ ↦ false
   let X : Fin 3 → Bool × Bool → Bool := ![Prod.fst, Prod.fst, Prod.snd]
   let S : Fin 3 → Bool × Bool → Bool := ![Prod.snd, Prod.fst, fun z ↦ xor z.1 z.2]
   have hX (i : Fin 3) : Measurable (X i) := measurable_of_finite _
   have hS (i : Fin 3) : Measurable (S i) := measurable_of_finite _
-  let suf0 : Bool × Bool → (Fin (3 - 1 - 0) → Bool) := fun ω j ↦ S ⟨0 + 1 + j.1, by omega⟩ ω
-  let cond0 : Bool × Bool → (Bool × (Fin 0 → Bool)) := fun ω ↦ (W ω, fun j ↦ X ⟨j.1, by omega⟩ ω)
+  let suf0 : Bool × Bool → (Fin (3 - 1 - 0) → Bool) := fun ω j ↦ S ⟨0 + 1 + j.val, by omega⟩ ω
+  let cond0 : Bool × Bool → (Bool × (Fin 0 → Bool)) := fun ω ↦ (W ω, fun j ↦ X ⟨j.val, by omega⟩ ω)
   have hconst : condEntropyRVReal (X 0) cond0 P = shannonEntropyRVReal (X 0) P := by
     rw [show cond0 = fun _ ↦ (false, fun j ↦ Fin.elim0 j) from
       funext fun _ ↦ Prod.ext rfl (funext fun j ↦ Fin.elim0 j)]
@@ -897,8 +906,8 @@ theorem exists_fin_three_csiszar_sum_identity_pos :
       hconst, hdet, hHX0, sub_zero]
     exact Real.log_pos (by norm_num)
   have hnonneg (i : Fin 3) : 0 ≤ condMutualInfoRVReal (X i)
-      (fun ω (j : Fin (3 - 1 - i.1)) ↦ S ⟨i.1 + 1 + j.1, by omega⟩ ω)
-      (fun ω ↦ (W ω, fun j : Fin i.1 ↦ X ⟨j.1, by omega⟩ ω)) P :=
+      (fun ω (j : Fin (3 - 1 - i.val)) ↦ S ⟨i.val + 1 + j.val, by omega⟩ ω)
+      (fun ω ↦ (W ω, fun j : Fin i.val ↦ X ⟨j.val, by omega⟩ ω)) P :=
     condMutualInfoRVReal_nonneg (hX i).aemeasurable
       (measurable_of_finite _).aemeasurable (measurable_of_finite _).aemeasurable
   exact ⟨P, W, X, S, inferInstance, measurable_const, hX, hS,
@@ -918,7 +927,7 @@ theorem exists_fin_four_pmf_supportReduction :
         ∑ u, (qU u).toReal * F (V u) 0 = ∑ u, (pU u).toReal * F (W u) 0 := by
   let pU : PMF (Fin 4) := PMF.uniformFintype (Fin 4)
   let W : DiscreteChannel (Fin 4) Bool :=
-    fun u ↦ if u = 0 then PMF.uniformFintype Bool else PMF.pure (decide (u.1 % 2 = 0))
+    fun u ↦ if u = 0 then PMF.uniformFintype Bool else PMF.pure (decide (u.val % 2 = 0))
   let F : PMF Bool → (Fin 1 → ℝ) := fun q _ ↦ pmfShannonEntropyReal q
   obtain ⟨qU, V, h1, h2⟩ := exists_pmf_supportReduction pU W F
   have h0 : 0 < (pU 0).toReal * F (W 0) 0 := by

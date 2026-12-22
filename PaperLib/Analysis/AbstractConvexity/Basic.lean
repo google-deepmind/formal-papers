@@ -67,6 +67,12 @@ extended-real functions `f : X → EReal`:
   `Convex.rationalSlopeAbsSet`, `Convex.isAbstractConvex_rationalSlopeAbsSet_sqrt_two_abs`,
   `Convex.maxLowerSupport_rationalSlopeAbsSet_sqrt_two_abs_eq_empty`,
   `Convex.not_isRegularlyAbstractConvex_rationalSlopeAbsSet_sqrt_two_abs`.
+
+## References
+
+* Valentin V. Gorokhovik, *Regularly abstract convex functions with respect to the set of
+  Lipschitz continuous concave functions*, arXiv:2208.01541 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

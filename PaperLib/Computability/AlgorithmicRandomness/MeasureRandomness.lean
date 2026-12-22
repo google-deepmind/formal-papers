@@ -72,6 +72,8 @@ parameter-free Cauchy deviation test.
   Henri Poincaré **7** (1937), 1–68.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   `doi:10.1007/978-3-030-61871-1`, ISBN 978-3-030-61871-1.
+* Brani Vidakovic, *Adjusted Kolmogorov Complexity of Binary Words with Empirical Entropy
+  Normalization*, arXiv:2512.21193 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -311,13 +313,13 @@ private lemma bernoulliMeasure_singleton_true (p : unitInterval) :
     ProbabilityTheory.bernoulliMeasure true false p {true} = ENNReal.ofReal (p : ℝ) := by
   rw [ProbabilityTheory.bernoulliMeasure_apply_of_mem_of_notMem _
     (measurableSet_singleton true) rfl (by decide)]
-  exact (ENNReal.ofReal_eq_coe_nnreal p.2.1).symm
+  exact (ENNReal.ofReal_eq_coe_nnreal p.property.1).symm
 
 private lemma bernoulliMeasure_singleton_false (p : unitInterval) :
     ProbabilityTheory.bernoulliMeasure true false p {false} = ENNReal.ofReal (1 - (p : ℝ)) := by
   rw [ProbabilityTheory.bernoulliMeasure_apply_of_notMem_of_mem _
     (measurableSet_singleton false) (by decide) rfl]
-  exact (ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.2.2)).symm
+  exact (ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.property.2)).symm
 
 private lemma prod_fin_bool_eq_pow_count (f : Bool → ℝ) (σ : List Bool) :
     (∏ i : Fin σ.length, f (σ[i])) = f true ^ (σ.count true) * f false ^ (σ.count false) := by
@@ -342,7 +344,7 @@ private lemma prod_fin_bool_eq_pow_count (f : Bool → ℝ) (σ : List Bool) :
     hpi, MeasureTheory.Measure.infinitePi_pi]
   · let f : Bool → ℝ := fun b ↦ if b then (p : ℝ) else 1 - (p : ℝ)
     have hf_nonneg : ∀ b, 0 ≤ f b := fun b ↦ by
-      cases b <;> [simp [f, sub_nonneg, p.2.2]; simp [f, p.2.1]]
+      cases b <;> [simp [f, sub_nonneg, p.property.2]; simp [f, p.property.1]]
     have hbit : ∀ b : Bool, ProbabilityTheory.bernoulliMeasure true false p {b} =
         ENNReal.ofReal (f b) := fun b ↦ by
       cases b
@@ -389,7 +391,7 @@ private lemma integrable_of_abs_le {μ : MeasureTheory.Measure (ℕ → Bool)}
 
 private lemma abs_indicator_sub_unitInterval_le_one (p : unitInterval) (b : Bool) :
     |(if b then (1 : ℝ) else 0) - (p : ℝ)| ≤ 1 := by
-  cases b <;> simp [abs_le] <;> constructor <;> linarith [p.2.1, p.2.2]
+  cases b <;> simp [abs_le] <;> constructor <;> linarith [p.property.1, p.property.2]
 
 private def centeredBernoulliTerm (p : unitInterval) (i : ℕ) (X : ℕ → Bool) : ℝ :=
   (if X i then (1 : ℝ) else 0) - (p : ℝ)

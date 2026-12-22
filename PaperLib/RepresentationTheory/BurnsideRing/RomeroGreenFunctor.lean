@@ -37,6 +37,11 @@ induce $R$-algebra homomorphisms on internal rings (`GreenBisetFunctor.Hom.toAlg
   `BurnsideRing.dToRomero_toGreen_mul`, `BurnsideRing.dToRomero_toGreen_one`,
   `BurnsideRing.dToGreen_toRomero_mul`, `BurnsideRing.dToGreen_toRomero_one`: conversion from
   Romero's formulation to Bouc's formulation and round-trip coherence.
+
+## References
+
+* Ibrahima Tounkara, *Simplicial Burnside ring*, arXiv:2109.12620 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

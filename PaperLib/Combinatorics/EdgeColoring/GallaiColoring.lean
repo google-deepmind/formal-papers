@@ -36,6 +36,11 @@ commonly called Gallai colorings, including Gallai's 1967 decomposition theorem.
 - `SimpleGraph.TopEdgeLabeling.IsGallaiColoring.exists_isGallaiPartition`
 - `SimpleGraph.TopEdgeLabeling.exists_not_isGallaiColoring_fin_three`,
   `SimpleGraph.TopEdgeLabeling.exists_isGallaiColoring_three_colors_fin_four`
+
+## References
+
+* Anton Trygub, *Full Characterization of Color Degree Sequences in Complete Graphs Without
+  Tricolored Triangles*, arXiv:2304.14579 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,11 +375,11 @@ private lemma exists_two_ne_of_ncard_ge_three {K : Type*} {S : Set K}
 
 private lemma exists_fiber_adj_v0_of_walk {V K : Type*} {C : TopEdgeLabeling V K}
     {v₀ : V} {m : ℕ} {π : {x : V // x ≠ v₀} → Fin m} {c : K}
-    (hno_cross : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy ≠ c)
+    (hno_cross : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy ≠ c)
     {a b : V} (p : (C.labelGraph c).Walk a b) (hb_eq : b = v₀) (ha : a ≠ v₀) {i : Fin m}
     (hπa : π ⟨a, ha⟩ = i) :
-    ∃ x : {x : V // x ≠ v₀}, π x = i ∧ C.get x.1 v₀ x.2 = c := by
+    ∃ x : {x : V // x ≠ v₀}, π x = i ∧ C.get x.val v₀ x.property = c := by
   induction p with
   | nil => exact absurd hb_eq ha
   | @cons a d e hadj q ih =>
@@ -391,12 +396,12 @@ private lemma exists_fiber_adj_v0_of_walk {V K : Type*} {C : TopEdgeLabeling V K
 private lemma exists_fiber_adj_v0 {V K : Type*} {C : TopEdgeLabeling V K}
     {v₀ : V} {m : ℕ} {π : {x : V // x ≠ v₀} → Fin m} (hsurj : Function.Surjective π)
     {c : K} (hconn : (C.labelGraph c).Connected)
-    (hno_cross : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy ≠ c)
+    (hno_cross : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy ≠ c)
     (i : Fin m) :
-    ∃ x : {x : V // x ≠ v₀}, π x = i ∧ C.get x.1 v₀ x.2 = c := by
+    ∃ x : {x : V // x ≠ v₀}, π x = i ∧ C.get x.val v₀ x.property = c := by
   obtain ⟨z, hz⟩ := hsurj i
-  exact (hconn z.1 v₀).elim fun p ↦ exists_fiber_adj_v0_of_walk hno_cross p rfl z.2 hz
+  exact (hconn z.val v₀).elim fun p ↦ exists_fiber_adj_v0_of_walk hno_cross p rfl z.property hz
 
 private lemma exists_fin_ne {m : ℕ} (hm : 2 ≤ m) (k : Fin m) : ∃ i : Fin m, i ≠ k := by
   by_cases h0 : k = ⟨0, by omega⟩
@@ -412,24 +417,24 @@ private lemma false_of_one_cross_color_all_connected {V K : Type*}
     (hall_conn : ∀ c ∈ C.colorSet, (C.labelGraph c).Connected)
     {v₀ : V} {m : ℕ} (hm : 2 ≤ m) {π : {x : V // x ≠ v₀} → Fin m}
     (hsurj : Function.Surjective π) {a : K}
-    (hone : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy = a) : False := by
+    (hone : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy = a) : False := by
   obtain ⟨b₁, b₂, hb₁S, hb₂S, hb₁a, hb₂a, hb₁b₂⟩ :=
     exists_two_ne_of_ncard_ge_three h3 a
-  have hno₁ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy ≠ b₁ := fun x y hxy hne hcol ↦
+  have hno₁ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy ≠ b₁ := fun x y hxy hne hcol ↦
     hb₁a (hcol.symm.trans (hone x y hxy hne))
-  have hno₂ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy ≠ b₂ := fun x y hxy hne hcol ↦
+  have hno₂ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy ≠ b₂ := fun x y hxy hne hcol ↦
     hb₂a (hcol.symm.trans (hone x y hxy hne))
   obtain ⟨y, _, hycol⟩ := exists_fiber_adj_v0 hsurj (hall_conn b₂ hb₂S) hno₂ ⟨0, by omega⟩
   obtain ⟨i, hi⟩ := exists_fin_ne hm (π y)
   obtain ⟨x, hxπ, hxcol⟩ := exists_fiber_adj_v0 hsurj (hall_conn b₁ hb₁S) hno₁ i
-  have hxy : x.1 ≠ y.1 := fun h ↦ hi (hxπ.symm.trans (by rw [show x = y from Subtype.ext h]))
-  have hcxy : C.get x.1 y.1 hxy = a := hone x y hxy (hxπ.symm ▸ hi)
-  have htri := hC x.2 y.2.symm hxy.symm
-  rw [hxcol, EdgeLabeling.get_comm y.1 v₀ y.2.symm, hycol,
-    EdgeLabeling.get_comm x.1 y.1 hxy.symm, hcxy] at htri
+  have hxy : x.val ≠ y.val := fun h ↦ hi (hxπ.symm.trans (by rw [show x = y from Subtype.ext h]))
+  have hcxy : C.get x.val y.val hxy = a := hone x y hxy (hxπ.symm ▸ hi)
+  have htri := hC x.property y.property.symm hxy.symm
+  rw [hxcol, EdgeLabeling.get_comm y.val v₀ y.property.symm, hycol,
+    EdgeLabeling.get_comm x.val y.val hxy.symm, hcxy] at htri
   rcases htri with h | h | h
   · exact hb₁b₂ h
   · exact hb₂a h
@@ -443,19 +448,19 @@ private lemma false_of_all_connected {V K : Type*}
     (hπ : IsGallaiSurj (C.pullback (Function.Embedding.subtype _)) π) : False := by
   classical
   rcases hπ with ⟨hm, hsurj, hconst, c₁, c₂, htwo⟩
-  have htwo' : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x ≠ π y → C.get x.1 y.1 hxy = c₁ ∨ C.get x.1 y.1 hxy = c₂ := fun x y hxy hne ↦
+  have htwo' : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x ≠ π y → C.get x.val y.val hxy = c₁ ∨ C.get x.val y.val hxy = c₂ := fun x y hxy hne ↦
     htwo (Subtype.coe_ne_coe.mp hxy) hne
-  have hconst' : ∀ (x x' y y' : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1) (hxy' : x'.1 ≠ y'.1),
-      π x = π x' → π y = π y' → π x ≠ π y → C.get x.1 y.1 hxy = C.get x'.1 y'.1 hxy' :=
+  have hconst' : ∀ (x x' y y' : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val) (hxy' : x'.val ≠ y'.val),
+      π x = π x' → π y = π y' → π x ≠ π y → C.get x.val y.val hxy = C.get x'.val y'.val hxy' :=
     fun x x' y y' hxy hxy' hx hy hne ↦
       hconst (Subtype.coe_ne_coe.mp hxy) (Subtype.coe_ne_coe.mp hxy') hx hy hne
   by_cases hc12 : c₁ = c₂
   · subst hc12
     exact false_of_one_cross_color_all_connected hC h3 hall_conn hm hsurj (fun x y hxy hne ↦
       (htwo' x y hxy hne).elim id id)
-  by_cases hmono_part : ∃ (i₀ : Fin m) (a : K), ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-      π x = i₀ → π y ≠ i₀ → C.get x.1 y.1 hxy = a
+  by_cases hmono_part : ∃ (i₀ : Fin m) (a : K), ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+      π x = i₀ → π y ≠ i₀ → C.get x.val y.val hxy = a
   · obtain ⟨i₀, a, ha⟩ := hmono_part
     let π' : {x : V // x ≠ v₀} → Fin 2 := fun x ↦ if π x = i₀ then 0 else 1
     have hsurj' : Function.Surjective π' := by
@@ -476,42 +481,42 @@ private lemma false_of_all_connected {V K : Type*}
     · have hy : π y = i₀ := by
         by_contra hy
         exact hne (by simp [π', hx, hy])
-      rw [EdgeLabeling.get_comm y.1 x.1 hxy]
+      rw [EdgeLabeling.get_comm y.val x.val hxy]
       exact ha y x hxy.symm hy hx
   · push Not at hmono_part
     obtain ⟨c₃, hc₃S, hc₃1, hc₃2⟩ := exists_mem_ne_of_ncard_ge_three h3 c₁ c₂
-    have hno₃ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.1 ≠ y.1),
-        π x ≠ π y → C.get x.1 y.1 hxy ≠ c₃ := by
+    have hno₃ : ∀ (x y : {x : V // x ≠ v₀}) (hxy : x.val ≠ y.val),
+        π x ≠ π y → C.get x.val y.val hxy ≠ c₃ := by
       intro x y hxy hne hcol
       rcases htwo' x y hxy hne with h1 | h2
       · exact hc₃1 (hcol.symm.trans h1)
       · exact hc₃2 (hcol.symm.trans h2)
-    have hall_c3 : ∀ y : {x : V // x ≠ v₀}, C.get y.1 v₀ y.2 = c₃ := by
+    have hall_c3 : ∀ y : {x : V // x ≠ v₀}, C.get y.val v₀ y.property = c₃ := by
       intro y
       obtain ⟨x₁, z₁, hxz₁, hx₁π, hz₁π, hcol₁⟩ := hmono_part (π y) c₂
-      have hcol₁_eq : C.get x₁.1 z₁.1 hxz₁ = c₁ :=
+      have hcol₁_eq : C.get x₁.val z₁.val hxz₁ = c₁ :=
         (htwo' x₁ z₁ hxz₁ (hx₁π.symm ▸ hz₁π.symm)).resolve_right hcol₁
       obtain ⟨w₁, hw₁π, hw₁col⟩ := exists_fiber_adj_v0 hsurj (hall_conn c₃ hc₃S) hno₃ (π z₁)
-      have hyw₁ : y.1 ≠ w₁.1 := fun h ↦
+      have hyw₁ : y.val ≠ w₁.val := fun h ↦
         hz₁π (hw₁π.symm.trans (by rw [show w₁ = y from Subtype.ext h.symm]))
-      have hcyw₁ : C.get y.1 w₁.1 hyw₁ = c₁ := by
+      have hcyw₁ : C.get y.val w₁.val hyw₁ = c₁ := by
         have := hconst' y x₁ w₁ z₁ hyw₁ hxz₁ hx₁π.symm hw₁π (by rw [hw₁π]; exact hz₁π.symm)
         exact this.trans hcol₁_eq
       obtain ⟨x₂, z₂, hxz₂, hx₂π, hz₂π, hcol₂⟩ := hmono_part (π y) c₁
-      have hcol₂_eq : C.get x₂.1 z₂.1 hxz₂ = c₂ :=
+      have hcol₂_eq : C.get x₂.val z₂.val hxz₂ = c₂ :=
         (htwo' x₂ z₂ hxz₂ (hx₂π.symm ▸ hz₂π.symm)).resolve_left hcol₂
       obtain ⟨w₂, hw₂π, hw₂col⟩ := exists_fiber_adj_v0 hsurj (hall_conn c₃ hc₃S) hno₃ (π z₂)
-      have hyw₂ : y.1 ≠ w₂.1 := fun h ↦
+      have hyw₂ : y.val ≠ w₂.val := fun h ↦
         hz₂π (hw₂π.symm.trans (by rw [show w₂ = y from Subtype.ext h.symm]))
-      have hcyw₂ : C.get y.1 w₂.1 hyw₂ = c₂ := by
+      have hcyw₂ : C.get y.val w₂.val hyw₂ = c₂ := by
         have := hconst' y x₂ w₂ z₂ hyw₂ hxz₂ hx₂π.symm hw₂π (by rw [hw₂π]; exact hz₂π.symm)
         exact this.trans hcol₂_eq
-      have htri₁ := hC y.2 w₁.2.symm hyw₁.symm
-      rw [EdgeLabeling.get_comm w₁.1 v₀ w₁.2.symm, hw₁col,
-        EdgeLabeling.get_comm y.1 w₁.1 hyw₁.symm, hcyw₁] at htri₁
-      have htri₂ := hC y.2 w₂.2.symm hyw₂.symm
-      rw [EdgeLabeling.get_comm w₂.1 v₀ w₂.2.symm, hw₂col,
-        EdgeLabeling.get_comm y.1 w₂.1 hyw₂.symm, hcyw₂] at htri₂
+      have htri₁ := hC y.property w₁.property.symm hyw₁.symm
+      rw [EdgeLabeling.get_comm w₁.val v₀ w₁.property.symm, hw₁col,
+        EdgeLabeling.get_comm y.val w₁.val hyw₁.symm, hcyw₁] at htri₁
+      have htri₂ := hC y.property w₂.property.symm hyw₂.symm
+      rw [EdgeLabeling.get_comm w₂.val v₀ w₂.property.symm, hw₂col,
+        EdgeLabeling.get_comm y.val w₂.val hyw₂.symm, hcyw₂] at htri₂
       rcases htri₁ with h1 | h1 | h1
       · exact h1
       · exact absurd h1 hc₃1
@@ -521,10 +526,10 @@ private lemma false_of_all_connected {V K : Type*}
         · exact absurd (h1.trans h2.symm) hc12
     obtain ⟨x₁, z₁, hxz₁, hx₁π, hz₁π, hcol₁⟩ := hmono_part ⟨0, by omega⟩ c₂
     have hc1_mem : c₁ ∈ C.colorSet := by
-      have hcol₁_eq : C.get x₁.1 z₁.1 hxz₁ = c₁ :=
+      have hcol₁_eq : C.get x₁.val z₁.val hxz₁ = c₁ :=
         (htwo' x₁ z₁ hxz₁ (hx₁π.symm ▸ hz₁π.symm)).resolve_right hcol₁
-      exact ⟨x₁.1, z₁.1, hxz₁, hcol₁_eq⟩
-    have hreach := (hall_conn c₁ hc1_mem) v₀ x₁.1
+      exact ⟨x₁.val, z₁.val, hxz₁, hcol₁_eq⟩
+    have hreach := (hall_conn c₁ hc1_mem) v₀ x₁.val
     have hadj_v0 : ∃ b : V, (C.labelGraph c₁).Adj v₀ b := by
       refine hreach.elim fun p ↦ ?_
       have haux : ∀ {a d : V}, (C.labelGraph c₁).Walk a d → a ≠ d →
@@ -533,7 +538,7 @@ private lemma false_of_all_connected {V K : Type*}
         cases q with
         | nil => exact absurd rfl hne
         | cons h _ => exact ⟨_, h⟩
-      exact haux p x₁.2.symm
+      exact haux p x₁.property.symm
     obtain ⟨b, hadj⟩ := hadj_v0
     rcases (TopEdgeLabeling.labelGraph_adj v₀ b).mp hadj with ⟨hb, hcol⟩
     have hbv0 : b ≠ v₀ := hb.symm
@@ -720,8 +725,8 @@ theorem exists_isGallaiColoring_three_colors_fin_four :
       ∃ P : Set (Set (Fin 4)), C.IsGallaiPartition P := by
   let C : TopEdgeLabeling (Fin 4) (Fin 3) :=
     EdgeLabeling.mk
-      (fun i j hij ↦ ⟨min i.1 j.1, by have := Fin.val_ne_of_ne hij; omega⟩)
-      (fun i j _ ↦ by ext; exact min_comm j.1 i.1)
+      (fun i j hij ↦ ⟨min i.val j.val, by have := Fin.val_ne_of_ne hij; omega⟩)
+      (fun i j _ ↦ by ext; exact min_comm j.val i.val)
   have hC : C.IsGallaiColoring := by
     intro u v w huv hvw hwu
     simp only [C, EdgeLabeling.get_mk, Fin.mk.injEq]

@@ -874,11 +874,11 @@ noncomputable def partialLatinCompletionEquiv {P : α → α → Option α}
     {L : LatinSquare α // PartialExtends P L} ≃
       {𝓣 : Finset (Finset (Fin 3 × α)) //
         (partialLatinResidualGraph P).IsTriangleDecomposition 𝓣} where
-  toFun L := ⟨partialLatinResidualTriangles P L.1,
-    L.2.isTriangleDecomposition_partialLatinResidualTriangles⟩
+  toFun L := ⟨partialLatinResidualTriangles P L.val,
+    L.property.isTriangleDecomposition_partialLatinResidualTriangles⟩
   invFun 𝓣 :=
-    ⟨LatinSquare.ofIsLatinRectangle (isLatinRectangle_partialLatinCompletionTable hP 𝓣.2),
-      partialExtends_iff.mpr fun _ _ _ hp ↦ partialLatinCompletionTable_of_eq_some 𝓣.2 hp⟩
+    ⟨LatinSquare.ofIsLatinRectangle (isLatinRectangle_partialLatinCompletionTable hP 𝓣.property),
+      partialExtends_iff.mpr fun _ _ _ hp ↦ partialLatinCompletionTable_of_eq_some 𝓣.property hp⟩
   left_inv := fun ⟨L, hExt⟩ ↦ Subtype.ext <| LatinSquare.ext fun r c ↦ by
     simp only [LatinSquare.ofIsLatinRectangle_apply]
     refine (partialLatinCompletionTable_eq_iff _ r c (L r c)).mpr ?_
@@ -902,11 +902,13 @@ noncomputable def partialLatinCompletionEquiv {P : α → α → Option α}
 /-- Definitional unfolding of `partialLatinCompletionEquiv`. -/
 lemma partialLatinCompletionEquiv_def {P : α → α → Option α} (hP : IsPartialLatinSquare P) :
     partialLatinCompletionEquiv hP =
-      { toFun := fun L ↦ ⟨partialLatinResidualTriangles P L.1,
-          L.2.isTriangleDecomposition_partialLatinResidualTriangles⟩
+      { toFun := fun L ↦ ⟨partialLatinResidualTriangles P L.val,
+          L.property.isTriangleDecomposition_partialLatinResidualTriangles⟩
         invFun := fun 𝓣 ↦
-          ⟨LatinSquare.ofIsLatinRectangle (isLatinRectangle_partialLatinCompletionTable hP 𝓣.2),
-            partialExtends_iff.mpr fun _ _ _ hp ↦ partialLatinCompletionTable_of_eq_some 𝓣.2 hp⟩
+          ⟨LatinSquare.ofIsLatinRectangle
+              (isLatinRectangle_partialLatinCompletionTable hP 𝓣.property),
+            partialExtends_iff.mpr fun _ _ _ hp ↦ partialLatinCompletionTable_of_eq_some
+                𝓣.property hp⟩
         left_inv := (partialLatinCompletionEquiv hP).left_inv
         right_inv := (partialLatinCompletionEquiv hP).right_inv } := rfl
 
@@ -914,23 +916,24 @@ lemma partialLatinCompletionEquiv_def {P : α → α → Option α} (hP : IsPart
 `partialLatinResidualTriangles P L.1`. -/
 @[simp, grind =] lemma partialLatinCompletionEquiv_apply {P : α → α → Option α}
     (hP : IsPartialLatinSquare P) (L : {L : LatinSquare α // PartialExtends P L}) :
-    ((partialLatinCompletionEquiv hP L).1 : Finset (Finset (Fin 3 × α))) =
-      partialLatinResidualTriangles P L.1 := rfl
+    ((partialLatinCompletionEquiv hP L).val : Finset (Finset (Fin 3 × α))) =
+      partialLatinResidualTriangles P L.val := rfl
 
 /-- Evaluating `(partialLatinCompletionEquiv hP).symm 𝓣` at `(r, c)` returns
 `partialLatinCompletionTable 𝓣.2 r c`. -/
 @[simp, grind =] lemma partialLatinCompletionEquiv_symm_apply {P : α → α → Option α}
     (hP : IsPartialLatinSquare P) (𝓣 : {𝓣 : Finset (Finset (Fin 3 × α)) //
       (partialLatinResidualGraph P).IsTriangleDecomposition 𝓣}) (r c : α) :
-    ((partialLatinCompletionEquiv hP).symm 𝓣).1 r c = partialLatinCompletionTable 𝓣.2 r c := rfl
+    ((partialLatinCompletionEquiv hP).symm 𝓣).val r c =
+        partialLatinCompletionTable 𝓣.property r c := rfl
 
 /-- Pointwise characterization of `(partialLatinCompletionEquiv hP).symm`. -/
 lemma partialLatinCompletionEquiv_symm_apply_eq_iff {P : α → α → Option α}
     (hP : IsPartialLatinSquare P) (𝓣 : {𝓣 : Finset (Finset (Fin 3 × α)) //
       (partialLatinResidualGraph P).IsTriangleDecomposition 𝓣}) (r c s : α) :
-    ((partialLatinCompletionEquiv hP).symm 𝓣).1 r c = s ↔
-      P r c = some s ∨ (P r c = none ∧ latinCellTriangle r c s ∈ 𝓣.1) :=
-  partialLatinCompletionTable_eq_iff 𝓣.2 r c s
+    ((partialLatinCompletionEquiv hP).symm 𝓣).val r c = s ↔
+      P r c = some s ∨ (P r c = none ∧ latinCellTriangle r c s ∈ 𝓣.val) :=
+  partialLatinCompletionTable_eq_iff 𝓣.property r c s
 
 /-- A partial table `P` extends to a `LatinSquare α` iff `partialLatinResidualGraph P` admits an
 integral triangle decomposition. -/
@@ -942,7 +945,7 @@ theorem exists_latinSquare_extends_iff_hasTriangleDecomposition {P : α → α �
   have hP : IsPartialLatinSquare P := isTriangleDivisible_partialLatinResidualGraph_iff.mp
     (hHas.isTriangleDivisible (isTripartiteWith_partialLatinResidualGraph P))
   rcases (SimpleGraph.hasTriangleDecomposition_iff _).mp hHas with ⟨𝓣, h𝓣⟩
-  exact ⟨_, ((partialLatinCompletionEquiv hP).symm ⟨𝓣, h𝓣⟩).2⟩
+  exact ⟨_, ((partialLatinCompletionEquiv hP).symm ⟨𝓣, h𝓣⟩).property⟩
 
 /-- Bijection between `LatinSquare α` and integral triangle decompositions of
 `partialLatinResidualGraph (fun _ _ : α ↦ none)`. -/
@@ -965,7 +968,7 @@ lemma latinSquareEquivResidualTriangleDecompNone_def :
 /-- Evaluating `latinSquareEquivResidualTriangleDecompNone` on `L` returns
 `partialLatinResidualTriangles (fun _ _ ↦ none) L`. -/
 @[simp, grind =] lemma latinSquareEquivResidualTriangleDecompNone_apply (L : LatinSquare α) :
-    ((latinSquareEquivResidualTriangleDecompNone L).1 : Finset (Finset (Fin 3 × α))) =
+    ((latinSquareEquivResidualTriangleDecompNone L).val : Finset (Finset (Fin 3 × α))) =
       partialLatinResidualTriangles (fun _ _ ↦ none) L := rfl
 
 /-- Evaluating `latinSquareEquivResidualTriangleDecompNone.symm 𝓣` at `(r, c)` returns
@@ -974,7 +977,7 @@ lemma latinSquareEquivResidualTriangleDecompNone_def :
     (𝓣 : {𝓣 : Finset (Finset (Fin 3 × α)) //
       (partialLatinResidualGraph (fun _ _ : α ↦ none)).IsTriangleDecomposition 𝓣}) (r c : α) :
     latinSquareEquivResidualTriangleDecompNone.symm 𝓣 r c =
-      partialLatinCompletionTable 𝓣.2 r c := rfl
+      partialLatinCompletionTable 𝓣.property r c := rfl
 
 end Bijection
 end CompletionEquiv

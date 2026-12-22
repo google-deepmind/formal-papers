@@ -54,7 +54,7 @@ private local instance :
 /-- Parabolic metric distance on a closed slab equals `parabolicDist`. -/
 lemma dist_slab_eq_parabolicDist {a b : ℝ}
     (p q : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    dist p q = parabolicDist (p.1.space, p.1.time) (q.1.space, q.1.time) := by
+    dist p q = parabolicDist (p.val.space, p.val.time) (q.val.space, q.val.time) := by
   rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, parabolicDist_def, dist_eq_norm]
 
 /-- Expands `A.toQuadraticForm' ξ` as the double sum `∑ i, ∑ j, A i j * ξ i * ξ j`. -/
@@ -88,9 +88,9 @@ theorem exists_localizeInteriorToSlab {α : ℝ≥0} (hα1 : α ≤ 1) {r R : �
     (hu_cd : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 ×ˢ Icc (-1 : ℝ) 0,
       ContDiffAt ℝ 3 (uncurry u) z) :
     ∃ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0),
-      (∀ p, w p = if ‖p.1.space‖ < R
-        then parabolicCutoff r R p.1.space p.1.time * u p.1.space p.1.time else 0) ∧
-      w.spatialTrace ⟨-1, left_mem_Icc.2 (by norm_num)⟩ = 0 := by
+      (∀ p, w p = if ‖p.val.space‖ < R
+        then parabolicCutoff r R p.val.space p.val.time * u p.val.space p.val.time else 0) ∧
+      ParabolicC2HolderSpace.spatialTraceL ⟨-1, left_mem_Icc.2 (by norm_num)⟩ w = 0 := by
   let ρ : ℝ := (r + R) / 2
   have hρ_lt_R : ρ < R := by dsimp only [ρ]; linarith
   have hρ_lt_1 : ρ < 1 := hρ_lt_R.trans hR
@@ -227,21 +227,23 @@ theorem exists_localizeInteriorToSlab {α : ℝ≥0} (hα1 : α ≤ 1) {r R : �
       hα1 hW_glob_cd hW_glob_supp
   obtain ⟨w, hw_eq, _⟩ := hcomp (0, 0) (-1) 0 (by norm_num : (-1 : ℝ) < 0)
   have hw_formula : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      w p = if ‖p.1.space‖ < R
-        then parabolicCutoff r R p.1.space p.1.time * u p.1.space p.1.time else 0 := fun p ↦ by
+      w p = if ‖p.val.space‖ < R
+        then parabolicCutoff r R p.val.space p.val.time * u p.val.space p.val.time else 0 :=
+            fun p ↦ by
     have hp := hw_eq p
     simp only [sub_zero] at hp
     rw [hp]
-    have ht_mem : p.1.time ∈ Icc (-1 : ℝ) 0 := mem_slab.mp p.2
-    have ht_ioo : -1 - δ_t < p.1.time ∧ p.1.time < δ_t :=
+    have ht_mem : p.val.time ∈ Icc (-1 : ℝ) 0 := mem_slab.mp p.property
+    have ht_ioo : -1 - δ_t < p.val.time ∧ p.val.time < δ_t :=
       ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩
     dsimp only [W_glob]
     simp only [ht_ioo, and_self, ↓reduceIte]
-    rw [hη_one p.1.time ht_mem, one_mul]
+    rw [hη_one p.val.time ht_mem, one_mul]
   refine ⟨w, hw_formula, ?_⟩
   apply CkHolderSpace.ext
   intro x
-  rw [ParabolicC2HolderSpace.spatialTrace_apply, CkHolderSpace.coe_zero, Pi.zero_apply, hw_formula]
+  rw [ParabolicC2HolderSpace.spatialTraceL_apply, ParabolicC2HolderSpace.valueL_apply,
+    CkHolderSpace.coe_zero, Pi.zero_apply, hw_formula]
   simp only [space_slabMk, time_slabMk]
   split_ifs
   · have hρ_pos : 0 < ρ := by dsimp only [ρ]; linarith
@@ -256,29 +258,30 @@ lemma localizeInterior_derivs_of_ball {α : ℝ≥0} {r R : ℝ}
     (hu_cd : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 ×ˢ Icc (-1 : ℝ) 0,
       ContDiffAt ℝ 3 (uncurry u) z)
     {w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0)}
-    (hw : ∀ p, w p = if ‖p.1.space‖ < R
-      then parabolicCutoff r R p.1.space p.1.time * u p.1.space p.1.time else 0)
+    (hw : ∀ p, w p = if ‖p.val.space‖ < R
+      then parabolicCutoff r R p.val.space p.val.time * u p.val.space p.val.time else 0)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0)
-    (hxR : ‖p.1.space‖ < R) :
+    (hxR : ‖p.val.space‖ < R) :
     (∀ v, ParabolicC2HolderSpace.spatialFDerivL w p v =
-      timeCutoff r R p.1.time *
-        (fderiv ℝ (spatialCutoff r R) p.1.space v * u p.1.space p.1.time +
-          spatialCutoff r R p.1.space * fderiv ℝ (fun y ↦ u y p.1.time) p.1.space v)) ∧
+      timeCutoff r R p.val.time *
+        (fderiv ℝ (spatialCutoff r R) p.val.space v * u p.val.space p.val.time +
+          spatialCutoff r R p.val.space * fderiv ℝ (fun y ↦ u y p.val.time) p.val.space v)) ∧
     (∀ v₁ v₂, ParabolicC2HolderSpace.spatialSecondFDerivL w p v₁ v₂ =
-      timeCutoff r R p.1.time *
-        (fderiv ℝ (fderiv ℝ (spatialCutoff r R)) p.1.space v₁ v₂ * u p.1.space p.1.time +
-          fderiv ℝ (spatialCutoff r R) p.1.space v₂ *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space v₁ +
-          fderiv ℝ (spatialCutoff r R) p.1.space v₁ *
-            fderiv ℝ (fun y ↦ u y p.1.time) p.1.space v₂ +
-          spatialCutoff r R p.1.space *
-            fderiv ℝ (fderiv ℝ (fun y ↦ u y p.1.time)) p.1.space v₁ v₂)) ∧
+      timeCutoff r R p.val.time *
+        (fderiv ℝ (fderiv ℝ (spatialCutoff r R)) p.val.space v₁ v₂ * u p.val.space p.val.time +
+          fderiv ℝ (spatialCutoff r R) p.val.space v₂ *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space v₁ +
+          fderiv ℝ (spatialCutoff r R) p.val.space v₁ *
+            fderiv ℝ (fun y ↦ u y p.val.time) p.val.space v₂ +
+          spatialCutoff r R p.val.space *
+            fderiv ℝ (fderiv ℝ (fun y ↦ u y p.val.time)) p.val.space v₁ v₂)) ∧
     ParabolicC2HolderSpace.timeDerivL w p =
-      spatialCutoff r R p.1.space * deriv (timeCutoff r R) p.1.time * u p.1.space p.1.time +
-        spatialCutoff r R p.1.space * timeCutoff r R p.1.time * deriv (u p.1.space) p.1.time := by
-  let x := p.1.space
-  let t := p.1.time
-  have ht_mem : t ∈ Icc (-1 : ℝ) 0 := mem_slab.mp p.2
+      spatialCutoff r R p.val.space * deriv (timeCutoff r R) p.val.time * u p.val.space p.val.time +
+        spatialCutoff r R p.val.space * timeCutoff r R p.val.time * deriv
+            (u p.val.space) p.val.time := by
+  let x := p.val.space
+  let t := p.val.time
+  have ht_mem : t ∈ Icc (-1 : ℝ) 0 := mem_slab.mp p.property
   have hx_ball1 : x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 := by
     rw [mem_ball_zero_iff]; exact hxR.trans hR
   have hp_eq : slabMk x (slabTime p) = p := slabMk_space_slabTime p
@@ -388,20 +391,20 @@ lemma localizeInterior_eq_zero_of_out {α : ℝ≥0} {r R : ℝ}
     (hr : 0 < r) (hlt : r < R)
     {u : EuclideanSpace ℝ (Fin n) → ℝ → ℝ}
     {w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0)}
-    (hw : ∀ p, w p = if ‖p.1.space‖ < R
-      then parabolicCutoff r R p.1.space p.1.time * u p.1.space p.1.time else 0)
+    (hw : ∀ p, w p = if ‖p.val.space‖ < R
+      then parabolicCutoff r R p.val.space p.val.time * u p.val.space p.val.time else 0)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0)
-    (hout : (r + R) / 2 < ‖p.1.space‖ ∨ p.1.time < -((r + R) / 2) ^ 2) :
+    (hout : (r + R) / 2 < ‖p.val.space‖ ∨ p.val.time < -((r + R) / 2) ^ 2) :
     w p = 0 ∧ ParabolicC2HolderSpace.spatialFDerivL w p = 0 ∧
       ParabolicC2HolderSpace.spatialSecondFDerivL w p = 0 ∧
       ParabolicC2HolderSpace.timeDerivL w p = 0 := by
   let U : Set (slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0) :=
-    {q | (r + R) / 2 < ‖q.1.space‖ ∨ q.1.time < -((r + R) / 2) ^ 2}
+    {q | (r + R) / 2 < ‖q.val.space‖ ∨ q.val.time < -((r + R) / 2) ^ 2}
   have hU_open : IsOpen U := by
-    have h1 : Continuous fun q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦ q.1.space :=
-      ParabolicSpaceTime.continuous_space.comp continuous_subtype_val
-    have h2 : Continuous fun q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦ q.1.time :=
-      ParabolicSpaceTime.continuous_time.comp continuous_subtype_val
+    have h1 : Continuous fun q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦ q.val.space :=
+      ParabolicSpaceTime.continuous_space.comp continuous_subtypeVal
+    have h2 : Continuous fun q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 ↦ q.val.time :=
+      ParabolicSpaceTime.continuous_time.comp continuous_subtypeVal
     exact (isOpen_lt continuous_const (continuous_norm.comp h1)).union
       (isOpen_lt h2 continuous_const)
   have heq : EqOn w (0 : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ
@@ -409,8 +412,8 @@ lemma localizeInterior_eq_zero_of_out {α : ℝ≥0} {r R : ℝ}
     rw [hw q, ParabolicC2HolderSpace.zero_apply]
     split_ifs
     · rcases hq with hx | ht
-      · rw [parabolicCutoff_eq_zero_of_space hr hlt q.1.time hx.le, zero_mul]
-      · rw [parabolicCutoff_eq_zero_of_time hr hlt q.1.space ht.le, zero_mul]
+      · rw [parabolicCutoff_eq_zero_of_space hr hlt q.val.time hx.le, zero_mul]
+      · rw [parabolicCutoff_eq_zero_of_time hr hlt q.val.space ht.le, zero_mul]
     · rfl
   refine ⟨?_, ?_, ?_, ?_⟩
   · simpa only [ParabolicC2HolderSpace.zero_apply] using heq hout
@@ -429,29 +432,29 @@ lemma localizeInterior_derivs_eq_u {α : ℝ≥0} {r R : ℝ}
     (hu_cd : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1 ×ˢ Icc (-1 : ℝ) 0,
       ContDiffAt ℝ 3 (uncurry u) z)
     {w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ (by norm_num : (-1 : ℝ) < 0)}
-    (hw : ∀ p, w p = if ‖p.1.space‖ < R
-      then parabolicCutoff r R p.1.space p.1.time * u p.1.space p.1.time else 0)
+    (hw : ∀ p, w p = if ‖p.val.space‖ < R
+      then parabolicCutoff r R p.val.space p.val.time * u p.val.space p.val.time else 0)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0)
-    (hx : ‖p.1.space‖ < r) (ht : -r ^ 2 < p.1.time) :
+    (hx : ‖p.val.space‖ < r) (ht : -r ^ 2 < p.val.time) :
     ParabolicC2HolderSpace.spatialSecondFDerivL w p =
-      fderiv ℝ (fderiv ℝ (fun y ↦ u y p.1.time)) p.1.space ∧
-    ParabolicC2HolderSpace.timeDerivL w p = deriv (u p.1.space) p.1.time := by
+      fderiv ℝ (fderiv ℝ (fun y ↦ u y p.val.time)) p.val.space ∧
+    ParabolicC2HolderSpace.timeDerivL w p = deriv (u p.val.space) p.val.time := by
   obtain ⟨_, h2, h3⟩ := localizeInterior_derivs_of_ball hR hu_cd hw p (hx.trans hlt)
   have hopen : IsOpen ({y : EuclideanSpace ℝ (Fin n) | ‖y‖ < r}) :=
     isOpen_lt continuous_norm continuous_const
-  have hφ_ev : spatialCutoff (n := n) r R =ᶠ[𝓝 p.1.space] fun _ ↦ (1 : ℝ) :=
+  have hφ_ev : spatialCutoff (n := n) r R =ᶠ[𝓝 p.val.space] fun _ ↦ (1 : ℝ) :=
     Filter.eventually_of_mem (hopen.mem_nhds hx) fun y hy ↦ spatialCutoff_eq_one hr hlt hy.le
-  have hφ1 : spatialCutoff r R p.1.space = 1 := hφ_ev.eq_of_nhds
-  have hDφ0 : fderiv ℝ (spatialCutoff r R) p.1.space = 0 := by
+  have hφ1 : spatialCutoff r R p.val.space = 1 := hφ_ev.eq_of_nhds
+  have hDφ0 : fderiv ℝ (spatialCutoff r R) p.val.space = 0 := by
     rw [hφ_ev.fderiv_eq, fderiv_const_apply]
-  have hD2φ0 : fderiv ℝ (fderiv ℝ (spatialCutoff r R)) p.1.space = 0 := by
-    have hev1 : fderiv ℝ (spatialCutoff (n := n) r R) =ᶠ[𝓝 p.1.space] fun _ ↦ 0 :=
+  have hD2φ0 : fderiv ℝ (fderiv ℝ (spatialCutoff r R)) p.val.space = 0 := by
+    have hev1 : fderiv ℝ (spatialCutoff (n := n) r R) =ᶠ[𝓝 p.val.space] fun _ ↦ 0 :=
       hφ_ev.fderiv.mono fun y hy ↦ by rw [hy, fderiv_const_apply]
     rw [hev1.fderiv_eq, fderiv_const_apply]
-  have hψ_ev : timeCutoff r R =ᶠ[𝓝 p.1.time] fun _ ↦ (1 : ℝ) :=
+  have hψ_ev : timeCutoff r R =ᶠ[𝓝 p.val.time] fun _ ↦ (1 : ℝ) :=
     Filter.eventually_of_mem (Ioi_mem_nhds ht) fun s hs ↦ timeCutoff_eq_one hr hlt (le_of_lt hs)
-  have hψ1 : timeCutoff r R p.1.time = 1 := hψ_ev.eq_of_nhds
-  have hDψ0 : deriv (timeCutoff r R) p.1.time = 0 := by rw [hψ_ev.deriv_eq, deriv_const]
+  have hψ1 : timeCutoff r R p.val.time = 1 := hψ_ev.eq_of_nhds
+  have hDψ0 : deriv (timeCutoff r R) p.val.time = 0 := by rw [hψ_ev.deriv_eq, deriv_const]
   refine ⟨?_, ?_⟩
   · ext v₁ v₂
     rw [h2 v₁ v₂, hφ1, hDφ0, hD2φ0, hψ1]

@@ -151,14 +151,15 @@ private theorem val_lie_singleSubSingle_apply (a b : ι) (X : sl ι K) (p q : ι
 differences. -/
 private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (X : sl ι K) :
     X =
-      ∑ t : {t : ι × ι // t.1 ≠ t.2}, X.val t.1.1 t.1.2 • single t.1.1 t.1.2 t.2 (1 : K) +
+      ∑ t : {t : ι × ι // t.1 ≠ t.2}, X.val t.val.1 t.val.2 • single t.val.1 t.val.2 t.property
+          (1 : K) +
       ∑ k : ι, X.val k k • singleSubSingle k i₀ (1 : K) := by
   apply Subtype.ext
   have hrhs : ((∑ t : {t : ι × ι // t.1 ≠ t.2},
-        X.val t.1.1 t.1.2 • single t.1.1 t.1.2 t.2 (1 : K) +
+        X.val t.val.1 t.val.2 • single t.val.1 t.val.2 t.property (1 : K) +
       ∑ k : ι, X.val k k • singleSubSingle k i₀ (1 : K) : sl ι K)).val =
       ∑ t : {t : ι × ι // t.1 ≠ t.2},
-        X.val t.1.1 t.1.2 • (single t.1.1 t.1.2 t.2 (1 : K)).val +
+        X.val t.val.1 t.val.2 • (single t.val.1 t.val.2 t.property (1 : K)).val +
       ∑ k : ι, X.val k k • (singleSubSingle k i₀ (1 : K)).val := by
     let f : sl ι K →ₗ[K] Matrix ι ι K := (sl ι K).incl.toLinearMap
     have hf : ∀ Y : sl ι K, Y.val = f Y := fun _ ↦ rfl
@@ -171,9 +172,9 @@ private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (X : sl ι K) :
   by_cases hrs : r = s
   · subst s
     have hoff : ∑ t : {t : ι × ι // t.1 ≠ t.2},
-        X.val t.1.1 t.1.2 * (if t.1.1 = r ∧ t.1.2 = r then (1 : K) else 0) = 0 := by
+        X.val t.val.1 t.val.2 * (if t.val.1 = r ∧ t.val.2 = r then (1 : K) else 0) = 0 := by
       refine Finset.sum_eq_zero fun t _ ↦ ?_
-      have : ¬(t.1.1 = r ∧ t.1.2 = r) := fun ⟨h1, h2'⟩ ↦ t.2 (h1.trans h2'.symm)
+      have : ¬(t.val.1 = r ∧ t.val.2 = r) := fun ⟨h1, h2'⟩ ↦ t.property (h1.trans h2'.symm)
       simp [this]
     rw [hoff, zero_add]
     by_cases hri : r = i₀
@@ -210,7 +211,7 @@ private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (X : sl ι K) :
     rw [Finset.sum_eq_single ⟨(r, s), hrs⟩]
     · simp
     · intro t _ ht
-      have : ¬(t.1.1 = r ∧ t.1.2 = s) := fun ⟨h1, h2'⟩ ↦
+      have : ¬(t.val.1 = r ∧ t.val.2 = s) := fun ⟨h1, h2'⟩ ↦
         ht (Subtype.ext (Prod.ext h1 h2'))
       simp [this]
     · intro habs; exact (habs hmem).elim
@@ -894,7 +895,7 @@ private theorem eq_smul_id_of_apply_single_eq_smul_inv_two
         Finset.smul_sum, Finset.smul_sum]
       congr 1
       · refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [map_smul, hsingle_c t.1.1 t.1.2 t.2, smul_comm]
+        rw [map_smul, hsingle_c t.val.1 t.val.2 t.property, smul_comm]
       · refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [map_smul, hdiag_c k i₀, smul_comm]
     rw [hφX]

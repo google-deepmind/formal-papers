@@ -61,22 +61,22 @@ left poles of $\Gamma(1 - a_i + \alpha_i s)$ ($i < l$) from the right poles of
 $\Gamma(b_j - \beta_j s)$ ($j < m$). -/
 def foxHStrip (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) : Set ℝ :=
-  {γ : ℝ | (∀ i : Fin p, i.1 < l → (a i).re - 1 < α i * γ) ∧
-    (∀ j : Fin q, j.1 < m → β j * γ < (b j).re)}
+  {γ : ℝ | (∀ i : Fin p, i.val < l → (a i).re - 1 < α i * γ) ∧
+    (∀ j : Fin q, j.val < m → β j * γ < (b j).re)}
 
 /-- Definitional unfolding of `Real.foxHStrip`. -/
 theorem foxHStrip_def (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) :
     foxHStrip m l p q a α b β =
-      {γ : ℝ | (∀ i : Fin p, i.1 < l → (a i).re - 1 < α i * γ) ∧
-        (∀ j : Fin q, j.1 < m → β j * γ < (b j).re)} := by rfl
+      {γ : ℝ | (∀ i : Fin p, i.val < l → (a i).re - 1 < α i * γ) ∧
+        (∀ j : Fin q, j.val < m → β j * γ < (b j).re)} := by rfl
 
 @[simp, grind =]
 theorem mem_foxHStrip_iff {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin p → ℝ}
     {b : Fin q → ℂ} {β : Fin q → ℝ} {γ : ℝ} :
     γ ∈ foxHStrip m l p q a α b β ↔
-      (∀ i : Fin p, i.1 < l → (a i).re - 1 < α i * γ) ∧
-        (∀ j : Fin q, j.1 < m → β j * γ < (b j).re) := by rfl
+      (∀ i : Fin p, i.val < l → (a i).re - 1 < α i * γ) ∧
+        (∀ j : Fin q, j.val < m → β j * γ < (b j).re) := by rfl
 
 /-- When both $m = 0$ and $l = 0$, the pole-separation strip equals `Set.univ`. -/
 @[simp, grind =]
@@ -89,8 +89,8 @@ theorem isOpen_foxHStrip (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ
     (b : Fin q → ℂ) (β : Fin q → ℝ) :
     IsOpen (foxHStrip m l p q a α b β) := by
   have heq : foxHStrip m l p q a α b β =
-      (⋂ i : Fin p, if i.1 < l then {γ : ℝ | (a i).re - 1 < α i * γ} else Set.univ) ∩
-      (⋂ j : Fin q, if j.1 < m then {γ : ℝ | β j * γ < (b j).re} else Set.univ) := by
+      (⋂ i : Fin p, if i.val < l then {γ : ℝ | (a i).re - 1 < α i * γ} else Set.univ) ∩
+      (⋂ j : Fin q, if j.val < m then {γ : ℝ | β j * γ < (b j).re} else Set.univ) := by
     ext γ; simp only [foxHStrip_def, Set.mem_inter_iff, Set.mem_iInter]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨fun i ↦ by split_ifs with hi; exacts [h1 i hi, trivial],
         fun j ↦ by split_ifs with hj; exacts [h2 j hj, trivial]⟩,
@@ -148,24 +148,24 @@ theorem uIcc_subset_foxHStrip {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin p �
 /-- Angular decay index $\omega = \sum_{i < l} \alpha_i - \sum_{i \ge l} \alpha_i +
 \sum_{j < m} \beta_j - \sum_{j \ge m} \beta_j$ governing sectorial decay of the Fox $H$-kernel. -/
 def foxHOmega (m l p q : ℕ) (α : Fin p → ℝ) (β : Fin q → ℝ) : ℝ :=
-  (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l), α i) -
-  (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1), α i) +
-  (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), β j) -
-  (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), β j)
+  (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l), α i) -
+  (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val), α i) +
+  (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), β j) -
+  (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), β j)
 
 /-- Definitional unfolding of `Real.foxHOmega`. -/
 theorem foxHOmega_def (m l p q : ℕ) (α : Fin p → ℝ) (β : Fin q → ℝ) :
     foxHOmega m l p q α β =
-      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l), α i) -
-      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1), α i) +
-      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), β j) -
-      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), β j) := by rfl
+      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l), α i) -
+      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val), α i) +
+      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), β j) -
+      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), β j) := by rfl
 
 /-- When $l = 0$, $\omega = \sum_{j < m} \beta_j - \sum_{j \ge m} \beta_j - \sum_i \alpha_i$. -/
 theorem foxHOmega_zero_left (m p q : ℕ) (α : Fin p → ℝ) (β : Fin q → ℝ) :
     foxHOmega m 0 p q α β =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), β j) -
-      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), β j) - ∑ i : Fin p, α i := by
+      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), β j) -
+      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), β j) - ∑ i : Fin p, α i := by
   rw [foxHOmega_def]
   simp only [Nat.not_lt_zero, Finset.filter_false, Finset.sum_empty, zero_le, Finset.filter_true]
   ring
@@ -182,8 +182,8 @@ theorem foxHOmega_const_mul (m l p q : ℕ) (k : ℝ) (α : Fin p → ℝ) (β :
 /-- Constructive canonical midpoint/margin abscissa $\gamma_0$ for `Real.foxHStrip`. -/
 noncomputable def foxHAbscissa (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) : ℝ :=
-  let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.1 < l)
-  let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)
+  let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.val < l)
+  let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.val < m)
   if hL : Lset.Nonempty then
     if hU : Uset.Nonempty then
       (Lset.sup' hL (fun i ↦ ((a i).re - 1) / α i) +
@@ -200,8 +200,8 @@ noncomputable def foxHAbscissa (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p �
 theorem foxHAbscissa_def (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) :
     foxHAbscissa m l p q a α b β =
-      let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.1 < l)
-      let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)
+      let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.val < l)
+      let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.val < m)
       if hL : Lset.Nonempty then
         if hU : Uset.Nonempty then
           (Lset.sup' hL (fun i ↦ ((a i).re - 1) / α i) +
@@ -231,35 +231,35 @@ theorem foxHAbscissa_mem_foxHStrip {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin
   rw [mem_foxHStrip_iff] at hγ₀ ⊢
   rw [foxHAbscissa_def]; dsimp only
   split_ifs with hL hU hU'
-  · set L₀ := (Finset.univ.filter (fun i : Fin p ↦ i.1 < l)).sup' hL
+  · set L₀ := (Finset.univ.filter (fun i : Fin p ↦ i.val < l)).sup' hL
       (fun i ↦ ((a i).re - 1) / α i)
-    set U₀ := (Finset.univ.filter (fun j : Fin q ↦ j.1 < m)).inf' hU (fun j ↦ (b j).re / β j)
+    set U₀ := (Finset.univ.filter (fun j : Fin q ↦ j.val < m)).inf' hU (fun j ↦ (b j).re / β j)
     have hL_lt : L₀ < γ₀ := (Finset.sup'_lt_iff hL).mpr fun i hi ↦
       (div_lt_iff₀ (hα i)).mpr (by linarith [hγ₀.1 i (Finset.mem_filter.mp hi).2])
     have hU_gt : γ₀ < U₀ := (Finset.lt_inf'_iff hU).mpr fun j hj ↦
       (lt_div_iff₀ (hβ j)).mpr (by linarith [hγ₀.2 j (Finset.mem_filter.mp hj).2])
     refine ⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩
-    · have him : i ∈ Finset.univ.filter (fun k : Fin p ↦ k.1 < l) :=
+    · have him : i ∈ Finset.univ.filter (fun k : Fin p ↦ k.val < l) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
       have hle : ((a i).re - 1) / α i ≤ L₀ := Finset.le_sup' (f := fun k ↦ ((a k).re - 1) / α k) him
       have hlt : ((a i).re - 1) / α i < (L₀ + U₀) / 2 := lt_of_le_of_lt hle (by linarith)
       have hmul := (div_lt_iff₀ (hα i)).mp hlt; linarith
-    · have hjm : j ∈ Finset.univ.filter (fun k : Fin q ↦ k.1 < m) :=
+    · have hjm : j ∈ Finset.univ.filter (fun k : Fin q ↦ k.val < m) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
       have hge : U₀ ≤ (b j).re / β j := Finset.inf'_le (f := fun k ↦ (b k).re / β k) hjm
       have hlt : (L₀ + U₀) / 2 < (b j).re / β j := lt_of_lt_of_le (by linarith) hge
       have hmul := (lt_div_iff₀ (hβ j)).mp hlt; linarith
-  · set L₀ := (Finset.univ.filter (fun i : Fin p ↦ i.1 < l)).sup' hL
+  · set L₀ := (Finset.univ.filter (fun i : Fin p ↦ i.val < l)).sup' hL
       (fun i ↦ ((a i).re - 1) / α i)
     refine ⟨fun i hi ↦ ?_, fun j hj ↦
       absurd ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩ hU⟩
-    have him : i ∈ Finset.univ.filter (fun k : Fin p ↦ k.1 < l) :=
+    have him : i ∈ Finset.univ.filter (fun k : Fin p ↦ k.val < l) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
     have hle : ((a i).re - 1) / α i ≤ L₀ := Finset.le_sup' (f := fun k ↦ ((a k).re - 1) / α k) him
     have hmul := (div_lt_iff₀ (hα i)).mp (lt_of_le_of_lt hle (lt_add_one L₀)); linarith
-  · set U₀ := (Finset.univ.filter (fun j : Fin q ↦ j.1 < m)).inf' hU' (fun j ↦ (b j).re / β j)
+  · set U₀ := (Finset.univ.filter (fun j : Fin q ↦ j.val < m)).inf' hU' (fun j ↦ (b j).re / β j)
     refine ⟨fun i hi ↦ absurd ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩ hL, fun j hj ↦ ?_⟩
-    have hjm : j ∈ Finset.univ.filter (fun k : Fin q ↦ k.1 < m) :=
+    have hjm : j ∈ Finset.univ.filter (fun k : Fin q ↦ k.val < m) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
     have hge : U₀ ≤ (b j).re / β j := Finset.inf'_le (f := fun k ↦ (b k).re / β k) hjm
     have hmul := (lt_div_iff₀ (hβ j)).mp (lt_of_lt_of_le (sub_one_lt U₀) hge); linarith
@@ -270,7 +270,7 @@ theorem foxHAbscissa_mem_foxHStrip {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin
 theorem exists_lt_mem_foxHStrip_of_zero_left {m p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) {β : Fin q → ℝ} (hβ : ∀ j, 0 < β j) (B : ℝ) :
     ∃ γ ∈ foxHStrip m 0 p q a α b β, γ < B := by
-  let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)
+  let Uset : Finset (Fin q) := Finset.univ.filter (fun j : Fin q ↦ j.val < m)
   by_cases hU : Uset.Nonempty
   · let u₀ : ℝ := Uset.inf' hU (fun j ↦ (b j).re / β j)
     refine ⟨min B u₀ - 1, ?_, by linarith [min_le_left B u₀]⟩
@@ -294,7 +294,7 @@ theorem foxHStrip_nonempty_of_zero_left {m p q : ℕ} (a : Fin p → ℂ) (α : 
 theorem exists_gt_mem_foxHStrip_of_zero_right {l p q : ℕ} (a : Fin p → ℂ) {α : Fin p → ℝ}
     (b : Fin q → ℂ) (β : Fin q → ℝ) (hα : ∀ i, 0 < α i) (B : ℝ) :
     ∃ γ ∈ foxHStrip 0 l p q a α b β, B < γ := by
-  let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.1 < l)
+  let Lset : Finset (Fin p) := Finset.univ.filter (fun i : Fin p ↦ i.val < l)
   by_cases hL : Lset.Nonempty
   · let l₀ : ℝ := Lset.sup' hL (fun i ↦ ((a i).re - 1) / α i)
     refine ⟨max B l₀ + 1, ?_, by linarith [le_max_left B l₀]⟩
@@ -315,10 +315,10 @@ theorem foxHStrip_nonempty_of_zero_right {l p q : ℕ} (a : Fin p → ℂ) {α :
   let ⟨γ, hγ, _⟩ := exists_gt_mem_foxHStrip_of_zero_right a b β hα 0; ⟨γ, hγ⟩
 
 private lemma finset_sup'_comp_perm {n r : ℕ} {σ : Equiv.Perm (Fin n)}
-    (hσ : ∀ i : Fin n, (σ i).1 < r ↔ i.1 < r)
-    (hS : (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).Nonempty) (g : Fin n → ℝ) :
-    (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).sup' hS (g ∘ σ) =
-      (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).sup' hS g := by
+    (hσ : ∀ i : Fin n, (σ i).val < r ↔ i.val < r)
+    (hS : (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).Nonempty) (g : Fin n → ℝ) :
+    (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).sup' hS (g ∘ σ) =
+      (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).sup' hS g := by
   refine le_antisymm (Finset.sup'_le hS _ fun i hi ↦ ?_) (Finset.sup'_le hS _ fun i hi ↦ ?_)
   · exact Finset.le_sup' g (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       (hσ i).mpr (Finset.mem_filter.mp hi).2⟩)
@@ -328,10 +328,10 @@ private lemma finset_sup'_comp_perm {n r : ℕ} {σ : Equiv.Perm (Fin n)}
     exact h.mp (Finset.mem_filter.mp hi).2
 
 private lemma finset_inf'_comp_perm {n r : ℕ} {σ : Equiv.Perm (Fin n)}
-    (hσ : ∀ i : Fin n, (σ i).1 < r ↔ i.1 < r)
-    (hS : (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).Nonempty) (g : Fin n → ℝ) :
-    (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).inf' hS (g ∘ σ) =
-      (Finset.univ.filter (fun i : Fin n ↦ i.1 < r)).inf' hS g := by
+    (hσ : ∀ i : Fin n, (σ i).val < r ↔ i.val < r)
+    (hS : (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).Nonempty) (g : Fin n → ℝ) :
+    (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).inf' hS (g ∘ σ) =
+      (Finset.univ.filter (fun i : Fin n ↦ i.val < r)).inf' hS g := by
   refine le_antisymm (Finset.le_inf' hS _ fun i hi ↦ ?_) (Finset.le_inf' hS _ fun i hi ↦ ?_)
   · refine (Finset.inf'_le_iff hS).mpr ⟨σ.symm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
       by simp⟩
@@ -345,7 +345,8 @@ $\mathrm{Fin}\, q$. -/
 theorem foxHStrip_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m) :
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔
+      j.val < m) :
     foxHStrip m l p q (a ∘ σp) (α ∘ σp) (b ∘ σq) (β ∘ σq) = foxHStrip m l p q a α b β := by
   ext γ; simp only [mem_foxHStrip_iff, Function.comp_apply]
   refine ⟨fun ⟨h1, h2⟩ ↦ ⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩,
@@ -359,21 +360,22 @@ theorem foxHStrip_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → 
 $\mathrm{Fin}\, q$. -/
 theorem foxHOmega_comp_perm {m l p q : ℕ} (α : Fin p → ℝ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m) :
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔
+      j.val < m) :
     foxHOmega m l p q (α ∘ σp) (β ∘ σq) = foxHOmega m l p q α β := by
   rw [foxHOmega_def, foxHOmega_def]
-  have hp1 := Finset.sum_equiv σp (s := Finset.univ.filter (fun i : Fin p ↦ i.1 < l))
-    (t := Finset.univ.filter (fun i : Fin p ↦ i.1 < l)) (f := α ∘ σp) (g := α)
+  have hp1 := Finset.sum_equiv σp (s := Finset.univ.filter (fun i : Fin p ↦ i.val < l))
+    (t := Finset.univ.filter (fun i : Fin p ↦ i.val < l)) (f := α ∘ σp) (g := α)
     (by intro i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hσp i]) (by simp)
-  have hp2 := Finset.sum_equiv σp (s := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1))
-    (t := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1)) (f := α ∘ σp) (g := α)
+  have hp2 := Finset.sum_equiv σp (s := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val))
+    (t := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val)) (f := α ∘ σp) (g := α)
     (by intro i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← not_lt, hσp i])
     (by simp)
-  have hq1 := Finset.sum_equiv σq (s := Finset.univ.filter (fun j : Fin q ↦ j.1 < m))
-    (t := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)) (f := β ∘ σq) (g := β)
+  have hq1 := Finset.sum_equiv σq (s := Finset.univ.filter (fun j : Fin q ↦ j.val < m))
+    (t := Finset.univ.filter (fun j : Fin q ↦ j.val < m)) (f := β ∘ σq) (g := β)
     (by intro j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hσq j]) (by simp)
-  have hq2 := Finset.sum_equiv σq (s := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1))
-    (t := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1)) (f := β ∘ σq) (g := β)
+  have hq2 := Finset.sum_equiv σq (s := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val))
+    (t := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val)) (f := β ∘ σq) (g := β)
     (by intro j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← not_lt, hσq j])
     (by simp)
   rw [hp1, hp2, hq1, hq2]
@@ -383,7 +385,8 @@ and $\mathrm{Fin}\, q$. -/
 theorem foxHAbscissa_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m) :
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔
+      j.val < m) :
     foxHAbscissa m l p q (a ∘ σp) (α ∘ σp) (b ∘ σq) (β ∘ σq) = foxHAbscissa m l p q a α b β := by
   simp only [foxHAbscissa_def]; split_ifs with hL hU hU'
   · simpa only [Function.comp_def] using congrArg₂ (fun x y ↦ (x + y) / 2)
@@ -402,26 +405,26 @@ namespace Complex
 /-- Mellin--Barnes kernel $\Theta(s)$ of the Fox $H$-function $H_{p,q}^{m,l}$. -/
 noncomputable def foxHTheta (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) (s : ℂ) : ℂ :=
-  ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+  ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
       Complex.Gamma (b j - (β j : ℂ) * s)) *
-    (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+    (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
       Complex.Gamma (1 - a i + (α i : ℂ) * s))) /
-  ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+  ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
       Complex.Gamma (a i - (α i : ℂ) * s)) *
-    (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+    (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
       Complex.Gamma (1 - b j + (β j : ℂ) * s)))
 
 /-- Definitional unfolding of `Complex.foxHTheta`. -/
 theorem foxHTheta_def (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) (s : ℂ) :
     foxHTheta m l p q a α b β s =
-      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+      ((∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
           Complex.Gamma (b j - (β j : ℂ) * s)) *
-        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+        (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
           Complex.Gamma (1 - a i + (α i : ℂ) * s))) /
-      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+      ((∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
           Complex.Gamma (a i - (α i : ℂ) * s)) *
-        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+        (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
           Complex.Gamma (1 - b j + (β j : ℂ) * s))) := by rfl
 
 /-- When $p = 0$ and $q = 0$, `Complex.foxHTheta` is identically $1$. -/
@@ -435,13 +438,13 @@ Gamma factors $w \mapsto \Gamma(w)^{-1}$. -/
 theorem foxHTheta_eq_prod_mul_inv (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) (s : ℂ) :
     foxHTheta m l p q a α b β s =
-      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
         Complex.Gamma (b j - (β j : ℂ) * s)) *
-      (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
         Complex.Gamma (1 - a i + (α i : ℂ) * s)) *
-      (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+      (∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
         (Complex.Gamma (a i - (α i : ℂ) * s))⁻¹) *
-      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+      (∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
         (Complex.Gamma (1 - b j + (β j : ℂ) * s))⁻¹) := by
   rw [foxHTheta_def, div_eq_mul_inv, mul_inv, Finset.prod_inv_distrib, Finset.prod_inv_distrib]
   ring
@@ -500,32 +503,32 @@ and $\mathrm{Fin}\, q$. -/
 theorem foxHTheta_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (s : ℂ) :
     foxHTheta m l p q (a ∘ σp) (α ∘ σp) (b ∘ σq) (β ∘ σq) s =
       foxHTheta m l p q a α b β s := by
   rw [foxHTheta_def, foxHTheta_def]
-  have hq1 : ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+  have hq1 : ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
         Complex.Gamma (b (σq j) - (β (σq j) : ℂ) * s) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
         Complex.Gamma (b j - (β j : ℂ) * s) :=
     Finset.prod_equiv σq (by intro j; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       hσq j]) (by simp)
-  have hp1 : ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+  have hp1 : ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
         Complex.Gamma (1 - a (σp i) + (α (σp i) : ℂ) * s) =
-      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
         Complex.Gamma (1 - a i + (α i : ℂ) * s) :=
     Finset.prod_equiv σp (by intro i; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       hσp i]) (by simp)
-  have hp2 : ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+  have hp2 : ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
         Complex.Gamma (a (σp i) - (α (σp i) : ℂ) * s) =
-      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+      ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
         Complex.Gamma (a i - (α i : ℂ) * s) :=
     Finset.prod_equiv σp (by intro i; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       ← not_lt, hσp i]) (by simp)
-  have hq2 : ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+  have hq2 : ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
         Complex.Gamma (1 - b (σq j) + (β (σq j) : ℂ) * s) =
-      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+      ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
         Complex.Gamma (1 - b j + (β j : ℂ) * s) :=
     Finset.prod_equiv σq (by intro j; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       ← not_lt, hσq j]) (by simp)
@@ -536,7 +539,7 @@ and $\mathrm{Fin}\, q$. -/
 theorem foxHContour_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (γ : ℝ) (z : ℂ) :
     foxHContour m l p q (a ∘ σp) (α ∘ σp) (b ∘ σq) (β ∘ σq) γ z =
       foxHContour m l p q a α b β γ z := by
@@ -547,7 +550,7 @@ $\mathrm{Fin}\, q$. -/
 theorem foxH_comp_perm {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ)
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l) (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l) (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (z : ℂ) :
     foxHAuto m l p q (a ∘ σp) (α ∘ σp) (b ∘ σq) (β ∘ σq) z = foxHAuto m l p q a α b β z := by
   rw [foxHAuto_def, foxHAuto_def, Real.foxHAbscissa_comp_perm a α b β hσp hσq,
@@ -580,25 +583,25 @@ theorem differentiableAt_foxHTheta {m l p q : ℕ} (a : Fin p → ℂ) (α : Fin
     (hs : s.re ∈ Real.foxHStrip m l p q a α b β) :
     DifferentiableAt ℂ (foxHTheta m l p q a α b β) s := by
   rw [funext (foxHTheta_eq_prod_mul_inv m l p q a α b β), Real.mem_foxHStrip_iff] at *
-  have h1 : DifferentiableAt ℂ (fun z ↦ ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m),
+  have h1 : DifferentiableAt ℂ (fun z ↦ ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
       Complex.Gamma (b j - (β j : ℂ) * z)) s :=
     differentiableAt_finset_prod _ _ fun j hj ↦ by
       have hre : 0 < (b j - (β j : ℂ) * s).re := by
         simp only [sub_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
         linarith [hs.2 j (Finset.mem_filter.mp hj).2]
       exact (differentiableAt_Gamma_of_re_pos hre).comp s (by fun_prop)
-  have h2 : DifferentiableAt ℂ (fun z ↦ ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l),
+  have h2 : DifferentiableAt ℂ (fun z ↦ ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
       Complex.Gamma (1 - a i + (α i : ℂ) * z)) s :=
     differentiableAt_finset_prod _ _ fun i hi ↦ by
       have hre : 0 < (1 - a i + (α i : ℂ) * s).re := by
         simp only [add_re, sub_re, one_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
         linarith [hs.1 i (Finset.mem_filter.mp hi).2]
       exact (differentiableAt_Gamma_of_re_pos hre).comp s (by fun_prop)
-  have h3 : DifferentiableAt ℂ (fun z ↦ ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1),
+  have h3 : DifferentiableAt ℂ (fun z ↦ ∏ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val),
       (Complex.Gamma (a i - (α i : ℂ) * z))⁻¹) s :=
     differentiableAt_finset_prod _ _ fun _ _ ↦
       Complex.differentiable_one_div_Gamma.differentiableAt.comp s (by fun_prop)
-  have h4 : DifferentiableAt ℂ (fun z ↦ ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1),
+  have h4 : DifferentiableAt ℂ (fun z ↦ ∏ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val),
       (Complex.Gamma (1 - b j + (β j : ℂ) * z))⁻¹) s :=
     differentiableAt_finset_prod _ _ fun _ _ ↦
       Complex.differentiable_one_div_Gamma.differentiableAt.comp s (by fun_prop)
@@ -786,7 +789,7 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
         C * |t| ^ M *
           Real.exp (-(Real.pi * Real.foxHOmega m l p q α β / 2 - |z.arg|) * |t|) := by
   obtain ⟨C₁, hC₁, T₁, hT₁, M₁, h₁⟩ := exists_finset_prod_vertical_bound
-    (Finset.univ.filter (fun j : Fin q ↦ j.1 < m))
+    (Finset.univ.filter (fun j : Fin q ↦ j.val < m))
     (fun j γ t ↦ Complex.Gamma (b j - (β j : ℂ) * ((γ : ℂ) + (t : ℂ) * Complex.I)))
     (fun j ↦ -(Real.pi * β j / 2)) γ₁ γ₂ fun j _ ↦ by
       obtain ⟨C, hC, T₀, hT₀, M, hbd⟩ :=
@@ -794,7 +797,7 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
       exact ⟨C, hC, T₀, hT₀, M, fun γ hγ t ht ↦ by
         simpa [abs_neg, abs_of_pos (hβ j), sub_eq_add_neg, neg_mul] using (hbd γ hγ t ht).1⟩
   obtain ⟨C₂, hC₂, T₂, _, M₂, h₂⟩ := exists_finset_prod_vertical_bound
-    (Finset.univ.filter (fun i : Fin p ↦ i.1 < l))
+    (Finset.univ.filter (fun i : Fin p ↦ i.val < l))
     (fun i γ t ↦ Complex.Gamma (1 - a i + (α i : ℂ) * ((γ : ℂ) + (t : ℂ) * Complex.I)))
     (fun i ↦ -(Real.pi * α i / 2)) γ₁ γ₂ fun i _ ↦ by
       obtain ⟨C, hC, T₀, hT₀, M, hbd⟩ :=
@@ -802,7 +805,7 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
       exact ⟨C, hC, T₀, hT₀, M, fun γ hγ t ht ↦ by
         simpa [abs_of_pos (hα i)] using (hbd γ hγ t ht).1⟩
   obtain ⟨C₃, hC₃, T₃, _, M₃, h₃⟩ := exists_finset_prod_vertical_bound
-    (Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1))
+    (Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val))
     (fun i γ t ↦ (Complex.Gamma (a i - (α i : ℂ) * ((γ : ℂ) + (t : ℂ) * Complex.I)))⁻¹)
     (fun i ↦ Real.pi * α i / 2) γ₁ γ₂ fun i _ ↦ by
       obtain ⟨C, hC, T₀, hT₀, M, hbd⟩ :=
@@ -810,7 +813,7 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
       exact ⟨C, hC, T₀, hT₀, M, fun γ hγ t ht ↦ by
         simpa [abs_neg, abs_of_pos (hα i), sub_eq_add_neg, neg_mul] using (hbd γ hγ t ht).2⟩
   obtain ⟨C₄, hC₄, T₄, _, M₄, h₄⟩ := exists_finset_prod_vertical_bound
-    (Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1))
+    (Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val))
     (fun j γ t ↦ (Complex.Gamma (1 - b j + (β j : ℂ) * ((γ : ℂ) + (t : ℂ) * Complex.I)))⁻¹)
     (fun j ↦ Real.pi * β j / 2) γ₁ γ₂ fun j _ ↦ by
       obtain ⟨C, hC, T₀, hT₀, M, hbd⟩ :=
@@ -845,20 +848,22 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
     (h₄ γ hγ t (((le_max_right T₃ T₄).trans (le_max_right _ _)).trans ht))
     (norm_nonneg _) (by positivity)
   refine (mul_le_mul hmul1234 hz_bd (norm_nonneg _) (by positivity)).trans_eq ?_
-  have hrate : (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), -(Real.pi * β j / 2)) +
-      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l), -(Real.pi * α i / 2)) +
-      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1), Real.pi * α i / 2) +
-      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), Real.pi * β j / 2) + |z.arg| =
+  have hrate : (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m), -(Real.pi * β j / 2)) +
+      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l), -(Real.pi * α i / 2)) +
+      (∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val), Real.pi * α i / 2) +
+      (∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), Real.pi * β j / 2) + |z.arg| =
       -(Real.pi * Real.foxHOmega m l p q α β / 2 - |z.arg|) := by
     simp only [Real.foxHOmega_def, Finset.sum_neg_distrib, div_eq_mul_inv, ← Finset.mul_sum,
       ← Finset.sum_mul]; ring
   have hrpow : |t| ^ M₁ * |t| ^ M₂ * |t| ^ M₃ * |t| ^ M₄ = |t| ^ (M₁ + M₂ + M₃ + M₄) := by
     rw [← Real.rpow_add ht_pos, ← Real.rpow_add ht_pos, ← Real.rpow_add ht_pos]
   have hexp_eq :
-      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), -(Real.pi * β j / 2)) * |t|) *
-      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l), -(Real.pi * α i / 2)) * |t|) *
-      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1), Real.pi * α i / 2) * |t|) *
-      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), Real.pi * β j / 2) * |t|) *
+      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
+        -(Real.pi * β j / 2)) * |t|) *
+      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
+        -(Real.pi * α i / 2)) * |t|) *
+      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val), Real.pi * α i / 2) * |t|) *
+      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), Real.pi * β j / 2) * |t|) *
       Real.exp (|z.arg| * |t|) =
       Real.exp (-(Real.pi * Real.foxHOmega m l p q α β / 2 - |z.arg|) * |t|) := by
     rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
@@ -866,10 +871,12 @@ theorem exists_foxHTheta_vertical_decay (m l : ℕ) {p q : ℕ} (a : Fin p → �
   linear_combination (norm := ring_nf)
     (C₁ * C₂ * C₃ * C₄ * Cz) * |t| ^ (M₁ + M₂ + M₃ + M₄) * hexp_eq +
     (C₁ * C₂ * C₃ * C₄ * Cz) *
-      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.1 < m), -(Real.pi * β j / 2)) * |t|) *
-      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.1 < l), -(Real.pi * α i / 2)) * |t|) *
-      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1), Real.pi * α i / 2) * |t|) *
-      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1), Real.pi * β j / 2) * |t|) *
+      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ j.val < m),
+        -(Real.pi * β j / 2)) * |t|) *
+      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ i.val < l),
+        -(Real.pi * α i / 2)) * |t|) *
+      Real.exp ((∑ i ∈ Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val), Real.pi * α i / 2) * |t|) *
+      Real.exp ((∑ j ∈ Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val), Real.pi * β j / 2) * |t|) *
       Real.exp (|z.arg| * |t|) * hrpow
 
 private lemma rpow_mul_exp_neg_le_const (P : ℝ) {δ : ℝ} (hδ : 0 < δ) :
@@ -889,7 +896,7 @@ private lemma rpow_mul_exp_neg_le_const (P : ℝ) {δ : ℝ} (hδ : 0 < δ) :
       calc (δ * x / N) ^ N ≤ (Real.exp (δ * x / N)) ^ N :=
             pow_le_pow_left₀ (by positivity)
               ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)) N
-        _ = Real.exp (δ * x) := by rw [← Real.exp_nat_mul, mul_div_cancel₀ _ hN_real.ne']
+        _ = Real.exp (δ * x) := by rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ hN_real.ne']
     have h1 : (δ / N) ^ N * (x ^ N * Real.exp (-δ * x)) ≤ 1 := by
       calc (δ / N) ^ N * (x ^ N * Real.exp (-δ * x))
           = (δ * x / N) ^ N * Real.exp (-δ * x) := by
@@ -1154,8 +1161,8 @@ theorem foxHStrip_benchmark_nonempty :
     foxHStrip 1 1 1 1 (fun _ ↦ 0) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1) = Set.Ioo (-1) 1 ∧
       foxHAbscissa 1 1 1 1 (fun _ ↦ 0) (fun _ ↦ 1) (fun _ ↦ 1) (fun _ ↦ 1) = 0 ∧
       foxHOmega 1 1 1 1 (fun _ ↦ 1) (fun _ ↦ 1) = 2 := by
-  have hlt : Finset.univ.filter (fun i : Fin 1 ↦ i.1 < 1) = {0} := by ext i; fin_cases i; simp
-  have hge : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.1) = ∅ := by ext i; fin_cases i; simp
+  have hlt : Finset.univ.filter (fun i : Fin 1 ↦ i.val < 1) = {0} := by ext i; fin_cases i; simp
+  have hge : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.val) = ∅ := by ext i; fin_cases i; simp
   refine ⟨?_, by simp [foxHAbscissa_def], by rw [foxHOmega_def, hlt, hge]; norm_num⟩
   ext γ; simp only [mem_foxHStrip_iff, Set.mem_Ioo, Complex.zero_re, zero_sub, one_mul,
     Complex.one_re]
@@ -1191,8 +1198,8 @@ theorem foxH_benchmark_one_ne_zero :
         (((0 : ℝ) : ℂ) + (t : ℂ) * Complex.I) * (1 : ℂ) ^ (((0 : ℝ) : ℂ) + (t : ℂ) * Complex.I) =
       ((‖Complex.Gamma (1 + (t : ℂ) * Complex.I)‖ ^ 2 : ℝ) : ℂ) := by
     intro t
-    have hlt : Finset.univ.filter (fun i : Fin 1 ↦ i.1 < 1) = {0} := by ext i; fin_cases i; simp
-    have hge : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.1) = ∅ := by ext i; fin_cases i; simp
+    have hlt : Finset.univ.filter (fun i : Fin 1 ↦ i.val < 1) = {0} := by ext i; fin_cases i; simp
+    have hge : Finset.univ.filter (fun i : Fin 1 ↦ 1 ≤ i.val) = ∅ := by ext i; fin_cases i; simp
     rw [foxHTheta_def, hlt, hge, Finset.prod_singleton, Finset.prod_singleton,
       Finset.prod_empty, Finset.prod_empty, mul_one, div_one, Complex.one_cpow, mul_one]
     have hconj : (1 : ℂ) - (1 : ℝ) * (((0 : ℝ) : ℂ) + (t : ℂ) * Complex.I) =
@@ -1235,8 +1242,8 @@ theorem not_integrable_foxHTheta_exp_neg_one (a : Fin 0 → ℂ) (α : Fin 0 →
           foxHTheta 1 0 0 1 a α (fun _ ↦ 0) (fun _ ↦ 1) ((γ : ℂ) + (t : ℂ) * Complex.I) *
             (-1 : ℂ) ^ ((γ : ℂ) + (t : ℂ) * Complex.I))
         volume := by
-  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.1 < 1) = {0} := by ext j; fin_cases j; simp
-  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.1) = ∅ := by ext j; fin_cases j; simp
+  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.val < 1) = {0} := by ext j; fin_cases j; simp
+  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.val) = ∅ := by ext j; fin_cases j; simp
   have homega : Real.foxHOmega 1 0 0 1 α (fun _ ↦ 1) = 1 := by
     rw [Real.foxHOmega_zero_left, hlt, hge]; simp
   refine ⟨homega, by rw [Complex.arg_neg_one, abs_of_pos Real.pi_pos], fun hint ↦ ?_⟩
@@ -1252,8 +1259,8 @@ theorem not_integrable_foxHTheta_exp_neg_one (a : Fin 0 → ℂ) (α : Fin 0 →
     have huR : R ≤ u := by dsimp only [u]; linarith
     have hu1 : 1 ≤ u := (le_max_left _ _).trans huR
     have hu_pos : 0 < u := lt_of_lt_of_le one_pos hu1
-    have hp0_lt : Finset.univ.filter (fun i : Fin 0 ↦ i.1 < 0) = ∅ := Finset.eq_empty_of_isEmpty _
-    have hp0_ge : Finset.univ.filter (fun i : Fin 0 ↦ 0 ≤ i.1) = ∅ := Finset.eq_empty_of_isEmpty _
+    have hp0_lt : Finset.univ.filter (fun i : Fin 0 ↦ i.val < 0) = ∅ := Finset.eq_empty_of_isEmpty _
+    have hp0_ge : Finset.univ.filter (fun i : Fin 0 ↦ 0 ≤ i.val) = ∅ := Finset.eq_empty_of_isEmpty _
     have hker : foxHTheta 1 0 0 1 a α (fun _ ↦ 0) (fun _ ↦ 1) ((γ : ℂ) + (t : ℂ) * Complex.I) =
         Complex.Gamma (((-γ : ℝ) : ℂ) + (u : ℂ) * Complex.I) := by
       simp only [foxHTheta_def, hlt, hge, hp0_lt, hp0_ge, Finset.prod_singleton,

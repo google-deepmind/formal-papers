@@ -47,6 +47,11 @@ and the canonical circular vortex filament profile `circularProfile`.
   `VortexFilament.isArclengthPeriodicCurve_circularProfile`,
   `VortexFilament.matMulSobolevC3_rotZ_circularProfile`,
   `VortexFilament.fluidImpulse_circularProfile`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Stability of the Shape for Circular Vortex Filaments under
+  Non-Symmetric Perturbations*, arXiv:2602.18155 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ theorem matMulSobolevC3_crossPeriodic_of_mem_orthogonalGroup {s : ℝ} (hs : 1 /
     simpa [Matrix.det_mul, Matrix.det_transpose] using congrArg Matrix.det hQQt
   refine toContinuousMap_injective 1 hs (ContinuousMap.ext fun θ ↦ ?_)
   rw [toContinuousMap_matMulSobolevC3, toContinuousMap_crossPeriodic,
-    ContinuousLinearMap.map_smul (CircleSobolev.toContinuousMap 1 hs), ContinuousMap.smul_apply,
+    ContinuousLinearMap.map_smul (CircleSobolev.toContinuousMap 1 hs), smul_apply,
     toContinuousMap_crossPeriodic, toContinuousMap_matMulSobolevC3,
     toContinuousMap_matMulSobolevC3, crossC3_matMulC3_of_mem_orthogonalGroup hQ,
     smul_smul, ← Complex.ofReal_mul, hsq, Complex.ofReal_one, one_smul]
@@ -174,12 +179,12 @@ theorem hasSum_arclength_coeff (L : ℝ) [hL : Fact (0 < L)] {s : ℝ} (hs : 3 /
       (∫ θ : AddCircle L, ‖F θ i‖ ^ 2 ∂AddCircle.haarAddCircle) := by
     let pᵢ := EuclideanSpace.proj (𝕜 := ℂ) i
     let fᵢ : C(AddCircle L, ℂ) := ⟨fun θ ↦ pᵢ (F θ), pᵢ.continuous.comp F.continuous⟩
-    have hL2 := hasSum_sq_fourierCoeff
+    have hL2 := AddCircle.hasSum_sq_fourierCoeff
       (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ fᵢ)
     have hcoeff (n : ℤ) :
-        fourierCoeff (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ fᵢ) n =
+        AddCircle.fourierCoeff (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := L)) ℂ fᵢ) n =
           v.coeff n i := by
-      rw [fourierCoeff_toLp]
+      rw [AddCircle.fourierCoeff_toLp]
       exact (pᵢ.fourierCoeff_comp (F.continuous.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)) n).trans
         (congrArg (fun z : E₃ ↦ z i) (fourierCoeff_toContinuousMap L hs1 v n))
@@ -319,7 +324,7 @@ theorem l2CrossIntegral_eq_intervalIntegral (L : ℝ) [hL : Fact (0 < L)] {s : �
   have hc : (crossPeriodic hs u v).coeff 0 = ∑' m : ℤ, crossC3 (u.coeff (-m)) (v.coeff m) := by
     simp [coeff_crossPeriodic_apply]
   have hf := fourierCoeff_toContinuousMap L hs (crossPeriodic hs u v) 0
-  rw [fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf
   rw [l2CrossIntegral_def]; simp only [coeff_inclusion, ← hc, ← hf]
   rw [← Complex.coe_smul, smul_smul, one_div, ← Complex.ofReal_mul,
     mul_inv_cancel₀ hL.out.ne', Complex.ofReal_one, one_smul]
@@ -463,7 +468,8 @@ theorem fluidImpulse_matMulSobolevC3 (L : ℝ) [Fact (0 < L)] {Q : Matrix (Fin 3
     refine (hasSum_fluidImpulseC L (CircleSobolev.rotate θ u)).unique
       ((hasSum_fluidImpulseC L u).congr_fun fun n ↦ ?_)
     simp only [coeff_rotate, map_smul, smul_apply, smul_smul]; congr 1
-    rw [mul_comm (fourier n θ) (fourier (-n) θ), fourier_neg_mul_fourier, mul_one]
+    rw [mul_comm (AddCircle.fourier n θ) (AddCircle.fourier (-n) θ), fourier_neg_mul_fourier,
+      mul_one]
   rw [fluidImpulse_def, hC, fluidImpulse_def]
 
 private theorem fluidImpulseBilC_projZero_left (L : ℝ) [Fact (0 < L)]
@@ -519,15 +525,15 @@ theorem norm_fluidImpulse_sub_le (L : ℝ) [hL : Fact (0 < L)] (u v : CircleSobo
     simp only [fluidImpulseC_def, map_sub, map_add, sub_apply]
     rw [fluidImpulseBilC_symm L v u]; abel
   have hjet (j : Fin 2) (a : CircleSobolev ((1 : ℕ) : ℝ) E₃) :
-      l2Norm L (derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L j.1
+      l2Norm L (derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) a) ≤
         hmNorm L 1 a := by
-    have hsq : l2Norm L (derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L j.1
+    have hsq : l2Norm L (derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L j.val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)) a) ^ 2 ≤
           hmNorm L 1 a ^ 2 := by
       rw [hmNorm_sq_eq_sum]
       exact Finset.single_le_sum (f := fun k : Fin 2 ↦ l2Norm L (derivIter (s := (0 : ℝ))
-        (t := ((1 : ℕ) : ℝ)) L k.1
+        (t := ((1 : ℕ) : ℝ)) L k.val
           (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.isLt)) a) ^ 2)
         (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ j)
     exact (pow_le_pow_iff_left₀ (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
@@ -540,7 +546,7 @@ theorem norm_fluidImpulse_sub_le (L : ℝ) [hL : Fact (0 < L)] (u v : CircleSobo
       Real.sqrt L * ‖CircleSobolev.derivative L (show (0 : ℝ) + 1 ≤ 1 by norm_num) (u + v)‖ ≤
         hmNorm L 1 (CircleSobolev.inclusion (by norm_num : ((1 : ℕ) : ℝ) ≤ 1) (u + v)) := by
     have h := hjet 1 (CircleSobolev.inclusion (by norm_num : ((1 : ℕ) : ℝ) ≤ 1) (u + v))
-    have hder : derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L (1 : Fin 2).1
+    have hder : derivIter (s := (0 : ℝ)) (t := ((1 : ℕ) : ℝ)) L (1 : Fin 2).val
         (by rw [zero_add]; exact Nat.cast_le.mpr (Nat.lt_succ_iff.mp (1 : Fin 2).isLt))
           (CircleSobolev.inclusion (by norm_num : ((1 : ℕ) : ℝ) ≤ 1) (u + v)) =
         CircleSobolev.derivative L (show (0 : ℝ) + 1 ≤ 1 by norm_num) (u + v) :=
@@ -609,16 +615,19 @@ theorem circularProfile_def (R s : ℝ) :
   split_ifs with h1 h2 <;> simp_all
 
 private lemma fourier_pm1_two_pi_mul (R x : ℝ) (hR : R ≠ 0) :
-    fourier 1 (x : AddCircle (2 * π * R)) = Real.cos (x / R) + Real.sin (x / R) * Complex.I ∧
-      fourier (-1) (x : AddCircle (2 * π * R)) =
+    AddCircle.fourier 1 (x : AddCircle (2 * π * R)) =
+        Real.cos (x / R) + Real.sin (x / R) * Complex.I ∧
+      AddCircle.fourier (-1) (x : AddCircle (2 * π * R)) =
         Real.cos (x / R) - Real.sin (x / R) * Complex.I := by
-  have harg : 2 * π * x / (2 * π * R) = x / R := by field_simp [Real.pi_ne_zero, hR]
-  exact ⟨by rw [fourier_one_coe_apply, harg], by rw [fourier_neg_one_coe_apply, harg]⟩
+  have harg : 2 * π * ((1 : ℤ) : ℝ) * x / (2 * π * R) = x / R := by
+    push_cast; field_simp [Real.pi_ne_zero, hR]
+  exact ⟨by rw [fourier_coe_apply_eq_cos_add_sin, harg],
+    by rw [fourier_neg_coe_apply_eq_cos_sub_sin, harg]⟩
 
 private lemma toContinuousMap_single_coe (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
     (n : ℤ) (v : E₃) (x : ℝ) :
     toContinuousMap L hs (CircleSobolev.single n v) (x : AddCircle L) =
-      fourier n (x : AddCircle L) • v := by simp
+      AddCircle.fourier n (x : AddCircle L) • v := by simp
 
 theorem toContinuousMap_circularProfile (R : ℝ) [hL : Fact (0 < 2 * π * R)] {s : ℝ}
     (hs : 1 / 2 < s) (x : ℝ) :
@@ -626,7 +635,7 @@ theorem toContinuousMap_circularProfile (R : ℝ) [hL : Fact (0 < 2 * π * R)] {
       ofRealE3 ((R * Real.cos (x / R)) • e3Basis 0 + (R * Real.sin (x / R)) • e3Basis 1) := by
   have hR_ne : R ≠ 0 := fun h0 ↦ by have := hL.out; simp [h0] at this
   obtain ⟨hf1, hfm1⟩ := fourier_pm1_two_pi_mul R x hR_ne
-  rw [circularProfile_def, map_add, ContinuousMap.add_apply,
+  rw [circularProfile_def, map_add, add_apply,
     toContinuousMap_single_coe, toContinuousMap_single_coe, hf1, hfm1]
   ext i; fin_cases i
   · simp [circularVecC1_apply, map_ofNat]; ring
@@ -693,7 +702,7 @@ theorem isArclengthPeriodicCurve_circularProfile (R : ℝ) [hL : Fact (0 < 2 * �
           CircleSobolev.single (-1) ((1 / 2 : ℂ) • (-Complex.I • e3CBasis 0 + e3CBasis 1)))
         (x : AddCircle (2 * π * R)) =
       ofRealE3 ((-Real.sin (x / R)) • e3Basis 0 + Real.cos (x / R) • e3Basis 1) := by
-    rw [map_add, ContinuousMap.add_apply, toContinuousMap_single_coe, toContinuousMap_single_coe,
+    rw [map_add, add_apply, toContinuousMap_single_coe, toContinuousMap_single_coe,
       hf1, hfm1]
     ext i; fin_cases i
     · simp; ring_nf; simp [Complex.I_sq]
@@ -709,14 +718,14 @@ theorem isArclengthPeriodicCurve_circularProfile (R : ℝ) [hL : Fact (0 < 2 * �
 theorem matMulSobolevC3_rotZ_circularProfile (R α s : ℝ) (hR : R ≠ 0) :
     matMulSobolevC3 (rotZ α) (circularProfile R s) =
       CircleSobolev.rotate ((R * α : ℝ) : AddCircle (2 * π * R)) (circularProfile R s) := by
-  have hf1 : fourier 1 ((R * α : ℝ) : AddCircle (2 * π * R)) =
+  have hf1 : AddCircle.fourier 1 ((R * α : ℝ) : AddCircle (2 * π * R)) =
       (Real.cos α : ℂ) + (Real.sin α : ℂ) * Complex.I := by
-    rw [fourier_coe_apply]; push_cast
+    rw [AddCircle.fourier_coe_apply]; push_cast
     rw [show 2 * ↑π * I * 1 * (↑R * ↑α) / (2 * ↑π * ↑R) = (α : ℂ) * Complex.I by
       field_simp [Real.pi_ne_zero, hR], Complex.exp_mul_I]
-  have hfm1 : fourier (-1) ((R * α : ℝ) : AddCircle (2 * π * R)) =
+  have hfm1 : AddCircle.fourier (-1) ((R * α : ℝ) : AddCircle (2 * π * R)) =
       (Real.cos α : ℂ) - (Real.sin α : ℂ) * Complex.I := by
-    rw [fourier_coe_apply]; push_cast
+    rw [AddCircle.fourier_coe_apply]; push_cast
     rw [show 2 * ↑π * I * (-1) * (↑R * ↑α) / (2 * ↑π * ↑R) = ((-α : ℝ) : ℂ) * Complex.I by
       push_cast; field_simp [Real.pi_ne_zero, hR], Complex.exp_mul_I]
     simp; ring
@@ -756,10 +765,10 @@ theorem fluidImpulse_circularProfile (R : ℝ) [Fact (0 < 2 * π * R)] :
 
 theorem hmNorm_circularProfile_sq (R : ℝ) (hR : 0 < R) [Fact (0 < 2 * π * R)] (m : ℕ) :
     hmNorm (2 * π * R) m (circularProfile R m) ^ 2 =
-      2 * π * R ^ 3 * ∑ j : Fin (m + 1), (1 / R) ^ (2 * j.1) := by
+      2 * π * R ^ 3 * ∑ j : Fin (m + 1), (1 / R) ^ (2 * j.val) := by
   have hsum := hasSum_hmNorm_sq (2 * π * R) m (circularProfile R m)
   have hfin : ∀ n : ℤ, n ∉ ({-1, 1} : Finset ℤ) →
-      2 * π * R * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / (2 * π * R)) ^ (2 * j.1)) *
+      2 * π * R * (∑ j : Fin (m + 1), (2 * π * |(n : ℝ)| / (2 * π * R)) ^ (2 * j.val)) *
         ‖(circularProfile R m).coeff n‖ ^ 2 = 0 := by
     intro n hn; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn; simp [hn.1, hn.2]
   have hval1 : ‖circularVecC1 R‖ ^ 2 = R ^ 2 / 2 := by
@@ -789,14 +798,14 @@ theorem crossC3_deriv_deriv2_circularProfile (R : ℝ) [hL : Fact (0 < 2 * π * 
         (x : AddCircle (2 * π * R)) =
       (-(1 / (R : ℂ) ^ 2)) •
         ofRealE3 ((R * Real.cos (x / R)) • e3Basis 0 + (R * Real.sin (x / R)) • e3Basis 1) := by
-    rw [(toContinuousMap (2 * π * R) h1).map_smul, ContinuousMap.smul_apply,
+    rw [(toContinuousMap (2 * π * R) h1).map_smul, smul_apply,
       toContinuousMap_circularProfile R h1 x]
   have hval1 : toContinuousMap (2 * π * R) h1
         (CircleSobolev.single 1 ((1 / 2 : ℂ) • (Complex.I • e3CBasis 0 + e3CBasis 1)) +
           CircleSobolev.single (-1) ((1 / 2 : ℂ) • (-Complex.I • e3CBasis 0 + e3CBasis 1)))
         (x : AddCircle (2 * π * R)) =
       ofRealE3 ((-Real.sin (x / R)) • e3Basis 0 + Real.cos (x / R) • e3Basis 1) := by
-    rw [map_add, ContinuousMap.add_apply, toContinuousMap_single_coe, toContinuousMap_single_coe,
+    rw [map_add, add_apply, toContinuousMap_single_coe, toContinuousMap_single_coe,
       hf1, hfm1]
     ext i; fin_cases i
     · simp; ring_nf; simp [Complex.I_sq]

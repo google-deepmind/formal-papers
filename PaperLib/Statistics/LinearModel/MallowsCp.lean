@@ -56,6 +56,11 @@ isotropic observation covariance $\sigma^2 I_{\iota}$.
   `ProbabilityTheory.mallowsCp_unbiased_of_posDef`: integrability and exact unbiasedness of
   generalized Mallows' $C_p$ under arbitrary, symmetric (`M.IsSymm`), and positive-definite
   (`M.PosDef`) weight matrices.
+
+## References
+
+* Takeru Matsuda, Yuji Nakatsukasa, *Polynomial approximation of noisy functions*,
+  arXiv:2410.02317 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

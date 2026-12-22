@@ -27,6 +27,12 @@ graphs `(pathGraph n).graphPower k` and cycle graphs `(cycleGraph n).graphPower 
 * `SimpleGraph.ncard_neighborSet_graphPower_cycleGraph`,
   `SimpleGraph.degree_graphPower_cycleGraph`: `2 * k`-regularity of `(cycleGraph n).graphPower k`
   when `2 * k < n`.
+
+## References
+
+* Alberto Espuny Díaz, Pranshu Gupta, Domenico Mergoni Cecchelli, Olaf Parczyk, Amedeo Sgueglia,
+  *Dirac's theorem for graphs of bounded bandwidth*, arXiv:2407.05889 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

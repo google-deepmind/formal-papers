@@ -64,6 +64,8 @@ standard Lean axioms:
   New York, `doi:10.1007/b138859`, ISBN 978-0-387-20874-9.
 * I. R. Porteous, *Clifford Algebras and the Classical Groups* (1995), Cambridge University Press,
   `doi:10.1017/cbo9780511470912`, ISBN 978-0-521-55177-9.
+* Johannes Siegele, Martin Pfurner, *An Overconstrained Vertical Darboux Mechanism*,
+  arXiv:2307.16546 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

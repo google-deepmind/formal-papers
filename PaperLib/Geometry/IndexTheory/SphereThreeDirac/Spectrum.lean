@@ -28,6 +28,11 @@ biharmonic orthogonality.
 * `SphereThreeDirac.HarmonicDiracPlus`, `SphereThreeDirac.SphereDiracPlus`,
   `SphereThreeDirac.HarmonicDiracMinus`, `SphereThreeDirac.SphereDiracMinus`,
   `SphereThreeDirac.diracDiffOp_eigenvector_classification`.
+
+## References
+
+* Sanchita Sharma, *Second-Jet Equivariant $η$ Separations on Lens Spaces*, arXiv:2606.06403
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ private lemma torusScalarPolyAct_coeff (u v : Circle) (p : Poly4) (s : (Fin 2 �
         (v : ℂ) ^ (-(2 * ((s (Sum.inl 1) : ℤ) - s (Sum.inr 1))))) * p.coeff s := by
   conv_lhs => rw [p.as_sum, map_sum]
   simp_rw [torusScalarPolyAct_monomial, coeff_sum, smul_monomial, smul_eq_mul, coeff_monomial]
-  rw [Finset.sum_eq_single s] <;> [simp; (intro t _ hts; simp [hts]);
+  rw [Finset.sum_eq_single s] <;> [simp; (intro t _ hts; simp [hts.symm]);
     (intro hns; simp [notMem_support_iff.mp hns])]
 
 theorem isBihomogeneous_torusScalarPolyAct {j k : ℕ} {p : Poly4} (u v : Circle)
@@ -278,7 +283,7 @@ theorem sphereSpinorEval_spinTorusPolyAct (u v : Circle) (x : PolySpinor) (ζ : 
       spinTorusCircleAct u v (sphereSpinorEval x) ζ := by
   refine Prod.ext ?_ ?_ <;>
     simp only [sphereSpinorEval_apply, spinTorusPolyAct_apply, spinTorusCircleAct_fst,
-      spinTorusCircleAct_snd, map_smul, ContinuousMap.smul_apply,
+      spinTorusCircleAct_snd, map_smul, smul_apply,
       complexSphereEval_torusScalarPolyAct]
 
 end TorusEquivariance
@@ -462,47 +467,47 @@ private lemma exists_sub_orthog_of_finiteDimensional (S : Submodule ℂ C(S3Poin
     [FiniteDimensional ℂ S] {ψ : S3Point → ℂ × ℂ} (hψ : Continuous ψ) :
     ∃ φ ∈ S, ∀ y ∈ S, spinorL2Inner (ψ - φ) y = 0 := by
   let b := Module.finBasis ℂ S
-  let mk (g : S3Point → ℂ × ℂ) : S := b.equivFun.symm (fun i ↦ spinorL2Inner (b i).1 g)
+  let mk (g : S3Point → ℂ × ℂ) : S := b.equivFun.symm (fun i ↦ spinorL2Inner (b i).val g)
   let T : S →ₗ[ℂ] S :=
-    { toFun := fun x ↦ mk x.1
+    { toFun := fun x ↦ mk x.val
       map_add' := fun x y ↦ by dsimp [mk]; rw [← map_add]; congr 1; ext i; exact
-        spinorL2Inner_add_right (b i).1.continuous x.1.continuous y.1.continuous
+        spinorL2Inner_add_right (b i).val.continuous x.val.continuous y.val.continuous
       map_smul' := fun c x ↦ by dsimp [mk]; rw [← map_smul]; congr 1; ext i; exact
-        spinorL2Inner_smul_right c (b i).1 x.1 }
+        spinorL2Inner_smul_right c (b i).val x.val }
   have hspan (g : S3Point → ℂ × ℂ) (hg : Continuous g)
-      (hi : ∀ i, spinorL2Inner (b i).1 g = 0) (y : S) : spinorL2Inner y.1 g = 0 := by
+      (hi : ∀ i, spinorL2Inner (b i).val g = 0) (y : S) : spinorL2Inner y.val g = 0 := by
     have hs (s : Finset (Fin (Module.finrank ℂ S))) :
-        spinorL2Inner (⇑((∑ i ∈ s, b.repr y i • b i : S).1)) g = 0 := by
+        spinorL2Inner (⇑((∑ i ∈ s, b.repr y i • b i : S).val)) g = 0 := by
       induction s using Finset.induction with
       | empty => simp [spinorL2Inner]
       | @insert i s his ih =>
         rw [Finset.sum_insert his, ← spinorL2Inner_conj_symm g _]
-        have hbi : Continuous (fun ζ ↦ b.repr y i • (b i).1 ζ) :=
-          (b i).1.continuous.const_smul (b.repr y i)
-        change star (spinorL2Inner g (fun ζ ↦ b.repr y i • (b i).1 ζ +
-          (∑ j ∈ s, b.repr y j • b j : S).1 ζ)) = 0
-        rw [spinorL2Inner_add_right hg hbi ((∑ j ∈ s, b.repr y j • b j : S).1).continuous,
+        have hbi : Continuous (fun ζ ↦ b.repr y i • (b i).val ζ) :=
+          (b i).val.continuous.const_smul (b.repr y i)
+        change star (spinorL2Inner g (fun ζ ↦ b.repr y i • (b i).val ζ +
+          (∑ j ∈ s, b.repr y j • b j : S).val ζ)) = 0
+        rw [spinorL2Inner_add_right hg hbi ((∑ j ∈ s, b.repr y j • b j : S).val).continuous,
           spinorL2Inner_smul_right, star_add, star_mul', spinorL2Inner_conj_symm g,
           spinorL2Inner_conj_symm g, hi i, ih]; simp
     simpa [b.sum_repr y] using hs Finset.univ
   have hT_inj : Function.Injective T := LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun x hx ↦ by
-    have h0 (i) : spinorL2Inner (b i).1 x.1 = 0 := by
+    have h0 (i) : spinorL2Inner (b i).val x.val = 0 := by
       have h := congrArg (fun z ↦ b.equivFun z i) (LinearMap.mem_ker.mp hx)
       dsimp only [T, mk, LinearMap.coe_mk, AddHom.coe_mk] at h
       rwa [b.equivFun.apply_symm_apply, map_zero] at h
     rw [Submodule.mem_bot]
     exact Subtype.ext (ContinuousMap.ext fun ζ ↦ congrFun ((spinorL2Inner_self_re_eq_zero_iff
-      x.1.continuous).mp (by rw [hspan x.1 x.1.continuous h0 x, Complex.zero_re])) ζ))
+      x.val.continuous).mp (by rw [hspan x.val x.val.continuous h0 x, Complex.zero_re])) ζ))
   obtain ⟨φ, hφ⟩ := LinearMap.injective_iff_surjective.mp hT_inj (mk ψ)
-  refine ⟨φ.1, φ.2, fun y hy ↦ ?_⟩
-  have horth_i (i : Fin (Module.finrank ℂ S)) : spinorL2Inner (b i).1 (ψ - φ.1) = 0 := by
+  refine ⟨φ.val, φ.property, fun y hy ↦ ?_⟩
+  have horth_i (i : Fin (Module.finrank ℂ S)) : spinorL2Inner (b i).val (ψ - φ.val) = 0 := by
     have hi := congrArg (fun z ↦ b.equivFun z i) hφ
     dsimp only [T, mk, LinearMap.coe_mk, AddHom.coe_mk] at hi
     rw [b.equivFun.apply_symm_apply, b.equivFun.apply_symm_apply] at hi
-    exact (spinorL2Inner_sub_right (b i).1.continuous hψ φ.1.continuous).trans
+    exact (spinorL2Inner_sub_right (b i).val.continuous hψ φ.val.continuous).trans
       (sub_eq_zero.mpr hi.symm)
-  rw [← spinorL2Inner_conj_symm (⟨y, hy⟩ : S).1 (ψ - φ.1),
-    hspan (ψ - φ.1) (hψ.sub φ.1.continuous) horth_i ⟨y, hy⟩, star_zero]
+  rw [← spinorL2Inner_conj_symm (⟨y, hy⟩ : S).val (ψ - φ.val),
+    hspan (ψ - φ.val) (hψ.sub φ.val.continuous) horth_i ⟨y, hy⟩, star_zero]
 
 private lemma continuous_scalar_eq_zero_of_orthog_biharmonic {g : S3Point → ℂ} (hg : Continuous g)
     (horth : ∀ j k : ℕ, ∀ P ∈ biharmonicSubmodule 2 j k,
@@ -518,8 +523,8 @@ private lemma continuous_scalar_eq_zero_of_orthog_biharmonic {g : S3Point → �
       compact_integrable ((continuous_star.comp hg).mul (complexSphereEval 2 Q).continuous)
     have hsum : ∫ ζ, (star (g ζ) * complexSphereEval 2 P ζ +
         star (g ζ) * complexSphereEval 2 (conjPoly 2 P) ζ) ∂sphereMeasure3 = 0 := by
-      rw [integral_add (hint P) (hint (conjPoly 2 P)), horth p.1.1 p.1.2 P hP,
-        horth p.1.2 p.1.1 _ (conjPoly_mem_biharmonicSubmodule hP), add_zero]
+      rw [integral_add (hint P) (hint (conjPoly 2 P)), horth p.val.1 p.val.2 P hP,
+        horth p.val.2 p.val.1 _ (conjPoly_mem_biharmonicSubmodule hP), add_zero]
     have hpt (ζ : S3Point) :
         star (g ζ) * complexSphereEval 2 P ζ + star (g ζ) * complexSphereEval 2 (conjPoly 2 P) ζ =
           ((2 * (gRe ζ * reComplexSphereEval 2 P ζ) : ℝ) : ℂ) +
@@ -597,7 +602,7 @@ private lemma spinorL2Inner_eigenvector_orthog {ψ : S3Point → ℂ × ℂ}
       star (ψ ζ).2 * (diracDiffOp (fun a ↦ sphereSpinorEval
       (spinorPolyFlowDeriv a x)) (sphereSpinorEval x) ζ).2) ∂sphereMeasure3 =
       μ * spinorL2Inner ψ (sphereSpinorEval x) := by
-    simp_rw [diracDiffOp_sphereSpinorEval, hx, map_smul, ContinuousMap.smul_apply]
+    simp_rw [diracDiffOp_sphereSpinorEval, hx, map_smul, smul_apply]
     exact spinorL2Inner_smul_right μ ψ (sphereSpinorEval x)
   rw [hL, spinorL2Inner_eig_left heig, hreal] at hsym
   exact (mul_eq_zero.mp (by rw [sub_mul, hsym, sub_self])).resolve_left (sub_ne_zero.mpr hne)
@@ -653,7 +658,7 @@ private lemma orthog_eigenspace_zero {φ : S3Point → ℂ × ℂ} {dφ : Fin 3 
     spinorL2Inner_eigenvector_orthog hφ_cont hdφ_cont hφ hφeig hreal hμ hx₁_eig
   have h2 := if hμ : -((j + k : ℂ) + 1 / 2) = lam then hall j k x₂ hx₂.1 (hμ ▸ hx₂_eig) else
     spinorL2Inner_eigenvector_orthog hφ_cont hdφ_cont hφ hφeig hreal hμ hx₂_eig
-  rw [map_add, ContinuousMap.coe_add]
+  rw [map_add, FunLike.coe_add]
   exact (spinorL2Inner_add_right hφ_cont (sphereSpinorEval x₁).continuous
     (sphereSpinorEval x₂).continuous).trans (by rw [h1, h2, add_zero])
 

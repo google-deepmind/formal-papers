@@ -56,6 +56,12 @@ analytic L-functions `d.lFunction` (`TauCeti.LFunctions.AnalyticLFunctionData`).
   exact Leibniz expansion for `iteratedDeriv k d.lFunction` via the functional equation and Cauchy
   preservation of vertical-strip growth, Lindelöf exponents, and uniform convexity bounds for all
   holomorphic derivatives of `d.feFactor` and `d.lFunction`.
+
+## References
+
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section

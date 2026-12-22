@@ -49,6 +49,11 @@ All results are proved unconditionally under standard Lean axioms.
   `ProbabilityTheory.measureReal_Iio_expSumMeasure_eq_cdf`,
   `ProbabilityTheory.cdf_finiteGammaConv_one_pos`,
   `ProbabilityTheory.lauricellaPhi2_one_nat_succ_pos_of_nonpos`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, *Analysis of HARQ-IR over Time-Correlated
+  Rayleigh Fading Channels*, arXiv:2209.14767 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

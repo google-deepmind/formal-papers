@@ -34,6 +34,11 @@ the Vandermonde determinant valuation bound, and finite prime support.
   `IsDedekindDomain.sum_bhargavaVal_le_count_det_vandermonde`,
   `IsDedekindDomain.hasFiniteMulSupport_bhargavaVal`: monotonicity, subset antitonicity,
   Vandermonde determinant lower bound, and finite prime support.
+
+## References
+
+* Brian Diaz, *Bhargava Gamma functions for determinant-admissible sets*, arXiv:2607.26321
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +500,7 @@ theorem hasFiniteMulSupport_bhargavaVal (S : Set R) (n : ℕ) :
     have hle := Finset.single_le_sum (f := fun i : Fin (n + 1) ↦ bhargavaVal p S i)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (Fin.last n))
     simpa using hle.trans
-      (sum_bhargavaVal_le_count_det_vandermonde hS (fun i ↦ hTS (e i).2) hv_inj p)
+      (sum_bhargavaVal_le_count_det_vandermonde hS (fun i ↦ hTS (e i).property) hv_inj p)
   · have hsub : (Function.mulSupport fun p : HeightOneSpectrum R ↦
         p.asIdeal ^ bhargavaVal p S n) = ∅ := by
       ext p; simp [bhargavaVal_eq_zero_of_not_infinite hS]

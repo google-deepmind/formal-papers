@@ -191,7 +191,7 @@ variable (L) in
 `FirstOrder.Language.FiniteDirectedOneType` with each formula $\varphi$ belonging to it. -/
 def OneStepSentenceIdx (M : Type (max u v w)) [L.Structure M] :
     Type (max u v w) :=
-  { r : Σ q : L.FiniteDirectedOneType M, L.Formula (Fin q.1.1 ⊕ Unit) // r.2 ∈ r.1.1.2.2 }
+  { r : Σ q : L.FiniteDirectedOneType M, L.Formula (Fin q.val.1 ⊕ Unit) // r.2 ∈ r.1.val.2.2 }
 
 variable (L) in
 /-- Term substitution assigning the parameter constants $c_{a_i}$ to `Fin` indices and the witness
@@ -199,9 +199,9 @@ constant $d_q$ to `Unit` inside the twice-expanded constant language over $M$ an
 `FirstOrder.Language.FiniteDirectedOneType`. -/
 def oneStepSubst (M : Type (max u v w)) [L.Structure M]
     (q : L.FiniteDirectedOneType M) :
-    Fin q.1.1 ⊕ Unit → (L[[M]][[L.FiniteDirectedOneType M]]).Term Empty :=
+    Fin q.val.1 ⊕ Unit → (L[[M]][[L.FiniteDirectedOneType M]]).Term Empty :=
   Sum.elim
-    (fun i ↦ Constants.term (Sum.inl (L.con (q.1.2.1 i))))
+    (fun i ↦ Constants.term (Sum.inl (L.con (q.val.2.1 i))))
     (fun _ ↦ Constants.term ((L[[M]]).con q))
 
 variable (L) in
@@ -210,7 +210,7 @@ lemma oneStepSubst_def (M : Type (max u v w)) [L.Structure M]
     (q : L.FiniteDirectedOneType M) :
     L.oneStepSubst M q =
       Sum.elim
-        (fun i ↦ Constants.term (Sum.inl (L.con (q.1.2.1 i))))
+        (fun i ↦ Constants.term (Sum.inl (L.con (q.val.2.1 i))))
         (fun _ ↦ Constants.term ((L[[M]]).con q)) :=
   rfl
 
@@ -218,8 +218,8 @@ variable (L) in
 /-- Evaluation of `FirstOrder.Language.oneStepSubst` on a parameter index `Sum.inl i`. -/
 @[simp, grind =]
 lemma oneStepSubst_inl (M : Type (max u v w)) [L.Structure M]
-    (q : L.FiniteDirectedOneType M) (i : Fin q.1.1) :
-    L.oneStepSubst M q (Sum.inl i) = Constants.term (Sum.inl (L.con (q.1.2.1 i))) :=
+    (q : L.FiniteDirectedOneType M) (i : Fin q.val.1) :
+    L.oneStepSubst M q (Sum.inl i) = Constants.term (Sum.inl (L.con (q.val.2.1 i))) :=
   rfl
 
 variable (L) in
@@ -234,7 +234,7 @@ variable (L) in
 /-- Realization sentence $\varphi(c_{a_0}, \dots, c_{a_{n-1}}, d_q)$ for a finite-parameter
 directed $1$-type $q$ and formula $\varphi$. -/
 def oneStepSentence (M : Type (max u v w)) [L.Structure M]
-    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.1.1 ⊕ Unit)) :
+    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.val.1 ⊕ Unit)) :
     (L[[M]][[L.FiniteDirectedOneType M]]).Sentence :=
   (((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).onFormula
     ((L.lhomWithConstants M).onFormula φ)).subst (L.oneStepSubst M q)
@@ -242,7 +242,7 @@ def oneStepSentence (M : Type (max u v w)) [L.Structure M]
 variable (L) in
 /-- Definitional equality for `FirstOrder.Language.oneStepSentence`. -/
 lemma oneStepSentence_def (M : Type (max u v w)) [L.Structure M]
-    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.1.1 ⊕ Unit)) :
+    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.val.1 ⊕ Unit)) :
     L.oneStepSentence M q φ =
       (((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).onFormula
         ((L.lhomWithConstants M).onFormula φ)).subst (L.oneStepSubst M q) :=
@@ -255,9 +255,9 @@ theorem realize_oneStepSentence_iff (M : Type (max u v w)) [L.Structure M]
     [(L.lhomWithConstants M).IsExpansionOn N]
     [(L[[M]][[L.FiniteDirectedOneType M]]).Structure N]
     [((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).IsExpansionOn N]
-    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.1.1 ⊕ Unit)) :
+    (q : L.FiniteDirectedOneType M) (φ : L.Formula (Fin q.val.1 ⊕ Unit)) :
     N ⊨ L.oneStepSentence M q φ ↔
-      φ.Realize (Sum.elim (fun i ↦ (L.con (q.1.2.1 i) : N))
+      φ.Realize (Sum.elim (fun i ↦ (L.con (q.val.2.1 i) : N))
         (fun _ : Unit ↦ ((L[[M]]).con q : N))) := by
   rw [oneStepSentence, Sentence.Realize, Formula.Realize, BoundedFormula.realize_subst,
     ← Formula.Realize, ((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).realize_onFormula,
@@ -265,10 +265,10 @@ theorem realize_oneStepSentence_iff (M : Type (max u v w)) [L.Structure M]
   refine Eq.to_iff (congr_arg φ.Realize ?_)
   ext (i | _)
   · simp only [oneStepSubst, Sum.elim_inl]
-    let c : (L[[M]][[L.FiniteDirectedOneType M]]).Constants := Sum.inl (L.con (q.1.2.1 i))
+    let c : (L[[M]][[L.FiniteDirectedOneType M]]).Constants := Sum.inl (L.con (q.val.2.1 i))
     exact (@Term.realize_constants (L[[M]][[L.FiniteDirectedOneType M]]) N _ Empty c default).trans
       (withConstants_funMap_sumInl L[[M]] (M := N) (α := L.FiniteDirectedOneType M)
-        (f := L.con (q.1.2.1 i)) (x := default))
+        (f := L.con (q.val.2.1 i)) (x := default))
   · simp [oneStepSubst]
 
 variable (L) in
@@ -277,14 +277,14 @@ realization sentences `FirstOrder.Language.oneStepSentence`. -/
 def oneStepTheory (M : Type (max u v w)) [L.Structure M] :
     (L[[M]][[L.FiniteDirectedOneType M]]).Theory :=
   ((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).onTheory (L.elementaryDiagram M) ∪
-    range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.1.1 r.1.2)
+    range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.val.1 r.val.2)
 
 variable (L) in
 /-- Definitional equality for `FirstOrder.Language.oneStepTheory`. -/
 lemma oneStepTheory_def (M : Type (max u v w)) [L.Structure M] :
     L.oneStepTheory M =
       ((L[[M]]).lhomWithConstants (L.FiniteDirectedOneType M)).onTheory (L.elementaryDiagram M) ∪
-        range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.1.1 r.1.2) :=
+        range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.val.1 r.val.2) :=
   rfl
 
 /-- For any nonempty $L$-structure $M$, `FirstOrder.Language.oneStepTheory` is finitely
@@ -294,24 +294,24 @@ theorem isFinitelySatisfiable_oneStepTheory (M : Type (max u v w)) [L.Structure 
   intro T₀ hT₀
   classical
   let U := T₀.subtype (fun σ ↦
-    σ ∈ range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.1.1 r.1.2))
-  let S : Finset (L.OneStepSentenceIdx M) := U.image (fun x ↦ Classical.choose x.2)
+    σ ∈ range (fun r : L.OneStepSentenceIdx M ↦ L.oneStepSentence M r.val.1 r.val.2))
+  let S : Finset (L.OneStepSentenceIdx M) := U.image (fun x ↦ Classical.choose x.property)
   have hfib : ∀ q : L.FiniteDirectedOneType M,
-      ∃ m : M, ∀ r ∈ S, ∀ hq : r.1.1 = q,
-        (hq ▸ r.1.2 : L.Formula (Fin q.1.1 ⊕ Unit)).Realize
-          (Sum.elim q.1.2.1 (fun _ : Unit ↦ m)) := by
+      ∃ m : M, ∀ r ∈ S, ∀ hq : r.val.1 = q,
+        (hq ▸ r.val.2 : L.Formula (Fin q.val.1 ⊕ Unit)).Realize
+          (Sum.elim q.val.2.1 (fun _ : Unit ↦ m)) := by
     intro q
-    let Sq := S.subtype (fun r ↦ r.1.1 = q)
-    let Fq : Finset (L.Formula (Fin q.1.1 ⊕ Unit)) :=
-      Sq.image (fun x : { r : L.OneStepSentenceIdx M // r.1.1 = q } ↦ x.2 ▸ x.1.1.2)
-    have hFq_sub : (↑Fq : Set (L.Formula (Fin q.1.1 ⊕ Unit))) ⊆ q.1.2.2 := by
+    let Sq := S.subtype (fun r ↦ r.val.1 = q)
+    let Fq : Finset (L.Formula (Fin q.val.1 ⊕ Unit)) :=
+      Sq.image (fun x : { r : L.OneStepSentenceIdx M // r.val.1 = q } ↦ x.property ▸ x.val.val.2)
+    have hFq_sub : (↑Fq : Set (L.Formula (Fin q.val.1 ⊕ Unit))) ⊆ q.val.2.2 := by
       intro φ hφ
       rcases Finset.mem_image.mp hφ with ⟨⟨r, hq⟩, -, rfl⟩
       dsimp only at hq ⊢
       cases hq
-      exact r.2
-    obtain ⟨m, hm⟩ := q.2.exists_realize_finset Fq hFq_sub
-    refine ⟨m, fun r hr hq ↦ hm (hq ▸ r.1.2) ?_⟩
+      exact r.property
+    obtain ⟨m, hm⟩ := q.property.exists_realize_finset Fq hFq_sub
+    refine ⟨m, fun r hr hq ↦ hm (hq ▸ r.val.2) ?_⟩
     exact Finset.mem_image.mpr ⟨⟨r, hq⟩, Finset.mem_subtype.mpr hr, rfl⟩
   let w : L.FiniteDirectedOneType M → M := fun q ↦ Classical.choose (hfib q)
   let _ : (constantsOn (L.FiniteDirectedOneType M)).Structure M := constantsOn.structure w
@@ -324,11 +324,11 @@ theorem isFinitelySatisfiable_oneStepTheory (M : Type (max u v w)) [L.Structure 
         (LHom.onTheory_model _ _).mpr inferInstance
       exact hM_diag.realize_of_mem σ hdiag
     · let r : L.OneStepSentenceIdx M := Classical.choose hrange
-      have hr_eq : L.oneStepSentence M r.1.1 r.1.2 = σ := Classical.choose_spec hrange
+      have hr_eq : L.oneStepSentence M r.val.1 r.val.2 = σ := Classical.choose_spec hrange
       have hr_mem : r ∈ S :=
         Finset.mem_image.mpr ⟨⟨σ, hrange⟩, Finset.mem_subtype.mpr hσ, rfl⟩
-      rw [← hr_eq, L.realize_oneStepSentence_iff M M r.1.1 r.1.2]
-      exact Classical.choose_spec (hfib r.1.1) r hr_mem rfl
+      rw [← hr_eq, L.realize_oneStepSentence_iff M M r.val.1 r.val.2]
+      exact Classical.choose_spec (hfib r.val.1) r hr_mem rfl
   exact Theory.Model.isSatisfiable M
 
 /-- For any nonempty $L$-structure $M$, `FirstOrder.Language.oneStepTheory` is satisfiable. -/

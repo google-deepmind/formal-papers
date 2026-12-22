@@ -33,7 +33,7 @@ theorem isClosed_samePhasePairs [T2Space G] (p : C(K, G)) : IsClosed (samePhaseP
 
 /-- The common phase of an ordered pair in the fiber product. -/
 @[expose] def pairPhase (p : C(K, G)) : C(samePhasePairs p, G) :=
-  ⟨fun w ↦ p w.val.1, p.continuous.comp (continuous_fst.comp continuous_subtype_val)⟩
+  ⟨fun w ↦ p w.val.1, p.continuous.comp (continuous_fst.comp continuous_subtypeVal)⟩
 
 /-- Simultaneous translation of two points with equal phase. -/
 @[expose]
@@ -43,8 +43,8 @@ def samePhaseFlow (p : C(K, G)) (φ : Flow ℝ K) (ψ : Flow ℝ G)
     (hp t _).trans ((congrArg (ψ t) w.property).trans (hp t _).symm)⟩
   cont' := by
     apply Continuous.subtype_mk
-    exact (φ.continuous continuous_fst (continuous_subtype_val.comp continuous_snd).fst).prodMk
-      (φ.continuous continuous_fst (continuous_subtype_val.comp continuous_snd).snd)
+    exact (φ.continuous continuous_fst (continuous_subtypeVal.comp continuous_snd).fst).prodMk
+      (φ.continuous continuous_fst (continuous_subtypeVal.comp continuous_snd).snd)
   map_add' s t w := Subtype.ext (Prod.ext (φ.map_add s t w.val.1) (φ.map_add s t w.val.2))
   map_zero' w := Subtype.ext (Prod.ext (φ.map_zero_apply w.val.1) (φ.map_zero_apply w.val.2))
 

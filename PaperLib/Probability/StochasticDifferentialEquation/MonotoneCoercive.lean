@@ -45,6 +45,11 @@ driven by a finite family of mutually independent continuous filtered Brownian m
 * `ProbabilityTheory.IsStrongItoSDESolutionOn.integral_setIntegral_le_of_lyapunov`,
   `ProbabilityTheory.IsStrongItoSDESolution.limsup_cesaro_le_of_lyapunov`.
 * `ProbabilityTheory.IsMultidimItoSDESolution.isStrongItoSDESolution`.
+
+## References
+
+* Tomás Caraballo, Macarena Gómez-Mármol, Ignacio Roldán, *A Stochastic Model of Intracellular
+  Calcium Concentrations*, arXiv:2609.13213 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

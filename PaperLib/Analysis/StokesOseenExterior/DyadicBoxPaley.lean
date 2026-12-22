@@ -5,6 +5,7 @@ public import PaperLib.Analysis.StokesOseenExterior.SliceMultiplier
 
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -148,25 +149,25 @@ lemma tsum_eq_iSup_boxFinset (k : ℕ) (u : (Fin k → ℤ × Bool) → ℝ≥0�
 indexed by $\alpha : \mathrm{Fin}\, k \to \mathbb{Z} \times \mathrm{Bool}$. -/
 def dyadicPrefixSet {d : ℕ} (k : ℕ) (hk : k ≤ d) (α : Fin k → ℤ × Bool) :
     Set (EuclideanSpace ℝ (Fin d)) :=
-  {ξ | ∀ i : Fin k, ξ ⟨i.1, lt_of_lt_of_le i.2 hk⟩ ∈ dyadicInterval1D (α i)}
+  {ξ | ∀ i : Fin k, ξ ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ ∈ dyadicInterval1D (α i)}
 
 @[simp]
 lemma mem_dyadicPrefixSet {d k : ℕ} {hk : k ≤ d} {α : Fin k → ℤ × Bool}
     {ξ : EuclideanSpace ℝ (Fin d)} :
     ξ ∈ dyadicPrefixSet k hk α ↔
-      ∀ i : Fin k, ξ ⟨i.1, lt_of_lt_of_le i.2 hk⟩ ∈ dyadicInterval1D (α i) := Iff.rfl
+      ∀ i : Fin k, ξ ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ ∈ dyadicInterval1D (α i) := Iff.rfl
 
 lemma measurableSet_dyadicPrefixSet {d : ℕ} (k : ℕ) (hk : k ≤ d) (α : Fin k → ℤ × Bool) :
     MeasurableSet (dyadicPrefixSet k hk α) := by
   have heq : dyadicPrefixSet k hk α =
-      ⋂ i : Fin k, (fun ξ : EuclideanSpace ℝ (Fin d) ↦ ξ ⟨i.1, lt_of_lt_of_le i.2 hk⟩) ⁻¹'
+      ⋂ i : Fin k, (fun ξ : EuclideanSpace ℝ (Fin d) ↦ ξ ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) ⁻¹'
         dyadicInterval1D (α i) := by
     ext ξ
     simp [mem_dyadicPrefixSet]
   rw [heq]
   exact MeasurableSet.iInter fun i ↦
     (measurableSet_dyadicInterval1D (α i)).preimage
-      (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) ⟨i.1, lt_of_lt_of_le i.2 hk⟩).measurable
+      (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) ⟨i.val, lt_of_lt_of_le i.isLt hk⟩).measurable
 
 private lemma dyadicPrefixSet_zero {d : ℕ} (α : Fin 0 → ℤ × Bool) :
     dyadicPrefixSet (d := d) 0 (Nat.zero_le d) α = Set.univ := by
@@ -208,6 +209,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 variable (F) in
 /-- Sharp dyadic prefix projection restricting the first $k \le d$ frequency coordinates to
 $\alpha : \mathrm{Fin}\, k \to \mathbb{Z} \times \mathrm{Bool}$. -/
+@[expose]
 def dyadicPrefixProj {d : ℕ} (k : ℕ) (hk : k ≤ d) (α : Fin k → ℤ × Bool) :
     Lp F 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp F 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
@@ -223,7 +225,6 @@ def dyadicBoxProj {d : ℕ} (α : Fin d → ℤ × Bool) :
   Lp.fourierMultiplierCLM F
     (indicatorSymbolLp (dyadicBox α) (measurableSet_dyadicBox α))
 
-@[simp]
 lemma dyadicBoxProj_def {d : ℕ} (α : Fin d → ℤ × Bool) :
     dyadicBoxProj F α =
       Lp.fourierMultiplierCLM F
@@ -544,7 +545,7 @@ theorem exists_eLpNorm_le_dyadicBox {d : ℕ} {p : ℝ≥0∞} (hp : 1 < p) (hp_
   have hS : ∀ h, AEMeasurable (S h) volume := fun h ↦
     (AEMeasurable.tsum fun α ↦ (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _
   refine (Lp.aestronglyMeasurable f).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ)
-    (q' := q) hp_top fun g s hs hgs hg ↦ ?_
+    (q' := q) fun g s hs hgs hg ↦ ?_
   have hg2 : MemLp g 2 volume := hg.mono_exponent_of_measure_support_ne_top hgs hs le_top
   set G := hg2.toLp g
   have hGg : (G : EuclideanSpace ℝ (Fin d) → F) =ᵐ[volume] g := hg2.coeFn_toLp

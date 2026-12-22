@@ -71,6 +71,11 @@ constant-weight codes:
   `InformationTheory.coverIndex_constWeightWords`.
 * `InformationTheory.cover_constWeight_three_two_witness`,
   `InformationTheory.constWeight_overflow_guard_witness`.
+
+## References
+
+* Boris Ryabko, *A general method for the development of constrained codes*, arXiv:2405.14570
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -774,13 +779,13 @@ lemma coverDecodeWords_coverIndex {A : Finset α} {n : ℕ} {S : Finset (List α
 def coverRankOrderIso {A : Finset α} {n : ℕ} {S : Finset (List α)}
     (hS : S ⊆ List.finsetWordsOfLength A n) :
     S ≃o Fin S.card where
-  toFun x := ⟨coverIndex A S x.1, coverIndex_lt_card hS x.2⟩
-  invFun k := ⟨coverDecodeWords A S n k.1, coverDecodeWords_mem hS k.2⟩
-  left_inv x := Subtype.ext (coverDecodeWords_coverIndex hS x.2)
-  right_inv k := Fin.ext (coverIndex_coverDecodeWords hS k.2)
+  toFun x := ⟨coverIndex A S x.val, coverIndex_lt_card hS x.property⟩
+  invFun k := ⟨coverDecodeWords A S n k.val, coverDecodeWords_mem hS k.isLt⟩
+  left_inv x := Subtype.ext (coverDecodeWords_coverIndex hS x.property)
+  right_inv k := Fin.ext (coverIndex_coverDecodeWords hS k.isLt)
   map_rel_iff' {x y} := by
-    change coverIndex A S x.1 ≤ coverIndex A S y.1 ↔ x.1 ≤ y.1
-    rw [← not_lt, ← not_lt, coverIndex_lt_iff hS y.2 x.2]
+    change coverIndex A S x.val ≤ coverIndex A S y.val ↔ x.val ≤ y.val
+    rw [← not_lt, ← not_lt, coverIndex_lt_iff hS y.property x.property]
 
 /-- Forward evaluation of `coverRankOrderIso hS` equals `coverIndex A S`. -/
 @[simp] lemma coverRankOrderIso_apply {A : Finset α} {n : ℕ} {S : Finset (List α)}
@@ -1114,15 +1119,15 @@ theorem coverIndex_constWeightWords {n ν : ℕ} {x : List (Fin 2)}
     (hx : x ∈ constWeightWords n ν) :
     coverIndex (Finset.univ : Finset (Fin 2)) (constWeightWords n ν) x =
       ∑ i ∈ (Finset.univ : Finset (Fin n)).filter
-          (fun i ↦ x[i.1]'(by rw [(mem_constWeightWords.mp hx).1]; exact i.2) = 1),
-        Nat.choose (n - (i.1 + 1)) (ν - ((x.take i.1).map Fin.val).sum) := by
+          (fun i ↦ x[i.val]'(by rw [(mem_constWeightWords.mp hx).1]; exact i.isLt) = 1),
+        Nat.choose (n - (i.val + 1)) (ν - ((x.take i.val).map Fin.val).sum) := by
   have hxlen : x.length = n := (mem_constWeightWords.mp hx).1
   have hxcnt : x.count 1 = ν := (mem_constWeightWords.mp hx).2
   have hrange : Finset.range x.length = Finset.range n := by rw [hxlen]
   rw [coverIndex_def, hrange, Finset.sum_filter]
   refine Finset.sum_bij (fun (i : ℕ) hi ↦ (⟨i, Finset.mem_range.mp hi⟩ : Fin n))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Fin.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_range.mpr j.2, rfl⟩) fun i hi ↦ ?_
+    (fun j _ ↦ ⟨j.val, Finset.mem_range.mpr j.isLt, rfl⟩) fun i hi ↦ ?_
   have hin : i < n := Finset.mem_range.mp hi
   have hix : i < x.length := hxlen ▸ hin
   simp only [hix, ↓reduceDIte]

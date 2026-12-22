@@ -32,6 +32,11 @@ small initial intervals `{1, ..., hi}`.
   `Nat.card_filter_le_five_of_hasDistinctSubsetSums_Icc_fifteen`,
   `Nat.card_filter_le_nine_le_ge_twentyfour_of_hasDistinctSubsetSums_Icc_thirty`: certified
   small-subset obstructions on `{1, ..., 13}`, `{1, ..., 15}`, and `{1, ..., 30}`.
+
+## References
+
+* Arun J Manattu, Aparna Lakshmanan S, *Erd\H{o}s Conjecture and AR-Labeling*, arXiv:2502.19182
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

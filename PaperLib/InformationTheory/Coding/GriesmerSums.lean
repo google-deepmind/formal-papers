@@ -55,6 +55,8 @@ $r$-Griesmer ceiling-division sum evaluations, all proved unconditionally under 
   2003, `ISBN 978-0-521-78280-7`.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland,
   1977, `doi:10.1016/s0924-6509(08)x7030-8`, `ISBN 0-444-85193-3`.
+* Xu Pan, Hao Chen, Hongwei Liu, Shengwei Liu, *Optimal Few-GHW Linear Codes and Their Subcode
+  Support Weight Distributions*, arXiv:2408.10005 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 

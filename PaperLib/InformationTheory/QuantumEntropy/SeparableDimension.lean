@@ -29,6 +29,12 @@ pure-product distinguishability overlap bound under standard Lean axioms:
   `QuantumInformation.sepTheory_hasOperationalDim`.
 - `QuantumInformation.sepEffect_pureProduct_overlap_le_one`,
   `QuantumInformation.exists_sepEffect_pureProduct_overlap_eq_one`.
+
+## References
+
+* Sahil Gopalkrishna Naik, Edwin Peter Lobo, Samrat Sen, Ramkrishna Patra, Mir Alimuddin, et
+  al., *Composition of multipartite quantum systems: perspective from time-like paradigm*,
+  arXiv:2107.08675 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

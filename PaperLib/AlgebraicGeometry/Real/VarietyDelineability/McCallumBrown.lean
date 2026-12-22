@@ -10,6 +10,7 @@ import PaperLib.AlgebraicGeometry.Real.VarietyDelineability.LocalDelineability
 import PaperLib.Analysis.Analytic.Submanifold
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -207,7 +208,7 @@ private lemma fiberTotalDegree_X_inr_sub_rename_inl {d t : ℕ} (j : Fin t)
         map_sub (MvPolynomial.coeffAddMonoidHom (Finsupp.single j 1)) _ _
       rw [hsub, MvPolynomial.coeff_X, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
         MvPolynomial.coeff_C, ite_eq_right_iff.mpr (fun h ↦
-          absurd h.symm (Finsupp.single_ne_zero.2 one_ne_zero)), sub_zero]
+          absurd h (Finsupp.single_ne_zero.2 one_ne_zero)), sub_zero]
       exact one_ne_zero
     simpa using MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.2 hcoeff)
   exact le_antisymm hle hge
@@ -258,9 +259,9 @@ private lemma maximalIdeal_localization_eq_span_sub_C {t : ℕ} (w : Fin t → �
   revert hr
   refine Localization.induction_on r fun ⟨p, s⟩ hr' ↦ ?_
   have hp0 : p ∈ maximalIdealAt w := by
-    have hmul : φ s.1 * Localization.mk p s ∈ IsLocalRing.maximalIdeal Rloc :=
+    have hmul : φ s.val * Localization.mk p s ∈ IsLocalRing.maximalIdeal Rloc :=
       (IsLocalRing.maximalIdeal Rloc).mul_mem_left _ hr'
-    have hmk : φ s.1 * Localization.mk p s = φ p := by
+    have hmk : φ s.val * Localization.mk p s = φ p := by
       rw [Localization.mk_eq_mk']; exact IsLocalization.mk'_spec' Rloc p s
     rw [hmk, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
       IsLocalization.AtPrime.isUnit_to_map_iff Rloc (maximalIdealAt w),
@@ -274,12 +275,12 @@ private lemma maximalIdeal_localization_eq_span_sub_C {t : ℕ} (w : Fin t → �
       rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
       exact Ideal.subset_span (Set.mem_range_self j)
     exact hmap_le (Ideal.mem_map_of_mem φ hp_span)
-  have hs_unit : IsUnit (φ s.1) := IsLocalization.map_units Rloc s
+  have hs_unit : IsUnit (φ s.val) := IsLocalization.map_units Rloc s
   obtain ⟨u, hu⟩ := hs_unit.exists_left_inv
   have hmk' : Localization.mk p s = u * φ p := hs_unit.mul_left_cancel <| by
-    have hmk : φ s.1 * Localization.mk p s = φ p := by
+    have hmk : φ s.val * Localization.mk p s = φ p := by
       rw [Localization.mk_eq_mk']; exact IsLocalization.mk'_spec' Rloc p s
-    rw [hmk, ← mul_assoc, mul_comm (φ s.1) u, hu, one_mul]
+    rw [hmk, ← mul_assoc, mul_comm (φ s.val) u, hu, one_mul]
   exact hmk' ▸ I.mul_mem_left u hφp
 
 private lemma maximalIdeal_le_of_sub_C_mem {t : ℕ} {w : Fin t → ℂ}
@@ -645,11 +646,13 @@ private lemma circle_submanifold :
         have h0 : HasFDerivAt (fun u : Fin 2 → ℝ ↦ u 0 ^ 2)
             ((2 * x 0) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0)) x := by
           simpa [smul_smul, mul_comm] using
-            ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0).hasFDerivAt).pow 2
+            HasFDerivAt.pow
+              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 0).hasFDerivAt 2
         have h1 : HasFDerivAt (fun u : Fin 2 → ℝ ↦ u 1 ^ 2)
             ((2 * x 1) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1)) x := by
           simpa [smul_smul, mul_comm] using
-            ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1).hasFDerivAt).pow 2
+            HasFDerivAt.pow
+              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) 1).hasFDerivAt 2
         exact h0.add h1
       rw [hhas.fderiv]
       refine ⟨(c 0 / 2) • x, ?_⟩
@@ -667,12 +670,12 @@ private lemma circle_not_simplyConnected :
     ¬ SimplyConnectedSpace ({x : Fin 2 → ℝ | x 0 ^ 2 + x 1 ^ 2 = 1} : Set (Fin 2 → ℝ)) := by
   let S : Set (Fin 2 → ℝ) := {x | x 0 ^ 2 + x 1 ^ 2 = 1}
   intro hsc
-  let toCircle : S → Circle := fun x ↦ ⟨(x.1 0 : ℂ) + Complex.I * (x.1 1 : ℂ), by
-    change ((x.1 0 : ℂ) + Complex.I * (x.1 1 : ℂ)) ∈ Metric.sphere (0 : ℂ) 1
+  let toCircle : S → Circle := fun x ↦ ⟨(x.val 0 : ℂ) + Complex.I * (x.val 1 : ℂ), by
+    change ((x.val 0 : ℂ) + Complex.I * (x.val 1 : ℂ)) ∈ Metric.sphere (0 : ℂ) 1
     rw [mem_sphere_zero_iff_norm, Complex.norm_eq_sqrt_sq_add_sq]
-    have hx1 : x.1 0 ^ 2 + x.1 1 ^ 2 = 1 := x.2
+    have hx1 : x.val 0 ^ 2 + x.val 1 ^ 2 = 1 := x.property
     simp [hx1]⟩
-  let ofCircle : Circle → S := fun z ↦ ⟨![z.1.re, z.1.im], by
+  let ofCircle : Circle → S := fun z ↦ ⟨![z.val.re, z.val.im], by
     have hns : Complex.normSq (z : ℂ) = 1 := by
       rw [Complex.normSq_eq_norm_sq, z.norm_coe, one_pow]
     rw [Complex.normSq_apply] at hns
@@ -684,13 +687,13 @@ private lemma circle_not_simplyConnected :
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Complex.ext (by simp [toCircle, ofCircle])
         (by simp [toCircle, ofCircle]))
       continuous_toFun := Continuous.subtype_mk
-        ((Complex.continuous_ofReal.comp ((continuous_apply 0).comp continuous_subtype_val)).add
+        ((Complex.continuous_ofReal.comp ((continuous_apply 0).comp continuous_subtypeVal)).add
           (continuous_const.mul
-            (Complex.continuous_ofReal.comp ((continuous_apply 1).comp continuous_subtype_val)))) _
+            (Complex.continuous_ofReal.comp ((continuous_apply 1).comp continuous_subtypeVal)))) _
       continuous_invFun := Continuous.subtype_mk (continuous_pi fun i ↦ by
         fin_cases i
-        · exact Complex.continuous_re.comp continuous_subtype_val
-        · exact Complex.continuous_im.comp continuous_subtype_val) _ }
+        · exact Complex.continuous_re.comp continuous_subtypeVal
+        · exact Complex.continuous_im.comp continuous_subtypeVal) _ }
   have : SimplyConnectedSpace Circle := e.symm.toHomotopyEquiv.simplyConnectedSpace
   have hsub : Subsingleton (Multiplicative ℤ) :=
     (Circle.fundamentalGroupMulEquiv (1 : Circle)).toEquiv.symm.subsingleton
@@ -744,8 +747,8 @@ theorem exists_not_isAnalyticVarietyDelineable_circle_monodromy :
     have h1 : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 2 := fun h ↦ by
       have := congrArg (fun u : Fin 2 →₀ ℕ ↦ u 0) h; simp at this
     rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
-      ite_eq_right_iff.mpr (fun h ↦ absurd h h1),
-      ite_eq_right_iff.mpr (fun h ↦ absurd h h0), sub_zero, sub_zero]
+      ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h1),
+      ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h0), sub_zero, sub_zero]
     exact one_ne_zero
   · have hsum : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1).sum (fun _ e ↦ e) = 2 := by
       rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]; simp
@@ -770,7 +773,7 @@ theorem exists_not_isAnalyticVarietyDelineable_circle_monodromy :
       ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
     have h0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 + Finsupp.single 1 1 := fun h ↦ by
       have := congrArg (fun u : Fin 2 →₀ ℕ ↦ u 0) h.symm; simp at this
-    rw [ite_eq_right_iff.mpr (fun h ↦ absurd h h0), sub_zero]
+    rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.symm h0), sub_zero]
     exact two_ne_zero
   · have hg_ne : g ≠ 0 := fun hg0 ↦ by
       have hev := congrArg (MvPolynomial.eval (Sum.elim ![0, 1] ![0, 0])) hg0
@@ -1026,7 +1029,7 @@ theorem exists_not_isAnalyticVarietyDelineable_circle_monodromy :
       calc ψ t ^ 2
           = φ t ^ 2 * (Complex.exp (-(Complex.I * t / 2))) ^ 2 := by dsimp [ψ]; ring
         _ = Complex.exp (Complex.I * t) * Complex.exp (2 * (-(Complex.I * t / 2))) := by
-            rw [hφ_sq t, ← Complex.exp_nat_mul]; ring_nf
+            rw [hφ_sq t, ← Complex.exp_natCast_mul]; ring_nf
         _ = Complex.exp (Complex.I * t + -(Complex.I * t)) := by rw [← Complex.exp_add]; ring_nf
         _ = 1 := by simp
     have hγ0 : γ 0 = x₀ := by ext i; fin_cases i <;> simp [γ, x₀]
@@ -1070,19 +1073,19 @@ private lemma length_sq_zero_x1 :
     rw [Fin.sum_univ_two] at hsum
     obtain ⟨⟨p₀, s₀⟩, hs₀⟩ := IsLocalization.surj (maximalIdealAt (0 : Fin 2 → ℂ)).primeCompl (c 0)
     obtain ⟨⟨p₁, s₁⟩, hs₁⟩ := IsLocalization.surj (maximalIdealAt (0 : Fin 2 → ℂ)).primeCompl (c 1)
-    have hmul := congrArg (· * (φ s₀.1 * φ s₁.1)) hsum
-    have h_eq : φ (p₀ * s₁.1 * MvPolynomial.X 0 ^ 2 + p₁ * s₀.1 * MvPolynomial.X 1) =
-        φ (s₀.1 * s₁.1 * MvPolynomial.X 0) := by
-      have hr₀' : c 0 * φ s₀.1 = φ p₀ := hs₀
-      have hr₁' : c 1 * φ s₁.1 = φ p₁ := hs₁
+    have hmul := congrArg (· * (φ s₀.val * φ s₁.val)) hsum
+    have h_eq : φ (p₀ * s₁.val * MvPolynomial.X 0 ^ 2 + p₁ * s₀.val * MvPolynomial.X 1) =
+        φ (s₀.val * s₁.val * MvPolynomial.X 0) := by
+      have hr₀' : c 0 * φ s₀.val = φ p₀ := hs₀
+      have hr₁' : c 1 * φ s₁.val = φ p₁ := hs₁
       rw [map_add, map_mul, map_mul, map_mul, map_mul, map_mul, map_mul]
-      calc φ p₀ * φ s₁.1 * φ (MvPolynomial.X 0 ^ 2) + φ p₁ * φ s₀.1 * φ (MvPolynomial.X 1)
-          = (c 0 * φ s₀.1) * φ s₁.1 * φ (MvPolynomial.X 0 ^ 2) +
-            (c 1 * φ s₁.1) * φ s₀.1 * φ (MvPolynomial.X 1) := by rw [hr₀', hr₁']
+      calc φ p₀ * φ s₁.val * φ (MvPolynomial.X 0 ^ 2) + φ p₁ * φ s₀.val * φ (MvPolynomial.X 1)
+          = (c 0 * φ s₀.val) * φ s₁.val * φ (MvPolynomial.X 0 ^ 2) +
+            (c 1 * φ s₁.val) * φ s₀.val * φ (MvPolynomial.X 1) := by rw [hr₀', hr₁']
         _ = (c 0 • φ (MvPolynomial.X 0 ^ 2) + c 1 • φ (MvPolynomial.X 1)) *
-            (φ s₀.1 * φ s₁.1) := by simp only [smul_eq_mul]; ring
-        _ = φ (MvPolynomial.X 0) * (φ s₀.1 * φ s₁.1) := hmul
-        _ = φ s₀.1 * φ s₁.1 * φ (MvPolynomial.X 0) := by ring
+            (φ s₀.val * φ s₁.val) := by simp only [smul_eq_mul]; ring
+        _ = φ (MvPolynomial.X 0) * (φ s₀.val * φ s₁.val) := hmul
+        _ = φ s₀.val * φ s₁.val * φ (MvPolynomial.X 0) := by ring
     obtain ⟨t, ht⟩ :=
       (IsLocalization.eq_iff_exists (maximalIdealAt (0 : Fin 2 → ℂ)).primeCompl Rloc).1 h_eq
     have hpder := congrArg (fun q : MvPolynomial (Fin 2) ℂ ↦
@@ -1095,11 +1098,11 @@ private lemma length_sq_zero_x1 :
     simp only [map_mul, map_add, map_zero, map_one, MvPolynomial.pderiv_mul,
       MvPolynomial.pderiv_X_self, MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0),
       map_pow, MvPolynomial.eval_X, Pi.zero_apply, hpow0] at hpder
-    have hprod : MvPolynomial.eval 0 t.1 * MvPolynomial.eval 0 s₀.1 * MvPolynomial.eval 0 s₁.1 =
-        0 := by linear_combination -hpder
-    have ht_ne : MvPolynomial.eval 0 t.1 ≠ 0 := mt mem_maximalIdealAt_iff.2 t.2
-    have hs₀_ne : MvPolynomial.eval 0 s₀.1 ≠ 0 := mt mem_maximalIdealAt_iff.2 s₀.2
-    have hs₁_ne : MvPolynomial.eval 0 s₁.1 ≠ 0 := mt mem_maximalIdealAt_iff.2 s₁.2
+    have hprod : MvPolynomial.eval 0 t.val * MvPolynomial.eval 0 s₀.val *
+        MvPolynomial.eval 0 s₁.val = 0 := by linear_combination -hpder
+    have ht_ne : MvPolynomial.eval 0 t.val ≠ 0 := mt mem_maximalIdealAt_iff.2 t.property
+    have hs₀_ne : MvPolynomial.eval 0 s₀.val ≠ 0 := mt mem_maximalIdealAt_iff.2 s₀.property
+    have hs₁_ne : MvPolynomial.eval 0 s₁.val ≠ 0 := mt mem_maximalIdealAt_iff.2 s₁.property
     exact absurd hprod (mul_ne_zero (mul_ne_zero ht_ne hs₀_ne) hs₁_ne)
   let g_lin : (Rloc ⧸ I) →ₗ[Rloc] (Rloc ⧸ M) :=
     { toFun := Ideal.Quotient.factor hIM, map_add' := map_add _,
@@ -1200,7 +1203,7 @@ theorem exists_not_isAnalyticVarietyDelineable_of_varying_discr :
     rw [heq, ← MvPolynomial.coeffAddMonoidHom_apply, map_sub, MvPolynomial.coeffAddMonoidHom_apply,
       MvPolynomial.coeffAddMonoidHom_apply, MvPolynomial.X_pow_eq_monomial,
       MvPolynomial.coeff_monomial, MvPolynomial.coeff_C, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h),
-      ite_eq_right_iff.mpr (fun h ↦ absurd h.symm (Finsupp.single_ne_zero.2 (by decide))),
+      ite_eq_right_iff.mpr (fun h ↦ absurd h (Finsupp.single_ne_zero.2 (by decide))),
       sub_zero]
     exact one_ne_zero
   · rw [show g = MvPolynomial.X (Sum.inr 1) - (MvPolynomial.rename Sum.inl 0 :

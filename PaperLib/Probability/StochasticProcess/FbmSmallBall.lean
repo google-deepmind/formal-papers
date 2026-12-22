@@ -54,6 +54,11 @@ Hölder small-ball probability lower bound proved via Royen's (2014) Gaussian co
 * `ProbabilityTheory.IsFractionalBrownianMotion.smallBall_holder_pointwise`,
   `ProbabilityTheory.IsFractionalBrownianMotion.smallBall_holder`.
 * `ProbabilityTheory.exists_fbm_smallBall_witness`.
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ theorem eHolderNorm_le_of_dyadic_increment_bound {x : ℝ → ℝ} {γ K : ℝ}
     (hdyad : ∀ n : ℕ, 1 ≤ n → ∀ k < 2 ^ n,
       |x (((k + 1 : ℕ) : ℝ) / (2 : ℝ) ^ n) - x ((k : ℝ) / (2 : ℝ) ^ n)| ≤
         K * ((2 : ℝ) ^ (-(n : ℝ))) ^ γ) :
-    eHolderNorm ⟨γ, hγ.le⟩ (fun t : Set.Icc (0 : ℝ) 1 ↦ x t.1) ≤
+    eHolderNorm ⟨γ, hγ.le⟩ (fun t : Set.Icc (0 : ℝ) 1 ↦ x t.val) ≤
       ENNReal.ofReal ((2 / (1 - (2 : ℝ) ^ (-γ))) * K) := by
   have h1r : 0 < 1 - (2 : ℝ) ^ (-γ) :=
     sub_pos.mpr (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
@@ -302,15 +307,15 @@ theorem eHolderNorm_le_of_dyadic_increment_bound {x : ℝ → ℝ} {γ K : ℝ}
     ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) γnn.coe_nonneg,
     ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [abs_sub_comm (x s.1) (x t.1), abs_sub_comm s.1 t.1]
-  exact abs_sub_le_of_dyadic_increment_bound hγ hx hK hdyad s.2 t.2
+  rw [abs_sub_comm (x s.val) (x t.val), abs_sub_comm s.val t.val]
+  exact abs_sub_le_of_dyadic_increment_bound hγ hx hK hdyad s.property t.property
 
 /-- Unconditional `ℝ≥0∞`-valued dyadic chaining bound on `[0, 1]`: for any continuous function
 `x` on `[0, 1]` and `γ > 0`, `eHolderNorm γ x` is controlled by the weighted supremum of
 `dyadicStepMax x n` over `n ≥ 1`. -/
 theorem eHolderNorm_le_iSup_dyadicStepMax {x : ℝ → ℝ} {γ : ℝ}
     (hγ : 0 < γ) (hx : ContinuousOn x (Set.Icc (0 : ℝ) 1)) :
-    eHolderNorm ⟨γ, hγ.le⟩ (fun t : Set.Icc (0 : ℝ) 1 ↦ x t.1) ≤
+    eHolderNorm ⟨γ, hγ.le⟩ (fun t : Set.Icc (0 : ℝ) 1 ↦ x t.val) ≤
       ENNReal.ofReal (2 / (1 - (2 : ℝ) ^ (-γ))) *
         ⨆ (n : ℕ) (_ : 1 ≤ n),
           ENNReal.ofReal ((2 : ℝ) ^ ((n : ℝ) * γ) * dyadicStepMax x n) := by
@@ -343,12 +348,12 @@ variable {Ω : Type*}
 
 /-- The extended `γ`-Hölder seminorm of a process `X : ℝ≥0 → Ω → ℝ` restricted to `[0, 1]`. -/
 noncomputable def fbmHolderNorm01 (γ : ℝ≥0) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) : ℝ≥0∞ :=
-  eHolderNorm γ (fun t : Set.Icc (0 : ℝ) 1 ↦ X t.1.toNNReal ω)
+  eHolderNorm γ (fun t : Set.Icc (0 : ℝ) 1 ↦ X t.val.toNNReal ω)
 
 /-- Definitional expansion of `fbmHolderNorm01`. -/
 theorem fbmHolderNorm01_def (γ : ℝ≥0) (X : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     fbmHolderNorm01 γ X ω =
-      eHolderNorm γ (fun t : Set.Icc (0 : ℝ) 1 ↦ X t.1.toNNReal ω) := by rfl
+      eHolderNorm γ (fun t : Set.Icc (0 : ℝ) 1 ↦ X t.val.toNNReal ω) := by rfl
 
 /-- Characterization of the finite sublevel set `fbmHolderNorm01 γ X ω ≤ ENNReal.ofReal M` for
 nonnegative `M : ℝ`. -/
@@ -367,7 +372,7 @@ theorem fbmHolderNorm01_le_ofReal_iff {γ : ℝ≥0} {X : ℝ≥0 → Ω → ℝ
   · intro h s t
     rw [edist_dist, edist_dist, Real.dist_eq, Subtype.dist_eq, Real.dist_eq,
       ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) γ.coe_nonneg, ← ENNReal.ofReal_mul hM]
-    exact ENNReal.ofReal_le_ofReal (h t.1 t.2 s.1 s.2)
+    exact ENNReal.ofReal_le_ofReal (h t.val t.property s.val s.property)
 
 private lemma dyadic_nnreal_dist (n k : ℕ) :
     dist ((k : ℝ) / (2 : ℝ) ^ n).toNNReal (((k + 1 : ℕ) : ℝ) / (2 : ℝ) ^ n).toNNReal =
@@ -380,13 +385,13 @@ private lemma dyadic_nnreal_dist (n k : ℕ) :
 
 private lemma eHolderNorm_eq_iSup_dyadic {x : ℝ → ℝ} (hx : ContinuousOn x (Icc (0 : ℝ) 1))
     (γ : ℝ≥0) :
-    eHolderNorm γ (fun t : Icc (0 : ℝ) 1 ↦ x t.1) =
+    eHolderNorm γ (fun t : Icc (0 : ℝ) 1 ↦ x t.val) =
       ⨆ (n : ℕ) (k₁ : Fin (2 ^ n + 1)) (k₂ : Fin (2 ^ n + 1)) (_ : k₁ ≠ k₂),
-        ENNReal.ofReal (|x ((k₁.1 : ℝ) / (2 : ℝ) ^ n) - x ((k₂.1 : ℝ) / (2 : ℝ) ^ n)| /
-          |(k₁.1 : ℝ) / (2 : ℝ) ^ n - (k₂.1 : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ)) := by
+        ENNReal.ofReal (|x ((k₁.val : ℝ) / (2 : ℝ) ^ n) - x ((k₂.val : ℝ) / (2 : ℝ) ^ n)| /
+          |(k₁.val : ℝ) / (2 : ℝ) ^ n - (k₂.val : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ)) := by
   set D : ℝ≥0∞ := ⨆ (n : ℕ) (k₁ : Fin (2 ^ n + 1)) (k₂ : Fin (2 ^ n + 1)) (_ : k₁ ≠ k₂),
-    ENNReal.ofReal (|x ((k₁.1 : ℝ) / (2 : ℝ) ^ n) - x ((k₂.1 : ℝ) / (2 : ℝ) ^ n)| /
-      |(k₁.1 : ℝ) / (2 : ℝ) ^ n - (k₂.1 : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ))
+    ENNReal.ofReal (|x ((k₁.val : ℝ) / (2 : ℝ) ^ n) - x ((k₂.val : ℝ) / (2 : ℝ) ^ n)| /
+      |(k₁.val : ℝ) / (2 : ℝ) ^ n - (k₂.val : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ))
   refine le_antisymm (eHolderNorm_le_iff.mpr fun s t ↦ ?_)
     (iSup_le fun n ↦ iSup_le fun k₁ ↦ iSup_le fun k₂ ↦ iSup_le fun hne ↦ ?_)
   · rcases eq_or_ne s t with rfl | hst; · simp
@@ -397,35 +402,39 @@ private lemma eHolderNorm_eq_iSup_dyadic {x : ℝ → ℝ} (hx : ContinuousOn x 
         ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) γ.coe_nonneg,
         ← ENNReal.ofReal_toReal hD, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
       refine ENNReal.ofReal_le_ofReal ?_
-      have hdist_pos : 0 < |s.1 - t.1| := abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hst (Subtype.ext h))
-      have hts := tendsto_dyadicFloor s.2; have htt := tendsto_dyadicFloor t.2
-      have hlhs : Tendsto (fun n ↦ |x (dyadicFloor s.1 n) - x (dyadicFloor t.1 n)|) atTop
-          (𝓝 |x s.1 - x t.1|) :=
-        (((hx s.1 s.2).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hts
-          (.of_forall (dyadicFloor_mem_Icc s.2)))).sub
-        ((hx t.1 t.2).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ htt
-          (.of_forall (dyadicFloor_mem_Icc t.2))))).abs
-      have hrhs : Tendsto (fun n ↦ D.toReal * |dyadicFloor s.1 n - dyadicFloor t.1 n| ^ (γ : ℝ))
-          atTop (𝓝 (D.toReal * |s.1 - t.1| ^ (γ : ℝ))) :=
+      have hdist_pos : 0 < |s.val - t.val| :=
+          abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hst (Subtype.ext h))
+      have hts := tendsto_dyadicFloor s.property; have htt := tendsto_dyadicFloor t.property
+      have hlhs : Tendsto (fun n ↦ |x (dyadicFloor s.val n) - x (dyadicFloor t.val n)|) atTop
+          (𝓝 |x s.val - x t.val|) :=
+        (((hx s.val s.property).tendsto.comp
+            (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hts
+          (.of_forall (dyadicFloor_mem_Icc s.property)))).sub
+        ((hx t.val t.property).tendsto.comp
+            (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ htt
+          (.of_forall (dyadicFloor_mem_Icc t.property))))).abs
+      have hrhs : Tendsto (fun n ↦ D.toReal * |dyadicFloor s.val n - dyadicFloor t.val n| ^ (γ : ℝ))
+          atTop (𝓝 (D.toReal * |s.val - t.val| ^ (γ : ℝ))) :=
         tendsto_const_nhds.mul ((hts.sub htt).abs.rpow_const (Or.inl hdist_pos.ne'))
       refine le_of_tendsto_of_tendsto' hlhs hrhs fun n ↦ ?_
-      by_cases hEq : dyadicIndex s.1 n = dyadicIndex t.1 n
-      · rw [show dyadicFloor s.1 n = dyadicFloor t.1 n by unfold dyadicFloor; rw [hEq],
+      by_cases hEq : dyadicIndex s.val n = dyadicIndex t.val n
+      · rw [show dyadicFloor s.val n = dyadicFloor t.val n by unfold dyadicFloor; rw [hEq],
           sub_self, abs_zero]
         exact mul_nonneg ENNReal.toReal_nonneg (Real.rpow_nonneg (abs_nonneg _) _)
       · let k₁ : Fin (2 ^ n + 1) :=
-          ⟨dyadicIndex s.1 n, Nat.lt_succ_of_le (dyadicIndex_le_pow s.2 n)⟩
+          ⟨dyadicIndex s.val n, Nat.lt_succ_of_le (dyadicIndex_le_pow s.property n)⟩
         let k₂ : Fin (2 ^ n + 1) :=
-          ⟨dyadicIndex t.1 n, Nat.lt_succ_of_le (dyadicIndex_le_pow t.2 n)⟩
-        have hden : 0 < |dyadicFloor s.1 n - dyadicFloor t.1 n| ^ (γ : ℝ) :=
+          ⟨dyadicIndex t.val n, Nat.lt_succ_of_le (dyadicIndex_le_pow t.property n)⟩
+        have hden : 0 < |dyadicFloor s.val n - dyadicFloor t.val n| ^ (γ : ℝ) :=
           Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hEq <| by
             unfold dyadicFloor at h
             exact_mod_cast (div_left_inj₀ (pow_ne_zero n two_ne_zero)).mp h)) _
         exact (div_le_iff₀ hden).mp <| (ENNReal.ofReal_le_iff_le_toReal hD).mp <|
           le_iSup_of_le n (le_iSup_of_le k₁ (le_iSup_of_le k₂
             (le_iSup_of_le (fun h ↦ hEq (congrArg Fin.val h)) le_rfl)))
-  · let mk : Fin (2 ^ n + 1) → Icc (0 : ℝ) 1 := fun k ↦ ⟨(k.1 : ℝ) / (2 : ℝ) ^ n,
-      ⟨by positivity, (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩⟩
+  · let mk : Fin (2 ^ n + 1) → Icc (0 : ℝ) 1 := fun k ↦ ⟨(k.val : ℝ) / (2 : ℝ) ^ n,
+      ⟨by positivity, (div_le_one (by positivity)).mpr
+          (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩⟩
     have hs_ne : mk k₁ ≠ mk k₂ := fun h ↦ hne (Fin.ext <| by
       exact_mod_cast (div_left_inj₀ (pow_ne_zero n two_ne_zero)).mp (congrArg Subtype.val h))
     rw [eHolderNorm_eq_iSup_dist]
@@ -442,8 +451,8 @@ theorem IsFractionalBrownianMotion.aemeasurable_fbmHolderNorm01
   have hG : AEMeasurable (fun ω ↦
       ⨆ (n : ℕ) (k₁ : Fin (2 ^ n + 1)) (k₂ : Fin (2 ^ n + 1)) (_ : k₁ ≠ k₂),
         ENNReal.ofReal
-          (|X ((k₁.1 : ℝ) / (2 : ℝ) ^ n).toNNReal ω - X ((k₂.1 : ℝ) / (2 : ℝ) ^ n).toNNReal ω| /
-            |(k₁.1 : ℝ) / (2 : ℝ) ^ n - (k₂.1 : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ))) P :=
+          (|X ((k₁.val : ℝ) / (2 : ℝ) ^ n).toNNReal ω - X ((k₂.val : ℝ) / (2 : ℝ) ^ n).toNNReal ω| /
+            |(k₁.val : ℝ) / (2 : ℝ) ^ n - (k₂.val : ℝ) / (2 : ℝ) ^ n| ^ (γ : ℝ))) P :=
     AEMeasurable.iSup fun _ ↦ AEMeasurable.iSup fun _ ↦ AEMeasurable.iSup fun _ ↦
       AEMeasurable.iSup fun _ ↦ ((continuous_abs.measurable.comp_aemeasurable
         ((hX.aemeasurable _).sub (hX.aemeasurable _))).div_const _).ennreal_ofReal
@@ -638,13 +647,13 @@ theorem IsFractionalBrownianMotion.memLp_holderNorm01
     (hX : IsFractionalBrownianMotion H X P) {γ : ℝ≥0}
     (hγ0 : 0 < (γ : ℝ)) (hγH : (γ : ℝ) < H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ (fbmHolderNorm01 γ X ω).toReal) p P := by
+  have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   have hmeas : AEStronglyMeasurable (fun ω ↦ (fbmHolderNorm01 γ X ω).toReal) P :=
     (hX.aemeasurable_fbmHolderNorm01 γ).ennreal_toReal.aestronglyMeasurable
   by_cases hp0 : p = 0
-  · subst hp0; exact memLp_zero_iff_aestronglyMeasurable.mpr hmeas
+  · subst hp0; exact memLp_zero_iff.mpr ⟨hmeas, measure_lt_top P _⟩
   · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hmeas]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas]
     refine (lintegral_mono fun ω ↦ ?_).trans_lt
       (hX.lintegral_fbmHolderNorm01_rpow_lt_top hγ0 hγH hp_pos)
     rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]
@@ -771,7 +780,7 @@ private lemma fbm_dyadic_finite_royen {Ω : Type*} {mΩ : MeasurableSpace Ω} {H
   classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   set M : ℕ := 2 ^ N + 1
-  let t : Fin M → ℝ≥0 := fun j ↦ ((j.1 : ℝ) / (2 : ℝ) ^ N).toNNReal
+  let t : Fin M → ℝ≥0 := fun j ↦ ((j.val : ℝ) / (2 : ℝ) ^ N).toNNReal
   let I : Finset ℝ≥0 := Finset.univ.image t
   let Llin : (I → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin M) :=
     { toFun := fun y ↦ WithLp.toLp 2 fun j : Fin M ↦

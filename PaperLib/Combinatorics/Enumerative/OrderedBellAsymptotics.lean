@@ -64,6 +64,12 @@ resulting asymptotic equivalences:
   `Nat.isEquivalent_sum_mul_factorial_mul_stirlingSecond_div_orderedBell`,
   `Nat.tendsto_sum_mul_factorial_mul_stirlingSecond_div_orderedBell_mul`,
   `Real.not_summable_orderedBell_div_factorial_log_two`.
+
+## References
+
+* Camilo Barreto, Melissa Beerbower, Jennifer Elder, Pamela E. Harris, Lucy Martinez, et al.,
+  *Lucky Cars in Fubini Rankings and Unit Fubini Rankings*, arXiv:2510.27574 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -872,7 +878,7 @@ theorem isEquivalent_coeff_taylorSeries_of_pole {R : ℝ} {ρ : ℂ} (m : ℕ) {
   let c : ℕ → ℂ := fun j ↦ (-1 : ℂ) ^ j * (swap dslope ρ)^[j] q ρ
   let h : ℂ → ℂ := fun z ↦ (-1 : ℂ) ^ (m + 1) * (swap dslope ρ)^[m + 1] q z
   have hh_an : AnalyticOnNhd ℂ h (Metric.ball 0 R) := fun z hz ↦
-    analyticAt_const.mul ((hq z hz).iterate_dslope (m + 1))
+    analyticAt_const.mul ((hq z hz).iterate_dslope ρ (m + 1))
   have hh_disc : (TauCeti.taylorSeries h 0).OnOpenDisc R :=
     onOpenDisc_taylorSeries_of_differentiableOn hR_pos hh_an.differentiableOn
   have hev : f =ᶠ[𝓝 (0 : ℂ)]

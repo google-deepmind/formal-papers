@@ -33,6 +33,12 @@ for $\{1, 2\}$-board tilings.
   `Finpartition.not_boardTilingCount_eq_sum_zero_one`,
   `Finpartition.not_mono_boardTilingCount_singleton_two`: Fibonacci specialization, elementary
   special cases, and hypothesis-sharpness witnesses.
+
+## References
+
+* Michael A. Allen, Kenneth Edwards, *Connections between two classes of generalized Fibonacci
+  numbers squared and permanents of (0,1) Toeplitz matrices*, arXiv:2107.02589 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,12 +159,12 @@ theorem boardTilingCount_eq_sum_Icc (Λ : Set ℕ) {n : ℕ} (hn : 1 ≤ n) :
 /-- For `m ≥ 1`, the support of `l ↦ boardTilingCount Λ (m - l.1)` on `Λ \ {0}` is contained in
 `{l | l.1 ∈ Finset.Icc 1 m.toNat}`. -/
 theorem support_boardTilingCount_sub_subset (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m) :
-    Function.support (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.1)) ⊆
-      {l | l.1 ∈ Finset.Icc 1 m.toNat} := by
+    Function.support (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.val)) ⊆
+      {l | l.val ∈ Finset.Icc 1 m.toNat} := by
   intro l hl
   rw [Function.mem_support] at hl
-  have hl1 : 1 ≤ l.1 := Nat.pos_of_ne_zero l.2.2
-  have hle : (l.1 : ℤ) ≤ m := by
+  have hl1 : 1 ≤ l.val := Nat.pos_of_ne_zero l.property.2
+  have hle : (l.val : ℤ) ≤ m := by
     by_contra hlt
     exact hl (boardTilingCount_of_neg (by omega))
   exact Finset.mem_Icc.mpr ⟨hl1, by omega⟩
@@ -166,31 +172,31 @@ theorem support_boardTilingCount_sub_subset (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤
 /-- For `m ≥ 1`, the function `l ↦ boardTilingCount Λ (m - l.1)` on `Λ \ {0}` has finite
 support. -/
 theorem finite_support_boardTilingCount_sub (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m) :
-    (Function.support fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.1)).Finite := by
-  have hfin : ({l : ↥(Λ \ {0}) | l.1 ∈ Finset.Icc 1 m.toNat}).Finite :=
+    (Function.support fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.val)).Finite := by
+  have hfin : ({l : ↥(Λ \ {0}) | l.val ∈ Finset.Icc 1 m.toNat}).Finite :=
     (Finset.Icc 1 m.toNat).finite_toSet.preimage Subtype.val_injective.injOn
   exact hfin.subset (support_boardTilingCount_sub_subset Λ hm)
 
 /-- Unconditional infinite-sum linear recurrence on `Λ \ {0}`: for every integer `m ≥ 1`,
 `l ↦ boardTilingCount Λ (m - l.1)` has sum `boardTilingCount Λ m`. -/
 theorem hasSum_boardTilingCount_diff_zero (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m) :
-    HasSum (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.1)) (boardTilingCount Λ m) := by
+    HasSum (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.val)) (boardTilingCount Λ m) := by
   classical
   set n : ℕ := m.toNat with hn_def
   have hmn : (n : ℤ) = m := Int.toNat_of_nonneg (by omega)
   have hn1 : 1 ≤ n := by omega
   let s : Finset ↥(Λ \ {0}) := (Finset.Icc 1 n).subtype (· ∈ Λ \ {0})
-  have hzero : ∀ l : ↥(Λ \ {0}), l ∉ s → boardTilingCount Λ (m - l.1) = 0 := by
+  have hzero : ∀ l : ↥(Λ \ {0}), l ∉ s → boardTilingCount Λ (m - l.val) = 0 := by
     intro l hl
     by_contra hne
-    have hmem : l.1 ∈ Finset.Icc 1 n := support_boardTilingCount_sub_subset Λ hm hne
+    have hmem : l.val ∈ Finset.Icc 1 n := support_boardTilingCount_sub_subset Λ hm hne
     exact hl (Finset.mem_subtype.mpr hmem)
   have hsum :
-      ∑ l ∈ s, boardTilingCount Λ (m - l.1) = boardTilingCount Λ m := by
+      ∑ l ∈ s, boardTilingCount Λ (m - l.val) = boardTilingCount Λ m := by
     rw [← hmn, boardTilingCount_eq_sum_filter_Icc Λ hn1]
-    refine Finset.sum_bij (fun l _ ↦ l.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun l _ ↦ l.val) ?_ ?_ ?_ ?_
     · intro l hl
-      exact Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hl, l.2.1⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hl, l.property.1⟩
     · intro l₁ _ l₂ _ hEq
       exact Subtype.ext hEq
     · intro k hk
@@ -206,32 +212,32 @@ theorem hasSum_boardTilingCount_diff_zero (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m
 
 /-- For `m ≥ 1`, `l ↦ boardTilingCount Λ (m - l.1)` is summable on `Λ \ {0}`. -/
 theorem summable_boardTilingCount_diff_zero (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m) :
-    Summable (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.1)) :=
+    Summable (fun l : ↥(Λ \ {0}) ↦ boardTilingCount Λ (m - l.val)) :=
   (hasSum_boardTilingCount_diff_zero Λ hm).summable
 
 /-- Unconditional `tsum` linear recurrence on `Λ \ {0}` for every integer `m ≥ 1`. -/
 theorem tsum_boardTilingCount_diff_zero (Λ : Set ℕ) {m : ℤ} (hm : 1 ≤ m) :
-    (∑' l : ↥(Λ \ {0}), boardTilingCount Λ (m - l.1)) = boardTilingCount Λ m :=
+    (∑' l : ↥(Λ \ {0}), boardTilingCount Λ (m - l.val)) = boardTilingCount Λ m :=
   (hasSum_boardTilingCount_diff_zero Λ hm).tsum_eq
 
 /-- Infinite-sum linear recurrence on `Λ` when `0 ∉ Λ`: for every integer `m ≥ 1`,
 `l ↦ boardTilingCount Λ (m - l.1)` has sum `boardTilingCount Λ m`. -/
 theorem hasSum_boardTilingCount (h0 : 0 ∉ Λ) {m : ℤ} (hm : 1 ≤ m) :
-    HasSum (fun l : ↥Λ ↦ boardTilingCount Λ (m - l.1)) (boardTilingCount Λ m) := by
+    HasSum (fun l : ↥Λ ↦ boardTilingCount Λ (m - l.val)) (boardTilingCount Λ m) := by
   have haux : ∀ (S : Set ℕ), S = Λ \ {0} →
-      HasSum (fun l : ↥S ↦ boardTilingCount Λ (m - l.1)) (boardTilingCount Λ m) := by
+      HasSum (fun l : ↥S ↦ boardTilingCount Λ (m - l.val)) (boardTilingCount Λ m) := by
     rintro _ rfl
     exact hasSum_boardTilingCount_diff_zero Λ hm
   exact haux Λ (Set.sdiff_singleton_eq_self h0).symm
 
 /-- When `0 ∉ Λ` and `m ≥ 1`, `l ↦ boardTilingCount Λ (m - l.1)` is summable on `Λ`. -/
 theorem summable_boardTilingCount (h0 : 0 ∉ Λ) {m : ℤ} (hm : 1 ≤ m) :
-    Summable (fun l : ↥Λ ↦ boardTilingCount Λ (m - l.1)) :=
+    Summable (fun l : ↥Λ ↦ boardTilingCount Λ (m - l.val)) :=
   (hasSum_boardTilingCount h0 hm).summable
 
 /-- `tsum` linear recurrence on `Λ` when `0 ∉ Λ` and `m ≥ 1`. -/
 theorem tsum_boardTilingCount (h0 : 0 ∉ Λ) {m : ℤ} (hm : 1 ≤ m) :
-    (∑' l : ↥Λ, boardTilingCount Λ (m - l.1)) = boardTilingCount Λ m :=
+    (∑' l : ↥Λ, boardTilingCount Λ (m - l.val)) = boardTilingCount Λ m :=
   (hasSum_boardTilingCount h0 hm).tsum_eq
 
 /-- Finite-set linear recurrence: for a finite set `S : Finset ℕ` with `0 ∉ S` and every integer
@@ -241,8 +247,8 @@ theorem boardTilingCount_finset_eq_sum {S : Finset ℕ} (h0 : 0 ∉ S) {m : ℤ}
   have h0' : (0 : ℕ) ∉ (S : Set ℕ) := by simpa using h0
   have h1 := hasSum_boardTilingCount h0' hm
   have h2 :
-      HasSum (fun l : ↥(S : Set ℕ) ↦ boardTilingCount (S : Set ℕ) (m - l.1))
-        (∑ l : ↥(S : Set ℕ), boardTilingCount (S : Set ℕ) (m - l.1)) :=
+      HasSum (fun l : ↥(S : Set ℕ) ↦ boardTilingCount (S : Set ℕ) (m - l.val))
+        (∑ l : ↥(S : Set ℕ), boardTilingCount (S : Set ℕ) (m - l.val)) :=
     hasSum_sum_of_ne_finset_zero (s := Finset.univ) fun _ h ↦ (h (Finset.mem_univ _)).elim
   rw [h1.unique h2]
   exact Finset.sum_coe_sort S fun l ↦ boardTilingCount (S : Set ℕ) (m - l)
@@ -447,14 +453,14 @@ theorem not_boardTilingCount_eq_sum_zero_one :
 /-- Sharpness witness for `0 ∉ Λ` in `hasSum_boardTilingCount`: for `Λ = {0, 1}` and `m = 1`,
 `l ↦ boardTilingCount {0, 1} (1 - l.1)` does not have sum `boardTilingCount {0, 1} 1`. -/
 theorem not_hasSum_boardTilingCount_zero_one :
-    ¬ HasSum (fun l : ↥({0, 1} : Set ℕ) ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.1))
+    ¬ HasSum (fun l : ↥({0, 1} : Set ℕ) ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.val))
         (boardTilingCount ({0, 1} : Set ℕ) 1) := by
   intro h
   have hfin :
-      HasSum (fun l : ↥({0, 1} : Set ℕ) ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.1))
+      HasSum (fun l : ↥({0, 1} : Set ℕ) ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.val))
         (∑ l ∈ ({0, 1} : Finset ℕ), boardTilingCount ({0, 1} : Set ℕ) (1 - l)) := by
     have haux : ∀ (S : Set ℕ), S = (({0, 1} : Finset ℕ) : Set ℕ) →
-        HasSum (fun l : ↥S ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.1))
+        HasSum (fun l : ↥S ↦ boardTilingCount ({0, 1} : Set ℕ) (1 - l.val))
           (∑ l ∈ ({0, 1} : Finset ℕ), boardTilingCount ({0, 1} : Set ℕ) (1 - l)) := by
       rintro _ rfl
       rw [← Finset.sum_coe_sort ({0, 1} : Finset ℕ) fun l ↦

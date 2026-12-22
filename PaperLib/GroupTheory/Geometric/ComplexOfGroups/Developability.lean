@@ -31,6 +31,11 @@ scwols, the complex of groups associated to a group action, the development cons
   `GeometricGroupTheory.ComplexOfGroups.isDevelopable_ofAction`,
   `GeometricGroupTheory.ComplexOfGroups.isDevelopable_iff`: developability of a complex of groups
   and its equivalence with the existence of a morphism `Λ → Θ(G)` injective on local groups.
+
+## References
+
+* Joshua L. Faber, *Sheaves over complexes of groups and developability*, arXiv:2202.05899
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 universe u v w u' v' w'
@@ -393,11 +398,11 @@ noncomputable def ofAction (A : ScwolAction G X) :
   hom {x y} a :=
     let _ := A.toMulAction
     { toFun := fun g =>
-        ⟨actionTransportElem a * g.1 * (actionTransportElem a)⁻¹, by
+        ⟨actionTransportElem a * g.val * (actionTransportElem a)⁻¹, by
           rw [MulAction.mem_stabilizer_iff]
-          have hg : g.1 • QuotientScwol.liftObj x = QuotientScwol.liftObj x :=
-            (MulAction.mem_stabilizer_iff).mp g.2
-          have hgt : g.1 • a.tgt = a.tgt := A.tgt_eq_of_smul_src_eq a.arrow g.1 hg
+          have hg : g.val • QuotientScwol.liftObj x = QuotientScwol.liftObj x :=
+            (MulAction.mem_stabilizer_iff).mp g.property
+          have hgt : g.val • a.tgt = a.tgt := A.tgt_eq_of_smul_src_eq a.arrow g.val hg
           have ha_inv : (actionTransportElem a)⁻¹ • QuotientScwol.liftObj y = a.tgt := by
             rw [← actionTransportElem_smul a, inv_smul_smul]
           rw [mul_smul, mul_smul, ha_inv, hgt, actionTransportElem_smul a]⟩
@@ -427,9 +432,9 @@ noncomputable def ofAction (A : ScwolAction G X) :
   hom_comp {x y z} a b g := by
     ext
     change (actionTransportElem a * actionTransportElem b * (actionTransportElem (b ≫ a))⁻¹) *
-        (actionTransportElem (b ≫ a) * g.1 * (actionTransportElem (b ≫ a))⁻¹) *
+        (actionTransportElem (b ≫ a) * g.val * (actionTransportElem (b ≫ a))⁻¹) *
         (actionTransportElem a * actionTransportElem b * (actionTransportElem (b ≫ a))⁻¹)⁻¹ =
-      actionTransportElem a * (actionTransportElem b * g.1 * (actionTransportElem b)⁻¹) *
+      actionTransportElem a * (actionTransportElem b * g.val * (actionTransportElem b)⁻¹) *
         (actionTransportElem a)⁻¹
     simp [mul_assoc]
   cocycle {w x y z} a b c := by
@@ -457,8 +462,8 @@ noncomputable def ofActionHom (A : ScwolAction G X) :
     (ofActionLocalSubtype A)
     (fun a => actionTransportElem a)
     (fun a g => by
-      change actionTransportElem a * g.1 * (actionTransportElem a)⁻¹ =
-        actionTransportElem a * g.1 * (actionTransportElem a)⁻¹
+      change actionTransportElem a * g.val * (actionTransportElem a)⁻¹ =
+        actionTransportElem a * g.val * (actionTransportElem a)⁻¹
       rfl)
     (fun a b => by
       change (actionTransportElem a * actionTransportElem b * (actionTransportElem (b ≫ a))⁻¹) *
@@ -540,7 +545,7 @@ theorem devTargetCoset_mk (φ : Λ.Hom (ofGroup.{u'} G)) {σ τ : Y} (a : σ ⟶
 theorem devTargetCoset_smul (φ : Λ.Hom (ofGroup.{u'} G)) {σ τ : Y} (a : σ ⟶ τ)
     (g : G) (c : G ⧸ (ofGroupLocalHom φ σ).range) :
     devTargetCoset φ a (g • c) = g • devTargetCoset φ a c := by
-  refine Quotient.inductionOn' c fun k => ?_
+  refine Quotient.inductionOn c fun k => ?_
   change devTargetCoset φ a (QuotientGroup.mk (g * k)) =
     g • devTargetCoset φ a (QuotientGroup.mk k)
   rw [devTargetCoset_mk, devTargetCoset_mk]
@@ -552,7 +557,7 @@ theorem devTargetCoset_smul (φ : Λ.Hom (ofGroup.{u'} G)) {σ τ : Y} (a : σ �
 theorem devTargetCoset_id (φ : Λ.Hom (ofGroup.{u'} G)) (σ : Y)
     (c : G ⧸ (ofGroupLocalHom φ σ).range) :
     devTargetCoset φ (𝟙 σ) c = c := by
-  refine Quotient.inductionOn' c fun g => ?_
+  refine Quotient.inductionOn c fun g => ?_
   change devTargetCoset φ (𝟙 σ) (QuotientGroup.mk g) = QuotientGroup.mk g
   rw [devTargetCoset_mk]
   have hid : ofGroupElem φ (𝟙 σ) = 1 := φ.elem_id σ
@@ -561,7 +566,7 @@ theorem devTargetCoset_id (φ : Λ.Hom (ofGroup.{u'} G)) (σ : Y)
 theorem devTargetCoset_comp (φ : Λ.Hom (ofGroup.{u'} G)) {σ τ ρ : Y}
     (b : σ ⟶ τ) (a : τ ⟶ ρ) (c : G ⧸ (ofGroupLocalHom φ σ).range) :
     devTargetCoset φ a (devTargetCoset φ b c) = devTargetCoset φ (b ≫ a) c := by
-  refine Quotient.inductionOn' c fun g => ?_
+  refine Quotient.inductionOn c fun g => ?_
   change devTargetCoset φ a (devTargetCoset φ b (QuotientGroup.mk g)) =
     devTargetCoset φ (b ≫ a) (QuotientGroup.mk g)
   rw [devTargetCoset_mk, devTargetCoset_mk, devTargetCoset_mk]
@@ -750,7 +755,7 @@ private theorem developmentAction_orbit_iff (φ : Λ.Hom (ofGroup.{u'} G))
       | mk τ c₂ =>
         dsimp only at hobj
         subst hobj
-        refine Quotient.inductionOn' c₁ fun g₁ => Quotient.inductionOn' c₂ fun g₂ => ?_
+        refine Quotient.inductionOn c₁ fun g₁ => Quotient.inductionOn c₂ fun g₂ => ?_
         refine ⟨g₁ * g₂⁻¹, ?_⟩
         change developmentScwol.mk σ
             ((g₁ * g₂⁻¹) • (QuotientGroup.mk g₂ : G ⧸ (ofGroupLocalHom φ σ).range)) =
@@ -1188,11 +1193,11 @@ noncomputable def developmentIso (φ : Λ.Hom (ofGroup.{u'} G))
         mul_left_cancel (mul_right_cancel hval)
       exact (Hom.isInjectiveOnLocalGroups_iff φ).mp hφ σ hloc
     · intro k
-      have hk := (development_mem_stabilizer_iff φ σ k.1).mp k.2
+      have hk := (development_mem_stabilizer_iff φ σ k.val).mp k.property
       rcases hk with ⟨g, hg⟩
       refine ⟨g, ?_⟩
       apply Subtype.ext
-      change developmentRep φ σ * ofGroupLocalHom φ σ g * (developmentRep φ σ)⁻¹ = k.1
+      change developmentRep φ σ * ofGroupLocalHom φ σ g * (developmentRep φ σ)⁻¹ = k.val
       rw [hg]
       simp [mul_assoc]
 

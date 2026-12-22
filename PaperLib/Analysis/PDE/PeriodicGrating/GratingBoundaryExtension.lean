@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Restriction
@@ -53,6 +54,8 @@ specializations at `(m, n) = (-2, 3)` and `(a, b) = (-Λ, 2Λ)`. Proved under st
 - D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Grundlehren der mathematischen Wissenschaften, Springer, 2001, ISBN `9783540411604`,
   DOI `10.1007/978-3-642-61798-0`.
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -658,13 +661,14 @@ private lemma norm_ofContDiffExtendedCell_le {f : ℝ → ℝ} (hf : Continuous 
         (hφ1.differentiable one_ne_zero p))
     have hw_cell_sq : ‖w_cell‖ ^ 2 = ∫ p in gratingCell f Λ h, D p := by
       have hval := toLp_ofSmoothCoreGrating_ae hf Λ h α hφ; rw [gratingValL_apply] at hval
-      have hgrad : ‖TauCeti.W1p.gradient w_cell.1.re‖ ^ 2 + ‖TauCeti.W1p.gradient w_cell.1.im‖ ^ 2 =
+      have hgrad : ‖TauCeti.W1p.gradient w_cell.val.re‖ ^ 2 +
+          ‖TauCeti.W1p.gradient w_cell.val.im‖ ^ 2 =
           ∫ p in (gratingCellOpens hf Λ h : Set E₂), ‖Elasticity.planarGrad φ p‖ ^ 2 := by
         rw [norm_sq_weakPlanarGrad_eq]; refine integral_congr_ae
           ((weakPlanarGrad_ofSmoothCoreGrating_ae hf Λ h α hφ).mono fun p hp ↦ by
-            dsimp only; rw [show w_cell.1 = (ofSmoothCoreGrating hf Λ h α hφ).1 from rfl, hp])
-      rw [show ‖w_cell‖ = ‖w_cell.1‖ from rfl, complexW12_norm_sq_of_ae (by
-          rw [coe_gratingCellOpens]; exact isBounded_gratingCell hf Λ h) w_cell.1 hφ1 hval hgrad,
+            dsimp only; rw [show w_cell.val = (ofSmoothCoreGrating hf Λ h α hφ).val from rfl, hp])
+      rw [show ‖w_cell‖ = ‖w_cell.val‖ from rfl, complexW12_norm_sq_of_ae (by
+          rw [coe_gratingCellOpens]; exact isBounded_gratingCell hf Λ h) w_cell.val hφ1 hval hgrad,
         coe_gratingCellOpens]
     let S := Finset.Ico m n; let U := ⋃ k ∈ S, extStrip f Λ h k
     have hsplit_eq : ∫ p in gratingExtendedCell f Λ h m n, D p = ∑ k ∈ S,
@@ -735,7 +739,7 @@ theorem gratingExtendedL_toLp_ae_gratingCell {f : ℝ → ℝ} (hf : Continuous 
     {m n : ℤ} (hm : m ≤ 0) (hn : 1 ≤ n) (α : ℝ) (u : QuasiPeriodicGratingH1 hf Λ h α) :
     (MagneticSchrodinger.ComplexW12.toLp (gratingExtendedL hf Λ h m n α u) :
       EuclideanSpace ℝ (Fin 2) → ℂ)
-      =ᵐ[volume.restrict (gratingCell f Λ h)] MagneticSchrodinger.ComplexW12.toLp u.1 := by
+      =ᵐ[volume.restrict (gratingCell f Λ h)] MagneticSchrodinger.ComplexW12.toLp u.val := by
   have hcell_sub : gratingCell f Λ h ⊆ gratingExtendedCell f Λ h m n := fun p hp ↦ by
     rw [mem_gratingCell_iff] at hp; rw [mem_gratingExtendedCell_iff]
     by_cases hΛ : 0 < Λ
@@ -772,7 +776,7 @@ theorem gratingExtendedL_toLp_shift_ae {f : ℝ → ℝ} (hf : Continuous f) {Λ
       EuclideanSpace ℝ (Fin 2) → ℂ) (p + !₂[(k : ℝ) * Λ, 0]))
       =ᵐ[volume.restrict (gratingCell f Λ h)]
       fun p ↦ Complex.exp (Complex.I * ((α * ((k : ℝ) * Λ) : ℝ) : ℂ)) *
-        MagneticSchrodinger.ComplexW12.toLp u.1 p := by
+        MagneticSchrodinger.ComplexW12.toLp u.val p := by
   let a : E₂ := !₂[(k : ℝ) * Λ, 0]; let T : E₂ → E₂ := fun p ↦ p + a
   let S_k := T '' gratingCell f Λ h
   have hSk_sub : S_k ⊆ gratingExtendedCell f Λ h m n := by
@@ -832,7 +836,7 @@ theorem gratingExtendedL_toLp_ae_eq_of_quasiPeriodic {f : ℝ → ℝ} (hf : Con
     (hU_qp : ∀ p ∈ gratingSlab f h, U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
       Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     (MagneticSchrodinger.ComplexW12.toLp (gratingExtendedL hf Λ h m n α u) :
       EuclideanSpace ℝ (Fin 2) → ℂ) =ᵐ[volume.restrict (gratingExtendedCell f Λ h m n)] U := by
   have hU_qp_int := quasiPeriodic_int_on_gbe (α := α) (S := gratingSlab f h) (fun k p hp ↦ by
@@ -878,7 +882,7 @@ theorem gratingFiveExtendedL_toLp_ae_gratingCell {f : ℝ → ℝ} (hf : Continu
     (u : QuasiPeriodicGratingH1 hf Λ h α) :
     (MagneticSchrodinger.ComplexW12.toLp (gratingFiveExtendedL hf Λ h α u) :
       EuclideanSpace ℝ (Fin 2) → ℂ)
-      =ᵐ[volume.restrict (gratingCell f Λ h)] MagneticSchrodinger.ComplexW12.toLp u.1 :=
+      =ᵐ[volume.restrict (gratingCell f Λ h)] MagneticSchrodinger.ComplexW12.toLp u.val :=
   gratingExtendedL_toLp_ae_gratingCell hf Λ h (by norm_num) (by norm_num) α u
 
 /-- On each shifted cell `k ∈ [-2, 2]`, `gratingFiveExtendedL` satisfies `α`-quasi-periodicity
@@ -890,7 +894,7 @@ theorem gratingFiveExtendedL_toLp_shift_ae {f : ℝ → ℝ} (hf : Continuous f)
       EuclideanSpace ℝ (Fin 2) → ℂ) (p + !₂[(k : ℝ) * Λ, 0]))
       =ᵐ[volume.restrict (gratingCell f Λ h)]
       fun p ↦ Complex.exp (Complex.I * ((α * ((k : ℝ) * Λ) : ℝ) : ℂ)) *
-        MagneticSchrodinger.ComplexW12.toLp u.1 p :=
+        MagneticSchrodinger.ComplexW12.toLp u.val p :=
   gratingExtendedL_toLp_shift_ae hf hf_per hΛ h (by norm_num) α u
     (Finset.mem_Ico.mpr (by have := Finset.mem_Icc.mp hk; omega))
 
@@ -902,7 +906,7 @@ theorem gratingFiveExtendedL_toLp_ae_eq_of_quasiPeriodic {f : ℝ → ℝ} (hf :
     (hU_qp : ∀ p ∈ gratingSlab f h, U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
       Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     (MagneticSchrodinger.ComplexW12.toLp (gratingFiveExtendedL hf Λ h α u) :
       EuclideanSpace ℝ (Fin 2) → ℂ) =ᵐ[volume.restrict (gratingFiveCell f Λ h)] U :=
   gratingExtendedL_toLp_ae_eq_of_quasiPeriodic hf hΛ hf_per (by norm_num) α u hU_qp hU_eq
@@ -1209,18 +1213,18 @@ private lemma shear_energyForm_eq {f : ℝ → ℝ} {Λ h κ : ℝ} {m n : ℤ} 
       hK_cpt.isClosed).trans (by
         rintro _ ⟨q, hq, rfl⟩; have hq' := φ.tsupport_subset hq; rw [hUV] at hq'; exact hq'))]
   intro v
-  have hrhs_eq (z : TauCeti.W1p volume Ω_flat 2) : ⟪f_rhs, TauCeti.W1p.valueL z⟫_ℝ =
+  have hrhs_eq (z : TauCeti.W1p volume Ω_flat 2) : ⟪f_rhs, TauCeti.W1p.value z⟫_ℝ =
       ∫ q in Ω_flat, f_rhs q * TauCeti.W1p.value z q := (L2.inner_def _ _).trans
-    (integral_congr_ae (Eventually.of_forall fun q ↦ by simp [RCLike.inner_apply, mul_comm]))
+    (integral_congr_ae (Eventually.of_forall fun q ↦ Real.inner_apply _ _))
   have hs_closed : IsClosed {z : TauCeti.W1p volume Ω_flat 2 | TauCeti.PDE.energyFormH1
       (gratingShearMatrix f) 0 0 w z = ∫ q in Ω_flat, f_rhs q * TauCeti.W1p.value z q} := by
     rw [show {z : TauCeti.W1p volume Ω_flat 2 | TauCeti.PDE.energyFormH1 (gratingShearMatrix f)
         0 0 w z = ∫ q in Ω_flat, f_rhs q * TauCeti.W1p.value z q} = {z | TauCeti.PDE.energyFormH1L
-        hcoeff w z = ⟪f_rhs, TauCeti.W1p.valueL z⟫_ℝ} from by
+        hcoeff w z = ⟪f_rhs, TauCeti.W1p.value z⟫_ℝ} from by
       ext z; simp only [Set.mem_ofPred_eq, TauCeti.PDE.energyFormH1L_apply, hrhs_eq]]
     exact isClosed_eq (TauCeti.PDE.energyFormH1L hcoeff w).continuous
-      ((innerSL ℝ f_rhs).continuous.comp TauCeti.W1p.valueL.continuous)
-  exact TauCeti.w1p0Submodule_subset_of_isClosed hs_closed htest v.2
+      ((innerSL ℝ f_rhs).continuous.comp TauCeti.W1p.value.continuous)
+  exact TauCeti.w1p0Submodule_subset_of_isClosed hs_closed htest v.property
 
 private lemma shear_cutoff_mem_w1p0 {f : ℝ → ℝ} {Λ h s₀ α : ℝ} {m n : ℤ} (hm : m < n)
     (hf : ContDiff ℝ 1 f) (hhs₀ : ∀ x, 2 * s₀ ≤ h - f x)
@@ -1293,7 +1297,7 @@ private lemma exists_wkp2_shear_component {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 
     (hU_qp : ∀ p ∈ gratingSlab f h, U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
       Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p)
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p)
     (ℓ : ℂ →L[ℝ] ℝ)
     (projW : MagneticSchrodinger.ComplexW12 volume (extDom hf.continuous Λ h m n) →L[ℝ]
       TauCeti.W1p volume (extDom hf.continuous Λ h m n) 2)
@@ -1396,7 +1400,8 @@ private lemma exists_wkp2_shear_component {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 
         TauCeti.W1p.value_restrictL_ae (inf_le_left : Ω_flat ⊓ V ≤ Ω_flat) w] with x h1 h2 h3 h4
       rw [h1]; simp only [hW_lo, h4, h2, h3, smul_eq_mul]
     exact heq_w ▸
-      TauCeti.W1p.restrictL_mem_w1p0Submodule_of_isCompact (V := V) hcpt.isCompact hts v.2 hv0
+      TauCeti.W1p.restrictL_mem_w1p0Submodule_of_isCompact (V :=
+          V) hcpt.isCompact hts v.property hv0
 
 /-- **Shear-flattened `W^{2,2}` boundary regularity.** Let `f` be a `C²` `Λ`-periodic profile
 with uniform vertical clearance `2 * s₀ ≤ h - f(x)` (`s₀ > 0`, hence `f(x) < h`), let `m < n`
@@ -1417,7 +1422,7 @@ theorem exists_wkp2_shear_of_quasiPeriodicGratingH1
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     ∃ W_re W_im : TauCeti.Wkp volume
         (gratingFlatDomainOpens hf.continuous Λ h m n ⊓ gratingShearBoxOpens a b s₀) 2 2,
       (TauCeti.Wkp.value 2 W_re =ᵐ[volume.restrict (gratingFlatDomainOpens hf.continuous Λ h m n ⊓
@@ -1462,7 +1467,7 @@ theorem exists_wkp2_shear_fiveCell_of_quasiPeriodicGratingH1
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     ∃ W_re W_im : TauCeti.Wkp volume
         (gratingFiveFlatDomainOpens hf.continuous Λ h ⊓ gratingThreeCellShearBoxOpens Λ s₀) 2 2,
       (TauCeti.Wkp.value 2 W_re =ᵐ[volume.restrict (gratingFiveFlatDomainOpens hf.continuous Λ h ⊓

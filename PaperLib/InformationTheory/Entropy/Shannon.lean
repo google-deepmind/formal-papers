@@ -27,6 +27,12 @@ contraction, and Shannon's partition grouping axiom.
   `add_mul_pmfShannonEntropyReal_eq_mix_iff`.
 - `pmfShannonEntropyReal_grouping`, `pmfShannonEntropyReal_map_le`,
   `pmfShannonEntropyReal_map_eq_iff`, `shannonEntropyReal_map_le`, `shannonEntropyRVReal_comp_le`.
+
+## References
+
+* Seyyed Ali Hashemi, Marco Mondelli, Arman Fazeli, Alexander Vardy, John Cioffi, et al.,
+  *Parallelism versus Latency in Simplified Successive-Cancellation Decoding of Polar Codes*,
+  arXiv:2012.13378 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -381,9 +387,9 @@ private lemma pmf_ac_iff_support_subset [MeasurableSpace X] [MeasurableSingleton
 private lemma pmf_lintegral_eq_tsum [MeasurableSpace X] [MeasurableSingletonClass X]
     (q : PMF X) (f : X → ℝ≥0∞) : ∫⁻ x, f x ∂q.toMeasure = ∑' x, q x * f x := by
   rw [← q.restrict_toMeasure_support, lintegral_countable f q.support_countable]
-  have h1 : (∑' x : q.support, f x * q.toMeasure {x.1}) = ∑' x : q.support, q x.1 * f x.1 :=
+  have h1 : (∑' x : q.support, f x * q.toMeasure {x.val}) = ∑' x : q.support, q x.val * f x.val :=
     tsum_congr fun x ↦ by
-      rw [q.toMeasure_apply_singleton x.1 (measurableSet_singleton x.1), mul_comm]
+      rw [q.toMeasure_apply_singleton x.val (measurableSet_singleton x.val), mul_comm]
   rw [h1]
   exact tsum_subtype_eq_of_support_subset (f := fun x ↦ q x * f x) fun x hx ↦ by
     rw [Function.mem_support] at hx

@@ -41,6 +41,11 @@ with independent variables $x \in \mathbb{R}^m$ and dependent variables $u \in \
   `Manifold.coordDeriv_comp_jetLift`, `Manifold.totalDeriv_comm`,
   `Manifold.totalDeriv_totalDeriv_liftBase`, `Manifold.totalDeriv_totalDeriv_totalDeriv_liftBase`,
   `Manifold.totalDerivList`, `Manifold.contDiff_totalDerivList`, `Manifold.totalDerivList_perm`.
+
+## References
+
+* Yadollah AryaNejad, Nishteman Zandi, *2D viscoelastic equation from the perspective of Lie
+  groups*, arXiv:2110.06849 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -80,15 +85,16 @@ def order {m r : ℕ} (J : JetMultiIndex m r) : ℕ := ∑ i, J i
 theorem order_def {m r : ℕ} (J : JetMultiIndex m r) : J.order = ∑ i, J i := rfl
 
 /-- Total order of `J : JetMultiIndex m r` is bounded by `r`. -/
-theorem order_le {m r : ℕ} (J : JetMultiIndex m r) : J.order ≤ r := J.2
+theorem order_le {m r : ℕ} (J : JetMultiIndex m r) : J.order ≤ r := J.property
 
 instance instFintype (m r : ℕ) : Fintype (JetMultiIndex m r) :=
-  let e : JetMultiIndex m r ≃ { f : Fin m → Fin (r + 1) // ∑ i, (f i).1 ≤ r } :=
+  let e : JetMultiIndex m r ≃ { f : Fin m → Fin (r + 1) // ∑ i, (f i).val ≤ r } :=
     { toFun := fun J ↦ ⟨fun i ↦
         ⟨J i, Nat.lt_succ_of_le
-          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans J.2)⟩,
-        J.2⟩
-      invFun := fun f ↦ ⟨fun i ↦ (f.1 i).1, f.2⟩
+          ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+            (Finset.mem_univ i)).trans J.property)⟩,
+        J.property⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f.val i).val, f.property⟩
       left_inv := fun _ ↦ by ext i; rfl
       right_inv := fun _ ↦ by ext i; rfl }
   Fintype.ofEquiv _ e.symm
@@ -118,10 +124,11 @@ def single {m r : ℕ} (i : Fin m) : JetMultiIndex m (r + 1) := ⟨Pi.single i 1
 
 /-- Increment a jet multi-index `J` by one derivative in coordinate `i`. -/
 def addSingle {m r : ℕ} (J : JetMultiIndex m r) (i : Fin m) : JetMultiIndex m (r + 1) :=
-  ⟨J.1 + Pi.single i 1, by simpa [Finset.sum_add_distrib] using Nat.add_le_add J.2 (le_refl 1)⟩
+  ⟨J.val + Pi.single i 1, by
+    simpa [Finset.sum_add_distrib] using Nat.add_le_add J.property (le_refl 1)⟩
 
 @[simp] theorem coe_addSingle {m r : ℕ} (J : JetMultiIndex m r) (i : Fin m) :
-    ((J.addSingle i : JetMultiIndex m (r + 1)) : Fin m → ℕ) = J.1 + Pi.single i 1 := rfl
+    ((J.addSingle i : JetMultiIndex m (r + 1)) : Fin m → ℕ) = J.val + Pi.single i 1 := rfl
 
 @[simp] theorem order_addSingle {m r : ℕ} (J : JetMultiIndex m r) (i : Fin m) :
     (J.addSingle i).order = J.order + 1 := by simp [order_def, Finset.sum_add_distrib]
@@ -136,10 +143,10 @@ theorem addSingle_comm {m r : ℕ} (J : JetMultiIndex m r) (i j : Fin m) :
 
 /-- Inclusion of jet multi-indices of order `≤ r` into order `≤ s` for `r ≤ s`. -/
 def castLe {m r s : ℕ} (hrs : r ≤ s) (J : JetMultiIndex m r) : JetMultiIndex m s :=
-  ⟨J.1, J.2.trans hrs⟩
+  ⟨J.val, J.property.trans hrs⟩
 
 @[simp] theorem coe_castLe {m r s : ℕ} (hrs : r ≤ s) (J : JetMultiIndex m r) :
-    ((J.castLe hrs : JetMultiIndex m s) : Fin m → ℕ) = J.1 := rfl
+    ((J.castLe hrs : JetMultiIndex m s) : Fin m → ℕ) = J.val := rfl
 
 @[simp] theorem order_castLe {m r s : ℕ} (hrs : r ≤ s) (J : JetMultiIndex m r) :
     (J.castLe hrs).order = J.order := rfl
@@ -170,7 +177,7 @@ theorem eq_zero_of_order_eq_zero {m r : ℕ} {J : JetMultiIndex m r} (h : J.orde
 
 /-- Every `0`-jet multi-index equals `0`. -/
 theorem eq_zero_of_zero {m : ℕ} (J : JetMultiIndex m 0) : J = 0 :=
-  eq_zero_of_order_eq_zero (Nat.eq_zero_of_le_zero J.2)
+  eq_zero_of_order_eq_zero (Nat.eq_zero_of_le_zero J.property)
 
 /-- Unit coordinate jet multi-indices are nonzero. -/
 theorem single_ne_zero {m r : ℕ} (i : Fin m) :
@@ -292,7 +299,7 @@ theorem truncJet_def {m n r s : ℕ} (hrs : r ≤ s) (w : JetPoint m n s) :
 def jetExtend {m n r s : ℕ} (_hrs : r ≤ s) : JetPoint m n r →L[ℝ] JetPoint m n s :=
   (ContinuousLinearMap.fst ℝ (Fin m → ℝ) _).prod
     (ContinuousLinearMap.pi fun J : JetMultiIndex m s ↦
-      if h : ∑ i, J.1 i ≤ r then jetVecCLM ⟨J.1, h⟩ else 0)
+      if h : ∑ i, J.val i ≤ r then jetVecCLM ⟨J.val, h⟩ else 0)
 
 @[simp] theorem jetExtend_fst {m n r s : ℕ} (hrs : r ≤ s) (w : JetPoint m n r) :
     (jetExtend hrs w).1 = w.1 := rfl
@@ -314,7 +321,7 @@ theorem truncJet_jetExtend {m n r s : ℕ} (hrs : r ≤ s) (w : JetPoint m n r) 
       ContinuousLinearMap.pi_apply]
     split_ifs with h
     · rfl
-    · exact absurd J.2 h
+    · exact absurd J.property h
 
 /-- Continuous linear coordinate shift `w ↦ fun J α ↦ w.2 (J.addSingle i) α`. -/
 def jetShift {m n r : ℕ} (i : Fin m) :
@@ -433,19 +440,19 @@ theorem iteratedCoordDeriv_add_single {m : ℕ} {f : (Fin m → ℝ) → ℝ}
 /-- `r`-jet prolongation `j^r u(x) = (x, (∂^J u^α(x))_{|J| ≤ r})` of `u : ℝᵐ → ℝⁿ`. -/
 noncomputable def jetLift (m n r : ℕ) (u : (Fin m → ℝ) → (Fin n → ℝ))
     (x : Fin m → ℝ) : JetPoint m n r :=
-  (x, fun J α ↦ MultiIndex.iteratedCoordDeriv ℝ J.1 (fun y ↦ u y α) x)
+  (x, fun J α ↦ MultiIndex.iteratedCoordDeriv ℝ J.val (fun y ↦ u y α) x)
 
 /-- Defining formula for `jetLift`. -/
 theorem jetLift_def (m n r : ℕ) (u : (Fin m → ℝ) → (Fin n → ℝ)) (x : Fin m → ℝ) :
     jetLift m n r u x =
-      (x, fun J α ↦ MultiIndex.iteratedCoordDeriv ℝ J.1 (fun y ↦ u y α) x) := rfl
+      (x, fun J α ↦ MultiIndex.iteratedCoordDeriv ℝ J.val (fun y ↦ u y α) x) := rfl
 
 @[simp] theorem jetLift_fst (m n r : ℕ) (u : (Fin m → ℝ) → (Fin n → ℝ)) (x : Fin m → ℝ) :
     (jetLift m n r u x).1 = x := rfl
 
 @[simp] theorem jetLift_snd (m n r : ℕ) (u : (Fin m → ℝ) → (Fin n → ℝ)) (x : Fin m → ℝ)
     (J : JetMultiIndex m r) (α : Fin n) :
-    (jetLift m n r u x).2 J α = MultiIndex.iteratedCoordDeriv ℝ J.1 (fun y ↦ u y α) x := rfl
+    (jetLift m n r u x).2 J α = MultiIndex.iteratedCoordDeriv ℝ J.val (fun y ↦ u y α) x := rfl
 
 /-- Order-`0` jet coordinates of `jetLift` evaluate to `u x`. -/
 theorem jetLift_zero (m n r : ℕ) (u : (Fin m → ℝ) → (Fin n → ℝ)) (x : Fin m → ℝ) :
@@ -464,10 +471,10 @@ theorem jetShift_jetLift {m n r : ℕ} {u : (Fin m → ℝ) → (Fin n → ℝ)}
       MultiIndex.coordDeriv ℝ i (fun y ↦ (jetLift m n r u y).2 J α) x := by
   have hcomp : ContDiff ℝ ((r + 1 : ℕ) : ℕ∞ω) (fun y ↦ u y α) :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) α).contDiff.comp hu
-  have hdeg : MultiIndex.degree J.1 + 1 ≤ r + 1 := by
-    rw [MultiIndex.degree_def]; exact Nat.add_le_add_right J.2 1
+  have hdeg : MultiIndex.degree J.val + 1 ≤ r + 1 := by
+    rw [MultiIndex.degree_def]; exact Nat.add_le_add_right J.property 1
   simp only [jetShift_apply, jetLift_snd, JetMultiIndex.coe_addSingle]
-  exact iteratedCoordDeriv_add_single J.1 i (hcomp.of_le (by exact_mod_cast hdeg)) x
+  exact iteratedCoordDeriv_add_single J.val i (hcomp.of_le (by exact_mod_cast hdeg)) x
 
 end JetPointAndLift
 
@@ -685,9 +692,9 @@ theorem coordDeriv_comp_jetLift {u : (Fin m → ℝ) → (Fin n → ℝ)}
         (fderiv ℝ (fun y ↦ (jetLift m n r u y).2 J α) x) x := fun J α ↦ by
     have hcomp : ContDiff ℝ ((r + 1 : ℕ) : ℕ∞ω) (fun y ↦ u y α) :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) α).contDiff.comp hu
-    have hk : 1 + MultiIndex.degree J.1 ≤ r + 1 := by
-      rw [MultiIndex.degree_def]; have := J.2; omega
-    exact ((contDiff_iteratedCoordDeriv hcomp J.1 (by exact_mod_cast hk)).differentiable
+    have hk : 1 + MultiIndex.degree J.val ≤ r + 1 := by
+      rw [MultiIndex.degree_def]; have := J.property; omega
+    exact ((contDiff_iteratedCoordDeriv hcomp J.val (by exact_mod_cast hk)).differentiable
       one_ne_zero x).hasFDerivAt
   have hlift : HasFDerivAt (jetLift m n r u)
       ((ContinuousLinearMap.id ℝ (Fin m → ℝ)).prod

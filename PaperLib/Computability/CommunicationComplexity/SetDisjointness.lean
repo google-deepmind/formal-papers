@@ -57,6 +57,9 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   Example 1.23, ISBN 0-521-56067-5.
 * A. Rao and A. Yehudayoff, *Communication Complexity: and Applications*, Cambridge University
   Press, 2020, ISBN 978-1-108-49798-5.
+* Nived Rajaraman, Marco Bondaschi, Kannan Ramchandran, Michael Gastpar, Ashok Vardhan Makkuva,
+  *Transformers on Markov Data: Constant Depth Suffices*, arXiv:2407.17686 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -292,7 +295,7 @@ deterministic interactive protocol computing set intersection still requires `Fi
 rounds. -/
 theorem InteractiveProtocol.card_le_of_computes_nonemptySetIntersectIndicator {c : ℕ}
     {P : InteractiveProtocol {a : ι → Bool // ∃ i, a i = true} (ι → Bool) Bool c}
-    (hP : P.Computes (fun p ↦ setIntersectIndicator (p.1.1, p.2))) :
+    (hP : P.Computes (fun p ↦ setIntersectIndicator (p.1.val, p.2))) :
     Fintype.card ι ≤ c := by
   classical
   rcases lt_trichotomy (Fintype.card ι) 1 with h0 | h1 | h2
@@ -312,13 +315,13 @@ theorem InteractiveProtocol.card_le_of_computes_nonemptySetIntersectIndicator {c
       exact Fin.elim0 x
     have hrun : P.run aTrue (fun _ ↦ true) = P.run aTrue (fun _ ↦ false) := by
       simp [InteractiveProtocol.run_eq, ht]
-    have hrun' : setIntersectIndicator (aTrue.1, fun _ : ι ↦ true) =
-        setIntersectIndicator (aTrue.1, fun _ : ι ↦ false) :=
+    have hrun' : setIntersectIndicator (aTrue.val, fun _ : ι ↦ true) =
+        setIntersectIndicator (aTrue.val, fun _ : ι ↦ false) :=
       (hP aTrue (fun _ ↦ true)).symm.trans (hrun.trans (hP aTrue (fun _ ↦ false)))
-    have htrue : setIntersectIndicator (aTrue.1, fun _ : ι ↦ true) = true := by
+    have htrue : setIntersectIndicator (aTrue.val, fun _ : ι ↦ true) = true := by
       rw [setIntersectIndicator_eq_true_iff]
       exact ⟨i₀, rfl, rfl⟩
-    have hfalse : setIntersectIndicator (aTrue.1, fun _ : ι ↦ false) = false := by
+    have hfalse : setIntersectIndicator (aTrue.val, fun _ : ι ↦ false) = false := by
       rw [setIntersectIndicator_eq_false_iff]
       intro _ _
       rfl
@@ -328,10 +331,10 @@ theorem InteractiveProtocol.card_le_of_computes_nonemptySetIntersectIndicator {c
     -- `2 ^ |ι| - 1`.
     have hm : 2 ≤ Fintype.card ι := h2
     let fSub : {a : ι → Bool // ∃ i, a i = true} × (ι → Bool) → Bool :=
-      fun p ↦ setIntersectIndicator (p.1.1, p.2)
+      fun p ↦ setIntersectIndicator (p.1.val, p.2)
     let emb : {a : ι → Bool // ∃ i, a i = true} ↪
         {a : ι → Bool // ∃ i, a i = true} × (ι → Bool) :=
-      ⟨fun a ↦ (a, fun i ↦ !a.1 i), fun _ _ h ↦ (Prod.mk.inj h).1⟩
+      ⟨fun a ↦ (a, fun i ↦ !a.val i), fun _ _ h ↦ (Prod.mk.inj h).1⟩
     let F : Finset ({a : ι → Bool // ∃ i, a i = true} × (ι → Bool)) := Finset.univ.map emb
     have hF_fool : IsFoolingSetForVal fSub false
         (F : Set ({a : ι → Bool // ∃ i, a i = true} × (ι → Bool))) := by
@@ -339,7 +342,7 @@ theorem InteractiveProtocol.card_le_of_computes_nonemptySetIntersectIndicator {c
       refine ⟨?_, ?_⟩
       · intro p hp
         rcases Finset.mem_map.mp hp with ⟨a, _, rfl⟩
-        exact setIntersectIndicator_complement_eq_false a.1
+        exact setIntersectIndicator_complement_eq_false a.val
       · intro p₁ hp₁ p₂ hp₂ hne
         rcases Finset.mem_map.mp hp₁ with ⟨a₁, _, rfl⟩
         rcases Finset.mem_map.mp hp₂ with ⟨a₂, _, rfl⟩
@@ -371,7 +374,7 @@ interactive protocol computing `setDisjointness n` when Alice's input is restric
 `{a : Fin n → Bool // ∃ i, a i = true}` satisfies `n ≤ c`. -/
 theorem InteractiveProtocol.le_of_computes_nonemptySetDisjointness {n c : ℕ}
     {P : InteractiveProtocol {a : Fin n → Bool // ∃ i, a i = true} (Fin n → Bool) Bool c}
-    (hP : P.Computes (fun p ↦ setDisjointness n (p.1.1, p.2))) :
+    (hP : P.Computes (fun p ↦ setDisjointness n (p.1.val, p.2))) :
     n ≤ c := by
   simpa [setDisjointness_def] using P.card_le_of_computes_nonemptySetIntersectIndicator hP
 

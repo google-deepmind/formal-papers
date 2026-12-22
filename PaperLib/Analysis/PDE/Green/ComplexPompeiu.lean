@@ -38,6 +38,11 @@ This module develops Banach-valued complex Green–Stokes and Cauchy–Pompeiu t
   `PaperLib.Contour.Cycle.cauchy_pompeiu_winding`,
   `PaperLib.Green.cauchy_integral_ac_winding_of_differentiableOn`,
   `PaperLib.Green.pompeiu_conj_circleMap_separation`
+
+## References
+
+* Gentian Zavalani, *Cubature from rational approximation*, arXiv:2607.17851 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,7 +281,7 @@ end Green
 theorem Contour.Cycle.green_complex_winding (C : Contour.Cycle) {U : Set ℂ}
     {f : ℂ → F} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U) (hf : ContDiffOn ℝ 1 f U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (Green.complexContourFun f γ) volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ (C.windingWeight z : ℂ) • TauCeti.conjWirtingerDeriv f z 1) U ∧
       C.integral f =
@@ -296,10 +301,10 @@ theorem Contour.Cycle.green_complex_winding (C : Contour.Cycle) {U : Set ℂ}
   refine ⟨h.1, Green.integrableOn_of_const_smul (mul_ne_zero two_ne_zero Complex.I_ne_zero)
     hU.measurableSet (h.2.1.congr_fun hcurl hU.measurableSet), ?_⟩
   rw [Contour.Cycle.integral_eq_sum_support]
-  have hlhs : (∑ γ ∈ FreeAbelianGroup.support C,
-        FreeAbelianGroup.coeff γ C • ∫ t in γ.a..γ.b, deriv (⇑γ) t • f (γ t)) =
-      ∑ γ ∈ FreeAbelianGroup.support C,
-        (FreeAbelianGroup.coeff γ C : ℝ) • ∫ t in γ.a..γ.b, Green.complexContourFun f γ t :=
+  have hlhs : (∑ γ ∈ FreeAddCommGroup.support C,
+        FreeAddCommGroup.coeff γ C • ∫ t in γ.a..γ.b, deriv (⇑γ) t • f (γ t)) =
+      ∑ γ ∈ FreeAddCommGroup.support C,
+        (FreeAddCommGroup.coeff γ C : ℝ) • ∫ t in γ.a..γ.b, Green.complexContourFun f γ t :=
     Finset.sum_congr rfl fun γ _ ↦ by rw [← Int.cast_smul_eq_zsmul ℝ]; rfl
   rw [hlhs, h.2.2, setIntegral_congr_fun hU.measurableSet hcurl, integral_smul]
 
@@ -687,7 +692,7 @@ theorem Contour.Cycle.cauchy_pompeiu_winding (C : Contour.Cycle) {U : Set ℂ}
     {f : ℂ → F} {w : ℂ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hf : ContDiffOn ℝ 1 f U) (hindex : Contour.Cycle.IsNullHomologous C U)
     (hwU : w ∈ U) (hw_trace : w ∉ C.trace) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (fun t ↦ deriv γ t • ((γ t - w)⁻¹ • f (γ t))) volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ (C.windingWeight z : ℂ) •
         ((w - z)⁻¹ • TauCeti.conjWirtingerDeriv f z 1)) U ∧
@@ -731,7 +736,7 @@ theorem Contour.Cycle.cauchy_pompeiu_winding (C : Contour.Cycle) {U : Set ℂ}
   have hgH := PaperLib.Contour.Cycle.green_complex_winding C isOpen_univ
     (Contour.Cycle.isIn_iff.mpr (subset_univ _)) hH.contDiffOn
     (Contour.Cycle.isNullHomologous_univ C)
-  have hbnd_int : ∀ γ ∈ FreeAbelianGroup.support C,
+  have hbnd_int : ∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (fun t ↦ deriv γ t • ((γ t - w)⁻¹ • f (γ t))) volume γ.a γ.b :=
     fun γ hγ ↦ (hgH.1 γ hγ).congr fun t ht ↦ by
       simp only [Green.complexContourFun_apply,

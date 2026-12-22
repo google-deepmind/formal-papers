@@ -67,6 +67,11 @@ two-point stabilizers, and explicit examples on `Fin 3` and `Fin 2`:
   `AssociationScheme.Triple.exists_twoTransitive_isTripleAssociationScheme`,
   `AssociationScheme.Triple.perm_finTwo_twoTransitive_not_isTripleAssociationScheme`: examples on
   `Fin 3` and sharpness at $|\Omega| = 2$.
+
+## References
+
+* Jose Maria P. Balmaceda, Dom Vito A. Briones, Joris N. Buloron, *Association Scheme on Triples
+  from the Unitary Group*, arXiv:2511.01604 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,11 +214,11 @@ lemma natCard_orbit_twoPointStab_eq_subMulAction {G Ω : Type*} [Group G] [MulAc
     Nat.card (MulAction.orbit (twoPointStab G u v) w) =
       Nat.card (MulAction.orbit (twoPointStab G u v) (w : Ω)) := by
   refine Nat.card_congr
-    { toFun := fun ⟨x, hx⟩ ↦ ⟨x.1, (mem_orbit_twoPointStab_subMulAction_iff x w).mp hx⟩
+    { toFun := fun ⟨x, hx⟩ ↦ ⟨x.val, (mem_orbit_twoPointStab_subMulAction_iff x w).mp hx⟩
       invFun := fun ⟨y, hy⟩ ↦
         have hy_mem : y ∈ SubMulAction.ofFixingSubgroup G ({u, v} : Set Ω) := by
           obtain ⟨h, rfl⟩ := hy
-          exact SubMulAction.smul_mem _ h w.2
+          exact SubMulAction.smul_mem _ h w.property
         ⟨⟨y, hy_mem⟩, (mem_orbit_twoPointStab_subMulAction_iff ⟨y, hy_mem⟩ w).mpr hy⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext rfl }
@@ -225,25 +230,25 @@ def fiberOrbitEquiv {G Ω : Type*} [Group G] [MulAction G Ω] {u v z x y : Ω} (
     {w : Ω // (x, y, w) ∈ MulAction.orbit G (u, v, z)} ≃
       MulAction.orbit (twoPointStab G u v) z where
   toFun w := by
-    refine ⟨g • w.1, mem_orbit_triple_iff_mem_orbit_twoPointStab.mp ?_⟩
-    obtain ⟨k, hk⟩ := MulAction.mem_orbit_iff.mp w.2
+    refine ⟨g • w.val, mem_orbit_triple_iff_mem_orbit_twoPointStab.mp ?_⟩
+    obtain ⟨k, hk⟩ := MulAction.mem_orbit_iff.mp w.property
     refine ⟨g * k, ?_⟩
-    change (g * k) • (u, v, z) = (u, v, g • w.1)
+    change (g * k) • (u, v, z) = (u, v, g • w.val)
     rw [mul_smul, hk, smul_triple, hgx, hgy]
   invFun w' := by
-    refine ⟨g⁻¹ • w'.1, ?_⟩
+    refine ⟨g⁻¹ • w'.val, ?_⟩
     obtain ⟨k, hk⟩ := MulAction.mem_orbit_iff.mp
-      (mem_orbit_triple_iff_mem_orbit_twoPointStab.mpr w'.2)
+      (mem_orbit_triple_iff_mem_orbit_twoPointStab.mpr w'.property)
     refine ⟨g⁻¹ * k, ?_⟩
-    change (g⁻¹ * k) • (u, v, z) = (x, y, g⁻¹ • w'.1)
+    change (g⁻¹ * k) • (u, v, z) = (x, y, g⁻¹ • w'.val)
     rw [mul_smul, hk, smul_triple, inv_smul_eq_iff.mpr hgx.symm, inv_smul_eq_iff.mpr hgy.symm]
-  left_inv w := Subtype.ext (inv_smul_smul g w.1)
-  right_inv w' := Subtype.ext (smul_inv_smul g w'.1)
+  left_inv w := Subtype.ext (inv_smul_smul g w.val)
+  right_inv w' := Subtype.ext (smul_inv_smul g w'.val)
 
 @[simp] lemma fiberOrbitEquiv_apply {G Ω : Type*} [Group G] [MulAction G Ω] {u v z x y : Ω}
     (g : G) (hgx : g • x = u) (hgy : g • y = v)
     (w : {w : Ω // (x, y, w) ∈ MulAction.orbit G (u, v, z)}) :
-    ((fiberOrbitEquiv g hgx hgy w : MulAction.orbit (twoPointStab G u v) z) : Ω) = g • w.1 := by
+    ((fiberOrbitEquiv g hgx hgy w : MulAction.orbit (twoPointStab G u v) z) : Ω) = g • w.val := by
   rfl
 
 /-- Subtype-valued version of `fiberOrbitEquiv` onto
@@ -254,26 +259,26 @@ def fiberOrbitSubMulActionEquiv {G Ω : Type*} [Group G] [MulAction G Ω] {u v x
     {w : Ω // (x, y, w) ∈ MulAction.orbit G (u, v, (w₀ : Ω))} ≃
       MulAction.orbit (twoPointStab G u v) w₀ where
   toFun w :=
-    have hmem : g • w.1 ∈ MulAction.orbit (twoPointStab G u v) (w₀ : Ω) :=
-      (fiberOrbitEquiv g hgx hgy w).2
-    have hw_mem : g • w.1 ∈ SubMulAction.ofFixingSubgroup G ({u, v} : Set Ω) := by
+    have hmem : g • w.val ∈ MulAction.orbit (twoPointStab G u v) (w₀ : Ω) :=
+      (fiberOrbitEquiv g hgx hgy w).property
+    have hw_mem : g • w.val ∈ SubMulAction.ofFixingSubgroup G ({u, v} : Set Ω) := by
       obtain ⟨h, hh⟩ := hmem
       rw [← hh]
-      exact SubMulAction.smul_mem _ h w₀.2
-    ⟨⟨g • w.1, hw_mem⟩, (mem_orbit_twoPointStab_subMulAction_iff ⟨g • w.1, hw_mem⟩ w₀).mpr hmem⟩
+      exact SubMulAction.smul_mem _ h w₀.property
+    ⟨⟨g • w.val, hw_mem⟩, (mem_orbit_twoPointStab_subMulAction_iff ⟨g • w.val, hw_mem⟩ w₀).mpr hmem⟩
   invFun w' :=
-    have hmem : (w'.1 : Ω) ∈ MulAction.orbit (twoPointStab G u v) (w₀ : Ω) :=
-      (mem_orbit_twoPointStab_subMulAction_iff w'.1 w₀).mp w'.2
-    (fiberOrbitEquiv g hgx hgy).symm ⟨w'.1.1, hmem⟩
-  left_inv w := Subtype.ext (inv_smul_smul g w.1)
-  right_inv w' := Subtype.ext (Subtype.ext (smul_inv_smul g w'.1.1))
+    have hmem : (w'.val : Ω) ∈ MulAction.orbit (twoPointStab G u v) (w₀ : Ω) :=
+      (mem_orbit_twoPointStab_subMulAction_iff w'.val w₀).mp w'.property
+    (fiberOrbitEquiv g hgx hgy).symm ⟨w'.val.val, hmem⟩
+  left_inv w := Subtype.ext (inv_smul_smul g w.val)
+  right_inv w' := Subtype.ext (Subtype.ext (smul_inv_smul g w'.val.val))
 
 @[simp] lemma fiberOrbitSubMulActionEquiv_apply {G Ω : Type*} [Group G] [MulAction G Ω]
     {u v x y : Ω} (w₀ : SubMulAction.ofFixingSubgroup G ({u, v} : Set Ω)) (g : G)
     (hgx : g • x = u) (hgy : g • y = v)
     (w : {w : Ω // (x, y, w) ∈ MulAction.orbit G (u, v, (w₀ : Ω))}) :
     ((fiberOrbitSubMulActionEquiv w₀ g hgx hgy w :
-      MulAction.orbit (twoPointStab G u v) w₀) : Ω) = g • w.1 := by
+      MulAction.orbit (twoPointStab G u v) w₀) : Ω) = g • w.val := by
   rfl
 
 /-- Under a doubly transitive action, every pairwise-distinct triple `(x, y, z)` lies in the
@@ -641,7 +646,7 @@ private noncomputable def twoTransitiveRelAux (G Ω : Type*) [Group G] [MulActio
   else if n = 2 then {t : Ω × Ω × Ω | t.1 = t.2.2 ∧ t.1 ≠ t.2.1}
   else if n = 3 then {t : Ω × Ω × Ω | t.1 = t.2.1 ∧ t.1 ≠ t.2.2}
   else if hk : n - 4 < Nat.card (MulAction.orbitRel.Quotient G (distinctTriples G Ω)) then
-    MulAction.orbit G (orbitQuotientOfNat G Ω (n - 4) hk).out.1
+    MulAction.orbit G (orbitQuotientOfNat G Ω (n - 4) hk).out.val
   else ∅
 
 /-- Canonical ternary relation family `twoTransitiveRel G Ω` partitioned into the four degenerate
@@ -688,7 +693,7 @@ private lemma twoTransitiveRel_eq_orbit_of_four_le {G Ω : Type*} [Group G] [Mul
     twoTransitiveRel G Ω i =
       MulAction.orbit G (orbitQuotientOfNat G Ω (i.val - 4) (by
         have hlt := Nat.lt_of_lt_of_eq i.isLt (by rw [twoTransitiveNumClasses_def])
-        omega)).out.1 := by
+        omega)).out.val := by
   have hk : i.val - 4 < Nat.card (MulAction.orbitRel.Quotient G (distinctTriples G Ω)) := by
     have hlt := Nat.lt_of_lt_of_eq i.isLt (by rw [twoTransitiveNumClasses_def])
     omega
@@ -705,8 +710,8 @@ lemma twoTransitiveRel_of_four_le {G Ω : Type*} [Group G] [MulAction G Ω]
     have hlt := Nat.lt_of_lt_of_eq i.isLt (by rw [twoTransitiveNumClasses_def])
     omega
   let t₀ := (orbitQuotientOfNat G Ω (i.val - 4) hk).out
-  obtain ⟨h12, h23, h13⟩ := mem_distinctTriples_iff.mp t₀.2
-  exact ⟨t₀.1, h12, h23, h13, twoTransitiveRel_eq_orbit_of_four_le hi⟩
+  obtain ⟨h12, h23, h13⟩ := mem_distinctTriples_iff.mp t₀.property
+  exact ⟨t₀.val, h12, h23, h13, twoTransitiveRel_eq_orbit_of_four_le hi⟩
 
 /-- When $|\Omega| \ge 3$, `twoTransitiveNumClasses G Ω ≥ 4`. -/
 lemma four_le_twoTransitiveNumClasses {G Ω : Type*} [Group G] [MulAction G Ω]
@@ -745,8 +750,8 @@ theorem isTripleAssociationScheme_twoTransitiveRel {G Ω : Type*} [Group G] [Mul
     have horb : (orbitQuotientOfNat G Ω (i.val - 4) hki).out ∈
         MulAction.orbit G (orbitQuotientOfNat G Ω (j.val - 4) hkj).out := by
       refine ⟨g₁⁻¹ * g₂, Subtype.ext ?_⟩
-      change (g₁⁻¹ * g₂) • (orbitQuotientOfNat G Ω (j.val - 4) hkj).out.1 =
-        (orbitQuotientOfNat G Ω (i.val - 4) hki).out.1
+      change (g₁⁻¹ * g₂) • (orbitQuotientOfNat G Ω (j.val - 4) hkj).out.val =
+        (orbitQuotientOfNat G Ω (i.val - 4) hki).out.val
       rw [mul_smul, hg₂, ← hg₁, inv_smul_smul]
     have hq : orbitQuotientOfNat G Ω (i.val - 4) hki =
         orbitQuotientOfNat G Ω (j.val - 4) hkj := by
@@ -766,7 +771,7 @@ theorem isTripleAssociationScheme_twoTransitiveRel {G Ω : Type*} [Group G] [Mul
         Quotient.mk'' (orbitQuotientOfNat G Ω k hk).out := by
       rw [hqk, Quotient.out_eq']
     obtain ⟨g, hg⟩ := Quotient.exact hq'
-    have hmem : t ∈ MulAction.orbit G (orbitQuotientOfNat G Ω k hk).out.1 :=
+    have hmem : t ∈ MulAction.orbit G (orbitQuotientOfNat G Ω k hk).out.val :=
       ⟨g, congrArg Subtype.val hg⟩
     rw [twoTransitiveRel_eq_orbit_of_four_le (by simp [i])]
     simpa [i] using hmem
@@ -786,13 +791,13 @@ theorem valency_twoTransitiveRel {G Ω : Type*} [Group G] [MulAction G Ω]
 private noncomputable def canonicalThird {G Ω : Type*} [Group G] [MulAction G Ω]
     [MulAction.IsMultiplyPretransitive G Ω 2] {u v : Ω} (huv : u ≠ v) (t : distinctTriples G Ω) :
     SubMulAction.ofFixingSubgroup G ({u, v} : Set Ω) :=
-  let h := mem_distinctTriples_iff.mp t.2
+  let h := mem_distinctTriples_iff.mp t.property
   (exists_mem_orbit_of_pairwise_ne (G := G) huv h.1 h.2.1 h.2.2).choose
 
 private lemma canonicalThird_spec {G Ω : Type*} [Group G] [MulAction G Ω]
     [MulAction.IsMultiplyPretransitive G Ω 2] {u v : Ω} (huv : u ≠ v) (t : distinctTriples G Ω) :
-    t.1 ∈ MulAction.orbit G (u, v, (canonicalThird huv t : Ω)) :=
-  let h := mem_distinctTriples_iff.mp t.2
+    t.val ∈ MulAction.orbit G (u, v, (canonicalThird huv t : Ω)) :=
+  let h := mem_distinctTriples_iff.mp t.property
   (exists_mem_orbit_of_pairwise_ne (G := G) huv h.1 h.2.1 h.2.2).choose_spec
 
 /-- Canonical equivalence between $G$-orbits on pairwise-distinct triples and $G_{u, v}$-orbits
@@ -809,8 +814,8 @@ noncomputable def distinctTriplesOrbitQuotientEquiv {G Ω : Type*} [Group G] [Mu
       obtain ⟨g, rfl⟩ := ht
       obtain ⟨k₁, hk₁⟩ := MulAction.mem_orbit_iff.mp (canonicalThird_spec huv (g • t₂))
       obtain ⟨k₂, hk₂⟩ := MulAction.mem_orbit_iff.mp (canonicalThird_spec huv t₂)
-      have hk₁' : k₁ • (u, v, (canonicalThird huv (g • t₂) : Ω)) = g • t₂.1 := hk₁
-      have hk₂' : k₂ • (u, v, (canonicalThird huv t₂ : Ω)) = t₂.1 := hk₂
+      have hk₁' : k₁ • (u, v, (canonicalThird huv (g • t₂) : Ω)) = g • t₂.val := hk₁
+      have hk₂' : k₂ • (u, v, (canonicalThird huv t₂ : Ω)) = t₂.val := hk₂
       have hmem : (u, v, (canonicalThird huv (g • t₂) : Ω)) ∈
           MulAction.orbit G (u, v, (canonicalThird huv t₂ : Ω)) := by
         refine ⟨k₁⁻¹ * g * k₂, ?_⟩
@@ -820,25 +825,25 @@ noncomputable def distinctTriplesOrbitQuotientEquiv {G Ω : Type*} [Group G] [Mu
       exact (mem_orbit_triple_subMulAction_iff _ _).mp hmem)
   invFun := Quotient.lift
     (fun w ↦ Quotient.mk'' ⟨(u, v, (w : Ω)), mem_distinctTriples_iff.mpr ⟨huv,
-      (mem_ofFixingSubgroup_pair_iff.mp w.2).2.symm,
-      (mem_ofFixingSubgroup_pair_iff.mp w.2).1.symm⟩⟩)
+      (mem_ofFixingSubgroup_pair_iff.mp w.property).2.symm,
+      (mem_ofFixingSubgroup_pair_iff.mp w.property).1.symm⟩⟩)
     (fun w₁ w₂ hw ↦ by
       apply Quotient.sound
       obtain ⟨h, rfl⟩ := hw
       refine ⟨(h : G), Subtype.ext ?_⟩
-      obtain ⟨hu, hv⟩ := mem_twoPointStab_iff.mp h.2
+      obtain ⟨hu, hv⟩ := mem_twoPointStab_iff.mp h.property
       change (h : G) • (u, v, (w₂ : Ω)) = (u, v, ((h • w₂ : _) : Ω))
       rw [smul_triple, hu, hv]
       rfl)
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h t =>
+    induction q using Quotient.inductionOn with | h t =>
     apply Quotient.sound
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (canonicalThird_spec huv t)
     exact ⟨g⁻¹, Subtype.ext (inv_smul_eq_iff.mpr hg.symm)⟩
   right_inv q := by
-    induction q using Quotient.inductionOn' with | h w =>
+    induction q using Quotient.inductionOn with | h w =>
     apply Quotient.sound
-    have hw := mem_ofFixingSubgroup_pair_iff.mp w.2
+    have hw := mem_ofFixingSubgroup_pair_iff.mp w.property
     let t₀ : distinctTriples G Ω :=
       ⟨(u, v, (w : Ω)), mem_distinctTriples_iff.mpr ⟨huv, hw.2.symm, hw.1.symm⟩⟩
     exact MulAction.mem_orbit_symm.mp
@@ -890,17 +895,17 @@ theorem twoTransitiveNumClasses_eq_four_of_three_pretransitive {G Ω : Type*} [G
   let _ : Unique (MulAction.orbitRel.Quotient G (distinctTriples G Ω)) :=
     { default := Quotient.mk'' ⟨(a, b, c), mem_distinctTriples_iff.mpr ⟨hab, hbc, hac⟩⟩
       uniq := fun q ↦ by
-        induction q using Quotient.inductionOn' with | h t =>
+        induction q using Quotient.inductionOn with | h t =>
         apply Quotient.sound
         let e₁ : Fin 3 ↪ Ω := ⟨tripleAt (a, b, c), fun i j hij ↦ by
           fin_cases i <;> fin_cases j <;> simp_all [hab.symm, hbc.symm, hac.symm]⟩
-        let e₂ : Fin 3 ↪ Ω := ⟨tripleAt t.1, fun i j hij ↦ by
-          have := mem_distinctTriples_iff.mp t.2
+        let e₂ : Fin 3 ↪ Ω := ⟨tripleAt t.val, fun i j hij ↦ by
+          have := mem_distinctTriples_iff.mp t.property
           fin_cases i <;> fin_cases j <;> simp_all⟩
         obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G e₁ e₂
         refine ⟨g, Subtype.ext (tripleAt_injective (funext fun k ↦ ?_))⟩
         have hgk := DFunLike.congr_fun hg k
-        change tripleAt (g • (a, b, c)) k = tripleAt t.1 k
+        change tripleAt (g • (a, b, c)) k = tripleAt t.val k
         rw [tripleAt_smul]
         exact hgk }
   rw [twoTransitiveNumClasses_def, Nat.card_unique]

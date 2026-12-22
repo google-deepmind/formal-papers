@@ -52,6 +52,11 @@ and line symmetry groups (Chien–Waldron characterization), and `2`-transitive 
   `Matrix.IsETF.three_homogeneous_trichotomy`.
 - Concrete `[Nontrivial]` witnesses (`Matrix`): `Matrix.exists_isSwitchingEquivalent_fin_two`,
   `Matrix.not_isSwitchingEquivalent_fin_two_scale`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,28 +105,28 @@ private lemma mul_star_self_one {z : 𝕜} (hz : ‖z‖ = 1) : z * star z = 1 :
 private lemma star_eq_inv_of_norm_one {z : 𝕜} (hz : ‖z‖ = 1) : star z = z⁻¹ :=
   eq_inv_of_mul_eq_one_left (star_mul_self_one hz)
 
-private lemma unitary_mul_conjT (U : Matrix.unitaryGroup I 𝕜) : U.1 * U.1ᴴ = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff.mp U.2)
+private lemma unitary_mul_conjT (U : Matrix.unitaryGroup I 𝕜) : U.val * U.valᴴ = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff.mp U.property)
 
-private lemma unitary_conjT_mul (U : Matrix.unitaryGroup I 𝕜) : U.1ᴴ * U.1 = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.mp U.2)
+private lemma unitary_conjT_mul (U : Matrix.unitaryGroup I 𝕜) : U.valᴴ * U.val = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.mp U.property)
 
 /-- Two matrices `Φ, Ψ : Matrix I J 𝕜` are switching equivalent if `Ψ = U * Φ * diagonal η` for
 some unitary `U ∈ unitaryGroup I 𝕜` and unimodular column phases `η : J → 𝕜`. -/
 def IsSwitchingEquivalent [Fintype J] [DecidableEq J] (Φ Ψ : Matrix I J 𝕜) : Prop :=
   ∃ (U : Matrix.unitaryGroup I 𝕜) (η : J → 𝕜),
-    (∀ j, ‖η j‖ = 1) ∧ Ψ = U.1 * Φ * Matrix.diagonal η
+    (∀ j, ‖η j‖ = 1) ∧ Ψ = U.val * Φ * Matrix.diagonal η
 
 theorem isSwitchingEquivalent_def [Fintype J] [DecidableEq J] (Φ Ψ : Matrix I J 𝕜) :
     IsSwitchingEquivalent Φ Ψ =
       (∃ (U : Matrix.unitaryGroup I 𝕜) (η : J → 𝕜),
-        (∀ j, ‖η j‖ = 1) ∧ Ψ = U.1 * Φ * Matrix.diagonal η) := rfl
+        (∀ j, ‖η j‖ = 1) ∧ Ψ = U.val * Φ * Matrix.diagonal η) := rfl
 
 @[simp, grind =] theorem isSwitchingEquivalent_iff [Fintype J] [DecidableEq J]
     {Φ Ψ : Matrix I J 𝕜} :
     IsSwitchingEquivalent Φ Ψ ↔
       ∃ (U : Matrix.unitaryGroup I 𝕜) (η : J → 𝕜),
-        (∀ j, ‖η j‖ = 1) ∧ Ψ = U.1 * Φ * Matrix.diagonal η := Iff.rfl
+        (∀ j, ‖η j‖ = 1) ∧ Ψ = U.val * Φ * Matrix.diagonal η := Iff.rfl
 
 omit [Fintype I] [DecidableEq I] in
 private lemma diag_mul_star_diag [Fintype J] [DecidableEq J] {η : J → 𝕜} (hη : ∀ j, ‖η j‖ = 1) :
@@ -134,21 +139,21 @@ private lemma diag_mul_star_diag [Fintype J] [DecidableEq J] {η : J → 𝕜} (
 /-- Column-action formula for `U * Φ * diagonal η`. -/
 theorem frameCol_unitary_mul_diagonal [Fintype J] [DecidableEq J] (U : Matrix.unitaryGroup I 𝕜)
     (Φ : Matrix I J 𝕜) (η : J → 𝕜) (j : J) :
-    frameCol (U.1 * Φ * Matrix.diagonal η) j =
-      η j • WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) := by
+    frameCol (U.val * Φ * Matrix.diagonal η) j =
+      η j • WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) := by
   ext i; rw [frameCol_apply, Matrix.mul_diagonal, PiLp.smul_apply, smul_eq_mul, mul_comm]
   simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
 
 /-- Inner-product transformation law for `U * Φ * diagonal η`. -/
 theorem inner_frameCol_unitary_mul_diagonal [Fintype J] [DecidableEq J]
     (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜) (η : J → 𝕜) (j k : J) :
-    ⟪frameCol (U.1 * Φ * Matrix.diagonal η) j, frameCol (U.1 * Φ * Matrix.diagonal η) k⟫_𝕜 =
+    ⟪frameCol (U.val * Φ * Matrix.diagonal η) j, frameCol (U.val * Φ * Matrix.diagonal η) k⟫_𝕜 =
       star (η j) * ⟪frameCol Φ j, frameCol Φ k⟫_𝕜 * η k := by
   rw [inner_frameCol_eq_conjTranspose_mul, inner_frameCol_eq_conjTranspose_mul]
-  have hgram : (U.1 * Φ * Matrix.diagonal η)ᴴ * (U.1 * Φ * Matrix.diagonal η) =
+  have hgram : (U.val * Φ * Matrix.diagonal η)ᴴ * (U.val * Φ * Matrix.diagonal η) =
       Matrix.diagonal (star η) * (Φᴴ * Φ) * Matrix.diagonal η := by
-    calc (U.1 * Φ * Matrix.diagonal η)ᴴ * (U.1 * Φ * Matrix.diagonal η)
-        = (Matrix.diagonal η)ᴴ * (Φᴴ * (U.1ᴴ * U.1) * Φ) * Matrix.diagonal η := by
+    calc (U.val * Φ * Matrix.diagonal η)ᴴ * (U.val * Φ * Matrix.diagonal η)
+        = (Matrix.diagonal η)ᴴ * (Φᴴ * (U.valᴴ * U.val) * Φ) * Matrix.diagonal η := by
           simp [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = Matrix.diagonal (star η) * (Φᴴ * Φ) * Matrix.diagonal η := by
           rw [unitary_conjT_mul U, Matrix.mul_one, Matrix.diagonal_conjTranspose]
@@ -156,7 +161,7 @@ theorem inner_frameCol_unitary_mul_diagonal [Fintype J] [DecidableEq J]
 
 private lemma norm_frameCol_sq_unitary_mul_diagonal [Fintype J] [DecidableEq J]
     (U : Matrix.unitaryGroup I 𝕜) (Φ : Matrix I J 𝕜) {η : J → 𝕜} (hη : ∀ j, ‖η j‖ = 1) (j : J) :
-    ‖frameCol (U.1 * Φ * Matrix.diagonal η) j‖ ^ 2 = ‖frameCol Φ j‖ ^ 2 := by
+    ‖frameCol (U.val * Φ * Matrix.diagonal η) j‖ ^ 2 = ‖frameCol Φ j‖ ^ 2 := by
   have h := inner_frameCol_unitary_mul_diagonal U Φ η j j
   rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_pow, mul_comm (star (η j)), mul_assoc, star_mul_self_one (hη j), mul_one,
@@ -171,8 +176,8 @@ theorem isSwitchingEquivalent_refl [Fintype J] [DecidableEq J] (Φ : Matrix I J 
 theorem IsSwitchingEquivalent.symm [Fintype J] [DecidableEq J] {Φ Ψ : Matrix I J 𝕜}
     (h : IsSwitchingEquivalent Φ Ψ) : IsSwitchingEquivalent Ψ Φ := by
   obtain ⟨U, η, hη, rfl⟩ := h; refine ⟨U⁻¹, star η, fun j ↦ by simp [hη j], ?_⟩
-  have hU : (U⁻¹ : Matrix.unitaryGroup I 𝕜).1 * U.1 = 1 := by simp
-  calc Φ = ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1 * U.1) * Φ *
+  have hU : (U⁻¹ : Matrix.unitaryGroup I 𝕜).val * U.val = 1 := by simp
+  calc Φ = ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val * U.val) * Φ *
           (Matrix.diagonal η * Matrix.diagonal (star η)) := by rw [hU, diag_mul_star_diag hη]; simp
     _ = _ := by simp only [Matrix.mul_assoc]
 
@@ -189,10 +194,10 @@ theorem IsSwitchingEquivalent.isTightFrameMatrix [Fintype J] [DecidableEq J]
     {Φ Ψ : Matrix I J 𝕜} {A : ℝ} (h : IsSwitchingEquivalent Φ Ψ)
     (hΦ : IsTightFrameMatrix Φ A) : IsTightFrameMatrix Ψ A := by
   obtain ⟨U, η, hη, rfl⟩ := h; refine ⟨hΦ.1, ?_⟩
-  have h1 : (U.1 * Φ * Matrix.diagonal η) * (U.1 * Φ * Matrix.diagonal η)ᴴ =
-      U.1 * Φ * (Matrix.diagonal η * Matrix.diagonal (star η)) * Φᴴ * U.1ᴴ := by
+  have h1 : (U.val * Φ * Matrix.diagonal η) * (U.val * Φ * Matrix.diagonal η)ᴴ =
+      U.val * Φ * (Matrix.diagonal η * Matrix.diagonal (star η)) * Φᴴ * U.valᴴ := by
     simp only [Matrix.conjTranspose_mul, Matrix.diagonal_conjTranspose, Matrix.mul_assoc]
-  rw [h1, diag_mul_star_diag hη, Matrix.mul_one, Matrix.mul_assoc U.1 Φ Φᴴ, hΦ.2,
+  rw [h1, diag_mul_star_diag hη, Matrix.mul_one, Matrix.mul_assoc U.val Φ Φᴴ, hΦ.2,
     Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, unitary_mul_conjT U]
 
 /-- Switching equivalence preserves `IsEquiangular`. -/
@@ -230,7 +235,7 @@ theorem IsSwitchingEquivalent.tripleProduct_eq [Fintype J] [DecidableEq J] {Φ �
 /-- **Gram-matrix unitary rigidity**: if `Φᴴ * Φ = Ψᴴ * Ψ`, then `Ψ = U * Φ` for some
 `U ∈ unitaryGroup I 𝕜`. -/
 theorem exists_unitaryGroup_mul_eq_of_gram_eq {Φ Ψ : Matrix I J 𝕜} (h : Φᴴ * Φ = Ψᴴ * Ψ) :
-    ∃ U : Matrix.unitaryGroup I 𝕜, Ψ = U.1 * Φ := by
+    ∃ U : Matrix.unitaryGroup I 𝕜, Ψ = U.val * Φ := by
   have hinner : ∀ j k, ⟪frameCol Φ j, frameCol Φ k⟫_𝕜 = ⟪frameCol Ψ j, frameCol Ψ k⟫_𝕜 :=
     fun j k ↦ by rw [inner_frameCol_eq_conjTranspose_mul, inner_frameCol_eq_conjTranspose_mul, h]
   obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_of_inner_eq hinner
@@ -440,24 +445,24 @@ private lemma exists_tight_factor_of_scaled_proj [Fintype J] {H : Matrix J J �
       (hsum_eigs ▸ (RCLike.ofReal_inj (K := 𝕜)).mp (htr_eigs.symm.trans htr))
   let e : Fin r ≃ S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
   let U : Matrix.unitaryGroup J 𝕜 := hH.eigenvectorUnitary
-  let Ψ : Matrix (Fin r) J 𝕜 := Matrix.of fun k j ↦ ((√A : ℝ) : 𝕜) * (U.1ᴴ) (e k).1 j
+  let Ψ : Matrix (Fin r) J 𝕜 := Matrix.of fun k j ↦ ((√A : ℝ) : 𝕜) * (U.valᴴ) (e k).val j
   have hsqA : ((√A : ℝ) : 𝕜) * ((√A : ℝ) : 𝕜) = (A : 𝕜) := by
     rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hA.le]
-  have hΨH (j : J) (k : Fin r) : (Ψᴴ) j k = ((√A : ℝ) : 𝕜) * U.1 j (e k).1 := by
+  have hΨH (j : J) (k : Fin r) : (Ψᴴ) j k = ((√A : ℝ) : 𝕜) * U.val j (e k).val := by
     simp [Ψ, Matrix.conjTranspose_apply, star_mul', RCLike.star_def, RCLike.conj_ofReal]
   refine ⟨Ψ, ?_, ?_⟩
-  · have hspec : H = U.1 * Matrix.diagonal (RCLike.ofReal ∘ hH.eigenvalues) * U.1ᴴ := by
+  · have hspec : H = U.val * Matrix.diagonal (RCLike.ofReal ∘ hH.eigenvalues) * U.valᴴ := by
       simpa [U, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] using
         hH.spectral_theorem
     ext j₁ j₂; rw [Matrix.mul_apply]
     have hlhs : ∑ k : Fin r, (Ψᴴ) j₁ k * Ψ k j₂ =
-        ∑ s ∈ S, U.1 j₁ s * ((A : 𝕜) * (U.1ᴴ) s j₂) := by
+        ∑ s ∈ S, U.val j₁ s * ((A : 𝕜) * (U.valᴴ) s j₂) := by
       have hterm (k : Fin r) : (Ψᴴ) j₁ k * Ψ k j₂ =
-          U.1 j₁ (e k).1 * ((A : 𝕜) * (U.1ᴴ) (e k).1 j₂) := by
+          U.val j₁ (e k).val * ((A : 𝕜) * (U.valᴴ) (e k).val j₂) := by
         rw [hΨH]; simp only [Ψ, Matrix.of_apply]; rw [← hsqA]; ring
       simp_rw [hterm, ← Finset.sum_attach S]
-      exact Equiv.sum_comp e fun s : S ↦ U.1 j₁ s.1 * ((A : 𝕜) * (U.1ᴴ) s.1 j₂)
-    have hrhs : H j₁ j₂ = ∑ s : J, U.1 j₁ s * ((hH.eigenvalues s : 𝕜) * (U.1ᴴ) s j₂) := by
+      exact Equiv.sum_comp e fun s : S ↦ U.val j₁ s.val * ((A : 𝕜) * (U.valᴴ) s.val j₂)
+    have hrhs : H j₁ j₂ = ∑ s : J, U.val j₁ s * ((hH.eigenvalues s : 𝕜) * (U.valᴴ) s j₂) := by
       rw [congrFun (congrFun hspec j₁) j₂, Matrix.mul_apply]
       exact Finset.sum_congr rfl fun s _ ↦ by rw [Matrix.mul_diagonal]; simp [mul_assoc]
     rw [hlhs, hrhs, ← Finset.sum_subset (Finset.subset_univ S)]
@@ -466,14 +471,14 @@ private lemma exists_tight_factor_of_scaled_proj [Fintype J] {H : Matrix J J �
       simp [(heig_dich s).resolve_right fun h ↦ hsS (Finset.mem_filter.mpr ⟨Finset.mem_univ s, h⟩)]
   · ext k₁ k₂; rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
     have hrow (j : J) : Ψ k₁ j * (Ψᴴ) j k₂ =
-        (A : 𝕜) * ((U.1ᴴ) (e k₁).1 j * U.1 j (e k₂).1) := by
+        (A : 𝕜) * ((U.valᴴ) (e k₁).val j * U.val j (e k₂).val) := by
       rw [hΨH]; simp only [Ψ, Matrix.of_apply]; rw [← hsqA]; ring
     simp_rw [hrow, ← Finset.mul_sum]
-    have hU := congrFun (congrFun (unitary_conjT_mul U) (e k₁).1) (e k₂).1
+    have hU := congrFun (congrFun (unitary_conjT_mul U) (e k₁).val) (e k₂).val
     rw [Matrix.mul_apply] at hU; rw [hU]
     by_cases hk : k₁ = k₂
     · subst hk; simp
-    · simp [hk, show (e k₁).1 ≠ (e k₂).1 from fun h ↦ hk (e.injective (Subtype.ext h))]
+    · simp [hk, show (e k₁).val ≠ (e k₂).val from fun h ↦ hk (e.injective (Subtype.ext h))]
 
 private lemma scaled_proj_idem_of_tight [DecidableEq I₁] [Fintype J] {Φ : Matrix I₁ J 𝕜} {A : ℝ}
     (hΦ : IsTightFrameMatrix Φ A) :
@@ -520,8 +525,8 @@ theorem IsETF.isETF_of_isNaimarkComplement [DecidableEq I₁] [DecidableEq I₂]
     ext i₁ i₂; simpa [Ψ₁, Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
       e.injective.eq_iff] using congrFun (congrFun hΨ₀_tight (e i₁)) (e i₂)
   obtain ⟨U, rfl⟩ := exists_unitaryGroup_mul_eq_of_gram_eq hΨ₁_gram
-  have htight : (U.1 * Ψ₁) * (U.1 * Ψ₁)ᴴ = (A : 𝕜) • (1 : Matrix I₂ I₂ 𝕜) := by
-    calc (U.1 * Ψ₁) * (U.1 * Ψ₁)ᴴ = U.1 * (Ψ₁ * Ψ₁ᴴ) * U.1ᴴ := by
+  have htight : (U.val * Ψ₁) * (U.val * Ψ₁)ᴴ = (A : 𝕜) • (1 : Matrix I₂ I₂ 𝕜) := by
+    calc (U.val * Ψ₁) * (U.val * Ψ₁)ᴴ = U.val * (Ψ₁ * Ψ₁ᴴ) * U.valᴴ := by
           simp [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = (A : 𝕜) • (1 : Matrix I₂ I₂ 𝕜) := by rw [hΨ₁_tight]; simp [unitary_mul_conjT U]
   have hAb_pos : 0 < A - b := by
@@ -564,22 +569,22 @@ variable {𝕜 I J : Type*} [RCLike 𝕜] [Fintype I] [DecidableEq I]
 /-- A pair `(U, σ)` is a vector automorphism of `Φ` if `U * Φ_j = Φ_{σ j}` for all `j`. -/
 def IsVectorAutomorphism (Φ : Matrix I J 𝕜) (U : Matrix.unitaryGroup I 𝕜)
     (σ : Equiv.Perm J) : Prop :=
-  ∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = frameCol Φ (σ j)
+  ∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = frameCol Φ (σ j)
 
 theorem isVectorAutomorphism_def (Φ : Matrix I J 𝕜) (U : Matrix.unitaryGroup I 𝕜)
     (σ : Equiv.Perm J) :
     IsVectorAutomorphism Φ U σ =
-      (∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = frameCol Φ (σ j)) := rfl
+      (∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = frameCol Φ (σ j)) := rfl
 
 @[simp, grind =] theorem isVectorAutomorphism_iff {Φ : Matrix I J 𝕜}
     {U : Matrix.unitaryGroup I 𝕜} {σ : Equiv.Perm J} :
     IsVectorAutomorphism Φ U σ ↔
-      ∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = frameCol Φ (σ j) := Iff.rfl
+      ∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = frameCol Φ (σ j) := Iff.rfl
 
 /-- Matrix form of `IsVectorAutomorphism`: `U * Φ = Φ.submatrix id σ`. -/
 theorem isVectorAutomorphism_iff_mul_eq_submatrix {Φ : Matrix I J 𝕜}
     {U : Matrix.unitaryGroup I 𝕜} {σ : Equiv.Perm J} :
-    IsVectorAutomorphism Φ U σ ↔ U.1 * Φ = Φ.submatrix id σ := by
+    IsVectorAutomorphism Φ U σ ↔ U.val * Φ = Φ.submatrix id σ := by
   refine ⟨fun h ↦ Matrix.ext fun i j ↦ ?_, fun h j ↦ PiLp.ext fun i ↦ ?_⟩
   · simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using
       congrArg (fun v : EuclideanSpace 𝕜 I ↦ v i) (h j)
@@ -590,19 +595,19 @@ with `U * Φ_j = η j • Φ_{σ j}` for all `j`. -/
 def IsLineAutomorphism (Φ : Matrix I J 𝕜) (U : Matrix.unitaryGroup I 𝕜)
     (σ : Equiv.Perm J) : Prop :=
   ∃ η : J → 𝕜, (∀ j, ‖η j‖ = 1) ∧
-    ∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j)
+    ∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j)
 
 theorem isLineAutomorphism_def (Φ : Matrix I J 𝕜) (U : Matrix.unitaryGroup I 𝕜)
     (σ : Equiv.Perm J) :
     IsLineAutomorphism Φ U σ =
       (∃ η : J → 𝕜, (∀ j, ‖η j‖ = 1) ∧
-        ∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j)) := rfl
+        ∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j)) := rfl
 
 @[simp, grind =] theorem isLineAutomorphism_iff {Φ : Matrix I J 𝕜}
     {U : Matrix.unitaryGroup I 𝕜} {σ : Equiv.Perm J} :
     IsLineAutomorphism Φ U σ ↔
       ∃ η : J → 𝕜, (∀ j, ‖η j‖ = 1) ∧
-        ∀ j : J, WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j) := Iff.rfl
+        ∀ j : J, WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = η j • frameCol Φ (σ j) := Iff.rfl
 
 /-- Rank-one outer-product characterization of `IsLineAutomorphism` for matrices with nonzero
 columns: `U * (φ_j φ_jᴴ) * Uᴴ = φ_{σ j} φ_{σ j}ᴴ` for every `j`. -/
@@ -610,13 +615,13 @@ theorem isLineAutomorphism_iff_outerProduct {Φ : Matrix I J 𝕜}
     (hne : ∀ j, frameCol Φ j ≠ 0) {U : Matrix.unitaryGroup I 𝕜} {σ : Equiv.Perm J} :
     IsLineAutomorphism Φ U σ ↔
       ∀ j : J,
-        U.1 * Matrix.vecMulVec (fun i ↦ Φ i j) (fun i ↦ star (Φ i j)) * U.1ᴴ =
+        U.val * Matrix.vecMulVec (fun i ↦ Φ i j) (fun i ↦ star (Φ i j)) * U.valᴴ =
           Matrix.vecMulVec (fun i ↦ Φ i (σ j)) (fun i ↦ star (Φ i (σ j))) := by
   refine ⟨fun ⟨η, hη, hact⟩ j ↦ ?_, fun hout ↦ ?_⟩
-  · have hvec : U.1.mulVec (fun i ↦ Φ i j) = fun i ↦ η j * Φ i (σ j) := funext fun i ↦ by
+  · have hvec : U.val.mulVec (fun i ↦ Φ i j) = fun i ↦ η j * Φ i (σ j) := funext fun i ↦ by
       simpa [frameCol_apply, Matrix.mulVec, dotProduct] using
         congrArg (fun v : EuclideanSpace 𝕜 I ↦ v i) (hact j)
-    have hvec' : Matrix.vecMul (fun i ↦ star (Φ i j)) U.1ᴴ =
+    have hvec' : Matrix.vecMul (fun i ↦ star (Φ i j)) U.valᴴ =
         fun i ↦ star (η j) * star (Φ i (σ j)) := funext fun i ↦ by
       simpa [Matrix.vecMul, Matrix.mulVec, dotProduct, star_sum, star_mul', mul_comm] using
         congrArg star (congrFun hvec i)
@@ -624,14 +629,14 @@ theorem isLineAutomorphism_iff_outerProduct {Φ : Matrix I J 𝕜}
     simp only [Matrix.vecMulVec_apply]
     linear_combination (Φ i₁ (σ j) * star (Φ i₂ (σ j))) * mul_star_self_one (hη j)
   · have hcol : ∀ j : J, ∃ c : 𝕜, ‖c‖ = 1 ∧
-        WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) = c • frameCol Φ (σ j) := fun j ↦ by
-      let u : EuclideanSpace 𝕜 I := WithLp.toLp 2 (U.1.mulVec (frameCol Φ j))
+        WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) = c • frameCol Φ (σ j) := fun j ↦ by
+      let u : EuclideanSpace 𝕜 I := WithLp.toLp 2 (U.val.mulVec (frameCol Φ j))
       let w : EuclideanSpace 𝕜 I := frameCol Φ (σ j)
       have hw_ne : w ≠ 0 := hne (σ j)
       have hvec_eq : Matrix.vecMulVec (fun i ↦ u i) (fun i ↦ star (u i)) =
           Matrix.vecMulVec (fun i ↦ w i) (fun i ↦ star (w i)) := by
         have h1 := hout j; rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul] at h1
-        have hstar : Matrix.vecMul (fun i ↦ star (Φ i j)) U.1ᴴ = fun i ↦ star (u i) :=
+        have hstar : Matrix.vecMul (fun i ↦ star (Φ i j)) U.valᴴ = fun i ↦ star (u i) :=
           funext fun i ↦ by
             simp [u, Matrix.vecMul, Matrix.mulVec, dotProduct, star_sum, star_mul', mul_comm]
         rwa [hstar] at h1
@@ -676,15 +681,15 @@ theorem isLineAutomorphism_iff_outerProduct {Φ : Matrix I J 𝕜}
     choose η hη hact using hcol; exact ⟨η, hη, hact⟩
 
 private lemma toLp_mulVec_mul (U V : Matrix.unitaryGroup I 𝕜) (v : EuclideanSpace 𝕜 I) :
-    WithLp.toLp 2 ((U * V).1.mulVec v) =
-      WithLp.toLp 2 (U.1.mulVec (WithLp.toLp 2 (V.1.mulVec v))) := by
+    WithLp.toLp 2 ((U * V).val.mulVec v) =
+      WithLp.toLp 2 (U.val.mulVec (WithLp.toLp 2 (V.val.mulVec v))) := by
   ext i; simp [Matrix.mulVec_mulVec]
 
 private lemma toLp_inv_mulVec_mulVec (U : Matrix.unitaryGroup I 𝕜) (v : EuclideanSpace 𝕜 I) :
-    WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec
-      (WithLp.toLp 2 (U.1.mulVec v))) = v := by
-  ext i; have hU1 : (U⁻¹ : Matrix.unitaryGroup I 𝕜).1 * U.1 = 1 := by simp
-  change ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1 *ᵥ (U.1 *ᵥ v)) i = _
+    WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec
+      (WithLp.toLp 2 (U.val.mulVec v))) = v := by
+  ext i; have hU1 : (U⁻¹ : Matrix.unitaryGroup I 𝕜).val * U.val = 1 := by simp
+  change ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val *ᵥ (U.val *ᵥ v)) i = _
   rw [Matrix.mulVec_mulVec, hU1, Matrix.one_mulVec]
 
 /-- The vector symmetry group of `Φ`: permutations `σ : Equiv.Perm J` realized by some unitary
@@ -696,7 +701,7 @@ def vectorSymmetryGroup (Φ : Matrix I J 𝕜) : Subgroup (Equiv.Perm J) where
   inv_mem' := by
     rintro σ ⟨U, hU⟩; refine ⟨U⁻¹, fun j ↦ ?_⟩
     have h1 := congrArg (fun v : EuclideanSpace 𝕜 I ↦
-      WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec v)) (hU (σ⁻¹ j))
+      WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec v)) (hU (σ⁻¹ j))
     rw [toLp_inv_mulVec_mulVec, show σ (σ⁻¹ j) = j from Equiv.apply_symm_apply σ j] at h1
     exact h1.symm
 
@@ -717,21 +722,22 @@ def lineSymmetryGroup (Φ : Matrix I J 𝕜) : Subgroup (Equiv.Perm J) where
     rintro σ τ ⟨U, η₁, hη₁, hU⟩ ⟨V, η₂, hη₂, hV⟩
     refine ⟨U * V, fun j ↦ η₂ j * η₁ (τ j), fun j ↦ by simp [hη₁ (τ j), hη₂ j], fun j ↦ ?_⟩
     rw [toLp_mulVec_mul, hV j]
-    have hsmul : WithLp.toLp 2 (U.1.mulVec (η₂ j • frameCol Φ (τ j))) =
-        η₂ j • WithLp.toLp 2 (U.1.mulVec (frameCol Φ (τ j))) := by ext i; simp [Matrix.mulVec_smul]
-    change WithLp.toLp 2 (U.1.mulVec (η₂ j • frameCol Φ (τ j))) = _
+    have hsmul : WithLp.toLp 2 (U.val.mulVec (η₂ j • frameCol Φ (τ j))) =
+        η₂ j • WithLp.toLp 2 (U.val.mulVec (frameCol Φ (τ j))) := by
+            ext i; simp [Matrix.mulVec_smul]
+    change WithLp.toLp 2 (U.val.mulVec (η₂ j • frameCol Φ (τ j))) = _
     rw [hsmul, hU (τ j), smul_smul]; rfl
   inv_mem' := by
     rintro σ ⟨U, η, hη, hU⟩
     refine ⟨U⁻¹, fun j ↦ star (η (σ⁻¹ j)), fun j ↦ by rw [norm_star, hη (σ⁻¹ j)], fun j ↦ ?_⟩
     have h1 := congrArg (fun v : EuclideanSpace 𝕜 I ↦
-      WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec v)) (hU (σ⁻¹ j))
+      WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec v)) (hU (σ⁻¹ j))
     rw [toLp_inv_mulVec_mulVec] at h1
-    have hsmul : WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec
+    have hsmul : WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec
         (η (σ⁻¹ j) • frameCol Φ (σ (σ⁻¹ j)))) =
-        η (σ⁻¹ j) • WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec
+        η (σ⁻¹ j) • WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec
           (frameCol Φ (σ (σ⁻¹ j)))) := by ext i; simp [Matrix.mulVec_smul]
-    change _ = WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).1.mulVec
+    change _ = WithLp.toLp 2 ((U⁻¹ : Matrix.unitaryGroup I 𝕜).val.mulVec
       (η (σ⁻¹ j) • frameCol Φ (σ (σ⁻¹ j)))) at h1
     rw [hsmul, show σ (σ⁻¹ j) = j from Equiv.apply_symm_apply σ j] at h1
     have h2 := congrArg (star (η (σ⁻¹ j)) • ·) h1
@@ -759,11 +765,11 @@ theorem mem_vectorSymmetryGroup_iff {Φ : Matrix I J 𝕜} {σ : Equiv.Perm J} :
   refine ⟨fun ⟨U, hU⟩ j k ↦ ?_, fun hinner ↦ ?_⟩
   · have hmat := isVectorAutomorphism_iff_mul_eq_submatrix.mp hU
     rw [inner_frameCol_eq_conjTranspose_mul, inner_frameCol_eq_conjTranspose_mul]
-    have hgram : (U.1 * Φ)ᴴ * (U.1 * Φ) = Φᴴ * Φ := by
-      calc (U.1 * Φ)ᴴ * (U.1 * Φ) = Φᴴ * (U.1ᴴ * U.1) * Φ := by
+    have hgram : (U.val * Φ)ᴴ * (U.val * Φ) = Φᴴ * Φ := by
+      calc (U.val * Φ)ᴴ * (U.val * Φ) = Φᴴ * (U.valᴴ * U.val) * Φ := by
             simp [Matrix.conjTranspose_mul, Matrix.mul_assoc]
         _ = Φᴴ * Φ := by rw [unitary_conjT_mul U, Matrix.mul_one]
-    calc (Φᴴ * Φ) j k = ((U.1 * Φ)ᴴ * (U.1 * Φ)) j k := by rw [hgram]
+    calc (Φᴴ * Φ) j k = ((U.val * Φ)ᴴ * (U.val * Φ)) j k := by rw [hgram]
       _ = ((Φ.submatrix id σ)ᴴ * Φ.submatrix id σ) j k := by rw [hmat]
       _ = (Φᴴ * Φ) (σ j) (σ k) := by simp [Matrix.mul_apply]
   · have hgram : Φᴴ * Φ = (Φ.submatrix id σ)ᴴ * Φ.submatrix id σ := by
@@ -797,7 +803,7 @@ theorem IsETF.mem_lineSymmetryGroup_iff [Fintype J] {Φ : Matrix I J 𝕜}
       simp only [frameCol_apply, PiLp.smul_apply, smul_eq_mul, Pi.star_apply, ← mul_assoc,
         star_mul_self_one (hη j), one_mul] at hcol
       exact hcol.symm
-    · have hcol : frameCol Φ (σ j) = η j • WithLp.toLp 2 (U.1.mulVec (frameCol Φ j)) := by
+    · have hcol : frameCol Φ (σ j) = η j • WithLp.toLp 2 (U.val.mulVec (frameCol Φ j)) := by
         rw [show frameCol Φ (σ j) = frameCol Ψ j from rfl, hmat, frameCol_unitary_mul_diagonal]
       have h1 := congrArg (star (η j) • ·) hcol
       rw [smul_smul, star_mul_self_one (hη j), one_smul] at h1; exact h1.symm
@@ -1252,64 +1258,65 @@ theorem IsETF.three_homogeneous_trichotomy [DecidableEq J] {Φ : Matrix I J 𝕜
         simp only [z, RCLike.star_def, map_div₀, map_pow, RCLike.conj_ofReal]; field_simp [ha_ne]
     let K := {k : J // k ≠ j₀}
     let S : Matrix K K ℝ := Matrix.of fun x y ↦
-      RCLike.im ⟪frameCol Ψ x.1, frameCol Ψ y.1⟫_𝕜 / RCLike.im z
+      RCLike.im ⟪frameCol Ψ x.val, frameCol Ψ y.val⟫_𝕜 / RCLike.im z
     have hS_skew : ∀ x y : K, S y x = -S x y := fun x y ↦ by
-      simp only [S, Matrix.of_apply, ← inner_conj_symm (frameCol Ψ x.1) (frameCol Ψ y.1),
+      simp only [S, Matrix.of_apply, ← inner_conj_symm (frameCol Ψ x.val) (frameCol Ψ y.val),
         RCLike.conj_im, neg_div, neg_neg]
     have hS_off : ∀ x y : K, x ≠ y → S x y = 1 ∨ S x y = -1 := fun x y hxy ↦ by
-      rcases hΨ_z x.1 y.1 x.2 y.2 (fun h ↦ hxy (Subtype.ext h)) with h1 | h2
+      rcases hΨ_z x.val y.val x.property y.property (fun h ↦ hxy (Subtype.ext h)) with h1 | h2
       · exact Or.inl (by simp [S, h1, div_self him_z_ne])
       · exact Or.inr (by simp [S, h2, RCLike.star_def, RCLike.conj_im, neg_div, div_self him_z_ne])
     have hS_re : ∀ x y : K, x ≠ y →
-        RCLike.re ⟪frameCol Ψ x.1, frameCol Ψ y.1⟫_𝕜 = RCLike.re z := fun x y hxy ↦ by
-      rcases hΨ_z x.1 y.1 x.2 y.2 (fun h ↦ hxy (Subtype.ext h)) with h1 | h2
+        RCLike.re ⟪frameCol Ψ x.val, frameCol Ψ y.val⟫_𝕜 = RCLike.re z := fun x y hxy ↦ by
+      rcases hΨ_z x.val y.val x.property y.property (fun h ↦ hxy (Subtype.ext h)) with h1 | h2
       · rw [h1]
       · rw [h2, RCLike.star_def, RCLike.conj_re]
     have hKcard_eq : Fintype.card K = Fintype.card J - 1 := by
       simp [K, Fintype.card_subtype_compl]
     have hrow_and_re (x : K) : (∑ y ∈ Finset.univ.erase x, S x y = 0) ∧
         2 * b + ((Fintype.card J : ℝ) - 2) * RCLike.re z = A := by
-      have hjk := congrFun (congrFun hΨ.1.gram_mul_self j₀) x.1
+      have hjk := congrFun (congrFun hΨ.1.gram_mul_self j₀) x.val
       rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul] at hjk
       simp_rw [← inner_frameCol_eq_conjTranspose_mul] at hjk
-      rw [hΨ_j₀ x.1 x.2, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j₀),
-        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩)] at hjk
+      rw [hΨ_j₀ x.val x.property, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j₀),
+        ← Finset.add_sum_erase _ _
+            (Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩)] at hjk
       have hdiag (u : J) : ⟪frameCol Ψ u, frameCol Ψ u⟫_𝕜 = (b : 𝕜) := by
         rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, hΨ.2.norm_frameCol_sq u]
-      rw [hdiag j₀, hdiag x.1, hΨ_j₀ x.1 x.2] at hjk
-      have hrest : ∑ l ∈ ((Finset.univ : Finset J).erase j₀).erase x.1,
-          ⟪frameCol Ψ j₀, frameCol Ψ l⟫_𝕜 * ⟪frameCol Ψ l, frameCol Ψ x.1⟫_𝕜 =
-          (a : 𝕜) * ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜 := by
+      rw [hdiag j₀, hdiag x.val, hΨ_j₀ x.val x.property] at hjk
+      have hrest : ∑ l ∈ ((Finset.univ : Finset J).erase j₀).erase x.val,
+          ⟪frameCol Ψ j₀, frameCol Ψ l⟫_𝕜 * ⟪frameCol Ψ l, frameCol Ψ x.val⟫_𝕜 =
+          (a : 𝕜) * ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜 := by
         rw [Finset.mul_sum]
         refine Finset.sum_bij (fun l hl ↦ ⟨l, (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1⟩)
           (fun l hl ↦ Finset.mem_erase.mpr
             ⟨fun h ↦ (Finset.mem_erase.mp hl).1 (congrArg Subtype.val h), Finset.mem_univ _⟩)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun y hy ↦ ⟨y.1, Finset.mem_erase.mpr
+          (fun y hy ↦ ⟨y.val, Finset.mem_erase.mpr
             ⟨fun h ↦ (Finset.mem_erase.mp hy).1 (Subtype.ext h),
-              Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩⟩, rfl⟩)
+              Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩⟩, rfl⟩)
           (fun l hl ↦ by rw [hΨ_j₀ l (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1])
       rw [hrest] at hjk
       have hdiv : ((2 * b : ℝ) : 𝕜) +
-          ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜 = (A : 𝕜) := by
+          ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜 = (A : 𝕜) := by
         apply mul_left_cancel₀ ha_ne
         calc (a : 𝕜) * (((2 * b : ℝ) : 𝕜) +
-              ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜)
+              ∑ y ∈ Finset.univ.erase x, ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜)
             = (b : 𝕜) * (a : 𝕜) + ((a : 𝕜) * (b : 𝕜) +
                 (a : 𝕜) * ∑ y ∈ Finset.univ.erase x,
-                  ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜) := by push_cast; ring
+                  ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜) := by push_cast; ring
           _ = (A : 𝕜) * (a : 𝕜) := hjk
           _ = (a : 𝕜) * (A : 𝕜) := by ring
       have him := congrArg RCLike.im hdiv; have hre := congrArg RCLike.re hdiv
       simp only [map_add, map_sum, RCLike.ofReal_im, RCLike.ofReal_re, zero_add] at him hre
-      have him_sum : ∑ y ∈ Finset.univ.erase x, RCLike.im ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜 =
+      have him_sum : ∑ y ∈ Finset.univ.erase x, RCLike.im ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜 =
           -(RCLike.im z * ∑ y ∈ Finset.univ.erase x, S x y) := by
         rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun y _ ↦ ?_
         have hsyx := hS_skew x y; simp only [S, Matrix.of_apply] at hsyx ⊢
         field_simp [him_z_ne] at hsyx ⊢; linarith
       rw [him_sum, neg_eq_zero, mul_eq_zero] at him
-      have hre_sum : ∑ y ∈ Finset.univ.erase x, RCLike.re ⟪frameCol Ψ y.1, frameCol Ψ x.1⟫_𝕜 =
+      have hre_sum : ∑ y ∈ Finset.univ.erase x, RCLike.re ⟪frameCol Ψ y.val, frameCol Ψ x.val⟫_𝕜 =
           ((Fintype.card J : ℝ) - 2) * RCLike.re z := by
         rw [Finset.sum_congr rfl fun y hy ↦ hS_re y x (Finset.ne_of_mem_erase hy),
           Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ,
@@ -1320,13 +1327,14 @@ theorem IsETF.three_homogeneous_trichotomy [DecidableEq J] {Φ : Matrix I J 𝕜
       exists_directed_triangle_of_regular_tournament S (by omega : 2 < Fintype.card K)
         hS_skew hS_off fun u ↦ (hrow_and_re u).1
     have hG_of_S1 : ∀ u v : K, u ≠ v → S u v = 1 →
-        ⟪frameCol Ψ u.1, frameCol Ψ v.1⟫_𝕜 = z := fun u v huv hS1 ↦
-      (hΨ_z u.1 v.1 u.2 v.2 (fun h ↦ huv (Subtype.ext h))).resolve_right fun h2 ↦ by
+        ⟪frameCol Ψ u.val, frameCol Ψ v.val⟫_𝕜 = z := fun u v huv hS1 ↦
+      (hΨ_z u.val v.val u.property v.property (fun h ↦ huv
+          (Subtype.ext h))).resolve_right fun h2 ↦ by
         have : S u v = -1 := by
           simp [S, h2, RCLike.star_def, RCLike.conj_im, neg_div, div_self him_z_ne]
         linarith
-    have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-    have htp_tri : tripleProduct Ψ x.1 y.1 w.1 = z ^ 3 := by
+    have hxy' : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+    have htp_tri : tripleProduct Ψ x.val y.val w.val = z ^ 3 := by
       simp only [tripleProduct, hG_of_S1 x y hxy hSxy, hG_of_S1 y w hyw hSyw,
         hG_of_S1 w x hwx hSwx]; ring
     have hz_norm_sq : z * star z = (a : 𝕜) ^ 2 := by
@@ -1334,18 +1342,18 @@ theorem IsETF.three_homogeneous_trichotomy [DecidableEq J] {Φ : Matrix I J 𝕜
         hΨ.2.norm_inner_frameCol_of_ne hxy']
     have hz_re0 : RCLike.re z = 0 := by
       have hz_ne : z ≠ 0 := fun h0 ↦ him_z_ne (by simp [h0])
-      rcases htp_pair x.1 y.1 w.1 hxy' (fun h ↦ hyw (Subtype.ext h))
+      rcases htp_pair x.val y.val w.val hxy' (fun h ↦ hyw (Subtype.ext h))
         (fun h ↦ hwx (Subtype.ext h)) with h1 | h2
       · exfalso
         have h3 : z ^ 3 = (a : 𝕜) ^ 2 * z := by
-          rw [← htp_tri, (hsw.tripleProduct_eq x.1 y.1 w.1).symm.trans h1]
+          rw [← htp_tri, (hsw.tripleProduct_eq x.val y.val w.val).symm.trans h1]
           simp only [z]; field_simp [ha_ne]
         rw [← hz_norm_sq] at h3
         exact hz_ne_star (sub_eq_zero.mp ((mul_eq_zero.mp
           (by linear_combination h3 : z ^ 2 * (z - star z) = 0)).resolve_left
           (pow_ne_zero 2 hz_ne))).symm
       · have h3 : z ^ 3 = (a : 𝕜) ^ 2 * star z := by
-          rw [← htp_tri, (hsw.tripleProduct_eq x.1 y.1 w.1).symm.trans h2]
+          rw [← htp_tri, (hsw.tripleProduct_eq x.val y.val w.val).symm.trans h2]
           simp only [z, RCLike.star_def, map_div₀, map_pow, RCLike.conj_ofReal]; field_simp [ha_ne]
         rw [← hz_norm_sq] at h3
         have hsum0 : z + star z = 0 :=

@@ -43,6 +43,11 @@ and their canalizing depth on finite Boolean hypercubes:
   `BooleanFunction.canalizingDepth_ne_card_sub_one_of_isNonDegenerate`: canalizing depth,
   essential-variable bound, subcube invariance, and absence of depth $n - 1$ among
   non-degenerate functions.
+
+## References
+
+* Claus Kadelka, *On the number of non-degenerate canalizing Boolean functions*,
+  arXiv:2510.26556 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,13 +90,13 @@ $x_i \ne a$. -/
 theorem isCanalizing_iff_exists_subfun (f : (ι → Bool) → Bool) :
     IsCanalizing f ↔
       ∃ (i : ι) (g : ({j : ι // j ≠ i} → Bool) → Bool) (a b : Bool),
-        g ≠ (fun _ ↦ b) ∧ ∀ x : ι → Bool, f x = if x i = a then b else g (fun j ↦ x j.1) := by
+        g ≠ (fun _ ↦ b) ∧ ∀ x : ι → Bool, f x = if x i = a then b else g (fun j ↦ x j.val) := by
   classical
   constructor
   · rintro ⟨i, a, b, hfix, x₀, hx₀i, hx₀f⟩
     refine ⟨i, fun y ↦ f (fun j ↦ if h : j = i then !a else y ⟨j, h⟩), a, b, ?_, ?_⟩
     · intro hg
-      have heval := congrFun hg (fun j : {j : ι // j ≠ i} ↦ x₀ j.1)
+      have heval := congrFun hg (fun j : {j : ι // j ≠ i} ↦ x₀ j.val)
       have hx₀eq : (fun j : ι ↦ if h : j = i then !a else x₀ j) = x₀ := by
         ext j
         by_cases h : j = i
@@ -240,13 +245,13 @@ lemma extendVar_apply_self (i : ι) (c : Bool) (y : {j : ι // j ≠ i} → Bool
 /-- `extendVar i c y` agrees with `y` off `i`. -/
 @[simp, grind =]
 lemma extendVar_apply_ne (i : ι) (c : Bool) (y : {j : ι // j ≠ i} → Bool) (j : {j : ι // j ≠ i}) :
-    extendVar i c y j.1 = y j := by
-  simp [extendVar, j.2]
+    extendVar i c y j.val = y j := by
+  simp [extendVar, j.property]
 
 /-- Extending the restriction of $x$ off $i$ with $c = x_i$ recovers $x$. -/
 @[simp]
 lemma extendVar_restrict (i : ι) (x : ι → Bool) :
-    extendVar i (x i) (fun j : {j : ι // j ≠ i} ↦ x j.1) = x := by
+    extendVar i (x i) (fun j : {j : ι // j ≠ i} ↦ x j.val) = x := by
   ext j
   by_cases h : j = i
   · subst h
@@ -256,12 +261,12 @@ lemma extendVar_restrict (i : ι) (x : ι → Bool) :
 /-- Flipping coordinate `u` in `y` commutes with `extendVar i c`. -/
 lemma extendVar_flipCoord {i : ι} (c : Bool) (u : {j : ι // j ≠ i})
     (y : {j : ι // j ≠ i} → Bool) :
-    extendVar i c (flipCoord u y) = flipCoord u.1 (extendVar i c y) := by
+    extendVar i c (flipCoord u y) = flipCoord u.val (extendVar i c y) := by
   ext v
   by_cases hvi : v = i
   · subst hvi
-    simp [extendVar, flipCoord_of_ne _ (Ne.symm u.2)]
-  · by_cases hvu : v = u.1
+    simp [extendVar, flipCoord_of_ne _ (Ne.symm u.property)]
+  · by_cases hvu : v = u.val
     · subst hvu
       simp [flipCoord_same]
     · have hne : (⟨v, hvi⟩ : {j : ι // j ≠ i}) ≠ u := fun h ↦ hvu (congrArg Subtype.val h)
@@ -487,7 +492,7 @@ theorem isKCanalizing_restrictVar_of_canalizing {k : ℕ} :
         exact not_isCanalizing_const b hg₂_can
       have hg₁_can : IsCanalizingVar g₁ ⟨j, hji⟩ c b := by
         refine ⟨fun y hy ↦ hjcd.1 _ ?_, ?_⟩
-        · change extendVar i (!a) y (⟨j, hji⟩ : {u : ι // u ≠ i}).1 = c
+        · change extendVar i (!a) y (⟨j, hji⟩ : {u : ι // u ≠ i}).val = c
           rw [extendVar_apply_ne]
           exact hy
         · obtain ⟨z, hz⟩ := hg₂_ne
@@ -495,16 +500,16 @@ theorem isKCanalizing_restrictVar_of_canalizing {k : ℕ} :
           have hfx : f x ≠ b := hz
           have hxj : x j ≠ c := by simp [x]
           have hxi : x i ≠ a := fun hxa ↦ hfx (hiab.1 x hxa)
-          refine ⟨fun u : {u : ι // u ≠ i} ↦ x u.1, ?_, ?_⟩
+          refine ⟨fun u : {u : ι // u ≠ i} ↦ x u.val, ?_, ?_⟩
           · exact hxj
-          · have hx_eq : extendVar i (!a) (fun u : {u : ι // u ≠ i} ↦ x u.1) = x := by
+          · have hx_eq : extendVar i (!a) (fun u : {u : ι // u ≠ i} ↦ x u.val) = x := by
               have hxia : x i = !a := by
                 cases ha : a <;> cases hxi' : x i <;> simp_all
               rw [← hxia, extendVar_restrict]
             simpa [g₁, hx_eq] using hfx
       have hg₂_can_var : IsCanalizingVar g₂ ⟨i, hij⟩ a b := by
         refine ⟨fun z hz ↦ hiab.1 _ ?_, ?_⟩
-        · change extendVar j (!c) z (⟨i, hij⟩ : {u : ι // u ≠ j}).1 = a
+        · change extendVar j (!c) z (⟨i, hij⟩ : {u : ι // u ≠ j}).val = a
           rw [extendVar_apply_ne]
           exact hz
         · obtain ⟨_, y, _, hy⟩ := hg₁_can
@@ -512,9 +517,9 @@ theorem isKCanalizing_restrictVar_of_canalizing {k : ℕ} :
           have hfx : f x ≠ b := hy
           have hxi : x i ≠ a := by simp [x]
           have hxj : x j ≠ c := fun hxc ↦ hfx (hjcd.1 x hxc)
-          refine ⟨fun u : {u : ι // u ≠ j} ↦ x u.1, ?_, ?_⟩
+          refine ⟨fun u : {u : ι // u ≠ j} ↦ x u.val, ?_, ?_⟩
           · exact hxi
-          · have hx_eq : extendVar j (!c) (fun u : {u : ι // u ≠ j} ↦ x u.1) = x := by
+          · have hx_eq : extendVar j (!c) (fun u : {u : ι // u ≠ j} ↦ x u.val) = x := by
               have hxjc : x j = !c := by
                 cases hc : c <;> cases hxj' : x j <;> simp_all
               rw [← hxjc, extendVar_restrict]
@@ -524,9 +529,11 @@ theorem isKCanalizing_restrictVar_of_canalizing {k : ℕ} :
       let e : {u : {v : ι // v ≠ i} // u ≠ ⟨j, hji⟩} ≃
           {u : {v : ι // v ≠ j} // u ≠ ⟨i, hij⟩} :=
         { toFun := fun u ↦
-            ⟨⟨u.1.1, fun h ↦ u.2 (Subtype.ext h)⟩, fun h ↦ u.1.2 (congrArg Subtype.val h)⟩
+            ⟨⟨u.val.val, fun h ↦ u.property (Subtype.ext h)⟩, fun h ↦ u.val.property
+                (congrArg Subtype.val h)⟩
           invFun := fun u ↦
-            ⟨⟨u.1.1, fun h ↦ u.2 (Subtype.ext h)⟩, fun h ↦ u.1.2 (congrArg Subtype.val h)⟩
+            ⟨⟨u.val.val, fun h ↦ u.property (Subtype.ext h)⟩, fun h ↦ u.val.property
+                (congrArg Subtype.val h)⟩
           left_inv := fun u ↦ by ext; rfl
           right_inv := fun u ↦ by ext; rfl }
       have hcomm : restrictVar ⟨j, hji⟩ (!c) g₁ =
@@ -582,7 +589,7 @@ theorem isKCanalizing_iff_exists_seq {k : ℕ} (hk1 : 1 ≤ k) (f : (ι → Bool
       · rintro ⟨i, a₀, b₀, hiab, hrest⟩
         obtain ⟨σ', a', b', hbranch', y₀, hy₀l, hy₀f⟩ := (ih hk1' (restrictVar i (!a₀) f)).mp hrest
         let σ : Fin (k + 2) ↪ ι :=
-          ⟨Fin.cases i (fun l ↦ (σ' l).1), by
+          ⟨Fin.cases i (fun l ↦ (σ' l).val), by
             intro u v huv
             cases u using Fin.cases with
             | zero =>
@@ -590,17 +597,17 @@ theorem isKCanalizing_iff_exists_seq {k : ℕ} (hk1 : 1 ≤ k) (f : (ι → Bool
               | zero => rfl
               | succ m =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at huv
-                exact False.elim ((σ' m).2 huv.symm)
+                exact False.elim ((σ' m).property huv.symm)
             | succ l =>
               cases v using Fin.cases with
               | zero =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at huv
-                exact False.elim ((σ' l).2 huv)
+                exact False.elim ((σ' l).property huv)
               | succ m =>
                 simp only [Fin.cases_succ] at huv
                 exact congrArg Fin.succ (σ'.injective (Subtype.ext huv))⟩
         have hσ0 : σ 0 = i := rfl
-        have hσs : ∀ m : Fin (k + 1), σ m.succ = (σ' m).1 := fun _ ↦ rfl
+        have hσs : ∀ m : Fin (k + 1), σ m.succ = (σ' m).val := fun _ ↦ rfl
         refine ⟨σ, Fin.cases a₀ a', Fin.cases b₀ b', ?_, ?_⟩
         · intro j x hprev hxj
           cases j using Fin.cases with
@@ -618,9 +625,9 @@ theorem isKCanalizing_iff_exists_seq {k : ℕ} (hk1 : 1 ≤ k) (f : (ι → Bool
               exact h0
             have hxi : x i = !a₀ := by
               cases ha : a₀ <;> cases hxi' : x i <;> simp_all
-            have hx_eq : extendVar i (!a₀) (fun u : {u : ι // u ≠ i} ↦ x u.1) = x := by
+            have hx_eq : extendVar i (!a₀) (fun u : {u : ι // u ≠ i} ↦ x u.val) = x := by
               rw [← hxi, extendVar_restrict]
-            have hres := hbranch' l (fun u ↦ x u.1)
+            have hres := hbranch' l (fun u ↦ x u.val)
               (fun m hm ↦ by
                 have hm' := hprev m.succ (Fin.succ_lt_succ_iff.mpr hm)
                 rw [hσs] at hm'
@@ -682,16 +689,16 @@ theorem isKCanalizing_iff_exists_seq {k : ℕ} (hk1 : 1 ≤ k) (f : (ι → Bool
             | succ m =>
               have hm : m < j := Fin.succ_lt_succ_iff.mp hl
               have hm' := hprev m hm
-              change extendVar (σ 0) (!a 0) y (σ' m).1 ≠ a m.succ
+              change extendVar (σ 0) (!a 0) y (σ' m).val ≠ a m.succ
               rw [extendVar_apply_ne]
               exact hm'
-          · change extendVar (σ 0) (!a 0) y (σ' j).1 = a j.succ
+          · change extendVar (σ 0) (!a 0) y (σ' j).val = a j.succ
             rw [extendVar_apply_ne]
             exact hxj
-        · refine ⟨fun u : {u : ι // u ≠ σ 0} ↦ x₀ u.1, ?_, ?_⟩
+        · refine ⟨fun u : {u : ι // u ≠ σ 0} ↦ x₀ u.val, ?_, ?_⟩
           · intro l
             exact hx₀l l.succ
-          · have hx₀_eq : extendVar (σ 0) (!a 0) (fun u : {u : ι // u ≠ σ 0} ↦ x₀ u.1) = x₀ := by
+          · have hx₀_eq : extendVar (σ 0) (!a 0) (fun u : {u : ι // u ≠ σ 0} ↦ x₀ u.val) = x₀ := by
               have h0 : x₀ (σ 0) = !a 0 := by
                 have hne0 := hx₀l 0
                 cases ha : a 0 <;> cases hx : x₀ (σ 0) <;> simp_all
@@ -815,7 +822,7 @@ theorem canalizingDepth_le_numEssentialVars :
           simp only [Finset.mem_map, mem_essentialVars_iff, Function.Embedding.coeFn_mk] at hv
           obtain ⟨u, ⟨y, hy⟩, rfl⟩ := hv
           simp only [Finset.mem_erase, mem_essentialVars_iff]
-          refine ⟨u.2, extendVar i (!a) y, ?_⟩
+          refine ⟨u.property, extendVar i (!a) y, ?_⟩
           simpa [restrictVar_apply, extendVar_flipCoord] using hy
         have hcard_le := Finset.card_le_card hmap
         rw [Finset.card_map, Finset.card_erase_of_mem
@@ -878,14 +885,14 @@ theorem canalizingDepth_embedSubcube {ι : Type*} [Fintype ι] [DecidableEq ι] 
       rw [canalizingDepth_eq_succ_of_isCanalizingVar hlift_can,
         canalizingDepth_eq_succ_of_isCanalizingVar hiab]
       congr 1
-      let s' : Finset {j : ι // j ≠ i} := Finset.univ.filter (fun u : {j : ι // j ≠ i} ↦ u.1 ∈ s)
+      let s' : Finset {j : ι // j ≠ i} := Finset.univ.filter (fun u : {j : ι // j ≠ i} ↦ u.val ∈ s)
       let e : {x : {j : ι // j ≠ i} // x ∈ s'} ≃ {u : s // u ≠ ⟨i, hi⟩} :=
         { toFun := fun u ↦
-            ⟨⟨u.1.1, (Finset.mem_filter.mp u.2).2⟩,
-              fun h ↦ u.1.2 (congrArg Subtype.val h)⟩
+            ⟨⟨u.val.val, (Finset.mem_filter.mp u.property).2⟩,
+              fun h ↦ u.val.property (congrArg Subtype.val h)⟩
           invFun := fun u ↦
-            ⟨⟨u.1.1, fun h ↦ u.2 (Subtype.ext h)⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.1.2⟩⟩
+            ⟨⟨u.val.val, fun h ↦ u.property (Subtype.ext h)⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.val.property⟩⟩
           left_inv := fun u ↦ by ext; rfl
           right_inv := fun u ↦ by ext; rfl }
       have hres_eq : restrictVar i (!a) (embedSubcube s g) =
@@ -901,9 +908,9 @@ theorem canalizingDepth_embedSubcube {ι : Type*} [Fintype ι] [DecidableEq ι] 
           simp [extendVar, hki, hkmem, e]
       have hcard_s' : s'.card = m := by
         have hbij : s'.card = (s.erase i).card := by
-          refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
+          refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
           · intro u hu
-            exact Finset.mem_erase.mpr ⟨u.2, (Finset.mem_filter.mp hu).2⟩
+            exact Finset.mem_erase.mpr ⟨u.property, (Finset.mem_filter.mp hu).2⟩
           · intro u₁ _ u₂ _ h
             exact Subtype.ext h
           · intro k hk
@@ -922,7 +929,7 @@ theorem canalizingDepth_embedSubcube {ι : Type*} [Fintype ι] [DecidableEq ι] 
           ext ⟨k, hk⟩
           simp [hk]
         · obtain ⟨x, hxi, hxf⟩ := hiab.2
-          exact ⟨fun u ↦ x u.1, hxi, hxf⟩
+          exact ⟨fun u ↦ x u.val, hxi, hxf⟩
       rw [(canalizingDepth_eq_zero_iff _).mpr hnot, (canalizingDepth_eq_zero_iff _).mpr hcan]
 
 /-- **Non-degenerate canalizing depth gap**: A non-degenerate Boolean function on $n \ge 1$
@@ -961,15 +968,15 @@ theorem canalizingDepth_ne_card_sub_one_of_isNonDegenerate :
       omega
     have hnd_sub : IsNonDegenerate (restrictVar i (!a) f) := by
       intro u
-      obtain ⟨x, hx⟩ := hnd u.1
+      obtain ⟨x, hx⟩ := hnd u.val
       have hxi : x i ≠ a := by
         intro hxa
-        have hfl : flipCoord u.1 x i = a := by rwa [flipCoord_of_ne _ (Ne.symm u.2)]
+        have hfl : flipCoord u.val x i = a := by rwa [flipCoord_of_ne _ (Ne.symm u.property)]
         exact hx ((hiab.1 x hxa).trans (hiab.1 _ hfl).symm)
       have hxia : x i = !a := by
         cases ha : a <;> cases hxi' : x i <;> simp_all
-      refine ⟨fun w : {w : ι // w ≠ i} ↦ x w.1, ?_⟩
-      have hx1 : extendVar i (!a) (fun w : {w : ι // w ≠ i} ↦ x w.1) = x := by
+      refine ⟨fun w : {w : ι // w ≠ i} ↦ x w.val, ?_⟩
+      have hx1 : extendVar i (!a) (fun w : {w : ι // w ≠ i} ↦ x w.val) = x := by
         rw [← hxia, extendVar_restrict]
       simp only [restrictVar_apply, extendVar_flipCoord, hx1]
       exact hx

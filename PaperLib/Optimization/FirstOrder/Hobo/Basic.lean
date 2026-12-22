@@ -78,7 +78,7 @@ theorem evalPseudoBoolean_zero (c : Finset V → R) : evalPseudoBoolean c 0 = c 
   rw [evalPseudoBoolean_def, Finset.sum_eq_single ∅]
   · simp
   · intro S _ hne
-    obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hne
     rw [Finset.prod_eq_zero hv rfl, mul_zero]
   · simp
 
@@ -449,7 +449,7 @@ theorem evalPseudoBoolean_eq_hoboZeroConst_add_offset [Fintype V] [CommRing R]
   have hrest : (∑ S ∈ Finset.univ.erase ∅, c S * ∏ v ∈ S, x v) =
       ∑ S ∈ Finset.univ.erase ∅, hoboZeroConst c S * ∏ v ∈ S, x v :=
     Finset.sum_congr rfl fun S hS ↦ by
-      rw [hoboZeroConst_of_nonempty c (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hS).1)]
+      rw [hoboZeroConst_of_nonempty c (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hS).1)]
   rw [evalPseudoBoolean_def, evalPseudoBoolean_def, hc, hz, hrest, Finset.prod_empty, mul_one,
     hoboZeroConst_empty, zero_mul, zero_add, hoboOffset_apply, add_comm]
 
@@ -580,7 +580,8 @@ private lemma mvPolyToPseudoBoolean_eq_sum_of_support_subset [DecidableEq V]
   rw [Pi.smul_apply, smul_eq_mul,
     mvPolyToPseudoBoolean_eq_sum_of_support_subset (r • p) MvPolynomial.support_smul S,
     mvPolyToPseudoBoolean_def, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun m _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul]
+  exact Finset.sum_congr rfl fun m _ ↦ by
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
 
 /-- Multilinearization commutes with negation of `p : MvPolynomial V R`. -/
 @[simp] theorem mvPolyToPseudoBoolean_neg (p : MvPolynomial V R) :
@@ -759,19 +760,19 @@ theorem exists_isBinaryVec_sum_two_pow_mul_eq_natCast_iff {m N : ℕ} {R₀ : Ty
       Nat.cast_injective (R := R₀) (by push_cast; simpa only [hcast] using hval)
     exact hN ▸ sum_two_pow_lt_of_isBinaryVec_nat hb
   · intro hN
-    refine ⟨fun k ↦ if N.testBit k.1 then 1 else 0,
+    refine ⟨fun k ↦ if N.testBit k.val then 1 else 0,
       (PaperLib.UnitCommitment.isBinaryVec_iff _).mpr
         fun k ↦ by split_ifs <;> [exact Or.inr rfl; exact Or.inl rfl], ?_⟩
-    have hnat : ∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.1 then 1 else 0) = N := by
+    have hnat : ∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.val then 1 else 0) = N := by
       apply Nat.cast_injective (R := ℝ)
       rw [← Optimization.Qubo.binaryAncillaVal_binaryAncillaOfNat hN,
         Optimization.Qubo.binaryAncillaVal_def]
       push_cast; exact Finset.sum_congr rfl fun k _ ↦ by
-        by_cases h : N.testBit k.1 = true <;> simp [h]
-    have hcast : ((∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.1 then 1 else 0) : ℕ) : R₀) = N :=
+        by_cases h : N.testBit k.val = true <;> simp [h]
+    have hcast : ((∑ k : Fin m, 2 ^ (k : ℕ) * (if N.testBit k.val then 1 else 0) : ℕ) : R₀) = N :=
       congrArg Nat.cast hnat
     rw [← hcast]; push_cast
-    exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : N.testBit k.1 = true <;> simp [h]
+    exact Finset.sum_congr rfl fun k _ ↦ by by_cases h : N.testBit k.val = true <;> simp [h]
 
 /-- Over any characteristic-zero semiring `R₀`, every `N < 2 ^ m` admits a unique `m`-bit binary
 vector `a : Fin m → R₀` with `∑ k : Fin m, 2 ^ k * a k = N`. -/

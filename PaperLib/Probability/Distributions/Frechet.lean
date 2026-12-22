@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.GeneralizedExtremeValue.Basic
 public import TauCeti.Probability.Distributions.Weibull.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.GeneralizedExtremeValue.Cdf
 
 /-!
@@ -62,6 +63,11 @@ conflating nonpositive parameters with probability laws. The name `frechetScaleM
 * `ProbabilityTheory.exists_isProbabilityMeasure_frechetScaleMeasure` and
   `ProbabilityTheory.not_isProbabilityMeasure_frechetScaleMeasure_zero`: non-vacuity and
   parameter-sharpness witnesses.
+
+## References
+
+* Simona Diaconu, *More Limiting Distributions for Eigenvalues of Wigner Matrices*,
+  arXiv:2203.08712 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +219,7 @@ theorem integrable_frechetScaleMeasure_iff (α s : ℝ) {g : ℝ → E} :
     Integrable g (frechetScaleMeasure α s) ↔
       Integrable (fun y ↦ frechetPDFReal α s y • g y) := by
   rw [frechetScaleMeasure_def, funext (frechetPDF_eq_ofReal α s)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_frechetPDFReal α s).aemeasurable
     (ae_of_all _ (frechetPDFReal_nonneg α s))
 
@@ -222,7 +228,7 @@ Lebesgue integral. -/
 theorem integral_frechetScaleMeasure_eq (α s : ℝ) (g : ℝ → E) :
     ∫ y, g y ∂frechetScaleMeasure α s = ∫ y, frechetPDFReal α s y • g y := by
   rw [frechetScaleMeasure_def, funext (frechetPDF_eq_ofReal α s)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_frechetPDFReal α s).aemeasurable
     (ae_of_all _ (frechetPDFReal_nonneg α s)) g
 
@@ -371,8 +377,8 @@ instance instIsFiniteMeasureFrechetScaleMeasure (α s : ℝ) :
 private lemma measureReal_frechetScaleMeasure {S : Set ℝ} (hS : MeasurableSet S) :
     (frechetScaleMeasure α s).real S = ∫ y in S, frechetPDFReal α s y := by
   rw [frechetScaleMeasure_def, funext (frechetPDF_eq_ofReal α s)]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (frechetPDFReal_nonneg α s)) hS
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (frechetPDFReal_nonneg α s)) hS.nullMeasurableSet
     (integrable_frechetPDFReal α s).aemeasurable.restrict
 
 /-- On `(0, ∞)`, the CDF of `frechetScaleMeasure α s` equals `Real.exp (-(x / s) ^ (-α))`. -/

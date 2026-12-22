@@ -38,6 +38,11 @@ negative witnesses.
   `Matrix.exists_isVariationBounding_finThree_finTwo`,
   `Matrix.not_isVariationBounding_transpose_witness_finThree_finTwo`,
   `Matrix.exists_not_isVariationBounding_finThree_finTwo`.
+
+## References
+
+* Maya V. Marmary, Christian Grussler, *Tractable Downfall of Basis Pursuit in Structured Sparse
+  Optimization*, arXiv:2503.19126 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -418,31 +423,31 @@ theorem isUnimodalFin_iff_not_exists_neg_lt_pos_vecForwardDiff {n : ℕ} (hn : 1
       ¬ ∃ i j : Fin (n - 1), i < j ∧ vecForwardDiff a i < 0 ∧ 0 < vecForwardDiff a j := by
   constructor
   · rintro ⟨k, hk⟩ ⟨i, j, hij, hi_neg, hj_pos⟩
-    rw [isModeOfFin_iff_adjacent] at hk; have hi2 := i.2; have hj2 := j.2
-    have hi_ge : k.1 ≤ i.1 := by
+    rw [isModeOfFin_iff_adjacent] at hk; have hi2 := i.isLt; have hj2 := j.isLt
+    have hi_ge : k.val ≤ i.val := by
       by_contra hlt; push Not at hlt
-      have hstep := hk.1 ⟨i.1, by omega⟩ (by dsimp; omega) hlt
+      have hstep := hk.1 ⟨i.val, by omega⟩ (by dsimp; omega) hlt
       rw [vecForwardDiff_apply] at hi_neg; linarith
-    have hj_lt : j.1 < k.1 := by
+    have hj_lt : j.val < k.val := by
       by_contra hge; push Not at hge
-      have hstep := hk.2 ⟨j.1, by omega⟩ (by dsimp; omega) hge
+      have hstep := hk.2 ⟨j.val, by omega⟩ (by dsimp; omega) hge
       rw [vecForwardDiff_apply] at hj_pos; linarith
     exact absurd (Fin.lt_def.mp hij) (by omega)
   · intro hno
     let S : Finset (Fin (n - 1)) := Finset.univ.filter fun j ↦ 0 < vecForwardDiff a j
     rcases S.eq_empty_or_nonempty with hemp | hne
     · refine ⟨⟨0, hn⟩, isModeOfFin_iff_adjacent.mpr
-        ⟨fun i _ hik ↦ absurd (Fin.lt_def.mp hik) (Nat.not_lt_zero i.1), fun j hj _ ↦ ?_⟩⟩
-      have hle : vecForwardDiff a ⟨j.1, by omega⟩ ≤ 0 := by
-        simpa [S] using (by simp [hemp] : (⟨j.1, by omega⟩ : Fin (n - 1)) ∉ S)
+        ⟨fun i _ hik ↦ absurd (Fin.lt_def.mp hik) (Nat.not_lt_zero i.val), fun j hj _ ↦ ?_⟩⟩
+      have hle : vecForwardDiff a ⟨j.val, by omega⟩ ≤ 0 := by
+        simpa [S] using (by simp [hemp] : (⟨j.val, by omega⟩ : Fin (n - 1)) ∉ S)
       rw [vecForwardDiff_apply] at hle; linarith
     · let jmax : Fin (n - 1) := S.max' hne
       have hjmax_pos : 0 < vecForwardDiff a jmax :=
         (Finset.mem_filter.mp (Finset.max'_mem S hne)).2
-      refine ⟨⟨jmax.1 + 1, by omega⟩, isModeOfFin_iff_adjacent.mpr ⟨?_, ?_⟩⟩
+      refine ⟨⟨jmax.val + 1, by omega⟩, isModeOfFin_iff_adjacent.mpr ⟨?_, ?_⟩⟩
       · intro i hi hik
-        have hi_le : i.1 ≤ jmax.1 := by change i.1 < jmax.1 + 1 at hik; omega
-        let i' : Fin (n - 1) := ⟨i.1, by omega⟩
+        have hi_le : i.val ≤ jmax.val := by change i.val < jmax.val + 1 at hik; omega
+        let i' : Fin (n - 1) := ⟨i.val, by omega⟩
         rcases eq_or_lt_of_le (Fin.le_def.mpr hi_le : i' ≤ jmax) with heq | hlt
         · have hpos : 0 < vecForwardDiff a i' := heq ▸ hjmax_pos
           rw [vecForwardDiff_apply] at hpos; linarith
@@ -450,11 +455,11 @@ theorem isUnimodalFin_iff_not_exists_neg_lt_pos_vecForwardDiff {n : ℕ} (hn : 1
             by_contra fun hneg ↦ hno ⟨i', jmax, hlt, lt_of_not_ge hneg, hjmax_pos⟩
           rw [vecForwardDiff_apply] at hnn; linarith
       · intro j hj hkj
-        have hj_gt : jmax < (⟨j.1, by omega⟩ : Fin (n - 1)) :=
-          Fin.lt_def.mpr (by change jmax.1 + 1 ≤ j.1 at hkj; exact hkj)
-        have hle : vecForwardDiff a ⟨j.1, by omega⟩ ≤ 0 := by
+        have hj_gt : jmax < (⟨j.val, by omega⟩ : Fin (n - 1)) :=
+          Fin.lt_def.mpr (by change jmax.val + 1 ≤ j.val at hkj; exact hkj)
+        have hle : vecForwardDiff a ⟨j.val, by omega⟩ ≤ 0 := by
           simpa [S] using (fun hmem ↦ not_le_of_gt hj_gt (Finset.le_max' S _ hmem) :
-            (⟨j.1, by omega⟩ : Fin (n - 1)) ∉ S)
+            (⟨j.val, by omega⟩ : Fin (n - 1)) ∉ S)
         rw [vecForwardDiff_apply] at hle; linarith
 
 /-- For `n ≥ 1`, a sequence `a : Fin n → R` is unimodal if and only if `S(Δa) ≤ 1` and `Δa` never
@@ -502,7 +507,7 @@ private lemma det_consCol_mulVec_eq_zero {k : ℕ} {S : Type*} [CommRing S]
 
 private lemma sum_alternating_cofactors_mulVec_eq_zero {k : ℕ} {S : Type*} [CommRing S]
     (B : Matrix (Fin (k + 1)) (Fin k) S) (α : Fin k → S) :
-    ∑ r : Fin (k + 1), (-1 : S) ^ r.1 * (B *ᵥ α) r * (B.submatrix r.succAbove id).det = 0 := by
+    ∑ r : Fin (k + 1), (-1 : S) ^ r.val * (B *ᵥ α) r * (B.submatrix r.succAbove id).det = 0 := by
   let M : Matrix (Fin (k + 1)) (Fin (k + 1)) S := Matrix.of fun r ↦ Fin.cons ((B *ᵥ α) r) (B r)
   have h0 : M.det = 0 := det_consCol_mulVec_eq_zero B α
   rw [det_succ_column_zero] at h0; rw [← h0]; refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -518,19 +523,19 @@ theorem IsStrictlySignConsistent.signVariation_mulVec_le_pred {n k : ℕ}
   obtain ⟨γ, hnz, halt⟩ := (le_signVariation_iff_exists_alternating (W *ᵥ α) k).mp (by omega)
   let B : Matrix (Fin (k + 1)) (Fin k) R := W.submatrix γ id
   let reflEmb : Fin k ↪o Fin k := (OrderIso.refl (Fin k)).toOrderEmbedding
-  have hsum : ∑ r : Fin (k + 1), ((-1 : R) ^ r.1 * (W *ᵥ α) (γ r)) *
+  have hsum : ∑ r : Fin (k + 1), ((-1 : R) ^ r.val * (W *ᵥ α) (γ r)) *
       rectCompoundMatrix k W (r.succAboveOrderEmb.trans γ) reflEmb = 0 := by
     rw [← sum_alternating_cofactors_mulVec_eq_zero B α]; refine Finset.sum_congr rfl fun r _ ↦ ?_
     have hmul : (B *ᵥ α) r = (W *ᵥ α) (γ r) := by simp [B, mulVec, dotProduct]
     rw [hmul]; rfl
-  let z : Fin (k + 1) → R := fun r ↦ (-1 : R) ^ r.1 * (W *ᵥ α) (γ r)
+  let z : Fin (k + 1) → R := fun r ↦ (-1 : R) ^ r.val * (W *ᵥ α) (γ r)
   have hz0 : z 0 ≠ 0 := by simpa [z] using hnz 0
   have hadj : ∀ r : Fin k, 0 < z r.castSucc * z r.succ := fun r ↦ by
     have heq : z r.castSucc * z r.succ = -((W *ᵥ α) (γ r.castSucc) * (W *ᵥ α) (γ r.succ)) := by
       simp only [z, Fin.val_castSucc, Fin.val_succ]
-      rw [show ((-1 : R) ^ r.1 * (W *ᵥ α) (γ r.castSucc)) *
-            ((-1 : R) ^ (r.1 + 1) * (W *ᵥ α) (γ r.succ)) =
-          ((-1 : R) ^ r.1 * (-1 : R) ^ (r.1 + 1)) *
+      rw [show ((-1 : R) ^ r.val * (W *ᵥ α) (γ r.castSucc)) *
+            ((-1 : R) ^ (r.val + 1) * (W *ᵥ α) (γ r.succ)) =
+          ((-1 : R) ^ r.val * (-1 : R) ^ (r.val + 1)) *
             ((W *ᵥ α) (γ r.castSucc) * (W *ᵥ α) (γ r.succ)) by ring, neg_one_pow_mul_succ]
       ring
     rw [heq]; exact neg_pos.mpr (halt r)
@@ -571,10 +576,11 @@ private def imageCardSubtype {m k : ℕ} (f : Fin k ↪o Fin m) : {s : Finset (F
     rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin]⟩
 
 private lemma orderEmbOfFin_imageCardSubtype {m k : ℕ} (f : Fin k ↪o Fin m) :
-    (imageCardSubtype f).1.orderEmbOfFin (imageCardSubtype f).2 = f := by
-  have hrng : Set.range ⇑((imageCardSubtype f).1.orderEmbOfFin (imageCardSubtype f).2) =
+    (imageCardSubtype f).val.orderEmbOfFin (imageCardSubtype f).property = f := by
+  have hrng : Set.range ⇑((imageCardSubtype f).val.orderEmbOfFin (imageCardSubtype f).property) =
       Set.range f := by ext x; simp [imageCardSubtype, Finset.range_orderEmbOfFin]
-  have hfun := ((imageCardSubtype f).1.orderEmbOfFin _).strictMono.eq_of_range_eq f.strictMono hrng
+  have hfun := ((imageCardSubtype f).val.orderEmbOfFin _).strictMono.eq_of_range_eq f.strictMono
+      hrng
   ext i; exact congrArg Fin.val (congrFun hfun i)
 
 private lemma image_univ_orderEmbOfFin {n m : ℕ} (S : Finset (Fin n)) (hS : S.card = m) :
@@ -592,15 +598,15 @@ private lemma det_submatrix_orderEmbOfFin_congr {n m : ℕ} (X : Matrix (Fin n) 
   subst h; rfl
 
 private lemma le_signVariation_of_alternating_sign {k : ℕ} {z : Fin (k + 1) → ℝ} {c : ℝ}
-    (hc : c ≠ 0) (hpos : ∀ r : Fin (k + 1), 0 < c * (-1 : ℝ) ^ r.1 * z r) :
+    (hc : c ≠ 0) (hpos : ∀ r : Fin (k + 1), 0 < c * (-1 : ℝ) ^ r.val * z r) :
     (k : ℤ) ≤ signVariation z := by
   rw [le_signVariation_iff_exists_alternating]
   refine ⟨(OrderIso.refl (Fin (k + 1))).toOrderEmbedding,
     fun r ↦ right_ne_zero_of_mul (hpos r).ne', fun r ↦ ?_⟩
   change z r.castSucc * z r.succ < 0; have hmul := mul_pos (hpos r.castSucc) (hpos r.succ)
   simp only [Fin.val_castSucc, Fin.val_succ] at hmul
-  rw [show (c * (-1 : ℝ) ^ r.1 * z r.castSucc) * (c * (-1 : ℝ) ^ (r.1 + 1) * z r.succ) =
-    ((-1 : ℝ) ^ r.1 * (-1 : ℝ) ^ (r.1 + 1)) * (z r.castSucc * z r.succ) * (c * c) by ring,
+  rw [show (c * (-1 : ℝ) ^ r.val * z r.castSucc) * (c * (-1 : ℝ) ^ (r.val + 1) * z r.succ) =
+    ((-1 : ℝ) ^ r.val * (-1 : ℝ) ^ (r.val + 1)) * (z r.castSucc * z r.succ) * (c * c) by ring,
     neg_one_pow_mul_succ] at hmul
   linarith [pos_of_mul_pos_left (by linarith : -(z r.castSucc * z r.succ) * (c * c) > 0)
     (mul_self_pos.mpr hc).le]
@@ -662,7 +668,7 @@ private lemma exists_det_submatrix_ne_zero_of_linearIndependent_cols {n k : ℕ}
   have hAtr : LinearIndependent ℝ Aᵀ.row := hli
   have hrk : A.rank = k := by rw [← rank_transpose, hAtr.rank_matrix, Fintype.card_fin]
   obtain ⟨S, hS_card, hS_li⟩ := exists_finset_card_linearIndepOn_of_le_finrank A.row
-    (by rw [← A.rank_eq_finrank_span_row, hrk])
+    (by rw [A.finrank_span_range_row, hrk])
   let γ : Fin k ↪o Fin n := S.orderEmbOfFin hS_card
   refine ⟨γ, fun hdet0 ↦ ?_⟩
   have hrows_li : LinearIndependent ℝ (A.submatrix γ id).row := by
@@ -905,11 +911,12 @@ theorem IsSignConsistent.isVariationBounding_pred {n m k : ℕ} {X : Matrix (Fin
         exact mul_pos (lt_of_le_of_ne (hεX γStar fStar) (mul_ne_zero hε_nz hγStar_nz').symm)
           hP_star_pos
       refine Finset.sum_pos' (fun u _ ↦ ?_) ⟨imageCardSubtype γStar, Finset.mem_univ _, ?_⟩
-      · rw [show ε * (((smoothGauss n t).submatrix I (u.1.orderEmbOfFin u.2)).det *
-            (W.submatrix (u.1.orderEmbOfFin u.2) id).det) =
-          ((smoothGauss n t).submatrix I (u.1.orderEmbOfFin u.2)).det *
-            (ε * (W.submatrix (u.1.orderEmbOfFin u.2) id).det) by ring]
-        exact mul_nonneg (hG_tp I.strictMono (u.1.orderEmbOfFin u.2).strictMono).le (hW_nn _)
+      · rw [show ε * (((smoothGauss n t).submatrix I (u.val.orderEmbOfFin u.property)).det *
+            (W.submatrix (u.val.orderEmbOfFin u.property) id).det) =
+          ((smoothGauss n t).submatrix I (u.val.orderEmbOfFin u.property)).det *
+            (ε * (W.submatrix (u.val.orderEmbOfFin u.property) id).det) by ring]
+        exact mul_nonneg (hG_tp I.strictMono (u.val.orderEmbOfFin u.property).strictMono).le
+            (hW_nn _)
       · rw [orderEmbOfFin_imageCardSubtype,
           show ε * (((smoothGauss n t).submatrix I γStar).det * (W.submatrix γStar id).det) =
             ((smoothGauss n t).submatrix I γStar).det * (ε * (W.submatrix γStar id).det) by ring]
@@ -1085,7 +1092,8 @@ theorem isVariationBounding_pred_iff_isSignConsistent_of_rank_eq {n m : ℕ} (hm
     rw [orderEmbedding_fin_self_eq_refl Jpos, rectCompoundMatrix_apply] at hIpos
     rw [orderEmbedding_fin_self_eq_refl Jneg, rectCompoundMatrix_apply] at hIneg
     obtain ⟨Spos, Sneg, hSpos, hSneg, hpos, hneg, hsdiff1⟩ :=
-      exists_pair_opp_sign_card_sdiff_eq_one X (imageCardSubtype Ineg).2 (imageCardSubtype Ipos).2
+      exists_pair_opp_sign_card_sdiff_eq_one X (imageCardSubtype Ineg).property
+          (imageCardSubtype Ipos).property
         (by rwa [orderEmbOfFin_imageCardSubtype]) (by rwa [orderEmbOfFin_imageCardSubtype])
     let U : Finset (Fin n) := Spos ∪ Sneg
     have hU_card : U.card = m + 1 := by
@@ -1140,7 +1148,7 @@ theorem isVariationBounding_pred_iff_isSignConsistent_of_rank_eq {n m : ℕ} (hm
       have hs3 : ∑ r ∈ Fzero, d r * p r = 0 :=
         Finset.sum_eq_zero fun r hr ↦ by simp [(Finset.mem_filter.mp hr).2]
       rw [← hunion, Finset.sum_union hdisj2, Finset.sum_union hdisj1, hs1, hs2, hs3]; ring
-    let z : Fin (m + 1) → ℝ := fun r ↦ (-1 : ℝ) ^ r.1 * p r
+    let z : Fin (m + 1) → ℝ := fun r ↦ (-1 : ℝ) ^ r.val * p r
     let B₀ : Matrix (Fin m) (Fin m) ℝ := B.submatrix rPos.succAbove id
     have hB₀_det : IsUnit B₀.det := isUnit_iff_ne_zero.mpr hd_rPos.ne'
     let u : Fin m → ℝ := B₀⁻¹ *ᵥ (z ∘ rPos.succAbove)
@@ -1149,14 +1157,15 @@ theorem isVariationBounding_pred_iff_isSignConsistent_of_rank_eq {n m : ℕ} (hm
         simp [u, mulVec_mulVec, Matrix.mul_nonsing_inv _ hB₀_det]) a
     have hBu_eq : B *ᵥ u = z := by
       have hsum_Bu := sum_alternating_cofactors_mulVec_eq_zero B u
-      change ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.1 * (B *ᵥ u) r * d r = 0 at hsum_Bu
-      have hsum_z : ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.1 * z r * d r = 0 := by
+      change ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.val * (B *ᵥ u) r * d r = 0 at hsum_Bu
+      have hsum_z : ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.val * z r * d r = 0 := by
         rw [← hdp_sum]; refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [show (-1 : ℝ) ^ r.1 * ((-1 : ℝ) ^ r.1 * p r) * d r =
-          ((-1 : ℝ) ^ r.1 * (-1 : ℝ) ^ r.1) * (d r * p r) by ring, neg_one_pow_mul_self, one_mul]
-      have hdiff : ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.1 * ((B *ᵥ u) r - z r) * d r = 0 := by
-        rw [show (∑ r : Fin (m + 1), (-1 : ℝ) ^ r.1 * ((B *ᵥ u) r - z r) * d r) =
-            (∑ r, (-1 : ℝ) ^ r.1 * (B *ᵥ u) r * d r) - ∑ r, (-1 : ℝ) ^ r.1 * z r * d r by
+        rw [show (-1 : ℝ) ^ r.val * ((-1 : ℝ) ^ r.val * p r) * d r =
+          ((-1 : ℝ) ^ r.val * (-1 : ℝ) ^ r.val) *
+              (d r * p r) by ring, neg_one_pow_mul_self, one_mul]
+      have hdiff : ∑ r : Fin (m + 1), (-1 : ℝ) ^ r.val * ((B *ᵥ u) r - z r) * d r = 0 := by
+        rw [show (∑ r : Fin (m + 1), (-1 : ℝ) ^ r.val * ((B *ᵥ u) r - z r) * d r) =
+            (∑ r, (-1 : ℝ) ^ r.val * (B *ᵥ u) r * d r) - ∑ r, (-1 : ℝ) ^ r.val * z r * d r by
           rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun r _ ↦ by ring,
           hsum_Bu, hsum_z, sub_self]
       rw [Fin.sum_univ_succAbove _ rPos, Finset.sum_eq_zero fun a _ ↦ by
@@ -1172,7 +1181,7 @@ theorem isVariationBounding_pred_iff_isSignConsistent_of_rank_eq {n m : ℕ} (hm
       refine le_trans ?_ (signVariation_comp_orderEmbedding_le (X *ᵥ u) γ)
       rw [show (X *ᵥ u) ∘ γ = z by ext r; simpa [B, mulVec, dotProduct] using congrFun hBu_eq r]
       exact le_signVariation_of_alternating_sign one_ne_zero fun r ↦ by
-        change 0 < 1 * (-1 : ℝ) ^ r.1 * ((-1 : ℝ) ^ r.1 * p r)
+        change 0 < 1 * (-1 : ℝ) ^ r.val * ((-1 : ℝ) ^ r.val * p r)
         rw [one_mul, ← mul_assoc, neg_one_pow_mul_self, one_mul]; exact hp_pos r
     have hXu_le := (isVariationBounding_def (m - 1) X).mp hVB u
       (by have := signVariation_le_pred u; omega)
@@ -1180,7 +1189,7 @@ theorem isVariationBounding_pred_iff_isSignConsistent_of_rank_eq {n m : ℕ} (hm
   · intro hSC
     have hcol_li : LinearIndependent ℝ X.col := by
       rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank,
-        ← X.rank_eq_finrank_span_cols, hrk]
+        X.finrank_span_range_col, hrk]
     exact hSC.isVariationBounding_pred hm fun f ↦ hcol_li.comp f f.injective
 
 /-! #### Step 4: General variation-bounding characterization (`1 ≤ k < X.rank`) -/
@@ -1199,7 +1208,7 @@ private lemma exists_col_finset_opp_signs {n m k : ℕ} (X : Matrix (Fin n) (Fin
   let subSub {C : Finset (Fin m)} (hC : C.card = k + 1) (q : Fin (k + 1)) : ColSub :=
     ⟨C.erase (C.orderEmbOfFin hC q), card_erase_succ hC (Finset.orderEmbOfFin_mem C hC q)⟩
   obtain ⟨BStar, hBStar_card, hBStar_li⟩ := exists_finset_card_linearIndepOn_of_le_finrank X.col
-    (by rw [← X.rank_eq_finrank_span_cols]; omega : k + 1 ≤ _)
+    (by rw [X.finrank_span_range_col]; omega : k + 1 ≤ _)
   by_cases hBStar_split : ∃ q₁ q₂ : Fin (k + 1),
       colSign (subSub hBStar_card q₁) ≠ colSign (subSub hBStar_card q₂)
   · exact ⟨BStar, hBStar_card, hBStar_li, hBStar_split⟩
@@ -1208,7 +1217,7 @@ private lemma exists_col_finset_opp_signs {n m k : ℕ} (X : Matrix (Fin n) (Fin
     obtain ⟨B_init, hB_init⟩ : ∃ B : ColSub, colSign B ≠ σ₀ := by
       obtain ⟨B₁, B₂, hne⟩ := hnot_const
       exact if h1 : colSign B₁ = σ₀ then ⟨B₂, h1 ▸ hne.symm⟩ else ⟨B₁, h1⟩
-    have hstep : ∀ (d : ℕ) (B' : ColSub), colSign B' ≠ σ₀ → (B'.1 \ BStar).card = d →
+    have hstep : ∀ (d : ℕ) (B' : ColSub), colSign B' ≠ σ₀ → (B'.val \ BStar).card = d →
         ∃ (C : Finset (Fin m)) (hC : C.card = k + 1), LinearIndepOn ℝ X.col (C : Set (Fin m)) ∧
           ∃ q₁ q₂ : Fin (k + 1), colSign (subSub hC q₁) ≠ colSign (subSub hC q₂) := by
       intro d; induction d using Nat.strong_induction_on with
@@ -1216,16 +1225,16 @@ private lemma exists_col_finset_opp_signs {n m k : ℕ} (X : Matrix (Fin n) (Fin
         intro B' hB'_ne hd
         have hd_pos : 1 ≤ d := by
           by_contra hd0
-          have h0 : (B'.1 \ BStar).card = 0 := by omega
+          have h0 : (B'.val \ BStar).card = 0 := by omega
           have hsub := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp h0)
-          obtain ⟨q, hB'_eq⟩ := exists_erase_orderEmbOfFin_of_subset hBStar_card hsub B'.2
+          obtain ⟨q, hB'_eq⟩ := exists_erase_orderEmbOfFin_of_subset hBStar_card hsub B'.property
           have hB'_sub : B' = subSub hBStar_card q := Subtype.ext hB'_eq
           exact hB'_ne (hB'_sub ▸ hBStar_split q 0)
-        obtain ⟨x, hx_diff⟩ := Finset.card_pos.mp (by omega : 0 < (B'.1 \ BStar).card)
+        obtain ⟨x, hx_diff⟩ := Finset.card_pos.mp (by omega : 0 < (B'.val \ BStar).card)
         obtain ⟨hx_B', hx_nBStar⟩ := Finset.mem_sdiff.mp hx_diff
-        have hex_b : ∃ b ∈ BStar, X.col b ∉ Submodule.span ℝ (X.col '' (B'.1 : Set (Fin m))) := by
+        have hex_b : ∃ b ∈ BStar, X.col b ∉ Submodule.span ℝ (X.col '' (B'.val : Set (Fin m))) := by
           by_contra hall_span; push Not at hall_span
-          let β' := B'.1.orderEmbOfFin B'.2
+          let β' := B'.val.orderEmbOfFin B'.property
           let βS := BStar.orderEmbOfFin hBStar_card
           have hli_β' : LinearIndependent ℝ (X.col ∘ β') := hli β'.toEmbedding
           have hli_βS : LinearIndependent ℝ (X.col ∘ βS) := by
@@ -1233,7 +1242,7 @@ private lemma exists_col_finset_opp_signs {n m k : ℕ} (X : Matrix (Fin n) (Fin
           have hspan_le : Submodule.span ℝ (Set.range (X.col ∘ βS)) ≤
               Submodule.span ℝ (Set.range (X.col ∘ β')) := by
             rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩
-            have himg : X.col '' (B'.1 : Set (Fin m)) = Set.range (X.col ∘ β') := by
+            have himg : X.col '' (B'.val : Set (Fin m)) = Set.range (X.col ∘ β') := by
               rw [Set.range_comp, Finset.range_orderEmbOfFin]
             exact himg ▸ hall_span (βS i) (Finset.orderEmbOfFin_mem BStar hBStar_card i)
           have hfr_le := Submodule.finrank_mono hspan_le
@@ -1241,44 +1250,44 @@ private lemma exists_col_finset_opp_signs {n m k : ℕ} (X : Matrix (Fin n) (Fin
             Fintype.card_fin, Fintype.card_fin] at hfr_le
           omega
         obtain ⟨b, hb_BStar, hb_nspan⟩ := hex_b
-        have hb_nB' : b ∉ B'.1 := fun hb ↦
+        have hb_nB' : b ∉ B'.val := fun hb ↦
           hb_nspan (Submodule.subset_span (Set.mem_image_of_mem X.col hb))
-        have hB'_li : LinearIndepOn ℝ X.col (B'.1 : Set (Fin m)) := by
-          let β' := B'.1.orderEmbOfFin B'.2
-          rw [← Finset.range_orderEmbOfFin B'.1 B'.2, linearIndepOn_range_iff β'.injective]
+        have hB'_li : LinearIndepOn ℝ X.col (B'.val : Set (Fin m)) := by
+          let β' := B'.val.orderEmbOfFin B'.property
+          rw [← Finset.range_orderEmbOfFin B'.val B'.property, linearIndepOn_range_iff β'.injective]
           exact hli β'.toEmbedding
-        let C : Finset (Fin m) := insert b B'.1
-        have hC_card : C.card = k + 1 := by rw [Finset.card_insert_of_notMem hb_nB', B'.2]
+        let C : Finset (Fin m) := insert b B'.val
+        have hC_card : C.card = k + 1 := by rw [Finset.card_insert_of_notMem hb_nB', B'.property]
         have hC_li : LinearIndepOn ℝ X.col (C : Set (Fin m)) := by
           rw [Finset.coe_insert]; exact (linearIndepOn_insert hb_nB').mpr ⟨hB'_li, hb_nspan⟩
         have hx_C : x ∈ C := Finset.mem_insert_of_mem hx_B'
         let B'' : ColSub := ⟨C.erase x, card_erase_succ hC_card hx_C⟩
         by_cases hB''_eq : colSign B'' = σ₀
         · obtain ⟨q₁, hq₁⟩ : b ∈ Set.range (C.orderEmbOfFin hC_card) := by
-            rw [Finset.range_orderEmbOfFin]; exact Finset.mem_insert_self b B'.1
+            rw [Finset.range_orderEmbOfFin]; exact Finset.mem_insert_self b B'.val
           obtain ⟨q₂, hq₂⟩ : x ∈ Set.range (C.orderEmbOfFin hC_card) := by
             rw [Finset.range_orderEmbOfFin]; exact hx_C
           refine ⟨C, hC_card, hC_li, q₁, q₂, ?_⟩
           have h1_eq : subSub hC_card q₁ = B' :=
-            Subtype.ext (by change C.erase _ = B'.1; rw [hq₁]; exact Finset.erase_insert hb_nB')
+            Subtype.ext (by change C.erase _ = B'.val; rw [hq₁]; exact Finset.erase_insert hb_nB')
           have h2_eq : subSub hC_card q₂ = B'' := Subtype.ext (by change C.erase _ = _; rw [hq₂])
           rw [h1_eq, h2_eq, hB''_eq]; exact hB'_ne
-        · have hsdiff : B''.1 \ BStar = (B'.1 \ BStar).erase x := by
+        · have hsdiff : B''.val \ BStar = (B'.val \ BStar).erase x := by
             ext z; simp only [B'', C, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_insert]
             exact ⟨fun ⟨⟨hzx, h⟩, hznS⟩ ↦
                 h.elim (fun hzb ↦ absurd (hzb ▸ hb_BStar) hznS) fun hzB' ↦ ⟨hzx, hzB', hznS⟩,
               fun ⟨hzx, hzB', hznS⟩ ↦ ⟨⟨hzx, Or.inr hzB'⟩, hznS⟩⟩
           exact ih (d - 1) (by omega) B'' hB''_eq
             (by rw [hsdiff, Finset.card_erase_of_mem hx_diff, hd])
-    exact hstep (B_init.1 \ BStar).card B_init hB_init rfl
+    exact hstep (B_init.val \ BStar).card B_init hB_init rfl
 
 private lemma cramer_alternating_signVariation_le_pred {k : ℕ} (hk : 1 ≤ k)
     {M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ} (hM_det : M.det ≠ 0) {σq : Fin (k + 1) → ℤˣ}
     (hcof : ∀ p q : Fin (k + 1), (M.submatrix p.succAbove q.succAbove).det =
       (σq q : ℝ) * |(M.submatrix p.succAbove q.succAbove).det|)
     {q₁ q₂ : Fin (k + 1)} (hq_ne : σq q₁ ≠ σq q₂) :
-    signVariation (M.cramer fun p : Fin (k + 1) ↦ (-1 : ℝ) ^ p.1) ≤ ((k - 1 : ℕ) : ℤ) := by
-  let y : Fin (k + 1) → ℝ := fun p ↦ (-1 : ℝ) ^ p.1
+    signVariation (M.cramer fun p : Fin (k + 1) ↦ (-1 : ℝ) ^ p.val) ≤ ((k - 1 : ℕ) : ℤ) := by
+  let y : Fin (k + 1) → ℝ := fun p ↦ (-1 : ℝ) ^ p.val
   let v : Fin (k + 1) → ℝ := M.cramer y
   let Sq : Fin (k + 1) → ℝ := fun q ↦
     ∑ p : Fin (k + 1), |(M.submatrix p.succAbove q.succAbove).det|
@@ -1290,18 +1299,19 @@ private lemma cramer_alternating_signVariation_le_pred {k : ℕ} (hk : 1 ≤ k)
       abs_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg hnn).mp
         (le_antisymm (not_lt.mp hle) (Finset.sum_nonneg hnn)) p (Finset.mem_univ p))
     exact hM_det (det_succ_column M q ▸ Finset.sum_eq_zero fun p _ ↦ by rw [hall0 p, mul_zero])
-  have hv_eq : ∀ q : Fin (k + 1), v q = (-1 : ℝ) ^ q.1 * (σq q : ℝ) * Sq q := fun q ↦ by
+  have hv_eq : ∀ q : Fin (k + 1), v q = (-1 : ℝ) ^ q.val * (σq q : ℝ) * Sq q := fun q ↦ by
     change M.cramer y q = _; rw [cramer_apply, det_succ_column _ q]; simp only [Sq, Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [show (M.updateCol q y).submatrix p.succAbove q.succAbove =
       M.submatrix p.succAbove q.succAbove by ext a b; simp [Fin.succAbove_ne], updateCol_self]
     conv_lhs => rw [hcof p q]
-    have hpow : (-1 : ℝ) ^ (p.1 + q.1) * (-1 : ℝ) ^ p.1 = (-1 : ℝ) ^ q.1 := by
-      rw [pow_add, show ((-1 : ℝ) ^ p.1 * (-1 : ℝ) ^ q.1) * (-1 : ℝ) ^ p.1 =
-        ((-1 : ℝ) ^ p.1 * (-1 : ℝ) ^ p.1) * (-1 : ℝ) ^ q.1 by ring, neg_one_pow_mul_self, one_mul]
-    simp only [y]; rw [show (-1 : ℝ) ^ (p.1 + q.1) * (-1 : ℝ) ^ p.1 *
+    have hpow : (-1 : ℝ) ^ (p.val + q.val) * (-1 : ℝ) ^ p.val = (-1 : ℝ) ^ q.val := by
+      rw [pow_add, show ((-1 : ℝ) ^ p.val * (-1 : ℝ) ^ q.val) * (-1 : ℝ) ^ p.val =
+        ((-1 : ℝ) ^ p.val * (-1 : ℝ) ^ p.val) *
+            (-1 : ℝ) ^ q.val by ring, neg_one_pow_mul_self, one_mul]
+    simp only [y]; rw [show (-1 : ℝ) ^ (p.val + q.val) * (-1 : ℝ) ^ p.val *
         ((σq q : ℝ) * |(M.submatrix p.succAbove q.succAbove).det|) =
-      ((-1 : ℝ) ^ (p.1 + q.1) * (-1 : ℝ) ^ p.1) * (σq q : ℝ) *
+      ((-1 : ℝ) ^ (p.val + q.val) * (-1 : ℝ) ^ p.val) * (σq q : ℝ) *
         |(M.submatrix p.succAbove q.succAbove).det| by ring, hpow]
   change signVariation v ≤ ((k - 1 : ℕ) : ℤ); by_contra hgt
   obtain ⟨δ, _, halt⟩ := (le_signVariation_iff_exists_alternating v k).mp (by omega)
@@ -1310,9 +1320,9 @@ private lemma cramer_alternating_signVariation_le_pred {k : ℕ} (hk : 1 ≤ k)
     have hneg := halt q; rw [hδ] at hneg; change v q.castSucc * v q.succ < 0 at hneg
     rw [hv_eq q.castSucc, hv_eq q.succ] at hneg
     simp only [Fin.val_castSucc, Fin.val_succ] at hneg
-    rw [show ((-1 : ℝ) ^ q.1 * (σq q.castSucc : ℝ) * Sq q.castSucc) *
-          ((-1 : ℝ) ^ (q.1 + 1) * (σq q.succ : ℝ) * Sq q.succ) =
-        ((-1 : ℝ) ^ q.1 * (-1 : ℝ) ^ (q.1 + 1)) *
+    rw [show ((-1 : ℝ) ^ q.val * (σq q.castSucc : ℝ) * Sq q.castSucc) *
+          ((-1 : ℝ) ^ (q.val + 1) * (σq q.succ : ℝ) * Sq q.succ) =
+        ((-1 : ℝ) ^ q.val * (-1 : ℝ) ^ (q.val + 1)) *
           ((σq q.castSucc : ℝ) * (σq q.succ : ℝ)) * (Sq q.castSucc * Sq q.succ) by ring,
       neg_one_pow_mul_succ] at hneg
     have hσ_pos : 0 < (σq q.castSucc : ℝ) * (σq q.succ : ℝ) := by
@@ -1344,8 +1354,9 @@ theorem isVariationBounding_pred_iff_isSignConsistent {n m k : ℕ} (hk : 1 ≤ 
   have hkm : k < m := hrk.trans_le X.rank_le_width
   let ColSub := {B : Finset (Fin m) // B.card = k}
   have hcol_sc : ∀ B : ColSub, ∃ σ : ℤˣ,
-      ∀ I : Fin k ↪o Fin n, 0 ≤ (σ : ℝ) * (X.submatrix I (B.1.orderEmbOfFin B.2)).det := fun B ↦ by
-    let β : Fin k ↪o Fin m := B.1.orderEmbOfFin B.2
+      ∀ I : Fin k ↪o Fin n, 0 ≤
+          (σ : ℝ) * (X.submatrix I (B.val.orderEmbOfFin B.property)).det := fun B ↦ by
+    let β : Fin k ↪o Fin m := B.val.orderEmbOfFin B.property
     have hsub_li : LinearIndependent ℝ (X.submatrix id β)ᵀ.row := hli β.toEmbedding
     have hsub_rk : (X.submatrix id β).rank = k := by
       rw [← rank_transpose, hsub_li.rank_matrix, Fintype.card_fin]
@@ -1396,7 +1407,7 @@ theorem isVariationBounding_pred_iff_isSignConsistent {n m k : ℕ} (hk : 1 ≤ 
     · rw [h1, Units.val_one, Int.cast_one, one_mul] at hnn ⊢; exact (abs_of_nonneg hnn).symm
     · rw [hneg1, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul] at hnn ⊢
       rw [abs_of_nonpos (neg_nonneg.mp hnn)]; ring
-  let y : Fin (k + 1) → ℝ := fun p ↦ (-1 : ℝ) ^ p.1
+  let y : Fin (k + 1) → ℝ := fun p ↦ (-1 : ℝ) ^ p.val
   let v : Fin (k + 1) → ℝ := M.cramer y
   have hv_sv := cramer_alternating_signVariation_le_pred hk hM_det hcof_sign hq_ne
   let u : Fin m → ℝ := Function.extend γC v (0 : Fin m → ℝ)
@@ -1406,9 +1417,10 @@ theorem isVariationBounding_pred_iff_isSignConsistent {n m k : ℕ} (hk : 1 ≤ 
   have hXu_ge : (k : ℤ) ≤ signVariation (X *ᵥ u) := by
     refine le_trans ?_ (signVariation_comp_orderEmbedding_le (X *ᵥ u) γR)
     rw [hXu_sub]; exact le_signVariation_of_alternating_sign hM_det fun p ↦ by
-      change 0 < M.det * (-1 : ℝ) ^ p.1 * (M.det * (-1 : ℝ) ^ p.1)
-      rw [show M.det * (-1 : ℝ) ^ p.1 * (M.det * (-1 : ℝ) ^ p.1) =
-        ((-1 : ℝ) ^ p.1 * (-1 : ℝ) ^ p.1) * (M.det * M.det) by ring, neg_one_pow_mul_self, one_mul]
+      change 0 < M.det * (-1 : ℝ) ^ p.val * (M.det * (-1 : ℝ) ^ p.val)
+      rw [show M.det * (-1 : ℝ) ^ p.val * (M.det * (-1 : ℝ) ^ p.val) =
+        ((-1 : ℝ) ^ p.val * (-1 : ℝ) ^ p.val) *
+            (M.det * M.det) by ring, neg_one_pow_mul_self, one_mul]
       exact mul_self_pos.mpr hM_det
   have hXu_le := (isVariationBounding_def (k - 1) X).mp hVB u (by simpa [u] using hv_sv)
   omega

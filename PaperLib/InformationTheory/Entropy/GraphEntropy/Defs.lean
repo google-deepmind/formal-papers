@@ -46,6 +46,11 @@ probabilistically isomorphic components.
   `InformationTheory.tendsto_chromaticEntropy_orPow_div`,
   `InformationTheory.chromaticEntropy_disjointUnion_of_isProbIso`,
   `InformationTheory.chromaticEntropy_disjointUnion_of_isProbIso_all`.
+
+## References
+
+* Nicolas Charpenay, Maël le Treust, Aline Roumy, *Optimal Zero-Error Coding for Computing under
+  Pairwise Shared Side Information*, arXiv:2211.03649 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

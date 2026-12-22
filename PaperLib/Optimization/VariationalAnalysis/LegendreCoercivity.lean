@@ -9,7 +9,8 @@ public import PaperLib.Optimization.VariationalAnalysis.ProximalAverage
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Convex
-import TauCeti.Analysis.Convex.EffectiveDomain
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact

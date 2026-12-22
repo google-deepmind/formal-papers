@@ -34,6 +34,11 @@ inequality with explicit constant `451`.
   `gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩`.
 - `ProbabilityTheory.bolthausen_combinatorial_clt_fin_two_witness`: concrete nontrivial $n = 2$
   witness under standard Lean axioms.
+
+## References
+
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

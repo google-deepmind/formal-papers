@@ -89,6 +89,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   122–151, `doi:10.1016/S0021-9800(69)80115-8`.
 * T. Miezaki and H. Nakasora, *The support designs of the triply even binary codes of length 48*,
   J. Combin. Des. 27 (2019), 673–681, `doi:10.1002/jcd.21670`.
+* Qianqian Yan, Junling Zhou, *Infinite Families of Linear Codes Supporting More t-Designs*,
+  arXiv:2106.10903 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -367,7 +369,7 @@ theorem weightSupportBlocks_map_monomialEquiv {R ι κ : Type*} [CommSemiring R]
     refine ⟨by rw [← hB', Finset.card_map], x, hxC, fun i ↦ ?_⟩
     rw [Finset.mem_map_equiv]
     have hi := hsupp (e i)
-    simp only [Equiv.symm_symm, LinearEquiv.coe_coe, monomialEquiv_apply,
+    simp only [Equiv.symm_symm, LinearEquiv.coe_toLinearMap, monomialEquiv_apply,
       Equiv.symm_apply_apply] at hi ⊢
     exact hi.trans (not_congr (u i).isUnit.mul_right_eq_zero)
   · rintro ⟨hB', x, hxC, hsupp⟩

@@ -38,6 +38,11 @@ establishes Terwilliger's characterizations of thinness at `α` under standard L
   `SimpleGraph.commute_evalRL_of_isThinAt`,
   `SimpleGraph.comm_sandwich_iff_balanced_commute`,
   `SimpleGraph.isThinAt_iff_balanced_commute`.
+
+## References
+
+* Erika Pirnes, *Minimal relations for the balanced algebra*, arXiv:2305.00102 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ private lemma isSubconstituentModule_perp {V : Type*} [Fintype V] [DecidableEq V
     (hW : IsSubconstituentModule G α W) : IsSubconstituentModule G α (perpSubmodule W) := by
   let e := (WithLp.linearEquiv 2 ℂ (V → ℂ)).symm
   intro t ht v hv
-  simp only [perpSubmodule, Submodule.mem_map, LinearEquiv.coe_coe] at hv ⊢
+  simp only [perpSubmodule, Submodule.mem_map, LinearEquiv.coe_toLinearMap] at hv ⊢
   obtain ⟨y, hy, rfl⟩ := hv
   refine ⟨e (t *ᵥ e.symm y), ?_, e.symm_apply_apply _⟩
   rw [Submodule.mem_orthogonal]; intro z hz; rw [Submodule.mem_map] at hz

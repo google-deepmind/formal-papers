@@ -45,6 +45,9 @@ All definitions are imported from `PaperLib.Geometry.Euclidean.SteinerTree.Basic
   SIAM Journal on Applied Mathematics 16(1), 1–29, doi:10.1137/0116001.
 * [F. K. Hwang, D. S. Richards, and P. Winter, *The Steiner Tree Problem*][HwangRichardsWinter1992]
   (1992), Annals of Discrete Mathematics 53, North-Holland, ISBN 978-0-444-89098-6.
+* Henry Fleischmann, Guillermo A. Gamboa Q., Karthik C. S., Josef Matějka, Jakub Petr, *On
+  Steiner Trees of the Regular Simplex*, arXiv:2312.01252 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -142,7 +145,7 @@ private lemma branch_pos_weights_of_isFull {P : Finset E} {T : SteinerTree P}
         rw [hB_eq]
         simp only [Set.mem_singleton_iff]
         exact ⟨fun ⟨_, _, hveq⟩ ↦ congrArg Subtype.val hveq,
-          fun h ↦ h ▸ ⟨hvP, v.2, rfl⟩⟩
+          fun h ↦ h ▸ ⟨hvP, v.property, rfl⟩⟩
       refine ⟨hPB_eq ▸ Finset.singleton_nonempty (v : E), 0,
         fun p ↦ if p = (v : E) then 1 else 0, le_rfl, zero_lt_one, ?_, ?_, ?_, ?_⟩
       · intro p hp
@@ -534,7 +537,7 @@ theorem mem_intrinsicInterior_convexHull_of_isFull {P : Finset E} {T : SteinerTr
     have : FiniteDimensional ℝ (affineSpan ℝ C).direction := by
       dsimp only [C]
       rw [affineSpan_convexHull]
-      exact finiteDimensional_direction_affineSpan_of_finite ℝ P.finite_toSet
+      exact finite_direction_affineSpan_of_finite ℝ P.finite_toSet
     let p' : affineSpan ℝ C := ⟨p₀, subset_affineSpan ℝ C hp₀⟩
     let φ := (AffineIsometryEquiv.constVSub ℝ p').symm
     have hhomeo : ∀ (ψ : (affineSpan ℝ C).direction ≃ₜ affineSpan ℝ C)

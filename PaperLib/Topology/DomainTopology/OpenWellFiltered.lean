@@ -44,6 +44,11 @@ theorem for $\omega$-well-filtered spaces, and `[Nontrivial]` separating witness
   `TopologicalSpace.not_coreCompactSpace_cocountableSetNat`,
   `TopologicalSpace.not_isOpenOmegaWellFilteredSpace_cofinite_nat`: `[Nontrivial]` positive,
   negative, and sharpness witnesses.
+
+## References
+
+* Chong Shen, Xiaoyong Xi, Xiaoquan Xu, Dongsheng Zhao, *On open well-filtered spaces*,
+  arXiv:2001.07397 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,31 +496,31 @@ theorem isSaturatedWellFilteredSpace_iff_isWellFilteredSpace :
     refine ⟨fun 𝒜 h𝒜 hsat U hU hsub ↦ ?_⟩
     let ℱ : Set (Set X) :=
       {Q : Set X | ∃ C : ℕ → Set X, (∀ n, C n ∈ 𝒜) ∧ IsRelCompactChain C ∧ Q = ⋂ n, C n}
-    choose step hstep_mem hstep_rel using fun (A : 𝒜) ↦ h𝒜.exists_relCompact A.2
+    choose step hstep_mem hstep_rel using fun (A : 𝒜) ↦ h𝒜.exists_relCompact A.property
     let step' : 𝒜 → 𝒜 := fun A ↦ ⟨step A, hstep_mem A⟩
-    let chainFrom : 𝒜 → ℕ → Set X := fun A₀ n ↦ (step'^[n] A₀).1
+    let chainFrom : 𝒜 → ℕ → Set X := fun A₀ n ↦ (step'^[n] A₀).val
     have hchainFrom_mem : ∀ (A₀ : 𝒜) (n : ℕ), chainFrom A₀ n ∈ 𝒜 :=
-      fun A₀ n ↦ (step'^[n] A₀).2
+      fun A₀ n ↦ (step'^[n] A₀).property
     have hchainFrom_rel : ∀ (A₀ : 𝒜), IsRelCompactChain (chainFrom A₀) := fun A₀ n ↦ by
       simpa only [chainFrom, Function.iterate_succ_apply'] using hstep_rel (step'^[n] A₀)
     have hℱne : ℱ.Nonempty := by
       obtain ⟨A₀, hA₀⟩ := h𝒜.nonempty
       exact ⟨_, chainFrom ⟨A₀, hA₀⟩, hchainFrom_mem _, hchainFrom_rel _, rfl⟩
     choose pair hpair_mem hpair₁ hpair₂ using
-      fun (A₁ A₂ : 𝒜) ↦ h𝒜.exists_relCompact_pair A₁.2 A₂.2
+      fun (A₁ A₂ : 𝒜) ↦ h𝒜.exists_relCompact_pair A₁.property A₂.property
     have hℱdir : DirectedOn (· ⊇ ·) ℱ := by
       rintro _ ⟨A, hAmem, _, rfl⟩ _ ⟨B, hBmem, _, rfl⟩
       let p : ℕ → 𝒜 := fun n ↦ ⟨pair ⟨A n, hAmem n⟩ ⟨B n, hBmem n⟩, hpair_mem _ _⟩
       let next : ℕ → 𝒜 → 𝒜 := fun n cur ↦ ⟨pair cur (p (n + 1)), hpair_mem _ _⟩
       let seq : ℕ → 𝒜 := Nat.rec (p 0) next
-      let C : ℕ → Set X := fun n ↦ (seq n).1
+      let C : ℕ → Set X := fun n ↦ (seq n).val
       have hCAB : ∀ n, C n ⊆ A n ∧ C n ⊆ B n := fun n ↦ by
         cases n with
         | zero => exact ⟨(hpair₁ _ _).subset, (hpair₂ _ _).subset⟩
         | succ n =>
           have hCD := hpair₂ (seq n) (p (n + 1))
           exact ⟨(hCD.trans (hpair₁ _ _)).subset, (hCD.trans (hpair₂ _ _)).subset⟩
-      exact ⟨⋂ n, C n, ⟨C, fun n ↦ (seq n).2, fun n ↦ hpair₁ (seq n) _, rfl⟩,
+      exact ⟨⋂ n, C n, ⟨C, fun n ↦ (seq n).property, fun n ↦ hpair₁ (seq n) _, rfl⟩,
         iInter_mono fun n ↦ (hCAB n).1, iInter_mono fun n ↦ (hCAB n).2⟩
     have hℱcs : ∀ Q ∈ ℱ, IsCompactSaturated Q := by
       rintro _ ⟨C, hCmem, hCchain, rfl⟩
@@ -659,16 +664,17 @@ theorem locallyCompactSpace_of_coreCompactSpace_of_isOpenOmegaWellFilteredSpace
   obtain ⟨U₀, hU₀N, hU₀open, hxU₀⟩ := mem_nhds_iff.mp hN
   let U : Opens X := ⟨U₀, hU₀open⟩
   obtain ⟨W, hxW, hWU⟩ := PaperLib.CoreCompactSpace.exists_wayBelow_mem (U := U) hxU₀
-  choose mid hWmid hmidV using fun (V : {V : Opens X // Order.WayBelow W V}) ↦ V.2.exists_between
+  choose mid hWmid hmidV using fun
+      (V : {V : Opens X // Order.WayBelow W V}) ↦ V.property.exists_between
   let seq : ℕ → {V : Opens X // Order.WayBelow W V} :=
     Nat.rec ⟨U, hWU⟩ fun _ cur ↦ ⟨mid cur, hWmid cur⟩
-  let U_seq : ℕ → Opens X := fun n ↦ (seq n).1
+  let U_seq : ℕ → Opens X := fun n ↦ (seq n).val
   have hchain : IsRelCompactChain (fun n ↦ (U_seq n : Set X)) :=
     fun n ↦ Opens.wayBelow_iff_relCompact.mp (hmidV (seq n))
   have hQ : IsCompactSaturated (⋂ n, (U_seq n : Set X)) :=
     IsOpenOmegaWellFilteredSpace.isCompactSaturated_iInter hchain fun n ↦ (U_seq n).isOpen
   have hWQ : (W : Set X) ⊆ ⋂ n, (U_seq n : Set X) :=
-    subset_iInter fun n ↦ (seq n).2.le
+    subset_iInter fun n ↦ (seq n).property.le
   exact ⟨⋂ n, (U_seq n : Set X), mem_of_superset (W.isOpen.mem_nhds hxW) hWQ,
     (iInter_subset _ 0).trans hU₀N, hQ.isCompact⟩
 

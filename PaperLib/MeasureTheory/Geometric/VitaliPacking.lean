@@ -442,25 +442,26 @@ theorem IsOpenBallAhlforsRegularWith.countable_of_pairwiseDisjoint_ball_of_measu
     {y : ι → X} {r : ι → ℝ} {S : Set X} (hS : μ S < ⊤)
     (hr_pos : ∀ a ∈ F, 0 < r a) (hsub : ∀ a ∈ F, Metric.ball (y a) (r a) ⊆ S)
     (hdisj : F.PairwiseDisjoint (fun a ↦ Metric.ball (y a) (r a))) : F.Countable := by
-  have htsum_le : ∑' a : F, μ (Metric.ball (y a.1) (r a.1)) ≤ μ S := by
+  have htsum_le : ∑' a : F, μ (Metric.ball (y a.val) (r a.val)) ≤ μ S := by
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun G ↦ ?_
-    have hG_disj : (G : Set F).PairwiseDisjoint (fun a : F ↦ Metric.ball (y a.1) (r a.1)) :=
-      fun a _ b _ hab ↦ hdisj a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+    have hG_disj : (G : Set F).PairwiseDisjoint (fun a : F ↦ Metric.ball (y a.val) (r a.val)) :=
+      fun a _ b _ hab ↦ hdisj a.property b.property (Subtype.coe_ne_coe.mpr hab)
     calc
-      ∑ a ∈ G, μ (Metric.ball (y a.1) (r a.1))
-        = μ (⋃ a ∈ G, Metric.ball (y a.1) (r a.1)) :=
+      ∑ a ∈ G, μ (Metric.ball (y a.val) (r a.val))
+        = μ (⋃ a ∈ G, Metric.ball (y a.val) (r a.val)) :=
           (measure_biUnion_finset hG_disj fun _ _ ↦ Metric.isOpen_ball.measurableSet).symm
-      _ ≤ μ S := measure_mono (iUnion₂_subset fun a _ ↦ hsub a.1 a.2)
-  have hsupp_cnt : (Function.support (fun a : F ↦ μ (Metric.ball (y a.1) (r a.1)))).Countable :=
+      _ ≤ μ S := measure_mono (iUnion₂_subset fun a _ ↦ hsub a.val a.property)
+  have hsupp_cnt : (Function.support (fun a : F ↦ μ (Metric.ball (y a.val) (r a.val)))).Countable :=
     Summable.countable_support_ennreal (htsum_le.trans_lt hS).ne
-  have hsupp_univ : Function.support (fun a : F ↦ μ (Metric.ball (y a.1) (r a.1))) = Set.univ := by
+  have hsupp_univ : Function.support (fun a : F ↦ μ (Metric.ball (y a.val) (r a.val))) =
+      Set.univ := by
     refine eq_univ_iff_forall.mpr fun a ↦ ?_
-    let ρ : ℝ := min (r a.1) (r₀ / 2)
-    have hρ_pos : 0 < ρ := lt_min (hr_pos a.1 a.2) (half_pos hμ.r₀_pos)
+    let ρ : ℝ := min (r a.val) (r₀ / 2)
+    have hρ_pos : 0 < ρ := lt_min (hr_pos a.val a.property) (half_pos hμ.r₀_pos)
     have hρ_lt : ρ < r₀ := (min_le_right _ _).trans_lt (half_lt_self hμ.r₀_pos)
-    have hpos : 0 < μ (Metric.ball (y a.1) (r a.1)) :=
-      (hμ.measure_ball_pos (y a.1) hρ_pos hρ_lt).trans_le
+    have hpos : 0 < μ (Metric.ball (y a.val) (r a.val)) :=
+      (hμ.measure_ball_pos (y a.val) hρ_pos hρ_lt).trans_le
         (measure_mono (Metric.ball_subset_ball (min_le_left _ _)))
     exact hpos.ne'
   exact countable_univ_iff.mp (hsupp_univ ▸ hsupp_cnt)
@@ -554,56 +555,57 @@ theorem IsOpenBallAhlforsRegularWith.measure_ball_le_of_vitali_preimage_packing
       Metric.isOpen_ball (hμ'.measure_ball_lt_top y₀ hRY_pos hRY_lt) (fun _ hy ↦ hy) hr_pos
       (fun y hy ↦ by linarith [hr_lt y hy])
   have : Countable G := hG_cnt.to_subtype
-  have hU_cov : U ⊆ ⋃ b : G, Metric.ball b.1 (5 * r b.1) := fun y hy ↦ by
+  have hU_cov : U ⊆ ⋃ b : G, Metric.ball b.val (5 * r b.val) := fun y hy ↦ by
     obtain ⟨b, hbG, hsub⟩ := hG_cov y hy
     exact mem_iUnion.mpr ⟨⟨b, hbG⟩, hsub (Metric.mem_ball_self (hr_pos y hy))⟩
-  have hμ'U_le : μ' U ≤ ∑' b : G, μ' (Metric.ball b.1 (5 * r b.1)) :=
+  have hμ'U_le : μ' U ≤ ∑' b : G, μ' (Metric.ball b.val (5 * r b.val)) :=
     (measure_mono hU_cov).trans (measure_iUnion_le _)
   have hL_pos : 0 < L := zero_lt_one.trans_le hL
   have h5L_ge1 : 1 ≤ 5 * L := by linarith
   have hpoint : ∀ b : G,
-      (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.1 (5 * r b.1)) ≤
-        ∑ i : Fin k, μ (V b.1 i) := fun b ↦ by
-    have hbU : b.1 ∈ U := hGU b.2
-    have h5r_pos : 0 < 5 * r b.1 := mul_pos (by norm_num) (hr_pos b.1 hbU)
-    have h5r_lt : 5 * r b.1 < r₀ := hr_lt b.1 hbU
-    have hscale : (5 * L)⁻¹ * (5 * r b.1) = L⁻¹ * r b.1 := by
+      (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.val (5 * r b.val)) ≤
+        ∑ i : Fin k, μ (V b.val i) := fun b ↦ by
+    have hbU : b.val ∈ U := hGU b.property
+    have h5r_pos : 0 < 5 * r b.val := mul_pos (by norm_num) (hr_pos b.val hbU)
+    have h5r_lt : 5 * r b.val < r₀ := hr_lt b.val hbU
+    have hscale : (5 * L)⁻¹ * (5 * r b.val) = L⁻¹ * r b.val := by
       have hL_ne : L ≠ 0 := hL_pos.ne'
       field_simp [hL_ne]
     calc
-      (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.1 (5 * r b.1))
+      (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.val (5 * r b.val))
         = ∑ _i : Fin k,
-            ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.1 (5 * r b.1)) := by
+            ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.val (5 * r b.val)) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc]
-      _ ≤ ∑ i : Fin k, μ (V b.1 i) := Finset.sum_le_sum fun i _ ↦
+      _ ≤ ∑ i : Fin k, μ (V b.val i) := Finset.sum_le_sum fun i _ ↦
           hμ.mul_measure_ball_le_of_ball_inv_mul_subset hμ' h5L_ge1 h5r_pos h5r_lt
-            (hscale.symm ▸ hV_ball b.1 hbU i)
-  have hprod_disj : Pairwise (Disjoint on fun p : G × Fin k ↦ V p.1.1 p.2) := by
+            (hscale.symm ▸ hV_ball b.val hbU i)
+  have hprod_disj : Pairwise (Disjoint on fun p : G × Fin k ↦ V p.1.val p.2) := by
     rintro ⟨b₁, i₁⟩ ⟨b₂, i₂⟩ hne
     by_cases hb : b₁ = b₂
     · subst hb
       have hi : i₁ ≠ i₂ := fun h ↦ hne (congrArg (b₁, ·) h)
-      exact hV_disj_fiber b₁.1 (hGU b₁.2) hi
-    · exact hV_disj_ball b₁.1 (hGU b₁.2) b₂.1 (hGU b₂.2)
-        (hG_disj b₁.2 b₂.2 (Subtype.coe_ne_coe.mpr hb)) i₁ i₂
-  have hsum_le_E : ∑' b : G, ∑ i : Fin k, μ (V b.1 i) ≤ μ E := by
+      exact hV_disj_fiber b₁.val (hGU b₁.property) hi
+    · exact hV_disj_ball b₁.val (hGU b₁.property) b₂.val (hGU b₂.property)
+        (hG_disj b₁.property b₂.property (Subtype.coe_ne_coe.mpr hb)) i₁ i₂
+  have hsum_le_E : ∑' b : G, ∑ i : Fin k, μ (V b.val i) ≤ μ E := by
     calc
-      ∑' b : G, ∑ i : Fin k, μ (V b.1 i)
-        = ∑' b : G, ∑' i : Fin k, μ (V b.1 i) := by simp_rw [tsum_fintype]
-      _ = ∑' p : G × Fin k, μ (V p.1.1 p.2) :=
-          (tsum_prod' (f := fun p : G × Fin k ↦ μ (V p.1.1 p.2))).symm
-      _ = μ (⋃ p : G × Fin k, V p.1.1 p.2) :=
-          (measure_iUnion hprod_disj fun p ↦ hV_meas p.1.1 (hGU p.1.2) p.2).symm
-      _ ≤ μ E := measure_mono (iUnion_subset fun p ↦ hV_sub p.1.1 (hGU p.1.2) p.2)
+      ∑' b : G, ∑ i : Fin k, μ (V b.val i)
+        = ∑' b : G, ∑' i : Fin k, μ (V b.val i) := by simp_rw [tsum_fintype]
+      _ = ∑' p : G × Fin k, μ (V p.1.val p.2) :=
+          (tsum_prod' (f := fun p : G × Fin k ↦ μ (V p.1.val p.2))).symm
+      _ = μ (⋃ p : G × Fin k, V p.1.val p.2) :=
+          (measure_iUnion hprod_disj fun p ↦ hV_meas p.1.val (hGU p.1.property) p.2).symm
+      _ ≤ μ E := measure_mono (iUnion_subset fun p ↦ hV_sub p.1.val (hGU p.1.property) p.2)
   calc
     (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' U
       ≤ (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ *
-          ∑' b : G, μ' (Metric.ball b.1 (5 * r b.1)) :=
+          ∑' b : G, μ' (Metric.ball b.val (5 * r b.val)) :=
         mul_le_mul_of_nonneg_left hμ'U_le zero_le
     _ = ∑' b : G,
-          (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.1 (5 * r b.1)) :=
+          (k : ℝ≥0∞) * ENNReal.ofReal (C ^ 2 * (5 * L) ^ q)⁻¹ * μ' (Metric.ball b.val
+              (5 * r b.val)) :=
         ENNReal.tsum_mul_left.symm
-    _ ≤ ∑' b : G, ∑ i : Fin k, μ (V b.1 i) := tsum_le_tsum hpoint
+    _ ≤ ∑' b : G, ∑ i : Fin k, μ (V b.val i) := tsum_le_tsum hpoint
     _ ≤ μ E := hsum_le_E
 
 /-- Product-form quantitative Vitali preimage packing bound when $E = B(x_0, R_X)$ with

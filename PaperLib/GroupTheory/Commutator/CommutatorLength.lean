@@ -27,7 +27,9 @@ upper bound `scl([a, b]) ≤ 1 / 2`.
   `Group.isCommutatorProduct_commutatorElement_pow`,
   `Group.stableCommutatorLength_commutatorElement_le_half`: Culler's power-product identity and
   the universal bound `scl([a, b]) ≤ 1 / 2`.
-- `Group.commutatorMap`, `Group.commutatorLength_map_le`, `Group.stableCommutatorLength_map_le`,
+- `Group.commutatorMap`, `Group.commutatorMap_id`, `Group.commutatorMap_comp`,
+  `Group.commutatorLength_map_le`, `Group.commutatorLength_map_of_leftInverse`,
+  `Group.stableCommutatorLength_map_le`, `Group.stableCommutatorLength_map_of_leftInverse`,
   `Group.commutatorLength_prod`, `Group.commutatorWidth_prod`,
   `Group.commutatorWidth_eq_zero_iff`, `Group.commutatorWidth_le_one_iff`,
   `Group.stableCommutatorLength_zpow`, `Group.stableCommutatorLength_eq_zero_of_isOfFinOrder`:
@@ -35,7 +37,7 @@ upper bound `scl([a, b]) ≤ 1 / 2`.
   power homogeneity, and torsion vanishing.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped commutatorElement Topology
@@ -50,7 +52,7 @@ variable {G H : Type*} [Group G] [Group H]
 
 /-- An element `g : G` is a product of `k` simple commutators if there exists a list of `k` pairs
 `(a_i, b_i)` in `G × G` whose commutators `⁅a_i, b_i⁆` multiply in order to `g`. -/
-def IsCommutatorProduct (k : ℕ) (g : G) : Prop :=
+@[expose] def IsCommutatorProduct (k : ℕ) (g : G) : Prop :=
   ∃ l : List (G × G), l.length = k ∧ (l.map fun p ↦ ⁅p.1, p.2⁆).prod = g
 
 /-- Definitional unfolding of `Group.IsCommutatorProduct`. -/
@@ -166,12 +168,13 @@ theorem mem_commutator_iff_exists_isCommutatorProduct {g : G} :
     exact ⟨k, h.inv⟩
 
 /-- Conjugation of `g : ↥(_root_.commutator G)` by `z : G` inside `_root_.commutator G`. -/
-def conjCommutator (z : G) (g : ↥(_root_.commutator G)) : ↥(_root_.commutator G) :=
-  ⟨z * (g : G) * z⁻¹, (instNormalCommutator G).conj_mem g.1 g.2 z⟩
+@[expose] def conjCommutator (z : G) (g : ↥(_root_.commutator G)) : ↥(_root_.commutator G) :=
+  ⟨z * (g : G) * z⁻¹, (instNormalCommutator G).conj_mem g.val g.property z⟩
 
 /-- Definitional unfolding of `Group.conjCommutator`. -/
 theorem conjCommutator_def (z : G) (g : ↥(_root_.commutator G)) :
-    conjCommutator z g = ⟨z * (g : G) * z⁻¹, (instNormalCommutator G).conj_mem g.1 g.2 z⟩ :=
+    conjCommutator z g =
+      ⟨z * (g : G) * z⁻¹, (instNormalCommutator G).conj_mem g.val g.property z⟩ :=
   rfl
 
 /-- Coercion of `Group.conjCommutator z g` to `G`. -/
@@ -205,7 +208,7 @@ theorem conjCommutator_pow (z : G) (g : ↥(_root_.commutator G)) (n : ℕ) :
 /-- The commutator length `cl_G(g)` of an element `g ∈ _root_.commutator G`, defined as the
 greatest lower bound (minimum) of `{k : ℕ | Group.IsCommutatorProduct k (g : G)}`. Taking domain
 `↥(_root_.commutator G)` avoids any junk value outside `[G, G]`. -/
-noncomputable def commutatorLength (g : ↥(_root_.commutator G)) : ℕ :=
+@[expose] noncomputable def commutatorLength (g : ↥(_root_.commutator G)) : ℕ :=
   sInf {k : ℕ | IsCommutatorProduct k (g : G)}
 
 /-- Definitional unfolding of `Group.commutatorLength`. -/
@@ -217,7 +220,7 @@ theorem commutatorLength_def (g : ↥(_root_.commutator G)) :
 theorem isCommutatorProduct_commutatorLength (g : ↥(_root_.commutator G)) :
     IsCommutatorProduct (commutatorLength g) (g : G) :=
   Nat.sInf_mem (s := {k : ℕ | IsCommutatorProduct k (g : G)})
-    (mem_commutator_iff_exists_isCommutatorProduct.mp g.2)
+    (mem_commutator_iff_exists_isCommutatorProduct.mp g.property)
 
 /-- Explicit commutator-list witness realizing `commutatorLength g`. -/
 theorem exists_list_of_commutatorLength (g : ↥(_root_.commutator G)) :
@@ -240,7 +243,7 @@ theorem commutatorLength_le_iff {g : ↥(_root_.commutator G)} {k : ℕ} :
 variable (G) in
 /-- The commutator width `cw(G) ∈ ℕ∞`, defined as the supremum of `(commutatorLength g : ℕ∞)` over
 all `g : ↥(_root_.commutator G)`. -/
-noncomputable def commutatorWidth : ℕ∞ :=
+@[expose] noncomputable def commutatorWidth : ℕ∞ :=
   sSup ((fun g : ↥(_root_.commutator G) ↦ (commutatorLength g : ℕ∞)) '' univ)
 
 variable (G) in
@@ -330,7 +333,7 @@ theorem commutatorLength_commutatorElement_eq_one_iff (x y : G) :
 
 /-- The stable commutator length `scl_G(g)` of `g ∈ _root_.commutator G`, defined as the greatest
 lower bound `sInf ((fun n : ℕ ↦ (commutatorLength (g ^ n) : ℝ) / n) '' Set.Ici 1)`. -/
-noncomputable def stableCommutatorLength (g : ↥(_root_.commutator G)) : ℝ :=
+@[expose] noncomputable def stableCommutatorLength (g : ↥(_root_.commutator G)) : ℝ :=
   sInf ((fun n : ℕ ↦ (commutatorLength (g ^ n) : ℝ) / (n : ℝ)) '' Ici 1)
 
 /-- Definitional unfolding of `Group.stableCommutatorLength`. -/
@@ -482,9 +485,10 @@ theorem stableCommutatorLength_commutatorElement_le_half (a b : G) :
     _ ≤ 1 / 2 + ε := by linarith
 
 /-- Any group homomorphism `f : G →* H` maps `_root_.commutator G` into `_root_.commutator H`. -/
-def commutatorMap (f : G →* H) (g : ↥(_root_.commutator G)) : ↥(_root_.commutator H) :=
+@[expose] def commutatorMap (f : G →* H) (g : ↥(_root_.commutator G)) :
+    ↥(_root_.commutator H) :=
   ⟨f g, by
-    have hmem : f g ∈ (_root_.commutator G).map f := Subgroup.mem_map_of_mem f g.2
+    have hmem : f g ∈ (_root_.commutator G).map f := Subgroup.mem_map_of_mem f g.property
     rw [map_commutator_eq] at hmem
     exact Subgroup.commutator_mono le_top le_top hmem⟩
 
@@ -492,6 +496,19 @@ def commutatorMap (f : G →* H) (g : ↥(_root_.commutator G)) : ↥(_root_.com
 theorem coe_commutatorMap (f : G →* H) (g : ↥(_root_.commutator G)) :
     (commutatorMap f g : H) = f g :=
   rfl
+
+/-- `commutatorMap` acts as the identity for `MonoidHom.id G`. -/
+@[simp, grind =]
+theorem commutatorMap_id (g : ↥(_root_.commutator G)) :
+    commutatorMap (MonoidHom.id G) g = g := by
+  ext; rfl
+
+/-- Functoriality of `commutatorMap` under composition of group homomorphisms. -/
+@[simp, grind =]
+theorem commutatorMap_comp {K : Type*} [Group K] (β : H →* K) (α : G →* H)
+    (g : ↥(_root_.commutator G)) :
+    commutatorMap (β.comp α) g = commutatorMap β (commutatorMap α g) := by
+  ext; rfl
 
 @[simp, grind =]
 theorem commutatorMap_pow (f : G →* H) (g : ↥(_root_.commutator G)) (n : ℕ) :
@@ -519,14 +536,20 @@ theorem stableCommutatorLength_map_le (f : G →* H) (g : ↥(_root_.commutator 
           gcongr
           exact_mod_cast commutatorLength_map_le f (g ^ n)
 
+/-- Commutator length is preserved when `f : G →* H` admits a left inverse `gInv : H →* G`. -/
+theorem commutatorLength_map_of_leftInverse {f : G →* H} {gInv : H →* G}
+    (hfg : gInv.comp f = MonoidHom.id G) (g : ↥(_root_.commutator G)) :
+    commutatorLength (commutatorMap f g) = commutatorLength g := by
+  have hcomp : commutatorMap gInv (commutatorMap f g) = g := by
+    rw [← commutatorMap_comp, hfg, commutatorMap_id]
+  exact le_antisymm (commutatorLength_map_le f g)
+    (by simpa [hcomp] using commutatorLength_map_le gInv (commutatorMap f g))
+
 /-- Group isomorphisms preserve commutator length. -/
 @[simp, grind =]
 theorem commutatorLength_mulEquiv (e : G ≃* H) (g : ↥(_root_.commutator G)) :
-    commutatorLength (commutatorMap (e : G →* H) g) = commutatorLength g := by
-  refine le_antisymm (commutatorLength_map_le (e : G →* H) g) ?_
-  have hback := commutatorLength_map_le (e.symm : H →* G) (commutatorMap (e : G →* H) g)
-  have heq : commutatorMap (e.symm : H →* G) (commutatorMap (e : G →* H) g) = g := by ext; simp
-  rwa [heq] at hback
+    commutatorLength (commutatorMap (e : G →* H) g) = commutatorLength g :=
+  commutatorLength_map_of_leftInverse (gInv := e.symm.toMonoidHom) (by ext; simp) g
 
 /-- Group isomorphisms preserve commutator width. -/
 theorem commutatorWidth_mulEquiv (e : G ≃* H) :
@@ -541,14 +564,21 @@ theorem commutatorWidth_mulEquiv (e : G ≃* H) :
     rw [← commutatorLength_mulEquiv e.symm h]
     exact le_commutatorWidth _
 
+/-- Stable commutator length is preserved when `f : G →* H` admits a left inverse
+`gInv : H →* G`. -/
+theorem stableCommutatorLength_map_of_leftInverse {f : G →* H} {gInv : H →* G}
+    (hfg : gInv.comp f = MonoidHom.id G) (g : ↥(_root_.commutator G)) :
+    stableCommutatorLength (commutatorMap f g) = stableCommutatorLength g := by
+  have hcomp : commutatorMap gInv (commutatorMap f g) = g := by
+    rw [← commutatorMap_comp, hfg, commutatorMap_id]
+  exact le_antisymm (stableCommutatorLength_map_le f g)
+    (by simpa [hcomp] using stableCommutatorLength_map_le gInv (commutatorMap f g))
+
 /-- Group isomorphisms preserve stable commutator length. -/
 @[simp, grind =]
 theorem stableCommutatorLength_mulEquiv (e : G ≃* H) (g : ↥(_root_.commutator G)) :
-    stableCommutatorLength (commutatorMap (e : G →* H) g) = stableCommutatorLength g := by
-  refine le_antisymm (stableCommutatorLength_map_le (e : G →* H) g) ?_
-  have hback := stableCommutatorLength_map_le (e.symm : H →* G) (commutatorMap (e : G →* H) g)
-  have heq : commutatorMap (e.symm : H →* G) (commutatorMap (e : G →* H) g) = g := by ext; simp
-  rwa [heq] at hback
+    stableCommutatorLength (commutatorMap (e : G →* H) g) = stableCommutatorLength g :=
+  stableCommutatorLength_map_of_leftInverse (gInv := e.symm.toMonoidHom) (by ext; simp) g
 
 /-- On a direct product `G × H`, the commutator length of `(g, h)` equals
 `max (commutatorLength g) (commutatorLength h)`. -/
@@ -560,7 +590,7 @@ theorem commutatorLength_prod (g : ↥(_root_.commutator G)) (h : ↥(_root_.com
             rw [commutator_def, commutator_def, commutator_def, ← Subgroup.commutator_prod_prod]
             simp
           rw [hp]
-          exact ⟨g.2, h.2⟩⟩ =
+          exact ⟨g.property, h.property⟩⟩ =
       max (commutatorLength g) (commutatorLength h) := by
   let gh : ↥(_root_.commutator (G × H)) :=
     ⟨((g : G), (h : H)), by
@@ -568,7 +598,7 @@ theorem commutatorLength_prod (g : ↥(_root_.commutator G)) (h : ↥(_root_.com
         rw [commutator_def, commutator_def, commutator_def, ← Subgroup.commutator_prod_prod]
         simp
       rw [hp]
-      exact ⟨g.2, h.2⟩⟩
+      exact ⟨g.property, h.property⟩⟩
   refine le_antisymm ?_ (max_le ?_ ?_)
   · obtain ⟨lg, hlg_len, hlg_prod⟩ :=
       (isCommutatorProduct_commutatorLength g).mono

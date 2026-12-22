@@ -128,39 +128,39 @@ theorem isUnit_toSubalgebra_iff_norm_eq_one_or_neg_one (D : ℤ) (hD : D % 4 = 0
 `±4` Pell solution `p`. -/
 lemma pellFour_star_mul_eq_one (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
-    let x : ℤ := (p.1.1 - D * p.1.2) / 2
-    let s : ℤ := (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4
-    (⟨x, p.1.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) *
-      ⟨s * ((p.1.1 + D * p.1.2) / 2), -s * p.1.2⟩ = 1 := by
+    let x : ℤ := (p.val.1 - D * p.val.2) / 2
+    let s : ℤ := (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4
+    (⟨x, p.val.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) *
+      ⟨s * ((p.val.1 + D * p.val.2) / 2), -s * p.val.2⟩ = 1 := by
   dsimp only
-  set x : ℤ := (p.1.1 - D * p.1.2) / 2
-  set s : ℤ := (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4
-  have hx : 2 * x + D * p.1.2 = p.1.1 := p.2.two_mul_ediv_two_add
-  have hy : (p.1.1 + D * p.1.2) / 2 = x + D * p.1.2 := by
-    rw [show p.1.1 + D * p.1.2 = 2 * (x + D * p.1.2) by linarith]; omega
-  rw [hy, show (⟨s * (x + D * p.1.2), -s * p.1.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) =
-      s • star (⟨x, p.1.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) by ext <;> simp,
+  set x : ℤ := (p.val.1 - D * p.val.2) / 2
+  set s : ℤ := (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4
+  have hx : 2 * x + D * p.val.2 = p.val.1 := p.property.two_mul_ediv_two_add
+  have hy : (p.val.1 + D * p.val.2) / 2 = x + D * p.val.2 := by
+    rw [show p.val.1 + D * p.val.2 = 2 * (x + D * p.val.2) by linarith]; omega
+  rw [hy, show (⟨s * (x + D * p.val.2), -s * p.val.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) =
+      s • star (⟨x, p.val.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) by ext <;> simp,
     mul_smul_comm, ← QuadraticAlgebra.algebraMap_norm_eq_mul_star]
-  have hnorm4 := four_mul_norm_eq_trace_sq_sub D hD ⟨x, p.1.2⟩
+  have hnorm4 := four_mul_norm_eq_trace_sq_sub D hD ⟨x, p.val.2⟩
   dsimp only at hnorm4; rw [hx] at hnorm4
   ext
   · simp only [re_smul, algebraMap_re, smul_eq_mul, re_one]
-    rcases Pell.isSignedPellFourSol_iff.mp p.2 with hp | hp
+    rcases Pell.isSignedPellFourSol_iff.mp p.property with hp | hp
     · rw [show s = 1 by dsimp [s]; rw [hp]; rfl,
-        show (⟨x, p.1.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = 1 by
+        show (⟨x, p.val.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = 1 by
           rw [hp] at hnorm4; omega]; rfl
     · rw [show s = -1 by dsimp [s]; rw [hp]; rfl,
-        show (⟨x, p.1.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1 by
+        show (⟨x, p.val.2⟩ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1 by
           rw [hp] at hnorm4; omega]; rfl
   · simp
 
 /-- Forward map sending `(u, v)` to `((u - D * v) / 2) + v * ω` in model units. -/
 def pellFourToModelUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ where
-  val := ⟨(p.1.1 - D * p.1.2) / 2, p.1.2⟩
+  val := ⟨(p.val.1 - D * p.val.2) / 2, p.val.2⟩
   inv :=
-    let s : ℤ := (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4
-    ⟨s * ((p.1.1 + D * p.1.2) / 2), -s * p.1.2⟩
+    let s : ℤ := (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4
+    ⟨s * ((p.val.1 + D * p.val.2) / 2), -s * p.val.2⟩
   val_inv := pellFour_star_mul_eq_one D hD p
   inv_val := by rw [mul_comm]; exact pellFour_star_mul_eq_one D hD p
 
@@ -180,7 +180,7 @@ def pellFourMulEquivModelUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     Pell.PellFourGroup D ≃* (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ where
   toFun := pellFourToModelUnits D hD
   invFun := modelUnitsToPellFour D hD
-  left_inv p := by ext; exacts [p.2.two_mul_ediv_two_add, rfl]
+  left_inv p := by ext; exacts [p.property.two_mul_ediv_two_add, rfl]
   right_inv ε := Units.ext <| by
     ext
     · change (2 * (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).re +
@@ -190,34 +190,34 @@ def pellFourMulEquivModelUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     · rfl
   map_mul' p q := by
     apply Units.ext
-    set z₁ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD p).1
-    set z₂ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD q).1
-    set z₁₂ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD (p * q)).1
-    have h2z₁ : 2 * z₁ = algebraMap ℤ _ p.1.1 + algebraMap ℤ _ p.1.2 * radicalGen D := by
+    set z₁ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD p).val
+    set z₂ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD q).val
+    set z₁₂ : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D := (pellFourToModelUnits D hD (p * q)).val
+    have h2z₁ : 2 * z₁ = algebraMap ℤ _ p.val.1 + algebraMap ℤ _ p.val.2 * radicalGen D := by
       rw [two_mul_eq_trace_add_im_mul_radicalGen,
-        show z₁.trace = p.1.1 from p.2.two_mul_ediv_two_add]; rfl
-    have h2z₂ : 2 * z₂ = algebraMap ℤ _ q.1.1 + algebraMap ℤ _ q.1.2 * radicalGen D := by
+        show z₁.trace = p.val.1 from p.property.two_mul_ediv_two_add]; rfl
+    have h2z₂ : 2 * z₂ = algebraMap ℤ _ q.val.1 + algebraMap ℤ _ q.val.2 * radicalGen D := by
       rw [two_mul_eq_trace_add_im_mul_radicalGen,
-        show z₂.trace = q.1.1 from q.2.two_mul_ediv_two_add]; rfl
+        show z₂.trace = q.val.1 from q.property.two_mul_ediv_two_add]; rfl
     have h2z₁₂ : 2 * z₁₂ =
-        algebraMap ℤ _ (p * q).1.1 + algebraMap ℤ _ (p * q).1.2 * radicalGen D := by
+        algebraMap ℤ _ (p * q).val.1 + algebraMap ℤ _ (p * q).val.2 * radicalGen D := by
       rw [two_mul_eq_trace_add_im_mul_radicalGen,
-        show z₁₂.trace = (p * q).1.1 from (p * q).2.two_mul_ediv_two_add]; rfl
-    obtain ⟨hU, hV⟩ := p.2.brahmagupta_dvd q.2
+        show z₁₂.trace = (p * q).val.1 from (p * q).property.two_mul_ediv_two_add]; rfl
+    obtain ⟨hU, hV⟩ := p.property.brahmagupta_dvd q.property
     have h4 : (4 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) * z₁₂ =
         (4 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) * (z₁ * z₂) := by
       calc (4 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) * z₁₂
-          = algebraMap ℤ _ (2 * (p * q).1.1) +
-              algebraMap ℤ _ (2 * (p * q).1.2) * radicalGen D := by
+          = algebraMap ℤ _ (2 * (p * q).val.1) +
+              algebraMap ℤ _ (2 * (p * q).val.2) * radicalGen D := by
             rw [show (4 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) * z₁₂ = 2 * (2 * z₁₂) by ring,
               h2z₁₂, map_mul, map_mul, map_ofNat]; ring
-        _ = algebraMap ℤ _ (p.1.1 * q.1.1 + D * p.1.2 * q.1.2) +
-              algebraMap ℤ _ (p.1.1 * q.1.2 + q.1.1 * p.1.2) * radicalGen D := by
+        _ = algebraMap ℤ _ (p.val.1 * q.val.1 + D * p.val.2 * q.val.2) +
+              algebraMap ℤ _ (p.val.1 * q.val.2 + q.val.1 * p.val.2) * radicalGen D := by
             rw [Pell.PellFourGroup.fst_mul, Pell.PellFourGroup.snd_mul,
               Int.mul_ediv_cancel' hU, Int.mul_ediv_cancel' hV]
         _ = (2 * z₁) * (2 * z₂) := by
             rw [h2z₁, h2z₂]; simp only [map_add, map_mul]
-            linear_combination -algebraMap ℤ _ p.1.2 * algebraMap ℤ _ q.1.2 * radicalGen_sq D hD
+            linear_combination -algebraMap ℤ _ p.val.2 * algebraMap ℤ _ q.val.2 * radicalGen_sq D hD
         _ = 4 * (z₁ * z₂) := by ring
     change z₁₂ = z₁ * z₂
     ext
@@ -232,27 +232,27 @@ def pellFourMulEquivModelUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
 lemma coe_pellFourMulEquivModelUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     (pellFourMulEquivModelUnits D hD p : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) =
-      ⟨(p.1.1 - D * p.1.2) / 2, p.1.2⟩ := rfl
+      ⟨(p.val.1 - D * p.val.2) / 2, p.val.2⟩ := rfl
 
 /-- Real coordinate of `pellFourMulEquivModelUnits D hD p`. -/
 @[simp]
 theorem re_pellFourMulEquivModelUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     (pellFourMulEquivModelUnits D hD p : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).re =
-      (p.1.1 - D * p.1.2) / 2 := rfl
+      (p.val.1 - D * p.val.2) / 2 := rfl
 
 /-- Imaginary coordinate of `pellFourMulEquivModelUnits D hD p`. -/
 @[simp]
 theorem im_pellFourMulEquivModelUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     (pellFourMulEquivModelUnits D hD p : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im =
-      p.1.2 := rfl
+      p.val.2 := rfl
 
 /-- First Pell coordinate of `(pellFourMulEquivModelUnits D hD).symm ε`. -/
 @[simp]
 theorem pellFourMulEquivModelUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ) :
-    ((pellFourMulEquivModelUnits D hD).symm ε).1.1 =
+    ((pellFourMulEquivModelUnits D hD).symm ε).val.1 =
       2 * (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).re +
         D * (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
 
@@ -260,17 +260,17 @@ theorem pellFourMulEquivModelUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ 
 @[simp]
 theorem pellFourMulEquivModelUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ) :
-    ((pellFourMulEquivModelUnits D hD).symm ε).1.2 =
+    ((pellFourMulEquivModelUnits D hD).symm ε).val.2 =
       (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
 
 /-- Norm of `pellFourMulEquivModelUnits D hD p` equals `(u ^ 2 - D * v ^ 2) / 4`. -/
 theorem norm_pellFourMulEquivModelUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     (pellFourMulEquivModelUnits D hD p : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm =
-      (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 := by
+      (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 := by
   have h4 := four_mul_norm_eq_trace_sq_sub D hD (pellFourMulEquivModelUnits D hD p)
   rw [re_pellFourMulEquivModelUnits_apply, im_pellFourMulEquivModelUnits_apply,
-    p.2.two_mul_ediv_two_add] at h4; omega
+    p.property.two_mul_ediv_two_add] at h4; omega
 
 /-- Multiplicative isomorphism between `Pell.PellFourGroup D` and `(toSubalgebra D hD)ˣ`. -/
 noncomputable def pellFourMulEquivOrderUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
@@ -283,13 +283,14 @@ noncomputable def pellFourMulEquivOrderUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4
 theorem coe_pellFourMulEquivOrderUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     ((pellFourMulEquivOrderUnits D hD p : toSubalgebra D hD) :
-        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.1.1 : ℚ) / 2, (p.1.2 : ℚ) / 2⟩ := by
+        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.val.1 : ℚ) / 2, (p.val.2 : ℚ) / 2⟩ := by
   change (equivToSubalgebra D hD (pellFourMulEquivModelUnits D hD p) :
       QuadraticAlgebra ℚ (D : ℚ) 0) = _
   rw [coe_equivToSubalgebra_apply, lift_apply, re_pellFourMulEquivModelUnits_apply,
     im_pellFourMulEquivModelUnits_apply]
-  have hx : 2 * (((p.1.1 - D * p.1.2) / 2 : ℤ) : ℚ) + (D : ℚ) * (p.1.2 : ℚ) = (p.1.1 : ℚ) := by
-    exact_mod_cast p.2.two_mul_ediv_two_add
+  have hx : 2 * (((p.val.1 - D * p.val.2) / 2 : ℤ) : ℚ) + (D : ℚ) * (p.val.2 : ℚ) =
+      (p.val.1 : ℚ) := by
+    exact_mod_cast p.property.two_mul_ediv_two_add
   ext <;> [simp [zsmul_eq_mul]; simp [zsmul_eq_mul, div_eq_mul_inv]]
   linarith
 
@@ -297,7 +298,7 @@ theorem coe_pellFourMulEquivOrderUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4
 @[simp]
 theorem pellFourMulEquivOrderUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : (toSubalgebra D hD)ˣ) :
-    (((pellFourMulEquivOrderUnits D hD).symm ε).1.1 : ℚ) =
+    (((pellFourMulEquivOrderUnits D hD).symm ε).val.1 : ℚ) =
       2 * ((ε : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re := by
   have h := congrArg (fun u : (toSubalgebra D hD)ˣ ↦
     ((u : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re)
@@ -308,7 +309,7 @@ theorem pellFourMulEquivOrderUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ 
 @[simp]
 theorem pellFourMulEquivOrderUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : (toSubalgebra D hD)ˣ) :
-    (((pellFourMulEquivOrderUnits D hD).symm ε).1.2 : ℚ) =
+    (((pellFourMulEquivOrderUnits D hD).symm ε).val.2 : ℚ) =
       2 * ((ε : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).im := by
   have h := congrArg (fun u : (toSubalgebra D hD)ˣ ↦
     ((u : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).im)
@@ -319,20 +320,20 @@ theorem pellFourMulEquivOrderUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ 
 theorem norm_pellFourMulEquivOrderUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PellFourGroup D) :
     _root_.Algebra.norm ℤ (pellFourMulEquivOrderUnits D hD p : toSubalgebra D hD) =
-      (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 := by
+      (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 := by
   change _root_.Algebra.norm ℤ (equivToSubalgebra D hD (pellFourMulEquivModelUnits D hD p)) = _
   rw [norm_equivToSubalgebra, norm_pellFourMulEquivModelUnits_apply]
 
 /-- Inverse map from `normOneUnits D hD` to `Pell.PosPellFourGroup D`. -/
 noncomputable def normOneUnitsToPosPellFour (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (u : normOneUnits D hD) : Pell.PosPellFourGroup D :=
-  ⟨((pellFourMulEquivOrderUnits D hD).symm (u : (toSubalgebra D hD)ˣ)).1, by
+  ⟨((pellFourMulEquivOrderUnits D hD).symm (u : (toSubalgebra D hD)ˣ)).val, by
     rw [Pell.isPosSignedPellFourSol_iff]
     set p := (pellFourMulEquivOrderUnits D hD).symm (u : (toSubalgebra D hD)ˣ)
     have hn : _root_.Algebra.norm ℤ (pellFourMulEquivOrderUnits D hD p : toSubalgebra D hD) =
-        1 := by rw [MulEquiv.apply_symm_apply]; exact (mem_normOneUnits_iff D hD _).mp u.2
+        1 := by rw [MulEquiv.apply_symm_apply]; exact (mem_normOneUnits_iff D hD _).mp u.property
     rw [norm_pellFourMulEquivOrderUnits_apply] at hn
-    rcases Pell.isSignedPellFourSol_iff.mp p.2 with hp | hp
+    rcases Pell.isSignedPellFourSol_iff.mp p.property with hp | hp
     · exact hp
     · rw [hp] at hn; norm_num at hn⟩
 
@@ -341,19 +342,20 @@ noncomputable def posPellFourMulEquivNormOneUnits (D : ℤ) (hD : D % 4 = 0 ∨ 
     Pell.PosPellFourGroup D ≃* normOneUnits D hD where
   toFun p := ⟨pellFourMulEquivOrderUnits D hD (Pell.posPellFourToGroup D p), by
     rw [mem_normOneUnits_iff, norm_pellFourMulEquivOrderUnits_apply]
-    change (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 = 1; rw [Pell.isPosSignedPellFourSol_iff.mp p.2]; rfl⟩
+    change (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 =
+        1; rw [Pell.isPosSignedPellFourSol_iff.mp p.property]; rfl⟩
   invFun := normOneUnitsToPosPellFour D hD
   left_inv p := by
     ext <;> [change ((pellFourMulEquivOrderUnits D hD).symm
-        (pellFourMulEquivOrderUnits D hD (Pell.posPellFourToGroup D p))).1.1 = p.1.1;
+        (pellFourMulEquivOrderUnits D hD (Pell.posPellFourToGroup D p))).val.1 = p.val.1;
       change ((pellFourMulEquivOrderUnits D hD).symm
-        (pellFourMulEquivOrderUnits D hD (Pell.posPellFourToGroup D p))).1.2 = p.1.2] <;>
+        (pellFourMulEquivOrderUnits D hD (Pell.posPellFourToGroup D p))).val.2 = p.val.2] <;>
       (rw [MulEquiv.symm_apply_apply]; rfl)
   right_inv u := Subtype.ext <| by
     have h : Pell.posPellFourToGroup D (normOneUnitsToPosPellFour D hD u) =
         (pellFourMulEquivOrderUnits D hD).symm (u : (toSubalgebra D hD)ˣ) := by ext <;> rfl
     change pellFourMulEquivOrderUnits D hD
-      (Pell.posPellFourToGroup D (normOneUnitsToPosPellFour D hD u)) = u.1
+      (Pell.posPellFourToGroup D (normOneUnitsToPosPellFour D hD u)) = u.val
     rw [h, MulEquiv.apply_symm_apply]
   map_mul' p q := Subtype.ext <| by
     have hmul : Pell.posPellFourToGroup D (p * q) =
@@ -369,37 +371,38 @@ noncomputable def posPellFourMulEquivNormOneUnits (D : ℤ) (hD : D % 4 = 0 ∨ 
 theorem coe_posPellFourMulEquivNormOneUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : Pell.PosPellFourGroup D) :
     (((posPellFourMulEquivNormOneUnits D hD p : (toSubalgebra D hD)ˣ) : toSubalgebra D hD) :
-        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.1.1 : ℚ) / 2, (p.1.2 : ℚ) / 2⟩ :=
+        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.val.1 : ℚ) / 2, (p.val.2 : ℚ) / 2⟩ :=
   coe_pellFourMulEquivOrderUnits_apply D hD (Pell.posPellFourToGroup D p)
 
 /-- First Pell coordinate of `(posPellFourMulEquivNormOneUnits D hD).symm u` cast to `ℚ`. -/
 @[simp]
 theorem posPellFourMulEquivNormOneUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (u : normOneUnits D hD) :
-    (((posPellFourMulEquivNormOneUnits D hD).symm u).1.1 : ℚ) =
+    (((posPellFourMulEquivNormOneUnits D hD).symm u).val.1 : ℚ) =
       2 * (((u : (toSubalgebra D hD)ˣ) : toSubalgebra D hD) :
         QuadraticAlgebra ℚ (D : ℚ) 0).re :=
-  pellFourMulEquivOrderUnits_symm_apply_fst D hD u.1
+  pellFourMulEquivOrderUnits_symm_apply_fst D hD u.val
 
 /-- Second Pell coordinate of `(posPellFourMulEquivNormOneUnits D hD).symm u` cast to `ℚ`. -/
 @[simp]
 theorem posPellFourMulEquivNormOneUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (u : normOneUnits D hD) :
-    (((posPellFourMulEquivNormOneUnits D hD).symm u).1.2 : ℚ) =
+    (((posPellFourMulEquivNormOneUnits D hD).symm u).val.2 : ℚ) =
       2 * (((u : (toSubalgebra D hD)ˣ) : toSubalgebra D hD) :
         QuadraticAlgebra ℚ (D : ℚ) 0).im :=
-  pellFourMulEquivOrderUnits_symm_apply_snd D hD u.1
+  pellFourMulEquivOrderUnits_symm_apply_snd D hD u.val
 
 /-- Inverse map from norm-`-1` model units to `-4` Pell solutions. -/
 def modelNegOneNormUnitsToNegPellFour (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ //
       (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1}) :
     {p : ℤ × ℤ // Pell.IsNegSignedPellFourSol D p.1 p.2} :=
-  ⟨((pellFourMulEquivModelUnits D hD).symm ε.1).1, by
-    set p := (pellFourMulEquivModelUnits D hD).symm ε.1
-    have hn : (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 = -1 := by
-      rw [← norm_pellFourMulEquivModelUnits_apply D hD p, MulEquiv.apply_symm_apply]; exact ε.2
-    exact (Pell.isSignedPellFourSol_iff.mp p.2).resolve_left fun hp ↦ by
+  ⟨((pellFourMulEquivModelUnits D hD).symm ε.val).val, by
+    set p := (pellFourMulEquivModelUnits D hD).symm ε.val
+    have hn : (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 = -1 := by
+      rw [← norm_pellFourMulEquivModelUnits_apply D hD p, MulEquiv.apply_symm_apply]; exact
+          ε.property
+    exact (Pell.isSignedPellFourSol_iff.mp p.property).resolve_left fun hp ↦ by
       rw [hp] at hn; norm_num at hn⟩
 
 /-- Bijection between `-4` Pell solutions and norm-`-1` units of the integral quadratic model. -/
@@ -409,59 +412,61 @@ def negPellFourEquivModelNegOneNormUnits (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1
         (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1} where
   toFun p := ⟨pellFourMulEquivModelUnits D hD (Pell.negPellFourToGroup D p), by
     rw [norm_pellFourMulEquivModelUnits_apply]
-    change (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 = -1; rw [Pell.isNegSignedPellFourSol_iff.mp p.2]; rfl⟩
+    change (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 =
+        -1; rw [Pell.isNegSignedPellFourSol_iff.mp p.property]; rfl⟩
   invFun := modelNegOneNormUnitsToNegPellFour D hD
   left_inv p := Subtype.ext <| by
     change ((pellFourMulEquivModelUnits D hD).symm
-      (pellFourMulEquivModelUnits D hD (Pell.negPellFourToGroup D p))).1 = p.1
+      (pellFourMulEquivModelUnits D hD (Pell.negPellFourToGroup D p))).val = p.val
     rw [MulEquiv.symm_apply_apply]; rfl
   right_inv ε := Subtype.ext <| by
     have h : Pell.negPellFourToGroup D (modelNegOneNormUnitsToNegPellFour D hD ε) =
-        (pellFourMulEquivModelUnits D hD).symm ε.1 := by ext <;> rfl
+        (pellFourMulEquivModelUnits D hD).symm ε.val := by ext <;> rfl
     change pellFourMulEquivModelUnits D hD
-      (Pell.negPellFourToGroup D (modelNegOneNormUnitsToNegPellFour D hD ε)) = ε.1
+      (Pell.negPellFourToGroup D (modelNegOneNormUnitsToNegPellFour D hD ε)) = ε.val
     rw [h, MulEquiv.apply_symm_apply]
 
 /-- Real coordinate of `negPellFourEquivModelNegOneNormUnits D hD p`. -/
 @[simp]
 theorem re_negPellFourEquivModelNegOneNormUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : {p : ℤ × ℤ // Pell.IsNegSignedPellFourSol D p.1 p.2}) :
-    (((negPellFourEquivModelNegOneNormUnits D hD p).1 :
-        QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)).re = (p.1.1 - D * p.1.2) / 2 := rfl
+    (((negPellFourEquivModelNegOneNormUnits D hD p).val :
+        QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)).re = (p.val.1 - D * p.val.2) / 2 := rfl
 
 /-- Imaginary coordinate of `negPellFourEquivModelNegOneNormUnits D hD p`. -/
 @[simp]
 theorem im_negPellFourEquivModelNegOneNormUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : {p : ℤ × ℤ // Pell.IsNegSignedPellFourSol D p.1 p.2}) :
-    (((negPellFourEquivModelNegOneNormUnits D hD p).1 :
-        QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)).im = p.1.2 := rfl
+    (((negPellFourEquivModelNegOneNormUnits D hD p).val :
+        QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)).im = p.val.2 := rfl
 
 /-- First Pell coordinate of `(negPellFourEquivModelNegOneNormUnits D hD).symm ε`. -/
 @[simp]
 theorem negPellFourEquivModelNegOneNormUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ //
       (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1}) :
-    ((negPellFourEquivModelNegOneNormUnits D hD).symm ε).1.1 =
-      2 * (ε.1 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).re +
-        D * (ε.1 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
+    ((negPellFourEquivModelNegOneNormUnits D hD).symm ε).val.1 =
+      2 * (ε.val : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).re +
+        D * (ε.val : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
 
 /-- Second Pell coordinate of `(negPellFourEquivModelNegOneNormUnits D hD).symm ε`. -/
 @[simp]
 theorem negPellFourEquivModelNegOneNormUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)ˣ //
       (ε : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).norm = -1}) :
-    ((negPellFourEquivModelNegOneNormUnits D hD).symm ε).1.2 =
-      (ε.1 : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
+    ((negPellFourEquivModelNegOneNormUnits D hD).symm ε).val.2 =
+      (ε.val : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D).im := rfl
 
 /-- Inverse map from norm-`-1` order units to `-4` Pell solutions. -/
 noncomputable def negOneNormUnitsToNegPellFour (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (toSubalgebra D hD)ˣ // _root_.Algebra.norm ℤ (ε : toSubalgebra D hD) = -1}) :
     {p : ℤ × ℤ // Pell.IsNegSignedPellFourSol D p.1 p.2} :=
-  ⟨((pellFourMulEquivOrderUnits D hD).symm ε.1).1, by
-    set p := (pellFourMulEquivOrderUnits D hD).symm ε.1
-    have hn : (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 = -1 := by
-      rw [← norm_pellFourMulEquivOrderUnits_apply D hD p, MulEquiv.apply_symm_apply]; exact ε.2
-    exact (Pell.isSignedPellFourSol_iff.mp p.2).resolve_left fun hp ↦ by
+  ⟨((pellFourMulEquivOrderUnits D hD).symm ε.val).val, by
+    set p := (pellFourMulEquivOrderUnits D hD).symm ε.val
+    have hn : (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 = -1 := by
+      rw [← norm_pellFourMulEquivOrderUnits_apply D hD p, MulEquiv.apply_symm_apply]; exact
+          ε.property
+    exact (Pell.isSignedPellFourSol_iff.mp p.property).resolve_left fun hp ↦ by
       rw [hp] at hn; norm_num at hn⟩
 
 /-- Bijection between `-4` Pell solutions and norm-`-1` units of `toSubalgebra D hD`. -/
@@ -470,17 +475,18 @@ noncomputable def negPellFourEquivNegOneNormUnits (D : ℤ) (hD : D % 4 = 0 ∨ 
       {ε : (toSubalgebra D hD)ˣ // _root_.Algebra.norm ℤ (ε : toSubalgebra D hD) = -1} where
   toFun p := ⟨pellFourMulEquivOrderUnits D hD (Pell.negPellFourToGroup D p), by
     rw [norm_pellFourMulEquivOrderUnits_apply]
-    change (p.1.1 ^ 2 - D * p.1.2 ^ 2) / 4 = -1; rw [Pell.isNegSignedPellFourSol_iff.mp p.2]; rfl⟩
+    change (p.val.1 ^ 2 - D * p.val.2 ^ 2) / 4 =
+        -1; rw [Pell.isNegSignedPellFourSol_iff.mp p.property]; rfl⟩
   invFun := negOneNormUnitsToNegPellFour D hD
   left_inv p := Subtype.ext <| by
     change ((pellFourMulEquivOrderUnits D hD).symm
-      (pellFourMulEquivOrderUnits D hD (Pell.negPellFourToGroup D p))).1 = p.1
+      (pellFourMulEquivOrderUnits D hD (Pell.negPellFourToGroup D p))).val = p.val
     rw [MulEquiv.symm_apply_apply]; rfl
   right_inv ε := Subtype.ext <| by
     have h : Pell.negPellFourToGroup D (negOneNormUnitsToNegPellFour D hD ε) =
-        (pellFourMulEquivOrderUnits D hD).symm ε.1 := by ext <;> rfl
+        (pellFourMulEquivOrderUnits D hD).symm ε.val := by ext <;> rfl
     change pellFourMulEquivOrderUnits D hD
-      (Pell.negPellFourToGroup D (negOneNormUnitsToNegPellFour D hD ε)) = ε.1
+      (Pell.negPellFourToGroup D (negOneNormUnitsToNegPellFour D hD ε)) = ε.val
     rw [h, MulEquiv.apply_symm_apply]
 
 /-- Coercing `negPellFourEquivNegOneNormUnits D hD p` to `QuadraticAlgebra ℚ (D : ℚ) 0` yields
@@ -488,24 +494,24 @@ noncomputable def negPellFourEquivNegOneNormUnits (D : ℤ) (hD : D % 4 = 0 ∨ 
 @[simp]
 theorem coe_negPellFourEquivNegOneNormUnits_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (p : {p : ℤ × ℤ // Pell.IsNegSignedPellFourSol D p.1 p.2}) :
-    (((negPellFourEquivNegOneNormUnits D hD p).1 : toSubalgebra D hD) :
-        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.1.1 : ℚ) / 2, (p.1.2 : ℚ) / 2⟩ :=
+    (((negPellFourEquivNegOneNormUnits D hD p).val : toSubalgebra D hD) :
+        QuadraticAlgebra ℚ (D : ℚ) 0) = ⟨(p.val.1 : ℚ) / 2, (p.val.2 : ℚ) / 2⟩ :=
   coe_pellFourMulEquivOrderUnits_apply D hD (Pell.negPellFourToGroup D p)
 
 /-- First Pell coordinate of `(negPellFourEquivNegOneNormUnits D hD).symm ε` cast to `ℚ`. -/
 @[simp]
 theorem negPellFourEquivNegOneNormUnits_symm_apply_fst (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (toSubalgebra D hD)ˣ // _root_.Algebra.norm ℤ (ε : toSubalgebra D hD) = -1}) :
-    (((negPellFourEquivNegOneNormUnits D hD).symm ε).1.1 : ℚ) =
-      2 * ((ε.1 : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re :=
-  pellFourMulEquivOrderUnits_symm_apply_fst D hD ε.1
+    (((negPellFourEquivNegOneNormUnits D hD).symm ε).val.1 : ℚ) =
+      2 * ((ε.val : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).re :=
+  pellFourMulEquivOrderUnits_symm_apply_fst D hD ε.val
 
 /-- Second Pell coordinate of `(negPellFourEquivNegOneNormUnits D hD).symm ε` cast to `ℚ`. -/
 @[simp]
 theorem negPellFourEquivNegOneNormUnits_symm_apply_snd (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (ε : {ε : (toSubalgebra D hD)ˣ // _root_.Algebra.norm ℤ (ε : toSubalgebra D hD) = -1}) :
-    (((negPellFourEquivNegOneNormUnits D hD).symm ε).1.2 : ℚ) =
-      2 * ((ε.1 : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).im :=
-  pellFourMulEquivOrderUnits_symm_apply_snd D hD ε.1
+    (((negPellFourEquivNegOneNormUnits D hD).symm ε).val.2 : ℚ) =
+      2 * ((ε.val : toSubalgebra D hD) : QuadraticAlgebra ℚ (D : ℚ) 0).im :=
+  pellFourMulEquivOrderUnits_symm_apply_snd D hD ε.val
 
 end TauCeti.QuadraticOrder

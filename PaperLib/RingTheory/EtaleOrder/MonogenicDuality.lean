@@ -55,6 +55,11 @@ $\zeta_{\Lambda, \check{\Lambda}}(s) = \zeta_\Lambda(s)$.
   `EtaleOrder.natCard_prodIntegerOrder_quotient_conductorSubmodule`.
 - `prop:md-rescaled-self-dual-zeta`: `EtaleOrder.exists_unit_conductor_and_rescaled_self_dual`,
   `EtaleOrder.natCard_quotient_adjoin_zero_padic_three`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,8 @@ theorem map_conductorIdeal_comap_eq_conductorSubmodule
   simp only [Submodule.mem_map, Submodule.restrictScalars_mem, Subalgebra.mem_conductorIdeal_iff,
     Submodule.subtype_apply, Subalgebra.mem_conductorSubmodule_iff]
   exact ⟨fun ⟨a, ha, hax⟩ y hy ↦ hax ▸ ha ⟨y, hy⟩, fun hx ↦
-    ⟨⟨x, hΛ (by simpa using hx 1 (prodIntegerOrder K L).one_mem)⟩, fun b ↦ hx b.1 b.2, rfl⟩⟩
+    ⟨⟨x, hΛ (by simpa using hx 1 (prodIntegerOrder K L).one_mem)⟩,
+      fun b ↦ hx b.val b.property, rfl⟩⟩
 
 end ConductorBridge
 
@@ -179,7 +185,7 @@ noncomputable def monogenicPowerBasisOrder {Δ : ∀ i, L i} (hΔ : Δ ∈ prodI
       exact hliV.of_comp
         (Algebra.adjoin 𝒪[K] ({Δ} : Set (∀ i, L i))).toSubmodule.subtype)
     (fun x _ ↦ by
-      have hx := x.2
+      have hx := x.property
       rw [← Subalgebra.mem_toSubmodule, toSubmodule_adjoin_eq_span_pow hΔ,
         Submodule.mem_span_range_iff_exists_fun] at hx
       obtain ⟨c, hc⟩ := hx
@@ -281,7 +287,7 @@ theorem nondegenerate_mulBilinForm_topPowerCoord {Δ : ∀ i, L i} (hΔ : Δ ∈
     have hm_max : ∀ j : Fin pb.dim, m < j → pb.basis.repr x j = 0 := fun j hj ↦ by
       by_contra hne
       exact not_le_of_gt hj (S.le_max' j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩))
-    have hm_lt : (m : ℕ) < Module.finrank K (∀ i, L i) := hdim ▸ m.2
+    have hm_lt : (m : ℕ) < Module.finrank K (∀ i, L i) := hdim ▸ m.isLt
     let y : ∀ i, L i := (pb.basis.repr x m)⁻¹ • Δ ^ (Module.finrank K (∀ i, L i) - 1 - (m : ℕ))
     have hxy1 : topPowerCoord hΔ hspan (x * y) = 1 := by
       conv_lhs => rw [← pb.basis.sum_repr x, Finset.sum_mul, map_sum]
@@ -369,7 +375,7 @@ theorem dualSubmodule_topPowerCoord_adjoin {Δ : ∀ i, L i} (hΔ : Δ ∈ prodI
           pb.basis.repr x j * topPowerCoord hΔ hspan (Δ ^ ((j : ℕ) + k))) ∈
             (1 : Submodule 𝒪[K] K) := Submodule.sum_mem _ fun j hj ↦ by
         have hjgt : (idx : ℕ) < (j : ℕ) := (Finset.mem_filter.mp hj).2
-        have hj_lt : (j : ℕ) < pb.dim := j.2
+        have hj_lt : (j : ℕ) < pb.dim := j.isLt
         set k' := pb.dim - 1 - (j : ℕ)
         have hj_eq : j = ⟨pb.dim - 1 - k', by omega⟩ := Fin.ext (by dsimp [k']; omega)
         have hc_mem : pb.basis.repr x j ∈ (1 : Submodule 𝒪[K] K) :=
@@ -383,7 +389,7 @@ theorem dualSubmodule_topPowerCoord_adjoin {Δ : ∀ i, L i} (hΔ : Δ ∈ prodI
       simpa using Submodule.sub_mem _ hval_mem htail
   rw [toSubmodule_adjoin_eq_span_pow hΔ, ← hdim, Submodule.mem_span_range_iff_exists_fun]
   have hall : ∀ j : Fin pb.dim, ∃ r : 𝒪[K], algebraMap 𝒪[K] K r = pb.basis.repr x j := fun j ↦ by
-    have hj_lt : (j : ℕ) < pb.dim := j.2
+    have hj_lt : (j : ℕ) < pb.dim := j.isLt
     set k := pb.dim - 1 - (j : ℕ)
     have hj_eq : j = ⟨pb.dim - 1 - k, by omega⟩ := Fin.ext (by dsimp [k]; omega)
     exact hj_eq ▸ Submodule.mem_one.mp (hcoord k (by omega))
@@ -463,12 +469,12 @@ theorem natCard_quotient_conductorSubmodule_eq_index {Δ : ∀ i, L i}
     (B.dualSubmodule Λ.toSubmodule)
   set S₂ := (Λ.conductorSubmodule (prodIntegerOrder K L)).submoduleOf Λ.toSubmodule
   let e := Submodule.Quotient.equiv S₁ S₂ (LinearEquiv.ofEq _ _ hD₂) <| Submodule.ext fun x ↦ by
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, S₁, S₂]
-    refine ⟨fun ⟨y, hy, hxy⟩ ↦ ?_, fun hx ↦ ⟨⟨x.1, hD₂.symm ▸ x.2⟩, ?_, rfl⟩⟩
-    · have hxy_val : y.1 = x.1 := congrArg Subtype.val hxy
-      change x.1 ∈ Λ.conductorSubmodule (prodIntegerOrder K L)
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, S₁, S₂]
+    refine ⟨fun ⟨y, hy, hxy⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hD₂.symm ▸ x.property⟩, ?_, rfl⟩⟩
+    · have hxy_val : y.val = x.val := congrArg Subtype.val hxy
+      change x.val ∈ Λ.conductorSubmodule (prodIntegerOrder K L)
       rw [← hxy_val, ← hD₁]; exact hy
-    · change x.1 ∈ B.dualSubmodule (prodIntegerOrder K L).toSubmodule
+    · change x.val ∈ B.dualSubmodule (prodIntegerOrder K L).toSubmodule
       rw [hD₁]; exact hx
   exact (Nat.card_congr e.toEquiv).symm.trans hcard
 
@@ -493,18 +499,19 @@ theorem natCard_prodIntegerOrder_quotient_conductorSubmodule {Δ : ∀ i, L i}
   set N₂ := 𝔣.submoduleOf (prodIntegerOrder K L).toSubmodule
   have hmul := Submodule.card_quotient_mul_card_quotient N₁ N₂ (fun _ hx ↦ h𝔣_le_Λ hx)
   let inc : Λ.toSubmodule →ₗ[𝒪[K]] (prodIntegerOrder K L).toSubmodule :=
-    { toFun := fun x ↦ ⟨x.1, hΛ_le x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hΛ_le x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let φ := N₂.mkQ.comp inc
   have hker : LinearMap.ker φ = 𝔣.submoduleOf Λ.toSubmodule := by
     ext x
-    change N₂.mkQ (inc x) = 0 ↔ x.1 ∈ 𝔣
+    change N₂.mkQ (inc x) = 0 ↔ x.val ∈ 𝔣
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
     rfl
   have hran : LinearMap.range φ = Submodule.map N₂.mkQ N₁ := by
     ext y; simp only [φ, inc, LinearMap.mem_range, LinearMap.comp_apply, Submodule.mem_map]
-    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x.1, hΛ_le x.2⟩, x.2, hx⟩, fun ⟨z, hz, hy⟩ ↦ ⟨⟨z.1, hz⟩, hy⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x.val, hΛ_le x.property⟩, x.property, hx⟩,
+      fun ⟨z, hz, hy⟩ ↦ ⟨⟨z.val, hz⟩, hy⟩⟩
   let eqv := (Submodule.Quotient.equiv (𝔣.submoduleOf Λ.toSubmodule) (LinearMap.ker φ)
       (LinearEquiv.refl _ _) (by ext z; simp [hker])).trans
     (φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hran))
@@ -563,9 +570,9 @@ theorem exists_unit_conductor_and_rescaled_self_dual [DecidableEq ι]
               (Subalgebra.dualOrderSubmodule
                 (LinearMap.rescaledLinearForm ℓ₀ (c : ∀ i, L i)) Λ) ↦
             ((Nat.card (Subalgebra.dualOrderSubmodule
-                (LinearMap.rescaledLinearForm ℓ₀ (c : ∀ i, L i)) Λ ⧸ J.1) : ℂ) ^ s)⁻¹) ↔
+                (LinearMap.rescaledLinearForm ℓ₀ (c : ∀ i, L i)) Λ ⧸ J.val) : ℂ) ^ s)⁻¹) ↔
           Summable (fun I : Ideal.finiteIndexIdeals Λ ↦
-            ((Nat.card (Λ ⧸ I.1) : ℂ) ^ s)⁻¹)) ∧
+            ((Nat.card (Λ ⧸ I.val) : ℂ) ^ s)⁻¹)) ∧
         Submodule.submoduleZeta Λ
             (Subalgebra.dualOrderSubmodule
               (LinearMap.rescaledLinearForm ℓ₀ (c : ∀ i, L i)) Λ) s =
@@ -630,21 +637,22 @@ theorem exists_unit_conductor_and_rescaled_self_dual [DecidableEq ι]
     rw [← hOL_dual, Subalgebra.restrictScalars_dualOrderSubmodule]
     exact ℓ₁.mulBilinForm.dualSubmodule_anti hΛ_le
   let e_scale : Λ_dual.restrictScalars 𝒪[K] ≃ₗ[𝒪[K]] Λ.toSubmodule :=
-    { toFun := fun x ↦ ⟨(c : ∀ i, L i) * x.1, by
-        have hx : x.1 ∈ (↑c⁻¹ : ∀ i, L i) • Λ.toSubmodule := hΛ_dual_eq ▸ x.2
+    { toFun := fun x ↦ ⟨(c : ∀ i, L i) * x.val, by
+        have hx : x.val ∈ (↑c⁻¹ : ∀ i, L i) • Λ.toSubmodule := hΛ_dual_eq ▸ x.property
         obtain ⟨z, hz, hzx⟩ := hx; simpa [← hzx, smul_eq_mul, ← mul_assoc] using hz⟩
-      invFun := fun z ↦ ⟨(↑c⁻¹ : ∀ i, L i) * z.1, by
-        have hmem : (↑c⁻¹ : ∀ i, L i) * z.1 ∈ (↑c⁻¹ : ∀ i, L i) • Λ.toSubmodule := ⟨z.1, z.2, rfl⟩
+      invFun := fun z ↦ ⟨(↑c⁻¹ : ∀ i, L i) * z.val, by
+        have hmem : (↑c⁻¹ : ∀ i, L i) * z.val ∈ (↑c⁻¹ : ∀ i, L i) • Λ.toSubmodule :=
+          ⟨z.val, z.property, rfl⟩
         exact hΛ_dual_eq.symm ▸ hmem⟩
-      map_add' := fun x y ↦ Subtype.ext (mul_add _ x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (mul_smul_comm r (c : ∀ i, L i) x.1)
+      map_add' := fun x y ↦ Subtype.ext (mul_add _ x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (mul_smul_comm r (c : ∀ i, L i) x.val)
       left_inv := fun x ↦ Subtype.ext <| by simp [← mul_assoc]
       right_inv := fun z ↦ Subtype.ext <| by simp [← mul_assoc] }
   have hmap_OL : Submodule.map e_scale.toLinearMap
       ((prodIntegerOrder K L).toSubmodule.submoduleOf (Λ_dual.restrictScalars 𝒪[K])) =
       𝔣.submoduleOf Λ.toSubmodule := Submodule.ext fun z ↦
     ⟨fun ⟨x, hxOL, hxz⟩ ↦ by
-       subst hxz; change (c : ∀ i, L i) * x.1 ∈ 𝔣; rw [hc_eq]; exact ⟨x.1, hxOL, rfl⟩,
+       subst hxz; change (c : ∀ i, L i) * x.val ∈ 𝔣; rw [hc_eq]; exact ⟨x.val, hxOL, rfl⟩,
      fun hz ↦ by
        obtain ⟨y, hyOL, hyz⟩ := hc_eq ▸ hz
        exact ⟨⟨y, hOL_le_dual hyOL⟩, hyOL, Subtype.ext hyz⟩⟩
@@ -661,7 +669,7 @@ theorem exists_unit_conductor_and_rescaled_self_dual [DecidableEq ι]
       invFun := fun z ↦ e_scale.symm z
       map_add' := e_scale.map_add'
       map_smul' := fun a x ↦ Subtype.ext <| by
-        change (c : ∀ i, L i) * (a.1 * x.1) = a.1 * ((c : ∀ i, L i) * x.1); ring
+        change (c : ∀ i, L i) * (a.val * x.val) = a.val * ((c : ∀ i, L i) * x.val); ring
       left_inv := e_scale.left_inv
       right_inv := e_scale.right_inv }
   refine ⟨c, hc_mem, hc_eq, hB', hOL_dual, hcoord_dual, hΛ_dual_eq, hOL_le_dual, hcard_dual,
@@ -686,9 +694,9 @@ theorem natCard_quotient_adjoin_zero_padic_three :
       (Algebra.adjoin 𝒪[ℚ_[3]] ({(0 : Fin 1 → ℚ_[3])} : Set (Fin 1 → ℚ_[3]))).toSubmodule
       (prodIntegerOrder ℚ_[3] (fun _ : Fin 1 ↦ ℚ_[3])).toSubmodule = ⊤ :=
     eq_top_iff.mpr fun x _ ↦ by
-      have hx0 : x.1 = algebraMap 𝒪[ℚ_[3]] (Fin 1 → ℚ_[3]) ⟨x.1 0, x.2 0⟩ := by
+      have hx0 : x.val = algebraMap 𝒪[ℚ_[3]] (Fin 1 → ℚ_[3]) ⟨x.val 0, x.property 0⟩ := by
         ext i; fin_cases i; rfl
-      change x.1 ∈ Algebra.adjoin 𝒪[ℚ_[3]] ({(0 : Fin 1 → ℚ_[3])} : Set (Fin 1 → ℚ_[3]))
+      change x.val ∈ Algebra.adjoin 𝒪[ℚ_[3]] ({(0 : Fin 1 → ℚ_[3])} : Set (Fin 1 → ℚ_[3]))
       rw [hx0]
       exact Subalgebra.algebraMap_mem _ _
   rw [htop]

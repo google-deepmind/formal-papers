@@ -50,6 +50,11 @@ judgment.
   `LaxLogic.not_derives_lax_imp_self_lax`, `LaxLogic.not_derives_imp_lax_to_lax_imp`:
   closed and open Heyting nuclei, algebraic valuation semantics, soundness, and `Fin 3`
   non-collapse and independence benchmarks.
+
+## References
+
+* Ivo Pezlar, *A logic of judgmental existence and its relation to proof irrelevance*,
+  arXiv:2405.14481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

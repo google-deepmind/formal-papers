@@ -30,6 +30,11 @@ Combinatorial foundations for Forman's discrete Morse chain complex on abstract 
   `AbstractSimplicialComplex.sum_incidenceSign_mul_eq_zero`.
 - `AbstractSimplicialComplex.DownUpPath`, `AbstractSimplicialComplex.UpDownPath`,
   `AbstractSimplicialComplex.MorseBoundaryPath`.
+
+## References
+
+* Chong Zheng, *Connecting Discrete Morse Functions via Birth-Death Transitions*,
+  arXiv:2508.15736 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,13 +53,13 @@ section CriticalAndIncidence
 `V`: `q`-simplices whose underlying face participates in no pair of `V`. -/
 abbrev CriticalCell {ι : Type u} (K : AbstractSimplicialComplex ι)
     (V : K.DiscreteGradientField) (q : ℕ) :=
-  {c : K.RealizationCell q // K.IsCriticalFace V c.1}
+  {c : K.RealizationCell q // K.IsCriticalFace V c.val}
 
 /-- Extensionality for `AbstractSimplicialComplex.CriticalCell`. -/
 @[ext]
 theorem CriticalCell.ext {ι : Type u} {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {a b : K.CriticalCell V q}
-    (h : a.1.1.1 = b.1.1.1) : a = b :=
+    (h : a.val.val.val = b.val.val.val) : a = b :=
   Subtype.ext (RealizationCell.ext h)
 
 /-- Canonical equivalence between critical cells of the gradient field `K.gradientFieldOfMorse hf`
@@ -63,14 +68,14 @@ def criticalCellEquivCriticalCells {ι : Type u} (K : AbstractSimplicialComplex 
     {f : TauCeti.SetLike.Face K → ℝ} (hf : K.IsDiscreteMorse f) (q : ℕ) :
     K.CriticalCell (K.gradientFieldOfMorse hf) q ≃ K.criticalCells f q :=
   Equiv.subtypeEquivRight fun c : K.RealizationCell q ↦
-    K.isCriticalFace_gradientFieldOfMorse_iff hf c.1
+    K.isCriticalFace_gradientFieldOfMorse_iff hf c.val
 
 /-- Definitional unfolding of `criticalCellEquivCriticalCells`. -/
 theorem criticalCellEquivCriticalCells_def {ι : Type u} (K : AbstractSimplicialComplex ι)
     {f : TauCeti.SetLike.Face K → ℝ} (hf : K.IsDiscreteMorse f) (q : ℕ) :
     K.criticalCellEquivCriticalCells hf q =
       Equiv.subtypeEquivRight fun c : K.RealizationCell q ↦
-        K.isCriticalFace_gradientFieldOfMorse_iff hf c.1 := by
+        K.isCriticalFace_gradientFieldOfMorse_iff hf c.val := by
   rfl
 
 /-- Evaluation of `criticalCellEquivCriticalCells` on underlying realization cells. -/
@@ -79,7 +84,7 @@ theorem criticalCellEquivCriticalCells_apply_coe {ι : Type u} (K : AbstractSimp
     {f : TauCeti.SetLike.Face K → ℝ} (hf : K.IsDiscreteMorse f) {q : ℕ}
     (c : K.CriticalCell (K.gradientFieldOfMorse hf) q) :
     ((K.criticalCellEquivCriticalCells hf q c : K.criticalCells f q) : K.RealizationCell q) =
-      c.1 := by
+      c.val := by
   rfl
 
 /-- Evaluation of `(criticalCellEquivCriticalCells).symm` on underlying realization cells. -/
@@ -88,7 +93,7 @@ theorem criticalCellEquivCriticalCells_symm_apply_coe {ι : Type u}
     (K : AbstractSimplicialComplex ι) {f : TauCeti.SetLike.Face K → ℝ}
     (hf : K.IsDiscreteMorse f) {q : ℕ} (c : K.criticalCells f q) :
     (((K.criticalCellEquivCriticalCells hf q).symm c :
-        K.CriticalCell (K.gradientFieldOfMorse hf) q) : K.RealizationCell q) = c.1 := by
+        K.CriticalCell (K.gradientFieldOfMorse hf) q) : K.RealizationCell q) = c.val := by
   rfl
 
 variable {ι : Type u} [LinearOrder ι]
@@ -116,7 +121,7 @@ theorem incidenceSign_apply_face (K : AbstractSimplicialComplex ι) (R : Type v)
 /-- The incidence sign vanishes whenever `α` is not a face of `σ`. -/
 theorem incidenceSign_eq_zero_of_not_subset (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     {q : ℕ} (σ : K.RealizationCell (q + 1)) (α : K.RealizationCell q)
-    (h : ¬ α.1.1 ⊆ σ.1.1) : K.incidenceSign R σ α = 0 := by
+    (h : ¬ α.val.val ⊆ σ.val.val) : K.incidenceSign R σ α = 0 := by
   rw [incidenceSign_def]
   exact TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset R σ α h
 
@@ -124,20 +129,20 @@ theorem incidenceSign_eq_zero_of_not_subset (K : AbstractSimplicialComplex ι) (
 @[simp]
 theorem incidenceSign_ne_zero_iff (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     [Nontrivial R] {q : ℕ} (σ : K.RealizationCell (q + 1)) (α : K.RealizationCell q) :
-    K.incidenceSign R σ α ≠ 0 ↔ α.1.1 ⊆ σ.1.1 := by
+    K.incidenceSign R σ α ≠ 0 ↔ α.val.val ⊆ σ.val.val := by
   rw [incidenceSign_def]
   exact TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff R σ α
 
 /-- When `α` is a codimension-one face of `σ`, the incidence sign squares to `1`. -/
 theorem incidenceSign_mul_self (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] {q : ℕ}
-    {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q} (h : α.1.1 ⊆ σ.1.1) :
+    {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q} (h : α.val.val ⊆ σ.val.val) :
     K.incidenceSign R σ α * K.incidenceSign R σ α = 1 := by
   obtain ⟨j, rfl⟩ := (σ.exists_face_eq_iff_subset α).mpr h
   rw [incidenceSign_apply_face, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
 
 /-- Exponential square form of `incidenceSign_mul_self`. -/
 theorem incidenceSign_sq_eq_one (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] {q : ℕ}
-    {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q} (h : α.1.1 ⊆ σ.1.1) :
+    {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q} (h : α.val.val ⊆ σ.val.val) :
     K.incidenceSign R σ α ^ 2 = 1 := by
   rw [sq]
   exact K.incidenceSign_mul_self R h
@@ -151,11 +156,11 @@ theorem sum_incidenceSign_mul_face_eq_zero (K : AbstractSimplicialComplex ι) (R
     (LinearMap.congr_fun (TauCeti.OrderedSimplicialChain.boundary_boundary (K := K) R q)
       (Finsupp.single τ 1))) α
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply] at hbb
+    FunLike.coe_zero, Pi.zero_apply] at hbb
   rw [TauCeti.OrderedSimplicialChain.boundary_single_one,
-    TauCeti.OrderedSimplicialChain.boundaryCell_def, map_sum, Finsupp.finsetSum_apply] at hbb
+    TauCeti.OrderedSimplicialChain.boundaryCell_def, map_sum, sum_apply] at hbb
   simp only [map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hbb
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hbb
   simpa [incidenceSign_def, incidenceSign_apply_face] using hbb
 
 /-- Boundary-squared identity summed over all `(q + 1)`-cells of a finite complex. -/
@@ -169,7 +174,7 @@ theorem sum_incidenceSign_mul_eq_zero (K : AbstractSimplicialComplex ι) (R : Ty
   · rw [Finset.sum_image (fun i _ j _ hij ↦ τ.face_injective hij)]
     exact K.sum_incidenceSign_mul_face_eq_zero R τ α
   · intro σ _ hσ
-    have hnot : ¬ σ.1.1 ⊆ τ.1.1 := by
+    have hnot : ¬ σ.val.val ⊆ τ.val.val := by
       intro hs
       obtain ⟨i, rfl⟩ := (τ.exists_face_eq_iff_subset σ).mpr hs
       exact hσ (Finset.mem_image_of_mem _ (Finset.mem_univ i))
@@ -194,7 +199,7 @@ private lemma finite_list_length_le (X : Type*) [Finite X] :
     Finite.of_surjective
       (Sum.elim (fun _ : Unit ↦ (⟨[], Nat.zero_le (N + 1)⟩ : {l : List X // l.length ≤ N + 1}))
         (fun p : X × {l : List X // l.length ≤ N} ↦
-          ⟨p.1 :: p.2.1, Nat.succ_le_succ p.2.2⟩))
+          ⟨p.1 :: p.2.val, Nat.succ_le_succ p.2.property⟩))
       (fun ⟨l, hl⟩ ↦ by
         cases l with
         | nil => exact ⟨.inl (), rfl⟩
@@ -210,8 +215,8 @@ inductive DownUpPath {ι : Type u} (K : AbstractSimplicialComplex ι)
   | nil : DownUpPath K V q α α
   | cons {γ δ : K.RealizationCell q} (p : DownUpPath K V q α γ)
       (β : K.RealizationCell (q + 1))
-      (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1)
-      (hface : δ.1.1 ⊆ β.1.1) (hne : δ ≠ γ) : DownUpPath K V q α δ
+      (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val)
+      (hface : δ.val.val ⊆ β.val.val) (hne : δ ≠ γ) : DownUpPath K V q α δ
 
 namespace DownUpPath
 
@@ -236,8 +241,8 @@ theorem length_nil (α : K.RealizationCell q) :
 /-- Appending a step increases `DownUpPath.length` by `1`. -/
 @[simp]
 theorem length_cons {α γ δ : K.RealizationCell q} (p : K.DownUpPath V q α γ)
-    (β : K.RealizationCell (q + 1)) (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1)
-    (hface : δ.1.1 ⊆ β.1.1) (hne : δ ≠ γ) :
+    (β : K.RealizationCell (q + 1)) (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val)
+    (hface : δ.val.val ⊆ β.val.val) (hne : δ ≠ γ) :
     (p.cons β hpair hface hne).length = p.length + 1 := by
   rfl
 
@@ -267,15 +272,15 @@ theorem weight_nil [LinearOrder ι] (R : Type v) [Ring R] (α : K.RealizationCel
 @[simp]
 theorem weight_cons [LinearOrder ι] (R : Type v) [Ring R] {α γ δ : K.RealizationCell q}
     (p : K.DownUpPath V q α γ) (β : K.RealizationCell (q + 1))
-    (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1)
-    (hface : δ.1.1 ⊆ β.1.1) (hne : δ ≠ γ) :
+    (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val)
+    (hface : δ.val.val ⊆ β.val.val) (hne : δ ≠ γ) :
     (p.cons β hpair hface hne).weight R =
       p.weight R * (- K.incidenceSign R β γ * K.incidenceSign R β δ) := by
   rfl
 
 private lemma not_pair_of_ne {γ δ : K.RealizationCell q} {β : K.RealizationCell (q + 1)}
-    (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1) (hne : δ ≠ γ) :
-    ¬ ∃ u ∈ V.pairs, u.lower = δ.1 ∧ u.upper = β.1 := by
+    (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val) (hne : δ ≠ γ) :
+    ¬ ∃ u ∈ V.pairs, u.lower = δ.val ∧ u.upper = β.val := by
   rintro ⟨u, hu, hlow, hup⟩
   obtain ⟨u', hu', hlow', hup'⟩ := hpair
   have hu_eq : u = u' := V.isMatching.eq_of_upper_eq hu hu' (hup.trans hup'.symm)
@@ -285,35 +290,36 @@ private lemma not_pair_of_ne {γ δ : K.RealizationCell q} {β : K.RealizationCe
 /-- Embed a `DownUpPath` into a directed walk in `K.hasseGradientDigraph V.pairs`. -/
 def toArrowWalk {α β : K.RealizationCell q} :
     K.DownUpPath V q α β →
-      TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom α.1 β.1
-  | .nil => .nil α.1
+      TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom α.val β.val
+  | .nil => .nil α.val
   | .cons (γ := γ) (δ := δ) p β hpair hface hne =>
       ((p.toArrowWalk).cons ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩).cons
-        ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.2, δ.2]) (not_pair_of_ne hpair hne)⟩
+        ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.property, δ.property])
+            (not_pair_of_ne hpair hne)⟩
 
 /-- Definitional unfolding of `DownUpPath.toArrowWalk` on the trivial path. -/
 @[simp]
 theorem toArrowWalk_nil (α : K.RealizationCell q) :
-    (DownUpPath.nil : K.DownUpPath V q α α).toArrowWalk = TauCeti.ArrowWalk.nil α.1 := by
+    (DownUpPath.nil : K.DownUpPath V q α α).toArrowWalk = TauCeti.ArrowWalk.nil α.val := by
   rfl
 
 /-- Definitional unfolding of `DownUpPath.toArrowWalk` on a step. -/
 theorem toArrowWalk_cons {α γ δ : K.RealizationCell q} (p : K.DownUpPath V q α γ)
-    (β : K.RealizationCell (q + 1)) (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1)
-    (hface : δ.1.1 ⊆ β.1.1) (hne : δ ≠ γ)
-    (hnot : ¬ ∃ u ∈ V.pairs, u.lower = δ.1 ∧ u.upper = β.1) :
+    (β : K.RealizationCell (q + 1)) (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val)
+    (hface : δ.val.val ⊆ β.val.val) (hne : δ ≠ γ)
+    (hnot : ¬ ∃ u ∈ V.pairs, u.lower = δ.val ∧ u.upper = β.val) :
     (p.cons β hpair hface hne).toArrowWalk =
       ((p.toArrowWalk).cons ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩).cons
-        ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.2, δ.2]) hnot⟩ := by
+        ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.property, δ.property]) hnot⟩ := by
   rfl
 
 /-- Definitional match unfolding of `DownUpPath.toArrowWalk`. -/
 theorem toArrowWalk_def {α β : K.RealizationCell q} (p : K.DownUpPath V q α β) :
     p.toArrowWalk = match p with
-      | .nil => .nil α.1
+      | .nil => .nil α.val
       | .cons (γ := γ) (δ := δ) p' β hpair hface hne =>
           ((p'.toArrowWalk).cons ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩).cons
-            ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.2, δ.2])
+            ⟨K.hasseGradientDigraph_adj_down hface (by rw [β.property, δ.property])
               (by
                 rintro ⟨u, hu, hlow, hup⟩
                 obtain ⟨u', hu', hlow', hup'⟩ := hpair
@@ -329,10 +335,10 @@ theorem isPath_toArrowWalk {α β : K.RealizationCell q} (p : K.DownUpPath V q �
 
 private lemma vertices_toArrowWalk_cons {α γ δ : K.RealizationCell q}
     (p : K.DownUpPath V q α γ) (β : K.RealizationCell (q + 1))
-    (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = β.1)
-    (hface : δ.1.1 ⊆ β.1.1) (hne : δ ≠ γ) :
+    (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = β.val)
+    (hface : δ.val.val ⊆ β.val.val) (hne : δ ≠ γ) :
     (p.cons β hpair hface hne).toArrowWalk.vertices =
-      p.toArrowWalk.vertices ++ [β.1, δ.1] := by
+      p.toArrowWalk.vertices ++ [β.val, δ.val] := by
   rw [toArrowWalk_cons (hnot := not_pair_of_ne hpair hne)]
   simp [List.concat_eq_append, List.append_assoc]
 
@@ -402,16 +408,16 @@ private lemma heq_of_vertices_eq {α : K.RealizationCell q} :
   | _, _, .cons (γ := γ₁) (δ := δ₁) p₁ β₁ hp₁ hf₁ hn₁,
       .cons (γ := γ₂) (δ := δ₂) p₂ β₂ hp₂ hf₂ hn₂, h => by
     rw [vertices_toArrowWalk_cons, vertices_toArrowWalk_cons] at h
-    have hlen : ([β₁.1, δ₁.1] : List (TauCeti.SetLike.Face K)).length =
-        [β₂.1, δ₂.1].length := rfl
+    have hlen : ([β₁.val, δ₁.val] : List (TauCeti.SetLike.Face K)).length =
+        [β₂.val, δ₂.val].length := rfl
     obtain ⟨hv, htail⟩ := List.append_inj' h hlen
     simp only [List.cons.injEq, and_true] at htail
     obtain ⟨hβval, hδval⟩ := htail
     have hβ : β₁ = β₂ := RealizationCell.ext (congrArg Subtype.val hβval)
     have hδ : δ₁ = δ₂ := RealizationCell.ext (congrArg Subtype.val hδval)
-    have hlast₁ : p₁.toArrowWalk.vertices.getLast? = some γ₁.1 :=
+    have hlast₁ : p₁.toArrowWalk.vertices.getLast? = some γ₁.val :=
       p₁.toArrowWalk.vertices_getLast?
-    have hlast₂ : p₂.toArrowWalk.vertices.getLast? = some γ₂.1 :=
+    have hlast₂ : p₂.toArrowWalk.vertices.getLast? = some γ₂.val :=
       p₂.toArrowWalk.vertices_getLast?
     rw [hv, hlast₂, Option.some.injEq] at hlast₁
     have hγ : γ₁ = γ₂ := RealizationCell.ext (congrArg Subtype.val hlast₁.symm)
@@ -450,9 +456,9 @@ inductive UpDownPath {ι : Type u} (K : AbstractSimplicialComplex ι)
     K.RealizationCell (q + 1) → Type u
   | nil : UpDownPath K V q σ σ
   | cons {τ υ : K.RealizationCell (q + 1)} (p : UpDownPath K V q σ τ)
-      (α : K.RealizationCell q) (hface : α.1.1 ⊆ τ.1.1)
-      (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = τ.1)
-      (hpair : ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = υ.1) :
+      (α : K.RealizationCell q) (hface : α.val.val ⊆ τ.val.val)
+      (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = τ.val)
+      (hpair : ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = υ.val) :
       UpDownPath K V q σ υ
 
 namespace UpDownPath
@@ -478,9 +484,9 @@ theorem length_nil (σ : K.RealizationCell (q + 1)) :
 /-- Appending a step increases `UpDownPath.length` by `1`. -/
 @[simp]
 theorem length_cons {σ τ υ : K.RealizationCell (q + 1)} (p : K.UpDownPath V q σ τ)
-    (α : K.RealizationCell q) (hface : α.1.1 ⊆ τ.1.1)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = τ.1)
-    (hpair : ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = υ.1) :
+    (α : K.RealizationCell q) (hface : α.val.val ⊆ τ.val.val)
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = τ.val)
+    (hpair : ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = υ.val) :
     (p.cons α hface hunpaired hpair).length = p.length + 1 := by
   rfl
 
@@ -509,9 +515,9 @@ theorem weight_nil [LinearOrder ι] (R : Type v) [Ring R] (σ : K.RealizationCel
 /-- Multiplicative step law for `UpDownPath.weight`. -/
 @[simp]
 theorem weight_cons [LinearOrder ι] (R : Type v) [Ring R] {σ τ υ : K.RealizationCell (q + 1)}
-    (p : K.UpDownPath V q σ τ) (α : K.RealizationCell q) (hface : α.1.1 ⊆ τ.1.1)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = τ.1)
-    (hpair : ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = υ.1) :
+    (p : K.UpDownPath V q σ τ) (α : K.RealizationCell q) (hface : α.val.val ⊆ τ.val.val)
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = τ.val)
+    (hpair : ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = υ.val) :
     (p.cons α hface hunpaired hpair).weight R =
       p.weight R * (- K.incidenceSign R τ α * K.incidenceSign R υ α) := by
   rfl
@@ -519,37 +525,37 @@ theorem weight_cons [LinearOrder ι] (R : Type v) [Ring R] {σ τ υ : K.Realiza
 /-- Embed an `UpDownPath` into a directed walk in `K.hasseGradientDigraph V.pairs`. -/
 def toArrowWalk {σ τ : K.RealizationCell (q + 1)} :
     K.UpDownPath V q σ τ →
-      TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom σ.1 τ.1
-  | .nil => .nil σ.1
+      TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom σ.val τ.val
+  | .nil => .nil σ.val
   | .cons (τ := τ) p α hface hunpaired hpair =>
       ((p.toArrowWalk).cons
-        ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.2, α.2]) hunpaired⟩).cons
+        ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.property, α.property]) hunpaired⟩).cons
         ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩
 
 /-- Definitional unfolding of `UpDownPath.toArrowWalk` on the trivial path. -/
 @[simp]
 theorem toArrowWalk_nil (σ : K.RealizationCell (q + 1)) :
-    (UpDownPath.nil : K.UpDownPath V q σ σ).toArrowWalk = TauCeti.ArrowWalk.nil σ.1 := by
+    (UpDownPath.nil : K.UpDownPath V q σ σ).toArrowWalk = TauCeti.ArrowWalk.nil σ.val := by
   rfl
 
 /-- Definitional unfolding of `UpDownPath.toArrowWalk` on a step. -/
 theorem toArrowWalk_cons {σ τ υ : K.RealizationCell (q + 1)} (p : K.UpDownPath V q σ τ)
-    (α : K.RealizationCell q) (hface : α.1.1 ⊆ τ.1.1)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = τ.1)
-    (hpair : ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = υ.1) :
+    (α : K.RealizationCell q) (hface : α.val.val ⊆ τ.val.val)
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = τ.val)
+    (hpair : ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = υ.val) :
     (p.cons α hface hunpaired hpair).toArrowWalk =
       ((p.toArrowWalk).cons
-        ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.2, α.2]) hunpaired⟩).cons
+        ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.property, α.property]) hunpaired⟩).cons
         ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩ := by
   rfl
 
 /-- Definitional match unfolding of `UpDownPath.toArrowWalk`. -/
 theorem toArrowWalk_def {σ τ : K.RealizationCell (q + 1)} (p : K.UpDownPath V q σ τ) :
     p.toArrowWalk = match p with
-      | .nil => .nil σ.1
+      | .nil => .nil σ.val
       | .cons (τ := τ) p' α hface hunpaired hpair =>
           ((p'.toArrowWalk).cons
-            ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.2, α.2]) hunpaired⟩).cons
+            ⟨K.hasseGradientDigraph_adj_down hface (by rw [τ.property, α.property]) hunpaired⟩).cons
             ⟨K.hasseGradientDigraph_adj.mpr (Or.inl hpair)⟩ := by
   cases p <;> rfl
 
@@ -559,11 +565,11 @@ theorem isPath_toArrowWalk {σ τ : K.RealizationCell (q + 1)} (p : K.UpDownPath
   V.isAcyclic.isPath_arrowWalk p.toArrowWalk
 
 private lemma vertices_toArrowWalk_cons {σ τ υ : K.RealizationCell (q + 1)}
-    (p : K.UpDownPath V q σ τ) (α : K.RealizationCell q) (hface : α.1.1 ⊆ τ.1.1)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = τ.1)
-    (hpair : ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = υ.1) :
+    (p : K.UpDownPath V q σ τ) (α : K.RealizationCell q) (hface : α.val.val ⊆ τ.val.val)
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = τ.val)
+    (hpair : ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = υ.val) :
     (p.cons α hface hunpaired hpair).toArrowWalk.vertices =
-      p.toArrowWalk.vertices ++ [α.1, υ.1] := by
+      p.toArrowWalk.vertices ++ [α.val, υ.val] := by
   rw [toArrowWalk_cons]
   simp [List.concat_eq_append, List.append_assoc]
 
@@ -634,16 +640,16 @@ private lemma heq_of_vertices_eq {σ : K.RealizationCell (q + 1)} :
   | _, _, .cons (τ := τ₁) (υ := υ₁) p₁ α₁ hf₁ hu₁ hp₁,
       .cons (τ := τ₂) (υ := υ₂) p₂ α₂ hf₂ hu₂ hp₂, h => by
     rw [vertices_toArrowWalk_cons, vertices_toArrowWalk_cons] at h
-    have hlen : ([α₁.1, υ₁.1] : List (TauCeti.SetLike.Face K)).length =
-        [α₂.1, υ₂.1].length := rfl
+    have hlen : ([α₁.val, υ₁.val] : List (TauCeti.SetLike.Face K)).length =
+        [α₂.val, υ₂.val].length := rfl
     obtain ⟨hv, htail⟩ := List.append_inj' h hlen
     simp only [List.cons.injEq, and_true] at htail
     obtain ⟨hαval, hυval⟩ := htail
     have hα : α₁ = α₂ := RealizationCell.ext (congrArg Subtype.val hαval)
     have hυ : υ₁ = υ₂ := RealizationCell.ext (congrArg Subtype.val hυval)
-    have hlast₁ : p₁.toArrowWalk.vertices.getLast? = some τ₁.1 :=
+    have hlast₁ : p₁.toArrowWalk.vertices.getLast? = some τ₁.val :=
       p₁.toArrowWalk.vertices_getLast?
-    have hlast₂ : p₂.toArrowWalk.vertices.getLast? = some τ₂.1 :=
+    have hlast₂ : p₂.toArrowWalk.vertices.getLast? = some τ₂.val :=
       p₂.toArrowWalk.vertices_getLast?
     rw [hv, hlast₂, Option.some.injEq] at hlast₁
     have hτ : τ₁ = τ₂ := RealizationCell.ext (congrArg Subtype.val hlast₁.symm)
@@ -684,7 +690,7 @@ structure MorseBoundaryPath {ι : Type u} (K : AbstractSimplicialComplex ι)
   /-- The initial codimension-one face of `σ`. -/
   startFace : K.RealizationCell q
   /-- Inclusion of `startFace` inside `σ`. -/
-  subset : startFace.1.1 ⊆ σ.1.1
+  subset : startFace.val.val ⊆ σ.val.val
   /-- The alternating gradient path from `startFace` to `α`. -/
   path : K.DownUpPath V q startFace α
 
@@ -717,16 +723,17 @@ theorem weight_def [LinearOrder ι] (R : Type v) [Ring R] {σ : K.RealizationCel
 critical), `m` embeds as a directed walk in `K.hasseGradientDigraph V.pairs`. -/
 def toArrowWalk {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q}
     (m : K.MorseBoundaryPath V q σ α)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = m.startFace.1 ∧ u.upper = σ.1) :
-    TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom σ.1 α.1 :=
-  ((TauCeti.ArrowWalk.nil σ.1).cons
-    ⟨K.hasseGradientDigraph_adj_down m.subset (by rw [σ.2, m.startFace.2]) hunpaired⟩).comp
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = m.startFace.val ∧ u.upper = σ.val) :
+    TauCeti.ArrowWalk (K.hasseGradientDigraph V.pairs).AdjHom σ.val α.val :=
+  ((TauCeti.ArrowWalk.nil σ.val).cons
+    ⟨K.hasseGradientDigraph_adj_down m.subset
+        (by rw [σ.property, m.startFace.property]) hunpaired⟩).comp
     m.path.toArrowWalk
 
 /-- Every directed walk induced by a `MorseBoundaryPath` is a simple path. -/
 theorem isPath_toArrowWalk {σ : K.RealizationCell (q + 1)} {α : K.RealizationCell q}
     (m : K.MorseBoundaryPath V q σ α)
-    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = m.startFace.1 ∧ u.upper = σ.1) :
+    (hunpaired : ¬ ∃ u ∈ V.pairs, u.lower = m.startFace.val ∧ u.upper = σ.val) :
     (m.toArrowWalk hunpaired).IsPath :=
   V.isAcyclic.isPath_arrowWalk (m.toArrowWalk hunpaired)
 

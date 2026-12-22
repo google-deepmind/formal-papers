@@ -33,6 +33,12 @@ in the nullspace of matrices whose support bipartite graph is an unbalanced expa
 - `BipartiteGraph.unique_nonneg_of_isUnbalancedExpander`: unique non-negative recovery for
   `k`-sparse non-negative vectors under $(\alpha, \delta)$-unbalanced expansion with
   `2 * (dₗ / dᵤ) * δ > √5 - 1` and `⌈(1 + (dₗ / dᵤ) * δ) * k⌉₊ ≤ α * |n|`.
+
+## References
+
+* Hoi-To Wai, Anna Scaglione, Uzi Harush, Baruch Barzel, Amir Leshem, *RIDS: Robust
+  Identification of Sparse Gene Regulatory Networks from Perturbation Experiments*,
+  arXiv:1612.06565 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,7 +308,7 @@ theorem unique_nonneg_of_nullspace_negSupport_gt {m n : Type*} [Fintype n]
     have hw_ne : x - x₀ ≠ 0 := sub_ne_zero.mpr hne
     have hcard : k + 1 ≤ #(negSupportFinset (x - x₀)) := hnull (x - x₀) hEx hw_ne
     have hdiff : (negSupportFinset (x - x₀) \ (Finset.univ.filter fun j ↦ x₀ j ≠ 0)).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       have hsub : negSupportFinset (x - x₀) ⊆ Finset.univ.filter fun j ↦ x₀ j ≠ 0 :=
         Finset.sdiff_eq_empty_iff_subset.mp hemp
@@ -412,7 +418,7 @@ theorem nullspace_negSupport_gt_of_isUnbalancedExpander {m n : Type*} [Fintype m
   push Not at hlt
   have hS_neg_le_k : #(negSupportFinset w) ≤ k := Nat.lt_succ_iff.mp hlt
   have hS_neg_pos : 0 < #(negSupportFinset w) := by
-    rw [Finset.card_pos, Finset.nonempty_iff_ne_empty]
+    rw [Finset.card_pos, ← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hw_nonneg : ∀ j, 0 ≤ w j := by
       intro j

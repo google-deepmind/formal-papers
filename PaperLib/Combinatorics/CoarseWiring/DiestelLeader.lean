@@ -643,15 +643,17 @@ abbrev DiestelLeaderTwoVert :=
 $h(u) + h(v) = 0$ and $h(u') + h(v') = 0$ are adjacent iff $u \sim u'$ and $v \sim v'$ in
 `horocyclicBinaryTreeGraph`. -/
 noncomputable def diestelLeaderTwo : SimpleGraph DiestelLeaderTwoVert where
-  Adj p q := horocyclicBinaryTreeGraph.Adj p.1.1 q.1.1 ∧ horocyclicBinaryTreeGraph.Adj p.1.2 q.1.2
+  Adj p q :=
+    horocyclicBinaryTreeGraph.Adj p.val.1 q.val.1 ∧
+      horocyclicBinaryTreeGraph.Adj p.val.2 q.val.2
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
-  loopless := ⟨fun p h ↦ horocyclicBinaryTreeGraph.loopless.irrefl p.1.1 h.1⟩
+  loopless := ⟨fun p h ↦ horocyclicBinaryTreeGraph.loopless.irrefl p.val.1 h.1⟩
 
 /-- Adjacency characterization in `SimpleGraph.diestelLeaderTwo`. -/
 @[simp, grind =] lemma diestelLeaderTwo_adj (p q : DiestelLeaderTwoVert) :
     diestelLeaderTwo.Adj p q ↔
-      horocyclicBinaryTreeGraph.Adj p.1.1 q.1.1 ∧
-        horocyclicBinaryTreeGraph.Adj p.1.2 q.1.2 := Iff.rfl
+      horocyclicBinaryTreeGraph.Adj p.val.1 q.val.1 ∧
+        horocyclicBinaryTreeGraph.Adj p.val.2 q.val.2 := Iff.rfl
 
 /-- Finiteness of a ray restriction of a finitely supported lamp configuration. -/
 lemma finite_ray_tail (f : RestrictedBase (Multiplicative (ZMod 2)) (Multiplicative ℤ))
@@ -689,14 +691,14 @@ noncomputable def woessToDL (w : LamplighterGroup) : DiestelLeaderTwoVert :=
     by simp⟩
 
 @[simp] private lemma woessToDL_fst_snd_apply (w : LamplighterGroup) (n : ℕ) :
-    (woessToDL w).1.1.2 n =
+    (woessToDL w).val.1.2 n =
       Multiplicative.toAdd ((w.left : Multiplicative ℤ → Multiplicative (ZMod 2))
         (Multiplicative.ofAdd (Multiplicative.toAdd w.right + n))) := by
   change Multiplicative.toAdd ((w.left : Multiplicative ℤ → Multiplicative (ZMod 2))
     (Multiplicative.ofAdd (Multiplicative.toAdd w.right + 1 * n))) = _; rw [one_mul]
 
 @[simp] private lemma woessToDL_snd_snd_apply (w : LamplighterGroup) (n : ℕ) :
-    (woessToDL w).1.2.2 n =
+    (woessToDL w).val.2.2 n =
       Multiplicative.toAdd ((w.left : Multiplicative ℤ → Multiplicative (ZMod 2))
         (Multiplicative.ofAdd (Multiplicative.toAdd w.right - 1 - n))) := by
   change Multiplicative.toAdd ((w.left : Multiplicative ℤ → Multiplicative (ZMod 2))
@@ -730,7 +732,7 @@ lemma finite_reconstruct_lamps (k : ℤ) (ξ η : ℕ →₀ ZMod 2) :
 /-- Inverse map of Woess's bijection $\Theta^{-1} : V(\mathrm{DL}(2,2)) \to \mathbb{Z}_2 \wr
 \mathbb{Z}$. -/
 def woessOfDL (p : DiestelLeaderTwoVert) : LamplighterGroup :=
-  let k := p.1.1.1; let ξ := p.1.1.2; let η := p.1.2.2
+  let k := p.val.1.1; let ξ := p.val.1.2; let η := p.val.2.2
   ⟨⟨fun z ↦ let m := Multiplicative.toAdd z
       Multiplicative.ofAdd (if k ≤ m then ξ (m - k).toNat else η (k - 1 - m).toNat),
     Subgroup.mem_restrictedPi.mpr (finite_reconstruct_lamps k ξ η)⟩,
@@ -743,9 +745,9 @@ lemma woessToDL_left_inv (w : LamplighterGroup) : woessOfDL (woessToDL w) = w :=
   set k := Multiplicative.toAdd w.right; set m := Multiplicative.toAdd z
   have hz : Multiplicative.ofAdd m = z := ofAdd_toAdd z
   split_ifs with hkm
-  · change Multiplicative.ofAdd ((woessToDL w).1.1.2 (m - k).toNat) = _
+  · change Multiplicative.ofAdd ((woessToDL w).val.1.2 (m - k).toNat) = _
     rw [woessToDL_fst_snd_apply, show k + ((m - k).toNat : ℤ) = m by omega, hz, ofAdd_toAdd]
-  · change Multiplicative.ofAdd ((woessToDL w).1.2.2 (k - 1 - m).toNat) = _
+  · change Multiplicative.ofAdd ((woessToDL w).val.2.2 (k - 1 - m).toNat) = _
     rw [woessToDL_snd_snd_apply, show k - 1 - ((k - 1 - m).toNat : ℤ) = m by omega, hz, ofAdd_toAdd]
 
 /-- Right inverse property of `woessToDL` and `woessOfDL`. -/
@@ -773,24 +775,24 @@ lemma woessToDL_adj_of_switchMove_adj {u v : LamplighterGroup}
       (∀ m : ℤ, m ≠ Multiplicative.toAdd w.right →
         ((w * g).left : Multiplicative ℤ → Multiplicative (ZMod 2)) (Multiplicative.ofAdd m) =
         (w.left : Multiplicative ℤ → Multiplicative (ZMod 2)) (Multiplicative.ofAdd m)) →
-      (woessToDL (w * g)).1.1 = (woessToDL w).1.1.parent ∧
-      (woessToDL w).1.2 = (woessToDL (w * g)).1.2.parent := by
+      (woessToDL (w * g)).val.1 = (woessToDL w).val.1.parent ∧
+      (woessToDL w).val.2 = (woessToDL (w * g)).val.2.parent := by
     intro w g hr hl; set k := Multiplicative.toAdd w.right
     refine ⟨Prod.ext (by change Multiplicative.toAdd (w * g).right = k + 1; exact hr) (by
-        ext n; change (woessToDL (w * g)).1.1.2 n = shiftDown (woessToDL w).1.1.2 n
+        ext n; change (woessToDL (w * g)).val.1.2 n = shiftDown (woessToDL w).val.1.2 n
         rw [shiftDown_apply, woessToDL_fst_snd_apply, woessToDL_fst_snd_apply, hr,
           hl (k + 1 + n) (by omega), show k + 1 + (n : ℤ) = k + ((n + 1 : ℕ) : ℤ) by omega]),
       Prod.ext (by change -k = -Multiplicative.toAdd (w * g).right + 1; rw [hr]; omega) (by
-        ext n; change (woessToDL w).1.2.2 n = shiftDown (woessToDL (w * g)).1.2.2 n
+        ext n; change (woessToDL w).val.2.2 n = shiftDown (woessToDL (w * g)).val.2.2 n
         rw [shiftDown_apply, woessToDL_snd_snd_apply, woessToDL_snd_snd_apply, hr,
           show k + 1 - 1 - ((n + 1 : ℕ) : ℤ) = k - 1 - (n : ℤ) by omega,
           hl (k - 1 - n) (by omega)])⟩
-  have hpos : ∀ w, (woessToDL (w * lamplighterStepPos)).1.1 = (woessToDL w).1.1.parent ∧
-      (woessToDL w).1.2 = (woessToDL (w * lamplighterStepPos)).1.2.parent := fun w ↦
+  have hpos : ∀ w, (woessToDL (w * lamplighterStepPos)).val.1 = (woessToDL w).val.1.parent ∧
+      (woessToDL w).val.2 = (woessToDL (w * lamplighterStepPos)).val.2.parent := fun w ↦
     hgen w lamplighterStepPos (by simp [lamplighterStepPos]) fun _ _ ↦ by
       rw [RestrictedWreathProduct.mul_left_apply]; simp [lamplighterStepPos]
-  have hswp : ∀ w, (woessToDL (w * lamplighterSwitchStepPos)).1.1 = (woessToDL w).1.1.parent ∧
-      (woessToDL w).1.2 = (woessToDL (w * lamplighterSwitchStepPos)).1.2.parent := fun w ↦
+  have hswp : ∀ w, (woessToDL (w * lamplighterSwitchStepPos)).val.1 = (woessToDL w).val.1.parent ∧
+      (woessToDL w).val.2 = (woessToDL (w * lamplighterSwitchStepPos)).val.2.parent := fun w ↦
     hgen w lamplighterSwitchStepPos
       (by simp [lamplighterSwitchStepPos, lamplighterSwitch, lamplighterStepPos]) fun m hmk ↦ by
         rw [RestrictedWreathProduct.mul_left_apply]
@@ -824,8 +826,8 @@ lemma switchMove_adj_of_woessToDL_adj {u v : LamplighterGroup}
     (h : diestelLeaderTwo.Adj (woessToDL u) (woessToDL v)) :
     lamplighterSwitchMoveCayleyGraph.Adj u v := by
   suffices hstep : ∀ a b : LamplighterGroup,
-      (woessToDL a).1.1.parent = (woessToDL b).1.1 →
-      (woessToDL b).1.2.parent = (woessToDL a).1.2 →
+      (woessToDL a).val.1.parent = (woessToDL b).val.1 →
+      (woessToDL b).val.2.parent = (woessToDL a).val.2 →
       lamplighterSwitchMoveCayleyGraph.Adj a b by
     rcases h with ⟨h1 | h1, h2 | h2⟩
     · have hk1 := congrArg Prod.fst h1; have hk2 := congrArg Prod.fst h2
@@ -844,14 +846,14 @@ lemma switchMove_adj_of_woessToDL_adj {u v : LamplighterGroup}
     rcases lt_or_gt_of_ne hz with hlt | hgt
     · let n := (ka - 1 - m).toNat
       have hf := congrFun (congrArg DFunLike.coe (congrArg Prod.snd h2)) n
-      change shiftDown (woessToDL b).1.2.2 n = (woessToDL a).1.2.2 n at hf
+      change shiftDown (woessToDL b).val.2.2 n = (woessToDL a).val.2.2 n at hf
       rw [shiftDown_apply, woessToDL_snd_snd_apply, woessToDL_snd_snd_apply, hkb,
         show ka + 1 - 1 - ((n + 1 : ℕ) : ℤ) = m by omega,
         show ka - 1 - (n : ℤ) = m by omega] at hf
       exact Multiplicative.toAdd.injective hf
     · let n := (m - ka - 1).toNat
       have hf := congrFun (congrArg DFunLike.coe (congrArg Prod.snd h1)) n
-      change shiftDown (woessToDL a).1.1.2 n = (woessToDL b).1.1.2 n at hf
+      change shiftDown (woessToDL a).val.1.2 n = (woessToDL b).val.1.2 n at hf
       rw [shiftDown_apply, woessToDL_fst_snd_apply, woessToDL_fst_snd_apply, hkb,
         show ka + ((n + 1 : ℕ) : ℤ) = m by omega, show ka + 1 + (n : ℤ) = m by omega] at hf
       exact (Multiplicative.toAdd.injective hf).symm

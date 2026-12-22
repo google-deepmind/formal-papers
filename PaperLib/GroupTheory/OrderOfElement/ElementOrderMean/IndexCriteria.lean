@@ -12,6 +12,7 @@ import PaperLib.GroupTheory.Finite.Gaschutz.FrattiniSplitting
 import PaperLib.GroupTheory.Nilpotent.FiniteSupersolvable
 import PaperLib.GroupTheory.PGroup.CyclicMaximal
 import PaperLib.GroupTheory.PGroup.Frattini
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SchurZassenhaus
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Tactic.Positivity
@@ -243,11 +244,11 @@ private lemma peel_central_odd_sylow {G : Type*} [Group G] [Finite G] {p : ℕ} 
     constructor; intro k hk g
     obtain ⟨⟨a, b⟩, hab⟩ := hcompl.surjective g
     have hcomm : Commute (a : G) ((b : G) * k * (b : G)⁻¹) :=
-      (Subgroup.mem_center_iff.mp (hcent a.2) _).symm
+      (Subgroup.mem_center_iff.mp (hcent a.property) _).symm
     have hconj : g * k * g⁻¹ = (b : G) * k * (b : G)⁻¹ := by
       calc g * k * g⁻¹ = (a : G) * ((b : G) * k * (b : G)⁻¹) * (a : G)⁻¹ := by rw [← hab]; group
         _ = (b : G) * k * (b : G)⁻¹ := by rw [hcomm.eq]; group
-    exact hconj ▸ K.mul_mem (K.mul_mem b.2 hk) (K.inv_mem b.2)
+    exact hconj ▸ K.mul_mem (K.mul_mem b.property hk) (K.inv_mem b.property)
   have hK_card : Nat.card K = (P : Subgroup G).index := Nat.eq_of_mul_eq_mul_left Nat.card_pos
     (hcompl.card_mul_card.trans (P : Subgroup G).card_mul_index.symm)
   have hcop : (Nat.card (P : Subgroup G)).Coprime (Nat.card K) := by rw [hK_card]; exact hcop_idx
@@ -420,7 +421,7 @@ private lemma inv_conj_odd_part_of_no_central_odd_sylow {G : Type*} [Group G] [F
           Nat.factorization_eq_zero_of_not_dvd fun h ↦
             hp2.ne' ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h))
         rw [hG_card, Nat.factorization_mul (pow_ne_zero _ (by decide)) hu_pos.ne',
-          Finsupp.add_apply, h2_fact, zero_add]
+          add_apply, h2_fact, zero_add]
       have : Fact p.Prime := ⟨hp⟩
       let P : Sylow p G := Sylow.ofCard P₀ (by rw [hP₀_card, hfactG])
       have hb₀_comm : b₀⁻¹ * y₀ * b₀ = y₀ := by
@@ -570,7 +571,7 @@ private lemma card_filter_notMem_of_index_two {G : Type*} [Group G] [Fintype G]
   have hcard_in : (Finset.univ.filter (fun g : G ↦ g ∈ C)).card = Nat.card C := by
     rw [Nat.card_eq_fintype_card]
     exact (Finset.card_bij (fun (y : C) _ ↦ (y : G))
-      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩)
+      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun g hg ↦ ⟨⟨g, (Finset.mem_filter.mp hg).2⟩, Finset.mem_univ _, rfl⟩)).symm
   have hadd := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset G))
@@ -598,7 +599,7 @@ private lemma sum_zpowers_add_compl_le {G : Type*} [Group G] [Finite G] {x : G}
       Monoid.elementOrderSum C := by
     rw [Monoid.elementOrderSum_eq_sum]
     exact (Finset.sum_bij (fun (y : C) _ ↦ (y : G))
-      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩)
+      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun g hg ↦ ⟨⟨g, (Finset.mem_filter.mp hg).2⟩, Finset.mem_univ _, rfl⟩)
       (fun y _ ↦ (Subgroup.orderOf_coe y).symm)).symm
@@ -635,7 +636,7 @@ private lemma prod_zpowers_mul_compl_le {G : Type*} [Group G] [Finite G] {x : G}
       elementOrderProd C := by
     rw [elementOrderProd_eq_prod]
     exact (Finset.prod_bij (fun (y : C) _ ↦ (y : G))
-      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩)
+      (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun g hg ↦ ⟨⟨g, (Finset.mem_filter.mp hg).2⟩, Finset.mem_univ _, rfl⟩)
       (fun y _ ↦ (Subgroup.orderOf_coe y).symm)).symm
@@ -981,7 +982,9 @@ private lemma odd_part_eq_one_of_prodRatio_gt_s3 {G : Type*} [Group G] [Finite G
       rw [Real.mul_rpow (by positivity) (by positivity),
         ← Real.rpow_natCast (648 : ℝ), ← Real.rpow_natCast (elementOrderProd G : ℝ),
         ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ 648), ← Real.rpow_mul (Nat.cast_nonneg _)]
-      congr 1 <;> [congr 1; congr 1] <;> [push_cast; push_cast] <;> field_simp
+      congr 1
+      · congr 1; field_simp
+      · congr 1; push_cast; field_simp
     have hrhs : ((Nat.card G : ℝ) ^ (6 * Nat.card G)) ^ ((6 * (Nat.card G : ℝ))⁻¹) =
         (Nat.card G : ℝ) := by
       rw [← Real.rpow_natCast (Nat.card G : ℝ), ← Real.rpow_mul (Nat.cast_nonneg _)]

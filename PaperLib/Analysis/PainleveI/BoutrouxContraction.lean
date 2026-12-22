@@ -523,37 +523,39 @@ theorem exists_isPainleveIOn_sub_sqrt_isBigO :
   have hcontract : ContractingWith (1 / 3 : ℝ≥0) (hmaps.restrict T B B) := by
     refine ⟨by norm_num, lipschitzWith_iff_dist_le_mul.mpr fun x y ↦ ?_⟩
     push_cast
-    change dist (T x.1) (T y.1) ≤ (1 / 3 : ℝ) * dist x.1 y.1
+    change dist (T x.val) (T y.val) ≤ (1 / 3 : ℝ) * dist x.val y.val
     rw [BoundedContinuousFunction.dist_le (by positivity)]
     intro s
-    have hxB : ‖x.1‖ ≤ 2 * R₀ := by
-      have hx2 : x.1 ∈ B := x.2
+    have hxB : ‖x.val‖ ≤ 2 * R₀ := by
+      have hx2 : x.val ∈ B := x.property
       rwa [Metric.mem_closedBall, dist_zero_right] at hx2
-    have hyB : ‖y.1‖ ≤ 2 * R₀ := by
-      have hy2 : y.1 ∈ B := y.2
+    have hyB : ‖y.val‖ ≤ 2 * R₀ := by
+      have hy2 : y.val ∈ B := y.property
       rwa [Metric.mem_closedBall, dist_zero_right] at hy2
-    let d := dist x.1 y.1
+    let d := dist x.val y.val
     have hd_nonneg : 0 ≤ d := dist_nonneg
     let K_diff := (C_q / S + 4 * R₀ * C_β / S) * d
-    have hg_diff_bound : ∀ t ≥ S, |g_of x.1 t - g_of y.1 t| ≤ K_diff * t ^ (-(3 / 2 : ℝ)) := by
+    have hg_diff_bound : ∀ t ≥ S, |g_of x.val t - g_of y.val t| ≤ K_diff * t ^ (-(3 / 2 : ℝ)) := by
       intro t ht
       have ht_pos : 0 < t := hS_pos.trans_le ht
       have ht_max : max 1 (boutrouxVar 1) ≤ t := (max_le hS_ge1 hS_var1).trans ht
       obtain ⟨hq_le, hβ_le, _⟩ := hcoeff t ht_max
-      have hxy_t : |x.1 t - y.1 t| ≤ d := by
+      have hxy_t : |x.val t - y.val t| ≤ d := by
         simpa [Real.dist_eq] using
-          BoundedContinuousFunction.dist_coe_le_dist (f := x.1) (g := y.1) t
-      have hsum_t : |x.1 t + y.1 t| ≤ 4 * R₀ := by
-        have hx_t : |x.1 t| ≤ ‖x.1‖ := by simpa [Real.norm_eq_abs] using x.1.norm_coe_le_norm t
-        have hy_t : |y.1 t| ≤ ‖y.1‖ := by simpa [Real.norm_eq_abs] using y.1.norm_coe_le_norm t
-        linarith [abs_add_le (x.1 t) (y.1 t)]
+          BoundedContinuousFunction.dist_coe_le_dist (f := x.val) (g := y.val) t
+      have hsum_t : |x.val t + y.val t| ≤ 4 * R₀ := by
+        have hx_t : |x.val t| ≤ ‖x.val‖ := by
+            simpa [Real.norm_eq_abs] using x.val.norm_coe_le_norm t
+        have hy_t : |y.val t| ≤ ‖y.val‖ := by
+            simpa [Real.norm_eq_abs] using y.val.norm_coe_le_norm t
+        linarith [abs_add_le (x.val t) (y.val t)]
       have ht_inv : t ^ (-2 : ℝ) ≤ S⁻¹ :=
         (Real.rpow_le_rpow_of_nonpos hS_pos ht (by norm_num)).trans
           (rpow_neg_le_inv hS_ge1 (by norm_num))
-      have hdiff_alg : g_of x.1 t - g_of y.1 t =
-          boutrouxLinCoeff 1 0 t * t ^ (-(3 / 2 : ℝ)) * (x.1 t - y.1 t) +
+      have hdiff_alg : g_of x.val t - g_of y.val t =
+          boutrouxLinCoeff 1 0 t * t ^ (-(3 / 2 : ℝ)) * (x.val t - y.val t) +
             boutrouxQuadCoeff t * (t ^ (-(3 / 2 : ℝ))) ^ 2 *
-              (x.1 t + y.1 t) * (x.1 t - y.1 t) := by
+              (x.val t + y.val t) * (x.val t - y.val t) := by
         dsimp [g_of]; ring
       have hp_comb : t ^ (-(1 / 2 : ℝ)) * (t ^ (-(3 / 2 : ℝ))) ^ 2 =
           t ^ (-2 : ℝ) * t ^ (-(3 / 2 : ℝ)) := by
@@ -561,10 +563,10 @@ theorem exists_isPainleveIOn_sub_sqrt_isBigO :
           ← Real.rpow_add ht_pos]
         congr 1; push_cast; norm_num
       rw [hdiff_alg]
-      have hpart1 : |boutrouxLinCoeff 1 0 t * t ^ (-(3 / 2 : ℝ)) * (x.1 t - y.1 t)| ≤
+      have hpart1 : |boutrouxLinCoeff 1 0 t * t ^ (-(3 / 2 : ℝ)) * (x.val t - y.val t)| ≤
           C_q / S * d * t ^ (-(3 / 2 : ℝ)) := by
         rw [abs_mul, abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht_pos _)]
-        calc |boutrouxLinCoeff 1 0 t| * t ^ (-(3 / 2 : ℝ)) * |x.1 t - y.1 t|
+        calc |boutrouxLinCoeff 1 0 t| * t ^ (-(3 / 2 : ℝ)) * |x.val t - y.val t|
           _ ≤ (C_q * t ^ (-2 : ℝ)) * t ^ (-(3 / 2 : ℝ)) * d :=
             mul_le_mul (mul_le_mul_of_nonneg_right hq_le (Real.rpow_nonneg ht_pos.le _))
               hxy_t (abs_nonneg _) (by positivity)
@@ -574,11 +576,11 @@ theorem exists_isPainleveIOn_sub_sqrt_isBigO :
                 (Real.rpow_nonneg ht_pos.le _)) hd_nonneg
           _ = C_q / S * d * t ^ (-(3 / 2 : ℝ)) := by ring
       have hpart2 : |boutrouxQuadCoeff t * (t ^ (-(3 / 2 : ℝ))) ^ 2 *
-            (x.1 t + y.1 t) * (x.1 t - y.1 t)| ≤
+            (x.val t + y.val t) * (x.val t - y.val t)| ≤
           4 * R₀ * C_β / S * d * t ^ (-(3 / 2 : ℝ)) := by
         rw [abs_mul, abs_mul, abs_mul, abs_of_pos (pow_pos (Real.rpow_pos_of_pos ht_pos _) 2)]
         calc |boutrouxQuadCoeff t| * (t ^ (-(3 / 2 : ℝ))) ^ 2 *
-              |x.1 t + y.1 t| * |x.1 t - y.1 t|
+              |x.val t + y.val t| * |x.val t - y.val t|
           _ ≤ (C_β * t ^ (-(1 / 2 : ℝ))) * (t ^ (-(3 / 2 : ℝ))) ^ 2 * (4 * R₀) * d :=
             mul_le_mul
               (mul_le_mul
@@ -596,15 +598,15 @@ theorem exists_isPainleveIOn_sub_sqrt_isBigO :
       exact (abs_add_le _ _).trans ((add_le_add hpart1 hpart2).trans_eq (by dsimp [K_diff]; ring))
     obtain ⟨_, hG_diff_b, _, _⟩ :=
       hyperbolicGreen_props hS_pos (by norm_num : (1 : ℝ) < 3 / 2) (by dsimp [K_diff]; positivity)
-        (by linarith : 2 * (3 / 2 : ℝ) ≤ S) ((hg_cont x.1).sub (hg_cont y.1)) hg_diff_bound
+        (by linarith : 2 * (3 / 2 : ℝ) ≤ S) ((hg_cont x.val).sub (hg_cont y.val)) hg_diff_bound
     set m := max s S
     have hm_ge : S ≤ m := le_max_right s S
     have hm_pos : 0 < m := hS_pos.trans_le hm_ge
     rw [Real.dist_eq]
-    change |F_raw x.1 s - F_raw y.1 s| ≤ (1 / 3 : ℝ) * d
+    change |F_raw x.val s - F_raw y.val s| ≤ (1 / 3 : ℝ) * d
     dsimp [F_raw]
-    rw [← mul_sub, hG_sub x.1 y.1 m hm_ge, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hm_pos _)]
-    calc m ^ (3 / 2 : ℝ) * |hyperbolicGreen S (fun t ↦ g_of x.1 t - g_of y.1 t) m|
+    rw [← mul_sub, hG_sub x.val y.val m hm_ge, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hm_pos _)]
+    calc m ^ (3 / 2 : ℝ) * |hyperbolicGreen S (fun t ↦ g_of x.val t - g_of y.val t) m|
       _ ≤ m ^ (3 / 2 : ℝ) * (3 / 2 * K_diff * m ^ (-(3 / 2 : ℝ))) :=
         mul_le_mul_of_nonneg_left (hG_diff_b m hm_ge) (Real.rpow_nonneg hm_pos.le _)
       _ = 3 / 2 * K_diff * (m ^ (3 / 2 : ℝ) * m ^ (-(3 / 2 : ℝ))) := by ring

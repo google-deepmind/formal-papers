@@ -36,6 +36,11 @@ standard Lean axioms via bivariate Rédei polynomials and projective line double
 * `Projectivization.exists_small_minimal_line_mod_three_witness`: odd-characteristic witness in
   `ℙ (ZMod 3) (Fin 3 → ZMod 3)` (`PG(2, 3)`) realizing both congruence classes `1` and `4` modulo
   `3` and witnessing sharpness of `Nat.card K + 1 < B.ncard`.
+
+## References
+
+* Sam Adriaensen, Peter Sziklai, Zsuzsa Weiner, *A note on short minimal codes from
+  subgeometries*, arXiv:2511.15372 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,7 +276,7 @@ private lemma exists_eq_nonVertLine_of_yInfty_notMem {K : Type*} [Field K]
   let α : (Fin 3 → K) →ₗ[K] K := (b 0 : Module.Dual K (Fin 3 → K))
   have hα_ne : α ≠ 0 := fun h0 ↦ b.ne_zero 0 (Subtype.ext h0)
   have hα_mem : α ∈ M.submodule.dualAnnihilator := by
-    rw [← Subspace.submodule_dualAnnihilator]; exact (b 0).2
+    rw [← Subspace.submodule_dualAnnihilator]; exact (b 0).property
   have hM_le_ker : M.submodule ≤ LinearMap.ker α := fun v hv ↦
     LinearMap.mem_ker.mpr ((Submodule.mem_dualAnnihilator α).mp hα_mem v hv)
   have hα_surj : Function.Surjective α := fun r ↦ by
@@ -344,15 +349,15 @@ private lemma exists_chart_of_isTangentLineAt {K V : Type*} [Field K] [AddCommGr
     have hsum : c 0 • v₀ + c 1 • v₁ + c 2 • v₂ = 0 := by simpa [g] using hc
     have heq_neg : c 0 • v₀ + c 1 • v₁ = -(c 2 • v₂) := eq_neg_of_add_eq_zero_left hsum
     have hLW : c 0 • v₀ + c 1 • v₁ ∈ LInf.submodule ⊓ W :=
-      ⟨LInf.submodule.add_mem (LInf.submodule.smul_mem _ ((b₀ 0 : P₀) : LInf.submodule).2)
+      ⟨LInf.submodule.add_mem (LInf.submodule.smul_mem _ ((b₀ 0 : P₀) : LInf.submodule).property)
         (LInf.submodule.smul_mem _ hv₁_L),
-        heq_neg ▸ W.neg_mem (W.smul_mem _ (b₂ 0).2)⟩
+        heq_neg ▸ W.neg_mem (W.smul_mem _ (b₂ 0).property)⟩
     rw [hW.inf_eq_bot, Submodule.mem_bot] at hLW
     have hc2 : c 2 = 0 := (smul_eq_zero.mp (neg_eq_zero.mp (heq_neg ▸ hLW))).resolve_right
       (fun h0 ↦ b₂.ne_zero 0 (Subtype.ext h0))
     have hsumL : c 0 • ((b₀ 0 : P₀) : LInf.submodule) + c 1 • u₁ = 0 := Subtype.ext hLW
     have hP₀₁ : c 0 • ((b₀ 0 : P₀) : LInf.submodule) ∈ P₀ ⊓ P₁ :=
-      ⟨P₀.smul_mem _ (b₀ 0).2,
+      ⟨P₀.smul_mem _ (b₀ 0).property,
         (eq_neg_of_add_eq_zero_left hsumL) ▸
           P₁.neg_mem (P₁.smul_mem _ (Submodule.mem_span_singleton_self u₁))⟩
     rw [inf_comm, hP₀.inf_eq_bot, Submodule.mem_bot] at hP₀₁
@@ -1119,7 +1124,7 @@ private lemma isMinimalBlockingSet_baerLinearSet :
       2 ≤ (((L : Set (ℙ GF4 (Fin 3 → GF4))) ∩ linearSet GF4 baerSubmodule) \ {P}).ncard := by
     intro L hLP hnot_tang
     rw [isTangentLineAt_iff_inter_diff_eq_empty hLP hPB] at hnot_tang
-    obtain ⟨Q, ⟨hQL, hQB⟩, hQP⟩ := Set.nonempty_iff_ne_empty.mpr hnot_tang
+    obtain ⟨Q, ⟨hQL, hQB⟩, hQP⟩ := Set.ne_empty_iff_nonempty.mp hnot_tang
     have hle := natCard_le_ncard_sdiff_singleton_of_two_mem_linearSet hLP.1 hQL hPB hQB
       (Ne.symm hQP)
     rwa [Nat.card_zmod] at hle

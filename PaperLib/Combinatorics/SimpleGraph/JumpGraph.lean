@@ -48,6 +48,11 @@ characterizing all finite nonempty simple graphs satisfying `G.jumpGraph ≃g G`
   `SimpleGraph.nonempty_jumpGraph_iso_self_iff`,
   `SimpleGraph.nonempty_compl_lineGraph_iso_self_iff`,
   `SimpleGraph.nonempty_lineGraph_iso_compl_iff`.
+
+## References
+
+* Fran Herr, Legrand Jones, *Iterated Jump Graphs*, arXiv:2205.01796 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ theorem jumpGraph_compl_eq_lineGraph (G : SimpleGraph V) : G.jumpGraphᶜ = G.li
 subsets of `V` (disjointness automatically implies distinctness since edges are nonempty). -/
 @[simp, grind =]
 theorem jumpGraph_adj {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
-    G.jumpGraph.Adj e₁ e₂ ↔ Disjoint (e₁.1 : Set V) (e₂.1 : Set V) := by
+    G.jumpGraph.Adj e₁ e₂ ↔ Disjoint (e₁.val : Set V) (e₂.val : Set V) := by
   rw [jumpGraph, compl_adj, lineGraph, Set.disjoint_iff_inter_eq_empty,
     ← Set.not_nonempty_iff_eq_empty]
   refine ⟨fun h ↦ fun hne ↦ h.2 ⟨h.1, hne⟩, fun h ↦ ⟨?_, fun h' ↦ h h'.2⟩⟩
@@ -92,16 +97,16 @@ theorem jumpGraph_adj {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
 
 /-- Pointwise vertex-membership form of adjacency in `G.jumpGraph`. -/
 theorem jumpGraph_adj_iff_not_mem {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
-    G.jumpGraph.Adj e₁ e₂ ↔ ∀ v : V, ¬ (v ∈ e₁.1 ∧ v ∈ e₂.1) := by
+    G.jumpGraph.Adj e₁ e₂ ↔ ∀ v : V, ¬ (v ∈ e₁.val ∧ v ∈ e₂.val) := by
   rw [jumpGraph_adj, Set.disjoint_left]
   exact ⟨fun h v ⟨h1, h2⟩ ↦ h h1 h2, fun h v h1 h2 ↦ h v ⟨h1, h2⟩⟩
 
 /-- Decidable adjacency on `G.jumpGraph` from decidable equality on `V`. -/
 instance instDecidableRelJumpGraphAdj [DecidableEq V] (G : SimpleGraph V) :
     DecidableRel G.jumpGraph.Adj := fun e₁ e₂ ↦
-  decidable_of_iff (Disjoint e₁.1.toFinset e₂.1.toFinset) <| by
+  decidable_of_iff (Disjoint e₁.val.toFinset e₂.val.toFinset) <| by
     have hcoe (z : Sym2 V) : (z.toFinset : Set V) = (z : Set V) := by ext x; simp
-    rw [jumpGraph_adj, ← hcoe e₁.1, ← hcoe e₂.1, Finset.disjoint_coe]
+    rw [jumpGraph_adj, ← hcoe e₁.val, ← hcoe e₂.val, Finset.disjoint_coe]
 
 /-- The jump graph of the empty graph `⊥` is `⊥`. -/
 @[simp]
@@ -189,7 +194,7 @@ lemma Copy.toJumpGraphEmbedding_def (f : Copy G H) :
 
 @[simp]
 theorem Copy.toJumpGraphEmbedding_apply (f : Copy G H) (e : G.edgeSet) :
-    (f.toJumpGraphEmbedding e : Sym2 W) = e.1.map f := by rfl
+    (f.toJumpGraphEmbedding e : Sym2 W) = e.val.map f := by rfl
 
 /-- Lift a copy `f : Copy G H` to a copy `Copy G.jumpGraph H.jumpGraph`. -/
 def Copy.jumpGraph (f : Copy G H) : Copy G.jumpGraph H.jumpGraph :=
@@ -199,7 +204,7 @@ lemma Copy.jumpGraph_def (f : Copy G H) : f.jumpGraph = f.toJumpGraphEmbedding.t
 
 @[simp]
 theorem Copy.jumpGraph_apply (f : Copy G H) (e : G.edgeSet) :
-    (f.jumpGraph e : Sym2 W) = e.1.map f := by rfl
+    (f.jumpGraph e : Sym2 W) = e.val.map f := by rfl
 
 /-- Induced containment `G ⊴ H` lifts to induced containment `G.jumpGraph ⊴ H.jumpGraph`. -/
 theorem IsIndContained.jumpGraph (h : G ⊴ H) : G.jumpGraph ⊴ H.jumpGraph :=
@@ -227,7 +232,7 @@ def Iso.jumpGraph (f : G ≃g H) : G.jumpGraph ≃g H.jumpGraph where
 
 @[simp]
 theorem Iso.jumpGraph_apply (f : G ≃g H) (e : G.edgeSet) :
-    (f.jumpGraph e : Sym2 W) = e.1.map f := by rfl
+    (f.jumpGraph e : Sym2 W) = e.val.map f := by rfl
 
 @[simp]
 theorem Iso.jumpGraph_symm (f : G ≃g H) : f.jumpGraph.symm = f.symm.jumpGraph := by rfl
@@ -237,7 +242,7 @@ canonical isomorphism `(G.induce G.support).jumpGraph ≃g G.jumpGraph`. -/
 def jumpGraphSupportIso (G : SimpleGraph V) :
     (G.induce G.support).jumpGraph ≃g G.jumpGraph where
   toFun := (Embedding.induce G.support).toCopy.toJumpGraphEmbedding
-  invFun e := ⟨e.1.pmap Subtype.mk (fun v hv ↦ by
+  invFun e := ⟨e.val.pmap Subtype.mk (fun v hv ↦ by
     rcases e with ⟨z, hz⟩
     induction z using Sym2.ind with | _ a b =>
     simp only [mem_edgeSet] at hz
@@ -254,12 +259,12 @@ def jumpGraphSupportIso (G : SimpleGraph V) :
     simp [Copy.toJumpGraphEmbedding_apply, Sym2.pmap_pair]
   right_inv e := by
     ext1
-    exact Sym2.pmap_subtype_map_subtypeVal e.1 _
+    exact Sym2.pmap_subtype_map_subtypeVal e.val _
   map_rel_iff' := (Embedding.induce G.support).toCopy.toJumpGraphEmbedding.map_rel_iff
 
 @[simp]
 theorem jumpGraphSupportIso_apply (G : SimpleGraph V) (e : (G.induce G.support).edgeSet) :
-    (jumpGraphSupportIso G e : Sym2 V) = e.1.map Subtype.val := by rfl
+    (jumpGraphSupportIso G e : Sym2 V) = e.val.map Subtype.val := by rfl
 
 end Functoriality
 
@@ -276,10 +281,10 @@ private def cycleFiveToJumpGraphIso : cycleGraph 5 ≃g (cycleGraph 5).jumpGraph
     | 3 => ⟨s(1, 2), by decide⟩
     | 4 => ⟨s(3, 4), by decide⟩
   invFun e :=
-    if e.1 = s(0, 1) then 0
-    else if e.1 = s(2, 3) then 1
-    else if e.1 = s(4, 0) then 2
-    else if e.1 = s(1, 2) then 3
+    if e.val = s(0, 1) then 0
+    else if e.val = s(2, 3) then 1
+    else if e.val = s(4, 0) then 2
+    else if e.val = s(1, 2) then 3
     else 4
   left_inv i := by fin_cases i <;> decide
   right_inv := by
@@ -305,11 +310,11 @@ private def netGraphToJumpGraphIso : netGraph ≃g netGraph.jumpGraph where
     | 4 => ⟨s(0, 2), by decide⟩
     | 5 => ⟨s(0, 1), by decide⟩
   invFun e :=
-    if e.1 = s(0, 3) then 0
-    else if e.1 = s(1, 4) then 1
-    else if e.1 = s(2, 5) then 2
-    else if e.1 = s(1, 2) then 3
-    else if e.1 = s(0, 2) then 4
+    if e.val = s(0, 3) then 0
+    else if e.val = s(1, 4) then 1
+    else if e.val = s(2, 5) then 2
+    else if e.val = s(1, 2) then 3
+    else if e.val = s(0, 2) then 4
     else 5
   left_inv i := by fin_cases i <;> decide
   right_inv := by
@@ -396,10 +401,11 @@ private lemma sum_deg_sq_and_lower_bound {n : ℕ} (hn : 1 ≤ n) (G : SimpleGra
     fun p hp ↦ ⟨s(p.1, p.2), (mem_filter.mp hp).2⟩
   have hsum_darts_eq :
       ∑ p ∈ D.attach,
-        (G.jumpGraph.degree (toEdge p.1 p.2) + (G.degree p.1.1 + G.degree p.1.2)) =
+        (G.jumpGraph.degree (toEdge p.val p.property) + (G.degree p.val.1 + G.degree p.val.2)) =
         2 * n * (n + 1) := by
     have hcongr : ∀ p : {x // x ∈ D},
-        G.jumpGraph.degree (toEdge p.1 p.2) + (G.degree p.1.1 + G.degree p.1.2) = n + 1 := by
+        G.jumpGraph.degree (toEdge p.val p.property) + (G.degree p.val.1 + G.degree p.val.2) =
+            n + 1 := by
       rintro ⟨⟨u, v⟩, hp⟩
       have hadj : G.Adj u v := (mem_filter.mp hp).2
       have h := G.jumpGraph_degree_add_degrees hadj
@@ -409,8 +415,8 @@ private lemma sum_deg_sq_and_lower_bound {n : ℕ} (hn : 1 ≤ n) (G : SimpleGra
     rw [Finset.sum_congr rfl (fun p _ ↦ hcongr p), Finset.sum_const, Finset.card_attach, hD_card]
     ring
   have hsum_j_darts :
-      ∑ p ∈ D.attach, G.jumpGraph.degree (toEdge p.1 p.2) = 2 * (2 * n) := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun p : {x // x ∈ D} ↦ toEdge p.1 p.2)
+      ∑ p ∈ D.attach, G.jumpGraph.degree (toEdge p.val p.property) = 2 * (2 * n) := by
+    rw [← Finset.sum_fiberwise_of_maps_to (g := fun p : {x // x ∈ D} ↦ toEdge p.val p.property)
       (fun _ _ ↦ mem_univ _), ← hsum_jdeg, Finset.mul_sum]
     refine Finset.sum_congr rfl fun ⟨z, hz⟩ _ ↦ ?_
     induction z using Sym2.ind with | _ u v =>
@@ -418,8 +424,8 @@ private lemma sum_deg_sq_and_lower_bound {n : ℕ} (hn : 1 ≤ n) (G : SimpleGra
     have hne : u ≠ v := G.ne_of_adj huv
     rw [Finset.sum_congr rfl (fun p hp ↦ by rw [(mem_filter.mp hp).2]), Finset.sum_const,
       smul_eq_mul]
-    suffices #(D.attach.filter fun p ↦ toEdge p.1 p.2 = ⟨s(u, v), hz⟩) = 2 by rw [this]
-    have hfib : (D.attach.filter fun p ↦ toEdge p.1 p.2 = ⟨s(u, v), hz⟩) =
+    suffices #(D.attach.filter fun p ↦ toEdge p.val p.property = ⟨s(u, v), hz⟩) = 2 by rw [this]
+    have hfib : (D.attach.filter fun p ↦ toEdge p.val p.property = ⟨s(u, v), hz⟩) =
         {⟨(u, v), mem_filter.mpr ⟨mem_univ _, huv⟩⟩,
          ⟨(v, u), mem_filter.mpr ⟨mem_univ _, huv.symm⟩⟩} := by
       ext ⟨⟨a, b⟩, hab⟩
@@ -444,7 +450,7 @@ private lemma sum_deg_sq_and_lower_bound {n : ℕ} (hn : 1 ≤ n) (G : SimpleGra
         (fun ⟨_, _⟩ _ ↦ rfl)
     rw [hswap, hsum_d1]
   have hsum_d_attach :
-      ∑ p ∈ D.attach, (G.degree p.1.1 + G.degree p.1.2) = 2 * ∑ v : Fin n, G.degree v ^ 2 := by
+      ∑ p ∈ D.attach, (G.degree p.val.1 + G.degree p.val.2) = 2 * ∑ v : Fin n, G.degree v ^ 2 := by
     rw [Finset.sum_attach D (fun p ↦ G.degree p.1 + G.degree p.2), Finset.sum_add_distrib,
       hsum_d1, hsum_d2, two_mul]
   rw [Finset.sum_add_distrib, hsum_j_darts, hsum_d_attach] at hsum_darts_eq
@@ -581,7 +587,7 @@ private lemma no_isolated_of_jumpGraph_iso_self {n : ℕ} (hn : 1 ≤ n) (G : Si
   have hKJ_sub : KJ ⊆ {⟨s(u, v), hz₀⟩} := by
     intro e he
     have he0 : G.jumpGraph.degree e = 0 := (mem_filter.mp he).2
-    have hnot_disj : ∀ {x y : Fin n}, G.Adj x y → x ∈ e.1 ∨ y ∈ e.1 := by
+    have hnot_disj : ∀ {x y : Fin n}, G.Adj x y → x ∈ e.val ∨ y ∈ e.val := by
       intro x y hxy
       by_contra! hm
       have hadj : G.jumpGraph.Adj e ⟨s(x, y), hxy⟩ := jumpGraph_adj.mpr <|
@@ -590,11 +596,11 @@ private lemma no_isolated_of_jumpGraph_iso_self {n : ℕ} (hn : 1 ≤ n) (G : Si
           · exact hm.1 ha1
           · exact hm.2 ha1
       have := hadj.degree_pos_left; omega
-    have hmem_e : ∀ {z : Fin n}, G.Adj z w₁ → G.Adj z w₂ → z ∈ e.1 := by
+    have hmem_e : ∀ {z : Fin n}, G.Adj z w₁ → G.Adj z w₂ → z ∈ e.val := by
       intro z hz₁ hz₂
       by_contra hz_not
-      have hw₁_in : w₁ ∈ e.1 := (hnot_disj hz₁).resolve_left hz_not
-      have hw₂_in : w₂ ∈ e.1 := (hnot_disj hz₂).resolve_left hz_not
+      have hw₁_in : w₁ ∈ e.val := (hnot_disj hz₁).resolve_left hz_not
+      have hw₂_in : w₂ ∈ e.val := (hnot_disj hz₂).resolve_left hz_not
       rcases e with ⟨ze, hze⟩
       induction ze using Sym2.ind with | _ a b =>
       change w₁ ∈ s(a, b) at hw₁_in
@@ -613,8 +619,8 @@ private lemma no_isolated_of_jumpGraph_iso_self {n : ℕ} (hn : 1 ≤ n) (G : Si
       · exact hw₂u rfl
       · exact hw₁v rfl
       · exact hw₂v rfl
-    have hu_in : u ∈ e.1 := hmem_e huw₁ huw₂
-    have hv_in : v ∈ e.1 := hmem_e hvw₁ hvw₂
+    have hu_in : u ∈ e.val := hmem_e huw₁ huw₂
+    have hv_in : v ∈ e.val := hmem_e hvw₁ hvw₂
     rw [mem_singleton]
     rcases e with ⟨ze, hze⟩
     ext1
@@ -1014,7 +1020,7 @@ private lemma classify_over_fin {n : ℕ} (hn : 1 ≤ n) (G : SimpleGraph (Fin n
     rw [← hp_eq]
     let toE : (p : Fin n × Fin n) → p ∈ Dn → G.edgeSet :=
       fun p hp ↦ ⟨s(p.1, p.2), (mem_filter.mp hp).2.1⟩
-    have hmaps : ∀ p ∈ Dn.attach, toE p.1 p.2 ∈ LJ := by
+    have hmaps : ∀ p ∈ Dn.attach, toE p.val p.property ∈ LJ := by
       rintro ⟨⟨x, y⟩, hp⟩ _
       obtain ⟨_, hadj, hsum⟩ := mem_filter.mp hp
       dsimp only at hadj hsum
@@ -1042,7 +1048,7 @@ private lemma classify_over_fin {n : ℕ} (hn : 1 ≤ n) (G : SimpleGraph (Fin n
         mem_filter.mpr ⟨mem_offDiag.mpr ⟨hxQ, hyQ, hne⟩, hxy, hsum_xy⟩
       have hyx_Dn : (y, x) ∈ Dn :=
         mem_filter.mpr ⟨mem_offDiag.mpr ⟨hyQ, hxQ, hne.symm⟩, hxy.symm, by dsimp only; omega⟩
-      have hfib : (Dn.attach.filter fun p ↦ toE p.1 p.2 = ⟨s(x, y), hz⟩) =
+      have hfib : (Dn.attach.filter fun p ↦ toE p.val p.property = ⟨s(x, y), hz⟩) =
           {⟨(x, y), hxy_Dn⟩, ⟨(y, x), hyx_Dn⟩} := by
         ext ⟨⟨a, b⟩, hab⟩
         simp [toE, Subtype.ext_iff]

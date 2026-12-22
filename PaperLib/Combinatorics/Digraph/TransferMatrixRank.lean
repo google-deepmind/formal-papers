@@ -30,6 +30,11 @@ transfer resolvents `((1 - G)⁻¹)_{I, J}` of digraph-supported matrices:
 * `Digraph.maxVertexDisjointPaths`, `Digraph.exists_vertexDisjointPaths_eq`,
   `Digraph.le_maxVertexDisjointPaths_iff`, `Digraph.exists_separator_card_eq_maxVertexDisjointPaths`
 * `Digraph.rank_inv_one_sub_submatrix_le`, `Digraph.rank_inv_one_sub_submatrix_embedding_le`
+
+## References
+
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ theorem arcWeightMatrix_map {R S : Type*} [Zero R] [Zero S] (D : Digraph V)
 theorem exists_arcWeightMatrix_eq_of_isMatrixSupported [Zero K] {D : Digraph V}
     {G : Matrix V V K} (hG : D.IsMatrixSupported G) :
     ∃ x : {e : V × V // D.Adj e.1 e.2} → K, D.arcWeightMatrix x = G := by
-  refine ⟨fun e ↦ G e.1.2 e.1.1, ?_⟩
+  refine ⟨fun e ↦ G e.val.2 e.val.1, ?_⟩
   ext i j
   by_cases h : D.Adj j i
   · simp [h]
@@ -358,7 +363,7 @@ theorem rank_submatrix_embedding_eq_image {V K α β : Type*} [CommSemiring K]
 theorem rank_inv_one_sub_submatrix_le {V K : Type*} [Field K] [Fintype V] [DecidableEq V]
     {D : Digraph V} {G : Matrix V V K} (hsupp : D.IsMatrixSupported G)
     (hdet : IsUnit (1 - G).det) (I J : Finset V) :
-    (((1 - G)⁻¹).submatrix (fun i : I ↦ i.1) (fun j : J ↦ j.1)).rank ≤
+    (((1 - G)⁻¹).submatrix (fun i : I ↦ i.val) (fun j : J ↦ j.val)).rank ≤
       D.maxVertexDisjointPaths J I := by
   classical
   obtain ⟨X, hX, hXcard⟩ := D.exists_separator_card_eq_maxVertexDisjointPaths J I

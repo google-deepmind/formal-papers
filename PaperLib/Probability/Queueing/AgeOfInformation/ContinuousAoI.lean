@@ -53,6 +53,8 @@ decomposition for time-average AoI analysis under standard Lean axioms.
 * M. Mitzenmacher and E. Upfal, *Probability and Computing: Randomized Algorithms and Probabilistic
   Analysis*, Cambridge University Press, 2005, doi:10.1017/cbo9780511813603.
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, doi:10.1017/cbo9780511810633.
+* Jianhang Zhu, Jie Gong, *Online Scheduling of Transmission and Processing for AoI Minimization
+  with Edge Computing*, arXiv:2202.06193 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

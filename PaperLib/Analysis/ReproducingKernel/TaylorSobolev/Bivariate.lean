@@ -692,7 +692,7 @@ theorem evalBivCLM_apply (r₁ r₂ : ℕ) (p : Icc (0 : ℝ) 1 × Icc (0 : ℝ)
       rw [RCLike.inner_apply, conj_trivial, mul_comm, hs, Set.indicator_mul_left]
     rw [integral_congr_ae hc, integral_indicator measurableSet_Ioo,
       Measure.restrict_restrict measurableSet_Ioo,
-      Set.inter_eq_self_of_subset_left (Ioo_subset_Ioo_right x.2.2)]
+      Set.inter_eq_self_of_subset_left (Ioo_subset_Ioo_right x.property.2)]
   simp_rw [h1d]; congr 1; rw [L2.inner_def]
   have hc : (fun q : ℝ × ℝ ↦
       ⟪(tensorProd (kernelElem r₁ 0 1 p.1) (kernelElem r₂ 0 1 p.2)).mixedDeriv q,
@@ -710,8 +710,8 @@ theorem evalBivCLM_apply (r₁ r₂ : ℕ) (p : Icc (0 : ℝ) 1 × Icc (0 : ℝ)
   have hm : MeasurableSet (Ioo (0 : ℝ) (p.1 : ℝ) ×ˢ Ioo (0 : ℝ) (p.2 : ℝ)) :=
     measurableSet_Ioo.prod measurableSet_Ioo
   rw [integral_congr_ae hc, integral_indicator hm, Measure.restrict_restrict hm,
-    Set.inter_eq_self_of_subset_left (prod_mono (Ioo_subset_Ioo_right p.1.2.2)
-      (Ioo_subset_Ioo_right p.2.2.2))]
+    Set.inter_eq_self_of_subset_left (prod_mono (Ioo_subset_Ioo_right p.1.property.2)
+      (Ioo_subset_Ioo_right p.2.property.2))]
 
 /-! #### Slice contractions and injectivity of bivariate point evaluation -/
 
@@ -1052,7 +1052,7 @@ theorem continuous_kerFun_biv (r₁ r₂ : ℕ) [NeZero r₁] [NeZero r₂] :
     change RKHS.kerFun (BivariateTaylorSobolevSpace r₁ r₂) p 1 = (1 : ℝ) • bivKernelElem r₁ r₂ p
     rw [one_smul, ← RKHS.scalarKer_def, scalarKer_biv_eq]
   rw [heq]
-  exact (ContinuousLinearMap.smulRightL ℝ ℝ (BivariateTaylorSobolevSpace r₁ r₂)
+  exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (BivariateTaylorSobolevSpace r₁ r₂)
     (ContinuousLinearMap.id ℝ ℝ)).continuous.comp (continuous_bivKernelElem r₁ r₂)
 
 /-- Every element of `BivariateTaylorSobolevSpace r₁ r₂` is continuous on `[0, 1]²`. -/
@@ -1201,8 +1201,8 @@ theorem scalarKer_bivDirichletSubmodule32_eq (p : Icc (0 : ℝ) 1 × Icc (0 : �
           (RKHS.scalarKer dirichletSubmodule3 p.1 : TaylorSobolevSpace 3 0 1)
           (RKHS.scalarKer zeroLeftSubmodule2 p.2 : TaylorSobolevSpace 2 0 1),
         tensorProd_mem_bivDirichletSubmodule32
-          (RKHS.scalarKer dirichletSubmodule3 p.1).2
-          (RKHS.scalarKer zeroLeftSubmodule2 p.2).2⟩ := by
+          (RKHS.scalarKer dirichletSubmodule3 p.1).property
+          (RKHS.scalarKer zeroLeftSubmodule2 p.2).property⟩ := by
   let x0 : Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.mpr zero_le_one⟩
   let x1 : Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.mpr zero_le_one⟩
   have hdir_orth : dirichletSubmodule3 =
@@ -1245,7 +1245,7 @@ theorem scalarKer_bivDirichletSubmodule32_eq (p : Icc (0 : ℝ) 1 × Icc (0 : �
       (RKHS.scalarKer dirichletSubmodule3 p.1 : TaylorSobolevSpace 3 0 1)
       (RKHS.scalarKer zeroLeftSubmodule2 p.2 : TaylorSobolevSpace 2 0 1),
       (u : BivariateTaylorSobolevSpace 3 2)⟫_ℝ
-  obtain ⟨hu0, hu1, hub⟩ := mem_bivDirichletSubmodule32_iff.mp u.2
+  obtain ⟨hu0, hu1, hub⟩ := mem_bivDirichletSubmodule32_iff.mp u.property
   have hker : ∀ (q1 q2 : Icc (0 : ℝ) 1),
       ⟪tensorProd (kernelElem 3 0 1 q1) (kernelElem 2 0 1 q2),
         (u : BivariateTaylorSobolevSpace 3 2)⟫_ℝ =
@@ -1301,7 +1301,7 @@ instance instNontrivialBivDirichletSubmodule32 : Nontrivial bivDirichletSubmodul
   obtain ⟨f, hf⟩ := exists_ne (0 : dirichletSubmodule3)
   obtain ⟨g, hg⟩ := exists_ne (0 : zeroLeftSubmodule2)
   refine ⟨⟨⟨tensorProd (f : TaylorSobolevSpace 3 0 1) (g : TaylorSobolevSpace 2 0 1),
-    tensorProd_mem_bivDirichletSubmodule32 f.2 g.2⟩, 0, fun h ↦ ?_⟩⟩
+    tensorProd_mem_bivDirichletSubmodule32 f.property g.property⟩, 0, fun h ↦ ?_⟩⟩
   have hval : tensorProd (f : TaylorSobolevSpace 3 0 1) (g : TaylorSobolevSpace 2 0 1) = 0 :=
     congr_arg Subtype.val h
   have hnorm : ‖(f : TaylorSobolevSpace 3 0 1)‖ * ‖(g : TaylorSobolevSpace 2 0 1)‖ = 0 := by
@@ -1327,7 +1327,7 @@ theorem not_reproducing_bivDirichlet32_unconstrained (p : Icc (0 : ℝ) 1 × Icc
         tensorProd (constOne 3 0 1) (constOne 2 0 1)⟫_ℝ ≠
         (tensorProd (constOne 3 0 1) (constOne 2 0 1)) p := by
   have hk0 : unitKernel3 p.1 0 * unitKernel2 p.2 0 = 0 := by
-    rw [unitKernel3_def, unitKernel2_def]; simp [p.1.2.1, p.2.2.1]
+    rw [unitKernel3_def, unitKernel2_def]; simp [p.1.property.1, p.2.property.1]
   have hfull : RKHS.scalarKer (BivariateTaylorSobolevSpace 3 2) p
       (⟨0, left_mem_Icc.mpr zero_le_one⟩, ⟨0, left_mem_Icc.mpr zero_le_one⟩) = 1 := by
     rw [scalarKer_biv_apply]
@@ -1347,7 +1347,8 @@ theorem not_reproducing_bivDirichlet32_unconstrained (p : Icc (0 : ℝ) 1 × Icc
       ← bivKernelElem_def 3 2 (⟨0, left_mem_Icc.mpr zero_le_one⟩,
         ⟨0, left_mem_Icc.mpr zero_le_one⟩),
       real_inner_comm, ← scalarKer_biv_eq, RKHS.inner_scalarKer_left]
-    exact (mem_bivDirichletSubmodule32_iff.mp (RKHS.scalarKer bivDirichletSubmodule32 p).2).1
+    exact (mem_bivDirichletSubmodule32_iff.mp
+      (RKHS.scalarKer bivDirichletSubmodule32 p).property).1
       ⟨0, left_mem_Icc.mpr zero_le_one⟩
   rw [hk0, hfull, hinner, tensorProd_apply, constOne_apply, constOne_apply, mul_one]
   exact ⟨zero_ne_one, zero_ne_one⟩

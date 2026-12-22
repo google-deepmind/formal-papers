@@ -59,6 +59,11 @@ polynomial factorization corollaries:
   `Hypermatrix.algMultiplicity_zero_add_mul_sum_orbitMultiplicity`,
   `Hypermatrix.spectralMoment_mul_eq_sum_orbitMultiplicity`,
   `Hypermatrix.orbitMultiplicity_eq_of_forall_spectralMoment_mul`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

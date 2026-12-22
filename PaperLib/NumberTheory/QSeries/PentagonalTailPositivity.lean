@@ -26,6 +26,11 @@ Paper No. 46, 2025, Corollary 2.3) for the `(1, 4, 5)` pentagonal-tail quotient 
 
 - `PowerSeries.coeff_pentagonalTailQuot145_nonneg`,
   `PowerSeries.pentagonalTailQuot145_eq_mk_natCast`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, *On the positivity of truncated pentagonal number series and
+  some conjectures of Merca*, arXiv:2609.25739 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -278,46 +283,46 @@ private lemma termV_add_forty (n0 m : ℕ) : termV n0 (m + 40) = termV n0 m := b
   simp only [termV, pow_add, show (-1 : ℤ) ^ 40 = 1 by decide, mul_one,
     vPentagonal_add_forty_mod]
 
-private lemma prefU_forty (n0 : Fin 20) : prefU n0.1 40 = 0 := by
+private lemma prefU_forty (n0 : Fin 20) : prefU n0.val 40 = 0 := by
   revert n0
   decide
 
-private lemma prefV_forty (n0 : Fin 20) : prefV n0.1 40 = 0 := by
+private lemma prefV_forty (n0 : Fin 20) : prefV n0.val 40 = 0 := by
   revert n0
   decide
 
-private lemma prefU_mod_forty (n0 : Fin 20) (r : ℕ) : prefU n0.1 r = prefU n0.1 (r % 40) := by
+private lemma prefU_mod_forty (n0 : Fin 20) (r : ℕ) : prefU n0.val r = prefU n0.val (r % 40) := by
   induction r using Nat.strong_induction_on with
   | _ r ih =>
     by_cases hr : r < 40
     · rw [Nat.mod_eq_of_lt hr]
     · obtain ⟨r', rfl⟩ : ∃ r', r = r' + 40 := ⟨r - 40, by omega⟩
-      have hsplit : prefU n0.1 (r' + 40) =
-          prefU n0.1 40 + ∑ m ∈ Finset.range r', termU n0.1 (m + 40) := by
+      have hsplit : prefU n0.val (r' + 40) =
+          prefU n0.val 40 + ∑ m ∈ Finset.range r', termU n0.val (m + 40) := by
         rw [prefU, prefU, add_comm r' 40, Finset.sum_range_add]
         congr 1
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         rw [add_comm 40 m]
       rw [hsplit, prefU_forty n0, zero_add]
       simp_rw [termU_add_forty]
-      change prefU n0.1 r' = prefU n0.1 ((r' + 40) % 40)
+      change prefU n0.val r' = prefU n0.val ((r' + 40) % 40)
       rw [ih r' (by omega), Nat.add_mod_right]
 
-private lemma prefV_mod_forty (n0 : Fin 20) (r : ℕ) : prefV n0.1 r = prefV n0.1 (r % 40) := by
+private lemma prefV_mod_forty (n0 : Fin 20) (r : ℕ) : prefV n0.val r = prefV n0.val (r % 40) := by
   induction r using Nat.strong_induction_on with
   | _ r ih =>
     by_cases hr : r < 40
     · rw [Nat.mod_eq_of_lt hr]
     · obtain ⟨r', rfl⟩ : ∃ r', r = r' + 40 := ⟨r - 40, by omega⟩
-      have hsplit : prefV n0.1 (r' + 40) =
-          prefV n0.1 40 + ∑ m ∈ Finset.range r', termV n0.1 (m + 40) := by
+      have hsplit : prefV n0.val (r' + 40) =
+          prefV n0.val 40 + ∑ m ∈ Finset.range r', termV n0.val (m + 40) := by
         rw [prefV, prefV, add_comm r' 40, Finset.sum_range_add]
         congr 1
         refine Finset.sum_congr rfl fun m _ ↦ ?_
         rw [add_comm 40 m]
       rw [hsplit, prefV_forty n0, zero_add]
       simp_rw [termV_add_forty]
-      change prefV n0.1 r' = prefV n0.1 ((r' + 40) % 40)
+      change prefV n0.val r' = prefV n0.val ((r' + 40) % 40)
       rw [ih r' (by omega), Nat.add_mod_right]
 
 private def deltaFast (r : ℕ) : ℤ :=
@@ -329,7 +334,7 @@ private def deltaFast (r : ℕ) : ℤ :=
   | _ => 0
 
 private lemma deltaFast_eq (r : ℕ) (hr : r < 20) : deltaFast r = delta145 r := by
-  have h : ∀ z : Fin 20, deltaFast z.1 = delta145 z.1 := by decide
+  have h : ∀ z : Fin 20, deltaFast z.val = delta145 z.val := by decide
   exact h ⟨r, hr⟩
 
 private lemma neg_one_pow_eq_ite_mod (d : ℕ) :
@@ -401,22 +406,22 @@ private lemma checkPref_spec (t : ℕ → ℤ) (lo hi : ℤ) (rem m : ℕ) (s : 
     exact ih (m + 1) (s + t m) hs' hprev' hok.2 i (by omega)
 
 private lemma checkPref_U_ok :
-    ∀ z : Fin 20, checkPref (termU' z.1) (ampLo z.1) (ampHi z.1) 40 0 0 = true := by
+    ∀ z : Fin 20, checkPref (termU' z.val) (ampLo z.val) (ampHi z.val) 40 0 0 = true := by
   decide
 
 private lemma checkPref_V_ok :
-    ∀ z : Fin 20, checkPref (termV' z.1) (ampLo z.1) (ampHi z.1) 40 0 0 = true := by
+    ∀ z : Fin 20, checkPref (termV' z.val) (ampLo z.val) (ampHi z.val) 40 0 0 = true := by
   decide
 
-private lemma ampHi_sub_ampLo_le : ∀ z : Fin 20, ampHi z.1 - ampLo z.1 ≤ 69 := by
+private lemma ampHi_sub_ampLo_le : ∀ z : Fin 20, ampHi z.val - ampLo z.val ≤ 69 := by
   decide
 
 private lemma prefU_sub_le_69 (n0 : Fin 20) (r1 r2 : ℕ) :
-    |prefU n0.1 r2 - prefU n0.1 r1| ≤ 69 := by
+    |prefU n0.val r2 - prefU n0.val r1| ≤ 69 := by
   rw [prefU_mod_forty n0 r1, prefU_mod_forty n0 r2]
-  have hspec := checkPref_spec (termU' n0.1) (ampLo n0.1) (ampHi n0.1) 40 0 0
+  have hspec := checkPref_spec (termU' n0.val) (ampLo n0.val) (ampHi n0.val) 40 0 0
     (by simp) (fun i hi ↦ by omega) (checkPref_U_ok n0)
-  have heq : ∀ r, prefU n0.1 r = ∑ j ∈ Finset.range r, termU' n0.1 j := fun r ↦ by
+  have heq : ∀ r, prefU n0.val r = ∑ j ∈ Finset.range r, termU' n0.val j := fun r ↦ by
     simp only [prefU, termU'_eq]
   have h1 := hspec (r1 % 40) (Nat.mod_lt r1 (by decide))
   have h2 := hspec (r2 % 40) (Nat.mod_lt r2 (by decide))
@@ -426,11 +431,11 @@ private lemma prefU_sub_le_69 (n0 : Fin 20) (r1 r2 : ℕ) :
   omega
 
 private lemma prefV_sub_le_69 (n0 : Fin 20) (r1 r2 : ℕ) :
-    |prefV n0.1 r2 - prefV n0.1 r1| ≤ 69 := by
+    |prefV n0.val r2 - prefV n0.val r1| ≤ 69 := by
   rw [prefV_mod_forty n0 r1, prefV_mod_forty n0 r2]
-  have hspec := checkPref_spec (termV' n0.1) (ampLo n0.1) (ampHi n0.1) 40 0 0
+  have hspec := checkPref_spec (termV' n0.val) (ampLo n0.val) (ampHi n0.val) 40 0 0
     (by simp) (fun i hi ↦ by omega) (checkPref_V_ok n0)
-  have heq : ∀ r, prefV n0.1 r = ∑ j ∈ Finset.range r, termV' n0.1 j := fun r ↦ by
+  have heq : ∀ r, prefV n0.val r = ∑ j ∈ Finset.range r, termV' n0.val j := fun r ↦ by
     simp only [prefV, termV'_eq]
   have h1 := hspec (r1 % 40) (Nat.mod_lt r1 (by decide))
   have h2 := hspec (r2 % 40) (Nat.mod_lt r2 (by decide))
@@ -479,31 +484,31 @@ private lemma remainder_abs_le_138 {k n R1 R2 : ℕ} (hkR1 : k ≤ R1) (hkR2 : k
   let n0 : Fin 20 := ⟨n % 20, Nat.mod_lt n (by decide)⟩
   have h1 :
       ∑ m ∈ Finset.Ico k R1, (-1 : ℤ) ^ (m - k) * delta145 ((n - genPentagonal m) % 20) =
-        (-1 : ℤ) ^ k * (prefU n0.1 R1 - prefU n0.1 k) := by
+        (-1 : ℤ) ^ k * (prefU n0.val R1 - prefU n0.val k) := by
     have hcongr :
         ∑ m ∈ Finset.Ico k R1, (-1 : ℤ) ^ (m - k) * delta145 ((n - genPentagonal m) % 20) =
           ∑ m ∈ Finset.Ico k R1,
-            (-1 : ℤ) ^ (m - k) * delta145 ((n0.1 + 20 - genPentagonal m % 20) % 20) := by
+            (-1 : ℤ) ^ (m - k) * delta145 ((n0.val + 20 - genPentagonal m % 20) % 20) := by
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       rw [mod20_sub_eq (hU m hm)]
     rw [hcongr, sum_Ico_negOnePow_mul_eq hkR1]
     rfl
   have h2 :
       ∑ m ∈ Finset.Ico k R2, (-1 : ℤ) ^ (m - k) * delta145 ((n - vPentagonal m) % 20) =
-        (-1 : ℤ) ^ k * (prefV n0.1 R2 - prefV n0.1 k) := by
+        (-1 : ℤ) ^ k * (prefV n0.val R2 - prefV n0.val k) := by
     have hcongr :
         ∑ m ∈ Finset.Ico k R2, (-1 : ℤ) ^ (m - k) * delta145 ((n - vPentagonal m) % 20) =
           ∑ m ∈ Finset.Ico k R2,
-            (-1 : ℤ) ^ (m - k) * delta145 ((n0.1 + 20 - vPentagonal m % 20) % 20) := by
+            (-1 : ℤ) ^ (m - k) * delta145 ((n0.val + 20 - vPentagonal m % 20) % 20) := by
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       rw [mod20_sub_eq (hV m hm)]
     rw [hcongr, sum_Ico_negOnePow_mul_eq hkR2]
     rfl
   rw [h1, h2]
-  have habs1 : |(-1 : ℤ) ^ k * (prefU n0.1 R1 - prefU n0.1 k)| ≤ 69 := by
+  have habs1 : |(-1 : ℤ) ^ k * (prefU n0.val R1 - prefU n0.val k)| ≤ 69 := by
     rw [abs_mul, abs_neg_one_pow, one_mul]
     exact prefU_sub_le_69 n0 k R1
-  have habs2 : |(-1 : ℤ) ^ k * (prefV n0.1 R2 - prefV n0.1 k)| ≤ 69 := by
+  have habs2 : |(-1 : ℤ) ^ k * (prefV n0.val R2 - prefV n0.val k)| ≤ 69 := by
     rw [abs_mul, abs_neg_one_pow, one_mul]
     exact prefV_sub_le_69 n0 k R2
   exact (abs_sub _ _).trans (by linarith)
@@ -1108,15 +1113,15 @@ private lemma fast40BLoop_twelve_eq (k n : ℕ) (hn : n ≤ 221) :
   rw [← hU_eq_range, hU_eq_Icc]
 
 private lemma fast40BLoop_one_nonneg :
-    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 1 (20 * q.1 + r.1) 12 := by
+    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 1 (20 * q.val + r.val) 12 := by
   decide
 
 private lemma fast40BLoop_two_nonneg :
-    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 2 (20 * q.1 + r.1) 12 := by
+    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 2 (20 * q.val + r.val) 12 := by
   decide
 
 private lemma fast40BLoop_three_nonneg :
-    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 3 (20 * q.1 + r.1) 12 := by
+    ∀ q : Fin 12, ∀ r : Fin 20, 0 ≤ fast40BLoop 3 (20 * q.val + r.val) 12 := by
   decide
 
 private lemma coeff_pentagonalTailQuot145_of_mem_base (k : ℕ) (hk1 : k = 1 ∨ k = 2 ∨ k = 3)
@@ -1124,7 +1129,7 @@ private lemma coeff_pentagonalTailQuot145_of_mem_base (k : ℕ) (hk1 : k = 1 ∨
     0 ≤ (pentagonalTailQuot145 ℤ k).coeff n := by
   let q : Fin 12 := ⟨n / 20, by omega⟩
   let r : Fin 20 := ⟨n % 20, Nat.mod_lt n (by decide)⟩
-  have hdiv : 20 * q.1 + r.1 = n := by dsimp only [q, r]; omega
+  have hdiv : 20 * q.val + r.val = n := by dsimp only [q, r]; omega
   have h40 : 0 ≤ 40 * (pentagonalTailQuot145 ℤ k).coeff n := by
     rw [← fast40BLoop_twelve_eq k n hn, ← hdiv]
     rcases hk1 with rfl | rfl | rfl

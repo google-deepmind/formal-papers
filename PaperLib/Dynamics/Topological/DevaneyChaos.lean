@@ -56,6 +56,11 @@ map $L_4$ on $[0, 1]$.
   `Dynamics.isMetricDevaneyChaoticOn_logisticFour_Icc`: metric Devaney chaos and sensitive
   dependence of the full symmetric tent map $T(x) = 1 - |2x - 1|$ and full logistic map
   $L_4(x) = 4x(1 - x)$ on $[0, 1]$.
+
+## References
+
+* U. A. Rozikov, S. S. Xudayarov, *Quadratic non-stochastic operators: Examples of splitted
+  chaos*, arXiv:2106.15958 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -321,7 +326,7 @@ theorem isMetricDevaneyChaoticOn_univ_iff {f : X → X} :
       invFun := fun x ↦ ⟨x, trivial⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk continuous_id fun _ ↦ trivial }
   have he : e.IsTopologicalConjugacy fU f := Homeomorph.isTopologicalConjugacy_iff.mpr fun _ ↦ rfl
   rw [isMetricDevaneyChaoticOn_iff_of_mapsTo hU, isMetricDevaneyChaotic_iff,
@@ -343,9 +348,9 @@ theorem isMetricDevaneyChaoticOn_univ_iff {f : X → X} :
     refine exists_congr fun δ ↦ and_congr_right fun _ ↦ ?_
     refine ⟨fun h x ε hε ↦ ?_, fun h x ε hε ↦ ?_⟩
     · obtain ⟨y, hxy, n, hn⟩ := h ⟨x, trivial⟩ ε hε
-      refine ⟨y.1, hxy, n, ?_⟩
+      refine ⟨y.val, hxy, n, ?_⟩
       simpa only [Subtype.dist_eq, fU, coe_restrict_iterate] using hn
-    · obtain ⟨y, hxy, n, hn⟩ := h x.1 ε hε
+    · obtain ⟨y, hxy, n, hn⟩ := h x.val ε hε
       refine ⟨⟨y, trivial⟩, hxy, n, ?_⟩
       simpa only [Subtype.dist_eq, fU, coe_restrict_iterate] using hn
   rw [hne, hcont, he.isTopologicallyTransitive_iff, hper, hsens]
@@ -575,7 +580,7 @@ theorem dense_periodicPts_twoPointSwap : Dense (Function.periodicPts twoPointSwa
 theorem isTopologicallyTransitive_twoPointSwap : IsTopologicallyTransitive twoPointSwap := by
   rw [isTopologicallyTransitive_iff]
   intro U V _ ⟨u, hu⟩ _ ⟨v, hv⟩
-  rcases u.2 with hu0 | hu1 <;> rcases v.2 with hv0 | hv1
+  rcases u.property with hu0 | hu1 <;> rcases v.property with hv0 | hv1
   · refine ⟨0, v, ⟨u, hu, Subtype.ext ?_⟩, hv⟩
     simpa [hu0] using hv0.symm
   · refine ⟨1, v, ⟨u, hu, Subtype.ext ?_⟩, hv⟩
@@ -643,7 +648,7 @@ theorem not_isMetricDevaneyChaotic_id_real : ¬ IsMetricDevaneyChaotic (id : ℝ
 theorem isMetricDevaneyChaotic_tentMapIcc : IsMetricDevaneyChaotic tentMapIcc := by
   have : Infinite (Set.Icc (0 : ℝ) 1) := (Set.Icc_infinite (zero_lt_one : (0 : ℝ) < 1)).to_subtype
   refine isMetricDevaneyChaotic_iff_of_infinite.mpr
-    ⟨continuous_induced_rng.mpr (continuous_tentMap.comp continuous_subtype_val),
+    ⟨continuous_induced_rng.mpr (continuous_tentMap.comp continuous_subtypeVal),
       isTopologicallyMixing_tentMapIcc.isTopologicallyTransitive, ?_⟩
   have hper : Function.periodicPts tentMapIcc = Subtype.val ⁻¹' Function.periodicPts tentMap := by
     ext x

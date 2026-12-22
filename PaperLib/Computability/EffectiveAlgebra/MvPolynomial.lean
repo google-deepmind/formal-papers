@@ -74,6 +74,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * M. M. Carneiro, *Formalizing computability theory via partial recursive functions*, 10th
   International Conference on Interactive Theorem Proving (ITP 2019), LIPIcs **141** (2019),
   12:1–12:17, `doi:10.4230/lipics.itp.2019.12`.
+* Yaqiao Li, *Undecidability of Polynomial Inequalities in Subset Densities and Additive
+  Energies*, arXiv:2505.07378 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -437,9 +439,10 @@ private lemma nodup_toNormalizedList (f : α →₀ M) : (toNormalizedList f).No
 /-- Canonical bijection between `α →₀ M` and `{L : List (α × M) // IsNormalizedList L}`. -/
 @[expose] noncomputable def equivNormalizedList :
     (α →₀ M) ≃ {L : List (α × M) // IsNormalizedList L} :=
-  ⟨fun f ↦ ⟨toNormalizedList f, normalizeList_toNormalizedList f⟩, fun L ↦ ofList L.1,
+  ⟨fun f ↦ ⟨toNormalizedList f, normalizeList_toNormalizedList f⟩, fun L ↦ ofList L.val,
     ofList_toNormalizedList,
-    fun L ↦ Subtype.ext ((toNormalizedList_ofList L.1).trans (isNormalizedList_iff.mp L.2))⟩
+    fun L ↦ Subtype.ext ((toNormalizedList_ofList L.val).trans
+        (isNormalizedList_iff.mp L.property))⟩
 
 /-- Definitional unfolding of `Finsupp.equivNormalizedList` on values. -/
 theorem equivNormalizedList_def (f : α →₀ M) :
@@ -451,7 +454,7 @@ theorem equivNormalizedList_def (f : α →₀ M) :
 
 /-- Inverse evaluation of `Finsupp.equivNormalizedList`. -/
 @[simp, grind =] theorem equivNormalizedList_symm_apply
-    (L : {L : List (α × M) // IsNormalizedList L}) : equivNormalizedList.symm L = ofList L.1 :=
+    (L : {L : List (α × M) // IsNormalizedList L}) : equivNormalizedList.symm L = ofList L.val :=
   rfl
 
 /-- Association-list normalization `Finsupp.normalizeList` is primitive recursive. -/
@@ -507,7 +510,7 @@ noncomputable instance instPrimcodable : Primcodable (α →₀ M) :=
 
 /-- Extracting `toNormalizedList : (α →₀ M) → List (α × M)` is primitive recursive. -/
 theorem primrec_toNormalizedList : Primrec (toNormalizedList : (α →₀ M) → List (α × M)) :=
-  (Primrec.subtype_val.comp (Primrec.of_equiv (e := equivNormalizedList))).of_eq
+  (Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivNormalizedList))).of_eq
     coe_equivNormalizedList
 
 /-- Reconstructing `ofList : List (α × M) → (α →₀ M)` is primitive recursive. -/
@@ -1069,11 +1072,13 @@ private lemma isArityVarsBounded_rename_of_lt {τ : Type*} {c m k : ℕ} (hk : c
 
 private noncomputable def equivSigmaGeOfEmbed (c m : ℕ) (F : ℕ → Type*) (ι : ∀ k, F k → ℕ)
     (hι : ∀ k, Function.Injective (ι k)) (hrng : ∀ k v, v < m * k ↔ v ∈ Set.range (ι k)) :
-    (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (F k.1) R) ≃
+    (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (F k.val) R) ≃
       {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded c m kp} :=
-  ⟨fun s ↦ ⟨(s.1.1, MvPolynomial.rename (ι s.1.1) s.2),
-      isArityVarsBounded_rename_of_lt s.1.2 (fun x ↦ (hrng s.1.1 (ι s.1.1 x)).mpr ⟨x, rfl⟩) s.2⟩,
-    fun kp ↦ ⟨⟨kp.1.1, (isArityVarsBounded_iff.mp kp.2).1⟩, kp.1.2.killCompl (hι kp.1.1)⟩,
+  ⟨fun s ↦ ⟨(s.1.val, MvPolynomial.rename (ι s.1.val) s.2),
+      isArityVarsBounded_rename_of_lt s.1.property (fun x ↦ (hrng s.1.val
+          (ι s.1.val x)).mpr ⟨x, rfl⟩) s.2⟩,
+    fun kp ↦ ⟨⟨kp.val.1, (isArityVarsBounded_iff.mp kp.property).1⟩, kp.val.2.killCompl
+        (hι kp.val.1)⟩,
     fun ⟨⟨k, _⟩, p⟩ ↦ Sigma.ext rfl (heq_of_eq (MvPolynomial.killCompl_rename_app (hι k) p)),
     fun ⟨⟨k, _⟩, hP⟩ ↦ Subtype.ext <| Prod.ext rfl <| rename_killCompl_eq_self (hι k) fun v hv ↦
       (hrng k v).mp ((isArityVarsBounded_iff.mp hP).2 v hv)⟩
@@ -1086,7 +1091,7 @@ noncomputable def equivSigmaFin : (Σ k : ℕ, MvPolynomial (Fin k) R) ≃
     fun _ ↦ rfl, fun _ ↦ rfl⟩).trans <| equivSigmaGeOfEmbed 0 1 Fin (fun _ ↦ Fin.val)
       (fun _ ↦ Fin.val_injective) fun _ v ↦ by
         simp only [one_mul]
-        exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+        exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
 
 variable (R) in
 /-- Definitional unfolding of `MvPolynomial.equivSigmaFin` on values. -/
@@ -1102,39 +1107,40 @@ theorem equivSigmaFin_def (s : Σ k : ℕ, MvPolynomial (Fin k) R) :
 /-- Inverse evaluation of `MvPolynomial.equivSigmaFin`. -/
 @[simp, grind =] theorem equivSigmaFin_symm_apply
     (kp : {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded 0 1 kp}) :
-    (equivSigmaFin R).symm kp = ⟨kp.1.1, kp.1.2.killCompl Fin.val_injective⟩ := by rfl
+    (equivSigmaFin R).symm kp = ⟨kp.val.1, kp.val.2.killCompl Fin.val_injective⟩ := by rfl
 
 variable (R) in
 /-- Equivalence for `Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R`. -/
-noncomputable def equivSigmaFinGe (c : ℕ) : (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R) ≃
+noncomputable def equivSigmaFinGe (c : ℕ) : (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R) ≃
     {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded c 1 kp} :=
   equivSigmaGeOfEmbed c 1 Fin (fun _ ↦ Fin.val) (fun _ ↦ Fin.val_injective) fun _ v ↦ by
     simp only [one_mul]
-    exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+    exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
 
 variable (R) in
 /-- Definitional unfolding of `MvPolynomial.equivSigmaFinGe` on values. -/
-theorem equivSigmaFinGe_def (c : ℕ) (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R) :
+theorem equivSigmaFinGe_def (c : ℕ) (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R) :
     ((equivSigmaFinGe R c s) : ℕ × MvPolynomial ℕ R) =
-      (s.1.1, MvPolynomial.rename Fin.val s.2) := by rfl
+      (s.1.val, MvPolynomial.rename Fin.val s.2) := by rfl
 
 /-- Coercing `equivSigmaFinGe R c s` to `ℕ × MvPolynomial ℕ R` renames along `Fin.val`. -/
 @[simp, grind =] theorem coe_equivSigmaFinGe {c : ℕ}
-    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R) :
+    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R) :
     ((equivSigmaFinGe R c s) : ℕ × MvPolynomial ℕ R) =
-      (s.1.1, MvPolynomial.rename Fin.val s.2) := by rfl
+      (s.1.val, MvPolynomial.rename Fin.val s.2) := by rfl
 
 /-- Inverse evaluation of `MvPolynomial.equivSigmaFinGe`. -/
 @[simp, grind =] theorem equivSigmaFinGe_symm_apply {c : ℕ}
     (kp : {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded c 1 kp}) :
     (equivSigmaFinGe R c).symm kp =
-      ⟨⟨kp.1.1, (isArityVarsBounded_iff.mp kp.2).1⟩, kp.1.2.killCompl Fin.val_injective⟩ := by
+      ⟨⟨kp.val.1, (isArityVarsBounded_iff.mp kp.property).1⟩, kp.val.2.killCompl
+          Fin.val_injective⟩ := by
   rfl
 
 variable (R) in
 /-- Equivalence for `Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R`. -/
 noncomputable def equivSigmaFinSumGe (c : ℕ) :
-    (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R) ≃
+    (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R) ≃
       {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded c 2 kp} :=
   equivSigmaGeOfEmbed c 2 (fun k ↦ Fin k ⊕ Fin k) finSumNatEmbed finSumNatEmbed_injective
     fun _ v ↦ by rw [range_finSumNatEmbed, Set.mem_ofPred_eq]
@@ -1142,22 +1148,22 @@ noncomputable def equivSigmaFinSumGe (c : ℕ) :
 variable (R) in
 /-- Definitional unfolding of `MvPolynomial.equivSigmaFinSumGe` on values. -/
 theorem equivSigmaFinSumGe_def (c : ℕ)
-    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R) :
+    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R) :
     ((equivSigmaFinSumGe R c s) : ℕ × MvPolynomial ℕ R) =
-      (s.1.1, MvPolynomial.rename (finSumNatEmbed s.1.1) s.2) := by rfl
+      (s.1.val, MvPolynomial.rename (finSumNatEmbed s.1.val) s.2) := by rfl
 
 /-- Coercing `equivSigmaFinSumGe R c s` to `ℕ × MvPolynomial ℕ R` renames along
 `finSumNatEmbed`. -/
 @[simp, grind =] theorem coe_equivSigmaFinSumGe {c : ℕ}
-    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R) :
+    (s : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R) :
     ((equivSigmaFinSumGe R c s) : ℕ × MvPolynomial ℕ R) =
-      (s.1.1, MvPolynomial.rename (finSumNatEmbed s.1.1) s.2) := by rfl
+      (s.1.val, MvPolynomial.rename (finSumNatEmbed s.1.val) s.2) := by rfl
 
 /-- Inverse evaluation of `MvPolynomial.equivSigmaFinSumGe`. -/
 @[simp, grind =] theorem equivSigmaFinSumGe_symm_apply {c : ℕ}
     (kp : {kp : ℕ × MvPolynomial ℕ R // IsArityVarsBounded c 2 kp}) :
-    (equivSigmaFinSumGe R c).symm kp = ⟨⟨kp.1.1, (isArityVarsBounded_iff.mp kp.2).1⟩,
-      kp.1.2.killCompl (finSumNatEmbed_injective kp.1.1)⟩ := by rfl
+    (equivSigmaFinSumGe R c).symm kp = ⟨⟨kp.val.1, (isArityVarsBounded_iff.mp kp.property).1⟩,
+      kp.val.2.killCompl (finSumNatEmbed_injective kp.val.1)⟩ := by rfl
 
 end SigmaEquivs
 
@@ -1219,13 +1225,13 @@ noncomputable scoped instance instPrimcodableSigmaFin :
 /-- Canonical scoped `Primcodable` instance on
 `Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R`. -/
 noncomputable scoped instance instPrimcodableSigmaFinGe {c : ℕ} :
-    Primcodable (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R) :=
+    Primcodable (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R) :=
   Primcodable.ofEquiv _ (equivSigmaFinGe R c)
 
 /-- Canonical scoped `Primcodable` instance on
 `Σ k : {k // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R`. -/
 noncomputable scoped instance instPrimcodableSigmaFinSumGe {c : ℕ} :
-    Primcodable (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R) :=
+    Primcodable (Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R) :=
   Primcodable.ofEquiv _ (equivSigmaFinSumGe R c)
 
 private lemma primrec_subtype_arityVarsBounded {τ : Type*} [Primcodable τ] {c m k₀ : ℕ}
@@ -1252,7 +1258,7 @@ theorem computable_sigmaFin_mk (k₀ : ℕ) :
 
 /-- Fiber embedding into `Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R` is `Primrec`. -/
 theorem primrec_sigmaFinGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) : Primrec (fun p : MvPolynomial (Fin k₀) R ↦
-    (⟨⟨k₀, hk₀⟩, p⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R)) :=
+    (⟨⟨k₀, hk₀⟩, p⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R)) :=
   ((Primrec.of_equiv_symm (e := equivSigmaFinGe R c)).comp (primrec_subtype_arityVarsBounded hk₀
     Fin.val_injective Primrec.fin_val fun i ↦ by simp)).of_eq fun p ↦ by
       rw [equivSigmaFinGe_symm_apply]
@@ -1261,13 +1267,13 @@ theorem primrec_sigmaFinGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) : Primrec (fun
 /-- Computability of fiber embedding into `Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R`. -/
 theorem computable_sigmaFinGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) :
     Computable (fun p : MvPolynomial (Fin k₀) R ↦
-      (⟨⟨k₀, hk₀⟩, p⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1) R)) :=
+      (⟨⟨k₀, hk₀⟩, p⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val) R)) :=
   (primrec_sigmaFinGe_mk hk₀).to_comp
 
 /-- Fiber embedding into `Σ k : {k // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R` is `Primrec`. -/
 theorem primrec_sigmaFinSumGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) :
     Primrec (fun q : MvPolynomial (Fin k₀ ⊕ Fin k₀) R ↦
-      (⟨⟨k₀, hk₀⟩, q⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R)) :=
+      (⟨⟨k₀, hk₀⟩, q⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R)) :=
   ((Primrec.of_equiv_symm (e := equivSigmaFinSumGe R c)).comp (primrec_subtype_arityVarsBounded hk₀
     (finSumNatEmbed_injective k₀) (primrec_finSumNatEmbed k₀) finSumNatEmbed_lt)).of_eq fun q ↦ by
       rw [equivSigmaFinSumGe_symm_apply]
@@ -1277,7 +1283,7 @@ theorem primrec_sigmaFinSumGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) :
 /-- Computability of fiber embedding into `Σ k, MvPolynomial (Fin k.1 ⊕ Fin k.1) R`. -/
 theorem computable_sigmaFinSumGe_mk {c k₀ : ℕ} (hk₀ : c ≤ k₀) :
     Computable (fun q : MvPolynomial (Fin k₀ ⊕ Fin k₀) R ↦
-      (⟨⟨k₀, hk₀⟩, q⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.1 ⊕ Fin k.1) R)) :=
+      (⟨⟨k₀, hk₀⟩, q⟩ : Σ k : {k : ℕ // c ≤ k}, MvPolynomial (Fin k.val ⊕ Fin k.val) R)) :=
   (primrec_sigmaFinSumGe_mk hk₀).to_comp
 
 end PrimcodableSigma
@@ -1295,9 +1301,9 @@ theorem encode_mvPolynomial_fin2_int_ne :
     encode ((X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) ℤ)) ≠
       encode ((X 1 ^ 2 - X 0 : MvPolynomial (Fin 2) ℤ)) ∧
     encode (⟨⟨2, by omega⟩, (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) ℤ)⟩ :
-        Σ k : {k : ℕ // 1 ≤ k}, MvPolynomial (Fin k.1) ℤ) ≠
+        Σ k : {k : ℕ // 1 ≤ k}, MvPolynomial (Fin k.val) ℤ) ≠
       encode (⟨⟨2, by omega⟩, (X 1 ^ 2 - X 0 : MvPolynomial (Fin 2) ℤ)⟩ :
-        Σ k : {k : ℕ // 1 ≤ k}, MvPolynomial (Fin k.1) ℤ) := by
+        Σ k : {k : ℕ // 1 ≤ k}, MvPolynomial (Fin k.val) ℤ) := by
   have hne : (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) ℤ) ≠ X 1 ^ 2 - X 0 := fun h ↦ by
     have hev := congrArg (MvPolynomial.eval ![2, 0]) h
     simp [Matrix.cons_val_zero, Matrix.cons_val_one] at hev

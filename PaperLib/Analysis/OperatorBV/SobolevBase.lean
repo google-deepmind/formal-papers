@@ -27,6 +27,11 @@ cancellation (`OperatorBV.dbarSymbol` on `ℝ²`) fails.
 * `OperatorBV.IsEllipticSymbol.exists_eLpNorm_top_le_of_finrank_eq_one`
 * `OperatorBV.not_exists_eLpNorm_sobolev_le_zero`
 * `OperatorBV.not_exists_eLpNorm_sobolev_le_dbarSymbol`
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

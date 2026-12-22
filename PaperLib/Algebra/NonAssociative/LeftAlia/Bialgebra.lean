@@ -56,6 +56,12 @@ arbitrary commutative ring `R`.
   `PaperLib.LeftAlia.exists_isManinTriple_witnessRat`,
   `PaperLib.LeftAlia.not_exists_isManinTriple_incompatRat`, `PaperLib.LeftAlia.dotBilinRat`,
   `PaperLib.LeftAlia.not_isInvariantBilin_witnessBracketRat_dotBilinRat`.
+
+## References
+
+* Kang Chuangchuang, Liu Guilai, Wang Zhuo, Yu Shizhuo, *Manin triples and bialgebras of
+  Left-Alia algebras associated to invariant theory*, arXiv:2403.05339 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +367,7 @@ theorem bijective_doublePairing (R A : Type*) [CommRing R] [AddCommGroup A] [Mod
         (Module.dualProdDualEquivDual R A (Module.Dual R A)))
   have he : e.toLinearMap = doublePairing R A := by
     refine LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_
-    simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.prodComm_apply,
+    simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.prodComm_apply,
       LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, Module.dualProdDualEquivDual_apply,
       LinearMap.coprod_apply, Prod.fst_swap, Prod.snd_swap, Module.evalEquiv_apply,
       Module.Dual.eval_apply, doublePairing, LinearMap.mk₂_apply]

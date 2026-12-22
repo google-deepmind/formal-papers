@@ -29,6 +29,11 @@ curvature, and local real-analytic solvability on open rectangles for linear Pfa
   `ODE.exists_unique_pfaffian_rectangle_analytic`: Frobenius theorem on open rectangles `I₁ ×ˢ I₂`.
 * `ODE.exists_pfaffianIntegrableWitness`, `ODE.exists_pfaffianNonIntegrableWitness`: explicit
   `2 × 2` zero-curvature and nonzero-curvature witnesses on `ℝ × ℝ`.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

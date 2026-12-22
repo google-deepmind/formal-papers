@@ -51,6 +51,11 @@ Specifically:
   `MeasureTheory.hardy_uncertainty_eq_finTwo_witness`: sharpness of `[Nontrivial E]` on
   `EuclideanSpace ℝ (Fin 0)` and explicit 2D self-dual Gaussian witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Nicola Garofalo, Alessandra Lunardi, *Schrödinger semigroups and the Hörmander hypoellipticity
+  condition*, arXiv:2406.04441 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ theorem memLp_two_of_ae_norm_le_gaussian {f : E → ℂ} (hf_meas : AEStronglyMe
   calc ‖f x‖ ^ 2 ≤ (C * Real.exp (-a * ‖x‖ ^ 2)) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hx 2
     _ = C ^ 2 * Real.exp (-(2 * a) * ‖x‖ ^ 2) := by
-        rw [mul_pow, ← Real.exp_nat_mul]
+        rw [mul_pow, ← Real.exp_natCast_mul]
         congr 2
         ring
 

@@ -54,6 +54,12 @@ subregularity (`HasDirMSCQWith`):
   `VariationalAnalysis.exists_isOpen_nhds_firstOrder_calculus_of_hasDirMSCQWith`.
 - `VariationalAnalysis.dirFirstOrder_calculus_coordAxesSet_witness`,
   `VariationalAnalysis.not_posTangentConeAt_preimage_sq_zero_witness`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

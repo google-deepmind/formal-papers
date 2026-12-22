@@ -53,6 +53,12 @@ equilibrium:
 * `ODE.exists_logistic_heteroclinic_witness`,
   `ODE.not_exists_bistable_zero_one_heteroclinic_witness`: concrete base-case and obstruction
   witnesses.
+
+## References
+
+* L. F. Lozano, I. Ledoino, B. J. Plohr, D. Marchesin, *Structure of undercompressive shock
+  waves in three-phase flow in porous media*, arXiv:2412.04439 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -754,7 +754,7 @@ private lemma norm_id_sub_proj_apply_eq_iSup (n : ℕ) (x : C₀(ℕ, 𝕜)) :
     ‖x - (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj n x‖ =
       ⨆ k : {k : ℕ // n ≤ k}, ‖x k‖ := by
   have hbdd : BddAbove (range fun k : {k : ℕ // n ≤ k} ↦ ‖x k‖) :=
-    ⟨‖x‖, by rintro _ ⟨k, rfl⟩; exact norm_coe_le_norm x k.1⟩
+    ⟨‖x‖, by rintro _ ⟨k, rfl⟩; exact norm_coe_le_norm x k.val⟩
   refine le_antisymm ?_ ?_
   · have hnonneg : 0 ≤ ⨆ k : {k : ℕ // n ≤ k}, ‖x k‖ :=
       (norm_nonneg (x n)).trans (le_ciSup hbdd ⟨n, le_rfl⟩)
@@ -765,12 +765,13 @@ private lemma norm_id_sub_proj_apply_eq_iSup (n : ℕ) (x : C₀(ℕ, 𝕜)) :
     split_ifs with hk
     · exact le_ciSup hbdd ⟨k, hk⟩
     · simpa only [norm_zero] using hnonneg
-  · refine ciSup_le fun k ↦ ?_
-    have hval : ‖x k.1‖ = ‖((ContinuousLinearMap.id 𝕜 C₀(ℕ, 𝕜) -
-        (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj n) x) k.1‖ := by
-      rw [id_sub_proj_apply, ite_eq_left k.2]
+  · have : Nonempty {k : ℕ // n ≤ k} := ⟨⟨n, le_rfl⟩⟩
+    refine ciSup_le fun k ↦ ?_
+    have hval : ‖x k.val‖ = ‖((ContinuousLinearMap.id 𝕜 C₀(ℕ, 𝕜) -
+        (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj n) x) k.val‖ := by
+      rw [id_sub_proj_apply, ite_eq_left k.property]
     rw [hval]
-    exact norm_coe_le_norm _ k.1
+    exact norm_coe_le_norm _ k.val
 
 /-- On `C₀(ℕ, 𝕜)`, every complementary Schauder projection `I - P_n` is a contraction. -/
 theorem norm_id_sub_proj_le_one (n : ℕ) :
@@ -803,11 +804,12 @@ theorem antitone_projRemainderSup {Q : Set C₀(ℕ, 𝕜)} (hQ : IsBounded Q) :
       ((unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj n) Q) := fun m n hmn ↦
   NormedSpace.projRemainderSup_le _ (NormedSpace.projRemainderSup_nonneg _ _) fun x hx ↦ by
     have hbdd : BddAbove (range fun k : {k : ℕ // m ≤ k} ↦ ‖x k‖) :=
-      ⟨‖x‖, by rintro _ ⟨k, rfl⟩; exact norm_coe_le_norm x k.1⟩
+      ⟨‖x‖, by rintro _ ⟨k, rfl⟩; exact norm_coe_le_norm x k.val⟩
     have hle : ‖x - (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj n x‖ ≤
         ‖x - (unconditionalBasis (ι := ℕ) (𝕜 := 𝕜)).toSchauderBasis.proj m x‖ := by
       rw [norm_id_sub_proj_apply_eq_iSup, norm_id_sub_proj_apply_eq_iSup]
-      exact ciSup_le fun k ↦ le_ciSup hbdd ⟨k.1, hmn.trans k.2⟩
+      have : Nonempty {k : ℕ // n ≤ k} := ⟨⟨n, le_rfl⟩⟩
+      exact ciSup_le fun k ↦ le_ciSup hbdd ⟨k.val, hmn.trans k.property⟩
     exact hle.trans (NormedSpace.le_projRemainderSup _ hQ hx)
 
 /-- Exact `limsup` formula for the Hausdorff measure of noncompactness in `C₀(ℕ, 𝕜)`. -/

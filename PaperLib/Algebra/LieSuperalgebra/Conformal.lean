@@ -25,6 +25,11 @@ conformal Jacobi identity, the center `Z(R)`, centralizers `Z_a(R)`, and conform
   and the conformal Jacobi identity.
 - `LieConformalSuperalgebra.center`, `LieConformalSuperalgebra.centralizer`,
   `LieConformalSuperalgebra.ConformalAut`: center, centralizer, and automorphism group.
+
+## References
+
+* Tianqi Feng, Jun Zhao, Liangyun Chen, *Conformal $(\sigma,\tau)$-Derivations on Lie conformal
+  superalgebras*, arXiv:2105.09292 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,9 +202,10 @@ theorem proj_partial_eq {K M : Type*} [Semiring K] [AddCommMonoid M] [Module K M
   | @homogeneous j m =>
     by_cases hij : j = i
     · subst hij
-      rw [proj_of_mem_same ℳ m.2, proj_of_mem_same ℳ (IsEvenTranslation.partial_mem_grading m.2)]
-    · rw [proj_of_mem_ne ℳ m.2 hij, smul_zero,
-        proj_of_mem_ne ℳ (IsEvenTranslation.partial_mem_grading m.2) hij]
+      rw [proj_of_mem_same ℳ m.property, proj_of_mem_same ℳ
+          (IsEvenTranslation.partial_mem_grading m.property)]
+    · rw [proj_of_mem_ne ℳ m.property hij, smul_zero,
+        proj_of_mem_ne ℳ (IsEvenTranslation.partial_mem_grading m.property) hij]
   | @add x y hx hy =>
     rw [smul_add, map_add, map_add, smul_add, hx, hy]
 
@@ -286,7 +292,7 @@ theorem lambdaBracket_partial_left (a b : R) :
   | zero =>
     simp [partial_nProd (K := K) (ℛ := ℛ) 0 a b]
   | succ m =>
-    simp only [Finsupp.coe_neg, Pi.neg_apply, lambdaBracket_apply, ConfPoly.shiftLambda_succ,
+    simp only [FunLike.coe_neg, Pi.neg_apply, lambdaBracket_apply, ConfPoly.shiftLambda_succ,
       partial_nProd (K := K) (ℛ := ℛ) (m + 1) a b, Nat.add_eq_zero_iff, one_ne_zero, and_false,
       ↓reduceIte, Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul, mul_inv_rev]
     rw [smul_neg]
@@ -385,7 +391,7 @@ theorem lambdaBracket_jacobi {i j : ZMod 2} {a b : R} (c : R) (ha : a ∈ ℛ i)
       bracketRightPoly ℛ (lambdaBracket ℛ a b) c +
         Superalgebra.koszulSign i j • bracketRightVarPoly ℛ b (lambdaBracket ℛ a c) := by
   ext ⟨m, n⟩
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     bracketLeftPoly_apply, bracketRightPoly_apply, bracketRightVarPoly_apply, lambdaBracket_apply]
   rw [map_smul, map_smul, smul_smul, smul_smul, smul_comm (Superalgebra.koszulSign i j)]
   have hjac := congrArg (fun x ↦ ((m.factorial : K)⁻¹ * (n.factorial : K)⁻¹) • x)
@@ -456,7 +462,7 @@ theorem mem_center_iff_lambdaBracket {a : R} :
     a ∈ center ℛ ↔ ∀ b : R, lambdaBracket ℛ a b = 0 := by
   refine ⟨fun ha b ↦ Finsupp.ext fun n ↦ by simp [ha n b], fun ha n b ↦ ?_⟩
   have hn := DFunLike.congr_fun (ha b) n
-  simp only [lambdaBracket_apply, Finsupp.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
+  simp only [lambdaBracket_apply, FunLike.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
     Nat.cast_eq_zero, Nat.factorial_ne_zero, false_or] at hn
   exact hn
 
@@ -477,7 +483,7 @@ theorem mem_centralizer_iff_lambdaBracket {a b : R} :
     b ∈ centralizer ℛ a ↔ lambdaBracket ℛ a b = 0 := by
   refine ⟨fun hb ↦ Finsupp.ext fun n ↦ by simp [hb n], fun hb n ↦ ?_⟩
   have hn := DFunLike.congr_fun hb n
-  simp only [lambdaBracket_apply, Finsupp.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
+  simp only [lambdaBracket_apply, FunLike.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
     Nat.cast_eq_zero, Nat.factorial_ne_zero, false_or] at hn
   exact hn
 

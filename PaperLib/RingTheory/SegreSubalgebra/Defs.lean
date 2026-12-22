@@ -350,7 +350,9 @@ private lemma coeff_segreProjAux (p : MvPolynomial (σ ⊕ τ) R) (d : σ ⊕ τ
   rw [coeff_sum, Finset.sum_eq_single d]
   · split_ifs <;> simp
   · intro m _ hmd
-    split_ifs <;> simp [hmd]
+    split_ifs
+    · simp [hmd.symm]
+    · simp
   · intro hd
     rw [notMem_support_iff.mp hd]
     split_ifs <;> simp
@@ -361,12 +363,13 @@ noncomputable def segreProj : MvPolynomial (σ ⊕ τ) R →ₗ[R] MvPolynomial 
   toFun p := ∑ d ∈ p.support, if degLeft d = degRight d then monomial d (p.coeff d) else 0
   map_add' p q := by
     ext d
-    rw [coeff_segreProjAux, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_segreProjAux, coeff_segreProjAux]
+    rw [coeff_segreProjAux, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply, coeff_segreProjAux, coeff_segreProjAux]
     split_ifs <;> simp
   map_smul' r p := by
     ext d
-    rw [coeff_segreProjAux, RingHom.id_apply, coeff_smul, coeff_smul, coeff_segreProjAux]
+    rw [coeff_segreProjAux, RingHom.id_apply, AddMonoidAlgebra.coeff_smul, smul_apply,
+      AddMonoidAlgebra.coeff_smul, smul_apply, coeff_segreProjAux]
     split_ifs <;> simp
 
 /-- Unfolding equation for `segreProj` as a sum over `p.support`. -/

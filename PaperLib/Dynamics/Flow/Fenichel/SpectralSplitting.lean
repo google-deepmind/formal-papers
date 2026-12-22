@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Complex.Polynomial.ImaginaryAxis
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
@@ -79,14 +79,14 @@ theorem exists_contDiff_approx_of_continuousOn
   choose r hr_pos hr_bound using hrad
   have hcut : ∀ x : K, ∃ ψ : E → ℝ,
       ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧
-      closedBall x.1 (r x.1 x.2) ⊆ interior (ψ ⁻¹' {1}) ∧
-      HasCompactSupport ψ ∧ tsupport ψ ⊆ ball x.1 (2 * r x.1 x.2) := fun x ↦
-    (isCompact_closedBall x.1 (r x.1 x.2)).exists_contDiff_cutoff isOpen_ball
-      (closedBall_subset_ball (by linarith [hr_pos x.1 x.2]))
+      closedBall x.val (r x.val x.property) ⊆ interior (ψ ⁻¹' {1}) ∧
+      HasCompactSupport ψ ∧ tsupport ψ ⊆ ball x.val (2 * r x.val x.property) := fun x ↦
+    (isCompact_closedBall x.val (r x.val x.property)).exists_contDiff_cutoff isOpen_ball
+      (closedBall_subset_ball (by linarith [hr_pos x.val x.property]))
   choose ψ hψ_cd hψ_rng hψ_one _ hψ_supp using hcut
-  have hcov : K ⊆ ⋃ x : K, ball x.1 (r x.1 x.2) := fun x hx ↦
+  have hcov : K ⊆ ⋃ x : K, ball x.val (r x.val x.property) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos x hx)⟩
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.1 (r x.1 x.2))
+  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x.val x.property))
     (fun _ ↦ isOpen_ball) hcov
   let S : E → ℝ := fun y ↦ ∑ i ∈ s, ψ i y
   have hS_cd : ContDiff ℝ ∞ S :=
@@ -104,11 +104,11 @@ theorem exists_contDiff_approx_of_continuousOn
   have hU_open : IsOpen U := isOpen_lt continuous_const hS_cd.continuous
   have hKU : K ⊆ U := hS_pos_K
   obtain ⟨χ, hχ_cd, _, hχ_one, _, hχ_supp⟩ := hK.exists_contDiff_cutoff hU_open hKU
-  let h : E → F := fun y ↦ (S y)⁻¹ • ∑ i ∈ s, ψ i y • f i.1
+  let h : E → F := fun y ↦ (S y)⁻¹ • ∑ i ∈ s, ψ i y • f i.val
   have hh_cd : ContDiffOn ℝ ∞ h U := by
     have hinv : ContDiffOn ℝ ∞ (fun y ↦ (S y)⁻¹) U :=
       hS_cd.contDiffOn.inv fun y hy ↦ ne_of_gt hy
-    have hsum : ContDiffOn ℝ ∞ (fun y ↦ ∑ i ∈ s, ψ i y • f i.1) U :=
+    have hsum : ContDiffOn ℝ ∞ (fun y ↦ ∑ i ∈ s, ψ i y • f i.val) U :=
       ContDiffOn.sum fun i _ ↦ (hψ_cd i).contDiffOn.smul contDiffOn_const
     exact hinv.smul hsum
   let g : E → F := fun y ↦ χ y • h y
@@ -117,37 +117,38 @@ theorem exists_contDiff_approx_of_continuousOn
   refine ⟨g, hg_cd, fun y hy ↦ ?_⟩
   have hχy : χ y = 1 := interior_subset (hχ_one hy)
   have hSy : 0 < S y := hS_pos_K y hy
-  have hgy : g y - f y = (S y)⁻¹ • ∑ i ∈ s, ψ i y • (f i.1 - f y) := by
+  have hgy : g y - f y = (S y)⁻¹ • ∑ i ∈ s, ψ i y • (f i.val - f y) := by
     simp only [g, hχy, one_smul, h]
     have hsum_f : ∑ i ∈ s, ψ i y • f y = S y • f y := by
       rw [← Finset.sum_smul]
-    rw [Finset.sum_congr rfl (fun i _ ↦ smul_sub (ψ i y) (f i.1) (f y)),
+    rw [Finset.sum_congr rfl (fun i _ ↦ smul_sub (ψ i y) (f i.val) (f y)),
       Finset.sum_sub_distrib, hsum_f, smul_sub, inv_smul_smul₀ hSy.ne']
   rw [hgy, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hSy.le)]
-  have hnorm_sum : ‖∑ i ∈ s, ψ i y • (f i.1 - f y)‖ ≤ ∑ i ∈ s, ψ i y * ‖f i.1 - f y‖ := by
+  have hnorm_sum : ‖∑ i ∈ s, ψ i y • (f i.val - f y)‖ ≤ ∑ i ∈ s, ψ i y * ‖f i.val - f y‖ := by
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
     rw [norm_smul, Real.norm_of_nonneg (hψ_nn i y)]
-  have hterm_le : ∀ i ∈ s, ψ i y * ‖f i.1 - f y‖ ≤ ψ i y * ε := fun i _ ↦ by
+  have hterm_le : ∀ i ∈ s, ψ i y * ‖f i.val - f y‖ ≤ ψ i y * ε := fun i _ ↦ by
     by_cases h0 : ψ i y = 0
     · simp [h0]
     · have hy_supp : y ∈ tsupport (ψ i) := subset_tsupport _ h0
-      have hy_ball : dist y i.1 < 2 * r i.1 i.2 := hψ_supp i hy_supp
-      have hlt : ‖f i.1 - f y‖ < ε := by
+      have hy_ball : dist y i.val < 2 * r i.val i.property := hψ_supp i hy_supp
+      have hlt : ‖f i.val - f y‖ < ε := by
         rw [norm_sub_rev]
-        exact hr_bound i.1 i.2 y hy hy_ball
+        exact hr_bound i.val i.property y hy hy_ball
       exact mul_le_mul_of_nonneg_left hlt.le (hψ_nn i y)
   obtain ⟨i₀, hi₀s, hyi₀⟩ := mem_iUnion₂.mp (hs hy)
   have hψi₀ : ψ i₀ y = 1 := interior_subset (hψ_one i₀ (ball_subset_closedBall hyi₀))
-  have hstrict : ψ i₀ y * ‖f i₀.1 - f y‖ < ψ i₀ y * ε := by
+  have hstrict : ψ i₀ y * ‖f i₀.val - f y‖ < ψ i₀ y * ε := by
     rw [hψi₀, one_mul, one_mul, norm_sub_rev]
-    exact hr_bound i₀.1 i₀.2 y hy (by linarith [mem_ball.mp hyi₀, hr_pos i₀.1 i₀.2])
-  have hsum_lt : ∑ i ∈ s, ψ i y * ‖f i.1 - f y‖ < ∑ i ∈ s, ψ i y * ε :=
+    exact hr_bound i₀.val i₀.property y hy
+        (by linarith [mem_ball.mp hyi₀, hr_pos i₀.val i₀.property])
+  have hsum_lt : ∑ i ∈ s, ψ i y * ‖f i.val - f y‖ < ∑ i ∈ s, ψ i y * ε :=
     Finset.sum_lt_sum hterm_le ⟨i₀, hi₀s, hstrict⟩
   have hsum_eq : ∑ i ∈ s, ψ i y * ε = S y * ε := by
     rw [← Finset.sum_mul]
   calc
-    (S y)⁻¹ * ‖∑ i ∈ s, ψ i y • (f i.1 - f y)‖
-        ≤ (S y)⁻¹ * ∑ i ∈ s, ψ i y * ‖f i.1 - f y‖ :=
+    (S y)⁻¹ * ‖∑ i ∈ s, ψ i y • (f i.val - f y)‖
+        ≤ (S y)⁻¹ * ∑ i ∈ s, ψ i y * ‖f i.val - f y‖ :=
           mul_le_mul_of_nonneg_left hnorm_sum (inv_nonneg.mpr hSy.le)
     _ < (S y)⁻¹ * (S y * ε) := by
           rw [← hsum_eq]
@@ -981,7 +982,7 @@ lemma exists_uniform_exp_decay_of_cont {X : Type*} [TopologicalSpace X]
     have h1 : (1 / 2 : ℝ) ^ n = Real.exp (-(n : ℝ) * Real.log 2) := by
       rw [show (1 / 2 : ℝ) = Real.exp (-Real.log 2) by
         rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
     rw [h1]
     have h2 : 2 * Real.exp (-α' * t) = Real.exp (Real.log 2 - α' * t) := by

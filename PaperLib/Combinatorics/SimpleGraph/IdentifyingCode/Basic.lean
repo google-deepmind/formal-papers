@@ -48,6 +48,11 @@ densities, and the slow growth property on canonical Mathlib `SimpleGraph` carri
   `SimpleGraph.HasSlowGrowth.tendsto_closedBallSet_add_int`,
   `SimpleGraph.HasSlowGrowth.vertexDensity_eq`,
   `SimpleGraph.HasSlowGrowth.codeDensity_eq_vertexDensity`.
+
+## References
+
+* Rudini M. Sampaio, *Identifying codes of Archimedean grids*, arXiv:2610.32192 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

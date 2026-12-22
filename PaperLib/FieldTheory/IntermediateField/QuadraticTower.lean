@@ -108,8 +108,9 @@ theorem isQuadraticTower_quadIntermediateField (F : IntermediateField K L) {s : 
 `s ^ 2 ∈ F`. -/
 def quadIntermediateFieldLinearMap (F : IntermediateField K L) {s : L} (hs : s ^ 2 ∈ F) :
     (F × F) →ₗ[K] ↥(F ⊔ K⟮s⟯ : IntermediateField K L) where
-  toFun p := ⟨p.1.1 + p.2.1 * s,
-    (TauCeti.IntermediateField.mem_sup_adjoin_sq hs).mpr ⟨p.1.1, p.2.1, p.1.2, p.2.2, rfl⟩⟩
+  toFun p := ⟨p.1.val + p.2.val * s,
+    (TauCeti.IntermediateField.mem_sup_adjoin_sq hs).mpr ⟨p.1.val, p.2.val, p.1.property,
+        p.2.property, rfl⟩⟩
   map_add' p q := by ext; simp only [Prod.fst_add, Prod.snd_add, AddMemClass.coe_add]; ring
   map_smul' c p := by
     ext
@@ -121,15 +122,16 @@ def quadIntermediateFieldLinearMap (F : IntermediateField K L) {s : L} (hs : s ^
 theorem quadIntermediateFieldLinearMap_def (F : IntermediateField K L) {s : L} (hs : s ^ 2 ∈ F)
     (p : F × F) :
     quadIntermediateFieldLinearMap F hs p =
-      ⟨p.1.1 + p.2.1 * s,
-        (TauCeti.IntermediateField.mem_sup_adjoin_sq hs).mpr ⟨p.1.1, p.2.1, p.1.2, p.2.2, rfl⟩⟩ :=
+      ⟨p.1.val + p.2.val * s,
+        (TauCeti.IntermediateField.mem_sup_adjoin_sq hs).mpr ⟨p.1.val, p.2.val, p.1.property,
+            p.2.property, rfl⟩⟩ :=
   rfl
 
 /-- Underlying coercion formula for `IntermediateField.quadIntermediateFieldLinearMap`. -/
 @[simp, grind =]
 theorem coe_quadIntermediateFieldLinearMap_apply (F : IntermediateField K L) {s : L}
     (hs : s ^ 2 ∈ F) (p : F × F) :
-    (quadIntermediateFieldLinearMap F hs p : L) = p.1.1 + p.2.1 * s := rfl
+    (quadIntermediateFieldLinearMap F hs p : L) = p.1.val + p.2.val * s := rfl
 
 /-- The `K`-linear map `IntermediateField.quadIntermediateFieldLinearMap` is surjective. -/
 theorem surjective_quadIntermediateFieldLinearMap (F : IntermediateField K L) {s : L}
@@ -145,13 +147,14 @@ noncomputable def quadIntermediateFieldLinearEquiv (F : IntermediateField K L) {
     (F × F) ≃ₗ[K] ↥(F ⊔ K⟮s⟯ : IntermediateField K L) :=
   LinearEquiv.ofBijective (quadIntermediateFieldLinearMap F hs)
     ⟨fun p q hpq ↦ by
-      have heq : p.1.1 + p.2.1 * s = q.1.1 + q.2.1 * s := congrArg Subtype.val hpq
-      have hsub : (p.2.1 - q.2.1) * s = q.1.1 - p.1.1 := by linear_combination heq
-      have hv_eq : p.2.1 - q.2.1 = 0 := by
+      have heq : p.1.val + p.2.val * s = q.1.val + q.2.val * s := congrArg Subtype.val hpq
+      have hsub : (p.2.val - q.2.val) * s = q.1.val - p.1.val := by linear_combination heq
+      have hv_eq : p.2.val - q.2.val = 0 := by
         by_contra hne
-        have hs_eq : s = (q.1.1 - p.1.1) * (p.2.1 - q.2.1)⁻¹ := by
+        have hs_eq : s = (q.1.val - p.1.val) * (p.2.val - q.2.val)⁻¹ := by
           rw [← hsub, mul_comm _ s, mul_inv_cancel_right₀ hne]
-        exact hnot (hs_eq ▸ F.mul_mem (F.sub_mem q.1.2 p.1.2) (F.inv_mem (F.sub_mem p.2.2 q.2.2)))
+        exact hnot (hs_eq ▸ F.mul_mem (F.sub_mem q.1.property p.1.property) (F.inv_mem
+            (F.sub_mem p.2.property q.2.property)))
       have hp2 : p.2 = q.2 := Subtype.ext (sub_eq_zero.mp hv_eq)
       have hp1 : p.1 = q.1 := Subtype.ext <| by
         rw [hv_eq, zero_mul] at hsub; exact (sub_eq_zero.mp hsub.symm).symm
@@ -168,7 +171,7 @@ theorem quadIntermediateFieldLinearEquiv_def (F : IntermediateField K L) {s : L}
 @[simp, grind =]
 theorem coe_quadIntermediateFieldLinearEquiv_apply (F : IntermediateField K L) {s : L}
     (hs : s ^ 2 ∈ F) (hnot : s ∉ F) (p : F × F) :
-    (quadIntermediateFieldLinearEquiv F hs hnot p : L) = p.1.1 + p.2.1 * s := rfl
+    (quadIntermediateFieldLinearEquiv F hs hnot p : L) = p.1.val + p.2.val * s := rfl
 
 /-- Inverse evaluation of `IntermediateField.quadIntermediateFieldLinearEquiv` on `u + v * s` with
 `u, v : F`. -/
@@ -219,8 +222,8 @@ theorem isSquare_or_isSquare_mul_of_isSquare_sup_adjoin_simple (h2 : (2 : L) ≠
     (hsq : IsSquare (inclusion (le_sup_left : F ≤ F ⊔ K⟮s⟯) a)) :
     IsSquare a ∨ IsSquare (a * ⟨s ^ 2, hs⟩) := by
   obtain ⟨z, hz⟩ := hsq
-  rcases sq_mem_of_mem_sup_adjoin_simple h2 hs a.2
-      ⟨z.1, z.2, congrArg Subtype.val hz⟩ with ⟨w, hw, hwa⟩ | ⟨w, hw, hwa⟩
+  rcases sq_mem_of_mem_sup_adjoin_simple h2 hs a.property
+      ⟨z.val, z.property, congrArg Subtype.val hz⟩ with ⟨w, hw, hwa⟩ | ⟨w, hw, hwa⟩
   · exact Or.inl ⟨⟨w, hw⟩, Subtype.ext hwa⟩
   · exact Or.inr ⟨⟨w, hw⟩, Subtype.ext hwa⟩
 
@@ -265,8 +268,8 @@ theorem exists_subset_isSquare_mul_prod_of_isSquare_sup_finset {ι : Type*} (h2 
     ∃ (S : Finset ι) (hST : S ⊆ T),
       IsSquare (a * ⟨∏ x ∈ S, (s x) ^ 2, prod_mem fun x hx ↦ hs x (hST hx)⟩) := by
   obtain ⟨z, hz⟩ := hsq
-  obtain ⟨S, hST, w, hw, hwa⟩ := sq_mem_of_mem_sup_finset h2 hs a.2
-    ⟨z.1, z.2, congrArg Subtype.val hz⟩
+  obtain ⟨S, hST, w, hw, hwa⟩ := sq_mem_of_mem_sup_finset h2 hs a.property
+    ⟨z.val, z.property, congrArg Subtype.val hz⟩
   exact ⟨S, hST, ⟨w, hw⟩, Subtype.ext hwa⟩
 
 end SquareDescent
@@ -413,7 +416,8 @@ theorem finrank_sup_finset_eq_mul_two_pow_iff {ι : Type*}
 
 private lemma mem_bot_intermediateField_iff {F : IntermediateField K L} {z : L} :
     z ∈ (⊥ : IntermediateField F L) ↔ z ∈ F :=
-  ⟨fun h ↦ by obtain ⟨c, rfl⟩ := mem_bot.mp h; exact c.2, fun hz ↦ mem_bot.mpr ⟨⟨z, hz⟩, rfl⟩⟩
+  ⟨fun h ↦ by obtain ⟨c, rfl⟩ :=
+      mem_bot.mp h; exact c.property, fun hz ↦ mem_bot.mpr ⟨⟨z, hz⟩, rfl⟩⟩
 
 private lemma extendScalars_sup_finset_eq {ι : Type*} (F : IntermediateField K L)
     (s : ι → L) (T : Finset ι) :

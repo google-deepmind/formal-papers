@@ -8,7 +8,13 @@ module
 public import PaperLib.Geometry.Manifold.DeRham.CompactFiniteDimensional
 public import PaperLib.Geometry.Manifold.DeRham.DisjointUnion
 public import PaperLib.Geometry.Manifold.DeRham.SmoothSingularComparison
-public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Basic
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Betti
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Map
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.MayerVietoris
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
+public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Theorem
 import PaperLib.Geometry.Manifold.DeRham.OpenCoverBootstrap
 import PaperLib.Geometry.Manifold.DeRham.SmoothSmallChains
 import PaperLib.Geometry.Manifold.DeRham.SmoothSingularHomotopy
@@ -44,6 +50,11 @@ smooth-singular comparison isomorphism defines a natural `ℝ`-linear isomorphis
 * `Manifold.DeRham.bijective_deRhamSingularMap`, `Manifold.DeRham.deRhamCohomologyEquivSingular`,
   `Manifold.DeRham.deRhamCohomologyEquivSingular_apply`: de Rham's theorem establishing that
   `deRhamSingularMap` is a linear isomorphism.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +167,7 @@ theorem deRhamSingularMap_mayerVietorisδ {M : Type} [TopologicalSpace M] [Chart
       ← smoothSingularSubcomplexMap_comp]
     have hfun : (Φ.symm ∘ Subtype.val : ↥U → ↥(U ⊔ V)) =
         Opens.inclusion (le_sup_left : U ≤ U ⊔ V) :=
-      funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply x.1)
+      funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply x.val)
     exact smoothSingularSubcomplexMap_congr hfun _ _
   have hV_incl :
       toSmoothSmallSingularSubcomplex (I := I) ![(U : Set M), (V : Set M)]
@@ -170,7 +181,7 @@ theorem deRhamSingularMap_mayerVietorisδ {M : Type} [TopologicalSpace M] [Chart
       ← smoothSingularSubcomplexMap_comp]
     have hfun : (Φ.symm ∘ Subtype.val : ↥V → ↥(U ⊔ V)) =
         Opens.inclusion (le_sup_right : V ≤ U ⊔ V) :=
-      funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply x.1)
+      funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply x.val)
     exact smoothSingularSubcomplexMap_congr hfun _ _
   have hcomm₁₂ :
       (deRhamIntegration I ↥(U ⊔ V) ≫ SSet.cochainComplexMap (ιSmall ≫ φTop)) ≫
@@ -395,17 +406,17 @@ omit [FiniteDimensional ℝ E] in
 private lemma contractibleSpace_of_convex (V : Opens H) (hV : Convex ℝ (I '' (V : Set H)))
     (v₀ : V) : ContractibleSpace ↥V := by
   have hmem (t : unitInterval) (x : ↥V) :
-      I.symm ((1 - (t : ℝ)) • I x.1 + (t : ℝ) • I v₀.1) ∈ (V : Set H) := by
-    rcases hV (mem_image_of_mem I x.2) (mem_image_of_mem I v₀.2)
-      (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ)) with ⟨y, hyV, hy⟩
+      I.symm ((1 - (t : ℝ)) • I x.val + (t : ℝ) • I v₀.val) ∈ (V : Set H) := by
+    rcases hV (mem_image_of_mem I x.property) (mem_image_of_mem I v₀.property)
+      (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ)) with ⟨y, hyV, hy⟩
     rwa [← hy, I.left_inv]
   refine (contractible_iff_id_nullhomotopic ↥V).mpr ⟨v₀, ⟨{
-    toFun := fun p ↦ ⟨I.symm ((1 - (p.1 : ℝ)) • I p.2.1 + (p.1 : ℝ) • I v₀.1), hmem p.1 p.2⟩
+    toFun := fun p ↦ ⟨I.symm ((1 - (p.1 : ℝ)) • I p.2.val + (p.1 : ℝ) • I v₀.val), hmem p.1 p.2⟩
     continuous_toFun := Continuous.subtype_mk
       (I.continuous_symm.comp
-        (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-          (I.continuous.comp (continuous_subtype_val.comp continuous_snd))).add
-          ((continuous_subtype_val.comp continuous_fst).smul continuous_const)))
+        (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+          (I.continuous.comp (continuous_subtypeVal.comp continuous_snd))).add
+          ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)))
       (fun p ↦ hmem p.1 p.2)
     map_zero_left := fun x ↦ Subtype.ext (by simp [I.left_inv])
     map_one_left := fun x ↦ Subtype.ext (by simp [I.left_inv]) }⟩⟩
@@ -486,15 +497,15 @@ private lemma bijective_deRhamSingularMap_of_convex (V : Opens H)
       have h1 := deRhamIntegration_f_inv_apply_one (I := I) (M := ↥V) σ
       rw [deRhamIntegration_f_inv_apply] at h1
       have hform :
-          (((closedFormsZeroEquiv I ↥V).symm (LocallyConstant.const ↥V 1)).1.1 :
+          (((closedFormsZeroEquiv I ↥V).symm (LocallyConstant.const ↥V 1)).val.val :
             RoughForm I ↥V ℝ 0) =
-            (SmoothForm.ofFunction (ContMDiffMap.const (I := I) (I' := 𝓘(ℝ, ℝ)) 1)).1 := by
+            (SmoothForm.ofFunction (ContMDiffMap.const (I := I) (I' := 𝓘(ℝ, ℝ)) 1)).val := by
         rw [coe_closedFormsZeroEquiv_symm_apply, SmoothForm.coe_ofFunction]
         rfl
       rw [← hform] at h1
       have h0 :
           (integrationCochain
-              (((closedFormsZeroEquiv I ↥V).symm (LocallyConstant.const ↥V 1)).1.1)).hom
+              (((closedFormsZeroEquiv I ↥V).symm (LocallyConstant.const ↥V 1)).val.val)).hom
             (((smoothSingularSubcomplex I ↥V : SSet).ιChainComplex (R := R₀) σ).hom 1) = 0 := by
         rw [hiCyc0]
         rfl
@@ -571,8 +582,8 @@ private lemma bijective_deRhamSingularMap_of_union {M : Type} [TopologicalSpace 
     rw [← Opens.coe_sup, hUV, Opens.coe_top]
   let dTo (n : ℕ) :
       deRhamCohomology I M n →ₗ[ℝ] deRhamCohomology I ↥U n × deRhamCohomology I ↥V n :=
-    (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtype_val n).prod
-      (deRhamCohomology.map (Subtype.val : V → M) contMDiff_subtype_val n)
+    (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtypeVal n).prod
+      (deRhamCohomology.map (Subtype.val : V → M) contMDiff_subtypeVal n)
   let dFrom (n : ℕ) :
       deRhamCohomology I ↥U n × deRhamCohomology I ↥V n →ₗ[ℝ]
         deRhamCohomology I ↥(U ⊓ V) n :=
@@ -616,14 +627,14 @@ private lemma bijective_deRhamSingularMap_of_union {M : Type} [TopologicalSpace 
             (contMDiff_inclusion _) n)).comp
           (deRhamCohomology.equivOfDiffeomorph Φ n).toLinearMap := by
     ext c
-    · change deRhamCohomology.map Subtype.val contMDiff_subtype_val n c =
+    · change deRhamCohomology.map Subtype.val contMDiff_subtypeVal n c =
         deRhamCohomology.map (Opens.inclusion (le_sup_left : U ≤ U ⊔ V))
           (contMDiff_inclusion _) n (deRhamCohomology.equivOfDiffeomorph Φ n c)
       rw [deRhamCohomology.equivOfDiffeomorph_apply, ← LinearMap.comp_apply,
         ← deRhamCohomology.map_comp]
       exact LinearMap.congr_fun
         (deRhamCohomology_map_congr I (by rw [Diffeomorph.coe_ofTop]; rfl) _ _ n) c
-    · change deRhamCohomology.map Subtype.val contMDiff_subtype_val n c =
+    · change deRhamCohomology.map Subtype.val contMDiff_subtypeVal n c =
         deRhamCohomology.map (Opens.inclusion (le_sup_right : V ≤ U ⊔ V))
           (contMDiff_inclusion _) n (deRhamCohomology.equivOfDiffeomorph Φ n c)
       rw [deRhamCohomology.equivOfDiffeomorph_apply, ← LinearMap.comp_apply,
@@ -656,7 +667,7 @@ private lemma bijective_deRhamSingularMap_of_union {M : Type} [TopologicalSpace 
     have hex := (mayerVietoris_longExact I U V n).2.1 p
     refine hex.trans ⟨fun ⟨y, hy⟩ ↦ ⟨(deRhamCohomology.equivOfDiffeomorph Φ n).symm y, ?_⟩,
       fun ⟨x, hx⟩ ↦ ⟨deRhamCohomology.equivOfDiffeomorph Φ n x, hx⟩⟩
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rwa [LinearEquiv.apply_symm_apply]
   have hd_ex3 (n : ℕ) : Function.Exact (dFrom n) (dδ n) := by
     intro z
@@ -720,16 +731,16 @@ private lemma bijective_deRhamSingularMap_of_union {M : Type} [TopologicalSpace 
     · change ((TopCat.singularCohomologyMayerVietorisToBiprod R₀ ℝ R₀ (X := TopCat.of M)
           (U : Set M) (V : Set M) n ≫ biprod.fst) (iM n c)) =
         deRhamSingularMap I (M := ↥U) n
-          (deRhamCohomology.map Subtype.val contMDiff_subtype_val n c)
+          (deRhamCohomology.map Subtype.val contMDiff_subtypeVal n c)
       rw [TopCat.singularCohomologyMayerVietorisToBiprod_fst,
-        deRhamSingularMap_naturality I I contMDiff_subtype_val n c]
+        deRhamSingularMap_naturality I I contMDiff_subtypeVal n c]
       rfl
     · change ((TopCat.singularCohomologyMayerVietorisToBiprod R₀ ℝ R₀ (X := TopCat.of M)
           (U : Set M) (V : Set M) n ≫ biprod.snd) (iM n c)) =
         deRhamSingularMap I (M := ↥V) n
-          (deRhamCohomology.map Subtype.val contMDiff_subtype_val n c)
+          (deRhamCohomology.map Subtype.val contMDiff_subtypeVal n c)
       rw [TopCat.singularCohomologyMayerVietorisToBiprod_snd,
-        deRhamSingularMap_naturality I I contMDiff_subtype_val n c]
+        deRhamSingularMap_naturality I I contMDiff_subtypeVal n c]
       rfl
   have hcFrom (n : ℕ) : (sFrom n).comp (iUV n) = (iCap n).comp (dFrom n) := by
     apply LinearMap.ext
@@ -775,7 +786,7 @@ private lemma bijective_deRhamSingularMap_of_disjointUnion {M : Type} [Topologic
   let eD := deRhamCohomologyTopEquivOfDisjoint (I := I) U hU htop k
   let hlimC : IsLimit (Fan.mk ((TopCat.of M).singularCochainComplex R₀ ℝ R₀)
       (fun m ↦ SSet.cochainComplexMap (R := R₀) (k := ℝ) (M := R₀)
-        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtype_val⟩))) :
+        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtypeVal⟩))) :
       Fan fun m ↦ (TopCat.of ↥(U m)).singularCochainComplex R₀ ℝ R₀) :=
     isLimitFanMkObjOfIsLimit (TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) ℝ R₀) _ _
       (Cofan.IsColimit.op (isColimitCofanMkObjOfIsColimit
@@ -784,7 +795,7 @@ private lemma bijective_deRhamSingularMap_of_disjointUnion {M : Type} [Topologic
   have : HasLimitsOfShape (Discrete ℕ) (ModuleCat.{0} ℝ) := ModuleCat.hasLimitsOfShape
   let hcT : IsLimit (Fan.mk ((TopCat.of M).singularCohomology R₀ ℝ R₀ k)
       (fun m ↦ TopCat.singularCohomologyMap (R := R₀) (k := ℝ) (M := R₀)
-        (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtype_val⟩) k) :
+        (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtypeVal⟩) k) :
       Fan fun m ↦ (TopCat.of ↥(U m)).singularCohomology R₀ ℝ R₀ k) :=
     isLimitFanMkObjOfIsLimit
       (HomologicalComplex.homologyFunctor (ModuleCat.{0} ℝ) (ComplexShape.up ℕ) k) _ _ hlimC
@@ -793,7 +804,7 @@ private lemma bijective_deRhamSingularMap_of_disjointUnion {M : Type} [Topologic
     (IsLimit.conePointUniqueUpToIso hcT (ModuleCat.productConeIsLimit _)).toLinearEquiv
   have heS_apply (y : (TopCat.of M).singularCohomology R₀ ℝ R₀ k) (m : ℕ) :
       eS y m = (TopCat.singularCohomologyMap (R := R₀) (k := ℝ) (M := R₀)
-        (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtype_val⟩) k).hom y := by
+        (TopCat.ofHom ⟨(Subtype.val : U m → M), continuous_subtypeVal⟩) k).hom y := by
     have hfac := IsLimit.conePointUniqueUpToIso_hom_comp hcT (ModuleCat.productConeIsLimit _)
       ⟨m⟩
     exact ConcreteCategory.congr_hom hfac y
@@ -811,7 +822,7 @@ private lemma bijective_deRhamSingularMap_of_disjointUnion {M : Type} [Topologic
     ext m
     rw [heS_apply, Pi.map_apply, deRhamCohomologyTopEquivOfDisjoint_apply]
     let _ := sigmaCompactSpace_opens I (U m)
-    exact (deRhamSingularMap_naturality I I (contMDiff_subtype_val (U := U m)) k c).symm
+    exact (deRhamSingularMap_naturality I I (contMDiff_subtypeVal (U := U m)) k c).symm
   rw [hcomp]
   have hpi : Function.Bijective (Pi.map f) :=
     ⟨fun g₁ g₂ h ↦ funext fun m ↦ (let _ := sigmaCompactSpace_opens I (U m); (hbi m k).1)
@@ -869,7 +880,7 @@ theorem bijective_deRhamSingularMap {E H : Type} [NormedAddCommGroup E] [NormedS
       ext x
       simp only [SetLike.mem_coe, Opens.mem_sup, Opens.mem_top, iff_true, U', V',
         mem_opensComapSubtype]
-      exact Opens.mem_sup.mp x.2
+      exact Opens.mem_sup.mp x.property
     have hinf : U' ⊓ V' = opensComapSubtype W (U ⊓ V) := by
       ext x
       simp only [SetLike.mem_coe, Opens.mem_inf, U', V', mem_opensComapSubtype]
@@ -906,7 +917,7 @@ theorem bijective_deRhamSingularMap {E H : Type} [NormedAddCommGroup E] [NormedS
       ext x
       simp only [SetLike.mem_coe, Opens.mem_iSup, Opens.mem_top, iff_true, U',
         mem_opensComapSubtype]
-      exact Opens.mem_iSup.mp x.2
+      exact Opens.mem_iSup.mp x.property
     exact bijective_deRhamSingularMap_of_disjointUnion I U' hdisj' htop' fun m ↦ by
       let _ := sigmaCompactSpace_opens I (U m)
       let _ := sigmaCompactSpace_opens I (U' m)
@@ -915,14 +926,14 @@ theorem bijective_deRhamSingularMap {E H : Type} [NormedAddCommGroup E] [NormedS
   have htop : P_M ⊤ := opens_bootstrap_of_convex_model I P_H P_M
     (by
       let _ := sigmaCompactSpace_opens I (⊥ : Opens H)
-      have : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.2⟩
+      have : IsEmpty ↥(⊥ : Opens H) := ⟨fun x ↦ x.property⟩
       exact fun n ↦ bijective_deRhamSingularMap_of_isEmpty I n)
     (fun V hV n ↦ bijective_deRhamSingularMap_of_convex I V hV n)
     (fun U V hU hV hUV ↦ hsup_gen U V hU hV hUV)
     (fun U hUd hU ↦ hiSup_gen U hUd hU)
     (by
       let _ := sigmaCompactSpace_opens I (⊥ : Opens M)
-      have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.2⟩
+      have : IsEmpty ↥(⊥ : Opens M) := ⟨fun x ↦ x.property⟩
       exact fun n ↦ bijective_deRhamSingularMap_of_isEmpty I n)
     (fun U V ⟨Φ⟩ hV n ↦ by
       let _ := sigmaCompactSpace_opens I U

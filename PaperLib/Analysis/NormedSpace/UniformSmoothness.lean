@@ -28,8 +28,6 @@ reflexivity hypotheses.
 - `LinearIsometry.modulusOfSmoothness_le`, `LinearIsometryEquiv.modulusOfSmoothness_eq`,
   `Submodule.isUniformlySmooth`, `LinearIsometryEquiv.isUniformlySmooth_iff`: monotonicity and
   invariance under linear isometric embeddings and subspaces.
-- `StrongDual.exists_norm_le_one_re_ge`: closed-unit-ball almost-norming real-part witness for
-  continuous linear functionals over `RCLike` scalars.
 - `NormedSpace.modulusOfSmoothness_strongDual_eq`,
   `NormedSpace.modulusOfSmoothness_eq_sSup_strongDual`,
   `NormedSpace.modulusOfSmoothness_doubleDual_eq`: Lindenstrauss's two duality formulas and bidual
@@ -420,22 +418,6 @@ instance isUniformlySmooth (s : Submodule R E) : NormedSpace.IsUniformlySmooth s
 
 end Submodule
 
-namespace StrongDual
-
-/-- **Closed-unit-ball almost-norming real-part witness.** For any continuous linear functional `f`
-on a seminormed space over `RCLike` scalars and every `η > 0`, there exists `x` in the closed unit
-ball (`‖x‖ ≤ 1`) satisfying `‖f‖ - η ≤ re (f x)`. -/
-theorem exists_norm_le_one_re_ge {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
-    [NormedSpace 𝕜 E] (f : StrongDual 𝕜 E) {η : ℝ} (hη : 0 < η) :
-    ∃ x : E, ‖x‖ ≤ 1 ∧ ‖f‖ - η ≤ re (f x) := by
-  by_contra! h
-  have hbound := StrongDual.re_apply_add_mul_norm_le (f := f) (x := 0) (r := 1) zero_le_one
-    fun x hx ↦ (h x (mem_closedBall_zero_iff.mp hx)).le
-  simp only [map_zero, zero_add, one_mul] at hbound
-  linarith
-
-end StrongDual
-
 namespace NormedSpace
 
 section Lindenstrauss
@@ -512,8 +494,8 @@ theorem modulusOfSmoothness_strongDual_eq [Nontrivial E] {τ : ℝ} (hτ : 0 ≤
   · rw [modulusOfSmoothness_le_iff]
     refine ⟨hnonneg, fun f g hf hg ↦ ?_⟩
     refine le_of_forall_pos_le_add fun η hη ↦ ?_
-    obtain ⟨x, hx, hfx⟩ := (f + τ • g).exists_norm_le_one_re_ge hη
-    obtain ⟨y, hy, hgy⟩ := (f - τ • g).exists_norm_le_one_re_ge hη
+    obtain ⟨x, hx, hfx⟩ := (f + τ • g).exists_norm_le_one_lt_re_apply (sub_lt_self _ hη)
+    obtain ⟨y, hy, hgy⟩ := (f - τ • g).exists_norm_le_one_lt_re_apply (sub_lt_self _ hη)
     have hre : re ((f + τ • g) x) + re ((f - τ • g) y) =
         re (f (x + y)) + τ * re (g (x - y)) := by
       simp only [add_apply, sub_apply, smul_apply, map_add, map_sub, smul_re]
@@ -639,8 +621,8 @@ theorem modulusOfSmoothness_eq_sSup_strongDual [Nontrivial E] {τ : ℝ} (hτ : 
       have hbound : ‖f + g‖ + τ * ε ≤ 2 + 2 * modulusOfSmoothness E τ := by
         refine le_of_forall_pos_le_add fun η hη ↦ ?_
         have hη2 : 0 < η / 2 := half_pos hη
-        obtain ⟨x, hx, hfx⟩ := (f + g).exists_norm_le_one_re_ge hη2
-        obtain ⟨y, hy, hgy⟩ := (τ • (f - g)).exists_norm_le_one_re_ge hη2
+        obtain ⟨x, hx, hfx⟩ := (f + g).exists_norm_le_one_lt_re_apply (sub_lt_self _ hη2)
+        obtain ⟨y, hy, hgy⟩ := (τ • (f - g)).exists_norm_le_one_lt_re_apply (sub_lt_self _ hη2)
         rw [norm_smul_of_nonneg hτ (f - g)] at hgy
         have hfy : f (τ • y) = τ • f y := by
           rw [← algebraMap_smul 𝕜 τ y, map_smul, algebraMap_smul]

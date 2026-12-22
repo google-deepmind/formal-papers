@@ -51,13 +51,13 @@ characterization, satisfies biduality iff `Finset.univ ∉ K`, sends `simplexBou
 
 ## Source correspondence
 
-- `\label{sec:complement_polyhedral_product}`: `LowerSet.alexanderDual`, `LowerSet.sumJoin`,
+- `LowerSet.alexanderDual`, `LowerSet.sumJoin`,
   `LowerSet.sumCojoin`, `PreAbstractSimplicialComplex.faceIdeal`,
   `PreAbstractSimplicialComplex.alexanderDual`, `AbstractSimplicialComplex.faceIdeal`
-- `\label{subsec:alexander_duality}`: `LowerSet.alexanderDual`, `LowerSet.alexanderDualOrderIso`,
+- `LowerSet.alexanderDual`, `LowerSet.alexanderDualOrderIso`,
   `PreAbstractSimplicialComplex.faceIdeal`, `PreAbstractSimplicialComplex.alexanderDual`,
   `AbstractSimplicialComplex.faceIdeal`
-- `\label{def:alexander_dual}`: `LowerSet.alexanderDual`, `LowerSet.mem_alexanderDual_iff`,
+- `LowerSet.alexanderDual`, `LowerSet.mem_alexanderDual_iff`,
   `LowerSet.notMem_alexanderDual_iff`, `LowerSet.sumJoin`, `LowerSet.mem_sumJoin_iff`,
   `LowerSet.sumJoin_mono`, `LowerSet.sumCojoin`, `LowerSet.mem_sumCojoin_iff`,
   `LowerSet.sumCojoin_mono`, `PreAbstractSimplicialComplex.faceIdeal`,
@@ -70,7 +70,7 @@ characterization, satisfies biduality iff `Finset.univ ∉ K`, sends `simplexBou
   `PreAbstractSimplicialComplex.mem_alexanderDual_compl_iff`,
   `AbstractSimplicialComplex.faceIdeal`, `AbstractSimplicialComplex.mem_faceIdeal_iff`,
   `AbstractSimplicialComplex.coe_mem_faceIdeal_iff`
-- `\label{thm:alexander_dual_involution_and_lattice}`: `LowerSet.alexanderDual_alexanderDual`,
+- `LowerSet.alexanderDual_alexanderDual`,
   `LowerSet.alexanderDual_involutive`, `LowerSet.alexanderDual_bijective`,
   `LowerSet.alexanderDual_inj`, `LowerSet.alexanderDual_antitone`,
   `LowerSet.alexanderDual_le_alexanderDual_iff`, `LowerSet.alexanderDualOrderIso`,
@@ -103,13 +103,18 @@ characterization, satisfies biduality iff `Finset.univ ∉ K`, sends `simplexBou
   `AbstractSimplicialComplex.simplexBoundaryUniv_toPreAbstractSimplicialComplex`,
   `AbstractSimplicialComplex.mem_simplexBoundaryUniv_iff`,
   `AbstractSimplicialComplex.faceIdeal_simplexBoundaryUniv`
-- `\label{prop:concrete_witnesses}`: `AbstractSimplicialComplex.mem_faceIdeal_bot_fin_three_iff`,
+- `AbstractSimplicialComplex.mem_faceIdeal_bot_fin_three_iff`,
   `AbstractSimplicialComplex.alexanderDual_faceIdeal_bot_fin_three`,
   `AbstractSimplicialComplex.alexanderDual_bot_fin_three`,
   `AbstractSimplicialComplex.alexanderDual_simplexBoundary_univ_fin_three_ne_self`,
   `AbstractSimplicialComplex.alexanderDual_faceIdeal_simplexBoundary_univ_fin_three_ne_self`,
   `AbstractSimplicialComplex.exists_alexanderDual_eq_self_fin_three`,
   `AbstractSimplicialComplex.exists_alexanderDual_ne_self_fin_three`
+
+## References
+
+* Ioannis Gkeneralis, *Remarks on Topological Rigidity of Real Moment-Angle Manifolds*,
+  arXiv:2604.15462 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -768,7 +773,7 @@ theorem alexanderDual_faceIdeal_simplexBoundary_univ_fin_three_ne_self :
     have h1 : (1 : Fin 3) ∈ ({0} : Set (Fin 3)) := hu.symm ▸ Set.mem_univ 1
     exact absurd (Set.mem_singleton_iff.mp h1) (by decide)
   rw [← h, LowerSet.mem_Iic_iff, Set.subset_empty_iff] at hmem
-  exact Set.singleton_ne_empty 0 hmem
+  exact (Set.singleton_nonempty 0).ne_empty hmem
 
 /-- There exists a `PreAbstractSimplicialComplex (Fin 3)` equal to its own Alexander dual. -/
 theorem exists_alexanderDual_eq_self_fin_three :

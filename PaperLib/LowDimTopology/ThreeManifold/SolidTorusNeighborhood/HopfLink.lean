@@ -42,6 +42,8 @@ Lean axioms.
 
 - Dale Rolfsen, *Knots and Links*, Mathematics Lecture Series **7**, Publish or Perish, Berkeley,
   CA, 1976, ISBN `0-914098-16-0`.
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -377,7 +379,7 @@ private abbrev hopfToComplexProd (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
 private theorem hopfToComplexProd_norm_sq (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ‖(hopfToComplexProd x).fst‖ ^ 2 + ‖(hopfToComplexProd x).snd‖ ^ 2 = 1 := by
   rw [← WithLp.prod_norm_sq_eq_of_L2,
-    (complexProdToEuclideanFour.symm).norm_map, mem_sphere_zero_iff_norm.mp x.2, one_pow]
+    (complexProdToEuclideanFour.symm).norm_map, mem_sphere_zero_iff_norm.mp x.property, one_pow]
 
 private theorem norm_fst_hopfSolidTorus_zero (p : SolidTorus) :
     ‖(hopfToComplexProd (hopfSolidTorus 0 p)).fst‖ =
@@ -412,7 +414,7 @@ theorem range_hopfSolidTorus_zero :
   constructor
   · rintro ⟨p, rfl⟩
     obtain ⟨h1, h2⟩ := norm_fst_hopfSolidTorus_zero p
-    have hnorm : ‖(p.1 : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp p.1.2
+    have hnorm : ‖(p.1 : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp p.1.property
     have hle : 2 * ‖(hopfToComplexProd (hopfSolidTorus 0 p)).snd‖ ≤
         ‖(hopfToComplexProd (hopfSolidTorus 0 p)).fst‖ := by
       rw [h1, h2]

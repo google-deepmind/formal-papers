@@ -39,6 +39,12 @@ coherent vectors by `W(f) expVec g = exp (-‖f‖² / 2 - ⟪f, g⟫) • expVe
   `SymmetricFock.hasDerivAt_weylOp_comp`
 * `SymmetricFock.nontrivial_symFock_complex`, `SymmetricFock.coherentState_one_ne_vacuum`,
   `SymmetricFock.weylOp_one_weylOp_I_ne_weylOp_I_weylOp_one`
+
+## References
+
+* Nour-Eddine Abouelkhir, Hanane EL Hadfi, Abdallah Slaoui, Rachid Ahl Laamara, *A simple
+  analytical expression of quantum Fisher and Skew information and their dynamics under
+  decoherence channels*, arXiv:2209.15593 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -917,7 +923,7 @@ theorem nontrivial_symFock_complex : Nontrivial (SymFock ℂ) :=
 theorem coherentState_one_ne_vacuum : coherentState (1 : ℂ) ≠ vacuum := by
   intro h
   have h0 := congrArg (fun Ψ : SymFock ℂ ↦ Ψ 0) h
-  rw [coherentState_def, lp.coeFn_smul, Pi.smul_apply, expVec_apply, Nat.factorial_zero,
+  rw [coherentState_def, FunLike.coe_smul, Pi.smul_apply, expVec_apply, Nat.factorial_zero,
     Nat.cast_one, Real.sqrt_one, inv_one, Complex.ofReal_one, one_smul, symPow_zero_eq_const 1 0,
     vacuum_zero] at h0
   have hnorm := congrArg norm h0

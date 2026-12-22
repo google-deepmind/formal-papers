@@ -7,7 +7,10 @@ import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Continuous Dual and Reflexivity of `ℓ^p` Direct Sums
@@ -53,6 +56,11 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
   `lp.natReal_l2_directSumDualEquiv_witness`,
   `lp.not_surjective_inclusionInDoubleDual_of_ellOne_fiber`: concrete positive witnesses and
   a negative witness showing reflexivity fails if a single fiber is `ℓ¹`.
+
+## References
+
+* Tim Dalby, *$X^*$ with weak* uniform Kadec-Klee property has Property($K^*$)*,
+  arXiv:2005.08493 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

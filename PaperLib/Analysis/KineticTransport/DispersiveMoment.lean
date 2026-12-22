@@ -34,6 +34,11 @@ field-decay exponents, Hölder moment interpolation, and non-vacuity and sharpne
 - **Witnesses**: `unitBall_dispersiveMoment_witness`, `ball_dispersiveDensity_scaling`,
   `not_dispersiveDensity_of_dim_zero`, `not_dispersiveDensity_of_tau_zero`,
   `not_dispersiveDensity_of_unbounded`, `not_translatedMoment_interp_of_p_q_zero`.
+
+## References
+
+* Stephen Pankavich, *Scattering and Asymptotic Behavior of Solutions to the Vlasov-Poisson
+  System in High Dimension*, arXiv:2201.09464 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

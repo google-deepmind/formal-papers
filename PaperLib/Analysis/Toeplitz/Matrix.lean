@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Analysis.Matrix.SchattenNorm
 public import PaperLib.Analysis.Toeplitz.TorusFourier
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
+import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
@@ -25,8 +25,11 @@ $L^1$ bound.
   `Matrix.shiftMatrix_def`, `Matrix.shiftMatrix_apply`, `Matrix.shiftMatrix_zero`,
   `Matrix.antiIdentity`, `Matrix.antiIdentity_def`, `Matrix.antiIdentity_apply`,
   `Matrix.antiIdentity_transpose`, `Matrix.antiIdentity_mul_self`,
-  `Matrix.antiIdentity_mem_orthogonalGroup`, `Matrix.antiIdentity_complex_mem_unitaryGroup`, and
-  `Matrix.kronProd_antiIdentity`.
+  `Matrix.antiIdentity_mul_apply`, `Matrix.mul_antiIdentity_apply`,
+  `Matrix.antiIdentity_mem_orthogonalGroup`, `Matrix.antiIdentity_complex_transpose`,
+  `Matrix.isHermitian_antiIdentity_complex`, `Matrix.antiIdentity_complex_mul_self`,
+  `Matrix.antiIdentity_complex_mul_apply`, `Matrix.mul_antiIdentity_complex_apply`,
+  `Matrix.antiIdentity_complex_mem_unitaryGroup`, and `Matrix.kronProd_antiIdentity`.
 * **Multilevel Toeplitz and symmetrized Toeplitz matrices (`Matrix`)**:
   `Matrix.multilevelToeplitz`, `Matrix.multilevelToeplitz_def`,
   `Matrix.multilevelToeplitz_apply_multiIdxEquivFin`, `Matrix.toeplitz1D`,
@@ -38,9 +41,15 @@ $L^1$ bound.
   `Matrix.isSymm_realSymmetrizedToeplitz`, `Matrix.map_ofReal_realSymmetrizedToeplitz`,
   `Matrix.isHermitian_antiIdentity_mul_multilevelToeplitz`, and
   `Matrix.schattenNorm_one_multilevelToeplitz_le`.
+
+## References
+
+* Paola Ferrari, Isabella Furci, Stefano Serra-Capizzano, *Multilevel symmetrized Toeplitz
+  structures and spectral distribution results for the related matrix-sequences*,
+  arXiv:2011.10835 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -55,7 +64,7 @@ section MultiIdxAndKron
 
 /-- Canonical recursive equivalence between multi-indices `∀ i : Fin k, Fin (n i)` and flat
 indices `Fin (∏ i : Fin k, n i)` via `Fin.cons` and `finProdFinEquiv`. -/
-def multiIdxEquivFin :
+@[expose] def multiIdxEquivFin :
     {k : ℕ} → (n : Fin k → ℕ) → (∀ i : Fin k, Fin (n i)) ≃ Fin (∏ i : Fin k, n i)
   | 0, n =>
     { toFun := fun _ ↦ ⟨0, by simp⟩
@@ -124,7 +133,7 @@ def kronProd {k : ℕ} {n : Fin k → ℕ} {R : Type*} [CommRing R]
 theorem kronProd_def {k : ℕ} {n : Fin k → ℕ} {R : Type*} [CommRing R]
     (A : ∀ i : Fin k, Matrix (Fin (n i)) (Fin (n i)) R) :
     kronProd A = (Matrix.of fun a b ↦ ∏ i : Fin k, A i (a i) (b i)).reindex
-      (multiIdxEquivFin n) (multiIdxEquivFin n) := rfl
+      (multiIdxEquivFin n) (multiIdxEquivFin n) := by rfl
 
 @[simp]
 theorem kronProd_apply_multiIdxEquivFin {k : ℕ} {n : Fin k → ℕ} {R : Type*} [CommRing R]
@@ -255,11 +264,11 @@ def shiftMatrix (n : ℕ) (j : ℤ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun l h ↦ if (l.val : ℤ) - (h.val : ℤ) = j then 1 else 0
 
 theorem shiftMatrix_def (n : ℕ) (j : ℤ) :
-    shiftMatrix n j = Matrix.of fun l h ↦ if (l.val : ℤ) - (h.val : ℤ) = j then 1 else 0 := rfl
+    shiftMatrix n j = Matrix.of fun l h ↦ if (l.val : ℤ) - (h.val : ℤ) = j then 1 else 0 := by rfl
 
 @[simp, grind =]
 theorem shiftMatrix_apply (n : ℕ) (j : ℤ) (l h : Fin n) :
-    shiftMatrix n j l h = if (l.val : ℤ) - (h.val : ℤ) = j then 1 else 0 := rfl
+    shiftMatrix n j l h = if (l.val : ℤ) - (h.val : ℤ) = j then 1 else 0 := by rfl
 
 @[simp]
 theorem shiftMatrix_zero (n : ℕ) : shiftMatrix n 0 = 1 := by
@@ -270,11 +279,11 @@ def antiIdentity (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun h l ↦ if h = l.rev then 1 else 0
 
 theorem antiIdentity_def (n : ℕ) :
-    antiIdentity n = Matrix.of fun h l ↦ if h = l.rev then 1 else 0 := rfl
+    antiIdentity n = Matrix.of fun h l ↦ if h = l.rev then 1 else 0 := by rfl
 
 @[simp, grind =]
 theorem antiIdentity_apply (n : ℕ) (h l : Fin n) :
-    antiIdentity n h l = if h = l.rev then 1 else 0 := rfl
+    antiIdentity n h l = if h = l.rev then 1 else 0 := by rfl
 
 @[simp, grind =]
 theorem antiIdentity_transpose (n : ℕ) : (antiIdentity n)ᵀ = antiIdentity n := by
@@ -296,19 +305,71 @@ theorem antiIdentity_mem_orthogonalGroup (n : ℕ) :
     antiIdentity n ∈ Matrix.orthogonalGroup (Fin n) ℝ := by
   rw [mem_orthogonalGroup_iff', antiIdentity_transpose, antiIdentity_mul_self]
 
-/-- The complexification of `Matrix.antiIdentity n` belongs to the unitary group `U(n)`. -/
-theorem antiIdentity_complex_mem_unitaryGroup (n : ℕ) :
-    (antiIdentity n).map Complex.ofReal ∈ Matrix.unitaryGroup (Fin n) ℂ := by
-  rw [mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hct : ((antiIdentity n).map Complex.ofReal)ᴴ = (antiIdentity n).map Complex.ofReal := by
-    ext h l; simp only [conjTranspose_apply, map_apply, Complex.star_def, Complex.conj_ofReal,
-      antiIdentity_apply]
-    have hiff : l = h.rev ↔ h = l.rev := by rw [← Fin.rev_eq_iff, eq_comm]
-    simp [hiff]
-  rw [hct, show (antiIdentity n).map Complex.ofReal =
+/-- Left multiplication by `Matrix.antiIdentity m` reverses the row index via `Fin.rev`. -/
+theorem antiIdentity_mul_apply {m : ℕ} {κ : Type*} (A : Matrix (Fin m) κ ℝ)
+    (h : Fin m) (l : κ) : (antiIdentity m * A) h l = A h.rev l := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single h.rev]
+  · simp [antiIdentity_apply]
+  · intro r _ hr
+    simp [antiIdentity_apply, show h ≠ r.rev from fun heq ↦ hr (by rw [heq, Fin.rev_rev])]
+  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+
+/-- Right multiplication by `Matrix.antiIdentity m` reverses the column index via `Fin.rev`. -/
+theorem mul_antiIdentity_apply {m : ℕ} {ι : Type*} (A : Matrix ι (Fin m) ℝ)
+    (h : ι) (l : Fin m) : (A * antiIdentity m) h l = A h l.rev := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single l.rev]
+  · simp [antiIdentity_apply]
+  · intro r _ hr
+    simp [antiIdentity_apply, hr]
+  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+
+/-- The complexification of `Matrix.antiIdentity n` is symmetric. -/
+theorem antiIdentity_complex_transpose (n : ℕ) :
+    ((antiIdentity n).map Complex.ofReal)ᵀ = (antiIdentity n).map Complex.ofReal := by
+  rw [← Matrix.transpose_map, antiIdentity_transpose]
+
+/-- The complexification of `Matrix.antiIdentity n` is Hermitian. -/
+theorem isHermitian_antiIdentity_complex (n : ℕ) :
+    ((antiIdentity n).map Complex.ofReal).IsHermitian := by
+  ext h l
+  simp only [conjTranspose_apply, map_apply, Complex.star_def, Complex.conj_ofReal,
+    antiIdentity_apply]
+  have hiff : l = h.rev ↔ h = l.rev := by rw [← Fin.rev_eq_iff, eq_comm]
+  simp [hiff]
+
+/-- The complexification of `Matrix.antiIdentity n` is an involution under multiplication. -/
+theorem antiIdentity_complex_mul_self (n : ℕ) :
+    (antiIdentity n).map Complex.ofReal * (antiIdentity n).map Complex.ofReal = 1 := by
+  rw [show (antiIdentity n).map Complex.ofReal =
       (antiIdentity n).map Complex.ofRealHom from rfl,
     ← Matrix.map_mul, antiIdentity_mul_self,
     Matrix.map_one Complex.ofRealHom (RingHom.map_zero _) (RingHom.map_one _)]
+
+/-- Left multiplication by the complexified `Matrix.antiIdentity m` reverses the row index via
+`Fin.rev`. -/
+theorem antiIdentity_complex_mul_apply {m : ℕ} {κ : Type*} (A : Matrix (Fin m) κ ℂ)
+    (h : Fin m) (l : κ) : ((antiIdentity m).map Complex.ofReal * A) h l = A h.rev l := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single h.rev]
+  · simp [antiIdentity_apply]
+  · intro r _ hr
+    simp [antiIdentity_apply, show h ≠ r.rev from fun heq ↦ hr (by rw [heq, Fin.rev_rev])]
+  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+
+/-- Right multiplication by the complexified `Matrix.antiIdentity m` reverses the column index via
+`Fin.rev`. -/
+theorem mul_antiIdentity_complex_apply {m : ℕ} {ι : Type*} (A : Matrix ι (Fin m) ℂ)
+    (h : ι) (l : Fin m) : (A * (antiIdentity m).map Complex.ofReal) h l = A h l.rev := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single l.rev]
+  · simp [antiIdentity_apply]
+  · intro r _ hr
+    simp [antiIdentity_apply, hr]
+  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+
+/-- The complexification of `Matrix.antiIdentity n` belongs to the unitary group `U(n)`. -/
+theorem antiIdentity_complex_mem_unitaryGroup (n : ℕ) :
+    (antiIdentity n).map Complex.ofReal ∈ Matrix.unitaryGroup (Fin n) ℂ := by
+  rw [mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
+    (isHermitian_antiIdentity_complex n).eq, antiIdentity_complex_mul_self]
 
 /-- The multilevel Kronecker product of anti-identity matrices equals the product-size
 anti-identity matrix. -/
@@ -343,7 +404,7 @@ def multilevelToeplitz {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) → �
 theorem multilevelToeplitz_def {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) → ℂ) :
     multilevelToeplitz n f = (Matrix.of fun a b : (∀ i : Fin k, Fin (n i)) ↦
       MeasureTheory.torusFourierCoeff f (fun i ↦ ((a i).val : ℤ) - ((b i).val : ℤ))).reindex
-        (multiIdxEquivFin n) (multiIdxEquivFin n) := rfl
+        (multiIdxEquivFin n) (multiIdxEquivFin n) := by rfl
 
 @[simp]
 theorem multilevelToeplitz_apply_multiIdxEquivFin {k : ℕ} (n : Fin k → ℕ)
@@ -358,11 +419,12 @@ def toeplitz1D (m : ℕ) (g : ℝ → ℂ) : Matrix (Fin m) (Fin m) ℂ :=
 
 theorem toeplitz1D_def (m : ℕ) (g : ℝ → ℂ) :
     toeplitz1D m g =
-      Matrix.of fun h l : Fin m ↦ MeasureTheory.fourierCoeff1D g ((h.val : ℤ) - (l.val : ℤ)) := rfl
+      Matrix.of fun h l : Fin m ↦ MeasureTheory.fourierCoeff1D g ((h.val : ℤ) - (l.val : ℤ)) := by
+  rfl
 
 @[simp, grind =]
 theorem toeplitz1D_apply (m : ℕ) (g : ℝ → ℂ) (h l : Fin m) :
-    toeplitz1D m g h l = MeasureTheory.fourierCoeff1D g ((h.val : ℤ) - (l.val : ℤ)) := rfl
+    toeplitz1D m g h l = MeasureTheory.fourierCoeff1D g ((h.val : ℤ) - (l.val : ℤ)) := by rfl
 
 /-- Shift-matrix expansion of `Matrix.multilevelToeplitz n f` over `MeasureTheory.boxFreqSet n`. -/
 theorem multilevelToeplitz_eq_sum_shift {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) → ℂ) :
@@ -462,15 +524,7 @@ def realSymmetrizedToeplitz {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) �
 
 theorem realSymmetrizedToeplitz_def {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) → ℂ) :
     realSymmetrizedToeplitz n f =
-      antiIdentity (∏ i, n i) * (multilevelToeplitz n f).map Complex.re := rfl
-
-private lemma antiIdentity_mul_apply_eq {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (h l : Fin m) :
-    (antiIdentity m * A) h l = A h.rev l := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single h.rev]
-  · simp [antiIdentity_apply]
-  · intro r _ hr
-    simp [antiIdentity_apply, show h ≠ r.rev from fun heq ↦ hr (by rw [heq, Fin.rev_rev])]
-  · intro hmem; exact absurd (Finset.mem_univ _) hmem
+      antiIdentity (∏ i, n i) * (multilevelToeplitz n f).map Complex.re := by rfl
 
 /-- `Matrix.realSymmetrizedToeplitz n f` is always a real symmetric matrix. -/
 theorem isSymm_realSymmetrizedToeplitz {k : ℕ} (n : Fin k → ℕ) (f : (Fin k → ℝ) → ℂ) :
@@ -478,8 +532,8 @@ theorem isSymm_realSymmetrizedToeplitz {k : ℕ} (n : Fin k → ℕ) (f : (Fin k
   ext x y
   obtain ⟨a, rfl⟩ := (multiIdxEquivFin n).surjective x
   obtain ⟨b, rfl⟩ := (multiIdxEquivFin n).surjective y
-  rw [transpose_apply, realSymmetrizedToeplitz_def, antiIdentity_mul_apply_eq,
-    antiIdentity_mul_apply_eq, Matrix.map_apply, Matrix.map_apply, multiIdxEquivFin_rev,
+  rw [transpose_apply, realSymmetrizedToeplitz_def, antiIdentity_mul_apply,
+    antiIdentity_mul_apply, Matrix.map_apply, Matrix.map_apply, multiIdxEquivFin_rev,
     multiIdxEquivFin_rev, multilevelToeplitz_apply_multiIdxEquivFin,
     multilevelToeplitz_apply_multiIdxEquivFin]
   congr 2 with i; simp only [Fin.val_rev]
@@ -607,9 +661,9 @@ theorem schattenNorm_one_multilevelToeplitz_le {k : ℕ} (n : Fin k → ℕ) {f 
   let W₁ : Matrix.unitaryGroup (Fin N) ℂ := star U
   let W₂ : Matrix.unitaryGroup (Fin N) ℂ := star V
   have hU_mul : (W₁ : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
   have hV_mul : (V : Matrix (Fin N) (Fin N) ℂ) * (W₂ : Matrix (Fin N) (Fin N) ℂ) = 1 :=
-    Unitary.mul_star_self_of_mem V.2
+    Unitary.mul_star_self_of_mem V.property
   have hdiag : (W₁ : Matrix (Fin N) (Fin N) ℂ) * T * (W₂ : Matrix (Fin N) (Fin N) ℂ) =
       Matrix.diagonal d := by
     rw [hUV', Matrix.mul_assoc, Matrix.mul_assoc, hV_mul, Matrix.mul_one, ← Matrix.mul_assoc,

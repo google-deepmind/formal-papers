@@ -56,6 +56,8 @@ witnesses are also provided.
   **107** (1989), 907–914.
 - I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics **92**, AMS (2008),
   Section 1G.
+* David Burrell, William Cocke, Ryan McCulloch, *On groups with few subgroups not in the
+  Chermak-Delgado lattice*, arXiv:2211.14910 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -77,7 +79,7 @@ variable {G : Type*} [Group G]
 /-- For $H \le G$ and $K \le H$, $C_G(H) \le C_G(K.\mathrm{map}\; H.\mathrm{subtype})$. -/
 theorem centralizer_le_centralizer_map_subtype (H : Subgroup G) (K : Subgroup H) :
     centralizer (H : Set G) ≤ centralizer ((K.map H.subtype : Subgroup G) : Set G) :=
-  centralizer_le fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+  centralizer_le fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
 
 /-- Product $K' C_G(H) = K' \sqcup C_G(H)$ for $K' = K.\mathrm{map}\; H.\mathrm{subtype}$. -/
 theorem coe_map_subtype_mul_centralizer (H : Subgroup G) (K : Subgroup H) :
@@ -91,7 +93,7 @@ theorem map_subtype_inf_centralizer (H : Subgroup G) (K : Subgroup H) :
     K.map H.subtype ⊓ centralizer (H : Set G) = (center H ⊓ K).map H.subtype := by
   ext x; refine ⟨fun ⟨⟨k, hk, hkx⟩, hxC⟩ ↦ ⟨k, ⟨?_, hk⟩, hkx⟩, ?_⟩
   · change k ∈ center H; rw [mem_center_iff]
-    intro y; rw [← hkx] at hxC; exact Subtype.ext (mem_centralizer_iff.mp hxC (y : G) y.2)
+    intro y; rw [← hkx] at hxC; exact Subtype.ext (mem_centralizer_iff.mp hxC (y : G) y.property)
   · rintro ⟨k, ⟨hkZ, hk⟩, rfl⟩
     exact ⟨⟨k, hk, rfl⟩, mem_centralizer_iff.mpr fun h hh ↦
       congrArg Subtype.val (mem_center_iff.mp hkZ ⟨h, hh⟩)⟩
@@ -104,7 +106,7 @@ private lemma centralizer_map_subtype_inf (H : Subgroup G) (K : Subgroup H) :
     Subtype.ext (mem_centralizer_iff.mp hxC (k : G) ⟨k, hk, rfl⟩), rfl⟩, ?_⟩
   rintro ⟨h, hhC, rfl⟩
   exact ⟨mem_centralizer_iff.mpr fun _ ⟨k, hk, hk'⟩ ↦
-    hk' ▸ congrArg Subtype.val (mem_centralizer_iff.mp hhC k hk), h.2⟩
+    hk' ▸ congrArg Subtype.val (mem_centralizer_iff.mp hhC k hk), h.property⟩
 
 end CentralizerIdentities
 
@@ -214,42 +216,44 @@ def intervalOrderIso {H : Subgroup G} (hH : H.IsChermakDelgado) :
     {K : ChermakDelgado G //
         (Subgroup.center H).map H.subtype ≤ K.toSubgroup ∧ K.toSubgroup ≤ H} ≃o
       ChermakDelgado H where
-  toFun K := ⟨K.1.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
-    ⟨Subgroup.map_le_iff_le_comap.mp K.2.1,
-      (Subgroup.map_subgroupOf_eq_of_le K.2.2).symm ▸ K.1.isChermakDelgado⟩⟩
+  toFun K := ⟨K.val.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
+    ⟨Subgroup.map_le_iff_le_comap.mp K.property.1,
+      (Subgroup.map_subgroupOf_eq_of_le K.property.2).symm ▸ K.val.isChermakDelgado⟩⟩
   invFun M := ⟨⟨M.toSubgroup.map H.subtype,
     (hH.isChermakDelgado_subgroup_iff.mp M.isChermakDelgado).2⟩,
     Subgroup.map_mono (hH.isChermakDelgado_subgroup_iff.mp M.isChermakDelgado).1,
     Subgroup.map_subtype_le M.toSubgroup⟩
-  left_inv K := Subtype.ext (ChermakDelgado.ext (Subgroup.map_subgroupOf_eq_of_le K.2.2))
+  left_inv K := Subtype.ext (ChermakDelgado.ext (Subgroup.map_subgroupOf_eq_of_le K.property.2))
   right_inv M := ChermakDelgado.ext
     (Subgroup.comap_map_eq_self_of_injective H.subtype_injective M.toSubgroup)
   map_rel_iff' {K₁ K₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ toSubgroup_le.mp (Subgroup.subgroupOf_mono H (toSubgroup_le.mpr h))⟩
     have hmap := Subgroup.map_mono (f := H.subtype)
-      (show K₁.1.toSubgroup.subgroupOf H ≤ K₂.1.toSubgroup.subgroupOf H from h)
-    rwa [Subgroup.map_subgroupOf_eq_of_le K₁.2.2, Subgroup.map_subgroupOf_eq_of_le K₂.2.2] at hmap
+      (show K₁.val.toSubgroup.subgroupOf H ≤ K₂.val.toSubgroup.subgroupOf H from h)
+    rwa [Subgroup.map_subgroupOf_eq_of_le K₁.property.2, Subgroup.map_subgroupOf_eq_of_le
+        K₂.property.2] at hmap
 
 /-- Definitional expansion of `ChermakDelgado.intervalOrderIso`. -/
 theorem intervalOrderIso_def {H : Subgroup G} (hH : H.IsChermakDelgado) :
     intervalOrderIso hH =
-      { toFun := fun K ↦ ⟨K.1.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
-          ⟨Subgroup.map_le_iff_le_comap.mp K.2.1,
-            (Subgroup.map_subgroupOf_eq_of_le K.2.2).symm ▸ K.1.isChermakDelgado⟩⟩
+      { toFun := fun K ↦ ⟨K.val.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
+          ⟨Subgroup.map_le_iff_le_comap.mp K.property.1,
+            (Subgroup.map_subgroupOf_eq_of_le K.property.2).symm ▸ K.val.isChermakDelgado⟩⟩
         invFun := fun M ↦ ⟨⟨M.toSubgroup.map H.subtype,
           (hH.isChermakDelgado_subgroup_iff.mp M.isChermakDelgado).2⟩,
           Subgroup.map_mono (hH.isChermakDelgado_subgroup_iff.mp M.isChermakDelgado).1,
           Subgroup.map_subtype_le M.toSubgroup⟩
-        left_inv := fun K ↦ Subtype.ext (toSubgroup_inj.mp (Subgroup.map_subgroupOf_eq_of_le K.2.2))
+        left_inv := fun K ↦ Subtype.ext (toSubgroup_inj.mp
+            (Subgroup.map_subgroupOf_eq_of_le K.property.2))
         right_inv := fun M ↦ ChermakDelgado.ext
           (Subgroup.comap_map_eq_self_of_injective H.subtype_injective M.toSubgroup)
         map_rel_iff' := fun {K₁ K₂} ↦ by
           refine ⟨fun h ↦ ?_,
             fun h ↦ toSubgroup_le.mp (Subgroup.subgroupOf_mono H (toSubgroup_le.mpr h))⟩
           have hmap := Subgroup.map_mono (f := H.subtype)
-            (show K₁.1.toSubgroup.subgroupOf H ≤ K₂.1.toSubgroup.subgroupOf H from h)
-          rwa [Subgroup.map_subgroupOf_eq_of_le K₁.2.2,
-            Subgroup.map_subgroupOf_eq_of_le K₂.2.2] at hmap } := by
+            (show K₁.val.toSubgroup.subgroupOf H ≤ K₂.val.toSubgroup.subgroupOf H from h)
+          rwa [Subgroup.map_subgroupOf_eq_of_le K₁.property.2,
+            Subgroup.map_subgroupOf_eq_of_le K₂.property.2] at hmap } := by
   rfl
 
 /-- Evaluation of `ChermakDelgado.intervalOrderIso`. -/
@@ -257,9 +261,9 @@ theorem intervalOrderIso_def {H : Subgroup G} (hH : H.IsChermakDelgado) :
 theorem intervalOrderIso_apply {H : Subgroup G} (hH : H.IsChermakDelgado)
     (K : {K : ChermakDelgado G //
         (Subgroup.center H).map H.subtype ≤ K.toSubgroup ∧ K.toSubgroup ≤ H}) :
-    intervalOrderIso hH K = ⟨K.1.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
-      ⟨Subgroup.map_le_iff_le_comap.mp K.2.1,
-        (Subgroup.map_subgroupOf_eq_of_le K.2.2).symm ▸ K.1.isChermakDelgado⟩⟩ := by
+    intervalOrderIso hH K = ⟨K.val.toSubgroup.subgroupOf H, hH.isChermakDelgado_subgroup_iff.mpr
+      ⟨Subgroup.map_le_iff_le_comap.mp K.property.1,
+        (Subgroup.map_subgroupOf_eq_of_le K.property.2).symm ▸ K.val.isChermakDelgado⟩⟩ := by
   rfl
 
 /-- Evaluation of `(ChermakDelgado.intervalOrderIso hH).symm`. -/

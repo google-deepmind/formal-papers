@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import PaperLib.GroupTheory.FiniteSimpleGroup.Basic
 public import PaperLib.GroupTheory.Perm.PrimeDegree.Basic
 
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.Data.ZMod.Units
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import PaperLib.GroupTheory.FiniteSimpleGroup.PrimitiveSocle
@@ -48,6 +49,9 @@ $2$-pretransitive with a nonabelian simple normal subgroup.
   `doi:10.1090/chel/359`.
 - P. M. Neumann, *Transitive permutation groups of prime degree*, Lecture Notes in Mathematics
   **319**, Springer, 1973, 520–535, `doi:10.1007/bfb0065209`.
+* Arda Demirhan, Jacob Miller, Yixu Qiu, Thomas J. Tucker, Zheng Zhu, *Transitive and
+  non-transitive subgroups of permutation groups*, arXiv:2311.11497 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -140,9 +144,9 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
     (hA' : MulAction.IsPretransitive A' (ZMod q)) (htA' : Equiv.addLeft (1 : ZMod q) ∈ A')
     (hNot2' : ¬ MulAction.IsMultiplyPretransitive A' (ZMod q) 2)
     (k : ℕ) (C₁ : Finset (ZMod q)ˣ) (h1C₁ : (1 : (ZMod q)ˣ) ∈ C₁) (hC₁card : C₁.card = k)
-    (hC₁inv : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.1 v ∈ unitSpan ζ C₁)
+    (hC₁inv : ∀ g : A', ∀ v ∈ unitSpan ζ C₁, permAct g.val v ∈ unitSpan ζ C₁)
     (hk_min : ∀ C' : Finset (ZMod q)ˣ, C'.Nonempty →
-      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.1 v ∈ unitSpan ζ C') → k ≤ C'.card)
+      (∀ g : A', ∀ v ∈ unitSpan ζ C', permAct g.val v ∈ unitSpan ζ C') → k ≤ C'.card)
     (H : Subgroup (ZMod q)ˣ) [DecidablePred (· ∈ H)]
     (hmemH_iff : ∀ u : (ZMod q)ˣ, u ∈ H ↔ u ∈ C₁) :
     2 ≤ Fintype.card ((ZMod q)ˣ ⧸ H) := by
@@ -166,11 +170,11 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
   rw [MulAction.isPretransitive_iff] at hnot_stab
   push Not at hnot_stab
   obtain ⟨u₀, v₀, huv₀⟩ := hnot_stab
-  let u : (ZMod q)ˣ := Units.mk0 u₀.1 u₀.2
-  let v : (ZMod q)ˣ := Units.mk0 v₀.1 v₀.2
+  let u : (ZMod q)ˣ := Units.mk0 u₀.val u₀.property
+  let v : (ZMod q)ˣ := Units.mk0 v₀.val v₀.property
   let A₀ := MulAction.stabilizer A' (0 : ZMod q)
   let O : Finset (ZMod q)ˣ :=
-    Finset.univ.filter (fun z : (ZMod q)ˣ ↦ ∃ a : A₀, a.1.1 (u : ZMod q) = (z : ZMod q))
+    Finset.univ.filter (fun z : (ZMod q)ˣ ↦ ∃ a : A₀, a.val.val (u : ZMod q) = (z : ZMod q))
   have huO : u ∈ O := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨1, rfl⟩⟩
   have hvO : v ∉ O := fun hvmem ↦
     let ⟨a, ha⟩ := (Finset.mem_filter.mp hvmem).2
@@ -180,18 +184,18 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
     { toFun := fun f x ↦ ∑ z ∈ O, f (x + (z : ZMod q))
       map_add' := fun _ _ ↦ by ext x; simp [Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by ext x; simp [Finset.mul_sum] }
-  have hFO_comm : ∀ g : A', FO ∘ₗ permAct g.1 = permAct g.1 ∘ₗ FO := by
+  have hFO_comm : ∀ g : A', FO ∘ₗ permAct g.val = permAct g.val ∘ₗ FO := by
     intro g
     ext f x
     dsimp only [FO, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
     simp only [permAct_apply]
-    let x' : ZMod q := g.1⁻¹ x
-    let h_perm : Equiv.Perm (ZMod q) := Equiv.addLeft (-x') * g.1⁻¹ * Equiv.addLeft x
+    let x' : ZMod q := g.val⁻¹ x
+    let h_perm : Equiv.Perm (ZMod q) := Equiv.addLeft (-x') * g.val⁻¹ * Equiv.addLeft x
     have hh_mem : h_perm ∈ A' := by
       have hpow_mem : ∀ y : ZMod q, Equiv.addLeft y ∈ A' := fun y ↦ by
         rw [← pow_addLeft_one_val y]
         exact A'.pow_mem htA' y.val
-      exact A'.mul_mem (A'.mul_mem (hpow_mem (-x')) (A'.inv_mem g.2)) (hpow_mem x)
+      exact A'.mul_mem (A'.mul_mem (hpow_mem (-x')) (A'.inv_mem g.property)) (hpow_mem x)
     have hh_stab : (⟨h_perm, hh_mem⟩ : A') ∈ A₀ := by
       change h_perm 0 = 0
       simp [h_perm, Equiv.addLeft, x']
@@ -201,7 +205,7 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
     refine Finset.sum_bij (fun z _ ↦ Units.mk0 (h_perm (z : ZMod q)) (hh_ne z))
       (fun z hz ↦ let ⟨a, ha⟩ := (Finset.mem_filter.mp hz).2
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨h₀ * a,
-          by change h_perm (a.1.1 (u : ZMod q)) = h_perm (z : ZMod q); rw [ha]⟩⟩)
+          by change h_perm (a.val.val (u : ZMod q)) = h_perm (z : ZMod q); rw [ha]⟩⟩)
       (fun _ _ _ _ heq ↦ Units.ext (h_perm.injective (congrArg Units.val heq)))
       (fun w hw ↦ by
         obtain ⟨a, ha⟩ := (Finset.mem_filter.mp hw).2
@@ -209,11 +213,11 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
         have hinv_ne : h_perm⁻¹ (w : ZMod q) ≠ 0 := fun hz ↦
           Units.ne_zero w (h_perm⁻¹.injective (hz.trans (by apply h_perm.injective; simp [h0])))
         exact ⟨Units.mk0 (h_perm⁻¹ (w : ZMod q)) hinv_ne, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          ⟨h₀⁻¹ * a, by change h_perm⁻¹ (a.1.1 (u : ZMod q)) = h_perm⁻¹ (w : ZMod q); rw [ha]⟩⟩,
+          ⟨h₀⁻¹ * a, by change h_perm⁻¹ (a.val.val (u : ZMod q)) = h_perm⁻¹ (w : ZMod q); rw [ha]⟩⟩,
           Units.ext (by simp)⟩)
       (fun z _ ↦ by
-        have hact : g.1⁻¹ (x + (z : ZMod q)) = x' + h_perm (z : ZMod q) := by
-          change g.1⁻¹ (x + (z : ZMod q)) = x' + (-x' + g.1⁻¹ (x + (z : ZMod q)))
+        have hact : g.val⁻¹ (x + (z : ZMod q)) = x' + h_perm (z : ZMod q) := by
+          change g.val⁻¹ (x + (z : ZMod q)) = x' + (-x' + g.val⁻¹ (x + (z : ZMod q)))
           abel
         simp only [Units.val_mk0]
         exact congrArg (fun t ↦ (LinearMap.single L (fun _ ↦ L) f 1) t) hact)
@@ -241,7 +245,7 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
       ext w x
       simp only [LinearMap.comp_apply, restrictPermAct_apply_coe, FO_sub,
         LinearMap.restrict_apply]
-      exact (congrFun (LinearMap.congr_fun (hFO_comm g) w.1) x).symm)
+      exact (congrFun (LinearMap.congr_fun (hFO_comm g) w.val) x).symm)
   -- Step 3: Compare eigenvalues of `FO` at `c = v * u⁻¹` and `1` against linear independence.
   have heig_eq : ∀ c : (ZMod q)ˣ, (∑ z ∈ O, ζ ^ ((c : ZMod q) * (z : ZMod q)).val) = α :=
     fun c ↦ by
@@ -260,30 +264,30 @@ private lemma coset_index_ge_two {q : ℕ} [Fact q.Prime] {L : Type*} [Field L] 
     simp only [Units.val_one, one_mul] at h1
     rw [heig_eq c, h1, sub_self]
   let β : Fin q → ℚ := fun i ↦
-    (if ∃ z ∈ O, ((c * z : (ZMod q)ˣ) : ZMod q).val = i.1 then (1 : ℚ) else 0) -
-    (if ∃ z ∈ O, (z : ZMod q).val = i.1 then (1 : ℚ) else 0)
+    (if ∃ z ∈ O, ((c * z : (ZMod q)ˣ) : ZMod q).val = i.val then (1 : ℚ) else 0) -
+    (if ∃ z ∈ O, (z : ZMod q).val = i.val then (1 : ℚ) else 0)
   have hsum_val : ∀ d : (ZMod q)ˣ, (∑ i : Fin q,
-      (if ∃ z ∈ O, ((d * z : (ZMod q)ˣ) : ZMod q).val = i.1 then (1 : L) else 0) * ζ ^ i.1) =
+      (if ∃ z ∈ O, ((d * z : (ZMod q)ˣ) : ZMod q).val = i.val then (1 : L) else 0) * ζ ^ i.val) =
       ∑ z ∈ O, ζ ^ ((d : ZMod q) * (z : ZMod q)).val := fun d ↦ by
     let f : (ZMod q)ˣ → Fin q := fun z ↦ ⟨((d * z : (ZMod q)ˣ) : ZMod q).val, ZMod.val_lt _⟩
     have hinj : ∀ z₁ ∈ O, ∀ z₂ ∈ O, f z₁ = f z₂ → z₁ = z₂ :=
       fun _ _ _ _ heq ↦ mul_left_cancel (Units.ext (ZMod.val_injective q (Fin.ext_iff.mp heq)))
     rw [← Finset.sum_subset (Finset.subset_univ (O.image f)) fun i _ hi ↦ by
-      have hnot : ¬ ∃ z ∈ O, ((d * z : (ZMod q)ˣ) : ZMod q).val = i.1 :=
+      have hnot : ¬ ∃ z ∈ O, ((d * z : (ZMod q)ˣ) : ZMod q).val = i.val :=
         fun ⟨z, hz, hval⟩ ↦ hi (Finset.mem_image.mpr ⟨z, hz, Fin.ext hval⟩)
       rw [ite_eq_right hnot, zero_mul], Finset.sum_image hinj]
     exact Finset.sum_congr rfl fun z hz ↦ by
-      have hex : ∃ w ∈ O, ((d * w : (ZMod q)ˣ) : ZMod q).val = (f z).1 := ⟨z, hz, rfl⟩
+      have hex : ∃ w ∈ O, ((d * w : (ZMod q)ˣ) : ZMod q).val = (f z).val := ⟨z, hz, rfl⟩
       rw [ite_eq_left hex, one_mul]
       rfl
-  have hβ_sum : ∑ i : Fin q, (β i : L) * ζ ^ i.1 = 0 := by
+  have hβ_sum : ∑ i : Fin q, (β i : L) * ζ ^ i.val = 0 := by
     have h1 := hsum_val c
     have h2 := hsum_val 1
     simp only [one_mul, Units.val_one] at h2
-    have hsub : (∑ i : Fin q, (β i : L) * ζ ^ i.1) =
-        (∑ i : Fin q, (if ∃ z ∈ O, ((c * z : (ZMod q)ˣ) : ZMod q).val = i.1 then (1 : L) else 0) *
-          ζ ^ i.1) -
-        (∑ i : Fin q, (if ∃ z ∈ O, (z : ZMod q).val = i.1 then (1 : L) else 0) * ζ ^ i.1) := by
+    have hsub : (∑ i : Fin q, (β i : L) * ζ ^ i.val) =
+        (∑ i : Fin q, (if ∃ z ∈ O, ((c * z : (ZMod q)ˣ) : ZMod q).val = i.val then (1 : L) else 0) *
+          ζ ^ i.val) -
+        (∑ i : Fin q, (if ∃ z ∈ O, (z : ZMod q).val = i.val then (1 : L) else 0) * ζ ^ i.val) := by
       rw [← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by simp only [β, Rat.cast_sub]; split_ifs <;> ring
     rw [hsub, h1, h2, hsum_zero]
@@ -338,7 +342,7 @@ private lemma sum_q_elts_eq_sum_sylow {q : ℕ} [Fact q.Prime]
 private lemma sum_fixedPoints_eq_card {q : ℕ} [Fact q.Prime]
     (A' : Subgroup (Equiv.Perm (ZMod q))) [Fintype A']
     (hA' : MulAction.IsPretransitive A' (ZMod q)) :
-    (∑ g : A', (Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card) = Fintype.card A' := by
+    (∑ g : A', (Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card) = Fintype.card A' := by
   classical
   simp_rw [Finset.card_filter]
   rw [Finset.sum_comm]
@@ -347,30 +351,30 @@ private lemma sum_fixedPoints_eq_card {q : ℕ} [Fact q.Prime]
         Fintype.card (MulAction.stabilizer A' (0 : ZMod q)) := by
     intro x
     obtain ⟨a, ha⟩ := MulAction.exists_smul_eq A' (0 : ZMod q) x
-    have ha0 : a.1 0 = x := ha
+    have ha0 : a.val 0 = x := ha
     exact Fintype.card_congr
       { toFun := fun ⟨g, hg⟩ ↦ ⟨a⁻¹ * g * a, by
           rw [MulAction.mem_stabilizer_iff] at hg ⊢
           change (a⁻¹ * g * a) • (0 : ZMod q) = 0
           calc (a⁻¹ * g * a) • (0 : ZMod q)
-            _ = a.1⁻¹ (g.1 (a.1 0)) := rfl
-            _ = a.1⁻¹ (g.1 x) := by rw [ha0]
-            _ = a.1⁻¹ x := by rw [show g.1 x = x from hg]
-            _ = 0 := by rw [← ha0]; exact a.1.symm_apply_apply 0⟩
+            _ = a.val⁻¹ (g.val (a.val 0)) := rfl
+            _ = a.val⁻¹ (g.val x) := by rw [ha0]
+            _ = a.val⁻¹ x := by rw [show g.val x = x from hg]
+            _ = 0 := by rw [← ha0]; exact a.val.symm_apply_apply 0⟩
         invFun := fun ⟨g, hg⟩ ↦ ⟨a * g * a⁻¹, by
           rw [MulAction.mem_stabilizer_iff] at hg ⊢
           change (a * g * a⁻¹) • x = x
           calc (a * g * a⁻¹) • x
-            _ = a.1 (g.1 (a.1⁻¹ x)) := rfl
-            _ = a.1 (g.1 0) := by
+            _ = a.val (g.val (a.val⁻¹ x)) := rfl
+            _ = a.val (g.val 0) := by
               rw [← ha0]
-              exact congrArg (fun t ↦ a.1 (g.1 t)) (a.1.symm_apply_apply 0)
-            _ = a.1 0 := by rw [show g.1 0 = 0 from hg]
+              exact congrArg (fun t ↦ a.val (g.val t)) (a.val.symm_apply_apply 0)
+            _ = a.val 0 := by rw [show g.val 0 = 0 from hg]
             _ = x := ha0⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp [mul_assoc])
         right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp [mul_assoc]) }
   have hstab_card : ∀ x : ZMod q,
-      (∑ g : A', if g.1 x = x then 1 else 0) = Fintype.card (MulAction.stabilizer A' x) :=
+      (∑ g : A', if g.val x = x then 1 else 0) = Fintype.card (MulAction.stabilizer A' x) :=
     fun x ↦ by rw [← Finset.card_filter, Fintype.card_subtype]; rfl
   simp_rw [hstab_card, hstab_eq, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
   have horb := MulAction.card_orbit_mul_card_stabilizer_eq_card_group A' (0 : ZMod q)
@@ -410,14 +414,14 @@ private lemma orderOf_eq_prime_of_dvd {q : ℕ} [Fact q.Prime]
       Nat.mul_div_cancel_left q hm_pos]
   obtain ⟨τ₁, hτ₁⟩ :=
     isConj_iff.mp (isConj_addLeft_one_of_orderOf_eq ((Subgroup.orderOf_coe h).trans hh_ord))
-  have htrans_h : MulAction.IsPretransitive (Subgroup.zpowers h.1) (ZMod q) := ⟨fun x y ↦ by
-    refine ⟨⟨h.1 ^ (τ₁ y - τ₁ x).val,
-      (Subgroup.zpowers h.1).pow_mem (Subgroup.mem_zpowers h.1) _⟩, ?_⟩
-    change (h.1 ^ (τ₁ y - τ₁ x).val) x = y
-    have hτ₁_inv : h.1 = τ₁⁻¹ * Equiv.addLeft (1 : ZMod q) * τ₁ := by
-      calc h.1 = τ₁⁻¹ * (τ₁ * h.1 * τ₁⁻¹) * τ₁ := by group
+  have htrans_h : MulAction.IsPretransitive (Subgroup.zpowers h.val) (ZMod q) := ⟨fun x y ↦ by
+    refine ⟨⟨h.val ^ (τ₁ y - τ₁ x).val,
+      (Subgroup.zpowers h.val).pow_mem (Subgroup.mem_zpowers h.val) _⟩, ?_⟩
+    change (h.val ^ (τ₁ y - τ₁ x).val) x = y
+    have hτ₁_inv : h.val = τ₁⁻¹ * Equiv.addLeft (1 : ZMod q) * τ₁ := by
+      calc h.val = τ₁⁻¹ * (τ₁ * h.val * τ₁⁻¹) * τ₁ := by group
         _ = τ₁⁻¹ * Equiv.addLeft (1 : ZMod q) * τ₁ := by rw [hτ₁]
-    have hconj : h.1 ^ (τ₁ y - τ₁ x).val =
+    have hconj : h.val ^ (τ₁ y - τ₁ x).val =
         τ₁⁻¹ * (Equiv.addLeft (1 : ZMod q)) ^ (τ₁ y - τ₁ x).val * τ₁ := by
       rw [hτ₁_inv]
       simpa only [inv_inv] using
@@ -426,8 +430,8 @@ private lemma orderOf_eq_prime_of_dvd {q : ℕ} [Fact q.Prime]
     change τ₁⁻¹ (((Equiv.addLeft (1 : ZMod q)) ^ (τ₁ y - τ₁ x).val) (τ₁ x)) = y
     rw [npow_addLeft_one_apply, ZMod.natCast_zmod_val, sub_add_cancel]
     exact τ₁.symm_apply_apply y⟩
-  have hg_mem_zp : g.1 ∈ Subgroup.zpowers h.1 :=
-    centralizer_zpowers_eq_of_isPretransitive h.1 htrans_h ▸
+  have hg_mem_zp : g.val ∈ Subgroup.zpowers h.val :=
+    centralizer_zpowers_eq_of_isPretransitive h.val htrans_h ▸
       Subgroup.mem_centralizer_iff.mpr fun _ ⟨j, hj⟩ ↦
         hj ▸ congrArg Subtype.val ((Commute.self_pow g m).zpow_right j).symm
   obtain ⟨k_int, hk_int⟩ := Subgroup.mem_zpowers_iff.mp hg_mem_zp
@@ -475,7 +479,7 @@ private lemma sum_psi_sylow {q k : ℕ} [Fact q.Prime] {L : Type*} [Field L] [Ch
     (hcoset_ne : ∀ C_cos : (ZMod q)ˣ ⧸ H, (cosetFinset C_cos).Nonempty)
     (hcoset_inv : ∀ C_cos : (ZMod q)ˣ ⧸ H,
       ∀ g : A', ∀ v ∈ unitSpan ζ (cosetFinset C_cos),
-        permAct g.1 v ∈ unitSpan ζ (cosetFinset C_cos))
+        permAct g.val v ∈ unitSpan ζ (cosetFinset C_cos))
     (hcoset_disj : Pairwise (fun C_cos₁ C_cos₂ : (ZMod q)ˣ ⧸ H ↦
       _root_.Disjoint (cosetFinset C_cos₁) (cosetFinset C_cos₂)))
     (σ_conj : L ≃ₐ[ℚ] L) (hσ_conj : σ_conj ζ = (ζ ^ (1 : ZMod q).val)⁻¹)
@@ -483,7 +487,7 @@ private lemma sum_psi_sylow {q k : ℕ} [Fact q.Prime] {L : Type*} [Field L] [Ch
     (hT_eq : (T_syl : Subgroup A') = Subgroup.zpowers ⟨Equiv.addLeft (1 : ZMod q), htA'⟩)
     (P : Sylow q A') (C_cos₁ C_cos₂ : (ZMod q)ˣ ⧸ H) :
     (∑ g : A', if g ∈ P ∧ g ≠ 1 then
-      psi ζ (cosetFinset C_cos₁) g.1 * σ_conj (psi ζ (cosetFinset C_cos₂) g.1) else 0) =
+      psi ζ (cosetFinset C_cos₁) g.val * σ_conj (psi ζ (cosetFinset C_cos₂) g.val) else 0) =
     if C_cos₁ = C_cos₂ then (q : L) * k - (k : L) ^ 2 else -((k : L) ^ 2) := by
   classical
   have hp : q.Prime := Fact.out
@@ -495,8 +499,8 @@ private lemma sum_psi_sylow {q k : ℕ} [Fact q.Prime] {L : Type*} [Field L] [Ch
     fun _ _ ↦ Subtype.ext (by simp [mul_assoc])
   obtain ⟨a, ha⟩ := MulAction.exists_smul_eq A' T_syl P
   have hconj_psi : ∀ (C_cos : (ZMod q)ˣ ⧸ H) (x : A'),
-      psi ζ (cosetFinset C_cos) (a * x * a⁻¹).1 =
-        psi ζ (cosetFinset C_cos) x.1 := fun C_cos x ↦ by
+      psi ζ (cosetFinset C_cos) (a * x * a⁻¹).val =
+        psi ζ (cosetFinset C_cos) x.val := fun C_cos x ↦ by
     rw [← trace_restrictPermAct_eq_psi hζ A' _ (hcoset_inv C_cos),
       ← trace_restrictPermAct_eq_psi hζ A' _ (hcoset_inv C_cos),
       restrictPermAct_mul, restrictPermAct_mul, LinearMap.trace_comp_comm',
@@ -558,17 +562,17 @@ private lemma sum_psi_sylow {q k : ℕ} [Fact q.Prime] {L : Type*} [Field L] [Ch
       ← hm_eq, hconj_eq]
   rw [← Finset.sum_filter]
   have hsum_j : (∑ g ∈ Finset.univ.filter (fun g : A' ↦ g ∈ P ∧ g ≠ 1),
-      psi ζ (cosetFinset C_cos₁) g.1 * σ_conj (psi ζ (cosetFinset C_cos₂) g.1)) =
+      psi ζ (cosetFinset C_cos₁) g.val * σ_conj (psi ζ (cosetFinset C_cos₂) g.val)) =
       ∑ j : (ZMod q)ˣ,
-        psi ζ (cosetFinset C_cos₁) (a * t₀ ^ (j : ZMod q).val * a⁻¹).1 *
-          σ_conj (psi ζ (cosetFinset C_cos₂) (a * t₀ ^ (j : ZMod q).val * a⁻¹).1) :=
+        psi ζ (cosetFinset C_cos₁) (a * t₀ ^ (j : ZMod q).val * a⁻¹).val *
+          σ_conj (psi ζ (cosetFinset C_cos₂) (a * t₀ ^ (j : ZMod q).val * a⁻¹).val) :=
     (Finset.sum_bij (s := (Finset.univ : Finset (ZMod q)ˣ))
       (fun j _ ↦ a * t₀ ^ (j : ZMod q).val * a⁻¹)
       (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbij_j j⟩)
       hinj_j hsurj_j fun _ _ ↦ rfl).symm
   rw [hsum_j]
   simp_rw [hconj_psi]
-  have ht_pow_eq : ∀ j : (ZMod q)ˣ, (t₀ ^ (j : ZMod q).val).1 = Equiv.addLeft (j : ZMod q) :=
+  have ht_pow_eq : ∀ j : (ZMod q)ˣ, (t₀ ^ (j : ZMod q).val).val = Equiv.addLeft (j : ZMod q) :=
     fun j ↦ by rw [Subgroup.coe_pow]; exact pow_addLeft_one_val (j : ZMod q)
   simp_rw [ht_pow_eq]
   have hdisj_or_eq : _root_.Disjoint (cosetFinset C_cos₁) (cosetFinset C_cos₂) ∨
@@ -610,10 +614,10 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
     galois_pow_unit_exists hMq hζM
   -- Step 2: Partition `(ZMod q)ˣ` into `s ≥ 2` minimal `A'`-invariant cosets of size `k`.
   let IsAInv : Finset (ZMod q)ˣ → Prop := fun C ↦
-    ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.1 v ∈ unitSpan ζ C
+    ∀ g : A', ∀ v ∈ unitSpan ζ C, permAct g.val v ∈ unitSpan ζ C
   have hex_k : ∃ n : ℕ, ∃ C : Finset (ZMod q)ˣ, C.Nonempty ∧ IsAInv C ∧ C.card = n :=
     ⟨(Finset.univ : Finset (ZMod q)ˣ).card, Finset.univ, ⟨1, Finset.mem_univ _⟩,
-      fun g _ hv ↦ permAct_mem_unitSpan_univ hζ g.1 hv, rfl⟩
+      fun g _ hv ↦ permAct_mem_unitSpan_univ hζ g.val hv, rfl⟩
   let k : ℕ := Nat.find hex_k
   obtain ⟨C₀, hC₀ne, hC₀inv, hC₀card⟩ := Nat.find_spec hex_k
   have hk_min : ∀ C' : Finset (ZMod q)ˣ, C'.Nonempty → IsAInv C' → k ≤ C'.card :=
@@ -765,14 +769,14 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
       ZMod.val_zero, pow_zero]
   have hpsi_sylow : ∀ (P : Sylow q A') (C_cos₁ C_cos₂ : (ZMod q)ˣ ⧸ H),
       (∑ g : A', if g ∈ P ∧ g ≠ 1 then
-        psi ζ (cosetFinset C_cos₁) g.1 * σ_conj (psi ζ (cosetFinset C_cos₂) g.1) else 0) =
+        psi ζ (cosetFinset C_cos₁) g.val * σ_conj (psi ζ (cosetFinset C_cos₂) g.val) else 0) =
       if C_cos₁ = C_cos₂ then (q : L) * k - (k : L) ^ 2 else -((k : L) ^ 2) :=
     sum_psi_sylow hζ A' htA' cosetFinset hcoset_card hcoset_ne hcoset_inv hcoset_disj
       σ_conj hσ_conj T_syl rfl
   let nq : ℕ := Fintype.card (Sylow q A')
   have hsum_q_elts : ∀ C_cos₁ C_cos₂ : (ZMod q)ˣ ⧸ H,
       (∑ g : A', if q ∣ orderOf g then
-        psi ζ (cosetFinset C_cos₁) g.1 * σ_conj (psi ζ (cosetFinset C_cos₂) g.1) else 0) =
+        psi ζ (cosetFinset C_cos₁) g.val * σ_conj (psi ζ (cosetFinset C_cos₂) g.val) else 0) =
       if C_cos₁ = C_cos₂ then (nq : L) * ((q : L) * k - (k : L) ^ 2) else
         -((nq : L) * (k : L) ^ 2) := fun C_cos₁ C_cos₂ ↦ by
     rw [sum_q_elts_eq_sum_sylow hsylow_exists hsylow_mem_dvd]
@@ -780,14 +784,14 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
     split_ifs <;> simp only [nq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_neg]
   let Q' : Finset A' := Finset.univ.filter (fun g : A' ↦ g ≠ 1 ∧ ¬ q ∣ orderOf g)
   have hQ'_prop : ∀ g ∈ Q',
-      (∀ u : (ZMod q)ˣ, psi ζ (C₁.image (u * ·)) g.1 = psi ζ C₁ g.1) ∧
-      ∃ z : ℤ, (z : L) = psi ζ C₁ g.1 ∧ z < k := fun g hg ↦ by
+      (∀ u : (ZMod q)ˣ, psi ζ (C₁.image (u * ·)) g.val = psi ζ C₁ g.val) ∧
+      ∃ z : ℤ, (z : L) = psi ζ C₁ g.val ∧ z < k := fun g hg ↦ by
     obtain ⟨hg1, hgq⟩ := (Finset.mem_filter.mp hg).2
     obtain ⟨hgal, z, hzL, hzlt⟩ := psi_qPrime_int_and_lt hMq A' C₁ hC₁ne hC₁inv g (hM_dvd g) hgq
     exact ⟨hgal, z, hzL, hC₁card ▸ hzlt h1C₁ hg1⟩
   choose z_fun_dep hz_eq_dep hz_lt_dep using fun g (hg : g ∈ Q') ↦ (hQ'_prop g hg).2
   let z_fun : A' → ℤ := fun g ↦ if hg : g ∈ Q' then z_fun_dep g hg else 0
-  have hz_eq : ∀ g ∈ Q', (z_fun g : L) = psi ζ C₁ g.1 := fun g hg ↦ by
+  have hz_eq : ∀ g ∈ Q', (z_fun g : L) = psi ζ C₁ g.val := fun g hg ↦ by
     dsimp only [z_fun]
     rw [dite_eq_left hg, hz_eq_dep g hg]
   have hz_lt : ∀ g ∈ Q', z_fun g < k := fun g hg ↦ by
@@ -795,7 +799,7 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
     rw [dite_eq_left hg]
     exact hz_lt_dep g hg
   have hpsi_cos_eq_z : ∀ (C_cos : (ZMod q)ˣ ⧸ H) (g : A'), g ∈ Q' →
-      psi ζ (cosetFinset C_cos) g.1 = (z_fun g : L) :=
+      psi ζ (cosetFinset C_cos) g.val = (z_fun g : L) :=
     Quotient.ind fun u g hg ↦ by rw [hcoset_mk, (hQ'_prop g hg).1 u, hz_eq g hg]
   have hpsi_one : ∀ C_cos : (ZMod q)ˣ ⧸ H, psi ζ (cosetFinset C_cos) 1 = (k : L) := fun C_cos ↦ by
     rw [psi_one, hcoset_card]
@@ -833,8 +837,8 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
       (cosetFinset (1 : (ZMod q)ˣ ⧸ H)).card ≤ C'.card := by
     rw [h1_cos_eq, hC₁card]
     exact hk_min
-  have horth_11 : ∑ g : A', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1 *
-      σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1) = (Fintype.card A' : L) := by
+  have horth_11 : ∑ g : A', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val *
+      σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val) = (Fintype.card A' : L) := by
     simpa using sum_psi_mul_conj_psi hζ A' htA' σ_conj hσ_conj
       (hcoset_ne 1) (hcoset_ne 1) (hcoset_inv 1) (hcoset_inv 1) hmin1 (Or.inr rfl)
   obtain ⟨u_ne, hu_ne⟩ : ∃ u : (ZMod q)ˣ, (u : (ZMod q)ˣ ⧸ H) ≠ 1 := by
@@ -845,8 +849,8 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
     omega
   let C_ne : (ZMod q)ˣ ⧸ H := (u_ne : (ZMod q)ˣ ⧸ H)
   have hC_ne : C_ne ≠ 1 := hu_ne
-  have horth_1C : ∑ g : A', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1 *
-      σ_conj (psi ζ (cosetFinset C_ne) g.1) = 0 := by
+  have horth_1C : ∑ g : A', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val *
+      σ_conj (psi ζ (cosetFinset C_ne) g.val) = 0 := by
     have hcos_neq : cosetFinset (1 : (ZMod q)ˣ ⧸ H) ≠ cosetFinset C_ne := fun heq ↦
       let ⟨c, hc⟩ := hcoset_ne 1
       Finset.disjoint_left.mp (hcoset_disj hC_ne.symm) hc (heq ▸ hc)
@@ -855,15 +859,15 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
       hmin1 (Or.inl (hcoset_disj hC_ne.symm))
   have hcardA'_eq : (Fintype.card A' : L) = (nq : L) * (q : L) * (k : L) := by
     rw [hA'_part] at horth_11 horth_1C
-    have hQ_eq : (∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1 *
-        σ_conj (psi ζ (cosetFinset C_ne) g.1)) =
-        ∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1 *
-          σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1) :=
+    have hQ_eq : (∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val *
+        σ_conj (psi ζ (cosetFinset C_ne) g.val)) =
+        ∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val *
+          σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val) :=
       Finset.sum_congr rfl fun g hg ↦ by rw [hpsi_cos_eq_z C_ne g hg, hpsi_cos_eq_z 1 g hg]
-    have h1_eq : psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').1 *
-        σ_conj (psi ζ (cosetFinset C_ne) (1 : A').1) =
-        psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').1 *
-          σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').1) := by simp [hpsi_one]
+    have h1_eq : psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').val *
+        σ_conj (psi ζ (cosetFinset C_ne) (1 : A').val) =
+        psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').val *
+          σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').val) := by simp [hpsi_one]
     have hq_11 := hsum_q_elts 1 1
     have hq_1C := hsum_q_elts 1 C_ne
     simp only [reduceIte, ite_eq_right hC_ne.symm] at hq_11 hq_1C
@@ -875,30 +879,31 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
     rw [hA'_part] at horth_11
     have hq_11 := hsum_q_elts 1 1
     simp only [reduceIte] at hq_11
-    have h1_11 : psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').1 *
-        σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').1) = (k : L) ^ 2 := by
+    have h1_11 : psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').val *
+        σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) (1 : A').val) = (k : L) ^ 2 := by
       simp [hpsi_one, sq]
-    have hQ_sq : (∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1 *
-        σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.1)) = ∑ g ∈ Q', (z_fun g : L) ^ 2 :=
+    have hQ_sq : (∑ g ∈ Q', psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val *
+        σ_conj (psi ζ (cosetFinset (1 : (ZMod q)ˣ ⧸ H)) g.val)) = ∑ g ∈ Q', (z_fun g : L) ^ 2 :=
       Finset.sum_congr rfl fun g hg ↦ by rw [hpsi_cos_eq_z 1 g hg]; simp [sq]
     rw [h1_11, hq_11, hQ_sq, hcardA'_eq] at horth_11
     linear_combination horth_11
-  have horbit_count : (∑ g : A', ((Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card : L)) =
+  have horbit_count : (∑ g : A', ((Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card : L)) =
       (Fintype.card A' : L) := by exact_mod_cast sum_fixedPoints_eq_card A' hA'
   have hfix_q : ∀ g : A', q ∣ orderOf g →
-      (Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card = 0 := fun g hgq ↦ by
+      (Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card = 0 := fun g hgq ↦ by
     obtain ⟨τ₁, hτ₁⟩ := isConj_iff.mp
       (isConj_addLeft_one_of_orderOf_eq ((Subgroup.orderOf_coe g).trans (hq_elt_ord g hgq)))
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro x _ hx
     have h1 : (Equiv.addLeft (1 : ZMod q)) (τ₁ x) = τ₁ x := by rw [← hτ₁]; simp [hx]
     simp [Equiv.addLeft] at h1
-  have hfix_1 : ((Finset.univ.filter (fun x : ZMod q ↦ (1 : A').1 x = x)).card : L) = (q : L) := by
+  have hfix_1 : ((Finset.univ.filter (fun x : ZMod q ↦ (1 : A').val x = x)).card : L) =
+      (q : L) := by
     simp [Finset.card_univ, ZMod.card]
-  have hfix_Q' : ∀ g ∈ Q', ((Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card : L) =
+  have hfix_Q' : ∀ g ∈ Q', ((Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card : L) =
       1 + (s : L) * (z_fun g : L) := fun g hg ↦ by
-    rw [← sum_psi_partition_eq_card_fixedPoints hζ cosetFinset hcoset_disj hcoset_univ g.1]
-    have hsum_z : (∑ C_cos : (ZMod q)ˣ ⧸ H, psi ζ (cosetFinset C_cos) g.1) =
+    rw [← sum_psi_partition_eq_card_fixedPoints hζ cosetFinset hcoset_disj hcoset_univ g.val]
+    have hsum_z : (∑ C_cos : (ZMod q)ˣ ⧸ H, psi ζ (cosetFinset C_cos) g.val) =
         (s : L) * (z_fun g : L) := by
       simp_rw [fun C_cos ↦ hpsi_cos_eq_z C_cos g hg, Finset.sum_const, nsmul_eq_mul]
       rfl
@@ -930,9 +935,9 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
   have hsum_z_L : (∑ g ∈ Q', (z_fun g : L)) = ((nq : L) - 1) * (k : L) := by
     rw [hA'_part] at horbit_count
     have hq_zero : (∑ g : A', if q ∣ orderOf g then
-        ((Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card : L) else 0) = 0 :=
+        ((Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card : L) else 0) = 0 :=
       Finset.sum_eq_zero fun g _ ↦ by split_ifs with hgq <;> simp [hfix_q, hgq]
-    have hQ_orb : (∑ g ∈ Q', ((Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card : L)) =
+    have hQ_orb : (∑ g ∈ Q', ((Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card : L)) =
         (Q'.card : L) + (s : L) * ∑ g ∈ Q', (z_fun g : L) := by
       rw [Finset.sum_congr rfl hfix_Q', Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
         mul_one, ← Finset.mul_sum]
@@ -958,7 +963,7 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive_aux
         _ = 0 := by ring
     exact_mod_cast hL
   have hz_nonneg : ∀ g ∈ Q', 0 ≤ z_fun g := fun g hg ↦ by
-    have hfix_int : ((Finset.univ.filter (fun x : ZMod q ↦ g.1 x = x)).card : ℤ) =
+    have hfix_int : ((Finset.univ.filter (fun x : ZMod q ↦ g.val x = x)).card : ℤ) =
         1 + (s : ℤ) * z_fun g := by exact_mod_cast hfix_Q' g hg
     have hpos : (0 : ℤ) ≤ 1 + (s : ℤ) * z_fun g := by
       rw [← hfix_int]
@@ -999,13 +1004,13 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive
   obtain ⟨τ, hτ⟩ :=
     isConj_iff.mp (isConj_addLeft_one_of_orderOf_eq ((Subgroup.orderOf_coe a₀).trans ha₀))
   let A' : Subgroup (Equiv.Perm (ZMod q)) := Subgroup.map (MulAut.conj τ).toMonoidHom A
-  have htA' : Equiv.addLeft (1 : ZMod q) ∈ A' := ⟨a₀.1, a₀.2, hτ⟩
+  have htA' : Equiv.addLeft (1 : ZMod q) ∈ A' := ⟨a₀.val, a₀.property, hτ⟩
   let φ : A ≃* A' := (MulAut.conj τ).subgroupMap A
   have hA' : MulAction.IsPretransitive A' (ZMod q) := ⟨fun x y ↦ by
     obtain ⟨a, ha⟩ := MulAction.exists_smul_eq A (τ⁻¹ x) (τ⁻¹ y)
     refine ⟨φ a, ?_⟩
-    change (τ * a.1 * τ⁻¹) x = y
-    have ha' : a.1 (τ⁻¹ x) = τ⁻¹ y := ha
+    change (τ * a.val * τ⁻¹) x = y
+    have ha' : a.val (τ⁻¹ x) = τ⁻¹ y := ha
     rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ha']
     change (τ * τ⁻¹) y = y
     simp⟩
@@ -1014,18 +1019,18 @@ private lemma exists_normal_card_eq_of_not_two_pretransitive
     apply hNot2
     intro a b c d hab hcd
     obtain ⟨g', hg'1, hg'2⟩ := h2' (τ.injective.ne hab) (τ.injective.ne hcd)
-    have hcoe : g'.1 = τ * (φ.symm g').1 * τ⁻¹ :=
+    have hcoe : g'.val = τ * (φ.symm g').val * τ⁻¹ :=
       congrArg Subtype.val (φ.apply_symm_apply g').symm
     exact ⟨φ.symm g',
       τ.injective (by
-        change τ ((φ.symm g').1 a) = τ c
-        have h1 : (τ * (φ.symm g').1 * τ⁻¹) (τ a) = τ c :=
-          hcoe ▸ (hg'1 : g'.1 (τ a) = τ c)
+        change τ ((φ.symm g').val a) = τ c
+        have h1 : (τ * (φ.symm g').val * τ⁻¹) (τ a) = τ c :=
+          hcoe ▸ (hg'1 : g'.val (τ a) = τ c)
         simpa using h1),
       τ.injective (by
-        change τ ((φ.symm g').1 b) = τ d
-        have h1 : (τ * (φ.symm g').1 * τ⁻¹) (τ b) = τ d :=
-          hcoe ▸ (hg'2 : g'.1 (τ b) = τ d)
+        change τ ((φ.symm g').val b) = τ d
+        have h1 : (τ * (φ.symm g').val * τ⁻¹) (τ b) = τ d :=
+          hcoe ▸ (hg'2 : g'.val (τ b) = τ d)
         simpa using h1)⟩
   let M : ℕ := Fintype.card A' * q
   have hM_pos : 0 < M := Nat.mul_pos Fintype.card_pos hp.pos
@@ -1130,8 +1135,8 @@ theorem burnside_prime_degree_of_card
   have hA' : MulAction.IsPretransitive A' (ZMod q) := ⟨fun x y ↦ by
     obtain ⟨a, ha⟩ := MulAction.exists_smul_eq A (e₀.symm x) (e₀.symm y)
     refine ⟨φ a, ?_⟩
-    change e₀.permCongr a.1 x = y
-    have ha' : a.1 (e₀.symm x) = e₀.symm y := ha
+    change e₀.permCongr a.val x = y
+    have ha' : a.val (e₀.symm x) = e₀.symm y := ha
     rw [Equiv.permCongr_apply, ha', e₀.apply_symm_apply]⟩
   rcases burnside_prime_degree A' hA' with ⟨σ, hσ⟩ | ⟨h2', B', _, _⟩
   · left
@@ -1147,24 +1152,25 @@ theorem burnside_prime_degree_of_card
       rw [MulAction.is_two_pretransitive_iff] at h2' ⊢
       intro a b c d hab hcd
       obtain ⟨g', hg'1, hg'2⟩ := h2' (e₀.injective.ne hab) (e₀.injective.ne hcd)
-      have hcoe : g'.1 = e₀.permCongr (φ.symm g').1 :=
+      have hcoe : g'.val = e₀.permCongr (φ.symm g').val :=
         congrArg Subtype.val (φ.apply_symm_apply g').symm
       exact ⟨φ.symm g',
         e₀.injective (by
-          change e₀ ((φ.symm g').1 a) = e₀ c
-          have h1 : (e₀.permCongr (φ.symm g').1) (e₀ a) = e₀ c :=
-            hcoe ▸ (hg'1 : g'.1 (e₀ a) = e₀ c)
+          change e₀ ((φ.symm g').val a) = e₀ c
+          have h1 : (e₀.permCongr (φ.symm g').val) (e₀ a) = e₀ c :=
+            hcoe ▸ (hg'1 : g'.val (e₀ a) = e₀ c)
           simpa using h1),
         e₀.injective (by
-          change e₀ ((φ.symm g').1 b) = e₀ d
-          have h1 : (e₀.permCongr (φ.symm g').1) (e₀ b) = e₀ d :=
-            hcoe ▸ (hg'2 : g'.1 (e₀ b) = e₀ d)
+          change e₀ ((φ.symm g').val b) = e₀ d
+          have h1 : (e₀.permCongr (φ.symm g').val) (e₀ b) = e₀ d :=
+            hcoe ▸ (hg'2 : g'.val (e₀ b) = e₀ d)
           simpa using h1)⟩
     let eB : (B'.comap φ.toMonoidHom) ≃* B' :=
-      { toFun := fun x ↦ ⟨φ x.1, x.2⟩, invFun := fun y ↦ ⟨φ.symm y.1, by simp [y.2]⟩,
-        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1),
-        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1),
-        map_mul' := fun x y ↦ Subtype.ext (φ.map_mul x.1 y.1) }
+      { toFun := fun x ↦ ⟨φ x.val, x.property⟩, invFun :=
+          fun y ↦ ⟨φ.symm y.val, by simp [y.property]⟩,
+        left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val),
+        right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val),
+        map_mul' := fun x y ↦ Subtype.ext (φ.map_mul x.val y.val) }
     exact ⟨h2, B'.comap φ.toMonoidHom, inferInstance, Group.IsNonabelianSimple.of_mulEquiv eB.symm⟩
 
 /-- Positive witness for the nonabelian simple branch of Burnside's prime-degree theorem:
@@ -1213,7 +1219,7 @@ private lemma zmod5_zero_ne_one : (0 : ZMod 5) ≠ 1 := by decide
 private lemma zmod5_zero_ne_two : (0 : ZMod 5) ≠ 2 := by decide
 
 private lemma witnessPermZMod5_pow_not_fix0_map12 :
-    ∀ m : Fin 5, (witnessPermZMod5 ^ m.1) 0 = 0 → (witnessPermZMod5 ^ m.1) 1 ≠ 2 := by decide
+    ∀ m : Fin 5, (witnessPermZMod5 ^ m.val) 0 = 0 → (witnessPermZMod5 ^ m.val) 1 ≠ 2 := by decide
 
 /-- Sharpness witness for the affine branch of Burnside's prime-degree theorem: on
 $\mathrm{ZMod}\,5$, the cyclic subgroup generated by the $5$-cycle
@@ -1248,11 +1254,11 @@ theorem burnside_prime_degree_sharpness_not_literal_subgroup_zmod_five :
     · exact (hg1 (orderOf_eq_one_iff.mp h1)).elim
     · exact h5
   refine ⟨⟨fun x y ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
-  · have hex : ∀ x y : ZMod 5, ∃ k : Fin 5, (witnessPermZMod5 ^ k.1) x = y := by decide
+  · have hex : ∀ x y : ZMod 5, ∃ k : Fin 5, (witnessPermZMod5 ^ k.val) x = y := by decide
     obtain ⟨k, hk⟩ := hex x y
-    exact ⟨⟨witnessPermZMod5 ^ k.1,
+    exact ⟨⟨witnessPermZMod5 ^ k.val,
       (Subgroup.zpowers witnessPermZMod5).pow_mem
-        (Subgroup.mem_zpowers witnessPermZMod5) k.1⟩, hk⟩
+        (Subgroup.mem_zpowers witnessPermZMod5) k.val⟩, hk⟩
   · intro h2
     rw [MulAction.is_two_pretransitive_iff] at h2
     obtain ⟨⟨a, ha⟩, ha0, ha1⟩ :=
@@ -1263,14 +1269,14 @@ theorem burnside_prime_degree_sharpness_not_literal_subgroup_zmod_five :
     have hnn : 0 ≤ j % 5 := Int.emod_nonneg j (by decide)
     let k : Fin 5 :=
       ⟨(j % 5).toNat, by have := Int.emod_lt_of_pos j (by decide : (0 : ℤ) < 5); omega⟩
-    have hpow : witnessPermZMod5 ^ j = witnessPermZMod5 ^ k.1 := by
+    have hpow : witnessPermZMod5 ^ j = witnessPermZMod5 ^ k.val := by
       have h5z : witnessPermZMod5 ^ (5 : ℤ) = 1 := hg5
       calc witnessPermZMod5 ^ j
         _ = witnessPermZMod5 ^ (5 * (j / 5) + j % 5) := by
             conv_lhs => rw [← Int.mul_ediv_add_emod j 5]
-        _ = (witnessPermZMod5 ^ (5 : ℤ)) ^ (j / 5) * witnessPermZMod5 ^ (k.1 : ℤ) := by
+        _ = (witnessPermZMod5 ^ (5 : ℤ)) ^ (j / 5) * witnessPermZMod5 ^ (k.val : ℤ) := by
             rw [zpow_add, zpow_mul, Int.toNat_of_nonneg hnn]
-        _ = witnessPermZMod5 ^ k.1 := by rw [h5z, one_zpow, one_mul, zpow_natCast]
+        _ = witnessPermZMod5 ^ k.val := by rw [h5z, one_zpow, one_mul, zpow_natCast]
     rw [hpow] at ha0' ha1'
     exact witnessPermZMod5_pow_not_fix0_map12 k ha0' ha1'
   · rintro ⟨B, _, hB⟩

@@ -26,6 +26,11 @@ without isolated vertices to the normalized discrete Laplacian $\Delta_G$
 - `MetricGraph.finrank_kirchhoffEigenspace_toEquilateralMetricGraph_of_cos_eq_neg_one`
 - `SimpleGraph.schrodingerEigval_toEquilateralMetricGraph_eq`
 - `SimpleGraph.exists_completeThree_equilateral_kirchhoff_witness`
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,14 +188,14 @@ private lemma intervalDeriv_add {ℓ : ℝ} (hℓ : 0 < ℓ)
     TauCeti.Wkp.intervalDeriv hℓ (y + z) x =
       TauCeti.Wkp.intervalDeriv hℓ y x + TauCeti.Wkp.intervalDeriv hℓ z x := by
   rw [TauCeti.Wkp.intervalDeriv_def, TauCeti.Wkp.intervalDeriv_def,
-    TauCeti.Wkp.intervalDeriv_def, map_add, ContinuousMap.add_apply]
+    TauCeti.Wkp.intervalDeriv_def, map_add, add_apply]
 
 private lemma intervalDeriv_sub {ℓ : ℝ} (hℓ : 0 < ℓ)
     (y z : TauCeti.Wkp (volume : Measure ℝ) ⟨Ioo 0 ℓ, isOpen_Ioo⟩ 2 2) (x : ℝ) :
     TauCeti.Wkp.intervalDeriv hℓ (y - z) x =
       TauCeti.Wkp.intervalDeriv hℓ y x - TauCeti.Wkp.intervalDeriv hℓ z x := by
   rw [TauCeti.Wkp.intervalDeriv_def, TauCeti.Wkp.intervalDeriv_def,
-    TauCeti.Wkp.intervalDeriv_def, map_sub, ContinuousMap.sub_apply]
+    TauCeti.Wkp.intervalDeriv_def, map_sub, sub_apply]
 
 private lemma eq_edgeOsc_of_ae_secondDeriv {ℓ : ℝ} (hℓ : 0 < ℓ) {μ : ℝ} (hμ0 : 0 ≤ μ)
     {y : TauCeti.Wkp (volume : Measure ℝ) ⟨Ioo 0 ℓ, isOpen_Ioo⟩ 2 2}
@@ -237,15 +242,15 @@ private lemma mem_kirchhoffEigenspace_equilateral_iff {V : Type*} [Finite V]
     (G : SimpleGraph V) [Fintype G.edgeSet] (L : ℝ) (hL : 0 < L) {μ : ℝ} (hμ0 : 0 ≤ μ)
     (U : (EquilGraph G L hL).OperatorDomain ∅ 0) :
     U ∈ (EquilGraph G L hL).kirchhoffEigenspace μ ↔
-      (∀ e : G.edgeSet, U.1 e =
+      (∀ e : G.edgeSet, U.val e =
         edgeOsc ((EquilGraph G L hL).edgeLen_pos e) hμ0
-          (edgeH2Val U.1 e 0) (edgeH2Deriv U.1 e 0)) := by
+          (edgeH2Val U.val e 0) (edgeH2Deriv U.val e 0)) := by
   rw [(EquilGraph G L hL).mem_kirchhoffEigenspace_iff]
   refine ⟨fun hact e ↦ ?_, fun hosc ↦ ?_⟩
   · have hae1 := OperatorDomain.schrodingerAction_ae_eq (0 : (EquilGraph G L hL).GraphL2) U e
     have hae2 : (OperatorDomain.schrodingerAction (0 : (EquilGraph G L hL).GraphL2) U e : ℝ → ℝ) =ᵐ[
         volume.restrict (Ioo 0 ((EquilGraph G L hL).edgeLen e))]
-        fun x ↦ μ * edgeH2Val U.1 e x := by
+        fun x ↦ μ * edgeH2Val U.val e x := by
       rw [hact, PiLp.smul_apply]
       filter_upwards [FormDomain.toL2_ae_eq_edgeRep (OperatorDomain.toFormDomain U) e,
         Lp.coeFn_smul μ (OperatorDomain.toL2 U e)] with x hrep hsm
@@ -261,28 +266,29 @@ private lemma mem_kirchhoffEigenspace_equilateral_iff {V : Type*} [Finite V]
     have hae1 := OperatorDomain.schrodingerAction_ae_eq (0 : (EquilGraph G L hL).GraphL2) U e
     have hae2 : ((μ • OperatorDomain.toL2 U) e : ℝ → ℝ) =ᵐ[
         volume.restrict (Ioo 0 ((EquilGraph G L hL).edgeLen e))]
-        fun x ↦ μ * edgeH2Val U.1 e x := by
+        fun x ↦ μ * edgeH2Val U.val e x := by
       rw [PiLp.smul_apply]
       filter_upwards [FormDomain.toL2_ae_eq_edgeRep (OperatorDomain.toFormDomain U) e,
         Lp.coeFn_smul μ (OperatorDomain.toL2 U e)] with x hrep hsm
       rw [hsm, Pi.smul_apply, smul_eq_mul, OperatorDomain.toL2_eq, hrep,
         OperatorDomain.edgeH2Val_eq_edgeRep]
     have hosc_e := (edgeOsc_spec ((EquilGraph G L hL).edgeLen_pos e) hμ0
-      (edgeH2Val U.1 e 0) (edgeH2Deriv U.1 e 0)).2.2
+      (edgeH2Val U.val e 0) (edgeH2Deriv U.val e 0)).2.2
     have hosc_val := (edgeOsc_spec ((EquilGraph G L hL).edgeLen_pos e) hμ0
-      (edgeH2Val U.1 e 0) (edgeH2Deriv U.1 e 0)).1
+      (edgeH2Val U.val e 0) (edgeH2Deriv U.val e 0)).1
     apply Lp.ext
     filter_upwards [hae1, hae2, hosc_e, Lp.coeFn_zero ℝ 2
         (volume.restrict (Ioo 0 ((EquilGraph G L hL).edgeLen e))),
       ae_restrict_mem measurableSet_Ioo] with x h1 h2 h3 h0 hxIoo
     have h0e : (WithLp.ofLp (0 : (EquilGraph G L hL).GraphL2)) e = 0 := rfl
     rw [h0e, h0, Pi.zero_apply, zero_mul, add_zero] at h1
-    have hsd : edgeH2SecondDeriv U.1 e x =
+    have hsd : edgeH2SecondDeriv U.val e x =
         TauCeti.Wkp.secondDeriv ((EquilGraph G L hL).edgeLen e)
           (edgeOsc ((EquilGraph G L hL).edgeLen_pos e) hμ0
-            (edgeH2Val U.1 e 0) (edgeH2Deriv U.1 e 0)) x := by rw [edgeH2SecondDeriv_def, hosc e]
-    have hval : edgeH2Val U.1 e x =
-        oscFun μ (edgeH2Val U.1 e 0) (edgeH2Deriv U.1 e 0) x := by
+            (edgeH2Val U.val e 0) (edgeH2Deriv U.val e 0)) x := by
+      rw [edgeH2SecondDeriv_def, hosc e]
+    have hval : edgeH2Val U.val e x =
+        oscFun μ (edgeH2Val U.val e 0) (edgeH2Deriv U.val e 0) x := by
       rw [edgeH2Val_def, hosc e]; exact hosc_val x (Ioo_subset_Icc_self hxIoo)
     rw [h1, h2, hsd, h3, hval]; ring
 
@@ -308,15 +314,15 @@ private lemma kirchhoff_flux_iff_sum_edges {V : Type*} [DecidableEq V]
     rw [← Equiv.sum_comp ((EquilGraph G L hL).incidHalfEdgeEquivSum v).symm,
       Fintype.sum_sum_type, Fintype.sum_sum_type,
       Finset.sum_eq_zero fun x : {r : Empty // (EquilGraph G L hL).rayOrigin r = v} ↦ fun _ ↦
-        x.1.elim, add_zero]
+        x.val.elim, add_zero]
     have h1 : (∑ x : {e : G.edgeSet // (EquilGraph G L hL).src e = v},
         (EquilGraph G L hL).halfEdgeNormalDerivL
           (((EquilGraph G L hL).incidHalfEdgeEquivSum v).symm (.inl x)) U) =
         ∑ e ∈ Finset.univ.filter (fun e : G.edgeSet ↦ (EquilGraph G L hL).src e = v),
           edgeH2Deriv U e 0 := by
       simp only [incidHalfEdgeEquivSum_symm_inl, halfEdgeNormalDerivL_outEdge]
-      refine Finset.sum_bij (fun x _ ↦ x.1)
-        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+      refine Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun e he ↦ ⟨⟨e, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -327,8 +333,8 @@ private lemma kirchhoff_flux_iff_sum_edges {V : Type*} [DecidableEq V]
           edgeH2Deriv U e L := by
       simp only [incidHalfEdgeEquivSum_symm_inr_inl, halfEdgeNormalDerivL_inEdge,
         Finset.sum_neg_distrib, SimpleGraph.toEquilateralMetricGraph_edgeLen]
-      refine congrArg Neg.neg (Finset.sum_bij (fun x _ ↦ x.1)
-        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+      refine congrArg Neg.neg (Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun e he ↦ ⟨⟨e, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl))
@@ -392,7 +398,7 @@ private lemma incidHalfEdge_nonempty_of_degree_pos {V : Type*} [Fintype V]
     Finset.card_pos.mp (G.card_neighborFinset_eq_degree v ▸ hdeg v)
   have hadj : G.Adj v hne.choose := (G.mem_neighborFinset v hne.choose).mp hne.choose_spec
   let e : G.edgeSet := ⟨s(v, hne.choose), G.mem_edgeSet.mpr hadj⟩
-  have hvmem : v ∈ e.1 := Sym2.mem_mk_left v hne.choose
+  have hvmem : v ∈ e.val := Sym2.mem_mk_left v hne.choose
   rw [← G.toEquilateralMetricGraph_endpoints L hL e, Sym2.mem_iff] at hvmem
   rcases hvmem with hs | ht
   · exact ⟨.outEdge e hs.symm⟩
@@ -421,14 +427,14 @@ private lemma vertexVal_operatorDomain_eq_of_endpoint_values {V : Type*} [Fintyp
     (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype G.edgeSet] (L : ℝ) (hL : 0 < L)
     (hdeg : ∀ v : V, 0 < G.degree v) (U : (EquilGraph G L hL).OperatorDomain ∅ 0)
     {f : V → ℝ}
-    (hf : ∀ e : G.edgeSet, edgeH2Val U.1 e 0 = f ((EquilGraph G L hL).src e) ∧
-      edgeH2Val U.1 e L = f ((EquilGraph G L hL).tgt e)) (v : V) :
+    (hf : ∀ e : G.edgeSet, edgeH2Val U.val e 0 = f ((EquilGraph G L hL).src e) ∧
+      edgeH2Val U.val e L = f ((EquilGraph G L hL).tgt e)) (v : V) :
     FormDomain.vertexVal (OperatorDomain.toFormDomain U) v = f v := by
   have hne : (G.neighborFinset v).Nonempty :=
     Finset.card_pos.mp (G.card_neighborFinset_eq_degree v ▸ hdeg v)
   have hadj : G.Adj v hne.choose := (G.mem_neighborFinset v hne.choose).mp hne.choose_spec
   let e : G.edgeSet := ⟨s(v, hne.choose), G.mem_edgeSet.mpr hadj⟩
-  have hvmem : v ∈ e.1 := Sym2.mem_mk_left v hne.choose
+  have hvmem : v ∈ e.val := Sym2.mem_mk_left v hne.choose
   rw [← G.toEquilateralMetricGraph_endpoints L hL e, Sym2.mem_iff] at hvmem
   rcases hvmem with hs | ht
   · rw [hs, ← FormDomain.edgeRep_at_zero, ← OperatorDomain.edgeH2Val_eq_edgeRep]; exact (hf e).1
@@ -450,7 +456,7 @@ private lemma sum_neighbor_eq_incidence_sums {V : Type*} [Fintype V] [DecidableE
   have hdisj : Disjoint s₁ s₂ := Finset.disjoint_left.mpr fun e h1 h2 ↦ by
     simp only [s₁, s₂, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
     exact G.toEquilateralMetricGraph_src_ne_tgt L hL e (h1.trans h2.symm)
-  have hunion : s₁ ∪ s₂ = Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.1) := by
+  have hunion : s₁ ∪ s₂ = Finset.univ.filter (fun e : G.edgeSet ↦ v ∈ e.val) := by
     ext e; have hend := G.toEquilateralMetricGraph_endpoints L hL e
     simp only [s₁, s₂, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     rw [← hend, Sym2.mem_iff]
@@ -471,7 +477,7 @@ private lemma sum_neighbor_eq_incidence_sums {V : Type*} [Fintype V] [DecidableE
       (EquilGraph G L hL).tgt e else (EquilGraph G L hL).src e) ?_ ?_ ?_ ?_
   · intro e he; have hend := G.toEquilateralMetricGraph_endpoints L hL e
     have hadj : G.Adj ((EquilGraph G L hL).src e) ((EquilGraph G L hL).tgt e) := by
-      rw [← SimpleGraph.mem_edgeSet, hend]; exact e.2
+      rw [← SimpleGraph.mem_edgeSet, hend]; exact e.property
     rw [Finset.mem_filter, ← hend, Sym2.mem_iff] at he
     split_ifs with hs
     · rw [SimpleGraph.mem_neighborFinset, ← hs]; exact hadj
@@ -613,8 +619,8 @@ private lemma normLapMatrix_ker_iff {V : Type*} [Fintype V] [DecidableEq V]
     (c : ℝ) (f : V → ℝ) :
     shiftedLin G.normLapMatrix c (fun v ↦ Real.sqrt (G.degree v) * f v) = 0 ↔
       ∀ v : V, (∑ w ∈ G.neighborFinset v, f w) - (1 - c) * (G.degree v : ℝ) * f v = 0 := by
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, Matrix.toLin'_apply,
-    sub_eq_zero, funext_iff]
+  rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply, sub_eq_zero, funext_iff]
   refine forall_congr' fun v ↦ ?_
   rw [normLapMatrix_mulVec_apply_pos G hdeg, Pi.smul_apply, smul_eq_mul]
   have hdv : (0 : ℝ) < G.degree v := Nat.cast_pos.mpr (hdeg v)
@@ -714,24 +720,24 @@ private lemma finrank_ker_orientedIncidenceMatrix {V : Type*} [Fintype V] [Decid
   let B := orientedIncidenceMatrix G L hL ε
   have hker_eq : LinearMap.ker Bᵀ.mulVecLin ≃ₗ[ℝ]
       LinearMap.ker (shiftedLin G.normLapMatrix (1 - ε)) :=
-    { toFun := fun f ↦ ⟨fun v ↦ Real.sqrt (G.degree v) * f.1 v, by
+    { toFun := fun f ↦ ⟨fun v ↦ Real.sqrt (G.degree v) * f.val v, by
         rw [LinearMap.mem_ker]
-        refine normLapMatrix_ker_of_incidence_scale G L hL hdeg hε f.1 fun e ↦ ?_
-        have he0 := congrFun (LinearMap.mem_ker.mp f.2) e
+        refine normLapMatrix_ker_of_incidence_scale G L hL hdeg hε f.val fun e ↦ ?_
+        have he0 := congrFun (LinearMap.mem_ker.mp f.property) e
         rw [Matrix.mulVecLin_apply, orientedIncidenceMatrix_transpose_mulVec_apply,
           Pi.zero_apply] at he0
         rcases hε with rfl | rfl <;> linarith⟩
       map_add' := fun _ _ ↦ Subtype.ext <| funext fun v ↦ by simp [mul_add]
       map_smul' := fun r _ ↦ Subtype.ext <| funext fun v ↦ by simp [mul_left_comm]
-      invFun := fun g ↦ ⟨fun v ↦ g.1 v / Real.sqrt (G.degree v), by
+      invFun := fun g ↦ ⟨fun v ↦ g.val v / Real.sqrt (G.degree v), by
         rw [LinearMap.mem_ker]; ext e
         rw [Matrix.mulVecLin_apply, orientedIncidenceMatrix_transpose_mulVec_apply, Pi.zero_apply]
-        let f : V → ℝ := fun v ↦ g.1 v / Real.sqrt (G.degree v)
+        let f : V → ℝ := fun v ↦ g.val v / Real.sqrt (G.degree v)
         have hg : shiftedLin G.normLapMatrix (1 - ε)
             (fun v ↦ Real.sqrt (G.degree v) * f v) = 0 := by
-          have hfn : (fun v ↦ Real.sqrt (G.degree v) * f v) = g.1 := funext fun v ↦
+          have hfn : (fun v ↦ Real.sqrt (G.degree v) * f v) = g.val := funext fun v ↦
             mul_div_cancel₀ _ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg v))).ne'
-          rw [hfn]; exact LinearMap.mem_ker.mp g.2
+          rw [hfn]; exact LinearMap.mem_ker.mp g.property
         have hgv := (normLapMatrix_ker_iff G hdeg (1 - ε) f).mp hg
         rcases hε with rfl | rfl
         · simp only [sub_self, sub_zero] at hgv
@@ -762,8 +768,8 @@ private lemma finrank_ker_orientedIncidenceMatrix {V : Type*} [Fintype V] [Decid
   rw [Module.finrank_pi, ← Set.toFinset_card G.edgeSet] at hrk1
   rw [Module.finrank_pi] at hrk2
   have hrange : Module.finrank ℝ (LinearMap.range B.mulVecLin) =
-      Module.finrank ℝ (LinearMap.range Bᵀ.mulVecLin) :=
-    (Matrix.rank_transpose B).symm
+      Module.finrank ℝ (LinearMap.range Bᵀ.mulVecLin) := by
+    rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
   rw [hker_eq.finrank_eq] at hrk2
   change Module.finrank ℝ (LinearMap.ker B.mulVecLin) + Fintype.card V =
     #G.edgeSet.toFinset + Module.finrank ℝ (LinearMap.ker (shiftedLin G.normLapMatrix (1 - ε)))
@@ -773,7 +779,7 @@ private lemma edgeH2Deriv_smul {V : Type*} (G : SimpleGraph V) (L : ℝ) (hL : 0
     (r : ℝ) (U : (EquilGraph G L hL).GraphH2) (e : G.edgeSet) (x : ℝ) :
     edgeH2Deriv (r • U) e x = r * edgeH2Deriv U e x := by
   simp only [edgeH2Deriv_def, PiLp.smul_apply, TauCeti.Wkp.intervalDeriv_def, map_smul,
-    ContinuousMap.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
 
 private def slopeLiftH2 {V : Type*} (G : SimpleGraph V) (L : ℝ) (hL : 0 < L)
     {μ : ℝ} (hμ0 : 0 ≤ μ) (α c : ℝ) (f : V → ℝ) : (EquilGraph G L hL).GraphH2 :=
@@ -871,23 +877,24 @@ private def vertexScaledLin {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype G.edgeSet] (L : ℝ) (hL : 0 < L)
     (hdeg : ∀ v : V, 0 < G.degree v) (μ : ℝ) :
     (EquilGraph G L hL).kirchhoffEigenspace μ →ₗ[ℝ] (V → ℝ) where
-  toFun U v := Real.sqrt (G.degree v) * FormDomain.vertexVal (OperatorDomain.toFormDomain U.1) v
+  toFun U v :=
+    Real.sqrt (G.degree v) * FormDomain.vertexVal (OperatorDomain.toFormDomain U.val) v
   map_add' U₁ U₂ := funext fun v ↦ by
     change Real.sqrt (G.degree v) *
-      FormDomain.vertexVal (OperatorDomain.toFormDomain (U₁.1 + U₂.1)) v = _
+      FormDomain.vertexVal (OperatorDomain.toFormDomain (U₁.val + U₂.val)) v = _
     rw [vertexVal_operatorDomain_add G L hL hdeg, mul_add]; rfl
   map_smul' r U := funext fun v ↦ by
     change Real.sqrt (G.degree v) *
-      FormDomain.vertexVal (OperatorDomain.toFormDomain (r • U.1)) v = _
+      FormDomain.vertexVal (OperatorDomain.toFormDomain (r • U.val)) v = _
     rw [vertexVal_operatorDomain_smul G L hL hdeg, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply]; ring
 
 private def edgeStartDerivLin {V : Type*} [Finite V]
     (G : SimpleGraph V) [Fintype G.edgeSet] (L : ℝ) (hL : 0 < L) (μ : ℝ) :
     (EquilGraph G L hL).kirchhoffEigenspace μ →ₗ[ℝ] (G.edgeSet → ℝ) where
-  toFun U e := edgeH2Deriv U.1.1 e 0
-  map_add' U₁ U₂ := funext fun e ↦ intervalDeriv_add _ (U₁.1.1 e) (U₂.1.1 e) 0
-  map_smul' r U := funext fun e ↦ edgeH2Deriv_smul G L hL r U.1 e 0
+  toFun U e := edgeH2Deriv U.val.val e 0
+  map_add' U₁ U₂ := funext fun e ↦ intervalDeriv_add _ (U₁.val.val e) (U₂.val.val e) 0
+  map_smul' r U := funext fun e ↦ edgeH2Deriv_smul G L hL r U.val e 0
 
 end EquilateralHelpers
 
@@ -905,72 +912,77 @@ private lemma nonempty_kirchhoffEigenspaceEquivKerOfSlope
       LinearMap.ker (shiftedLin G.normLapMatrix (1 - c))) := by
   let toLin := (vertexScaledLin G L hL hdeg μ).codRestrict
     (LinearMap.ker (shiftedLin G.normLapMatrix (1 - c))) fun U ↦ by
-      obtain ⟨f, hf⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U.1.1).mp U.1.2.1
-      have hfv_eq := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U.1 hf
+      obtain ⟨f, hf⟩ :=
+        (formDomain_equilateral_iff_endpoint_values G L hL U.val.val).mp U.val.property.1
+      have hfv_eq := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U.val hf
       simp only [vertexScaledLin, LinearMap.coe_mk, AddHom.coe_mk, hfv_eq]
       rw [LinearMap.mem_ker, normLapMatrix_ker_iff G hdeg, sub_sub_cancel]; intro v
-      have hosc := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U.1).mp U.2
-      have hflux := (kirchhoff_flux_iff_sum_edges G L hL U.1.1 U.1.2.1).mp U.1.2 v
-      have hb_eq : ∀ e : G.edgeSet, edgeH2Deriv U.1.1 e 0 =
+      have hosc := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U.val).mp U.property
+      have hflux :=
+        (kirchhoff_flux_iff_sum_edges G L hL U.val.val U.val.property.1).mp U.val.property v
+      have hb_eq : ∀ e : G.edgeSet, edgeH2Deriv U.val.val e 0 =
           α * (f ((EquilGraph G L hL).tgt e) - c * f ((EquilGraph G L hL).src e)) := fun e ↦ by
         have hvl := congrArg (fun y ↦ TauCeti.Wkp.intervalVal
           ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) (hosc e)
         rw [edgeOsc_val_len] at hvl
-        change edgeH2Val U.1.1 e L = oscFun μ (edgeH2Val U.1.1 e 0) (edgeH2Deriv U.1.1 e 0) L
-          at hvl
+        change edgeH2Val U.val.val e L =
+          oscFun μ (edgeH2Val U.val.val e 0) (edgeH2Deriv U.val.val e 0) L at hvl
         rw [(hf e).1, (hf e).2] at hvl; exact huniq _ _ _ hvl.symm
-      have hdL_eq : ∀ e : G.edgeSet, edgeH2Deriv U.1.1 e L =
+      have hdL_eq : ∀ e : G.edgeSet, edgeH2Deriv U.val.val e L =
           α * (c * f ((EquilGraph G L hL).tgt e) - f ((EquilGraph G L hL).src e)) := fun e ↦ by
         have hdL := congrArg (fun y ↦ TauCeti.Wkp.intervalDeriv
           ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) (hosc e)
         rw [edgeOsc_deriv_len] at hdL
-        change edgeH2Deriv U.1.1 e L = oscDerivFun μ (edgeH2Val U.1.1 e 0)
-          (edgeH2Deriv U.1.1 e 0) L at hdL
+        change edgeH2Deriv U.val.val e L = oscDerivFun μ (edgeH2Val U.val.val e 0)
+          (edgeH2Deriv U.val.val e 0) L at hdL
         rw [hdL, (hf e).1, hb_eq e, hderL]
       simp_rw [hb_eq, hdL_eq, slope_flux_identity] at hflux
       exact (mul_eq_zero.mp hflux).resolve_left hα
   refine ⟨LinearEquiv.ofBijective toLin ⟨fun U₁ U₂ hU ↦ ?_, fun g ↦ ?_⟩⟩
-  · obtain ⟨f₁, hf₁⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U₁.1.1).mp U₁.1.2.1
-    obtain ⟨f₂, hf₂⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U₂.1.1).mp U₂.1.2.1
-    have hfv₁ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₁.1 hf₁
-    have hfv₂ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₂.1 hf₂
+  · obtain ⟨f₁, hf₁⟩ :=
+      (formDomain_equilateral_iff_endpoint_values G L hL U₁.val.val).mp U₁.val.property.1
+    obtain ⟨f₂, hf₂⟩ :=
+      (formDomain_equilateral_iff_endpoint_values G L hL U₂.val.val).mp U₂.val.property.1
+    have hfv₁ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₁.val hf₁
+    have hfv₂ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₂.val hf₂
     have hf_eq : f₁ = f₂ := funext fun v ↦ by
       have hv := congrFun (congrArg Subtype.val hU) v
       simp only [toLin, LinearMap.codRestrict_apply, vertexScaledLin, LinearMap.coe_mk,
         AddHom.coe_mk, hfv₁, hfv₂] at hv
       exact mul_left_cancel₀ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg v))).ne' hv
-    have hosc₁ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U₁.1).mp U₁.2
-    have hosc₂ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U₂.1).mp U₂.2
-    have h12 : U₁.1.1 = U₂.1.1 := PiLp.ext fun e ↦ by
-      have hb_eq : edgeH2Deriv U₁.1.1 e 0 = edgeH2Deriv U₂.1.1 e 0 := by
+    have hosc₁ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U₁.val).mp U₁.property
+    have hosc₂ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0 U₂.val).mp U₂.property
+    have h12 : U₁.val.val = U₂.val.val := PiLp.ext fun e ↦ by
+      have hb_eq : edgeH2Deriv U₁.val.val e 0 = edgeH2Deriv U₂.val.val e 0 := by
         have hvl₁ := congrArg (fun y ↦ TauCeti.Wkp.intervalVal
           ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) (hosc₁ e)
         have hvl₂ := congrArg (fun y ↦ TauCeti.Wkp.intervalVal
           ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) (hosc₂ e)
         rw [edgeOsc_val_len] at hvl₁ hvl₂
-        change edgeH2Val U₁.1.1 e L = oscFun μ (edgeH2Val U₁.1.1 e 0) (edgeH2Deriv U₁.1.1 e 0) L
-          at hvl₁
-        change edgeH2Val U₂.1.1 e L = oscFun μ (edgeH2Val U₂.1.1 e 0) (edgeH2Deriv U₂.1.1 e 0) L
-          at hvl₂
+        change edgeH2Val U₁.val.val e L =
+          oscFun μ (edgeH2Val U₁.val.val e 0) (edgeH2Deriv U₁.val.val e 0) L at hvl₁
+        change edgeH2Val U₂.val.val e L =
+          oscFun μ (edgeH2Val U₂.val.val e 0) (edgeH2Deriv U₂.val.val e 0) L at hvl₂
         rw [(hf₁ e).1, (hf₁ e).2, hf_eq] at hvl₁; rw [(hf₂ e).1, (hf₂ e).2] at hvl₂
         rw [huniq _ _ _ hvl₁.symm, huniq _ _ _ hvl₂.symm]
       rw [hosc₁ e, hosc₂ e, (hf₁ e).1, (hf₂ e).1, hf_eq, hb_eq]
     exact Subtype.ext (Subtype.ext h12)
   · have hg : shiftedLin G.normLapMatrix (1 - c)
-        (fun v ↦ Real.sqrt (G.degree v) * (g.1 v / Real.sqrt (G.degree v))) = 0 := by
-      have hfn : (fun v ↦ Real.sqrt (G.degree v) * (g.1 v / Real.sqrt (G.degree v))) = g.1 :=
+        (fun v ↦ Real.sqrt (G.degree v) * (g.val v / Real.sqrt (G.degree v))) = 0 := by
+      have hfn :
+          (fun v ↦ Real.sqrt (G.degree v) * (g.val v / Real.sqrt (G.degree v))) = g.val :=
         funext fun v ↦ mul_div_cancel₀ _ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg v))).ne'
-      rw [hfn]; exact LinearMap.mem_ker.mp g.2
-    let f₀ : V → ℝ := fun v ↦ g.1 v / Real.sqrt (G.degree v)
+      rw [hfn]; exact LinearMap.mem_ker.mp g.property
+    let f₀ : V → ℝ := fun v ↦ g.val v / Real.sqrt (G.degree v)
     let U₀ : (EquilGraph G L hL).OperatorDomain ∅ 0 :=
       ⟨slopeLiftH2 G L hL hμ0 α c f₀,
         slopeLiftH2_mem_operatorDomain G L hL hdeg hμ0 hvalL hderL f₀ hg⟩
     have hU₀ : U₀ ∈ (EquilGraph G L hL).kirchhoffEigenspace μ := by
       rw [mem_kirchhoffEigenspace_equilateral_iff G L hL hμ0]; intro e
-      have hv0 : edgeH2Val U₀.1 e 0 = f₀ ((EquilGraph G L hL).src e) := by
+      have hv0 : edgeH2Val U₀.val e 0 = f₀ ((EquilGraph G L hL).src e) := by
         simpa [U₀, edgeH2Val_def, slopeLiftH2] using
           edgeOsc_val_zero ((EquilGraph G L hL).edgeLen_pos e) hμ0 _ _
-      have hd0 : edgeH2Deriv U₀.1 e 0 =
+      have hd0 : edgeH2Deriv U₀.val e 0 =
           α * (f₀ ((EquilGraph G L hL).tgt e) - c * f₀ ((EquilGraph G L hL).src e)) := by
         simpa [U₀, edgeH2Deriv_def, slopeLiftH2] using
           edgeOsc_deriv_zero ((EquilGraph G L hL).edgeLen_pos e) hμ0 _ _
@@ -1118,17 +1130,18 @@ private def dirichletToLin1 [Fintype G.edgeSet]
     (LinearMap.ker (shiftedLin G.normLapMatrix (1 - ε))) fun U ↦ by
       have hsin' : Real.sin (Real.sqrt μ * L) = 0 := by rwa [mul_comm]
       have hcos' : Real.cos (Real.sqrt μ * L) = ε := by rwa [mul_comm]
-      obtain ⟨f, hf⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U.1.1).mp U.1.2.1
-      have hfv_eq := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U.1 hf
+      obtain ⟨f, hf⟩ :=
+        (formDomain_equilateral_iff_endpoint_values G L hL U.val.val).mp U.val.property.1
+      have hfv_eq := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U.val hf
       simp only [vertexScaledLin, LinearMap.coe_mk, AddHom.coe_mk, hfv_eq]
       rw [LinearMap.mem_ker]
       refine normLapMatrix_ker_of_incidence_scale G L hL hdeg hε f fun e ↦ ?_
-      have hosc := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U.1).mp U.2 e
+      have hosc := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U.val).mp U.property e
       have hvl := congrArg (fun y ↦ TauCeti.Wkp.intervalVal
         ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) hosc
       rw [edgeOsc_val_len] at hvl
-      change edgeH2Val U.1.1 e L = oscFun μ (edgeH2Val U.1.1 e 0) (edgeH2Deriv U.1.1 e 0) L
-        at hvl
+      change edgeH2Val U.val.val e L =
+        oscFun μ (edgeH2Val U.val.val e 0) (edgeH2Deriv U.val.val e 0) L at hvl
       rw [(hf e).1, (hf e).2] at hvl; unfold oscFun at hvl
       rw [ite_eq_left_iff.mpr fun h ↦ absurd hμ h, hcos', hsin', mul_zero, add_zero] at hvl
       linarith [mul_comm (f ((EquilGraph G L hL).src e)) ε]
@@ -1145,17 +1158,20 @@ private def dirichletToLin2 [Fintype G.edgeSet]
       have hcos' : Real.cos (Real.sqrt μ * L) = ε := by rwa [mul_comm]
       rw [LinearMap.mem_ker]; ext v
       rw [Matrix.mulVecLin_apply, orientedIncidenceMatrix_mulVec_apply, Pi.zero_apply]
-      have hflux := (kirchhoff_flux_iff_sum_edges G L hL U.1.1 U.1.2.1).mp U.1.2 v
-      have hdL_eq : ∀ e : G.edgeSet, edgeH2Deriv U.1.1 e L = ε * edgeH2Deriv U.1.1 e 0 := fun e ↦ by
-        have hosc := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U.1).mp U.2 e
-        have hdL := congrArg (fun y ↦ TauCeti.Wkp.intervalDeriv
-          ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) hosc
-        rw [edgeOsc_deriv_len] at hdL
-        change edgeH2Deriv U.1.1 e L = oscDerivFun μ (edgeH2Val U.1.1 e 0)
-          (edgeH2Deriv U.1.1 e 0) L at hdL
-        unfold oscDerivFun at hdL
-        rw [ite_eq_left_iff.mpr fun h ↦ absurd hμ h, hsin', hcos', mul_zero, zero_add] at hdL
-        linarith [mul_comm (edgeH2Deriv U.1.1 e 0) ε]
+      have hflux :=
+        (kirchhoff_flux_iff_sum_edges G L hL U.val.val U.val.property.1).mp U.val.property v
+      have hdL_eq : ∀ e : G.edgeSet, edgeH2Deriv U.val.val e L = ε * edgeH2Deriv U.val.val e 0 :=
+        fun e ↦ by
+          have hosc :=
+            (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U.val).mp U.property e
+          have hdL := congrArg (fun y ↦ TauCeti.Wkp.intervalDeriv
+            ((EquilGraph G L hL).edgeLen_pos e) y ((EquilGraph G L hL).edgeLen e)) hosc
+          rw [edgeOsc_deriv_len] at hdL
+          change edgeH2Deriv U.val.val e L = oscDerivFun μ (edgeH2Val U.val.val e 0)
+            (edgeH2Deriv U.val.val e 0) L at hdL
+          unfold oscDerivFun at hdL
+          rw [ite_eq_left_iff.mpr fun h ↦ absurd hμ h, hsin', hcos', mul_zero, zero_add] at hdL
+          linarith [mul_comm (edgeH2Deriv U.val.val e 0) ε]
       simp_rw [hdL_eq, ← Finset.mul_sum] at hflux; exact hflux
 
 private lemma nonempty_kirchhoffEigenspaceEquivProdOfSinEqZero [Fintype G.edgeSet]
@@ -1168,38 +1184,42 @@ private lemma nonempty_kirchhoffEigenspaceEquivProdOfSinEqZero [Fintype G.edgeSe
   let toLin1 := dirichletToLin1 G L hL hdeg hμ hsin hcos hε
   let toLin2 := dirichletToLin2 G L hL hμ hsin hcos
   refine ⟨LinearEquiv.ofBijective (toLin1.prod toLin2) ⟨fun U₁ U₂ hU ↦ ?_, fun p ↦ ?_⟩⟩
-  · obtain ⟨f₁, hf₁⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U₁.1.1).mp U₁.1.2.1
-    obtain ⟨f₂, hf₂⟩ := (formDomain_equilateral_iff_endpoint_values G L hL U₂.1.1).mp U₂.1.2.1
-    have hfv₁ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₁.1 hf₁
-    have hfv₂ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₂.1 hf₂
+  · obtain ⟨f₁, hf₁⟩ :=
+      (formDomain_equilateral_iff_endpoint_values G L hL U₁.val.val).mp U₁.val.property.1
+    obtain ⟨f₂, hf₂⟩ :=
+      (formDomain_equilateral_iff_endpoint_values G L hL U₂.val.val).mp U₂.val.property.1
+    have hfv₁ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₁.val hf₁
+    have hfv₂ := vertexVal_operatorDomain_eq_of_endpoint_values G L hL hdeg U₂.val hf₂
     have hf_eq : f₁ = f₂ := funext fun v ↦ by
-      have hv := congrFun (congrArg (fun q ↦ q.1.1) hU) v
+      have hv := congrFun (congrArg (fun q ↦ q.1.val) hU) v
       simp only [LinearMap.prod_apply, Function.prod_apply, toLin1, dirichletToLin1,
         LinearMap.codRestrict_apply, vertexScaledLin, LinearMap.coe_mk, AddHom.coe_mk,
         hfv₁, hfv₂] at hv
       exact mul_left_cancel₀ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg v))).ne' hv
-    have hd_eq : ∀ e : G.edgeSet, edgeH2Deriv U₁.1.1 e 0 = edgeH2Deriv U₂.1.1 e 0 := fun e ↦
-      congrFun (congrArg (fun q ↦ q.2.1) hU) e
-    have hosc₁ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U₁.1).mp U₁.2
-    have hosc₂ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U₂.1).mp U₂.2
-    have h12 : U₁.1.1 = U₂.1.1 := PiLp.ext fun e ↦ by
+    have hd_eq : ∀ e : G.edgeSet, edgeH2Deriv U₁.val.val e 0 = edgeH2Deriv U₂.val.val e 0 :=
+      fun e ↦ congrFun (congrArg (fun q ↦ q.2.val) hU) e
+    have hosc₁ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U₁.val).mp U₁.property
+    have hosc₂ := (mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le U₂.val).mp U₂.property
+    have h12 : U₁.val.val = U₂.val.val := PiLp.ext fun e ↦ by
       rw [hosc₁ e, hosc₂ e, (hf₁ e).1, (hf₂ e).1, hf_eq, hd_eq e]
     exact Subtype.ext (Subtype.ext h12)
   · have hg : shiftedLin G.normLapMatrix (1 - ε)
-        (fun v ↦ Real.sqrt (G.degree v) * (p.1.1 v / Real.sqrt (G.degree v))) = 0 := by
-      have hfn : (fun v ↦ Real.sqrt (G.degree v) * (p.1.1 v / Real.sqrt (G.degree v))) = p.1.1 :=
+        (fun v ↦ Real.sqrt (G.degree v) * (p.1.val v / Real.sqrt (G.degree v))) = 0 := by
+      have hfn :
+          (fun v ↦ Real.sqrt (G.degree v) * (p.1.val v / Real.sqrt (G.degree v))) = p.1.val :=
         funext fun v ↦ mul_div_cancel₀ _ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (hdeg v))).ne'
-      rw [hfn]; exact LinearMap.mem_ker.mp p.1.2
-    let f₀ : V → ℝ := fun v ↦ p.1.1 v / Real.sqrt (G.degree v)
-    have hlift := dirichletLiftH2_endpoints_and_mem G L hL hdeg hμ hsin hcos hε f₀ p.2.1 hg p.2.2
+      rw [hfn]; exact LinearMap.mem_ker.mp p.1.property
+    let f₀ : V → ℝ := fun v ↦ p.1.val v / Real.sqrt (G.degree v)
+    have hlift :=
+      dirichletLiftH2_endpoints_and_mem G L hL hdeg hμ hsin hcos hε f₀ p.2.val hg p.2.property
     let U₀ : (EquilGraph G L hL).OperatorDomain ∅ 0 :=
-      ⟨dirichletLiftH2 G L hL hμ.le f₀ p.2.1, hlift.2⟩
+      ⟨dirichletLiftH2 G L hL hμ.le f₀ p.2.val, hlift.2⟩
     have hU₀ : U₀ ∈ (EquilGraph G L hL).kirchhoffEigenspace μ := by
       rw [mem_kirchhoffEigenspace_equilateral_iff G L hL hμ.le]; intro e
-      have hv0 : edgeH2Val U₀.1 e 0 = f₀ ((EquilGraph G L hL).src e) := by
+      have hv0 : edgeH2Val U₀.val e 0 = f₀ ((EquilGraph G L hL).src e) := by
         simpa [U₀, edgeH2Val_def, dirichletLiftH2] using
           edgeOsc_val_zero ((EquilGraph G L hL).edgeLen_pos e) hμ.le _ _
-      have hd0 : edgeH2Deriv U₀.1 e 0 = p.2.1 e := by
+      have hd0 : edgeH2Deriv U₀.val e 0 = p.2.val e := by
         simpa [U₀, edgeH2Deriv_def, dirichletLiftH2] using
           edgeOsc_deriv_zero ((EquilGraph G L hL).edgeLen_pos e) hμ.le _ _
       rw [hv0, hd0]; rfl
@@ -1247,8 +1267,8 @@ theorem finrank_kirchhoffEigenspace_toEquilateralMetricGraph_of_cos_eq_neg_one
     ext x
     rw [G.normSignlessLapMatrix_eq_two_smul_one_sub_normLapMatrix hdeg, LinearMap.mem_ker,
       LinearMap.mem_ker, shiftedLin, map_sub Matrix.toLin', map_smul Matrix.toLin',
-      Matrix.toLin'_one, LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.id_apply, sub_eq_zero, sub_eq_zero, eq_comm]
+      Matrix.toLin'_apply' 1, Matrix.mulVecLin_one, LinearMap.sub_apply, LinearMap.sub_apply,
+      LinearMap.smul_apply, LinearMap.id_apply, sub_eq_zero, sub_eq_zero, eq_comm]
     norm_num
   rw [hkerQ] at hB ⊢; omega
 
@@ -1270,8 +1290,8 @@ private lemma finrank_ker_sub_scalar_eq_roots_count {V : Type*} [Fintype V] [Dec
   have hb_eq : ∀ i : V, bU i = ⇑(hA.eigenvectorBasis i) := fun _ ↦ rfl
   have hT_diag : ∀ i : V, T (bU i) = (hA.eigenvalues i - c) • bU i := fun i ↦ by
     dsimp only [T]
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, Matrix.toLin'_apply,
-      hb_eq, hA.mulVec_eigenvectorBasis, sub_smul]
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply, hb_eq, hA.mulVec_eigenvectorBasis, sub_smul]
   let φ : (V → ℝ) ≃ₗ[ℝ] (V → ℝ) := bU.repr.trans (Finsupp.linearEquivFunOnFinite ℝ ℝ V)
   have hconj : ∀ x : V → ℝ, φ (T x) = fun i ↦ (hA.eigenvalues i - c) * φ x i := by
     intro x
@@ -1282,7 +1302,7 @@ private lemma finrank_ker_sub_scalar_eq_roots_count {V : Type*} [Fintype V] [Dec
       smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply]
     rw [Finset.sum_eq_single i]
     · simp [mul_comm]
-    · intro j _ hji; simp [hji]
+    · intro j _ hji; simp [hji.symm]
     · intro hm; exact absurd (Finset.mem_univ i) hm
   let S_diag : Submodule ℝ (V → ℝ) :=
     { carrier := {y | ∀ i : V, hA.eigenvalues i ≠ c → y i = 0}
@@ -1290,27 +1310,27 @@ private lemma finrank_ker_sub_scalar_eq_roots_count {V : Type*} [Fintype V] [Dec
       zero_mem' := fun _ _ ↦ rfl
       smul_mem' := fun _ _ hy i hi ↦ by simp [hy i hi] }
   have hker_iso : LinearMap.ker T ≃ₗ[ℝ] S_diag :=
-    { toFun := fun x ↦ ⟨φ x.1, fun i hi ↦ by
-        have h0 := congrFun (hconj x.1) i
-        rw [LinearMap.mem_ker.mp x.2, map_zero, Pi.zero_apply] at h0
+    { toFun := fun x ↦ ⟨φ x.val, fun i hi ↦ by
+        have h0 := congrFun (hconj x.val) i
+        rw [LinearMap.mem_ker.mp x.property, map_zero, Pi.zero_apply] at h0
         exact (mul_eq_zero.mp h0.symm).resolve_left (sub_ne_zero.mpr hi)⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add φ _ _)
       map_smul' := fun r _ ↦ Subtype.ext (map_smul φ r _)
-      invFun := fun y ↦ ⟨φ.symm y.1, by
+      invFun := fun y ↦ ⟨φ.symm y.val, by
         rw [LinearMap.mem_ker]; apply φ.injective
         rw [map_zero, hconj, φ.apply_symm_apply]; ext i
-        by_cases hi : hA.eigenvalues i = c <;> simp [hi, y.2 i]⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1) }
+        by_cases hi : hA.eigenvalues i = c <;> simp [hi, y.property i]⟩
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val) }
   let subtypeEquiv : S_diag ≃ₗ[ℝ] ({i : V // hA.eigenvalues i = c} → ℝ) :=
-    { toFun := fun y i ↦ y.1 i.1
+    { toFun := fun y i ↦ y.val i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun z ↦ ⟨fun i ↦ if hi : hA.eigenvalues i = c then z ⟨i, hi⟩ else 0,
         fun i hne ↦ dite_eq_right_iff.mpr fun h ↦ absurd h hne⟩
       left_inv := fun y ↦ Subtype.ext <| funext fun i ↦ by
-        by_cases hi : hA.eigenvalues i = c <;> simp [hi, y.2 i]
-      right_inv := fun z ↦ funext fun i ↦ by simp [i.2] }
+        by_cases hi : hA.eigenvalues i = c <;> simp [hi, y.property i]
+      right_inv := fun z ↦ funext fun i ↦ by simp [i.property] }
   rw [hker_iso.finrank_eq, subtypeEquiv.finrank_eq, Module.finrank_pi, Fintype.card_subtype,
     hA.roots_charpoly_eq_eigenvalues, Finset.card_filter, Multiset.count_map]
   simp only [RCLike.ofReal_real_eq_id, Function.id_comp, Finset.sum_boole, Nat.cast_id, eq_comm]
@@ -1435,7 +1455,7 @@ theorem exists_completeThree_equilateral_kirchhoff_witness :
     linarith
   have hkerQ : Module.finrank ℝ (LinearMap.ker G.normSignlessLapMatrix.toLin') = 0 := by
     rw [Submodule.finrank_eq_zero, Submodule.eq_bot_iff]; intro x hx
-    rw [LinearMap.mem_ker, Matrix.toLin'_apply] at hx
+    rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply] at hx
     have hsum := (G.dotProduct_normSignlessLapMatrix_mulVec_eq_zero_iff x).mp
       (by rw [hx, dotProduct_zero])
     ext i

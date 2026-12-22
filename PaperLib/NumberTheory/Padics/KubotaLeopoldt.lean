@@ -9,6 +9,7 @@ import TauCeti.NumberTheory.Padics.Measure.Norm
 import TauCeti.NumberTheory.Padics.Measure.RootAveraging.Rational
 import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Mazur's Bernoulli Measures, Kummer Congruences, and the Kubota-Leopoldt Zeta Pseudo-Measure
@@ -52,6 +53,11 @@ Kubota-Leopoldt `p`-adic zeta pseudo-measure `ζ_p ∈ unitsPseudomeasures p` in
   `AbstractMeasure.coe_kubotaLeopoldtZeta_eq_mk'`,
   `AbstractMeasure.unitCharacterEval_unitsPowCharacter_kubotaLeopoldtZeta`: auxiliary-unit
   independence and positive-integer special-value interpolation of `ζ_p`.
+
+## References
+
+* Guo-Shuai Mao, Zhi-Wei Sun, *Proof of a conjectural supercongruence modulo $p^5$*,
+  arXiv:2109.09877 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -319,7 +325,7 @@ private lemma shiftedChoosePoly_coe {m : ℕ} (k : ℕ) :
       PowerSeries.mk fun n ↦ Ring.choose (m : ℤ_[p]) (n + (k + 1)) := by
   ext n
   rw [Polynomial.coeff_coe, coeff_mk, Ring.choose_natCast, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hlt
   · rfl
   · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
@@ -542,7 +548,7 @@ private lemma phiMeasure_ordinaryMoment (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
   rw [h, map_smul, smul_eq_mul]
 
 private lemma restrictUnits_apply_unitsPowCharacter (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
-    restrictUnits μ (unitsPowCharacter p k) =
+    restrictUnits μ (unitsPowCharacter p k).toContinuousMap =
       unitRestriction μ (ContinuousMap.id ℤ_[p] ^ k) := by
   rw [← map_unitsVal_restrictUnits, map_apply]; congr 1; ext u; simp
 
@@ -550,7 +556,7 @@ private lemma restrictUnits_apply_unitsPowCharacter (μ : D(ℤ_[p], ℤ_[p])) (
 `μ_{1, c}` removes the Euler factor at `p`, yielding
 `(1 - p^k) (1 - c^(k + 1)) B_{k + 1} / (k + 1)` in `ℚ_[p]`. -/
 theorem restrictUnits_mazurBernoulliMeasure_unitsPowCharacter (c : ℤ_[p]ˣ) (k : ℕ) :
-    (restrictUnits (mazurBernoulliMeasure c) (unitsPowCharacter p k) : ℚ_[p]) =
+    (restrictUnits (mazurBernoulliMeasure c) (unitsPowCharacter p k).toContinuousMap : ℚ_[p]) =
       (1 - (p : ℚ_[p]) ^ k) * (1 - ((c : ℤ_[p]) : ℚ_[p]) ^ (k + 1)) *
         (bernoulli (k + 1) : ℚ_[p]) / (k + 1) := by
   have hsub :
@@ -579,8 +585,8 @@ theorem kubotaLeopoldtNumerator_def (c : ℤ_[p]ˣ) :
 
 private lemma restrictUnits_inverseWeight_apply_unitsPowCharacter
     (μ : D(ℤ_[p], ℤ_[p])) {k : ℕ} (hk : 1 ≤ k) :
-    restrictUnits (inverseWeight μ) (unitsPowCharacter p k) =
-      restrictUnits μ (unitsPowCharacter p (k - 1)) := by
+    restrictUnits (inverseWeight μ) (unitsPowCharacter p k).toContinuousMap =
+      restrictUnits μ (unitsPowCharacter p (k - 1)).toContinuousMap := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : k ≠ 0)
   rw [Nat.add_sub_cancel, restrictUnits_apply_unitsPowCharacter,
     restrictUnits_apply_unitsPowCharacter]
@@ -597,7 +603,7 @@ private lemma restrictUnits_inverseWeight_apply_unitsPowCharacter
 /-- For every `c : ℤ_[p]ˣ` and every `k ≥ 1`, evaluating `kubotaLeopoldtNumerator c` on the
 positive power character `u ↦ u ^ k` yields `(c^k - 1) (1 - p^(k - 1)) (-B_k / k)` in `ℚ_[p]`. -/
 theorem kubotaLeopoldtNumerator_unitsPowCharacter (c : ℤ_[p]ˣ) {k : ℕ} (hk : 1 ≤ k) :
-    (kubotaLeopoldtNumerator c (unitsPowCharacter p k) : ℚ_[p]) =
+    (kubotaLeopoldtNumerator c (unitsPowCharacter p k).toContinuousMap : ℚ_[p]) =
       (((c : ℤ_[p]) : ℚ_[p]) ^ k - 1) * (1 - (p : ℚ_[p]) ^ (k - 1)) *
         (-(bernoulli k : ℚ_[p]) / k) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : k ≠ 0)
@@ -612,9 +618,9 @@ theorem dirac_sub_one_mul_kubotaLeopoldtNumerator_comm (a c : ℤ_[p]ˣ) :
       (dirac ℤ_[p] c - 1) * kubotaLeopoldtNumerator a := by
   apply sub_eq_zero.mp
   refine units_eq_zero_of_positive_moments _ fun k hk ↦ ?_
-  rw [← characterIntegralAlgHom_apply, map_sub, map_mul, map_mul, map_sub, map_sub, map_one,
-    characterIntegralAlgHom_dirac, characterIntegralAlgHom_dirac, characterIntegralAlgHom_apply,
-    characterIntegralAlgHom_apply, sub_eq_zero]
+  rw [smul_eq_mul, mul_one, ← characterIntegralAlgHom_apply, map_sub, map_mul, map_mul, map_sub,
+    map_sub, map_one, characterIntegralAlgHom_dirac, characterIntegralAlgHom_dirac,
+    characterIntegralAlgHom_apply, characterIntegralAlgHom_apply, sub_eq_zero]
   apply PadicInt.coe_inj.mp
   push_cast
   rw [kubotaLeopoldtNumerator_unitsPowCharacter c hk,
@@ -650,15 +656,15 @@ theorem norm_sub_mul_bernoulli_div_le
     ‖(((c : ℤ_[p]) : ℚ_[p]) ^ k - 1) * (1 - (p : ℚ_[p]) ^ (k - 1)) * (bernoulli k : ℚ_[p]) / k -
       (((c : ℤ_[p]) : ℚ_[p]) ^ k' - 1) * (1 - (p : ℚ_[p]) ^ (k' - 1)) *
         (bernoulli k' : ℚ_[p]) / k'‖ ≤ (p : ℝ) ^ (-(n : ℤ)) := by
-  have hbound : ‖(((kubotaLeopoldtNumerator c (unitsPowCharacter p k') -
-      kubotaLeopoldtNumerator c (unitsPowCharacter p k) : ℤ_[p]) : ℚ_[p]))‖ ≤
+  have hbound : ‖(((kubotaLeopoldtNumerator c (unitsPowCharacter p k').toContinuousMap -
+      kubotaLeopoldtNumerator c (unitsPowCharacter p k).toContinuousMap : ℤ_[p]) : ℚ_[p]))‖ ≤
       (p : ℝ) ^ (-(n : ℤ)) := by
     rw [PadicInt.norm_coe, ← map_sub]
     exact norm_apply_le_of_forall_norm_le (kubotaLeopoldtNumerator c)
-      (f := (unitsPowCharacter p k' : C(ℤ_[p]ˣ, ℤ_[p])) - unitsPowCharacter p k)
+      (f := (unitsPowCharacter p k').toContinuousMap - (unitsPowCharacter p k).toContinuousMap)
       fun u ↦ norm_unitsPowCharacter_sub_le hmod.symm u
-  have heq : (((kubotaLeopoldtNumerator c (unitsPowCharacter p k') -
-      kubotaLeopoldtNumerator c (unitsPowCharacter p k) : ℤ_[p]) : ℚ_[p])) =
+  have heq : (((kubotaLeopoldtNumerator c (unitsPowCharacter p k').toContinuousMap -
+      kubotaLeopoldtNumerator c (unitsPowCharacter p k).toContinuousMap : ℤ_[p]) : ℚ_[p])) =
       (((c : ℤ_[p]) : ℚ_[p]) ^ k - 1) * (1 - (p : ℚ_[p]) ^ (k - 1)) * (bernoulli k : ℚ_[p]) / k -
         (((c : ℤ_[p]) : ℚ_[p]) ^ k' - 1) * (1 - (p : ℚ_[p]) ^ (k' - 1)) *
           (bernoulli k' : ℚ_[p]) / k' := by
@@ -678,14 +684,14 @@ private lemma exists_root_of_unity_pow_sub_one_isUnit
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity (p - 1) ℤ_[p])
   have hord : orderOf g = p - 1 := by rw [orderOf_eq_card_of_forall_mem_zpowers hg, hcard]
   have hgk_ne : g ^ k ≠ 1 := fun hgk ↦ hk_ndvd (hord ▸ orderOf_dvd_iff_pow_eq_one.mpr hgk)
-  refine ⟨(g : ℤ_[p]ˣ), g.2, ?_⟩
+  refine ⟨(g : ℤ_[p]ˣ), g.property, ?_⟩
   by_contra hnu
   have hdvd : (p : ℤ_[p]) ∣ ((g : ℤ_[p]ˣ) : ℤ_[p]) ^ k - 1 := PadicInt.not_isUnit_iff_dvd.mp hnu
   have hmem1 : (g : ℤ_[p]ˣ) ^ k ∈ unitsPrincipal p 1 := by
     rw [mem_unitsPrincipal_iff, pow_one, Units.val_pow_eq_pow_val]; exact hdvd
   have hdisj := (isComplement'_rootsOfUnity_unitsPrincipal_one p).disjoint
   exact hgk_ne (Subtype.ext (Subgroup.mem_bot.mp
-    (Subgroup.disjoint_def.mp hdisj (pow_mem g.2 k) hmem1)))
+    (Subgroup.disjoint_def.mp hdisj (pow_mem g.property k) hmem1)))
 
 private lemma norm_pow_sub_one_eq_one_of_isUnit {ω : ℤ_[p]ˣ} {k : ℕ}
     (h : IsUnit (((ω : ℤ_[p]ˣ) : ℤ_[p]) ^ k - 1)) :
@@ -716,8 +722,10 @@ theorem norm_one_sub_p_pow_mul_bernoulli_div_le_one
   have hmom :
       ‖(((ω : ℤ_[p]) : ℚ_[p]) ^ k - 1) *
         ((1 - (p : ℚ_[p]) ^ (k - 1)) * (bernoulli k : ℚ_[p]) / k)‖ ≤ 1 := by
-    have h : ‖((kubotaLeopoldtNumerator ω (unitsPowCharacter p k) : ℤ_[p]) : ℚ_[p])‖ ≤ 1 :=
-      (kubotaLeopoldtNumerator ω (unitsPowCharacter p k)).norm_le_one
+    have h :
+        ‖((kubotaLeopoldtNumerator ω (unitsPowCharacter p k).toContinuousMap : ℤ_[p]) : ℚ_[p])‖ ≤
+          1 :=
+      (kubotaLeopoldtNumerator ω (unitsPowCharacter p k).toContinuousMap).norm_le_one
     rw [kubotaLeopoldtNumerator_unitsPowCharacter ω hk] at h
     have heq :
         (((ω : ℤ_[p]) : ℚ_[p]) ^ k - 1) * (1 - (p : ℚ_[p]) ^ (k - 1)) *

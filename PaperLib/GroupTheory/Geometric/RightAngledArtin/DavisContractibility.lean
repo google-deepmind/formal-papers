@@ -115,7 +115,7 @@ private lemma collapsesTo_cornerBoundary_aux :
               exact Or.inl (Finset.card_eq_zero.mp hlen.symm)
         exact hKpt ▸ PreAbstractSimplicialComplex.CollapsesTo.refl _
       · obtain ⟨B, hBN, hBmax⟩ := Finset.exists_max_image N Finset.card
-          (Finset.nonempty_iff_ne_empty.mpr hN)
+          (Finset.ne_empty_iff_nonempty.mp hN)
         obtain ⟨hBne, hBss⟩ := hNsub B hBN
         have hB : Γ.IsClique (B : Set V) := Γ.isClique_subset hS hBss.subset
         let y : Γ.RightAngledCoxeterGroup := u * Γ.racgProd B hB
@@ -182,7 +182,7 @@ private lemma collapsesTo_cornerBoundary_aux :
             · exact hρtop (by simpa [y_top, Γ.racgProd_congr hEqS hBsl hS] using hys_mem)
             · rcases hρN (insert s B) hBsl (Finset.insert_subset (hTS hsT) hBss.subset) hys_mem with
                 he | hin
-              · exact absurd he (Finset.insert_ne_empty s B)
+              · exact (Finset.insert_nonempty s B).ne_empty he
               · have hle := hBmax (insert s B) hin
                 rw [Finset.card_insert_of_notMem hsB] at hle
                 omega
@@ -455,7 +455,7 @@ private lemma collapsible_davisOrderSubcomplex [Fintype V] {w₀ : Γ.RightAngle
         rw [heq]
       · obtain ⟨v, hvM, hvmax⟩ := Finset.exists_max_image M
           (fun x ↦ Γ.rightAngledCoxeterSystem.length (w₀⁻¹ * x))
-          (Finset.nonempty_iff_ne_empty.mpr hM)
+          (Finset.ne_empty_iff_nonempty.mp hM)
         have hvw₀ : v ≠ w₀ := fun h ↦ hw₀M (h ▸ hvM)
         have hvV : v ∈ V_P := hMVP hvM
         obtain ⟨σ₀, hσ₀P, hvσ₀⟩ := Finset.mem_biUnion.mp hvV
@@ -740,19 +740,19 @@ private lemma nullhomotopic_to_davisCubes [Finite V] {X : Type*} [TopologicalSpa
   let K := AbstractSimplicialComplex.orderComplex
     {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes}
   obtain ⟨U, g, rfl⟩ := K.exists_finite_restrict_factorization f hf
-  let r : ℕ := U.sup fun σ ↦ σ.1.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w
+  let r : ℕ := U.sup fun σ ↦ σ.val.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w
   let B := AbstractSimplicialComplex.orderComplex
     {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubicalBall 1 r}
-  have hU_ball : ∀ σ ∈ U, σ.1 ∈ Γ.davisCubicalBall 1 r := by
+  have hU_ball : ∀ σ ∈ U, σ.val ∈ Γ.davisCubicalBall 1 r := by
     intro σ hσU
-    refine ⟨σ.2, fun w hw ↦ ?_⟩
+    refine ⟨σ.property, fun w hw ↦ ?_⟩
     rw [inv_one, one_mul]
     exact (Finset.le_sup (f := fun x ↦ Γ.rightAngledCoxeterSystem.length x) hw).trans
       (Finset.le_sup (f := fun τ : {σ // σ ∈ Γ.davisCubes} ↦
-        τ.1.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) hσU)
+        τ.val.sup fun w ↦ Γ.rightAngledCoxeterSystem.length w) hσU)
   let i₁ : PreAbstractSimplicialComplex.SimplicialMap
       (K.restrict (U : Set _)).toPreAbstractSimplicialComplex B.toPreAbstractSimplicialComplex :=
-    { toFun := fun v ↦ ⟨v.1.1, hU_ball v.1 v.2⟩
+    { toFun := fun v ↦ ⟨v.val.val, hU_ball v.val v.property⟩
       map_face' := fun {σ} hσ ↦ by
         rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
           AbstractSimplicialComplex.mem_restrict_iff,
@@ -765,7 +765,7 @@ private lemma nullhomotopic_to_davisCubes [Finite V] {X : Type*} [TopologicalSpa
         exact hσ.2.total (Finset.mem_image_of_mem _ ha) (Finset.mem_image_of_mem _ hb) }
   let i₂ : PreAbstractSimplicialComplex.SimplicialMap
       B.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
-    { toFun := fun v ↦ ⟨v.1, v.2.1⟩
+    { toFun := fun v ↦ ⟨v.val, v.property.1⟩
       map_face' := fun {σ} hσ ↦ by
         rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
           AbstractSimplicialComplex.mem_orderComplex_iff] at hσ ⊢
@@ -819,7 +819,7 @@ theorem contractibleSpace_realization_davisCubes [Finite V] :
     intro a
     induction a using Quotient.inductionOn with | h p =>
     have hp : IsCompact (Set.range (Subtype.val : Set.range p → _)) := by
-      rw [Subtype.range_coe]; exact isCompact_range p.1.continuous
+      rw [Subtype.range_coe]; exact isCompact_range p.val.continuous
     obtain ⟨g, hg⟩ := one_mem_orbit_of_forall_mem_of_nullhomotopic
       (Γ.nullhomotopic_to_davisCubes _ hp) p Set.mem_range_self
     exact (fundamentalGroup_smul_eq_self g _).symm.trans hg

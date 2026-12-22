@@ -36,6 +36,12 @@ point `S : ℝ × ℝ`:
   `ODE.rotation_anti_lt_nat_iff`, `ODE.rotation_anti_eq_nat_iff`,
   `ODE.rotation_anti_gt_nat_iff`, `ODE.polarLift_strictMono_of_cross_pos`,
   `ODE.polarLift_strictAnti_of_cross_neg`, `ODE.circleDegree_eq_of_coord_sign`.
+
+## References
+
+* Marina Pireddu, *Chaotic dynamics in the presence of medical malpractice litigation: A
+  topological proof via linked twist maps for two evolutionary game theoretic contexts*,
+  arXiv:2012.02835 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,22 +83,23 @@ theorem continuousAt_unitCircleOfProd {p : ℝ × ℝ} (hp : p ≠ 0) :
   have hcont_on : ContinuousOn unitCircleOfProd {q : ℝ × ℝ | q ≠ 0} := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hnum : Continuous (fun q : {q : ℝ × ℝ // q ≠ 0} ↦
-        ((q.1.1 : ℂ) + (q.1.2 : ℂ) * Complex.I) /
-          (Real.sqrt (q.1.1 ^ 2 + q.1.2 ^ 2) : ℂ)) :=
+        ((q.val.1 : ℂ) + (q.val.2 : ℂ) * Complex.I) /
+          (Real.sqrt (q.val.1 ^ 2 + q.val.2 ^ 2) : ℂ)) :=
       (by fun_prop : Continuous fun q : {q : ℝ × ℝ // q ≠ 0} ↦
-          (q.1.1 : ℂ) + (q.1.2 : ℂ) * Complex.I).div
+          (q.val.1 : ℂ) + (q.val.2 : ℂ) * Complex.I).div
         (Complex.continuous_ofReal.comp
-          (((continuous_fst.comp continuous_subtype_val).pow 2).add
-            ((continuous_snd.comp continuous_subtype_val).pow 2)).sqrt)
-        fun q ↦ Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (sq_add_sq_pos_of_ne_zero q.2)).ne'
+          (((continuous_fst.comp continuous_subtypeVal).pow 2).add
+            ((continuous_snd.comp continuous_subtypeVal).pow 2)).sqrt)
+        fun q ↦
+          Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (sq_add_sq_pos_of_ne_zero q.property)).ne'
     have hsub : Continuous (fun q : {q : ℝ × ℝ // q ≠ 0} ↦
-        (⟨((q.1.1 : ℂ) + (q.1.2 : ℂ) * Complex.I) / Real.sqrt (q.1.1 ^ 2 + q.1.2 ^ 2),
+        (⟨((q.val.1 : ℂ) + (q.val.2 : ℂ) * Complex.I) / Real.sqrt (q.val.1 ^ 2 + q.val.2 ^ 2),
           mem_sphere_zero_iff_norm.mpr (by
-            have hpos := sq_add_sq_pos_of_ne_zero q.2
+            have hpos := sq_add_sq_pos_of_ne_zero q.property
             rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
               norm_toComplex_eq, div_self (Real.sqrt_pos.mpr hpos).ne'])⟩ : Circle)) :=
       hnum.subtype_mk _
-    exact hsub.congr fun q ↦ Subtype.ext (unitCircleOfProd_coe q.2).symm
+    exact hsub.congr fun q ↦ Subtype.ext (unitCircleOfProd_coe q.property).symm
   exact hcont_on.continuousAt (isOpen_ne.mem_nhds hp)
 
 theorem exp_eq_unitCircleOfProd_iff {p : ℝ × ℝ} (hp : p ≠ 0) (θ : ℝ) :
@@ -230,7 +237,7 @@ theorem polarLift_add_period_eq {γ : ℝ → ℝ × ℝ} {S : ℝ × ℝ} {τ :
         simpa [zero_mul, one_mul, add_zero] using
           congrArg (fun p ↦ unitCircleOfProd (p - S)) (hper ((s : ℝ) * t)).symm)
   have hsub := Circle.sub_eq_degree_mul loopₜ (θ := fun u ↦ θ (t + u * τ))
-    (hθ.comp (continuous_const.add (continuous_subtype_val.mul continuous_const)))
+    (hθ.comp (continuous_const.add (continuous_subtypeVal.mul continuous_const)))
     fun u ↦ (exp_eq_unitCircleOfProd_iff (sub_ne_zero.mpr (havoid _)) _).mpr (hlift _)
   simp only [Set.Icc.coe_one, one_mul, Set.Icc.coe_zero, zero_mul, add_zero] at hsub
   rw [← hdeg] at hsub; linarith
@@ -329,11 +336,11 @@ theorem circleDegree_eq_of_coord_sign {p q : I → ℝ × ℝ}
   let L : I × I → ℝ × ℝ := fun s ↦ ((1 - (s.1 : ℝ)) * (p s.2).1 + (s.1 : ℝ) * (q s.2).1,
     (1 - (s.1 : ℝ)) * (p s.2).2 + (s.1 : ℝ) * (q s.2).2)
   have hL0 : ∀ s : I × I, L s ≠ 0 := fun s ↦ by
-    rcases eq_or_lt_of_le s.1.2.1 with h0 | hs0
+    rcases eq_or_lt_of_le s.1.property.1 with h0 | hs0
     · intro h; apply hp0 s.2
       exact Prod.ext (by have := congrArg Prod.fst h; simp only [L, ← h0] at this; linarith)
         (by have := congrArg Prod.snd h; simp only [L, ← h0] at this; linarith)
-    rcases eq_or_lt_of_le s.1.2.2 with h1 | hs1
+    rcases eq_or_lt_of_le s.1.property.2 with h1 | hs1
     · intro h; apply hq0 s.2
       exact Prod.ext (by have := congrArg Prod.fst h; simp only [L, h1] at this; linarith)
         (by have := congrArg Prod.snd h; simp only [L, h1] at this; linarith)

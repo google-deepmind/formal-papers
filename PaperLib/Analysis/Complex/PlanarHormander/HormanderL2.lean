@@ -20,7 +20,10 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # One-Dimensional Hörmander Weighted `L²` `∂̄`-Existence Theorem
@@ -35,6 +38,11 @@ real-valued subharmonic weights `u : ℂ → ℝ`, proved in Lean with standard 
 * `Complex.exists_hasWeakConjWirtingerDerivOn_hormander_l2`:
   weighted `L²` `∂̄`-existence theorem for arbitrary real-valued planar subharmonic weights, via
   radial smooth mollification and weak compactness in weighted `L²`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,11 @@ This module formalizes normalized 4-cocycles `NormalizedFourCocycle G k`, the `k
   the Stasheff pentagonator equation up to `π` and the middle, left, and right triangle coherence
   equations (`triangle`, `leftTriangle`, `rightTriangle`), together with `trivial` and
   `twistAssoc`.
+
+## References
+
+* Noah Lanier, *Anomalous Actions of Groups on Tensor Categories*, arXiv:2505.01826 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

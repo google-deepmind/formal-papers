@@ -6,10 +6,13 @@ public import TauCeti.Analysis.Matrix.Entropy
 
 import PaperLib.Analysis.Matrix.HermitianInverse
 import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Entropic Singularity of Von Neumann Entropy Under Full-Rank Perturbations
@@ -32,9 +35,8 @@ for all `t ∈ (0, 1 / 2]`,
   eigenbasis isometry and orthogonal projector onto the kernel subspace of a positive
   semidefinite matrix, together with positivity of its Hilbert–Schmidt inner product with any
   positive definite matrix when `ρ` is rank-deficient.
-- `Matrix.cfc_fromBlocks_zero`, `Matrix.vonNeumannEntropy_fromBlocks_zero`:
-  blockwise functional calculus and additivity of von Neumann entropy for block-diagonal
-  Hermitian matrices `fromBlocks A 0 0 B`.
+- `Matrix.vonNeumannEntropy_fromBlocks_zero`:
+  additivity of von Neumann entropy for block-diagonal Hermitian matrices `fromBlocks A 0 0 B`.
 - `Matrix.IsDensityMatrix.vonNeumannEntropy_convex_le_of_posDef`,
   `Matrix.IsDensityMatrix.vonNeumannEntropy_convex_ge_of_concave`:
   linear upper and lower bounds on von Neumann entropy along mixtures `(1 - t) • σ + t • τ`.
@@ -42,6 +44,11 @@ for all `t ∈ (0, 1 / 2]`,
   `Matrix.IsDensityMatrix.entropic_singularity_upper_bound`:
   two-sided `t log (1 / t)` entropic singularity bounds for full-rank perturbations of
   rank-deficient density matrices under standard Lean axioms.
+
+## References
+
+* Rabsan Galib Ahmed, Graeme Smith, *No cardinality bound for squashed entanglement*,
+  arXiv:2609.14031 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,17 +71,17 @@ abbrev KernelIdx {ρ : Matrix m m 𝕜} (hρ : ρ.PosSemidef) : Type _ :=
 
 /-- Isometric embedding from the kernel eigenbasis `Matrix.KernelIdx hρ` into `m`. -/
 def kernelIsometry {ρ : Matrix m m 𝕜} (hρ : ρ.PosSemidef) : Matrix m (KernelIdx hρ) 𝕜 :=
-  of fun a k ↦ (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.1
+  of fun a k ↦ (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.val
 
 /-- Definitional expansion of `Matrix.kernelIsometry`. -/
 theorem kernelIsometry_def {ρ : Matrix m m 𝕜} (hρ : ρ.PosSemidef) :
     kernelIsometry hρ =
-      of fun a k ↦ (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.1 := by rfl
+      of fun a k ↦ (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.val := by rfl
 
 @[simp, grind =]
 theorem kernelIsometry_apply {ρ : Matrix m m 𝕜} (hρ : ρ.PosSemidef) (a : m)
     (k : KernelIdx hρ) :
-    kernelIsometry hρ a k = (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.1 := by rfl
+    kernelIsometry hρ a k = (hρ.isHermitian.eigenvectorUnitary : Matrix m m 𝕜) a k.val := by rfl
 
 /-- The kernel eigenbasis embedding `Matrix.kernelIsometry hρ` is an isometry:
 `(kernelIsometry hρ)ᴴ * kernelIsometry hρ = 1`. -/
@@ -83,15 +90,15 @@ theorem conjTranspose_mul_kernelIsometry {ρ : Matrix m m 𝕜} (hρ : ρ.PosSem
     (kernelIsometry hρ)ᴴ * kernelIsometry hρ = 1 := by
   ext k₁ k₂
   simpa [Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff] using
-    congr_fun₂ (Unitary.coe_star_mul_self hρ.isHermitian.eigenvectorUnitary) k₁.1 k₂.1
+    congr_fun₂ (Unitary.coe_star_mul_self hρ.isHermitian.eigenvectorUnitary) k₁.val k₂.val
 
 private lemma conjTranspose_supportIsometry_mul_kernelIsometry {ρ : Matrix m m 𝕜}
     (hρ : ρ.PosSemidef) :
     (supportIsometry hρ)ᴴ * kernelIsometry hρ = 0 := by
   ext k₁ k₂
-  have hne : k₁.1 ≠ k₂.1 := fun h ↦ k₂.2 (h ▸ k₁.2)
+  have hne : k₁.val ≠ k₂.val := fun h ↦ k₂.property (h ▸ k₁.property)
   simpa [Matrix.mul_apply, Matrix.one_apply, hne] using
-    congr_fun₂ (Unitary.coe_star_mul_self hρ.isHermitian.eigenvectorUnitary) k₁.1 k₂.1
+    congr_fun₂ (Unitary.coe_star_mul_self hρ.isHermitian.eigenvectorUnitary) k₁.val k₂.val
 
 private lemma supportIsometry_proj_add_kernelIsometry_proj {ρ : Matrix m m 𝕜}
     (hρ : ρ.PosSemidef) :
@@ -180,79 +187,14 @@ section BlockEntropy
 
 variable {𝕜 p q : Type*} [RCLike 𝕜]
 
-private lemma isHermitian_fromBlocks_zero {A : Matrix p p 𝕜} {B : Matrix q q 𝕜}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    (fromBlocks A 0 0 B).IsHermitian := by
-  simp only [IsHermitian, fromBlocks_conjTranspose, conjTranspose_zero, hA.eq, hB.eq]
-
-private lemma posDef_fromBlocks_zero [Finite p] [Finite q]
-    {A : Matrix p p 𝕜} {B : Matrix q q 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
-    (fromBlocks A 0 0 B).PosDef := by
-  have := Fintype.ofFinite p
-  have := Fintype.ofFinite q
-  classical
-  refine PosDef.of_dotProduct_mulVec_pos
-    (isHermitian_fromBlocks_zero hA.isHermitian hB.isHermitian) fun z hz ↦ ?_
-  set x : p → 𝕜 := z ∘ Sum.inl
-  set y : q → 𝕜 := z ∘ Sum.inr
-  have hz_eq : z = Sum.elim x y := by ext (i | i) <;> rfl
-  have hxy : x ≠ 0 ∨ y ≠ 0 := by
-    by_contra! h0
-    exact hz (by rw [hz_eq, h0.1, h0.2]; ext (i | i) <;> rfl)
-  have hquad : star z ⬝ᵥ fromBlocks A 0 0 B *ᵥ z =
-      star x ⬝ᵥ A *ᵥ x + star y ⬝ᵥ B *ᵥ y := by
-    rw [hz_eq]
-    simp [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type]
-  rw [hquad]
-  rcases hxy with hx | hy
-  · exact add_pos_of_pos_of_nonneg (hA.dotProduct_mulVec_pos hx)
-      (hB.posSemidef.dotProduct_mulVec_nonneg y)
-  · exact add_pos_of_nonneg_of_pos (hA.posSemidef.dotProduct_mulVec_nonneg x)
-      (hB.dotProduct_mulVec_pos hy)
-
-private lemma trace_fromBlocks {R : Type*} [AddCommMonoid R] [Fintype p] [Fintype q]
-    (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
-    (fromBlocks A B C D).trace = A.trace + D.trace := by
-  simp [Matrix.trace, Fintype.sum_sum_type]
-
 variable [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q]
-
-/-- The continuous functional calculus of a block-diagonal Hermitian matrix `fromBlocks A 0 0 B`
-acts blockwise as `fromBlocks (cfc f A) 0 0 (cfc f B)`. -/
-theorem cfc_fromBlocks_zero {A : Matrix p p 𝕜} {B : Matrix q q 𝕜}
-    (hA : A.IsHermitian) (hB : B.IsHermitian) (f : ℝ → ℝ) :
-    cfc f (fromBlocks A 0 0 B) = fromBlocks (cfc f A) 0 0 (cfc f B) := by
-  let M : Matrix (p ⊕ q) (p ⊕ q) 𝕜 := fromBlocks A 0 0 B
-  have hM : M.IsHermitian := isHermitian_fromBlocks_zero hA hB
-  let W₁ : Matrix (p ⊕ q) p 𝕜 := fromRows 1 0
-  let W₂ : Matrix (p ⊕ q) q 𝕜 := fromRows 0 1
-  have hMW₁ : M * W₁ = W₁ * A := by
-    simp [M, W₁, fromBlocks_mul_fromRows]
-  have hMW₂ : M * W₂ = W₂ * B := by
-    simp [M, W₂, fromBlocks_mul_fromRows]
-  have hcfc₁ : cfc f M * W₁ = W₁ * cfc f A := hM.cfc_mul_eq_mul_cfc hA hMW₁ f
-  have hcfc₂ : cfc f M * W₂ = W₂ * cfc f B := hM.cfc_mul_eq_mul_cfc hB hMW₂ f
-  have hW₁_adj : W₁ᴴ = fromCols 1 0 := by
-    simp [W₁, conjTranspose_fromRows_eq_fromCols_conjTranspose]
-  have hW₂_adj : W₂ᴴ = fromCols 0 1 := by
-    simp [W₂, conjTranspose_fromRows_eq_fromCols_conjTranspose]
-  have hpart : W₁ * W₁ᴴ + W₂ * W₂ᴴ = 1 := by
-    rw [hW₁_adj, hW₂_adj, fromRows_mul_fromCols, fromRows_mul_fromCols]
-    simp [fromBlocks_add, fromBlocks_one]
-  calc
-    cfc f M = cfc f M * (W₁ * W₁ᴴ + W₂ * W₂ᴴ) := by rw [hpart, Matrix.mul_one]
-    _ = (cfc f M * W₁) * W₁ᴴ + (cfc f M * W₂) * W₂ᴴ := by
-      rw [Matrix.mul_add, Matrix.mul_assoc, Matrix.mul_assoc]
-    _ = W₁ * cfc f A * W₁ᴴ + W₂ * cfc f B * W₂ᴴ := by rw [hcfc₁, hcfc₂]
-    _ = fromBlocks (cfc f A) 0 0 (cfc f B) := by
-      ext (i | i) (j | j) <;> simp [W₁, W₂, hW₁_adj, hW₂_adj]
 
 /-- The von Neumann entropy of a block-diagonal Hermitian matrix `fromBlocks A 0 0 B` is the sum
 `A.vonNeumannEntropy + B.vonNeumannEntropy`. -/
 theorem vonNeumannEntropy_fromBlocks_zero {A : Matrix p p 𝕜} {B : Matrix q q 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) :
     (fromBlocks A 0 0 B).vonNeumannEntropy = A.vonNeumannEntropy + B.vonNeumannEntropy := by
-  simp only [vonNeumannEntropy_def, cfc_fromBlocks_zero hA hB Real.negMulLog,
+  simp only [vonNeumannEntropy_def, cfc_fromBlocks_zero₁₂_zero₂₁ hA hB Real.negMulLog,
     trace_fromBlocks, map_add]
 
 end BlockEntropy
@@ -388,26 +330,6 @@ private lemma support_kernel_unitary_conj_matrix {ρ : Matrix m m 𝕜} (hρ : �
     simp [U, conjTranspose_fromCols_eq_fromRows_conjTranspose]
   rw [hU_adj, Matrix.mul_assoc, mul_fromCols, fromRows_mul_fromCols]
   simp only [Matrix.mul_assoc]
-
-private lemma cfc_log_smul_of_posDef {n : Type*} [Fintype n] [DecidableEq n]
-    {P : Matrix n n 𝕜} (hP : P.PosDef) {c : ℝ} (hc : 0 < c) :
-    cfc Real.log (c • P) = Real.log c • (1 : Matrix n n 𝕜) + cfc Real.log P := by
-  have hpos : ∀ x ∈ spectrum ℝ P, 0 < x := by
-    rw [hP.isHermitian.spectrum_real_eq_range_eigenvalues]
-    rintro _ ⟨i, rfl⟩
-    exact hP.eigenvalues_pos i
-  have hcont₁ : ContinuousOn Real.log ((c * ·) '' spectrum ℝ P) :=
-    Real.continuousOn_log.mono <| by
-      rintro _ ⟨x, hx, rfl⟩
-      exact (mul_pos hc (hpos x hx)).ne'
-  have hcont₂ : ContinuousOn Real.log (spectrum ℝ P) :=
-    Real.continuousOn_log.mono fun x hx ↦ (hpos x hx).ne'
-  rw [← cfc_comp_const_mul c Real.log P hcont₁ hP.isHermitian.isSelfAdjoint,
-    cfc_congr (f := fun x ↦ Real.log (c * x)) (g := fun x ↦ Real.log c + Real.log x)
-      fun x hx ↦ Real.log_mul hc.ne' (hpos x hx).ne',
-    cfc_add P (fun _ ↦ Real.log c) Real.log continuousOn_const hcont₂,
-    cfc_const (Real.log c) P hP.isHermitian.isSelfAdjoint,
-    Algebra.algebraMap_eq_smul_one]
 
 private lemma vonNeumannEntropy_smul_kernelBlock {n : Type*} [Fintype n] [DecidableEq n]
     {σ₀₀ : Matrix n n 𝕜} (hσ₀₀ : σ₀₀.IsHermitian) (t : ℝ) :
@@ -588,7 +510,7 @@ theorem IsDensityMatrix.entropic_singularity_upper_bound {ρ σ : Matrix m m �
   have hA_pd : A_t.PosDef :=
     (hS₀_pd.smul (by linarith)).add_posSemidef (hσ₁₁_psd.smul ht₀.le)
   have hB_pd : B_t.PosDef := hσ₀₀_pd.smul ht₀
-  have hρtilde_pd : ρtilde_t.PosDef := posDef_fromBlocks_zero hA_pd hB_pd
+  have hρtilde_pd : ρtilde_t.PosDef := posDef_fromBlocks_zero₁₂_zero₂₁_iff.mpr ⟨hA_pd, hB_pd⟩
   have hM_psd : M_t.PosSemidef :=
     ((hρ.posSemidef.smul (by linarith)).add (hσ.posSemidef.smul ht₀.le)).conjTranspose_mul_mul_same
       U
@@ -603,7 +525,7 @@ theorem IsDensityMatrix.entropic_singularity_upper_bound {ρ σ : Matrix m m �
   have hpinch : M_t.vonNeumannEntropy ≤ ρtilde_t.vonNeumannEntropy := by
     have hlog_block : cfc Real.log ρtilde_t =
         fromBlocks (cfc Real.log A_t) 0 0 (cfc Real.log B_t) :=
-      cfc_fromBlocks_zero hA_pd.isHermitian hB_pd.isHermitian Real.log
+      cfc_fromBlocks_zero₁₂_zero₂₁ hA_pd.isHermitian hB_pd.isHermitian Real.log
     have hmul_log : (M_t * cfc Real.log ρtilde_t).trace =
         (A_t * cfc Real.log A_t).trace + (B_t * cfc Real.log B_t).trace := by
       rw [hM_eq, hlog_block, fromBlocks_multiply, trace_fromBlocks]
@@ -721,8 +643,8 @@ theorem IsDensityMatrix.entropic_singularity_lower_bound {ρ σ : Matrix m m �
   have hlog_G : cfc Real.log G_t =
       fromBlocks (Real.log (1 + c₁ * t) • 1 + cfc Real.log A_t) 0 0
         (Real.log (1 + c₂) • 1 + cfc Real.log B_t) := by
-    rw [cfc_fromBlocks_zero hD₁_pd.isHermitian hD₂_pd.isHermitian Real.log,
-      cfc_log_smul_of_posDef hA_pd h1c₁, cfc_log_smul_of_posDef hB_pd h1c₂]
+    rw [cfc_fromBlocks_zero₁₂_zero₂₁ hD₁_pd.isHermitian hD₂_pd.isHermitian Real.log,
+      hA_pd.cfc_log_smul h1c₁, hB_pd.cfc_log_smul h1c₂]
   have hmul_G : RCLike.re (M_t * cfc Real.log G_t).trace =
       Real.log (1 + c₁ * t) * RCLike.re A_t.trace - A_t.vonNeumannEntropy +
         Real.log (1 + c₂) * RCLike.re B_t.trace - B_t.vonNeumannEntropy := by

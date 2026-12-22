@@ -40,6 +40,11 @@ length `2` and `3`.
   `Finset.le_card_finsetWalkLength_three_of_degree_inl`,
   `Finset.mul_two_mul_sub_le_card_finsetWalkLength_three`: degree-based lower bounds on counts of
   walks of length `2` and `3`.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,9 +256,9 @@ theorem degree_sumsetBipartiteGraph_inl (A B C : Finset G) (a : ↥A) :
     card_map]
   have e : ↥(B.attach.filter fun b : ↥B ↦ (a : G) + (b : G) ∈ C) ≃
       ↥({b ∈ B | (a : G) + b ∈ C}) :=
-    { toFun := fun b ↦ ⟨b.1.1, mem_filter.mpr ⟨b.1.2, (mem_filter.mp b.2).2⟩⟩
-      invFun := fun b ↦ ⟨⟨b.1, (mem_filter.mp b.2).1⟩,
-        mem_filter.mpr ⟨mem_attach _ _, (mem_filter.mp b.2).2⟩⟩
+    { toFun := fun b ↦ ⟨b.val.val, mem_filter.mpr ⟨b.val.property, (mem_filter.mp b.property).2⟩⟩
+      invFun := fun b ↦ ⟨⟨b.val, (mem_filter.mp b.property).1⟩,
+        mem_filter.mpr ⟨mem_attach _ _, (mem_filter.mp b.property).2⟩⟩
       left_inv := fun b ↦ by rcases b with ⟨⟨_, _⟩, _⟩; rfl
       right_inv := fun b ↦ by rcases b with ⟨_, _⟩; rfl }
   simpa only [Fintype.card_coe] using Fintype.card_congr e
@@ -266,9 +271,9 @@ theorem degree_sumsetBipartiteGraph_inr (A B C : Finset G) (b : ↥B) :
     card_map]
   have e : ↥(A.attach.filter fun a : ↥A ↦ (a : G) + (b : G) ∈ C) ≃
       ↥({a ∈ A | a + (b : G) ∈ C}) :=
-    { toFun := fun a ↦ ⟨a.1.1, mem_filter.mpr ⟨a.1.2, (mem_filter.mp a.2).2⟩⟩
-      invFun := fun a ↦ ⟨⟨a.1, (mem_filter.mp a.2).1⟩,
-        mem_filter.mpr ⟨mem_attach _ _, (mem_filter.mp a.2).2⟩⟩
+    { toFun := fun a ↦ ⟨a.val.val, mem_filter.mpr ⟨a.val.property, (mem_filter.mp a.property).2⟩⟩
+      invFun := fun a ↦ ⟨⟨a.val, (mem_filter.mp a.property).1⟩,
+        mem_filter.mpr ⟨mem_attach _ _, (mem_filter.mp a.property).2⟩⟩
       left_inv := fun a ↦ by rcases a with ⟨⟨_, _⟩, _⟩; rfl
       right_inv := fun a ↦ by rcases a with ⟨_, _⟩; rfl }
   simpa only [Fintype.card_coe] using Fintype.card_congr e
@@ -333,13 +338,13 @@ theorem card_add_subset_mul_le_pow_of_odd_walks {A B C A' B' : Finset G} {k : �
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩
   choose rep hrep_eq using hrep
   let Γ := sumsetBipartiteGraph A B C
-  let startV : ↥(A' + B') → ↥A ⊕ ↥B := fun x ↦ Sum.inl ⟨(rep x).1, hA' (rep x).1.2⟩
-  let endV : ↥(A' + B') → ↥A ⊕ ↥B := fun x ↦ Sum.inr ⟨(rep x).2, hB' (rep x).2.2⟩
+  let startV : ↥(A' + B') → ↥A ⊕ ↥B := fun x ↦ Sum.inl ⟨(rep x).1, hA' (rep x).1.property⟩
+  let endV : ↥(A' + B') → ↥A ⊕ ↥B := fun x ↦ Sum.inr ⟨(rep x).2, hB' (rep x).2.property⟩
   let S : Finset (Σ x : ↥(A' + B'), Γ.Walk (startV x) (endV x)) :=
     (A' + B').attach.sigma fun x ↦ Γ.finsetWalkLength k (startV x) (endV x)
   have hS_le : #S ≤ #C ^ k := by
     let φ : {z // z ∈ S} → (Fin k → ↥C) := fun z ↦
-      walkEdgeSums z.1.2 (SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp z.2).2)
+      walkEdgeSums z.val.2 (SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp z.property).2)
     have hφ_inj : Function.Injective φ := by
       rintro ⟨⟨x₁, p₁⟩, hz₁⟩ ⟨⟨x₂, p₂⟩, hz₂⟩ hφ
       have hp₁ : p₁.length = k := SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp hz₁).2
@@ -373,7 +378,7 @@ theorem card_add_subset_mul_le_pow_of_odd_walks {A B C A' B' : Finset G} {k : �
       = ∑ _x ∈ (A' + B').attach, w := by simp
     _ ≤ ∑ x ∈ (A' + B').attach, (#(Γ.finsetWalkLength k (startV x) (endV x)) : ℝ) := by
         refine sum_le_sum fun x _ ↦ ?_
-        exact hw ((rep x).1 : G) (rep x).1.2 ((rep x).2 : G) (rep x).2.2
+        exact hw ((rep x).1 : G) (rep x).1.property ((rep x).2 : G) (rep x).2.property
     _ = (#S : ℝ) := hS_sum.symm
     _ ≤ (#C : ℝ) ^ k := by exact_mod_cast hS_le
 
@@ -424,7 +429,7 @@ theorem card_sub_mul_le_pow_of_even_walks {A B C : Finset G} {k : ℕ} {w : ℝ}
     (B - B).attach.sigma fun x ↦ Γ.finsetWalkLength k (startV x) (endV x)
   have hS_le : #S ≤ #C ^ k := by
     let φ : {z // z ∈ S} → (Fin k → ↥C) := fun z ↦
-      walkEdgeSums z.1.2 (SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp z.2).2)
+      walkEdgeSums z.val.2 (SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp z.property).2)
     have hφ_inj : Function.Injective φ := by
       rintro ⟨⟨x₁, p₁⟩, hz₁⟩ ⟨⟨x₂, p₂⟩, hz₂⟩ hφ
       have hp₁ : p₁.length = k := SimpleGraph.mem_finsetWalkLength_iff.mp (mem_sigma.mp hz₁).2
@@ -512,28 +517,28 @@ theorem card_sub_left_mul_le_pow_of_even_walks {A B C : Finset G} {k : ℕ} {w :
         simp only [SimpleGraph.Walk.support_map] at ih
         exact ih
     refine Fintype.card_congr
-      { toFun := fun p ↦ ⟨(p.1.map iso.toHom).copy rfl rfl, by
-          have hp : p.1.length = k := p.2
-          change ((p.1.map iso.toHom).copy rfl rfl).length = k
+      { toFun := fun p ↦ ⟨(p.val.map iso.toHom).copy rfl rfl, by
+          have hp : p.val.length = k := p.property
+          change ((p.val.map iso.toHom).copy rfl rfl).length = k
           simp [hp]⟩
-        invFun := fun p ↦ ⟨(p.1.map iso.symm.toHom).copy rfl rfl, by
-          have hp : p.1.length = k := p.2
-          change ((p.1.map iso.symm.toHom).copy rfl rfl).length = k
+        invFun := fun p ↦ ⟨(p.val.map iso.symm.toHom).copy rfl rfl, by
+          have hp : p.val.length = k := p.property
+          change ((p.val.map iso.symm.toHom).copy rfl rfl).length = k
           simp [hp]⟩
         left_inv := fun p ↦ Subtype.ext <| SimpleGraph.Walk.ext_support <| by
           change ((SimpleGraph.Walk.map iso.symm.toHom
-            ((p.1.map iso.toHom).copy rfl rfl)).copy rfl rfl).support = p.1.support
+            ((p.val.map iso.toHom).copy rfl rfl)).copy rfl rfl).support = p.val.support
           rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map,
             SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map]
-          have hs := hmap_inv' p.1
+          have hs := hmap_inv' p.val
           rw [SimpleGraph.Walk.support_map, SimpleGraph.Walk.support_map] at hs
           exact hs
         right_inv := fun p ↦ Subtype.ext <| SimpleGraph.Walk.ext_support <| by
           change ((SimpleGraph.Walk.map iso.toHom
-            ((p.1.map iso.symm.toHom).copy rfl rfl)).copy rfl rfl).support = p.1.support
+            ((p.val.map iso.symm.toHom).copy rfl rfl)).copy rfl rfl).support = p.val.support
           rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map,
             SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map]
-          have hs := hmap_inv p.1
+          have hs := hmap_inv p.val
           rw [SimpleGraph.Walk.support_map, SimpleGraph.Walk.support_map] at hs
           exact hs }
   rw [hcard]
@@ -554,10 +559,12 @@ private lemma card_finsetWalkLength_two_eq_card_inter {V : Type*} [Fintype V] [D
   have e₁ : {p : Γ.Walk u v | p.length = 2} ≃ {p : Γ.Walk u v // p.length = 2} := Equiv.refl _
   have e₂ := Γ.walkLengthTwoEquivCommonNeighbors u v
   have e₃ : ↥(Γ.commonNeighbors u v) ≃ ↥(Γ.neighborFinset u ∩ Γ.neighborFinset v) :=
-    { toFun := fun w ↦ ⟨w.1, mem_inter.mpr ⟨(SimpleGraph.mem_neighborFinset Γ u w.1).mpr w.2.1,
-        (SimpleGraph.mem_neighborFinset Γ v w.1).mpr w.2.2⟩⟩
-      invFun := fun w ↦ ⟨w.1, ⟨(SimpleGraph.mem_neighborFinset Γ u w.1).mp (mem_inter.mp w.2).1,
-        (SimpleGraph.mem_neighborFinset Γ v w.1).mp (mem_inter.mp w.2).2⟩⟩
+    { toFun := fun w ↦ ⟨w.val,
+      mem_inter.mpr ⟨(SimpleGraph.mem_neighborFinset Γ u w.val).mpr w.property.1,
+        (SimpleGraph.mem_neighborFinset Γ v w.val).mpr w.property.2⟩⟩
+      invFun := fun w ↦ ⟨w.val,
+        ⟨(SimpleGraph.mem_neighborFinset Γ u w.val).mp (mem_inter.mp w.property).1,
+        (SimpleGraph.mem_neighborFinset Γ v w.val).mp (mem_inter.mp w.property).2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcongr := Fintype.card_congr ((e₁.trans e₂).trans e₃)
@@ -658,16 +665,17 @@ private lemma card_finsetWalkLength_succ {V : Type*} [Fintype V] [DecidableEq V]
   simp_rw [← SimpleGraph.card_set_walk_length_eq]
   have hcongr :
       {p : Γ.Walk u v | p.length = n + 1} ≃
-        Σ w : ↥(Γ.neighborFinset u), {q : Γ.Walk w.1 v | q.length = n} :=
+        Σ w : ↥(Γ.neighborFinset u), {q : Γ.Walk w.val v | q.length = n} :=
     { toFun := fun ⟨p, hp⟩ ↦ match p with
         | .nil => False.elim (by simp [Set.mem_ofPred_eq] at hp)
         | .cons (v := w) h q =>
           ⟨⟨w, (SimpleGraph.mem_neighborFinset Γ u w).mpr h⟩,
             ⟨q, Nat.succ.inj (by simpa [Set.mem_ofPred_eq] using hp)⟩⟩
       invFun := fun wp ↦
-        ⟨SimpleGraph.Walk.cons ((SimpleGraph.mem_neighborFinset Γ u wp.1.1).mp wp.1.2) wp.2.1,
+        ⟨SimpleGraph.Walk.cons
+          ((SimpleGraph.mem_neighborFinset Γ u wp.1.val).mp wp.1.property) wp.2.val,
           by
-            have hlen : wp.2.1.length = n := wp.2.2
+            have hlen : wp.2.val.length = n := wp.2.property
             simp [Set.mem_ofPred_eq, hlen]⟩
       left_inv := fun ⟨p, hp⟩ ↦ by
         cases p with

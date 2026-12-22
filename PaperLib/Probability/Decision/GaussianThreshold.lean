@@ -57,6 +57,12 @@ $\sigma_1 = \sigma_2 > 0$.
   `ProbabilityTheory.gaussianScaleThreshold_neg_one_one`,
   `ProbabilityTheory.gaussianReal_Ioi_gaussianScaleThreshold_zero_one_three_two`: concrete
   heteroscedastic and homoscedastic non-vacuity witnesses.
+
+## References
+
+* Lukas Fesser, Sergio Serrano de Haro Iváñez, Karel Devriendt, Melanie Weber, Renaud Lambiotte,
+  *Augmentations of Forman's Ricci Curvature and their Applications in Community Detection*,
+  arXiv:2306.06474 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.Circle.MapLift
 public import PaperLib.Dynamics.Circle.RegularValue
+public import TauCeti.Analysis.SpecialFunctions.Ramp
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
@@ -24,9 +25,9 @@ orientation-preserving piecewise-linear circle homeomorphisms interpolating cycl
   `Dynamics.preimage_zero_of_isCircleMapLift`, `Dynamics.preimage_pos_of_isCircleMapLift`,
   `Dynamics.preimage_neg_of_isCircleMapLift`, `Dynamics.image_circleZeroSet_eq_symm`: open-interval
   and zero/sign preimage transport for `CircleC1VectorField`.
-- `Dynamics.clampedUnitRamp`, `Dynamics.plCircleBase`, `Dynamics.plCircleLift`: clamped unit ramp,
-  piecewise-linear base map over `Dynamics.extCircleNodes` (reused from
-  `PaperLib.Dynamics.Circle.RegularValue`), and degree-$1$ real extension.
+- `Dynamics.plCircleBase`, `Dynamics.plCircleLift`: piecewise-linear base map (built from
+  `TauCeti.ramp` over `Dynamics.extCircleNodes` reused from `PaperLib.Dynamics.Circle.RegularValue`)
+  and degree-$1$ real extension.
 - `Dynamics.plCircleLiftHomeomorph`, `Dynamics.piecewiseLinearCircleHomeomorph`: bundled
   piecewise-linear real and circle homeomorphisms built via `AddCircle.homeomorphOfLift`.
 -/
@@ -146,28 +147,10 @@ theorem hasDegNegOneLift_neg : HasDegNegOneLift (Homeomorph.neg UnitAddCircle) :
 
 private lemma exists_homeomorph_lift_of_isCircleMapLift {h : UnitAddCircle ≃ₜ UnitAddCircle}
     {F : ℝ → ℝ} (hF : IsCircleMapLift F h) : ∃ H : ℝ ≃ₜ ℝ, ⇑H = F := by
-  have hproj : ∀ x : ℝ, h (x : UnitAddCircle) = (F x : UnitAddCircle) :=
-    fun x ↦ (hF.semiconj x).symm
-  obtain ⟨G, c, hG_cont, hG_proj, hGF⟩ :=
-    h.exists_addCircle_lift_symm_comp_eq_add hF.continuous_lift hproj
-  let G' : ℝ → ℝ := fun y ↦ G y - c
-  have hG'_cont : Continuous G' := hG_cont.sub continuous_const
-  have hleft : LeftInverse G' F := fun x ↦ by dsimp [G']; rw [hGF x]; ring
-  have hc0 : ((c : ℝ) : UnitAddCircle) = 0 := by
-    have h0 : ((G (F 0) : ℝ) : UnitAddCircle) = ((0 : ℝ) : UnitAddCircle) := by
-      rw [← hG_proj (F 0), ← hproj 0, Homeomorph.symm_apply_apply]
-    simpa [hGF 0] using h0
-  have hFG'_proj : ∀ y : ℝ, ((F (G' y) : ℝ) : UnitAddCircle) = (y : UnitAddCircle) := fun y ↦ by
-    have hG'y : ((G' y : ℝ) : UnitAddCircle) = h.symm (y : UnitAddCircle) := by
-      dsimp only [G']; rw [QuotientAddGroup.mk_sub, hc0, sub_zero, hG_proj y]
-    rw [hF.semiconj (G' y), hG'y, Homeomorph.apply_symm_apply]
-  obtain ⟨d, hd⟩ := AddCircle.exists_forall_eq_add_of_lift (T := 1)
-    (hF.continuous_lift.comp hG'_cont) continuous_id hFG'_proj
-  have hd0 : d = 0 := by
-    have h0 := hd (F 0); dsimp only [comp_apply, id_eq] at h0; rw [hleft 0] at h0; linarith
-  have hright : RightInverse G' F := fun y ↦ by
-    have hy := hd y; dsimp only [comp_apply, id_eq] at hy; rw [hd0, add_zero] at hy; exact hy
-  exact ⟨⟨⟨F, G', hleft, hright⟩, hF.continuous_lift, hG'_cont⟩, rfl⟩
+  obtain ⟨G, hG_cont, _, hleft, hright⟩ :=
+    h.exists_addCircle_lift_symm_leftInverse_rightInverse hF.continuous_lift
+      fun x ↦ (hF.semiconj x).symm
+  exact ⟨⟨⟨F, G, hleft, hright⟩, hF.continuous_lift, hG_cont⟩, rfl⟩
 
 /-- **Lift dichotomy for circle homeomorphisms.** Every homeomorphism
 $h : \mathbb{S}^1 \to \mathbb{S}^1$ admits a degree-$+1$ or a degree-$-1$ homeomorphic lift. -/
@@ -271,61 +254,6 @@ theorem image_circleZeroSet_eq_symm (h : UnitAddCircle ≃ₜ UnitAddCircle)
 
 end OrientationDichotomy
 
-section ClampedUnitRamp
-
-/-- The clamped unit ramp $\rho_{a, b}(w) = \max(0, \min(1, (w - a) / (b - a)))$ on $\mathbb{R}$. -/
-noncomputable def clampedUnitRamp (a b w : ℝ) : ℝ := max 0 (min 1 ((w - a) / (b - a)))
-
-/-- Definitional equality for `Dynamics.clampedUnitRamp`. -/
-lemma clampedUnitRamp_def (a b : ℝ) :
-    clampedUnitRamp a b = fun w ↦ max 0 (min 1 ((w - a) / (b - a))) := rfl
-
-/-- Pointwise evaluation of `Dynamics.clampedUnitRamp`. -/
-@[simp, grind =] lemma clampedUnitRamp_apply (a b w : ℝ) :
-    clampedUnitRamp a b w = max 0 (min 1 ((w - a) / (b - a))) := rfl
-
-/-- Lower bound $0 \le \rho_{a, b}(w)$ for all $a, b, w \in \mathbb{R}$. -/
-lemma clampedUnitRamp_nonneg (a b w : ℝ) : 0 ≤ clampedUnitRamp a b w := le_max_left 0 _
-
-/-- Upper bound $\rho_{a, b}(w) \le 1$ for all $a, b, w \in \mathbb{R}$. -/
-lemma clampedUnitRamp_le_one (a b w : ℝ) : clampedUnitRamp a b w ≤ 1 :=
-  max_le zero_le_one (min_le_left 1 _)
-
-/-- Interval containment $\rho_{a, b}(w) \in [0, 1]$ for all $a, b, w \in \mathbb{R}$. -/
-lemma clampedUnitRamp_mem_Icc (a b w : ℝ) : clampedUnitRamp a b w ∈ Icc (0 : ℝ) 1 :=
-  ⟨clampedUnitRamp_nonneg a b w, clampedUnitRamp_le_one a b w⟩
-
-/-- Whenever $a < b$ and $w \le a$, $\rho_{a, b}(w) = 0$. -/
-lemma clampedUnitRamp_eq_zero_of_le {a b w : ℝ} (hab : a < b) (hw : w ≤ a) :
-    clampedUnitRamp a b w = 0 := by
-  have hle : (w - a) / (b - a) ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hw) (sub_pos.mpr hab).le
-  rw [clampedUnitRamp_apply, min_eq_right (hle.trans zero_le_one), max_eq_left hle]
-
-/-- Whenever $a < b$ and $b \le w$, $\rho_{a, b}(w) = 1$. -/
-lemma clampedUnitRamp_eq_one_of_le {a b w : ℝ} (hab : a < b) (hw : b ≤ w) :
-    clampedUnitRamp a b w = 1 := by
-  have hge : 1 ≤ (w - a) / (b - a) := (one_le_div (sub_pos.mpr hab)).mpr (by linarith)
-  rw [clampedUnitRamp_apply, min_eq_left hge, max_eq_right zero_le_one]
-
-/-- Whenever $a < b$ and $w \in [a, b]$, $\rho_{a, b}(w) = (w - a) / (b - a)$. -/
-lemma clampedUnitRamp_eq_div_of_mem_Icc {a b w : ℝ} (hab : a < b) (hw : w ∈ Icc a b) :
-    clampedUnitRamp a b w = (w - a) / (b - a) := by
-  have hpos := sub_pos.mpr hab
-  rw [clampedUnitRamp_apply, min_eq_right ((div_le_one hpos).mpr (by linarith [hw.2])),
-    max_eq_right (div_nonneg (sub_nonneg.mpr hw.1) hpos.le)]
-
-/-- Continuity of `clampedUnitRamp a b` on $\mathbb{R}$. -/
-lemma continuous_clampedUnitRamp (a b : ℝ) : Continuous (clampedUnitRamp a b) :=
-  continuous_const.max (continuous_const.min ((continuous_id.sub continuous_const).div_const _))
-
-/-- Monotonicity of `clampedUnitRamp a b` on $\mathbb{R}$ whenever $a < b$. -/
-lemma monotone_clampedUnitRamp {a b : ℝ} (hab : a < b) : Monotone (clampedUnitRamp a b) :=
-  fun _ _ huv ↦ max_le_max_left 0 (min_le_min_left 1
-    (div_le_div_of_nonneg_right (sub_le_sub_right huv a) (sub_pos.mpr hab).le))
-
-end ClampedUnitRamp
-
 section PiecewiseLinearBase
 
 variable {n : ℕ} [NeZero n]
@@ -333,19 +261,22 @@ variable {n : ℕ} [NeZero n]
 with $n$-tuples $x, y : \mathrm{Fin}\, n \to \mathbb{R}$ ($n \ge 1$). -/
 noncomputable def plCircleBase (x y : Fin n → ℝ) (w : ℝ) : ℝ :=
   y ⟨0, NeZero.pos n⟩ + ∑ k : Fin n, (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-    clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) w
+    TauCeti.ramp (extCircleNodes x k.castSucc)
+      (extCircleNodes x k.succ - extCircleNodes x k.castSucc) w
 
 /-- Definitional equality for `Dynamics.plCircleBase`. -/
 lemma plCircleBase_def (x y : Fin n → ℝ) :
     plCircleBase x y = fun w ↦ y ⟨0, NeZero.pos n⟩ + ∑ k : Fin n,
       (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-        clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) w := rfl
+        TauCeti.ramp (extCircleNodes x k.castSucc)
+          (extCircleNodes x k.succ - extCircleNodes x k.castSucc) w := rfl
 
 /-- Pointwise evaluation of `Dynamics.plCircleBase`. -/
 @[simp, grind =] lemma plCircleBase_apply (x y : Fin n → ℝ) (w : ℝ) :
     plCircleBase x y w = y ⟨0, NeZero.pos n⟩ + ∑ k : Fin n,
       (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-        clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) w := rfl
+        TauCeti.ramp (extCircleNodes x k.castSucc)
+          (extCircleNodes x k.succ - extCircleNodes x k.castSucc) w := rfl
 
 /-- For every $x, y : \mathrm{Fin}\, n \to \mathbb{R}$ ($n \ge 1$), `plCircleBase x y` is
 continuous on $\mathbb{R}$. -/
@@ -353,13 +284,14 @@ theorem continuous_plCircleBase (x y : Fin n → ℝ) : Continuous (plCircleBase
   rw [plCircleBase_def]; refine continuous_const.add ?_
   have hsum : ∀ s : Finset (Fin n), Continuous fun w : ℝ ↦ ∑ k ∈ s,
       (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-        clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) w := fun s ↦ by
+        TauCeti.ramp (extCircleNodes x k.castSucc)
+          (extCircleNodes x k.succ - extCircleNodes x k.castSucc) w := fun s ↦ by
     classical
     induction s using Finset.induction_on with
     | empty => simp_rw [Finset.sum_empty]; exact continuous_const
     | insert a s ha ih =>
       simp_rw [Finset.sum_insert ha]
-      exact (continuous_const.mul (continuous_clampedUnitRamp _ _)).add ih
+      exact (continuous_const.mul (TauCeti.continuous_ramp _ _)).add ih
   exact hsum Finset.univ
 
 private lemma sum_extCircleNodes_sub_lt (y : Fin n → ℝ) (k : Fin n) :
@@ -399,7 +331,8 @@ theorem plCircleBase_eq_affine_of_mem_Icc (k : Fin n) {w : ℝ}
   have hsmX := strictMono_extCircleNodes hx hx_span
   rw [plCircleBase_apply]
   let f : Fin n → ℝ := fun j ↦ (extCircleNodes y j.succ - extCircleNodes y j.castSucc) *
-    clampedUnitRamp (extCircleNodes x j.castSucc) (extCircleNodes x j.succ) w
+    TauCeti.ramp (extCircleNodes x j.castSucc)
+      (extCircleNodes x j.succ - extCircleNodes x j.castSucc) w
   have hle_split : Finset.univ.filter (· ≤ k) = insert k (Finset.univ.filter (· < k)) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       le_iff_eq_or_lt]
@@ -414,18 +347,19 @@ theorem plCircleBase_eq_affine_of_mem_Icc (k : Fin n) {w : ℝ}
     Finset.sum_congr rfl fun j hj ↦ by
       have hjle : j.succ ≤ k.castSucc := Fin.le_iff_val_le_val.mpr (Finset.mem_filter.mp hj).2
       dsimp only [f]
-      rw [clampedUnitRamp_eq_one_of_le (hsmX (Fin.castSucc_lt_succ (i := j)))
-        ((hsmX.monotone hjle).trans hw.1), mul_one]
+      rw [TauCeti.ramp_eq_one (sub_pos.mpr (hsmX (Fin.castSucc_lt_succ (i := j))))
+        (by rw [add_sub_cancel]; exact (hsmX.monotone hjle).trans hw.1), mul_one]
   have hgt_sum : ∑ j ∈ Finset.univ.filter (k < ·), f j = 0 :=
     Finset.sum_eq_zero fun j hj ↦ by
       have hkle : k.succ ≤ j.castSucc := Fin.le_iff_val_le_val.mpr (Finset.mem_filter.mp hj).2
       dsimp only [f]
-      rw [clampedUnitRamp_eq_zero_of_le (hsmX (Fin.castSucc_lt_succ (i := j)))
+      rw [TauCeti.ramp_eq_zero (sub_pos.mpr (hsmX (Fin.castSucc_lt_succ (i := j)))).le
         (hw.2.trans (hsmX.monotone hkle)), mul_zero]
   change y ⟨0, NeZero.pos n⟩ + ∑ j : Fin n, f j = _
   rw [hsplit, hlt_sum, hgt_sum, add_zero]
   dsimp only [f]
-  rw [clampedUnitRamp_eq_div_of_mem_Icc (hsmX (Fin.castSucc_lt_succ (i := k))) hw]
+  rw [TauCeti.ramp_eq_div (sub_pos.mpr (hsmX (Fin.castSucc_lt_succ (i := k))))
+    (by rwa [add_sub_cancel])]
   linarith [sum_extCircleNodes_sub_lt y k]
 
 /-- `plCircleBase x y` maps every extended node $\hat{x}_m$ ($0 \le m \le n$) to $\hat{y}_m$. -/
@@ -469,11 +403,13 @@ theorem strictMonoOn_plCircleBase :
   have hsmX := strictMono_extCircleNodes hx hx_span
   intro u hu v hv huv; rw [plCircleBase_apply, plCircleBase_apply]
   have hsum : ∑ k : Fin n, (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-        clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) u <
+        TauCeti.ramp (extCircleNodes x k.castSucc)
+          (extCircleNodes x k.succ - extCircleNodes x k.castSucc) u <
       ∑ k : Fin n, (extCircleNodes y k.succ - extCircleNodes y k.castSucc) *
-        clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) v := by
+        TauCeti.ramp (extCircleNodes x k.castSucc)
+          (extCircleNodes x k.succ - extCircleNodes x k.castSucc) v := by
     refine Finset.sum_lt_sum (fun j _ ↦ mul_le_mul_of_nonneg_left
-      (monotone_clampedUnitRamp (hsmX (Fin.castSucc_lt_succ (i := j))) huv.le)
+      (TauCeti.monotone_ramp _ (sub_pos.mpr (hsmX (Fin.castSucc_lt_succ (i := j)))).le huv.le)
       (extCircleNodes_step_pos hy hy_span j).le) ?_
     obtain ⟨k, hk⟩ := exists_subinterval_of_mem_Icc (x := x) (w := (u + v) / 2)
       ⟨by linarith [hu.1, huv], by linarith [hv.2, huv]⟩
@@ -481,8 +417,9 @@ theorem strictMonoOn_plCircleBase :
     have hstep := hsmX (Fin.castSucc_lt_succ (i := k))
     set a := max u (extCircleNodes x k.castSucc); set b := min v (extCircleNodes x k.succ)
     have hab : a < b := lt_min (max_lt huv (by linarith [hk.1])) (max_lt (by linarith [hk.2]) hstep)
-    let ρ := clampedUnitRamp (extCircleNodes x k.castSucc) (extCircleNodes x k.succ)
-    have hmono : Monotone ρ := monotone_clampedUnitRamp hstep
+    let ρ := TauCeti.ramp (extCircleNodes x k.castSucc)
+      (extCircleNodes x k.succ - extCircleNodes x k.castSucc)
+    have hmono : Monotone ρ := TauCeti.monotone_ramp _ (sub_pos.mpr hstep).le
     have ha : a ∈ Icc (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) :=
       ⟨le_max_right _ _, hab.le.trans (min_le_right _ _)⟩
     have hb : b ∈ Icc (extCircleNodes x k.castSucc) (extCircleNodes x k.succ) :=
@@ -490,8 +427,8 @@ theorem strictMonoOn_plCircleBase :
     calc ρ u ≤ ρ a := hmono (le_max_left _ _)
       _ < ρ b := by
           dsimp only [ρ]
-          rw [clampedUnitRamp_eq_div_of_mem_Icc hstep ha,
-            clampedUnitRamp_eq_div_of_mem_Icc hstep hb]
+          rw [TauCeti.ramp_eq_div (sub_pos.mpr hstep) (by rwa [add_sub_cancel]),
+            TauCeti.ramp_eq_div (sub_pos.mpr hstep) (by rwa [add_sub_cancel])]
           exact div_lt_div_of_pos_right (sub_lt_sub_right hab _) (sub_pos.mpr hstep)
       _ ≤ ρ v := hmono (min_le_left _ _)
   linarith
@@ -710,17 +647,16 @@ lemma plCircleLiftHomeomorph_def :
 /-- Orientation-preserving piecewise-linear circle homeomorphism `UnitAddCircle ≃ₜ UnitAddCircle`
 interpolating cyclic node tuples $x$ and $y$ via `AddCircle.homeomorphOfLift`. -/
 noncomputable def piecewiseLinearCircleHomeomorph : UnitAddCircle ≃ₜ UnitAddCircle :=
-  have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  AddCircle.homeomorphOfLift (T := 1) (periodic_coe_plCircleLift x y).lift
-    (strictMono_plCircleLift hx hx_span hy hy_span) (continuous_plCircleLift y hx hx_span)
+  AddCircle.homeomorphOfLift (periodic_coe_plCircleLift x y).lift one_ne_zero
+    (strictMono_plCircleLift hx hx_span hy hy_span).injective (continuous_plCircleLift y hx hx_span)
     (plCircleLift_add_one x y) fun u ↦ (periodic_coe_plCircleLift x y).lift_coe u
 
 /-- Definitional equality for `Dynamics.piecewiseLinearCircleHomeomorph`. -/
 lemma piecewiseLinearCircleHomeomorph_def :
     ⇑(piecewiseLinearCircleHomeomorph x y hx hx_span hy hy_span) =
-      (periodic_coe_plCircleLift x y).lift := by
-  have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  exact AddCircle.coe_homeomorphOfLift (T := 1) (strictMono_plCircleLift hx hx_span hy hy_span)
+      (periodic_coe_plCircleLift x y).lift :=
+  AddCircle.coe_homeomorphOfLift one_ne_zero
+    (strictMono_plCircleLift hx hx_span hy hy_span).injective
     (continuous_plCircleLift y hx hx_span) (plCircleLift_add_one x y)
     fun u ↦ (periodic_coe_plCircleLift x y).lift_coe u
 

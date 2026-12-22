@@ -4,8 +4,12 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.GroupTheory.Subgroup.Simple
 
 import Mathlib.Algebra.Field.ZMod
-import TauCeti.GroupTheory.GroupAction.Primitive
-import TauCeti.GroupTheory.Perm.Centralizer
+import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.GroupAction.Primitive.MultipleTransitivity
+import TauCeti.GroupTheory.GroupAction.Primitive.Socle
+import TauCeti.GroupTheory.Perm.Centralizer.Basic
+import TauCeti.GroupTheory.Perm.Centralizer.Orbit
+import TauCeti.GroupTheory.Perm.Centralizer.Transitive
 import TauCeti.GroupTheory.Perm.Recognition
 
 /-!
@@ -66,6 +70,12 @@ cardinality $q$:
 - `Equiv.Perm.eq_bot_of_normal_of_not_dvd_index_witness_perm_fin_five`,
   `Equiv.Perm.not_simple_normal_le_composite_degree_twelve`: positive witness on `Fin 5` and
   sharpness witness on `Fin 12`.
+
+## References
+
+* Arda Demirhan, Jacob Miller, Yixu Qiu, Thomas J. Tucker, Zheng Zhu, *Transitive and
+  non-transitive subgroups of permutation groups*, arXiv:2311.11497 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,22 +200,22 @@ private lemma affinePerm_unit_mul_inv {q : ℕ} {σ : Equiv.Perm (ZMod q)}
 private def affinePermEquiv (q : ℕ) : (ZMod q)ˣ × ZMod q ≃ affinePermSubgroup q where
   toFun p := ⟨affinePermFun q p.1 p.2, ⟨p.1, p.2, fun _ ↦ rfl⟩⟩
   invFun σ :=
-    (⟨σ.1 1 - σ.1 0, σ.1⁻¹ 1 - σ.1⁻¹ 0, affinePerm_unit_mul_inv σ.2,
-      by rw [mul_comm, affinePerm_unit_mul_inv σ.2]⟩, σ.1 0)
+    (⟨σ.val 1 - σ.val 0, σ.val⁻¹ 1 - σ.val⁻¹ 0, affinePerm_unit_mul_inv σ.property,
+      by rw [mul_comm, affinePerm_unit_mul_inv σ.property]⟩, σ.val 0)
   left_inv p := by
     ext
     · simp [affinePermFun]
     · simp [affinePermFun]
   right_inv σ := by
     ext x
-    obtain ⟨a, b, hab⟩ := mem_affinePermSubgroup_iff.mp σ.2
-    have ha : σ.1 1 - σ.1 0 = a := by
+    obtain ⟨a, b, hab⟩ := mem_affinePermSubgroup_iff.mp σ.property
+    have ha : σ.val 1 - σ.val 0 = a := by
       rw [hab 1, hab 0]
       ring
-    have hb : σ.1 0 = b := by
+    have hb : σ.val 0 = b := by
       rw [hab 0]
       ring
-    change (σ.1 1 - σ.1 0) * x + σ.1 0 = σ.1 x
+    change (σ.val 1 - σ.val 0) * x + σ.val 0 = σ.val x
     rw [ha, hb, hab x]
 
 /-- When $q$ is prime, the affine permutation group on $\mathrm{ZMod}\,q$ has cardinality
@@ -411,7 +421,7 @@ theorem exists_isConj_le_affinePermSubgroup_of_normal
       Subgroup.zpowers (Equiv.addLeft (1 : ZMod q)) := by
     intro b hbA
     let b' : A := ⟨b, hbA⟩
-    have hmem : b' * (t : A) * b'⁻¹ ∈ T := ‹T.Normal›.conj_mem (t : A) t.2 b'
+    have hmem : b' * (t : A) * b'⁻¹ ∈ T := ‹T.Normal›.conj_mem (t : A) t.property b'
     obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (ht ⟨b' * (t : A) * b'⁻¹, hmem⟩)
     have hm_perm : b * g * b⁻¹ = g ^ m := by
       have hm1 := congrArg (fun x : T ↦ ((x : A) : Equiv.Perm (ZMod q))) hm
@@ -455,8 +465,8 @@ theorem simple_normal_le_of_normal_ne_bot_of_prime_card
   have hnorm : ((H ⊓ N).subgroupOf H).Normal := by
     refine ⟨fun x hx y ↦ ?_⟩
     rw [Subgroup.mem_subgroupOf] at hx ⊢
-    exact ⟨H.mul_mem (H.mul_mem y.2 hx.1) (H.inv_mem y.2),
-      ‹N.Normal›.conj_mem _ hx.2 y.1⟩
+    exact ⟨H.mul_mem (H.mul_mem y.property hx.1) (H.inv_mem y.property),
+      ‹N.Normal›.conj_mem _ hx.2 y.val⟩
   rcases Subgroup.Normal.eq_bot_or_eq_top ((H ⊓ N).subgroupOf H) with hbot | htop
   · exfalso
     have hdisj : H ⊓ N = ⊥ := by
@@ -482,7 +492,7 @@ theorem simple_normal_le_of_normal_ne_bot_of_prime_card
     have hHperm : MulAction.IsPretransitive Hperm Ω := by
       refine ⟨fun x y ↦ ?_⟩
       obtain ⟨h, hh⟩ := hH.exists_smul_eq x y
-      exact ⟨⟨(h : G), h, h.2, rfl⟩, hh⟩
+      exact ⟨⟨(h : G), h, h.property, rfl⟩, hh⟩
     have hqcard : Nat.Prime (Fintype.card Ω) := by
       rw [← Nat.card_eq_fintype_card, hq]
       exact Fact.out
@@ -494,9 +504,9 @@ theorem simple_normal_le_of_normal_ne_bot_of_prime_card
         MulAction.IsPretransitive (Subgroup.zpowers (G.subtype h₀)) Ω := by
       refine ⟨fun x y ↦ ?_⟩
       have hx : (G.subtype h₀) x ≠ x :=
-        Equiv.Perm.mem_support.mp (hg_supp ▸ Finset.mem_univ x)
+        mem_supportFinset_iff.mp (hg_supp ▸ Finset.mem_univ x)
       have hy : (G.subtype h₀) y ≠ y :=
-        Equiv.Perm.mem_support.mp (hg_supp ▸ Finset.mem_univ y)
+        mem_supportFinset_iff.mp (hg_supp ▸ Finset.mem_univ y)
       obtain ⟨k, hk⟩ := hg_cyc.sameCycle hx hy
       exact ⟨⟨(G.subtype h₀) ^ k, Subgroup.zpow_mem_zpowers _ k⟩, hk⟩
     have hcent := centralizer_zpowers_eq_of_isPretransitive (G.subtype h₀) hg_trans
@@ -783,11 +793,11 @@ theorem not_simple_normal_le_composite_degree_twelve :
   have hH_norm : H.Normal := by
     refine ⟨fun n hn g ↦ ?_⟩
     rw [Subgroup.mem_subgroupOf] at hn ⊢
-    exact (Subgroup.mem_normalizer_iff.mp (hG_norm_H g.2) n).mp hn
+    exact (Subgroup.mem_normalizer_iff.mp (hG_norm_H g.property) n).mp hn
   have hN_norm : N.Normal := by
     refine ⟨fun n hn g ↦ ?_⟩
     rw [Subgroup.mem_subgroupOf] at hn ⊢
-    exact (Subgroup.mem_normalizer_iff.mp (hG_norm_N g.2) n).mp hn
+    exact (Subgroup.mem_normalizer_iff.mp (hG_norm_N g.property) n).mp hn
   have hH_simp : IsSimpleGroup H := by
     have e1 : A5 ≃* ψ.range := MonoidHom.ofInjective hψ_inj
     have e2 : H ≃* ψ.range := Subgroup.subgroupOfEquivOfLe le_sup_left

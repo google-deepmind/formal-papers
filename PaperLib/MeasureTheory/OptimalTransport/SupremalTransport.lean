@@ -45,17 +45,22 @@ Fréchet–pigeonhole lower bounds on the mass placed by self-couplings in diago
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:ot-supremal-transport}`):
-  - Definition (`\label{def:ot-supremal-and-multimarginal-cost}`): `supTransportCost`,
+- Subsection:
+  - Definition: `supTransportCost`,
     `multiTransportCost`, `multiSupTransportCost`, `pairwiseCost` and their basic APIs
-  - Definition (`\label{def:ot-concentration-and-median-radius}`): `ballConcentration`,
+  - Definition: `ballConcentration`,
     `openBallConcentration`, `pointConcentration`, `medianConcentrationRadius`
-  - Proposition (`\label{prop:ot-concentration-properties-and-polish}`): concentration monotonicity,
+  - Proposition: concentration monotonicity,
     `openBallConcentration_eq_iSup_lt`, `exists_ballConcentration_le_of_pointConcentration_lt`,
     and the `medianConcentrationRadius` API
-  - Theorem (`\label{thm:ot-frechet-and-diagonal-bounds}`): diagonal neighborhoods,
+  - Theorem: diagonal neighborhoods,
     `TauCeti.IsCoupling` Fréchet and two-marginal diagonal bounds, and
     `multiCoupling_measure_{open,closed}DiagNbhd_{ge,real_ge,pos}`
+
+## References
+
+* Luigi De Pascale, Igor Pinheiro, *Some reverse inequality in optimal mass transportation*,
+  arXiv:2601.15218 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

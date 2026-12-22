@@ -29,6 +29,11 @@ complement cross-adjacency for connected-extension Ramsey proofs.
   `SimpleGraph.sum_card_componentUnionFinset_eq`:
   component-union finsets, complement cross-adjacency, cardinality partitions, and additive
   component decompositions of `maxCliquePacking`.
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,29 +213,29 @@ theorem maxCliquePacking_induce_componentUnionFinset {V : Type*} [Fintype V]
   obtain ⟨c⟩ := hcont
   let k := maxCliquePacking (G.induce (componentUnionFinset G S : Set V)) r
   let compOf : Fin k → G.ConnectedComponent := fun i ↦
-    G.connectedComponentMk (c ⟨i, ⟨0, by omega⟩⟩).1
+    G.connectedComponentMk (c ⟨i, ⟨0, by omega⟩⟩).val
   have hcomp_all : ∀ (i : Fin k) (x : Fin r),
-      G.connectedComponentMk (c ⟨i, x⟩).1 = compOf i := fun i x ↦ by
+      G.connectedComponentMk (c ⟨i, x⟩).val = compOf i := fun i x ↦ by
     by_cases hx0 : x = ⟨0, by omega⟩
     · subst hx0; rfl
-    · have hadj : G.Adj (c ⟨i, x⟩).1 (c ⟨i, ⟨0, by omega⟩⟩).1 :=
+    · have hadj : G.Adj (c ⟨i, x⟩).val (c ⟨i, ⟨0, by omega⟩⟩).val :=
         c.toHom.map_adj (cliqueUnion_adj_mk_self.mpr hx0)
       exact ConnectedComponent.sound hadj.reachable
   have hcomp_mem : ∀ i : Fin k, compOf i ∈ S := fun i ↦
-    mem_componentUnionFinset.mp (c ⟨i, ⟨0, by omega⟩⟩).2
+    mem_componentUnionFinset.mp (c ⟨i, ⟨0, by omega⟩⟩).property
   have hfiber_le : ∀ C ∈ S,
       (Finset.univ.filter (fun i : Fin k ↦ compOf i = C)).card ≤
         maxCliquePacking (G.induce C.supp) r := fun C hC ↦ by
     let idxFin := Finset.univ.filter (fun i : Fin k ↦ compOf i = C)
     let eIdx : Fin idxFin.card ≃ idxFin := (Finset.equivFin idxFin).symm
     let φ : (Σ _ : Fin idxFin.card, Fin r) → C.supp := fun ⟨j, x⟩ ↦
-      ⟨(c ⟨(eIdx j).1, x⟩).1, (ConnectedComponent.mem_supp_iff C _).mpr
-        ((hcomp_all (eIdx j).1 x).trans (Finset.mem_filter.mp (eIdx j).2).2)⟩
+      ⟨(c ⟨(eIdx j).val, x⟩).val, (ConnectedComponent.mem_supp_iff C _).mpr
+        ((hcomp_all (eIdx j).val x).trans (Finset.mem_filter.mp (eIdx j).property).2)⟩
     have hφ_inj : Function.Injective φ := fun ⟨j₁, x₁⟩ ⟨j₂, x₂⟩ hEq ↦ by
-      have hEq1 : (c ⟨(eIdx j₁).1, x₁⟩).1 = (c ⟨(eIdx j₂).1, x₂⟩).1 :=
-        congrArg (fun z : C.supp ↦ z.1) hEq
+      have hEq1 : (c ⟨(eIdx j₁).val, x₁⟩).val = (c ⟨(eIdx j₂).val, x₂⟩).val :=
+        congrArg (fun z : C.supp ↦ z.val) hEq
       have hc_eq := c.injective (Subtype.ext hEq1)
-      have hj_eq : (eIdx j₁).1 = (eIdx j₂).1 := (Sigma.mk.inj_iff.mp hc_eq).1
+      have hj_eq : (eIdx j₁).val = (eIdx j₂).val := (Sigma.mk.inj_iff.mp hc_eq).1
       obtain rfl : j₁ = j₂ := eIdx.injective (Subtype.ext hj_eq)
       obtain rfl : x₁ = x₂ := eq_of_heq (Sigma.mk.inj_iff.mp hc_eq).2
       rfl

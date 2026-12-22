@@ -49,6 +49,11 @@ vertex sets to independent sets for both finite measures and finite cardinalitie
   `SimpleGraph.top_fin_two_forall_measureReal_le_setNeighborSet`,
   `SimpleGraph.exists_isIndepSet_finsetNeighborFinset_card_lt_pathGraph_three`,
   `SimpleGraph.exists_isIndepSet_measureReal_setNeighborSet_lt_pathGraph_three`.
+
+## References
+
+* Huajun Zhang, *Primitivity and Independent Sets in Direct Products of Vertex-Transitive
+  Graphs*, arXiv:1007.0655 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

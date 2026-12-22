@@ -95,6 +95,11 @@ For `Optimization.ineqAugLagTerm ψ μ g = ((max 0 (μ + ψ * g)) ^ 2 - μ ^ 2) 
 `Optimization.ineqAugLagUpdate ψ μ g` vanishes
 (`Optimization.ineqAugLagUpdate_eq_zero_of_add_mul_nonpos`); see
 `Optimization.exists_ineqAugLagTerm_add_mul_nonpos_ne_zero`.
+
+## References
+
+* Sheyda Zarandi, Hina Tabassum, *Delay Minimization in Sliced Multi-Cell Mobile Edge Computing
+  (MEC) Systems*, arXiv:2101.03405 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

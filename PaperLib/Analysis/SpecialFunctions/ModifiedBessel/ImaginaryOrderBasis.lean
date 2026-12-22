@@ -26,6 +26,12 @@ criterion, and ray non-vanishing witnesses.
   `Complex.integrableOn_mul_norm_besselI_add_besselKComplex_sq_iff`,
   `Complex.exists_pos_besselKComplex_I_mul_ne_zero`: weighted `L^2((0, ∞), r dr)` criterion and
   ray non-vanishing witness for imaginary-order modified Bessel functions.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section

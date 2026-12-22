@@ -69,6 +69,11 @@ derives the submicroscopic Wegner expectation reduction and Markov particle-hitt
   for all `β > 0`.
 * `ProbabilityTheory.gbeMeasure_one_map_eval_zero`, `ProbabilityTheory.gbeDensity_two_witness`:
   concrete `N = 1` Gaussian identification and `N = 2` positive/zero density witness.
+
+## References
+
+* Albert Zhang, *Almost-optimal bulk regularity conditions in the CLT for G$β$E*,
+  arXiv:2610.24211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

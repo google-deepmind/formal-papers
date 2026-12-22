@@ -28,6 +28,12 @@ sub-$\sigma$-algebras, and downward convergence of restricted total variation di
 - `MeasureTheory.tendsto_tvDist_trim_antitone`: downward convergence of restricted total variation
   distance `tvDist (P.trim (h𝒢_le n)) (Q.trim (h𝒢_le n))` toward
   `tvDist (P.trim (iInf_le_of_le 0 (h𝒢_le 0))) (Q.trim (iInf_le_of_le 0 (h𝒢_le 0)))`.
+
+## References
+
+* M. Karanasos, A. Paraskevopoulos, T. Magdalinos, A. Canepa, *A unified theory for ARMA models
+  with varying coefficients: One solution fits all*, arXiv:2110.06168 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ private lemma tendsto_eLpNorm_condExp_simpleFunc_antitone {μ : Measure Ω} [IsF
     intro c _
     have hmem : MemLp ((g ⁻¹' {c}).indicator (1 : Ω → ℝ)) p μ :=
       (memLp_const (1 : ℝ)).indicator (g.measurableSet_fiber c).nullMeasurableSet
-    have hscalar := hmem.tendsto_eLpNorm_condExp_iInf h𝒢_anti (h𝒢_le 0) hp_top
+    have hscalar := hmem.tendsto_eLpNorm_condExp_iInf h𝒢_anti (h𝒢_le 0) hp₁ hp_top
     have hlim := ENNReal.Tendsto.const_mul hscalar (Or.inr (eNorm_ne_top (x := ‖c‖)))
     rw [mul_zero] at hlim
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim

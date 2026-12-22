@@ -385,7 +385,7 @@ theorem exists_isOneToRMasterMap_zero_iff (G : SimpleGraph V) (X Y : Finset V) :
   classical
   refine ⟨fun ⟨m, hm⟩ ↦ ?_, fun h ↦ h ▸ ⟨id, isOneToRMasterMap_empty_left G Y 0 id⟩⟩
   by_contra hne
-  obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hne
   have hle := card_filter_le_of_isOneToRMasterMap hm (hm.1 x hx).1
   have hpos : 0 < (X.filter fun u ↦ m u = m x).card :=
     Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨hx, rfl⟩⟩
@@ -477,7 +477,7 @@ theorem exists_isCapacitatedMasterMap_iff_exists_bipartite_subgraph {G : SimpleG
       let f : {x : V // x ∈ X ∧ m x = y} → M.neighborSet y :=
         fun ⟨x, hxX, hmx⟩ ↦ ⟨x, (hmx ▸ hm_adj x hxX).symm⟩
       have hf : Function.Injective f := fun _ _ hab ↦
-        Subtype.ext (congrArg (fun p : M.neighborSet y ↦ p.1) hab)
+        Subtype.ext (congrArg (fun p : M.neighborSet y ↦ p.val) hab)
       exact (Nat.card_le_card_of_injective f hf).trans (hdegY y hy)
 
 /-- Bipartite subgraph characterization of `1`-to-`r` master maps: when $X$ and $Y$ are disjoint,
@@ -508,7 +508,7 @@ theorem exists_isCapacitatedMasterMap_iff_hall (G : SimpleGraph V) (X Y : Finset
       ∀ S ⊆ X, S.card ≤ ∑ y ∈ G.neighborsIn Y S, cap y := by
   classical
   let t : ↥X → Finset (Σ y : V, Fin (cap y)) := fun x ↦
-    (G.neighborsIn Y {x.1}).sigma fun y ↦ (Finset.univ : Finset (Fin (cap y)))
+    (G.neighborsIn Y {x.val}).sigma fun y ↦ (Finset.univ : Finset (Fin (cap y)))
   have hbi : ∀ U : Finset ↥X,
       U.biUnion t = (G.neighborsIn Y (U.image Subtype.val)).sigma
         fun y ↦ (Finset.univ : Finset (Fin (cap y))) := by
@@ -517,7 +517,7 @@ theorem exists_isCapacitatedMasterMap_iff_hall (G : SimpleGraph V) (X Y : Finset
     simp only [t, Finset.mem_biUnion, Finset.mem_sigma, Finset.mem_univ, and_true,
       mem_neighborsIn, Finset.mem_singleton, exists_eq_left, Finset.mem_image]
     constructor
-    · rintro ⟨x, hxU, hyY, hxy⟩; exact ⟨hyY, x.1, ⟨x, hxU, rfl⟩, hxy⟩
+    · rintro ⟨x, hxU, hyY, hxy⟩; exact ⟨hyY, x.val, ⟨x, hxU, rfl⟩, hxy⟩
     · rintro ⟨hyY, _, ⟨x, hxU, rfl⟩, hxy⟩; exact ⟨x, hxU, hyY, hxy⟩
   have hcard_sigma : ∀ S : Finset V,
       ((G.neighborsIn Y S).sigma fun y ↦ (Finset.univ : Finset (Fin (cap y)))).card =
@@ -532,23 +532,23 @@ theorem exists_isCapacitatedMasterMap_iff_hall (G : SimpleGraph V) (X Y : Finset
         (card_filter_eq_natCard X (fun x ↦ m x = y)).trans_le (hm.2 y hy)
       let emb : ∀ y, ↥(fib y) ≃ Fin (fib y).card := fun y ↦ (fib y).equivFin
       let f : ↥X → (Σ y : V, Fin (cap y)) := fun x ↦
-        ⟨m x.1, Fin.castLE (hfib_le (m x.1) (hm.1 x.1 x.2).1)
-          (emb (m x.1) ⟨x.1, Finset.mem_filter.mpr ⟨x.2, rfl⟩⟩)⟩
+        ⟨m x.val, Fin.castLE (hfib_le (m x.val) (hm.1 x.val x.property).1)
+          (emb (m x.val) ⟨x.val, Finset.mem_filter.mpr ⟨x.property, rfl⟩⟩)⟩
       refine ⟨f, ?_, ?_⟩
       · intro x₁ x₂ h
-        have hmEq : m x₁.1 = m x₂.1 := congrArg Sigma.fst h
-        have hval : (emb (m x₁.1) ⟨x₁.1, Finset.mem_filter.mpr ⟨x₁.2, rfl⟩⟩).val =
-            (emb (m x₂.1) ⟨x₂.1, Finset.mem_filter.mpr ⟨x₂.2, rfl⟩⟩).val :=
+        have hmEq : m x₁.val = m x₂.val := congrArg Sigma.fst h
+        have hval : (emb (m x₁.val) ⟨x₁.val, Finset.mem_filter.mpr ⟨x₁.property, rfl⟩⟩).val =
+            (emb (m x₂.val) ⟨x₂.val, Finset.mem_filter.mpr ⟨x₂.property, rfl⟩⟩).val :=
           congrArg (fun p : Σ y : V, Fin (cap y) ↦ p.2.val) h
         have hAux : ∀ (y₁ y₂ : V), y₁ = y₂ → ∀ (u : ↥(fib y₁)) (v : ↥(fib y₂)),
             (emb y₁ u).val = (emb y₂ v).val → u.val = v.val := by
           rintro y _ rfl u v huv
-          exact congrArg (fun p : ↥(fib y) ↦ p.1) ((emb y).injective (Fin.ext huv))
-        exact Subtype.ext (hAux (m x₁.1) (m x₂.1) hmEq _ _ hval)
+          exact congrArg (fun p : ↥(fib y) ↦ p.val) ((emb y).injective (Fin.ext huv))
+        exact Subtype.ext (hAux (m x₁.val) (m x₂.val) hmEq _ _ hval)
       · intro x
         simp only [t, f, Finset.mem_sigma, Finset.mem_univ, and_true, mem_neighborsIn,
           Finset.mem_singleton, exists_eq_left]
-        exact hm.1 x.1 x.2
+        exact hm.1 x.val x.property
     · rintro ⟨f, hf, hmem⟩
       let m : V → V := fun x ↦ if hx : x ∈ X then (f ⟨x, hx⟩).1 else x
       refine ⟨m, ?_, ?_⟩
@@ -567,13 +567,13 @@ theorem exists_isCapacitatedMasterMap_iff_hall (G : SimpleGraph V) (X Y : Finset
           have hfx₂ : (f ⟨x₂, hx₂⟩).1 = y := by simpa only [m, hx₂, ↓reduceDIte] using hmx₂
           have hEqSigma : f ⟨x₁, hx₁⟩ = f ⟨x₂, hx₂⟩ :=
             sigma_fin_ext (hfx₁.trans hfx₂.symm) (congrArg Fin.val heq)
-          exact Subtype.ext (congrArg (fun p : ↥X ↦ p.1) (hf hEqSigma))
+          exact Subtype.ext (congrArg (fun p : ↥X ↦ p.val) (hf hEqSigma))
         simpa only [Nat.card_eq_fintype_card, Fintype.card_fin] using
           Nat.card_le_card_of_injective g hg
   rw [hEquiv, ← Finset.all_card_le_biUnion_card_iff_existsInjective' t]
   constructor
   · intro h S hSX
-    let U : Finset ↥X := X.attach.filter fun x ↦ x.1 ∈ S
+    let U : Finset ↥X := X.attach.filter fun x ↦ x.val ∈ S
     have hImg : U.image Subtype.val = S := by
       ext x
       simp only [U, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and,
@@ -587,7 +587,7 @@ theorem exists_isCapacitatedMasterMap_iff_hall (G : SimpleGraph V) (X Y : Finset
   · intro h U
     have hsub : U.image Subtype.val ⊆ X := fun x hx ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-      exact u.2
+      exact u.property
     rw [hbi U, hcard_sigma, ← Finset.card_image_of_injective U Subtype.val_injective]
     exact h (U.image Subtype.val) hsub
 
@@ -898,7 +898,7 @@ theorem is_critical_violation_masterMapStarGraph :
     intro S' hS'
     by_cases he : S' = ∅
     · subst he; simp
-    · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr he
+    · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp he
       have hxS : x ∈ ({0, 1} : Finset (Fin 3)) := hS'.subset hx
       have hcard : S'.card < ({0, 1} : Finset (Fin 3)).card := Finset.card_lt_card hS'
       have hSc : ({0, 1} : Finset (Fin 3)).card = 2 := by decide

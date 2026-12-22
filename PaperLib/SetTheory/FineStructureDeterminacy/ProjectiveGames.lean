@@ -310,10 +310,10 @@ private lemma injective_cantorMapOne {A : Set (ℕ → ℕ)} {σ : PlayerOneStra
   · exact Nat.find_spec hex (hb₁.trans hb₂.symm)
 
 private def pushOdd (h : EvenHistory ℕ) (m : ℕ) : OddHistory ℕ :=
-  ⟨h.1 ++ [m], let ⟨k, hk⟩ := h.2; ⟨k, by simp [hk, two_mul]⟩⟩
+  ⟨h.val ++ [m], let ⟨k, hk⟩ := h.property; ⟨k, by simp [hk, two_mul]⟩⟩
 
 private def pushEven (h : EvenHistory ℕ) (m resp : ℕ) : EvenHistory ℕ :=
-  ⟨h.1 ++ [m, resp], let ⟨k, hk⟩ := h.2; ⟨k + 1, by simp [hk]; omega⟩⟩
+  ⟨h.val ++ [m, resp], let ⟨k, hk⟩ := h.property; ⟨k + 1, by simp [hk]; omega⟩⟩
 
 private noncomputable def tauHistoryAndStem (τ : PlayerTwoStrategy ℕ) (ms : List ℕ) :
     EvenHistory ℕ × List ℕ :=
@@ -322,20 +322,20 @@ private noncomputable def tauHistoryAndStem (τ : PlayerTwoStrategy ℕ) (ms : L
 
 private lemma tauHistoryAndStem_append (τ : PlayerTwoStrategy ℕ) (ms : List ℕ) (m : ℕ) :
     let st := tauHistoryAndStem τ ms; let resp := τ (pushOdd st.1 m)
-    (tauHistoryAndStem τ (ms ++ [m])).1.1 = st.1.1 ++ [m, resp] ∧
+    (tauHistoryAndStem τ (ms ++ [m])).1.val = st.1.val ++ [m, resp] ∧
     (tauHistoryAndStem τ (ms ++ [m])).2 = st.2 ++ safeStemChunk m (decide (resp ≠ 0)) := by
   simp [tauHistoryAndStem, pushEven]
 
 private lemma tauHistoryAndStem_seqPrefix (τ : PlayerTwoStrategy ℕ) (xI : ℕ → ℕ)
     (j : ℕ) :
-    (tauHistoryAndStem τ (seqPrefix xI j)).1.1 = seqPrefix (playAgainstTwo τ xI) (2 * j) ∧
+    (tauHistoryAndStem τ (seqPrefix xI j)).1.val = seqPrefix (playAgainstTwo τ xI) (2 * j) ∧
     (tauHistoryAndStem τ (seqPrefix xI j)).2 = unfoldedStem (playAgainstTwo τ xI) j := by
   induction j with
   | zero => simp [tauHistoryAndStem, unfoldedStem]
   | succ j ih =>
     rw [seqPrefix_succ]
     obtain ⟨h1, h2⟩ := tauHistoryAndStem_append τ (seqPrefix xI j) (xI j)
-    have hodd : (pushOdd (tauHistoryAndStem τ (seqPrefix xI j)).1 (xI j)).1 =
+    have hodd : (pushOdd (tauHistoryAndStem τ (seqPrefix xI j)).1 (xI j)).val =
         seqPrefix (playAgainstTwo τ xI) (2 * j + 1) := by
       dsimp only [pushOdd]; rw [ih.1, seqPrefix_succ, playAgainstTwo_two_mul]
     have hresp : τ (pushOdd (tauHistoryAndStem τ (seqPrefix xI j)).1 (xI j)) =
@@ -409,12 +409,12 @@ private lemma countable_of_isWinningTwo_unfoldedPayoff {A : Set (ℕ → ℕ)}
     not_not] at hnot
   choose nextMove hnext_leg hnext_pre using
     fun p : {ms : List ℕ // seqPrefix x (tauHistoryAndStem τ ms).2.length =
-      (tauHistoryAndStem τ ms).2} ↦ hnot p.1 p.2
+      (tauHistoryAndStem τ ms).2} ↦ hnot p.val p.property
   let msSeq : ℕ → {ms : List ℕ // seqPrefix x (tauHistoryAndStem τ ms).2.length =
       (tauHistoryAndStem τ ms).2} :=
-    Nat.rec ⟨[], rfl⟩ fun _ p ↦ ⟨p.1 ++ [nextMove p], hnext_pre p⟩
+    Nat.rec ⟨[], rfl⟩ fun _ p ↦ ⟨p.val ++ [nextMove p], hnext_pre p⟩
   let xI : ℕ → ℕ := fun j ↦ nextMove (msSeq j)
-  have hprefix (j : ℕ) : seqPrefix xI j = (msSeq j).1 :=
+  have hprefix (j : ℕ) : seqPrefix xI j = (msSeq j).val :=
     Nat.rec rfl (fun _ ih ↦ by rw [seqPrefix_succ, ih]) j
   refine hwin (followsTwo_playAgainstTwo τ xI)
     ⟨fun j ↦ playAgainstTwo_two_mul τ xI j ▸ hnext_leg (msSeq j), ?_⟩
@@ -425,7 +425,7 @@ private lemma countable_of_isWinningTwo_unfoldedPayoff {A : Set (ℕ → ℕ)}
         (unfoldedStem (playAgainstTwo τ xI) (i + 1)).length =
         seqPrefix x (unfoldedStem (playAgainstTwo τ xI) (i + 1)).length := by
       rw [seqPrefix_unfoldedPlayMap_unfoldedStem]
-      have hm := (msSeq (i + 1)).2
+      have hm := (msSeq (i + 1)).property
       rw [← hprefix (i + 1), (tauHistoryAndStem_seqPrefix τ xI (i + 1)).2] at hm; exact hm.symm
     have hget := congrArg (fun l : List ℕ ↦ l[i]?) hpre
     rwa [List.getElem?_eq_getElem (by simpa [length_seqPrefix] using hlen),
@@ -621,8 +621,8 @@ lemma baireStrategyOneToZFSet_def (σ : Descriptive.PlayerOneStrategy ℕ) :
 /-- The `ZFSet` encoding `baireStrategyOneToZFSet` of Player I strategies is injective. -/
 theorem baireStrategyOneToZFSet_injective : Function.Injective baireStrategyOneToZFSet.{u} := by
   intro σ₁ σ₂ hEq; funext s
-  simpa [Nat.even_iff.mp s.2] using
-    congrFun (baireRealToZFSet_injective hEq) (Denumerable.eqv (List ℕ) s.1)
+  simpa [Nat.even_iff.mp s.property] using
+    congrFun (baireRealToZFSet_injective hEq) (Denumerable.eqv (List ℕ) s.val)
 
 @[simp] lemma baireStrategyOneToZFSet_inj {σ₁ σ₂ : Descriptive.PlayerOneStrategy ℕ} :
     baireStrategyOneToZFSet.{u} σ₁ = baireStrategyOneToZFSet.{u} σ₂ ↔ σ₁ = σ₂ :=
@@ -645,8 +645,8 @@ lemma baireStrategyTwoToZFSet_def (τ : Descriptive.PlayerTwoStrategy ℕ) :
 /-- The `ZFSet` encoding `baireStrategyTwoToZFSet` of Player II strategies is injective. -/
 theorem baireStrategyTwoToZFSet_injective : Function.Injective baireStrategyTwoToZFSet.{u} := by
   intro τ₁ τ₂ hEq; funext s
-  simpa [Nat.odd_iff.mp s.2] using
-    congrFun (baireRealToZFSet_injective hEq) (Denumerable.eqv (List ℕ) s.1)
+  simpa [Nat.odd_iff.mp s.property] using
+    congrFun (baireRealToZFSet_injective hEq) (Denumerable.eqv (List ℕ) s.val)
 
 @[simp] lemma baireStrategyTwoToZFSet_inj {τ₁ τ₂ : Descriptive.PlayerTwoStrategy ℕ} :
     baireStrategyTwoToZFSet.{u} τ₁ = baireStrategyTwoToZFSet.{u} τ₂ ↔ τ₁ = τ₂ :=
@@ -666,14 +666,14 @@ private lemma sep_isOrdinal_mem_definablePowerset {t : ZFSet.{u}} (ht : t.IsTran
   let ψ : Language.set.BoundedFormula (t : ZFClass.{u}) 1 :=
     BoundedFormula.relabel (fun e : Empty ↦ e.elim) thetaOrd
   refine mem_definablePowerset_iff_boundedFormula.mpr ⟨sep_subset, ψ, fun z ↦ ?_⟩
-  have hrel : ψ.Realize id ![z] ↔ z.1.IsOrdinal := by
+  have hrel : ψ.Realize id ![z] ↔ z.val.IsOrdinal := by
     simp only [ψ, BoundedFormula.realize_relabel, Fin.natAdd_zero, Fin.cast_refl, Function.comp_id]
     exact realize_thetaOrd_iff_isOrdinal (ZFClass.isTransitiveClass_coe_iff.mpr ht) _ z
-  rw [hrel, mem_sep]; exact and_iff_right z.2
+  rw [hrel, mem_sep]; exact and_iff_right z.property
 
 private lemma stage_mem_of_lt {F : Ordinal.{u} → ZFSet.{u}}
     (htr : ∀ α, (F α).IsTransitive) (hsucc : ∀ α, (F α).definablePowerset ⊆ F (α + 1))
-    (hlim : ∀ o, IsSuccLimit o → F o = iUnion fun b : Set.Iio o ↦ F b.1)
+    (hlim : ∀ o, IsSuccLimit o → F o = iUnion fun b : Set.Iio o ↦ F b.val)
     {α β : Ordinal.{u}} (h : α < β) : F α ∈ F β := by
   induction β using Ordinal.limitRecOn with
   | zero => exact (not_lt_bot h).elim
@@ -689,13 +689,13 @@ private lemma stage_mem_of_lt {F : Ordinal.{u} → ZFSet.{u}}
 /-- Stage $L_\alpha(\mathbb{R})$ of Gödel's constructible reals hierarchy. -/
 noncomputable def constructibleRealsStage (α : Ordinal.{u}) : ZFSet.{u} :=
   limitRecOn α (vonNeumann omega0 ∪ baireSetToZFSet.{u} Set.univ)
-    (fun _ s ↦ definablePowerset s) (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.1 β.2)
+    (fun _ s ↦ definablePowerset s) (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.val β.property)
 
 lemma constructibleRealsStage_def (α : Ordinal.{u}) :
     constructibleRealsStage α =
       limitRecOn α (vonNeumann omega0 ∪ baireSetToZFSet.{u} Set.univ)
         (fun _ s ↦ definablePowerset s)
-        (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.1 β.2) := rfl
+        (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.val β.property) := rfl
 
 @[simp] theorem constructibleRealsStage_zero :
     constructibleRealsStage (0 : Ordinal.{u}) =
@@ -707,7 +707,7 @@ lemma constructibleRealsStage_def (α : Ordinal.{u}) :
 
 /-- At a limit ordinal `o`, $L_o(\mathbb{R}) = \bigcup_{\beta < o} L_\beta(\mathbb{R})$. -/
 theorem constructibleRealsStage_of_isSuccLimit {o : Ordinal.{u}} (ho : IsSuccLimit o) :
-    constructibleRealsStage o = iUnion fun b : Set.Iio o ↦ constructibleRealsStage b.1 :=
+    constructibleRealsStage o = iUnion fun b : Set.Iio o ↦ constructibleRealsStage b.val :=
   limitRecOn_limit o _ _ _ ho
 
 /-- The constructible reals universe $L(\mathbb{R}) = \bigcup_{\alpha} L_\alpha(\mathbb{R})$. -/
@@ -736,7 +736,8 @@ theorem isTransitive_constructibleRealsStage (α : Ordinal.{u}) :
         ((rank_toZFSet _).trans_lt (natCast_lt_omega0 (f n))))
   | add_one _ ih => rw [constructibleRealsStage_add_one]; exact ih.definablePowerset
   | limit _ hlim ih =>
-    rw [constructibleRealsStage_of_isSuccLimit hlim]; exact IsTransitive.iUnion fun b ↦ ih b.1 b.2
+    rw [constructibleRealsStage_of_isSuccLimit hlim]; exact IsTransitive.iUnion fun b ↦ ih b.val
+        b.property
 
 /-- The constructible reals universe $L(\mathbb{R})$ is a transitive class. -/
 theorem isTransitiveClass_constructibleReals : ZFClass.IsTransitiveClass constructibleReals.{u} :=
@@ -803,8 +804,8 @@ theorem isAlmostUniversal_constructibleReals : ZFClass.IsAlmostUniversal constru
   | limit γ hγ ih =>
     rw [constructibleRealsStage_of_isSuccLimit hγ]; ext z; rw [mem_sep, mem_iUnion]
     refine ⟨fun ⟨⟨b, hzb⟩, hord⟩ ↦ ?_, fun hz ↦ ?_⟩
-    · obtain ⟨δ, hδ, rfl⟩ := mem_toZFSet_iff.mp (ih b.1 b.2 ▸ mem_sep.mpr ⟨hzb, hord⟩)
-      exact toZFSet_mem_toZFSet_iff.mpr (hδ.trans ((add_lt_add_iff_left omega0).mpr b.2))
+    · obtain ⟨δ, hδ, rfl⟩ := mem_toZFSet_iff.mp (ih b.val b.property ▸ mem_sep.mpr ⟨hzb, hord⟩)
+      exact toZFSet_mem_toZFSet_iff.mpr (hδ.trans ((add_lt_add_iff_left omega0).mpr b.property))
     · obtain ⟨δ, hδ, rfl⟩ := mem_toZFSet_iff.mp hz
       obtain ⟨b, hbγ, hδb⟩ : ∃ b < γ, δ < omega0 + b := by
         rcases lt_or_ge δ omega0 with hlt | hge
@@ -942,13 +943,14 @@ theorem satisfiesDependentChoices_univ : SatisfiesDependentChoices (Set.univ : Z
     exact hXne (ZFSet.ext fun z ↦
       ⟨fun hz ↦ (hemp z hz).elim, fun hz ↦ (notMem_empty z hz).elim⟩)
   let seq : ℕ → {z : ZFSet.{u} // z ∈ X} := Nat.rec ⟨x₀, hx₀⟩ fun _ cur ↦
-    ⟨Classical.choose (htot cur.1 cur.2), (Classical.choose_spec (htot cur.1 cur.2)).1⟩
-  let f : ZFSet.{u} := iUnion fun n : ℕ ↦ {pair (n : Ordinal.{u}).toZFSet (seq n).1}
+    ⟨Classical.choose (htot cur.val cur.property), (Classical.choose_spec
+        (htot cur.val cur.property)).1⟩
+  let f : ZFSet.{u} := iUnion fun n : ℕ ↦ {pair (n : Ordinal.{u}).toZFSet (seq n).val}
   refine ⟨f, trivial, ⟨fun p hp ↦ ?_, fun u hu ↦ ?_⟩, fun n x y hnx hny ↦ ?_⟩
   · simp only [f, mem_iUnion, mem_singleton] at hp; rcases hp with ⟨n, rfl⟩
-    exact pair_mem_prod.mpr ⟨toZFSet_mem_toZFSet_iff.mpr (natCast_lt_omega0 n), (seq n).2⟩
+    exact pair_mem_prod.mpr ⟨toZFSet_mem_toZFSet_iff.mpr (natCast_lt_omega0 n), (seq n).property⟩
   · obtain ⟨o, ho, rfl⟩ := mem_toZFSet_iff.mp hu; obtain ⟨n, rfl⟩ := lt_omega0.mp ho
-    refine ⟨(seq n).1, by simp only [f, mem_iUnion, mem_singleton]; exact ⟨n, rfl⟩,
+    refine ⟨(seq n).val, by simp only [f, mem_iUnion, mem_singleton]; exact ⟨n, rfl⟩,
       fun _ hw ↦ ?_⟩
     simp only [f, mem_iUnion, mem_singleton, pair_inj] at hw
     rcases hw with ⟨m, hm, rfl⟩; rw [Nat.cast_injective (toZFSet_injective hm)]
@@ -956,7 +958,7 @@ theorem satisfiesDependentChoices_univ : SatisfiesDependentChoices (Set.univ : Z
     rcases hnx with ⟨m₁, hm₁, rfl⟩; rcases hny with ⟨m₂, hm₂, rfl⟩
     obtain rfl := Nat.cast_injective (toZFSet_injective hm₁)
     obtain rfl := Nat.cast_injective (toZFSet_injective hm₂)
-    exact (Classical.choose_spec (htot (seq n).1 (seq n).2)).2
+    exact (Classical.choose_spec (htot (seq n).val (seq n).property)).2
 
 /-- Negative witness: $V_\omega$ refutes Dependent Choices. -/
 theorem not_satisfiesDependentChoices_vonNeumann_omega0 :
@@ -1058,7 +1060,7 @@ theorem satisfiesRealDeterminacy_open_union_reals :
     · exact baireSetToZFSet_injective hEq ▸ hB
     · by_cases hemp : A = ∅
       · exact hemp ▸ isOpen_empty
-      · obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+      · obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hemp
         have hlt := rank_baireRealToZFSet_eq_omega0 y ▸
           rank_lt_of_mem (mem_baireSetToZFSet_iff.{u}.mpr hy)
         exact ((rank_baireRealToZFSet_eq_omega0 x ▸
@@ -1082,7 +1084,7 @@ theorem satisfiesRealDeterminacy_zero_model :
           baireRealToZFSet.{u} x := mem_baireRealToZFSet_iff.mpr ⟨0, rfl⟩
       rw [hEq, mem_baireSetToZFSet] at h0
       exact h0.elim fun _ ⟨h, _⟩ ↦ h
-    · obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hemp
       have hlt := rank_baireRealToZFSet_eq_omega0 y ▸
         rank_lt_of_mem (mem_baireSetToZFSet_iff.{u}.mpr hy)
       exact (rank_baireRealToZFSet_eq_omega0 x ▸ congrArg ZFSet.rank hEq).not_lt hlt
@@ -1154,7 +1156,7 @@ open FirstOrder FirstOrder.Language
 /-- Canonical $\mathcal{L}_{\in, P}$-structure `(M, ∈, A ∩ M)` on `M : ZFClass.{u}`. -/
 @[instance_reducible]
 def setWithPredStructure (A M : ZFClass.{u}) : Language.setWithPred.Structure M :=
-  setWithPredStructureOfRel (Subrel (· ∈ ·) (· ∈ M)) (fun z ↦ z.1 ∈ A)
+  setWithPredStructureOfRel (Subrel (· ∈ ·) (· ∈ M)) (fun z ↦ z.val ∈ A)
 
 private lemma isExpansionOn_setToSetWithPred (A M : ZFClass.{u}) :
     let _ := setWithPredStructure A M
@@ -1176,14 +1178,14 @@ noncomputable def relDefinablePowerset (A : ZFClass.{u}) (x : ZFSet.{u}) : ZFSet
     ZFClass.setWithPredStructure A (x : ZFClass.{u})
   x.powerset.sep fun y ↦
     ∃ φ : Language.setWithPred.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-      ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z])
+      ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z])
 
 lemma relDefinablePowerset_def (A : ZFClass.{u}) (x : ZFSet.{u}) : relDefinablePowerset A x =
     let _ : Language.setWithPred.Structure (x : ZFClass.{u}) :=
       ZFClass.setWithPredStructure A (x : ZFClass.{u})
     x.powerset.sep fun y ↦
       ∃ φ : Language.setWithPred.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-        ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z]) := rfl
+        ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z]) := rfl
 
 @[simp, grind =] theorem mem_relDefinablePowerset_iff {A : ZFClass.{u}} {x y : ZFSet.{u}} :
     y ∈ relDefinablePowerset A x ↔
@@ -1191,7 +1193,7 @@ lemma relDefinablePowerset_def (A : ZFClass.{u}) (x : ZFSet.{u}) : relDefinableP
         let _ : Language.setWithPred.Structure (x : ZFClass.{u}) :=
           ZFClass.setWithPredStructure A (x : ZFClass.{u})
         ∃ φ : Language.setWithPred.Formula ((x : ZFClass.{u}) ⊕ Fin 1),
-          ∀ z : (x : ZFClass.{u}), z.1 ∈ y ↔ φ.Realize (Sum.elim id ![z]) := by
+          ∀ z : (x : ZFClass.{u}), z.val ∈ y ↔ φ.Realize (Sum.elim id ![z]) := by
   rw [relDefinablePowerset_def, mem_sep, mem_powerset]
 
 /-- Every element of `relDefinablePowerset A x` is a subset of `x`. -/
@@ -1220,11 +1222,11 @@ theorem IsTransitive.relDefinablePowerset {A : ZFClass.{u}} {x : ZFSet.{u}}
 /-- Stage $L_\alpha[A]$ of Gödel's relativized constructible hierarchy over `A : ZFClass.{u}`. -/
 noncomputable def relConstructibleStage (A : ZFClass.{u}) (α : Ordinal.{u}) : ZFSet.{u} :=
   Ordinal.limitRecOn α ∅ (fun _ s ↦ relDefinablePowerset A s)
-    (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.1 β.2)
+    (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.val β.property)
 
 lemma relConstructibleStage_def (A : ZFClass.{u}) (α : Ordinal.{u}) :
     relConstructibleStage A α = Ordinal.limitRecOn α ∅ (fun _ s ↦ relDefinablePowerset A s)
-      (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.1 β.2) := rfl
+      (fun _ _ IH ↦ iUnion fun β : Set.Iio _ ↦ IH β.val β.property) := rfl
 
 @[simp] theorem relConstructibleStage_zero (A : ZFClass.{u}) :
     relConstructibleStage A (0 : Ordinal.{u}) = ∅ := Ordinal.limitRecOn_zero _ _ _
@@ -1236,7 +1238,7 @@ lemma relConstructibleStage_def (A : ZFClass.{u}) (α : Ordinal.{u}) :
 /-- At a limit ordinal `o`, $L_o[A] = \bigcup_{\beta < o} L_\beta[A]$. -/
 theorem relConstructibleStage_of_isSuccLimit (A : ZFClass.{u}) {o : Ordinal.{u}}
     (ho : IsSuccLimit o) :
-    relConstructibleStage A o = iUnion fun b : Set.Iio o ↦ relConstructibleStage A b.1 :=
+    relConstructibleStage A o = iUnion fun b : Set.Iio o ↦ relConstructibleStage A b.val :=
   Ordinal.limitRecOn_limit o _ _ _ ho
 
 /-- The relativized constructible class $L[A] = \bigcup_{\alpha} L_\alpha[A]$. -/
@@ -1258,7 +1260,8 @@ theorem isTransitive_relConstructibleStage (A : ZFClass.{u}) (α : Ordinal.{u}) 
   | zero => simp
   | add_one _ ih => rw [relConstructibleStage_add_one]; exact ih.relDefinablePowerset
   | limit _ hγ ih =>
-    rw [relConstructibleStage_of_isSuccLimit A hγ]; exact IsTransitive.iUnion fun b ↦ ih b.1 b.2
+    rw [relConstructibleStage_of_isSuccLimit A hγ]; exact IsTransitive.iUnion fun b ↦ ih b.val
+        b.property
 
 /-- The relativized constructible universe $L[A]$ is a transitive class. -/
 theorem isTransitiveClass_relConstructibleClass (A : ZFClass.{u}) :
@@ -1276,7 +1279,7 @@ theorem relConstructibleStage_subset_vonNeumann (A : ZFClass.{u}) (α : Ordinal.
     exact fun _ hy ↦ mem_powerset.mpr ((subset_of_mem_relDefinablePowerset hy).trans ih)
   | limit _ hγ ih =>
     rw [relConstructibleStage_of_isSuccLimit A hγ, vonNeumann_of_isSuccPrelimit hγ.isSuccPrelimit]
-    exact fun _ hw ↦ let ⟨b, hb⟩ := mem_iUnion.mp hw; mem_iUnion.mpr ⟨b, ih b.1 b.2 hb⟩
+    exact fun _ hw ↦ let ⟨b, hb⟩ := mem_iUnion.mp hw; mem_iUnion.mpr ⟨b, ih b.val b.property hb⟩
 
 /-- The relativized constructible stages $L_\alpha[A]$ are monotone in $\alpha$. -/
 theorem relConstructibleStage_subset_of_le (A : ZFClass.{u}) {α β : Ordinal.{u}} (h : α ≤ β) :
@@ -1350,28 +1353,28 @@ def HasRealSharp (x : ℕ → ℕ) : Prop :=
   let _ := relConstructibleRealStructure.{u} x
   ∃ (j : Language.setWithPred.ElementaryEmbedding
       (relConstructibleReal.{u} x) (relConstructibleReal.{u} x)) (κ : Ordinal.{u}),
-    (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).1 = ξ.toZFSet) ∧
-    κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).1
+    (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).val = ξ.toZFSet) ∧
+    κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).val
 
 lemma hasRealSharp_def (x : ℕ → ℕ) : HasRealSharp.{u} x =
     let _ := relConstructibleRealStructure.{u} x
     ∃ (j : Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x)) (κ : Ordinal.{u}),
-      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).1 = ξ.toZFSet) ∧
-      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).1 := rfl
+      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).val = ξ.toZFSet) ∧
+      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).val := rfl
 
 @[simp, grind =] lemma hasRealSharp_iff {x : ℕ → ℕ} : HasRealSharp.{u} x ↔
     let _ := relConstructibleRealStructure.{u} x
     ∃ (j : Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x)) (κ : Ordinal.{u}),
-      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).1 = ξ.toZFSet) ∧
-      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).1 := Iff.rfl
+      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).val = ξ.toZFSet) ∧
+      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).val := Iff.rfl
 
 /-- Non-triviality witness: the identity elementary embedding never witnesses a critical point. -/
 theorem not_crit_refl_hasRealSharp (x : ℕ → ℕ) (κ : Ordinal.{u}) :
     let _ := relConstructibleRealStructure.{u} x
     κ.toZFSet ∉ (ElementaryEmbedding.refl Language.setWithPred (relConstructibleReal.{u} x)
-      ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).1 :=
+      ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).val :=
   ZFSet.mem_irrefl κ.toZFSet
 
 /-- Any critical point witnessing `HasRealSharp x` is strictly positive (`0 < κ`), since every
@@ -1380,22 +1383,22 @@ theorem HasRealSharp.exists_pos_crit {x : ℕ → ℕ} (h : HasRealSharp.{u} x) 
     let _ := relConstructibleRealStructure.{u} x
     ∃ (j : Language.setWithPred.ElementaryEmbedding
         (relConstructibleReal.{u} x) (relConstructibleReal.{u} x)) (κ : Ordinal.{u}), 0 < κ ∧
-      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).1 = ξ.toZFSet) ∧
-      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).1 := by
+      (∀ ξ < κ, (j ⟨ξ.toZFSet, toZFSet_mem_relConstructibleClass _ ξ⟩).val = ξ.toZFSet) ∧
+      κ.toZFSet ∈ (j ⟨κ.toZFSet, toZFSet_mem_relConstructibleClass _ κ⟩).val := by
   let _ := relConstructibleRealStructure.{u} x
   obtain ⟨j, κ, hfix, hcrit⟩ := h
   refine ⟨j, κ, pos_iff_ne_zero.mpr fun h0 ↦ ?_, hfix, hcrit⟩
   subst h0
   let φEmpty : Language.setWithPred.Formula (Fin 1) :=
     (Language.setWithPredMemSymb.boundedFormula₂ (&0) (Term.var (Sum.inl 0))).not.all
-  have hreal (u : relConstructibleReal.{u} x) : φEmpty.Realize ![u] ↔ u.1 = ∅ :=
+  have hreal (u : relConstructibleReal.{u} x) : φEmpty.Realize ![u] ↔ u.val = ∅ :=
     ⟨fun hall ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ (hall ⟨z,
-      (ZFSet.isTransitiveClass_relConstructibleClass _) u.2 hz⟩ hz).elim,
+      (ZFSet.isTransitiveClass_relConstructibleClass _) u.property hz⟩ hz).elim,
       fun hz ↦ (ZFSet.notMem_empty z hz).elim⟩,
-     fun hu a ha ↦ ZFSet.notMem_empty a.1 (hu ▸ ha)⟩
+     fun hu a ha ↦ ZFSet.notMem_empty a.val (hu ▸ ha)⟩
   let z0 : relConstructibleReal.{u} x :=
     ⟨(0 : Ordinal.{u}).toZFSet, toZFSet_mem_relConstructibleClass _ 0⟩
-  have hj0 : (j z0).1 = ∅ := (hreal (j z0)).mp <|
+  have hj0 : (j z0).val = ∅ := (hreal (j z0)).mp <|
     (funext (Fin.forall_fin_one.mpr rfl) : j ∘ ![z0] = ![j z0]) ▸
       (j.map_formula φEmpty ![z0]).mpr ((hreal z0).mpr Ordinal.toZFSet_zero)
   exact ZFSet.notMem_empty _ (hj0 ▸ hcrit)

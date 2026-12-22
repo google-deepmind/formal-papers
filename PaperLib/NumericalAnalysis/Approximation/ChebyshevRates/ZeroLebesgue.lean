@@ -50,6 +50,11 @@ inequality for degree-$n$ polynomials.
   `Polynomial.Chebyshev.abs_eval_le_of_natDegree_le_chebyshevZeroNode`,
   `Polynomial.Chebyshev.norm_chebyshevZeroProjector_le_sqrt_sum_sq`: discrete Chebyshev
   orthogonality and the sharp uniform-to-nodal-$\ell^2$ inequality on $[-1, 1]$.
+
+## References
+
+* Zewen Shen, Kirill Serkh, *Rapid evaluation of Newtonian potentials on planar domains*,
+  arXiv:2208.10443 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,13 +74,13 @@ $(\cos \theta - x_j)\,\ell_j(\cos \theta) =
 theorem mul_eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) :
     (Real.cos θ - chebyshevZeroNode n j) *
         (Lagrange.basis Finset.univ (chebyshevZeroNode n) j).eval (Real.cos θ) =
-      (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) *
-        Real.sin ((2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) / (n + 1 : ℝ) := by
+      (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) *
+        Real.sin ((2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) / (n + 1 : ℝ) := by
   have hm_ne : (n + 1 : ℝ) ≠ 0 := by positivity
-  set φj : ℝ := (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))
+  set φj : ℝ := (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))
   have hφj_lt : φj < Real.pi := by
     dsimp only [φj]; rw [div_lt_iff₀ (by positivity), mul_comm Real.pi]
-    have hj_le : (j.1 : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
+    have hj_le : (j.val : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
     exact mul_lt_mul_of_pos_right (by linarith) Real.pi_pos
   have hsin_pos : 0 < Real.sin φj := Real.sin_pos_of_pos_of_lt_pi (by positivity) hφj_lt
   set P : ℝ[X] := T ℝ (n + 1)
@@ -104,7 +109,7 @@ theorem mul_eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : �
       ((hasDerivAt_id' φ).const_mul (n + 1 : ℝ)).cos
     linarith [(hd1.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ (hP_cos s).symm)).unique hd2]
   have hQ_val : Q.eval (chebyshevZeroNode n j) =
-      (-1 : ℝ) ^ j.1 * (n + 1 : ℝ) / Real.sin φj := by
+      (-1 : ℝ) ^ j.val * (n + 1 : ℝ) / Real.sin φj := by
     have hQP : Q.eval (chebyshevZeroNode n j) = P.derivative.eval (chebyshevZeroNode n j) := by
       rw [show P.derivative = Q + (Polynomial.X - Polynomial.C (chebyshevZeroNode n j)) *
         Q.derivative by rw [← hPQ, Polynomial.derivative_mul, Polynomial.derivative_sub,
@@ -112,11 +117,11 @@ theorem mul_eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : �
     rw [hQP, chebyshevZeroNode_def]
     change P.derivative.eval (Real.cos φj) = _
     have hid := hP_deriv_cos φj
-    rw [show (n + 1 : ℝ) * φj = Real.pi / 2 + ((j.1 : ℤ) : ℝ) * Real.pi by
+    rw [show (n + 1 : ℝ) * φj = Real.pi / 2 + ((j.val : ℤ) : ℝ) * Real.pi by
           dsimp only [φj]; push_cast; field_simp [hm_ne]; ring,
       Real.sin_add_int_mul_pi, Real.sin_pi_div_two, mul_one, zpow_natCast] at hid
     rw [eq_div_iff hsin_pos.ne']; linarith
-  set s : ℝ := (-1 : ℝ) ^ j.1 * Real.sin φj / (n + 1 : ℝ)
+  set s : ℝ := (-1 : ℝ) ^ j.val * Real.sin φj / (n + 1 : ℝ)
   have hQ_basis : s • Q = Lagrange.basis Finset.univ (chebyshevZeroNode n) j := by
     have hinj := (injective_chebyshevZeroNode n).injOn (s := (Finset.univ : Finset (Fin (n + 1))))
     have hd1 : (s • Q).degree < ↑(Finset.univ : Finset (Fin (n + 1))).card := by
@@ -291,14 +296,14 @@ $\ell_j(\cos \theta) = K_{n+1}(\theta + \varphi_j) + K_{n+1}(\theta - \varphi_j)
 theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) :
     (Lagrange.basis Finset.univ (chebyshevZeroNode n) j).eval (Real.cos θ) =
       chebyshevZeroDirichletKernel (n + 1)
-          (θ + (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) +
+          (θ + (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) +
         chebyshevZeroDirichletKernel (n + 1)
-          (θ - (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) := by
+          (θ - (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) := by
   have hm_ne : (n + 1 : ℝ) ≠ 0 := by positivity
-  set φj : ℝ := (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))
+  set φj : ℝ := (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))
   have hφj_lt : φj < Real.pi := by
     dsimp only [φj]; rw [div_lt_iff₀ (by positivity), mul_comm Real.pi]
-    have hj_le : (j.1 : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
+    have hj_le : (j.val : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
     exact mul_lt_mul_of_pos_right (by linarith) Real.pi_pos
   have hsin_φj : 0 < Real.sin φj := Real.sin_pos_of_pos_of_lt_pi (by positivity) hφj_lt
   have hcos_sub : Real.cos θ - chebyshevZeroNode n j =
@@ -320,7 +325,7 @@ theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) 
         exact mul_ne_zero (zpow_ne_zero k (by norm_num)) (neg_ne_zero.mpr hsin_φj.ne')
       have hsin_m : Real.sin (((n + 1 : ℕ) : ℝ) * (θ - φj)) = 0 := by
         rw [show ((n + 1 : ℕ) : ℝ) * (θ - φj) =
-          ((2 * (n + 1 : ℤ) * k - (2 * (j.1 : ℤ) + 1) : ℤ) : ℝ) * Real.pi by
+          ((2 * (n + 1 : ℤ) * k - (2 * (j.val : ℤ) + 1) : ℤ) : ℝ) * Real.pi by
             rw [hθ]; dsimp only [φj]; push_cast; field_simp [hm_ne]; ring,
           Real.sin_int_mul_pi]
       rw [chebyshevZeroDirichletKernel_of_sin_half_eq_zero (Nat.succ_pos n) hs_plus,
@@ -333,7 +338,7 @@ theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) 
         exact mul_ne_zero (zpow_ne_zero k (by norm_num)) hsin_φj.ne'
       have hsin_m : Real.sin (((n + 1 : ℕ) : ℝ) * (θ + φj)) = 0 := by
         rw [show ((n + 1 : ℕ) : ℝ) * (θ + φj) =
-          ((2 * (n + 1 : ℤ) * k + (2 * (j.1 : ℤ) + 1) : ℤ) : ℝ) * Real.pi by
+          ((2 * (n + 1 : ℤ) * k + (2 * (j.val : ℤ) + 1) : ℤ) : ℝ) * Real.pi by
             rw [hθ]; dsimp only [φj]; push_cast; field_simp [hm_ne]; ring,
           Real.sin_int_mul_pi]
       rw [chebyshevZeroDirichletKernel_of_sin_half_ne_zero (n + 1) hs_plus_ne,
@@ -344,15 +349,15 @@ theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) 
     rw [chebyshevZeroDirichletKernel_of_sin_half_ne_zero (n + 1) hs_plus,
       chebyshevZeroDirichletKernel_of_sin_half_ne_zero (n + 1) hs_minus]
     have hsin_plus : Real.sin (((n + 1 : ℕ) : ℝ) * (θ + φj)) =
-        (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) := by
+        (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) := by
       rw [show ((n + 1 : ℕ) : ℝ) * (θ + φj) =
-          ((n + 1 : ℝ) * θ + Real.pi / 2) + ((j.1 : ℤ) : ℝ) * Real.pi by
+          ((n + 1 : ℝ) * θ + Real.pi / 2) + ((j.val : ℤ) : ℝ) * Real.pi by
             dsimp only [φj]; push_cast; field_simp [hm_ne]; ring,
         Real.sin_add_int_mul_pi, Real.sin_add_pi_div_two, zpow_natCast, mul_comm]
     have hsin_minus : Real.sin (((n + 1 : ℕ) : ℝ) * (θ - φj)) =
-        -((-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ)) := by
+        -((-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ)) := by
       rw [show ((n + 1 : ℕ) : ℝ) * (θ - φj) =
-          ((n + 1 : ℝ) * θ - Real.pi / 2) - ((j.1 : ℤ) : ℝ) * Real.pi by
+          ((n + 1 : ℝ) * θ - Real.pi / 2) - ((j.val : ℤ) : ℝ) * Real.pi by
             dsimp only [φj]; push_cast; field_simp [hm_ne]; ring,
         Real.sin_sub_int_mul_pi, Real.sin_sub_pi_div_two, zpow_natCast]
       ring
@@ -361,7 +366,7 @@ theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) 
       rw [← Real.sin_sub, show (θ - φj) / 2 - (θ + φj) / 2 = -φj by ring, Real.sin_neg]
     have hid : (Real.cos θ - chebyshevZeroNode n j) *
         (Lagrange.basis Finset.univ (chebyshevZeroNode n) j).eval (Real.cos θ) =
-        (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) * Real.sin φj / (n + 1 : ℝ) :=
+        (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) * Real.sin φj / (n + 1 : ℝ) :=
       mul_eval_basis_chebyshevZeroNode_cos n j θ
     apply mul_left_cancel₀ hne
     rw [hid, hsin_plus, hsin_minus, hcos_sub]
@@ -369,20 +374,20 @@ theorem eval_basis_chebyshevZeroNode_cos (n : ℕ) (j : Fin (n + 1)) (θ : ℝ) 
     apply mul_right_cancel₀ (show 2 * (n + 1 : ℝ) * Real.sin ((θ + φj) / 2) *
         Real.sin ((θ - φj) / 2) ≠ 0 by
       exact mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hm_ne) hs_plus) hs_minus)
-    calc (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) * Real.sin φj / (n + 1 : ℝ) *
+    calc (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) * Real.sin φj / (n + 1 : ℝ) *
           (2 * (n + 1 : ℝ) * Real.sin ((θ + φj) / 2) * Real.sin ((θ - φj) / 2))
-        = (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) *
+        = (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) *
             (2 * Real.sin φj * Real.sin ((θ + φj) / 2) * Real.sin ((θ - φj) / 2)) := by
             field_simp [hm_ne]
-      _ = (-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) *
+      _ = (-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) *
             (-2 * Real.sin ((θ + φj) / 2) * Real.sin ((θ - φj) / 2) *
               (Real.sin ((θ - φj) / 2) * Real.cos ((θ + φj) / 2) -
                 Real.cos ((θ - φj) / 2) * Real.sin ((θ + φj) / 2))) := by
             rw [hnum]; ring
       _ = (-2 * Real.sin ((θ + φj) / 2) * Real.sin ((θ - φj) / 2)) *
-            ((-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ) *
+            ((-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ) *
               (Real.cos ((θ + φj) / 2) / Real.sin ((θ + φj) / 2)) / (2 * (n + 1 : ℝ)) +
-            -((-1 : ℝ) ^ j.1 * Real.cos ((n + 1 : ℝ) * θ)) *
+            -((-1 : ℝ) ^ j.val * Real.cos ((n + 1 : ℝ) * θ)) *
               (Real.cos ((θ - φj) / 2) / Real.sin ((θ - φj) / 2)) / (2 * (n + 1 : ℝ))) *
             (2 * (n + 1 : ℝ) * Real.sin ((θ + φj) / 2) * Real.sin ((θ - φj) / 2)) := by
             field_simp [hm_ne, hs_plus, hs_minus]; ring
@@ -416,32 +421,32 @@ $\Lambda_n^{\mathrm{Cheb}}(1) = \frac{1}{n + 1} \sum_{j=0}^n \cot\frac{(2j + 1)\
 theorem lebesgueFunction_chebyshevZeroNode_one (n : ℕ) :
     Lagrange.lebesgueFunction (-1) 1 (chebyshevZeroNode n) ⟨1, by norm_num⟩ =
       (1 / (n + 1 : ℝ)) * ∑ j : Fin (n + 1),
-        Real.cos ((2 * (j.1 : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))) /
-          Real.sin ((2 * (j.1 : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))) := by
+        Real.cos ((2 * (j.val : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))) /
+          Real.sin ((2 * (j.val : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))) := by
   have hm_pos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
   rw [Lagrange.lebesgueFunction_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   dsimp only
-  set α : ℝ := (2 * (j.1 : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))
+  set α : ℝ := (2 * (j.val : ℝ) + 1) * Real.pi / (4 * (n + 1 : ℝ))
   have hα_pos : 0 < α := by dsimp only [α]; positivity
   have hα_lt : α < Real.pi / 2 := by
     dsimp only [α]; rw [div_lt_div_iff₀ (by positivity) two_pos]
-    have hj_le : (j.1 : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
-    have hlt := mul_lt_mul_of_pos_right (show 2 * (j.1 : ℝ) + 1 < 2 * (n + 1 : ℝ) by linarith)
+    have hj_le : (j.val : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
+    have hlt := mul_lt_mul_of_pos_right (show 2 * (j.val : ℝ) + 1 < 2 * (n + 1 : ℝ) by linarith)
       Real.pi_pos
     linarith
   have hsinα : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα_pos (by linarith [Real.pi_pos])
   have hcosα : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith, hα_lt⟩
   have hid := congr_arg abs (mul_eval_basis_chebyshevZeroNode_cos n j 0)
   rw [Real.cos_zero, mul_zero, Real.cos_zero, mul_one] at hid
-  have hφ : (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ)) = 2 * α := by
+  have hφ : (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ)) = 2 * α := by
     dsimp only [α]; field_simp [hm_pos.ne']; ring
   have h1_sub : 1 - chebyshevZeroNode n j = 2 * Real.sin α ^ 2 := by
     rw [chebyshevZeroNode_def, hφ, Real.cos_two_mul', Real.cos_sq']; ring
-  have hsin2 : Real.sin ((2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) =
+  have hsin2 : Real.sin ((2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) =
       2 * Real.sin α * Real.cos α := by
     rw [hφ, Real.sin_two_mul]
-  rw [abs_mul, h1_sub, hsin2, abs_div, abs_mul ((-1 : ℝ) ^ j.1), abs_neg_one_pow, one_mul,
+  rw [abs_mul, h1_sub, hsin2, abs_div, abs_mul ((-1 : ℝ) ^ j.val), abs_neg_one_pow, one_mul,
     abs_of_pos (by positivity : 0 < 2 * Real.sin α ^ 2),
     abs_of_pos (by positivity : 0 < 2 * Real.sin α * Real.cos α), abs_of_pos hm_pos] at hid
   apply mul_left_cancel₀ (show 2 * Real.sin α ^ 2 * (n + 1 : ℝ) ≠ 0 by positivity)
@@ -797,16 +802,17 @@ theorem lebesgueConstant_chebyshevZeroNode_eq_lebesgueFunction_one (n : ℕ) :
     refine (ContinuousMap.norm_le _ (by linarith)).mpr fun t ↦ ?_
     rw [Lagrange.lebesgueFunction_apply, Real.norm_eq_abs,
       abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)]
-    set θ : ℝ := Real.arccos t.1
+    set θ : ℝ := Real.arccos t.val
     have hθ0 : 0 ≤ θ := Real.arccos_nonneg _
-    have hcosθ : Real.cos θ = t.1 := Real.cos_arccos t.2.1 t.2.2
+    have hcosθ : Real.cos θ = t.val := Real.cos_arccos t.property.1 t.property.2
     simp_rw [← hcosθ, eval_basis_chebyshevZeroNode_cos]
     set g : ℝ → ℝ := fun u ↦ |chebyshevZeroDirichletKernel m u|
     have hg_per : Function.Periodic g (2 * Real.pi) := fun u ↦ by
       dsimp only [g]; rw [periodic_chebyshevZeroDirichletKernel m u]
     have htri : ∑ j : Fin m,
-        |chebyshevZeroDirichletKernel m (θ + (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) +
-          chebyshevZeroDirichletKernel m (θ - (2 * (j.1 : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ)))| ≤
+        |chebyshevZeroDirichletKernel m (θ + (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n + 1 : ℝ))) +
+          chebyshevZeroDirichletKernel m (θ - (2 * (j.val : ℝ) + 1) * Real.pi / (2 * (n +
+              1 : ℝ)))| ≤
         ∑ j : Fin m,
           (g (θ + (2 * ((j : ℕ) : ℝ) + 1) * Real.pi / (2 * (m : ℝ))) +
             g (θ - (2 * ((j : ℕ) : ℝ) + 1) * Real.pi / (2 * (m : ℝ)))) :=
@@ -1409,7 +1415,7 @@ theorem norm_chebyshevZeroProjector_le_sqrt_sum_sq (n : ℕ) (f : C(Set.Icc (-1 
   refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
   rw [Real.norm_eq_abs, chebyshevZeroProjector_def, Lagrange.nodalProjector_def,
     Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
-  simpa only [q, v, hnode] using abs_eval_le_of_natDegree_le_chebyshevZeroNode n hq_deg t.2
+  simpa only [q, v, hnode] using abs_eval_le_of_natDegree_le_chebyshevZeroNode n hq_deg t.property
 
 end Polynomial.Chebyshev
 

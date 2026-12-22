@@ -70,6 +70,8 @@ and $q \mapsto q / (1 + q)$.
   DOI `10.1017/cbo9781107326019`.
 - J.-P. Allouche and J. Shallit, *Automatic Sequences*, Cambridge University Press, 2003,
   DOI `10.1017/cbo9780511546563`.
+* Charles Alba, Nathan Hill, *The Farey Sequence, Stern-Brocot Tree and Euclid's Theorem*,
+  arXiv:2011.06318 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,29 +326,29 @@ open _root_.Rat
 /-- The order-preserving Cayley/Möbius bijection `{q : ℚ // 0 < q} ≃o {r : ℚ // 0 < r ∧ r < 1}`
 given by `q ↦ q / (1 + q)` with inverse `r ↦ r / (1 - r)`. -/
 @[expose] def cayleyUnitEquiv : {q : ℚ // 0 < q} ≃o {r : ℚ // 0 < r ∧ r < 1} where
-  toFun q := ⟨q.1 / (1 + q.1), div_pos q.2 (by linarith [q.2]),
-    (div_lt_one (by linarith [q.2])).mpr (by linarith [q.2])⟩
-  invFun r := ⟨r.1 / (1 - r.1), div_pos r.2.1 (by linarith [r.2.2])⟩
+  toFun q := ⟨q.val / (1 + q.val), div_pos q.property (by linarith [q.property]),
+    (div_lt_one (by linarith [q.property])).mpr (by linarith [q.property])⟩
+  invFun r := ⟨r.val / (1 - r.val), div_pos r.property.1 (by linarith [r.property.2])⟩
   left_inv q := by
     ext; dsimp only
-    have h1 : 1 + q.1 ≠ 0 := by linarith [q.2]
-    have h2 : 1 - q.1 / (1 + q.1) = 1 / (1 + q.1) := by field_simp; ring
+    have h1 : 1 + q.val ≠ 0 := by linarith [q.property]
+    have h2 : 1 - q.val / (1 + q.val) = 1 / (1 + q.val) := by field_simp; ring
     rw [h2]; field_simp
   right_inv r := by
     ext; dsimp only
-    have h1 : 1 - r.1 ≠ 0 := by linarith [r.2.2]
-    have h2 : 1 + r.1 / (1 - r.1) = 1 / (1 - r.1) := by field_simp; ring
+    have h1 : 1 - r.val ≠ 0 := by linarith [r.property.2]
+    have h2 : 1 + r.val / (1 - r.val) = 1 / (1 - r.val) := by field_simp; ring
     rw [h2]; field_simp
   map_rel_iff' {q₁ q₂} := by
-    change q₁.1 / (1 + q₁.1) ≤ q₂.1 / (1 + q₂.1) ↔ q₁.1 ≤ q₂.1
-    rw [div_le_div_iff₀ (by linarith [q₁.2]) (by linarith [q₂.2])]
+    change q₁.val / (1 + q₁.val) ≤ q₂.val / (1 + q₂.val) ↔ q₁.val ≤ q₂.val
+    rw [div_le_div_iff₀ (by linarith [q₁.property]) (by linarith [q₂.property])]
     constructor <;> intro h <;> nlinarith
 
 @[simp, grind =] lemma cayleyUnitEquiv_apply (q : {q : ℚ // 0 < q}) :
-    (cayleyUnitEquiv q : ℚ) = q.1 / (1 + q.1) := rfl
+    (cayleyUnitEquiv q : ℚ) = q.val / (1 + q.val) := rfl
 
 @[simp, grind =] lemma cayleyUnitEquiv_symm_apply (r : {r : ℚ // 0 < r ∧ r < 1}) :
-    (cayleyUnitEquiv.symm r : ℚ) = r.1 / (1 - r.1) := rfl
+    (cayleyUnitEquiv.symm r : ℚ) = r.val / (1 - r.val) := rfl
 
 /-- Evaluation of a binary path `w : List Bool` at the corresponding rational in `(0, 1) ∩ ℚ`
 in the unit-interval Stern–Brocot tree. -/
@@ -378,16 +380,16 @@ theorem unitSternBrocotVal_eq_cayleyUnitEquiv (w : List Bool) :
 /-- Canonical reduced pair of `PaperLib.Rat.unitSternBrocotVal w` equals
 `PaperLib.Int.unitSternBrocotPair w`. -/
 @[simp, grind =] theorem reducedPair_unitSternBrocotVal (w : List Bool) :
-    (unitSternBrocotVal w).1.reducedPair = Int.unitSternBrocotPair w := by
+    (unitSternBrocotVal w).val.reducedPair = Int.unitSternBrocotPair w := by
   rw [coe_unitSternBrocotVal]
   exact (Int.isUnitReducedPair_unitSternBrocotPair w).reducedPair_pairToRat
 
 @[simp, grind =] theorem num_unitSternBrocotVal (w : List Bool) :
-    (unitSternBrocotVal w).1.num = (Int.unitSternBrocotPair w).1 := by
+    (unitSternBrocotVal w).val.num = (Int.unitSternBrocotPair w).1 := by
   simpa only [reducedPair_fst] using congrArg Prod.fst (reducedPair_unitSternBrocotVal w)
 
 @[simp, grind =] theorem den_unitSternBrocotVal (w : List Bool) :
-    ((unitSternBrocotVal w).1.den : ℤ) = (Int.unitSternBrocotPair w).2 := by
+    ((unitSternBrocotVal w).val.den : ℤ) = (Int.unitSternBrocotPair w).2 := by
   simpa only [reducedPair_snd] using congrArg Prod.snd (reducedPair_unitSternBrocotVal w)
 
 @[simp, grind =] lemma unitSternBrocotVal_nil : unitSternBrocotVal [] = ⟨1 / 2, by norm_num⟩ := by
@@ -440,16 +442,16 @@ lemma unitSternBrocotEquiv_symm_eq (r : {r : ℚ // 0 < r ∧ r < 1}) :
 /-- Exact depth bound `(unitSternBrocotEquiv.symm r).length + 2 ≤ r.1.den` for
 `r : {r : ℚ // 0 < r ∧ r < 1}`. -/
 theorem length_unitSternBrocotEquiv_symm_add_two_le (r : {r : ℚ // 0 < r ∧ r < 1}) :
-    (unitSternBrocotEquiv.symm r).length + 2 ≤ r.1.den := by
+    (unitSternBrocotEquiv.symm r).length + 2 ≤ r.val.den := by
   set w := unitSternBrocotEquiv.symm r
   set q := cayleyUnitEquiv.symm r
   have hw_q : sternBrocotEquiv.symm q = w := rfl
   have hq_val : sternBrocotVal w = q := by rw [← hw_q, sternBrocotEquiv_symm_apply_eq]
-  have hlenZ : (w.length : ℤ) + 2 ≤ (q.1.num.natAbs : ℤ) + (q.1.den : ℤ) := by
+  have hlenZ : (w.length : ℤ) + 2 ≤ (q.val.num.natAbs : ℤ) + (q.val.den : ℤ) := by
     exact_mod_cast length_sternBrocotEquiv_symm_add_two_le q
   rw [← hq_val, num_sternBrocotVal, den_sternBrocotVal,
     Int.natAbs_of_nonneg (Int.sternBrocotPair_fst_pos w).le] at hlenZ
-  have hdenZ : (r.1.den : ℤ) = (Int.sternBrocotPair w).1 + (Int.sternBrocotPair w).2 := by
+  have hdenZ : (r.val.den : ℤ) = (Int.sternBrocotPair w).1 + (Int.sternBrocotPair w).2 := by
     rw [← unitSternBrocotEquiv_symm_apply_eq r, den_unitSternBrocotVal,
       Int.unitSternBrocotPair_eq_sternUnitMap_sternBrocotPair, Int.sternUnitMap_apply]
   exact_mod_cast hlenZ.trans_eq hdenZ.symm
@@ -548,17 +550,17 @@ theorem areFareyNeighbors_unitSternBrocotLevel (n i : ℕ) (hi : i < 2 ^ n)
 
 private lemma strictMono_unitSternBrocotLevel (n : ℕ) :
     StrictMono (fun i : Fin (2 ^ n + 1) ↦
-      Int.pairToRat ((unitSternBrocotLevel n)[i.1]'(by
+      Int.pairToRat ((unitSternBrocotLevel n)[i.val]'(by
         rw [length_unitSternBrocotLevel]; omega))) := by
   rw [Fin.strictMono_iff_lt_succ]; intro i
-  have h1 : Int.IsUnitReducedPair ((unitSternBrocotLevel n)[i.1]'(by
+  have h1 : Int.IsUnitReducedPair ((unitSternBrocotLevel n)[i.val]'(by
       rw [length_unitSternBrocotLevel]; omega)) :=
     isUnitReducedPair_unitSternBrocotLevel (List.getElem_mem _)
-  have h2 : Int.IsUnitReducedPair ((unitSternBrocotLevel n)[i.1 + 1]'(by
+  have h2 : Int.IsUnitReducedPair ((unitSternBrocotLevel n)[i.val + 1]'(by
       rw [length_unitSternBrocotLevel]; omega)) :=
     isUnitReducedPair_unitSternBrocotLevel (List.getElem_mem _)
   exact Int.pairToRat_lt_of_areFareyNeighbors
-    (areFareyNeighbors_unitSternBrocotLevel n i.1 i.2) h1.denom_pos h2.denom_pos
+    (areFareyNeighbors_unitSternBrocotLevel n i.val i.isLt) h1.denom_pos h2.denom_pos
 
 /-- The `n`-th unit-interval Stern–Brocot level set `S_n ⊆ [0, 1] ∩ ℚ`. -/
 @[expose] def unitSternBrocotSet (n : ℕ) : Finset ℚ :=
@@ -570,12 +572,12 @@ lemma unitSternBrocotSet_def (n : ℕ) :
 /-- The set `S'_n ⊆ (0, 1) ∩ ℚ` of newly inserted mediants at level `n`. -/
 @[expose] def unitSternBrocotNewSet (n : ℕ) : Finset ℚ :=
   (Finset.univ : Finset (Fin (2 ^ n))).image fun k ↦
-    Int.pairToRat ((unitSternBrocotLevel (n + 1))[2 * k.1 + 1]'(by
+    Int.pairToRat ((unitSternBrocotLevel (n + 1))[2 * k.val + 1]'(by
       rw [length_unitSternBrocotLevel, pow_succ']; omega))
 
 lemma unitSternBrocotNewSet_def (n : ℕ) :
     unitSternBrocotNewSet n = (Finset.univ : Finset (Fin (2 ^ n))).image fun k ↦
-      Int.pairToRat ((unitSternBrocotLevel (n + 1))[2 * k.1 + 1]'(by
+      Int.pairToRat ((unitSternBrocotLevel (n + 1))[2 * k.val + 1]'(by
         rw [length_unitSternBrocotLevel, pow_succ']; omega)) := rfl
 
 @[simp] theorem unitSternBrocotSet_zero : unitSternBrocotSet 0 = {0, 1} := by
@@ -588,18 +590,18 @@ theorem mem_unitSternBrocotNewSet_iff {n : ℕ} {r : ℚ} :
   rw [unitSternBrocotNewSet_def, Finset.mem_image]
   constructor
   · rintro ⟨k, -, rfl⟩
-    refine ⟨(PaperLib.sternBinaryWord n k.1).reverse, by simp, ?_⟩
-    have hlen : ((PaperLib.sternBinaryWord n k.1).reverse).length = n := by simp
-    have hidx : 2 * Nat.sternWordIdx (PaperLib.sternBinaryWord n k.1).reverse + 1 <
+    refine ⟨(PaperLib.sternBinaryWord n k.val).reverse, by simp, ?_⟩
+    have hlen : ((PaperLib.sternBinaryWord n k.val).reverse).length = n := by simp
+    have hidx : 2 * Nat.sternWordIdx (PaperLib.sternBinaryWord n k.val).reverse + 1 <
         (PaperLib.sternRowGen ((0, 1) : ℤ × ℤ) (1, 1)
-          ((PaperLib.sternBinaryWord n k.1).reverse.length + 1)).length := by
+          ((PaperLib.sternBinaryWord n k.val).reverse.length + 1)).length := by
       rw [PaperLib.length_sternRowGen, pow_succ', hlen,
-        Nat.sternWordIdx_reverse_sternBinaryWord n k.1 k.2]; omega
+        Nat.sternWordIdx_reverse_sternBinaryWord n k.val k.isLt]; omega
     rw [coe_unitSternBrocotVal,
-      Nat.unitSternBrocotPair_eq_sternRowGen (PaperLib.sternBinaryWord n k.1).reverse hidx]
+      Nat.unitSternBrocotPair_eq_sternRowGen (PaperLib.sternBinaryWord n k.val).reverse hidx]
     congr 1
     simp only [unitSternBrocotLevel_def, hlen,
-      Nat.sternWordIdx_reverse_sternBinaryWord n k.1 k.2]
+      Nat.sternWordIdx_reverse_sternBinaryWord n k.val k.isLt]
   · rintro ⟨w, rfl, rfl⟩
     refine ⟨⟨Nat.sternWordIdx w, Nat.sternWordIdx_lt_two_pow w⟩, Finset.mem_univ _, ?_⟩
     have hidx : 2 * Nat.sternWordIdx w + 1 <
@@ -648,7 +650,7 @@ theorem disjoint_unitSternBrocotSet_newSet (n : ℕ) :
     rw [← hp_eq, unitSternBrocotLevel_getElem_two_mul n k hk']
   rw [hL] at hj
   have hfin := (strictMono_unitSternBrocotLevel (n + 1)).injective
-    (a₁ := ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩)
+    (a₁ := ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩)
     (a₂ := ⟨2 * k, by rw [pow_succ']; omega⟩) hj
   simp only [Fin.ext_iff] at hfin; omega
 
@@ -664,8 +666,8 @@ theorem card_unitSternBrocotNewSet (n : ℕ) : (unitSternBrocotNewSet n).card = 
   · simp
   · intro i j hij
     have hfin := (strictMono_unitSternBrocotLevel (n + 1)).injective
-      (a₁ := ⟨2 * i.1 + 1, by rw [pow_succ']; omega⟩)
-      (a₂ := ⟨2 * j.1 + 1, by rw [pow_succ']; omega⟩) hij
+      (a₁ := ⟨2 * i.val + 1, by rw [pow_succ']; omega⟩)
+      (a₂ := ⟨2 * j.val + 1, by rw [pow_succ']; omega⟩) hij
     simp only [Fin.ext_iff] at hfin; exact Fin.ext (by omega)
 
 /-- Exact cardinality `(Rat.unitSternBrocotSet n).card = 2 ^ n + 1`. -/
@@ -712,7 +714,7 @@ theorem fareyFinset_subset_unitSternBrocotSet {n : ℕ} (hn : 1 ≤ n) :
       refine ⟨unitSternBrocotEquiv.symm r', ?_,
         congrArg Subtype.val (unitSternBrocotEquiv_symm_apply_eq r')⟩
       have hlen := length_unitSternBrocotEquiv_symm_add_two_le r'
-      have hden : r'.1.den ≤ n := hr.2; omega
+      have hden : r'.val.den ≤ n := hr.2; omega
 
 /-- Exhaustiveness of the level sets: `⋃ n, (unitSternBrocotSet n : Set ℚ) = Set.Icc (0 : ℚ) 1`. -/
 theorem iUnion_unitSternBrocotSet :
@@ -891,7 +893,7 @@ endpoint `Int.pairToRat (Int.unitSternBrocotInterval (unitSternBrocotEquiv.symm 
 theorem unitSternBrocotLeftChild_eq_mediant_leftBracket (r : {r : ℚ // 0 < r ∧ r < 1}) :
     (unitSternBrocotLeftChild r : ℚ) =
       mediant
-        (Int.pairToRat (Int.unitSternBrocotInterval (unitSternBrocotEquiv.symm r)).1) r.1 := by
+        (Int.pairToRat (Int.unitSternBrocotInterval (unitSternBrocotEquiv.symm r)).1) r.val := by
   set w := unitSternBrocotEquiv.symm r
   have hbr := Int.isStandardFareyInterval_unitSternBrocotInterval w
   conv_rhs => rw [← unitSternBrocotEquiv_symm_apply_eq r, coe_unitSternBrocotVal]
@@ -905,7 +907,7 @@ theorem unitSternBrocotLeftChild_eq_mediant_leftBracket (r : {r : ℚ // 0 < r �
 `Int.pairToRat (Int.unitSternBrocotInterval (unitSternBrocotEquiv.symm r)).2`. -/
 theorem unitSternBrocotRightChild_eq_mediant_rightBracket (r : {r : ℚ // 0 < r ∧ r < 1}) :
     (unitSternBrocotRightChild r : ℚ) =
-      mediant r.1
+      mediant r.val
         (Int.pairToRat (Int.unitSternBrocotInterval (unitSternBrocotEquiv.symm r)).2) := by
   set w := unitSternBrocotEquiv.symm r
   have hbr := Int.isStandardFareyInterval_unitSternBrocotInterval w

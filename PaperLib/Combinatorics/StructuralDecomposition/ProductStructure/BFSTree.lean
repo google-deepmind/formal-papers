@@ -32,6 +32,11 @@ This module formalizes breadth-first search (BFS) spanning trees of simple graph
 - `SimpleGraph.IsBFSTree.exists_parent_of_dist_eq_succ`
 - `SimpleGraph.isBFSTree_pathGraph_zero`
 - `SimpleGraph.isBFSTree_starGraph_zero`
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

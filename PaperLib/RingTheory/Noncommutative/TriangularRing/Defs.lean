@@ -83,6 +83,9 @@ triangular rings:
   DOI: `10.3336/gm.45.1.04`.
 - A. Jabeen, *Lie (Jordan) centralizers on generalized matrix algebras*, Comm. Algebra (2020),
   DOI: `10.1080/00927872.2020.1797759`.
+* Amin Hosseini, others, *Characterization of Jordan centralizers and Jordan two-sided
+  centralizers on triangular rings without assuming unity*, arXiv:2105.06450 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

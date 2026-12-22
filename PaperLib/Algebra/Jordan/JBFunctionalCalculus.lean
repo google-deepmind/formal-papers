@@ -39,6 +39,11 @@ Chapter 3):
   `CommJordan.jbCfc_id`, `CommJordan.jbCfc_mem_singleGenSubalgebra`, `CommJordan.jbCfc_add`,
   `CommJordan.jbCfc_smul`, `CommJordan.jbCfc_mul`, `CommJordan.jbSpectrum_jbCfc`,
   `CommJordan.jbCfc_comp`
+
+## References
+
+* Amir Ghasem Ghazanfari, Somayeh Malekinejad, *An extension of the weighted geometric mean in
+  unital $JB$-algebras*, arXiv:2306.06685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -510,7 +515,7 @@ private lemma genAlg_isUnit_one_add_sq (a : A) (x : GenAlg a) :
   · simp [hx]
   · have hnx : 0 < ‖x‖ := norm_pos_iff.mpr hx
     let u : GenAlg a := ‖x‖⁻¹ • x
-    have hu : ‖u.1.val‖ ≤ 1 := by
+    have hu : ‖u.val.val‖ ≤ 1 := by
       change ‖‖x‖⁻¹ • x‖ ≤ 1
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnx.le), inv_mul_cancel₀ hnx.ne']
     have h1u : ‖(1 : GenAlg a) - u * u‖ ≤ 1 := norm_one_sub_sq_le_one hu
@@ -605,7 +610,7 @@ private lemma spectralRadius_ofRealAlgComplex (a : A) (x : GenAlg a) :
       ext k
       have hkpos : (0 : ℝ) < (2 ^ k : ℕ) := Nat.cast_pos.mpr (pow_pos two_pos k)
       have hsqk : ‖x ^ (2 ^ k)‖ = ‖x‖ ^ (2 ^ k) :=
-        singleGenAlg_norm_pow_two_pow a x.1 k
+        singleGenAlg_norm_pow_two_pow a x.val k
       rw [← map_pow, norm_ofRealAlgComplex, hsqk,
         Real.mul_rpow (by norm_num) (pow_nonneg (norm_nonneg x) _),
         ← Real.rpow_natCast ‖x‖, ← Real.rpow_mul (norm_nonneg x),
@@ -636,10 +641,9 @@ private noncomputable def evalChar {a : A} (χ : CharSpace a) : GenAlg a →ₐ[
 
 omit [Nontrivial A] in
 private lemma continuous_evalChar {a : A} (x : GenAlg a) :
-    Continuous (fun χ : CharSpace a ↦ evalChar χ x) := by
-  have hev : Continuous (fun χ : WeakDual ℂ (ComplexAlg (GenAlg a)) ↦
-      χ (ofRealAlgComplex x)) := WeakDual.eval_continuous (ofRealAlgComplex x)
-  exact Complex.continuous_re.comp (hev.comp continuous_subtype_val)
+    Continuous (fun χ : CharSpace a ↦ evalChar χ x) :=
+  Complex.continuous_re.comp <|
+    WeakDual.continuous_eval continuous_subtypeVal (ofRealAlgComplex x)
 
 omit [Nontrivial A] in
 private lemma abs_evalChar_le {a : A} (χ : CharSpace a) (x : GenAlg a) :
@@ -681,7 +685,7 @@ private lemma abs_evalChar_le {a : A} (χ : CharSpace a) (x : GenAlg a) :
 
 private lemma exists_evalChar_abs_eq_norm {a : A} (x : GenAlg a) :
     ∃ χ : CharSpace a, |evalChar χ x| = ‖x‖ := by
-  obtain ⟨c, hc_mem, hc_norm⟩ := spectrum.exists_nnNorm_eq_spectralRadius (ofRealAlgComplex x)
+  obtain ⟨c, hc_mem, hc_norm⟩ := spectrum.exists_eNorm_eq_spectralRadius (ofRealAlgComplex x)
   obtain ⟨χ, hχ⟩ := (WeakDual.CharacterSpace.mem_spectrum_iff_exists).mp hc_mem
   have him := complexAlg_char_im_eq_zero (genAlg_isUnit_one_add_sq a)
     (WeakDual.CharacterSpace.equivAlgHom χ) x
@@ -790,7 +794,7 @@ private lemma genAlg_algHom_ext {a : A} {φ₁ φ₂ : GenAlg a →ₐ[ℝ] ℝ}
     (hc₁ : Continuous φ₁) (hc₂ : Continuous φ₂)
     (h : φ₁ (genSelf a) = φ₂ (genSelf a)) (x : GenAlg a) :
     φ₁ x = φ₂ x := by
-  let S := Algebra.adjoin ℝ ({(genSelf a).1} : Set (SingleGenAlg a))
+  let S := Algebra.adjoin ℝ ({(genSelf a).val} : Set (SingleGenAlg a))
   let E : Subalgebra ℝ (SingleGenAlg a) :=
     (AlgHom.equalizer φ₁ φ₂).map (GenAlg a).val
   have hS : S ≤ E := by
@@ -803,7 +807,7 @@ private lemma genAlg_algHom_ext {a : A} {φ₁ φ₂ : GenAlg a →ₐ[ℝ] ℝ}
       (isClosed_eq hc₁ hc₂)
   have hcl : S.topologicalClosure ≤ E :=
     hclosed.closure_subset_iff.mpr hS
-  obtain ⟨y, hy, hyx⟩ := hcl x.2
+  obtain ⟨y, hy, hyx⟩ := hcl x.property
   have hy_eq : y = x := Subtype.ext hyx
   subst hy_eq
   exact hy
@@ -815,13 +819,13 @@ private lemma evalChar_eq_of_evalChar_genSelf_eq {a : A} {χ₁ χ₂ : CharSpac
   genAlg_algHom_ext (continuous_evalChar_map χ₁) (continuous_evalChar_map χ₂) h x
 
 private noncomputable def gelfandFun (a : A) (x : GenAlg a) (r : jbSpectrum a) : ℝ :=
-  evalChar (mem_jbSpectrum_iff_exists_char.mp r.2).choose x
+  evalChar (mem_jbSpectrum_iff_exists_char.mp r.property).choose x
 
 omit [Nontrivial A] in
 private lemma gelfandFun_spec (a : A) (x : GenAlg a) (χ : CharSpace a) :
     gelfandFun a x (charToSpec a χ) = evalChar χ x := by
   dsimp [gelfandFun]
-  have h := (mem_jbSpectrum_iff_exists_char.mp (charToSpec a χ).2).choose_spec
+  have h := (mem_jbSpectrum_iff_exists_char.mp (charToSpec a χ).property).choose_spec
   exact evalChar_eq_of_evalChar_genSelf_eq h x
 
 omit [Nontrivial A] in
@@ -949,36 +953,36 @@ $\Phi_a : C(\mathrm{Sp}(a), \mathbb{R}) \toₗᵢ[\mathbb{R}] A$ for an element 
 $JB$-algebra. -/
 noncomputable def jbCfcHom (a : A) : C(jbSpectrum a, ℝ) →ₗᵢ[ℝ] A where
   toLinearMap :=
-    { toFun := fun f ↦ ((gelfandEquiv a).symm f).1.val
+    { toFun := fun f ↦ ((gelfandEquiv a).symm f).val.val
       map_add' := fun f g ↦ by
-        change (((gelfandEquiv a).symm (f + g)).1.val) = _
+        change (((gelfandEquiv a).symm (f + g)).val.val) = _
         rw [map_add]; rfl
       map_smul' := fun r f ↦ by
-        change (((gelfandEquiv a).symm (r • f)).1.val) = _
+        change (((gelfandEquiv a).symm (r • f)).val.val) = _
         rw [map_smul]; rfl }
   norm_map' f := norm_gelfandEquiv_symm a f
 
 /-- `CommJordan.jbCfcHom` sends the constant function `1` to `1 : A`. -/
 @[simp] theorem jbCfcHom_one (a : A) : jbCfcHom a 1 = 1 := by
-  change (((gelfandEquiv a).symm 1).1.val) = 1
+  change (((gelfandEquiv a).symm 1).val.val) = 1
   rw [map_one]; rfl
 
 /-- `CommJordan.jbCfcHom` preserves pointwise multiplication of continuous functions. -/
 @[simp] theorem jbCfcHom_mul (a : A) (f g : C(jbSpectrum a, ℝ)) :
     jbCfcHom a (f * g) = jbCfcHom a f * jbCfcHom a g := by
-  change (((gelfandEquiv a).symm (f * g)).1.val) = _
+  change (((gelfandEquiv a).symm (f * g)).val.val) = _
   rw [map_mul]; rfl
 
 /-- `CommJordan.jbCfcHom` sends the coordinate function $\lambda \mapsto \lambda$ on
 $\mathrm{Sp}(a)$ to `a`. -/
 @[simp] theorem jbCfcHom_id (a : A) :
-    jbCfcHom a ⟨Subtype.val, continuous_subtype_val⟩ = a := by
-  have hid : gelfandEquiv a (genSelf a) = ⟨Subtype.val, continuous_subtype_val⟩ := by
+    jbCfcHom a ⟨Subtype.val, continuous_subtypeVal⟩ = a := by
+  have hid : gelfandEquiv a (genSelf a) = ⟨Subtype.val, continuous_subtypeVal⟩ := by
     ext r
     obtain ⟨χ, rfl⟩ := surjective_charToSpec a r
     change gelfandFun a (genSelf a) (charToSpec a χ) = evalChar χ (genSelf a)
     exact gelfandFun_spec a (genSelf a) χ
-  change (((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtype_val⟩).1.val) = a
+  change (((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtypeVal⟩).val.val) = a
   rw [← hid, AlgEquiv.symm_apply_apply]
   rfl
 
@@ -986,14 +990,14 @@ $\mathrm{Sp}(a)$ to `a`. -/
 `CommJordan.singleGenSubalgebra a`. -/
 theorem jbCfcHom_mem_singleGenSubalgebra (a : A) (f : C(jbSpectrum a, ℝ)) :
     jbCfcHom a f ∈ singleGenSubalgebra a :=
-  ((gelfandEquiv a).symm f).1.mem
+  ((gelfandEquiv a).symm f).val.mem
 
 /-- Uniqueness of the continuous functional calculus: any continuous $\mathbb{R}$-linear
 multiplicative map $C(\mathrm{Sp}(a), \mathbb{R}) \toₗᵢ[\mathbb{R}] A$ sending `1` to `1` and the
 coordinate function to `a` coincides with `CommJordan.jbCfcHom a`. -/
 theorem jbCfcHom_unique (a : A) (φ : C(jbSpectrum a, ℝ) →ₗᵢ[ℝ] A)
     (h1 : φ 1 = 1) (hmul : ∀ f g, φ (f * g) = φ f * φ g)
-    (hid : φ ⟨Subtype.val, continuous_subtype_val⟩ = a) :
+    (hid : φ ⟨Subtype.val, continuous_subtypeVal⟩ = a) :
     φ = jbCfcHom a := by
   let eqSub : Subalgebra ℝ C(jbSpectrum a, ℝ) :=
     { carrier := {f | φ f = jbCfcHom a f}
@@ -1013,10 +1017,10 @@ theorem jbCfcHom_unique (a : A) (φ : C(jbSpectrum a, ℝ) →ₗᵢ[ℝ] A)
         rw [hr, map_smul, map_smul, h1, jbCfcHom_one] }
   have hsep : eqSub.SeparatesPoints := by
     intro x y hxy
-    refine ⟨Subtype.val, ⟨⟨Subtype.val, continuous_subtype_val⟩, ?_, rfl⟩,
+    refine ⟨Subtype.val, ⟨⟨Subtype.val, continuous_subtypeVal⟩, ?_, rfl⟩,
       fun h ↦ hxy (Subtype.ext h)⟩
-    change φ ⟨Subtype.val, continuous_subtype_val⟩ =
-      jbCfcHom a ⟨Subtype.val, continuous_subtype_val⟩
+    change φ ⟨Subtype.val, continuous_subtypeVal⟩ =
+      jbCfcHom a ⟨Subtype.val, continuous_subtypeVal⟩
     rw [hid, jbCfcHom_id]
   have hcl : eqSub.topologicalClosure = ⊤ :=
     ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints eqSub hsep
@@ -1049,15 +1053,15 @@ private lemma evalChar_gelfandEquiv_symm (a : A) (χ : CharSpace a) (f : C(jbSpe
         have hr : algebraMap ℝ C(jbSpectrum a, ℝ) r = r • (1 : C(jbSpectrum a, ℝ)) := by
           ext x; simp
         rw [hr, map_smul, map_one]; simp }
-  have hid_mem : (⟨Subtype.val, continuous_subtype_val⟩ : C(jbSpectrum a, ℝ)) ∈ eqSub := by
-    change evalChar χ ((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtype_val⟩) =
-      (charToSpec a χ).1
-    have hval : ((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtype_val⟩) = genSelf a :=
+  have hid_mem : (⟨Subtype.val, continuous_subtypeVal⟩ : C(jbSpectrum a, ℝ)) ∈ eqSub := by
+    change evalChar χ ((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtypeVal⟩) =
+      (charToSpec a χ).val
+    have hval : ((gelfandEquiv a).symm ⟨Subtype.val, continuous_subtypeVal⟩) = genSelf a :=
       Subtype.ext (singleGenAlg_ext (jbCfcHom_id a))
     rw [hval]
     rfl
   have hsep : eqSub.SeparatesPoints := fun x y hxy ↦
-    ⟨Subtype.val, ⟨⟨Subtype.val, continuous_subtype_val⟩, hid_mem, rfl⟩,
+    ⟨Subtype.val, ⟨⟨Subtype.val, continuous_subtypeVal⟩, hid_mem, rfl⟩,
       fun h ↦ hxy (Subtype.ext h)⟩
   have hcl : eqSub.topologicalClosure = ⊤ :=
     ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints eqSub hsep
@@ -1093,14 +1097,14 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
     nlinarith [norm_nonneg u]
   obtain ⟨ε, hε, hε_bound⟩ := hex
   let f : C(jbSpectrum u, ℝ) :=
-    ⟨fun x ↦ max 0 (1 - |x.1| / ε),
+    ⟨fun x ↦ max 0 (1 - |x.val| / ε),
      continuous_const.max
-       (continuous_const.sub ((continuous_abs.comp continuous_subtype_val).div_const ε))⟩
+       (continuous_const.sub ((continuous_abs.comp continuous_subtypeVal).div_const ε))⟩
   have hf_norm : ‖f‖ = 1 := by
     refine le_antisymm ?_ ?_
     · rw [ContinuousMap.norm_le _ zero_le_one]
       intro x
-      change |max 0 (1 - |x.1| / ε)| ≤ 1
+      change |max 0 (1 - |x.val| / ε)| ≤ 1
       rw [abs_of_nonneg (le_max_left _ _)]
       exact max_le zero_le_one (sub_le_self 1 (by positivity))
     · have hle := ContinuousMap.norm_coe_le_norm f ⟨0, h0⟩
@@ -1109,38 +1113,38 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
   let x : A := jbCfcHom u f
   have hx_norm : ‖x‖ = 1 := by
     rw [LinearIsometry.norm_map, hf_norm]
-  have hid_mul_f : ∀ t : jbSpectrum u, |t.1 * f t| ≤ ε := by
+  have hid_mul_f : ∀ t : jbSpectrum u, |t.val * f t| ≤ ε := by
     intro t
-    change |t.1 * max 0 (1 - |t.1| / ε)| ≤ ε
+    change |t.val * max 0 (1 - |t.val| / ε)| ≤ ε
     rw [abs_mul, abs_of_nonneg (le_max_left (0 : ℝ) _)]
-    by_cases ht : |t.1| ≤ ε
-    · have hmax : max 0 (1 - |t.1| / ε) ≤ 1 :=
+    by_cases ht : |t.val| ≤ ε
+    · have hmax : max 0 (1 - |t.val| / ε) ≤ 1 :=
         max_le zero_le_one (sub_le_self 1 (by positivity))
       exact (mul_le_of_le_one_right (abs_nonneg _) hmax).trans ht
-    · have ht' : ε < |t.1| := lt_of_not_ge ht
-      have hdiv : 1 ≤ |t.1| / ε := (one_le_div hε).mpr ht'.le
-      have hmax : max 0 (1 - |t.1| / ε) = 0 := max_eq_left (sub_nonpos.mpr hdiv)
+    · have ht' : ε < |t.val| := lt_of_not_ge ht
+      have hdiv : 1 ≤ |t.val| / ε := (one_le_div hε).mpr ht'.le
+      have hmax : max 0 (1 - |t.val| / ε) = 0 := max_eq_left (sub_nonpos.mpr hdiv)
       rw [hmax, mul_zero]; exact hε.le
   have hux : ‖u * x‖ ≤ ε := by
-    have heq : u * x = jbCfcHom u (⟨Subtype.val, continuous_subtype_val⟩ * f) := by
+    have heq : u * x = jbCfcHom u (⟨Subtype.val, continuous_subtypeVal⟩ * f) := by
       rw [jbCfcHom_mul, jbCfcHom_id]
     rw [heq, LinearIsometry.norm_map, ContinuousMap.norm_le _ hε.le]
     exact hid_mul_f
   have huux : ‖(u * u) * x‖ ≤ ε ^ 2 := by
     have heq : (u * u) * x =
-        jbCfcHom u ((⟨Subtype.val, continuous_subtype_val⟩ *
-          ⟨Subtype.val, continuous_subtype_val⟩) * f) := by
+        jbCfcHom u ((⟨Subtype.val, continuous_subtypeVal⟩ *
+          ⟨Subtype.val, continuous_subtypeVal⟩) * f) := by
       rw [jbCfcHom_mul, jbCfcHom_mul, jbCfcHom_id]
     rw [heq, LinearIsometry.norm_map, ContinuousMap.norm_le _ (sq_nonneg ε)]
     intro t
-    have h1 : |(t.1 * t.1) * f t| = |t.1| * |t.1 * f t| := by
+    have h1 : |(t.val * t.val) * f t| = |t.val| * |t.val * f t| := by
       rw [abs_mul, abs_mul, mul_assoc, abs_mul]
-    change |(t.1 * t.1) * f t| ≤ ε ^ 2
+    change |(t.val * t.val) * f t| ≤ ε ^ 2
     rw [h1]
-    by_cases ht : |t.1| ≤ ε
-    · nlinarith [hid_mul_f t, abs_nonneg t.1, abs_nonneg (t.1 * f t)]
-    · have ht' : ε < |t.1| := lt_of_not_ge ht
-      have hdiv : 1 ≤ |t.1| / ε := (one_le_div hε).mpr ht'.le
+    by_cases ht : |t.val| ≤ ε
+    · nlinarith [hid_mul_f t, abs_nonneg t.val, abs_nonneg (t.val * f t)]
+    · have ht' : ε < |t.val| := lt_of_not_ge ht
+      have hdiv : 1 ≤ |t.val| / ε := (one_le_div hε).mpr ht'.le
       have h0f : f t = 0 := max_eq_left (sub_nonpos.mpr hdiv)
       simp [h0f, sq_nonneg]
   have hquad_norm : ‖quadOp ℝ u x‖ ≤ 2 * ‖u‖ * ε + ε ^ 2 := by
@@ -1168,17 +1172,17 @@ private lemma zero_not_mem_jbSpectrum_of_isJordanInvertible {u : A}
 private lemma isJordanInvertible_iff_zero_not_mem_jbSpectrum (u : A) :
     IsJordanInvertible ℝ u ↔ (0 : ℝ) ∉ jbSpectrum u := by
   refine ⟨zero_not_mem_jbSpectrum_of_isJordanInvertible, fun h0 ↦ ?_⟩
-  have hne : ∀ t : jbSpectrum u, t.1 ≠ 0 := fun t ht ↦ h0 (ht ▸ t.2)
+  have hne : ∀ t : jbSpectrum u, t.val ≠ 0 := fun t ht ↦ h0 (ht ▸ t.property)
   let g : C(jbSpectrum u, ℝ) :=
-    ⟨fun t ↦ t.1⁻¹, Continuous.inv₀ continuous_subtype_val hne⟩
-  have hidg : (⟨Subtype.val, continuous_subtype_val⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
+    ⟨fun t ↦ t.val⁻¹, Continuous.inv₀ continuous_subtypeVal hne⟩
+  have hidg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
     ext t; exact mul_inv_cancel₀ (hne t)
   have hmul1 : u * jbCfcHom u g = 1 := by
-    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ := (jbCfcHom_id u).symm
+    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ := (jbCfcHom_id u).symm
     calc
-      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ * jbCfcHom u g := by
+      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ * jbCfcHom u g := by
         rw [← hid]
-      _ = jbCfcHom u (⟨Subtype.val, continuous_subtype_val⟩ * g) := (jbCfcHom_mul u _ _).symm
+      _ = jbCfcHom u (⟨Subtype.val, continuous_subtypeVal⟩ * g) := (jbCfcHom_mul u _ _).symm
       _ = jbCfcHom u 1 := by rw [hidg]
       _ = 1 := jbCfcHom_one u
   have hsq : (u * u) * jbCfcHom u g = u := by
@@ -1192,17 +1196,17 @@ private lemma isJordanInvertible_iff_zero_not_mem_jbSpectrum (u : A) :
 private lemma inv_mem_genAlg {u : A} (hu : IsJordanInvertible ℝ u) :
     ∃ hmem : hu.inv ∈ singleGenSubalgebra u, (⟨hu.inv, hmem⟩ : SingleGenAlg u) ∈ GenAlg u := by
   have h0 : (0 : ℝ) ∉ jbSpectrum u := zero_not_mem_jbSpectrum_of_isJordanInvertible hu
-  have hne : ∀ t : jbSpectrum u, t.1 ≠ 0 := fun t ht ↦ h0 (ht ▸ t.2)
+  have hne : ∀ t : jbSpectrum u, t.val ≠ 0 := fun t ht ↦ h0 (ht ▸ t.property)
   let g : C(jbSpectrum u, ℝ) :=
-    ⟨fun t ↦ t.1⁻¹, Continuous.inv₀ continuous_subtype_val hne⟩
-  have hidg : (⟨Subtype.val, continuous_subtype_val⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
+    ⟨fun t ↦ t.val⁻¹, Continuous.inv₀ continuous_subtypeVal hne⟩
+  have hidg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(jbSpectrum u, ℝ)) * g = 1 := by
     ext t; exact mul_inv_cancel₀ (hne t)
   have hmul1 : u * jbCfcHom u g = 1 := by
-    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ := (jbCfcHom_id u).symm
+    have hid : u = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ := (jbCfcHom_id u).symm
     calc
-      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtype_val⟩ * jbCfcHom u g := by
+      u * jbCfcHom u g = jbCfcHom u ⟨Subtype.val, continuous_subtypeVal⟩ * jbCfcHom u g := by
         rw [← hid]
-      _ = jbCfcHom u (⟨Subtype.val, continuous_subtype_val⟩ * g) := (jbCfcHom_mul u _ _).symm
+      _ = jbCfcHom u (⟨Subtype.val, continuous_subtypeVal⟩ * g) := (jbCfcHom_mul u _ _).symm
       _ = jbCfcHom u 1 := by rw [hidg]
       _ = 1 := jbCfcHom_one u
   have hsq : (u * u) * jbCfcHom u g = u := by
@@ -1213,12 +1217,12 @@ private lemma inv_mem_genAlg {u : A} (hu : IsJordanInvertible ℝ u) :
   have hinv_eq : hu.inv = jbCfcHom u g :=
     hu.inv_eq_of_isJordanInverse
       ((isJordanInverse_iff_mul_eq_one_and_sq_mul_eq_self u _).mpr ⟨hmul1, hsq⟩)
-  refine ⟨hinv_eq ▸ ((gelfandEquiv u).symm g).1.mem, ?_⟩
-  have heq : (⟨hu.inv, hinv_eq ▸ ((gelfandEquiv u).symm g).1.mem⟩ : SingleGenAlg u) =
-      ((gelfandEquiv u).symm g).1 :=
+  refine ⟨hinv_eq ▸ ((gelfandEquiv u).symm g).val.mem, ?_⟩
+  have heq : (⟨hu.inv, hinv_eq ▸ ((gelfandEquiv u).symm g).val.mem⟩ : SingleGenAlg u) =
+      ((gelfandEquiv u).symm g).val :=
     singleGenAlg_ext hinv_eq
   rw [heq]
-  exact ((gelfandEquiv u).symm g).2
+  exact ((gelfandEquiv u).symm g).property
 
 private def genAlgMapOfMem {a b : A} (hb : b ∈ singleGenSubalgebra a)
     (hb_gen : (⟨b, hb⟩ : SingleGenAlg a) ∈ GenAlg a) :
@@ -1240,7 +1244,7 @@ private def genAlgMapOfMem {a b : A} (hb : b ∈ singleGenSubalgebra a)
     refine Algebra.adjoin_le fun w hw ↦ ?_
     obtain rfl := Set.mem_singleton_iff.mp hw
     exact hb_gen
-  { toFun := fun z ↦ ⟨inclSingle z.1, hle z.2⟩
+  { toFun := fun z ↦ ⟨inclSingle z.val, hle z.property⟩
     map_one' := Subtype.ext rfl
     map_mul' := fun _ _ ↦ Subtype.ext rfl
     map_zero' := Subtype.ext rfl
@@ -1262,7 +1266,7 @@ theorem jbSpectrum_jbCfcHom (a : A) (f : C(jbSpectrum a, ℝ)) :
         (⟨fun x ↦ r - f x, continuous_const.sub f.continuous⟩ : C(jbSpectrum a, ℝ)) * g = 1 := by
       ext x; exact mul_inv_cancel₀ (hne x)
     have hinv_elt : ((gelfandEquiv a).symm
-        ⟨fun x ↦ r - f x, continuous_const.sub f.continuous⟩).1.val =
+        ⟨fun x ↦ r - f x, continuous_const.sub f.continuous⟩).val.val =
         r • (1 : A) - jbCfcHom a f := by
       have heq : (⟨fun x ↦ r - f x, continuous_const.sub f.continuous⟩ : C(jbSpectrum a, ℝ)) =
           r • 1 - f := by ext x; simp
@@ -1272,7 +1276,7 @@ theorem jbSpectrum_jbCfcHom (a : A) (f : C(jbSpectrum a, ℝ)) :
       rw [← hinv_elt]
       change (((gelfandEquiv a).symm
           ⟨fun x ↦ r - f x, continuous_const.sub f.continuous⟩ *
-            (gelfandEquiv a).symm g).1.val) = 1
+            (gelfandEquiv a).symm g).val.val) = 1
       rw [← map_mul, hfg, map_one]; rfl
     have hsq : ((r • (1 : A) - jbCfcHom a f) * (r • (1 : A) - jbCfcHom a f)) * jbCfcHom a g =
         r • (1 : A) - jbCfcHom a f := by
@@ -1319,7 +1323,7 @@ theorem jbSpectrum_jbCfcHom (a : A) (f : C(jbSpectrum a, ℝ)) :
     rw [jbSpectrum, spectrum.mem_iff]
     intro hu
     let incl : GenAlg (jbCfcHom a f) →ₐ[ℝ] GenAlg a :=
-      genAlgMapOfMem (((gelfandEquiv a).symm f).1.mem) (((gelfandEquiv a).symm f).2)
+      genAlgMapOfMem (((gelfandEquiv a).symm f).val.mem) (((gelfandEquiv a).symm f).property)
     have hu' := (hu.map incl).map (evalChar χ)
     have hincl_self : incl (genSelf (jbCfcHom a f)) = (gelfandEquiv a).symm f := by
       apply Subtype.ext; apply singleGenAlg_ext; rfl
@@ -1404,21 +1408,21 @@ theorem jbCfc_comp (a : A) {f g : ℝ → ℝ} (hf : ContinuousOn f (jbSpectrum 
   let gc : C(jbSpectrum (jbCfc a f), ℝ) :=
     ⟨(jbSpectrum (jbCfc a f)).domRestrict g, hg'.domRestrict⟩
   let gfc : C(jbSpectrum a, ℝ) := ⟨(jbSpectrum a).domRestrict (g ∘ f), hgf.domRestrict⟩
-  have hfa_eq : jbCfc a f = ((gelfandEquiv a).symm fc).1.val :=
+  have hfa_eq : jbCfc a f = ((gelfandEquiv a).symm fc).val.val :=
     jbCfc_apply_of_continuousOn a hf
   have hfa_mem : jbCfc a f ∈ singleGenSubalgebra a :=
-    hfa_eq ▸ ((gelfandEquiv a).symm fc).1.mem
+    hfa_eq ▸ ((gelfandEquiv a).symm fc).val.mem
   have hfa_gen : (⟨jbCfc a f, hfa_mem⟩ : SingleGenAlg a) ∈ GenAlg a := by
-    have heq : (⟨jbCfc a f, hfa_mem⟩ : SingleGenAlg a) = ((gelfandEquiv a).symm fc).1 :=
+    have heq : (⟨jbCfc a f, hfa_mem⟩ : SingleGenAlg a) = ((gelfandEquiv a).symm fc).val :=
       singleGenAlg_ext hfa_eq
     rw [heq]
-    exact ((gelfandEquiv a).symm fc).2
+    exact ((gelfandEquiv a).symm fc).property
   let incl : GenAlg (jbCfc a f) →ₐ[ℝ] GenAlg a := genAlgMapOfMem hfa_mem hfa_gen
   have hincl_self : incl (genSelf (jbCfc a f)) = (gelfandEquiv a).symm fc := by
     apply Subtype.ext; apply singleGenAlg_ext; exact hfa_eq
   suffices hsub :
       incl ((gelfandEquiv (jbCfc a f)).symm gc) = (gelfandEquiv a).symm gfc by
-    have hval := congrArg (fun z : GenAlg a ↦ z.1.val) hsub
+    have hval := congrArg (fun z : GenAlg a ↦ z.val.val) hsub
     change jbCfcHom (jbCfc a f) gc = jbCfcHom a gfc at hval
     rw [jbCfc_apply_of_continuousOn _ hg', jbCfc_apply_of_continuousOn a hgf]
     exact hval
@@ -1432,8 +1436,8 @@ theorem jbCfc_comp (a : A) {f g : ℝ → ℝ} (hf : ContinuousOn f (jbSpectrum 
     (continuous_iff_continuousAt.mpr fun z ↦ Metric.continuousAt_iff.mpr
       fun ε hε ↦ ⟨ε, hε, fun {w} hw ↦ hw⟩)
   let ψ : GenAlg (jbCfc a f) →ₐ[ℝ] ℝ :=
-    { toFun := fun z ↦ gelfandMap (jbCfc a f) z ⟨f (charToSpec a χ).1,
-        hsp ▸ ⟨(charToSpec a χ).1, (charToSpec a χ).2, rfl⟩⟩
+    { toFun := fun z ↦ gelfandMap (jbCfc a f) z ⟨f (charToSpec a χ).val,
+        hsp ▸ ⟨(charToSpec a χ).val, (charToSpec a χ).property, rfl⟩⟩
       map_one' := by simp
       map_mul' := fun _ _ ↦ by simp
       map_zero' := by simp
@@ -1453,7 +1457,7 @@ theorem jbCfc_comp (a : A) {f g : ℝ → ℝ} (hf : ContinuousOn f (jbSpectrum 
     change evalChar χ (incl (genSelf (jbCfc a f))) = _
     rw [hincl_self, evalChar_gelfandEquiv_symm]
     have h2 : gelfandMap (jbCfc a f) (genSelf (jbCfc a f)) =
-        ⟨Subtype.val, continuous_subtype_val⟩ := by
+        ⟨Subtype.val, continuous_subtypeVal⟩ := by
       ext s; obtain ⟨χs, rfl⟩ := surjective_charToSpec _ s
       exact gelfandFun_spec _ _ χs
     dsimp [ψ]

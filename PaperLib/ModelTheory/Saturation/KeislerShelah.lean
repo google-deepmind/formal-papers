@@ -54,6 +54,9 @@ with valued-field ultrapower isomorphism bridges for `RingElemEquiv` and `ValEle
   Math. **10** (1971), 224–233.
 - W. Hodges, *Model Theory*, Encyclopedia of Mathematics and its Applications, vol. **42**,
   Cambridge Univ. Press, 1993, Theorem 9.5.7.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 section KeislerShelahProof
@@ -137,22 +140,22 @@ private lemma realizableSet_mem {L : Language.{u, v}} {I M₁ M₂ Idx : Type (m
     exact Filter.univ_mem
   · let r : ℕ := s₁.card
     let eS : Fin r ≃ s₁ := s₁.equivFin.symm
-    let PIdx := Σ j : Fin r, Fin (eS j).1.k.down
+    let PIdx := Σ j : Fin r, Fin (eS j).val.k.down
     let K : ℕ := Fintype.card PIdx
     let eP : PIdx ≃ Fin K := Fintype.equivFin PIdx
-    let ρ_all : Fin K → Idx := fun u ↦ (eS (eP.symm u).1).1.ρ (eP.symm u).2
-    let g_of : ∀ j : Fin r, Fin ((eS j).1.k.down + 1) → Fin K ⊕ Fin 1 := fun j ↦
+    let ρ_all : Fin K → Idx := fun u ↦ (eS (eP.symm u).1).val.ρ (eP.symm u).2
+    let g_of : ∀ j : Fin r, Fin ((eS j).val.k.down + 1) → Fin K ⊕ Fin 1 := fun j ↦
       Fin.cons (Sum.inr 0) (fun q ↦ Sum.inl (eP ⟨j, q⟩))
     let ψ_of : Fin r → L.BoundedFormula (Fin K) 1 := fun j ↦
-      BoundedFormula.relabel (g_of j) (eS j).1.ψ.down
+      BoundedFormula.relabel (g_of j) (eS j).val.ψ.down
     have hψ_realize : ∀ {M : Type (max u v w)} [L.Structure M]
         (fam : Idx → I → M) (j : Fin r) (i : I) (a : M),
         (ψ_of j).Realize (fun u ↦ fam (ρ_all u) i) (Fin.snoc (Fin.elim0 : Fin 0 → M) a) ↔
-          (eS j).1.ψ.down.Realize (Fin.cons a (fun q ↦ fam ((eS j).1.ρ q) i)) := by
+          (eS j).val.ψ.down.Realize (Fin.cons a (fun q ↦ fam ((eS j).val.ρ q) i)) := by
       intro M _ fam j i a
       rw [formula_relabel_realize_one]
       have harg : (Sum.elim (fun u ↦ fam (ρ_all u) i) (fun _ : Fin 1 ↦ a) ∘ g_of j) =
-          Fin.cons a (fun q ↦ fam ((eS j).1.ρ q) i) := by
+          Fin.cons a (fun q ↦ fam ((eS j).val.ρ q) i) := by
         ext t
         refine Fin.cases rfl (fun q ↦ ?_) t
         dsimp only [Function.comp_apply, g_of, ρ_all]
@@ -166,7 +169,7 @@ private lemma realizableSet_mem {L : Language.{u, v}} {I M₁ M₂ Idx : Type (m
       (Filter.biInter_finset_mem _).mpr fun σ _ ↦ hAgree K (θFormula σ) ρ_all
     refine Filter.mem_of_superset h_inter fun i hi ↦ ?_
     let σ_i : Fin r → Bool := fun j ↦
-      decide ((eS j).1.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).1.ρ q) i)))
+      decide ((eS j).val.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).val.ρ q) i)))
     have hi_σ := Set.mem_iInter₂.mp hi σ_i (Finset.mem_univ σ_i)
     have hM₁ : (θFormula σ_i).Realize (fun u ↦ x_fam (ρ_all u) i) := by
       change (conjFin (fun j : Fin r ↦ if σ_i j then ψ_of j else (ψ_of j).not)).ex.Realize
@@ -174,7 +177,7 @@ private lemma realizableSet_mem {L : Language.{u, v}} {I M₁ M₂ Idx : Type (m
       rw [BoundedFormula.realize_ex]
       refine ⟨x_new i, (conjFin_realize _ _ _).mpr fun j ↦ ?_⟩
       by_cases hval :
-          (eS j).1.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).1.ρ q) i))
+          (eS j).val.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).val.ρ q) i))
       · have hσ : σ_i j = true := decide_eq_true hval
         simp only [hσ, ↓reduceIte]
         exact (hψ_realize x_fam j i (x_new i)).mpr hval
@@ -189,11 +192,11 @@ private lemma realizableSet_mem {L : Language.{u, v}} {I M₁ M₂ Idx : Type (m
     have hb_all := (conjFin_realize _ _ _).mp hb
     refine ⟨b, fun c hc ↦ ?_⟩
     let j : Fin r := eS.symm ⟨c, hc⟩
-    have hj_c : (eS j).1 = c := congrArg Subtype.val (eS.apply_symm_apply ⟨c, hc⟩)
+    have hj_c : (eS j).val = c := congrArg Subtype.val (eS.apply_symm_apply ⟨c, hc⟩)
     have hbj := hb_all j
     rw [← hj_c]
     by_cases hval :
-        (eS j).1.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).1.ρ q) i))
+        (eS j).val.ψ.down.Realize (Fin.cons (x_new i) (fun q ↦ x_fam ((eS j).val.ρ q) i))
     · have hσ : σ_i j = true := decide_eq_true hval
       simp only [hσ, ↓reduceIte] at hbj
       exact ⟨fun _ ↦ (hψ_realize y_fam j i b).mp hbj, fun _ ↦ hval⟩
@@ -204,7 +207,7 @@ private lemma realizableSet_mem {L : Language.{u, v}} {I M₁ M₂ Idx : Type (m
 private lemma mk_finset_le_card {α : Type z} {κ : Cardinal.{z}}
     (hκ : ℵ₀ ≤ κ) (hα : #α ≤ κ) : #(Finset α) ≤ κ := by
   rcases finite_or_infinite α with _ | _
-  · cases nonempty_fintype α; exact (Cardinal.lt_aleph0_of_finite (Finset α)).le.trans hκ
+  · cases nonempty_fintype α; exact (mk_lt_aleph0 (Finset α)).le.trans hκ
   · exact (Cardinal.mk_finset_of_infinite α).le.trans hα
 
 private lemma mk_stepCond_le {L : Language.{u, v}} {θ : Cardinal.{max u v w}} (hθ : ℵ₀ ≤ θ)
@@ -258,7 +261,7 @@ private lemma formula_relabel_step_realize {L : Language.{u, v}} {M : Type (max 
     let sOld : Finset (Fin n) := Finset.univ.filter fun r ↦ (ρ' r).isSome
     let eOld : Fin sOld.card ≃ sOld := sOld.equivFin.symm
     let ρ_old : Fin sOld.card → Idx := fun q ↦
-      Option.get (ρ' (eOld q).1) (Finset.mem_filter.mp (eOld q).2).2
+      Option.get (ρ' (eOld q).val) (Finset.mem_filter.mp (eOld q).property).2
     let σ : Fin n → Fin (sOld.card + 1) := fun r ↦
       if hr : (ρ' r).isSome then
         (eOld.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hr⟩⟩).succ
@@ -367,7 +370,7 @@ private lemma exists_forth_step {L : Language.{u, v}} {θ : Cardinal.{max u v w}
     Set.subset_union_left, hF'c_le, hG'_le, hE'_le, ?_, ?_⟩
   · rw [Filter.generate_union]
     refine isShelahConsistent_sdiff_singleton hB_star (fun u hu ↦ ?_) hcons₁
-    choose c_of hc_of using fun Z : u ↦ hu Z.2
+    choose c_of hc_of using fun Z : u ↦ hu Z.property
     let s₁ : Finset (StepCond L Idx) := Finset.univ.image c_of
     refine ⟨g_wit s₁, Or.inr ⟨s₁, rfl⟩, realizableSet L x_fam y_fam x_new s₁, hP_mem s₁,
       fun p hpP hp_star Z hZu ↦ ?_⟩
@@ -387,7 +390,7 @@ private lemma exists_forth_step {L : Language.{u, v}} {θ : Cardinal.{max u v w}
     let sOld : Finset (Fin n) := Finset.univ.filter fun r ↦ (ρ' r).isSome
     let eOld : Fin sOld.card ≃ sOld := sOld.equivFin.symm
     let ρ_old : Fin sOld.card → Idx := fun q ↦
-      Option.get (ρ' (eOld q).1) (Finset.mem_filter.mp (eOld q).2).2
+      Option.get (ρ' (eOld q).val) (Finset.mem_filter.mp (eOld q).property).2
     let σ : Fin n → Fin (sOld.card + 1) := fun r ↦
       if hr : (ρ' r).isSome then
         (eOld.symm ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hr⟩⟩).succ
@@ -457,26 +460,27 @@ private lemma generate_le_generate {α : Type z} {s t : Set (Set α)} (h : s ⊆
 private noncomputable def optEquivSucc (α : Ordinal.{z}) :
     (α + 1).ToType ≃ Option α.ToType where
   toFun b :=
-    if hlt : (Ordinal.ToType.toOrd b).1 < α then
-      some (Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd b).1, Set.mem_Iio.mpr hlt⟩)
+    if hlt : (Ordinal.ToType.toOrd b).val < α then
+      some (Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd b).val, Set.mem_Iio.mpr hlt⟩)
     else none
   invFun
     | none => Ordinal.ToType.mk ⟨α, Set.mem_Iio.mpr (ord_lt_add_one α)⟩
-    | some a => Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd a).1,
-        Set.mem_Iio.mpr ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).2).trans (ord_lt_add_one α))⟩
+    | some a => Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd a).val,
+        Set.mem_Iio.mpr ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).property).trans
+            (ord_lt_add_one α))⟩
   left_inv b := by
     dsimp only
-    by_cases hlt : (Ordinal.ToType.toOrd b).1 < α
+    by_cases hlt : (Ordinal.ToType.toOrd b).val < α
     · rw [dite_eq_left hlt]
-      let pb : Set.Iio α := ⟨(Ordinal.ToType.toOrd b).1, Set.mem_Iio.mpr hlt⟩
-      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pb)).1 = (Ordinal.ToType.toOrd b).1 :=
-        congrArg (fun s : Set.Iio α ↦ s.1) ((Ordinal.ToType.mk (o := α)).symm_apply_apply pb)
+      let pb : Set.Iio α := ⟨(Ordinal.ToType.toOrd b).val, Set.mem_Iio.mpr hlt⟩
+      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pb)).val = (Ordinal.ToType.toOrd b).val :=
+        congrArg (fun s : Set.Iio α ↦ s.val) ((Ordinal.ToType.mk (o := α)).symm_apply_apply pb)
       apply (Ordinal.ToType.mk (o := α + 1)).symm.injective
       rw [OrderIso.symm_apply_apply]
       exact Subtype.ext hmk
     · rw [dite_eq_right hlt]
-      have hEq : α = (Ordinal.ToType.toOrd b).1 :=
-        le_antisymm (not_lt.mp hlt) (Order.lt_add_one_iff.mp (Ordinal.ToType.toOrd b).2)
+      have hEq : α = (Ordinal.ToType.toOrd b).val :=
+        le_antisymm (not_lt.mp hlt) (Order.lt_add_one_iff.mp (Ordinal.ToType.toOrd b).property)
       apply (Ordinal.ToType.mk (o := α + 1)).symm.injective
       rw [OrderIso.symm_apply_apply]
       exact Subtype.ext hEq
@@ -484,20 +488,21 @@ private noncomputable def optEquivSucc (α : Ordinal.{z}) :
     rcases o with _ | a
     · dsimp only
       let p0 : Set.Iio (α + 1) := ⟨α, Set.mem_Iio.mpr (ord_lt_add_one α)⟩
-      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk p0)).1 = α :=
-        congrArg (fun s : Set.Iio (α + 1) ↦ s.1)
+      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk p0)).val = α :=
+        congrArg (fun s : Set.Iio (α + 1) ↦ s.val)
           ((Ordinal.ToType.mk (o := α + 1)).symm_apply_apply p0)
-      have hnlt : ¬ (Ordinal.ToType.toOrd (Ordinal.ToType.mk p0)).1 < α := by
+      have hnlt : ¬ (Ordinal.ToType.toOrd (Ordinal.ToType.mk p0)).val < α := by
         rw [hmk]; exact lt_irrefl α
       exact dite_eq_right hnlt
     · dsimp only
-      let pa : Set.Iio (α + 1) := ⟨(Ordinal.ToType.toOrd a).1,
-        Set.mem_Iio.mpr ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).2).trans (ord_lt_add_one α))⟩
-      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pa)).1 = (Ordinal.ToType.toOrd a).1 :=
-        congrArg (fun s : Set.Iio (α + 1) ↦ s.1)
+      let pa : Set.Iio (α + 1) := ⟨(Ordinal.ToType.toOrd a).val,
+        Set.mem_Iio.mpr ((Set.mem_Iio.mp (Ordinal.ToType.toOrd a).property).trans
+            (ord_lt_add_one α))⟩
+      have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pa)).val = (Ordinal.ToType.toOrd a).val :=
+        congrArg (fun s : Set.Iio (α + 1) ↦ s.val)
           ((Ordinal.ToType.mk (o := α + 1)).symm_apply_apply pa)
-      have hlt : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pa)).1 < α := by
-        rw [hmk]; exact Set.mem_Iio.mp (Ordinal.ToType.toOrd a).2
+      have hlt : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pa)).val < α := by
+        rw [hmk]; exact Set.mem_Iio.mp (Ordinal.ToType.toOrd a).property
       rw [dite_eq_left hlt]
       congr 1
       apply (Ordinal.ToType.mk (o := α)).symm.injective
@@ -607,20 +612,20 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
           fun b ↦ Option.elim (optEquivSucc α b) zeroN st.yMap⟩)
   let stage0 : BFStage θ M N 0 :=
     ⟨Set.univ, ∅, ∅,
-      fun b ↦ False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).2)),
-      fun b ↦ False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).2))⟩
+      fun b ↦ False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).property)),
+      fun b ↦ False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd b).property))⟩
   let limBF : ∀ (lam : Ordinal.{max u v w}), Order.IsSuccLimit lam →
       (∀ β < lam, BFStage θ M N β) → BFStage θ M N lam := fun lam hlam f ↦
-    ⟨⋂ b : lam.ToType, (f (Ordinal.ToType.toOrd b).1 (Ordinal.ToType.toOrd b).2).F,
-     ⋃ b : lam.ToType, (f (Ordinal.ToType.toOrd b).1 (Ordinal.ToType.toOrd b).2).G,
-     ⋃ b : lam.ToType, (f (Ordinal.ToType.toOrd b).1 (Ordinal.ToType.toOrd b).2).E,
+    ⟨⋂ b : lam.ToType, (f (Ordinal.ToType.toOrd b).val (Ordinal.ToType.toOrd b).property).F,
+     ⋃ b : lam.ToType, (f (Ordinal.ToType.toOrd b).val (Ordinal.ToType.toOrd b).property).G,
+     ⋃ b : lam.ToType, (f (Ordinal.ToType.toOrd b).val (Ordinal.ToType.toOrd b).property).E,
      fun b ↦
-       let o := (Ordinal.ToType.toOrd b).1
-       (f (o + 1) (hlam.add_one_lt (Ordinal.ToType.toOrd b).2)).xMap
+       let o := (Ordinal.ToType.toOrd b).val
+       (f (o + 1) (hlam.add_one_lt (Ordinal.ToType.toOrd b).property)).xMap
          (Ordinal.ToType.mk ⟨o, Set.mem_Iio.mpr (ord_lt_add_one o)⟩),
      fun b ↦
-       let o := (Ordinal.ToType.toOrd b).1
-       (f (o + 1) (hlam.add_one_lt (Ordinal.ToType.toOrd b).2)).yMap
+       let o := (Ordinal.ToType.toOrd b).val
+       (f (o + 1) (hlam.add_one_lt (Ordinal.ToType.toOrd b).property)).yMap
          (Ordinal.ToType.mk ⟨o, Set.mem_Iio.mpr (ord_lt_add_one o)⟩)⟩
   let bfStage : ∀ α : Ordinal.{max u v w}, BFStage θ M N α := fun α ↦
     Ordinal.limitRecOn α stage0 stepBF limBF
@@ -650,7 +655,7 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
         apply (Ordinal.ToType.mk (o := α + 1)).symm.injective
         rw [OrderIso.symm_apply_apply, OrderIso.symm_apply_apply]
         apply Subtype.ext
-        exact congrArg (fun s : Set.Iio α ↦ s.1)
+        exact congrArg (fun s : Set.Iio α ↦ s.val)
           ((Ordinal.ToType.mk (o := α)).symm_apply_apply ⟨ξ, Set.mem_Iio.mpr hξ⟩)
       rw [← hsymm, _root_.Equiv.apply_symm_apply]
     by_cases hok : stepOK α (bfStage α)
@@ -700,23 +705,25 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
       rcases lt_or_eq_of_le hβ with hlt | rfl
       · rw [hbf_lim hlam]
         let bβ : lam.ToType := Ordinal.ToType.mk ⟨β, Set.mem_Iio.mpr hlt⟩
-        have hbβ : (Ordinal.ToType.toOrd bβ).1 = β :=
-          congrArg (fun s : Set.Iio lam ↦ s.1)
+        have hbβ : (Ordinal.ToType.toOrd bβ).val = β :=
+          congrArg (fun s : Set.Iio lam ↦ s.val)
             ((Ordinal.ToType.mk (o := lam)).symm_apply_apply ⟨β, Set.mem_Iio.mpr hlt⟩)
-        refine ⟨(Set.iInter_subset (fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).1).F)
+        refine ⟨(Set.iInter_subset (fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).val).F)
             bβ).trans_eq (by rw [hbβ]),
-          hbβ ▸ Set.subset_iUnion (fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).1).G) bβ,
-          hbβ ▸ Set.subset_iUnion (fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).1).E) bβ,
+          hbβ ▸ Set.subset_iUnion (fun b : lam.ToType ↦ (bfStage
+              (Ordinal.ToType.toOrd b).val).G) bβ,
+          hbβ ▸ Set.subset_iUnion (fun b : lam.ToType ↦ (bfStage
+              (Ordinal.ToType.toOrd b).val).E) bβ,
           fun ξ hξβ ↦ ?_⟩
         dsimp only [limBF]
         let pξ : Set.Iio lam := ⟨ξ, Set.mem_Iio.mpr (hξβ.trans hlt)⟩
-        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).1 = ξ :=
-          congrArg (fun s : Set.Iio lam ↦ s.1)
+        have hmk : (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).val = ξ :=
+          congrArg (fun s : Set.Iio lam ↦ s.val)
             ((Ordinal.ToType.mk (o := lam)).symm_apply_apply pξ)
         have hi_β := (ih β hlt (Order.add_one_le_of_lt hξβ)).2.2.2 ξ (ord_lt_add_one ξ)
         have h_cast : ∀ {C : Type (max u v w)}
             (m : ∀ γ, BFStage θ M N γ → γ.ToType → I → C),
-            (let o := (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).1
+            (let o := (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).val
              m (o + 1) (bfStage (o + 1))
                (Ordinal.ToType.mk ⟨o, Set.mem_Iio.mpr (ord_lt_add_one o)⟩)) =
             m (ξ + 1) (bfStage (ξ + 1))
@@ -724,7 +731,7 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
           intro C m
           dsimp only
           revert hmk
-          generalize (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).1 = o₀
+          generalize (Ordinal.ToType.toOrd (Ordinal.ToType.mk pξ)).val = o₀
           intro ho₀; subst ho₀; rfl
         exact ⟨(h_cast fun _ s ↦ s.xMap).trans hi_β.1.symm,
           (h_cast fun _ s ↦ s.yMap).trans hi_β.2.symm⟩
@@ -757,7 +764,8 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
       refine ⟨by simp, by simp, by simp, isShelahConsistent_univ hθ, fun n φ ρ ↦ ?_⟩
       cases n with
       | succ _ =>
-        exact False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd (ρ 0)).2))
+        exact False.elim (not_lt_of_ge zero_le (Set.mem_Iio.mp (Ordinal.ToType.toOrd
+            (ρ 0)).property))
       | zero => exact Filter.univ_mem' fun _ ↦ h0_eval _ _ φ
     | add_one α ih =>
       intro hα1
@@ -784,49 +792,50 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
       have hFc_lim : #(↑(((bfStage lam).F)ᶜ) : Type (max u v w)) ≤ κOf lam := by
         rw [hbf_lim hlam]; dsimp only [limBF]; rw [Set.compl_iInter]
         exact mk_iUnion_le_of_forall_le hκ_inf hlam_card fun b ↦
-          let hb := (Ordinal.ToType.toOrd b).2
+          let hb := (Ordinal.ToType.toOrd b).property
           (ih _ hb (hb.le.trans hlam_le)).1.trans (max_le_max_left _ (Ordinal.card_le_card hb.le))
       have hG_lim : #(bfStage lam).G ≤ κOf lam := by
         rw [hbf_lim hlam]; dsimp only [limBF]
         exact mk_iUnion_le_of_forall_le hκ_inf hlam_card fun b ↦
-          let hb := (Ordinal.ToType.toOrd b).2
+          let hb := (Ordinal.ToType.toOrd b).property
           (ih _ hb (hb.le.trans hlam_le)).2.1.trans (max_le_max_left _ (Ordinal.card_le_card hb.le))
       have hE_lim : #(bfStage lam).E ≤ κOf lam := by
         rw [hbf_lim hlam]; dsimp only [limBF]
         exact mk_iUnion_le_of_forall_le hκ_inf hlam_card fun b ↦
-          let hb := (Ordinal.ToType.toOrd b).2
+          let hb := (Ordinal.ToType.toOrd b).property
           (ih _ hb (hb.le.trans hlam_le)).2.2.1.trans
             (max_le_max_left _ (Ordinal.card_le_card hb.le))
       have hgen_iUnion : Filter.generate (bfStage lam).E =
-          ⨅ b : lam.ToType, Filter.generate (bfStage (Ordinal.ToType.toOrd b).1).E := by
+          ⨅ b : lam.ToType, Filter.generate (bfStage (Ordinal.ToType.toOrd b).val).E := by
         rw [hbf_lim hlam]; dsimp only [limBF]
         refine le_antisymm (le_iInf fun b ↦ generate_le_generate
-          (Set.subset_iUnion (fun b' : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b').1).E) b)) ?_
+          (Set.subset_iUnion (fun b' : lam.ToType ↦ (bfStage
+              (Ordinal.ToType.toOrd b').val).E) b)) ?_
         rw [Filter.le_generate_iff]
         rintro Z hZ
         obtain ⟨b, hbZ⟩ := Set.mem_iUnion.mp hZ
         exact iInf_le (fun b' : lam.ToType ↦
-          Filter.generate (bfStage (Ordinal.ToType.toOrd b').1).E) b
+          Filter.generate (bfStage (Ordinal.ToType.toOrd b').val).E) b
           (Filter.mem_generate_of_mem hbZ)
       have hcons_lim : IsShelahConsistent hθ (bfStage lam).F (bfStage lam).G
           (Filter.generate (bfStage lam).E) := by
         rw [hgen_iUnion, hbf_lim hlam]; dsimp only [limBF]
         refine isShelahConsistent_directed
-          (F := fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).1).F)
-          (G := fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).1).G)
-          (D := fun b : lam.ToType ↦ Filter.generate (bfStage (Ordinal.ToType.toOrd b).1).E)
-          ?_ fun b ↦ (ih _ (Ordinal.ToType.toOrd b).2
-            ((Ordinal.ToType.toOrd b).2.le.trans hlam_le)).2.2.2.1
+          (F := fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).val).F)
+          (G := fun b : lam.ToType ↦ (bfStage (Ordinal.ToType.toOrd b).val).G)
+          (D := fun b : lam.ToType ↦ Filter.generate (bfStage (Ordinal.ToType.toOrd b).val).E)
+          ?_ fun b ↦ (ih _ (Ordinal.ToType.toOrd b).property
+            ((Ordinal.ToType.toOrd b).property.le.trans hlam_le)).2.2.2.1
         intro b₁ b₂
-        let o₁ := (Ordinal.ToType.toOrd b₁).1
-        let o₂ := (Ordinal.ToType.toOrd b₂).1
-        have ho₁ : o₁ < lam := (Ordinal.ToType.toOrd b₁).2
-        have ho₂ : o₂ < lam := (Ordinal.ToType.toOrd b₂).2
+        let o₁ := (Ordinal.ToType.toOrd b₁).val
+        let o₂ := (Ordinal.ToType.toOrd b₂).val
+        have ho₁ : o₁ < lam := (Ordinal.ToType.toOrd b₁).property
+        have ho₂ : o₂ < lam := (Ordinal.ToType.toOrd b₂).property
         let bm : lam.ToType := Ordinal.ToType.mk ⟨max o₁ o₂, Set.mem_Iio.mpr (max_lt ho₁ ho₂)⟩
-        have hbm : (Ordinal.ToType.toOrd bm).1 = max o₁ o₂ :=
+        have hbm : (Ordinal.ToType.toOrd bm).val = max o₁ o₂ :=
           congrArg Subtype.val ((Ordinal.ToType.mk (o := lam)).symm_apply_apply _)
-        have hm₁ := hbf_mono (hbm.symm ▸ le_max_left o₁ o₂ : o₁ ≤ (Ordinal.ToType.toOrd bm).1)
-        have hm₂ := hbf_mono (hbm.symm ▸ le_max_right o₁ o₂ : o₂ ≤ (Ordinal.ToType.toOrd bm).1)
+        have hm₁ := hbf_mono (hbm.symm ▸ le_max_left o₁ o₂ : o₁ ≤ (Ordinal.ToType.toOrd bm).val)
+        have hm₂ := hbf_mono (hbm.symm ▸ le_max_right o₁ o₂ : o₂ ≤ (Ordinal.ToType.toOrd bm).val)
         exact ⟨bm, hm₁.1, hm₂.1, hm₁.2.1, hm₂.2.1, generate_le_generate hm₁.2.2.1,
           generate_le_generate hm₂.2.2.1⟩
       have hAgree_lim : FormulaAgreeMod L (bfStage lam).xMap (bfStage lam).yMap
@@ -837,14 +846,15 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
         | succ k =>
           have huniv : (Finset.univ : Finset (Fin (k + 1))).Nonempty := Finset.univ_nonempty
           let o_max : Ordinal.{max u v w} :=
-            Finset.univ.sup' huniv (fun r ↦ (Ordinal.ToType.toOrd (ρ r)).1)
+            Finset.univ.sup' huniv (fun r ↦ (Ordinal.ToType.toOrd (ρ r)).val)
           have ho_max_lt : o_max < lam :=
-            (Finset.sup'_lt_iff huniv).mpr fun r _ ↦ Set.mem_Iio.mp (Ordinal.ToType.toOrd (ρ r)).2
+            (Finset.sup'_lt_iff huniv).mpr fun r _ ↦ Set.mem_Iio.mp (Ordinal.ToType.toOrd
+                (ρ r)).property
           let β : Ordinal.{max u v w} := o_max + 1
           have hβ_lt : β < lam := hlam.add_one_lt ho_max_lt
           let ρ_β : Fin (k + 1) → β.ToType := fun r ↦
-            Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd (ρ r)).1,
-              Set.mem_Iio.mpr ((Finset.le_sup' (fun r' ↦ (Ordinal.ToType.toOrd (ρ r')).1)
+            Ordinal.ToType.mk ⟨(Ordinal.ToType.toOrd (ρ r)).val,
+              Set.mem_Iio.mpr ((Finset.le_sup' (fun r' ↦ (Ordinal.ToType.toOrd (ρ r')).val)
                 (Finset.mem_univ r)).trans_lt (ord_lt_add_one o_max))⟩
           have hmem_lam := generate_le_generate (hbf_mono hβ_lt.le).2.2.1
             ((ih β hβ_lt (hβ_lt.le.trans hlam_le)).2.2.2.2 (k + 1) φ ρ_β)
@@ -852,9 +862,9 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
           have hpair : ∀ r : Fin (k + 1),
               (bfStage lam).xMap (ρ r) i = (bfStage β).xMap (ρ_β r) i ∧
               (bfStage lam).yMap (ρ r) i = (bfStage β).yMap (ρ_β r) i := fun r ↦ by
-            let ξ := (Ordinal.ToType.toOrd (ρ r)).1
+            let ξ := (Ordinal.ToType.toOrd (ρ r)).val
             have hξβ : ξ < β :=
-              (Finset.le_sup' (fun r' ↦ (Ordinal.ToType.toOrd (ρ r')).1)
+              (Finset.le_sup' (fun r' ↦ (Ordinal.ToType.toOrd (ρ r')).val)
                 (Finset.mem_univ r)).trans_lt (ord_lt_add_one o_max)
             have hmk_r : Ordinal.ToType.mk ⟨ξ, Set.mem_Iio.mpr (hξβ.trans hβ_lt)⟩ = ρ r :=
               (Ordinal.ToType.mk (o := lam)).apply_symm_apply (ρ r)
@@ -877,8 +887,8 @@ private lemma exists_ultrapower_equiv_same_univ {L : Language.{u, v}}
   have htask_match : ∀ idx : τ.ToType,
       (∀ x : I → M, taskEnum idx = Sum.inl x → xPair idx = x) ∧
       (∀ y : I → N, taskEnum idx = Sum.inr y → yPair idx = y) := fun idx ↦ by
-    let α := (Ordinal.ToType.toOrd idx).1
-    have hα_lt : α < τ := Set.mem_Iio.mp (Ordinal.ToType.toOrd idx).2
+    let α := (Ordinal.ToType.toOrd idx).val
+    have hα_lt : α < τ := Set.mem_Iio.mp (Ordinal.ToType.toOrd idx).property
     have hmk_idx : Ordinal.ToType.mk ⟨α, Set.mem_Iio.mpr hα_lt⟩ = idx :=
       (Ordinal.ToType.mk (o := τ)).apply_symm_apply idx
     have hcoh := (hbf_mono (Order.add_one_le_of_lt hα_lt)).2.2.2 α (ord_lt_add_one α)

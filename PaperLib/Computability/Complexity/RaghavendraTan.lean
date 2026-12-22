@@ -41,6 +41,12 @@ edge-fraction corollary.
   `PaperLib.Computability.RaghavendraTanApproximation`,
   `PaperLib.Computability.raghavendraTanApproximation`,
   `PaperLib.Computability.raghavendra_tan_minBisection_edge_fraction`.
+
+## References
+
+* Vydhourie Thiyageswaran, Alex Kokot, Jennifer Brennan, Marina Meilă, Christina Lee Yu, et al.,
+  *Optimal Design under Interference, Homophily, and Robustness Trade-offs*, arXiv:2601.17145
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,20 +127,20 @@ candidate bitstring `L : List Bool`. When `L.length = n` and the indicator subse
 satisfies `|raw.card - (n - raw.card)| ≤ 1`, returns `raw`; otherwise returns the canonical lower
 half `{i : Fin n | i.1 < n / 2}`. -/
 def decodeBisectionLeft (n : ℕ) (L : List Bool) : Finset (Fin n) :=
-  let raw : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ L.getD i.1 false
+  let raw : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ L.getD i.val false
   if L.length = n ∧ raw.card ≤ (n - raw.card) + 1 ∧ (n - raw.card) ≤ raw.card + 1 then
     raw
   else
-    Finset.univ.filter fun i : Fin n ↦ i.1 < n / 2
+    Finset.univ.filter fun i : Fin n ↦ i.val < n / 2
 
 /-- Definitional unfolding of `PaperLib.Computability.decodeBisectionLeft`. -/
 lemma decodeBisectionLeft_def (n : ℕ) (L : List Bool) :
     decodeBisectionLeft n L =
-      (let raw : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ L.getD i.1 false
+      (let raw : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ L.getD i.val false
        if L.length = n ∧ raw.card ≤ (n - raw.card) + 1 ∧ (n - raw.card) ≤ raw.card + 1 then
          raw
        else
-         Finset.univ.filter fun i : Fin n ↦ i.1 < n / 2) := by
+         Finset.univ.filter fun i : Fin n ↦ i.val < n / 2) := by
   rw [decodeBisectionLeft]
 
 /-- Total rebalancing decoder extracting the complementary right shore
@@ -163,14 +169,14 @@ lemma length_encodeBisection (n : ℕ) (A : Finset (Fin n)) :
   simp [encodeBisection_def]
 
 private lemma card_filter_lt_div_two (n : ℕ) :
-    (Finset.univ.filter fun i : Fin n ↦ i.1 < n / 2).card = n / 2 := by
-  calc (Finset.univ.filter fun i : Fin n ↦ i.1 < n / 2).card
+    (Finset.univ.filter fun i : Fin n ↦ i.val < n / 2).card = n / 2 := by
+  calc (Finset.univ.filter fun i : Fin n ↦ i.val < n / 2).card
       = (Finset.univ : Finset (Fin (n / 2))).card :=
-        Finset.card_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+        Finset.card_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-          fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 (Nat.div_le_self n 2)⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩
+          fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.div_le_self n 2)⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩
     _ = n / 2 := Finset.card_fin _
 
 /-- The decoded pair `(decodeBisectionLeft n L, decodeBisectionRight n L)` is a valid
@@ -210,10 +216,10 @@ theorem decodeBisectionLeft_encodeBisection {n : ℕ} {A B : Finset (Fin n)}
     (hAB : SimpleGraph.IsBisection A B) :
     decodeBisectionLeft n (encodeBisection n A) = A := by
   have hraw : (Finset.univ.filter fun i : Fin n ↦
-      (encodeBisection n A).getD i.1 false = true) = A := by
+      (encodeBisection n A).getD i.val false = true) = A := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, encodeBisection_def]
-    have hi : i.1 < ((List.finRange n).map fun j ↦ decide (j ∈ A)).length := by simp
+    have hi : i.val < ((List.finRange n).map fun j ↦ decide (j ∈ A)).length := by simp
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some,
       List.getElem_map, List.getElem_finRange]
     simp only [Fin.cast_mk, Fin.eta, decide_eq_true_iff]

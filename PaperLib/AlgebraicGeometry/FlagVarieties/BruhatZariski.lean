@@ -32,6 +32,11 @@ theorem.
   `exists_isOpen_inter_schubertStratum_union_succ`.
 * `AlgebraicGeometry.subset_closure_and_inter_nonempty_of_isIrreducible_of_isOpen_inter`,
   `AlgebraicGeometry.existsUnique_isOpen_orbit_of_isIrreducible_finite_isLocallyClosed`.
+
+## References
+
+* Mark Colarusso, Sam Evens, *Orbits on a product of two flags and a line and the Bruhat Order,
+  I*, arXiv:2502.10912 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ theorem isOpenMap_smul_stdCompleteFlag :
         ← hgu, inv_smul_smul]⟩, u, hu, by group⟩
     · rintro ⟨b, u, hu, rfl⟩
       have hb : (b : GL (Fin n) K) • stdCompleteFlag K n = stdCompleteFlag K n :=
-        MulAction.mem_stabilizer_iff.1 ((stabilizer_stdCompleteFlag K n).symm ▸ b.2)
+        MulAction.mem_stabilizer_iff.1 ((stabilizer_stdCompleteFlag K n).symm ▸ b.property)
       exact ⟨u, hu, by rw [mul_smul, hb]⟩
   rw [hpre]; exact isOpen_iUnion fun b ↦
     (Matrix.GeneralLinearGroup.glRightMulHomeomorph (b : GL (Fin n) K)).isOpenMap U hU
@@ -167,7 +172,7 @@ private lemma finrank_range_mulVecLin_le_iff_det_submatrix_eq_zero {m p k : ℕ}
     obtain ⟨s, hs_sub, hs_span, hs_ind⟩ :=
       exists_linearIndependent K (Set.range fun j : Fin p ↦ fun i : Fin m ↦ M i j)
     let v_s : s → LinearMap.range M.mulVecLin :=
-      fun x ↦ ⟨x.1, by rw [← hspan]; exact Submodule.subset_span (hs_sub x.2)⟩
+      fun x ↦ ⟨x.val, by rw [← hspan]; exact Submodule.subset_span (hs_sub x.property)⟩
     have hv_s_ind : LinearIndependent K v_s :=
       LinearIndependent.of_comp (LinearMap.range M.mulVecLin).subtype hs_ind
     let b : Module.Basis s K (LinearMap.range M.mulVecLin) := Module.Basis.mk hv_s_ind (by
@@ -175,7 +180,7 @@ private lemma finrank_range_mulVecLin_le_iff_det_submatrix_eq_zero {m p k : ℕ}
         Submodule.map_top, Submodule.range_subtype, Submodule.map_span]
       have h1 : (LinearMap.range M.mulVecLin).subtype '' Set.range v_s = s := by
         ext y; simp only [Set.mem_image, Set.mem_range, v_s, Submodule.coe_subtype]
-        exact ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact x.2, fun hy ↦
+        exact ⟨by rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact x.property, fun hy ↦
           ⟨⟨y, by rw [← hspan]; exact Submodule.subset_span (hs_sub hy)⟩, ⟨⟨y, hy⟩, rfl⟩, rfl⟩⟩
       rw [h1, hs_span, hspan])
     have hcard : k + 1 ≤ Nat.card s := by rwa [Module.finrank_eq_nat_card_basis b] at hk
@@ -183,7 +188,7 @@ private lemma finrank_range_mulVecLin_le_iff_det_submatrix_eq_zero {m p k : ℕ}
     let _ : Fintype s := hs_fin.fintype
     have hcard' : k + 1 ≤ Fintype.card s := by rwa [Nat.card_eq_fintype_card] at hcard
     let e : Fin (k + 1) ↪ s := (Fin.castLEEmb hcard').trans (Fintype.equivFin s).symm.toEmbedding
-    choose γ hγ using fun a : Fin (k + 1) ↦ hs_sub (e a).2
+    choose γ hγ using fun a : Fin (k + 1) ↦ hs_sub (e a).property
     let N : Matrix (Fin m) (Fin (k + 1)) K := fun i a ↦ M i (γ a)
     have hN_lin : LinearIndependent K (fun a : Fin (k + 1) ↦ fun i : Fin m ↦ N i a) := by
       have heq : (fun a : Fin (k + 1) ↦ fun i : Fin m ↦ N i a) = (fun a ↦ (e a : Fin m → K)) :=
@@ -214,7 +219,7 @@ private lemma finrank_range_mulVecLin_le_iff_det_submatrix_eq_zero {m p k : ℕ}
     let _ : Fintype t := ((Set.finite_range N).subset ht_sub).fintype
     let f : Fin (k + 1) ≃ t :=
       (Fintype.equivFinOfCardEq (by simp [← Nat.card_eq_fintype_card, ht_card])).symm
-    choose ρ hρ using fun a : Fin (k + 1) ↦ ht_sub (f a).2
+    choose ρ hρ using fun a : Fin (k + 1) ↦ ht_sub (f a).property
     have hrows_lin : LinearIndependent K (fun a : Fin (k + 1) ↦ (M.submatrix ρ γ) a) := by
       have heq : (fun a : Fin (k + 1) ↦ (M.submatrix ρ γ) a) =
           (fun a ↦ (f a : Fin (k + 1) → K)) := funext hρ
@@ -358,7 +363,7 @@ theorem bruhatCell_eq_borel_orbit (w : Equiv.Perm (Fin n)) :
     rw [equivQuotientUpperTriangular_mk, mul_smul]
   · rintro ⟨b, rfl⟩
     obtain ⟨j, hj, b₂, hb₂, hjb⟩ := (TauCeti.mem_doubleCoset_permutationGL_iff w).1
-      (DoubleCoset.mem_doubleCoset.2 ⟨b.1, b.2, 1, one_mem _, (mul_one _).symm⟩)
+      (DoubleCoset.mem_doubleCoset.2 ⟨b.val, b.property, 1, one_mem _, (mul_one _).symm⟩)
     have hb₂_fix : b₂ • stdCompleteFlag K n = stdCompleteFlag K n :=
       MulAction.mem_stabilizer_iff.1 ((stabilizer_stdCompleteFlag K n).symm ▸ hb₂)
     refine ⟨QuotientGroup.mk (j * TauCeti.permutationGL (k := K) w), ⟨j, hj, rfl⟩, ?_⟩
@@ -380,7 +385,7 @@ private lemma finrank_permutationGL_smul_inf_stdCompleteFlag (w : Equiv.Perm (Fi
     Finset.univ.filter fun i : Fin n ↦ (w.symm i).castSucc < p ∧ i.castSucc < q
   have hsub : (TauCeti.permutationGL (k := K) w • stdCompleteFlag K n).subspace p ⊓
       (stdCompleteFlag K n).subspace q =
-      Submodule.span K (Set.range fun i : S ↦ (Pi.single i.1 (1 : K) : Fin n → K)) := by
+      Submodule.span K (Set.range fun i : S ↦ (Pi.single i.val (1 : K) : Fin n → K)) := by
     ext v
     have hperm (x : Fin n → K) :
         (TauCeti.permutationGL (k := K) w : Matrix (Fin n) (Fin n) K).mulVecLin x =
@@ -406,7 +411,7 @@ private lemma finrank_permutationGL_smul_inf_stdCompleteFlag (w : Equiv.Perm (Fi
           simpa using hv (w j) (by simpa using hj), ?_⟩
         rw [hperm]; ext i; simp
     have hmem_span : v ∈ Submodule.span K
-        (Set.range fun i : S ↦ (Pi.single i.1 (1 : K) : Fin n → K)) ↔
+        (Set.range fun i : S ↦ (Pi.single i.val (1 : K) : Fin n → K)) ↔
         ∀ i : Fin n, i ∉ S → v i = 0 := by
       constructor
       · intro hv; refine Submodule.span_induction (p := fun u _ ↦ ∀ i : Fin n, i ∉ S → u i = 0)
@@ -433,7 +438,7 @@ private lemma finrank_permutationGL_smul_inf_stdCompleteFlag (w : Equiv.Perm (Fi
     exact ⟨fun ⟨h1, h2⟩ i hi ↦ hi.elim (h1 i) (h2 i),
       fun h ↦ ⟨fun i hi ↦ h i (Or.inl hi), fun i hi ↦ h i (Or.inr hi)⟩⟩
   rw [hsub, finrank_span_eq_card (by
-    rw [show (fun i : S ↦ (Pi.single i.1 (1 : K) : Fin n → K)) =
+    rw [show (fun i : S ↦ (Pi.single i.val (1 : K) : Fin n → K)) =
         (Pi.basisFun K (Fin n)) ∘ Subtype.val by funext i; simp [Pi.basisFun_apply]]
     exact (Pi.basisFun K (Fin n)).linearIndependent.comp Subtype.val Subtype.val_injective),
     Fintype.card_coe]
@@ -455,7 +460,7 @@ theorem mem_bruhatCell_iff_finrank_inf {w : Equiv.Perm (Fin n)}
         (Finset.univ.filter fun j : Fin n ↦ j.castSucc < p ∧ (u j).castSucc < q).card := by
     rw [bruhatCell_eq_borel_orbit, MulAction.mem_orbit_iff] at hG; obtain ⟨b, rfl⟩ := hG
     have hb_fix : (b : GL (Fin n) K) • stdCompleteFlag K n = stdCompleteFlag K n :=
-      MulAction.mem_stabilizer_iff.1 ((stabilizer_stdCompleteFlag K n).symm ▸ b.2)
+      MulAction.mem_stabilizer_iff.1 ((stabilizer_stdCompleteFlag K n).symm ▸ b.property)
     let e : (Fin n → K) ≃ₗ[K] (Fin n → K) :=
       LinearEquiv.ofLinearMap ((b : GL (Fin n) K) : Matrix (Fin n) (Fin n) K).mulVecLin
         (((b⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K)).mulVecLin
@@ -563,7 +568,8 @@ section ProjectivizationZariski
 @[instance_reducible]
 noncomputable def projectivizationZariskiTopology (n : ℕ) (K : Type*) [Field K] :
     TopologicalSpace (Projectivization K (Fin n → K)) :=
-  TopologicalSpace.coinduced (fun v : {v : Fin n → K // v ≠ 0} ↦ Projectivization.mk K v.1 v.2)
+  TopologicalSpace.coinduced (fun v : {v : Fin n →
+      K // v ≠ 0} ↦ Projectivization.mk K v.val v.property)
     (@instTopologicalSpaceSubtype (Fin n → K) (fun v ↦ v ≠ 0)
       (AlgebraicGeometry.affineZariskiTopology K (Fin n)))
 end ProjectivizationZariski
@@ -586,7 +592,7 @@ variable {n K}
   constructor
   · rintro ⟨w, hw, heq, hwi, hwj⟩
     obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff K v w hv hw).1 heq
-    have hcv (j : Fin n) : c.1 * w j = v j := by simpa [Units.smul_def] using congrFun hc j
+    have hcv (j : Fin n) : c.val * w j = v j := by simpa [Units.smul_def] using congrFun hc j
     exact ⟨by rw [← hcv i]; exact mul_ne_zero c.ne_zero hwi,
       fun j hij ↦ by rw [← hcv j, hwj j hij, mul_zero]⟩
   · intro h; exact ⟨v, hv, rfl, h.1, h.2⟩
@@ -597,7 +603,7 @@ private lemma isOpen_coordNeZero (i : Fin n) :
   let _ := AlgebraicGeometry.affineZariskiTopology K (Fin n)
   let _ := projectivizationZariskiTopology n K
   rw [isOpen_coinduced]
-  have hpre : (fun v : {v : Fin n → K // v ≠ 0} ↦ Projectivization.mk K v.1 v.2) ⁻¹'
+  have hpre : (fun v : {v : Fin n → K // v ≠ 0} ↦ Projectivization.mk K v.val v.property) ⁻¹'
       {L | ∃ (v : Fin n → K) (hv : v ≠ 0), L = Projectivization.mk K v hv ∧ v i ≠ 0} =
       Subtype.val ⁻¹'
         (MvPolynomial.zeroLocus K (Ideal.span {(MvPolynomial.X i : MvPolynomial (Fin n) K)}))ᶜ := by
@@ -606,12 +612,12 @@ private lemma isOpen_coordNeZero (i : Fin n) :
     constructor
     · rintro ⟨w, hw, heq, hwi⟩
       obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff K v w hv hw).1 heq
-      have hcv : c.1 * w i = v i := by simpa [Units.smul_def] using congrFun hc i
+      have hcv : c.val * w i = v i := by simpa [Units.smul_def] using congrFun hc i
       rw [← hcv]; exact mul_ne_zero c.ne_zero hwi
     · intro hvi; exact ⟨v, hv, rfl, hvi⟩
   rw [hpre]
   exact (AlgebraicGeometry.isClosed_affineZariski_zeroLocus _).isOpen_compl.preimage
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- For $i < j$, `schubertStratum n K j` is relatively Zariski open in
 `schubertStratum n K i ∪ schubertStratum n K j`. -/
@@ -626,7 +632,7 @@ theorem exists_isOpen_inter_schubertStratum_union_of_lt {i j : Fin n} (hij : i <
   constructor
   · rintro ⟨⟨_, hvi⟩ | hj, ⟨w, hw, heq, hwj⟩⟩
     · obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff K v w hv hw).1 heq
-      have hcv : c.1 * w j = v j := by simpa [Units.smul_def] using congrFun hc j
+      have hcv : c.val * w j = v j := by simpa [Units.smul_def] using congrFun hc j
       exact (mul_ne_zero c.ne_zero hwj (hcv.trans (hvi j hij))).elim
     · exact hj
   · intro hj; exact ⟨Or.inr hj, ⟨v, hv, rfl, hj.1⟩⟩

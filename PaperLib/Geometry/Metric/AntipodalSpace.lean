@@ -34,6 +34,11 @@ antipode involutions and diameter properties, and the concrete unit antipodal ph
 - `Metric.exists_isAntipodalSpace`, `Metric.not_isAntipodalSpace_real`,
   `Metric.exists_not_isAntipodalSpace`: positive and negative witnesses for
   `Metric.IsAntipodalSpace`.
+
+## References
+
+* Liam P. McGuinness, *Genuine certifiable randomness from a black-box*, arXiv:2603.00401 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

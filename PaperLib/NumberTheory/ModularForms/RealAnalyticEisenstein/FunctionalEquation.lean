@@ -52,6 +52,11 @@ the entire domain of continuation.
   `ModularForm.sharpRealAnalyticEisensteinCont_SL_mul`,
   `ModularForm.sharpRealAnalyticEisensteinCont_SL_eq_one`: automorphic equivariance and
   left $\mathrm{SL}_2(\mathbb{Z})$-invariance across the domain of continuation.
+
+## References
+
+* Michael Montoro, *The Hlawka Zeta Function as a Respectable Object*, arXiv:1810.00382 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -275,9 +280,9 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
         (Real.pi : ℂ) ^ (-(s + (m : ℂ))) * Complex.Gamma (s + (m : ℂ)) *
           ((z.im : ℂ) ^ (s + (m : ℂ)) *
             ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-              (if pos then star ((v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ))
-                else (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)) ^ (2 * m) *
-                (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))) := by
+              (if pos then star ((v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ))
+                else (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)) ^ (2 * m) *
+                (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))) := by
     rw [← hmellin.tsum_eq, ← (planarLatticeEquiv z).toEquiv.tsum_eq]
     simp only [LinearEquiv.coe_toEquiv]
     have hzero_drop :
@@ -286,8 +291,8 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
               a (planarLatticeEquiv z v) / (r (planarLatticeEquiv z v) : ℂ) ^ (s + (m : ℂ))) =
           ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
             (Real.pi : ℂ) ^ (-(s + (m : ℂ))) * Complex.Gamma (s + (m : ℂ)) *
-              a (planarLatticeEquiv z v.1) /
-                (r (planarLatticeEquiv z v.1) : ℂ) ^ (s + (m : ℂ)) := by
+              a (planarLatticeEquiv z v.val) /
+                (r (planarLatticeEquiv z v.val) : ℂ) ^ (s + (m : ℂ)) := by
       refine (tsum_subtype_eq_of_support_subset (s := {v : Fin 2 → ℤ | v ≠ 0}) fun v hv ↦ ?_
         ).symm.trans (tsum_congr fun _ ↦ rfl)
       intro hv0
@@ -295,18 +300,18 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
       simp [hv0, ha_zero]
     rw [hzero_drop, ← tsum_mul_left, ← tsum_mul_left]
     refine tsum_congr fun v ↦ ?_
-    set w : ℂ := (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)
-    have hv_real : (fun i : Fin 2 ↦ (v.1 i : ℝ)) ≠ 0 := by
+    set w : ℂ := (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)
+    have hv_real : (fun i : Fin 2 ↦ (v.val i : ℝ)) ≠ 0 := by
       intro h0
-      apply v.2
+      apply v.property
       ext i
       exact Int.cast_eq_zero.mp (congrFun h0 i)
     have hw_ne : w ≠ 0 := by simpa [w] using UpperHalfPlane.linear_ne_zero z hv_real
     have hw_pos : 0 < ‖w‖ := norm_pos_iff.mpr hw_ne
     have hy_pos : 0 < z.im := z.im_pos
-    have hcoe_v : ((planarLatticeEquiv z v.1 : planarLattice z) : ℂ) = w :=
-      coe_planarLatticeEquiv_apply z v.1
-    have hrcpow : ((r (planarLatticeEquiv z v.1) : ℝ) : ℂ) ^ (s + (m : ℂ)) =
+    have hcoe_v : ((planarLatticeEquiv z v.val : planarLattice z) : ℂ) = w :=
+      coe_planarLatticeEquiv_apply z v.val
+    have hrcpow : ((r (planarLatticeEquiv z v.val) : ℝ) : ℂ) ^ (s + (m : ℂ)) =
         (‖w‖ : ℂ) ^ (2 * (s + (m : ℂ))) * (z.im : ℂ) ^ (-(s + (m : ℂ))) := by
       have hw_pow : ((‖w‖ ^ 2 : ℝ) : ℂ) ^ (s + (m : ℂ)) = (‖w‖ : ℂ) ^ (2 * (s + (m : ℂ))) := by
         rw [← Real.rpow_two ‖w‖, ← Complex.cpow_mul_ofReal_nonneg hw_pos.le 2 (s + (m : ℂ)),
@@ -318,7 +323,7 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
           ← Complex.cpow_neg]
       dsimp only [r]
       rw [hcoe_v, div_eq_mul_inv, Complex.ofReal_mul,
-        Complex.mul_cpow_ofReal_nonneg (sq_nonneg _) (inv_nonneg.mpr hy_pos.le),
+        Complex.ofReal_mul_cpow (sq_nonneg _),
         hw_pow, hy_pow_inv]
     have hdiv_w : ((‖w‖ : ℂ) ^ (2 * (s + (m : ℂ))) * (z.im : ℂ) ^ (-(s + (m : ℂ))))⁻¹ =
         (z.im : ℂ) ^ (s + (m : ℂ)) * (‖w‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ)) := by
@@ -333,7 +338,7 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
     rw [hEq]
     exact hs
   have hsharp := sharpRealAnalyticEisenstein_eq_tsum q hs' g
-  have hdet0 : ((g.1.det : ℝ) : ℂ) ^ (((s - 1 / 2) + (-s + 1 / 2)) / 2) = 1 := by
+  have hdet0 : ((g.val.det : ℝ) : ℂ) ^ (((s - 1 / 2) + (-s + 1 / 2)) / 2) = 1 := by
     have h0 : ((s - 1 / 2) + (-s + 1 / 2)) / 2 = 0 := by ring
     rw [h0, Complex.cpow_zero]
   have hy_eq : ((s - 1 / 2) - (-s + 1 / 2) + 1) / 2 = s := by ring
@@ -355,23 +360,23 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
     push_cast
     ring
   have hterm_eq : ∀ v : {v : Fin 2 → ℤ // v ≠ 0},
-      (if pos then star ((v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ))
-        else (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)) ^ (2 * m) *
-        (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ)) =
-      (((v.1 0 : ℂ) * star (z : ℂ) + (v.1 1 : ℂ)) /
-        (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ)) ^ q *
-        (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s) := by
+      (if pos then star ((v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ))
+        else (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)) ^ (2 * m) *
+        (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ)) =
+      (((v.val 0 : ℂ) * star (z : ℂ) + (v.val 1 : ℂ)) /
+        (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ)) ^ q *
+        (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s) := by
     intro v
-    set w : ℂ := (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)
-    have hv_real : (fun i : Fin 2 ↦ (v.1 i : ℝ)) ≠ 0 := by
+    set w : ℂ := (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)
+    have hv_real : (fun i : Fin 2 ↦ (v.val i : ℝ)) ≠ 0 := by
       intro h0
-      apply v.2
+      apply v.property
       ext i
       exact Int.cast_eq_zero.mp (congrFun h0 i)
     have hw_ne : w ≠ 0 := by simpa [w] using UpperHalfPlane.linear_ne_zero z hv_real
     have hw_pos : 0 < ‖w‖ := norm_pos_iff.mpr hw_ne
     have hnorm_ne : (‖w‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hw_pos.ne'
-    have hstar_w : (v.1 0 : ℂ) * star (z : ℂ) + (v.1 1 : ℂ) = star w := by simp [w]
+    have hstar_w : (v.val 0 : ℂ) * star (z : ℂ) + (v.val 1 : ℂ) = star w := by simp [w]
     have hw_cpow_split : (‖w‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ)) =
         (‖w‖ : ℂ) ^ (-2 * s) * ((‖w‖ : ℂ) ^ (2 * m))⁻¹ := by
       rw [sub_eq_add_neg, Complex.cpow_add _ _ hnorm_ne, Complex.cpow_neg,
@@ -405,22 +410,22 @@ theorem realAnalyticEisensteinCompleted_eq_gamma_mul_sharpOne {q : ℤ} (hq : Ev
         ((Real.pi : ℂ) ^ (-(s + (m : ℂ))) * Complex.Gamma (s + (m : ℂ)) *
           ((z.im : ℂ) ^ (s + (m : ℂ)) *
             ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-              (if pos then star ((v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ))
-                else (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)) ^ (2 * m) *
-                (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))))
+              (if pos then star ((v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ))
+                else (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)) ^ (2 * m) *
+                (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))))
       = ((Real.pi : ℂ) ^ m * (Real.pi : ℂ) ^ (-(s + (m : ℂ)))) * Complex.Gamma (s + (m : ℂ)) *
           (((iwasawaY g : ℂ) ^ (-(m : ℤ)) * (z.im : ℂ) ^ (s + (m : ℂ))) *
             (iwasawaRotFactor g) ^ q *
             ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-              (if pos then star ((v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ))
-                else (v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)) ^ (2 * m) *
-                (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))) := by ring
+              (if pos then star ((v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ))
+                else (v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)) ^ (2 * m) *
+                (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s - 2 * (m : ℂ))) := by ring
     _ = (Real.pi : ℂ) ^ (-s) * Complex.Gamma (s + (m : ℂ)) *
           ((iwasawaY g : ℂ) ^ s * (iwasawaRotFactor g) ^ q *
             ∑' v : {v : Fin 2 → ℤ // v ≠ 0},
-              (((v.1 0 : ℂ) * star (z : ℂ) + (v.1 1 : ℂ)) /
-                (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ)) ^ q *
-                (‖(v.1 0 : ℂ) * (z : ℂ) + (v.1 1 : ℂ)‖ : ℂ) ^ (-2 * s)) := by
+              (((v.val 0 : ℂ) * star (z : ℂ) + (v.val 1 : ℂ)) /
+                (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ)) ^ q *
+                (‖(v.val 0 : ℂ) * (z : ℂ) + (v.val 1 : ℂ)‖ : ℂ) ^ (-2 * s)) := by
           rw [hpi_pow, hy_pow, tsum_congr hterm_eq]
 
 /-- On `1 < s.re`, `sharpRealAnalyticEisensteinCont q g s` coincides with
@@ -459,7 +464,7 @@ theorem sharpRealAnalyticEisensteinCont_eq_sharpRealAnalyticEisensteinOne (q : �
 `1 < ((s₁ - s₂ + 1) / 2).re`. -/
 theorem det_cpow_mul_sharpRealAnalyticEisensteinCont_eq (q : ℤ) (g : GL(2, ℝ)⁺) {s₁ s₂ : ℂ}
     (hs : 1 < ((s₁ - s₂ + 1) / 2).re) :
-    ((g.1.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
+    ((g.val.det : ℝ) : ℂ) ^ ((s₁ + s₂) / 2) *
         sharpRealAnalyticEisensteinCont q g ((s₁ - s₂ + 1) / 2) =
       sharpRealAnalyticEisenstein q s₁ s₂ g := by
   rw [sharpRealAnalyticEisensteinCont_eq_sharpRealAnalyticEisensteinOne q g hs,
@@ -680,8 +685,8 @@ private lemma epsteinTheta_inv_epsteinLatticeMatrix (z : ℍ) (t : ℝ) :
     Matrix.epsteinTheta (epsteinLatticeMatrix z)⁻¹ t =
       Matrix.epsteinTheta (epsteinLatticeMatrix z) t := by
   let S_neg : SL(2, ℤ) := -ModularGroup.S
-  set J : Matrix (Fin 2) (Fin 2) ℤ := S_neg.1
-  set J_inv : Matrix (Fin 2) (Fin 2) ℤ := (S_neg⁻¹).1
+  set J : Matrix (Fin 2) (Fin 2) ℤ := S_neg.val
+  set J_inv : Matrix (Fin 2) (Fin 2) ℤ := (S_neg⁻¹).val
   let e : (Fin 2 → ℤ) ≃ (Fin 2 → ℤ) :=
     { toFun := fun x ↦ J *ᵥ x
       invFun := fun x ↦ J_inv *ᵥ x
@@ -978,7 +983,7 @@ theorem realAnalyticEisensteinCompleted_mul_rotation (q : ℤ) (g : GL(2, ℝ)�
     · rw [realAnalyticEisensteinCompleted_of_even_ne_zero hq hq0,
         realAnalyticEisensteinCompleted_of_even_ne_zero hq hq0,
         iwasawaY_mul_rotation, iwasawaRotFactor_mul_rotation, mul_zpow,
-        ← Complex.exp_int_mul, hz_eq]
+        ← exp_intCast_mul, hz_eq]
       rw [mul_assoc (q : ℂ) (φ : ℂ) Complex.I]
       ring
   · simp [hq]

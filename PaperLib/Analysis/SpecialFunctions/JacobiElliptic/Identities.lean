@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Basic
 
 /-!
 # Algebraic, Shift, and Inversion Identities for Real Jacobi Elliptic Functions
@@ -18,8 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
 For a real elliptic modulus `k` satisfying `k ^ 2 < 1`, this module establishes the classical
 quarter-period shift formulas, subtraction and symmetric sum/difference identities, bilinear
 Hirota-type product identities, double-argument and half-argument formulas, zero loci, sign
-intervals, strict monotonicity, unique inversion on `(0, K)`, period injectivity on the unit
-circle, and two-term linear shift relations for `jacobiSn`, `jacobiCn`, and `jacobiDn`.
+intervals, unique inversion on `(0, K)`, period injectivity on the unit circle, and two-term
+linear shift relations for `jacobiSn`, `jacobiCn`, and `jacobiDn`.
 
 All results are proved under standard Lean axioms from `TauCeti.Analysis.SpecialFunctions`
 and `Mathlib`.
@@ -46,11 +46,9 @@ and `Mathlib`.
   `JacobiElliptic.jacobiDn_two_mul`, `JacobiElliptic.jacobiSn_sq_div_two`,
   `JacobiElliptic.jacobiCn_sq_div_two`, `JacobiElliptic.jacobiDn_sq_div_two`,
   `JacobiElliptic.inv_jacobiSn_sq_div_two`.
-* **Zeros, signs, monotonicity, unique inversion, and period injectivity**:
+* **Zeros, signs, unique inversion, and period injectivity**:
   `JacobiElliptic.jacobiAm_eq_mul_pi_div_two_iff`, `JacobiElliptic.jacobiSn_eq_zero_iff`,
-  `JacobiElliptic.jacobiCn_eq_zero_iff`, `JacobiElliptic.jacobiSn_pos_of_mem_Ioo`,
-  `JacobiElliptic.jacobiSn_neg_of_mem_Ioo`, `JacobiElliptic.jacobiCn_pos_of_mem_Ioo`,
-  `JacobiElliptic.strictMonoOn_jacobiSn_Icc`,
+  `JacobiElliptic.jacobiCn_eq_zero_iff`, `JacobiElliptic.jacobiSn_neg_of_mem_Ioo`,
   `JacobiElliptic.existsUnique_jacobiSn_eq_of_mem_Ioo`,
   `JacobiElliptic.jacobiSn_cn_eq_iff`, `JacobiElliptic.exists_mem_Ico_jacobiSn_cn_eq`.
 * **Two-term shift-product and linear shift relations** (DLMF §22.8):
@@ -63,6 +61,8 @@ and `Mathlib`.
   §22.4 (Special Values and Shifts), §22.6 (Double and Half Arguments), §22.8 (Addition Theorems).
 * D. F. Lawden, *Elliptic Functions and Applications*, Applied Mathematical Sciences 80,
   Springer-Verlag, 1989, Chapter 2.
+* Nina Smeenk, *Geometry of the discrete time Euler top and related 3-dimensional birational
+  maps*, arXiv:2206.12003 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,14 +363,14 @@ theorem inv_jacobiSn_sq_div_two {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} (hsn : jaco
   rw [eq_div_iff hnum, inv_mul_eq_iff_eq_mul₀ hsq]
   linarith
 
-/-! ### Zeros, signs, monotonicity, unique inversion, and period injectivity -/
+/-! ### Zeros, signs, unique inversion, and period injectivity -/
 
 /-- Value of the incomplete elliptic integral `F(n π / 2, k) = n K(k)` for integer `n`. -/
 private theorem legendreF_int_mul_pi_div_two {k : ℝ} (hk : k ^ 2 < 1) (n : ℤ) :
     legendreF (n * (π / 2)) k = n * legendreK k := by
   rcases Int.even_or_odd n with ⟨m, rfl⟩ | ⟨m, rfl⟩
   · have harg : ((m + m : ℤ) : ℝ) * (π / 2) = (m : ℝ) * π := by push_cast; ring
-    rw [harg, legendreF_int_mul_pi hk m]
+    rw [harg, legendreF_int_mul_pi k m]
     push_cast
     ring
   · have harg : ((2 * m + 1 : ℤ) : ℝ) * (π / 2) = π / 2 + (m : ℝ) * π := by push_cast; ring
@@ -388,7 +388,7 @@ theorem jacobiSn_eq_zero_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
     jacobiSn k u = 0 ↔ ∃ n : ℤ, u = 2 * n * legendreK k := by
   rw [jacobiSn_def, Real.sin_eq_zero_iff]
   refine exists_congr fun n ↦ ?_
-  rw [eq_comm, jacobiAm_eq_iff hk, legendreF_int_mul_pi hk n, eq_comm]
+  rw [eq_comm, jacobiAm_eq_iff hk, legendreF_int_mul_pi k n, eq_comm]
 
 /-- Zero set of `cn`: `cn(u, k) = 0` if and only if `u = (2 n + 1) K(k)` for some `n ∈ ℤ`. -/
 theorem jacobiCn_eq_zero_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
@@ -399,55 +399,12 @@ theorem jacobiCn_eq_zero_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
   rw [jacobiAm_eq_iff hk, harg, legendreF_add_int_mul_pi hk (π / 2) n, ← legendreK_def]
   constructor <;> intro h <;> linarith
 
-/-- Positivity of `sn` on the open half-period `(0, 2 K(k))`. -/
-theorem jacobiSn_pos_of_mem_Ioo {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ}
-    (h0 : 0 < u) (h2K : u < 2 * legendreK k) : 0 < jacobiSn k u := by
-  rw [jacobiSn_def]
-  have ham0 : 0 < jacobiAm k u := by
-    rw [← jacobiAm_zero k]
-    exact strictMono_jacobiAm k h0
-  have ham2K : jacobiAm k u < π := by
-    have h2 : jacobiAm k (2 * legendreK k) = π := by
-      have h := jacobiAm_add_two_mul_legendreK hk 0
-      rwa [zero_add, jacobiAm_zero, zero_add] at h
-    rw [← h2]
-    exact strictMono_jacobiAm k h2K
-  exact Real.sin_pos_of_pos_of_lt_pi ham0 ham2K
-
 /-- Negativity of `sn` on the open half-period `(-2 K(k), 0)`. -/
 theorem jacobiSn_neg_of_mem_Ioo {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ}
     (h2K : -(2 * legendreK k) < u) (h0 : u < 0) : jacobiSn k u < 0 := by
-  have hpos : 0 < jacobiSn k (-u) := jacobiSn_pos_of_mem_Ioo hk (by linarith) (by linarith)
+  have hpos : 0 < jacobiSn k (-u) := jacobiSn_pos hk ⟨by linarith, by linarith⟩
   rw [jacobiSn_neg] at hpos
   linarith
-
-/-- Positivity of `cn` on the open half-period `(-K(k), K(k))`. -/
-theorem jacobiCn_pos_of_mem_Ioo {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ}
-    (hl : -legendreK k < u) (hr : u < legendreK k) : 0 < jacobiCn k u := by
-  rw [jacobiCn_def]
-  have hlo : -(π / 2) < jacobiAm k u := by
-    have hneg : jacobiAm k (-legendreK k) = -(π / 2) := by
-      rw [jacobiAm_neg, jacobiAm_legendreK hk]
-    rw [← hneg]
-    exact strictMono_jacobiAm k hl
-  have hhi : jacobiAm k u < π / 2 := by
-    rw [← jacobiAm_legendreK hk]
-    exact strictMono_jacobiAm k hr
-  exact Real.cos_pos_of_mem_Ioo ⟨hlo, hhi⟩
-
-/-- `sn(·, k)` is strictly increasing on the closed half-period `[-K(k), K(k)]`. -/
-theorem strictMonoOn_jacobiSn_Icc {k : ℝ} (hk : k ^ 2 < 1) :
-    StrictMonoOn (jacobiSn k) (Set.Icc (-legendreK k) (legendreK k)) := by
-  intro u hu v hv huv
-  rw [jacobiSn_def, jacobiSn_def]
-  have hneg : jacobiAm k (-legendreK k) = -(π / 2) := by
-    rw [jacobiAm_neg, jacobiAm_legendreK hk]
-  have hpos : jacobiAm k (legendreK k) = π / 2 := jacobiAm_legendreK hk
-  have ham_u : jacobiAm k u ∈ Set.Icc (-(π / 2)) (π / 2) :=
-    ⟨hneg ▸ (strictMono_jacobiAm k).monotone hu.1, hpos ▸ (strictMono_jacobiAm k).monotone hu.2⟩
-  have ham_v : jacobiAm k v ∈ Set.Icc (-(π / 2)) (π / 2) :=
-    ⟨hneg ▸ (strictMono_jacobiAm k).monotone hv.1, hpos ▸ (strictMono_jacobiAm k).monotone hv.2⟩
-  exact Real.strictMonoOn_sin ham_u ham_v (strictMono_jacobiAm k huv)
 
 /-- Unique inversion of `sn(·, k)` on `(0, K(k))` for values `y ∈ (0, 1)`. -/
 theorem existsUnique_jacobiSn_eq_of_mem_Ioo {k : ℝ} (hk : k ^ 2 < 1) {y : ℝ}
@@ -472,7 +429,7 @@ theorem existsUnique_jacobiSn_eq_of_mem_Ioo {k : ℝ} (hk : k ^ 2 < 1) {y : ℝ}
       ⟨by linarith, hF_lt.le⟩
     have hF_eq : jacobiSn k (legendreF (Real.arcsin y) k) = y := by
       rw [jacobiSn_def, jacobiAm_legendreF hk, Real.sin_arcsin (by linarith) hy1.le]
-    exact (strictMonoOn_jacobiSn_Icc hk).injOn hu_mem hF_mem (hsu.trans hF_eq.symm)
+    exact (strictMonoOn_jacobiSn hk).injOn hu_mem hF_mem (hsu.trans hF_eq.symm)
 
 /-- Period injectivity of `(sn, cn)`: `sn(u) = sn(v)` and `cn(u) = cn(v)` if and only if
 `u = v + 4 n K(k)` for some `n ∈ ℤ`. -/
@@ -518,7 +475,7 @@ theorem exists_mem_Ico_jacobiSn_cn_eq {k : ℝ} (hk : k ^ 2 < 1) {s c : ℝ} (h 
   have hsin_θ : Real.sin (Real.arccos c) = |s| := by
     rw [Real.sin_arccos, h1c, Real.sqrt_sq_eq_abs]
   have h4K : legendreF (2 * π) k = 4 * legendreK k := by
-    have h2 := legendreF_int_mul_pi hk 2
+    have h2 := legendreF_int_mul_pi k 2
     push_cast at h2
     linarith
   by_cases hs : 0 ≤ s
@@ -596,7 +553,7 @@ private theorem exists_jacobiSn_ne_zero_and_add {k : ℝ} (hk : k ^ 2 < 1) (v : 
   have hK : 0 < legendreK k := legendreK_pos hk
   by_cases h1 : jacobiSn k (legendreK k / 2 + v) ≠ 0
   · refine ⟨legendreK k / 2, ?_, h1⟩
-    exact (jacobiSn_pos_of_mem_Ioo hk (by linarith) (by linarith)).ne'
+    exact (jacobiSn_pos hk ⟨by linarith, by linarith⟩).ne'
   · push Not at h1
     refine ⟨legendreK k, by rw [jacobiSn_legendreK hk]; exact one_ne_zero, fun h2 ↦ ?_⟩
     obtain ⟨m, hm⟩ := (jacobiSn_eq_zero_iff hk).1 h1

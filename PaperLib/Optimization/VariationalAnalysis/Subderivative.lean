@@ -67,6 +67,12 @@ functions on real topological, seminormed, and finite-dimensional normed vector 
   `VariationalAnalysis.isClarkeRegularAt_sq`,
   `VariationalAnalysis.not_isClarkeRegularAt_neg_abs_zero_rw`,
   `VariationalAnalysis.not_upperSemicontinuousAt_dirDeriv_neg_abs_zero`.
+
+## References
+
+* Gulcin Dinc Yalcin, Refail Kasimbeyli, *On radially epidifferentiable functions and regularity
+  conditions in nonconvex optimization*, arXiv:2209.02118 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1038,7 +1044,7 @@ private lemma locallyLipschitzOn_of_dirDeriv_usc [FiniteDimensional ℝ E]
   rw [Real.coe_toNNReal Kreal hK_nonneg, Real.dist_eq, dist_eq_norm]
   obtain ⟨u, huB, rfl⟩ := hy
   obtain ⟨v, hvB, rfl⟩ := hz
-  let w : ℕ → Fin d → ℝ := fun k j ↦ if j.1 < k then v j else u j
+  let w : ℕ → Fin d → ℝ := fun k j ↦ if j.val < k then v j else u j
   have hwB : ∀ k, w k ∈ B := fun k j hj ↦ by
     dsimp only [w]
     split_ifs
@@ -1055,11 +1061,11 @@ private lemma locallyLipschitzOn_of_dirDeriv_usc [FiniteDimensional ℝ E]
       dsimp only [w, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       by_cases hj : j = k'
       · subst hj
-        have hlt1 : k'.1 < k + 1 := Nat.lt_succ_self _
-        have hlt0 : ¬ k'.1 < k := lt_irrefl _
+        have hlt1 : k'.val < k + 1 := Nat.lt_succ_self _
+        have hlt0 : ¬ k'.val < k := lt_irrefl _
         rw [ite_eq_left hlt1, ite_eq_right hlt0, Pi.single_eq_same, mul_one]; ring
-      · have hne_val : j.1 ≠ k := fun heq ↦ hj (Fin.ext heq)
-        have hiff : j.1 < k + 1 ↔ j.1 < k := by omega
+      · have hne_val : j.val ≠ k := fun heq ↦ hj (Fin.ext heq)
+        have hiff : j.val < k + 1 ↔ j.val < k := by omega
         simp [hj, hiff]
     have hb_single : e.symm (Pi.single k' (1 : ℝ)) = b k' := by
       apply e.injective

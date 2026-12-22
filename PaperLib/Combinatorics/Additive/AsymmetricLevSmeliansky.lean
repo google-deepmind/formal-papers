@@ -35,6 +35,8 @@ standard Lean axioms.
   **70** (1995), no. 1, 85–91.
 * M. Kneser, "Abschätzung der asymptotischen Dichte von Summenmengen", *Math. Z.* **58**
   (1953), 459–484.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

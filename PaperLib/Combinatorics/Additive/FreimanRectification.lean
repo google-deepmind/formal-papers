@@ -53,6 +53,8 @@ short-interval, and density-sharpness results.
   Amer. Math. Soc., Providence, 1973.
 * Y. Bilu, V. Lev, and I. Z. Ruzsa, "Rectification principles in additive number theory",
   *Discrete Comput. Geom.* **19** (1998), 343–353.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,12 +195,12 @@ theorem not_exists_isAddFreimanIso_int_univ {p : ℕ} [Fact p.Prime] :
     choose rep hrep_eq using hrep
     have hZZ_eq_AA : #(Z + Z) = #(A + A) := by
       refine Finset.card_bij (fun y hy ↦ ((rep ⟨y, hy⟩).1 : ZMod p) + ((rep ⟨y, hy⟩).2 : ZMod p))
-        (fun y hy ↦ Finset.add_mem_add (rep ⟨y, hy⟩).1.2 (rep ⟨y, hy⟩).2.2) ?_ ?_
+        (fun y hy ↦ Finset.add_mem_add (rep ⟨y, hy⟩).1.property (rep ⟨y, hy⟩).2.property) ?_ ?_
       · intro y₁ hy₁ y₂ hy₂ heq
-        have h1 := (hφ.add_eq_add (Finset.mem_coe.mpr (rep ⟨y₁, hy₁⟩).1.2)
-          (Finset.mem_coe.mpr (rep ⟨y₁, hy₁⟩).2.2)
-          (Finset.mem_coe.mpr (rep ⟨y₂, hy₂⟩).1.2)
-          (Finset.mem_coe.mpr (rep ⟨y₂, hy₂⟩).2.2)).mpr heq
+        have h1 := (hφ.add_eq_add (Finset.mem_coe.mpr (rep ⟨y₁, hy₁⟩).1.property)
+          (Finset.mem_coe.mpr (rep ⟨y₁, hy₁⟩).2.property)
+          (Finset.mem_coe.mpr (rep ⟨y₂, hy₂⟩).1.property)
+          (Finset.mem_coe.mpr (rep ⟨y₂, hy₂⟩).2.property)).mpr heq
         exact (hrep_eq ⟨y₁, hy₁⟩).symm.trans (h1.trans (hrep_eq ⟨y₂, hy₂⟩))
       · intro x hx
         rcases Finset.mem_add.mp hx with ⟨a₁, ha₁, a₂, ha₂, rfl⟩
@@ -206,8 +208,8 @@ theorem not_exists_isAddFreimanIso_int_univ {p : ℕ} [Fact p.Prime] :
           (Finset.mem_coe.mp (hφ.bijOn.mapsTo (Finset.mem_coe.mpr ha₁)))
           (Finset.mem_coe.mp (hφ.bijOn.mapsTo (Finset.mem_coe.mpr ha₂)))
         refine ⟨φ a₁ + φ a₂, hy, (hφ.add_eq_add
-          (Finset.mem_coe.mpr (rep ⟨φ a₁ + φ a₂, hy⟩).1.2)
-          (Finset.mem_coe.mpr (rep ⟨φ a₁ + φ a₂, hy⟩).2.2) (Finset.mem_coe.mpr ha₁)
+          (Finset.mem_coe.mpr (rep ⟨φ a₁ + φ a₂, hy⟩).1.property)
+          (Finset.mem_coe.mpr (rep ⟨φ a₁ + φ a₂, hy⟩).2.property) (Finset.mem_coe.mpr ha₁)
           (Finset.mem_coe.mpr ha₂)).mp (hrep_eq ⟨φ a₁ + φ a₂, hy⟩)⟩
     have hAA_le : #(A + A) ≤ p := by
       calc #(A + A) ≤ Fintype.card (ZMod p) := Finset.card_le_univ _

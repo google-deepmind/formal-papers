@@ -27,6 +27,11 @@ mean (standard Lean axioms).
   reflection symmetry along global periodic Navier-slip solutions.
 * `NavierSlip.hasZeroHorizMean_of_isGlobalPeriodicNavierSlipSolution`: preservation of zero
   horizontal mean for global periodic Navier-slip solutions with odd-even initial data.
+
+## References
+
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -189,34 +194,34 @@ private theorem continuousOn_energy_diff {L T : ℝ} (hL : 0 < L) {U : Set E2}
     (hu2_0 : ∀ x ∈ closedChannelStrip, u₂ (0, x) = u₀ x)
     (hu1U : ContDiffOn ℝ 2 u₁ (Set.Ioi (0 : ℝ) ×ˢ U))
     (hu2U : ContDiffOn ℝ 2 u₂ (Set.Ioi (0 : ℝ) ×ˢ U))
-    (hH1 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u₁ (t.1, x)))
-    (hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u₂ (t.1, x)))
+    (hH1 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u₁ (t.val, x)))
+    (hH2 : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ u₂ (t.val, x)))
     (hcont1 : Continuous fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH1 t))
     (hcont2 : Continuous fun t : Set.Ici (0 : ℝ) ↦ cellH2Vec L (hH2 t)) :
     ContinuousOn (fun t ↦ cellL2NormSq L (fun z ↦ u₁ (t, z) - u₂ (t, z))) (Set.Icc 0 T) := by
   let w (t : ℝ) (z : E2) : E2 := u₁ (t, z) - u₂ (t, z)
   have hcont_sub : Continuous (fun t : Set.Ici (0 : ℝ) ↦
       cellH2Vec L (hH1 t) - cellH2Vec L (hH2 t)) := hcont1.sub hcont2
-  have hcont_norm : Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (w t.1)) := by
+  have hcont_norm : Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2Norm L (w t.val)) := by
     rw [continuous_iff_continuousAt]; intro t₀
     refine Metric.continuousAt_iff.2 fun ε hε ↦ ?_
     obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.1 hcont_sub.continuousAt (ε / Real.sqrt 2)
       (div_pos hε (by positivity))
     refine ⟨δ, hδ, fun t ht ↦ ?_⟩
-    have hdiff_h2 : IsInChannelH2 (fun z ↦ w t.1 z - w t₀.1 z) :=
+    have hdiff_h2 : IsInChannelH2 (fun z ↦ w t.val z - w t₀.val z) :=
       ((hH1 t).sub (hH2 t)).sub ((hH1 t₀).sub (hH2 t₀))
-    have hcont_fn (s : Set.Ici (0 : ℝ)) : ContinuousOn (w s.1) closedChannelStrip := by
-      by_cases hs0 : s.1 = 0
+    have hcont_fn (s : Set.Ici (0 : ℝ)) : ContinuousOn (w s.val) closedChannelStrip := by
+      by_cases hs0 : s.val = 0
       · exact (continuousOn_const (c := (0 : E2))).congr fun z hz ↦ by
           simp [w, hs0, hu1_0 z hz, hu2_0 z hz]
       · exact (hu1U.sub hu2U).continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
-          fun _ hz ↦ ⟨lt_of_le_of_ne s.2 (Ne.symm hs0), hstrip hz⟩
-    have hsym : cellL2Norm L (fun z ↦ w t₀.1 z - w t.1 z) =
-        cellL2Norm L (fun z ↦ w t.1 z - w t₀.1 z) := by
+          fun _ hz ↦ ⟨lt_of_le_of_ne s.property (Ne.symm hs0), hstrip hz⟩
+    have hsym : cellL2Norm L (fun z ↦ w t₀.val z - w t.val z) =
+        cellL2Norm L (fun z ↦ w t.val z - w t₀.val z) := by
       simp only [cellL2Norm_apply, cellL2NormSq_apply]; congr 1
       refine intervalIntegral.integral_congr fun x₁ _ ↦
         intervalIntegral.integral_congr fun x₂ _ ↦ by rw [← norm_neg]; simp [neg_sub]
-    have h_l2_le : cellL2Norm L (fun z ↦ w t.1 z - w t₀.1 z) < ε := by
+    have h_l2_le : cellL2Norm L (fun z ↦ w t.val z - w t₀.val z) < ε := by
       refine (cellL2Norm_le_sqrt_two_mul_cellH2Norm hL.le hdiff_h2).trans_lt ?_
       rw [cellH2Norm_of_isInChannelH2 L hdiff_h2,
         cellH2Vec_sub L ((hH1 t).sub (hH2 t)) ((hH1 t₀).sub (hH2 t₀)),
@@ -226,22 +231,22 @@ private theorem continuousOn_energy_diff {L T : ℝ} (hL : 0 < L) {U : Set E2}
         simpa only [dist_eq_norm] using hball ht
       exact (mul_lt_mul_of_pos_left hdist (by positivity)).trans_eq
         (mul_div_cancel₀ _ (by positivity))
-    have hd1 : cellL2Norm L (w t.1) - cellL2Norm L (w t₀.1) < ε := by
-      have : cellL2Norm L (w t.1) ≤
-          cellL2Norm L (fun z ↦ w t.1 z - w t₀.1 z) + cellL2Norm L (w t₀.1) := by
+    have hd1 : cellL2Norm L (w t.val) - cellL2Norm L (w t₀.val) < ε := by
+      have : cellL2Norm L (w t.val) ≤
+          cellL2Norm L (fun z ↦ w t.val z - w t₀.val z) + cellL2Norm L (w t₀.val) := by
         simpa [sub_add_cancel] using cellL2Norm_add_le hL.le
           ((hcont_fn t).sub (hcont_fn t₀)) (hcont_fn t₀)
       linarith
-    have hd2 : cellL2Norm L (w t₀.1) - cellL2Norm L (w t.1) < ε := by
-      have : cellL2Norm L (w t₀.1) ≤
-          cellL2Norm L (fun z ↦ w t₀.1 z - w t.1 z) + cellL2Norm L (w t.1) := by
+    have hd2 : cellL2Norm L (w t₀.val) - cellL2Norm L (w t.val) < ε := by
+      have : cellL2Norm L (w t₀.val) ≤
+          cellL2Norm L (fun z ↦ w t₀.val z - w t.val z) + cellL2Norm L (w t.val) := by
         simpa [sub_add_cancel] using cellL2Norm_add_le hL.le
           ((hcont_fn t₀).sub (hcont_fn t)) (hcont_fn t)
       linarith [hsym]
     exact abs_lt.2 ⟨by linarith, hd1⟩
-  have hsq : Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2NormSq L (w t.1)) := by
-    have heq : (fun t : Set.Ici (0 : ℝ) ↦ cellL2NormSq L (w t.1)) =
-        fun t ↦ (cellL2Norm L (w t.1)) ^ 2 := funext fun t ↦ by
+  have hsq : Continuous (fun t : Set.Ici (0 : ℝ) ↦ cellL2NormSq L (w t.val)) := by
+    have heq : (fun t : Set.Ici (0 : ℝ) ↦ cellL2NormSq L (w t.val)) =
+        fun t ↦ (cellL2Norm L (w t.val)) ^ 2 := funext fun t ↦ by
       rw [cellL2Norm_apply]; exact (Real.sq_sqrt (cellL2NormSq_nonneg hL.le _)).symm
     rw [heq]; exact hcont_norm.pow 2
   exact (continuousOn_iff_continuous_domRestrict.2 hsq).mono Set.Icc_subset_Ici_self
@@ -437,7 +442,7 @@ theorem unique_isGlobalPeriodicNavierSlipSolution {L μ : ℝ} (hL : 0 < L) (hμ
     by
     let f2 : Set.Ici (0 : ℝ) → ℝ := fun t ↦ (periodicSupConst L + 1) * ‖cellH2Vec L (hH2 t)‖
     have hf2_cont : Continuous f2 := continuous_const.mul hcont2.norm
-    have hcomp : IsCompact {t : Set.Ici (0 : ℝ) | t.1 ∈ Set.Icc 0 T} :=
+    have hcomp : IsCompact {t : Set.Ici (0 : ℝ) | t.val ∈ Set.Icc 0 T} :=
       (Topology.IsClosedEmbedding.subtypeVal isClosed_Ici).isCompact_preimage isCompact_Icc
     obtain ⟨t_max, _, ht_max⟩ := hcomp.exists_isMaxOn ⟨⟨0, le_rfl⟩, ⟨le_rfl, hT⟩⟩
       hf2_cont.continuousOn
@@ -712,8 +717,8 @@ private theorem isInLocalWkp_comp_reflX {f : E2 → ℝ} (hf : IsInLocalWkp 2 f)
       by simp [reflX_apply, hx.2.2.1], by simp [reflX_apply, hx.2.2.2]⟩
   have hcov := Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 2)
     reflX.toContinuousLinearEquiv hmaps
-  refine ⟨Wkp.compL hcov (by norm_num) (sliceWkp hf (-b) (-a)), ?_⟩
-  filter_upwards [Wkp.value_compL_ae hcov (by norm_num) (sliceWkp hf (-b) (-a)),
+  refine ⟨Wkp.compL hcov (sliceWkp hf (-b) (-a)), ?_⟩
+  filter_upwards [Wkp.value_compL_ae hcov (sliceWkp hf (-b) (-a)),
     hcov.ae_comp (value_sliceWkp_ae hf (-b) (-a))] with x hx1 hx2
   exact hx1.trans hx2
 
@@ -737,7 +742,8 @@ private theorem laplacian_reflX_conj {g : E2 → E2} {x : E2} (hg : ContDiffAt �
     have hfd2 : fderiv ℝ (fderiv ℝ (L ∘ (g ∘ reflX))) x =
         (ContinuousLinearMap.compL ℝ E2 E2 E2 L).comp (fderiv ℝ (fderiv ℝ (g ∘ reflX)) x) := by
       rw [hfd_eq.fderiv_eq]; exact hpost
-    rw [laplacian_eq_traceL, laplacian_eq_traceL, hfd2, traceL_apply, traceL_apply, map_sum]
+    rw [laplacian_eq_traceL, laplacian_eq_traceL, hfd2, ContinuousLinearMap.traceL_apply,
+      ContinuousLinearMap.traceL_apply, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [ContinuousLinearMap.comp_apply]
   rw [show (fun y ↦ reflX (g (reflX y))) = L ∘ (g ∘ reflX) by rfl, h1,
@@ -835,13 +841,13 @@ private theorem isGlobalPeriodicNavierSlipSolution_reflX {L μ : ℝ} {Ξ : ℝ 
       hstrip (by rw [mem_closedChannelStrip_iff] at hx ⊢; simpa [reflX_apply] using hx),
       hR_cd.comp_contDiffOn (hu_cd.comp hmap_refl fun _ hp ↦ ⟨hp.1, hp.2⟩),
       (hq_cd.of_le le_rfl).comp (hmap_refl.of_le one_le_two) fun _ hp ↦ ⟨hp.1, hp.2⟩⟩
-  · have hH2' : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ reflX (u (t.1, reflX x))) := fun t ↦
+  · have hH2' : ∀ t : Set.Ici (0 : ℝ), IsInChannelH2 (fun x ↦ reflX (u (t.val, reflX x))) := fun t ↦
       isInChannelH2_iff.2 fun i ↦ by
         have hcomp := isInLocalWkp_comp_reflX (isInChannelH2_iff.1 (hH2 t) i)
         fin_cases i
         · dsimp
-          rw [show (fun x ↦ reflX (u (t.1, reflX x)) (0 : Fin 2)) =
-            (-1 : ℝ) • fun x ↦ u (t.1, reflX x) 0 from funext fun x ↦ by simp [reflX_apply]]
+          rw [show (fun x ↦ reflX (u (t.val, reflX x)) (0 : Fin 2)) =
+            (-1 : ℝ) • fun x ↦ u (t.val, reflX x) 0 from funext fun x ↦ by simp [reflX_apply]]
           exact hcomp.smul (-1)
         · dsimp; simpa [reflX_apply] using hcomp
     refine ⟨hH2', ?_⟩
@@ -860,18 +866,19 @@ private theorem isGlobalPeriodicNavierSlipSolution_reflX {L μ : ℝ} {Ξ : ℝ 
         by simp [horizShift_apply_one, hy.2.2.1], by simp [horizShift_apply_one, hy.2.2.2]⟩
     have hcov_tr := Wkp.IsChangeOfVariables.add_const (k := 2) (horizShift P) hmaps_tr
     let Ψ : Wkp volume (periodicCell L) 2 2 →L[ℝ] Wkp volume (periodicCell L) 2 2 :=
-      (Wkp.compL hcov (by norm_num)).comp (Wkp.compL hcov_tr (by norm_num))
+      (Wkp.compL hcov).comp (Wkp.compL hcov_tr)
     have hΨ_eq : ∀ t : Set.Ici (0 : ℝ), ∀ i : Fin 2, cellH2Vec L (hH2' t) i =
         (if i = 0 then (-1 : ℝ) else 1) • Ψ (cellH2Vec L (hH2 t) i) := fun t i ↦ by
       rw [cellH2Vec_apply]; refine sliceWkp_eq_of_value_ae_eq _ ?_
-      have hcomp_ae := Wkp.value_compL_ae hcov (by norm_num)
-        (Wkp.compL hcov_tr (by norm_num) (cellH2Vec L (hH2 t) i))
+      have hcomp_ae := Wkp.value_compL_ae hcov
+        (Wkp.compL hcov_tr (cellH2Vec L (hH2 t) i))
       have htr_ae := hcov.ae_comp
-        (Wkp.value_compL_ae hcov_tr (by norm_num) (cellH2Vec L (hH2 t) i))
+        (Wkp.value_compL_ae hcov_tr (cellH2Vec L (hH2 t) i))
       have hval_ae := hcov.ae_comp (hcov_tr.ae_comp
         (value_sliceWkp_ae (isInChannelH2_iff.1 (hH2 t) i) 0 P))
-      have hper_eq : ∀ y : E2, u (t.1, reflX y + horizShift P) i = u (t.1, reflX y) i := fun y ↦ by
-        have hpu := isHorizPeriodic_iff.1 (isNavierSlipVelocity_iff.1 (hbc t.1 t.2)).1
+      have hper_eq : ∀ y : E2, u (t.val, reflX y + horizShift P) i = u (t.val, reflX y) i :=
+        fun y ↦ by
+        have hpu := isHorizPeriodic_iff.1 (isNavierSlipVelocity_iff.1 (hbc t.val t.property)).1
           (-(y 0)) (y 1)
         have hpt : reflX y + horizShift P = pt2 (-(y 0) + P) (y 1) := by
           ext k; fin_cases k <;> simp [reflX_apply, horizShift_apply_zero, horizShift_apply_one]

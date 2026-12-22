@@ -71,6 +71,12 @@ finite ground sets:
   `lovaszExtension_cut_of_symm`, `convexOn_lovaszExtension_directedCut`, `isSubmodular_directedCut`.
 * `exists_lovaszExtension_min_lt_and_sInf_eq_fin_three`,
   `exists_gt_min_lovaszExtension_of_map_univ_ne_fin_two`, `exists_volMin_median_eval_fin_three`.
+
+## References
+
+* Sihong Shao, Chuan Yang, Xinyang Ye, *Conductance Estimation in Digraphs: Submodular
+  Transformation, Lovász Extension and Dinkelbach Iteration*, arXiv:2506.23131 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

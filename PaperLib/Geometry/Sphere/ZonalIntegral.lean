@@ -47,6 +47,12 @@ module develops exact formulas, dimension-uniform estimates, and distance/moment
   `Metric.integral_integral_sphericalDist_div_pi_uniformSphereMeasure`,
   `Metric.integral_inner_pow_two_mul_uniformSphereMeasure`,
   `Metric.integral_inner_pow_two_mul_add_one_uniformSphereMeasure`.
+
+## References
+
+* Johann S. Brauchart, Josef Dick, Friedrich Pillichshammer, *Spherical Cap $L_2$ Discrepancy --
+  Blessing of Dimensionality and a Distance-Kernel Variant*, arXiv:2604.21340 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

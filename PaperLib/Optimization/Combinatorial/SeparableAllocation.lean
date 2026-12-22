@@ -78,6 +78,12 @@ Given coordinatewise cost functions `c : ι → ℕ → K` with forward marginal
 * `Optimization.finThreeQuadraticChain_optimal`,
   `Optimization.nonMonotoneIncrement_greedy_suboptimal`: intended-domain witness and sharpness
   counterexample.
+
+## References
+
+* Mohammad Kazemi, Mert Ozates, *Exact Joint MAP Decoding for Unknown Load and Message Counts in
+  Orthogonal Unsourced Random Access*, arXiv:2610.20389 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -248,8 +254,8 @@ private lemma sum_le_sum_of_card_eq_forall_sdiff_le {α : Type*} [DecidableEq α
     rw [Fintype.card_coe, Fintype.card_coe, hcard_sdiff])
   have hsdiff : ∑ a ∈ A \ B, w a ≤ ∑ b ∈ B \ A, w b := by
     rw [← Finset.sum_coe_sort (A \ B), ← Finset.sum_coe_sort (B \ A)]
-    rw [← Equiv.sum_comp e (fun x : ↥(B \ A) ↦ w x.1)]
-    exact Finset.sum_le_sum fun x _ ↦ hle x.1 x.2 (e x).1 (e x).2
+    rw [← Equiv.sum_comp e (fun x : ↥(B \ A) ↦ w x.val)]
+    exact Finset.sum_le_sum fun x _ ↦ hle x.val x.property (e x).val (e x).property
   have hA : ∑ a ∈ A, w a = ∑ a ∈ A \ B, w a + ∑ a ∈ A ∩ B, w a := by
     rw [← Finset.sum_union (Finset.disjoint_sdiff_inter A B), Finset.sdiff_union_inter]
   have hB : ∑ b ∈ B, w b = ∑ b ∈ B \ A, w b + ∑ b ∈ A ∩ B, w b := by

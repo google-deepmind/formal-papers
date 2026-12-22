@@ -69,6 +69,11 @@ the eventual log-concavity threshold stabilization conjecture for $k$-regular in
   $k$-regular partition function equals $26$ (W. Craig and A. Pun, *Research in Number Theory*
   **7** (2021), Art. 5, Remark 1.3; B. Heim and M. Neuhauser, *Research in Number Theory* **11**
   (2025), Art. 121), together with conditional corollaries.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Inequalities for $k$-regular partitions*, arXiv:2406.10987
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,7 +356,7 @@ theorem isLogConcaveSeq_of_logConcave {f : ℝ → ENNReal} (hf : TauCeti.LogCon
     (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
   rw [hmid] at hle
   have hsq : (f (k : ℝ) ^ (1 / 2 : ℝ) * f ((k + 2 : ℕ) : ℝ) ^ (1 / 2 : ℝ)) ^ 2 ≤
-      f ((k + 1 : ℕ) : ℝ) ^ 2 := pow_le_pow_left' hle 2
+      f ((k + 1 : ℕ) : ℝ) ^ 2 := pow_le_pow_left hle 2
   rw [mul_pow, ← ENNReal.rpow_natCast (f (k : ℝ) ^ (1 / 2 : ℝ)) 2,
     ← ENNReal.rpow_natCast (f ((k + 2 : ℕ) : ℝ) ^ (1 / 2 : ℝ)) 2,
     ← ENNReal.rpow_mul, ← ENNReal.rpow_mul] at hsq

@@ -1,8 +1,7 @@
 module
 
 public import PaperLib.Analysis.Fourier.CircleRealFourier
-
-import TauCeti.Analysis.Fourier.Uniqueness
+import Mathlib.Analysis.PSeries
 
 /-!
 # Boundary Dirichlet Energy and `CircleHalfSobolev` on `AddCircle (2π)`
@@ -43,6 +42,8 @@ lacunary cosine series with infinite boundary Dirichlet energy, proved under sta
   ISBN 978-0-521-81805-6.
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Academic Press, 2003,
   ISBN 978-0-12-044143-3.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,8 +269,10 @@ theorem toReal_circleDirichletEnergy {f : AddCircle (2 * Real.pi) → ℝ}
 theorem circleDirichletEnergy_eq_tsum_abs_fourierCoeff {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) :
     circleDirichletEnergy f =
-      ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) := by
-  let g : ℤ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal (|(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2)
+      ∑' k : ℤ, ENNReal.ofReal
+        (|(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) := by
+  let g : ℤ → ℝ≥0∞ := fun k ↦
+    ENNReal.ofReal (|(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2)
   have hsplit : ∑' k : ℤ, g k = g 0 + ∑' n : ℕ, (g (n + 1 : ℤ) + g (-((n + 1 : ℤ)))) := by
     rw [tsum_of_add_one_of_neg_add_one (f := g) CompleteLattice.summable CompleteLattice.summable,
       add_right_comm, add_comm _ (g 0),
@@ -285,32 +288,33 @@ theorem circleDirichletEnergy_eq_tsum_abs_fourierCoeff {f : AddCircle (2 * Real.
   rw [h2, h1, ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_mul (by norm_num)]
   congr 1; have hn := norm_sq_fourierCoeff_ofReal_add_neg hf (n + 1); push_cast at hn ⊢
-  rw [show ((n : ℝ) + 1) * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) ((n : ℤ) + 1)‖ ^ 2 +
-      ((n : ℝ) + 1) * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) (-((n : ℤ) + 1))‖ ^ 2 =
-      ((n : ℝ) + 1) * (‖fourierCoeff (fun θ ↦ (f θ : ℂ)) ((n : ℤ) + 1)‖ ^ 2 +
-      ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) (-((n : ℤ) + 1))‖ ^ 2) by ring, hn]; ring
+  rw [show ((n : ℝ) + 1) * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) ((n : ℤ) + 1)‖ ^ 2 +
+      ((n : ℝ) + 1) * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (-((n : ℤ) + 1))‖ ^ 2 =
+      ((n : ℝ) + 1) * (‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) ((n : ℤ) + 1)‖ ^ 2 +
+      ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (-((n : ℤ) + 1))‖ ^ 2) by ring, hn]; ring
 
 theorem circleDirichletEnergy_lt_top_iff_memℓp_weight
     (f : Lp ℝ 2 (haarAddCircle (T := 2 * Real.pi))) :
     circleDirichletEnergy (⇑f) < ⊤ ↔ Memℓp (fun k : ℤ ↦
-      TauCeti.CircleSobolev.weight (1 / 2) k • fourierCoeff (fun θ ↦ (f θ : ℂ)) k) 2 := by
+      TauCeti.CircleSobolev.weight (1 / 2) k •
+        AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k) 2 := by
   have hint := (Lp.memLp f).integrable one_le_two
   have hfC : MemLp (fun θ ↦ (f θ : ℂ)) 2 (haarAddCircle (T := 2 * Real.pi)) := (Lp.memLp f).ofReal
-  have hl2 : Summable fun k : ℤ ↦ ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 :=
-    (_root_.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ)))).summable.congr fun k ↦ by
-      rw [fourierCoeff_congr_ae hfC.coeFn_toLp]
+  have hl2 : Summable fun k : ℤ ↦ ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 :=
+    (AddCircle.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ)))).summable.congr fun k ↦ by
+      rw [AddCircle.fourierCoeff_congr_ae hfC.coeFn_toLp]
   have hw (k : ℤ) : (TauCeti.CircleSobolev.weight (1 / 2) k *
-        ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖) ^ 2 =
-      ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 +
-        |(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 := by
+        ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖) ^ 2 =
+      ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 +
+        |(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 := by
     have hsq : TauCeti.CircleSobolev.weight (1 / 2) k ^ 2 = 1 + |(k : ℝ)| := by
       rw [sq, ← TauCeti.CircleSobolev.weight_add]; norm_num [TauCeti.CircleSobolev.weight_def]
     rw [mul_pow, hsq]; ring
   rw [TauCeti.CircleSobolev.memℓp_weight_smul_iff]
   simp_rw [hw]
-  rw [show Summable (fun k : ℤ ↦ ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 +
-      |(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) ↔
-      Summable (fun k : ℤ ↦ |(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) from
+  rw [show Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 +
+      |(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) ↔
+      Summable (fun k : ℤ ↦ |(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2) from
       ⟨fun h ↦ (h.sub hl2).congr fun k ↦ by ring, fun h ↦ hl2.add h⟩,
     circleDirichletEnergy_eq_tsum_abs_fourierCoeff hint, lt_top_iff_ne_top]
   exact tsum_ofReal_ne_top_iff fun _ ↦ by positivity
@@ -386,7 +390,7 @@ instance instAddCommGroup : AddCommGroup CircleHalfSobolev :=
     (fun u k ↦ by change ((k : ℝ) • u).toLp = k • u.toLp; simp [Int.cast_smul_eq_zsmul])
 
 /-- Underlying `AddMonoidHom` into `Lp ℝ 2 haarAddCircle`. -/
-def toLpAddHom : CircleHalfSobolev →+ Lp ℝ 2 (haarAddCircle (T := 2 * Real.pi)) where
+@[expose] def toLpAddHom : CircleHalfSobolev →+ Lp ℝ 2 (haarAddCircle (T := 2 * Real.pi)) where
   toFun := toLp; map_zero' := toLp_zero; map_add' := toLp_add
 
 instance instModuleReal : Module ℝ CircleHalfSobolev where
@@ -447,7 +451,9 @@ def toSeqLinear : CircleHalfSobolev →ₗ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2 where
       rw [toLp_add, realSinCoeff_congr_ae (Lp.coeFn_add u.toLp v.toLp)]
       exact realSinCoeff_add ((Lp.memLp u.toLp).integrable one_le_two)
         ((Lp.memLp v.toLp).integrable one_le_two) m
-    rcases k with (_ | n) | n <;> simp only [lp.coeFn_add, Pi.add_apply, seqFun]
+    simp only [FunLike.coe_add, Pi.add_apply]
+    change seqFun (u + v) k = seqFun u k + seqFun v k
+    rcases k with (_ | n) | n <;> simp only [seqFun]
     · rw [hc 0]; ring
     · rw [hc (n + 1)]; ring
     · rw [hs (n + 1)]; ring
@@ -459,8 +465,9 @@ def toSeqLinear : CircleHalfSobolev →ₗ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2 where
     have hs m : realSinCoeff (⇑(c • u).toLp) m = c * realSinCoeff (⇑u.toLp) m := by
       rw [toLp_smul, realSinCoeff_congr_ae (Lp.coeFn_smul c u.toLp)]
       exact realSinCoeff_smul c (⇑u.toLp) m
-    rcases k with (_ | n) | n <;> simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      RingHom.id_apply, seqFun]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    change seqFun (c • u) k = c * seqFun u k
+    rcases k with (_ | n) | n <;> simp only [seqFun]
     · rw [hc 0]; ring
     · rw [hc (n + 1)]; ring
     · rw [hs (n + 1)]; ring
@@ -567,10 +574,11 @@ lemma memℓp_seqToComplexCoeff (y : lp (fun _ : ℤ ↦ ℝ) 2) :
     rw [h1]; exact (norm_sq_seqToComplexCoeff_succ n (y (n + 1 : ℤ)) (y (-((n + 1 : ℤ))))).2
 
 private lemma fourierCoeff_ofReal_re_compLpL (fC : Lp ℂ 2 (haarAddCircle (T := 2 * Real.pi)))
-    (hconj : ∀ k : ℤ, fourierCoeff (⇑fC) (-k) = star (fourierCoeff (⇑fC) k)) (k : ℤ) :
-    fourierCoeff (fun θ ↦
+    (hconj : ∀ k : ℤ, AddCircle.fourierCoeff (⇑fC) (-k) = star (AddCircle.fourierCoeff (⇑fC) k))
+    (k : ℤ) :
+    AddCircle.fourierCoeff (fun θ ↦
         ((Complex.reCLM.compLpL 2 (haarAddCircle (T := 2 * Real.pi)) fC) θ : ℂ)) k =
-      fourierCoeff (⇑fC) k := by
+      AddCircle.fourierCoeff (⇑fC) k := by
   have hae : (fun θ ↦
       ((Complex.reCLM.compLpL 2 (haarAddCircle (T := 2 * Real.pi)) fC) θ : ℂ)) =ᵐ[haarAddCircle]
       fun θ ↦ (fC θ + star (fC θ)) / 2 := by
@@ -578,20 +586,23 @@ private lemma fourierCoeff_ofReal_re_compLpL (fC : Lp ℂ 2 (haarAddCircle (T :=
   have h1 : Integrable (⇑fC) haarAddCircle := (Lp.memLp fC).integrable one_le_two
   have h2 : Integrable (fun θ ↦ star (fC θ)) haarAddCircle :=
     (Complex.conjCLE : ℂ →L[ℝ] ℂ).integrable_comp h1
-  have hstar : fourierCoeff (fun θ ↦ star (fC θ)) k = star (fourierCoeff (⇑fC) (-k)) := by
-    simp only [fourierCoeff, smul_eq_mul, neg_neg, RCLike.star_def, ← integral_conj]
+  have hstar :
+      AddCircle.fourierCoeff (fun θ ↦ star (fC θ)) k =
+        star (AddCircle.fourierCoeff (⇑fC) (-k)) := by
+    simp only [AddCircle.fourierCoeff, neg_neg, RCLike.star_def, ← integral_conj]
     congr 1 with θ; simp
-  rw [fourierCoeff_congr_ae hae, show (fun θ ↦ (fC θ + star (fC θ)) / 2) =
+  rw [AddCircle.fourierCoeff_congr_ae hae, show (fun θ ↦ (fC θ + star (fC θ)) / 2) =
       ((2 : ℂ)⁻¹ • (⇑fC + fun θ ↦ star (fC θ))) from
       funext fun θ ↦ by simp [div_eq_mul_inv, mul_comm],
-    fourierCoeff.const_smul, fourierCoeff.add h1 h2, Pi.add_apply, hstar, hconj k,
-    star_star, smul_eq_mul]
+    AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_add h1 h2, Pi.add_apply, hstar,
+    hconj k, star_star, smul_eq_mul]
   ring
 
 /-- Synthesize the underlying `L²` function from an `ℓ²(ℤ, ℝ)` sequence. -/
 def ofSeqLp (y : lp (fun _ : ℤ ↦ ℝ) 2) : Lp ℝ 2 (haarAddCircle (T := 2 * Real.pi)) :=
   Complex.reCLM.compLpL 2 (haarAddCircle (T := 2 * Real.pi))
-    ((fourierBasis (T := 2 * Real.pi)).repr.symm ⟨seqToComplexCoeff y, memℓp_seqToComplexCoeff y⟩)
+    ((AddCircle.fourierBasis (T := 2 * Real.pi)).repr.symm
+      ⟨seqToComplexCoeff y, memℓp_seqToComplexCoeff y⟩)
 
 private lemma realCoeff_ofSeqLp (y : lp (fun _ : ℤ ↦ ℝ) 2) :
     realCosCoeff (⇑(ofSeqLp y)) 0 = 2 * y 0 ∧
@@ -600,10 +611,12 @@ private lemma realCoeff_ofSeqLp (y : lp (fun _ : ℤ ↦ ℝ) 2) :
       realSinCoeff (⇑(ofSeqLp y)) (n + 1) =
         Real.sqrt (2 / (n + 1 : ℝ)) * y (-((n + 1 : ℤ)))) := by
   set fC : Lp ℂ 2 (haarAddCircle (T := 2 * Real.pi)) :=
-    (fourierBasis (T := 2 * Real.pi)).repr.symm ⟨seqToComplexCoeff y, memℓp_seqToComplexCoeff y⟩
-  have hfC (k : ℤ) : fourierCoeff (⇑fC) k = seqToComplexCoeff y k := by
-    rw [← fourierBasis_repr]; change ((fourierBasis (T := 2 * Real.pi)).repr fC) k = _; simp [fC]
-  have hf (m : ℤ) : fourierCoeff (fun θ ↦ (ofSeqLp y θ : ℂ)) m = seqToComplexCoeff y m :=
+    (AddCircle.fourierBasis (T := 2 * Real.pi)).repr.symm
+      ⟨seqToComplexCoeff y, memℓp_seqToComplexCoeff y⟩
+  have hfC (k : ℤ) : AddCircle.fourierCoeff (⇑fC) k = seqToComplexCoeff y k := by
+    rw [← AddCircle.fourierBasis_repr]
+    simp [fC]
+  have hf (m : ℤ) : AddCircle.fourierCoeff (fun θ ↦ (ofSeqLp y θ : ℂ)) m = seqToComplexCoeff y m :=
     (fourierCoeff_ofReal_re_compLpL fC
       (fun k ↦ by rw [hfC (-k), hfC k, seqToComplexCoeff_neg]) m).trans (hfC m)
   have hint := (Lp.memLp (ofSeqLp y)).integrable one_le_two
@@ -615,12 +628,12 @@ private lemma realCoeff_ofSeqLp (y : lp (fun _ : ℤ ↦ ℝ) 2) :
     rw [show ((n + 1 : ℕ) : ℤ) = Int.ofNat (n + 1) from rfl, hf (Int.ofNat (n + 1))] at hre
     simp only [seqToComplexCoeff, Complex.sub_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
       mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, sub_zero] at hre
-    push_cast at hre ⊢; linarith
+    linarith
   · have him := im_fourierCoeff_ofReal hint (n + 1)
     rw [show ((n + 1 : ℕ) : ℤ) = Int.ofNat (n + 1) from rfl, hf (Int.ofNat (n + 1))] at him
     simp only [seqToComplexCoeff, Complex.sub_im, Complex.ofReal_im, Complex.mul_im,
       Complex.ofReal_re, Complex.I_im, mul_one, Complex.I_re, mul_zero, add_zero, zero_sub] at him
-    push_cast at him ⊢; linarith
+    linarith
 
 /-- Synthesis inverse `lp (fun _ : ℤ ↦ ℝ) 2 → CircleHalfSobolev`. -/
 def ofSeq (y : lp (fun _ : ℤ ↦ ℝ) 2) : CircleHalfSobolev :=
@@ -653,7 +666,7 @@ def ofSeq (y : lp (fun _ : ℤ ↦ ℝ) 2) : CircleHalfSobolev :=
     rw [show ((n + 1 : ℝ) / 2) * (2 / (n + 1 : ℝ)) = 1 by field_simp, Real.sqrt_one, one_mul]; rfl
 
 /-- Isometric linear isomorphism `CircleHalfSobolev ≃ₗᵢ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2`. -/
-def circleHalfSobolevEquivLp : CircleHalfSobolev ≃ₗᵢ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2 :=
+@[expose] def circleHalfSobolevEquivLp : CircleHalfSobolev ≃ₗᵢ[ℝ] lp (fun _ : ℤ ↦ ℝ) 2 :=
   { toSeqLinear with
     invFun := ofSeq
     left_inv := fun u ↦ toSeqLinear_injective (toSeqLinear_ofSeq (toSeqLinear u))
@@ -741,7 +754,7 @@ def toLpCLM : CircleHalfSobolev →L[ℝ] Lp ℝ 2 (haarAddCircle (T := 2 * Real
 
 /-- Complex Sobolev embedding `CircleHalfSobolev →ₗ[ℝ] TauCeti.CircleSobolev (1 / 2) ℂ`. -/
 def toCircleSobolev : CircleHalfSobolev →ₗ[ℝ] TauCeti.CircleSobolev (1 / 2) ℂ where
-  toFun u := ⟨fun k ↦ fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k,
+  toFun u := ⟨fun k ↦ AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k,
     (circleDirichletEnergy_lt_top_iff_memℓp_weight u.toLp).mp u.circleDirichletEnergy_lt_top⟩
   map_add' u v := by
     ext k; dsimp only
@@ -749,10 +762,11 @@ def toCircleSobolev : CircleHalfSobolev →ₗ[ℝ] TauCeti.CircleSobolev (1 / 2
         (fun θ ↦ (u.toLp θ : ℂ)) + (fun θ ↦ (v.toLp θ : ℂ)) := by
       simp only [toLp_add]; filter_upwards [Lp.coeFn_add u.toLp v.toLp] with θ hθ
       rw [hθ, Pi.add_apply, Pi.add_apply, Complex.ofReal_add]
-    rw [TauCeti.CircleSobolev.coeff_add, Pi.add_apply, fourierCoeff_congr_ae hae]
-    exact congrFun (fourierCoeff.add (f := fun θ ↦ (u.toLp θ : ℂ)) (g := fun θ ↦ (v.toLp θ : ℂ))
-      ((Lp.memLp u.toLp).integrable one_le_two).ofReal
-      ((Lp.memLp v.toLp).integrable one_le_two).ofReal) k
+    rw [TauCeti.CircleSobolev.coeff_add, Pi.add_apply, AddCircle.fourierCoeff_congr_ae hae]
+    exact congrFun
+      (AddCircle.fourierCoeff_add (f := fun θ ↦ (u.toLp θ : ℂ)) (g := fun θ ↦ (v.toLp θ : ℂ))
+        ((Lp.memLp u.toLp).integrable one_le_two).ofReal
+        ((Lp.memLp v.toLp).integrable one_le_two).ofReal) k
   map_smul' c u := by
     ext k; dsimp only
     have hae : (fun θ ↦ ((c • u).toLp θ : ℂ)) =ᵐ[haarAddCircle]
@@ -760,30 +774,32 @@ def toCircleSobolev : CircleHalfSobolev →ₗ[ℝ] TauCeti.CircleSobolev (1 / 2
       simp only [toLp_smul]; filter_upwards [Lp.coeFn_smul c u.toLp] with θ hθ
       rw [hθ, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, Complex.ofReal_mul]
     rw [RingHom.id_apply, TauCeti.CircleSobolev.coeff_real_smul, Pi.smul_apply,
-      fourierCoeff_congr_ae hae, fourierCoeff.const_smul]; simp [Complex.real_smul]
+      AddCircle.fourierCoeff_congr_ae hae, AddCircle.fourierCoeff_const_smul]
+    simp [Complex.real_smul]
 
 theorem norm_sq_toCircleSobolev (u : CircleHalfSobolev) :
     ‖toCircleSobolev u‖ ^ 2 = ‖u.toLp‖ ^ 2 + (circleDirichletEnergy (⇑u.toLp)).toReal := by
   have hτ := TauCeti.CircleSobolev.hasSum_norm_sq (toCircleSobolev u)
   have hw (k : ℤ) : TauCeti.CircleSobolev.weight (2 * (1 / 2 : ℝ)) k = 1 + |(k : ℝ)| := by
     norm_num [TauCeti.CircleSobolev.weight_def]
-  have hcoeff (k : ℤ) : (toCircleSobolev u).coeff k = fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k :=
-    rfl
+  have hcoeff (k : ℤ) :
+      (toCircleSobolev u).coeff k = AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k := rfl
   simp_rw [hw, add_mul, one_mul, hcoeff] at hτ
   have hfC : MemLp (fun θ ↦ (u.toLp θ : ℂ)) 2 (haarAddCircle (T := 2 * Real.pi)) :=
     (Lp.memLp u.toLp).ofReal
-  have hl2 : HasSum (fun k : ℤ ↦ ‖fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2)
+  have hl2 : HasSum (fun k : ℤ ↦ ‖AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2)
       (‖u.toLp‖ ^ 2) := by
-    convert _root_.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (u.toLp θ : ℂ))) using 1
-    · ext k; exact congrArg (‖·‖ ^ 2) (congrFun (fourierCoeff_congr_ae hfC.coeFn_toLp.symm) k)
+    convert AddCircle.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (u.toLp θ : ℂ))) using 1
+    · ext k
+      exact congrArg (‖·‖ ^ 2) (congrFun (AddCircle.fourierCoeff_congr_ae hfC.coeFn_toLp.symm) k)
     · rw [← real_inner_self_eq_norm_sq, L2.inner_def]
       exact integral_congr_ae (hfC.coeFn_toLp.mono fun θ hθ ↦ by
         dsimp only; rw [hθ, Complex.norm_real, Real.norm_eq_abs, sq_abs]; simp [sq])
   have hdir_sum : Summable fun k : ℤ ↦
-      |(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2 :=
+      |(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2 :=
     (hτ.sub hl2).summable.congr fun k ↦ by ring
   have hdir : (circleDirichletEnergy (⇑u.toLp)).toReal =
-      ∑' k : ℤ, |(k : ℝ)| * ‖fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2 := by
+      ∑' k : ℤ, |(k : ℝ)| * ‖AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k‖ ^ 2 := by
     rw [circleDirichletEnergy_eq_tsum_abs_fourierCoeff ((Lp.memLp u.toLp).integrable one_le_two),
       ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hdir_sum,
       ENNReal.toReal_ofReal (tsum_nonneg fun _ ↦ by positivity)]
@@ -817,7 +833,7 @@ def toCircleSobolevCLM : CircleHalfSobolev →L[ℝ] TauCeti.CircleSobolev (1 / 
   toCircleSobolev.mkContinuous (Real.sqrt 2) norm_toCircleSobolev_le
 
 @[simp, grind =] theorem toCircleSobolev_apply (u : CircleHalfSobolev) (k : ℤ) :
-    (toCircleSobolev u).coeff k = fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k := by rfl
+    (toCircleSobolev u).coeff k = AddCircle.fourierCoeff (fun θ ↦ (u.toLp θ : ℂ)) k := by rfl
 
 @[simp] theorem toCircleSobolevCLM_apply (u : CircleHalfSobolev) :
     toCircleSobolevCLM u = toCircleSobolev u := by rfl
@@ -933,7 +949,7 @@ theorem partialSum_eq_sum (u : CircleHalfSobolev) (N : ℕ) :
           realSinCoeff (⇑u.toLp) (n + 1) •
             ⟨realSinMode (n + 1), continuous_realSinMode (n + 1)⟩)) from by
       simp [map_add, map_smul, map_sum]]
-  exact congrArg T (by ext θ; simp [realFourierPartialSum_apply, Finset.sum_apply])
+  exact congrArg T (by ext θ; simp [realFourierPartialSum_apply])
 
 theorem norm_sub_partialSum_sq (u : CircleHalfSobolev) (N : ℕ) :
     ‖u - partialSum u N‖ ^ 2 = (1 / 2 : ℝ) * ∑' k : ℕ, (k + N + 1 : ℝ) *

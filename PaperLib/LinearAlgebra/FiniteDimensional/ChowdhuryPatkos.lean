@@ -60,6 +60,11 @@ $q = \mathrm{Nat.card}\, F$:
   `Submodule.subspaceShadow_empty_lt_realQBinom_zmod_two_fin_four`,
   `Submodule.exists_card_subspaceShadow_eq_one_non_nat_zmod_two_fin_four`: concrete attainment and
   sharpness witnesses on `Fin 4 → ZMod 2`.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ private lemma exists_le_and_le_and_finrank_eq_of_le {u a : Submodule F V} (hua :
     have hnotle : ¬ a ≤ w := fun haw ↦ by
       have := finrank_mono haw
       omega
-    obtain ⟨v, hva, hvw⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨v, hva, hvw⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     refine ⟨w ⊔ F ∙ v, huw.trans le_sup_left,
       sup_le hwa (span_le.mpr (Set.singleton_subset_iff.mpr hva)), ?_⟩
     rw [finrank_sup_span_singleton hvw, hdimw, add_assoc]
@@ -1233,7 +1238,7 @@ theorem exists_subspaceShadow_attainment_zmod_two_fin_four :
     have hle := finrank_mono htop
     rw [finrank_top, hdimV, hMdim] at hle
     omega
-  obtain ⟨v, -, hvM⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+  obtain ⟨v, -, hvM⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
   have hv0 : v ≠ 0 := fun h0 ↦ hvM (h0 ▸ M.zero_mem)
   let L_out : Submodule (ZMod 2) V₄ := (ZMod 2) ∙ v
   have hL_dim : Module.finrank (ZMod 2) L_out = 1 := finrank_span_singleton hv0

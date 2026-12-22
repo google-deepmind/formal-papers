@@ -55,6 +55,11 @@ $\mathcal{F}, \mathcal{G} \subseteq \mathcal{P}(Y)$:
   `PaperLib.Topology.hasWinningFinStrategyOne_properCoversIn_gammaCoversIn_nat`,
   `PaperLib.Topology.hasWinningSingleStrategyOne_properCoversIn_gammaCoversIn_nat`,
   `PaperLib.Topology.exists_hasWinningSingleStrategyOne_not_hasWinningFinStrategyOne`.
+
+## References
+
+* Renan Maneli Mezabarba, *Pointless proofs of the Menger and Rothberger games*,
+  arXiv:2102.12901 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,7 +473,7 @@ theorem hasWinningFinStrategyOne_properCoversIn_iff_unrestricted (h𝒜 : Set.un
         if k < n then F k else if k = n then {Set.univ} else ∅
       have hG_pref : ∀ k ≤ n, List.ofFn (fun i : Fin k ↦ G i) =
           List.ofFn (fun i : Fin k ↦ F i) := fun k hk ↦
-        congrArg List.ofFn (funext fun i ↦ by dsimp only [G]; simp [Nat.lt_of_lt_of_le i.2 hk])
+        congrArg List.ofFn (funext fun i ↦ by dsimp only [G]; simp [Nat.lt_of_lt_of_le i.isLt hk])
       have hG_legal : IsLegalFinPlay σ G := fun k ↦ by
         rcases lt_trichotomy k n with hlt | rfl | hgt
         · dsimp only [G]
@@ -543,7 +548,7 @@ theorem hasWinningSingleStrategyOne_properCoversIn_iff_unrestricted [Nonempty X]
       intro n u hu_pref huniv
       let step (k : ℕ) (prev : ∀ i, i < k → Set X) : Set X :=
         if k < n then u k else if k = n then Set.univ else
-          pick (List.ofFn fun i : Fin k ↦ prev i.1 i.2)
+          pick (List.ofFn fun i : Fin k ↦ prev i.val i.isLt)
       let g : ℕ → Set X := WellFounded.fix Nat.lt_wfRel.wf step
       have hg : ∀ k, g k = step k (fun i _ ↦ g i) := WellFounded.fix_eq Nat.lt_wfRel.wf step
       have hg_lt : ∀ k < n, g k = u k := fun k hk ↦ by
@@ -554,7 +559,7 @@ theorem hasWinningSingleStrategyOne_properCoversIn_iff_unrestricted [Nonempty X]
         rw [hg]; dsimp only [step]; simp [hk.not_gt, hk.ne']
       have hg_pref : ∀ k ≤ n, List.ofFn (fun i : Fin k ↦ g i) =
           List.ofFn (fun i : Fin k ↦ u i) := fun k hk ↦
-        congrArg List.ofFn (funext fun i ↦ hg_lt i.1 (lt_of_lt_of_le i.2 hk))
+        congrArg List.ofFn (funext fun i ↦ hg_lt i.val (lt_of_lt_of_le i.isLt hk))
       have hg_legal : IsLegalSinglePlay σ g := fun k ↦ by
         rcases lt_trichotomy k n with hlt | rfl | hgt
         · rw [hg_lt k hlt, hg_pref k hlt.le]
@@ -659,7 +664,8 @@ theorem not_hasWinningSingleStrategyOne_gammaCoversIn_nat :
       (Finset.range (n + 1))
   choose pick hpick_mem hpick_sub using hex
   let u : ℕ → Set ℕ :=
-    WellFounded.fix Nat.lt_wfRel.wf fun n prev ↦ pick n (List.ofFn fun i : Fin n ↦ prev i.1 i.2)
+    WellFounded.fix Nat.lt_wfRel.wf fun n prev ↦ pick n
+        (List.ofFn fun i : Fin n ↦ prev i.val i.isLt)
   have hu_eq : ∀ n, u n = pick n (List.ofFn fun i : Fin n ↦ u i) :=
     WellFounded.fix_eq Nat.lt_wfRel.wf _
   have hu_legal : IsLegalSinglePlay σ u := fun n ↦ by rw [hu_eq n]; exact hpick_mem n _

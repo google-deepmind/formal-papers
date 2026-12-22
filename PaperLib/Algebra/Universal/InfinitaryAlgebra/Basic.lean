@@ -47,6 +47,11 @@ and the complete lattice of subalgebras `Subalgebra Δ A`; and the bundled concr
   `PaperLib.UniversalAlgebra.AlgCat.nonempty_overForgetIso_of_natIso`.
 - `PaperLib.UniversalAlgebra.instInfinitaryAlgebraCountableInfinitarySetNat`,
   `PaperLib.UniversalAlgebra.instInfinitaryAlgebraMagmaNat`.
+
+## References
+
+* Walter D. Neumann, *Non-isomorphism of categories of algebras*, arXiv:1808.06242 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -596,7 +601,7 @@ theorem op_mem (S : Subalgebra Δ A) {i : Δ.Idx} {α : Δ.Arity i → A} (hα :
 
 /-- Induced `Δ`-algebra structure on the carrier subtype of `S : Subalgebra Δ A`. -/
 instance instInfinitaryAlgebra (S : Subalgebra Δ A) : InfinitaryAlgebra Δ S where
-  op i α := ⟨InfinitaryAlgebra.op i fun k ↦ (α k : A), S.op_mem fun k ↦ (α k).2⟩
+  op i α := ⟨InfinitaryAlgebra.op i fun k ↦ (α k : A), S.op_mem fun k ↦ (α k).property⟩
 
 @[simp, grind =] theorem coe_op (S : Subalgebra Δ A) (i : Δ.Idx) (α : Δ.Arity i → S) :
     ((InfinitaryAlgebra.op i α : S) : A) = InfinitaryAlgebra.op i (fun k ↦ (α k : A)) := rfl

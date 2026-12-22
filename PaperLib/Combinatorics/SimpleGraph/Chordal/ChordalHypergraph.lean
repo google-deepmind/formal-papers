@@ -53,6 +53,12 @@ split partitions of simple graphs to their canonical set-based hypergraph repres
   `PaperLib.SimpleGraph.isStrictlyChordal_diamondGraph`,
   `PaperLib.SimpleGraph.not_isStrictlyChordal_cycleGraph_four`,
   `PaperLib.SimpleGraph.exists_connected_isChordal_not_isStrictlyChordal`
+
+## References
+
+* Mohammed Lalou, Nader Mbarek, Abdallah Skender, Olivier Togni, *On Hypergraph Colorings and
+  Completely Independent Spanning Trees in Chordal Graphs*, arXiv:2610.08042 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,9 +280,9 @@ private lemma mem_inter_of_mem_sector_of_notMem_sector_local {V I : Type*} {G : 
   obtain ⟨p⟩ := hTD.preconnected_fiber z ⟨t₁, hz₁⟩ ⟨t₂, hz₂⟩
   obtain ⟨x, y, hxy, hxS, hyS, -, -⟩ :=
     exists_adj_mem_notMem_of_walk_local
-      (S := {t : {t : I | z ∈ bag t} | t.1 ∈ hTD.isTree.sector a b}) p ht₁ ht₂
+      (S := {t : {t : I | z ∈ bag t} | t.val ∈ hTD.isTree.sector a b}) p ht₁ ht₂
   obtain ⟨hxb, hya⟩ := eq_of_adj_sector_notMem_local hTD.isTree hab hxy hxS hyS
-  exact ⟨hya ▸ y.2, hxb ▸ x.2⟩
+  exact ⟨hya ▸ y.property, hxb ▸ x.property⟩
 
 /-- **Blair–Peyton Edge-Separator Sufficiency**: for every edge `a ~ b` of a junction tree
 `(T, bag)` of `G`, the bag intersection `bag a ∩ bag b` is a minimal vertex separator of `G`. -/
@@ -330,24 +336,26 @@ private lemma exists_bag_superset_and_inter_nonempty {V I : Type*} [Finite V]
   obtain ⟨_, hC_conn, _, hC_full⟩ := isFullComponentOf_iff.mp hC
   let F : Option S → Set I
     | none => bagFiber bag C
-    | some s => {t : I | s.1 ∈ bag t}
+    | some s => {t : I | s.val ∈ bag t}
   have hpre : ∀ o : Option S, (T.induce (F o)).Preconnected
     | none => hTD.preconnected_bagFiber hC_conn.preconnected
-    | some s => hTD.preconnected_fiber s.1
+    | some s => hTD.preconnected_fiber s.val
   have hinter : ∀ o₁ o₂ : Option S, (F o₁ ∩ F o₂).Nonempty := by
     rintro (_ | s₁) (_ | s₂)
     · obtain ⟨t, ht⟩ := hTD.bagFiber_nonempty hC.nonempty
       exact ⟨t, ht, ht⟩
-    · obtain ⟨_, x, hxC, hxs⟩ := (G.mem_externalNeighborSet_iff).mp (isFullTo_iff.mp hC_full s₂.2)
+    · obtain ⟨_, x, hxC, hxs⟩ :=
+        (G.mem_externalNeighborSet_iff).mp (isFullTo_iff.mp hC_full s₂.property)
       obtain ⟨t, htx, hts⟩ := hTD.exists_bag_of_adj hxs
       exact ⟨t, mem_bagFiber_iff.mpr ⟨x, htx, hxC⟩, hts⟩
-    · obtain ⟨_, x, hxC, hxs⟩ := (G.mem_externalNeighborSet_iff).mp (isFullTo_iff.mp hC_full s₁.2)
+    · obtain ⟨_, x, hxC, hxs⟩ :=
+        (G.mem_externalNeighborSet_iff).mp (isFullTo_iff.mp hC_full s₁.property)
       obtain ⟨t, htx, hts⟩ := hTD.exists_bag_of_adj hxs
       exact ⟨t, hts, mem_bagFiber_iff.mpr ⟨x, htx, hxC⟩⟩
-    · by_cases heq : s₁.1 = s₂.1
-      · obtain ⟨t, ht⟩ := hTD.exists_mem_of_vertex s₁.1
+    · by_cases heq : s₁.val = s₂.val
+      · obtain ⟨t, ht⟩ := hTD.exists_mem_of_vertex s₁.val
         exact ⟨t, ht, (Subtype.ext heq : s₁ = s₂) ▸ ht⟩
-      · obtain ⟨t, ht₁, ht₂⟩ := hTD.exists_bag_of_adj (hScl s₁.2 s₂.2 heq)
+      · obtain ⟨t, ht₁, ht₂⟩ := hTD.exists_bag_of_adj (hScl s₁.property s₂.property heq)
         exact ⟨t, ht₁, ht₂⟩
   obtain ⟨i, hi⟩ := hTD.isTree.iInter_nonempty_of_preconnected hpre hinter
   exact ⟨i, fun s hs ↦ Set.mem_iInter.mp hi (some ⟨s, hs⟩),
@@ -501,7 +509,7 @@ theorem IsChordal.exists_isMinimalSeparator_subset_of_maximal_isClique (hconn : 
   obtain ⟨i, hi⟩ := hJT.exists_bag_eq_of_maximal_isClique hC
   have hE_ne : E(separatorHypergraph G) ≠ ∅ :=
     mt (IsChordal.separatorHypergraph_edgeSet_eq_empty_iff_eq_top hconn hG).mp hG_ne_top
-  obtain ⟨S₀, hS₀⟩ := Set.nonempty_iff_ne_empty.mpr hE_ne
+  obtain ⟨S₀, hS₀⟩ := Set.ne_empty_iff_nonempty.mp hE_ne
   obtain ⟨a, b, hab, -⟩ :=
     (IsJunctionTree.isMinimalSeparator_iff_exists_adj_inter_eq hJT).mp
       (mem_separatorHypergraph_edgeSet_iff.mp hS₀)
@@ -548,7 +556,7 @@ theorem IsChordal.exists_ne_isMinimalSeparator_subset_maximal_isClique (hconn : 
   obtain ⟨u₁, hu₁⟩ := IsChordal.nonempty_of_isMinimalSeparator hconn hG hS₁
   obtain ⟨u₂, hu₂⟩ := IsChordal.nonempty_of_isMinimalSeparator hconn hG hS'
   have hconn_univ : (G.induce Set.univ).Preconnected := fun x y ↦ by
-    obtain ⟨p⟩ := hconn x.1 y.1
+    obtain ⟨p⟩ := hconn x.val y.val
     exact ⟨p.induce Set.univ fun _ _ ↦ Set.mem_univ _⟩
   have hi₁_fib : i₁ ∈ bagFiber bag Set.univ :=
     mem_bagFiber_iff.mpr ⟨u₁, (hbag₁ ▸ hu₁).1, Set.mem_univ u₁⟩
@@ -583,8 +591,8 @@ theorem primalGraph_cliqueHypergraph (G : SimpleGraph V) :
   classical
   ext u v
   rw [Hypergraph.primalGraph_adj]
-  refine ⟨fun ⟨hne, C, hC, hu, hv⟩ ↦ (mem_cliqueHypergraph_edgeSet_iff.mp hC).prop hu hv hne,
-    fun hadj ↦ ⟨hadj.ne, ?_⟩⟩
+  refine ⟨fun ⟨hne, _, C, hC, hu, hv⟩ ↦ (mem_cliqueHypergraph_edgeSet_iff.mp hC).prop hu hv hne,
+    fun hadj ↦ ⟨hadj.ne, hadj.ne, ?_⟩⟩
   have hcl : G.IsClique (({u, v} : Finset V) : Set V) := by
     rw [Finset.coe_pair, isClique_pair]
     exact fun _ ↦ hadj
@@ -605,29 +613,29 @@ hypergraphs, with inverse given by `Hypergraph.primalGraph`. -/
 noncomputable def chordalCliqueHypergraphEquiv :
     {G : SimpleGraph V // G.IsChordal} ≃
       {H : Hypergraph V // ∃ G : SimpleGraph V, G.IsChordal ∧ cliqueHypergraph G = H} where
-  toFun G := ⟨cliqueHypergraph G.1, G.1, G.2, rfl⟩
-  invFun H := ⟨H.1.primalGraph, by
-    obtain ⟨G, hG, hGH⟩ := H.2
+  toFun G := ⟨cliqueHypergraph G.val, G.val, G.property, rfl⟩
+  invFun H := ⟨H.val.primalGraph, by
+    obtain ⟨G, hG, hGH⟩ := H.property
     rwa [← hGH, primalGraph_cliqueHypergraph]⟩
-  left_inv G := Subtype.ext (primalGraph_cliqueHypergraph G.1)
+  left_inv G := Subtype.ext (primalGraph_cliqueHypergraph G.val)
   right_inv H := by
-    obtain ⟨G, _, hGH⟩ := H.2
+    obtain ⟨G, _, hGH⟩ := H.property
     exact Subtype.ext (by dsimp only; rw [← hGH, primalGraph_cliqueHypergraph])
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.chordalCliqueHypergraphEquiv`. -/
 lemma chordalCliqueHypergraphEquiv_def (G : {G : SimpleGraph V // G.IsChordal}) :
-    chordalCliqueHypergraphEquiv G = ⟨cliqueHypergraph G.1, G.1, G.2, rfl⟩ := rfl
+    chordalCliqueHypergraphEquiv G = ⟨cliqueHypergraph G.val, G.val, G.property, rfl⟩ := rfl
 
 /-- Applying `chordalCliqueHypergraphEquiv` yields `cliqueHypergraph G.1`. -/
 @[simp]
 theorem chordalCliqueHypergraphEquiv_apply (G : {G : SimpleGraph V // G.IsChordal}) :
-    (chordalCliqueHypergraphEquiv G : Hypergraph V) = cliqueHypergraph G.1 := rfl
+    (chordalCliqueHypergraphEquiv G : Hypergraph V) = cliqueHypergraph G.val := rfl
 
 /-- Applying `chordalCliqueHypergraphEquiv.symm` recovers `H.1.primalGraph`. -/
 @[simp]
 theorem chordalCliqueHypergraphEquiv_symm_apply
     (H : {H : Hypergraph V // ∃ G : SimpleGraph V, G.IsChordal ∧ cliqueHypergraph G = H}) :
-    (chordalCliqueHypergraphEquiv.symm H : SimpleGraph V) = H.1.primalGraph := rfl
+    (chordalCliqueHypergraphEquiv.symm H : SimpleGraph V) = H.val.primalGraph := rfl
 
 end CliqueHypergraphBijection
 
@@ -658,8 +666,8 @@ theorem IsSplitPartition.exists_eq_neighborSet_of_isMinimalSeparator {G : Simple
       by_contra hyx
       obtain ⟨p⟩ := hC_conn.preconnected ⟨x, hxC⟩ ⟨y, hyC⟩
       have hnotnil : ¬ p.Nil := Walk.not_nil_of_ne (Subtype.coe_ne_coe.mp (Ne.symm hyx))
-      have hadj : G.Adj x p.snd.1 := p.adj_snd hnotnil
-      exact h.isIndepSet (hCI hxC) (hCI p.snd.2) hadj.ne hadj
+      have hadj : G.Adj x p.snd.val := p.adj_snd hnotnil
+      exact h.isIndepSet (hCI hxC) (hCI p.snd.property) hadj.ne hadj
     refine ⟨x, hCI hxC, Set.Subset.antisymm (fun w hwx ↦ ?_) (fun s hs ↦ ?_)⟩
     · by_contra hwS
       have hwC : w ∉ C := fun hw ↦ (G.ne_of_adj hwx) (hC_eq w hw).symm
@@ -865,7 +873,7 @@ private lemma isStrictlyChordal_of_isAcyclic {W : Type*} {G : SimpleGraph W} (hG
     have hp_mem {z : W} (hz : z ∈ p.support) : z ∈ C₁ := by
       rw [Walk.support_map, List.mem_map] at hz
       obtain ⟨z', -, rfl⟩ := hz
-      exact z'.2
+      exact z'.property
     have hdisj : hxy.toWalk.support.Disjoint p.support := by
       intro z hz₁ hz₂
       have hzS : z ∈ S := by

@@ -34,6 +34,11 @@ and bounded unary iteration with polynomial state-size bounds.
   `.exists_lt`, `.forall_lt`, `.count_lt`, `.build_bool_list`, `.build_flatMap_bool`.
 - **Witnesses**: `computableInPolyTime_sq_unary`, `inP_isSquare_unary`,
   `exists_inP_isSquare_witness`.
+
+## References
+
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -966,7 +971,7 @@ theorem IsNPHard.of_subset_manyOneReducible
     {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {S : Set α} {L₁ : Set α} {L₂ : Set S}
     (hHard : IsNPHard ea L₁) (hRed : PolyTimeManyOneReducible ea (ea ∘ Subtype.val) L₁ L₂)
     (retract : α → S) (hretract : ComputableInPolyTime ea (ea ∘ Subtype.val) retract)
-    (hinv : ∀ y : S, retract y.1 = y) : IsNPHard (ea ∘ Subtype.val) L₂ :=
+    (hinv : ∀ y : S, retract y.val = y) : IsNPHard (ea ∘ Subtype.val) L₂ :=
   hHard.of_retract_manyOneReducible hRed Subtype.val retract
     ((computableInPolyTime_id (id : List αΓ → List αΓ)).reencode fun _ ↦ rfl) hretract hinv
 

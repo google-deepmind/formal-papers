@@ -42,6 +42,11 @@ $\mathrm{SL}_2(\mathbb{Z})$, $\Gamma_\theta$, and $\Gamma(2)$.
   `ModularGroup.cases_of_mem_fdSix_smul_mem_fdSix`, `ModularGroup.fdSixRel`,
   `ModularGroup.fdSix_orbit_iff`, `ModularGroup.fdSixSetoid`,
   `ModularGroup.fdSixQuotientEquiv`.
+
+## References
+
+* Nicolas Hasse, Ross Ogilvie, Martin U. Schmidt, *A New Invariant for Doubly Periodic Solutions
+  of the Sinh-Gordon Equation*, arXiv:2610.39935 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,16 +66,16 @@ section NonRealMoebius
 noncomputable def glMoebiusNonReal {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : GL (Fin 2) R) (z : {z : ℂ // z.im ≠ 0}) : {z : ℂ // z.im ≠ 0} :=
   let gR : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g
-  ⟨UpperHalfPlane.num gR z.1 / UpperHalfPlane.denom gR z.1, by
+  ⟨UpperHalfPlane.num gR z.val / UpperHalfPlane.denom gR z.val, by
     rw [UpperHalfPlane.moebius_im]
-    exact div_ne_zero (mul_ne_zero gR.det.ne_zero z.2)
-      (UpperHalfPlane.normSq_denom_ne_zero gR z.2)⟩
+    exact div_ne_zero (mul_ne_zero gR.det.ne_zero z.property)
+      (UpperHalfPlane.normSq_denom_ne_zero gR z.property)⟩
 
 theorem glMoebiusNonReal_def {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : GL (Fin 2) R) (z : {z : ℂ // z.im ≠ 0}) :
-    (glMoebiusNonReal g z).1 =
-      UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.1 /
-        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.1 := rfl
+    (glMoebiusNonReal g z).val =
+      UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.val /
+        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.val := rfl
 
 /-- The holomorphic Möbius action of `GL (Fin 2) R` on `{z : ℂ // z.im ≠ 0}` for any commutative
 ring `R` equipped with an `ℝ`-algebra structure. -/
@@ -79,20 +84,20 @@ noncomputable instance instMulActionGLNonReal {R : Type*} [CommRing R] [Algebra 
   smul := glMoebiusNonReal
   one_smul z := by
     ext
-    change UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) 1) z.1 /
-      UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) 1) z.1 = z.1
+    change UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) 1) z.val /
+      UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) 1) z.val = z.val
     simp [UpperHalfPlane.num, UpperHalfPlane.denom]
   mul_smul g h z := by
     set gR : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g with hgR
     set hR : GL (Fin 2) ℝ := Matrix.GeneralLinearGroup.map (algebraMap R ℝ) h with hhR
-    have hd_h := UpperHalfPlane.denom_ne_zero_of_im hR z.2
-    have hd_g := UpperHalfPlane.denom_ne_zero_of_im gR (glMoebiusNonReal h z).2
-    have hd_gh := UpperHalfPlane.denom_ne_zero_of_im (gR * hR) z.2
+    have hd_h := UpperHalfPlane.denom_ne_zero_of_im hR z.property
+    have hd_g := UpperHalfPlane.denom_ne_zero_of_im gR (glMoebiusNonReal h z).property
+    have hd_gh := UpperHalfPlane.denom_ne_zero_of_im (gR * hR) z.property
     ext
-    change UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) (g * h)) z.1 /
-        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) (g * h)) z.1 =
-      UpperHalfPlane.num gR (glMoebiusNonReal h z).1 /
-        UpperHalfPlane.denom gR (glMoebiusNonReal h z).1
+    change UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) (g * h)) z.val /
+        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) (g * h)) z.val =
+      UpperHalfPlane.num gR (glMoebiusNonReal h z).val /
+        UpperHalfPlane.denom gR (glMoebiusNonReal h z).val
     rw [map_mul, ← hgR, ← hhR, div_eq_div_iff hd_gh hd_g, glMoebiusNonReal_def, ← hhR]
     simp only [UpperHalfPlane.num, UpperHalfPlane.denom, Units.val_mul, Matrix.mul_apply,
       Fin.sum_univ_two, Complex.ofReal_add, Complex.ofReal_mul] at hd_h ⊢
@@ -101,19 +106,19 @@ noncomputable instance instMulActionGLNonReal {R : Type*} [CommRing R] [Algebra 
 @[simp, grind =]
 theorem coe_gl_smul_nonReal {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : GL (Fin 2) R) (z : {z : ℂ // z.im ≠ 0}) :
-    (g • z).1 =
-      UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.1 /
-        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.1 := rfl
+    (g • z).val =
+      UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.val /
+        UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.val := rfl
 
 /-- Imaginary part under the holomorphic Möbius action on `{z : ℂ // z.im ≠ 0}`. -/
 theorem im_gl_smul_nonReal {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : GL (Fin 2) R) (z : {z : ℂ // z.im ≠ 0}) :
-    (g • z).1.im = algebraMap R ℝ g.det.val * z.1.im /
+    (g • z).val.im = algebraMap R ℝ g.det.val * z.val.im /
       Complex.normSq (UpperHalfPlane.denom
-        (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.1) := by
+        (Matrix.GeneralLinearGroup.map (algebraMap R ℝ) g) z.val) := by
   rw [coe_gl_smul_nonReal, UpperHalfPlane.moebius_im]; congr 2
   rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply]
-  exact (RingHom.map_det (algebraMap R ℝ) g.1).symm
+  exact (RingHom.map_det (algebraMap R ℝ) g.val).symm
 
 @[simp]
 theorem neg_gl_smul_nonReal {R : Type*} [CommRing R] [Algebra R ℝ]
@@ -125,7 +130,7 @@ theorem neg_gl_smul_nonReal {R : Type*} [CommRing R] [Algebra R ℝ]
 
 theorem coe_toGL_smul_nonReal {R : Type*} [CommRing R] [Algebra R ℝ]
     (g : SL(2, R)) (τ : ℍ) :
-    (g.toGL • (⟨(τ : ℂ), τ.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).1 = (g • τ : ℍ) := by
+    (g.toGL • (⟨(τ : ℂ), τ.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).val = (g • τ : ℍ) := by
   rw [coe_gl_smul_nonReal, UpperHalfPlane.coe_specialLinearGroup_apply]; rfl
 
 /-- The reflection matrix `diag(1, -1)` in `GL(2, ℤ)`, acting on `ℂ \ ℝ` by `z ↦ -z`. -/
@@ -137,19 +142,19 @@ def diagOneNegOneGL : GL (Fin 2) ℤ where
 
 @[simp]
 theorem diagOneNegOneGL_apply (i j : Fin 2) :
-    diagOneNegOneGL.1 i j = match i, j with | 0, 0 => (1 : ℤ) | 1, 1 => -1 | _, _ => 0 := rfl
+    diagOneNegOneGL.val i j = match i, j with | 0, 0 => (1 : ℤ) | 1, 1 => -1 | _, _ => 0 := rfl
 
 @[simp]
 theorem det_diagOneNegOneGL : diagOneNegOneGL.det = -1 := by
   ext; rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two]; norm_num
 
 theorem coe_diagOneNegOneGL_smul_nonReal (z : {z : ℂ // z.im ≠ 0}) :
-    (diagOneNegOneGL • z).1 = -z.1 := by
+    (diagOneNegOneGL • z).val = -z.val := by
   rw [coe_gl_smul_nonReal]; simp [UpperHalfPlane.num, UpperHalfPlane.denom, div_neg]
 
 /-- Positive witness: `diag(1, -1)` sends `i ∈ ℍ` to `-i` in the lower half-plane. -/
 theorem diagOneNegOneGL_smul_I_im_neg :
-    (diagOneNegOneGL • (⟨Complex.I, by simp⟩ : {z : ℂ // z.im ≠ 0})).1.im < 0 := by
+    (diagOneNegOneGL • (⟨Complex.I, by simp⟩ : {z : ℂ // z.im ≠ 0})).val.im < 0 := by
   rw [coe_diagOneNegOneGL_smul_nonReal]; norm_num
 
 /-- Negative witness: the image of `SL(2, ℤ)` in `GL(2, ℤ)` contains no `det = -1` matrix. -/
@@ -175,15 +180,15 @@ noncomputable def upperHalfPlaneOrbitEquivNonRealOrbit
         change γ • τ₂ = τ₁ at hγτ
         refine Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨γ.toGL, hγ⟩, ?_⟩)
         ext
-        change (γ.toGL • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).1 = (τ₁ : ℂ)
+        change (γ.toGL • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).val = (τ₁ : ℂ)
         rw [coe_toGL_smul_nonReal]; exact congrArg UpperHalfPlane.coe hγτ
   Equiv.ofBijective toFun ⟨fun q₁ q₂ hq ↦ by
-    induction q₁ using Quotient.inductionOn' with | h τ₁ =>
-    induction q₂ using Quotient.inductionOn' with | h τ₂ =>
+    induction q₁ using Quotient.inductionOn with | h τ₁ =>
+    induction q₂ using Quotient.inductionOn with | h τ₂ =>
     obtain ⟨⟨g, hg⟩, hgz⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
     change g • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0}) = ⟨(τ₁ : ℂ), τ₁.im_ne_zero⟩ at hgz
-    have him_eq : τ₁.im = (g • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).1.im :=
-      (congrArg (fun u : {z : ℂ // z.im ≠ 0} ↦ u.1.im) hgz).symm
+    have him_eq : τ₁.im = (g • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).val.im :=
+      (congrArg (fun u : {z : ℂ // z.im ≠ 0} ↦ u.val.im) hgz).symm
     rw [im_gl_smul_nonReal] at him_eq
     have hdet_pos : (0 : ℝ) < (g.det.val : ℝ) := by
       have hden := UpperHalfPlane.normSq_denom_pos
@@ -191,25 +196,25 @@ noncomputable def upperHalfPlaneOrbitEquivNonRealOrbit
       have hmul : 0 < (g.det.val : ℝ) * τ₂.im := by
         have h1 := τ₁.im_pos; rw [him_eq, lt_div_iff₀ hden] at h1; simpa using h1
       exact pos_of_mul_pos_left hmul τ₂.im_pos.le
-    have hdet_one : g.1.det = 1 :=
+    have hdet_one : g.val.det = 1 :=
       (Int.units_eq_one_or g.det).elim (congrArg Units.val) fun h1 ↦ by
         have hval : g.det.val = -1 := congrArg Units.val h1
         rw [hval] at hdet_pos; norm_num at hdet_pos
-    let γ : SL(2, ℤ) := ⟨g.1, hdet_one⟩
+    let γ : SL(2, ℤ) := ⟨g.val, hdet_one⟩
     have hγ_toGL : γ.toGL = g := by ext i j; rfl
     refine Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨γ, by simpa [hγ_toGL] using hg⟩, ?_⟩)
     ext; change ((γ • τ₂ : ℍ) : ℂ) = (τ₁ : ℂ)
     rw [← coe_toGL_smul_nonReal, hγ_toGL]; exact congrArg Subtype.val hgz,
-   fun q ↦ Quotient.inductionOn' q fun z ↦ by
-    rcases lt_or_gt_of_ne z.2 with hneg_im | hpos_im
+   fun q ↦ Quotient.inductionOn q fun z ↦ by
+    rcases lt_or_gt_of_ne z.property with hneg_im | hpos_im
     · obtain ⟨g₀, hg₀, hdet⟩ := hneg
-      have him_pos : 0 < (g₀ • z).1.im := by
+      have him_pos : 0 < (g₀ • z).val.im := by
         rw [im_gl_smul_nonReal, hdet]
         simp only [Units.val_neg, Units.val_one, map_neg, map_one, neg_mul, one_mul]
-        exact div_pos (neg_pos.mpr hneg_im) (UpperHalfPlane.normSq_denom_pos _ z.2)
-      exact ⟨Quotient.mk'' ⟨(g₀ • z).1, him_pos⟩,
+        exact div_pos (neg_pos.mpr hneg_im) (UpperHalfPlane.normSq_denom_pos _ z.property)
+      exact ⟨Quotient.mk'' ⟨(g₀ • z).val, him_pos⟩,
         Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨g₀, hg₀⟩, rfl⟩)⟩
-    · exact ⟨Quotient.mk'' ⟨z.1, hpos_im⟩, rfl⟩⟩
+    · exact ⟨Quotient.mk'' ⟨z.val, hpos_im⟩, rfl⟩⟩
 
 @[simp]
 theorem upperHalfPlaneOrbitEquivNonRealOrbit_mk
@@ -220,9 +225,9 @@ theorem upperHalfPlaneOrbitEquivNonRealOrbit_mk
 /-- Inverse evaluation of `upperHalfPlaneOrbitEquivNonRealOrbit` on points in `ℍ`. -/
 theorem upperHalfPlaneOrbitEquivNonRealOrbit_symm_mk_of_im_pos
     (G : Subgroup (GL (Fin 2) ℤ)) (hneg : ∃ g ∈ G, g.det = -1)
-    {z : {z : ℂ // z.im ≠ 0}} (hz : 0 < z.1.im) :
+    {z : {z : ℂ // z.im ≠ 0}} (hz : 0 < z.val.im) :
     (upperHalfPlaneOrbitEquivNonRealOrbit G hneg).symm (Quotient.mk'' z) =
-      Quotient.mk'' ⟨z.1, hz⟩ :=
+      Quotient.mk'' ⟨z.val, hz⟩ :=
   (upperHalfPlaneOrbitEquivNonRealOrbit G hneg).symm_apply_eq.mpr rfl
 
 /-- Inverse evaluation of `upperHalfPlaneOrbitEquivNonRealOrbit` on lower-half-plane points via any
@@ -230,12 +235,12 @@ theorem upperHalfPlaneOrbitEquivNonRealOrbit_symm_mk_of_im_pos
 theorem upperHalfPlaneOrbitEquivNonRealOrbit_symm_mk_of_im_neg
     (G : Subgroup (GL (Fin 2) ℤ)) (hneg : ∃ g ∈ G, g.det = -1)
     {g₀ : GL (Fin 2) ℤ} (hg₀ : g₀ ∈ G) (hdet : g₀.det = -1)
-    {z : {z : ℂ // z.im ≠ 0}} (hz : z.1.im < 0) :
+    {z : {z : ℂ // z.im ≠ 0}} (hz : z.val.im < 0) :
     (upperHalfPlaneOrbitEquivNonRealOrbit G hneg).symm (Quotient.mk'' z) =
-      Quotient.mk'' ⟨(g₀ • z).1, by
+      Quotient.mk'' ⟨(g₀ • z).val, by
         rw [im_gl_smul_nonReal, hdet]
         simp only [Units.val_neg, Units.val_one, map_neg, map_one, neg_mul, one_mul]
-        exact div_pos (neg_pos.mpr hz) (UpperHalfPlane.normSq_denom_pos _ z.2)⟩ := by
+        exact div_pos (neg_pos.mpr hz) (UpperHalfPlane.normSq_denom_pos _ z.property)⟩ := by
   refine (upperHalfPlaneOrbitEquivNonRealOrbit G hneg).symm_apply_eq.mpr ?_
   rw [upperHalfPlaneOrbitEquivNonRealOrbit_mk]
   exact Quotient.sound' (MulAction.orbitRel_apply.mpr
@@ -254,21 +259,21 @@ noncomputable def upperHalfPlaneOrbitEquivNonRealOrbitTop :
         change γ • τ₂ = τ₁ at hγτ
         refine Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨γ.toGL, ?_⟩)
         ext
-        change (γ.toGL • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).1 = (τ₁ : ℂ)
+        change (γ.toGL • (⟨(τ₂ : ℂ), τ₂.im_ne_zero⟩ : {z : ℂ // z.im ≠ 0})).val = (τ₁ : ℂ)
         rw [coe_toGL_smul_nonReal]; exact congrArg UpperHalfPlane.coe hγτ
   Equiv.ofBijective toFun ⟨fun q₁ q₂ hq ↦ by
     let e := upperHalfPlaneOrbitEquivNonRealOrbit ⊤ ⟨diagOneNegOneGL, trivial, det_diagOneNegOneGL⟩
-    induction q₁ using Quotient.inductionOn' with | h τ₁ =>
-    induction q₂ using Quotient.inductionOn' with | h τ₂ =>
+    induction q₁ using Quotient.inductionOn with | h τ₁ =>
+    induction q₂ using Quotient.inductionOn with | h τ₂ =>
     have hq' : e (Quotient.mk'' τ₁) = e (Quotient.mk'' τ₂) := by
       obtain ⟨g, hgz⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
       exact Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨g, trivial⟩, hgz⟩)
     obtain ⟨⟨γ, _⟩, hγ⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' (e.injective hq'))
     exact Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨γ, hγ⟩),
-   fun q ↦ Quotient.inductionOn' q fun z ↦ by
+   fun q ↦ Quotient.inductionOn q fun z ↦ by
     let e := upperHalfPlaneOrbitEquivNonRealOrbit ⊤ ⟨diagOneNegOneGL, trivial, det_diagOneNegOneGL⟩
     obtain ⟨p, hp⟩ := e.surjective (Quotient.mk'' z)
-    induction p using Quotient.inductionOn' with | h τ =>
+    induction p using Quotient.inductionOn with | h τ =>
     obtain ⟨⟨g, _⟩, hgz⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hp)
     exact ⟨Quotient.mk'' τ, Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨g, hgz⟩)⟩⟩
 
@@ -506,7 +511,7 @@ noncomputable def gammaThetaQuotientEquivFinThree : SL(2, ℤ) ⧸ GammaTheta �
       exfalso; change (rep _)⁻¹ * rep _ ∈ GammaTheta at hij
       dsimp [rep] at hij; rw [mem_GammaTheta_iff] at hij
       norm_num [S_inv, coe_T, coe_T_inv, coe_S, Matrix.mul_apply, Fin.sum_univ_two] at hij,
-  fun q ↦ Quotient.inductionOn' q fun g ↦ by
+  fun q ↦ Quotient.inductionOn q fun g ↦ by
     rcases GammaTheta_left_coset_decomp g with h | h | h
     · exact ⟨0, QuotientGroup.eq.mpr (by
         change (1 : SL(2, ℤ))⁻¹ * g ∈ GammaTheta; rwa [inv_one, one_mul])⟩
@@ -538,15 +543,15 @@ noncomputable def gammaTwoSubgroupOfGammaThetaEquivFinTwo :
     · have hSinv : S⁻¹ ∈ CongruenceSubgroup.Gamma 2 := by
         simp [rep, Subgroup.mem_subgroupOf] at hij
       exact absurd (inv_inv S ▸ inv_mem hSinv) S_notMem_Gamma_two,
-  fun q ↦ Quotient.inductionOn' q fun g ↦ by
-    rcases Gamma_two_in_GammaTheta_coset_decomp g.2 with h | h
+  fun q ↦ Quotient.inductionOn q fun g ↦ by
+    rcases Gamma_two_in_GammaTheta_coset_decomp g.property with h | h
     · exact ⟨0, QuotientGroup.eq.mpr (by
         change (1 : GammaTheta)⁻¹ * g ∈ (CongruenceSubgroup.Gamma 2).subgroupOf GammaTheta
         simpa [Subgroup.mem_subgroupOf] using h)⟩
     · refine ⟨1, QuotientGroup.eq.mpr ?_⟩
       change (⟨S, S_mem_GammaTheta⟩ : GammaTheta)⁻¹ * g ∈
         (CongruenceSubgroup.Gamma 2).subgroupOf GammaTheta
-      rw [Subgroup.mem_subgroupOf]; change S⁻¹ * g.1 ∈ CongruenceSubgroup.Gamma 2
+      rw [Subgroup.mem_subgroupOf]; change S⁻¹ * g.val ∈ CongruenceSubgroup.Gamma 2
       rw [S_inv, neg_mul, neg_eq_neg_one_mul]
       have hneg : (-1 : SL(2, ℤ)) ∈ CongruenceSubgroup.Gamma 2 := by
         rw [CongruenceSubgroup.Gamma_mem]; simp [show (-1 : ZMod 2) = 1 by decide]
@@ -583,7 +588,7 @@ noncomputable def gammaTwoQuotientEquivFinSix :
     all_goals
       exfalso; dsimp [rep] at h'
       norm_num [coe_S, coe_T, Matrix.mul_apply, Fin.sum_univ_two] at h',
-  fun q ↦ Quotient.inductionOn' q fun g ↦ by
+  fun q ↦ Quotient.inductionOn q fun g ↦ by
     have mk_rep (i : Fin 6) (hi : modTwoHom g = modTwoHom (rep i)) :
         (rep i : SL(2, ℤ) ⧸ CongruenceSubgroup.Gamma 2) = (g : SL(2, ℤ) ⧸ _) :=
       QuotientGroup.eq.mpr (CongruenceSubgroup.Gamma_mem'.mpr
@@ -639,17 +644,18 @@ private lemma S_smul_ρ_eq_T_smul_ρ : S • ρ = T • ρ := by
 /-- Explicit boundary-gluing relation on the standard fundamental domain `𝒟 = ModularGroup.fd`,
 identifying the vertical edges `Re z = ±1/2` by `T` and the unit arc `|z|^2 = 1` by `S`. -/
 def fdOneRel (z w : 𝒟) : Prop :=
-  z.1 = w.1 ∨ (z.1.re = -1 / 2 ∧ w.1 = T • z.1) ∨
-    (z.1.re = 1 / 2 ∧ w.1 = T⁻¹ • z.1) ∨ (Complex.normSq (z.1 : ℂ) = 1 ∧ w.1 = S • z.1)
+  z.val = w.val ∨ (z.val.re = -1 / 2 ∧ w.val = T • z.val) ∨
+    (z.val.re = 1 / 2 ∧ w.val = T⁻¹ • z.val) ∨ (Complex.normSq (z.val : ℂ) = 1 ∧ w.val = S • z.val)
 
 theorem fdOneRel_def (z w : 𝒟) :
-    fdOneRel z w ↔ z.1 = w.1 ∨ (z.1.re = -1 / 2 ∧ w.1 = T • z.1) ∨
-      (z.1.re = 1 / 2 ∧ w.1 = T⁻¹ • z.1) ∨ (Complex.normSq (z.1 : ℂ) = 1 ∧ w.1 = S • z.1) :=
+    fdOneRel z w ↔ z.val = w.val ∨ (z.val.re = -1 / 2 ∧ w.val = T • z.val) ∨
+      (z.val.re = 1 / 2 ∧ w.val = T⁻¹ • z.val) ∨ (Complex.normSq (z.val : ℂ) = 1 ∧
+        w.val = S • z.val) :=
   Iff.rfl
 
 /-- Two points of `ModularGroup.fd` lie in the same `SL(2, ℤ)`-orbit if and only if they are
 related by `ModularGroup.fdOneRel`. -/
-theorem fdOneRel_iff_orbit {z w : 𝒟} : fdOneRel z w ↔ ∃ g : SL(2, ℤ), g • z.1 = w.1 := by
+theorem fdOneRel_iff_orbit {z w : 𝒟} : fdOneRel z w ↔ ∃ g : SL(2, ℤ), g • z.val = w.val := by
   constructor
   · rintro (h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩)
     · exact ⟨1, by simpa using h⟩
@@ -666,7 +672,8 @@ theorem fdOneRel_iff_orbit {z w : 𝒟} : fdOneRel z w ↔ ∃ g : SL(2, ℤ), g
       rw [hTρ, mul_smul, inv_smul_smul, S_smul_ρ_eq_T_smul_ρ]
     have hST : (S * T) • ρ = ρ := stabilizer_ρ.mpr (by simp)
     have hTinvS : (T⁻¹ * S) • ρ = ρ := stabilizer_ρ.mpr (by simp)
-    rcases cases_of_mem_fd_smul_mem_fd z.2 (hg ▸ w.2) with h1 | ⟨h1, hre⟩ | ⟨h1, hre⟩ |
+    rcases cases_of_mem_fd_smul_mem_fd z.property (hg ▸ w.property) with h1 | ⟨h1, hre⟩ | ⟨h1,
+      hre⟩ |
         ⟨h1, hnorm⟩ | ⟨h1, hz⟩ | ⟨h1, hz⟩ | ⟨h1, hz⟩ | ⟨h1, hz⟩ | ⟨h1, hz⟩ | ⟨h1, hz⟩
     · exact .inl (by simpa using eq_smul_of_eq_or_neg h1 hg)
     · exact .inr (.inl ⟨hre, (eq_smul_of_eq_or_neg h1 hg).symm⟩)
@@ -700,23 +707,23 @@ theorem fdOneSetoid_iff {z w : 𝒟} : fdOneSetoid.r z w ↔ fdOneRel z w := Iff
 noncomputable def fdOneQuotientEquiv :
     Quotient fdOneSetoid ≃ MulAction.orbitRel.Quotient SL(2, ℤ) ℍ :=
   let toFun : Quotient fdOneSetoid → MulAction.orbitRel.Quotient SL(2, ℤ) ℍ :=
-    Quotient.lift (fun z : 𝒟 ↦ Quotient.mk'' z.1) fun z w h ↦ by
+    Quotient.lift (fun z : 𝒟 ↦ Quotient.mk'' z.val) fun z w h ↦ by
       obtain ⟨g, hg⟩ := fdOneRel_iff_orbit.mp h
       exact Quotient.sound' (MulAction.orbitRel_apply.mpr
-        ⟨g⁻¹, by change g⁻¹ • w.1 = z.1; rw [← hg, inv_smul_smul]⟩)
+        ⟨g⁻¹, by change g⁻¹ • w.val = z.val; rw [← hg, inv_smul_smul]⟩)
   Equiv.ofBijective toFun ⟨fun q₁ q₂ hq ↦ by
-    induction q₁ using Quotient.inductionOn' with | h z =>
-    induction q₂ using Quotient.inductionOn' with | h w =>
+    induction q₁ using Quotient.inductionOn with | h z =>
+    induction q₂ using Quotient.inductionOn with | h w =>
     obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
-    change g • w.1 = z.1 at hg
+    change g • w.val = z.val at hg
     exact Quotient.sound' (fdOneRel_iff_orbit.mpr ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩),
-   fun q ↦ Quotient.inductionOn' q fun z ↦ by
+   fun q ↦ Quotient.inductionOn q fun z ↦ by
      obtain ⟨g, hg⟩ := exists_smul_mem_fd z
      exact ⟨Quotient.mk'' ⟨g • z, hg⟩, Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨g, rfl⟩)⟩⟩
 
 @[simp]
 theorem fdOneQuotientEquiv_mk (z : 𝒟) :
-    fdOneQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.1 := rfl
+    fdOneQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.val := rfl
 
 /-- Positive witness for `fdOneSetoid`: `ρ` and `T • ρ` are glued on the boundary of `𝒟`. -/
 theorem fdOneRel_ρ_T_ρ :
@@ -730,7 +737,7 @@ theorem fdOneRel_ρ_T_ρ :
   .inr (.inl ⟨by norm_num [ρ], rfl⟩)
 
 /-- Negative witness for `fdOneSetoid`: `i` and `ρ` lie in distinct `SL(2, ℤ)`-orbits. -/
-theorem not_fdOneRel_I_ρ : ¬ fdOneRel ⟨I, I_mem_fd⟩ ⟨ρ, ρ_mem_fd⟩ := by
+theorem not_fdOneRel_I_ρ : ¬ fdOneRel ⟨UpperHalfPlane.I, I_mem_fd⟩ ⟨ρ, ρ_mem_fd⟩ := by
   rintro (h | ⟨hre, -⟩ | ⟨hre, -⟩ | ⟨-, hS⟩)
   · have hre := congrArg UpperHalfPlane.re h; norm_num [ρ] at hre
   · norm_num at hre
@@ -761,7 +768,7 @@ theorem mem_fdThree_iff' {z : ℍ} :
 theorem fd_subset_fdThree : 𝒟 ⊆ fdThree := fun _ ⟨h1, h2⟩ ↦ ⟨h1, h2.trans (by norm_num)⟩
 
 /-- Positive witness: `i ∈ fdThree`. -/
-theorem I_mem_fdThree : I ∈ fdThree := fd_subset_fdThree I_mem_fd
+theorem I_mem_fdThree : UpperHalfPlane.I ∈ fdThree := fd_subset_fdThree I_mem_fd
 
 /-- Positive witness separating `fdThree` from `fd`: `1 + i ∈ fdThree \ fd`. -/
 theorem one_add_I_mem_fdThree :
@@ -1016,21 +1023,23 @@ theorem cases_of_mem_fdThree_smul_mem_fdThree {γ : SL(2, ℤ)} (hγ : γ ∈ Ga
 /-- Explicit boundary-gluing relation on `fdThree`, identifying the vertical sides `Re z = ±1` by
 `T ^ 2` and the unit semicircle `|z|^2 = 1` by `S`. -/
 def fdThreeRel (z w : fdThree) : Prop :=
-  z.1 = w.1 ∨ (z.1.re = -1 ∧ w.1 = T ^ (2 : ℤ) • z.1) ∨
-    (z.1.re = 1 ∧ w.1 = T ^ (-2 : ℤ) • z.1) ∨ (Complex.normSq (z.1 : ℂ) = 1 ∧ w.1 = S • z.1)
+  z.val = w.val ∨ (z.val.re = -1 ∧ w.val = T ^ (2 : ℤ) • z.val) ∨
+    (z.val.re = 1 ∧ w.val = T ^ (-2 : ℤ) • z.val) ∨ (Complex.normSq (z.val : ℂ) = 1 ∧
+      w.val = S • z.val)
 
 theorem fdThreeRel_def (z w : fdThree) :
-    fdThreeRel z w ↔ z.1 = w.1 ∨ (z.1.re = -1 ∧ w.1 = T ^ (2 : ℤ) • z.1) ∨
-      (z.1.re = 1 ∧ w.1 = T ^ (-2 : ℤ) • z.1) ∨ (Complex.normSq (z.1 : ℂ) = 1 ∧ w.1 = S • z.1) :=
+    fdThreeRel z w ↔ z.val = w.val ∨ (z.val.re = -1 ∧ w.val = T ^ (2 : ℤ) • z.val) ∨
+      (z.val.re = 1 ∧ w.val = T ^ (-2 : ℤ) • z.val) ∨ (Complex.normSq (z.val : ℂ) = 1 ∧
+        w.val = S • z.val) :=
   Iff.rfl
 
 /-- Two points of `fdThree` lie in the same `GammaTheta`-orbit if and only if they are related by
 `ModularGroup.fdThreeRel`. -/
 theorem fdThree_orbit_iff {z w : fdThree} :
-    (∃ γ ∈ GammaTheta, γ • z.1 = w.1) ↔ fdThreeRel z w := by
+    (∃ γ ∈ GammaTheta, γ • z.val = w.val) ↔ fdThreeRel z w := by
   constructor
   · rintro ⟨γ, hγ, hgw⟩
-    rcases cases_of_mem_fdThree_smul_mem_fdThree hγ z.2 (hgw ▸ w.2) with
+    rcases cases_of_mem_fdThree_smul_mem_fdThree hγ z.property (hgw ▸ w.property) with
       h1 | ⟨h1, hre⟩ | ⟨h1, hre⟩ | ⟨h1, hnorm⟩
     · exact .inl (by simpa using eq_smul_of_eq_or_neg h1 hgw)
     · exact .inr (.inl ⟨hre, (eq_smul_of_eq_or_neg h1 hgw).symm⟩)
@@ -1060,24 +1069,24 @@ orbit space `GammaTheta \ ℍ`. -/
 noncomputable def fdThreeQuotientEquiv :
     Quotient fdThreeSetoid ≃ MulAction.orbitRel.Quotient GammaTheta ℍ :=
   let toFun : Quotient fdThreeSetoid → MulAction.orbitRel.Quotient GammaTheta ℍ :=
-    Quotient.lift (fun z : fdThree ↦ Quotient.mk'' z.1) fun z w h ↦ by
+    Quotient.lift (fun z : fdThree ↦ Quotient.mk'' z.val) fun z w h ↦ by
       obtain ⟨γ, hγ, hgw⟩ := fdThree_orbit_iff.mpr h
       exact Quotient.sound' (MulAction.orbitRel_apply.mpr
-        ⟨⟨γ⁻¹, inv_mem hγ⟩, by change γ⁻¹ • w.1 = z.1; rw [← hgw, inv_smul_smul]⟩)
+        ⟨⟨γ⁻¹, inv_mem hγ⟩, by change γ⁻¹ • w.val = z.val; rw [← hgw, inv_smul_smul]⟩)
   Equiv.ofBijective toFun ⟨fun q₁ q₂ hq ↦ by
-    induction q₁ using Quotient.inductionOn' with | h z =>
-    induction q₂ using Quotient.inductionOn' with | h w =>
+    induction q₁ using Quotient.inductionOn with | h z =>
+    induction q₂ using Quotient.inductionOn with | h w =>
     obtain ⟨⟨γ, hγ⟩, hgw⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
-    change γ • w.1 = z.1 at hgw
+    change γ • w.val = z.val at hgw
     exact Quotient.sound' (fdThree_orbit_iff.mp ⟨γ⁻¹, inv_mem hγ, by rw [← hgw, inv_smul_smul]⟩),
-   fun q ↦ Quotient.inductionOn' q fun z ↦ by
+   fun q ↦ Quotient.inductionOn q fun z ↦ by
      obtain ⟨γ, hγ, hgz⟩ := exists_smul_mem_fdThree z
      exact ⟨Quotient.mk'' ⟨γ • z, hgz⟩,
        Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨γ, hγ⟩, rfl⟩)⟩⟩
 
 @[simp]
 theorem fdThreeQuotientEquiv_mk (z : fdThree) :
-    fdThreeQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.1 := rfl
+    fdThreeQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.val := rfl
 
 /-- Positive witness for `fdThreeSetoid`: `-1 + i` and `1 + i` are glued by `T ^ 2`. -/
 theorem fdThreeRel_neg_one_add_I_one_add_I :
@@ -1090,7 +1099,7 @@ theorem fdThreeRel_neg_one_add_I_one_add_I :
 
 /-- Negative witness for `fdThreeSetoid`: `i` and `1 + i` lie in distinct `GammaTheta`-orbits. -/
 theorem not_fdThreeRel_I_one_add_I :
-    ¬ fdThreeRel ⟨I, I_mem_fdThree⟩
+    ¬ fdThreeRel ⟨UpperHalfPlane.I, I_mem_fdThree⟩
       ⟨UpperHalfPlane.mk (1 + Complex.I) (by simp), one_add_I_mem_fdThree.1⟩ := by
   rintro (h | ⟨hre, -⟩ | ⟨hre, -⟩ | ⟨-, hS⟩)
   · have hre := congrArg UpperHalfPlane.re h; norm_num at hre
@@ -1136,7 +1145,7 @@ theorem fdThree_subset_fdSix : fdThree ⊆ fdSix := fun z hz ↦ by
   exact ⟨hz.2, by nlinarith, by nlinarith⟩
 
 /-- Positive witness: `i ∈ fdSix`. -/
-theorem I_mem_fdSix : I ∈ fdSix := fdThree_subset_fdSix I_mem_fdThree
+theorem I_mem_fdSix : UpperHalfPlane.I ∈ fdSix := fdThree_subset_fdSix I_mem_fdThree
 
 /-- Positive witness separating `fdSix` from `fdThree`: `i / 2 ∈ fdSix \ fdThree`. -/
 theorem half_I_mem_fdSix :
@@ -1284,24 +1293,25 @@ theorem cases_of_mem_fdSix_smul_mem_fdSix {γ : SL(2, ℤ)}
 /-- Explicit boundary-gluing relation on `fdSix`, identifying the vertical sides `Re z = ±1` by
 `T ^ 2` and the two bottom semicircles `(Re z ± 1/2)² + (Im z)² = 1/4` by `lowerShearTwo`. -/
 def fdSixRel (z w : fdSix) : Prop :=
-  z.1 = w.1 ∨ (z.1.re = -1 ∧ w.1 = T ^ (2 : ℤ) • z.1) ∨ (z.1.re = 1 ∧ w.1 = T ^ (-2 : ℤ) • z.1) ∨
-    ((z.1.re + 1 / 2) ^ 2 + z.1.im ^ 2 = 1 / 4 ∧ w.1 = lowerShearTwo • z.1) ∨
-    ((z.1.re - 1 / 2) ^ 2 + z.1.im ^ 2 = 1 / 4 ∧ w.1 = lowerShearTwo⁻¹ • z.1)
+  z.val = w.val ∨ (z.val.re = -1 ∧ w.val = T ^ (2 : ℤ) • z.val) ∨ (z.val.re = 1 ∧
+    w.val = T ^ (-2 : ℤ) • z.val) ∨
+    ((z.val.re + 1 / 2) ^ 2 + z.val.im ^ 2 = 1 / 4 ∧ w.val = lowerShearTwo • z.val) ∨
+    ((z.val.re - 1 / 2) ^ 2 + z.val.im ^ 2 = 1 / 4 ∧ w.val = lowerShearTwo⁻¹ • z.val)
 
 theorem fdSixRel_def (z w : fdSix) :
     fdSixRel z w ↔
-      z.1 = w.1 ∨ (z.1.re = -1 ∧ w.1 = T ^ (2 : ℤ) • z.1) ∨
-        (z.1.re = 1 ∧ w.1 = T ^ (-2 : ℤ) • z.1) ∨
-        ((z.1.re + 1 / 2) ^ 2 + z.1.im ^ 2 = 1 / 4 ∧ w.1 = lowerShearTwo • z.1) ∨
-        ((z.1.re - 1 / 2) ^ 2 + z.1.im ^ 2 = 1 / 4 ∧ w.1 = lowerShearTwo⁻¹ • z.1) := Iff.rfl
+      z.val = w.val ∨ (z.val.re = -1 ∧ w.val = T ^ (2 : ℤ) • z.val) ∨
+        (z.val.re = 1 ∧ w.val = T ^ (-2 : ℤ) • z.val) ∨
+        ((z.val.re + 1 / 2) ^ 2 + z.val.im ^ 2 = 1 / 4 ∧ w.val = lowerShearTwo • z.val) ∨
+        ((z.val.re - 1 / 2) ^ 2 + z.val.im ^ 2 = 1 / 4 ∧ w.val = lowerShearTwo⁻¹ • z.val) := Iff.rfl
 
 /-- Two points of `fdSix` lie in the same `Γ(2)`-orbit if and only if they are related by
 `ModularGroup.fdSixRel`. -/
 theorem fdSix_orbit_iff {z w : fdSix} :
-    (∃ γ ∈ CongruenceSubgroup.Gamma 2, γ • z.1 = w.1) ↔ fdSixRel z w := by
+    (∃ γ ∈ CongruenceSubgroup.Gamma 2, γ • z.val = w.val) ↔ fdSixRel z w := by
   constructor
   · rintro ⟨γ, hγ, hgw⟩
-    rcases cases_of_mem_fdSix_smul_mem_fdSix hγ z.2 (hgw ▸ w.2) with
+    rcases cases_of_mem_fdSix_smul_mem_fdSix hγ z.property (hgw ▸ w.property) with
       h1 | ⟨h1, hre⟩ | ⟨h1, hre⟩ | ⟨h1, hc⟩ | ⟨h1, hc⟩
     · exact .inl (by simpa using eq_smul_of_eq_or_neg h1 hgw)
     · exact .inr (.inl ⟨hre, (eq_smul_of_eq_or_neg h1 hgw).symm⟩)
@@ -1333,24 +1343,24 @@ orbit space `Γ(2) \ ℍ`. -/
 noncomputable def fdSixQuotientEquiv :
     Quotient fdSixSetoid ≃ MulAction.orbitRel.Quotient (CongruenceSubgroup.Gamma 2) ℍ :=
   let toFun : Quotient fdSixSetoid → MulAction.orbitRel.Quotient (CongruenceSubgroup.Gamma 2) ℍ :=
-    Quotient.lift (fun z : fdSix ↦ Quotient.mk'' z.1) fun z w h ↦ by
+    Quotient.lift (fun z : fdSix ↦ Quotient.mk'' z.val) fun z w h ↦ by
       obtain ⟨γ, hγ, hgw⟩ := fdSix_orbit_iff.mpr h
       exact Quotient.sound' (MulAction.orbitRel_apply.mpr
-        ⟨⟨γ⁻¹, inv_mem hγ⟩, by change γ⁻¹ • w.1 = z.1; rw [← hgw, inv_smul_smul]⟩)
+        ⟨⟨γ⁻¹, inv_mem hγ⟩, by change γ⁻¹ • w.val = z.val; rw [← hgw, inv_smul_smul]⟩)
   Equiv.ofBijective toFun ⟨fun q₁ q₂ hq ↦ by
-    induction q₁ using Quotient.inductionOn' with | h z =>
-    induction q₂ using Quotient.inductionOn' with | h w =>
+    induction q₁ using Quotient.inductionOn with | h z =>
+    induction q₂ using Quotient.inductionOn with | h w =>
     obtain ⟨⟨γ, hγ⟩, hgw⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
-    change γ • w.1 = z.1 at hgw
+    change γ • w.val = z.val at hgw
     exact Quotient.sound' (fdSix_orbit_iff.mp ⟨γ⁻¹, inv_mem hγ, by rw [← hgw, inv_smul_smul]⟩),
-   fun q ↦ Quotient.inductionOn' q fun z ↦ by
+   fun q ↦ Quotient.inductionOn q fun z ↦ by
      obtain ⟨γ, hγ, hgz⟩ := exists_smul_mem_fdSix z
      exact ⟨Quotient.mk'' ⟨γ • z, hgz⟩,
        Quotient.sound' (MulAction.orbitRel_apply.mpr ⟨⟨γ, hγ⟩, rfl⟩)⟩⟩
 
 @[simp]
 theorem fdSixQuotientEquiv_mk (z : fdSix) :
-    fdSixQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.1 := rfl
+    fdSixQuotientEquiv (Quotient.mk'' z) = Quotient.mk'' z.val := rfl
 
 /-- Positive witness for `fdSixSetoid`: the semicircle midpoints `-1/2 + i/2` and `1/2 + i/2` are
 glued by `lowerShearTwo`. -/
@@ -1371,7 +1381,7 @@ theorem fdSixRel_semicircle_midpoints :
 
 /-- Negative witness for `fdSixSetoid`: `i` and `i / 2` lie in distinct `Γ(2)`-orbits. -/
 theorem not_fdSixRel_I_half_I :
-    ¬ fdSixRel ⟨I, I_mem_fdSix⟩
+    ¬ fdSixRel ⟨UpperHalfPlane.I, I_mem_fdSix⟩
       ⟨UpperHalfPlane.mk (Complex.I / 2) (by norm_num), half_I_mem_fdSix.1⟩ := by
   rintro (h | ⟨hre, -⟩ | ⟨hre, -⟩ | ⟨hc, -⟩ | ⟨hc, -⟩)
   · have him := congrArg UpperHalfPlane.im h; norm_num at him

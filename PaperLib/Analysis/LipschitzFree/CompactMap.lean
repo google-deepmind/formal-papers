@@ -9,18 +9,18 @@ public import PaperLib.Analysis.LipschitzFree.Basic
 /-!
 # Nonlinear Lipschitz Compact Mappings and Linearization
 
-This module develops nonlinear *Lipschitz compact* mappings $f : M \to X$ from a pseudometric
+This module develops nonlinear *Lipschitz compact* mappings $f: M \to X$ from a pseudometric
 space $M$ into a real normed space $X$, defined following Jiménez-Vargas, Sepulcre, and
 Villegas-Vallecillos (2014) by relative compactness of the difference-quotient set
 \[
-  \mathcal{Q}(f) = \left\{\frac{f(x) - f(y)}{d(x, y)} : x, y \in M,\; d(x, y) \neq 0\right\}.
+  \mathcal{Q}(f) = \left\{\frac{f(x) - f(y)}{d(x, y)}: x, y \in M,\; d(x, y) \neq 0\right\}.
 \]
 
 We first prove the geometric unit-ball characterization of the Lipschitz-free space
 `LipschitzFree M o` as the closed convex hull of its elementary molecules, and then deduce the
-fundamental linearization theorem: a basepoint-preserving Lipschitz map `f : LipZeroMap M o X`
+fundamental linearization theorem: a basepoint-preserving Lipschitz map `f: LipZeroMap M o X`
 into a real Banach space `X` is Lipschitz compact if and only if its linearization
-`LipschitzFree.lift f : LipschitzFree M o →L[ℝ] X` is a compact linear operator
+`LipschitzFree.lift f: LipschitzFree M o →L[ℝ] X` is a compact linear operator
 (`IsCompactOperator`). We also establish automatic Lipschitz compactness when $M$ is finite or $X$
 is finite-dimensional, invariance under constant shifts, vector-space and compositional stability,
 and concrete positive and negative witnesses.
@@ -34,7 +34,7 @@ and concrete positive and negative witnesses.
   elementary molecules in `LipschitzFree M o` and the Hahn--Banach identification of the closed
   unit ball as $\overline{\mathrm{conv}}(\mathcal{M}(M))$.
 * `LipschitzFree.isLipschitzCompact_iff_isCompactOperator_lift`: Jiménez-Vargas--Sepulcre--
-  Villegas-Vallecillos linearization equivalence for `f : LipZeroMap M o X`.
+  Villegas-Vallecillos linearization equivalence for `f: LipZeroMap M o X`.
 * `Metric.IsLipschitzCompact.add_const`, `Metric.isLipschitzCompact_add_const_iff`,
   `Metric.isLipschitzCompact_sub_const_iff`, `Metric.IsLipschitzCompact.add`,
   `Metric.IsLipschitzCompact.smul`, `Metric.IsLipschitzCompact.restrict`,
@@ -49,21 +49,26 @@ and concrete positive and negative witnesses.
 
 ## Source correspondence
 
-* `\label{sec:lipschitz_free}` — `Metric.IsLipschitzCompact`,
+* — `Metric.IsLipschitzCompact`,
   `LipschitzFree.isLipschitzCompact_iff_isCompactOperator_lift`.
-* `\label{def:lipschitz_compact}` — `Metric.differenceQuotients`, `Metric.IsLipschitzCompact`,
+* — `Metric.differenceQuotients`, `Metric.IsLipschitzCompact`,
   `Metric.isLipschitzCompact_def`, `Metric.isLipschitzCompact_iff_totallyBounded`.
-* `\label{thm:lipschitz_compact_linearization}` — `LipschitzFree.molecules`,
+* — `LipschitzFree.molecules`,
   `LipschitzFree.closedBall_unit_eq_closure_convexHull_molecules`,
   `LipschitzFree.isLipschitzCompact_iff_isCompactOperator_lift`,
   `Metric.isLipschitzCompact_of_finite`,
   `Metric.IsLipschitz.isLipschitzCompact_of_finiteDimensional`,
   `Metric.isLipschitzCompact_add_const_iff`, `Metric.IsLipschitzCompact.restrict`,
   `Metric.IsLipschitzCompact.comp_continuousLinearMap`.
-* `\label{prop:lipschitz_free_witnesses}` — `LipschitzFree.isLipschitzCompact_id_real`,
+* — `LipschitzFree.isLipschitzCompact_id_real`,
   `LipschitzFree.isCompactOperator_lift_idReal`, `LipschitzFree.DiscreteNat`,
   `LipschitzFree.unitBasisMap`, `LipschitzFree.not_isLipschitzCompact_unitBasisMap`,
   `LipschitzFree.not_isCompactOperator_lift_unitBasisMap`.
+
+## References
+
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ theorem IsLipschitzCompact.restrict {f : M → X} (hf : IsLipschitzCompact f) (s
     IsLipschitzCompact (fun x : s ↦ f x) := by
   have hsub : differenceQuotients (fun x : s ↦ f x) ⊆ differenceQuotients f := by
     rintro _ ⟨x, y, hd, rfl⟩
-    exact ⟨x.1, y.1, hd, rfl⟩
+    exact ⟨x.val, y.val, hd, rfl⟩
   exact IsCompact.of_isClosed_subset hf isClosed_closure (closure_mono hsub)
 
 /-- Post-composing a Lipschitz compact map with a continuous linear operator into a normed space
@@ -475,12 +480,12 @@ noncomputable def unitBasisMap :
         refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
         by_cases ha : a.ofNat = 0 <;> by_cases hb : b.ofNat = 0
         · simp [ha, hb]
-        · simp only [ha, hb, ↓reduceIte, zero_sub, lp.coeFn_neg, Pi.neg_apply, norm_neg,
+        · simp only [ha, hb, ↓reduceIte, zero_sub, FunLike.coe_neg, Pi.neg_apply, norm_neg,
             lp.single_apply, Pi.single_apply]
           split_ifs <;> norm_num
         · simp only [ha, hb, ↓reduceIte, sub_zero, lp.single_apply, Pi.single_apply]
           split_ifs <;> norm_num
-        · simp only [ha, hb, ↓reduceIte, lp.coeFn_sub, Pi.sub_apply, lp.single_apply,
+        · simp only [ha, hb, ↓reduceIte, FunLike.coe_sub, Pi.sub_apply, lp.single_apply,
             Pi.single_apply, Real.norm_eq_abs]
           split_ifs <;> norm_num)
     (by simp)

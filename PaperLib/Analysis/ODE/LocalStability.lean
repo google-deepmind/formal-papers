@@ -66,6 +66,11 @@ continuous-time ODEs:
   `ODE.exists_ball_localExpDecay_quadratic_real_witness`,
   `ODE.not_localExpDecay_posLinear_real_witness`,
   `ODE.not_localExpDecay_negCube_real_witness`.
+
+## References
+
+* Dawit Denu, Sedar Ngoma, Rachidi B. Salako, *Analysis of a time-delayed HIV/AIDS epidemic
+  model with education campaigns*, arXiv:2101.05925 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -445,7 +450,7 @@ theorem IsHurwitzStable.le_lyapunovQuadratic {B : H →L[ℝ] H} (hB : B.IsHurwi
       have hmul := mul_le_mul_of_nonneg_left hle (Real.exp_pos (-(M * s))).le
       rwa [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at hmul
     have hsq := pow_le_pow_left₀ (by positivity) hle' 2
-    rw [mul_pow, ← Real.exp_nat_mul] at hsq
+    rw [mul_pow, ← Real.exp_natCast_mul] at hsq
     simpa only [show (2 : ℕ) * -(M * s) = -(2 * M) * s by push_cast; ring] using hsq
   have hint := setIntegral_mono_on hlow_int hup_int measurableSet_Ioi hpt
   rw [integral_mul_const, integral_exp_mul_Ioi (a := -(2 * M)) (by linarith) 0, mul_zero,
@@ -651,7 +656,7 @@ private lemma exists_ball_localExpDecay_innerProductSpace {H : Type*} [NormedAdd
   have h2 : ‖x t - x₀‖ ^ 2 ≤ (c₂ / c₁) * ‖x 0 - x₀‖ ^ 2 * Real.exp (-μ * t) := by
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc₁]; linarith
   have hsq_exp : (Real.exp (-α * t)) ^ 2 = Real.exp (-μ * t) := by
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [α]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [α]; ring
   have hKsq : c₂ / c₁ ≤ K ^ 2 := by
     have := pow_le_pow_left₀ (Real.sqrt_nonneg _) (le_max_right (1 : ℝ) (Real.sqrt (c₂ / c₁))) 2
     rwa [Real.sq_sqrt (div_pos hc₂ hc₁).le] at this
@@ -909,7 +914,7 @@ theorem not_localExpDecay_negCube_real_witness :
       (by simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hbound) hc
   have hsq_le : 1 / (1 + 2 * c ^ 2 * t) ≤ K ^ 2 * Real.exp (-(2 * α * t)) := by
     have hsq := pow_le_pow_left₀ (by positivity) hle_div 2
-    rw [div_pow, one_pow, Real.sq_sqrt (hq_pos t ht0).le, mul_pow, ← Real.exp_nat_mul] at hsq
+    rw [div_pow, one_pow, Real.sq_sqrt (hq_pos t ht0).le, mul_pow, ← Real.exp_natCast_mul] at hsq
     simpa only [show (2 : ℕ) * (-α * t) = -(2 * α * t) by push_cast; ring] using hsq
   have hexp_le : Real.exp (2 * α * t) ≤ K ^ 2 * (1 + 2 * c ^ 2 * t) := by
     have h1 := mul_le_mul_of_nonneg_right hsq_le (Real.exp_pos (2 * α * t)).le

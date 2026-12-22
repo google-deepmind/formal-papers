@@ -42,6 +42,11 @@ expectation, Gaussian-tail, and almost-sure Glivenko–Cantelli theorems.
   `ProbabilityTheory.HasVCDimLe.isGlivenkoCantelli_indicatorClass`: Vapnik–Chervonenkis empirical
   Rademacher, expected uniform discrepancy, non-asymptotic Gaussian tail, and almost-sure
   Glivenko–Cantelli bounds.
+
+## References
+
+* Alirio Gómez Gómez, Pedro L. Kaufmann, *On the Vapnik-Chervonenkis dimension of products of
+  intervals in $\mathbb{R}^d$*, arXiv:2104.07136 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -231,7 +236,7 @@ theorem hasVCDimLe_singleton (C : Set α) (d : ℕ) : HasVCDimLe ({C} : Set (Set
   obtain ⟨C₂, hC₂, h1⟩ := hshat (Subset.rfl : ({a} : Set α) ⊆ {a})
   rw [mem_singleton_iff.mp hC₁] at h0
   rw [mem_singleton_iff.mp hC₂, h0] at h1
-  exact singleton_ne_empty a h1.symm
+  exact (singleton_nonempty a).ne_empty h1.symm
 
 /-- Growth function $\Pi_{\mathcal{C}}(n) := \sup_{x : [n] \to \alpha} |\mathcal{C}|_x|$ of
 $\mathcal{C} \subseteq \mathcal{P}(\alpha)$ at sample size $n \in \mathbb{N}$ ($0$ when $\alpha$
@@ -465,11 +470,11 @@ theorem sum_choose_le_exp_mul_div_pow {n d : ℕ} (hd : 1 ≤ d) (hdn : d ≤ n)
   have hstep3 : (1 + r) ^ n ≤ Real.exp d := by
     calc (1 + r) ^ n = (r + 1) ^ n := by ring_nf
       _ ≤ (Real.exp r) ^ n := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp r) n
-      _ = Real.exp (n * r) := (Real.exp_nat_mul r n).symm
+      _ = Real.exp (n * r) := (exp_natCast_mul n r).symm
       _ = Real.exp d := by congr 1; dsimp [r]; field_simp [hn_pos.ne']
   have hcomb := (le_div_iff₀' (pow_pos hr_pos d)).mpr (hstep1.trans (hstep2.trans hstep3))
   refine hcomb.trans_eq ?_
-  rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by rw [← Real.exp_nat_mul, mul_one], ← div_pow]
+  rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by rw [← exp_natCast_mul, mul_one], ← div_pow]
   congr 1; dsimp [r]; field_simp [hd_pos.ne', hn_pos.ne']
 
 /-- Polynomial trace bound $|\mathcal{C}|_x| \le (|\kappa| + 1)^d$ under `HasVCDimLe 𝒞 d`. -/
@@ -574,12 +579,13 @@ theorem card_tupleTrace_closedLeftHalfRays_eq_of_strictMono {n : ℕ} {x : Fin n
   have hinj : Function.Injective seg := fun m₁ m₂ heq ↦ by
     have hcard : ∀ m : Fin (n + 1), (seg m).card = m.val := fun m ↦ by
       have heq_map : seg m = (Finset.range m.val).attach.map
-          ⟨fun j ↦ ⟨j.1, lt_of_lt_of_le (Finset.mem_range.mp j.2) (Nat.lt_succ_iff.mp m.isLt)⟩,
+          ⟨fun j ↦ ⟨j.val, lt_of_lt_of_le (Finset.mem_range.mp j.property)
+              (Nat.lt_succ_iff.mp m.isLt)⟩,
            fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
         ext i; simp only [seg, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Finset.mem_attach]
         exact ⟨fun hi ↦ ⟨⟨i.val, Finset.mem_range.mpr hi⟩, rfl⟩,
-          fun ⟨j, hj⟩ ↦ hj ▸ Finset.mem_range.mp j.2⟩
+          fun ⟨j, hj⟩ ↦ hj ▸ Finset.mem_range.mp j.property⟩
       rw [heq_map, Finset.card_map, Finset.card_attach, Finset.card_range]
     exact Fin.ext (by rw [← hcard m₁, ← hcard m₂, heq])
   have hsub : Finset.univ.map ⟨seg, hinj⟩ ⊆ tupleTrace closedLeftHalfRays x := fun s hs ↦ by
@@ -852,7 +858,7 @@ private lemma tsum_ofReal_exp_neg_mul_ne_top {c : ℝ} (hc : 0 < c) :
     (summable_geometric_of_lt_one hr_pos hr_lt).mul_left (Real.exp (-c))
   have heq : (fun n : ℕ ↦ ENNReal.ofReal (Real.exp (-((n : ℝ) + 1) * c))) =
       fun n : ℕ ↦ ENNReal.ofReal (Real.exp (-c) * (Real.exp (-c)) ^ n) := by
-    ext n; congr 1; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    ext n; congr 1; rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [heq, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
   exact ENNReal.ofReal_ne_top
 

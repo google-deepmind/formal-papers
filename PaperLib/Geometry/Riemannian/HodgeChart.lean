@@ -6,7 +6,15 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.Riemannian.HodgeSymbol
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Euclidean
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Naturality
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OrientationLift
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 
@@ -275,13 +283,7 @@ theorem formInBall_smul (c : HodgeChart I o) (r : ℝ) (φ : RoughForm I M ℝ k
 theorem formInBall_fun_smul (c : HodgeChart I o) (f : M → ℝ) (φ : RoughForm I M ℝ k)
     (y : CoordinateSpace m) :
     c.formInBall (fun x ↦ f x • φ x) y = f (c.toManifold y) • c.formInBall φ y := by
-  have h : (RoughForm.inChartAt (I := I) (fun x ↦ f x • φ x) c.x₀ (c.toModel y)) =
-      f (c.toManifold y) • φ.inChartAt c.x₀ (c.toModel y) := by
-    ext v
-    rw [RoughForm.inChartAt_apply, ContinuousAlternatingMap.smul_apply,
-      ContinuousAlternatingMap.smul_apply, RoughForm.inChartAt_apply]
-    rfl
-  rw [formInBall, h, map_smul]
+  rw [formInBall, RoughForm.inChartAt_fun_smul, map_smul]
   rfl
 
 /-- Pull a scalar function on `CoordinateSpace m` back to `M`, extended by `0` outside the chart
@@ -348,12 +350,12 @@ theorem toManifold_mem_baseSet (c : HodgeChart I o) {y : CoordinateSpace m}
   exact c.toManifold_mem_chart_source hy
 
 theorem contDiffOn_formInBall (c : HodgeChart I o) (φ : SmoothForm I M ℝ k) :
-    ContDiffOn ℝ ∞ (c.formInBall φ.1) (Metric.ball c.center c.R) := by
+    ContDiffOn ℝ ∞ (c.formInBall φ.val) (Metric.ball c.center c.R) := by
   have _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have h1 : ContDiffOn ℝ ∞ (RoughForm.inChartAt (I := I) φ.1 c.x₀)
+  have h1 : ContDiffOn ℝ ∞ (RoughForm.inChartAt (I := I) φ.val c.x₀)
       (interior (extChartAt I c.x₀).target) :=
     φ.isSmoothForm.contDiffOn_inChartAt_interior_target c.x₀
-  have h2 : ContDiffOn ℝ ∞ (fun y ↦ RoughForm.inChartAt (I := I) φ.1 c.x₀ (c.toModel y))
+  have h2 : ContDiffOn ℝ ∞ (fun y ↦ RoughForm.inChartAt (I := I) φ.val c.x₀ (c.toModel y))
       (Metric.ball c.center c.R) :=
     h1.comp (eCoord c.bE).symm.contDiff.contDiffOn fun y hy ↦
       c.toModel_mem_interior_target (Metric.ball_subset_closedBall hy)
@@ -433,7 +435,7 @@ theorem coordToForm_add [T2Space M] (c : HodgeChart I o)
           RoughForm 𝓘(ℝ, E) E ℝ k) x =
     c.pullbackScalar b x • TauCeti.mpullback I 𝓘(ℝ, E) (extChartAt I c.x₀) ω₁ x +
     c.pullbackScalar b x • TauCeti.mpullback I 𝓘(ℝ, E) (extChartAt I c.x₀) ω₂ x
-  rw [hω, TauCeti.mpullback_add, Pi.add_apply, smul_add]
+  rw [hω, map_add, Pi.add_apply, smul_add]
 
 theorem coordToForm_smul [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R) (a : ℝ)
@@ -459,7 +461,7 @@ theorem formInBall_coordToForm_eq_bump_smul [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R)
     (v : CoordinateSpace m → FormIdx m k → ℝ) (hv : ContDiff ℝ ∞ v)
     {y : CoordinateSpace m} (hy : y ∈ Metric.closedBall c.center c.R) :
-    c.formInBall (c.coordToForm b hb v hv).1 y = b y • v y := by
+    c.formInBall (c.coordToForm b hb v hv).val y = b y • v y := by
   let vE : RoughForm 𝓘(ℝ, E) E ℝ k := fun z ↦ (formCoordEquiv c.bE k).symm (v (eCoord c.bE z))
   change c.formInBall (fun x ↦ c.pullbackScalar b x •
     TauCeti.mpullback I 𝓘(ℝ, E) (extChartAt I c.x₀) vE x) y = _
@@ -471,7 +473,7 @@ theorem formInBall_coordToForm [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R)
     (v : CoordinateSpace m → FormIdx m k → ℝ) (hv : ContDiff ℝ ∞ v)
     {y : CoordinateSpace m} (hy : y ∈ Metric.closedBall c.center b.rIn) :
-    c.formInBall (c.coordToForm b hb v hv).1 y = v y := by
+    c.formInBall (c.coordToForm b hb v hv).val y = v y := by
   have hyR : y ∈ Metric.closedBall c.center c.R :=
     Metric.closedBall_subset_closedBall (b.rIn_lt_rOut.trans hb).le hy
   rw [c.formInBall_coordToForm_eq_bump_smul b hb v hv hyR, b.one_of_mem_closedBall hy, one_smul]
@@ -479,7 +481,7 @@ theorem formInBall_coordToForm [T2Space M] (c : HodgeChart I o)
 theorem tsupport_coordToForm_subset_rOut [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R)
     (v : CoordinateSpace m → FormIdx m k → ℝ) (hv : ContDiff ℝ ∞ v) :
-    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (c.coordToForm b hb v hv).1 ⊆
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (c.coordToForm b hb v hv).val ⊆
       c.toManifold '' Metric.closedBall c.center b.rOut := by
   have hK : IsCompact (c.toManifold '' Metric.closedBall c.center b.rOut) :=
     (isCompact_closedBall c.center b.rOut).image_of_continuousOn
@@ -498,7 +500,7 @@ theorem tsupport_coordToForm_subset [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R)
     (v : CoordinateSpace m → FormIdx m k → ℝ) (hv : ContDiff ℝ ∞ v)
     {r : ℝ} (hr : r < c.R) (hvs : tsupport v ⊆ Metric.closedBall c.center r) :
-    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (c.coordToForm b hb v hv).1 ⊆
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (c.coordToForm b hb v hv).val ⊆
       c.toManifold '' Metric.closedBall c.center r := by
   have hK : IsCompact (c.toManifold '' Metric.closedBall c.center r) :=
     (isCompact_closedBall c.center r).image_of_continuousOn
@@ -507,7 +509,7 @@ theorem tsupport_coordToForm_subset [T2Space M] (c : HodgeChart I o)
   by_cases hsrc : x ∈ (extChartAt I c.x₀).source
   · have hmem_outer : x ∈ tsupport (c.pullbackScalar b) := by
       refine subset_tsupport _ fun h0 ↦ hx ?_
-      have hzero : (c.coordToForm b hb v hv).1 x = 0 := by
+      have hzero : (c.coordToForm b hb v hv).val x = 0 := by
         change c.pullbackScalar b x •
           TauCeti.mpullback I 𝓘(ℝ, E) (extChartAt I c.x₀)
             (fun z ↦ (formCoordEquiv c.bE k).symm (v (eCoord c.bE z)) : RoughForm 𝓘(ℝ, E) E ℝ k)
@@ -521,21 +523,21 @@ theorem tsupport_coordToForm_subset [T2Space M] (c : HodgeChart I o)
     have hvy : v y ≠ 0 := by
       intro hv0
       apply hx
-      have hcoord0 : c.formInBall (c.coordToForm b hb v hv).1 y = 0 := by
+      have hcoord0 : c.formInBall (c.coordToForm b hb v hv).val y = 0 := by
         rw [c.formInBall_coordToForm_eq_bump_smul b hb v hv hyR, hv0, smul_zero]
       have hin0 :
-          RoughForm.inChartAt (I := I) (c.coordToForm b hb v hv).1 c.x₀ (c.toModel y) = 0 :=
+          RoughForm.inChartAt (I := I) (c.coordToForm b hb v hv).val c.x₀ (c.toModel y) = 0 :=
         (formCoordEquiv c.bE k).injective (by simpa [formInBall] using hcoord0)
       have hsrcy : c.toManifold y ∈ (extChartAt I c.x₀).source := c.toManifold_mem_source hyR
       have heq : extChartAt I c.x₀ (c.toManifold y) = c.toModel y :=
         (extChartAt I c.x₀).right_inv (c.toModel_mem_target hyR)
       rw [← heq] at hin0
-      exact (RoughForm.inChartAt_chart_eq_iff (φ := (c.coordToForm b hb v hv).1)
+      exact (RoughForm.inChartAt_chart_eq_iff (φ := (c.coordToForm b hb v hv).val)
         (η := 0) hsrcy).1 (by simpa [RoughForm.inChartAt_zero] using hin0)
     exact ⟨y, hvs (subset_tsupport _ hvy), rfl⟩
   · exfalso
     apply hx
-    have hzero : (c.coordToForm b hb v hv).1 x = 0 := by
+    have hzero : (c.coordToForm b hb v hv).val x = 0 := by
       change c.pullbackScalar b x •
         TauCeti.mpullback I 𝓘(ℝ, E) (extChartAt I c.x₀)
           (fun z ↦ (formCoordEquiv c.bE k).symm (v (eCoord c.bE z)) : RoughForm 𝓘(ℝ, E) E ℝ k)
@@ -553,7 +555,7 @@ def basisForm [T2Space M] (c : HodgeChart I o)
 theorem formInBall_basisForm [T2Space M] (c : HodgeChart I o)
     (b : ContDiffBump c.center) (hb : b.rOut < c.R) (k : ℕ) (s : FormIdx m k)
     {y : CoordinateSpace m} (hy : y ∈ Metric.closedBall c.center b.rIn) :
-    c.formInBall (c.basisForm b hb k s).1 y = Pi.single s (1 : ℝ) :=
+    c.formInBall (c.basisForm b hb k s).val y = Pi.single s (1 : ℝ) :=
   c.formInBall_coordToForm b hb _ _ hy
 
 end FormTransport
@@ -784,10 +786,10 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
 theorem formInBall_hodgeStar (c : HodgeChart I o) (hkl : k + l = m) (φ : SmoothForm I M ℝ k)
     {y : CoordinateSpace m} (hy : y ∈ Metric.closedBall c.center c.R) :
-    c.formInBall (SmoothForm.hodgeStar o hkl φ).1 y = c.starMat hkl y (c.formInBall φ.1 y) := by
+    c.formInBall (SmoothForm.hodgeStar o hkl φ).val y = c.starMat hkl y (c.formInBall φ.val y) := by
   rw [c.formInBall_eq_fiberEquiv _ hy, c.formInBall_eq_fiberEquiv _ hy,
     c.starMat_apply_of_mem hkl hy, ContinuousLinearEquiv.symm_apply_apply]
-  rw [show (SmoothForm.hodgeStar o hkl φ).1 = RoughForm.hodgeStar o hkl φ.1 from
+  rw [show (SmoothForm.hodgeStar o hkl φ).val = RoughForm.hodgeStar o hkl φ.val from
     SmoothForm.coe_hodgeStar o hkl φ, RoughForm.hodgeStar_apply]
 
 theorem contDiffOn_starMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) :
@@ -806,7 +808,7 @@ theorem contDiffOn_starMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) :
   have heq : Set.EqOn (c.starMat hkl)
       (fun z ↦ ∑ s : FormIdx m k,
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : FormIdx m k ↦ ℝ) s).smulRight
-          (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).1 z))
+          (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).val z))
       (Metric.ball c.center r₁) := by
     intro z hz
     have hzR : z ∈ Metric.closedBall c.center b.rIn := Metric.ball_subset_closedBall hz
@@ -823,14 +825,14 @@ theorem contDiffOn_starMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) :
   have hsm : ContDiffOn ℝ ∞
       (fun z ↦ ∑ s : FormIdx m k,
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : FormIdx m k ↦ ℝ) s).smulRight
-          (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).1 z))
+          (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).val z))
       (Metric.ball c.center r₁) := by
     refine ContDiffOn.sum fun s _ ↦ ?_
     have hcol : ContDiffOn ℝ ∞
-        (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).1)
+        (c.formInBall (SmoothForm.hodgeStar o hkl (c.basisForm b hb k s)).val)
         (Metric.ball c.center r₁) :=
       (c.contDiffOn_formInBall _).mono (Metric.ball_subset_ball hr₁_lt.le)
-    exact (ContinuousLinearMap.smulRightL ℝ (FormIdx m k → ℝ) (FormIdx m l → ℝ)
+    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (FormIdx m k → ℝ) (FormIdx m l → ℝ)
       (ContinuousLinearMap.proj s)).contDiff.comp_contDiffOn hcol
   have hy_r₁ : y ∈ Metric.ball c.center r₁ := by
     simpa [Metric.mem_ball, r₁] using by linarith
@@ -854,17 +856,17 @@ theorem contDiffOn_weightMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) 
         (fun z ↦ c.signVal *
           (RoughForm.inChartAt (I := I)
             (fun x ↦ alternatingFormInner (TangentSpace I x) k
-              ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) •
+              ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) •
                 riemannianVolumeForm o x)
             c.x₀ (c.toModel z) c.bE))
         (Metric.ball c.center r₁) := fun s t ↦ by
     have _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
     have hsm : IsSmoothForm I ∞ (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) • riemannianVolumeForm o x) :=
+        ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) • riemannianVolumeForm o x) :=
       SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl _ _
     have h1 : ContDiffOn ℝ ∞ (fun z ↦ RoughForm.inChartAt (I := I)
         (fun x ↦ alternatingFormInner (TangentSpace I x) k
-          ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) • riemannianVolumeForm o x)
+          ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) • riemannianVolumeForm o x)
         c.x₀ (c.toModel z)) (Metric.ball c.center r₁) :=
       (hsm.contDiffOn_inChartAt_interior_target c.x₀).comp
         (eCoord c.bE).symm.contDiff.contDiffOn fun z hz ↦
@@ -878,7 +880,7 @@ theorem contDiffOn_weightMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) 
           (fun s ↦ c.signVal *
             (RoughForm.inChartAt (I := I)
               (fun x ↦ alternatingFormInner (TangentSpace I x) k
-                ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) •
+                ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) •
                   riemannianVolumeForm o x)
               c.x₀ (c.toModel z) c.bE)))
       (Metric.ball c.center r₁) := by
@@ -899,22 +901,22 @@ theorem contDiffOn_weightMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) 
       LinearMap.coe_mk, AddHom.coe_mk, volDensity]
     have hbs :
         (c.fiberEquiv k hz_ball).symm (Pi.single s 1) =
-          (c.basisForm b hb k s).1 (c.toManifold z) := by
+          (c.basisForm b hb k s).val (c.toManifold z) := by
       rw [← c.formInBall_basisForm b hb k s hzR, c.formInBall_eq_fiberEquiv _ hz_ball,
         ContinuousLinearEquiv.symm_apply_apply]
     have hbt :
         (c.fiberEquiv k hz_ball).symm (Pi.single t 1) =
-          (c.basisForm b hb k t).1 (c.toManifold z) := by
+          (c.basisForm b hb k t).val (c.toManifold z) := by
       rw [← c.formInBall_basisForm b hb k t hzR, c.formInBall_eq_fiberEquiv _ hz_ball,
         ContinuousLinearEquiv.symm_apply_apply]
     rw [hbs, hbt]
     have hin : (RoughForm.inChartAt (I := I)
         (fun x ↦ alternatingFormInner (TangentSpace I x) k
-          ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) • riemannianVolumeForm o x)
+          ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) • riemannianVolumeForm o x)
         c.x₀ (c.toModel z) c.bE) =
         alternatingFormInner (TangentSpace I (c.toManifold z)) k
-          ((c.basisForm b hb k s).1 (c.toManifold z))
-          ((c.basisForm b hb k t).1 (c.toManifold z)) *
+          ((c.basisForm b hb k s).val (c.toManifold z))
+          ((c.basisForm b hb k t).val (c.toManifold z)) *
           (riemannianVolumeForm o).inChartAt c.x₀ (c.toModel z) c.bE := by
       rw [RoughForm.inChartAt_apply, RoughForm.inChartAt_apply]
       rfl
@@ -926,12 +928,12 @@ theorem contDiffOn_weightMat [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) 
           (fun s ↦ c.signVal *
             (RoughForm.inChartAt (I := I)
               (fun x ↦ alternatingFormInner (TangentSpace I x) k
-                ((c.basisForm b hb k s).1 x) ((c.basisForm b hb k t).1 x) •
+                ((c.basisForm b hb k s).val x) ((c.basisForm b hb k t).val x) •
                   riemannianVolumeForm o x)
               c.x₀ (c.toModel z) c.bE)))
       (Metric.ball c.center r₁) := by
     refine ContDiffOn.sum fun t _ ↦ ?_
-    exact (ContinuousLinearMap.smulRightL ℝ (FormIdx m k → ℝ) (FormIdx m k → ℝ)
+    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (FormIdx m k → ℝ) (FormIdx m k → ℝ)
       (ContinuousLinearMap.proj t)).contDiff.comp_contDiffOn
         (contDiffOn_pi.2 fun s ↦ hpair s t)
   have hy_r₁ : y ∈ Metric.ball c.center r₁ := by
@@ -944,15 +946,15 @@ Euclidean integral against `c.weightMat k`. -/
 theorem integralTopForm_inner_eq_integral [MeasurableSpace E] [BorelSpace E]
     (c : HodgeChart I o) (hkl : k + l = m) (α β : SmoothForm I M ℝ k) {r : ℝ} (hr : r < c.R)
     (hsupp : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ)
-        (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
+        (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
           riemannianVolumeForm o x) ⊆ c.toManifold '' Metric.closedBall c.center r) :
     integralTopForm o
-        (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
+        (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
           riemannianVolumeForm o x) =
-      ∫ y : CoordinateSpace m, ∑ s : FormIdx m k, c.formInBall α.1 y s *
-        c.weightMat k y (c.formInBall β.1 y) s := by
+      ∫ y : CoordinateSpace m, ∑ s : FormIdx m k, c.formInBall α.val y s *
+        c.weightMat k y (c.formInBall β.val y) s := by
   let ψ : RoughForm I M ℝ m := fun x ↦
-    alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) • riemannianVolumeForm o x
+    alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) • riemannianVolumeForm o x
   have hsm : IsSmoothForm I ∞ ψ := SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl α β
   have hK : IsCompact (c.toManifold '' Metric.closedBall c.center r) :=
     (isCompact_closedBall c.center r).image_of_continuousOn
@@ -993,11 +995,11 @@ theorem integralTopForm_inner_eq_integral [MeasurableSpace E] [BorelSpace E]
   rw [← (c.measurePreserving_eCoord).integral_comp'
     (f := (eCoord c.bE).toHomeomorph.toMeasurableEquiv)
     (g := fun y ↦ ∑ s : FormIdx m k,
-      c.formInBall α.1 y s * c.weightMat k y (c.formInBall β.1 y) s)]
+      c.formInBall α.val y s * c.weightMat k y (c.formInBall β.val y) s)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
   change _ = ∑ s : FormIdx m k,
-    c.formInBall α.1 (eCoord c.bE z) s *
-      c.weightMat k (eCoord c.bE z) (c.formInBall β.1 (eCoord c.bE z)) s
+    c.formInBall α.val (eCoord c.bE z) s *
+      c.weightMat k (eCoord c.bE z) (c.formInBall β.val (eCoord c.bE z)) s
   set y : CoordinateSpace m := eCoord c.bE z
   have hz : c.toModel y = z := ContinuousLinearEquiv.symm_apply_apply (eCoord c.bE) z
   by_cases hy : y ∈ Metric.closedBall c.center c.R
@@ -1009,7 +1011,7 @@ theorem integralTopForm_inner_eq_integral [MeasurableSpace E] [BorelSpace E]
       volDensity, signVal, hz]
     have hin : ψ.inChartAt c.x₀ z c.bE =
         alternatingFormInner (TangentSpace I (c.toManifold y)) k
-          (α.1 (c.toManifold y)) (β.1 (c.toManifold y)) *
+          (α.val (c.toManifold y)) (β.val (c.toManifold y)) *
           (riemannianVolumeForm o).inChartAt c.x₀ z c.bE := by
       rw [RoughForm.inChartAt_apply, RoughForm.inChartAt_apply]
       simp only [ψ, toManifold]
@@ -1037,7 +1039,7 @@ theorem integralTopForm_inner_eq_integral [MeasurableSpace E] [BorelSpace E]
         by_contra hne
         exact hnot (_root_.subset_tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) ψ hne)
       simp only [RoughForm.signedInChartAt_apply, htgt, ↓reduceDIte, RoughForm.inChartAt_apply,
-        hψ0, ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mul_zero]
+        hψ0, FunLike.coe_zero, Pi.zero_apply, mul_zero]
     · simp only [RoughForm.signedInChartAt_apply, htgt, ↓reduceDIte, mul_zero]
 
 end SmoothMetric

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.CategoryTheory.Monoidal.CartesianLens.Basic
 public import Mathlib.CategoryTheory.Core
+public import Mathlib.CategoryTheory.Monoidal.Braided.Opposite
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
@@ -101,6 +102,8 @@ All proofs use only standard Lean axioms.
 - Francis Borceux, *Handbook of Categorical Algebra: Volume 1, Basic Category Theory*,
   Encyclopedia of Mathematics and its Applications **50**, Cambridge University Press (1994),
   `doi:10.1017/cbo9780511525858`.
+* Matt Wilson, *Categories of tagged lenses*, arXiv:2607.25706 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

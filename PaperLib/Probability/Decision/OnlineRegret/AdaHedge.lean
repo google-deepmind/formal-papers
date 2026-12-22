@@ -40,6 +40,12 @@ under standard Lean axioms on top of `PaperLib.Probability.Decision.OnlineRegret
   regret nonnegativity, horizon-free and scale-free regret bounds, and Hannan consistency.
 - `ProbabilityTheory.exists_adaHedge_pos_cumGap_and_regret`,
   `ProbabilityTheory.exists_adaHedge_externalRegret_gt`: two-expert non-vacuity and sharpness.
+
+## References
+
+* Keqin Chen, Jie Bian, Yulian Wu, Vincent Y. F. Tan, *Asymptotically Optimal Best Arm
+  Identification with Fixed-Budget under Differential Privacy*, arXiv:2610.04600 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

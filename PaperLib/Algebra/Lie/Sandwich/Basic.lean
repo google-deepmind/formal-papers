@@ -52,6 +52,11 @@ adjoint elements in classical `sl` and `psl`, and concrete positive and negative
   `LieAlgebra.SpecialLinear.not_isAdSquareZero_psl_fin_two_rat`,
   `LieAlgebra.SpecialLinear.not_isSandwich_psl_fin_two_rat`:
   positive and negative witnesses on `TauCeti.heisenberg`, `sl (Fin 2) ℚ`, and `psl (Fin 2) ℚ`.
+
+## References
+
+* Sandro Mattarei, *A sandwich in thin Lie algebras*, arXiv:2102.12662 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

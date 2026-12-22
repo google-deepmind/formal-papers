@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import PaperLib.Analysis.Analytic.ZeroSet
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
@@ -68,6 +69,11 @@ linear independence of Euclidean oscillatory characters on subsets of nonzero Le
   `Complex.contDiff_sub_star_ofRealEuclid_eq_zero_and_ne_zero`,
   `Complex.differentiable_proj_zero_on_singleton_and_ne_zero`: positive witness and hypothesis
   sharpness counterexamples.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Non-uniqueness theory in sampled STFT phase retrieval*,
+  arXiv:2207.05628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

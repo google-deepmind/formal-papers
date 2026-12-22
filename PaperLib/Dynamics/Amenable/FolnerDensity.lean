@@ -47,6 +47,11 @@ sets, piecewise syndeticity, and the Bohr compactification `AddRaikovCompletion 
   `AddCommGroup.folnerUpperBanachDensity_even_int_lt_one`,
   `AddCommGroup.folnerUpperBanachDensity_singleton_zero_int`,
   `AddCommGroup.isPiecewiseBohr_even_int`, `AddCommGroup.not_isPiecewiseBohr_singleton_zero_int`.
+
+## References
+
+* John T. Griesmer, *Bohr topology and difference sets for some abelian groups*,
+  arXiv:1608.01014 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

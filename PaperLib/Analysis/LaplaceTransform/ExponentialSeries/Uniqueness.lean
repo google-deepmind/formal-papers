@@ -55,11 +55,11 @@ lemma IsHalfPlaneSummable.tendsto_rescaled_tail_atTop_zero
     {μ c d : ℕ → ℝ} (h : IsHalfPlaneSummable μ c d) (S : Set ℕ)
     {μ₀ γ : ℝ} (hγ : 0 < γ) (hgap : ∀ k ∈ S, μ₀ + γ ≤ μ k) :
     Tendsto (fun τ : ℝ ↦
-        ∑' k : S, Real.exp ((μ₀ - μ k.1) * τ) * (c k.1 + τ * d k.1))
+        ∑' k : S, Real.exp ((μ₀ - μ k.val) * τ) * (c k.val + τ * d k.val))
       atTop (𝓝 0) := by
-  have hS : Summable (fun k : S ↦ (‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1)) :=
+  have hS : Summable (fun k : S ↦ (‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val)) :=
     (isHalfPlaneSummable_iff.mp h 1 one_pos).comp_injective Subtype.val_injective
-  let M : ℝ := ∑' k : S, (‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1)
+  let M : ℝ := ∑' k : S, (‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val)
   have hlim1 : Tendsto (fun τ : ℝ ↦ τ * Real.exp (-γ * τ)) atTop (𝓝 0) := by
     have hcomp : Tendsto (fun τ : ℝ ↦ (γ * τ) ^ 1 * Real.exp (-(γ * τ))) atTop (𝓝 0) :=
       (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp (tendsto_id.const_mul_atTop hγ)
@@ -76,33 +76,33 @@ lemma IsHalfPlaneSummable.tendsto_rescaled_tail_atTop_zero
   filter_upwards [eventually_ge_atTop (1 : ℝ)] with τ hτ
   rw [Real.norm_eq_abs, abs_le]
   let A : ℝ := Real.exp (μ₀ + γ) * (τ * Real.exp (-γ * τ))
-  have hdom : Summable (fun k : S ↦ A * ((‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1))) :=
+  have hdom : Summable (fun k : S ↦ A * ((‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val))) :=
     hS.mul_left A
   have habs : ∀ k : S,
-      |Real.exp ((μ₀ - μ k.1) * τ) * (c k.1 + τ * d k.1)| ≤
-        A * ((‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1)) := by
+      |Real.exp ((μ₀ - μ k.val) * τ) * (c k.val + τ * d k.val)| ≤
+        A * ((‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val)) := by
     intro k
-    have hk := hgap k.1 k.2
-    have hexp_le : (μ₀ - μ k.1) * τ ≤ -1 * μ k.1 + (μ₀ + γ) + (-γ * τ) := by nlinarith
-    have hlin_le : |c k.1 + τ * d k.1| ≤ τ * (‖c k.1‖ + ‖d k.1‖) := by
-      have htri : |c k.1 + τ * d k.1| ≤ ‖c k.1‖ + τ * ‖d k.1‖ := by
+    have hk := hgap k.val k.property
+    have hexp_le : (μ₀ - μ k.val) * τ ≤ -1 * μ k.val + (μ₀ + γ) + (-γ * τ) := by nlinarith
+    have hlin_le : |c k.val + τ * d k.val| ≤ τ * (‖c k.val‖ + ‖d k.val‖) := by
+      have htri : |c k.val + τ * d k.val| ≤ ‖c k.val‖ + τ * ‖d k.val‖ := by
         calc
-          |c k.1 + τ * d k.1| ≤ |c k.1| + |τ * d k.1| := abs_add_le _ _
-          _ = ‖c k.1‖ + |τ| * ‖d k.1‖ := by rw [abs_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-          _ = ‖c k.1‖ + τ * ‖d k.1‖ := by rw [abs_of_pos (by linarith)]
-      nlinarith [norm_nonneg (c k.1)]
+          |c k.val + τ * d k.val| ≤ |c k.val| + |τ * d k.val| := abs_add_le _ _
+          _ = ‖c k.val‖ + |τ| * ‖d k.val‖ := by rw [abs_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+          _ = ‖c k.val‖ + τ * ‖d k.val‖ := by rw [abs_of_pos (by linarith)]
+      nlinarith [norm_nonneg (c k.val)]
     rw [abs_mul, abs_of_pos (Real.exp_pos _)]
     calc
-      Real.exp ((μ₀ - μ k.1) * τ) * |c k.1 + τ * d k.1| ≤
-          Real.exp (-1 * μ k.1 + (μ₀ + γ) + (-γ * τ)) * (τ * (‖c k.1‖ + ‖d k.1‖)) :=
+      Real.exp ((μ₀ - μ k.val) * τ) * |c k.val + τ * d k.val| ≤
+          Real.exp (-1 * μ k.val + (μ₀ + γ) + (-γ * τ)) * (τ * (‖c k.val‖ + ‖d k.val‖)) :=
         mul_le_mul (Real.exp_le_exp.mpr hexp_le) hlin_le (abs_nonneg _) (Real.exp_pos _).le
-      _ = A * ((‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1)) := by
+      _ = A * ((‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val)) := by
         dsimp [A]
         rw [Real.exp_add, Real.exp_add]
         ring
-  have hsum_f : Summable (fun k : S ↦ Real.exp ((μ₀ - μ k.1) * τ) * (c k.1 + τ * d k.1)) :=
+  have hsum_f : Summable (fun k : S ↦ Real.exp ((μ₀ - μ k.val) * τ) * (c k.val + τ * d k.val)) :=
     (Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) habs hdom).of_abs
-  have htsum_A : ∑' k : S, A * ((‖c k.1‖ + ‖d k.1‖) * Real.exp (-1 * μ k.1)) =
+  have htsum_A : ∑' k : S, A * ((‖c k.val‖ + ‖d k.val‖) * Real.exp (-1 * μ k.val)) =
       Real.exp (μ₀ + γ) * M * (τ * Real.exp (-γ * τ)) := by
     rw [tsum_mul_left]
     dsimp [A, M]
@@ -164,12 +164,12 @@ private lemma IsHalfPlaneSummable.rescaled_compl_eq_zero {lam c d : ℕ → ℝ}
       Real.exp (-ν₀ * τ) * (C + τ * D)) :
     C + τ * D +
       (∑' j : ((U : Set ℕ)ᶜ : Set ℕ),
-        Real.exp ((ν₀ - lam j.1) * τ) * (c j.1 + τ * d j.1)) = 0 := by
+        Real.exp ((ν₀ - lam j.val) * τ) * (c j.val + τ * d j.val)) = 0 := by
   have hsplit := (h.summable_realExpLinearSeriesTerm hτ).sum_add_tsum_compl (s := U)
   rw [← realExpLinearSeries_apply, hzero] at hsplit
   have hmul_zero : Real.exp (ν₀ * τ) *
       (∑ j ∈ U, realExpLinearSeriesTerm lam c d j τ +
-        ∑' j : ((U : Set ℕ)ᶜ : Set ℕ), realExpLinearSeriesTerm lam c d j.1 τ) = 0 := by
+        ∑' j : ((U : Set ℕ)ᶜ : Set ℕ), realExpLinearSeriesTerm lam c d j.val τ) = 0 := by
     rw [hsplit, mul_zero]
   have hcancel : ν₀ * τ + -ν₀ * τ = 0 := by ring
   rw [mul_add, hfin, ← mul_assoc, ← Real.exp_add, hcancel, Real.exp_zero, one_mul,
@@ -197,11 +197,11 @@ private lemma IsHalfPlaneSummable.realExpLinearSeriesTerm_eq_zero_of_strictMono_
         simpa only [T, s, Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt] using hj
       linarith [hμ.monotone hjn]
     have hR : Tendsto (fun τ : ℝ ↦
-        ∑' j : T, Real.exp ((μ n - μ j.1) * τ) * (c j.1 + τ * d j.1))
+        ∑' j : T, Real.exp ((μ n - μ j.val) * τ) * (c j.val + τ * d j.val))
         atTop (𝓝 0) :=
       h.tendsto_rescaled_tail_atTop_zero T (sub_pos.mpr (hμ (Nat.lt_succ_self n))) hgap
     have hident : ∀ τ : ℝ, 0 < τ → c n + τ * d n +
-        (∑' j : T, Real.exp ((μ n - μ j.1) * τ) * (c j.1 + τ * d j.1)) = 0 := by
+        (∑' j : T, Real.exp ((μ n - μ j.val) * τ) * (c j.val + τ * d j.val)) = 0 := by
       intro τ hτ
       refine h.rescaled_compl_eq_zero hτ (hzero τ hτ) ?_
       rw [Finset.sum_range_succ,
@@ -393,11 +393,11 @@ private lemma IsHalfPlaneSummable.sum_fiber_eq_zero_of_tendsto_atTop_real
       have hne : lam j ≠ ν₀ := fun heq ↦ hjU.2 ((ht j).mpr heq)
       exact hgap_all j (lt_of_le_of_ne (le_of_not_gt hnlt) hne.symm)
     have hR : Tendsto (fun τ : ℝ ↦
-        ∑' j : T, Real.exp ((ν₀ - lam j.1) * τ) * (c j.1 + τ * d j.1))
+        ∑' j : T, Real.exp ((ν₀ - lam j.val) * τ) * (c j.val + τ * d j.val))
         atTop (𝓝 0) :=
       h.tendsto_rescaled_tail_atTop_zero T hγ hgap
     have hident : ∀ τ : ℝ, 0 < τ → (∑ j ∈ t, c j) + τ * (∑ j ∈ t, d j) +
-        (∑' j : T, Real.exp ((ν₀ - lam j.1) * τ) * (c j.1 + τ * d j.1)) = 0 := by
+        (∑' j : T, Real.exp ((ν₀ - lam j.val) * τ) * (c j.val + τ * d j.val)) = 0 := by
       intro τ hτ
       refine h.rescaled_compl_eq_zero hτ (hzero τ hτ) ?_
       rw [Finset.sum_union hdisj, hL_zero τ, zero_add,

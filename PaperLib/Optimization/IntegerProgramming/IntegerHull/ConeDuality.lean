@@ -363,7 +363,7 @@ private lemma mem_hull_iff_exists_nonneg_transpose_mulVec
     {K d : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     (s : Finset (d → K)) (z : d → K) :
     z ∈ PointedCone.hull K (s : Set (d → K)) ↔
-      ∃ u : s → K, 0 ≤ u ∧ (Matrix.of fun (g : s) j ↦ g.1 j)ᵀ *ᵥ u = z := by
+      ∃ u : s → K, 0 ≤ u ∧ (Matrix.of fun (g : s) j ↦ g.val j)ᵀ *ᵥ u = z := by
   constructor
   · intro hz
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
@@ -385,14 +385,14 @@ private lemma mem_hull_iff_exists_nonneg_transpose_mulVec
     · rintro x₁ x₂ _ _ ⟨u₁, hu₁, rfl⟩ ⟨u₂, hu₂, rfl⟩
       exact ⟨u₁ + u₂, add_nonneg hu₁ hu₂, Matrix.mulVec_add _ u₁ u₂⟩
     · rintro t x _ ⟨u, hu, rfl⟩
-      exact ⟨(t : K) • u, fun g ↦ mul_nonneg t.2 (hu g), Matrix.mulVec_smul _ (t : K) u⟩
+      exact ⟨(t : K) • u, fun g ↦ mul_nonneg t.val_nonneg (hu g), Matrix.mulVec_smul _ (t : K) u⟩
   · rintro ⟨u, hu, rfl⟩
-    have hsum : (Matrix.of fun (g : s) j ↦ g.1 j)ᵀ *ᵥ u = ∑ g : s, u g • g.1 := by
+    have hsum : (Matrix.of fun (g : s) j ↦ g.val j)ᵀ *ᵥ u = ∑ g : s, u g • g.val := by
       ext j
       simp [Matrix.mulVec, dotProduct, Matrix.transpose_apply, mul_comm]
     rw [hsum]
     exact Submodule.sum_mem _ fun g _ ↦
-      PointedCone.smul_mem _ (hu g) (PointedCone.subset_hull g.2)
+      PointedCone.smul_mem _ (hu g) (PointedCone.subset_hull g.property)
 
 private lemma forall_mem_hull_dotProduct_nonpos_iff
     {K d : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Fintype d]
@@ -407,7 +407,7 @@ private lemma forall_mem_hull_dotProduct_nonpos_iff
     exact add_nonpos ih₁ ih₂
   · intro t y _ ih
     rw [← Nonneg.coe_smul, dotProduct_smul, smul_eq_mul]
-    exact mul_nonpos_of_nonneg_of_nonpos t.2 ih
+    exact mul_nonpos_of_nonneg_of_nonpos t.val_nonneg ih
 
 /-- **Simultaneous rational and real Weyl cone representation.** For every finite set
 `G : Finset (d → ℚ)` of rational generators, there exist `k : ℕ` and a rational matrix
@@ -419,10 +419,10 @@ theorem exists_rat_matrix_pointedCone_hull_eq {d : Type*} [Fintype d]
       (PointedCone.hull ℝ ((fun g : d → ℚ ↦ fun j ↦ (g j : ℝ)) '' (G : Set (d → ℚ))) :
         Set (d → ℝ)) = {z : d → ℝ | H.map (Rat.cast : ℚ → ℝ) *ᵥ z ≤ 0} := by
   classical
-  let B_rat : Matrix G d ℚ := Matrix.of fun g j ↦ g.1 j
+  let B_rat : Matrix G d ℚ := Matrix.of fun g j ↦ g.val j
   obtain ⟨H_int, hH_rat, hH_real⟩ := exists_finset_int_pointedCone_hull_eq B_rat
   let e : Fin H_int.card ≃ H_int := H_int.equivFin.symm
-  let H : Matrix (Fin H_int.card) d ℚ := Matrix.of fun i j ↦ ((e i).1 j : ℚ)
+  let H : Matrix (Fin H_int.card) d ℚ := Matrix.of fun i j ↦ ((e i).val j : ℚ)
   refine ⟨H_int.card, H, ?_, ?_⟩
   · ext z
     change z ∈ PointedCone.hull ℚ (G : Set (d → ℚ)) ↔ H *ᵥ z ≤ 0
@@ -435,7 +435,7 @@ theorem exists_rat_matrix_pointedCone_hull_eq {d : Type*} [Fintype d]
     constructor
     · intro hz i
       rw [dotProduct_comm]
-      exact hz (e i).1 (e i).2
+      exact hz (e i).val (e i).property
     · intro hz h hh
       rw [dotProduct_comm]
       simpa [e] using hz (H_int.equivFin ⟨h, hh⟩)
@@ -446,9 +446,9 @@ theorem exists_rat_matrix_pointedCone_hull_eq {d : Type*} [Fintype d]
     change z ∈ PointedCone.hull ℝ ((G.image castRatVec : Finset (d → ℝ)) : Set (d → ℝ)) ↔
       H.map (Rat.cast : ℚ → ℝ) *ᵥ z ≤ 0
     rw [mem_hull_iff_exists_nonneg_transpose_mulVec,
-      (Matrix.of fun (g : G.image castRatVec) j ↦ g.1 j).farkas_homogeneous z]
+      (Matrix.of fun (g : G.image castRatVec) j ↦ g.val j).farkas_homogeneous z]
     have hB_equiv : ∀ y : d → ℝ,
-        (Matrix.of fun (g : G.image castRatVec) j ↦ g.1 j) *ᵥ y ≤ 0 ↔
+        (Matrix.of fun (g : G.image castRatVec) j ↦ g.val j) *ᵥ y ≤ 0 ↔
           B_rat.map (Rat.cast : ℚ → ℝ) *ᵥ y ≤ 0 := by
       intro y
       simp only [Pi.le_def, Pi.zero_apply, Matrix.mulVec, Matrix.of_apply, Subtype.forall,
@@ -467,7 +467,7 @@ theorem exists_rat_matrix_pointedCone_hull_eq {d : Type*} [Fintype d]
     constructor
     · intro hz i
       rw [dotProduct_comm]
-      exact hz (e i).1 (e i).2
+      exact hz (e i).val (e i).property
     · intro hz h hh
       rw [dotProduct_comm]
       simpa [e] using hz (H_int.equivFin ⟨h, hh⟩)

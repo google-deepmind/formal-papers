@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
 import PaperLib.Topology.Dimension.EuclideanDimension
 import PaperLib.Topology.Dimension.TotallyNormal
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.HomotopyEquiv.PathComponent
 
 /-!
 # Homology Manifolds, Homotopy Negligibility, and Uniform Local Contractibility
@@ -39,6 +40,11 @@ of metric spaces and map fibers.
   `PaperLib.Metric.HasUniformlyLocallyContractibleFibers`,
   `PaperLib.Metric.isUniformlyLocallyContractibleWith_id_of_isCATZeroSpace`,
   `PaperLib.Metric.hasUniformlyLocallyContractibleFibers_iff_uniform_of_compact`.
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +98,7 @@ end ContinuousMap
 
 /-- Every homeomorphism `e : X ≃ₜ Y`, viewed as `C(X, Y)`, is a homotopy equivalence. -/
 theorem Homeomorph.isHomotopyEquiv {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (e : X ≃ₜ Y) : ContinuousMap.IsHomotopyEquiv (e : C(X, Y)) :=
+    (e : X ≃ₜ Y) : ContinuousMap.IsHomotopyEquiv e.toContinuousMap :=
   ContinuousMap.isHomotopyEquiv_iff_exists_homotopyEquiv.mpr ⟨e.toHomotopyEquiv, rfl⟩
 
 namespace TopologicalSpace
@@ -138,7 +144,7 @@ theorem IsHomotopyNegligible.preimage_of_isOpenEmbedding {A : Set Y}
   refine ContinuousMap.isHomotopyEquiv_iff_exists_homotopyEquiv.mpr
     ⟨(e₁.toHomotopyEquiv.trans e).trans e₂.toHomotopyEquiv, ?_⟩
   ext x
-  have hval : ((e (e₁ x) : ↥(j '' U)) : Y) = j x.1 := by rw [he]; rfl
+  have hval : ((e (e₁ x) : ↥(j '' U)) : Y) = j x.val := by rw [he]; rfl
   have h1 : (hj.isEmbedding.homeomorphImage U) (e₂ (e.toFun (e₁ x))) = e.toFun (e₁ x) :=
     (hj.isEmbedding.homeomorphImage U).apply_symm_apply _
   exact hj.injective ((congrArg Subtype.val h1).trans hval)
@@ -180,41 +186,46 @@ theorem isHomotopyNegligible_singleton_zero_Ici :
         rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_nonneg ht0]
         exact htε.trans_lt (half_lt_self hr_pos)
     have hnn : ∀ (s : unitInterval) (x : Ici (0 : ℝ)),
-        0 ≤ (1 - (s : ℝ)) * x.1 + (s : ℝ) * max x.1 ε := fun s x ↦
-      add_nonneg (mul_nonneg (unitInterval.one_sub_nonneg s) x.2)
-        (mul_nonneg s.2.1 (x.2.trans (le_max_left _ _)))
+        0 ≤ (1 - (s : ℝ)) * x.val + (s : ℝ) * max x.val ε := fun s x ↦
+      add_nonneg (mul_nonneg (unitInterval.one_sub_nonneg s) x.property)
+        (mul_nonneg s.property.1 (x.property.trans (le_max_left _ _)))
     have hmemU : ∀ (s : unitInterval) (u : ↥U),
-        (⟨(1 - (s : ℝ)) * u.1.1 + (s : ℝ) * max u.1.1 ε, hnn s u.1⟩ : Ici (0 : ℝ)) ∈ U :=
-      fun s u ↦ (le_total ε u.1.1).elim
+        (⟨(1 - (s : ℝ)) * u.val.val + (s : ℝ) * max u.val.val ε, hnn s u.val⟩ : Ici (0 : ℝ)) ∈ U :=
+      fun s u ↦ (le_total ε u.val.val).elim
         (fun hge ↦ by
-          have heq : (⟨(1 - (s : ℝ)) * u.1.1 + (s : ℝ) * max u.1.1 ε, hnn s u.1⟩ :
-              Ici (0 : ℝ)) = u.1 := by ext; simp only [max_eq_left hge]; ring
-          rw [heq]; exact u.2)
-        (fun hle ↦ hIcc_sub (hnn s u.1) (by
-          rw [max_eq_right hle]; nlinarith [s.2.1, unitInterval.one_sub_nonneg s]))
+          have heq : (⟨(1 - (s : ℝ)) * u.val.val + (s : ℝ) * max u.val.val ε, hnn s u.val⟩ :
+              Ici (0 : ℝ)) = u.val := by ext; simp only [max_eq_left hge]; ring
+          rw [heq]; exact u.property)
+        (fun hle ↦ hIcc_sub (hnn s u.val) (by
+          rw [max_eq_right hle]; nlinarith [s.property.1, unitInterval.one_sub_nonneg s]))
     have hne : ∀ (s : unitInterval) (u : ↥(U \ {z₀})),
-        (⟨(1 - (s : ℝ)) * u.1.1 + (s : ℝ) * max u.1.1 ε, hnn s u.1⟩ : Ici (0 : ℝ)) ≠ z₀ :=
+        (⟨(1 - (s : ℝ)) * u.val.val + (s : ℝ) * max u.val.val ε, hnn s u.val⟩ : Ici (0 : ℝ)) ≠ z₀ :=
       fun s u h_eq ↦ by
-        have hu_pos : 0 < u.1.1 := lt_of_le_of_ne u.1.2 fun h0 ↦ u.2.2 (Subtype.ext h0.symm)
-        have h1 := mul_le_mul_of_nonneg_left (min_le_left u.1.1 ε) (unitInterval.one_sub_nonneg s)
+        have hu_pos : 0 < u.val.val :=
+            lt_of_le_of_ne u.val.property fun h0 ↦ u.property.2 (Subtype.ext h0.symm)
+        have h1 := mul_le_mul_of_nonneg_left (min_le_left u.val.val ε)
+            (unitInterval.one_sub_nonneg s)
         have h2 :=
-          mul_le_mul_of_nonneg_left ((min_le_right u.1.1 ε).trans (le_max_right u.1.1 ε)) s.2.1
-        have hsum : (1 - (s : ℝ)) * min u.1.1 ε + (s : ℝ) * min u.1.1 ε = min u.1.1 ε := by ring
-        have h0 : (1 - (s : ℝ)) * u.1.1 + (s : ℝ) * max u.1.1 ε = 0 := congrArg Subtype.val h_eq
+          mul_le_mul_of_nonneg_left ((min_le_right u.val.val ε).trans
+              (le_max_right u.val.val ε)) s.property.1
+        have hsum : (1 - (s : ℝ)) * min u.val.val ε + (s : ℝ) * min u.val.val ε =
+            min u.val.val ε := by ring
+        have h0 : (1 - (s : ℝ)) * u.val.val + (s : ℝ) * max u.val.val ε = 0 :=
+            congrArg Subtype.val h_eq
         linarith [lt_min hu_pos hε_pos, h1, h2, hsum, h0]
     let g : C(↥U, ↥(U \ {z₀})) :=
-      ⟨fun u ↦ ⟨⟨max u.1.1 ε, hε_pos.le.trans (le_max_right _ _)⟩,
+      ⟨fun u ↦ ⟨⟨max u.val.val ε, hε_pos.le.trans (le_max_right _ _)⟩,
         ⟨by simpa using hmemU 1 u, fun h_eq ↦ by
-          have h0 : max u.1.1 ε = 0 := congrArg Subtype.val h_eq
-          linarith [le_max_right u.1.1 ε, h0]⟩⟩, by fun_prop⟩
+          have h0 : max u.val.val ε = 0 := congrArg Subtype.val h_eq
+          linarith [le_max_right u.val.val ε, h0]⟩⟩, by fun_prop⟩
     exact ⟨g,
       ContinuousMap.Homotopic.symm ⟨{
-        toFun := fun p ↦ ⟨⟨_, hnn p.1 p.2.1⟩, ⟨hmemU p.1 ⟨p.2.1, p.2.2.1⟩, hne p.1 p.2⟩⟩
+        toFun := fun p ↦ ⟨⟨_, hnn p.1 p.2.val⟩, ⟨hmemU p.1 ⟨p.2.val, p.2.property.1⟩, hne p.1 p.2⟩⟩
         continuous_toFun := by fun_prop
         map_zero_left := fun _ ↦ by ext; simp
         map_one_left := fun _ ↦ by ext; simp [g] }⟩,
       ContinuousMap.Homotopic.symm ⟨{
-        toFun := fun p ↦ ⟨⟨_, hnn p.1 p.2.1⟩, hmemU p.1 p.2⟩
+        toFun := fun p ↦ ⟨⟨_, hnn p.1 p.2.val⟩, hmemU p.1 p.2⟩
         continuous_toFun := by fun_prop
         map_zero_left := fun _ ↦ by ext; simp
         map_one_left := fun _ ↦ by ext; simp [g] }⟩⟩
@@ -232,14 +243,14 @@ theorem not_isHomotopyNegligible_singleton_zero_real :
   let γ := PathConnectedSpace.somePath
     (⟨-1, mem_univ _, by norm_num⟩ : ↥(univ \ {(0 : ℝ)})) ⟨1, mem_univ _, by norm_num⟩
   have hcont : ContinuousOn (fun t : ℝ ↦ (γ (projIcc 0 1 zero_le_one t) : ℝ)) (Icc 0 1) :=
-    (continuous_subtype_val.comp (γ.continuous.comp continuous_projIcc)).continuousOn
+    (continuous_subtypeVal.comp (γ.continuous.comp continuous_projIcc)).continuousOn
   have h0_mem : (0 : ℝ) ∈ Icc (γ (projIcc 0 1 zero_le_one 0) : ℝ)
       (γ (projIcc 0 1 zero_le_one 1) : ℝ) := by
     rw [projIcc_left, projIcc_right]
     change (0 : ℝ) ∈ Icc (γ 0 : ℝ) (γ 1 : ℝ)
     rw [γ.source, γ.target]; norm_num
   obtain ⟨t, _, ht0⟩ := intermediate_value_Icc zero_le_one hcont h0_mem
-  exact (γ (projIcc 0 1 zero_le_one t)).2.2 ht0
+  exact (γ (projIcc 0 1 zero_le_one t)).property.2 ht0
 
 /-- Non-vacuity witness: `[Nontrivial]` space with a nonempty homotopy negligible subset. -/
 theorem exists_nontrivial_isHomotopyNegligible_nonempty :
@@ -420,13 +431,13 @@ theorem IsHomotopyNegligible.isHomologyBoundaryPoint_of_singleton {X : Type w}
     Homeomorph.setCongr (Set.ext fun _ ↦ ⟨fun h ↦ ⟨trivial, h⟩, fun h ↦ h.2⟩)
   let e : ↥({x}ᶜ : Set X) ≃ₕ X :=
     (e₁.toHomotopyEquiv.trans e₀).trans (Homeomorph.Set.univ X).toHomotopyEquiv
-  have he_fun : e.toFun = ⟨Subtype.val, continuous_subtype_val⟩ := by
-    ext y; change ((e₀.toFun (e₁ y) : ↥(univ : Set X)) : X) = y.1; rw [he₀]; rfl
+  have he_fun : e.toFun = ⟨Subtype.val, continuous_subtypeVal⟩ := by
+    ext y; change ((e₀.toFun (e₁ y) : ↥(univ : Set X)) : X) = y.val; rw [he₀]; rfl
   let g : TopCat.of ↥({x}ᶜ : Set X) ⟶ TopCat.of X := TopCat.ofHom e.toFun
   have hg_maps : MapsTo g (∅ᶜ : Set ↥({x}ᶜ : Set X)) ({x}ᶜ : Set X) := fun y _ ↦ by
     change e.toFun y ∈ ({x} : Set X)ᶜ
     rw [he_fun]
-    exact y.2
+    exact y.property
   let f := TopPair.ofSubsetMap g hg_maps
   have hfst (m : ℕ) : IsIso (SSet.homologyMap (TopCat.toSSet.map (TopPair.Hom.fst f)) R m) := by
     have := (e.singularHomologyIso R m).isIso_hom
@@ -441,7 +452,7 @@ theorem IsHomotopyNegligible.isHomologyBoundaryPoint_of_singleton {X : Type w}
     have h_eq : TopPair.Hom.snd f = (TopCat.isoOfHomeo h_snd).hom := by
       refine TopCat.hom_ext (ContinuousMap.ext fun z : ↥((∅ : Set ↥({x}ᶜ : Set X))ᶜ) ↦
         Subtype.ext ?_)
-      have h1 : (TopPair.Hom.snd f z).1 = g z.1 := TopPair.ofSubsetMap_snd_apply g hg_maps z
+      have h1 : (TopPair.Hom.snd f z).val = g z.val := TopPair.ofSubsetMap_snd_apply g hg_maps z
       dsimp only [g] at h1
       rw [h1, he_fun]
       rfl
@@ -577,11 +588,11 @@ theorem Homeomorph.locallyContractibleSpace {X Y : Type*} [TopologicalSpace X]
   obtain ⟨V, hVU, hV_nhds, hnull⟩ := hX (e.symm y) (e ⁻¹' U) hU'
   have hV'_sub : e.symm ⁻¹' V ⊆ U := fun z hz ↦ by
     simpa only [mem_preimage, e.apply_symm_apply] using hVU hz
-  let g₁ : C(↥(e.symm ⁻¹' V), ↥V) := ⟨fun z ↦ ⟨e.symm z.1, z.2⟩, by fun_prop⟩
-  let g₂ : C(↥(e ⁻¹' U), ↥U) := ⟨fun x ↦ ⟨e x.1, x.2⟩, by fun_prop⟩
+  let g₁ : C(↥(e.symm ⁻¹' V), ↥V) := ⟨fun z ↦ ⟨e.symm z.val, z.property⟩, by fun_prop⟩
+  let g₂ : C(↥(e ⁻¹' U), ↥U) := ⟨fun x ↦ ⟨e x.val, x.property⟩, by fun_prop⟩
   have hfac : _root_.ContinuousMap.inclusion hV'_sub =
       g₂.comp ((_root_.ContinuousMap.inclusion hVU).comp g₁) := by
-    ext z; exact (e.apply_symm_apply z.1).symm
+    ext z; exact (e.apply_symm_apply z.val).symm
   refine ⟨e.symm ⁻¹' V, hV'_sub, e.symm.continuous.continuousAt.preimage_mem_nhds hV_nhds, ?_⟩
   rw [hfac]
   exact (hnull.comp_left g₁).comp_right g₂
@@ -620,22 +631,22 @@ theorem IsAbsoluteNeighborhoodRetractForMetrizable.locallyContractibleSpace {Y :
   intro y U hU
   obtain ⟨U₀, hU₀U, hU₀_open, hyU₀⟩ := mem_nhds_iff.mp hU
   have hW_open : IsOpen ((Subtype.val : ↥N → E) '' (r ⁻¹' U₀)) :=
-    hN_open.isOpenMap_subtype_val _ (hU₀_open.preimage r.continuous)
+    hN_open.isOpenMap_subtypeVal _ (hU₀_open.preimage r.continuous)
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hW_open (ι y)
     ⟨⟨ι y, hrange ⟨y, rfl⟩⟩, by simp [hr y, hyU₀], rfl⟩
   set B : Set E := Metric.ball (ι y) ε
   set V : Set Y := ι ⁻¹' B
-  have hB_sub_N : B ⊆ N := fun _ hz ↦ let ⟨w, _, hw⟩ := hball hz; hw ▸ w.2
+  have hB_sub_N : B ⊆ N := fun _ hz ↦ let ⟨w, _, hw⟩ := hball hz; hw ▸ w.property
   have hB_map : ∀ z (hz : z ∈ B), r ⟨z, hB_sub_N hz⟩ ∈ U := fun z hz ↦ by
     obtain ⟨w, hw, hw_eq⟩ := hball hz
     exact hU₀U ((Subtype.ext hw_eq.symm : (⟨z, hB_sub_N hz⟩ : ↥N) = w) ▸ hw)
   have hVU : V ⊆ U := fun z hz ↦ by simpa [hr z] using hB_map (ι z) hz
   have : ContractibleSpace ↥B := (convex_ball (ι y) ε).contractibleSpace ⟨ι y, mem_ball_self hε⟩
   let f₁ : C(↥V, ↥B) :=
-    ⟨fun z ↦ ⟨ι z.1, z.2⟩, (hι.continuous.comp continuous_subtype_val).subtype_mk _⟩
-  let f₂ : C(↥B, ↥U) := ⟨fun z ↦ ⟨r ⟨z.1, hB_sub_N z.2⟩, hB_map z.1 z.2⟩,
-    (r.continuous.comp (continuous_subtype_val.subtype_mk _)).subtype_mk _⟩
-  have hfac : _root_.ContinuousMap.inclusion hVU = f₂.comp f₁ := by ext z; exact hr z.1 ▸ rfl
+    ⟨fun z ↦ ⟨ι z.val, z.property⟩, (hι.continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  let f₂ : C(↥B, ↥U) := ⟨fun z ↦ ⟨r ⟨z.val, hB_sub_N z.property⟩, hB_map z.val z.property⟩,
+    (r.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _⟩
+  have hfac : _root_.ContinuousMap.inclusion hVU = f₂.comp f₁ := by ext z; exact hr z.val ▸ rfl
   obtain ⟨b₀, hb₀⟩ := id_nullhomotopic ↥B
   refine ⟨V, hVU, (isOpen_ball.preimage hι.continuous).mem_nhds (mem_ball_self hε), f₂ b₀, ?_⟩
   rw [hfac]; exact (_root_.ContinuousMap.Homotopic.refl f₂).comp (hb₀.comp (.refl f₁))
@@ -688,27 +699,29 @@ private abbrev EuclideanHalfSpaceUlift (n : ℕ) [NeZero n] : Type w :=
 private noncomputable def euclideanHalfSpaceUliftHomeomorph (n : ℕ) [NeZero n] :
     EuclideanHalfSpace n ≃ₜ EuclideanHalfSpaceUlift.{w} n where
   toFun x :=
-    ⟨euclideanSpaceUliftHomeomorph n x.1, by simpa [euclideanSpaceUliftHomeomorph] using x.2⟩
+    ⟨euclideanSpaceUliftHomeomorph n x.val, by simpa [euclideanSpaceUliftHomeomorph] using
+        x.property⟩
   invFun y :=
-    ⟨(euclideanSpaceUliftHomeomorph n).symm y.1, by simpa [euclideanSpaceUliftHomeomorph] using y.2⟩
-  left_inv x := Subtype.ext ((euclideanSpaceUliftHomeomorph n).symm_apply_apply x.1)
-  right_inv y := Subtype.ext ((euclideanSpaceUliftHomeomorph n).apply_symm_apply y.1)
+    ⟨(euclideanSpaceUliftHomeomorph n).symm y.val, by simpa [euclideanSpaceUliftHomeomorph] using
+        y.property⟩
+  left_inv x := Subtype.ext ((euclideanSpaceUliftHomeomorph n).symm_apply_apply x.val)
+  right_inv y := Subtype.ext ((euclideanSpaceUliftHomeomorph n).apply_symm_apply y.val)
   continuous_toFun :=
-    ((euclideanSpaceUliftHomeomorph n).continuous.comp continuous_subtype_val).subtype_mk _
+    ((euclideanSpaceUliftHomeomorph n).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((euclideanSpaceUliftHomeomorph n).symm.continuous.comp continuous_subtype_val).subtype_mk _
+    ((euclideanSpaceUliftHomeomorph n).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private theorem isHomologyInteriorPoint_uliftHalfSpace_of_pos {n : ℕ} [NeZero n]
-    {z : EuclideanHalfSpaceUlift.{w} n} (hz : 0 < z.1 (ULift.up 0)) :
+    {z : EuclideanHalfSpaceUlift.{w} n} (hz : 0 < z.val (ULift.up 0)) :
     IsHomologyInteriorPoint n (EuclideanHalfSpaceUlift.{w} n) z := by
-  set U : Set (EuclideanHalfSpaceUlift.{w} n) := {y | 0 < y.1 (ULift.up 0)}
+  set U : Set (EuclideanHalfSpaceUlift.{w} n) := {y | 0 < y.val (ULift.up 0)}
   have hU_open : IsOpen U := isOpen_lt continuous_const
-    ((PiLp.continuous_apply 2 _ (ULift.up (0 : Fin n))).comp continuous_subtype_val)
-  let jE : ↥U → EuclideanSpace ℝ (ULift.{w} (Fin n)) := fun u ↦ u.1.1
+    ((PiLp.continuous_apply 2 _ (ULift.up (0 : Fin n))).comp continuous_subtypeVal)
+  let jE : ↥U → EuclideanSpace ℝ (ULift.{w} (Fin n)) := fun u ↦ u.val.val
   have hjE : IsOpenEmbedding jE := by
     refine ⟨Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal, ?_⟩
     rw [show range jE = {y | 0 < y (ULift.up 0)} from
-      Set.ext fun y ↦ ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.2, fun hy ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩]
+      Set.ext fun y ↦ ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.property, fun hy ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩]
     exact isOpen_lt continuous_const (PiLp.continuous_apply 2 _ (ULift.up (0 : Fin n)))
   exact (PaperLib.Topology.IsOpenEmbedding.isHomologyInteriorPoint_iff
       hU_open.isOpenEmbedding_subtypeVal ⟨z, hz⟩).mp
@@ -717,15 +730,15 @@ private theorem isHomologyInteriorPoint_uliftHalfSpace_of_pos {n : ℕ} [NeZero 
         (TauCeti.finrank_euclideanSpace_ulift_fin.{w} n)))
 
 private theorem isHomologyBoundaryPoint_uliftHalfSpace_of_eq_zero {n : ℕ} [NeZero n]
-    {z : EuclideanHalfSpaceUlift.{w} n} (hz : z.1 (ULift.up 0) = 0) :
+    {z : EuclideanHalfSpaceUlift.{w} n} (hz : z.val (ULift.up 0) = 0) :
     IsHomologyBoundaryPoint (EuclideanHalfSpaceUlift.{w} n) z := by
   have hconv : Convex ℝ {y : EuclideanSpace ℝ (ULift.{w} (Fin n)) | 0 ≤ y (ULift.up 0)} :=
     fun _ hx _ hy _ _ ha hb _ ↦ add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
   have hc1 : ContractibleSpace (EuclideanHalfSpaceUlift.{w} n) :=
     hconv.contractibleSpace ⟨0, by simp⟩
   set S : Set (EuclideanSpace ℝ (ULift.{w} (Fin n))) :=
-    {y | 0 ≤ y (ULift.up 0) ∧ y ≠ z.1}
-  let q : EuclideanSpace ℝ (ULift.{w} (Fin n)) := z.1 + EuclideanSpace.single (ULift.up 0) 1
+    {y | 0 ≤ y (ULift.up 0) ∧ y ≠ z.val}
+  let q : EuclideanSpace ℝ (ULift.{w} (Fin n)) := z.val + EuclideanSpace.single (ULift.up 0) 1
   have hq0 : q (ULift.up 0) = 1 := by simp [q, hz]
   have hqS : q ∈ S := ⟨by linarith, fun h ↦ by linarith [congrArg (· (ULift.up 0)) h]⟩
   have hstar : StarConvex ℝ q S := fun y hy a b ha hb hab ↦
@@ -739,8 +752,8 @@ private theorem isHomologyBoundaryPoint_uliftHalfSpace_of_eq_zero {n : ℕ} [NeZ
          linarith [mul_nonneg hb hy.1]⟩
   have : ContractibleSpace ↥S := hstar.contractibleSpace ⟨q, hqS⟩
   let eS : ↥({z}ᶜ : Set (EuclideanHalfSpaceUlift.{w} n)) ≃ₜ ↥S :=
-    { toFun := fun w ↦ ⟨w.1.1, w.1.2, fun h ↦ w.2 (Subtype.ext h)⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun w ↦ ⟨w.val.val, w.val.property, fun h ↦ w.property (Subtype.ext h)⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := by fun_prop
@@ -756,7 +769,7 @@ private theorem isHomologyInteriorPoint_chart_halfSpace {n : ℕ} [NeZero n] {X 
   set R := ModuleCat.of ℤ (ULift.{w} ℤ)
   let φ := (chartAt (EuclideanHalfSpace n) x).transHomeomorph (euclideanHalfSpaceUliftHomeomorph n)
   have hx_src : x ∈ φ.source := by simp [φ]
-  have hpos : 0 < (φ x).1 (ULift.up 0) := by
+  have hpos : 0 < (φ x).val (ULift.up 0) := by
     have hmem : extChartAt (𝓡∂ n) x x ∈ interior (range (𝓡∂ n)) := hx
     rw [interior_range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq, extChartAt,
       OpenPartialHomeomorph.extend_coe] at hmem
@@ -772,7 +785,7 @@ private theorem isHomologyBoundaryPoint_chart_halfSpace {n : ℕ} [NeZero n] {X 
   set R := ModuleCat.of ℤ (ULift.{w} ℤ)
   let φ := (chartAt (EuclideanHalfSpace n) x).transHomeomorph (euclideanHalfSpaceUliftHomeomorph n)
   have hx_src : x ∈ φ.source := by simp [φ]
-  have hz0 : (φ x).1 (ULift.up 0) = 0 := by
+  have hz0 : (φ x).val (ULift.up 0) = 0 := by
     have hmem : extChartAt (𝓡∂ n) x x ∈ frontier (range (𝓡∂ n)) := hx
     rw [frontier_range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq, extChartAt,
       OpenPartialHomeomorph.extend_coe] at hmem
@@ -987,18 +1000,20 @@ theorem HasUniformlyLocallyContractibleFibers.restrictPreimage {X Y : Type*} [To
     HasUniformlyLocallyContractibleFibers (B.restrictPreimage F) := by
   intro x U' hU'
   obtain ⟨U, hU_nhds, hU_sub⟩ := (mem_nhds_subtype (F ⁻¹' B) x U').mp hU'
-  obtain ⟨V, hV_nhds, hVU, hV_fib⟩ := hF x.1 hU_nhds
+  obtain ⟨V, hV_nhds, hVU, hV_fib⟩ := hF x.val hU_nhds
   let V' : Set ↥(F ⁻¹' B) := Subtype.val ⁻¹' V
   refine ⟨V', (mem_nhds_subtype (F ⁻¹' B) x V').mpr ⟨V, hV_nhds, Subset.rfl⟩,
     (preimage_mono hVU).trans hU_sub, fun y ⟨z₀, hz₀⟩ ↦ ?_⟩
-  obtain ⟨hsub, c, hc⟩ := hV_fib y.1 ⟨z₀.1, congrArg Subtype.val hz₀.1, hz₀.2⟩
+  obtain ⟨hsub, c, hc⟩ := hV_fib y.val ⟨z₀.val, congrArg Subtype.val hz₀.1, hz₀.2⟩
   have hsub' : B.restrictPreimage F ⁻¹' {y} ∩ V' ⊆ B.restrictPreimage F ⁻¹' {y} ∩ U' :=
     fun _ hz ↦ ⟨hz.1, hU_sub (hVU hz.2)⟩
-  let g₁ : C(↥(B.restrictPreimage F ⁻¹' {y} ∩ V'), ↥(F ⁻¹' {y.1} ∩ V)) :=
-    ⟨fun z ↦ ⟨z.1.1, congrArg Subtype.val z.2.1, z.2.2⟩, by fun_prop⟩
-  let g₂ : C(↥(F ⁻¹' {y.1} ∩ U), ↥(B.restrictPreimage F ⁻¹' {y} ∩ U')) :=
-    ⟨fun z ↦ ⟨⟨z.1, by have hzB : F z.1 = y.1 := z.2.1; exact mem_preimage.mpr (hzB.symm ▸ y.2)⟩,
-      Subtype.ext z.2.1, hU_sub z.2.2⟩, by fun_prop⟩
+  let g₁ : C(↥(B.restrictPreimage F ⁻¹' {y} ∩ V'), ↥(F ⁻¹' {y.val} ∩ V)) :=
+    ⟨fun z ↦ ⟨z.val.val, congrArg Subtype.val z.property.1, z.property.2⟩, by fun_prop⟩
+  let g₂ : C(↥(F ⁻¹' {y.val} ∩ U), ↥(B.restrictPreimage F ⁻¹' {y} ∩ U')) :=
+    ⟨fun z ↦ ⟨⟨z.val, by
+        have hzB : F z.val = y.val := z.property.1
+        exact mem_preimage.mpr (hzB.symm ▸ y.property)⟩,
+      Subtype.ext z.property.1, hU_sub z.property.2⟩, by fun_prop⟩
   have hfac : ContinuousMap.inclusion hsub' =
       g₂.comp ((ContinuousMap.inclusion hsub).comp g₁) := by ext; rfl
   refine ⟨hsub', g₂ c, ?_⟩
@@ -1008,17 +1023,17 @@ theorem HasUniformlyLocallyContractibleFibers.restrictPreimage {X Y : Type*} [To
 theorem contractibleSpace_ball_of_isCATZeroSpace {X : Type*} [MetricSpace X]
     [TauCeti.IsCATZeroSpace X] (x : X) {r : ℝ} (hr : 0 < r) : ContractibleSpace ↥(ball x r) := by
   have hmem : ∀ (t : unitInterval) (y : ↥(ball x r)),
-      TauCeti.catZeroGeodesic x y.1 (t : ℝ) ∈ ball x r := fun t y ↦ by
+      TauCeti.catZeroGeodesic x y.val (t : ℝ) ∈ ball x r := fun t y ↦ by
     rw [mem_ball, dist_comm,
-      (TauCeti.isGeodesicSegment_catZeroGeodesic x y.1).dist_source_apply t.2]
-    exact (mul_le_mul_of_nonneg_right t.2.2 dist_nonneg).trans_lt
-      (by simpa [one_mul, dist_comm] using mem_ball.mp y.2)
+      (TauCeti.isGeodesicSegment_catZeroGeodesic x y.val).dist_source_apply t.property]
+    exact (mul_le_mul_of_nonneg_right t.property.2 dist_nonneg).trans_lt
+      (by simpa [one_mul, dist_comm] using mem_ball.mp y.property)
   exact (contractible_iff_id_nullhomotopic _).mpr ⟨⟨x, mem_ball_self hr⟩,
     ContinuousMap.Homotopic.symm ⟨{
-      toFun := fun p ↦ ⟨TauCeti.catZeroGeodesic x p.2.1 (p.1 : ℝ), hmem p.1 p.2⟩
+      toFun := fun p ↦ ⟨TauCeti.catZeroGeodesic x p.2.val (p.1 : ℝ), hmem p.1 p.2⟩
       continuous_toFun := by fun_prop
-      map_zero_left := fun y ↦ Subtype.ext (TauCeti.catZeroGeodesic_zero x y.1)
-      map_one_left := fun y ↦ Subtype.ext (TauCeti.catZeroGeodesic_one x y.1) }⟩⟩
+      map_zero_left := fun y ↦ Subtype.ext (TauCeti.catZeroGeodesic_zero x y.val)
+      map_one_left := fun y ↦ Subtype.ext (TauCeti.catZeroGeodesic_one x y.val) }⟩⟩
 
 /-- Every $\mathrm{CAT}(0)$ metric space is uniformly locally contractible with `(r₀, id)` for any
 `0 < r₀`. -/
@@ -1099,14 +1114,14 @@ theorem hasUniformlyLocallyContractibleFibers_of_uniform {X Y : Type*} [PseudoMe
   have hV_sub_U : F ⁻¹' {y} ∩ ball x (s / 2) ⊆ F ⁻¹' {y} ∩ U :=
     inter_subset_inter_right _ ((ball_subset_ball hr_lt_ε.le).trans hballU)
   let g₁ : C(↥(F ⁻¹' {y} ∩ ball x (s / 2)), ↥(ball z s)) :=
-    ⟨fun w ↦ ⟨⟨w.1, w.2.1⟩, mem_ball.mpr <| by
-      change dist w.1 z₀ < s
-      linarith [dist_triangle w.1 x z₀, mem_ball.mp w.2.2,
+    ⟨fun w ↦ ⟨⟨w.val, w.property.1⟩, mem_ball.mpr <| by
+      change dist w.val z₀ < s
+      linarith [dist_triangle w.val x z₀, mem_ball.mp w.property.2,
         show dist x z₀ < s / 2 by simpa [dist_comm] using mem_ball.mp hz₀_ball]⟩, by fun_prop⟩
   let g₂ : C(↥(ball z (ρ s)), ↥(F ⁻¹' {y} ∩ U)) :=
-    ⟨fun u ↦ ⟨u.1.1, u.1.2, hballU (mem_ball.mpr <| by
-      have hu_dist : dist u.1.1 z₀ < ρ s := mem_ball.mp u.2
-      linarith [dist_triangle u.1.1 z₀ x, hu_dist, mem_ball.mp hz₀_ball])⟩, by fun_prop⟩
+    ⟨fun u ↦ ⟨u.val.val, u.val.property, hballU (mem_ball.mpr <| by
+      have hu_dist : dist u.val.val z₀ < ρ s := mem_ball.mp u.property
+      linarith [dist_triangle u.val.val z₀ x, hu_dist, mem_ball.mp hz₀_ball])⟩, by fun_prop⟩
   have hfac : ContinuousMap.inclusion hV_sub_U =
       g₂.comp ((ContinuousMap.inclusion hball_sub).comp g₁) := by ext; rfl
   refine ⟨hV_sub_U, g₂ c, ?_⟩
@@ -1140,25 +1155,25 @@ theorem hasUniformlyLocallyContractibleFibers_iff_uniform_of_compact {X Y : Type
       (fun x _ ↦ mem_iUnion.mpr ⟨x, mem_ball_self (hη_pos x)⟩)
     rcases s.eq_empty_or_nonempty with rfl | hs_ne
     · exact ⟨ε / 2, half_pos hε, (half_lt_self hε).le,
-        fun _ z ↦ False.elim (by simpa using hs_cov (mem_univ z.1))⟩
+        fun _ z ↦ False.elim (by simpa using hs_cov (mem_univ z.val))⟩
     · set δ : ℝ := min ε (s.inf' hs_ne η)
       refine ⟨δ, lt_min hε ((Finset.lt_inf'_iff _).mpr fun x _ ↦ hη_pos x), min_le_left _ _,
         fun y z {r} hr_pos hr_le ↦ ?_⟩
-      obtain ⟨x, hxs, hzx⟩ := mem_iUnion₂.mp (hs_cov (mem_univ z.1))
+      obtain ⟨x, hxs, hzx⟩ := mem_iUnion₂.mp (hs_cov (mem_univ z.val))
       have hδ_le_η : δ ≤ η x := (min_le_right _ _).trans (Finset.inf'_le η hxs)
-      have hzx_dist : dist z.1 x < η x := mem_ball.mp hzx
+      have hzx_dist : dist z.val x < η x := mem_ball.mp hzx
       obtain ⟨hsub_x, c, hc⟩ := hV_fib x y
-        ⟨z.1, z.2, hball_V x (mem_ball.mpr (by linarith [hη_pos x]))⟩
+        ⟨z.val, z.property, hball_V x (mem_ball.mpr (by linarith [hη_pos x]))⟩
       have hball_r_ε : ball z r ⊆ ball z ε := ball_subset_ball (hr_le.trans (min_le_left _ _))
       let g₁ : C(↥(ball z r), ↥(F ⁻¹' {y} ∩ V x)) :=
-        ⟨fun w ↦ ⟨w.1.1, w.1.2, hball_V x (mem_ball.mpr <| by
-          have hw_dist : dist w.1.1 z.1 < r := mem_ball.mp w.2
-          linarith [dist_triangle w.1.1 z.1 x, hw_dist])⟩, by fun_prop⟩
+        ⟨fun w ↦ ⟨w.val.val, w.val.property, hball_V x (mem_ball.mpr <| by
+          have hw_dist : dist w.val.val z.val < r := mem_ball.mp w.property
+          linarith [dist_triangle w.val.val z.val x, hw_dist])⟩, by fun_prop⟩
       let g₂ : C(↥(F ⁻¹' {y} ∩ ball x (ε / 2)), ↥(ball z ε)) :=
-        ⟨fun u ↦ ⟨⟨u.1, u.2.1⟩, mem_ball.mpr <| by
-          change dist u.1 z.1 < ε
-          linarith [dist_triangle u.1 x z.1, mem_ball.mp u.2.2, hη_le x,
-            show dist x z.1 < η x by simpa [dist_comm] using hzx_dist]⟩, by fun_prop⟩
+        ⟨fun u ↦ ⟨⟨u.val, u.property.1⟩, mem_ball.mpr <| by
+          change dist u.val z.val < ε
+          linarith [dist_triangle u.val x z.val, mem_ball.mp u.property.2, hη_le x,
+            show dist x z.val < η x by simpa [dist_comm] using hzx_dist]⟩, by fun_prop⟩
       have hfac : ContinuousMap.inclusion hball_r_ε =
           g₂.comp ((ContinuousMap.inclusion hsub_x).comp g₁) := by ext; rfl
       refine ⟨hball_r_ε, g₂ c, ?_⟩

@@ -79,6 +79,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Informatics and Applications (2001), doi:10.1051/ita:2001129, Zbl 1003.68064.
 * J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press (2003), doi:10.1017/cbo9780511546563, ISBN 978-0-521-82332-6.
+* Jeffrey Shallit, *Proving properties of some greedily-defined integer recurrences via automata
+  theory*, arXiv:2308.06544 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

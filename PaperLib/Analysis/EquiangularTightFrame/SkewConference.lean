@@ -51,6 +51,11 @@ purely imaginary skew-conference equiangular tight frames.
   `Matrix.IsETF.exists_paleySkewConference_of_pslTwo_le_lineSymmetryGroup`.
 - Concrete `[Nontrivial]` witnesses (`Matrix`): `Matrix.isSkewConferenceMatrix_paley_zmod_three`,
   `Matrix.not_isSkewConferenceMatrix_one_fin_four`.
+
+## References
+
+* Emily J. King, *$k$-Homogeneous Equiangular Tight Frames*, arXiv:2505.00160 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,8 +69,8 @@ section SkewConference
 variable {𝕜 n : Type*}
 
 private lemma unitary_conjT_mul {I : Type*} [RCLike 𝕜] [Fintype I] [DecidableEq I]
-    (U : Matrix.unitaryGroup I 𝕜) : U.1ᴴ * U.1 = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.mp U.2)
+    (U : Matrix.unitaryGroup I 𝕜) : U.valᴴ * U.val = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff'.mp U.property)
 
 private lemma exists_tight_factor_of_scaled_proj {J : Type*} [RCLike 𝕜] [Fintype J]
     {H : Matrix J J 𝕜} {A : ℝ} {r : ℕ} (hA : 0 < A) (hH : H.IsHermitian)
@@ -100,24 +105,24 @@ private lemma exists_tight_factor_of_scaled_proj {J : Type*} [RCLike 𝕜] [Fint
       (hsum_eigs ▸ (RCLike.ofReal_inj (K := 𝕜)).mp (htr_eigs.symm.trans htr))
   let e : Fin r ≃ S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
   let U : Matrix.unitaryGroup J 𝕜 := hH.eigenvectorUnitary
-  let Ψ : Matrix (Fin r) J 𝕜 := Matrix.of fun k j ↦ ((√A : ℝ) : 𝕜) * (U.1ᴴ) (e k).1 j
+  let Ψ : Matrix (Fin r) J 𝕜 := Matrix.of fun k j ↦ ((√A : ℝ) : 𝕜) * (U.valᴴ) (e k).val j
   have hsqA : ((√A : ℝ) : 𝕜) * ((√A : ℝ) : 𝕜) = (A : 𝕜) := by
     rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hA.le]
-  have hΨH (j : J) (k : Fin r) : (Ψᴴ) j k = ((√A : ℝ) : 𝕜) * U.1 j (e k).1 := by
+  have hΨH (j : J) (k : Fin r) : (Ψᴴ) j k = ((√A : ℝ) : 𝕜) * U.val j (e k).val := by
     simp [Ψ, Matrix.conjTranspose_apply, star_mul', RCLike.star_def, RCLike.conj_ofReal]
   refine ⟨Ψ, ?_, ?_⟩
-  · have hspec : H = U.1 * Matrix.diagonal (RCLike.ofReal ∘ hH.eigenvalues) * U.1ᴴ := by
+  · have hspec : H = U.val * Matrix.diagonal (RCLike.ofReal ∘ hH.eigenvalues) * U.valᴴ := by
       simpa [U, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] using
         hH.spectral_theorem
     ext j₁ j₂; rw [Matrix.mul_apply]
     have hlhs : ∑ k : Fin r, (Ψᴴ) j₁ k * Ψ k j₂ =
-        ∑ s ∈ S, U.1 j₁ s * ((A : 𝕜) * (U.1ᴴ) s j₂) := by
+        ∑ s ∈ S, U.val j₁ s * ((A : 𝕜) * (U.valᴴ) s j₂) := by
       have hterm (k : Fin r) : (Ψᴴ) j₁ k * Ψ k j₂ =
-          U.1 j₁ (e k).1 * ((A : 𝕜) * (U.1ᴴ) (e k).1 j₂) := by
+          U.val j₁ (e k).val * ((A : 𝕜) * (U.valᴴ) (e k).val j₂) := by
         rw [hΨH]; simp only [Ψ, Matrix.of_apply]; rw [← hsqA]; ring
       simp_rw [hterm, ← Finset.sum_attach S]
-      exact Equiv.sum_comp e fun s : S ↦ U.1 j₁ s.1 * ((A : 𝕜) * (U.1ᴴ) s.1 j₂)
-    have hrhs : H j₁ j₂ = ∑ s : J, U.1 j₁ s * ((hH.eigenvalues s : 𝕜) * (U.1ᴴ) s j₂) := by
+      exact Equiv.sum_comp e fun s : S ↦ U.val j₁ s.val * ((A : 𝕜) * (U.valᴴ) s.val j₂)
+    have hrhs : H j₁ j₂ = ∑ s : J, U.val j₁ s * ((hH.eigenvalues s : 𝕜) * (U.valᴴ) s j₂) := by
       rw [congrFun (congrFun hspec j₁) j₂, Matrix.mul_apply]
       exact Finset.sum_congr rfl fun s _ ↦ by rw [Matrix.mul_diagonal]; simp [mul_assoc]
     rw [hlhs, hrhs, ← Finset.sum_subset (Finset.subset_univ S)]
@@ -125,14 +130,15 @@ private lemma exists_tight_factor_of_scaled_proj {J : Type*} [RCLike 𝕜] [Fint
     · intro s _ hsS
       simp [(heig_dich s).resolve_right fun h ↦ hsS (Finset.mem_filter.mpr ⟨Finset.mem_univ s, h⟩)]
   · ext k₁ k₂; rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-    have hrow (j : J) : Ψ k₁ j * (Ψᴴ) j k₂ = (A : 𝕜) * ((U.1ᴴ) (e k₁).1 j * U.1 j (e k₂).1) := by
+    have hrow (j : J) : Ψ k₁ j * (Ψᴴ) j k₂ =
+        (A : 𝕜) * ((U.valᴴ) (e k₁).val j * U.val j (e k₂).val) := by
       rw [hΨH]; simp only [Ψ, Matrix.of_apply]; rw [← hsqA]; ring
     simp_rw [hrow, ← Finset.mul_sum]
-    have hU := congrFun (congrFun (unitary_conjT_mul U) (e k₁).1) (e k₂).1
+    have hU := congrFun (congrFun (unitary_conjT_mul U) (e k₁).val) (e k₂).val
     rw [Matrix.mul_apply] at hU; rw [hU]
     by_cases hk : k₁ = k₂
     · subst hk; simp
-    · simp [hk, show (e k₁).1 ≠ (e k₂).1 from fun h ↦ hk (e.injective (Subtype.ext h))]
+    · simp [hk, show (e k₁).val ≠ (e k₂).val from fun h ↦ hk (e.injective (Subtype.ext h))]
 
 /-- A matrix `C : Matrix n n 𝕜` over `[Ring 𝕜]` is a skew-conference matrix if `Cᵀ = -C`,
 diagonal entries vanish, off-diagonal entries are `±1`, and `C * Cᵀ = (card n - 1) • 1`. -/
@@ -630,26 +636,26 @@ private lemma paleyMobiusFun_comp {F : Type*} [Field F] [DecidableEq F]
 /-- The Möbius action homomorphism `SL(2, F) →* Equiv.Perm (Option F)`. -/
 def slTwoMobiusHom (F : Type*) [Field F] [DecidableEq F] :
     Matrix.SpecialLinearGroup (Fin 2) F →* Equiv.Perm (Option F) where
-  toFun g := paleyMobiusPerm (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1)
-    (by rw [← Matrix.det_fin_two]; exact g.2)
+  toFun g := paleyMobiusPerm (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1)
+    (by rw [← Matrix.det_fin_two]; exact g.property)
   map_one' := Equiv.ext fun u ↦ by cases u <;> simp [paleyMobiusPerm_apply]
   map_mul' g₁ g₂ := Equiv.ext fun u ↦ by
-    have h₂ : g₂.1 0 0 * g₂.1 1 1 - g₂.1 0 1 * g₂.1 1 0 = 1 := by
-      rw [← Matrix.det_fin_two]; exact g₂.2
-    have hm (i j : Fin 2) : (g₁ * g₂).1 i j =
-        g₁.1 i 0 * g₂.1 0 j + g₁.1 i 1 * g₂.1 1 j := by
+    have h₂ : g₂.val 0 0 * g₂.val 1 1 - g₂.val 0 1 * g₂.val 1 0 = 1 := by
+      rw [← Matrix.det_fin_two]; exact g₂.property
+    have hm (i j : Fin 2) : (g₁ * g₂).val i j =
+        g₁.val i 0 * g₂.val 0 j + g₁.val i 1 * g₂.val 1 j := by
       simp [Matrix.mul_apply, Fin.sum_univ_two]
     simp only [Equiv.Perm.mul_apply, paleyMobiusPerm_apply, hm]
     exact paleyMobiusFun_comp h₂ u
 
 theorem slTwoMobiusHom_def (F : Type*) [Field F] [DecidableEq F]
     (g : Matrix.SpecialLinearGroup (Fin 2) F) :
-    slTwoMobiusHom F g = paleyMobiusPerm (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1)
-      (by rw [← Matrix.det_fin_two]; exact g.2) := rfl
+    slTwoMobiusHom F g = paleyMobiusPerm (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1)
+      (by rw [← Matrix.det_fin_two]; exact g.property) := rfl
 
 @[simp, grind =] theorem slTwoMobiusHom_apply (F : Type*) [Field F] [DecidableEq F]
     (g : Matrix.SpecialLinearGroup (Fin 2) F) (u : Option F) :
-    slTwoMobiusHom F g u = paleyMobiusFun (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1) u := rfl
+    slTwoMobiusHom F g u = paleyMobiusFun (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1) u := rfl
 
 /-- The kernel of `slTwoMobiusHom F` is the center of `SL(2, F)`. -/
 theorem ker_slTwoMobiusHom (F : Type*) [Field F] [DecidableEq F] :
@@ -657,37 +663,37 @@ theorem ker_slTwoMobiusHom (F : Type*) [Field F] [DecidableEq F] :
   ext g; rw [MonoidHom.mem_ker, Matrix.SpecialLinearGroup.mem_center_iff]
   constructor
   · intro h
-    have hinf : paleyMobiusFun (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1) none = none := by
+    have hinf : paleyMobiusFun (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1) none = none := by
       simpa [slTwoMobiusHom_apply] using DFunLike.congr_fun h none
-    have hc : g.1 1 0 = 0 := by
+    have hc : g.val 1 0 = 0 := by
       by_contra hc; simp [paleyMobiusFun, hc] at hinf
-    have hdet : g.1 0 0 * g.1 1 1 = 1 := by
-      have := g.2; rw [Matrix.det_fin_two, hc, mul_zero, sub_zero] at this; exact this
-    have hd : g.1 1 1 ≠ 0 := right_ne_zero_of_mul_eq_one hdet
-    have h0 : paleyMobiusFun (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1) (some 0) = some 0 := by
+    have hdet : g.val 0 0 * g.val 1 1 = 1 := by
+      have := g.property; rw [Matrix.det_fin_two, hc, mul_zero, sub_zero] at this; exact this
+    have hd : g.val 1 1 ≠ 0 := right_ne_zero_of_mul_eq_one hdet
+    have h0 : paleyMobiusFun (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1) (some 0) = some 0 := by
       simpa [slTwoMobiusHom_apply] using DFunLike.congr_fun h (some 0)
-    have hb : g.1 0 1 = 0 := by
+    have hb : g.val 0 1 = 0 := by
       simp only [paleyMobiusFun, hc, mul_zero, zero_add, hd, ↓reduceIte, Option.some.injEq,
         div_eq_zero_iff, or_false] at h0
       exact h0
-    have h1 : paleyMobiusFun (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1) (some 1) = some 1 := by
+    have h1 : paleyMobiusFun (g.val 0 0) (g.val 0 1) (g.val 1 0) (g.val 1 1) (some 1) = some 1 := by
       simpa [slTwoMobiusHom_apply] using DFunLike.congr_fun h (some 1)
-    have had : g.1 0 0 = g.1 1 1 := by
+    have had : g.val 0 0 = g.val 1 1 := by
       simp only [paleyMobiusFun, hc, hb, mul_one, zero_add, add_zero, hd, ↓reduceIte,
         Option.some.injEq] at h1
       exact (div_eq_one_iff_eq hd).mp h1
-    refine ⟨g.1 0 0, by simpa [Fintype.card_fin, sq, ← had] using hdet, ?_⟩
+    refine ⟨g.val 0 0, by simpa [Fintype.card_fin, sq, ← had] using hdet, ?_⟩
     ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply, hb, hc, had]
   · rintro ⟨r, hr, hmat⟩
     have hr0 : r ≠ 0 := by
       intro h0; simp [Fintype.card_fin, h0] at hr
-    have hg00 : g.1 0 0 = r := by
+    have hg00 : g.val 0 0 = r := by
       simpa [Matrix.scalar_apply] using (congrFun (congrFun hmat 0) 0).symm
-    have hg01 : g.1 0 1 = 0 := by
+    have hg01 : g.val 0 1 = 0 := by
       simpa [Matrix.scalar_apply] using (congrFun (congrFun hmat 0) 1).symm
-    have hg10 : g.1 1 0 = 0 := by
+    have hg10 : g.val 1 0 = 0 := by
       simpa [Matrix.scalar_apply] using (congrFun (congrFun hmat 1) 0).symm
-    have hg11 : g.1 1 1 = r := by
+    have hg11 : g.val 1 1 = r := by
       simpa [Matrix.scalar_apply] using (congrFun (congrFun hmat 1) 1).symm
     refine Equiv.ext fun u ↦ ?_; cases u with
     | none => simp [slTwoMobiusHom_apply, hg10]
@@ -746,13 +752,13 @@ theorem IsETF.odd_natCard_stabilizer_of_purelyImagGramMatrix {I J : Type*}
     Nat.dvd_of_mod_eq_zero (by omega)
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨τ, hτ_ord⟩ := exists_prime_orderOf_dvd_card' 2 hdvd
-  let σ : Equiv.Perm J := τ.1.1
-  have hσ_fix : σ x₀ = x₀ := τ.2
+  let σ : Equiv.Perm J := τ.val.val
+  have hσ_fix : σ x₀ = x₀ := τ.property
   have hσ_ne1 : σ ≠ 1 := fun h1 ↦ by
     have hτ1 : τ = 1 := Subtype.ext (Subtype.ext h1)
     rw [hτ1, orderOf_one] at hτ_ord; omega
   have hσ_sq : σ * σ = 1 := by
-    have h := congrArg (fun g : MulAction.stabilizer (lineSymmetryGroup Φ) x₀ ↦ g.1.1)
+    have h := congrArg (fun g : MulAction.stabilizer (lineSymmetryGroup Φ) x₀ ↦ g.val.val)
       (show τ ^ 2 = 1 by rw [← hτ_ord, pow_orderOf_eq_one])
     simpa [sq] using h
   obtain ⟨c, hc⟩ : ∃ c : J, σ c ≠ c := by
@@ -762,7 +768,7 @@ theorem IsETF.odd_natCard_stabilizer_of_purelyImagGramMatrix {I J : Type*}
   have hdx₀ : d ≠ x₀ := fun h ↦ hcx₀ (σ.injective (h.trans hσ_fix.symm))
   have hσd : σ d = c := by change (σ * σ) c = c; rw [hσ_sq]; rfl
   have htp_eq : tripleProduct Ψ x₀ c d = tripleProduct Ψ x₀ d c := by
-    have h1 := (hΦ.mem_lineSymmetryGroup_iff.mp τ.1.2) x₀ c d hcx₀.symm hc.symm hdx₀
+    have h1 := (hΦ.mem_lineSymmetryGroup_iff.mp τ.val.property) x₀ c d hcx₀.symm hc.symm hdx₀
     rwa [hσ_fix, show σ c = d from rfl, hσd, hsw.tripleProduct_eq x₀ c d,
       hsw.tripleProduct_eq x₀ d c] at h1
   have hskew (u v : J) : S v u = -S u v := by
@@ -805,11 +811,11 @@ theorem IsETF.not_two_mul_card_dvd_of_purelyImagGramMatrix {I J : Type*}
   have hstab_even : 2 ∣ Nat.card (MulAction.stabilizer N x₀) :=
     ⟨k, Nat.eq_of_mul_eq_mul_left Fintype.card_pos (by linarith)⟩
   let f : MulAction.stabilizer N x₀ →* MulAction.stabilizer (lineSymmetryGroup Φ) x₀ :=
-    ⟨⟨fun g ↦ ⟨⟨g.1.1, hNle g.1.2⟩, g.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun g ↦ ⟨⟨g.val.val, hNle g.val.property⟩, g.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hdvd_full : Nat.card (MulAction.stabilizer N x₀) ∣
       Nat.card (MulAction.stabilizer (lineSymmetryGroup Φ) x₀) := by
     rw [Nat.card_congr (Equiv.ofInjective f fun _ _ h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun x ↦ x.1.1) h)))]
+      Subtype.ext (Subtype.ext (congrArg (fun x ↦ x.val.val) h)))]
     exact Subgroup.card_subgroup_dvd_card f.range
   obtain ⟨m, hm⟩ := hΦ.odd_natCard_stabilizer_of_purelyImagGramMatrix ha hsw hS hG x₀
   obtain ⟨r, hr⟩ := hstab_even.trans hdvd_full; omega
@@ -976,19 +982,19 @@ private lemma natCard_pslTwo_of_card_mod_four_eq_three {F : Type*} [Field F] [Fi
     let e : Bool ≃ Subgroup.center (Matrix.SpecialLinearGroup (Fin 2) F) :=
       { toFun := fun b ↦ if b then ⟨1, Subgroup.one_mem _⟩ else ⟨-1, Subgroup.mem_center_iff.mpr
           fun g ↦ by rw [neg_one_mul, mul_neg_one]⟩
-        invFun := fun z ↦ decide (z.1 = 1)
+        invFun := fun z ↦ decide (z.val = 1)
         left_inv := fun b ↦ by
           cases b
           · simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_false_iff_not]
             intro h; exact hne1 (by simpa using congrFun (congrFun (congrArg Subtype.val h) 0) 0)
           · simp
         right_inv := fun z ↦ by
-          obtain ⟨r, hr, hmat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp z.2
+          obtain ⟨r, hr, hmat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp z.property
           have hr2 : r * r = 1 := by simpa [Fintype.card_fin, sq] using hr
           rcases mul_self_eq_one_iff.mp hr2 with rfl | rfl
-          · have hz1 : z.1 = 1 := Subtype.ext (by rw [← hmat]; simp)
+          · have hz1 : z.val = 1 := Subtype.ext (by rw [← hmat]; simp)
             apply Subtype.ext; simp [hz1]
-          · have hzm1 : z.1 = -1 := Subtype.ext (by
+          · have hzm1 : z.val = -1 := Subtype.ext (by
               rw [← hmat]; ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply])
             have hne : (-1 : Matrix.SpecialLinearGroup (Fin 2) F) ≠ 1 := fun h1 ↦ hne1 (by
               simpa using congrFun (congrFun (congrArg Subtype.val h1) 0) 0)
@@ -1031,7 +1037,7 @@ private lemma pslTwo_stabilizer_eq_borel_of_conj {F : Type*} [Field F] [Fintype 
       map_mul' := fun t₁ t₂ ↦ by
         change (slU (Multiplicative.toAdd t₁ + Multiplicative.toAdd t₂) : G) = _
         rw [← QuotientGroup.mk_mul]; congr 1; apply Subtype.ext
-        change (slU _).1 = (slU _).1 * (slU _).1
+        change (slU _).val = (slU _).val * (slU _).val
         ext i j; fin_cases i <;> fin_cases j <;>
           simp [slU, Matrix.mul_apply, Fin.sum_univ_two, add_comm] }
   have huHom_app (t x : F) :
@@ -1139,13 +1145,13 @@ private lemma pslTwo_stabilizer_eq_borel_of_conj {F : Type*} [Field F] [Fintype 
     | none => exact hne hmov
     | some x₀ =>
       have huniq_fix (g₁ : G) (u : U) (hu1 : (u : G) ≠ 1) (w : Option F)
-          (hw : pslTwoMobiusHom F (g₁ * u.1 * g₁⁻¹) w = w) :
+          (hw : pslTwoMobiusHom F (g₁ * u.val * g₁⁻¹) w = w) :
           w = pslTwoMobiusHom F g₁ none := by
-        obtain ⟨t, ht⟩ := u.2
+        obtain ⟨t, ht⟩ := u.property
         have ht0 : Multiplicative.toAdd t ≠ 0 :=
           fun h0 ↦ hu1 (by rw [← ht, show t = 1 from h0, map_one])
         let σ := pslTwoMobiusHom F g₁
-        have hw' : pslTwoMobiusHom F u.1 (σ⁻¹ w) = σ⁻¹ w := by
+        have hw' : pslTwoMobiusHom F u.val (σ⁻¹ w) = σ⁻¹ w := by
           have := congrArg (fun z ↦ σ⁻¹ z) hw
           simpa [σ, map_mul, map_inv] using this
         cases hgw : σ⁻¹ w with
@@ -1159,18 +1165,18 @@ private lemma pslTwo_stabilizer_eq_borel_of_conj {F : Type*} [Field F] [Fintype 
           exact (ht0 (by linear_combination hw')).elim
       let f : Option F × {t : F // t ≠ 0} → H' := fun ⟨z, t⟩ ↦
         match z with
-        | none => ⟨uHom (Multiplicative.ofAdd t.1), hU_le_H' ⟨Multiplicative.ofAdd t.1, rfl⟩⟩
+        | none => ⟨uHom (Multiplicative.ofAdd t.val), hU_le_H' ⟨Multiplicative.ofAdd t.val, rfl⟩⟩
         | some x =>
           let u_x : G := uHom (Multiplicative.ofAdd (x - x₀))
           have hu_x : u_x ∈ H' := hU_le_H' ⟨Multiplicative.ofAdd (x - x₀), rfl⟩
-          ⟨(u_x * h) * uHom (Multiplicative.ofAdd t.1) * (u_x * h)⁻¹,
+          ⟨(u_x * h) * uHom (Multiplicative.ofAdd t.val) * (u_x * h)⁻¹,
             H'.mul_mem (H'.mul_mem (H'.mul_mem hu_x hh)
-              (hU_le_H' ⟨Multiplicative.ofAdd t.1, rfl⟩)) (H'.inv_mem (H'.mul_mem hu_x hh))⟩
+              (hU_le_H' ⟨Multiplicative.ofAdd t.val, rfl⟩)) (H'.inv_mem (H'.mul_mem hu_x hh))⟩
       have hf_inj : Function.Injective f := by
         rintro ⟨z₁, t₁⟩ ⟨z₂, t₂⟩ hfeq
         have hval : (f (z₁, t₁) : G) = (f (z₂, t₂) : G) := congrArg Subtype.val hfeq
         have hfix_of (z : Option F) (t : {t : F // t ≠ 0}) :
-            ∃ g₁ : G, (f (z, t) : G) = g₁ * uHom (Multiplicative.ofAdd t.1) * g₁⁻¹ ∧
+            ∃ g₁ : G, (f (z, t) : G) = g₁ * uHom (Multiplicative.ofAdd t.val) * g₁⁻¹ ∧
               pslTwoMobiusHom F g₁ none = z := by
           cases z with
           | none => exact ⟨1, by simp [f], by simp⟩
@@ -1178,12 +1184,13 @@ private lemma pslTwo_stabilizer_eq_borel_of_conj {F : Type*} [Field F] [Fintype 
             refine ⟨uHom (Multiplicative.ofAdd (x - x₀)) * h, rfl, ?_⟩
             rw [map_mul, Equiv.Perm.mul_apply, hmov, huHom_app]; congr 1; ring
         obtain ⟨g₁, hg₁, hgz₁⟩ := hfix_of z₁ t₁; obtain ⟨g₂, hg₂, hgz₂⟩ := hfix_of z₂ t₂
-        have ht₁_ne1 : uHom (Multiplicative.ofAdd t₁.1) ≠ 1 :=
-          fun h1 ↦ t₁.2 (huHom_inj (h1.trans (map_one uHom).symm))
-        have hfix2 : pslTwoMobiusHom F (g₁ * uHom (Multiplicative.ofAdd t₁.1) * g₁⁻¹) z₂ = z₂ := by
+        have ht₁_ne1 : uHom (Multiplicative.ofAdd t₁.val) ≠ 1 :=
+          fun h1 ↦ t₁.property (huHom_inj (h1.trans (map_one uHom).symm))
+        have hfix2 : pslTwoMobiusHom F (g₁ * uHom (Multiplicative.ofAdd t₁.val) * g₁⁻¹) z₂ =
+            z₂ := by
           rw [← hg₁, hval, hg₂, ← hgz₂, map_mul, map_mul, map_inv]; simp [huHom_none]
-        have hz_eq : z₂ = z₁ := (huniq_fix g₁ ⟨uHom (Multiplicative.ofAdd t₁.1),
-          ⟨Multiplicative.ofAdd t₁.1, rfl⟩⟩ ht₁_ne1 z₂ hfix2).trans hgz₁
+        have hz_eq : z₂ = z₁ := (huniq_fix g₁ ⟨uHom (Multiplicative.ofAdd t₁.val),
+          ⟨Multiplicative.ofAdd t₁.val, rfl⟩⟩ ht₁_ne1 z₂ hfix2).trans hgz₁
         subst hz_eq
         cases z₂ with
         | none => simp only [f] at hval; exact Prod.ext rfl (Subtype.ext (huHom_inj hval))
@@ -1243,7 +1250,7 @@ theorem IsETF.exists_paleySkewConference_of_pslTwo_le_lineSymmetryGroup {I J : T
     rw [hH_eq, mul_comm, hos, Nat.card_congr eN.toEquiv]
   obtain ⟨g₀, hg₀⟩ := pslTwo_stabilizer_eq_borel_of_conj hq hHcard
   let eN' : N ≃* G := eN.trans (MulAut.conj g₀)
-  have hstab_iff (n : N) : n.1 j₀ = j₀ ↔ pslTwoMobiusHom F (eN' n) none = none := by
+  have hstab_iff (n : N) : n.val j₀ = j₀ ↔ pslTwoMobiusHom F (eN' n) none = none := by
     have hmem : eN' n ∈ H.map (MulAut.conj g₀).toMonoidHom ↔ n ∈ MulAction.stabilizer N j₀ := by
       simp only [H, Subgroup.mem_map, eN', MulEquiv.trans_apply, MulAut.conj_apply]
       constructor
@@ -1261,25 +1268,25 @@ theorem IsETF.exists_paleySkewConference_of_pslTwo_le_lineSymmetryGroup {I J : T
           by simp [Matrix.det_fin_two]⟩
       refine ⟨(m : G), ?_⟩
       rw [pslTwoMobiusHom_mk, slTwoMobiusHom_apply]; simp [m]
-  have hfn_well (n₁ n₂ : N) (h : n₁.1 j₀ = n₂.1 j₀) :
+  have hfn_well (n₁ n₂ : N) (h : n₁.val j₀ = n₂.val j₀) :
       pslTwoMobiusHom F (eN' n₁) none = pslTwoMobiusHom F (eN' n₂) none := by
-    have hfix : (n₂⁻¹ * n₁).1 j₀ = j₀ := by
-      change n₂.1⁻¹ (n₁.1 j₀) = j₀; rw [h]; exact n₂.1.symm_apply_apply j₀
+    have hfix : (n₂⁻¹ * n₁).val j₀ = j₀ := by
+      change n₂.val⁻¹ (n₁.val j₀) = j₀; rw [h]; exact n₂.val.symm_apply_apply j₀
     have hmob := (hstab_iff (n₂⁻¹ * n₁)).mp hfix
     rw [map_mul, map_inv, map_mul, map_inv, Equiv.Perm.mul_apply] at hmob
     have := congrArg (pslTwoMobiusHom F (eN' n₂)) hmob
     simpa using this
   let toF : J → Option F := fun j ↦
     pslTwoMobiusHom F (eN' (Classical.choose (hNtrans.exists_smul_eq j₀ j))) none
-  have htoF_smul (n : N) : toF (n.1 j₀) = pslTwoMobiusHom F (eN' n) none :=
-    hfn_well _ n (Classical.choose_spec (hNtrans.exists_smul_eq j₀ (n.1 j₀)))
-  have htoF_equiv (n : N) (j : J) : toF (n.1 j) = pslTwoMobiusHom F (eN' n) (toF j) := by
+  have htoF_smul (n : N) : toF (n.val j₀) = pslTwoMobiusHom F (eN' n) none :=
+    hfn_well _ n (Classical.choose_spec (hNtrans.exists_smul_eq j₀ (n.val j₀)))
+  have htoF_equiv (n : N) (j : J) : toF (n.val j) = pslTwoMobiusHom F (eN' n) (toF j) := by
     obtain ⟨m, rfl⟩ := hNtrans.exists_smul_eq j₀ j
-    change toF ((n * m).1 j₀) = _
+    change toF ((n * m).val j₀) = _
     rw [htoF_smul (n * m), htoF_smul m, map_mul, map_mul, Equiv.Perm.mul_apply]
   have htoF_surj : Function.Surjective toF := fun u ↦ by
     obtain ⟨g, rfl⟩ := hmob_trans u
-    exact ⟨(eN'.symm g).1 j₀, by rw [htoF_smul, eN'.apply_symm_apply]⟩
+    exact ⟨(eN'.symm g).val j₀, by rw [htoF_smul, eN'.apply_symm_apply]⟩
   let e : J ≃ Option F := Equiv.ofBijective toF
     ((Fintype.bijective_iff_surjective_and_card toF).mpr
       ⟨htoF_surj, by rw [hcardJ, Fintype.card_option]⟩)
@@ -1345,10 +1352,10 @@ theorem IsETF.exists_paleySkewConference_of_pslTwo_le_lineSymmetryGroup {I J : T
       (hy : pslTwoMobiusHom F g (some y) = some y') :
       S₂ (some x') (some y') = S₂ (some x) (some y) := by
     let n : N := eN'.symm g
-    have hn_mem : n.1 ∈ lineSymmetryGroup Φ := hNle n.2
-    have hn_act (u : Option F) : n.1 (e.symm u) = e.symm (pslTwoMobiusHom F g u) := by
+    have hn_mem : n.val ∈ lineSymmetryGroup Φ := hNle n.property
+    have hn_act (u : Option F) : n.val (e.symm u) = e.symm (pslTwoMobiusHom F g u) := by
       apply e.injective
-      change toF (n.1 (e.symm u)) = toF (e.symm (pslTwoMobiusHom F g u))
+      change toF (n.val (e.symm u)) = toF (e.symm (pslTwoMobiusHom F g u))
       rw [htoF_equiv n (e.symm u)]
       have h1 : toF (e.symm u) = u := e.apply_symm_apply u
       have h2 : toF (e.symm (pslTwoMobiusHom F g u)) = pslTwoMobiusHom F g u :=

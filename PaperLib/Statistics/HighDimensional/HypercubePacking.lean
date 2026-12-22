@@ -81,6 +81,8 @@ unconditionally under standard Lean axioms:
   Mathematical Library, vol. 16, ISBN 0-444-85193-3, Zbl 0369.94008.
 * [C. J. Stone, *Optimal Global Rates of Convergence for Nonparametric Regression*][stone_1982]
   (1982), The Annals of Statistics, doi:10.1214/aos/1176345969.
+* Petr Zamolodtchikov, *A Minimax Theory of Nonparametric Regression Under Covariate Shift*,
+  arXiv:2603.05897 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

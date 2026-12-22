@@ -1,10 +1,9 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Exponential
 
@@ -29,11 +28,11 @@ exponential, and backward-Euler resolvent characterizations over `ℝ`:
    `Matrix.isMetzler_iff_exists_pos_forall_one_add_smul_nonneg`).
 3. **Exponential positivity characterization**: entrywise nonnegativity of `NormedSpace.exp` on
    entrywise nonnegative matrices (`Matrix.IsEntrywiseNonneg.exp`), scalar-identity exponentials
-   (`Matrix.exp_smul_one`), entrywise differentiation of `t ↦ NormedSpace.exp (t • A)`
-   (`Matrix.hasDerivAt_exp_smul_const_apply`), and the equivalence between `A.IsMetzler` and
-   entrywise nonnegativity (respectively orthant invariance) of `NormedSpace.exp (t • A)` for all
-   `t ≥ 0` (`Matrix.isMetzler_iff_forall_exp_nonneg`,
-   `Matrix.isMetzler_iff_forall_exp_mulVec_nonneg`).
+   (`Matrix.exp_smul_one`), and the equivalence between `A.IsMetzler` and entrywise nonnegativity
+   (respectively orthant invariance) of `NormedSpace.exp (t • A)` for all `t ≥ 0`
+   (`Matrix.isMetzler_iff_forall_exp_nonneg`, `Matrix.isMetzler_iff_forall_exp_mulVec_nonneg`),
+   building on `TauCeti.Analysis.Normed.Algebra.MatrixExponential` for entrywise series and
+   derivatives (`Matrix.exp_series_hasSum_exp_apply`, `Matrix.hasDerivAt_exp_smul_apply`).
 4. **Backward-Euler resolvent positivity and small-step limits**: Neumann-series invertibility of
    `1 - A` under `‖A‖ < 1` in the `L∞` operator norm (`Matrix.isUnit_one_sub_of_norm_lt_one`,
    `Matrix.inv_one_sub_eq_tsum_pow_of_norm_lt_one`), small-step resolvent invertibility and Neumann
@@ -60,9 +59,8 @@ exponential, and backward-Euler resolvent characterizations over `ℝ`:
   `Matrix.IsMetzler.transpose`, `Matrix.IsMetzler.diagonal`, `Matrix.isMetzler_add_diagonal_iff`,
   `Matrix.isClosed_setOf_isMetzler`, `Matrix.isMetzler_iff_exists_add_smul_one_nonneg`,
   `Matrix.isMetzler_iff_exists_pos_forall_one_add_smul_nonneg`.
-- `Matrix.IsEntrywiseNonneg.exp`, `Matrix.exp_smul_one`, `Matrix.hasDerivAt_exp_smul_const_apply`,
-  `Matrix.hasDerivAt_exp_smul_apply_zero`, `Matrix.isMetzler_iff_forall_exp_nonneg`,
-  `Matrix.isMetzler_iff_forall_exp_mulVec_nonneg`.
+- `Matrix.IsEntrywiseNonneg.exp`, `Matrix.exp_smul_one`,
+  `Matrix.isMetzler_iff_forall_exp_nonneg`, `Matrix.isMetzler_iff_forall_exp_mulVec_nonneg`.
 - `Matrix.isUnit_one_sub_of_norm_lt_one`, `Matrix.inv_one_sub_eq_tsum_pow_of_norm_lt_one`,
   `Matrix.exists_pos_forall_isUnit_one_sub_smul`, `Matrix.tendsto_inv_one_sub_smul_nhds_zero`,
   `Matrix.tendsto_inv_one_sub_smul_sub_one_div`,
@@ -423,76 +421,12 @@ section ExponentialPositivity
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Continuous `ℝ`-algebra isomorphism identifying `Matrix n n ℝ` with bounded linear endomorphisms
-of `n → ℝ`. This provides a diamond-free Banach algebra bridge to `NormedSpace.exp` and
-`Ring.inverse`. -/
-private noncomputable def toEndCLM : Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
-  toFun A := (Matrix.toLin' A).toContinuousLinearMap
-  invFun T := LinearMap.toMatrix' T.toLinearMap
-  left_inv A := by
-    change LinearMap.toMatrix' (Matrix.toLin' A) = A
-    exact LinearMap.toMatrix'_toLin' A
-  right_inv T := by
-    ext x i
-    change ((Matrix.toLin' (LinearMap.toMatrix' T.toLinearMap)) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']
-    rfl
-  map_mul' A B := by
-    ext x i
-    change (Matrix.toLin' (A * B) x) i = (Matrix.toLin' A (Matrix.toLin' B x)) i
-    rw [Matrix.toLin'_mul]
-    rfl
-  map_add' A B := by
-    ext x i
-    change (Matrix.toLin' (A + B) x) i = (Matrix.toLin' A x) i + (Matrix.toLin' B x) i
-    simp
-  commutes' c := by
-    ext x i
-    change (Matrix.toLin' (algebraMap ℝ (Matrix n n ℝ) c) x) i =
-      (algebraMap ℝ ((n → ℝ) →L[ℝ] (n → ℝ)) c x) i
-    simp [Algebra.algebraMap_eq_smul_one]
-
-private lemma toEndCLM_apply_single (A : Matrix n n ℝ) (i j : n) :
-    toEndCLM A (Pi.single j 1) i = A i j := by
-  change (A *ᵥ Pi.single j 1) i = A i j
-  rw [Matrix.mulVec_single_one]
-  rfl
-
-private lemma toEndCLM_symm_continuous : Continuous (toEndCLM (n := n)).symm := by
-  refine continuous_matrix fun i j ↦ ?_
-  have h : (fun T : (n → ℝ) →L[ℝ] (n → ℝ) ↦ (toEndCLM (n := n)).symm T i j) =
-      fun T ↦ T (Pi.single j 1) i := by
-    funext T
-    rw [← toEndCLM_apply_single ((toEndCLM (n := n)).symm T) i j, AlgEquiv.apply_symm_apply]
-  rw [h]
-  exact (continuous_apply i).comp (ContinuousLinearMap.apply ℝ (n → ℝ) (Pi.single j 1)).continuous
-
-private lemma toEndCLM_map_exp (A : Matrix n n ℝ) :
-    toEndCLM (NormedSpace.exp A) = NormedSpace.exp (toEndCLM A) := by
-  rw [NormedSpace.exp_eq_tsum ℝ, NormedSpace.exp_eq_tsum ℝ]
-  dsimp only
-  have hsum_end : Summable (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • (toEndCLM A) ^ k) := by
-    simpa [NormedSpace.expSeries_apply_eq] using
-      NormedSpace.expSeries_summable (𝕂 := ℝ) (toEndCLM A)
-  have hhas_mat : HasSum (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • A ^ k)
-      ((toEndCLM (n := n)).symm (∑' k : ℕ, ((k.factorial : ℝ)⁻¹) • (toEndCLM A) ^ k)) := by
-    have h := hsum_end.hasSum.map (toEndCLM (n := n)).symm.toAddMonoidHom toEndCLM_symm_continuous
-    simpa [Function.comp_def, map_smul, map_pow] using h
-  rw [hhas_mat.tsum_eq, AlgEquiv.apply_symm_apply]
-
 /-- The matrix exponential of an entrywise nonnegative real matrix is entrywise nonnegative. -/
 theorem IsEntrywiseNonneg.exp {B : Matrix n n ℝ} (hB : B.IsEntrywiseNonneg) :
-    (NormedSpace.exp B).IsEntrywiseNonneg := by
-  rw [NormedSpace.exp_eq_tsum ℝ]
-  dsimp only
-  have hsum_end : Summable (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • (toEndCLM B) ^ k) := by
-    simpa [NormedSpace.expSeries_apply_eq] using
-      NormedSpace.expSeries_summable (𝕂 := ℝ) (toEndCLM B)
-  have hsum_mat : Summable (fun k : ℕ ↦ ((k.factorial : ℝ)⁻¹) • B ^ k) := by
-    have h := hsum_end.hasSum.map (toEndCLM (n := n)).symm.toAddMonoidHom toEndCLM_symm_continuous
-    exact ⟨_, by simpa [Function.comp_def, map_smul, map_pow] using h⟩
-  exact isEntrywiseNonneg_tsum hsum_mat fun k ↦
-    (hB.pow k).smul (inv_nonneg.mpr (Nat.cast_nonneg _))
+    (NormedSpace.exp B).IsEntrywiseNonneg := fun i j ↦
+  (Matrix.exp_series_hasSum_exp_apply B i j).nonneg fun k ↦ by
+    rw [Rat.smul_def]
+    exact mul_nonneg (by positivity) (hB.pow k i j)
 
 /-- The matrix exponential of a real scalar multiple of the identity matrix is the scalar
 exponential times the identity matrix. -/
@@ -516,37 +450,6 @@ theorem exp_smul_one (c : ℝ) :
   rw [Pi.tsum_apply hsum]
   simp
 
-/-- Entrywise derivative of the one-parameter matrix exponential semigroup `u ↦ exp (u • A)`. -/
-theorem hasDerivAt_exp_smul_const_apply (A : Matrix n n ℝ) (t : ℝ) (i j : n) :
-    HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • A) i j)
-      ((NormedSpace.exp (t • A) * A) i j) t := by
-  let evalIJ : ((n → ℝ) →L[ℝ] (n → ℝ)) →L[ℝ] ℝ :=
-    (ContinuousLinearMap.proj (R := ℝ) i).comp
-      (ContinuousLinearMap.apply ℝ (n → ℝ) (Pi.single j 1))
-  have hderiv_end :
-      HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • toEndCLM A))
-        (NormedSpace.exp (t • toEndCLM A) * toEndCLM A) t :=
-    hasDerivAt_exp_smul_const (toEndCLM A) t
-  have hcomp := evalIJ.hasFDerivAt.comp_hasDerivAt t hderiv_end
-  have hfun : (evalIJ ∘ fun u : ℝ ↦ NormedSpace.exp (u • toEndCLM A)) =
-      fun u : ℝ ↦ NormedSpace.exp (u • A) i j := by
-    funext u
-    simp only [Function.comp_def, evalIJ, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.proj_apply, ContinuousLinearMap.apply_apply,
-      ← map_smul, ← toEndCLM_map_exp, toEndCLM_apply_single]
-  have hval : evalIJ (NormedSpace.exp (t • toEndCLM A) * toEndCLM A) =
-      (NormedSpace.exp (t • A) * A) i j := by
-    simp only [evalIJ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.apply_apply, ← map_smul, ← toEndCLM_map_exp, ← map_mul,
-      toEndCLM_apply_single]
-  rwa [hfun, hval] at hcomp
-
-/-- At `t = 0`, the entrywise derivative of `u ↦ exp (u • A)` equals `A i j`. -/
-theorem hasDerivAt_exp_smul_apply_zero (A : Matrix n n ℝ) (i j : n) :
-    HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • A) i j) (A i j) 0 := by
-  simpa [zero_smul, NormedSpace.exp_zero, Matrix.one_mul] using
-    hasDerivAt_exp_smul_const_apply A 0 i j
-
 /-- **Exponential positivity characterization of Metzler matrices**: a real square matrix `A` is
 Metzler if and only if `NormedSpace.exp (t • A)` is entrywise nonnegative for every `t ≥ 0`. -/
 theorem isMetzler_iff_forall_exp_nonneg (A : Matrix n n ℝ) :
@@ -560,9 +463,12 @@ theorem isMetzler_iff_forall_exp_nonneg (A : Matrix n n ℝ) :
       (Commute.one_left (t • B)).smul_left (-(t * α))
     rw [hsplit, Matrix.exp_add_of_commute _ _ hcomm, exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
     exact (hB.smul ht).exp.smul (Real.exp_pos _).le
-  · have hslope : Tendsto (fun t : ℝ ↦ t⁻¹ • (NormedSpace.exp (t • A) i j -
+  · have hderiv : HasDerivAt (fun u : ℝ ↦ NormedSpace.exp (u • A) i j) (A i j) 0 := by
+      simpa [zero_smul, NormedSpace.exp_zero, Matrix.one_mul] using
+        Matrix.hasDerivAt_exp_smul_apply A i j (0 : ℝ)
+    have hslope : Tendsto (fun t : ℝ ↦ t⁻¹ • (NormedSpace.exp (t • A) i j -
         NormedSpace.exp ((0 : ℝ) • A) i j)) (𝓝[>] 0) (𝓝 (A i j)) := by
-      simpa only [zero_add] using (hasDerivAt_exp_smul_apply_zero A i j).tendsto_slope_zero_right
+      simpa only [zero_add] using hderiv.tendsto_slope_zero_right
     have hzero : NormedSpace.exp ((0 : ℝ) • A) i j = 0 := by
       simp [NormedSpace.exp_zero, hij]
     rw [hzero] at hslope
@@ -588,6 +494,49 @@ end ExponentialPositivity
 section ResolventPositivity
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Continuous `ℝ`-algebra isomorphism identifying `Matrix n n ℝ` with bounded linear endomorphisms
+of `n → ℝ`. This provides a diamond-free Banach algebra bridge to `Ring.inverse` and Neumann
+series. -/
+private noncomputable def toEndCLM : Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
+  toFun A := A.mulVecLin.toContinuousLinearMap
+  invFun T := LinearMap.toMatrix' T.toLinearMap
+  left_inv A := by
+    change LinearMap.toMatrix' A.mulVecLin = A
+    exact Matrix.toMatrix'_mulVecLin A
+  right_inv T := by
+    ext x i
+    change ((LinearMap.toMatrix' T.toLinearMap).mulVecLin x) i = T x i
+    rw [LinearMap.mulVecLin_toMatrix']
+    rfl
+  map_mul' A B := by
+    ext x i
+    change ((A * B).mulVecLin x) i = (A.mulVecLin (B.mulVecLin x)) i
+    rw [Matrix.mulVecLin_mul]
+    rfl
+  map_add' A B := by
+    ext x i
+    change ((A + B).mulVecLin x) i = (A.mulVecLin x) i + (B.mulVecLin x) i
+    simp
+  map_smul' c A := by
+    ext x i
+    change ((c • A).mulVecLin x) i = c * (A.mulVecLin x) i
+    simp
+
+private lemma toEndCLM_apply_single (A : Matrix n n ℝ) (i j : n) :
+    toEndCLM A (Pi.single j 1) i = A i j := by
+  change (A *ᵥ Pi.single j 1) i = A i j
+  rw [Matrix.mulVec_single_one]
+  rfl
+
+private lemma toEndCLM_symm_continuous : Continuous (toEndCLM (n := n)).symm := by
+  refine continuous_matrix fun i j ↦ ?_
+  have h : (fun T : (n → ℝ) →L[ℝ] (n → ℝ) ↦ (toEndCLM (n := n)).symm T i j) =
+      fun T ↦ T (Pi.single j 1) i := by
+    funext T
+    rw [← toEndCLM_apply_single ((toEndCLM (n := n)).symm T) i j, AlgEquiv.apply_symm_apply]
+  rw [h]
+  exact (continuous_apply i).comp (ContinuousLinearMap.apply ℝ (n → ℝ) (Pi.single j 1)).continuous
 
 private lemma opNorm_toEndCLM (A : Matrix n n ℝ) :
     ‖toEndCLM A‖ = (open scoped Matrix.Norms.Operator in ‖A‖) := by

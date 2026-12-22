@@ -48,6 +48,12 @@ over arbitrary commutative semirings, and Cayley's $n^{n - 2}$ formula.
   `SimpleGraph.card_labeledTrees_fin_one`, `SimpleGraph.card_labeledTrees_fin_two`,
   `SimpleGraph.card_labeledTrees_fin_three`, `SimpleGraph.card_labeledTrees_fin_four`, and
   `SimpleGraph.card_labeledTreesWithDegree_fin_four_path`.
+
+## References
+
+* L. Ferdinand, R. Gurau, C.I. Perez-Sanchez, F. Vignes-Tourneret, *Borel summability of the 1/N
+  expansion in quartic O(N)-vector models*, arXiv:2209.09045 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -213,7 +219,7 @@ section LeafPruning
 private def attachLeaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) : SimpleGraph V where
   Adj x y :=
-    (x = v₀ ∧ y = u.1) ∨ (x = u.1 ∧ y = v₀) ∨
+    (x = v₀ ∧ y = u.val) ∨ (x = u.val ∧ y = v₀) ∨
       ∃ (hx : x ∈ ({v₀}ᶜ : Set V)) (hy : y ∈ ({v₀}ᶜ : Set V)), T'.Adj ⟨x, hx⟩ ⟨y, hy⟩
   symm := ⟨by
     rintro x y (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hx, hy, h⟩)
@@ -222,21 +228,21 @@ private def attachLeaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     · exact Or.inr (Or.inr ⟨hy, hx, h.symm⟩)⟩
   loopless := ⟨by
     rintro x (⟨rfl, h⟩ | ⟨h, rfl⟩ | ⟨hx, _, h⟩)
-    · exact Set.mem_compl_singleton_iff.mp u.2 h.symm
-    · exact Set.mem_compl_singleton_iff.mp u.2 h.symm
+    · exact Set.mem_compl_singleton_iff.mp u.property h.symm
+    · exact Set.mem_compl_singleton_iff.mp u.property h.symm
     · exact T'.loopless.irrefl _ h⟩
 
 private lemma attachLeaf_adj_val {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) (x y : ↑({v₀}ᶜ : Set V)) :
-    (attachLeaf v₀ u T').Adj x.1 y.1 ↔ T'.Adj x y := by
-  have hx : x.1 ≠ v₀ := Set.mem_compl_singleton_iff.mp x.2
-  have hy : y.1 ≠ v₀ := Set.mem_compl_singleton_iff.mp y.2
+    (attachLeaf v₀ u T').Adj x.val y.val ↔ T'.Adj x y := by
+  have hx : x.val ≠ v₀ := Set.mem_compl_singleton_iff.mp x.property
+  have hy : y.val ≠ v₀ := Set.mem_compl_singleton_iff.mp y.property
   simp [attachLeaf, hx, hy]
 
 private lemma attachLeaf_adj_leaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) (y : V) :
-    (attachLeaf v₀ u T').Adj v₀ y ↔ y = u.1 := by
-  have hu : v₀ ≠ u.1 := (Set.mem_compl_singleton_iff.mp u.2).symm
+    (attachLeaf v₀ u T').Adj v₀ y ↔ y = u.val := by
+  have hu : v₀ ≠ u.val := (Set.mem_compl_singleton_iff.mp u.property).symm
   simp [attachLeaf, hu]
 
 private lemma induce_attachLeaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
@@ -247,18 +253,18 @@ private lemma induce_attachLeaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set 
 
 private lemma neighborSet_attachLeaf_leaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) :
-    (attachLeaf v₀ u T').neighborSet v₀ = {u.1} := by
+    (attachLeaf v₀ u T').neighborSet v₀ = {u.val} := by
   ext y
   simp [mem_neighborSet, attachLeaf_adj_leaf]
 
 private lemma neighborSet_attachLeaf_anchor {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : Set V))
     (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) :
-    (attachLeaf v₀ u T').neighborSet u.1 = insert v₀ (Subtype.val '' T'.neighborSet u) := by
+    (attachLeaf v₀ u T').neighborSet u.val = insert v₀ (Subtype.val '' T'.neighborSet u) := by
   ext y
   by_cases hy : y = v₀
   · rw [hy]
     simp only [mem_neighborSet, Set.mem_insert_iff, true_or, iff_true]
-    exact ((attachLeaf_adj_leaf v₀ u T' u.1).mpr rfl).symm
+    exact ((attachLeaf_adj_leaf v₀ u T' u.val).mpr rfl).symm
   · have hy' : y ∈ ({v₀}ᶜ : Set V) := Set.mem_compl_singleton_iff.mpr hy
     simp only [mem_neighborSet, Set.mem_insert_iff, hy, false_or, Set.mem_image, Subtype.exists]
     constructor
@@ -269,15 +275,15 @@ private lemma neighborSet_attachLeaf_anchor {V : Type*} (v₀ : V) (u : ↑({v�
 
 private lemma neighborSet_attachLeaf_other {V : Type*} (v₀ : V) (u x : ↑({v₀}ᶜ : Set V))
     (hxu : x ≠ u) (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) :
-    (attachLeaf v₀ u T').neighborSet x.1 = Subtype.val '' T'.neighborSet x := by
+    (attachLeaf v₀ u T').neighborSet x.val = Subtype.val '' T'.neighborSet x := by
   ext y
   by_cases hy : y = v₀
   · rw [hy]
-    have hne : x.1 ≠ u.1 := fun h ↦ hxu (Subtype.ext h)
+    have hne : x.val ≠ u.val := fun h ↦ hxu (Subtype.ext h)
     simp only [mem_neighborSet, Set.mem_image, Subtype.exists]
     constructor
     · intro hadj
-      exact False.elim (hne ((attachLeaf_adj_leaf v₀ u T' x.1).mp hadj.symm))
+      exact False.elim (hne ((attachLeaf_adj_leaf v₀ u T' x.val).mp hadj.symm))
     · rintro ⟨z, hz, _, hzv⟩
       exact False.elim (Set.mem_compl_singleton_iff.mp hz hzv)
   · have hy' : y ∈ ({v₀}ᶜ : Set V) := Set.mem_compl_singleton_iff.mpr hy
@@ -290,16 +296,16 @@ private lemma neighborSet_attachLeaf_other {V : Type*} (v₀ : V) (u x : ↑({v�
 
 private lemma ncard_neighborSet_attachLeaf_anchor {V : Type*} [Finite V] (v₀ : V)
     (u : ↑({v₀}ᶜ : Set V)) (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) :
-    ((attachLeaf v₀ u T').neighborSet u.1).ncard = (T'.neighborSet u).ncard + 1 := by
+    ((attachLeaf v₀ u T').neighborSet u.val).ncard = (T'.neighborSet u).ncard + 1 := by
   rw [neighborSet_attachLeaf_anchor]
   have hnotMem : v₀ ∉ Subtype.val '' T'.neighborSet u := by
     rintro ⟨z, _, hz⟩
-    exact Set.mem_compl_singleton_iff.mp z.2 hz
+    exact Set.mem_compl_singleton_iff.mp z.property hz
   rw [Set.ncard_insert_of_notMem hnotMem, Set.ncard_image_of_injective _ Subtype.val_injective]
 
 private lemma ncard_neighborSet_attachLeaf_other {V : Type*} (v₀ : V) (u x : ↑({v₀}ᶜ : Set V))
     (hxu : x ≠ u) (T' : SimpleGraph ↑({v₀}ᶜ : Set V)) :
-    ((attachLeaf v₀ u T').neighborSet x.1).ncard = (T'.neighborSet x).ncard := by
+    ((attachLeaf v₀ u T').neighborSet x.val).ncard = (T'.neighborSet x).ncard := by
   rw [neighborSet_attachLeaf_other v₀ u x hxu T',
     Set.ncard_image_of_injective _ Subtype.val_injective]
 
@@ -309,11 +315,11 @@ private lemma connected_attachLeaf {V : Type*} (v₀ : V) (u : ↑({v₀}ᶜ : S
   have : Nonempty V := ⟨v₀⟩
   let hom : T' →g attachLeaf v₀ u T' :=
     ⟨Subtype.val, fun h ↦ (attachLeaf_adj_val v₀ u T' _ _).mpr h⟩
-  have hreach_u : ∀ z : V, (attachLeaf v₀ u T').Reachable u.1 z := by
+  have hreach_u : ∀ z : V, (attachLeaf v₀ u T').Reachable u.val z := by
     intro z
     by_cases hz : z = v₀
     · rw [hz]
-      exact ((attachLeaf_adj_leaf v₀ u T' u.1).mpr rfl).symm.reachable
+      exact ((attachLeaf_adj_leaf v₀ u T' u.val).mpr rfl).symm.reachable
     · exact (hT' u ⟨z, Set.mem_compl_singleton_iff.mpr hz⟩).map hom
   exact ⟨fun x y ↦ (hreach_u x).symm.trans (hreach_u y)⟩
 
@@ -340,7 +346,7 @@ private lemma attachLeaf_sigma_injective {V : Type*} (v₀ : V) :
   dsimp only at h
   have hu : u₁ = u₂ := by
     apply Subtype.ext
-    have hadj : (attachLeaf v₀ u₁ T₁).Adj v₀ u₁.1 := (attachLeaf_adj_leaf v₀ u₁ T₁ u₁.1).mpr rfl
+    have hadj : (attachLeaf v₀ u₁ T₁).Adj v₀ u₁.val := (attachLeaf_adj_leaf v₀ u₁ T₁ u₁.val).mpr rfl
     rw [h, attachLeaf_adj_leaf] at hadj
     exact hadj
   subst hu
@@ -351,13 +357,13 @@ private lemma attachLeaf_sigma_injective {V : Type*} (v₀ : V) :
 
 private lemma sum_compl_singleton {V M : Type*} [Fintype V] [DecidableEq V] [AddCommMonoid M]
     (v₀ : V) (f : V → M) :
-    ∑ v : V, f v = f v₀ + ∑ x : ↑({v₀}ᶜ : Set V), f x.1 := by
+    ∑ v : V, f v = f v₀ + ∑ x : ↑({v₀}ᶜ : Set V), f x.val := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ v₀)]
   congr 1
   symm
-  refine Finset.sum_bij (fun (x : ↑({v₀}ᶜ : Set V)) _ ↦ x.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (x : ↑({v₀}ᶜ : Set V)) _ ↦ x.val) ?_ ?_ ?_ ?_
   · intro x _
-    exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp x.2, Finset.mem_univ _⟩
+    exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp x.property, Finset.mem_univ _⟩
   · intro x₁ _ x₂ _ h
     exact Subtype.ext h
   · intro y hy
@@ -374,13 +380,13 @@ private lemma card_compl_singleton {V : Type*} [Fintype V] [DecidableEq V] (v₀
 
 private lemma prod_compl_singleton {V M : Type*} [Fintype V] [DecidableEq V] [CommMonoid M]
     (v₀ : V) (f : V → M) :
-    ∏ v : V, f v = f v₀ * ∏ x : ↑({v₀}ᶜ : Set V), f x.1 := by
+    ∏ v : V, f v = f v₀ * ∏ x : ↑({v₀}ᶜ : Set V), f x.val := by
   rw [← Finset.mul_prod_erase Finset.univ f (Finset.mem_univ v₀)]
   congr 1
   symm
-  refine Finset.prod_bij (fun (x : ↑({v₀}ᶜ : Set V)) _ ↦ x.1) ?_ ?_ ?_ ?_
+  refine Finset.prod_bij (fun (x : ↑({v₀}ᶜ : Set V)) _ ↦ x.val) ?_ ?_ ?_ ?_
   · intro x _
-    exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp x.2, Finset.mem_univ _⟩
+    exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp x.property, Finset.mem_univ _⟩
   · intro x₁ _ x₂ _ h
     exact Subtype.ext h
   · intro y hy
@@ -451,12 +457,12 @@ private lemma card_labeledTreesWithDegree_eq_one_of_card_eq_two {V : Type*} [Fin
 private lemma card_labeledTreesWithDegree_leaf_step {V : Type*} [Fintype V] [DecidableEq V]
     (hV : 3 ≤ Fintype.card V) {d : V → ℕ} {v₀ : V} (hv₀ : d v₀ = 1) :
     (labeledTreesWithDegree V d).card =
-      ∑ u ∈ (Finset.univ : Finset ↑({v₀}ᶜ : Set V)).filter (fun u ↦ 2 ≤ d u.1),
+      ∑ u ∈ (Finset.univ : Finset ↑({v₀}ᶜ : Set V)).filter (fun u ↦ 2 ≤ d u.val),
         (labeledTreesWithDegree ↑({v₀}ᶜ : Set V)
-          (fun x ↦ if x = u then d x.1 - 1 else d x.1)).card := by
+          (fun x ↦ if x = u then d x.val - 1 else d x.val)).card := by
   let W : Type _ := ↑({v₀}ᶜ : Set V)
-  let d' : W → W → ℕ := fun u x ↦ if x = u then d x.1 - 1 else d x.1
-  let U : Finset W := Finset.univ.filter (fun u : W ↦ 2 ≤ d u.1)
+  let d' : W → W → ℕ := fun u x ↦ if x = u then d x.val - 1 else d x.val
+  let U : Finset W := Finset.univ.filter (fun u : W ↦ 2 ≤ d u.val)
   let S : Finset (Σ _ : W, SimpleGraph W) :=
     U.sigma (fun u ↦ labeledTreesWithDegree W (d' u))
   let emb : (Σ _ : W, SimpleGraph W) ↪ SimpleGraph V :=
@@ -475,25 +481,25 @@ private lemma card_labeledTreesWithDegree_leaf_step {V : Type*} [Fintype V] [Dec
         · rw [hv, neighborSet_attachLeaf_leaf, Set.ncard_singleton, hv₀]
         · let x : W := ⟨v, Set.mem_compl_singleton_iff.mpr hv⟩
           by_cases hxu : x = u
-          · have hvu : v = u.1 := congrArg Subtype.val hxu
+          · have hvu : v = u.val := congrArg Subtype.val hxu
             rw [hvu, ncard_neighborSet_attachLeaf_anchor, hdeg' u]
             simp only [d', ↓reduceIte]
             omega
-          · change ((attachLeaf v₀ u T').neighborSet x.1).ncard = d x.1
+          · change ((attachLeaf v₀ u T').neighborSet x.val).ncard = d x.val
             rw [ncard_neighborSet_attachLeaf_other v₀ u x hxu, hdeg' x]
             simp [d', hxu]
       have hsumV : ∑ v : V, ((attachLeaf v₀ u T').neighborSet v).ncard =
           2 * (Fintype.card V - 1) := by
         simp_rw [hdegV]
-        have hs : ∑ v : V, d v = d v₀ + ∑ x : W, d x.1 := sum_compl_singleton v₀ d
+        have hs : ∑ v : V, d v = d v₀ + ∑ x : W, d x.val := sum_compl_singleton v₀ d
         rw [hs, hv₀]
         have hsumW : ∑ x : W, d' u x = 2 * (Fintype.card W - 1) := by
           simpa [hdeg'] using hT'.sum_ncard_neighborSet
-        have hdiff : (∑ x : W, d' u x) + 1 = ∑ x : W, d x.1 := by
+        have hdiff : (∑ x : W, d' u x) + 1 = ∑ x : W, d x.val := by
           rw [← Finset.add_sum_erase Finset.univ (d' u) (Finset.mem_univ u),
-            ← Finset.add_sum_erase Finset.univ (fun x : W ↦ d x.1) (Finset.mem_univ u)]
+            ← Finset.add_sum_erase Finset.univ (fun x : W ↦ d x.val) (Finset.mem_univ u)]
           have herase : ∑ x ∈ (Finset.univ : Finset W).erase u, d' u x =
-              ∑ x ∈ (Finset.univ : Finset W).erase u, d x.1 :=
+              ∑ x ∈ (Finset.univ : Finset W).erase u, d x.val :=
             Finset.sum_congr rfl fun x hx ↦ by simp [d', (Finset.mem_erase.mp hx).1]
           rw [herase]
           simp only [d', ↓reduceIte]
@@ -523,20 +529,20 @@ private lemma card_labeledTreesWithDegree_leaf_step {V : Type*} [Fintype V] [Dec
         have hdeg_v₀ : T.degree v₀ = 1 := by rw [← T.ncard_neighborSet, hncard_v₀]
         exact ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hdeg_v₀,
           hT.isAcyclic.induce {v₀}ᶜ⟩
-      have hu2 : 2 ≤ d u.1 := by
+      have hu2 : 2 ≤ d u.val := by
         have h1 : 1 ≤ (T'.neighborSet u).ncard := hT'_tree.one_le_ncard_neighborSet hW_card u
-        have h2 : ((attachLeaf v₀ u T').neighborSet u.1).ncard = d u.1 := by rw [hT_eq, hdeg]
+        have h2 : ((attachLeaf v₀ u T').neighborSet u.val).ncard = d u.val := by rw [hT_eq, hdeg]
         rw [ncard_neighborSet_attachLeaf_anchor] at h2
         omega
       have hdeg' : ∀ x : W, (T'.neighborSet x).ncard = d' u x := by
         intro x
         by_cases hxu : x = u
         · rw [hxu]
-          have h2 : ((attachLeaf v₀ u T').neighborSet u.1).ncard = d u.1 := by rw [hT_eq, hdeg]
+          have h2 : ((attachLeaf v₀ u T').neighborSet u.val).ncard = d u.val := by rw [hT_eq, hdeg]
           rw [ncard_neighborSet_attachLeaf_anchor] at h2
           simp only [d', ↓reduceIte]
           omega
-        · have h2 : ((attachLeaf v₀ u T').neighborSet x.1).ncard = d x.1 := by rw [hT_eq, hdeg]
+        · have h2 : ((attachLeaf v₀ u T').neighborSet x.val).ncard = d x.val := by rw [hT_eq, hdeg]
           rw [ncard_neighborSet_attachLeaf_other v₀ u x hxu] at h2
           simp [d', hxu, h2]
       exact ⟨u, T', ⟨hu2, hT'_tree, hdeg'⟩, hT_eq⟩
@@ -562,70 +568,70 @@ private theorem card_labeledTreesWithDegree_mul_prod_factorial_aux :
       obtain ⟨v₀, hv₀⟩ := exists_eq_one_of_sum_two_mul_sub_one (by omega) hd_pos
         (by simpa [hn] using hd_sum)
       let W : Type _ := ↑({v₀}ᶜ : Set V)
-      let d' : W → W → ℕ := fun u x ↦ if x = u then d x.1 - 1 else d x.1
-      let U : Finset W := Finset.univ.filter (fun u : W ↦ 2 ≤ d u.1)
+      let d' : W → W → ℕ := fun u x ↦ if x = u then d x.val - 1 else d x.val
+      let U : Finset W := Finset.univ.filter (fun u : W ↦ 2 ≤ d u.val)
       have hW_card : Fintype.card W = n + 2 := by
         have hc : Fintype.card W = Fintype.card V - 1 := card_compl_singleton v₀
         omega
-      have hsumW : ∑ x : W, d x.1 = 2 * (n + 2) - 1 := by
-        have hs : ∑ v : V, d v = d v₀ + ∑ x : W, d x.1 := sum_compl_singleton v₀ d
+      have hsumW : ∑ x : W, d x.val = 2 * (n + 2) - 1 := by
+        have hs : ∑ v : V, d v = d v₀ + ∑ x : W, d x.val := sum_compl_singleton v₀ d
         omega
       rw [card_labeledTreesWithDegree_leaf_step hV3 hv₀, Finset.sum_mul]
       have hterm : ∀ u ∈ U,
           (labeledTreesWithDegree W (d' u)).card * (∏ v : V, (d v - 1).factorial) =
-            (d u.1 - 1) * n.factorial := by
+            (d u.val - 1) * n.factorial := by
         intro u hu
-        have hu2 : 2 ≤ d u.1 := (Finset.mem_filter.mp hu).2
+        have hu2 : 2 ≤ d u.val := (Finset.mem_filter.mp hu).2
         have hd'_pos : ∀ x : W, 1 ≤ d' u x := by
           intro x
           by_cases hxu : x = u
           · subst hxu; simp only [d', ↓reduceIte]; omega
-          · simp only [d', hxu, ↓reduceIte]; exact hd_pos x.1
+          · simp only [d', hxu, ↓reduceIte]; exact hd_pos x.val
         have hd'_sum : ∑ x : W, d' u x = 2 * ((n + 2) - 1) := by
-          have hdiff : (∑ x : W, d' u x) + 1 = ∑ x : W, d x.1 := by
+          have hdiff : (∑ x : W, d' u x) + 1 = ∑ x : W, d x.val := by
             rw [← Finset.add_sum_erase Finset.univ (d' u) (Finset.mem_univ u),
-              ← Finset.add_sum_erase Finset.univ (fun x : W ↦ d x.1) (Finset.mem_univ u)]
+              ← Finset.add_sum_erase Finset.univ (fun x : W ↦ d x.val) (Finset.mem_univ u)]
             have herase : ∑ x ∈ (Finset.univ : Finset W).erase u, d' u x =
-                ∑ x ∈ (Finset.univ : Finset W).erase u, d x.1 :=
+                ∑ x ∈ (Finset.univ : Finset W).erase u, d x.val :=
               Finset.sum_congr rfl fun x hx ↦ by simp [d', (Finset.mem_erase.mp hx).1]
             rw [herase]
             simp only [d', ↓reduceIte]
             omega
           omega
         have hprodV : ∏ v : V, (d v - 1).factorial =
-            (d u.1 - 1) * ∏ x : W, (d' u x - 1).factorial := by
+            (d u.val - 1) * ∏ x : W, (d' u x - 1).factorial := by
           rw [prod_compl_singleton v₀ (fun v ↦ (d v - 1).factorial), hv₀]
           simp only [Nat.sub_self, Nat.factorial_zero, one_mul]
-          rw [← Finset.mul_prod_erase Finset.univ (fun x : W ↦ (d x.1 - 1).factorial)
+          rw [← Finset.mul_prod_erase Finset.univ (fun x : W ↦ (d x.val - 1).factorial)
             (Finset.mem_univ u),
             ← Finset.mul_prod_erase Finset.univ (fun x : W ↦ (d' u x - 1).factorial)
             (Finset.mem_univ u), ← mul_assoc]
           congr 1
-          · obtain ⟨k, hk⟩ : ∃ k, d u.1 = k + 2 := ⟨d u.1 - 2, by omega⟩
+          · obtain ⟨k, hk⟩ : ∃ k, d u.val = k + 2 := ⟨d u.val - 2, by omega⟩
             simp [d', hk, Nat.factorial_succ]
           · refine Finset.prod_congr rfl fun x hx ↦ ?_
             simp [d', (Finset.mem_erase.mp hx).1]
         have hIH := card_labeledTreesWithDegree_mul_prod_factorial_aux (n + 2) hW_card (by omega)
           hd'_pos hd'_sum
         calc (labeledTreesWithDegree W (d' u)).card * ∏ v : V, (d v - 1).factorial
-            = (d u.1 - 1) *
+            = (d u.val - 1) *
                 ((labeledTreesWithDegree W (d' u)).card * ∏ x : W, (d' u x - 1).factorial) := by
                 rw [hprodV]; ring
-          _ = (d u.1 - 1) * n.factorial := by simpa using congrArg ((d u.1 - 1) * ·) hIH
+          _ = (d u.val - 1) * n.factorial := by simpa using congrArg ((d u.val - 1) * ·) hIH
       rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul]
-      have hsumU : ∑ u ∈ U, (d u.1 - 1) = n + 1 := by
-        have hsub : ∑ u ∈ U, (d u.1 - 1) = ∑ x : W, (d x.1 - 1) := by
+      have hsumU : ∑ u ∈ U, (d u.val - 1) = n + 1 := by
+        have hsub : ∑ u ∈ U, (d u.val - 1) = ∑ x : W, (d x.val - 1) := by
           refine Finset.sum_subset (Finset.subset_univ U) fun x _ hx ↦ ?_
-          have hx1 : ¬ 2 ≤ d x.1 := by simpa [U] using hx
-          have hxge := hd_pos x.1
+          have hx1 : ¬ 2 ≤ d x.val := by simpa [U] using hx
+          have hxge := hd_pos x.val
           omega
         rw [hsub]
-        have hadd : (∑ x : W, (d x.1 - 1)) + Fintype.card W = ∑ x : W, d x.1 := by
-          calc (∑ x : W, (d x.1 - 1)) + Fintype.card W
-              = ∑ x : W, (d x.1 - 1) + ∑ _ : W, 1 := by simp
-            _ = ∑ x : W, (d x.1 - 1 + 1) := (Finset.sum_add_distrib).symm
-            _ = ∑ x : W, d x.1 :=
-                Finset.sum_congr rfl fun x _ ↦ Nat.sub_add_cancel (hd_pos x.1)
+        have hadd : (∑ x : W, (d x.val - 1)) + Fintype.card W = ∑ x : W, d x.val := by
+          calc (∑ x : W, (d x.val - 1)) + Fintype.card W
+              = ∑ x : W, (d x.val - 1) + ∑ _ : W, 1 := by simp
+            _ = ∑ x : W, (d x.val - 1 + 1) := (Finset.sum_add_distrib).symm
+            _ = ∑ x : W, d x.val :=
+                Finset.sum_congr rfl fun x _ ↦ Nat.sub_add_cancel (hd_pos x.val)
         omega
       rw [hsumU]
       simpa [Nat.add_sub_cancel] using (Nat.factorial_succ n).symm

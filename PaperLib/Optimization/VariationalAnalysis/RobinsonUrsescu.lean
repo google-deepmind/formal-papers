@@ -56,6 +56,12 @@ Closed convex multifunction regularity and dual calculus in real Banach spaces:
   `VariationalAnalysis.exists_hasFDerivAt_ge_of_mem_frechetUpperSubdiff`.
 - `VariationalAnalysis.robinsonUrsescu_open_image_witness_real`,
   `VariationalAnalysis.zero_mem_frechetUpperSubdiff_neg_abs_zero`.
+
+## References
+
+* Amos Uderzo, *First-order approximations of multifunctions defined implicitly by "split"
+  feasibility problems with applications to optimization*, arXiv:2608.28319 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,45 +382,48 @@ private theorem closedBall_half_subset_image_unit_of_subset_closure
       exact (mul_le_mul_of_nonneg_left hξ_le hlam_pos.le).trans_eq (mul_one _)
   let Pack := {q : (X × Y) × (X × Y) // q.1 ∈ SetValuedMap.graph F}
   have hnext : ∀ (k : ℕ) (st : Pack),
-      st.1.2.1 = σ k • st.1.1.1 → st.1.2.2 = σ k • st.1.1.2 →
-      ‖z - st.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2) →
+      st.val.2.1 = σ k • st.val.1.1 → st.val.2.2 = σ k • st.val.1.2 →
+      ‖z - st.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2) →
       ∃ st' : Pack,
-        st'.1.2.1 = σ (k + 1) • st'.1.1.1 ∧
-        st'.1.2.2 = σ (k + 1) • st'.1.1.2 ∧
-        ‖z - st'.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * (r / 2) ∧
-        ‖st'.1.2.1 - st.1.2.1‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) := by
+        st'.val.2.1 = σ (k + 1) • st'.val.1.1 ∧
+        st'.val.2.2 = σ (k + 1) • st'.val.1.2 ∧
+        ‖z - st'.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * (r / 2) ∧
+        ‖st'.val.2.1 - st.val.2.1‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) := by
     intro k st hu hw herr
     obtain ⟨a', b', u', w', hab', hu', hw', herr', hdu'⟩ :=
-      hstep k st.1.1.1 st.1.1.2 st.1.2.1 st.1.2.2 st.2 hu hw herr
+      hstep k st.val.1.1 st.val.1.2 st.val.2.1 st.val.2.2 st.property hu hw herr
     exact ⟨⟨((a', b'), (u', w')), hab'⟩, hu', hw', herr', hdu'⟩
   let st0 : Pack := ⟨(((0 : X), (0 : Y)), ((0 : X), (0 : Y))), h0_mem⟩
-  have hst0_u : st0.1.2.1 = σ 0 • st0.1.1.1 := by simp [st0, σ]
-  have hst0_w : st0.1.2.2 = σ 0 • st0.1.1.2 := by simp [st0, σ]
-  have hst0_err : ‖z - st0.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (0 : ℕ) * (r / 2) := by
+  have hst0_u : st0.val.2.1 = σ 0 • st0.val.1.1 := by simp [st0, σ]
+  have hst0_w : st0.val.2.2 = σ 0 • st0.val.1.2 := by simp [st0, σ]
+  have hst0_err : ‖z - st0.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (0 : ℕ) * (r / 2) := by
     simpa [st0, Metric.mem_closedBall, dist_zero_right] using hz
   let recStep (k : ℕ)
-      (h : {st : Pack // st.1.2.1 = σ k • st.1.1.1 ∧ st.1.2.2 = σ k • st.1.1.2 ∧
-        ‖z - st.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2)}) :
-      {st' : Pack // st'.1.2.1 = σ (k + 1) • st'.1.1.1 ∧ st'.1.2.2 = σ (k + 1) • st'.1.1.2 ∧
-        ‖z - st'.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * (r / 2)} :=
-    let ex := hnext k h.1 h.2.1 h.2.2.1 h.2.2.2
+      (h : {st : Pack // st.val.2.1 = σ k • st.val.1.1 ∧ st.val.2.2 = σ k • st.val.1.2 ∧
+        ‖z - st.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2)}) :
+      {st' : Pack // st'.val.2.1 = σ (k + 1) • st'.val.1.1 ∧ st'.val.2.2 = σ (k + 1) • st'.val.1.2 ∧
+        ‖z - st'.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) * (r / 2)} :=
+    let ex := hnext k h.val h.property.1 h.property.2.1 h.property.2.2
     ⟨Classical.choose ex, (Classical.choose_spec ex).1, (Classical.choose_spec ex).2.1,
       (Classical.choose_spec ex).2.2.1⟩
-  let seq : ∀ k : ℕ, {st : Pack // st.1.2.1 = σ k • st.1.1.1 ∧ st.1.2.2 = σ k • st.1.1.2 ∧
-      ‖z - st.1.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2)} :=
+  let seq : ∀ k : ℕ, {st : Pack // st.val.2.1 = σ k • st.val.1.1 ∧ st.val.2.2 = σ k • st.val.1.2 ∧
+      ‖z - st.val.2.2‖ ≤ ((2 : ℝ)⁻¹) ^ k * (r / 2)} :=
     Nat.rec ⟨st0, hst0_u, hst0_w, hst0_err⟩ recStep
-  have hdu : ∀ k : ℕ, ‖(seq (k + 1)).1.1.2.1 - (seq k).1.1.2.1‖ ≤ ((2 : ℝ)⁻¹) ^ (k + 1) := fun k ↦
-    (Classical.choose_spec (hnext k (seq k).1 (seq k).2.1 (seq k).2.2.1 (seq k).2.2.2)).2.2.2
-  have hu_norm : ∀ k : ℕ, ‖(seq k).1.1.2.1‖ ≤ σ k := fun k ↦ by
+  have hdu : ∀ k : ℕ, ‖(seq (k + 1)).val.val.2.1 - (seq k).val.val.2.1‖ ≤
+      ((2 : ℝ)⁻¹) ^ (k + 1) := fun k ↦
+    (Classical.choose_spec (hnext k (seq k).val (seq k).property.1 (seq k).property.2.1
+        (seq k).property.2.2)).2.2.2
+  have hu_norm : ∀ k : ℕ, ‖(seq k).val.val.2.1‖ ≤ σ k := fun k ↦ by
     induction k with
     | zero => simp [seq, st0, σ]
     | succ k ih =>
       calc
-        ‖(seq (k + 1)).1.1.2.1‖
-          ≤ ‖(seq k).1.1.2.1‖ + ‖(seq (k + 1)).1.1.2.1 - (seq k).1.1.2.1‖ := norm_le_insert' _ _
+        ‖(seq (k + 1)).val.val.2.1‖
+          ≤ ‖(seq k).val.val.2.1‖ + ‖(seq (k + 1)).val.val.2.1 - (seq k).val.val.2.1‖ :=
+              norm_le_insert' _ _
         _ ≤ σ k + ((2 : ℝ)⁻¹) ^ (k + 1) := add_le_add ih (hdu k)
         _ = σ (k + 1) := (hσ_succ k).symm
-  have hu_cauchy : CauchySeq (fun k ↦ (seq k).1.1.2.1) :=
+  have hu_cauchy : CauchySeq (fun k ↦ (seq k).val.val.2.1) :=
     cauchySeq_of_le_geometric ((2 : ℝ)⁻¹) 1 (by norm_num) fun k ↦ by
       rw [dist_comm, dist_eq_norm, one_mul]
       exact (hdu k).trans (pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.le_succ k))
@@ -423,14 +432,14 @@ private theorem closedBall_half_subset_image_unit_of_subset_closure
     rw [Metric.mem_closedBall, dist_zero_right]
     exact le_of_tendsto' huLim.norm fun k ↦
       (hu_norm k).trans (sub_le_self 1 (pow_nonneg (by positivity) k))
-  have hw_lim : Tendsto (fun k ↦ (seq k).1.1.2.2) atTop (𝓝 z) := by
+  have hw_lim : Tendsto (fun k ↦ (seq k).val.val.2.2) atTop (𝓝 z) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have h0_mul : Tendsto (fun k : ℕ ↦ ((2 : ℝ)⁻¹) ^ k * (r / 2)) atTop (𝓝 (0 * (r / 2))) :=
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by norm_num)).mul_const (r / 2)
     rw [zero_mul] at h0_mul
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) h0_mul
     rw [norm_sub_rev]
-    exact (seq k).2.2.2
+    exact (seq k).property.2.2
   have hσ_lim : Tendsto (fun k ↦ σ (k + 1)) atTop (𝓝 (1 : ℝ)) := by
     have hpow : Tendsto (fun k : ℕ ↦ ((2 : ℝ)⁻¹) ^ (k + 1)) atTop (𝓝 (0 : ℝ)) :=
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by norm_num)).comp
@@ -438,23 +447,23 @@ private theorem closedBall_half_subset_image_unit_of_subset_closure
     simpa [σ] using tendsto_const_nhds.sub hpow
   have hσ_inv_lim : Tendsto (fun k ↦ (σ (k + 1))⁻¹) atTop (𝓝 (1 : ℝ)) := by
     simpa using hσ_lim.inv₀ one_ne_zero
-  have ha_lim : Tendsto (fun k ↦ (seq (k + 1)).1.1.1.1) atTop (𝓝 uLim) := by
-    have heq : (fun k ↦ (seq (k + 1)).1.1.1.1) =
-        fun k ↦ (σ (k + 1))⁻¹ • (seq (k + 1)).1.1.2.1 := by
+  have ha_lim : Tendsto (fun k ↦ (seq (k + 1)).val.val.1.1) atTop (𝓝 uLim) := by
+    have heq : (fun k ↦ (seq (k + 1)).val.val.1.1) =
+        fun k ↦ (σ (k + 1))⁻¹ • (seq (k + 1)).val.val.2.1 := by
       ext k
-      rw [(seq (k + 1)).2.1, inv_smul_smul₀ (hσ_pos k).ne']
+      rw [(seq (k + 1)).property.1, inv_smul_smul₀ (hσ_pos k).ne']
     rw [heq]
     simpa using hσ_inv_lim.smul (huLim.comp (tendsto_add_atTop_nat 1))
-  have hb_lim : Tendsto (fun k ↦ (seq (k + 1)).1.1.1.2) atTop (𝓝 z) := by
-    have heq : (fun k ↦ (seq (k + 1)).1.1.1.2) =
-        fun k ↦ (σ (k + 1))⁻¹ • (seq (k + 1)).1.1.2.2 := by
+  have hb_lim : Tendsto (fun k ↦ (seq (k + 1)).val.val.1.2) atTop (𝓝 z) := by
+    have heq : (fun k ↦ (seq (k + 1)).val.val.1.2) =
+        fun k ↦ (σ (k + 1))⁻¹ • (seq (k + 1)).val.val.2.2 := by
       ext k
-      rw [(seq (k + 1)).2.2.1, inv_smul_smul₀ (hσ_pos k).ne']
+      rw [(seq (k + 1)).property.2.1, inv_smul_smul₀ (hσ_pos k).ne']
     rw [heq]
     simpa using hσ_inv_lim.smul (hw_lim.comp (tendsto_add_atTop_nat 1))
   have huz_graph : (uLim, z) ∈ SetValuedMap.graph F :=
     hF_closed.mem_of_tendsto (ha_lim.prodMk_nhds hb_lim)
-      (Eventually.of_forall fun k ↦ (seq (k + 1)).1.2)
+      (Eventually.of_forall fun k ↦ (seq (k + 1)).val.property)
   exact SetValuedMap.mem_image_iff.mpr ⟨uLim, huLim_ball, huz_graph⟩
 
 /-- **Robinson–Ursescu Open Mapping Theorem**: if `F : X → Set Y` is a multifunction between real
@@ -911,13 +920,6 @@ end PolarConeDefs
 
 section PolarConeCalculus
 
-/-- Compatibility between `VariationalAnalysis.evalPairing E` and `(topDualPairing ℝ E).flip`. -/
-private lemma evalPairing_eq_topDualPairing_flip {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] :
-    evalPairing E = (topDualPairing ℝ E).flip := by
-  ext x ξ
-  rfl
-
 /-- Every polar cone `polarCone K` has closed preimage in `WeakDual ℝ E`. -/
 private theorem isClosed_preimage_toStrongDual_polarCone
     {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (K : Set E) :
@@ -928,7 +930,7 @@ private theorem isClosed_preimage_toStrongDual_polarCone
     simp [mem_polarCone_iff]
   rw [heq]
   exact isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦
-    isClosed_le (WeakDual.eval_continuous x) continuous_const
+    isClosed_le (WeakDual.continuous_eval continuous_id x) continuous_const
 
 /-- Primal bipolarity for a closed convex cone in a real seminormed space: if `x ∉ K`, there
 exists `ξ ∈ polarCone K` with `0 < ξ x`. -/
@@ -1019,7 +1021,8 @@ private lemma infimalConv_eq_infConv {G : Type*} [AddCommGroup G] (f g : G → E
 `0 ∈ interior (Ω₁ - Ω₂)` on a real Banach space: if `Ω₁, Ω₂ ⊆ E` are closed and convex,
 `(Ω₁ ∩ Ω₂).Nonempty`, `0 ∈ interior (Ω₁ - Ω₂)`, and `∀ x ∈ Ω₁ ∩ Ω₂, xStar x ≤ c`, then there
 exists `η : StrongDual ℝ E` such that
-`supportFun (evalPairing E) Ω₁ η + supportFun (evalPairing E) Ω₂ (xStar - η) ≤ c`. -/
+`supportFun (topDualPairing ℝ E).flip Ω₁ η + supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) ≤
+  c`. -/
 private theorem exists_supportFun_add_le_of_robinson
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {Ω₁ Ω₂ : Set E} (hΩ₁_closed : IsClosed Ω₁) (hΩ₁_conv : Convex ℝ Ω₁)
@@ -1028,8 +1031,8 @@ private theorem exists_supportFun_add_le_of_robinson
     (hqual : (0 : E) ∈ interior (Ω₁ - Ω₂))
     {xStar : StrongDual ℝ E} {c : ℝ} (hc : ∀ x ∈ Ω₁ ∩ Ω₂, xStar x ≤ c) :
     ∃ η : StrongDual ℝ E,
-      supportFun (evalPairing E) Ω₁ η + supportFun (evalPairing E) Ω₂ (xStar - η) ≤
-        (c : EReal) := by
+      supportFun (topDualPairing ℝ E).flip Ω₁ η +
+        supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) ≤ (c : EReal) := by
   obtain ⟨x₀, hx₀₁, hx₀₂⟩ := hinter_ne
   let F : E × E → Set E := fun p ↦ {w | p.1 ∈ Ω₁ ∧ p.2 ∈ Ω₂ ∧ p.1 - p.2 = w}
   have hF_graph : SetValuedMap.graph F =
@@ -1219,38 +1222,41 @@ private theorem exists_supportFun_add_le_of_robinson
       ring
     linarith
   refine ⟨η, ?_⟩
-  have hsup₁_le : supportFun (evalPairing E) Ω₁ η ≤ ((c - (xStar - η) x₀ : ℝ) : EReal) :=
-    (supportFun_le_iff (evalPairing E)).mpr fun u₁ hu₁ ↦ by
-      rw [evalPairing_apply, EReal.coe_le_coe_iff]
+  have hsup₁_le :
+      supportFun (topDualPairing ℝ E).flip Ω₁ η ≤ ((c - (xStar - η) x₀ : ℝ) : EReal) :=
+    (supportFun_le_iff (topDualPairing ℝ E).flip).mpr fun u₁ hu₁ ↦ by
+      rw [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff]
       linarith [hpair_le u₁ hu₁ x₀ hx₀₂]
-  have hsup₂_le : supportFun (evalPairing E) Ω₂ (xStar - η) ≤ ((c - η x₀ : ℝ) : EReal) :=
-    (supportFun_le_iff (evalPairing E)).mpr fun u₂ hu₂ ↦ by
-      rw [evalPairing_apply, EReal.coe_le_coe_iff]
+  have hsup₂_le :
+      supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) ≤ ((c - η x₀ : ℝ) : EReal) :=
+    (supportFun_le_iff (topDualPairing ℝ E).flip).mpr fun u₂ hu₂ ↦ by
+      rw [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff]
       linarith [hpair_le x₀ hx₀₁ u₂ hu₂]
-  have hsup₁_top : supportFun (evalPairing E) Ω₁ η ≠ ⊤ :=
+  have hsup₁_top : supportFun (topDualPairing ℝ E).flip Ω₁ η ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top _) hsup₁_le
-  have hsup₂_top : supportFun (evalPairing E) Ω₂ (xStar - η) ≠ ⊤ :=
+  have hsup₂_top : supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top _) hsup₂_le
-  have hsup₁_bot : supportFun (evalPairing E) Ω₁ η ≠ ⊥ := fun hb ↦
-    EReal.coe_ne_bot (η x₀) (le_bot_iff.mp ((le_supportFun (evalPairing E) hx₀₁ η).trans_eq hb))
-  have hsup₂_bot : supportFun (evalPairing E) Ω₂ (xStar - η) ≠ ⊥ := fun hb ↦
+  have hsup₁_bot : supportFun (topDualPairing ℝ E).flip Ω₁ η ≠ ⊥ := fun hb ↦
+    EReal.coe_ne_bot (η x₀)
+      (le_bot_iff.mp ((le_supportFun (topDualPairing ℝ E).flip hx₀₁ η).trans_eq hb))
+  have hsup₂_bot : supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) ≠ ⊥ := fun hb ↦
     EReal.coe_ne_bot ((xStar - η) x₀)
-      (le_bot_iff.mp ((le_supportFun (evalPairing E) hx₀₂ (xStar - η)).trans_eq hb))
-  set s₁ : ℝ := (supportFun (evalPairing E) Ω₁ η).toReal
-  set s₂ : ℝ := (supportFun (evalPairing E) Ω₂ (xStar - η)).toReal
-  have hs₁_eq : (s₁ : EReal) = supportFun (evalPairing E) Ω₁ η :=
+      (le_bot_iff.mp ((le_supportFun (topDualPairing ℝ E).flip hx₀₂ (xStar - η)).trans_eq hb))
+  set s₁ : ℝ := (supportFun (topDualPairing ℝ E).flip Ω₁ η).toReal
+  set s₂ : ℝ := (supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η)).toReal
+  have hs₁_eq : (s₁ : EReal) = supportFun (topDualPairing ℝ E).flip Ω₁ η :=
     EReal.coe_toReal hsup₁_top hsup₁_bot
-  have hs₂_eq : (s₂ : EReal) = supportFun (evalPairing E) Ω₂ (xStar - η) :=
+  have hs₂_eq : (s₂ : EReal) = supportFun (topDualPairing ℝ E).flip Ω₂ (xStar - η) :=
     EReal.coe_toReal hsup₂_top hsup₂_bot
   rw [← hs₁_eq, ← hs₂_eq, ← EReal.coe_add, EReal.coe_le_coe_iff]
   have hs₁_le : s₁ ≤ c - s₂ := by
     rw [← EReal.coe_le_coe_iff, hs₁_eq]
-    refine (supportFun_le_iff (evalPairing E)).mpr fun u₁ hu₁ ↦ ?_
-    rw [evalPairing_apply, EReal.coe_le_coe_iff]
+    refine (supportFun_le_iff (topDualPairing ℝ E).flip).mpr fun u₁ hu₁ ↦ ?_
+    rw [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff]
     have hu₂_bound : s₂ ≤ c - η u₁ := by
       rw [← EReal.coe_le_coe_iff, hs₂_eq]
-      refine (supportFun_le_iff (evalPairing E)).mpr fun u₂ hu₂ ↦ ?_
-      rw [evalPairing_apply, EReal.coe_le_coe_iff]
+      refine (supportFun_le_iff (topDualPairing ℝ E).flip).mpr fun u₂ hu₂ ↦ ?_
+      rw [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff]
       linarith [hpair_le u₁ hu₁ u₂ hu₂]
     linarith
   linarith
@@ -1269,20 +1275,20 @@ theorem polarCone_inter_eq_add_of_robinson
   refine Subset.antisymm (fun ξ hξ ↦ ?_) ?_
   · obtain ⟨η, hη_le⟩ := exists_supportFun_add_le_of_robinson
       hK₁_closed hK₁_conv hK₂_closed hK₂_conv ⟨0, hK₁0, hK₂0⟩ hqual (xStar := ξ) (c := 0) hξ
-    have h1_ge0 : (0 : EReal) ≤ supportFun (evalPairing E) K₁ η := by
-      simpa using le_supportFun (evalPairing E) hK₁0 η
-    have h2_ge0 : (0 : EReal) ≤ supportFun (evalPairing E) K₂ (ξ - η) := by
-      simpa using le_supportFun (evalPairing E) hK₂0 (ξ - η)
-    have h1_le0 : supportFun (evalPairing E) K₁ η ≤ 0 :=
+    have h1_ge0 : (0 : EReal) ≤ supportFun (topDualPairing ℝ E).flip K₁ η := by
+      simpa using le_supportFun (topDualPairing ℝ E).flip hK₁0 η
+    have h2_ge0 : (0 : EReal) ≤ supportFun (topDualPairing ℝ E).flip K₂ (ξ - η) := by
+      simpa using le_supportFun (topDualPairing ℝ E).flip hK₂0 (ξ - η)
+    have h1_le0 : supportFun (topDualPairing ℝ E).flip K₁ η ≤ 0 :=
       (le_add_of_nonneg_right h2_ge0).trans hη_le
-    have h2_le0 : supportFun (evalPairing E) K₂ (ξ - η) ≤ 0 :=
+    have h2_le0 : supportFun (topDualPairing ℝ E).flip K₂ (ξ - η) ≤ 0 :=
       (le_add_of_nonneg_left h1_ge0).trans hη_le
     have hη_K₁ : η ∈ polarCone K₁ := fun x hx ↦ by
-      have h := (supportFun_le_iff (evalPairing E)).mp h1_le0 x hx
-      rwa [evalPairing_apply, EReal.coe_nonpos] at h
+      have h := (supportFun_le_iff (topDualPairing ℝ E).flip).mp h1_le0 x hx
+      rwa [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_nonpos] at h
     have hξη_K₂ : ξ - η ∈ polarCone K₂ := fun x hx ↦ by
-      have h := (supportFun_le_iff (evalPairing E)).mp h2_le0 x hx
-      rwa [evalPairing_apply, EReal.coe_nonpos] at h
+      have h := (supportFun_le_iff (topDualPairing ℝ E).flip).mp h2_le0 x hx
+      rwa [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_nonpos] at h
     exact ⟨η, hη_K₁, ξ - η, hξη_K₂, add_sub_cancel η ξ⟩
   · rintro _ ⟨ξ₁, hξ₁, ξ₂, hξ₂, rfl⟩ x ⟨hx₁, hx₂⟩
     exact add_nonpos (hξ₁ x hx₁) (hξ₂ x hx₂)
@@ -1290,8 +1296,9 @@ theorem polarCone_inter_eq_add_of_robinson
 /-- **Support Function Infimal Convolution under Qualification**: for closed convex subsets
 `Ω₁, Ω₂ ⊆ E` of a real Banach space `E` satisfying either `(interior Ω₁ ∩ Ω₂).Nonempty` or
 `0 ∈ interior (Ω₁ - Ω₂) ∧ Bornology.IsBounded Ω₂`, for every `xStar : StrongDual ℝ E`,
-`supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar =
-  infConv (supportFun (evalPairing E) Ω₁) (supportFun (evalPairing E) Ω₂) xStar`. -/
+`supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar =
+  infConv (supportFun (topDualPairing ℝ E).flip Ω₁)
+    (supportFun (topDualPairing ℝ E).flip Ω₂) xStar`. -/
 theorem supportFun_inter_eq_infConv_strongDual
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {Ω₁ Ω₂ : Set E} (hΩ₁_closed : IsClosed Ω₁) (hΩ₁_conv : Convex ℝ Ω₁)
@@ -1299,8 +1306,9 @@ theorem supportFun_inter_eq_infConv_strongDual
     (hqual : (interior Ω₁ ∩ Ω₂).Nonempty ∨
       ((0 : E) ∈ interior (Ω₁ - Ω₂) ∧ Bornology.IsBounded Ω₂))
     (xStar : StrongDual ℝ E) :
-    supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar =
-      infConv (supportFun (evalPairing E) Ω₁) (supportFun (evalPairing E) Ω₂) xStar := by
+    supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar =
+      infConv (supportFun (topDualPairing ℝ E).flip Ω₁)
+        (supportFun (topDualPairing ℝ E).flip Ω₂) xStar := by
   rcases hqual with ⟨x₀, hx₀_int, hx₀₂⟩ | ⟨h0_int, hΩ₂_bdd⟩
   · have hqual_fr : ∃ z₀ : E, charIndicator Ω₂ z₀ ≠ ⊤ ∧ charIndicator Ω₁ z₀ ≠ ⊤ ∧
         ∃ M : ℝ, ∀ᶠ w in 𝓝 z₀, charIndicator Ω₁ w ≤ (M : EReal) := by
@@ -1312,7 +1320,7 @@ theorem supportFun_inter_eq_infConv_strongDual
       (convex_epigraph_charIndicator_iff.mpr hΩ₁_conv)
       (charIndicator_ne_bot Ω₂) (charIndicator_ne_bot Ω₁) hqual_fr
     have hval := congrFun hfr xStar
-    rw [← evalPairing_eq_topDualPairing_flip, ← charIndicator_inter Ω₂ Ω₁, Set.inter_comm,
+    rw [← charIndicator_inter Ω₂ Ω₁, Set.inter_comm,
       fenchelConjugate_charIndicator, fenchelConjugate_charIndicator,
       fenchelConjugate_charIndicator, infimalConv_eq_infConv, infConv_comm] at hval
     exact hval
@@ -1320,31 +1328,34 @@ theorem supportFun_inter_eq_infConv_strongDual
     have hx₁_eq : x₁ = x₂ := sub_eq_zero.mp h0_eq
     subst hx₁_eq
     have hinter_ne : (Ω₁ ∩ Ω₂).Nonempty := ⟨x₁, hx₁, hx₂⟩
-    have hle : supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar ≤
-        infConv (supportFun (evalPairing E) Ω₁) (supportFun (evalPairing E) Ω₂) xStar := by
-      have h := TauCeti.fenchelConjugate_add_le_infimalConv (evalPairing E)
+    have hle : supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar ≤
+        infConv (supportFun (topDualPairing ℝ E).flip Ω₁)
+          (supportFun (topDualPairing ℝ E).flip Ω₂) xStar := by
+      have h := TauCeti.fenchelConjugate_add_le_infimalConv (topDualPairing ℝ E).flip
         (charIndicator_ne_bot Ω₁) (charIndicator_ne_bot Ω₂)
         ⟨x₁, by simp [hx₁], by simp [hx₂]⟩ xStar
       rwa [← charIndicator_inter Ω₁ Ω₂, fenchelConjugate_charIndicator,
         fenchelConjugate_charIndicator, fenchelConjugate_charIndicator,
         infimalConv_eq_infConv] at h
-    rcases eq_or_ne (supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar) ⊤ with htop | hne_top
+    rcases eq_or_ne (supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar) ⊤ with htop | hne_top
     · exact le_antisymm hle (htop ▸ le_top)
     · have hmem_inter : x₁ ∈ Ω₁ ∩ Ω₂ := ⟨hx₁, hx₂⟩
-      have hne_bot : supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar ≠ ⊥ := fun hb ↦
+      have hne_bot : supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar ≠ ⊥ := fun hb ↦
         EReal.coe_ne_bot (xStar x₁)
-          (le_bot_iff.mp ((le_supportFun (evalPairing E) hmem_inter xStar).trans_eq hb))
-      set c : ℝ := (supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar).toReal
-      have hc_eq : (c : EReal) = supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar :=
+          (le_bot_iff.mp
+            ((le_supportFun (topDualPairing ℝ E).flip hmem_inter xStar).trans_eq hb))
+      set c : ℝ := (supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar).toReal
+      have hc_eq : (c : EReal) = supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar :=
         EReal.coe_toReal hne_top hne_bot
       have hc_bound : ∀ x ∈ Ω₁ ∩ Ω₂, xStar x ≤ c := fun x hx ↦ by
-        have h := (le_supportFun (evalPairing E) hx xStar).trans_eq hc_eq.symm
-        rw [evalPairing_apply, EReal.coe_le_coe_iff] at h
+        have h := (le_supportFun (topDualPairing ℝ E).flip hx xStar).trans_eq hc_eq.symm
+        rw [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff] at h
         exact h
       obtain ⟨η, hη_le⟩ := exists_supportFun_add_le_of_robinson
         hΩ₁_closed hΩ₁_conv hΩ₂_closed hΩ₂_conv hinter_ne h0_int hc_bound
-      have hge : infConv (supportFun (evalPairing E) Ω₁) (supportFun (evalPairing E) Ω₂) xStar ≤
-          supportFun (evalPairing E) (Ω₁ ∩ Ω₂) xStar := by
+      have hge : infConv (supportFun (topDualPairing ℝ E).flip Ω₁)
+          (supportFun (topDualPairing ℝ E).flip Ω₂) xStar ≤
+          supportFun (topDualPairing ℝ E).flip (Ω₁ ∩ Ω₂) xStar := by
         rw [← hc_eq]
         exact (infConv_le_add _ _ xStar η).trans hη_le
       exact le_antisymm hle hge

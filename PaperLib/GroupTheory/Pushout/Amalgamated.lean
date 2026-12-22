@@ -47,6 +47,11 @@ cyclic groups (specializing to the Klein bottle group $\mathbb{Z} *_{2\mathbb{Z}
   `Group.not_isPushoutSquare_powTwo_id_of_zpowers_eq_top`, `Group.not_isPushoutSquare_powTwo_id`,
   `Group.exists_nontrivial_not_isPushoutSquare`: non-abelian squaring amalgams over infinite cyclic
   groups and non-pushout witnesses
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

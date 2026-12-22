@@ -48,6 +48,11 @@ real inner product spaces:
   `Optimization.mem_epigraphBoltyanskiCone_iff`, `Optimization.isBoltyanskiCone_epigraphOn`.
 * `Optimization.exists_hyperplane_sep_boltyanskiCones`.
 * `Optimization.not_hyperplane_sep_subspaces_witness`.
+
+## References
+
+* Cristina Cipriani, Alessandro Scagliotti, Tobias Wöhrer, *A minimax optimal control approach
+  for robust neural ODEs*, arXiv:2310.17584 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -812,35 +817,37 @@ private lemma exists_hyperplane_sep_boltyanskiCones_aux {E : Type*} [NormedAddCo
   let Φ_map : C(Metric.closedBall (0 : E) r, Metric.closedBall (0 : E) r) :=
     ⟨hΦ_maps.restrict Φ_raw _ _, hΦ_cont.mapsToRestrict hΦ_maps⟩
   obtain ⟨z_star, hz_fix⟩ := TauCeti.brouwerFixedPoint_closedBall (0 : E) hr_pos.le Φ_map
-  have hy_star_eq : F₁ (c₁ t z_star.1) = F₂ (c₂ t z_star.1) := by
-    have hsmul0 : t⁻¹ • (F₁ (c₁ t z_star.1) - F₂ (c₂ t z_star.1)) = 0 :=
+  have hy_star_eq : F₁ (c₁ t z_star.val) = F₂ (c₂ t z_star.val) := by
+    have hsmul0 : t⁻¹ • (F₁ (c₁ t z_star.val) - F₂ (c₂ t z_star.val)) = 0 :=
       sub_eq_self.1 (congrArg Subtype.val hz_fix)
     exact sub_eq_zero.1 ((smul_eq_zero_iff_right (inv_ne_zero ht_pos.ne')).1 hsmul0)
-  set y_star := F₁ (c₁ t z_star.1)
+  set y_star := F₁ (c₁ t z_star.val)
   have hy_star_ball : y_star ∈ Metric.ball y r₀ := by
     rw [Metric.mem_ball, dist_eq_norm]
-    have hdecomp : y_star - y = L₁ (c₁ t z_star.1) +
-        (F₁ (c₁ t z_star.1) - (y + L₁ (c₁ t z_star.1))) := by abel
-    have hL₁_norm : ‖L₁ (c₁ t z_star.1)‖ ≤ ‖L₁_clm‖ * (M * t) :=
+    have hdecomp : y_star - y = L₁ (c₁ t z_star.val) +
+        (F₁ (c₁ t z_star.val) - (y + L₁ (c₁ t z_star.val))) := by abel
+    have hL₁_norm : ‖L₁ (c₁ t z_star.val)‖ ≤ ‖L₁_clm‖ * (M * t) :=
       (L₁_clm.le_opNorm _).trans (mul_le_mul_of_nonneg_left
-        (hc₁_norm ht_pos.le z_star.1 z_star.2) (norm_nonneg L₁_clm))
+        (hc₁_norm ht_pos.le z_star.val z_star.property) (norm_nonneg L₁_clm))
     have hupper : (‖L₁_clm‖ * M + 1) * t ≤ r₀ / 2 := mul_le_half_of_le_div hL₁_clm_pos
       ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
-    have htri : ‖y_star - y‖ ≤ ‖L₁ (c₁ t z_star.1)‖ +
-        ‖F₁ (c₁ t z_star.1) - (y + L₁ (c₁ t z_star.1))‖ := by rw [hdecomp]; exact norm_add_le _ _
-    have hρ₁ := hρ₁_bound z_star.1 z_star.2
+    have htri : ‖y_star - y‖ ≤ ‖L₁ (c₁ t z_star.val)‖ +
+        ‖F₁ (c₁ t z_star.val) - (y + L₁ (c₁ t z_star.val))‖ := by
+            rw [hdecomp]; exact norm_add_le _ _
+    have hρ₁ := hρ₁_bound z_star.val z_star.property
     nlinarith [hr_lt_one, ht_pos, half_lt_self hr₀_pos]
   have hy_star_ne : y_star ≠ y := fun heq ↦ by
     have h0 : ‖y_star - y‖ = 0 := by rw [heq, sub_self, norm_zero]
-    have hdecomp : y_star - y = L₁ (c₁ t z_star.1) +
-        (F₁ (c₁ t z_star.1) - (y + L₁ (c₁ t z_star.1))) := by abel
-    have hlow := norm_sub_norm_le (L₁ (c₁ t z_star.1))
-      (-(F₁ (c₁ t z_star.1) - (y + L₁ (c₁ t z_star.1))))
+    have hdecomp : y_star - y = L₁ (c₁ t z_star.val) +
+        (F₁ (c₁ t z_star.val) - (y + L₁ (c₁ t z_star.val))) := by abel
+    have hlow := norm_sub_norm_le (L₁ (c₁ t z_star.val))
+      (-(F₁ (c₁ t z_star.val) - (y + L₁ (c₁ t z_star.val))))
     rw [norm_neg, sub_neg_eq_add, ← hdecomp] at hlow
-    nlinarith [hL₁c₁_lower ht_pos.le z_star.1 z_star.2, hρ₁_bound z_star.1 z_star.2]
+    nlinarith [hL₁c₁_lower ht_pos.le z_star.val z_star.property, hρ₁_bound z_star.val
+        z_star.property]
   have hmem_inter : y_star ∈ K₁ ∩ K₂ ∩ Metric.ball y r₀ :=
-    ⟨⟨hF₁_mem _ (hc₁_ball_δ z_star.1 z_star.2),
-      hy_star_eq ▸ hF₂_mem _ (hc₂_ball_δ z_star.1 z_star.2)⟩, hy_star_ball⟩
+    ⟨⟨hF₁_mem _ (hc₁_ball_δ z_star.val z_star.property),
+      hy_star_eq ▸ hF₂_mem _ (hc₂_ball_δ z_star.val z_star.property)⟩, hy_star_ball⟩
   rw [hr₀_eq, Set.mem_singleton_iff] at hmem_inter; exact hy_star_ne hmem_inter
 
 /-- **Linear separation of Boltyanski approximating cones**: in a finite-dimensional real inner

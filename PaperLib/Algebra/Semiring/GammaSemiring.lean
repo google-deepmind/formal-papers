@@ -47,6 +47,11 @@ witnesses.
   nontrivial witnesses separating $\mathbb{Z}_{\le 0}$ (`NegSubsemiring (Subsemiring.nonneg ℤ)`)
   as a non-group commutative $\Gamma$-semiring from the commutative additive-group
   $\Gamma$-semiring `MulGamma (Fin 2 → ℤ)`.
+
+## References
+
+* Soumi Basu, Bedanta Bose, *Zero-Set Intersection Graph On C+(X)*, arXiv:2407.08235 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1200,7 +1205,7 @@ theorem neg_mul_apply_negOne_mem (Φ : GammaSemiringEquiv (NegSubsemiring P)
     (NegSubsemiring P) (NegSubsemiring Q) (NegSubsemiring Q)) (h : Q) :
     -((h : S) * (Φ (negOne P)).val) ∈ Q := by
   rw [← mul_neg]
-  exact Q.mul_mem h.2 (Φ (negOne P)).neg_mem
+  exact Q.mul_mem h.property (Φ (negOne P)).neg_mem
 
 /-- Reverse construction: any binary $\Gamma$-semiring isomorphism
 $\Phi : (-P, -P) \simeq_\Gamma (-Q, -Q)$ induces a semiring isomorphism $P \simeq+* Q$ via
@@ -1358,10 +1363,10 @@ theorem nonempty_ringEquiv_nonnegInt_diag_witness :
         (NegSubsemiring Q) (NegSubsemiring Q)) := by
   intro P Q
   let ψ : P ≃+* Q :=
-    { toFun := fun a ↦ ⟨(a.1, a.1), a.2, rfl⟩
-      invFun := fun p ↦ ⟨p.1.1, p.2.1⟩
+    { toFun := fun a ↦ ⟨(a.val, a.val), a.property, rfl⟩
+      invFun := fun p ↦ ⟨p.val.1, p.property.1⟩
       left_inv := fun a ↦ Subtype.ext rfl
-      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.2.2)
+      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.property.2)
       map_mul' := fun a b ↦ Subtype.ext rfl
       map_add' := fun a b ↦ Subtype.ext rfl }
   refine ⟨⟨ψ⟩, ?_⟩

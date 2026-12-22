@@ -50,6 +50,11 @@ This module develops three interrelated parts of `PaperLib.TopologicalSpace.Comp
   `PaperLib.TopologicalSpace.CompatibleMetric.denseRange_toContinuousPseudometric`.
 - `PaperLib.TopologicalSpace.CompatibleMetric.exists_restrict_eq_of_isClosed`,
   `PaperLib.TopologicalSpace.CompatibleMetric.exists_isComplete_restrict_eq_of_isClosed`.
+
+## References
+
+* Yoshito Ishiki, *An isometric extensor of metrics*, arXiv:2407.03030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -330,8 +335,9 @@ private def convexComb (d e : CompatibleMetric X) (t : I) : CompatibleMetric X w
   dist x y := (1 - (t : ℝ)) * d x y + (t : ℝ) * e x y
   dist_self x := by simp
   eq_of_dist_eq_zero x y h := by
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have h1 : 0 ≤ (1 - (t : ℝ)) * d x y := mul_nonneg (sub_nonneg.mpr t.2.2) (d.dist_nonneg x y)
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have h1 : 0 ≤ (1 - (t : ℝ)) * d x y :=
+        mul_nonneg (sub_nonneg.mpr t.property.2) (d.dist_nonneg x y)
     have h2 : 0 ≤ (t : ℝ) * e x y := mul_nonneg ht0 (e.dist_nonneg x y)
     rcases lt_or_eq_of_le ht0 with htp | ht_zero
     · exact e.eq_of_dist_eq_zero ((mul_eq_zero.mp (by linarith)).resolve_left htp.ne')
@@ -339,12 +345,12 @@ private def convexComb (d e : CompatibleMetric X) (t : I) : CompatibleMetric X w
       exact d.eq_of_dist_eq_zero h
   dist_comm x y := by rw [d.dist_comm x y, e.dist_comm x y]
   dist_triangle x y z := by
-    linarith [mul_le_mul_of_nonneg_left (d.dist_triangle x y z) (sub_nonneg.mpr t.2.2),
-      mul_le_mul_of_nonneg_left (e.dist_triangle x y z) t.2.1]
+    linarith [mul_le_mul_of_nonneg_left (d.dist_triangle x y z) (sub_nonneg.mpr t.property.2),
+      mul_le_mul_of_nonneg_left (e.dist_triangle x y z) t.property.1]
   isOpen_iff s := by
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
     refine ⟨fun hs x hx ↦ ?_, fun hopen ↦ ?_⟩
-    · rcases eq_or_lt_of_le t.2.2 with ht_one | hlt_one
+    · rcases eq_or_lt_of_le t.property.2 with ht_one | hlt_one
       · obtain ⟨ε, hε, hball⟩ := (e.isOpen_iff s).mp hs x hx
         exact ⟨ε, hε, fun y hy ↦ hball y (by
           rw [ht_one, sub_self, zero_mul, zero_add, one_mul] at hy; exact hy)⟩
@@ -402,8 +408,8 @@ theorem isPathConnected (ℭ : FiniteDistClass X) :
     intro x y
     have hdiff : (γ t) x y - d₀ x y = (t : ℝ) * (e x y - d₀ x y) := by
       change (1 - (t : ℝ)) * d₀ x y + (t : ℝ) * e x y - d₀ x y = _; ring
-    rw [hdiff, abs_mul, abs_of_nonneg t.2.1, abs_sub_comm (e x y) (d₀ x y)]
-    exact (mul_le_mul t.2.2 (hbound x y) (abs_nonneg _) zero_le_one).trans_eq (one_mul M)
+    rw [hdiff, abs_mul, abs_of_nonneg t.property.1, abs_sub_comm (e x y) (d₀ x y)]
+    exact (mul_le_mul t.property.2 (hbound x y) (abs_nonneg _) zero_le_one).trans_eq (one_mul M)
   exact (Quotient.sound (hed.trans_lt ENNReal.ofReal_lt_top)).trans hd₀
 
 /-- When `X` is completely metrizable, every finite-distance class contains a complete compatible
@@ -631,10 +637,10 @@ noncomputable instance instCompleteSpace : CompleteSpace (ContinuousPseudometric
 /-- Restriction of a continuous pseudometric `ψ` to a subset `s ⊆ X`. -/
 @[expose]
 def restrict (ψ : ContinuousPseudometric X) (s : Set X) : ContinuousPseudometric s where
-  dist x y := ψ x.1 y.1; dist_self x := ψ.dist_self x.1
-  dist_comm x y := ψ.dist_comm x.1 y.1
-  dist_triangle x y z := ψ.dist_triangle x.1 y.1 z.1
-  continuous_dist := ψ.continuous_dist.comp (continuous_subtype_val.prodMap continuous_subtype_val)
+  dist x y := ψ x.val y.val; dist_self x := ψ.dist_self x.val
+  dist_comm x y := ψ.dist_comm x.val y.val
+  dist_triangle x y z := ψ.dist_triangle x.val y.val z.val
+  continuous_dist := ψ.continuous_dist.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)
 
 /-- Pointwise evaluation of `ContinuousPseudometric.restrict`. -/
 @[simp]
@@ -645,7 +651,7 @@ lemma restrict_apply (ψ : ContinuousPseudometric X) (s : Set X) (x y : s) :
 theorem edist_restrict_le (ψ φ : ContinuousPseudometric X) (s : Set X) :
     edist (ψ.restrict s) (φ.restrict s) ≤ edist ψ φ :=
   iSup_le fun p ↦ le_iSup (fun q : X × X ↦ ENNReal.ofReal |ψ q.1 q.2 - φ q.1 q.2|)
-    (p.1.1, p.2.1)
+    (p.1.val, p.2.val)
 
 end EMetric
 
@@ -796,23 +802,23 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
     exact min_le_right (d₀ x a₀_val) 1
   let h_emb : A ≃ₜ Set.range κC := hκC.isEmbedding.toHomeomorph
   let g_range : C(Set.range κC, X →ᵇ ℝ) :=
-    ⟨fun y ↦ j (h_emb.symm y).1, hj_cont.comp (continuous_subtype_val.comp h_emb.symm.continuous)⟩
+    ⟨fun y ↦ j (h_emb.symm y).val, hj_cont.comp (continuous_subtypeVal.comp h_emb.symm.continuous)⟩
   obtain ⟨htilde, htilde_res, -⟩ := dugundji_extension_space hκC.isClosed_range g_range
   let H : X → (X →ᵇ ℝ) := fun x ↦ htilde (FC x)
   have hH_cont : Continuous H := htilde.continuous.comp FC.continuous
-  have hH_mem : ∀ a : A, H a.1 = j a.1 := fun a ↦ by
-    have hFC_a : FC a.1 = κC a := ContinuousMap.congr_fun hFC_res a
+  have hH_mem : ∀ a : A, H a.val = j a.val := fun a ↦ by
+    have hFC_a : FC a.val = κC a := ContinuousMap.congr_fun hFC_res a
     dsimp [H]; rw [hFC_a]
-    change htilde.restrict (Set.range κC) ⟨κC a, mem_range_self a⟩ = j a.1
+    change htilde.restrict (Set.range κC) ⟨κC a, mem_range_self a⟩ = j a.val
     rw [htilde_res]
-    exact congrArg (fun z : A ↦ j z.1) (h_emb.symm_apply_apply a)
+    exact congrArg (fun z : A ↦ j z.val) (h_emb.symm_apply_apply a)
   let u : X → ℝ := compatInfDist d₁ A
   have hu_cont : Continuous u := by
     let _ : MetricSpace X := d₁.toMetricSpace; exact Metric.continuous_infDist_pt A
   let w_dist : X → X → ℝ := fun x y ↦
-    ‖(FC x).1 - (FC y).1‖ + ‖(j x - H x) - (j y - H y)‖ + ‖u x • j x - u y • j y‖ + |u x - u y|
+    ‖(FC x).val - (FC y).val‖ + ‖(j x - H x) - (j y - H y)‖ + ‖u x • j x - u y • j y‖ + |u x - u y|
   have hw_cont : ∀ x : X, Continuous (fun y : X ↦ w_dist x y) := fun x ↦
-    (((continuous_const.sub (continuous_subtype_val.comp FC.continuous)).norm.add
+    (((continuous_const.sub (continuous_subtypeVal.comp FC.continuous)).norm.add
       (continuous_const.sub (hj_cont.sub hH_cont)).norm).add
       (continuous_const.sub (hu_cont.smul hj_cont)).norm).add (continuous_const.sub hu_cont).abs
   let w : CompatibleMetric X :=
@@ -820,11 +826,11 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
       dist_self x := by simp [w_dist]
       eq_of_dist_eq_zero x y h := by
         dsimp [w_dist] at h
-        have hn1 : ‖(FC x).1 - (FC y).1‖ = 0 := by
-          linarith [norm_nonneg ((FC x).1 - (FC y).1), norm_nonneg ((j x - H x) - (j y - H y)),
+        have hn1 : ‖(FC x).val - (FC y).val‖ = 0 := by
+          linarith [norm_nonneg ((FC x).val - (FC y).val), norm_nonneg ((j x - H x) - (j y - H y)),
             norm_nonneg (u x • j x - u y • j y), abs_nonneg (u x - u y)]
         have hn2 : ‖(j x - H x) - (j y - H y)‖ = 0 := by
-          linarith [norm_nonneg ((FC x).1 - (FC y).1), norm_nonneg ((j x - H x) - (j y - H y)),
+          linarith [norm_nonneg ((FC x).val - (FC y).val), norm_nonneg ((j x - H x) - (j y - H y)),
             norm_nonneg (u x • j x - u y • j y), abs_nonneg (u x - u y)]
         have hH_eq : H x = H y :=
           congrArg htilde (Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp hn1)))
@@ -834,11 +840,11 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
           _ = j y := by abel)
       dist_comm x y := by
         dsimp [w_dist]
-        rw [norm_sub_rev (FC x).1 (FC y).1, norm_sub_rev (j x - H x) (j y - H y),
+        rw [norm_sub_rev (FC x).val (FC y).val, norm_sub_rev (j x - H x) (j y - H y),
           norm_sub_rev (u x • j x) (u y • j y), abs_sub_comm (u x) (u y)]
       dist_triangle x y z := by
         dsimp [w_dist]
-        linarith [norm_sub_le_norm_sub_add_norm_sub (FC x).1 (FC y).1 (FC z).1,
+        linarith [norm_sub_le_norm_sub_add_norm_sub (FC x).val (FC y).val (FC z).val,
           norm_sub_le_norm_sub_add_norm_sub (j x - H x) (j y - H y) (j z - H z),
           norm_sub_le_norm_sub_add_norm_sub (u x • j x) (u y • j y) (u z • j z),
           abs_sub_le (u x) (u y) (u z)]
@@ -852,11 +858,11 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
             refine ⟨min δ (ε / 2), lt_min hδ (by positivity), fun y hy ↦ hball y ?_⟩
             change w_dist x y < min δ (ε / 2) at hy
             dsimp [w_dist] at hy
-            have h1 : ‖(FC x).1 - (FC y).1‖ < δ := by
+            have h1 : ‖(FC x).val - (FC y).val‖ < δ := by
               linarith [norm_nonneg ((j x - H x) - (j y - H y)),
                 norm_nonneg (u x • j x - u y • j y), abs_nonneg (u x - u y), min_le_left δ (ε / 2)]
             have h2 : ‖(j x - H x) - (j y - H y)‖ < ε / 2 := by
-              linarith [norm_nonneg ((FC x).1 - (FC y).1),
+              linarith [norm_nonneg ((FC x).val - (FC y).val),
                 norm_nonneg (u x • j x - u y • j y), abs_nonneg (u x - u y), min_le_right δ (ε / 2)]
             have hFC_dist : Dist.dist (FC y) (FC x) < δ := by
               rw [Subtype.dist_eq, dist_eq_norm, norm_sub_rev]; exact h1
@@ -884,7 +890,8 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
               linarith
             have hw_ge : ‖u x • j x - u y • j y‖ + |u x - u y| ≤ w_dist x y := by
               dsimp [w_dist]
-              linarith [norm_nonneg ((FC x).1 - (FC y).1), norm_nonneg ((j x - H x) - (j y - H y))]
+              linarith [norm_nonneg ((FC x).val - (FC y).val), norm_nonneg ((j x - H x) - (j y -
+                  H y))]
             exact (mul_lt_mul_iff_right₀ hux).mp ((hux_bound.trans hw_ge).trans_lt hy)
         · rw [isOpen_iff_forall_mem_open]
           intro x hx
@@ -894,13 +901,13 @@ private lemma exists_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalS
   refine ⟨w, ?_⟩
   rw [ext_iff']
   intro a b
-  have hua : u a.1 = 0 := by
-    let _ : MetricSpace X := d₁.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp a.2
-  have hub : u b.1 = 0 := by
-    let _ : MetricSpace X := d₁.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp b.2
-  have hFCa : (FC a.1).1 = κ a := congrArg Subtype.val (ContinuousMap.congr_fun hFC_res a)
-  have hFCb : (FC b.1).1 = κ b := congrArg Subtype.val (ContinuousMap.congr_fun hFC_res b)
-  change w_dist a.1 b.1 = m a b; dsimp [w_dist]
+  have hua : u a.val = 0 := by
+    let _ : MetricSpace X := d₁.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp a.property
+  have hub : u b.val = 0 := by
+    let _ : MetricSpace X := d₁.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp b.property
+  have hFCa : (FC a.val).val = κ a := congrArg Subtype.val (ContinuousMap.congr_fun hFC_res a)
+  have hFCb : (FC b.val).val = κ b := congrArg Subtype.val (ContinuousMap.congr_fun hFC_res b)
+  change w_dist a.val b.val = m a b; dsimp [w_dist]
   rw [hua, hub, hH_mem a, hH_mem b, hFCa, hFCb]
   simp [κ, compatKuratowski_norm_sub m a₀ a b]
 
@@ -912,7 +919,7 @@ theorem exists_restrict_eq_of_isClosed {X : Type u} [TopologicalSpace X] [Metriz
   by_cases hA_ne : A.Nonempty
   · exact exists_restrict_eq_of_isClosed_nonempty hA hA_ne m
   · obtain ⟨w₀⟩ := (nonempty_iff_metrizableSpace (X := X)).mpr inferInstance
-    exact ⟨w₀, ext_iff'.mpr fun a _ ↦ (hA_ne ⟨a.1, a.2⟩).elim⟩
+    exact ⟨w₀, ext_iff'.mpr fun a _ ↦ (hA_ne ⟨a.val, a.property⟩).elim⟩
 
 private lemma exists_isComplete_restrict_eq_of_isClosed_nonempty {X : Type u} [TopologicalSpace X]
     [IsCompletelyMetrizableSpace X] {A : Set X} (hA : IsClosed A) (hA_ne : A.Nonempty)
@@ -934,9 +941,9 @@ private lemma exists_isComplete_restrict_eq_of_isClosed_nonempty {X : Type u} [T
     exact (Metric.continuous_infDist_pt A).min continuous_const
   have hv_nonneg : ∀ x : X, 0 ≤ v x := fun x ↦
     le_min (by let _ : MetricSpace X := w₀.toMetricSpace; exact Metric.infDist_nonneg) zero_le_one
-  have hv_mem : ∀ a : A, v a.1 = 0 := fun a ↦ by
-    have h0 : compatInfDist w₀ A a.1 = 0 := by
-      let _ : MetricSpace X := w₀.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp a.2
+  have hv_mem : ∀ a : A, v a.val = 0 := fun a ↦ by
+    have h0 : compatInfDist w₀ A a.val = 0 := by
+      let _ : MetricSpace X := w₀.toMetricSpace; exact (hA.mem_iff_infDist_zero hAne).mp a.property
     simp [v, h0]
   let w_dist : X → X → ℝ := fun x y ↦ w₀ x y + ‖v x • j x - v y • j y‖ + |v x - v y|
   let w : CompatibleMetric X :=
@@ -961,7 +968,7 @@ private lemma exists_isComplete_restrict_eq_of_isClosed_nonempty {X : Type u} [T
   have hw_res : w.restrict A = m := by
     rw [← hw₀_res, ext_iff']
     intro a b
-    change w_dist a.1 b.1 = w₀ a.1 b.1; dsimp [w_dist]; rw [hv_mem a, hv_mem b]; simp
+    change w_dist a.val b.val = w₀ a.val b.val; dsimp [w_dist]; rw [hv_mem a, hv_mem b]; simp
   have hw_comp : w.IsComplete := by
     rw [isComplete_iff_seq]
     intro seq hseq
@@ -992,7 +999,7 @@ private lemma exists_isComplete_restrict_eq_of_isClosed_nonempty {X : Type u} [T
           exact (min_eq_left (le_of_not_ge hnot)).symm
         exact hv_zero.congr' hev.symm
       have hex_a : ∀ n : ℕ,
-          ∃ a : A, w₀ (seq n) a.1 < compatInfDist w₀ A (seq n) + 1 / ((n : ℝ) + 1) := fun n ↦ by
+          ∃ a : A, w₀ (seq n) a.val < compatInfDist w₀ A (seq n) + 1 / ((n : ℝ) + 1) := fun n ↦ by
         let _ : MetricSpace X := w₀.toMetricSpace
         have hlt : Metric.infDist (seq n) A < Metric.infDist (seq n) A + 1 / ((n : ℝ) + 1) := by
           have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
@@ -1000,40 +1007,40 @@ private lemma exists_isComplete_restrict_eq_of_isClosed_nonempty {X : Type u} [T
         obtain ⟨y, hyA, hy⟩ := (Metric.infDist_lt_iff hAne).mp hlt
         exact ⟨⟨y, hyA⟩, hy⟩
       choose a ha using hex_a
-      have hw0_a_lim : Tendsto (fun n ↦ w₀ (seq n) (a n).1) atTop (𝓝 0) := by
+      have hw0_a_lim : Tendsto (fun n ↦ w₀ (seq n) (a n).val) atTop (𝓝 0) := by
         have hr_lim : Tendsto (fun n : ℕ ↦ compatInfDist w₀ A (seq n) + 1 / ((n : ℝ) + 1))
             atTop (𝓝 (0 + 0)) := hinf_zero.add tendsto_one_div_add_atTop_nhds_zero_nat
         rw [add_zero] at hr_lim
         exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr_lim
-          (fun n ↦ w₀.dist_nonneg (seq n) (a n).1) (fun n ↦ (ha n).le)
+          (fun n ↦ w₀.dist_nonneg (seq n) (a n).val) (fun n ↦ (ha n).le)
       have ha_cauchy : ∀ ε > 0, ∃ N : ℕ, ∀ k ≥ N, ∀ l ≥ N, m (a k) (a l) < ε := fun ε hε ↦ by
         obtain ⟨N₁, hN₁⟩ := hw0_cauchy (ε / 3) (by positivity)
         obtain ⟨N₂, hN₂⟩ := eventually_lt_of_tendsto_zero hw0_a_lim (by positivity : 0 < ε / 3)
         refine ⟨max N₁ N₂, fun k hk l hl ↦ ?_⟩
-        have h1 : w₀ (seq k) (a k).1 < ε / 3 := hN₂ k (hk.trans' (le_max_right N₁ N₂))
-        have h2 : w₀ (seq l) (a l).1 < ε / 3 := hN₂ l (hl.trans' (le_max_right N₁ N₂))
+        have h1 : w₀ (seq k) (a k).val < ε / 3 := hN₂ k (hk.trans' (le_max_right N₁ N₂))
+        have h2 : w₀ (seq l) (a l).val < ε / 3 := hN₂ l (hl.trans' (le_max_right N₁ N₂))
         have h3 : w₀ (seq k) (seq l) < ε / 3 :=
           hN₁ k (hk.trans' (le_max_left N₁ N₂)) l (hl.trans' (le_max_left N₁ N₂))
-        have hm_eq : m (a k) (a l) = w₀ (a k).1 (a l).1 := by rw [← hw₀_res]; rfl
+        have hm_eq : m (a k) (a l) = w₀ (a k).val (a l).val := by rw [← hw₀_res]; rfl
         rw [hm_eq]
-        have htri1 := w₀.dist_triangle (a k).1 (seq k) (a l).1
-        have htri2 := w₀.dist_triangle (seq k) (seq l) (a l).1
-        rw [w₀.dist_comm (a k).1 (seq k)] at htri1; linarith
+        have htri1 := w₀.dist_triangle (a k).val (seq k) (a l).val
+        have htri2 := w₀.dist_triangle (seq k) (seq l) (a l).val
+        rw [w₀.dist_comm (a k).val (seq k)] at htri1; linarith
       obtain ⟨z, hz⟩ := (isComplete_iff_seq m).mp hm a ha_cauchy
-      have hza_lim : Tendsto (fun n ↦ w₀ (a n).1 z.1) atTop (𝓝 0) := by
+      have hza_lim : Tendsto (fun n ↦ w₀ (a n).val z.val) atTop (𝓝 0) := by
         have hle := (tendsto_compatibleMetric_iff w₀).mp
-          (continuous_subtype_val.continuousAt.tendsto.comp hz)
+          (continuous_subtypeVal.continuousAt.tendsto.comp hz)
         rw [Metric.tendsto_atTop]
         intro ε hε
         obtain ⟨N, hN⟩ := hle ε hε
         exact ⟨N, fun n hn ↦ by
           simpa [Real.dist_eq, abs_of_nonneg (w₀.dist_nonneg _ _)] using hN n hn⟩
-      refine ⟨z.1, (tendsto_compatibleMetric_iff w₀).mpr fun ε hε ↦ ?_⟩
+      refine ⟨z.val, (tendsto_compatibleMetric_iff w₀).mpr fun ε hε ↦ ?_⟩
       obtain ⟨N₁, hN₁⟩ := eventually_lt_of_tendsto_zero hw0_a_lim (by positivity : 0 < ε / 2)
       obtain ⟨N₂, hN₂⟩ := eventually_lt_of_tendsto_zero hza_lim (by positivity : 0 < ε / 2)
       exact ⟨max N₁ N₂, fun n hn ↦ by
         linarith [hN₁ n (hn.trans' (le_max_left N₁ N₂)), hN₂ n (hn.trans' (le_max_right N₁ N₂)),
-          w₀.dist_triangle (seq n) (a n).1 z.1]⟩
+          w₀.dist_triangle (seq n) (a n).val z.val]⟩
     · have hvj_cauchy : CauchySeq (fun n ↦ v (seq n) • j (seq n)) := by
         rw [Metric.cauchySeq_iff]
         intro ε hε
@@ -1067,7 +1074,7 @@ theorem exists_isComplete_restrict_eq_of_isClosed {X : Type u} [TopologicalSpace
   by_cases hA_ne : A.Nonempty
   · exact exists_isComplete_restrict_eq_of_isClosed_nonempty hA hA_ne hm
   · obtain ⟨dc, hdc⟩ := exists_complete_compatibleMetric X
-    exact ⟨dc, hdc, ext_iff'.mpr fun a _ ↦ (hA_ne ⟨a.1, a.2⟩).elim⟩
+    exact ⟨dc, hdc, ext_iff'.mpr fun a _ ↦ (hA_ne ⟨a.val, a.property⟩).elim⟩
 
 end MetricExtension
 

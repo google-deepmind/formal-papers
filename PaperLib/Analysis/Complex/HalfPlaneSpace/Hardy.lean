@@ -148,7 +148,7 @@ theorem halfPlaneHardyTwoENormSq_add_le_four {f g : ℂ → ℂ}
   calc ∫⁻ x : ℝ, ‖(f + g) ((x : ℂ) + (y : ℂ) * I)‖ₑ ^ 2
       ≤ ∫⁻ x : ℝ, (4 * ‖f ((x : ℂ) + (y : ℂ) * I)‖ₑ ^ 2 +
           4 * ‖g ((x : ℂ) + (y : ℂ) * I)‖ₑ ^ 2) := lintegral_mono fun x ↦ by
-        have htri := pow_le_pow_left' (eNorm_add_le (f ((x : ℂ) + (y : ℂ) * I))
+        have htri := pow_le_pow_left (eNorm_add_le (f ((x : ℂ) + (y : ℂ) * I))
           (g ((x : ℂ) + (y : ℂ) * I))) 2
         rcases le_total ‖f ((x : ℂ) + (y : ℂ) * I)‖ₑ ‖g ((x : ℂ) + (y : ℂ) * I)‖ₑ with
           hab | hba
@@ -499,12 +499,12 @@ theorem integral_norm_sq_slice_le_norm_sq (f : HalfPlaneHardyTwoSpace) {y : ℝ}
 
 /-- Supremum characterization of `‖f‖ ^ 2` over positive horizontal slices `y > 0`. -/
 theorem norm_sq_eq_iSup (f : HalfPlaneHardyTwoSpace) :
-    ‖f‖ ^ 2 = ⨆ y : {y : ℝ // 0 < y}, ∫ x : ℝ, ‖f ((x : ℂ) + (y.1 : ℂ) * I)‖ ^ 2 := by
+    ‖f‖ ^ 2 = ⨆ y : {y : ℝ // 0 < y}, ∫ x : ℝ, ‖f ((x : ℂ) + (y.val : ℂ) * I)‖ ^ 2 := by
   have hbdd : BddAbove (range fun y : {y : ℝ // 0 < y} ↦
-      ∫ x : ℝ, ‖f ((x : ℂ) + (y.1 : ℂ) * I)‖ ^ 2) :=
-    ⟨‖f‖ ^ 2, fun _ ⟨y, hy⟩ ↦ hy ▸ f.integral_norm_sq_slice_le_norm_sq y.2⟩
-  refine le_antisymm ?_ (ciSup_le fun y ↦ f.integral_norm_sq_slice_le_norm_sq y.2)
-  set S : ℝ := ⨆ y : {y : ℝ // 0 < y}, ∫ x : ℝ, ‖f ((x : ℂ) + (y.1 : ℂ) * I)‖ ^ 2
+      ∫ x : ℝ, ‖f ((x : ℂ) + (y.val : ℂ) * I)‖ ^ 2) :=
+    ⟨‖f‖ ^ 2, fun _ ⟨y, hy⟩ ↦ hy ▸ f.integral_norm_sq_slice_le_norm_sq y.property⟩
+  refine le_antisymm ?_ (ciSup_le fun y ↦ f.integral_norm_sq_slice_le_norm_sq y.property)
+  set S : ℝ := ⨆ y : {y : ℝ // 0 < y}, ∫ x : ℝ, ‖f ((x : ℂ) + (y.val : ℂ) * I)‖ ^ 2
   have hS_nn : 0 ≤ S := (integral_nonneg fun _ ↦ sq_nonneg _).trans (le_ciSup hbdd ⟨1, one_pos⟩)
   have he : halfPlaneHardyTwoENormSq f ≤ ENNReal.ofReal S := by
     rw [halfPlaneHardyTwoENormSq_le_iff]; intro y hy
@@ -571,7 +571,7 @@ private lemma norm_add_le_aux (f g : HalfPlaneHardyTwoSpace) : ‖f + g‖ ≤ �
         huv_c.aestronglyMeasurable, ENNReal.toReal_ofNat,
       ← ENNReal.ofReal_add (norm_nonneg' f) (norm_nonneg' g)] at htri
     simp_rw [ENNReal.rpow_ofNat] at htri
-    have hsq := pow_le_pow_left' htri 2
+    have hsq := pow_le_pow_left htri 2
     rw [← ENNReal.rpow_natCast _ 2, ← ENNReal.rpow_mul, Nat.cast_ofNat,
       one_div_mul_cancel (by norm_num), ENNReal.rpow_one,
       ← ENNReal.ofReal_pow (add_nonneg (norm_nonneg' f) (norm_nonneg' g))] at hsq

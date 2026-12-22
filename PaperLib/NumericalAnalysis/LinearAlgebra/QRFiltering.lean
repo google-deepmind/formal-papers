@@ -5,8 +5,6 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Analysis.Matrix.Frobenius
 
-import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
-import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -52,6 +50,11 @@ due to Pollock and Rebholz (2023):
 - `Matrix.fin_two_hasSineGap_and_lengthFilter_witness`,
   `Matrix.nonemptyLengthFilterPrefix_sharp_fin_two_fin_one`,
   `Matrix.exists_nonemptyLengthFilterPrefix_fails_fin_two_fin_one`.
+
+## References
+
+* Yingxin Zhou, Stefano Cipolla, Phan Tu Vuong, *Anderson Accelerated Primal-Dual Hybrid
+  Gradient for solving LP*, arXiv:2508.08062 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -314,7 +317,7 @@ theorem HasSineGap.mulVec_injective {N m : ℕ} {F : Matrix (Fin N) (Fin m) ℝ}
 /-- `HasSineGap F c_s` implies full column rank `F.rank = m`. -/
 theorem HasSineGap.rank_eq {N m : ℕ} {F : Matrix (Fin N) (Fin m) ℝ} {c_s : ℝ}
     (h : HasSineGap F c_s) : F.rank = m := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj h.mulVec_injective,
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj h.mulVec_injective,
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 /-- `HasSineGap F c_s` implies `m ≤ N`. -/
@@ -392,7 +395,7 @@ private lemma unitaryCols_col_mem_colSpanPrefix_succ {N m : ℕ} {F Q : Matrix (
       have hkn : (k : ℕ) < n := Fin.lt_def.mp (Finset.mem_filter.mp hk).2
       exact Submodule.span_mono (fun v hv ↦ by
         rcases hv with ⟨j, hjk, rfl⟩; exact ⟨j, hjk.trans (Fin.le_def.mpr hkn.le), rfl⟩)
-        (ih k.1 hkn k.isLt)
+        (ih k.val hkn k.isLt)
     have hr_mem : R ⟨n, hn⟩ ⟨n, hn⟩ • WithLp.toLp 2 (Q.col ⟨n, hn⟩) ∈ S := by
       rw [show R ⟨n, hn⟩ ⟨n, hn⟩ • WithLp.toLp 2 (Q.col ⟨n, hn⟩) =
           WithLp.toLp 2 (F.col ⟨n, hn⟩) -
@@ -414,7 +417,7 @@ theorem colSpanPrefix_eq_span_unitaryCols {N m : ℕ} {F Q : Matrix (Fin N) (Fin
   · rintro v ⟨j, hji, rfl⟩
     exact Submodule.span_mono (fun w hw ↦ by
       rcases hw with ⟨l, hlj, rfl⟩; exact ⟨l, lt_of_le_of_lt hlj hji, rfl⟩)
-      (unitaryCols_col_mem_colSpanPrefix_succ hR hRpos hF j.1 j.isLt)
+      (unitaryCols_col_mem_colSpanPrefix_succ hR hRpos hF j.val j.isLt)
 
 private lemma starProjection_col_of_thin_qr {N m : ℕ} {F Q : Matrix (Fin N) (Fin m) ℝ}
     {R : Matrix (Fin m) (Fin m) ℝ} (hQ : Q.IsUnitaryCols) (hR : R.IsUpperTriangular)
@@ -852,7 +855,7 @@ theorem frobenius_norm_sq_inv_upperTriangular_le {N m : ℕ} {F Q : Matrix (Fin 
     open scoped Matrix.Norms.Frobenius in
     ‖R⁻¹‖ ^ 2 ≤ ∑ j : Fin m, invUpperColBound F c_s j := by
   open scoped Matrix.Norms.Frobenius in
-  rw [frobenius_norm_sq_eq_sum_col_norm_sq]
+  rw [frobenius_norm_sq_eq_sum_norm_col_sq]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   rw [EuclideanSpace.norm_sq_eq]
   simpa using col_norm_sq_inv_upperTriangular_le h hQ hR hRpos hF j
@@ -1179,12 +1182,6 @@ theorem one_le_nonemptyLengthFilterPrefix {N m : ℕ} (E F : Matrix (Fin N) (Fin
   rw [nonemptyLengthFilterPrefix_def, ite_eq_right_iff.mpr fun h ↦ absurd h hm.ne']
   exact le_max_left 1 _
 
-private lemma l2_opNorm_le_frobenius_norm {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
-    (open scoped Matrix.Norms.L2Operator in ‖A‖) ≤
-      (open scoped Matrix.Norms.Frobenius in ‖A‖) := by
-  open scoped Matrix.Norms.L2Operator in rw [l2_opNorm_def]
-  exact opNorm_toEuclideanLin_le_frobenius_norm A
-
 /-- **Length-filtered conditioning bound**: for `k = lengthFilterPrefix E F c_s kappaBar`
 (`0 < kappaBar`, `HasSineGap F c_s`), any positive-diagonal thin QR factorization
 `F_sub = Q_sub * R_sub` of the extracted `k`-column submatrix satisfies
@@ -1210,10 +1207,10 @@ theorem frobenius_norm_mul_inv_upperTriangular_le_of_lengthFilter {N m : ℕ}
   have hfrob : open scoped Matrix.Norms.Frobenius in ‖E_sub‖ * ‖R_sub⁻¹‖ ≤ kappaBar := by
     open scoped Matrix.Norms.Frobenius in
     refine (sq_le_sq₀ (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hkappa.le).mp ?_
-    rw [mul_pow, frobenius_norm_sq_eq_sum_col_norm_sq E_sub]
+    rw [mul_pow, frobenius_norm_sq_eq_sum_norm_col_sq E_sub]
     have hRinv_le :=
       frobenius_norm_sq_inv_upperTriangular_le (hgap.castLE hk) hQ_sub hR_sub hR_sub_pos hF_sub
-    have hE_eq : (∑ j : Fin k, ‖WithLp.toLp 2 (fun i : Fin N ↦ E_sub i j)‖ ^ 2) =
+    have hE_eq : (∑ j : Fin k, ‖WithLp.toLp 2 (E_sub.col j)‖ ^ 2) =
         ∑ j : Fin k, ‖WithLp.toLp 2 (E.col (j.castLE hk))‖ ^ 2 := rfl
     have hB_eq : (∑ j : Fin k, invUpperColBound F_sub c_s j) =
         ∑ j : Fin k, invUpperColBound F c_s (j.castLE hk) :=
@@ -1371,7 +1368,7 @@ theorem nonemptyLengthFilterPrefix_sharp_fin_two_fin_one {E F Q : Matrix (Fin 2)
   open scoped Matrix.Norms.Frobenius in
   have hE_eq : ‖E.submatrix id (Fin.castLE (nonemptyLengthFilterPrefix_le E F c_s kappaBar))‖ =
       ‖WithLp.toLp 2 (E.col 0)‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq, hk1, Finset.sum_singleton]; rfl
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq, hk1, Finset.sum_singleton]; rfl
   have hR_eq : ‖(R.submatrix (Fin.castLE (nonemptyLengthFilterPrefix_le E F c_s kappaBar))
       (Fin.castLE (nonemptyLengthFilterPrefix_le E F c_s kappaBar)))⁻¹‖ =
       ‖WithLp.toLp 2 (F.col 0)‖⁻¹ := by
@@ -1394,7 +1391,7 @@ theorem nonemptyLengthFilterPrefix_sharp_fin_two_fin_one {E F Q : Matrix (Fin 2)
       simp [mul_inv_cancel₀ hf0_pos.ne']
     open scoped Matrix.Norms.Frobenius in
     refine (sq_eq_sq₀ (norm_nonneg _) (inv_nonneg.mpr hf0_pos.le)).mp ?_
-    rw [hRsub_inv, frobenius_norm_sq_eq_sum_col_norm_sq, hk1, Finset.sum_singleton,
+    rw [hRsub_inv, frobenius_norm_sq_eq_sum_norm_col_sq, hk1, Finset.sum_singleton,
       EuclideanSpace.norm_sq_eq, hk1, Finset.sum_singleton]; simp
   rw [hE_eq, hR_eq, ← div_eq_mul_inv]; exact hratio
 

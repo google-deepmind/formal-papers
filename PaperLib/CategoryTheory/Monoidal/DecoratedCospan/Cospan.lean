@@ -35,6 +35,12 @@ output legs are both injective.
   on `PaperLib.FintypeCat.Cospan.{u}`.
 * `PaperLib.FintypeCat.isMonicCospan`, `PaperLib.FintypeCat.MonicCospan`: morphism property of
   monic cospans and its wide symmetric monoidal subcategory.
+
+## References
+
+* Benjamin Merlin Bumpus, Sophie Libkind, Jordy Lopez Garcia, Layla Sorkatti, Samuel Tenka,
+  *Additive Invariants of Open Petri Nets*, arXiv:2303.01643 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

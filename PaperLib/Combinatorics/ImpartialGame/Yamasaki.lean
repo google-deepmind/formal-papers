@@ -51,6 +51,11 @@ proved entirely under standard Lean axioms:
   `Digraph.isMisereAdmissible_nimHeap`
 - `Digraph.exists_fin_five_isMisereAdmissible_not_universal`,
   `Digraph.exists_fin_six_not_isMisereAdmissible`
+
+## References
+
+* Shun-ichi Kimura, Takahiro Yamashita, *On variations of Yama Nim and Triangular Nim*,
+  arXiv:2310.06610 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -843,7 +848,7 @@ private def finFiveAdj (i j : Fin 5) : Prop :=
 private def finFiveDigraph : Digraph (Fin 5) := ⟨finFiveAdj⟩
 
 private lemma finFive_wellFounded_flip : WellFounded (flip finFiveDigraph.Adj) :=
-  Digraph.wellFounded_flip_of_measure (f := fun i : Fin 5 ↦ i.1) fun {i j} hij ↦ by
+  Digraph.wellFounded_flip_of_measure (f := fun i : Fin 5 ↦ i.val) fun {i j} hij ↦ by
     change finFiveAdj i j at hij
     rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ <;> decide
 
@@ -988,7 +993,7 @@ private def finSixAdj (i j : Fin 6) : Prop :=
 private def finSixDigraph : Digraph (Fin 6) := ⟨finSixAdj⟩
 
 private lemma finSix_wellFounded_flip : WellFounded (flip finSixDigraph.Adj) :=
-  Digraph.wellFounded_flip_of_measure (f := fun i : Fin 6 ↦ i.1) fun {i j} hij ↦ by
+  Digraph.wellFounded_flip_of_measure (f := fun i : Fin 6 ↦ i.val) fun {i j} hij ↦ by
     change finSixAdj i j at hij
     rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ <;>
       decide

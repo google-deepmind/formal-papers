@@ -64,7 +64,7 @@ theorem bondCluster_primalEdgeBoundary_eq_false (ω : gridGraphZ2.edgeSet → Bo
     {e : gridGraphZ2.edgeSet} (he : e ∈ primalEdgeBoundary (gridGraphZ2.bondCluster ω v)) :
     ω e = false := by
   obtain ⟨u, w, heuw, hu, hw⟩ := mem_primalEdgeBoundary.mp he
-  have hadj : gridGraphZ2.Adj u w := gridGraphZ2.mem_edgeSet.mp (heuw ▸ e.2)
+  have hadj : gridGraphZ2.Adj u w := gridGraphZ2.mem_edgeSet.mp (heuw ▸ e.property)
   cases hω : ω e
   · rfl
   · exfalso
@@ -101,7 +101,7 @@ theorem exists_peierls_open_dual_cycle_of_finite_bondCluster {ω : gridGraphZ2.e
   refine ⟨c.length, u, c, heven, h4, hc, rfl, ⟨⟨u, c, hc, rfl, rfl⟩, hodd⟩, hsub, ?_⟩
   intro e he
   obtain ⟨e₀, he₀, rfl⟩ := mem_dualBoundary.mp (hsub he)
-  exact ⟨(planarDualEdgeEquiv e₀).2,
+  exact ⟨(planarDualEdgeEquiv e₀).property,
     planarDualConfigEquiv_apply_of_mem_primalEdgeBoundary_bondCluster ω (0, 0) he₀⟩
 
 /-- **Peierls contour separation ($\mathcal{C}_L^*$ edge-set form)**: if $C_\omega^{\mathrm{bond}}
@@ -131,7 +131,7 @@ private lemma measurableSet_and_prob_dualEdgeSetOpenEvent {L : ℕ} {E : Set (Sy
   have hcard : Fintype.card E' = L := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hbij.ncard_eq, hEcard]
   have hm_dom : Measurable (E'.domRestrict : (gridGraphZ2.edgeSet → Bool) → E' → Bool) :=
-    Measurable.of_eval fun i : E' ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : E' ↦ measurable_pi_apply i.val
   let g : (gridGraphZ2.edgeSet → Bool) → (E' → Bool) := E'.domRestrict ∘ planarDualConfigEquiv
   have hg_meas : Measurable g := hm_dom.comp planarDualConfigEquiv.measurable
   have hpre : dualEdgeSetOpenEvent E = g ⁻¹' ({fun _ : E' ↦ true} : Set (E' → Bool)) := by
@@ -186,16 +186,16 @@ theorem bondCritProb_gridGraphZ2_eq (x : ℤ × ℤ) :
 $\sum_{m = 0}^\infty (m + 4) (4 (1 - p))^{m + 4}$ is summable. -/
 theorem summable_peierlsContourSeries {p : unitInterval} (hp : (3 : ℝ) / 4 < (p : ℝ)) :
     Summable (fun m : ℕ ↦ ((m + 4 : ℕ) : ℝ) * (4 * (1 - (p : ℝ))) ^ (m + 4)) := by
-  have hr0 : 0 ≤ 4 * (1 - (p : ℝ)) := by linarith [p.2.2]
+  have hr0 : 0 ≤ 4 * (1 - (p : ℝ)) := by linarith [p.property.2]
   have hnorm : ‖4 * (1 - (p : ℝ))‖ < 1 := by rw [Real.norm_of_nonneg hr0]; linarith
   exact ((summable_nat_add_iff 4).mpr
     (hasSum_coe_mul_geometric_of_norm_lt_one hnorm).summable).congr fun m ↦ by simp
 
 private def natEquivAtLeastFour : ℕ ≃ {L : ℕ // 4 ≤ L} where
   toFun m := ⟨m + 4, by omega⟩
-  invFun L := L.1 - 4
+  invFun L := L.val - 4
   left_inv m := by simp
-  right_inv L := Subtype.ext (by have := L.2; dsimp only; omega)
+  right_inv L := Subtype.ext (by have := L.property; dsimp only; omega)
 
 /-- Subtype-indexed summability of $\sum_{L \ge 4} L (4 (1 - p))^L$ for $p \in (3 / 4, 1]$. -/
 theorem summable_peierlsContourSeries_subtype {p : unitInterval} (hp : (3 : ℝ) / 4 < (p : ℝ)) :
@@ -242,7 +242,8 @@ theorem one_sub_bondTheta_gridGraphZ2_le_tsum {p : unitInterval} (hp : (3 : ℝ)
       rw [hc]; exact ncard_oddWindingDualCycles_le (m + 4)
     have hle1 : (F.card : ℝ) * (1 - (p : ℝ)) ^ (m + 4) ≤
         (((m + 4) * 4 ^ (m + 3) : ℕ) : ℝ) * (1 - (p : ℝ)) ^ (m + 4) :=
-      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (pow_nonneg (sub_nonneg.mpr p.2.2) _)
+      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (pow_nonneg
+          (sub_nonneg.mpr p.property.2) _)
     refine hle1.trans_eq ?_
     push_cast
     rw [mul_pow, show (4 : ℝ) ^ (m + 4) = 4 * 4 ^ (m + 3) by ring]
@@ -253,7 +254,7 @@ theorem one_sub_bondTheta_gridGraphZ2_le_tsum {p : unitInterval} (hp : (3 : ℝ)
   have hnonneg : ∀ m : ℕ,
       0 ≤ (1 / 4 : ℝ) * (((m + 4 : ℕ) : ℝ) * (4 * (1 - (p : ℝ))) ^ (m + 4)) := fun m ↦
     mul_nonneg (by norm_num) (mul_nonneg (Nat.cast_nonneg _)
-      (pow_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr p.2.2)) _))
+      (pow_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr p.property.2)) _))
   have hμ_le : μ (gridGraphZ2.bondInfClusterEvent (0, 0))ᶜ ≤
       ENNReal.ofReal
         ((1 / 4 : ℝ) * ∑' m : ℕ, ((m + 4 : ℕ) : ℝ) * (4 * (1 - (p : ℝ))) ^ (m + 4)) := by
@@ -280,7 +281,7 @@ theorem one_sub_bondTheta_gridGraphZ2_le_tsum {p : unitInterval} (hp : (3 : ℝ)
   exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hμ_le).trans_eq
     (ENNReal.toReal_ofReal (mul_nonneg (by norm_num)
       (tsum_nonneg fun m ↦ mul_nonneg (Nat.cast_nonneg _)
-        (pow_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr p.2.2)) _))))
+        (pow_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr p.property.2)) _))))
 
 /-- Subtype-indexed Peierls contour series bound $\frac{1}{4} \sum_{L \ge 4} L (4 (1 - p))^L$ on
 `gridGraphZ2`. -/
@@ -343,7 +344,7 @@ for $d \ge 2$ through $x \in \mathbb{Z}^d$, sending $(y_0, y_1)$ to
 $(y_0, y_1, x_2, \dots, x_{d - 1})$. -/
 def planarSliceEmbedding {d : ℕ} (hd : 2 ≤ d) (x : Fin d → ℤ) :
     gridGraphZ2 ↪g intLatticeGraph d where
-  toFun u i := if i.1 = 0 then u.1 else if i.1 = 1 then u.2 else x i
+  toFun u i := if i.val = 0 then u.1 else if i.val = 1 then u.2 else x i
   inj' u v huv := by
     have h0 := congr_fun huv ⟨0, by omega⟩
     have h1 := congr_fun huv ⟨1, by omega⟩
@@ -355,11 +356,11 @@ def planarSliceEmbedding {d : ℕ} (hd : 2 ≤ d) (x : Fin d → ℤ) :
     let i1 : Fin d := ⟨1, by omega⟩
     have hne : i0 ≠ i1 := fun h ↦ by simpa [i0, i1] using congrArg Fin.val h
     have hrest : ∀ j : Fin d, j ≠ i0 → j ≠ i1 →
-        |(if j.1 = 0 then u.1 else if j.1 = 1 then u.2 else x j) -
-         (if j.1 = 0 then v.1 else if j.1 = 1 then v.2 else x j)| = 0 := by
+        |(if j.val = 0 then u.1 else if j.val = 1 then u.2 else x j) -
+         (if j.val = 0 then v.1 else if j.val = 1 then v.2 else x j)| = 0 := by
       intro j hj0 hj1
-      have h0 : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-      have h1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+      have h0 : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+      have h1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
       simp [h0, h1]
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i0),
       ← Finset.add_sum_erase (Finset.univ.erase i0) _
@@ -377,7 +378,7 @@ def planarSliceEmbedding {d : ℕ} (hd : 2 ≤ d) (x : Fin d → ℤ) :
 /-- Definitional evaluation of `planarSliceEmbedding`. -/
 @[simp, grind =] theorem planarSliceEmbedding_apply {d : ℕ} (hd : 2 ≤ d) (x : Fin d → ℤ)
     (u : ℤ × ℤ) (i : Fin d) :
-    planarSliceEmbedding hd x u i = if i.1 = 0 then u.1 else if i.1 = 1 then u.2 else x i := rfl
+    planarSliceEmbedding hd x u i = if i.val = 0 then u.1 else if i.val = 1 then u.2 else x i := rfl
 
 /-- Evaluating `planarSliceEmbedding hd x` at `(x 0, x 1)` recovers the basepoint $x$. -/
 @[simp] theorem planarSliceEmbedding_basepoint {d : ℕ} (hd : 2 ≤ d) (x : Fin d → ℤ) :

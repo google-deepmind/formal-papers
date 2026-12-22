@@ -5,9 +5,8 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
-import PaperLib.GroupTheory.Nilpotent.LocallyNilpotent
 import PaperLib.GroupTheory.Nilpotent.ResidualFiniteness
-import Mathlib.Algebra.MvPolynomial.Monad
+import PaperLib.GroupTheory.QuotientGroup.Saturation
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
@@ -35,6 +34,11 @@ A **Mal'cev basis** of `G` is a tuple `a : Fin m → G` such that `Group.malcevP
   Hall's polynomial multiplication and powering theorem.
 - `Group.isMalcevBasis_fin_two_multiplicative_int`, `TauCeti.HeisenbergGroup.isMalcevBasis_int`,
   `Group.not_isMalcevBasis_dihedralGroup_zero`: `[Nontrivial]` witnesses.
+
+## References
+
+* Forrest Glebe, *Frobenius Non-Stability of Nilpotent Groups*, arXiv:2209.05425 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -528,9 +532,10 @@ theorem hirschLength_eq (ha : IsMalcevBasis a) : Group.hirschLength G = m := by
       congrArg (malcevSubgroup a) (Fin.ext (by simp [i]; omega))
     have : (S j.castSucc).Normal := hS_cast ▸ ha.normal_malcevSubgroup i.succ
     refine ⟨inferInstance, ?_⟩; let φ : ↥(S j.succ) →* Multiplicative ℤ :=
-      { toFun := fun x ↦ Multiplicative.ofAdd (ha.coords x.1 i), map_one' := by simp
+      { toFun := fun x ↦ Multiplicative.ofAdd (ha.coords x.val i), map_one' := by simp
         map_mul' := fun x y ↦ Multiplicative.toAdd.injective <|
-          ha.coords_mul_eq_add_of_mem_malcevSubgroup i (hS_succ ▸ x.2) (hS_succ ▸ y.2) }
+          ha.coords_mul_eq_add_of_mem_malcevSubgroup i (hS_succ ▸ x.property)
+              (hS_succ ▸ y.property) }
     have hφ_surj : Function.Surjective φ := fun z ↦
       ⟨⟨a i ^ Multiplicative.toAdd z, hS_succ ▸ zpow_mem (a_mem_malcevSubgroup a le_rfl) _⟩,
         by simp [φ, ha.coords_zpow_apply]⟩
@@ -539,8 +544,8 @@ theorem hirschLength_eq (ha : IsMalcevBasis a) : Group.hirschLength G = m := by
         ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero, φ]
       refine ⟨fun hx l hl ↦ ?_, fun hx ↦ congrArg Multiplicative.ofAdd (hx i i.castSucc_lt_succ)⟩
       rcases lt_or_eq_of_le (Nat.le_of_lt_succ hl) with hlt | heq
-      · exact (ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero i.castSucc x.1).mp
-          (hS_succ ▸ x.2) l hlt
+      · exact (ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero i.castSucc x.val).mp
+          (hS_succ ▸ x.property) l hlt
       · rw [show l = i from Fin.ext heq]; exact Multiplicative.ofAdd.injective hx
     exact ⟨(QuotientGroup.quotientMulEquivOfEq hker.symm).trans
       (QuotientGroup.quotientKerEquivOfSurjective φ hφ_surj)⟩
@@ -810,11 +815,11 @@ theorem exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree (G : Type*) [Gro
       have hk_pos : 0 < k := Nat.pos_of_ne_zero fun hk0 ↦ by
         subst hk0; exact not_subsingleton_iff_nontrivial.mpr ⟨⟨w, 1, hw1⟩⟩ e.toEquiv.subsingleton
       let i₀ : Fin k := ⟨0, hk_pos⟩
-      let z₀ : Z := e.symm (Multiplicative.ofAdd (Pi.single i₀ (1 : ℤ))); let z : H := z₀.1
+      let z₀ : Z := e.symm (Multiplicative.ofAdd (Pi.single i₀ (1 : ℤ))); let z : H := z₀.val
       have hz_ne : z ≠ 1 := fun h1 ↦ by
         have heq := congrArg e (Subtype.ext h1 : z₀ = 1); rw [e.apply_symm_apply, map_one] at heq
         simpa [Pi.single_eq_same] using congrFun (Multiplicative.ofAdd.injective heq) i₀
-      let N := Subgroup.zpowers z; have hN_le_Z : N ≤ Z := Subgroup.zpowers_le_of_mem z₀.2
+      let N := Subgroup.zpowers z; have hN_le_Z : N ≤ Z := Subgroup.zpowers_le_of_mem z₀.property
       have : N.Normal := Subgroup.normal_of_le_center hN_le_Z
       let Q := H ⧸ N; let p : H →* Q := QuotientGroup.mk' N
       have : Group.FG Q := Group.fg_of_surjective (QuotientGroup.mk'_surjective N)
@@ -823,9 +828,27 @@ theorem exists_isMalcevBasis_of_fg_isNilpotent_isMulTorsionFree (G : Type*) [Gro
         obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N q
         have hxr_N : x ^ r ∈ N :=
           (QuotientGroup.eq_one_iff (x ^ r)).mp (by simpa [← map_pow] using hqr)
-        have hx_Z : x ∈ Z := Subgroup.mem_center_iff.mpr fun y ↦
-          (Group.commute_of_commute_pow_of_isLocallyNilpotent hr
-            (Subgroup.mem_center_iff.mp (hN_le_Z hxr_N) y)).eq
+        have hx_Z : x ∈ Z := Subgroup.mem_center_iff.mpr fun y ↦ by
+          have hxr_Z : x ^ r ∈ Z := hN_le_Z hxr_N
+          have hucs : ∀ k : ℕ, ∀ w ∈ Subgroup.upperCentralSeries H k, Commute w x := fun k ↦ by
+            induction k with
+            | zero =>
+              intro w hw
+              exact (Subgroup.mem_bot.mp (Subgroup.upperCentralSeries_zero H ▸ hw)) ▸
+                Commute.one_left x
+            | succ k ih =>
+              intro w hw
+              have hcomm_xw : Commute x ⁅x, w⁆ := by
+                simpa [commutatorElement_inv] using
+                  (ih _ (Subgroup.mem_upperCentralSeries_succ_iff.mp hw x)).inv_left.symm
+              have hpow_one : ⁅x, w⁆ ^ r = 1 := by
+                rw [hcomm_xw.commutatorElement_pow_left]
+                exact commutatorElement_eq_one_iff_commute.mpr
+                  (Subgroup.mem_center_iff.mp hxr_Z w).symm
+              exact (commutatorElement_eq_one_iff_commute.mp
+                (Group.isMulTorsionFree_iff_pow_eq_one.mp ‹_› r hr ⁅x, w⁆ hpow_one)).symm
+          exact (hucs (Group.nilpotencyClass H) y
+            (Subgroup.upperCentralSeries_nilpotencyClass (G := H) ▸ Subgroup.mem_top y)).eq
         obtain ⟨t, ht⟩ := Subgroup.mem_zpowers_iff.mp hxr_N
         have he_eq := congrArg e.toMonoidHom (Subtype.ext ht.symm : (⟨x, hx_Z⟩ : Z) ^ r = z₀ ^ t)
         rw [map_pow, map_zpow] at he_eq; change e ⟨x, hx_Z⟩ ^ r = e z₀ ^ t at he_eq
@@ -1039,13 +1062,13 @@ private lemma tail_isMalcevBasis {G : Type*} [Group G] {m : ℕ} {a : Fin (m + 1
     rw [malcevProd_map, show H.subtype ∘ b = Fin.tail a from rfl]
     conv_rhs => rw [← Fin.cons_self_tail a]; rw [malcevProd_cons, zpow_zero, one_mul]
   have hbij : Function.Bijective (malcevProd b) := by
-    refine ⟨fun y₁ y₂ h ↦ ?_, fun h ↦ ⟨fun j ↦ ha.coords h.1 j.succ, Subtype.ext ?_⟩⟩
+    refine ⟨fun y₁ y₂ h ↦ ?_, fun h ↦ ⟨fun j ↦ ha.coords h.val j.succ, Subtype.ext ?_⟩⟩
     · have hcons := ha.injective
         ((hprod_coe y₁).symm.trans ((congrArg Subtype.val h).trans (hprod_coe y₂)))
       ext j; simpa using congrFun hcons j.succ
-    · rw [hprod_coe]; have h0 : ha.coords h.1 0 = 0 :=
-        (ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero _ _).mp h.2 0 Nat.zero_lt_one
-      have hcons : Fin.cons 0 (fun j : Fin m ↦ ha.coords h.1 j.succ) = ha.coords h.1 := by
+    · rw [hprod_coe]; have h0 : ha.coords h.val 0 = 0 :=
+        (ha.mem_malcevSubgroup_iff_forall_lt_coords_eq_zero _ _).mp h.property 0 Nat.zero_lt_one
+      have hcons : Fin.cons 0 (fun j : Fin m ↦ ha.coords h.val j.succ) = ha.coords h.val := by
         ext j; induction j using Fin.cases <;> simp [h0]
       rw [hcons, ha.malcevProd_coords]
   have hsub_eq : ∀ i : Fin (m + 1),
@@ -1069,10 +1092,11 @@ private lemma tail_isMalcevBasis {G : Type*} [Group G] {m : ℕ} {a : Fin (m + 1
   exact (Subgroup.commutator_mono (by simp) le_rfl).trans
     (ha.commutator_top_malcevSubgroup_le i.succ)
 
-private lemma mvPoly_eval_bind₁ {σ τ : Type*} (s : σ → ℚ) (g : τ → MvPolynomial σ ℚ)
-    (φ : MvPolynomial τ ℚ) : MvPolynomial.eval s (MvPolynomial.bind₁ g φ) =
-      MvPolynomial.eval (fun i ↦ MvPolynomial.eval s (g i)) φ :=
-  MvPolynomial.eval₂Hom_bind₁ (RingHom.id ℚ) s g φ
+private lemma mvPoly_eval_aeval {σ τ : Type*} (s : σ → ℚ) (g : τ → MvPolynomial σ ℚ)
+    (φ : MvPolynomial τ ℚ) : MvPolynomial.eval s (MvPolynomial.aeval g φ) =
+      MvPolynomial.eval (fun i ↦ MvPolynomial.eval s (g i)) φ := by
+  rw [MvPolynomial.map_aeval, show (MvPolynomial.eval s).comp (algebraMap ℚ (MvPolynomial σ ℚ)) =
+    RingHom.id ℚ from RingHom.ext fun x ↦ by simp]; rfl
 
 private lemma mvPoly_comp_mul {G : Type*} [Group G] {m : ℕ} {a : Fin m → G}
     (ha : IsMalcevBasis a) (P : Fin m → MvPolynomial (Fin m ⊕ Fin m) ℚ)
@@ -1084,8 +1108,8 @@ private lemma mvPoly_comp_mul {G : Type*} [Group G] {m : ℕ} {a : Fin m → G}
     ∃ R : Fin m → MvPolynomial σ ℚ, ∀ v i,
       (ha.coords (malcevProd a (f₁ v) * malcevProd a (f₂ v)) i : ℚ) =
         MvPolynomial.eval (fun s ↦ (v s : ℚ)) (R i) :=
-  ⟨fun i ↦ MvPolynomial.bind₁ (Sum.elim F₁ F₂) (P i), fun v i ↦ by
-    rw [hP, mvPoly_eval_bind₁]; congr 1; ext (j | j) <;> simp [hF₁, hF₂]⟩
+  ⟨fun i ↦ MvPolynomial.aeval (Sum.elim F₁ F₂) (P i), fun v i ↦ by
+    rw [hP, mvPoly_eval_aeval]; congr 1; ext (j | j) <;> simp [hF₁, hF₂]⟩
 
 private lemma mvPoly_comp_zpow {G : Type*} [Group G] {m : ℕ} {a : Fin m → G}
     (ha : IsMalcevBasis a) (Q : Fin m → MvPolynomial (Fin m ⊕ Unit) ℚ)
@@ -1098,8 +1122,8 @@ private lemma mvPoly_comp_zpow {G : Type*} [Group G] {m : ℕ} {a : Fin m → G}
     ∃ R : Fin m → MvPolynomial σ ℚ, ∀ v i,
       (ha.coords ((malcevProd a (f v)) ^ (g v)) i : ℚ) =
         MvPolynomial.eval (fun s ↦ (v s : ℚ)) (R i) :=
-  ⟨fun i ↦ MvPolynomial.bind₁ (Sum.elim F (fun _ ↦ G_poly)) (Q i), fun v i ↦ by
-    rw [hQ, mvPoly_eval_bind₁]; congr 1; ext (j | ⟨⟩) <;> simp [hF, hG]⟩
+  ⟨fun i ↦ MvPolynomial.aeval (Sum.elim F (fun _ ↦ G_poly)) (Q i), fun v i ↦ by
+    rw [hQ, mvPoly_eval_aeval]; congr 1; ext (j | ⟨⟩) <;> simp [hF, hG]⟩
 
 private lemma hall_polynomial_aux (m : ℕ) :
     ∀ (G : Type*) [Group G] (a : Fin m → G) (ha : IsMalcevBasis a),
@@ -1123,10 +1147,10 @@ private lemma hall_polynomial_aux (m : ℕ) :
       (conv_lhs => rw [← Fin.cons_self_tail a]); rw [malcevProd_cons, malcevProd_map]; rfl
     obtain ⟨⟨P_H, hP_H⟩, ⟨Q_H, hQ_H⟩⟩ := ih ↥H b hb
     let conjPow : ℤ → ↥H ≃* ↥H := fun k ↦
-      { toFun := fun h ↦ ⟨(a 0 ^ k)⁻¹ * h.1 * a 0 ^ k, by
-          rw [show (a 0 ^ k)⁻¹ * h.1 * a 0 ^ k = a 0 ^ (-k) * h.1 * (a 0 ^ (-k))⁻¹ by simp]
-          exact ‹H.Normal›.conj_mem h.1 h.2 _⟩
-        invFun := fun h ↦ ⟨a 0 ^ k * h.1 * (a 0 ^ k)⁻¹, ‹H.Normal›.conj_mem h.1 h.2 _⟩
+      { toFun := fun h ↦ ⟨(a 0 ^ k)⁻¹ * h.val * a 0 ^ k, by
+          rw [show (a 0 ^ k)⁻¹ * h.val * a 0 ^ k = a 0 ^ (-k) * h.val * (a 0 ^ (-k))⁻¹ by simp]
+          exact ‹H.Normal›.conj_mem h.val h.property _⟩
+        invFun := fun h ↦ ⟨a 0 ^ k * h.val * (a 0 ^ k)⁻¹, ‹H.Normal›.conj_mem h.val h.property _⟩
         left_inv := fun _ ↦ Subtype.ext (by simp [mul_assoc])
         right_inv := fun _ ↦ Subtype.ext (by simp [mul_assoc])
         map_mul' := fun _ _ ↦ Subtype.ext (by simp [mul_assoc]) }
@@ -1192,7 +1216,7 @@ private lemma hall_polynomial_aux (m : ℕ) :
       | succ k ihk =>
         intro hk; obtain ⟨F_prev, hF_prev⟩ := ihk (Nat.le_of_succ_le hk); let k₀ : Fin m := ⟨k, hk⟩
         let D : MvPolynomial (Fin m ⊕ Unit) ℚ :=
-          MvPolynomial.bind₁ (fun j ↦ if h : j.val < k then F_prev j else 0) (R_pref k₀ k₀)
+          MvPolynomial.aeval (fun j ↦ if h : j.val < k then F_prev j else 0) (R_pref k₀ k₀)
         have hD : ∀ (u : Fin m → ℤ) (z : ℤ), (hb.coords (conjPow (z + 1) (malcevProd b u)) k₀ -
             hb.coords (conjPow z (malcevProd b u)) k₀ : ℚ) =
             MvPolynomial.eval (Sum.elim (fun j ↦ (u j : ℚ)) (fun _ ↦ (z : ℚ))) D := by
@@ -1203,7 +1227,7 @@ private lemma hall_polynomial_aux (m : ℕ) :
           change (hb.coords (conjPow 1 (malcevProd b (splitLo k₀.val v))) k₀ : ℚ) = _
           rw [show splitLo k₀.val v = splitLo k₀.val (splitLo k₀.val v) by
             ext j; by_cases hj : j.val < k₀.val <;> simp [splitLo, hj],
-            hR_pref k₀ (splitLo k₀.val v) k₀, mvPoly_eval_bind₁]
+            hR_pref k₀ (splitLo k₀.val v) k₀, mvPoly_eval_aeval]
           refine congrArg (fun f ↦ MvPolynomial.eval f (R_pref k₀ k₀)) (funext fun j ↦ ?_)
           by_cases hj : j.val < k <;> simp [splitLo, k₀, hj, v, hF_prev u z j]
         obtain ⟨F_k, hF_k⟩ := exists_mvPolynomial_of_diff
@@ -1220,10 +1244,10 @@ private lemma hall_polynomial_aux (m : ℕ) :
         (fun xy ↦ hb.coords (conjPow (xy (Sum.inr 0))
           (malcevProd b (fun j : Fin m ↦ xy (Sum.inl j.succ)))))
         (fun xy j ↦ xy (Sum.inr j.succ))
-        (fun j ↦ MvPolynomial.bind₁ (Sum.elim (fun s ↦ MvPolynomial.X (Sum.inl s.succ))
+        (fun j ↦ MvPolynomial.aeval (Sum.elim (fun s ↦ MvPolynomial.X (Sum.inl s.succ))
           (fun _ ↦ MvPolynomial.X (Sum.inr 0))) (F_conj j))
         (fun j ↦ MvPolynomial.X (Sum.inr j.succ)) (fun v j ↦ by
-          rw [hF_conj (fun s ↦ v (Sum.inl s.succ)) (v (Sum.inr 0)) j j.isLt, mvPoly_eval_bind₁]
+          rw [hF_conj (fun s ↦ v (Sum.inl s.succ)) (v (Sum.inr 0)) j j.isLt, mvPoly_eval_aeval]
           congr 1; ext (s | ⟨⟩) <;> simp) (fun _ _ ↦ by simp)
       refine ⟨Fin.cons (MvPolynomial.X (Sum.inl 0) + MvPolynomial.X (Sum.inr 0)) P_tail,
         fun x y i ↦ ?_⟩
@@ -1273,12 +1297,12 @@ private lemma hall_polynomial_aux (m : ℕ) :
           let W_lo : Fin m → MvPolynomial (Fin (m + 1) ⊕ Unit) ℚ :=
             fun j ↦ if j.val < k then W_prev j else 0
           let G_conj_lo : Fin m → MvPolynomial (Fin (m + 1) ⊕ Unit) ℚ := fun j ↦
-            MvPolynomial.bind₁ (Sum.elim W_lo (fun _ ↦ MvPolynomial.X (Sum.inl 0))) (F_conj j)
+            MvPolynomial.aeval (Sum.elim W_lo (fun _ ↦ MvPolynomial.X (Sum.inl 0))) (F_conj j)
           let G_conj_lo_t := fun j : Fin m ↦ if j.val < k then G_conj_lo j else 0
           let X'_lo : Fin m → MvPolynomial (Fin (m + 1) ⊕ Unit) ℚ :=
             fun j ↦ if j.val < k then MvPolynomial.X (Sum.inl j.succ) else 0
           let D := G_conj_lo k₀ + MvPolynomial.X (Sum.inl k₀.succ) +
-            MvPolynomial.bind₁ (Sum.elim G_conj_lo_t X'_lo) (P_H k₀)
+            MvPolynomial.aeval (Sum.elim G_conj_lo_t X'_lo) (P_H k₀)
           have hD : ∀ (x : Fin (m + 1) → ℤ) (z : ℤ),
               (hb.coords (w x (z + 1)) k₀ - hb.coords (w x z) k₀ : ℚ) =
                 MvPolynomial.eval (vx x z) D := by
@@ -1292,7 +1316,7 @@ private lemma hall_polynomial_aux (m : ℕ) :
             have heval_conj : ∀ i : Fin m,
                 (hb.coords (conjPow (x 0) (malcevProd b (splitLo k u))) i : ℚ) =
                   MvPolynomial.eval (vx x z) (G_conj_lo i) := fun i ↦ by
-              rw [hF_conj (splitLo k u) (x 0) i i.isLt, mvPoly_eval_bind₁]
+              rw [hF_conj (splitLo k u) (x 0) i i.isLt, mvPoly_eval_aeval]
               refine congrArg (fun f ↦ MvPolynomial.eval f (F_conj i)) (funext fun x' ↦ ?_)
               rcases x' with s | ⟨⟩
               · by_cases hs : s.val < k <;> simp [W_lo, splitLo, hs, u, hW_prev x z s]
@@ -1302,8 +1326,8 @@ private lemma hall_polynomial_aux (m : ℕ) :
               fun j hj ↦ (hg₁_aut.1 j hj).symm ▸ heval_conj j
             have htrunc_prod : (hb.coords (malcevProd b (splitLo k₀.val (hb.coords g₁)) *
                   malcevProd b (splitLo k₀.val (Fin.tail x))) k₀ : ℚ) = MvPolynomial.eval (vx x z)
-                  (MvPolynomial.bind₁ (Sum.elim G_conj_lo_t X'_lo) (P_H k₀)) := by
-              rw [hP_H, mvPoly_eval_bind₁]
+                  (MvPolynomial.aeval (Sum.elim G_conj_lo_t X'_lo) (P_H k₀)) := by
+              rw [hP_H, mvPoly_eval_aeval]
               refine congrArg (fun f ↦ MvPolynomial.eval f (P_H k₀)) (funext fun x' ↦ ?_)
               rcases x' with j | j <;> by_cases hj : j.val < k <;>
                 simp [splitLo, k₀, G_conj_lo_t, X'_lo, hj, hlo_g₁ j, Fin.tail, vx]

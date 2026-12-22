@@ -20,6 +20,11 @@ Characteristic-polynomial self-conjugacy, root-multiplicity invariance, eigenvec
 Gershgorin disc symmetry, and isolated-disc real-spectrum and diagonalizability criteria for
 conjugate-permutation-invariant matrices and matrices with star-self-conjugate characteristic
 polynomials.
+
+## References
+
+* Brian L Burrows, *Solutions of time-dependent Schrodinger equations for model non-Hermitian
+  quantum mechanical systems*, arXiv:2412.07457 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ theorem IsConjPermInvariant.hasEigenvalue_star_iff [Fintype ι] [DecidableEq ι]
       ∃ v ≠ 0, A *ᵥ v = ν • v := fun ν ↦ by
     rw [Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
     refine exists_congr fun v ↦ ?_
-    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply, and_comm]
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply, and_comm]
   rw [hiff (star μ), hiff μ]
   exact hA.exists_eigenvector_star_iff μ
 
@@ -236,7 +241,7 @@ private lemma isRoot_star_of_charpoly_map_star {A : Matrix ι ι ℂ}
 private lemma hasEigenvalue_toLin'_iff_isRoot_charpoly_aux (A : Matrix ι ι ℂ) (μ : ℂ) :
     Module.End.HasEigenvalue (Matrix.toLin' A) μ ↔ A.charpoly.IsRoot μ :=
   Module.End.hasEigenvalue_iff_mem_spectrum.trans
-    ((congrArg (μ ∈ ·) A.spectrum_toLin').to_iff.trans A.mem_spectrum_iff_isRoot_charpoly)
+    ((congrArg (μ ∈ ·) A.spectrum_mulVecLin).to_iff.trans A.mem_spectrum_iff_isRoot_charpoly)
 
 /-- If `A.charpoly` is star-self-conjugate, `(A i i).im = 0`, and `A.gershgorinDisc i` is
 isolated from every `A.gershgorinDisc j` (`j ≠ i`), any characteristic root `μ` in

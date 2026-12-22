@@ -41,6 +41,11 @@ stationarity, and non-asymptotic exponential upper-tail bounds above the macrosc
 - `geometricBurkeFlip`, `geometricBurkeFlip_involutive`, `measurePreserving_geometricBurkeFlip`,
   `exists_exp_upper_bound_prob_finGridGeometricWeights_ge_shape_add`,
   `IsIIDGeometricLPPWeights.exists_exp_upper_bound_prob_ge_shape_add`.
+
+## References
+
+* Kai-Chun Chen, I-Hsiang Wang, *On the Information Velocity over a Tandem of Erasure Channels*,
+  arXiv:2604.13588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -965,10 +970,10 @@ theorem exists_exp_upper_bound_prob_finGridGeometricWeights_ge_shape_add {ε γ 
     Real.log_nonneg ((one_le_div (by linarith)).mpr (by linarith [Real.one_le_exp hθ₀_pos.le]))
   have hpow_a : ((Real.exp θ₀ - a) / (1 - a)) ^ Nat.floor (γ * (k : ℝ)) =
       Real.exp ((Nat.floor (γ * (k : ℝ)) : ℝ) * φ θ₀) := by
-    dsimp [φ]; conv_lhs => rw [← Real.exp_log ha_pos, ← Real.exp_nat_mul]
+    dsimp [φ]; conv_lhs => rw [← Real.exp_log ha_pos, ← Real.exp_natCast_mul]
   have hpow_b : ((1 - b) * Real.exp θ₀ / (1 - b * Real.exp θ₀)) ^ k =
       Real.exp ((k : ℝ) * ψ θ₀) := by
-    dsimp [ψ]; conv_lhs => rw [← Real.exp_log hb_pos, ← Real.exp_nat_mul]
+    dsimp [ψ]; conv_lhs => rw [← Real.exp_log hb_pos, ← Real.exp_natCast_mul]
   rw [hpow_a, hpow_b, ← Real.exp_add, ← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
   have hmul_floor : (Nat.floor (γ * (k : ℝ)) : ℝ) * φ θ₀ ≤ (γ * (k : ℝ)) * φ θ₀ :=
     mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) hφ_nonneg

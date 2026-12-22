@@ -63,6 +63,9 @@ forward orbit closures, all proved under standard Lean axioms.
   Press, 1995, `doi:10.1017/9781108899727`, `ISBN 978-1-108-89972-7`.
 - M. Lampart and P. Oprocha, *Shift spaces, ω-chaos and specification property*, Topology Appl.
   **156** (2009), 2979–2985, `doi:10.1016/j.topol.2009.04.063`.
+* Cordell Hammon, Jonathan Meddaugh, Jasmin Mohn, Brian Raines, *Specification and
+  $\omega$-chaos in non-compact systems*, arXiv:2305.16168 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -301,19 +304,19 @@ theorem exists_pos_fract_mul_near_zero_or_one {α : ℝ} (hα_irr : Irrational �
   have hinvM_lt : 1 / (M : ℝ) < ε := (div_lt_iff₀ hM_pos_real).mpr
     (by rw [mul_comm]; exact (div_lt_iff₀ hε).mp hM_gt)
   let g : Fin (M + 1) → Fin M := fun i ↦
-    ⟨⌊(M : ℝ) * Int.fract ((i.1 : ℝ) * α)⌋₊, by
+    ⟨⌊(M : ℝ) * Int.fract ((i.val : ℝ) * α)⌋₊, by
       rw [Nat.floor_lt (mul_nonneg hM_pos_real.le (Int.fract_nonneg _))]
-      calc (M : ℝ) * Int.fract ((i.1 : ℝ) * α)
+      calc (M : ℝ) * Int.fract ((i.val : ℝ) * α)
           < (M : ℝ) * 1 := mul_lt_mul_of_pos_left (Int.fract_lt_one _) hM_pos_real
         _ = (M : ℝ) := mul_one _⟩
   obtain ⟨i, j, hij, hge⟩ := Fintype.exists_ne_map_eq_of_card_lt g (by simp)
-  wlog hlt_ij : i.1 < j.1 generalizing i j
+  wlog hlt_ij : i.val < j.val generalizing i j
   · exact this j i hij.symm hge.symm
       (lt_of_le_of_ne (not_lt.mp hlt_ij) (Fin.val_ne_of_ne hij.symm))
-  let m : ℕ := j.1 - i.1
+  let m : ℕ := j.val - i.val
   have hm_pos : 0 < m := Nat.sub_pos_of_lt hlt_ij
-  let xi : ℝ := Int.fract ((i.1 : ℝ) * α)
-  let xj : ℝ := Int.fract ((j.1 : ℝ) * α)
+  let xi : ℝ := Int.fract ((i.val : ℝ) * α)
+  let xj : ℝ := Int.fract ((j.val : ℝ) * α)
   have hfloor_eq : ⌊(M : ℝ) * xi⌋₊ = ⌊(M : ℝ) * xj⌋₊ := congrArg Fin.val hge
   let q : ℕ := ⌊(M : ℝ) * xi⌋₊
   have hqi_le : (q : ℝ) ≤ (M : ℝ) * xi :=
@@ -336,8 +339,8 @@ theorem exists_pos_fract_mul_near_zero_or_one {α : ℝ} (hα_irr : Irrational �
     calc |xj - xi| < 1 / (M : ℝ) := (lt_div_iff₀ hM_pos_real).mpr (by rw [mul_comm]; exact hM_abs)
       _ < ε := hinvM_lt
   have hfr_m : Int.fract ((m : ℝ) * α) = Int.fract (xj - xi) := by
-    have hm_real : (m : ℝ) * α = (j.1 : ℝ) * α - (i.1 : ℝ) * α := by
-      have : (m : ℝ) = (j.1 : ℝ) - (i.1 : ℝ) := by
+    have hm_real : (m : ℝ) * α = (j.val : ℝ) * α - (i.val : ℝ) * α := by
+      have : (m : ℝ) = (j.val : ℝ) - (i.val : ℝ) := by
         dsimp [m]
         rw [Nat.cast_sub hlt_ij.le]
       rw [this, sub_mul]

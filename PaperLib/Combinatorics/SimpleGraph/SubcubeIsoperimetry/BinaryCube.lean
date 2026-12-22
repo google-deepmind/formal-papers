@@ -40,6 +40,9 @@ subcubes.
 * B. Bollobás and I. Leader, *Compressions and isoperimetric inequalities*, J. Combin. Theory
   Ser. A 56(1), 47–62 (1991), DOI: 10.1016/0097-3165(91)90021-8.
 * S. Jukna, *Extremal Combinatorics*, Springer (2011), DOI: 10.1007/978-3-642-17364-6.
+* Lewis Wright, Conor Mc Keever, Jeremy T. First, Rory Johnston, Jeremy Tillay, et al., *Noisy
+  intermediate-scale quantum simulation of the one-dimensional wave equation*, arXiv:2402.19247
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,12 +59,12 @@ theorem Ico_add_eq_Icc_sub_one {i₀ s : ℕ} (h : 1 ≤ i₀ + s) :
 
 /-- The $n$-bit binary representation of a natural number `i`, sending bit position `r : Fin n`
 to `i.testBit r`. -/
-@[expose] def binVec (n i : ℕ) : Fin n → Bool := fun r ↦ i.testBit r.1
+@[expose] def binVec (n i : ℕ) : Fin n → Bool := fun r ↦ i.testBit r.val
 
-theorem binVec_def (n i : ℕ) : binVec n i = fun r ↦ i.testBit r.1 := rfl
+theorem binVec_def (n i : ℕ) : binVec n i = fun r ↦ i.testBit r.val := rfl
 
 @[simp, grind =]
-theorem binVec_apply (n i : ℕ) (r : Fin n) : binVec n i r = i.testBit r.1 := rfl
+theorem binVec_apply (n i : ℕ) (r : Fin n) : binVec n i r = i.testBit r.val := rfl
 
 @[simp]
 theorem binVec_zero (n : ℕ) : binVec n 0 = fun _ ↦ false := by
@@ -164,23 +167,23 @@ theorem ofBoolVec_mono {n : ℕ} {x y : Fin n → Bool} (hxy : ∀ r, x r = true
 
 /-- The canonical bijection between `Fin (2 ^ n)` and $n$-bit Boolean vectors `Fin n → Bool`. -/
 @[expose] def finTwoPowEquivBoolVec (n : ℕ) : Fin (2 ^ n) ≃ (Fin n → Bool) where
-  toFun i := binVec n i.1
+  toFun i := binVec n i.val
   invFun x := ⟨ofBoolVec x, ofBoolVec_lt_two_pow x⟩
   left_inv i := by
     ext
-    exact ofBoolVec_binVec i.2
+    exact ofBoolVec_binVec i.isLt
   right_inv x := binVec_ofBoolVec x
 
 theorem finTwoPowEquivBoolVec_def (n : ℕ) :
     finTwoPowEquivBoolVec n =
-      { toFun := fun i ↦ binVec n i.1
+      { toFun := fun i ↦ binVec n i.val
         invFun := fun x ↦ ⟨ofBoolVec x, ofBoolVec_lt_two_pow x⟩
-        left_inv := fun i ↦ Fin.ext (ofBoolVec_binVec i.2)
+        left_inv := fun i ↦ Fin.ext (ofBoolVec_binVec i.isLt)
         right_inv := binVec_ofBoolVec } := rfl
 
 @[simp, grind =]
 theorem finTwoPowEquivBoolVec_apply (n : ℕ) (i : Fin (2 ^ n)) :
-    finTwoPowEquivBoolVec n i = binVec n i.1 := rfl
+    finTwoPowEquivBoolVec n i = binVec n i.val := rfl
 
 @[simp, grind =]
 theorem coe_finTwoPowEquivBoolVec_symm_apply {n : ℕ} (x : Fin n → Bool) :
@@ -192,7 +195,7 @@ theorem card_filter_binVec_eq_popcount {n i : ℕ} (hi : i < 2 ^ n) :
   rw [Nat.popcount_def]
   refine Finset.card_bij (fun (r : Fin n) _ ↦ (r : ℕ)) ?_ ?_ ?_
   · intro r hr
-    have hr' : i.testBit r.1 = true := (Finset.mem_filter.mp hr).2
+    have hr' : i.testBit r.val = true := (Finset.mem_filter.mp hr).2
     simpa [Finset.equivBitIndices] using hr'
   · intro r₁ _ r₂ _ h
     exact Fin.ext h
@@ -359,11 +362,11 @@ the $n$-dimensional hypercube graph `SimpleGraph.hypercubeGraph n`. -/
 @[expose] def hypercubeSliceGraphIso {n : ℕ} (r : Fin (n + 1)) (b : Bool) :
     (SimpleGraph.hypercubeGraph (n + 1)).induce {x : Fin (n + 1) → Bool | x r = b} ≃g
       SimpleGraph.hypercubeGraph n where
-  toFun x := fun j : Fin n ↦ x.1 (r.succAbove j)
+  toFun x := fun j : Fin n ↦ x.val (r.succAbove j)
   invFun y := ⟨Fin.insertNth r b y, by simp⟩
   left_inv x := by
     ext i
-    have hx : x.1 r = b := x.2
+    have hx : x.val r = b := x.property
     rcases Fin.eq_self_or_eq_succAbove r i with rfl | ⟨j, rfl⟩
     · simp [hx]
     · simp
@@ -373,8 +376,8 @@ the $n$-dimensional hypercube graph `SimpleGraph.hypercubeGraph n`. -/
   map_rel_iff' {x₁ x₂} := by
     simp only [Equiv.coe_fn_mk, SimpleGraph.comap_adj, Function.Embedding.coe_subtype,
       SimpleGraph.hypercubeGraph_adj_iff_existsUnique]
-    have hx₁ : x₁.1 r = b := x₁.2
-    have hx₂ : x₂.1 r = b := x₂.2
+    have hx₁ : x₁.val r = b := x₁.property
+    have hx₂ : x₂.val r = b := x₂.property
     constructor
     · rintro ⟨j, hj, huniq⟩
       refine ⟨r.succAbove j, hj, fun i hi ↦ ?_⟩
@@ -389,17 +392,17 @@ the $n$-dimensional hypercube graph `SimpleGraph.hypercubeGraph n`. -/
 
 theorem hypercubeSliceGraphIso_def {n : ℕ} (r : Fin (n + 1)) (b : Bool) :
     (hypercubeSliceGraphIso r b : _ → Fin n → Bool) =
-      fun x j ↦ x.1 (r.succAbove j) := rfl
+      fun x j ↦ x.val (r.succAbove j) := rfl
 
 @[simp]
 theorem hypercubeSliceGraphIso_apply {n : ℕ} (r : Fin (n + 1)) (b : Bool)
     (x : {x : Fin (n + 1) → Bool | x r = b}) (j : Fin n) :
-    hypercubeSliceGraphIso r b x j = x.1 (r.succAbove j) := rfl
+    hypercubeSliceGraphIso r b x j = x.val (r.succAbove j) := rfl
 
 @[simp]
 theorem coe_hypercubeSliceGraphIso_symm_apply {n : ℕ} (r : Fin (n + 1)) (b : Bool)
     (y : Fin n → Bool) :
-    ((hypercubeSliceGraphIso r b).symm y).1 = Fin.insertNth r b y := rfl
+    ((hypercubeSliceGraphIso r b).symm y).val = Fin.insertNth r b y := rfl
 
 end Slices
 
@@ -411,12 +414,12 @@ it is obtained by fixing a bit pattern `b : Q → Bool` on a set `Q` of coordina
 theorem exists_dim_eq_and_verts_eq_iff_add {n q : ℕ} (T : Set (Fin n → Bool)) :
     (∃ c : Subcube (Fin n), c.dim = q ∧ c.verts = T) ↔
       ∃ (Q : Finset (Fin n)) (b : Q → Bool),
-        Q.card + q = n ∧ T = {x : Fin n → Bool | ∀ i : Q, x i.1 = b i} := by
+        Q.card + q = n ∧ T = {x : Fin n → Bool | ∀ i : Q, x i.val = b i} := by
   constructor
   · rintro ⟨c, hdim, rfl⟩
     have hc : c.IsFiniteDim := isFiniteDim_of_finite c
     let Q : Finset (Fin n) := hc.freeFinsetᶜ
-    refine ⟨Q, fun i ↦ c.lowerVertex i.1, ?_, ?_⟩
+    refine ⟨Q, fun i ↦ c.lowerVertex i.val, ?_, ?_⟩
     · have hcard : Q.card + hc.freeFinset.card = n := by
         simp [Q, Fintype.card_fin]
       rwa [hc.card_freeFinset, hdim] at hcard
@@ -450,7 +453,7 @@ fixing $n - q$ bit positions to a prescribed bit pattern. -/
 theorem exists_dim_eq_and_verts_eq_iff {n q : ℕ} (hq : q ≤ n) (T : Set (Fin n → Bool)) :
     (∃ c : Subcube (Fin n), c.dim = q ∧ c.verts = T) ↔
       ∃ (Q : Finset (Fin n)) (b : Q → Bool),
-        Q.card = n - q ∧ T = {x : Fin n → Bool | ∀ i : Q, x i.1 = b i} := by
+        Q.card = n - q ∧ T = {x : Fin n → Bool | ∀ i : Q, x i.val = b i} := by
   rw [exists_dim_eq_and_verts_eq_iff_add]
   refine exists_congr fun Q ↦ exists_congr fun _ ↦ and_congr_left fun _ ↦ ?_
   have hle : Q.card ≤ n := by simpa using Finset.card_le_univ Q
@@ -564,11 +567,11 @@ hypercube graph `SimpleGraph.hypercubeGraph n`. -/
 noncomputable def dimOneEquivEdgeFinset (n : ℕ) :
     {c : Subcube (Fin n) // c.dim = 1} ≃ (SimpleGraph.hypercubeGraph n).edgeFinset where
   toFun c :=
-    ⟨s(c.1.lowerVertex, c.1.upperVertex),
+    ⟨s(c.val.lowerVertex, c.val.upperVertex),
       SimpleGraph.mem_edgeFinset.mpr
-        (by simpa using lowerVertex_adj_upperVertex_of_dim_eq_one c.2)⟩
+        (by simpa using lowerVertex_adj_upperVertex_of_dim_eq_one c.property)⟩
   invFun e :=
-    ⟨Sym2.lift ⟨fun x y ↦ vertex x ⊔ vertex y, fun x y ↦ sup_comm _ _⟩ e.1, by
+    ⟨Sym2.lift ⟨fun x y ↦ vertex x ⊔ vertex y, fun x y ↦ sup_comm _ _⟩ e.val, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with
       | _ x y =>
@@ -608,12 +611,12 @@ noncomputable def dimOneEquivEdgeFinset (n : ℕ) :
 
 theorem dimOneEquivEdgeFinset_def {n : ℕ} (c : {c : Subcube (Fin n) // c.dim = 1}) :
     ((dimOneEquivEdgeFinset n c : (SimpleGraph.hypercubeGraph n).edgeFinset) :
-      Sym2 (Fin n → Bool)) = s(c.1.lowerVertex, c.1.upperVertex) := by rfl
+      Sym2 (Fin n → Bool)) = s(c.val.lowerVertex, c.val.upperVertex) := by rfl
 
 @[simp]
 theorem coe_dimOneEquivEdgeFinset_apply {n : ℕ} (c : {c : Subcube (Fin n) // c.dim = 1}) :
     ((dimOneEquivEdgeFinset n c : (SimpleGraph.hypercubeGraph n).edgeFinset) :
-      Sym2 (Fin n → Bool)) = s(c.1.lowerVertex, c.1.upperVertex) := by rfl
+      Sym2 (Fin n → Bool)) = s(c.val.lowerVertex, c.val.upperVertex) := by rfl
 
 @[simp]
 theorem coe_dimOneEquivEdgeFinset_symm_mk {n : ℕ} (x y : Fin n → Bool)

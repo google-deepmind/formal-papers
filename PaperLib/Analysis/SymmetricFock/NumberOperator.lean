@@ -374,7 +374,7 @@ def fockSectorOp (T : ∀ n : ℕ, SymSector H n →L[ℂ] SymSector H n) :
     SymFock H →ₗ.[ℂ] SymFock H where
   domain := fockSectorDomain T
   toFun :=
-    { toFun := fun Ψ ↦ ⟨fun n ↦ T n ((Ψ : SymFock H) n), Ψ.2⟩
+    { toFun := fun Ψ ↦ ⟨fun n ↦ T n ((Ψ : SymFock H) n), Ψ.property⟩
       map_add' := fun Ψ Φ ↦
         lp.ext (funext fun n ↦ map_add (T n) ((Ψ : SymFock H) n) ((Φ : SymFock H) n))
       map_smul' := fun c Ψ ↦ lp.ext (funext fun n ↦ map_smul (T n) c ((Ψ : SymFock H) n)) }
@@ -416,7 +416,7 @@ theorem sectorIncl_mem_fockWeightDomain (w : ℕ → ℂ) (n : ℕ) (ψ : SymSec
     fockWeightOp w ⟨sectorIncl n ψ, sectorIncl_mem_fockWeightDomain w n ψ⟩ =
       w n • sectorIncl n ψ := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [fockWeightOp_apply, lp.coeFn_smul, Pi.smul_apply]
+  rw [fockWeightOp_apply, FunLike.coe_smul, Pi.smul_apply]
   rcases eq_or_ne k n with rfl | h <;> simp [sectorIncl_apply_of_ne, *]
 
 /-- `fockWeightDomain w` is dense in `SymFock H` for any weight `w : ℕ → ℂ`. -/
@@ -587,12 +587,12 @@ theorem norm_sq_numberOpShiftSqrt (Ψ : (numberOpShiftSqrt (H := H)).domain) :
 /-- Pythagorean identity `‖(N + 1)^{1/2} Ψ‖² = ‖N^{1/2} Ψ‖² + ‖Ψ‖²`. -/
 theorem norm_sq_numberOpShiftSqrt_eq_add (Ψ : (numberOpSqrt (H := H)).domain) :
     ‖numberOpShiftSqrt (H := H) ⟨(Ψ : SymFock H),
-      (numberOpShiftSqrt_domain_eq_numberOpSqrt_domain (H := H)).symm ▸ Ψ.2⟩‖ ^ 2 =
+      (numberOpShiftSqrt_domain_eq_numberOpSqrt_domain (H := H)).symm ▸ Ψ.property⟩‖ ^ 2 =
       ‖numberOpSqrt Ψ‖ ^ 2 + ‖(Ψ : SymFock H)‖ ^ 2 := by
   rw [norm_sq_numberOpShiftSqrt, norm_sq_numberOpSqrt]
   have hψ := lp.norm_rpow_eq_tsum (by norm_num : 0 < (2 : ℝ≥0∞).toReal) (Ψ : SymFock H)
   simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hψ
-  have hs1 := (mem_numberOpSqrt_domain_iff _).mp Ψ.2
+  have hs1 := (mem_numberOpSqrt_domain_iff _).mp Ψ.property
   have hs2 : Summable (fun n : ℕ ↦ ‖(Ψ : SymFock H) n‖ ^ 2) := by
     simpa using (lp.memℓp (Ψ : SymFock H)).summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
   rw [hψ, ← hs1.tsum_add hs2]; exact tsum_congr fun _ ↦ by ring
@@ -927,7 +927,7 @@ theorem inner_dGammaSector_comp_adjoint_self [CompleteSpace H] (R : H →L[ℂ] 
           dsimp only at ha ⊢
           rw [inner_smul_left, Submodule.coe_smul, map_smul, inner_smul_left, ha]; ring) hχ)
       (continuous_id.inner continuous_const)
-      (continuous_const.mul ((firstMap m R).continuous.comp continuous_subtype_val |>.inner
+      (continuous_const.mul ((firstMap m R).continuous.comp continuous_subtypeVal |>.inner
         continuous_const))
       (dense_span_range_symPow (m + 1) ψ)
   refine Set.EqOn.closure (f := fun χ : SymSector H (m + 1) ↦
@@ -946,7 +946,7 @@ theorem inner_dGammaSector_comp_adjoint_self [CompleteSpace H] (R : H →L[ℂ] 
         ring) hχ)
     (continuous_const.inner (dGammaSector (m + 1) (R.adjoint ∘L R)).continuous)
     (continuous_const.mul (continuous_const.inner
-      ((firstMap m R).continuous.comp continuous_subtype_val)))
+      ((firstMap m R).continuous.comp continuous_subtypeVal)))
     (dense_span_range_symPow (m + 1) φ)
 
 /-- Exact real quadratic-form formula

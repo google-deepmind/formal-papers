@@ -26,6 +26,11 @@ statistics of an independent and identically distributed continuous real sample:
   `(X_{(0)}, ..., X_{(r-1)})` for `0 < r ≤ d`.
 - `ProbabilityTheory.map_orderStatVec_pair_eq_withDensity`: exact Lebesgue pushforward density of
   `(X_{(i)}, X_{(j)})` for `i < j < d`.
+
+## References
+
+* Enrique de Amo, José Juan Quesada-Molina, Manuel Úbeda-Flores, *Total positivity and
+  dependence of order statistics*, arXiv:2501.08939 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

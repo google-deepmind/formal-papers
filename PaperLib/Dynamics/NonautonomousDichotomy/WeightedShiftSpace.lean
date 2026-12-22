@@ -30,6 +30,11 @@ bounds for the perturbed Nemytskii shift `seqNonlinearShift`.
 * `Dynamics.IsSeqC11Perturbation`, `Dynamics.seqNonlinearShift`,
   `Dynamics.contDiff_seqNonlinearShift`: `C^{1,1}` nonautonomous perturbations and `C^1`
   regularity and Fréchet derivative bounds of `(F x)_n = B_{n-1} x_{n-1} + f_{n-1}(x_{n-1})`.
+
+## References
+
+* Lucas Backes, Davor Dragicevic, Wenmeng Zhang, *Smooth linearization of nonautonomous dynamics
+  under polynomial behaviour*, arXiv:2210.04804 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -396,10 +401,11 @@ noncomputable def seqShiftCLE (S : ℤ → ModuleNorm ℝ X) (B : ℤ → (X ≃
     exact (BoundedSeqSpace.norm_le_iff
       (mul_nonneg (mul_nonneg hKa.1.le (Real.exp_pos a).le) (norm_nonneg y))).mpr
       (shift_inv_bound hKa y)
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     { toLinearMap := fwdLin, cont := hcont_fwd } { toLinearMap := invLin, cont := hcont_inv }
-    (fun x ↦ by ext n; dsimp [fwdLin, invLin]; rw [add_sub_cancel_right]; simp)
-    (fun y ↦ by ext n; dsimp [fwdLin, invLin]; rw [sub_add_cancel]; simp)
+    (ContinuousLinearMap.ext fun y ↦ by ext n; dsimp [fwdLin, invLin]; rw [sub_add_cancel]; simp)
+    (ContinuousLinearMap.ext fun x ↦ by
+      ext n; dsimp [fwdLin, invLin]; rw [add_sub_cancel_right]; simp)
 
 /-- Pointwise evaluation of `seqShiftCLE S B hB x` at index `n`. -/
 @[simp, grind =] lemma seqShiftCLE_apply (S : ℤ → ModuleNorm ℝ X) (B : ℤ → (X ≃L[ℝ] X))

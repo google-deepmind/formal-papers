@@ -1397,7 +1397,7 @@ private lemma binomial_half_real_sqrt_sub_sq_ge_le {m : ℕ} (hm : 1 ≤ m) {t :
       rw [binomial_real_zero, coe_halfUnit, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num,
         show (1 / 2 : ℝ) ^ m = Real.exp (-(m : ℝ) * Real.log 2) by
           rw [show (1 / 2 : ℝ) = Real.exp (-Real.log 2) by
-            rw [Real.exp_neg, Real.exp_log two_pos, one_div], ← Real.exp_nat_mul]; congr 1; ring]
+            rw [Real.exp_neg, Real.exp_log two_pos, one_div], ← exp_natCast_mul]; congr 1; ring]
       refine Real.exp_le_exp.mpr ?_
       have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
       dsimp only [μ]; nlinarith [Nat.cast_nonneg (α := ℝ) m]

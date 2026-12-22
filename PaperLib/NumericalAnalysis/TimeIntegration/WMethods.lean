@@ -59,6 +59,13 @@ order three, and the Butcher stability-function equivalence:
   `NumericalAnalysis.RosenbrockWannerTableau.transformedUpdate_scalar_linear_eq_stabilityFunction`.
 - `NumericalAnalysis.RosenbrockWannerTableau.rosenbrockEulerTableau_stabilityButcher_isLStable`,
   `NumericalAnalysis.RosenbrockWannerTableau.not_rosenbrockEulerTableau_isWOrderTwo`.
+
+## References
+
+* Marco Artiano, Andrés Rueda-Ramírez, Oswald Knoth, Hendrik Ranocha, Gregor Gassner,
+  *GPU-Accelerated Nested Schur-Complement Solvers for Atmospheric Flow Simulations Using
+  Horizontally-Explicit, Vertically-Implicit Schemes and Discontinuous Galerkin Methods*,
+  arXiv:2610.15775 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

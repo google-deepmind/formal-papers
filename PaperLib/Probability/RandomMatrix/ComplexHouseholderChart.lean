@@ -33,6 +33,11 @@ that it is injective and covers almost every positive-definite Hermitian matrix 
 * `ProbabilityTheory.injOn_cHouseChart`,
   `ProbabilityTheory.hermitianLebesgue_posDef_diff_cHouseImage_eq_zero`: injectivity and
   full-measure coverage of the positive-definite Hermitian cone.
+
+## References
+
+* Anna Yesypenko, *Quasi-Optimal Randomized Recovery of $\mathcal{H}^2$ Matrices*,
+  arXiv:2610.04574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,7 +404,7 @@ theorem measurePreserving_hermSplitEquiv (m : ℕ) :
     { toFun := fun ⟨i, hi⟩ ↦ i.pred hi, invFun := fun k ↦ ⟨k.succ, Fin.succ_ne_zero k⟩
       left_inv := fun ⟨i, hi⟩ ↦ Subtype.ext (Fin.succ_pred i hi)
       right_inv := fun k ↦ Fin.pred_succ k }
-  let Plow : strictLowerTriangle (m + 1) → Prop := fun x ↦ x.1.2 = 0
+  let Plow : strictLowerTriangle (m + 1) → Prop := fun x ↦ x.val.2 = 0
   let el0 : {x : strictLowerTriangle (m + 1) // Plow x} ≃ Fin m :=
     { toFun := fun ⟨⟨⟨i, _⟩, hij⟩, hj⟩ ↦ i.pred fun hi ↦ by
         rw [hi, hj] at hij; exact lt_irrefl 0 hij
@@ -930,12 +935,12 @@ private lemma eval_rePoly {σ : Type*} (Q : MvPolynomial σ ℂ) (x : σ → ℝ
 
 private lemma eval_cKrylovRealPoly (m : ℕ) (x : hermRealIdx (m + 1) → ℝ) :
     MvPolynomial.eval x (cKrylovRealPoly m) =
-      let A : CMat (m + 1) := ((hermRealCoords (m + 1)).symm x : Herm (m + 1)).1
+      let A : CMat (m + 1) := ((hermRealCoords (m + 1)).symm x : Herm (m + 1)).val
       let C : CMat m := Matrix.of fun k l ↦ A k.succ l.succ
       let a : Fin m → ℂ := fun k ↦ A k.succ 0
       ((Matrix.of fun k (j : Fin m) ↦ ((C ^ (j : ℕ)) *ᵥ a) k).det).re := by
   rw [cKrylovRealPoly, eval_rePoly]
-  set A : CMat (m + 1) := ((hermRealCoords (m + 1)).symm x : Herm (m + 1)).1
+  set A : CMat (m + 1) := ((hermRealCoords (m + 1)).symm x : Herm (m + 1)).val
   set C : CMat m := Matrix.of fun k l ↦ A k.succ l.succ
   set a : Fin m → ℂ := fun k ↦ A k.succ 0
   let evC := MvPolynomial.eval (fun idx : hermRealIdx (m + 1) ↦ (x idx : ℂ))
@@ -989,7 +994,7 @@ private lemma eval_cKrylovRealPoly (m : ℕ) (x : hermRealIdx (m + 1) → ℝ) :
 
 private lemma cKrylovRealPoly_ne_zero (m : ℕ) : cKrylovRealPoly m ≠ 0 := by
   intro h0
-  let D : CMat m := Matrix.diagonal (fun k : Fin m ↦ (k.1 : ℂ))
+  let D : CMat m := Matrix.diagonal (fun k : Fin m ↦ (k.val : ℂ))
   let A : Herm (m + 1) := hermSplitEquiv m (0, fun _ ↦ 1, ⟨D,
     Matrix.isHermitian_diagonal_of_self_adjoint _ (Pi.isSelfAdjoint.mpr fun _ ↦ by simp)⟩)
   have hev := eval_cKrylovRealPoly m (hermRealCoords (m + 1) A)
@@ -997,16 +1002,16 @@ private lemma cKrylovRealPoly_ne_zero (m : ℕ) : cKrylovRealPoly m ≠ 0 := by
   have hC : (Matrix.of fun k l ↦ (A : CMat (m + 1)) k.succ l.succ) = D := Matrix.ext fun _ _ ↦ rfl
   have ha : (fun k : Fin m ↦ (A : CMat (m + 1)) k.succ 0) = fun _ ↦ (1 : ℂ) := rfl
   have hV : (Matrix.of fun k (j : Fin m) ↦ ((D ^ (j : ℕ)) *ᵥ (fun _ ↦ (1 : ℂ))) k) =
-      Matrix.vandermonde (fun k : Fin m ↦ (k.1 : ℂ)) := Matrix.ext fun k j ↦ by
+      Matrix.vandermonde (fun k : Fin m ↦ (k.val : ℂ)) := Matrix.ext fun k j ↦ by
     rw [Matrix.of_apply, show D ^ (j : ℕ) = Matrix.diagonal (fun l : Fin m ↦
-      (l.1 : ℂ) ^ (j : ℕ)) by simp [D, Matrix.diagonal_pow, Pi.pow_def],
+      (l.val : ℂ) ^ (j : ℕ)) by simp [D, Matrix.diagonal_pow, Pi.pow_def],
       Matrix.mulVec_diagonal, Matrix.vandermonde_apply, mul_one]
   rw [hC, ha, hV, Matrix.det_vandermonde] at hev
-  have hreal : (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.1 : ℂ) - (i.1 : ℂ))) =
-      ((∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.1 : ℝ) - (i.1 : ℝ)) : ℝ) : ℂ) := by
+  have hreal : (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.val : ℂ) - (i.val : ℂ))) =
+      ((∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.val : ℝ) - (i.val : ℝ)) : ℝ) : ℂ) := by
     simp [Complex.ofReal_prod]
   rw [hreal, Complex.ofReal_re] at hev
-  have hpos : 0 < ∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.1 : ℝ) - (i.1 : ℝ)) :=
+  have hpos : 0 < ∏ i : Fin m, ∏ j ∈ Finset.Ioi i, ((j.val : ℝ) - (i.val : ℝ)) :=
     Finset.prod_pos fun i _ ↦ Finset.prod_pos fun j hj ↦
       sub_pos.mpr (Nat.cast_lt.mpr (Fin.lt_def.mp (Finset.mem_Ioi.mp hj)))
   linarith
@@ -1015,7 +1020,7 @@ private lemma posDef_mem_cHouseImage_of_krylov_ne_zero {m : ℕ} {A : Herm (m + 
     (hA : (A : CMat (m + 1)).PosDef)
     (hkry : MvPolynomial.eval (hermRealCoords (m + 1) A) (cKrylovRealPoly m) ≠ 0) :
     A ∈ cHouseChart '' cHouseDomain m := by
-  set M : CMat (m + 1) := A.1
+  set M : CMat (m + 1) := A.val
   set C : CMat m := Matrix.of fun k l ↦ M k.succ l.succ
   set a : Fin m → ℂ := fun k ↦ M k.succ 0
   have hC_herm : Cᴴ = C := Matrix.ext fun k l ↦ by

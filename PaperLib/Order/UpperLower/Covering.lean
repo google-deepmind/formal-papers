@@ -58,6 +58,11 @@ lattice `LowerSet P` of lower sets of a partially ordered set `P`:
 - `LowerSet.natCard_boolProd`, `LowerSet.boolProd_covBy_witness`,
   `LowerSet.not_covBy_bot_top_boolProd`, `LowerSet.boolProd_compositionSeries_length`: concrete
   `[Nontrivial]` witnesses on `Bool × Bool`.
+
+## References
+
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -373,7 +378,7 @@ private noncomputable def boolProdLowerSetEquiv :
   toFun I := ⟨(I : Set (Bool × Bool)).toFinite.toFinset, fun x hx y hyx ↦ by
     rw [Set.Finite.mem_toFinset] at hx ⊢
     exact I.lower hyx hx⟩
-  invFun S := ⟨(S.1 : Set (Bool × Bool)), fun x y hyx hx ↦ S.2 x hx y hyx⟩
+  invFun S := ⟨(S.val : Set (Bool × Bool)), fun x y hyx hx ↦ S.property x hx y hyx⟩
   left_inv I := by ext x; simp
   right_inv S := by ext x; simp
 

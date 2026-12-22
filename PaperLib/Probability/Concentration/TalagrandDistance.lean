@@ -86,13 +86,13 @@ theorem sum_talagrandDisagreementVec_sq [Fintype ι] [∀ i, DecidableEq (α i)]
 space, taking values in `ℝ≥0∞`. It equals `⊤` when `A = ∅` and `0` when `x ∈ A`. -/
 noncomputable def talagrandConvexDist [Fintype ι] (x : ∀ i, α i) (A : Set (∀ i, α i)) : ℝ≥0∞ :=
   ⨆ w : {w : ι → ℝ≥0 // ∑ i, w i ^ 2 ≤ 1},
-    sInf ((fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.1 j : ℝ≥0∞)) i) '' A)
+    sInf ((fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.val j : ℝ≥0∞)) i) '' A)
 
 /-- Definitional unfolding of `talagrandConvexDist`. -/
 theorem talagrandConvexDist_def [Fintype ι] (x : ∀ i, α i) (A : Set (∀ i, α i)) :
     talagrandConvexDist x A =
       ⨆ w : {w : ι → ℝ≥0 // ∑ i, w i ^ 2 ≤ 1},
-        sInf ((fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.1 j : ℝ≥0∞)) i) '' A) := by
+        sInf ((fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.val j : ℝ≥0∞)) i) '' A) := by
   rfl
 
 /-- Lower-bound introduction lemma for `talagrandConvexDist` from a unit-`ℓ²` weight vector `w`. -/
@@ -135,9 +135,9 @@ theorem talagrandConvexDist_le_sqrt_hammingDist [Fintype ι] [∀ i, DecidableEq
   refine iSup_le fun w ↦ (sInf_le (Set.mem_image_of_mem _ hy)).trans ?_
   rw [weighted_disagreement_eq_ofReal]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hw : ∑ i, (w.1 i : ℝ) ^ 2 ≤ 1 := by exact_mod_cast w.2
-  calc ∑ i, (w.1 i : ℝ) * talagrandDisagreementVec x y i
-      ≤ Real.sqrt (∑ i, (w.1 i : ℝ) ^ 2) * Real.sqrt (∑ i, talagrandDisagreementVec x y i ^ 2) :=
+  have hw : ∑ i, (w.val i : ℝ) ^ 2 ≤ 1 := by exact_mod_cast w.property
+  calc ∑ i, (w.val i : ℝ) * talagrandDisagreementVec x y i
+      ≤ Real.sqrt (∑ i, (w.val i : ℝ) ^ 2) * Real.sqrt (∑ i, talagrandDisagreementVec x y i ^ 2) :=
         Real.sum_mul_le_sqrt_mul_sqrt _ _ _
     _ ≤ Real.sqrt 1 * Real.sqrt (hammingDist x y : ℝ) := by
         rw [sum_talagrandDisagreementVec_sq]; gcongr
@@ -212,37 +212,37 @@ theorem talagrandConvexDist_le_of_mem_convexHull {x : ∀ i, α i} {A : Set (∀
     talagrandConvexDist x A ≤ ENNReal.ofReal (Real.sqrt (∑ i, v i ^ 2)) := by
   rw [talagrandConvexDist]
   refine iSup_le fun w ↦ ?_
-  set S := (fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.1 j : ℝ≥0∞)) i) '' A
+  set S := (fun y ↦ ∑ i, Set.indicator {j | x j ≠ y j} (fun j ↦ (w.val j : ℝ≥0∞)) i) '' A
   obtain ⟨y₀, hy₀⟩ : A.Nonempty := by
     by_contra h; rw [Set.not_nonempty_iff_eq_empty.mp h] at hv; simp at hv
   have hS_ne_top : sInf S ≠ ⊤ := by
-    have hle : sInf S ≤ ∑ i, Set.indicator {j | x j ≠ y₀ j} (fun j ↦ (w.1 j : ℝ≥0∞)) i :=
+    have hle : sInf S ≤ ∑ i, Set.indicator {j | x j ≠ y₀ j} (fun j ↦ (w.val j : ℝ≥0∞)) i :=
       sInf_le ⟨y₀, hy₀, rfl⟩
     rw [weighted_disagreement_eq_ofReal] at hle
     exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
   set c : ℝ := (sInf S).toReal
   have hc_eq : ENNReal.ofReal c = sInf S := ENNReal.ofReal_toReal hS_ne_top
-  have hsub : talagrandDisagreementVec x '' A ⊆ {u : ι → ℝ | c ≤ ∑ i, (w.1 i : ℝ) * u i} := by
+  have hsub : talagrandDisagreementVec x '' A ⊆ {u : ι → ℝ | c ≤ ∑ i, (w.val i : ℝ) * u i} := by
     rintro _ ⟨y, hy, rfl⟩
     have hle : ENNReal.ofReal c ≤
-        ENNReal.ofReal (∑ i, (w.1 i : ℝ) * talagrandDisagreementVec x y i) := by
+        ENNReal.ofReal (∑ i, (w.val i : ℝ) * talagrandDisagreementVec x y i) := by
       rw [hc_eq, ← weighted_disagreement_eq_ofReal]; exact sInf_le ⟨y, hy, rfl⟩
     exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦
       mul_nonneg (NNReal.coe_nonneg _) (talagrandDisagreementVec_nonneg x y i))).mp hle
-  have hconv : Convex ℝ {u : ι → ℝ | c ≤ ∑ i, (w.1 i : ℝ) * u i} := by
+  have hconv : Convex ℝ {u : ι → ℝ | c ≤ ∑ i, (w.val i : ℝ) * u i} := by
     intro u₁ hu₁ u₂ hu₂ a b ha hb hab
-    change c ≤ ∑ i, (w.1 i : ℝ) * (a * u₁ i + b * u₂ i)
-    have hlin : ∑ i, (w.1 i : ℝ) * (a * u₁ i + b * u₂ i) =
-        a * (∑ i, (w.1 i : ℝ) * u₁ i) + b * (∑ i, (w.1 i : ℝ) * u₂ i) := by
+    change c ≤ ∑ i, (w.val i : ℝ) * (a * u₁ i + b * u₂ i)
+    have hlin : ∑ i, (w.val i : ℝ) * (a * u₁ i + b * u₂ i) =
+        a * (∑ i, (w.val i : ℝ) * u₁ i) + b * (∑ i, (w.val i : ℝ) * u₂ i) := by
       rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     rw [hlin, show c = a * c + b * c by linear_combination c * hab.symm]
     gcongr; exacts [hu₁, hu₂]
-  have hw : ∑ i, (w.1 i : ℝ) ^ 2 ≤ 1 := by exact_mod_cast w.2
+  have hw : ∑ i, (w.val i : ℝ) ^ 2 ≤ 1 := by exact_mod_cast w.property
   rw [← hc_eq]
   refine ENNReal.ofReal_le_ofReal ?_
-  calc c ≤ ∑ i, (w.1 i : ℝ) * v i := convexHull_min hsub hconv hv
-    _ ≤ Real.sqrt (∑ i, (w.1 i : ℝ) ^ 2) * Real.sqrt (∑ i, v i ^ 2) :=
+  calc c ≤ ∑ i, (w.val i : ℝ) * v i := convexHull_min hsub hconv hv
+    _ ≤ Real.sqrt (∑ i, (w.val i : ℝ) ^ 2) * Real.sqrt (∑ i, v i ^ 2) :=
         Real.sum_mul_le_sqrt_mul_sqrt _ _ _
     _ ≤ Real.sqrt 1 * Real.sqrt (∑ i, v i ^ 2) := by gcongr
     _ = Real.sqrt (∑ i, v i ^ 2) := by simp

@@ -1,30 +1,39 @@
 module
 
-public import PaperLib.RingTheory.CoreInverse.Basic
+public import PaperLib.RingTheory.CoreInverse.StarDMP
 public import PaperLib.RingTheory.CoreInverse.DrazinMoorePenrose
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
-# EP Elements and Strongly EP (SEP) Elements in Rings with Involution
+# Strongly EP (SEP) Elements and Equational Criteria in Rings with Involution
 
-This module defines EP elements (`StarRing.IsEPElem`) and strongly EP elements
-(`StarRing.IsSEPElem`) in involutive monoids and `StarRing`s, proves their core/dual-core
-coincidence and involution invariance, establishes standard textbook characterizations due to
-Mosić (2018), Zhao–Wei (2022), and Zhang–Wang–Chen–Wei (2022), and supplies explicit 2 × 2 matrix
-separation and sharpness witnesses.
+This module builds on `PaperLib.RingTheory.CoreInverse.StarDMP` (`StarRing.IsEP`), exposes the
+EP alias `StarRing.IsEPElem` for downstream compatibility, proves core/dual-core Moore–Penrose
+coincidence for EP elements, defines strongly EP elements (`StarRing.IsSEPElem`) in involutive
+monoids and `StarRing`s, proves their equivalence with EP partial isometries and involution
+invariance, establishes standard textbook characterizations due to Mosić (2018), Zhao–Wei (2022),
+and Zhang–Wang–Chen–Wei (2022), and supplies explicit 2 × 2 matrix separation and sharpness
+witnesses.
 
 ## Main declarations
 
-- `StarRing.IsEPElem`, `StarRing.isEPElem_def`, `StarRing.isEPElem_iff`,
+- `StarRing.IsEP.coreInverse_eq_moorePenroseInverse`,
+  `StarRing.IsEP.dualCoreInverse_eq_moorePenroseInverse`.
+- `StarRing.IsEPElem` (alias for `StarRing.IsEP`), `StarRing.isEPElem_def`,
+  `StarRing.isEPElem_iff`, `StarRing.IsEPElem.isGroupInvertible`,
+  `StarRing.IsEPElem.isMoorePenroseInvertible`,
+  `StarRing.IsEPElem.drazinInverse_eq_moorePenroseInverse`,
   `StarRing.IsEPElem.isCoreInvertible`, `StarRing.IsEPElem.coreInverse_eq_moorePenroseInverse`,
   `StarRing.IsEPElem.dualCoreInverse_eq_moorePenroseInverse`, `StarRing.isEPElem_star_iff`.
 - `StarRing.IsSEPElem`, `StarRing.isSEPElem_def`, `StarRing.isSEPElem_iff`,
+  `StarRing.IsSEPElem.isEP`, `StarRing.IsSEPElem.isEPElem`,
+  `StarRing.isSEPElem_iff_isEP_and_isPartialIsometry`,
   `StarRing.isSEPElem_iff_isEPElem_and_isPartialIsometry`, `StarRing.isSEPElem_star_iff`.
-- `StarRing.isEPElem_iff_isStarProjection_drazinInverse_mul` (Mosić Theorem 1.1.3),
-  `StarRing.isEPElem_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse`
+- `StarRing.isEP_iff_isStarProjection_drazinInverse_mul` (Mosić Theorem 1.1.3),
+  `StarRing.isEP_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse`
   (Mosić Theorem 1.2.1),
-  `StarRing.isEPElem_iff_eq_moorePenroseInverse_mul_sq`,
+  `StarRing.isEP_iff_eq_moorePenroseInverse_mul_sq`,
   `StarRing.moorePenroseInverse_mul_eq_of_sq_mul_eq` (Zhao–Wei Lemma 2.11),
   `StarRing.isPartialIsometry_of_star_mul_moorePenroseInverse_eq` (Zhao–Wei Corollary 2.10),
   `StarRing.isSEPElem_iff_moorePenroseInverse_eq_star_mul_moorePenroseInverse_mul`
@@ -32,11 +41,16 @@ separation and sharpness witnesses.
   `StarRing.isSEPElem_iff_mul_star_drazinInverse_mul_moorePenroseInverse_eq`
   (Zhang–Wang–Chen–Wei Theorem 2.3).
 - Matrix separation and sharpness witnesses: `StarRing.isSEPElem_projMatQ`,
-  `StarRing.isEPElem_not_isSEPElem_twoProjMatQ`,
+  `StarRing.isEP_not_isSEPElem_twoProjMatQ`,
   `StarRing.isPartialIsometry_not_isGroupInvertible_nilpPiMatZ`,
-  `StarRing.isPartialIsometry_and_isGroupInvertible_not_isEPElem_piNotEpMatQ`,
+  `StarRing.isPartialIsometry_and_isGroupInvertible_not_isEP_piNotEpMatQ`,
   `StarRing.isGroupInvertible_and_isMoorePenrose_neither_ep_nor_pi`,
   `StarRing.isMoorePenroseInvertible_zmod5NilpMat_not_isPartialIsometry`.
+
+## References
+
+* Hua Yao, Junchao Wei, *One sided a_idempotent, one sided a_equivalent and SEP elements in a
+  ring with involution*, arXiv:2309.13642 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,53 +59,62 @@ namespace StarRing
 
 section EPElements
 
-/-- An element `a` is an **EP element** if it is both group invertible and Moore–Penrose
-invertible with `drazinInverse a = moorePenroseInverse a`. -/
-@[expose] def IsEPElem {R : Type*} [Monoid R] [Zero R] [Star R] (a : R) : Prop :=
-  IsGroupInvertible a ∧ IsMoorePenroseInvertible a ∧ drazinInverse a = moorePenroseInverse a
+/-- Alias for `StarRing.IsEP`: an element `a` is an **EP element** if it is both group
+invertible and Moore–Penrose invertible with `drazinInverse a = moorePenroseInverse a`. -/
+abbrev IsEPElem {R : Type*} [Monoid R] [Zero R] [Star R] (a : R) : Prop :=
+  IsEP a
 
 /-- Definitional equality for `StarRing.IsEPElem`. -/
 theorem isEPElem_def {R : Type*} [Monoid R] [Zero R] [Star R] (a : R) :
     IsEPElem a = (IsGroupInvertible a ∧ IsMoorePenroseInvertible a ∧
       drazinInverse a = moorePenroseInverse a) := rfl
 
+/-- Definitional equivalence for `StarRing.IsEPElem`. -/
 theorem isEPElem_iff {R : Type*} [Monoid R] [Zero R] [Star R] {a : R} :
     IsEPElem a ↔ IsGroupInvertible a ∧ IsMoorePenroseInvertible a ∧
       drazinInverse a = moorePenroseInverse a := Iff.rfl
 
+/-- Every EP element is group invertible. -/
 theorem IsEPElem.isGroupInvertible {R : Type*} [Monoid R] [Zero R] [Star R] {a : R}
     (h : IsEPElem a) : IsGroupInvertible a := h.1
 
+/-- Every EP element is Moore–Penrose invertible. -/
 theorem IsEPElem.isMoorePenroseInvertible {R : Type*} [Monoid R] [Zero R] [Star R] {a : R}
     (h : IsEPElem a) : IsMoorePenroseInvertible a := h.2.1
 
+/-- For any EP element `a`, `drazinInverse a = moorePenroseInverse a`. -/
 theorem IsEPElem.drazinInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [Star R]
     {a : R} (h : IsEPElem a) : drazinInverse a = moorePenroseInverse a := h.2.2
 
 /-- Every EP element is core invertible. -/
 theorem IsEPElem.isCoreInvertible {R : Type*} [Monoid R] [Zero R] [StarMul R] {a : R}
     (h : IsEPElem a) : IsCoreInvertible a :=
-  isCoreInvertible_iff_isGroupInvertible_and_isOneThreeInvertible.mpr
-    ⟨h.1, ⟨moorePenroseInverse a,
-      (IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse
-        h.2.1).isOneThreeInverse⟩⟩
+  (isEP_iff_isCoreInvertible_and_eq.mp h).1
+
+/-- For any EP element `a`, `coreInverse a = moorePenroseInverse a`. -/
+theorem IsEP.coreInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [StarMul R]
+    {a : R} (h : IsEP a) : coreInverse a = moorePenroseInverse a :=
+  (isEP_iff_isCoreInvertible_and_eq.mp h).2.trans h.2.2
 
 /-- For any EP element `a`, `coreInverse a = moorePenroseInverse a`. -/
 theorem IsEPElem.coreInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [StarMul R]
-    {a : R} (h : IsEPElem a) : coreInverse a = moorePenroseInverse a := by
-  have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse h.2.1
-  rw [h.isCoreInvertible.coreInverse_eq_drazinInverse_mul_of_isOneThreeInverse
-    hmp.isOneThreeInverse, h.2.2, hmp.2.1]
+    {a : R} (h : IsEPElem a) : coreInverse a = moorePenroseInverse a :=
+  IsEP.coreInverse_eq_moorePenroseInverse h
 
 /-- For any EP element `a`, `dualCoreInverse a = moorePenroseInverse a`. -/
-theorem IsEPElem.dualCoreInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [StarMul R]
-    {a : R} (h : IsEPElem a) : dualCoreInverse a = moorePenroseInverse a := by
+theorem IsEP.dualCoreInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [StarMul R]
+    {a : R} (h : IsEP a) : dualCoreInverse a = moorePenroseInverse a := by
   have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse h.2.1
   have hdc : IsDualCoreInvertible a :=
     isDualCoreInvertible_iff_isGroupInvertible_and_isOneFourInvertible.mpr
       ⟨h.1, ⟨moorePenroseInverse a, hmp.isOneFourInverse⟩⟩
   rw [hdc.dualCoreInverse_eq_mul_drazinInverse_of_isOneFourInverse hmp.isOneFourInverse,
     h.2.2, hmp.2.1]
+
+/-- For any EP element `a`, `dualCoreInverse a = moorePenroseInverse a`. -/
+theorem IsEPElem.dualCoreInverse_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [StarMul R]
+    {a : R} (h : IsEPElem a) : dualCoreInverse a = moorePenroseInverse a :=
+  IsEP.dualCoreInverse_eq_moorePenroseInverse h
 
 /-- Involution invariance of `IsEPElem`. -/
 theorem isEPElem_star_iff {R : Type*} [Monoid R] [Zero R] [StarMul R] (h0 : star (0 : R) = 0)
@@ -128,29 +151,42 @@ theorem IsSEPElem.star_eq_moorePenroseInverse {R : Type*} [Monoid R] [Zero R] [S
 theorem IsSEPElem.star_eq_drazinInverse {R : Type*} [Monoid R] [Zero R] [Star R] {a : R}
     (h : IsSEPElem a) : star a = drazinInverse a := h.2.2.1.trans h.2.2.2
 
+theorem IsSEPElem.isEP {R : Type*} [Monoid R] [Zero R] [Star R] {a : R} (h : IsSEPElem a) :
+    IsEP a := ⟨h.1, h.2.1, h.2.2.2.symm⟩
+
+/-- Every SEP element is an EP element (`IsEPElem`). -/
 theorem IsSEPElem.isEPElem {R : Type*} [Monoid R] [Zero R] [Star R] {a : R} (h : IsSEPElem a) :
-    IsEPElem a := ⟨h.1, h.2.1, h.2.2.2.symm⟩
+    IsEPElem a := h.isEP
 
 /-- An element is SEP if and only if it is both EP and a partial isometry. -/
-theorem isSEPElem_iff_isEPElem_and_isPartialIsometry
+theorem isSEPElem_iff_isEP_and_isPartialIsometry
     {R : Type*} [Monoid R] [Zero R] [StarMul R] {a : R} :
-    IsSEPElem a ↔ IsEPElem a ∧ TauCeti.IsPartialIsometry a := by
-  refine ⟨fun h ↦ ⟨h.isEPElem, ?_⟩, fun ⟨hep, hpi⟩ ↦ ?_⟩
+    IsSEPElem a ↔ IsEP a ∧ IsStarPartialIsometry a := by
+  refine ⟨fun h ↦ ⟨h.isEP, ?_⟩, fun ⟨hep, hpi⟩ ↦ ?_⟩
   · rw [isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq]
     exact ⟨h.2.1, h.2.2.1⟩
   · rw [isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq] at hpi
     exact ⟨hep.1, hep.2.1, hpi.2, hep.2.2.symm⟩
 
+/-- An element is SEP if and only if it is both EP (`IsEPElem`) and a partial isometry. -/
+theorem isSEPElem_iff_isEPElem_and_isPartialIsometry
+    {R : Type*} [Monoid R] [Zero R] [StarMul R] {a : R} :
+    IsSEPElem a ↔ IsEPElem a ∧ IsStarPartialIsometry a :=
+  isSEPElem_iff_isEP_and_isPartialIsometry
+
 theorem IsSEPElem.isPartialIsometry {R : Type*} [Monoid R] [Zero R] [StarMul R] {a : R}
-    (h : IsSEPElem a) : TauCeti.IsPartialIsometry a :=
-  (isSEPElem_iff_isEPElem_and_isPartialIsometry.mp h).2
+    (h : IsSEPElem a) : IsStarPartialIsometry a :=
+  (isSEPElem_iff_isEP_and_isPartialIsometry.mp h).2
 
 /-- Involution invariance of `IsSEPElem`. -/
 theorem isSEPElem_star_iff {R : Type*} [Monoid R] [Zero R] [StarMul R] (h0 : star (0 : R) = 0)
     {a : R} : IsSEPElem (star a) ↔ IsSEPElem a := by
-  rw [isSEPElem_iff_isEPElem_and_isPartialIsometry,
-    isSEPElem_iff_isEPElem_and_isPartialIsometry, isEPElem_star_iff h0,
-    TauCeti.isPartialIsometry_star_iff]
+  rw [isSEPElem_iff, isSEPElem_iff, isGroupInvertible_star_iff, isMoorePenroseInvertible_star_iff,
+    drazinInverse_star h0, moorePenroseInverse_star h0, star_star]
+  exact ⟨fun ⟨hg, hm, hs, he⟩ ↦
+      ⟨hg, hm, (congrArg star hs).trans (star_star _), star_injective he⟩,
+    fun ⟨hg, hm, hs, he⟩ ↦
+      ⟨hg, hm, (star_star a).symm.trans (congrArg star hs), congrArg star he⟩⟩
 
 end EPElements
 
@@ -160,11 +196,11 @@ variable {R : Type*} [Ring R] [StarRing R]
 
 /-- For `a ∈ R# ∩ R†`, `a` is an EP element if and only if `drazinInverse a * a` is a star
 projection (Mosić, 2018). -/
-theorem isEPElem_iff_isStarProjection_drazinInverse_mul {a : R}
+theorem isEP_iff_isStarProjection_drazinInverse_mul {a : R}
     (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
-    IsEPElem a ↔ IsStarProjection (drazinInverse a * a) := by
+    IsEP a ↔ IsStarProjection (drazinInverse a * a) := by
   refine ⟨fun hep ↦ ?_, fun hproj ↦ ?_⟩
-  · rw [hep.drazinInverse_eq_moorePenroseInverse]
+  · rw [hep.2.2]
     exact (IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse
       hm).isOneFourInverse.isStarProjection_mul
   · have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse hm
@@ -216,29 +252,42 @@ theorem isEPElem_iff_isStarProjection_drazinInverse_mul {a : R}
       _ = moorePenroseInverse a * (a * moorePenroseInverse a) := by rw [hright_eq]
       _ = moorePenroseInverse a := by rw [← mul_assoc, hmp.2.1]
 
-/-- For `a ∈ R# ∩ R†`, `a` is an EP element if and only if `a# = a# * a * a†` (Mosić, 2018). -/
-theorem isEPElem_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse {a : R}
+/-- For `a ∈ R# ∩ R†`, `a` is an EP element (`IsEPElem`) if and only if `drazinInverse a * a` is a
+star projection (Mosić, 2018). -/
+theorem isEPElem_iff_isStarProjection_drazinInverse_mul {a : R}
     (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
-    IsEPElem a ↔ drazinInverse a = drazinInverse a * a * moorePenroseInverse a := by
+    IsEPElem a ↔ IsStarProjection (drazinInverse a * a) :=
+  isEP_iff_isStarProjection_drazinInverse_mul hg hm
+
+/-- For `a ∈ R# ∩ R†`, `a` is an EP element if and only if `a# = a# * a * a†` (Mosić, 2018). -/
+theorem isEP_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse {a : R}
+    (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
+    IsEP a ↔ drazinInverse a = drazinInverse a * a * moorePenroseInverse a := by
   refine ⟨fun hep ↦ ?_, fun heq ↦ ?_⟩
-  · rw [← hep.drazinInverse_eq_moorePenroseInverse,
-      IsGroupInvertible.drazinInverse_mul_drazinInverse hg]
+  · rw [← hep.2.2, IsGroupInvertible.drazinInverse_mul_drazinInverse hg]
   · have hprod : drazinInverse a * a = a * moorePenroseInverse a := by
       calc drazinInverse a * a = a * drazinInverse a :=
             (IsGroupInvertible.mul_drazinInverse_eq hg).symm
         _ = a * (drazinInverse a * a * moorePenroseInverse a) := by rw [← heq]
         _ = (a * drazinInverse a * a) * moorePenroseInverse a := by simp only [mul_assoc]
         _ = a * moorePenroseInverse a := by rw [IsGroupInvertible.mul_drazinInverse_mul hg]
-    exact (isEPElem_iff_isStarProjection_drazinInverse_mul hg hm).mpr
+    exact (isEP_iff_isStarProjection_drazinInverse_mul hg hm).mpr
       (hprod ▸ (IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse
         hm).isOneThreeInverse.isStarProjection_mul)
 
-/-- Characterization of EP elements via `a = a† * a ^ 2`. -/
-theorem isEPElem_iff_eq_moorePenroseInverse_mul_sq {a : R}
+/-- For `a ∈ R# ∩ R†`, `a` is an EP element (`IsEPElem`) if and only if `a# = a# * a * a†`
+(Mosić, 2018). -/
+theorem isEPElem_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse {a : R}
     (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
-    IsEPElem a ↔ a = moorePenroseInverse a * a ^ 2 := by
+    IsEPElem a ↔ drazinInverse a = drazinInverse a * a * moorePenroseInverse a :=
+  isEP_iff_drazinInverse_eq_drazinInverse_mul_moorePenroseInverse hg hm
+
+/-- Characterization of EP elements via `a = a† * a ^ 2`. -/
+theorem isEP_iff_eq_moorePenroseInverse_mul_sq {a : R}
+    (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
+    IsEP a ↔ a = moorePenroseInverse a * a ^ 2 := by
   refine ⟨fun hep ↦ ?_, fun ha ↦ ?_⟩
-  · rw [← hep.drazinInverse_eq_moorePenroseInverse, IsGroupInvertible.drazinInverse_mul_sq hg]
+  · rw [← hep.2.2, IsGroupInvertible.drazinInverse_mul_sq hg]
   · have hprod : drazinInverse a * a = moorePenroseInverse a * a := by
       calc drazinInverse a * a = a * drazinInverse a :=
             (IsGroupInvertible.mul_drazinInverse_eq hg).symm
@@ -246,9 +295,15 @@ theorem isEPElem_iff_eq_moorePenroseInverse_mul_sq {a : R}
             congrArg (· * drazinInverse a) ha
         _ = moorePenroseInverse a * (a ^ 2 * drazinInverse a) := mul_assoc _ _ _
         _ = moorePenroseInverse a * a := by rw [IsGroupInvertible.sq_mul_drazinInverse hg]
-    exact (isEPElem_iff_isStarProjection_drazinInverse_mul hg hm).mpr
+    exact (isEP_iff_isStarProjection_drazinInverse_mul hg hm).mpr
       (hprod ▸ (IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse
         hm).isOneFourInverse.isStarProjection_mul)
+
+/-- Characterization of EP elements (`IsEPElem`) via `a = a† * a ^ 2`. -/
+theorem isEPElem_iff_eq_moorePenroseInverse_mul_sq {a : R}
+    (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a) :
+    IsEPElem a ↔ a = moorePenroseInverse a * a ^ 2 :=
+  isEP_iff_eq_moorePenroseInverse_mul_sq hg hm
 
 /-- When `a ∈ R# ∩ R†`, `a†` satisfies left square-cancellation:
 `a† * a† * x = a† * a† * y` implies `a† * x = a† * y` (Zhao–Wei, 2022). -/
@@ -282,7 +337,7 @@ Zhao–Wei, 2022). -/
 theorem isPartialIsometry_of_star_mul_moorePenroseInverse_eq {a : R}
     (hg : IsGroupInvertible a) (hm : IsMoorePenroseInvertible a)
     (h : star a * moorePenroseInverse a = moorePenroseInverse a * moorePenroseInverse a) :
-    TauCeti.IsPartialIsometry a := by
+    IsStarPartialIsometry a := by
   have hmp := IsMoorePenroseInvertible.isMoorePenroseInverse_moorePenroseInverse hm
   have h1 : star a * (moorePenroseInverse a * a) =
       moorePenroseInverse a * (moorePenroseInverse a * a) := by
@@ -333,7 +388,7 @@ theorem isSEPElem_iff_moorePenroseInverse_eq_star_mul_moorePenroseInverse_mul {a
           = star a * (moorePenroseInverse a * a * moorePenroseInverse a) := by rw [hmp.2.1]
         _ = (star a * moorePenroseInverse a * a) * moorePenroseInverse a := by simp only [mul_assoc]
         _ = moorePenroseInverse a * moorePenroseInverse a := by rw [← heq]
-    have hpi : TauCeti.IsPartialIsometry a :=
+    have hpi : IsStarPartialIsometry a :=
       isPartialIsometry_of_star_mul_moorePenroseInverse_eq hg hm hpi_eq
     have hsa : star a = moorePenroseInverse a :=
       hm.isPartialIsometry_iff_star_eq.mp hpi
@@ -353,15 +408,15 @@ theorem isSEPElem_iff_moorePenroseInverse_eq_star_mul_moorePenroseInverse_mul {a
       rw [← star_mul a (moorePenroseInverse a), ← star_mul (moorePenroseInverse a) a,
         hmp.2.2.1, hmp.2.2.2] at hst
       exact hst
-    have hep : IsEPElem a := by
-      refine (isEPElem_iff_eq_moorePenroseInverse_mul_sq hg hm).mpr ?_
+    have hep : IsEP a := by
+      refine (isEP_iff_eq_moorePenroseInverse_mul_sq hg hm).mpr ?_
       calc a = (a * moorePenroseInverse a) * a := hmp.1.symm
         _ = ((moorePenroseInverse a * a) * (a * moorePenroseInverse a)) * a :=
             congrArg (· * a) hcomm
         _ = (moorePenroseInverse a * a) * (a * moorePenroseInverse a * a) := by
             simp only [mul_assoc]
         _ = moorePenroseInverse a * a ^ 2 := by rw [hmp.1, sq, mul_assoc]
-    exact isSEPElem_iff_isEPElem_and_isPartialIsometry.mpr ⟨hep, hpi⟩
+    exact isSEPElem_iff_isEP_and_isPartialIsometry.mpr ⟨hep, hpi⟩
 
 /-- For `a ∈ R# ∩ R†`, `a` is an SEP element if and only if `a * (a#)* * a† = a† * a ^ 2`
 (Zhang–Wang–Chen–Wei, 2022). -/
@@ -445,7 +500,7 @@ theorem isSEPElem_iff_mul_star_drazinInverse_mul_moorePenroseInverse_eq {a : R}
                 drazinInverse a * star a * a)) := by simp only [mul_assoc]
         _ = moorePenroseInverse a * (a * a) := by rw [← ha_eq]
         _ = moorePenroseInverse a * a ^ 2 := by rw [sq]
-    have hep : IsEPElem a := (isEPElem_iff_eq_moorePenroseInverse_mul_sq hg hm).mpr ha_ep_eq
+    have hep : IsEP a := (isEP_iff_eq_moorePenroseInverse_mul_sq hg hm).mpr ha_ep_eq
     have hdag_star : star (moorePenroseInverse a) =
         star (drazinInverse a) * star (moorePenroseInverse a) * drazinInverse a := by
       have h1 : (a * moorePenroseInverse a) * star (moorePenroseInverse a) =
@@ -490,7 +545,7 @@ theorem isSEPElem_iff_mul_star_drazinInverse_mul_moorePenroseInverse_eq {a : R}
         star a * moorePenroseInverse a = moorePenroseInverse a * moorePenroseInverse a := by
       have hst := congrArg star hdag_star_a
       simpa only [star_mul, star_star, hep.2.2] using hst
-    exact isSEPElem_iff_isEPElem_and_isPartialIsometry.mpr
+    exact isSEPElem_iff_isEP_and_isPartialIsometry.mpr
       ⟨hep, isPartialIsometry_of_star_mul_moorePenroseInverse_eq hg hm hpi_eq⟩
 
 end TextbookCharacterizations
@@ -498,29 +553,29 @@ end TextbookCharacterizations
 section Witnesses
 
 /-- Orthogonal rank-`1` projection `diag(1, 0)` over `ℚ`. -/
-def projMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
+@[expose] def projMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
   Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then 1 else 0
 
 /-- Scaled diagonal matrix `diag(2, 0)` over `ℚ` (EP but not a partial isometry). -/
-def twoProjMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
+@[expose] def twoProjMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
   Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then 2 else 0
 
 /-- Nilpotent matrix unit `e₁₂` over `ℤ` (partial isometry but not group invertible). -/
-def nilpPiMatZ : Matrix (Fin 2) (Fin 2) ℤ :=
+@[expose] def nilpPiMatZ : Matrix (Fin 2) (Fin 2) ℤ :=
   Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 1 else 0
 
 /-- Rank-`1` skew idempotent `[[1, 1], [0, 0]]` over `ℚ` (in `R# ∩ R†`, neither EP nor partial
 isometry). -/
-def skewIdemMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
+@[expose] def skewIdemMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
   Matrix.of fun i _ ↦ if i = 0 then 1 else 0
 
 /-- Column-unit matrix `[[3/5, 0], [4/5, 0]]` over `ℚ` (in `R# ∩ R†` and a partial isometry,
 not EP). -/
-def piNotEpMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
+@[expose] def piNotEpMatQ : Matrix (Fin 2) (Fin 2) ℚ :=
   Matrix.of fun i j ↦ if j = 0 then (if i = 0 then 3 / 5 else 4 / 5) else 0
 
 /-- Nilpotent matrix `[[0, 0], [2, 0]]` over `ZMod 5`. -/
-def zmod5NilpMat : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+@[expose] def zmod5NilpMat : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
   Matrix.of fun i j ↦ if i = 1 ∧ j = 0 then 2 else 0
 
 /-- Positive non-unit witness on `Matrix (Fin 2) (Fin 2) ℚ`: `diag(1, 0)` is SEP. -/
@@ -529,11 +584,11 @@ theorem isSEPElem_projMatQ : IsSEPElem projMatQ ∧ ¬ IsUnit projMatQ := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [projMatQ, Matrix.mul_apply]
   have hsa : star projMatQ = projMatQ := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [projMatQ]
-  have hpi : TauCeti.IsPartialIsometry projMatQ :=
-    IsStarProjection.isPartialIsometry ⟨hsq, hsa⟩
+  have hpi : IsStarPartialIsometry projMatQ :=
+    IsStarProjection.isStarPartialIsometry ⟨hsq, hsa⟩
   have hd_of : IsDrazinInverseOf projMatQ projMatQ 1 :=
     ⟨Commute.refl projMatQ, by rw [hsq, hsq], by rw [pow_one, hsq, hsq]⟩
-  have hep : IsEPElem projMatQ := by
+  have hep : IsEP projMatQ := by
     refine ⟨⟨projMatQ, hd_of⟩, ?_, ?_⟩
     · exact (isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq.mp hpi).1
     · have hm : star projMatQ = moorePenroseInverse projMatQ :=
@@ -547,12 +602,12 @@ theorem isSEPElem_projMatQ : IsSEPElem projMatQ ∧ ¬ IsUnit projMatQ := by
       simp [projMatQ, Matrix.mul_apply]
     rw [hmul] at h1
     norm_num at h1
-  exact ⟨isSEPElem_iff_isEPElem_and_isPartialIsometry.mpr ⟨hep, hpi⟩, hnot_unit⟩
+  exact ⟨isSEPElem_iff_isEP_and_isPartialIsometry.mpr ⟨hep, hpi⟩, hnot_unit⟩
 
 /-- Separation witness: `diag(2, 0)` over `ℚ` is EP without being a partial isometry
 (hence not SEP). -/
-theorem isEPElem_not_isSEPElem_twoProjMatQ :
-    IsEPElem twoProjMatQ ∧ ¬ TauCeti.IsPartialIsometry twoProjMatQ ∧ ¬ IsSEPElem twoProjMatQ := by
+theorem isEP_not_isSEPElem_twoProjMatQ :
+    IsEP twoProjMatQ ∧ ¬ IsStarPartialIsometry twoProjMatQ ∧ ¬ IsSEPElem twoProjMatQ := by
   let inv : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j ↦ if i = 0 ∧ j = 0 then 1 / 2 else 0
   have hcomm : twoProjMatQ * inv = inv * twoProjMatQ := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [twoProjMatQ, inv, Matrix.mul_apply]
@@ -567,23 +622,29 @@ theorem isEPElem_not_isSEPElem_twoProjMatQ :
   have hd : IsDrazinInverseOf twoProjMatQ inv 1 := ⟨hcomm, h2, by simpa only [pow_one] using h1⟩
   have hmp : IsMoorePenroseInverse twoProjMatQ inv :=
     isMoorePenroseInverse_iff.mpr ⟨h1, h2, h3, h4⟩
-  have hep : IsEPElem twoProjMatQ :=
+  have hep : IsEP twoProjMatQ :=
     ⟨⟨inv, hd⟩, hmp.isMoorePenroseInvertible,
       hd.eq_drazinInverse.symm.trans hmp.eq_moorePenroseInverse⟩
-  have hnot_pi : ¬ TauCeti.IsPartialIsometry twoProjMatQ := by
+  have hnot_pi : ¬ IsStarPartialIsometry twoProjMatQ := by
     intro hpi
     have hentry := congrArg (fun M ↦ M 0 0) hpi.mul_star_mul_self
     simp [twoProjMatQ, Matrix.mul_apply] at hentry
     norm_num at hentry
   exact ⟨hep, hnot_pi, fun h ↦ hnot_pi h.isPartialIsometry⟩
 
+/-- Separation witness (`IsEPElem` alias): `diag(2, 0)` over `ℚ` is EP without being a partial
+isometry (hence not SEP). -/
+theorem isEPElem_not_isSEPElem_twoProjMatQ :
+    IsEPElem twoProjMatQ ∧ ¬ IsStarPartialIsometry twoProjMatQ ∧ ¬ IsSEPElem twoProjMatQ :=
+  isEP_not_isSEPElem_twoProjMatQ
+
 /-- Separation witness: `e₁₂` over `ℤ` is a partial isometry that is not group invertible
 (hence neither EP nor SEP). -/
 theorem isPartialIsometry_not_isGroupInvertible_nilpPiMatZ :
-    TauCeti.IsPartialIsometry nilpPiMatZ ∧ ¬ IsGroupInvertible nilpPiMatZ ∧
-      ¬ IsEPElem nilpPiMatZ ∧ ¬ IsSEPElem nilpPiMatZ := by
-  have hpi : TauCeti.IsPartialIsometry nilpPiMatZ := by
-    rw [TauCeti.isPartialIsometry_iff]
+    IsStarPartialIsometry nilpPiMatZ ∧ ¬ IsGroupInvertible nilpPiMatZ ∧
+      ¬ IsEP nilpPiMatZ ∧ ¬ IsSEPElem nilpPiMatZ := by
+  have hpi : IsStarPartialIsometry nilpPiMatZ := by
+    rw [isStarPartialIsometry_iff]
     ext i j; fin_cases i <;> fin_cases j <;> simp [nilpPiMatZ, Matrix.mul_apply]
   have hsq : nilpPiMatZ ^ 2 = 0 := by
     rw [sq]
@@ -603,11 +664,11 @@ theorem isPartialIsometry_not_isGroupInvertible_nilpPiMatZ :
 
 /-- Separation witness: `[[3/5, 0], [4/5, 0]]` over `ℚ` lies in `R# ∩ R†` and is a partial
 isometry, yet is neither EP nor SEP. -/
-theorem isPartialIsometry_and_isGroupInvertible_not_isEPElem_piNotEpMatQ :
+theorem isPartialIsometry_and_isGroupInvertible_not_isEP_piNotEpMatQ :
     IsGroupInvertible piNotEpMatQ ∧ IsMoorePenroseInvertible piNotEpMatQ ∧
-      TauCeti.IsPartialIsometry piNotEpMatQ ∧ ¬ IsEPElem piNotEpMatQ ∧ ¬ IsSEPElem piNotEpMatQ := by
-  have hpi : TauCeti.IsPartialIsometry piNotEpMatQ := by
-    rw [TauCeti.isPartialIsometry_iff]
+      IsStarPartialIsometry piNotEpMatQ ∧ ¬ IsEP piNotEpMatQ ∧ ¬ IsSEPElem piNotEpMatQ := by
+  have hpi : IsStarPartialIsometry piNotEpMatQ := by
+    rw [isStarPartialIsometry_iff]
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [piNotEpMatQ, Matrix.mul_apply] <;> norm_num
   have hmp : IsMoorePenroseInvertible piNotEpMatQ :=
@@ -622,21 +683,28 @@ theorem isPartialIsometry_and_isGroupInvertible_not_isEPElem_piNotEpMatQ :
     ext i j; fin_cases i <;> fin_cases j <;> simp [piNotEpMatQ, g, Matrix.mul_apply]; norm_num
   have hd : IsDrazinInverseOf piNotEpMatQ g 1 := ⟨hcomm, hg2, by simpa only [pow_one] using hg1⟩
   have hg : IsGroupInvertible piNotEpMatQ := ⟨g, hd⟩
-  have hnot_ep : ¬ IsEPElem piNotEpMatQ := by
+  have hnot_ep : ¬ IsEP piNotEpMatQ := by
     intro hep
-    have heq := hep.drazinInverse_eq_moorePenroseInverse
+    have heq := hep.2.2
     rw [← hd.eq_drazinInverse,
       ← (isPartialIsometry_iff_isMoorePenroseInvertible_and_star_eq.mp hpi).2] at heq
     have h01 := congrArg (fun M ↦ M 0 1) heq
     simp [g, piNotEpMatQ] at h01
     norm_num at h01
-  exact ⟨hg, hmp, hpi, hnot_ep, fun h ↦ hnot_ep h.isEPElem⟩
+  exact ⟨hg, hmp, hpi, hnot_ep, fun h ↦ hnot_ep h.isEP⟩
+
+/-- Separation witness (`IsEPElem` alias): `[[3/5, 0], [4/5, 0]]` over `ℚ` lies in `R# ∩ R†`
+and is a partial isometry, yet is neither EP nor SEP. -/
+theorem isPartialIsometry_and_isGroupInvertible_not_isEPElem_piNotEpMatQ :
+    IsGroupInvertible piNotEpMatQ ∧ IsMoorePenroseInvertible piNotEpMatQ ∧
+      IsStarPartialIsometry piNotEpMatQ ∧ ¬ IsEPElem piNotEpMatQ ∧ ¬ IsSEPElem piNotEpMatQ :=
+  isPartialIsometry_and_isGroupInvertible_not_isEP_piNotEpMatQ
 
 /-- Separation witness in `R# ∩ R†` that is neither EP nor a partial isometry
 (`[[1, 1], [0, 0]]` over `ℚ`). -/
 theorem isGroupInvertible_and_isMoorePenrose_neither_ep_nor_pi :
     IsGroupInvertible skewIdemMatQ ∧ IsMoorePenroseInvertible skewIdemMatQ ∧
-      ¬ IsEPElem skewIdemMatQ ∧ ¬ TauCeti.IsPartialIsometry skewIdemMatQ ∧
+      ¬ IsEP skewIdemMatQ ∧ ¬ IsStarPartialIsometry skewIdemMatQ ∧
       ¬ IsSEPElem skewIdemMatQ := by
   have hsq : skewIdemMatQ * skewIdemMatQ = skewIdemMatQ := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [skewIdemMatQ, Matrix.mul_apply]
@@ -653,18 +721,18 @@ theorem isGroupInvertible_and_isMoorePenrose_neither_ep_nor_pi :
     ext i j; fin_cases i <;> fin_cases j <;> simp [skewIdemMatQ, mp, Matrix.mul_apply]
   have hmp : IsMoorePenroseInverse skewIdemMatQ mp :=
     isMoorePenroseInverse_iff.mpr ⟨h1, h2, h3, h4⟩
-  have hnot_ep : ¬ IsEPElem skewIdemMatQ := by
+  have hnot_ep : ¬ IsEP skewIdemMatQ := by
     intro hep
-    have heq := hep.drazinInverse_eq_moorePenroseInverse
+    have heq := hep.2.2
     rw [← hd.eq_drazinInverse, ← hmp.eq_moorePenroseInverse] at heq
     have h01 := congrArg (fun M ↦ M 0 1) heq
     simp [skewIdemMatQ, mp] at h01
-  have hnot_pi : ¬ TauCeti.IsPartialIsometry skewIdemMatQ := by
+  have hnot_pi : ¬ IsStarPartialIsometry skewIdemMatQ := by
     intro hpi
     have h01 := congrArg (fun M ↦ M 0 1) hpi.mul_star_mul_self
     simp [skewIdemMatQ, Matrix.mul_apply] at h01
   exact ⟨⟨skewIdemMatQ, hd⟩, hmp.isMoorePenroseInvertible, hnot_ep, hnot_pi,
-    fun h ↦ hnot_ep h.isEPElem⟩
+    fun h ↦ hnot_ep h.isEP⟩
 
 /-- Sharpness witness for `isPartialIsometry_of_star_mul_moorePenroseInverse_eq`: over
 `M₂(ℤ/5ℤ)` with transpose involution, `[[0, 0], [2, 0]]` is Moore–Penrose invertible and
@@ -675,7 +743,7 @@ theorem isMoorePenroseInvertible_zmod5NilpMat_not_isPartialIsometry :
     IsMoorePenroseInvertible zmod5NilpMat ∧
       star zmod5NilpMat * moorePenroseInverse zmod5NilpMat =
         moorePenroseInverse zmod5NilpMat * moorePenroseInverse zmod5NilpMat ∧
-      ¬ TauCeti.IsPartialIsometry zmod5NilpMat := by
+      ¬ IsStarPartialIsometry zmod5NilpMat := by
   let _ : StarRing (ZMod 5) := starRingOfComm
   let b : Matrix (Fin 2) (Fin 2) (ZMod 5) :=
     Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 3 else 0
@@ -693,7 +761,7 @@ theorem isMoorePenroseInvertible_zmod5NilpMat_not_isPartialIsometry :
       moorePenroseInverse zmod5NilpMat * moorePenroseInverse zmod5NilpMat := by
     rw [hdag]
     ext i j; fin_cases i <;> fin_cases j <;> decide
-  have hnot_pi : ¬ TauCeti.IsPartialIsometry zmod5NilpMat := by
+  have hnot_pi : ¬ IsStarPartialIsometry zmod5NilpMat := by
     intro hpi
     have h0 := congrArg (fun M ↦ M 1 0) hpi.mul_star_mul_self
     revert h0; decide

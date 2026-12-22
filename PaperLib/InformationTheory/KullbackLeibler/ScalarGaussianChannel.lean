@@ -35,6 +35,11 @@ together with superadditivity of pairwise mutual information across finite produ
    measures $(\mu_i)_{i \in \iota}$ and joint probability measure $\rho$ on
    $(\prod_i X_i) \times (\prod_i Y_i)$ with first marginal $\bigotimes_i \mu_i$,
    $\sum_{i \in \iota} I(\rho_i) \le I(\rho)$.
+
+## References
+
+* Liang Chen, *A Law of Emergence: Maximum Causal Power at the Mesoscale*, arXiv:2508.12016
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

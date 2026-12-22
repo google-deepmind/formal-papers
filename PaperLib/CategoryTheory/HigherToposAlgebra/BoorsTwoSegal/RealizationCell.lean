@@ -168,48 +168,50 @@ lemma one_sub_mul_minWeight_pos (m : ℕ) {w : StdSimplex ℝ (Fin (m + 2))}
 noncomputable def simplexRadialRetract (m : ℕ)
     (w : { w : StdSimplex ℝ (Fin (m + 2)) // w ≠ simplexBary m }) : simplexBdry m :=
   ⟨{ weights := Finsupp.equivFunOnFinite.symm fun i ↦
-       (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1)
+       (w.val.weights i - minWeight m w.val) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.val)
      nonneg := fun i ↦ by
-       change 0 ≤ (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1)
-       exact div_nonneg (sub_nonneg.2 (minWeight_le_weight m w.1 i))
-         (one_sub_mul_minWeight_pos m w.2).le
+       change 0 ≤ (w.val.weights i - minWeight m w.val) / (1 - ((m +
+           2 : ℕ) : ℝ) * minWeight m w.val)
+       exact div_nonneg (sub_nonneg.2 (minWeight_le_weight m w.val i))
+         (one_sub_mul_minWeight_pos m w.property).le
      total := by
        rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
        have hval : ∀ i : Fin (m + 2),
            (Finsupp.equivFunOnFinite.symm fun j : Fin (m + 2) ↦
-             (w.1.weights j - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1)) i =
-           (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1) :=
+             (w.val.weights j - minWeight m w.val) / (1 - ((m +
+                 2 : ℕ) : ℝ) * minWeight m w.val)) i =
+           (w.val.weights i - minWeight m w.val) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.val) :=
          fun _ ↦ rfl
        simp_rw [hval, div_eq_mul_inv]
-       rw [← Finset.sum_mul, Finset.sum_sub_distrib, w.1.total_of_fintype, Finset.sum_const,
+       rw [← Finset.sum_mul, Finset.sum_sub_distrib, w.val.total_of_fintype, Finset.sum_const,
          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-       exact mul_inv_cancel₀ (one_sub_mul_minWeight_pos m w.2).ne' },
+       exact mul_inv_cancel₀ (one_sub_mul_minWeight_pos m w.property).ne' },
    by
-     obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun j ↦ w.1.weights j)
+     obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (fun j ↦ w.val.weights j)
      refine ⟨i, ?_⟩
-     change (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1) = 0
-     rw [show w.1.weights i = minWeight m w.1 from hi.symm, sub_self, zero_div]⟩
+     change (w.val.weights i - minWeight m w.val) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.val) = 0
+     rw [show w.val.weights i = minWeight m w.val from hi.symm, sub_self, zero_div]⟩
 
 lemma continuous_simplexRadialRetract (m : ℕ) : Continuous (simplexRadialRetract m) := by
   refine Continuous.subtype_mk ?_ _
   rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (m + 2))).continuous_iff, continuous_pi_iff]
   intro i
   change Continuous fun w : { w : StdSimplex ℝ (Fin (m + 2)) // w ≠ simplexBary m } ↦
-    (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1)
-  refine Continuous.div ?_ ?_ (fun w ↦ (one_sub_mul_minWeight_pos m w.2).ne')
-  · exact ((StdSimplex.continuous_weights_apply ℝ i).comp continuous_subtype_val).sub
-      ((continuous_minWeight m).comp continuous_subtype_val)
+    (w.val.weights i - minWeight m w.val) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.val)
+  refine Continuous.div ?_ ?_ (fun w ↦ (one_sub_mul_minWeight_pos m w.property).ne')
+  · exact ((StdSimplex.continuous_weights_apply ℝ i).comp continuous_subtypeVal).sub
+      ((continuous_minWeight m).comp continuous_subtypeVal)
   · exact continuous_const.sub
-      (continuous_const.mul ((continuous_minWeight m).comp continuous_subtype_val))
+      (continuous_const.mul ((continuous_minWeight m).comp continuous_subtypeVal))
 
 lemma simplexRadialRetract_eq_self (m : ℕ)
     (w : { w : StdSimplex ℝ (Fin (m + 2)) // w ≠ simplexBary m })
-    (hw : w.1 ∈ simplexBdry m) : (simplexRadialRetract m w).1 = w.1 := by
-  have h0 : minWeight m w.1 = 0 := (minWeight_eq_zero_iff m w.1).2 hw
+    (hw : w.val ∈ simplexBdry m) : (simplexRadialRetract m w).val = w.val := by
+  have h0 : minWeight m w.val = 0 := (minWeight_eq_zero_iff m w.val).2 hw
   apply StdSimplex.weights_inj.1
   ext i
-  change (w.1.weights i - minWeight m w.1) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.1) =
-    w.1.weights i
+  change (w.val.weights i - minWeight m w.val) / (1 - ((m + 2 : ℕ) : ℝ) * minWeight m w.val) =
+    w.val.weights i
   simp [h0]
 
 end RadialRetraction
@@ -220,7 +222,7 @@ section CellPeeling
 lemma finite_nonDegenerate_stdSimplex (d : ℕ) :
     Finite (Σ n : ℕ, (Δ[d] : SSet.{u}).nonDegenerate n) := by
   let enc (c : Σ n : ℕ, (Δ[d] : SSet.{u}).nonDegenerate n) : Finset (Fin (d + 1)) :=
-    Finset.univ.image (stdSimplex.objEquiv c.2.1).toOrderHom
+    Finset.univ.image (stdSimplex.objEquiv c.2.val).toOrderHom
   refine Finite.of_injective enc ?_
   rintro ⟨n₁, ⟨x₁, hx₁⟩⟩ ⟨n₂, ⟨x₂, hx₂⟩⟩ heq
   have hm₁ : Mono (stdSimplex.objEquiv x₁) :=
@@ -263,7 +265,7 @@ lemma isPullback_preimage_fromPreimage {M B : SSet.{u}} (A : B.Subcomplex) (p : 
       ConcreteCategory.congr_hom (NatTrans.congr_app s.condition n) x
     change p.app n (s.fst.app n x) ∈ A.obj n
     rw [hmem]
-    exact (s.snd.app n x).2
+    exact (s.snd.app n x).property
   refine IsPullback.of_isLimit' sq ?_
   refine PullbackCone.IsLimit.mk _ (fun s ↦ Subcomplex.lift s.fst (hle s)) ?_ ?_ ?_
   · intro s
@@ -288,11 +290,11 @@ noncomputable def fiberPreimageIso {M B : SSet.{u}} (A : B.Subcomplex) (p : M �
   have hle₂ : Subcomplex.range (fiber p (A.ι.app (op ⦋0⦌) a)).ι ≤ A.preimage p := by
     intro n y hy
     obtain ⟨x, rfl⟩ := hy
-    have hx : p.app n x.1 = B.map (SimplexCategory.const _ ⦋0⦌ 0).op (A.ι.app (op ⦋0⦌) a) :=
-      (mem_fiber_iff p _ x.1).1 x.2
-    change p.app n x.1 ∈ A.obj n
+    have hx : p.app n x.val = B.map (SimplexCategory.const _ ⦋0⦌ 0).op (A.ι.app (op ⦋0⦌) a) :=
+      (mem_fiber_iff p _ x.val).1 x.property
+    change p.app n x.val ∈ A.obj n
     rw [hx]
-    exact A.map _ a.2
+    exact A.map _ a.property
   have hle₃ : Subcomplex.range (Subcomplex.lift (fiber p (A.ι.app (op ⦋0⦌) a)).ι hle₂) ≤
       fiber (A.fromPreimage p) a :=
     (range_le_fiber_iff _ (A.fromPreimage p) a).2 (by
@@ -319,7 +321,7 @@ structure MaxCellPeel (B : SSet.{u}) (d : ℕ) where
   sub : B.Subcomplex
   /-- Characterization of simplices belonging to `sub`. -/
   mem_sub_iff : ∀ {n : SimplexCategoryᵒᵖ} (x : B.obj n),
-    x ∈ sub.obj n ↔ ∀ (f : n.unop ⟶ ⦋d⦌), Epi f → B.map f.op simplex.1 ≠ x
+    x ∈ sub.obj n ↔ ∀ (f : n.unop ⟶ ⦋d⦌), Epi f → B.map f.op simplex.val ≠ x
 
 private lemma simplexCategory_endo_eq_id_of_mono {d : ℕ} (f : ⦋d⦌ ⟶ ⦋d⦌) [Mono f] :
     f = 𝟙 ⦋d⦌ := by
@@ -370,7 +372,7 @@ noncomputable def peelMaxCell (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegenerat
   let σ : B.nonDegenerate d := cmax.2
   have hmax : ∀ (n : ℕ), B.nonDegenerate n → n ≤ d := fun n y ↦ hcmax ⟨n, y⟩
   let A : B.Subcomplex :=
-    { obj := fun n ↦ Set.ofPred fun x ↦ ∀ (f : n.unop ⟶ ⦋d⦌), Epi f → B.map f.op σ.1 ≠ x
+    { obj := fun n ↦ Set.ofPred fun x ↦ ∀ (f : n.unop ⟶ ⦋d⦌), Epi f → B.map f.op σ.val ≠ x
       map := fun {n m} g x hx ↦ by
         intro f hf heq
         obtain ⟨r, e, he, y, hy⟩ := B.exists_nonDegenerate x
@@ -378,9 +380,9 @@ noncomputable def peelMaxCell (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegenerat
         let e₁ : m.unop ⟶ Limits.image ge := Limits.factorThruImage ge
         let m₁ : Limits.image ge ⟶ ⦋r⦌ := Limits.image.ι ge
         have hfac : e₁ ≫ m₁ = ge := Limits.image.fac ge
-        obtain ⟨r', e₂, he₂, y', hy'⟩ := B.exists_nonDegenerate (B.map m₁.op y.1)
+        obtain ⟨r', e₂, he₂, y', hy'⟩ := B.exists_nonDegenerate (B.map m₁.op y.val)
         have he₁₂ : Epi (e₁ ≫ e₂) := epi_comp e₁ e₂
-        have hcomp_eq : B.map (e₁ ≫ e₂).op y'.1 = B.map f.op σ.1 := by
+        have hcomp_eq : B.map (e₁ ≫ e₂).op y'.val = B.map f.op σ.val := by
           rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hy',
             ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hfac,
             op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hy, Quiver.Hom.op_unop, heq]
@@ -409,9 +411,9 @@ noncomputable def peelMaxCell (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegenerat
           calc m₁ = e₂Iso.hom ≫ (e₂Iso.inv ≫ m₁) := by
                 rw [← Category.assoc, e₂Iso.hom_inv_id, Category.id_comp]
             _ = e₂ := by rw [hid, Category.comp_id]; rfl
-        have hy_eq_σ : y.1 = σ.1 := by
-          have h1 : B.map m₁Iso.hom.op y.1 = B.map m₁Iso.hom.op σ.1 := by
-            change B.map m₁.op y.1 = B.map m₁.op σ.1
+        have hy_eq_σ : y.val = σ.val := by
+          have h1 : B.map m₁Iso.hom.op y.val = B.map m₁Iso.hom.op σ.val := by
+            change B.map m₁.op y.val = B.map m₁.op σ.val
             rw [hy', ← hm₁e₂, hy'_val]
           have h2 := congrArg (B.map m₁Iso.inv.op) h1
           simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp,
@@ -425,7 +427,7 @@ namespace MaxCellPeel
 variable {B : SSet.{u}} {d : ℕ} (P : MaxCellPeel B d)
 
 lemma mem_sub_nonDegenerate_iff {k : ℕ} (y : B.nonDegenerate k) :
-    y.1 ∈ P.sub.obj (op ⦋k⦌) ↔ (⟨k, y⟩ : Σ n, B.nonDegenerate n) ≠ ⟨d, P.simplex⟩ := by
+    y.val ∈ P.sub.obj (op ⦋k⦌) ↔ (⟨k, y⟩ : Σ n, B.nonDegenerate n) ≠ ⟨d, P.simplex⟩ := by
   rw [P.mem_sub_iff]
   constructor
   · intro h heq
@@ -439,7 +441,7 @@ lemma mem_sub_nonDegenerate_iff {k : ℕ} (y : B.nonDegenerate k) :
       @unique_nonDegenerate_simplex B _ _ k (𝟙 ⦋k⦌) inferInstance y (by simp) f P.simplex heq.symm
     exact hne (by subst hy; rfl)
 
-lemma simplex_notMem_sub : P.simplex.1 ∉ P.sub.obj (op ⦋d⦌) :=
+lemma simplex_notMem_sub : P.simplex.val ∉ P.sub.obj (op ⦋d⦌) :=
   fun h ↦ ((P.mem_sub_nonDegenerate_iff P.simplex).1 h) rfl
 
 /-- Equivalence between nondegenerate simplices of `P.sub` and those of `B` other than
@@ -448,12 +450,12 @@ noncomputable def nonDegenerateSubEquiv :
     (Σ n : ℕ, (P.sub : SSet.{u}).nonDegenerate n) ≃
       { c : Σ n : ℕ, B.nonDegenerate n // c ≠ ⟨d, P.simplex⟩ } where
   toFun a :=
-    ⟨⟨a.1, ⟨a.2.1.1, (mem_nonDegenerate_subcomplex_iff P.sub a.2.1).1 a.2.2⟩⟩,
-      (P.mem_sub_nonDegenerate_iff ⟨a.2.1.1,
-        (mem_nonDegenerate_subcomplex_iff P.sub a.2.1).1 a.2.2⟩).1 a.2.1.2⟩
+    ⟨⟨a.1, ⟨a.2.val.val, (mem_nonDegenerate_subcomplex_iff P.sub a.2.val).1 a.2.property⟩⟩,
+      (P.mem_sub_nonDegenerate_iff ⟨a.2.val.val,
+        (mem_nonDegenerate_subcomplex_iff P.sub a.2.val).1 a.2.property⟩).1 a.2.val.property⟩
   invFun c :=
-    ⟨c.1.1, ⟨⟨c.1.2.1, (P.mem_sub_nonDegenerate_iff c.1.2).2 c.2⟩,
-      (mem_nonDegenerate_subcomplex_iff P.sub _).2 c.1.2.2⟩⟩
+    ⟨c.val.1, ⟨⟨c.val.2.val, (P.mem_sub_nonDegenerate_iff c.val.2).2 c.property⟩,
+      (mem_nonDegenerate_subcomplex_iff P.sub _).2 c.val.2.property⟩⟩
   left_inv a := by rcases a with ⟨n, ⟨⟨x, hx⟩, hnd⟩⟩; rfl
   right_inv c := by rcases c with ⟨⟨n, ⟨x, hx⟩⟩, hne⟩; rfl
 
@@ -467,7 +469,7 @@ lemma natCard_sub_add_one [Finite (Σ n : ℕ, B.nonDegenerate n)] :
   classical
   let e : (Σ n : ℕ, (P.sub : SSet.{u}).nonDegenerate n) ⊕ Unit ≃
       Σ n : ℕ, B.nonDegenerate n :=
-    { toFun := Sum.elim (fun a ↦ (P.nonDegenerateSubEquiv a).1) (fun _ ↦ ⟨d, P.simplex⟩)
+    { toFun := Sum.elim (fun a ↦ (P.nonDegenerateSubEquiv a).val) (fun _ ↦ ⟨d, P.simplex⟩)
       invFun := fun c ↦
         if h : c = ⟨d, P.simplex⟩ then Sum.inr ()
         else Sum.inl (P.nonDegenerateSubEquiv.symm ⟨c, h⟩)
@@ -476,7 +478,7 @@ lemma natCard_sub_add_one [Finite (Σ n : ℕ, B.nonDegenerate n)] :
         | inl a =>
           dsimp only [Sum.elim_inl]
           split_ifs with h'
-          · exact False.elim ((P.nonDegenerateSubEquiv a).2 h')
+          · exact False.elim ((P.nonDegenerateSubEquiv a).property h')
           · exact congrArg Sum.inl (P.nonDegenerateSubEquiv.symm_apply_apply a)
         | inr u =>
           cases u
@@ -491,7 +493,7 @@ lemma natCard_sub_add_one [Finite (Σ n : ℕ, B.nonDegenerate n)] :
 
 lemma toTopObjMk_simplex_notMem_range_zero (P0 : MaxCellPeel B 0)
     (w : StdSimplex ℝ (Fin 1)) :
-    toTopObjMk P0.simplex.1 w ∉ Set.range (toTop.map P0.sub.ι) := by
+    toTopObjMk P0.simplex.val w ∉ Set.range (toTop.map P0.sub.ι) := by
   rw [mem_range_toTop_subcomplex_iff]
   have hw : ∀ j : Fin 1, w.weights j ≠ 0 := by
     intro j
@@ -504,7 +506,7 @@ lemma toTopObjMk_simplex_notMem_range_zero (P0 : MaxCellPeel B 0)
 
 lemma toTopObjMk_simplex_mem_range_iff_succ {m : ℕ} (Ps : MaxCellPeel B (m + 1))
     (w : StdSimplex ℝ (Fin (m + 2))) :
-    toTopObjMk Ps.simplex.1 w ∈ Set.range (toTop.map Ps.sub.ι) ↔ w ∈ simplexBdry m := by
+    toTopObjMk Ps.simplex.val w ∈ Set.range (toTop.map Ps.sub.ι) ↔ w ∈ simplexBdry m := by
   constructor
   · intro hmem
     rw [mem_range_toTop_subcomplex_iff] at hmem
@@ -538,22 +540,23 @@ lemma toTopObjMk_simplex_mem_range_iff_succ {m : ℕ} (Ps : MaxCellPeel B (m + 1
       · obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hk
         rw [Finsupp.mapDomain_apply_of_injective Fin.succAbove_right_injective]
         rfl
-    have hmem_face : B.map (SimplexCategory.δ i₀).op Ps.simplex.1 ∈ Ps.sub.obj (op ⦋m⦌) := by
+    have hmem_face : B.map (SimplexCategory.δ i₀).op Ps.simplex.val ∈ Ps.sub.obj (op ⦋m⦌) := by
       rw [Ps.mem_sub_iff]
       intro f hf _
       have hle := @SimplexCategory.len_le_of_epi _ _ f hf
       dsimp only [SimplexCategory.len_mk] at hle
       omega
-    refine ⟨toTopObjMk (⟨B.map (SimplexCategory.δ i₀).op Ps.simplex.1, hmem_face⟩ :
+    refine ⟨toTopObjMk (⟨B.map (SimplexCategory.δ i₀).op Ps.simplex.val, hmem_face⟩ :
         (Ps.sub : SSet.{u}) _⦋m⦌) w', ?_⟩
     rw [toTop_map_toTopObjMk]
-    change toTopObjMk (B.map (SimplexCategory.δ i₀).op Ps.simplex.1) w' = toTopObjMk Ps.simplex.1 w
+    change toTopObjMk (B.map (SimplexCategory.δ i₀).op Ps.simplex.val) w' =
+        toTopObjMk Ps.simplex.val w
     rw [toTopObjMk_map, hmap_w]
 
 lemma exists_unique_of_notMem_range {z : |B|} (hz : z ∉ Set.range (toTop.map P.sub.ι)) :
-    ∃! w : StdSimplex ℝ (Fin (d + 1)), toTopObjMk P.simplex.1 w = z := by
+    ∃! w : StdSimplex ℝ (Fin (d + 1)), toTopObjMk P.simplex.val w = z := by
   rcases hnf : toTopNormalForm B z with ⟨r, y, ⟨wy, hwy⟩⟩
-  have hny : y.1 ∉ P.sub.obj (op ⦋r⦌) := by
+  have hny : y.val ∉ P.sub.obj (op ⦋r⦌) := by
     intro hmem
     apply hz
     rw [mem_range_toTop_subcomplex_iff, hnf]
@@ -579,21 +582,21 @@ lemma exists_unique_of_notMem_range {z : |B|} (hz : z ∉ Set.range (toTop.map P
         exact (P.toTopObjMk_simplex_mem_range_iff_succ w').2 ⟨j, hj⟩
     have hnf' := toTopNormalForm_toTopObjMk_nonDegenerate B P.simplex w' hw'_nz
     rw [hw', hnf] at hnf'
-    exact (congrArg (fun p ↦ p.2.1) (eq_of_heq (Sigma.mk.inj hnf').2)).symm
+    exact (congrArg (fun p ↦ p.2.val) (eq_of_heq (Sigma.mk.inj hnf').2)).symm
 
 lemma toTopObjMk_simplex_injOn :
-    Set.InjOn (toTopObjMk P.simplex.1)
-      (toTopObjMk P.simplex.1 ⁻¹' (Set.range (toTop.map P.sub.ι))ᶜ) := by
+    Set.InjOn (toTopObjMk P.simplex.val)
+      (toTopObjMk P.simplex.val ⁻¹' (Set.range (toTop.map P.sub.ι))ᶜ) := by
   intro w₁ hw₁ w₂ _ h
   exact (P.exists_unique_of_notMem_range hw₁).unique rfl h.symm
 
 lemma isClosed_iff_peel (S : Set |B|) :
     IsClosed S ↔
-      IsClosed (toTop.map P.sub.ι ⁻¹' S) ∧ IsClosed (toTopObjMk P.simplex.1 ⁻¹' S) := by
+      IsClosed (toTop.map P.sub.ι ⁻¹' S) ∧ IsClosed (toTopObjMk P.simplex.val ⁻¹' S) := by
   constructor
   · intro hS
     exact ⟨hS.preimage (toTop.map P.sub.ι).hom.continuous,
-      hS.preimage (continuous_toTopObjMk P.simplex.1)⟩
+      hS.preimage (continuous_toTopObjMk P.simplex.val)⟩
   · rintro ⟨hA, hσ⟩
     rw [isClosed_toTop_iff]
     intro n x
@@ -604,12 +607,12 @@ lemma isClosed_iff_peel (S : Set |B|) :
         exact (toTop_map_toTopObjMk P.sub.ι ⟨x, hx⟩ w).symm
       rw [hcomp, Set.preimage_comp]
       exact hA.preimage (continuous_toTopObjMk (⟨x, hx⟩ : (P.sub : SSet.{u}) _⦋n⦌))
-    · have hnex : ∃ (f : ⦋n⦌ ⟶ ⦋d⦌), Epi f ∧ B.map f.op P.simplex.1 = x := by
+    · have hnex : ∃ (f : ⦋n⦌ ⟶ ⦋d⦌), Epi f ∧ B.map f.op P.simplex.val = x := by
         rw [P.mem_sub_iff] at hx
         push Not at hx
         exact hx
       obtain ⟨f, -, hf⟩ := hnex
-      have hcomp : toTopObjMk x = toTopObjMk P.simplex.1 ∘ StdSimplex.map f := by
+      have hcomp : toTopObjMk x = toTopObjMk P.simplex.val ∘ StdSimplex.map f := by
         funext w
         rw [← hf, toTopObjMk_map]; rfl
       rw [hcomp, Set.preimage_comp]
@@ -617,16 +620,16 @@ lemma isClosed_iff_peel (S : Set |B|) :
 
 lemma isOpen_iff_peel (U : Set |B|) :
     IsOpen U ↔
-      IsOpen (toTop.map P.sub.ι ⁻¹' U) ∧ IsOpen (toTopObjMk P.simplex.1 ⁻¹' U) := by
+      IsOpen (toTop.map P.sub.ι ⁻¹' U) ∧ IsOpen (toTopObjMk P.simplex.val ⁻¹' U) := by
   rw [← isClosed_compl_iff, P.isClosed_iff_peel, Set.preimage_compl, Set.preimage_compl,
     isClosed_compl_iff, isClosed_compl_iff]
 
 lemma continuous_from_peel_iff {Z : Type*} [TopologicalSpace Z] (φ : |B| → Z) :
     Continuous φ ↔
-      Continuous (φ ∘ toTop.map P.sub.ι) ∧ Continuous (φ ∘ toTopObjMk P.simplex.1) := by
+      Continuous (φ ∘ toTop.map P.sub.ι) ∧ Continuous (φ ∘ toTopObjMk P.simplex.val) := by
   constructor
   · intro h
-    exact ⟨h.comp (toTop.map P.sub.ι).hom.continuous, h.comp (continuous_toTopObjMk P.simplex.1)⟩
+    exact ⟨h.comp (toTop.map P.sub.ι).hom.continuous, h.comp (continuous_toTopObjMk P.simplex.val)⟩
   · rintro ⟨hA, hσ⟩
     rw [continuous_iff_isClosed]
     intro S hS
@@ -637,8 +640,8 @@ lemma continuous_from_peel_iff {Z : Type*} [TopologicalSpace Z] (φ : |B| → Z)
 lemma isClosed_total_iff_peel {M : SSet.{u}} (p : M ⟶ B) (S : Set |M|) :
     IsClosed S ↔
       IsClosed (toTop.map (P.sub.preimage p).ι ⁻¹' S) ∧
-      IsClosed (toTop.map (pullback.fst p (yonedaEquiv.symm P.simplex.1)) ⁻¹' S) := by
-  let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.1
+      IsClosed (toTop.map (pullback.fst p (yonedaEquiv.symm P.simplex.val)) ⁻¹' S) := by
+  let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.val
   constructor
   · intro hS
     exact ⟨hS.preimage (toTop.map (P.sub.preimage p).ι).hom.continuous,
@@ -661,7 +664,7 @@ lemma isClosed_total_iff_peel {M : SSet.{u}} (p : M ⟶ B) (S : Set |M|) :
         apply yonedaEquiv.injective
         have hL : yonedaEquiv (yonedaEquiv.symm x ≫ p) = p.app (op ⦋n⦌) x := by
           rw [yonedaEquiv_comp, Equiv.apply_symm_apply]
-        have hR : yonedaEquiv (SSet.stdSimplex.{u}.map f ≫ σHom) = B.map f.op P.simplex.1 := by
+        have hR : yonedaEquiv (SSet.stdSimplex.{u}.map f ≫ σHom) = B.map f.op P.simplex.val := by
           change (SSet.stdSimplex.{u}.map f ≫ σHom).app (op ⦋n⦌)
             (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋n⦌)) = _
           rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
@@ -672,7 +675,7 @@ lemma isClosed_total_iff_peel {M : SSet.{u}} (p : M ⟶ B) (S : Set |M|) :
             change 𝟙 ⦋n⦌ ≫ f = f
             rw [Category.id_comp]
           rw [h1]
-          exact yonedaEquiv_symm_app_objEquiv_symm P.simplex.1 f
+          exact yonedaEquiv_symm_app_objEquiv_symm P.simplex.val f
         rw [hL, hR, hf]
       let u : Δ[n] ⟶ pullback p σHom :=
         pullback.lift (yonedaEquiv.symm x) (SSet.stdSimplex.{u}.map f) hcomm
@@ -700,37 +703,6 @@ noncomputable def liftIntoSubcomplex {Z : Type*} [TopologicalSpace Z] {X : SSet.
   ⟨⟨fun z ↦ hce.isEmbedding.toHomeomorph.symm ⟨f z, hmem z⟩,
     hce.isEmbedding.toHomeomorph.symm.continuous.comp (hf.subtype_mk _)⟩,
    fun z ↦ congrArg Subtype.val (hce.isEmbedding.toHomeomorph.apply_symm_apply ⟨f z, hmem z⟩)⟩
-
-/-- Helper lemma: `toTop.map (yonedaEquiv.symm σ) (⦋d⦌.toTopHomeo.symm w) = toTopObjMk σ w`. -/
-lemma toTop_map_yonedaEquiv_symm_toTopHomeo_symm {B : SSet.{u}} {d : ℕ} (σ : B _⦋d⦌)
-    (w : StdSimplex ℝ (Fin (d + 1))) :
-    toTop.map (yonedaEquiv.symm σ) (⦋d⦌.toTopHomeo.symm w) = toTopObjMk σ w := by
-  have h1 : ⦋d⦌.toTopHomeo.symm w =
-      toTopObjMk (SSet.stdSimplex.objEquiv.{u}.symm (𝟙 ⦋d⦌)) w := by
-    apply ⦋d⦌.toTopHomeo.injective
-    rw [Homeomorph.apply_symm_apply]
-    have hunit := sSetTopAdj_unit_app_app_down (Δ[d] : SSet.{u}) (op ⦋d⦌)
-      (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋d⦌))
-    have hyon : yonedaEquiv.symm (SSet.stdSimplex.objEquiv.{u}.symm (𝟙 ⦋d⦌)) = 𝟙 Δ[d] := by
-      apply yonedaEquiv.injective
-      rw [Equiv.apply_symm_apply]
-      rfl
-    have h2 : (((sSetTopAdj.{u}.unit.app Δ[d]).app (op ⦋d⦌)
-        (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋d⦌))).down :
-          SimplexCategory.toTop.{u}.obj ⦋d⦌ ⟶ |Δ[d]|) = toTopSimplex.{u}.inv.app ⦋d⦌ := by
-      rw [hunit, hyon, CategoryTheory.Functor.map_id]
-      exact Category.comp_id _
-    have hmk2 : toTopObjMk (SSet.stdSimplex.objEquiv.{u}.symm (𝟙 ⦋d⦌)) w =
-        (toTopSimplex.{u}.inv.app ⦋d⦌) (ULift.up w) := by
-      rw [toTopObjMk_def]
-      exact ConcreteCategory.congr_hom h2 (ULift.up w)
-    rw [hmk2]
-    change w =
-      ((toTopSimplex.{u}.hom.app ⦋d⦌) ((toTopSimplex.{u}.inv.app ⦋d⦌) (ULift.up w))).down
-    exact (congrArg ULift.down
-      (ConcreteCategory.congr_hom (toTopSimplex.{u}.inv_hom_id_app ⦋d⦌) (ULift.up w))).symm
-  rw [h1, toTop_map_toTopObjMk, yonedaEquiv_symm_app_objEquiv_symm, op_id,
-    CategoryTheory.Functor.map_id, types_id_apply]
 
 private lemma normalSpace_of_compact_t2 {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [T2Space X] : NormalSpace X := inferInstance
@@ -766,7 +738,16 @@ theorem t2Space_toTop_of_finite (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegener
       have := P.natCard_sub_add_one
       omega
     have ht2A : T2Space |P.sub| := @ih P.sub hfinA hcardA
-    have hcompA : CompactSpace |P.sub| := @compactSpace_toTop_of_finite P.sub hfinA
+    have hfinA' : (P.sub : SSet.{u}).Finite :=
+      ⟨@Finite.of_injective _ _ hfinA
+        (fun s : (P.sub : SSet.{u}).N ↦ (⟨s.dim, ⟨s.simplex, s.nonDegenerate⟩⟩ :
+          Σ n : ℕ, (P.sub : SSet.{u}).nonDegenerate n))
+        (fun a b h ↦ by
+          obtain ⟨d₁, ⟨x₁, hx₁⟩, rfl⟩ := a.mk_surjective
+          obtain ⟨d₂, ⟨x₂, hx₂⟩, rfl⟩ := b.mk_surjective
+          cases h
+          rfl)⟩
+    have hcompA : CompactSpace |P.sub| := @compactSpace_toTop_of_finite P.sub hfinA'
     have hnormA : NormalSpace |P.sub| := @normalSpace_of_compact_t2 _ _ hcompA ht2A
     have hsep_of_fn : ∀ {x y : |B|}, (∃ φ : C(|B|, ℝ), φ x ≠ φ y) →
         ∃ u v : Set |B|, IsOpen u ∧ IsOpen v ∧ x ∈ u ∧ y ∈ v ∧ Disjoint u v := by
@@ -775,9 +756,9 @@ theorem t2Space_toTop_of_finite (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegener
       exact ⟨φ ⁻¹' u, φ ⁻¹' v, hu.preimage φ.continuous, hv.preimage φ.continuous, hxu, hyv,
         huv.preimage φ⟩
     have hglue : ∀ (ψ : C(|P.sub|, ℝ)) (η : C(StdSimplex ℝ (Fin (d + 1)), ℝ)),
-        (∀ w (a : |P.sub|), toTopObjMk P.simplex.1 w = toTop.map P.sub.ι a → η w = ψ a) →
+        (∀ w (a : |P.sub|), toTopObjMk P.simplex.val w = toTop.map P.sub.ι a → η w = ψ a) →
         ∃ φ : C(|B|, ℝ), (∀ a, φ (toTop.map P.sub.ι a) = ψ a) ∧
-          (∀ w, φ (toTopObjMk P.simplex.1 w) = η w) := by
+          (∀ w, φ (toTopObjMk P.simplex.val w) = η w) := by
       intro ψ η hcompat
       classical
       let φfun : |B| → ℝ := fun z ↦
@@ -790,8 +771,8 @@ theorem t2Space_toTop_of_finite (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegener
         simp only [φfun, hm, ↓reduceDIte]
         congr 1
         exact toTop_map_ι_injective P.sub (Classical.choose_spec hm)
-      have hφσ : ∀ w, φfun (toTopObjMk P.simplex.1 w) = η w := fun w ↦ by
-        by_cases hm : toTopObjMk P.simplex.1 w ∈ Set.range (toTop.map P.sub.ι)
+      have hφσ : ∀ w, φfun (toTopObjMk P.simplex.val w) = η w := fun w ↦ by
+        by_cases hm : toTopObjMk P.simplex.val w ∈ Set.range (toTop.map P.sub.ι)
         · obtain ⟨a, ha⟩ := hm
           rw [← ha, hφA a, hcompat w a ha.symm]
         · simp only [φfun, hm, ↓reduceDIte]
@@ -872,24 +853,24 @@ theorem t2Space_toTop_of_finite (B : SSet.{u}) [Finite (Σ n : ℕ, B.nonDegener
           exact zero_ne_one
         | succ m =>
           let attPair := liftIntoSubcomplex P.sub
-            (fun w : simplexBdry m ↦ toTopObjMk P.simplex.1 w.1)
-            ((continuous_toTopObjMk P.simplex.1).comp continuous_subtype_val)
-            (fun w ↦ (P.toTopObjMk_simplex_mem_range_iff_succ w.1).2 w.2)
+            (fun w : simplexBdry m ↦ toTopObjMk P.simplex.val w.val)
+            ((continuous_toTopObjMk P.simplex.val).comp continuous_subtypeVal)
+            (fun w ↦ (P.toTopObjMk_simplex_mem_range_iff_succ w.val).2 w.property)
           have ht2S : T2Space (StdSimplex ℝ (Fin (m + 2))) :=
             (StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (m + 2))).t2Space
           have hnormS : NormalSpace (StdSimplex ℝ (Fin (m + 2))) :=
             @normalSpace_of_compact_t2 _ _ inferInstance ht2S
           obtain ⟨η, hη⟩ :=
             @ContinuousMap.exists_restrict_eq _ _ hnormS (simplexBdry m) ℝ _ _
-              (isClosed_simplexBdry m) (ψ.comp attPair.1)
+              (isClosed_simplexBdry m) (ψ.comp attPair.val)
           obtain ⟨φ, hφA, -⟩ := hglue ψ η (fun w a h ↦ by
             have hb : w ∈ simplexBdry m :=
               (P.toTopObjMk_simplex_mem_range_iff_succ w).1 ⟨a, h.symm⟩
             have hval := congrFun (congrArg DFunLike.coe hη) ⟨w, hb⟩
             change η w = ψ a
-            rw [show η w = ψ (attPair.1 ⟨w, hb⟩) from hval]
+            rw [show η w = ψ (attPair.val ⟨w, hb⟩) from hval]
             congr 1
-            exact toTop_map_ι_injective P.sub ((attPair.2 ⟨w, hb⟩).trans h))
+            exact toTop_map_ι_injective P.sub ((attPair.property ⟨w, hb⟩).trans h))
           refine ⟨φ, ?_⟩
           rw [hφA, hφA, hψx rfl, hψy rfl]
           exact zero_ne_one

@@ -69,6 +69,11 @@ probabilities for random $p$-adic matrices and linear maps:
   `MeasureTheory.Measure.addHaarProb_surjective_comp_addEquiv`,
   `MeasureTheory.Measure.addHaarProb_det_eq_zero`,
   `MeasureTheory.Measure.exists_padic_two_haarMatrix_witnesses`.
+
+## References
+
+* Yifeng Huang, *Cokernels of random matrix products and flag Cohen--Lenstra heuristic*,
+  arXiv:2403.09909 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -392,11 +397,11 @@ theorem isCompact_submodule_padicInt (S : Submodule ℤ_[p] M) : IsCompact (S : 
       refine ⟨g, fun y hm ↦ by_contradiction fun hn ↦
         hm (dite_eq_right_iff.mpr fun h ↦ absurd h hn), ?_⟩
       rw [← Finset.sum_attach s (fun y ↦ g y • y)]
-      exact (Fintype.sum_equiv e (fun i ↦ c i • (e i : M)) (fun y : s ↦ g y.1 • y.1)
-        (fun i ↦ by simp [g, (e i).2])).symm
+      exact (Fintype.sum_equiv e (fun i ↦ c i • (e i : M)) (fun y : s ↦ g y.val • y.val)
+        (fun i ↦ by simp [g, (e i).property])).symm
     · rintro ⟨g, _, rfl⟩
       exact ⟨fun i ↦ g (e i), (Fintype.sum_equiv e (fun i ↦ g (e i) • (e i : M))
-        (fun y ↦ g y.1 • y.1) (fun _ ↦ rfl)).trans (Finset.sum_attach s (fun y ↦ g y • y))⟩
+        (fun y ↦ g y.val • y.val) (fun _ ↦ rfl)).trans (Finset.sum_attach s (fun y ↦ g y • y))⟩
   rw [← hrange]; exact isCompact_range hcont
 
 /-- Submodules of finitely generated topological $\mathbb{Z}_p$-modules are compact subspaces. -/
@@ -555,7 +560,7 @@ theorem linearIndependent_rows_iff_surjective_mulVecLin {F m n : Type*} [Field F
     LinearIndependent F A.row ↔ Function.Surjective A.mulVecLin := by
   cases nonempty_fintype m
   rw [show Function.Surjective A.mulVecLin ↔ Function.Surjective A.mulVec from Iff.rfl,
-    mulVec_surjective_iff_rank_eq_card, rank_eq_finrank_span_row,
+    mulVec_surjective_iff_rank_eq_card, ← finrank_span_range_row,
     linearIndependent_iff_card_eq_finrank_span, eq_comm, Set.finrank]
 
 /-- Over a finite field `F`, the number of `a × c` matrices with surjective `mulVecLin`. -/
@@ -564,16 +569,17 @@ theorem natCard_surjective_mulVecLin_field {F : Type*} [Field F] [Fintype F] (a 
       if a ≤ c then ∏ i : Fin a, (Fintype.card F ^ c - Fintype.card F ^ (i : ℕ)) else 0 := by
   let e : {A : Matrix (Fin a) (Fin c) F // Function.Surjective A.mulVecLin} ≃
       {s : Fin a → Fin c → F // LinearIndependent F s} :=
-    { toFun := fun A ↦ ⟨A.1.row, (linearIndependent_rows_iff_surjective_mulVecLin A.1).mpr A.2⟩
-      invFun := fun s ↦ ⟨Matrix.of s.1,
-        (linearIndependent_rows_iff_surjective_mulVecLin (Matrix.of s.1)).mp s.2⟩
+    { toFun := fun A ↦ ⟨A.val.row,
+      (linearIndependent_rows_iff_surjective_mulVecLin A.val).mpr A.property⟩
+      invFun := fun s ↦ ⟨Matrix.of s.val,
+        (linearIndependent_rows_iff_surjective_mulVecLin (Matrix.of s.val)).mp s.property⟩
       left_inv := fun A ↦ Subtype.ext (by ext i j; rfl)
       right_inv := fun s ↦ Subtype.ext (by ext i j; rfl) }
   rw [Nat.card_congr e]; by_cases hac : a ≤ c
   · have hfin : a ≤ Module.finrank F (Fin c → F) := by simpa [Module.finrank_fin_fun] using hac
     simpa [hac, Module.finrank_fin_fun] using card_linearIndependent (K := F) (V := Fin c → F) hfin
   · have : IsEmpty {s : Fin a → Fin c → F // LinearIndependent F s} :=
-      ⟨fun s ↦ hac (by simpa [Module.finrank_fin_fun] using s.2.fintype_card_le_finrank)⟩
+      ⟨fun s ↦ hac (by simpa [Module.finrank_fin_fun] using s.property.fintype_card_le_finrank)⟩
     simp [hac]
 section Nakayama
 variable {p : ℕ} [Fact p.Prime]
@@ -725,15 +731,15 @@ theorem addHaarProb_surjective_comp_mulVecLin {a b c : ℕ}
     (f : (Fin b → ℤ_[p]) →ₗ[ℤ_[p]] (Fin a → ℤ_[p])) (hf : Function.Surjective f) :
     addHaarProb (Matrix (Fin b) (Fin c) ℤ_[p]) {M | Function.Surjective (f ∘ₗ M.mulVecLin)} =
       ENNReal.ofReal (∏ i ∈ Finset.Icc ((c : ℤ) - a + 1) (c : ℤ), (1 - (p : ℝ)⁻¹ ^ i)) := by
-  let F := LinearMap.toMatrix' f; have hF : F.mulVecLin = f := Matrix.toLin'_toMatrix' f
+  let F := LinearMap.toMatrix' f; have hF : F.mulVecLin = f := LinearMap.mulVecLin_toMatrix' f
   choose v hv using fun i : Fin a ↦ hf (Pi.single i (1 : ℤ_[p]))
   let s := (Pi.basisFun ℤ_[p] (Fin a)).constr ℤ_[p] v
   have hfs : f ∘ₗ s = LinearMap.id := by
     apply (Pi.basisFun ℤ_[p] (Fin a)).ext; intro i; simp [s, hv]
   let S := LinearMap.toMatrix' s
-  have hFS : F * S = 1 := Matrix.toLin'.injective <| by
-    rw [Matrix.toLin'_mul, Matrix.toLin'_one, Matrix.toLin'_apply', hF]
-    simpa [S, Matrix.toLin'_toMatrix'] using hfs
+  have hFS : F * S = 1 := Matrix.mulVecLin_injective <| by
+    rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_one, hF]
+    simpa [S, LinearMap.mulVecLin_toMatrix'] using hfs
   let leftMulF : Matrix (Fin b) (Fin c) ℤ_[p] →+ Matrix (Fin a) (Fin c) ℤ_[p] :=
     { toFun := fun M ↦ F * M, map_zero' := Matrix.mul_zero F, map_add' := Matrix.mul_add F }
   have hpre : {M : Matrix (Fin b) (Fin c) ℤ_[p] | Function.Surjective (f ∘ₗ M.mulVecLin)} =
@@ -839,7 +845,7 @@ theorem addHaarProb_surjective_comp_basis {C : Type*} [AddCommGroup C] [Module �
       apply bC.ext; intro j
       have heq : bC.equivFun (bC j) = Pi.basisFun ℤ_[p] (Fin c) j := by
         ext k; simp [Module.Basis.equivFun_self, Pi.basisFun_apply, Pi.single_apply, eq_comm]
-      rw [Module.Basis.constr_basis, LinearMap.comp_apply, LinearEquiv.coe_coe, heq,
+      rw [Module.Basis.constr_basis, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, heq,
         Module.Basis.constr_basis]
     simp only [Set.mem_ofPred_eq, hc]
   rw [hset]; exact addHaarProb_surjective_comp_linearEquiv c f hf bC.equivFun
@@ -906,7 +912,7 @@ theorem addHaarProb_singleton_padicInt (x : ℤ_[p]) : addHaarProb ℤ_[p] {x} =
       _ = (p ^ k : ℝ≥0∞)⁻¹ := by
           rw [addHaarProb_submodule_of_finite_quotient S hfin, hcard]; norm_cast
   have hzero : addHaarProb ℤ_[p] {0} = 0 := by
-    rw [← le_zero_iff]; refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    rw [← nonpos_iff_eq_zero]; refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
     obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt (ENNReal.coe_ne_zero.mpr hε.ne')
     calc addHaarProb ℤ_[p] {0} ≤ (p ^ k : ℝ≥0∞)⁻¹ := hle k
       _ ≤ (k : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.mpr (by

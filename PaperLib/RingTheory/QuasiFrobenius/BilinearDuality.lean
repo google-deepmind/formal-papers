@@ -8,7 +8,8 @@ public import Mathlib.RingTheory.Length
 
 import PaperLib.RingTheory.QuasiFrobenius.Nakayama
 import Mathlib.RingTheory.HopkinsLevitzki
-import TauCeti.LinearAlgebra.Dual.Opposite
+import TauCeti.LinearAlgebra.Dual.Opposite.Basic
+import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 import TauCeti.RingTheory.Length
 
 /-!
@@ -72,6 +73,12 @@ rings:
   `Ring.leftOrthogonal_inf`, `Ring.toNat_length_inf_leftOrthogonal_sub`.
 * `Ring.toNat_length_zmod_four_span_two`, `Ring.zmod_four_mulPairing_witness`,
   `Ring.leftOrthogonal_rightOrthogonal_int_span_two_ne`.
+
+## References
+
+* Jianhua Zheng, Yang Xu, Yidan Chen, Haibin Kan, Guangyue Han, *Generalized Rank Weight and
+  Extended Generalized Poset Weight Defined For Codes Over Rings: A Galois Connection Approach*,
+  arXiv:2607.02377 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,28 +100,28 @@ theorem length_sup_add_length_inf (A B : Submodule R M) :
     Module.length R ↥(A ⊔ B) + Module.length R ↥(A ⊓ B) =
       Module.length R A + Module.length R B := by
   let g : ↥(A ⊓ B) →ₗ[R] A × B :=
-    { toFun := fun x ↦ (⟨x.1, x.2.1⟩, ⟨-x.1, B.neg_mem x.2.2⟩)
+    { toFun := fun x ↦ (⟨x.val, x.property.1⟩, ⟨-x.val, B.neg_mem x.property.2⟩)
       map_add' := fun x y ↦ by ext <;> simp [add_comm]
       map_smul' := fun r x ↦ by ext <;> simp }
   let f : A × B →ₗ[R] ↥(A ⊔ B) :=
-    { toFun := fun p ↦ ⟨p.1.1 + p.2.1, Submodule.add_mem_sup p.1.2 p.2.2⟩
+    { toFun := fun p ↦ ⟨p.1.val + p.2.val, Submodule.add_mem_sup p.1.property p.2.property⟩
       map_add' := fun p q ↦ by ext; simp; abel
       map_smul' := fun r p ↦ by ext; simp [smul_add] }
   have hg : Function.Injective g := fun x y hxy ↦
-    Subtype.ext (congrArg (fun p : A × B ↦ p.1.1) hxy)
+    Subtype.ext (congrArg (fun p : A × B ↦ p.1.val) hxy)
   have hf : Function.Surjective f := fun z ↦ by
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.2
+    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.property
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext hab⟩
   have hex : Function.Exact g f := fun ⟨a, b⟩ ↦ by
     refine ⟨fun h ↦ ?_, ?_⟩
-    · have hab : a.1 + b.1 = 0 := congrArg Subtype.val h
-      have hb' : b.1 = -a.1 := eq_neg_of_add_eq_zero_right hab
-      refine ⟨⟨a.1, a.2, ?_⟩, Prod.ext rfl (Subtype.ext hb'.symm)⟩
-      simpa [hb'] using B.neg_mem b.2
+    · have hab : a.val + b.val = 0 := congrArg Subtype.val h
+      have hb' : b.val = -a.val := eq_neg_of_add_eq_zero_right hab
+      refine ⟨⟨a.val, a.property, ?_⟩, Prod.ext rfl (Subtype.ext hb'.symm)⟩
+      simpa [hb'] using B.neg_mem b.property
     · rintro ⟨x, hx⟩
-      have ha : x.1 = a.1 := congrArg (fun p : A × B ↦ p.1.1) hx
-      have hb : -x.1 = b.1 := congrArg (fun p : A × B ↦ p.2.1) hx
-      exact Subtype.ext (by change a.1 + b.1 = 0; rw [← ha, ← hb, add_neg_cancel])
+      have ha : x.val = a.val := congrArg (fun p : A × B ↦ p.1.val) hx
+      have hb : -x.val = b.val := congrArg (fun p : A × B ↦ p.2.val) hx
+      exact Subtype.ext (by change a.val + b.val = 0; rw [← ha, ← hb, add_neg_cancel])
   calc Module.length R ↥(A ⊔ B) + Module.length R ↥(A ⊓ B)
       = Module.length R ↥(A ⊓ B) + Module.length R ↥(A ⊔ B) := add_comm _ _
     _ = Module.length R (A × B) := (Module.length_eq_add_of_exact g f hg hf hex).symm
@@ -231,7 +238,7 @@ theorem isBilinearPairing_iff :
       (∀ (u : M) (x y : N), f u (x + y) = f u x + f u y) ∧
       (∀ (a b : R) (u : M) (x : N),
         f (a • u) (MulOpposite.op b • x) = a * f u x * b) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  ⟨fun h ↦ ⟨h.add_left, h.add_right, h.smul_smul⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 namespace IsBilinearPairing
 
@@ -739,7 +746,7 @@ theorem Module.length_dual_eq {R : Type u} {X : Type v} [Ring R] [Ring.IsQuasiFr
       ⟨fun hf ↦
         have hker : K ≤ LinearMap.ker f := fun x hx ↦ LinearMap.congr_fun hf ⟨x, hx⟩
         ⟨K.liftQ f hker, K.liftQ_mkQ f hker⟩,
-       by rintro ⟨g, rfl⟩; ext x; simp [i, p, (Submodule.Quotient.mk_eq_zero K).mpr x.2]⟩
+       by rintro ⟨g, rfl⟩; ext x; simp [i, p, (Submodule.Quotient.mk_eq_zero K).mpr x.property]⟩
     have : IsSimpleModule Rᵐᵒᵖ ((X ⧸ K) →ₗ[R] R) :=
       @isSimpleModule_dual_of_isSimpleModule R (X ⧸ K) _ _ _ _ hS
     rw [Module.length_eq_add_of_exact i p hi hp hex,
@@ -1072,15 +1079,15 @@ private theorem isSimpleModule_zmod_four_span_two :
   have hnt : Nontrivial I :=
     ⟨0, ⟨2, Ideal.mem_span_singleton_self 2⟩, fun h ↦ h20 (congrArg Subtype.val h).symm⟩
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨hnt, fun x hx y ↦ ?_⟩
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp x.2
-  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp y.2
-  have hx2 : x.1 = 2 := by
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp x.property
+  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp y.property
+  have hx2 : x.val = 2 := by
     have hmul : ∀ c : ZMod 4, c * 2 = 0 ∨ c * 2 = 2 := by decide
     rcases hmul r with h0 | h2
     · exact False.elim (hx (Subtype.ext (hr.symm.trans h0)))
     · exact hr.symm.trans h2
   refine ⟨s, Subtype.ext ?_⟩
-  change s * x.1 = y.1
+  change s * x.val = y.val
   rw [hx2, hs]
 
 /-- In the non-semisimple quasi-Frobenius ring `ZMod 4`, the unique nontrivial proper ideal

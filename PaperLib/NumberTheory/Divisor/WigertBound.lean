@@ -50,6 +50,9 @@ function `n.divisors.card` (`τ(n)`):
   Matematik, Astronomi och Fysik 3 (1907), no. 18, 1–9.
 * G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th edition, Oxford
   University Press, 2008, ISBN 978-0-19-921986-5, Section 18.1, Theorem 315.
+* Chris Umans, Siki Wang, *A number-theoretic conjecture implying faster algorithms for
+  polynomial factorization and integer factorization*, arXiv:2511.10851 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -47,6 +47,11 @@ and provides explicit evaluations and domain-sharpness witnesses.
   `Real.hasSum_neg_log_sinc_pi_div_two`, `Real.not_summable_neg_log_sinc_pi`,
   `Real.mul_cot_add_log_div_sin_pi_div_two`:
   concrete special values and boundary-sharpness witnesses.
+
+## References
+
+* Francesco Cellarosi, *Density of large holes among power-free lattice points*,
+  arXiv:2609.25457 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

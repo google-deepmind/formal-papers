@@ -42,6 +42,11 @@ lattice-valued subgroups ($L$-subgroups) taking values in a complete lattice $L$
   `LSubgroup.trivialSubgroup`, `LSubgroup.IsProperIn`, `LSubgroup.IsLSubgroupOf_iff_level`,
   `LSubgroup.IsNormalIn`, `LSubgroup.isNormalIn_iff_forall_nonempty_level`, `LSubgroup.map`,
   `LSubgroup.comap`, `LSubgroup.gen_form`, `LSubgroup.gen_sup`.
+
+## References
+
+* Iffat Jahan, Ananya Manas, *Pronormal L-subgroups of an L-group*, arXiv:2506.21652 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -56,6 +56,11 @@ Standard Lean axioms Fourier-analytic anti-concentration bounds for
   `ProbabilityTheory.exists_stdDev_ge_poissonBinomialMeasure_real_singleton_le`.
 * `ProbabilityTheory.poissonBinomial_anticoncentration_fin2_witness`,
   `ProbabilityTheory.poissonBinomial_anticoncentration_zero_sharpness_witness`.
+
+## References
+
+* Gal Yehuda, Amir Yehudayoff, *A LYM Inequality For Product Measures*, arXiv:2509.01160 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,7 +87,7 @@ theorem poissonBinomialVar_def {ι : Type*} [Fintype ι] (p : ι → unitInterva
 /-- The Poisson–binomial variance is always nonnegative. -/
 theorem poissonBinomialVar_nonneg {ι : Type*} [Fintype ι] (p : ι → unitInterval) :
     0 ≤ poissonBinomialVar p :=
-  Finset.sum_nonneg fun i _ ↦ mul_nonneg (p i).2.1 (sub_nonneg.mpr (p i).2.2)
+  Finset.sum_nonneg fun i _ ↦ mul_nonneg (p i).property.1 (sub_nonneg.mpr (p i).property.2)
 
 /-- The Poisson–binomial variance equals the variance of the real-cast Poisson–binomial law. -/
 theorem poissonBinomialVar_eq_variance {ι : Type*} [Fintype ι] (p : ι → unitInterval) :
@@ -95,7 +100,8 @@ non-degenerate variance `0 < p_i (1 - p_i)`. -/
 theorem poissonBinomialVar_pos_iff {ι : Type*} [Fintype ι] (p : ι → unitInterval) :
     0 < poissonBinomialVar p ↔ ∃ i, 0 < (p i : ℝ) * (1 - p i) := by
   rw [poissonBinomialVar_def,
-    Finset.sum_pos_iff_of_nonneg (fun i _ ↦ mul_nonneg (p i).2.1 (sub_nonneg.mpr (p i).2.2))]
+    Finset.sum_pos_iff_of_nonneg (fun i _ ↦
+      mul_nonneg (p i).property.1 (sub_nonneg.mpr (p i).property.2))]
   simp
 
 /-- The standard deviation `√(poissonBinomialVar p)` of a Poisson–binomial distribution with
@@ -271,7 +277,7 @@ theorem norm_charFun_map_cast_poissonBinomialMeasure_le
       linarith [Real.add_one_le_exp (-a)]
     have hpow : ‖1 - (p i : ℂ) + (p i : ℂ) * Complex.exp (2 * Real.pi * θ * Complex.I)‖ ^ 2 ≤
         (Real.exp (-2 * (p i : ℝ) * (1 - p i) * Real.sin (Real.pi * θ) ^ 2)) ^ 2 := by
-      rw [hsq, ← Real.exp_nat_mul]
+      rw [hsq, ← exp_natCast_mul]
       refine hle_exp.trans_eq ?_
       congr 1
       dsimp [a]

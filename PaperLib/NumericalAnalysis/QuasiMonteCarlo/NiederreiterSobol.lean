@@ -53,6 +53,9 @@ are proved unconditionally under standard Lean axioms.
   978-0-521-19159-3.
 * L. Kuipers and H. Niederreiter, *Uniform Distribution of Sequences* (1974), Wiley-Interscience,
   New York.
+* Fanze Kong, Zhouyuan Qin, Shuangquan Xie, *Energetic Variational Deep Learning for Solving
+  High-Dimensional Stationary Fokker-Planck Equations*, arXiv:2610.03325 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -164,13 +167,13 @@ lemma niederreiterBit_mul_pow_add (j m r : ℕ) {a : ℕ} (ha : a < 2 ^ m) (i : 
 /-- Explicit Niederreiter–Sobol sequence in base `2` and dimension `d`, constructed from monic
 irreducible polynomials over `ZMod 2` of degrees `1, 2, ..., d`. -/
 @[expose] noncomputable def niederreiterSobolSeq (d : ℕ) (n : ℕ) (j : Fin d) : ℝ :=
-  ∑ i ∈ Finset.range (digitLen 2 n + j.1 + 1),
-    ((niederreiterBit j.1 n i).val : ℝ) / (2 : ℝ) ^ (i + 1)
+  ∑ i ∈ Finset.range (digitLen 2 n + j.val + 1),
+    ((niederreiterBit j.val n i).val : ℝ) / (2 : ℝ) ^ (i + 1)
 
 /-- Unfolding formula for `niederreiterSobolSeq` as a finite binary expansion. -/
 lemma niederreiterSobolSeq_def (d n : ℕ) (j : Fin d) : niederreiterSobolSeq d n j =
-    ∑ i ∈ Finset.range (digitLen 2 n + j.1 + 1),
-      ((niederreiterBit j.1 n i).val : ℝ) / (2 : ℝ) ^ (i + 1) := rfl
+    ∑ i ∈ Finset.range (digitLen 2 n + j.val + 1),
+      ((niederreiterBit j.val n i).val : ℝ) / (2 : ℝ) ^ (i + 1) := rfl
 
 /-- At index `n = 0`, every coordinate of `niederreiterSobolSeq` vanishes. -/
 @[simp, grind =] lemma niederreiterSobolSeq_zero (d : ℕ) (j : Fin d) :
@@ -180,14 +183,14 @@ lemma niederreiterSobolSeq_def (d n : ℕ) (j : Fin d) : niederreiterSobolSeq d 
 /-- Every coordinate of `niederreiterSobolSeq d n` lies in `[0, 1)`. -/
 lemma niederreiterSobolSeq_mem_Ico (d n : ℕ) (j : Fin d) :
     niederreiterSobolSeq d n j ∈ Set.Ico (0 : ℝ) 1 :=
-  sum_b_adic_mem_Ico (b := 2) (by decide) (fun i ↦ (niederreiterBit j.1 n i).val)
+  sum_b_adic_mem_Ico (b := 2) (by decide) (fun i ↦ (niederreiterBit j.val n i).val)
     fun _ _ ↦ ZMod.val_lt _
 
 /-- Every binary fractional digit of `niederreiterSobolSeq d n j` equals
-`(niederreiterBit j.1 n i).val`. -/
+`(niederreiterBit j.val n i).val`. -/
 lemma realDigit_niederreiterSobolSeq (d n : ℕ) (j : Fin d) (i : ℕ) :
-    realDigit 2 (niederreiterSobolSeq d n j) i = (niederreiterBit j.1 n i).val :=
-  realDigit_sum_b_adic (b := 2) (by decide) (fun u ↦ (niederreiterBit j.1 n u).val)
+    realDigit 2 (niederreiterSobolSeq d n j) i = (niederreiterBit j.val n i).val :=
+  realDigit_sum_b_adic (b := 2) (by decide) (fun u ↦ (niederreiterBit j.val n u).val)
     (fun _ _ ↦ ZMod.val_lt _) (fun _ hu ↦ by rw [niederreiterBit_eq_zero_of_le hu, ZMod.val_zero]) i
 
 /-! ### 2. Surjectivity of the direction-digit linear map and `(t, d)`-sequence theorem -/
@@ -195,11 +198,11 @@ lemma realDigit_niederreiterSobolSeq (d n : ℕ) (j : Fin d) (i : ℕ) :
 private lemma niederreiterSobolSeq_mem_cell_iff (d n : ℕ) (j : Fin d) {k c : ℕ} (hc : c < 2 ^ k) :
     niederreiterSobolSeq d n j ∈
         Set.Ico ((c : ℝ) / (2 : ℝ) ^ k) (((c + 1 : ℕ) : ℝ) / (2 : ℝ) ^ k) ↔
-      ∀ i : Fin k, niederreiterBit j.1 n i.1 = (digit 2 c (k - 1 - i.1) : ZMod 2) := by
+      ∀ i : Fin k, niederreiterBit j.val n i.val = (digit 2 c (k - 1 - i.val) : ZMod 2) := by
   constructor
   · rintro ⟨hx1, hx2⟩ i
-    have hdig := realDigit_of_mem_cell (b := 2) (M := k) (c := c) (a := i.1) (by decide)
-      i.2 hx1 hx2
+    have hdig := realDigit_of_mem_cell (b := 2) (M := k) (c := c) (a := i.val) (by decide)
+      i.isLt hx1 hx2
     rw [realDigit_niederreiterSobolSeq] at hdig
     simpa [ZMod.natCast_zmod_val] using congrArg (Nat.cast : ℕ → ZMod 2) hdig
   · intro hall
@@ -281,8 +284,8 @@ digit array `(niederreiterBit j a i)_{j < d, i < k j}`. -/
 private noncomputable def directionMap (m d : ℕ) (k : Fin d → ℕ) :
     (Fin m → ZMod 2) →ₗ[ZMod 2] ((p : (j : Fin d) × Fin (k j)) → ZMod 2) where
   toFun v p := ∑ u : Fin m,
-    laurentCoeff (niederreiterPoly (p.1.1 + 1) ^ (p.2.1 / (p.1.1 + 1) + 1))
-      (X ^ (p.2.1 % (p.1.1 + 1))) (u.1 + 1) * v u
+    laurentCoeff (niederreiterPoly (p.1.val + 1) ^ (p.2.val / (p.1.val + 1) + 1))
+      (X ^ (p.2.val % (p.1.val + 1))) (u.val + 1) * v u
   map_add' v₁ v₂ := by
     ext p
     change ∑ u : Fin m, _ * (v₁ u + v₂ u) = (∑ u : Fin m, _ * v₁ u) + ∑ u : Fin m, _ * v₂ u
@@ -295,48 +298,48 @@ private noncomputable def directionMap (m d : ℕ) (k : Fin d → ℕ) :
 
 private lemma directionMap_digits {m d : ℕ} (k : Fin d → ℕ) {a : ℕ} (ha : a < 2 ^ m)
     (p : (j : Fin d) × Fin (k j)) :
-    directionMap m d k (fun u : Fin m ↦ (digit 2 a u.1 : ZMod 2)) p =
-      niederreiterBit p.1.1 a p.2.1 := by
+    directionMap m d k (fun u : Fin m ↦ (digit 2 a u.val : ZMod 2)) p =
+      niederreiterBit p.1.val a p.2.val := by
   dsimp only [directionMap, LinearMap.coe_mk, AddHom.coe_mk]
   rw [niederreiterBit_eq_sum_range (digitLen_le_of_lt_pow ha),
     Fin.sum_univ_eq_sum_range (fun u ↦ laurentCoeff
-      (niederreiterPoly (p.1.1 + 1) ^ (p.2.1 / (p.1.1 + 1) + 1))
-      (X ^ (p.2.1 % (p.1.1 + 1))) (u + 1) * (digit 2 a u : ZMod 2))]
+      (niederreiterPoly (p.1.val + 1) ^ (p.2.val / (p.1.val + 1) + 1))
+      (X ^ (p.2.val % (p.1.val + 1))) (u + 1) * (digit 2 a u : ZMod 2))]
 
 private lemma isCoprime_niederreiterPoly_pow {d : ℕ} (M : Fin d → ℕ) (j : Fin d) :
-    IsCoprime (niederreiterPoly (j.1 + 1) ^ M j)
-      (∏ j' ∈ Finset.univ.erase j, niederreiterPoly (j'.1 + 1) ^ M j') :=
+    IsCoprime (niederreiterPoly (j.val + 1) ^ M j)
+      (∏ j' ∈ Finset.univ.erase j, niederreiterPoly (j'.val + 1) ^ M j') :=
   IsCoprime.prod_right fun j' hj' ↦ by
     have hjne : j ≠ j' := (Finset.ne_of_mem_erase hj').symm
-    have hirr := niederreiterPoly_irreducible (Nat.succ_pos j.1)
-    have hndvd : ¬ niederreiterPoly (j.1 + 1) ∣ niederreiterPoly (j'.1 + 1) := by
+    have hirr := niederreiterPoly_irreducible (Nat.succ_pos j.val)
+    have hndvd : ¬ niederreiterPoly (j.val + 1) ∣ niederreiterPoly (j'.val + 1) := by
       intro hdv
-      rcases (niederreiterPoly_irreducible (Nat.succ_pos j'.1)).dvd_iff.1 hdv with
+      rcases (niederreiterPoly_irreducible (Nat.succ_pos j'.val)).dvd_iff.1 hdv with
         hunit | hassoc
       · exact hirr.not_isUnit hunit
       · rcases hassoc.symm with ⟨u, hu⟩
-        have hdeg_eq : (niederreiterPoly (j.1 + 1)).natDegree =
-            (niederreiterPoly (j'.1 + 1)).natDegree := by
-          rw [← hu, Polynomial.natDegree_mul (niederreiterPoly_ne_zero (Nat.succ_pos j.1))
+        have hdeg_eq : (niederreiterPoly (j.val + 1)).natDegree =
+            (niederreiterPoly (j'.val + 1)).natDegree := by
+          rw [← hu, Polynomial.natDegree_mul (niederreiterPoly_ne_zero (Nat.succ_pos j.val))
               u.ne_zero, Polynomial.natDegree_eq_zero_of_isUnit u.isUnit, add_zero]
-        rw [niederreiterPoly_natDegree (Nat.succ_pos j.1),
-          niederreiterPoly_natDegree (Nat.succ_pos j'.1)] at hdeg_eq
+        rw [niederreiterPoly_natDegree (Nat.succ_pos j.val),
+          niederreiterPoly_natDegree (Nat.succ_pos j'.val)] at hdeg_eq
         exact hjne (Fin.ext (by omega))
     exact (hirr.coprime_iff_not_dvd.2 hndvd).pow
 
 private lemma aj_eq_pow_sum {d : ℕ} (k : Fin d → ℕ) (M : Fin d → ℕ)
     (w : (j : Fin d) → Fin (k j) → ZMod 2) (j₀ : Fin d) (i₀ : Fin (k j₀))
-    (hM₀ : M j₀ = (k j₀ - 1) / (j₀.1 + 1) + 1) :
-    (∑ i : Fin (k j₀), C (w j₀ i) * X ^ (i.1 % (j₀.1 + 1)) *
-        niederreiterPoly (j₀.1 + 1) ^ (M j₀ - (i.1 / (j₀.1 + 1) + 1))) =
+    (hM₀ : M j₀ = (k j₀ - 1) / (j₀.val + 1) + 1) :
+    (∑ i : Fin (k j₀), C (w j₀ i) * X ^ (i.val % (j₀.val + 1)) *
+        niederreiterPoly (j₀.val + 1) ^ (M j₀ - (i.val / (j₀.val + 1) + 1))) =
       ∑ u ∈ Finset.range (M j₀),
-        (∑ s ∈ Finset.range (j₀.1 + 1),
-          if h : (M j₀ - 1 - u) * (j₀.1 + 1) + s < k j₀ then
-            C (w j₀ ⟨(M j₀ - 1 - u) * (j₀.1 + 1) + s, h⟩) * X ^ s
-          else 0) * niederreiterPoly (j₀.1 + 1) ^ u := by
-  set e := j₀.1 + 1
+        (∑ s ∈ Finset.range (j₀.val + 1),
+          if h : (M j₀ - 1 - u) * (j₀.val + 1) + s < k j₀ then
+            C (w j₀ ⟨(M j₀ - 1 - u) * (j₀.val + 1) + s, h⟩) * X ^ s
+          else 0) * niederreiterPoly (j₀.val + 1) ^ u := by
+  set e := j₀.val + 1
   set M₀ := M j₀
-  have he_pos : 0 < e := Nat.succ_pos j₀.1
+  have he_pos : 0 < e := Nat.succ_pos j₀.val
   have hM₀_pos : 0 < M₀ := by rw [hM₀]; exact Nat.succ_pos _
   have hk₀_le : k j₀ ≤ M₀ * e := by
     have hdiv := Nat.lt_mul_div_succ (k j₀ - 1) he_pos
@@ -355,22 +358,23 @@ private lemma aj_eq_pow_sum {d : ℕ} (k : Fin d → ℕ) (M : Fin d → ℕ)
     rw [← Finset.sum_product', Finset.sum_filter]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     by_cases hp : (M₀ - 1 - p.1) * e + p.2 < k j₀ <;> simp [hp]
-  have hidiv : ∀ i : Fin (k j₀), i.1 / e < M₀ := fun i ↦
-    (Nat.div_lt_iff_lt_mul he_pos).2 (i.2.trans_le hk₀_le)
-  have hback : ∀ i : Fin (k j₀), (M₀ - 1 - (M₀ - 1 - i.1 / e)) * e + i.1 % e = i.1 := fun i ↦ by
-    rw [Nat.sub_sub_self (Nat.le_sub_one_of_lt (hidiv i)), mul_comm, Nat.div_add_mod]
+  have hidiv : ∀ i : Fin (k j₀), i.val / e < M₀ := fun i ↦
+    (Nat.div_lt_iff_lt_mul he_pos).2 (i.isLt.trans_le hk₀_le)
+  have hback : ∀ i : Fin (k j₀), (M₀ - 1 - (M₀ - 1 - i.val / e)) * e + i.val % e = i.val :=
+    fun i ↦ by
+      rw [Nat.sub_sub_self (Nat.le_sub_one_of_lt (hidiv i)), mul_comm, Nat.div_add_mod]
   rw [hrhs]
-  refine Finset.sum_nbij' (fun i : Fin (k j₀) ↦ (M₀ - 1 - i.1 / e, i.1 % e))
+  refine Finset.sum_nbij' (fun i : Fin (k j₀) ↦ (M₀ - 1 - i.val / e, i.val % e))
     (fun p ↦ if h : (M₀ - 1 - p.1) * e + p.2 < k j₀ then
       ⟨(M₀ - 1 - p.1) * e + p.2, h⟩ else i₀) ?_ ?_ ?_ ?_ ?_
   · intro i _
     exact Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_product.2
       ⟨Finset.mem_range.2 (lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hM₀_pos one_pos)),
-        Finset.mem_range.2 (Nat.mod_lt i.1 he_pos)⟩, (hback i).symm ▸ i.2⟩)
+        Finset.mem_range.2 (Nat.mod_lt i.val he_pos)⟩, (hback i).symm ▸ i.isLt⟩)
   · intro p _
     simp
   · intro i _
-    rw [dite_eq_left ((hback i).symm ▸ i.2)]
+    rw [dite_eq_left ((hback i).symm ▸ i.isLt)]
     exact Fin.ext (hback i)
   · intro p hp
     rcases Finset.mem_filter.1 (Finset.mem_coe.1 hp) with ⟨hp_prod, hp_lt⟩
@@ -385,15 +389,15 @@ private lemma aj_eq_pow_sum {d : ℕ} (k : Fin d → ℕ) (M : Fin d → ℕ)
     · rw [hdiv, Nat.sub_sub_self (Nat.le_sub_one_of_lt hp1)]
     · exact hmod
   · intro i _
-    have hlt : (M₀ - 1 - (M₀ - 1 - i.1 / e)) * e + i.1 % e < k j₀ := (hback i).symm ▸ i.2
+    have hlt : (M₀ - 1 - (M₀ - 1 - i.val / e)) * e + i.val % e < k j₀ := (hback i).symm ▸ i.isLt
     rw [dite_eq_left hlt]
     dsimp only
-    have hw_eq : w j₀ ⟨(M₀ - 1 - (M₀ - 1 - i.1 / e)) * e + i.1 % e, hlt⟩ = w j₀ i :=
+    have hw_eq : w j₀ ⟨(M₀ - 1 - (M₀ - 1 - i.val / e)) * e + i.val % e, hlt⟩ = w j₀ i :=
       congrArg (w j₀) (Fin.ext (hback i))
-    rw [hw_eq, show M₀ - (i.1 / e + 1) = M₀ - 1 - i.1 / e by have := hidiv i; omega]
+    rw [hw_eq, show M₀ - (i.val / e + 1) = M₀ - 1 - i.val / e by have := hidiv i; omega]
 
 private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
-    (hm : ∑ j : Fin d, j.1 ≤ m) (hsum_k : ∑ j : Fin d, k j = m - ∑ j : Fin d, j.1) :
+    (hm : ∑ j : Fin d, j.val ≤ m) (hsum_k : ∑ j : Fin d, k j = m - ∑ j : Fin d, j.val) :
     Function.Surjective (directionMap m d k) := by
   classical
   -- Step 1: Pass to the dual map and suppose `φ ∈ ker (T^*)` is nonzero.
@@ -420,14 +424,14 @@ private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
       rw [map_smul, show φ (Pi.single p 1) = w p.1 p.2 from rfl, hall p.1 p.2, smul_zero]
   -- Step 2: Translate `T^* φ = 0` into vanishing Laurent combinations on `Finset.range m`.
   have hlin : ∀ u ∈ Finset.range m, ∑ j : Fin d, ∑ i : Fin (k j),
-      w j i * laurentCoeff (niederreiterPoly (j.1 + 1) ^ (i.1 / (j.1 + 1) + 1))
-        (X ^ (i.1 % (j.1 + 1))) (u + 1) = 0 := fun u hu ↦ by
+      w j i * laurentCoeff (niederreiterPoly (j.val + 1) ^ (i.val / (j.val + 1) + 1))
+        (X ^ (i.val % (j.val + 1))) (u + 1) = 0 := fun u hu ↦ by
     have hφ_u : φ (directionMap m d k (Pi.single ⟨u, Finset.mem_range.1 hu⟩ (1 : ZMod 2))) = 0 :=
       LinearMap.congr_fun hφ (Pi.single ⟨u, Finset.mem_range.1 hu⟩ (1 : ZMod 2))
     have hTu : directionMap m d k (Pi.single ⟨u, Finset.mem_range.1 hu⟩ (1 : ZMod 2)) =
         ∑ p : (j : Fin d) × Fin (k j),
-          laurentCoeff (niederreiterPoly (p.1.1 + 1) ^ (p.2.1 / (p.1.1 + 1) + 1))
-            (X ^ (p.2.1 % (p.1.1 + 1))) (u + 1) • Pi.single p (1 : ZMod 2) := by
+          laurentCoeff (niederreiterPoly (p.1.val + 1) ^ (p.2.val / (p.1.val + 1) + 1))
+            (X ^ (p.2.val % (p.1.val + 1))) (u + 1) • Pi.single p (1 : ZMod 2) := by
       ext p
       dsimp only [directionMap, LinearMap.coe_mk, AddHom.coe_mk]
       rw [Finset.sum_eq_single ⟨u, Finset.mem_range.1 hu⟩ (fun v _ hvu ↦ by simp [hvu])
@@ -440,30 +444,30 @@ private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
     rw [← Fintype.sum_sigma']
     exact (Finset.sum_congr rfl fun p _ ↦ mul_comm _ _).trans hφ_u
   -- Step 3: Clear denominators into `P_all ∣ A_all` with `deg P_all ≤ m`.
-  let M : Fin d → ℕ := fun j ↦ if k j = 0 then 0 else (k j - 1) / (j.1 + 1) + 1
-  let Pj : Fin d → (ZMod 2)[X] := fun j ↦ niederreiterPoly (j.1 + 1) ^ M j
+  let M : Fin d → ℕ := fun j ↦ if k j = 0 then 0 else (k j - 1) / (j.val + 1) + 1
+  let Pj : Fin d → (ZMod 2)[X] := fun j ↦ niederreiterPoly (j.val + 1) ^ M j
   have hPj_mon : ∀ j, (Pj j).Monic := fun j ↦
-    (niederreiterPoly_monic (Nat.succ_pos j.1)).pow (M j)
+    (niederreiterPoly_monic (Nat.succ_pos j.val)).pow (M j)
   have hPj_ne : ∀ j, Pj j ≠ 0 := fun j ↦ (hPj_mon j).ne_zero
   let P_all : (ZMod 2)[X] := ∏ j : Fin d, Pj j
   have hPall_ne : P_all ≠ 0 := (Polynomial.monic_prod_of_monic _ _ fun j _ ↦ hPj_mon j).ne_zero
-  have hM_deg : ∀ j, M j * (j.1 + 1) ≤ k j + j.1 := fun j ↦ by
+  have hM_deg : ∀ j, M j * (j.val + 1) ≤ k j + j.val := fun j ↦ by
     dsimp only [M]
     split_ifs with hk0
     · simp
-    · have h1 := Nat.div_mul_le_self (k j - 1) (j.1 + 1)
+    · have h1 := Nat.div_mul_le_self (k j - 1) (j.val + 1)
       have h2 := Nat.pos_of_ne_zero hk0
       rw [add_mul, one_mul]
       omega
   have hPall_deg : P_all.natDegree ≤ m := by
     rw [Polynomial.natDegree_prod_of_monic _ _ fun j _ ↦ hPj_mon j]
     calc ∑ j : Fin d, (Pj j).natDegree
-        = ∑ j : Fin d, M j * (j.1 + 1) := Finset.sum_congr rfl fun j _ ↦ by
-          rw [Polynomial.natDegree_pow, niederreiterPoly_natDegree (Nat.succ_pos j.1)]
-      _ ≤ ∑ j : Fin d, (k j + j.1) := Finset.sum_le_sum fun j _ ↦ hM_deg j
+        = ∑ j : Fin d, M j * (j.val + 1) := Finset.sum_congr rfl fun j _ ↦ by
+          rw [Polynomial.natDegree_pow, niederreiterPoly_natDegree (Nat.succ_pos j.val)]
+      _ ≤ ∑ j : Fin d, (k j + j.val) := Finset.sum_le_sum fun j _ ↦ hM_deg j
       _ = m := by rw [Finset.sum_add_distrib, hsum_k]; exact Nat.sub_add_cancel hm
-  let Aj : Fin d → (ZMod 2)[X] := fun j ↦ ∑ i : Fin (k j), C (w j i) * X ^ (i.1 % (j.1 + 1)) *
-    niederreiterPoly (j.1 + 1) ^ (M j - (i.1 / (j.1 + 1) + 1))
+  let Aj : Fin d → (ZMod 2)[X] := fun j ↦ ∑ i : Fin (k j), C (w j i) * X ^ (i.val % (j.val + 1)) *
+    niederreiterPoly (j.val + 1) ^ (M j - (i.val / (j.val + 1) + 1))
   let Dj : Fin d → (ZMod 2)[X] := fun j ↦ ∏ j' ∈ Finset.univ.erase j, Pj j'
   have hDj_ne : ∀ j, Dj j ≠ 0 := fun j ↦
     (Polynomial.monic_prod_of_monic _ _ fun j' _ ↦ hPj_mon j').ne_zero
@@ -479,14 +483,14 @@ private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
     dsimp only [Aj]
     rw [laurentCoeff_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi_le : i.1 / (j.1 + 1) + 1 ≤ M j := by
-      simp only [M, Nat.ne_zero_of_lt i.2, ↓reduceIte]
-      exact Nat.succ_le_succ (Nat.div_le_div_right (Nat.le_pred_of_lt i.2))
-    have hsplit_P : Pj j = niederreiterPoly (j.1 + 1) ^ (i.1 / (j.1 + 1) + 1) *
-        niederreiterPoly (j.1 + 1) ^ (M j - (i.1 / (j.1 + 1) + 1)) := by
+    have hi_le : i.val / (j.val + 1) + 1 ≤ M j := by
+      simp only [M, Nat.ne_zero_of_lt i.isLt, ↓reduceIte]
+      exact Nat.succ_le_succ (Nat.div_le_div_right (Nat.le_pred_of_lt i.isLt))
+    have hsplit_P : Pj j = niederreiterPoly (j.val + 1) ^ (i.val / (j.val + 1) + 1) *
+        niederreiterPoly (j.val + 1) ^ (M j - (i.val / (j.val + 1) + 1)) := by
       rw [← pow_add, Nat.add_sub_of_le hi_le]
-    have hne_p : ∀ r, (niederreiterPoly (j.1 + 1) ^ r) ≠ 0 := fun r ↦
-      ((niederreiterPoly_monic (Nat.succ_pos j.1)).pow r).ne_zero
+    have hne_p : ∀ r, (niederreiterPoly (j.val + 1) ^ r) ≠ 0 := fun r ↦
+      ((niederreiterPoly_monic (Nat.succ_pos j.val)).pow r).ne_zero
     rw [hsplit_P, laurentCoeff_mul_right (hne_p _) (hne_p _), laurentCoeff_smul]
   have hdvd_all : P_all ∣ A_all := by
     rw [dvd_iff_forall_laurentCoeff_eq_zero hPall_ne rfl]
@@ -509,10 +513,10 @@ private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
     exact (isCoprime_niederreiterPoly_pow M j).dvd_of_dvd_mul_right hd_prod
   -- Step 5: Expand `Aj j₀` in base `niederreiterPoly (j₀ + 1)` to force `w j₀ i₀ = 0`.
   rcases hw_ne with ⟨j₀, i₀, hwi₀⟩
-  have hk₀_pos : 0 < k j₀ := Nat.pos_of_ne_zero (Nat.ne_zero_of_lt i₀.2)
-  set e := j₀.1 + 1
+  have hk₀_pos : 0 < k j₀ := Nat.pos_of_ne_zero (Nat.ne_zero_of_lt i₀.isLt)
+  set e := j₀.val + 1
   set M₀ := M j₀
-  have he_pos : 0 < e := Nat.succ_pos j₀.1
+  have he_pos : 0 < e := Nat.succ_pos j₀.val
   have hM₀_pos : 0 < M₀ := by simp [M₀, M, hk₀_pos.ne']
   have hM₀_eq : M₀ = (k j₀ - 1) / e + 1 := by simp [M₀, M, hk₀_pos.ne', e]
   have hk₀_le : k j₀ ≤ M₀ * e := by
@@ -540,43 +544,43 @@ private lemma directionMap_surjective {m d : ℕ} {k : Fin d → ℕ}
     exact hdvd_j j₀
   have hB_zero := forall_eq_zero_of_pow_dvd_sum (niederreiterPoly_ne_zero he_pos) M₀ B
     hB_deg hdvd_sum
-  have hi0_div : i₀.1 / e < M₀ := (Nat.div_lt_iff_lt_mul he_pos).2 (i₀.2.trans_le hk₀_le)
-  have hcoeff0 := congrArg (fun q : (ZMod 2)[X] ↦ q.coeff (i₀.1 % e))
-    (hB_zero (M₀ - 1 - i₀.1 / e)
+  have hi0_div : i₀.val / e < M₀ := (Nat.div_lt_iff_lt_mul he_pos).2 (i₀.isLt.trans_le hk₀_le)
+  have hcoeff0 := congrArg (fun q : (ZMod 2)[X] ↦ q.coeff (i₀.val % e))
+    (hB_zero (M₀ - 1 - i₀.val / e)
       (lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hM₀_pos one_pos)))
   dsimp only [B] at hcoeff0
   rw [Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hcoeff0
-  have heq_i : (M₀ - 1 - (M₀ - 1 - i₀.1 / e)) * e + i₀.1 % e = i₀.1 := by
+  have heq_i : (M₀ - 1 - (M₀ - 1 - i₀.val / e)) * e + i₀.val % e = i₀.val := by
     rw [Nat.sub_sub_self (Nat.le_sub_one_of_lt hi0_div), mul_comm, Nat.div_add_mod]
   have hsingle : (∑ s ∈ Finset.range e,
-      (if h : (M₀ - 1 - (M₀ - 1 - i₀.1 / e)) * e + s < k j₀ then
-        C (w j₀ ⟨(M₀ - 1 - (M₀ - 1 - i₀.1 / e)) * e + s, h⟩) * X ^ s else 0).coeff
-        (i₀.1 % e)) = w j₀ i₀ := by
-    rw [Finset.sum_eq_single (i₀.1 % e) (fun s _ hs ↦ by
+      (if h : (M₀ - 1 - (M₀ - 1 - i₀.val / e)) * e + s < k j₀ then
+        C (w j₀ ⟨(M₀ - 1 - (M₀ - 1 - i₀.val / e)) * e + s, h⟩) * X ^ s else 0).coeff
+        (i₀.val % e)) = w j₀ i₀ := by
+    rw [Finset.sum_eq_single (i₀.val % e) (fun s _ hs ↦ by
       split_ifs
       · rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right (fun h ↦ absurd h.symm hs)]
-      · simp) (fun hnot ↦ absurd (Finset.mem_range.2 (Nat.mod_lt i₀.1 he_pos)) hnot)]
-    have hlt_i : (M₀ - 1 - (M₀ - 1 - i₀.1 / e)) * e + i₀.1 % e < k j₀ := heq_i.symm ▸ i₀.2
+      · simp) (fun hnot ↦ absurd (Finset.mem_range.2 (Nat.mod_lt i₀.val he_pos)) hnot)]
+    have hlt_i : (M₀ - 1 - (M₀ - 1 - i₀.val / e)) * e + i₀.val % e < k j₀ := heq_i.symm ▸ i₀.isLt
     rw [dite_eq_left hlt_i, Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl,
-      show (⟨(M₀ - 1 - (M₀ - 1 - i₀.1 / e)) * e + i₀.1 % e, hlt_i⟩ : Fin (k j₀)) = i₀ from
+      show (⟨(M₀ - 1 - (M₀ - 1 - i₀.val / e)) * e + i₀.val % e, hlt_i⟩ : Fin (k j₀)) = i₀ from
         Fin.ext heq_i]
   rw [hsingle] at hcoeff0
   exact hwi₀ hcoeff0
 
 /-- **Niederreiter–Sobol `(t, d)`-sequence theorem**: the explicit binary sequence
 `QMC.niederreiterSobolSeq d` is a base-`2` `(t, d)`-sequence with quality parameter
-`t = ∑ j : Fin d, j.1`. -/
+`t = ∑ j : Fin d, j.val`. -/
 theorem isTSequence_niederreiterSobolSeq (d : ℕ) :
-    IsTSequence 2 (∑ j : Fin d, j.1) d (niederreiterSobolSeq d) := by
+    IsTSequence 2 (∑ j : Fin d, j.val) d (niederreiterSobolSeq d) := by
   classical
   refine ⟨fun n j ↦ niederreiterSobolSeq_mem_Ico d n j, ?_⟩
   intro m hm r k hsum_k c hc
-  set t := ∑ j : Fin d, j.1
+  set t := ∑ j : Fin d, j.val
   -- Step 1: Obtain surjectivity of `directionMap m d k` and a preimage for the shifted box digits.
   let T := directionMap m d k
   have hT_surj : Function.Surjective T := directionMap_surjective hm hsum_k
   let target : (p : (j : Fin d) × Fin (k j)) → ZMod 2 := fun p ↦
-    (digit 2 (c p.1) (k p.1 - 1 - p.2.1) : ZMod 2) - niederreiterBit p.1.1 (r * 2 ^ m) p.2.1
+    (digit 2 (c p.1) (k p.1 - 1 - p.2.val) : ZMod 2) - niederreiterBit p.1.val (r * 2 ^ m) p.2.val
   let Sa := (@Finset.filter ℕ (fun i ↦ ∀ j : Fin d, niederreiterSobolSeq d (r * 2 ^ m + i) j ∈
       Set.Ico ((c j : ℝ) / (2 : ℝ) ^ k j) (((c j + 1 : ℕ) : ℝ) / (2 : ℝ) ^ k j))
     (Classical.decPred _) (Finset.range (2 ^ m)))
@@ -586,7 +590,7 @@ theorem isTSequence_niederreiterSobolSeq (d : ℕ) :
     simp [Sa]
   -- Step 2: Match the elementary-interval count `Sa.card` bijectively with the fiber `Sv.card`.
   have hcard_eq : Sa.card = Sv.card := by
-    refine Finset.card_nbij (fun a u ↦ (digit 2 a u.1 : ZMod 2)) ?_ ?_ ?_
+    refine Finset.card_nbij (fun a u ↦ (digit 2 a u.val : ZMod 2)) ?_ ?_ ?_
     · intro a ha
       rw [Finset.mem_coe, hmem_Sa] at ha
       rw [Finset.mem_coe, Finset.mem_filter]
@@ -594,7 +598,7 @@ theorem isTSequence_niederreiterSobolSeq (d : ℕ) :
       ext p
       have hcell := (niederreiterSobolSeq_mem_cell_iff d (r * 2 ^ m + a) p.1 (hc p.1)).1
         (ha.2 p.1) p.2
-      rw [niederreiterBit_mul_pow_add p.1.1 m r ha.1 p.2.1] at hcell
+      rw [niederreiterBit_mul_pow_add p.1.val m r ha.1 p.2.val] at hcell
       rw [directionMap_digits k ha.1 p]
       exact eq_sub_of_add_eq' hcell
     · intro a₁ ha₁ a₂ ha₂ heq
@@ -610,23 +614,23 @@ theorem isTSequence_niederreiterSobolSeq (d : ℕ) :
     · intro v hv
       rw [Finset.mem_coe, Finset.mem_filter] at hv
       let d_fun : ℕ → ℕ := fun u ↦ if h : u < m then (v ⟨u, h⟩).val else 0
-      let a : ℕ := ∑ u : Fin m, (v u).val * 2 ^ u.1
+      let a : ℕ := ∑ u : Fin m, (v u).val * 2 ^ u.val
       have ha_eq : a = ∑ u ∈ Finset.range m, d_fun u * 2 ^ u := by
         dsimp only [a]
         rw [← Fin.sum_univ_eq_sum_range (fun u ↦ d_fun u * 2 ^ u)]
-        exact Finset.sum_congr rfl fun u _ ↦ by simp [d_fun, u.2]
+        exact Finset.sum_congr rfl fun u _ ↦ by simp [d_fun, u.isLt]
       have ha_lt : a < 2 ^ m := ha_eq ▸ sum_lt_pow_of_digits_lt (by decide : 0 < 2) fun u hu ↦ by
         simpa [d_fun, hu] using ZMod.val_lt (v ⟨u, hu⟩)
-      have hdig_a : ∀ u : Fin m, (digit 2 a u.1 : ZMod 2) = v u := fun u ↦ by
+      have hdig_a : ∀ u : Fin m, (digit 2 a u.val : ZMod 2) = v u := fun u ↦ by
         rw [ha_eq, digit_sum_mul_pow (by decide : 0 < 2)
-          (fun w hw ↦ by simpa [d_fun, hw] using ZMod.val_lt (v ⟨w, hw⟩)) u.2]
-        simp [d_fun, u.2]
+          (fun w hw ↦ by simpa [d_fun, hw] using ZMod.val_lt (v ⟨w, hw⟩)) u.isLt]
+        simp [d_fun, u.isLt]
       refine ⟨a, ?_, funext hdig_a⟩
       rw [Finset.mem_coe, hmem_Sa]
       refine ⟨ha_lt, fun j ↦ ?_⟩
       refine (niederreiterSobolSeq_mem_cell_iff d (r * 2 ^ m + a) j (hc j)).2 fun i ↦ ?_
-      rw [niederreiterBit_mul_pow_add j.1 m r ha_lt i.1, ← directionMap_digits k ha_lt ⟨j, i⟩,
-        show (fun u : Fin m ↦ (digit 2 a u.1 : ZMod 2)) = v from funext hdig_a,
+      rw [niederreiterBit_mul_pow_add j.val m r ha_lt i.val, ← directionMap_digits k ha_lt ⟨j, i⟩,
+        show (fun u : Fin m ↦ (digit 2 a u.val : ZMod 2)) = v from funext hdig_a,
         congrFun hv.2 ⟨j, i⟩]
       dsimp only [target]
       ring

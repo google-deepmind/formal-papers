@@ -72,7 +72,7 @@ domain perturbations, normed vector spaces, and coercive Hilbert spaces:
   `IsCoercive.dJ_rieszShapeGradient_lt_zero_iff`: Riesz shape-gradient descent API.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -84,7 +84,8 @@ namespace EuclideanSpace
 
 /-- Counter-clockwise quarter-turn rotation on `EuclideanSpace ℝ (Fin 2)`, sending
 $(v_0, v_1)$ to $(-v_1, v_0)$, packaged as a linear isometry equivalence. -/
-def rotQuarterFinTwoₗᵢ : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
+@[expose] def rotQuarterFinTwoₗᵢ :
+    EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
   toFun v := WithLp.toLp 2 ![-v 1, v 0]
   invFun v := WithLp.toLp 2 ![v 1, -v 0]
   map_add' u v := by ext i; fin_cases i <;> simp [neg_add_rev, add_comm]
@@ -164,7 +165,7 @@ theorem rotQuarterFinTwoₗᵢ_eq_toEuclideanLin (v : EuclideanSpace ℝ (Fin 2)
 $g = (g_0, g_1)$ to $(g_1, -g_0)$ (corresponding to $\mathrm{curl}((0, 0, u)^{\mathsf{T}})$
 applied to $\nabla u$), packaged as the inverse linear isometry equivalence
 `rotQuarterFinTwoₗᵢ.symm`. -/
-def curl2Dₗᵢ : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) :=
+@[expose] def curl2Dₗᵢ : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) :=
   rotQuarterFinTwoₗᵢ.symm
 
 /-- Explicit vector formula for `EuclideanSpace.curl2Dₗᵢ`. -/
@@ -314,7 +315,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 $\nu \in \mathbb{R}$ and Euclidean gradient vectors $g_u, g_p \in \mathbb{R}^n$:
 $\mathcal{T}_{\mathrm{diff}}(\nu, g_u, g_p) = \nu(\langle g_u, g_p \rangle I - g_u \otimes g_p -
 g_p \otimes g_u)$. -/
-def shapePerturbTension (ν : ℝ) (g_u g_p : EuclideanSpace ℝ n) : Matrix n n ℝ :=
+@[expose] def shapePerturbTension (ν : ℝ) (g_u g_p : EuclideanSpace ℝ n) : Matrix n n ℝ :=
   ν • (⟪g_u, g_p⟫_ℝ • (1 : Matrix n n ℝ) - Matrix.vecMulVec g_u.ofLp g_p.ofLp -
     Matrix.vecMulVec g_p.ofLp g_u.ofLp)
 
@@ -353,7 +354,8 @@ and perpendicular magnetization $m$:
 $\mathcal{S}(\nu, \nu_{\mathrm{mag}}, g_u, g_p, m) =
 (\nu \langle g_u, g_p \rangle - \nu_{\mathrm{mag}} \langle g_p, m \rangle) I +
 \nu_{\mathrm{mag}} (g_p \otimes m) - \nu (g_p \otimes g_u) - \nu (g_u \otimes g_p)$. -/
-def laurainSturmTensor (ν ν_mag : ℝ) (g_u g_p m : EuclideanSpace ℝ n) : Matrix n n ℝ :=
+@[expose] def laurainSturmTensor (ν ν_mag : ℝ) (g_u g_p m : EuclideanSpace ℝ n) :
+    Matrix n n ℝ :=
   (ν * ⟪g_u, g_p⟫_ℝ - ν_mag * ⟪g_p, m⟫_ℝ) • (1 : Matrix n n ℝ) +
     ν_mag • Matrix.vecMulVec g_p.ofLp m.ofLp -
     ν • Matrix.vecMulVec g_p.ofLp g_u.ofLp -
@@ -406,7 +408,7 @@ section DomainPerturbation
 
 /-- First-order deformation gradient $F_t(A) = I + t A$ associated to a Jacobian matrix $A$ and
 step parameter $t$. -/
-def shapePerturb {n R : Type*} [Semiring R] [DecidableEq n] (t : R) (A : Matrix n n R) :
+@[expose] def shapePerturb {n R : Type*} [Semiring R] [DecidableEq n] (t : R) (A : Matrix n n R) :
     Matrix n n R := 1 + t • A
 
 /-- Definitional formula for `Matrix.shapePerturb`. -/
@@ -531,7 +533,7 @@ private lemma inner_toLp_cofactorFinTwo_mulVec (A : Matrix (Fin 2) (Fin 2) ℝ)
 
 /-- Pulled-back planar diffusion integrand density under the domain perturbation $F_t = I_2 + t A$:
 $\nu \det(F_t) \langle F_t^{-\mathsf{T}} g_u, F_t^{-\mathsf{T}} g_p \rangle$. -/
-def pulledBackDiffusionDensity (ν t : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ)
+@[expose] def pulledBackDiffusionDensity (ν t : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ)
     (g_u g_p : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   ν * (shapePerturb t A).det *
     ⟪WithLp.toLp 2 (((shapePerturb t A)ᵀ)⁻¹ *ᵥ g_u.ofLp),
@@ -608,7 +610,7 @@ theorem hasDerivAt_pulledBackDiffusionDensity_zero (ν : ℝ) (A : Matrix (Fin 2
 /-- Pulled-back planar magnetization forcing residual density entering the weak magnetostatic
 Lagrangian $-f_t(p)$:
 $-\nu_{\mathrm{mag}} \det(F_t) \langle F_t^{-\mathsf{T}} g_p, m \rangle$. -/
-def pulledBackMagDensity (ν_mag t : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ)
+@[expose] def pulledBackMagDensity (ν_mag t : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ)
     (m g_p : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   -ν_mag * (shapePerturb t A).det *
     ⟪WithLp.toLp 2 (((shapePerturb t A)ᵀ)⁻¹ *ᵥ g_p.ofLp), m⟫_ℝ
@@ -918,7 +920,7 @@ theorem hasDerivAt_sq_sub_strongDual_comp (L : StrongDual ℝ V) (b_d : ℝ)
 /-- Active witness for `Calculus.hasDerivAt_ceaLagrangian_zero` on `EuclideanSpace ℝ (Fin 2)` with
 state curve $u(t) = (1 + t)^{-1} u_0$ solving
 $(1 + t)\langle u(t), v \rangle = \langle u_0, v \rangle$. -/
-theorem exists_ceaLagrangian_zero_witness :
+private theorem exists_ceaLagrangian_zero_witness :
     ∃ (u : ℝ → EuclideanSpace ℝ (Fin 2)) (u' : EuclideanSpace ℝ (Fin 2))
       (J : EuclideanSpace ℝ (Fin 2) → ℝ) (a : ℝ → EuclideanSpace ℝ (Fin 2) →L[ℝ]
         EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ)
@@ -997,7 +999,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteS
 /-- The coercive Riesz shape gradient $\nabla_{\!B} J \in V$ associated to a coercive continuous
 bilinear form $B$ and shape derivative $dJ \in V^*$, defined via Lax--Milgram as the unique
 solution to $B(\nabla_{\!B} J, \psi) = -dJ(\psi)$ for all $\psi \in V$. -/
-def rieszShapeGradient (hb : IsCoercive B) (dJ : StrongDual ℝ V) : V :=
+@[expose] def rieszShapeGradient (hb : IsCoercive B) (dJ : StrongDual ℝ V) : V :=
   hb.solutionOfFunctional (-dJ)
 
 /-- Definitional formula for `IsCoercive.rieszShapeGradient` via

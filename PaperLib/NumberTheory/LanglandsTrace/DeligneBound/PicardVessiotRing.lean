@@ -25,6 +25,9 @@ import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.RingTheory.Derivation.Determinant
+import TauCeti.RingTheory.Derivation.Nilpotent
+import TauCeti.RingTheory.Derivation.Quotient
 
 /-!
 # Picard–Vessiot Ring Construction and Differential Modules
@@ -35,7 +38,7 @@ differential systems `D(Y) = A * Y` over a differential field `(L, D)` whose fie
 1. Differential modules (`Dwork.DiffMod`, `Dwork.DiffSubmodule`, `Dwork.IsDiffSemisimple`,
    `Dwork.IsDiffIrreducible`), operations, horizontal sections, and nondegeneracy of the
    horizontal pairing on semisimple modules.
-2. Derivation tools (`Dwork.IsDiffIdeal`, `Dwork.quotientDeriv`, `Dwork.IsSimpleDiffRing`,
+2. Derivation tools (`Dwork.IsDiffIdeal`, `Dwork.IsSimpleDiffRing`,
    `Dwork.isDomain_of_isSimpleDiffRing`, `Dwork.wronskian_linearIndep`).
 3. Picard–Vessiot ring and field construction (`Dwork.PVRing`, `Dwork.pvDeriv`,
    `Dwork.pvFundMat`, `Dwork.pvFundMatInv`, `Dwork.PVFrac`, `Dwork.pvFracDeriv`), simplicity,
@@ -126,10 +129,10 @@ lemma repr_nabla_eq_ofMatrix {n : ℕ} (dM : DiffMod K L D M) (b : Module.Basis 
       b.repr m j • b.repr (dM.nabla (b j)))) i =
       ∑ j : Fin n, ((D (b.repr m j) • Finsupp.single j (1 : L) +
         b.repr m j • b.repr (dM.nabla (b j))) i) :=
-    map_sum (Finsupp.applyAddHom i) _ _
+    map_sum (FunLike.evalAddMonoidHom (Fin n →₀ L) i) _ _
   rw [happ]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
-    mul_ite, mul_one, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
+  simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply,
+    mul_ite, mul_one, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte, ofMatrix_nabla, toMatrix_apply, neg_mul, Finset.sum_neg_distrib, sub_neg_eq_add]
   congr 1
   exact Finset.sum_congr rfl fun j _ => mul_comm _ _
@@ -289,10 +292,10 @@ lemma isCompl_iff_toSubmodule (N₁ N₂ : DiffSubmodule dM) :
 /-- Restrict a differential module structure to a differential submodule. -/
 @[expose] def restrict (N : DiffSubmodule dM) : DiffMod K L D N.toSubmodule where
   nabla :=
-    { toFun := fun x => ⟨dM.nabla x.1, N.nabla_mem x.2⟩
+    { toFun := fun x => ⟨dM.nabla x.val, N.nabla_mem x.property⟩
       map_zero' := Subtype.ext dM.nabla.map_zero
-      map_add' := fun x y => Subtype.ext (dM.nabla.map_add x.1 y.1) }
-  leibniz := fun f x => Subtype.ext (dM.leibniz f x.1)
+      map_add' := fun x y => Subtype.ext (dM.nabla.map_add x.val y.val) }
+  leibniz := fun f x => Subtype.ext (dM.leibniz f x.val)
 
 end DiffSubmodule
 
@@ -355,82 +358,19 @@ end DiffModSection
 
 section DerivationTools
 
-private lemma deriv_prod {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [DecidableEq ι] (D : Derivation R S S) (s : Finset ι) (g : ι → S) :
-    D (∏ i ∈ s, g i) = ∑ i ∈ s, (∏ j ∈ s.erase i, g j) * D (g i) := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, D.leibniz, ih, Finset.sum_insert ha,
-      Finset.erase_insert ha, smul_eq_mul, smul_eq_mul, Finset.mul_sum, add_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hia : i ≠ a := fun h => ha (h ▸ hi)
-    rw [Finset.erase_insert_of_ne hia.symm, Finset.prod_insert (fun h =>
-      ha (Finset.mem_of_mem_erase h))]
-    ring
-
 private lemma deriv_det_of_mul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ}
     (D : Derivation R S S) (A M : Matrix (Fin n) (Fin n) S)
     (hDM : ∀ i j, D (M i j) = ∑ k, A i k * M k j) :
     D M.det = A.trace * M.det := by
-  have hdet : M.det = ∑ τ : Equiv.Perm (Fin n),
-      ((Equiv.Perm.sign τ : ℤ) : S) * ∏ i : Fin n, M i (τ i) := by
-    rw [← Matrix.det_transpose, Matrix.det_apply']
-    exact Finset.sum_congr rfl fun τ _ => by simp
-  conv_lhs => rw [hdet]
-  rw [map_sum]
-  have hstep : ∑ τ : Equiv.Perm (Fin n),
-      D (((Equiv.Perm.sign τ : ℤ) : S) * ∏ i : Fin n, M i (τ i)) =
-      ∑ r : Fin n, (M.updateRow r (fun j => D (M r j))).det := by
-    have h1 : ∀ τ : Equiv.Perm (Fin n),
-        D (((Equiv.Perm.sign τ : ℤ) : S) * ∏ i : Fin n, M i (τ i)) =
-        ∑ r : Fin n, ((Equiv.Perm.sign τ : ℤ) : S) *
-          ((∏ i ∈ Finset.univ.erase r, M i (τ i)) * D (M r (τ r))) := fun τ => by
-      have hDint : D ((Equiv.Perm.sign τ : ℤ) : S) = 0 := by
-        rw [← zsmul_one, map_zsmul, D.map_one_eq_zero, smul_zero]
-      rw [D.leibniz, hDint, smul_zero, add_zero, smul_eq_mul, deriv_prod, Finset.mul_sum]
-    simp_rw [h1]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [← Matrix.det_transpose, Matrix.det_apply']
-    refine Finset.sum_congr rfl fun τ _ => ?_
-    simp only [Matrix.transpose_apply]
-    congr 1
-    rw [← Finset.mul_prod_erase Finset.univ (fun i => (M.updateRow r (fun j => D (M r j))) i (τ i))
-      (Finset.mem_univ r), Matrix.updateRow_self, mul_comm]
-    congr 1
-    exact Finset.prod_congr rfl fun i hi => by rw [Matrix.updateRow_ne (Finset.ne_of_mem_erase hi)]
-  rw [hstep]
-  have hrow : ∀ r : Fin n, (M.updateRow r (fun j => D (M r j))).det = A r r * M.det := fun r => by
-    have hfun : (fun j => D (M r j)) = ∑ k, A r k • M k := by ext j; simp [hDM r j]
-    rw [hfun, Matrix.det_updateRow_sum, smul_eq_mul]
-  simp_rw [hrow, ← Finset.sum_mul]
-  rfl
+  have hmap : M.map D = A * M := by ext i j; exact hDM i j
+  rw [Derivation.leibniz_det, hmap, Matrix.trace_mul_comm, Matrix.mul_assoc,
+    Matrix.mul_adjugate, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul, smul_eq_mul,
+    mul_comm]
 
 /-- An ideal `I` of `S` is a differential ideal for `D` if `D` maps `I` into `I`. -/
 @[expose] def IsDiffIdeal {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     (D : Derivation R S S) (I : Ideal S) : Prop :=
   ∀ ⦃x : S⦄, x ∈ I → D x ∈ I
-
-/-- Induced derivation on `S ⧸ I` when `I` is a differential ideal. -/
-def quotientDeriv {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (D : Derivation R S S) (I : Ideal S) (hI : IsDiffIdeal D I) :
-    Derivation R (S ⧸ I) (S ⧸ I) where
-  toLinearMap := Submodule.mapQ (I.restrictScalars R) (I.restrictScalars R) D.toLinearMap hI
-  map_one_eq_zero' := by change Ideal.Quotient.mk I (D 1) = 0; rw [D.map_one_eq_zero, map_zero]
-  leibniz' := fun a b => by
-    induction a using Quotient.inductionOn' with | _ a'
-    induction b using Quotient.inductionOn' with | _ b'
-    change Ideal.Quotient.mk I (D (a' * b')) =
-      Ideal.Quotient.mk I a' * Ideal.Quotient.mk I (D b') +
-        Ideal.Quotient.mk I b' * Ideal.Quotient.mk I (D a')
-    rw [D.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul]
-
-@[simp]
-lemma quotientDeriv_mk {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (D : Derivation R S S) (I : Ideal S) (hI : IsDiffIdeal D I) (x : S) :
-    quotientDeriv D I hI (Ideal.Quotient.mk I x) = Ideal.Quotient.mk I (D x) := by rfl
 
 /-- A differential ring `(S, D)` is simple if `S` is nontrivial and its only differential ideals
 are `⊥` and `⊤`. -/
@@ -440,39 +380,8 @@ are `⊥` and `⊤`. -/
 
 private lemma isDiffIdeal_nilradical {K S : Type*} [Field K] [CharZero K] [CommRing S]
     [Algebra K S] (D : Derivation K S S) : IsDiffIdeal D (nilradical S) := by
-  have haux : ∀ k : ℕ, ∀ x : S, x ^ k = 0 → D x ∈ nilradical S := fun k => by
-    induction k with
-    | zero =>
-      intro x hx; rw [pow_zero] at hx
-      have : D x = 0 := by rw [← one_mul (D x), hx, zero_mul]
-      rw [this]; exact (nilradical S).zero_mem
-    | succ k ih =>
-      intro x hx
-      cases k with
-      | zero => rw [pow_one] at hx; rw [hx, map_zero]; exact (nilradical S).zero_mem
-      | succ m =>
-        have hderiv : D (x ^ (m + 2)) = 0 := by rw [hx, map_zero]
-        rw [D.leibniz_pow] at hderiv
-        have hunit : IsUnit (algebraMap K S (m + 2 : K)) :=
-          (Ne.isUnit (by norm_cast)).map (algebraMap K S)
-        have hmul : x ^ (m + 1) * D x = 0 := by
-          have h1 : algebraMap K S (m + 2 : K) * (x ^ (m + 1) * D x) = 0 := by
-            rw [map_add, map_natCast, map_ofNat]
-            simpa [nsmul_eq_mul, smul_eq_mul, mul_assoc] using hderiv
-          exact hunit.mul_right_eq_zero.mp h1
-        have hxd : (x * D x) ^ (m + 1) = 0 := by
-          rw [mul_pow, pow_succ (D x) m, ← mul_assoc, mul_comm (x ^ (m + 1)) (D x ^ m),
-            mul_assoc, hmul, mul_zero]
-        have hDxd : D (x * D x) ∈ nilradical S := ih (x * D x) hxd
-        have hsq : (D x) ^ 2 ∈ nilradical S := by
-          have hsub : (D x) ^ 2 = D (x * D x) - x * D (D x) := by
-            rw [D.leibniz, smul_eq_mul, smul_eq_mul]; ring
-          rw [hsub]
-          exact (nilradical S).sub_mem hDxd ((nilradical S).mul_mem_right _ ⟨m + 2, hx⟩)
-        rcases hsq with ⟨r, hr⟩
-        exact ⟨2 * r, by rw [pow_mul]; exact hr⟩
-  rintro x ⟨k, hk⟩
-  exact haux k x hk
+  let : Algebra ℚ S := ((algebraMap K S).comp (algebraMap ℚ K)).toAlgebra
+  exact fun _ hx => Derivation.isNilpotent_apply_of_isNilpotent D hx
 
 /-- Every simple Noetherian differential ring of characteristic zero is an integral domain. -/
 theorem isDomain_of_isSimpleDiffRing {K S : Type*} [Field K] [CharZero K] [CommRing S]
@@ -489,7 +398,7 @@ theorem isDomain_of_isSimpleDiffRing {K S : Type*} [Field K] [CharZero K] [CommR
   obtain ⟨p, hpmin, _⟩ := Ideal.exists_minimalPrimes_le (I := (⊥ : Ideal S)) (J := M) bot_le
   have hp_prime : p.IsPrime := hpmin.1.1
   have hfin : (minimalPrimes S).Finite := minimalPrimes.finite_of_isNoetherianRing S
-  have hpick : ∀ q : hfin.toFinset.erase p, ∃ s ∈ q.1, s ∉ p := fun ⟨q, hq⟩ => by
+  have hpick : ∀ q : hfin.toFinset.erase p, ∃ s ∈ q.val, s ∉ p := fun ⟨q, hq⟩ => by
     have hqne : q ≠ p := Finset.ne_of_mem_erase hq
     have hqmin : q ∈ minimalPrimes S := hfin.mem_toFinset.mp (Finset.mem_of_mem_erase hq)
     by_contra h; push Not at h
@@ -583,7 +492,7 @@ theorem wronskian_linearIndep {K S M ι : Type*} [Field K] [CommRing S] [Algebra
         · rw [hieq, hgi0, D_S.map_one_eq_zero]
         · exact ih _ hcard_lt (s.erase i₀) (fun j => D_S (g j)) rfl hderiv i
             (Finset.mem_erase.mpr ⟨hieq, hi⟩)
-      choose c hc using fun (i : s) => hconstS (g i.1) (hDg_zero i.1 i.2)
+      choose c hc using fun (i : s) => hconstS (g i.val) (hDg_zero i.val i.property)
       let c_ext : ι → K := fun i => if h : i ∈ s then c ⟨i, h⟩ else 0
       have hKsum : ∑ i ∈ s, c_ext i • a i = 0 := by
         rw [← hgsum]
@@ -612,12 +521,12 @@ private noncomputable def mvPolyCoeffDeriv {σ : Type*} (D : Derivation K L L) :
       map_add' := fun p q => by
         ext d
         change D ((p + q).coeff d) = D (p.coeff d) + D (q.coeff d)
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add]
+        rw [AddMonoidAlgebra.coeff_add, add_apply, map_add]
       map_smul' := fun c p => by
         ext d
         change D ((c • p).coeff d) = c • D (p.coeff d)
         change D ((c • p.coeff) d) = c • D (p.coeff d)
-        rw [Finsupp.smul_apply, D.map_smul] }
+        rw [smul_apply, D.map_smul] }
   map_one_eq_zero' := by
     classical
     ext d
@@ -662,7 +571,7 @@ private lemma mvPolyCoeffDeriv_X {σ : Type*} (D : Derivation K L L) (s : σ) :
   classical
   ext d
   change D ((MvPolynomial.X s).coeff d) = (0 : MvPolynomial σ L).coeff d
-  simp only [MvPolynomial.coeff_X, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [MvPolynomial.coeff_X, AddMonoidAlgebra.coeff_zero, zero_apply]
   split_ifs <;> simp
 
 /-- Universal `K`-derivation on `MvPolynomial (Option (Fin n × Fin n)) L` extending `D` on `L`. -/
@@ -808,12 +717,15 @@ lemma pvMk_surjective {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin 
 /-- The `K`-derivation on `PVRing D A` extending `D`. -/
 noncomputable def pvDeriv {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) :
     Derivation K (PVRing D A) (PVRing D A) :=
-  quotientDeriv (pvPolyDeriv D A) (pvIdeal D A) (pvIdeal_spec D A).2.2.1
+  Derivation.liftQuotient (pvIdeal D A)
+    ((pvIdeal D A).mkQ.compDer (pvPolyDeriv D A))
+    (fun _ hx => (Submodule.Quotient.mk_eq_zero _).mpr ((pvIdeal_spec D A).2.2.1 hx))
 
 @[simp]
 lemma pvDeriv_mk {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L)
     (p : MvPolynomial (Option (Fin n × Fin n)) L) :
-    pvDeriv D A (pvMk D A p) = pvMk D A (pvPolyDeriv D A p) := by rfl
+    pvDeriv D A (pvMk D A p) = pvMk D A (pvPolyDeriv D A p) :=
+  Derivation.liftQuotient_mk _ _ _ p
 
 @[simp]
 lemma pvDeriv_algebraMap {n : ℕ} (D : Derivation K L L) (A : Matrix (Fin n) (Fin n) L) (l : L) :
@@ -918,7 +830,11 @@ theorem isSimpleDiffRing_pvRing {n : ℕ} (D : Derivation K L L) (A : Matrix (Fi
   · right; rw [Ideal.eq_top_iff_one]
     simpa [J] using (hJtop ▸ Submodule.mem_top : (1 : MvPolynomial _ L) ∈ J)
   · left
-    have hJeq : J = pvIdeal D A := hspec.2.2.2 J hle hJtop (fun x hx => hIdiff hx)
+    have hJeq : J = pvIdeal D A := hspec.2.2.2 J hle hJtop (fun x hx => by
+      have hx' := hIdiff hx
+      change pvDeriv D A (pvMk D A x) ∈ I at hx'
+      rw [pvDeriv_mk] at hx'
+      exact hx')
     rw [eq_bot_iff]
     intro y hy
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -1046,7 +962,7 @@ private lemma isAlgebraic_of_forall_sub_isUnit [CharZero K] {R : Type*} [CommRin
       have hmPoly_eval : ∀ lam : K, hmPoly.eval (algebraMap K L lam) = 0 := fun lam => by
         obtain ⟨r, -, hr⟩ := MvPolynomial.isUnit_iff_eq_C_of_isReduced.mp (hP_unit lam)
         have h1 : (P.eval (MvPolynomial.C (algebraMap K L lam))).coeff m = 0 := by
-          rw [hr, MvPolynomial.coeff_C, ite_eq_right_iff.mpr fun h => absurd h.symm hm]
+          rw [hr, MvPolynomial.coeff_C, ite_eq_right hm]
         rw [Polynomial.eval_eq_sum, Polynomial.sum_def, MvPolynomial.coeff_sum] at h1
         change Polynomial.evalRingHom (algebraMap K L lam) hmPoly = 0
         rw [map_sum, ← h1]
@@ -1079,7 +995,7 @@ private lemma isAlgebraic_of_forall_sub_isUnit [CharZero K] {R : Type*} [CommRin
     rw [MvPolynomial.coeff_C]
     split_ifs with hm
     · subst hm; rfl
-    · exact hzero m (Ne.symm hm) k
+    · exact hzero m hm k
   choose a ha using hP_const
   let P₀ : Polynomial L := ∑ k ∈ P.support, Polynomial.monomial k (a k)
   have hP₀_coeff : ∀ k, P₀.coeff k = if k ∈ P.support then a k else 0 := fun k => by
@@ -1224,10 +1140,11 @@ private lemma fractionRingDeriv_wd {R₀ R : Type*} [CommRing R₀] [CommRing R]
     (ι (D a₂) * ι b₂ - ι a₂ * ι (D b₂)) / (ι b₂) ^ 2 := by
   intro ι
   have hι0 : ∀ b : nonZeroDivisors R, ι b ≠ 0 := fun b =>
-    (map_ne_zero_iff ι (IsFractionRing.injective R _)).mpr (mem_nonZeroDivisors_iff_ne_zero.mp b.2)
+    (map_ne_zero_iff ι (IsFractionRing.injective R _)).mpr
+      (mem_nonZeroDivisors_iff_ne_zero.mp b.property)
   rw [Localization.r_iff_exists] at h
   rcases h with ⟨c, hc⟩
-  have hc0 : (c : R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp c.2
+  have hc0 : (c : R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp c.property
   have hab : a₁ * (b₂ : R) = a₂ * (b₁ : R) := by
     have h1 := mul_left_cancel₀ hc0 (by simpa [mul_assoc] using hc :
       (c : R) * ((b₂ : R) * a₁) = (c : R) * ((b₁ : R) * a₂))
@@ -1265,7 +1182,8 @@ noncomputable def fractionRingDeriv {R₀ R : Type*} [CommRing R₀] [CommRing R
     Derivation R₀ (FractionRing R) (FractionRing R) :=
   let ι := algebraMap R (FractionRing R)
   have hι0 : ∀ b : nonZeroDivisors R, ι b ≠ 0 := fun b =>
-    (map_ne_zero_iff ι (IsFractionRing.injective R _)).mpr (mem_nonZeroDivisors_iff_ne_zero.mp b.2)
+    (map_ne_zero_iff ι (IsFractionRing.injective R _)).mpr
+      (mem_nonZeroDivisors_iff_ne_zero.mp b.property)
   have hraw_mk : ∀ (a : R) (b : nonZeroDivisors R),
       fractionRingDerivFun D (Localization.mk a b) =
         (ι (D a) * ι b - ι a * ι (D b)) / (ι b) ^ 2 :=

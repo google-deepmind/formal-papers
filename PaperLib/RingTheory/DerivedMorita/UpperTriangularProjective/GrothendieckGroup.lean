@@ -32,6 +32,11 @@ example.
   `TauCeti.exactK0FiniteProjectiveUpperTriangularEquivProdField`,
   `TauCeti.exists_nontrivial_center_idempotent_prod_rat`: combined split/exact projective
   Grothendieck group isomorphisms and rational central-idempotent witness.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,12 @@ directly on `ℝ`, `Fin r → ℝ`, and `Polynomial ℝ`:
   `NumericalAnalysis.integral_polynomial_eval_mul_eval`.
 * `NumericalAnalysis.r2_weno3_nonvacuity_witness`,
   `NumericalAnalysis.r2_hjWeno3_optimal_stencil_witness`.
+
+## References
+
+* Yuan Liu, Jianliang Qian, *High-order WENO-based semi-implicit Newton-type fast sweeping
+  methods for static Hamilton-Jacobi equations*, arXiv:2608.01304 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -142,7 +148,7 @@ theorem wenoWeights_lt_one {r : ℕ} (hr : 1 < r) {ε : ℝ} {d β : Fin r → �
     (hε : 0 < ε) (hd : ∀ k, 0 < d k) (hβ : ∀ k, 0 ≤ β k) (k : Fin r) :
     wenoWeights ε d β k < 1 := by
   have hsum := sum_wenoWeights_eq_one (by omega : 0 < r) hε hd hβ
-  let l : Fin r := if hk : k.1 = 0 then ⟨1, hr⟩ else ⟨0, by omega⟩
+  let l : Fin r := if hk : k.val = 0 then ⟨1, hr⟩ else ⟨0, by omega⟩
   have hlk : l ≠ k := by
     dsimp [l]; split_ifs with hk
     · simp [Fin.ext_iff, hk]

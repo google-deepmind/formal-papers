@@ -26,6 +26,11 @@ Lean axioms.
   `ODE.vertical_monodromy_conj_of_periodic_horizontal`,
   `ODE.vertical_monodromy_eigenvalue_of_periodic_horizontal`: rectangle boundary monodromy
   commutation and periodic-edge cancelation corollaries.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -466,9 +471,9 @@ private lemma pfaffianContinuation_exists {n : Type*} [Fintype n] [DecidableEq n
     ∃ u : unitInterval → Matrix n n ℂ,
       IsPfaffianContinuation M₁ M₂ U (fun t ↦ (γ t : ℝ × ℝ)) u := by
   let H : C(unitInterval × unitInterval, ℝ × ℝ) :=
-    ⟨fun p ↦ (γ p.2 : ℝ × ℝ), continuous_subtype_val.comp (γ.continuous.comp continuous_snd)⟩
+    ⟨fun p ↦ (γ p.2 : ℝ × ℝ), continuous_subtypeVal.comp (γ.continuous.comp continuous_snd)⟩
   obtain ⟨S, _, h0S, _, hS⟩ := pfaffianContinuation_homotopy_local_const hU hM₁ hM₂ hint H
-    (fun p ↦ (γ p.2).2) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) 0
+    (fun p ↦ (γ p.2).property) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) 0
   obtain ⟨u, hu, -⟩ := hS 0 h0S
   exact ⟨u, hu⟩
 
@@ -495,18 +500,18 @@ private lemma pfaffianTransport_homotopy_eq {n : Type*} [Fintype n] [DecidableEq
     pfaffianTransport hU hM₁ hM₂ hint γ₀ 1 = pfaffianTransport hU hM₁ hM₂ hint γ₁ 1 := by
   obtain ⟨F⟩ := h_hom
   let H : C(unitInterval × unitInterval, ℝ × ℝ) :=
-    ⟨fun p ↦ (F p : ℝ × ℝ), continuous_subtype_val.comp F.continuous⟩
+    ⟨fun p ↦ (F p : ℝ × ℝ), continuous_subtypeVal.comp F.continuous⟩
   let val : unitInterval → Matrix n n ℂ := fun s ↦ pfaffianTransport hU hM₁ hM₂ hint (F.eval s) 1
   have h_loc_const : ∀ s₀ : unitInterval, ∃ S : Set unitInterval, s₀ ∈ S ∧ IsOpen S ∧
       ∀ s ∈ S, val s = val s₀ := by
     intro s₀
     obtain ⟨S, M_end, hs₀S, hS_open, hS⟩ := pfaffianContinuation_homotopy_local_const hU hM₁ hM₂
-      hint H (fun p ↦ (F p).2) (fun s₁ s₂ ↦ by simp [H, F.source])
+      hint H (fun p ↦ (F p).property) (fun s₁ s₂ ↦ by simp [H, F.source])
       (fun s₁ s₂ ↦ by simp [H, F.target]) s₀
     have heq : ∀ s ∈ S, val s = M_end := fun s hs ↦ by
       obtain ⟨u, hu, hu1⟩ := hS s hs
       have huniq := isPfaffianContinuation_unique hM₁.continuousOn hM₂.continuousOn
-        (continuous_subtype_val.comp (F.eval s).continuous) hu
+        (continuous_subtypeVal.comp (F.eval s).continuous) hu
         (pfaffianTransport_spec hU hM₁ hM₂ hint (F.eval s))
       exact (congrFun huniq 1).symm.trans hu1
     exact ⟨S, hs₀S, hS_open, fun s hs ↦ (heq s hs).trans (heq s₀ hs₀S).symm⟩
@@ -529,7 +534,7 @@ private lemma pfaffianTransport_refl {n : Type*} [Fintype n] [DecidableEq n]
     (hM₁ : AnalyticOnNhd ℝ M₁ U) (hM₂ : AnalyticOnNhd ℝ M₂ U)
     (hint : IsPfaffianIntegrableOn M₁ M₂ U) (x₀ : U) :
     pfaffianTransport hU hM₁ hM₂ hint (Path.refl x₀) 1 = 1 := by
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x₀.1 x₀.2
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x₀.val x₀.property
   obtain ⟨Φ, -, hΦ_init, hΦ_unit, hΦ_sol⟩ :=
     localBall_fundMat_exists hM₁ hM₂ hint hr hball (mem_ball_self hr)
   have hconst : IsPfaffianContinuation M₁ M₂ U (fun _ ↦ (x₀ : ℝ × ℝ)) (fun _ ↦ 1) := by
@@ -551,13 +556,13 @@ private lemma pfaffianTransport_trans_ball {n : Type*} [Fintype n] [DecidableEq 
     (hM₁ : AnalyticOnNhd ℝ M₁ U) (hM₂ : AnalyticOnNhd ℝ M₂ U)
     (hint : IsPfaffianIntegrableOn M₁ M₂ U) {x₀ c_pt yU : U} (γ_c : Path x₀ c_pt)
     {r : ℝ} (hr : 0 < r) (hball : Metric.ball (c_pt : ℝ × ℝ) r ⊆ U)
-    {Φ_loc : ℝ × ℝ → Matrix n n ℂ} (hΦ_init : Φ_loc c_pt.1 = 1)
+    {Φ_loc : ℝ × ℝ → Matrix n n ℂ} (hΦ_init : Φ_loc c_pt.val = 1)
     (hΦ_unit : ∀ y ∈ Metric.ball (c_pt : ℝ × ℝ) r, IsUnit (Φ_loc y))
     (hΦ_sol : IsPfaffianMatrixSolutionOn M₁ M₂ Φ_loc (Metric.ball (c_pt : ℝ × ℝ) r))
     (σ : Path c_pt yU)
     (hσ_ball : ∀ τ, (σ τ : ℝ × ℝ) ∈ Metric.ball (c_pt : ℝ × ℝ) r) :
     pfaffianTransport hU hM₁ hM₂ hint (γ_c.trans σ) 1 =
-      Φ_loc yU.1 * pfaffianTransport hU hM₁ hM₂ hint γ_c 1 := by
+      Φ_loc yU.val * pfaffianTransport hU hM₁ hM₂ hint γ_c 1 := by
   let u_c := pfaffianTransport hU hM₁ hM₂ hint γ_c
   have hu_c : IsPfaffianContinuation M₁ M₂ U (fun t ↦ (γ_c t : ℝ × ℝ)) u_c :=
     pfaffianTransport_spec hU hM₁ hM₂ hint γ_c
@@ -590,10 +595,10 @@ private lemma pfaffianTransport_trans_ball {n : Type*} [Fintype n] [DecidableEq 
             ⟨le_min zero_le_one (mul_nonneg zero_le_two (unitInterval.nonneg τ)),
               min_le_left _ _⟩⟩,
             Continuous.subtype_mk
-              (continuous_const.min (continuous_const.mul continuous_subtype_val)) _⟩
+              (continuous_const.min (continuous_const.mul continuous_subtypeVal)) _⟩
         let V : Set unitInterval := {τ : unitInterval | (τ : ℝ) < 1 / 2} ∩ dbl ⁻¹' V₀
         have hV_o : IsOpen V :=
-          (isOpen_Iio.preimage continuous_subtype_val).inter (hV₀_o.preimage dbl.continuous)
+          (isOpen_Iio.preimage continuous_subtypeVal).inter (hV₀_o.preimage dbl.continuous)
         have hdbl_t : dbl t = s :=
           Subtype.ext (by simp [dbl, s, halfLeftPt, min_eq_right (by linarith : 2 * (t : ℝ) ≤ 1)])
         have htV : t ∈ V := ⟨ht_lt, by simpa [hdbl_t] using hsV₀⟩
@@ -612,24 +617,24 @@ private lemma pfaffianTransport_trans_ball {n : Type*} [Fintype n] [DecidableEq 
           rw [htrans_le τ hτ_le]; exact (hV₀ τ2 hτV₀).2
       · by_cases ht_gt : 1 / 2 < (t : ℝ)
         · let V : Set unitInterval := {τ : unitInterval | 1 / 2 < (τ : ℝ)} ∩
-              (fun τ ↦ ((γ_c.trans σ) τ : ℝ × ℝ)) ⁻¹' Metric.ball c_pt.1 r
+              (fun τ ↦ ((γ_c.trans σ) τ : ℝ × ℝ)) ⁻¹' Metric.ball c_pt.val r
           have hV_o : IsOpen V :=
-            (isOpen_Ioi.preimage continuous_subtype_val).inter
-              (isOpen_ball.preimage (continuous_subtype_val.comp (γ_c.trans σ).continuous))
-          have hγ_t_mem : ((γ_c.trans σ) t : ℝ × ℝ) ∈ Metric.ball c_pt.1 r := by
+            (isOpen_Ioi.preimage continuous_subtypeVal).inter
+              (isOpen_ball.preimage (continuous_subtypeVal.comp (γ_c.trans σ).continuous))
+          have hγ_t_mem : ((γ_c.trans σ) t : ℝ × ℝ) ∈ Metric.ball c_pt.val r := by
             rw [htrans_gt t (not_le.mpr ht_gt)]; exact hσ_ball _
           obtain ⟨r', hr', hr'_sub⟩ := Metric.isOpen_iff.mp isOpen_ball _ hγ_t_mem
           let V' : Set unitInterval :=
             V ∩ (fun τ ↦ ((γ_c.trans σ) τ : ℝ × ℝ)) ⁻¹' Metric.ball ((γ_c.trans σ) t : ℝ × ℝ) r'
           have hV'_o : IsOpen V' := hV_o.inter
-            (isOpen_ball.preimage (continuous_subtype_val.comp (γ_c.trans σ).continuous))
+            (isOpen_ball.preimage (continuous_subtypeVal.comp (γ_c.trans σ).continuous))
           have htV' : t ∈ V' := ⟨⟨ht_gt, hγ_t_mem⟩, mem_ball_self hr'⟩
           refine ⟨r', hr', Φ_loc, u_c 1, V', htV', hV'_o, hr'_sub.trans hball, hCc_unit,
             fun z hz ↦ hΦ_unit z (hr'_sub hz), hΦ_sol.mono hr'_sub, fun τ hτ ↦ ⟨hτ.2, ?_⟩⟩
           have hτ_nle : ¬ (τ : ℝ) ≤ 1 / 2 := not_le.mpr hτ.1.1
           dsimp only [w]; simp only [hτ_nle, ↓reduceDIte, htrans_gt τ hτ_nle]
         · have ht_half : (t : ℝ) = 1 / 2 := le_antisymm (not_lt.mp ht_gt) (not_lt.mp ht_lt)
-          have hγ_half : ((γ_c.trans σ) t : ℝ × ℝ) = c_pt.1 := by
+          have hγ_half : ((γ_c.trans σ) t : ℝ × ℝ) = c_pt.val := by
             rw [htrans_le t (by linarith)]
             have h1 : halfLeftPt t (by linarith) = 1 :=
               Subtype.ext (by simp [halfLeftPt, ht_half])
@@ -637,35 +642,35 @@ private lemma pfaffianTransport_trans_ball {n : Type*} [Fintype n] [DecidableEq 
           obtain ⟨r₀, hr₀, Φ₀, C₀, V₀, h1V₀, hV₀_o, hB₀, hC₀, hΦ₀_u, hΦ₀_sol, hV₀⟩ := hu_c.2 1
           let r' := min r r₀
           have hr' : 0 < r' := lt_min hr hr₀
-          have hsub_r : Metric.ball c_pt.1 r' ⊆ Metric.ball c_pt.1 r :=
+          have hsub_r : Metric.ball c_pt.val r' ⊆ Metric.ball c_pt.val r :=
             ball_subset_ball (min_le_left _ _)
-          have hsub_r₀ : Metric.ball c_pt.1 r' ⊆ Metric.ball (γ_c 1 : ℝ × ℝ) r₀ := by
-            simpa [show (γ_c 1 : ℝ × ℝ) = c_pt.1 from congrArg Subtype.val γ_c.target] using
+          have hsub_r₀ : Metric.ball c_pt.val r' ⊆ Metric.ball (γ_c 1 : ℝ × ℝ) r₀ := by
+            simpa [show (γ_c 1 : ℝ × ℝ) = c_pt.val from congrArg Subtype.val γ_c.target] using
               ball_subset_ball (min_le_right r r₀)
           let dbl : C(unitInterval, unitInterval) :=
             ⟨fun τ ↦ ⟨min 1 (2 * (τ : ℝ)), Set.mem_Icc.mpr
               ⟨le_min zero_le_one (mul_nonneg zero_le_two (unitInterval.nonneg τ)),
                 min_le_left _ _⟩⟩,
               Continuous.subtype_mk
-                (continuous_const.min (continuous_const.mul continuous_subtype_val)) _⟩
+                (continuous_const.min (continuous_const.mul continuous_subtypeVal)) _⟩
           let V : Set unitInterval :=
-            dbl ⁻¹' V₀ ∩ (fun τ ↦ ((γ_c.trans σ) τ : ℝ × ℝ)) ⁻¹' Metric.ball c_pt.1 r'
+            dbl ⁻¹' V₀ ∩ (fun τ ↦ ((γ_c.trans σ) τ : ℝ × ℝ)) ⁻¹' Metric.ball c_pt.val r'
           have hV_o : IsOpen V := (hV₀_o.preimage dbl.continuous).inter
-            (isOpen_ball.preimage (continuous_subtype_val.comp (γ_c.trans σ).continuous))
+            (isOpen_ball.preimage (continuous_subtypeVal.comp (γ_c.trans σ).continuous))
           have hdbl_t : dbl t = 1 := Subtype.ext (by simp [dbl, ht_half])
           have htV : t ∈ V := by
             refine ⟨by simpa [hdbl_t] using h1V₀, ?_⟩
-            change ((γ_c.trans σ) t : ℝ × ℝ) ∈ Metric.ball c_pt.1 r'
+            change ((γ_c.trans σ) t : ℝ × ℝ) ∈ Metric.ball c_pt.val r'
             rw [hγ_half]; exact mem_ball_self hr'
           have heq_ov : Set.EqOn (fun x ↦ Φ₀ x * C₀)
-              (fun x ↦ Φ_loc x * u_c 1) (Metric.ball c_pt.1 r') := by
+              (fun x ↦ Φ_loc x * u_c 1) (Metric.ball c_pt.val r') := by
             apply eqOn_of_isPfaffianMatrixSolutionOn isOpen_ball (convex_ball _ _).isPreconnected
               (mem_ball_self hr') (hM₁.continuousOn.mono (hsub_r.trans hball))
               (hM₂.continuousOn.mono (hsub_r.trans hball))
             · have hc₀ := (hV₀ 1 h1V₀).2
               dsimp only at hc₀
-              have hγ1 : (γ_c 1 : ℝ × ℝ) = c_pt.1 := congrArg Subtype.val γ_c.target
-              change Φ₀ c_pt.1 * C₀ = Φ_loc c_pt.1 * u_c 1
+              have hγ1 : (γ_c 1 : ℝ × ℝ) = c_pt.val := congrArg Subtype.val γ_c.target
+              change Φ₀ c_pt.val * C₀ = Φ_loc c_pt.val * u_c 1
               rw [← hγ1, ← hc₀, hγ1, hΦ_init, one_mul]
             · exact (isPfaffianMatrixSolutionOn_mul_const_hol hΦ₀_sol C₀).mono hsub_r₀
             · exact (isPfaffianMatrixSolutionOn_mul_const_hol hΦ_sol (u_c 1)).mono hsub_r
@@ -686,13 +691,13 @@ private lemma pfaffianTransport_trans_ball {n : Type*} [Fintype n] [DecidableEq 
               exact heq_ov hτ.2
             · dsimp only [w]; simp only [hτ_le, ↓reduceDIte, htrans_gt τ hτ_le]
   have huniq := isPfaffianContinuation_unique hM₁.continuousOn hM₂.continuousOn
-    (continuous_subtype_val.comp (γ_c.trans σ).continuous)
+    (continuous_subtypeVal.comp (γ_c.trans σ).continuous)
     (pfaffianTransport_spec hU hM₁ hM₂ hint (γ_c.trans σ)) hw_cont
-  have hw1 : w 1 = Φ_loc yU.1 * u_c 1 := by
+  have hw1 : w 1 = Φ_loc yU.val * u_c 1 := by
     have h1n : ¬ ((1 : unitInterval) : ℝ) ≤ 1 / 2 := by norm_num
     dsimp only [w]; simp only [h1n, ↓reduceDIte]
     have hhr1 : halfRightPt 1 h1n = 1 := Subtype.ext (by simp [halfRightPt]; norm_num)
-    have hσ1 : (σ (halfRightPt 1 h1n) : ℝ × ℝ) = yU.1 := by
+    have hσ1 : (σ (halfRightPt 1 h1n) : ℝ × ℝ) = yU.val := by
       rw [hhr1]; exact congrArg Subtype.val σ.target
     rw [hσ1]
   exact (congrFun huniq 1).trans hw1
@@ -746,8 +751,8 @@ theorem exists_unique_pfaffian_fundamentalMatrix_simplyConnected_analytic
     let σ : Path cU yU :=
       { toFun := fun t ↦ ⟨(1 - (t : ℝ)) • c + (t : ℝ) • y, hball (hseg_mem t)⟩
         continuous_toFun := Continuous.subtype_mk
-          (((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-            (continuous_subtype_val.smul continuous_const)) _
+          (((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+            (continuous_subtypeVal.smul continuous_const)) _
         source' := Subtype.ext (by simp [cU])
         target' := Subtype.ext (by simp [yU]) }
     have heq := pfaffianTransport_trans_ball hU hM₁ hM₂ hint (γOf c hc) hr hball hΦ_1 hΦ_u hΦ_sol

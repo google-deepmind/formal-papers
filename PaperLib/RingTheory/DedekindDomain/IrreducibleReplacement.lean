@@ -51,6 +51,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Springer-Verlag, Berlin (1999), doi:10.1007/978-3-662-03983-0.
 * [N. Bourbaki, *Commutative Algebra. Chapters 1–7*][bourbaki1989b] (1989), Springer-Verlag,
   Berlin, ISBN 3-540-19371-5.
+* Sarah Nakato, Roswitha Rissner, *Irreducible integer-valued polynomials with prescribed
+  minimal power that factors non-uniquely*, arXiv:2405.16131 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -121,17 +124,17 @@ theorem infinite_heightOneSpectrum_of_infinite_isMaximal (D : Type*) [CommRing D
     intro hfield
     have hsub : Subsingleton {M : Ideal D // M.IsMaximal} := by
       refine ⟨fun M₁ M₂ ↦ Subtype.ext ?_⟩
-      have hbot : ∀ M : {M : Ideal D // M.IsMaximal}, M.1 = ⊥ := fun M ↦ by
+      have hbot : ∀ M : {M : Ideal D // M.IsMaximal}, M.val = ⊥ := fun M ↦ by
         rw [Submodule.eq_bot_iff]
         intro x hx
         by_contra hx0
         obtain ⟨y, hy⟩ := hfield.mul_inv_cancel hx0
-        exact M.2.ne_top ((Ideal.eq_top_iff_one _).mpr (hy ▸ M.1.mul_mem_right y hx))
+        exact M.property.ne_top ((Ideal.eq_top_iff_one _).mpr (hy ▸ M.val.mul_mem_right y hx))
       rw [hbot M₁, hbot M₂]
     exact false_of_nontrivial_of_subsingleton {M : Ideal D // M.IsMaximal}
   refine Infinite.of_injective
     (fun M : {M : Ideal D // M.IsMaximal} ↦
-      (⟨M.1, M.2.isPrime, Ring.ne_bot_of_isMaximal_of_not_isField M.2 hnotfield⟩ :
+      (⟨M.val, M.property.isPrime, Ring.ne_bot_of_isMaximal_of_not_isField M.property hnotfield⟩ :
         IsDedekindDomain.HeightOneSpectrum D))
     fun _ _ h ↦ Subtype.ext (congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal h)
 
@@ -170,8 +173,8 @@ theorem exists_monic_irreducible_replacements
   have : Infinite {P : IsDedekindDomain.HeightOneSpectrum D // P ∉ S} := hcompl_inf.to_subtype
   let emb : ℕ ↪ {P : IsDedekindDomain.HeightOneSpectrum D // P ∉ S} :=
     Infinite.natEmbedding {P : IsDedekindDomain.HeightOneSpectrum D // P ∉ S}
-  let Q : Fin q → IsDedekindDomain.HeightOneSpectrum D := fun i ↦ (emb i).1
-  have hQ_notMem : ∀ i, Q i ∉ S := fun i ↦ (emb i).2
+  let Q : Fin q → IsDedekindDomain.HeightOneSpectrum D := fun i ↦ (emb i).val
+  have hQ_notMem : ∀ i, Q i ∉ S := fun i ↦ (emb i).property
   have hQ_inj : Function.Injective Q :=
     fun _ _ h ↦ Fin.val_injective (emb.injective (Subtype.ext h))
   -- Step 2: Choose `u i ∈ Q i \ (Q i)^2` and solve simultaneous CRT congruences on `S ∪ {Q}`.
@@ -183,8 +186,8 @@ theorem exists_monic_irreducible_replacements
   let expFn (i : Fin q) (P : IsDedekindDomain.HeightOneSpectrum D) : ℕ :=
     if P ∈ S then m + 1 else if P = Q i then 2 else 1
   let target (i : Fin q) (k : ℕ) (P : s) : D :=
-    if P.1 ∈ S then (g i).coeff k
-    else if P.1 = Q i then (if k = 0 then u i else 0)
+    if P.val ∈ S then (g i).coeff k
+    else if P.val = Q i then (if k = 0 then u i else 0)
     else (if k = 0 then 1 else 0)
   have hc_ex : ∀ (i : Fin q) (k : ℕ),
       ∃ c : D, ∀ (P : IsDedekindDomain.HeightOneSpectrum D) (hP : P ∈ s),
@@ -355,11 +358,13 @@ theorem infinite_isMaximal_int : Infinite {M : Ideal ℤ // M.IsMaximal} := by
   have hinf : Infinite {p : ℕ // p.Prime} := Nat.infinite_setOfPred_prime.to_subtype
   refine Infinite.of_injective
     (fun p : {p : ℕ // p.Prime} ↦
-      ⟨Ideal.span {(p.1 : ℤ)},
-        PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp p.2).irreducible⟩)
+      ⟨Ideal.span {(p.val : ℤ)},
+        PrincipalIdealRing.isMaximal_of_irreducible
+            (Nat.prime_iff_prime_int.mp p.property).irreducible⟩)
     fun p q hpq ↦ Subtype.ext ?_
-  have hspan : Ideal.span {(p.1 : ℤ)} = Ideal.span {(q.1 : ℤ)} := congrArg Subtype.val hpq
-  have hassoc : Associated (p.1 : ℤ) (q.1 : ℤ) := Ideal.span_singleton_eq_span_singleton.mp hspan
+  have hspan : Ideal.span {(p.val : ℤ)} = Ideal.span {(q.val : ℤ)} := congrArg Subtype.val hpq
+  have hassoc : Associated (p.val : ℤ) (q.val : ℤ) :=
+      Ideal.span_singleton_eq_span_singleton.mp hspan
   exact Int.ofNat.inj (Int.eq_of_associated_of_nonneg hassoc (Int.natCast_nonneg _)
     (Int.natCast_nonneg _))
 

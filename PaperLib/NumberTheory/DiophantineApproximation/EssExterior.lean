@@ -94,10 +94,10 @@ private theorem pigeonhole_successiveInf_gap {n : ℕ} (hn : 2 ≤ n)
   have h16 : (1 : ℝ) / (8 * (n : ℝ)) ≤ 1 / 16 := by
     have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
     exact one_div_le_one_div_of_le (by norm_num) (by linarith only [hn2])
-  have hk₀_lt : k₀.1 + 1 < n := by
+  have hk₀_lt : k₀.val + 1 < n := by
     by_contra hge
     have hk0_top : ∀ j : Fin n, j ≤ k₀ := fun j ↦
-      Fin.le_def.mpr (by have := j.2; have := k₀.2; omega)
+      Fin.le_def.mpr (by have := j.isLt; have := k₀.isLt; omega)
     have hall : ∑ j : Fin n, a j ≤ -(7 : ℝ) / 8 := by
       calc ∑ j : Fin n, a j
           ≤ ∑ _j : Fin n, (-(7 : ℝ) / (8 * (n : ℝ))) :=
@@ -105,24 +105,24 @@ private theorem pigeonhole_successiveInf_gap {n : ℕ} (hn : 2 ≤ n)
         _ = (n : ℝ) * (-(7 : ℝ) / (8 * (n : ℝ))) := by simp
         _ = -(7 : ℝ) / 8 := by field_simp [hn_pos.ne']
     linarith only [hsum_a, hall, h16, hneg_eq]
-  set m : ℕ := n - 1 - k₀.1 with hm_def
+  set m : ℕ := n - 1 - k₀.val with hm_def
   have hm_pos : 0 < m := by omega
   let jTop : Fin n := ⟨n - 1, by omega⟩
   have hsplit : ∑ j : Fin n, a j ≤
-      ((k₀.1 + 1 : ℕ) : ℝ) * a k₀ + (m : ℝ) * a jTop := by
-    let sL : Finset (Fin n) := Finset.univ.filter fun j ↦ j.1 ≤ k₀.1
-    let sR : Finset (Fin n) := Finset.univ.filter fun j ↦ k₀.1 < j.1
+      ((k₀.val + 1 : ℕ) : ℝ) * a k₀ + (m : ℝ) * a jTop := by
+    let sL : Finset (Fin n) := Finset.univ.filter fun j ↦ j.val ≤ k₀.val
+    let sR : Finset (Fin n) := Finset.univ.filter fun j ↦ k₀.val < j.val
     have hdisj : Disjoint sL sR := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
     have hunion : sL ∪ sR = Finset.univ := by
       ext j; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, sL, sR]
-      exact ⟨fun _ ↦ trivial, fun _ ↦ le_or_gt j.1 k₀.1⟩
-    have hcardL : sL.card = k₀.1 + 1 := by
-      have heq : sL = (Finset.range (k₀.1 + 1)).attach.image
-          (fun x ↦ (⟨x.1, by have := Finset.mem_range.mp x.2; omega⟩ : Fin n)) := by
+      exact ⟨fun _ ↦ trivial, fun _ ↦ le_or_gt j.val k₀.val⟩
+    have hcardL : sL.card = k₀.val + 1 := by
+      have heq : sL = (Finset.range (k₀.val + 1)).attach.image
+          (fun x ↦ (⟨x.val, by have := Finset.mem_range.mp x.property; omega⟩ : Fin n)) := by
         ext j
         simp only [sL, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
-        exact ⟨fun hj ↦ ⟨j.1, by omega, rfl⟩,
+        exact ⟨fun hj ↦ ⟨j.val, by omega, rfl⟩,
           fun ⟨x, hx, hxj⟩ ↦ by rw [← hxj]; exact Nat.le_of_lt_succ hx⟩
       rw [heq, Finset.card_image_of_injective _ (fun x y h ↦ Subtype.ext (congrArg Fin.val h)),
         Finset.card_attach, Finset.card_range]
@@ -130,28 +130,28 @@ private theorem pigeonhole_successiveInf_gap {n : ℕ} (hn : 2 ≤ n)
       have htot := Finset.card_union_of_disjoint hdisj
       rw [hunion, Finset.card_univ, Fintype.card_fin, hcardL] at htot; omega
     rw [← hunion, Finset.sum_union hdisj]
-    have hL : ∑ j ∈ sL, a j ≤ ((k₀.1 + 1 : ℕ) : ℝ) * a k₀ :=
+    have hL : ∑ j ∈ sL, a j ≤ ((k₀.val + 1 : ℕ) : ℝ) * a k₀ :=
       (Finset.sum_le_sum fun j hj ↦ ha_mono (Fin.le_def.mpr (Finset.mem_filter.mp hj).2)).trans_eq
         (by rw [Finset.sum_const, nsmul_eq_mul, hcardL])
     have hR : ∑ j ∈ sR, a j ≤ (m : ℝ) * a jTop :=
       (Finset.sum_le_sum fun j _ ↦ ha_mono (show j ≤ jTop from
-        Fin.le_def.mpr (by have := j.2; dsimp [jTop]; omega))).trans_eq
+        Fin.le_def.mpr (by have := j.isLt; dsimp [jTop]; omega))).trans_eq
         (by rw [Finset.sum_const, nsmul_eq_mul, hcardR])
     exact add_le_add hL hR
   have hgap_tot : (13 : ℝ) / 16 ≤ (m : ℝ) * (a jTop - a k₀) := by
-    have hmn : ((k₀.1 + 1 : ℕ) : ℝ) + (m : ℝ) = (n : ℝ) := by
-      exact_mod_cast (by omega : k₀.1 + 1 + m = n)
+    have hmn : ((k₀.val + 1 : ℕ) : ℝ) + (m : ℝ) = (n : ℝ) := by
+      exact_mod_cast (by omega : k₀.val + 1 + m = n)
     have hmul : (n : ℝ) * a k₀ ≤ -(7 : ℝ) / 8 :=
       (mul_le_mul_of_nonneg_left ha_k0 hn_pos.le).trans_eq (by field_simp [hn_pos.ne'])
-    have hrew : ((k₀.1 + 1 : ℕ) : ℝ) * a k₀ + (m : ℝ) * a jTop =
+    have hrew : ((k₀.val + 1 : ℕ) : ℝ) * a k₀ + (m : ℝ) * a jTop =
         (n : ℝ) * a k₀ + (m : ℝ) * (a jTop - a k₀) := by rw [← hmn]; ring
     linarith only [hsum_a, hsplit, hrew, hmul, h16, hneg_eq]
   let diff : Fin m → ℝ :=
-    fun t ↦ a ⟨k₀.1 + t.1 + 1, by omega⟩ - a ⟨k₀.1 + t.1, by omega⟩
+    fun t ↦ a ⟨k₀.val + t.val + 1, by omega⟩ - a ⟨k₀.val + t.val, by omega⟩
   have htelesc : ∑ t : Fin m, diff t = a jTop - a k₀ := by
-    have haux : ∀ d : ℕ, (hd : k₀.1 + d < n) →
-        ∑ t : Fin d, (a ⟨k₀.1 + t.1 + 1, by omega⟩ - a ⟨k₀.1 + t.1, by omega⟩) =
-          a ⟨k₀.1 + d, hd⟩ - a k₀ := by
+    have haux : ∀ d : ℕ, (hd : k₀.val + d < n) →
+        ∑ t : Fin d, (a ⟨k₀.val + t.val + 1, by omega⟩ - a ⟨k₀.val + t.val, by omega⟩) =
+          a ⟨k₀.val + d, hd⟩ - a k₀ := by
       intro d
       induction d with
       | zero => intro _; simp
@@ -160,11 +160,11 @@ private theorem pigeonhole_successiveInf_gap {n : ℕ} (hn : 2 ≤ n)
         rw [Fin.sum_univ_castSucc]
         simp only [Fin.val_castSucc, Fin.val_last]
         rw [ih (by omega)]
-        have heq : (⟨k₀.1 + d + 1, hd⟩ : Fin n) = ⟨k₀.1 + (d + 1), hd⟩ :=
-          Fin.ext (show k₀.1 + d + 1 = k₀.1 + (d + 1) by omega)
+        have heq : (⟨k₀.val + d + 1, hd⟩ : Fin n) = ⟨k₀.val + (d + 1), hd⟩ :=
+          Fin.ext (show k₀.val + d + 1 = k₀.val + (d + 1) by omega)
         rw [heq]; ring
-    have hlast : (⟨k₀.1 + m, by omega⟩ : Fin n) = jTop :=
-      Fin.ext (show k₀.1 + m = n - 1 by omega)
+    have hlast : (⟨k₀.val + m, by omega⟩ : Fin n) = jTop :=
+      Fin.ext (show k₀.val + m = n - 1 by omega)
     simpa [diff, hlast] using haux m (by omega)
   have hm_rpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm_pos
   have hmax : ∃ t : Fin m, (13 : ℝ) / (16 * (m : ℝ) ^ 2) ≤ diff t := by
@@ -176,28 +176,28 @@ private theorem pigeonhole_successiveInf_gap {n : ℕ} (hn : 2 ≤ n)
       (mul_lt_mul_of_pos_left hlt hm_rpos).trans_eq (by field_simp [hm_rpos.ne'])
     linarith only [hgap_tot, hlt']
   obtain ⟨t, ht⟩ := hmax
-  set p : ℕ := k₀.1 + t.1 + 1 with hp_def
+  set p : ℕ := k₀.val + t.val + 1 with hp_def
   have hp1 : 1 ≤ p := by omega
   have hpn : p < n := by omega
   have hr₀_lt : r₀ < μ ⟨p, hpn⟩ := by
     by_contra hle; push Not at hle
     have h1 := Fin.le_def.mp (Finset.le_max' S _
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-    change p ≤ k₀.1 at h1; omega
+    change p ≤ k₀.val at h1; omega
   have hdiff_ge : (13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2) ≤ diff t :=
     (div_le_div_of_nonneg_left (by norm_num) (by positivity) (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hm_rpos.le (by exact_mod_cast (by omega : m ≤ n - 1)) 2)
       (by norm_num))).trans ht
   have hratio : μ ⟨p - 1, by omega⟩ / μ ⟨p, hpn⟩ ≤
       Q ^ (-(13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2)) := by
-    have hp1_eq : (⟨p - 1, by omega⟩ : Fin n) = ⟨k₀.1 + t.1, by omega⟩ :=
-      Fin.ext (show p - 1 = k₀.1 + t.1 by omega)
+    have hp1_eq : (⟨p - 1, by omega⟩ : Fin n) = ⟨k₀.val + t.val, by omega⟩ :=
+      Fin.ext (show p - 1 = k₀.val + t.val by omega)
     rw [hp1_eq, ← Real.log_le_log_iff (div_pos (hμ_pos _) (hμ_pos _))
       (Real.rpow_pos_of_pos hQ_pos _),
       Real.log_div (hμ_pos _).ne' (hμ_pos _).ne', Real.log_rpow hQ_pos]
     have h1 := mul_le_mul_of_nonneg_right hdiff_ge hlogQ_pos.le
     have h2 : diff t * Real.log Q =
-        Real.log (μ ⟨p, hpn⟩) - Real.log (μ ⟨k₀.1 + t.1, by omega⟩) := by
+        Real.log (μ ⟨p, hpn⟩) - Real.log (μ ⟨k₀.val + t.val, by omega⟩) := by
       dsimp only [diff, a]
       rw [sub_mul, div_mul_cancel₀ _ hlogQ_pos.ne', div_mul_cancel₀ _ hlogQ_pos.ne']
     linarith only [h1, h2, show -(13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2) * Real.log Q =
@@ -279,7 +279,7 @@ private theorem essDual_gap_bound {n p : ℕ} (hn : 2 ≤ n) (hp1 : 1 ≤ p) (hp
       Q ^ (-(13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2))) :
     let N := n.choose p
     have hN2 : 2 ≤ N := two_le_choose hp1 hpn
-    (∑ k : Fin N, Real.log (H (idxOf ⟨min k.1 (N - 2), by omega⟩)) / T) ≤
+    (∑ k : Fin N, Real.log (H (idxOf ⟨min k.val (N - 2), by omega⟩)) / T) ≤
       -(1 : ℝ) / (2 * ((n - 1 : ℕ) : ℝ) ^ 2) := by
   intro N hN2
   set m1 := (n - 1).choose (p - 1)
@@ -291,7 +291,7 @@ private theorem essDual_gap_bound {n p : ℕ} (hn : 2 ≤ n) (hp1 : 1 ≤ p) (hp
   have hCstep_pos : 0 < Cstep := by positivity
   let a_last : Fin (N - 1) := ⟨N - 2, by omega⟩
   let Imax : Fin N := idxOf a_last
-  have hsum_split : ∑ k : Fin N, Real.log (H (idxOf ⟨min k.1 (N - 2), by omega⟩)) =
+  have hsum_split : ∑ k : Fin N, Real.log (H (idxOf ⟨min k.val (N - 2), by omega⟩)) =
       Real.log ((∏ a : Fin (N - 1), H (idxOf a)) * H Imax) := by
     rw [Real.log_mul (Finset.prod_pos fun a _ ↦ hH_pos _).ne' (hH_pos _).ne',
       Real.log_prod (fun a _ ↦ (hH_pos _).ne')]
@@ -299,9 +299,9 @@ private theorem essDual_gap_bound {n p : ℕ} (hn : 2 ≤ n) (hp1 : 1 ≤ p) (hp
     rw [← Equiv.sum_comp e, Fin.sum_univ_castSucc]
     congr 1
     · exact Finset.sum_congr rfl fun a _ ↦ by
-        congr 3; exact Fin.ext (show min (e a.castSucc).1 (N - 2) = a.1 by dsimp [e]; omega)
+        congr 3; exact Fin.ext (show min (e a.castSucc).val (N - 2) = a.val by dsimp [e]; omega)
     · congr 3
-      exact Fin.ext (show min (e (Fin.last (N - 1))).1 (N - 2) = N - 2 by dsimp [e]; omega)
+      exact Fin.ext (show min (e (Fin.last (N - 1))).val (N - 2) = N - 2 by dsimp [e]; omega)
   rw [← Finset.sum_div, hsum_split, div_le_iff₀ hT_pos]
   have hprod_ne : ∏ a : Fin (N - 1), P (idxOf a) = ∏ I ∈ Finset.univ.erase I₀, P I := by
     rw [← Finset.prod_image (f := P) (fun _ _ _ _ h ↦ hidxOf_inj h)]
@@ -527,7 +527,7 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
           (∑ k : Fin N,
             Real.log (twistedHeight (pullbackForms K E (extDualForms L p))
               (pullbackWeights K E (fun v i ↦ -extWeights w p v i)) (affMulH y)
-              (ξ ⟨min k.1 (N - 2), by omega⟩)) / affLogH y) ≤
+              (ξ ⟨min k.val (N - 2), by omega⟩)) / affLogH y) ≤
             -(1 : ℝ) / (2 * ((n - 1 : ℕ) : ℝ) ^ 2) ∧
           (1 : ℝ) / (2 * ((n - 1 : ℕ) : ℝ) ^ 2 * (((n + 1) * N : ℕ) : ℝ)) * affLogH y ≤
             Height.logHeight z / (Module.finrank ℚ E : ℝ) := by
@@ -562,11 +562,11 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
   -- Step A: Pigeonhole on `μ j := absSuccessiveInf L w Q (j + 1)`.
   let yvec : Fin n → K := fun i ↦ (y i : K)
   have hy_ne : yvec ≠ 0 := fun h ↦ (y ⟨0, hn0⟩).ne_zero (congrFun h ⟨0, hn0⟩)
-  let μ : Fin n → ℝ := fun j ↦ absSuccessiveInf L w Q (j.1 + 1)
+  let μ : Fin n → ℝ := fun j ↦ absSuccessiveInf L w Q (j.val + 1)
   have hμ_pos : ∀ j : Fin n, 0 < μ j := fun j ↦
-    absSuccessiveInf_pos hL hLfin hw_fin hQ_pos (Nat.succ_pos j.1) j.2
+    absSuccessiveInf_pos hL hLfin hw_fin hQ_pos (Nat.succ_pos j.val) j.isLt
   have hμ_mono : Monotone μ := fun i j hij ↦
-    absSuccessiveInf_mono L w Q (Nat.succ_le_succ hij) j.2
+    absSuccessiveInf_mono L w Q (Nat.succ_le_succ hij) j.isLt
   have hμ0_le : μ ⟨0, hn0⟩ ≤ twistedHeight L w Q yvec := by
     have h1 := absSuccessiveInf_le_rationalSuccessiveInfimum (E := K) hL hLfin hw_fin hQ_pos
       (by omega : 1 ≤ n)
@@ -634,13 +634,13 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
             rw [← Real.rpow_add hQ_pos, show (13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2) +
               -(13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2) = 0 by ring, Real.rpow_zero]
     rwa [mul_div_assoc', div_lt_one (hμ_pos _)] at hmul
-  let up : Fin p → Fin n → E := fun a ↦ u ⟨a.1, by omega⟩
+  let up : Fin p → Fin n → E := fun a ↦ u ⟨a.val, by omega⟩
   have hy_span : algebraMap K E ∘ yvec ∈ Submodule.span E (Set.range up) := by
     by_contra hnot
     let vfam : Fin (p + 1) → Fin n → E := Fin.cons (algebraMap K E ∘ yvec) up
     have hv_li : LinearIndependent E vfam := by
       have hup_li : LinearIndependent E up :=
-        hu_li.comp (fun a : Fin p ↦ (⟨a.1, by omega⟩ : Fin n))
+        hu_li.comp (fun a : Fin p ↦ (⟨a.val, by omega⟩ : Fin n))
           (fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h))
       rw [Fintype.linearIndependent_iff]; intro g hg i
       rw [Fin.sum_univ_succ] at hg
@@ -664,11 +664,11 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
             rwa [twistedHeight_pullback K E hL hLfin hw_fin hQ_pos yvec])
         (fun a ↦ by
           simp only [vfam, Fin.cons_succ, up]
-          have h1 := hu_bd ⟨a.1, by omega⟩
-          have h2 : μ ⟨a.1, by omega⟩ ≤ μ ⟨p - 1, by omega⟩ :=
+          have h1 := hu_bd ⟨a.val, by omega⟩
+          have h2 : μ ⟨a.val, by omega⟩ ≤ μ ⟨p - 1, by omega⟩ :=
             hμ_mono (Fin.le_def.mpr (by dsimp; omega))
-          calc twistedHeight LE wE Q (u ⟨a.1, by omega⟩)
-              ≤ (1 + 1 / 4) * μ ⟨a.1, by omega⟩ := h1
+          calc twistedHeight LE wE Q (u ⟨a.val, by omega⟩)
+              ≤ (1 + 1 / 4) * μ ⟨a.val, by omega⟩ := h1
             _ ≤ (5 / 4 : ℝ) * μ ⟨p - 1, by omega⟩ := by linarith only [h2]
             _ < μ ⟨p, hpn⟩ := h54_lt)
     obtain ⟨a₀, _, ha₀⟩ := Finset.exists_max_image Finset.univ
@@ -681,16 +681,16 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
   -- Step C: Plücker vector `z` and zero-set `Z`.
   set N := n.choose p
   have hN2 : 2 ≤ N := two_le_choose hp1 hpn
-  let s₀ : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.1 < p
+  let s₀ : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.val < p
   have hs₀_card : s₀.card = p := by
-    have heq : s₀ = Finset.univ.image (fun a : Fin p ↦ (⟨a.1, by omega⟩ : Fin n)) := by
+    have heq : s₀ = Finset.univ.image (fun a : Fin p ↦ (⟨a.val, by omega⟩ : Fin n)) := by
       ext j; simp only [s₀, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+      exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
     rw [heq, Finset.card_image_of_injective _
       (fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)),
       Finset.card_univ, Fintype.card_fin]
   let I₀ : Fin N := (extEquiv n p).symm ⟨s₀, hs₀_card⟩
-  have hI₀_set : (extEquiv n p I₀).1 = s₀ :=
+  have hI₀_set : (extEquiv n p I₀).val = s₀ :=
     congrArg Subtype.val ((extEquiv n p).apply_symm_apply _)
   let MU : Matrix (Fin N) (Fin N) E := extPowMatrix (p := p) (Matrix.of u)
   have hMUunit : IsUnit MU.det := isUnit_det_extPowMatrix
@@ -699,10 +699,10 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
   have hz_eq_plucker : z = pluckerCoords up := by
     funext τ
     simp only [z, MU, extPowMatrix_apply, pluckerCoords_apply]
-    have heI₀ : (fun a : Fin p ↦ (⟨a.1, by omega⟩ : Fin n)) =
-        (extEquiv n p I₀).1.orderEmbOfFin (extEquiv n p I₀).2 :=
-      Finset.orderEmbOfFin_unique (extEquiv n p I₀).2
-        (fun a ↦ by rw [hI₀_set]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2⟩)
+    have heI₀ : (fun a : Fin p ↦ (⟨a.val, by omega⟩ : Fin n)) =
+        (extEquiv n p I₀).val.orderEmbOfFin (extEquiv n p I₀).property :=
+      Finset.orderEmbOfFin_unique (extEquiv n p I₀).property
+        (fun a ↦ by rw [hI₀_set]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.isLt⟩)
         (fun _ _ hab ↦ hab)
     congr 1; ext a b; simp [up, ← congrFun heI₀ a]
   have hz_ne : z ≠ 0 :=
@@ -753,10 +753,10 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
     have hcard_ne : Fintype.card {I : Fin N // I ≠ I₀} = N - 1 := by
       simp [Fintype.card_subtype_compl]
     let e_ne : Fin (N - 1) ≃ {I : Fin N // I ≠ I₀} := (Fintype.equivFinOfCardEq hcard_ne).symm
-    let σ_sort : Equiv.Perm (Fin (N - 1)) := Tuple.sort (fun a ↦ Hdual (ξ_all (e_ne a).1))
-    let idxOf : Fin (N - 1) → Fin N := fun a ↦ (e_ne (σ_sort a)).1
+    let σ_sort : Equiv.Perm (Fin (N - 1)) := Tuple.sort (fun a ↦ Hdual (ξ_all (e_ne a).val))
+    let idxOf : Fin (N - 1) → Fin N := fun a ↦ (e_ne (σ_sort a)).val
     let ξ : Fin (N - 1) → Fin N → E := fun a ↦ ξ_all (idxOf a)
-    have hidxOf_ne : ∀ a : Fin (N - 1), idxOf a ≠ I₀ := fun a ↦ (e_ne (σ_sort a)).2
+    have hidxOf_ne : ∀ a : Fin (N - 1), idxOf a ≠ I₀ := fun a ↦ (e_ne (σ_sort a)).property
     have hidxOf_inj : Function.Injective idxOf := fun a b h ↦
       σ_sort.injective (e_ne.injective (Subtype.ext h))
     have hidxOf_surj : ∀ I : Fin N, I ≠ I₀ → ∃ a : Fin (N - 1), idxOf a = I :=
@@ -764,8 +764,8 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
     have hξ_li : LinearIndependent E ξ := hξall_li.comp idxOf hidxOf_inj
     have hξ_orth : ∀ a : Fin (N - 1), ξ a ⬝ᵥ z = 0 := fun a ↦ hξall_orth _ (hidxOf_ne a)
     have hξ_mono : Monotone (fun a : Fin (N - 1) ↦ Hdual (ξ a)) :=
-      Tuple.monotone_sort (fun a ↦ Hdual (ξ_all (e_ne a).1))
-    let P : Fin N → ℝ := fun I ↦ ∏ a ∈ (extEquiv n p I).1, μ a
+      Tuple.monotone_sort (fun a ↦ Hdual (ξ_all (e_ne a).val))
+    let P : Fin N → ℝ := fun I ↦ ∏ a ∈ (extEquiv n p I).val, μ a
     have hP_pos : ∀ I, 0 < P I := fun I ↦ Finset.prod_pos fun a _ ↦ hμ_pos a
     set m1 : ℕ := (n - 1).choose (p - 1)
     have hPtot : ∏ I : Fin N, P I ≤ (32 : ℝ) ^ (n ^ 2 * m1) := by
@@ -784,14 +784,14 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
     have hHext_le : ∀ I : Fin N, Hext (MU I) ≤ (p.factorial : ℝ) * (5 / 4 : ℝ) ^ p * P I :=
       fun I ↦ calc
         Hext (MU I) ≤ (p.factorial : ℝ) *
-            ∏ a ∈ (extEquiv n p I).1, twistedHeight LE wE Q (u a) :=
+            ∏ a ∈ (extEquiv n p I).val, twistedHeight LE wE Q (u a) :=
           twistedHeight_extBasis_le hpn.le hLE hLE_fin hwE_fin hQ_pos hu_li I
-        _ ≤ (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).1, ((5 / 4 : ℝ) * μ a) :=
+        _ ≤ (p.factorial : ℝ) * ∏ a ∈ (extEquiv n p I).val, ((5 / 4 : ℝ) * μ a) :=
             mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
               (fun a _ ↦ twistedHeight_nonneg hQ_pos.le _) fun a _ ↦ by
                 have h := hu_bd a; norm_num at h; exact h) (by positivity)
         _ = (p.factorial : ℝ) * (5 / 4 : ℝ) ^ p * P I := by
-            rw [Finset.prod_mul_distrib, Finset.prod_const, (extEquiv n p I).2]; ring
+            rw [Finset.prod_mul_distrib, Finset.prod_const, (extEquiv n p I).property]; ring
     have hHext_pos : ∀ I : Fin N, 0 < Hext (MU I) := fun I ↦
       twistedHeight_pos hQ_pos (linearIndependent_extForms hLE p)
         ((Matrix.linearIndependent_row_iff_isUnit.mpr
@@ -889,11 +889,11 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
             Finset.mul_prod_erase _ _ (Finset.mem_univ I)]
     have hratio_ne : ∀ a : Fin (N - 1), P I₀ / P (idxOf a) ≤
         Q ^ (-(13 : ℝ) / (16 * ((n - 1 : ℕ) : ℝ) ^ 2)) := fun a ↦ by
-      have hs_ne : (extEquiv n p (idxOf a)).1 ≠ s₀ := fun h ↦
+      have hs_ne : (extEquiv n p (idxOf a)).val ≠ s₀ := fun h ↦
         hidxOf_ne a ((extEquiv n p).injective (Subtype.ext (h.trans hI₀_set.symm)))
       dsimp only [P]; rw [hI₀_set]
       exact (subset_prod_ratio_le hp1 hpn hμ_pos hμ_mono rfl
-        (extEquiv n p (idxOf a)).2 hs_ne).trans hgap
+        (extEquiv n p (idxOf a)).property hs_ne).trans hgap
     -- (1) Box bound, (2) Dual negative-sum gap, (3) Plücker height lower bound.
     have hbox : ∀ a : Fin (N - 1),
         |Real.log (Hdual (ξ a)) / affLogH y| ≤ (n : ℝ) + 1 := fun a ↦
@@ -920,7 +920,7 @@ theorem exists_plucker_dual_gap {K : Type*} [Field K] [NumberField K] {n : ℕ} 
           _ ≤ ((p.factorial : ℝ) * (5 / 4 : ℝ) ^ p) ^ N * (32 : ℝ) ^ (n ^ 2 * m1) :=
               mul_le_mul_of_nonneg_left hPtot (by positivity))
     have hdual_gap : (∑ k : Fin N,
-        Real.log (Hdual (ξ ⟨min k.1 (N - 2), by omega⟩)) / affLogH y) ≤
+        Real.log (Hdual (ξ ⟨min k.val (N - 2), by omega⟩)) / affLogH y) ≤
         -(1 : ℝ) / (2 * ((n - 1 : ℕ) : ℝ) ^ 2) :=
       essDual_gap_bound hn hp1 hpn hQ_pos hlogQ hy_large hidxOf_ne hidxOf_inj hP_pos hHdual_pos
         hPtot hHdual_le (hratio_ne ⟨N - 2, by omega⟩)

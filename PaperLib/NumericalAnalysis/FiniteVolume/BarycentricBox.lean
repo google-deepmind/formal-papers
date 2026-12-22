@@ -68,6 +68,12 @@ geometry and cellwise flux identities on an arbitrary nondegenerate planar trian
   `NumericalAnalysis.FiniteVolume.halfEdgeIntegralRight_eq`,
   `NumericalAnalysis.FiniteVolume.halfEdgeIntegralLeft_add_right`,
   `NumericalAnalysis.FiniteVolume.dualBoxCellFluxField_refTriangle2D_witness`.
+
+## References
+
+* Ziyao Xu, Dennis Gläser, *An extension of the box method discrete fracture model (Box-DFM) to
+  include low-permeable barriers with minimal additional degrees of freedom*, arXiv:2404.18338
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

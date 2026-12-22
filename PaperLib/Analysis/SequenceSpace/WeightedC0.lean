@@ -56,6 +56,12 @@ of noncompactness and compactness criteria, and non-vacuous $\inf_n w_n = 0$ sep
   `SequenceSpace.geomHalfWeight`, `SequenceSpace.iInf_decayInvWeight`,
   `SequenceSpace.decayInvSqrtWitness`, `SequenceSpace.not_memLInftySeq_decayInvSqrtWitness`,
   `SequenceSpace.not_memC0Seq_decayInvSqrtWitness`.
+
+## References
+
+* Arnab Patra, Jyoti Rani, Sanjay Kumar Mahto, *Spectral properties of the Rhaly operator on
+  weighted null sequence spaces and associated operator ideals*, arXiv:2305.04624 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -340,8 +346,8 @@ instance instCompleteSpace [CompleteSpace X] : CompleteSpace (WeightedC0 w hw X)
   let S := Set.range (toWeightedLp : WeightedC0 w hw X → WeightedLp ∞ w hw X)
   let e : WeightedC0 w hw X ≃ᵢ S :=
     { toFun f := ⟨f.toWeightedLp, f, rfl⟩
-      invFun g := ofTendsto (⇑g.1) (by
-        obtain ⟨f, hf⟩ := g.2
+      invFun g := ofTendsto (⇑g.val) (by
+        obtain ⟨f, hf⟩ := g.property
         simpa [← hf] using f.tendsto_mul_norm)
       left_inv f := ext fun _ ↦ rfl
       right_inv g := Subtype.ext (by ext _; rfl)
@@ -1035,26 +1041,27 @@ theorem betaDualNorm_weightedC0_eq_tsum {r : ℕ → ℝ} (hr : ∀ k, 0 < r k) 
   have hEq :
       (fun f : WeightedC0 r hr 𝕜 ↦ ‖seriesLim fun k ↦ a k * weightedC0ToSeqLM 𝕜 hr f k‖) ''
           Metric.closedBall (0 : WeightedC0 r hr 𝕜) 1 =
-        (fun g : C₀(ℕ, 𝕜) ↦ ‖seriesLim fun k ↦ a' k * c0ToSeqLM 𝕜 g k‖) ''
+        (fun g : C₀(ℕ, 𝕜) ↦ ‖seriesLim fun k ↦ a' k * FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) g k‖) ''
           Metric.closedBall (0 : C₀(ℕ, 𝕜)) 1 := by
     ext t; constructor
     · rintro ⟨f, hf, rfl⟩
       refine ⟨e f, by simpa [Metric.mem_closedBall, dist_zero_right, e.norm_map] using hf, ?_⟩
       have hlim : (seriesLim fun k ↦ a k * weightedC0ToSeqLM 𝕜 hr f k) =
-          seriesLim fun k ↦ a' k * c0ToSeqLM 𝕜 (e f) k :=
+          seriesLim fun k ↦ a' k * FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) (e f) k :=
         congrArg seriesLim (funext fun k ↦ by
           have hne : (r k : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (hr k).ne'
-          simp only [e, a', c0ToSeqLM_apply, WeightedC0.toC0Equiv_apply, weightedC0ToSeqLM_apply]
+          simp only [e, a', FunLike.coeLinearMap_apply, WeightedC0.toC0Equiv_apply,
+            weightedC0ToSeqLM_apply]
           field_simp [hne])
       dsimp only; rw [hlim]
     · rintro ⟨g, hg, rfl⟩
       refine ⟨e.symm g,
         by simpa [Metric.mem_closedBall, dist_zero_right, e.symm.norm_map] using hg, ?_⟩
       have hlim : (seriesLim fun k ↦ a k * weightedC0ToSeqLM 𝕜 hr (e.symm g) k) =
-          seriesLim fun k ↦ a' k * c0ToSeqLM 𝕜 g k :=
+          seriesLim fun k ↦ a' k * FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) g k :=
         congrArg seriesLim (funext fun k ↦ by
           have hne : (r k : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (hr k).ne'
-          simp only [e, a', c0ToSeqLM_apply, WeightedC0.toC0Equiv_symm_apply,
+          simp only [e, a', FunLike.coeLinearMap_apply, WeightedC0.toC0Equiv_symm_apply,
             weightedC0ToSeqLM_apply]
           field_simp [hne])
       dsimp only; rw [hlim]
@@ -1086,8 +1093,9 @@ private lemma memMatrixClass_weightedC0_conj_iff {r s : ℕ → ℝ}
     (hr : ∀ k, 0 < r k) (hs : ∀ n, 0 < s n) (A : ℕ → ℕ → 𝕜) (Y Y' : Set (ℕ → 𝕜))
     (hY : ∀ y : ℕ → 𝕜, y ∈ Y ↔ (fun n ↦ (s n : 𝕜) * y n) ∈ Y') :
     MemMatrixClass A (Set.range (weightedC0ToSeqLM 𝕜 hr)) Y ↔
-      MemMatrixClass (diagConjMatrix r s A) (Set.range (c0ToSeqLM 𝕜)) Y' := by
-  rw [memMatrixClass_iff, memMatrixClass_iff, range_weightedC0ToSeqLM_mul 𝕜 hr, range_c0ToSeqLM 𝕜]
+      MemMatrixClass (diagConjMatrix r s A) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜))) Y' := by
+  rw [memMatrixClass_iff, memMatrixClass_iff, range_weightedC0ToSeqLM_mul 𝕜 hr,
+    range_coeLinearMap_c0 𝕜]
   have hscale_mem (x : ℕ → 𝕜) : x ∈ {x : ℕ → 𝕜 | MemC0Seq fun n ↦ (r n : 𝕜) * x n} ↔
       (fun n ↦ (r n : 𝕜) * x n) ∈ {y : ℕ → 𝕜 | MemC0Seq y} := Iff.rfl
   constructor
@@ -1122,18 +1130,21 @@ private lemma memMatrixClass_weightedC0_conj_iff {r s : ℕ → ℝ}
 private lemma memMatrixClass_weightedC0_c0_conj_iff {r s : ℕ → ℝ}
     (hr : ∀ k, 0 < r k) (hs : ∀ n, 0 < s n) (A : ℕ → ℕ → 𝕜) :
     MemMatrixClass A (Set.range (weightedC0ToSeqLM 𝕜 hr)) (Set.range (weightedC0ToSeqLM 𝕜 hs)) ↔
-      MemMatrixClass (diagConjMatrix r s A) (Set.range (c0ToSeqLM 𝕜)) (Set.range (c0ToSeqLM 𝕜)) :=
+      MemMatrixClass (diagConjMatrix r s A)
+        (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))
+        (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜))) :=
   memMatrixClass_weightedC0_conj_iff hr hs A _ _ fun y ↦ by
-    rw [range_weightedC0ToSeqLM_mul 𝕜 hs, range_c0ToSeqLM 𝕜]; rfl
+    rw [range_weightedC0ToSeqLM_mul 𝕜 hs, range_coeLinearMap_c0 𝕜]; rfl
 
 private lemma memMatrixClass_weightedC0_lInfty_conj_iff {r s : ℕ → ℝ}
     (hr : ∀ k, 0 < r k) (hs : ∀ n, 0 < s n) (A : ℕ → ℕ → 𝕜) :
     MemMatrixClass A (Set.range (weightedC0ToSeqLM 𝕜 hr))
         (Set.range (weightedLpToSeqLM 𝕜 hs (p := ∞))) ↔
       MemMatrixClass (diagConjMatrix r s A)
-        (Set.range (c0ToSeqLM 𝕜)) (Set.range (lpToSeqLM 𝕜 ∞)) :=
+        (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞))) :=
   memMatrixClass_weightedC0_conj_iff hr hs A _ _ fun y ↦ by
-    rw [range_weightedLpToSeqLM_infty 𝕜 hs, range_lpToSeqLM_infty 𝕜]
+    rw [range_weightedLpToSeqLM_infty 𝕜 hs, range_coeLinearMap_lp_infty 𝕜]
     have hnorm₁ : (fun n ↦ ‖s n * ‖y n‖‖) = fun n ↦ s n * ‖y n‖ := by
       ext n; exact Real.norm_of_nonneg (mul_nonneg (hs n).le (norm_nonneg _))
     have hnorm₂ : (fun n ↦ ‖(s n : 𝕜) * y n‖) = fun n ↦ s n * ‖y n‖ := by
@@ -1146,8 +1157,9 @@ theorem memMatrixClass_weightedC0_lInfty_iff {r s : ℕ → ℝ}
     (hr : ∀ k, 0 < r k) (hs : ∀ n, 0 < s n) (A : ℕ → ℕ → 𝕜) :
     MemMatrixClass A (Set.range (weightedC0ToSeqLM 𝕜 hr))
         (Set.range (weightedLpToSeqLM 𝕜 hs (p := ∞))) ↔ HasBoundedWeightedRowL1 r s A := by
-  rw [memMatrixClass_weightedC0_lInfty_conj_iff hr hs A, range_c0ToSeqLM 𝕜,
-    range_lpToSeqLM_infty 𝕜, memMatrixClass_c0_lInfty_iff, hasBoundedRowL1_diagConjMatrix_iff hr hs]
+  rw [memMatrixClass_weightedC0_lInfty_conj_iff hr hs A, range_coeLinearMap_c0 𝕜,
+    range_coeLinearMap_lp_infty 𝕜, memMatrixClass_c0_lInfty_iff,
+    hasBoundedRowL1_diagConjMatrix_iff hr hs]
 
 /-- **Matrix class $(c_0(r), c_0(s))$**: `A ∈ (c₀(r), c₀(s))` if and only if
 `HasBoundedWeightedRowL1 r s A` and every column satisfies `s n * ‖A n k‖ → 0` as `n → ∞`. -/
@@ -1155,7 +1167,7 @@ theorem memMatrixClass_weightedC0_weightedC0_iff {r s : ℕ → ℝ}
     (hr : ∀ k, 0 < r k) (hs : ∀ n, 0 < s n) (A : ℕ → ℕ → 𝕜) :
     MemMatrixClass A (Set.range (weightedC0ToSeqLM 𝕜 hr)) (Set.range (weightedC0ToSeqLM 𝕜 hs)) ↔
       HasBoundedWeightedRowL1 r s A ∧ ∀ k, Tendsto (fun n ↦ s n * ‖A n k‖) atTop (𝓝 0) := by
-  rw [memMatrixClass_weightedC0_c0_conj_iff hr hs A, range_c0ToSeqLM 𝕜,
+  rw [memMatrixClass_weightedC0_c0_conj_iff hr hs A, range_coeLinearMap_c0 𝕜,
     memMatrixClass_c0_c0_iff, hasBoundedRowL1_diagConjMatrix_iff hr hs]
   refine and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
   rw [memC0Seq_def, tendsto_zero_iff_norm_tendsto_zero]; simp_rw [norm_diagConjMatrix_apply hr hs]
@@ -1175,17 +1187,18 @@ private lemma toC0Equiv_comp_matrixTransformCLM {r s : ℕ → ℝ}
   have hL : weightedC0ToSeqLM 𝕜 hs
       (matrixTransformCLM (isBKSpace_weightedC0 𝕜 hr) (isBKSpace_weightedC0 𝕜 hs) hA f) n =
       matrixTransform A (weightedC0ToSeqLM 𝕜 hr f) n := by rw [matrixTransformCLM_apply]
-  have hL' : c0ToSeqLM 𝕜
-      (matrixTransformCLM (isBKSpace_c0 𝕜) (isBKSpace_c0 𝕜)
+  have hL' : (matrixTransformCLM (isBKSpace_c0 𝕜) (isBKSpace_c0 𝕜)
         ((memMatrixClass_weightedC0_c0_conj_iff hr hs A).1 hA) (WeightedC0.toC0Equiv 𝕜 f)) n =
-      matrixTransform (diagConjMatrix r s A) (c0ToSeqLM 𝕜 (WeightedC0.toC0Equiv 𝕜 f)) n := by
-    rw [matrixTransformCLM_apply]
+      matrixTransform (diagConjMatrix r s A) ⇑(WeightedC0.toC0Equiv (hw := hr) 𝕜 f) n := by
+    have h := congrFun (matrixTransformCLM_apply (isBKSpace_c0 𝕜) (isBKSpace_c0 𝕜)
+      ((memMatrixClass_weightedC0_c0_conj_iff hr hs A).1 hA) (WeightedC0.toC0Equiv 𝕜 f)) n
+    simpa only [FunLike.coeLinearMap_apply] using h
   change (WeightedC0.toC0Equiv (hw := hs) 𝕜
       (matrixTransformCLM (isBKSpace_weightedC0 𝕜 hr) (isBKSpace_weightedC0 𝕜 hs) hA f)) n =
     (matrixTransformCLM (isBKSpace_c0 𝕜) (isBKSpace_c0 𝕜)
       ((memMatrixClass_weightedC0_c0_conj_iff hr hs A).1 hA) (WeightedC0.toC0Equiv 𝕜 f)) n
-  rw [WeightedC0.toC0Equiv_apply, ← weightedC0ToSeqLM_apply 𝕜 hs, hL, ← c0ToSeqLM_apply 𝕜, hL']
-  have hc : (c0ToSeqLM 𝕜 (WeightedC0.toC0Equiv (hw := hr) 𝕜 f)) =
+  rw [WeightedC0.toC0Equiv_apply, ← weightedC0ToSeqLM_apply 𝕜 hs, hL, hL']
+  have hc : (⇑(WeightedC0.toC0Equiv (hw := hr) 𝕜 f) : ℕ → 𝕜) =
       fun k ↦ (r k : 𝕜) * weightedC0ToSeqLM 𝕜 hr f k := by ext k; simp
   rw [hc]
   have hcs := mem_betaDual_iff.1 ((memMatrixClass_iff.1 hA).1 n) (weightedC0ToSeqLM 𝕜 hr f)
@@ -1228,14 +1241,14 @@ theorem norm_matrixTransformCLM_weightedC0 {r s : ℕ → ℝ}
 
 private lemma limsup_iSup_gt_eq_limsup {f : ℕ → ℝ} (hf0 : ∀ n, 0 ≤ f n)
     (hbdd : BddAbove (Set.range f)) :
-    limsup (fun m : ℕ ↦ ⨆ n : {n : ℕ // m < n}, f n.1) atTop = limsup f atTop := by
-  let g : ℕ → ℝ := fun m ↦ ⨆ n : {n : ℕ // m < n}, f n.1
+    limsup (fun m : ℕ ↦ ⨆ n : {n : ℕ // m < n}, f n.val) atTop = limsup f atTop := by
+  let g : ℕ → ℝ := fun m ↦ ⨆ n : {n : ℕ // m < n}, f n.val
   have hg_ant : Antitone g := fun m₁ m₂ hm ↦ by
     obtain ⟨M, hM⟩ := hbdd
-    have hbdd₁ : BddAbove (Set.range fun n : {n : ℕ // m₁ < n} ↦ f n.1) :=
-      ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.1, rfl⟩⟩
-    exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.1, hm.trans_lt n.2⟩
-  have hg_nonneg (m : ℕ) : 0 ≤ g m := Real.iSup_nonneg fun n ↦ hf0 n.1
+    have hbdd₁ : BddAbove (Set.range fun n : {n : ℕ // m₁ < n} ↦ f n.val) :=
+      ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.val, rfl⟩⟩
+    exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.val, hm.trans_lt n.property⟩
+  have hg_nonneg (m : ℕ) : 0 ≤ g m := Real.iSup_nonneg fun n ↦ hf0 n.val
   have hg_tend : Tendsto g atTop (𝓝 (⨅ m, g m)) :=
     tendsto_atTop_ciInf hg_ant ⟨0, by rintro _ ⟨m, rfl⟩; exact hg_nonneg m⟩
   rw [hg_tend.limsup_eq]
@@ -1248,12 +1261,12 @@ private lemma limsup_iSup_gt_eq_limsup {f : ℕ → ℝ} (hf0 : ∀ n, 0 ≤ f n
     obtain ⟨M, hM⟩ := eventually_atTop.1 (eventually_lt_of_limsup_lt
       (lt_add_of_pos_right (limsup f atTop) hε) hfbdd)
     refine (ciInf_le ⟨0, by rintro _ ⟨m, rfl⟩; exact hg_nonneg m⟩ M).trans ?_
-    exact Real.iSup_le (fun n ↦ (hM n.1 (Nat.le_of_lt n.2)).le)
+    exact Real.iSup_le (fun n ↦ (hM n.val (Nat.le_of_lt n.property)).le)
       (by linarith [le_limsup_of_frequently_le (Eventually.of_forall hf0).frequently hfbdd])
   · refine le_ciInf fun m ↦ ?_
     obtain ⟨M, hM⟩ := hbdd
-    have hbddm : BddAbove (Set.range fun n : {n : ℕ // m < n} ↦ f n.1) :=
-      ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.1, rfl⟩⟩
+    have hbddm : BddAbove (Set.range fun n : {n : ℕ // m < n} ↦ f n.val) :=
+      ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.val, rfl⟩⟩
     refine limsup_le_of_le hfcob ?_
     filter_upwards [eventually_gt_atTop m] with n hn
     exact le_ciSup hbddm ⟨n, hn⟩
@@ -1284,12 +1297,12 @@ theorem hausdorffNoncompactness_matrixTransformCLM_weightedC0 {r s : ℕ → ℝ
     ((memMatrixClass_weightedC0_weightedC0_iff hr hs A).1 hA).1
   have hsum : ∀ n, Summable fun k ↦ ‖diagConjMatrix r s A n k‖ := fun n ↦
     (hrow'.1 n).congr fun k ↦ (norm_diagConjMatrix_apply hr hs A n k).symm
-  have htail : opTailBetaDualNorm (c0ToSeqLM 𝕜) (diagConjMatrix r s A) =
-      fun m ↦ ⨆ n : {n : ℕ // m < n}, ∑' k : ℕ, s n.1 * ‖A n.1 k‖ / r k := by
+  have htail : opTailBetaDualNorm (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)) (diagConjMatrix r s A) =
+      fun m ↦ ⨆ n : {n : ℕ // m < n}, ∑' k : ℕ, s n.val * ‖A n.val k‖ / r k := by
     ext m; rw [opTailBetaDualNorm_def]
     refine iSup_congr fun n ↦ ?_
-    rw [betaDualNorm_c0_eq_tsum (hsum n.1)]
-    exact tsum_congr fun k ↦ norm_diagConjMatrix_apply hr hs A n.1 k
+    rw [betaDualNorm_c0_eq_tsum (hsum n.val)]
+    exact tsum_congr fun k ↦ norm_diagConjMatrix_apply hr hs A n.val k
   have hbdd : BddAbove (Set.range fun n ↦ ∑' k : ℕ, s n * ‖A n k‖ / r k) := by
     obtain ⟨M, hM⟩ := hrow'.2; exact ⟨M, Set.forall_mem_range.2 hM⟩
   have hf0 : ∀ n, 0 ≤ ∑' k : ℕ, s n * ‖A n k‖ / r k := fun n ↦

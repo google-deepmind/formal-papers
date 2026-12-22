@@ -429,7 +429,7 @@ lemma finToAngle_apply (n : ℕ) (k : Fin n) :
 
 private lemma finAngleCoord_nonneg (n : ℕ) (k : Fin n) :
     0 ≤ 2 * Real.pi * (k : ℝ) / n :=
-  div_nonneg (mul_nonneg (mul_nonneg (by positivity) Real.pi_pos.le) (Nat.cast_nonneg k.1))
+  div_nonneg (mul_nonneg (mul_nonneg (by positivity) Real.pi_pos.le) (Nat.cast_nonneg k.val))
     (Nat.cast_nonneg n)
 
 private lemma finAngleCoord_lt_two_pi {n : ℕ} [NeZero n] (k : Fin n) :
@@ -692,7 +692,7 @@ private lemma btw_fin_succ_iff {n : ℕ} [NeZero n] (hn : 3 ≤ n) (a x : Fin n)
           rw [Fin.val_add, h1, Nat.mod_eq_of_lt hlt]
         rw [Fin.le_def, hval] at ha1a
         omega
-      rw [ha1_zero, le_zero_iff] at hxa1
+      rw [ha1_zero, nonpos_iff_eq_zero] at hxa1
       exact Or.inr (hxa1.trans ha1_zero.symm)
     · have ha1_zero : a + 1 = 0 := by
         by_contra hne

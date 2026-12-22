@@ -22,6 +22,11 @@ deduces the finite-interval self-convolution vanishing theorem for Mathlib's for
 
 * `MeasureTheory.eqOn_zero_of_abs_integral_exp_mul_le`
 * `MeasureTheory.eqOn_zero_of_posConvolution_self_eq_zero`
+
+## References
+
+* Daniel Cao Labora, *An extension of the Cartwright-McMullen theorem in fractional calculus for
+  the smooth Stieltjes case*, arXiv:2309.07148 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private lemma abs_integral_partial_exp_mul_le {a C x t : ℝ} {g : ℝ → ℝ}
     rw [← intervalIntegral.integral_const_mul]; refine intervalIntegral.integral_congr fun u _ ↦ ?_
     have hexp : (-Real.exp (t * (u - x))) ^ (k + 1) = (-1 : ℝ) ^ (k + 1) *
         Real.exp (-(t * x)) ^ (k + 1) * Real.exp (((k : ℝ) + 1) * t * u) := by
-      rw [neg_eq_neg_one_mul (Real.exp _), mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+      rw [neg_eq_neg_one_mul (Real.exp _), mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
         mul_assoc, ← Real.exp_add]; congr 2; push_cast; ring
     rw [hexp]; ring
   simp_rw [h_term]

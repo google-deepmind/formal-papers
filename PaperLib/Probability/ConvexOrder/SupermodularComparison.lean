@@ -31,6 +31,11 @@ quantile clamping and dominated convergence.
 * `ProbabilityTheory.strict_supermodular_comparison_twoPointMeasure`: strict supermodular
   comparison across the antithetic, independent, and comonotone couplings on
   `twoPointMeasure 0 1`.
+
+## References
+
+* Roberto Vila, Eduardo Nakano, Chang C. Y. Dorea, *Unified formulas for conditional quantities
+  and transportation functionals*, arXiv:2606.06346 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

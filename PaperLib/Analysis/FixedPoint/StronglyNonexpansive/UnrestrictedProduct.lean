@@ -11,7 +11,10 @@ import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Unrestricted Products of Strongly Nonexpansive Operators
@@ -82,6 +85,9 @@ for two operators under arbitrary infinite visitation).
   Spaces*, 2nd ed., Springer, Cham, 2017, DOI `10.1007/978-3-319-48311-5`.
 - A. Cegielski, *Iterative Methods for Fixed Point Problems in Hilbert Spaces*, Springer, Berlin,
   2012, DOI `10.1007/978-3-642-30901-4`.
+* Kay Barshad, Aviv Gibali, Simeon Reich, *Unrestricted Douglas-Rachford algorithms for solving
+  convex feasibility problems in Hilbert space*, arXiv:2204.00275 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -407,14 +413,14 @@ theorem exists_strictMono_finSeq_of_isQuasiPeriodic {m M : ℕ} {h : ℕ → Fin
     ∃ (n' : ℕ → ℕ) (l : Fin M → Fin m),
       StrictMono n' ∧
       Set.range l = Set.univ ∧
-      (∀ k : ℕ, ∀ i : Fin M, h (n (n' k) + i.1 + 1) = l i) ∧
+      (∀ k : ℕ, ∀ i : Fin M, h (n (n' k) + i.val + 1) = l i) ∧
       ∀ (T : Fin m → E → E) (k : ℕ),
         unrestrictedProd T h (n (n' (k + 1))) =
           rangeOpProd (fun j ↦ T (h j.toNat)) ((n (n' k) : ℤ) + M + 1) (n (n' (k + 1))) ∘
             finComp M (fun i ↦ T (l i)) ∘
               unrestrictedProd T h (n (n' k)) := by
   classical
-  let blocks : ℕ → Fin M → Fin m := fun k i ↦ h (n k + i.1 + 1)
+  let blocks : ℕ → Fin M → Fin m := fun k i ↦ h (n k + i.val + 1)
   obtain ⟨l, hl_inf⟩ := Finite.exists_infinite_fiber blocks
   have hS : (blocks ⁻¹' {l}).Infinite := Set.infinite_coe_iff.mp hl_inf
   let n' : ℕ → ℕ := Nat.rec (Classical.choose (hS.exists_gt 0)) fun _ prev ↦
@@ -425,7 +431,7 @@ theorem exists_strictMono_finSeq_of_isQuasiPeriodic {m M : ℕ} {h : ℕ → Fin
     cases k with
     | zero => exact (Classical.choose_spec (hS.exists_gt 0)).1
     | succ k => exact (Classical.choose_spec (hS.exists_gt (n' k))).1
-  have hl_eq : ∀ k : ℕ, ∀ i : Fin M, h (n (n' k) + i.1 + 1) = l i := fun k i ↦
+  have hl_eq : ∀ k : ℕ, ∀ i : Fin M, h (n (n' k) + i.val + 1) = l i := fun k i ↦
     congrFun (hn'_mem k) i
   have hl_range : Set.range l = Set.univ := by
     ext a
@@ -459,7 +465,7 @@ theorem exists_strictMono_finSeq_of_isQuasiPeriodic {m M : ℕ} {h : ℕ → Fin
         finComp M (fun i ↦ T (l i)) := by
     have haux : ∀ s : ℕ, (hs : s ≤ M) →
         rangeOpProd (fun j ↦ T (h j.toNat)) ((n (n' k) : ℤ) + 1) ((n (n' k) + s : ℕ) : ℤ) =
-          finComp s (fun i : Fin s ↦ T (l ⟨i.1, lt_of_lt_of_le i.2 hs⟩)) := fun s hs ↦ by
+          finComp s (fun i : Fin s ↦ T (l ⟨i.val, lt_of_lt_of_le i.isLt hs⟩)) := fun s hs ↦ by
       induction s with
       | zero =>
         have hlt : ((n (n' k) + 0 : ℕ) : ℤ) < (n (n' k) : ℤ) + 1 := by omega
@@ -492,8 +498,8 @@ theorem tendsto_toWeakSpace_finComp_of_isStronglyNonexpansive :
         IsBounded (Set.range v) →
         Tendsto (fun n ↦ toWeakSpace ℝ E (v n)) atTop (𝓝 (toWeakSpace ℝ E v_star)) →
         (∀ (i : ℕ) (hi : i < m), Tendsto (fun n ↦
-          ‖finComp i (fun j : Fin i ↦ T ⟨j.1, lt_trans j.2 hi⟩) (v n)‖ -
-            ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T ⟨j.1, lt_of_lt_of_le j.2 hi⟩) (v n)‖)
+          ‖finComp i (fun j : Fin i ↦ T ⟨j.val, lt_trans j.isLt hi⟩) (v n)‖ -
+            ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T ⟨j.val, lt_of_lt_of_le j.isLt hi⟩) (v n)‖)
           atTop (𝓝 0)) →
         Tendsto (fun n ↦ toWeakSpace ℝ E (finComp m T (v n))) atTop
           (𝓝 (toWeakSpace ℝ E v_star)) ∧
@@ -509,8 +515,8 @@ theorem tendsto_toWeakSpace_finComp_of_isStronglyNonexpansive :
     have hT' : ∀ i : Fin m, IsStronglyNonexpansive (T' i) := fun i ↦ hT i.castSucc
     have hT'0 : ∀ i : Fin m, T' i 0 = 0 := fun i ↦ hT0 i.castSucc
     have hdiff' : ∀ (i : ℕ) (hi : i < m), Tendsto (fun n ↦
-        ‖finComp i (fun j : Fin i ↦ T' ⟨j.1, lt_trans j.2 hi⟩) (v n)‖ -
-          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T' ⟨j.1, lt_of_lt_of_le j.2 hi⟩) (v n)‖)
+        ‖finComp i (fun j : Fin i ↦ T' ⟨j.val, lt_trans j.isLt hi⟩) (v n)‖ -
+          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T' ⟨j.val, lt_of_lt_of_le j.isLt hi⟩) (v n)‖)
         atTop (𝓝 0) := fun i hi ↦ hdiff i (Nat.lt_succ_of_lt hi)
     obtain ⟨ih_weak, ih_fix⟩ := ih T' hT' hT'0 hbdd hv hdiff'
     let u : ℕ → E := fun n ↦ finComp m T' (v n)
@@ -534,10 +540,10 @@ theorem tendsto_toWeakSpace_finComp_of_isStronglyNonexpansive :
         atTop (𝓝 0) := by
       refine hlast_diff.congr fun n ↦ ?_
       rw [sub_zero, hT0 (Fin.last m), sub_zero]
-      have h1 : finComp m (fun j : Fin m ↦ T ⟨j.1, lt_trans j.2 (Nat.lt_succ_self m)⟩) (v n) =
+      have h1 : finComp m (fun j : Fin m ↦ T ⟨j.val, lt_trans j.isLt (Nat.lt_succ_self m)⟩) (v n) =
           u n := rfl
       have h2 : finComp (m + 1)
-          (fun j : Fin (m + 1) ↦ T ⟨j.1, lt_of_lt_of_le j.2 (Nat.lt_succ_self m)⟩) (v n) =
+          (fun j : Fin (m + 1) ↦ T ⟨j.val, lt_of_lt_of_le j.isLt (Nat.lt_succ_self m)⟩) (v n) =
           T (Fin.last m) (u n) := by
         rw [finComp_succ_last, Function.comp_apply]
       rw [h1, h2]
@@ -573,7 +579,7 @@ private lemma norm_finComp_le_prefix :
       (∀ i : Fin M, LipschitzWith 1 (T i)) → (∀ i : Fin M, T i 0 = 0) →
       ∀ y : E,
         ‖finComp M T y‖ ≤
-          ‖finComp s (fun j : Fin s ↦ T ⟨j.1, lt_of_lt_of_le j.2 hs⟩) y‖ := by
+          ‖finComp s (fun j : Fin s ↦ T ⟨j.val, lt_of_lt_of_le j.isLt hs⟩) y‖ := by
   intro M
   induction M with
   | zero =>
@@ -638,7 +644,7 @@ private lemma exists_strictMono_tendsto_toWeakSpace_of_mapClusterPt [CompleteSpa
     obtain ⟨n, hnW, hnV⟩ := (hfreq.and_eventually (mem_map.mp hV)).exists
     exact ⟨uK n, hWU hnW, hnV⟩
   obtain ⟨φ, hφ, hlimK⟩ := hclustK.tendsto_subseq
-  exact ⟨φ, hφ, (continuous_subtype_val.tendsto vK).comp hlimK⟩
+  exact ⟨φ, hφ, (continuous_subtypeVal.tendsto vK).comp hlimK⟩
 
 /-- **Weak cluster fixed-point lemma for $M$-quasi-periodic products**: if $(T_i)_{i=0}^{m-1}$
 are strongly nonexpansive on a real Hilbert space $E$ with $0 \in \bigcap_i \mathrm{Fix}(T_i)$ and
@@ -699,8 +705,8 @@ theorem mem_iInter_fixedPoints_of_mapClusterPt_unrestrictedProd [CompleteSpace E
   have hL_next : Tendsto (fun k ↦ ‖u (nSeq (n' (k + 1)))‖) atTop (𝓝 L) :=
     hL_sub.comp (tendsto_add_atTop_nat 1)
   have hdiff_prefix : ∀ (i : ℕ) (hi : i < M), Tendsto (fun k ↦
-      ‖finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)‖ -
-        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.1, lt_of_lt_of_le j.2 hi⟩))
+      ‖finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)‖ -
+        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.val, lt_of_lt_of_le j.isLt hi⟩))
           (vSub k)‖) atTop (𝓝 0) := by
     intro i hi
     have hle1 : ∀ k : ℕ, ‖u (nSeq (n' (k + 1)))‖ ≤ ‖finComp M (fun r ↦ T (l r)) (vSub k)‖ :=
@@ -717,34 +723,34 @@ theorem mem_iInter_fixedPoints_of_mapClusterPt_unrestrictedProd [CompleteSpace E
           (finComp M (fun r ↦ T (l r)) (unrestrictedProd T h (nSeq (n' k)) x)) 0
         rwa [htail_0, NNReal.coe_one, one_mul, dist_zero_right, dist_zero_right] at hd
     have hle2 : ∀ k : ℕ, ‖finComp M (fun r ↦ T (l r)) (vSub k)‖ ≤
-        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.1, lt_of_lt_of_le j.2 hi⟩))
+        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.val, lt_of_lt_of_le j.isLt hi⟩))
           (vSub k)‖ := fun k ↦
       norm_finComp_le_prefix M (i + 1) hi (fun r ↦ T (l r)) (fun r ↦ hlip _) (fun r ↦ hT0 _)
         (vSub k)
     have hle3 : ∀ k : ℕ,
-        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.1, lt_of_lt_of_le j.2 hi⟩)) (vSub k)‖ ≤
-          ‖finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)‖ := fun k ↦ by
+        ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.val, lt_of_lt_of_le j.isLt hi⟩)) (vSub k)‖ ≤
+          ‖finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)‖ := fun k ↦ by
       rw [finComp_succ_last, Function.comp_apply]
       have hd := (hlip (l ⟨i, hi⟩)).dist_le_mul
-        (finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)) 0
+        (finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)) 0
       rwa [hT0 (l ⟨i, hi⟩), NNReal.coe_one, one_mul, dist_zero_right, dist_zero_right] at hd
     have hle4 : ∀ k : ℕ,
-        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)‖ ≤ ‖vSub k‖ := by
+        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)‖ ≤ ‖vSub k‖ := by
       intro k
       have hl_lip := lipschitzWith_one_finComp i
-        (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) fun j ↦ hlip _
+        (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) fun j ↦ hlip _
       have h0 := (iInter_fixedPoints_subset_fixedPoints_finComp i
-        (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩))
+        (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩))
         (Set.mem_iInter.mpr fun j ↦ hT0 _)).eq
       have hd := hl_lip.dist_le_mul (vSub k) 0
       rwa [h0, NNReal.coe_one, one_mul, dist_zero_right, dist_zero_right] at hd
     have hnonneg : ∀ k : ℕ, 0 ≤
-        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)‖ -
-          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.1, lt_of_lt_of_le j.2 hi⟩))
+        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)‖ -
+          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.val, lt_of_lt_of_le j.isLt hi⟩))
             (vSub k)‖ := fun k ↦ sub_nonneg.mpr (hle3 k)
     have hupper : ∀ k : ℕ,
-        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.1, lt_trans j.2 hi⟩)) (vSub k)‖ -
-          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.1, lt_of_lt_of_le j.2 hi⟩))
+        ‖finComp i (fun j : Fin i ↦ T (l ⟨j.val, lt_trans j.isLt hi⟩)) (vSub k)‖ -
+          ‖finComp (i + 1) (fun j : Fin (i + 1) ↦ T (l ⟨j.val, lt_of_lt_of_le j.isLt hi⟩))
             (vSub k)‖ ≤
           ‖vSub k‖ - ‖u (nSeq (n' (k + 1)))‖ := fun k ↦ by
       linarith [hle1 k, hle2 k, hle3 k, hle4 k]

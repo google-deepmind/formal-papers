@@ -52,6 +52,11 @@ over an arbitrary finite field $F$ (MacWilliams–Sloane, *The Theory of Error-C
   $2$-transitivity on $F^n$.
 * `ReedMuller.exists_reedMuller_ghw_witness`: concrete non-degenerate witness on
   $\mathcal{R}_2(2, 4)$ ($n = 4, d = 2, t = 1$).
+
+## References
+
+* Henry D. Pfister, Oscar Sprumont, Gilles Zémor, *From Bit to Block: Decoding on Erasure
+  Channels*, arXiv:2501.05748 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,30 +622,34 @@ theorem finrank_le_weiMaxDim_ncard_subcodeSupport (n : ℕ) (d : ℤ)
     let D : TauCeti.LinearCode (ZMod 2) (Fin n → ZMod 2) := LinearMap.range Φ
     have hD_le : D ≤ TauCeti.reedMullerCode (ZMod 2) (d - 1) n := by
       rintro _ ⟨f, rfl⟩
-      exact ((TauCeti.mem_reedMullerCode_succ_iff d f.1).mp (hS f.2)).2
+      exact ((TauCeti.mem_reedMullerCode_succ_iff d f.val).mp (hS f.property)).2
     have hD_supp : TauCeti.subcodeSupport D ⊆ A₀ ∪ A₁ := by
       intro y hy
       rcases TauCeti.mem_subcodeSupport.mp hy with ⟨_, ⟨f, rfl⟩, hfy⟩
-      by_cases h0 : TauCeti.rmSplit₀ f.1 y = 0
-      · refine Or.inr (TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₁ f.1, ⟨f.1, f.2, rfl⟩, ?_⟩)
+      by_cases h0 : TauCeti.rmSplit₀ f.val y = 0
+      · refine Or.inr (TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₁ f.val, ⟨f.val, f.property,
+          rfl⟩, ?_⟩)
         intro h1
         apply hfy
-        change TauCeti.rmSplit₀ f.1 y + TauCeti.rmSplit₁ f.1 y = 0
+        change TauCeti.rmSplit₀ f.val y + TauCeti.rmSplit₁ f.val y = 0
         rw [h0, h1, add_zero]
-      · exact Or.inl (TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₀ f.1, ⟨f.1, f.2, rfl⟩, h0⟩)
+      · exact Or.inl (TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₀ f.val, ⟨f.val, f.property,
+          rfl⟩, h0⟩)
     let ψ : S →ₗ[ZMod 2] ((Fin n → ZMod 2) → ZMod 2) := (rmSplit₀LinearMap n).comp S.subtype
     let K : TauCeti.LinearCode (ZMod 2) (Fin n → ZMod 2) := (LinearMap.ker Φ).map ψ
     have hK_le : K ≤ TauCeti.reedMullerCode (ZMod 2) d n := by
       rintro _ ⟨f, _, rfl⟩
-      exact ((TauCeti.mem_reedMullerCode_succ_iff d f.1).mp (hS f.2)).1
+      exact ((TauCeti.mem_reedMullerCode_succ_iff d f.val).mp (hS f.property)).1
     have hK_supp : TauCeti.subcodeSupport K ⊆ A₀ ∩ A₁ := by
       intro y hy
       rcases TauCeti.mem_subcodeSupport.mp hy with ⟨_, ⟨f, hfker, rfl⟩, hfy⟩
-      have hsum : TauCeti.rmSplit₀ f.1 y + TauCeti.rmSplit₁ f.1 y = 0 :=
+      have hsum : TauCeti.rmSplit₀ f.val y + TauCeti.rmSplit₁ f.val y = 0 :=
         congrFun (LinearMap.mem_ker.mp hfker) y
-      refine ⟨TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₀ f.1, ⟨f.1, f.2, rfl⟩, hfy⟩,
-        TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₁ f.1, ⟨f.1, f.2, rfl⟩, fun h1 ↦ hfy ?_⟩⟩
-      change TauCeti.rmSplit₀ f.1 y = 0
+      refine ⟨TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₀ f.val, ⟨f.val, f.property, rfl⟩,
+          hfy⟩,
+        TauCeti.mem_subcodeSupport.mpr ⟨TauCeti.rmSplit₁ f.val, ⟨f.val, f.property, rfl⟩, fun h1 ↦
+            hfy ?_⟩⟩
+      change TauCeti.rmSplit₀ f.val y = 0
       rw [h1, add_zero] at hsum
       exact hsum
     have hK_dim : Module.finrank (ZMod 2) K = Module.finrank (ZMod 2) (LinearMap.ker Φ) := by
@@ -649,15 +658,15 @@ theorem finrank_le_weiMaxDim_ncard_subcodeSupport (n : ℕ) (d : ℤ)
         apply Subtype.ext
         apply Subtype.ext
         ext x
-        have h0eq : TauCeti.rmSplit₀ f₁.1.1 = TauCeti.rmSplit₀ f₂.1.1 := heq
-        have h1eq : TauCeti.rmSplit₁ f₁.1.1 = TauCeti.rmSplit₁ f₂.1.1 := by
-          have hk₁ : TauCeti.rmSplit₀ f₁.1.1 + TauCeti.rmSplit₁ f₁.1.1 = 0 :=
-            LinearMap.mem_ker.mp f₁.2
-          have hk₂ : TauCeti.rmSplit₀ f₂.1.1 + TauCeti.rmSplit₁ f₂.1.1 = 0 :=
-            LinearMap.mem_ker.mp f₂.2
-          have hneg : TauCeti.rmSplit₁ f₁.1.1 = -TauCeti.rmSplit₀ f₁.1.1 :=
+        have h0eq : TauCeti.rmSplit₀ f₁.val.val = TauCeti.rmSplit₀ f₂.val.val := heq
+        have h1eq : TauCeti.rmSplit₁ f₁.val.val = TauCeti.rmSplit₁ f₂.val.val := by
+          have hk₁ : TauCeti.rmSplit₀ f₁.val.val + TauCeti.rmSplit₁ f₁.val.val = 0 :=
+            LinearMap.mem_ker.mp f₁.property
+          have hk₂ : TauCeti.rmSplit₀ f₂.val.val + TauCeti.rmSplit₁ f₂.val.val = 0 :=
+            LinearMap.mem_ker.mp f₂.property
+          have hneg : TauCeti.rmSplit₁ f₁.val.val = -TauCeti.rmSplit₀ f₁.val.val :=
             eq_neg_of_add_eq_zero_right hk₁
-          have hneg₂ : TauCeti.rmSplit₁ f₂.1.1 = -TauCeti.rmSplit₀ f₂.1.1 :=
+          have hneg₂ : TauCeti.rmSplit₁ f₂.val.val = -TauCeti.rmSplit₀ f₂.val.val :=
             eq_neg_of_add_eq_zero_right hk₂
           rw [hneg, hneg₂, h0eq]
         have hx := Fin.cons_self_tail x
@@ -883,19 +892,19 @@ theorem finrank_reedMullerPrefixSubcode {n d t : ℕ} (htd : t ≤ d) :
   let E : Finset (Fin n → ℕ) :=
     (TauCeti.reducedExponentsLE 2 (d : ℤ) n).filter fun e ↦ ∀ j : Fin n, j.val < t → e j = 1
   let emb : {e // e ∈ E} → {e // e ∈ TauCeti.reducedExponents (Fintype.card (ZMod 2)) n} :=
-    fun e ↦ ⟨e.1, TauCeti.mem_reducedExponents_iff.mpr (by
+    fun e ↦ ⟨e.val, TauCeti.mem_reducedExponents_iff.mpr (by
       rw [ZMod.card]
-      exact (TauCeti.mem_reducedExponentsLE_iff.mp (Finset.mem_filter.mp e.2).1).1)⟩
+      exact (TauCeti.mem_reducedExponentsLE_iff.mp (Finset.mem_filter.mp e.property).1).1)⟩
   have hemb_inj : Function.Injective emb := fun a b hab ↦
     Subtype.ext (congrArg (Subtype.val : {i // i ∈ TauCeti.reducedExponents _ n} → _) hab)
   have hli : LinearIndependent (ZMod 2)
-      (fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.1) := by
-    have hcomp : (fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.1) =
+      (fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.val) := by
+    have hcomp : (fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.val) =
         (TauCeti.monomialFunBasis (ZMod 2) n) ∘ emb := by
       ext e x; simp [emb]
     exact hcomp ▸ (TauCeti.monomialFunBasis (ZMod 2) n).linearIndependent.comp emb hemb_inj
   have hspan : Submodule.span (ZMod 2)
-      (Set.range fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.1) =
+      (Set.range fun e : {e // e ∈ E} ↦ TauCeti.monomialFun (ZMod 2) e.val) =
       reedMullerPrefixSubcode n d t := by
     rw [reedMullerPrefixSubcode_def]
     congr 1
@@ -1094,7 +1103,7 @@ private lemma exists_gl_vecMul_eq {F : Type*} [Field F] {n : ℕ} {u v : Fin n �
     subst hxw
     rw [Finsupp.linearCombination_apply] at hl
     have hsub : l.support ⊆ {⟨x, hx⟩} := fun z _ ↦
-      Finset.mem_singleton.mpr (Subtype.ext (Set.mem_singleton_iff.mp z.2))
+      Finset.mem_singleton.mpr (Subtype.ext (Set.mem_singleton_iff.mp z.property))
     rw [Finsupp.sum_of_support_subset l hsub (fun i a ↦ a • id (i : Fin n → F))
       (fun _ _ ↦ zero_smul F _), Finset.sum_singleton, id_eq, smul_eq_zero] at hl
     exact hl.resolve_right hw
@@ -1118,17 +1127,17 @@ private lemma exists_gl_vecMul_eq {F : Type*} [Field F] {n : ℕ} {u v : Fin n �
     simp [Fintype.card_subtype_compl, hcard_eq]
   let τ : {x : su // x ≠ u₀} ≃ {y : sv // y ≠ v₀} := Fintype.equivOfCardEq hcard_rest
   let σ : su ≃ sv :=
-    { toFun := fun x ↦ if hx : x = u₀ then v₀ else (τ ⟨x, hx⟩).1
-      invFun := fun y ↦ if hy : y = v₀ then u₀ else (τ.symm ⟨y, hy⟩).1
+    { toFun := fun x ↦ if hx : x = u₀ then v₀ else (τ ⟨x, hx⟩).val
+      invFun := fun y ↦ if hy : y = v₀ then u₀ else (τ.symm ⟨y, hy⟩).val
       left_inv := fun x ↦ by
         by_cases hx : x = u₀
         · simp [hx]
-        · have hne : (τ ⟨x, hx⟩).1 ≠ v₀ := (τ ⟨x, hx⟩).2
+        · have hne : (τ ⟨x, hx⟩).val ≠ v₀ := (τ ⟨x, hx⟩).property
           simp [hx, hne]
       right_inv := fun y ↦ by
         by_cases hy : y = v₀
         · simp [hy]
-        · have hne : (τ.symm ⟨y, hy⟩).1 ≠ u₀ := (τ.symm ⟨y, hy⟩).2
+        · have hne : (τ.symm ⟨y, hy⟩).val ≠ u₀ := (τ.symm ⟨y, hy⟩).property
           simp [hy, hne] }
   let e : (Fin n → F) ≃ₗ[F] (Fin n → F) := bu.equiv bv σ
   have he_u : e u = v := by

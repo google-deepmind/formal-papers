@@ -41,6 +41,12 @@ This module develops:
   `Equiv.Perm.card_cycles_dvd_prodCongr_self`, `Equiv.Perm.card_filter_partition_eq`,
   `Equiv.Perm.two_mul_beta_add_le_of_ne_one`: Cartesian-square cycle structure, conjugacy-class
   size, and non-identity `beta` bound.
+
+## References
+
+* IGOR DOLINKA, D. G. FITZGERALD, JAMES D. MITCHELL, *Semirigidity and the enumeration of
+  nilpotent semigroups of index three*, arXiv:2411.00466 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -203,42 +209,42 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 def friezeBlock (π : Perm Y) (G : Finset (CycleQuotient π)) (d : ℕ) (E : G → Y) (i : ℕ) :
     Finset Y :=
   G.attach.biUnion fun Γ ↦
-    (Finset.range (cycleLen π Γ.1 / d)).image fun q ↦ (π ^ (d * q + i)) (E Γ)
+    (Finset.range (cycleLen π Γ.val / d)).image fun q ↦ (π ^ (d * q + i)) (E Γ)
 
 /-- Definitional unfolding of `Equiv.Perm.friezeBlock`. -/
 theorem friezeBlock_def (π : Perm Y) (G : Finset (CycleQuotient π)) (d : ℕ) (E : G → Y)
     (i : ℕ) :
     friezeBlock π G d E i =
       G.attach.biUnion fun Γ ↦
-        (Finset.range (cycleLen π Γ.1 / d)).image fun q ↦ (π ^ (d * q + i)) (E Γ) := rfl
+        (Finset.range (cycleLen π Γ.val / d)).image fun q ↦ (π ^ (d * q + i)) (E Γ) := rfl
 
 private lemma mem_friezeBlock_shift {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) {E : G → Y}
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1)
-    {Γ : G} {yRef : Y} (hyRef : yRef ∈ cycleFinset π Γ.1) {a : ℕ} (hay : (π ^ a) yRef = E Γ)
-    (i : ℕ) {y : Y} (hy : y ∈ cycleFinset π Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val)
+    {Γ : G} {yRef : Y} (hyRef : yRef ∈ cycleFinset π Γ.val) {a : ℕ} (hay : (π ^ a) yRef = E Γ)
+    (i : ℕ) {y : Y} (hy : y ∈ cycleFinset π Γ.val) :
     y ∈ friezeBlock π G d E i ↔
-      ∃ k < cycleLen π Γ.1, (π ^ k) yRef = y ∧ k % d = (a + i) % d := by
+      ∃ k < cycleLen π Γ.val, (π ^ k) yRef = y ∧ k % d = (a + i) % d := by
   constructor
   · intro hyF
     simp only [friezeBlock_def, Finset.mem_biUnion, Finset.mem_attach, true_and,
       Finset.mem_image, Finset.mem_range] at hyF
     obtain ⟨Γ', q, _, hqy⟩ := hyF
     have hΓ' : Γ' = Γ := Subtype.ext
-      ((mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.1 _ _).2
+      ((mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.val _ _).2
         (mem_cycleFinset.2 (hE Γ')))).symm.trans (hqy ▸ mem_cycleFinset.1 hy))
     rw [hΓ'] at hqy
-    let k := (a + (d * q + i)) % cycleLen π Γ.1
-    refine ⟨k, Nat.mod_lt _ (cycleLen_pos π Γ.1), ?_, ?_⟩
+    let k := (a + (d * q + i)) % cycleLen π Γ.val
+    refine ⟨k, Nat.mod_lt _ (cycleLen_pos π Γ.val), ?_, ?_⟩
     · have hk_eq : (π ^ k) yRef = (π ^ (a + (d * q + i))) yRef :=
         (pow_apply_eq_pow_apply_iff_modEq hyRef).2 (Nat.mod_modEq _ _)
       rw [hk_eq, add_comm a, pow_add, Perm.mul_apply, hay, hqy]
-    · rw [Nat.mod_mod_of_dvd _ (hdiv Γ.1 Γ.2), Nat.add_mod, Nat.mul_add_mod, ← Nat.add_mod]
+    · rw [Nat.mod_mod_of_dvd _ (hdiv Γ.val Γ.property), Nat.add_mod, Nat.mul_add_mod, ← Nat.add_mod]
   · rintro ⟨k', _, hk'y, hmod'⟩
-    set m := cycleLen π Γ.1 / d
+    set m := cycleLen π Γ.val / d
     have hm_pos : 0 < m :=
-      Nat.div_pos (Nat.le_of_dvd (cycleLen_pos π Γ.1) (hdiv Γ.1 Γ.2)) hd
-    have hdm : d * m = cycleLen π Γ.1 := Nat.mul_div_cancel' (hdiv Γ.1 Γ.2)
+      Nat.div_pos (Nat.le_of_dvd (cycleLen_pos π Γ.val) (hdiv Γ.val Γ.property)) hd
+    have hdm : d * m = cycleLen π Γ.val := Nat.mul_div_cancel' (hdiv Γ.val Γ.property)
     let t := a + i + 1
     have hle : a + i ≤ d * m * t := by
       have h1 : 1 * 1 ≤ d * m := Nat.mul_le_mul hd hm_pos
@@ -272,31 +278,31 @@ private lemma mem_friezeBlock_shift {π : Perm Y} {G : Finset (CycleQuotient π)
 
 private lemma mem_friezeBlock_aux {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) {E : G → Y}
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) (i : ℕ) (y : Y) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) (i : ℕ) (y : Y) :
     y ∈ friezeBlock π G d E i ↔
-      ∃ Γ : G, y ∈ cycleFinset π Γ.1 ∧
-        ∃ k < cycleLen π Γ.1, (π ^ k) (E Γ) = y ∧ k % d = i % d := by
+      ∃ Γ : G, y ∈ cycleFinset π Γ.val ∧
+        ∃ k < cycleLen π Γ.val, (π ^ k) (E Γ) = y ∧ k % d = i % d := by
   constructor
   · intro hy
     have hy' := hy
     simp only [friezeBlock_def, Finset.mem_biUnion, Finset.mem_attach, true_and,
       Finset.mem_image, Finset.mem_range] at hy'
     obtain ⟨Γ, q, _, rfl⟩ := hy'
-    have hΓE : E Γ ∈ cycleFinset π Γ.1 := mem_cycleFinset.2 (hE Γ)
-    have hyΓ : (π ^ (d * q + i)) (E Γ) ∈ cycleFinset π Γ.1 :=
-      (pow_apply_mem_cycleFinset_iff π Γ.1 (d * q + i) (E Γ)).2 hΓE
+    have hΓE : E Γ ∈ cycleFinset π Γ.val := mem_cycleFinset.2 (hE Γ)
+    have hyΓ : (π ^ (d * q + i)) (E Γ) ∈ cycleFinset π Γ.val :=
+      (pow_apply_mem_cycleFinset_iff π Γ.val (d * q + i) (E Γ)).2 hΓE
     refine ⟨Γ, hyΓ, ?_⟩
     have h0 : (π ^ 0) (E Γ) = E Γ := rfl
     simpa only [zero_add] using (mem_friezeBlock_shift hd hdiv hE hΓE h0 i hyΓ).1 hy
   · rintro ⟨Γ, hyΓ, k, hk, hky, hmod⟩
-    have hΓE : E Γ ∈ cycleFinset π Γ.1 := mem_cycleFinset.2 (hE Γ)
+    have hΓE : E Γ ∈ cycleFinset π Γ.val := mem_cycleFinset.2 (hE Γ)
     have h0 : (π ^ 0) (E Γ) = E Γ := rfl
     exact (mem_friezeBlock_shift hd hdiv hE hΓE h0 i hyΓ).2
       ⟨k, hk, hky, by simpa only [zero_add] using hmod⟩
 
 theorem friezeBlock_mod {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) {E : G → Y}
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) (i : ℕ) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) (i : ℕ) :
     friezeBlock π G d E i = friezeBlock π G d E (i % d) := by
   ext y
   rw [mem_friezeBlock_aux hd hdiv hE i, mem_friezeBlock_aux hd hdiv hE (i % d)]
@@ -305,7 +311,7 @@ theorem friezeBlock_mod {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
 /-- Applying `π` advances the `i`-th frieze block to the `(i + 1) mod d`-th frieze block. -/
 theorem image_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) {E : G → Y}
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) (i : ℕ) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) (i : ℕ) :
     (friezeBlock π G d E i).image π = friezeBlock π G d E ((i + 1) % d) := by
   rw [← friezeBlock_mod hd hdiv hE (i + 1)]
   ext y
@@ -320,23 +326,23 @@ theorem image_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ
     refine ⟨π⁻¹ y, ?_, by simp⟩
     rw [mem_friezeBlock_aux hd hdiv hE] at hy ⊢
     obtain ⟨Γ, hyΓ, k, hk, hky, hmod⟩ := hy
-    have hΓE : E Γ ∈ cycleFinset π Γ.1 := mem_cycleFinset.2 (hE Γ)
-    have hyinv : π⁻¹ y ∈ cycleFinset π Γ.1 :=
-      (apply_mem_cycleFinset_iff π Γ.1 _).1 (by simpa using hyΓ)
-    let k' := (k + cycleLen π Γ.1 - 1) % cycleLen π Γ.1
-    refine ⟨Γ, hyinv, k', Nat.mod_lt _ (cycleLen_pos π Γ.1), ?_, ?_⟩
-    · have hpow : (π ^ k') (E Γ) = (π ^ (k + cycleLen π Γ.1 - 1)) (E Γ) :=
+    have hΓE : E Γ ∈ cycleFinset π Γ.val := mem_cycleFinset.2 (hE Γ)
+    have hyinv : π⁻¹ y ∈ cycleFinset π Γ.val :=
+      (apply_mem_cycleFinset_iff π Γ.val _).1 (by simpa using hyΓ)
+    let k' := (k + cycleLen π Γ.val - 1) % cycleLen π Γ.val
+    refine ⟨Γ, hyinv, k', Nat.mod_lt _ (cycleLen_pos π Γ.val), ?_, ?_⟩
+    · have hpow : (π ^ k') (E Γ) = (π ^ (k + cycleLen π Γ.val - 1)) (E Γ) :=
         (pow_apply_eq_pow_apply_iff_modEq hΓE).2 (Nat.mod_modEq _ _)
       apply π.injective
       rw [hpow, ← Perm.mul_apply, ← pow_succ',
-        Nat.sub_add_cancel (Nat.le_add_left_of_le (cycleLen_pos π Γ.1)),
+        Nat.sub_add_cancel (Nat.le_add_left_of_le (cycleLen_pos π Γ.val)),
         (pow_apply_eq_pow_apply_iff_modEq hΓE).2 (Nat.add_mod_right k _), hky]
       simp
-    · rw [Nat.mod_mod_of_dvd _ (hdiv Γ.1 Γ.2)]
-      obtain ⟨m, hm⟩ := hdiv Γ.1 Γ.2
-      have h1 : (k + cycleLen π Γ.1 - 1) + 1 ≡ i + 1 [MOD d] := by
-        change (k + cycleLen π Γ.1 - 1 + 1) % d = (i + 1) % d
-        rw [Nat.sub_add_cancel (Nat.le_add_left_of_le (cycleLen_pos π Γ.1)), hm,
+    · rw [Nat.mod_mod_of_dvd _ (hdiv Γ.val Γ.property)]
+      obtain ⟨m, hm⟩ := hdiv Γ.val Γ.property
+      have h1 : (k + cycleLen π Γ.val - 1) + 1 ≡ i + 1 [MOD d] := by
+        change (k + cycleLen π Γ.val - 1 + 1) % d = (i + 1) % d
+        rw [Nat.sub_add_cancel (Nat.le_add_left_of_le (cycleLen_pos π Γ.val)), hm,
           Nat.add_mul_mod_self_left, hmod]
       exact Nat.ModEq.add_right_cancel' 1 h1
 
@@ -351,7 +357,7 @@ private lemma friezeBlock_nonempty {π : Perm Y} {G : Finset (CycleQuotient π)}
 
 theorem friezeBlock_injOn {π : Perm Y} {G : Finset (CycleQuotient π)}
     (hG : G.Nonempty) {d : ℕ} (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ)
-    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     Set.InjOn (friezeBlock π G d E) (Finset.range d) := by
   intro i hi j hj heq
   rw [Finset.mem_coe, Finset.mem_range] at hi hj
@@ -365,7 +371,7 @@ theorem friezeBlock_injOn {π : Perm Y} {G : Finset (CycleQuotient π)}
   obtain ⟨Γ', -, k, _, hky, hmod⟩ := hyi
   have hΓE : E ⟨Γ₀, hΓ₀⟩ ∈ cycleFinset π Γ₀ := mem_cycleFinset.2 (hE ⟨Γ₀, hΓ₀⟩)
   have hΓ' : Γ' = ⟨Γ₀, hΓ₀⟩ := Subtype.ext
-    ((mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.1 k _).2
+    ((mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.val k _).2
       (mem_cycleFinset.2 (hE Γ')))).symm.trans (hky ▸ mem_cycleFinset.1
         ((pow_apply_mem_cycleFinset_iff π Γ₀ i _).2 hΓE)))
   rw [hΓ'] at hky
@@ -376,7 +382,7 @@ theorem friezeBlock_injOn {π : Perm Y} {G : Finset (CycleQuotient π)}
 
 private lemma disjoint_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ)
-    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1)
+    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val)
     {i j : ℕ} (hi : i < d) (hj : j < d) (hij : i ≠ j) :
     _root_.Disjoint (friezeBlock π G d E i) (friezeBlock π G d E j) := by
   rw [Finset.disjoint_left]
@@ -386,7 +392,7 @@ private lemma disjoint_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)}
   obtain ⟨Γ₂, hy₂, k₂, hk₂, hky₂, hmod₂⟩ := hyj
   have hΓ : Γ₁ = Γ₂ := Subtype.ext ((mem_cycleFinset.1 hy₁).symm.trans (mem_cycleFinset.1 hy₂))
   subst hΓ
-  have hΓE : E Γ₁ ∈ cycleFinset π Γ₁.1 := mem_cycleFinset.2 (hE Γ₁)
+  have hΓE : E Γ₁ ∈ cycleFinset π Γ₁.val := mem_cycleFinset.2 (hE Γ₁)
   obtain ⟨k, -, hk_uniq⟩ := existsUnique_lt_cycleLen_pow_eq hΓE hy₁
   have hk12 : k₁ = k₂ := (hk_uniq k₁ ⟨hk₁, hky₁⟩).trans (hk_uniq k₂ ⟨hk₂, hky₂⟩).symm
   subst hk12
@@ -399,7 +405,7 @@ and cross-section `E`. -/
 @[expose]
 def frieze (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty) (d : ℕ)
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     Finpartition (G.biUnion (cycleFinset π)) where
   parts := (Finset.range d).image (friezeBlock π G d E)
   supIndep := by
@@ -416,7 +422,7 @@ def frieze (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty) (d : 
     constructor
     · rintro ⟨i, _, hy⟩
       rw [mem_friezeBlock_aux hd hdiv hE] at hy
-      obtain ⟨Γ, hyΓ, -⟩ := hy; exact ⟨Γ.1, Γ.2, hyΓ⟩
+      obtain ⟨Γ, hyΓ, -⟩ := hy; exact ⟨Γ.val, Γ.property, hyΓ⟩
     · rintro ⟨Γ, hΓ, hyΓ⟩
       have hΓE : E ⟨Γ, hΓ⟩ ∈ cycleFinset π Γ := mem_cycleFinset.2 (hE ⟨Γ, hΓ⟩)
       obtain ⟨k, ⟨hk, hky⟩, -⟩ := existsUnique_lt_cycleLen_pow_eq hΓE hyΓ
@@ -431,13 +437,13 @@ def frieze (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty) (d : 
 @[simp]
 theorem frieze_parts (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty) (d : ℕ)
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     (frieze π G hG d hd hdiv E hE).parts = (Finset.range d).image (friezeBlock π G d E) := rfl
 
 /-- A frieze of modulus `d` has exactly `d` blocks. -/
 theorem frieze_card_parts (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty) (d : ℕ)
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     #(frieze π G hG d hd hdiv E hE).parts = d := by
   rw [frieze_parts, Finset.card_image_of_injOn (friezeBlock_injOn hG hd hdiv hE),
     Finset.card_range]
@@ -445,7 +451,7 @@ theorem frieze_card_parts (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.
 /-- `π` permutes the blocks of a frieze cyclically, so `π` stabilizes the frieze. -/
 theorem frieze_stabilized_parts (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty)
     (d : ℕ) (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     (frieze π G hG d hd hdiv E hE).parts.image (Finset.image π) =
       (frieze π G hG d hd hdiv E hE).parts := by
   ext B
@@ -469,7 +475,7 @@ modulus `d`. -/
 def IsFriezeOf (π : Perm Y) (G : Finset (CycleQuotient π)) (d : ℕ)
     (F : Finpartition (G.biUnion (cycleFinset π))) : Prop :=
   ∃ (hG : G.Nonempty) (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ)
-    (E : G → Y) (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1),
+    (E : G → Y) (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val),
     F = frieze π G hG d hd hdiv E hE
 
 /-- Definitional unfolding of `Equiv.Perm.IsFriezeOf`. -/
@@ -477,7 +483,7 @@ theorem isFriezeOf_def (π : Perm Y) (G : Finset (CycleQuotient π)) (d : ℕ)
     (F : Finpartition (G.biUnion (cycleFinset π))) :
     IsFriezeOf π G d F =
       (∃ (hG : G.Nonempty) (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ)
-        (E : G → Y) (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1),
+        (E : G → Y) (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val),
         F = frieze π G hG d hd hdiv E hE) := rfl
 
 /-- Decidability of `Equiv.Perm.IsFriezeOf`. -/
@@ -487,7 +493,7 @@ instance instDecidableIsFriezeOf (π : Perm Y) (G : Finset (CycleQuotient π)) (
     if hd : 0 < d then
       if hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ then
         decidable_of_iff
-          (∃ E : G → Y, ∃ hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1,
+          (∃ E : G → Y, ∃ hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val,
             F = frieze π G hG d hd hdiv E hE)
           ⟨fun ⟨E, hE, hF⟩ ↦ ⟨hG, hd, hdiv, E, hE, hF⟩,
             fun ⟨_, _, _, E, hE, hF⟩ ↦ ⟨E, hE, hF⟩⟩
@@ -498,7 +504,7 @@ instance instDecidableIsFriezeOf (π : Perm Y) (G : Finset (CycleQuotient π)) (
 /-- Iterating `π ^ j` shifts the `i₀`-th frieze block to the `(i₀ + j) % d`-th frieze block. -/
 theorem image_pow_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)} {d : ℕ}
     (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) {E : G → Y}
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) (i₀ j : ℕ) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) (i₀ j : ℕ) :
     (friezeBlock π G d E i₀).image (π ^ j : Perm Y) = friezeBlock π G d E ((i₀ + j) % d) := by
   induction j with
   | zero => simp [friezeBlock_mod hd hdiv hE]
@@ -510,7 +516,7 @@ theorem image_pow_friezeBlock {π : Perm Y} {G : Finset (CycleQuotient π)} {d :
 
 private lemma frieze_parts_eq_image_pow_part {π : Perm Y} {G : Finset (CycleQuotient π)}
     (hG : G.Nonempty) {d : ℕ} (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ)
-    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1)
+    {E : G → Y} (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val)
     {y₀ : Y} (hy₀ : y₀ ∈ G.biUnion (cycleFinset π)) :
     (frieze π G hG d hd hdiv E hE).parts =
       (Finset.range d).image fun j ↦
@@ -544,11 +550,11 @@ theorem card_filter_isFriezeOf {π : Perm Y} {G : Finset (CycleQuotient π)}
   let y₀ : Y := (cycleFinset_nonempty π Γ₀).choose
   have hy₀ : y₀ ∈ cycleFinset π Γ₀ := (cycleFinset_nonempty π Γ₀).choose_spec
   have hy₀_mem : y₀ ∈ G.biUnion (cycleFinset π) := Finset.mem_biUnion.2 ⟨Γ₀, hΓ₀, hy₀⟩
-  let ref : G → Y := fun Γ ↦ if Γ.1 = Γ₀ then y₀ else (cycleFinset_nonempty π Γ.1).choose
-  have href : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (ref Γ) = Γ.1 := fun Γ ↦ by
+  let ref : G → Y := fun Γ ↦ if Γ.val = Γ₀ then y₀ else (cycleFinset_nonempty π Γ.val).choose
+  have href : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (ref Γ) = Γ.val := fun Γ ↦ by
     dsimp [ref]; split_ifs with h
     · exact h ▸ mem_cycleFinset.1 hy₀
-    · exact mem_cycleFinset.1 (cycleFinset_nonempty π Γ.1).choose_spec
+    · exact mem_cycleFinset.1 (cycleFinset_nonempty π Γ.val).choose_spec
   let G' := G.erase Γ₀
   rw [← Fintype.card_subtype]
   have hcard : Fintype.card (G' → Fin d) = d ^ (G.card - 1) := by
@@ -557,102 +563,102 @@ theorem card_filter_isFriezeOf {π : Perm Y} {G : Finset (CycleQuotient π)}
   rw [← hcard]
   refine Fintype.card_congr ?_
   have hex_uniq : ∀ (F : Finpartition (G.biUnion (cycleFinset π))), IsFriezeOf π G d F →
-      ∀ Γ : G, ∃! r : Fin d, ∀ y ∈ cycleFinset π Γ.1,
-        (y ∈ F.part y₀ ↔ ∃ k < cycleLen π Γ.1, (π ^ k) (ref Γ) = y ∧ k % d = r.1) := by
+      ∀ Γ : G, ∃! r : Fin d, ∀ y ∈ cycleFinset π Γ.val,
+        (y ∈ F.part y₀ ↔ ∃ k < cycleLen π Γ.val, (π ^ k) (ref Γ) = y ∧ k % d = r.val) := by
     rintro F ⟨hG', hd', hdiv', E, hE, rfl⟩ Γ
     have hB₀ := (frieze π G hG' d hd' hdiv' E hE).part_mem.2 hy₀_mem
     obtain ⟨i, _, hiB₀⟩ := Finset.mem_image.1 (by simpa only [frieze_parts] using hB₀)
-    have hΓref : ref Γ ∈ cycleFinset π Γ.1 := mem_cycleFinset.2 (href Γ)
-    have hΓE : E Γ ∈ cycleFinset π Γ.1 := mem_cycleFinset.2 (hE Γ)
+    have hΓref : ref Γ ∈ cycleFinset π Γ.val := mem_cycleFinset.2 (href Γ)
+    have hΓE : E Γ ∈ cycleFinset π Γ.val := mem_cycleFinset.2 (hE Γ)
     obtain ⟨a, ⟨_, hay⟩, -⟩ := existsUnique_lt_cycleLen_pow_eq hΓref hΓE
     refine ⟨⟨(a + i) % d, Nat.mod_lt _ hd⟩, fun y hy ↦ ?_, fun r hr ↦ ?_⟩
     · rw [← hiB₀]
       exact mem_friezeBlock_shift hd' hdiv' hE hΓref hay i hy
-    · have hmem : (π ^ ((a + i) % cycleLen π Γ.1)) (ref Γ) ∈ friezeBlock π G d E i := by
+    · have hmem : (π ^ ((a + i) % cycleLen π Γ.val)) (ref Γ) ∈ friezeBlock π G d E i := by
         rw [mem_friezeBlock_shift hd' hdiv' hE hΓref hay i
-          ((pow_apply_mem_cycleFinset_iff π Γ.1 _ _).2 hΓref)]
-        exact ⟨(a + i) % cycleLen π Γ.1, Nat.mod_lt _ (cycleLen_pos π Γ.1), rfl,
-          Nat.mod_mod_of_dvd _ (hdiv' Γ.1 Γ.2)⟩
+          ((pow_apply_mem_cycleFinset_iff π Γ.val _ _).2 hΓref)]
+        exact ⟨(a + i) % cycleLen π Γ.val, Nat.mod_lt _ (cycleLen_pos π Γ.val), rfl,
+          Nat.mod_mod_of_dvd _ (hdiv' Γ.val Γ.property)⟩
       rw [hiB₀] at hmem
       obtain ⟨k, hk, hky, hkmod⟩ :=
-        (hr _ ((pow_apply_mem_cycleFinset_iff π Γ.1 _ _).2 hΓref)).1 hmem
-      have hkeq : k = (a + i) % cycleLen π Γ.1 :=
+        (hr _ ((pow_apply_mem_cycleFinset_iff π Γ.val _ _).2 hΓref)).1 hmem
+      have hkeq : k = (a + i) % cycleLen π Γ.val :=
         ((pow_apply_eq_pow_apply_iff_modEq hΓref).1 hky).eq_of_lt_of_lt hk
-          (Nat.mod_lt _ (cycleLen_pos π Γ.1))
+          (Nat.mod_lt _ (cycleLen_pos π Γ.val))
       subst hkeq
-      rw [Nat.mod_mod_of_dvd _ (hdiv' Γ.1 Γ.2)] at hkmod
+      rw [Nat.mod_mod_of_dvd _ (hdiv' Γ.val Γ.property)] at hkmod
       exact Fin.ext hkmod.symm
   let toTuple : {F : Finpartition (G.biUnion (cycleFinset π)) // IsFriezeOf π G d F} →
       (G' → Fin d) := fun F ⟨Γ, hΓ⟩ ↦
-    (hex_uniq F.1 F.2 ⟨Γ, Finset.mem_of_mem_erase hΓ⟩).choose
+    (hex_uniq F.val F.property ⟨Γ, Finset.mem_of_mem_erase hΓ⟩).choose
   let fromTuple : (G' → Fin d) → {F : Finpartition (G.biUnion (cycleFinset π)) //
       IsFriezeOf π G d F} := fun c ↦
-    let E : G → Y := fun Γ ↦ if h : Γ.1 ∈ G' then (π ^ (c ⟨Γ.1, h⟩).1) (ref Γ) else y₀
-    have hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1 := fun Γ ↦ by
+    let E : G → Y := fun Γ ↦ if h : Γ.val ∈ G' then (π ^ (c ⟨Γ.val, h⟩).val) (ref Γ) else y₀
+    have hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val := fun Γ ↦ by
       dsimp [E]; split_ifs with h
-      · exact mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ.1 _ _).2
+      · exact mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ.val _ _).2
           (mem_cycleFinset.2 (href Γ)))
-      · have hEq : Γ.1 = Γ₀ := by by_contra hne; exact h (Finset.mem_erase.2 ⟨hne, Γ.2⟩)
+      · have hEq : Γ.val = Γ₀ := by by_contra hne; exact h (Finset.mem_erase.2 ⟨hne, Γ.property⟩)
         exact hEq ▸ mem_cycleFinset.1 hy₀
     ⟨frieze π G hG d hd hdiv E hE, ⟨hG, hd, hdiv, E, hE, rfl⟩⟩
   refine Equiv.ofBijective toTuple ⟨?_, ?_⟩
   · intro F₁ F₂ hEq
-    obtain ⟨hG₁, hd₁, hdiv₁, E₁, hE₁, hF₁⟩ := F₁.2
-    obtain ⟨hG₂, hd₂, hdiv₂, E₂, hE₂, hF₂⟩ := F₂.2
+    obtain ⟨hG₁, hd₁, hdiv₁, E₁, hE₁, hF₁⟩ := F₁.property
+    obtain ⟨hG₂, hd₂, hdiv₂, E₂, hE₂, hF₂⟩ := F₂.property
     refine Subtype.ext (Finpartition.ext ?_)
     rw [hF₁, hF₂, frieze_parts_eq_image_pow_part hG₁ hd₁ hdiv₁ hE₁ hy₀_mem,
       frieze_parts_eq_image_pow_part hG₂ hd₂ hdiv₂ hE₂ hy₀_mem]
     congr 1; ext j
-    suffices hpart : F₁.1.part y₀ = F₂.1.part y₀ by rw [← hF₁, ← hF₂, hpart]
+    suffices hpart : F₁.val.part y₀ = F₂.val.part y₀ by rw [← hF₁, ← hF₂, hpart]
     ext y
     by_cases hyG : y ∈ G.biUnion (cycleFinset π)
     · obtain ⟨Γ, hΓG, hyΓ⟩ := Finset.mem_biUnion.1 hyG
       by_cases hΓ₀' : Γ = Γ₀
       · have hΓ_eq : (⟨Γ, hΓG⟩ : G) = ⟨Γ₀, hΓ₀⟩ := Subtype.ext hΓ₀'
         have href₀ : ref ⟨Γ, hΓG⟩ = y₀ := by rw [hΓ_eq]; simp [ref]
-        have h1 := (hex_uniq F₁.1 F₁.2 ⟨Γ, hΓG⟩).choose_spec.1
-        have h2 := (hex_uniq F₂.1 F₂.2 ⟨Γ, hΓG⟩).choose_spec.1
-        obtain ⟨k₁, hk₁, hk1y, hk1r⟩ := (h1 y₀ (hΓ₀' ▸ hy₀)).1 (F₁.1.mem_part hy₀_mem)
-        obtain ⟨k₂, hk₂, hk2y, hk2r⟩ := (h2 y₀ (hΓ₀' ▸ hy₀)).1 (F₂.1.mem_part hy₀_mem)
+        have h1 := (hex_uniq F₁.val F₁.property ⟨Γ, hΓG⟩).choose_spec.1
+        have h2 := (hex_uniq F₂.val F₂.property ⟨Γ, hΓG⟩).choose_spec.1
+        obtain ⟨k₁, hk₁, hk1y, hk1r⟩ := (h1 y₀ (hΓ₀' ▸ hy₀)).1 (F₁.val.mem_part hy₀_mem)
+        obtain ⟨k₂, hk₂, hk2y, hk2r⟩ := (h2 y₀ (hΓ₀' ▸ hy₀)).1 (F₂.val.mem_part hy₀_mem)
         rw [href₀] at hk1y hk2y
         obtain ⟨k₀, -, hk₀⟩ := existsUnique_lt_cycleLen_pow_eq (hΓ₀' ▸ hy₀) (hΓ₀' ▸ hy₀)
         have hk1_0 : k₁ = 0 := (hk₀ k₁ ⟨hk₁, hk1y⟩).trans (hk₀ 0 ⟨cycleLen_pos _ _, rfl⟩).symm
         have hk2_0 : k₂ = 0 := (hk₀ k₂ ⟨hk₂, hk2y⟩).trans (hk₀ 0 ⟨cycleLen_pos _ _, rfl⟩).symm
-        have hr_eq : (hex_uniq F₁.1 F₁.2 ⟨Γ, hΓG⟩).choose =
-            (hex_uniq F₂.1 F₂.2 ⟨Γ, hΓG⟩).choose :=
+        have hr_eq : (hex_uniq F₁.val F₁.property ⟨Γ, hΓG⟩).choose =
+            (hex_uniq F₂.val F₂.property ⟨Γ, hΓG⟩).choose :=
           Fin.ext (by rw [← hk1r, ← hk2r, hk1_0, hk2_0])
         rw [h1 y hyΓ, h2 y hyΓ, hr_eq]
       · have hΓG' : Γ ∈ G' := Finset.mem_erase.2 ⟨hΓ₀', hΓG⟩
-        have hc : (hex_uniq F₁.1 F₁.2 ⟨Γ, hΓG⟩).choose =
-            (hex_uniq F₂.1 F₂.2 ⟨Γ, hΓG⟩).choose := congrFun hEq ⟨Γ, hΓG'⟩
-        rw [(hex_uniq F₁.1 F₁.2 ⟨Γ, hΓG⟩).choose_spec.1 y hyΓ,
-          (hex_uniq F₂.1 F₂.2 ⟨Γ, hΓG⟩).choose_spec.1 y hyΓ, hc]
-    · have hnot1 : y ∉ F₁.1.part y₀ := fun h ↦ hyG (F₁.1.part_subset y₀ h)
-      have hnot2 : y ∉ F₂.1.part y₀ := fun h ↦ hyG (F₂.1.part_subset y₀ h)
+        have hc : (hex_uniq F₁.val F₁.property ⟨Γ, hΓG⟩).choose =
+            (hex_uniq F₂.val F₂.property ⟨Γ, hΓG⟩).choose := congrFun hEq ⟨Γ, hΓG'⟩
+        rw [(hex_uniq F₁.val F₁.property ⟨Γ, hΓG⟩).choose_spec.1 y hyΓ,
+          (hex_uniq F₂.val F₂.property ⟨Γ, hΓG⟩).choose_spec.1 y hyΓ, hc]
+    · have hnot1 : y ∉ F₁.val.part y₀ := fun h ↦ hyG (F₁.val.part_subset y₀ h)
+      have hnot2 : y ∉ F₂.val.part y₀ := fun h ↦ hyG (F₂.val.part_subset y₀ h)
       simp only [hnot1, hnot2]
   · intro c
     refine ⟨fromTuple c, funext fun ⟨Γ, hΓ⟩ ↦ ?_⟩
     have hΓG : Γ ∈ G := Finset.mem_of_mem_erase hΓ
-    let E : G → Y := fun Γ' ↦ if h : Γ'.1 ∈ G' then (π ^ (c ⟨Γ'.1, h⟩).1) (ref Γ') else y₀
-    have hE : ∀ Γ' : G, Quotient.mk (SameCycle.setoid π) (E Γ') = Γ'.1 := fun Γ' ↦ by
-      by_cases h : Γ'.1 ∈ G'
+    let E : G → Y := fun Γ' ↦ if h : Γ'.val ∈ G' then (π ^ (c ⟨Γ'.val, h⟩).val) (ref Γ') else y₀
+    have hE : ∀ Γ' : G, Quotient.mk (SameCycle.setoid π) (E Γ') = Γ'.val := fun Γ' ↦ by
+      by_cases h : Γ'.val ∈ G'
       · simp only [E, dite_eq_left h]
-        exact mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.1 _ _).2
+        exact mem_cycleFinset.1 ((pow_apply_mem_cycleFinset_iff π Γ'.val _ _).2
           (mem_cycleFinset.2 (href Γ')))
-      · have hEq : Γ'.1 = Γ₀ := by by_contra hne; exact h (Finset.mem_erase.2 ⟨hne, Γ'.2⟩)
+      · have hEq : Γ'.val = Γ₀ := by by_contra hne; exact h (Finset.mem_erase.2 ⟨hne, Γ'.property⟩)
         simp only [E, dite_eq_right h]; exact hEq ▸ mem_cycleFinset.1 hy₀
     have hB₀ : friezeBlock π G d E 0 ∈ (frieze π G hG d hd hdiv E hE).parts := by
       rw [frieze_parts]; exact Finset.mem_image_of_mem _ (Finset.mem_range.2 hd)
-    have hpart_eq : (fromTuple c).1.part y₀ = friezeBlock π G d E 0 := by
+    have hpart_eq : (fromTuple c).val.part y₀ = friezeBlock π G d E 0 := by
       refine Finpartition.part_eq_of_mem _ hB₀ ?_
       rw [mem_friezeBlock_aux hd hdiv hE 0 y₀]
       exact ⟨⟨Γ₀, hΓ₀⟩, hy₀, 0, cycleLen_pos π Γ₀, by simp [E, G'], rfl⟩
     have hrefΓ : ref ⟨Γ, hΓG⟩ ∈ cycleFinset π Γ := mem_cycleFinset.2 (href ⟨Γ, hΓG⟩)
-    have hE_eq : (π ^ (c ⟨Γ, hΓ⟩).1) (ref ⟨Γ, hΓG⟩) = E ⟨Γ, hΓG⟩ := by simp [E, hΓ]
-    have hspec := (hex_uniq (fromTuple c).1 (fromTuple c).2 ⟨Γ, hΓG⟩)
+    have hE_eq : (π ^ (c ⟨Γ, hΓ⟩).val) (ref ⟨Γ, hΓG⟩) = E ⟨Γ, hΓG⟩ := by simp [E, hΓ]
+    have hspec := (hex_uniq (fromTuple c).val (fromTuple c).property ⟨Γ, hΓG⟩)
     refine hspec.unique hspec.choose_spec.1 fun y hyΓ ↦ ?_
     rw [hpart_eq, mem_friezeBlock_shift hd hdiv hE hrefΓ hE_eq 0 hyΓ]
-    simp only [add_zero, Nat.mod_eq_of_lt (c ⟨Γ, hΓ⟩).2]
+    simp only [add_zero, Nat.mod_eq_of_lt (c ⟨Γ, hΓ⟩).isLt]
 
 end Frieze
 
@@ -857,18 +863,19 @@ theorem zeta_eq_sum_list {r : ℕ} (p : r.Partition) (l : List ℕ)
   rw [Multiset.map_coe, Multiset.sum_coe]
   conv_lhs => rw [← List.ofFn_getElem (xs := l), List.map_ofFn, List.sum_ofFn]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hpos : 0 < l[i.1] := p.parts_pos (hl ▸ List.getElem_mem i.2)
-  change (if l[i.1] % 4 = 0 then l[i.1] else if l[i.1] % 4 = 2 then l[i.1] - 1
-      else (l[i.1] - 1) / 2) =
-    ((if Even l[i.1] then 2 else 1) * (l[i.1] + 1) - 2 * (if l[i.1] % 4 = 2 then 2 else 1)) / 2
-  by_cases h4 : l[i.1] % 4 = 0
-  · have hev : Even l[i.1] := even_iff_two_dvd.2 (by omega)
-    have h2 : ¬ l[i.1] % 4 = 2 := by omega
+  have hpos : 0 < l[i.val] := p.parts_pos (hl ▸ List.getElem_mem i.isLt)
+  change (if l[i.val] % 4 = 0 then l[i.val] else if l[i.val] % 4 = 2 then l[i.val] - 1
+      else (l[i.val] - 1) / 2) =
+    ((if Even l[i.val] then 2 else 1) * (l[i.val] + 1) - 2 * (if l[i.val] % 4 =
+      2 then 2 else 1)) / 2
+  by_cases h4 : l[i.val] % 4 = 0
+  · have hev : Even l[i.val] := even_iff_two_dvd.2 (by omega)
+    have h2 : ¬ l[i.val] % 4 = 2 := by omega
     rw [ite_eq_left h4, ite_eq_left hev, ite_eq_right h2]; omega
-  · by_cases h2 : l[i.1] % 4 = 2
-    · have hev : Even l[i.1] := even_iff_two_dvd.2 (by omega)
+  · by_cases h2 : l[i.val] % 4 = 2
+    · have hev : Even l[i.val] := even_iff_two_dvd.2 (by omega)
       rw [ite_eq_right h4, ite_eq_left h2, ite_eq_left h2, ite_eq_left hev]; omega
-    · have hodd : ¬ Even l[i.1] := by rw [even_iff_two_dvd]; omega
+    · have hodd : ¬ Even l[i.val] := by rw [even_iff_two_dvd]; omega
       rw [ite_eq_right h4, ite_eq_right h2, ite_eq_right h2, ite_eq_right hodd]; omega
 
 /-- Indexed-sum formula for `Nat.Partition.zeta` along `p.parts.sort (· ≥ ·)`. -/
@@ -1193,13 +1200,14 @@ theorem card_filter_partition_eq {r : ℕ} (p : r.Partition) :
 if `σ ≠ 1` and `s = σ.support.card`, then `2 ≤ s` and
 `2 * σ.partition.beta + 2 * s * r ≤ 2 * r ^ 2 + s ^ 2`. -/
 theorem two_mul_beta_add_le_of_ne_one {r : ℕ} {σ : Perm (Fin r)} (hσ : σ ≠ 1) :
-    2 ≤ σ.support.card ∧
-      2 * σ.partition.beta + 2 * σ.support.card * r ≤ 2 * r ^ 2 + σ.support.card ^ 2 := by
-  have hs_ge2 : 2 ≤ σ.support.card := two_le_card_support_of_ne_one hσ
+    2 ≤ σ.supportFinset.card ∧
+      2 * σ.partition.beta + 2 * σ.supportFinset.card * r ≤
+        2 * r ^ 2 + σ.supportFinset.card ^ 2 := by
+  have hs_ge2 : 2 ≤ σ.supportFinset.card := two_le_card_supportFinset_of_ne_one hσ
   refine ⟨hs_ge2, ?_⟩
-  let s := σ.support.card
+  let s := σ.supportFinset.card
   let f := r - s
-  have hsr : s ≤ r := by simpa [s] using σ.support.card_le_univ
+  have hsr : s ≤ r := by simpa [s] using σ.supportFinset.card_le_univ
   have hrf : r = s + f := by omega
   let m := σ.cycleType
   have hm_sum : m.sum = s := sum_cycleType σ

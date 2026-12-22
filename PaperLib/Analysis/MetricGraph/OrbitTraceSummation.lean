@@ -28,6 +28,11 @@ rayless metric multigraph `G : MetricGraph V BEdge Empty`:
   `MetricGraph.orbitMultLen`, `MetricGraph.orbitMultWeight`
 - `MetricGraph.trace_lengthDiag_mul_diagProp_scatteringMatrix_pow`
 - `MetricGraph.abs_orbitMultWeight_le_two_mul_totalLen`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,13 +168,13 @@ lemma finite_closedStepList_stepCount [Finite BEdge]
     (G : MetricGraph V BEdge Empty) (n : ℕ) :
     Finite { c : G.ClosedStepList // c.stepCount = n } := by
   let f : { c : G.ClosedStepList // c.stepCount = n } → (Fin n → BEdge × Bool) :=
-    fun c j ↦ c.1.steps[j.1]'(by rw [← ClosedStepList.stepCount_def, c.2]; exact j.2)
+    fun c j ↦ c.val.steps[j.val]'(by rw [← ClosedStepList.stepCount_def, c.property]; exact j.isLt)
   refine Finite.of_injective f fun a b h ↦ Subtype.ext ?_
   ext1
   refine List.ext_getElem (by
-      rw [← ClosedStepList.stepCount_def, ← ClosedStepList.stepCount_def, a.2, b.2])
+      rw [← ClosedStepList.stepCount_def, ← ClosedStepList.stepCount_def, a.property, b.property])
     fun i hi1 _ ↦ ?_
-  have hi : i < n := by rw [← ClosedStepList.stepCount_def, a.2] at hi1; exact hi1
+  have hi : i < n := by rw [← ClosedStepList.stepCount_def, a.property] at hi1; exact hi1
   exact congrFun h ⟨i, hi⟩
 
 lemma finite_periodicOrbit_stepCount [Finite BEdge]
@@ -178,7 +183,7 @@ lemma finite_periodicOrbit_stepCount [Finite BEdge]
   have := G.finite_closedStepList_stepCount n
   let g : { c : G.ClosedStepList // c.stepCount = n } →
       { p : G.PeriodicOrbit // G.orbitStepCount p = n } :=
-    fun c ↦ ⟨PeriodicOrbit.mk c.1, by rw [orbitStepCount_mk, c.2]⟩
+    fun c ↦ ⟨PeriodicOrbit.mk c.val, by rw [orbitStepCount_mk, c.property]⟩
   refine Finite.of_surjective g fun ⟨p, hp⟩ ↦ ?_
   obtain ⟨c, hc⟩ : ∃ c : G.ClosedStepList, PeriodicOrbit.mk c = p := by
     induction p using PeriodicOrbit.ind with | h c => exact ⟨c, rfl⟩
@@ -192,9 +197,9 @@ lemma finite_periodicOrbit_edgeMult_eq [Finite BEdge] [DecidableEq BEdge]
   have hfin := G.finite_periodicOrbit_length_le R
   let f : { p : G.PeriodicOrbit // p.edgeMult = α } →
       { p : G.PeriodicOrbit // G.orbitLength p ≤ R } := fun p ↦
-    ⟨p.1, by rw [G.orbitLength_eq_sum_edgeMult p.1, p.2]⟩
+    ⟨p.val, by rw [G.orbitLength_eq_sum_edgeMult p.val, p.property]⟩
   exact Finite.of_injective f fun a b h ↦
-    Subtype.ext (congrArg (fun x : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦ x.1) h)
+    Subtype.ext (congrArg (fun x : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦ x.val) h)
 
 /-- Sum of `G.primLength p * G.scatteringWeight p` over all periodic orbits `p` with fixed
 edge-multiplicity vector `α : BEdge → ℕ`. -/
@@ -203,7 +208,7 @@ noncomputable def orbitMultWeight [Fintype BEdge] [DecidableEq BEdge]
   let _ : Fintype { p : G.PeriodicOrbit // p.edgeMult = α } :=
     @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq α)
   ∑ p : { p : G.PeriodicOrbit // p.edgeMult = α },
-    G.primLength p.1 * G.scatteringWeight p.1
+    G.primLength p.val * G.scatteringWeight p.val
 
 lemma orbitMultWeight_def [Fintype BEdge] [DecidableEq BEdge]
     (G : MetricGraph V BEdge Empty) (α : BEdge → ℕ) :
@@ -211,22 +216,22 @@ lemma orbitMultWeight_def [Fintype BEdge] [DecidableEq BEdge]
       let _ : Fintype { p : G.PeriodicOrbit // p.edgeMult = α } :=
         @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq α)
       ∑ p : { p : G.PeriodicOrbit // p.edgeMult = α },
-        G.primLength p.1 * G.scatteringWeight p.1 := by rfl
+        G.primLength p.val * G.scatteringWeight p.val := by rfl
 
 lemma orbitMultWeight_zero [Fintype BEdge] [DecidableEq BEdge] (G : MetricGraph V BEdge Empty) :
     G.orbitMultWeight 0 = 0 := by
   classical
   have hemp : IsEmpty { p : G.PeriodicOrbit // p.edgeMult = 0 } :=
     ⟨fun p ↦ by
-      have hsum := p.1.sum_edgeMult
-      rw [p.2] at hsum
+      have hsum := p.val.sum_edgeMult
+      rw [p.property] at hsum
       simp only [Pi.zero_apply, Finset.sum_const_zero] at hsum
-      exact (G.orbitStepCount_pos p.1).ne hsum⟩
+      exact (G.orbitStepCount_pos p.val).ne hsum⟩
   let _ : Fintype { p : G.PeriodicOrbit // p.edgeMult = 0 } :=
     @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq 0)
   rw [orbitMultWeight_def]
   convert Fintype.sum_empty (f := fun p : { p : G.PeriodicOrbit // p.edgeMult = 0 } ↦
-    G.primLength p.1 * G.scatteringWeight p.1)
+    G.primLength p.val * G.scatteringWeight p.val)
 
 private lemma list_eq_flatten_replicate_of_rotate_eq {α : Type*} (l : List α) (_hl : l ≠ [])
     {d : ℕ} (hd_pos : 0 < d) (hd_lt : d < l.length) (hrot : l.rotate d = l) :
@@ -380,20 +385,20 @@ private lemma rotate_flatten_replicate {α : Type*} (l : List α) (m k : ℕ) :
     rw [← List.rotate_rotate, ← List.rotate_rotate, ih, flatten_replicate_rotate_one]
 
 private lemma sum_fin_map_eq_list_sum {α : Type*} (l : List α) (f : α → ℝ) :
-    (∑ j : Fin l.length, f (l[j.1])) = (l.map f).sum := by
+    (∑ j : Fin l.length, f (l[j.val])) = (l.map f).sum := by
   induction l with
   | nil => simp
   | cons a tl ih =>
-    change (∑ j : Fin (tl.length + 1), f ((a :: tl)[j.1])) = f a + (tl.map f).sum
+    change (∑ j : Fin (tl.length + 1), f ((a :: tl)[j.val])) = f a + (tl.map f).sum
     rw [Fin.sum_univ_succ]
     simp [ih]
 
 private lemma prod_fin_map_eq_list_prod {α M : Type*} [CommMonoid M] (l : List α) (f : α → M) :
-    (∏ j : Fin l.length, f (l[j.1])) = (l.map f).prod := by
+    (∏ j : Fin l.length, f (l[j.val])) = (l.map f).prod := by
   induction l with
   | nil => simp
   | cons a tl ih =>
-    change (∏ j : Fin (tl.length + 1), f ((a :: tl)[j.1])) = f a * (tl.map f).prod
+    change (∏ j : Fin (tl.length + 1), f ((a :: tl)[j.val])) = f a * (tl.map f).prod
     rw [Fin.prod_univ_succ]
     simp [ih]
 
@@ -401,7 +406,7 @@ private lemma sum_fiber_head_edgeLen {G : MetricGraph V BEdge Empty} (p : G.Peri
     {n : ℕ} (hn : G.orbitStepCount p = n)
     [Fintype { c : G.ClosedStepList // c.stepCount = n ∧ PeriodicOrbit.mk c = p }] :
     (∑ c : { c : G.ClosedStepList // c.stepCount = n ∧ PeriodicOrbit.mk c = p },
-      G.edgeLen (c.1.steps.head c.1.nonempty).1) = G.primLength p := by
+      G.edgeLen (c.val.steps.head c.val.nonempty).1) = G.primLength p := by
   classical
   let p₀ := G.takePrim p
   let r := G.repetitionCount p
@@ -461,9 +466,10 @@ private lemma sum_fiber_head_edgeLen {G : MetricGraph V BEdge Empty} (p : G.Peri
   let eFin : Fin n₀ ≃ FType :=
     Equiv.ofBijective
       (fun j : Fin n₀ ↦
-        ⟨c₁.rotate j.1, by rw [ClosedStepList.rotate_stepCount, hc₁_len],
+        ⟨c₁.rotate j.val, by rw [ClosedStepList.rotate_stepCount, hc₁_len],
           by rw [PeriodicOrbit.mk_rotate, hc₁_mk]⟩)
-      ⟨fun j₁ j₂ h ↦ Fin.ext (hc₁_rot_inj j₁.1 j₂.1 j₁.2 j₂.2 (congrArg (fun x ↦ x.1.steps) h)),
+      ⟨fun j₁ j₂ h ↦ Fin.ext (hc₁_rot_inj j₁.val j₂.val j₁.isLt j₂.isLt (congrArg
+          (fun x ↦ x.val.steps) h)),
        fun ⟨c, _hc_len, hc_mk⟩ ↦ by
          have hrot : c₁.steps ~r c.steps := PeriodicOrbit.mk_eq_mk_iff.mp (hc₁_mk.trans hc_mk.symm)
          obtain ⟨m, hm⟩ := hrot
@@ -483,27 +489,27 @@ private lemma sum_fiber_head_edgeLen {G : MetricGraph V BEdge Empty} (p : G.Peri
          rw [ClosedStepList.rotate_steps, ← hmod_n0, hrot_mod]⟩
   rw [← Equiv.sum_comp eFin]
   have hhead (j : Fin n₀) :
-      ((c₁.rotate j.1).steps.head (c₁.rotate j.1).nonempty) =
-        c₀.steps[j.1]'(by simpa [n₀, ClosedStepList.stepCount_def] using j.2) := by
+      ((c₁.rotate j.val).steps.head (c₁.rotate j.val).nonempty) =
+        c₀.steps[j.val]'(by simpa [n₀, ClosedStepList.stepCount_def] using j.isLt) := by
     have hfl : c₁.steps = (List.replicate r c₀.steps).flatten := c₀.iterate_steps r hr
     obtain ⟨r', hr'⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    have h1 : (c₁.rotate j.1).steps = c₁.steps.rotate j.1 := rfl
+    have h1 : (c₁.rotate j.val).steps = c₁.steps.rotate j.val := rfl
     have hlen : c₁.steps.length = r * n₀ := by
       rw [← ClosedStepList.stepCount_def]; exact c₀.iterate_stepCount r hr
-    have hget : c₁.steps[j.1]'(by nlinarith [j.2]) =
-        c₀.steps[j.1]'(by simpa [n₀, ClosedStepList.stepCount_def] using j.2) := by
+    have hget : c₁.steps[j.val]'(by nlinarith [j.isLt]) =
+        c₀.steps[j.val]'(by simpa [n₀, ClosedStepList.stepCount_def] using j.isLt) := by
       simp only [hfl, hr', List.replicate_succ, List.flatten_cons]
-      exact List.getElem_append_left (by simpa [n₀, ClosedStepList.stepCount_def] using j.2)
+      exact List.getElem_append_left (by simpa [n₀, ClosedStepList.stepCount_def] using j.isLt)
     rw [List.head_eq_getElem]
     simp only [h1, List.getElem_rotate, Nat.zero_add]
-    have hmod_lt : j.1 % c₁.steps.length = j.1 := Nat.mod_eq_of_lt (by nlinarith [j.2])
+    have hmod_lt : j.val % c₁.steps.length = j.val := Nat.mod_eq_of_lt (by nlinarith [j.isLt])
     simp_rw [hmod_lt]
     exact hget
-  have hsum_list : (∑ j : Fin n₀, G.edgeLen (c₀.steps[j.1]).1) = c₀.length := by
+  have hsum_list : (∑ j : Fin n₀, G.edgeLen (c₀.steps[j.val]).1) = c₀.length := by
     rw [ClosedStepList.length_def]
     exact sum_fin_map_eq_list_sum c₀.steps (fun s ↦ G.edgeLen s.1)
-  calc ∑ j : Fin n₀, G.edgeLen ((c₁.rotate j.1).steps.head (c₁.rotate j.1).nonempty).1
-      = ∑ j : Fin n₀, G.edgeLen (c₀.steps[j.1]).1 := by
+  calc ∑ j : Fin n₀, G.edgeLen ((c₁.rotate j.val).steps.head (c₁.rotate j.val).nonempty).1
+      = ∑ j : Fin n₀, G.edgeLen (c₀.steps[j.val]).1 := by
         refine Finset.sum_congr rfl fun j _ ↦ by rw [hhead j]
     _ = c₀.length := hsum_list
     _ = G.primLength p := by
@@ -570,11 +576,11 @@ private lemma snoc_cons_last {α : Type*} (k : ℕ) (s₀ u : α) (f : Fin k →
 private lemma snoc_apply_eq_cons_add_one {α : Type*} (m : ℕ) (s₀ : α) (f : Fin m → α)
     (j : Fin (m + 1)) :
     Fin.snoc (α := fun _ ↦ α) f s₀ j = Fin.cons (α := fun _ ↦ α) s₀ f (j + 1) := by
-  by_cases hj : j.1 < m
+  by_cases hj : j.val < m
   · have hm1 : 1 < m + 1 := by omega
     have h1 : (1 : Fin (m + 1)).val = 1 := Nat.mod_eq_of_lt hm1
-    have hcast : j = Fin.castSucc ⟨j.1, hj⟩ := Fin.ext rfl
-    have hj1 : j + 1 = Fin.succ ⟨j.1, hj⟩ := by
+    have hcast : j = Fin.castSucc ⟨j.val, hj⟩ := Fin.ext rfl
+    have hj1 : j + 1 = Fin.succ ⟨j.val, hj⟩ := by
       rw [Fin.ext_iff, Fin.val_add, h1, Fin.val_succ]
       exact Nat.mod_eq_of_lt (by omega)
     rw [hj1, Fin.cons_succ]
@@ -649,8 +655,8 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
     (G : MetricGraph V BEdge Empty) (z : BEdge → ℂ) (m : ℕ) :
     (G.lengthDiag * (G.diagProp z * G.scatteringMatrix) ^ (m + 1)).trace =
       ∑' p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
-        ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-          ∏ e : BEdge, z e ^ p.1.edgeMult e := by
+        ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+          ∏ e : BEdge, z e ^ p.val.edgeMult e := by
   let _ : Fintype { c : G.ClosedStepList // c.stepCount = m + 1 } :=
     @Fintype.ofFinite _ (G.finite_closedStepList_stepCount (m + 1))
   let _ : Fintype { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } :=
@@ -696,9 +702,9 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
   have hsub : (∑ g : Fin (m + 1) → BEdge × Bool,
         (G.edgeLen (g 0).1 : ℂ) * ∏ j : Fin (m + 1), M (g j) (g (j + 1))) =
       ∑ g : CSub,
-        (G.edgeLen (g.1 0).1 : ℂ) *
-          ((∏ j : Fin (m + 1), z (g.1 j).1) *
-            ((∏ j : Fin (m + 1), G.stepScattering (g.1 j) (g.1 (j + 1)) : ℝ) : ℂ)) := by
+        (G.edgeLen (g.val 0).1 : ℂ) *
+          ((∏ j : Fin (m + 1), z (g.val j).1) *
+            ((∏ j : Fin (m + 1), G.stepScattering (g.val j) (g.val (j + 1)) : ℝ) : ℂ)) := by
     classical
     have hsplit (g : Fin (m + 1) → BEdge × Bool) :
         (G.edgeLen (g 0).1 : ℂ) * ∏ j : Fin (m + 1), M (g j) (g (j + 1)) =
@@ -727,115 +733,115 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
               ∀ j : Fin (m + 1), G.stepTgt (g j) = G.stepSrc (g (j + 1))) } ≃ CSub :=
       Equiv.subtypeEquivRight fun _ ↦ by simp
     exact Equiv.sum_comp eFilt (fun g : CSub ↦
-      (G.edgeLen (g.1 0).1 : ℂ) *
-        ((∏ j : Fin (m + 1), z (g.1 j).1) *
-          ((∏ j : Fin (m + 1), G.stepScattering (g.1 j) (g.1 (j + 1)) : ℝ) : ℂ)))
+      (G.edgeLen (g.val 0).1 : ℂ) *
+        ((∏ j : Fin (m + 1), z (g.val j).1) *
+          ((∏ j : Fin (m + 1), G.stepScattering (g.val j) (g.val (j + 1)) : ℝ) : ℂ)))
   let eC : CSub ≃ { c : G.ClosedStepList // c.stepCount = m + 1 } :=
-    { toFun := fun g ↦ ⟨funToClosedStepList g.1 g.2, by
+    { toFun := fun g ↦ ⟨funToClosedStepList g.val g.property, by
         simp [funToClosedStepList, ClosedStepList.stepCount_def]⟩
       invFun := fun c ↦
-        have hc : c.1.steps.length = m + 1 := by
-          rw [← ClosedStepList.stepCount_def, c.2]
-        ⟨fun j ↦ c.1.steps[j.1]'(hc.symm ▸ j.2),
+        have hc : c.val.steps.length = m + 1 := by
+          rw [← ClosedStepList.stepCount_def, c.property]
+        ⟨fun j ↦ c.val.steps[j.val]'(hc.symm ▸ j.isLt),
         fun j ↦ by
           have hzip_mem :
-              (c.1.steps[j.1]'(hc.symm ▸ j.2),
-                c.1.steps[(j + 1).1]'(hc.symm ▸ (j + 1).2))
-              ∈ c.1.steps.zip (c.1.steps.rotate 1) := by
-            have hlen_zip : (c.1.steps.zip (c.1.steps.rotate 1)).length = m + 1 := by
+              (c.val.steps[j.val]'(hc.symm ▸ j.isLt),
+                c.val.steps[(j + 1).val]'(hc.symm ▸ (j + 1).isLt))
+              ∈ c.val.steps.zip (c.val.steps.rotate 1) := by
+            have hlen_zip : (c.val.steps.zip (c.val.steps.rotate 1)).length = m + 1 := by
               simp [hc]
-            have hmem := List.getElem_mem (l := c.1.steps.zip (c.1.steps.rotate 1))
-              (n := j.1) (by omega)
-            have hj_eq : (c.1.steps.zip (c.1.steps.rotate 1))[j.1]'(by omega) =
-                (c.1.steps[j.1]'(hc.symm ▸ j.2),
-                  c.1.steps[(j + 1).1]'(hc.symm ▸ (j + 1).2)) := by
+            have hmem := List.getElem_mem (l := c.val.steps.zip (c.val.steps.rotate 1))
+              (n := j.val) (by omega)
+            have hj_eq : (c.val.steps.zip (c.val.steps.rotate 1))[j.val]'(by omega) =
+                (c.val.steps[j.val]'(hc.symm ▸ j.isLt),
+                  c.val.steps[(j + 1).val]'(hc.symm ▸ (j + 1).isLt)) := by
               rw [List.getElem_zip, List.getElem_rotate]
               congr 1
-              have hm0 : (j.1 + 1) % c.1.steps.length = (j + 1).1 := by
+              have hm0 : (j.val + 1) % c.val.steps.length = (j + 1).val := by
                 rw [hc]
                 by_cases hm_zero : m = 0
                 · subst hm_zero
-                  have hj0 : j.1 = 0 := by omega
-                  have hj1 : (j + 1).1 = 0 := by omega
+                  have hj0 : j.val = 0 := by omega
+                  have hj1 : (j + 1).val = 0 := by omega
                   rw [hj0, hj1]
                 · have hm1 : 1 < m + 1 := by omega
                   simp [Fin.val_add, Nat.mod_eq_of_lt hm1]
-              have hst (a b : ℕ) (ha : a < c.1.steps.length) (hb : b < c.1.steps.length)
-                  (hab : a = b) : c.1.steps[a]'ha = c.1.steps[b]'hb := by
+              have hst (a b : ℕ) (ha : a < c.val.steps.length) (hb : b < c.val.steps.length)
+                  (hab : a = b) : c.val.steps[a]'ha = c.val.steps[b]'hb := by
                 subst hab; rfl
               exact hst _ _ _ _ hm0
             rwa [hj_eq] at hmem
-          exact c.1.isClosed _ hzip_mem⟩
+          exact c.val.isClosed _ hzip_mem⟩
       left_inv := fun g ↦ by
         ext1; funext j
         dsimp [funToClosedStepList]
-        exact List.getElem_ofFn (by rw [List.length_ofFn]; exact j.2)
+        exact List.getElem_ofFn (by rw [List.length_ofFn]; exact j.isLt)
       right_inv := fun c ↦ by
         ext1; ext1
-        have hc : c.1.steps.length = m + 1 := by
-          rw [← ClosedStepList.stepCount_def, c.2]
+        have hc : c.val.steps.length = m + 1 := by
+          rw [← ClosedStepList.stepCount_def, c.property]
         refine List.ext_getElem (by simp [funToClosedStepList, hc]) fun i hi1 hi2 ↦ ?_
         have hi_lt : i < m + 1 := by simpa [hc] using hi2
         dsimp [funToClosedStepList]
         exact List.getElem_ofFn (by rw [List.length_ofFn]; exact hi_lt) }
   have hclosed : (∑ g : CSub,
-        (G.edgeLen (g.1 0).1 : ℂ) *
-          ((∏ j : Fin (m + 1), z (g.1 j).1) *
-            ((∏ j : Fin (m + 1), G.stepScattering (g.1 j) (g.1 (j + 1)) : ℝ) : ℂ))) =
+        (G.edgeLen (g.val 0).1 : ℂ) *
+          ((∏ j : Fin (m + 1), z (g.val j).1) *
+            ((∏ j : Fin (m + 1), G.stepScattering (g.val j) (g.val (j + 1)) : ℝ) : ℂ))) =
       ∑ c : { c : G.ClosedStepList // c.stepCount = m + 1 },
-        (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ) *
-          (((G.scatteringWeight (PeriodicOrbit.mk c.1) : ℝ) : ℂ) *
-            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.1).edgeMult e) := by
+        (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ) *
+          (((G.scatteringWeight (PeriodicOrbit.mk c.val) : ℝ) : ℂ) *
+            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.val).edgeMult e) := by
     rw [← Equiv.sum_comp eC.symm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hc_len : c.1.steps.length = m + 1 := by
-      rw [← ClosedStepList.stepCount_def, c.2]
-    have hhead : (eC.symm c).1 0 = c.1.steps.head c.1.nonempty := by
+    have hc_len : c.val.steps.length = m + 1 := by
+      rw [← ClosedStepList.stepCount_def, c.property]
+    have hhead : (eC.symm c).val 0 = c.val.steps.head c.val.nonempty := by
       rw [List.head_eq_getElem]; rfl
-    have hz_prod : (∏ j : Fin (m + 1), z ((eC.symm c).1 j).1) =
-        ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.1).edgeMult e := by
+    have hz_prod : (∏ j : Fin (m + 1), z ((eC.symm c).val j).1) =
+        ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.val).edgeMult e := by
       simp_rw [PeriodicOrbit.edgeMult_mk, ClosedStepList.edgeMult_def]
       rw [← prod_map_edgeMult]
-      have hfin : (∏ j : Fin c.1.steps.length, z (c.1.steps[j.1]).1) =
-          (c.1.steps.map (fun s ↦ z s.1)).prod :=
-        prod_fin_map_eq_list_prod c.1.steps (fun s ↦ z s.1)
+      have hfin : (∏ j : Fin c.val.steps.length, z (c.val.steps[j.val]).1) =
+          (c.val.steps.map (fun s ↦ z s.1)).prod :=
+        prod_fin_map_eq_list_prod c.val.steps (fun s ↦ z s.1)
       rw [← hfin]
-      refine (Fin.prod_congr' (fun i ↦ z (c.1.steps[i]'(by omega)).1) hc_len.symm).trans ?_
+      refine (Fin.prod_congr' (fun i ↦ z (c.val.steps[i]'(by omega)).1) hc_len.symm).trans ?_
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       rfl
-    have hsc_prod : (∏ j : Fin (m + 1), G.stepScattering ((eC.symm c).1 j)
-        ((eC.symm c).1 (j + 1))) = G.scatteringWeight (PeriodicOrbit.mk c.1) := by
+    have hsc_prod : (∏ j : Fin (m + 1), G.stepScattering ((eC.symm c).val j)
+        ((eC.symm c).val (j + 1))) = G.scatteringWeight (PeriodicOrbit.mk c.val) := by
       rw [scatteringWeight_mk]
-      have hzip_len : (c.1.steps.zip (c.1.steps.rotate 1)).length = m + 1 := by
+      have hzip_len : (c.val.steps.zip (c.val.steps.rotate 1)).length = m + 1 := by
         simp [hc_len]
-      have hfin := prod_fin_map_eq_list_prod (c.1.steps.zip (c.1.steps.rotate 1))
+      have hfin := prod_fin_map_eq_list_prod (c.val.steps.zip (c.val.steps.rotate 1))
         (fun q ↦ G.stepScattering q.1 q.2)
-      have hrhs : (∏ j : Fin (c.1.steps.zip (c.1.steps.rotate 1)).length,
-            G.stepScattering (c.1.steps.zip (c.1.steps.rotate 1))[j.1].1
-              (c.1.steps.zip (c.1.steps.rotate 1))[j.1].2) =
+      have hrhs : (∏ j : Fin (c.val.steps.zip (c.val.steps.rotate 1)).length,
+            G.stepScattering (c.val.steps.zip (c.val.steps.rotate 1))[j.val].1
+              (c.val.steps.zip (c.val.steps.rotate 1))[j.val].2) =
           ∏ j : Fin (m + 1),
-            G.stepScattering (c.1.steps.zip (c.1.steps.rotate 1))[j.1].1
-              (c.1.steps.zip (c.1.steps.rotate 1))[j.1].2 := by
+            G.stepScattering (c.val.steps.zip (c.val.steps.rotate 1))[j.val].1
+              (c.val.steps.zip (c.val.steps.rotate 1))[j.val].2 := by
         simpa [Fin.val_cast] using
           ((Fin.castOrderIso hzip_len.symm).toEquiv.prod_comp
-            (fun j : Fin (c.1.steps.zip (c.1.steps.rotate 1)).length ↦
-              G.stepScattering (c.1.steps.zip (c.1.steps.rotate 1))[j.1].1
-                (c.1.steps.zip (c.1.steps.rotate 1))[j.1].2)).symm
+            (fun j : Fin (c.val.steps.zip (c.val.steps.rotate 1)).length ↦
+              G.stepScattering (c.val.steps.zip (c.val.steps.rotate 1))[j.val].1
+                (c.val.steps.zip (c.val.steps.rotate 1))[j.val].2)).symm
       rw [← hfin, hrhs]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [List.getElem_zip, List.getElem_rotate]
       congr 2
-      have hm0 : (j + 1).1 = (j.1 + 1) % c.1.steps.length := by
+      have hm0 : (j + 1).val = (j.val + 1) % c.val.steps.length := by
         rw [hc_len]
         by_cases hm_zero : m = 0
         · subst hm_zero
-          have hj0 : j.1 = 0 := by omega
-          have hj1 : (j + 1).1 = 0 := by omega
+          have hj0 : j.val = 0 := by omega
+          have hj1 : (j + 1).val = 0 := by omega
           rw [hj0, hj1]
         · have hm1 : 1 < m + 1 := by omega
           simp [Fin.val_add, Nat.mod_eq_of_lt hm1]
-      have hst (a b : ℕ) (ha : a < c.1.steps.length) (hb : b < c.1.steps.length)
-          (hab : a = b) : c.1.steps[a]'ha = c.1.steps[b]'hb := by
+      have hst (a b : ℕ) (ha : a < c.val.steps.length) (hb : b < c.val.steps.length)
+          (hab : a = b) : c.val.steps[a]'ha = c.val.steps[b]'hb := by
         subst hab; rfl
       exact hst _ _ _ _ hm0
     rw [hhead, hz_prod, hsc_prod]
@@ -844,17 +850,17 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
   classical
   let fOrb : { c : G.ClosedStepList // c.stepCount = m + 1 } →
       { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } := fun c ↦
-    ⟨PeriodicOrbit.mk c.1, by rw [orbitStepCount_mk, c.2]⟩
+    ⟨PeriodicOrbit.mk c.val, by rw [orbitStepCount_mk, c.property]⟩
   have hfw :
       (∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
         ∑ c ∈ Finset.univ.filter (fun c ↦ fOrb c = p),
-          (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ) *
-            (((G.scatteringWeight (PeriodicOrbit.mk c.1) : ℝ) : ℂ) *
-              ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.1).edgeMult e)) =
+          (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ) *
+            (((G.scatteringWeight (PeriodicOrbit.mk c.val) : ℝ) : ℂ) *
+              ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.val).edgeMult e)) =
       ∑ c : { c : G.ClosedStepList // c.stepCount = m + 1 },
-        (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ) *
-          (((G.scatteringWeight (PeriodicOrbit.mk c.1) : ℝ) : ℂ) *
-            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.1).edgeMult e) := by
+        (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ) *
+          (((G.scatteringWeight (PeriodicOrbit.mk c.val) : ℝ) : ℂ) *
+            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.val).edgeMult e) := by
     simp only [Finset.sum_filter]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
@@ -864,33 +870,33 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
   rw [← hfw]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have hfib : ∑ c ∈ Finset.univ.filter (fun c ↦ fOrb c = p),
-        (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ) *
-          (((G.scatteringWeight (PeriodicOrbit.mk c.1) : ℝ) : ℂ) *
-            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.1).edgeMult e) =
+        (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ) *
+          (((G.scatteringWeight (PeriodicOrbit.mk c.val) : ℝ) : ℂ) *
+            ∏ e : BEdge, z e ^ (PeriodicOrbit.mk c.val).edgeMult e) =
       (∑ c ∈ Finset.univ.filter (fun c ↦ fOrb c = p),
-        (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ)) *
-        (((G.scatteringWeight p.1 : ℝ) : ℂ) * ∏ e : BEdge, z e ^ p.1.edgeMult e) := by
+        (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ)) *
+        (((G.scatteringWeight p.val : ℝ) : ℂ) * ∏ e : BEdge, z e ^ p.val.edgeMult e) := by
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun c hc ↦ ?_
-    have hmk : PeriodicOrbit.mk c.1 = p.1 := congrArg Subtype.val (Finset.mem_filter.mp hc).2
+    have hmk : PeriodicOrbit.mk c.val = p.val := congrArg Subtype.val (Finset.mem_filter.mp hc).2
     rw [hmk]
   rw [hfib]
   have hhead_fib : (∑ c ∈ Finset.univ.filter (fun c ↦ fOrb c = p),
-      (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ)) = (G.primLength p.1 : ℂ) := by
-    let FType := { c : G.ClosedStepList // c.stepCount = m + 1 ∧ PeriodicOrbit.mk c = p.1 }
+      (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ)) = (G.primLength p.val : ℂ) := by
+    let FType := { c : G.ClosedStepList // c.stepCount = m + 1 ∧ PeriodicOrbit.mk c = p.val }
     let _ : Fintype FType :=
       @Fintype.ofFinite _ (Finite.of_injective
-        (fun c : FType ↦ (⟨c.1, c.2.1⟩ : { c : G.ClosedStepList // c.stepCount = m + 1 }))
+        (fun c : FType ↦ (⟨c.val, c.property.1⟩ : { c : G.ClosedStepList // c.stepCount = m + 1 }))
         fun a b h ↦ Subtype.ext (congrArg (Subtype.val :
           { c : G.ClosedStepList // c.stepCount = m + 1 } → _) h))
     let eF : { c : { c : G.ClosedStepList // c.stepCount = m + 1 } // fOrb c = p } ≃ FType :=
-      { toFun := fun c ↦ ⟨c.1.1, c.1.2, congrArg Subtype.val c.2⟩
-        invFun := fun c ↦ ⟨⟨c.1, c.2.1⟩, Subtype.ext c.2.2⟩
+      { toFun := fun c ↦ ⟨c.val.val, c.val.property, congrArg Subtype.val c.property⟩
+        invFun := fun c ↦ ⟨⟨c.val, c.property.1⟩, Subtype.ext c.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hsum_cast : (∑ c ∈ Finset.univ.filter (fun c ↦ fOrb c = p),
-          (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ)) =
-        ((∑ c : FType, G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℝ) : ℂ) := by
+          (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ)) =
+        ((∑ c : FType, G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℝ) : ℂ) := by
       push_cast
       rw [← Finset.sum_coe_sort (Finset.univ.filter (fun c ↦ fOrb c = p))]
       have hmem : ∀ c : { c : G.ClosedStepList // c.stepCount = m + 1 },
@@ -900,8 +906,8 @@ theorem trace_lengthDiag_mul_diagProp_scatteringMatrix_pow [Fintype BEdge] [Deci
           c ∈ Finset.univ.filter (fun c ↦ fOrb c = p) } ≃ FType :=
         (Equiv.subtypeEquivRight hmem).trans eF
       exact Equiv.sum_comp eFilter
-        (fun c : FType ↦ (G.edgeLen (c.1.steps.head c.1.nonempty).1 : ℂ))
-    rw [hsum_cast, sum_fiber_head_edgeLen p.1 p.2]
+        (fun c : FType ↦ (G.edgeLen (c.val.steps.head c.val.nonempty).1 : ℂ))
+    rw [hsum_cast, sum_fiber_head_edgeLen p.val p.property]
   rw [hhead_fib]
   push_cast
   ring
@@ -986,45 +992,45 @@ theorem abs_orbitMultWeight_le_two_mul_totalLen [Nonempty BEdge]
       have hexp (θ : Θ) :
           (G.lengthDiag * (G.diagProp (zθ θ) * G.scatteringMatrix) ^ (m + 1)).trace =
             ∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
-              ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-                ∏ e : BEdge, zθ θ e ^ p.1.edgeMult e := by
+              ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+                ∏ e : BEdge, zθ θ e ^ p.val.edgeMult e := by
         rw [G.trace_lengthDiag_mul_diagProp_scatteringMatrix_pow (zθ θ) m, tsum_fintype]
       have hcomm :
           (∑ θ : Θ, (∏ e : BEdge, star (zθ θ e) ^ α e) *
             (G.lengthDiag * (G.diagProp (zθ θ) * G.scatteringMatrix) ^ (m + 1)).trace) =
           ∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
             ∑ θ : Θ, (∏ e : BEdge, star (zθ θ e) ^ α e) *
-              (((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-                ∏ e : BEdge, zθ θ e ^ p.1.edgeMult e) := by
+              (((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+                ∏ e : BEdge, zθ θ e ^ p.val.edgeMult e) := by
         simp_rw [hexp, Finset.mul_sum]
         exact Finset.sum_comm
       rw [hcomm]
       have hsum_orth (p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 }) :
           (∑ θ : Θ, (∏ e : BEdge, star (zθ θ e) ^ α e) *
-            (((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-              ∏ e : BEdge, zθ θ e ^ p.1.edgeMult e)) =
-          if p.1.edgeMult = α then
-            (Fintype.card Θ : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ)
+            (((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+              ∏ e : BEdge, zθ θ e ^ p.val.edgeMult e)) =
+          if p.val.edgeMult = α then
+            (Fintype.card Θ : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ)
           else 0 := by
         have hpull : (∑ θ : Θ, (∏ e : BEdge, star (zθ θ e) ^ α e) *
-              (((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-                ∏ e : BEdge, zθ θ e ^ p.1.edgeMult e)) =
-            ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-              ∑ θ : Θ, ∏ e : BEdge, (star (zθ θ e) ^ α e * zθ θ e ^ p.1.edgeMult e) := by
+              (((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+                ∏ e : BEdge, zθ θ e ^ p.val.edgeMult e)) =
+            ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+              ∑ θ : Θ, ∏ e : BEdge, (star (zθ θ e) ^ α e * zθ θ e ^ p.val.edgeMult e) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun θ _ ↦ ?_
           rw [mul_left_comm (∏ e : BEdge, star (zθ θ e) ^ α e), ← Finset.prod_mul_distrib]
         rw [hpull]
         have hfactor : (∑ θ : Θ, ∏ e : BEdge,
-              (star (zθ θ e) ^ α e * zθ θ e ^ p.1.edgeMult e)) =
+              (star (zθ θ e) ^ α e * zθ θ e ^ p.val.edgeMult e)) =
             ∏ e : BEdge, ∑ j : Fin (α e + 1),
               Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                (((p.1.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
+                (((p.val.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
                   (j : ℂ) / ((α e : ℂ) + 1)) := by
           have hterm (θ : Θ) (e : BEdge) :
-              star (zθ θ e) ^ α e * zθ θ e ^ p.1.edgeMult e =
+              star (zθ θ e) ^ α e * zθ θ e ^ p.val.edgeMult e =
                 Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                  (((p.1.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
+                  (((p.val.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
                     (θ e : ℂ) / ((α e : ℂ) + 1)) := by
             have hstar : star (zθ θ e) = Complex.exp
                 (-(((2 : ℝ) : ℂ) * Real.pi * Complex.I * (θ e : ℂ) / ((α e : ℂ) + 1))) := by
@@ -1032,14 +1038,14 @@ theorem abs_orbitMultWeight_le_two_mul_totalLen [Nonempty BEdge]
               congr 1
               simp only [ofReal_ofNat, map_ofNat, map_div₀, map_mul, conj_ofReal, conj_I, mul_neg,
                 map_natCast, neg_mul, map_add, map_one, neg_div]
-            rw [hstar, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+            rw [hstar, ← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add]
             congr 1
             push_cast
             ring
           simp_rw [hterm]
           exact (Fintype.prod_sum fun (e : BEdge) (j : Fin (α e + 1)) ↦
             Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-              (((p.1.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) * (j : ℂ) / ((α e : ℂ) + 1))).symm
+              (((p.val.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) * (j : ℂ) / ((α e : ℂ) + 1))).symm
         rw [hfactor]
         split_ifs with hp_eq
         · have hcardΘ : (Fintype.card Θ : ℂ) = ∏ e : BEdge, ((α e + 1 : ℕ) : ℂ) := by
@@ -1047,60 +1053,60 @@ theorem abs_orbitMultWeight_le_two_mul_totalLen [Nonempty BEdge]
           rw [hcardΘ]
           simp [hp_eq]
           ring
-        · have hsum_eq : ∑ e : BEdge, p.1.edgeMult e = ∑ e : BEdge, α e := by
-            rw [p.1.sum_edgeMult, p.2, hm]
-          have hex : ∃ e₀ : BEdge, p.1.edgeMult e₀ < α e₀ := by
+        · have hsum_eq : ∑ e : BEdge, p.val.edgeMult e = ∑ e : BEdge, α e := by
+            rw [p.val.sum_edgeMult, p.property, hm]
+          have hex : ∃ e₀ : BEdge, p.val.edgeMult e₀ < α e₀ := by
             by_contra hge
             push Not at hge
-            have heq : ∀ e ∈ (Finset.univ : Finset BEdge), α e = p.1.edgeMult e :=
+            have heq : ∀ e ∈ (Finset.univ : Finset BEdge), α e = p.val.edgeMult e :=
               (Finset.sum_eq_sum_iff_of_le (fun e _ ↦ hge e)).mp hsum_eq.symm
             exact hp_eq (funext fun e ↦ (heq e (Finset.mem_univ e)).symm)
           obtain ⟨e₀, he₀⟩ := hex
           have hzero : (∑ j : Fin (α e₀ + 1),
               Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
+                (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
                   (j : ℂ) / ((α e₀ : ℂ) + 1))) = 0 := by
             let ω := Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-              (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1))
+              (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1))
             have hsum_pow : (∑ j : Fin (α e₀ + 1),
                 Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                  (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
+                  (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
                     (j : ℂ) / ((α e₀ : ℂ) + 1))) =
                 ∑ j ∈ Finset.range (α e₀ + 1), ω ^ j := by
               rw [Fin.sum_univ_eq_sum_range (fun j : ℕ ↦
                 Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                  (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
+                  (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
                     (j : ℂ) / ((α e₀ : ℂ) + 1)))]
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              rw [← Complex.exp_nat_mul]
+              rw [← exp_natCast_mul]
               congr 1; ring
             have hω_pow : ω ^ (α e₀ + 1) = 1 := by
-              rw [← Complex.exp_nat_mul]
+              rw [← exp_natCast_mul]
               have harg : ((α e₀ + 1 : ℕ) : ℂ) * (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                  (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1)) =
-                  (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
+                  (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1)) =
+                  (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) *
                     (((2 : ℝ) : ℂ) * Real.pi * Complex.I) := by
                 have hden : ((α e₀ : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (α e₀)
                 push_cast; field_simp [hden]
               rw [harg]
               simpa [mul_assoc] using Complex.exp_int_mul_two_pi_mul_I
-                ((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ))
+                ((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ))
             have hω_ne : ω ≠ 1 := by
               intro h1
               rw [Complex.exp_eq_one_iff] at h1
               obtain ⟨k, hk⟩ := h1
-              have hdiv : (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) =
+              have hdiv : (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) =
                   (k : ℝ) := by
                 have hden : ((α e₀ : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (α e₀)
                 have h2piI : (((2 : ℝ) : ℂ) * Real.pi * Complex.I : ℂ) ≠ 0 := by
                   simp [Real.pi_ne_zero, Complex.I_ne_zero]
-                have hceq : ((((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) /
+                have hceq : ((((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) /
                     ((α e₀ : ℝ) + 1) : ℝ) : ℂ) = ((k : ℝ) : ℂ) := by
                   have hk' := congrArg (fun z : ℂ ↦ z / (((2 : ℝ) : ℂ) * Real.pi * Complex.I)) hk
                   push_cast
-                  calc ((((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1))
+                  calc ((((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1))
                       = (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                          (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1)) /
+                          (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ)) : ℂ) / ((α e₀ : ℂ) + 1)) /
                             (((2 : ℝ) : ℂ) * Real.pi * Complex.I) := by
                         field_simp [h2piI, hden]
                     _ = ((k : ℂ) * (((2 : ℝ) : ℂ) * Real.pi * Complex.I)) /
@@ -1109,12 +1115,12 @@ theorem abs_orbitMultWeight_le_two_mul_totalLen [Nonempty BEdge]
                     _ = (k : ℂ) := by field_simp [h2piI]
                 exact Complex.ofReal_injective hceq
               have hneg1 : (-1 : ℝ) <
-                  (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) := by
+                  (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) := by
                 rw [lt_div_iff₀ (by positivity)]
-                have h0 : (0 : ℝ) ≤ ((p.1.edgeMult e₀ : ℤ) : ℝ) := by positivity
+                have h0 : (0 : ℝ) ≤ ((p.val.edgeMult e₀ : ℤ) : ℝ) := by positivity
                 push_cast at h0 ⊢
                 linarith
-              have hlt0 : (((p.1.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) < 0 := by
+              have hlt0 : (((p.val.edgeMult e₀ : ℤ) - (α e₀ : ℤ) : ℝ) / ((α e₀ : ℝ) + 1)) < 0 := by
                 rw [div_lt_iff₀ (by positivity), zero_mul, sub_lt_zero]
                 exact_mod_cast he₀
               have hk_lt0 : k < 0 := by exact_mod_cast hdiv ▸ hlt0
@@ -1127,49 +1133,51 @@ theorem abs_orbitMultWeight_le_two_mul_totalLen [Nonempty BEdge]
             exact hsum_pow.trans hsum0
           have hprod0 : (∏ e : BEdge, ∑ j : Fin (α e + 1),
               Complex.exp (((2 : ℝ) : ℂ) * Real.pi * Complex.I *
-                (((p.1.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
+                (((p.val.edgeMult e : ℤ) - (α e : ℤ)) : ℂ) *
                   (j : ℂ) / ((α e : ℂ) + 1))) = 0 :=
             Finset.prod_eq_zero (Finset.mem_univ e₀) hzero
           rw [hprod0, mul_zero]
       have hsum_all : (∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
             ∑ θ : Θ, (∏ e : BEdge, star (zθ θ e) ^ α e) *
-              (((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-                ∏ e : BEdge, zθ θ e ^ p.1.edgeMult e)) =
+              (((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+                ∏ e : BEdge, zθ θ e ^ p.val.edgeMult e)) =
           ∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
-            if p.1.edgeMult = α then
-              (Fintype.card Θ : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ)
+            if p.val.edgeMult = α then
+              (Fintype.card Θ : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ)
             else 0 :=
         Finset.sum_congr rfl fun p _ ↦ hsum_orth p
       rw [hsum_all]
       have hfilter :
           (∑ p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 },
-            if p.1.edgeMult = α then
-              (Fintype.card Θ : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ)
+            if p.val.edgeMult = α then
+              (Fintype.card Θ : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ)
             else 0) =
           (Fintype.card Θ : ℂ) * (G.orbitMultWeight α : ℂ) := by
         rw [← Finset.sum_filter]
         let _ : Fintype { p : G.PeriodicOrbit // p.edgeMult = α } :=
           @Fintype.ofFinite _ (G.finite_periodicOrbit_edgeMult_eq α)
         let eOrb : { p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } //
-              p ∈ Finset.univ.filter (fun p ↦ p.1.edgeMult = α) } ≃
+              p ∈ Finset.univ.filter (fun p ↦ p.val.edgeMult = α) } ≃
             { p : G.PeriodicOrbit // p.edgeMult = α } :=
-          { toFun := fun p ↦ ⟨p.1.1, (Finset.mem_filter.mp p.2).2⟩
-            invFun := fun p ↦ ⟨⟨p.1, by rw [← p.1.sum_edgeMult, p.2, hm]⟩, by simp [p.2]⟩
+          { toFun := fun p ↦ ⟨p.val.val, (Finset.mem_filter.mp p.property).2⟩
+            invFun := fun p ↦ ⟨⟨p.val, by rw [← p.val.sum_edgeMult, p.property, hm]⟩, by simp
+                [p.property]⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         rw [← Finset.sum_coe_sort (Finset.univ.filter
-          (fun p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } ↦ p.1.edgeMult = α))]
+          (fun p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } ↦ p.val.edgeMult = α))]
         have hsum_eq :
             (∑ p : { p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } //
                 p ∈ Finset.univ.filter
                   (fun p : { p : G.PeriodicOrbit // G.orbitStepCount p = m + 1 } ↦
-                    p.1.edgeMult = α) },
-              (Fintype.card Θ : ℂ) * ((G.primLength p.1.1 * G.scatteringWeight p.1.1 : ℝ) : ℂ)) =
+                    p.val.edgeMult = α) },
+              (Fintype.card Θ : ℂ) *
+                  ((G.primLength p.val.val * G.scatteringWeight p.val.val : ℝ) : ℂ)) =
             ∑ p : { p : G.PeriodicOrbit // p.edgeMult = α },
-              (Fintype.card Θ : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) :=
+              (Fintype.card Θ : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) :=
           Equiv.sum_comp eOrb
             (fun p : { p : G.PeriodicOrbit // p.edgeMult = α } ↦
-              (Fintype.card Θ : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ))
+              (Fintype.card Θ : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ))
         rw [hsum_eq, ← Finset.mul_sum]
         congr 1
         rw [orbitMultWeight_def]

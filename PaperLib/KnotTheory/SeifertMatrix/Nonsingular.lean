@@ -391,7 +391,7 @@ private lemma exists_primitive_ker_and_dual {n : ℕ} {V : Matrix (Fin (n + 2)) 
   have hv₁_ker : V *ᵥ v₁ = 0 := by
     have hb0_ne : (s.bN j₀ : Fin (n + 2) → ℤ) ≠ 0 := Subtype.coe_ne_coe.mpr (s.bN.ne_zero j₀)
     have ha0_ne : s.a j₀ ≠ 0 := fun h0 ↦ hb0_ne (by rw [s.snf j₀, h0, zero_smul])
-    have h1 : V *ᵥ (s.bN j₀ : Fin (n + 2) → ℤ) = 0 := (s.bN j₀).2
+    have h1 : V *ᵥ (s.bN j₀ : Fin (n + 2) → ℤ) = 0 := (s.bN j₀).property
     rw [s.snf j₀, Matrix.mulVec_smul, smul_eq_zero] at h1
     exact h1.resolve_left ha0_ne
   let e₀ := s.bM.reindex (Equiv.swap (s.f j₀) (Fin.last (n + 1)))
@@ -447,12 +447,12 @@ theorem exists_congr_col_last_eq_zero_row_last_eq_single {n : ℕ}
     rw [map_add, map_smul, hφ_v₁, smul_zero, add_zero] at h1
     exact h1.trans hφ_v₀_raw
   let splitN : (LinearMap.ker ψ × ℤ) ≃ₗ[ℤ] (Fin (n + 1) → ℤ) :=
-    { toFun := fun p ↦ p.1.1 + p.2 • y₀
+    { toFun := fun p ↦ p.1.val + p.2 • y₀
       map_add' := fun p q ↦ by
-        change (p.1.1 + q.1.1) + (p.2 + q.2) • y₀ = (p.1.1 + p.2 • y₀) + (q.1.1 + q.2 • y₀)
+        change (p.1.val + q.1.val) + (p.2 + q.2) • y₀ = (p.1.val + p.2 • y₀) + (q.1.val + q.2 • y₀)
         rw [add_smul]; abel
       map_smul' := fun r p ↦ by
-        change r • p.1.1 + (r * p.2) • y₀ = r • (p.1.1 + p.2 • y₀)
+        change r • p.1.val + (r * p.2) • y₀ = r • (p.1.val + p.2 • y₀)
         rw [smul_add, mul_smul]
       invFun := fun y ↦ (⟨y - ψ y • y₀, by
         rw [LinearMap.mem_ker, map_sub, map_smul, hψ_y₀, smul_eq_mul, mul_one, sub_self]⟩, ψ y)
@@ -485,7 +485,7 @@ theorem exists_congr_col_last_eq_zero_row_last_eq_single {n : ℕ}
         fun j ↦ by ext; simp
       have hl : finSumFinEquiv (m := n + 1) (n := 1) (.inr 0) = Fin.last (n + 1) := by ext; simp
       simp only [hc, hl, v₁, ιN, LinearMap.coe_mk, AddHom.coe_mk]
-  have hB_inl : ∀ i : Fin n, B (.inl i) = ιN (bU i).1 := fun i ↦ by
+  have hB_inl : ∀ i : Fin n, B (.inl i) = ιN (bU i).val := fun i ↦ by
     have hσ : σ_idx.symm (.inl i) = .inl (.inl i) := rfl
     rw [Module.Basis.reindex_apply, hσ, Module.Basis.map_apply, Module.Basis.prod_apply]
     simp only [Sum.elim_inl, Function.comp_apply, LinearMap.inl_apply, he_sum, Pi.zero_apply,
@@ -535,7 +535,7 @@ theorem exists_congr_col_last_eq_zero_row_last_eq_single {n : ℕ}
   · rw [hQ_congr, submatrix_apply, hinr1, hW_entry, hB_inr1, hv₁_ker, dotProduct_zero]
   · ext j; rw [hQ_congr, submatrix_apply, hinr1, hW_entry, hB_inr1]
     rcases hjs : (finSumFinEquiv (m := n) (n := 2)).symm j with k | k
-    · rw [hB_inl, Pi.single_eq_of_ne (fun h ↦ by simp [h, hinr0] at hjs)]; exact (bU k).2
+    · rw [hB_inl, Pi.single_eq_of_ne (fun h ↦ by simp [h, hinr0] at hjs)]; exact (bU k).property
     · fin_cases k
       · have hj_eq : j = Fin.castSucc (Fin.last n) :=
           (finSumFinEquiv (m := n) (n := 2)).symm.injective (hjs.trans hinr0.symm)
@@ -857,7 +857,7 @@ theorem IsUnimodularSeifertMatrix.coeff_charpoly_seifertMonodromy_sub {V : Matri
   have hrec := congrArg (fun f : R[T;T⁻¹] ↦ f.coeff ((2 * g - r : ℕ) : ℤ))
     (hV.invert_toLaurent_charpoly_seifertMonodromy_of_even ⟨g, by omega⟩)
   have hsub : ((2 * g - r : ℕ) : ℤ) - (Fintype.card ι : ℤ) = -(r : ℤ) := by omega
-  rw [coeff_T_mul, hsub, LaurentPolynomial.invert_apply, _root_.neg_neg, htoL, htoL] at hrec
+  rw [T_mul, coeff_mul_T, hsub, LaurentPolynomial.invert_apply, _root_.neg_neg, htoL, htoL] at hrec
   exact hrec
 
 /-- **Trotter's rational monodromy invariance**: any two `S`-equivalent nonsingular integral square

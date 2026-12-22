@@ -76,6 +76,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Industrial and Applied Mathematics, 2017, `doi:10.1137/1.9781611975123`.
 * P. J. Davis and P. Rabinowitz, *Methods of Numerical Integration*, 2nd ed., Academic Press, 1984,
   `doi:10.1016/c2013-0-10566-1`.
+* Spencer Lee, Daniel Appelö, *Filon Methods for Highly Oscillatory Controlled Quantum Systems*,
+  arXiv:2607.13580 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

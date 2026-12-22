@@ -66,7 +66,7 @@ domain-authentic `[Nontrivial]` positive and negative witnesses over arbitrary f
   `AlgebraicGeometry.Scheme.IsVarietyOver.isSeparated_scheme`,
   `AlgebraicGeometry.Scheme.IsVarietyOver.exists_isClosed_singleton_mem`: topological and
   scheme-theoretic permanence of varieties over `K`.
-* `AlgebraicGeometry.Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion`,
+* `AlgebraicGeometry.Scheme.Hom.functionFieldAlgEquivOfOpenImmersion`,
   `AlgebraicGeometry.Scheme.IsVarietyOver.topologicalKrullDim_eq_of_isOpenImmersion`,
   `AlgebraicGeometry.Scheme.varietyDim_eq_of_isOpenImmersion`,
   `AlgebraicGeometry.Scheme.varietyDim_lt_of_isClosedImmersion`: open-immersion birational
@@ -345,7 +345,7 @@ theorem functionFieldAlgHom_bijective_of_isOpenImmersion (K : Type u) [CommRing 
   · exact ⟨0, map_zero _⟩
   · obtain ⟨V, _, f, hne, rfl, -⟩ := exists_isUnit_germ_eq U a ha
     obtain ⟨v⟩ := hne
-    have : Nonempty (j ''ᵁ V) := ⟨⟨j v.1, ⟨v.1, v.2, rfl⟩⟩⟩
+    have : Nonempty (j ''ᵁ V) := ⟨⟨j v.val, ⟨v.val, v.property, rfl⟩⟩⟩
     refine ⟨X.germToFunctionField (j ''ᵁ V) ((j.appIso V).inv f), ?_⟩
     rw [functionFieldAlgHom_apply, ← CommRingCat.comp_apply,
       germToFunctionField_functionFieldMap, CommRingCat.comp_apply]
@@ -357,7 +357,7 @@ theorem functionFieldAlgHom_bijective_of_isOpenImmersion (K : Type u) [CommRing 
 
 /-- Canonical `K`-algebra isomorphism `X.functionField ≃ₐ[K] U.functionField` induced by an open
 immersion `j : U ⟶ X` over `Spec (.of K)` from a nonempty scheme `U` into an integral scheme `X`. -/
-noncomputable def functionFieldAlgEquivOfIsOpenImmersion (K : Type u) [CommRing K]
+noncomputable def functionFieldAlgEquivOfOpenImmersion (K : Type u) [CommRing K]
     {U X : Scheme.{u}} [Scheme.Over U (Spec (.of K))] [Scheme.Over X (Spec (.of K))]
     [IsIntegral X] [Nonempty U] (j : U ⟶ X) [IsOpenImmersion j] [Hom.IsOver j (Spec (.of K))] :
     have : IsIntegral U := isIntegral_of_isOpenImmersion j
@@ -366,42 +366,42 @@ noncomputable def functionFieldAlgEquivOfIsOpenImmersion (K : Type u) [CommRing 
   AlgEquiv.ofBijective (j.functionFieldAlgHom K)
     (j.functionFieldAlgHom_bijective_of_isOpenImmersion K)
 
-/-- Unfolded definition of `AlgebraicGeometry.Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion`. -/
-theorem functionFieldAlgEquivOfIsOpenImmersion_def (K : Type u) [CommRing K]
+/-- Unfolded definition of `AlgebraicGeometry.Scheme.Hom.functionFieldAlgEquivOfOpenImmersion`. -/
+theorem functionFieldAlgEquivOfOpenImmersion_def (K : Type u) [CommRing K]
     {U X : Scheme.{u}} [Scheme.Over U (Spec (.of K))] [Scheme.Over X (Spec (.of K))]
     [IsIntegral X] [Nonempty U] (j : U ⟶ X) [IsOpenImmersion j] [Hom.IsOver j (Spec (.of K))] :
     have : IsIntegral U := isIntegral_of_isOpenImmersion j
-    j.functionFieldAlgEquivOfIsOpenImmersion K =
+    j.functionFieldAlgEquivOfOpenImmersion K =
       AlgEquiv.ofBijective (j.functionFieldAlgHom K)
         (j.functionFieldAlgHom_bijective_of_isOpenImmersion K) :=
   rfl
 
-/-- Evaluating `j.functionFieldAlgEquivOfIsOpenImmersion K` agrees with `j.functionFieldMap`. -/
+/-- Evaluating `j.functionFieldAlgEquivOfOpenImmersion K` agrees with `j.functionFieldMap`. -/
 @[simp]
-theorem functionFieldAlgEquivOfIsOpenImmersion_apply (K : Type u) [CommRing K]
+theorem functionFieldAlgEquivOfOpenImmersion_apply (K : Type u) [CommRing K]
     {U X : Scheme.{u}} [Scheme.Over U (Spec (.of K))] [Scheme.Over X (Spec (.of K))]
     [IsIntegral X] [Nonempty U] (j : U ⟶ X) [IsOpenImmersion j] [Hom.IsOver j (Spec (.of K))]
     (a : X.functionField) :
     have : IsIntegral U := isIntegral_of_isOpenImmersion j
-    j.functionFieldAlgEquivOfIsOpenImmersion K a = j.functionFieldMap a := by
+    j.functionFieldAlgEquivOfOpenImmersion K a = j.functionFieldMap a := by
   let _ : IsIntegral U := isIntegral_of_isOpenImmersion j
   exact (AlgEquiv.ofBijective_apply _ _ a).trans (j.functionFieldAlgHom_apply K a)
 
-/-- Action of `(j.functionFieldAlgEquivOfIsOpenImmersion K).symm` on the germ of a section over a
+/-- Action of `(j.functionFieldAlgEquivOfOpenImmersion K).symm` on the germ of a section over a
 nonempty open `V : U.Opens`. -/
 @[simp]
-theorem functionFieldAlgEquivOfIsOpenImmersion_symm_germToFunctionField
+theorem functionFieldAlgEquivOfOpenImmersion_symm_germToFunctionField
     (K : Type u) [CommRing K] {U X : Scheme.{u}} [Scheme.Over U (Spec (.of K))]
     [Scheme.Over X (Spec (.of K))] [IsIntegral X] [Nonempty U] (j : U ⟶ X) [IsOpenImmersion j]
     [Hom.IsOver j (Spec (.of K))] (V : U.Opens) [hne : Nonempty V] (f : Γ(U, V)) :
     have : IsIntegral U := isIntegral_of_isOpenImmersion j
-    have : Nonempty (j ''ᵁ V) := ⟨⟨j hne.some.1, ⟨hne.some.1, hne.some.2, rfl⟩⟩⟩
-    (j.functionFieldAlgEquivOfIsOpenImmersion K).symm (U.germToFunctionField V f) =
+    have : Nonempty (j ''ᵁ V) := ⟨⟨j hne.some.val, ⟨hne.some.val, hne.some.property, rfl⟩⟩⟩
+    (j.functionFieldAlgEquivOfOpenImmersion K).symm (U.germToFunctionField V f) =
       X.germToFunctionField (j ''ᵁ V) ((j.appIso V).inv f) := by
   let _ : IsIntegral U := isIntegral_of_isOpenImmersion j
-  let _ : Nonempty (j ''ᵁ V) := ⟨⟨j hne.some.1, ⟨hne.some.1, hne.some.2, rfl⟩⟩⟩
-  apply (j.functionFieldAlgEquivOfIsOpenImmersion K).injective
-  rw [AlgEquiv.apply_symm_apply, functionFieldAlgEquivOfIsOpenImmersion_apply,
+  let _ : Nonempty (j ''ᵁ V) := ⟨⟨j hne.some.val, ⟨hne.some.val, hne.some.property, rfl⟩⟩⟩
+  apply (j.functionFieldAlgEquivOfOpenImmersion K).injective
+  rw [AlgEquiv.apply_symm_apply, functionFieldAlgEquivOfOpenImmersion_apply,
     ← CommRingCat.comp_apply, germToFunctionField_functionFieldMap, CommRingCat.comp_apply]
   have happ : j.app (j ''ᵁ V) ((j.appIso V).inv f) =
       U.presheaf.map (eqToHom (j.preimage_image_eq V)).op f :=
@@ -411,15 +411,15 @@ theorem functionFieldAlgEquivOfIsOpenImmersion_symm_germToFunctionField
 
 /-- The function-field equivalence induced by `𝟙 X` is `AlgEquiv.refl`. -/
 @[simp]
-theorem functionFieldAlgEquivOfIsOpenImmersion_id (K : Type u) [CommRing K]
+theorem functionFieldAlgEquivOfOpenImmersion_id (K : Type u) [CommRing K]
     (X : Scheme.{u}) [Scheme.Over X (Spec (.of K))] [IsIntegral X] :
-    Scheme.Hom.functionFieldAlgEquivOfIsOpenImmersion K (𝟙 X) = AlgEquiv.refl := by
+    Scheme.Hom.functionFieldAlgEquivOfOpenImmersion K (𝟙 X) = AlgEquiv.refl := by
   ext a; simp
 
-/-- Functoriality of `functionFieldAlgEquivOfIsOpenImmersion` under composition of open immersions
+/-- Functoriality of `functionFieldAlgEquivOfOpenImmersion` under composition of open immersions
 over `Spec (.of K)`. -/
 @[simp]
-theorem functionFieldAlgEquivOfIsOpenImmersion_comp (K : Type u) [CommRing K]
+theorem functionFieldAlgEquivOfOpenImmersion_comp (K : Type u) [CommRing K]
     {W U X : Scheme.{u}} [Scheme.Over W (Spec (.of K))] [Scheme.Over U (Spec (.of K))]
     [Scheme.Over X (Spec (.of K))] [IsIntegral X] [Nonempty W] (j₁ : W ⟶ U) (j₂ : U ⟶ X)
     [IsOpenImmersion j₁] [IsOpenImmersion j₂] [Hom.IsOver j₁ (Spec (.of K))]
@@ -427,9 +427,9 @@ theorem functionFieldAlgEquivOfIsOpenImmersion_comp (K : Type u) [CommRing K]
     have : Nonempty U := Nonempty.map j₁ inferInstance
     have : IsIntegral U := isIntegral_of_isOpenImmersion j₂
     have : IsIntegral W := isIntegral_of_isOpenImmersion (j₁ ≫ j₂)
-    (j₁ ≫ j₂).functionFieldAlgEquivOfIsOpenImmersion K =
-      (j₂.functionFieldAlgEquivOfIsOpenImmersion K).trans
-        (j₁.functionFieldAlgEquivOfIsOpenImmersion K) := by
+    (j₁ ≫ j₂).functionFieldAlgEquivOfOpenImmersion K =
+      (j₂.functionFieldAlgEquivOfOpenImmersion K).trans
+        (j₁.functionFieldAlgEquivOfOpenImmersion K) := by
   let _ : Nonempty U := Nonempty.map j₁ inferInstance
   let _ : IsIntegral U := isIntegral_of_isOpenImmersion j₂
   let _ : IsIntegral W := isIntegral_of_isOpenImmersion (j₁ ≫ j₂)
@@ -503,7 +503,7 @@ theorem varietyDim_eq_of_iso [IsIntegral X'] [IsIntegral X] (e : X' ≅ X)
     [Hom.IsOver e.hom (Spec (.of K))] :
     X'.varietyDim K = X.varietyDim K := by
   rw [varietyDim_def, varietyDim_def,
-    (e.hom.functionFieldAlgEquivOfIsOpenImmersion K).trdeg_eq]
+    (e.hom.functionFieldAlgEquivOfOpenImmersion K).trdeg_eq]
 
 end IsoInvariance
 
@@ -701,7 +701,7 @@ theorem varietyDim_eq_of_isOpenImmersion [IsIntegral X] {U : Scheme.{u}}
   let _ : IsIntegral U := isIntegral_of_isOpenImmersion j
   change U.varietyDim K = X.varietyDim K
   rw [varietyDim_def K U, varietyDim_def K X,
-    (j.functionFieldAlgEquivOfIsOpenImmersion K).trdeg_eq]
+    (j.functionFieldAlgEquivOfOpenImmersion K).trdeg_eq]
 
 /-- Any nonempty open `V : X.Opens` of an integral `K`-scheme `X` has the same algebraic dimension
 as `X`. -/
@@ -888,7 +888,7 @@ instance instIsSmoothVarietyOverSpecPolynomial :
 /-- The affine line `Spec (.of (Polynomial K))` has algebraic dimension `1` over `K`. -/
 @[simp]
 theorem varietyDim_spec_polynomial : (Spec (.of (Polynomial K))).varietyDim K = 1 := by
-  obtain ⟨e⟩ := Hom.nonempty_functionField_algEquiv_of_isOpenImmersion
+  let e := Hom.functionFieldAlgEquivOfIsOpenImmersion
     (k := K) (R := Polynomial K) (Y := Spec (.of (Polynomial K))) (𝟙 _)
     (by simp [specOverSpec_over]) (FractionRing (Polynomial K))
   have htr : Algebra.trdeg K (Spec (.of (Polynomial K))).functionField = 1 := by

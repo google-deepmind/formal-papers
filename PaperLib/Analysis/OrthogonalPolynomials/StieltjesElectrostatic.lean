@@ -47,6 +47,11 @@ of classical Jacobi and Hermite polynomials:
   `Polynomial.hermiteEquilibrium_iff_hermiteZero`.
 * `Polynomial.jacobiZero_legendre_two`, `Polynomial.stieltjesJacobiEnergy_half_two_isMinOn`,
   `Polynomial.hermiteZero_two`, `Polynomial.hermiteEquilibrium_two_witness`.
+
+## References
+
+* K. Haritha, K. V. S. Shiv Chaitanya, *Random Matrices and Quantum Hamilton-Jacobi Method*,
+  arXiv:2107.06494 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +117,7 @@ theorem eval_second_derivative_prod_X_sub_C {K : Type*} [CommRing K] {n : ℕ}
 theorem eval_derivative_prod_X_sub_C_ne_zero {K : Type*} [Field K] {n : ℕ}
     {x : Fin n → K} (hx : Function.Injective x) (j : Fin n) :
     (∏ k : Fin n, (X - C (x k))).derivative.eval (x j) ≠ 0 :=
-  Lagrange.eval_derivative_nodal_ne_zero hx.injOn (Finset.mem_univ j)
+  PaperLib.Algebra.eval_derivative_nodal_ne_zero hx.injOn (Finset.mem_univ j)
 
 /-- **Stieltjes log-derivative identity**: for an injective tuple `x : Fin n → K` over a
 characteristic-zero field and `f = ∏ k, (X - C (x k))`, at every node `x j`,
@@ -250,7 +255,7 @@ theorem isOpen_stieltjesSimplex (n : ℕ) : IsOpen (stieltjesSimplex n) := by
   have heq : stieltjesSimplex n =
       (⋂ i : Fin n, (fun x : Fin n → ℝ ↦ x i) ⁻¹' Set.Ioo (-1 : ℝ) 1) ∩
         (⋂ p : {p : Fin n × Fin n // p.1 < p.2},
-          {x : Fin n → ℝ | x p.1.1 < x p.1.2}) := by
+          {x : Fin n → ℝ | x p.val.1 < x p.val.2}) := by
     ext x
     simp only [mem_stieltjesSimplex_iff, Set.mem_inter_iff, Set.mem_iInter,
       Set.mem_preimage, Set.mem_ofPred_eq, Subtype.forall, Prod.forall]
@@ -258,8 +263,8 @@ theorem isOpen_stieltjesSimplex (n : ℕ) : IsOpen (stieltjesSimplex n) := by
       fun ⟨hi, hm⟩ ↦ ⟨fun i j hij ↦ hm i j hij, hi⟩⟩
   rw [heq]
   exact (isOpen_iInter_of_finite fun i ↦ isOpen_Ioo.preimage (continuous_apply i)).inter
-    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_apply p.1.1)
-      (continuous_apply p.1.2))
+    (isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_apply p.val.1)
+      (continuous_apply p.val.2))
 
 /-- The Stieltjes logarithmic electrostatic energy for `n` movable unit charges on `(-1, 1)`
 with fixed endpoint charges `p` at `1` and `q` at `-1`. -/
@@ -371,7 +376,7 @@ private lemma exists_isMinOn_stieltjesJacobiEnergy {n : ℕ} {p q : ℝ}
     ∃ x₀ ∈ stieltjesSimplex n, IsMinOn (stieltjesJacobiEnergy p q) (stieltjesSimplex n) x₀ := by
   let K : Set (Fin n → ℝ) := {x | Monotone x ∧ ∀ i : Fin n, x i ∈ Set.Icc (-1 : ℝ) 1}
   have hK_eq : K = (Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) ∩
-      (⋂ u : {u : Fin n × Fin n // u.1 ≤ u.2}, {x : Fin n → ℝ | x u.1.1 ≤ x u.1.2}) := by
+      (⋂ u : {u : Fin n × Fin n // u.1 ≤ u.2}, {x : Fin n → ℝ | x u.val.1 ≤ x u.val.2}) := by
     ext x
     simp only [K, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_pi, Set.mem_univ,
       forall_true_left, Set.mem_iInter, Subtype.forall, Prod.forall]
@@ -380,7 +385,7 @@ private lemma exists_isMinOn_stieltjesJacobiEnergy {n : ℕ} {p q : ℝ}
   have hK_compact : IsCompact K := by
     rw [hK_eq]
     refine IsCompact.inter_right (isCompact_univ_pi fun _ ↦ isCompact_Icc) ?_
-    exact isClosed_iInter fun u ↦ isClosed_le (continuous_apply u.1.1) (continuous_apply u.1.2)
+    exact isClosed_iInter fun u ↦ isClosed_le (continuous_apply u.val.1) (continuous_apply u.val.2)
   have hsub : stieltjesSimplex n ⊆ K := fun x hx ↦
     ⟨hx.1.monotone, fun i ↦ Set.Ioo_subset_Icc_self (hx.2 i)⟩
   obtain ⟨y, hy⟩ := stieltjesSimplex_nonempty n

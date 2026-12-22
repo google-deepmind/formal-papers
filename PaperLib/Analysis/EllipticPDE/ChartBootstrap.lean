@@ -11,6 +11,7 @@ import PaperLib.Analysis.EllipticPDE.HalfSpacePerturbation
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -70,7 +71,8 @@ private lemma chart_rescaled_coeffs {m : ℕ} {α : ℝ≥0} (hα1 : α < 1)
       HolderOnWith M_pb.toNNReal α (pullbackB ch a b) (ball 0 (2 * ch.ρ) ∩ HalfSpace m))
     (hc_pb : (∀ y ∈ ball 0 (2 * ch.ρ) ∩ HalfSpace m, |pullbackC ch c y| ≤ M_pb) ∧
       HolderOnWith M_pb.toNNReal α (pullbackC ch c) (ball 0 (2 * ch.ρ) ∩ HalfSpace m)) :
-    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) := radialRetract 0 1
+    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) :=
+      TauCeti.radialRetraction 1
     let a_r := fun z ↦ pullbackA ch a (r • P z)
     let b_r := fun z ↦ r • pullbackB ch a b (r • P z)
     let c_r := fun z ↦ r ^ 2 * pullbackC ch c (r • P z)
@@ -98,20 +100,21 @@ private lemma chart_rescaled_coeffs {m : ℕ} {α : ℝ≥0} (hα1 : α < 1)
       (ball 0 (2 * ch.ρ) ∩ HalfSpace m) := fun z hz ↦ by
     refine ⟨?_, ?_⟩
     · rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos hr_pos]
-      have hPz : ‖P z‖ ≤ 1 := by
-        simpa [mem_closedBall, dist_eq_norm] using radialRetract_mem_closedBall 0 zero_le_one z
+      have hPz : ‖P z‖ ≤ 1 :=
+        mem_closedBall_zero_iff.mp (TauCeti.radialRetraction_mem_closedBall zero_le_one z)
       calc r * ‖P z‖ ≤ r * 1 := mul_le_mul_of_nonneg_left hPz hr_pos.le
         _ = r := mul_one r
         _ < 2 * ch.ρ := by linarith [ch.hρ]
     · rw [mem_sdHalf, PiLp.smul_apply, smul_eq_mul]
-      exact mul_pos hr_pos (by simpa [mem_sdHalf] using
-        radialRetract_zero_mem_halfSpace zero_lt_one hz)
+      have hPz_pos : 0 < P z 0 := by
+        have h := centeredRadialRetraction_zero_mem_halfSpace zero_lt_one hz
+        rwa [TauCeti.centeredRadialRetraction_zero, mem_sdHalf] at h
+      exact mul_pos hr_pos hPz_pos
   have hP_lip : LipschitzWith (2 * r).toNNReal (fun z ↦ r • P z) := by
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
     rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos hr_pos,
       Real.coe_toNNReal _ (by positivity)]
-    have h2 :=
-      (lipschitzWith_radialRetract (0 : EuclideanSpace ℝ (Fin (m + 1))) zero_le_one).dist_le_mul x y
+    have h2 := (TauCeti.lipschitzWith_radialRetraction zero_le_one).dist_le_mul x y
     rw [dist_eq_norm, dist_eq_norm, NNReal.coe_ofNat] at h2
     calc r * ‖P x - P y‖ ≤ r * (2 * ‖x - y‖) := mul_le_mul_of_nonneg_left h2 hr_pos.le
       _ = 2 * r * ‖x - y‖ := by ring
@@ -162,8 +165,8 @@ private lemma chart_rescaled_coeffs {m : ℕ} {α : ℝ≥0} (hα1 : α < 1)
     rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ hM_pb_pos.le] at hd
     have hnorm_d : ‖r • P z - r • z₀‖ ≤ 2 * r := by
       rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos hr_pos]
-      have hPz : ‖P z‖ ≤ 1 := by
-        simpa [mem_closedBall, dist_eq_norm] using radialRetract_mem_closedBall 0 zero_le_one z
+      have hPz : ‖P z‖ ≤ 1 :=
+        mem_closedBall_zero_iff.mp (TauCeti.radialRetraction_mem_closedBall zero_le_one z)
       have hz₀n : ‖z₀‖ = 1 / 2 := by simp [z₀, PiLp.norm_single]
       have hsub : ‖P z - z₀‖ ≤ 2 := (norm_sub_le _ _).trans (by linarith)
       calc r * ‖P z - z₀‖ ≤ r * 2 := mul_le_mul_of_nonneg_left hsub hr_pos.le
@@ -246,7 +249,8 @@ private lemma chart_cutoff_pde {m : ℕ} {α : ℝ≥0}
     (hr_pos : 0 < r) (hr_leρ : r ≤ ch.ρ) (hM₁ : 0 ≤ M₁)
     (hu_cont : ContinuousOn u (closure Ω)) (hu_cd : ContDiffOn ℝ 2 u Ω)
     (hu_bdry : ∀ z ∈ frontier Ω, u z = 0) (hu0 : ∀ x ∈ Ω, |u x| ≤ M₁) :
-    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) := radialRetract 0 1
+    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) :=
+      TauCeti.radialRetraction 1
     let a_r := fun z ↦ pullbackA ch a (r • P z)
     let b_r := fun z ↦ r • pullbackB ch a b (r • P z)
     let c_r := fun z ↦ r ^ 2 * pullbackC ch c (r • P z)
@@ -377,7 +381,9 @@ private lemma chart_cutoff_pde {m : ℕ} {α : ℝ≥0}
     by_cases hzc : z ∈ closedBall (0 : EuclideanSpace ℝ (Fin (m + 1))) (3 / 4)
     · have hzb : z ∈ ball (0 : EuclideanSpace ℝ (Fin (m + 1))) 1 :=
         closedBall_subset_ball (by norm_num) hzc
-      have hPz : P z = z := radialRetract_eq_self (closedBall_subset_closedBall (by norm_num) hzc)
+      have hPz : P z = z :=
+        TauCeti.radialRetraction_of_norm_le
+          (mem_closedBall_zero_iff.mp (closedBall_subset_closedBall (by norm_num) hzc))
       have hw_at : ContDiffAt ℝ 2 w z :=
         hw_cd.contDiffAt ((isOpen_ball.inter (isOpen_sdHalf m)).mem_nhds ⟨hzb, hz⟩)
       have hζ_at : ContDiffAt ℝ 2 (ζ : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) z := ζ.contDiffAt
@@ -722,19 +728,21 @@ private lemma chart_rhs_holder_bound {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (h�
     (hd2ζ0 : ∀ z, ‖fderiv ℝ (fderiv ℝ (unitBump m : EuclideanSpace ℝ (Fin (m + 1)) → ℝ)) z‖ ≤ B)
     (hd2ζH : HolderOnWith B.toNNReal α
       (fderiv ℝ (fderiv ℝ (unitBump m : EuclideanSpace ℝ (Fin (m + 1)) → ℝ))) univ)
-    (ha_r_bdd : ∀ p q, ∀ z ∈ HalfSpace m, |pullbackA ch a (r • radialRetract 0 1 z) p q| ≤ M_pb)
+    (ha_r_bdd : ∀ p q, ∀ z ∈ HalfSpace m,
+      |pullbackA ch a (r • TauCeti.radialRetraction 1 z) p q| ≤ M_pb)
     (ha_r_hol_raw : ∀ p q, HolderOnWith (M_pb * (2 * r) ^ (α : ℝ)).toNNReal α
-      (fun z ↦ pullbackA ch a (r • radialRetract 0 1 z) p q) (HalfSpace m))
+      (fun z ↦ pullbackA ch a (r • TauCeti.radialRetraction 1 z) p q) (HalfSpace m))
     (hb_r_bdd_raw : ∀ z ∈ HalfSpace m,
-      ‖r • pullbackB ch a b (r • radialRetract 0 1 z)‖ ≤ r * M_pb)
+      ‖r • pullbackB ch a b (r • TauCeti.radialRetraction 1 z)‖ ≤ r * M_pb)
     (hb_r_hol_raw : HolderOnWith (r * M_pb * (2 * r) ^ (α : ℝ)).toNNReal α
-      (fun z ↦ r • pullbackB ch a b (r • radialRetract 0 1 z)) (HalfSpace m))
+      (fun z ↦ r • pullbackB ch a b (r • TauCeti.radialRetraction 1 z)) (HalfSpace m))
     (hu_cd : ContDiffOn ℝ 2 u Ω)
     (hu0 : ∀ x ∈ Ω, |u x| ≤ M₁) (hdu0 : ∀ x ∈ Ω, ‖fderiv ℝ u x‖ ≤ M₁)
     (hdu_hol : HolderOnWith K₁ α (fderiv ℝ u) Ω)
     (hLu0 : ∀ x ∈ Ω, |nonDivergenceOp a b c u x| ≤ Mf)
     (hLu_hol : HolderOnWith Mf.toNNReal α (nonDivergenceOp a b c u) Ω) :
-    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) := radialRetract 0 1
+    let P : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 1)) :=
+      TauCeti.radialRetraction 1
     let a_r := fun z ↦ pullbackA ch a (r • P z)
     let b_r := fun z ↦ r • pullbackB ch a b (r • P z)
     let ζ := unitBump m

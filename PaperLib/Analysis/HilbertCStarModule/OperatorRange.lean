@@ -105,7 +105,7 @@ private lemma unitization_conjugate_inner_adjoint {H : Type*}
         c • (⟪z, z⟫_A * star a) + a * ⟪z, z⟫_A * star a := by
     simp only [CStarModule.inner_add_left, CStarModule.inner_add_right,
       CStarModule.inner_smul_left_complex, CStarModule.inner_smul_right_complex,
-      CStarModule.inner_op_smul_left, CStarModule.inner_op_smul_right,
+      inner_smul_left, inner_smul_right,
       smul_add, mul_add, smul_smul, mul_smul_comm, mul_assoc]
     rw [mul_comm c (star c)]
     abel
@@ -146,10 +146,10 @@ theorem majorization_iff_norm_adjoint_le (T : AdjointableMap A E F) (T' : Adjoin
     have hsmul : ((μ ^ 2) • (T.comp T.symm)) x = (μ ^ 2) • (T.comp T.symm) x := by
       rw [← Complex.coe_smul, AdjointableMap.smul_apply', Complex.coe_smul]
     rw [hsmul, CStarModule.inner_smul_right_real, inner_comp_symm_self,
-      inner_comp_symm_self, ← Unitization.inr_le_inr_iff, Unitization.inr_smul]
+      inner_comp_symm_self, ← Unitization.inr_le_inr_iff ℂ, Unitization.inr_smul]
     refine CStarAlgebra.le_of_forall_norm_conjugate_le
-      (Unitization.inr_nonneg _ inner_self_nonneg)
-      (Unitization.inr_nonneg _ inner_self_nonneg) (sq_nonneg μ) fun b ↦ ?_
+      (Unitization.inr_nonneg ℂ _ inner_self_nonneg)
+      (Unitization.inr_nonneg ℂ _ inner_self_nonneg) (sq_nonneg μ) fun b ↦ ?_
     rw [unitization_conjugate_inner_adjoint T' x b, unitization_conjugate_inner_adjoint T x b,
       Unitization.norm_inr, Unitization.norm_inr, ← CStarModule.norm_sq_eq A,
       ← CStarModule.norm_sq_eq A]
@@ -309,7 +309,7 @@ theorem exists_factor_of_range_subset_of_isOrthComplemented
       refine he_dense.induction_on (p := fun y : M ↦ ⟪Dfun g, (y : E)⟫_A = ⟪g, S_M y⟫_A)
         m0 (isClosed_eq ?_ ?_) ?_
       · exact CStarModule.continuous_inner.comp
-          (continuous_const.prodMk continuous_subtype_val)
+          (continuous_const.prodMk continuous_subtypeVal)
       · exact CStarModule.continuous_inner.comp
           (continuous_const.prodMk S_M.continuous)
       · intro x

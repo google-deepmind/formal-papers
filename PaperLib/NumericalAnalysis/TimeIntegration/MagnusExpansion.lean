@@ -40,6 +40,12 @@ Iserles–Munthe-Kaas–Nørsett–Zanna (2000), and Hochbruck–Lubich (2003).
   propagator error bounds.
 * `magnusWitnessPath`, `magnusWitnessPath_skewAdjoint`, `magnusTerm2_magnusWitnessPath_ne_zero`,
   `magnusWitnessPath_order2_and_order4_bounds`: concrete $2 \times 2$ non-autonomous Pauli witness.
+
+## References
+
+* Guannan Chen, Mohammadali Foroozandeh, Chris Budd, Pranav Singh, *Quantum simulation of
+  highly-oscillatory many-body Hamiltonians for near-term devices*, arXiv:2312.08310 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

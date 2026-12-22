@@ -29,6 +29,11 @@ axioms:
 * `Polynomial.realPochhammer`, `Polynomial.gegenbauerDougallCoeff`,
   `Polynomial.gegenbauerDougallCoeff_nonneg`, `Polynomial.gegenbauerDougallCoeff_recurrence`,
   `Polynomial.gegenbauerPoly_mul_eq_sum_dougall`.
+
+## References
+
+* Maxime Breden, *A posteriori validation of generalized polynomial chaos expansions*,
+  arXiv:2203.02404 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private lemma top_le_span_degreeGradedBasis_fin (hφ : DegreeGradedBasis K φ) (
   have hspan := hφ.toSequence.span_degreeLE (m := d) fun i _ ↦
     IsUnit.mk0 _ (leadingCoeff_ne_zero.mpr (hφ.ne_zero i))
   intro x _
-  have hx : (x : K[X]) ∈ Submodule.span K (φ '' Set.Iic d) := hspan.symm ▸ x.2
+  have hx : (x : K[X]) ∈ Submodule.span K (φ '' Set.Iic d) := hspan.symm ▸ x.property
   have himg : φ '' Set.Iic d = (Polynomial.degreeLE K d).subtype '' Set.range
       (fun i : Fin (d + 1) ↦
         (⟨φ i.val, hφ.mem_degreeLE (Nat.le_of_lt_succ i.isLt)⟩ : Polynomial.degreeLE K d)) := by

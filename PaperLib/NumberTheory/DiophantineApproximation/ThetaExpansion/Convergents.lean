@@ -39,6 +39,11 @@ sensitivity bounds under digit deletion via $2 \times 2$ continuant matrices.
 * `ThetaExpansion.exponential_growth`, `ThetaExpansion.convDen_omit_bounds`: exponential lower
   bound $Q_n \ge (m + 1)^{(n-1)/2}$ and two-sided sensitivity bounds on
   $Q_n / Q_{n-1}^{\mathrm{omit}\,k}$.
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, *Hausdorff Dimension of Growth Rate Level Sets in
+  $θ$-expansions*, arXiv:2604.00587 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

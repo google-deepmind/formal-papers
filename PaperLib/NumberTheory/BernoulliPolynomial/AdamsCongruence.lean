@@ -46,6 +46,11 @@ together with the prime-power factorization of $\gcd\bigl(p - 1, \lvert \mathrm{
   `Bernoulli.eleven_dvd_bernoulli_twentytwo_num_natAbs`,
   `Bernoulli.gcd_ten_bernoulli_ten_num_natAbs`: concrete divisibility and non-divisibility
   witnesses
+
+## References
+
+* Andrei K. Svinin, *On a certain arithmetic function defined via Bernoulli numbers*,
+  arXiv:2607.18607 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,7 +454,7 @@ theorem gcd_ten_bernoulli_ten_num_natAbs :
         exact (Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 2 ∣ 5)).symm
       · rw [ite_eq_left (by decide), Nat.Prime.factorization_self (by decide),
           show (11 - 1 : ℕ) = 2 * 5 by decide,
-          Nat.factorization_mul (by decide) (by decide), Finsupp.coe_add, Pi.add_apply,
+          Nat.factorization_mul (by decide) (by decide), FunLike.coe_add, Pi.add_apply,
           Nat.Prime.factorization_self (by decide),
           Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 5 ∣ 2), zero_add]
     · have h10_fac : (11 - 1 : ℕ).factorization q = 0 :=

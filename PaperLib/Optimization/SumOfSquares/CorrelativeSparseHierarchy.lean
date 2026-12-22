@@ -33,6 +33,11 @@ Grimm–Netzer–Schweighofer's sparse Putinar theorem.
   `isSparseEqMomentFeasible_box_fin2_fin3_witness`,
   `isSparseEqSOSFeasible_box_fin2_fin3_witness`,
   `not_isSparseMomentFeasible_overlap_mismatch`.
+
+## References
+
+* Llorenç Balada Gaggioli, Didier Henrion, Milan Korda, *Global optimization of low-rank
+  polynomials*, arXiv:2512.08394 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -479,10 +484,10 @@ theorem sparseSOS_le_eval_of_mem_sparseFeasible [Fintype ι] {J : ι → Type*} 
   obtain ⟨p, hp, heq⟩ := hSOS
   have hev := congrArg (eval x) heq
   simp only [map_sub, eval_C, map_sum, eval_cliqueLift] at hev
-  have hnonneg : 0 ≤ ∑ a : ι, eval (fun v : I a ↦ x v.1) (p a) := Finset.sum_nonneg fun a _ ↦
+  have hnonneg : 0 ≤ ∑ a : ι, eval (fun v : I a ↦ x v.val) (p a) := Finset.sum_nonneg fun a _ ↦
     (hp a).eval_nonneg_of_mem_basicClosedSet (fun _ ⟨j, hj⟩ ↦ hj ▸ hx a j)
   linarith [show eval x (∑ a, cliqueLift I a (f_a a)) =
-    ∑ a, eval (fun v : I a ↦ x v.1) (f_a a) by simp]
+    ∑ a, eval (fun v : I a ↦ x v.val) (f_a a) by simp]
 
 theorem sparseEqSOS_le_eval_of_mem_sparseEqFeasible [Fintype ι] {J H : ι → Type*}
     [∀ a, Fintype (J a)] [∀ a, Fintype (H a)] {k : ℕ} {I : ι → Finset σ}
@@ -494,18 +499,18 @@ theorem sparseEqSOS_le_eval_of_mem_sparseEqFeasible [Fintype ι] {J H : ι → T
   have hev := congrArg (eval x) heq
   simp only [map_sub, eval_C, map_sum, eval_cliqueLift, map_add, map_mul,
     Finset.sum_add_distrib] at hev
-  have hnonneg : 0 ≤ ∑ a : ι, eval (fun v : I a ↦ x v.1) (p a) := Finset.sum_nonneg fun a _ ↦
+  have hnonneg : 0 ≤ ∑ a : ι, eval (fun v : I a ↦ x v.val) (p a) := Finset.sum_nonneg fun a _ ↦
     (hp a).eval_nonneg_of_mem_basicClosedSet (fun _ ⟨j, hj⟩ ↦ hj ▸ hx.1 a j)
   have hzero : ∑ a : ι, ∑ e : H a,
-      eval (fun v : I a ↦ x v.1) (τ a e) * eval (fun v : I a ↦ x v.1) (h a e) = 0 :=
+      eval (fun v : I a ↦ x v.val) (τ a e) * eval (fun v : I a ↦ x v.val) (h a e) = 0 :=
     Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun e _ ↦ by rw [hx.2 a e, mul_zero]
   linarith [show eval x (∑ a, cliqueLift I a (f_a a)) =
-    ∑ a, eval (fun v : I a ↦ x v.1) (f_a a) by simp]
+    ∑ a, eval (fun v : I a ↦ x v.val) (f_a a) by simp]
 
 theorem isSparseMomentFeasible_eval {k : ℕ} {I : ι → Finset σ} {J : ι → Type*}
     {g : ∀ a, J a → MvPolynomial (I a) ℝ} (hg : ∀ a j, polyHalfDegree (g a j) ≤ k)
     {x : σ → ℝ} (hx : x ∈ sparseFeasible I g) :
-    IsSparseMomentFeasible k I g (fun a ↦ (aeval (fun v : I a ↦ x v.1)).toLinearMap) :=
+    IsSparseMomentFeasible k I g (fun a ↦ (aeval (fun v : I a ↦ x v.val)).toLinearMap) :=
   ⟨hg, fun _ ↦ posSemidef_momentMatrix_eval k _,
     fun a j ↦ posSemidef_localizingMatrix_eval_of_nonneg _ (hx a j), fun _ ↦ by simp,
     fun a b p_a p_b _ heq ↦ by
@@ -515,7 +520,7 @@ theorem isSparseMomentFeasible_eval {k : ℕ} {I : ι → Finset σ} {J : ι →
 theorem isSparseEqMomentFeasible_eval {k : ℕ} {I : ι → Finset σ} {J H : ι → Type*}
     {g : ∀ a, J a → MvPolynomial (I a) ℝ} {h : ∀ a, H a → MvPolynomial (I a) ℝ}
     (hg : ∀ a j, polyHalfDegree (g a j) ≤ k) {x : σ → ℝ} (hx : x ∈ sparseEqFeasible I g h) :
-    IsSparseEqMomentFeasible k I g h (fun a ↦ (aeval (fun v : I a ↦ x v.1)).toLinearMap) :=
+    IsSparseEqMomentFeasible k I g h (fun a ↦ (aeval (fun v : I a ↦ x v.val)).toLinearMap) :=
   ⟨isSparseMomentFeasible_eval hg hx.1,
     fun a e p _ ↦ by simp [AlgHom.toLinearMap_apply, aeval_eq_eval, hx.2 a e]⟩
 
@@ -990,7 +995,7 @@ section CSSOSWitnesses
 theorem isSparseMomentFeasible_box_fin2_fin3_witness :
     let x : Fin 3 → ℝ := ![1 / 2, 0, -1 / 2]
     IsSparseMomentFeasible 1 boxCliques23 boxCliqueConstraints23
-      (fun a ↦ (aeval (fun v : boxCliques23 a ↦ x v.1)).toLinearMap) := by
+      (fun a ↦ (aeval (fun v : boxCliques23 a ↦ x v.val)).toLinearMap) := by
   intro x
   refine isSparseMomentFeasible_eval (fun a v ↦ ?_) (fun a v ↦ ?_)
   · rw [polyHalfDegree_le_iff, boxCliqueConstraints23_def]
@@ -1005,7 +1010,7 @@ theorem isSparseMomentFeasible_box_fin2_fin3_witness :
       · norm_num [x]
       · norm_num [x]
       · norm_num [x]
-    exact hx_le v.1
+    exact hx_le v.val
 
 /-- Positive `IsSparseSOSFeasible` witness on `boxCliques23` at `k = 1` for `X_0^2 + X_1^2 + X_2^2`.
 -/
@@ -1036,7 +1041,7 @@ theorem isSparseEqMomentFeasible_box_fin2_fin3_witness :
         | 0 => X ⟨1, by simp [boxCliques23_def]⟩
         | 1 => 0
     IsSparseEqMomentFeasible 1 boxCliques23 boxCliqueConstraints23 h_a
-      (fun a ↦ (aeval (fun v : boxCliques23 a ↦ x v.1)).toLinearMap) := by
+      (fun a ↦ (aeval (fun v : boxCliques23 a ↦ x v.val)).toLinearMap) := by
   intro x h_a
   refine ⟨isSparseMomentFeasible_box_fin2_fin3_witness, fun a e p _ ↦ ?_⟩
   fin_cases a

@@ -53,6 +53,12 @@ Haxell 1995/2001 and Král'--Pangrác--Voss 2005) under standard Lean axioms:
   `SimpleGraph.permCorrespondenceCover_degree`, `SimpleGraph.permCorrespondenceCover_maxDegree`
 - `SimpleGraph.exists_permCorrespondenceCover_not_hasIndepTransversal`
 - `SimpleGraph.exists_threshold_exists_bipartiteCorrespondenceCover_not_hasIndepTransversal`
+
+## References
+
+* Stijn Cambie, Penny Haxell, Ross J. Kang, Ronen Wdowinski, *A precise condition for
+  independent transversals in bipartite covers*, arXiv:2308.14778 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -405,7 +411,7 @@ private lemma one_sub_inv_succ_pow_ge_one_third (M : ℕ) :
         linarith [Real.add_one_le_exp (1 / (M : ℝ))]
       calc
         (1 + 1 / (M : ℝ)) ^ M ≤ (Real.exp (1 / (M : ℝ))) ^ M := by gcongr
-        _ = Real.exp ((M : ℝ) * (1 / (M : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((M : ℝ) * (1 / (M : ℝ))) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by congr 1; field_simp [hM_pos.ne']
     have hlt3 : (1 + 1 / (M : ℝ)) ^ M ≤ 3 :=
       hpow.trans (by linarith [Real.exp_one_lt_d9])
@@ -501,7 +507,7 @@ private lemma analytic_lll_threshold (ε : ℝ) (hε : 0 < ε) :
     have hpow1 : (Real.exp (-1 / ((k : ℝ) - 1))) ^ D ≤ (1 - 1 / (k : ℝ)) ^ D :=
       pow_le_pow_left₀ (Real.exp_pos _).le h1sub_exp D
     have hpow2 : Real.exp (-(D : ℝ) / ((k : ℝ) - 1)) = (Real.exp (-1 / ((k : ℝ) - 1))) ^ D := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have hexp_ge :
         Real.exp (-((1 - η) * Real.log (D : ℝ))) ≤ Real.exp (-(D : ℝ) / ((k : ℝ) - 1)) := by
       refine Real.exp_le_exp.mpr ?_; rw [neg_div]; linarith [hratio]
@@ -545,7 +551,7 @@ private lemma analytic_lll_threshold (ε : ℝ) (hε : 0 < ε) :
         linarith [Real.add_one_le_exp (u / (m : ℝ))]
       calc
         (u / (m : ℝ)) ^ m ≤ (Real.exp (u / (m : ℝ))) ^ m := by gcongr
-        _ = Real.exp ((m : ℝ) * (u / (m : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((m : ℝ) * (u / (m : ℝ))) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp u := by congr 1; field_simp [hm_pos.ne']
     have h2 : (u / (m : ℝ)) ^ m = c₁ * (D : ℝ) ^ ((m : ℝ) * (η / 2)) := by
       dsimp [u, c₁]
@@ -594,7 +600,7 @@ private lemma analytic_lll_threshold (ε : ℝ) (hε : 0 < ε) :
         (1 - (1 - 1 / (k : ℝ)) ^ D) ^ k
             ≤ (Real.exp (-((1 - 1 / (k : ℝ)) ^ D))) ^ k := pow_le_pow_left₀ h1p_nn h1_le k
         _ = Real.exp (-((k : ℝ) * (1 - 1 / (k : ℝ)) ^ D)) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-u) := Real.exp_le_exp.mpr (by dsimp [u]; linarith [hkp_ge])
     calc
       (1 - (1 - 1 / (k : ℝ)) ^ D) ^ k ≤ Real.exp (-u) := hexp_bound
@@ -636,29 +642,29 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
   have hLv_card : ∀ v : V, (LvFin v).card = k := fun v ↦ by
     rw [← Set.ncard_eq_toFinset_card (L v) (Set.toFinite (L v)), hk_card v]
   let eL : ∀ v : V, Fin k ≃ LvFin v := fun v ↦ (Finset.equivFinOfCardEq (hLv_card v)).symm
-  let pick : V → Fin k → W := fun v j ↦ (eL v j).1
+  let pick : V → Fin k → W := fun v j ↦ (eL v j).val
   have hpick_mem : ∀ v j, pick v j ∈ L v := fun v j ↦
-    (Set.Finite.mem_toFinset _).mp (eL v j).2
+    (Set.Finite.mem_toFinset _).mp (eL v j).property
   have hpick_inj : ∀ v, Function.Injective (pick v) := fun v _ _ h ↦
     (eL v).injective (Subtype.ext h)
-  have hne_AB : ∀ (v : α) (w : I), v.1 ≠ w.1 := fun v w h ↦
-    Set.disjoint_left.mp hG_bip.disjoint v.2 (h ▸ w.2)
+  have hne_AB : ∀ (v : α) (w : I), v.val ≠ w.val := fun v w h ↦
+    Set.disjoint_left.mp hG_bip.disjoint v.property (h ▸ w.property)
   let supp : I → Finset α := fun w ↦
-    Finset.univ.filter fun v : α ↦ (minCoveredGraph H L).Adj v.1 w.1
+    Finset.univ.filter fun v : α ↦ (minCoveredGraph H L).Adj v.val w.val
   let bad : I → (α → Fin k) → Prop := fun w f ↦
-    ∀ j : Fin k, ∃ v : α, H.Adj (pick v.1 (f v)) (pick w.1 j)
+    ∀ j : Fin k, ∃ v : α, H.Adj (pick v.val (f v)) (pick w.val j)
   let dep : I → Finset I := fun w ↦
     Finset.univ.filter fun w' : I ↦ w' ≠ w ∧ ¬ Disjoint (supp w) (supp w')
   have hloc : ∀ w f g, (∀ v ∈ supp w, f v = g v) → (bad w f ↔ bad w g) := by
     intro w f g hfg
     constructor <;> intro h j <;> obtain ⟨v, hv⟩ := h j
     · have hvsupp : v ∈ supp w := Finset.mem_filter.mpr ⟨Finset.mem_univ v,
-        minCoveredGraph_adj.mpr ⟨hne_AB v w, pick v.1 (f v), hpick_mem _ _,
-          pick w.1 j, hpick_mem _ _, hv⟩⟩
+        minCoveredGraph_adj.mpr ⟨hne_AB v w, pick v.val (f v), hpick_mem _ _,
+          pick w.val j, hpick_mem _ _, hv⟩⟩
       exact ⟨v, hfg v hvsupp ▸ hv⟩
     · have hvsupp : v ∈ supp w := Finset.mem_filter.mpr ⟨Finset.mem_univ v,
-        minCoveredGraph_adj.mpr ⟨hne_AB v w, pick v.1 (g v), hpick_mem _ _,
-          pick w.1 j, hpick_mem _ _, hv⟩⟩
+        minCoveredGraph_adj.mpr ⟨hne_AB v w, pick v.val (g v), hpick_mem _ _,
+          pick w.val j, hpick_mem _ _, hv⟩⟩
       exact ⟨v, (hfg v hvsupp).symm ▸ hv⟩
   have hdep : ∀ w w', w' ≠ w → w' ∉ dep w → Disjoint (supp w) (supp w') := fun w w' hne hnot ↦ by
     by_contra hndisj
@@ -668,7 +674,7 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
       (hk_card v).le fun x _ ↦ (H.degree_le_maxDegree x).trans hmaxDeg
   have hsupp_card : ∀ w : I, (supp w).card ≤ k * D := by
     intro w
-    have hsub : (supp w).image Subtype.val ⊆ (minCoveredGraph H L).neighborFinset w.1 := by
+    have hsub : (supp w).image Subtype.val ⊆ (minCoveredGraph H L).neighborFinset w.val := by
       rintro u hu
       obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hu
       rw [SimpleGraph.mem_neighborFinset]
@@ -676,12 +682,12 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
     calc
       (supp w).card = ((supp w).image Subtype.val).card :=
         (Finset.card_image_of_injective _ Subtype.val_injective).symm
-      _ ≤ ((minCoveredGraph H L).neighborFinset w.1).card := Finset.card_le_card hsub
-      _ = (minCoveredGraph H L).degree w.1 := SimpleGraph.card_neighborFinset_eq_degree _ _
-      _ ≤ k * D := hmin_deg w.1
+      _ ≤ ((minCoveredGraph H L).neighborFinset w.val).card := Finset.card_le_card hsub
+      _ = (minCoveredGraph H L).degree w.val := SimpleGraph.card_neighborFinset_eq_degree _ _
+      _ ≤ k * D := hmin_deg w.val
   have hdep_card : ∀ w : I, (dep w).card ≤ (k * D) ^ 2 := by
     intro w
-    let N := (supp w).biUnion fun v : α ↦ (minCoveredGraph H L).neighborFinset v.1
+    let N := (supp w).biUnion fun v : α ↦ (minCoveredGraph H L).neighborFinset v.val
     have hsub : (dep w).image Subtype.val ⊆ N := by
       rintro u hu
       obtain ⟨w', hw', rfl⟩ := Finset.mem_image.mp hu
@@ -693,10 +699,10 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
       (dep w).card = ((dep w).image Subtype.val).card :=
         (Finset.card_image_of_injective _ Subtype.val_injective).symm
       _ ≤ N.card := Finset.card_le_card hsub
-      _ ≤ ∑ v ∈ supp w, ((minCoveredGraph H L).neighborFinset v.1).card := Finset.card_biUnion_le
-      _ = ∑ v ∈ supp w, (minCoveredGraph H L).degree v.1 :=
+      _ ≤ ∑ v ∈ supp w, ((minCoveredGraph H L).neighborFinset v.val).card := Finset.card_biUnion_le
+      _ = ∑ v ∈ supp w, (minCoveredGraph H L).degree v.val :=
             Finset.sum_congr rfl fun v _ ↦ SimpleGraph.card_neighborFinset_eq_degree _ _
-      _ ≤ ∑ _v ∈ supp w, (k * D) := Finset.sum_le_sum fun v _ ↦ hmin_deg v.1
+      _ ≤ ∑ _v ∈ supp w, (k * D) := Finset.sum_le_sum fun v _ ↦ hmin_deg v.val
       _ = (supp w).card * (k * D) := by simp
       _ ≤ (k * D) * (k * D) := Nat.mul_le_mul_right _ (hsupp_card w)
       _ = (k * D) ^ 2 := by ring
@@ -717,11 +723,11 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
     let n : ℕ := Fintype.card α
     let eA : α ≃ Fin n := Fintype.equivFin α
     let hit : Fin n → Fin k → Option (Fin k) := fun i c ↦
-      if h : ∃ j : Fin k, H.Adj (pick (eA.symm i).1 c) (pick w.1 j)
+      if h : ∃ j : Fin k, H.Adj (pick (eA.symm i).val c) (pick w.val j)
       then some h.choose
       else none
     have hhit_iff :
-        ∀ i c j, hit i c = some j ↔ H.Adj (pick (eA.symm i).1 c) (pick w.1 j) := by
+        ∀ i c j, hit i c = some j ↔ H.Adj (pick (eA.symm i).val c) (pick w.val j) := by
       intro i c j
       constructor
       · intro h
@@ -733,39 +739,39 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
         split
         · rename_i h
           congr 1
-          exact hpick_inj w.1 (hmatch (hne_AB (eA.symm i) w) (pick (eA.symm i).1 c)
-            (hpick_mem _ c) (pick w.1 h.choose) (hpick_mem _ _) (pick w.1 j)
+          exact hpick_inj w.val (hmatch (hne_AB (eA.symm i) w) (pick (eA.symm i).val c)
+            (hpick_mem _ c) (pick w.val h.choose) (hpick_mem _ _) (pick w.val j)
             (hpick_mem _ _) h.choose_spec hadj)
         · rename_i h
           exact (h ⟨j, hadj⟩).elim
     have hinj_hit : ∀ (i : Fin n) (c₁ c₂ j : Fin k),
         hit i c₁ = some j → hit i c₂ = some j → c₁ = c₂ := fun i c₁ c₂ j h₁ h₂ ↦
-      hpick_inj _ (hmatch (hne_AB (eA.symm i) w).symm (pick w.1 j) (hpick_mem _ _)
-        (pick (eA.symm i).1 c₁) (hpick_mem _ _) (pick (eA.symm i).1 c₂) (hpick_mem _ _)
+      hpick_inj _ (hmatch (hne_AB (eA.symm i) w).symm (pick w.val j) (hpick_mem _ _)
+        (pick (eA.symm i).val c₁) (hpick_mem _ _) (pick (eA.symm i).val c₂) (hpick_mem _ _)
         ((hhit_iff i c₁ j).mp h₁).symm ((hhit_iff i c₂ j).mp h₂).symm)
     have hd_le_D : ∀ j : Fin k,
         (Finset.univ.filter fun p : Fin n × Fin k ↦ hit p.1 p.2 = some j).card ≤ D := by
       intro j
       let S_j := Finset.univ.filter fun p : Fin n × Fin k ↦ hit p.1 p.2 = some j
-      let φ : Fin n × Fin k → W := fun p ↦ pick (eA.symm p.1).1 p.2
+      let φ : Fin n × Fin k → W := fun p ↦ pick (eA.symm p.1).val p.2
       have hφ_inj : Function.Injective φ := by
         rintro ⟨i₁, c₁⟩ ⟨i₂, c₂⟩ h
-        have hmem : pick (eA.symm i₁).1 c₁ ∈ L (eA.symm i₂).1 := by
-          simpa [φ, h] using hpick_mem (eA.symm i₂).1 c₂
-        have hi : (eA.symm i₁).1 = (eA.symm i₂).1 :=
+        have hmem : pick (eA.symm i₁).val c₁ ∈ L (eA.symm i₂).val := by
+          simpa [φ, h] using hpick_mem (eA.symm i₂).val c₂
+        have hi : (eA.symm i₁).val = (eA.symm i₂).val :=
           hpart.eq_of_mem (hpick_mem _ c₁) hmem
         have hi' : i₁ = i₂ := eA.symm.injective (Subtype.ext hi)
         subst hi'
         exact Prod.ext rfl (hpick_inj _ h)
-      have hsub : S_j.image φ ⊆ H.neighborFinset (pick w.1 j) := by
+      have hsub : S_j.image φ ⊆ H.neighborFinset (pick w.val j) := by
         rintro u hu
         obtain ⟨⟨i, c⟩, hp, rfl⟩ := Finset.mem_image.mp hu
         rw [SimpleGraph.mem_neighborFinset]
         exact ((hhit_iff i c j).mp (Finset.mem_filter.mp hp).2).symm
       calc
         S_j.card = (S_j.image φ).card := (Finset.card_image_of_injective _ hφ_inj).symm
-        _ ≤ (H.neighborFinset (pick w.1 j)).card := Finset.card_le_card hsub
-        _ = H.degree (pick w.1 j) := SimpleGraph.card_neighborFinset_eq_degree _ _
+        _ ≤ (H.neighborFinset (pick w.val j)).card := Finset.card_le_card hsub
+        _ = H.degree (pick w.val j) := SimpleGraph.card_neighborFinset_eq_degree _ _
         _ ≤ H.maxDegree := H.degree_le_maxDegree _
         _ ≤ D := hmaxDeg
     have hcard_bad :
@@ -839,7 +845,7 @@ theorem exists_threshold_forall_hasIndepTransversal_of_bipartiteCorrespondenceCo
   have : Nonempty (Fin k) := ⟨⟨0, hk_ge1⟩⟩
   obtain ⟨f, hf⟩ :=
     Finset.exists_forall_not_of_asymmetricLLL supp bad dep x hloc hdep hx0 hx1 hlll
-  have hgood_w : ∀ w : I, ∃ j : Fin k, ∀ v : α, ¬ H.Adj (pick v.1 (f v)) (pick w.1 j) := by
+  have hgood_w : ∀ w : I, ∃ j : Fin k, ∀ v : α, ¬ H.Adj (pick v.val (f v)) (pick w.val j) := by
     intro w
     have hnot := hf w
     dsimp [bad] at hnot
@@ -1251,7 +1257,7 @@ private lemma analytic_lower_threshold (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1
       (1 - 1 / (k : ℝ)) ^ (D ^ 2)
           ≤ (Real.exp (-1 / (k : ℝ))) ^ (D ^ 2) := pow_le_pow_left₀ h1mk_nn h1 _
       _ = Real.exp (-((D : ℝ) ^ 2 / (k : ℝ))) := by
-            rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+            rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hdiv_ge : (1 / c') * (D : ℝ) * Real.log (D : ℝ) ≤ (D : ℝ) ^ 2 / (k : ℝ) := by
     rw [le_div_iff₀ hk_pos]
     calc

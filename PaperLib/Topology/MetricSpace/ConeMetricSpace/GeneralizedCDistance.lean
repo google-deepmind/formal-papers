@@ -70,6 +70,9 @@ matrix operators acting on it:
   (2011), 1677–1684, doi:10.1016/j.camwa.2011.06.004.
 - B. Bao, S. Xu, L. Shi, and V. Č. Rajić, generalized $c$-distances on cone $b$-metric spaces
   over Banach algebras.
+* Talat Nazir, Mujahid Abbas, Sergei Silvestrov, *Perov type T-contractive Mappings on Cone
+  b-Metric Spaces with Generalized c-Distance*, arXiv:2208.12575 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

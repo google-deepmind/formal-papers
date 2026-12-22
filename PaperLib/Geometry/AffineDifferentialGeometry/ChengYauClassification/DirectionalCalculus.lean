@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Analysis.Convex.DirectionalDerivative
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.PosDef
@@ -25,7 +27,7 @@ estimates.
 
 ## Main declarations
 
-- `TauCeti.dirDeriv`: directional derivative `x ↦ fderiv ℝ f x v` together with calculus rules,
+- `TauCeti.dirFDeriv`: directional derivative `x ↦ fderiv ℝ f x v` together with calculus rules,
   commutativity of mixed partials, second-derivative tests at local maxima, and connections to
   `iteratedFDeriv`.
 - `TauCeti.hessMat`: Hessian matrix of a scalar function in an orthonormal basis, smoothness and
@@ -52,83 +54,83 @@ variable {n : ℕ}
 local notation "E" => EuclideanSpace ℝ (Fin n)
 
 /-- Directional derivative of a scalar function `f : E → ℝ` along `v : E`. -/
-def dirDeriv (v : E) (f : E → ℝ) (x : E) : ℝ :=
+def dirFDeriv (v : E) (f : E → ℝ) (x : E) : ℝ :=
   fderiv ℝ f x v
 
 @[simp]
 lemma dirDeriv_apply (v : E) (f : E → ℝ) (x : E) :
-    dirDeriv v f x = fderiv ℝ f x v := rfl
+    dirFDeriv v f x = fderiv ℝ f x v := rfl
 
 lemma dirDeriv_congr_of_eventuallyEq {v : E} {f g : E → ℝ} {x : E} (h : f =ᶠ[𝓝 x] g) :
-    dirDeriv v f x = dirDeriv v g x := by
+    dirFDeriv v f x = dirFDeriv v g x := by
   simp only [dirDeriv_apply, h.fderiv_eq]
 
 lemma contDiffAt_dirDeriv {v : E} {f : E → ℝ} {x : E} {r : ℕ∞ω}
     (hf : ContDiffAt ℝ (r + 1) f x) :
-    ContDiffAt ℝ r (dirDeriv v f) x := by
+    ContDiffAt ℝ r (dirFDeriv v f) x := by
   have h1 : ContDiffAt ℝ r (fderiv ℝ f) x := hf.fderiv_right le_rfl
   exact h1.clm_apply contDiffAt_const
 
 lemma contDiffAt_dirDeriv_infty {v : E} {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ ∞ f x) :
-    ContDiffAt ℝ ∞ (dirDeriv v f) x :=
+    ContDiffAt ℝ ∞ (dirFDeriv v f) x :=
   contDiffAt_dirDeriv (r := ∞) (by simpa using hf)
 
 lemma contDiffAt_eventually_nat {f : E → ℝ} {x : E} (k : ℕ) (hf : ContDiffAt ℝ ∞ f x) :
     ∀ᶠ y in 𝓝 x, ContDiffAt ℝ k f y :=
   (hf.of_le (by simp)).eventually (by simp)
 
-lemma dirDeriv_const (v : E) (c : ℝ) (x : E) : dirDeriv v (fun _ ↦ c) x = 0 := by
+lemma dirFDeriv_const (v : E) (c : ℝ) (x : E) : dirFDeriv v (fun _ ↦ c) x = 0 := by
   simp [dirDeriv_apply]
 
 lemma dirDeriv_add {v : E} {f g : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    dirDeriv v (fun y ↦ f y + g y) x = dirDeriv v f x + dirDeriv v g x := by
+    dirFDeriv v (fun y ↦ f y + g y) x = dirFDeriv v f x + dirFDeriv v g x := by
   simp only [dirDeriv_apply]
   exact congrArg (fun L : E →L[ℝ] ℝ ↦ L v) (fderiv_fun_add hf hg)
 
 lemma dirDeriv_sub {v : E} {f g : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    dirDeriv v (fun y ↦ f y - g y) x = dirDeriv v f x - dirDeriv v g x := by
+    dirFDeriv v (fun y ↦ f y - g y) x = dirFDeriv v f x - dirFDeriv v g x := by
   simp only [dirDeriv_apply]
   exact congrArg (fun L : E →L[ℝ] ℝ ↦ L v) (fderiv_fun_sub hf hg)
 
 lemma dirDeriv_neg (v : E) (f : E → ℝ) (x : E) :
-    dirDeriv v (fun y ↦ -f y) x = -dirDeriv v f x := by
+    dirFDeriv v (fun y ↦ -f y) x = -dirFDeriv v f x := by
   simp only [dirDeriv_apply, fderiv_fun_neg, neg_apply]
 
 lemma dirDeriv_const_mul {v : E} (c : ℝ) {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) :
-    dirDeriv v (fun y ↦ c * f y) x = c * dirDeriv v f x := by
+    dirFDeriv v (fun y ↦ c * f y) x = c * dirFDeriv v f x := by
   simp only [dirDeriv_apply]
   simpa using congrArg (fun L : E →L[ℝ] ℝ ↦ L v) (fderiv_const_mul hf c)
 
 lemma dirDeriv_mul {v : E} {f g : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    dirDeriv v (fun y ↦ f y * g y) x = dirDeriv v f x * g x + f x * dirDeriv v g x := by
+    dirFDeriv v (fun y ↦ f y * g y) x = dirFDeriv v f x * g x + f x * dirFDeriv v g x := by
   have h := (hf.hasFDerivAt.fun_mul hg.hasFDerivAt).fderiv
   simpa [dirDeriv_apply, mul_comm, add_comm] using congrArg (fun L : E →L[ℝ] ℝ ↦ L v) h
 
 lemma dirDeriv_sq {v : E} {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) :
-    dirDeriv v (fun y ↦ (f y) ^ 2) x = 2 * f x * dirDeriv v f x := by
+    dirFDeriv v (fun y ↦ (f y) ^ 2) x = 2 * f x * dirFDeriv v f x := by
   have hfn : (fun y ↦ (f y) ^ 2) = fun y ↦ f y * f y := funext fun _ ↦ sq _
   rw [hfn, dirDeriv_mul hf hf]; ring
 
 lemma dirDeriv_sum {ι : Type*} (s : Finset ι) {v : E} {F : ι → E → ℝ} {x : E}
     (hF : ∀ i ∈ s, DifferentiableAt ℝ (F i) x) :
-    dirDeriv v (fun y ↦ ∑ i ∈ s, F i y) x = ∑ i ∈ s, dirDeriv v (F i) x := by
+    dirFDeriv v (fun y ↦ ∑ i ∈ s, F i y) x = ∑ i ∈ s, dirFDeriv v (F i) x := by
   simp only [dirDeriv_apply]
   have h := fderiv_fun_sum (𝕜 := ℝ) (u := s) (A := F) (x := x) hF
   rw [h, FunLike.coe_sum, Finset.sum_apply]
 
 lemma dirDeriv_log {v : E} {f : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hne : f x ≠ 0) :
-    dirDeriv v (fun y ↦ Real.log (f y)) x = dirDeriv v f x / f x := by
+    dirFDeriv v (fun y ↦ Real.log (f y)) x = dirFDeriv v f x / f x := by
   have h := ((Real.hasDerivAt_log hne).comp_hasFDerivAt x hf.hasFDerivAt).fderiv
   change (fderiv ℝ (Real.log ∘ f) x) v = (fderiv ℝ f x) v / f x
   rw [h, smul_apply, smul_eq_mul, div_eq_inv_mul]
 
 lemma dirDeriv_inv {v : E} {f : E → ℝ} {x : E}
     (hf : DifferentiableAt ℝ f x) (hne : f x ≠ 0) :
-    dirDeriv v (fun y ↦ (f y)⁻¹) x = -dirDeriv v f x / (f x) ^ 2 := by
+    dirFDeriv v (fun y ↦ (f y)⁻¹) x = -dirFDeriv v f x / (f x) ^ 2 := by
   have h := ((hasDerivAt_inv hne).comp_hasFDerivAt x hf.hasFDerivAt).fderiv
   change (fderiv ℝ ((fun y : ℝ ↦ y⁻¹) ∘ f) x) v = -(fderiv ℝ f x) v / (f x) ^ 2
   rw [h, smul_apply, smul_eq_mul]
@@ -136,7 +138,7 @@ lemma dirDeriv_inv {v : E} {f : E → ℝ} {x : E}
 
 lemma dirDeriv_dirDeriv_eq_fderiv_fderiv {v w : E} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ 2 f x) :
-    dirDeriv v (dirDeriv w f) x = fderiv ℝ (fderiv ℝ f) x v w := by
+    dirFDeriv v (dirFDeriv w f) x = fderiv ℝ (fderiv ℝ f) x v w := by
   have hfd : DifferentiableAt ℝ (fderiv ℝ f) x :=
     (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have h := (hfd.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).fderiv
@@ -144,22 +146,22 @@ lemma dirDeriv_dirDeriv_eq_fderiv_fderiv {v w : E} {f : E → ℝ} {x : E}
   simpa [Function.comp_def] using congrArg (fun L : E →L[ℝ] ℝ ↦ L v) h
 
 lemma dirDeriv_comm {v w : E} {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x) :
-    dirDeriv v (dirDeriv w f) x = dirDeriv w (dirDeriv v f) x := by
+    dirFDeriv v (dirFDeriv w f) x = dirFDeriv w (dirFDeriv v f) x := by
   rw [dirDeriv_dirDeriv_eq_fderiv_fderiv hf, dirDeriv_dirDeriv_eq_fderiv_fderiv hf]
   exact hf.isSymmSndFDerivAt (by norm_num) v w
 
 lemma dirDeriv_eq_inner_gradient (v : E) (f : E → ℝ) (x : E) :
-    dirDeriv v f x = ⟪∇ f x, v⟫_ℝ := by
+    dirFDeriv v f x = ⟪∇ f x, v⟫_ℝ := by
   rw [dirDeriv_apply, gradient, InnerProductSpace.toDual_symm_apply]
 
 lemma dirDeriv_dirDeriv_eq_inner_hessian {v w : E} {u : E → ℝ} {x : E}
     (hu : ContDiffAt ℝ 2 u x) :
-    dirDeriv v (dirDeriv w u) x = ⟪fderiv ℝ (∇ u) x v, w⟫_ℝ := by
+    dirFDeriv v (dirFDeriv w u) x = ⟪fderiv ℝ (∇ u) x v, w⟫_ℝ := by
   rw [dirDeriv_dirDeriv_eq_fderiv_fderiv hu, fderiv_gradient, inner_hessianOperator_left]
 
 lemma dirDeriv_dirDeriv_eq_iteratedFDeriv_two {v w : E} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ 2 f x) :
-    dirDeriv v (dirDeriv w f) x = iteratedFDeriv ℝ 2 f x ![v, w] := by
+    dirFDeriv v (dirFDeriv w f) x = iteratedFDeriv ℝ 2 f x ![v, w] := by
   rw [dirDeriv_dirDeriv_eq_fderiv_fderiv hf]
   have h := congrArg (fun L ↦ L v w)
     (continuousMultilinearCurryFin2_iteratedFDeriv_two (𝕜 := ℝ) f x)
@@ -167,8 +169,8 @@ lemma dirDeriv_dirDeriv_eq_iteratedFDeriv_two {v w : E} {f : E → ℝ} {x : E}
 
 lemma dirDeriv_three_eq_iteratedFDeriv_three {v₁ v₂ v₃ : E} {f : E → ℝ} {x : E}
     (hf : ContDiffAt ℝ 3 f x) :
-    dirDeriv v₁ (dirDeriv v₂ (dirDeriv v₃ f)) x = iteratedFDeriv ℝ 3 f x ![v₁, v₂, v₃] := by
-  have hev : (fun y ↦ dirDeriv v₂ (dirDeriv v₃ f) y) =ᶠ[𝓝 x]
+    dirFDeriv v₁ (dirFDeriv v₂ (dirFDeriv v₃ f)) x = iteratedFDeriv ℝ 3 f x ![v₁, v₂, v₃] := by
+  have hev : (fun y ↦ dirFDeriv v₂ (dirFDeriv v₃ f) y) =ᶠ[𝓝 x]
       (fun y ↦ iteratedFDeriv ℝ 2 f y ![v₂, v₃]) :=
     (hf.eventually (by simp)).mono fun y hy ↦
       dirDeriv_dirDeriv_eq_iteratedFDeriv_two (hy.of_le (by norm_num))
@@ -186,18 +188,18 @@ lemma dirDeriv_three_eq_iteratedFDeriv_three {v₁ v₂ v₃ : E} {f : E → ℝ
   congr 1
 
 lemma abs_dirDeriv_le {v : E} {f : E → ℝ} {x : E} :
-    |dirDeriv v f x| ≤ ‖fderiv ℝ f x‖ * ‖v‖ := by
+    |dirFDeriv v f x| ≤ ‖fderiv ℝ f x‖ * ‖v‖ := by
   rw [dirDeriv_apply, ← Real.norm_eq_abs]
   exact ContinuousLinearMap.le_opNorm _ _
 
 lemma abs_dirDeriv_dirDeriv_le {v w : E} {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x) :
-    |dirDeriv v (dirDeriv w f) x| ≤ ‖iteratedFDeriv ℝ 2 f x‖ * ‖v‖ * ‖w‖ := by
+    |dirFDeriv v (dirFDeriv w f) x| ≤ ‖iteratedFDeriv ℝ 2 f x‖ * ‖v‖ * ‖w‖ := by
   rw [dirDeriv_dirDeriv_eq_iteratedFDeriv_two hf, ← Real.norm_eq_abs]
   simpa [Fin.prod_univ_two, mul_assoc] using
     (iteratedFDeriv ℝ 2 f x).le_opNorm ![v, w]
 
 lemma abs_dirDeriv_three_le {v₁ v₂ v₃ : E} {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 3 f x) :
-    |dirDeriv v₁ (dirDeriv v₂ (dirDeriv v₃ f)) x| ≤
+    |dirFDeriv v₁ (dirFDeriv v₂ (dirFDeriv v₃ f)) x| ≤
       ‖iteratedFDeriv ℝ 3 f x‖ * ‖v₁‖ * ‖v₂‖ * ‖v₃‖ := by
   rw [dirDeriv_three_eq_iteratedFDeriv_three hf, ← Real.norm_eq_abs]
   simpa [Fin.prod_univ_three, mul_assoc] using
@@ -205,7 +207,7 @@ lemma abs_dirDeriv_three_le {v₁ v₂ v₃ : E} {f : E → ℝ} {x : E} (hf : C
 
 lemma norm_sq_gradient_eq_sum_dirDeriv_sq (b : OrthonormalBasis (Fin n) ℝ E)
     (u : E → ℝ) (x : E) :
-    ‖∇ u x‖ ^ 2 = ∑ k : Fin n, (dirDeriv (b k) u x) ^ 2 := by
+    ‖∇ u x‖ ^ 2 = ∑ k : Fin n, (dirFDeriv (b k) u x) ^ 2 := by
   have h := b.sum_sq_norm_inner_right (∇ u x)
   rw [← h]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -213,10 +215,10 @@ lemma norm_sq_gradient_eq_sum_dirDeriv_sq (b : OrthonormalBasis (Fin n) ℝ E)
 
 lemma inner_gradient_eq_sum_dirDeriv (b : OrthonormalBasis (Fin n) ℝ E)
     (u g : E → ℝ) (x : E) :
-    ⟪∇ u x, ∇ g x⟫_ℝ = ∑ k : Fin n, dirDeriv (b k) u x * dirDeriv (b k) g x := by
+    ⟪∇ u x, ∇ g x⟫_ℝ = ∑ k : Fin n, dirFDeriv (b k) u x * dirFDeriv (b k) g x := by
   calc ⟪∇ u x, ∇ g x⟫_ℝ
       = ⟪∑ k : Fin n, ⟪b k, ∇ u x⟫_ℝ • b k, ∇ g x⟫_ℝ := by rw [b.sum_repr']
-    _ = ∑ k : Fin n, dirDeriv (b k) u x * dirDeriv (b k) g x := by
+    _ = ∑ k : Fin n, dirFDeriv (b k) u x * dirFDeriv (b k) g x := by
         rw [sum_inner]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [real_inner_smul_left, dirDeriv_eq_inner_gradient, dirDeriv_eq_inner_gradient,
@@ -224,7 +226,7 @@ lemma inner_gradient_eq_sum_dirDeriv (b : OrthonormalBasis (Fin n) ℝ E)
 
 lemma dirDeriv_eq_zero_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsLocalMax f x)
     (hf : DifferentiableAt ℝ f x) (v : E) :
-    dirDeriv v f x = 0 := by
+    dirFDeriv v f x = 0 := by
   let γ : ℝ → E := fun t ↦ x + t • v
   have hγ : HasDerivAt γ v 0 := by
     simpa [γ] using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
@@ -233,7 +235,7 @@ lemma dirDeriv_eq_zero_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsLocalMax 
   have hmax0 : IsLocalMax (f ∘ γ) 0 := by
     have h1 : ∀ᶠ y in 𝓝 (γ 0), f y ≤ f (γ 0) := by simpa [hγ0] using hmax_ev
     exact hγ.continuousAt.eventually h1
-  have hd : HasDerivAt (f ∘ γ) (dirDeriv v f x) 0 := by
+  have hd : HasDerivAt (f ∘ γ) (dirFDeriv v f x) 0 := by
     have hfd : HasFDerivAt f (fderiv ℝ f x) (γ 0) := by rw [hγ0]; exact hf.hasFDerivAt
     exact hfd.comp_hasDerivAt 0 hγ
   rw [← hd.deriv]
@@ -241,7 +243,7 @@ lemma dirDeriv_eq_zero_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsLocalMax 
 
 lemma dirDeriv_dirDeriv_nonpos_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsLocalMax f x)
     (hf : ContDiffAt ℝ 2 f x) (v : E) :
-    dirDeriv v (dirDeriv v f) x ≤ 0 := by
+    dirFDeriv v (dirFDeriv v f) x ≤ 0 := by
   by_contra hlt
   push Not at hlt
   let γ : ℝ → E := fun t ↦ x + t • v
@@ -259,18 +261,18 @@ lemma dirDeriv_dirDeriv_nonpos_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsL
       exact hcont_γ.eventually h2'
     exact h1.and h2
   obtain ⟨δ₁, hδ₁, hball₁⟩ := Metric.eventually_nhds_iff.mp h_ev_t
-  have hd_g : HasDerivAt (fun t ↦ dirDeriv v f (γ t)) (dirDeriv v (dirDeriv v f) x) 0 := by
-    have h1 : DifferentiableAt ℝ (dirDeriv v f) x :=
+  have hd_g : HasDerivAt (fun t ↦ dirFDeriv v f (γ t)) (dirFDeriv v (dirFDeriv v f) x) 0 := by
+    have h1 : DifferentiableAt ℝ (dirFDeriv v f) x :=
       (contDiffAt_dirDeriv (r := 1) (hf.of_le (by norm_num))).differentiableAt one_ne_zero
-    have h1' : HasFDerivAt (dirDeriv v f) (fderiv ℝ (dirDeriv v f) x) (γ 0) := by
+    have h1' : HasFDerivAt (dirFDeriv v f) (fderiv ℝ (dirFDeriv v f) x) (γ 0) := by
       rw [hγ0]; exact h1.hasFDerivAt
     exact h1'.comp_hasDerivAt 0 (hγ_d 0)
-  have hg0 : dirDeriv v f (γ 0) = 0 := by
+  have hg0 : dirFDeriv v f (γ 0) = 0 := by
     rw [hγ0]
     exact dirDeriv_eq_zero_of_isLocalMax hmax (hf.differentiableAt (by norm_num)) v
   have hslope := hasDerivAt_iff_tendsto_slope_zero.mp hd_g
   have hpos_slope : ∀ᶠ t : ℝ in 𝓝[≠] 0,
-      0 < t⁻¹ • (dirDeriv v f (γ t) - dirDeriv v f (γ 0)) := by
+      0 < t⁻¹ • (dirFDeriv v f (γ t) - dirFDeriv v f (γ 0)) := by
     simpa only [zero_add] using hslope.eventually (Ioi_mem_nhds hlt)
   obtain ⟨δ₂, hδ₂, hball₂⟩ := Metric.mem_nhdsWithin_iff.mp hpos_slope
   set δ := min δ₁ δ₂ / 2
@@ -281,18 +283,18 @@ lemma dirDeriv_dirDeriv_nonpos_of_isLocalMax {f : E → ℝ} {x : E} (hmax : IsL
     have hdist : dist t 0 < δ₁ := by
       rw [Real.dist_eq, sub_zero, abs_of_nonneg ht.1]; linarith [ht.2]
     exact ((hball₁ hdist).1.continuousAt.comp (hγ_d t).continuousAt).continuousWithinAt
-  have hdiff_on : ∀ t ∈ Ioo 0 δ, HasDerivAt (f ∘ γ) (dirDeriv v f (γ t)) t := fun t ht ↦ by
+  have hdiff_on : ∀ t ∈ Ioo 0 δ, HasDerivAt (f ∘ γ) (dirFDeriv v f (γ t)) t := fun t ht ↦ by
     have hdist : dist t 0 < δ₁ := by
       rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]; linarith [ht.2]
     exact ((hball₁ hdist).1.differentiableAt (by norm_num)).hasFDerivAt.comp_hasDerivAt t (hγ_d t)
-  obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (f ∘ γ) (fun t ↦ dirDeriv v f (γ t)) hδ
+  obtain ⟨c, hc, hmv⟩ := exists_hasDerivAt_eq_slope (f ∘ γ) (fun t ↦ dirFDeriv v f (γ t)) hδ
     hcont_on hdiff_on
   have hc_dist₂ : c ∈ ball (0 : ℝ) δ₂ := by
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hc.1]; linarith [hc.2]
-  have hpos_c : 0 < c⁻¹ • (dirDeriv v f (γ c) - dirDeriv v f (γ 0)) :=
+  have hpos_c : 0 < c⁻¹ • (dirFDeriv v f (γ c) - dirFDeriv v f (γ 0)) :=
     hball₂ ⟨hc_dist₂, hc.1.ne'⟩
   rw [hg0, sub_zero, smul_eq_mul] at hpos_c
-  have hdg_pos : 0 < dirDeriv v f (γ c) := by
+  have hdg_pos : 0 < dirFDeriv v f (γ c) := by
     have := mul_pos hc.1 hpos_c
     rwa [mul_inv_cancel_left₀ hc.1.ne'] at this
   have hle_δ : f (γ δ) ≤ f x := by
@@ -316,11 +318,11 @@ local notation "E" => EuclideanSpace ℝ (Fin n)
 /-- Hessian matrix of `u` at `x` in an orthonormal basis `b`. -/
 def hessMat (b : OrthonormalBasis (Fin n) ℝ E) (u : E → ℝ) (x : E) :
     Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun i j ↦ dirDeriv (b i) (dirDeriv (b j) u) x
+  Matrix.of fun i j ↦ dirFDeriv (b i) (dirFDeriv (b j) u) x
 
 @[simp]
 lemma hessMat_apply (b : OrthonormalBasis (Fin n) ℝ E) (u : E → ℝ) (x : E) (i j : Fin n) :
-    hessMat b u x i j = dirDeriv (b i) (dirDeriv (b j) u) x := rfl
+    hessMat b u x i j = dirFDeriv (b i) (dirFDeriv (b j) u) x := rfl
 
 lemma hessMat_eq_toMatrix (b : OrthonormalBasis (Fin n) ℝ E) {u : E → ℝ} {x : E}
     (hu : ContDiffAt ℝ 2 u x) :
@@ -403,9 +405,9 @@ lemma contDiffAt_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E �
 
 lemma dirDeriv_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E → ℝ} {x : E}
     (hu : ContDiffAt ℝ 3 u x) (hdet : (fderiv ℝ (∇ u) x).det ≠ 0) (v : E) (i j : Fin n) :
-    dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x =
+    dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x =
       -∑ p : Fin n, ∑ q : Fin n,
-        (hessMat b u x)⁻¹ i p * dirDeriv v (dirDeriv (b p) (dirDeriv (b q) u)) x *
+        (hessMat b u x)⁻¹ i p * dirFDeriv v (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
           (hessMat b u x)⁻¹ q j := by
   have hu12 : ContDiffAt ℝ ((1 : ℕ∞ω) + 2) u x := hu.of_le (by norm_num)
   have hdet_mat : (hessMat b u x).det ≠ 0 := by
@@ -417,8 +419,8 @@ lemma dirDeriv_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E →
   have hdiff_mat : ∀ a c : Fin n, DifferentiableAt ℝ (fun y ↦ hessMat b u y a c) x :=
     fun a c ↦ (contDiffAt_hessMat_entry b hu12 a c).differentiableAt one_ne_zero
   have hrow : ∀ k : Fin n,
-      (∑ p : Fin n, (dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
-        (hessMat b u x)⁻¹ i p * dirDeriv v (fun y ↦ hessMat b u y p k) x)) = 0 := by
+      (∑ p : Fin n, (dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
+        (hessMat b u x)⁻¹ i p * dirFDeriv v (fun y ↦ hessMat b u y p k) x)) = 0 := by
     intro k
     have heq : (fun y ↦ ∑ p : Fin n, (hessMat b u y)⁻¹ i p * hessMat b u y p k) =ᶠ[𝓝 x]
         fun _ ↦ (1 : Matrix (Fin n) (Fin n) ℝ) i k :=
@@ -426,15 +428,15 @@ lemma dirDeriv_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E →
         have hmul := Matrix.nonsing_inv_mul (hessMat b u y) (isUnit_iff_ne_zero.mpr hy)
         simpa [Matrix.mul_apply] using congrFun (congrFun hmul i) k
     have hd := dirDeriv_congr_of_eventuallyEq (v := v) heq
-    rw [dirDeriv_const] at hd
+    rw [dirFDeriv_const] at hd
     rw [dirDeriv_sum Finset.univ (F := fun p y ↦ (hessMat b u y)⁻¹ i p * hessMat b u y p k)
       fun p _ ↦ (hdiff_inv i p).fun_mul (hdiff_mat p k)] at hd
     rw [← hd]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     exact (dirDeriv_mul (hdiff_inv i p) (hdiff_mat p k)).symm
   have hsum : ∑ k : Fin n,
-      (∑ p : Fin n, (dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
-        (hessMat b u x)⁻¹ i p * dirDeriv v (fun y ↦ hessMat b u y p k) x)) *
+      (∑ p : Fin n, (dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
+        (hessMat b u x)⁻¹ i p * dirFDeriv v (fun y ↦ hessMat b u y p k) x)) *
       (hessMat b u x)⁻¹ k j = 0 := by
     simp only [hrow, zero_mul, Finset.sum_const_zero]
   have hmul_id : ∀ p : Fin n,
@@ -444,21 +446,21 @@ lemma dirDeriv_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E →
     simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun (congrFun hmul p) j
   have hsplit :
       (∑ k : Fin n,
-        (∑ p : Fin n, (dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
-          (hessMat b u x)⁻¹ i p * dirDeriv v (fun y ↦ hessMat b u y p k) x)) *
+        (∑ p : Fin n, (dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k +
+          (hessMat b u x)⁻¹ i p * dirFDeriv v (fun y ↦ hessMat b u y p k) x)) *
         (hessMat b u x)⁻¹ k j) =
-      dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x +
+      dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x +
         ∑ p : Fin n, ∑ q : Fin n,
-          (hessMat b u x)⁻¹ i p * dirDeriv v (dirDeriv (b p) (dirDeriv (b q) u)) x *
+          (hessMat b u x)⁻¹ i p * dirFDeriv v (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
             (hessMat b u x)⁻¹ q j := by
     simp_rw [Finset.sum_mul, add_mul, Finset.sum_add_distrib]
     congr 1
     · rw [Finset.sum_comm]
       have h1 : ∀ p : Fin n,
           ∑ k : Fin n,
-            dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k *
+            dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i p) x * hessMat b u x p k *
               (hessMat b u x)⁻¹ k j =
-          if p = j then dirDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x else 0 := fun p ↦ by
+          if p = j then dirFDeriv v (fun y ↦ (hessMat b u y)⁻¹ i j) x else 0 := fun p ↦ by
         simp_rw [mul_assoc, ← Finset.mul_sum, hmul_id p]
         split_ifs with hp
         · subst hp; ring
@@ -471,13 +473,13 @@ lemma dirDeriv_hessMat_inv_entry (b : OrthonormalBasis (Fin n) ℝ E) {u : E →
 lemma mongeAmpere_first_deriv (b : OrthonormalBasis (Fin n) ℝ E) {u f : E → ℝ} {x : E}
     (hu : ContDiffAt ℝ 3 u x) (hdet : 0 < (fderiv ℝ (∇ u) x).det)
     (hpde : (fun y ↦ Real.log (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] f) (v : E) :
-    dirDeriv v f x =
+    dirFDeriv v f x =
       ∑ i : Fin n, ∑ j : Fin n,
-        (hessMat b u x)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+        (hessMat b u x)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
   have hu12 : ContDiffAt ℝ ((1 : ℕ∞ω) + 2) u x := hu.of_le (by norm_num)
-  have h1 := b.sum_inv_hessian_directional_eq hu hdet.ne'
+  have h1 := b.sum_inv_hessian_directional_eq hu
     (f := fun y ↦ (fderiv ℝ (∇ u) y).det) Filter.EventuallyEq.rfl v
-  have hlog : dirDeriv v f x = fderiv ℝ (fun y ↦ (fderiv ℝ (∇ u) y).det) x v /
+  have hlog : dirFDeriv v f x = fderiv ℝ (fun y ↦ (fderiv ℝ (∇ u) y).det) x v /
       (fderiv ℝ (∇ u) x).det := by
     rw [← dirDeriv_congr_of_eventuallyEq hpde]
     have hdet_eq : (fun y ↦ (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] (fun y ↦ (hessMat b u y).det) :=
@@ -489,13 +491,13 @@ lemma mongeAmpere_first_deriv (b : OrthonormalBasis (Fin n) ℝ E) {u f : E → 
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [smul_eq_mul]
   congr 1
-  have hcd_v : ContDiffAt ℝ 2 (dirDeriv v u) x :=
+  have hcd_v : ContDiffAt ℝ 2 (dirFDeriv v u) x :=
     contDiffAt_dirDeriv (r := 2) (hu.of_le (by norm_num))
-  have hcomm1 : (fun y ↦ dirDeriv (b j) (dirDeriv v u) y) =ᶠ[𝓝 x]
-      (fun y ↦ dirDeriv v (dirDeriv (b j) u) y) :=
+  have hcomm1 : (fun y ↦ dirFDeriv (b j) (dirFDeriv v u) y) =ᶠ[𝓝 x]
+      (fun y ↦ dirFDeriv v (dirFDeriv (b j) u) y) :=
     (hu.eventually (by simp)).mono fun y hy ↦ dirDeriv_comm (hy.of_le (by norm_num))
   have hstep : fderiv ℝ (fderiv ℝ (fun y ↦ fderiv ℝ u y v)) x (b i) (b j) =
-      dirDeriv (b i) (dirDeriv (b j) (dirDeriv v u)) x :=
+      dirFDeriv (b i) (dirFDeriv (b j) (dirFDeriv v u)) x :=
     (dirDeriv_dirDeriv_eq_fderiv_fderiv hcd_v).symm
   rw [hstep, dirDeriv_congr_of_eventuallyEq hcomm1]
   exact dirDeriv_comm (contDiffAt_dirDeriv (r := 2) (hu.of_le (by norm_num)))
@@ -503,14 +505,14 @@ lemma mongeAmpere_first_deriv (b : OrthonormalBasis (Fin n) ℝ E) {u f : E → 
 lemma mongeAmpere_second_deriv (b : OrthonormalBasis (Fin n) ℝ E) {u f : E → ℝ} {x : E}
     (hu : ContDiffAt ℝ 4 u x) (hdet : 0 < (fderiv ℝ (∇ u) x).det)
     (hpde : (fun y ↦ Real.log (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] f) (v w : E) :
-    dirDeriv w (dirDeriv v f) x =
+    dirFDeriv w (dirFDeriv v f) x =
       (∑ i : Fin n, ∑ j : Fin n,
         (hessMat b u x)⁻¹ i j *
-          dirDeriv w (dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u))) x) -
+          dirFDeriv w (dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u))) x) -
       ∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         (hessMat b u x)⁻¹ i p * (hessMat b u x)⁻¹ q j *
-          dirDeriv w (dirDeriv (b p) (dirDeriv (b q) u)) x *
-          dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+          dirFDeriv w (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+          dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
   have hu3 : ContDiffAt ℝ 3 u x := hu.of_le (by norm_num)
   have hu12 : ContDiffAt ℝ ((1 : ℕ∞ω) + 2) u x := hu3.of_le (by norm_num)
   have hdet_eq : (fun y ↦ (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] (fun y ↦ (hessMat b u y).det) :=
@@ -519,50 +521,50 @@ lemma mongeAmpere_second_deriv (b : OrthonormalBasis (Fin n) ℝ E) {u f : E →
     ((contDiffAt_hessMat_det b hu12).continuousAt).congr hdet_eq.symm
   have hdet_ev : ∀ᶠ y in 𝓝 x, 0 < (fderiv ℝ (∇ u) y).det :=
     hdet_cont.eventually (Ioi_mem_nhds hdet)
-  have hfirst_ev : dirDeriv v f =ᶠ[𝓝 x]
+  have hfirst_ev : dirFDeriv v f =ᶠ[𝓝 x]
       fun y ↦ ∑ i : Fin n, ∑ j : Fin n,
-        (hessMat b u y)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y := by
+        (hessMat b u y)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y := by
     filter_upwards [hu.eventually (by simp), hdet_ev, hpde.eventually_nhds] with y hy hdy hpdey
     exact mongeAmpere_first_deriv b (hy.of_le (by norm_num)) hdy hpdey v
   rw [dirDeriv_congr_of_eventuallyEq hfirst_ev]
   have hdiff_inv : ∀ i j : Fin n, DifferentiableAt ℝ (fun y ↦ (hessMat b u y)⁻¹ i j) x :=
     fun i j ↦ (contDiffAt_hessMat_inv_entry b hu12 hdet.ne' i j).differentiableAt one_ne_zero
   have hdiff_u3 : ∀ i j : Fin n,
-      DifferentiableAt ℝ (fun y ↦ dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y) x :=
+      DifferentiableAt ℝ (fun y ↦ dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x :=
     fun i j ↦
       (contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2) (contDiffAt_dirDeriv (r := 3)
         (hu.of_le (by norm_num))))).differentiableAt one_ne_zero
   have hdiff_ij : ∀ i j : Fin n, DifferentiableAt ℝ
-      (fun y ↦ (hessMat b u y)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y) x :=
+      (fun y ↦ (hessMat b u y)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x :=
     fun i j ↦ (hdiff_inv i j).fun_mul (hdiff_u3 i j)
   rw [dirDeriv_sum Finset.univ
     (F := fun i y ↦ ∑ j : Fin n,
-      (hessMat b u y)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y)
+      (hessMat b u y)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
     fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ hdiff_ij i j]
   have hinner : ∀ i : Fin n,
-      dirDeriv w (fun y ↦ ∑ j : Fin n,
-        (hessMat b u y)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y) x =
+      dirFDeriv w (fun y ↦ ∑ j : Fin n,
+        (hessMat b u y)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x =
       (∑ j : Fin n, (hessMat b u x)⁻¹ i j *
-          dirDeriv w (dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u))) x) -
+          dirFDeriv w (dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u))) x) -
       ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         (hessMat b u x)⁻¹ i p * (hessMat b u x)⁻¹ q j *
-          dirDeriv w (dirDeriv (b p) (dirDeriv (b q) u)) x *
-          dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+          dirFDeriv w (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+          dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
     intro i
     rw [dirDeriv_sum Finset.univ
-      (F := fun j y ↦ (hessMat b u y)⁻¹ i j * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) y)
+      (F := fun j y ↦ (hessMat b u y)⁻¹ i j * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
       fun j _ ↦ hdiff_ij i j, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [dirDeriv_mul (hdiff_inv i j) (hdiff_u3 i j),
       dirDeriv_hessMat_inv_entry b hu3 hdet.ne' w i j]
     have hneg_sum :
         -(∑ p : Fin n, ∑ q : Fin n,
-          (hessMat b u x)⁻¹ i p * dirDeriv w (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            (hessMat b u x)⁻¹ q j) * dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x =
+          (hessMat b u x)⁻¹ i p * dirFDeriv w (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            (hessMat b u x)⁻¹ q j) * dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x =
         -∑ p : Fin n, ∑ q : Fin n,
           (hessMat b u x)⁻¹ i p * (hessMat b u x)⁻¹ q j *
-            dirDeriv w (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+            dirFDeriv w (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
       rw [neg_mul]
       congr 1
       rw [Finset.sum_mul]
@@ -576,11 +578,11 @@ lemma mongeAmpere_second_deriv_diag (b : OrthonormalBasis (Fin n) ℝ E) {u f : 
     (hu : ContDiffAt ℝ 4 u x) {d : Fin n → ℝ} (hd_pos : ∀ i, 0 < d i)
     (hdiag : hessMat b u x = Matrix.diagonal d)
     (hpde : (fun y ↦ Real.log (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] f) (v w : E) :
-    ∑ i : Fin n, (d i)⁻¹ * dirDeriv w (dirDeriv v (dirDeriv (b i) (dirDeriv (b i) u))) x =
-      dirDeriv w (dirDeriv v f) x +
+    ∑ i : Fin n, (d i)⁻¹ * dirFDeriv w (dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b i) u))) x =
+      dirFDeriv w (dirFDeriv v f) x +
         ∑ i : Fin n, ∑ j : Fin n, (d i)⁻¹ * (d j)⁻¹ *
-          dirDeriv w (dirDeriv (b i) (dirDeriv (b j) u)) x *
-          dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+          dirFDeriv w (dirFDeriv (b i) (dirFDeriv (b j) u)) x *
+          dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
   have hdet_pos : 0 < (fderiv ℝ (∇ u) x).det := by
     rw [← hessMat_det_eq b (hu.of_le (by norm_num)), hdiag, Matrix.det_diagonal]
     exact Finset.prod_pos fun i _ ↦ hd_pos i
@@ -597,18 +599,18 @@ lemma mongeAmpere_second_deriv_diag (b : OrthonormalBasis (Fin n) ℝ E) {u f : 
   have hterm1 :
       (∑ i : Fin n, ∑ j : Fin n,
         Matrix.diagonal (fun k ↦ (d k)⁻¹) i j *
-          dirDeriv w (dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u))) x) =
-      ∑ i : Fin n, (d i)⁻¹ * dirDeriv w (dirDeriv v (dirDeriv (b i) (dirDeriv (b i) u))) x := by
+          dirFDeriv w (dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u))) x) =
+      ∑ i : Fin n, (d i)⁻¹ * dirFDeriv w (dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b i) u))) x := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [Matrix.diagonal_apply]
   have hterm2 :
       (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         Matrix.diagonal (fun k ↦ (d k)⁻¹) i p * Matrix.diagonal (fun k ↦ (d k)⁻¹) q j *
-          dirDeriv w (dirDeriv (b p) (dirDeriv (b q) u)) x *
-          dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+          dirFDeriv w (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+          dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
       ∑ i : Fin n, ∑ j : Fin n, (d i)⁻¹ * (d j)⁻¹ *
-        dirDeriv w (dirDeriv (b i) (dirDeriv (b j) u)) x *
-        dirDeriv v (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+        dirFDeriv w (dirFDeriv (b i) (dirFDeriv (b j) u)) x *
+        dirFDeriv v (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     simp [Matrix.diagonal_apply, eq_comm]
   rw [hterm1, hterm2] at h2
@@ -619,21 +621,21 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
     (hu : ContDiffAt ℝ 5 u x) (hid : hessMat b u x = 1)
     (hpde : (fun y ↦ Real.log (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] f) (v₁ v₂ v₃ : E) :
     ∑ a : Fin n,
-      dirDeriv v₃ (dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b a) u)))) x =
-      dirDeriv v₃ (dirDeriv v₂ (dirDeriv v₁ f)) x +
+      dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b a) u)))) x =
+      dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv v₁ f)) x +
         (∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₃ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u))) x) +
+          dirFDeriv v₃ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u))) x) +
         (∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₃ (dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u))) x) +
+          dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u))) x) +
         (∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₃ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u))) x) -
+          dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u))) x) -
         2 * ∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-          dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-          dirDeriv v₂ (dirDeriv (b c) (dirDeriv (b d) u)) x *
-          dirDeriv v₃ (dirDeriv (b d) (dirDeriv (b a) u)) x := by
+          dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+          dirFDeriv v₂ (dirFDeriv (b c) (dirFDeriv (b d) u)) x *
+          dirFDeriv v₃ (dirFDeriv (b d) (dirFDeriv (b a) u)) x := by
   have hu4 : ContDiffAt ℝ 4 u x := hu.of_le (by norm_num)
   have hu3 : ContDiffAt ℝ 3 u x := hu.of_le (by norm_num)
   have hu12 : ContDiffAt ℝ ((1 : ℕ∞ω) + 2) u x := hu3.of_le (by norm_num)
@@ -646,138 +648,140 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
   have hdet_ev : ∀ᶠ y in 𝓝 x, 0 < (fderiv ℝ (∇ u) y).det :=
     (((contDiffAt_hessMat_det b hu12).continuousAt).congr hdet_eq.symm).eventually
       (Ioi_mem_nhds hdet_pos)
-  have h2_ev : dirDeriv v₂ (dirDeriv v₁ f) =ᶠ[𝓝 x]
+  have h2_ev : dirFDeriv v₂ (dirFDeriv v₁ f) =ᶠ[𝓝 x]
       fun y ↦
         (∑ i : Fin n, ∑ j : Fin n,
           (hessMat b u y)⁻¹ i j *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) -
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) -
         ∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y := by
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y := by
     filter_upwards [hu.eventually (by simp), hdet_ev, hpde.eventually_nhds] with y hy hdy hpdey
     exact mongeAmpere_second_deriv b (hy.of_le (by norm_num)) hdy hpdey v₁ v₂
   have hdiff_inv : ∀ i j : Fin n, DifferentiableAt ℝ (fun y ↦ (hessMat b u y)⁻¹ i j) x :=
     fun i j ↦ (contDiffAt_hessMat_inv_entry b hu12 hdet_pos.ne' i j).differentiableAt one_ne_zero
   have hdiff_u3 : ∀ (w : E) (i j : Fin n),
-      DifferentiableAt ℝ (fun y ↦ dirDeriv w (dirDeriv (b i) (dirDeriv (b j) u)) y) x :=
+      DifferentiableAt ℝ (fun y ↦ dirFDeriv w (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x :=
     fun w i j ↦ (contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2)
       (contDiffAt_dirDeriv (r := 3) (hu4.of_le (by norm_num))))).differentiableAt one_ne_zero
   have hdiff_u4 : ∀ (w₁ w₂ : E) (i j : Fin n),
       DifferentiableAt ℝ (fun y ↦
-        dirDeriv w₂ (dirDeriv w₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) x :=
+        dirFDeriv w₂ (dirFDeriv w₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) x :=
     fun w₁ w₂ i j ↦ (contDiffAt_dirDeriv (r := 1) (contDiffAt_dirDeriv (r := 2)
       (contDiffAt_dirDeriv (r := 3) (contDiffAt_dirDeriv (r := 4)
         (hu.of_le (by norm_num)))))).differentiableAt one_ne_zero
   have hd_inv : ∀ i j : Fin n,
-      dirDeriv v₃ (fun y ↦ (hessMat b u y)⁻¹ i j) x =
-        -dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b j) u)) x := fun i j ↦ by
+      dirFDeriv v₃ (fun y ↦ (hessMat b u y)⁻¹ i j) x =
+        -dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b j) u)) x := fun i j ↦ by
     rw [dirDeriv_hessMat_inv_entry b hu3 hdet_pos.ne' v₃ i j, hinv_id]
     simp [Matrix.one_apply, eq_comm]
   have hS1_diff : DifferentiableAt ℝ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n,
-      (hessMat b u y)⁻¹ i j * dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) x :=
+      (hessMat b u y)⁻¹ i j *
+        dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) x :=
     DifferentiableAt.fun_sum (u := Finset.univ)
       (A := fun i y ↦ ∑ j : Fin n, (hessMat b u y)⁻¹ i j *
-        dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y)
+        dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y)
       fun i _ ↦ DifferentiableAt.fun_sum (u := Finset.univ)
         (A := fun j y ↦ (hessMat b u y)⁻¹ i j *
-          dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y)
+          dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y)
         fun j _ ↦ (hdiff_inv i j).fun_mul (hdiff_u4 v₁ v₂ i j)
   have hS2_diff : DifferentiableAt ℝ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
       (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-        dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-        dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y) x :=
+        dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+        dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x :=
     DifferentiableAt.fun_sum (u := Finset.univ)
       (A := fun i y ↦ ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-          dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-          dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+          dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+          dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
       fun i _ ↦ DifferentiableAt.fun_sum (u := Finset.univ)
         (A := fun j y ↦ ∑ p : Fin n, ∑ q : Fin n,
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
         fun j _ ↦ DifferentiableAt.fun_sum (u := Finset.univ)
           (A := fun p y ↦ ∑ q : Fin n,
             (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-              dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-              dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+              dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+              dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
           fun p _ ↦ DifferentiableAt.fun_sum (u := Finset.univ)
             (A := fun q y ↦
               (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-                dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-                dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+                dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+                dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
             fun q _ ↦ (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul
               (hdiff_u3 v₂ p q)).fun_mul (hdiff_u3 v₁ i j)
   have h3 := dirDeriv_congr_of_eventuallyEq (v := v₃) h2_ev
   rw [dirDeriv_sub hS1_diff hS2_diff] at h3
   have hdS1 :
-      dirDeriv v₃ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n,
+      dirFDeriv v₃ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n,
         (hessMat b u y)⁻¹ i j *
-          dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) x =
-      (∑ a : Fin n, dirDeriv v₃ (dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b a) u)))) x) -
+          dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) x =
+      (∑ a : Fin n,
+        dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b a) u)))) x) -
         ∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₃ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u))) x := by
+          dirFDeriv v₃ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u))) x := by
     rw [dirDeriv_sum Finset.univ
       (F := fun i y ↦ ∑ j : Fin n, (hessMat b u y)⁻¹ i j *
-        dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y)
+        dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y)
       fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ (hdiff_inv i j).fun_mul (hdiff_u4 v₁ v₂ i j)]
     have hrow : ∀ i : Fin n,
-        dirDeriv v₃ (fun y ↦ ∑ j : Fin n, (hessMat b u y)⁻¹ i j *
-          dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) x =
-        dirDeriv v₃ (dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b i) u)))) x -
-          ∑ j : Fin n, dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b j) u)) x *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) x := fun i ↦ by
+        dirFDeriv v₃ (fun y ↦ ∑ j : Fin n, (hessMat b u y)⁻¹ i j *
+          dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) x =
+        dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b i) u)))) x -
+          ∑ j : Fin n, dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b j) u)) x *
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) x := fun i ↦ by
       rw [dirDeriv_sum Finset.univ
         (F := fun j y ↦ (hessMat b u y)⁻¹ i j *
-          dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y)
+          dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y)
         fun j _ ↦ (hdiff_inv i j).fun_mul (hdiff_u4 v₁ v₂ i j)]
       have ht : ∀ j : Fin n,
-          dirDeriv v₃ (fun y ↦ (hessMat b u y)⁻¹ i j *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) y) x =
+          dirFDeriv v₃ (fun y ↦ (hessMat b u y)⁻¹ i j *
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) y) x =
           (if i = j then
-            dirDeriv v₃ (dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)))) x
+            dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)))) x
           else 0) -
-          dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b j) u)) x *
-            dirDeriv v₂ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) x := fun j ↦ by
+          dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b j) u)) x *
+            dirFDeriv v₂ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) x := fun j ↦ by
         rw [dirDeriv_mul (hdiff_inv i j) (hdiff_u4 v₁ v₂ i j), hd_inv i j, hinv_id,
           Matrix.one_apply]
         split_ifs <;> ring
       simp_rw [ht, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     simp_rw [hrow, Finset.sum_sub_distrib]
   have hdS2 :
-      dirDeriv v₃ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
+      dirFDeriv v₃ (fun y ↦ ∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-          dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-          dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y) x =
+          dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+          dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x =
       (∑ a : Fin n, ∑ c : Fin n,
-        dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-          dirDeriv v₃ (dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u))) x) +
+        dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+          dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u))) x) +
       (∑ a : Fin n, ∑ c : Fin n,
-        dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-          dirDeriv v₃ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u))) x) -
+        dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+          dirFDeriv v₃ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u))) x) -
       2 * ∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-        dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-        dirDeriv v₂ (dirDeriv (b c) (dirDeriv (b d) u)) x *
-        dirDeriv v₃ (dirDeriv (b d) (dirDeriv (b a) u)) x := by
+        dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+        dirFDeriv v₂ (dirFDeriv (b c) (dirFDeriv (b d) u)) x *
+        dirFDeriv v₃ (dirFDeriv (b d) (dirFDeriv (b a) u)) x := by
     have h4 : ∀ i j p q : Fin n,
-        dirDeriv v₃ (fun y ↦
+        dirFDeriv v₃ (fun y ↦
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y) x =
-        (-dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b p) u)) x * (if q = j then 1 else 0) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) +
-        ((if i = p then 1 else 0) * (-dirDeriv v₃ (dirDeriv (b q) (dirDeriv (b j) u)) x) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) +
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x =
+        (-dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b p) u)) x * (if q = j then 1 else 0) *
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) +
+        ((if i = p then 1 else 0) * (-dirFDeriv v₃ (dirFDeriv (b q) (dirFDeriv (b j) u)) x) *
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) +
         ((if i = p then 1 else 0) * (if q = j then 1 else 0) *
-            dirDeriv v₃ (dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u))) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) +
+            dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u))) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) +
         ((if i = p then 1 else 0) * (if q = j then 1 else 0) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₃ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) x) := by
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) x) := by
       intro i j p q
       rw [dirDeriv_mul (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul (hdiff_u3 v₂ p q))
           (hdiff_u3 v₁ i j),
@@ -788,79 +792,79 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
     rw [dirDeriv_sum Finset.univ
       (F := fun i y ↦ ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
         (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-          dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-          dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+          dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+          dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
       fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ DifferentiableAt.fun_sum fun p _ ↦
         DifferentiableAt.fun_sum fun q _ ↦
           (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul (hdiff_u3 v₂ p q)).fun_mul
             (hdiff_u3 v₁ i j)]
     have hstep : ∀ i : Fin n,
-        dirDeriv v₃ (fun y ↦ ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
+        dirFDeriv v₃ (fun y ↦ ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y) x =
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x =
         ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
-          dirDeriv v₃ (fun y ↦
+          dirFDeriv v₃ (fun y ↦
             (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-              dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-              dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y) x := fun i ↦ by
+              dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+              dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y) x := fun i ↦ by
       rw [dirDeriv_sum Finset.univ (F := fun j y ↦ ∑ p : Fin n, ∑ q : Fin n,
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
         fun j _ ↦ DifferentiableAt.fun_sum fun p _ ↦ DifferentiableAt.fun_sum fun q _ ↦
           (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul (hdiff_u3 v₂ p q)).fun_mul
             (hdiff_u3 v₁ i j)]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [dirDeriv_sum Finset.univ (F := fun p y ↦ ∑ q : Fin n,
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
         fun p _ ↦ DifferentiableAt.fun_sum fun q _ ↦
           (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul (hdiff_u3 v₂ p q)).fun_mul
             (hdiff_u3 v₁ i j)]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       exact dirDeriv_sum Finset.univ (F := fun q y ↦
           (hessMat b u y)⁻¹ i p * (hessMat b u y)⁻¹ q j *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) y *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) y)
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) y *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) y)
         fun q _ ↦ (((hdiff_inv i p).fun_mul (hdiff_inv q j)).fun_mul (hdiff_u3 v₂ p q)).fun_mul
           (hdiff_u3 v₁ i j)
     simp_rw [hstep, h4, Finset.sum_add_distrib]
     have hsym_u3 : ∀ (w : E) (a c : Fin n),
-        dirDeriv w (dirDeriv (b a) (dirDeriv (b c) u)) x =
-        dirDeriv w (dirDeriv (b c) (dirDeriv (b a) u)) x := fun w a c ↦
+        dirFDeriv w (dirFDeriv (b a) (dirFDeriv (b c) u)) x =
+        dirFDeriv w (dirFDeriv (b c) (dirFDeriv (b a) u)) x := fun w a c ↦
       dirDeriv_congr_of_eventuallyEq ((hu.eventually (by norm_num)).mono fun y hy ↦
         dirDeriv_comm (hy.of_le (by norm_num)))
     have hT1 :
         (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
-          -dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b p) u)) x * (if q = j then 1 else 0) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+          -dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b p) u)) x * (if q = j then 1 else 0) *
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
         -∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-          dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-          dirDeriv v₂ (dirDeriv (b c) (dirDeriv (b d) u)) x *
-          dirDeriv v₃ (dirDeriv (b d) (dirDeriv (b a) u)) x := by
+          dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+          dirFDeriv v₂ (dirFDeriv (b c) (dirFDeriv (b d) u)) x *
+          dirFDeriv v₃ (dirFDeriv (b d) (dirFDeriv (b a) u)) x := by
       have hsimp :
           (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
-            -dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b p) u)) x * (if q = j then 1 else 0) *
-              dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-              dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+            -dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b p) u)) x * (if q = j then 1 else 0) *
+              dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+              dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
           -∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n,
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x *
-            dirDeriv v₂ (dirDeriv (b j) (dirDeriv (b p) u)) x *
-            dirDeriv v₃ (dirDeriv (b p) (dirDeriv (b i) u)) x := by
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x *
+            dirFDeriv v₂ (dirFDeriv (b j) (dirFDeriv (b p) u)) x *
+            dirFDeriv v₃ (dirFDeriv (b p) (dirFDeriv (b i) u)) x := by
         simp_rw [← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
           Finset.sum_congr rfl fun p _ ↦ ?_
         have hq :
             (∑ q : Fin n,
-              -dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b p) u)) x * (if q = j then 1 else 0) *
-                dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-                dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
-            -dirDeriv v₃ (dirDeriv (b i) (dirDeriv (b p) u)) x *
-              dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b j) u)) x *
-              dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x := by
+              -dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b p) u)) x * (if q = j then 1 else 0) *
+                dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+                dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
+            -dirFDeriv v₃ (dirFDeriv (b i) (dirFDeriv (b p) u)) x *
+              dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b j) u)) x *
+              dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x := by
           rw [Finset.sum_eq_single j]
           · simp
           · intro q _ hqj; simp [hqj]
@@ -869,22 +873,22 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
       exact hsimp
     have hT2 :
         (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
-          (if i = p then 1 else 0) * (-dirDeriv v₃ (dirDeriv (b q) (dirDeriv (b j) u)) x) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+          (if i = p then 1 else 0) * (-dirFDeriv v₃ (dirFDeriv (b q) (dirFDeriv (b j) u)) x) *
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
         -∑ a : Fin n, ∑ c : Fin n, ∑ d : Fin n,
-          dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-          dirDeriv v₂ (dirDeriv (b c) (dirDeriv (b d) u)) x *
-          dirDeriv v₃ (dirDeriv (b d) (dirDeriv (b a) u)) x := by
+          dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+          dirFDeriv v₂ (dirFDeriv (b c) (dirFDeriv (b d) u)) x *
+          dirFDeriv v₃ (dirFDeriv (b d) (dirFDeriv (b a) u)) x := by
       have h1 :
           (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
-            (if i = p then 1 else 0) * (-dirDeriv v₃ (dirDeriv (b q) (dirDeriv (b j) u)) x) *
-              dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-              dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+            (if i = p then 1 else 0) * (-dirFDeriv v₃ (dirFDeriv (b q) (dirFDeriv (b j) u)) x) *
+              dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+              dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
           -∑ i : Fin n, ∑ j : Fin n, ∑ q : Fin n,
-            dirDeriv v₁ (dirDeriv (b j) (dirDeriv (b i) u)) x *
-            dirDeriv v₂ (dirDeriv (b i) (dirDeriv (b q) u)) x *
-            dirDeriv v₃ (dirDeriv (b q) (dirDeriv (b j) u)) x := by
+            dirFDeriv v₁ (dirFDeriv (b j) (dirFDeriv (b i) u)) x *
+            dirFDeriv v₂ (dirFDeriv (b i) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₃ (dirFDeriv (b q) (dirFDeriv (b j) u)) x := by
         simp_rw [← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
         rw [Finset.sum_eq_single i]
@@ -898,11 +902,11 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
     have hT3 :
         (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
           (if i = p then 1 else 0) * (if q = j then 1 else 0) *
-            dirDeriv v₃ (dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u))) x *
-            dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u)) x) =
+            dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u))) x *
+            dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u)) x) =
         ∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₃ (dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u))) x := by
+          dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u))) x := by
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Finset.sum_eq_single i]
       · rw [Finset.sum_eq_single j]
@@ -914,11 +918,11 @@ lemma mongeAmpere_third_deriv_id (b : OrthonormalBasis (Fin n) ℝ E) {u f : E �
     have hT4 :
         (∑ i : Fin n, ∑ j : Fin n, ∑ p : Fin n, ∑ q : Fin n,
           (if i = p then 1 else 0) * (if q = j then 1 else 0) *
-            dirDeriv v₂ (dirDeriv (b p) (dirDeriv (b q) u)) x *
-            dirDeriv v₃ (dirDeriv v₁ (dirDeriv (b i) (dirDeriv (b j) u))) x) =
+            dirFDeriv v₂ (dirFDeriv (b p) (dirFDeriv (b q) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₁ (dirFDeriv (b i) (dirFDeriv (b j) u))) x) =
         ∑ a : Fin n, ∑ c : Fin n,
-          dirDeriv v₂ (dirDeriv (b a) (dirDeriv (b c) u)) x *
-            dirDeriv v₃ (dirDeriv v₁ (dirDeriv (b a) (dirDeriv (b c) u))) x := by
+          dirFDeriv v₂ (dirFDeriv (b a) (dirFDeriv (b c) u)) x *
+            dirFDeriv v₃ (dirFDeriv v₁ (dirFDeriv (b a) (dirFDeriv (b c) u))) x := by
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       rw [Finset.sum_eq_single i]
       · rw [Finset.sum_eq_single j]

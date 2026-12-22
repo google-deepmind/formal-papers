@@ -45,6 +45,11 @@ temperedness, and Castaing measurable selection on metric and normed phase space
   `Dynamics.Random.not_isTemperedRV_exp_abs`.
 - `Dynamics.Random.IsRandomSet.exists_seq_measurable_selector`,
   `Dynamics.Random.IsRandomSet.measurable_setNormRadius`.
+
+## References
+
+* Anhui Gu, Yangrong Li, Jia Li, *A random attractor for stochastic porous media equations on
+  infinite lattices*, arXiv:1409.5938 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -208,12 +213,12 @@ full-measure subset `S : Set Ω` yields a metric dynamical system on `S` for `μ
 theorem IsMetricDynamicalSystem.restrict_invariant {θ : ℝ → Ω → Ω} {μ : Measure Ω}
     (h : IsMetricDynamicalSystem θ μ) {S : Set Ω} (hS_meas : MeasurableSet S)
     (hS_inv : ∀ t : ℝ, ∀ ω ∈ S, θ t ω ∈ S) (hS_full : μ S = 1) :
-    IsMetricDynamicalSystem (fun (t : ℝ) (ω : S) ↦ (⟨θ t ω.1, hS_inv t ω.1 ω.2⟩ : S))
+    IsMetricDynamicalSystem (fun (t : ℝ) (ω : S) ↦ (⟨θ t ω.val, hS_inv t ω.val ω.property⟩ : S))
       (μ.comap Subtype.val) := by
   have hprob_amb := h.isProbabilityMeasure
-  let θ_S : ℝ → S → S := fun t ω ↦ ⟨θ t ω.1, hS_inv t ω.1 ω.2⟩
+  let θ_S : ℝ → S → S := fun t ω ↦ ⟨θ t ω.val, hS_inv t ω.val ω.property⟩
   let μ_S : Measure S := μ.comap Subtype.val
-  have hemb : MeasurableEmbedding (Subtype.val : S → Ω) := MeasurableEmbedding.subtype_coe hS_meas
+  have hemb : MeasurableEmbedding (Subtype.val : S → Ω) := MeasurableEmbedding.subtypeVal hS_meas
   have hae_S : ∀ᵐ ω ∂μ, ω ∈ S := by
     rw [Filter.eventually_iff, mem_ae_iff]
     exact (prob_compl_eq_zero_iff hS_meas).mpr hS_full
@@ -221,21 +226,21 @@ theorem IsMetricDynamicalSystem.restrict_invariant {θ : ℝ → Ω → Ω} {μ 
     simpa [Subtype.range_coe] using hae_S
   have hprob_S : IsProbabilityMeasure μ_S := hemb.isProbabilityMeasure_comap hae_range
   have hflow_S : IsMeasurableFlow θ_S := by
-    refine isMeasurableFlow_iff.mpr ⟨?_, fun ω ↦ Subtype.ext (h.isMeasurableFlow.map_zero ω.1),
-      fun s t ω ↦ Subtype.ext (h.isMeasurableFlow.map_add s t ω.1)⟩
+    refine isMeasurableFlow_iff.mpr ⟨?_, fun ω ↦ Subtype.ext (h.isMeasurableFlow.map_zero ω.val),
+      fun s t ω ↦ Subtype.ext (h.isMeasurableFlow.map_add s t ω.val)⟩
     exact (h.isMeasurableFlow.measurable_uncurry.comp
-      (measurable_fst.prodMk (measurable_subtype_coe.comp measurable_snd))).subtype_mk
+      (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))).subtype_mk
   have hval_map : μ_S.map (Subtype.val : S → Ω) = μ := by
     rw [hemb.map_comap, Subtype.range_coe]
     exact Measure.restrict_eq_self_of_ae_mem hae_S
-  have hval_mp : MeasurePreserving (Subtype.val : S → Ω) μ_S μ := ⟨measurable_subtype_coe, hval_map⟩
+  have hval_mp : MeasurePreserving (Subtype.val : S → Ω) μ_S μ := ⟨measurable_subtypeVal, hval_map⟩
   have hmp_S : IsFamilyMeasurePreserving θ_S μ_S := fun t ↦ by
     refine ⟨hflow_S.measurable t, Measure.ext fun A hA ↦ ?_⟩
     rw [Measure.map_apply (hflow_S.measurable t) hA, hemb.comap_apply, hemb.comap_apply]
     have hE_meas : MeasurableSet (Subtype.val '' A) := hemb.measurableSet_image.mpr hA
     have himg : Subtype.val '' ((θ_S t) ⁻¹' A) = θ t ⁻¹' (Subtype.val '' A) ∩ S := by
       ext ω
-      refine ⟨fun ⟨p, hp, hω⟩ ↦ hω ▸ ⟨⟨θ_S t p, hp, rfl⟩, p.2⟩,
+      refine ⟨fun ⟨p, hp, hω⟩ ↦ hω ▸ ⟨⟨θ_S t p, hp, rfl⟩, p.property⟩,
         fun ⟨⟨q, hq, hqω⟩, hωS⟩ ↦ ⟨⟨ω, hωS⟩, ?_, rfl⟩⟩
       change θ_S t ⟨ω, hωS⟩ ∈ A
       rwa [show θ_S t ⟨ω, hωS⟩ = q from Subtype.ext hqω.symm]
@@ -245,9 +250,9 @@ theorem IsMetricDynamicalSystem.restrict_invariant {θ : ℝ → Ω → Ω} {μ 
   let E : Set Ω := Subtype.val '' A
   have hE_meas : MeasurableSet E := hemb.measurableSet_image.mpr hA
   have hE_inv : ∀ t : ℝ, θ t ⁻¹' E =ᵐ[μ] E := fun t ↦ by
-    have hae_sub : ∀ᵐ ω : S ∂μ_S, (θ t ω.1 ∈ E) ↔ (ω.1 ∈ E) := by
+    have hae_sub : ∀ᵐ ω : S ∂μ_S, (θ t ω.val ∈ E) ↔ (ω.val ∈ E) := by
       filter_upwards [Filter.eventuallyEqSet_iff.mp (hA_inv t)] with ω hω
-      change ((θ_S t ω).1 ∈ Subtype.val '' A) ↔ (ω.1 ∈ Subtype.val '' A)
+      change ((θ_S t ω).val ∈ Subtype.val '' A) ↔ (ω.val ∈ Subtype.val '' A)
       rwa [Subtype.val_injective.mem_set_image, Subtype.val_injective.mem_set_image]
     have hae_amb : ∀ᵐ ω ∂μ, (θ t ω ∈ E) ↔ (ω ∈ E) := by
       have hm_eq : MeasurableSet {x : Ω | θ t x ∈ E ↔ x ∈ E} := by
@@ -258,7 +263,7 @@ theorem IsMetricDynamicalSystem.restrict_invariant {θ : ℝ → Ω → Ω} {μ 
             Set.mem_preimage, Set.mem_compl_iff]; tauto
         rw [heq]
         exact (h1.inter hE_meas).union (h1.compl.inter hE_meas.compl)
-      rw [← hval_map, ae_map_iff measurable_subtype_coe.aemeasurable hm_eq]
+      rw [← hval_map, ae_map_iff measurable_subtypeVal.aemeasurable hm_eq]
       exact hae_sub
     exact Filter.eventuallyEqSet_iff.mpr hae_amb
   rcases h.isFamilyErgodic.2 E hE_meas hE_inv with hE0 | hEc0
@@ -421,12 +426,13 @@ lemma IsContinuousRDS.measurable_eval {θ : ℝ → Ω → Ω} {φ : ℝ≥0 →
 `IsContinuousRDS`. -/
 theorem IsContinuousRDS.restrict {θ : ℝ → Ω → Ω} {φ : ℝ≥0 → Ω → H → H}
     (hφ : IsContinuousRDS θ φ) {S : Set Ω} (hS : ∀ t : ℝ, ∀ ω ∈ S, θ t ω ∈ S) :
-    IsContinuousRDS (fun (t : ℝ) (ω : S) ↦ (⟨θ t ω.1, hS t ω.1 ω.2⟩ : S))
-      (fun (t : ℝ≥0) (ω : S) (x : H) ↦ φ t ω.1 x) := by
-  refine isContinuousRDS_iff.mpr ⟨?_, fun t ω ↦ hφ.continuous t ω.1, fun ω x ↦ hφ.map_zero ω.1 x,
-    fun s t ω x ↦ hφ.map_add s t ω.1 x⟩
+    IsContinuousRDS (fun (t : ℝ) (ω : S) ↦ (⟨θ t ω.val, hS t ω.val ω.property⟩ : S))
+      (fun (t : ℝ≥0) (ω : S) (x : H) ↦ φ t ω.val x) := by
+  refine isContinuousRDS_iff.mpr ⟨?_, fun t ω ↦ hφ.continuous t ω.val, fun ω x ↦ hφ.map_zero ω.val
+      x,
+    fun s t ω x ↦ hφ.map_add s t ω.val x⟩
   exact hφ.measurable_uncurry.comp
-    (measurable_fst.prodMk ((measurable_subtype_coe.comp measurable_snd.fst).prodMk
+    (measurable_fst.prodMk ((measurable_subtypeVal.comp measurable_snd.fst).prodMk
       measurable_snd.snd))
 
 /-- Restricting a continuous RDS `φ` to a forward-invariant subset `X : Set H` yields a
@@ -434,14 +440,14 @@ continuous RDS on the subspace `X`. -/
 theorem IsContinuousRDS.restrict_state {θ : ℝ → Ω → Ω} {φ : ℝ≥0 → Ω → H → H}
     (hφ : IsContinuousRDS θ φ) {X : Set H}
     (hX : ∀ (t : ℝ≥0) (ω : Ω) ⦃x : H⦄, x ∈ X → φ t ω x ∈ X) :
-    IsContinuousRDS θ (fun (t : ℝ≥0) (ω : Ω) (x : X) ↦ (⟨φ t ω x.1, hX t ω x.2⟩ : X)) := by
+    IsContinuousRDS θ (fun (t : ℝ≥0) (ω : Ω) (x : X) ↦ (⟨φ t ω x.val, hX t ω x.property⟩ : X)) := by
   refine isContinuousRDS_iff.mpr
-    ⟨?_, fun t ω ↦ ((hφ.continuous t ω).comp continuous_subtype_val).subtype_mk _,
-      fun ω x ↦ Subtype.ext (hφ.map_zero ω x.1),
-      fun s t ω x ↦ Subtype.ext (hφ.map_add s t ω x.1)⟩
+    ⟨?_, fun t ω ↦ ((hφ.continuous t ω).comp continuous_subtypeVal).subtype_mk _,
+      fun ω x ↦ Subtype.ext (hφ.map_zero ω x.val),
+      fun s t ω x ↦ Subtype.ext (hφ.map_add s t ω x.val)⟩
   exact (hφ.measurable_uncurry.comp
     (measurable_fst.prodMk (measurable_snd.fst.prodMk
-      (measurable_subtype_coe.comp measurable_snd.snd)))).subtype_mk
+      (measurable_subtypeVal.comp measurable_snd.snd)))).subtype_mk
 
 /-- Bridge from autonomous continuous semigroups: any `IsContinuousSemigroup S` with jointly
 measurable `(t, x) ↦ S (t : ℝ) x` on `ℝ≥0 × H` lifts to a constant-in-`ω` continuous RDS. -/
@@ -451,10 +457,10 @@ theorem IsContinuousSemigroup.isContinuousRDS_const (θ : ℝ → Ω → Ω)
     IsContinuousRDS θ (fun (t : ℝ≥0) (_ : Ω) (x : H) ↦ S (t : ℝ) x) := by
   refine isContinuousRDS_iff.mpr
     ⟨hS_meas.comp (measurable_fst.prodMk measurable_snd.snd),
-      fun t _ ↦ hS.continuous_map t.2, fun _ x ↦ hS.map_zero x, fun s t _ x ↦ ?_⟩
+      fun t _ ↦ hS.continuous_map t.val_nonneg, fun _ x ↦ hS.map_zero x, fun s t _ x ↦ ?_⟩
   simp only [NNReal.coe_add]
   rw [add_comm (s : ℝ) (t : ℝ)]
-  exact hS.map_add t.2 s.2 x
+  exact hS.map_add t.val_nonneg s.val_nonneg x
 
 /-- Autonomous semigroup bridge assuming joint continuity on `ℝ≥0 × H` and a Borel phase space. -/
 theorem IsContinuousSemigroup.isContinuousRDS_const_of_continuous [BorelSpace H]

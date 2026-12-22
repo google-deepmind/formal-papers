@@ -17,7 +17,7 @@ operators (`→ₗ[ℝ]`), and Banach contractions (`ContractingWith`).
 ## Main declarations
 
 - `ProbabilityTheory.saTransitionOp`: one-step state-action Markov transition linear operator
-  $P_\pi : (S \times A \to \mathbb{R}) \to_{\mathbb{R}} (S \times A \to \mathbb{R})$, with
+  $P_\pi: (S \times A \to \mathbb{R}) \to_{\mathbb{R}} (S \times A \to \mathbb{R})$, with
   monotonicity, constant preservation, supremum-norm nonexpansiveness, iterate bounds, and
   geometric series summability.
 - `ProbabilityTheory.policyQBellmanOp`, `ProbabilityTheory.randPolicyQBellmanOp`,
@@ -35,11 +35,11 @@ operators (`→ₗ[ℝ]`), and Banach contractions (`ContractingWith`).
 
 ## Source correspondence
 
-Corresponds to `\label{sec:dec-action-value}`:
-- `\label{def:dec-av-transition-bellman}`: `ProbabilityTheory.saTransitionOp`,
+Corresponds to:
+- `ProbabilityTheory.saTransitionOp`,
   `ProbabilityTheory.policyQBellmanOp`, `ProbabilityTheory.randPolicyQBellmanOp`,
   `ProbabilityTheory.optQBellmanOp`.
-- `\label{thm:dec-av-contraction-duality}`: `ProbabilityTheory.saTransitionOp_mono`,
+- `ProbabilityTheory.saTransitionOp_mono`,
   `ProbabilityTheory.saTransitionOp_const`, `ProbabilityTheory.norm_saTransitionOp_le`,
   `ProbabilityTheory.norm_iterate_saTransitionOp_le`,
   `ProbabilityTheory.summable_pow_mul_iterate_saTransitionOp`,
@@ -59,9 +59,9 @@ Corresponds to `\label{sec:dec-action-value}`:
   `ProbabilityTheory.sup'_optQValue_eq_optValue`,
   `ProbabilityTheory.randPolicyQValue_le_optQValue`,
   `ProbabilityTheory.detPolicyQValue_le_optQValue`.
-- `\label{def:dec-av-greedy}`: `ProbabilityTheory.IsGreedyDetQPolicy`,
+- `ProbabilityTheory.IsGreedyDetQPolicy`,
   `ProbabilityTheory.IsGreedyQPolicy`, `ProbabilityTheory.greedyDetQPolicy`.
-- `\label{thm:dec-av-greedy-optimality}`: `ProbabilityTheory.isGreedyQPolicy_iff_support`,
+- `ProbabilityTheory.isGreedyQPolicy_iff_support`,
   `ProbabilityTheory.isGreedyQPolicy_pure_iff`, `ProbabilityTheory.apply_greedyDetQPolicy`,
   `ProbabilityTheory.isGreedyDetQPolicy_greedyDetQPolicy`,
   `ProbabilityTheory.exists_isGreedyDetQPolicy`,
@@ -75,6 +75,12 @@ Corresponds to `\label{sec:dec-action-value}`:
   `ProbabilityTheory.exists_not_isGreedyDetQPolicy_fin_two`,
   `ProbabilityTheory.exists_isGreedyQPolicy_fin_two`,
   `ProbabilityTheory.exists_not_isGreedyQPolicy_fin_two`.
+
+## References
+
+* S. R. Eshwar, Gugan Thoppe, Ananyabrata Barua, Aditya Gopalan, Gal Dalal, *Monotone and
+  Conservative Policy Iteration Beyond the Tabular Case*, arXiv:2506.07134 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,7 +313,7 @@ private lemma lipschitzWith_of_norm_sub_le {T : (X → ℝ) → (X → ℝ)} {γ
 private lemma contractingWith_of_norm_sub_le {T : (X → ℝ) → (X → ℝ)} {γ : ℝ}
     (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hnorm : ∀ Q₁ Q₂ : X → ℝ, ‖T Q₁ - T Q₂‖ ≤ γ * ‖Q₁ - Q₂‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T :=
-  ⟨Subtype.mk_lt_mk.mpr hγ₁, lipschitzWith_of_norm_sub_le hγ₀ hnorm⟩
+  ⟨NNReal.coe_lt_one.mp hγ₁, lipschitzWith_of_norm_sub_le hγ₀ hnorm⟩
 
 private lemma norm_sub_fixedPoint_le {T : (X → ℝ) → (X → ℝ)} {γ : ℝ}
     (hγ₀ : 0 ≤ γ) (hf : ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T) (Q : X → ℝ) :

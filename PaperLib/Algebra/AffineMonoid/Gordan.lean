@@ -384,7 +384,7 @@ theorem exists_eq_nonnegSubmonoid_latticePoints {C : PointedCone ℚ V} (hC : C.
     exact fun x ↦ hle (AddSubmonoid.mem_top x)
   let iW : N →+ W := i.codRestrict W.toAddSubmonoid hiW
   let TW : Finset W := T.attach.image fun t ↦
-    ⟨t.1, Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_union_right _ t.2))⟩
+    ⟨t.val, Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_union_right _ t.property))⟩
   let CW : PointedCone ℚ W := PointedCone.hull ℚ (TW : Set W)
   have hCW_fg : CW.FG := ⟨TW, rfl⟩
   have himg : W.subtype '' (TW : Set W) = (T : Set V) := by
@@ -392,13 +392,13 @@ theorem exists_eq_nonnegSubmonoid_latticePoints {C : PointedCone ℚ V} (hC : C.
     constructor
     · rintro ⟨w, hw, rfl⟩
       obtain ⟨t, -, ht⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hw)
-      exact ht ▸ t.2
+      exact ht ▸ t.property
     · intro hv
       refine ⟨⟨v, Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_union_right _ hv))⟩,
         ?_, rfl⟩
       exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨v, hv⟩, Finset.mem_attach _ _, rfl⟩)
   have hmap : PointedCone.map W.subtype CW = PointedCone.hull ℚ (T : Set V) :=
-    (Submodule.map_span (W.subtype.restrictScalars {c : ℚ // 0 ≤ c}) (TW : Set W)).trans
+    (Submodule.map_span (W.subtype.restrictScalars (Nonneg ℚ)) (TW : Set W)).trans
       (congrArg (PointedCone.hull ℚ) himg)
   have hmem_iff : ∀ x : N, i x ∈ PointedCone.hull ℚ (T : Set V) ↔ iW x ∈ CW := by
     intro x
@@ -447,11 +447,11 @@ theorem exists_eq_nonnegSubmonoid_latticePoints {C : PointedCone ℚ V} (hC : C.
     exact hpos_iff.symm.trans Int.cast_nonneg_iff
   choose f hf using hLinear
   let e : Fin F.card ≃ F := F.equivFin.symm
-  refine ⟨F.card, fun j ↦ f (e j).1, ?_⟩
+  refine ⟨F.card, fun j ↦ f (e j).val, ?_⟩
   ext x
   simp only [PointedCone.mem_latticePoints, hmem_iff, ← hF, PointedCone.mem_dual,
     Finset.mem_coe, LinearMap.id_apply, AddMonoidHom.mem_nonnegSubmonoid_iff]
-  exact ⟨fun h j ↦ (hf (e j).1 x).mp (h (e j).2),
+  exact ⟨fun h j ↦ (hf (e j).val x).mp (h (e j).property),
     fun h φ hφ ↦ (hf φ x).mpr (by simpa only [Equiv.apply_symm_apply] using h (e.symm ⟨φ, hφ⟩))⟩
 
 /-- **Rational Cone Gordan's lemma**: if `N` is a finitely generated additive commutative monoid,
@@ -566,7 +566,7 @@ theorem mem_nsmulSaturation_iff_tmul_mem_hull {g : G} :
       rw [hsum, hcsum]
     obtain ⟨a, ha⟩ :=
       (IsLocalizedModule.eq_iff_exists (nonZeroDivisors ℤ) (TensorProduct.mk ℤ ℚ G 1)).mp hτ_eq
-    have ha_ne : (a : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp a.2
+    have ha_ne : (a : ℤ) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp a.property
     let m : ℕ := (a : ℤ).natAbs
     have hm_pos : 0 < m := Int.natAbs_pos.mpr ha_ne
     have hm_eq : m • (D • g) = m • sSum := by
@@ -881,12 +881,12 @@ lemma cuspMissingGen_def :
 
 private noncomputable def cuspToIntHom : GrothendieckAddGroup cuspSubmonoid →+ ℤ :=
   GrothendieckAddGroup.lift
-    { toFun := fun m ↦ (m.1 : ℤ)
+    { toFun := fun m ↦ (m.val : ℤ)
       map_zero' := rfl
       map_add' := fun x y ↦ by simp }
 
 private lemma cuspToIntHom_of (m : cuspSubmonoid) :
-    cuspToIntHom (GrothendieckAddGroup.of m) = (m.1 : ℤ) :=
+    cuspToIntHom (GrothendieckAddGroup.of m) = (m.val : ℤ) :=
   DFunLike.congr_fun (GrothendieckAddGroup.lift.left_inv _) m
 
 private lemma cuspToIntHom_cuspMissingGen : cuspToIntHom cuspMissingGen = 1 := by
@@ -915,10 +915,10 @@ theorem cuspMissingGen_mem_normalization :
 theorem cuspMissingGen_notMem_mrange_of :
     cuspMissingGen ∉ AddMonoidHom.mrange (GrothendieckAddGroup.of (M := cuspSubmonoid)) := by
   rintro ⟨m, hm⟩
-  have hval : (m.1 : ℤ) = 1 := by
+  have hval : (m.val : ℤ) = 1 := by
     rw [← cuspToIntHom_of, hm, cuspToIntHom_cuspMissingGen]
-  have hm1 : m.1 = 1 := by omega
-  exact (mem_cuspSubmonoid_iff.mp m.2) hm1
+  have hm1 : m.val = 1 := by omega
+  exact (mem_cuspSubmonoid_iff.mp m.property) hm1
 
 /-- Negative witness: `-cuspMissingGen` does not belong to
 `AddCommMonoid.normalization cuspSubmonoid`. -/
@@ -926,7 +926,7 @@ theorem neg_cuspMissingGen_notMem_normalization :
     -cuspMissingGen ∉ AddCommMonoid.normalization cuspSubmonoid := by
   intro hmem
   obtain ⟨n, m, hn, hm⟩ := AddCommMonoid.mem_normalization_iff_exists.mp hmem
-  have hval : (m.1 : ℤ) = -(n : ℤ) := by
+  have hval : (m.val : ℤ) = -(n : ℤ) := by
     have h := congrArg cuspToIntHom hm
     rw [cuspToIntHom_of, map_nsmul, map_neg, cuspToIntHom_cuspMissingGen, nsmul_eq_mul,
       mul_neg, mul_one] at h
@@ -953,7 +953,7 @@ scoped instance instNontrivialNormalizationCuspSubmonoid :
     Nontrivial (AddCommMonoid.normalization cuspSubmonoid) :=
   ⟨⟨0, ⟨cuspMissingGen, cuspMissingGen_mem_normalization⟩, fun h0 ↦ by
     have hval := congrArg (fun x : AddCommMonoid.normalization cuspSubmonoid ↦
-      cuspToIntHom x.1) h0
+      cuspToIntHom x.val) h0
     simp [cuspToIntHom_cuspMissingGen] at hval⟩⟩
 
 end AffineAddMonoid

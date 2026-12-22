@@ -84,6 +84,11 @@ coefficient extraction over characteristic-$p$ rings needed for $\mathbb{F}_p$-S
   `PaperLib.MvPolynomial.fpIntegral_renameEquiv`, `PaperLib.MvPolynomial.fpIntegral_finTwo_swap`,
   `PaperLib.MvPolynomial.fpIntegral_finTwo_mul_eval_X`,
   `PaperLib.MvPolynomial.fpIntegral_finTwo_mul_eval_X_self`
+
+## References
+
+* Alexander Varchenko, *Notes on $2D$ $\mathbb F_p$-Selberg integrals*, arXiv:2409.08442 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -485,18 +490,18 @@ theorem fpIntegral_def [Finite σ] [AddCommMonoid M] (p : ℕ) (l : σ → ℕ)
 theorem fpIntegral_add [Finite σ] [AddCommMonoid M] (p : ℕ) (l : σ → ℕ)
     (P Q : (σ →₀ ℕ) →₀ M) :
     fpIntegral p l (P + Q) = fpIntegral p l P + fpIntegral p l Q :=
-  _root_.Finsupp.add_apply P Q _
+  add_apply P Q _
 
 @[simp, grind =]
 theorem fpIntegral_zero [Finite σ] [AddCommMonoid M] (p : ℕ) (l : σ → ℕ) :
     fpIntegral p l (0 : (σ →₀ ℕ) →₀ M) = 0 :=
-  _root_.Finsupp.zero_apply
+  zero_apply _
 
 @[simp, grind =]
 theorem fpIntegral_smul [Finite σ] [AddCommMonoid M] {S : Type*} [SMulZeroClass S M]
     (p : ℕ) (l : σ → ℕ) (c : S) (P : (σ →₀ ℕ) →₀ M) :
     fpIntegral p l (c • P) = c • fpIntegral p l P :=
-  _root_.Finsupp.smul_apply c P _
+  smul_apply P c _
 
 @[simp, grind =]
 theorem fpIntegral_sum [Finite σ] [AddCommMonoid M] {ι : Type*} (s : Finset ι)
@@ -511,13 +516,13 @@ theorem fpIntegral_sum [Finite σ] [AddCommMonoid M] {ι : Type*} (s : Finset ι
 theorem fpIntegral_sub [Finite σ] [AddCommGroup M] (p : ℕ) (l : σ → ℕ)
     (P Q : (σ →₀ ℕ) →₀ M) :
     fpIntegral p l (P - Q) = fpIntegral p l P - fpIntegral p l Q :=
-  _root_.Finsupp.sub_apply P Q _
+  sub_apply P Q _
 
 @[simp, grind =]
 theorem fpIntegral_neg [Finite σ] [AddCommGroup M] (p : ℕ) (l : σ → ℕ)
     (P : (σ →₀ ℕ) →₀ M) :
     fpIntegral p l (-P) = -fpIntegral p l P :=
-  _root_.Finsupp.neg_apply P _
+  neg_apply P _
 
 /-- Coordinate partial derivative on finitely supported module-valued polynomials
 `P : (σ →₀ ℕ) →₀ M`, mapping a term `c • x^s` with `0 < s i` to `(s i • c) • x^(s - e_i)`. -/
@@ -545,33 +550,29 @@ theorem polyPDeriv_apply [AddCommMonoid M] (i : σ)
     intro s _
     by_cases hs : 0 < s i
     · rw [ite_eq_left hs, _root_.Finsupp.single_apply]
-      by_cases heq : s - _root_.Finsupp.single i 1 = m
+      by_cases heq : m = s - _root_.Finsupp.single i 1
       · have hs_eq : s = m + _root_.Finsupp.single i 1 := by
           ext j
           have hj := DFunLike.congr_fun heq j
-          simp only [_root_.Finsupp.tsub_apply, _root_.Finsupp.add_apply,
+          simp only [_root_.Finsupp.tsub_apply, add_apply,
             _root_.Finsupp.single_apply] at hj ⊢
-          by_cases hji : i = j
+          by_cases hji : j = i
           · subst hji; simp only [ite_true] at hj ⊢; omega
-          · simp only [ite_eq_right hji, Nat.sub_zero, add_zero] at hj ⊢; exact hj
-        rw [ite_eq_left heq, ite_eq_left hs_eq, hs_eq, _root_.Finsupp.add_apply,
+          · simp only [ite_eq_right hji, Nat.sub_zero, add_zero] at hj ⊢; exact hj.symm
+        rw [ite_eq_left heq, ite_eq_left hs_eq, hs_eq, add_apply,
           _root_.Finsupp.single_eq_same]
       · have hs_ne : s ≠ m + _root_.Finsupp.single i 1 := by
           intro h
           apply heq
           subst h
           ext j
-          simp only [_root_.Finsupp.tsub_apply, _root_.Finsupp.add_apply,
-            _root_.Finsupp.single_apply]
-          by_cases hji : i = j
-          · subst hji; simp
-          · simp [hji]
+          simp only [_root_.Finsupp.tsub_apply, add_apply, Nat.add_sub_cancel]
         rw [ite_eq_right heq, ite_eq_right hs_ne]
-    · rw [ite_eq_right hs, _root_.Finsupp.zero_apply]
+    · rw [ite_eq_right hs, zero_apply]
       have hs_ne : s ≠ m + _root_.Finsupp.single i 1 := by
         intro h
         have hi := DFunLike.congr_fun h i
-        rw [_root_.Finsupp.add_apply, _root_.Finsupp.single_eq_same] at hi
+        rw [add_apply, _root_.Finsupp.single_eq_same] at hi
         omega
       rw [ite_eq_right hs_ne]
   rw [Finset.sum_congr rfl hterm]
@@ -659,7 +660,7 @@ theorem fpIntegral_C_mul [Finite σ] [CommSemiring R] (p : ℕ) (l : σ → ℕ)
 theorem fpIntegral_smul [Finite σ] [CommSemiring R] {S : Type*} [SMulZeroClass S R]
     (p : ℕ) (l : σ → ℕ) (c : S) (P : MvPolynomial σ R) :
     fpIntegral p l (c • P) = c • fpIntegral p l P := by
-  rw [fpIntegral_def, coeff_smul, fpIntegral_def]
+  rw [fpIntegral_def, AddMonoidAlgebra.coeff_smul_apply, fpIntegral_def]
 
 @[simp, grind =]
 theorem fpIntegral_sum [Finite σ] [CommSemiring R] {ι : Type*} (s : Finset ι)
@@ -778,23 +779,23 @@ theorem fpIntegral_finTwo_mul_eval_X [CommSemiring R] (p l₁ l₂ : ℕ) (P Q :
   set e₁ := l₁ * p - 1
   set e₂ := l₂ * p - 1
   have hm : ∀ i j,
-      (Finsupp.single (0 : Fin 2) i + Finsupp.single (1 : Fin 2) j =
-        Finsupp.equivFunOnFinite.symm (fun k : Fin 2 ↦ ![l₁, l₂] k * p - 1)) ↔
+      (Finsupp.equivFunOnFinite.symm (fun k : Fin 2 ↦ ![l₁, l₂] k * p - 1) =
+        Finsupp.single (0 : Fin 2) i + Finsupp.single (1 : Fin 2) j) ↔
         (i = e₁ ∧ j = e₂) := by
     intro i j
     constructor
     · intro h
       have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
       have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply] at h0 h1
-      exact ⟨by simpa [e₁] using h0, by simpa [e₂] using h1⟩
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply] at h0 h1
+      exact ⟨by simpa [e₁] using h0.symm, by simpa [e₂] using h1.symm⟩
     · rintro ⟨rfl, rfl⟩
       ext k
       fin_cases k <;> simp [e₁, e₂]
   have hsum_j : ∀ i,
       (∑ j ∈ Q.support,
-        if Finsupp.single (0 : Fin 2) i + Finsupp.single (1 : Fin 2) j =
-            Finsupp.equivFunOnFinite.symm (fun k : Fin 2 ↦ ![l₁, l₂] k * p - 1)
+        if Finsupp.equivFunOnFinite.symm (fun k : Fin 2 ↦ ![l₁, l₂] k * p - 1) =
+            Finsupp.single (0 : Fin 2) i + Finsupp.single (1 : Fin 2) j
         then P.coeff i * Q.coeff j else 0) =
       if i = e₁ then P.coeff e₁ * Q.coeff e₂ else 0 := by
     intro i

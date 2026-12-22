@@ -8,6 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -37,6 +38,12 @@ contiguous Bessel recurrences.
   `(√x * J_n(x))^2 + ((√· * J_n)'(x))^2` as `x → ∞`.
 * `Real.tendsto_soninRatio_besselJ_natCast_atTop`: exact limit `2 / π` of the weighted Sonin
   energy `(√x * J_n(x))^2 + ((√· * J_n)'(x))^2 / (1 - (n^2 - 1/4) / x^2)` as `x → ∞`.
+
+## References
+
+* Xiang He, Renjin Jiang, Fanghua Lin, Zuoqin Wang, *New Qualitative and Quantitative Estimates
+  for Neumann Eigenvalues toward Pólya's Conjecture*, arXiv:2610.19455 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

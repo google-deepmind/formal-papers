@@ -301,7 +301,7 @@ theorem integrableOn_mul_besselK_sq_Ioi_of_pos (ν : ℝ) {c R : ℝ} (hc : 0 < 
         ≤ (√(2 * π / (c * r)) * exp (-(c * r) + ν ^ 2 / (2 * (c * r)))) ^ 2 :=
           pow_le_pow_left₀ (besselK_pos ν hcr).le (besselK_le_sqrt_two_mul_pi_div_mul_exp ν hcr) 2
       _ = (2 * π / (c * r)) * exp (-(2 * c) * r + ν ^ 2 / (c * r)) := by
-          rw [mul_pow, sq_sqrt (by positivity), ← exp_nat_mul]
+          rw [mul_pow, sq_sqrt (by positivity), ← exp_natCast_mul]
           congr 2; field_simp [hc.ne', hr0.ne']; ring
   have hexp_le : exp (ν ^ 2 / (c * r)) ≤ exp (ν ^ 2 / (c * R)) :=
     exp_le_exp.mpr <| div_le_div_of_nonneg_left (sq_nonneg ν) (mul_pos hc hR)

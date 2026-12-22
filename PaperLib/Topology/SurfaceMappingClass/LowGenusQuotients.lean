@@ -43,8 +43,8 @@ private lemma regularPolyParam_eq (n : ℕ) [NeZero n] (i : Fin n) (t : I) :
 private lemma commPolygonRel_iff (g : ℕ) [NeZero g] (x y : regularPolygon (4 * g)) :
     commPolygonRel g x y ↔
       ∃ (i : Fin (4 * g)) (t : I),
-        x.1 = regularPolyParam (4 * g) i t ∧
-        y.1 = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t) := Iff.rfl
+        x.val = regularPolyParam (4 * g) i t ∧
+        y.val = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t) := Iff.rfl
 
 private lemma commPolygonSetoid_r_iff (g : ℕ) [NeZero g] (x y : regularPolygon (4 * g)) :
     (commPolygonSetoid g).r x y ↔ Relation.EqvGen (commPolygonRel g) x y := Iff.rfl
@@ -54,75 +54,76 @@ private lemma commPolygonSetoid_r_iff (g : ℕ) [NeZero g] (x y : regularPolygon
 section GenusZeroSphere
 
 private def sphereCoordY (z : Metric.closedBall (0 : ℂ) 1) : ℝ :=
-  if 1 - z.1.re ^ 2 = 0 then 0
-  else (2 * z.1.im ^ 2 - (1 - z.1.re ^ 2)) / Real.sqrt (1 - z.1.re ^ 2)
+  if 1 - z.val.re ^ 2 = 0 then 0
+  else (2 * z.val.im ^ 2 - (1 - z.val.re ^ 2)) / Real.sqrt (1 - z.val.re ^ 2)
 
 private def sphereCoordZ (z : Metric.closedBall (0 : ℂ) 1) : ℝ :=
-  if 1 - z.1.re ^ 2 = 0 then 0
-  else (2 * z.1.im * Real.sqrt (1 - z.1.re ^ 2 - z.1.im ^ 2)) / Real.sqrt (1 - z.1.re ^ 2)
+  if 1 - z.val.re ^ 2 = 0 then 0
+  else (2 * z.val.im * Real.sqrt (1 - z.val.re ^ 2 - z.val.im ^ 2)) / Real.sqrt (1 - z.val.re ^ 2)
 
 private lemma sphereCoord_sq_sum (z : Metric.closedBall (0 : ℂ) 1) :
-    sphereCoordY z ^ 2 + sphereCoordZ z ^ 2 = 1 - z.1.re ^ 2 := by
-  have hz : z.1.re ^ 2 + z.1.im ^ 2 ≤ 1 := by
-    have hnorm : ‖z.1‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.2
-    have hnsq := Complex.normSq_eq_norm_sq z.1
+    sphereCoordY z ^ 2 + sphereCoordZ z ^ 2 = 1 - z.val.re ^ 2 := by
+  have hz : z.val.re ^ 2 + z.val.im ^ 2 ≤ 1 := by
+    have hnorm : ‖z.val‖ ≤ 1 := by
+        simpa only [Metric.mem_closedBall, dist_zero_right] using z.property
+    have hnsq := Complex.normSq_eq_norm_sq z.val
     rw [Complex.normSq_apply] at hnsq
-    nlinarith [norm_nonneg z.1]
+    nlinarith [norm_nonneg z.val]
   unfold sphereCoordY sphereCoordZ
-  by_cases h0 : 1 - z.1.re ^ 2 = 0
+  by_cases h0 : 1 - z.val.re ^ 2 = 0
   · rw [ite_eq_left h0, ite_eq_left h0, h0]; norm_num
   · rw [ite_eq_right h0, ite_eq_right h0]
-    have hs : 0 < 1 - z.1.re ^ 2 := by
-      have : z.1.re ^ 2 ≤ 1 := by nlinarith
+    have hs : 0 < 1 - z.val.re ^ 2 := by
+      have : z.val.re ^ 2 ≤ 1 := by nlinarith
       rcases lt_or_eq_of_le (sub_nonneg.mpr this) with hlt | heq
       · exact hlt
       · exact absurd heq.symm h0
-    have hrem : 0 ≤ 1 - z.1.re ^ 2 - z.1.im ^ 2 := by linarith
+    have hrem : 0 ≤ 1 - z.val.re ^ 2 - z.val.im ^ 2 := by linarith
     rw [div_pow, div_pow, Real.sq_sqrt hs.le, ← add_div, mul_pow, Real.sq_sqrt hrem]
     field_simp [hs.ne']; ring
 
 private lemma continuous_sphereCoordY : Continuous sphereCoordY := by
   rw [continuous_iff_continuousAt]
   intro z₀
-  by_cases h0 : 1 - z₀.1.re ^ 2 = 0
+  by_cases h0 : 1 - z₀.val.re ^ 2 = 0
   · rw [Metric.continuousAt_iff]
     intro ε hε
     have hcont_r : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        Real.sqrt (1 - w.1.re ^ 2)) :=
+        Real.sqrt (1 - w.val.re ^ 2)) :=
       Real.continuous_sqrt.comp
-        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtype_val).pow 2))
+        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtypeVal).pow 2))
     obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hcont_r.continuousAt ε hε
     refine ⟨δ, hδ, fun w hw ↦ ?_⟩
     have hbound := hball hw
     rw [Real.dist_eq, h0, Real.sqrt_zero, sub_zero, abs_of_nonneg (Real.sqrt_nonneg _)] at hbound
     have hy0 : sphereCoordY z₀ = 0 := by unfold sphereCoordY; exact ite_eq_left h0
     rw [Real.dist_eq, hy0, sub_zero]
-    have hsq : sphereCoordY w ^ 2 ≤ 1 - w.1.re ^ 2 := by
+    have hsq : sphereCoordY w ^ 2 ≤ 1 - w.val.re ^ 2 := by
       have hsum := sphereCoord_sq_sum w; nlinarith [sq_nonneg (sphereCoordZ w)]
-    have habs : |sphereCoordY w| ≤ Real.sqrt (1 - w.1.re ^ 2) := by
+    have habs : |sphereCoordY w| ≤ Real.sqrt (1 - w.val.re ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hsq
     linarith
-  · have hopen : IsOpen {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.1.re ^ 2 ≠ 0} :=
+  · have hopen : IsOpen {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.val.re ^ 2 ≠ 0} :=
       isOpen_ne.preimage
-        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtype_val).pow 2))
-    have hmem : {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.1.re ^ 2 ≠ 0} ∈ nhds z₀ :=
+        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtypeVal).pow 2))
+    have hmem : {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.val.re ^ 2 ≠ 0} ∈ nhds z₀ :=
       hopen.mem_nhds h0
     have heq : sphereCoordY =ᶠ[nhds z₀] fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        (2 * w.1.im ^ 2 - (1 - w.1.re ^ 2)) / Real.sqrt (1 - w.1.re ^ 2) :=
+        (2 * w.val.im ^ 2 - (1 - w.val.re ^ 2)) / Real.sqrt (1 - w.val.re ^ 2) :=
       Filter.eventually_of_mem hmem fun w hw ↦ by unfold sphereCoordY; exact ite_eq_right hw
     refine ContinuousAt.congr ?_ heq.symm
-    have hs : 0 < 1 - z₀.1.re ^ 2 := by
-      have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z₀.2
+    have hs : 0 < 1 - z₀.val.re ^ 2 := by
+      have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z₀.property
       rcases lt_or_eq_of_le (sub_nonneg.mpr hx) with hlt | heq'
       · exact hlt
       · exact absurd heq'.symm h0
-    have hden : Real.sqrt (1 - z₀.1.re ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
-    have hre : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.re) :=
-      Complex.continuous_re.comp continuous_subtype_val
-    have him : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
+    have hden : Real.sqrt (1 - z₀.val.re ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
+    have hre : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.re) :=
+      Complex.continuous_re.comp continuous_subtypeVal
+    have him : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
     have hnum : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        2 * w.1.im ^ 2 - (1 - w.1.re ^ 2)) :=
+        2 * w.val.im ^ 2 - (1 - w.val.re ^ 2)) :=
       (continuous_const.mul (him.pow 2)).sub (continuous_const.sub (hre.pow 2))
     exact hnum.continuousAt.div
       (Real.continuous_sqrt.comp (continuous_const.sub (hre.pow 2))).continuousAt hden
@@ -130,45 +131,46 @@ private lemma continuous_sphereCoordY : Continuous sphereCoordY := by
 private lemma continuous_sphereCoordZ : Continuous sphereCoordZ := by
   rw [continuous_iff_continuousAt]
   intro z₀
-  by_cases h0 : 1 - z₀.1.re ^ 2 = 0
+  by_cases h0 : 1 - z₀.val.re ^ 2 = 0
   · rw [Metric.continuousAt_iff]
     intro ε hε
     have hcont_r : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        Real.sqrt (1 - w.1.re ^ 2)) :=
+        Real.sqrt (1 - w.val.re ^ 2)) :=
       Real.continuous_sqrt.comp
-        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtype_val).pow 2))
+        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtypeVal).pow 2))
     obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.mp hcont_r.continuousAt ε hε
     refine ⟨δ, hδ, fun w hw ↦ ?_⟩
     have hbound := hball hw
     rw [Real.dist_eq, h0, Real.sqrt_zero, sub_zero, abs_of_nonneg (Real.sqrt_nonneg _)] at hbound
     have hz0 : sphereCoordZ z₀ = 0 := by unfold sphereCoordZ; exact ite_eq_left h0
     rw [Real.dist_eq, hz0, sub_zero]
-    have hsq : sphereCoordZ w ^ 2 ≤ 1 - w.1.re ^ 2 := by
+    have hsq : sphereCoordZ w ^ 2 ≤ 1 - w.val.re ^ 2 := by
       have hsum := sphereCoord_sq_sum w; nlinarith [sq_nonneg (sphereCoordY w)]
-    have habs : |sphereCoordZ w| ≤ Real.sqrt (1 - w.1.re ^ 2) := by
+    have habs : |sphereCoordZ w| ≤ Real.sqrt (1 - w.val.re ^ 2) := by
       rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hsq
     linarith
-  · have hopen : IsOpen {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.1.re ^ 2 ≠ 0} :=
+  · have hopen : IsOpen {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.val.re ^ 2 ≠ 0} :=
       isOpen_ne.preimage
-        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtype_val).pow 2))
-    have hmem : {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.1.re ^ 2 ≠ 0} ∈ nhds z₀ :=
+        (continuous_const.sub ((Complex.continuous_re.comp continuous_subtypeVal).pow 2))
+    have hmem : {w : Metric.closedBall (0 : ℂ) 1 | 1 - w.val.re ^ 2 ≠ 0} ∈ nhds z₀ :=
       hopen.mem_nhds h0
     have heq : sphereCoordZ =ᶠ[nhds z₀] fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        (2 * w.1.im * Real.sqrt (1 - w.1.re ^ 2 - w.1.im ^ 2)) / Real.sqrt (1 - w.1.re ^ 2) :=
+        (2 * w.val.im * Real.sqrt (1 - w.val.re ^ 2 - w.val.im ^ 2)) / Real.sqrt (1 -
+            w.val.re ^ 2) :=
       Filter.eventually_of_mem hmem fun w hw ↦ by unfold sphereCoordZ; exact ite_eq_right hw
     refine ContinuousAt.congr ?_ heq.symm
-    have hs : 0 < 1 - z₀.1.re ^ 2 := by
-      have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z₀.2
+    have hs : 0 < 1 - z₀.val.re ^ 2 := by
+      have ⟨hx, _⟩ := abs_re_le_one_of_mem_closedBall z₀.property
       rcases lt_or_eq_of_le (sub_nonneg.mpr hx) with hlt | heq'
       · exact hlt
       · exact absurd heq'.symm h0
-    have hden : Real.sqrt (1 - z₀.1.re ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
-    have hre : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.re) :=
-      Complex.continuous_re.comp continuous_subtype_val
-    have him : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
+    have hden : Real.sqrt (1 - z₀.val.re ^ 2) ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
+    have hre : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.re) :=
+      Complex.continuous_re.comp continuous_subtypeVal
+    have him : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦ w.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
     have hnum : Continuous (fun w : Metric.closedBall (0 : ℂ) 1 ↦
-        2 * w.1.im * Real.sqrt (1 - w.1.re ^ 2 - w.1.im ^ 2)) :=
+        2 * w.val.im * Real.sqrt (1 - w.val.re ^ 2 - w.val.im ^ 2)) :=
       (continuous_const.mul him).mul
         (Real.continuous_sqrt.comp ((continuous_const.sub (hre.pow 2)).sub (him.pow 2)))
     exact hnum.continuousAt.div
@@ -176,37 +178,37 @@ private lemma continuous_sphereCoordZ : Continuous sphereCoordZ := by
 
 private def diskToSphereMap (z : Metric.closedBall (0 : ℂ) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-  ⟨(WithLp.equiv 2 (Fin 3 → ℝ)).symm ![z.1.re, sphereCoordY z, sphereCoordZ z], by
+  ⟨(WithLp.equiv 2 (Fin 3 → ℝ)).symm ![z.val.re, sphereCoordY z, sphereCoordZ z], by
     rw [Metric.mem_sphere, dist_zero_right, EuclideanSpace.norm_eq]
     simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs,
       WithLp.equiv_symm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.tail_cons, Matrix.head_cons]
     have hsum := sphereCoord_sq_sum z
-    have h1 : z.1.re ^ 2 + sphereCoordY z ^ 2 + sphereCoordZ z ^ 2 = 1 := by linarith
+    have h1 : z.val.re ^ 2 + sphereCoordY z ^ 2 + sphereCoordZ z ^ 2 = 1 := by linarith
     rw [h1, Real.sqrt_one]⟩
 
 private lemma diskToSphereMap_continuous : Continuous diskToSphereMap := by
   refine Continuous.subtype_mk ?_ _
   have hpi : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-      ![z.1.re, sphereCoordY z, sphereCoordZ z]) := by
+      ![z.val.re, sphereCoordY z, sphereCoordZ z]) := by
     rw [continuous_pi_iff]
     intro i
     fin_cases i
-    · exact Complex.continuous_re.comp continuous_subtype_val
+    · exact Complex.continuous_re.comp continuous_subtypeVal
     · exact continuous_sphereCoordY
     · exact continuous_sphereCoordZ
   exact (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp hpi
 
 private lemma diskToSphereMap_surjective : Function.Surjective diskToSphereMap := fun v ↦ by
-  have hv_norm : ‖v.1‖ = 1 := by simpa only [Metric.mem_sphere, dist_zero_right] using v.2
-  have hv_sq : v.1 0 ^ 2 + v.1 1 ^ 2 + v.1 2 ^ 2 = 1 := by
+  have hv_norm : ‖v.val‖ = 1 := by simpa only [Metric.mem_sphere, dist_zero_right] using v.property
+  have hv_sq : v.val 0 ^ 2 + v.val 1 ^ 2 + v.val 2 ^ 2 = 1 := by
     have h := congrArg (· ^ 2) hv_norm
     rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
       Fin.sum_univ_three] at h
     simpa only [Real.norm_eq_abs, sq_abs, one_pow] using h
-  set x := v.1 0
-  set y := v.1 1
-  set z := v.1 2
+  set x := v.val 0
+  set y := v.val 1
+  set z := v.val 2
   by_cases h0 : 1 - x ^ 2 = 0
   · have hyz : y = 0 ∧ z = 0 := by
       constructor <;> nlinarith [sq_nonneg y, sq_nonneg z]
@@ -216,7 +218,7 @@ private lemma diskToSphereMap_surjective : Function.Surjective diskToSphereMap :
         rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; dsimp; nlinarith
       nlinarith [norm_nonneg (⟨x, 0⟩ : ℂ)]⟩
     refine ⟨w, Subtype.ext (PiLp.ext fun i ↦ ?_)⟩
-    change (![w.1.re, sphereCoordY w, sphereCoordZ w] : Fin 3 → ℝ) i = v.1 i
+    change (![w.val.re, sphereCoordY w, sphereCoordZ w] : Fin 3 → ℝ) i = v.val i
     have hY : sphereCoordY w = 0 := by unfold sphereCoordY; exact ite_eq_left h0
     have hZ : sphereCoordZ w = 0 := by unfold sphereCoordZ; exact ite_eq_left h0
     fin_cases i
@@ -253,7 +255,7 @@ private lemma diskToSphereMap_surjective : Function.Surjective diskToSphereMap :
       nlinarith [norm_nonneg (⟨x, u⟩ : ℂ)]
     let w : Metric.closedBall (0 : ℂ) 1 := ⟨⟨x, u⟩, hmem⟩
     refine ⟨w, Subtype.ext (PiLp.ext fun i ↦ ?_)⟩
-    change (![w.1.re, sphereCoordY w, sphereCoordZ w] : Fin 3 → ℝ) i = v.1 i
+    change (![w.val.re, sphereCoordY w, sphereCoordZ w] : Fin 3 → ℝ) i = v.val i
     have hY : sphereCoordY w = y := by
       unfold sphereCoordY; rw [ite_eq_right h0]
       change (2 * u ^ 2 - (1 - x ^ 2)) / sq = y
@@ -334,87 +336,88 @@ def diskPolyQuotientTwoEquivSphere (p : Equiv.Perm (Fin 2)) (hne : ∀ i, p i �
     | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
     | rel a b hrel =>
       obtain ⟨i, t, ha, hb⟩ := (diskPolyRel_iff 2 p a b).mp hrel
-      have hconj_ab : b.1 = starRingEnd ℂ a.1 ∧ a.1.re ^ 2 + a.1.im ^ 2 = 1 := by
+      have hconj_ab : b.val = starRingEnd ℂ a.val ∧ a.val.re ^ 2 + a.val.im ^ 2 = 1 := by
         have hnorm1 : ∀ (k : Fin 2) (s : I),
             (diskArc 2 k s).re ^ 2 + (diskArc 2 k s).im ^ 2 = 1 := fun k s ↦ by
           have hn := norm_diskArc 2 k s
           have hnsq := Complex.normSq_eq_norm_sq (diskArc 2 k s)
           rw [Complex.normSq_apply, hn, one_pow] at hnsq; linarith
         fin_cases i
-        · change a.1 = diskArc 2 0 t at ha
-          change b.1 = diskArc 2 (p 0) (unitInterval.symm t) at hb
+        · change a.val = diskArc 2 0 t at ha
+          change b.val = diskArc 2 (p 0) (unitInterval.symm t) at hb
           rw [hp0] at hb
           exact ⟨hb.trans ((hconj t).trans (congrArg _ ha.symm)), ha ▸ hnorm1 0 t⟩
-        · change a.1 = diskArc 2 1 t at ha
-          change b.1 = diskArc 2 (p 1) (unitInterval.symm t) at hb
+        · change a.val = diskArc 2 1 t at ha
+          change b.val = diskArc 2 (p 1) (unitInterval.symm t) at hb
           rw [hp1] at hb
           have hc := congrArg (starRingEnd ℂ) (hconj (unitInterval.symm t))
           simp only [unitInterval.symm_symm, RingHomCompTriple.comp_apply,
             RingHom.id_apply] at hc
           exact ⟨hb.trans (hc.symm.trans (congrArg _ ha.symm)), ha ▸ hnorm1 1 t⟩
       apply Subtype.ext; apply PiLp.ext; intro idx
-      change (![a.1.re, sphereCoordY a, sphereCoordZ a] : Fin 3 → ℝ) idx =
-        (![b.1.re, sphereCoordY b, sphereCoordZ b] : Fin 3 → ℝ) idx
-      have hre : b.1.re = a.1.re := by rw [hconj_ab.1, Complex.conj_re]
-      have him : b.1.im = -a.1.im := by rw [hconj_ab.1, Complex.conj_im]
+      change (![a.val.re, sphereCoordY a, sphereCoordZ a] : Fin 3 → ℝ) idx =
+        (![b.val.re, sphereCoordY b, sphereCoordZ b] : Fin 3 → ℝ) idx
+      have hre : b.val.re = a.val.re := by rw [hconj_ab.1, Complex.conj_re]
+      have him : b.val.im = -a.val.im := by rw [hconj_ab.1, Complex.conj_im]
       fin_cases idx
       · exact hre.symm
       · change sphereCoordY a = sphereCoordY b
         unfold sphereCoordY; simp only [hre, him, neg_sq]
       · change sphereCoordZ a = sphereCoordZ b
         unfold sphereCoordZ
-        have hza : 1 - a.1.re ^ 2 - a.1.im ^ 2 = 0 := by linarith [hconj_ab.2]
-        have hzb : 1 - b.1.re ^ 2 - b.1.im ^ 2 = 0 := by rw [hre, him, neg_sq]; exact hza
+        have hza : 1 - a.val.re ^ 2 - a.val.im ^ 2 = 0 := by linarith [hconj_ab.2]
+        have hzb : 1 - b.val.re ^ 2 - b.val.im ^ 2 = 0 := by rw [hre, him, neg_sq]; exact hza
         simp only [hza, hzb, Real.sqrt_zero, mul_zero, zero_div, ite_self]
   · intro heq
-    have hvec : ∀ i : Fin 3, (diskToSphereMap z₁).1 i = (diskToSphereMap z₂).1 i := fun i ↦
-      congrArg (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.1 i) heq
-    have hre : z₁.1.re = z₂.1.re := hvec 0
+    have hvec : ∀ i : Fin 3, (diskToSphereMap z₁).val i = (diskToSphereMap z₂).val i := fun i ↦
+      congrArg (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.val i) heq
+    have hre : z₁.val.re = z₂.val.re := hvec 0
     have hY : sphereCoordY z₁ = sphereCoordY z₂ := hvec 1
     have hZ : sphereCoordZ z₁ = sphereCoordZ z₂ := hvec 2
-    have hnorm_le : ∀ z : Metric.closedBall (0 : ℂ) 1, z.1.re ^ 2 + z.1.im ^ 2 ≤ 1 := fun z ↦ by
-      have hn : ‖z.1‖ ≤ 1 := by simpa only [Metric.mem_closedBall, dist_zero_right] using z.2
-      have hnsq := Complex.normSq_eq_norm_sq z.1
-      rw [Complex.normSq_apply] at hnsq; nlinarith [norm_nonneg z.1]
-    by_cases h0 : 1 - z₁.1.re ^ 2 = 0
-    · have him1 : z₁.1.im = 0 := by nlinarith [hnorm_le z₁]
-      have him2 : z₂.1.im = 0 := by have := hnorm_le z₂; rw [← hre] at this; nlinarith
+    have hnorm_le : ∀ z : Metric.closedBall (0 : ℂ) 1, z.val.re ^ 2 + z.val.im ^ 2 ≤ 1 := fun z ↦ by
+      have hn : ‖z.val‖ ≤ 1 := by
+          simpa only [Metric.mem_closedBall, dist_zero_right] using z.property
+      have hnsq := Complex.normSq_eq_norm_sq z.val
+      rw [Complex.normSq_apply] at hnsq; nlinarith [norm_nonneg z.val]
+    by_cases h0 : 1 - z₁.val.re ^ 2 = 0
+    · have him1 : z₁.val.im = 0 := by nlinarith [hnorm_le z₁]
+      have him2 : z₂.val.im = 0 := by have := hnorm_le z₂; rw [← hre] at this; nlinarith
       rw [show z₁ = z₂ from Subtype.ext (Complex.ext hre (him1.trans him2.symm))]
       exact Relation.EqvGen.refl _
-    · have hs : 0 < 1 - z₁.1.re ^ 2 := by
-        have : 0 ≤ 1 - z₁.1.re ^ 2 := by nlinarith [hnorm_le z₁]
+    · have hs : 0 < 1 - z₁.val.re ^ 2 := by
+        have : 0 ≤ 1 - z₁.val.re ^ 2 := by nlinarith [hnorm_le z₁]
         exact lt_of_le_of_ne this (Ne.symm h0)
-      have hsq_pos : 0 < Real.sqrt (1 - z₁.1.re ^ 2) := Real.sqrt_pos.mpr hs
+      have hsq_pos : 0 < Real.sqrt (1 - z₁.val.re ^ 2) := Real.sqrt_pos.mpr hs
       unfold sphereCoordY at hY; rw [ite_eq_right h0, ← hre, ite_eq_right h0] at hY
-      have hy_sq : z₁.1.im ^ 2 = z₂.1.im ^ 2 := by
+      have hy_sq : z₁.val.im ^ 2 = z₂.val.im ^ 2 := by
         have := (div_left_inj₀ hsq_pos.ne').mp hY; linarith
       rcases sq_eq_sq_iff_eq_or_eq_neg.mp hy_sq with him | him_neg
       · rw [show z₁ = z₂ from Subtype.ext (Complex.ext hre him)]
         exact Relation.EqvGen.refl _
       · unfold sphereCoordZ at hZ; rw [ite_eq_right h0, ← hre, ite_eq_right h0] at hZ
         have hZ' := (div_left_inj₀ hsq_pos.ne').mp hZ
-        have him2_neg : z₂.1.im = -z₁.1.im := by linarith
+        have him2_neg : z₂.val.im = -z₁.val.im := by linarith
         rw [him2_neg, neg_sq] at hZ'
-        have hprod0 : z₁.1.im * Real.sqrt (1 - z₁.1.re ^ 2 - z₁.1.im ^ 2) = 0 := by linarith
+        have hprod0 : z₁.val.im * Real.sqrt (1 - z₁.val.re ^ 2 - z₁.val.im ^ 2) = 0 := by linarith
         rcases mul_eq_zero.mp hprod0 with him0 | hrad0
-        · have him2 : z₂.1.im = 0 := by linarith
+        · have him2 : z₂.val.im = 0 := by linarith
           rw [show z₁ = z₂ from Subtype.ext (Complex.ext hre (him0.trans him2.symm))]
           exact Relation.EqvGen.refl _
-        · have hrem0 : 1 - z₁.1.re ^ 2 - z₁.1.im ^ 2 = 0 := by
-            have hrem_nn : 0 ≤ 1 - z₁.1.re ^ 2 - z₁.1.im ^ 2 := by linarith [hnorm_le z₁]
+        · have hrem0 : 1 - z₁.val.re ^ 2 - z₁.val.im ^ 2 = 0 := by
+            have hrem_nn : 0 ≤ 1 - z₁.val.re ^ 2 - z₁.val.im ^ 2 := by linarith [hnorm_le z₁]
             have := congrArg (· ^ 2) hrad0
             rw [Real.sq_sqrt hrem_nn, zero_pow two_ne_zero] at this
             exact this
-          have hx_abs : z₁.1.re ∈ Set.Icc (-1 : ℝ) 1 :=
-            abs_le.mp (by rw [← sq_le_one_iff_abs_le_one]; linarith [sq_nonneg z₁.1.im])
-          let t : I := ⟨Real.arccos z₁.1.re / Real.pi,
+          have hx_abs : z₁.val.re ∈ Set.Icc (-1 : ℝ) 1 :=
+            abs_le.mp (by rw [← sq_le_one_iff_abs_le_one]; linarith [sq_nonneg z₁.val.im])
+          let t : I := ⟨Real.arccos z₁.val.re / Real.pi,
             div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le,
             (div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)⟩
-          have harc0 : diskArc 2 0 t = ⟨z₁.1.re, Real.sqrt (1 - z₁.1.re ^ 2)⟩ := by
+          have harc0 : diskArc 2 0 t = ⟨z₁.val.re, Real.sqrt (1 - z₁.val.re ^ 2)⟩ := by
             rw [diskArc_def]
             have harg : 2 * ↑Real.pi * Complex.I *
                 ((((0 : Fin 2).val : ℝ) : ℂ) + (t : ℝ)) / (2 : ℕ) =
-                (Real.arccos z₁.1.re : ℂ) * Complex.I := by
+                (Real.arccos z₁.val.re : ℂ) * Complex.I := by
               dsimp only [t]; rw [Fin.val_zero]; push_cast
               have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
               field_simp [hpi]; ring
@@ -422,24 +425,24 @@ def diskPolyQuotientTwoEquivSphere (p : Equiv.Perm (Fin 2)) (hne : ∀ i, p i �
             · rw [Complex.exp_ofReal_mul_I_re]; exact Real.cos_arccos hx_abs.1 hx_abs.2
             · rw [Complex.exp_ofReal_mul_I_im, Real.sin_arccos]
           have harc1 : diskArc 2 1 (unitInterval.symm t) =
-              ⟨z₁.1.re, -Real.sqrt (1 - z₁.1.re ^ 2)⟩ := by
+              ⟨z₁.val.re, -Real.sqrt (1 - z₁.val.re ^ 2)⟩ := by
             rw [hconj t, harc0]; apply Complex.ext <;> simp
-          have him_eq : |z₁.1.im| = Real.sqrt (1 - z₁.1.re ^ 2) := by
+          have him_eq : |z₁.val.im| = Real.sqrt (1 - z₁.val.re ^ 2) := by
             rw [← Real.sqrt_sq_eq_abs]; congr 1; linarith
-          by_cases hy1 : 0 ≤ z₁.1.im
-          · have h1 : z₁.1 = diskArc 2 0 t := by
+          by_cases hy1 : 0 ≤ z₁.val.im
+          · have h1 : z₁.val = diskArc 2 0 t := by
               rw [harc0]; apply Complex.ext; · rfl
               · rw [← abs_of_nonneg hy1]; exact him_eq
-            have h2 : z₂.1 = diskArc 2 1 (unitInterval.symm t) := by
+            have h2 : z₂.val = diskArc 2 1 (unitInterval.symm t) := by
               rw [harc1]; apply Complex.ext; · exact hre.symm
-              · change z₂.1.im = -Real.sqrt (1 - z₁.1.re ^ 2)
+              · change z₂.val.im = -Real.sqrt (1 - z₁.val.re ^ 2)
                 rw [him2_neg, ← abs_of_nonneg hy1, him_eq]
             exact Relation.EqvGen.rel _ _ ((diskPolyRel_iff 2 p z₁ z₂).mpr ⟨0, t, h1, hp0 ▸ h2⟩)
           · push Not at hy1
-            have h1 : z₁.1 = diskArc 2 1 (unitInterval.symm t) := by
+            have h1 : z₁.val = diskArc 2 1 (unitInterval.symm t) := by
               rw [harc1]; apply Complex.ext; · rfl
               · have := abs_of_neg hy1; linarith
-            have h2 : z₂.1 = diskArc 2 0 t := by
+            have h2 : z₂.val = diskArc 2 0 t := by
               rw [harc0]; apply Complex.ext; · exact hre.symm
               · have := abs_of_neg hy1; linarith
             exact (Relation.EqvGen.rel _ _
@@ -508,9 +511,9 @@ private lemma mem_regularPolygon_four_bounds {z : ℂ} (hz : z ∈ regularPolygo
 
 private def diamondHomeoSquare : regularPolygon 4 ≃ₜ I × I where
   toFun z :=
-    let h := mem_regularPolygon_four_bounds z.2
-    (⟨(1 - z.1.re + z.1.im) / 2, by linarith, by linarith⟩,
-     ⟨(1 - z.1.re - z.1.im) / 2, by linarith, by linarith⟩)
+    let h := mem_regularPolygon_four_bounds z.property
+    (⟨(1 - z.val.re + z.val.im) / 2, by linarith, by linarith⟩,
+     ⟨(1 - z.val.re - z.val.im) / 2, by linarith, by linarith⟩)
   invFun uv :=
     ⟨⟨1 - (uv.1 : ℝ) - (uv.2 : ℝ), (uv.1 : ℝ) - (uv.2 : ℝ)⟩, by
       have hconv : Convex ℝ (regularPolygon 4) := by
@@ -524,26 +527,27 @@ private def diamondHomeoSquare : regularPolygon 4 ≃ₜ I × I where
       have hv3 : (-Complex.I : ℂ) ∈ regularPolygon 4 :=
         regularPolyVertex_four_three ▸ regularPolyVertex_mem_regularPolygon 4 3
       have hz0 : (1 - (uv.1 : ℝ)) • (1 : ℂ) + (uv.1 : ℝ) • Complex.I ∈ regularPolygon 4 :=
-        hconv hv0 hv1 (sub_nonneg.mpr uv.1.2.2) uv.1.2.1 (sub_add_cancel _ _)
+        hconv hv0 hv1 (sub_nonneg.mpr uv.1.property.2) uv.1.property.1 (sub_add_cancel _ _)
       have hz1 : (1 - (uv.1 : ℝ)) • (-Complex.I) + (uv.1 : ℝ) • (-1 : ℂ) ∈ regularPolygon 4 :=
-        hconv hv3 hv2 (sub_nonneg.mpr uv.1.2.2) uv.1.2.1 (sub_add_cancel _ _)
-      have hcomb := hconv hz0 hz1 (sub_nonneg.mpr uv.2.2.2) uv.2.2.1 (sub_add_cancel _ _)
+        hconv hv3 hv2 (sub_nonneg.mpr uv.1.property.2) uv.1.property.1 (sub_add_cancel _ _)
+      have hcomb := hconv hz0 hz1 (sub_nonneg.mpr uv.2.property.2) uv.2.property.1
+          (sub_add_cancel _ _)
       convert hcomb using 1
       apply Complex.ext <;> simp [Complex.real_smul] <;> ring⟩
   left_inv z := Subtype.ext (Complex.ext (by dsimp; ring) (by dsimp; ring))
   right_inv uv := Prod.ext (Subtype.ext (by dsimp; ring)) (Subtype.ext (by dsimp; ring))
   continuous_toFun := by
-    have hre : Continuous (fun z : regularPolygon 4 ↦ z.1.re) :=
-      Complex.continuous_re.comp continuous_subtype_val
-    have him : Continuous (fun z : regularPolygon 4 ↦ z.1.im) :=
-      Complex.continuous_im.comp continuous_subtype_val
+    have hre : Continuous (fun z : regularPolygon 4 ↦ z.val.re) :=
+      Complex.continuous_re.comp continuous_subtypeVal
+    have him : Continuous (fun z : regularPolygon 4 ↦ z.val.im) :=
+      Complex.continuous_im.comp continuous_subtypeVal
     exact Continuous.prodMk
       (Continuous.subtype_mk (((continuous_const.sub hre).add him).div_const 2) _)
       (Continuous.subtype_mk (((continuous_const.sub hre).sub him).div_const 2) _)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    have hu : Continuous (fun uv : I × I ↦ (uv.1 : ℝ)) := continuous_subtype_val.comp continuous_fst
-    have hv : Continuous (fun uv : I × I ↦ (uv.2 : ℝ)) := continuous_subtype_val.comp continuous_snd
+    have hu : Continuous (fun uv : I × I ↦ (uv.1 : ℝ)) := continuous_subtypeVal.comp continuous_fst
+    have hv : Continuous (fun uv : I × I ↦ (uv.2 : ℝ)) := continuous_subtypeVal.comp continuous_snd
     have hc : Continuous (fun uv : I × I ↦
         ((1 - (uv.1 : ℝ) - (uv.2 : ℝ) : ℝ) : ℂ) +
         (((uv.1 : ℝ) - (uv.2 : ℝ) : ℝ) : ℂ) * Complex.I) :=
@@ -557,21 +561,21 @@ private def diamondHomeoSquare : regularPolygon 4 ≃ₜ I × I where
     rw [hfun]; exact hc
 
 private lemma diamondHomeoSquare_symm_side0 (t : I) :
-    (diamondHomeoSquare.symm (t, 0)).1 = regularPolyParam 4 0 t := by
+    (diamondHomeoSquare.symm (t, 0)).val = regularPolyParam 4 0 t := by
   rw [regularPolyParam_eq]
   have h01 : (0 : Fin 4) + 1 = 1 := rfl
   rw [h01, regularPolyVertex_four_zero, regularPolyVertex_four_one]
   apply Complex.ext <;> simp [diamondHomeoSquare, Complex.real_smul]
 
 private lemma diamondHomeoSquare_symm_side1 (t : I) :
-    (diamondHomeoSquare.symm (1, t)).1 = regularPolyParam 4 1 t := by
+    (diamondHomeoSquare.symm (1, t)).val = regularPolyParam 4 1 t := by
   rw [regularPolyParam_eq]
   have h12 : (1 : Fin 4) + 1 = 2 := rfl
   rw [h12, regularPolyVertex_four_one, regularPolyVertex_four_two]
   apply Complex.ext <;> simp [diamondHomeoSquare, Complex.real_smul]
 
 private lemma diamondHomeoSquare_symm_side2 (t : I) :
-    (diamondHomeoSquare.symm (unitInterval.symm t, 1)).1 = regularPolyParam 4 2 t := by
+    (diamondHomeoSquare.symm (unitInterval.symm t, 1)).val = regularPolyParam 4 2 t := by
   rw [regularPolyParam_eq]
   have h23 : (2 : Fin 4) + 1 = 3 := rfl
   rw [h23, regularPolyVertex_four_two, regularPolyVertex_four_three]
@@ -579,7 +583,7 @@ private lemma diamondHomeoSquare_symm_side2 (t : I) :
     simp [diamondHomeoSquare, Complex.real_smul, unitInterval.coe_symm_eq]
 
 private lemma diamondHomeoSquare_symm_side3 (t : I) :
-    (diamondHomeoSquare.symm (0, unitInterval.symm t)).1 = regularPolyParam 4 3 t := by
+    (diamondHomeoSquare.symm (0, unitInterval.symm t)).val = regularPolyParam 4 3 t := by
   rw [regularPolyParam_eq]
   have h30 : (3 : Fin 4) + 1 = 0 := rfl
   rw [h30, regularPolyVertex_four_three, regularPolyVertex_four_zero]
@@ -594,9 +598,9 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
      Circle.exp (2 * Real.pi * (diamondHomeoSquare z).2))
   have hq_cont : Continuous q := by
     have h1 : Continuous (fun z : regularPolygon 4 ↦ ((diamondHomeoSquare z).1 : ℝ)) :=
-      continuous_subtype_val.comp (continuous_fst.comp diamondHomeoSquare.continuous)
+      continuous_subtypeVal.comp (continuous_fst.comp diamondHomeoSquare.continuous)
     have h2 : Continuous (fun z : regularPolygon 4 ↦ ((diamondHomeoSquare z).2 : ℝ)) :=
-      continuous_subtype_val.comp (continuous_snd.comp diamondHomeoSquare.continuous)
+      continuous_subtypeVal.comp (continuous_snd.comp diamondHomeoSquare.continuous)
     exact Continuous.prodMk
       (Circle.exp.continuous.comp (continuous_const.mul h1))
       (Circle.exp.continuous.comp (continuous_const.mul h2))
@@ -633,22 +637,24 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
         · exact absurd h0 h2pi
         · linarith
       have hk_ge : (-1 : ℤ) ≤ k := by
-        have : (-2 : ℤ) < k := by exact_mod_cast (by linarith [u₁.2.1, u₂.2.2] : (-2 : ℝ) < (k : ℝ))
+        have : (-2 : ℤ) < k := by
+            exact_mod_cast (by linarith [u₁.property.1, u₂.property.2] : (-2 : ℝ) < (k : ℝ))
         omega
       have hk_le : k ≤ 1 := by
-        have : k < (2 : ℤ) := by exact_mod_cast (by linarith [u₁.2.2, u₂.2.1] : (k : ℝ) < 2)
+        have : k < (2 : ℤ) := by
+            exact_mod_cast (by linarith [u₁.property.2, u₂.property.1] : (k : ℝ) < 2)
         omega
       have hk_cases : k = -1 ∨ k = 0 ∨ k = 1 := by omega
       rcases hk_cases with rfl | rfl | rfl
       · push_cast at hdiff
         right; left; constructor <;> apply Subtype.ext
-        · rw [Set.Icc.coe_zero]; linarith [u₁.2.1, u₂.2.2]
-        · rw [Set.Icc.coe_one]; linarith [u₁.2.1, u₂.2.2]
+        · rw [Set.Icc.coe_zero]; linarith [u₁.property.1, u₂.property.2]
+        · rw [Set.Icc.coe_one]; linarith [u₁.property.1, u₂.property.2]
       · left; exact Subtype.ext (by push_cast at hdiff; linarith)
       · push_cast at hdiff
         right; right; constructor <;> apply Subtype.ext
-        · rw [Set.Icc.coe_one]; linarith [u₁.2.2, u₂.2.1]
-        · rw [Set.Icc.coe_zero]; linarith [u₁.2.2, u₂.2.1]
+        · rw [Set.Icc.coe_one]; linarith [u₁.property.2, u₂.property.1]
+        · rw [Set.Icc.coe_zero]; linarith [u₁.property.2, u₂.property.1]
     · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · rfl
       · rw [Circle.exp_eq_exp]; exact ⟨-1, by simp⟩
@@ -679,13 +685,13 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
     | rel a b hrel =>
       obtain ⟨i, t, ha, hb⟩ := (commPolygonRel_iff 1 a b).mp hrel
       have h_uv : ∀ (p : regularPolygon 4) (uv : I × I),
-          p.1 = (diamondHomeoSquare.symm uv).1 → diamondHomeoSquare p = uv := fun p uv h ↦ by
+          p.val = (diamondHomeoSquare.symm uv).val → diamondHomeoSquare p = uv := fun p uv h ↦ by
         have hp : p = diamondHomeoSquare.symm uv := Subtype.ext h
         rw [hp, Homeomorph.apply_symm_apply]
       dsimp only [q]
       fin_cases i
-      · change a.1 = regularPolyParam 4 0 t at ha
-        change b.1 = regularPolyParam 4 (commPair 1 0) (unitInterval.symm t) at hb
+      · change a.val = regularPolyParam 4 0 t at ha
+        change b.val = regularPolyParam 4 (commPair 1 0) (unitInterval.symm t) at hb
         have hc0 : commPair 1 0 = 2 := Fin.ext (by rw [commPair_val]; decide)
         rw [hc0] at hb
         have hda := h_uv a (t, 0) (ha.trans (diamondHomeoSquare_symm_side0 t).symm)
@@ -693,8 +699,8 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
           rw [hb, ← diamondHomeoSquare_symm_side2 (unitInterval.symm t), unitInterval.symm_symm])
         rw [hda, hdb]; apply Prod.ext; · rfl
         · exact (hI_eq 0 1).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-      · change a.1 = regularPolyParam 4 1 t at ha
-        change b.1 = regularPolyParam 4 (commPair 1 1) (unitInterval.symm t) at hb
+      · change a.val = regularPolyParam 4 1 t at ha
+        change b.val = regularPolyParam 4 (commPair 1 1) (unitInterval.symm t) at hb
         have hc1 : commPair 1 1 = 3 := Fin.ext (by rw [commPair_val]; decide)
         rw [hc1] at hb
         have hda := h_uv a (1, t) (ha.trans (diamondHomeoSquare_symm_side1 t).symm)
@@ -703,8 +709,8 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
         rw [hda, hdb]; apply Prod.ext
         · exact (hI_eq 1 0).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩))
         · rfl
-      · change a.1 = regularPolyParam 4 2 t at ha
-        change b.1 = regularPolyParam 4 (commPair 1 2) (unitInterval.symm t) at hb
+      · change a.val = regularPolyParam 4 2 t at ha
+        change b.val = regularPolyParam 4 (commPair 1 2) (unitInterval.symm t) at hb
         have hc2 : commPair 1 2 = 0 := Fin.ext (by rw [commPair_val]; decide)
         rw [hc2] at hb
         have hda := h_uv a (unitInterval.symm t, 1)
@@ -713,8 +719,8 @@ def commPolygonOneEquivTorus : CommPolygonQuotient 1 ≃ₜ Circle × Circle := 
           (hb.trans (diamondHomeoSquare_symm_side0 (unitInterval.symm t)).symm)
         rw [hda, hdb]; apply Prod.ext; · rfl
         · exact (hI_eq 1 0).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩))
-      · change a.1 = regularPolyParam 4 3 t at ha
-        change b.1 = regularPolyParam 4 (commPair 1 3) (unitInterval.symm t) at hb
+      · change a.val = regularPolyParam 4 3 t at ha
+        change b.val = regularPolyParam 4 (commPair 1 3) (unitInterval.symm t) at hb
         have hc3 : commPair 1 3 = 1 := Fin.ext (by rw [commPair_val]; decide)
         rw [hc3] at hb
         have hda := h_uv a (0, unitInterval.symm t)

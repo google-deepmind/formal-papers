@@ -85,6 +85,8 @@ disconnectedness criteria for attractors of finite hyperbolic iterated function 
   John Wiley & Sons, Chichester, 2014, Chapter 9, ISBN 978-1-119-94239-9, MR3236784.
 * R. Engelking, *General Topology*, 2nd ed., Sigma Series in Pure Mathematics, Vol. 6,
   Heldermann Verlag, Berlin, 1989, Chapter 6, ISBN 3-88538-006-4, MR1039321.
+* Lenka Ptackova, Franco Vivaldi, *Bézier curves and the Takagi function*, arXiv:2401.16178
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -313,7 +315,7 @@ theorem IsHyperbolicIFS.isConnected_attractor_of_overlap_connected {w : ι → X
   obtain ⟨δ, hδ_pos, hδ_edist⟩ :=
     Metric.exists_pos_forall_lt_edist hAU_comp hAV_comp.isClosed hdisj
   have hδ_dist : ∀ x ∈ A ∩ U, ∀ y ∈ A ∩ V, (δ : ℝ) ≤ dist x y := fun x hx y hy ↦
-    (ENNReal.coe_lt_coe.mp (edist_nndist x y ▸ hδ_edist x hx y hy)).le
+    (ENNReal.coe_lt_coe.mp (eDist_nnDist x y ▸ hδ_edist x hx y hy)).le
   -- Step 2: pick level `n` with `r ^ n * diam A < δ` so every `n`-cell lies in `U` or `V`.
   have ⟨r, hr⟩ := hw
   obtain ⟨n, hn_lt⟩ := exists_pow_mul_diam_lt hr.lt_one (Metric.diam A) (NNReal.coe_pos.mpr hδ_pos)

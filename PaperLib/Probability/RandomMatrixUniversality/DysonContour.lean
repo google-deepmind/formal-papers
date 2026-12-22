@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import PaperLib.Analysis.Calculus.HermiteGenocchi.Basic
 import PaperLib.Analysis.Calculus.HermiteGenocchi.DividedDifference
 import PaperLib.Analysis.Calculus.HermiteGenocchi.Regularity
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic

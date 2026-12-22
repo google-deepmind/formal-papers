@@ -40,7 +40,7 @@ open scoped TensorProduct DirectSum
 
 namespace SymmetricPower
 
-open TauCeti.SymmetricPower TauCeti.SymmetricAlgebra
+open TauCeti.SymmetricAlgebra
 
 universe v w x y
 
@@ -55,17 +55,6 @@ variable {R : Type} {M : Type v} {N : Type w}
 private theorem toSymmetricAlgebra_equivHomogeneous_symm (n : ℕ) (p : homogeneousSubmodule R M n) :
     toSymmetricAlgebra R M n ((equivHomogeneous (R := R) (M := M) n).symm p) = p := by
   rw [← coe_equivHomogeneous_apply, LinearEquiv.apply_symm_apply]
-
-/-- Functorial maps on symmetric powers intertwine `toSymmetricAlgebra` with
-`SymmetricAlgebra.map`. -/
-@[simp, grind =]
-theorem toSymmetricAlgebra_map (f : M →ₗ[R] N) (n : ℕ) (x : Sym[R]^n M) :
-    toSymmetricAlgebra R N n (map f x) =
-      SymmetricAlgebra.map R f (toSymmetricAlgebra R M n x) := by
-  suffices toSymmetricAlgebra R N n ∘ₗ map f =
-      (SymmetricAlgebra.map R f).toLinearMap ∘ₗ toSymmetricAlgebra R M n from
-    LinearMap.congr_fun this x
-  ext u; simp [map_prod]
 
 /-- Prepending a factor via `consMul` corresponds under `toSymmetricAlgebra` to left multiplication
 by `SymmetricAlgebra.ι R M m`. -/
@@ -467,7 +456,7 @@ noncomputable def directSumAlgEquiv : (⨁ n, Sym[R]^n M) ≃ₐ[R] SymmetricAlg
       refine DirectSum.algHom_ext' R (fun n ↦ Sym[R]^n M) fun n ↦ SymmetricPower.ext fun u ↦ ?_
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply,
         DirectSum.lof_eq_of, toSymmetricAlgebraAlgHom_of, toSymmetricAlgebra_tprod, map_prod,
-        SymmetricAlgebra.lift_ι_apply, LinearEquiv.coe_coe, AlgHom.id_apply]
+        SymmetricAlgebra.lift_ι_apply, LinearEquiv.coe_toLinearMap, AlgHom.id_apply]
       induction n with
       | zero =>
         rw [Finset.univ_eq_empty, Finset.prod_empty, DirectSum.one_def]
@@ -633,7 +622,7 @@ theorem equivBaseChange_map {N : Type w} [AddCommMonoid N] [Module R N]
   apply baseChange_toSymmetricAlgebra_injective R S N n
   have hmap : (toSymmetricAlgebra R N n).comp (map f) =
       (SymmetricAlgebra.map R f).toLinearMap.comp (toSymmetricAlgebra R M n) :=
-    LinearMap.ext (toSymmetricAlgebra_map f n)
+    LinearMap.ext (toSymmetricAlgebra_map n f)
   rw [baseChange_toSymmetricAlgebra_equivBaseChange, toSymmetricAlgebra_map, ← LinearMap.comp_apply,
     ← LinearMap.baseChange_comp, hmap, LinearMap.baseChange_comp, LinearMap.comp_apply,
     baseChange_toSymmetricAlgebra_equivBaseChange]
@@ -787,23 +776,24 @@ private theorem sum_toSymmetricAlgebra_prodMulTensor_symProj (n : ℕ)
             homogeneousSubmodule R (M × N) (p + q) := by
           rw [SymmetricAlgebra.prodEquiv_symm_tmul]
           exact SetLike.mul_mem_graded
-            (by simpa using (SymmetricAlgebra.gradedMap R (LinearMap.inl R M N)).map_mem a.2)
-            (by simpa using (SymmetricAlgebra.gradedMap R (LinearMap.inr R M N)).map_mem b.2)
+            (by simpa using (SymmetricAlgebra.gradedMap R (LinearMap.inl R M N)).map_mem a.property)
+            (by simpa using (SymmetricAlgebra.gradedMap R (LinearMap.inr R M N)).map_mem b.property)
         simp only [TensorProduct.map_tmul, toSymmetricAlgebra_prodMulTensor_tmul]
         by_cases hpq : p + q = n
         · subst hpq
           rw [symProj_of_mem (p + q) hab, SymmetricAlgebra.prodEquiv_symm_tmul,
             Finset.sum_eq_single ⟨p, by omega⟩]
           · dsimp only
-            rw [Nat.add_sub_cancel_left, symProj_of_mem p a.2, symProj_of_mem q b.2]
+            rw [Nat.add_sub_cancel_left, symProj_of_mem p a.property, symProj_of_mem q b.property]
           · intro i _ hi
-            rw [symProj_of_mem_ne a.2 (fun h ↦ hi (Fin.ext h.symm)), map_zero, map_zero, zero_mul]
+            rw [symProj_of_mem_ne a.property (fun h ↦ hi (Fin.ext h.symm)), map_zero, map_zero,
+              zero_mul]
           · simp
         · rw [symProj_of_mem_ne hab hpq, map_zero]
           refine Finset.sum_eq_zero fun i _ ↦ ?_
           by_cases hp : p = i
-          · rw [symProj_of_mem_ne b.2 (by omega), map_zero, map_zero, mul_zero]
-          · rw [symProj_of_mem_ne a.2 hp, map_zero, map_zero, zero_mul]
+          · rw [symProj_of_mem_ne b.property (by omega), map_zero, map_zero, mul_zero]
+          · rw [symProj_of_mem_ne a.property hp, map_zero, map_zero, zero_mul]
 
 variable (R M N) in
 /-- Canonical binomial `R`-linear direct-sum decomposition
@@ -825,9 +815,10 @@ noncomputable def prodDirectSumEquiv (n : ℕ) :
         Finset.sum_eq_single i]
       · simp only [TensorProduct.map_tmul, symProj_toSymmetricAlgebra]
       · intro j _ hji
-        simp only [TensorProduct.map_tmul, TensorProduct.zero_tmul, map_zero,
+        simp only [TensorProduct.map_tmul,
           symProj_of_mem_ne (toSymmetricAlgebra_mem_homogeneousSubmodule R M i x)
-            (Fin.val_ne_of_ne hji.symm)]
+              (Fin.val_ne_of_ne hji.symm),
+          TensorProduct.zero_tmul, map_zero]
       · simp)
     (by
       refine LinearMap.ext fun w ↦ toSymmetricAlgebra_injective n ?_
@@ -919,10 +910,10 @@ theorem prodDirectSumEquiv_map_prodMap {M' : Type x} {N' : Type y}
       map (f.prodMap g) ∘ₗ (prodDirectSumEquiv R M N n).symm.toLinearMap =
       DirectSum.lmap (fun i : Fin (n + 1) ↦
         TensorProduct.map (map (ι := Fin i) f) (map (ι := Fin (n - i)) g)) by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] using LinearMap.congr_fun this s
   refine DirectSum.linearMap_ext R fun i ↦ TensorProduct.ext' fun a b ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, DirectSum.lof_eq_of,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, DirectSum.lof_eq_of,
     prodDirectSumEquiv_symm_of, map_prodMap_prodMulTensor, TensorProduct.map_tmul,
     prodDirectSumEquiv_prodMulTensor, DirectSum.lmap_of]
 

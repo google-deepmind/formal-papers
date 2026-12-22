@@ -51,13 +51,14 @@ private noncomputable def basisOfCoordZero {R M ι : Type*} [Semiring R] [AddCom
   Basis.mk
     (LinearIndependent.of_comp S.subtype
       (b.linearIndependent.comp (Subtype.val : {i : ι // P i} → ι) Subtype.val_injective) :
-      LinearIndependent R fun j : {i : ι // P i} ↦ (⟨b j.1,
-        (hS _).mpr fun k hk ↦ by simp [show j.1 ≠ k from fun h ↦ hk (h ▸ j.2)]⟩ : S))
+      LinearIndependent R fun j : {i : ι // P i} ↦ (⟨b j.val,
+        (hS _).mpr fun k hk ↦ by simp [show j.val ≠ k from fun h ↦ hk (h ▸ j.property)]⟩ : S))
     fun x _ ↦ by
-      have hmem : x.1 ∈ span R (Set.range fun j : {i : ι // P i} ↦ b j.1) := by
-        rw [show Set.range (fun j : {i : ι // P i} ↦ b j.1) = b '' {i : ι | P i} by
+      have hmem : x.val ∈ span R (Set.range fun j : {i : ι // P i} ↦ b j.val) := by
+        rw [show Set.range (fun j : {i : ι // P i} ↦ b j.val) = b '' {i : ι | P i} by
           ext; simp [Set.mem_image], b.mem_span_image]
-        exact fun i hi ↦ by_contra fun hP ↦ Finsupp.mem_support_iff.mp hi ((hS x.1).mp x.2 i hP)
+        exact fun i hi ↦ by_contra fun hP ↦
+          Finsupp.mem_support_iff.mp hi ((hS x.val).mp x.property i hP)
       obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
       exact Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨c, Subtype.ext <| by
         rw [Finsupp.sum, Submodule.coe_sum]; simpa [Finsupp.sum] using hc⟩
@@ -66,20 +67,20 @@ private noncomputable def basisOfCoordZero {R M ι : Type*} [Semiring R] [AddCom
 private theorem coe_basisOfCoordZero_apply {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] (b : Basis ι R M) (P : ι → Prop) (S : Submodule R M)
     (hS : ∀ x : M, x ∈ S ↔ ∀ i : ι, ¬ P i → b.repr x i = 0) (i : {i : ι // P i}) :
-    ((basisOfCoordZero b P S hS i : S) : M) = b i.1 := by simp [basisOfCoordZero]
+    ((basisOfCoordZero b P S hS i : S) : M) = b i.val := by simp [basisOfCoordZero]
 
 private theorem basisOfCoordZero_repr_apply {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] (b : Basis ι R M) (P : ι → Prop) (S : Submodule R M)
     (hS : ∀ x : M, x ∈ S ↔ ∀ i : ι, ¬ P i → b.repr x i = 0) (x : S) (i : {i : ι // P i}) :
-    (basisOfCoordZero b P S hS).repr x i = b.repr x.1 i.1 := by
+    (basisOfCoordZero b P S hS).repr x i = b.repr x.val i.val := by
   classical
   let bs := basisOfCoordZero b P S hS
-  have hval : x.1 = (bs.repr x).sum fun j r ↦ r • b j.1 := by
+  have hval : x.val = (bs.repr x).sum fun j r ↦ r • b j.val := by
     have h1 := congrArg Subtype.val (bs.linearCombination_repr x).symm
     rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum] at h1
     simpa [Finsupp.sum, bs] using h1
-  rw [hval, Finsupp.sum, map_sum, Finset.sum_apply', Finset.sum_congr rfl fun j _ ↦ show
-    b.repr (bs.repr x j • b j.1) i.1 = if j = i then bs.repr x i else 0 by
+  rw [hval, Finsupp.sum, map_sum, _root_.sum_apply, Finset.sum_congr rfl fun j _ ↦ show
+    b.repr (bs.repr x j • b j.val) i.val = if j = i then bs.repr x i else 0 by
       by_cases hj : j = i <;> [subst hj; skip] <;> simp [map_smul, *, Subtype.val_injective.ne],
     Finset.sum_ite_eq']
   split_ifs with hmem <;> [rfl; exact Finsupp.notMem_support_iff.mp hmem]
@@ -153,20 +154,20 @@ theorem mem_upperSpan_mul (a : A) {μ : Λ} {x : A} (hx : x ∈ c.upperSpan μ) 
     (c.mul_mem_upperSpan (c.antiInvolution a).unop (c.unop_antiInvolution_mem_upperSpan hx))
 
 noncomputable instance instModuleUpperSpan (μ : Λ) : Module A (c.upperSpan μ) where
-  smul a x := ⟨a * x.1, c.mul_mem_upperSpan a x.2⟩
-  one_smul x := Subtype.ext (one_mul x.1)
-  mul_smul a b x := Subtype.ext (mul_assoc a b x.1)
+  smul a x := ⟨a * x.val, c.mul_mem_upperSpan a x.property⟩
+  one_smul x := Subtype.ext (one_mul x.val)
+  mul_smul a b x := Subtype.ext (mul_assoc a b x.val)
   smul_zero a := Subtype.ext (mul_zero a)
-  smul_add a x y := Subtype.ext (mul_add a x.1 y.1)
-  add_smul a b x := Subtype.ext (add_mul a b x.1)
-  zero_smul x := Subtype.ext (zero_mul x.1)
+  smul_add a x y := Subtype.ext (mul_add a x.val y.val)
+  add_smul a b x := Subtype.ext (add_mul a b x.val)
+  zero_smul x := Subtype.ext (zero_mul x.val)
 
 @[simp]
 theorem coe_smul_upperSpan (μ : Λ) (a : A) (x : c.upperSpan μ) :
-    ((a • x : c.upperSpan μ) : A) = a * x.1 := (rfl)
+    ((a • x : c.upperSpan μ) : A) = a * x.val := (rfl)
 
 instance instIsScalarTowerUpperSpan (μ : Λ) : IsScalarTower R A (c.upperSpan μ) where
-  smul_assoc r a x := Subtype.ext (smul_mul_assoc r a x.1)
+  smul_assoc r a x := Subtype.ext (smul_mul_assoc r a x.val)
 
 /-- Left annihilator faithfulness on `c.basis`. -/
 theorem eq_zero_of_mul_basis_eq_zero {a : A}
@@ -205,7 +206,7 @@ variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
 
 /-- Surjective left `A`-linear column projection `π_{μ, t₀} : A(≤ μ) →ₗ[A] W(μ)`. -/
 noncomputable def cellColProj (μ : Λ) (t₀ : M μ) : c.upperSpan μ →ₗ[A] c.CellModule μ where
-  toFun x := (c.cellModuleEquiv μ).symm fun s ↦ c.basis.repr x.1 ⟨μ, s, t₀⟩
+  toFun x := (c.cellModuleEquiv μ).symm fun s ↦ c.basis.repr x.val ⟨μ, s, t₀⟩
   map_add' x y := (c.cellModuleEquiv μ).injective (funext fun s ↦ by simp)
   map_smul' a x := by
     classical
@@ -219,12 +220,12 @@ noncomputable def cellColProj (μ : Λ) (t₀ : M μ) : c.upperSpan μ →ₗ[A]
       obtain ⟨⟨ν, s, t⟩, hν : ν ≤ μ, rfl⟩ := hy
       have hcoord : c.basis.repr (a * c.basis ⟨ν, s, t⟩) ⟨μ, w, t₀⟩ =
           c.basis.repr (∑ u, c.cellRep ν a u s • c.basis ⟨ν, u, t⟩) ⟨μ, w, t₀⟩ := by
-        rw [← sub_eq_zero, ← Finsupp.sub_apply, ← map_sub]
+        rw [← sub_eq_zero, ← _root_.sub_apply, ← map_sub]
         exact c.mem_lowerSpan_iff.1 (c.mul_basis_sub_sum_mem a ν s t) ⟨μ, w, t₀⟩ (not_lt_of_ge hν)
-      rw [hcoord, map_sum, Finset.sum_apply']
+      rw [hcoord, map_sum, _root_.sum_apply]
       by_cases hμ : ν = μ
       · subst hμ
-        simp only [map_smul, Basis.repr_self, Finsupp.smul_apply, smul_eq_mul,
+        simp only [map_smul, Basis.repr_self, _root_.smul_apply, smul_eq_mul,
           Finsupp.single_apply, Sigma.mk.inj_iff, heq_eq_eq, Prod.mk.injEq, true_and, mul_boole]
         by_cases ht : t = t₀ <;> [subst ht; skip] <;> simp [*, eq_comm]
       · simp [Ne.symm hμ]
@@ -234,16 +235,16 @@ noncomputable def cellColProj (μ : Λ) (t₀ : M μ) : c.upperSpan μ →ₗ[A]
 
 @[simp]
 theorem cellModuleEquiv_cellColProj_apply (μ : Λ) (t₀ : M μ) (x : c.upperSpan μ) (s : M μ) :
-    c.cellModuleEquiv μ (c.cellColProj μ t₀ x) s = c.basis.repr x.1 ⟨μ, s, t₀⟩ := by
+    c.cellModuleEquiv μ (c.cellColProj μ t₀ x) s = c.basis.repr x.val ⟨μ, s, t₀⟩ := by
   simp [cellColProj]
 
 theorem cellColProj_apply_eq_sum (μ : Λ) (t₀ : M μ) (x : c.upperSpan μ) :
-    c.cellColProj μ t₀ x = ∑ s, c.basis.repr x.1 ⟨μ, s, t₀⟩ • c.cellBasis μ s :=
+    c.cellColProj μ t₀ x = ∑ s, c.basis.repr x.val ⟨μ, s, t₀⟩ • c.cellBasis μ s :=
   (c.cellModuleEquiv μ).injective (funext fun s ↦ by simp [Pi.single_apply])
 
 /-- `c.cellColProj μ t₀` vanishes on `c.lowerSpan μ`. -/
 theorem cellColProj_eq_zero_of_mem_lowerSpan {μ : Λ} (t₀ : M μ) {x : c.upperSpan μ}
-    (hx : x.1 ∈ c.lowerSpan μ) : c.cellColProj μ t₀ x = 0 :=
+    (hx : x.val ∈ c.lowerSpan μ) : c.cellColProj μ t₀ x = 0 :=
   (c.cellModuleEquiv μ).injective (funext fun s ↦ by
     simpa using c.mem_lowerSpan_iff.1 hx ⟨μ, s, t₀⟩ (lt_irrefl μ))
 
@@ -286,21 +287,21 @@ private theorem repr_linearMap_apply_basis_ite (f : A →ₗ[R] A)
     c.basis.repr (f x) i = if Q i then c.basis.repr x i else 0 := by
   classical
   conv_lhs => rw [← c.basis.linearCombination_repr x]
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_sum, Finset.sum_apply',
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_sum, _root_.sum_apply,
     Finset.sum_congr rfl fun j _ ↦ show c.basis.repr (f (c.basis.repr x j • c.basis j)) i =
       if j = i then (if Q i then c.basis.repr x i else 0) else 0 by
       by_cases hj : j = i
       · subst hj; rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, map_smul, hf, map_smul,
-          Finsupp.smul_apply]; split_ifs <;> simp
-      · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj, map_smul, hf, map_smul, Finsupp.smul_apply]
+          _root_.smul_apply]; split_ifs <;> simp
+      · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj, map_smul, hf, map_smul, _root_.smul_apply]
         split_ifs <;> simp [hj], Finset.sum_ite_eq']
   split_ifs with hmem <;> [rfl; rfl; exact (Finsupp.notMem_support_iff.mp hmem).symm; rfl]
 
 private def cornerIdxEquiv {P : ∀ μ : Λ, M μ → Prop} :
     {i : Σ μ, M μ × M μ // P i.1 i.2.1 ∧ P i.1 i.2.2} ≃
       Σ μ, {s : M μ // P μ s} × {s : M μ // P μ s} where
-  toFun i := ⟨i.1.1, ⟨i.1.2.1, i.2.1⟩, ⟨i.1.2.2, i.2.2⟩⟩
-  invFun j := ⟨⟨j.1, j.2.1.1, j.2.2.1⟩, j.2.1.2, j.2.2.2⟩
+  toFun i := ⟨i.val.1, ⟨i.val.2.1, i.property.1⟩, ⟨i.val.2.2, i.property.2⟩⟩
+  invFun j := ⟨⟨j.1, j.2.1.val, j.2.2.val⟩, j.2.1.property, j.2.2.property⟩
   left_inv := fun ⟨⟨_, _, _⟩, _, _⟩ ↦ rfl
   right_inv := fun ⟨_, ⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
 
@@ -379,7 +380,7 @@ theorem val_cornerBasis
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * c.basis ⟨μ, s, t⟩ = if P μ s then c.basis ⟨μ, s, t⟩ else 0)
     (hr : ∀ (μ : Λ) (s t : M μ), c.basis ⟨μ, s, t⟩ * e₀ = if P μ t then c.basis ⟨μ, s, t⟩ else 0)
     (μ : Λ) (s t : {u : M μ // P μ u}) :
-    (c.cornerBasis hl hr ⟨μ, s, t⟩).1 = c.basis ⟨μ, s.1, t.1⟩ := by
+    (c.cornerBasis hl hr ⟨μ, s, t⟩).val = c.basis ⟨μ, s.val, t.val⟩ := by
   simp [cornerBasis, cornerIdxEquiv]
 
 @[simp]
@@ -387,7 +388,7 @@ theorem cornerBasis_repr_apply
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * c.basis ⟨μ, s, t⟩ = if P μ s then c.basis ⟨μ, s, t⟩ else 0)
     (hr : ∀ (μ : Λ) (s t : M μ), c.basis ⟨μ, s, t⟩ * e₀ = if P μ t then c.basis ⟨μ, s, t⟩ else 0)
     (x : (c.isIdempotentElem_of_mul_basis_ite hl).Corner) (μ : Λ) (s t : {u : M μ // P μ u}) :
-    (c.cornerBasis hl hr).repr x ⟨μ, s, t⟩ = c.basis.repr x.1 ⟨μ, s.1, t.1⟩ := by
+    (c.cornerBasis hl hr).repr x ⟨μ, s, t⟩ = c.basis.repr x.val ⟨μ, s.val, t.val⟩ := by
   simp [cornerBasis, cornerIdxEquiv, basisOfCoordZero_repr_apply]
 
 /-- Restriction of `c.antiInvolution` to `he.Corner` for an adapted idempotent. -/
@@ -398,31 +399,31 @@ noncomputable def cornerAntiInvolution
       (c.isIdempotentElem_of_mul_basis_ite hl).Cornerᵐᵒᵖ :=
   let he := c.isIdempotentElem_of_mul_basis_ite hl
   have hestar := c.unop_antiInvolution_of_basis_mul_ite hl hr
-  have hmem : ∀ x : he.Corner, (c.antiInvolution x.1).unop ∈ Subsemigroup.corner e₀ := fun x ↦ by
+  have hmem : ∀ x : he.Corner, (c.antiInvolution x.val).unop ∈ Subsemigroup.corner e₀ := fun x ↦ by
     rw [Subsemigroup.mem_corner_iff he]
     have h1 := congrArg (fun z ↦ (c.antiInvolution z).unop) (he.corner_val_mul x)
     have h2 := congrArg (fun z ↦ (c.antiInvolution z).unop) (he.mul_corner_val x)
     simp only [map_mul, MulOpposite.unop_mul, hestar] at h1 h2; exact ⟨h1, h2⟩
-  { toFun := fun x ↦ MulOpposite.op ⟨(c.antiInvolution x.1).unop, hmem x⟩
-    invFun := fun y ↦ ⟨(c.antiInvolution y.unop.1).unop, hmem y.unop⟩
-    left_inv := fun x ↦ Subtype.ext (c.unop_antiInvolution_unop_antiInvolution x.1)
+  { toFun := fun x ↦ MulOpposite.op ⟨(c.antiInvolution x.val).unop, hmem x⟩
+    invFun := fun y ↦ ⟨(c.antiInvolution y.unop.val).unop, hmem y.unop⟩
+    left_inv := fun x ↦ Subtype.ext (c.unop_antiInvolution_unop_antiInvolution x.val)
     right_inv := fun y ↦ MulOpposite.unop_injective <|
-      Subtype.ext (c.unop_antiInvolution_unop_antiInvolution y.unop.1)
+      Subtype.ext (c.unop_antiInvolution_unop_antiInvolution y.unop.val)
     map_mul' := fun x y ↦ MulOpposite.unop_injective <| Subtype.ext <| by
-      change (c.antiInvolution (x.1 * y.1)).unop =
-        (c.antiInvolution y.1).unop * (c.antiInvolution x.1).unop; simp
+      change (c.antiInvolution (x.val * y.val)).unop =
+        (c.antiInvolution y.val).unop * (c.antiInvolution x.val).unop; simp
     map_add' := fun x y ↦ MulOpposite.unop_injective <| Subtype.ext <| by
-      change (c.antiInvolution (x.1 + y.1)).unop =
-        (c.antiInvolution x.1).unop + (c.antiInvolution y.1).unop; simp
-    commutes' := fun r ↦ MulOpposite.unop_injective <| Subtype.ext <| by
-      change (c.antiInvolution (r • e₀)).unop = r • e₀; simp [hestar] }
+      change (c.antiInvolution (x.val + y.val)).unop =
+        (c.antiInvolution x.val).unop + (c.antiInvolution y.val).unop; simp
+    map_smul' := fun r x ↦ MulOpposite.unop_injective <| Subtype.ext <| by
+      change (c.antiInvolution (r • x.val)).unop = r • (c.antiInvolution x.val).unop; simp }
 
 @[simp]
 theorem val_unop_cornerAntiInvolution_apply
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * c.basis ⟨μ, s, t⟩ = if P μ s then c.basis ⟨μ, s, t⟩ else 0)
     (hr : ∀ (μ : Λ) (s t : M μ), c.basis ⟨μ, s, t⟩ * e₀ = if P μ t then c.basis ⟨μ, s, t⟩ else 0)
     (x : (c.isIdempotentElem_of_mul_basis_ite hl).Corner) :
-    ((c.cornerAntiInvolution hl hr x).unop).1 = (c.antiInvolution x.1).unop := (rfl)
+    ((c.cornerAntiInvolution hl hr x).unop).val = (c.antiInvolution x.val).unop := (rfl)
 
 /-- König--Xi idempotent truncation of a cellular basis to `he.Corner` (`e₀ A e₀`). -/
 noncomputable def idempotentTrunc
@@ -437,7 +438,7 @@ noncomputable def idempotentTrunc
     classical
     let he := c.isIdempotentElem_of_mul_basis_ite hl
     let b' := c.cornerBasis hl hr
-    refine ⟨fun u ↦ c.cellRep μ a.1 u.1 s.1, fun t ↦ ?_⟩
+    refine ⟨fun u ↦ c.cellRep μ a.val u.val s.val, fun t ↦ ?_⟩
     have hmem_span : ∀ z : A, z ∈ c.lowerSpan μ →
         he.compress z ∈ span R (b' '' {i | i.1 < μ}) := fun z hz ↦ by
       rw [c.lowerSpan_def] at hz
@@ -457,31 +458,32 @@ noncomputable def idempotentTrunc
       | add _ _ _ _ hx hy => rw [he.compress_add]; exact add_mem hx hy
       | smul r _ _ hx => rw [he.compress_smul]; exact smul_mem _ r hx
     let valHom : he.Corner →+ A := ⟨⟨Subtype.val, rfl⟩, fun _ _ ↦ rfl⟩
-    have hval_sum : (∑ u : {w : M μ // P μ w}, c.cellRep μ a.1 u.1 s.1 • b' ⟨μ, u, t⟩).1 =
-        ∑ u : {w : M μ // P μ w}, c.cellRep μ a.1 u.1 s.1 • c.basis ⟨μ, u.1, t.1⟩ :=
+    have hval_sum : (∑ u : {w : M μ // P μ w}, c.cellRep μ a.val u.val s.val • b' ⟨μ, u, t⟩).val =
+        ∑ u : {w : M μ // P μ w}, c.cellRep μ a.val u.val s.val • c.basis ⟨μ, u.val, t.val⟩ :=
       (map_sum valHom _ Finset.univ).trans <| Finset.sum_congr rfl fun u _ ↦ by
-        change (c.cellRep μ a.1 u.1 s.1 • b' ⟨μ, u, t⟩).1 = _
+        change (c.cellRep μ a.val u.val s.val • b' ⟨μ, u, t⟩).val = _
         rw [IsIdempotentElem.Corner.val_smul, val_cornerBasis]
-    have htarget : he.compress (a.1 * c.basis ⟨μ, s.1, t.1⟩ -
-        ∑ u, c.cellRep μ a.1 u s.1 • c.basis ⟨μ, u, t.1⟩) =
+    have htarget : he.compress (a.val * c.basis ⟨μ, s.val, t.val⟩ -
+        ∑ u, c.cellRep μ a.val u s.val • c.basis ⟨μ, u, t.val⟩) =
         a * b' ⟨μ, s, t⟩ -
-          ∑ u : {w : M μ // P μ w}, c.cellRep μ a.1 u.1 s.1 • b' ⟨μ, u, t⟩ := by
+          ∑ u : {w : M μ // P μ w}, c.cellRep μ a.val u.val s.val • b' ⟨μ, u, t⟩ := by
       apply Subtype.val_injective
       rw [IsIdempotentElem.val_compress, mul_sub, sub_mul, IsIdempotentElem.Corner.val_sub,
         IsIdempotentElem.Corner.val_mul, val_cornerBasis, hval_sum, Finset.mul_sum, Finset.sum_mul,
-        show e₀ * (a.1 * c.basis ⟨μ, s.1, t.1⟩) * e₀ = a.1 * c.basis ⟨μ, s.1, t.1⟩ by
-          rw [← mul_assoc, he.mul_corner_val, mul_assoc, hr]; simp [t.2]]
+        show e₀ * (a.val * c.basis ⟨μ, s.val, t.val⟩) * e₀ = a.val * c.basis ⟨μ, s.val, t.val⟩ by
+          rw [← mul_assoc, he.mul_corner_val, mul_assoc, hr]; simp [t.property]]
       congr 1
       rw [Finset.sum_congr rfl fun x _ ↦ show
-        e₀ * (c.cellRep μ a.1 x s.1 • c.basis ⟨μ, x, t.1⟩) * e₀ =
-          if P μ x then c.cellRep μ a.1 x s.1 • c.basis ⟨μ, x, t.1⟩ else 0 by
+        e₀ * (c.cellRep μ a.val x s.val • c.basis ⟨μ, x, t.val⟩) * e₀ =
+          if P μ x then c.cellRep μ a.val x s.val • c.basis ⟨μ, x, t.val⟩ else 0 by
           rw [mul_smul_comm, smul_mul_assoc, mul_assoc, hr]
-          simp only [t.2, ↓reduceIte, hl]; split_ifs <;> simp, ← Finset.sum_filter]
+          simp only [t.property, ↓reduceIte, hl]; split_ifs <;> simp, ← Finset.sum_filter]
       symm
-      exact Finset.sum_bij (fun u _ ↦ u.1)
-        (fun u _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩) (fun _ _ _ _ ↦ Subtype.ext)
+      exact Finset.sum_bij (fun u _ ↦ u.val)
+        (fun u _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          u.property⟩) (fun _ _ _ _ ↦ Subtype.ext)
         (fun u hu ↦ ⟨⟨u, (Finset.mem_filter.mp hu).2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
-    rw [← htarget]; exact hmem_span _ (c.mul_basis_sub_sum_mem a.1 μ s.1 t.1)
+    rw [← htarget]; exact hmem_span _ (c.mul_basis_sub_sum_mem a.val μ s.val t.val)
 
 @[simp]
 theorem idempotentTrunc_basis
@@ -599,7 +601,7 @@ theorem unop_antiInvolution_basis_mem_grading (μ : Λ) (s t : M μ) :
 noncomputable def cornerGrading {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [∀ μ, DecidablePred (P μ)]
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * B.basis ⟨μ, s, t⟩ = if P μ s then B.basis ⟨μ, s, t⟩ else 0)
     (d : Γ) : Submodule R (B.isIdempotentElem_of_mul_basis_ite hl).Corner where
-  carrier := {x | x.1 ∈ 𝒜 d}
+  carrier := {x | x.val ∈ 𝒜 d}
   zero_mem' := (𝒜 d).zero_mem
   add_mem' hx hy := (𝒜 d).add_mem hx hy
   smul_mem' r _ hx := (𝒜 d).smul_mem r hx
@@ -608,7 +610,7 @@ noncomputable def cornerGrading {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [∀
 theorem mem_cornerGrading_iff {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [∀ μ, DecidablePred (P μ)]
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * B.basis ⟨μ, s, t⟩ = if P μ s then B.basis ⟨μ, s, t⟩ else 0)
     (d : Γ) (x : (B.isIdempotentElem_of_mul_basis_ite hl).Corner) :
-    x ∈ B.cornerGrading hl d ↔ x.1 ∈ 𝒜 d := Iff.rfl
+    x ∈ B.cornerGrading hl d ↔ x.val ∈ 𝒜 d := Iff.rfl
 
 /-- Graded idempotent truncation of `B` to `he.Corner` with restricted cell degrees. -/
 noncomputable def idempotentTrunc {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [∀ μ, DecidablePred (P μ)]
@@ -617,10 +619,10 @@ noncomputable def idempotentTrunc {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [�
     GradedCellularBasis R (B.isIdempotentElem_of_mul_basis_ite hl).Corner
       (B.cornerGrading hl) (fun μ ↦ {s : M μ // P μ s}) where
   __ := B.toCellularBasis.idempotentTrunc hl hr
-  deg μ s := B.deg μ s.1
+  deg μ s := B.deg μ s.val
   basis_mem_grading' μ s t := by
     rw [B.mem_cornerGrading_iff hl, B.idempotentTrunc_basis hl hr, B.val_cornerBasis hl hr]
-    exact B.basis_mem_grading μ s.1 t.1
+    exact B.basis_mem_grading μ s.val t.val
 
 @[simp]
 theorem idempotentTrunc_toCellularBasis {e₀ : A} {P : ∀ μ : Λ, M μ → Prop}
@@ -633,7 +635,7 @@ theorem idempotentTrunc_toCellularBasis {e₀ : A} {P : ∀ μ : Λ, M μ → Pr
 theorem idempotentTrunc_deg {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [∀ μ, DecidablePred (P μ)]
     (hl : ∀ (μ : Λ) (s t : M μ), e₀ * B.basis ⟨μ, s, t⟩ = if P μ s then B.basis ⟨μ, s, t⟩ else 0)
     (hr : ∀ (μ : Λ) (s t : M μ), B.basis ⟨μ, s, t⟩ * e₀ = if P μ t then B.basis ⟨μ, s, t⟩ else 0)
-    (μ : Λ) (s : {u : M μ // P μ u}) : (B.idempotentTrunc hl hr).deg μ s = B.deg μ s.1 := (rfl)
+    (μ : Λ) (s : {u : M μ // P μ u}) : (B.idempotentTrunc hl hr).deg μ s = B.deg μ s.val := (rfl)
 
 end BasicAPI
 
@@ -682,12 +684,12 @@ noncomputable def gradeBasis (d : Γ) :
 
 @[simp]
 theorem coe_gradeBasis_apply (d : Γ) (i : {i : Σ μ, M μ × M μ // B.basisDeg i = d}) :
-    ((B.gradeBasis d i : 𝒜 d) : A) = B.basis i.1 := by simp [gradeBasis]
+    ((B.gradeBasis d i : 𝒜 d) : A) = B.basis i.val := by simp [gradeBasis]
 
 @[simp]
 theorem gradeBasis_repr_apply (d : Γ) (x : 𝒜 d)
     (i : {i : Σ μ, M μ × M μ // B.basisDeg i = d}) :
-    (B.gradeBasis d).repr x i = B.basis.repr x.1 i.1 :=
+    (B.gradeBasis d).repr x i = B.basis.repr x.val i.val :=
   basisOfCoordZero_repr_apply _ _ _ _ x i
 
 /-- The open cell ideal `B.lowerSpan μ` is a homogeneous `R`-submodule of `A`. -/
@@ -725,7 +727,7 @@ theorem coe_cornerGradeBasis_apply {e₀ : A} {P : ∀ μ : Λ, M μ → Prop} [
     (hr : ∀ (μ : Λ) (s t : M μ), B.basis ⟨μ, s, t⟩ * e₀ = if P μ t then B.basis ⟨μ, s, t⟩ else 0)
     (d : Γ) (i : {i : Σ μ, M μ × M μ // (P i.1 i.2.1 ∧ P i.1 i.2.2) ∧ B.basisDeg i = d}) :
     ((B.cornerGradeBasis hl hr d i :
-      (TauCeti.cornerSubmodule R e₀ e₀ ⊓ 𝒜 d : Submodule R A)) : A) = B.basis i.1 := by
+      (TauCeti.cornerSubmodule R e₀ e₀ ⊓ 𝒜 d : Submodule R A)) : A) = B.basis i.val := by
   simp [cornerGradeBasis]
 
 end GradedAlgebraFiltration
@@ -774,20 +776,21 @@ noncomputable def cornerGradedAlgebra {e₀ : A} {P : ∀ μ : Λ, M μ → Prop
       (toGradedMul := { mul_mem := fun _ _ _ _ hx hy ↦
         (SetLike.GradedMonoid.toGradedMul (A := 𝒜)).mul_mem hx hy })
   let compressGrade (d : Γ) : ↥(𝒜 d) →+ ↥(B.cornerGrading hl d) :=
-    { toFun := fun y ↦ ⟨he.compress y.1, by
+    { toFun := fun y ↦ ⟨he.compress y.val, by
         rw [B.mem_cornerGrading_iff hl, IsIdempotentElem.val_compress]
-        have h1 : e₀ * y.1 ∈ 𝒜 d := by
-          simpa only [zero_add] using (SetLike.GradedMonoid.toGradedMul (A := 𝒜)).mul_mem he0 y.2
+        have h1 : e₀ * y.val ∈ 𝒜 d := by
+          simpa only [zero_add] using (SetLike.GradedMonoid.toGradedMul (A :=
+            𝒜)).mul_mem he0 y.property
         simpa only [add_zero] using (SetLike.GradedMonoid.toGradedMul (A := 𝒜)).mul_mem h1 he0⟩
       map_zero' := Subtype.ext he.compress_zero
-      map_add' := fun u v ↦ Subtype.ext (he.compress_add u.1 v.1) }
+      map_add' := fun u v ↦ Subtype.ext (he.compress_add u.val v.val) }
   let decomp : he.Corner →+ ⨁ d, ↥(B.cornerGrading hl d) :=
     (DirectSum.map compressGrade).comp ((DirectSum.decomposeAddEquiv 𝒜).toAddMonoidHom.comp
-      { toFun := fun x ↦ x.1, map_zero' := rfl, map_add' := fun _ _ ↦ rfl })
+      { toFun := fun x ↦ x.val, map_zero' := rfl, map_add' := fun _ _ ↦ rfl })
   have hleft : ∀ x : he.Corner,
       DirectSum.coeAddMonoidHom (B.cornerGrading hl) (decomp x) = x := fun x ↦ by
     change DirectSum.coeAddMonoidHom (B.cornerGrading hl)
-      (DirectSum.map compressGrade (DirectSum.decompose 𝒜 x.1)) = x
+      (DirectSum.map compressGrade (DirectSum.decompose 𝒜 x.val)) = x
     have hmap : ∀ z : ⨁ d, ↥(𝒜 d),
         DirectSum.coeAddMonoidHom (B.cornerGrading hl) (DirectSum.map compressGrade z) =
           he.compress (DirectSum.coeAddMonoidHom 𝒜 z) := fun z ↦ by
@@ -795,8 +798,8 @@ noncomputable def cornerGradedAlgebra {e₀ : A} {P : ∀ μ : Λ, M μ → Prop
       | zero => simp [he.compress_zero]
       | of _ _ => simp [compressGrade]
       | add _ _ hu hv => simp [map_add, he.compress_add, hu, hv]
-    have hinv : DirectSum.coeAddMonoidHom 𝒜 (DirectSum.decompose 𝒜 x.1) = x.1 :=
-      (DirectSum.decompose 𝒜).left_inv x.1
+    have hinv : DirectSum.coeAddMonoidHom 𝒜 (DirectSum.decompose 𝒜 x.val) = x.val :=
+      (DirectSum.decompose 𝒜).left_inv x.val
     rw [hmap, hinv, he.compress_val]
   have hright : ∀ z : ⨁ d, ↥(B.cornerGrading hl d),
       decomp (DirectSum.coeAddMonoidHom (B.cornerGrading hl) z) = z := fun z ↦ by
@@ -804,11 +807,11 @@ noncomputable def cornerGradedAlgebra {e₀ : A} {P : ∀ μ : Λ, M μ → Prop
     | zero => simp
     | of d y =>
       rw [DirectSum.coeAddMonoidHom_of (B.cornerGrading hl) d y]
-      change DirectSum.map compressGrade (DirectSum.decompose 𝒜 y.1.1) =
+      change DirectSum.map compressGrade (DirectSum.decompose 𝒜 y.val.val) =
         DirectSum.of (fun k ↦ ↥(B.cornerGrading hl k)) d y
-      rw [DirectSum.decompose_of_mem 𝒜 y.2, DirectSum.map_of]
+      rw [DirectSum.decompose_of_mem 𝒜 y.property, DirectSum.map_of]
       exact congrArg (DirectSum.of (fun k ↦ ↥(B.cornerGrading hl k)) d)
-        (Subtype.ext (he.compress_val y.1))
+        (Subtype.ext (he.compress_val y.val))
     | add _ _ hu hv => rw [map_add, map_add, hu, hv]
   GradedRing.mk (toGradedMonoid := hgm)
     (toDecomposition := { decompose' := decomp, left_inv := hleft, right_inv := hright })
@@ -840,7 +843,8 @@ theorem unop_antiInvolution_mem_grading {d : Γ} {x : A} (hx : x ∈ 𝒜 d) :
 theorem antiInvolution_grading_eq (d : Γ) :
     (𝒜 d).map ((MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ
       B.antiInvolution.toLinearMap) = 𝒜 d := by
-  ext x; simp only [Submodule.mem_map, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+  ext x; simp only [Submodule.mem_map, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨y, hy, h⟩ ↦ h ▸ B.unop_antiInvolution_mem_grading hy,
     fun hx ↦ ⟨(B.antiInvolution x).unop, B.unop_antiInvolution_mem_grading hx,
       B.unop_antiInvolution_unop_antiInvolution x⟩⟩
@@ -914,10 +918,10 @@ noncomputable instance cellModuleDecomposition (μ : Λ) :
   · rw [LinearMap.comp_apply, LinearMap.id_apply]; dsimp only [finv]
     rw [LinearMap.sum_apply, map_sum]; conv_rhs => rw [← (B.cellBasis μ).sum_repr x]
     exact Finset.sum_congr rfl fun s _ ↦ by simp
-  · have hy := (B.mem_cellModuleGrading_iff μ d y.1).mp y.2
+  · have hy := (B.mem_cellModuleGrading_iff μ d y.val).mp y.property
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
       DirectSum.lof_eq_of, DirectSum.coeLinearMap_of]
-    let y0 : B.CellModule μ := y.1
+    let y0 : B.CellModule μ := y.val
     change finv y0 = DirectSum.lof R Γ (fun k ↦ ↥(B.cellModuleGrading μ k)) d y
     dsimp only [finv]; rw [LinearMap.sum_apply]
     have hmem_d : ∀ s : M μ,
@@ -931,7 +935,7 @@ noncomputable instance cellModuleDecomposition (μ : Λ) :
         DirectSum.lof R Γ (fun k ↦ ↥(B.cellModuleGrading μ k)) d
           ⟨B.cellModuleEquiv μ y0 s • B.cellBasis μ s, hmem_d s⟩ := fun s _ ↦ by
       dsimp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.smulRight_apply,
-        LinearMap.proj_apply, LinearEquiv.coe_coe]
+        LinearMap.proj_apply, LinearEquiv.coe_toLinearMap]
       by_cases hs : B.deg μ s = d
       · cases hs; rfl
       · have h0 : B.cellModuleEquiv μ y0 s = 0 := hy s hs
@@ -1086,7 +1090,7 @@ theorem cellColProj_mem_cellModuleGrading {R A Λ G : Type*} [CommRing R] [Ring 
     [Preorder Λ] {M : Λ → Type*} [∀ μ, Fintype (M μ)] [∀ μ, DecidableEq (M μ)]
     [DecidableEq G] [AddCommGroup G] {𝒜G : G → Submodule R A} [GradedAlgebra 𝒜G]
     (BG : GradedCellularBasis R A 𝒜G M) (μ : Λ) (t₀ : M μ) {d : G}
-    (x : BG.upperSpan μ) (hx : x.1 ∈ 𝒜G d) :
+    (x : BG.upperSpan μ) (hx : x.val ∈ 𝒜G d) :
     BG.cellColProj μ t₀ x ∈ BG.cellModuleGrading μ (d - BG.deg μ t₀) := by
   rw [BG.mem_cellModuleGrading_iff]; intro s hs
   rw [CellularBasis.cellModuleEquiv_cellColProj_apply]
@@ -1163,7 +1167,7 @@ noncomputable def dualNumber (R : Type*) [CommRing R] :
     antiInvolution := { toFun := MulOpposite.op, invFun := MulOpposite.unop, left_inv := fun _ ↦ rfl
                         right_inv := fun _ ↦ rfl
                         map_mul' := fun x y ↦ MulOpposite.unop_injective (mul_comm x y)
-                        map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+                        map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     unop_antiInvolution_basis := fun _ ⟨⟩ ⟨⟩ ↦ rfl
     exists_mul_basis := fun a μ ⟨⟩ ↦ ⟨fun _ ↦ a.fst, fun ⟨⟩ ↦ by
       fin_cases μ

@@ -1,7 +1,8 @@
 module
 
-public import PaperLib.Analysis.SpecialFunctions.HyperbolicCotangent
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import PaperLib.Geometry.IndexTheory.BismutGoetteGenus
@@ -14,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
@@ -52,6 +54,12 @@ asymptotics of `Real.coth` and `1 / Real.sinh ^ 2` near the origin:
   exponential convolution with `Real.coth`, and squared cylinder kernel Fourier series.
 * `Real.isBigO_coth_sub_inv_sub_div_three`, `Real.isBigO_inv_sinh_sq_sub_inv_sq_add_inv_three`:
   Laurent-Taylor remainders of `Real.coth` and `1 / Real.sinh ^ 2` on `𝓝[≠] 0`.
+
+## References
+
+* Sêcloka Lazare Guedezounme, Antonin Danvidé Kanfon, Dine Ousmane Samary, *Spherically
+  symmetric potential in noncommutative spacetime with a compactified extra dimensions*,
+  arXiv:1602.04610 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -186,7 +194,7 @@ private lemma cylinder_coth_closedForm_eq {R r : ℝ} (hr : 0 < r) (hR : 0 < R) 
     simp only [w₂, u, v, x, y]
     push_cast
     ring
-  rw [hw₁, hw₂, Complex.coth_def, Complex.coth_def]
+  rw [hw₁, hw₂, Complex.coth_eq_cosh_div_sinh, Complex.coth_eq_cosh_div_sinh]
   have hs1 : Complex.sinh ((u : ℂ) - Complex.I * (v : ℂ)) =
       ((Real.sinh u * Real.cos v : ℝ) : ℂ) - Complex.I * ((Real.cosh u * Real.sin v : ℝ) : ℂ) := by
     rw [Complex.sinh_sub, mul_comm Complex.I (v : ℂ), Complex.cosh_mul_I, Complex.sinh_mul_I,
@@ -690,7 +698,7 @@ theorem hasSum_exp_neg_abs_mul_cexp {x : ℝ} (hx : 0 < x) (y : ℝ) :
     intro n
     simp only [f, z₁, Int.cast_add, Int.cast_natCast, Int.cast_one]
     have habs : |(n : ℝ) + 1| = (n : ℝ) + 1 := abs_of_pos (by positivity)
-    rw [habs, mul_pow, ← Complex.ofReal_pow, ← Real.exp_nat_mul, ← Complex.exp_nat_mul]
+    rw [habs, mul_pow, ← Complex.ofReal_pow, ← Real.exp_natCast_mul, ← Complex.exp_natCast_mul]
     congr 1
     · congr 2; push_cast; ring
     · congr 1; push_cast; ring
@@ -698,7 +706,7 @@ theorem hasSum_exp_neg_abs_mul_cexp {x : ℝ} (hx : 0 < x) (y : ℝ) :
     intro n
     simp only [f, z₂, Int.cast_neg, Int.cast_add, Int.cast_natCast, Int.cast_one, abs_neg]
     have habs : |(n : ℝ) + 1| = (n : ℝ) + 1 := abs_of_pos (by positivity)
-    rw [habs, mul_pow, ← Complex.ofReal_pow, ← Real.exp_nat_mul, ← Complex.exp_nat_mul]
+    rw [habs, mul_pow, ← Complex.ofReal_pow, ← Real.exp_natCast_mul, ← Complex.exp_natCast_mul]
     congr 1
     · congr 2; push_cast; ring
     · congr 1; push_cast; ring
@@ -729,7 +737,7 @@ private lemma one_add_exp_neg_two_div_sub_eq_coth {x : ℝ} (hx : 0 < x) :
   have hsh : Real.sinh x ≠ 0 := Real.sinh_ne_zero.mpr hx.ne'
   have hprod : Real.exp (-x) * Real.exp x = 1 := by
     rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  rw [Real.coth_def, div_eq_div_iff hden1 hsh, Real.cosh_eq, Real.sinh_eq]
+  rw [Real.coth_eq_cosh_div_sinh, div_eq_div_iff hden1 hsh, Real.cosh_eq, Real.sinh_eq]
   linear_combination Real.exp (-x) * hprod
 
 private lemma summable_exp_neg_mul_abs {γ : ℝ} (hγ : 0 < γ) :
@@ -740,7 +748,7 @@ private lemma summable_exp_neg_mul_abs {γ : ℝ} (hγ : 0 < γ) :
   have hgeom : Summable (fun n : ℕ ↦ p ^ n) := summable_geometric_of_lt_one hp_nonneg hp_lt
   have hnat : Summable (fun n : ℕ ↦ Real.exp (-γ * ((n : ℤ) : ℝ))) := by
     refine hgeom.congr fun n ↦ ?_
-    simp only [Int.cast_natCast, p, ← Real.exp_nat_mul]
+    simp only [Int.cast_natCast, p, ← Real.exp_natCast_mul]
     congr 1
     ring
   refine Summable.of_nat_of_neg ?_ ?_
@@ -793,7 +801,7 @@ theorem tsum_exp_neg_abs_add_abs_sub_eq_add_coth {x : ℝ} (hx : 0 < x) (n : ℤ
   have hf_pow : ∀ k : ℤ, f k = p ^ (k.natAbs + ((n : ℤ) - k).natAbs) := by
     intro k
     dsimp only [f, p]
-    rw [← Real.exp_nat_mul, Nat.cast_add, natAbs_cast_real, natAbs_cast_real, Int.cast_sub]
+    rw [← Real.exp_natCast_mul, Nat.cast_add, natAbs_cast_real, natAbs_cast_real, Int.cast_sub]
     congr 1
     ring
   have hneg_term : ∀ j : ℕ, f (-((j : ℤ) + 1)) = (p ^ n * p ^ 2) * (p ^ 2) ^ j := by
@@ -841,7 +849,7 @@ theorem tsum_exp_neg_abs_add_abs_sub_eq_add_coth {x : ℝ} (hx : 0 < x) (n : ℤ
     rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ (n : ℝ))]
   have hexp_n : Real.exp (-((n : ℝ) * x)) = p ^ n := by
     dsimp only [p]
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     ring
   have hcoth_p : Real.coth x = (1 + p ^ 2) / (1 - p ^ 2) :=
@@ -1095,7 +1103,7 @@ theorem isBigO_coth_sub_inv_sub_div_three :
   rw [Set.mem_compl_singleton_iff] at hu_ne
   have hsh_ne : Real.sinh u ≠ 0 := Real.sinh_ne_zero.mpr hu_ne
   have hquot : Real.coth u - 1 / u - u / 3 = g0 u / (u * Real.sinh u) := by
-    rw [Real.coth_def]; dsimp [g0]; field_simp [hu_ne, hsh_ne]; ring
+    rw [Real.coth_eq_cosh_div_sinh]; dsimp [g0]; field_simp [hu_ne, hsh_ne]; ring
   rw [Real.norm_eq_abs, Real.norm_eq_abs, hquot, abs_div, abs_mul]
   have hden_ge : |u| ^ 2 ≤ |u| * |Real.sinh u| := by
     rw [sq]; exact mul_le_mul_of_nonneg_left (abs_le_abs_sinh u) (abs_nonneg u)

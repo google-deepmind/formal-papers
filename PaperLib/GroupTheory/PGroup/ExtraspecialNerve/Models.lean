@@ -50,6 +50,11 @@ $\widehat{G} \le G \times G$.
   `natCard_twistedDiagSubgroup_almostExtraspecialTwo`,
   `natCard_twistedDiagSubgroup_almostExtraspecialTwo_two`,
   `commutator_twistedDiagSubgroup_le_diag`.
+
+## References
+
+* Ho Yiu Chung, Cihan Okay, Igor Sikora, *Simplicial techniques for operator solutions of linear
+  constraint systems*, arXiv:2305.07974 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,12 +381,12 @@ def mulEquivDihedralGroupFour : ExtraspecialPlus 2 1 ≃* DihedralGroup 4 where
 /-- Canonical center isomorphism between `ExtraspecialPlus p n` and `ExtraspecialPlus p m`. -/
 def centerEquiv (p n m : ℕ) :
     ↥(Subgroup.center (ExtraspecialPlus p n)) ≃* ↥(Subgroup.center (ExtraspecialPlus p m)) where
-  toFun z := ⟨⟨0, z.1.z⟩, (mem_center_iff _).mpr rfl⟩
-  invFun z := ⟨⟨0, z.1.z⟩, (mem_center_iff _).mpr rfl⟩
-  left_inv z := Subtype.ext (ExtraspecialPlus.ext ((mem_center_iff z.1).mp z.2).symm rfl)
-  right_inv z := Subtype.ext (ExtraspecialPlus.ext ((mem_center_iff z.1).mp z.2).symm rfl)
+  toFun z := ⟨⟨0, z.val.z⟩, (mem_center_iff _).mpr rfl⟩
+  invFun z := ⟨⟨0, z.val.z⟩, (mem_center_iff _).mpr rfl⟩
+  left_inv z := Subtype.ext (ExtraspecialPlus.ext ((mem_center_iff z.val).mp z.property).symm rfl)
+  right_inv z := Subtype.ext (ExtraspecialPlus.ext ((mem_center_iff z.val).mp z.property).symm rfl)
   map_mul' a b := Subtype.ext (ExtraspecialPlus.ext (by simp)
-    (by simp [(mem_center_iff a.1).mp a.2, (mem_center_iff b.1).mp b.2]))
+    (by simp [(mem_center_iff a.val).mp a.property, (mem_center_iff b.val).mp b.property]))
 
 /-- Central-product decomposition
 `ExtraspecialPlus p (n + 1) ≃* CentralProduct (ExtraspecialPlus p n) (ExtraspecialPlus p 1)`. -/
@@ -419,9 +424,9 @@ noncomputable def mulEquivCentralProductSucc (p n : ℕ) :
       ext : 1 <;> [simp [centerEquiv, hb];
         simp [centerEquiv, show b.z = -a.z from eq_neg_of_add_eq_zero_right hz]]
     · rintro ⟨z, h⟩
-      have ha : z.1 = a := congrArg Prod.fst h
+      have ha : z.val = a := congrArg Prod.fst h
       have hb : (centerEquiv p n 1 z : ExtraspecialPlus p 1)⁻¹ = b := congrArg Prod.snd h
-      subst ha; subst hb; have hz0 : z.1.vec = 0 := (mem_center_iff z.1).mp z.2
+      subst ha; subst hb; have hz0 : z.val.vec = 0 := (mem_center_iff z.val).mp z.property
       ext i <;> [refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [hz0, centerEquiv];
         refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [hz0, centerEquiv]; simp [centerEquiv]]
   have hsurj : Function.Surjective f := fun g ↦
@@ -458,8 +463,8 @@ noncomputable def mulEquivCentralProductDihedralFour :
       Group.CentralProduct (le_refl (Subgroup.center (DihedralGroup 4)))
         (le_refl (Subgroup.center (DihedralGroup 4))) (MulEquiv.refl _) := by
   let e := mulEquivDihedralGroupFour; let θ := centerEquiv 2 1 1
-  have hθ : ∀ z : Subgroup.center (ExtraspecialPlus 2 1), (θ z : ExtraspecialPlus 2 1) = z.1 :=
-    fun z ↦ ExtraspecialPlus.ext ((mem_center_iff z.1).mp z.2).symm rfl
+  have hθ : ∀ z : Subgroup.center (ExtraspecialPlus 2 1), (θ z : ExtraspecialPlus 2 1) = z.val :=
+    fun z ↦ ExtraspecialPlus.ext ((mem_center_iff z.val).mp z.property).symm rfl
   let g : ExtraspecialPlus 2 1 × ExtraspecialPlus 2 1 ≃* DihedralGroup 4 × DihedralGroup 4 :=
     MulEquiv.prodCongr e e
   have hmap : (Subgroup.centralProductDiag (le_refl _) (le_refl _) θ).map g.toMonoidHom =
@@ -469,19 +474,19 @@ noncomputable def mulEquivCentralProductDihedralFour :
       MulEquiv.refl_apply, g]
     constructor
     · rintro ⟨_, ⟨z, rfl⟩, hxy⟩
-      have hx : e z.1 = x := congrArg Prod.fst hxy
+      have hx : e z.val = x := congrArg Prod.fst hxy
       have hy : e (θ z : ExtraspecialPlus 2 1)⁻¹ = y := congrArg Prod.snd hxy
       refine ⟨⟨x, ?_⟩, Prod.ext rfl ?_⟩
       · rw [← hx, Subgroup.mem_center_iff]; intro d
-        simpa using congrArg e (Subgroup.mem_center_iff.mp z.2 (e.symm d))
+        simpa using congrArg e (Subgroup.mem_center_iff.mp z.property (e.symm d))
       · change x⁻¹ = y; rw [← hy, map_inv, hθ z, hx]
     · rintro ⟨z, hxy⟩
-      have hx : z.1 = x := congrArg Prod.fst hxy; have hy : z.1⁻¹ = y := congrArg Prod.snd hxy
+      have hx : z.val = x := congrArg Prod.fst hxy; have hy : z.val⁻¹ = y := congrArg Prod.snd hxy
       let w : Subgroup.center (ExtraspecialPlus 2 1) :=
-        ⟨e.symm z.1, Subgroup.mem_center_iff.mpr fun d ↦ e.injective <| by
-          simpa using Subgroup.mem_center_iff.mp z.2 (e d)⟩
-      refine ⟨(w.1, (θ w : ExtraspecialPlus 2 1)⁻¹), ⟨w, rfl⟩, Prod.ext ?_ ?_⟩
-      · change e w.1 = x; simp [w, hx]
+        ⟨e.symm z.val, Subgroup.mem_center_iff.mpr fun d ↦ e.injective <| by
+          simpa using Subgroup.mem_center_iff.mp z.property (e d)⟩
+      refine ⟨(w.val, (θ w : ExtraspecialPlus 2 1)⁻¹), ⟨w, rfl⟩, Prod.ext ?_ ?_⟩
+      · change e w.val = x; simp [w, hx]
       · change e (θ w : ExtraspecialPlus 2 1)⁻¹ = y; rw [map_inv, hθ w]; simp [w, hy]
   exact (mulEquivCentralProductSucc 2 1).trans (QuotientGroup.congr _ _ g hmap)
 
@@ -766,13 +771,14 @@ def mulEquivQuaternionGroupTwo : ExtraspecialMinusTwo 1 ≃* QuaternionGroup 2 w
 /-- Canonical center isomorphism between `ExtraspecialMinusTwo n` and `ExtraspecialPlus 2 1`. -/
 def centerEquivPlusOne (n : ℕ) :
     ↥(Subgroup.center (ExtraspecialMinusTwo n)) ≃* ↥(Subgroup.center (ExtraspecialPlus 2 1)) where
-  toFun z := ⟨⟨0, z.1.z⟩, (ExtraspecialPlus.mem_center_iff _).mpr rfl⟩
-  invFun z := ⟨⟨0, z.1.z⟩, (mem_center_iff _).mpr rfl⟩
-  left_inv z := Subtype.ext (ExtraspecialMinusTwo.ext ((mem_center_iff z.1).mp z.2).symm rfl)
+  toFun z := ⟨⟨0, z.val.z⟩, (ExtraspecialPlus.mem_center_iff _).mpr rfl⟩
+  invFun z := ⟨⟨0, z.val.z⟩, (mem_center_iff _).mpr rfl⟩
+  left_inv z := Subtype.ext (ExtraspecialMinusTwo.ext
+      ((mem_center_iff z.val).mp z.property).symm rfl)
   right_inv z := Subtype.ext
-    (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.1).mp z.2).symm rfl)
+    (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.val).mp z.property).symm rfl)
   map_mul' a b := Subtype.ext (ExtraspecialPlus.ext (by simp)
-    (by simp [(mem_center_iff a.1).mp a.2, (mem_center_iff b.1).mp b.2]))
+    (by simp [(mem_center_iff a.val).mp a.property, (mem_center_iff b.val).mp b.property]))
 
 /-- Central-product decomposition for $n \ge 1$:
 `ExtraspecialMinusTwo (n + 1) ≃* CentralProduct (ExtraspecialMinusTwo n) (ExtraspecialPlus 2 1)`. -/
@@ -813,9 +819,9 @@ noncomputable def mulEquivCentralProductSucc {n : ℕ} (hn : 1 ≤ n) :
       ext : 1 <;> [simp [centerEquivPlusOne, hb];
         simp [centerEquivPlusOne, show b.z = -a.z from eq_neg_of_add_eq_zero_right hz]]
     · rintro ⟨z, h⟩
-      have ha : z.1 = a := congrArg Prod.fst h
+      have ha : z.val = a := congrArg Prod.fst h
       have hb : (centerEquivPlusOne n z : ExtraspecialPlus 2 1)⁻¹ = b := congrArg Prod.snd h
-      subst ha; subst hb; have hz0 : z.1.vec = 0 := (mem_center_iff z.1).mp z.2
+      subst ha; subst hb; have hz0 : z.val.vec = 0 := (mem_center_iff z.val).mp z.property
       ext i
       · refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [hz0, centerEquivPlusOne]
       · refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [hz0, centerEquivPlusOne]
@@ -1113,20 +1119,20 @@ theorem ofExtraspecialPlus_injective (n : ℕ) : Function.Injective (ofExtraspec
 def centerEquivZModFour (n : ℕ) :
     ↥(Subgroup.center (ExtraspecialPlus 2 n)) ≃*
       ↥(Subgroup.zpowers (Multiplicative.ofAdd (2 : ZMod 4))) where
-  toFun z := ⟨Multiplicative.ofAdd (zmodTwoToFour z.1.z), by
-    rcases zmod_two_eq_zero_or_one z.1.z with h | h <;>
+  toFun z := ⟨Multiplicative.ofAdd (zmodTwoToFour z.val.z), by
+    rcases zmod_two_eq_zero_or_one z.val.z with h | h <;>
       [exact ⟨0, by simp [h]⟩; exact ⟨1, by simp [h]⟩]⟩
-  invFun w := ⟨⟨0, if Multiplicative.toAdd w.1 = 0 then 0 else 1⟩,
+  invFun w := ⟨⟨0, if Multiplicative.toAdd w.val = 0 then 0 else 1⟩,
     (ExtraspecialPlus.mem_center_iff _).mpr rfl⟩
   left_inv z := by
     apply Subtype.ext; ext : 1
-    · exact ((ExtraspecialPlus.mem_center_iff z.1).mp z.2).symm
-    · rcases zmod_two_eq_zero_or_one z.1.z with h | h
+    · exact ((ExtraspecialPlus.mem_center_iff z.val).mp z.property).symm
+    · rcases zmod_two_eq_zero_or_one z.val.z with h | h
       · simp [h]
       · simp only [h, zmodTwoToFour_one, toAdd_ofAdd]; decide
   right_inv w := by
-    apply Subtype.ext; obtain ⟨k, hk⟩ := w.2
-    have hw : Multiplicative.toAdd w.1 = 0 ∨ Multiplicative.toAdd w.1 = 2 := by
+    apply Subtype.ext; obtain ⟨k, hk⟩ := w.property
+    have hw : Multiplicative.toAdd w.val = 0 ∨ Multiplicative.toAdd w.val = 2 := by
       rw [← hk, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul]
       rcases Int.even_or_odd k with ⟨m, rfl⟩ | ⟨m, rfl⟩
       · left; push_cast
@@ -1138,8 +1144,8 @@ def centerEquivZModFour (n : ℕ) :
     apply Multiplicative.toAdd.injective
     rcases hw with hw | hw <;> [simp [hw]; exact (by simp only [hw, toAdd_ofAdd]; decide)]
   map_mul' a b := Subtype.ext (by
-    simp [(ExtraspecialPlus.mem_center_iff a.1).mp a.2,
-      (ExtraspecialPlus.mem_center_iff b.1).mp b.2, ← ofAdd_add])
+    simp [(ExtraspecialPlus.mem_center_iff a.val).mp a.property,
+      (ExtraspecialPlus.mem_center_iff b.val).mp b.property, ← ofAdd_add])
 
 /-- Central-product decomposition `AlmostExtraspecialTwo n ≃* ExtraspecialPlus 2 n * ZMod 4`. -/
 noncomputable def mulEquivCentralProductZModFour (n : ℕ) :
@@ -1170,10 +1176,11 @@ noncomputable def mulEquivCentralProductZModFour (n : ℕ) :
         · rw [h', zmodTwoToFour_one]; decide
       rw [eq_neg_of_add_eq_zero_right hz, hneg]
     · rintro ⟨z, h⟩
-      have ha : z.1 = a := congrArg Prod.fst h
+      have ha : z.val = a := congrArg Prod.fst h
       have hb : (centerEquivZModFour n z : Multiplicative (ZMod 4))⁻¹ = b := congrArg Prod.snd h
       subst ha; subst hb
-      ext : 1 <;> [exact (ExtraspecialPlus.mem_center_iff z.1).mp z.2; simp [centerEquivZModFour]]
+      ext : 1 <;> [exact (ExtraspecialPlus.mem_center_iff z.val).mp z.property; simp
+          [centerEquivZModFour]]
   have hsurj : Function.Surjective f := fun g ↦
     ⟨(⟨g.vec, 0⟩, Multiplicative.ofAdd g.z), by
       ext : 1 <;> [rfl; exact (by change zmodTwoToFour 0 + g.z = g.z; simp)]⟩
@@ -1277,8 +1284,9 @@ end TwistedDiagonalAPI
 theorem natCard_twistedDiagSubgroup (G : Type*) [Group G] :
     Nat.card ↥(twistedDiagSubgroup G) = Nat.card G * Nat.card ↥(commutator G) := by
   let e : ↥(twistedDiagSubgroup G) ≃ G × ↥(commutator G) :=
-    { toFun := fun x ↦ (x.1.1, ⟨x.1.1 * x.1.2, mem_twistedDiagSubgroup_iff.mp x.2⟩)
-      invFun := fun q ↦ ⟨(q.1, q.1⁻¹ * q.2.1), mem_twistedDiagSubgroup_iff.mpr (by simp [q.2.2])⟩
+    { toFun := fun x ↦ (x.val.1, ⟨x.val.1 * x.val.2, mem_twistedDiagSubgroup_iff.mp x.property⟩)
+      invFun := fun q ↦ ⟨(q.1, q.1⁻¹ * q.2.val), mem_twistedDiagSubgroup_iff.mpr
+          (by simp [q.2.property])⟩
       left_inv := fun x ↦ by apply Subtype.ext; ext <;> simp
       right_inv := fun q ↦ by ext <;> simp }
   rw [Nat.card_congr e, Nat.card_prod]
@@ -1351,8 +1359,8 @@ instance normal_centralDiagSubgroup (p n : ℕ) [Fact p.Prime] (hn : 1 ≤ n) :
   let gen : ↥(twistedDiagSubgroup (ExtraspecialPlus p n)) := ⟨(1, centralGen p n), by
     have hE := isExtraspecialPGroup_iff.mp (isExtraspecialPGroup (p := p) hn)
     exact mem_twistedDiagSubgroup_iff.mpr (by rw [one_mul, hE.2.2.1]; exact centralGen_mem_center)⟩
-  have hcomm : Commute y gen := Subtype.ext <| Prod.ext (Commute.one_right y.1.1)
-    (Subgroup.mem_center_iff.mp centralGen_mem_center y.1.2)
+  have hcomm : Commute y gen := Subtype.ext <| Prod.ext (Commute.one_right y.val.1)
+    (Subgroup.mem_center_iff.mp centralGen_mem_center y.val.2)
   change y * gen ^ k * y⁻¹ ∈ Subgroup.zpowers gen
   rw [(hcomm.zpow_right k).eq, mul_inv_cancel_right]
   exact Subgroup.zpow_mem_zpowers gen k
@@ -1375,20 +1383,20 @@ noncomputable def twistedDiagQuotientCentralMulEquiv {p n : ℕ} [Fact p.Prime] 
       Function.comp_apply, MonoidHom.coe_fst]
     constructor
     · intro hx1
-      have hx2_mem : x.1.2 ∈ Subgroup.center (ExtraspecialPlus p n) := by
-        have hm := mem_twistedDiagSubgroup_iff.mp x.2; rwa [hx1, one_mul, hE.2.2.1] at hm
-      have hv2 : x.1.2.vec = 0 := (mem_center_iff _).mp hx2_mem
-      refine Subgroup.mem_zpowers_iff.mpr ⟨(x.1.2.z.val : ℤ), Subtype.ext ?_⟩
-      change (gen ^ (x.1.2.z.val : ℤ)).1 = x.1
+      have hx2_mem : x.val.2 ∈ Subgroup.center (ExtraspecialPlus p n) := by
+        have hm := mem_twistedDiagSubgroup_iff.mp x.property; rwa [hx1, one_mul, hE.2.2.1] at hm
+      have hv2 : x.val.2.vec = 0 := (mem_center_iff _).mp hx2_mem
+      refine Subgroup.mem_zpowers_iff.mpr ⟨(x.val.2.z.val : ℤ), Subtype.ext ?_⟩
+      change (gen ^ (x.val.2.z.val : ℤ)).val = x.val
       rw [zpow_natCast, Subgroup.coe_pow]
-      change ((1 : ExtraspecialPlus p n) ^ x.1.2.z.val, (centralGen p n) ^ x.1.2.z.val) = x.1
+      change ((1 : ExtraspecialPlus p n) ^ x.val.2.z.val, (centralGen p n) ^ x.val.2.z.val) = x.val
       rw [one_pow, pow_eq]
       exact Prod.ext hx1.symm (ExtraspecialPlus.ext (by simp [centralGen_vec, hv2])
         (by simp [centralGen_vec]))
     · intro hx
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hx
-      change (gen ^ k).1.1 = 1
-      have : ∀ m : ℤ, (gen ^ m).1.1 = 1 := fun m ↦ by cases m <;> simp [gen]
+      change (gen ^ k).val.1 = 1
+      have : ∀ m : ℤ, (gen ^ m).val.1 = 1 := fun m ↦ by cases m <;> simp [gen]
       exact this k
   exact (QuotientGroup.quotientMulEquivOfEq hker.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective φ hsurj)

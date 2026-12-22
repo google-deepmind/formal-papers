@@ -46,6 +46,13 @@ distributed consensus and extremum propagation over directed communication netwo
 - `Digraph.iterate_maxFloodStep_eq_sup'`, `Digraph.iterate_minFloodStep_eq_inf'`
 - `Digraph.directedThreeCycle`, `Digraph.isStronglyConnectedWithin_directedThreeCycle`,
   `Digraph.not_maxFloodStep_eq_sup_directedThreeCycle_step_one`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -200,16 +207,16 @@ theorem exists_isWalkLen_lt_card_of_reflTransGen [Fintype V] {G : Digraph V}
   refine ⟨k, ?_, hk⟩
   by_contra! hge
   choose f hf1 hf2 using fun i : Fin (k + 1) ↦
-    isWalkLen_split hk (Nat.lt_succ_iff.1 i.2)
+    isWalkLen_split hk (Nat.lt_succ_iff.1 i.isLt)
   have hlt_card : Fintype.card V < Fintype.card (Fin (k + 1)) := by
     rw [Fintype.card_fin]
     omega
   obtain ⟨i, j, hij, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hlt_card
-  wlog hij_lt : i.1 < j.1 generalizing i j
+  wlog hij_lt : i.val < j.val generalizing i j
   · exact this j i hij.symm hfeq.symm (by omega)
-  have hshort : G.IsWalkLen (i.1 + (k - j.1)) u v :=
+  have hshort : G.IsWalkLen (i.val + (k - j.val)) u v :=
     (hf1 i).trans (hfeq ▸ hf2 j)
-  have hlt_k : i.1 + (k - j.1) < k := by omega
+  have hlt_k : i.val + (k - j.val) < k := by omega
   exact Nat.find_min hwalk hlt_k hshort
 
 /-- Reflexive strong connectivity with diameter bound `D ≥ 1`: every node has a self-loop and

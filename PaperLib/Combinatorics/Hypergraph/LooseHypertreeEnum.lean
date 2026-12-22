@@ -238,35 +238,36 @@ private lemma card_dBlockPartitions_mul (d : ℕ) (hd : 0 < d) :
 private lemma card_fun_fiber_card_eq {ι : Type*} [DecidableEq ι] (I : Finset ι) (B : Finset α)
     (k : α → ℕ) (hsum : ∑ v ∈ B, k v = #I) :
     #(Finset.univ.filter fun g : I → B ↦
-      ∀ v : B, #(Finset.univ.filter fun i : I ↦ g i = v) = k v.1) = Nat.multinomial B k := by
+      ∀ v : B, #(Finset.univ.filter fun i : I ↦ g i = v) = k v.val) = Nat.multinomial B k := by
   classical
   induction B using Finset.induction generalizing I with
   | empty =>
     rw [Finset.sum_empty] at hsum; obtain rfl := Finset.card_eq_zero.mp hsum.symm
-    rw [Nat.multinomial_empty,
-      Finset.filter_true_of_mem fun _ _ v ↦ (Finset.notMem_empty v.1 v.2).elim, Finset.card_univ]
-    have : Unique ((∅ : Finset ι) → (∅ : Finset α)) := ⟨⟨fun i ↦ (notMem_empty i.1 i.2).elim⟩,
-      fun _ ↦ funext fun i ↦ (notMem_empty i.1 i.2).elim⟩
+    rw [Nat.multinomial_empty, Finset.filter_true_of_mem
+      fun _ _ v ↦ (Finset.notMem_empty v.val v.property).elim, Finset.card_univ]
+    have : Unique ((∅ : Finset ι) → (∅ : Finset α)) :=
+      ⟨⟨fun i ↦ (notMem_empty i.val i.property).elim⟩,
+        fun _ ↦ funext fun i ↦ (notMem_empty i.val i.property).elim⟩
     exact Fintype.card_unique
   | @insert b B hb ih =>
     rw [Finset.sum_insert hb] at hsum
     let b' : (insert b B : Finset α) := ⟨b, Finset.mem_insert_self b B⟩
     let Target := Finset.univ.filter fun g : I → (insert b B : Finset α) ↦
-      ∀ v : (insert b B : Finset α), #(Finset.univ.filter fun i : I ↦ g i = v) = k v.1
+      ∀ v : (insert b B : Finset α), #(Finset.univ.filter fun i : I ↦ g i = v) = k v.val
     let Subsets := I.powersetCard (k b)
     let preB (g : I → (insert b B : Finset α)) : Finset ι :=
       (I.attach.filter fun i ↦ g i = b').image Subtype.val
     let Slice (J : Finset ι) := Target.filter fun g ↦ preB g = J
     let Fib (J : Finset ι) := Finset.univ.filter fun h : (I \ J : Finset ι) → B ↦
-      ∀ v : B, #(Finset.univ.filter fun i : (I \ J : Finset ι) ↦ h i = v) = k v.1
-    have hpreB_iff : ∀ (g : I → (insert b B : Finset α)) (i : I), i.1 ∈ preB g ↔ g i = b' :=
+      ∀ v : B, #(Finset.univ.filter fun i : (I \ J : Finset ι) ↦ h i = v) = k v.val
+    have hpreB_iff : ∀ (g : I → (insert b B : Finset α)) (i : I), i.val ∈ preB g ↔ g i = b' :=
       fun g i ↦ by
         simp only [preB, Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and]
         exact ⟨fun ⟨_, hj, hji⟩ ↦ (Subtype.ext hji) ▸ hj, fun h ↦ ⟨i, h, rfl⟩⟩
     have hbiU : Target = Subsets.biUnion Slice := by
       ext g; simp only [Finset.mem_biUnion, Slice, Finset.mem_filter]
       refine ⟨fun hg ↦ ⟨preB g, Finset.mem_powersetCard.mpr ⟨fun _ hx ↦ by
-          rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact i.2,
+          rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact i.property,
         by rw [Finset.card_image_of_injective _ Subtype.val_injective]
            exact (Finset.mem_filter.mp hg).2 b'⟩, hg, rfl⟩, fun ⟨_, _, hg, _⟩ ↦ hg⟩
     have hdisj : (Subsets : Set (Finset ι)).PairwiseDisjoint Slice :=
@@ -275,64 +276,64 @@ private lemma card_fun_fiber_card_eq {ι : Type*} [DecidableEq ι] (I : Finset �
     have hslice_card : ∀ J ∈ Subsets, #(Slice J) = #(Fib J) := fun J hJ ↦ by
       rw [Finset.mem_powersetCard] at hJ
       let rest (g : I → (insert b B : Finset α)) (hg : preB g = J) : (I \ J : Finset ι) → B :=
-        fun i ↦ ⟨(g ⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩).1,
-          (Finset.mem_insert.mp (g ⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩).2).resolve_left fun heq ↦
-            (Finset.mem_sdiff.mp i.2).2 (hg ▸
-              (hpreB_iff g ⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩).mpr (Subtype.ext heq))⟩
+        fun i ↦ let ii : I := ⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩
+          ⟨(g ii).val, (Finset.mem_insert.mp (g ii).property).resolve_left fun heq ↦
+            (Finset.mem_sdiff.mp i.property).2 (hg ▸ (hpreB_iff g ii).mpr (Subtype.ext heq))⟩
       have hfib_bij : ∀ (g : I → (insert b B : Finset α)) (hg : preB g = J) (v : B),
           #(Finset.univ.filter fun i : (I \ J : Finset ι) ↦ rest g hg i = v) =
-            #(Finset.univ.filter fun i : I ↦ g i = ⟨v.1, Finset.mem_insert_of_mem v.2⟩) :=
-        fun g hg v ↦ Finset.card_bij (fun i _ ↦ (⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩ : I))
+            #(Finset.univ.filter fun i : I ↦ g i = ⟨v.val, Finset.mem_insert_of_mem v.property⟩) :=
+        fun g hg v ↦ Finset.card_bij (fun i _ ↦ (⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩ : I))
           (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
             Subtype.ext (congrArg Subtype.val (a₁ := rest g hg i) (Finset.mem_filter.mp hi).2)⟩)
           (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
           (fun i hi ↦ by
-            have hgi : g i = ⟨v.1, Finset.mem_insert_of_mem v.2⟩ := (Finset.mem_filter.mp hi).2
-            have hiJ : i.1 ∉ J := fun hm ↦ by
-              have hvb : v.1 = b := congrArg Subtype.val
+            have hgi : g i = ⟨v.val, Finset.mem_insert_of_mem v.property⟩ :=
+              (Finset.mem_filter.mp hi).2
+            have hiJ : i.val ∉ J := fun hm ↦ by
+              have hvb : v.val = b := congrArg Subtype.val
                 (hgi.symm.trans ((hpreB_iff g i).mp (hg ▸ hm)))
-              exact hb (hvb ▸ v.2)
-            exact ⟨⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hiJ⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-              Subtype.ext (congrArg Subtype.val hgi : (g i).1 = v.1)⟩, rfl⟩)
+              exact hb (hvb ▸ v.property)
+            exact ⟨⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hiJ⟩⟩, Finset.mem_filter.mpr
+              ⟨Finset.mem_univ _, Subtype.ext (congrArg Subtype.val hgi : (g i).val = v.val)⟩, rfl⟩)
       refine Finset.card_bij (fun g hg ↦ rest g (Finset.mem_filter.mp hg).2)
         (fun g hg ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun v ↦ by
           rw [hfib_bij g (Finset.mem_filter.mp hg).2 v]
           exact (Finset.mem_filter.mp (Finset.mem_filter.mp hg).1).2
-            ⟨v.1, Finset.mem_insert_of_mem v.2⟩⟩)
+            ⟨v.val, Finset.mem_insert_of_mem v.property⟩⟩)
         (fun g₁ hg₁ g₂ hg₂ hEq ↦ funext fun i ↦ by
           have hp1 := (Finset.mem_filter.mp hg₁).2; have hp2 := (Finset.mem_filter.mp hg₂).2
-          by_cases hiJ : i.1 ∈ J
+          by_cases hiJ : i.val ∈ J
           · exact ((hpreB_iff g₁ i).mp (hp1.symm ▸ hiJ)).trans
               ((hpreB_iff g₂ i).mp (hp2.symm ▸ hiJ)).symm
           · exact Subtype.ext (congrArg Subtype.val
-              (a₁ := rest g₁ hp1 ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hiJ⟩⟩)
-              (congrFun hEq ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hiJ⟩⟩)))
+              (a₁ := rest g₁ hp1 ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hiJ⟩⟩)
+              (congrFun hEq ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hiJ⟩⟩)))
         (fun h hh ↦ by
-          let g : I → (insert b B : Finset α) := fun i ↦ if hi : i.1 ∈ J then b'
-            else ⟨(h ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hi⟩⟩).1,
-              Finset.mem_insert_of_mem (h ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hi⟩⟩).2⟩
+          let g : I → (insert b B : Finset α) := fun i ↦ if hi : i.val ∈ J then b'
+            else let ii : (I \ J : Finset ι) := ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hi⟩⟩
+              ⟨(h ii).val, Finset.mem_insert_of_mem (h ii).property⟩
           have hg_pre : preB g = J := by
             ext x; simp only [preB, Finset.mem_image, Finset.mem_filter, Finset.mem_attach,
               true_and]
             refine ⟨fun ⟨i, hi, hix⟩ ↦ hix ▸ by_contra fun hxJ ↦ by
                 simp only [g, dite_eq_right hxJ] at hi
-                have hbv : (h ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hxJ⟩⟩).1 = b :=
+                have hbv : (h ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hxJ⟩⟩).val = b :=
                   congrArg Subtype.val hi
-                exact hb (hbv ▸ (h ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hxJ⟩⟩).2),
+                exact hb (hbv ▸ (h ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hxJ⟩⟩).property),
               fun hx ↦ ⟨⟨x, hJ.1 hx⟩, by simp [g, hx], rfl⟩⟩
           have hrest_g : rest g hg_pre = h := funext fun i ↦
-            Subtype.ext (by simp [rest, g, (Finset.mem_sdiff.mp i.2).2])
+            Subtype.ext (by simp [rest, g, (Finset.mem_sdiff.mp i.property).2])
           refine ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun v ↦ ?_⟩,
             hg_pre⟩, hrest_g⟩
-          by_cases hvb : v.1 = b
+          by_cases hvb : v.val = b
           · obtain rfl : v = b' := Subtype.ext hvb
             rw [show #(Finset.univ.filter fun i : I ↦ g i = b') = #(preB g) from by
               dsimp only [preB]; rw [Finset.card_image_of_injective _ Subtype.val_injective]; rfl,
               hg_pre, hJ.2]
-          · have hvB : v.1 ∈ B := (Finset.mem_insert.mp v.2).resolve_left hvb
-            rw [show v = ⟨v.1, Finset.mem_insert_of_mem hvB⟩ from rfl,
-              ← hfib_bij g hg_pre ⟨v.1, hvB⟩, hrest_g]
-            exact (Finset.mem_filter.mp hh).2 ⟨v.1, hvB⟩)
+          · have hvB : v.val ∈ B := (Finset.mem_insert.mp v.property).resolve_left hvb
+            rw [show v = ⟨v.val, Finset.mem_insert_of_mem hvB⟩ from rfl,
+              ← hfib_bij g hg_pre ⟨v.val, hvB⟩, hrest_g]
+            exact (Finset.mem_filter.mp hh).2 ⟨v.val, hvB⟩)
     have hterm : ∀ J ∈ Subsets, #(Slice J) = Nat.multinomial B k := fun J hJ ↦
       (hslice_card J hJ).trans (ih (I \ J) (by
         rw [Finset.mem_powersetCard] at hJ; rw [Finset.card_sdiff_of_subset hJ.1, hJ.2]; omega))
@@ -357,7 +358,7 @@ private abbrev LeviNode (T : UniformHypergraph b V) :=
   ↑T.toHypergraph.vertexSet ⊕ ↑T.toHypergraph.edgeSet
 private abbrev vNode (T : UniformHypergraph b V) (v : V) : LeviNode T := Sum.inl ⟨v, mem_toH_V' T v⟩
 private abbrev eNode (T : UniformHypergraph b V) (e : T.edges) : LeviNode T :=
-  Sum.inr ⟨(e.1 : Set V), coe_mem_toHypergraph_edgeSet.mpr e.2⟩
+  Sum.inr ⟨(e.val : Set V), coe_mem_toHypergraph_edgeSet.mpr e.property⟩
 
 private noncomputable def treeParent {W : Type*} {G : SimpleGraph W} (hG : G.IsTree)
     (root : W) {x : W} (_hx : x ≠ root) : W :=
@@ -444,7 +445,7 @@ private lemma card_option_treeChildren {ι : Type*} [Fintype ι] [DecidableEq ι
 
 private lemma isTree_of_parentMap {W : Type*} [Finite W]
     (root : W) (par : {x : W // x ≠ root} → W) (rank : W → ℕ)
-    (hrank : ∀ x : {x : W // x ≠ root}, rank (par x) < rank x.1) :
+    (hrank : ∀ x : {x : W // x ≠ root}, rank (par x) < rank x.val) :
     let G : SimpleGraph W := SimpleGraph.fromRel fun x y ↦ ∃ hx : x ≠ root, par ⟨x, hx⟩ = y
     ∃ hG : G.IsTree, ∀ (x : W) (hx : x ≠ root), treeParent hG root hx = par ⟨x, hx⟩ := by
   let _ := Fintype.ofFinite W; classical
@@ -468,7 +469,7 @@ private lemma isTree_of_parentMap {W : Type*} [Finite W]
     (hpath _ x rfl).choose.reachable.trans (hpath _ y rfl).choose.reachable.symm⟩
   have hedge_le : G.edgeFinset.card ≤ Fintype.card W - 1 :=
     (Finset.card_le_card (s := G.edgeFinset)
-      (t := Finset.univ.image fun x : {x : W // x ≠ root} ↦ s(x.1, par x)) fun e he ↦ by
+      (t := Finset.univ.image fun x : {x : W // x ≠ root} ↦ s(x.val, par x)) fun e he ↦ by
         rcases e with ⟨u, v⟩; rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at he
         exact he.2.elim (fun ⟨hu, h⟩ ↦ h ▸ Finset.mem_image.mpr ⟨⟨u, hu⟩, Finset.mem_univ _, rfl⟩)
           (fun ⟨hv, h⟩ ↦ h ▸ Finset.mem_image.mpr ⟨⟨v, hv⟩, Finset.mem_univ _, Sym2.eq_swap⟩)).trans
@@ -489,16 +490,17 @@ private lemma leviGraph_ncard_neighborSet_inl [DecidableEq V] (T : UniformHyperg
     (T.toHypergraph.leviGraph.neighborSet (vNode T v)).ncard = T.degree v := by
   classical
   rw [show T.toHypergraph.leviGraph.neighborSet (vNode T v) =
-      ((T.incEdges v).attach.image fun e ↦ eNode T ⟨e.1, (mem_incEdges_iff.mp e.2).1⟩ : Set _) by
+      ((T.incEdges v).attach.image fun e ↦
+        eNode T ⟨e.val, (mem_incEdges_iff.mp e.property).1⟩ : Set _) by
     ext (u | f)
     · simp
     · simp only [SimpleGraph.mem_neighborSet, Finset.coe_image, Set.mem_image,
         Finset.mem_coe, Finset.mem_attach, true_and, Subtype.exists, Sum.inr.injEq]
       refine ⟨fun hvf ↦ ?_, fun ⟨e, he, hfe⟩ ↦ ?_⟩
-      · rcases mem_toH_E'.mp f.2 with ⟨e, he, hfe⟩
-        exact ⟨e, mem_incEdges_iff.mpr ⟨he, by change v ∈ f.1 at hvf; rw [← hfe] at hvf; exact hvf⟩,
-          Subtype.ext hfe⟩
-      · change v ∈ f.1; rw [← congrArg Subtype.val hfe]; exact (mem_incEdges_iff.mp he).2,
+      · rcases mem_toH_E'.mp f.property with ⟨e, he, hfe⟩
+        exact ⟨e, mem_incEdges_iff.mpr
+          ⟨he, by change v ∈ f.val at hvf; rw [← hfe] at hvf; exact hvf⟩, Subtype.ext hfe⟩
+      · change v ∈ f.val; rw [← congrArg Subtype.val hfe]; exact (mem_incEdges_iff.mp he).2,
     Set.ncard_coe_finset, Finset.card_image_of_injective _ (fun _ _ h ↦
       Subtype.ext (Finset.coe_injective (congrArg Subtype.val (Sum.inr.inj h)))),
     Finset.card_attach, ← degree_def]
@@ -506,20 +508,20 @@ private lemma leviGraph_ncard_neighborSet_inl [DecidableEq V] (T : UniformHyperg
 private noncomputable def edgeParent {T : UniformHypergraph b V} (hT : T.IsLooseHypertree)
     (r : V) (e : T.edges) : V :=
   match treeParent ((isLooseHypertree_def T).mp hT) (vNode T r) (x := eNode T e) Sum.inr_ne_inl with
-  | Sum.inl v => v.1 | Sum.inr _ => r
+  | Sum.inl v => v.val | Sum.inr _ => r
 private lemma edgeParent_spec {T : UniformHypergraph b V} (hT : T.IsLooseHypertree)
     (r : V) (e : T.edges) :
     treeParent ((isLooseHypertree_def T).mp hT) (vNode T r) (x := eNode T e) Sum.inr_ne_inl =
-      vNode T (edgeParent hT r e) ∧ edgeParent hT r e ∈ e.1 := by
+      vNode T (edgeParent hT r e) ∧ edgeParent hT r e ∈ e.val := by
   let hT' : T.toHypergraph.leviGraph.IsTree := (isLooseHypertree_def T).mp hT
   have hadj := treeParent_adj hT' (vNode T r) (x := eNode T e) Sum.inr_ne_inl
   cases h : treeParent hT' (vNode T r) (x := eNode T e) Sum.inr_ne_inl with
   | inr _ => rw [h] at hadj; exact hadj.elim
   | inl v =>
-    have hed : edgeParent hT r e = v.1 := by unfold edgeParent; rw [h]
+    have hed : edgeParent hT r e = v.val := by unfold edgeParent; rw [h]
     rw [h] at hadj; exact ⟨congrArg Sum.inl (Subtype.ext hed.symm), hed ▸ hadj⟩
 private noncomputable def edgeChildBlock [DecidableEq V] {T : UniformHypergraph b V}
-    (hT : T.IsLooseHypertree) (r : V) (e : T.edges) : Finset V := e.1.erase (edgeParent hT r e)
+    (hT : T.IsLooseHypertree) (r : V) (e : T.edges) : Finset V := e.val.erase (edgeParent hT r e)
 private noncomputable def rootedBlockPartition [DecidableEq V] {T : UniformHypergraph b V}
     (hT : T.IsLooseHypertree) (r : V) : Finset (Finset V) :=
   T.edges.attach.image (edgeChildBlock hT r)
@@ -539,7 +541,8 @@ private lemma edgeChildBlock_injective [DecidableEq V] (hb : 2 ≤ b)
     {T : UniformHypergraph b V} (hT : T.IsLooseHypertree) (r : V) :
     Function.Injective (edgeChildBlock hT r) := fun e₁ e₂ heq ↦ by
   obtain ⟨v, hv₁⟩ := Finset.card_pos.mp (show 0 < #(edgeChildBlock hT r e₁) by
-    rw [edgeChildBlock, Finset.card_erase_of_mem (edgeParent_spec hT r e₁).2, T.edge_card e₁.1 e₁.2]
+    rw [edgeChildBlock, Finset.card_erase_of_mem (edgeParent_spec hT r e₁).2,
+      T.edge_card e₁.val e₁.property]
     omega)
   exact Subtype.ext (Finset.coe_injective (congrArg Subtype.val (Sum.inr.inj
     (((mem_edgeChildBlock_iff hT r e₁ v).mp hv₁).2.symm.trans
@@ -550,7 +553,8 @@ private lemma rootedBlockPartition_mem_dBlockPartitions [Fintype V] [DecidableEq
   rw [mem_dBlockPartitions_iff]
   refine ⟨fun B hB ↦ ?_, fun B₁ hB₁ B₂ hB₂ hne ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp hB with ⟨e, _, rfl⟩
-    rw [edgeChildBlock, Finset.card_erase_of_mem (edgeParent_spec hT r e).2, T.edge_card e.1 e.2]
+    rw [edgeChildBlock, Finset.card_erase_of_mem (edgeParent_spec hT r e).2,
+      T.edge_card e.val e.property]
   · rcases Finset.mem_image.mp hB₁ with ⟨e₁, _, rfl⟩
     rcases Finset.mem_image.mp hB₂ with ⟨e₂, _, rfl⟩
     refine Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ hne <| congrArg (edgeChildBlock hT r) <|
@@ -568,7 +572,7 @@ private lemma rootedBlockPartition_mem_dBlockPartitions [Fintype V] [DecidableEq
     cases hp : treeParent hT' (vNode T r) hv_ne with
     | inl _ => rw [hp] at hadj; exact hadj.elim
     | inr f =>
-      rcases mem_toH_E'.mp f.2 with ⟨e, he, hfe⟩
+      rcases mem_toH_E'.mp f.property with ⟨e, he, hfe⟩
       exact ⟨edgeChildBlock hT r ⟨e, he⟩, ⟨⟨e, he⟩, rfl⟩,
         (mem_edgeChildBlock_iff hT r ⟨e, he⟩ v).mpr
           ⟨hv_ne, hp.trans (congrArg Sum.inr (Subtype.ext hfe.symm))⟩⟩
@@ -592,23 +596,23 @@ section PartitionHelpers
 variable {b : ℕ} {V : Type*}
 
 private def excessOpt (r : V) (a : V → ℕ) (P : Finset (Finset V)) : Option P → ℕ
-  | none => a r - 1 | some B => ∑ v ∈ B.1, (a v - 1)
+  | none => a r - 1 | some B => ∑ v ∈ B.val, (a v - 1)
 
 private noncomputable def partEdgeOf [DecidableEq V] {r : V} {P : Finset (Finset V)}
     {T : UniformHypergraph b V} (hT : T.IsLooseHypertree) (hpart : rootedBlockPartition hT r = P)
     (B : P) : T.edges :=
-  Classical.choose (show ∃ e : T.edges, edgeChildBlock hT r e = B.1 from
-    let ⟨e, _, he⟩ := Finset.mem_image.mp (show B.1 ∈ T.edges.attach.image (edgeChildBlock hT r)
-      from hpart ▸ B.2); ⟨e, he⟩)
+  Classical.choose (show ∃ e : T.edges, edgeChildBlock hT r e = B.val from
+    let ⟨e, _, he⟩ := Finset.mem_image.mp (show B.val ∈ T.edges.attach.image (edgeChildBlock hT r)
+      from hpart ▸ B.property); ⟨e, he⟩)
 private lemma partEdgeOf_child [DecidableEq V] {r : V} {P : Finset (Finset V)}
     {T : UniformHypergraph b V} (hT : T.IsLooseHypertree) (hpart : rootedBlockPartition hT r = P)
-    (B : P) : edgeChildBlock hT r (partEdgeOf hT hpart B) = B.1 :=
-  Classical.choose_spec (show ∃ e : T.edges, edgeChildBlock hT r e = B.1 from
-    let ⟨e, _, he⟩ := Finset.mem_image.mp (show B.1 ∈ T.edges.attach.image (edgeChildBlock hT r)
-      from hpart ▸ B.2); ⟨e, he⟩)
+    (B : P) : edgeChildBlock hT r (partEdgeOf hT hpart B) = B.val :=
+  Classical.choose_spec (show ∃ e : T.edges, edgeChildBlock hT r e = B.val from
+    let ⟨e, _, he⟩ := Finset.mem_image.mp (show B.val ∈ T.edges.attach.image (edgeChildBlock hT r)
+      from hpart ▸ B.property); ⟨e, he⟩)
 private lemma partEdgeOf_eq [DecidableEq V] (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
     {T : UniformHypergraph b V} (hT : T.IsLooseHypertree) (hpart : rootedBlockPartition hT r = P)
-    (e : T.edges) (B : P) (heq : edgeChildBlock hT r e = B.1) : partEdgeOf hT hpart B = e :=
+    (e : T.edges) (B : P) (heq : edgeChildBlock hT r e = B.val) : partEdgeOf hT hpart B = e :=
   edgeChildBlock_injective hb hT r ((partEdgeOf_child hT hpart B).trans heq.symm)
 private noncomputable def partParVert [DecidableEq V] {r : V} {P : Finset (Finset V)}
     {T : UniformHypergraph b V} (hT : T.IsLooseHypertree) (hpart : rootedBlockPartition hT r = P)
@@ -639,7 +643,7 @@ private lemma card_filter_partParVert [Finite V] [DecidableEq V] (hb : 2 ≤ b) 
         cases y with
         | inl _ => exact hadj.elim
         | inr f =>
-          rcases mem_toH_E'.mp f.2 with ⟨e, he, hfe⟩
+          rcases mem_toH_E'.mp f.property with ⟨e, he, hfe⟩
           let B : P := ⟨edgeChildBlock hT r ⟨e, he⟩,
             hpart ▸ Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨e, he⟩)⟩
           have hBe : partEdgeOf hT hpart B = ⟨e, he⟩ := partEdgeOf_eq hb hT hpart ⟨e, he⟩ B rfl
@@ -665,13 +669,13 @@ private lemma mem_partTreeCh_iff {P : Finset (Finset V)} {G : SimpleGraph (Optio
   classical
   simp [partTreeCh]
 private noncomputable def partPVert (r : V) {P : Finset (Finset V)} {G : SimpleGraph (Option P)}
-    (hG : G.IsTree) (ψ : ∀ B : P, (partTreeCh hG B) → B.1) (B : P) : V :=
+    (hG : G.IsTree) (ψ : ∀ B : P, (partTreeCh hG B) → B.val) (B : P) : V :=
   match hp : treeParent hG none (Option.some_ne_none B) with
-  | none => r | some C => (ψ C ⟨B, (mem_partTreeCh_iff hG).mpr hp⟩).1
+  | none => r | some C => (ψ C ⟨B, (mem_partTreeCh_iff hG).mpr hp⟩).val
 private lemma partPVert_some (r : V) {P : Finset (Finset V)} {G : SimpleGraph (Option P)}
-    (hG : G.IsTree) (ψ : ∀ B : P, (partTreeCh hG B) → B.1) {B C : P}
+    (hG : G.IsTree) (ψ : ∀ B : P, (partTreeCh hG B) → B.val) {B C : P}
     (hp : treeParent hG none (Option.some_ne_none B) = some C) :
-    partPVert r hG ψ B = (ψ C ⟨B, (mem_partTreeCh_iff hG).mpr hp⟩).1 := by
+    partPVert r hG ψ B = (ψ C ⟨B, (mem_partTreeCh_iff hG).mpr hp⟩).val := by
   dsimp only [partPVert]; split
   · rename_i h; rw [hp] at h; cases h
   · rename_i C' h; rw [hp] at h; cases Option.some.inj h; rfl
@@ -701,15 +705,15 @@ private noncomputable def blockOfPart (r : V) {P : Finset (Finset V)}
 private lemma blockOfPart_eq_some {r : V} {P : Finset (Finset V)}
     (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {v : V} {B : P} :
-    blockOfPart r hP_bi v = some B ↔ v ∈ B.1 := by
-  have hr_not_B : r ∉ B.1 := fun hrB ↦
-    (Finset.mem_erase.mp (hP_bi ▸ Finset.mem_biUnion.mpr ⟨B.1, B.2, hrB⟩)).1 rfl
+    blockOfPart r hP_bi v = some B ↔ v ∈ B.val := by
+  have hr_not_B : r ∉ B.val := fun hrB ↦
+    (Finset.mem_erase.mp (hP_bi ▸ Finset.mem_biUnion.mpr ⟨B.val, B.property, hrB⟩)).1 rfl
   dsimp only [blockOfPart]; by_cases hvr : v = r
   · subst hvr; rw [dite_eq_left rfl]; exact ⟨by simp, fun h ↦ (hr_not_B h).elim⟩
   · rw [dite_eq_right hvr, Option.some.injEq]; generalize_proofs h1
     set C := Classical.choose h1; have hC : C ∈ P ∧ v ∈ C := Classical.choose_spec h1
-    exact ⟨fun h ↦ (congrArg Subtype.val h : C = B.1) ▸ hC.2, fun hvB ↦ Subtype.ext <|
-      by_contra fun hne ↦ Finset.disjoint_left.mp (hP_disj hC.1 B.2 hne) hC.2 hvB⟩
+    exact ⟨fun h ↦ (congrArg Subtype.val h : C = B.val) ▸ hC.2, fun hvB ↦ Subtype.ext <|
+      by_contra fun hne ↦ Finset.disjoint_left.mp (hP_disj hC.1 B.property hne) hC.2 hvB⟩
 private lemma blockOfPart_eq_none {r : V} {P : Finset (Finset V)}
     (hP_bi : P.biUnion id = Finset.univ.erase r) {v : V} :
     blockOfPart r hP_bi v = none ↔ v = r := by
@@ -741,7 +745,7 @@ private lemma partToGraph_props (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos :
         (hT'.existsUnique_path (eNode T (partEdgeOf hT hpart B)) (vNode T r))).length
   let parOpt : {x : Option P // x ≠ none} → Option P
     | ⟨none, hx⟩ => (hx rfl).elim | ⟨some B, _⟩ => blockOfPart r hP_bi (partParVert hT hpart B)
-  have hrank : ∀ x : {x : Option P // x ≠ none}, rankOpt (parOpt x) < rankOpt x.1 := by
+  have hrank : ∀ x : {x : Option P // x ≠ none}, rankOpt (parOpt x) < rankOpt x.val := by
     rintro ⟨none | B, hx⟩
     · exact (hx rfl).elim
     · dsimp only [parOpt]; cases hbc : blockOfPart r hP_bi (partParVert hT hpart B) with
@@ -785,62 +789,66 @@ private lemma partToGraph_props (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos :
     have hpos_nc := hτ_tree.pos_ncard_neighborSet (some B)
     rw [show (Finset.univ.filter fun C : P ↦
           blockOfPart r hP_bi (partParVert hT hpart C) = some B) =
-        B.1.biUnion fun v ↦ Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v by
+        B.val.biUnion fun v ↦ Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v by
           ext C; simp [blockOfPart_eq_some hP_disj hP_bi],
       Finset.card_biUnion fun _ _ _ _ hne ↦ Finset.disjoint_left.mpr fun _ h₁ h₂ ↦
         hne ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2),
-      show ∑ v ∈ B.1, #(Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v) =
+      show ∑ v ∈ B.val, #(Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v) =
         excessOpt r a P (some B) from Finset.sum_congr rfl fun v hv ↦ by
           rw [card_filter_partParVert hb hT hpart v,
-            ite_eq_right (fun h : v = r ↦ hr_not_B B.1 B.2 (h ▸ hv)), hdeg v]] at hch
+            ite_eq_right (fun h : v = r ↦ hr_not_B B.val B.property (h ▸ hv)), hdeg v]] at hch
     omega
 
 private lemma partPVert_block {r : V} {P : Finset (Finset V)}
     (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {G : SimpleGraph (Option P)} (hG : G.IsTree)
-    (ψ : ∀ B : P, (partTreeCh hG B) → B.1) (B : P) :
+    (ψ : ∀ B : P, (partTreeCh hG B) → B.val) (B : P) :
     blockOfPart r hP_bi (partPVert r hG ψ B) = treeParent hG none (Option.some_ne_none B) := by
   dsimp only [partPVert]; split
   · rename_i hp; exact ((blockOfPart_eq_none hP_bi).mpr rfl).trans hp.symm
-  · rename_i C hp; exact ((blockOfPart_eq_some hP_disj hP_bi).mpr (ψ C _).2).trans hp.symm
+  · rename_i C hp; exact ((blockOfPart_eq_some hP_disj hP_bi).mpr (ψ C _).property).trans hp.symm
 private lemma partPVert_not_mem {r : V} {P : Finset (Finset V)}
     (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {G : SimpleGraph (Option P)} (hG : G.IsTree)
-    (ψ : ∀ B : P, (partTreeCh hG B) → B.1) (B : P) : partPVert r hG ψ B ∉ B.1 :=
+    (ψ : ∀ B : P, (partTreeCh hG B) → B.val) (B : P) : partPVert r hG ψ B ∉ B.val :=
   fun hm ↦ (treeParent_adj hG none (Option.some_ne_none B)).ne
     ((partPVert_block hP_disj hP_bi hG ψ B).symm.trans
       ((blockOfPart_eq_some hP_disj hP_bi).mpr hm)).symm
 private noncomputable def partMkTree (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
     (hP_size : ∀ B ∈ P, #B = b - 1) (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {G : SimpleGraph (Option P)} (hG : G.IsTree)
-    (ψ : ∀ B : P, (partTreeCh hG B) → B.1) : UniformHypergraph b V :=
-  ⟨Finset.univ.image fun B : P ↦ insert (partPVert r hG ψ B) B.1, fun _ he ↦ by
+    (ψ : ∀ B : P, (partTreeCh hG B) → B.val) : UniformHypergraph b V :=
+  ⟨Finset.univ.image fun B : P ↦ insert (partPVert r hG ψ B) B.val, fun _ he ↦ by
     rcases Finset.mem_image.mp he with ⟨B, _, rfl⟩
-    rw [Finset.card_insert_of_notMem (partPVert_not_mem hP_disj hP_bi hG ψ B), hP_size B.1 B.2]
+    rw [Finset.card_insert_of_notMem (partPVert_not_mem hP_disj hP_bi hG ψ B),
+      hP_size B.val B.property]
     omega⟩
 
 private lemma partMkTree_isTree (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
     (hP_size : ∀ B ∈ P, #B = b - 1) (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {G : SimpleGraph (Option P)} (hG : G.IsTree)
-    (ψ : ∀ B : P, (partTreeCh hG B) → B.1) :
+    (ψ : ∀ B : P, (partTreeCh hG B) → B.val) :
     let T := partMkTree hb hP_size hP_disj hP_bi hG ψ
     ∃ hT : T.IsLooseHypertree, rootedBlockPartition hT r = P ∧
-      ∀ B : P, edgeParent hT r ⟨insert (partPVert r hG ψ B) B.1,
+      ∀ B : P, edgeParent hT r ⟨insert (partPVert r hG ψ B) B.val,
         Finset.mem_image_of_mem _ (Finset.mem_univ B)⟩ = partPVert r hG ψ B := by
   classical
   intro T
   have hr_not_B : ∀ B ∈ P, r ∉ B := fun B hB hrB ↦
     (Finset.mem_erase.mp (hP_bi ▸ Finset.mem_biUnion.mpr ⟨B, hB, hrB⟩)).1 rfl
-  let pVert := partPVert r hG ψ; let mkEdge (B : P) : Finset V := insert (pVert B) B.1
+  let pVert := partPVert r hG ψ; let mkEdge (B : P) : Finset V := insert (pVert B) B.val
   have hmkEdge_inj : Function.Injective mkEdge := fun B₁ B₂ hEq ↦ by_contra fun hne ↦ by
-    have hdisj := hP_disj B₁.2 B₂.2 (Subtype.coe_ne_coe.mpr hne)
-    obtain ⟨v₁, hv₁⟩ := Finset.card_pos.mp (show 0 < #B₁.1 by rw [hP_size B₁.1 B₁.2]; omega)
-    obtain ⟨v₂, hv₂⟩ := Finset.card_pos.mp (show 0 < #B₂.1 by rw [hP_size B₂.1 B₂.2]; omega)
-    have hv1_eq : v₁ = partPVert r hG ψ B₂ := (Finset.mem_insert.mp (show v₁ ∈ insert (pVert B₂)
-      B₂.1 by change v₁ ∈ mkEdge B₂; rw [← hEq]; exact Finset.mem_insert_of_mem hv₁)).resolve_right
+    have hdisj := hP_disj B₁.property B₂.property (Subtype.coe_ne_coe.mpr hne)
+    obtain ⟨v₁, hv₁⟩ := Finset.card_pos.mp
+      (show 0 < #B₁.val by rw [hP_size B₁.val B₁.property]; omega)
+    obtain ⟨v₂, hv₂⟩ := Finset.card_pos.mp
+      (show 0 < #B₂.val by rw [hP_size B₂.val B₂.property]; omega)
+    have hv1_eq : v₁ = partPVert r hG ψ B₂ :=
+      (Finset.mem_insert.mp (show v₁ ∈ insert (pVert B₂) B₂.val by
+        change v₁ ∈ mkEdge B₂; rw [← hEq]; exact Finset.mem_insert_of_mem hv₁)).resolve_right
         (Finset.disjoint_left.mp hdisj hv₁)
     have hv2_eq : v₂ = partPVert r hG ψ B₁ := (Finset.mem_insert.mp (show v₂ ∈ insert (pVert B₁)
-      B₁.1 by change v₂ ∈ mkEdge B₁; rw [hEq]; exact Finset.mem_insert_of_mem hv₂)).resolve_right
+      B₁.val by change v₂ ∈ mkEdge B₁; rw [hEq]; exact Finset.mem_insert_of_mem hv₂)).resolve_right
         (Finset.disjoint_right.mp hdisj hv₂)
     exact treeParent_not_both hG none (Option.some_ne_none B₁) (Option.some_ne_none B₂)
       ((partPVert_block hP_disj hP_bi hG ψ B₁).symm.trans
@@ -848,25 +856,25 @@ private lemma partMkTree_isTree (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
       ((partPVert_block hP_disj hP_bi hG ψ B₂).symm.trans
         (hv1_eq ▸ (blockOfPart_eq_some hP_disj hP_bi).mpr hv₁))
   let mkE (B : P) : T.edges := ⟨mkEdge B, Finset.mem_image_of_mem mkEdge (Finset.mem_univ B)⟩
-  have hEdge_ex : ∀ f : T.toHypergraph.edgeSet, ∃ B : P, (mkEdge B : Set V) = f.1 := fun f ↦ by
-    rcases mem_toH_E'.mp f.2 with ⟨_, he, hfe⟩
+  have hEdge_ex : ∀ f : T.toHypergraph.edgeSet, ∃ B : P, (mkEdge B : Set V) = f.val := fun f ↦ by
+    rcases mem_toH_E'.mp f.property with ⟨_, he, hfe⟩
     rcases Finset.mem_image.mp he with ⟨B, _, rfl⟩; exact ⟨B, hfe⟩
   let edgeBlock (f : T.toHypergraph.edgeSet) : P := Classical.choose (hEdge_ex f)
-  have hedgeBlock_spec : ∀ f : T.toHypergraph.edgeSet, (mkEdge (edgeBlock f) : Set V) = f.1 :=
+  have hedgeBlock_spec : ∀ f : T.toHypergraph.edgeSet, (mkEdge (edgeBlock f) : Set V) = f.val :=
     fun f ↦ Classical.choose_spec (hEdge_ex f)
   have hedgeBlock_eNode : ∀ B : P, edgeBlock ⟨(mkEdge B : Set V),
-      coe_mem_toHypergraph_edgeSet.mpr (mkE B).2⟩ = B :=
+      coe_mem_toHypergraph_edgeSet.mpr (mkE B).property⟩ = B :=
     fun B ↦ hmkEdge_inj (Finset.coe_injective (hedgeBlock_spec _))
   let distG (x : Option P) : ℕ := (Classical.choose (hG.existsUnique_path x none)).length
   let rankL : LeviNode T → ℕ
-    | Sum.inl v => 2 * distG (blockOfPart r hP_bi v.1)
+    | Sum.inl v => 2 * distG (blockOfPart r hP_bi v.val)
     | Sum.inr f => 2 * distG (some (edgeBlock f)) - 1
   let parL : {x : LeviNode T // x ≠ vNode T r} → LeviNode T
-    | ⟨Sum.inl v, hx⟩ => match hb_eq : blockOfPart r hP_bi v.1 with
+    | ⟨Sum.inl v, hx⟩ => match hb_eq : blockOfPart r hP_bi v.val with
       | none => (hx (congrArg Sum.inl (Subtype.ext ((blockOfPart_eq_none hP_bi).mp hb_eq)))).elim
       | some B => eNode T (mkE B)
     | ⟨Sum.inr f, _⟩ => vNode T (pVert (edgeBlock f))
-  have hrankL : ∀ x : {x : LeviNode T // x ≠ vNode T r}, rankL (parL x) < rankL x.1 := by
+  have hrankL : ∀ x : {x : LeviNode T // x ≠ vNode T r}, rankL (parL x) < rankL x.val := by
     rintro ⟨x, hx⟩; cases x with
     | inl v =>
       dsimp only [parL]; split
@@ -892,17 +900,18 @@ private lemma partMkTree_isTree (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
         · rename_i B hb_eq
           exact Finset.mem_insert_of_mem ((blockOfPart_eq_some hP_disj hP_bi).mp hb_eq)
       | inr f =>
-        change pVert (edgeBlock f) ∈ f.1; rw [← hedgeBlock_spec f]; exact Finset.mem_insert_self _ _
+        change pVert (edgeBlock f) ∈ f.val
+        rw [← hedgeBlock_spec f]; exact Finset.mem_insert_self _ _
     refine ⟨fun ⟨_, h⟩ ↦ h.elim (haux x y) fun h' ↦ (haux y x h').symm, fun hadj ↦ ⟨hadj.ne, ?_⟩⟩
     have hstep : ∀ (v : T.toHypergraph.vertexSet) (f : T.toHypergraph.edgeSet),
-        v.1 ∈ f.1 → (∃ hv : (Sum.inl v : LeviNode T) ≠ vNode T r,
+        v.val ∈ f.val → (∃ hv : (Sum.inl v : LeviNode T) ≠ vNode T r,
             parL ⟨Sum.inl v, hv⟩ = Sum.inr f) ∨
           (∃ hf : (Sum.inr f : LeviNode T) ≠ vNode T r, parL ⟨Sum.inr f, hf⟩ = Sum.inl v) :=
       fun v f hvf ↦ by
         rw [← hedgeBlock_spec f] at hvf
         rcases Finset.mem_insert.mp hvf with hv_eq | hvB
         · exact Or.inr ⟨Sum.inr_ne_inl, congrArg Sum.inl (Subtype.ext hv_eq.symm)⟩
-        · have hvr : v.1 ≠ r := fun h ↦ hr_not_B _ (edgeBlock f).2 (h ▸ hvB)
+        · have hvr : v.val ≠ r := fun h ↦ hr_not_B _ (edgeBlock f).property (h ▸ hvB)
           refine Or.inl ⟨fun h ↦ hvr (congrArg Subtype.val (Sum.inl.inj h)), ?_⟩
           have hb_eq := (blockOfPart_eq_some hP_disj hP_bi).mpr hvB
           dsimp only [parL]; split
@@ -923,11 +932,11 @@ private lemma partMkTree_isTree (hb : 2 ≤ b) {r : V} {P : Finset (Finset V)}
   have hpart_eq : rootedBlockPartition hT_tree r = P := by
     ext B; simp only [rootedBlockPartition, Finset.mem_image, Finset.mem_attach, true_and,
       Subtype.exists, edgeChildBlock]
-    refine ⟨fun ⟨_, he, hEq⟩ ↦ ?_, fun hB ↦ ⟨mkEdge ⟨B, hB⟩, (mkE ⟨B, hB⟩).2, by
+    refine ⟨fun ⟨_, he, hEq⟩ ↦ ?_, fun hB ↦ ⟨mkEdge ⟨B, hB⟩, (mkE ⟨B, hB⟩).property, by
       rw [hedgePar_eq ⟨B, hB⟩, Finset.erase_insert (partPVert_not_mem hP_disj hP_bi hG ψ _)]⟩⟩
     rcases Finset.mem_image.mp he with ⟨C, _, rfl⟩
     rw [← hEq, hedgePar_eq C, Finset.erase_insert (partPVert_not_mem hP_disj hP_bi hG ψ C)]
-    exact C.2
+    exact C.property
   exact ⟨hT_tree, hpart_eq, hedgePar_eq⟩
 
 private lemma partMkTree_degree (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos : ∀ v : V, 1 ≤ a v)
@@ -935,16 +944,16 @@ private lemma partMkTree_degree (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos :
     (hP_disj : (P : Set (Finset V)).PairwiseDisjoint id)
     (hP_bi : P.biUnion id = Finset.univ.erase r) {G : SimpleGraph (Option P)} (hG : G.IsTree)
     (hG_deg : ∀ x : Option P, (G.neighborSet x).ncard = excessOpt r a P x + 1)
-    (ψ : ∀ B : P, (partTreeCh hG B) → B.1)
-    (hψ : ∀ (B : P) (v : B.1),
-      #(Finset.univ.filter fun c : partTreeCh hG B ↦ ψ B c = v) = a v.1 - 1) (v : V) :
+    (ψ : ∀ B : P, (partTreeCh hG B) → B.val)
+    (hψ : ∀ (B : P) (v : B.val),
+      #(Finset.univ.filter fun c : partTreeCh hG B ↦ ψ B c = v) = a v.val - 1) (v : V) :
     (partMkTree hb hP_size hP_disj hP_bi hG ψ).degree v = a v := by
   classical
   obtain ⟨hT_tree, hpart_eq, hedgePar_eq⟩ := partMkTree_isTree hb hP_size hP_disj hP_bi hG ψ
   let pVert := partPVert r hG ψ
   have hdp := card_filter_partParVert hb hT_tree hpart_eq v
   have hpar_eq : ∀ B : P, partParVert hT_tree hpart_eq B = pVert B := fun B ↦ by
-    have heq := partEdgeOf_eq hb hT_tree hpart_eq ⟨insert (pVert B) B.1,
+    have heq := partEdgeOf_eq hb hT_tree hpart_eq ⟨insert (pVert B) B.val,
       Finset.mem_image_of_mem _ (Finset.mem_univ B)⟩ B (by
         dsimp only [edgeChildBlock]
         rw [hedgePar_eq B, Finset.erase_insert (partPVert_not_mem hP_disj hP_bi hG ψ B)])
@@ -961,7 +970,7 @@ private lemma partMkTree_degree (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos :
     obtain ⟨B, hB⟩ : ∃ B : P, blockOfPart r hP_bi v = some B := by
       cases hb_eq : blockOfPart r hP_bi v with
       | none => exact (hvr ((blockOfPart_eq_none hP_bi).mp hb_eq)).elim | some B => exact ⟨B, rfl⟩
-    have hvB : v ∈ B.1 := (blockOfPart_eq_some hP_disj hP_bi).mp hB
+    have hvB : v ∈ B.val := (blockOfPart_eq_some hP_disj hP_bi).mp hB
     have hbij_v : #(Finset.univ.filter fun C : P ↦ pVert C = v) =
         #(Finset.univ.filter fun c : partTreeCh hG B ↦ ψ B c = ⟨v, hvB⟩) :=
       Finset.card_bij (fun C hC ↦ ⟨C, (mem_partTreeCh_iff hG).mpr
@@ -974,13 +983,13 @@ private lemma partMkTree_degree (hb : 2 ≤ b) {r : V} {a : V → ℕ} (ha_pos :
             ((partPVert_block hP_disj hP_bi hG ψ C).symm.trans
               (show blockOfPart r hP_bi (pVert C) = some B by rw [hC, hB]))).symm.trans hC))
         (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-        (fun c hc ↦ ⟨c.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-          (partPVert_some r hG ψ ((mem_partTreeCh_iff hG).mp c.2)).trans
+        (fun c hc ↦ ⟨c.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (partPVert_some r hG ψ ((mem_partTreeCh_iff hG).mp c.property)).trans
             (congrArg Subtype.val (Finset.mem_filter.mp hc).2)⟩, Subtype.ext rfl⟩)
     rw [hbij_v, hψ B ⟨v, hvB⟩] at hdp; dsimp only at hdp
     have hdeg_pos : 1 ≤ (partMkTree hb hP_size hP_disj hP_bi hG ψ).degree v := by
       rw [degree_def]
-      exact Finset.card_pos.mpr ⟨insert (pVert B) B.1, mem_incEdges_iff.mpr
+      exact Finset.card_pos.mpr ⟨insert (pVert B) B.val, mem_incEdges_iff.mpr
         ⟨Finset.mem_image_of_mem _ (Finset.mem_univ B), Finset.mem_insert_of_mem hvB⟩⟩
     have := ha_pos v; omega
 
@@ -991,65 +1000,69 @@ private lemma fiber_equiv_sigma (hb : 2 ≤ b) (r : V) (a : V → ℕ) (ha_pos :
     Nonempty ({T // T ∈ fiberOverPartition b r a P} ≃
       Σ τ : {τ : SimpleGraph (Option P) //
         τ.IsTree ∧ ∀ x : Option P, (τ.neighborSet x).ncard = excessOpt r a P x + 1},
-        ∀ B : P, {g : (partTreeCh τ.2.1 B) → B.1 //
-          ∀ v : B.1, #(Finset.univ.filter fun c : partTreeCh τ.2.1 B ↦ g c = v) = a v.1 - 1}) := by
+        ∀ B : P, {g : (partTreeCh τ.property.1 B) → B.val //
+          ∀ v : B.val,
+            #(Finset.univ.filter fun c : partTreeCh τ.property.1 B ↦ g c = v) = a v.val - 1}) := by
   classical
   have hr_not_B : ∀ B ∈ P, r ∉ B := fun B hB hrB ↦
     (Finset.mem_erase.mp (hP_bi ▸ Finset.mem_biUnion.mpr ⟨B, hB, hrB⟩)).1 rfl
   let TreeSet := {τ : SimpleGraph (Option P) //
     τ.IsTree ∧ ∀ x : Option P, (τ.neighborSet x).ncard = excessOpt r a P x + 1}
-  let AssignMap (τ : TreeSet) := ∀ B : P, {g : (partTreeCh τ.2.1 B) → B.1 //
-    ∀ v : B.1, #(Finset.univ.filter fun c : partTreeCh τ.2.1 B ↦ g c = v) = a v.1 - 1}
+  let AssignMap (τ : TreeSet) := ∀ B : P, {g : (partTreeCh τ.property.1 B) → B.val //
+    ∀ v : B.val, #(Finset.univ.filter fun c : partTreeCh τ.property.1 B ↦ g c = v) = a v.val - 1}
   let Fiber := fiberOverPartition b r a P
   let toFun : {T // T ∈ Fiber} → Σ τ : TreeSet, AssignMap τ := fun ⟨T, hTF⟩ ↦ by
     have hTF' := mem_fiberOverPartition_iff.mp hTF
     have hT := hTF'.1; have hdeg := hTF'.2.1; have hpart := hTF'.2.2.choose_spec
     have hpr := partToGraph_props hb ha_pos hP_ne hP_disj hP_bi hT hdeg hpart
     let τSub : TreeSet := ⟨partToGraph hP_bi hT hpart, hpr.choose, hpr.choose_spec.2⟩
-    refine ⟨τSub, fun B ↦ ⟨fun c ↦ ⟨partParVert hT hpart c.1,
-      (blockOfPart_eq_some hP_disj hP_bi).mp
-        ((hpr.choose_spec.1 c.1).symm.trans ((mem_partTreeCh_iff τSub.2.1).mp c.2))⟩, fun v ↦ ?_⟩⟩
-    rw [show #(Finset.univ.filter fun c : partTreeCh τSub.2.1 B ↦
-          (⟨partParVert hT hpart c.1, _⟩ : B.1) = v) =
-        #(Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v.1) from
-      Finset.card_bij (fun c _ ↦ c.1)
+    refine ⟨τSub, fun B ↦ ⟨fun c ↦ ⟨partParVert hT hpart c.val,
+      (blockOfPart_eq_some hP_disj hP_bi).mp ((hpr.choose_spec.1 c.val).symm.trans
+        ((mem_partTreeCh_iff τSub.property.1).mp c.property))⟩, fun v ↦ ?_⟩⟩
+    rw [show #(Finset.univ.filter fun c : partTreeCh τSub.property.1 B ↦
+          (⟨partParVert hT hpart c.val, _⟩ : B.val) = v) =
+        #(Finset.univ.filter fun C : P ↦ partParVert hT hpart C = v.val) from
+      Finset.card_bij (fun c _ ↦ c.val)
         (fun _ hc ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           congrArg Subtype.val (Finset.mem_filter.mp hc).2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
-        (fun C hC ↦ ⟨⟨C, (mem_partTreeCh_iff τSub.2.1).mpr (by
+        (fun C hC ↦ ⟨⟨C, (mem_partTreeCh_iff τSub.property.1).mpr (by
           rw [hpr.choose_spec.1 C, (Finset.mem_filter.mp hC).2]
-          exact (blockOfPart_eq_some hP_disj hP_bi).mpr v.2)⟩,
+          exact (blockOfPart_eq_some hP_disj hP_bi).mpr v.property)⟩,
           by simp [(Finset.mem_filter.mp hC).2], rfl⟩),
-      card_filter_partParVert hb hT hpart v.1,
-      ite_eq_right (fun h : v.1 = r ↦ hr_not_B B.1 B.2 (h ▸ v.2)), hdeg v.1]
-  have htoFun_par : ∀ (x : {T // T ∈ Fiber}) (hT : x.1.IsLooseHypertree)
+      card_filter_partParVert hb hT hpart v.val,
+      ite_eq_right (fun h : v.val = r ↦ hr_not_B B.val B.property (h ▸ v.property)), hdeg v.val]
+  have htoFun_par : ∀ (x : {T // T ∈ Fiber}) (hT : x.val.IsLooseHypertree)
       (hpart : rootedBlockPartition hT r = P) (B : P),
-      treeParent (toFun x).1.2.1 none (Option.some_ne_none B) =
+      treeParent (toFun x).fst.property.1 none (Option.some_ne_none B) =
         blockOfPart r hP_bi (partParVert hT hpart B) := fun ⟨T, hTF⟩ hT hpart B ↦
     (partToGraph_props hb ha_pos hP_ne hP_disj hP_bi hT
       (mem_fiberOverPartition_iff.mp hTF).2.1 hpart).choose_spec.1 B
-  have htoFun_val : ∀ (x : {T // T ∈ Fiber}) (hT : x.1.IsLooseHypertree)
-      (hpart : rootedBlockPartition hT r = P) (C B : P) (hBC : B ∈ partTreeCh (toFun x).1.2.1 C),
-      (((toFun x).2 C).1 ⟨B, hBC⟩).1 = partParVert hT hpart B := fun ⟨_, _⟩ _ _ _ _ _ ↦ rfl
+  have htoFun_val : ∀ (x : {T // T ∈ Fiber}) (hT : x.val.IsLooseHypertree)
+      (hpart : rootedBlockPartition hT r = P) (C B : P)
+      (hBC : B ∈ partTreeCh (toFun x).fst.property.1 C),
+      (((toFun x).snd C).val ⟨B, hBC⟩).val = partParVert hT hpart B := fun ⟨_, _⟩ _ _ _ _ _ ↦ rfl
   let invFun : (Σ τ : TreeSet, AssignMap τ) → {T // T ∈ Fiber} := fun ⟨τ, ψ⟩ ↦
-    ⟨partMkTree hb hP_size hP_disj hP_bi τ.2.1 (fun B ↦ (ψ B).1), by
-      obtain ⟨hT, hpart, _⟩ := partMkTree_isTree hb hP_size hP_disj hP_bi τ.2.1 (fun B ↦ (ψ B).1)
+    ⟨partMkTree hb hP_size hP_disj hP_bi τ.property.1 (fun B ↦ (ψ B).val), by
+      obtain ⟨hT, hpart, _⟩ :=
+        partMkTree_isTree hb hP_size hP_disj hP_bi τ.property.1 (fun B ↦ (ψ B).val)
       exact mem_fiberOverPartition_iff.mpr ⟨hT, fun v ↦ partMkTree_degree hb ha_pos hP_size
-        hP_disj hP_bi τ.2.1 τ.2.2 (fun B ↦ (ψ B).1) (fun B ↦ (ψ B).2) v, hT, hpart⟩⟩
+        hP_disj hP_bi τ.property.1 τ.property.2 (fun B ↦ (ψ B).val) (fun B ↦ (ψ B).property) v,
+        hT, hpart⟩⟩
   have hleft : Function.LeftInverse invFun toFun := by
     rintro ⟨T, hTF⟩; apply Subtype.ext
     obtain ⟨hT, _, _, hpart⟩ := mem_fiberOverPartition_iff.mp hTF
-    ext e; change e ∈ (partMkTree hb hP_size hP_disj hP_bi (toFun ⟨T, hTF⟩).1.2.1
-      (fun B ↦ ((toFun ⟨T, hTF⟩).2 B).1)).edges ↔ e ∈ T.edges
+    ext e; change e ∈ (partMkTree hb hP_size hP_disj hP_bi (toFun ⟨T, hTF⟩).fst.property.1
+      (fun B ↦ ((toFun ⟨T, hTF⟩).snd B).val)).edges ↔ e ∈ T.edges
     simp only [partMkTree, Finset.mem_image, Finset.mem_univ, true_and]
-    have hpar_rec : ∀ B : P, partPVert r (toFun ⟨T, hTF⟩).1.2.1
-        (fun C ↦ ((toFun ⟨T, hTF⟩).2 C).1) B = partParVert hT hpart B := fun B ↦ by
+    have hpar_rec : ∀ B : P, partPVert r (toFun ⟨T, hTF⟩).fst.property.1
+        (fun C ↦ ((toFun ⟨T, hTF⟩).snd C).val) B = partParVert hT hpart B := fun B ↦ by
       have hτ_par := htoFun_par ⟨T, hTF⟩ hT hpart B; dsimp only [partPVert]; split
       · rename_i hp; exact ((blockOfPart_eq_none hP_bi).mp (hτ_par.symm.trans hp)).symm
       · rename_i C hp; exact htoFun_val ⟨T, hTF⟩ hT hpart C B _
     refine ⟨fun ⟨B, hEq⟩ ↦ hEq ▸ by
         rw [hpar_rec B, ← partEdgeOf_child hT hpart B, partParVert, edgeChildBlock,
           Finset.insert_erase (edgeParent_spec hT r (partEdgeOf hT hpart B)).2]
-        exact (partEdgeOf hT hpart B).2,
+        exact (partEdgeOf hT hpart B).property,
       fun he ↦ let B : P := ⟨edgeChildBlock hT r ⟨e, he⟩,
         hpart ▸ Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨e, he⟩)⟩; ⟨B, by
           rw [hpar_rec B, show partParVert hT hpart B = edgeParent hT r ⟨e, he⟩ from by
@@ -1057,20 +1070,20 @@ private lemma fiber_equiv_sigma (hb : 2 ≤ b) (r : V) (a : V → ℕ) (ha_pos :
           exact Finset.insert_erase (edgeParent_spec hT r ⟨e, he⟩).2⟩⟩
   have hright : Function.RightInverse invFun toFun := by
     rintro ⟨τ, ψ⟩
-    have hprops := partMkTree_isTree hb hP_size hP_disj hP_bi τ.2.1 (fun B ↦ (ψ B).1)
+    have hprops := partMkTree_isTree hb hP_size hP_disj hP_bi τ.property.1 (fun B ↦ (ψ B).val)
     have hT_p := hprops.choose; have hpart_p := hprops.choose_spec.1
     have hpar_inv : ∀ B : P, partParVert hT_p hpart_p B =
-        partPVert r τ.2.1 (fun C ↦ (ψ C).1) B := fun B ↦ by
+        partPVert r τ.property.1 (fun C ↦ (ψ C).val) B := fun B ↦ by
       have hpe := hprops.choose_spec.2 B
-      have hBe := partEdgeOf_eq hb hT_p hpart_p ⟨insert _ B.1, Finset.mem_image_of_mem _
+      have hBe := partEdgeOf_eq hb hT_p hpart_p ⟨insert _ B.val, Finset.mem_image_of_mem _
         (Finset.mem_univ B)⟩ B (by dsimp only [edgeChildBlock]; rw [hpe,
-          Finset.erase_insert (partPVert_not_mem hP_disj hP_bi τ.2.1 (fun C ↦ (ψ C).1) B)])
+          Finset.erase_insert (partPVert_not_mem hP_disj hP_bi τ.property.1 (fun C ↦ (ψ C).val) B)])
       dsimp only [partParVert]; rw [hBe, hpe]
-    have hτ_eq : (toFun (invFun ⟨τ, ψ⟩)).1 = τ := by
+    have hτ_eq : (toFun (invFun ⟨τ, ψ⟩)).fst = τ := by
       apply Subtype.ext
       have hpar_agree : ∀ B : P,
-          treeParent (toFun (invFun ⟨τ, ψ⟩)).1.2.1 none (Option.some_ne_none B) =
-            treeParent τ.2.1 none (Option.some_ne_none B) := fun B ↦ by
+          treeParent (toFun (invFun ⟨τ, ψ⟩)).fst.property.1 none (Option.some_ne_none B) =
+            treeParent τ.property.1 none (Option.some_ne_none B) := fun B ↦ by
         rw [htoFun_par (invFun ⟨τ, ψ⟩) hT_p hpart_p B, hpar_inv B, partPVert_block hP_disj hP_bi]
       have hdir : ∀ {G₁ G₂ : SimpleGraph (Option P)} (h₁ : G₁.IsTree) (h₂ : G₂.IsTree),
           (∀ B, treeParent h₁ none (Option.some_ne_none B) =
@@ -1083,17 +1096,18 @@ private lemma fiber_equiv_sigma (hb : 2 ≤ b) (r : V) (a : V → ℕ) (ha_pos :
         · cases y with
           | none => exact (hy rfl).elim
           | some B => exact ((hag B ▸ hpy) ▸ treeParent_adj h₂ none (Option.some_ne_none B)).symm
-      ext x y; exact ⟨hdir (toFun (invFun ⟨τ, ψ⟩)).1.2.1 τ.2.1 hpar_agree,
-        hdir τ.2.1 (toFun (invFun ⟨τ, ψ⟩)).1.2.1 fun B ↦ (hpar_agree B).symm⟩
+      ext x y; exact ⟨hdir (toFun (invFun ⟨τ, ψ⟩)).fst.property.1 τ.property.1 hpar_agree,
+        hdir τ.property.1 (toFun (invFun ⟨τ, ψ⟩)).fst.property.1 fun B ↦ (hpar_agree B).symm⟩
     have hsigma : ∀ (τ₁ τ₂ : TreeSet) (ψ₁ : AssignMap τ₁) (ψ₂ : AssignMap τ₂), τ₁ = τ₂ →
-        (∀ (B C : P) (hC₁ : C ∈ partTreeCh τ₁.2.1 B) (hC₂ : C ∈ partTreeCh τ₂.2.1 B),
-          ((ψ₁ B).1 ⟨C, hC₁⟩).1 = ((ψ₂ B).1 ⟨C, hC₂⟩).1) →
+        (∀ (B C : P) (hC₁ : C ∈ partTreeCh τ₁.property.1 B) (hC₂ : C ∈ partTreeCh τ₂.property.1 B),
+          ((ψ₁ B).val ⟨C, hC₁⟩).val = ((ψ₂ B).val ⟨C, hC₂⟩).val) →
         (⟨τ₁, ψ₁⟩ : Σ τ : TreeSet, AssignMap τ) = ⟨τ₂, ψ₂⟩ := by
       rintro τ₁ _ ψ₁ ψ₂ rfl hψ; congr 1; funext B; apply Subtype.ext; funext c
-      exact Subtype.ext (hψ B c.1 c.2 c.2)
+      exact Subtype.ext (hψ B c.val c.property c.property)
     refine hsigma _ _ _ _ hτ_eq fun B C hC₁ hC₂ ↦ ?_
     rw [htoFun_val (invFun ⟨τ, ψ⟩) hT_p hpart_p B C hC₁, hpar_inv C]
-    exact partPVert_some r τ.2.1 (fun D ↦ (ψ D).1) ((mem_partTreeCh_iff τ.2.1).mp hC₂)
+    exact partPVert_some r τ.property.1 (fun D ↦ (ψ D).val)
+      ((mem_partTreeCh_iff τ.property.1).mp hC₂)
   exact ⟨⟨toFun, invFun, hleft, hright⟩⟩
 
 private lemma card_fiber_over_partition_mul (hb : 2 ≤ b) {u : ℕ} (hu : 1 ≤ u)
@@ -1118,23 +1132,24 @@ private lemma card_fiber_over_partition_mul (hb : 2 ≤ b) {u : ℕ} (hu : 1 ≤
   have hcard_fiber : #(fiberOverPartition b r a P) =
       Nat.card {τ : SimpleGraph (Option P) //
         τ.IsTree ∧ ∀ x : Option P, (τ.neighborSet x).ncard = excessOpt r a P x + 1} *
-        ∏ B : P, Nat.multinomial B.1 (fun v ↦ a v - 1) := by
+        ∏ B : P, Nat.multinomial B.val (fun v ↦ a v - 1) := by
     rw [show #(fiberOverPartition b r a P) = Nat.card {T // T ∈ fiberOverPartition b r a P} by
         rw [Nat.card_eq_fintype_card, Fintype.card_coe], Nat.card_congr e, Nat.card_sigma]
     have hterm : ∀ τ : {τ : SimpleGraph (Option P) //
           τ.IsTree ∧ ∀ x : Option P, (τ.neighborSet x).ncard = excessOpt r a P x + 1},
-        Nat.card (∀ B : P, {g : (partTreeCh τ.2.1 B) → B.1 //
-          ∀ v : B.1, #(Finset.univ.filter fun c : partTreeCh τ.2.1 B ↦ g c = v) = a v.1 - 1}) =
-        ∏ B : P, Nat.multinomial B.1 (fun v ↦ a v - 1) := fun τ ↦ by
+        Nat.card (∀ B : P, {g : (partTreeCh τ.property.1 B) → B.val //
+          ∀ v : B.val,
+            #(Finset.univ.filter fun c : partTreeCh τ.property.1 B ↦ g c = v) = a v.val - 1}) =
+        ∏ B : P, Nat.multinomial B.val (fun v ↦ a v - 1) := fun τ ↦ by
       rw [Nat.card_pi]; refine Finset.prod_congr rfl fun B _ ↦ ?_
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-      have hcard_ch : #(partTreeCh τ.2.1 B) = excessOpt r a P (some B) := by
-        have h1 := card_option_treeChildren τ.2.1 (some B)
-        rw [ite_eq_right (Option.some_ne_none B), τ.2.2 (some B)] at h1
-        rw [show partTreeCh τ.2.1 B = Finset.univ.filter
-            (fun C : P ↦ treeParent τ.2.1 none (Option.some_ne_none C) = some B) by
+      have hcard_ch : #(partTreeCh τ.property.1 B) = excessOpt r a P (some B) := by
+        have h1 := card_option_treeChildren τ.property.1 (some B)
+        rw [ite_eq_right (Option.some_ne_none B), τ.property.2 (some B)] at h1
+        rw [show partTreeCh τ.property.1 B = Finset.univ.filter
+            (fun C : P ↦ treeParent τ.property.1 none (Option.some_ne_none C) = some B) by
           ext C; simp [mem_partTreeCh_iff]]; exact h1
-      exact card_fun_fiber_card_eq (partTreeCh τ.2.1 B) B.1 (fun v ↦ a v - 1) hcard_ch.symm
+      exact card_fun_fiber_card_eq (partTreeCh τ.property.1 B) B.val (fun v ↦ a v - 1) hcard_ch.symm
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
   have hTreeSet_card : Nat.card {τ : SimpleGraph (Option P) //
       τ.IsTree ∧ ∀ x : Option P, (τ.neighborSet x).ncard = excessOpt r a P x + 1} =
@@ -1142,19 +1157,19 @@ private lemma card_fiber_over_partition_mul (hb : 2 ≤ b) {u : ℕ} (hu : 1 ≤
     rw [SimpleGraph.natCard_isTree_ncard_neighborSet_eq_succ (by omega) (excessOpt r a P),
       ite_eq_left hexcess_sum]
   rw [hcard_fiber, hTreeSet_card]
-  have hprod_split : (∏ v : V, (a v - 1) !) = (a r - 1) ! * ∏ B : P, ∏ v ∈ B.1, (a v - 1) ! := by
+  have hprod_split : (∏ v : V, (a v - 1) !) = (a r - 1) ! * ∏ B : P, ∏ v ∈ B.val, (a v - 1) ! := by
     rw [← Finset.mul_prod_erase Finset.univ (fun v ↦ (a v - 1) !) (Finset.mem_univ r),
       Finset.prod_coe_sort P (fun B ↦ ∏ v ∈ B, (a v - 1) !), ← hP_bi, Finset.prod_biUnion hP_disj]
     rfl
   calc (∏ v : V, (a v - 1) !) * (Nat.multinomial Finset.univ (excessOpt r a P) *
-        ∏ B : P, Nat.multinomial B.1 (fun v ↦ a v - 1))
+        ∏ B : P, Nat.multinomial B.val (fun v ↦ a v - 1))
       = Nat.multinomial Finset.univ (excessOpt r a P) * ((a r - 1) ! *
-          ((∏ B : P, ∏ v ∈ B.1, (a v - 1) !) *
-            ∏ B : P, Nat.multinomial B.1 (fun v ↦ a v - 1))) := by rw [hprod_split]; ring
+          ((∏ B : P, ∏ v ∈ B.val, (a v - 1) !) *
+            ∏ B : P, Nat.multinomial B.val (fun v ↦ a v - 1))) := by rw [hprod_split]; ring
     _ = (∏ x : Option P, (excessOpt r a P x) !) *
           Nat.multinomial Finset.univ (excessOpt r a P) := by
         rw [← Finset.prod_mul_distrib]
-        simp_rw [fun B : P ↦ Nat.multinomial_spec B.1 (fun v ↦ a v - 1)]
+        simp_rw [fun B : P ↦ Nat.multinomial_spec B.val (fun v ↦ a v - 1)]
         rw [Fintype.prod_option (fun x : Option P ↦ (excessOpt r a P x) !), mul_comm]; rfl
     _ = (∑ x : Option P, excessOpt r a P x) ! := Nat.multinomial_spec Finset.univ (excessOpt r a P)
     _ = (u - 1) ! := by rw [hexcess_sum, hcard_opt]; rfl
@@ -1291,7 +1306,7 @@ theorem card_looseHypertreesContaining_mul (hb : 2 ≤ b) {s : ℕ}
       fun _ _ _ _ hne ↦ Finset.disjoint_left.mpr fun _ h₁ h₂ ↦ hne (UniformHypergraph.ext
         ((Finset.mem_filter.mp h₁).2.symm.trans (Finset.mem_filter.mp h₂).2))
     have hcFib_card : ∀ Tc ∈ looseHypertrees b F.components,
-        #(cFib Tc) = ∏ C : F.components, (#C.1) ^ (Tc.degree C) := fun Tc hTc ↦ by
+        #(cFib Tc) = ∏ C : F.components, (#C.val) ^ (Tc.degree C) := fun Tc hTc ↦ by
       rw [← natCard_contractFiber_eq_prod_pow_degree hb hF (mem_looseHypertrees_iff.mp hTc),
         show #(cFib Tc) = Nat.card {T // T ∈ cFib Tc} from by
           rw [Nat.card_eq_fintype_card, Fintype.card_coe]]
@@ -1318,34 +1333,34 @@ theorem card_looseHypertreesContaining_mul (hb : 2 ≤ b) {s : ℕ}
         have := (mem_looseHypertreesWithDeg_iff.mp h₁).2 C
         have := (mem_looseHypertreesWithDeg_iff.mp h₂).2 C; omega)
     have hsum_deg : #(F.looseHypertreesContaining) =
-        ∑ z ∈ Anti, #(degFib z) * ∏ C : F.components, (#C.1) ^ (z C + 1) := by
+        ∑ z ∈ Anti, #(degFib z) * ∏ C : F.components, (#C.val) ^ (z C + 1) := by
       rw [hcFib_biU, Finset.card_biUnion hcFib_disj, Finset.sum_congr rfl hcFib_card, hbiU,
         Finset.sum_biUnion hdisj_deg]
       exact Finset.sum_congr rfl fun z _ ↦ by
         rw [Finset.sum_congr rfl fun Tc hTc ↦ Finset.prod_congr rfl fun C _ ↦ by
             rw [(mem_looseHypertreesWithDeg_iff.mp hTc).2 C], Finset.sum_const, smul_eq_mul]
     have hterm_z : ∀ z ∈ Anti,
-        (u - 1) ! * (b - 1) ! ^ u * (#(degFib z) * ∏ C : F.components, (#C.1) ^ (z C + 1)) =
+        (u - 1) ! * (b - 1) ! ^ u * (#(degFib z) * ∏ C : F.components, (#C.val) ^ (z C + 1)) =
           (b - 1) * (#F.components - 2) ! * (∏ C ∈ F.components, #C) *
-            (Nat.multinomial Finset.univ z * ∏ C : F.components, (#C.1) ^ (z C)) := fun z hz ↦ by
+            (Nat.multinomial Finset.univ z * ∏ C : F.components, (#C.val) ^ (z C)) := fun z hz ↦ by
       have hsum_z : ∑ C : F.components, z C = u - 1 := (Finset.mem_piAntidiag.mp hz).1
       have hbacher := card_looseHypertreesWithDeg_mul hb hu1 hcard_comp (fun C ↦ z C + 1)
         (fun _ ↦ Nat.succ_pos _) (by simpa using hsum_z)
       simp only [Nat.add_sub_cancel, Fintype.card_coe] at hbacher
       have hmult := Nat.multinomial_spec (Finset.univ : Finset F.components) z; rw [hsum_z] at hmult
-      have hpow_split : (∏ C : F.components, (#C.1) ^ (z C + 1)) =
-          (∏ C ∈ F.components, #C) * (∏ C : F.components, (#C.1) ^ (z C)) := by
+      have hpow_split : (∏ C : F.components, (#C.val) ^ (z C + 1)) =
+          (∏ C ∈ F.components, #C) * (∏ C : F.components, (#C.val) ^ (z C)) := by
         simp_rw [pow_succ']
         rw [Finset.prod_mul_distrib, Finset.prod_coe_sort F.components (fun C ↦ #C)]
       refine Nat.eq_of_mul_eq_mul_left
         (Finset.prod_pos (s := Finset.univ) fun C _ ↦ Nat.factorial_pos (z C)) ?_
       calc (∏ C : F.components, (z C) !) *
-            ((u - 1) ! * (b - 1) ! ^ u * (#(degFib z) * ∏ C : F.components, (#C.1) ^ (z C + 1)))
+            ((u - 1) ! * (b - 1) ! ^ u * (#(degFib z) * ∏ C : F.components, (#C.val) ^ (z C + 1)))
           = (u - 1) ! * (((b - 1) ! ^ u * ∏ C : F.components, (z C) !) * #(degFib z)) *
-              ∏ C : F.components, (#C.1) ^ (z C + 1) := by ring
+              ∏ C : F.components, (#C.val) ^ (z C + 1) := by ring
         _ = ((∏ C : F.components, (z C) !) * Nat.multinomial Finset.univ z) *
               ((b - 1) * (#F.components - 2) !) *
-              ((∏ C ∈ F.components, #C) * ∏ C : F.components, (#C.1) ^ (z C)) := by
+              ((∏ C ∈ F.components, #C) * ∏ C : F.components, (#C.val) ^ (z C)) := by
             rw [hbacher, hpow_split, ← hmult]
         _ = _ := by ring
     have hmul_u1 : (u - 1) ! * (b - 1) ! ^ u * #(F.looseHypertreesContaining) =
@@ -1353,7 +1368,7 @@ theorem card_looseHypertreesContaining_mul (hb : 2 ≤ b) {s : ℕ}
           (∏ C ∈ F.components, #C) * (Fintype.card V) ^ (u - 1) := by
       rw [hsum_deg, Finset.mul_sum, Finset.sum_congr rfl hterm_z, ← Finset.mul_sum]; congr 1
       have hpoly := Finset.sum_pow_eq_sum_piAntidiag (Finset.univ : Finset F.components)
-        (fun C : F.components ↦ #C.1) (u - 1)
+        (fun C : F.components ↦ #C.val) (u - 1)
       rw [Finset.sum_coe_sort F.components (fun C ↦ #C), F.sum_card_components] at hpoly
       exact hpoly.symm
     have hufac : u ! = u * (u - 1) ! := (Nat.mul_factorial_pred (by omega : u ≠ 0)).symm
@@ -1431,7 +1446,7 @@ private lemma card_component_empty [Fintype V] {C : Finset V}
     induction hrel with
     | refl => rfl
     | tail _ hadj _ =>
-      rcases hadj with ⟨_, hS, _, _⟩; rcases mem_toH_E'.mp hS with ⟨e, he, _⟩
+      rcases hadj with ⟨_, _, hS, _, _⟩; rcases mem_toH_E'.mp hS with ⟨e, he, _⟩
       rw [edges_empty] at he; exact (Finset.notMem_empty e he).elim, Finset.card_singleton]
 
 variable [Fintype V]

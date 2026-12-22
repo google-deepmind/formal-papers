@@ -83,7 +83,7 @@ instance instCoeOutTuringDegree : CoeOut Total TuringDegree := ⟨toTuringDegree
 theorem toTuringDegree_def (a : Total) : a.toTuringDegree = Subtype.val a := rfl
 
 /-- The underlying `TuringDegree` of any `a : TuringDegree.Total` satisfies `IsTotal`. -/
-theorem isTotal_toTuringDegree (a : Total) : a.toTuringDegree.IsTotal := a.2
+theorem isTotal_toTuringDegree (a : Total) : a.toTuringDegree.IsTotal := a.property
 
 /-- The inclusion `TuringDegree.Total.toTuringDegree` is injective. -/
 theorem toTuringDegree_injective : Function.Injective toTuringDegree := Subtype.val_injective
@@ -132,14 +132,14 @@ instance instSemilatticeSup : SemilatticeSup Total :=
   toTuringDegree_injective.semilatticeSup toTuringDegree .rfl .rfl fun _ _ ↦ rfl
 
 /-- Computable bottom element `⊥` on `TuringDegree.Total`. -/
-instance instBot : Bot Total := ⟨ofIsTotal ⊥ TuringDegree.isTotal_bot⟩
+noncomputable instance instBot : Bot Total := ⟨ofIsTotal ⊥ TuringDegree.isTotal_bot⟩
 
 /-- Least element `⊥` on `TuringDegree.Total`, corresponding to the computable degree `⊥`. -/
-instance instOrderBot : OrderBot Total where
+noncomputable instance instOrderBot : OrderBot Total where
   bot_le a := bot_le (a := a.toTuringDegree)
 
 /-- Default inhabitant `⊥` of `TuringDegree.Total`. -/
-instance instInhabited : Inhabited Total := ⟨⊥⟩
+noncomputable instance instInhabited : Inhabited Total := ⟨⊥⟩
 
 /-- Canonical order embedding of `TuringDegree.Total` into `TuringDegree`. -/
 def toTuringDegreeOrderEmbedding : Total ↪o TuringDegree where
@@ -651,9 +651,9 @@ theorem ofOmegaModel_def (M : Set (Set ℕ)) (hM : IsTuringIdeal M) :
 noncomputable def idealOrderIso :
     Order.Ideal Total ≃o {M : Set (Set ℕ) // IsTuringIdeal M} where
   toFun I := ⟨toOmegaModel I, isTuringIdeal_toOmegaModel I⟩
-  invFun M := ofOmegaModel M.1 M.2
+  invFun M := ofOmegaModel M.val M.property
   left_inv := ofOmegaModel_toOmegaModel
-  right_inv M := Subtype.ext (toOmegaModel_ofOmegaModel M.1 M.2)
+  right_inv M := Subtype.ext (toOmegaModel_ofOmegaModel M.val M.property)
   map_rel_iff' := toOmegaModel_subset_toOmegaModel_iff
 
 /-- Definitional unfolding of `TuringDegree.Total.idealOrderIso` on elements. -/
@@ -662,7 +662,7 @@ noncomputable def idealOrderIso :
 
 /-- Definitional unfolding of `TuringDegree.Total.idealOrderIso.symm` on elements. -/
 @[simp] theorem idealOrderIso_symm_apply (M : {M : Set (Set ℕ) // IsTuringIdeal M}) :
-    idealOrderIso.symm M = ofOmegaModel M.1 M.2 := rfl
+    idealOrderIso.symm M = ofOmegaModel M.val M.property := rfl
 
 /-- An order ideal `I` of `TuringDegree.Total` is closed under `TuringDegree.Total.jump` if and
 only if its associated $\omega$-model `toOmegaModel I` is closed under `Set.jump`. -/

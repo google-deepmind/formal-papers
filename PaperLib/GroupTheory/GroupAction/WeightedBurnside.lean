@@ -60,6 +60,11 @@ three natural algebraic levels:
   `MulAction.exists_non_orbitInvariant_weight_zmod_two_fin_two`: concrete positive benchmark on
   `Equiv.Perm (Fin 3)` acting on `Fin 3 × Fin 3` and hypothesis-sharpness counterexample on
   `Multiplicative (ZMod 2)` acting on `Fin 2`.
+
+## References
+
+* Marius Tărnăuceanu, *A new Menon-type identity derived from group actions*, arXiv:2105.12241
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,12 +131,12 @@ theorem card_nsmul_sum_orbitWeight_eq_sum_sum_fixedBy {M : Type*} [AddCommMonoid
     Fintype.card G • ∑ ω : orbitRel.Quotient G X, orbitWeight w hw ω =
       ∑ g : G, ∑ x : fixedBy X g, w x := by
   have h1 : (∑ g : G, ∑ x : fixedBy X g, w x) =
-      ∑ p : Σ g : G, fixedBy X g, w p.2.1 :=
-    (Fintype.sum_sigma (f := fun p : Σ g : G, fixedBy X g ↦ w p.2.1)).symm
-  have h2 : (∑ p : Σ g : G, fixedBy X g, w p.2.1) =
+      ∑ p : Σ g : G, fixedBy X g, w p.2.val :=
+    (Fintype.sum_sigma (f := fun p : Σ g : G, fixedBy X g ↦ w p.2.val)).symm
+  have h2 : (∑ p : Σ g : G, fixedBy X g, w p.2.val) =
       ∑ q : orbitRel.Quotient G X × G, orbitWeight w hw q.1 :=
     Fintype.sum_equiv (sigmaFixedByEquivOrbitsProdGroup G X)
-      (fun p ↦ w p.2.1) (fun q ↦ orbitWeight w hw q.1) (fun _ ↦ rfl)
+      (fun p ↦ w p.2.val) (fun q ↦ orbitWeight w hw q.1) (fun _ ↦ rfl)
   have h3 : (∑ q : orbitRel.Quotient G X × G, orbitWeight w hw q.1) =
       Fintype.card G • ∑ ω : orbitRel.Quotient G X, orbitWeight w hw ω := by
     rw [Fintype.sum_prod_type_right]
@@ -302,7 +307,7 @@ theorem natCard_orbitRel_quotient_mul_natCard_eq_sum_card_fixedBy
     (fun _ : X ↦ (1 : ℕ)) (fun _ _ ↦ rfl)
   have hconst_orb : ∀ ω : orbitRel.Quotient G X,
       orbitWeight (G := G) (fun _ : X ↦ (1 : ℕ)) (fun _ _ ↦ rfl) ω = 1 :=
-    fun ω ↦ Quotient.inductionOn' ω fun _ ↦ rfl
+    fun ω ↦ Quotient.inductionOn ω fun _ ↦ rfl
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, finsum_eq_sum_of_fintype]
   simp_rw [Nat.card_eq_fintype_card]
   simpa [hconst_orb, mul_comm] using h
@@ -320,7 +325,7 @@ theorem card_orbitRel_quotient_eq_inv_card_mul_sum_card_fixedBy
     (fun _ : X ↦ (1 : R)) (fun _ _ ↦ rfl)
   have hconst_orb : ∀ ω : orbitRel.Quotient G X,
       orbitWeight (G := G) (fun _ : X ↦ (1 : R)) (fun _ _ ↦ rfl) ω = 1 :=
-    fun ω ↦ Quotient.inductionOn' ω fun _ ↦ rfl
+    fun ω ↦ Quotient.inductionOn ω fun _ ↦ rfl
   simpa [hconst_orb] using h
 
 end ConstantWeight
@@ -403,7 +408,7 @@ theorem exists_non_orbitInvariant_weight_zmod_two_fin_two :
       rw [hsmul]
       norm_num
     · have huniq : Subsingleton (orbitRel.Quotient (Multiplicative (ZMod 2)) (Fin 2)) := by
-        refine ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂' q₁ q₂ fun i j ↦ Quotient.sound' ?_⟩
+        refine ⟨fun q₁ q₂ ↦ Quotient.inductionOn₂ q₁ q₂ fun i j ↦ Quotient.sound' ?_⟩
         rw [orbitRel_apply, mem_orbit_iff]
         fin_cases i <;> fin_cases j
         · exact ⟨1, by decide⟩

@@ -22,6 +22,11 @@ model `M := classDom V dom` into `(V : Type u) [Language.set.Structure V]` model
    `zfset_graphExternalization_witnesses`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -95,15 +100,15 @@ private abbrev cAPG (hR : IsRiegerClass V dom mem) (x : classDom V dom) : Prop :
   @IsAPG _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x
 
 private lemma realize_rel2 (φ : Language.set.BoundedFormula Empty 2) (a b : classDom V dom) :
-    (BoundedFormula.relativizeSet dom mem φ).Realize Empty.elim ![a.1, b.1] ↔
+    (BoundedFormula.relativizeSet dom mem φ).Realize Empty.elim ![a.val, b.val] ↔
       @BoundedFormula.Realize _ _ (classSetStructure V dom mem) _ 2 φ Empty.elim ![a, b] := by
-  rw [show (![a.1, b.1] : Fin 2 → V) = Subtype.val ∘ ![a, b] by funext i; fin_cases i <;> rfl,
+  rw [show (![a.val, b.val] : Fin 2 → V) = Subtype.val ∘ ![a, b] by funext i; fin_cases i <;> rfl,
     BoundedFormula.realize_relativizeSet]
 
 private lemma realize_rel3 (φ : Language.set.BoundedFormula Empty 3) (a b c : classDom V dom) :
-    (BoundedFormula.relativizeSet dom mem φ).Realize Empty.elim ![a.1, b.1, c.1] ↔
+    (BoundedFormula.relativizeSet dom mem φ).Realize Empty.elim ![a.val, b.val, c.val] ↔
       @BoundedFormula.Realize _ _ (classSetStructure V dom mem) _ 3 φ Empty.elim ![a, b, c] := by
-  rw [show (![a.1, b.1, c.1] : Fin 3 → V) = Subtype.val ∘ ![a, b, c] by
+  rw [show (![a.val, b.val, c.val] : Fin 3 → V) = Subtype.val ∘ ![a, b, c] by
     funext i; fin_cases i <;> rfl, BoundedFormula.realize_relativizeSet]
 
 private lemma mem_cc_iff (hR : IsRiegerClass V dom mem) {A : classDom V dom} {w : V} :
@@ -112,20 +117,20 @@ private lemma mem_cc_iff (hR : IsRiegerClass V dom mem) {A : classDom V dom} {w 
   rw [setMem_classChildren_iff]; simp only [classDom_setMem_iff]; exact exists_prop.symm
 
 private lemma val_mem_cc_iff (hR : IsRiegerClass V dom mem) {a A : classDom V dom} :
-    a.1 ∈ₛ classChildren hV hR A ↔ @setMem _ (classSetStructure V dom mem) a A := by
+    a.val ∈ₛ classChildren hV hR A ↔ @setMem _ (classSetStructure V dom mem) a A := by
   rw [val_setMem_classChildren_iff, ← classDom_setMem_iff]
 
 private lemma mem_realizeSep_iff (hR : IsRiegerClass V dom mem) {n : ℕ}
     {P : (Fin (n + 1) → V) → Prop} (hP : FODefOn V P) (ps : Fin n → V) (A z : classDom V dom) :
     @setMem _ (classSetStructure V dom mem) z
         (realizeClassSet hV hR (FODefOn.sepSet hV hP ps (classChildren hV hR A))) ↔
-      @setMem _ (classSetStructure V dom mem) z A ∧ P (Fin.snoc ps z.1) := by
+      @setMem _ (classSetStructure V dom mem) z A ∧ P (Fin.snoc ps z.val) := by
   rw [classDom_setMem_iff, mem_realizeClassSet_iff, FODefOn.setMem_sepSet_iff,
     val_setMem_classChildren_iff, classDom_setMem_iff]
 
 private lemma isApplied_classModel_iff (hR : IsRiegerClass V dom mem) (f a b : classDom V dom) :
     (BoundedFormula.relativizeSet dom mem (BoundedFormula.isAppliedB 0 1 2)).Realize
-        Empty.elim ![f.1, a.1, b.1] ↔
+        Empty.elim ![f.val, a.val, b.val] ↔
       @setMem _ (classSetStructure V dom mem) (cPair hV hR a b) f := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   rw [realize_rel3, BoundedFormula.realize_isAppliedB]
@@ -134,7 +139,8 @@ private lemma isApplied_classModel_iff (hR : IsRiegerClass V dom mem) (f a b : c
   exact ⟨fun ⟨_, hp, rfl⟩ ↦ hp, (⟨_, ·, rfl⟩)⟩
 
 private lemma isPair_classModel_iff (hR : IsRiegerClass V dom mem) (p a b : classDom V dom) :
-    (BoundedFormula.relativizeSet dom mem (isPairB 0 1 2)).Realize Empty.elim ![p.1, a.1, b.1] ↔
+    (BoundedFormula.relativizeSet dom mem
+        (isPairB 0 1 2)).Realize Empty.elim ![p.val, a.val, b.val] ↔
       p = cPair hV hR a b := by
   let _ := classSetStructure V dom mem; rw [realize_rel3, realize_isPairB_iff_isKuratowskiPair]
   exact isKuratowskiPair_iff_eq (hR.model_zfcMinusTheory hV)
@@ -149,14 +155,14 @@ private noncomputable def extGraphEdge (hR : IsRiegerClass V dom mem) (x : class
       ((FODefOn.eq_kuratowskiPair hV 2 3 4).and (foDefOn_rel3 dom mem
         (BoundedFormula.isAppliedB (0 : Fin 3) 1 2) 1 3 4)))))).congr fun _ ↦
       exists_congr fun _ ↦ exists_congr fun _ ↦ by simp only [Fin.snoc, Fin.castLT]; rfl
-  FODefOn.sepSet hV hP ![vE, (@graphEdge _ _ hM x).1] (cartProd hV vE vE)
+  FODefOn.sepSet hV hP ![vE, (@graphEdge _ _ hM x).val] (cartProd hV vE vE)
 
 /-- Graph externalization $\mathrm{ext}_{\mathbf{M}}(x) \in V$ of `x : classDom V dom`. -/
 noncomputable def extGraph (hR : IsRiegerClass V dom mem) (x : classDom V dom) : V := by
   classical
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   exact if @IsDirectedGraph _ _ hM x then mkGraph hV (classChildren hV hR (@graphVert _ _ hM x))
-    (extGraphEdge hV hR x) (@graphPoint _ _ hM x).1 else emptySet hV
+    (extGraphEdge hV hR x) (@graphPoint _ _ hM x).val else emptySet hV
 
 /-- `emptySet hV` is never a directed pointed graph in `V ⊨ zfcMinusTheory`. -/
 @[simp] theorem not_isDirectedGraph_emptySet : ¬ IsDirectedGraph hV (emptySet hV) := by
@@ -175,7 +181,7 @@ private lemma extGraph_of_isDirectedGraph (hR : IsRiegerClass V dom mem) {x : cl
     (hx : cDir hV hR x) :
     let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
     extGraph hV hR x = mkGraph hV (classChildren hV hR (graphVert hM x))
-      (extGraphEdge hV hR x) (graphPoint hM x).1 := by
+      (extGraphEdge hV hR x) (graphPoint hM x).val := by
   classical
   rw [extGraph]; exact ite_eq_left_iff.mpr (absurd hx ·)
 
@@ -203,7 +209,7 @@ theorem graphVert_extGraph (hR : IsRiegerClass V dom mem) {x : classDom V dom}
 theorem graphPoint_extGraph (hR : IsRiegerClass V dom mem) {x : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
     graphPoint hV (extGraph hV hR x) =
-      (@graphPoint _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x).1 := by
+      (@graphPoint _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x).val := by
   rw [extGraph_of_isDirectedGraph hV hR hx, graphPoint_mkGraph]
 
 /-- Membership in the vertex set of `extGraph hV hR x`. -/
@@ -217,7 +223,7 @@ theorem setMem_graphVert_extGraph_iff (hR : IsRiegerClass V dom mem) {x : classD
 /-- Subtype-element membership in the vertex set of `extGraph hV hR x`. -/
 theorem val_setMem_graphVert_extGraph_iff (hR : IsRiegerClass V dom mem) {x a : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
-    a.1 ∈ₛ graphVert hV (extGraph hV hR x) ↔ @setMem _ (classSetStructure V dom mem) a
+    a.val ∈ₛ graphVert hV (extGraph hV hR x) ↔ @setMem _ (classSetStructure V dom mem) a
       (@graphVert _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) := by
   rw [graphVert_extGraph hV hR hx, val_mem_cc_iff hV hR]
 
@@ -225,7 +231,7 @@ theorem val_setMem_graphVert_extGraph_iff (hR : IsRiegerClass V dom mem) {x a : 
 theorem setMem_graphEdge_extGraph_iff (hR : IsRiegerClass V dom mem) {x : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x)
     (p : V) : p ∈ₛ graphEdge hV (extGraph hV hR x) ↔ ∃ a b : classDom V dom,
-      p = kuratowskiPair hV a.1 b.1 ∧ @setMem _ (classSetStructure V dom mem)
+      p = kuratowskiPair hV a.val b.val ∧ @setMem _ (classSetStructure V dom mem)
         (@kuratowskiPair _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) a b)
         (@graphEdge _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) := by
   let _ := classSetStructure V dom mem
@@ -233,8 +239,8 @@ theorem setMem_graphEdge_extGraph_iff (hR : IsRiegerClass V dom mem) {x : classD
   rw [FODefOn.setMem_sepSet_iff, setMem_cartProd_iff]
   exact ⟨fun ⟨_, u, w, hu, hw, heq, happ⟩ ↦ ⟨⟨u, ((mem_cc_iff hV hR).mp hu).1⟩,
       ⟨w, ((mem_cc_iff hV hR).mp hw).1⟩, heq, (isApplied_classModel_iff hV hR _ _ _).mp happ⟩,
-    fun ⟨a, b, heq, hed⟩ ↦ let ⟨ha, hb⟩ := hx.edge_mem hed; ⟨⟨a.1, b.1,
-      (val_mem_cc_iff hV hR).mpr ha, (val_mem_cc_iff hV hR).mpr hb, heq⟩, a.1, b.1,
+    fun ⟨a, b, heq, hed⟩ ↦ let ⟨ha, hb⟩ := hx.edge_mem hed; ⟨⟨a.val, b.val,
+      (val_mem_cc_iff hV hR).mpr ha, (val_mem_cc_iff hV hR).mpr hb, heq⟩, a.val, b.val,
       (val_mem_cc_iff hV hR).mpr ha, (val_mem_cc_iff hV hR).mpr hb, heq,
       (isApplied_classModel_iff hV hR _ a b).mpr hed⟩⟩
 
@@ -242,7 +248,7 @@ theorem setMem_graphEdge_extGraph_iff (hR : IsRiegerClass V dom mem) {x : classD
 theorem kuratowskiPair_mem_graphEdge_extGraph_iff (hR : IsRiegerClass V dom mem)
     {x a b : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
-    kuratowskiPair hV a.1 b.1 ∈ₛ graphEdge hV (extGraph hV hR x) ↔
+    kuratowskiPair hV a.val b.val ∈ₛ graphEdge hV (extGraph hV hR x) ↔
       @setMem _ (classSetStructure V dom mem)
         (@kuratowskiPair _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) a b)
         (@graphEdge _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :=
@@ -253,7 +259,7 @@ theorem kuratowskiPair_mem_graphEdge_extGraph_iff (hR : IsRiegerClass V dom mem)
 /-- Child sets of `extGraph hV hR x` are the externalized child sets of `x` in `M`. -/
 theorem graphChildren_extGraph (hR : IsRiegerClass V dom mem) {x a : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
-    graphChildren hV (extGraph hV hR x) a.1 = classChildren hV hR
+    graphChildren hV (extGraph hV hR x) a.val = classChildren hV hR
       (@graphChildren _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x a) := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   refine ext_of_model hV fun b ↦ ?_
@@ -266,13 +272,13 @@ theorem graphChildren_extGraph (hR : IsRiegerClass V dom mem) {x a : classDom V 
 /-- Parent existence transfers between `x` in `M` and `extGraph hV hR x` in `V`. -/
 theorem hasParent_extGraph_iff (hR : IsRiegerClass V dom mem) {x a : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
-    HasParent hV (extGraph hV hR x) a.1 ↔
+    HasParent hV (extGraph hV hR x) a.val ↔
       @HasParent _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x a := by
   let _ := classSetStructure V dom mem; rw [hasParent_iff, hasParent_iff]
   exact ⟨fun ⟨u, hu, hed⟩ ↦ let ⟨hud, huv⟩ := (setMem_graphVert_extGraph_iff hV hR hx u).mp hu
       ⟨⟨u, hud⟩, huv,
         (kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hx (a := ⟨u, hud⟩) (b := a)).mp hed⟩,
-    fun ⟨u, hu, hed⟩ ↦ ⟨u.1, (val_setMem_graphVert_extGraph_iff hV hR hx).mpr hu,
+    fun ⟨u, hu, hed⟩ ↦ ⟨u.val, (val_setMem_graphVert_extGraph_iff hV hR hx).mpr hu,
       (kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hx).mpr hed⟩⟩
 
 /-- Parentless-pointhood transfers between `x` in `M` and `extGraph hV hR x` in `V`. -/
@@ -348,17 +354,17 @@ theorem foDefOn_extGraph (hR : IsRiegerClass V dom mem) :
           exists_congr fun _ ↦ exists_congr fun _ ↦ by simp only [Fin.snoc, Fin.castLT]; rfl)
   have hedge {xM : classDom V dom} (hdM : cDir hV hR xM) (p : V) :
       p ∈ₛ graphEdge hV (extGraph hV hR xM) ↔ isE p (graphVert hV (extGraph hV hR xM))
-        (graphEdge hM xM).1 :=
+        (graphEdge hM xM).val :=
     (setMem_graphEdge_extGraph_iff hV hR hdM p).trans ⟨fun ⟨a, b, heq, hed⟩ ↦ by
         obtain ⟨ha, hb⟩ := hdM.edge_mem hed
-        exact ⟨a.1, b.1, (val_setMem_graphVert_extGraph_iff hV hR hdM).mpr ha,
+        exact ⟨a.val, b.val, (val_setMem_graphVert_extGraph_iff hV hR hdM).mpr ha,
           (val_setMem_graphVert_extGraph_iff hV hR hdM).mpr hb, heq,
           (isApplied_classModel_iff hV hR _ a b).mpr hed⟩,
       fun ⟨a, b, ha, hb, heq, happ⟩ ↦ ⟨⟨a, ((setMem_graphVert_extGraph_iff hV hR hdM a).mp ha).1⟩,
         ⟨b, ((setMem_graphVert_extGraph_iff hV hR hdM b).mp hb).1⟩, heq,
         (isApplied_classModel_iff hV hR _ _ _).mp happ⟩⟩
-  have hdir_iff (xM : classDom V dom) : dirR.Realize Empty.elim ![xM.1] ↔ cDir hV hR xM := by
-    rw [show (![xM.1] : Fin 1 → V) = Subtype.val ∘ ![xM] by funext i; fin_cases i; rfl,
+  have hdir_iff (xM : classDom V dom) : dirR.Realize Empty.elim ![xM.val] ↔ cDir hV hR xM := by
+    rw [show (![xM.val] : Fin 1 → V) = Subtype.val ∘ ![xM] by funext i; fin_cases i; rfl,
       BoundedFormula.realize_relativizeSet, BoundedFormula.realize_isDirectedGraphB hM]; rfl
   refine hP_def.congr fun xs ↦ ⟨fun ⟨hx0, hb⟩ ↦ ⟨hx0, ?_⟩, fun ⟨hx0, hx1⟩ ↦ ⟨hx0, ?_⟩⟩
   · let xM : classDom V dom := ⟨xs 0, hx0⟩
@@ -373,8 +379,8 @@ theorem foDefOn_extGraph (hR : IsRiegerClass V dom mem) :
       have hpx_eq : (⟨px, hpx⟩ : classDom V dom) = graphPoint hM xM :=
         (BoundedFormula.realize_eqGraphPointB hM 0 1 Empty.elim _).mp
           ((realize_rel2 _ _ _).mp hpr)
-      have hex_val : ex = (graphEdge hM xM).1 := congrArg Subtype.val hex_eq
-      have hpx_val : px = (graphPoint hM xM).1 := congrArg Subtype.val hpx_eq
+      have hex_val : ex = (graphEdge hM xM).val := congrArg Subtype.val hex_eq
+      have hpx_val : px = (graphPoint hM xM).val := congrArg Subtype.val hpx_eq
       have hve_eq : ve = graphVert hV (extGraph hV hR xM) := graphVert_extGraph hV hR hdM ▸
         ext_of_model hV fun w ↦ (hve w).trans (by rw [setMem_classChildren_iff, ← hvx_eq])
       have hee_eq : ee = graphEdge hV (extGraph hV hR xM) := ext_of_model hV fun p ↦ (hee p).trans
@@ -383,12 +389,12 @@ theorem foDefOn_extGraph (hR : IsRiegerClass V dom mem) :
         ((isDirectedGraph_extGraph_iff hV hR).mpr hdM).mkGraph_eq]
   · let xM : classDom V dom := ⟨xs 0, hx0⟩
     by_cases hdM : cDir hV hR xM
-    · right; refine ⟨(hdir_iff xM).mpr hdM, _, _, _, _, _, (graphVert hM xM).2,
+    · right; refine ⟨(hdir_iff xM).mpr hdM, _, _, _, _, _, (graphVert hM xM).property,
         (realize_rel2 _ _ xM).mpr
           ((BoundedFormula.realize_eqGraphVertB hM 0 1 Empty.elim _).mpr rfl),
-        (graphEdge hM xM).2, (realize_rel2 _ _ xM).mpr
+        (graphEdge hM xM).property, (realize_rel2 _ _ xM).mpr
           ((BoundedFormula.realize_eqGraphEdgeB hM 0 1 Empty.elim _).mpr rfl),
-        (graphPoint hM xM).2, (realize_rel2 _ _ xM).mpr
+        (graphPoint hM xM).property, (realize_rel2 _ _ xM).mpr
           ((BoundedFormula.realize_eqGraphPointB hM 0 1 Empty.elim _).mpr rfl),
         fun w ↦ by rw [graphVert_extGraph hV hR hdM, setMem_classChildren_iff], hedge hdM, ?_⟩
       rw [hx1, ← mkGraph_def, ← graphPoint_extGraph hV hR hdM,
@@ -412,17 +418,17 @@ private noncomputable def extFn (hR : IsRiegerClass V dom mem) (A B f : classDom
     (FODefOn.ex (FODefOn.ex ((FODefOn.eq_kuratowskiPair hV 1 2 3).and (foDefOn_rel3 dom mem
       (BoundedFormula.isAppliedB (0 : Fin 3) 1 2) 0 2 3)))).congr fun _ ↦ by
         simp only [Fin.snoc, Fin.castLT]; rfl
-  FODefOn.sepSet hV hP ![f.1] (cartProd hV (classChildren hV hR A) (classChildren hV hR B))
+  FODefOn.sepSet hV hP ![f.val] (cartProd hV (classChildren hV hR A) (classChildren hV hR B))
 
 private lemma setMem_extFn_iff (hR : IsRiegerClass V dom mem) {A B f : classDom V dom} {p : V} :
     p ∈ₛ extFn hV hR A B f ↔ ∃ a b : classDom V dom,
       @setMem _ (classSetStructure V dom mem) a A ∧
-      @setMem _ (classSetStructure V dom mem) b B ∧ p = kuratowskiPair hV a.1 b.1 ∧
+      @setMem _ (classSetStructure V dom mem) b B ∧ p = kuratowskiPair hV a.val b.val ∧
       @setMem _ (classSetStructure V dom mem) (cPair hV hR a b) f := by
   dsimp only [extFn]; rw [FODefOn.setMem_sepSet_iff, setMem_cartProd_iff]
   refine ⟨fun ⟨⟨u, w, hu, hw, heq'⟩, _, _, heq, happ⟩ ↦ ?_,
-    fun ⟨a, b, ha, hb, heq, hab⟩ ↦ ⟨⟨a.1, b.1, (val_mem_cc_iff hV hR).mpr ha,
-      (val_mem_cc_iff hV hR).mpr hb, heq⟩, a.1, b.1, heq,
+    fun ⟨a, b, ha, hb, heq, hab⟩ ↦ ⟨⟨a.val, b.val, (val_mem_cc_iff hV hR).mpr ha,
+      (val_mem_cc_iff hV hR).mpr hb, heq⟩, a.val, b.val, heq,
       (isApplied_classModel_iff hV hR _ a b).mpr hab⟩⟩
   obtain ⟨rfl, rfl⟩ := (kuratowskiPair_inj hV).mp (heq'.symm.trans heq)
   exact ⟨_, _, ((mem_cc_iff hV hR).mp hu).2, ((mem_cc_iff hV hR).mp hw).2, heq',
@@ -432,13 +438,13 @@ private lemma extFn_isBijInto (hR : IsRiegerClass V dom mem) {A B f : classDom V
     (hf : @IsBijInto _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) f A B) :
     IsBijInto hV (extFn hV hR A B f) (classChildren hV hR A) (classChildren hV hR B) ∧
       ∀ a : classDom V dom, @setMem _ (classSetStructure V dom mem) a A →
-        fnApp hV (extFn hV hR A B f) a.1 =
-          (@fnApp _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) f a).1 := by
+        fnApp hV (extFn hV hR A B f) a.val =
+          (@fnApp _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) f a).val := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   have hmap : IsMapInto hV (extFn hV hR A B f) (classChildren hV hR A) (classChildren hV hR B) :=
     (isMapInto_iff hV).mpr ⟨fun p hp ↦ by
         obtain ⟨a, b, ha, hb, heq, _⟩ := (setMem_extFn_iff hV hR).mp hp
-        exact ⟨a.1, b.1, (val_mem_cc_iff hV hR).mpr ha, (val_mem_cc_iff hV hR).mpr hb, heq⟩,
+        exact ⟨a.val, b.val, (val_mem_cc_iff hV hR).mpr ha, (val_mem_cc_iff hV hR).mpr hb, heq⟩,
       fun x hx ↦ by
         obtain ⟨hxd, haM⟩ := (mem_cc_iff hV hR).mp hx
         obtain ⟨hm, hb⟩ := fnApp_mem_of_isMapInto hM hf.isMapInto haM
@@ -459,7 +465,7 @@ private lemma extFn_isBijInto (hR : IsRiegerClass V dom mem) {A B f : classDom V
       (hf.isInjOn a₁ a₂ b₁ ha₁ ha₂ hm1 ((Subtype.ext (hy1.symm.trans hy2) : b₁ = b₂) ▸ hm2))
   · obtain ⟨hy', hyM⟩ := (mem_cc_iff hV hR).mp hy
     obtain ⟨a, ha, ham⟩ := hf.isSurjOnto ⟨y, hy'⟩ hyM
-    exact ⟨a.1, (val_mem_cc_iff hV hR).mpr ha,
+    exact ⟨a.val, (val_mem_cc_iff hV hR).mpr ha,
       (setMem_extFn_iff hV hR).mpr ⟨a, _, ha, hyM, rfl, ham⟩⟩
 
 private noncomputable def intFn (hR : IsRiegerClass V dom mem)
@@ -479,11 +485,11 @@ private lemma kuratowskiPair_mem_intFn_iff (hR : IsRiegerClass V dom mem)
     {A B a b : classDom V dom} {fV : V} :
     @setMem _ (classSetStructure V dom mem) (cPair hV hR a b) (intFn hV hR A B fV) ↔
       @setMem _ (classSetStructure V dom mem) a A ∧
-      @setMem _ (classSetStructure V dom mem) b B ∧ kuratowskiPair hV a.1 b.1 ∈ₛ fV := by
+      @setMem _ (classSetStructure V dom mem) b B ∧ kuratowskiPair hV a.val b.val ∈ₛ fV := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   dsimp only [intFn]; rw [mem_realizeSep_iff hV hR]
   refine ⟨fun ⟨_, u, w, hu, hw, hm, hp⟩ ↦ ?_, fun ⟨ha, hb, hm⟩ ↦
-    ⟨(setMem_cartProd_iff hM).mpr ⟨a, b, ha, hb, rfl⟩, a.1, b.1, (val_mem_cc_iff hV hR).mpr ha,
+    ⟨(setMem_cartProd_iff hM).mpr ⟨a, b, ha, hb, rfl⟩, a.val, b.val, (val_mem_cc_iff hV hR).mpr ha,
       (val_mem_cc_iff hV hR).mpr hb, hm, (isPair_classModel_iff hV hR _ a b).mpr rfl⟩⟩
   obtain ⟨hu', huM⟩ := (mem_cc_iff hV hR).mp hu; obtain ⟨hw', hwM⟩ := (mem_cc_iff hV hR).mp hw
   obtain ⟨hau, hbw⟩ := (kuratowskiPair_inj hM).mp
@@ -496,7 +502,7 @@ private lemma intFn_isBijInto (hR : IsRiegerClass V dom mem) {A B : classDom V d
         (intFn hV hR A B fV) A B ∧
       ∀ a : classDom V dom, @setMem _ (classSetStructure V dom mem) a A →
         (@fnApp _ (classSetStructure V dom mem)
-          (hR.model_zfcMinusTheory hV) (intFn hV hR A B fV) a).1 = fnApp hV fV a.1 := by
+          (hR.model_zfcMinusTheory hV) (intFn hV hR A B fV) a).val = fnApp hV fV a.val := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   have hmap : @IsMapInto _ _ hM (intFn hV hR A B fV) A B := (isMapInto_iff hM).mpr
     ⟨fun p hp ↦ (setMem_cartProd_iff hM).mp
@@ -505,12 +511,12 @@ private lemma intFn_isBijInto (hR : IsRiegerClass V dom mem) {A B : classDom V d
       obtain ⟨hmV, hbV⟩ := fnApp_mem_of_isMapInto hV hf.isMapInto ((val_mem_cc_iff hV hR).mpr ha)
       exact ⟨⟨_, ((mem_cc_iff hV hR).mp hbV).1⟩, (kuratowskiPair_mem_intFn_iff hV hR).mpr
         ⟨ha, ((mem_cc_iff hV hR).mp hbV).2, hmV⟩, fun y hy ↦ Subtype.ext ((isMapInto_isFn hV
-          hf.isMapInto).2 a.1 y.1 _ ((kuratowskiPair_mem_intFn_iff hV hR).mp hy).2.2 hmV)⟩⟩
-  refine ⟨(isBijInto_iff hM).mpr ⟨hmap, fun a₁ a₂ y ha₁ ha₂ h1 h2 ↦ Subtype.ext (hf.isInjOn a₁.1
-    a₂.1 y.1 ((val_mem_cc_iff hV hR).mpr ha₁) ((val_mem_cc_iff hV hR).mpr ha₂)
+          hf.isMapInto).2 a.val y.val _ ((kuratowskiPair_mem_intFn_iff hV hR).mp hy).2.2 hmV)⟩⟩
+  refine ⟨(isBijInto_iff hM).mpr ⟨hmap, fun a₁ a₂ y ha₁ ha₂ h1 h2 ↦ Subtype.ext (hf.isInjOn a₁.val
+    a₂.val y.val ((val_mem_cc_iff hV hR).mpr ha₁) ((val_mem_cc_iff hV hR).mpr ha₂)
     ((kuratowskiPair_mem_intFn_iff hV hR).mp h1).2.2
     ((kuratowskiPair_mem_intFn_iff hV hR).mp h2).2.2), fun b hb ↦ ?_⟩, fun a ha ↦ ?_⟩
-  · obtain ⟨x, hx, hfx⟩ := hf.isSurjOnto b.1 ((val_mem_cc_iff hV hR).mpr hb)
+  · obtain ⟨x, hx, hfx⟩ := hf.isSurjOnto b.val ((val_mem_cc_iff hV hR).mpr hb)
     exact ⟨⟨x, ((mem_cc_iff hV hR).mp hx).1⟩, ((mem_cc_iff hV hR).mp hx).2,
       (kuratowskiPair_mem_intFn_iff hV hR).mpr ⟨((mem_cc_iff hV hR).mp hx).2, hb, hfx⟩⟩
   · obtain ⟨hmV, hbV⟩ := fnApp_mem_of_isMapInto hV hf.isMapInto ((val_mem_cc_iff hV hR).mpr ha)
@@ -548,7 +554,7 @@ private lemma mem_of_isGraphPath_closed {W : Type u} [Language.set.Structure W]
 /-- Reachability in `extGraph hV hR x` agrees with reachability in `x` inside `M`. -/
 theorem reachableInGraph_extGraph_iff (hR : IsRiegerClass V dom mem) {x a b : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) :
-    ReachableInGraph hV (extGraph hV hR x) a.1 b.1 ↔
+    ReachableInGraph hV (extGraph hV hR x) a.val b.val ↔
       @ReachableInGraph _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x a b := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV; constructor
   · intro hr; obtain ⟨_, _, hp⟩ := (reachableInGraph_iff hV).mp hr
@@ -571,9 +577,9 @@ theorem reachableInGraph_extGraph_iff (hR : IsRiegerClass V dom mem) {x a b : cl
     have hp' := (isGraphPath_iff hM).mp hp
     have haV := (val_setMem_graphVert_extGraph_iff hV hR hx).mpr
       (hp'.2.2.1 ▸ (fnApp_mem_of_isMapInto hM hp'.2.1 (omegaSet_zero_mem_succ hM hp'.1)).2)
-    let S := realizeClassSet hV hR (graphVert hV (descSubgraph hV (extGraph hV hR x) a.1))
-    have hS {z : classDom V dom} : z ∈ₛ S ↔ z.1 ∈ₛ graphVert hV (extGraph hV hR x) ∧
-        ReachableInGraph hV (extGraph hV hR x) a.1 z.1 := by
+    let S := realizeClassSet hV hR (graphVert hV (descSubgraph hV (extGraph hV hR x) a.val))
+    have hS {z : classDom V dom} : z ∈ₛ S ↔ z.val ∈ₛ graphVert hV (extGraph hV hR x) ∧
+        ReachableInGraph hV (extGraph hV hR x) a.val z.val := by
       dsimp only [S]; rw [classDom_setMem_iff, mem_realizeClassSet_iff,
         setMem_graphVert_descSubgraph_iff]
     exact (hS.mp (mem_of_isGraphPath_closed hM hp (S := S)
@@ -590,7 +596,7 @@ theorem isAPG_extGraph_iff (hR : IsRiegerClass V dom mem) {x : classDom V dom} :
   by_cases hx : cDir hV hR x
   · rw [isAPG_iff hV, isAPG_iff hM, isDirectedGraph_extGraph_iff hV hR]
     refine and_congr_right fun _ ↦ ⟨fun hacc a ha ↦ ?_, fun hacc a ha ↦ ?_⟩
-    · have hr := hacc a.1 ((val_setMem_graphVert_extGraph_iff hV hR hx).mpr ha)
+    · have hr := hacc a.val ((val_setMem_graphVert_extGraph_iff hV hR hx).mpr ha)
       rwa [graphPoint_extGraph hV hR hx, reachableInGraph_extGraph_iff hV hR hx] at hr
     · obtain ⟨had, haM⟩ := (setMem_graphVert_extGraph_iff hV hR hx a).mp ha
       rw [graphPoint_extGraph hV hR hx]
@@ -604,13 +610,13 @@ theorem extGraph_descSubgraph (hR : IsRiegerClass V dom mem) {x a : classDom V d
     (ha : @setMem _ (classSetStructure V dom mem) a
       (@graphVert _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x)) :
     extGraph hV hR (@descSubgraph _ (classSetStructure V dom mem)
-      (hR.model_zfcMinusTheory hV) x a) = descSubgraph hV (extGraph hV hR x) a.1 := by
+      (hR.model_zfcMinusTheory hV) x a) = descSubgraph hV (extGraph hV hR x) a.val := by
   let _ := classSetStructure V dom mem; let hM := hR.model_zfcMinusTheory hV
   let dx := cDesc hV hR x a; have hdx := isDirectedGraph_descSubgraph hM hx ha
   have hdv := isDirectedGraph_descSubgraph hV ((isDirectedGraph_extGraph_iff hV hR).mpr hx)
     ((val_setMem_graphVert_extGraph_iff hV hR hx).mpr ha)
   have hv_eq : graphVert hV (extGraph hV hR dx) =
-      graphVert hV (descSubgraph hV (extGraph hV hR x) a.1) := ext_of_model hV fun b ↦ by
+      graphVert hV (descSubgraph hV (extGraph hV hR x) a.val) := ext_of_model hV fun b ↦ by
     rw [setMem_graphVert_extGraph_iff hV hR hdx, setMem_graphVert_descSubgraph_iff,
       setMem_graphVert_extGraph_iff hV hR hx]
     exact ⟨fun ⟨hbd, hm⟩ ↦ let ⟨hbv, hr⟩ := (setMem_graphVert_descSubgraph_iff hM).mp hm
@@ -618,7 +624,7 @@ theorem extGraph_descSubgraph (hR : IsRiegerClass V dom mem) {x a : classDom V d
       fun ⟨⟨hbd, hbv⟩, hr⟩ ↦ ⟨hbd, (setMem_graphVert_descSubgraph_iff hM).mpr
         ⟨hbv, (reachableInGraph_extGraph_iff hV hR hx).mp hr⟩⟩⟩
   have he_eq : graphEdge hV (extGraph hV hR dx) =
-      graphEdge hV (descSubgraph hV (extGraph hV hR x) a.1) :=
+      graphEdge hV (descSubgraph hV (extGraph hV hR x) a.val) :=
     ext_of_model hV fun p ↦ ⟨fun hp ↦ by
       obtain ⟨_, _, rfl, hed⟩ := (setMem_graphEdge_extGraph_iff hV hR hdx p).mp hp
       obtain ⟨hed_x, hu, hw⟩ := (kuratowskiPair_mem_graphEdge_descSubgraph_iff hM).mp hed
@@ -653,7 +659,7 @@ theorem isGraphIso_extGraph_iff (hR : IsRiegerClass V dom mem) {x y : classDom V
       ⟨hbjM, Subtype.ext ((happM _ hx.point_mem).trans ?_), fun a b ha hb ↦ ?_⟩⟩
     · rw [← graphPoint_extGraph hV hR hxd, hptV, graphPoint_extGraph hV hR hyd]
     · rw [← kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hxd,
-        hedgeV a.1 b.1 ((val_setMem_graphVert_extGraph_iff hV hR hxd).mpr ha)
+        hedgeV a.val b.val ((val_setMem_graphVert_extGraph_iff hV hR hxd).mpr ha)
           ((val_setMem_graphVert_extGraph_iff hV hR hxd).mpr hb), ← happM a ha,
         ← happM b hb, kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hyd]
   · rintro ⟨fM, hf⟩; obtain ⟨hbjM, hptM, hedgeM⟩ := (isGraphIsoFun_iff hM).mp hf
@@ -695,16 +701,16 @@ private lemma children_rel_iff (hR : IsRiegerClass V dom mem) {u w : classDom V 
           @setMem _ (classSetStructure V dom mem) ⟨z, hz⟩ (ptChildrenM hV hR g) := by
     rw [graphPoint_extGraph hV hR hg, graphChildren_extGraph hV hR hg, mem_cc_iff hV hR]
   have hcv {g a : classDom V dom} (hg : cDir hV hR g) :
-      a.1 ∈ₛ graphChildren hV (extGraph hV hR g) (graphPoint hV (extGraph hV hR g)) ↔
+      a.val ∈ₛ graphChildren hV (extGraph hV hR g) (graphPoint hV (extGraph hV hR g)) ↔
         @setMem _ (classSetStructure V dom mem) a (ptChildrenM hV hR g) := by
     rw [graphPoint_extGraph hV hR hg, graphChildren_extGraph hV hR hg, val_mem_cc_iff hV hR]
   refine ⟨fun h1 a ha ↦ ?_, fun h1 a₀ ha₀ ↦ ?_⟩
-  · obtain ⟨b₀, hbV, hrelV⟩ := h1 a.1 ((hcv hu).mpr ha); obtain ⟨hbd, hb_m⟩ := (hcw hw b₀).mp hbV
+  · obtain ⟨b₀, hbV, hrelV⟩ := h1 a.val ((hcv hu).mpr ha); obtain ⟨hbd, hb_m⟩ := (hcw hw b₀).mp hbV
     rw [← extGraph_descSubgraph hV hR hu ((setMem_graphChildren_iff hM).mp ha).1,
       ← extGraph_descSubgraph hV hR hw ((setMem_graphChildren_iff hM).mp hb_m).1] at hrelV
     exact ⟨⟨b₀, hbd⟩, hb_m, (hrel a ⟨b₀, hbd⟩ ha hb_m).mp hrelV⟩
   · obtain ⟨had, ha_m⟩ := (hcw hu a₀).mp ha₀; obtain ⟨b, hb_m, hrelM⟩ := h1 ⟨a₀, had⟩ ha_m
-    refine ⟨b.1, (hcv hw).mpr hb_m, ?_⟩
+    refine ⟨b.val, (hcv hw).mpr hb_m, ?_⟩
     rw [← extGraph_descSubgraph hV hR hu ((setMem_graphChildren_iff hM).mp ha_m).1,
       ← extGraph_descSubgraph hV hR hw ((setMem_graphChildren_iff hM).mp hb_m).1]
     exact (hrel ⟨a₀, had⟩ b ha_m hb_m).mpr hrelM
@@ -737,7 +743,7 @@ private lemma vert_pred_iff_of_extGraph (hR : IsRiegerClass V dom mem) {x : clas
         (@graphVert _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) →
       @setMem _ (classSetStructure V dom mem) a₂
         (@graphVert _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) →
-      (PV a₁.1 a₂.1 ↔ PM a₁ a₂)) :
+      (PV a₁.val a₂.val ↔ PM a₁ a₂)) :
     (∀ a₁ a₂ : V, a₁ ∈ₛ graphVert hV (extGraph hV hR x) →
       a₂ ∈ₛ graphVert hV (extGraph hV hR x) → PV a₁ a₂ → a₁ = a₂) ↔
     (∀ a₁ a₂ : classDom V dom,
@@ -746,7 +752,7 @@ private lemma vert_pred_iff_of_extGraph (hR : IsRiegerClass V dom mem) {x : clas
       @setMem _ (classSetStructure V dom mem) a₂
         (@graphVert _ (classSetStructure V dom mem) (hR.model_zfcMinusTheory hV) x) →
       PM a₁ a₂ → a₁ = a₂) :=
-  ⟨fun hext a₁ a₂ h1 h2 hm ↦ Subtype.ext (hext a₁.1 a₂.1
+  ⟨fun hext a₁ a₂ h1 h2 hm ↦ Subtype.ext (hext a₁.val a₂.val
       ((val_setMem_graphVert_extGraph_iff hV hR hx).mpr h1)
       ((val_setMem_graphVert_extGraph_iff hV hR hx).mpr h2) ((hrel a₁ a₂ h1 h2).mpr hm)),
     fun hext a₁ a₂ h1 h2 hm ↦ by
@@ -792,7 +798,7 @@ private lemma isGraphIso_extGraph_rootExt (hR : IsRiegerClass V dom mem) {x : cl
       rwa [graphPoint_extGraph hV hR hx', hasParent_extGraph_iff hV hR hx']
     let pV := freshElem hV (graphVert hV g); let pM := freshElem hM (graphVert hM x)
     have hpV_not : ¬ (pV ∈ₛ graphVert hV g) := freshElem_not_setMem hV _
-    have hpM_not : ¬ (pM.1 ∈ₛ graphVert hV g) :=
+    have hpM_not : ¬ (pM.val ∈ₛ graphVert hV g) :=
       fun hm ↦ freshElem_not_setMem hM _ ((val_setMem_graphVert_extGraph_iff hV hR hx').mp hm)
     let rV := rootExt hV g; let rM := extGraph hV hR (rootExt hM x)
     have hrM_dir := (isAPG_rootExt hM hx).isDirectedGraph
@@ -800,7 +806,7 @@ private lemma isGraphIso_extGraph_rootExt (hR : IsRiegerClass V dom mem) {x : cl
       dsimp only [rV]
       rw [rootExt_of_hasParent hV hpV, graphVert_mkGraph, setMem_unionSet_iff,
         setMem_singletonSet_iff]
-    have hV_rM (z : V) : z ∈ₛ graphVert hV rM ↔ z ∈ₛ graphVert hV g ∨ z = pM.1 := by
+    have hV_rM (z : V) : z ∈ₛ graphVert hV rM ↔ z ∈ₛ graphVert hV g ∨ z = pM.val := by
       dsimp only [rM]
       rw [setMem_graphVert_extGraph_iff hV hR hrM_dir, rootExt_of_hasParent hM hp,
         graphVert_mkGraph]
@@ -810,36 +816,37 @@ private lemma isGraphIso_extGraph_rootExt (hR : IsRiegerClass V dom mem) {x : cl
       rintro (hm | rfl)
       · obtain ⟨d, m⟩ := (setMem_graphVert_extGraph_iff hV hR hx' z).mp hm
         exact ⟨d, (setMem_unionSet_iff hM).mpr (Or.inl m)⟩
-      · exact ⟨pM.2, (setMem_unionSet_iff hM).mpr (Or.inr ((setMem_singletonSet_iff hM).mpr rfl))⟩
+      · exact ⟨pM.property, (setMem_unionSet_iff hM).mpr (Or.inr
+          ((setMem_singletonSet_iff hM).mpr rfl))⟩
     have hE_rV (u w : V) : kuratowskiPair hV u w ∈ₛ graphEdge hV rV ↔
         kuratowskiPair hV u w ∈ₛ graphEdge hV g ∨
           (u = pV ∧ w ∈ₛ graphChildren hV g (graphPoint hV g)) := by
       dsimp only [rV]
       rw [rootExt_of_hasParent hV hpV, graphEdge_mkGraph, setMem_unionSet_iff,
         pair_mem_sing_prod hV]
-    have hE_rM (a b : classDom V dom) : kuratowskiPair hV a.1 b.1 ∈ₛ graphEdge hV rM ↔
-        kuratowskiPair hV a.1 b.1 ∈ₛ graphEdge hV g ∨
-          (a = pM ∧ b.1 ∈ₛ graphChildren hV g (graphPoint hV g)) := by
+    have hE_rM (a b : classDom V dom) : kuratowskiPair hV a.val b.val ∈ₛ graphEdge hV rM ↔
+        kuratowskiPair hV a.val b.val ∈ₛ graphEdge hV g ∨
+          (a = pM ∧ b.val ∈ₛ graphChildren hV g (graphPoint hV g)) := by
       dsimp only [rM]; rw [kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hrM_dir,
         rootExt_of_hasParent hM hp, graphEdge_mkGraph, setMem_unionSet_iff, pair_mem_sing_prod hM,
         kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hx', graphPoint_extGraph hV hR hx',
         graphChildren_extGraph hV hR hx', val_mem_cc_iff hV hR]
-    let f := insertSet hV (kuratowskiPair hV pV pM.1) (idFn hV (graphVert hV g))
+    let f := insertSet hV (kuratowskiPair hV pV pM.val) (idFn hV (graphVert hV g))
     have hf_pair {u w : V} : kuratowskiPair hV u w ∈ₛ f ↔
-        (u = pV ∧ w = pM.1) ∨ (u ∈ₛ graphVert hV g ∧ w = u) := by
+        (u = pV ∧ w = pM.val) ∨ (u ∈ₛ graphVert hV g ∧ w = u) := by
       dsimp only [f]; rw [setMem_insertSet_iff, setMem_idFn_iff, kuratowskiPair_inj hV]
       exact or_congr_right ⟨fun ⟨a, ha, he⟩ ↦ by
           obtain ⟨rfl, h2⟩ := (kuratowskiPair_inj hV).mp he; exact ⟨ha, h2⟩,
         fun ⟨hu, hw⟩ ↦ ⟨u, hu, hw ▸ rfl⟩⟩
     have hmap : IsMapInto hV f (graphVert hV rV) (graphVert hV rM) := (isMapInto_iff hV).mpr
       ⟨fun p hp ↦ (setMem_insertSet_iff hV).mp hp |>.elim
-          (· ▸ ⟨pV, pM.1, (hV_rV pV).mpr (Or.inr rfl), (hV_rM pM.1).mpr (Or.inr rfl), rfl⟩)
+          (· ▸ ⟨pV, pM.val, (hV_rV pV).mpr (Or.inr rfl), (hV_rM pM.val).mpr (Or.inr rfl), rfl⟩)
           fun hm ↦ let ⟨a, ha, h⟩ := (setMem_idFn_iff hV).mp hm
             h ▸ ⟨a, a, (hV_rV a).mpr (Or.inl ha), (hV_rM a).mpr (Or.inl ha), rfl⟩,
         fun z hz ↦ (hV_rV z).mp hz |>.elim
           (fun hzg ↦ ⟨z, hf_pair.mpr (Or.inr ⟨hzg, rfl⟩), fun y hy ↦ (hf_pair.mp hy).elim
             (fun h ↦ (hpV_not (h.1 ▸ hzg)).elim) (·.2)⟩)
-          fun h ↦ h ▸ ⟨pM.1, hf_pair.mpr (Or.inl ⟨rfl, rfl⟩), fun y hy ↦ (hf_pair.mp hy).elim
+          fun h ↦ h ▸ ⟨pM.val, hf_pair.mpr (Or.inl ⟨rfl, rfl⟩), fun y hy ↦ (hf_pair.mp hy).elim
             (·.2) (fun h ↦ (hpV_not h.1).elim)⟩⟩
     have happ_pt := fnApp_eq_of_mem hV (isMapInto_isFn hV hmap) (hf_pair.mpr (Or.inl ⟨rfl, rfl⟩))
     have happ_g {a : V} (ha : a ∈ₛ graphVert hV g) : fnApp hV f a = a :=
@@ -857,13 +864,13 @@ private lemma isGraphIso_extGraph_rootExt (hR : IsRiegerClass V dom mem) {x : cl
       (isAPG_extGraph_iff hV hR).mpr (isAPG_rootExt hM hx), f,
       (isGraphIsoFun_iff hV).mpr ⟨hbij, ?_, fun u w hu hw ↦ ?_⟩⟩
     · rw [show graphPoint hV rV = pV by dsimp only [rV]; rw [rootExt_of_hasParent hV hpV,
-          graphPoint_mkGraph], show graphPoint hV rM = pM.1 by
+          graphPoint_mkGraph], show graphPoint hV rM = pM.val by
           dsimp only [rM]; rw [graphPoint_extGraph hV hR hrM_dir, rootExt_of_hasParent hM hp,
             graphPoint_mkGraph], happ_pt]
     · have hnoV (u' : V) : ¬ kuratowskiPair hV u' pV ∈ₛ graphEdge hV rV := fun h ↦
         (hE_rV u' pV).mp h |>.elim (fun h ↦ hpV_not (hg.edge_mem h).2)
           (fun h ↦ hpV_not ((setMem_graphChildren_iff hV).mp h.2).1)
-      have hnoM (a' : classDom V dom) : ¬ kuratowskiPair hV a'.1 pM.1 ∈ₛ graphEdge hV rM :=
+      have hnoM (a' : classDom V dom) : ¬ kuratowskiPair hV a'.val pM.val ∈ₛ graphEdge hV rM :=
         fun h ↦ (hE_rM a' pM).mp h |>.elim (fun h ↦ hpM_not (hg.edge_mem h).2)
           (fun h ↦ hpM_not ((setMem_graphChildren_iff hV).mp h.2).1)
       rcases (hV_rV w).mp hw with hwg | rfl <;> rcases (hV_rV u).mp hu with hug | rfl
@@ -922,7 +929,7 @@ private lemma foDefOn_extQuad (hR : IsRiegerClass V dom mem) {Q : (Fin 6 → V) 
 internal relation on `descSubgraphSet (extGraph x) ∪ descSubgraphSet (extGraph y)` in `V`. -/
 noncomputable def extDescRel (hR : IsRiegerClass V dom mem) (x y B_M : classDom V dom) : V :=
   FODefOn.sepSet hV (foDefOn_extQuad hV hR ((FODefOn.eq_kuratowskiPair hV 1 4 5).and
-    (foDefOn_rel3 dom mem (BoundedFormula.isAppliedB (0 : Fin 3) 1 2) 0 2 3))) ![B_M.1]
+    (foDefOn_rel3 dom mem (BoundedFormula.isAppliedB (0 : Fin 3) 1 2) 0 2 3))) ![B_M.val]
     (cartProd hV (descUnionV hV hR x y) (descUnionV hV hR x y))
 
 private lemma mem_descUnion_iff (hR : IsRiegerClass V dom mem) {x y : classDom V dom}
@@ -933,9 +940,11 @@ private lemma mem_descUnion_iff (hR : IsRiegerClass V dom mem) {x y : classDom V
   rw [setMem_unionSet_iff]; rcases (setMem_unionSet_iff hM).mp hu with h | h <;>
     obtain ⟨a, ha, rfl⟩ := (setMem_descSubgraphSet_iff hM).mp h
   exacts [⟨isDirectedGraph_descSubgraph hM hx ha, Or.inl ((setMem_descSubgraphSet_iff hV).mpr
-    ⟨a.1, (val_setMem_graphVert_extGraph_iff hV hR hx).mpr ha, extGraph_descSubgraph hV hR hx ha⟩)⟩,
+    ⟨a.val, (val_setMem_graphVert_extGraph_iff hV hR hx).mpr ha, extGraph_descSubgraph hV hR hx
+        ha⟩)⟩,
     ⟨isDirectedGraph_descSubgraph hM hy ha, Or.inr ((setMem_descSubgraphSet_iff hV).mpr
-    ⟨a.1, (val_setMem_graphVert_extGraph_iff hV hR hy).mpr ha, extGraph_descSubgraph hV hR hy ha⟩)⟩]
+    ⟨a.val, (val_setMem_graphVert_extGraph_iff hV hR hy).mpr ha, extGraph_descSubgraph hV hR hy
+        ha⟩)⟩]
 
 private lemma mem_extDescUnion_iff (hR : IsRiegerClass V dom mem) {x y : classDom V dom}
     (hx : cDir hV hR x) (hy : cDir hV hR y) {w : V} (hw : w ∈ₛ descUnionV hV hR x y) :
@@ -985,7 +994,8 @@ theorem kuratowskiPair_mem_extDescRel_iff (hR : IsRiegerClass V dom mem)
       (heq2 ▸ (isDirectedGraph_extGraph_iff hV hR).mpr hwd)
     rw [extGraph_inj hV hR hud hu₀d heq1, extGraph_inj hV hR hwd hw₀d heq2]
     exact (isApplied_classModel_iff hV hR B_M ⟨u₀, hu₀⟩ ⟨w₀, hw₀⟩).mp happ
-  · exact fun h ↦ ⟨⟨_, _, huV, hwV, rfl⟩, u.1, w.1, _, _, ⟨u.2, rfl⟩, ⟨w.2, rfl⟩, rfl,
+  · exact fun h ↦ ⟨⟨_, _, huV, hwV, rfl⟩, u.val, w.val, _, _, ⟨u.property, rfl⟩, ⟨w.property,
+      rfl⟩, rfl,
       (isApplied_classModel_iff hV hR B_M u w).mpr h⟩
 
 /-- Internalize an external relation `B_V` on
@@ -1031,8 +1041,9 @@ theorem kuratowskiPair_mem_intDescRel_iff (hR : IsRiegerClass V dom mem)
     obtain ⟨rfl, rfl⟩ := (kuratowskiPair_inj hM).mp
       ((isPair_classModel_iff hV hR (@kuratowskiPair _ _ hM u w) ⟨u₀, hu₀⟩ ⟨w₀, hw₀⟩).mp hpair)
     exact hmem
-  · exact fun h ↦ ⟨(setMem_cartProd_iff hM).mpr ⟨u, w, hu, hw, rfl⟩, u.1, w.1, _, _, ⟨u.2, rfl⟩,
-      ⟨w.2, rfl⟩, h, (isPair_classModel_iff hV hR _ u w).mpr rfl⟩
+  · exact fun h ↦ ⟨(setMem_cartProd_iff hM).mpr ⟨u, w, hu, hw, rfl⟩, u.val, w.val, _, _,
+      ⟨u.property, rfl⟩,
+      ⟨w.property, rfl⟩, h, (isPair_classModel_iff hV hR _ u w).mpr rfl⟩
 
 private lemma descUnion_all_isAPG (hR : IsRiegerClass V dom mem) {x y : classDom V dom}
     (hx : cAPG hV hR x) (hy : cAPG hV hR y) :
@@ -1219,15 +1230,15 @@ def IsTransitiveRiegerClass (V : Type u) [Language.set.Structure V]
     (dom : Language.set.BoundedFormula Empty 1)
     (mem : Language.set.BoundedFormula Empty 2) : Prop :=
   IsRiegerClass V dom mem ∧
-    (∀ x : classDom V dom, ∀ y : V, y ∈ₛ x.1 → dom.Realize Empty.elim ![y]) ∧
-    ∀ x y : classDom V dom, mem.Realize Empty.elim ![x.1, y.1] ↔ x.1 ∈ₛ y.1
+    (∀ x : classDom V dom, ∀ y : V, y ∈ₛ x.val → dom.Realize Empty.elim ![y]) ∧
+    ∀ x y : classDom V dom, mem.Realize Empty.elim ![x.val, y.val] ↔ x.val ∈ₛ y.val
 
 /-- Characterization of `IsTransitiveRiegerClass`. -/
 @[simp] theorem isTransitiveRiegerClass_iff {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2} :
     IsTransitiveRiegerClass V dom mem ↔ IsRiegerClass V dom mem ∧
-      (∀ x : classDom V dom, ∀ y : V, y ∈ₛ x.1 → dom.Realize Empty.elim ![y]) ∧
-      ∀ x y : classDom V dom, mem.Realize Empty.elim ![x.1, y.1] ↔ x.1 ∈ₛ y.1 := Iff.rfl
+      (∀ x : classDom V dom, ∀ y : V, y ∈ₛ x.val → dom.Realize Empty.elim ![y]) ∧
+      ∀ x y : classDom V dom, mem.Realize Empty.elim ![x.val, y.val] ↔ x.val ∈ₛ y.val := Iff.rfl
 
 /-- Underlying `IsRiegerClass` projection of `IsTransitiveRiegerClass`. -/
 theorem IsTransitiveRiegerClass.isRiegerClass {V : Type u} [Language.set.Structure V]
@@ -1238,13 +1249,13 @@ theorem IsTransitiveRiegerClass.isRiegerClass {V : Type u} [Language.set.Structu
 theorem IsTransitiveRiegerClass.mem_dom {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2}
     (hT : IsTransitiveRiegerClass V dom mem) {x : classDom V dom} {y : V}
-    (hy : y ∈ₛ x.1) : dom.Realize Empty.elim ![y] := hT.2.1 x y hy
+    (hy : y ∈ₛ x.val) : dom.Realize Empty.elim ![y] := hT.2.1 x y hy
 
 /-- Membership-agreement projection of `IsTransitiveRiegerClass`. -/
 theorem IsTransitiveRiegerClass.mem_iff {V : Type u} [Language.set.Structure V]
     {dom : Language.set.BoundedFormula Empty 1} {mem : Language.set.BoundedFormula Empty 2}
     (hT : IsTransitiveRiegerClass V dom mem) (x y : classDom V dom) :
-    mem.Realize Empty.elim ![x.1, y.1] ↔ x.1 ∈ₛ y.1 := hT.2.2 x y
+    mem.Realize Empty.elim ![x.val, y.val] ↔ x.val ∈ₛ y.val := hT.2.2 x y
 
 /-- For any transitive Rieger class `(dom, mem)`, graph externalization is the identity on
 internal directed pointed graphs: `extGraph hV hT.isRiegerClass x = x.1`. -/
@@ -1254,36 +1265,37 @@ theorem extGraph_eq_val_of_isTransitiveRiegerClass {V : Type u} [Language.set.St
     {x : classDom V dom}
     (hx : @IsDirectedGraph _ (classSetStructure V dom mem)
       (hT.isRiegerClass.model_zfcMinusTheory hV) x) :
-    extGraph hV hT.isRiegerClass x = x.1 := by
+    extGraph hV hT.isRiegerClass x = x.val := by
   let _ := classSetStructure V dom mem; let hR := hT.isRiegerClass
   let hM := hR.model_zfcMinusTheory hV
-  have hchild (z : classDom V dom) : classChildren hV hR z = z.1 := ext_of_model hV fun w ↦
+  have hchild (z : classDom V dom) : classChildren hV hR z = z.val := ext_of_model hV fun w ↦
     (setMem_classChildren_iff hV hR).trans ⟨fun ⟨hw, hm⟩ ↦ (hT.mem_iff ⟨w, hw⟩ z).mp hm,
       fun hwx ↦ ⟨hT.mem_dom hwx, (hT.mem_iff ⟨w, hT.mem_dom hwx⟩ z).mpr hwx⟩⟩
-  have hmem_v {s : classDom V dom} {Q : V → Prop} (hQ : ∀ z : classDom V dom, z ∈ₛ s ↔ Q z.1)
-      (hQd : ∀ w, Q w → dom.Realize Empty.elim ![w]) (w : V) : w ∈ₛ s.1 ↔ Q w :=
+  have hmem_v {s : classDom V dom} {Q : V → Prop} (hQ : ∀ z : classDom V dom, z ∈ₛ s ↔ Q z.val)
+      (hQd : ∀ w, Q w → dom.Realize Empty.elim ![w]) (w : V) : w ∈ₛ s.val ↔ Q w :=
     ⟨fun hw ↦ (hQ ⟨w, hT.mem_dom hw⟩).mp (classDom_setMem_iff.mpr ((hT.mem_iff _ _).mpr hw)),
       fun hq ↦ (hT.mem_iff ⟨w, hQd w hq⟩ s).mp (classDom_setMem_iff.mp ((hQ _).mpr hq))⟩
-  have hpair_val (a b : classDom V dom) : (kuratowskiPair hM a b).1 = kuratowskiPair hV a.1 b.1 :=
+  have hpair_val (a b : classDom V dom) : (kuratowskiPair hM a b).val =
+      kuratowskiPair hV a.val b.val :=
     let ⟨sM, tM, hsM, htM, hpM⟩ := isKuratowskiPair_kuratowskiPair hM a b
-    (isKuratowskiPair_iff_eq hV).mp ⟨sM.1, tM.1,
-      hmem_v (fun z ↦ (hsM z).trans Subtype.ext_iff) (fun _ h ↦ h ▸ a.2),
+    (isKuratowskiPair_iff_eq hV).mp ⟨sM.val, tM.val,
+      hmem_v (fun z ↦ (hsM z).trans Subtype.ext_iff) (fun _ h ↦ h ▸ a.property),
       hmem_v (fun z ↦ (htM z).trans (or_congr Subtype.ext_iff Subtype.ext_iff))
-        (fun _ h ↦ h.elim (· ▸ a.2) (· ▸ b.2)),
+        (fun _ h ↦ h.elim (· ▸ a.property) (· ▸ b.property)),
       hmem_v (fun z ↦ (hpM z).trans (or_congr Subtype.ext_iff Subtype.ext_iff))
-        (fun _ h ↦ h.elim (· ▸ sM.2) (· ▸ tM.2))⟩
-  have he_eq : graphEdge hV (extGraph hV hR x) = (graphEdge hM x).1 := ext_of_model hV fun p ↦
+        (fun _ h ↦ h.elim (· ▸ sM.property) (· ▸ tM.property))⟩
+  have he_eq : graphEdge hV (extGraph hV hR x) = (graphEdge hM x).val := ext_of_model hV fun p ↦
     ⟨fun hp ↦ let ⟨a, b, heq, hed⟩ := (setMem_graphEdge_extGraph_iff hV hR hx p).mp hp
       heq ▸ hpair_val a b ▸ (hT.mem_iff (kuratowskiPair hM a b) (graphEdge hM x)).mp
         (classDom_setMem_iff.mp hed), fun hp ↦ by
       have hpM : ⟨p, hT.mem_dom hp⟩ ∈ₛ graphEdge hM x :=
         classDom_setMem_iff.mpr ((hT.mem_iff ⟨p, hT.mem_dom hp⟩ _).mpr hp)
       obtain ⟨a, b, -, -, heq⟩ := ((isRelOn_iff hM).mp hx.edge_isRelOn) _ hpM
-      have heq_V : p = kuratowskiPair hV a.1 b.1 :=
+      have heq_V : p = kuratowskiPair hV a.val b.val :=
         (congrArg Subtype.val heq).trans (hpair_val a b)
       rw [heq_V, kuratowskiPair_mem_graphEdge_extGraph_iff hV hR hx]; exact heq ▸ hpM⟩
-  have hmk : (mkGraph hM (graphVert hM x) (graphEdge hM x) (graphPoint hM x)).1 =
-      mkGraph hV (graphVert hM x).1 (graphEdge hM x).1 (graphPoint hM x).1 := by
+  have hmk : (mkGraph hM (graphVert hM x) (graphEdge hM x) (graphPoint hM x)).val =
+      mkGraph hV (graphVert hM x).val (graphEdge hM x).val (graphPoint hM x).val := by
     rw [mkGraph_def hM, mkGraph_def hV, hpair_val, hpair_val]
   rw [← ((isDirectedGraph_extGraph_iff hV hR).mpr hx).mkGraph_eq, graphVert_extGraph hV hR hx,
     hchild, he_eq, graphPoint_extGraph hV hR hx, ← hmk, hx.mkGraph_eq]
@@ -1292,14 +1304,14 @@ theorem extGraph_eq_val_of_isTransitiveRiegerClass {V : Type u} [Language.set.St
 theorem isTransitiveRiegerClass_wfDomFormula {V : Type u} [Language.set.Structure V]
     (hV : V ⊨ zfcMinusTheory) : IsTransitiveRiegerClass V wfDomFormula.{u} (bmem 0 1) := by
   have hmem (x y : classDom V wfDomFormula.{u}) :
-      (bmem 0 1).Realize Empty.elim ![x.1, y.1] ↔ x.1 ∈ₛ y.1 := by
+      (bmem 0 1).Realize Empty.elim ![x.val, y.val] ↔ x.val ∈ₛ y.val := by
     simp only [realize_bmem, Matrix.cons_val_zero, Matrix.cons_val_one]
   refine isTransitiveRiegerClass_iff.mpr ⟨isRiegerClass_iff.mpr ⟨fun x y h ↦ Subtype.ext
       (ext_of_model hV fun w ↦ ⟨fun hwx ↦ (hmem _ _).mp ((h ⟨w, (realize_wfDomFormula_iff hV w).mpr
           (isWF_mem hV (wfDom.isWF hV x) hwx)⟩).mp ((hmem _ _).mpr hwx)),
         fun hwy ↦ (hmem _ _).mp ((h ⟨w, (realize_wfDomFormula_iff hV w).mpr
           (isWF_mem hV (wfDom.isWF hV y) hwy)⟩).mpr ((hmem _ _).mpr hwy))⟩),
-    fun x ↦ ⟨x.1, fun _ ↦ hmem _ _⟩,
+    fun x ↦ ⟨x.val, fun _ ↦ hmem _ _⟩,
     fun s hs ↦ ⟨⟨s, (realize_wfDomFormula_iff hV s).mpr (isWF_of_subset_isWF hV fun w hw ↦
       (realize_wfDomFormula_iff hV w).mp (hs w hw))⟩, fun _ ↦ hmem _ _⟩⟩,
     fun x y hy ↦ (realize_wfDomFormula_iff hV y).mpr (isWF_mem hV (wfDom.isWF hV x) hy), hmem⟩
@@ -1313,7 +1325,7 @@ theorem zfset_graphExternalization_witnesses :
     let g₀ := @canonicalPic (classDom ZFSet.{u} wfDomFormula.{u + 1}) _ hM (@emptySet _ _ hM)
     let e₀ := @emptySet (classDom ZFSet.{u} wfDomFormula.{u + 1}) _ hM
     IsTransitiveRiegerClass ZFSet.{u} wfDomFormula.{u + 1} (bmem 0 1) ∧
-      extGraph hZF hR g₀ = g₀.1 ∧ IsAPG hZF (extGraph hZF hR g₀) ∧
+      extGraph hZF hR g₀ = g₀.val ∧ IsAPG hZF (extGraph hZF hR g₀) ∧
       IsGraphExt hZF (extGraph hZF hR g₀) ∧ IsGraphIsoExt hZF (extGraph hZF hR g₀) ∧
       starIso hZF (extGraph hZF hR g₀) (extGraph hZF hR g₀) ∧
       maxBisim hZF (extGraph hZF hR g₀) (extGraph hZF hR g₀) ∧

@@ -71,6 +71,11 @@ This module provides foundational analytic infrastructure for forced resonant Li
   and lower-bounded damping energy estimates.
 - `PaperLib.ODE.integral_posCosSet_witness_one`, `PaperLib.ODE.integral_posCosSet_zero_ne_two`:
   positive and sharpness verifications.
+
+## References
+
+* Philip Korman, Yi Li, *Nonlinear oscillators at resonance with periodic forcing*,
+  arXiv:2512.14940 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

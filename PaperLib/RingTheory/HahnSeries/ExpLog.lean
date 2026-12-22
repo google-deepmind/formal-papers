@@ -42,6 +42,11 @@ linearly ordered cancellative additive commutative monoids:
   `HahnSeries.hexpMulEquiv`: formal exponential, logarithm, and principal unit group isomorphism.
 * `HahnSeries.IsStrongDerivation.apply_hexp`, `HahnSeries.IsStrongDerivation.mul_apply_hlog`:
   exponential differential equation and logarithmic differentiation.
+
+## References
+
+* David A. Cox, *Notes on Three Formulas of Abel*, arXiv:2410.03745 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -280,9 +285,9 @@ theorem IsStronglyAdditive.map_summableFamily {L : M⟦Γ⟧ →+ N⟦Γ⟧}
   obtain ⟨S₀, ⟨e₀⟩⟩ := hsmall_u.equiv_small
   let e : supp ≃ ULift.{v, u} S₀ := e₀.trans Equiv.ulift.symm
   let sSub : SummableFamily Γ M supp :=
-    { toFun x := s x.1
+    { toFun x := s x.val
       isPWO_iUnion_support' := s.isPWO_iUnion_support.mono
-        (Set.iUnion_subset fun x ↦ Set.subset_iUnion (fun a ↦ (s a).support) x.1)
+        (Set.iUnion_subset fun x ↦ Set.subset_iUnion (fun a ↦ (s a).support) x.val)
       finite_co_support' g := (s.finite_co_support g).preimage Subtype.val_injective.injOn }
   obtain ⟨tSub', htSub', hsumSub'⟩ := hL (SummableFamily.Equiv e sSub)
   let tSub : SummableFamily Γ N supp := SummableFamily.Equiv e.symm tSub'
@@ -745,25 +750,28 @@ given by `hexp` in the forward direction and `hlog` in the inverse direction. -/
 noncomputable def hexpMulEquiv :
     Multiplicative (posOrderAddSubgroup Γ R) ≃* orderTopSubOnePos Γ R where
   toFun x :=
-    toOrderTopSubOnePos (orderTop_hexp_sub_one_pos (mem_posOrderAddSubgroup_iff.mp x.toAdd.2))
+    toOrderTopSubOnePos (orderTop_hexp_sub_one_pos
+      (mem_posOrderAddSubgroup_iff.mp x.toAdd.property))
   invFun u :=
-    Multiplicative.ofAdd ⟨hlog u.1.val, mem_posOrderAddSubgroup_iff.mpr (orderTop_hlog_pos u.2)⟩
+    Multiplicative.ofAdd ⟨hlog u.val.val,
+      mem_posOrderAddSubgroup_iff.mpr (orderTop_hlog_pos u.property)⟩
   left_inv x := Multiplicative.toAdd.injective <| Subtype.ext <|
-    hlog_hexp (mem_posOrderAddSubgroup_iff.mp x.toAdd.2)
-  right_inv u := Subtype.ext <| Units.ext <| hexp_hlog u.2
+    hlog_hexp (mem_posOrderAddSubgroup_iff.mp x.toAdd.property)
+  right_inv u := Subtype.ext <| Units.ext <| hexp_hlog u.property
   map_mul' x y := Subtype.ext <| Units.ext <|
-    hexp_add (mem_posOrderAddSubgroup_iff.mp x.toAdd.2) (mem_posOrderAddSubgroup_iff.mp y.toAdd.2)
+    hexp_add (mem_posOrderAddSubgroup_iff.mp x.toAdd.property)
+      (mem_posOrderAddSubgroup_iff.mp y.toAdd.property)
 
 /-- Applying `hexpMulEquiv Γ R` evaluates `hexp` on the underlying positive-order Hahn series. -/
 @[simp, grind =]
 theorem coe_hexpMulEquiv_apply (x : Multiplicative (posOrderAddSubgroup Γ R)) :
-    (((hexpMulEquiv Γ R x : orderTopSubOnePos Γ R) : R⟦Γ⟧ˣ) : R⟦Γ⟧) = hexp x.toAdd.1 :=
+    (((hexpMulEquiv Γ R x : orderTopSubOnePos Γ R) : R⟦Γ⟧ˣ) : R⟦Γ⟧) = hexp x.toAdd.val :=
   rfl
 
 /-- Applying `(hexpMulEquiv Γ R).symm` evaluates `hlog` on the underlying principal unit. -/
 @[simp, grind =]
 theorem coe_hexpMulEquiv_symm_apply (u : orderTopSubOnePos Γ R) :
-    ((hexpMulEquiv Γ R).symm u).toAdd.1 = hlog (u : R⟦Γ⟧ˣ) :=
+    ((hexpMulEquiv Γ R).symm u).toAdd.val = hlog (u : R⟦Γ⟧ˣ) :=
   rfl
 
 /-! ### Differential equations for `hexp` and `hlog` -/

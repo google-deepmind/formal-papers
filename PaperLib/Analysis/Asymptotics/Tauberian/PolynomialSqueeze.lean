@@ -71,7 +71,7 @@ private lemma exp_mem_polynomial_sum {ρ : ℝ} (P : ℝ[X]) (t : ℝ) :
         P.coeff j * (t ^ (ρ - 1) * Real.exp (-(((j + 1 : ℕ) : ℝ) * t))) := by
   rw [P.eval_eq_sum_range, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   have hexp : Real.exp (-t) * Real.exp (j * -t) = Real.exp (-(((j + 1 : ℕ) : ℝ) * t)) := by
     rw [← Real.exp_add]; congr 1; push_cast; ring
   calc t ^ (ρ - 1) * Real.exp (-t) * (P.coeff j * Real.exp (j * -t))

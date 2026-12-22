@@ -47,6 +47,11 @@ of reusable results on the normalized Euler–Fresnel integrals `Real.fresnelC` 
   `Real.tendsto_intervalIntegral_cos_sq_mul_sin_div_atTop`,
   `Real.not_tendsto_intervalIntegral_cos_zero_mul_sin_div_zero`:
   Oberhettinger's chirped Fourier-sine–Fresnel improper integrals and hypothesis sharpness.
+
+## References
+
+* Ken Yamamoto, *Exact solution of the propagation of ON-OFF signals by dispersive waves*,
+  arXiv:2405.00271 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

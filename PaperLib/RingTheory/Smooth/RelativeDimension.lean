@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.RingHom.Locally
 public import Mathlib.RingTheory.RingHom.StandardSmooth
 
+import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
+import Mathlib.RingTheory.Smooth.Pi
 import PaperLib.RingTheory.Smooth.JacobiZariski
 
 /-!
@@ -77,6 +79,8 @@ and binary products of rings. All results are proved under standard Lean axioms.
   Press, 1980.
 - D. Eisenbud, *Commutative Algebra: With a View Toward Algebraic Geometry*, Graduate Texts in
   Mathematics **150**, Springer-Verlag, New York, 1995, doi:10.1007/978-1-4612-5350-1.
+* Gerhard Pfister, Dorin Popescu, *Construction of Neron Desingularization for Two Dimensional
+  Rings*, arXiv:1612.01827 (2016) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -272,7 +276,7 @@ theorem SmoothOfRelativeDimension.smooth [h : SmoothOfRelativeDimension n R S] :
     ← TopologicalSpace.Opens.coe_top, ← htop]
   simp only [TopologicalSpace.Opens.coe_iSup, Set.iUnion_subset_iff,
     Algebra.basicOpen_subset_smoothLocus_iff_smooth]
-  exact fun x ↦ hsm x.1 x.2
+  exact fun x ↦ hsm x.val x.property
 
 variable (n) in
 /-- Every `R`-algebra that is smooth of relative dimension `n` over `R` is formally smooth over
@@ -451,14 +455,16 @@ theorem SmoothOfRelativeDimension.of_algEquiv {n : ℕ} {R : Type u} {S : Type v
     SmoothOfRelativeDimension n R S' where
   exists_span_eq_top := by
     obtain ⟨s, hs, hstd⟩ := h.exists_span_eq_top
-    refine ⟨e '' s, by rw [← Ideal.map_span, hs, Ideal.map_top], ?_⟩
+    refine ⟨e '' s, ?_, ?_⟩
+    · change Ideal.span (⇑e.toRingHom '' s) = ⊤
+      rw [← Ideal.map_span, hs, Ideal.map_top]
     rintro _ ⟨x, hx, rfl⟩
     have := hstd x hx
     let re : Localization.Away x ≃+* Localization.Away (e x) :=
       IsLocalization.ringEquivOfRingEquiv (Localization.Away x) (Localization.Away (e x))
         e.toRingEquiv (Submonoid.map_powers e.toRingEquiv x)
     let ae : Localization.Away x ≃ₐ[R] Localization.Away (e x) :=
-      AlgEquiv.ofRingEquiv (f := re) fun r ↦ by
+      AlgEquiv.ofCommutes re fun r ↦ by
         rw [IsScalarTower.algebraMap_apply R S (Localization.Away x),
           IsScalarTower.algebraMap_apply R S' (Localization.Away (e x))]
         exact (IsLocalization.ringEquivOfRingEquiv_eq _ _).trans (by simp)
@@ -511,8 +517,10 @@ instance SmoothOfRelativeDimension.baseChange {n : ℕ} {R : Type u} {S : Type v
     SmoothOfRelativeDimension n B (B ⊗[R] S) where
   exists_span_eq_top := by
     obtain ⟨s, hs, hstd⟩ := h.exists_span_eq_top
-    refine ⟨(Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S) '' s,
-      by rw [← Ideal.map_span, hs, Ideal.map_top], ?_⟩
+    refine ⟨(Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S) '' s, ?_, ?_⟩
+    · change Ideal.span
+        (⇑(Algebra.TensorProduct.includeRight : S →ₐ[R] B ⊗[R] S).toRingHom '' s) = ⊤
+      rw [← Ideal.map_span, hs, Ideal.map_top]
     rintro _ ⟨x, hx, rfl⟩
     have := hstd x hx
     exact IsStandardSmoothOfRelativeDimension.of_algEquiv n
@@ -585,7 +593,7 @@ private def prodEquivPiBool (R : Type u) (A : Type v₁) (B : Type v₂)
   right_inv f := by ext b; cases b <;> rfl
   map_mul' _ _ := by ext b; cases b <;> rfl
   map_add' _ _ := by ext b; cases b <;> rfl
-  commutes' _ := by ext b; cases b <;> rfl
+  map_smul' _ _ := by ext b; cases b <;> rfl
 
 /-- Equipping `A i` with `(Pi.evalRingHom A i).toAlgebra` yields a scalar tower `R → Π j, A j → A i`
 identifying `A i` with the principal localization away from `Pi.single i 1`. -/

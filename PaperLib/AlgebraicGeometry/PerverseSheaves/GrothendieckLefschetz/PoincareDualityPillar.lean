@@ -47,10 +47,10 @@ This theorem simultaneously implies both:
 
 Corresponds 1-to-1:
 
-* `\label{subsec:ag-ps-gl-poincare-duality-pillar}`: module overview.
-* `\label{thm:ag-ps-gl-poincare-duality-pillar}`:
+* module overview.
+*
   `grothendieck_lefschetz_poincare_duality`.
-* `\label{prop:ag-ps-gl-poincare-duality-base-and-sharpness}`:
+*
   `grothendieck_lefschetz_poincare_duality_base_case_empty`,
   `grothendieck_lefschetz_poincare_duality_base_case_spec_field_zero`,
   `not_exists_bijective_equivariant_pairing_of_zero_eigenvalue`.
@@ -71,6 +71,8 @@ Corresponds 1-to-1:
   Berlin, 2001, Chapter II, DOI `10.1007/978-3-662-04576-3`.
 * Bhargav Bhatt and Peter Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   99–201, ISBN `978-2-85629-805-3`.
+* Antoine Chambert-Loir, *Les conjectures de Weil : origines, approches, g\'en\'eralisations*,
+  arXiv:2211.14254 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -151,21 +153,21 @@ theorem grothendieck_lefschetz_poincare_duality
     (∀ n : ℕ, 2 * d < n →
       Subsingleton ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ n)) ∧
     (∀ i : Fin (2 * d + 1),
-      ∃ B : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.1 →ₗ[AlgebraicClosure ℚ_[ℓ]]
-          (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.1) →ₗ[
+      ∃ B : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.val →ₗ[AlgebraicClosure ℚ_[ℓ]]
+          (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.val) →ₗ[
             AlgebraicClosure ℚ_[ℓ]]
           AlgebraicClosure ℚ_[ℓ],
         Function.Bijective B ∧
         ∀ x y,
-          B (geometricFrobeniusEnd a ℓ i.1 x)
-            (geometricFrobeniusEnd a ℓ (2 * d - i.1) y) =
+          B (geometricFrobeniusEnd a ℓ i.val x)
+            (geometricFrobeniusEnd a ℓ (2 * d - i.val) y) =
           (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d * B x y) ∧
     (∀ m : ℕ, 1 ≤ m →
       (a.extensionPointCount m : AlgebraicClosure ℚ_[ℓ]) =
         ∑ i : Fin (2 * d + 1),
-          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.1 *
+          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.val *
             LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) _
-              ((geometricFrobeniusEnd a ℓ i.1) ^ m)) := by
+              ((geometricFrobeniusEnd a ℓ i.val) ^ m)) := by
   let K := AlgebraicClosure ℚ_[ℓ]
   obtain ⟨Hc, _, _, hfinHc, Fc, N, ⟨hN_van, htrace⟩, _, hprop, hsm⟩ :=
     deligne_weil_ii_compact_support_cohomology a ℓ hℓ
@@ -209,21 +211,22 @@ theorem grothendieck_lefschetz_poincare_duality
       have := (hdim_van d₀ n hn).2
       exact ψ.symm.surjective.subsingleton
     refine ⟨hfin_H, hH_van, fun i ↦ ?_, fun m hm ↦ ?_⟩
-    · obtain ⟨φ, hφ_eq⟩ := hφ i.1
-      obtain ⟨eP, heP⟩ := hprop inferInstance (2 * d - i.1)
-      obtain ⟨ψ, hψ_eq⟩ := hψ (2 * d - i.1)
-      let χ : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.1) ≃ₗ[K]
-          Wc d₀ (2 * d - i.1) := eP.trans ψ
-      have hχ_eq : ∀ y, χ (geometricFrobeniusEnd a ℓ (2 * d - i.1) y) =
-          FW d₀ (2 * d - i.1) (χ y) := by
+    · obtain ⟨φ, hφ_eq⟩ := hφ i.val
+      obtain ⟨eP, heP⟩ := hprop inferInstance (2 * d - i.val)
+      obtain ⟨ψ, hψ_eq⟩ := hψ (2 * d - i.val)
+      let χ : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.val) ≃ₗ[K]
+          Wc d₀ (2 * d - i.val) := eP.trans ψ
+      have hχ_eq : ∀ y, χ (geometricFrobeniusEnd a ℓ (2 * d - i.val) y) =
+          FW d₀ (2 * d - i.val) (χ y) := by
         intro y
-        have hePy : eP (geometricFrobeniusEnd a ℓ (2 * d - i.1) y) =
-            Fc (2 * d - i.1) (eP y) := congrArg (fun f ↦ f y) heP
-        change ψ (eP (geometricFrobeniusEnd a ℓ (2 * d - i.1) y)) = FW d₀ (2 * d - i.1) (ψ (eP y))
+        have hePy : eP (geometricFrobeniusEnd a ℓ (2 * d - i.val) y) =
+            Fc (2 * d - i.val) (eP y) := congrArg (fun f ↦ f y) heP
+        change ψ (eP (geometricFrobeniusEnd a ℓ (2 * d - i.val) y)) =
+            FW d₀ (2 * d - i.val) (ψ (eP y))
         rw [hePy, hψ_eq]
       obtain ⟨B₀, hB₀_bij, hB₀_eq⟩ := hpair d₀ i
-      let B : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.1 →ₗ[K]
-          (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.1) →ₗ[K] K :=
+      let B : (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i.val →ₗ[K]
+          (geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ (2 * d - i.val) →ₗ[K] K :=
         { toFun := fun x ↦ (B₀ (φ x)).comp χ.toLinearMap
           map_add' := fun x₁ x₂ ↦ by ext y; simp
           map_smul' := fun r x ↦ by ext y; simp }
@@ -239,7 +242,7 @@ theorem grothendieck_lefschetz_poincare_duality
         have := congrArg (fun g ↦ g (χ y)) hv
         simpa [B] using this
       · simp only [B, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, hφ_eq, hχ_eq]
+          LinearEquiv.coe_toLinearMap, hφ_eq, hχ_eq]
         exact hB₀_eq (φ x) (χ y)
     · rw [htrace m hm]
       let fHc : ℕ → K := fun i ↦ (-1 : K) ^ i * LinearMap.trace K (Hc i) ((Fc i) ^ m)
@@ -247,7 +250,7 @@ theorem grothendieck_lefschetz_poincare_duality
         (-1 : K) ^ i * LinearMap.trace K ((geometricBaseChange a).EllAdicCohomologyAlgClosed ℓ i)
           ((geometricFrobeniusEnd a ℓ i) ^ m)
       have hLHS :
-          (∑ i : Fin (N + 1), fHc i.1) =
+          (∑ i : Fin (N + 1), fHc i.val) =
           ∑ i ∈ Finset.range (max (N + 1) (2 * d + 1)), fHc i := by
         rw [Fin.sum_univ_eq_sum_range fHc]
         refine Finset.sum_subset (Finset.range_mono (le_max_left _ _)) fun i _ hi ↦ ?_
@@ -257,7 +260,7 @@ theorem grothendieck_lefschetz_poincare_duality
         rw [show (Fc i) ^ m = 0 from LinearMap.ext fun _ ↦ Subsingleton.elim _ _,
           map_zero, mul_zero]
       have hRHS :
-          (∑ i : Fin (2 * d + 1), fH i.1) =
+          (∑ i : Fin (2 * d + 1), fH i.val) =
           ∑ i ∈ Finset.range (max (N + 1) (2 * d + 1)), fHc i := by
         rw [Fin.sum_univ_eq_sum_range fH]
         have hcong : ∑ i ∈ Finset.range (2 * d + 1), fH i =
@@ -285,24 +288,24 @@ theorem grothendieck_lefschetz_poincare_duality
         exact Pi.instSubsingleton
       exact eW.symm.surjective.subsingleton
     refine ⟨hfin_H, fun n _ ↦ hH_sub n, fun i ↦ ?_, fun m hm ↦ ?_⟩
-    · have := hH_sub i.1
-      have := hH_sub (2 * d - i.1)
+    · have := hH_sub i.val
+      have := hH_sub (2 * d - i.val)
       refine ⟨0, ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun f ↦ ⟨0, ?_⟩⟩, fun _ _ ↦ by simp⟩
       ext y
       simp [Subsingleton.elim y 0]
     · rw [htrace m hm]
       have h0L :
-          ∑ i : Fin (N + 1), (-1 : K) ^ i.1 * LinearMap.trace K (Hc i.1) ((Fc i.1) ^ m) = 0 :=
+          ∑ i : Fin (N + 1), (-1 : K) ^ i.val * LinearMap.trace K (Hc i.val) ((Fc i.val) ^ m) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          have := hHc_sub i.1
-          rw [show (Fc i.1) ^ m = 0 from LinearMap.ext fun _ ↦ Subsingleton.elim _ _,
+          have := hHc_sub i.val
+          rw [show (Fc i.val) ^ m = 0 from LinearMap.ext fun _ ↦ Subsingleton.elim _ _,
             map_zero, mul_zero]
       have h0R :
           ∑ i : Fin (2 * d + 1),
-            (-1 : K) ^ i.1 * LinearMap.trace K _ ((geometricFrobeniusEnd a ℓ i.1) ^ m) = 0 :=
+            (-1 : K) ^ i.val * LinearMap.trace K _ ((geometricFrobeniusEnd a ℓ i.val) ^ m) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          have := hH_sub i.1
-          rw [show (geometricFrobeniusEnd a ℓ i.1) ^ m = 0 from
+          have := hH_sub i.val
+          rw [show (geometricFrobeniusEnd a ℓ i.val) ^ m = 0 from
             LinearMap.ext fun _ ↦ Subsingleton.elim _ _, map_zero, mul_zero]
       rw [h0L, h0R]
 
@@ -317,22 +320,22 @@ theorem grothendieck_lefschetz_poincare_duality_base_case_empty
     (∀ n : ℕ, 2 * d < n →
       Subsingleton ((geometricBaseChange (emptyToSpec k)).EllAdicCohomologyAlgClosed ℓ n)) ∧
     (∀ i : Fin (2 * d + 1),
-      ∃ B : (geometricBaseChange (emptyToSpec k)).EllAdicCohomologyAlgClosed ℓ i.1 →ₗ[
+      ∃ B : (geometricBaseChange (emptyToSpec k)).EllAdicCohomologyAlgClosed ℓ i.val →ₗ[
             AlgebraicClosure ℚ_[ℓ]]
-          (geometricBaseChange (emptyToSpec k)).EllAdicCohomologyAlgClosed ℓ (2 * d - i.1) →ₗ[
+          (geometricBaseChange (emptyToSpec k)).EllAdicCohomologyAlgClosed ℓ (2 * d - i.val) →ₗ[
             AlgebraicClosure ℚ_[ℓ]]
           AlgebraicClosure ℚ_[ℓ],
         Function.Bijective B ∧
         ∀ x y,
-          B (geometricFrobeniusEnd (emptyToSpec k) ℓ i.1 x)
-            (geometricFrobeniusEnd (emptyToSpec k) ℓ (2 * d - i.1) y) =
+          B (geometricFrobeniusEnd (emptyToSpec k) ℓ i.val x)
+            (geometricFrobeniusEnd (emptyToSpec k) ℓ (2 * d - i.val) y) =
           (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ d * B x y) ∧
     (∀ m : ℕ, 1 ≤ m →
       ((emptyToSpec k).extensionPointCount m : AlgebraicClosure ℚ_[ℓ]) =
         ∑ i : Fin (2 * d + 1),
-          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.1 *
+          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.val *
             LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) _
-              ((geometricFrobeniusEnd (emptyToSpec k) ℓ i.1) ^ m)) := by
+              ((geometricFrobeniusEnd (emptyToSpec k) ℓ i.val) ^ m)) := by
   have hempty_punit : IsEmpty (Spec (.of PUnit.{u + 1})) :=
     ⟨fun x ↦ x.asIdeal.ne_top_iff_one.mp x.isPrime.ne_top
       (Subsingleton.elim (1 : PUnit.{u + 1}) 0 ▸ x.asIdeal.zero_mem)⟩
@@ -343,8 +346,8 @@ theorem grothendieck_lefschetz_poincare_duality_base_case_empty
     Scheme.instSubsingletonEllAdicCohomologyAlgClosedOfIsEmpty _ _ _
   refine ⟨fun n ↦ by have := hsub n; exact ⟨⟨∅, by ext v; simp [Subsingleton.elim v 0]⟩⟩,
     fun n _ ↦ hsub n, fun i ↦ ?_, fun m hm ↦ ?_⟩
-  · have := hsub i.1
-    have := hsub (2 * d - i.1)
+  · have := hsub i.val
+    have := hsub (2 * d - i.val)
     refine ⟨0, ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun f ↦ ⟨0, ?_⟩⟩, fun x y ↦ by simp⟩
     ext y
     simp [Subsingleton.elim y 0]
@@ -354,11 +357,11 @@ theorem grothendieck_lefschetz_poincare_duality_base_case_empty
         rw [(emptyToSpec k).extensionPointCount_of_neZero m, ← Scheme.Hom.natCard_rationalPoint]
         have : IsEmpty ((emptyToSpec k).RationalPoint
             (ULift.{u} (FiniteField.Extension k (ringChar k) m))) :=
-          ⟨fun p ↦ hempty_punit.false (p.1 (IsLocalRing.closedPoint _))⟩
+          ⟨fun p ↦ hempty_punit.false (p.val (IsLocalRing.closedPoint _))⟩
         exact Nat.card_of_isEmpty, Nat.cast_zero]
     exact (Finset.sum_eq_zero fun i _ ↦ by
-      have := hsub i.1
-      rw [show (geometricFrobeniusEnd (emptyToSpec k) ℓ i.1) ^ m = 0 from
+      have := hsub i.val
+      rw [show (geometricFrobeniusEnd (emptyToSpec k) ℓ i.val) ^ m = 0 from
         LinearMap.ext fun _ ↦ Subsingleton.elim _ _, map_zero, mul_zero]).symm
 
 /-- Unconditional base case 2 (`Spec k`, `d = 0`, under standard Lean axioms): exhibits an explicit
@@ -369,23 +372,23 @@ theorem grothendieck_lefschetz_poincare_duality_base_case_spec_field_zero
     FiniteDimensional (AlgebraicClosure ℚ_[ℓ])
       ((geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ 0) ∧
     (∀ i : Fin (2 * 0 + 1),
-      ∃ B : (geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ i.1 →ₗ[
+      ∃ B : (geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ i.val →ₗ[
             AlgebraicClosure ℚ_[ℓ]]
-          (geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ (2 * 0 - i.1) →ₗ[
+          (geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ (2 * 0 - i.val) →ₗ[
             AlgebraicClosure ℚ_[ℓ]]
           AlgebraicClosure ℚ_[ℓ],
         Function.Bijective B ∧
         ∀ x y,
-          B (geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ i.1 x)
-            (geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ (2 * 0 - i.1) y) =
+          B (geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ i.val x)
+            (geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ (2 * 0 - i.val) y) =
           (Nat.card k : AlgebraicClosure ℚ_[ℓ]) ^ 0 * B x y) ∧
     (∀ m : ℕ, 1 ≤ m →
       ((𝟙 (Spec (.of k)) : Spec (.of k) ⟶ Spec (.of k)).extensionPointCount m :
           AlgebraicClosure ℚ_[ℓ]) =
         ∑ i : Fin (2 * 0 + 1),
-          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.1 *
+          (-1 : AlgebraicClosure ℚ_[ℓ]) ^ i.val *
             LinearMap.trace (AlgebraicClosure ℚ_[ℓ]) _
-              ((geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ i.1) ^ m)) := by
+              ((geometricFrobeniusEnd (𝟙 (Spec (.of k))) ℓ i.val) ^ m)) := by
   let K := AlgebraicClosure ℚ_[ℓ]
   let e : (geometricBaseChange (𝟙 (Spec (.of k)))).EllAdicCohomologyAlgClosed ℓ 0 ≃ₗ[K] K :=
     (Scheme.ellAdicCohomologyAlgClosedIsoOfIso (geometricBaseChangeSpecFieldIso k) ℓ 0).symm.trans

@@ -36,6 +36,12 @@ $z \sim \mathcal{CN}(\mathbf{0}, \mathbf{I}_\iota)$
   `ProbabilityTheory.integral_sum_norm_sq_sq_properComplexGaussian`.
 - **Concrete witnesses**: `ProbabilityTheory.witness_finTwo_quartic_properComplexGaussian`,
   `ProbabilityTheory.witness_empty_quartic_properComplexGaussian`.
+
+## References
+
+* Kangda Zhi, Cunhua Pan, Hong Ren, Kezhi Wang, *Statistical CSI-based Design for Reconfigurable
+  Intelligent Surface-aided Massive MIMO Systems with Direct Links*, arXiv:2012.07030 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -60,6 +60,11 @@ $k$-labeled well-quasi-ordering of graph classes:
   `SimpleGraph.isInducedSubgraphFree_cycleGraph_of_ne`,
   `SimpleGraph.GraphClass.not_isKWqo_one_of_forall_cycleGraph`,
   `SimpleGraph.GraphClass.not_isKWqo_one_univ`, `SimpleGraph.GraphClass.not_isTwoWqo_univ`.
+
+## References
+
+* Robert Brignall, *Hereditary pattern-free classes are not always 2-wqo*, arXiv:2607.22921
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,8 +219,8 @@ structure FinLabeledGraph (X : GraphClass) (L : Type*) where
 namespace FinLabeledGraph
 
 /-- Underlying graph-class membership `X H.graph.1` for a finite labeled graph `H`. -/
-lemma graph_mem_class {X : GraphClass} {L : Type*} (H : FinLabeledGraph X L) : X H.graph.1 :=
-  mem_labeledGraphsInClass.mp H.graph.2
+lemma graph_mem_class {X : GraphClass} {L : Type*} (H : FinLabeledGraph X L) : X H.graph.val :=
+  mem_labeledGraphsInClass.mp H.graph.property
 
 /-- Construct a finite `L`-labeled member of `X` from a graph `G : SimpleGraph (Fin n)`, a witness
 `hG : X G`, and a vertex labeling `c : Fin n → L`. -/
@@ -231,7 +236,7 @@ lemma mkOfMem_card {X : GraphClass} {L : Type*} {n : ℕ} (G : SimpleGraph (Fin 
 
 @[simp, grind =]
 lemma mkOfMem_graph_coe {X : GraphClass} {L : Type*} {n : ℕ} (G : SimpleGraph (Fin n)) (hG : X G)
-    (c : Fin n → L) : (mkOfMem G hG c).graph.1 = G := rfl
+    (c : Fin n → L) : (mkOfMem G hG c).graph.val = G := rfl
 
 @[simp, grind =]
 lemma mkOfMem_label {X : GraphClass} {L : Type*} {n : ℕ} (G : SimpleGraph (Fin n)) (hG : X G)
@@ -239,28 +244,28 @@ lemma mkOfMem_label {X : GraphClass} {L : Type*} {n : ℕ} (G : SimpleGraph (Fin
 
 /-- Preorder on `FinLabeledGraph X L` defined by label-preserving induced subgraph embeddings. -/
 instance instPreorder {X : GraphClass} {L : Type*} : Preorder (FinLabeledGraph X L) where
-  le H₁ H₂ := ∃ f : H₁.graph.1 ↪g H₂.graph.1, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i
+  le H₁ H₂ := ∃ f : H₁.graph.val ↪g H₂.graph.val, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i
   le_refl H := ⟨Embedding.refl, fun _ ↦ rfl⟩
   le_trans _ _ _ := fun ⟨f, hf⟩ ⟨g, hg⟩ ↦
     ⟨g.comp f, fun i ↦ (hg (f i)).trans (hf i)⟩
 
 /-- Definitional characterization of `≤` on `FinLabeledGraph X L`. -/
 lemma le_def {X : GraphClass} {L : Type*} (H₁ H₂ : FinLabeledGraph X L) :
-    H₁ ≤ H₂ ↔ ∃ f : H₁.graph.1 ↪g H₂.graph.1, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i :=
+    H₁ ≤ H₂ ↔ ∃ f : H₁.graph.val ↪g H₂.graph.val, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i :=
   Iff.rfl
 
 /-- Characterization of `H₁ ≤ H₂` on `FinLabeledGraph X L` via label-preserving induced
 embeddings. -/
 @[grind =]
 theorem le_iff {X : GraphClass} {L : Type*} {H₁ H₂ : FinLabeledGraph X L} :
-    H₁ ≤ H₂ ↔ ∃ f : H₁.graph.1 ↪g H₂.graph.1, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i :=
+    H₁ ≤ H₂ ↔ ∃ f : H₁.graph.val ↪g H₂.graph.val, ∀ i : Fin H₁.card, H₂.label (f i) = H₁.label i :=
   Iff.rfl
 
 /-- Order embedding `FinLabeledGraph X L ↪o FinLabeledGraph Y L` induced by an inclusion
 `X.Subset Y` of graph classes. -/
 def mapClass {X Y : GraphClass} {L : Type*} (hXY : X.Subset Y) :
     FinLabeledGraph X L ↪o FinLabeledGraph Y L where
-  toFun H := mkOfMem H.graph.1 ((GraphClass.subset_def X Y).mp hXY H.graph.1 H.graph_mem_class)
+  toFun H := mkOfMem H.graph.val ((GraphClass.subset_def X Y).mp hXY H.graph.val H.graph_mem_class)
     H.label
   inj' H₁ H₂ h := by
     cases H₁ with | mk n₁ g₁ c₁ =>
@@ -268,7 +273,7 @@ def mapClass {X Y : GraphClass} {L : Type*} (hXY : X.Subset Y) :
     dsimp only [mkOfMem] at h
     injection h with hn hg hc
     subst hn
-    have hg_eq : (⟨g₁.1, _⟩ : labeledGraphsInClass Y n₁) = ⟨g₂.1, _⟩ := eq_of_heq hg
+    have hg_eq : (⟨g₁.val, _⟩ : labeledGraphsInClass Y n₁) = ⟨g₂.val, _⟩ := eq_of_heq hg
     have hg' : g₁ = g₂ := Subtype.ext (Subtype.mk.inj hg_eq)
     subst hg'
     have hc' : c₁ = c₂ := eq_of_heq hc
@@ -294,7 +299,7 @@ def mapLabel {X : GraphClass} {L₁ L₂ : Type*} (ι : L₁ ↪ L₂) :
     subst hc''
     rfl
   map_rel_iff' {H₁ H₂} := by
-    change (∃ f : H₁.graph.1 ↪g H₂.graph.1, ∀ i : Fin H₁.card,
+    change (∃ f : H₁.graph.val ↪g H₂.graph.val, ∀ i : Fin H₁.card,
       ι (H₂.label (f i)) = ι (H₁.label i)) ↔ H₁ ≤ H₂
     simp only [le_iff, ι.injective.eq_iff]
 
@@ -430,7 +435,7 @@ theorem isInitLabeledWqo_iff_forall_seq {X : GraphClass} (hX : IsGraphClass X) (
     have hlabel : c j ((e j).symm (f' (e i v))) = c i ((e i).symm (e i v)) := hf' (e i v)
     rw [Equiv.symm_apply_apply] at hlabel
     exact hlabel
-  · exact hseq (fun n ↦ Fin (seq n).card) (fun _ ↦ inferInstance) (fun n ↦ (seq n).graph.1)
+  · exact hseq (fun n ↦ Fin (seq n).card) (fun _ ↦ inferInstance) (fun n ↦ (seq n).graph.val)
       (fun n ↦ (seq n).graph_mem_class) (fun n ↦ (seq n).label)
 
 /-- Anti-wqo sequence criterion: if an isomorphism-closed graph class `X` contains a sequence of
@@ -475,7 +480,7 @@ private lemma exists_label_preserving_embedding_of_fiber_card_le {L : Type*} {m 
     (Equiv.sigmaFiberEquiv c₁).symm.toEmbedding.trans
       ((Function.Embedding.sigmaMap (Function.Embedding.refl L) g).trans
         (Equiv.sigmaFiberEquiv c₂).toEmbedding)
-  exact ⟨φ, fun u ↦ (g (c₁ u) ⟨u, rfl⟩).2⟩
+  exact ⟨φ, fun u ↦ (g (c₁ u) ⟨u, rfl⟩).property⟩
 
 /-- For every finite label type `L`, the hereditary class `cliqueOrIndepClass` of complete and
 edgeless graphs is `L`-init-well-quasi-ordered. -/
@@ -485,22 +490,22 @@ theorem isInitLabeledWqo_cliqueOrIndepClass (L : Type*) [Finite L] :
   rw [isInitLabeledWqo_iff, Order.wellQuasiOrderedLE_iff_forall_isGoodSeq]
   intro seq
   let code (n : ℕ) : Bool × (L → ℕ) :=
-    (decide ((seq n).graph.1 = ⊤),
+    (decide ((seq n).graph.val = ⊤),
       fun ℓ ↦ (Finset.univ.filter (fun u : Fin (seq n).card ↦ (seq n).label u = ℓ)).card)
   obtain ⟨i, j, hij, htag, hcnt⟩ := Order.exists_lt_fst_eq_and_snd_le_of_finite code
   obtain ⟨φ, hφ⟩ := exists_label_preserving_embedding_of_fiber_card_le
     (seq i).label (seq j).label hcnt
   refine ⟨i, j, hij, ?_⟩
-  by_cases htop : (seq i).graph.1 = ⊤
-  · have htop_j : (seq j).graph.1 = ⊤ :=
+  by_cases htop : (seq i).graph.val = ⊤
+  · have htop_j : (seq j).graph.val = ⊤ :=
       of_decide_eq_true (htag.symm.trans (decide_eq_true htop))
     refine ⟨⟨φ, fun {u v} ↦ ?_⟩, hφ⟩
     rw [htop, htop_j, top_adj, top_adj, φ.injective.ne_iff]
-  · have hnot_j : (seq j).graph.1 ≠ ⊤ := fun hj ↦
+  · have hnot_j : (seq j).graph.val ≠ ⊤ := fun hj ↦
       htop (of_decide_eq_true (htag.trans (decide_eq_true hj)))
-    have hbot_i : (seq i).graph.1 = ⊥ :=
+    have hbot_i : (seq i).graph.val = ⊥ :=
       ((cliqueOrIndepClass_apply _).mp (seq i).graph_mem_class).resolve_left htop
-    have hbot_j : (seq j).graph.1 = ⊥ :=
+    have hbot_j : (seq j).graph.val = ⊥ :=
       ((cliqueOrIndepClass_apply _).mp (seq j).graph_mem_class).resolve_left hnot_j
     refine ⟨⟨φ, fun {u v} ↦ ?_⟩, hφ⟩
     rw [hbot_i, hbot_j, bot_adj, bot_adj]

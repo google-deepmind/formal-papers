@@ -619,14 +619,14 @@ private lemma memLp_and_integral_sq_poissonKabanovInt_of_predictable {Ω Y : Typ
       mul_one_div_cancel (by norm_num : (2 : ℝ) ≠ 0), ENNReal.rpow_one] using hhalf
   let mod : ℕ → ℝ≥0∞ := fun N₀ ↦
     2 * ⨆ (k : {k : ℕ // N₀ ≤ k}), eLpNorm (fun q : (ℝ × Y) × Ω ↦
-      U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)
+      U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)
   have hmod_tendsto : Tendsto mod atTop (𝓝 0) := by
     refine ENNReal.tendsto_atTop_zero.mpr fun ε hε ↦ ?_
     obtain ⟨N₀, hN₀⟩ := (ENNReal.tendsto_atTop_zero.mp hUn_L2) (ε / 2)
       (ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top)
     refine ⟨N₀, fun N₁ hN₁ ↦ ?_⟩
     have hsup : (⨆ (k : {k : ℕ // N₁ ≤ k}), eLpNorm (fun q : (ℝ × Y) × Ω ↦
-        U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ≤ ε / 2 :=
+        U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ≤ ε / 2 :=
       iSup_le fun ⟨k, hk⟩ ↦ hN₀ k (hN₁.trans hk)
     calc mod N₁ ≤ 2 * (ε / 2) := mul_le_mul_of_nonneg_left hsup bot_le
       _ = ε := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
@@ -649,18 +649,19 @@ private lemma memLp_and_integral_sq_poissonKabanovInt_of_predictable {Ω Y : Typ
       exact eLpNorm_sub_le one_le_two
     have hn_le : eLpNorm (fun q : (ℝ × Y) × Ω ↦ U_n n (q.1, N q.2) - U (q.1, N q.2))
         2 (Λ.prod P) ≤ ⨆ (k : {k : ℕ // N₀ ≤ k}), eLpNorm (fun q : (ℝ × Y) × Ω ↦
-          U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P) :=
+          U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P) :=
       le_iSup (fun (k : {k : ℕ // N₀ ≤ k}) ↦ eLpNorm (fun q : (ℝ × Y) × Ω ↦
-        U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ⟨n, hn⟩
+        U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ⟨n, hn⟩
     have hm_le : eLpNorm (fun q : (ℝ × Y) × Ω ↦ U_n m (q.1, N q.2) - U (q.1, N q.2))
         2 (Λ.prod P) ≤ ⨆ (k : {k : ℕ // N₀ ≤ k}), eLpNorm (fun q : (ℝ × Y) × Ω ↦
-          U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P) :=
+          U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P) :=
       le_iSup (fun (k : {k : ℕ // N₀ ≤ k}) ↦ eLpNorm (fun q : (ℝ × Y) × Ω ↦
-        U_n k.1 (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ⟨m, hm⟩
+        U_n k.val (q.1, N q.2) - U (q.1, N q.2)) 2 (Λ.prod P)) ⟨m, hm⟩
     exact htri.trans ((add_le_add hn_le hm_le).trans_eq (two_mul _).symm)
-  obtain ⟨Z, hZm, hZ_L2⟩ := TauCeti.exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound
-    (f := fun n ω ↦ poissonKabanovInt Λ (U_n n) (N ω)) one_le_two
-    (fun n ↦ (hδn_sq n).1.aestronglyMeasurable) hmod_tendsto hcauchy
+  obtain ⟨Z, hZm, -, hZ_L2⟩ := TauCeti.exists_tendsto_eLpNorm_of_tendsto_eLpNorm_bound
+    (f := fun n ω ↦ poissonKabanovInt Λ (U_n n) (N ω))
+    (Eventually.of_forall fun n ↦ (hδn_sq n).1.aestronglyMeasurable).frequently
+    hmod_tendsto hcauchy
   have hZ_mem : MemLp Z 2 P := by
     obtain ⟨N₀, hN₀⟩ := (ENNReal.tendsto_atTop_zero.mp hZ_L2) 1 zero_lt_one
     have h0 : eLpNorm (Z - fun ω ↦ poissonKabanovInt Λ (U_n N₀) (N ω)) 2 P < ∞ := by
@@ -669,7 +670,8 @@ private lemma memLp_and_integral_sq_poissonKabanovInt_of_predictable {Ω Y : Typ
         ext; simp only [Pi.sub_apply, Pi.neg_apply]; ring
       rw [htri, eLpNorm_neg]
       exact (hN₀ N₀ le_rfl).trans_lt ENNReal.one_lt_top
-    have hmem0 : MemLp (Z - fun ω ↦ poissonKabanovInt Λ (U_n N₀) (N ω)) 2 P := h0
+    have hmem0 : MemLp (Z - fun ω ↦ poissonKabanovInt Λ (U_n N₀) (N ω)) 2 P :=
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr h0
     have hadd : Z = (Z - fun ω ↦ poissonKabanovInt Λ (U_n N₀) (N ω)) +
         fun ω ↦ poissonKabanovInt Λ (U_n N₀) (N ω) := by
       ext; simp only [Pi.add_apply, Pi.sub_apply]; ring
@@ -883,9 +885,9 @@ private lemma memLp_two_of_bounded_integrable {α : Type*} [MeasurableSpace α]
   have hlt : (∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ≥0∞).toReal ∂μ) < ∞ :=
     ((lintegral_mono hle).trans_eq (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf1.2)
-  change eLpNorm f 2 μ < ∞
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    hf1.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+      hf1.aestronglyMeasurable]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hlt.ne
 
 private lemma integrable_addOneDiff_restrict_and_bound {X : Type*} [MeasurableSpace X]

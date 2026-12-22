@@ -60,6 +60,12 @@ in `EReal` (guarded against Bochner's default $\int = 0$ on non-integrable expon
 * `ProbabilityTheory.exists_rvExpectedShortfall_ne_tailConditionalExpectation_bool`,
   `ProbabilityTheory.tailQuantile_add_gt_uniformOn_fin3`,
   `ProbabilityTheory.exists_symmetric_bool_martingale_tailQuantile_cvar_entropic`.
+
+## References
+
+* Mattes Mollenhauer, Christian Fiedler, *Fuk-Nagaev inequality in smooth Banach spaces: Optimum
+  bounds for distributions of heavy-tailed martingales*, arXiv:2512.10012 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,22 +369,22 @@ private lemma ereal_le_coe_mul_iff {c : ℝ} (hc : 0 < c) (x y : EReal) :
 rather than Bochner's default `∫ = 0`. -/
 noncomputable def entropicQuantile (P : Measure Ω) (u : ℝ) (X : Ω → ℝ) : EReal :=
   ⨅ t : {t : ℝ // 0 < t},
-    @ite _ (Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P) (Classical.propDecidable _)
-      ((t.1⁻¹ * Real.log ((∫ ω, Real.exp (t.1 * X ω) ∂P) / u) : ℝ) : EReal) ⊤
+    @ite _ (Integrable (fun ω ↦ Real.exp (t.val * X ω)) P) (Classical.propDecidable _)
+      ((t.val⁻¹ * Real.log ((∫ ω, Real.exp (t.val * X ω) ∂P) / u) : ℝ) : EReal) ⊤
 
 /-- Definitional equality for `ProbabilityTheory.entropicQuantile`. -/
 lemma entropicQuantile_def (P : Measure Ω) (u : ℝ) (X : Ω → ℝ) :
     entropicQuantile P u X =
       ⨅ t : {t : ℝ // 0 < t},
-        @ite _ (Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P) (Classical.propDecidable _)
-          ((t.1⁻¹ * Real.log ((∫ ω, Real.exp (t.1 * X ω) ∂P) / u) : ℝ) : EReal) ⊤ := by rfl
+        @ite _ (Integrable (fun ω ↦ Real.exp (t.val * X ω)) P) (Classical.propDecidable _)
+          ((t.val⁻¹ * Real.log ((∫ ω, Real.exp (t.val * X ω) ∂P) / u) : ℝ) : EReal) ⊤ := by rfl
 
 /-- `entropicQuantile` is invariant under `P`-almost-everywhere equality. -/
 theorem entropicQuantile_congr_ae {P : Measure Ω} {u : ℝ} {X Y : Ω → ℝ} (hXY : X =ᵐ[P] Y) :
     entropicQuantile P u X = entropicQuantile P u Y := by
   rw [entropicQuantile_def, entropicQuantile_def]
   congr 1; ext t
-  have hexp_ae : (fun ω ↦ Real.exp (t.1 * X ω)) =ᵐ[P] fun ω ↦ Real.exp (t.1 * Y ω) :=
+  have hexp_ae : (fun ω ↦ Real.exp (t.val * X ω)) =ᵐ[P] fun ω ↦ Real.exp (t.val * Y ω) :=
     hXY.mono fun ω hω ↦ by dsimp only; rw [hω]
   rw [integrable_congr hexp_ae, integral_congr_ae hexp_ae]
 
@@ -398,12 +404,12 @@ theorem tailQuantile_le_entropicQuantile {P : Measure Ω} [IsProbabilityMeasure 
     (tailQuantile P u X : EReal) ≤ entropicQuantile P u X := by
   rw [entropicQuantile_def]
   refine le_iInf fun t ↦ ?_
-  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P
+  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.val * X ω)) P
   · rw [ite_eq_left hexp, EReal.coe_le_coe_iff]
     set q := tailQuantile P u X
     set Xm := hX.mk X
     have hX_ae : X =ᵐ[P] Xm := hX.ae_eq_mk
-    have hexp_m : Integrable (fun ω ↦ Real.exp (t.1 * Xm ω)) P :=
+    have hexp_m : Integrable (fun ω ↦ Real.exp (t.val * Xm ω)) P :=
       hexp.congr (hX_ae.mono fun ω hω ↦ by dsimp only; rw [hω])
     let A : Set Ω := {ω | q ≤ Xm ω}
     have hAm : MeasurableSet A := hX.measurable_mk measurableSet_Ici
@@ -413,26 +419,26 @@ theorem tailQuantile_le_entropicQuantile {P : Measure Ω} [IsProbabilityMeasure 
     have huA : u ≤ P.real A := by
       rw [← measureReal_congr hA_ae]
       exact (le_tailQuantile_iff hu hX).mp le_rfl
-    have hmarkov : Real.exp (t.1 * q) * u ≤ ∫ ω, Real.exp (t.1 * X ω) ∂P := by
-      calc Real.exp (t.1 * q) * u
-          ≤ Real.exp (t.1 * q) * P.real A :=
+    have hmarkov : Real.exp (t.val * q) * u ≤ ∫ ω, Real.exp (t.val * X ω) ∂P := by
+      calc Real.exp (t.val * q) * u
+          ≤ Real.exp (t.val * q) * P.real A :=
             mul_le_mul_of_nonneg_left huA (Real.exp_pos _).le
-        _ = ∫ _ in A, Real.exp (t.1 * q) ∂P := by
+        _ = ∫ _ in A, Real.exp (t.val * q) ∂P := by
             rw [setIntegral_const, smul_eq_mul, mul_comm]
-        _ ≤ ∫ ω in A, Real.exp (t.1 * Xm ω) ∂P :=
+        _ ≤ ∫ ω in A, Real.exp (t.val * Xm ω) ∂P :=
             setIntegral_mono_on (integrableOn_const (by simp)) hexp_m.integrableOn hAm
-              fun ω hω ↦ Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hω t.2.le)
-        _ ≤ ∫ ω, Real.exp (t.1 * Xm ω) ∂P :=
+              fun ω hω ↦ Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hω t.property.le)
+        _ ≤ ∫ ω, Real.exp (t.val * Xm ω) ∂P :=
             setIntegral_le_integral hexp_m (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
-        _ = ∫ ω, Real.exp (t.1 * X ω) ∂P :=
+        _ = ∫ ω, Real.exp (t.val * X ω) ∂P :=
             integral_congr_ae (hX_ae.symm.mono fun ω hω ↦ by dsimp only; rw [hω])
-    have hZ_pos : 0 < ∫ ω, Real.exp (t.1 * X ω) ∂P := integral_exp_pos hexp
-    have hdiv : Real.exp (t.1 * q) ≤ (∫ ω, Real.exp (t.1 * X ω) ∂P) / u :=
+    have hZ_pos : 0 < ∫ ω, Real.exp (t.val * X ω) ∂P := integral_exp_pos hexp
+    have hdiv : Real.exp (t.val * q) ≤ (∫ ω, Real.exp (t.val * X ω) ∂P) / u :=
       (le_div_iff₀ hu.1).mpr hmarkov
     have hlog := Real.log_le_log (Real.exp_pos _) hdiv
     rw [Real.log_exp] at hlog
-    have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.2.le)
-    rwa [inv_mul_cancel_left₀ t.2.ne'] at hmul
+    have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.property.le)
+    rwa [inv_mul_cancel_left₀ t.property.ne'] at hmul
   · rw [ite_eq_right hexp]; exact le_top
 
 /-- **Expected Shortfall upper bound by entropic quantile**: for `u ∈ Set.Ioo 0 1` and
@@ -447,41 +453,42 @@ theorem rvExpectedShortfall_le_entropicQuantile {P : Measure Ω} [IsProbabilityM
   have h1u : (1 - u) ∈ Set.Ioo (0 : ℝ) 1 := ⟨sub_pos.mpr hu.2, by linarith [hu.1]⟩
   rw [entropicQuantile_def]
   refine le_iInf fun t ↦ ?_
-  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P
+  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.val * X ω)) P
   · rw [ite_eq_left hexp, EReal.coe_le_coe_iff]
-    set Z := ∫ ω, Real.exp (t.1 * X ω) ∂P
+    set Z := ∫ ω, Real.exp (t.val * X ω) ∂P
     have hZ_pos : 0 < Z := integral_exp_pos hexp
-    set c : ℝ := t.1⁻¹ * Real.log (Z / u) - t.1⁻¹
+    set c : ℝ := t.val⁻¹ * Real.log (Z / u) - t.val⁻¹
     have hru := (isLeast_range_rockafellarUryasevObj h_id h1u).2 ⟨c, rfl⟩
     rw [← rvExpectedShortfall_apply, rockafellarUryasevObj_apply, sub_sub_cancel,
       integral_map hX.aemeasurable (Continuous.aestronglyMeasurable (by fun_prop))] at hru
-    have hpt : ∀ ω, max (X ω - c) 0 ≤ t.1⁻¹ * (u / Z * Real.exp (t.1 * X ω)) := fun ω ↦ by
-      have hmax_exp : max (t.1 * X ω - Real.log (Z / u) + 1) 0 ≤
-          Real.exp (t.1 * X ω - Real.log (Z / u)) := by
+    have hpt : ∀ ω, max (X ω - c) 0 ≤ t.val⁻¹ * (u / Z * Real.exp (t.val * X ω)) := fun ω ↦ by
+      have hmax_exp : max (t.val * X ω - Real.log (Z / u) + 1) 0 ≤
+          Real.exp (t.val * X ω - Real.log (Z / u)) := by
         refine max_le ?_ (Real.exp_pos _).le
-        linarith [Real.add_one_le_exp (t.1 * X ω - Real.log (Z / u))]
+        linarith [Real.add_one_le_exp (t.val * X ω - Real.log (Z / u))]
       have hfactor : max (X ω - c) 0 =
-          t.1⁻¹ * max (t.1 * X ω - Real.log (Z / u) + 1) 0 := by
-        rw [mul_max_of_nonneg _ _ (inv_nonneg.mpr t.2.le), mul_zero]
+          t.val⁻¹ * max (t.val * X ω - Real.log (Z / u) + 1) 0 := by
+        rw [mul_max_of_nonneg _ _ (inv_nonneg.mpr t.property.le), mul_zero]
         congr 1
         dsimp only [c]
-        field_simp [t.2.ne']
+        field_simp [t.property.ne']
         ring
-      have hexp_eq : Real.exp (t.1 * X ω - Real.log (Z / u)) = u / Z * Real.exp (t.1 * X ω) := by
+      have hexp_eq : Real.exp (t.val * X ω - Real.log (Z / u)) =
+          u / Z * Real.exp (t.val * X ω) := by
         rw [Real.exp_sub, Real.exp_log (div_pos hZ_pos hu.1), div_eq_mul_inv, inv_div, mul_comm]
       rw [hfactor, ← hexp_eq]
-      exact mul_le_mul_of_nonneg_left hmax_exp (inv_nonneg.mpr t.2.le)
+      exact mul_le_mul_of_nonneg_left hmax_exp (inv_nonneg.mpr t.property.le)
     have hint_max : Integrable (fun ω ↦ max (X ω - c) 0) P :=
       (hX.sub (integrable_const c)).sup (integrable_zero Ω ℝ P)
-    have hint_rhs : Integrable (fun ω ↦ t.1⁻¹ * (u / Z * Real.exp (t.1 * X ω))) P :=
-      (hexp.const_mul (u / Z)).const_mul t.1⁻¹
-    have hint_le : ∫ ω, max (X ω - c) 0 ∂P ≤ t.1⁻¹ * u := by
+    have hint_rhs : Integrable (fun ω ↦ t.val⁻¹ * (u / Z * Real.exp (t.val * X ω))) P :=
+      (hexp.const_mul (u / Z)).const_mul t.val⁻¹
+    have hint_le : ∫ ω, max (X ω - c) 0 ∂P ≤ t.val⁻¹ * u := by
       refine (integral_mono hint_max hint_rhs hpt).trans_eq ?_
       rw [integral_const_mul, integral_const_mul]
-      change t.1⁻¹ * (u / Z * Z) = t.1⁻¹ * u
+      change t.val⁻¹ * (u / Z * Z) = t.val⁻¹ * u
       rw [div_mul_cancel₀ _ hZ_pos.ne']
     have hmul := mul_le_mul_of_nonneg_left hint_le (inv_nonneg.mpr hu.1.le)
-    rw [← mul_assoc, mul_comm u⁻¹ t.1⁻¹, mul_assoc, inv_mul_cancel₀ hu.1.ne', mul_one] at hmul
+    rw [← mul_assoc, mul_comm u⁻¹ t.val⁻¹, mul_assoc, inv_mul_cancel₀ hu.1.ne', mul_one] at hmul
     linarith
   · rw [ite_eq_right hexp]; exact le_top
 
@@ -491,16 +498,16 @@ theorem entropicQuantile_mono_ae {P : Measure Ω} [IsProbabilityMeasure P] {u : 
     entropicQuantile P u X ≤ entropicQuantile P u Y := by
   rw [entropicQuantile_def, entropicQuantile_def]
   refine iInf_mono fun t ↦ ?_
-  by_cases hexpY : Integrable (fun ω ↦ Real.exp (t.1 * Y ω)) P
-  · have hXY_exp : ∀ᵐ ω ∂P, Real.exp (t.1 * X ω) ≤ Real.exp (t.1 * Y ω) :=
-      hXY.mono fun _ hω ↦ Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hω t.2.le)
-    have hexpX : Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P :=
-      hexpY.mono' ((hX.const_mul t.1).exp.aestronglyMeasurable)
+  by_cases hexpY : Integrable (fun ω ↦ Real.exp (t.val * Y ω)) P
+  · have hXY_exp : ∀ᵐ ω ∂P, Real.exp (t.val * X ω) ≤ Real.exp (t.val * Y ω) :=
+      hXY.mono fun _ hω ↦ Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hω t.property.le)
+    have hexpX : Integrable (fun ω ↦ Real.exp (t.val * X ω)) P :=
+      hexpY.mono' ((hX.const_mul t.val).exp.aestronglyMeasurable)
         (hXY_exp.mono fun _ hω ↦ by
           rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hω)
     rw [ite_eq_left hexpX, ite_eq_left hexpY, EReal.coe_le_coe_iff]
     refine mul_le_mul_of_nonneg_left (Real.log_le_log (div_pos (integral_exp_pos hexpX) hu) ?_)
-      (inv_nonneg.mpr t.2.le)
+      (inv_nonneg.mpr t.property.le)
     exact div_le_div_of_nonneg_right (integral_mono_ae hexpX hexpY hXY_exp) hu.le
   · rw [ite_eq_right hexpY]; exact le_top
 
@@ -520,18 +527,18 @@ theorem entropicQuantile_add_const {P : Measure Ω} [IsProbabilityMeasure P] {u 
     entropicQuantile P u (fun ω ↦ X ω + c) = (c : EReal) + entropicQuantile P u X := by
   rw [entropicQuantile_def, entropicQuantile_def, ereal_coe_add_iInf]
   congr 1; ext t
-  have hrewrite : (fun ω ↦ Real.exp (t.1 * (X ω + c))) =
-      fun ω ↦ Real.exp (t.1 * c) * Real.exp (t.1 * X ω) := by
+  have hrewrite : (fun ω ↦ Real.exp (t.val * (X ω + c))) =
+      fun ω ↦ Real.exp (t.val * c) * Real.exp (t.val * X ω) := by
     ext ω; rw [mul_add, Real.exp_add, mul_comm]
-  have hint_iff : Integrable (fun ω ↦ Real.exp (t.1 * (X ω + c))) P ↔
-      Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P := by
+  have hint_iff : Integrable (fun ω ↦ Real.exp (t.val * (X ω + c))) P ↔
+      Integrable (fun ω ↦ Real.exp (t.val * X ω)) P := by
     rw [hrewrite, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (Real.exp_pos _).ne')]
-  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.1 * X ω)) P
+  by_cases hexp : Integrable (fun ω ↦ Real.exp (t.val * X ω)) P
   · rw [ite_eq_left (hint_iff.mpr hexp), ite_eq_left hexp, ← EReal.coe_add]
     congr 1
     rw [hrewrite, integral_const_mul, mul_div_assoc,
       Real.log_mul (Real.exp_pos _).ne' (div_pos (integral_exp_pos hexp) hu).ne', Real.log_exp,
-      mul_add, inv_mul_cancel_left₀ t.2.ne', add_comm]
+      mul_add, inv_mul_cancel_left₀ t.property.ne', add_comm]
   · rw [ite_eq_right (mt hint_iff.mp hexp), ite_eq_right hexp, EReal.coe_add_top]
 
 /-- For `u ∈ Set.Ioc 0 1`, `entropicQuantile P u 0 = 0`. -/
@@ -557,12 +564,12 @@ theorem entropicQuantile_zero (P : Measure Ω) [IsProbabilityMeasure P] {u : ℝ
     exact hmul
   · rw [entropicQuantile_def]
     refine le_iInf fun t ↦ ?_
-    have hexp : Integrable (fun ω : Ω ↦ Real.exp (t.1 * (0 : Ω → ℝ) ω)) P := by
+    have hexp : Integrable (fun ω : Ω ↦ Real.exp (t.val * (0 : Ω → ℝ) ω)) P := by
       simp
     rw [ite_eq_left hexp, ← EReal.coe_zero, EReal.coe_le_coe_iff]
-    have hint_eq : (∫ ω : Ω, Real.exp (t.1 * (0 : Ω → ℝ) ω) ∂P) / u = 1 / u := by simp [one_div]
+    have hint_eq : (∫ ω : Ω, Real.exp (t.val * (0 : Ω → ℝ) ω) ∂P) / u = 1 / u := by simp [one_div]
     rw [hint_eq]
-    exact mul_nonneg (inv_nonneg.mpr t.2.le) (Real.log_nonneg ((one_le_div hu.1).mpr hu.2))
+    exact mul_nonneg (inv_nonneg.mpr t.property.le) (Real.log_nonneg ((one_le_div hu.1).mpr hu.2))
 
 /-- For `u ∈ Set.Ioc 0 1`, `entropicQuantile P u (fun _ ↦ c) = (c : EReal)`. -/
 theorem entropicQuantile_const (P : Measure Ω) [IsProbabilityMeasure P] {u : ℝ}
@@ -576,8 +583,8 @@ theorem entropicQuantile_const_mul_of_pos {P : Measure Ω} {u : ℝ} {X : Ω →
     entropicQuantile P u (fun ω ↦ c * X ω) = (c : EReal) * entropicQuantile P u X := by
   have hc_pos : (0 : EReal) < (c : EReal) := EReal.coe_pos.mpr hc
   let e : {t : ℝ // 0 < t} ≃ {s : ℝ // 0 < s} :=
-    { toFun := fun t ↦ ⟨c * t.1, mul_pos hc t.2⟩
-      invFun := fun s ↦ ⟨s.1 / c, div_pos s.2 hc⟩
+    { toFun := fun t ↦ ⟨c * t.val, mul_pos hc t.property⟩
+      invFun := fun s ↦ ⟨s.val / c, div_pos s.property hc⟩
       left_inv := fun t ↦ Subtype.ext (by field_simp [hc.ne'])
       right_inv := fun s ↦ Subtype.ext (by field_simp [hc.ne']) }
   have hmul_iInf : ∀ f : {s : ℝ // 0 < s} → EReal,
@@ -591,20 +598,20 @@ theorem entropicQuantile_const_mul_of_pos {P : Measure Ω} {u : ℝ} {X : Ω →
   rw [entropicQuantile_def, entropicQuantile_def, hmul_iInf]
   refine le_antisymm (le_iInf fun s ↦ ?_) (le_iInf fun t ↦ ?_)
   · refine (iInf_le _ (e.symm s)).trans_eq ?_
-    have hmul : (fun ω ↦ Real.exp ((e.symm s).1 * (c * X ω))) =
-        fun ω ↦ Real.exp (s.1 * X ω) := by
+    have hmul : (fun ω ↦ Real.exp ((e.symm s).val * (c * X ω))) =
+        fun ω ↦ Real.exp (s.val * X ω) := by
       ext ω; simp only [e, Equiv.coe_fn_symm_mk]; congr 1; field_simp [hc.ne']
     rw [hmul]
-    by_cases hexp : Integrable (fun ω ↦ Real.exp (s.1 * X ω)) P
+    by_cases hexp : Integrable (fun ω ↦ Real.exp (s.val * X ω)) P
     · rw [ite_eq_left hexp, ite_eq_left hexp, ← EReal.coe_mul]
       congr 1; simp only [e, Equiv.coe_fn_symm_mk]; field_simp [hc.ne']
     · rw [ite_eq_right hexp, ite_eq_right hexp, EReal.mul_top_of_pos hc_pos]
   · refine (iInf_le _ (e t)).trans_eq ?_
-    have hmul : (fun ω ↦ Real.exp ((e t).1 * X ω)) =
-        fun ω ↦ Real.exp (t.1 * (c * X ω)) := by
+    have hmul : (fun ω ↦ Real.exp ((e t).val * X ω)) =
+        fun ω ↦ Real.exp (t.val * (c * X ω)) := by
       ext ω; simp only [e, Equiv.coe_fn_mk]; congr 1; ring
     rw [hmul]
-    by_cases hexp : Integrable (fun ω ↦ Real.exp (t.1 * (c * X ω))) P
+    by_cases hexp : Integrable (fun ω ↦ Real.exp (t.val * (c * X ω))) P
     · rw [ite_eq_left hexp, ite_eq_left hexp, ← EReal.coe_mul]
       congr 1; simp only [e, Equiv.coe_fn_mk]; field_simp [hc.ne']
     · rw [ite_eq_right hexp, ite_eq_right hexp, EReal.mul_top_of_pos hc_pos]
@@ -636,42 +643,42 @@ theorem entropicQuantile_add_le {P : Measure Ω} [IsProbabilityMeasure P] {u : �
   rw [entropicQuantile_def] at hX_lt hY_lt
   obtain ⟨t₁, ht₁_lt⟩ := iInf_lt_iff.mp hX_lt
   obtain ⟨t₂, ht₂_lt⟩ := iInf_lt_iff.mp hY_lt
-  have hexpX : Integrable (fun ω ↦ Real.exp (t₁.1 * X ω)) P := by
+  have hexpX : Integrable (fun ω ↦ Real.exp (t₁.val * X ω)) P := by
     by_contra h
     rw [ite_eq_right h] at ht₁_lt
     exact not_top_lt ht₁_lt
-  have hexpY : Integrable (fun ω ↦ Real.exp (t₂.1 * Y ω)) P := by
+  have hexpY : Integrable (fun ω ↦ Real.exp (t₂.val * Y ω)) P := by
     by_contra h
     rw [ite_eq_right h] at ht₂_lt
     exact not_top_lt ht₂_lt
   rw [ite_eq_left hexpX, EReal.coe_lt_coe_iff] at ht₁_lt
   rw [ite_eq_left hexpY, EReal.coe_lt_coe_iff] at ht₂_lt
-  set t : ℝ := t₁.1 * t₂.1 / (t₁.1 + t₂.1)
-  have hsum_pos : 0 < t₁.1 + t₂.1 := add_pos t₁.2 t₂.2
-  have ht_pos : 0 < t := div_pos (mul_pos t₁.2 t₂.2) hsum_pos
-  set p : ℝ := (t₁.1 + t₂.1) / t₂.1
-  set q : ℝ := (t₁.1 + t₂.1) / t₁.1
-  have hp_gt : 1 < p := (one_lt_div t₂.2).mpr (by linarith [t₁.2])
+  set t : ℝ := t₁.val * t₂.val / (t₁.val + t₂.val)
+  have hsum_pos : 0 < t₁.val + t₂.val := add_pos t₁.property t₂.property
+  have ht_pos : 0 < t := div_pos (mul_pos t₁.property t₂.property) hsum_pos
+  set p : ℝ := (t₁.val + t₂.val) / t₂.val
+  set q : ℝ := (t₁.val + t₂.val) / t₁.val
+  have hp_gt : 1 < p := (one_lt_div t₂.property).mpr (by linarith [t₁.property])
   have hpq : p.HolderConjugate q := Real.holderConjugate_iff.mpr
-    ⟨hp_gt, by simp only [p, q]; field_simp [t₁.2.ne', t₂.2.ne']; ring⟩
+    ⟨hp_gt, by simp only [p, q]; field_simp [t₁.property.ne', t₂.property.ne']; ring⟩
   let F : Ω → ℝ := fun ω ↦ Real.exp (t * X ω)
   let G : Ω → ℝ := fun ω ↦ Real.exp (t * Y ω)
-  have hFp_eq : ∀ ω, F ω ^ p = Real.exp (t₁.1 * X ω) := fun ω ↦ by
-    simp only [F, p, t, ← Real.exp_mul]; congr 1; field_simp [t₂.2.ne', hsum_pos.ne']
-  have hGq_eq : ∀ ω, G ω ^ q = Real.exp (t₂.1 * Y ω) := fun ω ↦ by
-    simp only [G, q, t, ← Real.exp_mul]; congr 1; field_simp [t₁.2.ne', hsum_pos.ne']
+  have hFp_eq : ∀ ω, F ω ^ p = Real.exp (t₁.val * X ω) := fun ω ↦ by
+    simp only [F, p, t, ← Real.exp_mul]; congr 1; field_simp [t₂.property.ne', hsum_pos.ne']
+  have hGq_eq : ∀ ω, G ω ^ q = Real.exp (t₂.val * Y ω) := fun ω ↦ by
+    simp only [G, q, t, ← Real.exp_mul]; congr 1; field_simp [t₁.property.ne', hsum_pos.ne']
   have hF_lp : MemLp F (ENNReal.ofReal p) P := by
     rw [← integrable_norm_rpow_iff ((hX.const_mul t).exp.aestronglyMeasurable)
       (ENNReal.ofReal_pos.mpr hpq.pos).ne' ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hpq.pos.le]
-    have hnorm_eq : (fun ω ↦ ‖F ω‖ ^ p) = fun ω ↦ Real.exp (t₁.1 * X ω) := by
+    have hnorm_eq : (fun ω ↦ ‖F ω‖ ^ p) = fun ω ↦ Real.exp (t₁.val * X ω) := by
       ext ω; rw [Real.norm_of_nonneg (Real.exp_pos _).le, hFp_eq]
     rw [hnorm_eq]; exact hexpX
   have hG_lp : MemLp G (ENNReal.ofReal q) P := by
     rw [← integrable_norm_rpow_iff ((hY.const_mul t).exp.aestronglyMeasurable)
       (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne' ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hpq.symm.pos.le]
-    have hnorm_eq : (fun ω ↦ ‖G ω‖ ^ q) = fun ω ↦ Real.exp (t₂.1 * Y ω) := by
+    have hnorm_eq : (fun ω ↦ ‖G ω‖ ^ q) = fun ω ↦ Real.exp (t₂.val * Y ω) := by
       ext ω; rw [Real.norm_of_nonneg (Real.exp_pos _).le, hGq_eq]
     rw [hnorm_eq]; exact hexpY
   have hFG_eq : (fun ω ↦ F ω * G ω) = fun ω ↦ Real.exp (t * (X + Y) ω) := by
@@ -681,22 +688,22 @@ theorem entropicQuantile_add_le {P : Measure Ω} [IsProbabilityMeasure P] {u : �
     hF_lp hG_lp
   have hexpXY : Integrable (fun ω ↦ Real.exp (t * (X + Y) ω)) P := by
     have hpt : ∀ ω, Real.exp (t * (X + Y) ω) ≤
-        p⁻¹ * Real.exp (t₁.1 * X ω) + q⁻¹ * Real.exp (t₂.1 * Y ω) := fun ω ↦ by
+        p⁻¹ * Real.exp (t₁.val * X ω) + q⁻¹ * Real.exp (t₂.val * Y ω) := fun ω ↦ by
       have hgm := Real.geom_mean_le_arith_mean2_weighted (inv_nonneg.mpr hpq.pos.le)
-        (inv_nonneg.mpr hpq.symm.pos.le) (Real.exp_pos (t₁.1 * X ω)).le
-        (Real.exp_pos (t₂.1 * Y ω)).le hpq.inv_add_inv_eq_one
-      have h1 : Real.exp (t₁.1 * X ω) ^ p⁻¹ = F ω := by
-        simp only [F, p, t, ← Real.exp_mul]; congr 1; field_simp [t₂.2.ne', hsum_pos.ne']
-      have h2 : Real.exp (t₂.1 * Y ω) ^ q⁻¹ = G ω := by
-        simp only [G, q, t, ← Real.exp_mul]; congr 1; field_simp [t₁.2.ne', hsum_pos.ne']
+        (inv_nonneg.mpr hpq.symm.pos.le) (Real.exp_pos (t₁.val * X ω)).le
+        (Real.exp_pos (t₂.val * Y ω)).le hpq.inv_add_inv_eq_one
+      have h1 : Real.exp (t₁.val * X ω) ^ p⁻¹ = F ω := by
+        simp only [F, p, t, ← Real.exp_mul]; congr 1; field_simp [t₂.property.ne', hsum_pos.ne']
+      have h2 : Real.exp (t₂.val * Y ω) ^ q⁻¹ = G ω := by
+        simp only [G, q, t, ← Real.exp_mul]; congr 1; field_simp [t₁.property.ne', hsum_pos.ne']
       rw [h1, h2, congrFun hFG_eq ω] at hgm
       exact hgm
     exact ((hexpX.const_mul p⁻¹).add (hexpY.const_mul q⁻¹)).mono'
       (((hX.add hY).const_mul t).exp.aestronglyMeasurable)
       (ae_of_all _ fun ω ↦ by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hpt ω)
-  have hF_int_eq : (fun ω ↦ F ω ^ p) = fun ω ↦ Real.exp (t₁.1 * X ω) := funext hFp_eq
-  have hG_int_eq : (fun ω ↦ G ω ^ q) = fun ω ↦ Real.exp (t₂.1 * Y ω) := funext hGq_eq
+  have hF_int_eq : (fun ω ↦ F ω ^ p) = fun ω ↦ Real.exp (t₁.val * X ω) := funext hFp_eq
+  have hG_int_eq : (fun ω ↦ G ω ^ q) = fun ω ↦ Real.exp (t₂.val * Y ω) := funext hGq_eq
   change ∫ ω, F ω * G ω ∂P ≤ (∫ ω, F ω ^ p ∂P) ^ (1 / p) * (∫ ω, G ω ^ q ∂P) ^ (1 / q) at hholder
   rw [hFG_eq, hF_int_eq, hG_int_eq] at hholder
   have hZX_pos := integral_exp_pos hexpX
@@ -705,8 +712,8 @@ theorem entropicQuantile_add_le {P : Measure Ω} [IsProbabilityMeasure P] {u : �
   have hu_split : u = u ^ (1 / p) * u ^ (1 / q) := by
     rw [← Real.rpow_add hu.1, one_div, one_div, hpq.inv_add_inv_eq_one, Real.rpow_one]
   have hdiv : (∫ ω, Real.exp (t * (X + Y) ω) ∂P) / u ≤
-      ((∫ ω, Real.exp (t₁.1 * X ω) ∂P) / u) ^ (1 / p) *
-        ((∫ ω, Real.exp (t₂.1 * Y ω) ∂P) / u) ^ (1 / q) := by
+      ((∫ ω, Real.exp (t₁.val * X ω) ∂P) / u) ^ (1 / p) *
+        ((∫ ω, Real.exp (t₂.val * Y ω) ∂P) / u) ^ (1 / q) := by
     rw [Real.div_rpow hZX_pos.le hu.1.le, Real.div_rpow hZY_pos.le hu.1.le, div_mul_div_comm,
       ← hu_split]
     exact div_le_div_of_nonneg_right hholder hu.1.le
@@ -715,10 +722,10 @@ theorem entropicQuantile_add_le {P : Measure Ω} [IsProbabilityMeasure P] {u : �
       (Real.rpow_pos_of_pos (div_pos hZY_pos hu.1) _).ne',
     Real.log_rpow (div_pos hZX_pos hu.1), Real.log_rpow (div_pos hZY_pos hu.1)] at hlog
   have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr ht_pos.le)
-  have hinv_p : t⁻¹ * (1 / p) = t₁.1⁻¹ := by
-    dsimp only [t, p]; field_simp [t₁.2.ne', t₂.2.ne', hsum_pos.ne']
-  have hinv_q : t⁻¹ * (1 / q) = t₂.1⁻¹ := by
-    dsimp only [t, q]; field_simp [t₁.2.ne', t₂.2.ne', hsum_pos.ne']
+  have hinv_p : t⁻¹ * (1 / p) = t₁.val⁻¹ := by
+    dsimp only [t, p]; field_simp [t₁.property.ne', t₂.property.ne', hsum_pos.ne']
+  have hinv_q : t⁻¹ * (1 / q) = t₂.val⁻¹ := by
+    dsimp only [t, q]; field_simp [t₁.property.ne', t₂.property.ne', hsum_pos.ne']
   rw [mul_add, ← mul_assoc, hinv_p, ← mul_assoc, hinv_q] at hmul
   refine (entropicQuantile_le_of_integrable ht_pos hexpXY).trans ?_
   rw [EReal.coe_le_coe_iff]
@@ -1118,7 +1125,7 @@ private lemma rvExpectedShortfall_symBoolMartingale_one {u : ℝ} (hu : u ∈ Se
   let P : Measure Bool := bernoulliMeasure true false p
   have h1u : 1 - u ∈ Set.Ioo (0 : ℝ) 1 := ⟨sub_pos.mpr hu.2, by linarith [hu.1]⟩
   have hvar : valueAtRisk (P.map (symBoolMartingale 1)) (1 - u) = 0 := by
-    rw [valueAtRisk_apply, Measure.quantile_map_finite_eq_iff P _ h1u]
+    rw [valueAtRisk_apply, Measure.quantile_map_finite_eq_iff P _ (Ioo_subset_Ioc_self h1u)]
     have hlt : symBoolMartingale 1 ⁻¹' Iio (0 : ℝ) = ∅ := by
       ext b; cases b <;> simp [symBoolMartingale]
     have hle : symBoolMartingale 1 ⁻¹' Iic (0 : ℝ) = {false} := by
@@ -1180,24 +1187,24 @@ theorem exists_symmetric_bool_martingale_tailQuantile_cvar_entropic :
   have hent34 : ((3 / 2 : ℝ) : EReal) ≤ entropicQuantile P (3 / 4) (symBoolMartingale 1) := by
     rw [entropicQuantile_def]
     refine le_iInf fun t ↦ ?_
-    have hexp : Integrable (fun ω ↦ Real.exp (t.1 * symBoolMartingale 1 ω)) P :=
+    have hexp : Integrable (fun ω ↦ Real.exp (t.val * symBoolMartingale 1 ω)) P :=
       integrable_bernoulliMeasure _ _ _ _
     rw [ite_eq_left hexp, EReal.coe_le_coe_iff]
-    have hint_eq : (∫ ω, Real.exp (t.1 * symBoolMartingale 1 ω) ∂P) / (3 / 4 : ℝ) =
-        2 / 3 * (Real.exp (2 * t.1) + 1) := by
+    have hint_eq : (∫ ω, Real.exp (t.val * symBoolMartingale 1 ω) ∂P) / (3 / 4 : ℝ) =
+        2 / 3 * (Real.exp (2 * t.val) + 1) := by
       rw [integral_exp_symBoolMartingale_one]; ring
     rw [hint_eq]
-    rcases le_or_gt t.1 1 with ht1 | ht1
+    rcases le_or_gt t.val 1 with ht1 | ht1
     · have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
         have h := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
         linarith
-      have hamgm : Real.exp (4 / 3 * t.1) * ((2 : ℝ) ^ (1 / 3 : ℝ)) ≤
-          2 / 3 * (Real.exp (2 * t.1) + 1) := by
-        set a : ℝ := Real.exp (2 / 3 * t.1)
-        have ha3 : a ^ 3 = Real.exp (2 * t.1) := by
-          dsimp only [a]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
-        have ha2 : a ^ 2 = Real.exp (4 / 3 * t.1) := by
-          dsimp only [a]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      have hamgm : Real.exp (4 / 3 * t.val) * ((2 : ℝ) ^ (1 / 3 : ℝ)) ≤
+          2 / 3 * (Real.exp (2 * t.val) + 1) := by
+        set a : ℝ := Real.exp (2 / 3 * t.val)
+        have ha3 : a ^ 3 = Real.exp (2 * t.val) := by
+          dsimp only [a]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+        have ha2 : a ^ 2 = Real.exp (4 / 3 * t.val) := by
+          dsimp only [a]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
         set r : ℝ := (2 : ℝ) ^ (1 / 3 : ℝ)
         have hr3 : r ^ 3 = 2 := by
           dsimp only [r]
@@ -1216,27 +1223,27 @@ theorem exists_symmetric_bool_martingale_tailQuantile_cvar_entropic :
         hamgm
       rw [Real.log_mul (Real.exp_pos _).ne' (Real.rpow_pos_of_pos (by norm_num) _).ne',
         Real.log_exp, Real.log_rpow (by norm_num : (0 : ℝ) < 2)] at hlog
-      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.2.le)
-      have hid1 : t.1⁻¹ * (4 / 3 * t.1) = 4 / 3 := by field_simp [t.2.ne']
+      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.property.le)
+      have hid1 : t.val⁻¹ * (4 / 3 * t.val) = 4 / 3 := by field_simp [t.property.ne']
       rw [mul_add, hid1] at hmul
-      have hinv1 : (1 : ℝ) ≤ t.1⁻¹ := (one_le_inv₀ t.2).mpr ht1
-      have hrem : (1 / 6 : ℝ) ≤ t.1⁻¹ * (1 / 3 * Real.log 2) := by
+      have hinv1 : (1 : ℝ) ≤ t.val⁻¹ := (one_le_inv₀ t.property).mpr ht1
+      have hrem : (1 / 6 : ℝ) ≤ t.val⁻¹ * (1 / 3 * Real.log 2) := by
         nlinarith [mul_le_mul_of_nonneg_left hlog2 (by norm_num : (0 : ℝ) ≤ 1 / 3),
           mul_le_mul_of_nonneg_left hinv1 (by positivity : (0 : ℝ) ≤ 1 / 3 * Real.log 2)]
       linarith
-    · have hge : 2 / 3 * Real.exp (2 * t.1) ≤ 2 / 3 * (Real.exp (2 * t.1) + 1) := by
-        linarith [Real.exp_pos (2 * t.1)]
+    · have hge : 2 / 3 * Real.exp (2 * t.val) ≤ 2 / 3 * (Real.exp (2 * t.val) + 1) := by
+        linarith [Real.exp_pos (2 * t.val)]
       have hlog := Real.log_le_log (mul_pos (by norm_num) (Real.exp_pos _)) hge
       rw [Real.log_mul (by norm_num) (Real.exp_pos _).ne', Real.log_exp] at hlog
       have hlog23 : -(1 / 2 : ℝ) ≤ Real.log (2 / 3) := by
         have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 3 / 2)
         rw [show (2 / 3 : ℝ) = (3 / 2)⁻¹ by norm_num, Real.log_inv]
         linarith
-      have hinv1 : t.1⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht1.le
-      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.2.le)
-      have hid2 : t.1⁻¹ * (2 * t.1) = 2 := by field_simp [t.2.ne']
+      have hinv1 : t.val⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht1.le
+      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.property.le)
+      have hid2 : t.val⁻¹ * (2 * t.val) = 2 := by field_simp [t.property.ne']
       rw [mul_add, hid2] at hmul
-      have hneg : -(1 / 2 : ℝ) ≤ t.1⁻¹ * Real.log (2 / 3) := by
+      have hneg : -(1 / 2 : ℝ) ≤ t.val⁻¹ * Real.log (2 / 3) := by
         have h1 : Real.log (2 / 3) ≤ 0 := Real.log_nonpos (by norm_num) (by norm_num)
         nlinarith [mul_le_mul_of_nonneg_left hinv1 (neg_nonneg.mpr h1)]
       linarith
@@ -1285,19 +1292,19 @@ theorem exists_symmetric_bool_martingale_tailQuantile_cvar_entropic :
       linarith
     · rw [entropicQuantile_def]
       refine le_iInf fun t ↦ ?_
-      have hexp : Integrable (fun ω ↦ Real.exp (t.1 * symBoolMartingale 1 ω)) P :=
+      have hexp : Integrable (fun ω ↦ Real.exp (t.val * symBoolMartingale 1 ω)) P :=
         integrable_bernoulliMeasure _ _ _ _
       rw [ite_eq_left hexp, show (2 : EReal) = ((2 : ℝ) : EReal) from rfl, EReal.coe_le_coe_iff]
-      have hint_eq : (∫ ω, Real.exp (t.1 * symBoolMartingale 1 ω) ∂P) / (1 / 2 : ℝ) =
-          Real.exp (2 * t.1) + 1 := by
+      have hint_eq : (∫ ω, Real.exp (t.val * symBoolMartingale 1 ω) ∂P) / (1 / 2 : ℝ) =
+          Real.exp (2 * t.val) + 1 := by
         rw [integral_exp_symBoolMartingale_one]; ring
       rw [hint_eq]
-      have hlog : 2 * t.1 ≤ Real.log (Real.exp (2 * t.1) + 1) := by
-        have h := Real.log_le_log (Real.exp_pos _) (by linarith : Real.exp (2 * t.1) ≤
-          Real.exp (2 * t.1) + 1)
+      have hlog : 2 * t.val ≤ Real.log (Real.exp (2 * t.val) + 1) := by
+        have h := Real.log_le_log (Real.exp_pos _) (by linarith : Real.exp (2 * t.val) ≤
+          Real.exp (2 * t.val) + 1)
         rwa [Real.log_exp] at h
-      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.2.le)
-      have hid4 : t.1⁻¹ * (2 * t.1) = 2 := by field_simp [t.2.ne']
+      have hmul := mul_le_mul_of_nonneg_left hlog (inv_nonneg.mpr t.property.le)
+      have hid4 : t.val⁻¹ * (2 * t.val) = 2 := by field_simp [t.property.ne']
       rwa [hid4] at hmul
 
 end Witnesses

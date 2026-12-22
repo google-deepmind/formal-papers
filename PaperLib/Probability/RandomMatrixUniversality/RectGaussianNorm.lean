@@ -39,6 +39,11 @@ via the Hermitian/symmetric block dilation `[[0, M], [Mᵀ, 0]]`:
   `ProbabilityTheory.ae_eventually_l2_opNorm_le_rectGaussianProfile`.
 * `ProbabilityTheory.ae_l2_opNorm_eq_zero_of_hasLaw_gaussianReal_zero`,
   `ProbabilityTheory.exists_pos_measure_l2_opNorm_gt_rect_one_by_one`.
+
+## References
+
+* Maxime Clenet, François Massol, Jamal Najim, *Impact of a block structure on the
+  Lotka-Volterra model*, arXiv:2311.09470 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,10 +348,10 @@ theorem measure_l2_opNorm_gt_le_inv_pow_rectGaussianProfile
     · exact hlaw N _ _
     · exact ⟨aemeasurable_const, by simp [Measure.map_const, gaussianReal_zero_var]⟩
   have hind_dil : iIndepFun
-      (fun p : U ↦ fun ω ↦ symmDilationMatrix (M N ω) p.1.1 p.1.2) (P N) := by
-    let ι₁ := {p : U // p.1.1.val < N ∧ N ≤ p.1.2.val}
+      (fun p : U ↦ fun ω ↦ symmDilationMatrix (M N ω) p.val.1 p.val.2) (P N) := by
+    let ι₁ := {p : U // p.val.1.val < N ∧ N ≤ p.val.2.val}
     let emb : ι₁ → Fin N × Fin N := fun q ↦
-      (⟨q.1.1.1.val, q.2.1⟩, ⟨q.1.1.2.val - N, by have := q.1.1.2.isLt; omega⟩)
+      (⟨q.val.val.1.val, q.property.1⟩, ⟨q.val.val.2.val - N, by have := q.val.val.2.isLt; omega⟩)
     have hemb : Function.Injective emb := by
       rintro ⟨⟨⟨u₁, w₁⟩, _⟩, hu₁, hw₁⟩ ⟨⟨⟨u₂, w₂⟩, _⟩, hu₂, hw₂⟩ h
       change N ≤ w₁.val at hw₁; change N ≤ w₂.val at hw₂
@@ -355,85 +360,86 @@ theorem measure_l2_opNorm_gt_le_inv_pow_rectGaussianProfile
       have hw_eq : w₁.val = w₂.val := by omega
       exact Subtype.ext (Subtype.ext (Prod.ext (Fin.ext h1) (Fin.ext hw_eq)))
     have heval_eq (q : ι₁) (ω : Ω N) :
-        symmDilationMatrix (M N ω) q.1.1.1 q.1.1.2 = M N ω (emb q).1 (emb q).2 := by
-      have hu : (dilEquiv N).symm q.1.1.1 = Sum.inl (emb q).1 := by
+        symmDilationMatrix (M N ω) q.val.val.1 q.val.val.2 = M N ω (emb q).1 (emb q).2 := by
+      have hu : (dilEquiv N).symm q.val.val.1 = Sum.inl (emb q).1 := by
         apply (dilEquiv N).injective
         simp [dilEquiv, emb, finSumFinEquiv_apply_left]
-      have hw : (dilEquiv N).symm q.1.1.2 = Sum.inr (emb q).2 := by
+      have hw : (dilEquiv N).symm q.val.val.2 = Sum.inr (emb q).2 := by
         apply (dilEquiv N).injective
         simp only [Equiv.apply_symm_apply, dilEquiv, Equiv.trans_apply,
           finSumFinEquiv_apply_right, finCongr_apply, Fin.ext_iff, Fin.val_cast,
           Fin.val_natAdd, emb]
-        have := q.2.2; omega
+        have := q.property.2; omega
       simp only [symmDilationMatrix_def, Matrix.reindex_apply, Matrix.submatrix_apply]
       change Matrix.fromBlocks (0 : Matrix (Fin N) (Fin N) ℝ) (M N ω) (M N ω)ᵀ 0
-        ((dilEquiv N).symm q.1.1.1) ((dilEquiv N).symm q.1.1.2) = _
+        ((dilEquiv N).symm q.val.val.1) ((dilEquiv N).symm q.val.val.2) = _
       rw [hu, hw]; simp
-    have hzero_outside (p : U) (hnot : ¬ (p.1.1.val < N ∧ N ≤ p.1.2.val)) (ω : Ω N) :
-        symmDilationMatrix (M N ω) p.1.1 p.1.2 = 0 := by
-      have hp_le : p.1.1.val ≤ p.1.2.val := p.2
+    have hzero_outside (p : U) (hnot : ¬ (p.val.1.val < N ∧ N ≤ p.val.2.val)) (ω : Ω N) :
+        symmDilationMatrix (M N ω) p.val.1 p.val.2 = 0 := by
+      have hp_le : p.val.1.val ≤ p.val.2.val := p.property
       simp only [symmDilationMatrix_def, Matrix.reindex_apply, Matrix.submatrix_apply]
       change Matrix.fromBlocks (0 : Matrix (Fin N) (Fin N) ℝ) (M N ω) (M N ω)ᵀ 0
-        ((dilEquiv N).symm p.1.1) ((dilEquiv N).symm p.1.2) = 0
-      by_cases h1 : p.1.1.val < N
-      · have h2 : p.1.2.val < N := by omega
-        have hu : (dilEquiv N).symm p.1.1 = Sum.inl ⟨p.1.1.val, h1⟩ := by
+        ((dilEquiv N).symm p.val.1) ((dilEquiv N).symm p.val.2) = 0
+      by_cases h1 : p.val.1.val < N
+      · have h2 : p.val.2.val < N := by omega
+        have hu : (dilEquiv N).symm p.val.1 = Sum.inl ⟨p.val.1.val, h1⟩ := by
           apply (dilEquiv N).injective; simp [dilEquiv, finSumFinEquiv_apply_left]
-        have hw : (dilEquiv N).symm p.1.2 = Sum.inl ⟨p.1.2.val, h2⟩ := by
+        have hw : (dilEquiv N).symm p.val.2 = Sum.inl ⟨p.val.2.val, h2⟩ := by
           apply (dilEquiv N).injective; simp [dilEquiv, finSumFinEquiv_apply_left]
         rw [hu, hw]; simp
-      · have hu : (dilEquiv N).symm p.1.1 =
-            Sum.inr ⟨p.1.1.val - N, by have := p.1.1.isLt; omega⟩ := by
+      · have hu : (dilEquiv N).symm p.val.1 =
+            Sum.inr ⟨p.val.1.val - N, by have := p.val.1.isLt; omega⟩ := by
           apply (dilEquiv N).injective
           simp only [Equiv.apply_symm_apply, dilEquiv, Equiv.trans_apply,
             finSumFinEquiv_apply_right, finCongr_apply, Fin.ext_iff, Fin.val_cast,
             Fin.val_natAdd]; omega
-        have hw : (dilEquiv N).symm p.1.2 =
-            Sum.inr ⟨p.1.2.val - N, by have := p.1.2.isLt; omega⟩ := by
+        have hw : (dilEquiv N).symm p.val.2 =
+            Sum.inr ⟨p.val.2.val - N, by have := p.val.2.isLt; omega⟩ := by
           apply (dilEquiv N).injective
           simp only [Equiv.apply_symm_apply, dilEquiv, Equiv.trans_apply,
             finSumFinEquiv_apply_right, finCongr_apply, Fin.ext_iff, Fin.val_cast,
             Fin.val_natAdd]; omega
         rw [hu, hw]; simp
     have hind_inner : iIndepFun
-        (fun q : ι₁ ↦ fun ω ↦ symmDilationMatrix (M N ω) q.1.1.1 q.1.1.2) (P N) :=
+        (fun q : ι₁ ↦ fun ω ↦ symmDilationMatrix (M N ω) q.val.val.1 q.val.val.2) (P N) :=
       ((hind N).precomp hemb).congr fun q ↦ Filter.Eventually.of_forall fun ω ↦ (heval_eq q ω).symm
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at hind_inner ⊢
     intro S sets hsets
     classical
-    let S₁ : Finset ι₁ := Finset.univ.filter fun q : ι₁ ↦ q.1 ∈ S
-    have h_outside : ∀ p ∈ S, ¬ (p.1.1.val < N ∧ N ≤ p.1.2.val) →
-        (fun ω ↦ symmDilationMatrix (M N ω) p.1.1 p.1.2) ⁻¹' sets p =
+    let S₁ : Finset ι₁ := Finset.univ.filter fun q : ι₁ ↦ q.val ∈ S
+    have h_outside : ∀ p ∈ S, ¬ (p.val.1.val < N ∧ N ≤ p.val.2.val) →
+        (fun ω ↦ symmDilationMatrix (M N ω) p.val.1 p.val.2) ⁻¹' sets p =
           if (0 : ℝ) ∈ sets p then univ else ∅ := fun p _ hnot ↦ by
       ext ω; simp [hzero_outside p hnot ω]
-    by_cases h0 : ∀ p ∈ S, ¬ (p.1.1.val < N ∧ N ≤ p.1.2.val) → (0 : ℝ) ∈ sets p
+    by_cases h0 : ∀ p ∈ S, ¬ (p.val.1.val < N ∧ N ≤ p.val.2.val) → (0 : ℝ) ∈ sets p
     · have hinter :
-          (⋂ p ∈ S, (fun ω ↦ symmDilationMatrix (M N ω) p.1.1 p.1.2) ⁻¹' sets p) =
-          ⋂ q ∈ S₁, (fun ω ↦ symmDilationMatrix (M N ω) q.1.1.1 q.1.1.2) ⁻¹' sets q.1 := by
+          (⋂ p ∈ S, (fun ω ↦ symmDilationMatrix (M N ω) p.val.1 p.val.2) ⁻¹' sets p) =
+          ⋂ q ∈ S₁, (fun ω ↦ symmDilationMatrix
+              (M N ω) q.val.val.1 q.val.val.2) ⁻¹' sets q.val := by
         ext ω; simp only [mem_iInter, S₁, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨fun h q hq ↦ h q.1 hq, fun h p hp ↦ ?_⟩
-        by_cases hlt : p.1.1.val < N ∧ N ≤ p.1.2.val
+        refine ⟨fun h q hq ↦ h q.val hq, fun h p hp ↦ ?_⟩
+        by_cases hlt : p.val.1.val < N ∧ N ≤ p.val.2.val
         · exact h ⟨p, hlt⟩ hp
         · rw [h_outside p hp hlt]; simp [h0 p hp hlt]
-      rw [hinter, hind_inner S₁ (fun q hq ↦ hsets q.1 (Finset.mem_filter.mp hq).2),
-        ← Finset.prod_filter_mul_prod_filter_not S (fun p ↦ p.1.1.val < N ∧ N ≤ p.1.2.val)]
-      have h1 : ∏ p ∈ S.filter (fun p ↦ ¬ (p.1.1.val < N ∧ N ≤ p.1.2.val)),
-          P N ((fun ω ↦ symmDilationMatrix (M N ω) p.1.1 p.1.2) ⁻¹' sets p) = 1 :=
+      rw [hinter, hind_inner S₁ (fun q hq ↦ hsets q.val (Finset.mem_filter.mp hq).2),
+        ← Finset.prod_filter_mul_prod_filter_not S (fun p ↦ p.val.1.val < N ∧ N ≤ p.val.2.val)]
+      have h1 : ∏ p ∈ S.filter (fun p ↦ ¬ (p.val.1.val < N ∧ N ≤ p.val.2.val)),
+          P N ((fun ω ↦ symmDilationMatrix (M N ω) p.val.1 p.val.2) ⁻¹' sets p) = 1 :=
         Finset.prod_eq_one fun p hp ↦ by
           rw [Finset.mem_filter] at hp; rw [h_outside p hp.1 hp.2]; simp [h0 p hp.1 hp.2]
       rw [h1, mul_one]
-      refine Finset.prod_bij (fun q _ ↦ q.1)
-        (fun q hq ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hq).2, q.2⟩)
+      refine Finset.prod_bij (fun q _ ↦ q.val)
+        (fun q hq ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hq).2, q.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun p hp ↦ ?_) (fun _ _ ↦ rfl)
       rw [Finset.mem_filter] at hp
       exact ⟨⟨p, hp.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.1⟩, rfl⟩
     · obtain ⟨p₀, h0⟩ := Classical.not_forall.mp h0
       obtain ⟨hp₀, h0⟩ := Classical.not_forall.mp h0
       obtain ⟨hnot₀, hzero_not⟩ := not_imp.mp h0
-      have hempty : (fun ω ↦ symmDilationMatrix (M N ω) p₀.1.1 p₀.1.2) ⁻¹' sets p₀ = ∅ := by
+      have hempty : (fun ω ↦ symmDilationMatrix (M N ω) p₀.val.1 p₀.val.2) ⁻¹' sets p₀ = ∅ := by
         rw [h_outside p₀ hp₀ hnot₀]; simp [hzero_not]
       have hinter : (⋂ i ∈ S,
-          (fun ω ↦ symmDilationMatrix (M N ω) i.1.1 i.1.2) ⁻¹' sets i) = ∅ :=
+          (fun ω ↦ symmDilationMatrix (M N ω) i.val.1 i.val.2) ⁻¹' sets i) = ∅ :=
         Set.eq_empty_of_subset_empty ((Set.biInter_subset_of_mem hp₀).trans hempty.subset)
       rw [hinter, measure_empty]
       exact (Finset.prod_eq_zero hp₀ (by rw [hempty, measure_empty])).symm

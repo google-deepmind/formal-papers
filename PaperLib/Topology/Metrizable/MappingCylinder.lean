@@ -41,6 +41,11 @@ canonical homotopy `mkTopHomotopy f`, and compact and noncompact witnesses.
   `TopologicalSpace.MetrizableCylinder.map`, `TopologicalSpace.MetrizableCylinder.mkTopHomotopy`,
   `TopologicalSpace.MetrizableCylinder.mkTop_homotopic_mkBase_comp`: comparison, functoriality,
   and top-to-base homotopy.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,20 +67,21 @@ variable {M : Type u} {N : Type v} [TopologicalSpace M] [TopologicalSpace N]
 def metrizableCylinderSet (f : C(M, N)) : Set (MetrizableJoin M N) :=
   Set.range (MetrizableJoin.right : N → MetrizableJoin M N) ∪
     (fun p : M × Set.Ioc (0 : ℝ) 1 ↦
-      if h : p.2.1 = 1 then MetrizableJoin.left p.1
+      if h : p.2.val = 1 then MetrizableJoin.left p.1
       else MetrizableJoin.mid p.1
-        ⟨2 * p.2.1 - 1, ⟨by linarith [(mem_Ioc.mp p.2.2).1],
-          by linarith [lt_of_le_of_ne (mem_Ioc.mp p.2.2).2 h]⟩⟩ (f p.1)) '' Set.univ
+        ⟨2 * p.2.val - 1, ⟨by linarith [(mem_Ioc.mp p.2.property).1],
+          by linarith [lt_of_le_of_ne (mem_Ioc.mp p.2.property).2 h]⟩⟩ (f p.1)) '' Set.univ
 
 /-- Definitional unfolding of `metrizableCylinderSet`. -/
 theorem metrizableCylinderSet_def (f : C(M, N)) :
     metrizableCylinderSet f =
       Set.range (MetrizableJoin.right : N → MetrizableJoin M N) ∪
         (fun p : M × Set.Ioc (0 : ℝ) 1 ↦
-          if h : p.2.1 = 1 then MetrizableJoin.left p.1
+          if h : p.2.val = 1 then MetrizableJoin.left p.1
           else MetrizableJoin.mid p.1
-            ⟨2 * p.2.1 - 1, ⟨by linarith [(mem_Ioc.mp p.2.2).1],
-              by linarith [lt_of_le_of_ne (mem_Ioc.mp p.2.2).2 h]⟩⟩ (f p.1)) '' Set.univ := by rfl
+            ⟨2 * p.2.val - 1, ⟨by linarith [(mem_Ioc.mp p.2.property).1],
+              by linarith [lt_of_le_of_ne (mem_Ioc.mp p.2.property).2 h]⟩⟩
+                  (f p.1)) '' Set.univ := by rfl
 
 /-- Membership characterization in `metrizableCylinderSet f`. -/
 @[simp] theorem mem_metrizableCylinderSet_iff {f : C(M, N)} {p : MetrizableJoin M N} :
@@ -85,17 +91,17 @@ theorem metrizableCylinderSet_def (f : C(M, N)) :
   constructor
   · rintro (⟨n, rfl⟩ | ⟨⟨m, s⟩, -, rfl⟩)
     · exact Or.inl ⟨n, rfl⟩
-    · by_cases hs : s.1 = 1
+    · by_cases hs : s.val = 1
       · exact Or.inr (Or.inl ⟨m, dite_eq_left hs⟩)
       · exact Or.inr (Or.inr ⟨m, _, dite_eq_right hs⟩)
   · rintro (⟨n, rfl⟩ | ⟨m, rfl⟩ | ⟨m, s, rfl⟩)
     · exact Or.inl ⟨n, rfl⟩
     · exact Or.inr ⟨(m, ⟨1, zero_lt_one, le_rfl⟩), mem_univ _, dite_eq_left rfl⟩
-    · have hs_mem : (s.1 + 1) / 2 ∈ Set.Ioc (0 : ℝ) 1 :=
-        ⟨by linarith [(mem_Ioo.mp s.2).1], by linarith [(mem_Ioo.mp s.2).2]⟩
-      have hs_ne : ((⟨(s.1 + 1) / 2, hs_mem⟩ : Set.Ioc (0 : ℝ) 1) : ℝ) ≠ 1 := by
-        dsimp; linarith [(mem_Ioo.mp s.2).2]
-      refine Or.inr ⟨(m, ⟨(s.1 + 1) / 2, hs_mem⟩), mem_univ _, ?_⟩
+    · have hs_mem : (s.val + 1) / 2 ∈ Set.Ioc (0 : ℝ) 1 :=
+        ⟨by linarith [(mem_Ioo.mp s.property).1], by linarith [(mem_Ioo.mp s.property).2]⟩
+      have hs_ne : ((⟨(s.val + 1) / 2, hs_mem⟩ : Set.Ioc (0 : ℝ) 1) : ℝ) ≠ 1 := by
+        dsimp; linarith [(mem_Ioo.mp s.property).2]
+      refine Or.inr ⟨(m, ⟨(s.val + 1) / 2, hs_mem⟩), mem_univ _, ?_⟩
       dsimp only; rw [dite_eq_right hs_ne]; congr 1; ext; dsimp; ring
 
 /-- The subset `metrizableCylinderSet f` is closed in `MetrizableJoin M N` for metrizable `M`
@@ -107,7 +113,7 @@ theorem isClosed_metrizableCylinderSet [MetrizableSpace M] [MetrizableSpace N] (
   · exact mem_metrizableCylinderSet_iff.mpr (Or.inr (Or.inl ⟨m, rfl⟩))
   · have hseq := MetrizableJoin.tendsto_mid_iff_seq.mp hup
     have hIoo : ∀ᶠ k in atTop, (u k).coord ∈ Set.Ioo (-1 : ℝ) 1 :=
-      hseq.1 (isOpen_Ioo.mem_nhds s.2)
+      hseq.1 (isOpen_Ioo.mem_nhds s.property)
     have hfn : ∀ᶠ k in atTop, f ((u k).leftProj m) = (u k).rightProj n := by
       filter_upwards [hIoo] with k hk
       rcases mem_metrizableCylinderSet_iff.mp (hu k) with ⟨n', hn'⟩ | ⟨m', hm'⟩ | ⟨m', s', hs'⟩
@@ -138,14 +144,14 @@ instance instMetrizableSpace [MetrizableSpace M] [MetrizableSpace N] {f : C(M, N
   inferInstanceAs (MetrizableSpace { p : MetrizableJoin M N // p ∈ metrizableCylinderSet f })
 
 /-- Canonical inclusion of `MetrizableCylinder f` into the ambient join `MetrizableJoin M N`. -/
-def toJoin {f : C(M, N)} (x : MetrizableCylinder f) : MetrizableJoin M N := x.1
+def toJoin {f : C(M, N)} (x : MetrizableCylinder f) : MetrizableJoin M N := x.val
 
 /-- Definitional unfolding of `toJoin` as the subtype coercion. -/
-theorem toJoin_def {f : C(M, N)} (x : MetrizableCylinder f) : x.toJoin = x.1 := by rfl
+theorem toJoin_def {f : C(M, N)} (x : MetrizableCylinder f) : x.toJoin = x.val := by rfl
 
 /-- Every point of `MetrizableCylinder f` maps into `metrizableCylinderSet f`. -/
 theorem toJoin_mem {f : C(M, N)} (x : MetrizableCylinder f) :
-    x.toJoin ∈ metrizableCylinderSet f := by exact x.2
+    x.toJoin ∈ metrizableCylinderSet f := by exact x.property
 
 /-- Extensionality for points of `MetrizableCylinder f` via `toJoin`. -/
 @[ext] theorem ext {f : C(M, N)} {x y : MetrizableCylinder f} (h : x.toJoin = y.toJoin) :
@@ -174,17 +180,17 @@ def mkBase {f : C(M, N)} (n : N) : MetrizableCylinder f :=
 
 /-- Half-open cylinder map $M \times (0, 1] \to M_f$. -/
 def mkCyl {f : C(M, N)} (m : M) (s : Set.Ioc (0 : ℝ) 1) : MetrizableCylinder f :=
-  ⟨if h : s.1 = 1 then MetrizableJoin.left m
+  ⟨if h : s.val = 1 then MetrizableJoin.left m
     else MetrizableJoin.mid m
-      ⟨2 * s.1 - 1, ⟨by linarith [(mem_Ioc.mp s.2).1],
-        by linarith [lt_of_le_of_ne (mem_Ioc.mp s.2).2 h]⟩⟩ (f m),
+      ⟨2 * s.val - 1, ⟨by linarith [(mem_Ioc.mp s.property).1],
+        by linarith [lt_of_le_of_ne (mem_Ioc.mp s.property).2 h]⟩⟩ (f m),
     Or.inr ⟨(m, s), mem_univ _, rfl⟩⟩
 
 /-- Full cylinder-pair map $M \times [0, 1] \to M_f$ sending $(m, 0)$ to `mkBase (f m)` and
 $(m, s)$ ($s > 0$) to `mkCyl m s`. -/
 def mkPair {f : C(M, N)} (m : M) (s : unitInterval) : MetrizableCylinder f :=
   if h : (s : ℝ) = 0 then mkBase (f := f) (f m)
-  else mkCyl (f := f) m ⟨s.1, lt_of_le_of_ne s.2.1 (Ne.symm h), s.2.2⟩
+  else mkCyl (f := f) m ⟨s.val, lt_of_le_of_ne s.property.1 (Ne.symm h), s.property.2⟩
 
 @[simp] theorem toJoin_mkTop {f : C(M, N)} (m : M) :
     (mkTop (f := f) m).toJoin = MetrizableJoin.left m := by rfl
@@ -193,16 +199,17 @@ def mkPair {f : C(M, N)} (m : M) (s : unitInterval) : MetrizableCylinder f :=
     (mkBase (f := f) n).toJoin = MetrizableJoin.right n := by rfl
 
 /-- Join representation of an interior cylinder point `mkCyl m s` for `s < 1`. -/
-theorem toJoin_mkCyl_of_lt {f : C(M, N)} {m : M} {s : Set.Ioc (0 : ℝ) 1} (hs : s.1 < 1) :
+theorem toJoin_mkCyl_of_lt {f : C(M, N)} {m : M} {s : Set.Ioc (0 : ℝ) 1} (hs : s.val < 1) :
     (mkCyl (f := f) m s).toJoin =
-      MetrizableJoin.mid m ⟨2 * s.1 - 1, ⟨by linarith [(mem_Ioc.mp s.2).1], by linarith⟩⟩ (f m) :=
+      MetrizableJoin.mid m ⟨2 * s.val -
+          1, ⟨by linarith [(mem_Ioc.mp s.property).1], by linarith⟩⟩ (f m) :=
   dite_eq_right hs.ne
 
 @[simp] theorem mkCyl_one {f : C(M, N)} (m : M) :
     mkCyl (f := f) m ⟨1, zero_lt_one, le_rfl⟩ = mkTop m := ext (dite_eq_left rfl)
 
 /-- At height `s = 1`, `mkCyl m s` agrees with `mkTop m`. -/
-theorem mkCyl_of_eq_one {f : C(M, N)} (m : M) {s : Set.Ioc (0 : ℝ) 1} (hs : s.1 = 1) :
+theorem mkCyl_of_eq_one {f : C(M, N)} (m : M) {s : Set.Ioc (0 : ℝ) 1} (hs : s.val = 1) :
     mkCyl (f := f) m s = mkTop m := ext (dite_eq_left hs)
 
 @[simp] theorem mkPair_zero {f : C(M, N)} (m : M) :
@@ -210,7 +217,7 @@ theorem mkCyl_of_eq_one {f : C(M, N)} (m : M) {s : Set.Ioc (0 : ℝ) 1} (hs : s.
 
 /-- For positive height `0 < s`, `mkPair m s` agrees with `mkCyl m s`. -/
 theorem mkPair_of_pos {f : C(M, N)} (m : M) {s : unitInterval} (hs : 0 < (s : ℝ)) :
-    mkPair (f := f) m s = mkCyl m ⟨s.1, hs, s.2.2⟩ := dite_eq_right hs.ne'
+    mkPair (f := f) m s = mkCyl m ⟨s.val, hs, s.property.2⟩ := dite_eq_right hs.ne'
 
 @[simp] theorem mkPair_one {f : C(M, N)} (m : M) :
     mkPair (f := f) m 1 = mkTop m := (mkPair_of_pos m zero_lt_one).trans (mkCyl_one m)
@@ -231,20 +238,20 @@ theorem mkPair_of_pos {f : C(M, N)} (m : M) {s : unitInterval} (hs : 0 < (s : �
     mkCyl (f := f) m s ≠ mkBase n := by
   intro h
   have h' := congrArg toJoin h
-  by_cases hs : s.1 = 1
+  by_cases hs : s.val = 1
   · rw [congrArg toJoin (mkCyl_of_eq_one m hs), toJoin_mkTop, toJoin_mkBase] at h'
     exact MetrizableJoin.left_ne_right m n h'
-  · rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs), toJoin_mkBase] at h'
+  · rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs), toJoin_mkBase] at h'
     exact MetrizableJoin.right_ne_mid n m _ (f m) h'.symm
 
 @[simp] theorem mkCyl_eq_mkTop_iff {f : C(M, N)} {m₁ m₂ : M} {s : Set.Ioc (0 : ℝ) 1} :
-    mkCyl (f := f) m₁ s = mkTop m₂ ↔ m₁ = m₂ ∧ s.1 = 1 := by
+    mkCyl (f := f) m₁ s = mkTop m₂ ↔ m₁ = m₂ ∧ s.val = 1 := by
   constructor
   · intro h
-    by_cases hs : s.1 = 1
+    by_cases hs : s.val = 1
     · rw [mkCyl_of_eq_one m₁ hs, mkTop_inj] at h; exact ⟨h, hs⟩
     · have h' := congrArg toJoin h
-      rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs), toJoin_mkTop] at h'
+      rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs), toJoin_mkTop] at h'
       exact False.elim (MetrizableJoin.left_ne_mid m₂ m₁ _ (f m₁) h'.symm)
   · rintro ⟨rfl, hs⟩; exact mkCyl_of_eq_one m₁ hs
 
@@ -252,16 +259,16 @@ theorem mkPair_of_pos {f : C(M, N)} (m : M) {s : unitInterval} (hs : 0 < (s : �
     mkCyl (f := f) m₁ s₁ = mkCyl m₂ s₂ ↔ m₁ = m₂ ∧ s₁ = s₂ := by
   constructor
   · intro h
-    by_cases h1 : s₁.1 = 1
+    by_cases h1 : s₁.val = 1
     · rw [mkCyl_of_eq_one m₁ h1, eq_comm, mkCyl_eq_mkTop_iff] at h
       exact ⟨h.1.symm, Subtype.ext (h1.trans h.2.symm)⟩
-    · by_cases h2 : s₂.1 = 1
+    · by_cases h2 : s₂.val = 1
       · rw [mkCyl_of_eq_one m₂ h2, mkCyl_eq_mkTop_iff] at h; exact False.elim (h1 h.2)
       · have hj := congrArg toJoin h
-        rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s₁.2).2 h1),
-          toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s₂.2).2 h2),
+        rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s₁.property).2 h1),
+          toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s₂.property).2 h2),
           MetrizableJoin.mid_inj] at hj
-        have hs : s₁.1 = s₂.1 := by
+        have hs : s₁.val = s₂.val := by
           have := congrArg Subtype.val hj.2.1; dsimp at this; linarith
         exact ⟨hj.1, Subtype.ext hs⟩
   · rintro ⟨rfl, rfl⟩; rfl
@@ -276,20 +283,21 @@ theorem ind {f : C(M, N)} {motive : MetrizableCylinder f → Prop}
   · convert base n using 1; exact ext hn
   · convert cyl m ⟨1, zero_lt_one, le_rfl⟩ using 1
     exact (ext (hm.trans (toJoin_mkTop (f := f) m).symm)).trans (mkCyl_one m).symm
-  · have hs_mem : (s.1 + 1) / 2 ∈ Set.Ioc (0 : ℝ) 1 :=
-      ⟨by linarith [(mem_Ioo.mp s.2).1], by linarith [(mem_Ioo.mp s.2).2]⟩
-    have hlt : ((⟨(s.1 + 1) / 2, hs_mem⟩ : Set.Ioc (0 : ℝ) 1) : ℝ) < 1 := by
-      dsimp; linarith [(mem_Ioo.mp s.2).2]
-    convert cyl m ⟨(s.1 + 1) / 2, hs_mem⟩ using 1
+  · have hs_mem : (s.val + 1) / 2 ∈ Set.Ioc (0 : ℝ) 1 :=
+      ⟨by linarith [(mem_Ioo.mp s.property).1], by linarith [(mem_Ioo.mp s.property).2]⟩
+    have hlt : ((⟨(s.val + 1) / 2, hs_mem⟩ : Set.Ioc (0 : ℝ) 1) : ℝ) < 1 := by
+      dsimp; linarith [(mem_Ioo.mp s.property).2]
+    convert cyl m ⟨(s.val + 1) / 2, hs_mem⟩ using 1
     refine ext (hs.trans ?_)
     rw [toJoin_mkCyl_of_lt hlt]; congr 1; ext; dsimp; ring
 
 /-- Left-factor projection of a cylinder point `mkCyl m s` in the ambient join. -/
 @[simp] theorem leftProj_mkCyl {f : C(M, N)} (m₀ m : M) (s : Set.Ioc (0 : ℝ) 1) :
     (mkCyl (f := f) m s).toJoin.leftProj m₀ = m := by
-  by_cases hs : s.1 = 1
+  by_cases hs : s.val = 1
   · rw [mkCyl_of_eq_one m hs, toJoin_mkTop, MetrizableJoin.leftProj_left]
-  · rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs), MetrizableJoin.leftProj_mid]
+  · rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne
+      (mem_Ioc.mp s.property).2 hs), MetrizableJoin.leftProj_mid]
 
 /-- Every point outside `Set.range mkBase` is of the form `mkCyl m s`. -/
 theorem exists_mkCyl_of_notMem_range_mkBase {f : C(M, N)} {x : MetrizableCylinder f}
@@ -318,17 +326,17 @@ private lemma toJoin_coord_eq {f : C(M, N)} (x : MetrizableCylinder f) :
   ext; simp [coe_height]
 
 @[simp] theorem height_mkCyl {f : C(M, N)} (m : M) (s : Set.Ioc (0 : ℝ) 1) :
-    ((mkCyl (f := f) m s).height : ℝ) = s.1 := by
-  by_cases hs : s.1 = 1
+    ((mkCyl (f := f) m s).height : ℝ) = s.val := by
+  by_cases hs : s.val = 1
   · rw [mkCyl_of_eq_one m hs, height_mkTop, Icc.coe_one, hs]
-  · rw [coe_height, toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs),
+  · rw [coe_height, toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs),
       MetrizableJoin.coord_mid]; ring
 
 @[simp] theorem height_mkPair {f : C(M, N)} (m : M) (s : unitInterval) :
     (mkPair (f := f) m s).height = s := by
   by_cases hs : (s : ℝ) = 0
   · have hs0 : s = 0 := Subtype.ext hs; subst hs0; simp
-  · rw [mkPair_of_pos m (lt_of_le_of_ne s.2.1 (Ne.symm hs))]; ext; exact height_mkCyl m _
+  · rw [mkPair_of_pos m (lt_of_le_of_ne s.property.1 (Ne.symm hs))]; ext; exact height_mkCyl m _
 
 /-- A point has height `0` if and only if it lies in `Set.range mkBase`. -/
 theorem height_eq_zero_iff {f : C(M, N)} (x : MetrizableCylinder f) :
@@ -336,8 +344,8 @@ theorem height_eq_zero_iff {f : C(M, N)} (x : MetrizableCylinder f) :
   induction x using ind with
   | cyl m s =>
     refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ False.elim (mkCyl_ne_mkBase m s n hn.symm)⟩
-    have hs0 : s.1 = 0 := by simpa [height_mkCyl] using congrArg Subtype.val h
-    exact False.elim ((mem_Ioc.mp s.2).1.ne' hs0)
+    have hs0 : s.val = 0 := by simpa [height_mkCyl] using congrArg Subtype.val h
+    exact False.elim ((mem_Ioc.mp s.property).1.ne' hs0)
   | base n => simp
 
 /-- A point has height `1` if and only if it lies in `Set.range mkTop`. -/
@@ -346,7 +354,7 @@ theorem height_eq_one_iff {f : C(M, N)} (x : MetrizableCylinder f) :
   induction x using ind with
   | cyl m s =>
     refine ⟨fun h ↦ ?_, fun ⟨m', hm⟩ ↦ by rw [← hm, height_mkTop]⟩
-    have hs1 : s.1 = 1 := by simpa [height_mkCyl] using congrArg Subtype.val h
+    have hs1 : s.val = 1 := by simpa [height_mkCyl] using congrArg Subtype.val h
     exact ⟨m, (mkCyl_of_eq_one m hs1).symm⟩
   | base n => simp
 
@@ -370,11 +378,12 @@ theorem range_cylOpen (f : C(M, N)) :
 
 /-- Interior cylinder inclusion $M \times (0, 1) \to M_f$. -/
 def cylInterior (f : C(M, N)) (p : M × Set.Ioo (0 : ℝ) 1) : MetrizableCylinder f :=
-  mkCyl (f := f) p.1 ⟨p.2.1, (mem_Ioo.mp p.2.2).1, (mem_Ioo.mp p.2.2).2.le⟩
+  mkCyl (f := f) p.1 ⟨p.2.val, (mem_Ioo.mp p.2.property).1, (mem_Ioo.mp p.2.property).2.le⟩
 
 @[simp] theorem cylInterior_apply {f : C(M, N)} (p : M × Set.Ioo (0 : ℝ) 1) :
     cylInterior f p =
-      mkCyl (f := f) p.1 ⟨p.2.1, (mem_Ioo.mp p.2.2).1, (mem_Ioo.mp p.2.2).2.le⟩ := by rfl
+      mkCyl (f := f) p.1 ⟨p.2.val, (mem_Ioo.mp p.2.property).1,
+          (mem_Ioo.mp p.2.property).2.le⟩ := by rfl
 
 private def projFun (f : C(M, N)) (x : MetrizableCylinder f) : N :=
   match x.toJoin with
@@ -388,15 +397,15 @@ private def projFun (f : C(M, N)) (x : MetrizableCylinder f) : N :=
 
 @[simp] private lemma projFun_mkCyl {f : C(M, N)} (m : M) (s : Set.Ioc (0 : ℝ) 1) :
     projFun f (mkCyl m s) = f m := by
-  by_cases hs : s.1 = 1
+  by_cases hs : s.val = 1
   · rw [mkCyl_of_eq_one m hs, projFun_mkTop]
-  · dsimp [projFun]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs)]
+  · dsimp [projFun]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs)]
 
 @[simp] private lemma projFun_mkPair {f : C(M, N)} (m : M) (s : unitInterval) :
     projFun f (mkPair m s) = f m := by
   by_cases hs : (s : ℝ) = 0
   · have hs0 : s = 0 := Subtype.ext hs; rw [hs0, mkPair_zero, projFun_mkBase]
-  · rw [mkPair_of_pos m (lt_of_le_of_ne s.2.1 (Ne.symm hs)), projFun_mkCyl]
+  · rw [mkPair_of_pos m (lt_of_le_of_ne s.property.1 (Ne.symm hs)), projFun_mkCyl]
 
 private lemma projFun_eq_rightProj {f : C(M, N)} (n₀ : N) {x : MetrizableCylinder f}
     (hx : (x.height : ℝ) < 1) : projFun f x = x.toJoin.rightProj n₀ := by
@@ -425,7 +434,7 @@ def proj (f : C(M, N)) : C(MetrizableCylinder f, N) where
     have hjoin := tendsto_iff_toJoin.mp hux
     induction x using ind with
     | cyl m s =>
-      by_cases hs : s.1 = 1
+      by_cases hs : s.val = 1
       · rw [mkCyl_of_eq_one m hs] at hjoin ⊢
         rw [toJoin_mkTop, MetrizableJoin.tendsto_left_iff_seq] at hjoin
         have hpos : ∀ᶠ k in atTop, (0 : ℝ) < (u k).toJoin.coord :=
@@ -436,11 +445,11 @@ def proj (f : C(M, N)) : C(MetrizableCylinder f, N) where
         induction uk : u k using ind with
         | cyl mk sk => rw [leftProj_mkCyl, projFun_mkCyl]
         | base nk => exfalso; rw [uk, toJoin_mkBase, MetrizableJoin.coord_right] at hk; linarith
-      · have hlt : s.1 < 1 := lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs
+      · have hlt : s.val < 1 := lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs
         rw [toJoin_mkCyl_of_lt hlt, MetrizableJoin.tendsto_mid_iff_seq] at hjoin
         rw [projFun_mkCyl]
         have hlt1 : ∀ᶠ k in atTop, ((u k).height : ℝ) < 1 := by
-          filter_upwards [hjoin.1 (Iio_mem_nhds (by linarith : 2 * s.1 - 1 < 1))] with k hk
+          filter_upwards [hjoin.1 (Iio_mem_nhds (by linarith : 2 * s.val - 1 < 1))] with k hk
           have hk' : (u k).toJoin.coord < 1 := hk; rw [coe_height]; linarith
         exact hjoin.2.2.congr' (hlt1.mono fun k hk ↦ (projFun_eq_rightProj (f m) hk).symm)
     | base n =>
@@ -495,7 +504,7 @@ theorem tendsto_mkBase_iff_seq {f : C(M, N)} {u : ℕ → MetrizableCylinder f} 
       Tendsto (fun k ↦ proj f (u k)) atTop (𝓝 n) := by
   constructor
   · intro h
-    have hht := (continuous_subtype_val.comp continuous_height).continuousAt.tendsto.comp h
+    have hht := (continuous_subtypeVal.comp continuous_height).continuousAt.tendsto.comp h
     simp only [Function.comp_apply, height_mkBase, Icc.coe_zero] at hht
     exact ⟨hht, (proj f).continuous.continuousAt.tendsto.comp h⟩
   · rintro ⟨hh, hp⟩
@@ -509,22 +518,22 @@ theorem tendsto_mkBase_iff_seq {f : C(M, N)} {u : ℕ → MetrizableCylinder f} 
 
 /-- Sequence-convergence characterization at an interior point `mkCyl m s` ($s \in (0, 1)$). -/
 theorem tendsto_mkCyl_iff_seq {f : C(M, N)} {u : ℕ → MetrizableCylinder f} {m : M}
-    {s : Set.Ioc (0 : ℝ) 1} (hs : s.1 < 1) :
+    {s : Set.Ioc (0 : ℝ) 1} (hs : s.val < 1) :
     Tendsto u atTop (𝓝 (mkCyl (f := f) m s)) ↔
-      Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 s.1) ∧
+      Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 s.val) ∧
       Tendsto (fun k ↦ (u k).toJoin.leftProj m) atTop (𝓝 m) := by
   rw [tendsto_iff_toJoin, toJoin_mkCyl_of_lt hs, MetrizableJoin.tendsto_mid_iff_seq]
   constructor
   · rintro ⟨h1, h2, -⟩
-    have hht : Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 ((2 * s.1 - 1 + 1) / 2)) :=
+    have hht : Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 ((2 * s.val - 1 + 1) / 2)) :=
       (h1.add (tendsto_const_nhds (x := (1 : ℝ)))).div_const 2
     exact ⟨by convert hht using 2; ring, h2⟩
   · rintro ⟨h1, h2⟩
-    have hcoord : Tendsto (fun k ↦ (u k).toJoin.coord) atTop (𝓝 (2 * s.1 - 1)) :=
+    have hcoord : Tendsto (fun k ↦ (u k).toJoin.coord) atTop (𝓝 (2 * s.val - 1)) :=
       ((tendsto_const_nhds.mul h1).sub tendsto_const_nhds).congr
         fun k ↦ (toJoin_coord_eq (u k)).symm
     refine ⟨hcoord, h2, (f.continuous.continuousAt.tendsto.comp h2).congr'
-      ((h1.eventually (isOpen_Ioo.mem_nhds ⟨(mem_Ioc.mp s.2).1, hs⟩)).mono fun k hk ↦ ?_)⟩
+      ((h1.eventually (isOpen_Ioo.mem_nhds ⟨(mem_Ioc.mp s.property).1, hs⟩)).mono fun k hk ↦ ?_)⟩
     dsimp only [Function.comp_apply]
     induction uk : u k using ind with
     | cyl mk sk =>
@@ -555,15 +564,16 @@ theorem isClosedEmbedding_mkBase {f : C(M, N)} : IsClosedEmbedding (mkBase (f :=
 private lemma continuous_cylOpen (f : C(M, N)) : Continuous (cylOpen f) := by
   refine SeqContinuous.continuous fun u ⟨m, s⟩ hu ↦ ?_
   have hm := continuous_fst.continuousAt.tendsto.comp hu
-  have hs := (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hu
-  have hheight : Tendsto (fun k ↦ ((cylOpen f (u k)).height : ℝ)) atTop (𝓝 s.1) :=
+  have hs := (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hu
+  have hheight : Tendsto (fun k ↦ ((cylOpen f (u k)).height : ℝ)) atTop (𝓝 s.val) :=
     hs.congr fun k ↦ by simp [cylOpen_apply, height_mkCyl]
   have hleft : Tendsto (fun k ↦ (cylOpen f (u k)).toJoin.leftProj m) atTop (𝓝 m) :=
     hm.congr fun k ↦ (leftProj_mkCyl m (u k).1 (u k).2).symm
-  by_cases hs1 : s.1 = 1
+  by_cases hs1 : s.val = 1
   · rw [cylOpen_apply, mkCyl_of_eq_one m hs1]
     exact tendsto_mkTop_iff_seq.mpr ⟨by simpa [hs1] using hheight, hleft⟩
-  · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs1)).mpr ⟨hheight, hleft⟩
+  · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne
+      (mem_Ioc.mp s.property).2 hs1)).mpr ⟨hheight, hleft⟩
 
 /-- `cylOpen f : M × Set.Ioc (0 : ℝ) 1 → MetrizableCylinder f` is an open topological embedding
 whose range is the complement of `Set.range (mkBase (f := f))`. -/
@@ -573,10 +583,10 @@ theorem isOpenEmbedding_cylOpen (f : C(M, N)) : IsOpenEmbedding (cylOpen f) := b
   let e : (M × Set.Ioc (0 : ℝ) 1) ≃ Set.range (cylOpen f) :=
     Equiv.ofBijective (Set.codRestrict (cylOpen f) _ mem_range_self)
       ⟨fun a b h ↦ hinj (congrArg Subtype.val h),
-        fun y ↦ by obtain ⟨p, hp⟩ := y.2; exact ⟨p, Subtype.ext hp⟩⟩
+        fun y ↦ by obtain ⟨p, hp⟩ := y.property; exact ⟨p, Subtype.ext hp⟩⟩
   have hinv_cont : Continuous e.symm := by
     refine SeqContinuous.continuous fun u y hu ↦ ?_
-    obtain ⟨⟨m, s⟩, hy⟩ := y.2
+    obtain ⟨⟨m, s⟩, hy⟩ := y.property
     have hy' : y = ⟨cylOpen f (m, s), mem_range_self (m, s)⟩ := Subtype.ext hy.symm
     rw [hy'] at hu ⊢
     have he : e.symm ⟨cylOpen f (m, s), mem_range_self (m, s)⟩ = (m, s) :=
@@ -585,13 +595,13 @@ theorem isOpenEmbedding_cylOpen (f : C(M, N)) : IsOpenEmbedding (cylOpen f) := b
       (𝓝 (e.symm ⟨cylOpen f (m, s), mem_range_self (m, s)⟩))
     rw [he]
     have hu_val : Tendsto (fun k ↦ (u k : MetrizableCylinder f)) atTop (𝓝 (cylOpen f (m, s))) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hu
-    have hseq : Tendsto (fun k ↦ ((u k : MetrizableCylinder f).height : ℝ)) atTop (𝓝 s.1) ∧
+      continuous_subtypeVal.continuousAt.tendsto.comp hu
+    have hseq : Tendsto (fun k ↦ ((u k : MetrizableCylinder f).height : ℝ)) atTop (𝓝 s.val) ∧
         Tendsto (fun k ↦ (u k : MetrizableCylinder f).toJoin.leftProj m) atTop (𝓝 m) := by
-      by_cases hs1 : s.1 = 1
+      by_cases hs1 : s.val = 1
       · rw [cylOpen_apply, mkCyl_of_eq_one m hs1] at hu_val
         simpa [hs1] using tendsto_mkTop_iff_seq.mp hu_val
-      · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs1)).mp hu_val
+      · exact (tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs1)).mp hu_val
     have hval (k : ℕ) : cylOpen f (e.symm (u k)) = (u k : MetrizableCylinder f) :=
       congrArg Subtype.val (e.apply_symm_apply (u k))
     rw [nhds_prod_eq, tendsto_prod_iff']
@@ -610,22 +620,22 @@ theorem isOpenEmbedding_cylOpen (f : C(M, N)) : IsOpenEmbedding (cylOpen f) := b
 embedding. -/
 theorem isOpenEmbedding_cylInterior (f : C(M, N)) : IsOpenEmbedding (cylInterior f) := by
   let inclIoo : Set.Ioo (0 : ℝ) 1 → Set.Ioc (0 : ℝ) 1 :=
-    fun s ↦ ⟨s.1, (mem_Ioo.mp s.2).1, (mem_Ioo.mp s.2).2.le⟩
+    fun s ↦ ⟨s.val, (mem_Ioo.mp s.property).1, (mem_Ioo.mp s.property).2.le⟩
   have hopen_incl : IsOpenEmbedding inclIoo := by
     refine IsOpenEmbedding.of_continuous_injective_isOpenMap
-      (continuous_subtype_val.subtype_mk _)
+      (continuous_subtypeVal.subtype_mk _)
       (fun a b h ↦ Subtype.ext (by simpa [inclIoo] using congrArg Subtype.val h)) fun U hU ↦ ?_
     obtain ⟨V, hV, hVU⟩ := isOpen_induced_iff.mp hU
-    have himg : inclIoo '' U = Subtype.val ⁻¹' V ∩ {s : Set.Ioc (0 : ℝ) 1 | s.1 < 1} := by
+    have himg : inclIoo '' U = Subtype.val ⁻¹' V ∩ {s : Set.Ioc (0 : ℝ) 1 | s.val < 1} := by
       ext s; simp only [mem_image, mem_inter_iff, mem_preimage, mem_ofPred_eq]
       refine ⟨fun ⟨a, haU, ha⟩ ↦ ?_, fun ⟨hsV, hs1⟩ ↦ ?_⟩
       · have haV : (a : ℝ) ∈ V := mem_preimage.mp (hVU.symm ▸ haU)
-        have hsa : s.1 = a.1 := (congrArg Subtype.val ha).symm
-        exact ⟨hsa ▸ haV, hsa ▸ (mem_Ioo.mp a.2).2⟩
-      · exact ⟨⟨s.1, mem_Ioo.mpr ⟨(mem_Ioc.mp s.2).1, hs1⟩⟩,
+        have hsa : s.val = a.val := (congrArg Subtype.val ha).symm
+        exact ⟨hsa ▸ haV, hsa ▸ (mem_Ioo.mp a.property).2⟩
+      · exact ⟨⟨s.val, mem_Ioo.mpr ⟨(mem_Ioc.mp s.property).1, hs1⟩⟩,
           hVU ▸ mem_preimage.mpr hsV, Subtype.ext rfl⟩
     rw [himg]
-    exact (hV.preimage continuous_subtype_val).inter (isOpen_Iio.preimage continuous_subtype_val)
+    exact (hV.preimage continuous_subtypeVal).inter (isOpen_Iio.preimage continuous_subtypeVal)
   exact (isOpenEmbedding_cylOpen f).comp (IsOpenEmbedding.id.prodMap hopen_incl)
 
 /-- Continuity of `mkTop`. -/
@@ -641,19 +651,19 @@ theorem continuous_mkPair {f : C(M, N)} :
     Continuous (fun p : M × unitInterval ↦ mkPair (f := f) p.1 p.2) := by
   refine SeqContinuous.continuous fun u ⟨m, s⟩ hu ↦ ?_
   have hm := continuous_fst.continuousAt.tendsto.comp hu
-  have hs := (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hu
+  have hs := (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hu
   simp only [Function.comp_apply] at hm hs
   by_cases hs0 : (s : ℝ) = 0
   · have hs0' : s = 0 := Subtype.ext hs0
     rw [hs0', mkPair_zero]; rw [hs0] at hs
     refine tendsto_mkBase_iff_seq.mpr ⟨hs.congr fun k ↦ by simp [height_mkPair], ?_⟩
     exact (f.continuous.continuousAt.tendsto.comp hm).congr fun k ↦ (proj_mkPair _ _).symm
-  · have hspos : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Ne.symm hs0)
+  · have hspos : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 (Ne.symm hs0)
     have hpos : ∀ᶠ k in atTop, 0 < ((u k).2 : ℝ) := hs (Ioi_mem_nhds hspos)
     let seq : ℕ → M × Set.Ioc (0 : ℝ) 1 := fun k ↦
-      if hk : 0 < ((u k).2 : ℝ) then ((u k).1, ⟨(u k).2.1, mem_Ioc.mpr ⟨hk, (u k).2.2.2⟩⟩)
-      else (m, ⟨s.1, mem_Ioc.mpr ⟨hspos, s.2.2⟩⟩)
-    have hseq_lim : Tendsto seq atTop (𝓝 (m, ⟨s.1, mem_Ioc.mpr ⟨hspos, s.2.2⟩⟩)) := by
+      if hk : 0 < ((u k).2 : ℝ) then ((u k).1, ⟨(u k).2.val, mem_Ioc.mpr ⟨hk, (u k).2.property.2⟩⟩)
+      else (m, ⟨s.val, mem_Ioc.mpr ⟨hspos, s.property.2⟩⟩)
+    have hseq_lim : Tendsto seq atTop (𝓝 (m, ⟨s.val, mem_Ioc.mpr ⟨hspos, s.property.2⟩⟩)) := by
       rw [nhds_prod_eq, tendsto_prod_iff']
       refine ⟨hm.congr' (hpos.mono fun k hk ↦ by dsimp [seq]; rw [dite_eq_left hk]),
         tendsto_subtype_rng.mpr (hs.congr' (hpos.mono fun k hk ↦ by
@@ -690,17 +700,19 @@ theorem fromTauCeti_bijective (f : C(M, N)) : Bijective (fromTauCeti f) := by
     match x.toJoin with
     | MetrizableJoin.left m => TauCeti.MappingCylinder.incl f m
     | MetrizableJoin.mid m s _ => TauCeti.MappingCylinder.mkCyl f
-        (σ ⟨(s.1 + 1) / 2, Set.mem_Icc.mpr ⟨by linarith [(mem_Ioo.mp s.2).1],
-          by linarith [(mem_Ioo.mp s.2).2]⟩⟩, m)
+        (σ ⟨(s.val + 1) / 2, Set.mem_Icc.mpr ⟨by linarith [(mem_Ioo.mp s.property).1],
+          by linarith [(mem_Ioo.mp s.property).2]⟩⟩, m)
     | MetrizableJoin.right n => TauCeti.MappingCylinder.mkBase f n
   have hinv_mkCyl (m : M) (s : Set.Ioc (0 : ℝ) 1) :
       inv (mkCyl (f := f) m s) = TauCeti.MappingCylinder.mkCyl f
-        (σ ⟨s.1, Set.mem_Icc.mpr ⟨(mem_Ioc.mp s.2).1.le, (mem_Ioc.mp s.2).2⟩⟩, m) := by
-    by_cases hs : s.1 = 1
+        (σ ⟨s.val, Set.mem_Icc.mpr ⟨(mem_Ioc.mp s.property).1.le,
+            (mem_Ioc.mp s.property).2⟩⟩, m) := by
+    by_cases hs : s.val = 1
     · rw [mkCyl_of_eq_one m hs]; dsimp only [inv]; rw [toJoin_mkTop]; dsimp only
       rw [TauCeti.MappingCylinder.incl_apply]
       exact congrArg (TauCeti.MappingCylinder.mkCyl f) (Prod.ext (Subtype.ext (by simp [hs])) rfl)
-    · dsimp only [inv]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs)]; dsimp only
+    · dsimp only [inv]; rw [toJoin_mkCyl_of_lt (lt_of_le_of_ne
+        (mem_Ioc.mp s.property).2 hs)]; dsimp only
       exact congrArg (TauCeti.MappingCylinder.mkCyl f)
         (Prod.ext (Subtype.ext (by simp only [coe_symm_eq]; ring)) rfl)
   refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun z ↦ ?_, fun x ↦ ?_⟩
@@ -710,12 +722,14 @@ theorem fromTauCeti_bijective (f : C(M, N)) : Bijective (fromTauCeti f) := by
       by_cases ht : (t : ℝ) = 1
       · have ht1 : t = 1 := Subtype.ext ht; subst ht1; rw [symm_one, mkPair_zero]
         exact (TauCeti.MappingCylinder.mkCyl_one m).symm
-      · rw [mkPair_of_pos m (by rw [coe_symm_eq]; linarith [lt_of_le_of_ne t.2.2 ht]), hinv_mkCyl]
+      · rw [mkPair_of_pos m
+          (by rw [coe_symm_eq]; linarith [lt_of_le_of_ne t.property.2 ht]), hinv_mkCyl]
         exact congrArg (TauCeti.MappingCylinder.mkCyl f)
           (Prod.ext (Subtype.ext (by simp [coe_symm_eq])) rfl)
     | base n => rw [fromTauCeti_mkBase]; dsimp only [inv]; rw [toJoin_mkBase]
   · induction x using ind with
-    | cyl m s => rw [hinv_mkCyl, fromTauCeti_mkCyl, symm_symm, mkPair_of_pos m (mem_Ioc.mp s.2).1]
+    | cyl m s => rw [hinv_mkCyl, fromTauCeti_mkCyl, symm_symm, mkPair_of_pos m
+        (mem_Ioc.mp s.property).1]
     | base n => dsimp only [inv]; rw [toJoin_mkBase]; dsimp only; rw [fromTauCeti_mkBase]
 
 /-- For compact metrizable `M` and `N`, `MetrizableCylinder f` is homeomorphic to
@@ -794,9 +808,9 @@ def map {f : C(M, N)} {g : C(M', N')} (φ : C(M, M')) (ψ : C(N, N'))
 @[simp] theorem map_mkCyl {f : C(M, N)} {g : C(M', N')} (φ : C(M, M')) (ψ : C(N, N'))
     (hsq : ψ.comp f = g.comp φ) (m : M) (s : Set.Ioc (0 : ℝ) 1) :
     MetrizableCylinder.map φ ψ hsq (mkCyl m s) = mkCyl (φ m) s := by
-  by_cases hs : s.1 = 1
+  by_cases hs : s.val = 1
   · rw [mkCyl_of_eq_one m hs, mkCyl_of_eq_one (φ m) hs, map_mkTop]
-  · have hlt : s.1 < 1 := lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs
+  · have hlt : s.val < 1 := lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs
     have hsq_m : ψ (f m) = g (φ m) := DFunLike.congr_fun hsq m
     refine ext ?_
     rw [toJoin_map, toJoin_mkCyl_of_lt hlt, MetrizableJoin.map_mid, toJoin_mkCyl_of_lt hlt, hsq_m]

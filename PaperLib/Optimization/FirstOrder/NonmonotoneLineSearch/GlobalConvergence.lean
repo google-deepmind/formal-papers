@@ -46,6 +46,8 @@ Grippo–Lampariello–Lucidi (*SIAM J. Numer. Anal.* 23(4), 1986, 707–716) an
   method", *SIAM J. Numer. Anal.* 23(4), 1986, 707–716, DOI: 10.1137/0723046.
 - M. Raydan, "The Barzilai and Borwein gradient method for the large scale unconstrained
   minimization problem", *SIAM J. Optim.* 7(1), 1997, 26–33, DOI: 10.1137/S1052623494266365.
+* Giulia Ferrandi, Michiel E. Hochstenbach, *Limited memory gradient methods for unconstrained
+  optimization*, arXiv:2308.15145 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

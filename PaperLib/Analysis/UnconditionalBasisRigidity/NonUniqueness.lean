@@ -108,11 +108,12 @@ theorem not_isSymmetric_interleave {𝕜 X Y : Type*} [NontriviallyNormedField �
       rintro _ ⟨n, rfl⟩; simp [T.symm_apply_eq.mpr (hT_odd n).symm])
   have hTsymm_inr (y : Y) : T.symm (0, y) = (V y, 0) :=
     Prod.ext rfl (DFunLike.congr_fun hTsymm_snd_zero y)
-  refine hXY.false (ContinuousLinearEquiv.equivOfInverse U V (fun x ↦ ?_) (fun y ↦ ?_))
-  · have h1 := T.symm_apply_apply (x, 0); rw [hT_inl x, hTsymm_inr (U x)] at h1
-    exact congrArg Prod.fst h1
+  refine hXY.false (ContinuousLinearEquiv.ofContinuousLinearMap U V
+    (ContinuousLinearMap.ext fun y ↦ ?_) (ContinuousLinearMap.ext fun x ↦ ?_))
   · have h1 := T.apply_symm_apply (0, y); rw [hTsymm_inr y, hT_inl (V y)] at h1
     exact congrArg Prod.snd h1
+  · have h1 := T.symm_apply_apply (x, 0); rw [hT_inl x, hTsymm_inr (U x)] at h1
+    exact congrArg Prod.fst h1
 
 end UnconditionalSchauderBasis
 
@@ -647,8 +648,9 @@ private def hilbInfSplit : HilbInf ≃L[ℝ] HilbSeq × HilbInf := by
           _ ≤ ‖z‖ ^ 4 + ‖z‖ ^ 4 := by rw [h4', Real.rpow_ofNat, Real.rpow_ofNat]; gcongr
           _ ≤ (2 * ‖z‖) ^ (4 : ℝ≥0∞).toReal := by
               rw [h4', Real.rpow_ofNat]; nlinarith [pow_nonneg (norm_nonneg z) 4]
-  exact ContinuousLinearEquiv.equivOfInverse F G_map
-    (fun _ ↦ by ext ⟨n, _⟩ _; cases n <;> rfl) (fun _ ↦ by ext <;> rfl)
+  exact ContinuousLinearEquiv.ofContinuousLinearMap F G_map
+    (ContinuousLinearMap.ext fun _ ↦ by ext <;> rfl)
+    (ContinuousLinearMap.ext fun _ ↦ by ext ⟨n, _⟩ _; cases n <;> rfl)
 
 /-- **Pełczyński's decomposition of `ℓ^4(ℕ, ℝ)`.** Topological `ℝ`-linear isomorphism between
 `G × ℓ^4(ℕ, ℝ)` and `ℓ^4(ℕ, ℝ)` for `G = (⨁_{k=0}^∞ ℓ^2_{k+1}(ℝ))_{ℓ^4}`. -/

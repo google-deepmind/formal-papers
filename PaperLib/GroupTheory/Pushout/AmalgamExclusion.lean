@@ -28,6 +28,11 @@ amalgam $\mathbb{Z} *_{2\mathbb{Z}} \mathbb{Z}$.
   `Monoid.PushoutI.kleinBottle_conj_mem_sup_inf_of_mem_range`,
   `Monoid.PushoutI.kleinBottle_conj_mem_sup_inf_of_mem_mul`:
   positive witnesses and hypothesis-sharpness counterexamples on the Klein bottle amalgam
+
+## References
+
+* Vasiliy Ionin, Artem Semidetnov, *An explicit non-elementary matrix over a bivariate Laurent
+  polynomial ring*, arXiv:2609.04275 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -573,7 +578,7 @@ theorem IsPushoutSquare.subgroup_conj_notMem_sup_inf
       exact hf'.apply_eq (q x)
     exact hp.existsUnique f₁ f₂ hf
   have ha' : ∀ h ∈ H, ∀ y : G₂, G₁.subtype ⟨a, ha₁⟩ ≠ h * G₂.subtype y :=
-    fun h hh y ↦ ha h hh y.1 y.2
+    fun h hh y ↦ ha h hh y.val y.property
   have hb' : (⟨b, hb₂⟩ : G₂) ∉ i₂'.range := by
     rintro ⟨z, hz⟩
     refine QuotientGroup.induction_on z (fun x hx ↦ hb ⟨x, ?_⟩) hz
@@ -615,7 +620,7 @@ theorem IsPushoutSquare.subgroup_conj_notMem_sup_inf_inclusion
     a * b * a⁻¹ ∉ (H ⊓ G₁) ⊔ (H ⊓ G₂) := by
   refine hp.subgroup_conj_notMem_sup_inf H ha₁ hb₂ ha ?_
   rintro ⟨x, hx⟩
-  exact hb (hx ▸ x.2)
+  exact hb (hx ▸ x.property)
 
 end PushoutSquareAmalgam
 

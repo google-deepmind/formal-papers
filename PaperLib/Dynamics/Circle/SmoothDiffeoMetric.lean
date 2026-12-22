@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 
 /-!
 # Polish Fréchet Metric and Conjugacy Norm Bounds on Smooth Circle Diffeomorphisms
-
 This module equips the group `Dynamics.SmoothCircleDiff` of orientation-preserving $C^\infty$
 diffeomorphisms of the additive unit circle $\mathbb{S} = \mathbb{R}/\mathbb{Z}$ with:
 - canonical normalized lifts `Dynamics.SmoothCircleDiff.normalizedLift` and well-defined
@@ -40,7 +39,11 @@ diffeomorphisms of the additive unit circle $\mathbb{S} = \mathbb{R}/\mathbb{Z}$
   instances.
 - `Dynamics.exists_ckNorm_comp_le`, `Dynamics.exists_ckDist_conj_rot_le`: quantitative $C^k$
   composition bound and $C^k$ distance estimate for $h R_\alpha h^{-1}$ versus $h R_\beta h^{-1}$.
--/
+
+## References
+
+* Philipp Kunde, *There is no complete numerical invariant for smooth conjugacy of circle
+  diffeomorphisms*, arXiv:2209.02137 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -75,19 +78,23 @@ noncomputable instance instOne : One SmoothCircleDiff :=
   ⟨⟨1, orientationPreservingDiffSubgroup.one_mem⟩⟩
 
 noncomputable instance instMul : Mul SmoothCircleDiff :=
-  ⟨fun f g ↦ ⟨f.toDiff * g.toDiff, orientationPreservingDiffSubgroup.mul_mem f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.toDiff * g.toDiff, orientationPreservingDiffSubgroup.mul_mem
+      f.mem_orientationPreserving g.mem_orientationPreserving⟩⟩
 
 noncomputable instance instInv : Inv SmoothCircleDiff :=
-  ⟨fun f ↦ ⟨f.toDiff⁻¹, orientationPreservingDiffSubgroup.inv_mem f.2⟩⟩
+  ⟨fun f ↦ ⟨f.toDiff⁻¹, orientationPreservingDiffSubgroup.inv_mem f.mem_orientationPreserving⟩⟩
 
 noncomputable instance instDiv : Div SmoothCircleDiff :=
-  ⟨fun f g ↦ ⟨f.toDiff / g.toDiff, orientationPreservingDiffSubgroup.div_mem f.2 g.2⟩⟩
+  ⟨fun f g ↦ ⟨f.toDiff / g.toDiff, orientationPreservingDiffSubgroup.div_mem
+      f.mem_orientationPreserving g.mem_orientationPreserving⟩⟩
 
 noncomputable instance instPowNat : Pow SmoothCircleDiff ℕ :=
-  ⟨fun f n ↦ ⟨f.toDiff ^ n, orientationPreservingDiffSubgroup.pow_mem f.2 n⟩⟩
+  ⟨fun f n ↦ ⟨f.toDiff ^ n, orientationPreservingDiffSubgroup.pow_mem f.mem_orientationPreserving
+      n⟩⟩
 
 noncomputable instance instPowInt : Pow SmoothCircleDiff ℤ :=
-  ⟨fun f n ↦ ⟨f.toDiff ^ n, orientationPreservingDiffSubgroup.zpow_mem f.2 n⟩⟩
+  ⟨fun f n ↦ ⟨f.toDiff ^ n, orientationPreservingDiffSubgroup.zpow_mem f.mem_orientationPreserving
+      n⟩⟩
 
 noncomputable instance instGroup : Group SmoothCircleDiff :=
   toDiff_injective.group toDiff rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
@@ -253,10 +260,9 @@ end SmoothCircleDiff
 private lemma iteratedDeriv_add_const_of_pos (F : ℝ → ℝ) (c : ℝ) {i : ℕ} (hi : 1 ≤ i) :
     iteratedDeriv i (fun t ↦ F t + c) = iteratedDeriv i F := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
-  clear hi
   induction j with
   | zero => ext t; rw [iteratedDeriv_one, iteratedDeriv_one]; exact deriv_add_const c
-  | succ j ih => rw [iteratedDeriv_succ (n := j + 1), ih, ← iteratedDeriv_succ]
+  | succ j ih => rw [iteratedDeriv_succ (n := j + 1), ih (Nat.succ_pos j), ← iteratedDeriv_succ]
 
 /-- Periodicity of `iteratedDeriv i F` for $i \ge 1$ when $F(x + 1) = F(x) + c$. -/
 theorem periodic_iteratedDeriv_of_add_const {F : ℝ → ℝ} {c : ℝ}
@@ -646,11 +652,9 @@ private lemma frechetTerm_le_half_pow (k : ℕ) (f g : SmoothCircleDiff) :
     _ ≤ 1 * ((1 / 2 : ℝ)) ^ (k + 1) := mul_le_mul_of_nonneg_right h1 (by positivity)
     _ = ((1 / 2 : ℝ)) ^ (k + 1) := one_mul _
 
-private lemma summable_half_pow_succ : Summable (fun k : ℕ ↦ ((1 / 2 : ℝ)) ^ (k + 1)) := by
-  have h : (fun k : ℕ ↦ ((1 / 2 : ℝ)) ^ (k + 1)) =
-      fun k : ℕ ↦ (1 / 2 : ℝ) * ((1 / 2 : ℝ)) ^ k := funext fun k ↦ by ring
-  rw [h]
-  exact (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left (1 / 2 : ℝ)
+private lemma summable_half_pow_succ : Summable (fun k : ℕ ↦ ((1 / 2 : ℝ)) ^ (k + 1)) :=
+  ((summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num)).mul_left
+    (1 / 2 : ℝ)).congr fun _ ↦ by ring
 
 private lemma summable_frechetTerm (f g : SmoothCircleDiff) :
     Summable (fun k : ℕ ↦ frechetTerm k f g) :=
@@ -743,22 +747,14 @@ private lemma ckDist_succ_lt_of_cInftyDist_lt {k : ℕ} {f g : SmoothCircleDiff}
 private lemma exists_half_pow_tail_lt {ε : ℝ} (hε : 0 < ε) :
     ∃ M : ℕ, ∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + M + 1) < ε := by
   have htail : Tendsto (fun N : ℕ ↦ ∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + N + 1)) atTop (𝓝 0) := by
-    have h0 := summable_half_pow_succ.tendsto_sum_tsum_nat
-    have hsub : Tendsto (fun N : ℕ ↦
-        (∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + 1)) -
-          ∑ k ∈ Finset.range N, ((1 / 2 : ℝ)) ^ (k + 1)) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun N : ℕ ↦
-          (∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + 1)) -
-            ∑ k ∈ Finset.range N, ((1 / 2 : ℝ)) ^ (k + 1)) atTop
-          (𝓝 ((∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + 1)) -
-            ∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + 1))) := tendsto_const_nhds.sub h0
-      rwa [sub_self] at h1
-    refine hsub.congr fun N ↦ ?_
-    linarith [(summable_half_pow_succ.sum_add_tsum_nat_add N).symm]
-  obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp htail) ε hε
-  refine ⟨M, ?_⟩
+    have hsub := (tendsto_const_nhds (x := ∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + 1))).sub
+      summable_half_pow_succ.tendsto_sum_tsum_nat
+    rw [sub_self] at hsub
+    exact hsub.congr fun N ↦ by linarith [summable_half_pow_succ.sum_add_tsum_nat_add N]
+  obtain ⟨M, hM⟩ := Metric.tendsto_atTop.mp htail ε hε
   have h1 := hM M le_rfl
-  rwa [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg fun k ↦ by positivity)] at h1
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg fun _ ↦ by positivity)] at h1
+  exact ⟨M, h1⟩
 
 private lemma cInftyDist_lt_of_prefix_lt {g f : SmoothCircleDiff} {ε : ℝ} (hε : 0 < ε)
     {M : ℕ} (hM : ∑' k : ℕ, ((1 / 2 : ℝ)) ^ (k + M + 1) < ε / 2)
@@ -842,10 +838,10 @@ private noncomputable def liftJetComponent (k : ℕ) (f : SmoothCircleDiff) :
     C(Icc (0 : ℝ) 1, ℝ) :=
   match k with
   | 0 => ⟨fun t ↦ f.normalizedLift t - f.normalizedLift 0,
-      (f.contDiff_normalizedLift.continuous.sub continuous_const).comp continuous_subtype_val⟩
+      (f.contDiff_normalizedLift.continuous.sub continuous_const).comp continuous_subtypeVal⟩
   | k + 1 => ⟨fun t ↦ circleIteratedDeriv (k + 1) f (t : UnitAddCircle),
       (continuous_circleIteratedDeriv (k + 1) f).comp
-        (continuous_quotient_mk'.comp continuous_subtype_val)⟩
+        (continuous_quotient_mk'.comp continuous_subtypeVal)⟩
 
 private noncomputable def polishEmbed (f : SmoothCircleDiff) :
     UnitAddCircle × UnitAddCircle × (ℕ → C(Icc (0 : ℝ) 1, ℝ) × C(Icc (0 : ℝ) 1, ℝ)) :=
@@ -896,13 +892,13 @@ private lemma ckDiffSeminorm_le_sum_jet (k : ℕ) (g f : SmoothCircleDiff) :
   | zero =>
     rw [ckDiffSeminorm_zero, Finset.range_one, Finset.sum_singleton, c0Dist_le_iff]
     intro z
-    have h := (AddCircle.equivIco (1 : ℝ) 0 z).2
+    have h := (AddCircle.equivIco (1 : ℝ) 0 z).property
     let t : Icc (0 : ℝ) 1 := ⟨(AddCircle.equivIco (1 : ℝ) 0 z : ℝ), ⟨h.1, by linarith [h.2]⟩⟩
     rw [← (AddCircle.coe_equivIco (p := (1 : ℝ)) (a := (0 : ℝ)) (y := z))]
-    have hrew : ∀ h : SmoothCircleDiff, h (t.1 : UnitAddCircle) =
+    have hrew : ∀ h : SmoothCircleDiff, h (t.val : UnitAddCircle) =
         h 0 + ((liftJetComponent 0 h t : ℝ) : UnitAddCircle) := fun h ↦ by
       dsimp only [liftJetComponent, ContinuousMap.coe_mk]
-      rw [AddCircle.coe_sub, h.coe_normalizedLift t.1, h.coe_normalizedLift 0, AddCircle.coe_zero]
+      rw [AddCircle.coe_sub, h.coe_normalizedLift t.val, h.coe_normalizedLift 0, AddCircle.coe_zero]
       abel
     rw [hrew g, hrew f]
     refine (dist_add_add_le _ _ _ _).trans (add_le_add_right ?_ _)
@@ -915,11 +911,11 @@ private lemma ckDiffSeminorm_le_sum_jet (k : ℕ) (g f : SmoothCircleDiff) :
         dist (liftJetComponent (k + 1) g) (liftJetComponent (k + 1) f) := by
       rw [circleDerivDist, sSup_unitAddCircle_le_iff (cont_derivDiff (k + 1) g f)]
       intro z
-      have h := (AddCircle.equivIco (1 : ℝ) 0 z).2
+      have h := (AddCircle.equivIco (1 : ℝ) 0 z).property
       let t : Icc (0 : ℝ) 1 := ⟨(AddCircle.equivIco (1 : ℝ) 0 z : ℝ), ⟨h.1, by linarith [h.2]⟩⟩
       rw [← (AddCircle.coe_equivIco (p := (1 : ℝ)) (a := (0 : ℝ)) (y := z))]
-      change |circleIteratedDeriv (k + 1) g (t.1 : UnitAddCircle) -
-        circleIteratedDeriv (k + 1) f (t.1 : UnitAddCircle)| ≤ _
+      change |circleIteratedDeriv (k + 1) g (t.val : UnitAddCircle) -
+        circleIteratedDeriv (k + 1) f (t.val : UnitAddCircle)| ≤ _
       simpa [liftJetComponent, Real.dist_eq] using ContinuousMap.dist_apply_le_dist
         (f := liftJetComponent (k + 1) g) (g := liftJetComponent (k + 1) f) t
     rw [Finset.sum_range_succ, ← add_assoc]

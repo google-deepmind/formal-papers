@@ -64,6 +64,11 @@ positive-ray support sets and a disintegration bridge to `ProbabilityTheory.cond
   `ProbabilityTheory.ae_restrict_Ioi_mem_rightPosSupport_and_tendsto_condTailRatio`,
   `ProbabilityTheory.exists_rightPosSupport_ssubset_posSupport`: bridges from right-interval
   ratios to `ProbabilityTheory.condDistrib` and strict-inclusion support witness.
+
+## References
+
+* Zhaolei Cui, Yuebao Wang, *A Breiman's theorem for conditional dependent random vector and its
+  applications to risk theory*, arXiv:2404.17404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,11 +346,11 @@ theorem exists_two_disjoint_subfamilies_Ioo {ι : Type*} (s : Finset ι) (a b : 
   let A : Finset ℝ := t.image a
   let k : ℕ := A.card
   let e : Fin k ≃o A := A.orderIsoOfFin rfl
-  let f : Fin k → ι := fun m ↦ Classical.choose (Finset.mem_image.mp (e m).2)
+  let f : Fin k → ι := fun m ↦ Classical.choose (Finset.mem_image.mp (e m).property)
   have hf_mem : ∀ m, f m ∈ t :=
-    fun m ↦ (Classical.choose_spec (Finset.mem_image.mp (e m).2)).1
+    fun m ↦ (Classical.choose_spec (Finset.mem_image.mp (e m).property)).1
   have hf_a : ∀ m, a (f m) = (e m : ℝ) :=
-    fun m ↦ (Classical.choose_spec (Finset.mem_image.mp (e m).2)).2
+    fun m ↦ (Classical.choose_spec (Finset.mem_image.mp (e m).property)).2
   have hf_inj : Function.Injective f := by
     intro m n hmn
     have he : (e m : ℝ) = (e n : ℝ) := by rw [← hf_a m, ← hf_a n, hmn]
@@ -368,13 +373,13 @@ theorem exists_two_disjoint_subfamilies_Ioo {ι : Type*} (s : Finset ι) (a b : 
     refine ht_nonred (f n) (hf_mem n) (fun x hx ↦ ?_)
     exact mem_iUnion₂.mpr ⟨f m, Finset.mem_erase.mpr ⟨hne.symm, hf_mem m⟩,
       (ha_mono hmn).trans hx.1, hx.2.trans_le hle⟩
-  have hdisj_step : ∀ {m n : Fin k}, m.1 + 2 ≤ n.1 → b (f m) ≤ a (f n) := by
+  have hdisj_step : ∀ {m n : Fin k}, m.val + 2 ≤ n.val → b (f m) ≤ a (f n) := by
     intro m n hmn
     by_contra hlt
     push Not at hlt
-    have hk_lt : m.1 + 1 < k := by omega
-    let mid : Fin k := ⟨m.1 + 1, hk_lt⟩
-    have hm_mid : m < mid := Nat.lt_succ_self m.1
+    have hk_lt : m.val + 1 < k := by omega
+    let mid : Fin k := ⟨m.val + 1, hk_lt⟩
+    have hm_mid : m < mid := Nat.lt_succ_self m.val
     have hmid_n : mid < n := hmn
     have hfm_ne : f m ≠ f mid := fun h ↦ hm_mid.ne (hf_inj h)
     have hfn_ne : f n ≠ f mid := fun h ↦ hmid_n.ne.symm (hf_inj h)
@@ -384,8 +389,8 @@ theorem exists_two_disjoint_subfamilies_Ioo {ι : Type*} (s : Finset ι) (a b : 
         (ha_mono hm_mid).trans hx.1, hxb⟩
     · exact mem_iUnion₂.mpr ⟨f n, Finset.mem_erase.mpr ⟨hfn_ne, hf_mem n⟩,
         lt_of_lt_of_le hlt hbx, hx.2.trans (hb_mono hmid_n)⟩
-  let I₀ : Finset (Fin k) := Finset.univ.filter (fun m : Fin k ↦ Even m.1)
-  let I₁ : Finset (Fin k) := Finset.univ.filter (fun m : Fin k ↦ Odd m.1)
+  let I₀ : Finset (Fin k) := Finset.univ.filter (fun m : Fin k ↦ Even m.val)
+  let I₁ : Finset (Fin k) := Finset.univ.filter (fun m : Fin k ↦ Odd m.val)
   let s₀ : Finset ι := I₀.image f
   let s₁ : Finset ι := I₁.image f
   have hs₀_sub : s₀ ⊆ s := by
@@ -403,11 +408,11 @@ theorem exists_two_disjoint_subfamilies_Ioo {ι : Type*} (s : Finset ι) (a b : 
     obtain ⟨n, hn, hmn⟩ := Finset.mem_image.mp hi1
     have hmn' : m = n := hf_inj hmn.symm
     subst hmn'
-    have hev : Even m.1 := (Finset.mem_filter.mp hm).2
-    have hod : Odd m.1 := (Finset.mem_filter.mp hn).2
+    have hev : Even m.val := (Finset.mem_filter.mp hm).2
+    have hod : Odd m.val := (Finset.mem_filter.mp hn).2
     exact (Nat.not_even_iff_odd.mpr hod) hev
   have hpair : ∀ (I : Finset (Fin k)),
-      (∀ m ∈ I, ∀ n ∈ I, m ≠ n → m.1 + 2 ≤ n.1 ∨ n.1 + 2 ≤ m.1) →
+      (∀ m ∈ I, ∀ n ∈ I, m ≠ n → m.val + 2 ≤ n.val ∨ n.val + 2 ≤ m.val) →
       ((I.image f : Finset ι) : Set ι).PairwiseDisjoint (fun i ↦ Set.Ioo (a i) (b i)) := by
     intro I hgap i hi j hj hij
     rw [Finset.mem_coe, Finset.mem_image] at hi hj
@@ -423,19 +428,19 @@ theorem exists_two_disjoint_subfamilies_Ioo {ι : Type*} (s : Finset ι) (a b : 
     refine hpair I₀ fun m hm n hn hmn ↦ ?_
     obtain ⟨p, hp⟩ := (Finset.mem_filter.mp hm).2
     obtain ⟨q, hq⟩ := (Finset.mem_filter.mp hn).2
-    have hne : m.1 ≠ n.1 := fun h ↦ hmn (Fin.ext h)
+    have hne : m.val ≠ n.val := fun h ↦ hmn (Fin.ext h)
     omega
   have hp₁ : (s₁ : Set ι).PairwiseDisjoint (fun i ↦ Set.Ioo (a i) (b i)) := by
     refine hpair I₁ fun m hm n hn hmn ↦ ?_
     obtain ⟨p, hp⟩ := (Finset.mem_filter.mp hm).2
     obtain ⟨q, hq⟩ := (Finset.mem_filter.mp hn).2
-    have hne : m.1 ≠ n.1 := fun h ↦ hmn (Fin.ext h)
+    have hne : m.val ≠ n.val := fun h ↦ hmn (Fin.ext h)
     omega
   have hU_eq : U = (⋃ i ∈ s₀, Set.Ioo (a i) (b i)) ∪ (⋃ i ∈ s₁, Set.Ioo (a i) (b i)) := by
     refine Subset.antisymm ?_ ?_
     · refine htU.trans (iUnion₂_subset fun i hit ↦ ?_)
       obtain ⟨m, rfl⟩ := hf_surj i hit
-      rcases Nat.even_or_odd m.1 with hm0 | hm1
+      rcases Nat.even_or_odd m.val with hm0 | hm1
       · refine subset_union_of_subset_left ?_ _
         exact subset_iUnion₂ (s := fun k _ ↦ Set.Ioo (a k) (b k)) (f m)
           (Finset.mem_image_of_mem f (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm0⟩))
@@ -667,7 +672,8 @@ theorem measure_Ico_maximal_gt_le (μ : Measure ℝ) [IsFiniteMeasure μ] {h : �
     · exact (ENNReal.continuous_ofReal.comp_aestronglyMeasurable
         hh.abs.aestronglyMeasurable).aemeasurable.restrict
   have hE_eq : E = ⋃ q : {q : ℚ // 0 < q},
-      {y : ℝ | ε * μ.real (Set.Ico y (y + (q.1 : ℝ))) < ν.real (Set.Ico y (y + (q.1 : ℝ)))} := by
+      {y : ℝ | ε * μ.real (Set.Ico y (y + (q.val : ℝ))) < ν.real (Set.Ico y (y +
+        (q.val : ℝ)))} := by
     ext y
     simp only [E, mem_ofPred_eq, mem_iUnion, Subtype.exists]
     refine ⟨fun ⟨t, ht, hlt⟩ ↦ ?_, fun ⟨q, hq, hlt⟩ ↦ ⟨(q : ℝ), by exact_mod_cast hq, ?_⟩⟩
@@ -703,20 +709,20 @@ theorem measure_Ico_maximal_gt_le (μ : Measure ℝ) [IsFiniteMeasure μ] {h : �
     rw [hE_eq]
     refine MeasurableSet.iUnion fun q ↦ ?_
     have hm_Ico : ∀ (m : Measure ℝ) [IsFiniteMeasure m],
-        Measurable (fun y : ℝ ↦ m.real (Set.Ico y (y + (q.1 : ℝ)))) := by
+        Measurable (fun y : ℝ ↦ m.real (Set.Ico y (y + (q.val : ℝ)))) := by
       intro m _
       have hIio : Measurable (fun z : ℝ ↦ m.real (Set.Iio z)) :=
         Monotone.measurable fun z₁ z₂ hz ↦ measureReal_mono (Iio_subset_Iio hz)
-      have hsub : (fun y : ℝ ↦ m.real (Set.Ico y (y + (q.1 : ℝ)))) =
-          fun y : ℝ ↦ m.real (Set.Iio (y + (q.1 : ℝ))) - m.real (Set.Iio y) := by
+      have hsub : (fun y : ℝ ↦ m.real (Set.Ico y (y + (q.val : ℝ)))) =
+          fun y : ℝ ↦ m.real (Set.Iio (y + (q.val : ℝ))) - m.real (Set.Iio y) := by
         ext y
-        have hq_pos : (0 : ℝ) < q.1 := by exact_mod_cast q.2
-        have hsplit : Set.Iio (y + (q.1 : ℝ)) = Set.Iio y ∪ Set.Ico y (y + (q.1 : ℝ)) := by
+        have hq_pos : (0 : ℝ) < q.val := by exact_mod_cast q.property
+        have hsplit : Set.Iio (y + (q.val : ℝ)) = Set.Iio y ∪ Set.Ico y (y + (q.val : ℝ)) := by
           ext v
           simp only [mem_Iio, mem_union, mem_Ico]
           exact ⟨fun hv ↦ lt_or_ge v y |>.imp_right (fun h ↦ ⟨h, hv⟩),
             fun hv ↦ hv.elim (fun h ↦ h.trans (by linarith)) (·.2)⟩
-        have hdisj : Disjoint (Set.Iio y) (Set.Ico y (y + (q.1 : ℝ))) :=
+        have hdisj : Disjoint (Set.Iio y) (Set.Ico y (y + (q.val : ℝ))) :=
           disjoint_left.mpr fun v hv1 hv2 ↦ hv1.not_ge hv2.1
         rw [hsplit, measureReal_union hdisj measurableSet_Ico, add_sub_cancel_left]
       rw [hsub]
@@ -738,9 +744,9 @@ theorem measure_Ico_maximal_gt_le (μ : Measure ℝ) [IsFiniteMeasure μ] {h : �
       have h2 : ν.real (Set.Ico y (y + t)) ≤ ν.real (Set.Ioo (y - δ) (y + t)) :=
         measureReal_mono fun v hv ↦ ⟨by linarith [hv.1], hv.2⟩
       exact hδ_lt.trans_le h2
-    let aK : K → ℝ := fun y ↦ y.1 - (Classical.choose (h_open y.1 y.2))
+    let aK : K → ℝ := fun y ↦ y.val - (Classical.choose (h_open y.val y.property))
     let bK : K → ℝ := fun y ↦
-      y.1 + Classical.choose (Classical.choose_spec (h_open y.1 y.2)).2
+      y.val + Classical.choose (Classical.choose_spec (h_open y.val y.property)).2
     have hK_cov : K ⊆ ⋃ y : K, Set.Ioo (aK y) (bK y) := by
       intro y hy
       refine mem_iUnion.mpr ⟨⟨y, hy⟩, ?_⟩
@@ -752,7 +758,7 @@ theorem measure_Ico_maximal_gt_le (μ : Measure ℝ) [IsFiniteMeasure μ] {h : �
     obtain ⟨F₀, F₁, _, _, _, hp₀, hp₁, hU_eq⟩ := exists_two_disjoint_subfamilies_Ioo F aK bK
     have h_ineq : ∀ y : K, ε * μ.real (Set.Ioo (aK y) (bK y)) <
         ν.real (Set.Ioo (aK y) (bK y)) :=
-      fun y ↦ (Classical.choose_spec (Classical.choose_spec (h_open y.1 y.2)).2).2
+      fun y ↦ (Classical.choose_spec (Classical.choose_spec (h_open y.val y.property)).2).2
     have h_col : ∀ (G : Finset K),
         (G : Set K).PairwiseDisjoint (fun y ↦ Set.Ioo (aK y) (bK y)) →
         μ.real (⋃ y ∈ G, Set.Ioo (aK y) (bK y)) ≤ ε⁻¹ * ν.real Set.univ := by

@@ -62,6 +62,8 @@ vertex-subset specialization (Hansen–Ghrist 2019, 2021), verified under standa
   SIAM J. Appl. Math. **81** (2021), no. 5, 2033–2060, doi:10.1137/20M1341088.
 - J. Curry, *Sheaves, Cosheaves and Applications*, arXiv:1303.3255 (2014),
   doi:10.48550/arXiv.1303.3255.
+* Vicente Bosca, Robert Ghrist, *Neural Networks as Local-to-Global Computations*,
+  arXiv:2603.14831 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -899,7 +901,7 @@ theorem discord_restrictedFlow_sub_le (F : Sheaf G Fv Fe) (Ω : Submodule ℝ (Z
       have hmem : F.laplacian xStar ∈ Ωᗮ := by
         rw [← Submodule.ker_starProjection Ω]
         exact (F.isSubspaceHarmonicExtension_subspaceHarmonicExtension Ω u).2
-      exact hmem (d : ZeroCochain Fv) d.2
+      exact hmem (d : ZeroCochain Fv) d.property
     rw [hx_eq, ← F.inner_laplacian_self (xStar + (d : ZeroCochain Fv)),
       ← F.inner_laplacian_self xStar, map_add, inner_add_left, inner_add_right, inner_add_right,
       ← F.isSymmetric_laplacian.apply_clm xStar (d : ZeroCochain Fv),
@@ -928,7 +930,7 @@ theorem tendsto_restrictedFlow_subspaceHarmonicExtension (F : Sheaf G Fv Fe)
     rw [F.ker_restrictedLaplacianOp_eq_ker_restrictedCoboundary Ω, h,
       Submodule.bot_orthogonal_eq_top]; trivial
   rw [subspaceHarmonicExtension_def]
-  exact tendsto_const_nhds.add (continuous_subtype_val.continuousAt.tendsto.comp hshift)
+  exact tendsto_const_nhds.add (continuous_subtypeVal.continuousAt.tendsto.comp hshift)
 
 end HeatFlowAndSubspace
 
@@ -1079,7 +1081,7 @@ theorem harmonicExtension_eq_of_coboundary_eq_zero (F : Sheaf G Fv Fe) (U : Set 
 theorem add_restrictedFlow_vertexFreeSubspace_apply_of_mem (F : Sheaf G Fv Fe) (U : Set V)
     (α t : ℝ) (u : ZeroCochain Fv) (ω₀ : vertexFreeSubspace Fv U) {v : V} (hv : v ∈ U) :
     (u + (F.restrictedFlow (vertexFreeSubspace Fv U) α t u ω₀ : ZeroCochain Fv)) v = u v := by
-  simp [(F.restrictedFlow (vertexFreeSubspace Fv U) α t u ω₀).2 v hv]
+  simp [(F.restrictedFlow (vertexFreeSubspace Fv U) α t u ω₀).property v hv]
 
 /-- Free-vertex coordinates evolve by `d/dt x_v(t) = -α (L_F x(t))_v` for `v ∉ U`. -/
 theorem hasDerivAt_add_restrictedFlow_vertexFreeSubspace_of_not_mem (F : Sheaf G Fv Fe)
@@ -1218,7 +1220,7 @@ theorem twoVertexConstantSheaf_restrictedSpectralGap_eq :
     · rintro ⟨ω, _, hω1, rfl⟩
       rw [Set.mem_singleton_iff, twoVertexConstantSheaf.inner_restrictedLaplacianOp_self Ω ω,
         Sheaf.discord_eq_sum, Fintype.sum_unique]
-      have h0 : (ω : ZeroCochain (fun _ : Fin 2 ↦ ℝ)) 0 = 0 := ω.2 0 (Set.mem_singleton 0)
+      have h0 : (ω : ZeroCochain (fun _ : Fin 2 ↦ ℝ)) 0 = 0 := ω.property 0 (Set.mem_singleton 0)
       have hsq : ((ω : ZeroCochain (fun _ : Fin 2 ↦ ℝ)) 1) ^ 2 = 1 := by
         have hn := congrArg (· ^ 2) hω1
         rw [← Submodule.norm_coe ω, ZeroCochain.norm_sq_eq_sum, Fin.sum_univ_two, h0] at hn

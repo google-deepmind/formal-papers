@@ -42,6 +42,12 @@ axioms.
   `QuantumInformation.stringLen`, `QuantumInformation.opLen`: basis-string support, periodic
   contiguous arcs on `ZMod N`, intrinsic string support length, operator support length, and
   starting-site uniqueness theorems when `2 * l ≤ N`.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -460,13 +466,13 @@ private lemma piKroneckerCoord_basis {ι σ κ R : Type*} [Fintype ι] [Decidabl
             · simp
           conv_rhs => rw [hm]
           rw [map_sum]
-          change _ = (Finsupp.lapply (α i) (R := R)) _
+          change _ = (FunLike.evalLinearMap R (κ →₀ R) (α i)) _
           rw [map_sum]
           refine Finset.sum_congr rfl fun q _ ↦ ?_
-          simp only [Finsupp.lapply_apply, map_smul, smul_eq_mul]
+          simp only [FunLike.evalLinearMap_apply, map_smul, smul_eq_mul]
     _ = ∏ i : ι, (if β i = α i then (1 : R) else 0) := by
           refine Finset.prod_congr rfl fun i _ ↦ ?_
-          simp [Module.Basis.repr_self, Finsupp.single_apply]
+          simp [Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
     _ = if β = α then 1 else 0 := by
           split_ifs with hβα
           · subst hβα
@@ -551,17 +557,17 @@ theorem piKroneckerBasis_repr_piKronecker {ι σ κ R : Type*} [Fintype ι] [Dec
   have hexp : Matrix.piKronecker f =
       ∑ β : ι → κ, (∏ i : ι, b.repr (f i) (β i)) • piKroneckerBasis b β := by
     simpa only [piKroneckerBasis_apply] using piKronecker_sum_basis b f
-  have happ := map_sum (Finsupp.lapply α (R := R))
+  have happ := map_sum (FunLike.evalLinearMap R ((ι → κ) →₀ R) α)
     (fun β : ι → κ ↦ (piKroneckerBasis b).repr
       ((∏ i : ι, b.repr (f i) (β i)) • piKroneckerBasis b β))
     Finset.univ
   rw [hexp, map_sum]
-  change (Finsupp.lapply α (R := R)) _ = _
+  change (FunLike.evalLinearMap R ((ι → κ) →₀ R) α) _ = _
   rw [happ, Finset.sum_eq_single α]
-  · simp only [Finsupp.lapply_apply, map_smul, Module.Basis.repr_self, Finsupp.single_eq_same,
-      smul_eq_mul, mul_one]
+  · simp only [FunLike.evalLinearMap_apply, map_smul, Module.Basis.repr_self,
+      Finsupp.single_eq_same, smul_eq_mul, mul_one]
   · intro β _ hβ
-    simp only [Finsupp.lapply_apply, map_smul, Module.Basis.repr_self,
+    simp only [FunLike.evalLinearMap_apply, map_smul, Module.Basis.repr_self,
       Finsupp.single_eq_of_ne hβ.symm, smul_eq_mul, mul_zero]
   · simp
 
@@ -743,7 +749,7 @@ theorem opLen_eq_zero_iff {N : ℕ} [NeZero N] {σ τ R : Type*}
         c • piKroneckerBasis b (fun _ ↦ none) := by
       simp [hb_one]
     rw [hc1, map_smul, Module.Basis.repr_self, Finsupp.smul_single, Finsupp.single_apply] at hnz
-    by_cases hα : (fun _ : ZMod N ↦ (none : Option τ)) = α
+    by_cases hα : α = fun _ : ZMod N ↦ (none : Option τ)
     · subst hα
       simp
     · simp [hα] at hnz
@@ -755,7 +761,7 @@ theorem opLen_add_le {N : ℕ} [NeZero N] {σ τ R : Type*}
     opLen b (Q₁ + Q₂) ≤ max (opLen b Q₁) (opLen b Q₂) := by
   rw [opLen_le_iff]
   intro α hnz
-  rw [map_add, Finsupp.add_apply] at hnz
+  rw [map_add, add_apply] at hnz
   by_cases h1 : (piKroneckerBasis b).repr Q₁ α = 0
   · rw [h1, zero_add] at hnz
     exact le_trans ((opLen_le_iff b Q₂ _).mp le_rfl α hnz) (le_max_right _ _)
@@ -768,7 +774,7 @@ theorem opLen_smul_le {N : ℕ} [NeZero N] {σ τ R : Type*}
     opLen b (c • Q) ≤ opLen b Q := by
   rw [opLen_le_iff]
   intro α hnz
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at hnz
+  rw [map_smul, smul_apply, smul_eq_mul] at hnz
   exact (opLen_le_iff b Q _).mp le_rfl α (right_ne_zero_of_mul hnz)
 
 @[simp]
@@ -812,22 +818,22 @@ theorem opLen_translateOp {N : ℕ} [NeZero N] {σ τ R : Type*}
         (piKroneckerBasis b).repr Q (fun j ↦ α (j + r)) := by
     conv_lhs => rw [← (piKroneckerBasis b).sum_repr Q]
     rw [← translateAlgEquiv_apply N, map_sum, map_sum]
-    have happ := map_sum (Finsupp.lapply α (R := R))
+    have happ := map_sum (FunLike.evalLinearMap R ((ZMod N → Option τ) →₀ R) α)
       (fun β : ZMod N → Option τ ↦
         (piKroneckerBasis b).repr
           (translateAlgEquiv N r ((piKroneckerBasis b).repr Q β • piKroneckerBasis b β)))
       Finset.univ
-    change (Finsupp.lapply α (R := R)) _ = _
+    change (FunLike.evalLinearMap R ((ZMod N → Option τ) →₀ R) α) _ = _
     rw [happ]
     calc
       ∑ β : ZMod N → Option τ,
-          (Finsupp.lapply α (R := R))
+          (FunLike.evalLinearMap R ((ZMod N → Option τ) →₀ R) α)
             ((piKroneckerBasis b).repr
               (translateAlgEquiv N r ((piKroneckerBasis b).repr Q β • piKroneckerBasis b β)))
         = ∑ β : ZMod N → Option τ, (piKroneckerBasis b).repr Q β *
             (if (fun i ↦ β (i - r)) = α then 1 else 0) := by
             refine Finset.sum_congr rfl fun β _ ↦ ?_
-            simp only [Finsupp.lapply_apply, map_smul, translateAlgEquiv_apply,
+            simp only [FunLike.evalLinearMap_apply, map_smul, translateAlgEquiv_apply,
               piKroneckerBasis_apply, translateOp_piKronecker,
               piKroneckerBasis_repr_piKronecker, smul_eq_mul, Module.Basis.repr_self,
               Finsupp.single_apply]
@@ -840,7 +846,7 @@ theorem opLen_translateOp {N : ℕ} [NeZero N] {σ τ R : Type*}
                 exact hβα (funext fun i ↦ by by_contra hi; exact hall ⟨i, hi⟩)
               obtain ⟨i, hi⟩ := hne
               exact Finset.prod_eq_zero (Finset.mem_univ i)
-                (ite_eq_right_iff.mpr fun h ↦ (hi h).elim)
+                (ite_eq_right_iff.mpr fun h ↦ (hi h.symm).elim)
       _ = (piKroneckerBasis b).repr Q (fun j ↦ α (j + r)) := by
             rw [Finset.sum_eq_single (fun j ↦ α (j + r))]
             · simp

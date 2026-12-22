@@ -28,6 +28,11 @@ all-ones vector) lies in the real row span.
   and `(1 : Ω → ℝ) ∈ A.realRowSpan`.
 - `Matrix.rank_bounds_of_one_mem_realRowSpan`: two-sided rank bounds
   `1 ≤ A.rank ∧ A.rank ≤ Fintype.card Ω` under `(1 : Ω → ℝ) ∈ A.realRowSpan`.
+
+## References
+
+* Wayne A. Johnson, *Exponential Hilbert series and hierarchical log-linear models*,
+  arXiv:2211.03765 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,19 +62,19 @@ theorem mem_realRowSpan_iff_exists_vecMul [Fintype κ] {A : Matrix κ Ω ℤ} {v
 
 /-- The real dimension of `A.realRowSpan` equals the rank of the real-cast matrix
 `A.map (Int.castRingHom ℝ)`. -/
-theorem finrank_realRowSpan_eq_rank_map [Finite κ] [Fintype Ω] (A : Matrix κ Ω ℤ) :
+theorem finrank_realRowSpan_eq_rank_map [Finite κ] [Finite Ω] (A : Matrix κ Ω ℤ) :
     Module.finrank ℝ A.realRowSpan = (A.map (Int.castRingHom ℝ)).rank := by
-  rw [realRowSpan_def, ← Matrix.rank_eq_finrank_span_row]
+  rw [realRowSpan_def, Matrix.finrank_span_range_row]
 
 /-- The real dimension of `A.realRowSpan` equals the integer matrix rank `A.rank`. -/
 @[simp]
-theorem finrank_realRowSpan [Finite κ] [Fintype Ω] (A : Matrix κ Ω ℤ) :
+theorem finrank_realRowSpan [Finite κ] [Finite Ω] (A : Matrix κ Ω ℤ) :
     Module.finrank ℝ A.realRowSpan = A.rank := by
   rw [finrank_realRowSpan_eq_rank_map]
   simpa only [Int.coe_castRingHom] using Matrix.rank_map_intCast_field (K := ℝ) A
 
 /-- If `A.realRowSpan` contains a nonzero vector, then `1 ≤ A.rank`. -/
-theorem one_le_rank_of_mem_realRowSpan [Finite κ] [Fintype Ω]
+theorem one_le_rank_of_mem_realRowSpan [Finite κ] [Finite Ω]
     {A : Matrix κ Ω ℤ} {v : Ω → ℝ} (hv : v ∈ A.realRowSpan) (hv0 : v ≠ 0) :
     1 ≤ A.rank := by
   rw [← finrank_realRowSpan]
@@ -78,7 +83,7 @@ theorem one_le_rank_of_mem_realRowSpan [Finite κ] [Fintype Ω]
   exact Module.finrank_pos
 
 /-- If `Ω` is nonempty and the all-ones vector belongs to `A.realRowSpan`, then `1 ≤ A.rank`. -/
-theorem one_le_rank_of_one_mem_realRowSpan [Finite κ] [Fintype Ω] [Nonempty Ω]
+theorem one_le_rank_of_one_mem_realRowSpan [Finite κ] [Finite Ω] [Nonempty Ω]
     {A : Matrix κ Ω ℤ} (h1 : (1 : Ω → ℝ) ∈ A.realRowSpan) : 1 ≤ A.rank := by
   obtain ⟨x₀⟩ := ‹Nonempty Ω›
   exact one_le_rank_of_mem_realRowSpan h1 fun h0 ↦ one_ne_zero (congr_fun h0 x₀)

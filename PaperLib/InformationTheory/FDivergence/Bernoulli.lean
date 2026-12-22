@@ -52,6 +52,11 @@ sublevel bounds, and closed-form Pearson $\chi^2$ sublevel endpoint formulas.
 * `InformationTheory.binaryFDivSublevelInf_sub_one_sq_quarter_half`,
   `InformationTheory.binaryFDivSublevelSup_sub_one_sq_quarter_half`: closed-form Pearson $\chi^2$
   sublevel endpoint witnesses.
+
+## References
+
+* Raghav Bongole, Tobias J. Oechtering, Mikael Skoglund, *Generalizing the Fano inequality
+  further*, arXiv:2601.12027 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,11 +282,11 @@ theorem binaryFDiv_le_of_le_of_le {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 
   have hθ0 : 0 ≤ θ := div_nonneg (sub_nonneg.mpr hq_le) hden.le
   have hθ1 : θ ≤ 1 := (div_le_one hden).mpr (sub_le_sub_right hp_lt'.le (q : ℝ))
   have ha₀_mem : (1 - θ) * (q : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨mul_nonneg (sub_nonneg.mpr hθ1) q.2.1,
-      (mul_le_of_le_one_right (sub_nonneg.mpr hθ1) q.2.2).trans (sub_le_self 1 hθ0)⟩
+    ⟨mul_nonneg (sub_nonneg.mpr hθ1) q.property.1,
+      (mul_le_of_le_one_right (sub_nonneg.mpr hθ1) q.property.2).trans (sub_le_self 1 hθ0)⟩
   have ha₁_mem : (1 - θ) * (q : ℝ) + θ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨add_nonneg (mul_nonneg (sub_nonneg.mpr hθ1) q.2.1) hθ0,
-      by nlinarith [q.2.2]⟩
+    ⟨add_nonneg (mul_nonneg (sub_nonneg.mpr hθ1) q.property.1) hθ0,
+      by nlinarith [q.property.2]⟩
   let a₀ : unitInterval := ⟨(1 - θ) * (q : ℝ), ha₀_mem⟩
   let a₁ : unitInterval := ⟨(1 - θ) * (q : ℝ) + θ, ha₁_mem⟩
   let κ : Kernel Bool Bool :=
@@ -365,19 +370,19 @@ theorem lowerSemicontinuous_binaryFDiv {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set
   by_cases hq1 : q = 1
   · subst hq1
     simpa only [binaryFDiv_one_right hf hf1] using lowerSemicontinuous_ite_eq_zero_top 1
-  have hq0' : 0 < (q : ℝ) := lt_of_le_of_ne q.2.1 (Subtype.coe_ne_coe.mpr hq0).symm
-  have hq1' : (q : ℝ) < 1 := lt_of_le_of_ne q.2.2 (Subtype.coe_ne_coe.mpr hq1)
+  have hq0' : 0 < (q : ℝ) := lt_of_le_of_ne q.property.1 (Subtype.coe_ne_coe.mpr hq0).symm
+  have hq1' : (q : ℝ) < 1 := lt_of_le_of_ne q.property.2 (Subtype.coe_ne_coe.mpr hq1)
   have hlsc_int : LowerSemicontinuousOn (fDivIntegrand f) (Set.Ici 0) := by
     rw [show fDivIntegrand f = fDivShifted f (fDivSubgrad f) from funext (fDivIntegrand_def f)]
     exact lowerSemicontinuousOn_fDivShifted hf hf1 (fun _ ht ↦ fDivSubgrad_spec hf hf1 ht)
   have hlsc₁ : LowerSemicontinuous (fun p : unitInterval ↦ fDivIntegrand f ((p : ℝ) / q)) :=
-    lowerSemicontinuous_comp_Ici hlsc_int (continuous_subtype_val.div_const _)
-      (fun p ↦ div_nonneg p.2.1 hq0'.le)
+    lowerSemicontinuous_comp_Ici hlsc_int (continuous_subtypeVal.div_const _)
+      (fun p ↦ div_nonneg p.property.1 hq0'.le)
   have hlsc₂ :
       LowerSemicontinuous (fun p : unitInterval ↦ fDivIntegrand f ((1 - (p : ℝ)) / (1 - q))) :=
     lowerSemicontinuous_comp_Ici hlsc_int
-      ((continuous_const.sub continuous_subtype_val).div_const _)
-      (fun p ↦ div_nonneg (sub_nonneg.mpr p.2.2) (sub_pos.mpr hq1').le)
+      ((continuous_const.sub continuous_subtypeVal).div_const _)
+      (fun p ↦ div_nonneg (sub_nonneg.mpr p.property.2) (sub_pos.mpr hq1').le)
   have hmul₁ : LowerSemicontinuous
       (fun p : unitInterval ↦ (unitInterval.toNNReal q : ℝ≥0∞) * fDivIntegrand f ((p : ℝ) / q)) :=
     (ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp_lowerSemicontinuous hlsc₁
@@ -455,7 +460,7 @@ theorem binaryFDivSublevelInf_le_of_le (f : ℝ → ℝ) (B : ℝ≥0∞) {p q :
     (hp : binaryFDiv f p q ≤ B) :
     binaryFDivSublevelInf f B q ≤ (p : ℝ) := by
   rw [binaryFDivSublevelInf_def]
-  exact csInf_le ⟨0, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).1⟩ ⟨p.2, hp⟩
+  exact csInf_le ⟨0, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).1⟩ ⟨p.property, hp⟩
 
 /-- Any parameter `p` satisfying `binaryFDiv f p q ≤ B` bounds `binaryFDivSublevelSup f B q` from
 below. -/
@@ -463,7 +468,7 @@ theorem le_binaryFDivSublevelSup_of_le (f : ℝ → ℝ) (B : ℝ≥0∞) {p q :
     (hp : binaryFDiv f p q ≤ B) :
     (p : ℝ) ≤ binaryFDivSublevelSup f B q := by
   rw [binaryFDivSublevelSup_def]
-  exact le_csSup ⟨1, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).2⟩ ⟨p.2, hp⟩
+  exact le_csSup ⟨1, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).2⟩ ⟨p.property, hp⟩
 
 /-- When `f 1 = 0`, `binaryFDivSublevelInf f B q ≤ q`. -/
 theorem binaryFDivSublevelInf_le_self {f : ℝ → ℝ} (hf1 : f 1 = 0) (B : ℝ≥0∞)
@@ -485,7 +490,7 @@ private lemma isClosed_sublevel_image {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.
     ext a
     refine ⟨fun ⟨ha, hle⟩ ↦ ⟨⟨a, ha⟩, hle, rfl⟩, fun ⟨p, hle, hp⟩ ↦ ?_⟩
     subst hp
-    exact ⟨p.2, hle⟩
+    exact ⟨p.property, hle⟩
   rw [himg]
   exact isClosed_Icc.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.mp
     (isClosed_binaryFDiv_sublevel hf hf1 B q)
@@ -496,7 +501,7 @@ theorem binaryFDiv_binaryFDivSublevelInf_le {f : ℝ → ℝ} (hf : ConvexOn ℝ
     (hf1 : f 1 = 0) (B : ℝ≥0∞) (q : unitInterval) :
     binaryFDiv f ⟨binaryFDivSublevelInf f B q, binaryFDivSublevelInf_mem_Icc f B q⟩ q ≤ B := by
   obtain ⟨_, hle⟩ := (isClosed_sublevel_image hf hf1 B q).csInf_mem
-    ⟨(q : ℝ), q.2, by simp [hf1]⟩ ⟨0, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).1⟩
+    ⟨(q : ℝ), q.property, by simp [hf1]⟩ ⟨0, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).1⟩
   exact hle
 
 /-- For `f` convex on `(0, ∞)` with `f 1 = 0`, the sublevel supremum attains the divergence bound
@@ -505,7 +510,7 @@ theorem binaryFDiv_binaryFDivSublevelSup_le {f : ℝ → ℝ} (hf : ConvexOn ℝ
     (hf1 : f 1 = 0) (B : ℝ≥0∞) (q : unitInterval) :
     binaryFDiv f ⟨binaryFDivSublevelSup f B q, binaryFDivSublevelSup_mem_Icc f B q⟩ q ≤ B := by
   obtain ⟨_, hle⟩ := (isClosed_sublevel_image hf hf1 B q).csSup_mem
-    ⟨(q : ℝ), q.2, by simp [hf1]⟩ ⟨1, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).2⟩
+    ⟨(q : ℝ), q.property, by simp [hf1]⟩ ⟨1, fun a ha ↦ (mem_Icc_of_mem_sublevel ha).2⟩
   exact hle
 
 /-- **Closed sublevel interval characterization**: for `f` convex on `(0, ∞)` with `f 1 = 0`,
@@ -609,15 +614,15 @@ theorem sub_sqrt_le_binaryFDivSublevelInf_mul_log (B : ℝ) (q : unitInterval) :
   · have habs := abs_sub_le_sqrt_of_binaryFDiv_mul_log_le hpInf hB
     have hsub : (q : ℝ) - √(B / 2) ≤ (pInf : ℝ) := by
       linarith [(abs_le.mp habs).1]
-    exact max_le pInf.2.1 hsub
+    exact max_le pInf.property.1 hsub
   · have hB_le : B ≤ 0 := le_of_not_ge hB
     have hsqrt0 : √(B / 2) = 0 := Real.sqrt_eq_zero_of_nonpos (by linarith)
-    rw [ENNReal.ofReal_of_nonpos hB_le, binaryFDiv_mul_log, le_zero_iff,
+    rw [ENNReal.ofReal_of_nonpos hB_le, binaryFDiv_mul_log, nonpos_iff_eq_zero,
       binaryKL_eq_zero_iff] at hpInf
     have hp_eq : (pInf : ℝ) = (q : ℝ) := congrArg Subtype.val hpInf
     change max 0 ((q : ℝ) - √(B / 2)) ≤ (pInf : ℝ)
     rw [hsqrt0, sub_zero, hp_eq]
-    exact max_le q.2.1 le_rfl
+    exact max_le q.property.1 le_rfl
 
 end Pinsker
 
@@ -647,7 +652,7 @@ theorem binaryFDivSublevelInf_sub_one_sq_quarter_half :
     exact ENNReal.ofReal_le_ofReal (by norm_num [p₀])
   refine le_antisymm (binaryFDivSublevelInf_le_of_le _ _ hp₀) ?_
   rw [binaryFDivSublevelInf_def]
-  refine le_csInf ⟨1 / 4, p₀.2, hp₀⟩ fun a ⟨ha, hle⟩ ↦ ?_
+  refine le_csInf ⟨1 / 4, p₀.property, hp₀⟩ fun a ⟨ha, hle⟩ ↦ ?_
   rw [binaryFDiv_sub_one_sq_half_eq ⟨a, ha⟩, hB,
     ENNReal.ofReal_le_ofReal_iff (by norm_num)] at hle
   nlinarith
@@ -666,7 +671,7 @@ theorem binaryFDivSublevelSup_sub_one_sq_quarter_half :
     exact ENNReal.ofReal_le_ofReal (by norm_num [p₁])
   refine le_antisymm ?_ (le_binaryFDivSublevelSup_of_le _ _ hp₁)
   rw [binaryFDivSublevelSup_def]
-  refine csSup_le ⟨3 / 4, p₁.2, hp₁⟩ fun a ⟨ha, hle⟩ ↦ ?_
+  refine csSup_le ⟨3 / 4, p₁.property, hp₁⟩ fun a ⟨ha, hle⟩ ↦ ?_
   rw [binaryFDiv_sub_one_sq_half_eq ⟨a, ha⟩, hB,
     ENNReal.ofReal_le_ofReal_iff (by norm_num)] at hle
   nlinarith

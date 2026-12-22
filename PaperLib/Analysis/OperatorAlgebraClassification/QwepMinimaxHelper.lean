@@ -305,16 +305,16 @@ private lemma wot_minimax_dichotomy {H_u Y B : Type*}
           _ = c * ‖v‖ ^ 2 := by linear_combination (c * ‖v‖ ^ 2) * hab
     let FType := {F : Y → B → List H_u // listNormSq F = nY}
     let U : FType → Set (Y → H_u →WOT[ℂ] H_u) :=
-      fun F ↦ {S | ε < listEval T F.1 (fromWOT S)}
+      fun F ↦ {S | ε < listEval T F.val (fromWOT S)}
     obtain ⟨t, ht_cover⟩ := hSW_compact.elim_finite_subcover U
-      (fun F ↦ isOpen_lt continuous_const (listEval_continuous_wot T F.1))
+      (fun F ↦ isOpen_lt continuous_const (listEval_continuous_wot T F.val))
       (fun _ ⟨S, hS, hEq⟩ ↦ by
         subst hEq; obtain ⟨F, hFn, hFgt⟩ := hcase1 S hS
         exact Set.mem_iUnion.mpr ⟨⟨F, hFn⟩, hFgt⟩)
     let r := Fintype.card t; let eT : Fin r ≃ t := (Fintype.equivFin t).symm
-    let Fs : Fin r → FType := fun j ↦ (eT j).1
+    let Fs : Fin r → FType := fun j ↦ (eT j).val
     let Φ : (Y → H_u →WOT[ℂ] H_u) → (Fin r → ℝ) :=
-      fun S j ↦ listEval T (Fs j).1 (fromWOT S)
+      fun S j ↦ listEval T (Fs j).val (fromWOT S)
     let K : Set (Fin r → ℝ) := Φ '' SW
     let Q : Set (Fin r → ℝ) := Set.univ.pi fun _ : Fin r ↦ Set.Iic ε
     have hK_conv : Convex ℝ K := by
@@ -322,19 +322,19 @@ private lemma wot_minimax_dichotomy {H_u Y B : Type*}
         a b ha hb hab
       refine ⟨toWOT (fun y ↦ (a : ℂ) • S₁ y + (b : ℂ) • S₂ y),
         ⟨_, hSset_conv S₁ hS₁ S₂ hS₂ a b ha hb hab, rfl⟩,
-        funext fun j ↦ listEval_convexComb T (Fs j).1 S₁ S₂ hab⟩
+        funext fun j ↦ listEval_convexComb T (Fs j).val S₁ S₂ hab⟩
     have hdisj : Disjoint Q K := by
       rw [Set.disjoint_left]; rintro z hzQ ⟨S, hSW, rfl⟩
       have hcov := ht_cover hSW; simp only [Set.mem_iUnion] at hcov
       obtain ⟨F, hFt, hSU⟩ := hcov
       have hgt : ε < Φ S (eT.symm ⟨F, hFt⟩) := by
-        change ε < listEval T (Fs (eT.symm ⟨F, hFt⟩)).1 (fromWOT S)
+        change ε < listEval T (Fs (eT.symm ⟨F, hFt⟩)).val (fromWOT S)
         simp only [Fs, Equiv.apply_symm_apply]; exact hSU
       have hle : Φ S (eT.symm ⟨F, hFt⟩) ≤ ε := hzQ (eT.symm ⟨F, hFt⟩) (Set.mem_univ _)
       linarith
     obtain ⟨f, u, v, hfQ, huv, hfK⟩ := geometric_hahn_banach_closed_compact
       (convex_pi fun _ _ ↦ convex_Iic ε) (isClosed_set_pi fun _ _ ↦ isClosed_Iic)
-      hK_conv (hSW_compact.image (continuous_pi fun j ↦ listEval_continuous_wot T (Fs j).1)) hdisj
+      hK_conv (hSW_compact.image (continuous_pi fun j ↦ listEval_continuous_wot T (Fs j).val)) hdisj
     let w : Fin r → ℝ := fun j ↦ f (Pi.single j 1)
     have hf_eval (z : Fin r → ℝ) : f z = ∑ j : Fin r, w j * z j := by
       have hz : z = ∑ j : Fin r, z j • Pi.single j (1 : ℝ) := by ext k; simp [Pi.single_apply]
@@ -371,7 +371,7 @@ private lemma wot_minimax_dichotomy {H_u Y B : Type*}
     have hlam_sum : ∑ j : Fin r, lam j = 1 := by rw [← Finset.sum_div, div_self hsum_w_pos.ne']
     let Fstar : Y → B → List H_u := fun y b ↦
       (List.finRange r).flatMap fun j ↦
-        ((Fs j).1 y b).map fun x ↦ ((Real.sqrt (lam j) : ℝ) : ℂ) • x
+        ((Fs j).val y b).map fun x ↦ ((Real.sqrt (lam j) : ℝ) : ℂ) • x
     have hlist_scale (L : List H_u) (s : ℝ) (hs : 0 ≤ s) (A : H_u →L[ℂ] H_u) :
         ((L.map fun x ↦ ((Real.sqrt s : ℝ) : ℂ) • x).map
           fun x ↦ (⟪x, A x⟫_ℂ).re).sum = s * (L.map fun x ↦ (⟪x, A x⟫_ℂ).re).sum := by
@@ -399,39 +399,39 @@ private lemma wot_minimax_dichotomy {H_u Y B : Type*}
     · unfold listNormSq
       calc ∑ y : Y, ∑ b : B, ((Fstar y b).map fun x ↦ ‖x‖ ^ 2).sum
         _ = ∑ y : Y, ∑ b : B, ∑ j : Fin r,
-              lam j * (((Fs j).1 y b).map fun x ↦ ‖x‖ ^ 2).sum :=
+              lam j * (((Fs j).val y b).map fun x ↦ ‖x‖ ^ 2).sum :=
             Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun b _ ↦ by
               rw [hflat_sum, ← Fin.sum_univ_def]
               exact Finset.sum_congr rfl fun j _ ↦ hlist_norm_scale _ _ (hlam_nn j)
-        _ = ∑ j : Fin r, lam j * listNormSq (Fs j).1 := by
+        _ = ∑ j : Fin r, lam j * listNormSq (Fs j).val := by
             conv_lhs => arg 2; ext y; rw [Finset.sum_comm]
             rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun j _ ↦ by simp_rw [listNormSq, Finset.mul_sum]
-        _ = nY := by simp_rw [fun j ↦ (Fs j).2, ← Finset.sum_mul, hlam_sum, one_mul]
+        _ = nY := by simp_rw [fun j ↦ (Fs j).property, ← Finset.sum_mul, hlam_sum, one_mul]
     · intro S hS
-      have heval_eq : listEval T Fstar S = ∑ j : Fin r, lam j * listEval T (Fs j).1 S := by
+      have heval_eq : listEval T Fstar S = ∑ j : Fin r, lam j * listEval T (Fs j).val S := by
         unfold listEval
         calc ∑ y : Y, ∑ b : B, ((Fstar y b).map fun x ↦ (⟪x, (T y b - S y) x⟫_ℂ).re).sum
           _ = ∑ y : Y, ∑ b : B, ∑ j : Fin r,
-                lam j * (((Fs j).1 y b).map fun x ↦ (⟪x, (T y b - S y) x⟫_ℂ).re).sum :=
+                lam j * (((Fs j).val y b).map fun x ↦ (⟪x, (T y b - S y) x⟫_ℂ).re).sum :=
               Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun b _ ↦ by
                 rw [hflat_sum, ← Fin.sum_univ_def]
                 exact Finset.sum_congr rfl fun j _ ↦ hlist_scale _ _ (hlam_nn j) _
           _ = ∑ j : Fin r, lam j * ∑ y : Y, ∑ b : B,
-                (((Fs j).1 y b).map fun x ↦ (⟪x, (T y b - S y) x⟫_ℂ).re).sum := by
+                (((Fs j).val y b).map fun x ↦ (⟪x, (T y b - S y) x⟫_ℂ).re).sum := by
               conv_lhs => arg 2; ext y; rw [Finset.sum_comm]
               rw [Finset.sum_comm]
               exact Finset.sum_congr rfl fun j _ ↦ by simp_rw [Finset.mul_sum]
       rw [heval_eq]
       have h1 : f (fun _ ↦ ε) < u := hfQ (fun _ ↦ ε) (fun _ _ ↦ le_rfl)
       have h2 : v < f (Φ (toWOT S)) := hfK (Φ (toWOT S)) ⟨toWOT S, ⟨S, hS, rfl⟩, rfl⟩
-      have h3 : (∑ j : Fin r, w j) * ε < ∑ j : Fin r, w j * listEval T (Fs j).1 S := by
+      have h3 : (∑ j : Fin r, w j) * ε < ∑ j : Fin r, w j * listEval T (Fs j).val S := by
         rw [hf_eval, ← Finset.sum_mul] at h1; rw [hf_eval] at h2; linarith
       calc ε = ((∑ j : Fin r, w j) * ε) / (∑ j : Fin r, w j) :=
             (mul_div_cancel_left₀ ε hsum_w_pos.ne').symm
-        _ < (∑ j : Fin r, w j * listEval T (Fs j).1 S) / (∑ j : Fin r, w j) :=
+        _ < (∑ j : Fin r, w j * listEval T (Fs j).val S) / (∑ j : Fin r, w j) :=
             div_lt_div_of_pos_right h3 hsum_w_pos
-        _ = ∑ j : Fin r, lam j * listEval T (Fs j).1 S := by
+        _ = ∑ j : Fin r, lam j * listEval T (Fs j).val S := by
             rw [Finset.sum_div]; exact Finset.sum_congr rfl fun j _ ↦ by dsimp [lam]; ring
 
 private lemma not_case1_of_wep_compression {H H_u Y B : Type*}

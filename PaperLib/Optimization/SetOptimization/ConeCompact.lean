@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.Conic.ProperCone
 public import PaperLib.Optimization.Conic.ReflexiveCone
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 
@@ -33,6 +34,11 @@ Normal ordering cones, conic topological/convexity/compactness notions (`IsKBoun
   `ProperCone.isWeaklyKCompact_closedBall_nonnegL2Cone`,
   `ProperCone.not_isKSeqCompact_closedBall_nonnegL2Cone`,
   `ProperCone.not_isKCompact_closedBall_nonnegL2Cone`.
+
+## References
+
+* Marius Durea, Elena-Andreea Florea, *Conic cancellation laws and some applications*,
+  arXiv:2307.07185 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,9 +190,9 @@ private lemma elim_finite_subcover_indexed_aux {E α : Type*} [TopologicalSpace 
     Set.mem_biUnion (Set.mem_range_self i) hi
   obtain ⟨ℱ, hℱsub, hℱfin, hℱcov⟩ :=
     hsub (Set.range U) (by rintro _ ⟨i, rfl⟩; exact hopen i) hcov'
-  have hex : ∀ V : ℱ, ∃ i : ι, U i = V.1 := fun V ↦ hℱsub V.2
+  have hex : ∀ V : ℱ, ∃ i : ι, U i = V.val := fun V ↦ hℱsub V.property
   choose idx hidx using hex
-  refine ⟨hℱfin.toFinset.attach.image fun V ↦ idx ⟨V.1, hℱfin.mem_toFinset.mp V.2⟩,
+  refine ⟨hℱfin.toFinset.attach.image fun V ↦ idx ⟨V.val, hℱfin.mem_toFinset.mp V.property⟩,
     fun x hx ↦ ?_⟩
   obtain ⟨V, hVℱ, hxV⟩ := Set.mem_iUnion₂.mp (hℱcov hx)
   refine Set.mem_iUnion₂.mpr ⟨idx ⟨V, hVℱ⟩, ?_, ?_⟩
@@ -543,7 +549,7 @@ theorem IsKCompact.mono_cone [ContinuousAdd E] {K₁ K₂ : ProperCone ℝ E} {A
     hA.elim_finite_subcover (by rintro _ ⟨U, hU, rfl⟩; exact (hopen U hU).add_right) hcov'
   classical
   have : Finite ℱ' := hℱ'fin.to_subtype
-  have hex : ∀ V : ℱ', ∃ U ∈ 𝒰, U + (K₂ : Set E) = V.1 := fun V ↦ hℱ'sub V.2
+  have hex : ∀ V : ℱ', ∃ U ∈ 𝒰, U + (K₂ : Set E) = V.val := fun V ↦ hℱ'sub V.property
   choose fn hfnU hfneq using hex
   refine ⟨Set.range fn, ?_, Set.finite_range fn, fun a ha ↦ ?_⟩
   · rintro _ ⟨V, rfl⟩; exact hfnU V
@@ -577,7 +583,7 @@ theorem IsWeaklyKCompact.mono_cone {K₁ K₂ : ProperCone ℝ E} {A : Set E}
     hA.elim_finite_subcover (by rintro _ ⟨U, hU, rfl⟩; exact (hopen U hU).add_right) hcov'
   classical
   have : Finite ℱ' := hℱ'fin.to_subtype
-  have hex : ∀ V : ℱ', ∃ U ∈ 𝒰, lift U = V.1 := fun V ↦ hℱ'sub V.2
+  have hex : ∀ V : ℱ', ∃ U ∈ 𝒰, lift U = V.val := fun V ↦ hℱ'sub V.property
   choose fn hfnU hfneq using hex
   refine ⟨Set.range fn, ?_, Set.finite_range fn, fun a ha ↦ ?_⟩
   · rintro _ ⟨V, rfl⟩; exact hfnU V
@@ -1046,7 +1052,7 @@ theorem IsKCompact.isKSeqCompact [FirstCountableTopology E] {K : ProperCone ℝ 
       {n : ℕ | a n ∈ U + (K : Set E)}.Infinite := by
     by_contra hnone
     push Not at hnone
-    choose U_fn hUopen hxU hUfin using fun x : A ↦ hnone x.1 x.2
+    choose U_fn hUopen hxU hUfin using fun x : A ↦ hnone x.val x.property
     obtain ⟨t, ht⟩ := hA.elim_finite_subcover_indexed hUopen fun x hx ↦
       Set.mem_iUnion.mpr ⟨⟨x, hx⟩, x, hxU ⟨x, hx⟩, 0, K.zero_mem, add_zero x⟩
     have huniv : (Set.univ : Set ℕ) ⊆ ⋃ x ∈ t, {n : ℕ | a n ∈ U_fn x + (K : Set E)} := fun n _ ↦
@@ -1084,8 +1090,9 @@ theorem IsKCompact.isKSeqCompact [FirstCountableTopology E] {K : ProperCone ℝ 
       · exact absurd ⟨m, rfl⟩ h
   obtain ⟨c, hcK, hcφ⟩ := hc_ex
   refine ⟨c, hcK, x, hxA, φ, hφ_strict, ?_⟩
-  refine hB.1.tendsto_right_iff.mpr fun m _ ↦ Filter.eventually_atTop.mpr ⟨m, fun n hmn ↦ ?_⟩
-  rw [hcφ n]; exact hB.2 hmn (hBm n)
+  refine hB.toHasBasis.tendsto_right_iff.mpr fun m _ ↦ Filter.eventually_atTop.mpr ⟨m, fun n hmn ↦
+      ?_⟩
+  rw [hcφ n]; exact hB.antitone hmn (hBm n)
 
 /-- **Luc's weak-closedness theorem**: if `A` is weakly `K`-compact in a locally convex space `E`,
 then `toWeakSpace ℝ E '' (A + K)` is closed in `WeakSpace ℝ E`. -/
@@ -1099,18 +1106,18 @@ theorem IsWeaklyKCompact.isClosed_toWeakSpace_add [IsTopologicalAddGroup E] [Con
   have hKw_closed : IsClosed (toWeakSpace ℝ E '' (K : Set E)) := by
     rw [← closure_eq_iff_isClosed, ← K.convex.toWeakSpace_closure ℝ, K.isClosed.closure_eq]
   have hpair : ∀ a : A, ∃ W U : Set (WeakSpace ℝ E),
-      IsOpen W ∧ IsOpen U ∧ toWeakSpace ℝ E x₀ ∈ W ∧ toWeakSpace ℝ E a.1 ∈ U ∧
+      IsOpen W ∧ IsOpen U ∧ toWeakSpace ℝ E x₀ ∈ W ∧ toWeakSpace ℝ E a.val ∈ U ∧
         ∀ w ∈ W, ∀ u ∈ U, w - u ∉ toWeakSpace ℝ E '' (K : Set E) := by
     intro a
-    have hnot : toWeakSpace ℝ E x₀ - toWeakSpace ℝ E a.1 ∉ toWeakSpace ℝ E '' (K : Set E) := by
+    have hnot : toWeakSpace ℝ E x₀ - toWeakSpace ℝ E a.val ∉ toWeakSpace ℝ E '' (K : Set E) := by
       rintro ⟨k, hk, hwk⟩
-      have heq : x₀ - a.1 = k := (toWeakSpace ℝ E).injective (by simpa [map_sub] using hwk.symm)
-      exact hx₀ ⟨a.1, a.2, k, hk, by rw [← heq]; exact add_sub_cancel a.1 x₀⟩
+      have heq : x₀ - a.val = k := (toWeakSpace ℝ E).injective (by simpa [map_sub] using hwk.symm)
+      exact hx₀ ⟨a.val, a.property, k, hk, by rw [← heq]; exact add_sub_cancel a.val x₀⟩
     have hopenS : IsOpen {p : WeakSpace ℝ E × WeakSpace ℝ E |
         p.1 - p.2 ∉ toWeakSpace ℝ E '' (K : Set E)} :=
       hKw_closed.isOpen_compl.preimage (continuous_fst.sub continuous_snd)
     obtain ⟨W, U, hW, hU, hWx₀, hUa, hsub⟩ :=
-      isOpen_prod_iff.mp hopenS (toWeakSpace ℝ E x₀) (toWeakSpace ℝ E a.1) hnot
+      isOpen_prod_iff.mp hopenS (toWeakSpace ℝ E x₀) (toWeakSpace ℝ E a.val) hnot
     exact ⟨W, U, hW, hU, hWx₀, hUa, fun w hw u hu ↦ hsub (Set.mk_mem_prod hw hu)⟩
   choose W U hWopen hUopen hWx₀ hUa hdisj using hpair
   obtain ⟨t, ht⟩ := hA.elim_finite_subcover_indexed hUopen fun a ha ↦
@@ -1242,8 +1249,8 @@ theorem isKClosed_closedBall_of_reflexive
 theorem IsWeaklyKCompact.exists_isMinOn_of_mem_strongDual {K : ProperCone ℝ E} {A : Set E}
     (hA : K.IsWeaklyKCompact A) {xstar : StrongDual ℝ E} (hx : xstar ∈ K.strongDual) :
     ∃ a ∈ A, IsMinOn xstar A a := by
-  let φ : WeakSpace ℝ E → ℝ := fun w ↦ (topDualPairing ℝ E).flip w xstar
-  have hφ_cont : Continuous φ := WeakBilin.eval_continuous (topDualPairing ℝ E).flip xstar
+  let φ : WeakSpace ℝ E → ℝ := fun w ↦ WeakSpace.pairing ℝ E w xstar
+  have hφ_cont : Continuous φ := LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) xstar
   have hbdd : BddBelow (xstar '' A) := by
     let U : ℤ → Set (WeakSpace ℝ E) := fun n ↦ {w | (n : ℝ) < φ w}
     have hcov : A ⊆ ⋃ n : ℤ, ((toWeakSpace ℝ E ⁻¹' U n) + (K : Set E)) := fun a _ ↦
@@ -1266,7 +1273,7 @@ theorem IsWeaklyKCompact.exists_isMinOn_of_mem_strongDual {K : ProperCone ℝ E}
   have hgt : ∀ a ∈ A, α < xstar a := fun a ha ↦
     lt_of_le_of_ne (csInf_le hbdd ⟨a, ha, rfl⟩) fun heq ↦
       hno a ha fun b hb ↦ heq ▸ csInf_le hbdd ⟨b, hb, rfl⟩
-  let V : {β : ℝ // α < β} → Set (WeakSpace ℝ E) := fun β ↦ {w | β.1 < φ w}
+  let V : {β : ℝ // α < β} → Set (WeakSpace ℝ E) := fun β ↦ {w | β.val < φ w}
   have hcov : A ⊆ ⋃ β : {β : ℝ // α < β}, ((toWeakSpace ℝ E ⁻¹' V β) + (K : Set E)) := by
     intro a ha
     have ha' := hgt a ha
@@ -1277,12 +1284,12 @@ theorem IsWeaklyKCompact.exists_isMinOn_of_mem_strongDual {K : ProperCone ℝ E}
   have htne : t.Nonempty :=
     let ⟨_, ha⟩ := hA.nonempty; let ⟨β, hβt, _⟩ := Set.mem_iUnion₂.mp (ht ha); ⟨β, hβt⟩
   let β₀ : ℝ := t.inf' htne Subtype.val
-  have hαβ₀ : α < β₀ := (Finset.lt_inf'_iff htne).mpr fun β _ ↦ β.2
+  have hαβ₀ : α < β₀ := (Finset.lt_inf'_iff htne).mpr fun β _ ↦ β.property
   have hle_all : ∀ a ∈ A, β₀ ≤ xstar a := by
     intro a ha
     obtain ⟨β, hβt, y, hy, k, hk, rfl⟩ := Set.mem_iUnion₂.mp (ht ha)
-    have hβ₀β : β₀ ≤ β.1 := Finset.inf'_le Subtype.val hβt
-    have hyβ : β.1 < xstar y := hy
+    have hβ₀β : β₀ ≤ β.val := Finset.inf'_le Subtype.val hβt
+    have hyβ : β.val < xstar y := hy
     have hxk : 0 ≤ xstar k := hx hk
     rw [map_add]; linarith
   have hβ₀_le : β₀ ≤ α := le_csInf ((hA.nonempty).image xstar) (by

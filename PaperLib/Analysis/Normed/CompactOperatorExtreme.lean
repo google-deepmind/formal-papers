@@ -50,6 +50,11 @@ of compact linear operators `compactOperator (RingHom.id 𝕜) X Y` over `𝕜 �
 * `IsCompactOperator.normAttainmentSet_nonempty_of_reflexive`,
   `IsCompactOperator.isSmoothAt_iff_of_reflexive`,
   `IsCompactOperator.isBirkhoffOrthogonal_apply_of_isSmoothAt`
+
+## References
+
+* Arpita Mal, *Min-max relations for tuples of operators in terms of component spaces*,
+  arXiv:2503.10128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,27 +111,27 @@ variable [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 noncomputable def rankOneEval (f : StrongDual 𝕜 Y) (x : X) :
     StrongDual 𝕜 (compactOperator (RingHom.id 𝕜) X Y) :=
   LinearMap.mkContinuous
-    { toFun := fun T ↦ f (T.1 x)
+    { toFun := fun T ↦ f (T.val x)
       map_add' := fun T₁ T₂ ↦ by simp
       map_smul' := fun c T ↦ by simp }
     (‖f‖ * ‖x‖)
     (fun T ↦ by
-      calc ‖f (T.1 x)‖ ≤ ‖f‖ * ‖T.1 x‖ := f.le_opNorm (T.1 x)
-        _ ≤ ‖f‖ * (‖T.1‖ * ‖x‖) :=
-            mul_le_mul_of_nonneg_left (T.1.le_opNorm x) (norm_nonneg f)
+      calc ‖f (T.val x)‖ ≤ ‖f‖ * ‖T.val x‖ := f.le_opNorm (T.val x)
+        _ ≤ ‖f‖ * (‖T.val‖ * ‖x‖) :=
+            mul_le_mul_of_nonneg_left (T.val.le_opNorm x) (norm_nonneg f)
         _ = ‖f‖ * ‖x‖ * ‖T‖ := by change ‖f‖ * (‖T‖ * ‖x‖) = ‖f‖ * ‖x‖ * ‖T‖; ring)
 
 /-- Definitional evaluation formula for `StrongDual.rankOneEval`. -/
 theorem rankOneEval_def (f : StrongDual 𝕜 Y) (x : X)
     (T : compactOperator (RingHom.id 𝕜) X Y) :
-    rankOneEval f x T = f (T.1 x) := by
+    rankOneEval f x T = f (T.val x) := by
   rfl
 
 /-- Evaluation of `StrongDual.rankOneEval` on a compact operator. -/
 @[simp, grind =]
 theorem rankOneEval_apply (f : StrongDual 𝕜 Y) (x : X)
     (T : compactOperator (RingHom.id 𝕜) X Y) :
-    rankOneEval f x T = f (T.1 x) := by
+    rankOneEval f x T = f (T.val x) := by
   rfl
 
 /-- Upper bound `‖rankOneEval f x‖ ≤ ‖f‖ * ‖x‖`. -/
@@ -197,28 +202,28 @@ private lemma continuous_toWeakSpace (E : Type*) [SeminormedAddCommGroup E] [Nor
 
 private lemma continuous_apply_weakSpace_closedBall {T : X →L[𝕜] Y} (hT : IsCompactOperator T) :
     Continuous (fun w : (toWeakSpace 𝕜 X '' Metric.closedBall (0 : X) 1) ↦
-      T ((toWeakSpace 𝕜 X).symm w.1)) := by
+      T ((toWeakSpace 𝕜 X).symm w.val)) := by
   let K : Set Y := closure (T '' Metric.closedBall (0 : X) 1)
   have hK : IsCompact K := hT.isCompact_closure_image_closedBall 1
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let ι : K → WeakSpace 𝕜 Y := fun y ↦ toWeakSpace 𝕜 Y y.1
-  have hι_cont : Continuous ι := (continuous_toWeakSpace Y).comp continuous_subtype_val
+  let ι : K → WeakSpace 𝕜 Y := fun y ↦ toWeakSpace 𝕜 Y y.val
+  have hι_cont : Continuous ι := (continuous_toWeakSpace Y).comp continuous_subtypeVal
   have hι_inj : Function.Injective ι :=
     (toWeakSpace 𝕜 Y).injective.comp Subtype.val_injective
   have hι_emb : Topology.IsClosedEmbedding ι := hι_cont.isClosedEmbedding hι_inj
   let g : (toWeakSpace 𝕜 X '' Metric.closedBall (0 : X) 1) → K := fun w ↦
-    ⟨T ((toWeakSpace 𝕜 X).symm w.1), subset_closure ⟨(toWeakSpace 𝕜 X).symm w.1, by
-      rcases w.2 with ⟨x, hx, hxw⟩
-      have : (toWeakSpace 𝕜 X).symm w.1 = x := by
+    ⟨T ((toWeakSpace 𝕜 X).symm w.val), subset_closure ⟨(toWeakSpace 𝕜 X).symm w.val, by
+      rcases w.property with ⟨x, hx, hxw⟩
+      have : (toWeakSpace 𝕜 X).symm w.val = x := by
         apply (toWeakSpace 𝕜 X).injective
         simpa using hxw.symm
       rwa [this], rfl⟩⟩
   have hg_cont : Continuous g := by
     rw [hι_emb.isInducing.continuous_iff]
     refine continuous_induced_rng.mpr (continuous_pi fun f ↦ ?_)
-    exact (WeakBilin.eval_continuous (topDualPairing 𝕜 X).flip (f.comp T)).comp
-      continuous_subtype_val
-  exact continuous_subtype_val.comp hg_cont
+    exact (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 X) (f.comp T)).comp
+      continuous_subtypeVal
+  exact continuous_subtypeVal.comp hg_cont
 
 variable (𝕜 X Y) in
 private def rankOneBallSet :
@@ -235,28 +240,29 @@ private lemma isCompact_toWeakDual_rankOneBallSet
   have hB : IsCompact B := WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 Y) 1
   let Ψ : B × W → WeakDual 𝕜 (compactOperator (RingHom.id 𝕜) X Y) := fun q ↦
     StrongDual.toWeakDual
-      (StrongDual.rankOneEval (WeakDual.toStrongDual q.1.1) ((toWeakSpace 𝕜 X).symm q.2.1))
+      (StrongDual.rankOneEval (WeakDual.toStrongDual q.1.val) ((toWeakSpace 𝕜 X).symm q.2.val))
   have hΨ_cont : Continuous Ψ := by
     refine continuous_induced_rng.mpr (continuous_pi fun T ↦ ?_)
-    have hT_cont : Continuous (fun w : W ↦ T.1 ((toWeakSpace 𝕜 X).symm w.1)) :=
-      continuous_apply_weakSpace_closedBall T.2
+    have hT_cont : Continuous (fun w : W ↦ T.val ((toWeakSpace 𝕜 X).symm w.val)) :=
+      continuous_apply_weakSpace_closedBall T.property
     let φT : B × W → 𝕜 := fun q ↦
-      (WeakDual.toStrongDual q.1.1) (T.1 ((toWeakSpace 𝕜 X).symm q.2.1))
+      (WeakDual.toStrongDual q.1.val) (T.val ((toWeakSpace 𝕜 X).symm q.2.val))
     change Continuous φT
     refine continuous_iff_continuousAt.mpr fun ⟨⟨f, hf⟩, ⟨w, hw⟩⟩ ↦ ?_
     rw [ContinuousAt, Metric.tendsto_nhds]
     intro ε hε
-    let y₀ : Y := T.1 ((toWeakSpace 𝕜 X).symm w)
+    let y₀ : Y := T.val ((toWeakSpace 𝕜 X).symm w)
     let U₁ : Set (WeakDual 𝕜 Y) := {g | dist (g y₀) (f y₀) < ε / 2}
     have hU₁ : U₁ ∈ 𝓝 f :=
-      (isOpen_lt ((WeakDual.eval_continuous y₀).dist continuous_const) continuous_const).mem_nhds
+      (isOpen_lt ((WeakDual.continuous_eval continuous_id y₀).dist continuous_const)
+        continuous_const).mem_nhds
         (by dsimp [U₁]; rw [dist_self]; exact half_pos hε)
-    let U₂ : Set W := {w' | dist (T.1 ((toWeakSpace 𝕜 X).symm w'.1)) y₀ < ε / 2}
+    let U₂ : Set W := {w' | dist (T.val ((toWeakSpace 𝕜 X).symm w'.val)) y₀ < ε / 2}
     have hU₂ : U₂ ∈ 𝓝 (⟨w, hw⟩ : W) :=
       (isOpen_lt (hT_cont.dist continuous_const) continuous_const).mem_nhds
         (by dsimp [U₂]; change dist y₀ y₀ < ε / 2; rw [dist_self]; exact half_pos hε)
     have hU₁' : (Subtype.val ⁻¹' U₁ : Set B) ∈ 𝓝 (⟨f, hf⟩ : B) :=
-      continuous_subtype_val.continuousAt hU₁
+      continuous_subtypeVal.continuousAt hU₁
     refine Filter.eventually_of_mem (α := B × W)
       (prod_mem_nhds (X := B) (Y := W) hU₁' hU₂) ?_
     rintro ⟨⟨g, hg⟩, w'⟩ ⟨h1, h2⟩
@@ -264,19 +270,19 @@ private lemma isCompact_toWeakDual_rankOneBallSet
     have hg_norm : ‖WeakDual.toStrongDual g‖ ≤ 1 := mem_closedBall_zero_iff.mp hg
     calc
       dist (φT (⟨g, hg⟩, w')) (φT (⟨f, hf⟩, ⟨w, hw⟩))
-        = dist ((WeakDual.toStrongDual g) (T.1 ((toWeakSpace 𝕜 X).symm w'.1)))
+        = dist ((WeakDual.toStrongDual g) (T.val ((toWeakSpace 𝕜 X).symm w'.val)))
             ((WeakDual.toStrongDual f) y₀) := rfl
-      _ ≤ dist ((WeakDual.toStrongDual g) (T.1 ((toWeakSpace 𝕜 X).symm w'.1)))
+      _ ≤ dist ((WeakDual.toStrongDual g) (T.val ((toWeakSpace 𝕜 X).symm w'.val)))
             ((WeakDual.toStrongDual g) y₀) +
           dist ((WeakDual.toStrongDual g) y₀) ((WeakDual.toStrongDual f) y₀) :=
             dist_triangle _ _ _
       _ < ε / 2 + ε / 2 := by
             refine add_lt_add ?_ h1
             rw [dist_eq_norm, ← map_sub]
-            calc ‖(WeakDual.toStrongDual g) (T.1 ((toWeakSpace 𝕜 X).symm w'.1) - y₀)‖
-                  ≤ ‖WeakDual.toStrongDual g‖ * ‖T.1 ((toWeakSpace 𝕜 X).symm w'.1) - y₀‖ :=
+            calc ‖(WeakDual.toStrongDual g) (T.val ((toWeakSpace 𝕜 X).symm w'.val) - y₀)‖
+                  ≤ ‖WeakDual.toStrongDual g‖ * ‖T.val ((toWeakSpace 𝕜 X).symm w'.val) - y₀‖ :=
                     (WeakDual.toStrongDual g).le_opNorm _
-                _ ≤ 1 * dist (T.1 ((toWeakSpace 𝕜 X).symm w'.1)) y₀ := by
+                _ ≤ 1 * dist (T.val ((toWeakSpace 𝕜 X).symm w'.val)) y₀ := by
                     rw [dist_eq_norm]
                     exact mul_le_mul_of_nonneg_right hg_norm (norm_nonneg _)
                 _ < ε / 2 := by linarith
@@ -359,8 +365,8 @@ private lemma closure_convexHull_toWeakDual_rankOneBallSet :
     rw [hL_eq] at h1
     exact h1.le
   have hT_norm : ‖T‖ ≤ u := by
-    change ‖T.1‖ ≤ u
-    refine T.1.opNorm_le_bound ?_ fun x ↦ ?_
+    change ‖T.val‖ ≤ u
+    refine T.val.opNorm_le_bound ?_ fun x ↦ ?_
     · have h0 : (0 : StrongDual 𝕜 K) ∈ rankOneBallSet 𝕜 X Y :=
         ⟨0, by simp, 0, by simp, by ext S; rw [StrongDual.rankOneEval_apply]; simp⟩
       have h0_le := hT_le 0 h0
@@ -371,15 +377,15 @@ private lemma closure_convexHull_toWeakDual_rankOneBallSet :
         let x₁ : X := (‖x‖⁻¹ : 𝕜) • x
         have hx₁_norm : ‖x₁‖ = 1 := by
           rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm, inv_mul_cancel₀ hxpos.ne']
-        obtain ⟨f, hf_le, hfx₁⟩ := exists_dual_vector'' 𝕜 (T.1 x₁)
+        obtain ⟨f, hf_le, hfx₁⟩ := exists_dual_vector'' 𝕜 (T.val x₁)
         have hmem : StrongDual.rankOneEval f x₁ ∈ rankOneBallSet 𝕜 X Y :=
           ⟨f, hf_le, x₁, hx₁_norm.le, rfl⟩
-        have h1 : ‖T.1 x₁‖ ≤ u := by
+        have h1 : ‖T.val x₁‖ ≤ u := by
           have hre := hT_le (StrongDual.rankOneEval f x₁) hmem
           simpa [StrongDual.rankOneEval_apply, hfx₁] using hre
         have hinv : (‖x‖ : 𝕜) * (‖x‖⁻¹ : 𝕜) = 1 :=
           mul_inv_cancel₀ (RCLike.ofReal_ne_zero.mpr hxpos.ne')
-        have hTx : T.1 x = (‖x‖ : 𝕜) • T.1 x₁ := by
+        have hTx : T.val x = (‖x‖ : 𝕜) • T.val x₁ := by
           simp only [x₁, map_smul, smul_smul, hinv, one_smul]
         rw [hTx, norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm]
         exact mul_le_mul_of_nonneg_right h1 (norm_nonneg x)
@@ -589,7 +595,8 @@ private lemma extremePoints_closedBall_compactOperator_subset
         ext T
         have ha1 : a • x₁ = (a : 𝕜) • x₁ := (algebraMap_smul 𝕜 a x₁).symm
         have hb1 : b • x₂ = (b : 𝕜) • x₂ := (algebraMap_smul 𝕜 b x₂).symm
-        have hlin : f (T.1 (a • x₁ + b • x₂)) = (a : 𝕜) * f (T.1 x₁) + (b : 𝕜) * f (T.1 x₂) := by
+        have hlin : f (T.val (a • x₁ + b • x₂)) =
+            (a : 𝕜) * f (T.val x₁) + (b : 𝕜) * f (T.val x₂) := by
           rw [ha1, hb1, map_add, map_smul, map_smul, map_add, map_smul, map_smul,
             smul_eq_mul, smul_eq_mul]
         rw [add_apply, smul_apply, smul_apply, StrongDual.rankOneEval_apply,
@@ -629,7 +636,7 @@ private lemma extremePoints_closedBall_compactOperator_subset
         ext T
         simp only [add_apply, smul_apply, StrongDual.rankOneEval_apply,
           RCLike.real_smul_eq_coe_mul]
-        have hval := congrArg (fun g : StrongDual 𝕜 Y ↦ g (T.1 x)) hcomb
+        have hval := congrArg (fun g : StrongDual 𝕜 Y ↦ g (T.val x)) hcomb
         simp only [add_apply, smul_apply, RCLike.real_smul_eq_coe_mul] at hval
         exact hval
       obtain ⟨he₁, he₂⟩ :=
@@ -702,7 +709,8 @@ private lemma rankOneEval_mem_extremePoints_closedBall
     have hF_comp : IsCompact F :=
       (WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 K) 1).inter_right
         (isClosed_iInter fun y ↦
-          isClosed_eq (WeakDual.eval_continuous (ContinuousLinearMap.rankOneCompact g₀ y))
+          isClosed_eq
+            (WeakDual.continuous_eval continuous_id (ContinuousLinearMap.rankOneCompact g₀ y))
             continuous_const)
     have hF_conv : Convex ℝ F := by
       refine Convex.inter ?_ ?_
@@ -788,11 +796,11 @@ private lemma rankOneEval_mem_extremePoints_closedBall
       let W : Set (WeakSpace 𝕜 X) := toWeakSpace 𝕜 X '' Metric.closedBall (0 : X) 1
       have hW : IsCompact W := TauCeti.isCompact_toWeakSpace_closedBall hX 0 1
       let Θ : W → WeakDual 𝕜 K := fun w ↦
-        StrongDual.toWeakDual (StrongDual.rankOneEval f ((toWeakSpace 𝕜 X).symm w.1))
+        StrongDual.toWeakDual (StrongDual.rankOneEval f ((toWeakSpace 𝕜 X).symm w.val))
       have hΘ_cont : Continuous Θ := by
         refine continuous_induced_rng.mpr (continuous_pi fun T ↦ ?_)
-        have hT_cont : Continuous (fun w : W ↦ T.1 ((toWeakSpace 𝕜 X).symm w.1)) :=
-          continuous_apply_weakSpace_closedBall T.2
+        have hT_cont : Continuous (fun w : W ↦ T.val ((toWeakSpace 𝕜 X).symm w.val)) :=
+          continuous_apply_weakSpace_closedBall T.property
         exact f.continuous.comp hT_cont
       have hG₀_eq : G₀ = Set.range Θ := by
         ext ψ
@@ -815,7 +823,8 @@ private lemma rankOneEval_mem_extremePoints_closedBall
           ext T
           have ha1 : a • z₁ = (a : 𝕜) • z₁ := (algebraMap_smul 𝕜 a z₁).symm
           have hb1 : b • z₂ = (b : 𝕜) • z₂ := (algebraMap_smul 𝕜 b z₂).symm
-          have hlin : f (T.1 (a • z₁ + b • z₂)) = (a : 𝕜) * f (T.1 z₁) + (b : 𝕜) * f (T.1 z₂) := by
+          have hlin : f (T.val (a • z₁ + b • z₂)) =
+              (a : 𝕜) * f (T.val z₁) + (b : 𝕜) * f (T.val z₂) := by
             rw [ha1, hb1, map_add, map_smul, map_smul, map_add, map_smul, map_smul,
               smul_eq_mul, smul_eq_mul]
           change (StrongDual.rankOneEval f (a • z₁ + b • z₂)) T =
@@ -877,10 +886,10 @@ private lemma rankOneEval_mem_extremePoints_closedBall
       simp only [StrongDual.rankOneEval_apply, z, map_smul, smul_eq_mul]
       have hf_eq : f = (g₀ z') • f' := by ext y; exact (hpair y).symm
       rw [hf_eq, smul_apply, smul_eq_mul]
-      calc (g₀ z')⁻¹ * (g₀ z' * f' (T.1 z'))
-            = ((g₀ z')⁻¹ * g₀ z') * f' (T.1 z') := by ring
-        _ = 1 * f' (T.1 z') := by rw [inv_mul_cancel₀ hc_ne]
-        _ = f' (T.1 z') := one_mul _
+      calc (g₀ z')⁻¹ * (g₀ z' * f' (T.val z'))
+            = ((g₀ z')⁻¹ * g₀ z') * f' (T.val z') := by ring
+        _ = 1 * f' (T.val z') := by rw [inv_mul_cancel₀ hc_ne]
+        _ = f' (T.val z') := one_mul _
     have hF_sub_G₀ : F ⊆ G₀ := by
       have hkm := closure_convexHull_extremePoints hF_comp hF_conv
       rw [← hkm]
@@ -978,18 +987,18 @@ theorem IsCompactOperator.normAttainmentSet_nonempty_of_reflexive [Nontrivial X]
   · have hT_pos : 0 < ‖T‖ := norm_pos_iff.mpr hT0
     let W : Set (WeakSpace 𝕜 X) := toWeakSpace 𝕜 X '' Metric.closedBall (0 : X) 1
     have hW : IsCompact W := TauCeti.isCompact_toWeakSpace_closedBall hX 0 1
-    have hT_cont : Continuous (fun w : W ↦ ‖T ((toWeakSpace 𝕜 X).symm w.1)‖) :=
+    have hT_cont : Continuous (fun w : W ↦ ‖T ((toWeakSpace 𝕜 X).symm w.val)‖) :=
       (continuous_apply_weakSpace_closedBall hT).norm
     have hW_ne : (Set.univ : Set W).Nonempty :=
       ⟨⟨toWeakSpace 𝕜 X 0, ⟨0, by simp, rfl⟩⟩, Set.mem_univ _⟩
     obtain ⟨w₀, _, hw₀_max⟩ :=
       (isCompact_iff_isCompact_univ.mp hW).exists_isMaxOn hW_ne hT_cont.continuousOn
-    rcases w₀.2 with ⟨x, hx_ball, hx_eq⟩
+    rcases w₀.property with ⟨x, hx_ball, hx_eq⟩
     have hTx_ge : ∀ z : X, ‖z‖ ≤ 1 → ‖T z‖ ≤ ‖T x‖ := by
       intro z hz
       have h1 := hw₀_max
         (Set.mem_univ (⟨toWeakSpace 𝕜 X z, ⟨z, mem_closedBall_zero_iff.mpr hz, rfl⟩⟩ : W))
-      have h2 : (toWeakSpace 𝕜 X).symm w₀.1 = x := by
+      have h2 : (toWeakSpace 𝕜 X).symm w₀.val = x := by
         apply (toWeakSpace 𝕜 X).injective; simpa using hx_eq.symm
       simpa [h2] using h1
     have hTx_norm : ‖T x‖ = ‖T‖ := by
@@ -1019,10 +1028,10 @@ theorem IsCompactOperator.normAttainmentSet_nonempty_of_reflexive [Nontrivial X]
 
 private lemma rankOneEval_mem_unitDualitySet
     (T : compactOperator (RingHom.id 𝕜) X Y) {x : X}
-    (hx : x ∈ T.1.normAttainmentSet) {f : StrongDual 𝕜 Y}
-    (hf : f ∈ NormedSpace.unitDualitySet 𝕜 (T.1 x)) :
+    (hx : x ∈ T.val.normAttainmentSet) {f : StrongDual 𝕜 Y}
+    (hf : f ∈ NormedSpace.unitDualitySet 𝕜 (T.val x)) :
     StrongDual.rankOneEval f x ∈ NormedSpace.unitDualitySet 𝕜 T := by
-  obtain ⟨hx_norm, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mp hx
+  obtain ⟨hx_norm, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mp hx
   obtain ⟨hf_norm, hfx⟩ := (NormedSpace.mem_unitDualitySet_iff).mp hf
   by_cases hT0 : T = 0
   · subst hT0
@@ -1030,7 +1039,7 @@ private lemma rankOneEval_mem_unitDualitySet
     rw [StrongDual.norm_rankOneEval, hf_norm, hx_norm, mul_one]
   · refine (NormedSpace.mem_unitDualitySet_iff_norm_le hT0).mpr ⟨?_, ?_⟩
     · exact (StrongDual.norm_rankOneEval_le f x).trans (by rw [hf_norm, hx_norm, mul_one])
-    · change f (T.1 x) = (‖T‖ : 𝕜)
+    · change f (T.val x) = (‖T‖ : 𝕜)
       rw [hfx, hTx_norm]
       rfl
 
@@ -1039,12 +1048,12 @@ private lemma rankOneEval_mem_unitDualitySet
 theorem IsCompactOperator.isBirkhoffOrthogonal_apply_of_isSmoothAt
     {T S : compactOperator (RingHom.id 𝕜) X Y} (hT : NormedSpace.IsSmoothAt 𝕜 T)
     (hTS : NormedSpace.IsBirkhoffOrthogonal 𝕜 T S) {x : X}
-    (hx : x ∈ T.1.normAttainmentSet) :
-    NormedSpace.IsBirkhoffOrthogonal 𝕜 (T.1 x) (S.1 x) := by
+    (hx : x ∈ T.val.normAttainmentSet) :
+    NormedSpace.IsBirkhoffOrthogonal 𝕜 (T.val x) (S.val x) := by
   obtain ⟨hT_ne, hsub⟩ := (NormedSpace.isSmoothAt_iff_unitDualitySet_subsingleton).mp hT
   have hT_pos : 0 < ‖T‖ := norm_pos_iff.mpr hT_ne
-  obtain ⟨_, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mp hx
-  have hTx_ne : T.1 x ≠ 0 := norm_ne_zero_iff.mp (hTx_norm ▸ hT_pos.ne')
+  obtain ⟨_, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mp hx
+  have hTx_ne : T.val x ≠ 0 := norm_ne_zero_iff.mp (hTx_norm ▸ hT_pos.ne')
   obtain ⟨f, hf⟩ := NormedSpace.unitDualitySet_nonempty 𝕜 hTx_ne
   have hr_mem : StrongDual.rankOneEval f x ∈ NormedSpace.unitDualitySet 𝕜 T :=
     rankOneEval_mem_unitDualitySet T hx hf
@@ -1059,13 +1068,13 @@ theorem IsCompactOperator.isBirkhoffOrthogonal_apply_of_isSmoothAt
       change (‖T‖⁻¹ : 𝕜) * φ T = (‖T‖ : 𝕜)
       rw [hφT, sq, ← mul_assoc, hinv, one_mul]
   have heq : StrongDual.rankOneEval f x = ψ := hsub hr_mem hψ_mem
-  have hfSx : f (S.1 x) = 0 := by
+  have hfSx : f (S.val x) = 0 := by
     change StrongDual.rankOneEval f x S = 0
     rw [heq]
     simp [ψ, hφS]
   obtain ⟨hf_norm, hfx⟩ := (NormedSpace.mem_unitDualitySet_iff).mp hf
   refine (NormedSpace.isBirkhoffOrthogonal_iff_exists_dualitySet).mpr
-    ⟨(‖T.1 x‖ : 𝕜) • f, TauCeti.smul_mem_dualitySet hf_norm.le hfx, ?_⟩
+    ⟨(‖T.val x‖ : 𝕜) • f, TauCeti.smul_mem_dualitySet hf_norm.le hfx, ?_⟩
   simp [hfSx]
 
 /-- **Smoothness characterization of compact operators on reflexive spaces**: for a compact
@@ -1077,8 +1086,8 @@ theorem IsCompactOperator.isSmoothAt_iff_of_reflexive
     (T : compactOperator (RingHom.id 𝕜) X Y) :
     NormedSpace.IsSmoothAt 𝕜 T ↔
       ∃ x : X, ‖x‖ = 1 ∧
-        T.1.normAttainmentSet = {y : X | ∃ c : 𝕜, ‖c‖ = 1 ∧ y = c • x} ∧
-        NormedSpace.IsSmoothAt 𝕜 (T.1 x) := by
+        T.val.normAttainmentSet = {y : X | ∃ c : 𝕜, ‖c‖ = 1 ∧ y = c • x} ∧
+        NormedSpace.IsSmoothAt 𝕜 (T.val x) := by
   constructor
   · intro hsm
     obtain ⟨hT_ne, hsub⟩ := (NormedSpace.isSmoothAt_iff_unitDualitySet_subsingleton).mp hsm
@@ -1090,10 +1099,10 @@ theorem IsCompactOperator.isSmoothAt_iff_of_reflexive
       ext z
       rw [Subsingleton.elim z 0, map_zero]
       rfl
-    obtain ⟨x, hx⟩ := normAttainmentSet_nonempty_of_reflexive hX T.2
-    obtain ⟨hx_norm, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mp hx
-    have hTx_ne : T.1 x ≠ 0 := norm_ne_zero_iff.mp (hTx_norm ▸ hT_pos.ne')
-    have hTx_sm : NormedSpace.IsSmoothAt 𝕜 (T.1 x) := by
+    obtain ⟨x, hx⟩ := normAttainmentSet_nonempty_of_reflexive hX T.property
+    obtain ⟨hx_norm, hTx_norm⟩ := (ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mp hx
+    have hTx_ne : T.val x ≠ 0 := norm_ne_zero_iff.mp (hTx_norm ▸ hT_pos.ne')
+    have hTx_sm : NormedSpace.IsSmoothAt 𝕜 (T.val x) := by
       rw [NormedSpace.isSmoothAt_iff_unitDualitySet_subsingleton]
       refine ⟨hTx_ne, fun f₁ hf₁ f₂ hf₂ ↦ ?_⟩
       have heq : StrongDual.rankOneEval f₁ x = StrongDual.rankOneEval f₂ x :=
@@ -1110,9 +1119,9 @@ theorem IsCompactOperator.isSmoothAt_iff_of_reflexive
     simp only [ContinuousLinearMap.mem_normAttainmentSet_iff, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨hz_norm, hTz_norm⟩
-      have hz_mem : z ∈ T.1.normAttainmentSet :=
-        (ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mpr ⟨hz_norm, hTz_norm⟩
-      have hTz_ne : T.1 z ≠ 0 := norm_ne_zero_iff.mp (hTz_norm ▸ hT_pos.ne')
+      have hz_mem : z ∈ T.val.normAttainmentSet :=
+        (ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mpr ⟨hz_norm, hTz_norm⟩
+      have hTz_ne : T.val z ≠ 0 := norm_ne_zero_iff.mp (hTz_norm ▸ hT_pos.ne')
       obtain ⟨fz, hfz⟩ := NormedSpace.unitDualitySet_nonempty 𝕜 hTz_ne
       obtain ⟨fx, hfx⟩ := NormedSpace.unitDualitySet_nonempty 𝕜 hTx_ne
       have heq : StrongDual.rankOneEval fz z = StrongDual.rankOneEval fx x :=
@@ -1213,26 +1222,26 @@ theorem IsCompactOperator.isSmoothAt_iff_of_reflexive
       have hf_norm : ‖f‖ = 1 :=
         mem_sphere_zero_iff_norm.mp (extremePoints_closedBall_subset_sphere hf_ext)
       have hψ_mem : StrongDual.rankOneEval f z ∈ D := extremePoints_subset hψ_D_ext
-      have hfTz : f (T.1 z) = (‖T‖ : 𝕜) := ((NormedSpace.mem_unitDualitySet_iff).mp hψ_mem).2
-      have hTz_norm : ‖T.1 z‖ = ‖T‖ := by
-        refine le_antisymm (by simpa [hz_norm] using T.1.le_opNorm z) ?_
+      have hfTz : f (T.val z) = (‖T‖ : 𝕜) := ((NormedSpace.mem_unitDualitySet_iff).mp hψ_mem).2
+      have hTz_norm : ‖T.val z‖ = ‖T‖ := by
+        refine le_antisymm (by simpa [hz_norm] using T.val.le_opNorm z) ?_
         calc ‖T‖ = ‖(‖T‖ : 𝕜)‖ := by rw [RCLike.norm_ofReal, abs_norm]
-          _ = ‖f (T.1 z)‖ := by rw [hfTz]
-          _ ≤ ‖f‖ * ‖T.1 z‖ := f.le_opNorm (T.1 z)
-          _ = ‖T.1 z‖ := by rw [hf_norm, one_mul]
-      have hz_att : z ∈ T.1.normAttainmentSet :=
-        (ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mpr ⟨hz_norm, hTz_norm⟩
+          _ = ‖f (T.val z)‖ := by rw [hfTz]
+          _ ≤ ‖f‖ * ‖T.val z‖ := f.le_opNorm (T.val z)
+          _ = ‖T.val z‖ := by rw [hf_norm, one_mul]
+      have hz_att : z ∈ T.val.normAttainmentSet :=
+        (ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mpr ⟨hz_norm, hTz_norm⟩
       rw [hM] at hz_att
       rcases hz_att with ⟨c, hc_norm, rfl⟩
-      have hTx_norm : ‖T.1 x‖ = ‖T‖ := by
-        have hx_mem : x ∈ T.1.normAttainmentSet := by
+      have hTx_norm : ‖T.val x‖ = ‖T‖ := by
+        have hx_mem : x ∈ T.val.normAttainmentSet := by
           rw [hM]; exact ⟨1, by simp, (one_smul 𝕜 x).symm⟩
-        exact ((ContinuousLinearMap.mem_normAttainmentSet_iff T.1).mp hx_mem).2
-      have hcf_mem : c • f ∈ NormedSpace.unitDualitySet 𝕜 (T.1 x) := by
+        exact ((ContinuousLinearMap.mem_normAttainmentSet_iff T.val).mp hx_mem).2
+      have hcf_mem : c • f ∈ NormedSpace.unitDualitySet 𝕜 (T.val x) := by
         refine (NormedSpace.mem_unitDualitySet_iff).mpr ⟨?_, ?_⟩
         · rw [norm_smul, hc_norm, hf_norm, one_mul]
         · simp only [smul_apply, smul_eq_mul]
-          have h1 : f (T.1 (c • x)) = (‖T‖ : 𝕜) := hfTz
+          have h1 : f (T.val (c • x)) = (‖T‖ : 𝕜) := hfTz
           rw [map_smul, map_smul, smul_eq_mul] at h1
           rw [hTx_norm]
           exact h1
@@ -1242,7 +1251,7 @@ theorem IsCompactOperator.isSmoothAt_iff_of_reflexive
       change StrongDual.rankOneEval f (c • x) = StrongDual.rankOneEval f₀ x
       ext S
       simp only [StrongDual.rankOneEval_apply, map_smul, smul_eq_mul]
-      have h2 := congrArg (fun g : StrongDual 𝕜 Y ↦ g (S.1 x)) hcf_eq
+      have h2 := congrArg (fun g : StrongDual 𝕜 Y ↦ g (S.val x)) hcf_eq
       simp only [smul_apply, smul_eq_mul] at h2
       exact h2
     have hD_sub : StrongDual.toWeakDual '' D ⊆

@@ -8,7 +8,7 @@ public import PaperLib.Analysis.Variational.MoreauDecomposition
 
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Strong
 
 /-!

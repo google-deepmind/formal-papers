@@ -47,6 +47,12 @@ transform $s \mapsto \mathbb{E}[e^{-s I}]$.
   `PaperLib.ProbabilityTheory.measureReal_mul_lt_of_indepFun_expMeasure`,
   `PaperLib.ProbabilityTheory.measureReal_mul_le_of_indepFun_expMeasure`: specializations to
   `erlangMeasure` and `expMeasure`.
+
+## References
+
+* Harris K. Armeniakos, Petros S. Bithas, Athanasios G. Kanatas, Harpreet S. Dhillon, *Joint
+  Communication and Sensing in Aerial Corridors: A Novel Stochastic Geometry Framework*,
+  arXiv:2610.01359 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

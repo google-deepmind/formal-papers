@@ -63,7 +63,7 @@ theorem segreProj_monomial (d : σ ⊕ τ →₀ ℕ) (c : R) :
   classical
   ext m
   rw [coeff_segreProj]
-  by_cases hd : degLeft d = degRight d <;> by_cases hdm : d = m
+  by_cases hd : degLeft d = degRight d <;> by_cases hdm : m = d
   · subst hdm; simp [hd]
   · simp [hd, hdm]
   · subst hdm; simp [hd]
@@ -161,7 +161,7 @@ theorem exists_monomial_eq_mul_segreGen {d : σ ⊕ τ →₀ ℕ} (c : R)
   obtain ⟨j, hj⟩ := hexR
   have hle : segreExponent (i, j) ≤ d := by
     intro v
-    rw [segreExponent_def, Finsupp.add_apply]
+    rw [segreExponent_def, add_apply]
     cases v with
     | inl i' =>
       by_cases hii' : i = i'
@@ -316,7 +316,7 @@ theorem segreSubalgebra_ne_bot [Nontrivial R] [Nonempty σ] [Nonempty τ] :
     have hdeg := congr_arg degLeft h0
     simp at hdeg
   have hc := congr_arg (fun q : MvPolynomial (σ ⊕ τ) R ↦ q.coeff (segreExponent (i, j))) hr
-  simp only [algebraMap_eq, coeff_C, hne.symm, ↓reduceIte, segreGen_eq_monomial,
+  simp only [algebraMap_eq, coeff_C, hne, ↓reduceIte, segreGen_eq_monomial,
     coeff_monomial] at hc
   exact one_ne_zero hc.symm
 
@@ -393,25 +393,25 @@ theorem coe_retraction_apply (p : MvPolynomial (σ ⊕ τ) R) :
 
 /-- `retraction` is a left inverse to the canonical inclusion of `segreSubalgebra R σ τ`. -/
 @[simp, grind =]
-theorem retraction_coe (a : segreSubalgebra R σ τ) : retraction a.1 = a :=
-  Subtype.ext (segreProj_eq_self_of_mem a.2)
+theorem retraction_coe (a : segreSubalgebra R σ τ) : retraction a.val = a :=
+  Subtype.ext (segreProj_eq_self_of_mem a.property)
 
 /-- `retraction` is surjective onto `segreSubalgebra R σ τ`. -/
 theorem retraction_surjective :
     Function.Surjective (retraction (R := R) (σ := σ) (τ := τ)) :=
-  fun a ↦ ⟨a.1, retraction_coe a⟩
+  fun a ↦ ⟨a.val, retraction_coe a⟩
 
 /-- Right `segreSubalgebra`-linearity (Reynolds identity) of `retraction`. -/
 @[simp, grind =]
 theorem retraction_mul_val (p : MvPolynomial (σ ⊕ τ) R) (a : segreSubalgebra R σ τ) :
-    retraction (p * a.1) = retraction p * a :=
-  Subtype.ext (segreProj_mul_of_mem p a.2)
+    retraction (p * a.val) = retraction p * a :=
+  Subtype.ext (segreProj_mul_of_mem p a.property)
 
 /-- Left `segreSubalgebra`-linearity (Reynolds identity) of `retraction`. -/
 @[simp, grind =]
 theorem val_mul_retraction (a : segreSubalgebra R σ τ) (p : MvPolynomial (σ ⊕ τ) R) :
-    retraction (a.1 * p) = a * retraction p :=
-  Subtype.ext (mul_segreProj_of_mem p a.2)
+    retraction (a.val * p) = a * retraction p :=
+  Subtype.ext (mul_segreProj_of_mem p a.property)
 
 /-- Constant-term evaluation restricted to `segreSubalgebra R σ τ` as an `R`-algebra
 homomorphism. -/
@@ -428,7 +428,7 @@ theorem constantCoeffAlgHom_def :
 /-- `constantCoeffAlgHom` evaluates `a` to `constantCoeff a.1`. -/
 @[simp, grind =]
 theorem constantCoeffAlgHom_apply (a : segreSubalgebra R σ τ) :
-    constantCoeffAlgHom a = constantCoeff a.1 :=
+    constantCoeffAlgHom a = constantCoeff a.val :=
   rfl
 
 /-- `constantCoeffAlgHom` is surjective onto `R`. -/
@@ -440,7 +440,7 @@ theorem constantCoeffAlgHom_surjective :
 `maxIdeal R σ τ` if and only if `constantCoeff a.1 = 0`. -/
 @[simp, grind =]
 theorem mem_maxIdeal_iff {a : segreSubalgebra R σ τ} :
-    a ∈ maxIdeal R σ τ ↔ constantCoeff a.1 = 0 := by
+    a ∈ maxIdeal R σ τ ↔ constantCoeff a.val = 0 := by
   constructor
   · intro ha
     have hle : maxIdeal R σ τ ≤
@@ -451,43 +451,44 @@ theorem mem_maxIdeal_iff {a : segreSubalgebra R σ τ} :
     exact RingHom.mem_ker.mp (hle ha)
   · intro ha0
     classical
-    have hmem : ∀ d ∈ a.1.support,
-        monomial d (a.1.coeff d) ∈ segreSubalgebra R σ τ := by
+    have hmem : ∀ d ∈ a.val.support,
+        monomial d (a.val.coeff d) ∈ segreSubalgebra R σ τ := by
       intro d hd
-      refine monomial_mem_segreSubalgebra (a.1.coeff d) ?_
+      refine monomial_mem_segreSubalgebra (a.val.coeff d) ?_
       by_contra hne
-      exact mem_support_iff.mp hd (mem_segreSubalgebra_iff_coeff.mp a.2 d hne)
-    have hasum : a = ∑ d ∈ a.1.support.attach,
-        (⟨monomial d.1 (a.1.coeff d.1), hmem d.1 d.2⟩ : segreSubalgebra R σ τ) := by
+      exact mem_support_iff.mp hd (mem_segreSubalgebra_iff_coeff.mp a.property d hne)
+    have hasum : a = ∑ d ∈ a.val.support.attach,
+        (⟨monomial d.val (a.val.coeff d.val), hmem d.val d.property⟩ : segreSubalgebra R σ τ) := by
       apply Subtype.ext
       symm
       exact ((map_sum (segreSubalgebra R σ τ).val
-        (fun d : {x // x ∈ a.1.support} ↦
-          (⟨monomial d.1 (a.1.coeff d.1), hmem d.1 d.2⟩ : segreSubalgebra R σ τ))
-        a.1.support.attach).trans
-        (Finset.sum_attach a.1.support (fun d ↦ monomial d (a.1.coeff d)))).trans
-        (support_sum_monomial_coeff a.1)
+        (fun d : {x // x ∈ a.val.support} ↦
+          (⟨monomial d.val (a.val.coeff d.val), hmem d.val d.property⟩ : segreSubalgebra R σ τ))
+        a.val.support.attach).trans
+        (Finset.sum_attach a.val.support (fun d ↦ monomial d (a.val.coeff d)))).trans
+        (support_sum_monomial_coeff a.val)
     rw [hasum]
     refine (maxIdeal R σ τ).sum_mem fun d _ ↦ ?_
-    have hd_coeff : a.1.coeff d.1 ≠ 0 := mem_support_iff.mp d.2
-    have hd_ne_zero : d.1 ≠ 0 := by
+    have hd_coeff : a.val.coeff d.val ≠ 0 := mem_support_iff.mp d.property
+    have hd_ne_zero : d.val ≠ 0 := by
       intro hd0
       apply hd_coeff
       rw [hd0, ← constantCoeff_eq, ha0]
-    have hdeg : degLeft d.1 = degRight d.1 := by
+    have hdeg : degLeft d.val = degRight d.val := by
       by_contra hne
-      exact hd_coeff (mem_segreSubalgebra_iff_coeff.mp a.2 d.1 hne)
-    have hposL : 0 < degLeft d.1 := by
+      exact hd_coeff (mem_segreSubalgebra_iff_coeff.mp a.property d.val hne)
+    have hposL : 0 < degLeft d.val := by
       refine Nat.pos_of_ne_zero fun hL0 ↦ hd_ne_zero ?_
       exact eq_zero_iff_degLeft_eq_zero_and_degRight_eq_zero.mpr ⟨hL0, hdeg.symm.trans hL0⟩
-    have hposR : 0 < degRight d.1 := hdeg ▸ hposL
+    have hposR : 0 < degRight d.val := hdeg ▸ hposL
     obtain ⟨i, j, d', hd'L, hd'R, hfac⟩ :=
-      exists_monomial_eq_mul_segreGen (a.1.coeff d.1) hposL hposR
+      exists_monomial_eq_mul_segreGen (a.val.coeff d.val) hposL hposR
     have hd'deg : degLeft d' = degRight d' := by omega
-    have hd'mem : monomial d' (a.1.coeff d.1) ∈ segreSubalgebra R σ τ :=
-      monomial_mem_segreSubalgebra (a.1.coeff d.1) hd'deg
-    have hmul : (⟨monomial d.1 (a.1.coeff d.1), hmem d.1 d.2⟩ : segreSubalgebra R σ τ) =
-        ⟨monomial d' (a.1.coeff d.1), hd'mem⟩ * gen i j :=
+    have hd'mem : monomial d' (a.val.coeff d.val) ∈ segreSubalgebra R σ τ :=
+      monomial_mem_segreSubalgebra (a.val.coeff d.val) hd'deg
+    have hmul : (⟨monomial d.val
+        (a.val.coeff d.val), hmem d.val d.property⟩ : segreSubalgebra R σ τ) =
+        ⟨monomial d' (a.val.coeff d.val), hd'mem⟩ * gen i j :=
       Subtype.ext hfac
     rw [hmul]
     exact (maxIdeal R σ τ).mul_mem_left _ (gen_mem_maxIdeal i j)
@@ -510,11 +511,11 @@ theorem comap_map_val_eq (I : Ideal (segreSubalgebra R σ τ)) :
     (I.map (segreSubalgebra R σ τ).val.toRingHom).comap
       (segreSubalgebra R σ τ).val.toRingHom = I := by
   refine le_antisymm (fun a ha ↦ ?_) Ideal.le_comap_map
-  have hspan : ∀ q : MvPolynomial (σ ⊕ τ) R, retraction (q * a.1) ∈ I := by
+  have hspan : ∀ q : MvPolynomial (σ ⊕ τ) R, retraction (q * a.val) ∈ I := by
     refine Submodule.span_induction
       (p := fun x _ ↦ ∀ q : MvPolynomial (σ ⊕ τ) R, retraction (q * x) ∈ I) ?_ ?_ ?_ ?_ ha
     · rintro _ ⟨x, hx, rfl⟩ q
-      change retraction (q * x.1) ∈ I
+      change retraction (q * x.val) ∈ I
       rw [retraction_mul_val]
       exact I.mul_mem_left _ hx
     · intro q
@@ -538,17 +539,10 @@ theorem comap_map_coe_val_eq (I : Ideal (segreSubalgebra R σ τ)) :
         segreSubalgebra R σ τ →+* MvPolynomial (σ ⊕ τ) R) = I :=
   comap_map_val_eq I
 
-/-- Cyclically pure ideal contraction directly along the `R`-algebra inclusion
-`(segreSubalgebra R σ τ).val`. -/
-@[simp, grind =]
-theorem comap_map_val_algHom_eq (I : Ideal (segreSubalgebra R σ τ)) :
-    (I.map (segreSubalgebra R σ τ).val).comap (segreSubalgebra R σ τ).val = I :=
-  comap_map_val_eq I
-
 /-- An element `a : segreSubalgebra R σ τ` whose image lies in the ambient ideal spanned by
 `Subtype.val '' s` already belongs to `Ideal.span s` inside `segreSubalgebra R σ τ`. -/
 theorem mem_span_of_mem_span_val {s : Set (segreSubalgebra R σ τ)}
-    {a : segreSubalgebra R σ τ} (ha : a.1 ∈ Ideal.span (Subtype.val '' s)) :
+    {a : segreSubalgebra R σ τ} (ha : a.val ∈ Ideal.span (Subtype.val '' s)) :
     a ∈ Ideal.span s := by
   have hmap : Ideal.span (Subtype.val '' s) =
       (Ideal.span s).map (segreSubalgebra R σ τ).val.toRingHom :=
@@ -559,7 +553,7 @@ theorem mem_span_of_mem_span_val {s : Set (segreSubalgebra R σ τ)}
 /-- Ideal span contraction equivalence for subsets of `segreSubalgebra R σ τ`. -/
 @[simp, grind =]
 theorem mem_span_val_iff {s : Set (segreSubalgebra R σ τ)} {a : segreSubalgebra R σ τ} :
-    a.1 ∈ Ideal.span (Subtype.val '' s) ↔ a ∈ Ideal.span s := by
+    a.val ∈ Ideal.span (Subtype.val '' s) ↔ a ∈ Ideal.span s := by
   refine ⟨mem_span_of_mem_span_val, fun ha ↦ ?_⟩
   have hmap : Ideal.span (Subtype.val '' s) =
       (Ideal.span s).map (segreSubalgebra R σ τ).val.toRingHom :=
@@ -570,7 +564,7 @@ theorem mem_span_val_iff {s : Set (segreSubalgebra R σ τ)} {a : segreSubalgebr
 /-- Radical span contraction for subsets of `segreSubalgebra R σ τ`: if `a.1` lies in the
 radical of `Ideal.span (Subtype.val '' s)`, then `a` lies in `(Ideal.span s).radical`. -/
 theorem mem_radical_span_of_mem_radical_span_val {s : Set (segreSubalgebra R σ τ)}
-    {a : segreSubalgebra R σ τ} (ha : a.1 ∈ (Ideal.span (Subtype.val '' s)).radical) :
+    {a : segreSubalgebra R σ τ} (ha : a.val ∈ (Ideal.span (Subtype.val '' s)).radical) :
     a ∈ (Ideal.span s).radical := by
   obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp ha
   exact Ideal.mem_radical_iff.mpr ⟨n, mem_span_of_mem_span_val (by simpa using hn)⟩
@@ -579,7 +573,7 @@ theorem mem_radical_span_of_mem_radical_span_val {s : Set (segreSubalgebra R σ 
 @[simp, grind =]
 theorem mem_radical_span_val_iff {s : Set (segreSubalgebra R σ τ)}
     {a : segreSubalgebra R σ τ} :
-    a.1 ∈ (Ideal.span (Subtype.val '' s)).radical ↔ a ∈ (Ideal.span s).radical := by
+    a.val ∈ (Ideal.span (Subtype.val '' s)).radical ↔ a ∈ (Ideal.span s).radical := by
   refine ⟨mem_radical_span_of_mem_radical_span_val, fun ⟨n, hn⟩ ↦ ?_⟩
   exact ⟨n, by simpa using mem_span_val_iff.mpr hn⟩
 
@@ -587,17 +581,17 @@ theorem mem_radical_span_val_iff {s : Set (segreSubalgebra R σ τ)}
 @[simp]
 theorem mem_span_range_val_iff {ι : Sort*} {f : ι → segreSubalgebra R σ τ}
     {a : segreSubalgebra R σ τ} :
-    a.1 ∈ Ideal.span (Set.range fun i ↦ (f i).1) ↔ a ∈ Ideal.span (Set.range f) := by
-  rw [show (Set.range fun i ↦ (f i).1) = Subtype.val '' Set.range f from
+    a.val ∈ Ideal.span (Set.range fun i ↦ (f i).val) ↔ a ∈ Ideal.span (Set.range f) := by
+  rw [show (Set.range fun i ↦ (f i).val) = Subtype.val '' Set.range f from
     Set.range_comp Subtype.val f, mem_span_val_iff]
 
 /-- Radical span contraction equivalence for indexed families in `segreSubalgebra R σ τ`. -/
 @[simp]
 theorem mem_radical_span_range_val_iff {ι : Sort*} {f : ι → segreSubalgebra R σ τ}
     {a : segreSubalgebra R σ τ} :
-    a.1 ∈ (Ideal.span (Set.range fun i ↦ (f i).1)).radical ↔
+    a.val ∈ (Ideal.span (Set.range fun i ↦ (f i).val)).radical ↔
       a ∈ (Ideal.span (Set.range f)).radical := by
-  rw [show (Set.range fun i ↦ (f i).1) = Subtype.val '' Set.range f from
+  rw [show (Set.range fun i ↦ (f i).val) = Subtype.val '' Set.range f from
     Set.range_comp Subtype.val f, mem_radical_span_val_iff]
 
 /-- When `σ` and `τ` are finite, `segreSubalgebra R σ τ` is an `R`-algebra of finite type. -/
@@ -640,7 +634,7 @@ theorem quotientMaxIdealAlgEquiv_def :
 @[simp, grind =]
 theorem quotientMaxIdealAlgEquiv_mk (a : segreSubalgebra R σ τ) :
     quotientMaxIdealAlgEquiv R σ τ (Ideal.Quotient.mk (maxIdeal R σ τ) a) =
-      constantCoeff a.1 :=
+      constantCoeff a.val :=
   rfl
 
 /-- The inverse of `quotientMaxIdealAlgEquiv` sends `r : R` to the residue class of

@@ -28,6 +28,11 @@ axioms.
   `ProbabilityTheory.IsGaussianProcess.integral_sSup_le_median_add`.
 - **Continuous Gaussian increment witness**:
   `ProbabilityTheory.gaussianIncrementVar_continuous_witness`.
+
+## References
+
+* Michael B. Marcus, Jay Rosen, *Local and uniform moduli of continuity of chi--square
+  processes*, arXiv:2106.00542 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,22 +255,22 @@ theorem IsGaussianProcess.continuous_gaussianIncrementVar_of_continuousOn
     have hw_sub : Tendsto (fun n ↦ (⟨w n, hw n⟩ : I)) atTop (𝓝 (⟨w₀, hw₀⟩ : I)) :=
       tendsto_subtype_rng.mpr hw_tend
     exact tendsto_gaussianIncrementVar_of_seq hη_gauss (S := Set.univ)
-      (fun t _ ↦ hη_mean t.1 t.2) (fun ω ↦ (hη_cont ω).domRestrict.continuousOn)
+      (fun t _ ↦ hη_mean t.val t.property) (fun ω ↦ (hη_cont ω).domRestrict.continuousOn)
       (fun _ ↦ Set.mem_univ _) (Set.mem_univ _) hw_sub
   rw [continuousOn_iff_continuous_domRestrict]
   refine SeqContinuous.continuous fun p {p₀} hp_tend ↦ ?_
-  let u : ℕ → ℝ := fun n ↦ (p n).1.1
-  let v : ℕ → ℝ := fun n ↦ (p n).1.2
-  let u₀ : ℝ := p₀.1.1
-  let v₀ : ℝ := p₀.1.2
-  have hu_mem : ∀ n, u n ∈ I := fun n ↦ (p n).2.1
-  have hv_mem : ∀ n, v n ∈ I := fun n ↦ (p n).2.2
-  have hu₀_mem : u₀ ∈ I := p₀.2.1
-  have hv₀_mem : v₀ ∈ I := p₀.2.2
+  let u : ℕ → ℝ := fun n ↦ (p n).val.1
+  let v : ℕ → ℝ := fun n ↦ (p n).val.2
+  let u₀ : ℝ := p₀.val.1
+  let v₀ : ℝ := p₀.val.2
+  have hu_mem : ∀ n, u n ∈ I := fun n ↦ (p n).property.1
+  have hv_mem : ∀ n, v n ∈ I := fun n ↦ (p n).property.2
+  have hu₀_mem : u₀ ∈ I := p₀.property.1
+  have hv₀_mem : v₀ ∈ I := p₀.property.2
   have hdu := hdiag hu_mem hu₀_mem
-    ((continuous_fst.tendsto _).comp (continuous_subtype_val.tendsto _ |>.comp hp_tend))
+    ((continuous_fst.tendsto _).comp (continuous_subtypeVal.tendsto _ |>.comp hp_tend))
   have hdv := hdiag hv_mem hv₀_mem
-    ((continuous_snd.tendsto _).comp (continuous_subtype_val.tendsto _ |>.comp hp_tend))
+    ((continuous_snd.tendsto _).comp (continuous_subtypeVal.tendsto _ |>.comp hp_tend))
   have hdiff_tend :
       Tendsto (fun n ↦ ∫ ω, ((η (u n) ω - η (v n) ω) - (η u₀ ω - η v₀ ω)) ^ 2 ∂P)
         atTop (𝓝 0) := by
@@ -396,8 +401,8 @@ private lemma increment_subset_Icc_setup
     (hη_cont : ∀ ω, ContinuousOn (fun t ↦ η t ω) (Set.Icc (0 : ℝ) 1))
     {Δ : Set ℝ} (hΔ_sub : Δ ⊆ Set.Icc (0 : ℝ) 1) {d : ℝ} (hd : d ∈ Δ) :
     let I : Set ℝ := Set.Icc (0 : ℝ) 1
-    let ΔI : Set I := {t : I | t.1 ∈ Δ}
-    let Y : I → Ω → ℝ := fun t ω ↦ η t.1 ω - η d ω
+    let ΔI : Set I := {t : I | t.val ∈ Δ}
+    let Y : I → Ω → ℝ := fun t ω ↦ η t.val ω - η d ω
     let σ : ℝ := Real.sqrt (supGaussianIncrementVar η P (Metric.diam Δ))
     IsGaussianProcess Y P ∧
       (∀ t ∈ ΔI, ∫ ω, Y t ω ∂P = 0) ∧
@@ -418,22 +423,23 @@ private lemma increment_subset_Icc_setup
     dsimp [Y]
     rw [integral_sub (hη_gauss.hasGaussianLaw_eval t).integrable
       (hη_gauss.hasGaussianLaw_eval ⟨d, hΔ_sub hd⟩).integrable,
-      hη_mean t.1 t.2, hη_mean d (hΔ_sub hd), sub_zero]
+      hη_mean t.val t.property, hη_mean d (hΔ_sub hd), sub_zero]
   have hY_cont : ∀ ω, ContinuousOn (fun t : I ↦ Y t ω) ΔI := fun ω ↦
     ((hη_cont ω).domRestrict.sub continuous_const).continuousOn
   have hY_abs_bdd : ∀ ω, BddAbove ((fun t : I ↦ |Y t ω|) '' ΔI) := fun ω ↦ by
     obtain ⟨B, hB⟩ := isCompact_Icc.bddAbove_image ((hη_cont ω).sub continuousOn_const).abs
-    exact ⟨B, by rintro _ ⟨t, _, rfl⟩; exact hB ⟨t.1, t.2, rfl⟩⟩
+    exact ⟨B, by rintro _ ⟨t, _, rfl⟩; exact hB ⟨t.val, t.property, rfl⟩⟩
   have hbdd := hη_gauss.supGaussianIncrementVar_bddAbove_of_continuousOn hη_mean hη_cont
   have hσ_bound : ∀ t ∈ ΔI, Var[Y t; P] ≤ σ ^ 2 := by
     intro t ht
-    have hvar : Var[Y t; P] = gaussianIncrementVar η P t.1 d :=
+    have hvar : Var[Y t; P] = gaussianIncrementVar η P t.val d :=
       hη_gauss.variance_sub_eq_gaussianIncrementVar (u := t) (v := ⟨d, hΔ_sub hd⟩)
-        (hη_mean t.1 t.2) (hη_mean d (hΔ_sub hd))
-    have hdist : |t.1 - d| ≤ Metric.diam Δ := by
+        (hη_mean t.val t.property) (hη_mean d (hΔ_sub hd))
+    have hdist : |t.val - d| ≤ Metric.diam Δ := by
       rw [← Real.dist_eq]
       exact Metric.dist_le_diam_of_mem ((Metric.isBounded_Icc 0 1).subset hΔ_sub) ht hd
-    have hle_sup := gaussianIncrementVar_le_supGaussianIncrementVar η P t.2 (hΔ_sub hd) hdist hbdd
+    have hle_sup :=
+        gaussianIncrementVar_le_supGaussianIncrementVar η P t.property (hΔ_sub hd) hdist hbdd
     rw [hvar, Real.sq_sqrt (supGaussianIncrementVar_nonneg η P Metric.diam_nonneg)]; exact hle_sup
   exact ⟨hY_gauss, hY_mean, hY_cont, hΔI_ne, hY_abs_bdd, hσ_bound⟩
 
@@ -456,8 +462,8 @@ theorem IsGaussianProcess.borell_tis_mean_sup_abs_subset_Icc
       (∀ {u : ℝ}, 0 ≤ u → P.real {ω | M ω < (∫ ω', M ω' ∂P) - σ * u} ≤ Real.exp (-u ^ 2 / 2)) := by
   intro M σ
   let I : Set ℝ := Set.Icc (0 : ℝ) 1
-  let ΔI : Set I := {t : I | t.1 ∈ Δ}
-  let Y : I → Ω → ℝ := fun t ω ↦ η t.1 ω - η d ω
+  let ΔI : Set I := {t : I | t.val ∈ Δ}
+  let Y : I → Ω → ℝ := fun t ω ↦ η t.val ω - η d ω
   obtain ⟨hY_gauss, hY_mean, hY_cont, hΔI_ne, hY_abs_bdd, hσ_bound⟩ :=
     increment_subset_Icc_setup hη_gauss hη_mean hη_cont hΔ_sub hd
   have hM_eq : M = fun ω ↦ sSup ((fun t : I ↦ |Y t ω|) '' ΔI) := by
@@ -486,8 +492,8 @@ theorem IsGaussianProcess.borell_tis_mean_sup_subset_Icc
       (∀ {u : ℝ}, 0 ≤ u → P.real {ω | M ω < (∫ ω', M ω' ∂P) - σ * u} ≤ Real.exp (-u ^ 2 / 2)) := by
   intro M σ
   let I : Set ℝ := Set.Icc (0 : ℝ) 1
-  let ΔI : Set I := {t : I | t.1 ∈ Δ}
-  let Y : I → Ω → ℝ := fun t ω ↦ η t.1 ω - η d ω
+  let ΔI : Set I := {t : I | t.val ∈ Δ}
+  let Y : I → Ω → ℝ := fun t ω ↦ η t.val ω - η d ω
   obtain ⟨hY_gauss, hY_mean, hY_cont, hΔI_ne, hY_abs_bdd, hσ_bound⟩ :=
     increment_subset_Icc_setup hη_gauss hη_mean hη_cont hΔ_sub hd
   have hM_eq : M = fun ω ↦ sSup ((fun t : I ↦ Y t ω) '' ΔI) := by
@@ -578,11 +584,11 @@ private lemma continuous_finset_sup'_apply {α ι : Type*} [TopologicalSpace α]
 
 private lemma finset_univ_sup'_subtype {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
     have : Nonempty s := hs.to_subtype
-    (Finset.univ.sup' Finset.univ_nonempty fun i : s ↦ f i.1) = s.sup' hs f := by
+    (Finset.univ.sup' Finset.univ_nonempty fun i : s ↦ f i.val) = s.sup' hs f := by
   have : Nonempty s := hs.to_subtype
   exact le_antisymm
-    (Finset.sup'_le _ _ fun i _ ↦ Finset.le_sup' f i.2)
-    (Finset.sup'_le hs _ fun i hi ↦ Finset.le_sup' (fun j : s ↦ f j.1) (Finset.mem_univ ⟨i, hi⟩))
+    (Finset.sup'_le _ _ fun i _ ↦ Finset.le_sup' f i.property)
+    (Finset.sup'_le hs _ fun i hi ↦ Finset.le_sup' (fun j : s ↦ f j.val) (Finset.mem_univ ⟨i, hi⟩))
 
 private def finsetUnivToEuclidean (ι : Type*) [Fintype ι] :
     (↥(Finset.univ : Finset ι) → ℝ) →L[ℝ] EuclideanSpace ℝ ι where
@@ -629,23 +635,25 @@ theorem IsGaussianProcess.integral_sSup_abs_le_two_mul_integral_sSup
     rw [continuousOn_iff_continuous_domRestrict]
     refine SeqContinuous.continuous fun t {t₀} ht_tend ↦ ?_
     have hdiag := tendsto_gaussianIncrementVar_of_seq hX_gauss hX_mean hX_cont
-      (fun n ↦ (t n).2) t₀.2 (continuous_subtype_val.tendsto _ |>.comp ht_tend)
-    let C₀ : ℝ := Var[X t₀.1; P]
-    have hC₀_eq : C₀ = ∫ ω, X t₀.1 ω ^ 2 ∂P := by
-      dsimp [C₀]; rw [variance_eq_integral (hX_gauss.aemeasurable t₀.1), hX_mean t₀.1 t₀.2]; simp
-    have hgap : ∀ n, |Var[X (t n).1; P] - C₀| ≤
-        gaussianIncrementVar X P (t n).1 t₀.1 +
-          2 * √C₀ * √(gaussianIncrementVar X P (t n).1 t₀.1) := by
+      (fun n ↦ (t n).property) t₀.property (continuous_subtypeVal.tendsto _ |>.comp ht_tend)
+    let C₀ : ℝ := Var[X t₀.val; P]
+    have hC₀_eq : C₀ = ∫ ω, X t₀.val ω ^ 2 ∂P := by
+      dsimp [C₀]; rw [variance_eq_integral
+          (hX_gauss.aemeasurable t₀.val), hX_mean t₀.val t₀.property]; simp
+    have hgap : ∀ n, |Var[X (t n).val; P] - C₀| ≤
+        gaussianIncrementVar X P (t n).val t₀.val +
+          2 * √C₀ * √(gaussianIncrementVar X P (t n).val t₀.val) := by
       intro n
-      have hD_lp : MemLp (fun ω ↦ X (t n).1 ω - X t₀.1 ω) 2 P :=
-        (hX_gauss.hasGaussianLaw_fun_sub (s := (t n).1) (t := t₀.1)).memLp_two
-      have hY₀_lp : MemLp (X t₀.1) 2 P := (hX_gauss.hasGaussianLaw_eval t₀.1).memLp_two
-      have hvar_n : Var[X (t n).1; P] = ∫ ω, X (t n).1 ω ^ 2 ∂P := by
-        rw [variance_eq_integral (hX_gauss.aemeasurable (t n).1), hX_mean (t n).1 (t n).2]; simp
-      have hcomb : ∀ ω, (X (t n).1 ω - X t₀.1 ω) + X t₀.1 ω = X (t n).1 ω := fun ω ↦ by ring
-      have hres : |(∫ ω, X (t n).1 ω ^ 2 ∂P) - ∫ ω, X t₀.1 ω ^ 2 ∂P| ≤
-          (∫ ω, (X (t n).1 ω - X t₀.1 ω) ^ 2 ∂P) +
-            2 * √(∫ ω, X t₀.1 ω ^ 2 ∂P) * √(∫ ω, (X (t n).1 ω - X t₀.1 ω) ^ 2 ∂P) := by
+      have hD_lp : MemLp (fun ω ↦ X (t n).val ω - X t₀.val ω) 2 P :=
+        (hX_gauss.hasGaussianLaw_fun_sub (s := (t n).val) (t := t₀.val)).memLp_two
+      have hY₀_lp : MemLp (X t₀.val) 2 P := (hX_gauss.hasGaussianLaw_eval t₀.val).memLp_two
+      have hvar_n : Var[X (t n).val; P] = ∫ ω, X (t n).val ω ^ 2 ∂P := by
+        rw [variance_eq_integral (hX_gauss.aemeasurable (t n).val), hX_mean (t n).val
+            (t n).property]; simp
+      have hcomb : ∀ ω, (X (t n).val ω - X t₀.val ω) + X t₀.val ω = X (t n).val ω := fun ω ↦ by ring
+      have hres : |(∫ ω, X (t n).val ω ^ 2 ∂P) - ∫ ω, X t₀.val ω ^ 2 ∂P| ≤
+          (∫ ω, (X (t n).val ω - X t₀.val ω) ^ 2 ∂P) +
+            2 * √(∫ ω, X t₀.val ω ^ 2 ∂P) * √(∫ ω, (X (t n).val ω - X t₀.val ω) ^ 2 ∂P) := by
         simpa only [hcomb] using abs_integral_sq_sub_integral_sq_le hD_lp hY₀_lp
       rw [gaussianIncrementVar_apply, hvar_n, hC₀_eq]
       exact hres
@@ -710,11 +718,11 @@ theorem IsGaussianProcess.integral_sSup_abs_le_two_mul_integral_sSup
     have hfin_int1 : ∀ n, Integrable (fun ω ↦ (F n).sup' (hF_ne n) (fun t ↦ X t ω)) P := by
       intro n
       have : Nonempty (F n) := (hF_ne n).to_subtype
-      let X_fn : (F n) → Ω → ℝ := fun s ω ↦ X s.1 ω
+      let X_fn : (F n) → Ω → ℝ := fun s ω ↦ X s.val ω
       have hX_fn_gauss : IsGaussianProcess X_fn P := hX_gauss.comp_right Subtype.val
       have hint_fn := (hX_fn_gauss.borell_tis_mean_finset_sup
-        (fun s ↦ hX_mean s.1 (hF_sub n s.2)) Finset.univ_nonempty hσ_nonneg
-        (fun s _ ↦ hσ_bound s.1 (hF_sub n s.2))).1
+        (fun s ↦ hX_mean s.val (hF_sub n s.property)) Finset.univ_nonempty hσ_nonneg
+        (fun s _ ↦ hσ_bound s.val (hF_sub n s.property))).1
       have heq : (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun s : F n ↦ X_fn s ω)) =
           fun ω ↦ (F n).sup' (hF_ne n) (fun t ↦ X t ω) := by
         ext ω; exact finset_univ_sup'_subtype (F n) (hF_ne n) (fun t ↦ X t ω)
@@ -722,11 +730,11 @@ theorem IsGaussianProcess.integral_sSup_abs_le_two_mul_integral_sSup
     have hfin_int2 : ∀ n, Integrable (fun ω ↦ (F n).sup' (hF_ne n) (fun t ↦ negX t ω)) P := by
       intro n
       have : Nonempty (F n) := (hF_ne n).to_subtype
-      let negX_fn : (F n) → Ω → ℝ := fun s ω ↦ negX s.1 ω
+      let negX_fn : (F n) → Ω → ℝ := fun s ω ↦ negX s.val ω
       have hnegX_fn_gauss : IsGaussianProcess negX_fn P := hneg_gauss.comp_right Subtype.val
       have hint_fn := (hnegX_fn_gauss.borell_tis_mean_finset_sup
-        (fun s ↦ hneg_mean s.1 (hF_sub n s.2)) Finset.univ_nonempty hσ_nonneg
-        (fun s _ ↦ hneg_var s.1 (hF_sub n s.2))).1
+        (fun s ↦ hneg_mean s.val (hF_sub n s.property)) Finset.univ_nonempty hσ_nonneg
+        (fun s _ ↦ hneg_var s.val (hF_sub n s.property))).1
       have heq : (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun s : F n ↦ negX_fn s ω)) =
           fun ω ↦ (F n).sup' (hF_ne n) (fun t ↦ negX t ω) := by
         ext ω; exact finset_univ_sup'_subtype (F n) (hF_ne n) (fun t ↦ negX t ω)
@@ -736,21 +744,23 @@ theorem IsGaussianProcess.integral_sSup_abs_le_two_mul_integral_sSup
           ∫ ω, (F n).sup' (hF_ne n) (fun t ↦ X t ω) ∂P := by
       intro n
       have : Nonempty (F n) := (hF_ne n).to_subtype
-      let X_fn : (F n) → Ω → ℝ := fun s ω ↦ X s.1 ω
-      let negX_fn : (F n) → Ω → ℝ := fun s ω ↦ negX s.1 ω
+      let X_fn : (F n) → Ω → ℝ := fun s ω ↦ X s.val ω
+      let negX_fn : (F n) → Ω → ℝ := fun s ω ↦ negX s.val ω
       have hX_fn_gauss : IsGaussianProcess X_fn P := hX_gauss.comp_right Subtype.val
       have hnegX_fn_gauss : IsGaussianProcess negX_fn P := hneg_gauss.comp_right Subtype.val
-      have hlaw1 := (hX_fn_gauss.map_toLp_eq_multivariateGaussian
-        (fun s ↦ hX_mean s.1 (hF_sub n s.2))).2
-      have hlaw2 := (hnegX_fn_gauss.map_toLp_eq_multivariateGaussian
-        (fun s ↦ hneg_mean s.1 (hF_sub n s.2))).2
+      have hlaw1 := hX_fn_gauss.map_toLp_eq_multivariateGaussian (fun i : F n ↦ i)
+      have hlaw2 := hnegX_fn_gauss.map_toLp_eq_multivariateGaussian (fun i : F n ↦ i)
+      have hmean_fn_eq : (fun i : F n ↦ ∫ ω, negX_fn i ω ∂P) =
+          fun i : F n ↦ ∫ ω, X_fn i ω ∂P := by
+        ext i; dsimp [negX_fn, X_fn]
+        rw [hneg_mean i.val (hF_sub n i.property), hX_mean i.val (hF_sub n i.property)]
       have hcov_eq : (Matrix.of fun i j : F n ↦ cov[negX_fn i, negX_fn j; P]) =
           Matrix.of fun i j : F n ↦ cov[X_fn i, X_fn j; P] := by
         ext i j; simp only [Matrix.of_apply, negX_fn, negX, X_fn]
-        have hi : (fun ω ↦ -X i.1 ω) = -X i.1 := rfl
-        have hj : (fun ω ↦ -X j.1 ω) = -X j.1 := rfl
+        have hi : (fun ω ↦ -X i.val ω) = -X i.val := rfl
+        have hj : (fun ω ↦ -X j.val ω) = -X j.val := rfl
         rw [hi, hj, covariance_neg_left, covariance_neg_right, neg_neg]
-      rw [hcov_eq, ← hlaw1] at hlaw2
+      rw [hmean_fn_eq, hcov_eq, ← hlaw1] at hlaw2
       let ψ : EuclideanSpace ℝ (F n) → ℝ := fun x ↦ Finset.univ.sup' Finset.univ_nonempty x
       have hψ_cont : Continuous ψ := continuous_finset_sup'_apply Finset.univ_nonempty fun i _ ↦
         (EuclideanSpace.proj i : EuclideanSpace ℝ (F n) →L[ℝ] ℝ).continuous
@@ -925,7 +935,7 @@ theorem gaussianIncrementVar_continuous_witness :
   refine ⟨?_, ?_, ?_, hvar_eq, ?_⟩
   · refine ⟨fun I ↦ ?_⟩
     let L : ℝ →L[ℝ] (I → ℝ) :=
-      ContinuousLinearMap.pi fun i ↦ (i.1 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+      ContinuousLinearMap.pi fun i ↦ (i.val : ℝ) • ContinuousLinearMap.id ℝ ℝ
     exact (IsGaussian.hasGaussianLaw_id (μ := gaussianReal 0 1)).map_fun L
   · intro t _
     rw [integral_const_mul, integral_id_gaussianReal, mul_zero]

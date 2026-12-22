@@ -58,6 +58,12 @@ niching environmental selection over finite populations:
 `Multiobjective.nsga3Select_of_card_le`, `Multiobjective.frontZero_subset_nsga3Select`,
 `Multiobjective.nsga3Select_subset_frontZero`, `Multiobjective.frontZero_nsga3Select_eq_of_le`,
 `Multiobjective.nsga3_niche_diversity_witness`.
+
+## References
+
+* Matteo Garbelli, *Data-Driven Stochastic VRP: Integration of Forecast Duration into
+  Optimization for Utility Workforce Management*, arXiv:2601.07514 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -349,7 +355,7 @@ private noncomputable def nsga3NichePick {X : Type*} {m : ℕ}
 private lemma nsga3NichePick_spec {X : Type*} {m : ℕ}
     {Rset : Finset (EuclideanSpace ℝ (Fin m))} (hR : Rset.Nonempty)
     (obj : X → EuclideanSpace ℝ (Fin m)) (acc rem : Finset X) (hrem : rem.Nonempty) :
-    let x := (nsga3NichePick Rset obj acc rem hrem).1
+    let x := (nsga3NichePick Rset obj acc rem hrem).val
     let rStar := associatedRefPoint Rset (obj x)
     x ∈ rem ∧
       (∀ r ∈ Rset, (∃ y ∈ rem, associatedRefPoint Rset (obj y) = r) →
@@ -386,7 +392,7 @@ private noncomputable def nsga3NicheStep {X : Type*} {m : ℕ} [DecidableEq X]
     (Rset : Finset (EuclideanSpace ℝ (Fin m))) (obj : X → EuclideanSpace ℝ (Fin m))
     (st : Finset X × Finset X) : Finset X × Finset X :=
   if hrem : st.2.Nonempty then
-    let x := (nsga3NichePick Rset obj st.1 st.2 hrem).1
+    let x := (nsga3NichePick Rset obj st.1 st.2 hrem).val
     (insert x st.1, st.2.erase x)
   else st
 
@@ -401,8 +407,8 @@ private lemma nsga3NicheStep_iter_spec {X : Type*} {m : ℕ} [DecidableEq X]
     have hrem_pos : 0 < rem.card := lt_of_lt_of_le (Nat.zero_lt_succ j) hk
     have hrem : rem.Nonempty := Finset.card_pos.mp hrem_pos
     let p := nsga3NichePick Rset obj acc rem hrem
-    let x := p.1
-    have hx_rem : x ∈ rem := p.2
+    let x := p.val
+    have hx_rem : x ∈ rem := p.property
     have hx_acc : x ∉ acc := Finset.disjoint_right.mp hdisj hx_rem
     have hstep : nsga3NicheStep Rset obj (acc, rem) = (insert x acc, rem.erase x) := by
       simp [nsga3NicheStep, hrem, x, p]
@@ -815,47 +821,47 @@ theorem nsga3_niche_diversity_witness :
       rfl
     rw [hunfold]
     have h1 : nsga3NicheStep Rset obj (∅, Finset.univ) =
-        (insert (nsga3NichePick Rset obj ∅ Finset.univ Finset.univ_nonempty).1 ∅,
-          Finset.univ.erase (nsga3NichePick Rset obj ∅ Finset.univ Finset.univ_nonempty).1) := by
+        (insert (nsga3NichePick Rset obj ∅ Finset.univ Finset.univ_nonempty).val ∅,
+          Finset.univ.erase (nsga3NichePick Rset obj ∅ Finset.univ Finset.univ_nonempty).val) := by
       simp [nsga3NicheStep, Finset.univ_nonempty]
     set p₁ := nsga3NichePick Rset obj ∅ Finset.univ Finset.univ_nonempty
     have hspec1 := nsga3NichePick_spec hR_ne obj ∅ Finset.univ Finset.univ_nonempty
-    change p₁.1 ∈ Finset.univ ∧
+    change p₁.val ∈ Finset.univ ∧
       (∀ r ∈ Rset, (∃ y ∈ Finset.univ, associatedRefPoint Rset (obj y) = r) →
-        nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.1)) ≤ nicheCount Rset obj ∅ r) ∧
-      (nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.1)) = 0 →
-        ∀ y ∈ Finset.univ, associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₁.1) →
-          perpRefDist (obj p₁.1) (associatedRefPoint Rset (obj p₁.1)) ≤
-            perpRefDist (obj y) (associatedRefPoint Rset (obj p₁.1))) at hspec1
-    have hp₁_cases : p₁.1 = 0 ∨ p₁.1 = 2 := by
-      have hr_mem : associatedRefPoint Rset (obj p₁.1) ∈ Rset :=
-        associatedRefPoint_mem hR_ne (obj p₁.1)
+        nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.val)) ≤ nicheCount Rset obj ∅ r) ∧
+      (nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.val)) = 0 →
+        ∀ y ∈ Finset.univ, associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₁.val) →
+          perpRefDist (obj p₁.val) (associatedRefPoint Rset (obj p₁.val)) ≤
+            perpRefDist (obj y) (associatedRefPoint Rset (obj p₁.val))) at hspec1
+    have hp₁_cases : p₁.val = 0 ∨ p₁.val = 2 := by
+      have hr_mem : associatedRefPoint Rset (obj p₁.val) ∈ Rset :=
+        associatedRefPoint_mem hR_ne (obj p₁.val)
       simp only [Rset, Finset.mem_insert, Finset.mem_singleton] at hr_mem
-      have hcnt0 : nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.1)) = 0 :=
+      have hcnt0 : nicheCount Rset obj ∅ (associatedRefPoint Rset (obj p₁.val)) = 0 :=
         nicheCount_empty _ _ _
       rcases hr_mem with hr | hr
       · left
-        have hdist_le : perpRefDist (toObjEuclidean (G p₁.1)) r₀ ≤ 0 := by
-          have h0_eq : associatedRefPoint Rset (obj 0) = associatedRefPoint Rset (obj p₁.1) := by
+        have hdist_le : perpRefDist (toObjEuclidean (G p₁.val)) r₀ ≤ 0 := by
+          have h0_eq : associatedRefPoint Rset (obj 0) = associatedRefPoint Rset (obj p₁.val) := by
             dsimp only [obj]; rw [hassoc0, hr]
           have hle := hspec1.2.2 hcnt0 0 (Finset.mem_univ 0) h0_eq
           dsimp only [obj] at hle
           rw [hr, hdist00] at hle
           exact hle
-        obtain ⟨k, hk⟩ : ∃ k : Fin 3, p₁.1 = k := ⟨p₁.1, rfl⟩
+        obtain ⟨k, hk⟩ : ∃ k : Fin 3, p₁.val = k := ⟨p₁.val, rfl⟩
         fin_cases k
         · exact hk
         · rw [hk, hdist10] at hdist_le; linarith
         · rw [hk, hdist20] at hdist_le; linarith
       · right
-        have hdist_le : perpRefDist (toObjEuclidean (G p₁.1)) r₁ ≤ 0 := by
-          have h2_eq : associatedRefPoint Rset (obj 2) = associatedRefPoint Rset (obj p₁.1) := by
+        have hdist_le : perpRefDist (toObjEuclidean (G p₁.val)) r₁ ≤ 0 := by
+          have h2_eq : associatedRefPoint Rset (obj 2) = associatedRefPoint Rset (obj p₁.val) := by
             dsimp only [obj]; rw [hassoc2, hr]
           have hle := hspec1.2.2 hcnt0 2 (Finset.mem_univ 2) h2_eq
           dsimp only [obj] at hle
           rw [hr, hdist21] at hle
           exact hle
-        obtain ⟨k, hk⟩ : ∃ k : Fin 3, p₁.1 = k := ⟨p₁.1, rfl⟩
+        obtain ⟨k, hk⟩ : ∃ k : Fin 3, p₁.val = k := ⟨p₁.val, rfl⟩
         fin_cases k
         · rw [hk, hdist01] at hdist_le; linarith
         · rw [hk, hdist11] at hdist_le; linarith
@@ -866,23 +872,23 @@ theorem nsga3_niche_diversity_witness :
       rw [herase0]
       have hrem12 : ({1, 2} : Finset (Fin 3)).Nonempty := by decide
       have h2 : nsga3NicheStep Rset obj (insert 0 ∅, {1, 2}) =
-          (insert (nsga3NichePick Rset obj (insert 0 ∅) {1, 2} hrem12).1 (insert 0 ∅),
+          (insert (nsga3NichePick Rset obj (insert 0 ∅) {1, 2} hrem12).val (insert 0 ∅),
             ({1, 2} : Finset (Fin 3)).erase
-              (nsga3NichePick Rset obj (insert 0 ∅) {1, 2} hrem12).1) := by
+              (nsga3NichePick Rset obj (insert 0 ∅) {1, 2} hrem12).val) := by
         simp [nsga3NicheStep, hrem12]
       rw [h2]
       set p₂ := nsga3NichePick Rset obj (insert 0 ∅) {1, 2} hrem12
       have hspec2 := nsga3NichePick_spec hR_ne obj (insert 0 ∅) {1, 2} hrem12
-      change p₂.1 ∈ ({1, 2} : Finset (Fin 3)) ∧
+      change p₂.val ∈ ({1, 2} : Finset (Fin 3)) ∧
         (∀ r ∈ Rset, (∃ y ∈ ({1, 2} : Finset (Fin 3)), associatedRefPoint Rset (obj y) = r) →
-          nicheCount Rset obj (insert 0 ∅) (associatedRefPoint Rset (obj p₂.1)) ≤
+          nicheCount Rset obj (insert 0 ∅) (associatedRefPoint Rset (obj p₂.val)) ≤
             nicheCount Rset obj (insert 0 ∅) r) ∧
-        (nicheCount Rset obj (insert 0 ∅) (associatedRefPoint Rset (obj p₂.1)) = 0 →
+        (nicheCount Rset obj (insert 0 ∅) (associatedRefPoint Rset (obj p₂.val)) = 0 →
           ∀ y ∈ ({1, 2} : Finset (Fin 3)),
-            associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₂.1) →
-              perpRefDist (obj p₂.1) (associatedRefPoint Rset (obj p₂.1)) ≤
-                perpRefDist (obj y) (associatedRefPoint Rset (obj p₂.1))) at hspec2
-      have hp₂_eq : p₂.1 = 2 := by
+            associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₂.val) →
+              perpRefDist (obj p₂.val) (associatedRefPoint Rset (obj p₂.val)) ≤
+                perpRefDist (obj y) (associatedRefPoint Rset (obj p₂.val))) at hspec2
+      have hp₂_eq : p₂.val = 2 := by
         have hcnt_r₁ : nicheCount Rset obj (insert 0 ∅) r₁ = 0 := by
           change nicheCount Rset obj {0} r₁ = 0
           rw [nicheCount_singleton]
@@ -897,10 +903,10 @@ theorem nsga3_niche_diversity_witness :
         have hmin_cnt := hspec2.2.1 r₁ (Finset.mem_insert_of_mem (Finset.mem_singleton_self r₁))
           ⟨2, by decide, hassoc2⟩
         rw [hcnt_r₁] at hmin_cnt
-        have hr_mem : associatedRefPoint Rset (obj p₂.1) ∈ Rset :=
-          associatedRefPoint_mem hR_ne (obj p₂.1)
+        have hr_mem : associatedRefPoint Rset (obj p₂.val) ∈ Rset :=
+          associatedRefPoint_mem hR_ne (obj p₂.val)
         simp only [Rset, Finset.mem_insert, Finset.mem_singleton] at hr_mem
-        have hr_eq : associatedRefPoint Rset (obj p₂.1) = r₁ := by
+        have hr_eq : associatedRefPoint Rset (obj p₂.val) = r₁ := by
           rcases hr_mem with hr | hr
           · rw [hr, hcnt_r₀] at hmin_cnt; omega
           · exact hr
@@ -919,39 +925,39 @@ theorem nsga3_niche_diversity_witness :
       rw [herase2]
       have hrem01 : ({0, 1} : Finset (Fin 3)).Nonempty := by decide
       have h2 : nsga3NicheStep Rset obj (insert 2 ∅, {0, 1}) =
-          (insert (nsga3NichePick Rset obj (insert 2 ∅) {0, 1} hrem01).1 (insert 2 ∅),
+          (insert (nsga3NichePick Rset obj (insert 2 ∅) {0, 1} hrem01).val (insert 2 ∅),
             ({0, 1} : Finset (Fin 3)).erase
-              (nsga3NichePick Rset obj (insert 2 ∅) {0, 1} hrem01).1) := by
+              (nsga3NichePick Rset obj (insert 2 ∅) {0, 1} hrem01).val) := by
         simp [nsga3NicheStep, hrem01]
       rw [h2]
       set p₂ := nsga3NichePick Rset obj (insert 2 ∅) {0, 1} hrem01
       have hspec2 := nsga3NichePick_spec hR_ne obj (insert 2 ∅) {0, 1} hrem01
-      change p₂.1 ∈ ({0, 1} : Finset (Fin 3)) ∧
+      change p₂.val ∈ ({0, 1} : Finset (Fin 3)) ∧
         (∀ r ∈ Rset, (∃ y ∈ ({0, 1} : Finset (Fin 3)), associatedRefPoint Rset (obj y) = r) →
-          nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.1)) ≤
+          nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.val)) ≤
             nicheCount Rset obj (insert 2 ∅) r) ∧
-        (nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.1)) = 0 →
+        (nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.val)) = 0 →
           ∀ y ∈ ({0, 1} : Finset (Fin 3)),
-            associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₂.1) →
-              perpRefDist (obj p₂.1) (associatedRefPoint Rset (obj p₂.1)) ≤
-                perpRefDist (obj y) (associatedRefPoint Rset (obj p₂.1))) at hspec2
-      have hp₂_eq : p₂.1 = 0 := by
+            associatedRefPoint Rset (obj y) = associatedRefPoint Rset (obj p₂.val) →
+              perpRefDist (obj p₂.val) (associatedRefPoint Rset (obj p₂.val)) ≤
+                perpRefDist (obj y) (associatedRefPoint Rset (obj p₂.val))) at hspec2
+      have hp₂_eq : p₂.val = 0 := by
         have hmem2 := hspec2.1
-        have hr_eq : associatedRefPoint Rset (obj p₂.1) = r₀ := by
+        have hr_eq : associatedRefPoint Rset (obj p₂.val) = r₀ := by
           simp only [Finset.mem_insert, Finset.mem_singleton] at hmem2
           dsimp only [obj]
           rcases hmem2 with h0' | h1'
           · rw [h0', hassoc0]
           · rw [h1', hassoc1]
-        have hcnt_r₀ : nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.1)) =
+        have hcnt_r₀ : nicheCount Rset obj (insert 2 ∅) (associatedRefPoint Rset (obj p₂.val)) =
             0 := by
           rw [hr_eq]
           change nicheCount Rset obj {2} r₀ = 0
           rw [nicheCount_singleton]
           dsimp only [obj]
           rw [hassoc2, ite_eq_right fun h ↦ absurd h hr₀_ne_r₁.symm]
-        have hdist_le : perpRefDist (toObjEuclidean (G p₂.1)) r₀ ≤ 0 := by
-          have h0_eq : associatedRefPoint Rset (obj 0) = associatedRefPoint Rset (obj p₂.1) := by
+        have hdist_le : perpRefDist (toObjEuclidean (G p₂.val)) r₀ ≤ 0 := by
+          have h0_eq : associatedRefPoint Rset (obj 0) = associatedRefPoint Rset (obj p₂.val) := by
             dsimp only [obj]; rw [hassoc0, hr_eq]
           have hle := hspec2.2.2 hcnt_r₀ 0 (by decide) h0_eq
           dsimp only [obj] at hle

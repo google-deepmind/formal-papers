@@ -8,8 +8,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 import Mathlib.Topology.Algebra.ProperAction.Basic
-import PaperLib.MeasureTheory.Constructions.OpenSection
 import PaperLib.MeasureTheory.Group.SteinhausWeil
+import TauCeti.MeasureTheory.MeasurableSpace.Selection
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Closed Stabilizers, Standard Borel Coset Spaces, and Essentially Transitive Orbits
@@ -27,7 +28,7 @@ of descriptive and measurable group action theory under standard Lean axioms:
 2. **Standard Borel coset spaces**: for every closed subgroup `H ≤ G`, the quotient `σ`-algebra
    `Quotient.instMeasurableSpace` on `G ⧸ H` coincides with the Borel `σ`-algebra of the quotient
    topology (`BorelSpace (G ⧸ H)`), proved via the existence of a global Borel cross-section for
-   continuous open surjections (`MeasureTheory.exists_isBorelRightInverse_of_isOpenMap`), and makes
+   open quotient maps (`IsOpenQuotientMap.exists_measurable_rightInverse`), and makes
    `G ⧸ H` a standard Borel space (`StandardBorelSpace (G ⧸ H)`).
 3. **Lusin–Souslin orbit embedding and invariant measure lifting**: Mathlib's canonical equivariant
    injection `MulAction.ofQuotientStabilizer G y : G ⧸ MulAction.stabilizer G y → Y` is a
@@ -86,6 +87,8 @@ of descriptive and measurable group action theory under standard Lean axioms:
   `doi:10.1007/978-1-4612-4190-4`, ISBN `0-387-94374-9`.
 - H. Becker and A. S. Kechris, *The Descriptive Set Theory of Polish Group Actions*, Cambridge
   University Press, Cambridge, 1996, `doi:10.1017/cbo9780511735264`.
+* Florent Ygouf, *Isoperiodic dynamics in rank 1 affine invariant orbifolds*, arXiv:2101.01436
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +109,7 @@ private lemma dense_subgroupOf_topologicalClosure {G : Type*} [Group G] [Topolog
   rw [dense_iff_inter_open]
   rintro U hU ⟨k, hkU⟩
   obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hU
-  have hk_cl : (k : G) ∈ closure (H : Set G) := k.2
+  have hk_cl : (k : G) ∈ closure (H : Set G) := k.property
   obtain ⟨h, hhV, hhH⟩ := mem_closure_iff.mp hk_cl V hV_open hkU
   exact ⟨⟨h, H.le_topologicalClosure hhH⟩, hhV, hhH⟩
 
@@ -163,8 +166,8 @@ private lemma exists_compl_eq_zero_of_sublevel_dichotomy {α : Type*} [Measurabl
     have hnot_mem : (q₀ : ℝ) ∉ S := fun hmem ↦ not_le_of_gt hlt (csInf_le hS_bdd hmem)
     exact (hdich q₀).resolve_right fun h0 ↦ hnot_mem ⟨q₀, rfl, h0⟩
   refine ⟨c, ?_⟩
-  have hsub : {x : α | φ x = c}ᶜ ⊆ (⋃ q₀ : {q : ℚ // (q : ℝ) < c}, A q₀.1) ∪
-      (⋃ q₀ : {q : ℚ // c < (q : ℝ)}, (A q₀.1)ᶜ) := by
+  have hsub : {x : α | φ x = c}ᶜ ⊆ (⋃ q₀ : {q : ℚ // (q : ℝ) < c}, A q₀.val) ∪
+      (⋃ q₀ : {q : ℚ // c < (q : ℝ)}, (A q₀.val)ᶜ) := by
     intro x hx
     have hne : φ x ≠ c := hx
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -175,11 +178,11 @@ private lemma exists_compl_eq_zero_of_sublevel_dichotomy {α : Type*} [Measurabl
       obtain ⟨q₀, hcq, hqφ⟩ := exists_rat_btwn hgt
       exact mem_iUnion.mpr ⟨⟨q₀, hcq⟩, not_le_of_gt hqφ⟩
   have hunion_null :
-      μ ((⋃ q₀ : {q : ℚ // (q : ℝ) < c}, A q₀.1) ∪
-        (⋃ q₀ : {q : ℚ // c < (q : ℝ)}, (A q₀.1)ᶜ)) = 0 :=
+      μ ((⋃ q₀ : {q : ℚ // (q : ℝ) < c}, A q₀.val) ∪
+        (⋃ q₀ : {q : ℚ // c < (q : ℝ)}, (A q₀.val)ᶜ)) = 0 :=
     measure_union_null
-      (measure_iUnion_null fun q₀ ↦ hlt_null q₀.1 q₀.2)
-      (measure_iUnion_null fun q₀ ↦ hgt_null q₀.1 q₀.2)
+      (measure_iUnion_null fun q₀ ↦ hlt_null q₀.val q₀.property)
+      (measure_iUnion_null fun q₀ ↦ hgt_null q₀.val q₀.property)
   exact measure_mono_null hsub hunion_null
 
 /-- **Varadarajan–Miller closed stabilizer theorem**: let `G` be a locally compact,
@@ -205,7 +208,7 @@ theorem isClosed_stabilizer_of_measurable_smul
   have hHK_dense : Dense (HK : Set K) := dense_subgroupOf_topologicalClosure H
   let φ : K → ℝ := fun k ↦ embeddingReal Y ((k : G) • y)
   have hφ_meas : Measurable φ :=
-    (measurable_embeddingReal Y).comp (hy.comp measurable_subtype_coe)
+    (measurable_embeddingReal Y).comp (hy.comp measurable_subtypeVal)
   have hφ_right : ∀ (k : K) {h : K}, h ∈ HK → φ (k * h) = φ k := by
     intro k h hh
     have hh_act : (h : G) • y = y := hh
@@ -308,23 +311,24 @@ with the Borel `σ`-algebra of the quotient topology. -/
 theorem borelSpace_quotientGroup_of_isClosed (H : Subgroup G) (hH : IsClosed (H : Set G)) :
     BorelSpace (G ⧸ H) := by
   have : T1Space (G ⧸ H) := QuotientGroup.t1Space_iff.mpr hH
-  have : PolishSpace G := TopologicalSpace.polishSpace_of_locallyCompact_secondCountable G
+  have : PolishSpace G := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
   refine ⟨le_antisymm ?_ ?_⟩
   · -- `Quotient.instMeasurableSpace ≤ borel (G ⧸ H)` via a global Borel cross-section.
     let mB : MeasurableSpace (G ⧸ H) := borel (G ⧸ H)
     have : @BorelSpace (G ⧸ H) _ mB := ⟨rfl⟩
     have : @OpensMeasurableSpace (G ⧸ H) _ mB := @BorelSpace.opensMeasurable _ _ mB _
-    obtain ⟨c, hc⟩ :=
-      @exists_isBorelRightInverse_of_isOpenMap G (G ⧸ H) _ _ _ _ _ _ mB _
-        QuotientGroup.mk QuotientGroup.continuous_mk QuotientGroup.isOpenMap_coe
-        QuotientGroup.mk_surjective
+    have hq : IsOpenQuotientMap (QuotientGroup.mk : G → G ⧸ H) :=
+      ⟨QuotientGroup.mk_surjective, QuotientGroup.continuous_mk, QuotientGroup.isOpenMap_coe⟩
+    obtain ⟨c, hc_meas, hc_right⟩ :=
+      @IsOpenQuotientMap.exists_measurable_rightInverse (G ⧸ H) G _ _ _ _ _ _ mB _
+        QuotientGroup.mk hq
     intro s hs
     have hs_pre : MeasurableSet (QuotientGroup.mk ⁻¹' s) := measurableSet_quotient.mp hs
     have hpre_eq : c ⁻¹' (QuotientGroup.mk ⁻¹' s) = s := by
       ext x
-      simp only [mem_preimage, hc.apply_eq x]
+      simp only [mem_preimage, hc_right x]
     rw [← hpre_eq]
-    exact hc.measurable hs_pre
+    exact hc_meas hs_pre
   · -- `borel (G ⧸ H) ≤ Quotient.instMeasurableSpace` by continuity of `QuotientGroup.mk`.
     refine MeasurableSpace.generateFrom_le fun U hU ↦ ?_
     exact measurableSet_quotient.mpr (hU.preimage QuotientGroup.continuous_mk).measurableSet
@@ -337,7 +341,7 @@ theorem standardBorelSpace_quotientGroup_of_isClosed (H : Subgroup G) (hH : IsCl
   have : IsClosed (H : Set G) := hH
   have : T2Space (G ⧸ H) := QuotientGroup.instT2Space
   have : PolishSpace (G ⧸ H) :=
-    TopologicalSpace.polishSpace_of_locallyCompact_secondCountable (G ⧸ H)
+    TauCeti.polishSpace_of_weaklyLocallyCompactSpace (G ⧸ H)
   have : BorelSpace (G ⧸ H) := borelSpace_quotientGroup_of_isClosed H hH
   exact standardBorel_of_polish
 

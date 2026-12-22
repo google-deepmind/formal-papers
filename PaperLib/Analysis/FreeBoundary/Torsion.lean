@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 
@@ -51,6 +52,11 @@ extension `∇ u : closure Ω → ℝⁿ`, proves the uniform interior sphere co
   Hopf boundary gradient nondegeneracy.
 * `TauCeti.PDE.isNormalizedTorsionPair_unitBall`: explicit quadratic positive witness on the
   open unit Euclidean ball `ball 0 1`.
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +164,7 @@ private lemma torsion_dirichlet_eqOn {n : ℕ} (hn : 0 < n) {K : Set (EuclideanS
 
 end Helpers
 
-/-! ### Normalized torsion pair (`\label{def:fb-normalized-torsion}`) -/
+/-! ### Normalized torsion pair -/
 
 section NormalizedTorsionPair
 

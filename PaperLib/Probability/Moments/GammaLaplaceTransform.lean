@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Gamma–Laplace Transforms of Cumulative Distribution Functions
@@ -56,6 +57,12 @@ All results are proved under standard Lean axioms.
   `ProbabilityTheory.gammaLaplaceCdfTransform_gammaMeasure_one_one`,
   `ProbabilityTheory.gammaLaplaceCdfTransform_gammaMeasure_one_two_lt_one_one`:
   Dirac evaluations and concrete non-vacuity witnesses.
+
+## References
+
+* Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
+  Networks using RF and Optical Wireless Links*, arXiv:2104.13236 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

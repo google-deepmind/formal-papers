@@ -42,6 +42,12 @@ $\gamma(G) \le \gamma_R(G) \le 2\gamma(G)$, edgeless-graph rigidity
   `SimpleGraph.romanDominationNumber_top`, `SimpleGraph.isRomanGraph_top`,
   `SimpleGraph.romanDominationNumber_cycleGraph_four`,
   `SimpleGraph.not_isRomanGraph_cycleGraph_four`.
+
+## References
+
+* A. Cabrera Martinez, C. Garcia-Gomez, J. A. Rodriguez-Velazquez, *Perfect domination, Roman
+  domination and perfect Roman domination in lexicographic product graphs*, arXiv:2101.02023
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

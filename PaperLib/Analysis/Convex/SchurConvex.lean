@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.Majorization
+public import PaperLib.Analysis.Convex.SchurConcave
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 
+import PaperLib.Analysis.Convex.SchurConvex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -14,119 +15,39 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Convex.Basic
 
 /-!
-# Schur Convexity and the Schur–Ostrowski Criteria
+# Strict Schur Convexity and the Differential Schur–Ostrowski Criteria
 
-Defines Schur convexity (`Majorization.IsSchurConvexOn`) and strict Schur convexity
-(`Majorization.IsStrictSchurConvexOn`) on subsets of `Fin n → ℝ`, and establishes the two-coordinate
-Robin Hood derivative monotonicity lemmas and the global Schur–Ostrowski criterion for
-differentiable symmetric functions on open convex product domains `U^n`
-(Marshall–Olkin–Arnold, §3.A).
+Migrates the Fréchet-differential two-coordinate Robin Hood monotonicity lemmas and the global
+Schur–Ostrowski strict Schur convexity criterion onto the canonical `TauCeti.IsSchurConvexOn`
+and `TauCeti.IsStrictSchurConvexOn` predicates from `PaperLib.Analysis.Convex.SchurConcave`
+(Marshall–Olkin–Arnold, §3.A), while preserving thin `Majorization.*` compatibility aliases.
 
 ## Main declarations
 
-* `Majorization.IsSchurConvexOn`, `Majorization.isSchurConvexOn_def`,
-  `Majorization.isSchurConvexOn_iff`
-* `Majorization.IsStrictSchurConvexOn`, `Majorization.isStrictSchurConvexOn_def`,
-  `Majorization.isStrictSchurConvexOn_iff`, `Majorization.IsStrictSchurConvexOn.isSchurConvexOn`
-* `Majorization.robinHood_lt_of_fderiv_gt`, `Majorization.robinHood_gt_of_fderiv_lt`
-* `Majorization.isStrictSchurConvexOn_of_symmetric_of_fderiv`
-* `Majorization.isStrictSchurConvexOn_sum_sq`: non-vacuity witness (`x ↦ ∑ i, (x i)^2`)
+* `TauCeti.robinHood_lt_of_fderiv_gt`, `TauCeti.robinHood_gt_of_fderiv_lt`
+* `TauCeti.isStrictSchurConvexOn_of_symmetric_of_fderiv`
+* `TauCeti.isStrictSchurConvexOn_sum_sq`: non-vacuity witness (`x ↦ ∑ i, (x i)^2`)
+* Compatibility aliases in `namespace Majorization`: `Majorization.IsSchurConvexOn`,
+  `Majorization.IsStrictSchurConvexOn`, `Majorization.robinHood_lt_of_fderiv_gt`,
+  `Majorization.robinHood_gt_of_fderiv_lt`,
+  `Majorization.isStrictSchurConvexOn_of_symmetric_of_fderiv`,
+  `Majorization.isStrictSchurConvexOn_sum_sq`
+
+## References
+
+* Aurelien Gribinski, *On majorization for polynomials sharing a common interlacer*,
+  arXiv:2212.13935 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open Finset Function TauCeti
+open Finset Function
 
-namespace Majorization
+/-! ### 1. Differential strict Schur–Ostrowski criteria on `TauCeti.*` -/
+
+namespace TauCeti
 
 variable {n : ℕ}
-
-/-! ### 1. Schur convexity and strict Schur convexity -/
-
-/-- A function `φ : (Fin n → ℝ) → ℝ` is *Schur convex* on `D` if `x ≺ y` implies `φ x ≤ φ y`
-for all `x, y ∈ D`. -/
-def IsSchurConvexOn (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y → φ x ≤ φ y
-
-theorem isSchurConvexOn_def (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
-    IsSchurConvexOn D φ ↔ ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y → φ x ≤ φ y :=
-  Iff.rfl
-
-@[simp, grind =]
-theorem isSchurConvexOn_iff (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
-    IsSchurConvexOn D φ ↔ ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y → φ x ≤ φ y :=
-  Iff.rfl
-
-/-- A function `φ : (Fin n → ℝ) → ℝ` is *strictly Schur convex* on `D` if it is Schur convex on
-`D` and satisfies `φ x < φ y` whenever `x, y ∈ D` satisfy `x ≺ y` and `x` is not a permutation
-of `y`. -/
-def IsStrictSchurConvexOn (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
-  IsSchurConvexOn D φ ∧
-    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y →
-      ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y
-
-theorem isStrictSchurConvexOn_def (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
-    IsStrictSchurConvexOn D φ ↔
-      IsSchurConvexOn D φ ∧
-        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y →
-          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
-  Iff.rfl
-
-@[simp, grind =]
-theorem isStrictSchurConvexOn_iff (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
-    IsStrictSchurConvexOn D φ ↔
-      IsSchurConvexOn D φ ∧
-        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → MajorizedBy x y →
-          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
-  Iff.rfl
-
-theorem IsStrictSchurConvexOn.isSchurConvexOn {D : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ}
-    (h : IsStrictSchurConvexOn D φ) : IsSchurConvexOn D φ :=
-  h.1
-
-/-! ### 2. Two-coordinate Robin Hood derivative monotonicity -/
-
-private lemma robinHood_zero_eq (x : Fin n → ℝ) (i j : Fin n) :
-    robinHood x i j 0 = x := by
-  ext k
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  · by_cases hki : k = i
-    · rw [hki, robinHood_apply_left x hij]; ring
-    · by_cases hkj : k = j
-      · rw [hkj, robinHood_apply_right x hij]; ring
-      · rw [robinHood_apply_of_ne x hki hkj]
-
-private lemma robinHood_eq_add_smul (x : Fin n → ℝ) (i j : Fin n) (t : ℝ) :
-    robinHood x i j t =
-      x + t • (Pi.single (M := fun _ ↦ ℝ) j 1 - Pi.single (M := fun _ ↦ ℝ) i 1) := by
-  ext k
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  · by_cases hki : k = i
-    · rw [hki, robinHood_apply_left x hij]
-      simp [Pi.add_apply, Pi.smul_apply, hij, sub_eq_add_neg]
-    · by_cases hkj : k = j
-      · rw [hkj, robinHood_apply_right x hij]
-        simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, hij.symm]
-      · rw [robinHood_apply_of_ne x hki hkj]
-        simp [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, hki, hkj]
-
-private lemma hasDerivAt_comp_robinHood {φ : (Fin n → ℝ) → ℝ} {x : Fin n → ℝ} {i j : Fin n}
-    {t : ℝ} (hφ : DifferentiableAt ℝ φ (robinHood x i j t)) :
-    HasDerivAt (fun s : ℝ ↦ φ (robinHood x i j s))
-      (fderiv ℝ φ (robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) j 1) -
-        fderiv ℝ φ (robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) i 1)) t := by
-  set v : Fin n → ℝ := Pi.single (M := fun _ ↦ ℝ) j 1 - Pi.single (M := fun _ ↦ ℝ) i 1
-  have hpath : HasDerivAt (fun s : ℝ ↦ robinHood x i j s) v t := by
-    have h1 : HasDerivAt (fun s : ℝ ↦ x + s • v) ((1 : ℝ) • v) t :=
-      ((hasDerivAt_id t).smul_const v).const_add x
-    rw [one_smul] at h1
-    exact h1.congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun s ↦ robinHood_eq_add_smul x i j s)
-  have hcomp := hφ.hasFDerivAt.comp_hasDerivAt t hpath
-  rw [map_sub] at hcomp
-  exact hcomp
 
 /-- **Two-coordinate Robin Hood strict decrease:** if `∂_i φ > ∂_j φ` along the Robin Hood path
 from `x` to `robinHood x i j ε` (`0 < ε`), then `φ (robinHood x i j ε) < φ x`. -/
@@ -147,7 +68,7 @@ theorem robinHood_lt_of_fderiv_gt {φ : (Fin n → ℝ) → ℝ} {x : Fin n → 
         exact sub_neg.mpr (hgt t ht'))
   have h0 := hanti ⟨le_rfl, hε.le⟩ ⟨hε.le, le_rfl⟩ hε
   dsimp only at h0
-  rwa [robinHood_zero_eq] at h0
+  rwa [robinHood_zero] at h0
 
 /-- **Two-coordinate Robin Hood strict increase:** if `∂_i φ < ∂_j φ` along the Robin Hood path
 from `x` to `robinHood x i j ε` (`0 < ε`), then `φ x < φ (robinHood x i j ε)`. -/
@@ -168,33 +89,16 @@ theorem robinHood_gt_of_fderiv_lt {φ : (Fin n → ℝ) → ℝ} {x : Fin n → 
         exact sub_pos.mpr (hlt t ht'))
   have h0 := hmono ⟨le_rfl, hε.le⟩ ⟨hε.le, le_rfl⟩ hε
   dsimp only at h0
-  rwa [robinHood_zero_eq] at h0
-
-/-! ### 3. Global Schur–Ostrowski criterion -/
+  rwa [robinHood_zero] at h0
 
 private lemma robinHood_mem_pi_univ {U : Set ℝ} (hU : Convex ℝ U) {u : Fin n → ℝ}
-    (hu : ∀ k, u k ∈ U) {i j : Fin n} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ u i - u j) (k : Fin n) :
+    (hu : ∀ k, u k ∈ U) {i j : Fin n} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ u i - u j)
+    (k : Fin n) :
     robinHood u i j t k ∈ U := by
-  rcases eq_or_ne i j with rfl | hij
-  · simpa using hu k
-  rcases (sub_nonneg.mp (ht0.trans ht1)).eq_or_lt with heq | hlt
-  · obtain rfl : t = 0 := le_antisymm (by linarith) ht0
-    rw [robinHood_zero_eq]; exact hu k
-  have hpos : 0 < u i - u j := sub_pos.mpr hlt
-  have ha : 0 ≤ 1 - t / (u i - u j) := sub_nonneg.mpr (div_le_one_of_le₀ ht1 hpos.le)
-  have hb : 0 ≤ t / (u i - u j) := div_nonneg ht0 hpos.le
-  have hab : (1 - t / (u i - u j)) + t / (u i - u j) = 1 := by ring
-  by_cases hki : k = i
-  · rw [hki, robinHood_apply_left u hij]
-    have hcomb := hU (hu i) (hu j) ha hb hab
-    convert hcomb using 1
-    simp only [smul_eq_mul]; field_simp; ring
-  · by_cases hkj : k = j
-    · rw [hkj, robinHood_apply_right u hij]
-      have hcomb := hU (hu i) (hu j) hb ha (by linarith)
-      convert hcomb using 1
-      simp only [smul_eq_mul]; field_simp; ring
-    · rw [robinHood_apply_of_ne u hki hkj]; exact hu k
+  have hS : Convex ℝ {x : Fin n → ℝ | ∀ r, x r ∈ U} :=
+    fun _ hu' _ hv' _ _ ha hb hab r ↦ hU (hu' r) (hv' r) ha hb hab
+  exact hS.robinHood_mem hu
+    (isSymmetricSet_iff.mp (isSymmetricSet_pi U) hu (Equiv.swap i j)) ht0 ht1 k
 
 private lemma antitoneRobinHoodStep_strict_lt {U : Set ℝ} (hU : Convex ℝ U)
     {φ : (Fin n → ℝ) → ℝ}
@@ -206,7 +110,7 @@ private lemma antitoneRobinHoodStep_strict_lt {U : Set ℝ} (hU : Convex ℝ U)
     {u v : Fin n → ℝ} (hu : ∀ k, u k ∈ U) (hstep : IsAntitoneRobinHoodStep u v)
     (hne : u ≠ v) : φ v < φ u := by
   rcases isAntitoneRobinHoodStep_iff.mp hstep with ⟨_, hv, i, j, δ, hij, hδ0, hδ1, rfl⟩
-  have hδpos : 0 < δ := lt_of_le_of_ne hδ0 fun h0 ↦ hne (by rw [← h0, robinHood_zero_eq])
+  have hδpos : 0 < δ := lt_of_le_of_ne hδ0 fun h0 ↦ hne (by rw [← h0, robinHood_zero])
   have hne_ij : i ≠ j := hij.ne
   have hv_ij : u j + δ ≤ u i - δ := by
     have h := hv hij.le
@@ -234,7 +138,7 @@ private lemma antitoneRobinHoodStep_strict_lt {U : Set ℝ} (hU : Convex ℝ U)
   have hmid : φ (robinHood u i j (δ / 2)) < φ u := by
     have hlt := hanti ⟨le_rfl, hδpos⟩ ⟨(half_pos hδpos).le, half_lt_self hδpos⟩ (half_pos hδpos)
     dsimp only at hlt
-    rwa [robinHood_zero_eq] at hlt
+    rwa [robinHood_zero] at hlt
   have hle2 : φ (robinHood u i j δ) ≤ φ (robinHood u i j (δ / 2)) := by
     have hseq : Filter.Tendsto (fun k : ℕ ↦ δ - (δ / 2) / (k + 1 : ℝ))
         Filter.atTop (nhds δ) := by
@@ -269,7 +173,8 @@ permutations, differentiable on `{x | ∀ k, x k ∈ U}`, and satisfies
 `0 < (x i - x j) * (∂_i φ(x) - ∂_j φ(x))` whenever `x i ≠ x j`, then `φ` is strictly Schur convex
 on `{x | ∀ k, x k ∈ U}`. -/
 theorem isStrictSchurConvexOn_of_symmetric_of_fderiv {U : Set ℝ} (hU : Convex ℝ U)
-    {φ : (Fin n → ℝ) → ℝ} (hsym : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), φ (x ∘ σ) = φ x)
+    {φ : (Fin n → ℝ) → ℝ}
+    (hsym : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), φ (x ∘ σ) = φ x)
     (hdiff : ∀ x : Fin n → ℝ, (∀ k, x k ∈ U) → DifferentiableAt ℝ φ x)
     (hostro : ∀ x : Fin n → ℝ, (∀ k, x k ∈ U) → ∀ i j : Fin n, x i ≠ x j →
       0 < (x i - x j) *
@@ -344,7 +249,7 @@ theorem isStrictSchurConvexOn_of_symmetric_of_fderiv {U : Set ℝ} (hU : Convex 
     have hhead_le := hchain r₀.castSucc
     rw [hu0, hφy] at hhead_le
     linarith
-  refine ⟨fun x y hx hy hmaj ↦ ?_, hstrict⟩
+  refine isStrictSchurConvexOn_iff.mpr ⟨isSchurConvexOn_iff.mpr fun x hx y hy hmaj ↦ ?_, hstrict⟩
   by_cases hperm : ∃ σ : Equiv.Perm (Fin n), x = y ∘ σ
   · rcases hperm with ⟨σ, rfl⟩; exact (hsym σ y).le
   · exact (hstrict hx hy hmaj hperm).le
@@ -377,15 +282,101 @@ theorem isStrictSchurConvexOn_sum_sq :
       fderiv ℝ (fun y : Fin n → ℝ ↦ ∑ m, (y m) ^ 2) x (Pi.single (M := fun _ ↦ ℝ) k 1) =
         2 * x k := by
     intro k
+    let hfn := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ)
     have hf : HasFDerivAt (fun y : Fin n → ℝ ↦ ∑ m, (y m) ^ 2)
-        (∑ m : Fin n, (2 * x m) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) m) x :=
+        (∑ m : Fin n, (2 * x m) • hfn m) x :=
       HasFDerivAt.fun_sum fun m _ ↦ hasFDerivAt_proj_sq x m
     rw [hf.fderiv, sum_apply, Finset.sum_eq_single k]
-    · simp [Pi.single_eq_same]
-    · intro m _ hmk; simp [Pi.single_eq_of_ne hmk]
+    · simp [Pi.single_eq_same, hfn]
+    · intro m _ hmk; simp [Pi.single_eq_of_ne hmk, hfn]
     · intro hk; exact absurd (Finset.mem_univ k) hk
   rw [hderiv i, hderiv j]
   have hsq : 0 < (x i - x j) ^ 2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
   nlinarith
+
+end TauCeti
+
+/-! ### 2. Compatibility aliases in `namespace Majorization` -/
+
+namespace Majorization
+
+variable {n : ℕ}
+
+/-- Compatibility alias for `TauCeti.IsSchurConvexOn`. -/
+abbrev IsSchurConvexOn (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsSchurConvexOn D φ
+
+theorem isSchurConvexOn_def (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
+    IsSchurConvexOn D φ ↔
+      ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → TauCeti.MajorizedBy x y → φ x ≤ φ y := by
+  change TauCeti.IsSchurConvexOn D φ ↔ _
+  rw [TauCeti.isSchurConvexOn_def]
+  exact ⟨fun h _ _ hx hy hxy ↦ h hx hy hxy, fun h _ hx _ hy hxy ↦ h hx hy hxy⟩
+
+@[grind =]
+theorem isSchurConvexOn_iff (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
+    IsSchurConvexOn D φ ↔
+      ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → TauCeti.MajorizedBy x y → φ x ≤ φ y :=
+  isSchurConvexOn_def D φ
+
+/-- Compatibility alias for `TauCeti.IsStrictSchurConvexOn`. -/
+abbrev IsStrictSchurConvexOn (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsStrictSchurConvexOn D φ
+
+theorem isStrictSchurConvexOn_def (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
+    IsStrictSchurConvexOn D φ ↔
+      IsSchurConvexOn D φ ∧
+        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → TauCeti.MajorizedBy x y →
+          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
+  TauCeti.isStrictSchurConvexOn_def
+
+@[grind =]
+theorem isStrictSchurConvexOn_iff (D : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) :
+    IsStrictSchurConvexOn D φ ↔
+      IsSchurConvexOn D φ ∧
+        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ D → y ∈ D → TauCeti.MajorizedBy x y →
+          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
+  TauCeti.isStrictSchurConvexOn_iff
+
+theorem IsStrictSchurConvexOn.isSchurConvexOn {D : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ}
+    (h : IsStrictSchurConvexOn D φ) : IsSchurConvexOn D φ :=
+  TauCeti.IsStrictSchurConvexOn.isSchurConvexOn h
+
+/-- Compatibility wrapper for `TauCeti.robinHood_lt_of_fderiv_gt`. -/
+theorem robinHood_lt_of_fderiv_gt {φ : (Fin n → ℝ) → ℝ} {x : Fin n → ℝ} {i j : Fin n} {ε : ℝ}
+    (hε : 0 < ε)
+    (hdiff : ∀ t ∈ Set.Icc (0 : ℝ) ε, DifferentiableAt ℝ φ (TauCeti.robinHood x i j t))
+    (hgt : ∀ t ∈ Set.Icc (0 : ℝ) ε,
+      fderiv ℝ φ (TauCeti.robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) j 1) <
+        fderiv ℝ φ (TauCeti.robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) i 1)) :
+    φ (TauCeti.robinHood x i j ε) < φ x :=
+  TauCeti.robinHood_lt_of_fderiv_gt hε hdiff hgt
+
+/-- Compatibility wrapper for `TauCeti.robinHood_gt_of_fderiv_lt`. -/
+theorem robinHood_gt_of_fderiv_lt {φ : (Fin n → ℝ) → ℝ} {x : Fin n → ℝ} {i j : Fin n} {ε : ℝ}
+    (hε : 0 < ε)
+    (hdiff : ∀ t ∈ Set.Icc (0 : ℝ) ε, DifferentiableAt ℝ φ (TauCeti.robinHood x i j t))
+    (hlt : ∀ t ∈ Set.Icc (0 : ℝ) ε,
+      fderiv ℝ φ (TauCeti.robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) i 1) <
+        fderiv ℝ φ (TauCeti.robinHood x i j t) (Pi.single (M := fun _ ↦ ℝ) j 1)) :
+    φ x < φ (TauCeti.robinHood x i j ε) :=
+  TauCeti.robinHood_gt_of_fderiv_lt hε hdiff hlt
+
+/-- Compatibility wrapper for `TauCeti.isStrictSchurConvexOn_of_symmetric_of_fderiv`. -/
+theorem isStrictSchurConvexOn_of_symmetric_of_fderiv {U : Set ℝ} (hU : Convex ℝ U)
+    {φ : (Fin n → ℝ) → ℝ}
+    (hsym : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), φ (x ∘ σ) = φ x)
+    (hdiff : ∀ x : Fin n → ℝ, (∀ k, x k ∈ U) → DifferentiableAt ℝ φ x)
+    (hostro : ∀ x : Fin n → ℝ, (∀ k, x k ∈ U) → ∀ i j : Fin n, x i ≠ x j →
+      0 < (x i - x j) *
+        (fderiv ℝ φ x (Pi.single (M := fun _ ↦ ℝ) i 1) -
+          fderiv ℝ φ x (Pi.single (M := fun _ ↦ ℝ) j 1))) :
+    IsStrictSchurConvexOn {x : Fin n → ℝ | ∀ k, x k ∈ U} φ :=
+  TauCeti.isStrictSchurConvexOn_of_symmetric_of_fderiv hU hsym hdiff hostro
+
+/-- Compatibility wrapper for `TauCeti.isStrictSchurConvexOn_sum_sq`. -/
+theorem isStrictSchurConvexOn_sum_sq :
+    IsStrictSchurConvexOn Set.univ (fun x : Fin n → ℝ ↦ ∑ i, (x i) ^ 2) :=
+  TauCeti.isStrictSchurConvexOn_sum_sq
 
 end Majorization

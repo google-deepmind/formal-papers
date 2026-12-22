@@ -42,6 +42,11 @@ domain $\mathcal{O} \subseteq \mathbb{C}$, under standard Lean axioms:
   closed-disk running maximum when the boundary-circle $L^q$ profile is interval-integrable.
 * `ProbabilityTheory.integral_sup_closedBall_max_sub_rpow_le`: Bochner-integral Cauchy–Doob $L^q$
   maximal inequality on concentric disks.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,14 +76,15 @@ theorem measurable_sSup_closedBall {Ω : Type*} {mΩ : MeasurableSpace Ω} {z₀
   let D : Set ℂ := Metric.closedBall z₀ r
   have : Nonempty D := (Metric.nonempty_closedBall.mpr hr).to_subtype
   let dseq : ℕ → D := TopologicalSpace.denseSeq D
-  let Y : Ω → ℝ≥0∞ := fun ω ↦ ⨆ k : ℕ, ENNReal.ofReal (g ω (dseq k).1)
+  let Y : Ω → ℝ≥0∞ := fun ω ↦ ⨆ k : ℕ, ENNReal.ofReal (g ω (dseq k).val)
   have h_eq : (fun ω ↦ sSup (g ω '' D)) = fun ω ↦ (Y ω).toReal := by
     ext ω
     have hbdd := ((isCompact_closedBall z₀ r).image_of_continuousOn (hg_cont ω)).bddAbove
     have hsup_nn : 0 ≤ sSup (g ω '' D) :=
       Real.sSup_nonneg fun _ ⟨z, hz, h⟩ ↦ h ▸ hg_nn ω z hz
     have hY_le : Y ω ≤ ENNReal.ofReal (sSup (g ω '' D)) :=
-      iSup_le fun k ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd (mem_image_of_mem _ (dseq k).2))
+      iSup_le fun k ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd (mem_image_of_mem _
+          (dseq k).property))
     have hY_fin : Y ω ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hY_le
     have hY_eq : Y ω = ENNReal.ofReal (sSup (g ω '' D)) := by
       refine le_antisymm hY_le ((ENNReal.ofReal_le_iff_le_toReal hY_fin).mpr
@@ -88,15 +94,15 @@ theorem measurable_sSup_closedBall {Ω : Type*} {mΩ : MeasurableSpace Ω} {z₀
       obtain ⟨δ, hδ, hδ_lt⟩ := Metric.continuousWithinAt_iff.mp ((hg_cont ω) z hz) ε hε
       obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
         Metric.mem_closure_iff.mp (TopologicalSpace.denseRange_denseSeq D ⟨z, hz⟩) δ hδ
-      have hlt := hδ_lt (dseq k).2 (dist_comm (dseq k).1 z ▸ hk)
+      have hlt := hδ_lt (dseq k).property (dist_comm (dseq k).val z ▸ hk)
       rw [Real.dist_eq] at hlt
       have hreal := (ENNReal.ofReal_le_iff_le_toReal hY_fin).mp
-        (le_iSup (fun j : ℕ ↦ ENNReal.ofReal (g ω (dseq j).1)) k)
+        (le_iSup (fun j : ℕ ↦ ENNReal.ofReal (g ω (dseq j).val)) k)
       linarith [(abs_lt.mp hlt).1]
     rw [hY_eq, ENNReal.toReal_ofReal hsup_nn]
   rw [h_eq]
   exact (Measurable.iSup fun k ↦ ENNReal.measurable_ofReal.comp
-    (hg_meas (dseq k).1 (dseq k).2)).ennreal_toReal
+    (hg_meas (dseq k).val (dseq k).property)).ennreal_toReal
 
 /-- Measurability of the closed-disk running maximum
 $\omega \mapsto \sup_{z \in \overline{B}(z_0, r)} \max_{n \le m \le N} \|M_m(\omega, z) -
@@ -303,7 +309,7 @@ private lemma integral_max_sub_rpow_le_doob {Ω : Type*} {mΩ : MeasurableSpace 
       rw [heq, condExp_of_stronglyMeasurable (𝒢'.le j) (hY_adp j) (hY_int j)]
   let S : ℕ → Ω → ℝ := fun j ω ↦ ‖Y j ω‖
   have hS_sub : Submartingale S 𝒢' P :=
-    ⟨fun j ↦ (hY_adp j).norm, fun i j hij ↦ by
+    ⟨fun j ↦ (hY_adp j).norm, fun {i j} hij ↦ by
       filter_upwards [norm_condExp_le (m := 𝒢' i) (Y j), hY_mart.condExp_ae_eq hij] with ω h1 h2
       simpa only [S, h2] using h1, fun j ↦ (hY_int j).norm⟩
   have hS_sup_eq : ∀ ω, partialSups S T ω =

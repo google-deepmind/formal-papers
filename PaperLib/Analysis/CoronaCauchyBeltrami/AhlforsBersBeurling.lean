@@ -10,10 +10,11 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
-import TauCeti.Analysis.Complex.Pompeiu.Weak
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy
+import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
 import TauCeti.Analysis.Sobolev.Morrey.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.RieszThorin
@@ -31,9 +32,10 @@ the pure-proof under standard Lean axioms of Ahlfors–Bers continuous parameter
    mollification, `L²`/`L^p` compatibility, and the distributional adjoint identity
    `∫ (∂_{\bar z} φ) * (B_p g) = ∫ (∂_z φ) * g`.
 2. **Cauchy transform on compactly supported `L^p` (`2 < p < ∞`)**: global `(1 - 2 / p)`-Hölder
-   continuity (via Morrey's inequality on smooth approximants), global supremum bounds, continuity,
-   `O(1/|z|)` decay at infinity, holomorphicity outside the support disc, and weak Fréchet
-   derivatives `∂_z (T h) = B_p h` and `∂_{\bar z} (T h) = h`.
+   continuity (via Morrey's inequality on smooth approximants), global supremum bounds, and
+   `TauCeti`-backed continuity, decay at infinity, and weak Fréchet derivatives
+   `∂_z (T h) = B_p h` and `∂_{\bar z} (T h) = h` (kept for downstream `PaperLib` callers until
+   external callers migrate directly to `TauCeti`).
 -/
 
 @[expose] public section
@@ -144,16 +146,17 @@ private theorem exists_linearMap_beurlingL2 :
       zero_mem' := MemLp.zero
       smul_mem' := fun c _ hs ↦ hs.const_smul c }
   let T₀ : S →ₗ[ℂ] (ℂ →ₘ[volume] ℂ) :=
-    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.2.toLp s) : ℂ →ₘ[volume] ℂ)
+    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.property.toLp s) : ℂ →ₘ[volume] ℂ)
       map_add' := fun a b ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((a + b).2.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
-            TauCeti.beurlingL2 ℂ (a.2.toLp a) + TauCeti.beurlingL2 ℂ (b.2.toLp b) := by
+        have h : TauCeti.beurlingL2 ℂ ((a + b).property.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
+            TauCeti.beurlingL2 ℂ (a.property.toLp a) +
+                TauCeti.beurlingL2 ℂ (b.property.toLp b) := by
           rw [← map_add, ← MemLp.toLp_add]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h
       map_smul' := fun c a ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((c • a).2.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
-            c • TauCeti.beurlingL2 ℂ (a.2.toLp a) := by
+        have h : TauCeti.beurlingL2 ℂ ((c • a).property.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
+            c • TauCeti.beurlingL2 ℂ (a.property.toLp a) := by
           rw [← map_smul, ← MemLp.toLp_const_smul]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h }
@@ -173,12 +176,6 @@ private theorem eLpNorm_beurlingL2_interp_le {M₄ : ℝ≥0} (hM₄_pos : 1 ≤
         (M₄ ^ θ : ℝ≥0) * eLpNorm u (p : ℝ≥0∞) volume := by
   intro p u
   have h2θ : 0 < 2 - θ := by linarith [hθ.2]
-  have hp_gt_two : (2 : ℝ) < (p : ℝ) := by
-    change (2 : ℝ) < 4 / (2 - θ)
-    rw [lt_div_iff₀ h2θ]
-    linarith [hθ.1]
-  have hp1 : (1 : ℝ≥0∞) ≤ (p : ℝ≥0∞) := by
-    exact_mod_cast (by linarith : (1 : ℝ) ≤ (p : ℝ))
   have hptop : (p : ℝ≥0∞) ≠ ⊤ := ENNReal.coe_ne_top
   have hp_inv : ((p : ℝ≥0∞))⁻¹ =
       ENNReal.ofReal (1 - θ) * (2 : ℝ≥0∞)⁻¹ + ENNReal.ofReal θ * (4 : ℝ≥0∞)⁻¹ := by
@@ -197,38 +194,31 @@ private theorem eLpNorm_beurlingL2_interp_le {M₄ : ℝ≥0} (hM₄_pos : 1 ≤
     field_simp
     ring
   have hM₄_ne : M₄ ≠ 0 := (zero_lt_one.trans_le hM₄_pos).ne'
-  have hMθ_pos : (0 : ℝ≥0) < M₄ ^ θ := NNReal.rpow_pos (zero_lt_one.trans_le hM₄_pos)
-  by_cases hu : MemLp u (p : ℝ≥0∞) volume
-  · obtain ⟨U, hU⟩ := exists_linearMap_beurlingL2
-    have hsimple : ∀ (g : SimpleFunc ℂ ℂ) (hg : MemLp g 2 volume),
-        eLpNorm (TauCeti.beurlingL2 ℂ (hg.toLp g)) (p : ℝ≥0∞) volume ≤
-          ((M₄ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm g (p : ℝ≥0∞) volume := by
-      intro g hg
-      have key := TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top (T := U) (μ := volume)
-        (ν := volume) one_le_two (by norm_num : (1 : ℝ≥0∞) ≤ 4) hθ hp_inv hp_inv hptop
-        (M₀ := 1) (M₁ := M₄) (fun s ↦ ?_) (fun s ↦ ?_) g
-      · rw [hU g hg, NNReal.one_rpow, one_mul] at key
-        exact key
-      · by_cases hs : MemLp s 2 volume
-        · rw [hU s hs]
-          exact (ContinuousLinearMap.eLpNorm_apply_le_of_norm_le (TauCeti.beurlingL2 ℂ)
-            TauCeti.norm_beurlingL2_le _).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
-        · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp two_ne_zero ENNReal.ofNat_ne_top hs,
-            ENNReal.coe_one, one_mul]
-          exact le_top
-      · by_cases hs : MemLp s 2 volume
-        · rw [hU s hs]
-          exact (hM₄ _).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
-        · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp (by norm_num) ENNReal.ofNat_ne_top hs,
-            ENNReal.mul_top (by exact_mod_cast hM₄_ne)]
-          exact le_top
-    exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
-      (TauCeti.beurlingL2 ℂ) hp1 hptop hsimple u hu
-  · have htop : eLpNorm u (p : ℝ≥0∞) volume = ⊤ := by
-      by_contra hne
-      exact hu (lt_top_iff_ne_top.mpr hne)
-    rw [htop, ENNReal.mul_top (by exact_mod_cast hMθ_pos.ne')]
-    exact le_top
+  obtain ⟨U, hU⟩ := exists_linearMap_beurlingL2
+  have hsimple : ∀ (g : SimpleFunc ℂ ℂ) (hg : MemLp g 2 volume),
+      eLpNorm (TauCeti.beurlingL2 ℂ (hg.toLp g)) (p : ℝ≥0∞) volume ≤
+        ((M₄ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm g (p : ℝ≥0∞) volume := by
+    intro g hg
+    have key := TauCeti.eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top (T := U) (μ := volume)
+      (ν := volume) one_le_two (by norm_num : (1 : ℝ≥0∞) ≤ 4) hθ hp_inv hp_inv hptop
+      (M₀ := 1) (M₁ := M₄) (fun s ↦ ?_) (fun s ↦ ?_) g
+    · rw [hU g hg, NNReal.one_rpow, one_mul] at key
+      exact key
+    · by_cases hs : MemLp s 2 volume
+      · rw [hU s hs]
+        exact (ContinuousLinearMap.eLpNorm_apply_le_of_norm_le (TauCeti.beurlingL2 ℂ)
+          TauCeti.norm_beurlingL2_le _).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
+      · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp two_ne_zero ENNReal.ofNat_ne_top hs,
+          ENNReal.coe_one, one_mul]
+        exact le_top
+    · by_cases hs : MemLp s 2 volume
+      · rw [hU s hs]
+        exact (hM₄ _).trans_eq (by rw [eLpNorm_congr_ae hs.coeFn_toLp])
+      · rw [SimpleFunc.eLpNorm_eq_top_of_not_memLp (by norm_num) ENNReal.ofNat_ne_top hs,
+          ENNReal.mul_top (by exact_mod_cast hM₄_ne)]
+        exact le_top
+  exact (TauCeti.beurlingL2 ℂ).continuous.eLpNorm_apply_le_of_forall_simpleFunc
+    ENNReal.ofNat_ne_top hsimple u
 
 /-- **Riesz–Thorin Beurling contraction**: for every `0 ≤ k < 1`, there exists an exponent
 `p : ℝ≥0` with `2 < p < 4` such that `k * ‖beurlingLp p‖ < 1`. -/
@@ -950,404 +940,45 @@ theorem exists_sup_bound_cauchyTransform {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p)
 
 /-- Continuity of `TauCeti.cauchyTransform h` for compactly supported `h ∈ L^p` (`p > 2`). -/
 theorem continuous_cauchyTransform_of_memLp {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p) {h : ℂ → ℂ} {R : ℝ}
-    (hR : 0 ≤ R) (hh : MemLp h (p : ℝ≥0∞) volume) (hsupp : support h ⊆ closedBall 0 R) :
+    (_hR : 0 ≤ R) (hh : MemLp h (p : ℝ≥0∞) volume) (hsupp : support h ⊆ closedBall 0 R) :
     Continuous (TauCeti.cauchyTransform h) := by
-  obtain ⟨H, hH, hhol⟩ := exists_holder_bound_cauchyTransform hp2
-  have hα : 0 < 1 - 2 / (p : ℝ) := by
-    have hp2_real : (2 : ℝ) < (p : ℝ) := by exact_mod_cast hp2
-    rw [sub_pos, div_lt_one (by linarith)]
-    exact hp2_real
-  rw [Metric.continuous_iff]
-  intro z ε hε
-  let A := H * (eLpNorm h (p : ℝ≥0∞) volume).toReal + 1
-  have hA : 0 < A := by
-    have : 0 ≤ H * (eLpNorm h (p : ℝ≥0∞) volume).toReal := mul_nonneg hH.le ENNReal.toReal_nonneg
-    linarith
-  refine ⟨(ε / A) ^ ((1 - 2 / (p : ℝ))⁻¹), Real.rpow_pos_of_pos (div_pos hε hA) _, fun w hw ↦ ?_⟩
-  rw [dist_eq_norm] at hw ⊢
-  calc ‖TauCeti.cauchyTransform h w - TauCeti.cauchyTransform h z‖
-      ≤ H * (eLpNorm h (p : ℝ≥0∞) volume).toReal * ‖w - z‖ ^ (1 - 2 / (p : ℝ)) :=
-        hhol h R hR hh hsupp w z
-    _ ≤ A * ‖w - z‖ ^ (1 - 2 / (p : ℝ)) := by
-        gcongr; linarith
-    _ < A * ((ε / A) ^ ((1 - 2 / (p : ℝ))⁻¹)) ^ (1 - 2 / (p : ℝ)) := by
-        gcongr
-    _ = ε := by
-        rw [← Real.rpow_mul (div_nonneg hε.le hA.le), inv_mul_cancel₀ hα.ne', Real.rpow_one,
-          mul_div_cancel₀ _ hA.ne']
+  have : (p : ℝ≥0∞).HolderConjugate (ENNReal.conjExponent (p : ℝ≥0∞)) :=
+    ENNReal.HolderConjugate.conjExponent (one_lt_coe_of_two_lt hp2).le
+  exact TauCeti.continuous_cauchyTransform_of_memLp (conjExponent_lt_two_of_two_lt hp2) hh hsupp
 
 /-- Decay at infinity: `TauCeti.cauchyTransform h z → 0` as `‖z‖ → ∞` for compactly supported
 `h ∈ L^p` (`p ≥ 1`). -/
 theorem tendsto_cauchyTransform_cobounded_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) {h : ℂ → ℂ} {R : ℝ}
     (hh : MemLp h p volume) (hsupp : support h ⊆ closedBall 0 R) :
-    Tendsto (TauCeti.cauchyTransform h) (cobounded ℂ) (𝓝 0) := by
-  have hhi : Integrable h volume := integrable_of_memLp_of_support_subset hp hh hsupp
-  let M := 2 * Real.pi⁻¹ * ∫ z, ‖h z‖
-  have hM : 0 ≤ M := mul_nonneg (by positivity) (integral_nonneg fun _ ↦ norm_nonneg _)
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  have hnorm_atTop : Tendsto (fun z : ℂ ↦ ‖z‖) (cobounded ℂ) atTop := tendsto_norm_cobounded_atTop
-  have hinv_zero : Tendsto (fun z : ℂ ↦ M * ‖z‖⁻¹) (cobounded ℂ) (𝓝 0) := by
-    simpa using tendsto_const_nhds.mul (tendsto_inv_atTop_zero.comp hnorm_atTop)
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hinv_zero
-  filter_upwards [hnorm_atTop.eventually (eventually_ge_atTop (max (2 * R) 1))] with z hz
-  have hz1 : 0 < ‖z‖ := lt_of_lt_of_le one_pos ((le_max_right _ _).trans hz)
-  have hz2 : 2 * R ≤ ‖z‖ := (le_max_left _ _).trans hz
-  have hdec := TauCeti.norm_mul_norm_cauchyTransform_le hsupp hhi hz2
-  have := (le_div_iff₀' hz1).2 hdec
-  simpa only [div_eq_mul_inv] using this
-
-/-- Holomorphicity of `TauCeti.cauchyTransform h` outside the closed support disc
-`closedBall 0 R`. -/
-theorem differentiableOn_cauchyTransform_compl_closedBall {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p)
-    {h : ℂ → ℂ} {R : ℝ} (hR : 0 ≤ R) (hh : MemLp h (p : ℝ≥0∞) volume)
-    (hsupp : support h ⊆ closedBall 0 R) :
-    DifferentiableOn ℂ (TauCeti.cauchyTransform h) (closedBall (0 : ℂ) R)ᶜ := by
-  have hhi : Integrable h volume := integrable_of_memLp_of_support_subset
-    (one_lt_coe_of_two_lt hp2).le hh hsupp
-  let Ω : Opens ℂ := ⟨(closedBall (0 : ℂ) R)ᶜ, isClosed_closedBall.isOpen_compl⟩
-  have hweak : TauCeti.HasWeakConjWirtingerDerivOn volume Ω (TauCeti.cauchyTransform h) 0 := by
-    refine (TauCeti.hasWeakConjWirtingerDerivOn_cauchyTransform hhi Ω).congr_ae_deriv ?_
-    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with z hz
-    exact notMem_support.1 fun hmem ↦ hz (hsupp hmem)
-  exact hweak.differentiableOn (continuous_cauchyTransform_of_memLp hp2 hR hh hsupp).continuousOn
+    Tendsto (TauCeti.cauchyTransform h) (cobounded ℂ) (𝓝 0) :=
+  (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 R)
+    hsupp).tendsto_cauchyTransform_cobounded (integrable_of_memLp_of_support_subset hp hh hsupp)
 
 /-- Real-linear map `v ↦ a * v + b * conj v` built from scalar Wirtinger components `(a, b)`. -/
 noncomputable def wirtingerCLM (a b : ℂ) : ℂ →L[ℝ] ℂ :=
-  ContinuousLinearMap.mulLeftRight ℝ ℂ a 1 +
-    (ContinuousLinearMap.mulLeftRight ℝ ℂ b 1).comp Complex.conjCLE.toContinuousLinearMap
+  TauCeti.wirtingerPartsCLM a b
 
 /-- Evaluation formula for `wirtingerCLM a b`. -/
 @[simp]
 theorem wirtingerCLM_apply (a b v : ℂ) : wirtingerCLM a b v = a * v + b * conj v := by
-  simp [wirtingerCLM]
-
-/-- Operator norm bound for `wirtingerCLM a b`: `‖wirtingerCLM a b‖ ≤ ‖a‖ + ‖b‖`. -/
-theorem norm_wirtingerCLM_le (a b : ℂ) : ‖wirtingerCLM a b‖ ≤ ‖a‖ + ‖b‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [wirtingerCLM_apply]
-  calc ‖a * v + b * conj v‖ ≤ ‖a * v‖ + ‖b * conj v‖ := norm_add_le _ _
-    _ = ‖a‖ * ‖v‖ + ‖b‖ * ‖v‖ := by simp
-    _ = (‖a‖ + ‖b‖) * ‖v‖ := by ring
+  simp [wirtingerCLM, TauCeti.wirtingerPartsCLM_apply, mul_comm]
 
 /-- Continuity of `z ↦ wirtingerCLM (a z) (b z)` when `a` and `b` are continuous. -/
 theorem continuous_wirtingerCLM {a b : ℂ → ℂ} (ha : Continuous a) (hb : Continuous b) :
-    Continuous (fun z ↦ wirtingerCLM (a z) (b z)) := by
-  rw [Metric.continuous_iff]
-  intro z ε hε
-  obtain ⟨δ₁, hδ₁, ha'⟩ := Metric.continuous_iff.1 ha z (ε / 2) (half_pos hε)
-  obtain ⟨δ₂, hδ₂, hb'⟩ := Metric.continuous_iff.1 hb z (ε / 2) (half_pos hε)
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun w hw ↦ ?_⟩
-  rw [dist_eq_norm]
-  have hdiff : wirtingerCLM (a w) (b w) - wirtingerCLM (a z) (b z) =
-      wirtingerCLM (a w - a z) (b w - b z) := by
-    ext v; simp [sub_mul]; ring
-  rw [hdiff]
-  calc ‖wirtingerCLM (a w - a z) (b w - b z)‖
-      ≤ ‖a w - a z‖ + ‖b w - b z‖ := norm_wirtingerCLM_le _ _
-    _ < ε / 2 + ε / 2 := add_lt_add
-        (by simpa [dist_eq_norm] using ha' w (hw.trans_le (min_le_left _ _)))
-        (by simpa [dist_eq_norm] using hb' w (hw.trans_le (min_le_right _ _)))
-    _ = ε := add_halves ε
+    Continuous (fun z ↦ wirtingerCLM (a z) (b z)) :=
+  ha.wirtingerPartsCLM hb
 
 /-- Weak Fréchet derivative of `TauCeti.cauchyTransform h`: for compactly supported `h ∈ L^p`
 (`2 < p < ∞`), `T h` has weak Fréchet derivative `z ↦ wirtingerCLM (B_p h z) (h z)` on `ℂ`. -/
 theorem hasWeakFDerivOn_cauchyTransform_of_memLp {p : ℝ≥0} (hp2 : (2 : ℝ≥0) < p)
-    [Fact (1 ≤ (p : ℝ≥0∞))] {h : ℂ → ℂ} {R : ℝ} (hR : 0 ≤ R) (hh : MemLp h (p : ℝ≥0∞) volume)
+    [Fact (1 ≤ (p : ℝ≥0∞))] {h : ℂ → ℂ} {R : ℝ} (_hR : 0 ≤ R) (hh : MemLp h (p : ℝ≥0∞) volume)
     (hsupp : support h ⊆ closedBall 0 R) :
     TauCeti.HasWeakFDerivOn volume ⊤ (TauCeti.cauchyTransform h)
       (fun z ↦ wirtingerCLM
         ((TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) (one_lt_coe_of_two_lt hp2) ENNReal.coe_ne_top
           (hh.toLp h) : ℂ → ℂ) z)
-        (h z)) := by
-  have hp1 : (1 : ℝ≥0∞) < (p : ℝ≥0∞) := one_lt_coe_of_two_lt hp2
-  let Bh : ℂ → ℂ :=
-    TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top (hh.toLp h)
-  have hBh_loc : LocallyIntegrable Bh volume := (Lp.memLp _).locallyIntegrable Fact.out
-  have hh_loc : LocallyIntegrable h volume := hh.locallyIntegrable Fact.out
-  have hTh_cont : Continuous (TauCeti.cauchyTransform h) :=
-    continuous_cauchyTransform_of_memLp hp2 hR hh hsupp
-  have hTh_loc : LocallyIntegrable (TauCeti.cauchyTransform h) volume := hTh_cont.locallyIntegrable
-  have hhi : Integrable h volume := integrable_of_memLp_of_support_subset Fact.out hh hsupp
-  have hpair_dbar : ∀ φ : 𝓓((⊤ : Opens ℂ), ℝ),
-      ∫ z, planarWirtingerDerivBar (fun w ↦ (φ w : ℂ)) z * TauCeti.cauchyTransform h z =
-        -∫ z, (φ z : ℂ) * h z := fun φ ↦ by
-    have hψ_sm : ContDiff ℝ 1 (fun w ↦ (φ w : ℂ)) :=
-      Complex.ofRealCLM.contDiff.comp (φ.contDiff.of_le (by simp))
-    have hψ_cpt : HasCompactSupport (fun w ↦ (φ w : ℂ)) :=
-      φ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-    simpa only [smul_eq_mul, planarWirtingerDerivBar_apply] using
-      TauCeti.integral_conjWirtingerDeriv_smul_cauchyTransform hhi hψ_cpt hψ_sm
-  have hpair_dz : ∀ φ : 𝓓((⊤ : Opens ℂ), ℝ),
-      ∫ z, planarWirtingerDeriv (fun w ↦ (φ w : ℂ)) z * TauCeti.cauchyTransform h z =
-        -∫ z, (φ z : ℂ) * Bh z := by
-    intro φ
-    let ψ : ℂ → ℂ := fun w ↦ (φ w : ℂ)
-    have hψ_sm : ContDiff ℝ ∞ ψ := Complex.ofRealCLM.contDiff.comp φ.contDiff
-    have hψ_cpt : HasCompactSupport ψ :=
-      φ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-    obtain ⟨hn, hhn_sm, hhn_cpt, hhn_supp, hhn_lim⟩ :=
-      exists_contDiff_hasCompactSupport_tendsto_eLpNorm ENNReal.coe_ne_top hR hh hsupp
-    obtain ⟨M, _, hsup⟩ := exists_sup_bound_cauchyTransform hp2 (show 0 ≤ R + 1 by linarith)
-    have : (p : ℝ≥0∞).HolderConjugate (ENNReal.conjExponent (p : ℝ≥0∞)) :=
-      ENNReal.HolderConjugate.conjExponent hp1.le
-    have hq2 : ENNReal.conjExponent (p : ℝ≥0∞) < 2 := conjExponent_lt_two_of_two_lt hp2
-    have hTh_unif : ∀ n w, ‖TauCeti.cauchyTransform (hn n) w - TauCeti.cauchyTransform h w‖ ≤
-        M * (eLpNorm (hn n - h) (p : ℝ≥0∞) volume).toReal := fun n w ↦ by
-      have hhn_mem : MemLp (hn n) (p : ℝ≥0∞) volume :=
-        (hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)
-      have hi1 := TauCeti.integrable_sub_inv_smul_of_memLp hq2 hhn_mem (hhn_supp n) w
-      have hi2 := TauCeti.integrable_sub_inv_smul_of_memLp hq2 hh hsupp w
-      have heq : TauCeti.cauchyTransform (hn n) w - TauCeti.cauchyTransform h w =
-          TauCeti.cauchyTransform (hn n - h) w := by
-        rw [TauCeti.cauchyTransform_apply, TauCeti.cauchyTransform_apply,
-          TauCeti.cauchyTransform_apply, ← smul_sub, ← integral_sub hi1 hi2]
-        congr 1; congr 1 with z; simp only [smul_eq_mul, Pi.sub_apply]; ring
-      rw [heq]
-      refine hsup (hn n - h) (hhn_mem.sub hh) ?_ w
-      intro z hz
-      by_contra hnot
-      apply hz
-      simp only [Pi.sub_apply, sub_eq_zero]
-      have h1 : hn n z = 0 := notMem_support.1 fun hf ↦ hnot (hhn_supp n hf)
-      have h2 : h z = 0 := notMem_support.1 fun hf ↦
-        hnot (closedBall_subset_closedBall (by linarith) (hsupp hf))
-      rw [h1, h2]
-    have hstep : ∀ n,
-        ∫ z, planarWirtingerDeriv ψ z * TauCeti.cauchyTransform (hn n) z =
-          -∫ z, ψ z * (TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top
-            (((hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)).toLp (hn n)) :
-              ℂ → ℂ) z := by
-      intro n
-      have h1 := integral_planarWirtingerDeriv_mul_eq_neg hψ_cpt (hψ_sm.of_le (by simp))
-        (((hhn_cpt n).contDiff_cauchyTransform (hhn_sm n)).of_le (by simp))
-      rw [h1]
-      congr 1
-      refine integral_congr_ae ?_
-      filter_upwards [(hhn_cpt n).wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp
-        (hhn_sm n) hp1 ENNReal.coe_ne_top] with z hz
-      rw [planarWirtingerDeriv_apply, hz]
-    have hdψ_cont : Continuous (planarWirtingerDeriv ψ) := by
-      have : planarWirtingerDeriv ψ =
-          fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 - I * fderiv ℝ ψ z I) :=
-        funext (planarWirtingerDeriv_eq_fderiv ψ)
-      rw [this]
-      have hd := hψ_sm.continuous_fderiv (by simp)
-      fun_prop
-    have hdψ_cpt : HasCompactSupport (planarWirtingerDeriv ψ) := by
-      have : planarWirtingerDeriv ψ =
-          fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 - I * fderiv ℝ ψ z I) :=
-        funext (planarWirtingerDeriv_eq_fderiv ψ)
-      rw [this]
-      exact (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L 1) rfl).sub
-        (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L I) rfl).mul_left)).mul_left
-    have hdψ_int : Integrable (planarWirtingerDeriv ψ) volume :=
-      hdψ_cont.integrable_of_hasCompactSupport hdψ_cpt
-    have hlim_real : Tendsto (fun n ↦ (eLpNorm (hn n - h) (p : ℝ≥0∞) volume).toReal)
-        atTop (𝓝 0) := by
-      simpa only [Function.comp_def, ENNReal.toReal_zero] using
-        (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp hhn_lim
-    have hLHS : Tendsto (fun n ↦ ∫ z, planarWirtingerDeriv ψ z * TauCeti.cauchyTransform (hn n) z)
-        atTop (𝓝 (∫ z, planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z)) := by
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      let Iψ := ∫ z, ‖planarWirtingerDeriv ψ z‖
-      have hzero_lhs : Tendsto
-          (fun n ↦ M * (eLpNorm (hn n - h) (p : ℝ≥0∞) volume).toReal * Iψ) atTop (𝓝 0) := by
-        simpa using ((tendsto_const_nhds (x := M)).mul hlim_real).mul
-          (tendsto_const_nhds (x := Iψ))
-      refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hzero_lhs
-      have hi1 : Integrable (fun z ↦ planarWirtingerDeriv ψ z *
-          TauCeti.cauchyTransform (hn n) z) volume :=
-        (hdψ_cont.mul ((hhn_cpt n).contDiff_cauchyTransform
-          (hhn_sm n)).continuous).integrable_of_hasCompactSupport hdψ_cpt.mul_right
-      have hi2 : Integrable (fun z ↦ planarWirtingerDeriv ψ z *
-          TauCeti.cauchyTransform h z) volume :=
-        (hdψ_cont.mul hTh_cont).integrable_of_hasCompactSupport hdψ_cpt.mul_right
-      rw [← integral_sub hi1 hi2]
-      calc ‖∫ z, (planarWirtingerDeriv ψ z * TauCeti.cauchyTransform (hn n) z -
-              planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z)‖
-          ≤ ∫ z, ‖planarWirtingerDeriv ψ z‖ *
-              (M * (eLpNorm (hn n - h) (p : ℝ≥0∞) volume).toReal) := by
-            refine norm_integral_le_of_norm_le (hdψ_int.norm.mul_const _) (.of_forall fun z ↦ ?_)
-            rw [← mul_sub, norm_mul]
-            exact mul_le_mul_of_nonneg_left (hTh_unif n z) (norm_nonneg _)
-        _ = M * (eLpNorm (hn n - h) (p : ℝ≥0∞) volume).toReal * Iψ := by
-            dsimp only [Iψ]; rw [integral_mul_const]; ring
-    have hRHS : Tendsto (fun n ↦ -∫ z, ψ z * (TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1
-        ENNReal.coe_ne_top (((hhn_sm n).continuous.memLp_of_hasCompactSupport
-          (hhn_cpt n)).toLp (hn n)) : ℂ → ℂ) z) atTop (𝓝 (-∫ z, ψ z * Bh z)) := by
-      apply Tendsto.neg
-      let q := ENNReal.conjExponent (p : ℝ≥0∞)
-      have hpq : (p : ℝ≥0∞).HolderConjugate q := ENNReal.HolderConjugate.conjExponent hp1.le
-      have hqp : q.HolderConjugate (p : ℝ≥0∞) := hpq.symm
-      have hψ_q : MemLp ψ q volume := hψ_sm.continuous.memLp_of_hasCompactSupport hψ_cpt
-      have hLp : Tendsto (fun n ↦
-          ((hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)).toLp (hn n))
-          atTop (𝓝 (hh.toLp h)) := by
-        rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-        refine hhn_lim.congr fun n ↦ eLpNorm_congr_ae ?_
-        filter_upwards [((hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)).coeFn_toLp,
-          hh.coeFn_toLp] with z h₁ h₂
-        rw [Pi.sub_apply, Pi.sub_apply, h₁, h₂]
-      have hBLp := ((TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1
-        ENNReal.coe_ne_top).continuous.tendsto _).comp hLp
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      have hzero_rhs : Tendsto (fun n ↦ (eLpNorm ψ q volume).toReal *
-          ‖(TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top)
-            (((hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)).toLp (hn n)) -
-            (TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top) (hh.toLp h)‖)
-          atTop (𝓝 0) := by
-        simpa using (tendsto_const_nhds (x := (eLpNorm ψ q volume).toReal)).mul
-          (tendsto_iff_norm_sub_tendsto_zero.1 hBLp)
-      refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hzero_rhs
-      set un := TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top
-        (((hhn_sm n).continuous.memLp_of_hasCompactSupport (hhn_cpt n)).toLp (hn n))
-      set u := TauCeti.beurlingLp (F := ℂ) (p : ℝ≥0∞) hp1 ENNReal.coe_ne_top (hh.toLp h)
-      have hi1 : Integrable (fun z ↦ ψ z * (un : ℂ → ℂ) z) volume :=
-        memLp_one_iff_integrable.1 (hψ_q.fun_mul (Lp.memLp un))
-      have hi2 : Integrable (fun z ↦ ψ z * (u : ℂ → ℂ) z) volume :=
-        memLp_one_iff_integrable.1 (hψ_q.fun_mul (Lp.memLp u))
-      rw [← integral_sub hi1 hi2]
-      have hae : (fun z ↦ ψ z * (un : ℂ → ℂ) z - ψ z * (u : ℂ → ℂ) z) =ᵐ[volume]
-          fun z ↦ ψ z * ((un - u : Lp ℂ (p : ℝ≥0∞) volume) : ℂ → ℂ) z := by
-        filter_upwards [Lp.coeFn_sub un u] with z hz
-        rw [hz, Pi.sub_apply, mul_sub]
-      rw [integral_congr_ae hae]
-      simpa only [Lp.norm_def] using
-        norm_integral_mul_le_eLpNorm_mul_eLpNorm hψ_q (Lp.memLp (un - u))
-    exact tendsto_nhds_unique (hLHS.congr hstep) hRHS
-  have hfd_ofReal : ∀ (φ : 𝓓((⊤ : Opens ℂ), ℝ)) (z v : ℂ),
-      fderiv ℝ (fun w ↦ (φ w : ℂ)) z v = ((lineDeriv ℝ (⇑φ) z v : ℝ) : ℂ) := by
-    intro φ z v
-    have hcomp : HasFDerivAt (fun w ↦ (φ w : ℂ))
-        (Complex.ofRealCLM.comp (fderiv ℝ (⇑φ) z)) z :=
-      Complex.ofRealCLM.hasFDerivAt.comp z (φ.contDiff.differentiable (by simp) z).hasFDerivAt
-    rw [hcomp.fderiv, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply,
-      (φ.contDiff.differentiable (by simp) z).lineDeriv_eq_fderiv]
-  have hhi_pair : ∀ (φ : 𝓓((⊤ : Opens ℂ), ℝ)),
-      Integrable (fun z ↦ planarWirtingerDeriv (fun w ↦ (φ w : ℂ)) z *
-          TauCeti.cauchyTransform h z) volume ∧
-      Integrable (fun z ↦ planarWirtingerDerivBar (fun w ↦ (φ w : ℂ)) z *
-          TauCeti.cauchyTransform h z) volume := fun φ ↦ by
-    let ψ : ℂ → ℂ := fun w ↦ (φ w : ℂ)
-    have hψ_sm : ContDiff ℝ ∞ ψ := Complex.ofRealCLM.contDiff.comp φ.contDiff
-    have hψ_cpt : HasCompactSupport ψ :=
-      φ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-    have hd := hψ_sm.continuous_fderiv (by simp)
-    refine ⟨?_, ?_⟩
-    · have hc : Continuous (planarWirtingerDeriv ψ) := by
-        have : planarWirtingerDeriv ψ =
-            fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 - I * fderiv ℝ ψ z I) :=
-          funext (planarWirtingerDeriv_eq_fderiv ψ)
-        rw [this]; fun_prop
-      have hs : HasCompactSupport (planarWirtingerDeriv ψ) := by
-        have : planarWirtingerDeriv ψ =
-            fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 - I * fderiv ℝ ψ z I) :=
-          funext (planarWirtingerDeriv_eq_fderiv ψ)
-        rw [this]
-        exact (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L 1) rfl).sub
-          (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L I) rfl).mul_left)).mul_left
-      exact (hc.mul hTh_cont).integrable_of_hasCompactSupport hs.mul_right
-    · have hc : Continuous (planarWirtingerDerivBar ψ) := by
-        have : planarWirtingerDerivBar ψ =
-            fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 + I * fderiv ℝ ψ z I) :=
-          funext (planarWirtingerDerivBar_eq_fderiv ψ)
-        rw [this]; fun_prop
-      have hs : HasCompactSupport (planarWirtingerDerivBar ψ) := by
-        have : planarWirtingerDerivBar ψ =
-            fun z ↦ (2 : ℂ)⁻¹ * (fderiv ℝ ψ z 1 + I * fderiv ℝ ψ z I) :=
-          funext (planarWirtingerDerivBar_eq_fderiv ψ)
-        rw [this]
-        exact (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L 1) rfl).add
-          (((hψ_cpt.fderiv ℝ).comp_left (g := fun L : ℂ →L[ℝ] ℂ ↦ L I) rfl).mul_left)).mul_left
-      exact (hc.mul hTh_cont).integrable_of_hasCompactSupport hs.mul_right
-  have hline : ∀ v : ℂ, TauCeti.HasWeakLineDerivOn volume ⊤ (TauCeti.cauchyTransform h)
-      (fun z ↦ wirtingerCLM (Bh z) (h z) v) v := by
-    have hline1 : TauCeti.HasWeakLineDerivOn volume ⊤ (TauCeti.cauchyTransform h)
-        (fun z ↦ Bh z + h z) 1 := by
-      rw [TauCeti.hasWeakLineDerivOn_iff_testFunction]
-      refine ⟨inferInstance, hTh_loc.locallyIntegrableOn _,
-        (hBh_loc.add hh_loc).locallyIntegrableOn _, fun φ ↦ ?_⟩
-      have hd1 := hpair_dz φ
-      have hd2 := hpair_dbar φ
-      obtain ⟨hi1, hi2⟩ := hhi_pair φ
-      let ψ : ℂ → ℂ := fun w ↦ (φ w : ℂ)
-      have hsum : ∀ z, planarWirtingerDeriv ψ z + planarWirtingerDerivBar ψ z =
-          ((lineDeriv ℝ (⇑φ) z 1 : ℝ) : ℂ) := fun z ↦ by
-        rw [planarWirtingerDeriv_eq_fderiv, planarWirtingerDerivBar_eq_fderiv,
-          hfd_ofReal φ z 1, hfd_ofReal φ z I]
-        ring
-      have hψ_cpt : HasCompactSupport (fun w ↦ (φ w : ℂ)) :=
-        φ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-      have hj1 : Integrable (fun z ↦ (φ z : ℂ) * Bh z) volume :=
-        hBh_loc.integrable_smul_left_of_hasCompactSupport
-          (Complex.continuous_ofReal.comp φ.continuous) hψ_cpt
-      have hj2 : Integrable (fun z ↦ (φ z : ℂ) * h z) volume :=
-        hh_loc.integrable_smul_left_of_hasCompactSupport
-          (Complex.continuous_ofReal.comp φ.continuous) hψ_cpt
-      calc ∫ z, lineDeriv ℝ (⇑φ) z 1 • TauCeti.cauchyTransform h z
-          = ∫ z, (planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z +
-              planarWirtingerDerivBar ψ z * TauCeti.cauchyTransform h z) := by
-            congr 1 with z
-            rw [Complex.real_smul, ← hsum z, add_mul]
-        _ = (∫ z, planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z) +
-              (∫ z, planarWirtingerDerivBar ψ z * TauCeti.cauchyTransform h z) :=
-            integral_add hi1 hi2
-        _ = -(∫ z, ψ z * Bh z) + -(∫ z, ψ z * h z) := by rw [hd1, hd2]
-        _ = -∫ z, (φ z : ℂ) * (Bh z + h z) := by
-            rw [← neg_add, ← integral_add hj1 hj2]
-            congr 1; congr 1 with z; ring
-        _ = -∫ z, (φ : ℂ → ℝ) z • (Bh z + h z) := by
-            simp only [Complex.real_smul]
-    have hlineI : TauCeti.HasWeakLineDerivOn volume ⊤ (TauCeti.cauchyTransform h)
-        (fun z ↦ I * (Bh z - h z)) I := by
-      rw [TauCeti.hasWeakLineDerivOn_iff_testFunction]
-      refine ⟨inferInstance, hTh_loc.locallyIntegrableOn _,
-        ((hBh_loc.sub hh_loc).smul I).locallyIntegrableOn _, fun φ ↦ ?_⟩
-      have hd1 := hpair_dz φ
-      have hd2 := hpair_dbar φ
-      obtain ⟨hi1, hi2⟩ := hhi_pair φ
-      let ψ : ℂ → ℂ := fun w ↦ (φ w : ℂ)
-      have hdiff : ∀ z, I * (planarWirtingerDeriv ψ z - planarWirtingerDerivBar ψ z) =
-          ((lineDeriv ℝ (⇑φ) z I : ℝ) : ℂ) := fun z ↦ by
-        rw [planarWirtingerDeriv_eq_fderiv, planarWirtingerDerivBar_eq_fderiv,
-          hfd_ofReal φ z 1, hfd_ofReal φ z I]
-        have hI2 : I * I = -1 := Complex.I_mul_I
-        linear_combination -((lineDeriv ℝ (⇑φ) z I : ℝ) : ℂ) * hI2
-      have hψ_cpt : HasCompactSupport (fun w ↦ (φ w : ℂ)) :=
-        φ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
-      have hj1 : Integrable (fun z ↦ (φ z : ℂ) * Bh z) volume :=
-        hBh_loc.integrable_smul_left_of_hasCompactSupport
-          (Complex.continuous_ofReal.comp φ.continuous) hψ_cpt
-      have hj2 : Integrable (fun z ↦ (φ z : ℂ) * h z) volume :=
-        hh_loc.integrable_smul_left_of_hasCompactSupport
-          (Complex.continuous_ofReal.comp φ.continuous) hψ_cpt
-      calc ∫ z, lineDeriv ℝ (⇑φ) z I • TauCeti.cauchyTransform h z
-          = I * ∫ z, (planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z -
-              planarWirtingerDerivBar ψ z * TauCeti.cauchyTransform h z) := by
-            rw [← integral_const_mul]
-            congr 1 with z
-            rw [Complex.real_smul, ← hdiff z]
-            ring
-        _ = I * ((∫ z, planarWirtingerDeriv ψ z * TauCeti.cauchyTransform h z) -
-              (∫ z, planarWirtingerDerivBar ψ z * TauCeti.cauchyTransform h z)) := by
-            rw [integral_sub hi1 hi2]
-        _ = I * (-(∫ z, ψ z * Bh z) - -(∫ z, ψ z * h z)) := by rw [hd1, hd2]
-        _ = -∫ z, (φ z : ℂ) * (I * (Bh z - h z)) := by
-            rw [show I * (-(∫ z, ψ z * Bh z) - -(∫ z, ψ z * h z)) =
-              -(I * ((∫ z, ψ z * Bh z) - (∫ z, ψ z * h z))) by ring,
-              ← integral_sub hj1 hj2, ← integral_const_mul]
-            congr 1; congr 1 with z; ring
-        _ = -∫ z, (φ : ℂ → ℝ) z • (I * (Bh z - h z)) := by
-            simp only [Complex.real_smul]
-    intro v
-    have hv : v = v.re • (1 : ℂ) + v.im • I := by
-      rw [Complex.real_smul, Complex.real_smul, mul_one]
-      exact (Complex.re_add_im v).symm
-    have hcomb := (hline1.smul_direction v.re).add_direction (hlineI.smul_direction v.im)
-    rw [← hv] at hcomb
-    refine hcomb.congr_ae_deriv (.of_forall fun z ↦ ?_)
-    simp only [Pi.add_apply, Pi.smul_apply, wirtingerCLM_apply, Complex.real_smul]
-    apply Complex.ext <;> simp <;> ring
-  exact TauCeti.hasWeakFDerivOn_iff.2 hline
+        (h z)) :=
+  TauCeti.hasWeakFDerivOn_cauchyTransform_of_memLp (one_lt_coe_of_two_lt hp2)
+    ENNReal.coe_ne_top hh hsupp ⊤
 
 end Complex.AhlforsBers

@@ -63,6 +63,12 @@ without fixing any auxiliary matrix norm:
 * `Matrix.mittagLefflerOne_jordanTwo_real`,
   `Matrix.not_isDiagonalizable_mittagLefflerOne_jordanTwo_real`,
   `Matrix.mittagLefflerOne_two_add_ne_mul_fin_two`: concrete `Fin 2` witnesses.
+
+## References
+
+* Paulo M. Carvalho-Neto, Cesar E. T. Ledesma, *There and Back Again: Revisiting the Failure of
+  Concatenation in Mittag-Leffler Functions*, arXiv:2508.05788 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

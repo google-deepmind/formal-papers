@@ -3,6 +3,7 @@ module
 public import PaperLib.Optimization.SumOfSquares.SOSConvex
 
 import PaperLib.NumericalAnalysis.Quadrature.GaussLegendreLobatto
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -50,6 +51,11 @@ and Putinar's Matrix Positivstellensatz (Scherer–Hol 2006 / Lasserre) over `Mv
   `Optimization.SumOfSquares.posDef_of_sub_smul_one_posSemidef`,
   `Optimization.SumOfSquares.memMatrixQuadraticModule_of_forall_posDef`,
   `Optimization.SumOfSquares.isMatrixSOSModule_of_forall_posDef`.
+
+## References
+
+* Srećko Ðurašinović, Jean B. Lasserre, *Finite convergence of the Moment-SOS hierarchy under
+  hidden convexity*, arXiv:2603.00284 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,12 +109,6 @@ theorem hessianMatrix_eq_map_C_of_totalDegree_le_two {p : MvPolynomial σ ℝ}
 private lemma pderiv_X_eq_ite [DecidableEq σ] (a i : σ) :
     pderiv a (X i : MvPolynomial σ ℝ) = if i = a then 1 else 0 := by
   by_cases h : i = a <;> [subst h; simp [pderiv_X_of_ne h, h]]; simp
-
-private lemma totalDegree_sub_le {p q : MvPolynomial σ ℝ} :
-    (p - q).totalDegree ≤ max p.totalDegree q.totalDegree := by
-  have hneg : (-q).totalDegree ≤ q.totalDegree := by
-    rw [show -q = C (-1) * q by simp]; exact (totalDegree_mul _ _).trans (by simp)
-  rw [sub_eq_add_neg]; exact (totalDegree_add p (-q)).trans (max_le_max_left p.totalDegree hneg)
 
 private lemma totalDegree_finset_sum_le {κ : Type*} (s : Finset κ) (f : κ → MvPolynomial σ ℝ)
     {n : ℕ} (hf : ∀ k ∈ s, (f k).totalDegree ≤ n) : (∑ k ∈ s, f k).totalDegree ≤ n := by
@@ -424,7 +424,7 @@ theorem totalDegree_aeval_affShift_le (z : σ → ℝ) (t : ℝ) (p : MvPolynomi
     refine (totalDegree_add _ _).trans (max_le (by simp) ?_)
     refine (totalDegree_mul _ _).trans ?_
     rw [totalDegree_C, zero_add]
-    exact totalDegree_sub_le.trans (max_le (totalDegree_X i).le (by simp))
+    exact (totalDegree_sub _ _).trans (max_le (totalDegree_X i).le (by simp))
   have hp : aeval (affShift z t) p =
       ∑ s ∈ p.support, aeval (affShift z t) (monomial s (p.coeff s)) := by
     conv_lhs => rw [p.as_sum, map_sum]
@@ -462,7 +462,8 @@ theorem isBoundedDegreeSOS_one_jensen_diff_of_totalDegree_le_two [Finite σ]
     IsBoundedDegreeSOS 1 (aeval (affShift z t) g - (C t * g + C (1 - t) * C (eval z g))) := by
   let q : MvPolynomial σ ℝ := aeval (affShift z t) g - (C t * g + C (1 - t) * C (eval z g))
   have hq_deg : q.totalDegree ≤ 2 := by
-    refine totalDegree_sub_le.trans (max_le ((totalDegree_aeval_affShift_le z t g).trans hdeg) ?_)
+    refine (totalDegree_sub _ _).trans
+      (max_le ((totalDegree_aeval_affShift_le z t g).trans hdeg) ?_)
     refine (totalDegree_add _ _).trans (max_le ?_ ?_)
     · exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hdeg)
     · exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, totalDegree_C]; omega)
@@ -1154,8 +1155,8 @@ private lemma entry_abs_sub_lt_of_poly_approx [Fintype ι] [DecidableEq ι] [Non
       ≤ ∑ k : ι, |U i k * d k * U j k| := Finset.abs_sum_le_sum_abs _ _
     _ < ∑ _k : ι, C₀ / (m : ℝ) := by
         refine Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun k _ ↦ ?_
-        have hUi := entry_norm_bound_of_unitary hAx_herm.eigenvectorUnitary.2 i k
-        have hUj := entry_norm_bound_of_unitary hAx_herm.eigenvectorUnitary.2 j k
+        have hUi := entry_norm_bound_of_unitary hAx_herm.eigenvectorUnitary.property i k
+        have hUj := entry_norm_bound_of_unitary hAx_herm.eigenvectorUnitary.property j k
         rw [abs_mul, abs_mul]
         calc |U i k| * |d k| * |U j k|
             ≤ 1 * |d k| * 1 := mul_le_mul (mul_le_mul_of_nonneg_right hUi (abs_nonneg _))
@@ -1306,7 +1307,7 @@ theorem isBoundedDegreeSOS_one_quad_fin_two :
     refine (totalDegree_add _ _).trans (max_le ?_ (by simp))
     refine (totalDegree_pow _ 2).trans ?_
     have hsub : ((X (0 : Fin 2) : MvPolynomial (Fin 2) ℝ) - X 1).totalDegree ≤ 1 :=
-      totalDegree_sub_le.trans (max_le (totalDegree_X 0).le (totalDegree_X 1).le)
+      (totalDegree_sub _ _).trans (max_le (totalDegree_X 0).le (totalDegree_X 1).le)
     omega
   refine isBoundedDegreeSOS_one_of_totalDegree_le_two_of_nonneg hdeg fun x ↦ ?_
   simp only [map_add, map_pow, map_sub, eval_X, map_one]; positivity

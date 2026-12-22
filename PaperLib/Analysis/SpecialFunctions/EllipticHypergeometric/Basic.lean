@@ -65,6 +65,12 @@ This module builds the foundational elliptic hypergeometric toolkit directly on 
   `PaperLib.EllipticHypergeometric.euler_telescoping_unnormalized_of_shift`:
   Euler's finite-product telescoping identities over arbitrary fields.
 * Concrete non-vacuity and sharpness examples are included at the end of the module.
+
+## References
+
+* Gaurav Bhatnagar, Archna Kumari, Michael J. Schlosser, *An esoteric identity with many
+  parameters and other elliptic extensions of elementary identities*, arXiv:2310.20219 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

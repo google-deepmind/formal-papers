@@ -78,7 +78,7 @@ theorem linearCombination_segreExponent_inl_eq_mapDomain (u : σ × τ →₀ �
   rw [Finsupp.linearCombination_apply, Finsupp.mapDomain_apply, Finsupp.sum_apply]
   refine Finsupp.sum_congr fun p _ ↦ ?_
   rw [segreExponent_def, smul_add, Finsupp.smul_single, Finsupp.smul_single, smul_eq_mul, mul_one,
-    Finsupp.add_apply, Finsupp.single_eq_of_ne Sum.inr_ne_inl.symm, add_zero,
+    add_apply, Finsupp.single_eq_of_ne Sum.inr_ne_inl.symm, add_zero,
     ← Finsupp.mapDomain_single (f := Sum.inl),
     Finsupp.mapDomain_apply_of_injective Sum.inl_injective]
 
@@ -90,7 +90,7 @@ theorem linearCombination_segreExponent_inr_eq_mapDomain (u : σ × τ →₀ �
   rw [Finsupp.linearCombination_apply, Finsupp.mapDomain_apply, Finsupp.sum_apply]
   refine Finsupp.sum_congr fun p _ ↦ ?_
   rw [segreExponent_def, smul_add, Finsupp.smul_single, Finsupp.smul_single, smul_eq_mul, mul_one,
-    Finsupp.add_apply, Finsupp.single_eq_of_ne Sum.inl_ne_inr.symm, zero_add,
+    add_apply, Finsupp.single_eq_of_ne Sum.inl_ne_inr.symm, zero_add,
     ← Finsupp.mapDomain_single (f := Sum.inr),
     Finsupp.mapDomain_apply_of_injective Sum.inr_injective]
 
@@ -112,7 +112,7 @@ theorem linearCombination_segreExponent_inl [DecidableEq σ] (u : σ × τ →�
     (Finsupp.linearCombination ℕ segreExponent u) (Sum.inl i) =
       u.sum fun p n ↦ if p.1 = i then n else 0 := by
   rw [linearCombination_segreExponent_inl_eq_mapDomain, Finsupp.mapDomain_apply]
-  exact Finsupp.sum_congr fun _ _ ↦ Finsupp.single_apply
+  exact Finsupp.sum_congr fun _ _ ↦ Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 /-- Evaluating `Finsupp.linearCombination ℕ segreExponent u` at `Sum.inr j` equals the `j`-th
 column marginal sum over the support of `u`. -/
@@ -120,7 +120,7 @@ theorem linearCombination_segreExponent_inr [DecidableEq τ] (u : σ × τ →�
     (Finsupp.linearCombination ℕ segreExponent u) (Sum.inr j) =
       u.sum fun p n ↦ if p.2 = j then n else 0 := by
   rw [linearCombination_segreExponent_inr_eq_mapDomain, Finsupp.mapDomain_apply]
-  exact Finsupp.sum_congr fun _ _ ↦ Finsupp.single_apply
+  exact Finsupp.sum_congr fun _ _ ↦ Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 /-- When `τ` is finite, evaluating `Finsupp.linearCombination ℕ segreExponent u` at `Sum.inl i`
 equals the finite row sum `∑ j : τ, u (i, j)`. -/
@@ -395,10 +395,10 @@ private lemma monomial_sub_monomial_mem_determinantalIdeal_of_degree (N : ℕ) :
       exact Nat.not_succ_le_zero 0 hv_row
     have hle : Finsupp.single (i₁, j₂) 1 + Finsupp.single (i₂, j₁) 1 ≤ v := by
       intro p
-      simp only [Finsupp.add_apply, Finsupp.single_apply]
-      rcases eq_or_ne (i₁, j₂) p with rfl | hp₁
-      · simpa [hne.symm] using hv_row
-      · rcases eq_or_ne (i₂, j₁) p with rfl | hp₂
+      simp only [add_apply, Finsupp.single_apply]
+      rcases eq_or_ne p (i₁, j₂) with rfl | hp₁
+      · simpa [hne] using hv_row
+      · rcases eq_or_ne p (i₂, j₁) with rfl | hp₂
         · simpa [hp₁] using hv_col
         · simp [hp₁, hp₂]
     let v'' : σ × τ →₀ ℕ := v - (Finsupp.single (i₁, j₂) 1 + Finsupp.single (i₂, j₁) 1)
@@ -461,13 +461,11 @@ theorem minor_binomial_ne_zero [Nontrivial R] {i₁ i₂ : σ} {j₁ j₂ : τ}
   have hd_ne : d₁ ≠ d₂ := by
     intro hd
     have hval := DFunLike.congr_fun hd (i₁, j₁)
-    simp only [d₁, d₂, Finsupp.add_apply, Finsupp.single_apply, Prod.mk.injEq, true_and,
-      and_true, ite_true] at hval
-    split_ifs at hval <;> simp_all
+    simp [d₁, d₂, hi, hj] at hval
   intro hzero
   rw [X, X, X, X, monomial_mul_monomial, monomial_mul_monomial, mul_one, sub_eq_zero] at hzero
   have hc := congr_arg (fun q : MvPolynomial (σ × τ) R ↦ q.coeff d₁) hzero
-  simp [d₁, d₂, hd_ne.symm] at hc
+  exact hd_ne (by simpa [d₁] using hc)
 
 variable (R σ τ) in
 /-- Over a nontrivial commutative ring `R` and nontrivial index types `σ` and `τ`, the
@@ -504,24 +502,20 @@ variable (R σ τ) in
 `segreSubalgebra R σ τ`. -/
 noncomputable def quotientDeterminantalIdealAlgEquiv :
     (MvPolynomial (σ × τ) R ⧸ determinantalIdeal R σ τ (Fin 2)) ≃ₐ[R] segreSubalgebra R σ τ :=
-  (Ideal.quotientEquivAlgOfEq R
-    (I := determinantalIdeal R σ τ (Fin 2))
-    (J := RingHom.ker ((segreHom R σ τ).codRestrict (segreSubalgebra R σ τ) fun f ↦ by
+  let f : MvPolynomial (σ × τ) R →ₐ[R] segreSubalgebra R σ τ :=
+    (segreHom R σ τ).codRestrict (segreSubalgebra R σ τ) fun p ↦ by
       rw [← range_segreHom]
-      exact ⟨f, rfl⟩))
-    (by
-      rw [← ker_segreHom_eq_determinantalIdeal]
-      ext f
-      rw [RingHom.mem_ker, RingHom.mem_ker, Subtype.ext_iff]
-      simp)).trans
-    (Ideal.quotientKerAlgEquivOfSurjective
-      (f := (segreHom R σ τ).codRestrict (segreSubalgebra R σ τ) fun f ↦ by
-        rw [← range_segreHom]
-        exact ⟨f, rfl⟩)
-      (show Function.Surjective _ from fun ⟨a, ha⟩ ↦ by
-        rw [← range_segreHom] at ha
-        obtain ⟨f, rfl⟩ := ha
-        exact ⟨f, rfl⟩))
+      exact ⟨p, rfl⟩
+  let e := Ideal.quotientKerAlgEquivOfSurjective (f := f)
+    (show Function.Surjective f from fun ⟨a, ha⟩ ↦ by
+      rw [← range_segreHom] at ha
+      obtain ⟨p, rfl⟩ := ha
+      exact ⟨p, rfl⟩)
+  (Ideal.quotientEquivAlgOfEq R (by
+    rw [← ker_segreHom_eq_determinantalIdeal]
+    ext p
+    rw [RingHom.mem_ker, RingHom.mem_ker, Subtype.ext_iff]
+    simp [f])).trans e
 
 /-- Evaluating `quotientDeterminantalIdealAlgEquiv` on the residue class of `f` and coercing to
 `MvPolynomial (σ ⊕ τ) R` yields `segreHom R σ τ f`. -/
@@ -530,7 +524,8 @@ theorem coe_quotientDeterminantalIdealAlgEquiv_mk (f : MvPolynomial (σ × τ) R
     (quotientDeterminantalIdealAlgEquiv R σ τ
       (Ideal.Quotient.mk (determinantalIdeal R σ τ (Fin 2)) f) : MvPolynomial (σ ⊕ τ) R) =
       segreHom R σ τ f := by
-  rw [quotientDeterminantalIdealAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+  dsimp only [quotientDeterminantalIdealAlgEquiv]
+  rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
     Ideal.quotientKerAlgEquivOfSurjective_mk]
   rfl
 

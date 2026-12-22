@@ -264,13 +264,13 @@ theorem IsRowSubstochastic.pow [DecidableEq ι] {A : Matrix ι ι ℝ}
 /-- Any principal submatrix of a row-substochastic matrix is row-substochastic. -/
 theorem IsRowSubstochastic.submatrixClass {A : Matrix ι ι ℝ} (hA : A.IsRowSubstochastic)
     (S : Set ι) [Fintype S] : (Matrix.submatrixClass A S).IsRowSubstochastic :=
-  ⟨fun i j ↦ hA.nonneg i.1 j.1, fun i ↦ by
+  ⟨fun i j ↦ hA.nonneg i.val j.val, fun i ↦ by
     calc ∑ j : S, Matrix.submatrixClass A S i j
-        = ∑ j ∈ (Finset.univ : Finset S).map ⟨Subtype.val, Subtype.coe_injective⟩, A i.1 j := by
+        = ∑ j ∈ (Finset.univ : Finset S).map ⟨Subtype.val, Subtype.coe_injective⟩, A i.val j := by
             rw [Finset.sum_map]; rfl
-      _ ≤ ∑ j : ι, A i.1 j :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun l _ _ ↦ hA.nonneg i.1 l
-      _ ≤ 1 := hA.rowSum_le_one i.1⟩
+      _ ≤ ∑ j : ι, A i.val j :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun l _ _ ↦ hA.nonneg i.val l
+      _ ≤ 1 := hA.rowSum_le_one i.val⟩
 
 /-- Row sums of consecutive powers of a row-substochastic matrix are nonincreasing. -/
 theorem IsRowSubstochastic.rowSum_pow_succ_le [DecidableEq ι] {A : Matrix ι ι ℝ}
@@ -311,31 +311,6 @@ section WalkPowerBridge
 
 section IrreducibleSupport
 variable {ι R : Type*} [Ring R] [LinearOrder R]
-
-private lemma exists_pos_path_iff_transGen {A : Matrix ι ι R} {i j : ι} :
-    (let _ : Quiver ι := A.toQuiver; ∃ p : Quiver.Path i j, 0 < p.length) ↔
-      Relation.TransGen A.supportDigraph.Adj i j := by
-  let _ : Quiver ι := A.toQuiver
-  constructor
-  · rintro ⟨p, hp⟩
-    induction p with
-    | nil => exact absurd hp (lt_irrefl 0)
-    | @cons b c q e ih =>
-      cases q with
-      | nil => exact .single e.down
-      | cons _ _ => exact (ih (Nat.succ_pos _)).tail e.down
-  · intro h
-    induction h with
-    | single hab => exact ⟨Quiver.Path.nil.cons (PLift.up hab), Nat.one_pos⟩
-    | tail _ hbc ih => obtain ⟨p, _⟩ := ih; exact ⟨p.cons (PLift.up hbc), Nat.succ_pos _⟩
-
-/-- A nonnegative square matrix is irreducible iff every pair of vertices is joined by a
-positive-length directed walk in `A.supportDigraph` (no finiteness assumption needed). -/
-theorem isIrreducible_iff_forall_transGen {A : Matrix ι ι R} (hA : ∀ i j, 0 ≤ A i j) :
-    A.IsIrreducible ↔ ∀ i j, Relation.TransGen A.supportDigraph.Adj i j := by
-  rw [isIrreducible_iff]
-  exact ⟨fun ⟨_, hc⟩ i j ↦ exists_pos_path_iff_transGen.mp (hc i j),
-    fun h ↦ ⟨hA, fun i j ↦ exists_pos_path_iff_transGen.mpr (h i j)⟩⟩
 
 /-- Every irreducible matrix has a strongly connected support digraph. -/
 theorem IsIrreducible.isStronglyConnected_supportDigraph {A : Matrix ι ι R}
@@ -423,25 +398,25 @@ end OrderedSemiring
 `submatrixClass A S` has `i`-th row sum strictly less than `1`. -/
 theorem exists_pow_rowSum_lt_one_of_reaches_compl {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℝ} (hA : A.IsRowSubstochastic) (S : Set ι) [Fintype S] (i : S)
-    (hreach : ∃ j ∉ S, Relation.ReflTransGen A.supportDigraph.Adj i.1 j) :
+    (hreach : ∃ j ∉ S, Relation.ReflTransGen A.supportDigraph.Adj i.val j) :
     ∃ p : ℕ, 0 < p ∧ ∑ l : S, ((submatrixClass A S) ^ p) i l < 1 := by
   obtain ⟨j, hjS, hrt⟩ := hreach
-  obtain ⟨p, hp_pos, hp_entry⟩ := (transGen_supportDigraph_iff_exists_pow_pos hA.nonneg i.1 j).mp
-    ((Relation.reflTransGen_iff_eq_or_transGen.mp hrt).resolve_left fun h ↦ hjS (h ▸ i.2))
+  obtain ⟨p, hp_pos, hp_entry⟩ := (transGen_supportDigraph_iff_exists_pow_pos hA.nonneg i.val j).mp
+    ((Relation.reflTransGen_iff_eq_or_transGen.mp hrt).resolve_left fun h ↦ hjS (h ▸ i.property))
   refine ⟨p, hp_pos, ?_⟩
   let T : Finset ι := (Finset.univ : Finset S).map ⟨Subtype.val, Subtype.coe_injective⟩
   have hjT : j ∉ T := fun hmem ↦ by
-    obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hmem; exact hjS (hx ▸ x.2)
-  have hsum_le : ∑ l : S, ((submatrixClass A S) ^ p) i l ≤ ∑ l ∈ T, (A ^ p) i.1 l := by
+    obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hmem; exact hjS (hx ▸ x.property)
+  have hsum_le : ∑ l : S, ((submatrixClass A S) ^ p) i l ≤ ∑ l ∈ T, (A ^ p) i.val l := by
     calc ∑ l : S, ((submatrixClass A S) ^ p) i l
-        ≤ ∑ l : S, (A ^ p) i.1 l.1 :=
+        ≤ ∑ l : S, (A ^ p) i.val l.val :=
           Finset.sum_le_sum fun l _ ↦ pow_submatrixClass_le_of_nonneg hA.nonneg S p i l
-      _ = ∑ l ∈ T, (A ^ p) i.1 l := by rw [Finset.sum_map]; rfl
-  have hinsert : (A ^ p) i.1 j + ∑ l ∈ T, (A ^ p) i.1 l ≤ ∑ l : ι, (A ^ p) i.1 l := by
+      _ = ∑ l ∈ T, (A ^ p) i.val l := by rw [Finset.sum_map]; rfl
+  have hinsert : (A ^ p) i.val j + ∑ l ∈ T, (A ^ p) i.val l ≤ ∑ l : ι, (A ^ p) i.val l := by
     rw [← Finset.sum_insert hjT]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-      fun l _ _ ↦ (hA.pow p).nonneg i.1 l
-  linarith [(hA.pow p).rowSum_le_one i.1]
+      fun l _ _ ↦ (hA.pow p).nonneg i.val l
+  linarith [(hA.pow p).rowSum_le_one i.val]
 
 end WalkPowerBridge
 
@@ -640,7 +615,7 @@ theorem perronRoot_submatrixClass_lt_one_of_forall_reaches_compl {ι : Type*} [F
     perronRoot (submatrixClass A S) < 1 := by
   classical
   exact perronRoot_lt_one_of_forall_exists_pow_rowSum_lt_one (hA.submatrixClass S) fun i ↦
-    exists_pow_rowSum_lt_one_of_reaches_compl hA S i (hreach i.1 i.2)
+    exists_pow_rowSum_lt_one_of_reaches_compl hA S i (hreach i.val i.property)
 
 end SenetaAndResolvent
 

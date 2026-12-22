@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
 
 import PaperLib.NumberTheory.Multiquadratic.KurodaFormula.Basic
+import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 import TauCeti.NumberTheory.NumberField.ClassNumber.SmallDiscriminant
 import TauCeti.NumberTheory.NumberField.Quadratic.RamifiedPrimesClassGroup
@@ -25,7 +26,7 @@ the explicit units $\eta_1 = \frac{\sqrt{2} + \sqrt{6}}{2}$ and $\eta_2 = \sqrt{
 ## Main declarations
 
 - `adjoin_integralSqrt_eq_top`, `classNumber_adjoin_sq_eq_one_of_le_nine`,
-  `classNumber_adjoin_lift_eq`, `norm_quadratic_of_sq_int`.
+  `classNumber_adjoin_lift_eq`.
 - `classNumber_eq_one_of_sq_eq_six`, `classNumber_adjoin_sqrt_two`,
   `classNumber_adjoin_sqrt_three`, `classNumber_adjoin_sqrt_six`.
 - `unitIndex_biquadraticSqrtTwoThree`, `classNumber_biquadraticSqrtTwoThree`,
@@ -104,24 +105,6 @@ theorem classNumber_adjoin_lift_eq {L : Type*} [Field L] [CharZero L]
   have hlift : IntermediateField.lift ℚ⟮z⟯ = ℚ⟮(z : L)⟯ := by rw [lift_adjoin_simple]
   exact ((liftAlgEquiv ℚ⟮z⟯).trans (equivOfEq hlift)).toRingEquiv.classNumber_eq
 
-/-- Norm formula $N_{F/\mathbb{Q}}(a + b r) = a^2 - d b^2$ in a quadratic number field $F$
-containing $r$ with $r^2 = d \in \mathbb{Z}$ non-square in $\mathbb{Q}$. -/
-theorem norm_quadratic_of_sq_int {F : Type*} [Field F] [NumberField F]
-    (hfin : finrank ℚ F = 2) {d : ℤ} {r : F} (hr : r ^ 2 = algebraMap ℤ F d)
-    (hnsq : ¬ IsSquare ((d : ℤ) : ℚ)) (a b : ℚ) :
-    Algebra.norm ℚ (algebraMap ℚ F a + algebraMap ℚ F b * r) = a ^ 2 - (d : ℚ) * b ^ 2 := by
-  let _ : Algebra.IsQuadraticExtension ℚ F := ⟨hfin⟩
-  let θ : 𝓞 F := NumberField.integralSqrt hr
-  have hmin := NumberField.minpoly_integralSqrt hr hnsq
-  let pb := PowerBasis.ofAdjoinEqTop' θ.isIntegral_coe.tower_top
-    (adjoin_integralSqrt_eq_top hfin hr hnsq)
-  have hpb := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb
-  rw [PowerBasis.ofAdjoinEqTop'_gen, ← pb.finrank, hfin,
-    NumberField.minpoly_rat_quadratic hmin] at hpb
-  have hnr : Algebra.norm ℚ r = -(d : ℚ) := by simpa [θ] using hpb
-  have htr : Algebra.trace ℚ F r = 0 := by simpa [θ] using trace_gen_eq_zero hmin
-  rw [Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul, htr, hnr]; ring
-
 /-- **Class number one of $\mathbb{Q}(\sqrt{6})$:** any quadratic number field containing a square
 root of $6$ has class number $1$. -/
 theorem classNumber_eq_one_of_sq_eq_six {F : Type*} [Field F] [NumberField F]
@@ -133,7 +116,7 @@ theorem classNumber_eq_one_of_sq_eq_six {F : Type*} [Field F] [NumberField F]
     ⟨(Int.isCoprime_iff_gcd_eq_one.mpr (by decide)).isRelPrime,
       Int.prime_two.squarefree, Int.prime_three.squarefree⟩
   have hnsq6 : ¬ IsSquare ((6 : ℤ) : ℚ) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one hsf6 (by decide)
+    hsf6.isSquare_intCast_rat_iff_eq_one.not.mpr (by decide)
   have hdisc : NumberField.discr F = 24 := by
     simpa using NumberField.discr_eq_four_mul_of_mod_four_ne_one
       (NumberField.minpoly_integralSqrt hrZ hnsq6)
@@ -153,11 +136,17 @@ theorem classNumber_eq_one_of_sq_eq_six {F : Type*} [Field F] [NumberField F]
     (inferInstance : Nonempty ((span {(2 : ℤ)} : Ideal ℤ).primesOver (𝓞 F)))
   let _ := hPprime; let _ := hPover
   have hnorm_α : (Algebra.norm ℤ (2 + θ : 𝓞 F)).natAbs = 2 := by
+    have : Algebra.IsQuadraticExtension ℚ F := ⟨hfin⟩
+    have hrQ : r ^ 2 = algebraMap ℚ F (6 : ℚ) := by simp [hr]
+    have hr_notMem : r ∉ Set.range (algebraMap ℚ F) := fun ⟨q, hq⟩ ↦
+      hnsq6 ⟨q, FaithfulSMul.algebraMap_injective ℚ F (by rw [map_mul, hq, ← sq, hrQ]; simp)⟩
     have hcoe : ((2 + θ : 𝓞 F) : F) = algebraMap ℚ F 2 + algebraMap ℚ F 1 * r := by
       rw [RingOfIntegers.coe_eq_algebraMap, map_add, map_ofNat,
         NumberField.algebraMap_integralSqrt]; simp
     have hnormQ : Algebra.norm ℚ ((2 + θ : 𝓞 F) : F) = -2 := by
-      rw [hcoe, norm_quadratic_of_sq_int hfin hrZ hnsq6]; norm_num
+      rw [hcoe, Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul_of_sq_eq
+        hr_notMem hrQ 1 2]
+      norm_num
     have hZ : Algebra.norm ℤ (2 + θ : 𝓞 F) = -2 := by
       exact_mod_cast (Algebra.coe_norm_int (2 + θ : 𝓞 F)).trans hnormQ
     rw [hZ]; rfl
@@ -173,7 +162,7 @@ theorem classNumber_eq_one_of_sq_eq_six {F : Type*} [Field F] [NumberField F]
 end QuadraticHelpers
 
 /-! ### 2. Worked totally real biquadratic evaluation on $\mathbb{Q}(\sqrt{2}, \sqrt{3})$
-(`\label{cor:mq-herglotz-biquadratic}`(c)(i)) -/
+( (c)(i)) -/
 
 section BiquadraticSqrtTwoThreeExamples
 
@@ -250,12 +239,12 @@ private lemma biquadraticSqrtTwoThree_herglotz_eval :
   have hpos := classNumber_pos BiquadraticSqrtTwoThree
   simp only [Finset.mem_insert, Finset.mem_singleton] at hQ_mem; omega
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(i)): $Q(\mathbb{Q}(\sqrt{2},
+/-- **Worked example ( (c)(i)): $Q(\mathbb{Q}(\sqrt{2},
 \sqrt{3})) = 4$.** -/
 theorem unitIndex_biquadraticSqrtTwoThree : unitIndex BiquadraticSqrtTwoThree = 4 :=
   biquadraticSqrtTwoThree_herglotz_eval.1
 
-/-- **Worked example (`\label{cor:mq-herglotz-biquadratic}`(c)(i)): $h(\mathbb{Q}(\sqrt{2},
+/-- **Worked example ( (c)(i)): $h(\mathbb{Q}(\sqrt{2},
 \sqrt{3})) = 1$.** -/
 theorem classNumber_biquadraticSqrtTwoThree : classNumber BiquadraticSqrtTwoThree = 1 :=
   biquadraticSqrtTwoThree_herglotz_eval.2

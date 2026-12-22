@@ -36,6 +36,11 @@ second-derivative ratio principle of Evans and Schulman on real intervals.
   `Variational.exists_strictConvexOn_secondDiff_div_unbounded`: pointwise ratio bound,
   extended-real and real supremum identities on `[0, 1]`, and an unbounded smooth strictly convex
   witness on `[0, 1]`.
+
+## References
+
+* Chenyang Sun, *Noise Quantification and Control in Circuits via Strong Data-Processing
+  Inequalities*, arXiv:2507.15108 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

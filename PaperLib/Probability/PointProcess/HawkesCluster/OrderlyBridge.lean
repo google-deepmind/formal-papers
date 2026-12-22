@@ -3,27 +3,28 @@ module
 public import PaperLib.Probability.PointProcess.CountingIntensity.Uniqueness
 public import PaperLib.Probability.PointProcess.HawkesCluster.ClusterLaplace
 public import Mathlib.Probability.Process.Predictable
+public import TauCeti.Probability.Process.Filtration.Comp
 
 import PaperLib.Probability.PointProcess.HawkesCluster.DyadicBridge
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
-import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Orderly Linear Hawkes Laplace-Transform Bridge and Gaussian Approximation Transfer
 
-Proves Laplace-transform determinacy on `[0, ∞)`, establishes the dyadic martingale-transform
-backward Volterra bridge equating the Laplace transform and law of `∫_{(0, T]} λ_s ds` for any
-orderly linear Hawkes process with `hawkesOakesIntegratedIntensity μ φ T` under
-`hawkesOakesLaw μ φ`, transfers both `1`-Wasserstein Gaussian approximation bounds verbatim, and
-provides an active witness.
+Derives random-variable Laplace-transform determinacy on `[0, ∞)` from
+`TauCeti.Measure.ext_of_mgf_eqOn_Iio`, establishes the dyadic martingale-transform backward
+Volterra bridge equating the Laplace transform and law of `∫_{(0, T]} λ_s ds` for any orderly
+linear Hawkes process with `hawkesOakesIntegratedIntensity μ φ T` under `hawkesOakesLaw μ φ`,
+transfers both `1`-Wasserstein Gaussian approximation bounds verbatim, and provides an active
+witness.
 
 ## Main declarations
 
-- `MeasureTheory.Measure.ext_of_integral_exp_neg_mul`,
-  `ProbabilityTheory.map_eq_of_forall_integral_exp_neg_mul_eq`,
+- `ProbabilityTheory.map_eq_of_forall_integral_exp_neg_mul_eq`,
   `ProbabilityTheory.exists_integral_exp_neg_mul_ne_of_ne`,
-  `ProbabilityTheory.filtrationNNReal`, `ProbabilityTheory.ae_ae_hawkesIntensity_of_forall_gt`,
+  `ProbabilityTheory.ae_ae_hawkesIntensity_of_forall_gt`,
   `ProbabilityTheory.ae_ae_hawkesIntensity_of_isStronglyPredictable`
 - `ProbabilityTheory.integral_exp_neg_mul_integratedIntensity_eq_of_ae`,
   `ProbabilityTheory.integral_exp_neg_mul_integratedIntensity_eq`,
@@ -44,92 +45,11 @@ public section
 noncomputable section
 
 open Filter Function MeasureTheory ProbabilityTheory Real Set TauCeti TauCeti.Probability
-open scoped ENNReal NNReal Polynomial Topology
+open scoped ENNReal NNReal Topology
 
-/-! ### 1. Laplace-Transform Determinacy for Nonnegative Finite Measures -/
-
-namespace MeasureTheory
-
-/-- **Laplace-transform determinacy for finite Borel measures on `[0, ∞)`:** two finite measures
-`μ, ν` on `ℝ` vanishing on `(-∞, 0)` with equal Laplace transforms on `[0, ∞)` are equal. -/
-theorem Measure.ext_of_integral_exp_neg_mul {μ ν : Measure ℝ} [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (hμ₀ : μ (Iio 0) = 0) (hν₀ : ν (Iio 0) = 0)
-    (hlap : ∀ θ : ℝ, 0 ≤ θ → ∫ x, Real.exp (-θ * x) ∂μ = ∫ x, Real.exp (-θ * x) ∂ν) : μ = ν := by
-  let K : Set ℝ := Icc 0 1
-  let Φ : ℝ → K := fun x ↦ ⟨Real.exp (-max x 0), (Real.exp_pos _).le,
-    Real.exp_le_one_iff.mpr (neg_nonpos.mpr (le_max_right _ _))⟩
-  have hΦ_c : Continuous Φ :=
-    Continuous.subtype_mk (Real.continuous_exp.comp (continuous_id.max continuous_const).neg) _
-  let μ' : Measure K := μ.map Φ; let ν' : Measure K := ν.map Φ
-  have : IsFiniteMeasure μ' := Measure.isFiniteMeasure_map μ Φ
-  have : IsFiniteMeasure ν' := Measure.isFiniteMeasure_map ν Φ
-  have hae_nn (ρ : Measure ℝ) (hρ₀ : ρ (Iio 0) = 0) : ∀ᵐ x ∂ρ, 0 ≤ x :=
-    ae_iff.mpr (measure_mono_null (fun _ hx ↦ not_le.mp hx) hρ₀)
-  have hpow (n : ℕ) : ∫ y : K, (y : ℝ) ^ n ∂μ' = ∫ y : K, (y : ℝ) ^ n ∂ν' := by
-    have hcongr (ρ : Measure ℝ) (hρ₀ : ρ (Iio 0) = 0) :
-        (fun x : ℝ ↦ (Φ x : ℝ) ^ n) =ᵐ[ρ] fun x ↦ Real.exp (-(n : ℝ) * x) :=
-      (hae_nn ρ hρ₀).mono fun x hx ↦ by
-        change (Real.exp (-max x 0)) ^ n = Real.exp (-(n : ℝ) * x)
-        rw [max_eq_left hx, ← Real.exp_nat_mul]; congr 1; ring
-    have hm : Measurable fun y : K ↦ (y : ℝ) ^ n := (continuous_subtype_val.pow n).measurable
-    rw [integral_map hΦ_c.measurable.aemeasurable hm.aestronglyMeasurable,
-      integral_map hΦ_c.measurable.aemeasurable hm.aestronglyMeasurable,
-      integral_congr_ae (hcongr μ hμ₀), integral_congr_ae (hcongr ν hν₀)]
-    exact hlap n (Nat.cast_nonneg n)
-  have hpoly (p : ℝ[X]) : ∫ y : K, p.eval (y : ℝ) ∂μ' = ∫ y : K, p.eval (y : ℝ) ∂ν' := by
-    have hsum_eq (ρ : Measure K) [IsFiniteMeasure ρ] :
-        ∫ y : K, p.eval (y : ℝ) ∂ρ = ∑ i ∈ p.support, p.coeff i * ∫ y : K, (y : ℝ) ^ i ∂ρ := by
-      rw [show (fun y : K ↦ p.eval (y : ℝ)) = fun y : K ↦ ∑ i ∈ p.support, p.coeff i * (y : ℝ) ^ i
-        from funext fun y ↦ by rw [Polynomial.eval_eq_sum]; rfl, integral_finsetSum]
-      · exact Finset.sum_congr rfl fun i _ ↦ integral_const_mul _ _
-      · exact fun i _ ↦ integrableOn_univ.mp ((continuous_const.mul
-          (continuous_subtype_val.pow i)).continuousOn.integrableOn_compact isCompact_univ)
-    rw [hsum_eq μ', hsum_eq ν']; exact Finset.sum_congr rfl fun i _ ↦ by rw [hpow i]
-  have hmap_eq : μ' = ν' := by
-    refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ eq_of_forall_dist_le fun ε hε ↦ ?_
-    let M : ℝ := μ'.real univ + ν'.real univ + 1; have hM_pos : 0 < M := by positivity
-    obtain ⟨p, hp⟩ :=
-      exists_polynomial_near_continuousMap 0 1 f.toContinuousMap (ε / M) (div_pos hε hM_pos)
-    have hp_int (ρ : Measure K) [IsFiniteMeasure ρ] :
-        Integrable (fun y : K ↦ p.eval (y : ℝ)) ρ := integrableOn_univ.mp
-      ((p.continuous.comp continuous_subtype_val).continuousOn.integrableOn_compact isCompact_univ)
-    have hdiff_le (ρ : Measure K) [IsFiniteMeasure ρ] :
-        |∫ y : K, f y ∂ρ - ∫ y : K, p.eval (y : ℝ) ∂ρ| ≤ (ε / M) * ρ.real univ := by
-      rw [← integral_sub (f.integrable ρ) (hp_int ρ)]
-      exact abs_integral_le_integral_abs.trans ((integral_mono
-        ((f.integrable ρ).sub (hp_int ρ)).abs (integrable_const _) fun y ↦ by
-          change |f y - p.eval (y : ℝ)| ≤ ε / M; rw [abs_sub_comm]
-          simpa [Real.norm_eq_abs] using
-            ((ContinuousMap.norm_lt_iff _ (div_pos hε hM_pos)).mp hp y).le).trans_eq
-        (by rw [integral_const, smul_eq_mul, mul_comm]))
-    rw [Real.dist_eq, show (∫ y, f y ∂μ') - ∫ y, f y ∂ν' = ((∫ y, f y ∂μ') -
-      ∫ y, p.eval (y : ℝ) ∂μ') - ((∫ y, f y ∂ν') - ∫ y, p.eval (y : ℝ) ∂ν') by rw [hpoly p]; ring]
-    have hM_le : (ε / M) * μ'.real univ + (ε / M) * ν'.real univ ≤ (ε / M) * M := by
-      rw [← mul_add]; exact mul_le_mul_of_nonneg_left (by simp only [M]; linarith) (by positivity)
-    exact (((abs_sub _ _).trans (add_le_add (hdiff_le μ') (hdiff_le ν'))).trans hM_le).trans_eq
-      (div_mul_cancel₀ ε hM_pos.ne')
-  let ψ : K → ℝ := fun y ↦ if 0 < (y : ℝ) then -Real.log (y : ℝ) else 0
-  have hψ_m : Measurable ψ := (continuous_subtype_val.measurable.log).neg.ite
-    (measurableSet_lt measurable_const continuous_subtype_val.measurable) measurable_const
-  have hinv (ρ : Measure ℝ) (hρ₀ : ρ (Iio 0) = 0) : (ψ ∘ Φ) =ᵐ[ρ] id :=
-    (hae_nn ρ hρ₀).mono fun x hx ↦ by
-      dsimp only [Function.comp_apply, ψ, Φ, id_eq]
-      rw [ite_eq_left_iff.mpr fun h ↦ absurd (Real.exp_pos _) h, max_eq_left hx, Real.log_exp,
-        neg_neg]
-  calc μ = μ.map (ψ ∘ Φ) := Measure.map_id.symm.trans (Measure.map_congr (hinv μ hμ₀).symm)
-    _ = ν.map (ψ ∘ Φ) := by
-        rw [← Measure.map_map hψ_m hΦ_c.measurable, show μ.map Φ = ν.map Φ from hmap_eq,
-          Measure.map_map hψ_m hΦ_c.measurable]
-    _ = ν := (Measure.map_congr (hinv ν hν₀)).trans Measure.map_id
-
-end MeasureTheory
+/-! ### 1. Laplace-Transform Determinacy for Nonnegative Random Variables -/
 
 namespace ProbabilityTheory
-
-private lemma measure_map_Iio_zero {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ℝ}
-    (hZ_m : AEMeasurable Z P) (hZ_nn : ∀ᵐ ω ∂P, 0 ≤ Z ω) : (P.map Z) (Iio 0) = 0 := by
-  rw [Measure.map_apply_of_aemeasurable hZ_m measurableSet_Iio]
-  exact measure_mono_null (fun _ hω ↦ not_le.mpr hω) (ae_iff.mp hZ_nn)
 
 /-- **Laplace-transform determinacy for nonnegative random variables:** if `X, Y` are a.s.
 nonnegative on finite measure spaces and `∫ exp (-θ * X) = ∫ exp (-θ * Y)` for all `θ ≥ 0`, then
@@ -142,13 +62,13 @@ theorem map_eq_of_forall_integral_exp_neg_mul_eq {Ω₁ Ω₂ : Type*} [Measurab
     P₁.map X = P₂.map Y := by
   have : IsFiniteMeasure (P₁.map X) := Measure.isFiniteMeasure_map P₁ X
   have : IsFiniteMeasure (P₂.map Y) := Measure.isFiniteMeasure_map P₂ Y
-  refine Measure.ext_of_integral_exp_neg_mul (measure_map_Iio_zero hX_m hX_nn)
-    (measure_map_Iio_zero hY_m hY_nn) fun θ hθ ↦ ?_
-  have hm : Measurable fun x : ℝ ↦ Real.exp (-θ * x) := (measurable_const.mul measurable_id).exp
-  rw [integral_map hX_m hm.aestronglyMeasurable, integral_map hY_m hm.aestronglyMeasurable]
-  exact hlap θ hθ
+  refine TauCeti.Measure.ext_of_mgf_eqOn_Iio
+    ((ae_map_iff hX_m measurableSet_Ici).mpr hX_nn)
+    ((ae_map_iff hY_m measurableSet_Ici).mpr hY_nn) fun t ht ↦ ?_
+  rw [mgf_id_map hX_m, mgf_id_map hY_m, mgf, mgf]
+  simpa only [neg_neg] using hlap (-t) (neg_nonneg.mpr (le_of_lt ht))
 
-/-- Separating witness for `Measure.ext_of_integral_exp_neg_mul`: distinct Dirac measures on
+/-- Separating witness for Laplace-transform determinacy on `[0, ∞)`: distinct Dirac measures on
 `[0, ∞)` have distinct Laplace transforms. -/
 theorem exists_integral_exp_neg_mul_ne_of_ne :
     ∃ (μ ν : Measure ℝ), IsProbabilityMeasure μ ∧ IsProbabilityMeasure ν ∧ μ (Iio 0) = 0 ∧
@@ -158,11 +78,6 @@ theorem exists_integral_exp_neg_mul_ne_of_ne :
   simp [ne_comm.mp (Real.exp_lt_one_iff.mpr (by norm_num : (-1 : ℝ) < 0)).ne]
 
 /-! ### 2. Measurability and Fubini Bridge for Hawkes Self-Excitation Equations -/
-
-/-- Restriction of a real-indexed filtration `ℱ : Filtration ℝ m` to `ℝ≥0`. -/
-abbrev filtrationNNReal {Ω : Type*} {m : MeasurableSpace Ω} (ℱ : Filtration ℝ m) :
-    Filtration ℝ≥0 m :=
-  ⟨fun t : ℝ≥0 ↦ ℱ (t : ℝ), fun _ _ h ↦ ℱ.mono h, fun t ↦ ℱ.le t⟩
 
 private lemma measurable_countingJumpTime_of_adapted {Ω : Type*} {m : MeasurableSpace Ω}
     {ℱ : Filtration ℝ m} {M : Ω → Measure ℝ}
@@ -249,21 +164,19 @@ theorem ae_ae_hawkesIntensity_of_isStronglyPredictable {Ω : Type*} {m : Measura
     {lam : ℝ → Ω → ℝ} {μ φ : ℝ → ℝ} {T : ℝ} (hord : IsOrderlyCountingMeasure M P)
     (hM_adap : ∀ s ≥ 0, Measurable[ℱ s] (fun ω ↦ M ω (Ioc 0 s)))
     (hμ_m : Measurable μ) (hφ_m : Measurable φ)
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     ∀ᵐ ω ∂P, ∀ᵐ s ∂(volume.restrict (Ioc 0 T)),
       lam s ω = μ s + ∫ r in Ioo 0 s, φ (s - r) ∂(M ω) := by
   have hlam_nn_m : Measurable (fun p : ℝ≥0 × Ω ↦ lam (p.1 : ℝ) p.2) :=
-    (hlam_pred.mono (measurableSpace_le_predictable_of_measurableSet
-      (fun _ hA ↦ (measurableSet_singleton (0 : ℝ≥0)).prod ((filtrationNNReal ℱ).le ⊥ _ hA))
-      (fun i _ hA ↦ measurableSet_Ioi.prod ((filtrationNNReal ℱ).le i _ hA)))).measurable
-  let clamp : ℝ × Ω → ℝ≥0 × Ω := fun q ↦ (⟨max q.1 0, le_max_right _ _⟩, q.2)
+    (hlam_pred.mono (Filtration.predictable_le_prod _)).measurable
+  let clamp : ℝ × Ω → ℝ≥0 × Ω := fun q ↦ (Real.toNNReal q.1, q.2)
   have hclamp_m : Measurable clamp :=
-    ((measurable_fst.max measurable_const).subtype_mk).prodMk measurable_snd
+    (measurable_real_toNNReal.comp measurable_fst).prodMk measurable_snd
   have hae_eq : Function.uncurry lam =ᵐ[(volume.restrict (Ioc 0 T)).prod P]
       fun q ↦ lam (clamp q).1 q.2 :=
     (Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)).mono
-      fun q hq ↦ by simp only [clamp, Function.uncurry, max_eq_left hq.1.le]; rfl
+      fun q hq ↦ by simp only [clamp, Function.uncurry, Real.coe_toNNReal _ hq.1.le]
   exact ae_ae_hawkesIntensity_of_forall_gt hord hM_adap hμ_m hφ_m
     ((hlam_nn_m.comp hclamp_m).aestronglyMeasurable.congr hae_eq.symm) hlam
 
@@ -423,7 +336,7 @@ theorem integral_exp_neg_mul_integratedIntensity_eq_of_ae {T θ : ℝ} (hθ : 0 
 /-- **Laplace-transform equality for predictable orderly linear Hawkes processes.** -/
 theorem integral_exp_neg_mul_integratedIntensity_eq {T θ : ℝ} (hθ : 0 ≤ θ)
     (hμi : IntegrableOn μ (Ioc 0 T))
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     ∫ ω, Real.exp (-θ * integratedIntensity lam T ω) ∂P =
         ∫ ξ, Real.exp (-θ * hawkesOakesIntegratedIntensity μ φ T ξ) ∂hawkesOakesLaw μ φ ∧
@@ -448,7 +361,7 @@ theorem map_integratedIntensity_eq_hawkesOakes_of_ae {T : ℝ} (hμi : Integrabl
 
 /-- **Equality in law of integrated intensities (predictable form).** -/
 theorem map_integratedIntensity_eq_hawkesOakes {T : ℝ} (hμi : IntegrableOn μ (Ioc 0 T))
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     P.map (integratedIntensity lam T) =
       (hawkesOakesLaw μ φ).map (hawkesOakesIntegratedIntensity μ φ T) :=
@@ -473,7 +386,7 @@ theorem integral_integratedIntensity_eq_hawkesOakes_of_ae {T : ℝ} (hμi : Inte
 
 /-- **Equality of mean integrated intensities (predictable form).** -/
 theorem integral_integratedIntensity_eq_hawkesOakes {T : ℝ} (hμi : IntegrableOn μ (Ioc 0 T))
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     ∫ ω, integratedIntensity lam T ω ∂P =
       ∫ ξ, hawkesOakesIntegratedIntensity μ φ T ξ ∂hawkesOakesLaw μ φ :=
@@ -505,7 +418,7 @@ theorem map_centered_integratedIntensity_div_sqrt_eq_hawkesOakes_of_ae {T : ℝ}
 /-- **Equality in law of normalized centered integrated intensities (predictable form).** -/
 theorem map_centered_integratedIntensity_div_sqrt_eq_hawkesOakes {T : ℝ}
     (hμi : IntegrableOn μ (Ioc 0 T))
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     let meanP := ∫ ω, integratedIntensity lam T ω ∂P
     let meanHO := ∫ ξ, hawkesOakesIntegratedIntensity μ φ T ξ ∂hawkesOakesLaw μ φ
@@ -536,7 +449,7 @@ theorem wassersteinEDist_linearHawkes_le_of_ae {T σ : ℝ} (hT : 0 < T)
 /-- **Inhomogeneous `1`-Wasserstein Gaussian approximation (predictable form).** -/
 theorem wassersteinEDist_linearHawkes_le {T σ : ℝ} (hT : 0 < T) (hμi : IntegrableOn μ (Ioc 0 T))
     (hσ : 0 < σ)
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ t + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     let mean := ∫ ω, integratedIntensity lam T ω ∂P; let ψ := halfLineResolvent φ
     let m := ∫ t in Ici 0, φ t
@@ -568,7 +481,7 @@ verbatim transfer of `exists_wassersteinEDist_hawkesOakes_const_le_of_resolvent`
 theorem exists_wassersteinEDist_linearHawkes_const_le_of_resolvent {ψ : ℝ → ℝ}
     (hψ : Measurable ψ) (hψ₀ : ∀ x ≥ 0, 0 ≤ ψ x) (hψi : IntegrableOn ψ (Ici 0))
     (hres : ∀ᵐ x ∂(volume.restrict (Ici 0)), ψ x = φ x + halfLineConv ψ φ x) {μ₀ : ℝ} (hμ₀ : 0 < μ₀)
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ₀ + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     let σ := Real.sqrt ((μ₀ / (1 - ∫ t in Ici 0, φ t)) * (∫ x in Ici 0, ψ x) ^ 2)
     0 < σ ∧ σ ^ 2 = μ₀ * (∫ t in Ici 0, φ t) ^ 2 / (1 - ∫ t in Ici 0, φ t) ^ 3 ∧
@@ -587,7 +500,7 @@ theorem exists_wassersteinEDist_linearHawkes_const_le_of_resolvent {ψ : ℝ →
 
 /-- **Homogeneous `1`-Wasserstein Gaussian approximation** using `halfLineResolvent φ`. -/
 theorem exists_wassersteinEDist_linearHawkes_const_le {μ₀ : ℝ} (hμ₀ : 0 < μ₀)
-    (hlam_pred : IsStronglyPredictable (filtrationNNReal ℱ) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
+    (hlam_pred : IsStronglyPredictable (ℱ.comp NNReal.coe_mono) (fun t : ℝ≥0 ↦ lam (t : ℝ)))
     (hlam : ∀ t > 0, ∀ᵐ ω ∂P, lam t ω = μ₀ + ∫ s in Ioo 0 t, φ (t - s) ∂(M ω)) :
     let ψ := halfLineResolvent φ
     let σ := Real.sqrt ((μ₀ / (1 - ∫ t in Ici 0, φ t)) * (∫ x in Ici 0, ψ x) ^ 2)

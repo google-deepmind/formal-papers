@@ -33,6 +33,11 @@ Levenshtein's (1970) binary 2-burst-deletion codes under standard Lean axioms.
 * `InformationTheory.Coding.runIndexList_example_witness`,
   `InformationTheory.Coding.card_burstDeletionBall_example_witness`,
   `InformationTheory.Coding.levenshteinTwoBurstCode_separation_witness`: concrete witnesses.
+
+## References
+
+* Ziyang Lu, Yiwei Zhang, *t-Deletion-s-Insertion-Burst Correcting Codes*, arXiv:2201.10259
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,13 +252,13 @@ theorem runSyndrome_def {n : ℕ} {α : Type*} [DecidableEq α] (x : Fin n → �
 /-- Summation formula for `runSyndrome x` over `Fin n`. -/
 theorem runSyndrome_eq_sum {n : ℕ} {α : Type*} [DecidableEq α] (x : Fin n → α) :
     runSyndrome x = ∑ k : Fin n,
-      (runIndexList (List.ofFn x))[k.1]'(by
+      (runIndexList (List.ofFn x))[k.val]'(by
         rw [runIndexList_length, List.length_ofFn]; exact k.isLt) := by
   rw [runSyndrome_def, runSyndromeList_def]
   have hlen : (runIndexList (List.ofFn x)).length = n := by
     rw [runIndexList_length, List.length_ofFn]
   have hof : runIndexList (List.ofFn x) =
-      List.ofFn fun k : Fin n ↦ (runIndexList (List.ofFn x))[k.1]'(by omega) :=
+      List.ofFn fun k : Fin n ↦ (runIndexList (List.ofFn x))[k.val]'(by omega) :=
     List.ext_getElem (by simp [hlen]) fun i hi₁ hi₂ ↦ by simp
   conv_lhs => rw [hof]
   rw [List.sum_ofFn]
@@ -312,48 +317,48 @@ private lemma eq_of_pairwise_lt_of_mem_iff {α : Type*} [LinearOrder α]
 
 /-- Index bound ensuring `r.1 + t.1 * m < n` for entries of `arrayRow x m r`. -/
 theorem arrayRow_idx_lt {n m : ℕ} (r : Fin m)
-    (t : Fin ((n - r.1 + m - 1) / m)) : r.1 + t.1 * m < n := by
+    (t : Fin ((n - r.val + m - 1) / m)) : r.val + t.val * m < n := by
   have hm : 0 < m := r.pos
   have ht := t.isLt
-  by_cases hn : n ≤ r.1
-  · have h0 : (n - r.1 + m - 1) / m = 0 := by
+  by_cases hn : n ≤ r.val
+  · have h0 : (n - r.val + m - 1) / m = 0 := by
       rw [Nat.sub_eq_zero_of_le hn, Nat.zero_add]
       exact Nat.div_eq_of_lt (by omega)
     omega
-  · have hmul : (t.1 + 1) * m ≤ n - r.1 + m - 1 :=
+  · have hmul : (t.val + 1) * m ≤ n - r.val + m - 1 :=
       (Nat.mul_le_mul_right m (Nat.succ_le_of_lt ht)).trans (Nat.div_mul_le_self _ m)
-    have h1 : t.1 * m + m ≤ n - r.1 + m - 1 := by simpa [Nat.succ_mul] using hmul
+    have h1 : t.val * m + m ≤ n - r.val + m - 1 := by simpa [Nat.succ_mul] using hmul
     omega
 
 /-- The `r`-th mod-`m` residue row of `x : Fin n → α`, listing `x j` for all `j : Fin n` with
 `j.1 % m = r.1` in increasing order of `j`. -/
 def arrayRow {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r : Fin m) : List α :=
-  ((List.finRange n).filter fun j ↦ j.1 % m = r.1).map x
+  ((List.finRange n).filter fun j ↦ j.val % m = r.val).map x
 
 theorem arrayRow_def {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r : Fin m) :
-    arrayRow x m r = ((List.finRange n).filter fun j ↦ j.1 % m = r.1).map x := by rfl
+    arrayRow x m r = ((List.finRange n).filter fun j ↦ j.val % m = r.val).map x := by rfl
 
 private lemma finRange_filter_mod_eq {n m : ℕ} (r : Fin m) :
-    ((List.finRange n).filter fun j ↦ j.1 % m = r.1) =
-      List.ofFn fun t : Fin ((n - r.1 + m - 1) / m) ↦
-        ⟨r.1 + t.1 * m, arrayRow_idx_lt r t⟩ := by
+    ((List.finRange n).filter fun j ↦ j.val % m = r.val) =
+      List.ofFn fun t : Fin ((n - r.val + m - 1) / m) ↦
+        ⟨r.val + t.val * m, arrayRow_idx_lt r t⟩ := by
   have hm : 0 < m := r.pos
-  have h1 : ((List.finRange n).filter fun j ↦ j.1 % m = r.1).Pairwise (· < ·) :=
+  have h1 : ((List.finRange n).filter fun j ↦ j.val % m = r.val).Pairwise (· < ·) :=
     List.Pairwise.filter _ (List.pairwise_iff_getElem.mpr fun _ _ _ _ hij ↦ by
       simpa [Fin.lt_def] using hij)
-  have h2 : (List.ofFn fun t : Fin ((n - r.1 + m - 1) / m) ↦
-      (⟨r.1 + t.1 * m, arrayRow_idx_lt r t⟩ : Fin n)).Pairwise (· < ·) :=
+  have h2 : (List.ofFn fun t : Fin ((n - r.val + m - 1) / m) ↦
+      (⟨r.val + t.val * m, arrayRow_idx_lt r t⟩ : Fin n)).Pairwise (· < ·) :=
     List.pairwise_ofFn.mpr fun _ _ hab ↦
-      Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_right (Fin.lt_def.mp hab) hm) r.1
+      Nat.add_lt_add_left (Nat.mul_lt_mul_of_pos_right (Fin.lt_def.mp hab) hm) r.val
   refine eq_of_pairwise_lt_of_mem_iff h1 h2 fun a ↦ ?_
   simp only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq, List.mem_ofFn]
   constructor
   · intro ha
-    have hdiv := (Nat.div_add_mod a.1 m).symm
+    have hdiv := (Nat.div_add_mod a.val m).symm
     rw [ha, Nat.mul_comm] at hdiv
     have := a.isLt
-    have hq_mul : (a.1 / m + 1) * m ≤ n - r.1 + m - 1 := by rw [Nat.succ_mul]; omega
-    exact ⟨⟨a.1 / m, Nat.lt_of_succ_le ((Nat.le_div_iff_mul_le hm).mpr hq_mul)⟩,
+    have hq_mul : (a.val / m + 1) * m ≤ n - r.val + m - 1 := by rw [Nat.succ_mul]; omega
+    exact ⟨⟨a.val / m, Nat.lt_of_succ_le ((Nat.le_div_iff_mul_le hm).mpr hq_mul)⟩,
       Fin.ext (by dsimp; omega)⟩
   · rintro ⟨t, rfl⟩
     dsimp
@@ -361,25 +366,25 @@ private lemma finRange_filter_mod_eq {n m : ℕ} (r : Fin m) :
 
 /-- Explicit `List.ofFn` representation of `arrayRow x m r`. -/
 theorem arrayRow_eq_ofFn {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r : Fin m) :
-    arrayRow x m r = List.ofFn fun t : Fin ((n - r.1 + m - 1) / m) ↦
-      x ⟨r.1 + t.1 * m, arrayRow_idx_lt r t⟩ := by
+    arrayRow x m r = List.ofFn fun t : Fin ((n - r.val + m - 1) / m) ↦
+      x ⟨r.val + t.val * m, arrayRow_idx_lt r t⟩ := by
   rw [arrayRow_def, finRange_filter_mod_eq, List.map_ofFn]
   rfl
 
 @[simp, grind =]
 theorem length_arrayRow {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r : Fin m) :
-    (arrayRow x m r).length = (n - r.1 + m - 1) / m := by
+    (arrayRow x m r).length = (n - r.val + m - 1) / m := by
   rw [arrayRow_eq_ofFn, List.length_ofFn]
 
 /-- Indexing into `arrayRow x m r` at step `t` reads `x ⟨r.1 + t * m, _⟩`. -/
 theorem getElem_arrayRow {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r : Fin m)
     {t : ℕ} (ht : t < (arrayRow x m r).length) :
     (arrayRow x m r)[t]'ht =
-      x ⟨r.1 + t * m, arrayRow_idx_lt r ⟨t, (length_arrayRow x m r) ▸ ht⟩⟩ := by
-  have ht' : t < (n - r.1 + m - 1) / m := (length_arrayRow x m r) ▸ ht
+      x ⟨r.val + t * m, arrayRow_idx_lt r ⟨t, (length_arrayRow x m r) ▸ ht⟩⟩ := by
+  have ht' : t < (n - r.val + m - 1) / m := (length_arrayRow x m r) ▸ ht
   have h1 : (arrayRow x m r)[t]'ht =
-      (List.ofFn fun s : Fin ((n - r.1 + m - 1) / m) ↦
-        x ⟨r.1 + s.1 * m, arrayRow_idx_lt r s⟩)[t]'(by simp [ht']) := by
+      (List.ofFn fun s : Fin ((n - r.val + m - 1) / m) ↦
+        x ⟨r.val + s.val * m, arrayRow_idx_lt r s⟩)[t]'(by simp [ht']) := by
     congr 1
     exact arrayRow_eq_ofFn x m r
   rw [h1, List.getElem_ofFn]
@@ -388,14 +393,14 @@ theorem getElem_arrayRow {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (r 
 theorem sum_arrayRow_length {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (hm : 0 < m) :
     ∑ r : Fin m, (arrayRow x m r).length = n := by
   have hlen : ∀ r : Fin m, (arrayRow x m r).length =
-      (Finset.univ.filter fun j : Fin n ↦ j.1 % m = r.1).card := fun r ↦ by
+      (Finset.univ.filter fun j : Fin n ↦ j.val % m = r.val).card := fun r ↦ by
     rw [arrayRow_def, List.length_map,
       ← List.toFinset_card_of_nodup ((List.nodup_finRange n).filter _)]
     congr 1; ext j; simp
   simp_rw [hlen]
   have hfib := Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset (Fin n)))
     (t := (Finset.univ : Finset (Fin m)))
-    (f := fun j : Fin n ↦ (⟨j.1 % m, Nat.mod_lt j.1 hm⟩ : Fin m))
+    (f := fun j : Fin n ↦ (⟨j.val % m, Nat.mod_lt j.val hm⟩ : Fin m))
     (fun _ _ ↦ Finset.mem_univ _)
   rw [Finset.card_univ, Fintype.card_fin] at hfib
   refine Eq.trans ?_ hfib.symm
@@ -413,7 +418,7 @@ theorem arrayRow_length_pos {n : ℕ} {α : Type*} (x : Fin n → α) {m : ℕ} 
 
 private lemma card_adj_ne_eq_runCount_sub_one {α : Type*} [DecidableEq α] (l : List α) :
     (Finset.univ.filter fun t : Fin (l.length - 1) ↦
-      l[t.1]'(by omega) ≠ l[t.1 + 1]'(by omega)).card = l.runCount - 1 := by
+      l[t.val]'(by omega) ≠ l[t.val + 1]'(by omega)).card = l.runCount - 1 := by
   induction l with
   | nil => simp
   | cons a tl ih =>
@@ -423,17 +428,17 @@ private lemma card_adj_ne_eq_runCount_sub_one {α : Type*} [DecidableEq α] (l :
       have hpos : 0 < (b :: xs).runCount := List.runCount_pos_iff.mpr (List.cons_ne_nil b xs)
       rw [Finset.card_filter] at ih ⊢
       change (∑ i : Fin (xs.length + 1),
-          if (a :: b :: xs)[i.1]'(by simp only [List.length_cons]; omega) ≠
-            (a :: b :: xs)[i.1 + 1]'(by simp only [List.length_cons]; omega) then 1 else 0) =
+          if (a :: b :: xs)[i.val]'(by simp only [List.length_cons]; omega) ≠
+            (a :: b :: xs)[i.val + 1]'(by simp only [List.length_cons]; omega) then 1 else 0) =
         (a :: b :: xs).runCount - 1
       change (∑ i : Fin xs.length,
-          if (b :: xs)[i.1]'(by simp only [List.length_cons]; omega) ≠
-            (b :: xs)[i.1 + 1]'(by simp only [List.length_cons]; omega) then 1 else 0) =
+          if (b :: xs)[i.val]'(by simp only [List.length_cons]; omega) ≠
+            (b :: xs)[i.val + 1]'(by simp only [List.length_cons]; omega) then 1 else 0) =
         (b :: xs).runCount - 1 at ih
       rw [Fin.sum_univ_succ]
       have htail : (∑ i : Fin xs.length,
-          if (a :: b :: xs)[i.succ.1]'(by simp only [List.length_cons, Fin.val_succ]; omega) ≠
-            (a :: b :: xs)[i.succ.1 + 1]'(by
+          if (a :: b :: xs)[i.succ.val]'(by simp only [List.length_cons, Fin.val_succ]; omega) ≠
+            (a :: b :: xs)[i.succ.val + 1]'(by
               simp only [List.length_cons, Fin.val_succ]; omega) then 1 else 0) =
           (b :: xs).runCount - 1 := ih
       rw [htail, List.runCount_cons_cons]
@@ -444,15 +449,15 @@ private lemma card_adj_ne_eq_runCount_sub_one {α : Type*} [DecidableEq α] (l :
 
 private lemma card_adj_eq_eq_length_sub_runCount {α : Type*} [DecidableEq α] (l : List α) :
     (Finset.univ.filter fun t : Fin (l.length - 1) ↦
-      l[t.1]'(by omega) = l[t.1 + 1]'(by omega)).card = l.length - l.runCount := by
+      l[t.val]'(by omega) = l[t.val + 1]'(by omega)).card = l.length - l.runCount := by
   cases l with
   | nil => simp
   | cons a tl =>
     have hpart := Finset.card_filter_add_card_filter_not
       (s := (Finset.univ : Finset (Fin ((a :: tl).length - 1))))
-      (p := fun t ↦ (a :: tl)[t.1]'(by omega) = (a :: tl)[t.1 + 1]'(by omega))
+      (p := fun t ↦ (a :: tl)[t.val]'(by omega) = (a :: tl)[t.val + 1]'(by omega))
     have hne : (Finset.univ.filter fun t : Fin ((a :: tl).length - 1) ↦
-        ¬((a :: tl)[t.1]'(by omega) = (a :: tl)[t.1 + 1]'(by omega))).card =
+        ¬((a :: tl)[t.val]'(by omega) = (a :: tl)[t.val + 1]'(by omega))).card =
         (a :: tl).runCount - 1 := card_adj_ne_eq_runCount_sub_one (a :: tl)
     have hle := List.runCount_le_length (a :: tl)
     have hpos : 0 < (a :: tl).runCount := List.runCount_pos_iff.mpr (List.cons_ne_nil a tl)
@@ -460,72 +465,72 @@ private lemma card_adj_eq_eq_length_sub_runCount {α : Type*} [DecidableEq α] (
     omega
 
 private lemma arrayRow_adj_idx_lt {n m : ℕ} {α : Type*} {x : Fin n → α} {r : Fin m}
-    (t : Fin ((arrayRow x m r).length - 1)) : r.1 + t.1 * m < n - m := by
+    (t : Fin ((arrayRow x m r).length - 1)) : r.val + t.val * m < n - m := by
   have hm : 0 < m := r.pos
   have hlen := length_arrayRow x m r
-  have ht : t.1 + 1 < (n - r.1 + m - 1) / m := by have := t.isLt; omega
-  have hmul : (t.1 + 2) * m ≤ n - r.1 + m - 1 :=
+  have ht : t.val + 1 < (n - r.val + m - 1) / m := by have := t.isLt; omega
+  have hmul : (t.val + 2) * m ≤ n - r.val + m - 1 :=
     (Nat.mul_le_mul_right m (Nat.succ_le_of_lt ht)).trans (Nat.div_mul_le_self _ m)
-  have h1 : t.1 * m + 2 * m ≤ n - r.1 + m - 1 := by simpa [Nat.add_mul] using hmul
+  have h1 : t.val * m + 2 * m ≤ n - r.val + m - 1 := by simpa [Nat.add_mul] using hmul
   omega
 
 private lemma arrayRow_adj_div_lt {n m : ℕ} {α : Type*} {x : Fin n → α} {r : Fin m}
-    (j : Fin (n - m)) (hmod : j.1 % m = r.1) :
-    j.1 / m < (arrayRow x m r).length - 1 := by
+    (j : Fin (n - m)) (hmod : j.val % m = r.val) :
+    j.val / m < (arrayRow x m r).length - 1 := by
   have hm : 0 < m := r.pos
   rw [length_arrayRow]
-  have hj_lt : j.1 + m < n := by have := j.isLt; omega
-  have hdiv := (Nat.div_add_mod j.1 m).symm
+  have hj_lt : j.val + m < n := by have := j.isLt; omega
+  have hdiv := (Nat.div_add_mod j.val m).symm
   rw [hmod, Nat.mul_comm] at hdiv
-  have hmul : (j.1 / m + 2) * m ≤ n - r.1 + m - 1 := by rw [Nat.add_mul]; omega
-  have hle : j.1 / m + 2 ≤ (n - r.1 + m - 1) / m := (Nat.le_div_iff_mul_le hm).mpr hmul
+  have hmul : (j.val / m + 2) * m ≤ n - r.val + m - 1 := by rw [Nat.add_mul]; omega
+  have hle : j.val / m + 2 ≤ (n - r.val + m - 1) / m := (Nat.le_div_iff_mul_le hm).mpr hmul
   omega
 
 private lemma card_arrayRow_adj_pred {n m : ℕ} {α : Type*} (x : Fin n → α) (r : Fin m)
     (P : α → α → Prop) [DecidableRel P] :
     (Finset.univ.filter fun j : Fin (n - m) ↦
-      j.1 % m = r.1 ∧ P (x ⟨j.1, by omega⟩) (x ⟨j.1 + m, by omega⟩)).card =
+      j.val % m = r.val ∧ P (x ⟨j.val, by omega⟩) (x ⟨j.val + m, by omega⟩)).card =
       (Finset.univ.filter fun t : Fin ((arrayRow x m r).length - 1) ↦
-        P ((arrayRow x m r)[t.1]'(by omega))
-          ((arrayRow x m r)[t.1 + 1]'(by omega))).card := by
+        P ((arrayRow x m r)[t.val]'(by omega))
+          ((arrayRow x m r)[t.val + 1]'(by omega))).card := by
   symm
   refine Finset.card_bij
-    (fun t _ ↦ (⟨r.1 + t.1 * m, arrayRow_adj_idx_lt t⟩ : Fin (n - m)))
+    (fun t _ ↦ (⟨r.val + t.val * m, arrayRow_adj_idx_lt t⟩ : Fin (n - m)))
     (fun t ht ↦ ?_) (fun t₁ _ t₂ _ h ↦ ?_) (fun j hj ↦ ?_)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
     refine ⟨by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt], ?_⟩
-    rw [getElem_arrayRow x m r (t := t.1) (by omega),
-      getElem_arrayRow x m r (t := t.1 + 1) (by omega)] at ht
-    have hlt : r.1 + t.1 * m + m < n := by have := arrayRow_adj_idx_lt t; omega
-    have hsnd : (⟨r.1 + t.1 * m + m, hlt⟩ : Fin n) =
-        ⟨r.1 + (t.1 + 1) * m, arrayRow_idx_lt r ⟨t.1 + 1, by
+    rw [getElem_arrayRow x m r (t := t.val) (by omega),
+      getElem_arrayRow x m r (t := t.val + 1) (by omega)] at ht
+    have hlt : r.val + t.val * m + m < n := by have := arrayRow_adj_idx_lt t; omega
+    have hsnd : (⟨r.val + t.val * m + m, hlt⟩ : Fin n) =
+        ⟨r.val + (t.val + 1) * m, arrayRow_idx_lt r ⟨t.val + 1, by
           rw [← length_arrayRow x m r]; omega⟩⟩ :=
       Fin.ext (by dsimp; ring)
     rw [hsnd]
     exact ht
   · exact Fin.ext (Nat.eq_of_mul_eq_mul_right r.pos (Nat.add_left_cancel (congrArg Fin.val h)))
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    have hdiv : r.1 + (j.1 / m) * m = j.1 := by
-      have := (Nat.div_add_mod j.1 m).symm
+    have hdiv : r.val + (j.val / m) * m = j.val := by
+      have := (Nat.div_add_mod j.val m).symm
       rw [hj.1, Nat.mul_comm, Nat.add_comm] at this
       exact this.symm
     have hm : 0 < m := r.pos
-    have hlt_j : j.1 + m < n := by have := j.isLt; omega
-    have hdiv_lt : j.1 / m + 1 < (n - r.1 + m - 1) / m := by
+    have hlt_j : j.val + m < n := by have := j.isLt; omega
+    have hdiv_lt : j.val / m + 1 < (n - r.val + m - 1) / m := by
       have h := arrayRow_adj_div_lt (x := x) j hj.1
       rw [length_arrayRow] at h
       exact Nat.add_lt_of_lt_sub h
-    have h1 : (⟨r.1 + (j.1 / m) * m,
-        arrayRow_idx_lt r ⟨j.1 / m, Nat.lt_of_succ_lt hdiv_lt⟩⟩ : Fin n) =
-        ⟨j.1, by omega⟩ := Fin.ext (by dsimp; exact hdiv)
-    have h2 : (⟨r.1 + (j.1 / m + 1) * m,
-        arrayRow_idx_lt r ⟨j.1 / m + 1, hdiv_lt⟩⟩ : Fin n) = ⟨j.1 + m, hlt_j⟩ :=
+    have h1 : (⟨r.val + (j.val / m) * m,
+        arrayRow_idx_lt r ⟨j.val / m, Nat.lt_of_succ_lt hdiv_lt⟩⟩ : Fin n) =
+        ⟨j.val, by omega⟩ := Fin.ext (by dsimp; exact hdiv)
+    have h2 : (⟨r.val + (j.val / m + 1) * m,
+        arrayRow_idx_lt r ⟨j.val / m + 1, hdiv_lt⟩⟩ : Fin n) = ⟨j.val + m, hlt_j⟩ :=
       Fin.ext (by dsimp; rw [Nat.add_mul, Nat.one_mul]; omega)
-    refine ⟨⟨j.1 / m, arrayRow_adj_div_lt (x := x) j hj.1⟩,
+    refine ⟨⟨j.val / m, arrayRow_adj_div_lt (x := x) j hj.1⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Fin.ext (by dsimp; exact hdiv)⟩
-    rw [getElem_arrayRow x m r (t := j.1 / m)
+    rw [getElem_arrayRow x m r (t := j.val / m)
         ((length_arrayRow x m r).symm ▸ Nat.lt_of_succ_lt hdiv_lt),
-      getElem_arrayRow x m r (t := j.1 / m + 1)
+      getElem_arrayRow x m r (t := j.val / m + 1)
         ((length_arrayRow x m r).symm ▸ hdiv_lt), h1, h2]
     exact hj.2
 
@@ -534,7 +539,7 @@ private lemma card_arrayRow_adj_pred {n m : ℕ} {α : Type*} (x : Fin n → α)
 theorem arrayRow_runCount_eq {n : ℕ} {α : Type*} [DecidableEq α]
     (x : Fin n → α) (m : ℕ) (r : Fin m) :
     (Finset.univ.filter fun j : Fin (n - m) ↦
-      j.1 % m = r.1 ∧ x ⟨j.1, by omega⟩ = x ⟨j.1 + m, by omega⟩).card =
+      j.val % m = r.val ∧ x ⟨j.val, by omega⟩ = x ⟨j.val + m, by omega⟩).card =
       (arrayRow x m r).length - (arrayRow x m r).runCount := by
   rw [card_arrayRow_adj_pred x r (· = ·), card_adj_eq_eq_length_sub_runCount]
 
@@ -543,7 +548,7 @@ theorem arrayRow_runCount_eq {n : ℕ} {α : Type*} [DecidableEq α]
 theorem arrayRow_runCount_sub_one_eq {n : ℕ} {α : Type*} [DecidableEq α]
     (x : Fin n → α) (m : ℕ) (r : Fin m) :
     (Finset.univ.filter fun j : Fin (n - m) ↦
-      j.1 % m = r.1 ∧ x ⟨j.1, by omega⟩ ≠ x ⟨j.1 + m, by omega⟩).card =
+      j.val % m = r.val ∧ x ⟨j.val, by omega⟩ ≠ x ⟨j.val + m, by omega⟩).card =
       (arrayRow x m r).runCount - 1 := by
   rw [card_arrayRow_adj_pred x r (· ≠ ·), card_adj_ne_eq_runCount_sub_one]
 
@@ -555,37 +560,37 @@ section BurstDeletionAndBallCardinality
 `i + k ≤ n` (defaulting to the prefix `j ↦ x ⟨j.1, _⟩` if `i + k > n`). -/
 def burstDeleteAt {n : ℕ} {α : Type*} (x : Fin n → α) (k i : ℕ) : Fin (n - k) → α :=
   fun j ↦ if _ : i + k ≤ n then
-    if j.1 < i then x ⟨j.1, by omega⟩ else x ⟨j.1 + k, by omega⟩
-  else x ⟨j.1, by omega⟩
+    if j.val < i then x ⟨j.val, by omega⟩ else x ⟨j.val + k, by omega⟩
+  else x ⟨j.val, by omega⟩
 
 theorem burstDeleteAt_def {n : ℕ} {α : Type*} (x : Fin n → α) (k i : ℕ) :
     burstDeleteAt x k i = fun j ↦ if _ : i + k ≤ n then
-      if j.1 < i then x ⟨j.1, by omega⟩ else x ⟨j.1 + k, by omega⟩
-    else x ⟨j.1, by omega⟩ := by rfl
+      if j.val < i then x ⟨j.val, by omega⟩ else x ⟨j.val + k, by omega⟩
+    else x ⟨j.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem burstDeleteAt_apply {n : ℕ} {α : Type*} (x : Fin n → α) (k i : ℕ)
     (j : Fin (n - k)) :
     burstDeleteAt x k i j = if _ : i + k ≤ n then
-      if j.1 < i then x ⟨j.1, by omega⟩ else x ⟨j.1 + k, by omega⟩
-    else x ⟨j.1, by omega⟩ := by rfl
+      if j.val < i then x ⟨j.val, by omega⟩ else x ⟨j.val + k, by omega⟩
+    else x ⟨j.val, by omega⟩ := by rfl
 
 theorem burstDeleteAt_apply_of_lt {n : ℕ} {α : Type*} (x : Fin n → α) {k i : ℕ}
-    (hi : i + k ≤ n) {j : Fin (n - k)} (hj : j.1 < i) :
-    burstDeleteAt x k i j = x ⟨j.1, by omega⟩ := by
+    (hi : i + k ≤ n) {j : Fin (n - k)} (hj : j.val < i) :
+    burstDeleteAt x k i j = x ⟨j.val, by omega⟩ := by
   simp [hi, hj]
 
 theorem burstDeleteAt_apply_of_ge {n : ℕ} {α : Type*} (x : Fin n → α) {k i : ℕ}
-    (hi : i + k ≤ n) {j : Fin (n - k)} (hj : i ≤ j.1) :
-    burstDeleteAt x k i j = x ⟨j.1 + k, by omega⟩ := by
+    (hi : i + k ≤ n) {j : Fin (n - k)} (hj : i ≤ j.val) :
+    burstDeleteAt x k i j = x ⟨j.val + k, by omega⟩ := by
   simp [hi, Nat.not_lt.mpr hj]
 
 /-- Deleting a burst of length `1` at `d : Fin n` coincides with `TauCeti.deleteAt x d`. -/
 theorem burstDeleteAt_one_eq_deleteAt {n : ℕ} {α : Type*} (x : Fin n → α) (d : Fin n) :
-    burstDeleteAt x 1 d.1 = TauCeti.deleteAt x d := by
+    burstDeleteAt x 1 d.val = TauCeti.deleteAt x d := by
   ext j
   rw [TauCeti.deleteAt_apply]
-  rcases lt_or_ge j.1 d.1 with hj | hj
+  rcases lt_or_ge j.val d.val with hj | hj
   · rw [burstDeleteAt_apply_of_lt x d.isLt hj]
     exact congrArg x (Fin.ext (Fin.deleteIdx_of_lt hj).symm)
   · rw [burstDeleteAt_apply_of_ge x d.isLt hj]
@@ -614,15 +619,15 @@ private lemma burstDeleteAt_adj_eq {n k : ℕ} {α : Type*} (x : Fin n → α) {
     (hm : m + 1 + k ≤ n) (hx : x ⟨m, by omega⟩ = x ⟨m + k, by omega⟩) :
     burstDeleteAt x k m = burstDeleteAt x k (m + 1) := by
   ext j
-  rcases lt_trichotomy j.1 m with hj | hjeq | hj
+  rcases lt_trichotomy j.val m with hj | hjeq | hj
   · rw [burstDeleteAt_apply_of_lt x (by omega) hj,
       burstDeleteAt_apply_of_lt x hm (by omega)]
   · rw [burstDeleteAt_apply_of_ge x (by omega) (by omega),
       burstDeleteAt_apply_of_lt x hm (by omega)]
-    have hj_lt : j.1 < n - k := j.isLt
-    have h1 : (⟨j.1 + k, by omega⟩ : Fin n) = ⟨m + k, by omega⟩ :=
+    have hj_lt : j.val < n - k := j.isLt
+    have h1 : (⟨j.val + k, by omega⟩ : Fin n) = ⟨m + k, by omega⟩ :=
       Fin.ext (by dsimp; exact congrArg (· + k) hjeq)
-    have h2 : (⟨j.1, by omega⟩ : Fin n) = ⟨m, by omega⟩ := Fin.ext (by dsimp; exact hjeq)
+    have h2 : (⟨j.val, by omega⟩ : Fin n) = ⟨m, by omega⟩ := Fin.ext (by dsimp; exact hjeq)
     rw [h1, h2, hx]
   · rw [burstDeleteAt_apply_of_ge x (by omega) (by omega),
       burstDeleteAt_apply_of_ge x hm (by omega)]
@@ -633,8 +638,8 @@ theorem card_burstDeletionBall {n k : ℕ} {α : Type*} [DecidableEq α]
     (hk1 : 1 ≤ k) (hkn : k ≤ n) (x : Fin n → α) :
     (burstDeletionBall x k).card = 1 + ∑ r : Fin k, ((arrayRow x k r).runCount - 1) := by
   let F := (Finset.univ : Finset (Fin (n - k))).filter
-    (fun m ↦ x ⟨m.1, by omega⟩ ≠ x ⟨m.1 + k, by omega⟩)
-  let S : Finset ℕ := insert 0 (F.image fun m : Fin (n - k) ↦ m.1 + 1)
+    (fun m ↦ x ⟨m.val, by omega⟩ ≠ x ⟨m.val + k, by omega⟩)
+  let S : Finset ℕ := insert 0 (F.image fun m : Fin (n - k) ↦ m.val + 1)
   have hball_eq : burstDeletionBall x k = S.image (burstDeleteAt x k) := by
     ext y
     rw [mem_burstDeletionBall, Finset.mem_image]
@@ -651,7 +656,7 @@ theorem card_burstDeletionBall {n k : ℕ} {α : Type*} [DecidableEq α]
       rcases Finset.mem_insert.mp hi with rfl | hi_im
       · exact ⟨0, by omega, rfl⟩
       · obtain ⟨m, _, rfl⟩ := Finset.mem_image.mp hi_im
-        exact ⟨m.1 + 1, by have := m.isLt; omega, rfl⟩
+        exact ⟨m.val + 1, by have := m.isLt; omega, rfl⟩
   have hS_valid : ∀ a ∈ S, a + k ≤ n := fun a ha ↦ by
     rcases Finset.mem_insert.mp ha with rfl | ha_im
     · omega
@@ -664,7 +669,7 @@ theorem card_burstDeletionBall {n k : ℕ} {α : Type*} [DecidableEq α]
       · obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hb_im
         have hj := congrFun heq m
         rw [burstDeleteAt_apply_of_ge x (hS_valid a ha) (by omega),
-          burstDeleteAt_apply_of_lt x (hS_valid (m.1 + 1) hb) (Nat.lt_succ_self m.1)] at hj
+          burstDeleteAt_apply_of_lt x (hS_valid (m.val + 1) hb) (Nat.lt_succ_self m.val)] at hj
         exact (Finset.mem_filter.mp hm).2 hj.symm
     intro a ha b hb heq
     by_contra hab
@@ -676,7 +681,7 @@ theorem card_burstDeletionBall {n k : ℕ} {α : Type*} [DecidableEq α]
   have hsum_rows : (∑ r : Fin k, ((arrayRow x k r).runCount - 1)) = F.card := by
     simp_rw [← arrayRow_runCount_sub_one_eq x k]
     rw [Finset.card_eq_sum_card_fiberwise (s := F) (t := (Finset.univ : Finset (Fin k)))
-      (f := fun j : Fin (n - k) ↦ (⟨j.1 % k, Nat.mod_lt j.1 hk1⟩ : Fin k))
+      (f := fun j : Fin (n - k) ↦ (⟨j.val % k, Nat.mod_lt j.val hk1⟩ : Fin k))
       (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     congr 1; ext j; simp [F, Fin.ext_iff, and_comm]
@@ -765,9 +770,9 @@ private lemma pbit_eq_of_ridx_eq {n : ℕ} (x : Fin n → ZMod 2) {i j k : ℕ} 
 private lemma runSyndrome_prependZero_eq_sum {n : ℕ} (x : Fin n → ZMod 2) :
     runSyndrome (prependZero x) = ∑ k ∈ Finset.range (n + 1), ridx x k := by
   rw [runSyndrome_eq_sum]
-  have hcongr : (∑ k : Fin (n + 1), (runIndexList (List.ofFn (prependZero x)))[k.1]'(by
+  have hcongr : (∑ k : Fin (n + 1), (runIndexList (List.ofFn (prependZero x)))[k.val]'(by
       rw [runIndexList_length, List.length_ofFn]; exact k.isLt)) =
-      ∑ k : Fin (n + 1), ridx x k.1 :=
+      ∑ k : Fin (n + 1), ridx x k.val :=
     Finset.sum_congr rfl fun k _ ↦ by simp [ridx, k.isLt]
   rw [hcongr, Fin.sum_univ_eq_sum_range]
 
@@ -1025,7 +1030,7 @@ private lemma runSyndrome_oneDel_spec {n : ℕ} (hn : 1 ≤ n) (x : Fin n → ZM
 private lemma ext_pbit_succ {n : ℕ} {x y : Fin n → ZMod 2}
     (h : ∀ k < n, pbit x (k + 1) = pbit y (k + 1)) : x = y := by
   ext k
-  simpa [pbit_succ x k.isLt, pbit_succ y k.isLt] using h k.1 k.isLt
+  simpa [pbit_succ x k.isLt, pbit_succ y k.isLt] using h k.val k.isLt
 
 private lemma twoBurst_eq_of_le {n : ℕ} (hn : 2 ≤ n)
     {a : ZMod (2 * n)} {x y : Fin n → ZMod 2}
@@ -1358,8 +1363,8 @@ theorem levenshteinTwoBurstCode_corrects_singleDeletion {n : ℕ} (hn : 1 ≤ n)
     (hx : x ∈ levenshteinTwoBurstCode n a) (hy : y ∈ levenshteinTwoBurstCode n a)
     {d₁ d₂ : Fin n} (hdel : TauCeti.deleteAt x d₁ = TauCeti.deleteAt y d₂) : x = y := by
   rw [← burstDeleteAt_one_eq_deleteAt x d₁, ← burstDeleteAt_one_eq_deleteAt y d₂] at hdel
-  obtain ⟨i, hi, hxi, hmax_x⟩ := exists_max_oneDel x n d₁.1 (by omega) d₁.isLt
-  obtain ⟨j, hj, hyj, hmax_y⟩ := exists_max_oneDel y n d₂.1 (by omega) d₂.isLt
+  obtain ⟨i, hi, hxi, hmax_x⟩ := exists_max_oneDel x n d₁.val (by omega) d₁.isLt
+  obtain ⟨j, hj, hyj, hmax_y⟩ := exists_max_oneDel y n d₂.val (by omega) d₂.isLt
   have hdel' : burstDeleteAt x 1 i = burstDeleteAt y 1 j := hxi.trans (hdel.trans hyj.symm)
   rcases le_total i j with hij | hij
   · exact oneDel_eq_of_le hn hx hy hij hi hj hmax_x hmax_y hdel'

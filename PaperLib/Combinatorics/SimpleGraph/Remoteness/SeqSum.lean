@@ -38,6 +38,11 @@ addition, sharp vertex- and edge-connectivity characterizations, distance-layer 
   `Connected.exists_iso_le_cliqueSeqSum_of_dist`.
 - **Sharpness witnesses (`SimpleGraph`)**: `isVertexConnected_two_cliqueSeqSum_witness`,
   `isEdgeConnected_three_cliqueSeqSum_witness`, `cliqueSeqSum_remoteness_drop_witness`.
+
+## References
+
+* Peter Dankelmann, Sonwabile Mafunda, Sufiyan Mallu, *Remoteness of graphs with given size and
+  connectivity constraints*, arXiv:2405.15058 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -630,14 +635,15 @@ theorem isVertexConnected_cliqueSeqSum {k κ : ℕ} {bs : Fin k → ℕ} (hk : 1
       exact (hint i hi0 hik).not_gt (Nat.cast_lt.mp (hle.trans_lt hs))
     let G' := (cliqueSeqSum bs).induce sᶜ
     have hadj_step : ∀ {u v : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l)))},
-        u.1.1.val + 1 = v.1.1.val ∨ v.1.1.val + 1 = u.1.1.val → G'.Adj u v := fun {u v} h ↦ by
+        u.val.1.val + 1 = v.val.1.val ∨ v.val.1.val + 1 = u.val.1.val → G'.Adj u v :=
+            fun {u v} h ↦ by
       rw [induce_adj, cliqueSeqSum_adj_iff]
       refine ⟨fun heq ↦ ?_, Or.inr h⟩
       have := congrArg (fun z : Σ l : Fin k, Fin (bs l) ↦ z.1.val) heq; omega
     have hchain : ∀ (d : ℕ) {i j : Fin k} (hi0 : 0 < i.val) (hik : i.val + 1 < k)
         (hj0 : 0 < j.val) (hjk : j.val + 1 < k)
         (u v : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l)))),
-        u.1.1 = i → v.1.1 = j → i.val + d = j.val → G'.Reachable u v := by
+        u.val.1 = i → v.val.1 = j → i.val + d = j.val → G'.Reachable u v := by
       intro d; induction d with
       | zero =>
         intro i j _ _ _ _ u v hui hvj hij
@@ -656,22 +662,22 @@ theorem isVertexConnected_cliqueSeqSum {k κ : ℕ} {bs : Fin k → ℕ} (hk : 1
             (by dsimp [i']; omega))
     have hto_int : ∀ u : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l))),
         ∃ (i : Fin k) (_ : 0 < i.val) (_ : i.val + 1 < k)
-          (w : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l)))), w.1.1 = i ∧ G'.Reachable u w := by
+          (w : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l)))), w.val.1 = i ∧ G'.Reachable u w := by
       intro u
       have hmk : ∀ {i' : Fin k}, 0 < i'.val → i'.val + 1 < k →
-          (u.1.1.val + 1 = i'.val ∨ i'.val + 1 = u.1.1.val) →
+          (u.val.1.val + 1 = i'.val ∨ i'.val + 1 = u.val.1.val) →
           ∃ (i : Fin k) (_ : 0 < i.val) (_ : i.val + 1 < k)
             (w : ↑(sᶜ : Set (Σ l : Fin k, Fin (bs l)))),
-            w.1.1 = i ∧ G'.Reachable u w := fun {i'} hi0 hik hst ↦ by
+            w.val.1 = i ∧ G'.Reachable u w := fun {i'} hi0 hik hst ↦ by
         obtain ⟨y, hy⟩ := hex_surv i' hi0 hik
         exact ⟨i', hi0, hik, ⟨⟨i', y⟩, hy⟩, rfl, (hadj_step hst).reachable⟩
-      by_cases h0 : u.1.1.val = 0
+      by_cases h0 : u.val.1.val = 0
       · exact hmk (i' := ⟨1, by omega⟩) (by dsimp; omega) (by dsimp; omega)
           (Or.inl (by dsimp; omega))
-      · by_cases hk1 : u.1.1.val + 1 = k
+      · by_cases hk1 : u.val.1.val + 1 = k
         · exact hmk (i' := ⟨k - 2, by omega⟩) (by dsimp; omega) (by dsimp; omega)
             (Or.inr (by dsimp; omega))
-        · exact ⟨u.1.1, Nat.pos_of_ne_zero h0, by have := u.1.1.isLt; omega, u, rfl, .rfl⟩
+        · exact ⟨u.val.1, Nat.pos_of_ne_zero h0, by have := u.val.1.isLt; omega, u, rfl, .rfl⟩
     intro u v; obtain ⟨iu, hiu0, hiuk, wu, hwui, hru⟩ := hto_int u
     obtain ⟨iv, hiv0, hivk, wv, hwvi, hrv⟩ := hto_int v
     rcases le_total iu.val iv.val with hij | hji
@@ -762,7 +768,7 @@ theorem isEdgeConnected_cliqueSeqSum {k lam : ℕ} {bs : Fin k → ℕ} (hlam : 
       ext a b; rw [induce_adj, cliqueSeqSum_adj_iff, top_adj]
       refine ⟨fun h hab ↦ h.1 (congrArg Subtype.val hab),
         fun hab ↦ ⟨fun heq ↦ hab (Subtype.ext heq), ?_⟩⟩
-      rcases a.2 with ha | ha <;> rcases b.2 with hb | hb <;>
+      rcases a.property with ha | ha <;> rcases b.property with hb | hb <;>
         [exact Or.inl (ha.trans hb.symm); exact Or.inr (Or.inl (by simp [ha, hb, i0, i1]));
          exact Or.inr (Or.inr (by simp [ha, hb, i0, i1])); exact Or.inl (ha.trans hb.symm)]
     have hBeq : B ≃ Fin (bs i0) ⊕ Fin (bs i1) :=
@@ -846,7 +852,7 @@ theorem Connected.exists_iso_le_cliqueSeqSum_of_dist {V : Type*} [Fintype V]
   let e_layer : V ≃ Σ i : Fin k, L i :=
     { toFun := fun x ↦ ⟨⟨G.dist v₀ x, Nat.lt_succ_of_le (hle_dmax x)⟩,
         ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ x, rfl⟩⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨i, ⟨x, hx⟩⟩ ↦ hmk (Fin.ext (Finset.mem_filter.mp hx).2) _ _ }
   let e : V ≃ Σ i : Fin k, Fin (bs i) :=

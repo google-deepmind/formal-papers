@@ -5,9 +5,8 @@ public import PaperLib.Analysis.EllipticPDE.RegularDomains
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
-import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
 
 /-!
 # `C^{1,1}` Boundary Flattening and Change of Variables for `W^{2,p}`
@@ -285,100 +284,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {U V : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- Each component `⟪∇u, w⟫` of the weak gradient of `u ∈ W^{2,p}(V)` is represented by an element
-of `W^{1,p}(V)` whose weak gradient has components `⟪D²u v, w⟫`. -/
-private lemma exists_w1p_inner_gradient (u : Wkp mu V p 2) (w : E) :
-    ∃ d : W1p mu V p,
-      W1p.value d =ᵐ[mu.restrict V]
-        (fun y ↦ ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y, w⟫_ℝ) ∧
-      ∀ v : E, (fun y ↦ ⟪W1p.gradient d y, v⟫_ℝ) =ᵐ[mu.restrict V]
-        fun y ↦ ⟪Wkp.iteratedGradient 1 u y v, w⟫_ℝ := by
-  set g := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value 1 u w
-  have h1 : HasWeakLineDerivOn mu V (Wkp.value 2 u) (fun y ↦ ⟪g y, w⟫_ℝ) w := by
-    have h := (W1p.hasWeakFDerivOn (Wkp.firstOrder 1 u)).hasWeakLineDerivOn w
-    rw [Wkp.value_firstOrder, Wkp.gradient_firstOrder_one] at h
-    simpa only [innerSL_apply_apply] using h
-  have hvd : W1p.value d =ᵐ[mu.restrict V] (fun y ↦ ⟪g y, w⟫_ℝ) := by
-    rw [← Wkp.value_one]
-    exact hd.ae_eq h1
-  refine ⟨d, hvd, fun v ↦ ?_⟩
-  have h2 : HasWeakLineDerivOn mu V (fun y ↦ ⟪g y, w⟫_ℝ)
-      (fun y ↦ ⟪Wkp.iteratedGradient 1 u y v, w⟫_ℝ) v := by
-    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm w] using
-      ((Wkp.hasWeakFDerivOn_iteratedGradient 0 u).clm_comp (innerSL ℝ w)).hasWeakLineDerivOn v
-  have h3 : HasWeakLineDerivOn mu V (fun y ↦ ⟪g y, w⟫_ℝ)
-      (fun y ↦ ⟪W1p.gradient d y, v⟫_ℝ) v := by
-    simpa only [innerSL_apply_apply] using
-      ((W1p.hasWeakFDerivOn d).hasWeakLineDerivOn v).congr_ae hvd
-  exact h3.ae_eq h2
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If `g : E → F` is `K`-Lipschitz on an open set `U`, then `‖fderiv ℝ g x‖ ≤ K` for all
-`x ∈ U`. -/
-private lemma norm_fderiv_le_of_lipschitzOnWith {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {g : E → F} {K : ℝ≥0} (hg : LipschitzOnWith K g U)
-    {x : E} (hx : x ∈ (U : Set E)) : ‖fderiv ℝ g x‖ ≤ (K : ℝ) := by
-  by_cases hd : DifferentiableAt ℝ g x
-  · refine ContinuousLinearMap.opNorm_le_bound _ K.coe_nonneg fun v ↦ ?_
-    have hlim : Filter.Tendsto (fun t : ℝ ↦ t⁻¹ • (g (x + t • v) - g x))
-        (nhdsWithin 0 (Ioi 0)) (nhds (fderiv ℝ g x v)) := by
-      have h1 := hd.hasFDerivAt.hasLineDerivAt v
-      have h2 := h1.tendsto_slope_zero_right
-      simpa [slope_def_field] using h2
-    have hnorm : Filter.Tendsto (fun t : ℝ ↦ ‖t⁻¹ • (g (x + t • v) - g x)‖)
-        (nhdsWithin 0 (Ioi 0)) (nhds ‖fderiv ℝ g x v‖) := hlim.norm
-    have hev : ∀ᶠ t : ℝ in nhdsWithin 0 (Ioi 0),
-        ‖t⁻¹ • (g (x + t • v) - g x)‖ ≤ (K : ℝ) * ‖v‖ := by
-      have hopen : ∀ᶠ t : ℝ in nhds (0 : ℝ), x + t • v ∈ (U : Set E) := by
-        have hcont : Continuous fun t : ℝ ↦ x + t • v :=
-          continuous_const.add (continuous_id.smul continuous_const)
-        exact hcont.continuousAt.preimage_mem_nhds (by simpa using U.isOpen.mem_nhds hx)
-      filter_upwards [nhdsWithin_le_nhds hopen, self_mem_nhdsWithin] with t htU htpos
-      rw [mem_Ioi] at htpos
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 htpos)]
-      have hlip := hg.norm_sub_le htU hx
-      have hsub : x + t • v - x = t • v := by abel
-      rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos htpos] at hlip
-      calc t⁻¹ * ‖g (x + t • v) - g x‖ ≤ t⁻¹ * ((K : ℝ) * (t * ‖v‖)) :=
-            mul_le_mul_of_nonneg_left hlip (inv_pos.2 htpos).le
-        _ = (K : ℝ) * ‖v‖ := by field_simp [htpos.ne']
-    exact le_of_tendsto hnorm hev
-  · rw [fderiv_zero_of_not_differentiableAt hd, norm_zero]
-    exact K.coe_nonneg
-
-omit [Fact (1 ≤ p)] in
-/-- For `1 < p < ∞`, the Hölder conjugate `q` satisfies `1 ≤ q`, `q ≠ ⊤`, and `q⁻¹ + p⁻¹ ≤ 1`. -/
-private lemma exists_finite_holder_conj (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    ∃ q : ℝ≥0∞, 1 ≤ q ∧ q ≠ ⊤ ∧ q⁻¹ + p⁻¹ ≤ 1 := by
-  have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (lt_trans zero_lt_one hp).ne' hp_top
-  have hp_gt1 : 1 < p.toReal := by
-    rw [← ENNReal.toReal_one]
-    exact (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
-  let q_r : ℝ := p.toReal / (p.toReal - 1)
-  have hq_gt1 : 1 < q_r := (one_lt_div (sub_pos.2 hp_gt1)).2 (by linarith)
-  refine ⟨ENNReal.ofReal q_r, ?_, ENNReal.ofReal_ne_top, ?_⟩
-  · rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal hq_gt1.le
-  · have hp_eq : p = ENNReal.ofReal p.toReal := (ENNReal.ofReal_toReal hp_top).symm
-    rw [hp_eq, ← ENNReal.ofReal_inv_of_pos (lt_trans zero_lt_one hq_gt1),
-      ← ENNReal.ofReal_inv_of_pos hp_pos,
-      ← ENNReal.ofReal_add (inv_nonneg.2 (lt_trans zero_lt_one hq_gt1).le) (inv_nonneg.2 hp_pos.le),
-      ← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-    dsimp only [q_r]
-    have hne1 : p.toReal - 1 ≠ 0 := (sub_pos.2 hp_gt1).ne'
-    field_simp [hp_pos.ne', hne1]
-    ring
-
-private lemma memLp_comp_of_map_le_smul {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [NormedAddCommGroup F] {μ : Measure α} {ν : Measure β} {f : α → β} {g : β → F}
-    {C : ℝ≥0∞} {r : ℝ≥0∞} (hg : MemLp g r ν) (hf : AEMeasurable f μ)
-    (hmap : μ.map f ≤ C • ν) (hC : C ≠ ⊤) :
-    MemLp (g ∘ f) r μ :=
-  lt_of_le_of_lt (eLpNorm_comp_le_of_map_le_smul (g := g) hf hmap r)
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC) hg.eLpNorm_lt_top)
-
 /-- **`C^{1,1}` change of variables in `W^{2,p}` (`1 < p < ∞`).**
 If `Φ : E → E` is `C¹` and injective on `U`, maps `U` into `V`, has `‖DΦ‖ ≤ L` and
 `c ≤ |det DΦ|` (`c > 0`), and has `K`-Lipschitz Fréchet derivative `fderiv ℝ Φ` on `U`, then
@@ -405,467 +310,119 @@ theorem exists_wkp2_comp_c11 (hp : 1 < p) (hp_top : p ≠ ⊤)
               fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ) ∧
       ‖w‖ ≤ (max 1 L + (Module.finrank ℝ E : ℝ) ^ 2 * (L ^ 2 + K)) *
         c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-  have hΦdiff : DifferentiableOn ℝ Φ U := hΦ.differentiableOn one_ne_zero
-  have hΦ_aem : AEMeasurable Φ (mu.restrict U) :=
-    hΦdiff.continuousOn.aemeasurable U.isOpen.measurableSet
-  set T : W1p mu V p →L[ℝ] W1p mu U p := W1p.compL Φ hp_top hΦdiff hinj hmaps hL hc hdet
-  have hmap : (mu.restrict (U : Set E)).map Φ ≤ (ENNReal.ofReal c)⁻¹ • mu.restrict (V : Set E) :=
-    map_restrict_le_smul_restrict_of_differentiableOn mu U.isOpen hΦdiff hinj hmaps hc hdet
-  have hac : (mu.restrict (U : Set E)).map Φ ≪ mu.restrict (V : Set E) :=
-    Measure.absolutelyContinuous_of_le_smul hmap
-  have haeΦ : ∀ {P : E → Prop}, (∀ᵐ y ∂mu.restrict V, P y) → ∀ᵐ x ∂mu.restrict U, P (Φ x) :=
-    fun hP ↦ ae_comp_of_map_absolutelyContinuous hΦ_aem hac hP
-  -- First-order pullback `w₁ = u₁ ∘ Φ ∈ W^{1,p}(U)`.
-  set u₁ := Wkp.firstOrder 1 u
-  set w₁ := T u₁
-  have hgrad_u₁ : W1p.gradient u₁ = Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) :=
-    Wkp.gradient_firstOrder_one u
-  -- Components `⟪∇u, b k⟫` in `W^{1,p}(V)`.
-  set b := stdOrthonormalBasis ℝ E
-  choose d hdv hdg using exists_w1p_inner_gradient u
-  -- Weak derivative of `fderiv ℝ Φ` on `U` via Rademacher's theorem.
-  have hlocΦ : LocallyLipschitzOn U (fderiv ℝ Φ) := fun _ _ ↦
-    ⟨K, U, self_mem_nhdsWithin, hK⟩
-  have hweakDΦ : HasWeakFDerivOn mu U (fderiv ℝ Φ) (fderiv ℝ (fderiv ℝ Φ)) :=
-    hlocΦ.hasWeakFDerivOn_fderiv
-  have hD2Φ_bound : ∀ x ∈ (U : Set E), ‖fderiv ℝ (fderiv ℝ Φ) x‖ ≤ (K : ℝ) :=
-    fun x hx ↦ norm_fderiv_le_of_lipschitzOnWith hK hx
-  -- Choose finite Hölder conjugate `q` for `p` so `HasWeakLineDerivOn.bilin_of_memLp` applies.
-  obtain ⟨q, hq1, hq_top, hqp⟩ := exists_finite_holder_conj hp hp_top
-  have : Fact (1 ≤ q) := ⟨hq1⟩
-  -- For any fixed `v₁ v₂ : E`, establish the directional weak derivative of `⟪∇w₁, v₂⟫` along `v₁`.
-  have hline_entry : ∀ v₁ v₂ : E,
-      HasWeakLineDerivOn mu U (fun x ↦ ⟪W1p.gradient w₁ x, v₂⟫_ℝ)
-        (fun x ↦ ⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), fderiv ℝ Φ x v₂⟫_ℝ +
-          ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-            fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ) v₁ := by
-    intro v₁ v₂
-    -- Decompose `⟪∇w₁ x, v₂⟫ = ∑ k, ⟪DΦ x v₂, b k⟫ * ⟪∇u (Φ x), b k⟫`.
-    have hsplit : (fun x ↦ ⟪W1p.gradient w₁ x, v₂⟫_ℝ) =ᵐ[mu.restrict U]
-        fun x ↦ ∑ k, ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ * W1p.value (T (d (b k))) x := by
-      filter_upwards [W1p.gradient_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet u₁,
-        ae_all_iff.2 fun k ↦ W1p.value_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet (d (b k)),
-        ae_all_iff.2 fun k ↦ haeΦ (hdv (b k))] with x hgw hval hdvk
-      rw [hgw, ContinuousLinearMap.adjoint_inner_left, hgrad_u₁]
-      conv_lhs => rw [← b.sum_repr' (fderiv ℝ Φ x v₂)]
-      rw [inner_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [inner_smul_right, hval k, hdvk k, real_inner_comm (b k) (fderiv ℝ Φ x v₂)]
-    -- Each summand `k` obeys the weak product rule via `HasWeakLineDerivOn.bilin_of_memLp`.
-    have hterm : ∀ k, HasWeakLineDerivOn mu U
-        (fun x ↦ ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ * W1p.value (T (d (b k))) x)
-        (fun x ↦ ⟪fderiv ℝ (fderiv ℝ Φ) x v₁ v₂, b k⟫_ℝ * W1p.value (T (d (b k))) x +
-          ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ * ⟪W1p.gradient (T (d (b k))) x, v₁⟫_ℝ) v₁ := fun k ↦ by
-      -- Linear functional `M ↦ ⟪M v₂, b k⟫` applied to `fderiv ℝ Φ`.
-      let ℓ : (E →L[ℝ] E) →L[ℝ] ℝ := (innerSL ℝ (b k)).comp (ContinuousLinearMap.apply ℝ E v₂)
-      have hℓ_weak : HasWeakLineDerivOn mu U (fun x ↦ ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ)
-          (fun x ↦ ⟪fderiv ℝ (fderiv ℝ Φ) x v₁ v₂, b k⟫_ℝ) v₁ := by
-        have h := (hweakDΦ.clm_comp ℓ).hasWeakLineDerivOn v₁
-        simpa [ℓ, ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm (b k)]
-          using h
-      have hd_weak : HasWeakLineDerivOn mu U (W1p.value (T (d (b k))))
-          (fun x ↦ ⟪W1p.gradient (T (d (b k))) x, v₁⟫_ℝ) v₁ := by
-        simpa [innerSL_apply_apply] using (W1p.hasWeakFDerivOn (T (d (b k)))).hasWeakLineDerivOn v₁
-      have hprod := hℓ_weak.bilin_of_memLp (ContinuousLinearMap.mul ℝ ℝ) hq_top hq_top hp_top hp_top
-        hqp hqp hqp hd_weak
-        (fun K_c hKc hKcU ↦ by
-          have : IsFiniteMeasure (mu.restrict K_c) := ⟨by simpa using hKc.measure_lt_top⟩
-          refine MemLp.of_bound ?_ (L * ‖v₂‖) ?_
-          · exact (((hΦ.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).mono hKcU).clm_apply
-              continuousOn_const |>.inner continuousOn_const).aestronglyMeasurable
-                hKc.isClosed.measurableSet
-          · filter_upwards [ae_restrict_mem hKc.isClosed.measurableSet] with x hx
-            rw [Real.norm_eq_abs]
-            calc |⟪fderiv ℝ Φ x v₂, b k⟫_ℝ|
-                ≤ ‖fderiv ℝ Φ x v₂‖ * ‖b k‖ := abs_real_inner_le_norm _ _
-              _ ≤ (‖fderiv ℝ Φ x‖ * ‖v₂‖) * 1 := by
-                  rw [b.orthonormal.1 k]
-                  exact mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) zero_le_one
-              _ ≤ L * ‖v₂‖ := by
-                  rw [mul_one]
-                  exact mul_le_mul_of_nonneg_right (hL x (hKcU hx)) (norm_nonneg _))
-        (fun K_c hKc hKcU ↦ by
-          have : IsFiniteMeasure (mu.restrict K_c) := ⟨by simpa using hKc.measure_lt_top⟩
-          refine MemLp.of_bound ?_ ((K : ℝ) * ‖v₁‖ * ‖v₂‖) ?_
-          · have h_ev : Continuous fun A : E →L[ℝ] E →L[ℝ] E ↦ A v₁ v₂ :=
-              ((ContinuousLinearMap.apply ℝ E v₂).comp
-                (ContinuousLinearMap.apply ℝ (E →L[ℝ] E) v₁)).continuous
-            exact ((h_ev.measurable.comp
-              (measurable_fderiv ℝ (fderiv ℝ Φ))).aestronglyMeasurable.inner
-                aestronglyMeasurable_const)
-          · filter_upwards [ae_restrict_mem hKc.isClosed.measurableSet] with x hx
-            rw [Real.norm_eq_abs]
-            calc |⟪fderiv ℝ (fderiv ℝ Φ) x v₁ v₂, b k⟫_ℝ|
-                ≤ ‖fderiv ℝ (fderiv ℝ Φ) x v₁ v₂‖ * ‖b k‖ := abs_real_inner_le_norm _ _
-              _ = ‖fderiv ℝ (fderiv ℝ Φ) x v₁ v₂‖ := by rw [b.orthonormal.1 k, mul_one]
-              _ ≤ ‖fderiv ℝ (fderiv ℝ Φ) x v₁‖ * ‖v₂‖ := ContinuousLinearMap.le_opNorm _ _
-              _ ≤ (‖fderiv ℝ (fderiv ℝ Φ) x‖ * ‖v₁‖) * ‖v₂‖ :=
-                  mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-              _ ≤ (K : ℝ) * ‖v₁‖ * ‖v₂‖ := by
-                  gcongr
-                  exact hD2Φ_bound x (hKcU hx))
-        (fun K_c _ hKcU ↦ (Lp.memLp (W1p.value (T (d (b k))))).mono_measure
-          (Measure.restrict_mono hKcU le_rfl))
-        (fun K_c _ hKcU ↦ by
-          have hmem := (Lp.memLp (W1p.gradient (T (d (b k))))).mono_measure
-            (Measure.restrict_mono hKcU le_rfl)
-          have hclm := hmem.continuousLinearMap_comp (innerSL ℝ v₁)
-          refine hclm.ae_eq (.of_forall fun x ↦ ?_)
-          simp [innerSL_apply_apply, real_inner_comm])
-      simpa [ContinuousLinearMap.mul_apply'] using hprod
-    -- Sum over `k` and identify with the chain-rule RHS.
-    have hsum : HasWeakLineDerivOn mu U
-        (fun x ↦ ∑ k, ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ * W1p.value (T (d (b k))) x)
-        (fun x ↦ ∑ k, (⟪fderiv ℝ (fderiv ℝ Φ) x v₁ v₂, b k⟫_ℝ * W1p.value (T (d (b k))) x +
-          ⟪fderiv ℝ Φ x v₂, b k⟫_ℝ * ⟪W1p.gradient (T (d (b k))) x, v₁⟫_ℝ)) v₁ := by
-      have h := HasWeakLineDerivOn.sum (s := Finset.univ) (fun k _ ↦ hterm k)
-      simpa only [Finset.sum_apply] using h
-    refine (hsum.congr_ae hsplit.symm).congr_ae_deriv ?_
-    filter_upwards [ae_all_iff.2 fun k ↦
-        W1p.value_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet (d (b k)),
-      ae_all_iff.2 fun k ↦
-        W1p.gradient_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet (d (b k)),
-      ae_all_iff.2 fun k ↦ haeΦ (hdv (b k)),
-      ae_all_iff.2 fun k ↦ ae_all_iff.2 fun m ↦ haeΦ (hdg (b k) (b m))] with x hval hgrad hdvk hdgkm
-    rw [Finset.sum_add_distrib, add_comm]
-    congr 1
-    · -- First term: `∑ k, ⟪DΦ x v₂, b k⟫ * ⟪∇(T(d(b k))) x, v₁⟫ = ⟪D²u(Φ x) (DΦ x v₁), DΦ x v₂⟫`.
-      have hsub : ∀ k, ⟪W1p.gradient (T (d (b k))) x, v₁⟫_ℝ =
-          ⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), b k⟫_ℝ := fun k ↦ by
-        rw [hgrad k, ContinuousLinearMap.adjoint_inner_left]
-        conv_lhs => rw [← b.sum_repr' (fderiv ℝ Φ x v₁)]
-        conv_rhs => rw [← b.sum_repr' (fderiv ℝ Φ x v₁)]
-        rw [inner_sum, map_sum, sum_inner]
-        refine Finset.sum_congr rfl fun m _ ↦ ?_
-        rw [inner_smul_right, map_smul, inner_smul_left, hdgkm k m]
-        simp
-      conv_rhs => rw [← b.sum_repr' (fderiv ℝ Φ x v₂)]
-      rw [inner_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [hsub k, inner_smul_right, real_inner_comm (b k)]
-    · -- Second term: `∑ k, ⟪D²Φ x v₁ v₂, b k⟫ * ⟪∇u(Φ x), b k⟫ = ⟪∇u(Φ x), D²Φ x v₁ v₂⟫`.
-      conv_rhs => rw [← b.sum_repr' (fderiv ℝ (fderiv ℝ Φ) x v₁ v₂)]
-      rw [inner_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [hval k, hdvk k, inner_smul_right, real_inner_comm (b k)]
-  -- Show each entry `g_{i,j}` lies in `Lᵖ(U)` with explicit norm bound.
-  have hH_m : MemLp (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) :=
-    memLp_comp_of_map_le_smul (g := fun y ↦ ‖Wkp.iteratedGradient 1 u y‖)
-      (Lp.memLp (Wkp.iteratedGradient 1 u)).norm hΦ_aem hmap
-      (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
-  have hG_m : MemLp (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-      (mu.restrict U) :=
-    memLp_comp_of_map_le_smul (g := fun y ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖)
-      (Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u))).norm
-      hΦ_aem hmap (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
-  have hentry_memLp : ∀ v₁ v₂ : E,
-      MemLp (fun x ↦ ⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), fderiv ℝ Φ x v₂⟫_ℝ +
-          ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-            fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ) p (mu.restrict U) := fun v₁ v₂ ↦ by
-    have hmeas1 : AEStronglyMeasurable
-        (fun x ↦ ⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), fderiv ℝ Φ x v₂⟫_ℝ)
-        (mu.restrict U) := by
-      have hDΦm : AEStronglyMeasurable (fderiv ℝ Φ) (mu.restrict U) :=
-        (hΦ.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).aestronglyMeasurable
-          U.isOpen.measurableSet
-      have hHm : AEStronglyMeasurable (fun x ↦ Wkp.iteratedGradient 1 u (Φ x)) (mu.restrict U) :=
-        ((Lp.aestronglyMeasurable _).mono_ac hac).comp_aemeasurable hΦ_aem
-      have h1 : AEStronglyMeasurable (fun x ↦ fderiv ℝ Φ x v₁) (mu.restrict U) :=
-        (ContinuousLinearMap.apply ℝ E v₁).continuous.comp_aestronglyMeasurable hDΦm
-      have h2 : AEStronglyMeasurable (fun x ↦ fderiv ℝ Φ x v₂) (mu.restrict U) :=
-        (ContinuousLinearMap.apply ℝ E v₂).continuous.comp_aestronglyMeasurable hDΦm
-      exact (isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable (hHm.prodMk h1)).inner
-        h2
-    have hmeas2 : AEStronglyMeasurable
-        (fun x ↦ ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-          fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ) (mu.restrict U) := by
-      have hGm : AEStronglyMeasurable
-          (fun x ↦ Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)) (mu.restrict U) :=
-        ((Lp.aestronglyMeasurable _).mono_ac hac).comp_aemeasurable hΦ_aem
-      have h_ev : Continuous fun A : E →L[ℝ] E →L[ℝ] E ↦ A v₁ v₂ :=
-        ((ContinuousLinearMap.apply ℝ E v₂).comp
-          (ContinuousLinearMap.apply ℝ (E →L[ℝ] E) v₁)).continuous
-      have hD2m : AEStronglyMeasurable (fun x ↦ fderiv ℝ (fderiv ℝ Φ) x v₁ v₂) (mu.restrict U) :=
-        (h_ev.measurable.comp (measurable_fderiv ℝ (fderiv ℝ Φ))).aestronglyMeasurable
-      exact hGm.inner hD2m
-    refine (hH_m.const_mul (L ^ 2 * ‖v₁‖ * ‖v₂‖) |>.of_le hmeas1 ?_).add
-      (hG_m.const_mul ((K : ℝ) * ‖v₁‖ * ‖v₂‖) |>.of_le hmeas2 ?_)
-    · filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
-      rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      calc |⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), fderiv ℝ Φ x v₂⟫_ℝ|
-          ≤ ‖Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁)‖ * ‖fderiv ℝ Φ x v₂‖ :=
-            abs_real_inner_le_norm _ _
-        _ ≤ (‖Wkp.iteratedGradient 1 u (Φ x)‖ * ‖fderiv ℝ Φ x v₁‖) * ‖fderiv ℝ Φ x v₂‖ :=
-            mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-        _ ≤ (‖Wkp.iteratedGradient 1 u (Φ x)‖ * (L * ‖v₁‖)) * (L * ‖v₂‖) := by
-            have h1 : ‖fderiv ℝ Φ x v₁‖ ≤ L * ‖v₁‖ :=
-              (ContinuousLinearMap.le_opNorm _ _).trans
-                (mul_le_mul_of_nonneg_right (hL x hx) (norm_nonneg _))
-            have h2 : ‖fderiv ℝ Φ x v₂‖ ≤ L * ‖v₂‖ :=
-              (ContinuousLinearMap.le_opNorm _ _).trans
-                (mul_le_mul_of_nonneg_right (hL x hx) (norm_nonneg _))
-            gcongr
-        _ = L ^ 2 * ‖v₁‖ * ‖v₂‖ * ‖Wkp.iteratedGradient 1 u (Φ x)‖ := by ring
-    · filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
-      rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      calc |⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-              fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ|
-          ≤ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ *
-              ‖fderiv ℝ (fderiv ℝ Φ) x v₁ v₂‖ := abs_real_inner_le_norm _ _
-        _ ≤ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ *
-              ((K : ℝ) * ‖v₁‖ * ‖v₂‖) := by
-            gcongr
-            calc ‖fderiv ℝ (fderiv ℝ Φ) x v₁ v₂‖
-                ≤ ‖fderiv ℝ (fderiv ℝ Φ) x v₁‖ * ‖v₂‖ := ContinuousLinearMap.le_opNorm _ _
-              _ ≤ (‖fderiv ℝ (fderiv ℝ Φ) x‖ * ‖v₁‖) * ‖v₂‖ :=
-                  mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-              _ ≤ (K : ℝ) * ‖v₁‖ * ‖v₂‖ := by gcongr; exact hD2Φ_bound x hx
-        _ = (K : ℝ) * ‖v₁‖ * ‖v₂‖ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ := by ring
-  -- Assemble `w ∈ W^{2,p}(U)` via `W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn`.
-  obtain ⟨w, hw⟩ := W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn w₁ b fun i j ↦
-    ⟨(hentry_memLp (b i) (b j)).toLp _,
-      (hline_entry (b i) (b j)).congr_ae_deriv (hentry_memLp (b i) (b j)).coeFn_toLp.symm⟩
-  have hfo : Wkp.firstOrder 1 w = w₁ := by
-    rw [Wkp.firstOrder_one, hw]
-  have hval_ae : (Wkp.value 2 w : E → ℝ) =ᵐ[mu.restrict U] fun x ↦ Wkp.value 2 u (Φ x) := by
-    rw [← Wkp.value_firstOrder 1 w, hfo]
-    filter_upwards [W1p.value_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet u₁] with x hx
-    rw [hx, Wkp.value_firstOrder]
+  have hcov : Wkp.IsChangeOfVariables 1 U V Φ L c :=
+    { contDiffOn := hΦ
+      differentiableOn := hΦ.differentiableOn one_ne_zero
+      injOn := hinj
+      mapsTo := hmaps
+      norm_iteratedFDeriv_le := fun i hi1 hi2 x hx ↦ by
+        obtain rfl : i = 1 := le_antisymm hi2 hi1
+        simpa [norm_iteratedFDeriv_one] using hL x hx
+      pos := hc
+      le_abs_det := hdet }
+  let w : Wkp mu U p 2 := Wkp.compOfLipschitzFDerivL hcov hK hp_top u
+  have hfo : Wkp.firstOrder 1 w =
+      W1p.compL Φ hp_top (hΦ.differentiableOn one_ne_zero) hinj hmaps hL hc hdet
+        (Wkp.firstOrder 1 u) :=
+    Wkp.firstOrder_compOfLipschitzFDerivL hcov hK hp_top u
+  have hval_ae : (Wkp.value 2 w : E → ℝ) =ᵐ[mu.restrict U] fun x ↦ Wkp.value 2 u (Φ x) :=
+    Wkp.value_compOfLipschitzFDerivL_ae hcov hK hp_top u
   have hgrad_ae : (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w) : E → E) =ᵐ[mu.restrict U]
       fun x ↦ (fderiv ℝ Φ x).adjoint (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)) := by
-    rw [← Wkp.gradient_firstOrder_one w, hfo]
-    filter_upwards [W1p.gradient_compL_ae Φ hp_top hΦdiff hinj hmaps hL hc hdet u₁] with x hx
-    rw [hx, hgrad_u₁]
+    simpa only [Wkp.gradient_firstOrder_one] using
+      Wkp.gradient_firstOrder_compOfLipschitzFDerivL_ae hcov hK hp_top u
   have hhess_ae : ∀ v₁ v₂ : E,
       (fun x ↦ ⟪Wkp.iteratedGradient 1 w x v₁, v₂⟫_ℝ) =ᵐ[mu.restrict U]
         fun x ↦ ⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x v₁), fderiv ℝ Φ x v₂⟫_ℝ +
           ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-            fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ := fun v₁ v₂ ↦ by
-    have h := ((Wkp.hasWeakFDerivOn_iteratedGradient 0 w).clm_comp
-      (innerSL ℝ v₂)).hasWeakLineDerivOn v₁
-    rw [← Wkp.gradient_firstOrder_one w, hfo] at h
-    simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm _ v₂] at h
-    exact h.ae_eq (hline_entry v₁ v₂)
-  -- Norm bound on `w`: bound `‖lowerOrder 1 w‖` via `W1p.norm_compL_le`, and `‖D²w‖` pointwise.
+            fderiv ℝ (fderiv ℝ Φ) x v₁ v₂⟫_ℝ := fun v₁ v₂ ↦
+    (Wkp.inner_iteratedGradient_compOfLipschitzFDerivL_ae hcov hK hp_top u).mono
+      fun _ hx ↦ hx v₁ v₂
   have hnorm_lo : ‖Wkp.lowerOrder 1 w‖ ≤ max 1 L * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-    rw [hw]
-    calc ‖w₁‖ ≤ max 1 L * c⁻¹ ^ (1 / p).toReal * ‖u₁‖ :=
-          W1p.norm_compL_le Φ hp_top hΦdiff hinj hmaps hL hc hdet u₁
+    rw [← Wkp.firstOrder_one, hfo]
+    calc ‖W1p.compL Φ hp_top (hΦ.differentiableOn one_ne_zero) hinj hmaps hL hc hdet
+            (Wkp.firstOrder 1 u)‖
+        ≤ max 1 L * c⁻¹ ^ (1 / p).toReal * ‖Wkp.firstOrder 1 u‖ :=
+          W1p.norm_compL_le Φ hp_top (hΦ.differentiableOn one_ne_zero) hinj hmaps hL hc hdet _
       _ ≤ max 1 L * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-          have : 0 ≤ max 1 L * c⁻¹ ^ (1 / p).toReal := by
-            have : 0 ≤ max 1 L := zero_le_one.trans (le_max_left _ _)
-            positivity
+          have : 0 ≤ max 1 L * c⁻¹ ^ (1 / p).toReal :=
+            mul_nonneg (hL0.trans (le_max_right _ _)) (by positivity)
           gcongr
-          change ‖Wkp.firstOrder 1 u‖ ≤ ‖u‖
           rw [Wkp.firstOrder_one]
           exact Wkp.norm_lowerOrder_le 1 u
   have hnorm_he : ‖Wkp.iteratedGradient 1 w‖ ≤
       (Module.finrank ℝ E : ℝ) ^ 2 * (L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-    have hpt : ∀ᵐ x ∂mu.restrict U,
-        ‖Wkp.iteratedGradient 1 w x‖ ≤
-          (Module.finrank ℝ E : ℝ) ^ 2 *
-            (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-              (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) := by
-      filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ hhess_ae (b i) (b j),
-        ae_restrict_mem U.isOpen.measurableSet] with x hx hxU
-      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-      -- Expand `v` and `D²w x v` in the orthonormal basis `b`.
-      have hcoord : ∀ j, |⟪Wkp.iteratedGradient 1 w x v, b j⟫_ℝ| ≤
-          (Module.finrank ℝ E : ℝ) *
-            (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-              (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ := fun j ↦ by
-        conv_lhs => rw [← b.sum_repr' v]
-        rw [map_sum, sum_inner]
-        calc |∑ i, ⟪Wkp.iteratedGradient 1 w x (⟪b i, v⟫_ℝ • b i), b j⟫_ℝ|
-            ≤ ∑ i, |⟪Wkp.iteratedGradient 1 w x (⟪b i, v⟫_ℝ • b i), b j⟫_ℝ| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ _i : Fin (Module.finrank ℝ E),
-                (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                  (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ := by
-              refine Finset.sum_le_sum fun i _ ↦ ?_
-              rw [map_smul, inner_smul_left, RCLike.conj_to_real, abs_mul, hx i j]
-              have hrepr : |⟪b i, v⟫_ℝ| ≤ ‖v‖ := by
-                calc |⟪b i, v⟫_ℝ| ≤ ‖b i‖ * ‖v‖ := abs_real_inner_le_norm _ _
-                  _ = ‖v‖ := by rw [b.orthonormal.1 i, one_mul]
-              have hbi : ‖b i‖ = 1 := b.orthonormal.1 i
-              have hbj : ‖b j‖ = 1 := b.orthonormal.1 j
-              have hent : |⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x (b i)),
-                    fderiv ℝ Φ x (b j)⟫_ℝ +
-                  ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-                    fderiv ℝ (fderiv ℝ Φ) x (b i) (b j)⟫_ℝ| ≤
-                  L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                    (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ := by
-                refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-                · calc |⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x (b i)),
-                          fderiv ℝ Φ x (b j)⟫_ℝ|
-                      ≤ ‖Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x (b i))‖ *
-                          ‖fderiv ℝ Φ x (b j)‖ := abs_real_inner_le_norm _ _
-                    _ ≤ (‖Wkp.iteratedGradient 1 u (Φ x)‖ * ‖fderiv ℝ Φ x (b i)‖) *
-                          ‖fderiv ℝ Φ x (b j)‖ :=
-                        mul_le_mul_of_nonneg_right
-                          (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-                    _ ≤ (‖Wkp.iteratedGradient 1 u (Φ x)‖ * L) * L := by
-                        have h1 : ‖fderiv ℝ Φ x (b i)‖ ≤ L := by
-                          simpa [hbi] using (ContinuousLinearMap.le_opNorm _ (b i)).trans
-                            (mul_le_mul_of_nonneg_right (hL x hxU) (norm_nonneg _))
-                        have h2 : ‖fderiv ℝ Φ x (b j)‖ ≤ L := by
-                          simpa [hbj] using (ContinuousLinearMap.le_opNorm _ (b j)).trans
-                            (mul_le_mul_of_nonneg_right (hL x hxU) (norm_nonneg _))
-                        gcongr
-                    _ = L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ := by ring
-                · calc |⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-                          fderiv ℝ (fderiv ℝ Φ) x (b i) (b j)⟫_ℝ|
-                      ≤ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ *
-                          ‖fderiv ℝ (fderiv ℝ Φ) x (b i) (b j)‖ := abs_real_inner_le_norm _ _
-                    _ ≤ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ * (K : ℝ) := by
-                        gcongr
-                        calc ‖fderiv ℝ (fderiv ℝ Φ) x (b i) (b j)‖
-                            ≤ ‖fderiv ℝ (fderiv ℝ Φ) x (b i)‖ * ‖b j‖ :=
-                              ContinuousLinearMap.le_opNorm _ _
-                          _ ≤ (‖fderiv ℝ (fderiv ℝ Φ) x‖ * ‖b i‖) * ‖b j‖ :=
-                              mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _)
-                                (norm_nonneg _)
-                          _ ≤ (K : ℝ) := by
-                              rw [hbi, hbj, mul_one, mul_one]; exact hD2Φ_bound x hxU
-                    _ = (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖ :=
-                        mul_comm _ _
-              calc |⟪b i, v⟫_ℝ| * |⟪Wkp.iteratedGradient 1 u (Φ x) (fderiv ℝ Φ x (b i)),
-                      fderiv ℝ Φ x (b j)⟫_ℝ +
-                    ⟪Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x),
-                      fderiv ℝ (fderiv ℝ Φ) x (b i) (b j)⟫_ℝ|
-                  ≤ ‖v‖ * (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                      (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) :=
-                    mul_le_mul hrepr hent (abs_nonneg _) (norm_nonneg _)
-                _ = (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                      (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ :=
-                    mul_comm _ _
-          _ = (Module.finrank ℝ E : ℝ) *
-                (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                  (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ := by
-              simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
-      -- Bound `‖Wkp.iteratedGradient 1 w x v‖` by sum of absolute coordinates in basis `b`.
-      conv_lhs => rw [← b.sum_repr' (Wkp.iteratedGradient 1 w x v)]
-      calc ‖∑ j, ⟪b j, Wkp.iteratedGradient 1 w x v⟫_ℝ • b j‖
-          ≤ ∑ j, ‖⟪b j, Wkp.iteratedGradient 1 w x v⟫_ℝ • b j‖ := norm_sum_le _ _
-        _ ≤ ∑ _j : Fin (Module.finrank ℝ E),
-              (Module.finrank ℝ E : ℝ) *
-                (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                  (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ := by
-            refine Finset.sum_le_sum fun j _ ↦ ?_
-            rw [norm_smul, b.orthonormal.1 j, mul_one, Real.norm_eq_abs, real_inner_comm]
-            exact hcoord j
-        _ = (Module.finrank ℝ E : ℝ) ^ 2 *
-              (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) * ‖v‖ := by
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-            ring
-    -- Integrate the pointwise bound using `eLpNorm_comp_le_of_map_le_smul`.
-    have hH_lp : eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) ≤
-        (ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal * eLpNorm (Wkp.iteratedGradient 1 u) p
-          (mu.restrict V) := by
-      have h1 := eLpNorm_comp_le_of_map_le_smul (g := fun y ↦ ‖Wkp.iteratedGradient 1 u y‖)
-        hΦ_aem hmap p
-      rwa [eLpNorm_norm _ (Lp.aestronglyMeasurable _)] at h1
-    have hG_lp : eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-        (mu.restrict U) ≤
-        (ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal *
-          eLpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p (mu.restrict V) := by
-      have h1 := eLpNorm_comp_le_of_map_le_smul
-        (g := fun y ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) y‖) hΦ_aem hmap p
-      rwa [eLpNorm_norm _ (Lp.aestronglyMeasurable _)] at h1
-    have hfac_eq : ((ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal).toReal = c⁻¹ ^ (1 / p).toReal := by
-      rw [← ENNReal.toReal_rpow, ENNReal.toReal_inv, ENNReal.toReal_ofReal hc.le]
-    have hH_tr : (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U)).toReal ≤
-        c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-      have hne : (ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal *
-          eLpNorm (Wkp.iteratedGradient 1 u) p (mu.restrict V) ≠ ⊤ :=
-        ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) (Lp.eLpNorm_ne_top _)
-      calc (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U)).toReal
-          ≤ ((ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal *
-              eLpNorm (Wkp.iteratedGradient 1 u) p (mu.restrict V)).toReal :=
-            ENNReal.toReal_mono hne hH_lp
-        _ = c⁻¹ ^ (1 / p).toReal * ‖Wkp.iteratedGradient 1 u‖ := by
-            rw [ENNReal.toReal_mul, hfac_eq, ← Lp.norm_def]
-        _ ≤ c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-            gcongr; exact Wkp.norm_iteratedGradient_le 1 u
-    have hG_tr : (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-        (mu.restrict U)).toReal ≤ c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-      have hne : (ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal *
-          eLpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p (mu.restrict V) ≠ ⊤ :=
-        ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) (Lp.eLpNorm_ne_top _)
-      calc (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-              (mu.restrict U)).toReal
-          ≤ ((ENNReal.ofReal c)⁻¹ ^ (1 / p).toReal *
-              eLpNorm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) p (mu.restrict V)).toReal :=
-            ENNReal.toReal_mono hne hG_lp
-        _ = c⁻¹ ^ (1 / p).toReal * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ := by
-            rw [ENNReal.toReal_mul, hfac_eq, ← Lp.norm_def]
-        _ ≤ c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
-            gcongr
-            exact (Wkp.norm_iteratedGradient_le 0 (Wkp.lowerOrder 1 u)).trans
-              (Wkp.norm_lowerOrder_le 1 u)
-    have hbound_eLp : eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U) ≤
-        ENNReal.ofReal ((Module.finrank ℝ E : ℝ) ^ 2) *
-          (ENNReal.ofReal (L ^ 2) *
-              eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) +
-            ENNReal.ofReal (K : ℝ) *
-              eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-                (mu.restrict U)) := by
-      calc eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U)
-          ≤ eLpNorm (fun x ↦ (Module.finrank ℝ E : ℝ) ^ 2 *
-              (L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖)) p
-              (mu.restrict U) :=
-            eLpNorm_mono_ae_real (Lp.aestronglyMeasurable _) hpt
-        _ = ENNReal.ofReal ((Module.finrank ℝ E : ℝ) ^ 2) *
-              eLpNorm (fun x ↦ L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖ +
-                (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-                (mu.restrict U) := by
-            rw [← Real.eNorm_of_nonneg (sq_nonneg _), ← eLpNorm_const_smul]
-            rfl
-        _ ≤ ENNReal.ofReal ((Module.finrank ℝ E : ℝ) ^ 2) *
-              (eLpNorm (fun x ↦ L ^ 2 * ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) +
-                eLpNorm (fun x ↦ (K : ℝ) * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-                  (mu.restrict U)) := by
-            gcongr
-            exact eLpNorm_add_le (Fact.out : 1 ≤ p)
-        _ = _ := by
-            congr 1
-            rw [← Real.eNorm_of_nonneg (sq_nonneg L), ← Real.eNorm_of_nonneg K.coe_nonneg]
-            rw [← eLpNorm_const_smul, ← eLpNorm_const_smul]
-            rfl
-    have hrhs_ne : ENNReal.ofReal ((Module.finrank ℝ E : ℝ) ^ 2) *
-        (ENNReal.ofReal (L ^ 2) *
-            eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) +
-          ENNReal.ofReal (K : ℝ) *
-            eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-              (mu.restrict U)) ≠ ⊤ :=
-      ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top hH_m.eLpNorm_ne_top,
-          ENNReal.mul_ne_top ENNReal.ofReal_ne_top hG_m.eLpNorm_ne_top⟩)
-    rw [Lp.norm_def]
-    calc (eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U)).toReal
-        ≤ (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) ^ 2) *
-            (ENNReal.ofReal (L ^ 2) *
-                eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U) +
-              ENNReal.ofReal (K : ℝ) *
-                eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-                  (mu.restrict U))).toReal := ENNReal.toReal_mono hrhs_ne hbound_eLp
-      _ = (Module.finrank ℝ E : ℝ) ^ 2 *
-            (L ^ 2 * (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖) p (mu.restrict U)).toReal +
-              (K : ℝ) * (eLpNorm (fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖) p
-                (mu.restrict U)).toReal) := by
-          rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (sq_nonneg _),
-            ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hH_m.eLpNorm_ne_top)
-              (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hG_m.eLpNorm_ne_top),
-            ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (sq_nonneg L),
-            ENNReal.toReal_ofReal K.coe_nonneg]
-      _ ≤ (Module.finrank ℝ E : ℝ) ^ 2 *
-            (L ^ 2 * (c⁻¹ ^ (1 / p).toReal * ‖u‖) + (K : ℝ) * (c⁻¹ ^ (1 / p).toReal * ‖u‖)) := by
-          gcongr
-      _ = (Module.finrank ℝ E : ℝ) ^ 2 * (L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by ring
+    by_cases hdim : Module.finrank ℝ E = 0
+    · have : Subsingleton E := Module.finrank_zero_iff.mp hdim
+      have hzero : Wkp.iteratedGradient 1 w = 0 := by
+        refine Lp.ext ?_
+        filter_upwards [Lp.coeFn_zero (TauCeti.IteratedGradient E 1) p (mu.restrict U)] with x hx
+        rw [hx]
+        exact ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _
+      simp [hdim, hzero]
+    · have hdim1 : (1 : ℝ) ≤ (Module.finrank ℝ E : ℝ) ^ 2 := by
+        have h1 : (1 : ℝ) ≤ (Module.finrank ℝ E : ℝ) := by
+          exact_mod_cast Nat.one_le_iff_ne_zero.mpr hdim
+        nlinarith
+      let fH : E → ℝ := fun x ↦ ‖Wkp.iteratedGradient 1 u (Φ x)‖
+      let fG : E → ℝ := fun x ↦ ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (Φ x)‖
+      have hH_m : MemLp fH p (mu.restrict U) :=
+        hcov.memLp_comp U.isOpen.measurableSet Subset.rfl hmaps
+          (Lp.memLp (Wkp.iteratedGradient 1 u)).norm
+      have hG_m : MemLp fG p (mu.restrict U) :=
+        hcov.memLp_comp U.isOpen.measurableSet Subset.rfl hmaps
+          (Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u))).norm
+      have hH_tr : (eLpNorm fH p (mu.restrict U)).toReal ≤ c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
+        have h1 := hcov.lpNorm_comp_le U.isOpen.measurableSet Subset.rfl hmaps
+          (Lp.memLp (Wkp.iteratedGradient 1 u)).norm
+        rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_norm _ (Lp.aestronglyMeasurable _),
+          ← Lp.norm_def] at h1
+        exact h1.trans
+          (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 u) (by positivity))
+      have hG_tr : (eLpNorm fG p (mu.restrict U)).toReal ≤ c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
+        have h1 := hcov.lpNorm_comp_le U.isOpen.measurableSet Subset.rfl hmaps
+          (Lp.memLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u))).norm
+        rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_norm _ (Lp.aestronglyMeasurable _),
+          ← Lp.norm_def] at h1
+        exact h1.trans (mul_le_mul_of_nonneg_left
+          ((Wkp.norm_iteratedGradient_le 0 (Wkp.lowerOrder 1 u)).trans
+            (Wkp.norm_lowerOrder_le 1 u)) (by positivity))
+      have hbound_eLp : eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U) ≤
+          ENNReal.ofReal (L ^ 2) * eLpNorm fH p (mu.restrict U) +
+            ENNReal.ofReal (K : ℝ) * eLpNorm fG p (mu.restrict U) := by
+        calc eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U)
+            ≤ eLpNorm (fun x ↦ L ^ 2 * fH x + (K : ℝ) * fG x) p (mu.restrict U) :=
+              eLpNorm_mono_ae_real (Lp.aestronglyMeasurable _)
+                (Wkp.norm_iteratedGradient_compOfLipschitzFDerivL_le_ae hcov hK hp_top u)
+          _ ≤ eLpNorm (fun x ↦ L ^ 2 * fH x) p (mu.restrict U) +
+                eLpNorm (fun x ↦ (K : ℝ) * fG x) p (mu.restrict U) :=
+              eLpNorm_add_le hp.le
+          _ = _ := by
+              rw [← Real.eNorm_of_nonneg (sq_nonneg L), ← Real.eNorm_of_nonneg K.coe_nonneg,
+                ← eLpNorm_const_smul, ← eLpNorm_const_smul]
+              rfl
+      have hneH : ENNReal.ofReal (L ^ 2) * eLpNorm fH p (mu.restrict U) ≠ ⊤ :=
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top hH_m.eLpNorm_ne_top
+      have hneG : ENNReal.ofReal (K : ℝ) * eLpNorm fG p (mu.restrict U) ≠ ⊤ :=
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top hG_m.eLpNorm_ne_top
+      have hbase : ‖Wkp.iteratedGradient 1 w‖ ≤ (L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by
+        rw [Lp.norm_def]
+        calc (eLpNorm (Wkp.iteratedGradient 1 w) p (mu.restrict U)).toReal
+            ≤ (ENNReal.ofReal (L ^ 2) * eLpNorm fH p (mu.restrict U) +
+                ENNReal.ofReal (K : ℝ) * eLpNorm fG p (mu.restrict U)).toReal :=
+              ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hneH, hneG⟩) hbound_eLp
+          _ = L ^ 2 * (eLpNorm fH p (mu.restrict U)).toReal +
+                (K : ℝ) * (eLpNorm fG p (mu.restrict U)).toReal := by
+              rw [ENNReal.toReal_add hneH hneG, ENNReal.toReal_mul, ENNReal.toReal_mul,
+                ENNReal.toReal_ofReal (sq_nonneg L), ENNReal.toReal_ofReal K.coe_nonneg]
+          _ ≤ L ^ 2 * (c⁻¹ ^ (1 / p).toReal * ‖u‖) + (K : ℝ) * (c⁻¹ ^ (1 / p).toReal * ‖u‖) := by
+              gcongr
+          _ = (L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by ring
+      calc ‖Wkp.iteratedGradient 1 w‖
+          ≤ 1 * ((L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖) := by simpa using hbase
+        _ ≤ (Module.finrank ℝ E : ℝ) ^ 2 * ((L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖) :=
+            mul_le_mul_of_nonneg_right hdim1 (by positivity)
+        _ = (Module.finrank ℝ E : ℝ) ^ 2 * (L ^ 2 + K) * c⁻¹ ^ (1 / p).toReal * ‖u‖ := by ring
   refine ⟨w, hfo, hval_ae, hgrad_ae, hhess_ae, ?_⟩
   have htri := Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 w
   linarith

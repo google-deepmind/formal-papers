@@ -4,7 +4,8 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.Order.Filter.ENNReal
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import Mathlib.Order.Filter.ENNReal
 
 /-!
 # Hajłasz Upper Gradients and Hajłasz–Sobolev Spaces
@@ -170,7 +171,7 @@ theorem isHajlaszGradient_limsup_of_ae_tendsto {μ : Measure X} {u : ℕ → X �
     _ = edist x y * limsup (fun n ↦ g n x + g n y) atTop :=
         ENNReal.limsup_const_mul_of_ne_top (edist_ne_top x y)
     _ ≤ edist x y * (limsup (fun n ↦ g n x) atTop + limsup (fun n ↦ g n y) atTop) :=
-        mul_le_mul' le_rfl (ENNReal.limsup_add_le' (fun n ↦ g n x) (fun n ↦ g n y))
+        mul_le_mul' le_rfl (ENNReal.limsup_add_le (fun n ↦ g n x) (fun n ↦ g n y))
 
 /-- **Sequential almost everywhere limit stability of Hajłasz gradients.** On a pseudometric
 measure space `X`, if `g n` is a Hajłasz gradient of `u n` for all `n : ℕ`, `u n x → u₀ x` a.e.,
@@ -311,12 +312,14 @@ theorem memHajlaszSobolev_iff_hajlaszSeminorm_lt_top {p : ℝ≥0∞} {μ : Meas
     MemHajlaszSobolev p μ u ↔ MemLp u p μ ∧ hajlaszSeminorm p μ u < ⊤ := by
   rw [memHajlaszSobolev_iff, hajlaszSeminorm_lt_iff]
 
-/-- **Inhomogeneous norm characterization of $M^{1,p}(X, \mu; E)$.** -/
-theorem memHajlaszSobolev_iff_hajlaszNorm_lt_top {p : ℝ≥0∞} {μ : Measure X} {u : X → E} :
+/-- **Inhomogeneous norm characterization of $M^{1,p}(X, \mu; E)$** for `p ≠ 0`. -/
+theorem memHajlaszSobolev_iff_hajlaszNorm_lt_top {p : ℝ≥0∞} (hp : p ≠ 0) {μ : Measure X}
+    {u : X → E} :
     MemHajlaszSobolev p μ u ↔ AEStronglyMeasurable u μ ∧ hajlaszNorm p μ u < ⊤ := by
-  rw [memHajlaszSobolev_iff_hajlaszSeminorm_lt_top, hajlaszNorm_def, ENNReal.add_lt_top]
-  exact ⟨fun ⟨hLp, hsem⟩ ↦ ⟨hLp.aestronglyMeasurable, hLp, hsem⟩,
-    fun ⟨_, hLp, hsem⟩ ↦ ⟨hLp, hsem⟩⟩
+  rw [memHajlaszSobolev_iff_hajlaszSeminorm_lt_top, hajlaszNorm_def, ENNReal.add_lt_top,
+    memLp_iff_eLpNorm_of_ne_zero hp]
+  exact ⟨fun ⟨hLp, hsem⟩ ↦ ⟨((memLp_iff_eLpNorm_of_ne_zero hp).2 hLp).aestronglyMeasurable, hLp,
+    hsem⟩, fun ⟨_, hLp, hsem⟩ ↦ ⟨hLp, hsem⟩⟩
 
 /-- The inhomogeneous Hajłasz norm depends only on the `μ`-almost everywhere class of `u`. -/
 theorem hajlaszNorm_congr_ae {p : ℝ≥0∞} {μ : Measure X} {u₁ u₂ : X → E} (hu : u₁ =ᵐ[μ] u₂) :
@@ -367,7 +370,7 @@ theorem hajlaszSeminorm_neg (p : ℝ≥0∞) (μ : Measure X) (u : X → E) :
 theorem MemHajlaszSobolev.neg {p : ℝ≥0∞} {μ : Measure X} {u : X → E}
     (hu : MemHajlaszSobolev p μ u) : MemHajlaszSobolev p μ (-u) := by
   rw [memHajlaszSobolev_iff_hajlaszSeminorm_lt_top] at hu ⊢
-  exact ⟨(eLpNorm_mono_eNorm hu.1.aestronglyMeasurable.neg fun _ ↦ by simp).trans_lt hu.1,
+  exact ⟨(inhmgELpNorm_mono_eNorm hu.1.aestronglyMeasurable.neg fun _ ↦ by simp).trans_lt hu.1,
     by simpa using hu.2⟩
 
 /-- Pointwise sum of Hajłasz gradients is a Hajłasz gradient of the sum. -/
@@ -469,9 +472,19 @@ theorem hajlaszNorm_const_smul [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSM
 theorem MemHajlaszSobolev.const_smul [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     {p : ℝ≥0∞} {μ : Measure X} {u : X → E} (hu : MemHajlaszSobolev p μ u) (c : 𝕜) :
     MemHajlaszSobolev p μ (c • u) := by
-  rw [memHajlaszSobolev_iff_hajlaszNorm_lt_top] at hu ⊢
-  exact ⟨hu.1.const_smul c, (hajlaszNorm_const_smul_le p μ c u).trans_lt
-    (ENNReal.mul_lt_top eNorm_lt_top hu.2)⟩
+  rcases eq_or_ne p 0 with rfl | hp
+  · rw [memHajlaszSobolev_iff_hajlaszSeminorm_lt_top] at hu ⊢
+    refine ⟨?_, (hajlaszSeminorm_const_smul_le 0 μ c u).trans_lt
+      (ENNReal.mul_lt_top eNorm_lt_top hu.2)⟩
+    rw [memLp_iff, inhmgELpNorm_exponent_zero (hu.1.aestronglyMeasurable.const_smul c)]
+    refine (measure_mono fun x hx ↦ ?_).trans_lt
+      (by rw [← inhmgELpNorm_exponent_zero hu.1.aestronglyMeasurable]; exact hu.1)
+    simp only [Function.mem_support, Pi.smul_apply, ne_eq] at hx ⊢
+    intro h0
+    exact hx (le_antisymm ((eNorm_smul_le (r := c) (x := u x)).trans (by simp [h0])) zero_le)
+  · rw [memHajlaszSobolev_iff_hajlaszNorm_lt_top hp] at hu ⊢
+    exact ⟨hu.1.const_smul c, (hajlaszNorm_const_smul_le p μ c u).trans_lt
+      (ENNReal.mul_lt_top eNorm_lt_top hu.2)⟩
 
 end VectorCalculus
 
@@ -522,8 +535,8 @@ theorem MemHajlaszSobolev.sup {p : ℝ≥0∞} {μ : Measure X} {u v : X → ℝ
     (continuous_fst.max continuous_snd).comp_aestronglyMeasurable
       (hLpu.aestronglyMeasurable.prodMk hLpv.aestronglyMeasurable)
   have hLp_sup : MemLp (u ⊔ v) p μ := by
-    refine (eLpNorm_mono_eNorm hmeas (g := |u| + |v|) fun x ↦ ?_).trans_lt
-      (eLpNorm_add_lt_top hLpu.abs hLpv.abs)
+    refine (inhmgELpNorm_mono_eNorm hmeas (g := |u| + |v|) fun x ↦ ?_).trans_lt
+      (hLpu.abs.add hLpv.abs)
     have hle : |max (u x) (v x)| ≤ |(|u x| + |v x|)| :=
       (abs_le.2 ⟨by linarith [neg_abs_le (u x), abs_nonneg (v x), le_max_left (u x) (v x)],
         max_le (by linarith [le_abs_self (u x), abs_nonneg (v x)])
@@ -578,16 +591,25 @@ theorem MemHajlaszSobolev.mul_of_memLp_top {p : ℝ≥0∞} {μ : Measure X} {u 
   have hMv : ∀ᵐ x ∂μ, ‖v x‖ₑ ≤ eLpNorm v ⊤ μ :=
     (ae_le_eLpNormEssSup (f := v)).mono fun _ hx ↦ hx.trans eLpNormEssSup_le_eLpNorm_top
   have hLp_mul : MemLp (u * v) p μ := by
-    have hle : eLpNorm (u * v) p μ ≤ (1 : ℝ≥0) * eLpNorm u p μ * eLpNorm v ⊤ μ :=
-      eLpNorm_le_eLpNorm_mul_eLpNorm_top p (· * ·) 1 continuous_mul
-        hv_top.aestronglyMeasurable (Eventually.of_forall fun _ ↦ by simp)
-    rw [ENNReal.coe_one, one_mul] at hle; exact hle.trans_lt (ENNReal.mul_lt_top hLpu hv_top)
+    rcases eq_or_ne p 0 with rfl | hp
+    · rw [memLp_iff, inhmgELpNorm_exponent_zero
+        (hLpu.aestronglyMeasurable.mul hv_top.aestronglyMeasurable)]
+      refine (measure_mono fun x hx ↦ ?_).trans_lt
+        (by rwa [← inhmgELpNorm_exponent_zero hLpu.aestronglyMeasurable])
+      simp only [Function.mem_support, Pi.mul_apply, eNorm_mul, mul_eq_zero, not_or, ne_eq] at hx ⊢
+      exact hx.1
+    · rw [memLp_iff_eLpNorm_of_ne_zero hp]
+      have hle : eLpNorm (u * v) p μ ≤ (1 : ℝ≥0) * eLpNorm u p μ * eLpNorm v ⊤ μ :=
+        eLpNorm_le_eLpNorm_mul_eLpNorm_top p (· * ·) 1 continuous_mul
+          hv_top.aestronglyMeasurable (Eventually.of_forall fun _ ↦ by simp)
+      rw [ENNReal.coe_one, one_mul] at hle
+      exact hle.trans_lt (ENNReal.mul_lt_top hLpu.eLpNorm_lt_top hv_top.eLpNorm_lt_top)
   have hg_lt₁ : eLpNorm (eLpNorm u ⊤ μ • g_v) p μ < ⊤ := by
     simpa [Pi.smul_def, eLpNorm_const_mul_ennreal hgvm.aestronglyMeasurable] using
-      ENNReal.mul_lt_top hu_top hlt_v
+      ENNReal.mul_lt_top hu_top.eLpNorm_lt_top hlt_v
   have hg_lt₂ : eLpNorm (eLpNorm v ⊤ μ • g_u) p μ < ⊤ := by
     simpa [Pi.smul_def, eLpNorm_const_mul_ennreal hgum.aestronglyMeasurable] using
-      ENNReal.mul_lt_top hv_top hlt_u
+      ENNReal.mul_lt_top hv_top.eLpNorm_lt_top hlt_u
   exact ⟨hLp_mul, eLpNorm u ⊤ μ • g_v + eLpNorm v ⊤ μ • g_u,
     (hgvm.const_mul _).add (hgum.const_mul _), hgu.mul hgv hMu hMv,
     eLpNorm_add_lt_top hg_lt₁ hg_lt₂⟩
@@ -754,11 +776,10 @@ theorem memHajlaszSobolev_tentReal (p : ℝ≥0∞) :
     rw [indicator_of_notMem hx, tentReal_apply, max_eq_left_iff]
     linarith [lt_of_not_ge fun hle ↦ hx (abs_le.1 hle)]
   have hu_Lp : MemLp tentReal p (volume : Measure ℝ) := by
-    rw [memLp_iff, hu_ind,
-      eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.nullMeasurableSet]
+    rw [hu_ind, memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet]
     have hcont : Continuous tentReal := by
       rw [tentReal_def]; exact continuous_const.max (continuous_const.sub continuous_abs)
-    refine (eLpNorm_mono_eNorm hcont.aestronglyMeasurable (g := fun _ : ℝ ↦ (1 : ℝ)) fun x ↦
+    refine (inhmgELpNorm_mono_eNorm hcont.aestronglyMeasurable (g := fun _ : ℝ ↦ (1 : ℝ)) fun x ↦
       ?_).trans_lt (memLp_const_eNorm (c := (1 : ℝ)) eNorm_ne_top)
     have h0 : 0 ≤ tentReal x := by rw [tentReal_apply]; exact le_max_left _ _
     have h1 : tentReal x ≤ 1 := by
@@ -768,7 +789,7 @@ theorem memHajlaszSobolev_tentReal (p : ℝ≥0∞) :
   let g : ℝ → ℝ≥0∞ := (Icc (-2 : ℝ) 2).indicator 1
   have hg_lt : eLpNorm g p (volume : Measure ℝ) < ⊤ := by
     rw [eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.nullMeasurableSet]
-    exact memLp_const_eNorm (c := (1 : ℝ≥0∞)) (by simp)
+    exact (memLp_const_eNorm (c := (1 : ℝ≥0∞)) (by simp)).eLpNorm_lt_top
   exact ⟨hu_Lp, g, (measurable_const.indicator measurableSet_Icc).aemeasurable,
     isHajlaszGradient_tentReal, hg_lt⟩
 
@@ -900,7 +921,7 @@ theorem exists_memLp_not_memHajlaszSobolev_real {p : ℝ≥0∞} (hp : 1 ≤ p) 
     not_memHajlaszSobolev_indicator_Icc_zero_one hp⟩
   have : IsFiniteMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
     ⟨by rw [Measure.restrict_apply_univ, Real.volume_Icc]; exact ENNReal.ofReal_lt_top⟩
-  rw [memLp_iff, eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.nullMeasurableSet]
+  rw [memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet]
   exact memLp_const_eNorm (c := (1 : ℝ)) eNorm_ne_top
 
 end RealWitnesses

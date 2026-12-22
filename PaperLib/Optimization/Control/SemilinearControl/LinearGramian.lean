@@ -8,6 +8,7 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 
 import PaperLib.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
 /-!
 # Linear Controllability Gramians, Reachability Adjoints, and Minimum-Energy Steering
@@ -45,6 +46,12 @@ $Q_L(t) = L Q(t) L^*$.
   `PaperLib.SemilinearControl.gramianSteeringControl_min_energy`.
 * `PaperLib.SemilinearControl.exists_coercive_partialGramian_withLp`,
   `PaperLib.SemilinearControl.exists_strictlyPositive_partialGramian_not_isUnit`.
+
+## References
+
+* Javad A. Asadzade, Nazim I. Mahmudov, *Approximate controllability of impulsive semilinear
+  evolution equations in Hilbert spaces*, arXiv:2411.02766 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -373,7 +380,8 @@ theorem norm_sq_le_norm_ringInverse_mul_inner_partialGramian {S : StronglyContin
     (inner_partialGramian_nonneg S B L t) (Ring.inverse Q h) h
   rw [ContinuousLinearMap.apply_ringInverse_apply hQ h, real_inner_self_eq_norm_sq] at hcs
   have hQy : ⟪h, Ring.inverse Q h⟫_ℝ ≤ ‖Ring.inverse Q‖ * ‖h‖ ^ 2 := by
-    rw [real_inner_comm]; exact (le_abs_self _).trans ((Ring.inverse Q).abs_inner_apply_le h)
+    rw [real_inner_comm]
+    exact (le_abs_self _).trans ((Ring.inverse Q).abs_re_inner_map_self_le_opNorm h)
   have hsq : (‖h‖ ^ 2) ^ 2 ≤ (‖Ring.inverse Q‖ * ‖h‖ ^ 2) * ⟪Q h, h⟫_ℝ :=
     hcs.trans (mul_le_mul_of_nonneg_right hQy (inner_partialGramian_nonneg S B L t h))
   nlinarith [sq_pos_of_pos (norm_pos_iff.mpr hh)]
@@ -760,7 +768,8 @@ theorem integral_norm_sq_gramianSteeringControl_le {t : ℝ} (ht : 0 ≤ t)
     ∫ s in (0 : ℝ)..t, ‖gramianSteeringControl S B L t x₀ h s‖ ^ 2 ≤
       ‖Ring.inverse (partialGramian S B L t)‖ * ‖h - L (S.realOperator t x₀)‖ ^ 2 := by
   rw [integral_norm_sq_gramianSteeringControl S B L ht hQ x₀ h]
-  exact (le_abs_self _).trans ((Ring.inverse (partialGramian S B L t)).abs_inner_apply_le _)
+  exact (le_abs_self _).trans
+    ((Ring.inverse (partialGramian S B L t)).abs_re_inner_map_self_le_opNorm _)
 
 /-- **Pointwise ($L^\infty$) norm bound for `gramianSteeringControl` on `[0, t]`.** -/
 theorem norm_gramianSteeringControl_le {t M : ℝ} (hM : ∀ r ∈ Icc 0 t, ‖S.realOperator r‖ ≤ M)

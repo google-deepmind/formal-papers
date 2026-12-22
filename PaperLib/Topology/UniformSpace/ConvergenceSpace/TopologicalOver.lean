@@ -67,6 +67,8 @@ from discrete $\mathbb{R}$ to Euclidean $\mathbb{R}$ as a monomorphism and epimo
   (1975), 1361–1377, doi:10.4153/cjm-1975-139-9.
 - O. Wyler, *Convenient categories for topology*, Gen. Topology Appl. **3** (1973), 225–242,
   doi:10.1016/0016-660x(72)90014-1.
+* Lingyuan Ye, *Unification of Modal Logic via Topological Categories*, arXiv:2203.06596 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,19 +297,19 @@ lemma isInitialLift_iInf_induced {ι : Type w} {X : Type u} {Y : ι → _root_.T
 type $X$ in universe $u$ to its family of open sets. -/
 @[expose] def fiberToSet (X : Type u)
     (a : { A : _root_.TopCat.{u} // (forget _root_.TopCat.{u}).obj A = X }) : Set (Set X) :=
-  { s : Set X | (a.2 ▸ a.1.str : TopologicalSpace X).IsOpen s }
+  { s : Set X | (a.property ▸ a.val.str : TopologicalSpace X).IsOpen s }
 
 /-- Unfolding equation for `PaperLib.TopCat.fiberToSet`. -/
 lemma fiberToSet_def (X : Type u)
     (a : { A : _root_.TopCat.{u} // (forget _root_.TopCat.{u}).obj A = X }) :
-    fiberToSet X a = { s : Set X | (a.2 ▸ a.1.str : TopologicalSpace X).IsOpen s } :=
+    fiberToSet X a = { s : Set X | (a.property ▸ a.val.str : TopologicalSpace X).IsOpen s } :=
   rfl
 
 /-- Membership characterization for `PaperLib.TopCat.fiberToSet`. -/
 @[simp, grind =]
 lemma mem_fiberToSet (X : Type u)
     (a : { A : _root_.TopCat.{u} // (forget _root_.TopCat.{u}).obj A = X })
-    (s : Set X) : s ∈ fiberToSet X a ↔ (a.2 ▸ a.1.str : TopologicalSpace X).IsOpen s :=
+    (s : Set X) : s ∈ fiberToSet X a ↔ (a.property ▸ a.val.str : TopologicalSpace X).IsOpen s :=
   Iff.rfl
 
 /-- For every type $X$ in universe $u$, the fiber map `PaperLib.TopCat.fiberToSet` on $X$ satisfies
@@ -437,18 +439,18 @@ lemma isInitialLift_induced {ι : Type w} {X : Type u} {Y : ι → ConvCat.{u}}
 type $X$ in universe $u$ to its underlying convergence relation on filter-point pairs on $X$. -/
 @[expose] def fiberToSet (X : Type u) (a : { A : ConvCat.{u} // forgetFunctor.{u}.obj A = X }) :
     Set (Filter X × X) :=
-  (a.2 ▸ a.1.str : ConvergenceSpace X).converges
+  (a.property ▸ a.val.str : ConvergenceSpace X).converges
 
 /-- Unfolding equation for `CategoryTheory.ConvCat.fiberToSet`. -/
 lemma fiberToSet_def (X : Type u) (a : { A : ConvCat.{u} // forgetFunctor.{u}.obj A = X }) :
-    fiberToSet X a = (a.2 ▸ a.1.str : ConvergenceSpace X).converges :=
+    fiberToSet X a = (a.property ▸ a.val.str : ConvergenceSpace X).converges :=
   rfl
 
 /-- Membership characterization for `CategoryTheory.ConvCat.fiberToSet`. -/
 @[simp, grind =]
 lemma mem_fiberToSet (X : Type u) (a : { A : ConvCat.{u} // forgetFunctor.{u}.obj A = X })
     (x : Filter X × X) :
-    x ∈ fiberToSet X a ↔ x ∈ (a.2 ▸ a.1.str : ConvergenceSpace X).converges :=
+    x ∈ fiberToSet X a ↔ x ∈ (a.property ▸ a.val.str : ConvergenceSpace X).converges :=
   Iff.rfl
 
 /-- For every type $X$ in universe $u$, the fiber map `CategoryTheory.ConvCat.fiberToSet` on $X$
@@ -582,7 +584,7 @@ lemma strongSubobjectOrderIso_def (X : ConvCat.{u}) :
 in `CategoryTheory.ConvCat` yields the range (`Set.range`) of the underlying arrow of $S$. -/
 @[simp, grind =]
 lemma strongSubobjectOrderIso_apply (X : ConvCat.{u}) (S : StrongSubobject X) :
-    strongSubobjectOrderIso X S = Set.range ⇑S.1.arrow :=
+    strongSubobjectOrderIso X S = Set.range ⇑S.val.arrow :=
   (TopologicalOver.strongSubobjectOrderIso_apply forgetFunctor.{u} X S).trans
     (TopologicalOver.strongSubobjectToSet_apply forgetFunctor.{u} X S)
 
@@ -591,14 +593,14 @@ lemma strongSubobjectOrderIso_apply (X : ConvCat.{u}) (S : StrongSubobject X) :
 `CategoryTheory.ConvCat.strongSubobjectOrderIso` at $s$ equals $s$. -/
 @[simp, grind =]
 lemma range_strongSubobjectOrderIso_symm_apply (X : ConvCat.{u}) (s : Set X) :
-    Set.range ⇑((strongSubobjectOrderIso X).symm s).1.arrow = s :=
+    Set.range ⇑((strongSubobjectOrderIso X).symm s).val.arrow = s :=
   TopologicalOver.range_map_strongSubobjectOrderIso_symm_apply forgetFunctor.{u} X s
 
 /-- Applying the inverse of `CategoryTheory.ConvCat.strongSubobjectOrderIso` on $X$ to the range
 (`Set.range`) of the underlying arrow of a strong subobject $S$ recovers $S$. -/
 @[simp, grind =]
 lemma strongSubobjectOrderIso_symm_range_arrow (X : ConvCat.{u}) (S : StrongSubobject X) :
-    (strongSubobjectOrderIso X).symm (Set.range ⇑S.1.arrow) = S :=
+    (strongSubobjectOrderIso X).symm (Set.range ⇑S.val.arrow) = S :=
   TopologicalOver.strongSubobjectOrderIso_symm_range_map_arrow forgetFunctor.{u} X S
 
 /-- For every object $X$ of `CategoryTheory.ConvCat`, the type of strong subobjects

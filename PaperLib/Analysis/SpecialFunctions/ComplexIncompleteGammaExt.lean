@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.IncompleteGammaPochhammer
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 
 import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -21,19 +22,18 @@ import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
 This module develops the analytic continuation of the upper incomplete Gamma function to the
 logarithmic Riemann surface `w = log z ∈ ℂ` (`Complex.upperGammaSheet a w`, Prym's entire
-decomposition) and its principal branch `Complex.upperGamma a z` on `ℂ` (extending
-`PaperLib.IncompleteGamma.upperIncompleteGamma a x` from `x > 0` to `ℂ`).
+decomposition), agreeing on the principal strip `|w.im| < π` with `TauCeti`'s
+`Complex.upperIncompleteGamma a (Complex.exp w)`.
 
 ## Main declarations
 
-* `Complex.upperGammaSheet`, `Complex.upperGamma`: Prym's entire function on the logarithmic sheet
-  and its principal branch on `ℂ`, with `_def` and evaluation lemmas.
+* `Complex.upperGammaSheet`: Prym's entire function on the logarithmic sheet, with `_def`,
+  `_zero_right`, `_eq_upperIncompleteGamma_exp`, and `_log` linking to `TauCeti`'s
+  `Complex.upperIncompleteGamma`.
 * `Complex.hasDerivAt_upperGammaSheet`, `Complex.differentiable_upperGammaSheet_right`,
-  `Complex.differentiable_upperGammaSheet_left`, `Complex.hasDerivAt_upperGamma`,
-  `Complex.differentiableOn_upperGamma_slitPlane`: derivatives and holomorphy in both arguments.
-* `Complex.upperGammaSheet_ofReal_log`, `Complex.upperGamma_ofReal`,
-  `Complex.ofReal_upperIncompleteGamma_eq_upperGamma`, `Complex.upperGammaSheet_one_left`,
-  `Complex.upperGammaSheet_add_one`, `Complex.upperGammaSheet_conj`: real-axis bridges,
+  `Complex.differentiable_upperGammaSheet_left`: derivatives and holomorphy in both arguments.
+* `Complex.upperGammaSheet_ofReal_log`, `Complex.upperGammaSheet_one_left`,
+  `Complex.upperGammaSheet_add_one`, `Complex.upperGammaSheet_conj`: real-axis bridge,
   exponential case, parameter recurrence, and Schwarz conjugation symmetry.
 * `Complex.upperGammaSheet_eq_sub_tricomi`, `Complex.upperGammaSheet_add_two_pi_I_mul_int`,
   `Complex.exp_neg_pi_I_mul_upperGammaSheet_add_pi_I`,
@@ -49,6 +49,11 @@ decomposition) and its principal branch `Complex.upperGamma a z` on `ℂ` (exten
   `Complex.upperGammaSheet_ne_zero_of_lt_one`, `Complex.strictMonoOn_norm_scaledUpperGammaSheet`:
   Stieltjes and Kummer integral representations for `a.re < 1` and `|w.im| < π`, non-vanishing on
   `|w.im| ≤ π` for `a < 1`, and strict angular monotonicity of the scaled modulus on `[0, π]`.
+
+## References
+
+* Gergő Nemes, *Asymptotic expansions for the generalised trigonometric integral and its zeros*,
+  arXiv:2412.19174 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,11 +67,16 @@ namespace Complex
 
 /-! ### Prym definition and basic evaluations -/
 
+private lemma upperIncompleteGamma_one_eq_complex (a : ℂ) :
+    PaperLib.IncompleteGamma.upperIncompleteGamma a 1 = Complex.upperIncompleteGamma a 1 := by
+  rw [PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral zero_le_one (Or.inr zero_lt_one)]
+  simpa using (Complex.upperIncompleteGamma_ofReal a 1).symm
+
 /-- Prym's analytic continuation of the upper incomplete Gamma function `Γ(a, e^w)` to the
-logarithmic Riemann surface `w ∈ ℂ`:
+logarithmic Riemann surface `w ∈ ℂ`, backed by `Complex.upperIncompleteGamma a 1`:
 `Γ(a, 1) - ∑' k, ((-1)^k / k!) * ∫ t in 0..1, w * exp ((a + k) * w * t)`. -/
 def upperGammaSheet (a w : ℂ) : ℂ :=
-  PaperLib.IncompleteGamma.upperIncompleteGamma a 1 -
+  Complex.upperIncompleteGamma a 1 -
     ∑' k : ℕ, ((-1 : ℂ) ^ k / (k.factorial : ℂ)) *
       ∫ t in (0 : ℝ)..1, w * Complex.exp ((a + (k : ℂ)) * w * (t : ℂ))
 
@@ -76,32 +86,7 @@ theorem upperGammaSheet_def (a w : ℂ) :
       PaperLib.IncompleteGamma.upperIncompleteGamma a 1 -
         ∑' k : ℕ, ((-1 : ℂ) ^ k / (k.factorial : ℂ)) *
           ∫ t in (0 : ℝ)..1, w * Complex.exp ((a + (k : ℂ)) * w * (t : ℂ)) := by
-  rfl
-
-/-- Principal branch of the complex upper incomplete Gamma function on `ℂ`:
-`upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0` and
-`upperGamma a z = upperGammaSheet a (Complex.log z)` for `z ≠ 0`. -/
-def upperGamma (a z : ℂ) : ℂ :=
-  if z = 0 then PaperLib.IncompleteGamma.upperIncompleteGamma a 0
-  else upperGammaSheet a (Complex.log z)
-
-/-- Unfolding lemma for `Complex.upperGamma`. -/
-theorem upperGamma_def (a z : ℂ) :
-    upperGamma a z =
-      if z = 0 then PaperLib.IncompleteGamma.upperIncompleteGamma a 0
-      else upperGammaSheet a (Complex.log z) := by
-  rfl
-
-/-- At `z = 0`, `upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0`. -/
-@[simp]
-theorem upperGamma_zero_right (a : ℂ) :
-    upperGamma a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 0 := by
-  rw [upperGamma_def, ite_eq_left rfl]
-
-/-- Off `z = 0`, `upperGamma a z = upperGammaSheet a (Complex.log z)`. -/
-theorem upperGamma_of_ne_zero (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    upperGamma a z = upperGammaSheet a (Complex.log z) := by
-  rw [upperGamma_def, ite_eq_right hz]
+  rw [upperGammaSheet, upperIncompleteGamma_one_eq_complex]
 
 /-- At `w = 0` (`z = 1`),
 `upperGammaSheet a 0 = PaperLib.IncompleteGamma.upperIncompleteGamma a 1`. -/
@@ -143,7 +128,7 @@ private lemma re_add_nat_mul_le {a w : ℂ} {R S t : ℝ} (ha : ‖a‖ ≤ R) (
 
 private lemma exp_add_nat_mul_eq (R S : ℝ) (k : ℕ) :
     Real.exp ((R + (k : ℝ)) * S) = Real.exp (R * S) * (Real.exp S ^ k) := by
-  rw [add_mul, Real.exp_add, ← Real.exp_nat_mul, mul_comm (k : ℝ) S]
+  rw [add_mul, Real.exp_add, ← Real.exp_natCast_mul, mul_comm (k : ℝ) S]
 
 private lemma norm_prymCell_le (a w : ℂ) : ‖prymCell a w‖ ≤ ‖w‖ * Real.exp (‖a‖ * ‖w‖) := by
   have hle : ∀ t ∈ Ι (0 : ℝ) 1, ‖w * exp (a * w * (t : ℂ))‖ ≤ ‖w‖ * Real.exp (‖a‖ * ‖w‖) := by
@@ -202,57 +187,15 @@ theorem hasDerivAt_upperGammaSheet (a w : ℂ) :
     have hpow := (NormedSpace.expSeries_div_hasSum_exp (-exp w)).mul_left (exp (a * w))
     rw [← exp_eq_exp_ℂ, ← exp_add, ← sub_eq_add_neg] at hpow
     refine hpow.congr_fun fun k ↦ ?_
-    dsimp only [g']; rw [neg_pow (exp w) k, ← exp_nat_mul, add_mul, exp_add]; ring
-  rw [show upperGammaSheet a = fun z ↦ upperIncompleteGamma a 1 - ∑' k : ℕ, g k z from
-    funext (upperGammaSheet_def a), hsum_exp.tsum_eq.symm]
+    dsimp only [g']; rw [neg_pow (exp w) k, ← exp_natCast_mul, add_mul, exp_add]; ring
+  rw [show upperGammaSheet a = fun z ↦ Complex.upperIncompleteGamma a 1 - ∑' k : ℕ, g k z from
+    funext fun _ ↦ rfl, hsum_exp.tsum_eq.symm]
   exact hderiv.const_sub _
 
 /-- `w ↦ upperGammaSheet a w` is entire on `ℂ` for every `a : ℂ`. -/
 @[fun_prop]
 theorem differentiable_upperGammaSheet_right (a : ℂ) : Differentiable ℂ (upperGammaSheet a) :=
   fun w ↦ (hasDerivAt_upperGammaSheet a w).differentiableAt
-
-private lemma differentiable_upperIncompleteGamma_one :
-    Differentiable ℂ (fun a : ℂ ↦ upperIncompleteGamma a 1) := by
-  rw [show (fun a : ℂ ↦ upperIncompleteGamma a 1) = fun a ↦
-      ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (a - 1) * exp (-t) from
-    funext fun a ↦ upperIncompleteGamma_eq_integral zero_le_one (Or.inr zero_lt_one)]
-  intro a₀; let R : ℝ := ‖a₀‖ + 2
-  let F : ℂ → ℝ → ℂ := fun a t ↦ (t : ℂ) ^ (a - 1) * exp (-t)
-  let F' : ℂ → ℝ → ℂ := fun a t ↦ (t : ℂ) ^ (a - 1) * log (t : ℂ) * exp (-t)
-  have hF'_cont : ContinuousOn (F' a₀) (Ioi (1 : ℝ)) :=
-    ((continuousOn_of_forall_continuousAt fun t (ht : 1 < t) ↦
-      (continuousAt_cpow_const (ofReal_mem_slitPlane.2 (zero_lt_one.trans ht))).comp
-        continuous_ofReal.continuousAt).mul
-      (continuousOn_of_forall_continuousAt fun t (ht : 1 < t) ↦
-        (hasDerivAt_log (ofReal_mem_slitPlane.2 (zero_lt_one.trans ht))).continuousAt.comp
-          continuous_ofReal.continuousAt)).mul
-      (continuous_exp.comp continuous_ofReal.neg).continuousOn
-  have h_bound : ∀ᵐ t ∂(volume.restrict (Ioi (1 : ℝ))), ∀ a ∈ Metric.ball a₀ 1,
-      ‖F' a t‖ ≤ t ^ (R - 1) * Real.exp (-t) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : (1 : ℝ) < t) a ha
-    have ht0 := zero_lt_one.trans ht
-    have htri : ‖a‖ ≤ ‖a - a₀‖ + ‖a₀‖ := by simpa [sub_add_cancel] using norm_add_le (a - a₀) a₀
-    have ha_re : a.re ≤ ‖a₀‖ + 1 := by linarith [(mem_ball_iff_norm.1 ha).le, re_le_norm a]
-    dsimp only [F']
-    rw [← ofReal_log ht0.le, norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re,
-      norm_real, Real.norm_of_nonneg (Real.log_nonneg ht.le), norm_exp, neg_re, ofReal_re]
-    refine (mul_le_mul_of_nonneg_right (mul_le_mul
-      (Real.rpow_le_rpow_of_exponent_le ht.le (by linarith : a.re - 1 ≤ ‖a₀‖))
-      ((Real.log_le_sub_one_of_pos ht0).trans (sub_le_self t zero_le_one))
-      (Real.log_nonneg ht.le) (by positivity)) (Real.exp_pos _).le).trans_eq ?_
-    rw [show R - 1 = ‖a₀‖ + 1 by dsimp [R]; ring, Real.rpow_add ht0, Real.rpow_one]
-  have h_diff : ∀ᵐ t ∂(volume.restrict (Ioi (1 : ℝ))), ∀ a ∈ Metric.ball a₀ 1,
-      HasDerivAt (fun x : ℂ ↦ F x t) (F' a t) a := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : (1 : ℝ) < t) a _
-    simpa only [F, F', mul_one] using (((hasDerivAt_id' a).sub_const 1).const_cpow
-      (Or.inl (ofReal_ne_zero.2 (zero_lt_one.trans ht).ne'))).mul_const (exp (-t))
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := F')
-    (Metric.ball_mem_nhds a₀ zero_lt_one)
-    (Eventually.of_forall fun a ↦ (integrableOn_cpow_mul_exp_neg_Ioi (s := a)
-      zero_lt_one).aestronglyMeasurable) (integrableOn_cpow_mul_exp_neg_Ioi zero_lt_one)
-    (hF'_cont.aestronglyMeasurable measurableSet_Ioi) h_bound
-    (Real.integrableOn_rpow_mul_exp_neg_Ioi (s := R) zero_lt_one) h_diff).2.differentiableAt
 
 private lemma hasDerivAt_prymCell_left (a w : ℂ) :
     HasDerivAt (fun x : ℂ ↦ prymCell x w)
@@ -313,49 +256,20 @@ theorem differentiable_upperGammaSheet_left (w : ℂ) :
     Metric.isOpen_ball (convex_ball (0 : ℂ) R).isPreconnected hg hg'
     (by simp only [Metric.mem_ball, dist_self]; positivity) (summable_prym_terms 0 w)
     (by simp [R] : a₀ ∈ Metric.ball (0 : ℂ) R)
-  rw [show (fun a ↦ upperGammaSheet a w) = fun a ↦ upperIncompleteGamma a 1 - ∑' k : ℕ, h k a
-    from funext fun a ↦ upperGammaSheet_def a w]
-  exact (differentiable_upperIncompleteGamma_one a₀).sub hderiv.differentiableAt
-
-/-- For `z ∈ Complex.slitPlane`, `upperGamma a` has complex derivative
-`-(z ^ (a - 1) * Complex.exp (-z))` at `z`. -/
-theorem hasDerivAt_upperGamma {a z : ℂ} (hz : z ∈ Complex.slitPlane) :
-    HasDerivAt (upperGamma a) (-(z ^ (a - 1) * Complex.exp (-z))) z := by
-  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hev : upperGamma a =ᶠ[𝓝 z] fun u : ℂ ↦ upperGammaSheet a (log u) := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with u hu
-    exact upperGamma_of_ne_zero a (slitPlane_ne_zero hu)
-  refine (((hasDerivAt_upperGammaSheet a (log z)).comp z
-    (hasDerivAt_log hz)).congr_of_eventuallyEq hev).congr_deriv ?_
-  rw [exp_log hz0, sub_eq_add_neg, exp_add, mul_comm a (log z), ← cpow_def_of_ne_zero hz0,
-    ← cpow_neg_one z]
-  have hmul : z ^ a * z ^ (-1 : ℂ) = z ^ (a - 1) := by rw [← cpow_add a (-1) hz0, sub_eq_add_neg]
-  linear_combination -exp (-z) * hmul
-
-/-- `upperGamma a` is holomorphic on `Complex.slitPlane` for every `a : ℂ`. -/
-@[fun_prop]
-theorem differentiableOn_upperGamma_slitPlane (a : ℂ) :
-    DifferentiableOn ℂ (upperGamma a) Complex.slitPlane :=
-  fun _ hz ↦ (hasDerivAt_upperGamma hz).differentiableAt.differentiableWithinAt
+  rw [show (fun a ↦ upperGammaSheet a w) = fun a ↦
+      Complex.upperIncompleteGamma a 1 - ∑' k : ℕ, h k a from
+    (funext fun a ↦ by simp only [upperGammaSheet, h, prymCell])]
+  exact (Complex.differentiable_upperIncompleteGamma_left one_mem_slitPlane a₀).sub
+    hderiv.differentiableAt
 
 /-! ### Real-axis compatibility, recurrence, and conjugation symmetry -/
-
-private lemma upperIncompleteGamma_sub_of_pos (a : ℂ) {b y : ℝ} (hb : 0 < b) (hby : b ≤ y) :
-    upperIncompleteGamma a y =
-      upperIncompleteGamma a b - ∫ t in b..y, (t : ℂ) ^ (a - 1) * exp (-t) := by
-  rw [upperIncompleteGamma_eq_integral (hb.le.trans hby) (Or.inr (hb.trans_le hby)),
-    upperIncompleteGamma_eq_integral hb.le (Or.inr hb), intervalIntegral.integral_of_le hby]
-  have hint := integrableOn_cpow_mul_exp_neg_Ioi (s := a) hb
-  have hu := setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (hint.mono_set Ioc_subset_Ioi_self) (hint.mono_set (Ioi_subset_Ioi hby))
-  rw [Ioc_union_Ioi_eq_Ioi hby] at hu; linear_combination -hu
 
 /-- For every `a : ℂ` and `x > 0`,
 `upperGammaSheet a (Real.log x) = PaperLib.IncompleteGamma.upperIncompleteGamma a x`. -/
 theorem upperGammaSheet_ofReal_log (a : ℂ) {x : ℝ} (hx : 0 < x) :
     upperGammaSheet a (Real.log x) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
   let f : ℝ → ℂ := fun y ↦ upperGammaSheet a (Real.log y)
-  let g : ℝ → ℂ := fun y ↦ upperIncompleteGamma a y
+  let g : ℝ → ℂ := fun y ↦ Complex.upperIncompleteGamma a (y : ℂ)
   have hf_deriv : ∀ y ∈ Ioi (0 : ℝ),
       HasDerivAt f (-(y : ℂ) ^ (a - 1) * exp (-y)) y := fun y (hy : 0 < y) ↦ by
     have hc := (hasDerivAt_upperGammaSheet a (Real.log y)).scomp y
@@ -370,39 +284,15 @@ theorem upperGammaSheet_ofReal_log (a : ℂ) {x : ℝ} (hx : 0 < x) :
     linear_combination -exp (-y) * hmul
   have hg_deriv : ∀ y ∈ Ioi (0 : ℝ),
       HasDerivAt g (-(y : ℂ) ^ (a - 1) * exp (-y)) y := fun y (hy : 0 < y) ↦ by
-    have hcont : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * exp (-t)) (Ioi 0) :=
-      (continuousOn_of_forall_continuousAt fun t (ht : 0 < t) ↦
-        (continuousAt_cpow_const (ofReal_mem_slitPlane.2 ht)).comp
-          continuous_ofReal.continuousAt).mul
-        (continuous_exp.comp continuous_ofReal.neg).continuousOn
-    have hint : IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * exp (-t)) volume (y / 2) y :=
-      (hcont.mono (uIcc_of_le (half_lt_self hy).le ▸
-        fun _ ht ↦ (half_pos hy).trans_le ht.1)).intervalIntegrable
-    have hderiv := intervalIntegral.integral_hasDerivAt_right hint
-      (hcont.stronglyMeasurableAtFilter isOpen_Ioi y hy)
-      (((continuousAt_cpow_const (ofReal_mem_slitPlane.2 hy)).comp
-        continuous_ofReal.continuousAt).mul
-        (continuous_exp.comp continuous_ofReal.neg).continuousAt)
-    refine ((hderiv.const_sub (upperIncompleteGamma a (y / 2))).congr_of_eventuallyEq
-      ?_).congr_deriv (by ring)
-    filter_upwards [eventually_gt_nhds (half_lt_self hy)] with u hu
-    exact upperIncompleteGamma_sub_of_pos a (half_pos hy) hu.le
+    have hc := (Complex.hasDerivAt_upperIncompleteGamma (ofReal_mem_slitPlane.2 hy) a).scomp
+      y (hasDerivAt_id y).ofReal_comp
+    exact hc.congr_deriv (by simp [smul_eq_mul])
+  rw [PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx),
+    ← Complex.upperIncompleteGamma_ofReal]
   exact sub_eq_zero.1 ((isOpen_Ioi.is_const_of_deriv_eq_zero isPreconnected_Ioi
     (fun y hy ↦ ((hf_deriv y hy).sub (hg_deriv y hy)).differentiableAt.differentiableWithinAt)
     (fun y hy ↦ ((hf_deriv y hy).fun_sub (hg_deriv y hy)).congr_deriv (sub_self _) |>.deriv)
-    hx zero_lt_one).trans (by simp [f, g, Real.log_one, upperGammaSheet_zero_right]))
-
-/-- For `a : ℂ` and `x > 0`,
-`upperGamma a x = PaperLib.IncompleteGamma.upperIncompleteGamma a x`. -/
-theorem upperGamma_ofReal (a : ℂ) {x : ℝ} (hx : 0 < x) :
-    upperGamma a (x : ℂ) = PaperLib.IncompleteGamma.upperIncompleteGamma a x := by
-  rw [upperGamma_of_ne_zero a (ofReal_ne_zero.mpr hx.ne'), ← ofReal_log hx.le]
-  exact upperGammaSheet_ofReal_log a hx
-
-/-- For `a : ℝ` and `x > 0`, `(Real.upperIncompleteGamma a x : ℂ) = upperGamma a x`. -/
-theorem ofReal_upperIncompleteGamma_eq_upperGamma (a : ℝ) {x : ℝ} (hx : 0 < x) :
-    (Real.upperIncompleteGamma a x : ℂ) = upperGamma (a : ℂ) (x : ℂ) := by
-  rw [ofReal_upperIncompleteGamma, upperGamma_ofReal (a : ℂ) hx]
+    hx zero_lt_one).trans (by simp [f, g, Real.log_one, upperGammaSheet]))
 
 /-- At `a = 1`, `upperGammaSheet 1 w = Complex.exp (-Complex.exp w)` for all `w : ℂ`. -/
 @[simp]
@@ -416,7 +306,8 @@ theorem upperGammaSheet_one_left (w : ℂ) :
       rw [Pi.neg_apply, one_mul, sub_eq_add_neg, exp_add]; ring))).congr_deriv
     (sub_self _)).deriv
   exact sub_eq_zero.1 ((is_const_of_deriv_eq_zero hf_diff hf_deriv w 0).trans
-    (by simp [f, upperGammaSheet_zero_right, upperIncompleteGamma_one_left zero_le_one]))
+    (by simp [f, upperGammaSheet_zero_right,
+      PaperLib.IncompleteGamma.upperIncompleteGamma_one_left zero_le_one]))
 
 /-- Functional recurrence for `upperGammaSheet`: for all `a, w : ℂ`,
 `upperGammaSheet (a + 1) w = a * upperGammaSheet a w + Complex.exp (a * w - Complex.exp w)`. -/
@@ -442,13 +333,17 @@ theorem upperGammaSheet_add_one (a w : ℂ) :
 theorem upperGammaSheet_conj (a w : ℂ) :
     upperGammaSheet (starRingEnd ℂ a) (starRingEnd ℂ w) =
       starRingEnd ℂ (upperGammaSheet a w) := by
-  have h1 : upperIncompleteGamma (starRingEnd ℂ a) 1 =
-      starRingEnd ℂ (upperIncompleteGamma a 1) := by
-    rw [upperIncompleteGamma_eq_integral zero_le_one (Or.inr zero_lt_one),
-      upperIncompleteGamma_eq_integral zero_le_one (Or.inr zero_lt_one), ← integral_conj]
+  have h1 : PaperLib.IncompleteGamma.upperIncompleteGamma (starRingEnd ℂ a) 1 =
+      starRingEnd ℂ (PaperLib.IncompleteGamma.upperIncompleteGamma a 1) := by
+    rw [upperIncompleteGamma_one_eq_complex, upperIncompleteGamma_one_eq_complex,
+      ← ofReal_one, Complex.upperIncompleteGamma_ofReal, Complex.upperIncompleteGamma_ofReal,
+      ← integral_conj]
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 1 < t) ↦ ?_
-    rw [map_mul, ← exp_conj, ← TauCeti.ofReal_cpow_conj (zero_lt_one.trans ht).le]
-    simp [map_sub, map_neg]
+    have ht0 : 0 < t := zero_lt_one.trans ht
+    rw [map_mul, ← exp_conj, map_neg, conj_ofReal,
+      show starRingEnd ℂ a - 1 = starRingEnd ℂ (a - 1) by simp,
+      cpow_conj (t : ℂ) (a - 1) (by rw [arg_ofReal_of_nonneg ht0.le]; exact Real.pi_pos.ne),
+      conj_ofReal]
   have hcell : ∀ k : ℕ, prymCell (starRingEnd ℂ a + (k : ℂ)) (starRingEnd ℂ w) =
       starRingEnd ℂ (prymCell (a + (k : ℂ)) w) := fun k ↦ by
     simp only [prymCell, ← intervalIntegral.intervalIntegral_conj]
@@ -484,7 +379,7 @@ private lemma upperGammaSheet_eq_sub_tricomi_of_re_pos_ofReal {a : ℂ} (ha : 0 
         (x : ℂ) * (((x * t : ℝ) : ℂ) ^ (a - 1) * exp (-((x * t : ℝ) : ℂ))) := fun t _ ↦ by
       have hpow : (x : ℂ) ^ a = (x : ℂ) * (x : ℂ) ^ (a - 1) := by
         conv_lhs => rw [show a = 1 + (a - 1) by ring, cpow_add _ _ hx0, cpow_one]
-      rw [hpow, ofReal_mul, TauCeti.ofReal_mul_cpow hx.le]; ring
+      rw [hpow, ofReal_mul, ofReal_mul_cpow hx.le]; ring
     rw [intervalIntegral.integral_congr_ae (Eventually.of_forall hcongr),
       intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_left
         (fun s : ℝ ↦ (s : ℂ) ^ (a - 1) * exp (-(s : ℂ))) hx.ne',
@@ -557,6 +452,49 @@ theorem upperGammaSheet_eq_sub_tricomi {a : ℂ} (ha : ∀ n : ℕ, a ≠ -(n : 
     hU_open).eqOn_of_preconnected_of_frequently_eq
     (hg_diff.analyticOnNhd hU_open) hU_pre h1U hfreq (fun ⟨n, hn⟩ ↦ ha n hn.symm)
 
+private abbrev slitStrip : Set ℂ := {z : ℂ | |z.im| < Real.pi}
+
+private lemma isOpen_slitStrip : IsOpen slitStrip := by
+  rw [show slitStrip = im ⁻¹' Ioo (-Real.pi) Real.pi from by ext; simp [slitStrip, abs_lt] ]
+  exact isOpen_Ioo.preimage continuous_im
+
+private lemma exp_mem_slitPlane_of_abs_im_lt_pi {w : ℂ} (hw : |w.im| < Real.pi) :
+    exp w ∈ slitPlane := by
+  rw [abs_lt] at hw
+  rw [exp_mem_slitPlane, (toIocMod_eq_self Real.two_pi_pos).2 ⟨hw.1, by linarith⟩]
+  exact hw.2.ne
+
+/-- On the principal strip `|w.im| < π`, `upperGammaSheet a w` agrees with `TauCeti`'s
+`Complex.upperIncompleteGamma a (Complex.exp w)`. -/
+theorem upperGammaSheet_eq_upperIncompleteGamma_exp (a : ℂ) {w : ℂ} (hw : |w.im| < Real.pi) :
+    upperGammaSheet a w = Complex.upperIncompleteGamma a (Complex.exp w) := by
+  have hS_pre : IsPreconnected slitStrip := by
+    simpa [slitStrip, abs_lt, Set.ofPred_and] using ((convex_halfSpace_im_gt (-Real.pi)).inter
+      (convex_halfSpace_im_lt Real.pi)).isPreconnected
+  let f : ℂ → ℂ := fun u ↦ upperGammaSheet a u - Complex.upperIncompleteGamma a (exp u)
+  have hf_deriv : ∀ u ∈ slitStrip, HasDerivAt f 0 u := fun u hu ↦ by
+    have hcomp := (Complex.hasDerivAt_upperIncompleteGamma
+      (exp_mem_slitPlane_of_abs_im_lt_pi hu) a).comp u (hasDerivAt_exp u)
+    have hmul : exp u ^ (a - 1) * exp (-exp u) * exp u = exp (a * u - exp u) := by
+      rw [cpow_def_of_ne_zero (exp_ne_zero u),
+        log_exp (abs_lt.1 hu).1 (abs_lt.1 hu).2.le, ← exp_add, ← exp_add]
+      congr 1; ring
+    refine ((hasDerivAt_upperGammaSheet a u).fun_sub hcomp).congr_deriv ?_
+    linear_combination hmul
+  have h0 : (0 : ℂ) ∈ slitStrip := by simp [slitStrip, Real.pi_pos]
+  exact sub_eq_zero.1 ((isOpen_slitStrip.is_const_of_deriv_eq_zero hS_pre
+    (fun u hu ↦ (hf_deriv u hu).differentiableAt.differentiableWithinAt)
+    (fun u hu ↦ (hf_deriv u hu).deriv) hw h0).trans (by simp [f, upperGammaSheet]))
+
+/-- On `Complex.slitPlane`, `upperGammaSheet a (Complex.log z) = Complex.upperIncompleteGamma a z`.
+-/
+theorem upperGammaSheet_log (a : ℂ) {z : ℂ} (hz : z ∈ Complex.slitPlane) :
+    upperGammaSheet a (Complex.log z) = Complex.upperIncompleteGamma a z := by
+  have him : |(log z).im| < Real.pi := by
+    rw [log_im, abs_lt]
+    exact ⟨neg_pi_lt_arg z, arg_lt_pi_iff.2 ((mem_slitPlane_iff.1 hz).imp le_of_lt id)⟩
+  rw [upperGammaSheet_eq_upperIncompleteGamma_exp a him, exp_log (slitPlane_ne_zero hz)]
+
 /-- Monodromy formula on the logarithmic sheet: for `a ∉ -ℕ`, `w : ℂ`, and `m : ℤ`,
 `upperGammaSheet a (w + 2 * π * I * m) =`
 `exp (2 * π * I * m * a) * upperGammaSheet a w + (1 - exp (2 * π * I * m * a)) * Gamma a`. -/
@@ -567,7 +505,7 @@ theorem upperGammaSheet_add_two_pi_I_mul_int {a : ℂ} (ha : ∀ n : ℕ, a ≠ 
         (1 - Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * a)) * Complex.Gamma a := by
   rw [upperGammaSheet_eq_sub_tricomi ha, upperGammaSheet_eq_sub_tricomi ha,
     show exp (w + 2 * (Real.pi : ℂ) * I * (m : ℂ)) = exp w by
-      rw [exp_add, mul_comm (2 * (Real.pi : ℂ) * I) (m : ℂ), exp_int_mul, exp_two_pi_mul_I,
+      rw [exp_add, mul_comm (2 * (Real.pi : ℂ) * I) (m : ℂ), exp_intCast_mul, exp_two_pi_mul_I,
         one_zpow, mul_one],
     show exp (a * (w + 2 * (Real.pi : ℂ) * I * (m : ℂ))) =
       exp (2 * (Real.pi : ℂ) * I * (m : ℂ) * a) * exp (a * w) by rw [← exp_add]; congr 1; ring]
@@ -766,7 +704,8 @@ theorem tendsto_exp_neg_mul_upperGammaSheet_comap_re_atBot {a : ℝ} (ha : a < 0
 
 private lemma norm_upperGammaSheet_zero_left_add_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ w : ℂ, w.re ≤ 0 → ‖upperGammaSheet 0 w + w‖ ≤ C := by
-  refine ⟨‖upperIncompleteGamma 0 1‖ + 2 * Real.exp 1, by positivity, fun w hw ↦ ?_⟩
+  refine ⟨‖PaperLib.IncompleteGamma.upperIncompleteGamma 0 1‖ + 2 * Real.exp 1, by positivity,
+    fun w hw ↦ ?_⟩
   let g : ℕ → ℂ := fun k ↦ ((-1 : ℂ) ^ k / (k.factorial : ℂ)) * prymCell (0 + (k : ℂ)) w
   have hsum : Summable g := summable_prym_terms 0 w
   have htail_bound : ∀ m : ℕ, ‖g (m + 1)‖ ≤ 2 * (1 / ((m + 1).factorial : ℝ)) := fun m ↦ by
@@ -795,7 +734,8 @@ private lemma norm_upperGammaSheet_zero_left_add_le :
         |>.congr fun m ↦ by simp)).trans ?_
     rw [tsum_mul_left]
     exact mul_le_mul_of_nonneg_left (by linarith [h0, hexp1.tsum_eq]) (by positivity)
-  have hgs : upperGammaSheet 0 w + w = upperIncompleteGamma 0 1 - ∑' m : ℕ, g (m + 1) := by
+  have hgs : upperGammaSheet 0 w + w =
+      PaperLib.IncompleteGamma.upperIncompleteGamma 0 1 - ∑' m : ℕ, g (m + 1) := by
     rw [upperGammaSheet_def]; simp_rw [← prymCell_def]
     have hg0 : g 0 = w := by dsimp only [g]; simp [prymCell_eq_of_eq_zero rfl w]
     rw [show (∑' k : ℕ, ((-1 : ℂ) ^ k / (k.factorial : ℂ)) * prymCell (0 + (k : ℂ)) w) =
@@ -918,12 +858,6 @@ theorem tendsto_exp_neg_mul_upperGammaSheet {a : ℝ} (ha : a < 0) (B : ℝ) :
 private lemma arg_exp_of_abs_im_lt_pi {w : ℂ} (hw : |w.im| < Real.pi) : (exp w).arg = w.im := by
   rw [abs_lt] at hw; rw [arg_exp, (toIocMod_eq_self Real.two_pi_pos).2 ⟨hw.1, by linarith⟩]
 
-private lemma exp_mem_slitPlane_of_abs_im_lt_pi {w : ℂ} (hw : |w.im| < Real.pi) :
-    exp w ∈ slitPlane := by
-  rw [abs_lt] at hw
-  rw [exp_mem_slitPlane, (toIocMod_eq_self Real.two_pi_pos).2 ⟨hw.1, by linarith⟩]
-  exact hw.2.ne
-
 private lemma one_add_mul_exp_neg_cpow {u : ℝ} (hu : 0 ≤ u) (s : ℂ) {w : ℂ}
     (hw : |w.im| < Real.pi) :
     (1 + (u : ℂ) * exp (-w)) ^ s = exp (-(w * s)) * ((u : ℂ) + exp w) ^ s := by
@@ -951,7 +885,7 @@ private lemma one_add_mul_exp_neg_cpow {u : ℝ} (hu : 0 ≤ u) (s : ℂ) {w : �
           by linarith [arg_lt_pi_iff.2 (Or.inr him.ne'), (abs_lt.1 hw).1]⟩
   rw [show 1 + (u : ℂ) * exp (-w) = exp (-w) * ((u : ℂ) + exp w) by
       rw [mul_add, ← exp_add, neg_add_cancel, exp_zero, mul_comm (u : ℂ)]; ring,
-    TauCeti.mul_cpow_of_arg_add_mem harg_add s]; congr 1
+    mul_cpow harg_add s]; congr 1
   rw [cpow_def_of_ne_zero (exp_ne_zero _), log_exp (abs_lt.1 hw').1 (abs_lt.1 hw').2.le, neg_mul]
 
 private lemma stieltjes_integrand_eq {w : ℂ} {s : ℝ} :
@@ -994,7 +928,8 @@ private lemma upperGammaSheet_eq_kummer_integral_ofReal_log (a : ℂ) {x : ℝ} 
       ∫ u in Ioi (0 : ℝ),
         (Real.exp (-u) : ℂ) * (1 + (u : ℂ) * exp (-(Real.log x : ℂ))) ^ (a - 1) := by
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-  rw [upperGammaSheet_ofReal_log a hx, upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
+  rw [upperGammaSheet_ofReal_log a hx,
+    PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral hx.le (Or.inr hx)]
   have hshift : (∫ t in Ioi x, (t : ℂ) ^ (a - 1) * exp (-t)) =
       ∫ u in Ioi (0 : ℝ), ((x + u : ℝ) : ℂ) ^ (a - 1) * exp (-((x + u : ℝ) : ℂ)) := by
     simpa only [show (fun u : ℝ ↦ x + u) ⁻¹' Ioi x = Ioi (0 : ℝ) by ext; simp [mem_Ioi] ] using
@@ -1007,7 +942,7 @@ private lemma upperGammaSheet_eq_kummer_integral_ofReal_log (a : ℂ) {x : ℝ} 
   have hcpow : ((x + u : ℝ) : ℂ) ^ (a - 1) =
       (x : ℂ) ^ (a - 1) * (1 + (u : ℂ) * (x : ℂ)⁻¹) ^ (a - 1) := by
     rw [show ((x + u : ℝ) : ℂ) = (x : ℂ) * (1 + (u : ℂ) * (x : ℂ)⁻¹) by
-      push_cast; field_simp [hx0], TauCeti.ofReal_mul_cpow hx.le]
+      push_cast; field_simp [hx0], ofReal_mul_cpow hx.le]
   rw [exp_add, hexpl, show exp ((1 - a) * (Real.log x : ℂ)) = (x : ℂ) ^ (1 - a) by
       rw [cpow_def_of_ne_zero hx0, ← ofReal_log hx.le, mul_comm], hcpow, hexpl_neg]
   linear_combination (Real.exp (-u) : ℂ) * (1 + (u : ℂ) * (x : ℂ)⁻¹) ^ (a - 1) *
@@ -1024,12 +959,13 @@ private lemma stieltjes_gamma_cpow_eq {a : ℂ} (ha : a.re < 1) {c : ℝ} (hc : 
   have hsub := integral_comp_mul_left_Ioi (fun v : ℝ ↦ (v : ℂ) ^ (-a) * exp (-(v : ℂ))) 0 hc
   have hGamma : (∫ v in Ioi (0 : ℝ), (v : ℂ) ^ (-a) * exp (-(v : ℂ))) = Gamma (1 - a) := by
     have ha' : 0 < (1 - a).re := by rw [sub_re, one_re, sub_pos]; exact ha
-    rw [← upperIncompleteGamma_zero_right ha', upperIncompleteGamma_eq_integral le_rfl (Or.inl ha')]
+    rw [← PaperLib.IncompleteGamma.upperIncompleteGamma_zero_right ha',
+      PaperLib.IncompleteGamma.upperIncompleteGamma_eq_integral le_rfl (Or.inl ha')]
     exact setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by rw [sub_sub_cancel_left]
   have hlhs : (∫ s in Ioi (0 : ℝ), ((c * s : ℝ) : ℂ) ^ (-a) * exp (-((c * s : ℝ) : ℂ))) =
       (c : ℂ) ^ (-a) * ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (-a) * exp (-((c : ℂ) * (s : ℂ))) := by
     rw [← integral_const_mul]; exact setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by
-      rw [ofReal_mul, TauCeti.ofReal_mul_cpow hc.le]; ring
+      rw [ofReal_mul, ofReal_mul_cpow hc.le]; ring
   rw [mul_zero, real_smul, ofReal_inv, hGamma, hlhs] at hsub
   have hmul := congrArg ((c : ℂ) ^ a * ·) hsub
   rw [← mul_assoc, ← cpow_add _ _ hc0, add_neg_cancel, cpow_zero, one_mul, ← mul_assoc,
@@ -1105,12 +1041,6 @@ private lemma upperGammaSheet_eq_stieltjes_integral_ofReal_log {a : ℂ} (ha : a
     inv_mul_cancel₀ hG0, one_mul, ← mul_assoc, ← exp_add,
     show (a - 1) * (Real.log x : ℂ) - exp (Real.log x : ℂ) +
       ((1 - a) * (Real.log x : ℂ) + exp (Real.log x : ℂ)) = 0 by ring, exp_zero, one_mul]
-
-private abbrev slitStrip : Set ℂ := {z : ℂ | |z.im| < Real.pi}
-
-private lemma isOpen_slitStrip : IsOpen slitStrip := by
-  rw [show slitStrip = im ⁻¹' Ioo (-Real.pi) Real.pi from by ext; simp [slitStrip, abs_lt] ]
-  exact isOpen_Ioo.preimage continuous_im
 
 private lemma differentiableOn_exp_integral_ofReal_add_cpow {g : ℝ → ℂ} (c : ℂ)
     (hg : IntegrableOn (fun t : ℝ ↦ g t * ((t : ℂ) + 1) ^ c) (Ioi (0 : ℝ))) :

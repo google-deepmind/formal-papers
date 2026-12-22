@@ -21,6 +21,11 @@ This module builds two geometric layers on top of `DiskSplit`, `DiskCycle`, `Dis
    `ArcDecomp.rotate`, `ArcDecomp.sum_bdyDarts_eq`)**: cyclic arc-bag partitions of a disk
    boundary, exact boundary side identification under `Disk.splitAlongPath`, and unified boundary
    Sperner sum evaluation.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -575,12 +580,12 @@ theorem isSplitPath_join_vPaths {M : PlanarMap T} (hconn : T.Connected) (root : 
         rw [List.nodup_iff_injective_getElem]
         intro a b hab
         simp only [List.getElem_map, List.getElem_tail] at hab
-        set i := a.1 + 1
-        set j := b.1 + 1
-        have hi0 : 0 < i := Nat.succ_pos a.1
-        have hj0 : 0 < j := Nat.succ_pos b.1
-        have hi : i < P.length := by have := a.2; simp at this; omega
-        have hj : j < P.length := by have := b.2; simp at this; omega
+        set i := a.val + 1
+        set j := b.val + 1
+        have hi0 : 0 < i := Nat.succ_pos a.val
+        have hj0 : 0 < j := Nat.succ_pos b.val
+        have hi : i < P.length := by have := a.isLt; simp at this; omega
+        have hj : j < P.length := by have := b.isLt; simp at this; omega
         have hij : P[i].fst = P[j].fst := hab
         apply Fin.ext
         by_cases h1i : i ≤ Q₁.length <;> by_cases h1j : j ≤ Q₁.length
@@ -1199,13 +1204,13 @@ theorem rotate_bags_getElem (AD : ArcDecomp D) (k i : ℕ)
     simp only [hm]
 
 private lemma list_sum_map_eq_fin_sum {α : Type*} (l : List α) (g : α → ℤ) :
-    (l.map g).sum = ∑ i : Fin l.length, g l[i.1] := by
+    (l.map g).sum = ∑ i : Fin l.length, g l[i.val] := by
   induction l with
   | nil => simp
   | cons a tl ih =>
     rw [List.map_cons, List.sum_cons, ih]
     symm
-    change ∑ i : Fin (tl.length + 1), g (a :: tl)[i.1] = g a + ∑ i : Fin tl.length, g tl[i.1]
+    change ∑ i : Fin (tl.length + 1), g (a :: tl)[i.val] = g a + ∑ i : Fin tl.length, g tl[i.val]
     rw [Fin.sum_univ_succ]
     rfl
 
@@ -1220,7 +1225,7 @@ theorem sum_bdyDarts_eq (AD : ArcDecomp D) {m : ℕ} (hm : AD.arcs.length = m)
       v ∈ AD.bags[i]'(AD.len_eq ▸ hm.symm ▸ hi) → c v = ⟨i, hi⟩)
     (f : Fin m → Fin m → ℤ) (hdiag : ∀ i, f i i = 0) :
     ∑ d ∈ bdyDarts M D.faces, f (c d.fst) (c d.snd) =
-      ∑ i : Fin m, f i ⟨(i.1 + 1) % m, Nat.mod_lt _ (by rw [← hm]; exact AD.size_pos)⟩ := by
+      ∑ i : Fin m, f i ⟨(i.val + 1) % m, Nat.mod_lt _ (by rw [← hm]; exact AD.size_pos)⟩ := by
   classical
   have hm_pos : 0 < m := hm ▸ AD.size_pos
   set L := AD.arcs.flatten
@@ -1243,8 +1248,8 @@ theorem sum_bdyDarts_eq (AD : ArcDecomp D) {m : ℕ} (hm : AD.arcs.length = m)
   -- Simplify each arc's contribution: every non-last dart gives `0`, and the last dart gives
   -- `f i ((i + 1) % m)`.
   have harc_sum : ∀ i : Fin AD.arcs.length,
-      (AD.arcs[i.1].map w).sum =
-        f ⟨i.1, hm ▸ i.2⟩ ⟨(i.1 + 1) % m, Nat.mod_lt _ hm_pos⟩ := by
+      (AD.arcs[i.val].map w).sum =
+        f ⟨i.val, hm ▸ i.isLt⟩ ⟨(i.val + 1) % m, Nat.mod_lt _ hm_pos⟩ := by
     intro ⟨i, hi⟩
     set a := AD.arcs[i]
     have ha_ne : a ≠ [] := AD.each_ne_nil a (List.getElem_mem hi)

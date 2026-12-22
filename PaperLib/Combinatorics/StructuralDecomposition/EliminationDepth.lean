@@ -69,6 +69,8 @@ maximum vertex-depth of an elimination forest `F` with `G ≤ F.closure`. We pro
   European J. Combin. 27 (2006), no. 6, 1022–1041, doi:10.1016/j.ejc.2005.01.010.
 * J. Nešetřil and P. Ossona de Mendez, *Sparsity: Graphs, Structures, and Algorithms*, Algorithms
   and Combinatorics 28, Springer, 2012, Chapter 6, doi:10.1007/978-3-642-27875-4.
+* Ajinkya Gaikwad, Soumen Maity, *Defensive Alliances in Graphs*, arXiv:2111.05545 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,16 +279,16 @@ theorem EliminationForest.maxDepth_le_iff [Finite V] {F : EliminationForest V} {
 /-- Linear-chain elimination forest on a finite type `V` with vertex depth `≤ Nat.card V`. -/
 noncomputable def EliminationForest.linearChain [Finite V] : EliminationForest V :=
   let e : V ≃ Fin (Nat.card V) := Finite.equivFin V
-  { parent := fun v ↦ if (e v).1 = 0 then v else e.symm ⟨(e v).1 - 1, by omega⟩
-    depth := fun v ↦ (e v).1 + 1
+  { parent := fun v ↦ if (e v).val = 0 then v else e.symm ⟨(e v).val - 1, by omega⟩
+    depth := fun v ↦ (e v).val + 1
     depth_of_root := fun v hv ↦ by
-      by_cases h0 : (e v).1 = 0
+      by_cases h0 : (e v).val = 0
       · omega
       · simp only [h0, ↓reduceIte] at hv
         have := congrArg (Fin.val ∘ e) hv
         simp at this; omega
     depth_of_ne := fun v hv ↦ by
-      by_cases h0 : (e v).1 = 0
+      by_cases h0 : (e v).val = 0
       · exact (hv (by simp [h0])).elim
       · simp [h0]; omega }
 
@@ -297,23 +299,24 @@ theorem EliminationForest.le_closure_linearChain [Finite V] (G : _root_.SimpleGr
       (EliminationForest.linearChain (V := V)).maxDepth ≤ Nat.card V := by
   set F := EliminationForest.linearChain (V := V)
   let e : V ≃ Fin (Nat.card V) := Finite.equivFin V
-  have hFp (w : V) : F.parent w = if (e w).1 = 0 then w else e.symm ⟨(e w).1 - 1, by omega⟩ := rfl
-  have hit : ∀ (v : V) (k : ℕ), k ≤ (e v).1 →
-      (e (F.parent^[k] v)).1 = (e v).1 - k := by
+  have hFp (w : V) : F.parent w = if (e w).val =
+      0 then w else e.symm ⟨(e w).val - 1, by omega⟩ := rfl
+  have hit : ∀ (v : V) (k : ℕ), k ≤ (e v).val →
+      (e (F.parent^[k] v)).val = (e v).val - k := by
     intro v k; induction k with
     | zero => intro _; simp
     | succ k ih =>
         intro hk
         rw [Function.iterate_succ_apply', hFp]
         have ihk := ih (by omega)
-        have hpos : (e (F.parent^[k] v)).1 ≠ 0 := by omega
+        have hpos : (e (F.parent^[k] v)).val ≠ 0 := by omega
         simp only [hpos, ↓reduceIte, Equiv.apply_symm_apply]
         omega
-  refine ⟨fun u v hadj ↦ ⟨hadj.ne, ?_⟩, maxDepth_le_iff.mpr fun v ↦ (e v).2⟩
-  rcases le_total (e u).1 (e v).1 with hle | hle
-  · refine .inl ⟨(e v).1 - (e u).1, e.injective (Fin.ext ?_)⟩
+  refine ⟨fun u v hadj ↦ ⟨hadj.ne, ?_⟩, maxDepth_le_iff.mpr fun v ↦ (e v).isLt⟩
+  rcases le_total (e u).val (e v).val with hle | hle
+  · refine .inl ⟨(e v).val - (e u).val, e.injective (Fin.ext ?_)⟩
     rw [hit v _ (Nat.sub_le _ _)]; omega
-  · refine .inr ⟨(e u).1 - (e v).1, e.injective (Fin.ext ?_)⟩
+  · refine .inr ⟨(e u).val - (e v).val, e.injective (Fin.ext ?_)⟩
     rw [hit u _ (Nat.sub_le _ _)]; omega
 
 /-- `G` has elimination depth (treedepth) at most `d` if there is an elimination forest `F` with
@@ -384,7 +387,7 @@ theorem HasEliminationDepthLe.of_induce_compl_singleton [Finite V]
     if hv : v = x then x
     else
       let u : ({x}ᶜ : Set V) := ⟨v, hv⟩
-      if F.parent u = u then x else (F.parent u).1
+      if F.parent u = u then x else (F.parent u).val
   let dep (v : V) : ℕ :=
     if hv : v = x then 1 else F.depth ⟨v, hv⟩ + 1
   let F' : EliminationForest V :=
@@ -404,10 +407,10 @@ theorem HasEliminationDepthLe.of_induce_compl_singleton [Finite V]
           simp only [hx, ↓reduceDIte]
           by_cases hr : F.parent ⟨v, hx⟩ = ⟨v, hx⟩
           · simp [hr, F.depth_of_root _ hr]
-          · have hpx : (F.parent ⟨v, hx⟩).1 ≠ x := (F.parent ⟨v, hx⟩).2
+          · have hpx : (F.parent ⟨v, hx⟩).val ≠ x := (F.parent ⟨v, hx⟩).property
             simp [hr, hpx, F.depth_of_ne ⟨v, hx⟩ hr] }
   have hit_sub : ∀ (u : ({x}ᶜ : Set V)) (k : ℕ), k < F.depth u →
-      F'.parent^[k] u.1 = (F.parent^[k] u).1 := by
+      F'.parent^[k] u.val = (F.parent^[k] u).val := by
     intro u k; induction k with
     | zero => intro _; rfl
     | succ k ih =>
@@ -416,8 +419,8 @@ theorem HasEliminationDepthLe.of_induce_compl_singleton [Finite V]
         set w := F.parent^[k] u
         have hwd : 1 < F.depth w := by rw [F.depth_iterate_parent]; omega
         have hnr : F.parent w ≠ w := fun hr ↦ by rw [F.depth_of_root w hr] at hwd; omega
-        have hwx : w.1 ≠ x := w.2
-        change p w.1 = (F.parent w).1
+        have hwx : w.val ≠ x := w.property
+        change p w.val = (F.parent w).val
         simp [p, hwx, hnr]
   have hroot_anc (v : V) : F'.IsAncestor x v := by
     by_cases hv : v = x
@@ -429,11 +432,11 @@ theorem HasEliminationDepthLe.of_induce_compl_singleton [Finite V]
         hit_sub u (F.depth u - 1) (by have := F.one_le_depth u; omega)]
       set r := F.parent^[F.depth u - 1] u
       have hrr : F.parent r = r := F.parent_rootOf u
-      have hrx : r.1 ≠ x := r.2
-      change p r.1 = x
+      have hrx : r.val ≠ x := r.property
+      change p r.val = x
       simp [p, hrx, hrr]
   have hlift_anc {u w : ({x}ᶜ : Set V)} (ha : F.IsAncestor u w) :
-      F'.IsAncestor u.1 w.1 := by
+      F'.IsAncestor u.val w.val := by
     obtain ⟨k, rfl⟩ := ha
     by_cases hk : k < F.depth w
     · exact ⟨k, hit_sub w k hk⟩
@@ -441,7 +444,7 @@ theorem HasEliminationDepthLe.of_induce_compl_singleton [Finite V]
       rw [hit_sub w (F.depth w - 1) (by have := F.one_le_depth w; omega)]
       have hrep : k = (k - (F.depth w - 1)) + (F.depth w - 1) := by omega
       conv_rhs => rw [hrep, Function.iterate_add_apply]
-      change (F.rootOf w).1 = (F.parent^[k - (F.depth w - 1)] (F.rootOf w)).1
+      change (F.rootOf w).val = (F.parent^[k - (F.depth w - 1)] (F.rootOf w)).val
       rw [F.iterate_parent_of_root (F.parent_rootOf w)]
   refine ⟨F', fun u v hadj ↦ ⟨hadj.ne, ?_⟩, EliminationForest.maxDepth_le_iff.mpr fun v ↦ ?_⟩
   · by_cases hu : u = x
@@ -481,7 +484,7 @@ theorem HasEliminationDepthLe.of_induce_compl [Finite V] {G : _root_.SimpleGraph
     | succ m ih =>
         intro U _ H S hSm hd
         obtain ⟨x, hxS⟩ := Set.nonempty_of_ncard_ne_zero (by omega : S.ncard ≠ 0)
-        let S' : Set ({x}ᶜ : Set U) := {u | u.1 ∈ S}
+        let S' : Set ({x}ᶜ : Set U) := {u | u.val ∈ S}
         have hS'card : S'.ncard = m := by
           have himg : Subtype.val '' S' = S \ {x} := by
             ext y; simp only [S', Set.mem_image, Subtype.exists, Set.mem_compl_iff,
@@ -497,8 +500,8 @@ theorem HasEliminationDepthLe.of_induce_compl [Finite V] {G : _root_.SimpleGraph
             exact Set.ncard_insert_of_notMem hnot (Set.toFinite _)
           omega
         let iso : H.induce Sᶜ ≃g (H.induce ({x}ᶜ : Set U)).induce S'ᶜ :=
-          { toFun := fun u ↦ ⟨⟨u.1, fun hux ↦ u.2 (hux ▸ hxS)⟩, u.2⟩
-            invFun := fun w ↦ ⟨w.1.1, w.2⟩
+          { toFun := fun u ↦ ⟨⟨u.val, fun hux ↦ u.property (hux ▸ hxS)⟩, u.property⟩
+            invFun := fun w ↦ ⟨w.val.val, w.property⟩
             left_inv := fun ⟨_, _⟩ ↦ rfl
             right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
             map_rel_iff' := Iff.rfl }
@@ -611,18 +614,18 @@ theorem HasEliminationDepthLe.hasPathwidthLe [Finite V] {G : _root_.SimpleGraph 
                 have hrestrict (S : Set U) (hclosed : ∀ u ∈ S, F.parent u ∈ S) :
                     HasEliminationDepthLe (H.induce S) (d' + 1 + 1) := by
                   let FS : EliminationForest S :=
-                    { parent := fun u ↦ ⟨F.parent u.1, hclosed u.1 u.2⟩
-                      depth := fun u ↦ F.depth u.1
-                      depth_of_root := fun u hu ↦ F.depth_of_root u.1 (congrArg Subtype.val hu)
-                      depth_of_ne := fun u hu ↦ F.depth_of_ne u.1 (fun h ↦ hu (Subtype.ext h)) }
-                  have hit : ∀ (u : S) (k : ℕ), (FS.parent^[k] u).1 = F.parent^[k] u.1 := by
+                    { parent := fun u ↦ ⟨F.parent u.val, hclosed u.val u.property⟩
+                      depth := fun u ↦ F.depth u.val
+                      depth_of_root := fun u hu ↦ F.depth_of_root u.val (congrArg Subtype.val hu)
+                      depth_of_ne := fun u hu ↦ F.depth_of_ne u.val (fun h ↦ hu (Subtype.ext h)) }
+                  have hit : ∀ (u : S) (k : ℕ), (FS.parent^[k] u).val = F.parent^[k] u.val := by
                     intro u k; induction k with
                     | zero => rfl
                     | succ k ihk =>
                         rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
                         exact congrArg F.parent (ihk)
                   refine ⟨FS, fun u v hadj ↦ ⟨hadj.ne, ?_⟩,
-                    EliminationForest.maxDepth_le_iff.mpr fun u ↦ hbd u.1⟩
+                    EliminationForest.maxDepth_le_iff.mpr fun u ↦ hbd u.val⟩
                   rcases (hcov hadj).2 with ⟨k, hk⟩ | ⟨k, hk⟩
                   · exact .inl ⟨k, Subtype.ext ((hit v k).trans hk)⟩
                   · exact .inr ⟨k, Subtype.ext ((hit u k).trans hk)⟩
@@ -634,69 +637,69 @@ theorem HasEliminationDepthLe.hasPathwidthLe [Finite V] {G : _root_.SimpleGraph 
                 have hall : ∀ v : U, F.rootOf v = r := fun v ↦
                   Classical.byContradiction fun hne ↦ hAc ⟨v, hne⟩
                 have hsub : HasEliminationDepthLe (H.induce ({r}ᶜ : Set U)) (d' + 1) := by
-                  have hgt1 (u : ({r}ᶜ : Set U)) : 2 ≤ F.depth u.1 := by
+                  have hgt1 (u : ({r}ᶜ : Set U)) : 2 ≤ F.depth u.val := by
                     by_contra hlt
-                    have h1 : F.depth u.1 = 1 := by have := F.one_le_depth u.1; omega
-                    have hru : F.rootOf u.1 = u.1 := by simp [EliminationForest.rootOf, h1]
-                    exact u.2 (hru.symm.trans (hall u.1))
+                    have h1 : F.depth u.val = 1 := by have := F.one_le_depth u.val; omega
+                    have hru : F.rootOf u.val = u.val := by simp [EliminationForest.rootOf, h1]
+                    exact u.property (hru.symm.trans (hall u.val))
                   let pSub (u : ({r}ᶜ : Set U)) : ({r}ᶜ : Set U) :=
-                    if hp : F.parent u.1 = r then u else ⟨F.parent u.1, hp⟩
+                    if hp : F.parent u.val = r then u else ⟨F.parent u.val, hp⟩
                   let F' : EliminationForest ({r}ᶜ : Set U) :=
                     { parent := pSub
-                      depth := fun u ↦ F.depth u.1 - 1
+                      depth := fun u ↦ F.depth u.val - 1
                       depth_of_root := fun u hu ↦ by
-                        by_cases hp : F.parent u.1 = r
-                        · have hnr : F.parent u.1 ≠ u.1 := fun h ↦ u.2 (h.symm.trans hp)
-                          have hd := F.depth_of_ne u.1 hnr
+                        by_cases hp : F.parent u.val = r
+                        · have hnr : F.parent u.val ≠ u.val := fun h ↦ u.property (h.symm.trans hp)
+                          have hd := F.depth_of_ne u.val hnr
                           rw [hp, hr1] at hd; omega
                         · dsimp [pSub] at hu; simp only [hp, ↓reduceDIte] at hu
-                          have h1 := (F.parent_eq_self_iff u.1).mp (congrArg Subtype.val hu)
+                          have h1 := (F.parent_eq_self_iff u.val).mp (congrArg Subtype.val hu)
                           have := hgt1 u; omega
                       depth_of_ne := fun u hu ↦ by
-                        by_cases hp : F.parent u.1 = r
+                        by_cases hp : F.parent u.val = r
                         · exact (hu (by simp [pSub, hp])).elim
-                        · have hnr : F.parent u.1 ≠ u.1 := fun h ↦
+                        · have hnr : F.parent u.val ≠ u.val := fun h ↦
                             hu (by dsimp [pSub]; simp only [hp, ↓reduceDIte]; exact Subtype.ext h)
-                          have hd := F.depth_of_ne u.1 hnr
-                          have hge2 : 2 ≤ F.depth (F.parent u.1) := hgt1 ⟨F.parent u.1, hp⟩
-                          change F.depth u.1 - 1 = F.depth (pSub u).1 - 1 + 1
-                          have hpu : (pSub u).1 = F.parent u.1 := by simp [pSub, hp]
+                          have hd := F.depth_of_ne u.val hnr
+                          have hge2 : 2 ≤ F.depth (F.parent u.val) := hgt1 ⟨F.parent u.val, hp⟩
+                          change F.depth u.val - 1 = F.depth (pSub u).val - 1 + 1
+                          have hpu : (pSub u).val = F.parent u.val := by simp [pSub, hp]
                           rw [hpu]; omega }
-                  have hit : ∀ (u : ({r}ᶜ : Set U)) (k : ℕ), k + 1 < F.depth u.1 →
-                      (F'.parent^[k] u).1 = F.parent^[k] u.1 := by
+                  have hit : ∀ (u : ({r}ᶜ : Set U)) (k : ℕ), k + 1 < F.depth u.val →
+                      (F'.parent^[k] u).val = F.parent^[k] u.val := by
                     intro u k; induction k with
                     | zero => intro _; rfl
                     | succ k ihk =>
                         intro hk
                         rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
                         set w := F'.parent^[k] u
-                        have hw_eq : w.1 = F.parent^[k] u.1 := ihk (by omega)
-                        have hwd : 2 < F.depth w.1 := by
-                          have hdp := F.depth_iterate_parent u.1 k
+                        have hw_eq : w.val = F.parent^[k] u.val := ihk (by omega)
+                        have hwd : 2 < F.depth w.val := by
+                          have hdp := F.depth_iterate_parent u.val k
                           rw [hw_eq, hdp]; omega
-                        have hpr : F.parent w.1 ≠ r := fun hp ↦ by
-                          have hnr : F.parent w.1 ≠ w.1 := fun h ↦ w.2 (h.symm.trans hp)
-                          have hd := F.depth_of_ne w.1 hnr
+                        have hpr : F.parent w.val ≠ r := fun hp ↦ by
+                          have hnr : F.parent w.val ≠ w.val := fun h ↦ w.property (h.symm.trans hp)
+                          have hd := F.depth_of_ne w.val hnr
                           rw [hp, hr1] at hd; omega
-                        have hpw : (pSub w).1 = F.parent w.1 := by simp [pSub, hpr]
+                        have hpw : (pSub w).val = F.parent w.val := by simp [pSub, hpr]
                         exact hpw.trans (congrArg F.parent hw_eq)
                   refine ⟨F', fun u v hadj ↦ ⟨hadj.ne, ?_⟩,
                     EliminationForest.maxDepth_le_iff.mpr fun u ↦ ?_⟩
                   · rcases (hcov hadj).2 with ⟨k, hk⟩ | ⟨k, hk⟩
-                    · have hk' : F.parent^[k] v.1 = u.1 := hk
-                      have hkl : k + 1 < F.depth v.1 := by
+                    · have hk' : F.parent^[k] v.val = u.val := hk
+                      have hkl : k + 1 < F.depth v.val := by
                         have hu2 := hgt1 u
-                        have hdp := F.depth_iterate_parent v.1 k
+                        have hdp := F.depth_iterate_parent v.val k
                         rw [hk'] at hdp; omega
                       exact .inl ⟨k, Subtype.ext ((hit v k hkl).trans hk')⟩
-                    · have hk' : F.parent^[k] u.1 = v.1 := hk
-                      have hkl : k + 1 < F.depth u.1 := by
+                    · have hk' : F.parent^[k] u.val = v.val := hk
+                      have hkl : k + 1 < F.depth u.val := by
                         have hv2 := hgt1 v
-                        have hdp := F.depth_iterate_parent u.1 k
+                        have hdp := F.depth_iterate_parent u.val k
                         rw [hk'] at hdp; omega
                       exact .inr ⟨k, Subtype.ext ((hit u k hkl).trans hk')⟩
-                  · have hbu : F.depth u.1 ≤ d' + 2 := hbd u.1
-                    change F.depth u.1 - 1 ≤ d' + 1
+                  · have hbu : F.depth u.val ≤ d' + 2 := hbd u.val
+                    change F.depth u.val - 1 ≤ d' + 1
                     omega
                 exact hasPathwidthLe_add_one_of_compl_singleton H r
                   (ihd _ (H.induce ({r}ᶜ : Set U)) le_rfl hsub)
@@ -799,9 +802,9 @@ theorem isForestHeightDeletionSet_univ (G : _root_.SimpleGraph V) (h : ℕ) :
   ⟨{ parent := id
      depth := fun _ ↦ 1
      depth_of_root := fun _ _ ↦ rfl
-     depth_of_ne := fun x ↦ x.2.elim trivial },
-   by ext x; exact x.2.elim trivial,
-   fun x ↦ x.2.elim trivial⟩
+     depth_of_ne := fun x ↦ x.property.elim trivial },
+   by ext x; exact x.property.elim trivial,
+   fun x ↦ x.property.elim trivial⟩
 
 /-- Minimum size of a vertex set `D ⊆ V` whose deletion turns `G` into a forest of trees of height
 at most `h`. -/
@@ -830,10 +833,10 @@ private lemma forestHeightDeletionNum_le_of_iso {A B : Type*} [Finite A] [Finite
     forestHeightDeletionNum G₂ h ≤ forestHeightDeletionNum G₁ h := by
   obtain ⟨D, hD, hcard⟩ := exists_isForestHeightDeletionSet G₁ h
   let iso : G₁.induce Dᶜ ≃g G₂.induce (f '' D)ᶜ :=
-    { toFun := fun u ↦ ⟨f u.1, fun ⟨a, ha, hfa⟩ ↦ u.2 (f.injective hfa ▸ ha)⟩
-      invFun := fun w ↦ ⟨f.symm w.1, fun hw ↦ w.2 ⟨_, hw, f.apply_symm_apply w.1⟩⟩
-      left_inv := fun u ↦ Subtype.ext (f.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (f.apply_symm_apply w.1)
+    { toFun := fun u ↦ ⟨f u.val, fun ⟨a, ha, hfa⟩ ↦ u.property (f.injective hfa ▸ ha)⟩
+      invFun := fun w ↦ ⟨f.symm w.val, fun hw ↦ w.property ⟨_, hw, f.apply_symm_apply w.val⟩⟩
+      left_inv := fun u ↦ Subtype.ext (f.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (f.apply_symm_apply w.val)
       map_rel_iff' := f.map_rel_iff }
   have hD' : IsForestHeightDeletionSet G₂ h (f '' D) := hD.of_iso iso
   exact hD'.forestHeightDeletionNum_le.trans

@@ -60,6 +60,11 @@ and negative separation witnesses:
 - `SimpleGraph.exists_isEulerianExtension_of_forall_pair_commonNonAdj`.
 - `SimpleGraph.starThree`, `SimpleGraph.not_eulerianExtendable_star_three`,
   `SimpleGraph.eulerianExtension_witness_pathGraph_five`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Linear Eulerian Extensions of Inhomogenous Random Graphs*,
+  arXiv:2305.07137 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -511,8 +516,8 @@ theorem exists_isEulerianExtension_of_forall_pair_commonNonAdj [Fintype V]
     rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_coe, ← two_mul,
       G.two_mul_halfOddDegreeCount, oddDegreeCount_def]
   let e : Fin t ⊕ Fin t ≃ G.oddDegreeFinset := Fintype.equivOfCardEq hcard_eq
-  let u : Fin t → V := fun i ↦ (e (.inl i)).1
-  let v : Fin t → V := fun i ↦ (e (.inr i)).1
+  let u : Fin t → V := fun i ↦ (e (.inl i)).val
+  let v : Fin t → V := fun i ↦ (e (.inr i)).val
   have huv : ∀ i : Fin t, u i ≠ v i := fun i h ↦ by
     have heq : e (.inl i) = e (.inr i) := Subtype.ext h
     have hinj := e.injective heq
@@ -574,7 +579,7 @@ theorem exists_isEulerianExtension_of_forall_pair_commonNonAdj [Fintype V]
     have huv_sum :
         (∑ i : Fin t, if w = u i then 1 else 0) + (∑ i : Fin t, if w = v i then 1 else 0) =
           if w ∈ G.oddDegreeFinset then 1 else 0 := by
-      have hsum_all : (∑ x : Fin t ⊕ Fin t, if w = (e x).1 then 1 else 0) =
+      have hsum_all : (∑ x : Fin t ⊕ Fin t, if w = (e x).val then 1 else 0) =
           (∑ i : Fin t, if w = u i then 1 else 0) + (∑ i : Fin t, if w = v i then 1 else 0) :=
         Fintype.sum_sum_type _
       rw [← hsum_all]
@@ -588,7 +593,7 @@ theorem exists_isEulerianExtension_of_forall_pair_commonNonAdj [Fintype V]
         · intro hmem; exact (hmem (Finset.mem_univ _)).elim
       · rw [ite_eq_right_iff.mpr (fun h ↦ (hw h).elim)]
         refine Finset.sum_eq_zero fun x _ ↦ ite_eq_right_iff.mpr fun hwx ↦ False.elim ?_
-        apply hw; rw [hwx]; exact (e x).2
+        apply hw; rw [hwx]; exact (e x).property
     rw [hM_filter, huv_sum] at hmod_F
     obtain ⟨kq, hkq⟩ := hq_even
     by_cases hw : w ∈ G.oddDegreeFinset

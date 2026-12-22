@@ -33,6 +33,11 @@ path `pathGraph 3` under standard Lean axioms.
 - **Three-vertex path**: `SimpleGraph.quantumWalk_pathGraph_three_zero_zero`,
   `SimpleGraph.quantumWalk_pathGraph_three_zero_two`,
   `SimpleGraph.hasPerfectStateTransferAt_pathGraph_three_zero_two`.
+
+## References
+
+* Bikash Bhattacharjya, Hermie Monterde, Hiranmoy Pal, *Quantum walks on blow-up graphs*,
+  arXiv:2308.13887 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

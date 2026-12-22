@@ -66,6 +66,11 @@ equivalence relations across equivariant Borel injections with countable complem
   `Descriptive.not_isHypersmooth_paritySetoid_bot`,
   `Descriptive.exists_isFiniteBorel_units_int_Icc_real`,
   `Descriptive.isHyperfiniteBorel_orbitRel_units_int_real`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,18 +209,18 @@ theorem IsCountableBorel.borelReducible_saturation_subtype {E : Setoid X}
     (E.comap (Subtype.val : E.saturation Z → X)).BorelReducible
       (E.comap (Subtype.val : Z → X)) := by
   obtain ⟨g, _, hg_meas, hg_rel⟩ := hE.exists_measurable_generators_id
-  have hex : ∀ u : E.saturation Z, ∃ n : ℕ, g n u.1 ∈ Z := fun u ↦ by
-    obtain ⟨z, hz, hzu⟩ := mem_saturation_iff.mp u.2
-    obtain ⟨n, rfl⟩ := (hg_rel u.1 z).mp (E.symm hzu)
+  have hex : ∀ u : E.saturation Z, ∃ n : ℕ, g n u.val ∈ Z := fun u ↦ by
+    obtain ⟨z, hz, hzu⟩ := mem_saturation_iff.mp u.property
+    obtain ⟨n, rfl⟩ := (hg_rel u.val z).mp (E.symm hzu)
     exact ⟨n, hz⟩
-  let hitSet : ℕ → Set (E.saturation Z) := fun n ↦ {u : E.saturation Z | g n u.1 ∈ Z}
+  let hitSet : ℕ → Set (E.saturation Z) := fun n ↦ {u : E.saturation Z | g n u.val ∈ Z}
   have hhit_meas : ∀ n : ℕ, MeasurableSet (hitSet n) :=
-    fun n ↦ ((hg_meas n).comp measurable_subtype_coe) hZ
+    fun n ↦ ((hg_meas n).comp measurable_subtypeVal) hZ
   let firstHit : ℕ → Set (E.saturation Z) := fun n ↦ hitSet n \ ⋃ m < n, hitSet m
   have hfirst_meas : ∀ n : ℕ, MeasurableSet (firstHit n) := fun n ↦
     (hhit_meas n).diff (MeasurableSet.biUnion (Set.to_countable _) fun m _ ↦ hhit_meas m)
   let π : E.saturation Z → Z := fun u ↦
-    ⟨g (@Nat.find _ (Classical.decPred _) (hex u)) u.1,
+    ⟨g (@Nat.find _ (Classical.decPred _) (hex u)) u.val,
       @Nat.find_spec _ (Classical.decPred _) (hex u)⟩
   have hmem_first : ∀ (u : E.saturation Z) (n : ℕ),
       u ∈ firstHit n ↔ @Nat.find _ (Classical.decPred _) (hex u) = n := fun u n ↦ by
@@ -224,8 +229,8 @@ theorem IsCountableBorel.borelReducible_saturation_subtype {E : Setoid X}
         (not_lt.mp fun h ↦ hlt _ h (@Nat.find_spec _ (Classical.decPred _) (hex u))),
       fun h ↦ h ▸ ⟨@Nat.find_spec _ (Classical.decPred _) (hex u),
         fun m hm ↦ @Nat.find_min _ (Classical.decPred _) (hex u) m hm⟩⟩
-  have hπ_val_meas : Measurable (fun u : E.saturation Z ↦ (π u).1) := fun B hB ↦ by
-    have hpre : (fun u : E.saturation Z ↦ (π u).1) ⁻¹' B =
+  have hπ_val_meas : Measurable (fun u : E.saturation Z ↦ (π u).val) := fun B hB ↦ by
+    have hpre : (fun u : E.saturation Z ↦ (π u).val) ⁻¹' B =
         ⋃ n : ℕ, firstHit n ∩ ((g n ∘ Subtype.val) ⁻¹' B) := by
       ext u
       simp only [π, mem_preimage, mem_iUnion, mem_inter_iff, Function.comp_apply]
@@ -234,10 +239,10 @@ theorem IsCountableBorel.borelReducible_saturation_subtype {E : Setoid X}
       rwa [(hmem_first u n).mp hun]
     rw [hpre]
     exact MeasurableSet.iUnion fun n ↦
-      (hfirst_meas n).inter (((hg_meas n).comp measurable_subtype_coe) hB)
+      (hfirst_meas n).inter (((hg_meas n).comp measurable_subtypeVal) hB)
   have hπ_meas : Measurable π := Measurable.subtype_mk hπ_val_meas
-  have hπ_rel : ∀ u : E.saturation Z, E u.1 (π u).1 :=
-    fun u ↦ (hg_rel u.1 (π u).1).mpr ⟨_, rfl⟩
+  have hπ_rel : ∀ u : E.saturation Z, E u.val (π u).val :=
+    fun u ↦ (hg_rel u.val (π u).val).mpr ⟨_, rfl⟩
   refine borelReducible_iff.mpr ⟨π, hπ_meas, fun u₁ u₂ ↦ ?_⟩
   exact ⟨fun h ↦ E.trans (E.symm (hπ_rel u₁)) (E.trans h (hπ_rel u₂)),
     fun h ↦ E.trans (hπ_rel u₁) (E.trans h (E.symm (hπ_rel u₂)))⟩
@@ -392,7 +397,7 @@ private def djkInBall {X : Type*} (g : ℕ → X → X) (k : ℕ) (z x : X) : Pr
 
 private lemma finite_djkInBall {X : Type*} (g : ℕ → X → X) (k : ℕ) (z : X) :
     {x : X | djkInBall g k z x}.Finite := by
-  refine (finite_range (fun i : Fin (k + 1) ↦ g i.1 z)).subset ?_
+  refine (finite_range (fun i : Fin (k + 1) ↦ g i.val z)).subset ?_
   rintro _ ⟨i, hik, rfl⟩
   exact ⟨⟨i, Nat.lt_succ_of_le hik⟩, rfl⟩
 
@@ -487,13 +492,13 @@ private lemma isBorel_djkGenSetoid {X : Type*} [MeasurableSpace X] [StandardBore
   have hball_meas : ∀ (n : ℕ) {φ : X × X → X}, Measurable φ →
       MeasurableSet {p : X × X | djkInBall g k (σ n (φ p)) (φ p)} := fun n {φ} hφ ↦ by
     have heq : {p : X × X | djkInBall g k (σ n (φ p)) (φ p)} =
-        ⋃ i : Fin (k + 1), {p : X × X | g i.1 (σ n (φ p)) = φ p} := by
+        ⋃ i : Fin (k + 1), {p : X × X | g i.val (σ n (φ p)) = φ p} := by
       ext p; simp only [djkInBall, mem_ofPred_eq, mem_iUnion]
       exact ⟨fun ⟨i, hi, hgi⟩ ↦ ⟨⟨i, Nat.lt_succ_of_le hi⟩, hgi⟩,
-        fun ⟨i, hgi⟩ ↦ ⟨i.1, Nat.le_of_lt_succ i.2, hgi⟩⟩
+        fun ⟨i, hgi⟩ ↦ ⟨i.val, Nat.le_of_lt_succ i.isLt, hgi⟩⟩
     rw [heq]
     exact MeasurableSet.iUnion fun i ↦
-      ((hg_meas i.1).comp ((hσ_meas n).comp hφ)).measurableSet_eq_of_standardBorel hφ
+      ((hg_meas i.val).comp ((hσ_meas n).comp hφ)).measurableSet_eq_of_standardBorel hφ
   have hR₀_meas : ∀ n : ℕ, MeasurableSet {p : X × X | djkStepRel g σ n k p.1 p.2} := fun n ↦
     (measurable_fst.measurableSet_eq_of_standardBorel measurable_snd).union
       ((((hσ_meas n).comp measurable_fst).measurableSet_eq_of_standardBorel
@@ -501,11 +506,11 @@ private lemma isBorel_djkGenSetoid {X : Type*} [MeasurableSpace X] [StandardBore
         ((hball_meas n measurable_fst).inter (hball_meas n measurable_snd)))
   have hH_meas : MeasurableSet {p : X × X | H p.1 p.2} := by
     have heq : {p : X × X | H p.1 p.2} =
-        ⋃ n : Fin (k + 1), {p : X × X | djkStepRel g σ n.1 k p.1 p.2} := by
+        ⋃ n : Fin (k + 1), {p : X × X | djkStepRel g σ n.val k p.1 p.2} := by
       ext p; simp only [H, mem_ofPred_eq, mem_iUnion]
       exact ⟨fun ⟨n, hn, hR⟩ ↦ ⟨⟨n, Nat.lt_succ_of_le hn⟩, hR⟩,
-        fun ⟨n, hR⟩ ↦ ⟨n.1, Nat.le_of_lt_succ n.2, hR⟩⟩
-    exact heq ▸ MeasurableSet.iUnion fun n ↦ hR₀_meas n.1
+        fun ⟨n, hR⟩ ↦ ⟨n.val, Nat.le_of_lt_succ n.isLt, hR⟩⟩
+    exact heq ▸ MeasurableSet.iUnion fun n ↦ hR₀_meas n.val
   have hFk_chain : ∀ x y : X,
       djkGenSetoid g σ k k x y ↔ ∃ L : List ℕ, genChainValid g H L x ∧ genChainEnd g L x = y := by
     intro x y; constructor
@@ -681,14 +686,14 @@ private lemma exists_measurable_separators_on_pairwise_locus {G X : Type*} [Grou
   have hAi_ana : ∀ i : Fin (K + 1), AnalyticSet (Ai i) :=
     fun i ↦ hA.preimage (continuous_const_smul (v i))
   have hstage : ∀ m : ℕ, m ≤ K + 1 → ∃ C : Fin (K + 1) → Set X,
-      (∀ i : Fin (K + 1), i.1 < m → MeasurableSet (C i) ∧ Ai i ⊆ C i) ∧
-      (∀ i : Fin (K + 1), m ≤ i.1 → C i = Ai i) ∧
+      (∀ i : Fin (K + 1), i.val < m → MeasurableSet (C i) ∧ Ai i ⊆ C i) ∧
+      (∀ i : Fin (K + 1), m ≤ i.val → C i = Ai i) ∧
       Ov ∩ (⋂ i : Fin (K + 1), C i) = ∅ := by
     intro m
     induction m with
     | zero =>
       intro _
-      exact ⟨Ai, fun i hi ↦ (Nat.not_lt_zero i.1 hi).elim, fun _ _ ↦ rfl,
+      exact ⟨Ai, fun i hi ↦ (Nat.not_lt_zero i.val hi).elim, fun _ _ ↦ rfl,
         pairwise_smul_disjoint_of_orbit_ncard_le hbound v⟩
     | succ m ih =>
       intro hm_succ
@@ -705,7 +710,7 @@ private lemma exists_measurable_separators_on_pairwise_locus {G X : Type*} [Grou
           by_cases hj : j = i₀
           · simp [hj, isClosed_univ.analyticSet]
           · simp only [hj, ↓reduceIte]
-            rcases lt_or_ge j.1 m with hjlt | hjge
+            rcases lt_or_ge j.val m with hjlt | hjge
             · exact (hC_lt j hjlt).1.analyticSet
             · rw [hC_ge j hjge]; exact hAi_ana j
       have hPQ_disj : Disjoint (Ai i₀) Q := by
@@ -724,12 +729,12 @@ private lemma exists_measurable_separators_on_pairwise_locus {G X : Type*} [Grou
       · intro j hj
         by_cases hji : j = i₀
         · subst hji; simpa [C'] using And.intro hD_meas hAi_D
-        · have hj_lt_m : j.1 < m := by
-            have hne : j.1 ≠ m := fun h ↦ hji (Fin.ext h)
+        · have hj_lt_m : j.val < m := by
+            have hne : j.val ≠ m := fun h ↦ hji (Fin.ext h)
             omega
           simpa [C', hji] using hC_lt j hj_lt_m
       · intro j hj
-        have hji : j ≠ i₀ := fun h ↦ by have : j.1 = m := congrArg Fin.val h; omega
+        have hji : j ≠ i₀ := fun h ↦ by have : j.val = m := congrArg Fin.val h; omega
         simp [C', hji, hC_ge j (Nat.le_of_succ_le hj)]
       · refine eq_empty_of_forall_notMem fun x ⟨hxOv, hxC'⟩ ↦ ?_
         have hxD : x ∈ D := by simpa [C'] using mem_iInter.mp hxC' i₀
@@ -744,7 +749,7 @@ private lemma exists_measurable_separators_on_pairwise_locus {G X : Type*} [Grou
         have hxQD : x ∈ Q ∩ D := ⟨hxQ, hxD⟩
         rw [hQD] at hxQD; exact notMem_empty x hxQD
   obtain ⟨C, hC_lt, _, hC_disj⟩ := hstage (K + 1) le_rfl
-  exact ⟨C, fun i ↦ (hC_lt i i.2).1, fun i ↦ (hC_lt i i.2).2, hC_disj⟩
+  exact ⟨C, fun i ↦ (hC_lt i i.isLt).1, fun i ↦ (hC_lt i i.isLt).2, hC_disj⟩
 
 /-- **Marquis–Sabok analytic bounded-orbit Borel extension lemma**: for a continuous action of a
 countable group `G` on a Polish Borel space `X`, any analytic subset `A : Set X` intersecting every
@@ -786,7 +791,7 @@ theorem exists_isFiniteBorel_of_analyticSet_orbit_ncard_le {G X : Type*} [Group 
       rw [← ENat.natCast_inj, ← ht_fin.encard_eq_coe_toFinset_card, ht_card]
     let e : Fin (K + 1) ≃ ht_fin.toFinset := (Finset.equivFinOfCardEq htoFin_card).symm
     have he_mem : ∀ i : Fin (K + 1), (e i : X) ∈ B ∩ MulAction.orbit G x :=
-      fun i ↦ ht_sub (ht_fin.mem_toFinset.mp (e i).2)
+      fun i ↦ ht_sub (ht_fin.mem_toFinset.mp (e i).property)
     choose v hv using fun i : Fin (K + 1) ↦ MulAction.mem_orbit_iff.mp (he_mem i).2
     have hxOv : x ∈ {z : X | Pairwise fun i j : Fin (K + 1) ↦ v i • z ≠ v j • z} := by
       intro i j hij heq
@@ -880,7 +885,7 @@ theorem isHyperfiniteBorel_orbitRel_of_injective_equivariant_countable_compl
       have hval : (e x : Y) = ι x := rfl
       simp only [Equiv.symm_apply_apply, mem_preimage]
       rw [hval, hι_inj.mem_set_image]
-    exact hpre ▸ measurable_subtype_coe himg_meas
+    exact hpre ▸ measurable_subtypeVal himg_meas
   let em : X ≃ᵐ R :=
     { toEquiv := e
       measurable_toFun := Measurable.subtype_mk hι_meas
@@ -1003,19 +1008,19 @@ theorem exists_isFiniteBorel_units_int_Icc_real :
   exact ⟨-1, by simp [Units.smul_def]⟩
 
 private instance instSMulUnitsIntSubtypeNeZeroReal : SMul ℤˣ {x : ℝ // x ≠ 0} where
-  smul u x := ⟨u • x.1, by
+  smul u x := ⟨u • x.val, by
     rcases Int.units_eq_one_or u with rfl | rfl
-    · simpa using x.2
-    · simpa [Units.smul_def] using neg_ne_zero.mpr x.2⟩
+    · simpa using x.property
+    · simpa [Units.smul_def] using neg_ne_zero.mpr x.property⟩
 
 private instance instMulActionUnitsIntSubtypeNeZeroReal : MulAction ℤˣ {x : ℝ // x ≠ 0} where
-  one_smul x := Subtype.ext (one_smul ℤˣ x.1)
-  mul_smul u v x := Subtype.ext (mul_smul u v x.1)
+  one_smul x := Subtype.ext (one_smul ℤˣ x.val)
+  mul_smul u v x := Subtype.ext (mul_smul u v x.val)
 
 private instance instMeasurableConstSMulUnitsIntSubtypeNeZeroReal :
     MeasurableConstSMul ℤˣ {x : ℝ // x ≠ 0} where
   measurable_const_smul u :=
-    Measurable.subtype_mk ((measurable_const_smul u).comp measurable_subtype_coe)
+    Measurable.subtype_mk ((measurable_const_smul u).comp measurable_subtypeVal)
 
 /-- Concrete `[Nontrivial]` witness on `ℝ` for
 `MulAction.isHyperfiniteBorel_orbitRel_of_injective_equivariant_countable_compl` extending the sign
@@ -1032,7 +1037,7 @@ theorem isHyperfiniteBorel_orbitRel_units_int_real :
     refine (countable_singleton (0 : ℝ)).mono fun y hy ↦ ?_
     by_contra hy0; exact hy ⟨⟨y, hy0⟩, rfl⟩
   exact MulAction.isHyperfiniteBorel_orbitRel_of_injective_equivariant_countable_compl
-    measurable_subtype_coe Subtype.coe_injective (fun _ _ ↦ rfl) hcompl hX_fin.isHyperfiniteBorel
+    measurable_subtypeVal Subtype.coe_injective (fun _ _ ↦ rfl) hcompl hX_fin.isHyperfiniteBorel
 
 end Witnesses
 

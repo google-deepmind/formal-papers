@@ -205,10 +205,9 @@ private lemma exists_norm_cpow_log_div_sub_le (w : ℂ) :
   have hu_mem : u ∈ Set.Icc (0 : ℝ) (1 / 2) := ⟨div_nonneg (log_natCast_nonneg d) hlogx_pos.le,
       (div_le_iff₀ hlogx_pos).mpr (by
         have := log_le_log hd_pos hd_sqrt; rw [log_sqrt hx_pos.le] at this; linarith)⟩
-  have h1u_pos : 0 < 1 - u := by linarith [hu_mem.2]
   rw [show log (x / (d : ℝ)) = log x * (1 - u) by
       simp only [u]; rw [log_div hx_pos.ne' hd_pos.ne']; field_simp [hlogx_pos.ne'],
-    ofReal_mul, mul_cpow_ofReal_nonneg hlogx_pos.le h1u_pos.le,
+    ofReal_mul, ofReal_mul_cpow hlogx_pos.le,
     ofReal_sub, ofReal_one, ← mul_sub_one, norm_mul, norm_cpow_eq_rpow_re_of_pos hlogx_pos]
   calc log x ^ w.re * ‖(1 - (u : ℂ)) ^ w - 1‖
       ≤ log x ^ w.re * (M * (log (d : ℝ) / log x)) :=

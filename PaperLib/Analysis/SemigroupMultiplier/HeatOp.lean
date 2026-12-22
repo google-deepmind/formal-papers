@@ -145,7 +145,7 @@ theorem heatMaximalOp_eq_regKernel {μ : Measure Y} {P : ℝ → Y → Y → ℝ
     heatMaximalOp μ P f x = heatMaximalOp μ (regKernel μ P) f x := by
   rw [heatMaximalOp_def, heatMaximalOp_def]
   congr 1; ext t
-  exact congrArg (‖·‖ₑ) (heatOp_eq_regKernel hSymm hCK t.2 f x)
+  exact congrArg (‖·‖ₑ) (heatOp_eq_regKernel hSymm hCK t.property f x)
 
 /-- For a symmetric Markov kernel satisfying a.e. `HasChapmanKolmogorov`, `regKernel` is Markov
 everywhere. -/
@@ -722,10 +722,10 @@ theorem heatMaximalOp_eq_iSup_rat_of_markov {P : ℝ → Y → Y → ℝ} {d C_d
     (hBall : ∀ x : Y, ∀ r > 0, 0 < μ (ball x r) ∧ μ (ball x r) < ⊤)
     (hMarkov : ∀ t : ℝ, 0 < t → ∀ x : Y, ∫ y, P t x y ∂μ = 1)
     {f : Y → ℂ} (hf : Integrable f μ) (x : Y) :
-    heatMaximalOp μ P f x = ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.1 : ℝ) f x‖ₑ := by
+    heatMaximalOp μ P f x = ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.val : ℝ) f x‖ₑ := by
   refine le_antisymm (heatMaximalOp_le fun t ht ↦ ?_)
-    (iSup_le fun q ↦ le_heatMaximalOp μ P f x (Rat.cast_pos.mpr q.2))
-  set S : ℝ≥0∞ := ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.1 : ℝ) f x‖ₑ
+    (iSup_le fun q ↦ le_heatMaximalOp μ P f x (Rat.cast_pos.mpr q.property))
+  set S : ℝ≥0∞ := ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.val : ℝ) f x‖ₑ
   by_contra! hlt
   have hcont := continuousWithinAt_Ioi_heatOp_of_markov hD hUG hLG hSymm hMeas hCK hBall hMarkov
     hf x ht
@@ -739,7 +739,7 @@ theorem heatMaximalOp_eq_iSup_rat_of_markov {P : ℝ → Y → Y → ℝ} {d C_d
   have hdist : dist (q : ℝ) t < ε := by
     rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hq1)]; linarith
   have hgt : S < ‖heatOp μ P (q : ℝ) f x‖ₑ := hmem hdist hq1
-  exact hgt.not_ge (le_iSup (fun r : {r : ℚ // 0 < r} ↦ ‖heatOp μ P (r.1 : ℝ) f x‖ₑ) ⟨q, hq_pos⟩)
+  exact hgt.not_ge (le_iSup (fun r : {r : ℚ // 0 < r} ↦ ‖heatOp μ P (r.val : ℝ) f x‖ₑ) ⟨q, hq_pos⟩)
 
 /-- Almost-everywhere measurability of `heatMaximalOp μ P f` for a Markov kernel and `f ∈ L¹(μ)`. -/
 theorem aemeasurable_heatMaximalOp_of_markov {P : ℝ → Y → Y → ℝ} {d C_d C₁ c₁ C₂ c₂ : ℝ}
@@ -753,13 +753,13 @@ theorem aemeasurable_heatMaximalOp_of_markov {P : ℝ → Y → Y → ℝ} {d C_
     {f : Y → ℂ} (hf : Integrable f μ) :
     AEMeasurable (heatMaximalOp μ P f) μ := by
   have heq : heatMaximalOp μ P f =
-      fun x ↦ ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.1 : ℝ) f x‖ₑ :=
+      fun x ↦ ⨆ q : {q : ℚ // 0 < q}, ‖heatOp μ P (q.val : ℝ) f x‖ₑ :=
     funext fun x ↦ heatMaximalOp_eq_iSup_rat_of_markov hD hUG hLG hSymm hMeas hCK hBall hMarkov
       hf x
   rw [heq]
   refine AEMeasurable.iSup fun q ↦ ?_
   exact (integrable_heatOp hD hUG hSymm hMeas hBall
-    (Rat.cast_pos.mpr q.2) hf).aestronglyMeasurable.eNorm
+    (Rat.cast_pos.mpr q.property) hf).aestronglyMeasurable.eNorm
 
 end HeatOpProps
 

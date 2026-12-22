@@ -17,6 +17,12 @@ This module develops Lauricella's multivariate confluent hypergeometric series $
 global absolute summability and continuity on `Fin n → ℝ`, the Laplace transform of
 `lauricellaPhi2` with half-line Laplace uniqueness (`Hypergeometric.eq_of_eq_laplaceTransform_Ioi`),
 and the exact Lebesgue density and CDF of `ProbabilityTheory.finiteGammaConv`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, Su Pan, *Inverse Moment Matching Based
+  Analysis of Cooperative HARQ-IR over Time-Correlated Nakagami Fading Channels*,
+  arXiv:2209.10946 (2022) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -210,13 +216,13 @@ private lemma continuous_multivariate_power_series {n : ℕ} (coeff : (Fin n →
     rw [Metric.mem_ball, dist_zero_right]; linarith [norm_nonneg z₀]
   have hcont_sub : Continuous
       ((Metric.ball (0 : Fin n → ℝ) R).domRestrict fun z ↦ ∑' m, coeff m * ∏ i, z i ^ m i) := by
-    change Continuous fun z : Metric.ball (0 : Fin n → ℝ) R ↦ ∑' m, coeff m * ∏ i, z.1 i ^ m i
+    change Continuous fun z : Metric.ball (0 : Fin n → ℝ) R ↦ ∑' m, coeff m * ∏ i, z.val i ^ m i
     refine continuous_tsum (fun m ↦ continuous_const.mul (continuous_fin_prod _ fun i ↦
-      ((continuous_apply i).comp continuous_subtype_val).pow _))
+      ((continuous_apply i).comp continuous_subtypeVal).pow _))
       (summable_majorant M (fun _ ↦ K * R) fun _ ↦ mul_nonneg hK_nn (by positivity)) fun m z ↦ ?_
-    have hz_le : ∀ i, |z.1 i| ≤ R := fun i ↦ (norm_le_pi_norm z.1 i).trans
-      (by simpa only [dist_zero_right] using (Metric.mem_ball.mp z.2).le)
-    exact (hM z.1 m).trans (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+    have hz_le : ∀ i, |z.val i| ≤ R := fun i ↦ (norm_le_pi_norm z.val i).trans
+      (by simpa only [dist_zero_right] using (Metric.mem_ball.mp z.property).le)
+    exact (hM z.val m).trans (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
       (fun _ _ ↦ by positivity) fun i _ ↦ div_le_div_of_nonneg_right (pow_le_pow_left₀
         (by positivity) (mul_le_mul_of_nonneg_left (hz_le i) hK_nn) _) (Nat.cast_nonneg _))
       hM_pos.le)
@@ -635,13 +641,15 @@ private lemma finiteGammaConv_density_spec {N : ℕ} (hN : 0 < N) {b c : ℕ →
   obtain ⟨rho, hrho_meas, hrho_nn, hrho_zero, hrho_int, hrho_dens⟩ :=
     exists_density_finiteGammaConv hN (posExt_pos hb) (posExt_pos hc)
   have hB_pos : 0 < B :=
-    Finset.sum_pos' (fun i _ ↦ (hb i i.2).le) ⟨⟨0, hN⟩, Finset.mem_univ _, hb 0 hN⟩
+    Finset.sum_pos' (fun i _ ↦ (hb i i.isLt).le) ⟨⟨0, hN⟩, Finset.mem_univ _, hb 0 hN⟩
   let P : ℝ := ∏ i : Fin N, c i ^ (-b i); let s₀ : ℝ := 1 + ∑ i : Fin N, (c i)⁻¹
   have hs₀_pos : 0 < s₀ := by
-    linarith [show 0 ≤ ∑ i : Fin N, (c i)⁻¹ from sum_nonneg fun i _ ↦ (inv_pos.mpr (hc i i.2)).le]
+    linarith [show 0 ≤
+        ∑ i : Fin N, (c i)⁻¹ from sum_nonneg fun i _ ↦ (inv_pos.mpr (hc i i.isLt)).le]
   have hd_lt (s : ℝ) (hs : s₀ ≤ s) (i : Fin N) : |-(c i)⁻¹| < s := by
-    rw [abs_neg, abs_of_pos (inv_pos.mpr (hc i i.2))]
-    linarith [Finset.single_le_sum (fun (j : Fin N) _ ↦ (inv_pos.mpr (hc j j.2)).le) (mem_univ i)]
+    rw [abs_neg, abs_of_pos (inv_pos.mpr (hc i i.isLt))]
+    linarith [Finset.single_le_sum (fun (j : Fin N) _ ↦ (inv_pos.mpr (hc j j.isLt)).le)
+        (mem_univ i)]
   have hg_int : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s₀ * t)) * g t) (Set.Ioi 0) :=
     IntegrableOn.congr_fun
       ((lauricellaPhi2_integrableOn_exp (fun i : Fin N ↦ b i) (fun i : Fin N ↦ -(c i)⁻¹)
@@ -681,7 +689,7 @@ private lemma finiteGammaConv_density_spec {N : ℕ} (hN : 0 < N) {b c : ℕ →
           dsimp only [B]; rw [← Finset.sum_neg_distrib, Real.rpow_sum_of_pos hs_pos]]
       dsimp only [P]; rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hci : 0 < c i := hc i i.2; have h1sc : 0 < s * c i := mul_pos hs_pos hci
+      have hci : 0 < c i := hc i i.isLt; have h1sc : 0 < s * c i := mul_pos hs_pos hci
       have h1div : 0 < 1 - -(c i)⁻¹ / s := by rw [neg_div, sub_neg_eq_add]; positivity
       rw [← mul_assoc, ← Real.mul_rpow hci.le hs_pos.le, mul_comm (c i) s,
         ← Real.mul_rpow h1sc.le h1div.le]; congr 1; field_simp [hci.ne', hs_pos.ne']; ring
@@ -744,7 +752,7 @@ theorem cdf_finiteGammaConv_eq_lauricellaPhi2 {N : ℕ} (hN : 0 < N) {b c : ℕ 
         lauricellaPhi2 (fun i : Fin N ↦ b i) (B + 1) (fun i : Fin N ↦ -(c i)⁻¹ * y) := by
   intro B
   have hB_pos : 0 < B :=
-    Finset.sum_pos' (fun i _ ↦ (hb i i.2).le) ⟨⟨0, hN⟩, Finset.mem_univ _, hb 0 hN⟩
+    Finset.sum_pos' (fun i _ ↦ (hb i i.isLt).le) ⟨⟨0, hN⟩, Finset.mem_univ _, hb 0 hN⟩
   rcases eq_or_lt_of_le hy with rfl | hy_pos
   · rw [cdf_finiteGammaConv_of_nonpos hN hb hc le_rfl, Real.zero_rpow hB_pos.ne', mul_zero,
       zero_div, zero_mul]
@@ -813,7 +821,7 @@ theorem cdf_finiteGammaConv_eq_lauricellaPhi2 {N : ℕ} (hN : 0 < N) {b c : ℕ 
       have hCy : |C m| * (y ^ B * y ^ ∑ i, m i) = (P * y ^ B / Real.Gamma B) *
           ‖lauricellaPhi2Coeff (fun i : Fin N ↦ b i) B m *
             ∏ i : Fin N, (-(c i)⁻¹ * y) ^ m i‖ := by
-        have hP_nn : 0 ≤ P := Finset.prod_nonneg fun i _ ↦ (Real.rpow_pos_of_pos (hc i i.2) _).le
+        have hP_nn : 0 ≤ P := Finset.prod_nonneg fun i _ ↦ (Real.rpow_pos_of_pos (hc i i.isLt) _).le
         have hGB_pos : 0 < Real.Gamma B := Real.Gamma_pos_of_pos hB_pos
         have hyB_nn := Real.rpow_nonneg hy_pos.le B
         have hyM_nn := pow_nonneg hy_pos.le (∑ i, m i)
@@ -826,7 +834,7 @@ theorem cdf_finiteGammaConv_eq_lauricellaPhi2 {N : ℕ} (hN : 0 < N) {b c : ℕ 
         (inv_anti₀ hB_pos (le_add_of_nonneg_right (Nat.cast_nonneg (∑ i, m i)))) ?_).trans_eq
         (by ring)
       exact mul_nonneg (div_nonneg (mul_nonneg
-        (Finset.prod_nonneg fun i _ ↦ (Real.rpow_pos_of_pos (hc i i.2) _).le)
+        (Finset.prod_nonneg fun i _ ↦ (Real.rpow_pos_of_pos (hc i i.isLt) _).le)
         (Real.rpow_nonneg hy_pos.le B)) (Real.Gamma_pos_of_pos hB_pos).le) (norm_nonneg _)
     have hsum_H_norm : Summable (fun m : Fin N → ℕ ↦ ∫ t in Set.Ioc 0 y, ‖H m t‖) :=
       ((summable_norm_lauricellaPhi2 (fun i : Fin N ↦ b i) B

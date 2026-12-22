@@ -56,6 +56,11 @@ maximum-value insertion mechanics to `Equiv.Perm.insertMaxPerm` and
   step laws for `(rDescentCount, rMajorIndex)`.
 * `Equiv.Perm.rawlingsInsert_witness_fin3`, `Equiv.Perm.rawlingsInsert_witness_fin4`: concrete
   computational witnesses on `Fin 3` and `Fin 4`.
+
+## References
+
+* Kaimei Huang, Sherry H. F. Yan, *Further results on $r$-Euler-Mahonian statistics*,
+  arXiv:2501.12083 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

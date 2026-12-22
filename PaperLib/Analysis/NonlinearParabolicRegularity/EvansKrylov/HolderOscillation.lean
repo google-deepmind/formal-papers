@@ -157,7 +157,7 @@ theorem parabolicOscillation_fin2_witness :
   rw [parabolicOscillation_def]
   have himg : (fun z : EuclideanSpace ℝ (Fin 2) × ℝ ↦ z.2) '' S = {(0 : ℝ), 1} := by
     simp [S]
-  rw [himg, csSup_pair, csInf_pair]
+  rw [himg, sSup_pair, sInf_pair]
   norm_num
 
 /-! ### Elementary `L^{p₀}` subadditivity and modular contraction steps -/

@@ -200,10 +200,10 @@ section MatrixEntries
 variable {M : Type*} [JBAlgebra M] (fr : CoordFrame M)
 
 /-- The `(f, g)` off-diagonal Peirce component `4 • (f * (g * y))`. -/
-def offDiag (f g : ↥fr.F) (y : M) : M := (4 : ℝ) • (f.1 * (g.1 * y))
+def offDiag (f g : ↥fr.F) (y : M) : M := (4 : ℝ) • (f.val * (g.val * y))
 
 theorem offDiag_def (f g : ↥fr.F) (y : M) :
-    offDiag fr f g y = (4 : ℝ) • (f.1 * (g.1 * y)) := by rfl
+    offDiag fr f g y = (4 : ℝ) • (f.val * (g.val * y)) := by rfl
 
 theorem offDiag_zero (f g : ↥fr.F) : offDiag fr f g 0 = 0 := by
   simp [offDiag]
@@ -227,8 +227,8 @@ theorem offDiag_one {f g : ↥fr.F} (hfg : f ≠ g) : offDiag fr f g 1 = 0 := by
 
 /-- For `f ≠ g`, `offDiag fr f g y` lies in `M_{1/2}(f) ∩ M_{1/2}(g)`. -/
 theorem offDiag_mem {f g : ↥fr.F} (hfg : f ≠ g) (y : M) :
-    f.1 * offDiag fr f g y = (1 / 2 : ℝ) • offDiag fr f g y ∧
-    g.1 * offDiag fr f g y = (1 / 2 : ℝ) • offDiag fr f g y := by
+    f.val * offDiag fr f g y = (1 / 2 : ℝ) • offDiag fr f g y ∧
+    g.val * offDiag fr f g y = (1 / 2 : ℝ) • offDiag fr f g y := by
   have h1 : ∀ {p q : M}, p * p = p → q * q = q → p * q = 0 →
       p * (p * (q * y)) = (1 / 2 : ℝ) • (p * (q * y)) := by
     intro p q hp hq hpq
@@ -261,27 +261,27 @@ theorem offDiag_mem {f g : ↥fr.F} (hfg : f ≠ g) (y : M) :
     rw [mul_smul_comm, h1 (fr.idem_of g) (fr.idem_of f) (fr.orth_of hfg.symm), smul_comm]
 
 theorem offDiag_eq_self {f g : ↥fr.F} {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
     offDiag fr f g w = w := by
   dsimp only [offDiag]
   rw [hgw, mul_smul_comm, hfw, smul_smul, smul_smul]; norm_num
 
 theorem offDiag_eq_zero_of_mul_zero_left {f g : ↥fr.F} (hfg : f ≠ g) {z : M}
-    (hfz : f.1 * z = 0) : offDiag fr f g z = 0 := by
+    (hfz : f.val * z = 0) : offDiag fr f g z = 0 := by
   rw [offDiag_comm fr hfg]; dsimp only [offDiag]; rw [hfz, mul_zero, smul_zero]
 
 theorem offDiag_eq_zero_of_mul_zero_right {f g : ↥fr.F} {z : M}
-    (hgz : g.1 * z = 0) : offDiag fr f g z = 0 := by
+    (hgz : g.val * z = 0) : offDiag fr f g z = 0 := by
   dsimp only [offDiag]; rw [hgz, mul_zero, smul_zero]
 
 private theorem offDiag_eq_zero_of_mem_peirceOne_sup_peirceZero {f g : ↥fr.F} (hfg : f ≠ g)
-    {z : M} (hz : z ∈ CommJordan.peirceOne ℝ f.1 ⊔ CommJordan.peirceZero ℝ f.1) :
+    {z : M} (hz : z ∈ CommJordan.peirceOne ℝ f.val ⊔ CommJordan.peirceZero ℝ f.val) :
     offDiag fr f g z = 0 := by
   obtain ⟨z₁, hz₁, z₀, hz₀, rfl⟩ := Submodule.mem_sup.mp hz
   rw [offDiag_add]
-  have h1 : g.1 * z₁ = 0 := mul_eq_zero_of_orthog_proj_mem (fr.idem_of f) (fr.orth_of hfg.symm)
+  have h1 : g.val * z₁ = 0 := mul_eq_zero_of_orthog_proj_mem (fr.idem_of f) (fr.orth_of hfg.symm)
     ((CommJordan.mem_peirceOne_iff ℝ).mp hz₁)
-  have h0 : f.1 * (g.1 * z₀) = 0 :=
+  have h0 : f.val * (g.val * z₀) = 0 :=
     (CommJordan.mem_peirceZero_iff ℝ).mp (CommJordan.mul_mem_peirceZero ℝ (fr.idem_of f)
       ((CommJordan.mem_peirceZero_iff ℝ).mpr (fr.orth_of hfg)) hz₀)
   simp [offDiag, h1, h0]
@@ -368,19 +368,19 @@ to `y_half = 2 • (f * y - U_f y)`, together with the row-wise Parseval identit
 theorem tendsto_sum_offDiag [DecidableEq ↥fr.F]
     (hmax : ∀ y : M, (∀ f ∈ fr.F, f * y = 0) → y = 0) (f : ↥fr.F) (y : M) :
     Filter.Tendsto (fun K : Finset ↥fr.F ↦ ∑ h ∈ K.erase f, offDiag fr f h y)
-      Filter.atTop (nhds ((2 : ℝ) • (f.1 * y - CommJordan.quadOp ℝ f.1 y))) ∧
+      Filter.atTop (nhds ((2 : ℝ) • (f.val * y - CommJordan.quadOp ℝ f.val y))) ∧
     HasSum (fun h : ↥fr.F ↦ ‖matEntry fr y f h‖ ^ 2) (minCoeff (fr.min_of f) (y * y)) := by
-  set yh : M := (2 : ℝ) • (f.1 * y - CommJordan.quadOp ℝ f.1 y)
-  have hyh_eq : yh = CommJordan.peirceProjHalf ℝ f.1 y := by
+  set yh : M := (2 : ℝ) • (f.val * y - CommJordan.quadOp ℝ f.val y)
+  have hyh_eq : yh = CommJordan.peirceProjHalf ℝ f.val y := by
     dsimp only [yh]
     rw [quadOp_proj_eq_peirceProjOne (fr.idem_of f), CommJordan.peirceProjOne_apply,
       CommJordan.peirceProjHalf_apply]
     module
-  have hfyh : f.1 * yh = (1 / 2 : ℝ) • yh := by
+  have hfyh : f.val * yh = (1 / 2 : ℝ) • yh := by
     rw [hyh_eq]; simpa [one_div] using mul_peirceProjHalf (fr.idem_of f) y
-  have hgh_yh : ∀ {g : ↥fr.F}, g ≠ f → g.1 * yh = (1 / 2 : ℝ) • offDiag fr f g y := by
+  have hgh_yh : ∀ {g : ↥fr.F}, g ≠ f → g.val * yh = (1 / 2 : ℝ) • offDiag fr f g y := by
     intro g hgf
-    have hgUf : g.1 * CommJordan.quadOp ℝ f.1 y = 0 :=
+    have hgUf : g.val * CommJordan.quadOp ℝ f.val y = 0 :=
       mul_eq_zero_of_orthog_proj_mem (fr.idem_of f) (fr.orth_of hgf)
         (by rw [quadOp_proj_eq_peirceProjOne (fr.idem_of f)]
             exact mul_peirceProjOne (fr.idem_of f) y)
@@ -391,7 +391,8 @@ theorem tendsto_sum_offDiag [DecidableEq ↥fr.F]
   have hpyth_sum : ∀ S : Finset ↥fr.F, f ∉ S →
       ‖∑ h ∈ S, offDiag fr f h y‖ ^ 2 = ∑ h ∈ S, ‖offDiag fr f h y‖ ^ 2 := by
     intro S hfS
-    have hfwS : f.1 * (∑ h ∈ S, offDiag fr f h y) = (1 / 2 : ℝ) • (∑ h ∈ S, offDiag fr f h y) := by
+    have hfwS : f.val * (∑ h ∈ S, offDiag fr f h y) =
+        (1 / 2 : ℝ) • (∑ h ∈ S, offDiag fr f h y) := by
       rw [Finset.mul_sum, Finset.smul_sum]
       exact Finset.sum_congr rfl fun h hh ↦ (offDiag_mem fr (fun (e : f = h) ↦ hfS (e ▸ hh)) y).1
     rw [norm_sq_eq_minCoeff_of_peirceHalf (fr.min_of f) hfwS, Finset.sum_mul]
@@ -415,13 +416,13 @@ theorem tendsto_sum_offDiag [DecidableEq ↥fr.F]
     intro S hfS
     set wS : M := ∑ h ∈ S, offDiag fr f h y
     set rS : M := yh - wS
-    have hfwS : f.1 * wS = (1 / 2 : ℝ) • wS := by
+    have hfwS : f.val * wS = (1 / 2 : ℝ) • wS := by
       dsimp only [wS]
       rw [Finset.mul_sum, Finset.smul_sum]
       exact Finset.sum_congr rfl fun h hh ↦ (offDiag_mem fr (fun (e : f = h) ↦ hfS (e ▸ hh)) y).1
-    have hfrS : f.1 * rS = (1 / 2 : ℝ) • rS := by
+    have hfrS : f.val * rS = (1 / 2 : ℝ) • rS := by
       dsimp only [rS]; rw [mul_sub, hfyh, hfwS, smul_sub]
-    have hhrS : ∀ h ∈ S, h.1 * rS = 0 := by
+    have hhrS : ∀ h ∈ S, h.val * rS = 0 := by
       intro h hh
       have hhf : h ≠ f := fun (e : h = f) ↦ hfS (e ▸ hh)
       dsimp only [rS, wS]
@@ -504,26 +505,26 @@ theorem tendsto_sum_offDiag [DecidableEq ↥fr.F]
   obtain ⟨wLim, hwLim⟩ := CompleteSpace.complete hcauchy
   have htend : Filter.Tendsto wNet Filter.atTop (nhds wLim) := hwLim
   set rLim : M := yh - wLim
-  have hfrLim : f.1 * rLim = (1 / 2 : ℝ) • rLim := by
-    have ht1 : Filter.Tendsto (fun K ↦ f.1 * wNet K) Filter.atTop (nhds (f.1 * wLim)) :=
+  have hfrLim : f.val * rLim = (1 / 2 : ℝ) • rLim := by
+    have ht1 : Filter.Tendsto (fun K ↦ f.val * wNet K) Filter.atTop (nhds (f.val * wLim)) :=
       (continuous_const.mul continuous_id).continuousAt.tendsto.comp htend
     have ht2 : Filter.Tendsto (fun K ↦ (1 / 2 : ℝ) • wNet K) Filter.atTop
         (nhds ((1 / 2 : ℝ) • wLim)) :=
       (continuous_const.smul continuous_id).continuousAt.tendsto.comp htend
-    have heq : (fun K ↦ f.1 * wNet K) = (fun K ↦ (1 / 2 : ℝ) • wNet K) := by
+    have heq : (fun K ↦ f.val * wNet K) = (fun K ↦ (1 / 2 : ℝ) • wNet K) := by
       funext K; dsimp only [wNet]
       rw [Finset.mul_sum, Finset.smul_sum]
       exact Finset.sum_congr rfl fun h hh ↦ (offDiag_mem fr (Finset.ne_of_mem_erase hh).symm y).1
-    have hfwLim : f.1 * wLim = (1 / 2 : ℝ) • wLim := tendsto_nhds_unique (heq ▸ ht1) ht2
+    have hfwLim : f.val * wLim = (1 / 2 : ℝ) • wLim := tendsto_nhds_unique (heq ▸ ht1) ht2
     dsimp only [rLim]; rw [mul_sub, hfyh, hfwLim, smul_sub]
-  have hgrLim : ∀ g ∈ fr.F, g ≠ f.1 → g * rLim = 0 := by
+  have hgrLim : ∀ g ∈ fr.F, g ≠ f.val → g * rLim = 0 := by
     intro g hgF hgf
     let g' : ↥fr.F := ⟨g, hgF⟩
     have hgf' : g' ≠ f := fun h ↦ hgf (congrArg Subtype.val h)
-    have ht1 : Filter.Tendsto (fun K ↦ g'.1 * wNet K) Filter.atTop (nhds (g'.1 * wLim)) :=
+    have ht1 : Filter.Tendsto (fun K ↦ g'.val * wNet K) Filter.atTop (nhds (g'.val * wLim)) :=
       (continuous_const.mul continuous_id).continuousAt.tendsto.comp htend
     have hev : ∀ᶠ K : Finset ↥fr.F in Filter.atTop,
-        g'.1 * wNet K = (1 / 2 : ℝ) • offDiag fr f g' y := by
+        g'.val * wNet K = (1 / 2 : ℝ) • offDiag fr f g' y := by
       refine Filter.eventually_atTop.mpr ⟨{g'}, fun K hK ↦ ?_⟩
       have hg'K : g' ∈ K.erase f := Finset.mem_erase.mpr ⟨hgf', hK (Finset.mem_singleton_self g')⟩
       dsimp only [wNet]
@@ -534,12 +535,12 @@ theorem tendsto_sum_offDiag [DecidableEq ↥fr.F]
         exact fr.mul_eq_zero_of_peirceHalf_pair hfh hgf'.symm hhg'
           (offDiag_mem fr hfh y).1 (offDiag_mem fr hfh y).2
       · intro hnot; exact absurd hg'K hnot
-    have hgwLim : g'.1 * wLim = (1 / 2 : ℝ) • offDiag fr f g' y :=
+    have hgwLim : g'.val * wLim = (1 / 2 : ℝ) • offDiag fr f g' y :=
       tendsto_nhds_unique ht1 (tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm))
     dsimp only [rLim]
     rw [mul_sub, hgh_yh hgf', hgwLim, sub_self]
   have hrLim0 : rLim = 0 :=
-    peirceHalf_eq_zero_of_orthog_all fr.hF_min fr.hF_orth hmax f.2 hfrLim hgrLim
+    peirceHalf_eq_zero_of_orthog_all fr.hF_min fr.hF_orth hmax f.property hfrLim hgrLim
   have hwLim_eq : wLim = yh := (sub_eq_zero.mp hrLim0).symm
   rw [hwLim_eq] at htend
   refine ⟨htend, ?_⟩
@@ -593,101 +594,101 @@ theorem matEntry_mul_self [DecidableEq ↥fr.F]
     set df : ℝ := minCoeff (fr.min_of f) y
     set dg : ℝ := minCoeff (fr.min_of g) y
     set wfg : M := offDiag fr f g y
-    set yf : M := (2 : ℝ) • (f.1 * y - CommJordan.quadOp ℝ f.1 y)
-    set yg : M := (2 : ℝ) • (g.1 * y - CommJordan.quadOp ℝ g.1 y)
+    set yf : M := (2 : ℝ) • (f.val * y - CommJordan.quadOp ℝ f.val y)
+    set yg : M := (2 : ℝ) • (g.val * y - CommJordan.quadOp ℝ g.val y)
     set uf : M := yf - wfg
     set ug : M := yg - wfg
-    set p : M := f.1 + g.1
+    set p : M := f.val + g.val
     set z00 : M := CommJordan.quadOp ℝ (1 - p) y
     have hp_idem : p * p = p := by
       dsimp only [p]
       rw [add_mul, mul_add, mul_add, fr.idem_of f, fr.idem_of g, fr.orth_of hfg,
-        mul_comm g.1 f.1, fr.orth_of hfg, add_zero, zero_add]
-    have hUp_y : CommJordan.quadOp ℝ p y = df • f.1 + dg • g.1 + wfg := by
-      have hUf : CommJordan.quadOp ℝ f.1 y = df • f.1 := quadOp_eq_minCoeff (fr.min_of f) y
-      have hUg : CommJordan.quadOp ℝ g.1 y = dg • g.1 := quadOp_eq_minCoeff (fr.min_of g) y
+        mul_comm g.val f.val, fr.orth_of hfg, add_zero, zero_add]
+    have hUp_y : CommJordan.quadOp ℝ p y = df • f.val + dg • g.val + wfg := by
+      have hUf : CommJordan.quadOp ℝ f.val y = df • f.val := quadOp_eq_minCoeff (fr.min_of f) y
+      have hUg : CommJordan.quadOp ℝ g.val y = dg • g.val := quadOp_eq_minCoeff (fr.min_of g) y
       rw [← hUf, ← hUg]
       dsimp only [p, wfg, offDiag]
       rw [CommJordan.quadOp_apply, CommJordan.quadOp_apply, CommJordan.quadOp_apply,
         hp_idem, fr.idem_of f, fr.idem_of g,
-        add_mul f.1 g.1 y, add_mul f.1 g.1 (f.1 * y + g.1 * y),
-        mul_add f.1 (f.1 * y) (g.1 * y), mul_add g.1 (f.1 * y) (g.1 * y),
+        add_mul f.val g.val y, add_mul f.val g.val (f.val * y + g.val * y),
+        mul_add f.val (f.val * y) (g.val * y), mul_add g.val (f.val * y) (g.val * y),
         mul_mul_comm_of_orthog_proj (fr.idem_of g) (fr.orth_of hfg.symm) y]
       module
     have hPh_y : CommJordan.peirceProjHalf ℝ p y = uf + ug := by
       have h2 : CommJordan.peirceProjHalf ℝ p y = (2 : ℝ) • (p * y - CommJordan.quadOp ℝ p y) := by
         rw [CommJordan.peirceProjHalf_apply, CommJordan.quadOp_apply, hp_idem]; module
-      have hUf : CommJordan.quadOp ℝ f.1 y = df • f.1 := quadOp_eq_minCoeff (fr.min_of f) y
-      have hUg : CommJordan.quadOp ℝ g.1 y = dg • g.1 := quadOp_eq_minCoeff (fr.min_of g) y
+      have hUf : CommJordan.quadOp ℝ f.val y = df • f.val := quadOp_eq_minCoeff (fr.min_of f) y
+      have hUg : CommJordan.quadOp ℝ g.val y = dg • g.val := quadOp_eq_minCoeff (fr.min_of g) y
       rw [h2, hUp_y]
       dsimp only [uf, ug, yf, yg, p]
       rw [hUf, hUg, add_mul]; module
-    have hy_split : y = (df • f.1 + dg • g.1) + wfg + uf + ug + z00 := by
+    have hy_split : y = (df • f.val + dg • g.val) + wfg + uf + ug + z00 := by
       have h := CommJordan.eq_peirceProjOne_add_peirceProjHalf_add_peirceProjZero ℝ p y
       rw [← quadOp_proj_eq_peirceProjOne hp_idem, peirceProjZero_eq_quadOp_one_sub hp_idem,
         hUp_y, hPh_y] at h
       conv_lhs => rw [h]
       dsimp only [z00]; abel
-    have hfwfg : f.1 * wfg = (1 / 2 : ℝ) • wfg := (offDiag_mem fr hfg y).1
-    have hgwfg : g.1 * wfg = (1 / 2 : ℝ) • wfg := (offDiag_mem fr hfg y).2
-    have hfyf : f.1 * yf = (1 / 2 : ℝ) • yf := by
-      have : yf = CommJordan.peirceProjHalf ℝ f.1 y := by
+    have hfwfg : f.val * wfg = (1 / 2 : ℝ) • wfg := (offDiag_mem fr hfg y).1
+    have hgwfg : g.val * wfg = (1 / 2 : ℝ) • wfg := (offDiag_mem fr hfg y).2
+    have hfyf : f.val * yf = (1 / 2 : ℝ) • yf := by
+      have : yf = CommJordan.peirceProjHalf ℝ f.val y := by
         dsimp only [yf]
         rw [quadOp_proj_eq_peirceProjOne (fr.idem_of f), CommJordan.peirceProjOne_apply,
           CommJordan.peirceProjHalf_apply]; module
       rw [this]; simpa [one_div] using mul_peirceProjHalf (fr.idem_of f) y
-    have hgyg : g.1 * yg = (1 / 2 : ℝ) • yg := by
-      have : yg = CommJordan.peirceProjHalf ℝ g.1 y := by
+    have hgyg : g.val * yg = (1 / 2 : ℝ) • yg := by
+      have : yg = CommJordan.peirceProjHalf ℝ g.val y := by
         dsimp only [yg]
         rw [quadOp_proj_eq_peirceProjOne (fr.idem_of g), CommJordan.peirceProjOne_apply,
           CommJordan.peirceProjHalf_apply]; module
       rw [this]; simpa [one_div] using mul_peirceProjHalf (fr.idem_of g) y
-    have hgyf : g.1 * yf = (1 / 2 : ℝ) • wfg := by
-      have hgUf : g.1 * CommJordan.quadOp ℝ f.1 y = 0 :=
+    have hgyf : g.val * yf = (1 / 2 : ℝ) • wfg := by
+      have hgUf : g.val * CommJordan.quadOp ℝ f.val y = 0 :=
         mul_eq_zero_of_orthog_proj_mem (fr.idem_of f) (fr.orth_of hfg.symm)
           (by rw [quadOp_proj_eq_peirceProjOne (fr.idem_of f)]
               exact mul_peirceProjOne (fr.idem_of f) y)
       dsimp only [yf, wfg, offDiag]
       rw [mul_smul_comm, mul_sub, hgUf, sub_zero,
         mul_mul_comm_of_orthog_proj (fr.idem_of g) (fr.orth_of hfg.symm) y, smul_smul]; norm_num
-    have hfyg : f.1 * yg = (1 / 2 : ℝ) • wfg := by
-      have hfUg : f.1 * CommJordan.quadOp ℝ g.1 y = 0 :=
+    have hfyg : f.val * yg = (1 / 2 : ℝ) • wfg := by
+      have hfUg : f.val * CommJordan.quadOp ℝ g.val y = 0 :=
         mul_eq_zero_of_orthog_proj_mem (fr.idem_of g) (fr.orth_of hfg)
           (by rw [quadOp_proj_eq_peirceProjOne (fr.idem_of g)]
               exact mul_peirceProjOne (fr.idem_of g) y)
       dsimp only [yg, wfg, offDiag]
       rw [mul_smul_comm, mul_sub, hfUg, sub_zero, smul_smul]; norm_num
-    have hfuf : f.1 * uf = (1 / 2 : ℝ) • uf := by
+    have hfuf : f.val * uf = (1 / 2 : ℝ) • uf := by
       dsimp only [uf]; rw [mul_sub, hfyf, hfwfg, smul_sub]
-    have hguf : g.1 * uf = 0 := by
+    have hguf : g.val * uf = 0 := by
       dsimp only [uf]; rw [mul_sub, hgyf, hgwfg, sub_self]
-    have hgug : g.1 * ug = (1 / 2 : ℝ) • ug := by
+    have hgug : g.val * ug = (1 / 2 : ℝ) • ug := by
       dsimp only [ug]; rw [mul_sub, hgyg, hgwfg, smul_sub]
-    have hfug : f.1 * ug = 0 := by
+    have hfug : f.val * ug = 0 := by
       dsimp only [ug]; rw [mul_sub, hfyg, hfwfg, sub_self]
     have hpz00 : p * z00 = 0 := by
       dsimp only [z00]
       rw [← peirceProjZero_eq_quadOp_one_sub hp_idem]
       exact mul_peirceProjZero hp_idem y
-    have hfz00 : f.1 * z00 = 0 := by
+    have hfz00 : f.val * z00 = 0 := by
       have h1 : (1 - p) * z00 = z00 := by rw [sub_mul, one_mul, hpz00, sub_zero]
       have hq : (1 - p) * (1 - p) = 1 - p := by
         rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, hp_idem]; abel
-      have hfq : f.1 * (1 - p) = 0 := by
+      have hfq : f.val * (1 - p) = 0 := by
         dsimp only [p]; rw [mul_sub, mul_one, mul_add, fr.idem_of f, fr.orth_of hfg, add_zero,
           sub_self]
       exact mul_eq_zero_of_orthog_proj_mem hq hfq h1
-    have hgz00 : g.1 * z00 = 0 := by
+    have hgz00 : g.val * z00 = 0 := by
       have h1 : (1 - p) * z00 = z00 := by rw [sub_mul, one_mul, hpz00, sub_zero]
       have hq : (1 - p) * (1 - p) = 1 - p := by
         rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, hp_idem]; abel
-      have hgq : g.1 * (1 - p) = 0 := by
+      have hgq : g.val * (1 - p) = 0 := by
         dsimp only [p]; rw [mul_sub, mul_one, mul_add, fr.orth_of hfg.symm, fr.idem_of g, zero_add,
           sub_self]
       exact mul_eq_zero_of_orthog_proj_mem hq hgq h1
     -- Compute `offDiag fr f g (y * y) = (df + dg) • wfg + 2 • (uf * ug)`.
     have hoff_yy : offDiag fr f g (y * y) = (df + dg) • wfg + (2 : ℝ) • (uf * ug) := by
-      set d : M := df • f.1 + dg • g.1
+      set d : M := df • f.val + dg • g.val
       have hdd : offDiag fr f g (d * d) = 0 := by
         dsimp only [d]
         rw [add_mul, mul_add, mul_add, smul_mul_assoc, mul_smul_comm, fr.idem_of f,
@@ -767,8 +768,8 @@ theorem matEntry_mul_self [DecidableEq ↥fr.F]
           ((CommJordan.mem_peirceZero_iff ℝ).mp (CommJordan.mul_mem_peirceZero ℝ (fr.idem_of f)
             ((CommJordan.mem_peirceZero_iff ℝ).mpr hfz00)
             ((CommJordan.mem_peirceZero_iff ℝ).mpr hfz00)))
-      have hufug_mem : f.1 * (uf * ug) = (1 / 2 : ℝ) • (uf * ug) ∧
-          g.1 * (uf * ug) = (1 / 2 : ℝ) • (uf * ug) := by
+      have hufug_mem : f.val * (uf * ug) = (1 / 2 : ℝ) • (uf * ug) ∧
+          g.val * (uf * ug) = (1 / 2 : ℝ) • (uf * ug) := by
         refine ⟨?_, ?_⟩
         · have := (CommJordan.mem_peirceHalf_iff ℝ).mp
             (CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of f)
@@ -870,11 +871,11 @@ theorem matEntry_mul_self [DecidableEq ↥fr.F]
         have hgh₁ : g ≠ h₁ := (Finset.ne_of_mem_erase hh₁).symm
         have hfh₂ : f ≠ h₂ := (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hh₂)).symm
         have hgh₂ : g ≠ h₂ := (Finset.ne_of_mem_erase hh₂).symm
-        let p₁ : M := f.1 + h₁.1
+        let p₁ : M := f.val + h₁.val
         have hp₁ : p₁ * p₁ = p₁ := by
           dsimp only [p₁]
           rw [add_mul, mul_add, mul_add, fr.idem_of f, fr.idem_of h₁, fr.orth_of hfh₁,
-            mul_comm h₁.1 f.1, fr.orth_of hfh₁, add_zero, zero_add]
+            mul_comm h₁.val f.val, fr.orth_of hfh₁, add_zero, zero_add]
         have hmem1 : p₁ * offDiag fr f h₁ y = offDiag fr f h₁ y := by
           dsimp only [p₁]
           rw [add_mul, (offDiag_mem fr hfh₁ y).1, (offDiag_mem fr hfh₁ y).2, ← add_smul]; norm_num

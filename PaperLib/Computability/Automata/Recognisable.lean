@@ -56,6 +56,11 @@ theory of recognisable and rational subsets of groups (`Group.Generators.IsRecog
   `Group.Generators.isRecognisable_of_finite`,
   `Group.Generators.not_isRecognisable_of_infinite_of_finite_of_nonempty`: invariance, stability,
   and obstruction theorems for recognisability.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,16 +418,16 @@ noncomputable def equivTableCode [Fintype α] :
         exact (M.step q (e.symm j)).isLt⟩
   invFun c :=
     let e := Fintype.equivFin α
-    { stateCount := c.1.1
+    { stateCount := c.val.1
       step := fun q a ↦
-        have hq : q.val < c.1.2.1.length := c.2.1.symm ▸ q.isLt
-        have hrow := c.2.2.1 _ (List.getElem_mem hq)
-        have ha : (e a).val < c.1.2.1[q.val].length := hrow.1.symm ▸ (e a).isLt
-        ⟨c.1.2.1[q.val][e a], hrow.2 _ (List.getElem_mem ha)⟩
-      start := ⟨c.1.2.2.1, c.2.2.2.1⟩
+        have hq : q.val < c.val.2.1.length := c.property.1.symm ▸ q.isLt
+        have hrow := c.property.2.1 _ (List.getElem_mem hq)
+        have ha : (e a).val < c.val.2.1[q.val].length := hrow.1.symm ▸ (e a).isLt
+        ⟨c.val.2.1[q.val][e a], hrow.2 _ (List.getElem_mem ha)⟩
+      start := ⟨c.val.2.2.1, c.property.2.2.1⟩
       accept := fun q ↦
-        have hq : q.val < c.1.2.2.2.length := c.2.2.2.2.symm ▸ q.isLt
-        c.1.2.2.2[q.val] }
+        have hq : q.val < c.val.2.2.2.length := c.property.2.2.2.symm ▸ q.isLt
+        c.val.2.2.2[q.val] }
   left_inv M := by
     cases M with
     | mk n step start accept =>
@@ -458,42 +463,42 @@ noncomputable instance instPrimcodable [Fintype α] : Primcodable (FinDFA α) :=
 theorem primrec₂_evalBool [Fintype α] [Primcodable α] :
     Primrec₂ (fun (M : FinDFA α) (w : List α) ↦ M.evalBool w) := by
   let e := Fintype.equivFin α
-  have hcode : Primrec (fun M : FinDFA α ↦ (equivTableCode M).1) :=
-    Primrec.subtype_val.comp (Primrec.of_equiv (e := equivTableCode))
-  have htable : Primrec (fun M : FinDFA α ↦ (equivTableCode M).1.2.1) :=
+  have hcode : Primrec (fun M : FinDFA α ↦ (equivTableCode M).val) :=
+    Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivTableCode))
+  have htable : Primrec (fun M : FinDFA α ↦ (equivTableCode M).val.2.1) :=
     (Primrec.fst.comp Primrec.snd).comp hcode
-  have hstart : Primrec (fun M : FinDFA α ↦ (equivTableCode M).1.2.2.1) :=
+  have hstart : Primrec (fun M : FinDFA α ↦ (equivTableCode M).val.2.2.1) :=
     (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)).comp hcode
-  have hacc : Primrec (fun M : FinDFA α ↦ (equivTableCode M).1.2.2.2) :=
+  have hacc : Primrec (fun M : FinDFA α ↦ (equivTableCode M).val.2.2.2) :=
     (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)).comp hcode
   have hmap : Primrec (fun w : List α ↦ w.map (fun a ↦ (e a).val)) :=
     Primrec.list_map Primrec.id
       (Primrec.to₂ (Primrec.fin_val.comp ((Primrec.dom_finite e).comp Primrec.snd)))
   have hstep : Primrec₂ (fun (x : FinDFA α × List α) (sj : ℕ × ℕ) ↦
-      ((equivTableCode x.1).1.2.1.getD sj.1 []).getD sj.2 0) := by
+      ((equivTableCode x.1).val.2.1.getD sj.1 []).getD sj.2 0) := by
     refine Primrec₂.mk ?_
     have hrow : Primrec fun y : (FinDFA α × List α) × (ℕ × ℕ) ↦
-        (equivTableCode y.1.1).1.2.1.getD y.2.1 [] :=
+        (equivTableCode y.1.1).val.2.1.getD y.2.1 [] :=
       Primrec.comp (Primrec₂.uncurry.mpr (Primrec.list_getD (α := List ℕ) []))
         (Primrec.pair (htable.comp (Primrec.fst.comp Primrec.fst)) (Primrec.fst.comp Primrec.snd))
     exact Primrec.comp (Primrec₂.uncurry.mpr (Primrec.list_getD (α := ℕ) 0))
       (Primrec.pair hrow (Primrec.snd.comp Primrec.snd))
   have hfold : Primrec (fun x : FinDFA α × List α ↦
       (x.2.map (fun a ↦ (e a).val)).foldl
-        (fun s j ↦ ((equivTableCode x.1).1.2.1.getD s []).getD j 0)
-        (equivTableCode x.1).1.2.2.1) :=
+        (fun s j ↦ ((equivTableCode x.1).val.2.1.getD s []).getD j 0)
+        (equivTableCode x.1).val.2.2.1) :=
     Primrec.list_foldl (hmap.comp Primrec.snd) (hstart.comp Primrec.fst) hstep
   have hbool : Primrec₂ (fun (M : FinDFA α) (w : List α) ↦
-      (equivTableCode M).1.2.2.2.getD
+      (equivTableCode M).val.2.2.2.getD
         ((w.map (fun a ↦ (e a).val)).foldl
-          (fun s j ↦ ((equivTableCode M).1.2.1.getD s []).getD j 0)
-          (equivTableCode M).1.2.2.1)
+          (fun s j ↦ ((equivTableCode M).val.2.1.getD s []).getD j 0)
+          (equivTableCode M).val.2.2.1)
         false) := by
     have hbase : Primrec (fun x : FinDFA α × List α ↦
-        (equivTableCode x.1).1.2.2.2.getD
+        (equivTableCode x.1).val.2.2.2.getD
           ((x.2.map (fun a ↦ (e a).val)).foldl
-            (fun s j ↦ ((equivTableCode x.1).1.2.1.getD s []).getD j 0)
-            (equivTableCode x.1).1.2.2.1)
+            (fun s j ↦ ((equivTableCode x.1).val.2.1.getD s []).getD j 0)
+            (equivTableCode x.1).val.2.2.1)
           false) :=
       Primrec.comp (Primrec₂.uncurry.mpr (Primrec.list_getD (α := Bool) false))
         (Primrec.pair (hacc.comp Primrec.fst) hfold)
@@ -501,20 +506,20 @@ theorem primrec₂_evalBool [Fintype α] [Primcodable α] :
   refine hbool.of_eq fun M w ↦ ?_
   have hval (q : Fin M.stateCount) (u : List α) :
       (u.map (fun a ↦ (e a).val)).foldl
-        (fun s j ↦ ((equivTableCode M).1.2.1.getD s []).getD j 0) q.val =
+        (fun s j ↦ ((equivTableCode M).val.2.1.getD s []).getD j 0) q.val =
       (M.evalFrom q u).val := by
     induction u generalizing q with
     | nil => rfl
     | cons a u ih =>
       simp only [List.map_cons, List.foldl_cons, evalFrom_cons]
       have hstep' :
-          ((equivTableCode M).1.2.1.getD q.val []).getD (e a).val 0 = (M.step q a).val := by
+          ((equivTableCode M).val.2.1.getD q.val []).getD (e a).val 0 = (M.step q a).val := by
         simp [e, equivTableCode, List.getD_eq_getElem?_getD, List.getElem_ofFn]
       rw [hstep']
       exact ih (M.step q a)
   have hev := hval M.start w
   rw [← eval_def] at hev
-  have hstart_eq : (equivTableCode M).1.2.2.1 = M.start.val := rfl
+  have hstart_eq : (equivTableCode M).val.2.2.1 = M.start.val := rfl
   rw [hstart_eq, hev]
   simp [evalBool, equivTableCode, List.getD_eq_getElem?_getD, List.getElem_ofFn]
 
@@ -977,15 +982,15 @@ theorem not_isRecognisable_of_infinite_of_finite_of_nonempty {G ι : Type*} [Gro
   rw [isRecognisable_iff_exists_normal_finiteIndex] at hrec
   obtain ⟨N, _, hfi, hL⟩ := hrec
   obtain ⟨g, hg⟩ := hne
-  have hsub : (fun n : N ↦ g * n.1) '' Set.univ ⊆ L := by
+  have hsub : (fun n : N ↦ g * n.val) '' Set.univ ⊆ L := by
     rintro _ ⟨n, _, rfl⟩
-    have hmk : QuotientGroup.mk' N g = QuotientGroup.mk' N (g * n.1) := by
+    have hmk : QuotientGroup.mk' N g = QuotientGroup.mk' N (g * n.val) := by
       simp [QuotientGroup.mk'_apply]
-    exact (hL g (g * n.1) hmk).mp hg
-  have hinj : Function.Injective (fun n : N ↦ g * n.1) := fun _ _ h ↦
+    exact (hL g (g * n.val) hmk).mp hg
+  have hinj : Function.Injective (fun n : N ↦ g * n.val) := fun _ _ h ↦
     Subtype.ext (mul_left_cancel h)
   have hN_fin : Finite N := by
-    have himg_fin : ((fun n : N ↦ g * n.1) '' Set.univ).Finite := hfin.subset hsub
+    have himg_fin : ((fun n : N ↦ g * n.val) '' Set.univ).Finite := hfin.subset hsub
     have huniv_fin : (Set.univ : Set N).Finite :=
       Set.Finite.of_finite_image himg_fin hinj.injOn
     exact Set.finite_univ_iff.mp huniv_fin

@@ -49,6 +49,11 @@ All results are proved under standard Lean axioms.
   left/right hook lengths and Mahonian statistics on linearly ordered rooted forests, together with
   root-preserving graph-isomorphism and order-isomorphism invariance and a concrete `Fin 3` witness
   separating `maj` from `inv` pointwise.
+
+## References
+
+* John Irving, Amarpreet Rattan, *$k$-Factorizations of the full cycle and generalized Mahonian
+  statistics on $k$-forests*, arXiv:2110.13906 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -82,6 +82,8 @@ standard Lean axioms:
   `doi:10.1142/s1793557120500266`.
 - H. Bordbar and I. Cristea, *Height of prime hyperideals in Krasner hyperrings*, Filomat (2017),
   `doi:10.2298/fil1719153b`.
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

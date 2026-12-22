@@ -33,19 +33,6 @@ namespace DeTurckAtlas
 variable {g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   (A : DeTurckAtlas I M g₀)
 
-private theorem continuous_finset_sum' {X ι : Type*} [TopologicalSpace X]
-    {s : Finset ι} {f : ι → X → ℝ} (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun x ↦ ∑ i ∈ s, f i x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp only [Finset.sum_empty]; exact continuous_const
-  | insert a s ha ih =>
-    have heq : (fun x ↦ ∑ i ∈ insert a s, f i x) = fun x ↦ f a x + ∑ i ∈ s, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [heq]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private theorem opNorm_pi3_le {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
     {ι₁ ι₂ ι₃ : Type*} [Fintype ι₁] [Fintype ι₂] [Fintype ι₃]
@@ -220,8 +207,8 @@ theorem isClosed_tensorXSub {T : ℝ} (hT : 0 < T) :
       isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun j ↦
       isClosed_iInter fun k ↦ isClosed_iInter fun t ↦
         isClosed_eq (continuous_const.mul (hev s j k _))
-          (continuous_const.mul (continuous_finset_sum' fun a _ ↦
-            continuous_finset_sum' fun c _ ↦ continuous_const.mul (hev r a c _)))
+          (continuous_const.mul (continuous_finsetSum _ fun a _ ↦
+            continuous_finsetSum _ fun c _ ↦ continuous_const.mul (hev r a c _)))
   exact h1.inter (h2.inter (h3.inter h4))
 
 theorem isClosed_tensorYSub {T : ℝ} (hT : 0 < T) :
@@ -252,8 +239,8 @@ theorem isClosed_tensorYSub {T : ℝ} (hT : 0 < T) :
       isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun j ↦
       isClosed_iInter fun k ↦ isClosed_iInter fun t ↦
         isClosed_eq (continuous_const.mul (hev s j k _))
-          (continuous_const.mul (continuous_finset_sum' fun a _ ↦
-            continuous_finset_sum' fun c _ ↦ continuous_const.mul (hev r a c _)))
+          (continuous_const.mul (continuous_finsetSum _ fun a _ ↦
+            continuous_finsetSum _ fun c _ ↦ continuous_const.mul (hev r a c _)))
   exact h1.inter (h2.inter h3)
 
 /-- Banach space `X_T` of global `C^{2+α, 1+α/2}` symmetric `(0, 2)`-tensors with zero trace
@@ -271,48 +258,48 @@ instance {T : ℝ} (hT : 0 < T) : CompleteSpace (A.TensorY hT) :=
 
 theorem TensorX.spatialTrace_zero {T : ℝ} {hT : 0 < T} (u : A.TensorX hT) (r : Fin A.N)
     (j k : Fin A.n) :
-    (u.1 r j k).spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+    ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ (u.val r j k) = 0 := by
   ext z
-  simpa [ParabolicC2HolderSpace.spatialTrace_apply] using u.2.2.1 r j k z
+  simpa [ParabolicC2HolderSpace.spatialTraceL_apply] using u.property.2.1 r j k z
 
 theorem TensorX.symm {T : ℝ} {hT : 0 < T} (u : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n) :
-    u.1 r j k = u.1 r k j :=
-  u.2.1 r j k
+    u.val r j k = u.val r k j :=
+  u.property.1 r j k
 
 theorem TensorX.val_zero {T : ℝ} {hT : 0 < T} (u : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n)
     (z : EuclideanSpace ℝ (Fin A.n)) :
-    u.1 r j k (slabMk z ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
-  u.2.2.1 r j k z
+    u.val r j k (slabMk z ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
+  u.property.2.1 r j k z
 
 theorem TensorX.support {T : ℝ} {hT : 0 < T} (u : A.TensorX hT) (r : Fin A.N) (j k : Fin A.n)
     (z : EuclideanSpace ℝ (Fin A.n)) (t : Icc 0 T) (hz : z ∉ tsupport (A.χ r)) :
-    u.1 r j k (slabMk z t) = 0 :=
-  u.2.2.2.1 r j k z t hz
+    u.val r j k (slabMk z t) = 0 :=
+  u.property.2.2.1 r j k z t hz
 
 theorem TensorX.compat {T : ℝ} {hT : 0 < T} (u : A.TensorX hT) {r s : Fin A.N} {y : M}
     (hr : y ∈ A.U r) (hs : y ∈ A.U s) (j k : Fin A.n) (t : Icc 0 T) :
-    A.χ r (A.φ r y) * u.1 s j k (slabMk (A.φ s y) t) =
+    A.χ r (A.φ r y) * u.val s j k (slabMk (A.φ s y) t) =
       A.χ s (A.φ s y) * ∑ a : Fin A.n, ∑ c : Fin A.n,
         A.J r s (A.φ s y) a j * A.J r s (A.φ s y) c k *
-          u.1 r a c (slabMk (A.φ r y) t) :=
-  u.2.2.2.2 r s y hr hs j k t
+          u.val r a c (slabMk (A.φ r y) t) :=
+  u.property.2.2.2 r s y hr hs j k t
 
 theorem TensorY.symm {T : ℝ} {hT : 0 < T} (f : A.TensorY hT) (r : Fin A.N) (j k : Fin A.n) :
-    f.1 r j k = f.1 r k j :=
-  f.2.1 r j k
+    f.val r j k = f.val r k j :=
+  f.property.1 r j k
 
 theorem TensorY.support {T : ℝ} {hT : 0 < T} (f : A.TensorY hT) (r : Fin A.N) (j k : Fin A.n)
     (z : EuclideanSpace ℝ (Fin A.n)) (t : Icc 0 T) (hz : z ∉ tsupport (A.χ r)) :
-    f.1 r j k (slabMk z t) = 0 :=
-  f.2.2.1 r j k z t hz
+    f.val r j k (slabMk z t) = 0 :=
+  f.property.2.1 r j k z t hz
 
 theorem TensorY.compat {T : ℝ} {hT : 0 < T} (f : A.TensorY hT) {r s : Fin A.N} {y : M}
     (hr : y ∈ A.U r) (hs : y ∈ A.U s) (j k : Fin A.n) (t : Icc 0 T) :
-    A.χ r (A.φ r y) * f.1 s j k (slabMk (A.φ s y) t) =
+    A.χ r (A.φ r y) * f.val s j k (slabMk (A.φ s y) t) =
       A.χ s (A.φ s y) * ∑ a : Fin A.n, ∑ c : Fin A.n,
         A.J r s (A.φ s y) a j * A.J r s (A.φ s y) c k *
-          f.1 r a c (slabMk (A.φ r y) t) :=
-  f.2.2.2 r s y hr hs j k t
+          f.val r a c (slabMk (A.φ r y) t) :=
+  f.property.2.2 r s y hr hs j k t
 
 /-! ### 6. Time-Uniform Pullback, Reconstruction (`recX`, `recY`), and Gluing (`glueX`, `glueY`) -/
 
@@ -666,7 +653,7 @@ theorem sum_weight_overlap {s m : Fin A.N} {y : M} (hs : y ∈ A.U s) (hm : y �
 /-- `χ_s * recX u s j k = u s j k` for every `u ∈ TensorX`. -/
 theorem χ_mul_recX_eq {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) (s : Fin A.N) (j k : Fin A.n)
     (p : slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) :
-    A.χ s (p : ParabolicSpaceTime _).space * A.recX hT u.1 s j k p = u.1 s j k p := by
+    A.χ s (p : ParabolicSpaceTime _).space * A.recX hT u.val s j k p = u.val s j k p := by
   obtain ⟨z, t, rfl⟩ : ∃ z t, slabMk z t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp only [space_slabMk]
   by_cases hzχ : z ∈ tsupport (A.χ s)
@@ -677,19 +664,19 @@ theorem χ_mul_recX_eq {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) (s : Fin A.N) (
     have hφy : A.φ s y = z := A.φ_φInv hzV
     rw [A.recX_apply]
     simp only [space_slabMk, slabSpaceMap_slabMk]
-    rw [A.sum_weight_apply hzV (fun r a c w ↦ u.1 r a c (slabMk w t)) j k, hζ1, one_mul,
+    rw [A.sum_weight_apply hzV (fun r a c w ↦ u.val r a c (slabMk w t)) j k, hζ1, one_mul,
       Finset.mul_sum]
     have hterm (r : Fin A.N) :
         A.χ s z * (A.ρ r y * (A.U r).indicator
           (fun _ ↦ ∑ a, ∑ c, A.J r s z a j * A.J r s z c k *
-            u.1 r a c (slabMk (A.φ r y) t)) y) =
-        A.ρ r y * u.1 s j k (slabMk z t) := by
+            u.val r a c (slabMk (A.φ r y) t)) y) =
+        A.ρ r y * u.val s j k (slabMk z t) := by
       by_cases hyρ : y ∈ tsupport (A.ρ r)
       · have hyr : y ∈ A.U r := A.mem_U_of_mem_tsupport_ρ hyρ
         have hχr1 : A.χ r (A.φ r y) = 1 :=
           A.χ_eq_one_of_mem_K₀ (A.φ_mem_K₀_of_mem_tsupport_ρ hyρ)
         simp only [Set.indicator_of_mem hyr]
-        have hcomp := u.2.2.2.2 r s y hyr hys j k t
+        have hcomp := u.property.2.2.2 r s y hyr hys j k t
         rw [hχr1, one_mul, hφy] at hcomp
         rw [mul_left_comm, ← hcomp]
       · have hρ0 : A.ρ r y = 0 := image_eq_zero_of_notMem_tsupport hyρ
@@ -699,12 +686,12 @@ theorem χ_mul_recX_eq {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) (s : Fin A.N) (
       have := A.ρ.sum_eq_one (mem_univ y)
       rwa [finsum_eq_sum_of_fintype] at this
     rw [hsum1, one_mul]
-  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, u.2.2.2.1 s j k z t hzχ]
+  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, u.property.2.2.1 s j k z t hzχ]
 
 /-- `χ_s * recY f s j k = f s j k` for every `f ∈ TensorY`. -/
 theorem χ_mul_recY_eq {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) (s : Fin A.N) (j k : Fin A.n)
     (p : slab (E := EuclideanSpace ℝ (Fin A.n)) 0 T) :
-    A.χ s (p : ParabolicSpaceTime _).space * A.recY hT f.1 s j k p = f.1 s j k p := by
+    A.χ s (p : ParabolicSpaceTime _).space * A.recY hT f.val s j k p = f.val s j k p := by
   obtain ⟨z, t, rfl⟩ : ∃ z t, slabMk z t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp only [space_slabMk]
   by_cases hzχ : z ∈ tsupport (A.χ s)
@@ -715,19 +702,19 @@ theorem χ_mul_recY_eq {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) (s : Fin A.N) (
     have hφy : A.φ s y = z := A.φ_φInv hzV
     rw [A.recY_apply]
     simp only [space_slabMk, slabSpaceMap_slabMk]
-    rw [A.sum_weight_apply hzV (fun r a c w ↦ f.1 r a c (slabMk w t)) j k, hζ1, one_mul,
+    rw [A.sum_weight_apply hzV (fun r a c w ↦ f.val r a c (slabMk w t)) j k, hζ1, one_mul,
       Finset.mul_sum]
     have hterm (r : Fin A.N) :
         A.χ s z * (A.ρ r y * (A.U r).indicator
           (fun _ ↦ ∑ a, ∑ c, A.J r s z a j * A.J r s z c k *
-            f.1 r a c (slabMk (A.φ r y) t)) y) =
-        A.ρ r y * f.1 s j k (slabMk z t) := by
+            f.val r a c (slabMk (A.φ r y) t)) y) =
+        A.ρ r y * f.val s j k (slabMk z t) := by
       by_cases hyρ : y ∈ tsupport (A.ρ r)
       · have hyr : y ∈ A.U r := A.mem_U_of_mem_tsupport_ρ hyρ
         have hχr1 : A.χ r (A.φ r y) = 1 :=
           A.χ_eq_one_of_mem_K₀ (A.φ_mem_K₀_of_mem_tsupport_ρ hyρ)
         simp only [Set.indicator_of_mem hyr]
-        have hcomp := f.2.2.2 r s y hyr hys j k t
+        have hcomp := f.property.2.2 r s y hyr hys j k t
         rw [hχr1, one_mul, hφy] at hcomp
         rw [mul_left_comm, ← hcomp]
       · have hρ0 : A.ρ r y = 0 := image_eq_zero_of_notMem_tsupport hyρ
@@ -737,7 +724,7 @@ theorem χ_mul_recY_eq {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) (s : Fin A.N) (
       have := A.ρ.sum_eq_one (mem_univ y)
       rwa [finsum_eq_sum_of_fintype] at this
     rw [hsum1, one_mul]
-  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, f.2.2.1 s j k z t hzχ]
+  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, f.property.2.1 s j k z t hzχ]
 
 /-- Raw re-gluing operator `AmbX →L[ℝ] AmbX` multiplying `recX` by `χ_s`. -/
 def glueXRaw {T : ℝ} (hT : 0 < T) : A.AmbX hT →L[ℝ] A.AmbX hT :=
@@ -752,7 +739,7 @@ theorem glueXRaw_apply {T : ℝ} (hT : 0 < T) (v : A.AmbX hT) (s : Fin A.N) (j k
   simp [glueXRaw]
 
 theorem glueXRaw_eq_self {T : ℝ} (hT : 0 < T) (u : A.TensorX hT) :
-    A.glueXRaw hT u.1 = u.1 := by
+    A.glueXRaw hT u.val = u.val := by
   funext s j k
   ext p
   rw [A.glueXRaw_apply, A.χ_mul_recX_eq]
@@ -807,7 +794,7 @@ theorem glueYRaw_apply {T : ℝ} (hT : 0 < T) (f : A.AmbY hT) (s : Fin A.N) (j k
   simp [glueYRaw, HolderSpace.mul_apply]
 
 theorem glueYRaw_eq_self {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
-    A.glueYRaw hT f.1 = f.1 := by
+    A.glueYRaw hT f.val = f.val := by
   funext s j k
   ext p
   rw [A.glueYRaw_apply, A.χ_mul_recY_eq]
@@ -885,19 +872,19 @@ theorem recX_glueXRaw_eq_of_ζ_eq_one {T : ℝ} (hT : 0 < T) (v : A.AmbX hT) {r 
 
 /-- Re-gluing `recY f` for any `f ∈ TensorY` recovers `f` verbatim. -/
 theorem glueYRaw_recY_eq {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
-    A.glueYRaw hT (A.recY hT f.1) = f.1 := by
+    A.glueYRaw hT (A.recY hT f.val) = f.val := by
   funext s j k
   ext p
   obtain ⟨z, t, rfl⟩ : ∃ z t, slabMk z t = p := ⟨_, _, slabMk_space_slabTime p⟩
   rw [A.glueYRaw_apply, space_slabMk]
   by_cases hzχ : z ∈ tsupport (A.χ s)
   · have hzV : z ∈ A.V s := A.mem_V_of_mem_tsupport_χ hzχ
-    have hrec_eq : A.recY hT (A.recY hT f.1) s j k (slabMk z t) =
-        A.recY hT f.1 s j k (slabMk z t) := by
+    have hrec_eq : A.recY hT (A.recY hT f.val) s j k (slabMk z t) =
+        A.recY hT f.val s j k (slabMk z t) := by
       rw [A.recY_apply, A.recY_apply]
       simp only [space_slabMk, slabSpaceMap_slabMk]
-      rw [A.sum_weight_apply hzV (fun m a c w ↦ A.recY hT f.1 m a c (slabMk w t)) j k,
-        A.sum_weight_apply hzV (fun m a c w ↦ f.1 m a c (slabMk w t)) j k]
+      rw [A.sum_weight_apply hzV (fun m a c w ↦ A.recY hT f.val m a c (slabMk w t)) j k,
+        A.sum_weight_apply hzV (fun m a c w ↦ f.val m a c (slabMk w t)) j k]
       congr 1
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       by_cases hym : A.φInv s z ∈ tsupport (A.ρ m)
@@ -913,7 +900,7 @@ theorem glueYRaw_recY_eq {T : ℝ} (hT : 0 < T) (f : A.TensorY hT) :
       · rw [image_eq_zero_of_notMem_tsupport hym, zero_mul, zero_mul]
     rw [hrec_eq]
     simpa [space_slabMk] using A.χ_mul_recY_eq hT f s j k (slabMk z t)
-  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, f.2.2.1 s j k z t hzχ]
+  · rw [image_eq_zero_of_notMem_tsupport hzχ, zero_mul, f.property.2.1 s j k z t hzχ]
 
 /-- `glueYRaw` depends on `f m a c` only through values at spatial points in `K₀ m`. -/
 theorem glueYRaw_congr_on_K₀ {T : ℝ} (hT : 0 < T) {f₁ f₂ : A.AmbY hT}

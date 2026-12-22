@@ -81,6 +81,11 @@ vanishing criteria, and full-space integration by parts on `EuclideanSpace ℝ (
 * `MeasureTheory.integral_heatKernel_mul_fderivDivergence_id`,
   `MeasureTheory.not_integrable_fderivDivergence_id_fin1`,
   `MeasureTheory.bounded_arctan_field_divergence_ne_zero`.
+
+## References
+
+* Jianhao M. Yang, *Variational Principle for Stochastic Mechanics Based on Information
+  Measures*, arXiv:2102.00392 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

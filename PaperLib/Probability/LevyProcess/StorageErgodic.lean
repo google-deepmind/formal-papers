@@ -43,6 +43,12 @@ Cesàro ergodic theorems, and explicit gamma, zero-jump, and boundary sharpness 
   *Stochastic Storage Processes*; Asmussen (2003), *Applied Probability and Queues*;
   Meyn and Tweedie (2009), *Markov Chains and Stochastic Stability*.
 - Standard Lean axioms only.
+
+## References
+
+* Dennis Nieman, Michel Mandjes, Liron Ravner, *Input estimation from discrete workload
+  observations in a L\'evy-driven storage system*, arXiv:2205.09980 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private theorem bdd_Icc_cadlag {f : ℝ → ℝ} (hf : IsCadlag (fun r : ℝ≥0
   have hbd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun r : ℝ≥0 ↦ f (r : ℝ)) '' Icc 0 ⟨t, ht⟩ = f '' Icc 0 t from ext fun _ ↦
-    ⟨fun ⟨r, ⟨_, h⟩, hr⟩ ↦ ⟨r, ⟨r.2, h⟩, hr⟩,
+    ⟨fun ⟨r, ⟨_, h⟩, hr⟩ ↦ ⟨r, ⟨r.val_nonneg, h⟩, hr⟩,
      fun ⟨r, ⟨h0, h⟩, hr⟩ ↦ ⟨⟨r, h0⟩, ⟨bot_le, h⟩, hr⟩⟩] at hbd
   exact ⟨hbd.bddAbove, hbd.bddBelow⟩
 
@@ -146,7 +152,7 @@ private theorem measurable_workload_eval_le {t₀ s : ℝ} (ht₀ : 0 ≤ t₀) 
     ∃ fX : ℝ × (Set.Iic (⟨s, ht₀.trans hle⟩ : ℝ≥0) → ℝ) → ℝ, Measurable fX ∧
       ∀ {Ω : Type*} (x : ℝ) {K : ℝ → Ω → ℝ},
         (∀ ω, IsCadlag (fun r : ℝ≥0 ↦ K r ω)) → (∀ ω, K 0 ω = 0) →
-        ∀ ω, fX (x, fun u ↦ K u.1 ω) = storageWorkload (max x 0) K t₀ ω := by
+        ∀ ω, fX (x, fun u ↦ K u.val ω) = storageWorkload (max x 0) K t₀ ω := by
   let s₀ : ℝ≥0 := ⟨s, ht₀.trans hle⟩; let t₀' : ℝ≥0 := ⟨t₀, ht₀⟩
   obtain ⟨dt, hdt_mem, hdt⟩ := cadlag_sSup_Icc_eq_iSup_dense ht₀
   let idx (n : ℕ) : Set.Iic s₀ := ⟨⟨dt n, (hdt_mem n).1⟩, (hdt_mem n).2.trans hle⟩
@@ -195,21 +201,21 @@ private theorem measurable_future_workload_eval {t : ℝ} (ht : 0 ≤ t) :
         ∀ ω, Φ (x, fun r : ℝ≥0 ↦ K r ω) = storageWorkload (max x 0) K t ω := by
   obtain ⟨fX, hfXm, hfXeq⟩ := measurable_workload_eval_le ht le_rfl
   let res : ℝ × (ℝ≥0 → ℝ) → ℝ × (Set.Iic (⟨t, ht⟩ : ℝ≥0) → ℝ) :=
-    fun q ↦ (q.1, fun u ↦ q.2 u.1)
+    fun q ↦ (q.1, fun u ↦ q.2 u.val)
   have hrm : Measurable res :=
     measurable_fst.prodMk
-      (measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.1).comp measurable_snd)
+      (measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.val).comp measurable_snd)
   exact ⟨fX ∘ res, hfXm.comp hrm, fun x K hKc hK0 ω ↦ hfXeq x hKc hK0 ω⟩
 
 private theorem measurable_shift_increments {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {J : ℝ → Ω → ℝ} (hJ : IsLevyProcess P J) {s : ℝ} (hs : 0 ≤ s) :
     Measurable (fun ω (r : ℝ≥0) ↦ J (s + r) ω - J s ω) :=
   measurable_pi_iff.mpr fun r ↦
-    (hJ.measurable_eval (add_nonneg hs r.2)).sub (hJ.measurable_eval hs)
+    (hJ.measurable_eval (add_nonneg hs r.val_nonneg)).sub (hJ.measurable_eval hs)
 
 private theorem measurable_coord_nnreal {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {J : ℝ → Ω → ℝ} (hJ : IsLevyProcess P J) : Measurable (fun ω (r : ℝ≥0) ↦ J r ω) :=
-  measurable_pi_iff.mpr fun r ↦ hJ.measurable_eval r.2
+  measurable_pi_iff.mpr fun r ↦ hJ.measurable_eval r.val_nonneg
 
 private theorem map_shift_increments_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {J : ℝ → Ω → ℝ} (hJ : IsLevyProcess P J) {s : ℝ} (hs : 0 ≤ s) :
@@ -221,7 +227,7 @@ private theorem map_shift_increments_eq {Ω : Type*} [MeasurableSpace Ω] {P : M
   have hJm : Measurable Jp := measurable_coord_nnreal hJ
   have hI (I : Finset ℝ≥0) : (P.map Z).map I.restrict = (P.map Jp).map I.restrict := by
     have hrm : Measurable (I.restrict : (ℝ≥0 → ℝ) → (I → ℝ)) :=
-      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
     rw [Measure.map_map hrm hZm, Measure.map_map hrm hJm]
     exact (hJ.identDistrib_shift_fin hs I).map_eq
   have : ∀ I : Finset ℝ≥0, IsFiniteMeasure ((P.map Z).map I.restrict) := fun _ ↦ inferInstance
@@ -292,7 +298,7 @@ theorem storageKernel_comp_eq_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure
   have hWm : Measurable W := hJ.measurable_storageWorkload (max x 0) hs
   have hind : IndepFun W Z P := by
     rw [show W = (fun g : Set.Iic (⟨s, hs⟩ : ℝ≥0) → ℝ ↦ fX (x, g)) ∘
-        (fun ω u ↦ J u.1 ω) from funext fun ω ↦ (hfXeq x hJ.isCadlag hJ.zero_apply ω).symm]
+        (fun ω u ↦ J u.val ω) from funext fun ω ↦ (hfXeq x hJ.isCadlag hJ.zero_apply ω).symm]
     exact (hJ.indepFun_past_future_increments hs).symm.comp
       (hfXm.comp measurable_prodMk_left) measurable_id
   have hmap : P.map (fun ω ↦ (W ω, Z ω)) = (P.map W).prod (P.map Jp) := by
@@ -724,7 +730,7 @@ private theorem map_storageWorkload_prefix_step {Ω : Type*} [MeasurableSpace Ω
     convert measurable_storageWorkload_init_max hJ (τ i) using 2 with q
     rw [max_eq_left (hτ0 i)]
   have hfi : ∀ i : Fin (n + 1), ∃ f : ℝ × (Set.Iic (⟨s, hs⟩ : ℝ≥0) → ℝ) → ℝ,
-      Measurable f ∧ ∀ x ω, f (x, fun u ↦ J u.1 ω) = Xn (x, ω) i := fun i ↦ by
+      Measurable f ∧ ∀ x ω, f (x, fun u ↦ J u.val ω) = Xn (x, ω) i := fun i ↦ by
     obtain ⟨f, hf, hfeq⟩ := measurable_workload_eval_le (hτ0 i) (hτle i)
     exact ⟨f, hf, fun x ω ↦ hfeq x hJ.isCadlag hJ.zero_apply ω⟩
   choose fi hfim hfieq using hfi
@@ -741,7 +747,7 @@ private theorem map_storageWorkload_prefix_step {Ω : Type*} [MeasurableSpace Ω
     have hinner (x₀ : ℝ) : P {ω | Xn (x₀, ω) ∈ A ∧ Z ω ∈ B} =
         P {ω | Xn (x₀, ω) ∈ A} * (P.map Jp) B := by
       have hind_x : IndepFun (fun ω ↦ Xn (x₀, ω)) Z P := by
-        rw [show (fun ω ↦ Xn (x₀, ω)) = (fun g ↦ Fp (x₀, g)) ∘ (fun ω u ↦ J u.1 ω) from
+        rw [show (fun ω ↦ Xn (x₀, ω)) = (fun g ↦ Fp (x₀, g)) ∘ (fun ω u ↦ J u.val ω) from
           funext fun ω ↦ funext fun i ↦ (hfieq i x₀ ω).symm]
         exact (hJ.indepFun_past_future_increments hs).symm.comp
           (hFpm.comp measurable_prodMk_left) measurable_id
@@ -812,7 +818,7 @@ theorem hasLaw_storageWorkload_nat_markovChainLaw {Ω : Type*} [MeasurableSpace 
   · have hpref := map_storageWorkload_prefix_step hJ μ₀ n
       (τ := fun i : Fin (n + 1) ↦ (i : ℝ) * Δ)
       (fun i ↦ mul_nonneg (Nat.cast_nonneg _) hΔ)
-      (fun i ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_of_lt_succ i.2)) hΔ) hΔ
+      (fun i ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_of_lt_succ i.isLt)) hΔ) hΔ
     dsimp only at hpref
     simp only [Fin.val_last] at hpref
     have hsucc : (fun q : ℝ × Ω ↦ ((fun i : Fin (n + 1) ↦ X i q), X (n + 1) q)) =
@@ -1019,8 +1025,8 @@ theorem hasLaw_storageWorkload_exp_markovChainLaw {Ω Ω_T : Type*} [MeasurableS
           max_eq_left hx
       exact (Measure.map_congr hae).trans Measure.map_id
     · let pref (p : (ℝ × Ω) × Ω_T) (i : Fin (n + 1)) : ℝ := X' i p
-      let Tlt (ω_T : Ω_T) (j : Finset.range n) : ℝ := T' j.1 ω_T
-      have hTlt_meas : Measurable Tlt := measurable_pi_iff.mpr fun j ↦ hT'_meas j.1
+      let Tlt (ω_T : Ω_T) (j : Finset.range n) : ℝ := T' j.val ω_T
+      have hTlt_meas : Measurable Tlt := measurable_pi_iff.mpr fun j ↦ hT'_meas j.val
       have hind_split : IndepFun Tlt (T' n) P_T := by
         have hdisj : Disjoint (Finset.range n) {n} :=
           Finset.disjoint_singleton_right.mpr Finset.notMem_range_self
@@ -1031,31 +1037,31 @@ theorem hasLaw_storageWorkload_exp_markovChainLaw {Ω Ω_T : Type*} [MeasurableS
         rw [hind_split.map_prod_eq_prod_map_map hTlt_meas.aemeasurable (hT'_meas n).aemeasurable,
           (hT' n).map_eq]
       let τFun (u : Finset.range n → ℝ) (i : Fin (n + 1)) : ℝ :=
-        ∑ j ∈ (Finset.range n).attach, if j.1 < i.1 then max (u j) 0 else 0
+        ∑ j ∈ (Finset.range n).attach, if j.val < i.val then max (u j) 0 else 0
       have hτ_eq (ω_T : Ω_T) (i : Fin (n + 1)) :
-          τFun (Tlt ω_T) i = ∑ j ∈ Finset.range i.1, max (T' j ω_T) 0 := by
+          τFun (Tlt ω_T) i = ∑ j ∈ Finset.range i.val, max (T' j ω_T) 0 := by
         dsimp only [τFun, Tlt]
         rw [Finset.sum_attach (Finset.range n)
-          (fun j ↦ if j < i.1 then max (T' j ω_T) 0 else 0),
+          (fun j ↦ if j < i.val then max (T' j ω_T) 0 else 0),
           ← Finset.sum_filter,
-          show (Finset.range n).filter (fun j ↦ j < i.1) = Finset.range i.1 from by
+          show (Finset.range n).filter (fun j ↦ j < i.val) = Finset.range i.val from by
             ext j; simp only [Finset.mem_filter, Finset.mem_range]
-            exact ⟨fun h ↦ h.2, fun h ↦ ⟨lt_of_lt_of_le h (Nat.le_of_lt_succ i.2), h⟩⟩]
+            exact ⟨fun h ↦ h.2, fun h ↦ ⟨lt_of_lt_of_le h (Nat.le_of_lt_succ i.isLt), h⟩⟩]
       have hτ0 (u : Finset.range n → ℝ) (i : Fin (n + 1)) : 0 ≤ τFun u i :=
         Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> [exact le_max_right _ _; exact le_rfl]
       have hτle (u : Finset.range n → ℝ) (i : Fin (n + 1)) : τFun u i ≤ τFun u (Fin.last n) :=
         Finset.sum_le_sum fun j _ ↦ by
-          have hjn : j.1 < (Fin.last n : ℕ) := by
-            simpa [Fin.val_last] using Finset.mem_range.mp j.2
-          by_cases h1 : j.1 < i.1
+          have hjn : j.val < (Fin.last n : ℕ) := by
+            simpa [Fin.val_last] using Finset.mem_range.mp j.property
+          by_cases h1 : j.val < i.val
           · simp only [h1, hjn, ↓reduceIte, le_rfl]
           · simp only [h1, ↓reduceIte]; split_ifs; exact le_max_right _ _
       have hτm (i : Fin (n + 1)) : Measurable fun u : Finset.range n → ℝ ↦ τFun u i :=
         Finset.measurable_sum _ fun j _ ↦ by
-          by_cases h1 : j.1 < i.1
+          by_cases h1 : j.val < i.val
           · simp only [h1, ↓reduceIte]; exact (measurable_pi_apply j).max measurable_const
           · simp only [h1, ↓reduceIte]; exact measurable_const
-      have hprefm : Measurable pref := measurable_pi_iff.mpr fun i ↦ hX'm i.1
+      have hprefm : Measurable pref := measurable_pi_iff.mpr fun i ↦ hX'm i.val
       refine Measure.ext fun E hE ↦ ?_
       rw [Measure.map_apply (hprefm.prodMk (hX'm (n + 1))) hE, Measure.compProd_apply hE,
         prefixLaw_def, blockLaw_def, lintegral_map (Kernel.measurable_kernel_prodMk_left hE) hprefm]

@@ -40,6 +40,11 @@ de Luca (1997), Droubay–Justin–Pirillo (2001), Justin (2005), and de Luca–
   invariance (`List.isTwoPalindrome_justinLeft_iff`, `List.isTwoPalindrome_justinRight_iff`), and
   the two-letter central theorem (`List.isPrimitive_cons_append_singleton`,
   `List.mem_eq_or_eq_of_palindrome_of_isTwoPalindrome`).
+
+## References
+
+* Mélodie Lapointe, Nathan Plourde-Hébert, *Perfectly Clustering Words and Iterated Palindromes
+  over a Ternary Alphabet*, arXiv:2406.16410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

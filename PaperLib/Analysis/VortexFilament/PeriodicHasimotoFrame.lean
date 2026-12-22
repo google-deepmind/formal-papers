@@ -447,7 +447,7 @@ theorem toContinuousMap_galileanBoost (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1
     toContinuousMap L hs (galileanBoost L α t u) (x : AddCircle L) =
       Complex.exp (-Complex.I * ((α : ℂ) ^ 2 * (t : ℂ))) *
         toContinuousMap L hs u ((x - 2 * α * t : ℝ) : AddCircle L) := by
-  rw [galileanBoost_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul, toContinuousMap_rotate]
+  rw [galileanBoost_def, map_smul, smul_apply, smul_eq_mul, toContinuousMap_rotate]
   congr 2
   rw [← QuotientAddGroup.mk_add]
   congr 1; ring

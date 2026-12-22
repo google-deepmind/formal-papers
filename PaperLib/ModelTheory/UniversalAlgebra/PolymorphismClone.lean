@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.ModelTheory.TypeSpace.RyllNardzewski
-public import CslibFrontier.Logics.Polymorphism
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Separation.Hausdorff
 import Mathlib.Topology.Constructions
@@ -66,7 +65,51 @@ universe u v w
 
 namespace PaperLib.UniversalAlgebra
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory
+
+/-- An `m`-ary operation `f : (Fin m → D) → D` is a **polymorphism** of a relation
+`R : Set (V → D)` if applying `f` coordinatewise to any `m` tuples in `R` yields a tuple in `R`. -/
+@[expose] def IsPolymorphism {D : Type*} {V : Type*} {m : ℕ}
+    (f : (Fin m → D) → D) (R : Set (V → D)) : Prop :=
+  ∀ a : Fin m → V → D, (∀ j, a j ∈ R) → (fun i => f (fun j => a j i)) ∈ R
+
+/-- Every coordinate projection is a polymorphism of every relation. -/
+theorem isPolymorphism_projection {D : Type*} {V : Type*} {m : ℕ} (i : Fin m) (R : Set (V → D)) :
+    IsPolymorphism (fun a : Fin m → D => a i) R :=
+  fun _ ha => ha i
+
+/-- Polymorphisms of a fixed relation are closed under composition. -/
+theorem IsPolymorphism.comp {D : Type*} {V : Type*} {k m : ℕ}
+    {f : (Fin k → D) → D} {g : Fin k → (Fin m → D) → D} {R : Set (V → D)}
+    (hf : IsPolymorphism f R) (hg : ∀ i, IsPolymorphism (g i) R) :
+    IsPolymorphism (fun a => f (fun i => g i a)) R :=
+  fun a ha => hf (fun i v => g i (fun j => a j v)) fun i => hg i a ha
+
+/-- Polymorphisms are preserved under variable substitution (precomposition of tuples). -/
+theorem IsPolymorphism.substitute {D : Type*} {V W : Type*} {m : ℕ}
+    {f : (Fin m → D) → D} {R : Set (V → D)} (hf : IsPolymorphism f R) (xs : V → W) :
+    IsPolymorphism f {w : W → D | w ∘ xs ∈ R} :=
+  fun a ha => hf (fun j => a j ∘ xs) ha
+
+/-- Polymorphisms are preserved under arbitrary intersections of relations. -/
+theorem IsPolymorphism.iInter {ι : Sort*} {D : Type*} {V : Type*} {m : ℕ}
+    {f : (Fin m → D) → D} {R : ι → Set (V → D)}
+    (h : ∀ i, IsPolymorphism f (R i)) : IsPolymorphism f (⋂ i, R i) := by
+  intro a ha
+  rw [Set.mem_iInter]
+  intro i
+  exact h i a fun j => Set.mem_iInter.mp (ha j) i
+
+/-- Polymorphisms are preserved under existential projection along `g : V → W`. -/
+theorem IsPolymorphism.project {D : Type*} {V W : Type*} {m : ℕ}
+    {f : (Fin m → D) → D} {R : Set (W → D)} (hf : IsPolymorphism f R) (g : V → W) :
+    IsPolymorphism f {v : V → D | ∃ b ∈ R, b ∘ g = v} := by
+  intro a ha
+  choose b hb hbg using ha
+  refine ⟨fun w => f (fun j => b j w), hf b hb, ?_⟩
+  ext v
+  simp only [Function.comp_apply]
+  exact congrArg f (funext fun j => congrFun (hbg j) v)
 
 /-- A graded family of finitary operations on a carrier `D`. -/
 abbrev OpFamily (D : Type w) : Type w := ∀ m : ℕ, Set ((Fin m → D) → D)
@@ -556,8 +599,8 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
     have hm : 1 ≤ m := Finset.Nonempty.card_pos horb_ne
     let eOrb : Fin m ≃ orbFin := orbFin.equivFin.symm
     have hex_rep : ∀ j : Fin m,
-        ∃ a ∈ R, Quotient.mk (autOrbitSetoid L M (Fin k)) a = (eOrb j).1 :=
-      fun j => (Finset.mem_filter.mp (eOrb j).2).2
+        ∃ a ∈ R, Quotient.mk (autOrbitSetoid L M (Fin k)) a = (eOrb j).val :=
+      fun j => (Finset.mem_filter.mp (eOrb j).property).2
     choose t htR ht_quot using hex_rep
     have : Nonempty (Fin m → M) := ⟨fun _ => Classical.choice ‹Infinite M›.nonempty⟩
     obtain ⟨v, hv_surj⟩ := exists_surjective_nat (Fin m → M)
@@ -577,7 +620,7 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
       ⟨N, eqAtoms N ++ (List.range N).flatMap (relAtomsOne N)⟩
     have ht_sat : ∀ (N : ℕ) (j : Fin m), (φN N).Realize M (t j) := by
       intro N j
-      refine ⟨fun r => v r.1 j, fun a ha => ?_⟩
+      refine ⟨fun r => v r.val j, fun a ha => ?_⟩
       rw [List.mem_append] at ha
       rcases ha with heq | hrel
       · simp only [eqAtoms, List.mem_map, Finset.mem_toList, Finset.mem_filter,
@@ -732,22 +775,22 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
         rw [Set.ofPred_and]
         apply IsClosed.inter
         · rw [show {seq : ∀ N, Q N | ∀ N ≤ M_idx, validQ N (seq N)} =
-            ⋂ N : Fin (M_idx + 1), (fun seq : ∀ K, Q K => seq N.1) ⁻¹' {q | validQ N.1 q} by
+            ⋂ N : Fin (M_idx + 1), (fun seq : ∀ K, Q K => seq N.val) ⁻¹' {q | validQ N.val q} by
             ext seq
             simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage]
-            exact ⟨fun h i => h i.1 (Nat.lt_succ_iff.mp i.2),
+            exact ⟨fun h i => h i.val (Nat.lt_succ_iff.mp i.isLt),
               fun h N hN => h ⟨N, Nat.lt_succ_of_le hN⟩⟩ ]
-          exact isClosed_iInter fun N => (isClosed_discrete _).preimage (continuous_apply N.1)
+          exact isClosed_iInter fun N => (isClosed_discrete _).preimage (continuous_apply N.val)
         · rw [show {seq : ∀ N, Q N | ∀ N < M_idx,
               truncMap (Nat.le_succ N) (seq (N + 1)) = seq N} =
             ⋂ N : Fin M_idx,
-              {seq | truncMap (Nat.le_succ N.1) (seq (N.1 + 1)) = seq N.1} by
+              {seq | truncMap (Nat.le_succ N.val) (seq (N.val + 1)) = seq N.val} by
             ext seq
             simp only [Set.mem_ofPred_eq, Set.mem_iInter]
-            exact ⟨fun h i => h i.1 i.2, fun h N hN => h ⟨N, hN⟩⟩ ]
+            exact ⟨fun h i => h i.val i.isLt, fun h N hN => h ⟨N, hN⟩⟩ ]
           exact isClosed_iInter fun N => isClosed_eq
-            (continuous_of_discreteTopology.comp (continuous_apply (N.1 + 1)))
-            (continuous_apply N.1)
+            (continuous_of_discreteTopology.comp (continuous_apply (N.val + 1)))
+            (continuous_apply N.val)
       have hC0_compact : IsCompact (C 0) := (hC_closed 0).isCompact
       obtain ⟨seq, hseq⟩ :=
         IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
@@ -761,25 +804,25 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
       choose uRaw huRaw using hex_repQ
       let stepLift : ∀ N : ℕ, (u : {u : (Fin k ⊕ Fin N) → M // Quotient.mk _ u = seq N}) →
           {u' : (Fin k ⊕ Fin (N + 1)) → M // Quotient.mk _ u' = seq (N + 1) ∧
-            u' ∘ Sum.map id (Fin.castLE (Nat.le_succ N)) = u.1} := fun N u => by
+            u' ∘ Sum.map id (Fin.castLE (Nat.le_succ N)) = u.val} := fun N u => by
         have htrunc : Quotient.mk (autOrbitSetoid L M (Fin k ⊕ Fin N))
-            (uRaw (N + 1) ∘ Sum.map id (Fin.castLE (Nat.le_succ N))) = Quotient.mk _ u.1 := by
+            (uRaw (N + 1) ∘ Sum.map id (Fin.castLE (Nat.le_succ N))) = Quotient.mk _ u.val := by
           have h1 : truncMap (Nat.le_succ N) (Quotient.mk _ (uRaw (N + 1))) = seq N := by
             rw [huRaw (N + 1), hseq_coh N]
-          exact h1.trans u.2.symm
+          exact h1.trans u.property.symm
         let g := (Quotient.exact htrunc).choose
-        have hg : g ∘ (uRaw (N + 1) ∘ Sum.map id (Fin.castLE (Nat.le_succ N))) = u.1 :=
+        have hg : g ∘ (uRaw (N + 1) ∘ Sum.map id (Fin.castLE (Nat.le_succ N))) = u.val :=
           (Quotient.exact htrunc).choose_spec
         refine ⟨g ∘ uRaw (N + 1), ?_, hg⟩
         rw [← huRaw (N + 1)]
         exact Quotient.sound ⟨g.symm, funext fun x => g.symm_apply_apply _⟩
       let uRec : ∀ N : ℕ, {u : (Fin k ⊕ Fin N) → M // Quotient.mk _ u = seq N} :=
-        Nat.rec ⟨uRaw 0, huRaw 0⟩ fun N cur => ⟨(stepLift N cur).1, (stepLift N cur).2.1⟩
+        Nat.rec ⟨uRaw 0, huRaw 0⟩ fun N cur => ⟨(stepLift N cur).val, (stepLift N cur).property.1⟩
       have huRec_step : ∀ N : ℕ,
-          (uRec (N + 1)).1 ∘ Sum.map id (Fin.castLE (Nat.le_succ N)) = (uRec N).1 :=
-        fun N => (stepLift N (uRec N)).2.2
+          (uRec (N + 1)).val ∘ Sum.map id (Fin.castLE (Nat.le_succ N)) = (uRec N).val :=
+        fun N => (stepLift N (uRec N)).property.2
       have huRec_le : ∀ {N₁ N₂ : ℕ} (hle : N₁ ≤ N₂),
-          (uRec N₂).1 ∘ Sum.map id (Fin.castLE hle) = (uRec N₁).1 := by
+          (uRec N₂).val ∘ Sum.map id (Fin.castLE hle) = (uRec N₁).val := by
         intro N₁ N₂ hle
         induction N₂, hle using Nat.le_induction with
         | base =>
@@ -787,22 +830,22 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
         | succ N₂ _ ih =>
           rw [← ih, ← huRec_step N₂]
           ext (i | r) <;> rfl
-      have huRec_valid : ∀ N : ℕ, valid N (uRec N).1 := by
+      have huRec_valid : ∀ N : ℕ, valid N (uRec N).val := by
         intro N
         have hv := hseq_valid N
-        rw [← (uRec N).2] at hv
+        rw [← (uRec N).property] at hv
         exact hv
       let H : (Fin k ⊕ ℕ) → M := fun x =>
         match x with
-        | .inl i => (uRec 0).1 (.inl i)
-        | .inr r => (uRec (r + 1)).1 (.inr (Fin.last r))
+        | .inl i => (uRec 0).val (.inl i)
+        | .inr r => (uRec (r + 1)).val (.inr (Fin.last r))
       have hH_agree : ∀ (N : ℕ) (x : Fin k ⊕ Fin N),
-          H (Sum.map id Fin.val x) = (uRec N).1 x := by
+          H (Sum.map id Fin.val x) = (uRec N).val x := by
         intro N x
         rcases x with i | r
         · exact (congrFun (huRec_le (Nat.zero_le N)) (.inl i)).symm
-        · have hr : r.1 + 1 ≤ N := r.2
-          exact (congrFun (huRec_le hr) (.inr (Fin.last r.1))).symm
+        · have hr : r.val + 1 ≤ N := r.isLt
+          exact (congrFun (huRec_le hr) (.inr (Fin.last r.val))).symm
       have hH_eq : ∀ x y : Fin k ⊕ ℕ, w x = w y → H x = H y := by
         intro x y hxy
         let bound : Fin k ⊕ ℕ → ℕ := Sum.elim (fun _ => 0) (· + 1)
@@ -856,13 +899,13 @@ theorem bodirsky_nesetril_iff {L : Language.{u, v}} [L.IsRelational]
           ext c
           change v (cols c) j = rows j c
           exact congrFun (hidx (fun j' => rows j' c)) j
-        have hreal : Structure.RelMap S ((uRec N).1 ∘ xs) := (huRec_valid N).2 _ hmem_rel
+        have hreal : Structure.RelMap S ((uRec N).val ∘ xs) := (huRec_valid N).2 _ hmem_rel
         change Structure.RelMap S (fun c => f (fun j => rows j c))
         convert hreal using 1
         ext c
-        change f (fun j => rows j c) = (uRec N).1 (.inr ⟨cols c, hcolN c⟩)
+        change f (fun j => rows j c) = (uRec N).val (.inr ⟨cols c, hcolN c⟩)
         exact hH_agree N (.inr ⟨cols c, hcolN c⟩)
-      have hf_t : (fun i : Fin k => f (fun j => t j i)) = (uRec 0).1 ∘ Sum.inl := by
+      have hf_t : (fun i : Fin k => f (fun j => t j i)) = (uRec 0).val ∘ Sum.inl := by
         ext i
         change H (.inr (idx (fun j => t j i))) = H (.inl i)
         apply hH_eq (.inr (idx (fun j => t j i))) (.inl i)

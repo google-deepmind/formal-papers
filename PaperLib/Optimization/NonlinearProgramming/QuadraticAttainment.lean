@@ -63,6 +63,11 @@ semidefiniteness or symmetry hypothesis on the Hessian matrix:
   `Optimization.exists_isMinOn_quad_add_linear_of_bddBelow`.
 - `Optimization.exists_indefinite_qp_attainment_witness_fin2`,
   `Optimization.exists_nonpolyhedral_closed_convex_no_attainment_fin2`.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,7 +351,7 @@ private lemma exists_isMinOn_quad_symm_aux
         obtain ⟨i₀, hi₀_inf⟩ := Finite.exists_infinite_fiber idx
         have : Infinite {k : ℕ // idx k = i₀} := hi₀_inf
         obtain ⟨k₀⟩ := Nonempty.intro (Classical.arbitrary {k : ℕ // idx k = i₀})
-        have hi₀_mem : i₀ ∈ I := k₀.2 ▸ hidx_mem k₀.1
+        have hi₀_mem : i₀ ∈ I := k₀.property ▸ hidx_mem k₀.val
         have hi₀_lt : (g i₀).contLinear d < 0 := (Finset.mem_filter.mp hi₀_mem).2
         let F : Set V := P ∩ {x : V | g i₀ x = 0}
         have hF_eq : F = P ∩ {x : V | -g i₀ x ≤ 0} := by
@@ -358,17 +363,17 @@ private lemma exists_isMinOn_quad_symm_aux
         have hF_poly : TauCeti.IsConvexPolyhedron F := by
           rw [hF_eq]; exact hP.inter (TauCeti.isConvexPolyhedron_setOf_le (-g i₀))
         have hz_F (k : ℕ) (hk : idx k = i₀) : z k ∈ F := ⟨hz_mem k, hk ▸ hz_act k⟩
-        have hF_ne : F.Nonempty := ⟨z k₀.1, hz_F k₀.1 k₀.2⟩
+        have hF_ne : F.Nonempty := ⟨z k₀.val, hz_F k₀.val k₀.property⟩
         have hF_dim : Module.finrank ℝ (affineSpan ℝ F).direction < m := by
           have hwitness : ∃ p ∈ P, (g i₀).toAffineMap p ≠ 0 := by
-            have hp_mem : z k₀.1 + d ∈ P := by
-              simpa [one_smul] using hd_rec (z k₀.1) (hz_mem k₀.1) 1 zero_le_one
-            refine ⟨z k₀.1 + d, hp_mem, ?_⟩
-            have hsub := (g i₀).contLinear_apply_vsub (z k₀.1 + d) (z k₀.1)
+            have hp_mem : z k₀.val + d ∈ P := by
+              simpa [one_smul] using hd_rec (z k₀.val) (hz_mem k₀.val) 1 zero_le_one
+            refine ⟨z k₀.val + d, hp_mem, ?_⟩
+            have hsub := (g i₀).contLinear_apply_vsub (z k₀.val + d) (z k₀.val)
             rw [vsub_eq_sub, add_sub_cancel_left, vsub_eq_sub] at hsub
-            have hact : g i₀ (z k₀.1) = 0 := (hz_F k₀.1 k₀.2).2
-            have hval : (g i₀).toAffineMap (z k₀.1 + d) = (g i₀).contLinear d := by
-              change g i₀ (z k₀.1 + d) = _; linarith
+            have hact : g i₀ (z k₀.val) = 0 := (hz_F k₀.val k₀.property).2
+            have hval : (g i₀).toAffineMap (z k₀.val + d) = (g i₀).contLinear d := by
+              change g i₀ (z k₀.val + d) = _; linarith
             rw [hval]
             exact hi₀_lt.ne
           have hlt := (g i₀).toAffineMap.finrank_direction_inter_zero_lt hF_ne hwitness

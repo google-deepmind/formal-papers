@@ -47,6 +47,8 @@ hypothesis-sharpness witnesses, all under standard Lean axioms (`propext`, `Clas
   Canad. J. Math. **10** (1958), 210–219, DOI `10.4153/CJM-1958-024-6`.
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. **10**, Amer. Math. Soc.,
   Providence, RI, 1972, DOI `10.1090/cbms/010`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

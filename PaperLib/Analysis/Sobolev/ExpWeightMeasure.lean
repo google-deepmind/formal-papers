@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms.
   `MeasureTheory.aestronglyMeasurable_comp_mul_left_Ioi_iff`,
   `MeasureTheory.ae_comp_mul_left_Ioi_iff`, `MeasureTheory.eLpNorm_top_comp_mul_left_Ioi`,
   `MeasureTheory.memLp_two_halfLineExpMeasure_scale_iff`: positive dilation invariance on `(0, ∞)`.
+
+## References
+
+* Edoardo Mainini, Danilo Percivale, *Newton's second law as limit of variational problems*,
+  arXiv:2304.15007 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ theorem memLp_two_halfLineExpMeasure_iff_memLp {E : Type*} [NormedAddCommGroup E
   have heq : (fun t ↦ Real.exp (-a * t) • ‖g t‖ ^ 2) =
       fun t ↦ ‖Real.exp (-a * t / 2) • g t‖ ^ 2 := by
     ext t
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul,
+    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul,
       smul_eq_mul]
     congr 2
     ring
@@ -268,7 +273,7 @@ theorem memLp_top_imp_memLp_halfLineExpMeasure {E : Type*} [NormedAddCommGroup E
     MemLp g p (halfLineExpMeasure a) := by
   have hfin : IsFiniteMeasure (halfLineExpMeasure a) := isFiniteMeasure_halfLineExpMeasure ha
   have hg_top : MemLp g ∞ (halfLineExpMeasure a) := by
-    rw [MemLp, eLpNorm_top_halfLineExpMeasure]
+    rw [MemLp, inhmgELpNorm_eq_eLpNorm le_top, eLpNorm_top_halfLineExpMeasure]
     exact hg.eLpNorm_lt_top
   exact hg_top.mono_exponent le_top
 
@@ -379,7 +384,7 @@ theorem memLp_two_halfLineExpMeasure_const_one {a : ℝ} (ha : 0 < a) :
 theorem not_memLp_two_halfLineExpMeasure_zero_const_one :
     ¬ MemLp (fun _ : ℝ ↦ (1 : ℝ)) 2 (halfLineExpMeasure 0) := by
   intro h
-  rcases (memLp_const_iff (p := (2 : ℝ≥0∞)) (by norm_num) (by norm_num)).1 h with h0 | htop
+  rcases (memLp_const_iff (p := (2 : ℝ≥0∞)) (by norm_num)).1 h with h0 | htop
   · exact one_ne_zero h0
   · exact not_isFiniteMeasure_halfLineExpMeasure_zero ⟨htop⟩
 

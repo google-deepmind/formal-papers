@@ -22,10 +22,10 @@ This module develops the unified scale of vector-valued and scalar `ℓ_p` seque
 
 ## Main declarations
 
-* **Inclusions and duality**: `lp.inclusion`, `lp.inclusionLM`, `lp.scaleInclusionCLM`,
-  `lp.norm_inclusion_le`, `lp.norm_scaleInclusionCLM_le_one`, `lp.norm_scaleInclusionCLM_eq_one`,
-  `lp.denseRange_inclusion`, `lp.denseRange_scaleInclusionCLM`, `lp.holderConjugate_antitone`,
-  `lp.precomp_scaleInclusionCLM_dualEquiv`.
+* **Inclusions and duality**: `lp.inclusion_single`, `lp.norm_inclusion_le`,
+  `lp.denseRange_inclusion`, `lp.scaleInclusionCLM`, `lp.norm_scaleInclusionCLM_le_one`,
+  `lp.norm_scaleInclusionCLM_eq_one`, `lp.denseRange_scaleInclusionCLM`,
+  `lp.holderConjugate_antitone`, `lp.precomp_scaleInclusionCLM_dualEquiv`.
 * **Power-sparsity gauge `ℛ_p`**: `lp.powerGauge`, `lp.powerGauge_eq_tsum`, `lp.hasSum_powerGauge`,
   `lp.powerGauge_add_le_of_le_one`, `lp.powerGauge_sub_le_of_le_one`, `lp.powerGauge_add_le`,
   `lp.powerGauge_sub_le`.
@@ -43,6 +43,12 @@ This module develops the unified scale of vector-valued and scalar `ℓ_p` seque
   `lp.norm_hardThresholdLp_sub_inclusion_rpow_le`,
   `lp.norm_hardThresholdLp_ofReal_sub_inclusion_rpow_le`, `lp.powerGauge_hardThresholdLp_le`,
   `lp.powerGauge_hardThresholdLp_ofReal_le`.
+
+## References
+
+* Robert Plato, Bernd Hofmann, *Sparse variational regularization with oversmoothing penalty
+  term in the scale of sequence spaces **, arXiv:2510.16821 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -58,91 +64,32 @@ namespace lp
 section InclusionAddGroup
 variable {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
 
-/-- The canonical additive-group inclusion `ℓ_p(ι, E) →+ ℓ_q(ι, E)` for `0 ≤ p ≤ q ≤ ∞`, acting as
-the identity on coordinates. -/
-def inclusion {p q : ℝ≥0∞} (hpq : p ≤ q) : lp E p →+ lp E q where
-  toFun u := ⟨u, u.2.of_exponent_ge hpq⟩
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-theorem inclusion_def {p q : ℝ≥0∞} (hpq : p ≤ q) (u : lp E p) :
-    inclusion hpq u = ⟨u, u.2.of_exponent_ge hpq⟩ := (rfl)
-
-@[simp, grind =] theorem inclusion_apply {p q : ℝ≥0∞} (hpq : p ≤ q) (u : lp E p) (i : ι) :
-    inclusion hpq u i = u i := (rfl)
-
-theorem coeFn_inclusion {p q : ℝ≥0∞} (hpq : p ≤ q) (u : lp E p) : ⇑(inclusion hpq u) = u := (rfl)
-
-/-- The canonical inclusion `lp E p →+ lp E q` is injective. -/
-theorem inclusion_injective {p q : ℝ≥0∞} (hpq : p ≤ q) :
-    Function.Injective (inclusion (E := E) hpq) := fun _ _ h ↦ lp.ext (congrArg (⇑) h)
-
-@[simp] theorem inclusion_refl {p : ℝ≥0∞} (h : p ≤ p) :
-    inclusion (E := E) h = AddMonoidHom.id (lp E p) := by ext u i; rfl
-
-/-- Composition of canonical `ℓ_p`-inclusions is the canonical inclusion. -/
-theorem inclusion_comp {p q r : ℝ≥0∞} (hpq : p ≤ q) (hqr : q ≤ r) :
-    (inclusion (E := E) hqr).comp (inclusion hpq) = inclusion (hpq.trans hqr) := by ext u i; rfl
-
-@[simp] theorem inclusion_inclusion {p q r : ℝ≥0∞} (hpq : p ≤ q) (hqr : q ≤ r) (u : lp E p) :
-    inclusion hqr (inclusion hpq u) = inclusion (hpq.trans hqr) u := (rfl)
-
 @[simp] theorem inclusion_single [DecidableEq ι] {p q : ℝ≥0∞} (hpq : p ≤ q) (i : ι) (x : E i) :
     inclusion hpq (lp.single p i x) = lp.single q i x := by ext j; rfl
 
 /-- Monotonicity of `ℓ_p` norms along `lp.inclusion`: for `p ≠ 0` and `p ≤ q`,
 `‖inclusion hpq u‖ ≤ ‖u‖`. -/
 theorem norm_inclusion_le {p q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤ q) (u : lp E p) :
-    ‖inclusion hpq u‖ ≤ ‖u‖ := lp.norm_le_norm_of_exponent_le hp hpq fun _ ↦ rfl
+    ‖inclusion hpq u‖ ≤ ‖u‖ := lp.norm_le_norm_of_exponent_le hp hpq fun _ ↦ le_rfl
 
 /-- For `0 ≤ p ≤ q < ∞` with `1 ≤ q`, `lp.inclusion` has dense range in `lp E q`. -/
 theorem denseRange_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hpq : p ≤ q) :
     DenseRange (inclusion (E := E) hpq) := by
   classical
   refine fun v ↦ mem_closure_of_tendsto (lp.hasSum_single hq v) (Eventually.of_forall fun s ↦ ?_)
-  exact ⟨∑ i ∈ s, lp.single p i (v i), by simp only [map_sum, inclusion_single]⟩
+  refine ⟨∑ i ∈ s, lp.single p i (v i), ?_⟩
+  rw [← inclusionAddMonoidHom_apply, map_sum]
+  simp only [inclusionAddMonoidHom_apply, inclusion_single]
 
 end InclusionAddGroup
-
-/-- The canonical linear inclusion `ℓ_p(ι, E) →ₗ[𝕜] ℓ_q(ι, E)` for `0 ≤ p ≤ q ≤ ∞`. -/
-def inclusionLM (𝕜 : Type*) {ι : Type*} (E : ι → Type*) [NormedRing 𝕜]
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
-    {p q : ℝ≥0∞} (hpq : p ≤ q) : lp E p →ₗ[𝕜] lp E q where
-  toFun u := inclusion hpq u
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-section InclusionLM
-variable {𝕜 ι : Type*} {E : ι → Type*} [NormedRing 𝕜]
-  [∀ i, NormedAddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
-
-@[simp, grind =] theorem inclusionLM_apply {p q : ℝ≥0∞} (hpq : p ≤ q) (u : lp E p) :
-    inclusionLM 𝕜 E hpq u = inclusion hpq u := (rfl)
-
-theorem coe_inclusionLM {p q : ℝ≥0∞} (hpq : p ≤ q) :
-    ⇑(inclusionLM 𝕜 E hpq) = inclusion hpq := (rfl)
-
-/-- The linear inclusion `lp.inclusionLM` is injective. -/
-theorem inclusionLM_injective {p q : ℝ≥0∞} (hpq : p ≤ q) :
-    Function.Injective (inclusionLM 𝕜 E hpq) := inclusion_injective hpq
-
-@[simp] theorem inclusionLM_refl {p : ℝ≥0∞} (h : p ≤ p) :
-    inclusionLM 𝕜 E h = LinearMap.id := by ext u i; rfl
-
-/-- Composition of canonical linear `ℓ_p`-inclusions is the canonical linear inclusion. -/
-theorem inclusionLM_comp {p q r : ℝ≥0∞} (hpq : p ≤ q) (hqr : q ≤ r) :
-    (inclusionLM 𝕜 E hqr).comp (inclusionLM 𝕜 E hpq) = inclusionLM 𝕜 E (hpq.trans hqr) := by
-  ext u i; rfl
-
-end InclusionLM
 
 /-- The canonical continuous linear inclusion `ℓ_p(ι, E) →L[𝕜] ℓ_q(ι, E)` for `1 ≤ p ≤ q ≤ ∞`. -/
 def scaleInclusionCLM (𝕜 : Type*) {ι : Type*} (E : ι → Type*) [NormedField 𝕜]
     [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) : lp E p →L[𝕜] lp E q :=
-  (inclusionLM 𝕜 E hpq).mkContinuous 1 fun u ↦ by
+  (lp.inclusionLinearMap 𝕜 E hpq).mkContinuous 1 fun u ↦ by
     rw [one_mul]
-    exact lp.norm_le_norm_of_exponent_le (zero_lt_one.trans_le Fact.out).ne' hpq fun _ ↦ rfl
+    exact lp.norm_le_norm_of_exponent_le (zero_lt_one.trans_le Fact.out).ne' hpq fun _ ↦ le_rfl
 
 section InclusionCLM
 variable {𝕜 ι : Type*} {E : ι → Type*} [NormedField 𝕜]
@@ -307,7 +254,7 @@ theorem powerGauge_add_le_of_le_one {p : ℝ≥0∞} (hp : p ≤ 1) (u v : lp E 
     have hsub : (lp.memℓp (u + v)).finite_dsupport.toFinset ⊆
         (lp.memℓp u).finite_dsupport.toFinset ∪ (lp.memℓp v).finite_dsupport.toFinset := by
       intro i hi
-      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, lp.coeFn_add, Pi.add_apply,
+      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply,
         Finset.mem_union] at hi ⊢
       by_contra! h; exact hi (by simp [h.1, h.2])
     exact_mod_cast (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
@@ -406,7 +353,7 @@ theorem norm_inclusion_rpow_le_interpolation {p r a : ℝ≥0∞} (hpra : p ≤ 
     rw [← Real.rpow_mul hx, mul_one_div_cancel ht, Real.rpow_one]
   rcases hpra.eq_or_lt with rfl | hpr
   · rw [show θ = 1 from div_self (sub_pos.mpr hpa').ne', sub_self, mul_zero, Real.rpow_zero,
-      mul_one, Real.rpow_one, powerGauge_of_pos hr_pos, inclusion_refl, AddMonoidHom.id_apply]
+      mul_one, Real.rpow_one, powerGauge_of_pos hr_pos, inclusion_self]
   · have hθ0 : 0 < θ := div_pos (sub_pos.mpr hra') (sub_pos.mpr hpa')
     have hθ1 : θ < 1 := (div_lt_one (sub_pos.mpr hpa')).mpr
       (by linarith [(ENNReal.toReal_lt_toReal hp_top hr_top).mpr hpr])
@@ -596,7 +543,7 @@ private lemma norm_le_liminf_of_tendsto_weak {𝕜 : Type*} [RCLike 𝕜] [∀ i
   have hp0 : p ≠ 0 := (ENNReal.toReal_pos_iff.mp hp).1.ne'
   obtain ⟨g, hg_norm, hg_eq⟩ := exists_dual_vector'' 𝕜 (u i)
   have hg_cont : Continuous (fun x : WeakSpace 𝕜 (E i) ↦ (topDualPairing 𝕜 (E i)).flip x g) :=
-    WeakBilin.eval_continuous (topDualPairing 𝕜 (E i)).flip g
+    LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 (E i)).flip) g
   have hg_tend : Tendsto (fun n ↦ ‖g (u_n n i)‖) atTop (𝓝 ‖u i‖) := by
     have h1 := (hg_cont.tendsto (toWeakSpace 𝕜 (E i) (u i))).comp (hweak i)
     have h2 : ‖g (u i)‖ = ‖u i‖ := by rw [hg_eq, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _)]
@@ -670,14 +617,14 @@ theorem tendsto_norm_sub_of_tendsto_coord_of_tendsto_norm {α : Type*} {l : Filt
   let Q : lp E p → lp E p := fun v ↦ v - ∑ i ∈ F, lp.single p i (v i)
   have hQ_sub : Q (u_n n - u) = Q (u_n n) - Q u := by
     ext j
-    simp only [Q, lp.coeFn_sub, lp.coeFn_sum, lp.single_apply, Pi.sub_apply, Finset.sum_apply,
+    simp only [Q, FunLike.coe_sub, FunLike.coe_sum, lp.single_apply, Pi.sub_apply, Finset.sum_apply,
       Pi.single_sub]
     rw [Finset.sum_sub_distrib]; abel
   have hsplit : ‖u_n n - u‖ ^ p.toReal =
       (∑ i ∈ F, ‖u_n n i - u i‖ ^ p.toReal) + lp.powerGauge (Q (u_n n) - Q u) := by
     have hcompl := lp.norm_compl_sum_single hp (u_n n - u) F
     rw [← hQ_sub, powerGauge_of_pos hp]
-    simp only [Q, lp.coeFn_sub, Pi.sub_apply] at hcompl ⊢; linarith
+    simp only [Q, FunLike.coe_sub, Pi.sub_apply] at hcompl ⊢; linarith
   have hQ_gauge (v : lp E p) : lp.powerGauge (Q v) = ‖v‖ ^ p.toReal - ∑ i ∈ F, ‖v i‖ ^ p.toReal :=
     (powerGauge_of_pos hp (Q v)).trans (lp.norm_compl_sum_single hp v F)
   have hpow_alg : (2 : ℝ) ^ p.toReal *
@@ -855,7 +802,7 @@ theorem powerGauge_hardThresholdLp_le {p q : ℝ≥0∞} (hpq : p ≤ q) (hq : q
   let f : ∀ i, E i := u
   have hsupp := SequenceSpace.support_hardThreshold hβ f
   rcases eq_or_ne q 0 with rfl | hq0
-  · obtain rfl : p = 0 := le_zero_iff.mp hpq
+  · obtain rfl : p = 0 := nonpos_iff_eq_zero.mp hpq
     simp only [ENNReal.toReal_zero, sub_self, Real.rpow_zero, mul_one, powerGauge_zero_exp,
       lp.norm_eq_card_dsupport]
     have hsub : (lp.memℓp (lp.hardThresholdLp 0 hq hβ u)).finite_dsupport.toFinset ⊆

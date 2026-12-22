@@ -9,7 +9,12 @@ public import TauCeti.Analysis.Complex.GrowthOrder
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Instances.EReal.Lemmas
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Order of Growth and Homogeneous Taylor Expansions on `ℂᵈ`
@@ -41,6 +46,11 @@ This module develops foundational theory for entire functions of finite order on
   `Complex.eq_zero_of_forall_homogTaylorMvPoly_eq_zero`,
   `Complex.norm_eval_homogTaylorMvPoly_le_sphereSupMod_div`,
   `Complex.mvEntireOrder_le_iff_forall_taylor_bound`.
+
+## References
+
+* J. M. Aldaz, H. Render, *Fischer decompositions for entire functions of sufficiently low
+  order*, arXiv:2403.10419 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -605,29 +615,29 @@ theorem coeff_homogTaylorMvPoly {d : ℕ} (f : (Fin d → ℂ) → ℂ) (m : ℕ
     rw [ite_eq_left hα, Finset.sum_eq_single (α : Fin d → ℕ)]
     · simp
     · intro β _ hβα
-      have hne : Finsupp.equivFunOnFinite.symm β ≠ α := fun h ↦ by
+      have hne : α ≠ Finsupp.equivFunOnFinite.symm β := fun h ↦ by
         apply hβα
         ext j
         have hj := DFunLike.congr_fun h j
-        simpa using hj
-      simp [hne]
+        simpa using hj.symm
+      exact ite_eq_right hne
     · intro hnot; exact False.elim (hnot hmem)
   · rw [ite_eq_right hα]
     refine Finset.sum_eq_zero fun β hβ ↦ ?_
     have hsum_β : ∑ j : Fin d, β j = m := (Finset.mem_piAntidiag.mp hβ).1
-    have hne : Finsupp.equivFunOnFinite.symm β ≠ α := by
+    have hne : α ≠ Finsupp.equivFunOnFinite.symm β := by
       intro h
       apply hα
-      rw [← hdeg, ← h]
+      rw [← hdeg, h]
       simpa using hsum_β
-    simp [hne]
+    exact ite_eq_right hne
 
 /-- The `m`-th homogeneous Taylor polynomial of the zero function is `0`. -/
 @[simp, grind =]
 theorem homogTaylorMvPoly_zero (d m : ℕ) :
     homogTaylorMvPoly (0 : (Fin d → ℂ) → ℂ) m = 0 := by
   ext α
-  rw [coeff_homogTaylorMvPoly, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_homogTaylorMvPoly, AddMonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with h
   · have hreinh : IsCompleteReinhardt (univ : Set (Fin d → ℂ)) := by
       rw [isCompleteReinhardt_iff]; intro _ _ _ _; trivial
@@ -677,11 +687,11 @@ theorem hasSum_eval_homogTaylorMvPoly {d : ℕ} {f : (Fin d → ℂ) → ℂ} (h
   let e : (Σ m : ℕ, {α : Fin d → ℕ // ∑ j : Fin d, α j = m}) ≃ (Fin d → ℕ) :=
     Equiv.sigmaFiberEquiv (fun α : Fin d → ℕ ↦ ∑ j : Fin d, α j)
   have hsigma : HasSum (fun p : Σ m : ℕ, {α : Fin d → ℕ // ∑ j : Fin d, α j = m} ↦
-      (∏ j, z j ^ p.2.1 j) • holomorphicTaylorCoeff f 0 p.2.1) (f z) :=
+      (∏ j, z j ^ p.2.val j) • holomorphicTaylorCoeff f 0 p.2.val) (f z) :=
     (e.hasSum_iff).mpr hfull
   have hfiber : ∀ m : ℕ,
       HasSum (fun α : {α : Fin d → ℕ // ∑ j : Fin d, α j = m} ↦
-        (∏ j, z j ^ α.1 j) • holomorphicTaylorCoeff f 0 α.1)
+        (∏ j, z j ^ α.val j) • holomorphicTaylorCoeff f 0 α.val)
         (MvPolynomial.eval z (homogTaylorMvPoly f m)) := by
     intro m
     rw [eval_homogTaylorMvPoly]
@@ -689,11 +699,11 @@ theorem hasSum_eval_homogTaylorMvPoly {d : ℕ} {f : (Fin d → ℂ) → ℂ} (h
         ↥((Finset.univ : Finset (Fin d)).piAntidiag m) :=
       Equiv.subtypeEquivRight fun α ↦ by rw [Finset.mem_piAntidiag]; simp
     have hs : HasSum (fun α : ↥((Finset.univ : Finset (Fin d)).piAntidiag m) ↦
-        (∏ j : Fin d, z j ^ α.1 j) * holomorphicTaylorCoeff f 0 α.1)
+        (∏ j : Fin d, z j ^ α.val j) * holomorphicTaylorCoeff f 0 α.val)
         (∑ α ∈ (Finset.univ : Finset (Fin d)).piAntidiag m,
           (∏ j : Fin d, z j ^ α j) * holomorphicTaylorCoeff f 0 α) := by
       have h1 := hasSum_fintype (fun α : ↥((Finset.univ : Finset (Fin d)).piAntidiag m) ↦
-        (∏ j : Fin d, z j ^ α.1 j) * holomorphicTaylorCoeff f 0 α.1)
+        (∏ j : Fin d, z j ^ α.val j) * holomorphicTaylorCoeff f 0 α.val)
       rwa [Finset.univ_eq_attach, Finset.sum_attach (f := fun α ↦
         (∏ j : Fin d, z j ^ α j) * holomorphicTaylorCoeff f 0 α)] at h1
     exact (e_m.hasSum_iff).mpr hs
@@ -838,7 +848,7 @@ theorem mvEntireOrder_le_iff_forall_taylor_bound {d : ℕ} {f : (Fin d → ℂ) 
           (m : ℝ) ^ (1 / (ρ + δ) - 1 / (ρ + ε))) ^ m *
           ((m : ℝ) ^ ((m : ℝ) / (ρ + ε)))⁻¹ := by
       rw [hrm, Real.div_rpow hm_pos.le hρδ_pos.le, div_div_eq_mul_div,
-        div_pow, mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast ((ρ + δ) ^ _) m,
+        div_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.rpow_natCast ((ρ + δ) ^ _) m,
         ← Real.rpow_mul hρδ_pos.le, ← Real.rpow_natCast ((m : ℝ) ^ _) m,
         ← Real.rpow_mul hm_pos.le]
       have he1 : (m : ℝ) * (1 / (ρ + δ)) = (m : ℝ) / (ρ + δ) := by ring

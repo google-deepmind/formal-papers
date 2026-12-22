@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Trigonometric Polynomials and Gaussian-Windowed Pairings on $\mathbb{T}^d$
@@ -29,6 +30,11 @@ and $L^p/L^q$ pairing convergence.
 * `UnitAddTorus.gaussWindowTerm`, `UnitAddTorus.fourier_gaussWindowTerm`,
   `UnitAddTorus.tendsto_gaussian_window_pairing`: Gaussian-windowed Schwartz functions on
   `EuclideanSpace ℝ (Fin d)`, their exact Fourier transforms, and pairing convergence.
+
+## References
+
+* Niko Nikov, Leonardo Tolomeo, *Gaussian measures under the Navier-Stokes and heat flows are
+  mutually singular*, arXiv:2610.23591 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,7 +199,7 @@ theorem dense_torusTrigPoly_lp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (�
   change ((ContinuousMap.toLp p volume ℂ) (c.sum fun k a ↦ a • mFourier k)) = _
   congr 1
   ext x
-  simp [Finsupp.sum, ContinuousMap.coe_sum]
+  simp [Finsupp.sum]
 
 end TrigPoly
 

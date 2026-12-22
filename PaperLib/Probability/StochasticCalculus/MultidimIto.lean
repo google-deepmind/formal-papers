@@ -11,6 +11,7 @@ import PaperLib.Probability.StochasticCalculus.MultidimItoPoly
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 
 /-!
 # General $d$-Dimensional Euclidean `C²` Itô Formulas for Multi-Brownian Itô Processes
@@ -30,6 +31,11 @@ domain-authentic `[Nontrivial]` witnesses on `MultiWienerSpace (Fin 2)`.
   `ProbabilityTheory.IsMultiLocalItoProcess.stoppedProcess_comp_contDiffOn_euclidean_matrix`,
   `ProbabilityTheory.exists_euclidean_ito_norm_sq_witness`,
   `ProbabilityTheory.exists_not_euclidean_ito_wrong_drift`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Qunxi Zhu, Wei Lin, *FESSNC: Fast Exponentially Stable and Safe
+  Neural Controller*, arXiv:2405.11406 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,24 +51,6 @@ namespace ProbabilityTheory
 /-! ### 1. Private stochastic-calculus localization helpers -/
 
 section PrivateHelpers
-
-private lemma isStronglyPredictable_mul_euc {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {f g : ℝ≥0 → Ω → ℝ}
-    (hf : IsStronglyPredictable ℱ f) (hg : IsStronglyPredictable ℱ g) :
-    IsStronglyPredictable ℱ (fun t ω ↦ f t ω * g t ω) := by
-  change StronglyMeasurable[ℱ.predictable] _
-  rw [show Function.uncurry (fun t ω ↦ f t ω * g t ω) =
-      Function.uncurry f * Function.uncurry g by ext ⟨t, ω⟩; rfl]
-  exact hf.mul hg
-
-private lemma isStronglyPredictable_add_euc {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {f g : ℝ≥0 → Ω → ℝ}
-    (hf : IsStronglyPredictable ℱ f) (hg : IsStronglyPredictable ℱ g) :
-    IsStronglyPredictable ℱ (fun t ω ↦ f t ω + g t ω) := by
-  change StronglyMeasurable[ℱ.predictable] _
-  rw [show Function.uncurry (fun t ω ↦ f t ω + g t ω) =
-      Function.uncurry f + Function.uncurry g by ext ⟨t, ω⟩; rfl]
-  exact hf.add hg
 
 private lemma isStronglyPredictable_sum_euc {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} (s : Finset ι) (f : ι → ℝ≥0 → Ω → ℝ)
@@ -82,31 +70,10 @@ private lemma ae_integrableOn_of_locallyBounded_euc {Ω : Type*} {mΩ : Measurab
   filter_upwards [hg_bdd, hμ_int] with ω hgb hμi T
   obtain ⟨C, hC⟩ := hgb T
   refine ((hμi T).norm.const_mul (max C 0)).mono'
-    ((((isStronglyPredictable_mul_euc hg_pred hμ_pred).mono
-      ℱ.predictable_le_prod).measurable.comp
+    ((((hg_pred.mul hμ_pred).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
     ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by
       rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul_of_nonneg_right ((hC s hs).trans (le_max_left _ _)) (abs_nonneg _))
-
-private lemma locallyBrownianIntegrable_mul_of_ae_bdd_euc {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {g σ : ℝ≥0 → Ω → ℝ}
-    (hg_pred : IsStronglyPredictable ℱ g)
-    (hg_bdd : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ C : ℝ, ∀ s ∈ Ioc 0 T, |g s ω| ≤ C)
-    (hσ : LocallyBrownianIntegrable ℱ P σ) :
-    LocallyBrownianIntegrable ℱ P (fun t ω ↦ g t ω * σ t ω) := by
-  have hp := isStronglyPredictable_mul_euc hg_pred hσ.isStronglyPredictable
-  refine ⟨hp, ?_⟩
-  filter_upwards [hg_bdd, hσ.ae_memLp] with ω hgb hm T
-  obtain ⟨C, hC⟩ := hgb T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
-  have hm' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hm T
-  refine (hm'.const_mul (max C 0)).mono
-    (((hp.mono ℱ.predictable_le_prod).measurable.comp
-      (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
-    ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by
-      rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg (le_max_right C 0)]
       exact mul_le_mul_of_nonneg_right ((hC s hs).trans (le_max_left _ _)) (abs_nonneg _))
 
 private lemma locallyBrownianIntegrable_sum_euc {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
@@ -123,18 +90,6 @@ private lemma locallyBrownianIntegrable_sum_euc {Ω ι : Type*} {mΩ : Measurabl
     rw [heq]
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma brownianIntegrable_mul_of_bdd_euc {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {g β : ℝ≥0 → Ω → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hg_pred : IsStronglyPredictable ℱ g) (hg_bdd : ∀ s ω, |g s ω| ≤ C)
-    (hβ : BrownianIntegrable ℱ P β) :
-    BrownianIntegrable ℱ P (fun s ω ↦ g s ω * β s ω) := by
-  have hp := isStronglyPredictable_mul_euc hg_pred hβ.isStronglyPredictable
-  refine ⟨hp, fun T ↦ ((hβ.memLp T).const_mul C).mono
-    (hp.mono ℱ.predictable_le_prod).aestronglyMeasurable (.of_forall fun p ↦ ?_)⟩
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_nonneg hC]
-  dsimp [Function.uncurry]; rw [abs_mul]
-  exact mul_le_mul_of_nonneg_right (hg_bdd p.1 p.2) (abs_nonneg _)
 
 private lemma brownianIntegrable_sum_euc {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsFiniteMeasure P] (s : Finset ι)
@@ -214,7 +169,7 @@ private lemma ae_eq_ito_of_contDiff_bdd_deriv_euc {d : ℕ}
     {b : Fin d → κ → ℝ≥0 → MultiWienerSpace κ → ℝ}
     (hX : ∀ i : Fin d, IsMultiLocalItoProcess (fun t ω ↦ X t ω i) (fun ω ↦ X₀ ω i) (a i) (b i))
     {G : EuclideanSpace ℝ (Fin d) → ℝ} (hG : ContDiff ℝ 2 G)
-    {MG : ℝ} (hMG0 : 0 ≤ MG) (hMG : ∀ y i, |fderiv ℝ G y (EuclideanSpace.single i 1)| ≤ MG)
+    {MG : ℝ} (hMG : ∀ y i, |fderiv ℝ G y (EuclideanSpace.single i 1)| ≤ MG)
     (hbG_loc : ∀ k : κ, LocallyBrownianIntegrable (multiWienerFiltration κ) (multiWienerMeasure κ)
       (fun s ω ↦ ∑ i : Fin d, fderiv ℝ G (X s ω) (EuclideanSpace.single i 1) * b i k s ω))
     (t : ℝ≥0) :
@@ -261,14 +216,17 @@ private lemma ae_eq_ito_of_contDiff_bdd_deriv_euc {d : ℕ}
   let HlimMm (M m : ℕ) (k : κ) (s : ℝ≥0) (ω : MultiWienerSpace κ) : ℝ :=
     ∑ i : Fin d, fderiv ℝ G (eL fun l ↦ ZMm M m l s ω) (EuclideanSpace.single i 1) *
       (if (s : WithTop ℝ≥0) ≤ σM M m ω then deriv (ψ M) (X s ω i) * b i k s ω else 0)
-  have hHlimMm_bi (M m : ℕ) (k : κ) : BrownianIntegrable ℱ P (HlimMm M m k) :=
-    brownianIntegrable_sum_euc Finset.univ _ fun i _ ↦
-      brownianIntegrable_mul_of_bdd_euc
-        (g := fun s ω ↦ fderiv ℝ G (eL fun l ↦ ZMm M m l s ω) (EuclideanSpace.single i 1)) hMG0
+  have hHlimMm_bi (M m : ℕ) (k : κ) : BrownianIntegrable ℱ P (HlimMm M m k) := by
+    have hbi := brownianIntegrable_sum_euc Finset.univ
+      (fun i s ω ↦ (if (s : WithTop ℝ≥0) ≤ σM M m ω then deriv (ψ M) (X s ω i) * b i k s ω else 0) *
+        fderiv ℝ G (eL fun l ↦ ZMm M m l s ω) (EuclideanSpace.single i 1))
+      fun i _ ↦ (hσM_bi M m (i, k)).mul_of_bound
         ((hc1 i).comp_stronglyMeasurable
           (@Measurable.of_eval _ _ _ ℱ.predictable _ _ fun l ↦
             (hZMm M m l).isStronglyPredictable_X.measurable).stronglyMeasurable)
-        (fun _ _ ↦ hMG _ i) (hσM_bi M m (i, k))
+        MG (fun _ _ ↦ hMG _ i)
+    convert hbi using 3 with s ω
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   choose Pn herr0 herr1 herr2 using
     fun M : ℕ ↦ exists_mvPolynomial_approx_contDiff_two_euclidean hG (hL_pos M)
   filter_upwards [hX_cont, ae_all_iff.mpr fun i ↦ (hX i).zero_ae_eq,
@@ -376,7 +334,7 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean {d : ℕ}
       (((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j 1)).continuous.measurable).comp
         (measurable_fderiv_apply_const (𝕜 := ℝ) (f := fderiv ℝ F) (EuclideanSpace.single i 1)))
       hX_pred.measurable).stronglyMeasurable
-  have hbdd : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ C : ℝ, ∀ s ∈ Ioc 0 T,
+  have hbdd : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ C : ℝ, ∀ s ≤ T,
       (∀ i, |fderiv ℝ F (X s ω) (EuclideanSpace.single i 1)| ≤ C) ∧
       (∀ i j, |fderiv ℝ (fderiv ℝ F) (X s ω)
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ C) := by
@@ -384,7 +342,7 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean {d : ℕ}
     obtain ⟨n, hn⟩ := (isCompact_Icc.image hcX).elim_directed_cover O hO_open
       (by rintro _ ⟨s, -, rfl⟩; exact mem_iUnion.mpr (hO_cover _ (hUω s))) hO_mono.directed_le
     refine ⟨Mn n, fun s hs ↦ ?_⟩
-    have h1 := (hFn n).2.2.2 _ (hn ⟨s, ⟨zero_le, hs.2⟩, rfl⟩)
+    have h1 := (hFn n).2.2.2 _ (hn ⟨s, ⟨zero_le, hs⟩, rfl⟩)
     rw [← h1.2.1, ← h1.2.2]; exact ⟨((hFn n).2.2.1 _).2.1, ((hFn n).2.2.1 _).2.2⟩
   let aF : ℝ≥0 → MultiWienerSpace κ → ℝ := fun t ω ↦
     (∑ i : Fin d, fderiv ℝ F (X t ω) (EuclideanSpace.single i 1) * a i t ω) +
@@ -394,26 +352,24 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean {d : ℕ}
   let bF : κ → ℝ≥0 → MultiWienerSpace κ → ℝ := fun k t ω ↦
     ∑ i : Fin d, fderiv ℝ F (X t ω) (EuclideanSpace.single i 1) * b i k t ω
   have haF_pred : IsStronglyPredictable ℱ aF :=
-    isStronglyPredictable_add_euc
-      (isStronglyPredictable_sum_euc Finset.univ _ fun i _ ↦
-        isStronglyPredictable_mul_euc (hp1_pred i) (hX i).isStronglyPredictable_drift)
+    (isStronglyPredictable_sum_euc Finset.univ _ fun i _ ↦
+      (hp1_pred i).mul (hX i).isStronglyPredictable_drift).add
       ((isStronglyPredictable_sum_euc Finset.univ _ fun i _ ↦
         isStronglyPredictable_sum_euc Finset.univ _ fun j _ ↦
-          isStronglyPredictable_mul_euc (hp2_pred i j)
+          (hp2_pred i j).mul
             (isStronglyPredictable_sum_euc Finset.univ _ fun k _ ↦
-              isStronglyPredictable_mul_euc
-                ((hX i).locallyBrownianIntegrable_diff k).isStronglyPredictable
-                ((hX j).locallyBrownianIntegrable_diff k).isStronglyPredictable)).const_mul (1 / 2))
+              ((hX i).locallyBrownianIntegrable_diff k).isStronglyPredictable.mul
+                ((hX j).locallyBrownianIntegrable_diff k).isStronglyPredictable)).const_mul
+        (1 / 2))
   have haF_int : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, IntegrableOn (fun s ↦ aF s ω) (Ioc 0 T) nnvolume := by
     have h1 (i : Fin d) := ae_integrableOn_of_locallyBounded_euc (hp1_pred i)
       (hX i).isStronglyPredictable_drift
-      (hbdd.mono fun _ h T ↦ let ⟨C, hC⟩ := h T; ⟨C, fun s hs ↦ (hC s hs).1 i⟩)
+      (hbdd.mono fun _ h T ↦ let ⟨C, hC⟩ := h T; ⟨C, fun s hs ↦ (hC s hs.2).1 i⟩)
       (hX i).ae_integrableOn_drift
     have h2 (i j : Fin d) (k : κ) := ae_integrableOn_of_locallyBounded_euc (hp2_pred i j)
-      (isStronglyPredictable_mul_euc
-        ((hX i).locallyBrownianIntegrable_diff k).isStronglyPredictable
+      (((hX i).locallyBrownianIntegrable_diff k).isStronglyPredictable.mul
         ((hX j).locallyBrownianIntegrable_diff k).isStronglyPredictable)
-      (hbdd.mono fun _ h T ↦ let ⟨C, hC⟩ := h T; ⟨C, fun s hs ↦ (hC s hs).2 i j⟩)
+      (hbdd.mono fun _ h T ↦ let ⟨C, hC⟩ := h T; ⟨C, fun s hs ↦ (hC s hs.2).2 i j⟩)
       (((hX i).locallyBrownianIntegrable_diff k).ae_integrableOn_mul
         ((hX j).locallyBrownianIntegrable_diff k))
     filter_upwards [ae_all_iff.mpr h1,
@@ -422,11 +378,13 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean {d : ℕ}
       ((integrable_finsetSum Finset.univ fun i _ ↦
         integrable_finsetSum Finset.univ fun j _ ↦ ?_).const_mul (1 / 2))
     simp_rw [Finset.mul_sum]; exact integrable_finsetSum Finset.univ fun k _ ↦ hω2 i j k T
-  have hbF_loc (k : κ) : LocallyBrownianIntegrable ℱ P (bF k) :=
-    locallyBrownianIntegrable_sum_euc Finset.univ _ fun i _ ↦
-      locallyBrownianIntegrable_mul_of_ae_bdd_euc (hp1_pred i)
+  have hbF_loc (k : κ) : LocallyBrownianIntegrable ℱ P (bF k) := by
+    have hloc := locallyBrownianIntegrable_sum_euc Finset.univ
+      (fun i t ω ↦ b i k t ω * fderiv ℝ F (X t ω) (EuclideanSpace.single i 1)) fun i _ ↦
+      ((hX i).locallyBrownianIntegrable_diff k).mul_of_locally_bounded (hp1_pred i)
         (hbdd.mono fun _ h T ↦ let ⟨C, hC⟩ := h T; ⟨C, fun s hs ↦ (hC s hs).1 i⟩)
-        ((hX i).locallyBrownianIntegrable_diff k)
+    convert hloc using 3 with t ω
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   have hFX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ F (X t ω)) := by
     filter_upwards [hX_cont, hXU] with _ hcX hUω; exact hF.continuousOn.comp_continuous hcX hUω
   refine ⟨(@Measurable.comp _ _ _ ℱ.predictable _ _ _ _ hF_meas
@@ -437,16 +395,17 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean {d : ℕ}
   intro t
   let bFn (n : ℕ) (k : κ) (s : ℝ≥0) (ω : MultiWienerSpace κ) : ℝ :=
     ∑ i : Fin d, fderiv ℝ (Fn n) (X s ω) (EuclideanSpace.single i 1) * b i k s ω
-  have hbFn_loc (n : ℕ) (k : κ) : LocallyBrownianIntegrable ℱ P (bFn n k) :=
-    locallyBrownianIntegrable_sum_euc Finset.univ _ fun i _ ↦
-      locallyBrownianIntegrable_mul_of_ae_bdd_euc
-        (g := fun s ω ↦ fderiv ℝ (Fn n) (X s ω) (EuclideanSpace.single i 1))
+  have hbFn_loc (n : ℕ) (k : κ) : LocallyBrownianIntegrable ℱ P (bFn n k) := by
+    have hloc := locallyBrownianIntegrable_sum_euc Finset.univ
+      (fun i s ω ↦ b i k s ω * fderiv ℝ (Fn n) (X s ω) (EuclideanSpace.single i 1)) fun i _ ↦
+      ((hX i).locallyBrownianIntegrable_diff k).mul_of_locally_bounded
         (((((hFn n).2.1.fderiv_right (m := 1) le_rfl).continuous.clm_apply
           continuous_const)).comp_stronglyMeasurable hX_pred)
         (.of_forall fun _ _ ↦ ⟨Mn n, fun _ _ ↦ ((hFn n).2.2.1 _).2.1 i⟩)
-        ((hX i).locallyBrownianIntegrable_diff k)
+    convert hloc using 3 with s ω
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   filter_upwards [hX_cont, hXU, ae_all_iff.mpr fun i ↦ (hX i).zero_ae_eq,
-    ae_all_iff.mpr fun n ↦ ae_eq_ito_of_contDiff_bdd_deriv_euc hX (hFn n).2.1 (hFn n).1
+    ae_all_iff.mpr fun n ↦ ae_eq_ito_of_contDiff_bdd_deriv_euc hX (hFn n).2.1
       (fun y ↦ ((hFn n).2.2.1 y).2.1) (hbFn_loc n) t,
     ae_all_iff.mpr fun n ↦ ae_all_iff.mpr fun k ↦
       ((hW k).localItoIntegral_sub_indist (hcW k) (hbFn_loc n k) (hbF_loc k)).ae_eq_eval t,
@@ -574,12 +533,6 @@ private lemma inner_gradient_eq_sum_euc {d : ℕ} (F : EuclideanSpace ℝ (Fin d
   rw [inner_gradient_left]; conv_lhs => rw [hv]
   rw [map_sum]; exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
 
-private lemma gradient_apply_eq_fderiv_single_euc {d : ℕ} (F : EuclideanSpace ℝ (Fin d) → ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
-    gradient F x i = fderiv ℝ F x (EuclideanSpace.single i 1) := by
-  have h := inner_gradient_left (𝕜 := ℝ) (f := F) (x := x) (y := EuclideanSpace.single i 1)
-  rw [PiLp.inner_apply] at h; simpa [PiLp.single_apply] using h
-
 private lemma trace_transpose_mul_hessianMatrix_mul_eq {d : ℕ}
     (F : EuclideanSpace ℝ (Fin d) → ℝ) (x : EuclideanSpace ℝ (Fin d))
     (σ : Matrix (Fin d) κ ℝ) :
@@ -610,7 +563,7 @@ theorem IsMultiLocalItoProcess.comp_contDiff_euclidean_matrix {d : ℕ}
         (1 / 2 : ℝ) * Matrix.trace ((σMat t ω)ᵀ * hessianMatrix F (X t ω) * σMat t ω))
       (fun k t ω ↦ ∑ i : Fin d, gradient F (X t ω) i * σMat t ω i k) := by
   simp only [inner_gradient_eq_sum_euc, trace_transpose_mul_hessianMatrix_mul_eq,
-    gradient_apply_eq_fderiv_single_euc]
+    gradient_apply_eq_fderiv_apply_single]
   exact IsMultiLocalItoProcess.comp_contDiff_euclidean hX hF
 
 /-- **Open-domain `d`-dimensional Euclidean `C²` Itô formula in matrix-generator form**. -/
@@ -629,7 +582,7 @@ theorem IsMultiLocalItoProcess.comp_contDiffOn_euclidean_matrix {d : ℕ}
         (1 / 2 : ℝ) * Matrix.trace ((σMat t ω)ᵀ * hessianMatrix F (X t ω) * σMat t ω))
       (fun k t ω ↦ ∑ i : Fin d, gradient F (X t ω) i * σMat t ω i k) := by
   simp only [inner_gradient_eq_sum_euc, trace_transpose_mul_hessianMatrix_mul_eq,
-    gradient_apply_eq_fderiv_single_euc]
+    gradient_apply_eq_fderiv_apply_single]
   exact IsMultiLocalItoProcess.comp_contDiffOn_euclidean hX hU hF hF_meas hXU
 
 /-- **Stopped open-domain `d`-dimensional Euclidean `C²` Itô formula in matrix-generator form**. -/
@@ -654,7 +607,7 @@ theorem IsMultiLocalItoProcess.stoppedProcess_comp_contDiffOn_euclidean_matrix {
       (fun k t ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then
         ∑ i : Fin d, gradient F (X t ω) i * σMat t ω i k else 0) := by
   simp only [inner_gradient_eq_sum_euc, trace_transpose_mul_hessianMatrix_mul_eq,
-    gradient_apply_eq_fderiv_single_euc]
+    gradient_apply_eq_fderiv_apply_single]
   exact IsMultiLocalItoProcess.stoppedProcess_comp_contDiffOn_euclidean
     hX hτ hU hF hF_meas hXU
 
@@ -689,7 +642,7 @@ private lemma planar_norm_sq_isMultiLocalItoProcess :
     (contDiff_norm_sq ℝ : ContDiff ℝ 2 fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖x‖ ^ 2)
   have hgrad (x : EuclideanSpace ℝ (Fin 2)) (i : Fin 2) :
       gradient (fun y : EuclideanSpace ℝ (Fin 2) ↦ ‖y‖ ^ 2) x i = 2 * x i := by
-    rw [gradient_apply_eq_fderiv_single_euc, fderiv_norm_sq_apply]
+    rw [gradient_apply_eq_fderiv_apply_single, fderiv_norm_sq_apply]
     simp [PiLp.inner_apply, PiLp.single_apply]
   have hhess (x : EuclideanSpace ℝ (Fin 2)) (i j : Fin 2) :
       hessianMatrix (fun y : EuclideanSpace ℝ (Fin 2) ↦ ‖y‖ ^ 2) x i j =

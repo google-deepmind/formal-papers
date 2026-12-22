@@ -4,7 +4,7 @@ public import Mathlib.Basic.Real.Embedding
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.DivisibleHull
 public import Mathlib.Order.Sum.Order
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 
 import Mathlib.Tactic.Group
 
@@ -20,10 +20,10 @@ commutativity and real-embedding theorems for Archimedean bi-ordered groups.
 
 - `zpow_right_strictMono_of_one_lt`, `zpow_left_strictMono_of_pos`,
   `zpow_left_strictAnti_of_neg`, `OrderMonoidIso.conj`, `OrderAddMonoidIso.conj`.
-- `Commute.of_pow_left`, `Commute.of_zpow_left`, `Commute.of_zpow_eq_zpow`.
+- `Commute.of_pow_left`.
 - `OrderMonoidHom.strictMono_iff_injective`, `OrderMonoidHom.toOrderEmbedding`,
   `OrderMonoidIso.ofBijective`, `LowerSet.le_Iio_or_eq_Iic_of_le_Iic`,
-  `DivisibleHull.instDivisibleByNat`, `DivisibleHull.liftOrderAddMonoidHom`,
+  `DivisibleHull.instIsDivisibleByNat`, `DivisibleHull.liftOrderAddMonoidHom`,
   `DivisibleHull.existsUnique_orderAddMonoidHom`.
 - `TauCeti.ConvexSubgroup.instCompleteLattice`, `TauCeti.ConvexSubgroup.mem_sSup_of_directedOn`,
   `TauCeti.ConvexSubgroup.normalQuotientLinearOrder`,
@@ -180,47 +180,15 @@ namespace Commute
 
 section HasUniqueRoots
 
-variable {G : Type*} [Group G]
-
-@[to_additive] private lemma conj_pow_eq (a b : G) : ∀ n : ℕ, (b * a * b⁻¹) ^ n = b * a ^ n * b⁻¹
-  | 0 => by simp
-  | n + 1 => by
-    rw [pow_succ, conj_pow_eq a b n, pow_succ]
-    simp [mul_assoc]
-
-variable [HasUniqueRoots G] {a b : G}
+variable {G : Type*} [Group G] [HasUniqueRoots G] {a b : G}
 
 /-- **B. H. Neumann's Root-Commutativity** (natural exponents): in a group with unique roots, if a
 nonzero power `a ^ n` commutes with `b`, then `a` commutes with `b`. -/
 @[to_additive
   /-- **B. H. Neumann's Root-Commutativity** (natural multiples): in an additive group with unique
   divisibility, if a nonzero multiple `n • a` commutes with `b`, then `a` commutes with `b`. -/]
-theorem of_pow_left {n : ℕ} (hn : n ≠ 0) (h : Commute (a ^ n) b) : Commute a b := by
-  have hpow : (b * a * b⁻¹) ^ n = a ^ n := by
-    rw [conj_pow_eq, ← h.eq, mul_inv_cancel_right]
-  exact (mul_inv_eq_iff_eq_mul.mp (pow_left_injective hn hpow)).symm
-
-/-- **B. H. Neumann's Root-Commutativity** (integer exponents): in a group with unique roots, if a
-nonzero integer power `a ^ n` commutes with `b`, then `a` commutes with `b`. -/
-@[to_additive
-  /-- **B. H. Neumann's Root-Commutativity** (integer multiples): in an additive group with unique
-  divisibility, if a nonzero integer multiple `n • a` commutes with `b`, then `a` commutes with
-  `b`. -/]
-theorem of_zpow_left {n : ℤ} (hn : n ≠ 0) (h : Commute (a ^ n) b) : Commute a b := by
-  cases n with
-  | ofNat k =>
-    exact of_pow_left (Int.ofNat_ne_zero.mp hn)
-      (by simpa only [Int.ofNat_eq_natCast, zpow_natCast] using h)
-  | negSucc k =>
-    have hk : Commute ((a ^ (k + 1))⁻¹) b := by simpa only [zpow_negSucc] using h
-    exact of_pow_left (Nat.succ_ne_zero k) (Commute.inv_left_iff.mp hk)
-
-/-- In a group with unique roots, if `a ^ m = b ^ n` with `m ≠ 0`, then `a` and `b` commute. -/
-@[to_additive
-  /-- In an additive group with unique divisibility, if `m • a = n • b` with `m ≠ 0`, then `a`
-  and `b` commute. -/]
-theorem of_zpow_eq_zpow {m n : ℤ} (hm : m ≠ 0) (h : a ^ m = b ^ n) : Commute a b :=
-  of_zpow_left hm (h.symm ▸ Commute.zpow_self b n)
+theorem of_pow_left {n : ℕ} (hn : n ≠ 0) (h : Commute (a ^ n) b) : Commute a b :=
+  of_zpow_left (by simpa only [zpow_natCast] using h) (Int.natCast_ne_zero.mpr hn)
 
 end HasUniqueRoots
 
@@ -340,61 +308,63 @@ end LowerSet
 
 namespace DivisibleHull
 
-section DivisibleByNat
+section IsDivisibleByNat
 
 /-- Every `ℚ`-module is `ℕ`-divisible via scalar multiplication by `(n : ℚ)⁻¹`. -/
-@[implicit_reducible]
-def divisibleByNatOfModuleRat (M : Type*) [AddCommGroup M] [Module ℚ M] :
-    DivisibleBy M ℕ where
-  div x n := (n : ℚ)⁻¹ • x
-  div_zero x := by simp
-  div_cancel {n} x hn := by
-    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn),
-      one_smul]
-
-/-- Evaluation of the division operation of `divisibleByNatOfModuleRat M`. -/
-@[simp, grind =]
-theorem divisibleByNatOfModuleRat_div (M : Type*) [AddCommGroup M] [Module ℚ M] (x : M) (n : ℕ) :
-    (divisibleByNatOfModuleRat M).div x n = (n : ℚ)⁻¹ • x := rfl
+theorem isDivisibleByNatOfModuleRat (M : Type*) [AddCommGroup M] [Module ℚ M] :
+    IsDivisibleBy M ℕ where
+  exists_div x {n} hn :=
+    ⟨(n : ℚ)⁻¹ • x, by
+      rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn),
+        one_smul]⟩
 
 /-- The divisible hull of an additive commutative group is `ℕ`-divisible. -/
-noncomputable instance instDivisibleByNat {Γ : Type*} [AddCommGroup Γ] :
-    DivisibleBy (DivisibleHull Γ) ℕ := divisibleByNatOfModuleRat (DivisibleHull Γ)
+instance instIsDivisibleByNat {Γ : Type*} [AddCommGroup Γ] :
+    IsDivisibleBy (DivisibleHull Γ) ℕ := isDivisibleByNatOfModuleRat (DivisibleHull Γ)
 
-private lemma mul_nsmul_div_left {Γ Λ F : Type*} [AddCommMonoid Γ] [AddCommGroup Λ]
-    [DivisibleBy Λ ℕ] [FunLike F Γ Λ] [AddMonoidHomClass F Γ Λ] (f : F) (m : Γ) (s₁ s₂ : ℕ+) :
-    (s₁ * s₂).val • DivisibleBy.div (f m) s₁.val = f (s₂.val • m) := by
-  rw [PNat.mul_coe, mul_comm, mul_smul, DivisibleBy.div_cancel _ s₁.ne_zero, map_nsmul]
+private noncomputable def chooseDiv {Λ : Type*} [AddCommGroup Λ] [IsDivisibleBy Λ ℕ]
+    (x : Λ) (s : ℕ+) : Λ :=
+  (IsDivisibleBy.exists_div x s.ne_zero).choose
 
-private lemma mul_nsmul_div_right {Γ Λ F : Type*} [AddCommMonoid Γ] [AddCommGroup Λ]
-    [DivisibleBy Λ ℕ] [FunLike F Γ Λ] [AddMonoidHomClass F Γ Λ] (f : F) (m : Γ) (s₁ s₂ : ℕ+) :
-    (s₁ * s₂).val • DivisibleBy.div (f m) s₂.val = f (s₁.val • m) := by
-  rw [mul_comm, mul_nsmul_div_left]
+private lemma nsmul_chooseDiv {Λ : Type*} [AddCommGroup Λ] [IsDivisibleBy Λ ℕ]
+    (x : Λ) (s : ℕ+) : s.val • chooseDiv x s = x :=
+  (IsDivisibleBy.exists_div x s.ne_zero).choose_spec
 
-end DivisibleByNat
+private lemma mul_nsmul_chooseDiv_left {Γ Λ F : Type*} [AddCommMonoid Γ] [AddCommGroup Λ]
+    [IsDivisibleBy Λ ℕ] [FunLike F Γ Λ] [AddMonoidHomClass F Γ Λ] (f : F) (m : Γ) (s₁ s₂ : ℕ+) :
+    (s₁ * s₂).val • chooseDiv (f m) s₁ = f (s₂.val • m) := by
+  rw [PNat.mul_coe, mul_comm, mul_smul, nsmul_chooseDiv, map_nsmul]
+
+private lemma mul_nsmul_chooseDiv_right {Γ Λ F : Type*} [AddCommMonoid Γ] [AddCommGroup Λ]
+    [IsDivisibleBy Λ ℕ] [FunLike F Γ Λ] [AddMonoidHomClass F Γ Λ] (f : F) (m : Γ) (s₁ s₂ : ℕ+) :
+    (s₁ * s₂).val • chooseDiv (f m) s₂ = f (s₁.val • m) := by
+  rw [mul_comm, mul_nsmul_chooseDiv_left]
+
+end IsDivisibleByNat
 
 section LiftAddMonoidHom
 
 variable {Γ Λ : Type*} [AddCommGroup Γ] [HasUniqueDiv Γ]
-variable [AddCommGroup Λ] [HasUniqueDiv Λ] [DivisibleBy Λ ℕ]
+variable [AddCommGroup Λ] [HasUniqueDiv Λ] [IsDivisibleBy Λ ℕ]
 
-private lemma div_eq_of_mk_eq_mk (f : Γ →+ Λ) {m m' : Γ} {s s' : ℕ+} (h : mk m s = mk m' s') :
-    DivisibleBy.div (f m) s.val = DivisibleBy.div (f m') s'.val := by
+private lemma chooseDiv_eq_of_mk_eq_mk (f : Γ →+ Λ) {m m' : Γ} {s s' : ℕ+}
+    (h : mk m s = mk m' s') :
+    chooseDiv (f m) s = chooseDiv (f m') s' := by
   apply nsmul_right_injective (s * s').ne_zero
   dsimp only
-  rw [mul_nsmul_div_left, mul_nsmul_div_right, mk_eq_mk_iff_smul_eq_smul.mp h]
+  rw [mul_nsmul_chooseDiv_left, mul_nsmul_chooseDiv_right, mk_eq_mk_iff_smul_eq_smul.mp h]
 
 /-- Canonical additive homomorphism `DivisibleHull Γ →+ Λ` extending `f : Γ →+ Λ` when both `Γ`
 and `Λ` have unique divisibility and `Λ` is `ℕ`-divisible. -/
 @[no_expose]
 noncomputable def liftAddMonoidHom (f : Γ →+ Λ) : DivisibleHull Γ →+ Λ where
-  toFun x := liftOn x (fun m s ↦ DivisibleBy.div (f m) s.val)
-    (fun _ _ _ _ h ↦ div_eq_of_mk_eq_mk f h)
+  toFun x := liftOn x (fun m s ↦ chooseDiv (f m) s)
+    (fun _ _ _ _ h ↦ chooseDiv_eq_of_mk_eq_mk f h)
   map_zero' := by
     rw [← mk_zero 1, liftOn_mk]
     apply nsmul_right_injective (1 : ℕ+).ne_zero
     dsimp only
-    rw [DivisibleBy.div_cancel _ (1 : ℕ+).ne_zero, map_zero, smul_zero]
+    rw [nsmul_chooseDiv, map_zero, smul_zero]
   map_add' x y := by
     induction x with | mk m₁ s₁ =>
     induction y with | mk m₂ s₂ =>
@@ -402,30 +372,39 @@ noncomputable def liftAddMonoidHom (f : Γ →+ Λ) : DivisibleHull Γ →+ Λ w
     simp only [liftOn_mk]
     apply nsmul_right_injective (s₁ * s₂).ne_zero
     dsimp only
-    rw [DivisibleBy.div_cancel _ (s₁ * s₂).ne_zero, smul_add,
-      mul_nsmul_div_left, mul_nsmul_div_right, map_add]
-
-/-- Evaluation of `DivisibleHull.liftAddMonoidHom f` on a fraction `mk m s`. -/
-@[grind =] theorem liftAddMonoidHom_mk (f : Γ →+ Λ) (m : Γ) (s : ℕ+) :
-    liftAddMonoidHom f (mk m s) = DivisibleBy.div (f m) s.val := by
-  rfl
+    rw [nsmul_chooseDiv, smul_add, mul_nsmul_chooseDiv_left, mul_nsmul_chooseDiv_right, map_add]
 
 /-- Scaling `liftAddMonoidHom f (mk m s)` by `s` recovers `f m`. -/
 theorem nsmul_liftAddMonoidHom_mk (f : Γ →+ Λ) (m : Γ) (s : ℕ+) :
-    s.val • liftAddMonoidHom f (mk m s) = f m := by
-  rw [liftAddMonoidHom_mk, DivisibleBy.div_cancel (f m) s.ne_zero]
+    s.val • liftAddMonoidHom f (mk m s) = f m :=
+  nsmul_chooseDiv (f m) s
+
+/-- Characterization of `DivisibleHull.liftAddMonoidHom f` on a fraction `mk m s`: it is the
+unique element of `Λ` whose `s`-multiple equals `f m`. -/
+theorem liftAddMonoidHom_mk_eq_iff (f : Γ →+ Λ) (m : Γ) (s : ℕ+) {y : Λ} :
+    liftAddMonoidHom f (mk m s) = y ↔ s.val • y = f m :=
+  ⟨fun h ↦ h ▸ nsmul_liftAddMonoidHom_mk f m s, fun h ↦
+    nsmul_right_injective s.ne_zero ((nsmul_liftAddMonoidHom_mk f m s).trans h.symm)⟩
 
 /-- `DivisibleHull.liftAddMonoidHom f` agrees with `f` on the canonical image of `Γ`. -/
 @[simp, grind =]
 theorem liftAddMonoidHom_coe (f : Γ →+ Λ) (m : Γ) : liftAddMonoidHom f m = f m := by
   simpa using nsmul_liftAddMonoidHom_mk f m 1
 
+private lemma mul_nsmul_liftAddMonoidHom_left (f : Γ →+ Λ) (m : Γ) (s₁ s₂ : ℕ+) :
+    (s₁ * s₂).val • liftAddMonoidHom f (mk m s₁) = f (s₂.val • m) := by
+  rw [PNat.mul_coe, mul_comm, mul_smul, nsmul_liftAddMonoidHom_mk, map_nsmul]
+
+private lemma mul_nsmul_liftAddMonoidHom_right (f : Γ →+ Λ) (m : Γ) (s₁ s₂ : ℕ+) :
+    (s₁ * s₂).val • liftAddMonoidHom f (mk m s₂) = f (s₁.val • m) := by
+  rw [mul_comm, mul_nsmul_liftAddMonoidHom_left]
+
 end LiftAddMonoidHom
 
 section LiftOrderAddMonoidHom
 
 variable {Γ Λ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
-variable [AddCommGroup Λ] [LinearOrder Λ] [IsOrderedAddMonoid Λ] [DivisibleBy Λ ℕ]
+variable [AddCommGroup Λ] [LinearOrder Λ] [IsOrderedAddMonoid Λ] [IsDivisibleBy Λ ℕ]
 
 /-- Canonical ordered group homomorphism `DivisibleHull Γ →+o Λ` extending `ι : Γ →+o Λ` into an
 `ℕ`-divisible linearly ordered abelian group `Λ`. -/
@@ -437,8 +416,7 @@ noncomputable def liftOrderAddMonoidHom (ι : Γ →+o Λ) : DivisibleHull Γ �
     rw [← nsmul_le_nsmul_iff_right (s₁ * s₂).ne_zero]
     change (s₁ * s₂).val • liftAddMonoidHom ι.toAddMonoidHom (mk m₁ s₁) ≤
       (s₁ * s₂).val • liftAddMonoidHom ι.toAddMonoidHom (mk m₂ s₂)
-    rw [liftAddMonoidHom_mk, liftAddMonoidHom_mk, mul_nsmul_div_left ι.toAddMonoidHom,
-      mul_nsmul_div_right ι.toAddMonoidHom]
+    rw [mul_nsmul_liftAddMonoidHom_left, mul_nsmul_liftAddMonoidHom_right]
     exact ι.monotone' (mk_le_mk.mp h)
 
 /-- Underlying additive homomorphism of `DivisibleHull.liftOrderAddMonoidHom ι`. -/
@@ -449,16 +427,16 @@ theorem toAddMonoidHom_liftOrderAddMonoidHom (ι : Γ →+o Λ) :
 @[simp, grind =] theorem coe_addMonoidHom_liftOrderAddMonoidHom (ι : Γ →+o Λ) :
     (liftOrderAddMonoidHom ι : DivisibleHull Γ →+ Λ) = liftAddMonoidHom ι.toAddMonoidHom := rfl
 
-/-- Evaluation of `DivisibleHull.liftOrderAddMonoidHom ι` on a fraction `mk m s`. -/
-@[grind =] theorem liftOrderAddMonoidHom_mk (ι : Γ →+o Λ) (m : Γ) (s : ℕ+) :
-    liftOrderAddMonoidHom ι (mk m s) = DivisibleBy.div (ι m) s.val := by
-  change liftAddMonoidHom ι.toAddMonoidHom (mk m s) = _
-  exact liftAddMonoidHom_mk ι.toAddMonoidHom m s
-
 /-- Scaling `liftOrderAddMonoidHom ι (mk m s)` by `s` recovers `ι m`. -/
 theorem nsmul_liftOrderAddMonoidHom_mk (ι : Γ →+o Λ) (m : Γ) (s : ℕ+) :
-    s.val • liftOrderAddMonoidHom ι (mk m s) = ι m := by
-  rw [liftOrderAddMonoidHom_mk, DivisibleBy.div_cancel (ι m) s.ne_zero]
+    s.val • liftOrderAddMonoidHom ι (mk m s) = ι m :=
+  nsmul_liftAddMonoidHom_mk ι.toAddMonoidHom m s
+
+/-- Characterization of `DivisibleHull.liftOrderAddMonoidHom ι` on a fraction `mk m s`: it is the
+unique element of `Λ` whose `s`-multiple equals `ι m`. -/
+theorem liftOrderAddMonoidHom_mk_eq_iff (ι : Γ →+o Λ) (m : Γ) (s : ℕ+) {y : Λ} :
+    liftOrderAddMonoidHom ι (mk m s) = y ↔ s.val • y = ι m :=
+  liftAddMonoidHom_mk_eq_iff ι.toAddMonoidHom m s
 
 /-- `DivisibleHull.liftOrderAddMonoidHom ι` agrees with `ι` on the canonical image of `Γ`. -/
 @[simp, grind =] theorem liftOrderAddMonoidHom_coe (ι : Γ →+o Λ) (m : Γ) :
@@ -478,8 +456,9 @@ theorem liftOrderAddMonoidHom_injective {ι : Γ →+o Λ} (hι : Function.Injec
   induction x with | mk m₁ s₁ =>
   induction y with | mk m₂ s₂ =>
   have h := congrArg ((s₁ * s₂).val • ·) hxy
-  rw [liftOrderAddMonoidHom_mk, liftOrderAddMonoidHom_mk,
-    mul_nsmul_div_left ι, mul_nsmul_div_right ι] at h
+  change (s₁ * s₂).val • liftAddMonoidHom ι.toAddMonoidHom (mk m₁ s₁) =
+    (s₁ * s₂).val • liftAddMonoidHom ι.toAddMonoidHom (mk m₂ s₂) at h
+  rw [mul_nsmul_liftAddMonoidHom_left, mul_nsmul_liftAddMonoidHom_right] at h
   exact mk_eq_mk_iff_smul_eq_smul.mpr (hι h)
 
 /-- Uniqueness of the ordered group extension to `DivisibleHull Γ`. -/
@@ -579,11 +558,6 @@ theorem mem_sSup_of_directedOn {S : Set (ConvexSubgroup Γ)} (hSne : S.Nonempty)
         ⟨H₃, hH₃, H₃.ordConnected.out (h₁₃ ha) (h₂₃ hb) hz⟩⟩ }
   have hle : sSup S ≤ U := sSup_le fun H hH _ hy ↦ ⟨H, hH, hy⟩
   exact hle hx
-
-/-- The quotient `Γ ⧸ N.toSubgroup` by any proper convex subgroup `N ≠ ⊤` is nontrivial. -/
-theorem nontrivial_quotient_of_ne_top {N : ConvexSubgroup Γ} (hN : N ≠ ⊤) :
-    Nontrivial (Γ ⧸ N.toSubgroup) :=
-  QuotientGroup.nontrivial_iff.mpr fun htop ↦ hN (toSubgroup_inj.mp htop)
 
 end PartialOrderLattice
 
@@ -836,8 +810,8 @@ private def archimedeanBallBiOrdered {y : G} (hy : 1 ≤ y) : TauCeti.ConvexSubg
         ⟨n, inv_le_inv_iff.mpr h2, (inv_le_inv_iff.mpr h1).trans_eq (inv_inv (y ^ n))⟩ }
   ordConnected' := ⟨fun _ ⟨m, hma, _⟩ _ ⟨n, _, hbn⟩ _ hx ↦
     ⟨max m n,
-      (inv_le_inv_iff.mpr (pow_le_pow_right' hy (le_max_left m n))).trans (hma.trans hx.1),
-      (hx.2.trans hbn).trans (pow_le_pow_right' hy (le_max_right m n))⟩⟩
+      (inv_le_inv_iff.mpr (pow_le_pow_right hy (le_max_left m n))).trans (hma.trans hx.1),
+      (hx.2.trans hbn).trans (pow_le_pow_right hy (le_max_right m n))⟩⟩
 
 private lemma mem_archimedeanBallBiOrdered {y : G} (hy : 1 ≤ y) {x : G} :
     x ∈ archimedeanBallBiOrdered hy ↔ ∃ n : ℕ, (y ^ n)⁻¹ ≤ x ∧ x ≤ y ^ n := Iff.rfl

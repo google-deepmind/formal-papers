@@ -198,7 +198,7 @@ theorem medialRot_orbit_eq (M : PolyhedralMap D) (p q : D × Bool) :
     · exact ⟨3, by simp⟩
 
 theorem medialRot_four_distinct (M : PolyhedralMap D) (p : D × Bool) :
-    Function.Injective (fun k : Fin 4 ↦ (medialRot M ^ k.1) p) := by
+    Function.Injective (fun k : Fin 4 ↦ (medialRot M ^ k.val) p) := by
   rcases p with ⟨d, b⟩
   intro i j hij
   fin_cases i <;> fin_cases j <;> first | rfl | exfalso
@@ -309,7 +309,7 @@ theorem medialFaceOf_medialInv (M : PolyhedralMap D) (p : D × Bool) :
 
 /-- Around any medial vertex, the $4$ incident medial faces are pairwise distinct. -/
 theorem medialFaceOf_four_distinct (M : PolyhedralMap D) (p : D × Bool) :
-    Function.Injective (fun k : Fin 4 ↦ medialFaceOf M ((medialRot M ^ k.1) p)) := by
+    Function.Injective (fun k : Fin 4 ↦ medialFaceOf M ((medialRot M ^ k.val) p)) := by
   rcases p with ⟨d, b⟩
   intro i j hij
   fin_cases i <;> fin_cases j <;> first | rfl | exfalso
@@ -955,13 +955,13 @@ theorem two_mul_interiorEdgeCount (M : PolyhedralMap D) (R : Finset (M.Vert ⊕ 
   classical
   let S : Type := {p : D × Bool // medialFaceOf M p ∈ R ∧ medialFaceOf M (medialInv M p) ∈ R}
   let αS : Perm S :=
-    { toFun := fun p ↦ ⟨medialInv M p.1, p.2.2, by simpa using p.2.1⟩
-      invFun := fun p ↦ ⟨medialInv M p.1, p.2.2, by simpa using p.2.1⟩
-      left_inv := fun p ↦ Subtype.ext (medialInv_apply_self M p.1)
-      right_inv := fun p ↦ Subtype.ext (medialInv_apply_self M p.1) }
+    { toFun := fun p ↦ ⟨medialInv M p.val, p.property.2, by simpa using p.property.1⟩
+      invFun := fun p ↦ ⟨medialInv M p.val, p.property.2, by simpa using p.property.1⟩
+      left_inv := fun p ↦ Subtype.ext (medialInv_apply_self M p.val)
+      right_inv := fun p ↦ Subtype.ext (medialInv_apply_self M p.val) }
   have hpm : IsPerfectMatching αS :=
-    isPerfectMatching_iff.mpr ⟨fun p ↦ Subtype.ext (medialInv_apply_self M p.1),
-      fun p h ↦ medialInv_ne_self M p.1 (congrArg Subtype.val h)⟩
+    isPerfectMatching_iff.mpr ⟨fun p ↦ Subtype.ext (medialInv_apply_self M p.val),
+      fun p h ↦ medialInv_ne_self M p.val (congrArg Subtype.val h)⟩
   have h2 := two_mul_involutionEdgeCount_of_isPerfectMatching hpm
   have hcard' : ({p : D × Bool | medialFaceOf M p ∈ R ∧
       medialFaceOf M (medialInv M p) ∈ R} : Set _).ncard = Fintype.card S := by
@@ -1064,7 +1064,7 @@ theorem discrete_gauss_bonnet (M : PolyhedralMap D) (R : Finset (M.Vert ⊕ M.Fa
       ind (IsMedCorner M R) v - ind (IsMedReflex M R) v + 2 * ind (IsMedPinch M R) v := by
     intro v
     obtain ⟨p, rfl⟩ := dartVert_exists_rep _ v
-    let e : Fin 4 → D × Bool := fun k ↦ (medialRot M ^ k.1) p
+    let e : Fin 4 → D × Bool := fun k ↦ (medialRot M ^ k.val) p
     have he_inj : Function.Injective e := medialRot_four_distinct M p
     have hcard_f : ∀ (Q : D × Bool → Prop) [DecidablePred Q]
         [DecidablePred fun q : D × Bool ↦
@@ -1084,7 +1084,7 @@ theorem discrete_gauss_bonnet (M : PolyhedralMap D) (R : Finset (M.Vert ⊕ M.Fa
         · exact ⟨2, hQq, rfl⟩
         · exact ⟨3, hQq, rfl⟩
       · rintro ⟨k, hQk, rfl⟩
-        exact ⟨dartVertMk_pow (medialRot M) k.1 p, hQk⟩
+        exact ⟨dartVertMk_pow (medialRot M) k.val p, hQk⟩
     rw [hcard_f (fun q ↦ medialFaceOf M q ∈ R ∧ medialFaceOf M (medialInv M q) ∈ R),
       hcard_f (fun q ↦ medialFaceOf M q ∈ R)]
     have he0 : e 0 = p := by simp [e]

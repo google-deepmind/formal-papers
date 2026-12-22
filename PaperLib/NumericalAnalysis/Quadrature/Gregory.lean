@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.Quadrature.LagrangeInterpolation
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -39,6 +40,12 @@ Lobatto nodes on `[0, 1]` for `p ≥ 2`), including exact order `2..9` weight ta
   `Quadrature.not_isPositive_gregoryUnitRule_of_ge_ten`,
   `Quadrature.isPositive_gregoryUnitRule_four`, `Quadrature.not_isPositive_gregoryUnitRule_ten`,
   `Quadrature.not_isExactOfDegree_two_gregoryUnitRule_three`: positivity threshold and witnesses.
+
+## References
+
+* Jiuhua Hu, Daniel Appelo, Yingda Cheng, *Gregory Nested Picard Iteration Schemes for Open
+  Quantum Systems Governed by the Lindblad Equation*, arXiv:2606.29002 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,7 +164,7 @@ theorem derivative_choosePoly_succ {F : Type*} [Field F] [CharZero F] (n : ℕ) 
       have hrhs0 : rhs.eval 0 = (-1 : F) ^ (n + 1) / ((n + 1 : ℕ) + 1 : F) := by
         rw [Polynomial.eval_finsetSum, Finset.sum_range_succ,
           Finset.sum_eq_zero fun k hk ↦ by
-            have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+            have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
             simp [show n + 1 - k ≠ 0 by omega],
           zero_add, Nat.sub_self, choosePoly_zero]; simp [Nat.cast_add]
       rw [Polynomial.eval_sub, hlhs0, hrhs0, sub_self]
@@ -169,19 +176,21 @@ theorem derivative_choosePoly_succ {F : Type*} [Field F] [CharZero F] (n : ℕ) 
 `gregoryCoeff (n + 1) = -∑ k : Fin (n + 1), ((-1)^(k+1) / (k+2)) * gregoryCoeff (n - k)`. -/
 def gregoryCoeff : ℕ → ℚ
   | 0 => 1
-  | n + 1 => -∑ k : Fin (n + 1), ((-1 : ℚ) ^ (k.1 + 1) / (k.1 + 2 : ℚ)) * gregoryCoeff (n - k.1)
+  | n + 1 => -∑ k : Fin (n + 1), ((-1 : ℚ) ^ (k.val + 1) / (k.val +
+    2 : ℚ)) * gregoryCoeff (n - k.val)
 termination_by n => n
 decreasing_by omega
 theorem gregoryCoeff_def (n : ℕ) :
     gregoryCoeff n = match n with
       | 0 => 1
       | m + 1 => -∑ k : Fin (m + 1),
-          ((-1 : ℚ) ^ (k.1 + 1) / (k.1 + 2 : ℚ)) * gregoryCoeff (m - k.1) := by
+          ((-1 : ℚ) ^ (k.val + 1) / (k.val + 2 : ℚ)) * gregoryCoeff (m - k.val) := by
   cases n <;> rw [gregoryCoeff]
 @[simp, grind =] theorem gregoryCoeff_zero : gregoryCoeff 0 = 1 := by rw [gregoryCoeff]
 theorem gregoryCoeff_succ (n : ℕ) :
     gregoryCoeff (n + 1) =
-      -∑ k : Fin (n + 1), ((-1 : ℚ) ^ (k.1 + 1) / (k.1 + 2 : ℚ)) * gregoryCoeff (n - k.1) := by
+      -∑ k : Fin (n + 1), ((-1 : ℚ) ^ (k.val + 1) / (k.val +
+        2 : ℚ)) * gregoryCoeff (n - k.val) := by
   rw [gregoryCoeff]
 @[simp] theorem gregoryCoeff_one : gregoryCoeff 1 = 1 / 2 := by
   rw [gregoryCoeff_succ, Fin.sum_univ_one]; norm_num
@@ -226,8 +235,8 @@ private theorem integral_choosePoly_eq (n : ℕ) :
         simp [Nat.add_sub_add_right, Nat.cast_add]; ring_nf
       have hsplit_int : ∫ u in (0 : ℝ)..1, (choosePoly ℝ (m + 2)).derivative.eval u =
           (∫ u in (0 : ℝ)..1, (choosePoly ℝ (m + 1)).eval u) +
-            ∑ k : Fin (m + 1), ((-1 : ℝ) ^ (k.1 + 1) / (k.1 + 2 : ℝ)) *
-              (gregoryCoeff (m - k.1) : ℝ) := by
+            ∑ k : Fin (m + 1), ((-1 : ℝ) ^ (k.val + 1) / (k.val + 2 : ℝ)) *
+              (gregoryCoeff (m - k.val) : ℝ) := by
         rw [hsplit]; simp_rw [Polynomial.eval_add]
         rw [intervalIntegral.integral_add ((poly_continuous _).intervalIntegrable _ _)
           ((poly_continuous _).intervalIntegrable _ _)]
@@ -260,27 +269,27 @@ theorem gregoryCoeff_alternating_pos_real {n : ℕ} (hn : 1 ≤ n) :
   let g : ℝ → ℝ := fun u ↦
     (-1 : ℝ) ^ m * ((_root_.descPochhammer ℝ (m + 1)).eval u / ((m + 1).factorial : ℝ))
   have hg_eq : ∀ u : ℝ, g u =
-      (u * ∏ j : Fin m, (((j.1 : ℝ) + 1) - u)) / ((m + 1).factorial : ℝ) := fun u ↦ by
+      (u * ∏ j : Fin m, (((j.val : ℝ) + 1) - u)) / ((m + 1).factorial : ℝ) := fun u ↦ by
     have hprod : (_root_.descPochhammer ℝ (m + 1)).eval u =
-        u * ∏ j : Fin m, (u - ((j.1 : ℝ) + 1)) := by
+        u * ∏ j : Fin m, (u - ((j.val : ℝ) + 1)) := by
       rw [descPochhammer_eval_eq_prod_range, Finset.prod_range_succ',
         Fin.prod_univ_eq_prod_range (fun j ↦ u - ((j : ℝ) + 1))]; simp [mul_comm, Nat.cast_add]
-    have hneg_prod : (-1 : ℝ) ^ m * ∏ j : Fin m, (u - ((j.1 : ℝ) + 1)) =
-        ∏ j : Fin m, (((j.1 : ℝ) + 1) - u) := by
+    have hneg_prod : (-1 : ℝ) ^ m * ∏ j : Fin m, (u - ((j.val : ℝ) + 1)) =
+        ∏ j : Fin m, (((j.val : ℝ) + 1) - u) := by
       rw [show (-1 : ℝ) ^ m = ∏ _j : Fin m, (-1 : ℝ) by simp, ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun j _ ↦ by ring
-    calc g u = (u * ((-1 : ℝ) ^ m * ∏ j : Fin m, (u - ((j.1 : ℝ) + 1)))) /
+    calc g u = (u * ((-1 : ℝ) ^ m * ∏ j : Fin m, (u - ((j.val : ℝ) + 1)))) /
           ((m + 1).factorial : ℝ) := by simp [g, hprod]; ring
-      _ = (u * ∏ j : Fin m, (((j.1 : ℝ) + 1) - u)) / ((m + 1).factorial : ℝ) := by rw [hneg_prod]
+      _ = (u * ∏ j : Fin m, (((j.val : ℝ) + 1) - u)) / ((m + 1).factorial : ℝ) := by rw [hneg_prod]
   have hg_cont : Continuous g := continuous_const.mul ((poly_continuous _).div_const _)
   have hg_nonneg : ∀ u ∈ Set.Icc (0 : ℝ) 1, 0 ≤ g u := fun u hu ↦ by
     rw [hg_eq]
     exact div_nonneg (mul_nonneg hu.1 (Finset.prod_nonneg fun j _ ↦ by
-      linarith [hu.2, (Nat.cast_nonneg j.1 : (0 : ℝ) ≤ j.1)])) (Nat.cast_nonneg _)
+      linarith [hu.2, (Nat.cast_nonneg j.val : (0 : ℝ) ≤ j.val)])) (Nat.cast_nonneg _)
   have hg_pos : 0 < g (1 / 2) := by
     rw [hg_eq]
-    have hprod : 0 < ∏ j : Fin m, (((j.1 : ℝ) + 1) - (1 / 2 : ℝ)) :=
-      Finset.prod_pos fun j _ ↦ by linarith [(Nat.cast_nonneg j.1 : (0 : ℝ) ≤ j.1)]
+    have hprod : 0 < ∏ j : Fin m, (((j.val : ℝ) + 1) - (1 / 2 : ℝ)) :=
+      Finset.prod_pos fun j _ ↦ by linarith [(Nat.cast_nonneg j.val : (0 : ℝ) ≤ j.val)]
     positivity
   simpa [g] using intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt
     (a := (0 : ℝ)) (b := 1) zero_lt_one continuousOn_const hg_cont.continuousOn
@@ -412,12 +421,12 @@ private theorem fwdDiff_eq_sum (f : ℝ → ℝ) (k : ℕ) (x : ℝ) :
     rw [← Finset.sum_congr rfl hcomb, Finset.sum_sub_distrib, pow_succ]; ring
 
 private theorem sum_gregoryEndWeight_mul {r N : ℕ} (hN : 1 ≤ N) (hr : r ≤ N) (f : ℝ → ℝ) :
-    ∑ j : Fin (N + 1), gregoryEndWeight r N j.1 * f j.1 =
+    ∑ j : Fin (N + 1), gregoryEndWeight r N j.val * f j.val =
       (∑ i ∈ Finset.range N, (f i + f (i + 1)) / 2) +
         ∑ k ∈ Finset.Icc 1 r, (-gregoryCoeff (k + 1) : ℝ) *
           (fwdDiff f k 0 + fwdDiff (fun x ↦ f (N - x)) k 0) := by
   have hN0 : N ≠ 0 := by omega
-  have hbase_eq : ∑ j : Fin (N + 1), (if j.1 = 0 ∨ j.1 = N then (1 / 2 : ℝ) else 1) * f j.1 =
+  have hbase_eq : ∑ j : Fin (N + 1), (if j.val = 0 ∨ j.val = N then (1 / 2 : ℝ) else 1) * f j.val =
       ∑ i ∈ Finset.range N, (f i + f (i + 1)) / 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = 0 ∨ j = N then (1 / 2 : ℝ) else 1) * f j),
       Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.succ_pos N),
@@ -448,15 +457,16 @@ private theorem sum_gregoryEndWeight_mul {r N : ℕ} (hN : 1 ≤ N) (hr : r ≤ 
       Finset.range (k + 1) from by ext j; simp; omega]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [zero_add]; ring
   have hleft_eq : ∑ j : Fin (N + 1), (∑ k ∈ Finset.Icc 1 r,
-      if j.1 ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - j.1) * (Nat.choose k j.1 : ℝ)
-      else 0) * f j.1 =
+      if j.val ≤ k then (-gregoryCoeff (k +
+        1) : ℝ) * (-1 : ℝ) ^ (k - j.val) * (Nat.choose k j.val : ℝ)
+      else 0) * f j.val =
       ∑ k ∈ Finset.Icc 1 r, (-gregoryCoeff (k + 1) : ℝ) * fwdDiff f k 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ (∑ k ∈ Finset.Icc 1 r, if j ≤ k then
       (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - j) * (Nat.choose k j : ℝ) else 0) * f j)]
     exact hcorr f
   have hright_eq : ∑ j : Fin (N + 1), (∑ k ∈ Finset.Icc 1 r,
-      if N - j.1 ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - (N - j.1)) *
-        (Nat.choose k (N - j.1) : ℝ) else 0) * f j.1 =
+      if N - j.val ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - (N - j.val)) *
+        (Nat.choose k (N - j.val) : ℝ) else 0) * f j.val =
       ∑ k ∈ Finset.Icc 1 r, (-gregoryCoeff (k + 1) : ℝ) * fwdDiff (fun x ↦ f (N - x)) k 0 := by
     rw [← Equiv.sum_comp Fin.revPerm]
     simp only [Fin.revPerm_apply, Fin.val_rev, Nat.add_sub_add_right]
@@ -475,17 +485,17 @@ private theorem sum_gregoryEndWeight_mul {r N : ℕ} (hN : 1 ≤ N) (hr : r ≤ 
         have hjN := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
         rw [Nat.sub_sub_self hjN, Nat.cast_sub hjN]
     rw [hclean]; exact hcorr (fun x ↦ f (N - x))
-  have hsum_body : ∑ j : Fin (N + 1), gregoryEndWeight r N j.1 * f j.1 =
-      (∑ j : Fin (N + 1), (if j.1 = 0 ∨ j.1 = N then (1 / 2 : ℝ) else 1) * f j.1) +
+  have hsum_body : ∑ j : Fin (N + 1), gregoryEndWeight r N j.val * f j.val =
+      (∑ j : Fin (N + 1), (if j.val = 0 ∨ j.val = N then (1 / 2 : ℝ) else 1) * f j.val) +
       (∑ j : Fin (N + 1), (∑ k ∈ Finset.Icc 1 r,
-        if j.1 ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - j.1) *
-          (Nat.choose k j.1 : ℝ) else 0) * f j.1) +
+        if j.val ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - j.val) *
+          (Nat.choose k j.val : ℝ) else 0) * f j.val) +
       (∑ j : Fin (N + 1), (∑ k ∈ Finset.Icc 1 r,
-        if N - j.1 ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - (N - j.1)) *
-          (Nat.choose k (N - j.1) : ℝ) else 0) * f j.1) := by
+        if N - j.val ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - (N - j.val)) *
+          (Nat.choose k (N - j.val) : ℝ) else 0) * f j.val) := by
     simp only [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hjN : ¬ N < j.1 := Nat.not_lt.mpr (Nat.lt_succ_iff.mp j.isLt)
+    have hjN : ¬ N < j.val := Nat.not_lt.mpr (Nat.lt_succ_iff.mp j.isLt)
     simp only [gregoryEndWeight, hN0, hjN, or_self, ↓reduceIte]; ring
   rw [hsum_body, hbase_eq, hleft_eq, hright_eq]; simp only [mul_add, Finset.sum_add_distrib]; ring
 
@@ -697,7 +707,7 @@ private theorem gregory_poly_GL_dvd (M : ℕ) :
     simp only [pow_zero, Nat.cast_zero, zero_add, div_one, one_mul]
     rw [gregoryCoeff_succ m, show ∑ k ∈ Finset.range (m + 1),
         L.coeff (k + 1) * G.coeff (m + 1 - (k + 1)) =
-      ∑ k : Fin (m + 1), ((-1 : ℚ) ^ (k.1 + 1) / (k.1 + 2 : ℚ)) * gregoryCoeff (m - k.1) by
+      ∑ k : Fin (m + 1), ((-1 : ℚ) ^ (k.val + 1) / (k.val + 2 : ℚ)) * gregoryCoeff (m - k.val) by
         rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦
           ((-1 : ℚ) ^ (k + 1) / ((k : ℚ) + 2)) * gregoryCoeff (m - k))]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -980,7 +990,7 @@ private theorem gregory_boundary_diff_vanish {r : ℕ} (hr1 : 1 ≤ r) {p : ℝ[
 
 private theorem gregoryEndWeight_poly_exact {r N : ℕ} (hN : 1 ≤ N) (hr : r ≤ N)
     {p : ℝ[X]} (hp : p.natDegree ≤ r) :
-    ∑ j : Fin (N + 1), gregoryEndWeight r N j.1 * p.eval (j.1 : ℝ) =
+    ∑ j : Fin (N + 1), gregoryEndWeight r N j.val * p.eval (j.val : ℝ) =
       ∫ x in (0 : ℝ)..(N : ℝ), p.eval x := by
   rw [sum_gregoryEndWeight_mul hN hr (fun t ↦ p.eval t)]
   by_cases hr0 : r = 0
@@ -1100,10 +1110,10 @@ theorem gregoryWeight_symm {p j : ℕ} (_hp : 2 ≤ p) (hj : j ≤ 2 * p - 3) :
 
 /-- The minimal-node Gregory weights for any `p ≥ 2` sum to `2 * p - 3`. -/
 theorem sum_gregoryWeight_eq {p : ℕ} (hp : 2 ≤ p) :
-    ∑ j : Fin (2 * p - 2), gregoryWeight p j.1 = (2 * p - 3 : ℝ) := by
+    ∑ j : Fin (2 * p - 2), gregoryWeight p j.val = (2 * p - 3 : ℝ) := by
   have hcast : 2 * p - 2 = (2 * p - 3) + 1 := by omega
-  have hsum : ∑ j : Fin (2 * p - 2), gregoryWeight p j.1 =
-      ∑ j : Fin ((2 * p - 3) + 1), gregoryEndWeight (p - 2) (2 * p - 3) j.1 * 1 := by
+  have hsum : ∑ j : Fin (2 * p - 2), gregoryWeight p j.val =
+      ∑ j : Fin ((2 * p - 3) + 1), gregoryEndWeight (p - 2) (2 * p - 3) j.val * 1 := by
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ gregoryWeight p j),
       Fin.sum_univ_eq_sum_range (fun j ↦ gregoryEndWeight (p - 2) (2 * p - 3) j * 1), hcast]
     simp [gregoryWeight]
@@ -1118,9 +1128,9 @@ private theorem gregoryWeight_eq_left {p j : ℕ} (hp : 2 ≤ p) (hj : j ≤ p -
     gregoryWeight p j =
       (if j = 0 then (1 / 2 : ℝ) else 1) +
         ∑ k : Fin (p - 2),
-          if j ≤ k.1 + 1 then
-            (-gregoryCoeff (k.1 + 2) : ℝ) * (-1 : ℝ) ^ (k.1 + 1 - j) *
-              (Nat.choose (k.1 + 1) j : ℝ)
+          if j ≤ k.val + 1 then
+            (-gregoryCoeff (k.val + 2) : ℝ) * (-1 : ℝ) ^ (k.val + 1 - j) *
+              (Nat.choose (k.val + 1) j : ℝ)
           else 0 := by
   have hN0 : 2 * p - 3 ≠ 0 := by omega
   have hjN : ¬ 2 * p - 3 < j := by omega
@@ -1134,8 +1144,9 @@ private theorem gregoryWeight_eq_left {p j : ℕ} (hp : 2 ≤ p) (hj : j ≤ p -
       (if j ≤ k then (-gregoryCoeff (k + 1) : ℝ) * (-1 : ℝ) ^ (k - j) * (Nat.choose k j : ℝ)
       else 0) =
       ∑ k : Fin (p - 2),
-        if j ≤ k.1 + 1 then
-          (-gregoryCoeff (k.1 + 2) : ℝ) * (-1 : ℝ) ^ (k.1 + 1 - j) * (Nat.choose (k.1 + 1) j : ℝ)
+        if j ≤ k.val + 1 then
+          (-gregoryCoeff (k.val + 2) : ℝ) * (-1 : ℝ) ^ (k.val + 1 - j) * (Nat.choose (k.val +
+            1) j : ℝ)
         else 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ if j ≤ k + 1 then
       (-gregoryCoeff (k + 2) : ℝ) * (-1 : ℝ) ^ (k + 1 - j) * (Nat.choose (k + 1) j : ℝ) else 0)]
@@ -1152,43 +1163,43 @@ private theorem gregoryWeight_eq_left {p j : ℕ} (hp : 2 ≤ p) (hj : j ≤ p -
 
 /-- Exact left-half Gregory weights for order `p = 2`: `![1 / 2]`. -/
 theorem gregoryWeight_table_two :
-    (fun j : Fin 1 ↦ gregoryWeight 2 j.1) = ![(1 / 2 : ℝ)] := by
+    (fun j : Fin 1 ↦ gregoryWeight 2 j.val) = ![(1 / 2 : ℝ)] := by
   ext j; fin_cases j; simp [gregoryWeight_eq_left]
 /-- Exact left-half Gregory weights for order `p = 3`: `![5 / 12, 13 / 12]`. -/
 theorem gregoryWeight_table_three :
-    (fun j : Fin 2 ↦ gregoryWeight 3 j.1) = ![(5 / 12 : ℝ), 13 / 12] := by
+    (fun j : Fin 2 ↦ gregoryWeight 3 j.val) = ![(5 / 12 : ℝ), 13 / 12] := by
   ext j; fin_cases j <;> simp [gregoryWeight_eq_left] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 4`: `![3 / 8, 7 / 6, 23 / 24]`. -/
 theorem gregoryWeight_table_four :
-    (fun j : Fin 3 ↦ gregoryWeight 4 j.1) = ![(3 / 8 : ℝ), 7 / 6, 23 / 24] := by
+    (fun j : Fin 3 ↦ gregoryWeight 4 j.val) = ![(3 / 8 : ℝ), 7 / 6, 23 / 24] := by
   ext j; fin_cases j <;> simp [gregoryWeight_eq_left, Fin.sum_univ_two] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 5`. -/
 theorem gregoryWeight_table_five :
-    (fun j : Fin 4 ↦ gregoryWeight 5 j.1) =
+    (fun j : Fin 4 ↦ gregoryWeight 5 j.val) =
       ![(251 / 720 : ℝ), 299 / 240, 211 / 240, 739 / 720] := by
   ext j; fin_cases j <;> simp [gregoryWeight_eq_left, Fin.sum_univ_three] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 6`. -/
 theorem gregoryWeight_table_six :
-    (fun j : Fin 5 ↦ gregoryWeight 6 j.1) =
+    (fun j : Fin 5 ↦ gregoryWeight 6 j.val) =
       ![(95 / 288 : ℝ), 317 / 240, 23 / 30, 793 / 720, 157 / 160] := by
   ext j; fin_cases j <;>
     simp [gregoryWeight_eq_left, Fin.sum_univ_four, Nat.choose_succ_succ] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 7`. -/
 theorem gregoryWeight_table_seven :
-    (fun j : Fin 6 ↦ gregoryWeight 7 j.1) =
+    (fun j : Fin 6 ↦ gregoryWeight 7 j.val) =
       ![(19087 / 60480 : ℝ), 84199 / 60480, 18869 / 30240, 37621 / 30240,
         55031 / 60480, 61343 / 60480] := by
   ext j; fin_cases j <;>
     simp [gregoryWeight_eq_left, Fin.sum_univ_five, Nat.choose_succ_succ] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 8`. -/
 theorem gregoryWeight_table_eight :
-    (fun j : Fin 7 ↦ gregoryWeight 8 j.1) = ![(5257 / 17280 : ℝ), 22081 / 15120, 54851 / 120960,
+    (fun j : Fin 7 ↦ gregoryWeight 8 j.val) = ![(5257 / 17280 : ℝ), 22081 / 15120, 54851 / 120960,
       103 / 70, 89437 / 120960, 16367 / 15120, 23917 / 24192] := by
   ext j; fin_cases j <;>
     simp [gregoryWeight_eq_left, Fin.sum_univ_six, Nat.choose_succ_succ] <;> norm_num
 /-- Exact left-half Gregory weights for order `p = 9`. -/
 theorem gregoryWeight_table_nine :
-    (fun j : Fin 8 ↦ gregoryWeight 9 j.1) = ![(1070017 / 3628800 : ℝ), 5537111 / 3628800,
+    (fun j : Fin 8 ↦ gregoryWeight 9 j.val) = ![(1070017 / 3628800 : ℝ), 5537111 / 3628800,
       103613 / 403200, 261115 / 145152, 298951 / 725760, 515677 / 403200, 3349879 / 3628800,
       3662753 / 3628800] := by
   ext j; fin_cases j <;>
@@ -1212,16 +1223,16 @@ theorem UnitRule.cast_def {m n : ℕ} (h : m = n) (Q : UnitRule m) :
 `p ≥ 2`, with equidistant nodes `j / (2p - 3)` and normalized weights
 `gregoryWeight p j / (2p - 3)`. -/
 noncomputable def gregoryUnitRule (p : ℕ) (_hp : 2 ≤ p) : UnitRule (2 * p - 2) where
-  nodes j := (j.1 : ℝ) / ((2 * p - 3 : ℕ) : ℝ)
-  weights j := gregoryWeight p j.1 / ((2 * p - 3 : ℕ) : ℝ)
+  nodes j := (j.val : ℝ) / ((2 * p - 3 : ℕ) : ℝ)
+  weights j := gregoryWeight p j.val / ((2 * p - 3 : ℕ) : ℝ)
 theorem gregoryUnitRule_def (p : ℕ) (hp : 2 ≤ p) :
     gregoryUnitRule p hp =
-      ⟨fun j ↦ (j.1 : ℝ) / ((2 * p - 3 : ℕ) : ℝ),
-        fun j ↦ gregoryWeight p j.1 / ((2 * p - 3 : ℕ) : ℝ)⟩ := rfl
+      ⟨fun j ↦ (j.val : ℝ) / ((2 * p - 3 : ℕ) : ℝ),
+        fun j ↦ gregoryWeight p j.val / ((2 * p - 3 : ℕ) : ℝ)⟩ := rfl
 @[simp, grind =] theorem gregoryUnitRule_nodes (p : ℕ) (hp : 2 ≤ p) (j : Fin (2 * p - 2)) :
-    (gregoryUnitRule p hp).nodes j = (j.1 : ℝ) / ((2 * p - 3 : ℕ) : ℝ) := rfl
+    (gregoryUnitRule p hp).nodes j = (j.val : ℝ) / ((2 * p - 3 : ℕ) : ℝ) := rfl
 @[simp, grind =] theorem gregoryUnitRule_weights (p : ℕ) (hp : 2 ≤ p) (j : Fin (2 * p - 2)) :
-    (gregoryUnitRule p hp).weights j = gregoryWeight p j.1 / ((2 * p - 3 : ℕ) : ℝ) := rfl
+    (gregoryUnitRule p hp).weights j = gregoryWeight p j.val / ((2 * p - 3 : ℕ) : ℝ) := rfl
 /-- The cast nodes of `gregoryUnitRule p hp` coincide with `equidistantUnitNodes (2 * p - 3)`. -/
 theorem gregoryUnitRule_cast_nodes (p : ℕ) (hp : 2 ≤ p) :
     ((gregoryUnitRule p hp).cast (show 2 * p - 2 = (2 * p - 3) + 1 by omega)).nodes =
@@ -1230,7 +1241,7 @@ theorem gregoryUnitRule_cast_nodes (p : ℕ) (hp : 2 ≤ p) :
 /-- Every node of `gregoryUnitRule p hp` (`2 ≤ p`) lies in `[0, 1]`. -/
 theorem isInUnitInterval_gregoryUnitRule (p : ℕ) (hp : 2 ≤ p) :
     (gregoryUnitRule p hp).IsInUnitInterval := by
-  intro j; have hmem := equidistantUnitNodes_mem_Icc (2 * p - 3) ⟨j.1, by omega⟩
+  intro j; have hmem := equidistantUnitNodes_mem_Icc (2 * p - 3) ⟨j.val, by omega⟩
   rw [← gregoryUnitRule_cast_nodes p hp] at hmem; simpa using hmem
 /-- For every `p ≥ 2`, `gregoryUnitRule p hp` is of Lobatto type (`nodes 0 = 0`, `nodes last = 1`).
 -/
@@ -1293,8 +1304,8 @@ private theorem isExactOfDegree_succ_of_symm {n m : ℕ} {Q : UnitRule n}
 private theorem gregoryUnitRule_symm (p : ℕ) (hp : 2 ≤ p) (j : Fin (2 * p - 2)) :
     (gregoryUnitRule p hp).nodes j.rev = 1 - (gregoryUnitRule p hp).nodes j ∧
       (gregoryUnitRule p hp).weights j.rev = (gregoryUnitRule p hp).weights j := by
-  have hjN : j.1 ≤ 2 * p - 3 := by omega
-  have hrev : j.rev.1 = 2 * p - 3 - j.1 := by simp [Fin.val_rev]; omega
+  have hjN : j.val ≤ 2 * p - 3 := by omega
+  have hrev : j.rev.val = 2 * p - 3 - j.val := by simp [Fin.val_rev]; omega
   have hN0 : ((2 * p - 3 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   exact ⟨by simp only [gregoryUnitRule_nodes, hrev, Nat.cast_sub hjN]; field_simp [hN0],
     by simp only [gregoryUnitRule_weights, hrev, gregoryWeight_symm hp hjN]⟩
@@ -1314,7 +1325,7 @@ theorem isExactOfDegree_gregoryUnitRule (p : ℕ) (hp : 2 ≤ p) :
         Polynomial.natDegree_X_le)).trans (by simpa using hq))
     have hqN_exact := gregoryEndWeight_poly_exact hN1 hrN hqN_deg
     have hsum : (gregoryUnitRule p hp).eval (fun t ↦ q.eval t) =
-        (N : ℝ)⁻¹ * ∑ j : Fin (N + 1), gregoryEndWeight (p - 2) N j.1 * qN.eval (j.1 : ℝ) := by
+        (N : ℝ)⁻¹ * ∑ j : Fin (N + 1), gregoryEndWeight (p - 2) N j.val * qN.eval (j.val : ℝ) := by
       rw [UnitRule.eval_apply]
       simp only [gregoryUnitRule_nodes, gregoryUnitRule_weights, smul_eq_mul]
       rw [Fin.sum_univ_eq_sum_range (fun j ↦
@@ -1394,9 +1405,9 @@ theorem isPositive_gregoryUnitRule {p : ℕ} (hp2 : 2 ≤ p) (hp9 : p ≤ 9) :
   intro j
   rw [gregoryUnitRule_weights]
   refine div_pos ?_ (Nat.cast_pos.mpr (by omega))
-  by_cases hj : j.1 ≤ p - 2
+  by_cases hj : j.val ≤ p - 2
   · exact gregoryWeight_pos_left hp2 hp9 hj
-  · rw [← gregoryWeight_symm hp2 (by omega : j.1 ≤ 2 * p - 3)]
+  · rw [← gregoryWeight_symm hp2 (by omega : j.val ≤ 2 * p - 3)]
     exact gregoryWeight_pos_left hp2 hp9 (by omega)
 
 /-- For `2 ≤ p ≤ 9`, the `ℓ¹` weight norm of `gregoryUnitRule p hp2` equals `1`. -/

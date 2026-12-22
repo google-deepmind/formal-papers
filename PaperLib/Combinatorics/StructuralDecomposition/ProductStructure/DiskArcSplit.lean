@@ -13,6 +13,11 @@ splitting on top of `DiskArcDecomp`:
 2. **Initial arc decomposition, bag operations, and arc splitting (`ArcDecomp.init`,
    `ArcDecomp.enlargeLastBag`, `ArcDecomp.mergeLastTwo`, `ArcDecomp.split_same_bag_chord`,
    `ArcDecomp.split_distinct_bags`)**.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

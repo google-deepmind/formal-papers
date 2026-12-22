@@ -37,6 +37,12 @@ under a constant perpendicular magnetic field `B ∈ ℝ`. All declarations use 
 * `isTestFunOn_indicator_of_pairwiseDisjoint`, `countingLe_iSup_of_pairwiseDisjoint`,
   `countingLt_iSup_of_pairwiseDisjoint`, `rieszMean_iSup_of_pairwiseDisjoint`,
   `exists_eigenvalue_eq_max_of_pairwiseDisjoint`: finite disjoint-union spectral decomposition.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,15 +116,16 @@ private theorem abstractMaxMin_mono {R : V → ℝ} {m n : ℕ} (hmn : m ≤ n) 
   refine csSup_le_csSup hbdd ⟨abstractSubspaceInf R ⊤, 0, ⟨w, by simp, 0, by simp, hw0⟩, by simp⟩
     fun _ ⟨F, hker, hF⟩ ↦ ?_
   let F' : V →ₗ[ℂ] (Fin (n - 1) → ℂ) :=
-    { toFun := fun u j ↦ if h : j.1 < m - 1 then F u ⟨j.1, h⟩ else 0
+    { toFun := fun u j ↦ if h : j.val < m - 1 then F u ⟨j.val, h⟩ else 0
       map_add' := fun _ _ ↦ by ext j; simp only [Pi.add_apply]; split_ifs <;> simp
       map_smul' := fun _ _ ↦ by
         ext j; simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]; split_ifs <;> simp }
   have hkerEq : LinearMap.ker F' = LinearMap.ker F := by
     ext u
     simp only [LinearMap.mem_ker, funext_iff, Pi.zero_apply, F', LinearMap.coe_mk, AddHom.coe_mk]
-    exact ⟨fun h k ↦ by simpa [k.isLt] using h ⟨k.1, k.isLt.trans_le (Nat.sub_le_sub_right hmn 1)⟩,
-      fun h j ↦ by split_ifs with hj; exacts [h ⟨j.1, hj⟩, rfl]⟩
+    exact ⟨fun h k ↦ by simpa [k.isLt] using h ⟨k.val, k.isLt.trans_le
+        (Nat.sub_le_sub_right hmn 1)⟩,
+      fun h j ↦ by split_ifs with hj; exacts [h ⟨j.val, hj⟩, rfl]⟩
   exact ⟨F', hkerEq ▸ hker, hkerEq ▸ hF⟩
 
 private theorem abstractMaxMin_anti {V₁ V₂ : Type*} [AddCommGroup V₁] [Module ℂ V₁]
@@ -265,9 +272,9 @@ private theorem exists_disjoint_test_family
         linarith [mem_ball.1 hyj, mem_ball.1 hyk]
       have hdiff : center j - center k = (((j : ℝ) - (k : ℝ)) * (2 * r)) • e₀ := by
         dsimp only [center]; rw [add_sub_add_left_eq_sub, ← sub_smul]; congr 1; ring
-      have hge1 : (1 : ℝ) ≤ |(j.1 : ℝ) - (k.1 : ℝ)| := by
+      have hge1 : (1 : ℝ) ≤ |(j.val : ℝ) - (k.val : ℝ)| := by
         exact_mod_cast (Int.one_le_abs (sub_ne_zero.2 fun h ↦
-          hjk (Fin.ext (Int.natCast_inj.1 h))) : (1 : ℤ) ≤ |(j.1 : ℤ) - (k.1 : ℤ)|)
+          hjk (Fin.ext (Int.natCast_inj.1 h))) : (1 : ℤ) ≤ |(j.val : ℤ) - (k.val : ℤ)|)
       rw [dist_eq_norm, hdiff, norm_smul, he₀, mul_one, Real.norm_eq_abs, abs_mul,
         abs_of_pos (by positivity : (0 : ℝ) < 2 * r)] at hdist; nlinarith
   let bump (j : Fin n) : ContDiffBump (center j) := ⟨r / 4, r / 2, by positivity, by linarith⟩
@@ -797,19 +804,19 @@ theorem eigenvalue_and_counting_of_hilbertBasis
     rw [heig i (eigvec j), hortho i j]; split_ifs <;> ring
   have heq_eig : ∀ k, eigenvalue Ω B (k + 1) = μ k := fun k ↦ by
     obtain ⟨hup, hbdd⟩ := upper_and_bddAbove_of_orthonormal_eigenfamily
-      (Φ := fun i : Fin (k + 1) ↦ eigvec i.1) (ν := fun i : Fin (k + 1) ↦ μ i.1)
-      (M := μ k) (fun i ↦ hmono (Nat.lt_succ_iff.mp i.2))
-      (fun i j ↦ by simpa only [Fin.ext_iff] using hortho i.1 j.1)
-      (fun i j ↦ by simpa only [Fin.ext_iff] using heig_form i.1 j.1)
+      (Φ := fun i : Fin (k + 1) ↦ eigvec i.val) (ν := fun i : Fin (k + 1) ↦ μ i.val)
+      (M := μ k) (fun i ↦ hmono (Nat.lt_succ_iff.mp i.isLt))
+      (fun i j ↦ by simpa only [Fin.ext_iff] using hortho i.val j.val)
+      (fun i j ↦ by simpa only [Fin.ext_iff] using heig_form i.val j.val)
     refine le_antisymm hup ?_; rw [eigenvalue_def, Nat.add_sub_cancel]
     let F₀ : FormDomain Ω B →ₗ[ℂ] (Fin k → ℂ) := LinearMap.pi fun i : Fin k ↦
-      (innerSL ℂ (basis i.1)).toLinearMap.comp (valueCLM Ω B).toLinearMap
+      (innerSL ℂ (basis i.val)).toLinearMap.comp (valueCLM Ω B).toLinearMap
     have heigk_ne : eigvec k ≠ 0 := fun h0 ↦ by
       have h1 := basis.orthonormal.1 k; rw [← hval k, h0, map_zero, norm_zero] at h1; norm_num at h1
     have heigk_ker : eigvec k ∈ LinearMap.ker F₀ := LinearMap.mem_ker.mpr <| funext fun i ↦ by
       simp only [F₀, LinearMap.pi_apply, LinearMap.coe_comp, ContinuousLinearMap.coe_coe,
         comp_apply, innerSL_apply_apply, Pi.zero_apply, hval k]
-      exact basis.orthonormal.2 (ne_of_lt i.2)
+      exact basis.orthonormal.2 (ne_of_lt i.isLt)
     have hker_nt : (LinearMap.ker F₀ : Set _).Nontrivial :=
       ⟨eigvec k, heigk_ker, 0, (LinearMap.ker F₀).zero_mem, heigk_ne⟩
     refine (le_subspaceRayleighInf hker_nt fun v hvF hv0 ↦ ?_).trans

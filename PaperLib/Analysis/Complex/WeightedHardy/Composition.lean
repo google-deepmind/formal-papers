@@ -12,7 +12,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 import PaperLib.Analysis.Complex.WeightedHardy.Kacnelson
 import PaperLib.Analysis.Fourier.HardyComposition
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -53,9 +55,16 @@ spaces `Complex.WeightedHardySpace β` ($H^2(\beta)$).
   `Complex.IsEssentiallyDecreasing.isConditionalMultiplier_of_map_zero`: Closed Graph conditional
   $(w, \varphi)$-multipliers, kernel-ratio norm lower bound, lower-triangularity at $\varphi(0)=0$,
   and Kacnel'son lifting from $H^2(1)$ to $H^2(\beta)$ for origin-fixing symbols.
+
+## References
+
+* J. H. Shapiro, *Composition Operators and Classical Function Theory*, Springer (1993).
+* K. Zhu, *Operator Theory in Function Spaces*, AMS (2007).
+* B. D. MacCluer, J. H. Shapiro, *Angular Derivatives and Compact Composition Operators on the
+  Hardy and Bergman Spaces*, Canad. J. Math. 38 (1986), 878–906.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -68,7 +77,7 @@ namespace Complex
 
 /-- A map `φ : ℂ → ℂ` is a *holomorphic disc self-map* if it is complex-differentiable on
 `Metric.ball (0 : ℂ) 1` and maps `Metric.ball (0 : ℂ) 1` into itself. -/
-def IsDiscSelfMap (φ : ℂ → ℂ) : Prop :=
+@[expose] def IsDiscSelfMap (φ : ℂ → ℂ) : Prop :=
   DifferentiableOn ℂ φ (Metric.ball (0 : ℂ) 1) ∧
     Set.MapsTo φ (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1)
 
@@ -121,7 +130,7 @@ theorem isDiscSelfMap_rotation (u : Circle) : IsDiscSelfMap (fun z : ℂ ↦ (u 
 
 /-- A *nonconstant disc symbol* is a holomorphic self-map `φ` of `Metric.ball (0 : ℂ) 1` taking at
 least one value on `Metric.ball (0 : ℂ) 1` distinct from `φ 0`. -/
-def IsNonconstantDiscSymbol (φ : ℂ → ℂ) : Prop :=
+@[expose] def IsNonconstantDiscSymbol (φ : ℂ → ℂ) : Prop :=
   IsDiscSelfMap φ ∧ ∃ z ∈ Metric.ball (0 : ℂ) 1, φ z ≠ φ 0
 
 theorem isNonconstantDiscSymbol_def (φ : ℂ → ℂ) :
@@ -145,10 +154,13 @@ theorem IsNonconstantDiscSymbol.congr {φ₁ φ₂ : ℂ → ℂ} (hφ₁ : IsNo
   obtain ⟨hs, z, hz, hne⟩ := hφ₁
   exact ⟨hs.congr heq, z, hz, by rwa [← heq hz, ← heq (mem_ball_self zero_lt_one)]⟩
 
-/-- The Möbius disc automorphism `discAutMap a z = (a + z) / (1 + conj a * z)`. -/
-def discAutMap (a z : ℂ) : ℂ := (a + z) / (1 + starRingEnd ℂ a * z)
+/-- The Möbius disc automorphism `discAutMap a z = (a + z) / (1 + conj a * z) =
+Complex.blaschkeFactor (-a) z`. -/
+@[expose] def discAutMap (a z : ℂ) : ℂ := blaschkeFactor (-a) z
 
-theorem discAutMap_def (a z : ℂ) : discAutMap a z = (a + z) / (1 + starRingEnd ℂ a * z) := rfl
+theorem discAutMap_def (a z : ℂ) : discAutMap a z = (a + z) / (1 + starRingEnd ℂ a * z) := by
+  rw [discAutMap, blaschkeFactor_def, map_neg, neg_mul, sub_neg_eq_add, sub_neg_eq_add,
+    add_comm a z]
 
 @[simp, grind =] theorem discAutMap_zero_left (z : ℂ) : discAutMap 0 z = z := by simp [discAutMap]
 
@@ -157,50 +169,29 @@ theorem discAutMap_def (a z : ℂ) : discAutMap a z = (a + z) / (1 + starRingEnd
 @[simp] theorem discAutMap_apply_neg_self (a : ℂ) : discAutMap a (-a) = 0 := by simp [discAutMap]
 
 /-- Identification of `discAutMap a z` with `blaschkeFactor (-a) z`. -/
-theorem discAutMap_eq_blaschkeFactor_neg (a z : ℂ) : discAutMap a z = blaschkeFactor (-a) z := by
-  rw [discAutMap_def, blaschkeFactor_def, sub_neg_eq_add, map_neg, neg_mul, sub_neg_eq_add,
-    add_comm z a]
+theorem discAutMap_eq_blaschkeFactor_neg (a z : ℂ) : discAutMap a z = blaschkeFactor (-a) z := rfl
 
 /-- When `‖a‖ < 1`, `discAutMap a` is analytic on neighborhoods of `Metric.closedBall (0 : ℂ) 1`. -/
 theorem analyticOnNhd_discAutMap_closedBall {a : ℂ} (ha : ‖a‖ < 1) :
-    AnalyticOnNhd ℂ (discAutMap a) (Metric.closedBall (0 : ℂ) 1) := by
-  rw [funext (discAutMap_eq_blaschkeFactor_neg a)]
-  exact (analyticOnNhd_blaschkeFactor (-a)).mono fun z hz ↦
-    closedBall_subset_setOf_conj_mul_ne_one
-      (isUnitDiscBlaschkeZeros_singleton.mpr (by simpa using ha)) hz (-a)
-      (Multiset.mem_singleton_self _)
+    AnalyticOnNhd ℂ (discAutMap a) (Metric.closedBall (0 : ℂ) 1) :=
+  analyticOnNhd_blaschkeFactor_closedBall (by simpa using ha)
 
 /-- Inverse law `discAutMap (-a) (discAutMap a z) = z` on `Metric.ball (0 : ℂ) 1`. -/
 theorem discAutMap_neg_discAutMap {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     discAutMap (-a) (discAutMap a z) = z := by
-  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-  have hden : 1 + starRingEnd ℂ a * z ≠ 0 := fun h0 ↦ by
-    have h1 : ‖starRingEnd ℂ a * z‖ = 1 := by
-      rw [eq_neg_of_add_eq_zero_right h0, norm_neg, norm_one]
-    rw [norm_mul, Complex.norm_conj] at h1; nlinarith [norm_nonneg a, norm_nonneg z]
-  have ha2 : (1 : ℂ) - a * starRingEnd ℂ a ≠ 0 := by
-    rw [Complex.mul_conj, ← Complex.ofReal_one, ← Complex.ofReal_sub]
-    exact Complex.ofReal_ne_zero.mpr (by rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg a])
-  rw [discAutMap_def, discAutMap_def, map_neg, neg_mul]
-  have hnum : -a + (a + z) / (1 + starRingEnd ℂ a * z) =
-      z * (1 - a * starRingEnd ℂ a) / (1 + starRingEnd ℂ a * z) := by
-    rw [add_div' _ _ _ hden]; congr 1; ring
-  have hden2 : 1 + -(starRingEnd ℂ a * ((a + z) / (1 + starRingEnd ℂ a * z))) =
-      (1 - a * starRingEnd ℂ a) / (1 + starRingEnd ℂ a * z) := by
-    rw [← sub_eq_add_neg, mul_div_assoc', sub_div' hden]; congr 1; ring
-  rw [hnum, hden2, div_div_div_cancel_right₀ hden, mul_div_cancel_right₀ z ha2]
+  simpa [discAutMap] using
+    blaschkeFactor_comp_neg (a := a) ha (ball_subset_closedBall hz)
 
 /-- Symmetric involution `discAutMap a (discAutMap (-a) z) = z` on `Metric.ball (0 : ℂ) 1`. -/
 theorem discAutMap_discAutMap_neg {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     discAutMap a (discAutMap (-a) z) = z := by
-  simpa only [neg_neg] using discAutMap_neg_discAutMap (a := -a) (by simpa using ha) hz
+  simpa [discAutMap] using
+    blaschkeFactor_neg_comp (a := a) ha (ball_subset_closedBall hz)
 
 /-- For `‖a‖ < 1`, `discAutMap a` is a holomorphic disc self-map. -/
 theorem isDiscSelfMap_discAutMap {a : ℂ} (ha : ‖a‖ < 1) : IsDiscSelfMap (discAutMap a) :=
-  ⟨((analyticOnNhd_discAutMap_closedBall ha).mono ball_subset_closedBall).differentiableOn,
-   fun z hz ↦ by
-     rw [mem_ball_zero_iff, discAutMap_eq_blaschkeFactor_neg]
-     exact norm_blaschkeFactor_lt_one (by simpa using ha) hz⟩
+  ⟨differentiableOn_blaschkeFactor_ball (by simpa using ha),
+   mapsTo_ball_blaschkeFactor (by simpa using ha)⟩
 
 /-- For `‖a‖ < 1`, `discAutMap a` is a nonconstant disc symbol. -/
 theorem isNonconstantDiscSymbol_discAutMap {a : ℂ} (ha : ‖a‖ < 1) :
@@ -211,7 +202,7 @@ theorem isNonconstantDiscSymbol_discAutMap {a : ℂ} (ha : ‖a‖ < 1) :
   · exact ⟨-a, by simpa using ha, by simp [Ne.symm ha0]⟩
 
 /-- The canonical origin-fixing factor `originFactor φ z = discAutMap (-φ 0) (φ z)` of a map `φ`. -/
-def originFactor (φ : ℂ → ℂ) (z : ℂ) : ℂ := discAutMap (-φ 0) (φ z)
+@[expose] def originFactor (φ : ℂ → ℂ) (z : ℂ) : ℂ := discAutMap (-φ 0) (φ z)
 
 theorem originFactor_def (φ : ℂ → ℂ) (z : ℂ) : originFactor φ z = discAutMap (-φ 0) (φ z) := rfl
 
@@ -245,7 +236,7 @@ theorem IsDiscSelfMap.isNonconstantDiscSymbol_originFactor_iff {φ : ℂ → ℂ
 
 /-- `MapsToWeightedHardy β φ` asserts that precomposition with `φ` maps `WeightedHardySpace β`
 into itself on `Metric.ball (0 : ℂ) 1`. -/
-def MapsToWeightedHardy (β : ℕ → ℝ) [IsDiscWeight β] (φ : ℂ → ℂ) : Prop :=
+@[expose] def MapsToWeightedHardy (β : ℕ → ℝ) [IsDiscWeight β] (φ : ℂ → ℂ) : Prop :=
   ∀ f : WeightedHardySpace β, ∃ g : WeightedHardySpace β, Set.EqOn g (f ∘ φ) (Metric.ball (0 : ℂ) 1)
 
 theorem mapsToWeightedHardy_def (β : ℕ → ℝ) [IsDiscWeight β] (φ : ℂ → ℂ) :
@@ -532,33 +523,38 @@ def discAutCompositionEquiv (β : ℕ → ℝ) [IsDiscWeight β] {a : ℂ}
     (ha : ‖a‖ < 1) (hmap : MapsToWeightedHardy β (discAutMap a))
     (hmap_neg : MapsToWeightedHardy β (discAutMap (-a))) :
     WeightedHardySpace β ≃L[ℂ] WeightedHardySpace β :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (compositionCLM β (isDiscSelfMap_discAutMap ha) hmap)
     (compositionCLM β (isDiscSelfMap_discAutMap (by simpa using ha)) hmap_neg)
-    (fun f ↦ ext fun z hz ↦ by
-      have ha' : ‖-a‖ < 1 := by simpa using ha
-      rw [compositionCLM_apply_of_mem β _ hmap_neg _ hz,
-        compositionCLM_apply_of_mem β _ hmap f ((isDiscSelfMap_discAutMap ha').2 hz),
-        discAutMap_discAutMap_neg ha hz])
-    (fun f ↦ ext fun z hz ↦ by
-      rw [compositionCLM_apply_of_mem β _ hmap _ hz,
+    (ContinuousLinearMap.ext fun f ↦ ext fun z hz ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        compositionCLM_apply_of_mem β _ hmap _ hz,
         compositionCLM_apply_of_mem β _ hmap_neg f ((isDiscSelfMap_discAutMap ha).2 hz),
         discAutMap_neg_discAutMap ha hz])
+    (ContinuousLinearMap.ext fun f ↦ ext fun z hz ↦ by
+      have ha' : ‖-a‖ < 1 := by simpa using ha
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        compositionCLM_apply_of_mem β _ hmap_neg _ hz,
+        compositionCLM_apply_of_mem β _ hmap f ((isDiscSelfMap_discAutMap ha').2 hz),
+        discAutMap_discAutMap_neg ha hz])
 
 theorem discAutCompositionEquiv_def (β : ℕ → ℝ) [IsDiscWeight β] {a : ℂ}
     (ha : ‖a‖ < 1) (hmap : MapsToWeightedHardy β (discAutMap a))
     (hmap_neg : MapsToWeightedHardy β (discAutMap (-a))) :
     (discAutCompositionEquiv β ha hmap hmap_neg :
       WeightedHardySpace β →L[ℂ] WeightedHardySpace β) =
-      compositionCLM β (isDiscSelfMap_discAutMap ha) hmap := rfl
+      compositionCLM β (isDiscSelfMap_discAutMap ha) hmap := by
+  unfold discAutCompositionEquiv
+  rfl
 
 @[simp, grind =] theorem discAutCompositionEquiv_apply_of_mem
     (β : ℕ → ℝ) [IsDiscWeight β] {a : ℂ} (ha : ‖a‖ < 1)
     (hmap : MapsToWeightedHardy β (discAutMap a))
     (hmap_neg : MapsToWeightedHardy β (discAutMap (-a)))
     (f : WeightedHardySpace β) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    discAutCompositionEquiv β ha hmap hmap_neg f z = f (discAutMap a z) :=
-  compositionCLM_apply_of_mem β (isDiscSelfMap_discAutMap ha) hmap f hz
+    discAutCompositionEquiv β ha hmap hmap_neg f z = f (discAutMap a z) := by
+  unfold discAutCompositionEquiv
+  exact compositionCLM_apply_of_mem β (isDiscSelfMap_discAutMap ha) hmap f hz
 
 @[simp] theorem discAutCompositionEquiv_symm_apply_of_mem
     (β : ℕ → ℝ) [IsDiscWeight β] {a : ℂ} (ha : ‖a‖ < 1)
@@ -566,8 +562,9 @@ theorem discAutCompositionEquiv_def (β : ℕ → ℝ) [IsDiscWeight β] {a : �
     (hmap_neg : MapsToWeightedHardy β (discAutMap (-a)))
     (f : WeightedHardySpace β) {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     (discAutCompositionEquiv β ha hmap hmap_neg).symm f z =
-      f (discAutMap (-a) z) :=
-  compositionCLM_apply_of_mem β (isDiscSelfMap_discAutMap (by simpa using ha)) hmap_neg f hz
+      f (discAutMap (-a) z) := by
+  unfold discAutCompositionEquiv
+  exact compositionCLM_apply_of_mem β (isDiscSelfMap_discAutMap (by simpa using ha)) hmap_neg f hz
 
 /-- Adjoint action `(compositionCLM β hφ hmap).adjoint K_z = K_{φ z}`. -/
 @[simp] theorem adjoint_compositionCLM_reproducingKernel (β : ℕ → ℝ) [IsDiscWeight β] {φ : ℂ → ℂ}
@@ -830,7 +827,7 @@ theorem IsEssentiallyDecreasing.mapsToWeightedHardy_of_map_zero {β : ℕ → �
 
 /-- A function `w : ℂ → ℂ` is a *weighted multiplier* on `WeightedHardySpace β` if it is
 holomorphic on `ball 0 1` and pointwise multiplication by `w` preserves `WeightedHardySpace β`. -/
-def IsWeightedMultiplier (β : ℕ → ℝ) [IsDiscWeight β] (w : ℂ → ℂ) : Prop :=
+@[expose] def IsWeightedMultiplier (β : ℕ → ℝ) [IsDiscWeight β] (w : ℂ → ℂ) : Prop :=
   DifferentiableOn ℂ w (Metric.ball (0 : ℂ) 1) ∧ ∀ f : WeightedHardySpace β,
     ∃ g : WeightedHardySpace β, Set.EqOn g (fun z ↦ w z * f z) (Metric.ball (0 : ℂ) 1)
 
@@ -920,7 +917,7 @@ theorem IsWeightedMultiplier.isBoundedHolomorphicOn {β : ℕ → ℝ} [IsDiscWe
 namespace WeightedHardySpace
 
 /-- Canonical embedding of a weighted multiplier symbol into `HInftyBanachAlg (ball 0 1)`. -/
-def multiplierToHInfty (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ → ℂ}
+@[expose] def multiplierToHInfty (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ → ℂ}
     (hw : IsWeightedMultiplier β w) : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) :=
   toHInftyBanachAlg hw.isBoundedHolomorphicOn
 
@@ -930,13 +927,13 @@ theorem multiplierToHInfty_def (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ →
 
 @[simp, grind =] theorem coe_multiplierToHInfty_apply (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ → ℂ}
     (hw : IsWeightedMultiplier β w) (z : Metric.ball (0 : ℂ) 1) :
-    (multiplierToHInfty β hw).1 z = w z.1 := rfl
+    (multiplierToHInfty β hw).val z = w z.val := rfl
 
 /-- Supremum norm bound `‖multiplierToHInfty β hw‖ ≤ ‖multiplierCLM β hw‖`. -/
 theorem norm_multiplierToHInfty_le (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ → ℂ}
     (hw : IsWeightedMultiplier β w) : ‖multiplierToHInfty β hw‖ ≤ ‖multiplierCLM β hw‖ :=
   (BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun z ↦
-    norm_apply_le_norm_multiplierCLM β hw z.2
+    norm_apply_le_norm_multiplierCLM β hw z.property
 
 /-- Taylor coefficient formula for `multiplierCLM β hw (monomial β n)`. -/
 theorem coeff_multiplierCLM_monomial (β : ℕ → ℝ) [IsDiscWeight β] {w : ℂ → ℂ}
@@ -1143,14 +1140,15 @@ theorem norm_multiplierCLM_le_of_antitone {β : ℕ → ℝ} [IsDiscWeight β]
 /-- Every `W : HInftyBanachAlg (ball 0 1)` acts as a bounded multiplier under `β m ≤ C * β n`. -/
 theorem isWeightedMultiplier_bcfZeroExtend_of_le_mul {β : ℕ → ℝ} [IsDiscWeight β] {C : ℝ}
     (hC : 1 ≤ C) (hle : ∀ ⦃n m : ℕ⦄, n ≤ m → β m ≤ C * β n)
-    (W : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) : IsWeightedMultiplier β (bcfZeroExtend W.1) :=
-  isWeightedMultiplier_of_le_mul_of_norm_le hC hle W.2 fun z _ ↦ norm_bcfZeroExtend_le_norm W z
+    (W : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) : IsWeightedMultiplier β (bcfZeroExtend W.val) :=
+  isWeightedMultiplier_of_le_mul_of_norm_le hC hle W.property fun z _ ↦ norm_bcfZeroExtend_le_norm
+      W z
 
 /-- Operator-norm bound `‖multiplierCLM β hw‖ ≤ Real.sqrt C * ‖W‖` for `W : HInftyBanachAlg`. -/
 theorem norm_multiplierCLM_bcfZeroExtend_le_of_le_mul {β : ℕ → ℝ} [IsDiscWeight β] {C : ℝ}
     (hC : 1 ≤ C) (hle : ∀ ⦃n m : ℕ⦄, n ≤ m → β m ≤ C * β n)
     (W : HInftyBanachAlg (Metric.ball (0 : ℂ) 1))
-    (hw : IsWeightedMultiplier β (bcfZeroExtend W.1)) :
+    (hw : IsWeightedMultiplier β (bcfZeroExtend W.val)) :
     ‖multiplierCLM β hw‖ ≤ Real.sqrt C * ‖W‖ :=
   norm_multiplierCLM_le_of_le_mul hC hle hw fun z _ ↦ norm_bcfZeroExtend_le_norm W z
 
@@ -1168,7 +1166,7 @@ theorem IsEssentiallyDecreasing.isWeightedMultiplier_iff_isBoundedHolomorphicOn
 
 /-- `IsConditionalMultiplier β φ w` asserts that `w` is holomorphic on `ball 0 1` and
 `f ↦ (z ↦ w z * f (φ z))` maps `WeightedHardySpace β` into itself on `ball 0 1`. -/
-def IsConditionalMultiplier (β : ℕ → ℝ) [IsDiscWeight β] (φ w : ℂ → ℂ) : Prop :=
+@[expose] def IsConditionalMultiplier (β : ℕ → ℝ) [IsDiscWeight β] (φ w : ℂ → ℂ) : Prop :=
   DifferentiableOn ℂ w (Metric.ball (0 : ℂ) 1) ∧ ∀ f : WeightedHardySpace β,
     ∃ g : WeightedHardySpace β, Set.EqOn g (fun z ↦ w z * f (φ z)) (Metric.ball (0 : ℂ) 1)
 

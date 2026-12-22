@@ -65,6 +65,8 @@ $a_j > 0$ and an unknown common noise scale $\sigma \ge 0$, under standard Lean 
   Statistics, Springer, New York, DOI `10.1007/978-1-4757-1862-1`.
 * E. L. Lehmann and J. P. Romano (2005), *Testing Statistical Hypotheses*, 3rd ed., Springer Texts
   in Statistics, Springer, New York, DOI `10.1007/0-387-27605-x`.
+* Hao Huang, Zelda B. Zabinsky, *Non-linear Multi-objective Optimization with Probabilistic
+  Branch and Bound*, arXiv:2506.04554 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -528,7 +530,7 @@ theorem indepFun_pooledWeightedSampleVar_stageOneMean_and_stageTwo
   let fVar : Mᗮ → ℝ := fun q ↦ σ ^ 2 * ((Fintype.card ι * (r₀ - 1) : ℕ) : ℝ)⁻¹ * ‖q‖ ^ 2
   have hfMean : Measurable fMean := measurable_pi_iff.mpr fun j ↦
     measurable_const.add (measurable_const.mul ((measurable_pi_apply (j, h0)).comp
-      ((PiLp.continuous_ofLp 2 _).measurable.comp continuous_subtype_val.measurable)))
+      ((PiLp.continuous_ofLp 2 _).measurable.comp continuous_subtypeVal.measurable)))
   have hfVar : Measurable fVar := measurable_const.mul (continuous_norm.measurable.pow_const 2)
   refine (indepFun_snd_prod_of_indepFun_comp hU_meas hW_meas
     (hfMean.comp M.orthogonalProjectionOnto.continuous.measurable)
@@ -573,7 +575,7 @@ theorem indepFun_stageOne_stageTwoInnovations
   let h0 : Fin r₀ := ⟨0, by omega⟩
   have hprojM : Measurable fun u ↦
       (M.orthogonalProjectionOnto u : EuclideanSpace ℝ (ι × Fin r₀)) :=
-    continuous_subtype_val.measurable.comp M.orthogonalProjectionOnto.continuous.measurable
+    continuous_subtypeVal.measurable.comp M.orthogonalProjectionOnto.continuous.measurable
   let fg : EuclideanSpace ℝ (ι × Fin r₀) → (ι → ℝ) × ℝ := fun u ↦
     (fun j ↦ μ j + √(a j) * σ *
       (M.orthogonalProjectionOnto u : EuclideanSpace ℝ (ι × Fin r₀)) (j, h0),
@@ -643,7 +645,7 @@ private lemma chiSquaredMeasure_real_Iic_le {ν c : ℝ} (hν : 1 ≤ ν) (hc : 
     show 1 - 2 * t = 1 + u⁻¹ by simp only [t]; ring] at hchern
   have hexp_half : Real.exp (1 / 2) ≤ 2 := by
     have hsq : Real.exp (1 / 2) ^ 2 < 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
+      rw [← exp_natCast_mul]; norm_num; exact lt_trans Real.exp_one_lt_d9 (by norm_num)
     nlinarith [Real.exp_pos (1 / 2)]
   have hrpow : (1 + u⁻¹) ^ (-(ν / 2)) ≤ √u := by
     have h1u : 1 ≤ 1 + u⁻¹ := by have : 0 < u⁻¹ := inv_pos.mpr hu; linarith

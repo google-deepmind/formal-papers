@@ -54,6 +54,12 @@ reparametrization $dt / ds = 4 \|w(s)\|^2$:
 - `Dynamics.exists_isRTBPLeviCivitaSolutionOn_of_collision`,
   `Dynamics.exists_isHillLeviCivitaSolutionOn_of_collision`: reverse synodic-to-regularized
   collision-to-collision trajectory lift with launch angle $\theta_0 \in [0, \pi)$.
+
+## References
+
+* Tere M-Seara, Mercè Ollé, Óscar Rodríguez, Jaume Soler, *Generalised analytical results on
+  $n$-ejection-collision orbits in the RTBP. Analysis of bifurcations*, arXiv:2203.02950 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,18 +507,18 @@ private lemma leviCivita_lift_core {T_max C₀ R₀ : ℝ} {P₀ : E₂} {V W : 
      (by simpa [hτS] using hτ_mono (Ioo_subset_Icc_self hs) ⟨hS_pos.le, le_rfl⟩ hs.2)⟩
   have hτ_cont : ContinuousOn τ (Icc 0 S_max) := by
     let e : Icc 0 T_max ≃ Icc 0 S_max :=
-      { toFun := fun t ↦ ⟨S_of t.1,
-          ⟨(by simpa [hS0] using hS_mono.monotoneOn ⟨le_rfl, hT.le⟩ t.2 t.2.1),
-           hS_mono.monotoneOn t.2 ⟨hT.le, le_rfl⟩ t.2.2⟩⟩
-        invFun := fun s ↦ ⟨τ s.1, (hτ_right s.1 s.2).1⟩
-        left_inv := fun t ↦ Subtype.ext (hτ_left t.1 t.2)
-        right_inv := fun s ↦ Subtype.ext (hτ_right s.1 s.2).2 }
+      { toFun := fun t ↦ ⟨S_of t.val,
+          ⟨(by simpa [hS0] using hS_mono.monotoneOn ⟨le_rfl, hT.le⟩ t.property t.property.1),
+           hS_mono.monotoneOn t.property ⟨hT.le, le_rfl⟩ t.property.2⟩⟩
+        invFun := fun s ↦ ⟨τ s.val, (hτ_right s.val s.property).1⟩
+        left_inv := fun t ↦ Subtype.ext (hτ_left t.val t.property)
+        right_inv := fun s ↦ Subtype.ext (hτ_right s.val s.property).2 }
     have : CompactSpace (Icc 0 T_max) :=
       isCompact_iff_compactSpace.mp (isCompact_Icc (a := (0 : ℝ)) (b := T_max))
     have he_cont : Continuous e :=
       Continuous.subtype_mk (continuousOn_iff_continuous_domRestrict.mp hS_cont) _
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtype_val.comp he_cont.homeoOfEquivCompactToT2.symm.continuous
+    exact continuous_subtypeVal.comp he_cont.homeoOfEquivCompactToT2.symm.continuous
   have hτ_deriv : ∀ s ∈ Ioo 0 S_max, HasDerivAt τ (4 * ‖z (τ s)‖) s := fun s hs ↦ by
     have ht := hτ_oo s hs
     refine (HasDerivAt.of_local_left_inverse (hτ_cont.continuousAt (Icc_mem_nhds hs.1 hs.2))

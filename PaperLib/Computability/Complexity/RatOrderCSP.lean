@@ -2,15 +2,16 @@ module
 
 public import PaperLib.Computability.Complexity.DisjointCSPCombination
 public import PaperLib.Logic.Temporal.Operations
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Finite
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListLookup
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List.Size
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Linarith
+import PaperLib.Computability.Complexity.BinaryArith.Basic
+import PaperLib.Computability.Complexity.BinaryArith.PolyTime
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Polynomial-Time Tractability of $(\mathbb{Q}; <)$
@@ -18,7 +19,7 @@ import Mathlib.Tactic.Linarith
 This module defines the canonical relational signature and structure for $(\mathbb{Q}; <)$
 (`RatLtRel`, `RatLtLang`, `ratLtStructure`), establishes its basic temporal and polymorphism
 properties, and proves unconditionally under standard Lean axioms that `StructureCSP RatLtLang ℚ`
-belongs to `Cslib.Complexity.P` via a capped Bellman–Ford rank fixed-point iteration.
+belongs to `Computability.InP` via a capped Bellman–Ford rank fixed-point iteration.
 
 ## Main definitions
 
@@ -30,7 +31,7 @@ belongs to `Cslib.Complexity.P` via a capped Bellman–Ford rank fixed-point ite
 * `PaperLib.CSP.isTemporalStructure_ratLt`, `PaperLib.CSP.isFOExpansionOfRatLt_ratLt`,
   `PaperLib.CSP.hasBinaryInjectivePolymorphism_ratLt`: model-theoretic and polymorphism properties
   of $(\mathbb{Q}; <)$.
-* `PaperLib.CSP.structureCSP_ratLt_mem_P`: `StructureCSP RatLtLang ℚ ∈ P`.
+* `PaperLib.CSP.structureCSP_ratLt_mem_P`: `StructureCSP RatLtLang ℚ` lies in `Computability.InP`.
 
 ## References
 
@@ -44,8 +45,9 @@ public section
 
 namespace PaperLib.CSP
 
-open FirstOrder FirstOrder.Language Cslib.Logic Cslib.Logic.PL Cslib.Complexity
-open Turing.MultiTapeTM PaperLib.ModelTheory PaperLib.UniversalAlgebra PaperLib.Temporal
+open FirstOrder FirstOrder.Language _root_.Computability
+open PaperLib.Computability PaperLib.Computability.PolyCombinators
+open PaperLib.ModelTheory PaperLib.UniversalAlgebra PaperLib.Temporal
 
 /-- Relation symbols of the canonical strict linear order signature `(<)`. -/
 inductive RatLtRel : ℕ → Type where
@@ -101,6 +103,20 @@ theorem hasBinaryInjectivePolymorphism_ratLt : HasBinaryInjectivePolymorphism Ra
     (isStructurePolymorphism_iff_forall_rel (L := RatLtLang) (f := opLex)).mpr
       fun {k} r => by cases r; exact isPolymorphism_opLex_relLt⟩
 
+private theorem length_frameBits_eq (w : List Bool) :
+    (frameBits w).length = 2 * w.length + 1 := by
+  induction w with
+  | nil => rfl
+  | cons b bs ih => simp [frameBits_cons, ih]; omega
+
+private theorem length_le_encList {α : Type} (e : α ↪ List Bool) (l : List α) :
+    l.length ≤ (encList e l).length := by
+  induction l with
+  | nil => simp [encList_nil]
+  | cons a as ih =>
+    rw [encList_cons, List.length_append, length_frameBits_eq, List.length_cons]
+    omega
+
 /-- The number of variable occurrences in a CSP instance is bounded by the bit-length of its
 encoding. -/
 theorem length_cspVars_le_length_encCSP {Rel : Type} (encRel : Rel ↪ List Bool)
@@ -110,13 +126,13 @@ theorem length_cspVars_le_length_encCSP {Rel : Type} (encRel : Rel ↪ List Bool
   | cons c F ih =>
     have hc : c.scope.length ≤ (encConstraint encRel encNat c).length := by
       have h1 : c.scope.length ≤ (encList encNat c.scope).length :=
-        SizedListEncoding.length_le (encA := encNat) (encL := encList encNat) c.scope
-      simp only [encConstraint_apply, length_encPair]
+        length_le_encList encNat c.scope
+      simp only [encConstraint_apply, encPair_apply, List.length_append]
       omega
     have hcons : (encCSP encRel encNat (c :: F)).length =
         2 * (encConstraint encRel encNat c).length + 1 + (encCSP encRel encNat F).length := by
       change (encList (encConstraint encRel encNat) (c :: F)).length = _
-      rw [encList_cons, List.length_append, length_frame]
+      rw [encList_cons, List.length_append, length_frameBits_eq]; rfl
     have hvars_cons : (CSP.vars (c :: F)).length = c.scope.length + (CSP.vars F).length := by
       simp [CSP.vars]
     omega
@@ -216,8 +232,15 @@ private def ratLtFinalState (F : CSP (AtomSym RatLtLang) ℕ) :
     CSP (AtomSym RatLtLang) ℕ × List ℕ :=
   ratLtRelaxStep^[F.vars.length * F.vars.length] (F, ratLtInitRank F)
 
+private def cspValidArity {Rel V : Type*} (arity : Rel → ℕ) (F : CSP Rel V) : Bool :=
+  F.all fun c => decide (c.scope.length = arity c.rel)
+
+private theorem cspValidArity_eq_true_iff {Rel V : Type*} (arity : Rel → ℕ) (F : CSP Rel V) :
+    cspValidArity arity F = true ↔ F.WellFormed arity := by
+  simp [cspValidArity, CSP.WellFormed]
+
 private def ratLtDec (F : CSP (AtomSym RatLtLang) ℕ) : Bool :=
-  CSP.validArity atomArity F && F.all (ratLtCheckConstraint F.vars (ratLtFinalState F).2)
+  cspValidArity atomArity F && F.all (ratLtCheckConstraint F.vars (ratLtFinalState F).2)
 
 private theorem ratLtRelaxStep_iter_inv (F : CSP (AtomSym RatLtLang) ℕ) (i : ℕ) :
     (ratLtRelaxStep^[i] (F, ratLtInitRank F)).1 = F ∧
@@ -236,233 +259,381 @@ private theorem ratLtRelaxStep_iter_inv (F : CSP (AtomSym RatLtLang) ℕ) (i : �
     obtain ⟨v, _, rfl⟩ := hx
     exact Nat.min_le_left _ _
 
+private theorem ptBitsEq {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → List Bool}
+    (hf : ComputableInPolyTime ea id f) (hg : ComputableInPolyTime ea id g) :
+    ComputableInPolyTime ea encodeBool (fun x => decide (f x = g x)) := by
+  have hbit : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool
+      (fun q : α × ℕ => (f q.1).getD q.2 false == (g q.1).getD q.2 false) :=
+    (pget_d (pfst.comp hf) psnd).beq_bool (pget_d (pfst.comp hg) psnd)
+  exact ((peq (plen hf) (plen hg)).and ((plen hf).forall_lt hbit)).of_eq fun x => by
+    apply Bool.eq_iff_iff.mpr
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, beq_iff_eq]
+    constructor
+    · rintro ⟨hlen, hb⟩
+      refine List.ext_getElem hlen fun i hi₁ hi₂ => ?_
+      have h := hb i hi₁
+      rwa [List.getD_eq_getElem _ _ hi₁, List.getD_eq_getElem _ _ hi₂] at h
+    · intro h; rw [h]; exact ⟨rfl, fun _ _ => rfl⟩
+
+private theorem idxOf_le_of_getElem_eq (l : List ℕ) (v : ℕ) :
+    ∀ j (hj : j < l.length), l[j] = v → l.idxOf v ≤ j := by
+  induction l with
+  | nil => intro j hj; simp at hj
+  | cons a as ih =>
+    intro j hj heq
+    cases j with
+    | zero =>
+      simp only [List.getElem_cons_zero] at heq
+      subst heq; simp [List.idxOf_cons_self]
+    | succ j =>
+      simp only [List.getElem_cons_succ] at heq
+      by_cases hav : a = v
+      · subst hav; simp [List.idxOf_cons_self]
+      · rw [List.idxOf_cons_ne _ hav]
+        exact Nat.succ_le_succ (ih j (Nat.lt_of_succ_lt_succ hj) heq)
+
+private theorem idxOf_eq_length_of_not_mem (l : List ℕ) (v : ℕ) (hv : v ∉ l) :
+    l.idxOf v = l.length := by
+  induction l with
+  | nil => rfl
+  | cons a as ih =>
+    have hne : a ≠ v := fun h => hv (h ▸ List.mem_cons_self)
+    have hmem : v ∉ as := fun h => hv (List.mem_cons_of_mem a h)
+    rw [List.idxOf_cons_ne _ hne, List.length_cons, ih hmem]
+
+private theorem idxOf_eq_count_range (l : List ℕ) (v : ℕ) :
+    ((List.range l.length).filter fun i =>
+      (List.range (i + 1)).all fun j => !decide (l.getD j 0 = v)).length = l.idxOf v := by
+  by_cases hv : v ∈ l
+  · have hk : l.idxOf v < l.length := List.idxOf_lt_length_iff.mpr hv
+    have hfilt : (List.range l.length).filter
+        (fun i => (List.range (i + 1)).all fun j => !decide (l.getD j 0 = v)) =
+        (List.range l.length).filter (fun i => decide (i < l.idxOf v)) := by
+      refine List.filter_congr fun i hi => ?_
+      have hi_lt : i < l.length := List.mem_range.mp hi
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true', decide_eq_false_iff_not,
+        decide_eq_true_eq]
+      constructor
+      · intro hall
+        by_contra hge
+        have hle : l.idxOf v ≤ i := Nat.le_of_not_lt hge
+        have hne := hall (l.idxOf v) (by omega)
+        rw [List.getD_eq_getElem _ _ hk, List.getElem_idxOf hk] at hne
+        exact hne rfl
+      · intro hilt j hj
+        have hj_lt : j < l.length := by omega
+        rw [List.getD_eq_getElem _ _ hj_lt]
+        intro heq
+        have hle := idxOf_le_of_getElem_eq l v j hj_lt heq
+        omega
+    rw [hfilt, length_filter_range_lt l.length (l.idxOf v) (le_of_lt hk)]
+  · have hfilt : (List.range l.length).filter
+        (fun i => (List.range (i + 1)).all fun j => !decide (l.getD j 0 = v)) =
+        List.range l.length := by
+      refine List.filter_eq_self.mpr fun i hi => ?_
+      have hi_lt : i < l.length := List.mem_range.mp hi
+      simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true', decide_eq_false_iff_not]
+      intro j hj
+      have hj_lt : j < l.length := by omega
+      rw [List.getD_eq_getElem _ _ hj_lt]
+      intro heq
+      exact hv (heq ▸ List.getElem_mem hj_lt)
+    rw [hfilt, List.length_range, idxOf_eq_length_of_not_mem l v hv]
+
+private theorem computableInPolyTime_idxOf_binNatList :
+    ComputableInPolyTime (encodeProdList encodeBinaryNatList encodeBinaryNat) unaryUnit
+      (fun p : List ℕ × ℕ => p.1.idxOf p.2) := by
+  let encLV := encodeProdList encodeBinaryNatList encodeBinaryNat
+  let encLVI := encodeProdList encLV unaryUnit
+  have hLen : ComputableInPolyTime encLV unaryUnit (fun p : List ℕ × ℕ => p.1.length) :=
+    pfst.comp computableInPolyTime_length_binNatList
+  have hPred : ComputableInPolyTime encLVI encodeBool
+      (fun q : (List ℕ × ℕ) × ℕ =>
+        (List.range (q.2 + 1)).all fun j => !decide (q.1.1.getD j 0 = q.1.2)) := by
+    have hBound : ComputableInPolyTime encLVI unaryUnit (fun q : (List ℕ × ℕ) × ℕ => q.2 + 1) :=
+      psnd.comp computableInPolyTime_succ_unary
+    have hBody : ComputableInPolyTime (encodeProdList encLVI unaryUnit) encodeBool
+        (fun r : ((List ℕ × ℕ) × ℕ) × ℕ => !decide (r.1.1.1.getD r.2 0 = r.1.1.2)) :=
+      ((((((pfst.comp pfst).comp pfst).prodMk psnd).comp
+        computableInPolyTime_getD_binNatList).prodMk
+        ((pfst.comp pfst).comp psnd)).comp computableInPolyTime_eq_bin).not
+    exact hBound.forall_lt hBody
+  exact (hLen.count_lt hPred).of_eq fun ⟨l, v⟩ => idxOf_eq_count_range l v
+
+private theorem foldl_max_eq_max_sup_range {α : Type*} (l : List α) (d : α) (f : α → ℕ)
+    (init : ℕ) :
+    l.foldl (fun acc x => max acc (f x)) init =
+      max init ((Finset.range l.length).sup fun i => f (l.getD i d)) := by
+  have hshift : ∀ (xs : List α) (a b : ℕ),
+      xs.foldl (fun acc x => max acc (f x)) (max a b) =
+        max a (xs.foldl (fun acc x => max acc (f x)) b) := by
+    intro xs; induction xs with
+    | nil => intro _ _; rfl
+    | cons x xs ih => intro a b; simp only [List.foldl_cons, max_assoc, ih]
+  have hsup : l.foldl (fun acc x => max acc (f x)) 0 =
+      (Finset.range l.length).sup fun i => f (l.getD i d) := by
+    have hfold : ∀ (xs : List α) (acc : ℕ), acc ≤ xs.foldl (fun a x => max a (f x)) acc ∧
+        ∀ x ∈ xs, f x ≤ xs.foldl (fun a y => max a (f y)) acc := fun xs => by
+      induction xs with
+      | nil => intro acc; exact ⟨le_rfl, fun _ h => nomatch h⟩
+      | cons x xs ih =>
+        intro acc; obtain ⟨h1, h2⟩ := ih (max acc (f x))
+        refine ⟨(le_max_left _ _).trans h1, fun y hy => ?_⟩
+        rcases List.mem_cons.mp hy with rfl | hy'
+        · exact (le_max_right _ _).trans h1
+        · exact h2 y hy'
+    apply le_antisymm
+    · have hle : ∀ (xs : List α) (acc : ℕ),
+          acc ≤ ((Finset.range l.length).sup fun i => f (l.getD i d)) →
+          (∀ x ∈ xs, x ∈ l) →
+          xs.foldl (fun a x => max a (f x)) acc ≤
+            (Finset.range l.length).sup fun i => f (l.getD i d) := fun xs => by
+        induction xs with
+        | nil => intro acc ha _; exact ha
+        | cons x xs ih =>
+          intro acc ha hsub
+          obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp (hsub x List.mem_cons_self)
+          refine ih _ (max_le ha ?_) fun y hy => hsub y (List.mem_cons_of_mem _ hy)
+          rw [← List.getD_eq_getElem l d hi]
+          exact Finset.le_sup (f := fun j => f (l.getD j d)) (Finset.mem_range.mpr hi)
+      exact hle l 0 (Nat.zero_le _) fun _ h => h
+    · refine Finset.sup_le fun i hi => ?_
+      have hi' := Finset.mem_range.mp hi
+      rw [List.getD_eq_getElem _ _ hi']; exact (hfold l 0).2 _ (List.getElem_mem hi')
+  rw [← hsup, ← hshift l init 0, Nat.max_zero]
+
 private theorem computableInPolyTime_ratLtDec (enc : AtomSym RatLtLang ↪ List Bool) :
-    ComputableInPolyTime ratLtDec (encCSP enc encNat) encBool := by
-  have hvars := computableInPolyTime_cspVars enc
-  have hlen_u : ComputableInPolyTime (fun F : CSP (AtomSym RatLtLang) ℕ => F.vars.length)
-      (encCSP enc encNat) encUnary :=
-    (ComputableInPolyTime.length_list encNat).comp hvars
-  have hrankAt : ∀ {γ : Type} {encIn : γ ↪ List Bool}
-      {vs : γ → List ℕ} {rk : γ → List ℕ} {v : γ → ℕ},
-      ComputableInPolyTime vs encIn (encList encNat) →
-      ComputableInPolyTime rk encIn (encList encUnary) →
-      ComputableInPolyTime v encIn encNat →
-      ComputableInPolyTime (fun x => ratLtRankAt (vs x) (rk x) (v x)) encIn encUnary := by
-    intro γ encIn vs rk v hvs hrk hv
-    exact ComputableInPolyTime.listGetDWithInput hrk
-      (ComputableInPolyTime.idxOfWithInput hvs hv) 0
-  have hmax_u : ComputableInPolyTime (fun p : ℕ × ℕ => max p.1 p.2)
-      (encPair encUnary encUnary) encUnary := by
-    have hle : ComputableInPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2))
-        (encPair encUnary encUnary) encBool := by fun_prop
-    refine (hle.ite (ComputableInPolyTime.snd encUnary encUnary)
-      (ComputableInPolyTime.fst encUnary encUnary)).of_enc_eq fun p => ?_
-    by_cases h : p.1 ≤ p.2 <;> simp [h, le_of_not_ge]
-  have hmin_u : ComputableInPolyTime (fun p : ℕ × ℕ => min p.1 p.2)
-      (encPair encUnary encUnary) encUnary := by
-    have hle : ComputableInPolyTime (fun p : ℕ × ℕ => decide (p.1 ≤ p.2))
-        (encPair encUnary encUnary) encBool := by fun_prop
-    refine (hle.ite (ComputableInPolyTime.fst encUnary encUnary)
-      (ComputableInPolyTime.snd encUnary encUnary)).of_enc_eq fun p => ?_
-    by_cases h : p.1 ≤ p.2 <;> simp [h, le_of_not_ge]
-  let encS := encPair (encCSP enc encNat) (encList encUnary)
-  let encSV := encPair encS encNat
+    ComputableInPolyTime (encCSP enc encNat) encodeBool ratLtDec := by
+  classical
   let encC := encConstraint enc encNat
-  let encSVC := encPair encSV encC
-  have hstep_poly : ComputableInPolyTime ratLtRelaxStep encS encS := by
-    have hF_S := ComputableInPolyTime.fst (encCSP enc encNat) (encList encUnary)
-    have hrk_S := ComputableInPolyTime.snd (encCSP enc encNat) (encList encUnary)
-    have hF_SV := hF_S.comp (ComputableInPolyTime.fst encS encNat)
-    have hrk_SV := hrk_S.comp (ComputableInPolyTime.fst encS encNat)
-    have hv_SV := ComputableInPolyTime.snd encS encNat
-    have hvs_SV := hvars.comp hF_SV
-    have hedge : ComputableInPolyTime
-        (fun q : ((CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ) × Constraint (AtomSym RatLtLang) ℕ =>
-          ratLtEdgeContrib q.1.1.1.vars q.1.1.2 q.1.2 q.2) encSVC encUnary := by
-      have htag := encConstraint_rel_polyTime (ComputableInPolyTime.snd encSV encC)
-      have hsc := encConstraint_scope_polyTime (ComputableInPolyTime.snd encSV encC)
-      have hu := ComputableInPolyTime.listGetDWithInput hsc (ComputableInPolyTime.const 0) 0
-      have hw := ComputableInPolyTime.listGetDWithInput hsc (ComputableInPolyTime.const 1) 0
-      have hvs_q := hvs_SV.comp (ComputableInPolyTime.fst encSV encC)
-      have hrk_q := hrk_SV.comp (ComputableInPolyTime.fst encSV encC)
-      have hv_q := hv_SV.comp (ComputableInPolyTime.fst encSV encC)
-      have hru := hrankAt hvs_q hrk_q hu
-      have hrw := hrankAt hvs_q hrk_q hw
-      have hfin := ComputableInPolyTime.finite_cases (output := encUnary) htag
-        (branch := fun (s : AtomSym RatLtLang)
-          (q : ((CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ) × Constraint (AtomSym RatLtLang) ℕ) =>
-          match s with
-          | .falsum => 0
-          | .eq =>
-            let u := q.2.scope.getD 0 0
-            let w := q.2.scope.getD 1 0
-            max (if w == q.1.2 then ratLtRankAt q.1.1.1.vars q.1.1.2 u else 0)
-              (if u == q.1.2 then ratLtRankAt q.1.1.1.vars q.1.1.2 w else 0)
-          | .rel _ .lt =>
-            let u := q.2.scope.getD 0 0
-            let w := q.2.scope.getD 1 0
-            if w == q.1.2 then ratLtRankAt q.1.1.1.vars q.1.1.2 u + 1 else 0)
-        (fun s => by
-          cases s with
-          | falsum => exact ComputableInPolyTime.const (encOut := encUnary) 0
-          | eq =>
-            have hb1 := (ComputableInPolyTime.beq hw hv_q).ite hru
-              (ComputableInPolyTime.const (encOut := encUnary) 0)
-            have hb2 := (ComputableInPolyTime.beq hu hv_q).ite hrw
-              (ComputableInPolyTime.const (encOut := encUnary) 0)
-            exact hmax_u.comp (hb1.prod hb2)
-          | rel _ r =>
-            cases r
-            have hadd := ComputableInPolyTime.unary_add' hru
-              (ComputableInPolyTime.const (encOut := encUnary) 1)
-            exact (ComputableInPolyTime.beq hw hv_q).ite hadd
-              (ComputableInPolyTime.const (encOut := encUnary) 0))
-      exact hfin.of_enc_eq fun q => rfl
-    have hfold : ComputableInPolyTime
-        (fun p : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ =>
-          p.1.1.foldl (fun acc c => max acc (ratLtEdgeContrib p.1.1.vars p.1.2 p.2 c))
-            (ratLtRankAt p.1.1.vars p.1.2 p.2)) encSV encUnary := by
-      let encSVA := encPair encSV encUnary
-      let encSVAC := encPair encSVA encC
-      have hstep_fold : ComputableInPolyTime
-          (fun q : (((CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ) × ℕ) ×
-              Constraint (AtomSym RatLtLang) ℕ =>
-            max q.1.2 (ratLtEdgeContrib q.1.1.1.1.vars q.1.1.1.2 q.1.1.2 q.2))
-          encSVAC encUnary :=
-        hmax_u.comp (((ComputableInPolyTime.snd encSV encUnary).comp
-          (ComputableInPolyTime.fst encSVA encC)).prod
-          (hedge.comp (((ComputableInPolyTime.fst encSV encUnary).comp
-            (ComputableInPolyTime.fst encSVA encC)).prod
-            (ComputableInPolyTime.snd encSVA encC))))
-      have hB_poly : PolyBounded (fun p : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ =>
-          (encSV p).length)
-          (fun p => (encList encUnary p.1.2).length + 1) :=
-        hrk_SV.polyBounded_length.add (.const 1)
-      have hacc_le : ∀ (p : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ) (i : ℕ),
-          i ≤ p.1.1.length →
-          (encUnary ((p.1.1.take i).foldl
-            (fun acc c => max acc (ratLtEdgeContrib p.1.1.vars p.1.2 p.2 c))
-            (ratLtRankAt p.1.1.vars p.1.2 p.2))).length ≤ (encList encUnary p.1.2).length + 1 := by
-        intro p i _
-        have hrk_bound : ∀ v, ratLtRankAt p.1.1.vars p.1.2 v ≤ (encList encUnary p.1.2).length := by
-          intro v
-          dsimp only [ratLtRankAt]
-          by_cases hlt : p.1.1.vars.idxOf v < p.1.2.length
-          · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
-            have hmem := List.getElem_mem hlt
-            simpa only [encUnary_apply, List.length_replicate] using
-              SizedListEncoding.length_elem_le (encA := encUnary) (encL := encList encUnary)
-                p.1.2 _ hmem
-          · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (not_lt.mp hlt)]
-            exact Nat.zero_le _
-        have hedge_le : ∀ c, ratLtEdgeContrib p.1.1.vars p.1.2 p.2 c ≤
-            (encList encUnary p.1.2).length + 1 := by
-          intro c
-          cases hr : c.rel with
-          | falsum => simp [ratLtEdgeContrib, hr]
-          | eq =>
-            simp only [ratLtEdgeContrib, hr]
-            have h1 := hrk_bound (c.scope.getD 0 0)
-            have h2 := hrk_bound (c.scope.getD 1 0)
-            split_ifs <;> omega
-          | rel _ r =>
-            cases r
-            simp only [ratLtEdgeContrib, hr]
-            have h1 := hrk_bound (c.scope.getD 0 0)
-            split_ifs <;> omega
-        have hfold_le : ∀ (l : List (Constraint (AtomSym RatLtLang) ℕ)) (acc : ℕ),
-            acc ≤ (encList encUnary p.1.2).length + 1 →
-            l.foldl (fun a c => max a (ratLtEdgeContrib p.1.1.vars p.1.2 p.2 c)) acc ≤
-              (encList encUnary p.1.2).length + 1 := by
-          intro l
-          induction l with
-          | nil => intro acc hacc; exact hacc
-          | cons c l ih => intro acc hacc; exact ih _ (max_le hacc (hedge_le c))
-        simpa only [encUnary_apply, List.length_replicate] using
-          hfold_le (p.1.1.take i) _ ((hrk_bound p.2).trans (Nat.le_succ _))
-      exact ComputableInPolyTime.foldlWith (encA := encC) (encB := encUnary)
-        (encL := encCSP enc encNat) (encP := encSV)
-        ComputableInPolyTime.id' hF_SV (hrankAt hvs_SV hrk_SV hv_SV) hstep_fold hB_poly hacc_le
-    have hrelaxVar : ComputableInPolyTime
-        (fun p : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ => ratLtRelaxVar p.1.1 p.1.2 p.2)
-        encSV encUnary :=
-      hmin_u.comp ((hlen_u.comp hF_SV).prod hfold)
-    exact hF_S.prod (ComputableInPolyTime.mapWith hrelaxVar ComputableInPolyTime.id'
-      (hvars.comp hF_S))
-  have hinit_poly : ComputableInPolyTime
-      (fun F : CSP (AtomSym RatLtLang) ℕ => (F, ratLtInitRank F))
-      (encCSP enc encNat) encS :=
-    ComputableInPolyTime.id'.prod
-      (ComputableInPolyTime.mapWith (ComputableInPolyTime.const (encOut := encUnary) 0)
-        ComputableInPolyTime.id' hvars)
-  have hfinal_poly : ComputableInPolyTime ratLtFinalState (encCSP enc encNat) encS := by
-    have hcnt := ComputableInPolyTime.unary_mul' hlen_u hlen_u
-    have hB : PolyBounded (fun F : CSP (AtomSym RatLtLang) ℕ => (encCSP enc encNat F).length)
-        (fun F => (encCSP enc encNat F).length * 2 + 1 +
-          F.vars.length * (F.vars.length * 2 + 1)) := by
-      have h1 : PolyBounded (fun F : CSP (AtomSym RatLtLang) ℕ => (encCSP enc encNat F).length)
-          (fun F => F.vars.length) :=
-        .mono .self fun F => length_cspVars_le_length_encCSP enc F
-      exact ((PolyBounded.self.mul (.const 2)).add (.const 1)).add
-        (h1.mul ((h1.mul (.const 2)).add (.const 1)))
-    refine ComputableInPolyTime.iterate hcnt hinit_poly hstep_poly hB fun F i _ => ?_
-    obtain ⟨h1, h2, h3⟩ := ratLtRelaxStep_iter_inv F i
-    simp only [encS, length_encPair, h1]
-    have hlist := length_encList_le encUnary (ratLtRelaxStep^[i] (F, ratLtInitRank F)).2
-      (b := F.vars.length) fun x hx => by
-        simpa only [encUnary_apply, List.length_replicate] using h3 x hx
-    rw [h2, Nat.mul_comm 2 F.vars.length] at hlist
-    omega
-  have hcheck_poly : ComputableInPolyTime
+  let encF := encCSP enc encNat
+  let c₀ : Constraint (AtomSym RatLtLang) ℕ := ⟨.falsum, []⟩
+  have hbrNatList : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
+    HasCslibEncoding.of_framedList fun xs => by
+      simpa only [encNat_apply] using encodeBinaryNatList_def xs
+  have hbrC : HasCslibEncoding (fun xs : CSP (AtomSym RatLtLang) ℕ =>
+      encodeFramedBoolLists (xs.map encC)) encF :=
+    HasCslibEncoding.of_framedList fun xs => by
+      rw [encodeFramedBoolLists_def, List.flatMap_map]
+  have hF_framed : ComputableInPolyTime encF encodeFramedBoolLists
+      (fun F : CSP (AtomSym RatLtLang) ℕ => F.map encC) :=
+    computableInPolyTime_of_encode_eq hbrC.of_cslib fun _ => rfl
+  have hF_len : ComputableInPolyTime encF unaryUnit
+      (List.length : CSP (AtomSym RatLtLang) ℕ → ℕ) :=
+    (hF_framed.comp computableInPolyTime_framedBoolLists_length).of_eq fun F => by simp
+  have hF_getD : ComputableInPolyTime (encodeProdList encF unaryUnit) encC
+      (fun p : CSP (AtomSym RatLtLang) ℕ × ℕ => p.1.getD p.2 c₀) :=
+    computableInPolyTime_of_encode_eq
+      (ComputableInPolyTime.ite (plt psnd (pfst.comp hF_len))
+        (((pfst.comp hF_framed).prodMk psnd).comp computableInPolyTime_framedBoolLists_getD)
+        (pconst (encC c₀))) fun ⟨F, i⟩ => by
+      dsimp only [Function.comp_apply, id_eq]
+      by_cases h : i < F.length <;> simp [h, List.getD_eq_getElem?_getD]
+  have hC_rel : ComputableInPolyTime encC enc (fun c : Constraint (AtomSym RatLtLang) ℕ => c.rel) :=
+    computableInPolyTime_reencode_along
+      ((instHasCslibEncodingProd (ea := fun a => enc a)
+        (eb := fun b => encList encNat b)).of_cslib.comp pfst)
+      (fun c : Constraint (AtomSym RatLtLang) ℕ => (c.rel, c.scope))
+      (fun c => encConstraint_apply enc encNat c) (fun _ => rfl)
+  have hC_scope : ComputableInPolyTime encC encodeBinaryNatList
+      (fun c : Constraint (AtomSym RatLtLang) ℕ => c.scope) :=
+    (computableInPolyTime_reencode_along
+      ((instHasCslibEncodingProd (ea := fun a => enc a)
+        (eb := fun b => encList encNat b)).of_cslib.comp psnd)
+      (fun c : Constraint (AtomSym RatLtLang) ℕ => (c.rel, c.scope))
+      (fun c => encConstraint_apply enc encNat c)
+      (fun _ => rfl)).comp hbrNatList.of_cslib
+  have hvars : ComputableInPolyTime encF encodeBinaryNatList
+      (CSP.vars : CSP (AtomSym RatLtLang) ℕ → List ℕ) :=
+    (computableInPolyTime_cspVars enc).comp hbrNatList.of_cslib
+  have hvars_len : ComputableInPolyTime encF unaryUnit
+      (fun F : CSP (AtomSym RatLtLang) ℕ => F.vars.length) :=
+    hvars.comp computableInPolyTime_length_binNatList
+  have hmax_bin : ∀ {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ},
+      ComputableInPolyTime ea encodeBinaryNat f → ComputableInPolyTime ea encodeBinaryNat g →
+      ComputableInPolyTime ea encodeBinaryNat (fun x => max (f x) (g x)) := by
+    intro _ _ _ f g hf hg
+    refine (ComputableInPolyTime.ite ((hf.prodMk hg).comp computableInPolyTime_le_bin) hg hf).of_eq
+      fun x => ?_
+    by_cases h : f x ≤ g x <;> simp [h, le_of_not_ge]
+  have hmin_bin : ∀ {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ},
+      ComputableInPolyTime ea encodeBinaryNat f → ComputableInPolyTime ea encodeBinaryNat g →
+      ComputableInPolyTime ea encodeBinaryNat (fun x => min (f x) (g x)) := by
+    intro _ _ _ f g hf hg
+    refine (ComputableInPolyTime.ite ((hf.prodMk hg).comp computableInPolyTime_le_bin) hf hg).of_eq
+      fun x => ?_
+    by_cases h : f x ≤ g x <;> simp [h, le_of_not_ge]
+  have hrankAt : ∀ {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+      {vs rk : α → List ℕ} {v : α → ℕ},
+      ComputableInPolyTime ea encodeBinaryNatList vs →
+      ComputableInPolyTime ea encodeBinaryNatList rk →
+      ComputableInPolyTime ea encodeBinaryNat v →
+      ComputableInPolyTime ea encodeBinaryNat (fun x => ratLtRankAt (vs x) (rk x) (v x)) :=
+    fun hvs hrk hv =>
+      (hrk.prodMk ((hvs.prodMk hv).comp computableInPolyTime_idxOf_binNatList)).comp
+        computableInPolyTime_getD_binNatList
+  have hrelEq : ∀ {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+      {c : α → Constraint (AtomSym RatLtLang) ℕ} (s : AtomSym RatLtLang),
+      ComputableInPolyTime ea encC c →
+      ComputableInPolyTime ea encodeBool (fun x => decide ((c x).rel = s)) := fun s hc =>
+    (ptBitsEq (computableInPolyTime_of_encode_eq (hc.comp hC_rel) fun _ => rfl)
+      (pconst (enc s))).of_eq fun x => by simp [enc.injective.eq_iff]
+  let encS := encodeProdList encF encodeBinaryNatList
+  let encSV := encodeProdList encS encodeBinaryNat
+  let encSVI := encodeProdList encSV unaryUnit
+  have hedge : ComputableInPolyTime encSVI encodeBinaryNat
+      (fun q : ((CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ) × ℕ =>
+        ratLtEdgeContrib q.1.1.1.vars q.1.1.2 q.1.2 (q.1.1.1.getD q.2 c₀)) := by
+    have hF_q : ComputableInPolyTime encSVI encF (fun q => q.1.1.1) :=
+      ((pfst.comp pfst).comp pfst)
+    have hrk_q : ComputableInPolyTime encSVI encodeBinaryNatList (fun q => q.1.1.2) :=
+      ((pfst.comp pfst).comp psnd)
+    have hv_q : ComputableInPolyTime encSVI encodeBinaryNat (fun q => q.1.2) := pfst.comp psnd
+    have hc_q : ComputableInPolyTime encSVI encC (fun q => q.1.1.1.getD q.2 c₀) :=
+      (hF_q.prodMk psnd).comp hF_getD
+    have hsc_q := hc_q.comp hC_scope
+    have hu := (hsc_q.prodMk (pconst 0)).comp computableInPolyTime_getD_binNatList
+    have hw := (hsc_q.prodMk (pconst 1)).comp computableInPolyTime_getD_binNatList
+    have hvs_q := hF_q.comp hvars
+    have hru := hrankAt hvs_q hrk_q hu
+    have hrw := hrankAt hvs_q hrk_q hw
+    have hbEq1 := ComputableInPolyTime.ite ((hw.prodMk hv_q).comp computableInPolyTime_eq_bin)
+      hru (pconst 0)
+    have hbEq2 := ComputableInPolyTime.ite ((hu.prodMk hv_q).comp computableInPolyTime_eq_bin)
+      hrw (pconst 0)
+    have hbEq := hmax_bin hbEq1 hbEq2
+    have hbLt := ComputableInPolyTime.ite ((hw.prodMk hv_q).comp computableInPolyTime_eq_bin)
+      ((hru.prodMk (pconst 1)).comp computableInPolyTime_add_bin) (pconst 0)
+    exact (ComputableInPolyTime.ite (hrelEq .eq hc_q) hbEq
+      (ComputableInPolyTime.ite (hrelEq (.rel 2 .lt) hc_q) hbLt (pconst 0))).of_eq fun q => by
+        dsimp only [ratLtEdgeContrib]
+        cases hr : (q.1.1.1.getD q.2 c₀).rel with
+        | falsum => simp
+        | eq => simp [beq_iff_eq]
+        | rel _ r => cases r; simp [beq_iff_eq]
+  have hrelaxVar : ComputableInPolyTime encSV encodeBinaryNat
+      (fun p : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ => ratLtRelaxVar p.1.1 p.1.2 p.2) := by
+    have hF_sv : ComputableInPolyTime encSV encF (fun p => p.1.1) := pfst.comp pfst
+    have hrk_sv : ComputableInPolyTime encSV encodeBinaryNatList (fun p => p.1.2) := pfst.comp psnd
+    have hsup := computableInPolyTime_max_range_bin (hF_sv.comp hF_len) hedge
+    have hfold := hmax_bin (hrankAt (hF_sv.comp hvars) hrk_sv psnd) hsup
+    have hlenBin := (hF_sv.comp hvars_len).comp computableInPolyTime_unary_to_bin
+    exact (hmin_bin hlenBin hfold).of_eq fun ⟨⟨F, rk⟩, v⟩ => by
+      simp only [ratLtRelaxVar, foldl_max_eq_max_sup_range F c₀]; rfl
+  have hstepList : ComputableInPolyTime encS encodeBinaryNatList
+      (fun p : CSP (AtomSym RatLtLang) ℕ × List ℕ => (ratLtRelaxStep p).2) := by
+    have hN : ComputableInPolyTime encS unaryUnit (fun p => p.1.vars.length) :=
+      pfst.comp hvars_len
+    have hEl : ComputableInPolyTime (encodeProdList encS unaryUnit) encodeBinaryNat
+        (fun q : (CSP (AtomSym RatLtLang) ℕ × List ℕ) × ℕ =>
+          ratLtRelaxVar q.1.1 q.1.2 (q.1.1.vars.getD q.2 0)) :=
+      (pfst.prodMk ((((pfst.comp pfst).comp hvars).prodMk psnd).comp
+        computableInPolyTime_getD_binNatList)).comp hrelaxVar
+    exact (computableInPolyTime_build_binNatList hN hEl).of_eq fun ⟨F, rk⟩ => by
+      simp only [ratLtRelaxStep]
+      refine List.ext_getElem (by simp) fun i hi _ => ?_
+      simp only [List.length_map, List.length_range] at hi
+      simp [hi]
+  have hfinalRk : ComputableInPolyTime encF encodeBinaryNatList
+      (fun F : CSP (AtomSym RatLtLang) ℕ => (ratLtFinalState F).2) := by
+    let initRaw : CSP (AtomSym RatLtLang) ℕ → List Bool := fun F =>
+      encodeBinaryNatList (ratLtInitRank F)
+    let stepRaw : (CSP (AtomSym RatLtLang) ℕ × ℕ) × List Bool → List Bool := fun q =>
+      encodeBinaryNatList (ratLtRelaxStep (q.1.1, decodeBinaryNatList q.2)).2
+    have hinit : ComputableInPolyTime encF (id : List Bool → List Bool) initRaw :=
+      ((computableInPolyTime_build_binNatList hvars_len (pconst 0)).of_eq fun F => by
+        simp only [ratLtInitRank]
+        refine List.ext_getElem (by simp) fun i _ _ => by simp).comp
+        computableInPolyTime_encodeBinaryNatList_raw
+    have hstep : ComputableInPolyTime
+        (encodeProdList (encodeProdList encF unaryUnit) (id : List Bool → List Bool))
+        (id : List Bool → List Bool) stepRaw :=
+      (((pfst.comp pfst).prodMk (psnd.comp computableInPolyTime_decodeBinaryNatList)).comp
+        hstepList).comp computableInPolyTime_encodeBinaryNatList_raw
+    have hinv : ∀ F j, iterUnary stepRaw initRaw F j =
+        encodeBinaryNatList (ratLtRelaxStep^[j] (F, ratLtInitRank F)).2 := by
+      intro F j
+      induction j with
+      | zero => simp [iterUnary_zero, initRaw]
+      | succ j ih =>
+        rw [iterUnary_succ, Function.iterate_succ_apply', ih]
+        dsimp only [stepRaw]
+        rw [decodeBinaryNatList_encodeBinaryNatList,
+          show (F, (ratLtRelaxStep^[j] (F, ratLtInitRank F)).2) =
+            ratLtRelaxStep^[j] (F, ratLtInitRank F) from
+            Prod.ext (ratLtRelaxStep_iter_inv F j).1.symm rfl]
+    have hiter := (pmul hvars_len hvars_len).iterate_unary hinit hstep
+      (Polynomial.C 2 * Polynomial.X ^ 2 + Polynomial.C 2 * Polynomial.X) fun F j _ => by
+        rw [hinv F j]
+        obtain ⟨_, hlen_j, hle_j⟩ := ratLtRelaxStep_iter_inv F j
+        have hlen_le : F.vars.length ≤ (encF F).length := length_cspVars_le_length_encCSP enc F
+        have h1 := length_encodeBinaryNatList_le_of_forall_le _ (encF F).length
+          fun x hx => (hle_j x hx).trans hlen_le
+        have h2 : (encodeBinaryNat (encF F).length).length ≤ (encF F).length :=
+          length_encodeBinaryNat_le_of_lt_two_pow _ _ Nat.lt_two_pow_self
+        rw [hlen_j] at h1
+        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
+          Polynomial.eval_C, Polynomial.eval_X]
+        nlinarith
+    exact computableInPolyTime_of_raw hiter fun F => hinv F (F.vars.length * F.vars.length)
+  have hvalid : ComputableInPolyTime encF encodeBool (cspValidArity atomArity) := by
+    have hBody : ComputableInPolyTime (encodeProdList encF unaryUnit) encodeBool
+        (fun p : CSP (AtomSym RatLtLang) ℕ × ℕ =>
+          decide ((p.1.getD p.2 c₀).scope.length = atomArity (p.1.getD p.2 c₀).rel)) := by
+      have hscLen := (hF_getD.comp hC_scope).comp computableInPolyTime_length_binNatList
+      have harity : ComputableInPolyTime (encodeProdList encF unaryUnit) unaryUnit
+          (fun p : CSP (AtomSym RatLtLang) ℕ × ℕ => atomArity (p.1.getD p.2 c₀).rel) :=
+        (ComputableInPolyTime.ite (hrelEq .falsum hF_getD) (pconst 0) (pconst 2)).of_eq fun p => by
+          cases hr : (p.1.getD p.2 c₀).rel with
+          | falsum => simp
+          | eq => simp
+          | rel _ r => cases r; simp [atomArity]
+      exact peq hscLen harity
+    exact (hF_len.forall_lt hBody).of_eq fun F => by
+      apply Bool.eq_iff_iff.mpr
+      simp only [cspValidArity, List.all_eq_true, List.mem_range, decide_eq_true_eq]
+      constructor
+      · intro h c hc
+        obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hc
+        have hi' := h i hi; rwa [List.getD_eq_getElem _ _ hi] at hi'
+      · intro h i hi; rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem hi)
+  have hcheck : ComputableInPolyTime encF encodeBool
       (fun F : CSP (AtomSym RatLtLang) ℕ =>
-        F.all (ratLtCheckConstraint F.vars (ratLtFinalState F).2))
-      (encCSP enc encNat) encBool := by
-    let encFC := encPair (encCSP enc encNat) encC
-    have hF_fc := ComputableInPolyTime.fst (encCSP enc encNat) encC
-    have hvs_fc := hvars.comp hF_fc
-    have hrk_fc := (ComputableInPolyTime.snd (encCSP enc encNat) (encList encUnary)).comp
-      (hfinal_poly.comp hF_fc)
-    have htag := encConstraint_rel_polyTime (ComputableInPolyTime.snd (encCSP enc encNat) encC)
-    have hsc := encConstraint_scope_polyTime (ComputableInPolyTime.snd (encCSP enc encNat) encC)
-    have hu := ComputableInPolyTime.listGetDWithInput hsc (ComputableInPolyTime.const 0) 0
-    have hw := ComputableInPolyTime.listGetDWithInput hsc (ComputableInPolyTime.const 1) 0
-    have hru := hrankAt hvs_fc hrk_fc hu
-    have hrw := hrankAt hvs_fc hrk_fc hw
-    have hbody : ComputableInPolyTime
-        (fun p : CSP (AtomSym RatLtLang) ℕ × Constraint (AtomSym RatLtLang) ℕ =>
-          ratLtCheckConstraint p.1.vars (ratLtFinalState p.1).2 p.2) encFC encBool := by
-      have hfin := ComputableInPolyTime.finite_cases (output := encBool) htag
-        (branch := fun (s : AtomSym RatLtLang)
-          (p : CSP (AtomSym RatLtLang) ℕ × Constraint (AtomSym RatLtLang) ℕ) =>
-          match s with
-          | .falsum => false
-          | .eq =>
-            let u := p.2.scope.getD 0 0
-            let w := p.2.scope.getD 1 0
-            ratLtRankAt p.1.vars (ratLtFinalState p.1).2 u ==
-              ratLtRankAt p.1.vars (ratLtFinalState p.1).2 w
-          | .rel _ .lt =>
-            let u := p.2.scope.getD 0 0
-            let w := p.2.scope.getD 1 0
-            decide (ratLtRankAt p.1.vars (ratLtFinalState p.1).2 u <
-              ratLtRankAt p.1.vars (ratLtFinalState p.1).2 w))
-        (fun s => by
-          cases s with
-          | falsum => exact ComputableInPolyTime.const false
-          | eq => exact ComputableInPolyTime.beq hru hrw
-          | rel _ r =>
-            cases r
-            have hlt : ComputableInPolyTime (fun q : ℕ × ℕ => decide (q.1 < q.2))
-                (encPair encUnary encUnary) encBool := by fun_prop
-            exact hlt.comp (hru.prod hrw))
-      exact hfin.of_enc_eq fun p => rfl
-    exact ComputableInPolyTime.allWithInput ComputableInPolyTime.id' hbody
-  exact (CSP.computableInPolyTime_validArity enc atomArity).bool_and' hcheck_poly
+        F.all (ratLtCheckConstraint F.vars (ratLtFinalState F).2)) := by
+    have hBody : ComputableInPolyTime (encodeProdList encF unaryUnit) encodeBool
+        (fun p : CSP (AtomSym RatLtLang) ℕ × ℕ =>
+          ratLtCheckConstraint p.1.vars (ratLtFinalState p.1).2 (p.1.getD p.2 c₀)) := by
+      have hsc := hF_getD.comp hC_scope
+      have hu := (hsc.prodMk (pconst 0)).comp computableInPolyTime_getD_binNatList
+      have hw := (hsc.prodMk (pconst 1)).comp computableInPolyTime_getD_binNatList
+      have hvs_p := (computableInPolyTime_fst encF unaryUnit).comp hvars
+      have hrk_p := (computableInPolyTime_fst encF unaryUnit).comp hfinalRk
+      have hru := hrankAt hvs_p hrk_p hu
+      have hrw := hrankAt hvs_p hrk_p hw
+      exact (ComputableInPolyTime.ite (hrelEq .eq hF_getD)
+        ((hru.prodMk hrw).comp computableInPolyTime_eq_bin)
+        (ComputableInPolyTime.ite (hrelEq (.rel 2 .lt) hF_getD)
+          ((hru.prodMk hrw).comp computableInPolyTime_lt_bin) (pconst false))).of_eq fun p => by
+        dsimp only [ratLtCheckConstraint]
+        cases hr : (p.1.getD p.2 c₀).rel with
+        | falsum => simp
+        | eq => apply Bool.eq_iff_iff.mpr; simp
+        | rel _ r => cases r; simp
+    exact (hF_len.forall_lt hBody).of_eq fun F => by
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.all_eq_true, List.mem_range]
+      constructor
+      · intro h c hc
+        obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hc
+        have hi' := h i hi; rwa [List.getD_eq_getElem _ _ hi] at hi'
+      · intro h i hi; rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem hi)
+  exact hvalid.and hcheck
 
 private theorem ratLtDec_eq_true_iff (F : CSP (AtomSym RatLtLang) ℕ) :
     F ∈ StructureCSP RatLtLang ℚ ↔ ratLtDec F = true := by
   rw [mem_structureCSP_iff]
-  simp only [ratLtDec, Bool.and_eq_true, CSP.validArity_eq_true_iff, List.all_eq_true]
+  simp only [ratLtDec, Bool.and_eq_true, cspValidArity_eq_true_iff, List.all_eq_true]
   refine and_congr_right fun hWF => ⟨?_, ?_⟩
   · rintro ⟨σ, hσ⟩
     let S : Finset ℚ := F.vars.toFinset.image σ
@@ -800,10 +971,10 @@ private theorem ratLtDec_eq_true_iff (F : CSP (AtomSym RatLtLang) ℕ) :
         List.getElem?_eq_getElem h1] using hck
 
 /-- **Unconditional tractability of `CSP(ℚ; <)`.** The constraint satisfaction problem of
-$(\mathbb{Q}; <)$ lies in `Cslib.Complexity.P`, proved by a capped Bellman–Ford rank fixed-point
+$(\mathbb{Q}; <)$ lies in `Computability.InP`, proved by a capped Bellman–Ford rank fixed-point
 iteration on standard Lean axioms. -/
 theorem structureCSP_ratLt_mem_P (enc : AtomSym RatLtLang ↪ List Bool) :
-    StructureCSP RatLtLang ℚ ∈ P (encCSP enc encNat) :=
-  ⟨ratLtDec, computableInPolyTime_ratLtDec enc, ratLtDec_eq_true_iff⟩
+    InP (encCSP enc encNat) (StructureCSP RatLtLang ℚ) :=
+  inP_iff.mpr ⟨ratLtDec, ratLtDec_eq_true_iff, computableInPolyTime_ratLtDec enc⟩
 
 end PaperLib.CSP

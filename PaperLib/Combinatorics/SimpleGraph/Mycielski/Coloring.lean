@@ -3,6 +3,8 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.Mycielski.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+
 /-!
 # Clique Preservation, Mycielski's Chromatic Theorem, and Iterated Mycielskians
 
@@ -53,6 +55,11 @@ together with the iterated Mycielskian hierarchy `PaperLib.SimpleGraph.iteratedM
   `PaperLib.SimpleGraph.exists_connected_cliqueFree_three_chromaticNumber_eq`,
   `PaperLib.SimpleGraph.exists_cliqueFree_three_chromaticNumber_eq`: iterated Mycielskians and
   Mycielski's triangle-free arbitrary-chromatic-number corollary.
+* `PaperLib.SimpleGraph.cliqueFree_three_mycielski_cycleGraph_five`,
+  `PaperLib.SimpleGraph.chromaticNumber_mycielski_cycleGraph_five`,
+  `PaperLib.SimpleGraph.not_cliqueFree_three_mycielski_top_fin_three`: triangle-freeness and
+  chromatic number `4` of the Grötzsch graph `μ(C₅)`, and a triangle-containing negative witness
+  `μ(K₃)`.
 
 ## References
 
@@ -66,6 +73,8 @@ together with the iterated Mycielskian hierarchy `PaperLib.SimpleGraph.iteratedM
   `doi:10.1201/9780429438868`.
 * J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2007,
   `doi:10.1007/978-1-84628-970-5`.
+* Johan Kok, Susanth C, Sunny Joseph Kalayathankal, *A note on the Brush Numbers of Mycielski
+  Graphs, $\mu(G)$*, arXiv:1501.03623 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -327,12 +336,13 @@ def Coloring.ofMycielskiSucc {k : ℕ} (C : (mycielski G).Coloring (Fin (k + 1))
         have := x.isLt
         have : x.val ≠ a.val := fun h ↦ hx (Fin.ext h)
         omega⟩
-  _root_.SimpleGraph.Coloring.mk (fun v ↦ compress (raw v).1 (raw v).2) fun {u v} huv heq ↦ by
-    have hraw : (raw u).1 = (raw v).1 := by
+  _root_.SimpleGraph.Coloring.mk (fun v ↦
+    compress (raw v).val (raw v).property) fun {u v} huv heq ↦ by
+    have hraw : (raw u).val = (raw v).val := by
       have hval := congrArg Fin.val heq
       dsimp only [compress] at hval
-      have hxa : (raw u).1.val ≠ a.val := fun h ↦ (raw u).2 (Fin.ext h)
-      have hya : (raw v).1.val ≠ a.val := fun h ↦ (raw v).2 (Fin.ext h)
+      have hxa : (raw u).val.val ≠ a.val := fun h ↦ (raw u).property (Fin.ext h)
+      have hya : (raw v).val.val ≠ a.val := fun h ↦ (raw v).property (Fin.ext h)
       split_ifs at hval with h₁ h₂ <;> simp only at hval
       · exact Fin.ext hval
       · omega
@@ -577,5 +587,31 @@ theorem exists_cliqueFree_three_chromaticNumber_eq (k : ℕ) :
     obtain ⟨n, G, _, htf, hchr⟩ :=
       exists_connected_cliqueFree_three_chromaticNumber_eq (Nat.succ_pos k)
     exact ⟨n, G, htf, hchr⟩
+
+/-! ### 4. Concrete Grötzsch Graph Witness and Sharpness -/
+
+/-- The Grötzsch graph `mycielski (cycleGraph 5)` is triangle-free. -/
+theorem cliqueFree_three_mycielski_cycleGraph_five :
+    (mycielski (cycleGraph 5)).CliqueFree 3 := by
+  refine CliqueFree.mycielski (fun s hs ↦ ?_) (by omega)
+  obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.mp hs
+  have hno : ∀ x y z : Fin 5,
+      ¬ ((cycleGraph 5).Adj x y ∧ (cycleGraph 5).Adj x z ∧ (cycleGraph 5).Adj y z) := by
+    decide
+  exact hno a b c ⟨hab, hac, hbc⟩
+
+/-- The Grötzsch graph `mycielski (cycleGraph 5)` has chromatic number `4`. -/
+theorem chromaticNumber_mycielski_cycleGraph_five :
+    (mycielski (cycleGraph 5)).chromaticNumber = 4 := by
+  rw [chromaticNumber_mycielski, chromaticNumber_cycleGraph_of_odd 5 (by decide) (by decide)]
+  decide
+
+/-- Sharpness negative witness: the Mycielskian of `K₃` is not triangle-free. -/
+theorem not_cliqueFree_three_mycielski_top_fin_three :
+    ¬ (mycielski (⊤ : SimpleGraph (Fin 3))).CliqueFree 3 := by
+  rw [mycielski_cliqueFree_three_iff]
+  have hc : (⊤ : SimpleGraph (Fin 3)).IsNClique 3 Finset.univ :=
+    ⟨IsClique.top _, by decide⟩
+  exact hc.not_cliqueFree
 
 end PaperLib.SimpleGraph

@@ -88,6 +88,9 @@ underdetermined $m \times (m + 1)$ sensing matrix family:
   Science*, Cambridge University Press, doi:10.1017/9781108231596.
 - Roger A. Horn and Charles R. Johnson (2012), *Matrix Analysis*, Cambridge University Press,
   doi:10.1017/cbo9781139020411.
+* Nan Meng, Yun-Bin Zhao, Michal Kocvara, *Partial Gradient Optimal Thresholding Algorithms for
+  a Class of Sparse Optimization Problems*, arXiv:2107.04319 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -515,30 +518,30 @@ $A^{(m)} = [I_m \mid m^{-1/2} \mathbf{1}_m] \in \mathbb{R}^{m \times (m + 1)}$ o
 appending the unit-norm all-ones column $m^{-1/2} \mathbf{1}_m$ to the $m \times m$ identity
 matrix. -/
 noncomputable def augmentedIdentityDesign (m : ℕ) : Matrix (Fin m) (Fin (m + 1)) ℝ :=
-  Matrix.of fun i j ↦ if j.1 < m then (if i.1 = j.1 then 1 else 0) else (Real.sqrt m)⁻¹
+  Matrix.of fun i j ↦ if j.val < m then (if i.val = j.val then 1 else 0) else (Real.sqrt m)⁻¹
 
 /-- Definitional unfolding of `PaperLib.Matrix.augmentedIdentityDesign`. -/
 lemma augmentedIdentityDesign_def (m : ℕ) :
     augmentedIdentityDesign m = Matrix.of fun (i : Fin m) (j : Fin (m + 1)) ↦
-      if j.1 < m then (if i.1 = j.1 then (1 : ℝ) else 0) else (Real.sqrt m)⁻¹ := by
+      if j.val < m then (if i.val = j.val then (1 : ℝ) else 0) else (Real.sqrt m)⁻¹ := by
   rfl
 
 /-- Entrywise evaluation of `PaperLib.Matrix.augmentedIdentityDesign`. -/
 @[simp, grind =]
 lemma augmentedIdentityDesign_apply (m : ℕ) (i : Fin m) (j : Fin (m + 1)) :
     augmentedIdentityDesign m i j =
-      if j.1 < m then (if i.1 = j.1 then 1 else 0) else (Real.sqrt m)⁻¹ := by
+      if j.val < m then (if i.val = j.val then 1 else 0) else (Real.sqrt m)⁻¹ := by
   rfl
 
 private lemma vecL2NormSq_col_augmentedIdentityDesign {m : ℕ} (hm : 2 ≤ m)
     (j : Fin (m + 1)) : vecL2NormSq ((augmentedIdentityDesign m).col j) = 1 := by
   rw [vecL2NormSq_def]
-  by_cases hj : j.1 < m
-  · let i₀ : Fin m := ⟨j.1, hj⟩
+  by_cases hj : j.val < m
+  · let i₀ : Fin m := ⟨j.val, hj⟩
     rw [Finset.sum_eq_single i₀]
     · simp [i₀, hj]
     · intro i _ hne
-      have hval : i.1 ≠ j.1 := fun hv ↦ hne (Fin.ext hv)
+      have hval : i.val ≠ j.val := fun hv ↦ hne (Fin.ext hv)
       simp [hj, hval]
     · intro h; exact (h (Finset.mem_univ i₀)).elim
   · simp only [Matrix.col_apply, augmentedIdentityDesign_apply, hj, ↓reduceIte, Finset.sum_const,
@@ -548,14 +551,14 @@ private lemma vecL2NormSq_col_augmentedIdentityDesign {m : ℕ} (hm : 2 ≤ m)
     exact mul_inv_cancel₀ hm_ne
 
 private lemma dotProduct_col_augmentedIdentityDesign_of_lt_last {m : ℕ} {j : Fin (m + 1)}
-    (hj : j.1 < m) :
+    (hj : j.val < m) :
     dotProduct ((augmentedIdentityDesign m).col j)
       ((augmentedIdentityDesign m).col (Fin.last m)) = (Real.sqrt m)⁻¹ := by
-  let i₀ : Fin m := ⟨j.1, hj⟩
+  let i₀ : Fin m := ⟨j.val, hj⟩
   rw [dotProduct, Finset.sum_eq_single i₀]
   · simp [i₀, hj]
   · intro i _ hne
-    have hval : i.1 ≠ j.1 := fun hv ↦ hne (Fin.ext hv)
+    have hval : i.val ≠ j.val := fun hv ↦ hne (Fin.ext hv)
     simp [hj, hval]
   · intro h; exact (h (Finset.mem_univ i₀)).elim
 
@@ -563,14 +566,14 @@ private lemma abs_dotProduct_col_augmentedIdentityDesign_le {m : ℕ}
     {j₁ j₂ : Fin (m + 1)} (hne : j₁ ≠ j₂) :
     |dotProduct ((augmentedIdentityDesign m).col j₁)
       ((augmentedIdentityDesign m).col j₂)| ≤ (Real.sqrt m)⁻¹ := by
-  by_cases hj₁ : j₁.1 < m <;> by_cases hj₂ : j₂.1 < m
+  by_cases hj₁ : j₁.val < m <;> by_cases hj₂ : j₂.val < m
   · have hzero : dotProduct ((augmentedIdentityDesign m).col j₁)
         ((augmentedIdentityDesign m).col j₂) = 0 := by
       rw [dotProduct]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       simp only [Matrix.col_apply, augmentedIdentityDesign_apply, hj₁, hj₂, ↓reduceIte]
-      have hne_val : j₁.1 ≠ j₂.1 := fun hv ↦ hne (Fin.ext hv)
-      by_cases hi₁ : i.1 = j₁.1
+      have hne_val : j₁.val ≠ j₂.val := fun hv ↦ hne (Fin.ext hv)
+      by_cases hi₁ : i.val = j₁.val
       · simp [hi₁, hne_val]
       · simp [hi₁]
     rw [hzero, abs_zero]
@@ -648,7 +651,7 @@ theorem inv_sqrt_le_restrictedIsometryConst_augmentedIdentityDesign {m : ℕ} (h
     ring
   have hAv_norm : vecL2NormSq (augmentedIdentityDesign m *ᵥ v) =
       2 - 2 * (Real.sqrt m)⁻¹ := by
-    have hj₀_lt : j₀.1 < m := by simp [j₀]; omega
+    have hj₀_lt : j₀.val < m := by simp [j₀]; omega
     rw [hmul, vecL2NormSq_sub, vecL2NormSq_col_augmentedIdentityDesign hm j₀,
       vecL2NormSq_col_augmentedIdentityDesign hm j₁,
       dotProduct_col_augmentedIdentityDesign_of_lt_last hj₀_lt]

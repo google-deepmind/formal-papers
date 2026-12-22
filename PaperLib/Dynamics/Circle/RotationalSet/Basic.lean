@@ -7,6 +7,7 @@ module
 public import PaperLib.Dynamics.Circle.Lamination.Geodesic
 public import PaperLib.Dynamics.Circle.RotationalSet.Orbit
 
+import Mathlib.Tactic.IntervalCases
 import PaperLib.Dynamics.Circle.Lamination.Promotion
 import PaperLib.Topology.Constructions.Sym.Sym2
 
@@ -62,6 +63,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Cambridge University Press, 1995, ISBN `978-0-521-34187-5`. `doi:10.1017/cbo9780511809187`.
 - J. Milnor, *Dynamics in One Complex Variable*, Vieweg, 2000, ISBN `978-3-663-08092-3`.
   `doi:10.1007/978-3-663-08092-3`.
+* John C. Mayer, Michael J. Moorman, Gabriel B. Quijano, Matthew C. Williams, *Counting
+  Rotational Sets for Laminations of the Unit Disk from First Principles*, arXiv:2309.11660
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +86,7 @@ private lemma mod_add_cancel {a N : ℕ} (ha : a < N) (c : ℕ) :
   rw [Nat.add_assoc, Nat.add_mod, hz, add_zero, Nat.mod_mod, Nat.mod_eq_of_lt ha]
 
 private lemma shift_fin_bijective {N : ℕ} (hN : 0 < N) (c : ℕ) :
-    Function.Bijective (fun j : Fin N ↦ (⟨(j.1 + c) % N, Nat.mod_lt _ hN⟩ : Fin N)) := by
+    Function.Bijective (fun j : Fin N ↦ (⟨(j.val + c) % N, Nat.mod_lt _ hN⟩ : Fin N)) := by
   refine Finite.injective_iff_bijective.mp fun a b hab ↦ Fin.ext ?_
   have heq := congrArg Fin.val hab
   dsimp only at heq
@@ -150,7 +154,7 @@ private lemma mem_circleIoo_iff_coord {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) 
           fun h ↦ hnotP ((UnitAddCircle.coord_injective h) ▸ spatialPoint_mem P _)⟩⟩
       obtain ⟨i, rfl⟩ := exists_spatialPoint_eq hzP
       linarith [(coord_spatialPoint_le_iff P ⟨0, hP.card_pos⟩ i).mpr
-        (Fin.mk_le_mk.mpr (Nat.zero_le i.1))]
+        (Fin.mk_le_mk.mpr (Nat.zero_le i.val))]
     · by_cases hlt : g < P.card
       · rw [gapArc_def, dite_eq_left hP, ite_eq_right hg0, dite_eq_left hlt, mem_circleIoo_iff_coord
           (UnitAddCircle.coord_nonneg _) (UnitAddCircle.coord_lt_one _).le]
@@ -274,17 +278,17 @@ theorem exists_isPrincipalPreimageZero {d p q k : ℕ} {P : Finset UnitAddCircle
     let x := spatialPoint P ⟨P.card - 1, by omega⟩
     obtain ⟨m, hm⟩ := (iterate_circleMulMap_eq_self_iff hd zero_lt_one x).mp
       (hP.iterate_period_eq_self (spatialPoint_mem P _))
-    have hm_lt : m.1 < d - 1 := by simpa [Nat.pow_one] using m.isLt
-    have hx_eq : x = (((m.1 : ℝ) / ((d - 1 : ℕ) : ℝ)) : UnitAddCircle) := by
+    have hm_lt : m.val < d - 1 := by simpa [Nat.pow_one] using m.isLt
+    have hx_eq : x = (((m.val : ℝ) / ((d - 1 : ℕ) : ℝ)) : UnitAddCircle) := by
       simpa [Nat.pow_one] using hm
-    have hx_coord : UnitAddCircle.coord x = (m.1 : ℝ) / ((d - 1 : ℕ) : ℝ) := by
+    have hx_coord : UnitAddCircle.coord x = (m.val : ℝ) / ((d - 1 : ℕ) : ℝ) := by
       rw [hx_eq]
       exact UnitAddCircle.coord_coe_of_mem_Ico
         ⟨by positivity, (div_lt_one (Nat.cast_pos.mpr (by omega))).mpr (Nat.cast_lt.mpr hm_lt)⟩
     have hlt_z : UnitAddCircle.coord x < UnitAddCircle.coord z := by
       rw [hx_coord, hz_coord,
         div_lt_div_iff₀ (Nat.cast_pos.mpr (by omega)) (Nat.cast_pos.mpr hd_pos)]
-      have hdm : (m.1 : ℝ) ≤ ((d - 2 : ℕ) : ℝ) := by exact_mod_cast Nat.le_pred_of_lt hm_lt
+      have hdm : (m.val : ℝ) ≤ ((d - 2 : ℕ) : ℝ) := by exact_mod_cast Nat.le_pred_of_lt hm_lt
       have hd1 : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by exact_mod_cast Nat.cast_sub (by omega)
       have hd2 : ((d - 2 : ℕ) : ℝ) = (d : ℝ) - 2 := by exact_mod_cast Nat.cast_sub (by omega)
       nlinarith
@@ -370,32 +374,32 @@ theorem IsRotationalSet.orbits_le_pred_degree {d p q k : ℕ} {P : Finset UnitAd
         (fun m : Fin (d - 1) ↦ (((m : ℝ) / (d - 1 : ℕ) : ℝ) : UnitAddCircle)) := fun x hx ↦ by
       obtain ⟨m, hm⟩ := (iterate_circleMulMap_eq_self_iff hd zero_lt_one x).mp
         (hP.iterate_period_eq_self hx)
-      exact Finset.mem_image.mpr ⟨⟨m.1, by simpa using m.isLt⟩, Finset.mem_univ _,
+      exact Finset.mem_image.mpr ⟨⟨m.val, by simpa using m.isLt⟩, Finset.mem_univ _,
         by simpa [Nat.pow_one] using hm.symm⟩
     simpa [hP.card_eq] using (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp))
   · -- Step 2: Case `1 < q`: find a nonzero zero-preimage in each gap-index residue mod `k`.
     have hres : ∀ r : Fin k, ∃ z : UnitAddCircle,
-        circleMulMap d z = 0 ∧ z ≠ 0 ∧ gapIndexOf P z % k = r.1 := fun r ↦ by
-      rcases eq_or_ne r.1 0 with hr0 | hr_pos
+        circleMulMap d z = 0 ∧ z ≠ 0 ∧ gapIndexOf P z % k = r.val := fun r ↦ by
+      rcases eq_or_ne r.val 0 with hr0 | hr_pos
       · obtain ⟨z, hmz, hzgap⟩ := exists_isPrincipalPreimageZero hP
         have hg := principalGapIndex_le p q k
         rw [← hP.card_eq] at hg
         obtain ⟨hz0, _, hgap⟩ := (mem_gapArc_iff_gapIndexOf hg z).mp hzgap
         exact ⟨z, hmz, hz0, by rw [hgap, hr0, principalGapIndex_def, Nat.mul_mod_left]⟩
       · have hr_lt := r.isLt
-        have hidx : ∀ i : Fin q, i.1 * k + r.1 < P.card := fun i ↦ by
+        have hidx : ∀ i : Fin q, i.val * k + r.val < P.card := fun i ↦ by
           rw [hP.card_eq]
           nlinarith [i.isLt]
         let x_lo : Fin q → UnitAddCircle := fun i ↦
-          spatialPoint P ⟨i.1 * k + (r.1 - 1), by have := hidx i; omega⟩
-        let x_hi : Fin q → UnitAddCircle := fun i ↦ spatialPoint P ⟨i.1 * k + r.1, hidx i⟩
+          spatialPoint P ⟨i.val * k + (r.val - 1), by have := hidx i; omega⟩
+        let x_hi : Fin q → UnitAddCircle := fun i ↦ spatialPoint P ⟨i.val * k + r.val, hidx i⟩
         let len : Fin q → ℝ := fun i ↦ UnitAddCircle.coord (x_hi i) - UnitAddCircle.coord (x_lo i)
         have hlen_pos : ∀ i : Fin q, 0 < len i := fun i ↦ by
           dsimp only [len, x_lo, x_hi]
           rw [sub_pos, coord_spatialPoint_lt_iff, Fin.lt_def]
           dsimp only
           omega
-        let σ : Fin q → Fin q := fun i ↦ ⟨(i.1 + p) % q, Nat.mod_lt _ hP.period_pos⟩
+        let σ : Fin q → Fin q := fun i ↦ ⟨(i.val + p) % q, Nat.mod_lt _ hP.period_pos⟩
         have hstep_len : ∀ i : Fin q,
             (baseDigit d (x_hi i) : ℝ) - (baseDigit d (x_lo i) : ℝ) =
               (d : ℝ) * len i - len (σ i) := fun i ↦ by
@@ -435,9 +439,9 @@ theorem IsRotationalSet.orbits_le_pred_degree {d p q k : ℕ} {P : Finset UnitAd
           linarith
         obtain ⟨i, hi_dig⟩ := hex_i
         have hi_lt := hidx i
-        have hg0 : 0 < i.1 * k + r.1 := Nat.add_pos_right _ (Nat.pos_of_ne_zero hr_pos)
-        have hidx_eq : (⟨i.1 * k + r.1 - 1, by omega⟩ : Fin P.card) =
-            ⟨i.1 * k + (r.1 - 1), by omega⟩ :=
+        have hg0 : 0 < i.val * k + r.val := Nat.add_pos_right _ (Nat.pos_of_ne_zero hr_pos)
+        have hidx_eq : (⟨i.val * k + r.val - 1, by omega⟩ : Fin P.card) =
+            ⟨i.val * k + (r.val - 1), by omega⟩ :=
           Fin.ext (Nat.add_sub_assoc (Nat.pos_of_ne_zero hr_pos) _)
         obtain ⟨z, hmz, hzgap⟩ := exists_zero_preimage_in_gap_of_baseDigit_lt hP hq hg0 (hidx i)
           (by rw [hidx_eq]; exact hi_dig)
@@ -448,12 +452,12 @@ theorem IsRotationalSet.orbits_le_pred_degree {d p q k : ℕ} {P : Finset UnitAd
     have hz_inj : Function.Injective z :=
       fun r₁ r₂ heq ↦ Fin.ext (by rw [← hz_mod r₁, ← hz_mod r₂, heq])
     let preim : Finset UnitAddCircle := Finset.univ.image
-      (fun m : Fin (d - 1) ↦ (((m.1 + 1 : ℕ) : ℝ) / (d : ℝ) : UnitAddCircle))
+      (fun m : Fin (d - 1) ↦ (((m.val + 1 : ℕ) : ℝ) / (d : ℝ) : UnitAddCircle))
     have hsub : Finset.univ.image z ⊆ preim := fun w hw ↦ by
       obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hw
       obtain ⟨m, hm⟩ := (circleMulMap_eq_zero_iff hd_pos (z r)).mp (hz_mul r)
-      have hm0 : m.1 ≠ 0 := fun h0 ↦ hz0 r (by rw [hm, h0]; simp)
-      refine Finset.mem_image.mpr ⟨⟨m.1 - 1, by omega⟩, Finset.mem_univ _, ?_⟩
+      have hm0 : m.val ≠ 0 := fun h0 ↦ hz0 r (by rw [hm, h0]; simp)
+      refine Finset.mem_image.mpr ⟨⟨m.val - 1, by omega⟩, Finset.mem_univ _, ?_⟩
       simp only [Nat.sub_add_cancel (Nat.pos_of_ne_zero hm0)]
       exact hm.symm
     simpa [Finset.card_image_of_injective _ hz_inj] using
@@ -463,27 +467,27 @@ theorem IsRotationalSet.orbits_le_pred_degree {d p q k : ℕ} {P : Finset UnitAd
 @[expose] noncomputable def complementaryGapArc (P : Finset UnitAddCircle) (j : Fin P.card) :
     Set UnitAddCircle :=
   circleIoo (UnitAddCircle.coord (spatialPoint P j))
-    (if h : j.1 + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.1 + 1, h⟩)
+    (if h : j.val + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.val + 1, h⟩)
      else UnitAddCircle.coord (spatialPoint P ⟨0, Fin.pos j⟩) + 1)
 
 /-- Definitional unfolding of `Dynamics.complementaryGapArc`. -/
 lemma complementaryGapArc_def (P : Finset UnitAddCircle) (j : Fin P.card) :
     complementaryGapArc P j =
       circleIoo (UnitAddCircle.coord (spatialPoint P j))
-        (if h : j.1 + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.1 + 1, h⟩)
+        (if h : j.val + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.val + 1, h⟩)
          else UnitAddCircle.coord (spatialPoint P ⟨0, Fin.pos j⟩) + 1) := rfl
 
 /-- The arc length $\ell_j \in (0, 1]$ of the `j`-th complementary open arc of `P`. -/
 @[expose] noncomputable def complementaryGapLength (P : Finset UnitAddCircle) (j : Fin P.card) :
     ℝ :=
-  (if h : j.1 + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.1 + 1, h⟩)
+  (if h : j.val + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.val + 1, h⟩)
    else UnitAddCircle.coord (spatialPoint P ⟨0, Fin.pos j⟩) + 1) -
     UnitAddCircle.coord (spatialPoint P j)
 
 /-- Definitional unfolding of `Dynamics.complementaryGapLength`. -/
 lemma complementaryGapLength_def (P : Finset UnitAddCircle) (j : Fin P.card) :
     complementaryGapLength P j =
-      (if h : j.1 + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.1 + 1, h⟩)
+      (if h : j.val + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.val + 1, h⟩)
        else UnitAddCircle.coord (spatialPoint P ⟨0, Fin.pos j⟩) + 1) -
         UnitAddCircle.coord (spatialPoint P j) := rfl
 
@@ -500,13 +504,13 @@ theorem disjoint_complementaryGapArc (P : Finset UnitAddCircle) (j : Fin P.card)
   have hci_lt := UnitAddCircle.coord_lt_one (spatialPoint P i)
   have hcj_nn := UnitAddCircle.coord_nonneg (spatialPoint P j)
   split_ifs at hx2 with hlt
-  · have hcj1_lt := UnitAddCircle.coord_lt_one (spatialPoint P ⟨j.1 + 1, hlt⟩)
+  · have hcj1_lt := UnitAddCircle.coord_lt_one (spatialPoint P ⟨j.val + 1, hlt⟩)
     have hk_gt : (-1 : ℤ) < k := by exact_mod_cast (by linarith : (-1 : ℝ) < k)
     have hk_lt : k < (1 : ℤ) := by exact_mod_cast (by linarith : (k : ℝ) < 1)
     have hk0 : k = 0 := by omega
     rw [hk0, Int.cast_zero] at hk
     have hi1 := (coord_spatialPoint_lt_iff P j i).mp (by linarith)
-    have hi2 := (coord_spatialPoint_lt_iff P i ⟨j.1 + 1, hlt⟩).mp (by linarith)
+    have hi2 := (coord_spatialPoint_lt_iff P i ⟨j.val + 1, hlt⟩).mp (by linarith)
     rw [Fin.lt_def] at hi1 hi2
     dsimp only at hi1 hi2
     omega
@@ -541,15 +545,15 @@ theorem complementaryGapLength_le_one (P : Finset UnitAddCircle) (j : Fin P.card
   rw [complementaryGapLength_def]
   split_ifs with hlt
   · linarith [UnitAddCircle.coord_nonneg (spatialPoint P j),
-      UnitAddCircle.coord_lt_one (spatialPoint P ⟨j.1 + 1, hlt⟩)]
+      UnitAddCircle.coord_lt_one (spatialPoint P ⟨j.val + 1, hlt⟩)]
   · linarith [(coord_spatialPoint_le_iff P ⟨0, Fin.pos j⟩ j).mpr
-      (Fin.mk_le_mk.mpr (Nat.zero_le j.1))]
+      (Fin.mk_le_mk.mpr (Nat.zero_le j.val))]
 
 /-- The complementary gap lengths of any nonempty `P : Finset UnitAddCircle` sum to `1`. -/
 theorem sum_complementaryGapLength {P : Finset UnitAddCircle} (hP : P.Nonempty) :
     ∑ j : Fin P.card, complementaryGapLength P j = 1 := by
   have hsum : ∀ m, m < P.card →
-      ∑ j ∈ (Finset.univ : Finset (Fin P.card)).filter (·.1 ≤ m), complementaryGapLength P j =
+      ∑ j ∈ (Finset.univ : Finset (Fin P.card)).filter (·.val ≤ m), complementaryGapLength P j =
         (if h : m + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨m + 1, h⟩)
          else UnitAddCircle.coord (spatialPoint P ⟨0, hP.card_pos⟩) + 1) -
           UnitAddCircle.coord (spatialPoint P ⟨0, hP.card_pos⟩) := by
@@ -557,15 +561,15 @@ theorem sum_complementaryGapLength {P : Finset UnitAddCircle} (hP : P.Nonempty) 
     induction m with
     | zero =>
       intro _
-      have hfilt : (Finset.univ : Finset (Fin P.card)).filter (·.1 ≤ 0) =
+      have hfilt : (Finset.univ : Finset (Fin P.card)).filter (·.val ≤ 0) =
           {⟨0, hP.card_pos⟩} := by
         ext j
         simp [Fin.ext_iff]
       rw [hfilt, Finset.sum_singleton, complementaryGapLength_def]
     | succ m ih =>
       intro hm
-      have hsplit : (Finset.univ : Finset (Fin P.card)).filter (·.1 ≤ m + 1) =
-          insert ⟨m + 1, hm⟩ ((Finset.univ : Finset (Fin P.card)).filter (·.1 ≤ m)) := by
+      have hsplit : (Finset.univ : Finset (Fin P.card)).filter (·.val ≤ m + 1) =
+          insert ⟨m + 1, hm⟩ ((Finset.univ : Finset (Fin P.card)).filter (·.val ≤ m)) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
         omega
@@ -574,7 +578,7 @@ theorem sum_complementaryGapLength {P : Finset UnitAddCircle} (hP : P.Nonempty) 
       dsimp only
       ring
   have hall : (Finset.univ : Finset (Fin P.card)) =
-      (Finset.univ : Finset (Fin P.card)).filter (·.1 ≤ P.card - 1) := by
+      (Finset.univ : Finset (Fin P.card)).filter (·.val ≤ P.card - 1) := by
     ext j
     simp only [Finset.mem_univ, Finset.mem_filter, true_and, true_iff]
     exact Nat.le_pred_of_lt j.isLt
@@ -632,7 +636,7 @@ theorem exists_isPrincipalPreimageSubset_of_gap_gt {d : ℕ} (hd : 1 < d)
   -- Step 1: Pigeonhole a basepoint `y ∈ (d * a, d * b - 1)` whose projection avoids `P`.
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr (zero_lt_one.trans hd)
   let a := UnitAddCircle.coord (spatialPoint P j)
-  let b := if h : j.1 + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.1 + 1, h⟩)
+  let b := if h : j.val + 1 < P.card then UnitAddCircle.coord (spatialPoint P ⟨j.val + 1, h⟩)
     else UnitAddCircle.coord (spatialPoint P ⟨0, Fin.pos j⟩) + 1
   have hab : 1 / (d : ℝ) < b - a := by simpa [complementaryGapLength_def, a, b] using hlen
   let L : ℝ := min ((d : ℝ) * (b - a) - 1) (1 / 2)
@@ -642,10 +646,10 @@ theorem exists_isPrincipalPreimageSubset_of_gap_gt {d : ℕ} (hd : 1 < d)
     linarith) (by norm_num)
   have hL_lt1 : L < 1 := (min_le_right _ _).trans_lt (by norm_num)
   let yFn : Fin (P.card + 1) → ℝ := fun t ↦
-    (d : ℝ) * a + ((t.1 + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) * L
+    (d : ℝ) * a + ((t.val + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) * L
   have hy_mem : ∀ t, yFn t ∈ Set.Ico ((d : ℝ) * a) ((d : ℝ) * a + 1) := fun t ↦ by
-    have hfp : 0 < ((t.1 + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) := by positivity
-    have hflt : ((t.1 + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) < 1 :=
+    have hfp : 0 < ((t.val + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) := by positivity
+    have hflt : ((t.val + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) < 1 :=
       (div_lt_one (by positivity)).mpr (Nat.cast_lt.mpr (by omega))
     exact ⟨by nlinarith, by nlinarith⟩
   have hy_inj : Function.Injective (fun t : Fin (P.card + 1) ↦ (yFn t : UnitAddCircle)) := by
@@ -667,11 +671,11 @@ theorem exists_isPrincipalPreimageSubset_of_gap_gt {d : ℕ} (hd : 1 < d)
   obtain ⟨t₀, ht₀⟩ := hex_t
   let y := yFn t₀
   have hda_lt_y : (d : ℝ) * a < y := by
-    have : 0 < ((t₀.1 + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) * L := by positivity
+    have : 0 < ((t₀.val + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) * L := by positivity
     dsimp [y, yFn]
     linarith
   have hy_add_lt : y + 1 < (d : ℝ) * b := by
-    have hflt : ((t₀.1 + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) < 1 :=
+    have hflt : ((t₀.val + 1 : ℕ) : ℝ) / ((P.card + 2 : ℕ) : ℝ) < 1 :=
       (div_lt_one (by positivity)).mpr (Nat.cast_lt.mpr (by omega))
     have hL_le : L ≤ (d : ℝ) * (b - a) - 1 := min_le_left _ _
     dsimp [y, yFn]
@@ -682,7 +686,7 @@ theorem exists_isPrincipalPreimageSubset_of_gap_gt {d : ℕ} (hd : 1 < d)
   let P' := P.image lift
   have hlift_coord : ∀ x ∈ P, y < (AddCircle.equivIco (1 : ℝ) y x : ℝ) ∧
       (AddCircle.equivIco (1 : ℝ) y x : ℝ) < y + 1 := fun x hxP ↦ by
-    have hmem := (AddCircle.equivIco (1 : ℝ) y x).2
+    have hmem := (AddCircle.equivIco (1 : ℝ) y x).property
     have hne : (AddCircle.equivIco (1 : ℝ) y x : ℝ) ≠ y := fun heq ↦
       (show (y : UnitAddCircle) ∉ P from ht₀) (by rw [← heq, AddCircle.coe_equivIco]; exact hxP)
     exact ⟨lt_of_le_of_ne hmem.1 hne.symm, by simpa using hmem.2⟩
@@ -753,30 +757,30 @@ theorem IsRotationalSet.exists_gap_length_gt_inv_degree {d p q k : ℕ}
   have hP_pos : 0 < P.card := by
     rw [hP.card_eq]
     exact Nat.mul_pos hP.period_pos hP.orbits_pos
-  let succIdx : Fin P.card → Fin P.card := fun j ↦ ⟨(j.1 + p * k) % P.card, Nat.mod_lt _ hP_pos⟩
-  let nextIdx : Fin P.card → Fin P.card := fun j ↦ ⟨(j.1 + 1) % P.card, Nat.mod_lt _ hP_pos⟩
+  let succIdx : Fin P.card → Fin P.card := fun j ↦ ⟨(j.val + p * k) % P.card, Nat.mod_lt _ hP_pos⟩
+  let nextIdx : Fin P.card → Fin P.card := fun j ↦ ⟨(j.val + 1) % P.card, Nat.mod_lt _ hP_pos⟩
   have hnext_coord : ∀ j : Fin P.card,
       complementaryGapLength P j = UnitAddCircle.coord (spatialPoint P (nextIdx j)) -
-        UnitAddCircle.coord (spatialPoint P j) + (if j.1 + 1 < P.card then (0 : ℝ) else 1) := by
+        UnitAddCircle.coord (spatialPoint P j) + (if j.val + 1 < P.card then (0 : ℝ) else 1) := by
     intro j
     rw [complementaryGapLength_def]
     split_ifs with hlt
-    · rw [show nextIdx j = ⟨j.1 + 1, hlt⟩ from Fin.ext (Nat.mod_eq_of_lt hlt)]
+    · rw [show nextIdx j = ⟨j.val + 1, hlt⟩ from Fin.ext (Nat.mod_eq_of_lt hlt)]
       ring
-    · have hlast : j.1 + 1 = P.card := by omega
+    · have hlast : j.val + 1 = P.card := by omega
       rw [show nextIdx j = ⟨0, hP_pos⟩ from Fin.ext (by simp [nextIdx, hlast])]
       ring
   have hnext_succ : ∀ j : Fin P.card, nextIdx (succIdx j) = succIdx (nextIdx j) := fun j ↦
     Fin.ext (by
       dsimp only [nextIdx, succIdx, Fin.val_mk]
-      rw [Nat.mod_add_mod, show (j.1 + 1) % P.card + p * k = p * k + (j.1 + 1) % P.card by ring,
+      rw [Nat.mod_add_mod, show (j.val + 1) % P.card + p * k = p * k + (j.val + 1) % P.card by ring,
         Nat.add_mod_mod]
       congr 1
       ring)
   let wrapInt : Fin P.card → ℤ := fun j ↦
     (baseDigit d (spatialPoint P (nextIdx j)) : ℤ) - (baseDigit d (spatialPoint P j) : ℤ) +
-      (if j.1 + 1 < P.card then (0 : ℤ) else (d : ℤ)) -
-      (if (succIdx j).1 + 1 < P.card then (0 : ℤ) else 1)
+      (if j.val + 1 < P.card then (0 : ℤ) else (d : ℤ)) -
+      (if (succIdx j).val + 1 < P.card then (0 : ℤ) else 1)
   have hwrap_eq : ∀ j : Fin P.card,
       (d : ℝ) * complementaryGapLength P j - complementaryGapLength P (succIdx j) =
         (wrapInt j : ℝ) := fun j ↦ by
@@ -950,14 +954,14 @@ theorem isCircleLamination_convexHullBoundary_union_of_isPrincipalPreimageSubset
     exact Order.Circular.isPairwiseUnlinked_iff.mpr fun _ hp ↦ (Set.notMem_empty _ hp).elim
   · -- Step 2: Realize `U = complementaryGapArc P j` as the interior of a proper closed arc `G`.
     obtain ⟨j, rfl⟩ := h.1
-    let j1 : Fin P.card := ⟨(j.1 + 1) % P.card, Nat.mod_lt _ (Fin.pos j)⟩
+    let j1 : Fin P.card := ⟨(j.val + 1) % P.card, Nat.mod_lt _ (Fin.pos j)⟩
     have hj_ne : spatialPoint P j ≠ spatialPoint P j1 := fun heq ↦ by
       have hj1 := congrArg Fin.val (spatialPoint_injective P heq)
       dsimp only [j1] at hj1
-      by_cases hlt : j.1 + 1 < P.card
+      by_cases hlt : j.val + 1 < P.card
       · rw [Nat.mod_eq_of_lt hlt] at hj1
         omega
-      · have hlast : j.1 + 1 = P.card := by omega
+      · have hlast : j.val + 1 = P.card := by omega
         rw [hlast, Nat.mod_self] at hj1
         omega
     let G : Order.Circular.ClosedArc UnitAddCircle := ⟨spatialPoint P j, spatialPoint P j1⟩
@@ -965,15 +969,15 @@ theorem isCircleLamination_convexHullBoundary_union_of_isPrincipalPreimageSubset
     have hG_int : G.interiorSet = complementaryGapArc P j := by
       change Set.cIoo (spatialPoint P j) (spatialPoint P j1) = _
       rw [cIoo_unitAddCircle_eq_circleIoo hj_ne, complementaryGapArc_def]
-      by_cases hlt : j.1 + 1 < P.card
-      · have hj1_eq : j1 = ⟨j.1 + 1, hlt⟩ := Fin.ext (Nat.mod_eq_of_lt hlt)
+      by_cases hlt : j.val + 1 < P.card
+      · have hj1_eq : j1 = ⟨j.val + 1, hlt⟩ := Fin.ext (Nat.mod_eq_of_lt hlt)
         rw [ite_eq_left ((coord_spatialPoint_lt_iff P j j1).mpr
           (by rw [hj1_eq, Fin.lt_def]; dsimp only; omega)), dite_eq_left hlt, hj1_eq]
-      · have hlast : j.1 + 1 = P.card := by omega
+      · have hlast : j.val + 1 = P.card := by omega
         have hj1_eq : j1 = ⟨0, Fin.pos j⟩ := Fin.ext (by simp [j1, hlast])
         rw [ite_eq_right (by
             rw [not_lt, coord_spatialPoint_le_iff, hj1_eq, Fin.le_def]
-            exact Nat.zero_le j.1), dite_eq_right hlt, hj1_eq]
+            exact Nat.zero_le j.val), dite_eq_right hlt, hj1_eq]
     -- Step 3: Cross-chords between `P'` (in `G`) and `P` (outside `G.interiorSet`) are unlinked.
     have hcross : ∀ ⦃p q : Symm2 UnitAddCircle⦄,
         p ∈ Order.Circular.convexHullBoundary (P' : Set UnitAddCircle) →
@@ -1025,13 +1029,13 @@ theorem isRotationalOrbit_five_div_twenty_six :
   have hg0 : g 0 = ((5 / 26 : ℝ) : UnitAddCircle) := rfl
   have hg1 : g 1 = ((15 / 26 : ℝ) : UnitAddCircle) := rfl
   have hg2 : g 2 = ((19 / 26 : ℝ) : UnitAddCircle) := rfl
-  let f : Fin O.card → UnitAddCircle := fun i ↦ g i.1
+  let f : Fin O.card → UnitAddCircle := fun i ↦ g i.val
   have hf_mono : StrictMono (fun i ↦ UnitAddCircle.coord (f i)) := fun a b hab ↦ by
-    have ha : a.1 < 3 := lt_of_lt_of_eq a.isLt hcard
-    have hb : b.1 < 3 := lt_of_lt_of_eq b.isLt hcard
-    have hab' : a.1 < b.1 := hab
+    have ha : a.val < 3 := lt_of_lt_of_eq a.isLt hcard
+    have hb : b.val < 3 := lt_of_lt_of_eq b.isLt hcard
+    have hab' : a.val < b.val := hab
     dsimp only [f]
-    interval_cases a.1 <;> interval_cases b.1 <;>
+    interval_cases a.val <;> interval_cases b.val <;>
       first | omega | (rw [hg0, hg1, hc0, hc1]; norm_num) |
         (rw [hg0, hg2, hc0, hc2]; norm_num) | (rw [hg1, hg2, hc1, hc2]; norm_num)
   have hf_range : Set.range f = (O : Set UnitAddCircle) := by
@@ -1040,10 +1044,10 @@ theorem isRotationalOrbit_five_div_twenty_six :
     simp only [Set.mem_range, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
       Set.mem_singleton_iff]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, ?_⟩
-    · have hlt : i.1 < 3 := lt_of_lt_of_eq i.isLt hcard
+    · have hlt : i.val < 3 := lt_of_lt_of_eq i.isLt hcard
       rw [← hi]
       dsimp only [f, g]
-      interval_cases i.1 <;> simp
+      interval_cases i.val <;> simp
     · rintro (rfl | rfl | rfl)
       · exact ⟨⟨0, by rw [hcard]; decide⟩, rfl⟩
       · exact ⟨⟨1, by rw [hcard]; decide⟩, rfl⟩
@@ -1051,11 +1055,11 @@ theorem isRotationalOrbit_five_div_twenty_six :
   have hf_eq := eq_spatialPoint_of_strictMono_range hf_mono hf_range
   refine isRotationalOrbit_of_shift (by omega) (by omega) (by decide) hcard fun i ↦ ?_
   rw [← hf_eq]
-  change circleMulMap 3 (g i.1) = g ((i.1 + 1) % O.card)
-  have hi : i.1 < 3 := lt_of_lt_of_eq i.isLt hcard
-  have hmod : (i.1 + 1) % O.card = (i.1 + 1) % 3 := congrArg ((i.1 + 1) % ·) hcard
+  change circleMulMap 3 (g i.val) = g ((i.val + 1) % O.card)
+  have hi : i.val < 3 := lt_of_lt_of_eq i.isLt hcard
+  have hmod : (i.val + 1) % O.card = (i.val + 1) % 3 := congrArg ((i.val + 1) % ·) hcard
   rw [hmod]
-  interval_cases i.1
+  interval_cases i.val
   · change circleMulMap 3 (g 0) = g 1
     rw [hg0, hg1, circleMulMap_coe]
     congr 1

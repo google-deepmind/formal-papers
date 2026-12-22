@@ -15,6 +15,11 @@ with `h : TauCeti.StarHermitianForm K H`, develops `OrthomodularSpace.IsAnisotro
 `completeOrthomodularLattice_iff_isOrthomodular`), and `Projective h han`
 (`isPointClosed_projective`, `isIrreducible_projective`, `closedSubspaceOrderIsoOrthoClosed`,
 `isProductIrreducible_closedSubspace`, and `congrOfSemilinearEquiv`).
+
+## References
+
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,7 +263,7 @@ instance instCompleteLattice : CompleteLattice (ClosedSubspace h han) where
      fun _ hN ↦ show _ ≤ sInf (toSubmodule '' S) from le_sInf <|
        by rintro _ ⟨M, hM, rfl⟩; exact hN hM⟩
 
-instance instIsConcreteLE : IsConcreteLE (ClosedSubspace h han) H := ⟨Iff.rfl⟩
+instance instIsMemLE : IsMemLE (ClosedSubspace h han) H := ⟨Iff.rfl⟩
 
 @[simp] theorem toSubmodule_bot : (⊥ : ClosedSubspace h han).toSubmodule = ⊥ := rfl
 

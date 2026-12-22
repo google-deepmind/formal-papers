@@ -273,7 +273,7 @@ theorem IsStandardCartanBraiding.braidedCartanMatrix_eq_of_lt_quantumTruncOrder
     by_cases hij : i = j
     · subst hij
       exact ⟨isAdmissibleAt_self _ i, (braidedCartanInt_self _ i).trans (hA.diag i).symm⟩
-    · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr (hA.offDiag_nonpos hij))
+    · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr (hA.offDiag_nonpos i j hij))
       have haij : A i j = -(m : ℤ) := by omega
       exact hq.braidedCartanInt_eq_neg_of_lt_quantumTruncOrder hij haij (hqi i j hij)
         (htrunc i j hij m haij)

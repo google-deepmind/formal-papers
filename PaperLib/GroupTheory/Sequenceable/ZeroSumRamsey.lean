@@ -53,6 +53,11 @@ products and $t$-weak multiset sequencings, together with sharpness results and 
   `Sequenceable.isAddTWeakSubsetSequenceable_zmod_seven`,
   `Sequenceable.isAddTWeakSubsetSequenceable_zmod_six`,
   `Sequenceable.not_forall_nodup_sum_ne_zero_zmod_six`.
+
+## References
+
+* Simone Costa, *Weak multiset sequenceability and weak BHR conjecture*, arXiv:2403.06781 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,44 +79,44 @@ private lemma false_of_forall_subset_exists_list_prod_eq_one
   obtain ⟨X, hXA, hXcard⟩ := Finset.exists_subset_card_eq (s := A) (n := r - 1) (by omega)
   have hex : ∀ y : ↥(A \ X),
       ∃ p : Fin r × (Fin (r - 1) → ↥X),
-        let L' := List.ofFn (fun i : Fin (r - 1) ↦ (p.2 i).1)
-        (L'.take p.1.1).prod * (y.1 * (L'.drop p.1.1).prod) = 1 := by
+        let L' := List.ofFn (fun i : Fin (r - 1) ↦ (p.2 i).val)
+        (L'.take p.1.val).prod * (y.val * (L'.drop p.1.val).prod) = 1 := by
     intro y
-    have hyA : y.1 ∈ A := (Finset.mem_sdiff.mp y.2).1
-    have hyX : y.1 ∉ X := (Finset.mem_sdiff.mp y.2).2
-    have hEsub : insert y.1 X ⊆ A := Finset.insert_subset_iff.mpr ⟨hyA, hXA⟩
-    have hEcard : (insert y.1 X).card = r := by
+    have hyA : y.val ∈ A := (Finset.mem_sdiff.mp y.property).1
+    have hyX : y.val ∉ X := (Finset.mem_sdiff.mp y.property).2
+    have hEsub : insert y.val X ⊆ A := Finset.insert_subset_iff.mpr ⟨hyA, hXA⟩
+    have hEcard : (insert y.val X).card = r := by
       rw [Finset.card_insert_of_notMem hyX, hXcard]
       omega
-    obtain ⟨L, hLnd, hLlen, hLmem, hLprod⟩ := h (insert y.1 X) hEsub hEcard
-    have hLfinset : L.toFinset = insert y.1 X := by
+    obtain ⟨L, hLnd, hLlen, hLmem, hLprod⟩ := h (insert y.val X) hEsub hEcard
+    have hLfinset : L.toFinset = insert y.val X := by
       refine Finset.eq_of_subset_of_card_le (fun x hx ↦ hLmem x (List.mem_toFinset.mp hx)) ?_
       rw [List.toFinset_card_of_nodup hLnd, hLlen, hEcard]
-    have hyL : y.1 ∈ L := List.mem_toFinset.mp (hLfinset ▸ Finset.mem_insert_self y.1 X)
+    have hyL : y.val ∈ L := List.mem_toFinset.mp (hLfinset ▸ Finset.mem_insert_self y.val X)
     obtain ⟨L₁, L₂, rfl⟩ := List.append_of_mem hyL
     have hlen : L₁.length + L₂.length = r - 1 := by
       simp only [List.length_append, List.length_cons] at hLlen
       omega
-    have hL₁_nd : y.1 ∉ L₁ := by
+    have hL₁_nd : y.val ∉ L₁ := by
       intro hy₁
       have hdisj := List.nodup_append.mp hLnd
-      exact hdisj.2.2 y.1 hy₁ y.1 List.mem_cons_self rfl
-    have hL₂_nd : y.1 ∉ L₂ := (List.nodup_cons.mp (List.nodup_append.mp hLnd).2.1).1
+      exact hdisj.2.2 y.val hy₁ y.val List.mem_cons_self rfl
+    have hL₂_nd : y.val ∉ L₂ := (List.nodup_cons.mp (List.nodup_append.mp hLnd).2.1).1
     have hmemX : ∀ x ∈ L₁ ++ L₂, x ∈ X := by
       intro x hx
-      have hxL : x ∈ L₁ ++ y.1 :: L₂ := by
+      have hxL : x ∈ L₁ ++ y.val :: L₂ := by
         rcases List.mem_append.mp hx with hx₁ | hx₂
         · exact List.mem_append_left _ hx₁
-        · exact List.mem_append_right _ (List.mem_cons_of_mem y.1 hx₂)
+        · exact List.mem_append_right _ (List.mem_cons_of_mem y.val hx₂)
       rcases Finset.mem_insert.mp (hLmem x hxL) with rfl | hxX
       · rcases List.mem_append.mp hx with hx₁ | hx₂
         · exact absurd hx₁ hL₁_nd
         · exact absurd hx₂ hL₂_nd
       · exact hxX
     let f : Fin (r - 1) → ↥X := fun i ↦
-      ⟨(L₁ ++ L₂)[i.1]'(by rw [List.length_append, hlen]; exact i.2),
+      ⟨(L₁ ++ L₂)[i.val]'(by rw [List.length_append, hlen]; exact i.isLt),
         hmemX _ (List.getElem_mem _)⟩
-    have hofFn : List.ofFn (fun i : Fin (r - 1) ↦ (f i).1) = L₁ ++ L₂ := by
+    have hofFn : List.ofFn (fun i : Fin (r - 1) ↦ (f i).val) = L₁ ++ L₂ := by
       refine List.ext_getElem ?_ ?_
       · simp [List.length_append, hlen]
       · intro i hi₁ hi₂
@@ -126,9 +131,9 @@ private lemma false_of_forall_subset_exists_list_prod_eq_one
     have h1 := hφ y₁
     have h2 := hφ y₂
     rw [heq] at h1
-    let L' := List.ofFn (fun i : Fin (r - 1) ↦ ((φ y₂).2 i).1)
-    have hmul : (L'.take (φ y₂).1.1).prod * (y₁.1 * (L'.drop (φ y₂).1.1).prod) =
-        (L'.take (φ y₂).1.1).prod * (y₂.1 * (L'.drop (φ y₂).1.1).prod) :=
+    let L' := List.ofFn (fun i : Fin (r - 1) ↦ ((φ y₂).2 i).val)
+    have hmul : (L'.take (φ y₂).1.val).prod * (y₁.val * (L'.drop (φ y₂).1.val).prod) =
+        (L'.take (φ y₂).1.val).prod * (y₂.val * (L'.drop (φ y₂).1.val).prod) :=
       h1.trans h2.symm
     exact Subtype.ext (mul_right_cancel (mul_left_cancel hmul))
   have hle_card := Fintype.card_le_of_injective φ hφ_inj
@@ -179,21 +184,21 @@ theorem exists_subset_no_subprod_one (t l : ℕ) :
         (Finset.Equiv.isHypergraphRamsey₂_iff e).mpr hRam
       let c : {E : Finset (↥U) // E.card = r} → Fin 2 := fun E ↦
         if ∃ L : List G, L.Nodup ∧ L.length = r ∧
-            (∀ x ∈ L, x ∈ E.1.map (.subtype _)) ∧ L.prod = 1
+            (∀ x ∈ L, x ∈ E.val.map (.subtype _)) ∧ L.prod = 1
         then 0 else 1
       rcases (Finset.isHypergraphRamsey₂_iff.mp hRamU) c with
           ⟨A₀, hA₀card, hA₀mono⟩ | ⟨T₁, hT₁card, hT₁mono⟩
       · exfalso
         refine false_of_forall_subset_exists_list_prod_eq_one (r := r) (by omega)
           (A := A₀.map (.subtype _)) (by rw [Finset.card_map, hA₀card]) fun E hEA hEcard ↦ ?_
-        let E₀ : Finset (↥U) := A₀.filter (fun u ↦ u.1 ∈ E)
+        let E₀ : Finset (↥U) := A₀.filter (fun u ↦ u.val ∈ E)
         have hE₀map : E₀.map (.subtype _) = E := by
           ext x
           simp only [E₀, Finset.mem_map, Finset.mem_filter, Function.Embedding.coe_subtype,
             Subtype.exists]
           refine ⟨fun ⟨u, _, ⟨_, huE⟩, hux⟩ ↦ hux ▸ huE, fun hxE ↦ ?_⟩
           obtain ⟨u, huA₀, rfl⟩ := Finset.mem_map.mp (hEA hxE)
-          exact ⟨u.1, u.2, ⟨huA₀, hxE⟩, rfl⟩
+          exact ⟨u.val, u.property, ⟨huA₀, hxE⟩, rfl⟩
         have hE₀card : E₀.card = r := by rw [← Finset.card_map (.subtype _), hE₀map, hEcard]
         have hc0 : c ⟨E₀, hE₀card⟩ = 0 :=
           Finset.isUniformMono_iff.mp hA₀mono E₀ hE₀card (Finset.filter_subset _ A₀)
@@ -205,21 +210,21 @@ theorem exists_subset_no_subprod_one (t l : ℕ) :
       · refine ⟨T₁.map (.subtype _), ?_, by rw [Finset.card_map, hT₁card], ?_⟩
         · intro x hx
           obtain ⟨u, -, rfl⟩ := Finset.mem_map.mp hx
-          exact hT₀S (hUT₀ u.2)
+          exact hT₀S (hUT₀ u.property)
         · intro L hLnd hLmem h1 hlen hprod
           by_cases hlt : L.length ≤ t' + 1
           · refine hT₀avoid L hLnd (fun x hx ↦ ?_) h1 hlt hprod
             obtain ⟨u, -, rfl⟩ := Finset.mem_map.mp (hLmem x hx)
-            exact hUT₀ u.2
+            exact hUT₀ u.property
           · have hLr : L.length = r := by omega
-            let E₁ : Finset (↥U) := T₁.filter (fun u ↦ u.1 ∈ L.toFinset)
+            let E₁ : Finset (↥U) := T₁.filter (fun u ↦ u.val ∈ L.toFinset)
             have hE₁map : E₁.map (.subtype _) = L.toFinset := by
               ext x
               simp only [E₁, Finset.mem_map, Finset.mem_filter, Function.Embedding.coe_subtype,
                 Subtype.exists]
               refine ⟨fun ⟨u, _, ⟨_, huL⟩, hux⟩ ↦ hux ▸ huL, fun hxL ↦ ?_⟩
               obtain ⟨u, huT₁, rfl⟩ := Finset.mem_map.mp (hLmem x (List.mem_toFinset.mp hxL))
-              exact ⟨u.1, u.2, ⟨huT₁, hxL⟩, rfl⟩
+              exact ⟨u.val, u.property, ⟨huT₁, hxL⟩, rfl⟩
             have hE₁card : E₁.card = r := by
               rw [← Finset.card_map (.subtype _), hE₁map, List.toFinset_card_of_nodup hLnd, hLr]
             have hc1 : c ⟨E₁, hE₁card⟩ = 1 :=
@@ -246,11 +251,11 @@ theorem hasTWeakPartialProd_of_forall_nodup_prod_ne_one
     HasTWeakPartialProd t a := by
   rw [hasTWeakPartialProd_iff]
   intro i j hij hle hEq
-  let L : List G := List.ofFn fun r : Fin (j.1 - i.1) ↦ a ⟨i.1 + r.1, by omega⟩
+  let L : List G := List.ofFn fun r : Fin (j.val - i.val) ↦ a ⟨i.val + r.val, by omega⟩
   have hLnd : L.Nodup := by
     rw [List.nodup_ofFn]
     intro r₁ r₂ hr
-    have hidx : i.1 + r₁.1 = i.1 + r₂.1 := congrArg Fin.val (hinj hr)
+    have hidx : i.val + r₁.val = i.val + r₂.val := congrArg Fin.val (hinj hr)
     exact Fin.ext (by omega)
   have hLmem : ∀ x ∈ L, x ∈ T := by
     intro x hx
@@ -258,7 +263,7 @@ theorem hasTWeakPartialProd_of_forall_nodup_prod_ne_one
     exact hrng _
   have hL1 : 1 ≤ L.length := by
     simp only [L, List.length_ofFn]
-    have hlt : i.1 < j.1 := hij
+    have hlt : i.val < j.val := hij
     omega
   have hLt : L.length ≤ t := by simp only [L, List.length_ofFn]; exact hle
   have hprod : L.prod = 1 := by
@@ -276,15 +281,15 @@ theorem isTWeakSubsetSequenceable_of_forall_nodup_prod_ne_one
       1 ≤ L.length → L.length ≤ t → L.prod ≠ 1) :
     IsTWeakSubsetSequenceable t (T : Set G) := by
   let e : Fin T.card ≃ ↥T := (Fintype.equivFinOfCardEq (Fintype.card_coe T)).symm
-  let a : Fin T.card → G := fun k ↦ (e k).1
+  let a : Fin T.card → G := fun k ↦ (e k).val
   rw [isTWeakSubsetSequenceable_iff]
   refine ⟨T.card, a, (isTWeakSubsetSequencing_iff t (T : Set G) a).mpr
     ⟨Subtype.val_injective.comp e.injective, ?_,
       hasTWeakPartialProd_of_forall_nodup_prod_ne_one
-        (Subtype.val_injective.comp e.injective) (fun k ↦ (e k).2) hT⟩⟩
+        (Subtype.val_injective.comp e.injective) (fun k ↦ (e k).property) hT⟩⟩
   ext x
   simp only [Set.mem_range, Finset.mem_coe, a]
-  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (e k).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (e k).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
 
 /-- Ramsey existence of $t$-weakly subset-sequenceable subsets: for all `t l : ℕ`, there exists
 `K : ℕ` such that every finite subset `S` of any group `G` with `K < S.card` contains a
@@ -381,20 +386,20 @@ theorem HasTWeakPartialProd.exists_extend_inj {G : Type*} [Group G]
   rcases Nat.eq_zero_or_pos t with rfl | ht
   · obtain ⟨U, hUS, hUcard⟩ := Finset.exists_subset_card_eq (s := S) (n := h) (by omega)
     let e : Fin h ≃ ↥U := (Fintype.equivFinOfCardEq (by simp [hUcard])).symm
-    refine ⟨fun j ↦ (e j).1, Subtype.val_injective.comp e.injective,
-      fun j ↦ hUS (e j).2, hasTWeakPartialProd_zero _⟩
+    refine ⟨fun j ↦ (e j).val, Subtype.val_injective.comp e.injective,
+      fun j ↦ hUS (e j).property, hasTWeakPartialProd_zero _⟩
   · induction h with
     | zero =>
       refine ⟨Fin.elim0, fun i ↦ Fin.elim0 i, fun j ↦ Fin.elim0 j, ?_⟩
       rw [hasTWeakPartialProd_iff]
       intro i j hij hle
-      let i' : Fin (m + 1) := ⟨i.1, i.2⟩
-      let j' : Fin (m + 1) := ⟨j.1, j.2⟩
+      let i' : Fin (m + 1) := ⟨i.val, i.isLt⟩
+      let j' : Fin (m + 1) := ⟨j.val, j.isLt⟩
       have hpi := prefixProd_append_left a (Fin.elim0 : Fin 0 → G) i'
       have hpj := prefixProd_append_left a (Fin.elim0 : Fin 0 → G) j'
-      have hi' : (⟨i'.1, Nat.lt_of_lt_of_le i'.2
+      have hi' : (⟨i'.val, Nat.lt_of_lt_of_le i'.isLt
           (Nat.add_le_add_right (Nat.le_add_right m 0) 1)⟩ : Fin (m + 0 + 1)) = i := rfl
-      have hj' : (⟨j'.1, Nat.lt_of_lt_of_le j'.2
+      have hj' : (⟨j'.val, Nat.lt_of_lt_of_le j'.isLt
           (Nat.add_le_add_right (Nat.le_add_right m 0) 1)⟩ : Fin (m + 0 + 1)) = j := rfl
       rw [hi'] at hpi
       rw [hj'] at hpj
@@ -405,7 +410,7 @@ theorem HasTWeakPartialProd.exists_extend_inj {G : Type*} [Group G]
       let a' : Fin (m + h) → G := Fin.append a b
       let used : Finset G := Finset.univ.image b
       let idxSet : Finset (Fin (m + h + 1)) :=
-        Finset.univ.filter (fun i : Fin (m + h + 1) ↦ i.1 < m + h ∧ m + h + 1 - t ≤ i.1)
+        Finset.univ.filter (fun i : Fin (m + h + 1) ↦ i.val < m + h ∧ m + h + 1 - t ≤ i.val)
       let bad : Finset G :=
         idxSet.image (fun i ↦ (prefixProd a' (Fin.last (m + h)))⁻¹ * prefixProd a' i)
       have hused_card : used.card ≤ h :=
@@ -466,17 +471,17 @@ theorem HasTWeakPartialProd.exists_extend_inj {G : Type*} [Group G]
           change prefixProd (Fin.snoc a' x) i'.castSucc =
               prefixProd (Fin.snoc a' x) (Fin.last (m + h + 1)) at hEq
           rw [hcast_eq, hlast_eq] at hEq
-          by_cases hilast : i'.1 = m + h
+          by_cases hilast : i'.val = m + h
           · have hi'_eq : i' = Fin.last (m + h) := Fin.ext hilast
             rw [hi'_eq] at hEq
             have hxone : x = 1 :=
               mul_left_cancel (a := prefixProd a' (Fin.last (m + h)))
                 (hEq.symm.trans (mul_one _).symm)
             exact h1 (hxone ▸ hxS)
-          · have hi'_lt : i'.1 < m + h := by omega
+          · have hi'_lt : i'.val < m + h := by omega
             have hi'_mem : i' ∈ idxSet := by
               refine Finset.mem_filter.mpr ⟨Finset.mem_univ i', hi'_lt, ?_⟩
-              change (Fin.last (m + (h + 1))).1 - i'.castSucc.1 ≤ t at hle
+              change (Fin.last (m + (h + 1))).val - i'.castSucc.val ≤ t at hle
               simp only [Fin.val_last, Fin.val_castSucc] at hle
               omega
             have hxeq : x = (prefixProd a' (Fin.last (m + h)))⁻¹ * prefixProd a' i' :=
@@ -535,7 +540,7 @@ theorem exists_not_extend_hasTWeakPartialSum_int {t : ℕ} (ht : 2 ≤ t) :
         ∀ b : Fin 1 → ℤ, (∀ j, b j ∈ S) → ¬ HasTWeakPartialSum t (Fin.append a b) := by
   let a : Fin (t - 1) → ℤ := fun _ ↦ 1
   let S : Finset ℤ := (Finset.Ico 1 t).image (fun k : ℕ ↦ -(k : ℤ))
-  have hprefix_a : ∀ i : Fin ((t - 1) + 1), prefixSum a i = (i.1 : ℤ) := by
+  have hprefix_a : ∀ i : Fin ((t - 1) + 1), prefixSum a i = (i.val : ℤ) := by
     intro i
     rcases i with ⟨k, hk⟩
     induction k with
@@ -547,7 +552,7 @@ theorem exists_not_extend_hasTWeakPartialSum_int {t : ℕ} (ht : 2 ≤ t) :
   · rw [hasTWeakPartialSum_iff]
     intro i j hij _ hEq
     rw [hprefix_a, hprefix_a] at hEq
-    have hval : i.1 = j.1 := Int.ofNat.inj hEq
+    have hval : i.val = j.val := Int.ofNat.inj hEq
     exact hij.ne (Fin.ext hval)
   · intro h0
     obtain ⟨k, hk, hk0⟩ := Finset.mem_image.mp h0
@@ -561,11 +566,11 @@ theorem exists_not_extend_hasTWeakPartialSum_int {t : ℕ} (ht : 2 ≤ t) :
     let i : Fin (t - 1 + 1 + 1) := ⟨(t - 1) - k, by omega⟩
     let j : Fin (t - 1 + 1 + 1) := Fin.last (t - 1 + 1)
     have hij : i < j := by change (t - 1) - k < t - 1 + 1; omega
-    have hle : j.1 - i.1 ≤ t := by change (t - 1 + 1) - ((t - 1) - k) ≤ t; omega
+    have hle : j.val - i.val ≤ t := by change (t - 1 + 1) - ((t - 1) - k) ≤ t; omega
     have hpi : prefixSum (Fin.append a b) i = ((t - 1 : ℕ) : ℤ) - (k : ℤ) := by
       let i₀ : Fin ((t - 1) + 1) := ⟨(t - 1) - k, by omega⟩
       have hi₀ := prefixSum_append_left a b i₀
-      have hi_eq : (⟨i₀.1, Nat.lt_of_lt_of_le i₀.2
+      have hi_eq : (⟨i₀.val, Nat.lt_of_lt_of_le i₀.isLt
           (Nat.add_le_add_right (Nat.le_add_right (t - 1) 1) 1)⟩ :
           Fin (t - 1 + 1 + 1)) = i := rfl
       rw [hi_eq] at hi₀
@@ -574,7 +579,7 @@ theorem exists_not_extend_hasTWeakPartialSum_int {t : ℕ} (ht : 2 ≤ t) :
       omega
     have hpj : prefixSum (Fin.append a b) j = ((t - 1 : ℕ) : ℤ) - (k : ℤ) := by
       have hj₀ := prefixSum_append_right a b (Fin.last 1)
-      have hj_eq : (⟨(t - 1) + (Fin.last 1).1, by omega⟩ : Fin (t - 1 + 1 + 1)) = j :=
+      have hj_eq : (⟨(t - 1) + (Fin.last 1).val, by omega⟩ : Fin (t - 1 + 1 + 1)) = j :=
         Fin.ext (by simp [j])
       rw [hj_eq] at hj₀
       rw [hj₀, hprefix_a, prefixSum_last_eq_list_sum]

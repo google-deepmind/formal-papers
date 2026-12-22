@@ -43,6 +43,11 @@ represents each non-sink vertex `v : V`.
   `SimpleGraph.exists_reflTransGen_detToppleStep_nsmul_sinkNeighbors_ge`,
   `SimpleGraph.isDetRecurrent_iff_isDharAllowed`: Dhar's allowed/burning characterization of
   deterministically recurrent configurations.
+
+## References
+
+* Thomas Selig, Haoyue Zhu, *Abelian and stochastic sandpile models on complete bipartite
+  graphs*, arXiv:2409.11811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +89,7 @@ def StableSandpile : Type _ :=
 
 /-- Coercion of a stable sandpile configuration to its underlying grain-count function `V → ℕ`. -/
 instance instCoeFunStableSandpile : CoeFun G.StableSandpile (fun _ ↦ V → ℕ) where
-  coe c := c.1
+  coe c := c.val
 
 /-- Construct a `G.StableSandpile` from a configuration `c : V → ℕ` and a stability proof. -/
 def StableSandpile.mk (c : V → ℕ) (hc : G.IsSandpileStable c) : G.StableSandpile :=
@@ -104,14 +109,14 @@ theorem StableSandpile.ext {c₁ c₂ : G.StableSandpile} (h : ∀ v : V, c₁ v
 `c v < G.degree (some v)`. -/
 theorem StableSandpile.lt_degree (c : G.StableSandpile) (v : V) :
     c v < G.degree (some v) :=
-  c.2 v
+  c.property v
 
 /-- Canonical equivalence between `G.StableSandpile` and the finite product
 `∀ v : V, Fin (G.degree (some v))`. -/
 def stableSandpileEquivPiFin :
     G.StableSandpile ≃ ∀ v : V, Fin (G.degree (some v)) where
-  toFun c v := ⟨c.1 v, c.2 v⟩
-  invFun f := ⟨fun v ↦ (f v).1, fun v ↦ (f v).2⟩
+  toFun c v := ⟨c.val v, c.property v⟩
+  invFun f := ⟨fun v ↦ (f v).val, fun v ↦ (f v).isLt⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -122,7 +127,7 @@ theorem stableSandpileEquivPiFin_apply (c : G.StableSandpile) (v : V) :
 @[simp, grind =]
 theorem stableSandpileEquivPiFin_symm_apply
     (f : ∀ v : V, Fin (G.degree (some v))) (v : V) :
-    G.stableSandpileEquivPiFin.symm f v = (f v).1 := rfl
+    G.stableSandpileEquivPiFin.symm f v = (f v).val := rfl
 
 /-- Computable finite-type structure on `G.StableSandpile` induced by
 `stableSandpileEquivPiFin`. -/
@@ -151,7 +156,7 @@ def maxStableSandpile (hG : G.Connected) : G.StableSandpile :=
     omega⟩
 
 theorem maxStableSandpile_def (hG : G.Connected) :
-    (G.maxStableSandpile hG).1 = fun v ↦ G.degree (some v) - 1 := rfl
+    (G.maxStableSandpile hG).val = fun v ↦ G.degree (some v) - 1 := rfl
 
 @[simp, grind =]
 theorem maxStableSandpile_apply (hG : G.Connected) (v : V) :
@@ -161,7 +166,7 @@ theorem maxStableSandpile_apply (hG : G.Connected) (v : V) :
 `G.maxStableSandpile hG`. -/
 theorem le_maxStableSandpile (hG : G.Connected) (c : G.StableSandpile) (v : V) :
     c v ≤ G.maxStableSandpile hG v := by
-  have hc := c.2 v
+  have hc := c.property v
   rw [maxStableSandpile_apply]
   omega
 
@@ -425,9 +430,9 @@ section DetStab
 variable {V : Type*} (G : SimpleGraph (Option V)) [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 private theorem exists_stable_reflTransGen (hG : G.Connected) (c : V → ℕ) :
-    ∃ s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.1 := by
+    ∃ s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.val := by
   suffices ∀ n : ℕ, ∀ c : V → ℕ, G.sandpileWeight c = n →
-      ∃ s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.1 from
+      ∃ s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.val from
     this (G.sandpileWeight c) c rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -444,15 +449,15 @@ private theorem exists_stable_reflTransGen (hG : G.Connected) (c : V → ℕ) :
 
 private theorem unique_stable_reflTransGen (hG : G.Connected) (c : V → ℕ)
     {s₁ s₂ : G.StableSandpile}
-    (h₁ : Relation.ReflTransGen G.DetToppleStep c s₁.1)
-    (h₂ : Relation.ReflTransGen G.DetToppleStep c s₂.1) :
+    (h₁ : Relation.ReflTransGen G.DetToppleStep c s₁.val)
+    (h₂ : Relation.ReflTransGen G.DetToppleStep c s₂.val) :
     s₁ = s₂ := by
   apply Subtype.ext
   suffices ∀ n : ℕ, ∀ c : V → ℕ, G.sandpileWeight c = n →
       ∀ {d₁ d₂ : V → ℕ}, G.IsSandpileStable d₁ → G.IsSandpileStable d₂ →
         Relation.ReflTransGen G.DetToppleStep c d₁ →
         Relation.ReflTransGen G.DetToppleStep c d₂ → d₁ = d₂ from
-    this (G.sandpileWeight c) c rfl s₁.2 s₂.2 h₁ h₂
+    this (G.sandpileWeight c) c rfl s₁.property s₂.property h₁ h₂
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -475,16 +480,16 @@ private theorem unique_stable_reflTransGen (hG : G.Connected) (c : V → ℕ)
         rcases G.detToppleStep_diamond hstep₁ hstep₂ with rfl | ⟨c₃, hc₁₃, hc₂₃⟩
         · exact ih (G.sandpileWeight c₁) hlt₁ c₁ rfl hd₁ hd₂ htail₁ htail₂
         · obtain ⟨s₃, hs₃⟩ := G.exists_stable_reflTransGen hG c₃
-          have heq₁ : d₁ = s₃.1 :=
-            ih (G.sandpileWeight c₁) hlt₁ c₁ rfl hd₁ s₃.2 htail₁ (.head hc₁₃ hs₃)
-          have heq₂ : s₃.1 = d₂ :=
-            ih (G.sandpileWeight c₂) hlt₂ c₂ rfl s₃.2 hd₂ (.head hc₂₃ hs₃) htail₂
+          have heq₁ : d₁ = s₃.val :=
+            ih (G.sandpileWeight c₁) hlt₁ c₁ rfl hd₁ s₃.property htail₁ (.head hc₁₃ hs₃)
+          have heq₂ : s₃.val = d₂ :=
+            ih (G.sandpileWeight c₂) hlt₂ c₂ rfl s₃.property hd₂ (.head hc₂₃ hs₃) htail₂
           exact heq₁.trans heq₂
 
 /-- Every configuration `c : V → ℕ` on a connected sinked graph `G` reduces via deterministic
 toppling steps to a unique stable configuration `s : G.StableSandpile`. -/
 theorem existsUnique_stable_reflTransGen_detToppleStep (hG : G.Connected) (c : V → ℕ) :
-    ∃! s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.1 := by
+    ∃! s : G.StableSandpile, Relation.ReflTransGen G.DetToppleStep c s.val := by
   obtain ⟨s, hs⟩ := G.exists_stable_reflTransGen hG c
   exact ⟨s, hs, fun s' hs' ↦ G.unique_stable_reflTransGen hG c hs' hs⟩
 
@@ -498,7 +503,7 @@ theorem detStab_def (hG : G.Connected) (c : V → ℕ) :
 
 /-- Any configuration `c` reduces to `(G.detStab hG c).1` via deterministic topplings. -/
 theorem reflTransGen_detToppleStep_detStab (hG : G.Connected) (c : V → ℕ) :
-    Relation.ReflTransGen G.DetToppleStep c (G.detStab hG c).1 :=
+    Relation.ReflTransGen G.DetToppleStep c (G.detStab hG c).val :=
   (G.existsUnique_stable_reflTransGen_detToppleStep hG c).choose_spec.1
 
 /-- **Order-independence (unique confluence) of deterministic stabilisation**: a stable
@@ -506,21 +511,21 @@ configuration `s` is reachable from `c` via deterministic topplings if and only 
 `s = G.detStab hG c`. -/
 theorem reflTransGen_detToppleStep_iff_eq_detStab (hG : G.Connected) (c : V → ℕ)
     (s : G.StableSandpile) :
-    Relation.ReflTransGen G.DetToppleStep c s.1 ↔ s = G.detStab hG c :=
+    Relation.ReflTransGen G.DetToppleStep c s.val ↔ s = G.detStab hG c :=
   ⟨(G.existsUnique_stable_reflTransGen_detToppleStep hG c).choose_spec.2 s,
     fun h ↦ h ▸ G.reflTransGen_detToppleStep_detStab hG c⟩
 
 /-- Stabilising an already-stable configuration `c` leaves its grain counts unchanged. -/
 @[grind =]
 theorem detStab_coe_of_stable (hG : G.Connected) {c : V → ℕ} (hc : G.IsSandpileStable c) :
-    (G.detStab hG c).1 = c :=
+    (G.detStab hG c).val = c :=
   congrArg Subtype.val
     ((G.reflTransGen_detToppleStep_iff_eq_detStab hG c ⟨c, hc⟩).mp .refl).symm
 
 @[simp, grind =]
 theorem detStab_val (hG : G.Connected) (s : G.StableSandpile) :
-    G.detStab hG s.1 = s :=
-  ((G.reflTransGen_detToppleStep_iff_eq_detStab hG s.1 s).mp .refl).symm
+    G.detStab hG s.val = s :=
+  ((G.reflTransGen_detToppleStep_iff_eq_detStab hG s.val s).mp .refl).symm
 
 /-- Deterministic stabilisation is invariant along any sequence of deterministic toppling steps. -/
 theorem detStab_eq_of_reflTransGen (hG : G.Connected) {c c' : V → ℕ}
@@ -602,14 +607,14 @@ theorem reflTransGen_detToppleStep_sub_add_of_le {a a' b : V → ℕ} (hab : a �
 /-- **Abelian addition compatibility (left)**: stabilising `a + b` agrees with first stabilising
 `a` and then stabilising `(G.detStab hG a).1 + b`. -/
 theorem detStab_add_left (hG : G.Connected) (a b : V → ℕ) :
-    G.detStab hG (a + b) = G.detStab hG ((G.detStab hG a).1 + b) :=
+    G.detStab hG (a + b) = G.detStab hG ((G.detStab hG a).val + b) :=
   G.detStab_eq_of_reflTransGen hG
     (G.reflTransGen_detToppleStep_add_right b (G.reflTransGen_detToppleStep_detStab hG a))
 
 /-- **Abelian addition compatibility (right)**: stabilising `a + b` agrees with first stabilising
 `b` and then stabilising `a + (G.detStab hG b).1`. -/
 theorem detStab_add_right (hG : G.Connected) (a b : V → ℕ) :
-    G.detStab hG (a + b) = G.detStab hG (a + (G.detStab hG b).1) := by
+    G.detStab hG (a + b) = G.detStab hG (a + (G.detStab hG b).val) := by
   rw [add_comm a b, G.detStab_add_left hG b a, add_comm]
 
 end DetStab
@@ -629,19 +634,19 @@ noncomputable def asmStepPMF (hG : G.Connected) (c : G.StableSandpile) :
   (PMF.ofFintype (fun _ : V ↦ (Fintype.card V : ℝ≥0∞)⁻¹)
     (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
       (ENNReal.natCast_ne_top _)])).map
-    (fun v ↦ G.detStab hG (c.1 + Pi.single v 1))
+    (fun v ↦ G.detStab hG (c.val + Pi.single v 1))
 
 theorem asmStepPMF_def (hG : G.Connected) (c : G.StableSandpile) :
     G.asmStepPMF hG c =
       (PMF.ofFintype (fun _ : V ↦ (Fintype.card V : ℝ≥0∞)⁻¹)
         (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
           (ENNReal.natCast_ne_top _)])).map
-        (fun v ↦ G.detStab hG (c.1 + Pi.single v 1)) := rfl
+        (fun v ↦ G.detStab hG (c.val + Pi.single v 1)) := rfl
 
 /-- A transition `c → c'` under `asmStepPMF` has strictly positive probability if and only if
 `c' = G.detStab hG (c.1 + Pi.single v 1)` for some non-sink vertex `v : V`. -/
 theorem asmStepPMF_pos_iff (hG : G.Connected) (c c' : G.StableSandpile) :
-    0 < G.asmStepPMF hG c c' ↔ ∃ v : V, G.detStab hG (c.1 + Pi.single v 1) = c' := by
+    0 < G.asmStepPMF hG c c' ↔ ∃ v : V, G.detStab hG (c.val + Pi.single v 1) = c' := by
   rw [pos_iff_ne_zero, ← PMF.mem_support_iff, asmStepPMF, PMF.mem_support_map_iff]
   simp [ENNReal.inv_eq_zero, ENNReal.natCast_ne_top]
 
@@ -667,7 +672,7 @@ theorem asmKernel_apply_singleton (hG : G.Connected) (c c' : G.StableSandpile) :
 /-- A one-step transition `c → c'` of `G.asmKernel hG` has positive mass if and only if adding a
 single grain at some `v : V` and stabilising produces `c'`. -/
 theorem asmKernel_pos_iff (hG : G.Connected) (c c' : G.StableSandpile) :
-    0 < G.asmKernel hG c {c'} ↔ ∃ v : V, G.detStab hG (c.1 + Pi.single v 1) = c' := by
+    0 < G.asmKernel hG c {c'} ↔ ∃ v : V, G.detStab hG (c.val + Pi.single v 1) = c' := by
   rw [asmKernel_apply_singleton, G.asmStepPMF_pos_iff]
 
 /-- A stable sandpile configuration `c` is **deterministically recurrent** if it is a recurrent
@@ -685,7 +690,7 @@ theorem isDetRecurrent_iff (hG : G.Connected) (c : G.StableSandpile) :
 /-- Multi-step reachability `c ⇝ c'` under `G.asmKernel hG` holds if and only if there exists a
 non-negative added grain configuration `e : V → ℕ` such that `G.detStab hG (c.1 + e) = c'`. -/
 theorem reaches_asmKernel_iff_exists_add (hG : G.Connected) (c c' : G.StableSandpile) :
-    (G.asmKernel hG).Reaches c c' ↔ ∃ e : V → ℕ, G.detStab hG (c.1 + e) = c' := by
+    (G.asmKernel hG).Reaches c c' ↔ ∃ e : V → ℕ, G.detStab hG (c.val + e) = c' := by
   constructor
   · intro hr
     obtain ⟨n, hn⟩ := (Kernel.reaches_def c c').mp hr
@@ -701,7 +706,7 @@ theorem reaches_asmKernel_iff_exists_add (hG : G.Connected) (c c' : G.StableSand
         exact lt_irrefl _ hn
       exact ⟨0, by simp [hc']⟩
     | succ n ih =>
-      rw [Kernel.pow_add_apply_singleton _ n 1, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at hn
+      rw [Kernel.pow_add_apply_eq_tsum _ n 1 c {c'}, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at hn
       push Not at hn
       obtain ⟨b, hb⟩ := hn
       have hb₁ : 0 < ((G.asmKernel hG) ^ n) c {b} :=
@@ -711,10 +716,10 @@ theorem reaches_asmKernel_iff_exists_add (hG : G.Connected) (c c' : G.StableSand
       obtain ⟨e₁, he₁⟩ := ih b hb₁
       obtain ⟨v, hv⟩ := (G.asmKernel_pos_iff hG b c').mp hb₂
       refine ⟨e₁ + Pi.single v 1, ?_⟩
-      rw [← add_assoc, G.detStab_add_left hG (c.1 + e₁), he₁, hv]
+      rw [← add_assoc, G.detStab_add_left hG (c.val + e₁), he₁, hv]
   · rintro ⟨e, he⟩
     suffices ∀ m : ℕ, ∀ (a : G.StableSandpile) (d : V → ℕ), ∑ u : V, d u = m →
-        G.detStab hG (a.1 + d) = c' → (G.asmKernel hG).Reaches a c' from
+        G.detStab hG (a.val + d) = c' → (G.asmKernel hG).Reaches a c' from
       this (∑ u : V, e u) c e rfl he
     intro m
     induction m with
@@ -742,11 +747,11 @@ theorem reaches_asmKernel_iff_exists_add (hG : G.Connected) (c c' : G.StableSand
           exact Finset.sum_congr rfl fun u _ ↦ congrFun hd_decomp u
         have h1 : ∑ u : V, (Pi.single v 1 : V → ℕ) u = 1 := by simp [Pi.single_apply]
         omega
-      set b := G.detStab hG (a.1 + Pi.single v 1)
+      set b := G.detStab hG (a.val + Pi.single v 1)
       have hab : (G.asmKernel hG).Reaches a b :=
         Kernel.reaches_of_pos ((G.asmKernel_pos_iff hG a b).mpr ⟨v, rfl⟩)
-      have hb_stab : G.detStab hG (b.1 + d') = c' := by
-        rw [← G.detStab_add_left hG (a.1 + Pi.single v 1) d', add_assoc, hd_decomp, hstab]
+      have hb_stab : G.detStab hG (b.val + d') = c' := by
+        rw [← G.detStab_add_left hG (a.val + Pi.single v 1) d', add_assoc, hd_decomp, hstab]
       exact hab.trans (ih b d' hd'_sum hb_stab)
 
 /-- Every stable configuration `c₀ : G.StableSandpile` reaches `G.maxStableSandpile hG` under the
@@ -754,8 +759,8 @@ ASM Markov chain (by adding grains up to `deg(v) - 1`, triggering zero topplings
 theorem reaches_maxStableSandpile (hG : G.Connected) (c₀ : G.StableSandpile) :
     (G.asmKernel hG).Reaches c₀ (G.maxStableSandpile hG) := by
   rw [G.reaches_asmKernel_iff_exists_add hG]
-  refine ⟨(G.maxStableSandpile hG).1 - c₀.1, ?_⟩
-  have hadd : c₀.1 + ((G.maxStableSandpile hG).1 - c₀.1) = (G.maxStableSandpile hG).1 :=
+  refine ⟨(G.maxStableSandpile hG).val - c₀.val, ?_⟩
+  have hadd : c₀.val + ((G.maxStableSandpile hG).val - c₀.val) = (G.maxStableSandpile hG).val :=
     funext fun v ↦ Nat.add_sub_of_le (G.le_maxStableSandpile hG c₀ v)
   rw [hadd, G.detStab_val hG]
 
@@ -796,13 +801,14 @@ theorem isDetRecurrent_iff_ae_infinite_visits (hG : G.Connected) (c : G.StableSa
   · intro hall
     rw [IsDetRecurrent, Kernel.isRecurrent_iff]
     have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac c) (G.asmKernel hG),
-        hittingAfter (fun n ω ↦ ω n) {c} 1 ω ≠ ⊤ := by
+        Function.hittingAfter ω {c} 1 ≠ ⊤ := by
       filter_upwards [hall (Measure.dirac c)] with ω hω
       obtain ⟨t, ht_eq, ht_pos⟩ := hω.exists_gt 0
       exact ne_top_of_le_ne_top WithTop.coe_ne_top
-        (hittingAfter_le_of_mem (Nat.succ_le_of_lt ht_pos) (Set.mem_singleton_iff.mpr ht_eq))
+        (Function.hittingAfter_le_of_mem (Nat.succ_le_of_lt ht_pos)
+          (Set.mem_singleton_iff.mpr ht_eq))
     have hmeas : MeasurableSet
-        {ω : ℕ → G.StableSandpile | hittingAfter (fun n ω ↦ ω n) {c} 1 ω ≠ ⊤} :=
+        {ω : ℕ → G.StableSandpile | Function.hittingAfter ω {c} 1 ≠ ⊤} :=
       measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton c) 1
     exact (prob_compl_eq_zero_iff hmeas).mp (ae_iff.mp hae)
 
@@ -868,7 +874,7 @@ variable {V : Type*} (G : SimpleGraph (Option V)) [Fintype V] [DecidableRel G.Ad
 /-- On a connected sinked graph `G`, `G.maxStableSandpile hG` is Dhar-allowed (witnessed on each
 nonempty `U` by a vertex `u ∈ U` minimizing `G.dist (some u) none`). -/
 theorem isDharAllowed_maxStableSandpile (hG : G.Connected) :
-    G.IsDharAllowed (G.maxStableSandpile hG).1 := by
+    G.IsDharAllowed (G.maxStableSandpile hG).val := by
   classical
   intro U hU
   obtain ⟨u, huU, hmin⟩ := Finset.exists_min_image U (fun w ↦ G.dist (some w) none) hU
@@ -1062,20 +1068,20 @@ theorem reflTransGen_detToppleStep_add_sinkNeighbors {c : V → ℕ} (hc : G.IsD
 /-- If `c : G.StableSandpile` is Dhar-allowed, adding `G.sinkNeighbors` and stabilising recovers
 `c`. -/
 theorem detStab_add_sinkNeighbors (hG : G.Connected) {c : G.StableSandpile}
-    (hc : G.IsDharAllowed c.1) :
-    G.detStab hG (c.1 + G.sinkNeighbors) = c :=
-  ((G.reflTransGen_detToppleStep_iff_eq_detStab hG (c.1 + G.sinkNeighbors) c).mp
+    (hc : G.IsDharAllowed c.val) :
+    G.detStab hG (c.val + G.sinkNeighbors) = c :=
+  ((G.reflTransGen_detToppleStep_iff_eq_detStab hG (c.val + G.sinkNeighbors) c).mp
     (G.reflTransGen_detToppleStep_add_sinkNeighbors hc)).symm
 
 /-- If `c : G.StableSandpile` is Dhar-allowed, adding any multiple `K • G.sinkNeighbors` and
 stabilising recovers `c`. -/
 theorem detStab_add_nsmul_sinkNeighbors (hG : G.Connected) {c : G.StableSandpile}
-    (hc : G.IsDharAllowed c.1) (K : ℕ) :
-    G.detStab hG (c.1 + K • G.sinkNeighbors) = c := by
+    (hc : G.IsDharAllowed c.val) (K : ℕ) :
+    G.detStab hG (c.val + K • G.sinkNeighbors) = c := by
   induction K with
   | zero => simp
   | succ K ih =>
-    rw [succ_nsmul, ← add_assoc, G.detStab_add_left hG (c.1 + K • G.sinkNeighbors), ih,
+    rw [succ_nsmul, ← add_assoc, G.detStab_add_left hG (c.val + K • G.sinkNeighbors), ih,
         G.detStab_add_sinkNeighbors hG hc]
 
 private theorem exists_topple_finset_once (S : Finset V) (y₀ : V → ℕ)
@@ -1201,12 +1207,12 @@ a stable configuration `c : G.StableSandpile` is deterministically recurrent und
 chain if and only if `c.1` is Dhar-allowed. -/
 theorem isDetRecurrent_iff_isDharAllowed [Nonempty V] (hG : G.Connected)
     (c : G.StableSandpile) :
-    G.IsDetRecurrent hG c ↔ G.IsDharAllowed c.1 := by
+    G.IsDetRecurrent hG c ↔ G.IsDharAllowed c.val := by
   constructor
   · intro hc
     obtain ⟨e, he⟩ := (G.reaches_asmKernel_iff_exists_add hG (G.maxStableSandpile hG) c).mp
       ((G.isDetRecurrent_iff_reaches_from_maxStableSandpile hG c).mp hc)
-    have hstep : Relation.ReflTransGen G.DetToppleStep ((G.maxStableSandpile hG).1 + e) c.1 :=
+    have hstep : Relation.ReflTransGen G.DetToppleStep ((G.maxStableSandpile hG).val + e) c.val :=
       (G.reflTransGen_detToppleStep_iff_eq_detStab hG _ c).mpr he.symm
     exact G.isDharAllowed_of_reflTransGen_detToppleStep
       (G.isDharAllowed_add_right (G.isDharAllowed_maxStableSandpile hG) e) hstep
@@ -1216,23 +1222,23 @@ theorem isDetRecurrent_iff_isDharAllowed [Nonempty V] (hG : G.Connected)
     set B := Finset.univ.sup fun u : V ↦ G.degree (some u)
     obtain ⟨K, z, hz_step, hz_ge⟩ :=
       G.exists_reflTransGen_detToppleStep_nsmul_sinkNeighbors_ge hG B
-    have hmax_le_z : ∀ u : V, (G.maxStableSandpile hG).1 u ≤ z u := by
+    have hmax_le_z : ∀ u : V, (G.maxStableSandpile hG).val u ≤ z u := by
       intro u
       have hdeg_le_B : G.degree (some u) ≤ B :=
         Finset.le_sup (f := fun w : V ↦ G.degree (some w)) (Finset.mem_univ u)
       have hB_le : B ≤ z u := hz_ge u
-      have hmax_u : (G.maxStableSandpile hG).1 u = G.degree (some u) - 1 := rfl
+      have hmax_u : (G.maxStableSandpile hG).val u = G.degree (some u) - 1 := rfl
       omega
-    set e : V → ℕ := (c.1 + z) - (G.maxStableSandpile hG).1
-    have hadd_eq : (G.maxStableSandpile hG).1 + e = c.1 + z := by
+    set e : V → ℕ := (c.val + z) - (G.maxStableSandpile hG).val
+    have hadd_eq : (G.maxStableSandpile hG).val + e = c.val + z := by
       funext u
       have hle := hmax_le_z u
       simp only [e, Pi.add_apply, Pi.sub_apply]
       omega
     refine ⟨e, ?_⟩
     rw [hadd_eq]
-    have hcz : G.detStab hG (c.1 + K • G.sinkNeighbors) = G.detStab hG (c.1 + z) :=
-      G.detStab_eq_of_reflTransGen hG (G.reflTransGen_detToppleStep_add_left c.1 hz_step)
+    have hcz : G.detStab hG (c.val + K • G.sinkNeighbors) = G.detStab hG (c.val + z) :=
+      G.detStab_eq_of_reflTransGen hG (G.reflTransGen_detToppleStep_add_left c.val hz_step)
     rw [← hcz, G.detStab_add_nsmul_sinkNeighbors hG hc K]
 
 end DharTheorem
@@ -1307,8 +1313,8 @@ theorem exists_isDetRecurrent_ne_maxStableSandpile_fin_two :
 deterministically recurrent) under the ASM Markov chain. -/
 theorem exists_not_isDetRecurrent_zero_fin_two :
     ∃ c : (⊤ : SimpleGraph (Option (Fin 2))).StableSandpile,
-      c.1 = 0 ∧
-      ¬ (⊤ : SimpleGraph (Option (Fin 2))).IsDharAllowed c.1 ∧
+      c.val = 0 ∧
+      ¬ (⊤ : SimpleGraph (Option (Fin 2))).IsDharAllowed c.val ∧
       ¬ (⊤ : SimpleGraph (Option (Fin 2))).IsDetRecurrent SimpleGraph.connected_top c := by
   have hc_stab : (⊤ : SimpleGraph (Option (Fin 2))).IsSandpileStable 0 := by
     intro v

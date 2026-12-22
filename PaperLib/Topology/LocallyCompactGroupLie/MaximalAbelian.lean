@@ -248,7 +248,7 @@ theorem exists_separable_starSubalgebra_adjoin_eq [SeparableSpace V] [Nontrivial
   let Φ : (V →L[ℂ] V) → (ℕ → V) := fun T n ↦ T (v n)
   let B₁ : Set (V →L[ℂ] V) := { T | T ∈ A ∧ ‖T‖ ≤ 1 }
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense (Φ '' B₁)
-  choose pre hpre_mem hpre_eq using fun y : D ↦ y.1.2
+  choose pre hpre_mem hpre_eq using fun y : D ↦ y.val.property
   let S₀ : Set (V →L[ℂ] V) := Set.range pre
   have hS₀_cnt : S₀.Countable := by
     have : Countable D := hD_cnt.to_subtype
@@ -262,10 +262,10 @@ theorem exists_separable_starSubalgebra_adjoin_eq [SeparableSpace V] [Nontrivial
         Set.range (fun y : D ↦ (⟨Φ (pre y), ⟨pre y, hpre_mem y, rfl⟩⟩ : Φ '' B₁)) = D := by
       ext z; constructor
       · rintro ⟨y, rfl⟩
-        have hy : (⟨Φ (pre y), ⟨pre y, hpre_mem y, rfl⟩⟩ : Φ '' B₁) = y.1 :=
+        have hy : (⟨Φ (pre y), ⟨pre y, hpre_mem y, rfl⟩⟩ : Φ '' B₁) = y.val :=
           Subtype.ext (hpre_eq y)
         dsimp only
-        rw [hy]; exact y.2
+        rw [hy]; exact y.property
       · intro hz; exact ⟨⟨z, hz⟩, Subtype.ext (hpre_eq ⟨z, hz⟩)⟩
     rw [hEq]; exact hD_dense.closure_eq
   have hadjoin_eq : adjoin S₀ = A := by
@@ -288,14 +288,14 @@ theorem exists_separable_starSubalgebra_adjoin_eq [SeparableSpace V] [Nontrivial
         rintro ⟨F, ε⟩ ⟨hF, hε⟩
         have hδ_pos : 0 < ε / (3 * ‖T‖) := div_pos hε (by positivity)
         choose idx hidx using fun w : F ↦
-          Metric.denseRange_iff.mp hv w.1 (ε / (3 * ‖T‖)) hδ_pos
+          Metric.denseRange_iff.mp hv w.val (ε / (3 * ‖T‖)) hδ_pos
         let I : Set ℕ := (fun w ↦ if hw : w ∈ F then idx ⟨w, hw⟩ else 0) '' F
         let U : Set (ℕ → V) :=
           Set.pi I (fun n ↦ Metric.ball (T₁ (v n)) (ε / (3 * ‖T‖)))
         have hU_open : IsOpen U :=
           isOpen_set_pi (Set.Finite.image _ hF) fun _ _ ↦ Metric.isOpen_ball
         obtain ⟨y, hyU⟩ := hPhi_dense.exists_mem_open
-          (hU_open.preimage continuous_subtype_val)
+          (hU_open.preimage continuous_subtypeVal)
           ⟨⟨Φ T₁, ⟨T₁, hT₁_B₁, rfl⟩⟩, fun _ _ ↦ Metric.mem_ball_self hδ_pos⟩
         let S : V →L[ℂ] V := (‖T‖ : ℂ) • pre y
         refine ⟨q S,
@@ -340,7 +340,7 @@ theorem exists_separable_starSubalgebra_adjoin_eq [SeparableSpace V] [Nontrivial
   have hC_sub_A : (C : Set (V →L[ℂ] V)) ⊆ A :=
     closure_minimal (StarAlgebra.adjoin_le (S := A.toStarSubalgebra) hS₀_A) A.isClosed
   have hC_comm : IsMulCommutative C := ⟨⟨fun a b ↦ Subtype.ext <|
-    (mem_commutant_iff.mp (hA (hC_sub_A a.2)) b.1 (hC_sub_A b.2)).symm⟩⟩
+    (mem_commutant_iff.mp (hA (hC_sub_A a.property)) b.val (hC_sub_A b.property)).symm⟩⟩
   have hC_adjoin : adjoin (C : Set (V →L[ℂ] V)) = A := by
     refine le_antisymm (adjoin_le_iff.mpr hC_sub_A) ?_
     rw [← hadjoin_eq]
@@ -427,20 +427,20 @@ private noncomputable def cumSubmodule (C : StarSubalgebra ℂ (V →L[ℂ] V)) 
   | 0 => ⟨⊥, by simp⟩
   | n + 1 =>
       let prev := cumSubmodule C w n
-      let η := scaledResidue prev.1 prev.2 n (w n)
-      ⟨(prev.1 ⊔ cyclicSubmodule C η).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+      let η := scaledResidue prev.val prev.property n (w n)
+      ⟨(prev.val ⊔ cyclicSubmodule C η).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
 
 /-- Inductively orthogonalized and rapidly decaying cyclic generators built from a sequence
 `w : ℕ → V` under a $*$-subalgebra $C \subseteq \mathcal{B}(V)$. -/
 noncomputable def cyclicVec (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → V) (n : ℕ) : V :=
-  scaledResidue (cumSubmodule C w n).1 (cumSubmodule C w n).2 n (w n)
+  scaledResidue (cumSubmodule C w n).val (cumSubmodule C w n).property n (w n)
 
 /-- The $n$-th orthogonalized cyclic vector satisfies $\|η_n\| \le 2^{-(n+1)}$. -/
 theorem norm_cyclicVec_le (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → V) (n : ℕ) :
     ‖cyclicVec C w n‖ ≤ (1 / 2 : ℝ) ^ (n + 1) := by
   dsimp only [cyclicVec, scaledResidue]
-  have : CompleteSpace (cumSubmodule C w n).1 := (cumSubmodule C w n).2.completeSpace_coe
-  set r := w n - (cumSubmodule C w n).1.starProjection (w n)
+  have : CompleteSpace (cumSubmodule C w n).val := (cumSubmodule C w n).property.completeSpace_coe
+  set r := w n - (cumSubmodule C w n).val.starProjection (w n)
   have hden_pos : 0 < (2 : ℝ) ^ (n + 1) * (1 + ‖r‖) := by positivity
   rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hden_pos.le,
     inv_mul_eq_div, div_le_iff₀ hden_pos]
@@ -449,7 +449,7 @@ theorem norm_cyclicVec_le (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → 
   linarith
 
 private lemma cumSubmodule_invariant (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → V) :
-    ∀ n : ℕ, ∀ a : C, ∀ v ∈ (cumSubmodule C w n).1, (a : V →L[ℂ] V) v ∈ (cumSubmodule C w n).1
+    ∀ n : ℕ, ∀ a : C, ∀ v ∈ (cumSubmodule C w n).val, (a : V →L[ℂ] V) v ∈ (cumSubmodule C w n).val
   | 0, _, v, hv => by simp only [cumSubmodule, Submodule.mem_bot] at hv ⊢; rw [hv, map_zero]
   | n + 1, a, v, hv => by
       have ih := cumSubmodule_invariant C w n a
@@ -460,19 +460,19 @@ private lemma cumSubmodule_invariant (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w
       exact Submodule.add_mem_sup (ih u₁ hu₁) (invariant_cyclicSubmodule C _ a hu₂)
 
 private lemma cumSubmodule_mono (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → V) :
-    Monotone (fun n ↦ (cumSubmodule C w n).1) :=
+    Monotone (fun n ↦ (cumSubmodule C w n).val) :=
   monotone_nat_of_le_succ fun _ ↦ le_sup_left.trans (Submodule.le_topologicalClosure _)
 
 private lemma cyclicSubmodule_le_orthogonal_cum (C : StarSubalgebra ℂ (V →L[ℂ] V)) (w : ℕ → V)
     (n : ℕ) :
-    cyclicSubmodule C (cyclicVec C w n) ≤ (cumSubmodule C w n).1ᗮ := by
+    cyclicSubmodule C (cyclicVec C w n) ≤ (cumSubmodule C w n).valᗮ := by
   have hKorth_inv := invariant_orthogonal C (cumSubmodule_invariant C w n)
-  have hη_orth : cyclicVec C w n ∈ (cumSubmodule C w n).1ᗮ := by
+  have hη_orth : cyclicVec C w n ∈ (cumSubmodule C w n).valᗮ := by
     dsimp only [cyclicVec, scaledResidue]
-    have : CompleteSpace (cumSubmodule C w n).1 := (cumSubmodule C w n).2.completeSpace_coe
+    have : CompleteSpace (cumSubmodule C w n).val := (cumSubmodule C w n).property.completeSpace_coe
     exact Submodule.smul_mem _ _
-      (Submodule.sub_starProjection_mem_orthogonal (K := (cumSubmodule C w n).1) (w n))
-  refine Submodule.topologicalClosure_minimal _ ?_ (cumSubmodule C w n).1.isClosed_orthogonal
+      (Submodule.sub_starProjection_mem_orthogonal (K := (cumSubmodule C w n).val) (w n))
+  refine Submodule.topologicalClosure_minimal _ ?_ (cumSubmodule C w n).val.isClosed_orthogonal
   rintro _ ⟨a, rfl⟩
   exact hKorth_inv a hη_orth
 
@@ -483,13 +483,13 @@ theorem cyclicSubmodule_pairwise_orth (C : StarSubalgebra ℂ (V →L[ℂ] V)) (
     (hv : v ∈ cyclicSubmodule C (cyclicVec C w n)) :
     ⟪u, v⟫_ℂ = 0 := by
   rcases lt_or_gt_of_ne hmn with hlt | hgt
-  · have hm_le : cyclicSubmodule C (cyclicVec C w m) ≤ (cumSubmodule C w n).1 :=
+  · have hm_le : cyclicSubmodule C (cyclicVec C w m) ≤ (cumSubmodule C w n).val :=
       (le_sup_right.trans (Submodule.le_topologicalClosure _)).trans
         (cumSubmodule_mono C w (Nat.succ_le_of_lt hlt))
     rw [← inner_conj_symm]
     simp [(Submodule.mem_orthogonal' _ _).mp
       (cyclicSubmodule_le_orthogonal_cum C w n hv) u (hm_le hu)]
-  · have hn_le : cyclicSubmodule C (cyclicVec C w n) ≤ (cumSubmodule C w m).1 :=
+  · have hn_le : cyclicSubmodule C (cyclicVec C w n) ≤ (cumSubmodule C w m).val :=
       (le_sup_right.trans (Submodule.le_topologicalClosure _)).trans
         (cumSubmodule_mono C w (Nat.succ_le_of_lt hgt))
     exact (Submodule.mem_orthogonal' _ _).mp
@@ -502,7 +502,7 @@ theorem dense_iSup_cyclicSubmodule (C : StarSubalgebra ℂ (V →L[ℂ] V)) {w :
     (⨆ n : ℕ, cyclicSubmodule C (cyclicVec C w n)).topologicalClosure = ⊤ := by
   let T : Submodule ℂ V := (⨆ n : ℕ, cyclicSubmodule C (cyclicVec C w n)).topologicalClosure
   have hT_closed : IsClosed (T : Set V) := Submodule.isClosed_topologicalClosure _
-  have hcum_le : ∀ n : ℕ, (cumSubmodule C w n).1 ≤ T := by
+  have hcum_le : ∀ n : ℕ, (cumSubmodule C w n).val ≤ T := by
     intro n
     induction n with
     | zero => exact bot_le
@@ -511,8 +511,8 @@ theorem dense_iSup_cyclicSubmodule (C : StarSubalgebra ℂ (V →L[ℂ] V)) {w :
         exact sup_le ih ((le_iSup (fun k ↦ cyclicSubmodule C (cyclicVec C w k)) n).trans
           (Submodule.le_topologicalClosure _))
   have hw_mem (n : ℕ) : w n ∈ T := by
-    have : CompleteSpace (cumSubmodule C w n).1 := (cumSubmodule C w n).2.completeSpace_coe
-    let r := w n - (cumSubmodule C w n).1.starProjection (w n)
+    have : CompleteSpace (cumSubmodule C w n).val := (cumSubmodule C w n).property.completeSpace_coe
+    let r := w n - (cumSubmodule C w n).val.starProjection (w n)
     have hcoeff_real : (2 : ℝ) ^ (n + 1) * (1 + ‖r‖) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ two_ne_zero) (by linarith [norm_nonneg r])
     have hcoeff : (((2 : ℝ) ^ (n + 1) * (1 + ‖r‖) : ℝ) : ℂ) ≠ 0 :=
@@ -522,12 +522,12 @@ theorem dense_iSup_cyclicSubmodule (C : StarSubalgebra ℂ (V →L[ℂ] V)) {w :
       rw [smul_smul, mul_inv_cancel₀ hcoeff, one_smul]
     have hr_mem : r ∈ cyclicSubmodule C (cyclicVec C w n) :=
       hr_eq ▸ Submodule.smul_mem _ _ (self_mem_cyclicSubmodule C _)
-    have hp_mem : ((cumSubmodule C w n).1.starProjection (w n) : V) ∈ T :=
+    have hp_mem : ((cumSubmodule C w n).val.starProjection (w n) : V) ∈ T :=
       hcum_le n (Submodule.starProjection_apply_mem _ _)
     have hr_T : r ∈ T :=
       (Submodule.le_topologicalClosure _)
         (le_iSup (fun k ↦ cyclicSubmodule C (cyclicVec C w k)) n hr_mem)
-    rw [show w n = (cumSubmodule C w n).1.starProjection (w n) + r by simp [r]]
+    rw [show w n = (cumSubmodule C w n).val.starProjection (w n) + r by simp [r]]
     exact T.add_mem hp_mem hr_T
   rw [Submodule.eq_top_iff']
   intro x
@@ -640,8 +640,8 @@ theorem exists_spectrum_homeomorph
   have hX_std : StandardBorelSpace X := standardBorel_of_polish
   let eX : characterSpace ℂ C ≃ₜ X := eK.trans Homeomorph.ulift.symm
   let compEquiv : C(X, ℂ) ≃⋆ₐ[ℂ] C(characterSpace ℂ C, ℂ) :=
-    { toFun := fun f ↦ f.comp (eX : C(characterSpace ℂ C, X))
-      invFun := fun g ↦ g.comp (eX.symm : C(X, characterSpace ℂ C))
+    { toFun := fun f ↦ f.comp eX.toContinuousMap
+      invFun := fun g ↦ g.comp eX.symm.toContinuousMap
       left_inv := fun f ↦ by ext x; simp
       right_inv := fun g ↦ by ext ω; simp
       map_mul' := fun _ _ ↦ by ext ω; rfl

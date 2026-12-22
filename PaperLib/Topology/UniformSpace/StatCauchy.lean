@@ -70,6 +70,8 @@ under topological-vector-space operations.
   DOI: 10.1524/anly.1985.5.4.301.
 - G. Di Maio and L. D. R. Kočinac, *Statistical convergence in topology*,
   Topology and its Applications (2008). DOI: 10.1016/j.topol.2008.01.015.
+* AR. Murugan, J. Dianavinnarasi, C. Ganesa Moorthy, *Statistical convergence of nets through
+  directed sets*, arXiv:1907.00777 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +325,7 @@ private lemma isStatCauchy_iff_prod_mpr_pos {D X : Type*} [Preorder D] [Nonempty
         hlt_all ξ hξ
       exact _root_.Filter.eventually_atTop.mp (_root_.Filter.eventually_lt_of_limsup_lt hlim
         (Order.isBoundedUnder_le_empiricalDensity D (G_slice ξ)))
-    choose α_fn hα_fn using fun ξ : S ↦ hev_all ξ.1 ξ.2
+    choose α_fn hα_fn using fun ξ : S ↦ hev_all ξ.val ξ.property
     have hdir : ∃ α_star : D, α₀ ≤ α_star ∧ ∀ ξ : S, α_fn ξ ≤ α_star := by
       have hfin : ∃ α_s : D, ∀ ξ ∈ S.attach, α_fn ξ ≤ α_s := by
         induction S.attach using Finset.induction with

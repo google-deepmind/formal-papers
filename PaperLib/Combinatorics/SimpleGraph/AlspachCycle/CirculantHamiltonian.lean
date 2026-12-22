@@ -34,6 +34,8 @@ odd circulant `Cay(ZMod m, {1, ..., R})` admits a Hamiltonian cycle decompositio
   4*, J. Combin. Theory Ser. B **46** (1989), no. 2, 142–153.
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

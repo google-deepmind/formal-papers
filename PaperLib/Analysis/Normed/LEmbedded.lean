@@ -17,9 +17,9 @@ import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
@@ -61,6 +61,11 @@ countably additive part and Radon--Nikodym differentiation, whereas `C₀(ℕ, �
 * `MeasureTheory.Lp.isLEmbedded_one_real`,
   `ZeroAtInftyContinuousMap.not_isLEmbedded`,
   `NormedSpace.not_isLEmbedded_zeroAtInftyContinuousMap_nat_real`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,8 +77,8 @@ open scoped ENNReal ZeroAtInfty
 
 section LinearIsometryTransfer
 
-variable {𝕜 E F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- Conjugating an $L$-summand by a `LinearIsometryEquiv` produces an $L$-summand. -/
 theorem Submodule.IsLSummand.map_linearIsometryEquiv {S : Submodule 𝕜 E} (hS : S.IsLSummand)
@@ -82,16 +87,16 @@ theorem Submodule.IsLSummand.map_linearIsometryEquiv {S : Submodule 𝕜 E} (hS 
   obtain ⟨P, hP, rfl⟩ := hS
   let Q : F →L[𝕜] F := e.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (P.comp e.symm.toContinuousLinearEquiv.toContinuousLinearMap)
-  refine ⟨Q, NormedSpace.isLProjection_def.mpr ⟨?_, fun y ↦ ?_⟩, ?_⟩
+  refine ⟨Q, ⟨?_, fun y ↦ ?_⟩, ?_⟩
   · ext y
-    have hPP : P (P (e.symm y)) = P (e.symm y) := DFunLike.congr_fun hP.mul_self (e.symm y)
+    have hPP : P (P (e.symm y)) = P (e.symm y) := DFunLike.congr_fun hP.proj.eq (e.symm y)
     change e (P (e.symm (e (P (e.symm y))))) = e (P (e.symm y))
     rw [e.symm_apply_apply, hPP]
   · have h1 : Q • y = e (P (e.symm y)) := rfl
     have h2 : (1 - Q) • y = e ((1 - P) (e.symm y)) := by
       change y - e (P (e.symm y)) = e (e.symm y - P (e.symm y))
       rw [map_sub, e.apply_symm_apply]
-    have hPy : ‖e.symm y‖ = ‖P (e.symm y)‖ + ‖(1 - P) (e.symm y)‖ := hP.norm_eq (e.symm y)
+    have hPy : ‖e.symm y‖ = ‖P (e.symm y)‖ + ‖(1 - P) (e.symm y)‖ := hP.Lnorm (e.symm y)
     rw [h1, h2, e.norm_map, e.norm_map, ← hPy, e.symm.norm_map]
   · ext y
     simp only [Submodule.mem_map, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
@@ -138,9 +143,9 @@ namespace NormedSpace
 
 section Defs
 
-variable (𝕜 X : Type*) [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable (𝕜 X : Type*) [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
-/-- A seminormed vector space `X` over `𝕜` is **$L$-embedded** if its canonical image
+/-- A normed vector space `X` over `𝕜` is **$L$-embedded** if its canonical image
 `LinearMap.range (NormedSpace.inclusionInDoubleDual 𝕜 X).toLinearMap` is an $L$-summand of its
 continuous bidual `StrongDual 𝕜 (StrongDual 𝕜 X)`. -/
 def IsLEmbedded : Prop :=
@@ -162,7 +167,7 @@ theorem isLEmbedded_iff :
 theorem isLEmbedded_iff_exists :
     IsLEmbedded 𝕜 X ↔
       ∃ P : StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X),
-        IsLProjection (StrongDual 𝕜 (StrongDual 𝕜 X)) P ∧
+        IsLprojection (StrongDual 𝕜 (StrongDual 𝕜 X)) P ∧
           LinearMap.range P.toLinearMap = LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap :=
   (isLEmbedded_def 𝕜 X).trans Submodule.isLSummand_iff
 
@@ -196,7 +201,7 @@ end NormedSpace
 
 /-- Being $L$-embedded is invariant under surjective linear isometries (`LinearIsometryEquiv`). -/
 theorem LinearIsometryEquiv.isLEmbedded_iff {𝕜 X Y : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
     (e : X ≃ₗᵢ[𝕜] Y) : NormedSpace.IsLEmbedded 𝕜 X ↔ NormedSpace.IsLEmbedded 𝕜 Y := by
   let e₂ : StrongDual 𝕜 (StrongDual 𝕜 X) ≃ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y) :=
     dualLinearIsometryEquiv (dualLinearIsometryEquiv e)
@@ -243,7 +248,7 @@ noncomputable def bidualProj (hX : IsLEmbedded 𝕜 X) :
 
 /-- `hX.bidualProj` is an $L$-projection on `StrongDual 𝕜 (StrongDual 𝕜 X)`. -/
 theorem isLProjection_bidualProj (hX : IsLEmbedded 𝕜 X) :
-    IsLProjection (StrongDual 𝕜 (StrongDual 𝕜 X)) hX.bidualProj :=
+    IsLprojection (StrongDual 𝕜 (StrongDual 𝕜 X)) hX.bidualProj :=
   hX.existsUnique.choose_spec.1.1
 
 /-- The range of `hX.bidualProj` is `LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap`. -/
@@ -256,7 +261,7 @@ theorem range_bidualProj (hX : IsLEmbedded 𝕜 X) :
 image of `X` coincides with `hX.bidualProj`. -/
 theorem bidualProj_eq_of_isLProjection (hX : IsLEmbedded 𝕜 X)
     {P : StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X)}
-    (hP : IsLProjection (StrongDual 𝕜 (StrongDual 𝕜 X)) P)
+    (hP : IsLprojection (StrongDual 𝕜 (StrongDual 𝕜 X)) P)
     (hrange : LinearMap.range P.toLinearMap =
       LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap) :
     P = hX.bidualProj :=
@@ -271,13 +276,13 @@ theorem bidualProj_inclusionInDoubleDual (hX : IsLEmbedded 𝕜 X) (x : X) :
     exact ⟨x, rfl⟩
   exact (LinearMap.IsIdempotentElem.mem_range_iff
     (ContinuousLinearMap.IsIdempotentElem.toLinearMap
-      hX.isLProjection_bidualProj.isIdempotentElem)).mp hx
+      hX.isLProjection_bidualProj.proj)).mp hx
 
 /-- Idempotence of `hX.bidualProj` on elements of the bidual. -/
 @[simp]
 theorem bidualProj_idem (hX : IsLEmbedded 𝕜 X) (Φ : StrongDual 𝕜 (StrongDual 𝕜 X)) :
     hX.bidualProj (hX.bidualProj Φ) = hX.bidualProj Φ :=
-  DFunLike.congr_fun hX.isLProjection_bidualProj.mul_self Φ
+  DFunLike.congr_fun hX.isLProjection_bidualProj.proj.eq Φ
 
 /-- Operator-norm contractivity `‖hX.bidualProj‖ ≤ 1`. -/
 theorem opNorm_bidualProj_le_one (hX : IsLEmbedded 𝕜 X) : ‖hX.bidualProj‖ ≤ 1 :=
@@ -346,7 +351,7 @@ theorem norm_bidual_decomp (hX : IsLEmbedded 𝕜 X) (Φ : StrongDual 𝕜 (Stro
       Φ - inclusionInDoubleDual 𝕜 X (hX.bidualRetr Φ) := by
     change (Φ - inclusionInDoubleDual 𝕜 X x) - hX.bidualProj (Φ - inclusionInDoubleDual 𝕜 X x) = _
     rw [map_sub, hX.bidualProj_inclusionInDoubleDual, ← hX.inclusionInDoubleDual_bidualRetr]; abel
-  rw [hX.isLProjection_bidualProj.norm_eq (Φ - inclusionInDoubleDual 𝕜 X x), h1, h2]
+  rw [hX.isLProjection_bidualProj.Lnorm (Φ - inclusionInDoubleDual 𝕜 X x), h1, h2]
   exact congrArg (· + _) ((inclusionInDoubleDualLi 𝕜 (E := X)).norm_map (hX.bidualRetr Φ - x))
 
 /-- Norm decomposition of a bidual element `Φ`:
@@ -368,7 +373,7 @@ theorem of_isIdempotentElem_norm_le_one (hX : IsLEmbedded 𝕜 X) {Y : Submodule
   have hqι : qY.comp ι = ContinuousLinearMap.id 𝕜 Y := by
     ext y
     exact (LinearMap.IsIdempotentElem.mem_range_iff
-      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hQ_idem)).mp (hQ_range.symm ▸ y.2)
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hQ_idem)).mp (hQ_range.symm ▸ y.property)
   let ι2 : StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X) :=
     ContinuousLinearMap.precomp 𝕜 (ContinuousLinearMap.precomp 𝕜 ι)
   let qY2 : StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y) :=
@@ -431,7 +436,7 @@ theorem of_isIdempotentElem_norm_le_one (hX : IsLEmbedded 𝕜 X) {Y : Submodule
     have hQ2xs_le : ‖Q2 xs‖ ≤ ‖xs‖ :=
       (Q2.le_opNorm xs).trans ((mul_le_mul_of_nonneg_right hQ2_norm (norm_nonneg xs)).trans_eq
         (one_mul _))
-    have hdecomp := hX.isLProjection_bidualProj.norm_eq (Q2 xs)
+    have hdecomp := hX.isLProjection_bidualProj.Lnorm (Q2 xs)
     change ‖Q2 xs‖ = ‖P (Q2 xs)‖ + ‖(1 - P) (Q2 xs)‖ at hdecomp
     rw [← hxs_eq] at hdecomp
     have hPQ2xs : P (Q2 xs) = 0 := norm_eq_zero.mp (le_antisymm (by linarith) (norm_nonneg _))
@@ -448,7 +453,7 @@ theorem of_isIdempotentElem_norm_le_one (hX : IsLEmbedded 𝕜 X) {Y : Submodule
     rw [← ContinuousLinearMap.comp_apply ι2 qY2 (P Φ), hιq2, hPΦ, hQ2_iq,
       ← ContinuousLinearMap.comp_apply Q, ← hιq, ContinuousLinearMap.comp_assoc, hqι,
       ContinuousLinearMap.comp_id]
-  refine ⟨PY, isLProjection_def.mpr ⟨?_, fun Ψ ↦ ?_⟩, ?_⟩
+  refine ⟨PY, ⟨?_, fun Ψ ↦ ?_⟩, ?_⟩
   · ext Ψ φ
     change qY2 (P (ι2 (PY Ψ))) φ = PY Ψ φ
     rw [(hcomm Ψ).2, hX.bidualProj_idem]; rfl
@@ -457,7 +462,7 @@ theorem of_isIdempotentElem_norm_le_one (hX : IsLEmbedded 𝕜 X) {Y : Submodule
       change ι2 (Ψ - PY Ψ) = ι2 Ψ - P (ι2 Ψ)
       rw [map_sub, (hcomm Ψ).2]
     rw [← hι2_norm Ψ, ← hι2_norm (PY • Ψ), ← hι2_norm ((1 - PY) • Ψ), h1, h2]
-    exact hX.isLProjection_bidualProj.norm_eq (ι2 Ψ)
+    exact hX.isLProjection_bidualProj.Lnorm (ι2 Ψ)
   · ext Ψ
     simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
     refine ⟨?_, ?_⟩
@@ -608,7 +613,7 @@ private lemma norm_add_smul_eq_of_unit_singular (hX : IsLEmbedded 𝕜 X) {Y : S
     (inclusionInDoubleDualLi 𝕜 (E := X)).norm_map z
   have hY_eq : ‖inclusionInDoubleDual 𝕜 Y y + c • ys‖ = ‖(y : X)‖ + ‖c‖ := by
     set uY := inclusionInDoubleDual 𝕜 Y y
-    have hd := hY.isLProjection_bidualProj.norm_eq (uY + c • ys)
+    have hd := hY.isLProjection_bidualProj.Lnorm (uY + c • ys)
     have hp1 : hY.bidualProj • (uY + c • ys) = uY := by
       change hY.bidualProj (uY + c • ys) = uY
       rw [map_add, map_smul, hY.bidualProj_inclusionInDoubleDual, hPY_ys, smul_zero, add_zero]
@@ -627,7 +632,7 @@ private lemma norm_add_smul_eq_of_unit_singular (hX : IsLEmbedded 𝕜 X) {Y : S
   have hX_eq : ‖inclusionInDoubleDual 𝕜 X ((y : X) + c • x₀) + c • xs‖ =
       ‖(y : X) + c • x₀‖ + ‖c‖ * (1 - ‖x₀‖) := by
     set u := inclusionInDoubleDual 𝕜 X ((y : X) + c • x₀)
-    have hd := hX.isLProjection_bidualProj.norm_eq (u + c • xs)
+    have hd := hX.isLProjection_bidualProj.Lnorm (u + c • xs)
     have hp1 : hX.bidualProj • (u + c • xs) = u := by
       change hX.bidualProj (u + c • xs) = u
       rw [map_add, map_smul, hX.bidualProj_inclusionInDoubleDual, hPX_xs, smul_zero, add_zero]
@@ -654,14 +659,14 @@ theorem bidualRetr_mem_of_forall_dual_eq_zero (hX : IsLEmbedded 𝕜 X) {Y : Sub
   obtain ⟨Ψ, rfl⟩ := hι2_surj Φ hΦ
   set y₀ : Y := hY.bidualRetr Ψ
   set ys₀ : StrongDual 𝕜 (StrongDual 𝕜 Y) := Ψ - inclusionInDoubleDual 𝕜 Y y₀
-  have hΨ_split : ι2 Ψ = inclusionInDoubleDual 𝕜 X y₀.1 + ι2 ys₀ := by
+  have hΨ_split : ι2 Ψ = inclusionInDoubleDual 𝕜 X y₀.val + ι2 ys₀ := by
     have h1 : Ψ = inclusionInDoubleDual 𝕜 Y y₀ + ys₀ := by simp [ys₀]
-    have hι_y₀ : ι2 (inclusionInDoubleDual 𝕜 Y y₀) = inclusionInDoubleDual 𝕜 X y₀.1 :=
+    have hι_y₀ : ι2 (inclusionInDoubleDual 𝕜 Y y₀) = inclusionInDoubleDual 𝕜 X y₀.val :=
       ContinuousLinearMap.precomp_precomp_inclusionInDoubleDual Y.subtypeL y₀
     rw [h1, map_add, hι_y₀]
   rw [hΨ_split, map_add, hX.bidualRetr_inclusionInDoubleDual]
   suffices hzero : hX.bidualRetr (ι2 ys₀) = 0 by
-    rw [hzero, add_zero]; exact y₀.2
+    rw [hzero, add_zero]; exact y₀.property
   by_contra hne
   have hys₀_ne : ys₀ ≠ 0 := fun hz ↦ hne (by rw [hz, map_zero, map_zero])
   have hys₀_pos : 0 < ‖ys₀‖ := norm_pos_iff.mpr hys₀_ne
@@ -691,8 +696,8 @@ theorem bidualRetr_mem_of_forall_dual_eq_zero (hX : IsLEmbedded 𝕜 X) {Y : Sub
     norm_add_smul_eq_of_unit_singular hX hY hys_norm hPY_ys hι2_norm y c
   have hex_ψ₁ : ∃ ψ₁ : StrongDual 𝕜 Y, ‖ψ₁‖ ≤ 1 ∧ RCLike.re (ys ψ₁) < -1 + r / 2 := by
     by_contra hall; push Not at hall
-    have hbound := StrongDual.re_apply_add_mul_norm_le (f := -ys) (x := 0) (r := 1)
-      (u := 1 - r / 2) zero_le_one fun φ hφ ↦ by
+    have hbound := (StrongDual.re_apply_add_mul_norm_le_iff (f := -ys) (x := 0) (r := 1)
+      (u := 1 - r / 2) zero_le_one).mpr fun φ hφ ↦ by
         have h1 := hall φ (mem_closedBall_zero_iff.mp hφ)
         simp only [neg_apply, map_neg]
         linarith
@@ -807,11 +812,12 @@ private noncomputable def lpTopMulInd (μ : Measure Ω) (E : Set Ω) :
     Lp ℝ ∞ μ →L[ℝ] Lp ℝ ∞ μ := by
   classical
   exact if hE : MeasurableSet E then
-    ContinuousLinearMap.mul ℝ (Lp ℝ ∞ μ) (TauCeti.linftyIndicator μ E hE)
+    ContinuousLinearMap.mul ℝ (Lp ℝ ∞ μ) (TauCeti.linftyIndicator μ ℝ E hE)
   else 0
 
 private lemma lpTopMulInd_eq (μ : Measure Ω) {E : Set Ω} (hE : MeasurableSet E) :
-    lpTopMulInd μ E = ContinuousLinearMap.mul ℝ (Lp ℝ ∞ μ) (TauCeti.linftyIndicator μ E hE) := by
+    lpTopMulInd μ E =
+      ContinuousLinearMap.mul ℝ (Lp ℝ ∞ μ) (TauCeti.linftyIndicator μ ℝ E hE) := by
   unfold lpTopMulInd; exact dite_eq_left hE
 
 private lemma lpTopMulInd_empty : lpTopMulInd μ (∅ : Set Ω) = 0 := by
@@ -820,9 +826,9 @@ private lemma lpTopMulInd_empty : lpTopMulInd μ (∅ : Set Ω) = 0 := by
 private lemma lpTopMulInd_coeFn {E : Set Ω} (hE : MeasurableSet E) (f : Lp ℝ ∞ μ) :
     lpTopMulInd μ E f =ᵐ[μ] E.indicator f := by
   rw [lpTopMulInd_eq μ hE]
-  filter_upwards [Lp.coeFn_mul (TauCeti.linftyIndicator μ E hE) f,
-    TauCeti.coeFn_linftyIndicator (μ := μ) hE] with x hmul hind
-  change (TauCeti.linftyIndicator μ E hE * f) x = E.indicator f x
+  filter_upwards [Lp.coeFn_mul (TauCeti.linftyIndicator μ ℝ E hE) f,
+    TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) hE] with x hmul hind
+  change (TauCeti.linftyIndicator μ ℝ E hE * f) x = E.indicator f x
   rw [hmul, Pi.mul_apply, hind]
   by_cases hx : x ∈ E <;> simp [hx]
 
@@ -853,10 +859,10 @@ private lemma lpTopMulInd_disjoint_union {A B : Set Ω} (hA : MeasurableSet A)
     TauCeti.linftyIndicator_union hA hB hAB, map_add]
 
 private lemma isMProjection_lpTopMulInd {E : Set Ω} (hE : MeasurableSet E) :
-    NormedSpace.IsMProjection (Lp ℝ ∞ μ) (lpTopMulInd μ E) := by
-  refine NormedSpace.isMProjection_def.mpr
-    ⟨by rw [IsIdempotentElem, lpTopMulInd_mul hE hE, Set.inter_self], fun f ↦ le_antisymm ?_ ?_⟩
-  · refine Lp.norm_top_le_of_ae_bound (by positivity) ?_
+    IsMprojection (Lp ℝ ∞ μ) (lpTopMulInd μ E) := by
+  refine ⟨by rw [IsIdempotentElem, lpTopMulInd_mul hE hE, Set.inter_self],
+    fun f ↦ le_antisymm ?_ ?_⟩
+  · refine Lp.norm_le_of_ae_bound_top (by positivity) ?_
     filter_upwards [lpTopMulInd_coeFn hE f, lpTopMulInd_coeFn hE.compl f,
       Lp.ae_norm_le_norm_top (lpTopMulInd μ E f),
       Lp.ae_norm_le_norm_top (lpTopMulInd μ Eᶜ f)] with x h1 h2 hb1 hb2
@@ -879,7 +885,7 @@ private lemma norm_comp_lpTopMulInd_union (Ψ : StrongDual ℝ (Lp ℝ ∞ μ)) 
     ‖Ψ.comp (lpTopMulInd μ (A ∪ B))‖ =
       ‖Ψ.comp (lpTopMulInd μ A)‖ + ‖Ψ.comp (lpTopMulInd μ B)‖ := by
   have hL := (isMProjection_lpTopMulInd (μ := μ) hA).precomp
-  have hdecomp := hL.norm_eq (Ψ.comp (lpTopMulInd μ (A ∪ B)))
+  have hdecomp := hL.Lnorm (Ψ.comp (lpTopMulInd μ (A ∪ B)))
   have hp1 : (ContinuousLinearMap.precomp ℝ (lpTopMulInd μ A) :
       StrongDual ℝ (Lp ℝ ∞ μ) →L[ℝ] StrongDual ℝ (Lp ℝ ∞ μ)) •
       (Ψ.comp (lpTopMulInd μ (A ∪ B))) = Ψ.comp (lpTopMulInd μ A) := by
@@ -896,11 +902,11 @@ private lemma norm_comp_lpTopMulInd_union (Ψ : StrongDual ℝ (Lp ℝ ∞ μ)) 
 
 private lemma abs_apply_linftyIndicator_le (Ψ : StrongDual ℝ (Lp ℝ ∞ μ)) {E : Set Ω}
     (hE : MeasurableSet E) :
-    |Ψ (TauCeti.linftyIndicator μ E hE)| ≤ ‖Ψ.comp (lpTopMulInd μ E)‖ := by
-  have hind : lpTopMulInd μ E 1 = TauCeti.linftyIndicator μ E hE := by
-    rw [lpTopMulInd_eq μ hE]; exact mul_one (TauCeti.linftyIndicator μ E hE)
+    |Ψ (TauCeti.linftyIndicator μ ℝ E hE)| ≤ ‖Ψ.comp (lpTopMulInd μ E)‖ := by
+  have hind : lpTopMulInd μ E 1 = TauCeti.linftyIndicator μ ℝ E hE := by
+    rw [lpTopMulInd_eq μ hE]; exact mul_one (TauCeti.linftyIndicator μ ℝ E hE)
   rw [← hind, ← ContinuousLinearMap.comp_apply, ← Real.norm_eq_abs]
-  have h1 : ‖(1 : Lp ℝ ∞ μ)‖ ≤ 1 := Lp.norm_top_le_of_ae_bound zero_le_one <| by
+  have h1 : ‖(1 : Lp ℝ ∞ μ)‖ ≤ 1 := Lp.norm_le_of_ae_bound_top zero_le_one <| by
     filter_upwards [Lp.coeFn_one (E := ℝ) (μ := μ)] with x hx; simp [hx]
   exact ((Ψ.comp (lpTopMulInd μ E)).le_opNorm 1).trans
     (mul_le_of_le_one_right (norm_nonneg _) h1)
@@ -910,27 +916,27 @@ private lemma abs_apply_linftyIndicator_le (Ψ : StrongDual ℝ (Lp ℝ ∞ μ))
 private noncomputable def l1ToDualTop (μ : Measure Ω) [IsFiniteMeasure μ] :
     Lp ℝ 1 μ →ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ ∞ μ) where
   toFun g := (NormedSpace.inclusionInDoubleDual ℝ (Lp ℝ 1 μ) g).comp
-    (dualOneEquiv ℝ μ).toContinuousLinearEquiv.toContinuousLinearMap
+    (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top).toContinuousLinearEquiv.toContinuousLinearMap
   map_add' g₁ g₂ := by ext h; simp
   map_smul' c g := by ext h; simp
   norm_map' g := by
     let e' : StrongDual ℝ (StrongDual ℝ (Lp ℝ 1 μ)) ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ ∞ μ) :=
-      dualLinearIsometryEquiv (dualOneEquiv ℝ μ)
+      dualLinearIsometryEquiv (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top)
     change ‖e' (NormedSpace.inclusionInDoubleDual ℝ (Lp ℝ 1 μ) g)‖ = ‖g‖
     rw [e'.norm_map]
     exact (NormedSpace.inclusionInDoubleDualLi ℝ (E := Lp ℝ 1 μ)).norm_map g
 
 private lemma l1ToDualTop_apply [IsFiniteMeasure μ] (g : Lp ℝ 1 μ) (h : Lp ℝ ∞ μ) :
     l1ToDualTop μ g h = ∫ x, h x * g x ∂μ := by
-  change (dualOneEquiv ℝ μ h) g = ∫ x, h x * g x ∂μ
-  rw [coe_dualOneEquiv, toDual_apply]
+  change (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top h) g = ∫ x, h x * g x ∂μ
+  exact dualEquiv_apply ENNReal.one_ne_top h g
 
 private lemma l1ToDualTop_apply_linftyIndicator [IsFiniteMeasure μ] (g : Lp ℝ 1 μ) {E : Set Ω}
     (hE : MeasurableSet E) :
-    l1ToDualTop μ g (TauCeti.linftyIndicator μ E hE) = ∫ x in E, g x ∂μ := by
+    l1ToDualTop μ g (TauCeti.linftyIndicator μ ℝ E hE) = ∫ x in E, g x ∂μ := by
   rw [l1ToDualTop_apply, ← integral_indicator hE]
   refine integral_congr_ae ?_
-  filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) hE] with x hx
+  filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) hE] with x hx
   rw [hx]; by_cases hm : x ∈ E <;> simp [hm]
 
 private lemma norm_l1ToDualTop_comp_lpTopMulInd_le [IsFiniteMeasure μ] (g : Lp ℝ 1 μ) {E : Set Ω}
@@ -1059,7 +1065,7 @@ private lemma norm_l1ToDualTop_add_singular [IsFiniteMeasure μ] (g : Lp ℝ 1 �
   have hΘEc' : ‖Θ.comp (lpTopMulInd μ Eᶜ)‖ < η := hΘEc.trans_le (min_le_right _ _)
   have hsplit (Φ : StrongDual ℝ (Lp ℝ ∞ μ)) :
       ‖Φ‖ = ‖Φ.comp (lpTopMulInd μ E)‖ + ‖Φ.comp (lpTopMulInd μ Eᶜ)‖ := by
-    have hL := (isMProjection_lpTopMulInd (μ := μ) hE).precomp.norm_eq Φ
+    have hL := (isMProjection_lpTopMulInd (μ := μ) hE).precomp.Lnorm Φ
     have hp2 : (1 - (ContinuousLinearMap.precomp ℝ (lpTopMulInd μ E) :
         StrongDual ℝ (Lp ℝ ∞ μ) →L[ℝ] StrongDual ℝ (Lp ℝ ∞ μ))) • Φ =
         Φ.comp (lpTopMulInd μ Eᶜ) := by
@@ -1096,15 +1102,15 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
     ∃ g : Lp ℝ 1 μ, l1ToDualTop μ g = Ψac := by
   classical
   let s : SignedMeasure Ω :=
-    { measureOf' A := if hA : MeasurableSet A then Ψac (TauCeti.linftyIndicator μ A hA) else 0
+    { measureOf' A := if hA : MeasurableSet A then Ψac (TauCeti.linftyIndicator μ ℝ A hA) else 0
       empty' := by simp [TauCeti.linftyIndicator_empty]
       not_measurable' A hA := dite_eq_right hA
       m_iUnion' f hf hdisj := by
         have hU : MeasurableSet (⋃ i, f i) := MeasurableSet.iUnion hf
         simp only [hf, hU, ↓reduceDIte]
-        have hsum_abs : Summable fun i ↦ |Ψac (TauCeti.linftyIndicator μ (f i) (hf i))| := by
+        have hsum_abs : Summable fun i ↦ |Ψac (TauCeti.linftyIndicator μ ℝ (f i) (hf i))| := by
           refine summable_of_sum_le (c := ‖Ψac‖) (fun _ ↦ abs_nonneg _) fun F ↦ ?_
-          have hle_sum : ∑ i ∈ F, |Ψac (TauCeti.linftyIndicator μ (f i) (hf i))| ≤
+          have hle_sum : ∑ i ∈ F, |Ψac (TauCeti.linftyIndicator μ ℝ (f i) (hf i))| ≤
               ∑ i ∈ F, ‖Ψac.comp (lpTopMulInd μ (f i))‖ :=
             Finset.sum_le_sum fun i _ ↦ abs_apply_linftyIndicator_le Ψac (hf i)
           have hsum_norm : ∀ G : Finset ℕ, (MeasurableSet (⋃ i ∈ G, f i)) ∧
@@ -1127,8 +1133,9 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
           Finset.measurableSet_biUnion _ fun i _ ↦ hf i
         let RN : ℕ → Set Ω := fun N ↦ (⋃ i, f i) \ UN N
         have hRN_meas (N : ℕ) : MeasurableSet (RN N) := hU.diff (hUN_meas N)
-        have hfin_sum (N : ℕ) : ∑ i ∈ Finset.range N, Ψac (TauCeti.linftyIndicator μ (f i) (hf i)) =
-            Ψac (TauCeti.linftyIndicator μ (UN N) (hUN_meas N)) := by
+        have hfin_sum (N : ℕ) :
+            ∑ i ∈ Finset.range N, Ψac (TauCeti.linftyIndicator μ ℝ (f i) (hf i)) =
+            Ψac (TauCeti.linftyIndicator μ ℝ (UN N) (hUN_meas N)) := by
           induction N with
           | zero =>
             simp [TauCeti.linftyIndicator_of_measure_eq_zero (hUN_meas 0) (by simp [UN])]
@@ -1136,13 +1143,14 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
             rw [Finset.sum_range_succ, ih]
             have hdisjN : Disjoint (UN N) (f N) :=
               Set.disjoint_iUnion₂_left.mpr fun i hi ↦ hdisj (Finset.mem_range.mp hi).ne
-            have hunionN : TauCeti.linftyIndicator μ (UN (N + 1)) (hUN_meas (N + 1)) =
-                TauCeti.linftyIndicator μ (UN N) (hUN_meas N) +
-                  TauCeti.linftyIndicator μ (f N) (hf N) := by
+            have hunionN : TauCeti.linftyIndicator μ ℝ (UN (N + 1)) (hUN_meas (N + 1)) =
+                TauCeti.linftyIndicator μ ℝ (UN N) (hUN_meas N) +
+                  TauCeti.linftyIndicator μ ℝ (f N) (hf N) := by
               rw [← TauCeti.linftyIndicator_union (hUN_meas N) (hf N) hdisjN]
               refine Lp.ext ?_
-              filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) (hUN_meas (N + 1)),
-                TauCeti.coeFn_linftyIndicator (μ := μ) ((hUN_meas N).union (hf N))] with x hx1 hx2
+              filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) (hUN_meas (N + 1)),
+                TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) ((hUN_meas N).union (hf N))]
+                with x hx1 hx2
               rw [hx1, hx2]
               have hset : UN (N + 1) = UN N ∪ f N := by
                 ext y; simp only [UN, Set.mem_iUnion, Finset.mem_range, Set.mem_union]
@@ -1153,14 +1161,15 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
               rw [hset]
             rw [hunionN, map_add]
         have hsub_RN (N : ℕ) :
-            Ψac (TauCeti.linftyIndicator μ (⋃ i, f i) hU) -
-              ∑ i ∈ Finset.range N, Ψac (TauCeti.linftyIndicator μ (f i) (hf i)) =
-              Ψac (TauCeti.linftyIndicator μ (RN N) (hRN_meas N)) := by
+            Ψac (TauCeti.linftyIndicator μ ℝ (⋃ i, f i) hU) -
+              ∑ i ∈ Finset.range N, Ψac (TauCeti.linftyIndicator μ ℝ (f i) (hf i)) =
+              Ψac (TauCeti.linftyIndicator μ ℝ (RN N) (hRN_meas N)) := by
           rw [hfin_sum N, sub_eq_iff_eq_add', ← map_add,
             ← TauCeti.linftyIndicator_union (hUN_meas N) (hRN_meas N) disjoint_sdiff_right]
           congr 1; refine Lp.ext ?_
-          filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) hU,
-            TauCeti.coeFn_linftyIndicator (μ := μ) ((hUN_meas N).union (hRN_meas N))] with x hx1 hx2
+          filter_upwards [TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) hU,
+            TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) ((hUN_meas N).union (hRN_meas N))]
+            with x hx1 hx2
           rw [hx1, hx2, union_sdiff_cancel (Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion f i)]
         have hRN_anti : Antitone RN := fun m n hmn ↦
           sdiff_subset_sdiff_right (Set.biUnion_subset_biUnion_left (Finset.range_mono hmn))
@@ -1188,7 +1197,7 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
   have hs_ac : s ≪ᵥ μ.toENNRealVectorMeasure :=
     VectorMeasure.AbsolutelyContinuous.mk fun A hA hμA ↦ by
       have h0 : μ A = 0 := by simpa [Measure.toENNRealVectorMeasure_apply_measurable hA] using hμA
-      change (if h : MeasurableSet A then Ψac (TauCeti.linftyIndicator μ A h) else 0) = 0
+      change (if h : MeasurableSet A then Ψac (TauCeti.linftyIndicator μ ℝ A h) else 0) = 0
       rw [dite_eq_left hA, TauCeti.linftyIndicator_of_measure_eq_zero hA h0, map_zero]
   have hs_rn : μ.withDensityᵥ (s.rnDeriv μ) = s := SignedMeasure.withDensityᵥ_rnDeriv_eq s μ hs_ac
   have hg_mem : MemLp (s.rnDeriv μ) 1 μ :=
@@ -1196,7 +1205,8 @@ private lemma exists_l1_eq_of_uniform_small [IsFiniteMeasure μ] (Ψac : StrongD
   let g : Lp ℝ 1 μ := hg_mem.toLp (s.rnDeriv μ)
   refine ⟨g, ContinuousLinearMap.coe_inj.mp ?_⟩
   refine LinearMap.ext_linftyIndicator (l1ToDualTop μ g).continuous Ψac.continuous fun A hA ↦ ?_
-  change l1ToDualTop μ g (TauCeti.linftyIndicator μ A hA) = Ψac (TauCeti.linftyIndicator μ A hA)
+  change l1ToDualTop μ g (TauCeti.linftyIndicator μ ℝ A hA) =
+    Ψac (TauCeti.linftyIndicator μ ℝ A hA)
   rw [l1ToDualTop_apply_linftyIndicator g hA]
   have hint_ae : ∫ x in A, g x ∂μ = ∫ x in A, s.rnDeriv μ x ∂μ := by
     refine setIntegral_congr_ae hA ?_
@@ -1375,14 +1385,13 @@ theorem isLEmbedded_one_real (μ : Measure Ω) [IsFiniteMeasure μ] :
       rw [one_mul, hP_norm Ψ]; exact le_add_of_nonneg_right (norm_nonneg _)
   have hR₁_L : R₁.IsLSummand :=
     Submodule.isLSummand_iff.mpr
-      ⟨P_top, NormedSpace.isLProjection_def.mpr ⟨?_, fun Ψ ↦ hP_norm Ψ⟩,
-        Submodule.range_projection hcompl⟩
+      ⟨P_top, ⟨?_, fun Ψ ↦ hP_norm Ψ⟩, Submodule.range_projection hcompl⟩
   swap
   · ext Ψ h
     change P_lin (P_lin Ψ) h = P_lin Ψ h
     rw [Submodule.projection_apply_of_mem_left hcompl (Submodule.projection_apply_mem hcompl Ψ)]
   let e' : StrongDual ℝ (StrongDual ℝ (Lp ℝ 1 μ)) ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ ∞ μ) :=
-    dualLinearIsometryEquiv (dualOneEquiv ℝ μ)
+    dualLinearIsometryEquiv (dualEquiv ℝ μ ∞ 1 ENNReal.one_ne_top)
   rw [NormedSpace.isLEmbedded_def, ← e'.isLSummand_map_iff]
   suffices Submodule.map e'.toLinearEquiv.toLinearMap
       (LinearMap.range (NormedSpace.inclusionInDoubleDual ℝ (Lp ℝ 1 μ)).toLinearMap) = R₁ by
@@ -1424,7 +1433,7 @@ theorem not_isLEmbedded {𝕜 ι : Type*} [RCLike 𝕜] [TopologicalSpace ι] [D
   have hu_norm : ‖u‖ = 1 := norm_one
   have hΦ_norm : ‖Φ‖ = 1 := (iso.norm_map u).trans hu_norm
   have hsub_eval (g : C₀(ι, 𝕜)) (j : ι) : (u - toLpInfty 𝕜 g) j = 1 - g j := by
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.infty_coeFn_one, Pi.one_apply, toLpInfty_apply]
+    rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_one, Pi.one_apply, toLpInfty_apply]
   have hdist_ge_one (g : C₀(ι, 𝕜)) : 1 ≤ ‖Φ - NormedSpace.inclusionInDoubleDual 𝕜 C₀(ι, 𝕜) g‖ := by
     rw [← hiso_inc g, ← map_sub, iso.norm_map]
     refine le_of_forall_pos_lt_add fun ε hε ↦ ?_

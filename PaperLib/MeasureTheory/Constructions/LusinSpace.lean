@@ -55,6 +55,11 @@ weak normed spaces, and `[Nontrivial]` positive and negative witnesses.
   spaces, non-Baireness of infinite-dimensional weak real normed spaces, and concrete witnesses on
   $\mathbb{R}$, $\mathbb{Q}$, $\ell^2(\mathbb{N}; \mathbb{R})$, and
   $\{0, 1\}^{\mathbb{N}^{\mathbb{N}}}$.
+
+## References
+
+* Alina Kargol, Yuri Kozitsky, *Lusin spaces as images of locally compact Polish spaces*,
+  arXiv:2206.07735 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,9 +442,9 @@ theorem not_baireSpace_weakSpace_of_not_finiteDimensional {E : Type*}
       exact hcont.continuousAt.preimage_mem_nhds
         (by simpa only [zero_add] using mem_interior_iff_mem_nhds.mp hy₀)
     obtain ⟨U, hU_basis, hU_sub⟩ :=
-      (LinearMap.hasBasis_weakBilin (topDualPairing ℝ E).flip).mem_iff.mp hnhds
+      (LinearMap.IsWeak.hasBasis_nhds_zero (WeakSpace.pairing ℝ E)).mem_iff.mp hnhds
     obtain ⟨F, r, hr, rfl⟩ := (SeminormFamily.basisSets_iff _).mp hU_basis
-    let Φ : E →ₗ[ℝ] (F → ℝ) := LinearMap.pi fun φ : F ↦ (φ.1 : E →ₗ[ℝ] ℝ)
+    let Φ : E →ₗ[ℝ] (F → ℝ) := LinearMap.pi fun φ : F ↦ (φ.val : E →ₗ[ℝ] ℝ)
     have hnot_inj : ¬ Injective Φ := fun hinj ↦ hfin (FiniteDimensional.of_injective Φ hinj)
     obtain ⟨v₁, v₂, hΦv, hv₁₂⟩ := not_injective_iff.mp hnot_inj
     let v : E := v₁ - v₂
@@ -449,12 +454,13 @@ theorem not_baireSpace_weakSpace_of_not_finiteDimensional {E : Type*}
       simp [v, map_sub, h12]
     have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv_ne
     let t : ℝ := (‖x₀‖ + (n + 2 : ℝ)) / ‖v‖
-    have htv_mem : t • v ∈
-        Seminorm.ball (F.sup ((topDualPairing ℝ E).flip).toSeminormFamily) 0 r := by
+    have htv_mem : toWeakSpace ℝ E (t • v) ∈
+        Seminorm.ball (F.sup (WeakSpace.pairing ℝ E).toSeminormFamily) 0 r := by
       rw [Seminorm.ball_finset_sup_eq_iInter _ _ _ hr]
       refine mem_iInter₂.mpr fun φ hφ ↦ ?_
       rw [Seminorm.mem_ball_zero]
-      change ‖φ (t • v)‖ < r
+      change ‖(WeakSpace.pairing ℝ E) (toWeakSpace ℝ E (t • v)) φ‖ < r
+      rw [WeakSpace.pairing_apply_toWeakSpace_apply]
       simp [map_smul, hφv φ hφ, hr]
     have hsum_mem : toWeakSpace ℝ E (t • v + x₀) ∈ B n := by
       rw [map_add, hy₀_eq]
@@ -526,7 +532,7 @@ theorem isLusinSpace_weakSpace_lp_two :
       ((map_zero (toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2))).trans h)
     have h1 : (0 : lp (fun _ : ℕ ↦ ℝ) 2) 0 = (lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 (1 : ℝ)) 0 :=
       congrArg (fun x : lp (fun _ : ℕ ↦ ℝ) 2 ↦ x 0) h0
-    simp only [lp.coeFn_zero, Pi.zero_apply, lp.single_apply, Pi.single_eq_same] at h1
+    simp only [FunLike.coe_zero, Pi.zero_apply, lp.single_apply, Pi.single_eq_same] at h1
     exact zero_ne_one h1
   exact ⟨hnt, inferInstance⟩
 

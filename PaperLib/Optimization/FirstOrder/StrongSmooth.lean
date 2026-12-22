@@ -40,6 +40,12 @@ differentiable strongly convex and `L`-smooth potentials on arbitrary real inner
   `TauCeti.exists_nontrivial_nesterov_and_gradStep_eq`,
   `TauCeti.gradStep_half_sq_real_not_contraction_at_three`: non-vacuity equality witnesses on
   nontrivial inner product spaces and step-size sharpness witness at `α = 3 > 2 / (m + M)` on `ℝ`.
+
+## References
+
+* Radu Ioan Bot, Ernö Robert Csetnek, Dang-Khoa Nguyen, *Fast Augmented Lagrangian Method in the
+  convex regime with convergence guarantees for the iterates*, arXiv:2111.09370 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

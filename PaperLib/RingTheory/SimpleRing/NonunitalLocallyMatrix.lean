@@ -61,11 +61,16 @@ possibly non-unital associative `F`-algebras:
   `Algebra.isLocallyMatrix_dyadicLocallyMatrixAlgebra`,
   `Algebra.rank_dyadicLocallyMatrixAlgebra_eq_aleph0`,
   `Algebra.steinitzNumber_dyadicLocallyMatrixAlgebra`
+
+## References
+
+* Oksana Bezushchak, *Spectra of locally matrix algebras*, arXiv:2011.08264 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
-open scoped Matrix
+open scoped Matrix NonUnitalAlgEquiv
 
 universe u v w
 
@@ -105,11 +110,11 @@ private noncomputable def nonUnitalSubalgebraEquivMapOfInjective {A C : Type*} [
     (B : NonUnitalSubalgebra F A) (f : A →ₙₐ[F] C) (hf : Function.Injective f) :
     B ≃ₙₐ[F] B.map f :=
   let g : B →ₙₐ[F] B.map f :=
-    { toFun := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
       map_zero' := Subtype.ext (map_zero f)
-      map_add' := fun x y ↦ Subtype.ext (map_add f x.1 y.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul f r x.1) }
+      map_add' := fun x y ↦ Subtype.ext (map_add f x.val y.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul f x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul f r x.val) }
   have hbij : Function.Bijective g := by
     refine ⟨fun x y hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy)), ?_⟩
     rintro ⟨y, x, hx, rfl⟩
@@ -142,13 +147,14 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix {A : Type*} [Ring A] [Algebra F
   intro S
   obtain ⟨n, hn, B, hS, ⟨φ⟩⟩ := hA S
   let ψ : B.toNonUnitalSubalgebra ≃ₙₐ[F] Matrix (Fin n) (Fin n) F :=
-    { toFun := fun x ↦ φ ⟨x.1, x.2⟩
-      invFun := fun M ↦ ⟨(φ.symm M).1, (φ.symm M).2⟩
-      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val (φ.symm_apply_apply ⟨x.1, x.2⟩))
+    { toFun := fun x ↦ φ ⟨x.val, x.property⟩
+      invFun := fun M ↦ ⟨(φ.symm M).val, (φ.symm M).property⟩
+      left_inv := fun x ↦ Subtype.ext (congrArg Subtype.val
+          (φ.symm_apply_apply ⟨x.val, x.property⟩))
       right_inv := fun M ↦ φ.apply_symm_apply M
-      map_mul' := fun x y ↦ φ.map_mul ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-      map_add' := fun x y ↦ φ.map_add ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
-      map_smul' := fun r x ↦ map_smul φ r ⟨x.1, x.2⟩ }
+      map_mul' := fun x y ↦ φ.map_mul ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+      map_add' := fun x y ↦ φ.map_add ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
+      map_smul' := fun r x ↦ map_smul φ r ⟨x.val, x.property⟩ }
   exact ⟨n, hn, B.toNonUnitalSubalgebra, hS, ⟨ψ⟩⟩
 
 /-- For a unital associative `F`-algebra, `Algebra.IsNonUnitalLocallyMatrix` implies
@@ -179,7 +185,7 @@ theorem IsNonUnitalLocallyMatrix.exists_nonzero_isIdempotentElem {A : Type*} [No
     apply φ.toRingEquiv.injective
     change φ (eB * eB) = φ eB
     rw [map_mul, hφ1, mul_one]
-  refine ⟨eB.1, fun h0 ↦ one_ne_zero (α := Matrix (Fin n) (Fin n) F) ?_,
+  refine ⟨eB.val, fun h0 ↦ one_ne_zero (α := Matrix (Fin n) (Fin n) F) ?_,
     congrArg Subtype.val heB_idem⟩
   have hB0 : eB = 0 := Subtype.ext h0
   simpa [hφ1] using congrArg φ hB0
@@ -243,8 +249,9 @@ private noncomputable def cornerMatrixAlgEquiv {n : ℕ} {P : Matrix (Fin n) (Fi
     hP.Corner ≃ₐ[F] Matrix (Fin P.rank) (Fin P.rank) F := by
   classical
   let V := LinearMap.range P.mulVecLin
-  let b : Module.Basis (Fin P.rank) F V := Module.finBasis F V
-  have hP_fix : ∀ v : V, P *ᵥ (v : Fin n → F) = v.1 := by
+  let b : Module.Basis (Fin P.rank) F V :=
+    (Module.finBasis F V).reindex (finCongr P.finrank_range_mulVecLin)
+  have hP_fix : ∀ v : V, P *ᵥ (v : Fin n → F) = v.val := by
     rintro ⟨_, x, rfl⟩
     change P *ᵥ (P *ᵥ x) = P *ᵥ x
     rw [Matrix.mulVec_mulVec, hP.eq]
@@ -254,52 +261,52 @@ private noncomputable def cornerMatrixAlgEquiv {n : ℕ} {P : Matrix (Fin n) (Fi
       map_smul' := fun c x ↦ Subtype.ext (Matrix.mulVec_smul P c x) }
   let toEnd : hP.Corner →ₐ[F] Module.End F V :=
     { toFun := fun M ↦
-        { toFun := fun v ↦ ⟨M.1 *ᵥ v.1, by
-            have hPM : P * M.1 = M.1 := hP.mul_corner_val M
-            change M.1 *ᵥ v.1 ∈ LinearMap.range P.mulVecLin
-            exact ⟨M.1 *ᵥ v.1, by
-              change P *ᵥ (M.1 *ᵥ v.1) = M.1 *ᵥ v.1
+        { toFun := fun v ↦ ⟨M.val *ᵥ v.val, by
+            have hPM : P * M.val = M.val := hP.mul_corner_val M
+            change M.val *ᵥ v.val ∈ LinearMap.range P.mulVecLin
+            exact ⟨M.val *ᵥ v.val, by
+              change P *ᵥ (M.val *ᵥ v.val) = M.val *ᵥ v.val
               rw [Matrix.mulVec_mulVec, hPM]⟩⟩
-          map_add' := fun v w ↦ Subtype.ext (Matrix.mulVec_add M.1 v.1 w.1)
-          map_smul' := fun c v ↦ Subtype.ext (Matrix.mulVec_smul M.1 c v.1) }
+          map_add' := fun v w ↦ Subtype.ext (Matrix.mulVec_add M.val v.val w.val)
+          map_smul' := fun c v ↦ Subtype.ext (Matrix.mulVec_smul M.val c v.val) }
       map_one' := LinearMap.ext fun v ↦ Subtype.ext (hP_fix v)
       map_mul' := fun M N ↦ LinearMap.ext fun v ↦ Subtype.ext (by
-        change (M.1 * N.1) *ᵥ v.1 = M.1 *ᵥ (N.1 *ᵥ v.1)
-        exact (Matrix.mulVec_mulVec v.1 M.1 N.1).symm)
-      map_zero' := LinearMap.ext fun v ↦ Subtype.ext (Matrix.zero_mulVec v.1)
-      map_add' := fun M N ↦ LinearMap.ext fun v ↦ Subtype.ext (Matrix.add_mulVec M.1 N.1 v.1)
+        change (M.val * N.val) *ᵥ v.val = M.val *ᵥ (N.val *ᵥ v.val)
+        exact (Matrix.mulVec_mulVec v.val M.val N.val).symm)
+      map_zero' := LinearMap.ext fun v ↦ Subtype.ext (Matrix.zero_mulVec v.val)
+      map_add' := fun M N ↦ LinearMap.ext fun v ↦ Subtype.ext (Matrix.add_mulVec M.val N.val v.val)
       commutes' := fun c ↦ LinearMap.ext fun v ↦ Subtype.ext (by
-        change (c • P) *ᵥ v.1 = c • v.1
+        change (c • P) *ᵥ v.val = c • v.val
         rw [Matrix.smul_mulVec, hP_fix v]) }
   let ofEnd : Module.End F V → hP.Corner := fun f ↦
     let f' : (Fin n → F) →ₗ[F] (Fin n → F) := V.subtype ∘ₗ f ∘ₗ proj
     let M : Matrix (Fin n) (Fin n) F := LinearMap.toMatrix' f'
     ⟨M, (Subsemigroup.mem_corner_iff hP).mpr ⟨by
-      apply Matrix.toLin'.injective
-      rw [Matrix.toLin'_mul]
+      apply Matrix.mulVecLin_injective
+      rw [Matrix.mulVecLin_mul]
       refine LinearMap.ext fun x ↦ ?_
-      simp only [LinearMap.comp_apply, Matrix.toLin'_apply, M, Matrix.toLin'_toMatrix']
+      simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply, M, LinearMap.mulVecLin_toMatrix']
       exact hP_fix (f (proj x)), by
-      apply Matrix.toLin'.injective
-      rw [Matrix.toLin'_mul]
+      apply Matrix.mulVecLin_injective
+      rw [Matrix.mulVecLin_mul]
       refine LinearMap.ext fun x ↦ ?_
-      simp only [LinearMap.comp_apply, Matrix.toLin'_apply, M, Matrix.toLin'_toMatrix']
+      simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply, M, LinearMap.mulVecLin_toMatrix']
       have hproj : proj (P *ᵥ x) = proj x := Subtype.ext (by
         change P *ᵥ (P *ᵥ x) = P *ᵥ x
         rw [Matrix.mulVec_mulVec, hP.eq])
-      exact congrArg (fun v : V ↦ (f v).1) hproj⟩⟩
+      exact congrArg (fun v : V ↦ (f v).val) hproj⟩⟩
   have hleft : ∀ M : hP.Corner, ofEnd (toEnd M) = M := by
     intro M
-    refine Subtype.ext (Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_))
-    simp only [ofEnd, toEnd, Matrix.toLin'_apply, Matrix.toLin'_toMatrix', LinearMap.comp_apply,
-      Submodule.coe_subtype, LinearMap.coe_mk, AddHom.coe_mk, proj]
-    change M.1 *ᵥ (P *ᵥ x) = M.1 *ᵥ x
+    refine Subtype.ext (Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_))
+    simp only [ofEnd, toEnd, Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix',
+      LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.coe_mk, AddHom.coe_mk, proj]
+    change M.val *ᵥ (P *ᵥ x) = M.val *ᵥ x
     rw [Matrix.mulVec_mulVec, hP.corner_val_mul M]
   have hright : ∀ f : Module.End F V, toEnd (ofEnd f) = f := by
     intro f; refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    change (LinearMap.toMatrix' (V.subtype ∘ₗ f ∘ₗ proj)) *ᵥ v.1 = (f v).1
-    rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
-    exact congrArg (fun w : V ↦ (f w).1) (Subtype.ext (hP_fix v))
+    change (LinearMap.toMatrix' (V.subtype ∘ₗ f ∘ₗ proj)) *ᵥ v.val = (f v).val
+    rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
+    exact congrArg (fun w : V ↦ (f w).val) (Subtype.ext (hP_fix v))
   let eEnd : hP.Corner ≃ₐ[F] Module.End F V :=
     { toFun := toEnd
       invFun := ofEnd
@@ -307,7 +314,7 @@ private noncomputable def cornerMatrixAlgEquiv {n : ℕ} {P : Matrix (Fin n) (Fi
       right_inv := hright
       map_mul' := toEnd.map_mul
       map_add' := toEnd.map_add
-      commutes' := toEnd.commutes }
+      map_smul' := fun r M ↦ map_smul toEnd r M }
   exact eEnd.trans (LinearMap.toMatrixAlgEquiv b)
 
 /-- Every nonzero idempotent corner `he.Corner` of a non-unital locally matrix `F`-algebra `A` is
@@ -331,13 +338,14 @@ theorem IsNonUnitalLocallyMatrix.isLocallyMatrix_corner {A : Type*} [NonUnitalRi
   have hr_pos : 0 < P.rank := by
     by_contra hr0
     have hr0' : P.rank = 0 := Nat.eq_zero_of_not_pos hr0
-    have hker : LinearMap.range P.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hr0'
+    have hker : LinearMap.range P.mulVecLin = ⊥ :=
+      Submodule.finrank_eq_zero.mp (P.finrank_range_mulVecLin.trans hr0')
     apply hP0; ext i j
     have hmem : P *ᵥ Pi.single j (1 : F) ∈ LinearMap.range P.mulVecLin := ⟨_, rfl⟩
     rw [hker, Submodule.mem_bot] at hmem
     simpa [Matrix.mulVec, dotProduct, Pi.single_apply, eq_comm] using congrFun hmem i
   let cornerHom : heB_idem.Corner →ₐ[F] he.Corner :=
-    { toFun := fun x ↦ ⟨x.1.1, (Subsemigroup.mem_corner_iff he).mpr
+    { toFun := fun x ↦ ⟨x.val.val, (Subsemigroup.mem_corner_iff he).mpr
         ⟨congrArg Subtype.val (heB_idem.mul_corner_val x),
          congrArg Subtype.val (heB_idem.corner_val_mul x)⟩⟩
       map_one' := Subtype.ext rfl
@@ -345,40 +353,38 @@ theorem IsNonUnitalLocallyMatrix.isLocallyMatrix_corner {A : Type*} [NonUnitalRi
       map_zero' := Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl
       commutes' := fun r ↦ Subtype.ext (by
-        change r • e = (algebraMap F he.Corner r).1
+        change r • e = (algebraMap F he.Corner r).val
         rw [IsIdempotentElem.Corner.val_algebraMap]) }
   have hcornerHom_inj : Function.Injective cornerHom := fun x y hxy ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : he.Corner ↦ z.1) hxy))
+    Subtype.ext (Subtype.ext (congrArg (fun z : he.Corner ↦ z.val) hxy))
   let φ_corner : heB_idem.Corner ≃ₐ[F] hP.Corner :=
-    { toFun := fun x ↦ ⟨φ x.1, (Subsemigroup.mem_corner_iff hP).mpr
+    { toFun := fun x ↦ ⟨φ x.val, (Subsemigroup.mem_corner_iff hP).mpr
         ⟨by rw [← map_mul]; exact congrArg φ (heB_idem.mul_corner_val x),
          by rw [← map_mul]; exact congrArg φ (heB_idem.corner_val_mul x)⟩⟩
-      invFun := fun M ↦ ⟨φ.symm M.1, (Subsemigroup.mem_corner_iff heB_idem).mpr
+      invFun := fun M ↦ ⟨φ.symm M.val, (Subsemigroup.mem_corner_iff heB_idem).mpr
         ⟨φ.toRingEquiv.injective (by
-          change φ (eB * φ.symm M.1) = φ (φ.symm M.1)
-          have h1 : φ (φ.symm M.1) = M.1 := φ.apply_symm_apply M.1
+          change φ (eB * φ.symm M.val) = φ (φ.symm M.val)
+          have h1 : φ (φ.symm M.val) = M.val := φ.apply_symm_apply M.val
           rw [map_mul, h1]; exact hP.mul_corner_val M),
          φ.toRingEquiv.injective (by
-          change φ (φ.symm M.1 * eB) = φ (φ.symm M.1)
-          have h1 : φ (φ.symm M.1) = M.1 := φ.apply_symm_apply M.1
+          change φ (φ.symm M.val * eB) = φ (φ.symm M.val)
+          have h1 : φ (φ.symm M.val) = M.val := φ.apply_symm_apply M.val
           rw [map_mul, h1]; exact hP.corner_val_mul M)⟩⟩
       left_inv := fun _ ↦ Subtype.ext (φ.symm_apply_apply _)
       right_inv := fun _ ↦ Subtype.ext (φ.apply_symm_apply _)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul φ _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add φ _ _)
-      commutes' := fun r ↦ Subtype.ext (by
-        change φ (r • eB) = r • P
-        exact map_smul φ r eB) }
+      map_smul' := fun r x ↦ Subtype.ext (map_smul φ r x.val) }
   let e_fin : cornerHom.range ≃ₐ[F] Matrix (Fin P.rank) (Fin P.rank) F :=
     (AlgEquiv.ofInjective cornerHom hcornerHom_inj).symm.trans
       (φ_corner.trans (cornerMatrixAlgEquiv hP))
   refine ⟨P.rank, hr_pos, cornerHom.range, fun s hs ↦ ?_, ⟨e_fin⟩⟩
-  have hsB : s.1 ∈ B := hSB (Finset.mem_coe.mpr (Finset.mem_insert_of_mem
+  have hsB : s.val ∈ B := hSB (Finset.mem_coe.mpr (Finset.mem_insert_of_mem
     (Finset.mem_image_of_mem _ (Finset.mem_coe.mp hs))))
-  have hs_corner : (⟨s.1, hsB⟩ : B) ∈ Subsemigroup.corner eB :=
+  have hs_corner : (⟨s.val, hsB⟩ : B) ∈ Subsemigroup.corner eB :=
     (Subsemigroup.mem_corner_iff heB_idem).mpr
       ⟨Subtype.ext (he.mul_corner_val s), Subtype.ext (he.corner_val_mul s)⟩
-  exact ⟨⟨⟨s.1, hsB⟩, hs_corner⟩, Subtype.ext rfl⟩
+  exact ⟨⟨⟨s.val, hsB⟩, hs_corner⟩, Subtype.ext rfl⟩
 
 end NonUnitalCorner
 
@@ -410,14 +416,7 @@ private noncomputable def matrixSubtypeEquiv {Λ A : Type*} [Ring A] [Algebra F 
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         simp only [Matrix.mul_apply, Matrix.of_apply]
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun c ↦ by
-        ext ⟨i₁, k₁⟩ ⟨i₂, k₂⟩
-        change (algebraMap F (Matrix I I (Matrix (Fin k) (Fin k) F)) c) i₁ i₂ k₁ k₂ =
-          (algebraMap F (Matrix (I × Fin k) (I × Fin k) F) c) (i₁, k₁) (i₂, k₂)
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, Matrix.one_apply,
-          smul_eq_mul, Prod.mk.injEq]
-        by_cases hi : i₁ = i₂ <;> by_cases hk : k₁ = k₂ <;>
-          simp [hi, hk, Matrix.one_apply] }
+      map_smul' := fun _ _ ↦ rfl }
   let e_alg : Matrix I I B ≃ₐ[F] Matrix (Fin (I.card * k)) (Fin (I.card * k)) F :=
     b1.trans (b2.trans (Matrix.reindexAlgEquiv F F eProd))
   exact { toRingEquiv := e_alg.toRingEquiv, map_smul' := fun r M ↦ map_smul e_alg r M }
@@ -437,7 +436,7 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix_finSuppMatrix {Λ A : Type*} [N
     M.toFinsupp.support.image fun p ↦ M.entry p.1 p.2
   obtain ⟨k, hk, B, hEB, ⟨φ⟩⟩ := hA E
   let ofFun : Matrix I I B → Matrix.FinSuppMatrix Λ A := fun M ↦
-    ∑ i : I, ∑ j : I, Matrix.FinSuppMatrix.single i.1 j.1 ((M i j : B) : A)
+    ∑ i : I, ∑ j : I, Matrix.FinSuppMatrix.single i.val j.val ((M i j : B) : A)
   have hof_entry : ∀ (M : Matrix I I B) (a b : Λ),
       (ofFun M).entry a b =
         if ha : a ∈ I then if hb : b ∈ I then ((M ⟨a, ha⟩ ⟨b, hb⟩ : B) : A) else 0 else 0 := by
@@ -450,19 +449,19 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix_finSuppMatrix {Λ A : Type*} [N
       · simp only [ha, hb, ↓reduceDIte]
         rw [Finset.sum_eq_single (⟨a, ha⟩ : I)
           (fun i _ hia ↦ Finset.sum_eq_zero fun j _ ↦ by
-            simp [show i.1 ≠ a from fun h ↦ hia (Subtype.ext h)])
+            simp [show i.val ≠ a from fun h ↦ hia (Subtype.ext h)])
           (fun h ↦ (h (Finset.mem_univ _)).elim),
           Finset.sum_eq_single (⟨b, hb⟩ : I)
-          (fun j _ hjb ↦ by simp [show j.1 ≠ b from fun h ↦ hjb (Subtype.ext h)])
+          (fun j _ hjb ↦ by simp [show j.val ≠ b from fun h ↦ hjb (Subtype.ext h)])
           (fun h ↦ (h (Finset.mem_univ _)).elim)]
         simp
       · simp only [ha, hb, ↓reduceDIte]
         exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
-          have hjne : j.1 ≠ b := fun h ↦ hb (h ▸ j.2)
+          have hjne : j.val ≠ b := fun h ↦ hb (h ▸ j.property)
           simp [hjne]
     · simp only [ha, ↓reduceDIte]
       exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
-        have hine : i.1 ≠ a := fun h ↦ ha (h ▸ i.2)
+        have hine : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
         simp [hine]
   have hof_col : ∀ M : Matrix I I B, (ofFun M).colSupport ⊆ I := by
     intro M b hb
@@ -486,7 +485,7 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix_finSuppMatrix {Λ A : Type*} [N
               ∑ c ∈ I, (ofFun M).entry a c * (ofFun N).entry c b
             rw [Matrix.mul_apply, map_sum, ← Finset.sum_coe_sort I]
             refine Finset.sum_congr rfl fun c _ ↦ ?_
-            simp [hof_entry, ha, hb, c.2]
+            simp [hof_entry, ha, hb, c.property]
           · simp only [ha, hb, ↓reduceDIte]
             refine (Finset.sum_eq_zero fun c _ ↦ ?_).symm
             by_cases hc : c ∈ I <;> simp [hof_entry, hb, hc]
@@ -500,10 +499,10 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix_finSuppMatrix {Λ A : Type*} [N
   have hof_inj : Function.Injective ofHom := by
     intro M₁ M₂ hM
     ext i j
-    have h := congrArg (fun X : Matrix.FinSuppMatrix Λ A ↦ X.entry i.1 j.1) hM
-    change (ofFun M₁).entry i.1 j.1 = (ofFun M₂).entry i.1 j.1 at h
+    have h := congrArg (fun X : Matrix.FinSuppMatrix Λ A ↦ X.entry i.val j.val) hM
+    change (ofFun M₁).entry i.val j.val = (ofFun M₂).entry i.val j.val at h
     rw [hof_entry, hof_entry] at h
-    simp only [i.2, j.2, ↓reduceDIte] at h
+    simp only [i.property, j.property, ↓reduceDIte] at h
     exact h
   let Rng : NonUnitalSubalgebra F (Matrix.FinSuppMatrix Λ A) :=
     { carrier := Set.range ofHom
@@ -514,11 +513,11 @@ theorem IsLocallyMatrix.isNonUnitalLocallyMatrix_finSuppMatrix {Λ A : Type*} [N
   have hS_sub : (S : Set (Matrix.FinSuppMatrix Λ A)) ⊆ Rng := by
     intro M hM
     have hMS : M ∈ S := Finset.mem_coe.mp hM
-    let N : Matrix I I B := Matrix.of fun i j ↦ ⟨M.entry i.1 j.1, by
-      by_cases h0 : M.entry i.1 j.1 = 0
+    let N : Matrix I I B := Matrix.of fun i j ↦ ⟨M.entry i.val j.val, by
+      by_cases h0 : M.entry i.val j.val = 0
       · rw [h0]; exact zero_mem B
       · refine hEB (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨M, hMS, ?_⟩))
-        exact Finset.mem_image.mpr ⟨(i.1, j.1), Finsupp.mem_support_iff.mpr h0, rfl⟩⟩
+        exact Finset.mem_image.mpr ⟨(i.val, j.val), Finsupp.mem_support_iff.mpr h0, rfl⟩⟩
     refine ⟨N, ?_⟩
     ext a b
     change (ofFun N).entry a b = M.entry a b
@@ -796,7 +795,7 @@ private noncomputable def seqDegreeVal (s : TauCeti.Supernatural) (n : ℕ) : �
 
 private theorem seqDegreeVal_pos (s : TauCeti.Supernatural) (n : ℕ) :
     0 < seqDegreeVal s n :=
-  Finset.prod_pos fun p _ ↦ pow_pos p.2.pos _
+  Finset.prod_pos fun p _ ↦ pow_pos p.property.pos _
 
 private noncomputable def seqDegree (s : TauCeti.Supernatural) (n : ℕ) : ℕ+ :=
   ⟨seqDegreeVal s n, seqDegreeVal_pos s n⟩
@@ -816,16 +815,16 @@ private theorem seqDegree_dvd_of_le (s : TauCeti.Supernatural) {i j : ℕ} (hij 
   exact h1.trans h2
 
 private theorem ofNat_pow_prime (p : Nat.Primes) (k : ℕ) :
-    TauCeti.Supernatural.ofNat ⟨(p : ℕ) ^ k, pow_pos p.2.pos k⟩ =
+    TauCeti.Supernatural.ofNat ⟨(p : ℕ) ^ k, pow_pos p.property.pos k⟩ =
       TauCeti.Supernatural.primePower p k := by
   induction k with
   | zero =>
     rw [Nat.cast_zero, TauCeti.Supernatural.primePower_zero, ← TauCeti.Supernatural.ofNat_one]
     congr 1
   | succ k ih =>
-    let a : ℕ+ := ⟨(p : ℕ) ^ k, pow_pos p.2.pos k⟩
-    let b : ℕ+ := ⟨(p : ℕ), p.2.pos⟩
-    have hmul : (⟨(p : ℕ) ^ (k + 1), pow_pos p.2.pos (k + 1)⟩ : ℕ+) = a * b :=
+    let a : ℕ+ := ⟨(p : ℕ) ^ k, pow_pos p.property.pos k⟩
+    let b : ℕ+ := ⟨(p : ℕ), p.property.pos⟩
+    have hmul : (⟨(p : ℕ) ^ (k + 1), pow_pos p.property.pos (k + 1)⟩ : ℕ+) = a * b :=
       Subtype.ext (pow_succ (p : ℕ) k)
     rw [hmul, TauCeti.Supernatural.ofNat_mul, ih, Nat.cast_add, Nat.cast_one,
       TauCeti.Supernatural.primePower_add]
@@ -835,10 +834,10 @@ private theorem ofNat_pow_prime (p : Nat.Primes) (k : ℕ) :
     by_cases hqp : q = p
     · subst hqp
       rw [TauCeti.Supernatural.primePower_apply_self]
-      simp [b, q.2.factorization]
+      simp [b, q.property.factorization]
     · rw [TauCeti.Supernatural.primePower_apply_of_ne hqp]
       have hne : (q : ℕ) ≠ (p : ℕ) := fun h ↦ hqp (Subtype.ext h)
-      simp [b, p.2.factorization, hne.symm]
+      simp [b, p.property.factorization, hne.symm]
 
 private theorem ofNat_seqDegree_apply (s : TauCeti.Supernatural) (n : ℕ) (q : Nat.Primes) :
     TauCeti.Supernatural.ofNat (seqDegree s n) q =
@@ -846,20 +845,21 @@ private theorem ofNat_seqDegree_apply (s : TauCeti.Supernatural) (n : ℕ) (q : 
   classical
   have hprod : ∀ T : Finset Nat.Primes,
       TauCeti.Supernatural.ofNat
-          ⟨∏ p ∈ T, (p : ℕ) ^ truncExp s p n, Finset.prod_pos fun p _ ↦ pow_pos p.2.pos _⟩ =
+          ⟨∏ p ∈ T, (p : ℕ) ^ truncExp s p n, Finset.prod_pos fun p _ ↦ pow_pos p.property.pos _⟩ =
         ∏ p ∈ T, TauCeti.Supernatural.primePower p (truncExp s p n) := by
     intro T
     induction T using Finset.induction with
     | empty =>
       have h1 : (⟨∏ p ∈ (∅ : Finset Nat.Primes), (p : ℕ) ^ truncExp s p n,
-          Finset.prod_pos fun p _ ↦ pow_pos p.2.pos _⟩ : ℕ+) = (1 : ℕ+) :=
+          Finset.prod_pos fun p _ ↦ pow_pos p.property.pos _⟩ : ℕ+) = (1 : ℕ+) :=
         PNat.eq (Finset.prod_empty (f := fun p : Nat.Primes ↦ (p : ℕ) ^ truncExp s p n))
       rw [h1, TauCeti.Supernatural.ofNat_one, Finset.prod_empty]
     | @insert p T hp ih =>
-      let a : ℕ+ := ⟨(p : ℕ) ^ truncExp s p n, pow_pos p.2.pos _⟩
-      let b : ℕ+ := ⟨∏ x ∈ T, (x : ℕ) ^ truncExp s x n, Finset.prod_pos fun x _ ↦ pow_pos x.2.pos _⟩
+      let a : ℕ+ := ⟨(p : ℕ) ^ truncExp s p n, pow_pos p.property.pos _⟩
+      let b : ℕ+ := ⟨∏ x ∈ T,
+          (x : ℕ) ^ truncExp s x n, Finset.prod_pos fun x _ ↦ pow_pos x.property.pos _⟩
       have hmul : (⟨∏ x ∈ insert p T, (x : ℕ) ^ truncExp s x n,
-          Finset.prod_pos fun x _ ↦ pow_pos x.2.pos _⟩ : ℕ+) = a * b :=
+          Finset.prod_pos fun x _ ↦ pow_pos x.property.pos _⟩ : ℕ+) = a * b :=
         Subtype.ext (Finset.prod_insert hp)
       rw [hmul, TauCeti.Supernatural.ofNat_mul, ofNat_pow_prime, ih, Finset.prod_insert hp]
   have hseq : TauCeti.Supernatural.ofNat (seqDegree s n) =
@@ -915,30 +915,30 @@ private theorem div_mod_dvd_iff {a b n m : ℕ} (hn : 0 < n) (hnm : n ∣ m) :
 private def blockDiagMap (F : Type*) [Zero F] (n m : ℕ) (hn : 0 < n)
     (M : Matrix (Fin n) (Fin n) F) : Matrix (Fin m) (Fin m) F :=
   Matrix.of fun a b ↦
-    if a.1 / n = b.1 / n then
-      M ⟨a.1 % n, Nat.mod_lt _ hn⟩ ⟨b.1 % n, Nat.mod_lt _ hn⟩
+    if a.val / n = b.val / n then
+      M ⟨a.val % n, Nat.mod_lt _ hn⟩ ⟨b.val % n, Nat.mod_lt _ hn⟩
     else 0
 
 private theorem blockDiagMap_self {F : Type*} [Zero F] {n : ℕ} (hn : 0 < n)
     (M : Matrix (Fin n) (Fin n) F) : blockDiagMap F n n hn M = M := by
   ext a b
-  simp [blockDiagMap, Nat.div_eq_of_lt a.2, Nat.div_eq_of_lt b.2,
-    Nat.mod_eq_of_lt a.2, Nat.mod_eq_of_lt b.2]
+  simp [blockDiagMap, Nat.div_eq_of_lt a.isLt, Nat.div_eq_of_lt b.isLt,
+    Nat.mod_eq_of_lt a.isLt, Nat.mod_eq_of_lt b.isLt]
 
 private theorem blockDiagMap_comp {F : Type*} [Zero F] {n m k : ℕ} (hn : 0 < n) (hm : 0 < m)
     (hnm : n ∣ m) (M : Matrix (Fin n) (Fin n) F) :
     blockDiagMap F m k hm (blockDiagMap F n m hn M) = blockDiagMap F n k hn M := by
   ext a b
   simp only [blockDiagMap, Matrix.of_apply]
-  by_cases hm_eq : a.1 / m = b.1 / m
+  by_cases hm_eq : a.val / m = b.val / m
   · simp only [hm_eq, ↓reduceIte]
-    by_cases hn_eq : (a.1 % m) / n = (b.1 % m) / n
-    · have hfin : a.1 / n = b.1 / n := (div_mod_dvd_iff hn hnm).mp ⟨hm_eq, hn_eq⟩
+    by_cases hn_eq : (a.val % m) / n = (b.val % m) / n
+    · have hfin : a.val / n = b.val / n := (div_mod_dvd_iff hn hnm).mp ⟨hm_eq, hn_eq⟩
       simp only [hn_eq, hfin, ↓reduceIte]
       simp_rw [Nat.mod_mod_of_dvd _ hnm]
-    · have hfin : a.1 / n ≠ b.1 / n := fun h ↦ hn_eq ((div_mod_dvd_iff hn hnm).mpr h).2
+    · have hfin : a.val / n ≠ b.val / n := fun h ↦ hn_eq ((div_mod_dvd_iff hn hnm).mpr h).2
       simp [hn_eq, hfin]
-  · have hfin : a.1 / n ≠ b.1 / n := fun h ↦ hm_eq ((div_mod_dvd_iff hn hnm).mpr h).1
+  · have hfin : a.val / n ≠ b.val / n := fun h ↦ hm_eq ((div_mod_dvd_iff hn hnm).mpr h).1
     simp [hm_eq, hfin]
 
 private theorem blockDiagMap_injective {F : Type*} [Zero F] {n m : ℕ} (hn : 0 < n) (hle : n ≤ m) :
@@ -946,8 +946,8 @@ private theorem blockDiagMap_injective {F : Type*} [Zero F] {n m : ℕ} (hn : 0 
   intro M N hMN
   ext i j
   have h := congrFun (congrFun hMN (Fin.castLE hle i)) (Fin.castLE hle j)
-  have hi_lt : (Fin.castLE hle i).1 < n := i.2
-  have hj_lt : (Fin.castLE hle j).1 < n := j.2
+  have hi_lt : (Fin.castLE hle i).val < n := i.isLt
+  have hj_lt : (Fin.castLE hle j).val < n := j.isLt
   simp only [blockDiagMap, Matrix.of_apply, Nat.div_eq_of_lt hi_lt, Nat.div_eq_of_lt hj_lt,
     ↓reduceIte, Nat.mod_eq_of_lt hi_lt, Nat.mod_eq_of_lt hj_lt] at h
   exact h
@@ -958,76 +958,77 @@ private noncomputable def blockDiagAlgHom (F : Type*) [Field F] {n m : ℕ} (hn 
   map_one' := by
     ext a b
     simp only [blockDiagMap, Matrix.of_apply, Matrix.one_apply]
-    by_cases hdiv : a.1 / n = b.1 / n
+    by_cases hdiv : a.val / n = b.val / n
     · simp only [hdiv, ↓reduceIte, Fin.ext_iff]
-      by_cases hmod : a.1 % n = b.1 % n
-      · have hab : a.1 = b.1 := by
-          rw [← Nat.div_add_mod a.1 n, ← Nat.div_add_mod b.1 n, hdiv, hmod]
+      by_cases hmod : a.val % n = b.val % n
+      · have hab : a.val = b.val := by
+          rw [← Nat.div_add_mod a.val n, ← Nat.div_add_mod b.val n, hdiv, hmod]
         simp [hab]
-      · have hab : a.1 ≠ b.1 := fun h ↦ hmod (congrArg (· % n) h)
+      · have hab : a.val ≠ b.val := fun h ↦ hmod (congrArg (· % n) h)
         simp [hmod, hab]
-    · have hab : a ≠ b := fun h ↦ hdiv (congrArg (fun x : Fin m ↦ x.1 / n) h)
+    · have hab : a ≠ b := fun h ↦ hdiv (congrArg (fun x : Fin m ↦ x.val / n) h)
       simp [hdiv, hab]
   map_mul' M₁ M₂ := by
     ext a b
     simp only [blockDiagMap, Matrix.of_apply, Matrix.mul_apply]
-    by_cases hdiv : a.1 / n = b.1 / n
+    by_cases hdiv : a.val / n = b.val / n
     · simp only [hdiv, ↓reduceIte]
       rcases hnm with ⟨k, hmk⟩
-      have hq_lt : a.1 / n < k := by
+      have hq_lt : a.val / n < k := by
         rw [Nat.div_lt_iff_lt_mul hn]
-        calc a.1 < m := a.2
+        calc a.val < m := a.isLt
           _ = n * k := hmk
           _ = k * n := Nat.mul_comm n k
-      have hblock_bound : ∀ r : Fin n, (a.1 / n) * n + r.1 < m := fun r ↦ by
-        calc (a.1 / n) * n + r.1 < (a.1 / n) * n + n := Nat.add_lt_add_left r.2 _
-          _ = (a.1 / n + 1) * n := by ring
+      have hblock_bound : ∀ r : Fin n, (a.val / n) * n + r.val < m := fun r ↦ by
+        calc (a.val / n) * n + r.val < (a.val / n) * n + n := Nat.add_lt_add_left r.isLt _
+          _ = (a.val / n + 1) * n := by ring
           _ ≤ k * n := Nat.mul_le_mul_right n hq_lt
           _ = n * k := Nat.mul_comm k n
           _ = m := hmk.symm
-      let f : Fin n → Fin m := fun r ↦ ⟨(a.1 / n) * n + r.1, hblock_bound r⟩
+      let f : Fin n → Fin m := fun r ↦ ⟨(a.val / n) * n + r.val, hblock_bound r⟩
       have hsum_eq :
           (∑ x : Fin m,
-            (if b.1 / n = x.1 / n then
-              M₁ ⟨a.1 % n, Nat.mod_lt _ hn⟩ ⟨x.1 % n, Nat.mod_lt _ hn⟩ else 0) *
-            (if x.1 / n = b.1 / n then
-              M₂ ⟨x.1 % n, Nat.mod_lt _ hn⟩ ⟨b.1 % n, Nat.mod_lt _ hn⟩ else 0)) =
+            (if b.val / n = x.val / n then
+              M₁ ⟨a.val % n, Nat.mod_lt _ hn⟩ ⟨x.val % n, Nat.mod_lt _ hn⟩ else 0) *
+            (if x.val / n = b.val / n then
+              M₂ ⟨x.val % n, Nat.mod_lt _ hn⟩ ⟨b.val % n, Nat.mod_lt _ hn⟩ else 0)) =
           ∑ x : Fin m,
-            if x.1 / n = a.1 / n then
-              M₁ ⟨a.1 % n, Nat.mod_lt _ hn⟩ ⟨x.1 % n, Nat.mod_lt _ hn⟩ *
-              M₂ ⟨x.1 % n, Nat.mod_lt _ hn⟩ ⟨b.1 % n, Nat.mod_lt _ hn⟩
+            if x.val / n = a.val / n then
+              M₁ ⟨a.val % n, Nat.mod_lt _ hn⟩ ⟨x.val % n, Nat.mod_lt _ hn⟩ *
+              M₂ ⟨x.val % n, Nat.mod_lt _ hn⟩ ⟨b.val % n, Nat.mod_lt _ hn⟩
             else 0 := by
         refine Finset.sum_congr rfl fun c _ ↦ ?_
-        by_cases hc : c.1 / n = a.1 / n
+        by_cases hc : c.val / n = a.val / n
         · simp [hc, hdiv]
-        · have hcb : c.1 / n ≠ b.1 / n := fun h ↦ hc (h.trans hdiv.symm)
+        · have hcb : c.val / n ≠ b.val / n := fun h ↦ hc (h.trans hdiv.symm)
           simp [hc, hcb, hcb.symm]
-      rw [hsum_eq, ← Finset.sum_filter (p := fun c : Fin m ↦ c.1 / n = a.1 / n) (s := Finset.univ)]
+      rw [hsum_eq, ← Finset.sum_filter (p := fun c : Fin m ↦ c.val / n = a.val / n) (s :=
+          Finset.univ)]
       refine Finset.sum_nbij' (s := Finset.univ)
-        (t := Finset.univ.filter (fun c : Fin m ↦ c.1 / n = a.1 / n))
-        f (fun c ↦ ⟨c.1 % n, Nat.mod_lt _ hn⟩)
+        (t := Finset.univ.filter (fun c : Fin m ↦ c.val / n = a.val / n))
+        f (fun c ↦ ⟨c.val % n, Nat.mod_lt _ hn⟩)
         (fun r _ ↦ by
           rw [Finset.mem_filter]
           refine ⟨Finset.mem_univ _, ?_⟩
           dsimp only [f]
-          rw [mul_comm (a.1 / n) n, Nat.mul_add_div hn, Nat.div_eq_of_lt r.2, add_zero])
+          rw [mul_comm (a.val / n) n, Nat.mul_add_div hn, Nat.div_eq_of_lt r.isLt, add_zero])
         (fun c _ ↦ Finset.mem_univ _)
         (fun r _ ↦ Fin.ext (by
           dsimp only [f]
-          rw [mul_comm (a.1 / n) n, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]))
+          rw [mul_comm (a.val / n) n, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]))
         (fun c hc ↦ Fin.ext (by
-          have hc_eq : c.1 / n = a.1 / n := (Finset.mem_filter.mp hc).2
+          have hc_eq : c.val / n = a.val / n := (Finset.mem_filter.mp hc).2
           dsimp only [f]
-          rw [← hc_eq, mul_comm (c.1 / n) n, Nat.div_add_mod]))
+          rw [← hc_eq, mul_comm (c.val / n) n, Nat.div_add_mod]))
         (fun r _ ↦ by
-          have hr : (f r).1 % n = r.1 := by
+          have hr : (f r).val % n = r.val := by
             dsimp only [f]
-            rw [mul_comm (a.1 / n) n, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
+            rw [mul_comm (a.val / n) n, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
           congr 2 <;> exact (Fin.ext hr).symm)
     · simp only [hdiv, ↓reduceIte]
       refine (Finset.sum_eq_zero fun c _ ↦ ?_).symm
-      by_cases hac : a.1 / n = c.1 / n
-      · have hcb : c.1 / n ≠ b.1 / n := fun h ↦ hdiv (hac.trans h)
+      by_cases hac : a.val / n = c.val / n
+      · have hcb : c.val / n ≠ b.val / n := fun h ↦ hdiv (hac.trans h)
         simp [hcb]
       · simp [hac]
   map_zero' := by ext a b; simp [blockDiagMap]
@@ -1039,15 +1040,15 @@ private noncomputable def blockDiagAlgHom (F : Type*) [Field F] {n m : ℕ} (hn 
     ext a b
     simp only [blockDiagMap, Matrix.of_apply, Algebra.algebraMap_eq_smul_one, Matrix.smul_apply,
       Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-    by_cases hdiv : a.1 / n = b.1 / n
+    by_cases hdiv : a.val / n = b.val / n
     · simp only [hdiv, ↓reduceIte, Fin.ext_iff]
-      by_cases hmod : a.1 % n = b.1 % n
-      · have hab : a.1 = b.1 := by
-          rw [← Nat.div_add_mod a.1 n, ← Nat.div_add_mod b.1 n, hdiv, hmod]
+      by_cases hmod : a.val % n = b.val % n
+      · have hab : a.val = b.val := by
+          rw [← Nat.div_add_mod a.val n, ← Nat.div_add_mod b.val n, hdiv, hmod]
         simp [hab]
-      · have hab : a.1 ≠ b.1 := fun h ↦ hmod (congrArg (· % n) h)
+      · have hab : a.val ≠ b.val := fun h ↦ hmod (congrArg (· % n) h)
         simp [hmod, hab]
-    · have hab : a ≠ b := fun h ↦ hdiv (congrArg (fun x : Fin m ↦ x.1 / n) h)
+    · have hab : a ≠ b := fun h ↦ hdiv (congrArg (fun x : Fin m ↦ x.val / n) h)
       simp [hdiv, hab]
 
 private abbrev steinitzFamily (F : Type u) (s : TauCeti.Supernatural) (i : ℕ) : Type u :=

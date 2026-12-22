@@ -31,6 +31,11 @@ equivalences.
   `HomotopicalAlgebra.nontrivial_isQuillen_not_isQuillenEquivalence_bool`,
   `HomotopicalAlgebra.nontrivial_isQuillenEquivalence_distinct_bool`,
   `HomotopicalAlgebra.nontrivial_isQuillen_and_not`.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -117,18 +117,18 @@ theorem isSymm_symmFromUpperTri {k : ℕ} (v : UpperTriIdx k → ℝ) :
 
 /-- Extract the upper-triangular entries of a real `k × k` matrix. -/
 def upperTriFromMatrix (k : ℕ) : Matrix (Fin k) (Fin k) ℝ →ₗ[ℝ] (UpperTriIdx k → ℝ) where
-  toFun M p := M p.1.1 p.1.2
+  toFun M p := M p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- Definitional equation for `Matrix.upperTriFromMatrix`. -/
 theorem upperTriFromMatrix_def (k : ℕ) (M : Matrix (Fin k) (Fin k) ℝ) (p : UpperTriIdx k) :
-    upperTriFromMatrix k M p = M p.1.1 p.1.2 :=
+    upperTriFromMatrix k M p = M p.val.1 p.val.2 :=
   rfl
 
 @[simp, grind =]
 theorem upperTriFromMatrix_apply {k : ℕ} (M : Matrix (Fin k) (Fin k) ℝ) (p : UpperTriIdx k) :
-    upperTriFromMatrix k M p = M p.1.1 p.1.2 :=
+    upperTriFromMatrix k M p = M p.val.1 p.val.2 :=
   rfl
 
 @[simp, grind =]
@@ -327,7 +327,7 @@ private theorem rank_one_add_smul_lt_of_eigenvalue_eq {k : ℕ} {D : Matrix (Fin
     Nat.pos_of_ne_zero fun h0 ↦ hker_ne (Submodule.finrank_eq_zero.mp h0)
   have hrn := LinearMap.finrank_range_add_finrank_ker (1 + t • D).mulVecLin
   simp only [Module.finrank_pi, Fintype.card_fin] at hrn
-  change (1 + t • D).rank + Module.finrank ℝ (LinearMap.ker (1 + t • D).mulVecLin) = k at hrn
+  rw [Matrix.finrank_range_mulVecLin] at hrn
   omega
 
 /-- For a nonzero symmetric `D` with `(A * D * Aᵀ) i i = 0` for all `i`, where
@@ -542,18 +542,18 @@ theorem rank_mul_rank_add_one_div_two_le_of_mem_elliptopeExtremePoints {d : ℕ}
 /-- The unit vector in `ℝ^k` associated to an upper-triangular index `p = (r, s)`:
 standard basis vector `e_r` when `r = s`, and `(e_r + e_s) / √2` when `r < s`. -/
 private noncomputable def upperTriUnitRow {k : ℕ} (p : UpperTriIdx k) : Fin k → ℝ :=
-  if p.1.1 = p.1.2 then
-    Pi.single (M := fun _ : Fin k ↦ ℝ) p.1.1 1
+  if p.val.1 = p.val.2 then
+    Pi.single (M := fun _ : Fin k ↦ ℝ) p.val.1 1
   else
     (1 / Real.sqrt 2) •
-      (Pi.single (M := fun _ : Fin k ↦ ℝ) p.1.1 1 + Pi.single (M := fun _ : Fin k ↦ ℝ) p.1.2 1)
+      (Pi.single (M := fun _ : Fin k ↦ ℝ) p.val.1 1 + Pi.single (M := fun _ : Fin k ↦ ℝ) p.val.2 1)
 
 private theorem sum_sq_upperTriUnitRow {k : ℕ} (p : UpperTriIdx k) :
     ∑ t : Fin k, (upperTriUnitRow p t) ^ 2 = 1 := by
-  by_cases heq : p.1.1 = p.1.2
+  by_cases heq : p.val.1 = p.val.2
   · simp [upperTriUnitRow, heq, Pi.single_apply]
-  · let e₁ : Fin k → ℝ := Pi.single (M := fun _ : Fin k ↦ ℝ) p.1.1 1
-    let e₂ : Fin k → ℝ := Pi.single (M := fun _ : Fin k ↦ ℝ) p.1.2 1
+  · let e₁ : Fin k → ℝ := Pi.single (M := fun _ : Fin k ↦ ℝ) p.val.1 1
+    let e₂ : Fin k → ℝ := Pi.single (M := fun _ : Fin k ↦ ℝ) p.val.2 1
     simp only [upperTriUnitRow, heq, ↓reduceIte, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     change ∑ t : Fin k, (1 / Real.sqrt 2 * (e₁ t + e₂ t)) ^ 2 = 1
     have hsum : ∑ t : Fin k, (1 / Real.sqrt 2 * (e₁ t + e₂ t)) ^ 2 =
@@ -563,7 +563,7 @@ private theorem sum_sq_upperTriUnitRow {k : ℕ} (p : UpperTriIdx k) :
       rw [mul_pow, one_div, inv_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), one_div]
     have hexp : ∑ t : Fin k, (e₁ t + e₂ t) ^ 2 = 2 := by
       have hterm : ∀ t : Fin k, (e₁ t + e₂ t) ^ 2 = (e₁ t) ^ 2 + (e₂ t) ^ 2 := fun t ↦ by
-        by_cases h1 : t = p.1.1
+        by_cases h1 : t = p.val.1
         · subst h1; simp [e₁, e₂, heq]
         · simp [e₁, e₂, Pi.single_apply, h1]
       simp_rw [hterm]
@@ -827,13 +827,13 @@ theorem exists_finset_elliptopeExtremePoints_card_le_convexHull {d : ℕ}
   obtain ⟨S, hS_sub, hS_aff, hS_mem⟩ := hR_ch
   have hS_ne : Nonempty S :=
     ((convexHull_nonempty_iff (𝕜 := ℝ)).mp ⟨R, hS_mem⟩).to_subtype
-  let f : S → (UpperTriIdx d → ℝ) := fun x ↦ upperTriFromMatrix d x.1
+  let f : S → (UpperTriIdx d → ℝ) := fun x ↦ upperTriFromMatrix d x.val
   have hf_aff : AffineIndependent ℝ f := by
     refine AffineIndependent.of_comp (symmFromUpperTri d).toAffineMap ?_
     have hcomp : (symmFromUpperTri d).toAffineMap ∘ f = ((↑) : S → Matrix (Fin d) (Fin d) ℝ) := by
       ext x : 1
       exact symmFromUpperTri_upperTriFromMatrix
-        (isSymm_of_mem_elliptope (elliptopeExtremePoints_subset d (hS_sub x.2)))
+        (isSymm_of_mem_elliptope (elliptopeExtremePoints_subset d (hS_sub x.property)))
     rwa [hcomp]
   have hfinrank_le : Module.finrank ℝ (vectorSpan ℝ (Set.range f)) ≤ d * (d + 1) / 2 :=
     (Submodule.finrank_le _).trans_eq ((Module.finrank_pi ℝ).trans (card_upperTriIdx d))

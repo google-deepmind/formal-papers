@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 public import PaperLib.GroupTheory.Growth.Basic
+public import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
 import PaperLib.GroupTheory.MarkedGroup.Orderable
@@ -27,12 +27,17 @@ theorem (1968) via weighted Hall–Bass commutator collection, exact degree-`d` 
   `(Fin d → Multiplicative ℤ)`.
 * `TauCeti.HeisenbergGroup.stdGenFinset`, `TauCeti.HeisenbergGroup.stdGenX_ne_one`,
   `TauCeti.HeisenbergGroup.nontrivial_int`, `TauCeti.HeisenbergGroup.instFGInt`,
-  `TauCeti.HeisenbergGroup.instIsNilpotent`,
   `TauCeti.HeisenbergGroup.growthEquiv_wordGrowth_stdGenFinset`,
   `TauCeti.HeisenbergGroup.not_growthEquiv_wordGrowth_stdGenFinset_pow`,
   `TauCeti.HeisenbergGroup.exists_nontrivial_nonabelian_nilpotent_hasPolynomialGrowth`: exact
   homogeneous quartic word growth `n ^ 4` and `[Nontrivial]` non-abelian nilpotent witness
   `TauCeti.HeisenbergGroup ℤ`.
+
+## References
+
+* Bingbing Liang, Enhui Shi, Zhiwen Xie, Hui Xu, *The nonexistence of expansive actions on
+  Suslinian continua by groups of subexponential growth*, arXiv:2104.06156 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +54,7 @@ theorem commutatorElement_mem_lowerCentralSeries_add {i j : ℕ} {x y : G}
     (hx : x ∈ (⊤ : Subgroup G).lowerCentralSeries i)
     (hy : y ∈ (⊤ : Subgroup G).lowerCentralSeries j) :
     ⁅x, y⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (i + j + 1) :=
-  commutator_lowerCentralSeries_le i j (commutator_mem_commutator hx hy)
+  commutator_lowerCentralSeries_le ⊤ i j (commutator_mem_commutator hx hy)
 end LowerCentralFiltration
 end Subgroup
 
@@ -807,13 +812,6 @@ theorem closure_stdGenFinset_eq_top :
 /-- The integer Heisenberg group `HeisenbergGroup ℤ` is finitely generated. -/
 instance instFGInt : Group.FG (HeisenbergGroup ℤ) :=
   Group.fg_iff'.mpr ⟨stdGenFinset.card, stdGenFinset, rfl, closure_stdGenFinset_eq_top⟩
-
-/-- Over any ring `R`, `HeisenbergGroup R` is nilpotent (of class at most `2`). -/
-instance instIsNilpotent {R : Type*} [Ring R] : Group.IsNilpotent (HeisenbergGroup R) := by
-  refine Subgroup.nilpotent_iff_lowerCentralSeries.mpr ⟨2, ?_⟩
-  rw [Subgroup.lowerCentralSeries_succ, Subgroup.top_lowerCentralSeries_one, commutator_eq_zAxis,
-    Subgroup.commutator_top_right_eq_bot_iff_le_center]
-  exact zAxis_le_center
 
 /-- Coordinate box bound on `HeisenbergGroup ℤ`: every `g ∈ Group.wordBall stdGenFinset n`
 satisfies `|g.x| ≤ n`, `|g.y| ≤ n`, and `|g.z| ≤ n ^ 2`. -/

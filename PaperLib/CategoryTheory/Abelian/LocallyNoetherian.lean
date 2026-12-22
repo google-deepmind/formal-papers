@@ -174,20 +174,20 @@ theorem biSup_inf_eq_of_antitone (Y : A) {L : Type w} [LinearOrder L] (E : Set L
   · let J := OrderDual E
     have : Nonempty E := hE.to_subtype
     have : Nonempty J := OrderDual.toDual.surjective.nonempty
-    have hmono : Monotone (fun j : J ↦ u (OrderDual.ofDual j).1) :=
+    have hmono : Monotone (fun j : J ↦ u (OrderDual.ofDual j).val) :=
       fun _ _ h ↦ hu h
     have hF := iSup_monoOver_inf_eq (A := A) Y (Subobject.monoOverFunctor _ hmono) T
     have hobj : ∀ j : J,
         Subobject.mk ((Subobject.monoOverFunctor _ hmono).obj j).obj.hom =
-          u (OrderDual.ofDual j).1 :=
+          u (OrderDual.ofDual j).val :=
       fun _ ↦ Subobject.mk_arrow _
     simp_rw [hobj] at hF
     calc
-      (⨆ x ∈ E, u x) ⊓ T = (⨆ j : J, u (OrderDual.ofDual j).1) ⊓ T := by
-        rw [← iSup_subtype'', ← OrderDual.ofDual.iSup_comp (g := fun i : E ↦ u i.1)]
-      _ = ⨆ j : J, (u (OrderDual.ofDual j).1 ⊓ T) := hF
+      (⨆ x ∈ E, u x) ⊓ T = (⨆ j : J, u (OrderDual.ofDual j).val) ⊓ T := by
+        rw [← iSup_subtype'', ← OrderDual.ofDual.iSup_comp (g := fun i : E ↦ u i.val)]
+      _ = ⨆ j : J, (u (OrderDual.ofDual j).val ⊓ T) := hF
       _ = ⨆ x ∈ E, (u x ⊓ T) := by
-        rw [OrderDual.ofDual.iSup_comp (g := fun i : E ↦ u i.1 ⊓ T), ← iSup_subtype'']
+        rw [OrderDual.ofDual.iSup_comp (g := fun i : E ↦ u i.val ⊓ T), ← iSup_subtype'']
   · rw [Set.not_nonempty_iff_eq_empty.mp hE]
     simp
 
@@ -293,7 +293,7 @@ namespace NoetherianSubobject
 
 /-- The underlying subobject in `Subobject X` of `S : NoetherianSubobject.{w} X`. -/
 noncomputable def toSubobject {X : A} (S : NoetherianSubobject.{w} X) : Subobject X :=
-  ((equivShrink.{w} {S : Subobject X // IsNoetherianObject (S : A)}).symm S).1
+  ((equivShrink.{w} {S : Subobject X // IsNoetherianObject (S : A)}).symm S).val
 
 /-- The underlying object in `A` of `S : NoetherianSubobject.{w} X`. -/
 noncomputable abbrev obj {X : A} (S : NoetherianSubobject.{w} X) : A :=
@@ -302,7 +302,7 @@ noncomputable abbrev obj {X : A} (S : NoetherianSubobject.{w} X) : A :=
 /-- Every element of `NoetherianSubobject.{w} X` has a Noetherian underlying object in `A`. -/
 instance isNoetherianObject {X : A} (S : NoetherianSubobject.{w} X) :
     IsNoetherianObject (S.toSubobject : A) :=
-  ((equivShrink.{w} {S : Subobject X // IsNoetherianObject (S : A)}).symm S).2
+  ((equivShrink.{w} {S : Subobject X // IsNoetherianObject (S : A)}).symm S).property
 
 /-- Construct an element of `NoetherianSubobject.{w} X` from a Noetherian subobject
 `S : Subobject X`. -/

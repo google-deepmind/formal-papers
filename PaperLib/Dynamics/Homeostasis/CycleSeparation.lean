@@ -46,6 +46,12 @@ path components in single-input single-output (SISO) homeostasis networks (`Digr
   `Dynamics.isSimpleNode_and_isSuperSimpleNode_structuralSubnetwork_iff`
 - `Dynamics.cycleAttachmentWitnessDigraph`, `Dynamics.cycleAttachment_witness`,
   `Dynamics.walkSeparationWitnessDigraph`, `Dynamics.walkSeparationCounterexample_witness`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -111,7 +117,7 @@ private lemma isDirectedCycle_pmap_induce {D : Digraph V} {S : Set V}
 
 private lemma reflTransGen_induce_mono_set {D : Digraph V} {S T : Set V} (hsub : S ⊆ T)
     {u v : S} (h : ReflTransGen (D.induce S).Adj u v) :
-    ReflTransGen (D.induce T).Adj ⟨u.1, hsub u.2⟩ ⟨v.1, hsub v.2⟩ := by
+    ReflTransGen (D.induce T).Adj ⟨u.val, hsub u.property⟩ ⟨v.val, hsub v.property⟩ := by
   induction h with
   | refl => exact .refl
   | tail _ hadj ih =>
@@ -160,7 +166,7 @@ private lemma exists_directedPathFromTo_of_chain_induce {D : Digraph V} {S : Set
       @Quiver.Path.vertices_head? S ⟨(D.induce S).AdjHom⟩ ⟨a, ha⟩ ⟨b, hb⟩ q,
       q.vertices_getLast?⟩
   refine ⟨q.vertices.map Subtype.val, hP.map_subtypeVal, fun x hx ↦ ?_⟩
-  obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.2
+  obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.property
 
 private lemma reflTransGen_cycle_of_mem {D : Digraph V} {C : List V} (hC : D.IsDirectedCycle C)
     {u v : V} (hu : u ∈ C) (hv : v ∈ C) :
@@ -250,7 +256,7 @@ private lemma exists_suffix_avoiding_of_mem_interval_gt [Finite V] {G : Digraph 
 theorem le_of_reflTransGen_not_superSimple [Finite V] {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o)
     {j k : Fin (superSimpleOrderCount G ι o)} {u w : {x : V // ¬ IsSuperSimpleNode G ι o x}}
-    (hu : u.1 ∈ simpleInterval G ι o j) (hw : w.1 ∈ simpleInterval G ι o k)
+    (hu : u.val ∈ simpleInterval G ι o j) (hw : w.val ∈ simpleInterval G ι o k)
     (hreach : ReflTransGen (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).Adj w u) :
     j ≤ k := by
   by_contra hlt
@@ -260,16 +266,16 @@ theorem le_of_reflTransGen_not_superSimple [Finite V] {G : Digraph V} {ι o : V}
   set ρ := superSimpleSeq G ι o k.succ
   have hρ_ss : IsSuperSimpleNode G ι o ρ :=
     (mem_range_superSimpleSeq_iff hne hdown).mp ⟨k.succ, rfl⟩
-  have huρ : u.1 ∉ ({ρ} : Set V) := fun h ↦ u.2 (by rwa [Set.mem_singleton_iff.mp h])
-  have hwρ : w.1 ∉ ({ρ} : Set V) := fun h ↦ w.2 (by rwa [Set.mem_singleton_iff.mp h])
+  have huρ : u.val ∉ ({ρ} : Set V) := fun h ↦ u.property (by rwa [Set.mem_singleton_iff.mp h])
+  have hwρ : w.val ∉ ({ρ} : Set V) := fun h ↦ w.property (by rwa [Set.mem_singleton_iff.mp h])
   have hρι : ι ∉ ({ρ} : Set V) := fun h ↦
     hρA (by rw [← Set.mem_singleton_iff.mp h]; exact List.mem_of_head? hhdA)
   have hρo : o ∉ ({ρ} : Set V) := fun h ↦
     hρB (by rw [← Set.mem_singleton_iff.mp h]; exact List.mem_of_getLast? hltB)
-  have h1 : ReflTransGen (G.induce {x : V | x ∉ ({ρ} : Set V)}).Adj ⟨ι, hρι⟩ ⟨w.1, hwρ⟩ :=
+  have h1 : ReflTransGen (G.induce {x : V | x ∉ ({ρ} : Set V)}).Adj ⟨ι, hρι⟩ ⟨w.val, hwρ⟩ :=
     reflTransGen_induce_of_chain hchA
       (fun x _ hxr ↦ hρA (by rwa [← Set.mem_singleton_iff.mp hxr])) hhdA hltA
-  have h2 : ReflTransGen (G.induce {x : V | x ∉ ({ρ} : Set V)}).Adj ⟨u.1, huρ⟩ ⟨o, hρo⟩ :=
+  have h2 : ReflTransGen (G.induce {x : V | x ∉ ({ρ} : Set V)}).Adj ⟨u.val, huρ⟩ ⟨o, hρo⟩ :=
     reflTransGen_induce_of_chain hchB
       (fun x _ hxr ↦ hρB (by rwa [← Set.mem_singleton_iff.mp hxr])) hhdB hltB
   have hsub : {x : V | ¬ IsSuperSimpleNode G ι o x} ⊆ {x : V | x ∉ ({ρ} : Set V)} :=
@@ -282,14 +288,14 @@ theorem le_of_reflTransGen_not_superSimple [Finite V] {G : Digraph V} {ι o : V}
   have hP_io : IsIOPath G ι o (P'.map Subtype.val) :=
     ⟨hP'.1.map_subtypeVal, by have := hP'.2; rwa [List.length_map]⟩
   obtain ⟨x, _, hxρ⟩ := List.mem_map.mp ((isSuperSimpleNode_iff.mp hρ_ss).2 _ hP_io)
-  exact x.2 hxρ
+  exact x.property hxρ
 
 /-- **Mutual reachability separation in `G \ Σ`**: if `u` and `w` are mutually reachable in
 `G \ Σ` with `u.1 ∈ simpleInterval G ι o j` and `w.1 ∈ simpleInterval G ι o k`, then `j = k`. -/
 theorem eq_of_mutually_reachable_not_superSimple [Finite V] {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o)
     {j k : Fin (superSimpleOrderCount G ι o)} {u w : {x : V // ¬ IsSuperSimpleNode G ι o x}}
-    (hu : u.1 ∈ simpleInterval G ι o j) (hw : w.1 ∈ simpleInterval G ι o k)
+    (hu : u.val ∈ simpleInterval G ι o j) (hw : w.val ∈ simpleInterval G ι o k)
     (huv : ReflTransGen (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).Adj u w)
     (hvu : ReflTransGen (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).Adj w u) :
     j = k :=
@@ -305,7 +311,7 @@ theorem eq_of_cycle_not_superSimple [Finite V] {G : Digraph V} {ι o : V}
     {C : List {x : V // ¬ IsSuperSimpleNode G ι o x}}
     (hC : (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).IsDirectedCycle C)
     {u w : {x : V // ¬ IsSuperSimpleNode G ι o x}} (huC : u ∈ C) (hwC : w ∈ C)
-    (hu : u.1 ∈ simpleInterval G ι o j) (hw : w.1 ∈ simpleInterval G ι o k) :
+    (hu : u.val ∈ simpleInterval G ι o j) (hw : w.val ∈ simpleInterval G ι o k) :
     j = k :=
   eq_of_mutually_reachable_not_superSimple hne hdown hu hw
     (reflTransGen_cycle_of_mem hC huC hwC) (reflTransGen_cycle_of_mem hC hwC huC)
@@ -401,14 +407,14 @@ private lemma reachableAvoiding_of_directedPathFromTo {D : Digraph V} {X : Set V
 
 private lemma isDirectedPathFromTo_of_arrowWalk_induce {D : Digraph V} {S : Set V}
     {a b : S} (p : TauCeti.ArrowWalk (D.induce S).AdjHom a b) (hp : p.IsPath) :
-    D.IsDirectedPathFromTo (p.vertices.map Subtype.val) a.1 b.1 ∧
+    D.IsDirectedPathFromTo (p.vertices.map Subtype.val) a.val b.val ∧
       ∀ v ∈ p.vertices.map Subtype.val, v ∈ S := by
   have hP : (D.induce S).IsDirectedPathFromTo p.vertices a b :=
     ⟨⟨@Quiver.Path.vertices_ne_nil S ⟨(D.induce S).AdjHom⟩ a b p,
       (TauCeti.ArrowWalk.isPath_def p).mp hp, Digraph.isChain_vertices p⟩,
       @Quiver.Path.vertices_head? S ⟨(D.induce S).AdjHom⟩ a b p, p.vertices_getLast?⟩
   refine ⟨hP.map_subtypeVal, fun v hv ↦ ?_⟩
-  obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv; exact y.2
+  obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv; exact y.property
 
 private def arrowWalk_cast {W : Type*} {Q : W → W → Type*} {a a' b b' : W}
     (ha : a = a') (hb : b = b') (p : TauCeti.ArrowWalk Q a b) : TauCeti.ArrowWalk Q a' b' :=
@@ -437,29 +443,29 @@ theorem not_satisfiesNoCycleCondition_iff [Finite V] {G : Digraph V} {ι o : V}
     ¬ SatisfiesNoCycleCondition G ι o K ↔
       ∃ C : List {x : V // ¬ IsSuperSimpleNode G ι o x},
         (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).IsDirectedCycle C ∧
-        (∃ x ∈ C, x.1 ∈ K.vertexSet) ∧ (∃ y ∈ C, y.1 ∉ K.vertexSet) := by
+        (∃ x ∈ C, x.val ∈ K.vertexSet) ∧ (∃ y ∈ C, y.val ∉ K.vertexSet) := by
   classical
   constructor
   · intro hnot; by_contra hno_cyc; apply hnot
     intro P hP C hC ⟨x, hxC, hxK⟩ ⟨y, hyC, hyK⟩
     have hsub : ∀ v ∈ C.map Subtype.val, ¬ IsSuperSimpleNode G ι o v := fun v hv hv_ss ↦ by
       obtain ⟨w, _, rfl⟩ := List.mem_map.mp hv
-      exact w.2 ((isSuperSimpleNode_iff.mp hv_ss).2 P hP)
+      exact w.property ((isSuperSimpleNode_iff.mp hv_ss).2 P hP)
     exact hno_cyc ⟨List.pmap Subtype.mk (C.map Subtype.val) hsub,
       isDirectedCycle_pmap_induce hC.map_subtypeVal hsub,
-      ⟨⟨x.1, hsub x.1 (List.mem_map.mpr ⟨x, hxC, rfl⟩)⟩,
-        List.mem_pmap.mpr ⟨x.1, List.mem_map.mpr ⟨x, hxC, rfl⟩, rfl⟩, hxK⟩,
-      ⟨⟨y.1, hsub y.1 (List.mem_map.mpr ⟨y, hyC, rfl⟩)⟩,
-        List.mem_pmap.mpr ⟨y.1, List.mem_map.mpr ⟨y, hyC, rfl⟩, rfl⟩, hyK⟩⟩
+      ⟨⟨x.val, hsub x.val (List.mem_map.mpr ⟨x, hxC, rfl⟩)⟩,
+        List.mem_pmap.mpr ⟨x.val, List.mem_map.mpr ⟨x, hxC, rfl⟩, rfl⟩, hxK⟩,
+      ⟨⟨y.val, hsub y.val (List.mem_map.mpr ⟨y, hyC, rfl⟩)⟩,
+        List.mem_pmap.mpr ⟨y.val, List.mem_map.mpr ⟨y, hyC, rfl⟩, rfl⟩, hyK⟩⟩
   · rintro ⟨C_non, hC_non, ⟨x_c, hxC, hxK⟩, ⟨y_c, hyC, hyK⟩⟩ hsat
     let C : List V := C_non.map Subtype.val
     have hC_full : G.IsDirectedCycle C := hC_non.map_subtypeVal
     have hC_not_ss : ∀ v ∈ C, ¬ IsSuperSimpleNode G ι o v := fun v hv ↦ by
-      obtain ⟨w, _, rfl⟩ := List.mem_map.mp hv; exact w.2
+      obtain ⟨w, _, rfl⟩ := List.mem_map.mp hv; exact w.property
     obtain ⟨b_out, y, x, b_in, Q₀, hb_out, hb_in, hyK', hxK',
         hadj_out, hadj_in, hQ₀, hQ₀C, hQ₀K⟩ :=
-      exists_exit_entry_on_cycle hC_full ⟨x_c.1, List.mem_map.mpr ⟨x_c, hxC, rfl⟩, hxK⟩
-        ⟨y_c.1, List.mem_map.mpr ⟨y_c, hyC, rfl⟩, hyK⟩
+      exists_exit_entry_on_cycle hC_full ⟨x_c.val, List.mem_map.mpr ⟨x_c, hxC, rfl⟩, hxK⟩
+        ⟨y_c.val, List.mem_map.mpr ⟨y_c, hyC, rfl⟩, hyK⟩
     have hx_ss : ¬ IsSuperSimpleNode G ι o x := hC_not_ss x (hQ₀C x (List.mem_of_getLast? hQ₀.2.2))
     have hK_not_simp : ∀ z ∈ K.vertexSet, ¬ IsSimpleNode G ι o z := fun z hz ↦
       isAppendageNode_iff.mp (K.vertexSet_subset hz)
@@ -542,18 +548,18 @@ theorem not_satisfiesNoCycleCondition_iff [Finite V] {G : Digraph V} {ι o : V}
             hK_not_simp v hvK (isSimpleNode_iff.mpr ⟨S, hS, hv⟩)
           exact ⟨ιK, by simp [A_set], oK, by simp [B_set], reachableAvoiding_of_directedPathFromTo
             (isDirectedPathFromTo_pmap_induce hS.1 hS_K hι_not_K ho_not_K) (by simp)⟩
-        · obtain ⟨z, hzX⟩ := Finset.nonempty_iff_ne_empty.mpr hX0
+        · obtain ⟨z, hzX⟩ := Finset.ne_empty_iff_nonempty.mp hX0
           have hXeq : X = {z} := Finset.eq_singleton_iff_unique_mem.mpr
             ⟨hzX, fun w hw ↦ Finset.card_le_one.mp (Nat.lt_succ_iff.mp hX) w hw z hzX⟩
-          by_cases hz_ss : IsSuperSimpleNode G ι o z.1
+          by_cases hz_ss : IsSuperSimpleNode G ι o z.val
           · refine ⟨yK, by simp [A_set], xK, by simp [B_set],
               reachableAvoiding_of_directedPathFromTo
                 (isDirectedPathFromTo_pmap_induce hQ₀ hQ₀K hyK' hxK') fun w hw hwX ↦ ?_⟩
             obtain rfl : w = z := Finset.mem_singleton.mp (hXeq ▸ hwX)
             obtain ⟨u, huQ, hu_eq⟩ := List.mem_pmap.mp hw
-            exact hC_not_ss w.1 (hQ₀C w.1 ((congrArg Subtype.val hu_eq) ▸ huQ)) hz_ss
-          · obtain ⟨S, hS, hzS⟩ : ∃ S, IsIOPath G ι o S ∧ z.1 ∉ S := by
-              by_cases hz_simp : IsSimpleNode G ι o z.1
+            exact hC_not_ss w.val (hQ₀C w.val ((congrArg Subtype.val hu_eq) ▸ huQ)) hz_ss
+          · obtain ⟨S, hS, hzS⟩ : ∃ S, IsIOPath G ι o S ∧ z.val ∉ S := by
+              by_cases hz_simp : IsSimpleNode G ι o z.val
               · by_contra hall; push Not at hall
                 exact hz_ss (isSuperSimpleNode_iff.mpr ⟨hz_simp, hall⟩)
               · obtain ⟨S, hS⟩ := exists_isIOPath_of_isDownstream hne hdown
@@ -698,32 +704,32 @@ theorem existsUnique_interval_of_not_satisfiesNoCycle [Finite V] {G : Digraph V}
     ∃! j : Fin (superSimpleOrderCount G ι o),
       ∃ C : List {x : V // ¬ IsSuperSimpleNode G ι o x},
         (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).IsDirectedCycle C ∧
-        (∃ x ∈ C, x.1 ∈ K.vertexSet) ∧
-        (∃ v ∈ C, v.1 ∈ simpleInterval G ι o j) := by
+        (∃ x ∈ C, x.val ∈ K.vertexSet) ∧
+        (∃ v ∈ C, v.val ∈ simpleInterval G ι o j) := by
   obtain ⟨C, hC, hxC, ⟨y, hyC, hyK⟩⟩ :=
     (not_satisfiesNoCycleCondition_iff hne hdown K).mp hnot
-  have hv_simp : ∃ v ∈ C, IsSimpleNode G ι o v.1 := by
+  have hv_simp : ∃ v ∈ C, IsSimpleNode G ι o v.val := by
     by_contra hall; push Not at hall
     have hC_app : ∀ z ∈ C.map Subtype.val, z ∈ appendageVertexSet G ι o := by
       intro z hz; obtain ⟨w, hwC, rfl⟩ := List.mem_map.mp hz
       exact isAppendageNode_iff.mpr (hall w hwC)
     obtain ⟨x, hxC', hxK⟩ := hxC
     obtain ⟨hx_app, hx_car⟩ := AppendageComponent.mem_vertexSet_iff.mp hxK
-    have hy_app : y.1 ∈ appendageVertexSet G ι o := hC_app y.1 (List.mem_map.mpr ⟨y, hyC, rfl⟩)
+    have hy_app : y.val ∈ appendageVertexSet G ι o := hC_app y.val (List.mem_map.mpr ⟨y, hyC, rfl⟩)
     have hC_app_cyc := isDirectedCycle_pmap_induce hC.map_subtypeVal hC_app
-    have hx_mem : (⟨x.1, hx_app⟩ : appendageVertexSet G ι o) ∈
+    have hx_mem : (⟨x.val, hx_app⟩ : appendageVertexSet G ι o) ∈
         List.pmap Subtype.mk (C.map Subtype.val) hC_app :=
-      List.mem_pmap.mpr ⟨x.1, List.mem_map.mpr ⟨x, hxC', rfl⟩, rfl⟩
-    have hy_mem : (⟨y.1, hy_app⟩ : appendageVertexSet G ι o) ∈
+      List.mem_pmap.mpr ⟨x.val, List.mem_map.mpr ⟨x, hxC', rfl⟩, rfl⟩
+    have hy_mem : (⟨y.val, hy_app⟩ : appendageVertexSet G ι o) ∈
         List.pmap Subtype.mk (C.map Subtype.val) hC_app :=
-      List.mem_pmap.mpr ⟨y.1, List.mem_map.mpr ⟨y, hyC, rfl⟩, rfl⟩
+      List.mem_pmap.mpr ⟨y.val, List.mem_map.mpr ⟨y, hyC, rfl⟩, rfl⟩
     exact hyK (AppendageComponent.mem_vertexSet_iff.mpr ⟨hy_app,
       Digraph.SCC.mem_carrier_of_reflTransGen_between hx_car hx_car
         (reflTransGen_cycle_of_mem hC_app_cyc hx_mem hy_mem)
         (reflTransGen_cycle_of_mem hC_app_cyc hy_mem hx_mem)⟩)
   obtain ⟨v, hvC, hv_simp'⟩ := hv_simp
-  have hv_mem_union : v.1 ∈ {w : V | IsSimpleNode G ι o w ∧ ¬ IsSuperSimpleNode G ι o w} :=
-    ⟨hv_simp', v.2⟩
+  have hv_mem_union : v.val ∈ {w : V | IsSimpleNode G ι o w ∧ ¬ IsSuperSimpleNode G ι o w} :=
+    ⟨hv_simp', v.property⟩
   rw [← iUnion_simpleInterval_eq hne hdown, Set.mem_iUnion] at hv_mem_union
   obtain ⟨j, hj⟩ := hv_mem_union
   refine ⟨j, ⟨C, hC, hxC, v, hvC, hj⟩, fun k ⟨C', hC', hxC', w, hwC', hw⟩ ↦ ?_⟩
@@ -764,8 +770,8 @@ theorem attachedStructuralIdx_eq_some_iff [Finite V] {G : Digraph V} {ι o : V}
       ¬ SatisfiesNoCycleCondition G ι o K ∧
         ∃ C : List {x : V // ¬ IsSuperSimpleNode G ι o x},
           (G.induce {x : V | ¬ IsSuperSimpleNode G ι o x}).IsDirectedCycle C ∧
-          (∃ x ∈ C, x.1 ∈ K.vertexSet) ∧
-          (∃ v ∈ C, v.1 ∈ simpleInterval G ι o j) := by
+          (∃ x ∈ C, x.val ∈ K.vertexSet) ∧
+          (∃ v ∈ C, v.val ∈ simpleInterval G ι o j) := by
   classical
   constructor
   · intro h; rw [attachedStructuralIdx] at h; split_ifs at h with hex
@@ -836,7 +842,7 @@ lemma superSimpleStructuralSubnetwork_def (G : Digraph V) (ι o : V)
 @[simp, grind =] theorem superSimpleStructuralSubnetwork_adj {G : Digraph V} {ι o : V}
     {j : Fin (superSimpleOrderCount G ι o)}
     {u v : superSimpleStructuralVertexSet G ι o j} :
-    (superSimpleStructuralSubnetwork G ι o j).Adj u v ↔ G.Adj u.1 v.1 := Digraph.induce_adj
+    (superSimpleStructuralSubnetwork G ι o j).Adj u v ↔ G.Adj u.val v.val := Digraph.induce_adj
 
 /-- **Disjoint partition of `V \ Σ`**: the no-cycle appendage components `K.vertexSet` together
 with the augmented interval sets
@@ -844,28 +850,28 @@ with the augmented interval sets
 partition `{v : V | ¬ IsSuperSimpleNode G ι o v}` pairwise disjointly. -/
 theorem union_appendage_structural_compl_superSimple [Finite V] {G : Digraph V} {ι o : V}
     (hne : ι ≠ o) (hdown : IsDownstream G ι o) :
-    (⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.1.vertexSet) ∪
+    (⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.val.vertexSet) ∪
       (⋃ j : Fin (superSimpleOrderCount G ι o),
         simpleInterval G ι o j ∪
           ⋃ K : {K : AppendageComponent G ι o // attachedStructuralIdx G ι o K = some j},
-            K.1.vertexSet) =
+            K.val.vertexSet) =
       {v : V | ¬ IsSuperSimpleNode G ι o v} ∧
     Disjoint
-      (⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.1.vertexSet)
+      (⋃ K : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K}, K.val.vertexSet)
       (⋃ j : Fin (superSimpleOrderCount G ι o),
         simpleInterval G ι o j ∪
           ⋃ K : {K : AppendageComponent G ι o // attachedStructuralIdx G ι o K = some j},
-            K.1.vertexSet) ∧
+            K.val.vertexSet) ∧
     Pairwise (fun K₁ K₂ : {K : AppendageComponent G ι o // SatisfiesNoCycleCondition G ι o K} ↦
-      Disjoint K₁.1.vertexSet K₂.1.vertexSet) ∧
+      Disjoint K₁.val.vertexSet K₂.val.vertexSet) ∧
     Pairwise (fun j₁ j₂ : Fin (superSimpleOrderCount G ι o) ↦
       Disjoint
         (simpleInterval G ι o j₁ ∪
           ⋃ K : {K : AppendageComponent G ι o // attachedStructuralIdx G ι o K = some j₁},
-            K.1.vertexSet)
+            K.val.vertexSet)
         (simpleInterval G ι o j₂ ∪
           ⋃ K : {K : AppendageComponent G ι o // attachedStructuralIdx G ι o K = some j₂},
-            K.1.vertexSet)) := by
+            K.val.vertexSet)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · ext v
     simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, Subtype.exists]
@@ -936,7 +942,7 @@ theorem isIOPath_structuralSubnetwork_iff {G : Digraph V} {ι o : V}
   refine ⟨fun hP ↦ ⟨hP.1.map_subtypeVal, by have := hP.2; rwa [List.length_map]⟩, ?_⟩
   rintro ⟨hP_m, hlen_m⟩
   have hmem : ∀ w ∈ P.map Subtype.val, w ∈ structuralVertexSet G ι o := by
-    intro w hw; obtain ⟨u, _, rfl⟩ := List.mem_map.mp hw; exact u.2
+    intro w hw; obtain ⟨u, _, rfl⟩ := List.mem_map.mp hw; exact u.property
   have hlift := isDirectedPathFromTo_pmap_induce hP_m hmem hι ho
   rw [pmap_subtype_map_val P hmem] at hlift
   exact ⟨hlift, by rwa [List.length_map] at hlen_m⟩
@@ -946,9 +952,9 @@ same simple and super-simple nodes. -/
 theorem isSimpleNode_and_isSuperSimpleNode_structuralSubnetwork_iff {G : Digraph V} {ι o : V}
     (hι : ι ∈ structuralVertexSet G ι o) (ho : o ∈ structuralVertexSet G ι o)
     (v : structuralVertexSet G ι o) :
-    (IsSimpleNode (structuralSubnetwork G ι o) ⟨ι, hι⟩ ⟨o, ho⟩ v ↔ IsSimpleNode G ι o v.1) ∧
+    (IsSimpleNode (structuralSubnetwork G ι o) ⟨ι, hι⟩ ⟨o, ho⟩ v ↔ IsSimpleNode G ι o v.val) ∧
     (IsSuperSimpleNode (structuralSubnetwork G ι o) ⟨ι, hι⟩ ⟨o, ho⟩ v ↔
-      IsSuperSimpleNode G ι o v.1) := by
+      IsSuperSimpleNode G ι o v.val) := by
   have lift : ∀ P : List V, IsIOPath G ι o P →
       ∃ Q : List (structuralVertexSet G ι o), Q.map Subtype.val = P ∧
         IsIOPath (structuralSubnetwork G ι o) ⟨ι, hι⟩ ⟨o, ho⟩ Q := fun P hP ↦ by
@@ -958,7 +964,7 @@ theorem isSimpleNode_and_isSuperSimpleNode_structuralSubnetwork_iff {G : Digraph
     have hP' : IsIOPath G ι o ((List.pmap Subtype.mk P hmem).map Subtype.val) := by rwa [hQ]
     exact ⟨List.pmap Subtype.mk P hmem, hQ, (isIOPath_structuralSubnetwork_iff hι ho).mpr hP'⟩
   have hsimp : IsSimpleNode (structuralSubnetwork G ι o) ⟨ι, hι⟩ ⟨o, ho⟩ v ↔
-      IsSimpleNode G ι o v.1 := by
+      IsSimpleNode G ι o v.val := by
     refine ⟨fun ⟨Q, hQ, hvQ⟩ ↦ ⟨Q.map Subtype.val,
       (isIOPath_structuralSubnetwork_iff hι ho).mp hQ, List.mem_map.mpr ⟨v, hvQ, rfl⟩⟩, ?_⟩
     rintro ⟨P, hP, hvP⟩
@@ -1015,11 +1021,11 @@ private lemma forall_mem_of_isChain_closed {V : Type*} {D : Digraph V} {U C : Se
           (hcl x hu₀ y hch.1 (havoid y (by simp))) v hvt
 
 private lemma reflTransGen_induce_eq_of_isolated {V : Type*} {D : Digraph V} {S : Set V}
-    {s₀ : V} (hout : ∀ b, D.Adj s₀ b → b ∉ S) {x z : S} (hx : x.1 = s₀)
-    (hrt : ReflTransGen (D.induce S).Adj x z) : z.1 = s₀ := by
+    {s₀ : V} (hout : ∀ b, D.Adj s₀ b → b ∉ S) {x z : S} (hx : x.val = s₀)
+    (hrt : ReflTransGen (D.induce S).Adj x z) : z.val = s₀ := by
   induction hrt with
   | refl => exact hx
-  | @tail _ b _ hadj ih => exact absurd b.2 (hout b.1 (ih ▸ Digraph.induce_adj.mp hadj))
+  | @tail _ b _ hadj ih => exact absurd b.property (hout b.val (ih ▸ Digraph.induce_adj.mp hadj))
 
 /-- Canonical core SISO network `0 → 4`, `0 → 1 → 4`, `1 ↔ 2`, `0 ↔ 3` (`ι = 0`, `o = 4`)
 exhibiting simultaneously a non-empty simple interval `1 ∈ L_0`, a no-cycle appendage component
@@ -1036,7 +1042,7 @@ theorem cycleAttachment_witness :
     IsCoreSISO cycleAttachmentWitnessDigraph 0 4 ∧
       superSimpleOrderCount cycleAttachmentWitnessDigraph 0 4 = 1 ∧
       ∃ j₀ : Fin (superSimpleOrderCount cycleAttachmentWitnessDigraph 0 4),
-        j₀.1 = 0 ∧
+        j₀.val = 0 ∧
         (1 : Fin 5) ∈ simpleInterval cycleAttachmentWitnessDigraph 0 4 j₀ ∧
         ∃ K_nc K_cyc : AppendageComponent cycleAttachmentWitnessDigraph 0 4,
           K_nc.vertexSet = {(3 : Fin 5)} ∧
@@ -1174,7 +1180,7 @@ theorem walkSeparationCounterexample_witness :
       ∃ (j₀ j₁ : Fin (superSimpleOrderCount walkSeparationWitnessDigraph 0 4))
         (h1 : ¬ IsSuperSimpleNode walkSeparationWitnessDigraph 0 4 1)
         (h3 : ¬ IsSuperSimpleNode walkSeparationWitnessDigraph 0 4 3),
-        j₀.1 = 0 ∧ j₁.1 = 1 ∧ j₀ < j₁ ∧
+        j₀.val = 0 ∧ j₁.val = 1 ∧ j₀ < j₁ ∧
         (1 : Fin 5) ∈ simpleInterval walkSeparationWitnessDigraph 0 4 j₀ ∧
         (3 : Fin 5) ∈ simpleInterval walkSeparationWitnessDigraph 0 4 j₁ ∧
         ReflTransGen

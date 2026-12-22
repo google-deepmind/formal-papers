@@ -238,7 +238,7 @@ theorem existsUnique_omitIndex_eq_of_notMem {k : ℕ} (τ : Fin k ↪o α) {a : 
 `j : Fin k`, exactly `j` elements of `σ.rangeFinset` are strictly less than `σ j`. -/
 @[simp]
 lemma card_filter_lt_rangeFinset_apply {k : ℕ} (σ : Fin k ↪o α) (j : Fin k) :
-    #{x ∈ σ.rangeFinset | x < σ j} = j.1 := by
+    #{x ∈ σ.rangeFinset | x < σ j} = j.val := by
   have hσ := Finset.orderEmbOfFin_unique' (card_rangeFinset_fin σ)
     fun x ↦ (mem_rangeFinset_iff σ (σ x)).mpr ⟨x, rfl⟩
   have hσj : σ j = σ.rangeFinset.orderEmbOfFin (card_rangeFinset_fin σ) j :=
@@ -255,7 +255,7 @@ finsets in `(Finset.univ : Finset α).powersetCard k` for a finite linear order 
 def orderEmbPowersetCardEquiv (α : Type*) [Fintype α] [LinearOrder α] (k : ℕ) :
     (Fin k ↪o α) ≃ {s : Finset α // s ∈ (Finset.univ : Finset α).powersetCard k} where
   toFun σ := ⟨σ.rangeFinset, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by simp⟩⟩
-  invFun s := s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2
+  invFun s := s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2
   left_inv σ := (rangeFinset_eq_iff _ _).mp (rangeFinset_orderEmbOfFin _ _)
   right_inv s := Subtype.ext (rangeFinset_orderEmbOfFin _ _)
 
@@ -274,7 +274,7 @@ lemma orderEmbPowersetCardEquiv_apply {α : Type*} [Fintype α] [LinearOrder α]
 lemma orderEmbPowersetCardEquiv_symm_apply {α : Type*} [Fintype α] [LinearOrder α] {k : ℕ}
     (s : {s : Finset α // s ∈ (Finset.univ : Finset α).powersetCard k}) :
     (orderEmbPowersetCardEquiv α k).symm s =
-      s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 :=
+      s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 :=
   rfl
 
 /-- The number of strictly increasing multi-indices `Fin k ↪o α` into a finite linear order `α` is
@@ -325,7 +325,7 @@ lemma koszulSign_empty (i : α) :
 equals `(-1) ^ j.1`. -/
 @[simp, grind =]
 lemma koszulSign_rangeFinset_apply {k : ℕ} (σ : Fin k ↪o α) (j : Fin k) :
-    (σ.rangeFinset.koszulSign (σ j) : R) = (-1 : R) ^ j.1 := by
+    (σ.rangeFinset.koszulSign (σ j) : R) = (-1 : R) ^ j.val := by
   rw [koszulSign_apply, OrderEmbedding.card_filter_lt_rangeFinset_apply]
 
 /-- Erasing `i` from `s` leaves the Koszul sign at `i` unchanged. -/
@@ -345,7 +345,7 @@ lemma koszulSign_insert_self (s : Finset α) (i : α) :
 equals `(-1) ^ j.1`. -/
 lemma koszulSign_eq_neg_one_pow_of_omitIndex_eq {k : ℕ} {σ : Fin (k + 1) ↪o α}
     {j : Fin (k + 1)} {τ : Fin k ↪o α} {a : α} (hτ : σ.omitIndex j = τ) (ha : σ j = a) :
-    (τ.rangeFinset.koszulSign a : R) = (-1 : R) ^ j.1 := by
+    (τ.rangeFinset.koszulSign a : R) = (-1 : R) ^ j.val := by
   rw [← hτ, ← ha, OrderEmbedding.rangeFinset_omitIndex, koszulSign_erase_self,
     koszulSign_rangeFinset_apply]
 

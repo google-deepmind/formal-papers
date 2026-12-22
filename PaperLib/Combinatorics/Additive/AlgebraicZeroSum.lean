@@ -43,6 +43,12 @@ concrete separating witnesses over $\mathbb{Z}/2\mathbb{Z}$ and $\mathbb{C}$.
   characteristic-$p$ evaluation.
 * `AddCommGroup.enatAlgZeroSumConst_zmod_three_zmod_two_eq_top`,
   `AddCommGroup.algZeroSumConst_zmod_four_complex`: separating witnesses.
+
+## References
+
+* Guoqing Wang, *Semigroup rings and algebraically independent sequences with respect to
+  idempotents in commutative semigroups*, arXiv:2509.18724 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -59,7 +65,7 @@ def IsAlgZeroSumFree (R : Type*) [CommRing R] {G : Type*} [AddCommMonoid G] {n :
     (g : Fin n → G) : Prop :=
   ∀ a : Fin n → {r : R // r ≠ 0},
     (∏ i : Fin n, (AddMonoidAlgebra.single (g i) (1 : R) -
-      AddMonoidAlgebra.single (0 : G) (a i).1)) ≠ 0
+      AddMonoidAlgebra.single (0 : G) (a i).val)) ≠ 0
 
 section Basic
 
@@ -70,7 +76,7 @@ theorem isAlgZeroSumFree_def (R : Type*) [CommRing R] {n : ℕ} (g : Fin n → G
     IsAlgZeroSumFree R g =
       ∀ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (AddMonoidAlgebra.single (g i) (1 : R) -
-          AddMonoidAlgebra.single (0 : G) (a i).1)) ≠ 0 := by rfl
+          AddMonoidAlgebra.single (0 : G) (a i).val)) ≠ 0 := by rfl
 
 /-- Equivalence characterization of `AddCommMonoid.IsAlgZeroSumFree`. -/
 @[grind =]
@@ -78,19 +84,19 @@ theorem isAlgZeroSumFree_iff {R : Type*} [CommRing R] {n : ℕ} {g : Fin n → G
     IsAlgZeroSumFree R g ↔
       ∀ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (AddMonoidAlgebra.single (g i) (1 : R) -
-          AddMonoidAlgebra.single (0 : G) (a i).1)) ≠ 0 := Iff.rfl
+          AddMonoidAlgebra.single (0 : G) (a i).val)) ≠ 0 := Iff.rfl
 
 /-- Reversed-factor characterization: $\prod_i (a_i X^0 - X^{g_i}) \neq 0$ for all $a_i \neq 0$. -/
 theorem isAlgZeroSumFree_iff_sub_single {R : Type*} [CommRing R] {n : ℕ} {g : Fin n → G} :
     IsAlgZeroSumFree R g ↔
       ∀ a : Fin n → {r : R // r ≠ 0},
-        (∏ i : Fin n, (AddMonoidAlgebra.single (0 : G) (a i).1 -
+        (∏ i : Fin n, (AddMonoidAlgebra.single (0 : G) (a i).val -
           AddMonoidAlgebra.single (g i) (1 : R))) ≠ 0 := by
   refine forall_congr' fun a ↦ ?_
   have hneg : ∀ i : Fin n,
-      AddMonoidAlgebra.single (0 : G) (a i).1 - AddMonoidAlgebra.single (g i) (1 : R) =
+      AddMonoidAlgebra.single (0 : G) (a i).val - AddMonoidAlgebra.single (g i) (1 : R) =
         (-1 : AddMonoidAlgebra R G) *
-          (AddMonoidAlgebra.single (g i) (1 : R) - AddMonoidAlgebra.single (0 : G) (a i).1) :=
+          (AddMonoidAlgebra.single (g i) (1 : R) - AddMonoidAlgebra.single (0 : G) (a i).val) :=
     fun i ↦ by ring
   simp_rw [hneg, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   have hinv : (-1 : AddMonoidAlgebra R G) ^ n * (-1 : AddMonoidAlgebra R G) ^ n = 1 := by
@@ -104,7 +110,7 @@ theorem not_isAlgZeroSumFree_iff {R : Type*} [CommRing R] {n : ℕ} {g : Fin n �
     ¬ IsAlgZeroSumFree R g ↔
       ∃ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (AddMonoidAlgebra.single (g i) (1 : R) -
-          AddMonoidAlgebra.single (0 : G) (a i).1)) = 0 := by
+          AddMonoidAlgebra.single (0 : G) (a i).val)) = 0 := by
   simp only [isAlgZeroSumFree_iff]; push Not; rfl
 
 /-- Over a nontrivial commutative ring $R$, the empty sequence is algebraically zero-sum-free. -/
@@ -127,7 +133,7 @@ theorem isAlgZeroSumFree_one_iff {R : Type*} [CommRing R] [Nontrivial R] {g : Fi
   rw [Fin.prod_univ_one] at hprod
   have hcoeff := congrArg (fun x : AddMonoidAlgebra R G ↦ x.coeff (g 0)) hprod
   simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, Finsupp.sub_apply] at hcoeff
+    AddMonoidAlgebra.coeff_zero, zero_apply, sub_apply] at hcoeff
   rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hg, sub_zero] at hcoeff
   exact one_ne_zero hcoeff
 
@@ -137,20 +143,20 @@ private lemma comp_injective_of_pos {R : Type*} [CommRing R] {m n : ℕ} (hm : 0
   classical
   intro a hprod
   rcases subsingleton_or_nontrivial R with _ | _
-  · exact (a ⟨0, hm⟩).2 (Subsingleton.elim _ 0)
+  · exact (a ⟨0, hm⟩).property (Subsingleton.elim _ 0)
   let a' : Fin n → {r : R // r ≠ 0} := fun i ↦
     if h : ∃ j : Fin m, f j = i then a h.choose else ⟨1, one_ne_zero⟩
-  have ha' : ∀ j : Fin m, (a' (f j)).1 = (a j).1 := fun j ↦ by
+  have ha' : ∀ j : Fin m, (a' (f j)).val = (a j).val := fun j ↦ by
     dsimp only [a']; split_ifs with h
-    · exact congrArg (fun j' ↦ (a j').1) (hf h.choose_spec)
+    · exact congrArg (fun j' ↦ (a j').val) (hf h.choose_spec)
     · exact absurd ⟨j, rfl⟩ h
   apply hg a'
   let s : Finset (Fin n) := Finset.univ.image f
   have hmul := Finset.prod_sdiff (s₁ := s) (s₂ := Finset.univ) (Finset.subset_univ s)
     (f := fun i ↦ AddMonoidAlgebra.single (g i) (1 : R) -
-      AddMonoidAlgebra.single (0 : G) (a' i).1)
+      AddMonoidAlgebra.single (0 : G) (a' i).val)
   have hs : (∏ i ∈ s, (AddMonoidAlgebra.single (g i) (1 : R) -
-      AddMonoidAlgebra.single (0 : G) (a' i).1)) = 0 := by
+      AddMonoidAlgebra.single (0 : G) (a' i).val)) = 0 := by
     rw [Finset.prod_image (fun j₁ _ j₂ _ h ↦ hf h)]
     convert hprod using 2 with j; simp [ha' j]
   rw [← hmul, hs, mul_zero]
@@ -211,7 +217,7 @@ def IsAlgOneProdFree (R : Type*) [CommRing R] {M : Type*} [CommMonoid M] {n : �
     (g : Fin n → M) : Prop :=
   ∀ a : Fin n → {r : R // r ≠ 0},
     (∏ i : Fin n, (MonoidAlgebra.single (g i) (1 : R) -
-      MonoidAlgebra.single (1 : M) (a i).1)) ≠ 0
+      MonoidAlgebra.single (1 : M) (a i).val)) ≠ 0
 
 section Basic
 
@@ -222,7 +228,7 @@ theorem isAlgOneProdFree_def (R : Type*) [CommRing R] {n : ℕ} (g : Fin n → M
     IsAlgOneProdFree R g =
       ∀ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (MonoidAlgebra.single (g i) (1 : R) -
-          MonoidAlgebra.single (1 : M) (a i).1)) ≠ 0 := by rfl
+          MonoidAlgebra.single (1 : M) (a i).val)) ≠ 0 := by rfl
 
 /-- Equivalence characterization of `CommMonoid.IsAlgOneProdFree`. -/
 @[grind =]
@@ -230,7 +236,7 @@ theorem isAlgOneProdFree_iff {R : Type*} [CommRing R] {n : ℕ} {g : Fin n → M
     IsAlgOneProdFree R g ↔
       ∀ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (MonoidAlgebra.single (g i) (1 : R) -
-          MonoidAlgebra.single (1 : M) (a i).1)) ≠ 0 := Iff.rfl
+          MonoidAlgebra.single (1 : M) (a i).val)) ≠ 0 := Iff.rfl
 
 /-- Transfer of algebraic zero-sum-freeness from `Additive M` to `M`. -/
 @[simp]
@@ -256,7 +262,7 @@ theorem isAlgOneProdFree_ofAdd_comp_iff {R A : Type*} [CommRing R] [AddCommMonoi
 theorem isAlgOneProdFree_iff_sub_single {R : Type*} [CommRing R] {n : ℕ} {g : Fin n → M} :
     IsAlgOneProdFree R g ↔
       ∀ a : Fin n → {r : R // r ≠ 0},
-        (∏ i : Fin n, (MonoidAlgebra.single (1 : M) (a i).1 -
+        (∏ i : Fin n, (MonoidAlgebra.single (1 : M) (a i).val -
           MonoidAlgebra.single (g i) (1 : R))) ≠ 0 := by
   rw [← isAlgZeroSumFree_ofMul_comp_iff, AddCommMonoid.isAlgZeroSumFree_iff_sub_single]
   refine forall_congr' fun a ↦ not_congr ?_
@@ -269,7 +275,7 @@ theorem not_isAlgOneProdFree_iff {R : Type*} [CommRing R] {n : ℕ} {g : Fin n �
     ¬ IsAlgOneProdFree R g ↔
       ∃ a : Fin n → {r : R // r ≠ 0},
         (∏ i : Fin n, (MonoidAlgebra.single (g i) (1 : R) -
-          MonoidAlgebra.single (1 : M) (a i).1)) = 0 := by
+          MonoidAlgebra.single (1 : M) (a i).val)) = 0 := by
   simp only [isAlgOneProdFree_iff]; push Not; rfl
 
 /-- Over a nontrivial commutative ring $R$, the empty sequence is algebraically
@@ -540,8 +546,8 @@ theorem IsZeroSumFree.isAlgZeroSumFree {R : Type*} [CommRing R] [Nontrivial R] {
   intro a hprod; rw [prod_single_sub_single_zero] at hprod
   let tot : G := ∑ i : Fin n, g i
   have hcoeff := congrArg (fun x : AddMonoidAlgebra R G ↦ x.coeff tot) hprod
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply', AddMonoidAlgebra.coeff_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single,
+    AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
   have huniq : ∀ S ∈ (Finset.univ : Finset (Fin n)).powerset,
       ∑ i ∈ S, g i = tot → S = Finset.univ := fun S _ hS ↦ by
     have hsplit : (∑ i ∈ S, g i) + ∑ i ∈ Finset.univ \ S, g i = ∑ i ∈ S, g i + 0 := by
@@ -552,7 +558,7 @@ theorem IsZeroSumFree.isAlgZeroSumFree {R : Type*} [CommRing R] [Nontrivial R] {
     have hempty : Finset.univ \ S = ∅ := by
       by_contra hne
       exact AddCommMonoid.isZeroSumFree_iff.mp hg (Finset.univ \ S)
-        (Finset.nonempty_iff_ne_empty.mpr hne) (add_left_cancel hsplit)
+        (Finset.ne_empty_iff_nonempty.mp hne) (add_left_cancel hsplit)
     exact Finset.Subset.antisymm (Finset.subset_univ S) (Finset.sdiff_eq_empty_iff_subset.mp hempty)
   rw [Finset.sum_eq_single Finset.univ] at hcoeff
   · dsimp only [tot] at hcoeff
@@ -630,8 +636,8 @@ theorem natCard_pow_eq_one_iff {K : Type*} [Field K] {n : ℕ} (hn : 0 < n) :
     Nat.card {ζ : K // ζ ^ n = 1} = n ↔ HasEnoughRootsOfUnity K n := by
   have : NeZero n := ⟨hn.ne'⟩
   let e : rootsOfUnity n K ≃ {ζ : K // ζ ^ n = 1} :=
-    { toFun := fun u ↦ ⟨(u.1 : K), (mem_rootsOfUnity' n u.1).mp u.2⟩
-      invFun := fun z ↦ rootsOfUnity.mkOfPowEq z.1 z.2
+    { toFun := fun u ↦ ⟨(u.val : K), (mem_rootsOfUnity' n u.val).mp u.property⟩
+      invFun := fun z ↦ rootsOfUnity.mkOfPowEq z.val z.property
       left_inv := fun _ ↦ Subtype.ext (Units.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   rw [← Nat.card_congr e]
@@ -781,7 +787,7 @@ private lemma greedyFilter_card_lt_exponent [DecidableEq K] (h : ℕ → G) {k :
     calc (1 - 1 / (AddMonoid.exponent G : ℝ)) ^ k
         < (Real.exp (-1 / (AddMonoid.exponent G : ℝ))) ^ k :=
           pow_lt_pow_left₀ hbase_lt hbase_nonneg hk_pos.ne'
-      _ = Real.exp ((k : ℝ) * (-1 / (AddMonoid.exponent G : ℝ))) := (Real.exp_nat_mul _ k).symm
+      _ = Real.exp ((k : ℝ) * (-1 / (AddMonoid.exponent G : ℝ))) := (Real.exp_natCast_mul k _).symm
       _ = Real.exp (-(k : ℝ) / (AddMonoid.exponent G : ℝ)) := by congr 1; ring
   have hlt_log : -(k : ℝ) / (AddMonoid.exponent G : ℝ) <
       Real.log ((AddMonoid.exponent G : ℝ) / (Nat.card G : ℝ)) := by
@@ -859,7 +865,7 @@ private lemma not_isAlgZeroSumFree_of_exp_add_mul_log_lt {ℓ : ℕ}
     (hk_add ▸ hdec (AddMonoid.exponent G - 1)).trans
       ((Nat.sub_eq_zero_of_le (Nat.le_sub_one_of_lt hUk_lt)).le)
   refine not_isAlgZeroSumFree_of_forall_exists_char_eq g
-    (fun i ↦ (greedyRoot K h i.1 : Kˣ)) fun χ ↦ ?_
+    (fun i ↦ (greedyRoot K h i.val : Kˣ)) fun χ ↦ ?_
   have hnotmem : χ ∉ greedyFilter K h ℓ := by simp [hUℓ_empty]
   rw [mem_greedyFilter_iff] at hnotmem; push Not at hnotmem
   obtain ⟨i, hi, heq⟩ := hnotmem
@@ -977,14 +983,14 @@ namespace IsAddPGroup
 
 private lemma exists_invariantFactors_eq_prime_pow {p : ℕ} (hp : p.Prime)
     {G : Type*} [AddCommGroup G] [Finite G] (hG : IsAddPGroup p G) :
-    ∃ f : Fin (AddCommGroup.invariantFactors G).length → ℕ,
-      ∀ i, (AddCommGroup.invariantFactors G)[i] = p ^ f i := by
+    ∃ f : Fin (TauCeti.AddCommGroup.invariantFactors G).length → ℕ,
+      ∀ i, (TauCeti.AddCommGroup.invariantFactors G)[i] = p ^ f i := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨m, hcard⟩ := IsAddPGroup.iff_card.mp hG
-  set d := AddCommGroup.invariantFactors G
-  have hprod : d.prod = p ^ m := (AddCommGroup.prod_invariantFactors G).trans hcard
+  set d := TauCeti.AddCommGroup.invariantFactors G
+  have hprod : d.prod = p ^ m := TauCeti.AddCommGroup.prod_invariantFactors.trans hcard
   have hdvd : ∀ i : Fin d.length, ∃ k : ℕ, d[i] = p ^ k := fun i ↦ by
-    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp (hprod ▸ List.dvd_prod (List.getElem_mem i.2))
+    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp (hprod ▸ List.dvd_prod (List.getElem_mem i.isLt))
     exact ⟨k, hk⟩
   exact ⟨fun i ↦ (hdvd i).choose, fun i ↦ (hdvd i).choose_spec⟩
 
@@ -1037,7 +1043,7 @@ private lemma prod_one_sub_single_eq_zero_of_charP {p : ℕ} (hp : p.Prime)
       obtain ⟨d₁, hd₁, d₂, hd₂, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hd)
       have h1 := hP_supp (g a) hd₁; have h2 := ih d₂ hd₂
       rw [Finset.card_insert_of_notMem ha]
-      simp only [Finsupp.coe_add, Pi.add_apply, Finset.sum_add_distrib]; omega
+      simp only [FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib]; omega
   let Q : MvPolynomial ι K := ∏ t : Fin N, P (g t)
   have hevQ : ev Q = 0 := by
     rw [Q.as_sum, map_sum]; refine Finset.sum_eq_zero fun d hd ↦ ?_
@@ -1063,20 +1069,20 @@ private lemma enatAlgZeroSumConst_le_invariantFactorDavenportBound_sub_one
     AddCommGroup.enatAlgZeroSumConst G K ≤
       ((AddCommGroup.invariantFactorDavenportBound G - 1 : ℕ) : ℕ∞) := by
   obtain ⟨f, hf⟩ := exists_invariantFactors_eq_prime_pow hp hG
-  obtain ⟨eG⟩ := AddCommGroup.nonempty_addEquiv_invariantFactors G
-  have : ∀ i : Fin (AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
+  obtain ⟨eG⟩ := TauCeti.AddCommGroup.nonempty_addEquiv_invariantFactors G
+  have : ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
     fun i ↦ ⟨pow_ne_zero (f i) hp.ne_zero⟩
-  let eG' : G ≃+ ∀ i : Fin (AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
+  let eG' : G ≃+ ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
     eG.trans (AddEquiv.piCongrRight fun i ↦ (ZMod.ringEquivCongr (hf i)).toAddEquiv)
   rw [AddCommGroup.enatAlgZeroSumConst_congr K eG']
   have hsum : AddCommGroup.invariantFactorDavenportBound G =
-      1 + ∑ i : Fin (AddCommGroup.invariantFactors G).length, (p ^ f i - 1) := by
+      1 + ∑ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, (p ^ f i - 1) := by
     rw [AddCommGroup.invariantFactorDavenportBound_def, list_sum_map_sub_one_eq_fin_sum]
     congr 1; exact Finset.sum_congr rfl fun i _ ↦ by rw [hf i]
   have hpos := AddCommGroup.one_le_invariantFactorDavenportBound G
   rw [AddCommGroup.enatAlgZeroSumConst_le_iff]
   intro g hg
-  have hlt : ∑ i : Fin (AddCommGroup.invariantFactors G).length, (p ^ f i - 1) <
+  have hlt : ∑ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, (p ^ f i - 1) <
       AddCommGroup.invariantFactorDavenportBound G - 1 + 1 := by omega
   have hprod0 := prod_one_sub_single_eq_zero_of_charP (K := K) hp f hlt g
   rw [AddCommMonoid.isAlgZeroSumFree_iff_sub_single] at hg
@@ -1141,11 +1147,11 @@ theorem enatAlgZeroSumConst_zmod_three_zmod_two_eq_top :
   let s1 : AddMonoidAlgebra (ZMod 2) (ZMod 3) := AddMonoidAlgebra.single 1 1
   let s2 : AddMonoidAlgebra (ZMod 2) (ZMod 3) := AddMonoidAlgebra.single 2 1
   let u : AddMonoidAlgebra (ZMod 2) (ZMod 3) := s1 - s0
-  have ha1 : ∀ i : Fin n, (a i).1 = 1 := fun i ↦ by
-    have hx : (a i).1 ≠ 0 := (a i).2; generalize (a i).1 = x at hx ⊢
+  have ha1 : ∀ i : Fin n, (a i).val = 1 := fun i ↦ by
+    have hx : (a i).val ≠ 0 := (a i).property; generalize (a i).val = x at hx ⊢
     fin_cases x <;> [exact absurd rfl hx; rfl]
   rw [show (∏ i : Fin n, (AddMonoidAlgebra.single (1 : ZMod 3) (1 : ZMod 2) -
-      AddMonoidAlgebra.single (0 : ZMod 3) (a i).1)) = u ^ n by
+      AddMonoidAlgebra.single (0 : ZMod 3) (a i).val)) = u ^ n by
     simp [u, s0, s1, AddMonoidAlgebra.one_def, ha1]]
   have hs11 : s1 * s1 = s2 := by
     simp only [s1, s2, AddMonoidAlgebra.single_mul_single, one_mul]
@@ -1157,7 +1163,7 @@ theorem enatAlgZeroSumConst_zmod_three_zmod_two_eq_top :
     simp only [s1, s2, AddMonoidAlgebra.single_mul_single, one_mul]
     rw [show (2 + 2 : ZMod 3) = 1 by decide]
   have hchar : ∀ x : AddMonoidAlgebra (ZMod 2) (ZMod 3), x + x = 0 := fun x ↦ by
-    ext k; simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    ext k; simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero, zero_apply]
     exact CharTwo.add_self_eq_zero _
   have hu1 : u = s1 + s0 := by
     change s1 - s0 = s1 + s0; rw [sub_eq_add_neg, neg_eq_iff_add_eq_zero.mpr (hchar s0)]
@@ -1187,14 +1193,14 @@ theorem enatAlgZeroSumConst_zmod_three_zmod_two_eq_top :
     · rw [hu2]; intro h0
       have hc := congrArg (fun x : AddMonoidAlgebra (ZMod 2) (ZMod 3) ↦ x.coeff 0) h0
       simp only [s0, s2, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_add,
-        AddMonoidAlgebra.coeff_single, Finsupp.add_apply, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hc
+        AddMonoidAlgebra.coeff_single, add_apply, AddMonoidAlgebra.coeff_zero,
+        zero_apply] at hc
       rw [Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same, zero_add] at hc
       exact one_ne_zero hc
     · rw [hu3]; intro h0
       have hc := congrArg (fun x : AddMonoidAlgebra (ZMod 2) (ZMod 3) ↦ x.coeff 1) h0
       simp only [s1, s2, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-        Finsupp.add_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+        add_apply, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
       rw [Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same, zero_add] at hc
       exact one_ne_zero hc
     · rw [show u ^ (k + 4) = u ^ k * u ^ 4 by ring, hu4, show u ^ k * u = u ^ (k + 1) by ring]

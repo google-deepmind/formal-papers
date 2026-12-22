@@ -38,6 +38,11 @@ shifted Bell polynomials.
   `Real.hasSum_shifted_pow_div_factorial_bell`, `Real.hasSum_sub_factorial_pow_bell`:
   Dobiński's series for $B_n$ and shifted Bell sums $\Theta_n(t)$.
 - `Combinatorics.exists_restrictedGrowth_witness`: non-vacuity and concrete separation witness.
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Fixed points of a random restricted growth sequence*,
+  arXiv:2012.06891 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ all entries are at least `1`, `g 0 = 1` when `0 < n`, and `g (j + 1) ≤ 1 + max
   (∀ i : Fin n, 1 ≤ g i) ∧
     (∀ hn : 0 < n, g ⟨0, hn⟩ = 1) ∧
     ∀ (j : ℕ) (hj : j + 1 < n),
-      g ⟨j + 1, hj⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup g
+      g ⟨j + 1, hj⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup g
 
 /-- Definitional unfolding of `Combinatorics.IsOneBasedRestrictedGrowth`. -/
 theorem isOneBasedRestrictedGrowth_def {n : ℕ} (g : Fin n → ℕ) :
@@ -77,7 +82,7 @@ theorem isOneBasedRestrictedGrowth_def {n : ℕ} (g : Fin n → ℕ) :
       (∀ i : Fin n, 1 ≤ g i) ∧
         (∀ hn : 0 < n, g ⟨0, hn⟩ = 1) ∧
         ∀ (j : ℕ) (hj : j + 1 < n),
-          g ⟨j + 1, hj⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup g :=
+          g ⟨j + 1, hj⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup g :=
   Iff.rfl
 
 private lemma sup_add_one_eq_succ_sup {α : Type*} (s : Finset α) (hs : s.Nonempty) (f : α → ℕ) :
@@ -97,7 +102,7 @@ theorem isOneBasedRestrictedGrowth_iff_isRestrictedGrowth_sub_one {n : ℕ} (g :
   · rintro ⟨hpos, hzero, hstep⟩
     refine ⟨hpos, fun i ↦ ?_⟩
     dsimp only
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · have hi : i = ⟨0, i.pos⟩ := Fin.ext hi0
       rw [hi, hzero i.pos]
       simp
@@ -107,21 +112,21 @@ theorem isOneBasedRestrictedGrowth_iff_isRestrictedGrowth_sub_one {n : ℕ} (g :
       have hne : (Finset.univ.filter (· < i)).Nonempty :=
         ⟨⟨0, i.pos⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, by rw [Fin.lt_def]; omega⟩⟩
       have hfilt : Finset.univ.filter (· < i) =
-          Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j) := by
+          Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j) := by
         ext r; simp [Fin.lt_def, hj]
       rw [hfilt, sup_add_one_eq_succ_sup _ (by rw [← hfilt]; exact hne)]
-      have hs : g ⟨j + 1, hj1⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup g :=
+      have hs : g ⟨j + 1, hj1⟩ ≤ 1 + (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup g :=
         hstep j hj1
-      have hsup_eq : (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup (fun r ↦ g r - 1) + 1 =
-          (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup g := by
+      have hsup_eq : (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup (fun r ↦ g r - 1) + 1 =
+          (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup g := by
         refine le_antisymm ?_ ?_
         · obtain ⟨r₀, hr₀, hr₀max⟩ := Finset.exists_mem_eq_sup
-            (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j))
+            (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j))
             (by rw [← hfilt]; exact hne) (fun r ↦ g r - 1)
           rw [hr₀max, Nat.sub_add_cancel (hpos r₀)]
           exact Finset.le_sup hr₀
         · obtain ⟨r₀, hr₀, hr₀max⟩ := Finset.exists_mem_eq_sup
-            (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j))
+            (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j))
             (by rw [← hfilt]; exact hne) g
           rw [hr₀max]
           have := Finset.le_sup (f := fun r ↦ g r - 1) hr₀
@@ -141,15 +146,15 @@ theorem isOneBasedRestrictedGrowth_iff_isRestrictedGrowth_sub_one {n : ℕ} (g :
     · have hi := hrg ⟨j + 1, hj⟩
       dsimp only at hi
       have hfilt : Finset.univ.filter (· < (⟨j + 1, hj⟩ : Fin n)) =
-          Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j) := by
+          Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j) := by
         ext r; simp [Fin.lt_def]
-      have hne : (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).Nonempty :=
+      have hne : (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).Nonempty :=
         ⟨⟨0, by omega⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, Nat.zero_le _⟩⟩
       rw [hfilt, sup_add_one_eq_succ_sup _ hne] at hi
-      have hsup_le : (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup (fun r ↦ g r - 1) + 1 ≤
-          (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)).sup g := by
+      have hsup_le : (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup (fun r ↦ g r - 1) + 1 ≤
+          (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)).sup g := by
         obtain ⟨r₀, hr₀, hr₀max⟩ := Finset.exists_mem_eq_sup
-          (Finset.univ.filter (fun r : Fin n ↦ r.1 ≤ j)) hne (fun r ↦ g r - 1)
+          (Finset.univ.filter (fun r : Fin n ↦ r.val ≤ j)) hne (fun r ↦ g r - 1)
         rw [hr₀max, Nat.sub_add_cancel (hpos r₀)]
         exact Finset.le_sup hr₀
       have hg1 := hpos ⟨j + 1, hj⟩
@@ -170,12 +175,12 @@ variable {n : ℕ}
 
 private lemma fin_strong_induction (P : Fin n → Prop)
     (ih : ∀ i : Fin n, (∀ j : Fin n, j < i → P j) → P i) (i : Fin n) : P i := by
-  suffices ∀ k (hk : k < n), P ⟨k, hk⟩ from this i.1 i.isLt
+  suffices ∀ k (hk : k < n), P ⟨k, hk⟩ from this i.val i.isLt
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ihk =>
     intro hk
-    exact ih ⟨k, hk⟩ fun j hj ↦ ihk j.1 (Fin.lt_def.1 hj) j.isLt
+    exact ih ⟨k, hk⟩ fun j hj ↦ ihk j.val (Fin.lt_def.1 hj) j.isLt
 
 instance instFunLike : FunLike (RestrictedGrowthSeq n) (Fin n) ℕ where
   coe := toFun
@@ -201,8 +206,8 @@ theorem apply_zero (π : RestrictedGrowthSeq n) (hn : 0 < n) : π ⟨0, hn⟩ = 
   omega
 
 /-- Every entry `π i` is bounded above by the index `i.1`. -/
-theorem apply_le_coe (π : RestrictedGrowthSeq n) (i : Fin n) : π i ≤ i.1 := by
-  refine fin_strong_induction (fun i ↦ π i ≤ i.1) (fun i ih ↦ ?_) i
+theorem apply_le_coe (π : RestrictedGrowthSeq n) (i : Fin n) : π i ≤ i.val := by
+  refine fin_strong_induction (fun i ↦ π i ≤ i.val) (fun i ih ↦ ?_) i
   have h := π.isRestrictedGrowth i
   refine h.trans (Finset.sup_le fun j hj ↦ ?_)
   have hji : j < i := (Finset.mem_filter.1 hj).2
@@ -236,15 +241,15 @@ def toFinFin (π : RestrictedGrowthSeq n) (i : Fin n) : Fin n :=
   ⟨π i, π.apply_lt i⟩
 
 @[simp]
-theorem toFinFin_val (π : RestrictedGrowthSeq n) (i : Fin n) : (π.toFinFin i).1 = π i := by
+theorem toFinFin_val (π : RestrictedGrowthSeq n) (i : Fin n) : (π.toFinFin i).val = π i := by
   rfl
 
 instance instDecidableEq : DecidableEq (RestrictedGrowthSeq n) :=
   fun π₁ π₂ ↦ decidable_of_iff (∀ i : Fin n, π₁ i = π₂ i) DFunLike.ext_iff.symm
 
 noncomputable instance instFintype : Fintype (RestrictedGrowthSeq n) :=
-  Fintype.ofEquiv {f : Fin n → Fin n // IsRestrictedGrowth (fun i ↦ (f i).1)}
-    { toFun := fun f ↦ ⟨fun i ↦ (f.1 i).1, f.2⟩
+  Fintype.ofEquiv {f : Fin n → Fin n // IsRestrictedGrowth (fun i ↦ (f i).val)}
+    { toFun := fun f ↦ ⟨fun i ↦ (f.val i).val, f.property⟩
       invFun := fun π ↦ ⟨π.toFinFin, by simpa using π.isRestrictedGrowth⟩
       left_inv := fun f ↦ by ext i; simp
       right_inv := fun π ↦ DFunLike.ext _ _ fun i ↦ toFinFin_val π i }
@@ -254,7 +259,7 @@ theorem exists_lt_apply_eq_of_lt (π : RestrictedGrowthSeq n) (i : Fin n) {c : �
     ∃ j : Fin n, j < i ∧ π j = c := by
   refine fin_strong_induction (fun i ↦ ∀ {c : ℕ}, c < π i → ∃ j : Fin n, j < i ∧ π j = c)
     (fun i ih {c} hc ↦ ?_) i hc
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
   · have hi : i = ⟨0, i.pos⟩ := Fin.ext hi0
     rw [hi, π.apply_zero i.pos] at hc
     omega
@@ -341,9 +346,9 @@ theorem isRecord_def (π : RestrictedGrowthSeq n) (i : Fin n) :
 
 /-- Every index smaller than a fixed position `π i = i` is also a fixed position. -/
 theorem eq_coe_of_lt_of_eq_coe (π : RestrictedGrowthSeq n) {i j : Fin n}
-    (hi : π i = i.1) (hji : j < i) : π j = j.1 := by
+    (hi : π i = i.val) (hji : j < i) : π j = j.val := by
   refine fin_strong_induction
-    (fun i ↦ ∀ {j : Fin n}, π i = i.1 → j < i → π j = j.1)
+    (fun i ↦ ∀ {j : Fin n}, π i = i.val → j < i → π j = j.val)
     (fun i ih {j} hi hji ↦ ?_) i hi hji
   have hbd := π.isRestrictedGrowth i
   have hne : (Finset.univ.filter (· < i)).Nonempty :=
@@ -353,19 +358,19 @@ theorem eq_coe_of_lt_of_eq_coe (π : RestrictedGrowthSeq n) {i j : Fin n}
     Finset.exists_mem_eq_sup (Finset.univ.filter (· < i)) hne (⇑π)
   have hri : r < i := (Finset.mem_filter.1 hr).2
   rw [hrmax] at hbd
-  have hr_le : π r ≤ r.1 := π.apply_le_coe r
-  have hlt_ri : r.1 < i.1 := Fin.lt_def.1 hri
-  have hlt_ji : j.1 < i.1 := Fin.lt_def.1 hji
-  have h_r_eq_pred : r.1 = i.1 - 1 := by omega
-  have h_pi_r : π r = r.1 := by omega
-  have hj_le_r : j.1 ≤ r.1 := by omega
+  have hr_le : π r ≤ r.val := π.apply_le_coe r
+  have hlt_ri : r.val < i.val := Fin.lt_def.1 hri
+  have hlt_ji : j.val < i.val := Fin.lt_def.1 hji
+  have h_r_eq_pred : r.val = i.val - 1 := by omega
+  have h_pi_r : π r = r.val := by omega
+  have hj_le_r : j.val ≤ r.val := by omega
   rcases eq_or_lt_of_le hj_le_r with heq | hj_lt_r
   · have : j = r := Fin.ext heq
     exact this ▸ h_pi_r
   · exact ih r hri h_pi_r (Fin.lt_def.2 hj_lt_r)
 
 /-- Every fixed position `π i = i` is a record of `π`. -/
-theorem isRecord_of_eq_coe (π : RestrictedGrowthSeq n) {i : Fin n} (hi : π i = i.1) :
+theorem isRecord_of_eq_coe (π : RestrictedGrowthSeq n) {i : Fin n} (hi : π i = i.val) :
     π.IsRecord i := by
   intro j hji
   rw [π.eq_coe_of_lt_of_eq_coe hi hji, hi]
@@ -374,7 +379,7 @@ theorem isRecord_of_eq_coe (π : RestrictedGrowthSeq n) {i : Fin n} (hi : π i =
 /-- An index `i` is a fixed position `π i = i` if and only if every index `j ≤ i` is a record
 of `π`. -/
 theorem eq_coe_iff_forall_le_isRecord (π : RestrictedGrowthSeq n) (i : Fin n) :
-    π i = i.1 ↔ ∀ j : Fin n, j ≤ i → π.IsRecord j := by
+    π i = i.val ↔ ∀ j : Fin n, j ≤ i → π.IsRecord j := by
   constructor
   · intro hi j hji
     rcases eq_or_lt_of_le hji with rfl | hlt
@@ -382,16 +387,16 @@ theorem eq_coe_iff_forall_le_isRecord (π : RestrictedGrowthSeq n) (i : Fin n) :
     · exact π.isRecord_of_eq_coe (π.eq_coe_of_lt_of_eq_coe hi hlt)
   · intro hrec
     refine fin_strong_induction
-      (fun i ↦ (∀ j : Fin n, j ≤ i → π.IsRecord j) → π i = i.1)
+      (fun i ↦ (∀ j : Fin n, j ≤ i → π.IsRecord j) → π i = i.val)
       (fun i ih hrec ↦ ?_) i hrec
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · have hi : i = ⟨0, i.pos⟩ := Fin.ext hi0
       rw [hi, π.apply_zero i.pos]
     · have hle := π.apply_le_coe i
-      have hpred_lt : (⟨i.1 - 1, by omega⟩ : Fin n) < i := by
+      have hpred_lt : (⟨i.val - 1, by omega⟩ : Fin n) < i := by
         rw [Fin.lt_def]; exact Nat.sub_lt hipos Nat.one_pos
-      have hpred_eq := ih ⟨i.1 - 1, by omega⟩ hpred_lt fun j hj ↦ hrec j (hj.trans hpred_lt.le)
-      have hlt := hrec i (le_refl i) ⟨i.1 - 1, by omega⟩ hpred_lt
+      have hpred_eq := ih ⟨i.val - 1, by omega⟩ hpred_lt fun j hj ↦ hrec j (hj.trans hpred_lt.le)
+      have hlt := hrec i (le_refl i) ⟨i.val - 1, by omega⟩ hpred_lt
       rw [hpred_eq] at hlt
       dsimp at hlt
       omega
@@ -473,7 +478,7 @@ private lemma toRGSToFun_isRestrictedGrowth (P : Finpartition (Finset.univ : Fin
   · have hPi_min : (P.part i).min = (i : WithTop (Fin n)) := by
       rw [← Finset.coe_min' hPi_ne]
       exact congrArg (fun x : Fin n ↦ (x : WithTop (Fin n))) heq
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · have hemp : P.parts.filter (fun B ↦ B.min < (P.part i).min) = ∅ := by
         ext B
         simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]

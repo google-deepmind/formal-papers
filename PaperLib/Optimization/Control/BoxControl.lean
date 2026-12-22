@@ -49,6 +49,12 @@ Method (FBSM) — both unrelaxed and Krasnoselskii–Mann / Lenhart–Workman co
   `Dynamics.witness_quadCostSplit_strict_reduction`,
   `Dynamics.witness_fbsm_contraction_and_relaxed`,
   `Dynamics.witness_fbsm_noncontractive_nonunique`: concrete non-vacuity and sharpness witnesses.
+
+## References
+
+* Ouassim Bara, Seddik Djouadi, Judy Day, Suzanne Lenhart, *Immune Therapeutic Strategies Using
+  Optimal Controls with $L^1$ and $L^2$ Type Objectives*, arXiv:1610.06655 (2016) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,7 +443,8 @@ theorem contractingWith_restrict_fbsm {M : Type*} [MetricSpace M] {K : Set M} {�
     (hMaps : MapsTo Φ K K) (hLip : ∀ u ∈ K, ∀ v ∈ K, dist (Φ u) (Φ v) ≤ L * dist u v)
     (hL0 : 0 ≤ L) (hL1 : L < 1) :
     ContractingWith (NNReal.mk L hL0) (hMaps.restrict Φ K K) :=
-  ⟨by exact_mod_cast hL1, lipschitzWith_iff_dist_le_mul.mpr fun u v ↦ hLip u.1 u.2 v.1 v.2⟩
+  ⟨by exact_mod_cast hL1, lipschitzWith_iff_dist_le_mul.mpr fun u v ↦ hLip u.val u.property v.val
+      v.property⟩
 
 /-- **Geometric error bound for iterates of a contractive (or Lipschitz) sweep operator** on a
 forward-invariant subset `K` of a metric space. -/

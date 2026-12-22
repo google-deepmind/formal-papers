@@ -60,6 +60,11 @@ All results in this module are proved under standard Lean axioms.
   `MultipleZeta.finiteMultipleZetaLevelTwoList_replicate_two_one_replicate_two_eq_bernoulli`:
   unconditional evaluation of $\zeta_{\mathcal{A}}^{(2)}(\{2\}^a, 1, \{2\}^b)$ in $\mathcal{A}$ in
   list, tuple, and Bernoulli forms.
+
+## References
+
+* Zhenlu Wang, *Refined sum formulas for finite multiple zeta values of level two*,
+  arXiv:2609.23562 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1275,7 +1280,7 @@ theorem finiteMultipleZetaLevelTwoList_replicate_two_one_replicate_two (a b : �
   rw [hrat, algebraMap_rat_div_kanekoZagierRing num (pow_ne_zero (a + b) (by decide)),
     finiteMultipleZetaLevelTwoList_eq_mkKanekoZagier, finiteMultipleZetaLevelTwo_def, ← map_mul]
   refine mkKanekoZagier_eq_of_forall_gt (2 * a + 2 * b + 2) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   dsimp only [num]
   simp only [Pi.mul_apply, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
     Int.cast_natCast, Nat.cast_pow, Nat.cast_ofNat]
@@ -1295,7 +1300,7 @@ $$\zeta_{\mathcal{A}}^{(2)}(\{2\}^a, 1, \{2\}^b)
     \zeta_{\mathcal{A}}^{(2)}(2a + 2b + 1)$$
 in $\mathcal{A}$. -/
 theorem finiteMultipleZetaLevelTwo_replicate_two_one_replicate_two (a b : ℕ) :
-    finiteMultipleZetaLevelTwo (fun i : Fin (a + 1 + b) ↦ if i.1 = a then 1 else 2) =
+    finiteMultipleZetaLevelTwo (fun i : Fin (a + 1 + b) ↦ if i.val = a then 1 else 2) =
     algebraMap ℚ KanekoZagierRing
       (((-1 : ℚ) ^ (a + b) / (4 : ℚ) ^ (a + b)) *
         ((2 * a + 2 * b + 1).choose (2 * a + 1) : ℚ)) *
@@ -1307,12 +1312,12 @@ theorem finiteMultipleZetaLevelTwo_replicate_two_one_replicate_two (a b : ℕ) :
     simp only [L, List.length_append, List.length_cons, List.length_replicate]; omega
   refine finiteMultipleZetaLevelTwo_congr hlen _ _ fun i ↦ ?_
   simp only [L, List.get_eq_getElem, Fin.val_cast]
-  rcases lt_trichotomy i.1 a with hlt | heq | hgt
+  rcases lt_trichotomy i.val a with hlt | heq | hgt
   · rw [ite_eq_right (ne_of_lt hlt), List.getElem_append_left (by simp [hlt]),
       List.getElem_replicate]
   · rw [ite_eq_left heq, List.getElem_append_right (by simp [heq])]; simp [heq]
   · rw [ite_eq_right (ne_of_gt hgt), List.getElem_append_right (by simp; omega)]
-    have hidx : i.1 - (List.replicate a 2).length = (i.1 - a - 1) + 1 := by
+    have hidx : i.val - (List.replicate a 2).length = (i.val - a - 1) + 1 := by
       simp only [List.length_replicate]; omega
     simp only [hidx, List.getElem_cons_succ, List.getElem_replicate]
 

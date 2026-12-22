@@ -1,17 +1,20 @@
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import PaperLib.Statistics.Clustering.KMeans
+
+import Mathlib.Tactic.Positivity
 
 /-!
 # Binary Confusion Matrices and Classification Metrics
 
 Finite-sample binary confusion matrices (`ProbabilityTheory.ConfusionMatrix`) parameterized by
 nonnegative integer cell counts $(\mathrm{TP}, \mathrm{FN}, \mathrm{FP}, \mathrm{TN}) \in
-\mathbb{N}^4$, marginal and total counts, real-valued binary classification metrics, exact
-identities and boundary characterizations under positivity guards, an empirical classifier bridge
-(`ProbabilityTheory.confusionMatrixOfClassifier`) linking directly to
-`ProbabilityTheory.classificationAccuracy`, and concrete balanced, imbalanced, and sharpness
-witnesses.
+\mathbb{N}^4$, marginal and total counts, real-valued binary classification metrics (including the
+Matthews correlation coefficient), exact identities and boundary characterizations under positivity
+guards, an empirical classifier bridge (`ProbabilityTheory.confusionMatrixOfClassifier`) linking
+directly to `ProbabilityTheory.classificationAccuracy`, and concrete balanced, imbalanced, and
+sharpness witnesses.
 
 ## Main declarations
 
@@ -30,34 +33,48 @@ witnesses.
   `ProbabilityTheory.ConfusionMatrix.falsePositiveRate`,
   `ProbabilityTheory.ConfusionMatrix.falseNegativeRate`,
   `ProbabilityTheory.ConfusionMatrix.balancedAccuracy`,
-  `ProbabilityTheory.ConfusionMatrix.precision`, `ProbabilityTheory.ConfusionMatrix.f1Score`:
-  real-valued classification metrics with unconditional $[0, 1]$ bounds (`*_nonneg`, `*_le_one`,
-  `*_mem_Icc`).
+  `ProbabilityTheory.ConfusionMatrix.precision`, `ProbabilityTheory.ConfusionMatrix.f1Score`,
+  `ProbabilityTheory.ConfusionMatrix.matthewsDenomSq`,
+  `ProbabilityTheory.ConfusionMatrix.matthewsCorr`: real-valued classification metrics with
+  unconditional $[0, 1]$ / $[-1, 1]$ bounds (`*_nonneg`, `*_le_one`, `*_mem_Icc`).
 - `ProbabilityTheory.ConfusionMatrix.truePositiveRate_add_falseNegativeRate`,
   `ProbabilityTheory.ConfusionMatrix.trueNegativeRate_add_falsePositiveRate`,
   `ProbabilityTheory.ConfusionMatrix.accuracy_eq_weighted_tpr_tnr`,
   `ProbabilityTheory.ConfusionMatrix.accuracy_eq_balancedAccuracy_of_balanced`,
   `ProbabilityTheory.ConfusionMatrix.accuracy_eq_one_iff`,
   `ProbabilityTheory.ConfusionMatrix.balancedAccuracy_eq_one_iff`,
-  `ProbabilityTheory.ConfusionMatrix.f1Score_eq_two_mul_precision_mul_tpr_div`: exact
-  rate-complement laws, class-prior decomposition of accuracy, balanced-class coincidence,
-  unit-score characterizations, and the $F_1$ harmonic-mean identity.
+  `ProbabilityTheory.ConfusionMatrix.f1Score_eq_two_mul_precision_mul_tpr_div`,
+  `ProbabilityTheory.ConfusionMatrix.matthewsDenomSq_sub_sq`,
+  `ProbabilityTheory.ConfusionMatrix.abs_sub_le_sqrt_matthewsDenomSq`,
+  `ProbabilityTheory.ConfusionMatrix.matthewsCorr_eq_one_iff`,
+  `ProbabilityTheory.ConfusionMatrix.matthewsCorr_eq_neg_one_iff`: exact rate-complement laws,
+  class-prior decomposition of accuracy, balanced-class coincidence, unit-score characterizations,
+  $F_1$ harmonic-mean identity, and Matthews Lagrange identity and correlation characterizations.
 - `ProbabilityTheory.confusionMatrixOfClassifier`,
   `ProbabilityTheory.total_confusionMatrixOfClassifier`,
   `ProbabilityTheory.posTotal_confusionMatrixOfClassifier`,
   `ProbabilityTheory.negTotal_confusionMatrixOfClassifier`,
-  `ProbabilityTheory.accuracy_confusionMatrixOfClassifier_eq`: empirical confusion matrix of a
-  Boolean classifier on a finite sample and exact accuracy bridge to
-  `ProbabilityTheory.classificationAccuracy`.
+  `ProbabilityTheory.accuracy_confusionMatrixOfClassifier_eq`,
+  `ProbabilityTheory.confusionMatrixOfClassifier_swap`,
+  `ProbabilityTheory.confusionMatrixOfClassifier_neg_right`,
+  `ProbabilityTheory.confusionMatrixOfClassifier_neg_left`,
+  `ProbabilityTheory.confusionMatrixOfClassifier_neg_both`,
+  `ProbabilityTheory.confusionMatrixOfClassifier_comp_equiv`: empirical confusion matrix of a
+  Boolean classifier on a finite sample, symmetries, and exact accuracy/MCC bridges.
 - `ProbabilityTheory.exists_nontrivial_balanced_confusionMatrix`,
   `ProbabilityTheory.exists_nontrivial_imbalanced_confusionMatrix`,
   `ProbabilityTheory.exists_nontrivial_confusionMatrixOfClassifier`,
   `ProbabilityTheory.exists_confusionMatrix_guard_sharpness`: concrete balanced, imbalanced
   ($\mathrm{BalancedAccuracy} \ne \mathrm{Accuracy}$), empirical, and denominator-guard
   witnesses.
+
+## References
+
+* Andrés Corrada-Emmanuel, *Streaming algorithms for evaluating noisy judges on unlabeled data
+  -- binary classification*, arXiv:2306.01726 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace ProbabilityTheory
 
@@ -86,7 +103,7 @@ lemma eta (cm : ConfusionMatrix) : ConfusionMatrix.mk cm.tp cm.fn cm.fp cm.tn = 
 section Counts
 
 /-- Total actual positive count $\mathrm{P} = \mathrm{TP} + \mathrm{FN}$. -/
-def posTotal (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fn
+@[expose] def posTotal (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fn
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.posTotal`. -/
 lemma posTotal_def (cm : ConfusionMatrix) : cm.posTotal = cm.tp + cm.fn := rfl
@@ -97,7 +114,7 @@ lemma posTotal_mk (tp fn fp tn : ℕ) :
     (ConfusionMatrix.mk tp fn fp tn).posTotal = tp + fn := rfl
 
 /-- Total actual negative count $\mathrm{N} = \mathrm{FP} + \mathrm{TN}$. -/
-def negTotal (cm : ConfusionMatrix) : ℕ := cm.fp + cm.tn
+@[expose] def negTotal (cm : ConfusionMatrix) : ℕ := cm.fp + cm.tn
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.negTotal`. -/
 lemma negTotal_def (cm : ConfusionMatrix) : cm.negTotal = cm.fp + cm.tn := rfl
@@ -108,7 +125,7 @@ lemma negTotal_mk (tp fn fp tn : ℕ) :
     (ConfusionMatrix.mk tp fn fp tn).negTotal = fp + tn := rfl
 
 /-- Total predicted positive count $\widehat{\mathrm{P}} = \mathrm{TP} + \mathrm{FP}$. -/
-def predPosTotal (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fp
+@[expose] def predPosTotal (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fp
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.predPosTotal`. -/
 lemma predPosTotal_def (cm : ConfusionMatrix) : cm.predPosTotal = cm.tp + cm.fp := rfl
@@ -119,7 +136,7 @@ lemma predPosTotal_mk (tp fn fp tn : ℕ) :
     (ConfusionMatrix.mk tp fn fp tn).predPosTotal = tp + fp := rfl
 
 /-- Total predicted negative count $\widehat{\mathrm{N}} = \mathrm{FN} + \mathrm{TN}$. -/
-def predNegTotal (cm : ConfusionMatrix) : ℕ := cm.fn + cm.tn
+@[expose] def predNegTotal (cm : ConfusionMatrix) : ℕ := cm.fn + cm.tn
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.predNegTotal`. -/
 lemma predNegTotal_def (cm : ConfusionMatrix) : cm.predNegTotal = cm.fn + cm.tn := rfl
@@ -130,7 +147,7 @@ lemma predNegTotal_mk (tp fn fp tn : ℕ) :
     (ConfusionMatrix.mk tp fn fp tn).predNegTotal = fn + tn := rfl
 
 /-- Total sample count $\mathrm{Total} = \mathrm{TP} + \mathrm{FN} + \mathrm{FP} + \mathrm{TN}$. -/
-def total (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fn + cm.fp + cm.tn
+@[expose] def total (cm : ConfusionMatrix) : ℕ := cm.tp + cm.fn + cm.fp + cm.tn
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.total`. -/
 lemma total_def (cm : ConfusionMatrix) : cm.total = cm.tp + cm.fn + cm.fp + cm.tn := rfl
@@ -244,7 +261,7 @@ section Metrics
 
 /-- Overall classification accuracy $(\mathrm{TP} + \mathrm{TN}) / \mathrm{Total}$ (returning $0$
 when $\mathrm{Total} = 0$ by totalized division). -/
-noncomputable def accuracy (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def accuracy (cm : ConfusionMatrix) : ℝ :=
   (cm.tp + cm.tn : ℝ) / (cm.total : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.accuracy`. -/
@@ -259,7 +276,7 @@ lemma accuracy_mk (tp fn fp tn : ℕ) :
 
 /-- True positive rate (sensitivity / recall) $\mathrm{TPR} = \mathrm{TP} / \mathrm{P}$
 (returning $0$ when $\mathrm{P} = 0$). -/
-noncomputable def truePositiveRate (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def truePositiveRate (cm : ConfusionMatrix) : ℝ :=
   (cm.tp : ℝ) / (cm.posTotal : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.truePositiveRate`. -/
@@ -274,7 +291,7 @@ lemma truePositiveRate_mk (tp fn fp tn : ℕ) :
 
 /-- True negative rate (specificity) $\mathrm{TNR} = \mathrm{TN} / \mathrm{N}$ (returning $0$ when
 $\mathrm{N} = 0$). -/
-noncomputable def trueNegativeRate (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def trueNegativeRate (cm : ConfusionMatrix) : ℝ :=
   (cm.tn : ℝ) / (cm.negTotal : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.trueNegativeRate`. -/
@@ -289,7 +306,7 @@ lemma trueNegativeRate_mk (tp fn fp tn : ℕ) :
 
 /-- False positive rate (fall-out) $\mathrm{FPR} = \mathrm{FP} / \mathrm{N}$ (returning $0$ when
 $\mathrm{N} = 0$). -/
-noncomputable def falsePositiveRate (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def falsePositiveRate (cm : ConfusionMatrix) : ℝ :=
   (cm.fp : ℝ) / (cm.negTotal : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.falsePositiveRate`. -/
@@ -304,7 +321,7 @@ lemma falsePositiveRate_mk (tp fn fp tn : ℕ) :
 
 /-- False negative rate (miss rate) $\mathrm{FNR} = \mathrm{FN} / \mathrm{P}$ (returning $0$ when
 $\mathrm{P} = 0$). -/
-noncomputable def falseNegativeRate (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def falseNegativeRate (cm : ConfusionMatrix) : ℝ :=
   (cm.fn : ℝ) / (cm.posTotal : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.falseNegativeRate`. -/
@@ -318,7 +335,7 @@ lemma falseNegativeRate_mk (tp fn fp tn : ℕ) :
   simp [falseNegativeRate_def]
 
 /-- Balanced accuracy $(\mathrm{TPR} + \mathrm{TNR}) / 2$. -/
-noncomputable def balancedAccuracy (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def balancedAccuracy (cm : ConfusionMatrix) : ℝ :=
   (cm.truePositiveRate + cm.trueNegativeRate) / 2
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.balancedAccuracy`. -/
@@ -334,7 +351,7 @@ lemma balancedAccuracy_mk (tp fn fp tn : ℕ) :
 
 /-- Positive predictive value (precision) $\mathrm{PPV} = \mathrm{TP} / \widehat{\mathrm{P}}$
 (returning $0$ when $\widehat{\mathrm{P}} = 0$). -/
-noncomputable def precision (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def precision (cm : ConfusionMatrix) : ℝ :=
   (cm.tp : ℝ) / (cm.predPosTotal : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.precision`. -/
@@ -349,7 +366,7 @@ lemma precision_mk (tp fn fp tn : ℕ) :
 
 /-- Sorensen--Dice / $F_1$ score $2 \mathrm{TP} / (2 \mathrm{TP} + \mathrm{FP} + \mathrm{FN})$
 (returning $0$ when $2 \mathrm{TP} + \mathrm{FP} + \mathrm{FN} = 0$). -/
-noncomputable def f1Score (cm : ConfusionMatrix) : ℝ :=
+@[expose] noncomputable def f1Score (cm : ConfusionMatrix) : ℝ :=
   (2 * cm.tp : ℝ) / (2 * cm.tp + cm.fp + cm.fn : ℝ)
 
 /-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.f1Score`. -/
@@ -361,6 +378,54 @@ lemma f1Score_def (cm : ConfusionMatrix) :
 lemma f1Score_mk (tp fn fp tn : ℕ) :
     (ConfusionMatrix.mk tp fn fp tn).f1Score = (2 * tp : ℝ) / (2 * tp + fp + fn : ℝ) := by
   simp [f1Score_def]
+
+/-- Squared marginal product
+$\widehat{\mathrm{P}} \cdot \mathrm{P} \cdot \mathrm{N} \cdot \widehat{\mathrm{N}}$
+in the denominator of `matthewsCorr`. -/
+@[expose] def matthewsDenomSq (cm : ConfusionMatrix) : ℕ :=
+  cm.predPosTotal * cm.posTotal * cm.negTotal * cm.predNegTotal
+
+/-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.matthewsDenomSq`. -/
+lemma matthewsDenomSq_def (cm : ConfusionMatrix) :
+    cm.matthewsDenomSq = cm.predPosTotal * cm.posTotal * cm.negTotal * cm.predNegTotal := rfl
+
+/-- Constructor evaluation of `ProbabilityTheory.ConfusionMatrix.matthewsDenomSq`. -/
+@[simp, grind =]
+lemma matthewsDenomSq_mk (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk tp fn fp tn).matthewsDenomSq =
+      (tp + fp) * (tp + fn) * (fp + tn) * (fn + tn) := rfl
+
+/-- Positivity of `matthewsDenomSq` holds iff all four marginal totals are positive. -/
+lemma matthewsDenomSq_pos_iff (cm : ConfusionMatrix) :
+    0 < cm.matthewsDenomSq ↔
+      0 < cm.predPosTotal ∧ 0 < cm.posTotal ∧ 0 < cm.negTotal ∧ 0 < cm.predNegTotal := by
+  rw [matthewsDenomSq_def]
+  simp only [mul_eq_zero, Nat.pos_iff_ne_zero, ne_eq, not_or]
+  tauto
+
+/-- Matthews correlation coefficient (Yule's $\phi$-coefficient)
+$(\mathrm{TP}\cdot\mathrm{TN} - \mathrm{FP}\cdot\mathrm{FN}) /
+\sqrt{\widehat{\mathrm{P}}\,\mathrm{P}\,\mathrm{N}\,\widehat{\mathrm{N}}}$
+(returning $0$ when `matthewsDenomSq = 0` by totalized division). -/
+@[expose] noncomputable def matthewsCorr (cm : ConfusionMatrix) : ℝ :=
+  ((cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)) /
+    Real.sqrt (cm.matthewsDenomSq : ℝ)
+
+/-- Unfolding lemma for `ProbabilityTheory.ConfusionMatrix.matthewsCorr`. -/
+lemma matthewsCorr_def (cm : ConfusionMatrix) :
+    cm.matthewsCorr =
+      ((cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)) /
+        Real.sqrt (cm.matthewsDenomSq : ℝ) := rfl
+
+/-- Constructor evaluation of `ProbabilityTheory.ConfusionMatrix.matthewsCorr`. -/
+@[simp, grind =]
+lemma matthewsCorr_mk (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk tp fn fp tn).matthewsCorr =
+      ((tp : ℝ) * (tn : ℝ) - (fp : ℝ) * (fn : ℝ)) /
+        Real.sqrt (((tp + fp : ℝ) * (tp + fn : ℝ) * (fp + tn : ℝ) * (fn + tn : ℝ))) := by
+  simp only [matthewsCorr_def, matthewsDenomSq_mk]
+  push_cast
+  rfl
 
 end Metrics
 
@@ -610,6 +675,160 @@ theorem f1Score_eq_zero_iff (cm : ConfusionMatrix) : cm.f1Score = 0 ↔ cm.tp = 
       omega
   · intro htp; left; simp [htp]
 
+/-- **Matthews Lagrange-type polynomial identity** for `ConfusionMatrix`:
+exact decomposition of `(cm.matthewsDenomSq : ℝ) - (cm.tp * cm.tn - cm.fp * cm.fn) ^ 2`
+into nonnegative products. -/
+theorem matthewsDenomSq_sub_sq (cm : ConfusionMatrix) :
+    (cm.matthewsDenomSq : ℝ) -
+        ((cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)) ^ 2 =
+      (cm.total : ℝ) *
+        ((cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
+          cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn) := by
+  rw [matthewsDenomSq_def, total_def, posTotal_def, negTotal_def,
+    predPosTotal_def, predNegTotal_def]
+  push_cast
+  ring
+
+/-- Determinant bound `|(tp : ℝ) * tn - fp * fn| ≤ Real.sqrt cm.matthewsDenomSq`. -/
+theorem abs_sub_le_sqrt_matthewsDenomSq (cm : ConfusionMatrix) :
+    |(cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)| ≤
+      Real.sqrt (cm.matthewsDenomSq : ℝ) := by
+  have hdiff : 0 ≤ (cm.matthewsDenomSq : ℝ) -
+      ((cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)) ^ 2 := by
+    rw [cm.matthewsDenomSq_sub_sq]
+    positivity
+  exact Real.abs_le_sqrt (by linarith)
+
+/-- Unconditional correlation bound `cm.matthewsCorr ∈ [-1, 1]`. -/
+theorem matthewsCorr_mem_Icc (cm : ConfusionMatrix) :
+    cm.matthewsCorr ∈ Set.Icc (-1 : ℝ) 1 := by
+  rw [matthewsCorr_def]
+  have habs := cm.abs_sub_le_sqrt_matthewsDenomSq
+  rcases eq_or_lt_of_le (Real.sqrt_nonneg (cm.matthewsDenomSq : ℝ)) with h0 | hpos
+  · rw [← h0, div_zero]
+    exact ⟨by norm_num, by norm_num⟩
+  · have hdiv :
+        |(cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)| /
+          Real.sqrt (cm.matthewsDenomSq : ℝ) ≤ 1 :=
+      (div_le_one hpos).mpr habs
+    rw [← abs_of_pos hpos, ← abs_div] at hdiv
+    exact abs_le.mp hdiv
+
+/-- When `0 < cm.matthewsDenomSq`, `cm.matthewsCorr = 1 ↔ cm.fp = 0 ∧ cm.fn = 0`. -/
+theorem matthewsCorr_eq_one_iff (cm : ConfusionMatrix) (hD : 0 < cm.matthewsDenomSq) :
+    cm.matthewsCorr = 1 ↔ cm.fp = 0 ∧ cm.fn = 0 := by
+  have hDR : (0 : ℝ) < (cm.matthewsDenomSq : ℝ) := Nat.cast_pos.mpr hD
+  have hsqrt : 0 < Real.sqrt (cm.matthewsDenomSq : ℝ) := Real.sqrt_pos.mpr hDR
+  rw [matthewsCorr_def, div_eq_one_iff_eq hsqrt.ne']
+  constructor
+  · intro h
+    have hsq : ((cm.tp : ℝ) * cm.tn - (cm.fp : ℝ) * cm.fn) ^ 2 =
+        (cm.matthewsDenomSq : ℝ) := by
+      rw [h, Real.sq_sqrt hDR.le]
+    have htot : (0 : ℝ) < (cm.total : ℝ) := by
+      have ht : 0 < cm.total :=
+        cm.total_pos_of_posTotal_pos (cm.matthewsDenomSq_pos_iff.mp hD).2.1
+      exact Nat.cast_pos.mpr ht
+    have hzero : (cm.total : ℝ) *
+        ((cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
+          cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn) = 0 := by
+      linarith [cm.matthewsDenomSq_sub_sq]
+    have hcub : (cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
+        cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn = 0 :=
+      (mul_eq_zero.mp hzero).resolve_left htot.ne'
+    have hprod_pos : (0 : ℝ) < (cm.tp : ℝ) * cm.tn := by
+      have hnum_pos : (0 : ℝ) < (cm.tp : ℝ) * cm.tn - (cm.fp : ℝ) * cm.fn := h ▸ hsqrt
+      have hfpfn : (0 : ℝ) ≤ (cm.fp : ℝ) * cm.fn := by positivity
+      linarith
+    have h1 : (cm.tp : ℝ) * cm.tn * cm.fp = 0 := by
+      have ha : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.fp * cm.fn := by positivity
+      have hb : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fp := by positivity
+      have hc : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fn := by positivity
+      have hd : (0 : ℝ) ≤ (cm.tn : ℝ) * cm.fp * cm.fn := by positivity
+      linarith
+    have h2 : (cm.tp : ℝ) * cm.tn * cm.fn = 0 := by
+      have ha : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.fp * cm.fn := by positivity
+      have hb : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fp := by positivity
+      have hc : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fn := by positivity
+      have hd : (0 : ℝ) ≤ (cm.tn : ℝ) * cm.fp * cm.fn := by positivity
+      linarith
+    have hfp0 : (cm.fp : ℝ) = 0 := (mul_eq_zero.mp h1).resolve_left hprod_pos.ne'
+    have hfn0 : (cm.fn : ℝ) = 0 := (mul_eq_zero.mp h2).resolve_left hprod_pos.ne'
+    exact ⟨Nat.cast_eq_zero.mp hfp0, Nat.cast_eq_zero.mp hfn0⟩
+  · rintro ⟨hfp, hfn⟩
+    have hD' : (cm.matthewsDenomSq : ℝ) = ((cm.tp : ℝ) * cm.tn) ^ 2 := by
+      rw [matthewsDenomSq_def, posTotal_def, negTotal_def, predPosTotal_def, predNegTotal_def,
+        hfp, hfn]
+      push_cast
+      ring
+    rw [hD', Real.sqrt_sq (by positivity), hfp, hfn]
+    push_cast
+    ring
+
+/-- When `0 < cm.matthewsDenomSq`, `cm.matthewsCorr = -1 ↔ cm.tp = 0 ∧ cm.tn = 0`. -/
+theorem matthewsCorr_eq_neg_one_iff (cm : ConfusionMatrix) (hD : 0 < cm.matthewsDenomSq) :
+    cm.matthewsCorr = -1 ↔ cm.tp = 0 ∧ cm.tn = 0 := by
+  let cm' : ConfusionMatrix := ⟨cm.fp, cm.tn, cm.tp, cm.fn⟩
+  have hDswap : cm'.matthewsDenomSq = cm.matthewsDenomSq := by
+    simp only [cm', matthewsDenomSq_def,
+      posTotal_def, negTotal_def, predPosTotal_def, predNegTotal_def]
+    ring
+  have hneg : cm.matthewsCorr = -cm'.matthewsCorr := by
+    simp only [matthewsCorr_def, hDswap, cm']
+    ring
+  have heq : cm.matthewsCorr = -1 ↔ cm'.matthewsCorr = 1 := by
+    rw [hneg]; constructor <;> intro h <;> linarith
+  rw [heq, cm'.matthewsCorr_eq_one_iff (hDswap ▸ hD)]
+
+/-- Swapping `fn` and `fp` preserves `matthewsCorr`. -/
+theorem matthewsCorr_mk_swap (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk tp fp fn tn).matthewsCorr =
+      (ConfusionMatrix.mk tp fn fp tn).matthewsCorr := by
+  simp only [matthewsCorr_mk]
+  have hD :
+      ((tp : ℝ) + fn) * ((tp : ℝ) + fp) * ((fn : ℝ) + tn) * ((fp : ℝ) + tn) =
+        ((tp : ℝ) + fp) * ((tp : ℝ) + fn) * ((fp : ℝ) + tn) * ((fn : ℝ) + tn) := by
+    ring
+  rw [hD]
+  ring
+
+/-- Negating predicted labels (`(tp, fn, fp, tn) ↦ (fn, tp, tn, fp)`) negates `matthewsCorr`. -/
+theorem matthewsCorr_mk_neg_right (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk fn tp tn fp).matthewsCorr =
+      -(ConfusionMatrix.mk tp fn fp tn).matthewsCorr := by
+  simp only [matthewsCorr_mk]
+  have hD :
+      ((fn : ℝ) + tn) * ((fn : ℝ) + tp) * ((tn : ℝ) + fp) * ((tp : ℝ) + fp) =
+        ((tp : ℝ) + fp) * ((tp : ℝ) + fn) * ((fp : ℝ) + tn) * ((fn : ℝ) + tn) := by
+    ring
+  rw [hD]
+  ring
+
+/-- Negating truth labels (`(tp, fn, fp, tn) ↦ (fp, tn, tp, fn)`) negates `matthewsCorr`. -/
+theorem matthewsCorr_mk_neg_left (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk fp tn tp fn).matthewsCorr =
+      -(ConfusionMatrix.mk tp fn fp tn).matthewsCorr := by
+  simp only [matthewsCorr_mk]
+  have hD :
+      ((fp : ℝ) + tp) * ((fp : ℝ) + tn) * ((tp : ℝ) + fn) * ((tn : ℝ) + fn) =
+        ((tp : ℝ) + fp) * ((tp : ℝ) + fn) * ((fp : ℝ) + tn) * ((fn : ℝ) + tn) := by
+    ring
+  rw [hD]
+  ring
+
+/-- Simultaneously negating both labels (`(tp, fn, fp, tn) ↦ (tn, fp, fn, tp)`) preserves
+`matthewsCorr`. -/
+theorem matthewsCorr_mk_neg_both (tp fn fp tn : ℕ) :
+    (ConfusionMatrix.mk tn fp fn tp).matthewsCorr =
+      (ConfusionMatrix.mk tp fn fp tn).matthewsCorr := by
+  simp only [matthewsCorr_mk]
+  have hD :
+      ((tn : ℝ) + fn) * ((tn : ℝ) + fp) * ((fn : ℝ) + tp) * ((fp : ℝ) + tp) =
+        ((tp : ℝ) + fp) * ((tp : ℝ) + fn) * ((fp : ℝ) + tn) * ((fn : ℝ) + tn) := by
+    ring
+  rw [hD]
+  ring
+
 end Identities
 
 end ConfusionMatrix
@@ -620,7 +839,7 @@ section EmpiricalClassifier
 
 /-- Empirical binary confusion matrix induced by ground-truth labels `truth : ι → Bool` and
 predicted labels `pred : ι → Bool` on a finite index type `ι`. -/
-def confusionMatrixOfClassifier {ι : Type*} [Fintype ι]
+@[expose] def confusionMatrixOfClassifier {ι : Type*} [Fintype ι]
     (truth pred : ι → Bool) : ConfusionMatrix where
   tp := (Finset.univ.filter fun i ↦ truth i = true ∧ pred i = true).card
   fn := (Finset.univ.filter fun i ↦ truth i = true ∧ pred i = false).card
@@ -658,6 +877,81 @@ lemma fp_confusionMatrixOfClassifier {ι : Type*} [Fintype ι] (truth pred : ι 
 lemma tn_confusionMatrixOfClassifier {ι : Type*} [Fintype ι] (truth pred : ι → Bool) :
     (confusionMatrixOfClassifier truth pred).tn =
       (Finset.univ.filter fun i ↦ truth i = false ∧ pred i = false).card := rfl
+
+/-- Self-confusion matrix of a classifier `truth` against itself has zero off-diagonal counts. -/
+theorem confusionMatrixOfClassifier_self {ι : Type*} [Fintype ι] (truth : ι → Bool) :
+    confusionMatrixOfClassifier truth truth =
+      ⟨(Finset.univ.filter fun i ↦ truth i = true).card, 0, 0,
+        (Finset.univ.filter fun i ↦ truth i = false).card⟩ := by
+  ext <;> simp [confusionMatrixOfClassifier_def]
+
+/-- On an empty index type, `confusionMatrixOfClassifier` is the zero matrix. -/
+theorem confusionMatrixOfClassifier_of_isEmpty {ι : Type*} [Fintype ι] [IsEmpty ι]
+    (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier truth pred = ⟨0, 0, 0, 0⟩ := by
+  ext <;> simp [confusionMatrixOfClassifier_def]
+
+/-- Swapping `truth` and `pred` swaps `fn` and `fp` in `confusionMatrixOfClassifier`. -/
+theorem confusionMatrixOfClassifier_swap {ι : Type*} [Fintype ι] (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier pred truth =
+      ⟨(confusionMatrixOfClassifier truth pred).tp,
+        (confusionMatrixOfClassifier truth pred).fp,
+        (confusionMatrixOfClassifier truth pred).fn,
+        (confusionMatrixOfClassifier truth pred).tn⟩ := by
+  ext <;> simp only [tp_confusionMatrixOfClassifier, fn_confusionMatrixOfClassifier,
+    fp_confusionMatrixOfClassifier, tn_confusionMatrixOfClassifier, and_comm]
+
+/-- Negating `pred` swaps `(tp, fn)` and `(fp, tn)` across rows in
+`confusionMatrixOfClassifier`. -/
+theorem confusionMatrixOfClassifier_neg_right {ι : Type*} [Fintype ι] (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier truth (fun i ↦ !pred i) =
+      ⟨(confusionMatrixOfClassifier truth pred).fn,
+        (confusionMatrixOfClassifier truth pred).tp,
+        (confusionMatrixOfClassifier truth pred).tn,
+        (confusionMatrixOfClassifier truth pred).fp⟩ := by
+  ext <;> simp [confusionMatrixOfClassifier_def]
+
+/-- Negating `truth` swaps `(tp, fp)` and `(fn, tn)` across columns in
+`confusionMatrixOfClassifier`. -/
+theorem confusionMatrixOfClassifier_neg_left {ι : Type*} [Fintype ι] (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier (fun i ↦ !truth i) pred =
+      ⟨(confusionMatrixOfClassifier truth pred).fp,
+        (confusionMatrixOfClassifier truth pred).tn,
+        (confusionMatrixOfClassifier truth pred).tp,
+        (confusionMatrixOfClassifier truth pred).fn⟩ := by
+  ext <;> simp [confusionMatrixOfClassifier_def]
+
+/-- Simultaneously negating both `truth` and `pred` reverses `tp ↔ tn` and `fn ↔ fp` in
+`confusionMatrixOfClassifier`. -/
+theorem confusionMatrixOfClassifier_neg_both {ι : Type*} [Fintype ι] (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier (fun i ↦ !truth i) (fun i ↦ !pred i) =
+      ⟨(confusionMatrixOfClassifier truth pred).tn,
+        (confusionMatrixOfClassifier truth pred).fp,
+        (confusionMatrixOfClassifier truth pred).fn,
+        (confusionMatrixOfClassifier truth pred).tp⟩ := by
+  ext <;> simp [confusionMatrixOfClassifier_def]
+
+private lemma card_filter_comp_equiv {ι ι' : Type*} [Fintype ι] [Fintype ι'] (e : ι' ≃ ι)
+    (p : ι → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun i' ↦ p (e i')).card = (Finset.univ.filter p).card := by
+  refine Finset.card_bij (fun i' _ ↦ e i') ?_ (fun _ _ _ _ h ↦ e.injective h) ?_
+  · intro i' hi'
+    simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using hi'
+  · intro i hi
+    refine ⟨e.symm i, ?_, e.apply_symm_apply i⟩
+    simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.apply_symm_apply] using hi
+
+/-- Reindexing by an equivalence preserves `confusionMatrixOfClassifier`. -/
+theorem confusionMatrixOfClassifier_comp_equiv {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    (e : ι' ≃ ι) (truth pred : ι → Bool) :
+    confusionMatrixOfClassifier (truth ∘ e) (pred ∘ e) =
+      confusionMatrixOfClassifier truth pred := by
+  ext <;> simp only [tp_confusionMatrixOfClassifier, fn_confusionMatrixOfClassifier,
+    fp_confusionMatrixOfClassifier, tn_confusionMatrixOfClassifier]
+  · exact card_filter_comp_equiv e (fun i ↦ truth i = true ∧ pred i = true)
+  · exact card_filter_comp_equiv e (fun i ↦ truth i = true ∧ pred i = false)
+  · exact card_filter_comp_equiv e (fun i ↦ truth i = false ∧ pred i = true)
+  · exact card_filter_comp_equiv e (fun i ↦ truth i = false ∧ pred i = false)
 
 /-- Actual positive count of `confusionMatrixOfClassifier truth pred` equals the number of
 ground-truth positives. -/
@@ -738,9 +1032,12 @@ theorem total_confusionMatrixOfClassifier {ι : Type*} [Fintype ι]
   have hneg : (Finset.univ.filter fun i : ι ↦ truth i = false) =
       Finset.univ.filter fun i : ι ↦ ¬ (truth i = true) := by
     ext i; simp [Bool.not_eq_true]
-  rw [hneg, Finset.univ.card_filter_add_card_filter_not (fun i ↦ truth i = true), Finset.card_univ]
+  rw [hneg, Finset.univ.card_filter_add_card_filter_not (fun i ↦ truth i = true),
+    Finset.card_univ]
 
-private lemma tp_add_tn_confusionMatrixOfClassifier {ι : Type*} [Fintype ι]
+/-- Sum of true positives and true negatives of `confusionMatrixOfClassifier truth pred` equals
+the number of exact agreements `truth i = pred i`. -/
+theorem tp_add_tn_confusionMatrixOfClassifier {ι : Type*} [Fintype ι]
     (truth pred : ι → Bool) :
     (confusionMatrixOfClassifier truth pred).tp + (confusionMatrixOfClassifier truth pred).tn =
       (Finset.univ.filter fun i ↦ truth i = pred i).card := by
@@ -767,6 +1064,228 @@ theorem accuracy_confusionMatrixOfClassifier_eq {ι : Type*} [Fintype ι]
   rw [ConfusionMatrix.accuracy_def, classificationAccuracy_apply,
     total_confusionMatrixOfClassifier, Finset.card_univ, ← Nat.cast_add,
     tp_add_tn_confusionMatrixOfClassifier]
+
+/-- On a nonempty sample, `(confusionMatrixOfClassifier truth pred).accuracy = 1` iff
+`pred = truth`. -/
+theorem accuracy_confusionMatrixOfClassifier_eq_one_iff {ι : Type*} [Fintype ι] [Nonempty ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier truth pred).accuracy = 1 ↔ pred = truth := by
+  have htot : 0 < (confusionMatrixOfClassifier truth pred).total := by
+    rw [total_confusionMatrixOfClassifier]
+    exact Fintype.card_pos
+  rw [ConfusionMatrix.accuracy_eq_one_iff _ htot]
+  simp only [fp_confusionMatrixOfClassifier, fn_confusionMatrixOfClassifier, Finset.card_eq_zero,
+    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
+  constructor
+  · rintro ⟨hfp, hfn⟩
+    ext i
+    cases ht : truth i <;> cases hp : pred i
+    · rfl
+    · exact False.elim (hfp ht hp)
+    · exact False.elim (hfn ht hp)
+    · rfl
+  · rintro rfl
+    exact ⟨fun i ht hp ↦ by rw [ht] at hp; exact Bool.noConfusion hp,
+      fun i ht hp ↦ by rw [ht] at hp; exact Bool.noConfusion hp⟩
+
+/-- On a nonempty sample, `(confusionMatrixOfClassifier truth pred).accuracy = 0` iff
+`pred i = !truth i` for all `i`. -/
+theorem accuracy_confusionMatrixOfClassifier_eq_zero_iff {ι : Type*} [Fintype ι] [Nonempty ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier truth pred).accuracy = 0 ↔ ∀ i, pred i = !truth i := by
+  have htot : 0 < (confusionMatrixOfClassifier truth pred).total := by
+    rw [total_confusionMatrixOfClassifier]
+    exact Fintype.card_pos
+  rw [ConfusionMatrix.accuracy_eq_zero_iff _ htot]
+  simp only [tp_confusionMatrixOfClassifier, tn_confusionMatrixOfClassifier, Finset.card_eq_zero,
+    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
+  constructor
+  · rintro ⟨htp, htn⟩ i
+    cases ht : truth i <;> cases hp : pred i
+    · exact False.elim (htn ht hp)
+    · rfl
+    · rfl
+    · exact False.elim (htp ht hp)
+  · intro h
+    exact ⟨fun i ht hp ↦ by have := h i; simp_all,
+      fun i ht hp ↦ by have := h i; simp_all⟩
+
+/-- Non-degeneracy of `(confusionMatrixOfClassifier truth pred).matthewsDenomSq` holds iff both
+`truth` and `pred` attain both `true` and `false`. -/
+theorem matthewsDenomSq_confusionMatrixOfClassifier_pos_iff {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    0 < (confusionMatrixOfClassifier truth pred).matthewsDenomSq ↔
+      (∃ i, truth i = true) ∧ (∃ i, truth i = false) ∧
+        (∃ i, pred i = true) ∧ (∃ i, pred i = false) := by
+  rw [ConfusionMatrix.matthewsDenomSq_pos_iff, predPosTotal_confusionMatrixOfClassifier,
+    posTotal_confusionMatrixOfClassifier, negTotal_confusionMatrixOfClassifier,
+    predNegTotal_confusionMatrixOfClassifier]
+  have hpos_iff : ∀ p : ι → Bool, ∀ b : Bool,
+      0 < (Finset.univ.filter fun i ↦ p i = b).card ↔ ∃ i, p i = b := by
+    intro p b
+    rw [Finset.card_pos]
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩,
+      fun ⟨i, hi⟩ ↦ ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩⟩
+  rw [hpos_iff pred true, hpos_iff truth true, hpos_iff truth false, hpos_iff pred false]
+  tauto
+
+/-- For non-constant `truth` and `pred`, `(confusionMatrixOfClassifier truth pred).matthewsCorr = 1`
+if and only if `pred = truth`. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_eq_one_iff {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool)
+    (htT : ∃ i, truth i = true) (htF : ∃ i, truth i = false)
+    (hpT : ∃ i, pred i = true) (hpF : ∃ i, pred i = false) :
+    (confusionMatrixOfClassifier truth pred).matthewsCorr = 1 ↔ pred = truth := by
+  have hD : 0 < (confusionMatrixOfClassifier truth pred).matthewsDenomSq :=
+    (matthewsDenomSq_confusionMatrixOfClassifier_pos_iff truth pred).mpr ⟨htT, htF, hpT, hpF⟩
+  rw [ConfusionMatrix.matthewsCorr_eq_one_iff _ hD]
+  simp only [fp_confusionMatrixOfClassifier, fn_confusionMatrixOfClassifier, Finset.card_eq_zero,
+    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
+  constructor
+  · rintro ⟨hfp, hfn⟩
+    ext i
+    cases ht : truth i <;> cases hp : pred i
+    · rfl
+    · exact False.elim (hfp ht hp)
+    · exact False.elim (hfn ht hp)
+    · rfl
+  · rintro rfl
+    exact ⟨fun i ht hp ↦ by rw [ht] at hp; exact Bool.noConfusion hp,
+      fun i ht hp ↦ by rw [ht] at hp; exact Bool.noConfusion hp⟩
+
+/-- For non-constant `truth` and `pred`,
+`(confusionMatrixOfClassifier truth pred).matthewsCorr = -1` iff `pred i = !truth i` for all `i`. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_eq_neg_one_iff {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool)
+    (htT : ∃ i, truth i = true) (htF : ∃ i, truth i = false)
+    (hpT : ∃ i, pred i = true) (hpF : ∃ i, pred i = false) :
+    (confusionMatrixOfClassifier truth pred).matthewsCorr = -1 ↔ ∀ i, pred i = !truth i := by
+  have hD : 0 < (confusionMatrixOfClassifier truth pred).matthewsDenomSq :=
+    (matthewsDenomSq_confusionMatrixOfClassifier_pos_iff truth pred).mpr ⟨htT, htF, hpT, hpF⟩
+  rw [ConfusionMatrix.matthewsCorr_eq_neg_one_iff _ hD]
+  simp only [tp_confusionMatrixOfClassifier, tn_confusionMatrixOfClassifier, Finset.card_eq_zero,
+    Finset.filter_eq_empty_iff, Finset.mem_univ, true_implies, not_and]
+  constructor
+  · rintro ⟨htp, htn⟩ i
+    cases ht : truth i <;> cases hp : pred i
+    · exact False.elim (htn ht hp)
+    · rfl
+    · rfl
+    · exact False.elim (htp ht hp)
+  · intro h
+    exact ⟨fun i ht hp ↦ by have := h i; simp_all,
+      fun i ht hp ↦ by have := h i; simp_all⟩
+
+/-- Swapping `truth` and `pred` leaves `(confusionMatrixOfClassifier truth pred).accuracy`
+invariant. -/
+theorem accuracy_confusionMatrixOfClassifier_symm {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier pred truth).accuracy =
+      (confusionMatrixOfClassifier truth pred).accuracy := by
+  rw [confusionMatrixOfClassifier_swap, ConfusionMatrix.accuracy_mk,
+    ConfusionMatrix.accuracy_def, ConfusionMatrix.total_def]
+  push_cast
+  ring
+
+/-- On a nonempty sample, self-accuracy `(confusionMatrixOfClassifier truth truth).accuracy`
+equals `1`. -/
+theorem accuracy_confusionMatrixOfClassifier_self {ι : Type*} [Fintype ι] [Nonempty ι]
+    (truth : ι → Bool) :
+    (confusionMatrixOfClassifier truth truth).accuracy = 1 :=
+  (accuracy_confusionMatrixOfClassifier_eq_one_iff truth truth).mpr rfl
+
+/-- On a nonempty sample, negating `pred` complements
+`(confusionMatrixOfClassifier truth pred).accuracy`. -/
+theorem accuracy_confusionMatrixOfClassifier_neg_right {ι : Type*} [Fintype ι] [Nonempty ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier truth (fun i ↦ !pred i)).accuracy =
+      1 - (confusionMatrixOfClassifier truth pred).accuracy := by
+  have htot : (confusionMatrixOfClassifier truth pred).total = Fintype.card ι :=
+    total_confusionMatrixOfClassifier truth pred
+  have hpos : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  rw [confusionMatrixOfClassifier_neg_right, ConfusionMatrix.accuracy_mk,
+    ConfusionMatrix.accuracy_def, htot]
+  have hsum : ((confusionMatrixOfClassifier truth pred).tp : ℝ) +
+      (confusionMatrixOfClassifier truth pred).fn +
+      (confusionMatrixOfClassifier truth pred).fp +
+      (confusionMatrixOfClassifier truth pred).tn = (Fintype.card ι : ℝ) := by
+    exact_mod_cast (ConfusionMatrix.total_def _).symm.trans htot
+  have hsum' : ((confusionMatrixOfClassifier truth pred).fn : ℝ) +
+      (confusionMatrixOfClassifier truth pred).tp +
+      (confusionMatrixOfClassifier truth pred).tn +
+      (confusionMatrixOfClassifier truth pred).fp = (Fintype.card ι : ℝ) := by
+    linarith
+  rw [hsum']
+  field_simp [hpos]
+  linarith
+
+/-- On a nonempty sample, negating `truth` complements
+`(confusionMatrixOfClassifier truth pred).accuracy`. -/
+theorem accuracy_confusionMatrixOfClassifier_neg_left {ι : Type*} [Fintype ι] [Nonempty ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (fun i ↦ !truth i) pred).accuracy =
+      1 - (confusionMatrixOfClassifier truth pred).accuracy := by
+  rw [accuracy_confusionMatrixOfClassifier_symm,
+    accuracy_confusionMatrixOfClassifier_neg_right, accuracy_confusionMatrixOfClassifier_symm]
+
+/-- Simultaneously negating `truth` and `pred` leaves
+`(confusionMatrixOfClassifier truth pred).accuracy` invariant. -/
+theorem accuracy_confusionMatrixOfClassifier_neg_both {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (fun i ↦ !truth i) (fun i ↦ !pred i)).accuracy =
+      (confusionMatrixOfClassifier truth pred).accuracy := by
+  rw [confusionMatrixOfClassifier_neg_both, ConfusionMatrix.accuracy_mk,
+    ConfusionMatrix.accuracy_def, ConfusionMatrix.total_def]
+  push_cast
+  ring
+
+/-- Reindexing by an equivalence preserves `(confusionMatrixOfClassifier truth pred).accuracy`. -/
+theorem accuracy_confusionMatrixOfClassifier_comp_equiv {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    (e : ι' ≃ ι) (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (truth ∘ e) (pred ∘ e)).accuracy =
+      (confusionMatrixOfClassifier truth pred).accuracy := by
+  rw [confusionMatrixOfClassifier_comp_equiv]
+
+/-- Swapping `truth` and `pred` leaves `(confusionMatrixOfClassifier truth pred).matthewsCorr`
+invariant. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_symm {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier pred truth).matthewsCorr =
+      (confusionMatrixOfClassifier truth pred).matthewsCorr := by
+  rw [confusionMatrixOfClassifier_swap, ConfusionMatrix.matthewsCorr_mk_swap, ConfusionMatrix.eta]
+
+/-- Simultaneously negating `truth` and `pred` leaves
+`(confusionMatrixOfClassifier truth pred).matthewsCorr` invariant. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_neg_both {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (fun i ↦ !truth i) (fun i ↦ !pred i)).matthewsCorr =
+      (confusionMatrixOfClassifier truth pred).matthewsCorr := by
+  rw [confusionMatrixOfClassifier_neg_both, ConfusionMatrix.matthewsCorr_mk_neg_both,
+    ConfusionMatrix.eta]
+
+/-- Negating `pred` negates `(confusionMatrixOfClassifier truth pred).matthewsCorr`. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_neg_right {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier truth (fun i ↦ !pred i)).matthewsCorr =
+      -(confusionMatrixOfClassifier truth pred).matthewsCorr := by
+  rw [confusionMatrixOfClassifier_neg_right, ConfusionMatrix.matthewsCorr_mk_neg_right,
+    ConfusionMatrix.eta]
+
+/-- Negating `truth` negates `(confusionMatrixOfClassifier truth pred).matthewsCorr`. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_neg_left {ι : Type*} [Fintype ι]
+    (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (fun i ↦ !truth i) pred).matthewsCorr =
+      -(confusionMatrixOfClassifier truth pred).matthewsCorr := by
+  rw [confusionMatrixOfClassifier_neg_left, ConfusionMatrix.matthewsCorr_mk_neg_left,
+    ConfusionMatrix.eta]
+
+/-- Reindexing by an equivalence preserves
+`(confusionMatrixOfClassifier truth pred).matthewsCorr`. -/
+theorem matthewsCorr_confusionMatrixOfClassifier_comp_equiv {ι ι' : Type*}
+    [Fintype ι] [Fintype ι'] (e : ι' ≃ ι) (truth pred : ι → Bool) :
+    (confusionMatrixOfClassifier (truth ∘ e) (pred ∘ e)).matthewsCorr =
+      (confusionMatrixOfClassifier truth pred).matthewsCorr := by
+  rw [confusionMatrixOfClassifier_comp_equiv]
 
 end EmpiricalClassifier
 

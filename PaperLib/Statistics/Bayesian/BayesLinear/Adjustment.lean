@@ -77,6 +77,8 @@ All results hold under standard Lean axioms.
   John Wiley & Sons, 2007, doi:10.1002/9780470065662.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed.,
   Springer Nature Switzerland, 2021, doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Cassandra Bird, Daniel Williamson, Sabina Leonelli, *On the meaning of uncertainty for ethical
+  AI: philosophy and practice*, arXiv:2309.05529 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -442,16 +444,16 @@ theorem varMatrix_sub_adjustedVariance_posSemidef (u : H) (Z : κ → H) (X : ι
   refine ⟨?_, fun x ↦ ?_⟩
   · rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
       Matrix.conjTranspose_conjTranspose, hP.isHermitian.eq, ← Matrix.mul_assoc]
-  · let B' : Matrix x.support κ ℝ := fun i k ↦ B i.1 k
+  · let B' : Matrix x.support κ ℝ := fun i k ↦ B i.val k
     have hpsd : (B' * P * B'ᴴ).PosSemidef := hP.mul_mul_conjTranspose_same B'
-    have hv := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpsd).2 fun i ↦ x i.1
-    have hij (i j : x.support) : (B' * P * B'ᴴ) i j = (B * P * Bᴴ) i.1 j.1 := rfl
-    have hsum : (star fun i : x.support ↦ x i.1) ⬝ᵥ ((B' * P * B'ᴴ) *ᵥ fun i ↦ x i.1) =
+    have hv := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpsd).2 fun i ↦ x i.val
+    have hij (i j : x.support) : (B' * P * B'ᴴ) i j = (B * P * Bᴴ) i.val j.val := rfl
+    have hsum : (star fun i : x.support ↦ x i.val) ⬝ᵥ ((B' * P * B'ᴴ) *ᵥ fun i ↦ x i.val) =
         x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * (B * P * Bᴴ) i j * xj := by
       simp only [dotProduct, Matrix.mulVec, hij, Finsupp.sum, Pi.star_apply, star_trivial,
         Finset.mul_sum]
       refine (Finset.sum_coe_sort x.support
-        (fun a ↦ ∑ j : x.support, x a * ((B * P * Bᴴ) a j.1 * x j.1))).trans ?_
+        (fun a ↦ ∑ j : x.support, x a * ((B * P * Bᴴ) a j.val * x j.val))).trans ?_
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       refine (Finset.sum_coe_sort x.support
         (fun b ↦ x a * ((B * P * Bᴴ) a b * x b))).trans ?_

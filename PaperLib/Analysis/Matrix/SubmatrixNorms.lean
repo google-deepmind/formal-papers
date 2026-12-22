@@ -64,6 +64,11 @@ spectral, Frobenius, singular-value, and Loewner Gram bounds under the centering
   `Matrix.l2_opNorm_submatrix_noninjective_counterexample_fin_two`,
   `Matrix.l2_opNorm_mul_consensusProjMatrix_strict_witness_fin_two`,
   `Matrix.frobenius_mul_consensusProjMatrix_strict_witness_fin_two`.
+
+## References
+
+* Sam Cole, Steve Kirkland, *Clusters in Markov Chains via Singular Vectors of Laplacian
+  Matrices*, arXiv:2108.12658 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,7 +414,7 @@ theorem l2_opNorm_consensusProjMatrix_eq_one (n : Type*) [Fintype n] [DecidableE
     ext i
     simp [toEuclideanLin, toLpLin_apply, consensusProjMatrix_mulVec_apply, hsum]
   have hle := (consensusProjMatrix n).l2_opNorm_mulVec x
-  have heq : ‖(EuclideanSpace.equiv n ℝ).symm (consensusProjMatrix n *ᵥ x.ofLp)‖ = ‖x‖ := by
+  have heq : ‖WithLp.toLp 2 (consensusProjMatrix n *ᵥ x.ofLp)‖ = ‖x‖ := by
     simpa [toEuclideanLin, toLpLin_apply] using congrArg norm hfixed
   rw [heq] at hle
   exact (le_mul_iff_one_le_left hx_pos).mp hle

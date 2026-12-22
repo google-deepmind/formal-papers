@@ -33,6 +33,11 @@ dimension `HasVCDimLe 𝒞 d` (Pollard / van der Vaart--Wellner polynomial entro
 - `ProbabilityTheory.exists_closedLeftHalfRays_coveringNumber_witness`: non-vacuity and
   polynomial lower-versus-upper witness on `closedLeftHalfRays` under Lebesgue measure
   on $[0, 1]$.
+
+## References
+
+* Luis Alvarez, Cristine Pinto, *A maximal inequality for local empirical processes under weak
+  dependence*, arXiv:2307.01328 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ private lemma pi_measure_agree_le_exp {α : Type*} [MeasurableSpace α] (μ : Me
       (ENNReal.ofReal_pow (Real.exp_pos _).le m).symm
     _ = ENNReal.ofReal (Real.exp (-(m : ℝ) * ε ^ q.toReal)) := by
       congr 1
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       ring
 
@@ -189,7 +194,7 @@ private lemma pow_two_mul_lt_exp_mul {d : ℕ} (hd : 1 ≤ d) {p ε : ℝ} (hε0
     have hsq : (y / 2 + 1) ^ 2 ≤ (Real.exp (y / 2)) ^ 2 :=
       pow_le_pow_left₀ (by positivity) hexp_half 2
     have hsq_eq : (Real.exp (y / 2)) ^ 2 = Real.exp y := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       ring
     have hstrict : y ^ 2 / 4 < (y / 2 + 1) ^ 2 := by
@@ -200,7 +205,7 @@ private lemma pow_two_mul_lt_exp_mul {d : ℕ} (hd : 1 ≤ d) {p ε : ℝ} (hε0
   have hpow : ((m : ℝ) + 1) ^ (2 * d) < (Real.exp y) ^ (2 * d) :=
     pow_lt_pow_left₀ hbase (by positivity) (by omega)
   refine hpow.trans_eq ?_
-  rw [← Real.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 1
   dsimp only [y]
   push_cast

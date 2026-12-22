@@ -1133,13 +1133,10 @@ private lemma neg_c2_rep_of_minimizer {N : ℕ} {p lam : ℝ} {u : H₀¹(⊤Ω[
       ae_eq_volume_of_restrict_top_orb
         (W1p.value_neg_ae (mu := volume) (Omega := ⊤Ω[N]) (p := 2) (u : H¹(⊤Ω[N])))
     filter_upwards [hneg_v, hgu] with x h1 h2; rw [h1, h2]
-  · have hgv : W1p.gradient ((-u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
-        -W1p.gradient (u : H¹(⊤Ω[N])) :=
-      W1p.gradient_neg (mu := volume) (Omega := ⊤Ω[N]) (p := 2) (u : H¹(⊤Ω[N]))
-    have hneg_g : (W1p.gradient ((-u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ^[N]) =ᵐ[volume]
-        fun x ↦ -W1p.gradient (u : H¹(⊤Ω[N])) x := by
-      rw [hgv]
-      exact ae_eq_volume_of_restrict_top_orb (Lp.coeFn_neg (W1p.gradient (u : H¹(⊤Ω[N]))))
+  · have hneg_g : (W1p.gradient ((-u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ^[N]) =ᵐ[volume]
+        fun x ↦ -W1p.gradient (u : H¹(⊤Ω[N])) x :=
+      ae_eq_volume_of_restrict_top_orb
+        (W1p.gradient_neg_ae (mu := volume) (Omega := ⊤Ω[N]) (p := 2) (u : H¹(⊤Ω[N])))
     filter_upwards [hneg_g, hgrad] with x h1 h2
     rw [h1, h2]
     exact (TauCeti.gradient_neg (f := g) (x := x)).symm

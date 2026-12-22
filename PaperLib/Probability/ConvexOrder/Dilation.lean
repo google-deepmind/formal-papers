@@ -648,8 +648,8 @@ all weights `p i > 0` are strictly positive. -/
 noncomputable def martingaleCondDensityEquivJoint {p : ι → ℝ} (hp : ∀ i, 0 < p i)
     (x : ι → E) (ν : Measure E) :
     {f // IsMartingaleCondDensity p x ν f} ≃ {h // IsMartingaleJointDensity p x ν h} where
-  toFun f := ⟨martingaleCondToJoint p f.1, f.2.toJoint (fun i ↦ (hp i).le)⟩
-  invFun h := ⟨martingaleJointToCond p h.1, h.2.toCond hp⟩
+  toFun f := ⟨martingaleCondToJoint p f.val, f.property.toJoint (fun i ↦ (hp i).le)⟩
+  invFun h := ⟨martingaleJointToCond p h.val, h.property.toCond hp⟩
   left_inv f := Subtype.ext <| funext₂ fun i _ ↦ by
     simp [martingaleJointToCond_apply, martingaleCondToJoint_apply, inv_mul_cancel_left₀ (hp i).ne']
   right_inv h := Subtype.ext <| funext₂ fun i _ ↦ by
@@ -659,19 +659,19 @@ noncomputable def martingaleCondDensityEquivJoint {p : ι → ℝ} (hp : ∀ i, 
 `ProbabilityTheory.martingaleCondDensityEquivJoint`. -/
 lemma martingaleCondDensityEquivJoint_def {p : ι → ℝ} (hp : ∀ i, 0 < p i)
     (x : ι → E) (ν : Measure E) (f : {f // IsMartingaleCondDensity p x ν f}) :
-    (martingaleCondDensityEquivJoint hp x ν f).1 = martingaleCondToJoint p f.1 := by rfl
+    (martingaleCondDensityEquivJoint hp x ν f).val = martingaleCondToJoint p f.val := by rfl
 
 /-- Evaluation formula for the forward map of
 `ProbabilityTheory.martingaleCondDensityEquivJoint`. -/
 @[simp, grind =] lemma martingaleCondDensityEquivJoint_apply {p : ι → ℝ} (hp : ∀ i, 0 < p i)
     (x : ι → E) (ν : Measure E) (f : {f // IsMartingaleCondDensity p x ν f}) (i : ι) (y : E) :
-    (martingaleCondDensityEquivJoint hp x ν f).1 i y = p i * f.1 i y := by rfl
+    (martingaleCondDensityEquivJoint hp x ν f).val i y = p i * f.val i y := by rfl
 
 /-- Evaluation formula for the inverse map of
 `ProbabilityTheory.martingaleCondDensityEquivJoint`. -/
 @[simp, grind =] lemma martingaleCondDensityEquivJoint_symm_apply {p : ι → ℝ} (hp : ∀ i, 0 < p i)
     (x : ι → E) (ν : Measure E) (h : {h // IsMartingaleJointDensity p x ν h}) (i : ι) (y : E) :
-    ((martingaleCondDensityEquivJoint hp x ν).symm h).1 i y = (p i)⁻¹ * h.1 i y := by rfl
+    ((martingaleCondDensityEquivJoint hp x ν).symm h).val i y = (p i)⁻¹ * h.val i y := by rfl
 
 /-- Componentwise Jensen inequality for a conditional martingale density family: for each index
 `i : ι` and every continuous convex function `g : E → ℝ` on a complete space `E` with

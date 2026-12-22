@@ -3,11 +3,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.JohnEllipsoid
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Probability.Distributions.Gaussian.Concentration
@@ -17,9 +17,8 @@ import TauCeti.Probability.Distributions.Gaussian.Norm
 # Gaussian Lipschitz Concentration, Milman's Section Theorem, and Dvoretzky's Theorem
 
 This module develops Milman's probabilistic Gaussian theory of almost-Euclidean sections in high-
-and infinite-dimensional real normed spaces, building on `TauCeti`'s Maurey–Pisier smooth Gaussian
-concentration (`TauCeti.Probability.Distributions.Gaussian.Concentration`), smooth Lipschitz
-mollification (`TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox`), logarithmic Gaussian
+and infinite-dimensional real normed spaces, building on `TauCeti`'s Gaussian Lipschitz
+concentration (`TauCeti.Probability.Distributions.Gaussian.Concentration`), logarithmic Gaussian
 seminorm expectations (`TauCeti.Probability.Distributions.Gaussian.Norm`), John's maximal-volume
 ellipsoid decomposition (`TauCeti.Analysis.InnerProductSpace.JohnEllipsoid`), volumetric sphere
 covering bounds (`TauCeti.Analysis.Normed.Module.CoveringNumber`), sphere net norm propagation
@@ -32,7 +31,8 @@ covering bounds (`TauCeti.Analysis.Normed.Module.CoveringNumber`), sphere net no
   finite-dimensional real inner product space is integrable under `ProbabilityTheory.stdGaussian`.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_le_abs_sub_integral_le_of_lipschitz`:
   Gaussian concentration `γ_E {x | t ≤ |f x - 𝔼 f|} ≤ 2 exp (-2 t² / (π² K²))` for arbitrary
-  `K`-Lipschitz observables (`0 < K`, `0 ≤ t`) via smooth bump convolution regularization.
+  `K`-Lipschitz observables (`0 < K`, `0 ≤ t`), delegating to
+  `LipschitzWith.measureReal_stdGaussian_setOf_le_abs_sub_integral_le`.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_mul_lt_abs_sub_integral_le_of_lipschitz`:
   scale-free strict-tail Gaussian concentration
   `γ_E {x | K * s < |f x - 𝔼 f|} ≤ 2 exp (-2 s² / π²)` across all `K : ℝ≥0` and `0 ≤ s`.
@@ -59,6 +59,12 @@ covering bounds (`TauCeti.Analysis.Normed.Module.CoveringNumber`), sphere net no
 * `TauCeti.finitelyRepresentable_lp_two_lp_one`,
   `TauCeti.not_finitelyRepresentable_lp_two_real`: concrete `[Nontrivial]` positive and negative
   finite-representability witnesses (`ℓ₂(ℕ, ℝ)` in `ℓ₁(ℕ, ℝ)`, and `ℓ₂(ℕ, ℝ)` not in `ℝ`).
+
+## References
+
+* Daniele Iannotti, Gianluca Esposito, Lorenzo Campos Venuti, Alioscia Hamma, *Entanglement and
+  Stabilizer entropies of random bipartite pure quantum states*, arXiv:2501.19261 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,70 +110,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 the standard Gaussian tail around the mean `𝔼 f = ∫ y, f y ∂stdGaussian E` satisfies
 `(stdGaussian E).real {x | t ≤ |f x - 𝔼 f|} ≤ 2 * exp (-2 * t ^ 2 / (π ^ 2 * K ^ 2))`. -/
 theorem measureReal_stdGaussian_setOf_le_abs_sub_integral_le_of_lipschitz
-    (hf : LipschitzWith K f) (hK : 0 < K) {t : ℝ} (ht : 0 ≤ t) :
+    (hf : LipschitzWith K f) (_hK : 0 < K) {t : ℝ} (ht : 0 ≤ t) :
     (stdGaussian E).real {x | t ≤ |f x - ∫ y, f y ∂stdGaussian E|} ≤
-      2 * exp (-2 * t ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)) := by
-  have hK_pos : (0 : ℝ) < K := NNReal.coe_pos.mpr hK
-  rcases ht.eq_or_lt with rfl | ht_pos
-  · calc (stdGaussian E).real {x | 0 ≤ |f x - ∫ y, f y ∂stdGaussian E|}
-        ≤ (stdGaussian E).real univ := measureReal_mono (subset_univ _)
-      _ = 1 := probReal_univ
-      _ ≤ 2 * exp (-2 * 0 ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)) := by
-          have h0 : -2 * (0 : ℝ) ^ 2 / (π ^ 2 * (K : ℝ) ^ 2) = 0 := by
-            have hd : π ^ 2 * (K : ℝ) ^ 2 ≠ 0 := by positivity
-            rw [div_eq_zero_iff]
-            left
-            norm_num
-          rw [h0, exp_zero]
-          norm_num
-  have hcont : ContinuousAt
-      (fun η : ℝ ↦ 2 * exp (-2 * (t - 2 * η) ^ 2 / (π ^ 2 * (K : ℝ) ^ 2))) 0 := by
-    fun_prop
-  have hlim : Tendsto
-      (fun η : ℝ ↦ 2 * exp (-2 * (t - 2 * η) ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)))
-      (𝓝[Ioo 0 (t / 2)] 0) (𝓝 (2 * exp (-2 * t ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)))) := by
-    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
-  have hnhds : (𝓝[Ioo 0 (t / 2)] (0 : ℝ)).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.mp
-      (by rw [closure_Ioo (half_pos ht_pos).ne]; exact ⟨le_rfl, (half_pos ht_pos).le⟩)
-  refine ge_of_tendsto hlim (eventually_nhdsWithin_iff.mpr (Eventually.of_forall fun η hη ↦ ?_))
-  obtain ⟨hη0, hηt⟩ := hη
-  obtain ⟨g, hg_smooth, hg_lip, hg_dist⟩ := hf.exists_contDiff_lipschitzWith_dist_lt hη0
-  have hfg_int : |∫ y, g y ∂stdGaussian E - ∫ y, f y ∂stdGaussian E| ≤ η := by
-    rw [← integral_sub hg_lip.integrable_stdGaussian hf.integrable_stdGaussian, ← Real.norm_eq_abs]
-    calc ‖∫ y, (g y - f y) ∂stdGaussian E‖
-        ≤ ∫ y, ‖g y - f y‖ ∂stdGaussian E := norm_integral_le_integral_norm _
-      _ ≤ ∫ _, η ∂stdGaussian E :=
-        integral_mono (hg_lip.integrable_stdGaussian.sub hf.integrable_stdGaussian).norm
-          (integrable_const η) fun y ↦ (hg_dist y).le
-      _ = η := by simp
-  have hsub : {x | t ≤ |f x - ∫ y, f y ∂stdGaussian E|} ⊆
-      {x | t - 2 * η ≤ |g x - ∫ y, g y ∂stdGaussian E|} := by
-    intro x hx
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    have hgx : |g x - f x| < η := by simpa [Real.dist_eq] using hg_dist x
-    have htri : |f x - ∫ y, f y ∂stdGaussian E| ≤
-        |f x - g x| + |g x - ∫ y, g y ∂stdGaussian E| +
-          |∫ y, g y ∂stdGaussian E - ∫ y, f y ∂stdGaussian E| := by
-      calc |f x - ∫ y, f y ∂stdGaussian E|
-          = |(f x - g x) + ((g x - ∫ y, g y ∂stdGaussian E) +
-              (∫ y, g y ∂stdGaussian E - ∫ y, f y ∂stdGaussian E))| := by ring_nf
-        _ ≤ |f x - g x| + |(g x - ∫ y, g y ∂stdGaussian E) +
-              (∫ y, g y ∂stdGaussian E - ∫ y, f y ∂stdGaussian E)| := abs_add_le _ _
-        _ ≤ |f x - g x| + (|g x - ∫ y, g y ∂stdGaussian E| +
-              |∫ y, g y ∂stdGaussian E - ∫ y, f y ∂stdGaussian E|) := by
-          gcongr; exact abs_add_le _ _
-        _ = _ := by ring
-    rw [abs_sub_comm (f x) (g x)] at htri
-    linarith
-  calc (stdGaussian E).real {x | t ≤ |f x - ∫ y, f y ∂stdGaussian E|}
-      ≤ (stdGaussian E).real {x | t - 2 * η ≤ |g x - ∫ y, g y ∂stdGaussian E|} :=
-        measureReal_mono hsub
-    _ ≤ 2 * exp (-2 * (t - 2 * η) ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)) :=
-        measureReal_stdGaussian_setOf_le_abs_sub_integral_le
-          (hg_smooth.of_le (by simp))
-          (fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hg_lip)
-          (by linarith)
+      2 * exp (-2 * t ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)) :=
+  hf.measureReal_stdGaussian_setOf_le_abs_sub_integral_le ht
 
 /-- **Scale-free Gaussian concentration for Lipschitz observables.** For any `K : ℝ≥0`, any
 `K`-Lipschitz function `f : E → ℝ` on a finite-dimensional real inner product space `E`, and any
@@ -185,8 +131,7 @@ theorem measureReal_stdGaussian_setOf_mul_lt_abs_sub_integral_le_of_lipschitz
       simp [hconst]
     rw [hempty, measureReal_empty]
     positivity
-  · have hK : 0 < K := pos_iff_ne_zero.mpr hK0_ne
-    have hsub : {x | (K : ℝ) * s < |f x - ∫ y, f y ∂stdGaussian E|} ⊆
+  · have hsub : {x | (K : ℝ) * s < |f x - ∫ y, f y ∂stdGaussian E|} ⊆
         {x | (K : ℝ) * s ≤ |f x - ∫ y, f y ∂stdGaussian E|} := by
       intro x hx
       rw [Set.mem_ofPred_eq] at hx ⊢
@@ -198,8 +143,7 @@ theorem measureReal_stdGaussian_setOf_mul_lt_abs_sub_integral_le_of_lipschitz
         ≤ (stdGaussian E).real {x | (K : ℝ) * s ≤ |f x - ∫ y, f y ∂stdGaussian E|} :=
           measureReal_mono hsub
       _ ≤ 2 * exp (-2 * ((K : ℝ) * s) ^ 2 / (π ^ 2 * (K : ℝ) ^ 2)) :=
-          measureReal_stdGaussian_setOf_le_abs_sub_integral_le_of_lipschitz hf hK
-            (mul_nonneg K.coe_nonneg hs)
+          hf.measureReal_stdGaussian_setOf_le_abs_sub_integral_le (mul_nonneg K.coe_nonneg hs)
       _ = 2 * exp (-2 * s ^ 2 / π ^ 2) := by rw [heq]
 
 end StdGaussianLipschitz
@@ -242,7 +186,6 @@ theorem measureReal_stdGaussian_setOf_mul_le_abs_norm_comp_sub_integral_le
   set M := ∫ y, ‖J y‖ ∂stdGaussian E
   have hM : 0 ≤ M := integral_nonneg fun _ ↦ norm_nonneg _
   let Lnn : ℝ≥0 := ⟨L, hL.le⟩
-  have hLnn : 0 < Lnn := NNReal.coe_pos.mp hL
   have hlip : LipschitzWith Lnn (fun x : E ↦ ‖J x‖) :=
     LipschitzWith.of_dist_le_mul fun x y ↦ by
       rw [Real.dist_eq, dist_eq_norm]
@@ -254,8 +197,7 @@ theorem measureReal_stdGaussian_setOf_mul_le_abs_norm_comp_sub_integral_le
     rw [hcoe]
     ring
   rw [← heq]
-  exact measureReal_stdGaussian_setOf_le_abs_sub_integral_le_of_lipschitz hlip hLnn
-    (mul_nonneg hδ.le hM)
+  exact hlip.measureReal_stdGaussian_setOf_le_abs_sub_integral_le (mul_nonneg hδ.le hM)
 
 /-- **Milman's Gaussian random operator theorem.** Let `J : E →L[ℝ] F` be a continuous linear map
 from a finite-dimensional real inner product space `E` into a real seminormed space `F` with

@@ -71,6 +71,11 @@ producing uncountable cross-intersecting subfamilies from non-$\sigma$-separated
 - `Forcing.todorcevic_exists_proper_twoStep_crossIntersecting`,
   `Forcing.exists_proper_poset_crossIntersecting`,
   `Forcing.ProperForcingAxiom.exists_uncountable_crossIntersecting`.
+
+## References
+
+* Alan Dow, Klaas Pieter Hart, *$\mathsf{PFA}$ and $\omega_1$-free compact spaces*,
+  arXiv:2104.13698 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ theorem isSigmaSeparated_iff_isModFiniteSigmaSeparated {ι α : Type*} [Countabl
   classical
   refine ⟨IsSigmaSeparated.isModFiniteSigmaSeparated, fun ⟨𝒞, h𝒞cnt, h𝒞⟩ ↦ ?_⟩
   let : Countable 𝒞 := h𝒞cnt.to_subtype
-  let f : 𝒞 × Finset α × Finset α → Set α := fun p ↦ (p.1.1 \ (p.2.1 : Set α)) ∪ (p.2.2 : Set α)
+  let f : 𝒞 × Finset α × Finset α → Set α := fun p ↦ (p.1.val \ (p.2.1 : Set α)) ∪ (p.2.2 : Set α)
   refine ⟨Set.range f, Set.countable_range f, fun i ↦ ?_⟩
   obtain ⟨C, hC𝒞, haC, hbC⟩ := h𝒞 i
   refine ⟨f (⟨C, hC𝒞⟩, hbC.toFinset, haC.toFinset), Set.mem_range_self _, ?_, ?_⟩
@@ -746,18 +751,18 @@ private noncomputable def sepCand {P : Type u} [Preorder P]
       RegularOpenAlgebra (TwoStep (bvCollapseFiber P (CollapseTarget P))))
     (ζ : {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
     (r : ℕ) (j : Fin r)
-    (prev : Fin j.1 → {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
+    (prev : Fin j.val → {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
     (F : Fin r → Finset ℕ) (m : ℕ) :
     RegularOpenAlgebra (TwoStep (bvCollapseFiber P (CollapseTarget P))) :=
   let Ω := (Ordinal.omega 1 : Ordinal.{u}).ToType
   let emb := TwoStep.isCompleteEmbedding_inl (bvCollapseFiber P (CollapseTarget P))
   ⨆ (seq : ℕ → (Fin r → Ω) → RegularOpenAlgebra P),
-    bvCollapseEval ζ.1 ⟨r, seq⟩ ⊓
+    bvCollapseEval ζ.val ⟨r, seq⟩ ⊓
     ⨆ (n : ℕ) (v : Fin r → Ω),
       emb.regularOpenHom (seq n v) ⊓
-      (⨅ i : Fin j.1,
-        crossWithVal a₁ b₁ (v ⟨i.1, i.2.trans j.2⟩) (ih (prev i).1 (prev i).2)) ⊓
-      (⨅ (t : Fin r) (_ : j.1 < t.1) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
+      (⨅ i : Fin j.val,
+        crossWithVal a₁ b₁ (v ⟨i.val, i.isLt.trans j.isLt⟩) (ih (prev i).val (prev i).property)) ⊓
+      (⨅ (t : Fin r) (_ : j.val < t.val) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
       a₁ (v j) m
 
 private structure LusinOrdVal {P : Type u} [Preorder P]
@@ -776,7 +781,7 @@ private structure LusinOrdVal {P : Type u} [Preorder P]
     ∀ (α : (Ordinal.omega 1 : Ordinal.{u}).ToType)
       (ζ : {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
       (r : ℕ) (j : Fin r)
-      (prev : Fin j.1 → {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
+      (prev : Fin j.val → {β : (Ordinal.omega 1 : Ordinal.{u}).ToType // β < ξ})
       (F : Fin r → Finset ℕ),
       val α ≤ (bvSepFactor a₁ b₁ (sepCand a₁ b₁ ξ ih ζ r j prev F) α)ᶜ
 
@@ -798,13 +803,13 @@ private lemma exists_lusinOrdVal {P : Type u} [Preorder P]
   have hSub_cnt : Countable Sub := (Ordinal.countable_Iio_omegaOneToType ξ).to_subtype
   let Idx := Unit ⊕ (Sub ⊕
     Sigma fun ζ : Sub ↦ Sigma fun r : ℕ ↦ Sigma fun j : Fin r ↦
-      (Fin j.1 → Sub) × (Fin r → Finset ℕ))
+      (Fin j.val → Sub) × (Fin r → Finset ℕ))
   have hIdx_cnt : Countable Idx := inferInstance
   have hIdx_ne : Nonempty Idx := ⟨Sum.inl ()⟩
   obtain ⟨eIdx, heIdx⟩ := exists_surjective_nat Idx
   let cOf : Idx → ℕ → RegularOpenAlgebra P₁
     | Sum.inl () => fun _ ↦ ⊥
-    | Sum.inr (Sum.inl β) => a₁ β.1
+    | Sum.inr (Sum.inl β) => a₁ β.val
     | Sum.inr (Sum.inr ⟨ζ, r, j, prev, F⟩) => sepCand a₁ b₁ ξ ih ζ r j prev F
   let c₁ : ℕ → ℕ → RegularOpenAlgebra P₁ := fun k ↦ cOf (eIdx k)
   let factorSup : Ω → RegularOpenAlgebra P₁ :=
@@ -843,18 +848,18 @@ private lemma exists_lusinOrdVal {P : Type u} [Preorder P]
     exact ⟨s, hst₀, α, hξα, hs_compl⟩
   obtain ⟨A, hAD, hA_max⟩ := hD_dense.exists_maxAntichain_subset
   obtain ⟨hA_anti, hA_pre⟩ := isMaxAntichain_compat_iff.mp hA_max
-  choose αWit hαWit_ge hαWit_compl using fun a : A ↦ hAD a.2
+  choose αWit hαWit_ge hαWit_compl using fun a : A ↦ hAD a.property
   let val : Ω → RegularOpenAlgebra P₁ := fun α ↦
-    ⨆ (a : A) (_ : αWit a = α), toRegularOpen a.1
+    ⨆ (a : A) (_ : αWit a = α), toRegularOpen a.val
   have hval_disj : ∀ ⦃α₁ α₂ : Ω⦄, α₁ ≠ α₂ → val α₁ ⊓ val α₂ = ⊥ := fun α₁ α₂ hne ↦ by
     dsimp only [val]
     simp_rw [iSup_inf_eq, inf_iSup_eq]
     refine iSup_eq_bot.mpr fun a₁ ↦ iSup_eq_bot.mpr fun h₁ ↦
       iSup_eq_bot.mpr fun a₂ ↦ iSup_eq_bot.mpr fun h₂ ↦ ?_
-    have ha_ne : a₁.1 ≠ a₂.1 := fun heq ↦
+    have ha_ne : a₁.val ≠ a₂.val := fun heq ↦
       hne (h₁.symm.trans ((congrArg αWit (Subtype.ext heq)).trans h₂))
     exact disjoint_iff.mp (disjoint_toRegularOpen_iff.mpr
-      (isAntichain_compat_iff.mp hA_anti a₁.2 a₂.2 ha_ne))
+      (isAntichain_compat_iff.mp hA_anti a₁.property a₂.property ha_ne))
   have hval_dense : ∀ t₀ : P₁, ∃ s ≤ t₀, ∃ α ≥ ξ, toRegularOpen s ≤ val α := fun t₀ ↦ by
     obtain ⟨a, haA, hca⟩ := isPredense_iff.mp hA_pre t₀
     obtain ⟨s, hst₀, hsa⟩ := compat_iff.mp hca
@@ -871,7 +876,7 @@ private lemma exists_lusinOrdVal {P : Type u} [Preorder P]
     exact toRegularOpen_ne_bot s (le_bot_iff.mp
       ((le_inf hs_sup ((toRegularOpen.monotone hst₀).trans ht₀)).trans_eq inf_compl_eq_bot))
   have hval_sep : ∀ (α : Ω) (ζ : Sub) (r : ℕ) (j : Fin r)
-      (prev : Fin j.1 → Sub) (F : Fin r → Finset ℕ),
+      (prev : Fin j.val → Sub) (F : Fin r → Finset ℕ),
       val α ≤ (bvSepFactor a₁ b₁ (sepCand a₁ b₁ ξ ih ζ r j prev F) α)ᶜ :=
     fun α ζ r j prev F ↦ by
       obtain ⟨k, hk⟩ := heIdx (Sum.inr (Sum.inr ⟨ζ, r, j, prev, F⟩))
@@ -917,7 +922,7 @@ private theorem hasForcedChainCondition_crossCliqueFiber
       (∀ t₀ : P₁, ∃ s ≤ t₀, ∃ α ≥ ξ, toRegularOpen s ≤ G ξ α) ∧
       (⨆ (α : Ω) (_ : ξ ≤ α), G ξ α = ⊤) ∧
       (∀ (α : Ω) (ζ : {β : Ω // β < ξ}) (r : ℕ) (j : Fin r)
-        (prev : Fin j.1 → {β : Ω // β < ξ}) (F : Fin r → Finset ℕ),
+        (prev : Fin j.val → {β : Ω // β < ξ}) (F : Fin r → Finset ℕ),
         G ξ α ≤ (bvSepFactor a₁ b₁ (sepCand a₁ b₁ ξ (fun ζ' _ ↦ G ζ') ζ r j prev F) α)ᶜ) :=
     fun ξ ↦ by
       let L := Classical.choice (exists_lusinOrdVal hdisj₁ hexact₁ ξ (fun ζ' _ ↦ G ζ'))
@@ -964,21 +969,21 @@ private theorem hasForcedChainCondition_crossCliqueFiber
     let MPos : ℕ → Set P := fun n ↦
       {p : P | ∃ hp : p ∈ M n, MatchPat (ePat n) ⟨p, F₀.res (hM_le n p hp) uStar⟩}
     choose hpM ηWit domWit hcardWit yWit hMatchWit hPatWit using
-      fun (n : ℕ) (u : MPos n) ↦ u.2
+      fun (n : ℕ) (u : MPos n) ↦ u.property
     let seqP : ℕ → (Fin k → Ω) → RegularOpenAlgebra P := fun n v ↦
-      ⨆ (u : MPos n) (_ : yWit n u = v), toRegularOpen u.1
+      ⨆ (u : MPos n) (_ : yWit n u = v), toRegularOpen u.val
     let qStar : P₁ := ⟨r₂.fst, uStar⟩
     have hqStar_r₂ : qStar ≤ r₂ := ⟨le_rfl, huStar.trans_eq (F₀.res_refl r₂.fst r₂.snd).symm⟩
     obtain ⟨r₄, hr₄qStar, ζStar, hr₄_eval⟩ :=
       exists_le_bvCollapseEval qStar ⟨k, seqP⟩
     let Rbnd : ℕ → P → Ω → Prop := fun n p γ ↦
-      (∃ u : MPos n, p ≤ u.1 ∧ ηWit n u < γ) ∨ ∀ u : MPos n, ¬ Compat p u.1
+      (∃ u : MPos n, p ≤ u.val ∧ ηWit n u < γ) ∨ ∀ u : MPos n, ¬ Compat p u.val
     have hRbnd_persist : ∀ n {p q : P} {γ : Ω}, q ≤ p → Rbnd n p γ → Rbnd n q γ :=
       fun _ {_ _ _} hqp hR ↦ hR.elim
         (fun ⟨u, hp, hlt⟩ ↦ Or.inl ⟨u, hqp.trans hp, hlt⟩)
         fun hnc ↦ Or.inr fun u hc ↦ hnc u (hc.of_le_left hqp)
     have hRbnd_dense : ∀ n (p : P), ∃ q ≤ p, ∃ γ : Ω, Rbnd n q γ := fun n p ↦ by
-      by_cases hex : ∃ u : MPos n, Compat p u.1
+      by_cases hex : ∃ u : MPos n, Compat p u.val
       · obtain ⟨u, hc⟩ := hex
         obtain ⟨q, hqp, hqu⟩ := compat_iff.mp hc
         exact ⟨q, hqp, Ordinal.omegaOneSucc (ηWit n u),
@@ -1004,12 +1009,12 @@ private theorem hasForcedChainCondition_crossCliqueFiber
     -- Finite induction on `j = 0, ..., k`
     have hInd : ∀ j : ℕ, j ≤ k →
         ∀ (q : P₁), q ≤ r₅ → ∀ F : Fin k → Finset ℕ,
-          (∀ (t : Fin k), j ≤ t.1 → ∀ m' ∈ F t, toRegularOpen q ≤ a₁ (y_η t) m') →
+          (∀ (t : Fin k), j ≤ t.val → ∀ m' ∈ F t, toRegularOpen q ≤ a₁ (y_η t) m') →
           ∃ (q' : P₁), q' ≤ q ∧ ∃ (n : ℕ) (u : MPos n),
-            q' ≤ ⟨u.1, F₀.res (hM_le n u.1 (hpM n u)) uStar⟩ ∧
-            (∀ (i : Fin k), i.1 < j →
+            q' ≤ ⟨u.val, F₀.res (hM_le n u.val (hpM n u)) uStar⟩ ∧
+            (∀ (i : Fin k), i.val < j →
               toRegularOpen q' ≤ crossPair a₁ b₁ (yWit n u i) (y_η i)) ∧
-            (∀ (t : Fin k), j ≤ t.1 → ∀ m' ∈ F t,
+            (∀ (t : Fin k), j ≤ t.val → ∀ m' ∈ F t,
               toRegularOpen q' ≤ a₁ (yWit n u t) m') := by
       intro j
       induction j with
@@ -1035,7 +1040,7 @@ private theorem hasForcedChainCondition_crossCliqueFiber
             exact fun idx m hmF ↦
               (toRegularOpen.monotone hq'q).trans (hF idx (Nat.zero_le _) m hmF)
         let u : MPos n := ⟨a, haM, ha_pos⟩
-        refine ⟨q', hq'q, n, u, hq'qa, fun i hi ↦ False.elim (Nat.not_lt_zero i.1 hi),
+        refine ⟨q', hq'q, n, u, hq'qa, fun i hi ↦ False.elim (Nat.not_lt_zero i.val hi),
           fun t _ m' hm' ↦ ?_⟩
         have hmF : m' ∈ ePat n t := hn.symm ▸ hm'
         exact (toRegularOpen.monotone hq'qa).trans (hPatWit n u t m' hmF)
@@ -1045,9 +1050,9 @@ private theorem hasForcedChainCondition_crossCliqueFiber
         let jFin : Fin k := ⟨j, hj⟩
         let ξ_j : Ω := (dom_η \ R).orderEmbOfFin hcard_η jFin
         let ζSub : {β : Ω // β < ξ_j} := ⟨ζStar, hζ_lt_pet jFin⟩
-        let prev : Fin jFin.1 → {β : Ω // β < ξ_j} := fun i ↦
-          ⟨(dom_η \ R).orderEmbOfFin hcard_η ⟨i.1, i.2.trans hj⟩,
-            ((dom_η \ R).orderEmbOfFin hcard_η).strictMono (Fin.mk_lt_mk.mpr i.2)⟩
+        let prev : Fin jFin.val → {β : Ω // β < ξ_j} := fun i ↦
+          ⟨(dom_η \ R).orderEmbOfFin hcard_η ⟨i.val, i.isLt.trans hj⟩,
+            ((dom_η \ R).orderEmbOfFin hcard_η).strictMono (Fin.mk_lt_mk.mpr i.isLt)⟩
         let C := sepCand a₁ b₁ ξ_j (fun ζ' _ ↦ G ζ') ζSub k jFin prev F
         have hClaimA : toRegularOpen q ≤ ⨅ m : ℕ, a₁ (y_η jFin) m ⇨ C m := by
           refine le_iInf fun m ↦ le_himp_iff.mpr ?_
@@ -1058,7 +1063,7 @@ private theorem hasForcedChainCondition_crossCliqueFiber
           obtain ⟨s₁, hs₁s₀, hs₁q⟩ := compat_iff.mp
             ((toRegularOpen_le_iff.mp ((hs₀.trans inf_le_left).trans inf_le_left)) s₀ le_rfl)
           let F' : Fin k → Finset ℕ := fun t ↦ if t = jFin then {m} else F t
-          have hF' : ∀ (t : Fin k), j ≤ t.1 → ∀ m' ∈ F' t,
+          have hF' : ∀ (t : Fin k), j ≤ t.val → ∀ m' ∈ F' t,
               toRegularOpen s₁ ≤ a₁ (y_η t) m' := fun t hjt m' hm' ↦ by
             dsimp only [F'] at hm'
             by_cases htj : t = jFin
@@ -1068,29 +1073,29 @@ private theorem hasForcedChainCondition_crossCliqueFiber
               exact (toRegularOpen.monotone hs₁s₀).trans
                 ((hs₀.trans inf_le_left).trans inf_le_right)
             · rw [ite_eq_right htj] at hm'
-              have hj1t : j + 1 ≤ t.1 :=
+              have hj1t : j + 1 ≤ t.val :=
                 Nat.succ_le_of_lt (lt_of_le_of_ne hjt fun h ↦ htj (Fin.ext h.symm))
               exact (toRegularOpen.monotone hs₁q).trans (hF t hj1t m' hm')
           obtain ⟨q', hq's₁, n, u, hq'qa, hcross_lt, ha_ge⟩ :=
             ih hj.le s₁ (hs₁q.trans hqr₅) F' hF'
           have hq'_r₅ : q' ≤ r₅ := (hq's₁.trans hs₁q).trans hqr₅
           have hq'_seq : toRegularOpen q' ≤ emb₀.regularOpenHom (seqP n (yWit n u)) := by
-            have hqa_inl : (⟨u.1, F₀.res (hM_le n u.1 (hpM n u)) uStar⟩ : P₁) ≤
-                TwoStep.inl F₀ u.1 := ⟨le_rfl, le_top.trans_eq (F₀.res_top le_rfl).symm⟩
-            have hu_seq : toRegularOpen u.1 ≤ seqP n (yWit n u) :=
+            have hqa_inl : (⟨u.val, F₀.res (hM_le n u.val (hpM n u)) uStar⟩ : P₁) ≤
+                TwoStep.inl F₀ u.val := ⟨le_rfl, le_top.trans_eq (F₀.res_top le_rfl).symm⟩
+            have hu_seq : toRegularOpen u.val ≤ seqP n (yWit n u) :=
               le_iSup₂_of_le u rfl le_rfl
             exact ((toRegularOpen.monotone (hq'qa.trans hqa_inl)).trans
-              (emb₀.toRegularOpen_le_regularOpenHom u.1)).trans
+              (emb₀.toRegularOpen_le_regularOpenHom u.val)).trans
               (OrderHomClass.mono emb₀.regularOpenHom hu_seq)
           have hq'_C : toRegularOpen q' ≤ C m := by
             refine le_iSup_of_le seqP (le_inf ((toRegularOpen.monotone hq'_r₅).trans hr₅_eval) ?_)
             refine le_iSup₂_of_le n (yWit n u)
               (le_inf (le_inf (le_inf hq'_seq ?_) ?_) ?_)
             · refine le_iInf fun i ↦ ?_
-              let iFin : Fin k := ⟨i.1, i.2.trans hj⟩
+              let iFin : Fin k := ⟨i.val, i.isLt.trans hj⟩
               exact le_crossWithVal_of_le
                 ((toRegularOpen.monotone hq'_r₅).trans (hm_η.2.2.1 iFin))
-                (hcross_lt iFin i.2)
+                (hcross_lt iFin i.isLt)
             · refine le_iInf fun t ↦ le_iInf fun hjt ↦ le_iInf fun m' ↦ le_iInf fun hm' ↦ ?_
               have htj : t ≠ jFin := fun h ↦ (ne_of_gt hjt) (congrArg Fin.val h)
               have hmF' : m' ∈ F' t := by dsimp only [F']; rwa [ite_eq_right htj]
@@ -1115,9 +1120,9 @@ private theorem hasForcedChainCondition_crossCliqueFiber
         have hex_seq : ∃ (n : ℕ) (v : Fin k → Ω),
             (toRegularOpen q ⊓ b₁ (y_η jFin) m) ⊓
               (emb₀.regularOpenHom (seqP n v) ⊓
-                (⨅ i : Fin jFin.1,
-                  crossWithVal a₁ b₁ (v ⟨i.1, i.2.trans hj⟩) (G (prev i).1)) ⊓
-                (⨅ (t : Fin k) (_ : jFin.1 < t.1) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
+                (⨅ i : Fin jFin.val,
+                  crossWithVal a₁ b₁ (v ⟨i.val, i.isLt.trans hj⟩) (G (prev i).val)) ⊓
+                (⨅ (t : Fin k) (_ : jFin.val < t.val) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
                 a₁ (v jFin) m) ≠ ⊥ := by
           by_contra! hall
           refine hm_ne ?_
@@ -1129,33 +1134,33 @@ private theorem hasForcedChainCondition_crossCliqueFiber
             exact le_bot_iff.mp ((inf_le_inf_left _ inf_le_right).trans_eq (hall n v))
           · have hne_pair : (⟨k, seq⟩ : CollapseTarget P) ≠ ⟨k, seqP⟩ :=
               fun h ↦ hseq (eq_of_heq (Sigma.mk.inj h).2)
-            have hq_ev : toRegularOpen q ≤ bvCollapseEval ζSub.1 ⟨k, seqP⟩ :=
+            have hq_ev : toRegularOpen q ≤ bvCollapseEval ζSub.val ⟨k, seqP⟩ :=
               (toRegularOpen.monotone hqr₅).trans hr₅_eval
-            have hdisj_ev : toRegularOpen q ⊓ bvCollapseEval ζSub.1 ⟨k, seq⟩ = ⊥ :=
+            have hdisj_ev : toRegularOpen q ⊓ bvCollapseEval ζSub.val ⟨k, seq⟩ = ⊥ :=
               le_bot_iff.mp ((inf_le_inf_right _ hq_ev).trans_eq
-                (bvCollapseEval_inf_eq_bot_of_ne ζSub.1 hne_pair.symm))
+                (bvCollapseEval_inf_eq_bot_of_ne ζSub.val hne_pair.symm))
             exact le_bot_iff.mp
               ((le_inf (inf_le_left.trans inf_le_left)
                 (inf_le_right.trans inf_le_left)).trans_eq hdisj_ev)
         obtain ⟨n, v, hnv_ne⟩ := hex_seq
         let restOf : (Fin k → Ω) → RegularOpenAlgebra P₁ := fun v' ↦
-          (⨅ i : Fin jFin.1,
-            crossWithVal a₁ b₁ (v' ⟨i.1, i.2.trans hj⟩) (G (prev i).1)) ⊓
-          (⨅ (t : Fin k) (_ : jFin.1 < t.1) (m' : ℕ) (_ : m' ∈ F t), a₁ (v' t) m') ⊓
+          (⨅ i : Fin jFin.val,
+            crossWithVal a₁ b₁ (v' ⟨i.val, i.isLt.trans hj⟩) (G (prev i).val)) ⊓
+          (⨅ (t : Fin k) (_ : jFin.val < t.val) (m' : ℕ) (_ : m' ∈ F t), a₁ (v' t) m') ⊓
           a₁ (v' jFin) m
         have hex_u : ∃ (u : MPos n), v = yWit n u ∧
             ((toRegularOpen q ⊓ b₁ (y_η jFin) m) ⊓ restOf v) ⊓
-              emb₀.regularOpenHom (toRegularOpen u.1) ≠ ⊥ := by
+              emb₀.regularOpenHom (toRegularOpen u.val) ≠ ⊥ := by
           by_contra! hall
           refine hnv_ne ?_
           have hseq_map : emb₀.regularOpenHom (seqP n v) =
-              ⨆ (u : MPos n) (_ : yWit n u = v), emb₀.regularOpenHom (toRegularOpen u.1) := by
+              ⨆ (u : MPos n) (_ : yWit n u = v), emb₀.regularOpenHom (toRegularOpen u.val) := by
             simp only [seqP, map_iSup]
           have hreassoc : (toRegularOpen q ⊓ b₁ (y_η jFin) m) ⊓
               (emb₀.regularOpenHom (seqP n v) ⊓
-                (⨅ i : Fin jFin.1,
-                  crossWithVal a₁ b₁ (v ⟨i.1, i.2.trans hj⟩) (G (prev i).1)) ⊓
-                (⨅ (t : Fin k) (_ : jFin.1 < t.1) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
+                (⨅ i : Fin jFin.val,
+                  crossWithVal a₁ b₁ (v ⟨i.val, i.isLt.trans hj⟩) (G (prev i).val)) ⊓
+                (⨅ (t : Fin k) (_ : jFin.val < t.val) (m' : ℕ) (_ : m' ∈ F t), a₁ (v t) m') ⊓
                 a₁ (v jFin) m) =
               ((toRegularOpen q ⊓ b₁ (y_η jFin) m) ⊓ restOf v) ⊓
                 emb₀.regularOpenHom (seqP n v) := by
@@ -1168,18 +1173,18 @@ private theorem hasForcedChainCondition_crossCliqueFiber
         obtain ⟨w₁, hw₁w₀, hw₁q⟩ := compat_iff.mp
           ((toRegularOpen_le_iff.mp
             (((hw₀.trans inf_le_left).trans inf_le_left).trans inf_le_left)) w₀ le_rfl)
-        have hw₁_hom : toRegularOpen w₁ ≤ emb₀.regularOpenHom (toRegularOpen u.1) :=
+        have hw₁_hom : toRegularOpen w₁ ≤ emb₀.regularOpenHom (toRegularOpen u.val) :=
           (toRegularOpen.monotone hw₁w₀).trans (hw₀.trans inf_le_right)
         have hw₁_inl : w₁ ≤ TwoStep.inl F₀ w₁.fst :=
           ⟨le_rfl, le_top.trans_eq (F₀.res_top le_rfl).symm⟩
         have hw₁_fst_hom : toRegularOpen w₁ ≤ emb₀.regularOpenHom (toRegularOpen w₁.fst) :=
           (toRegularOpen.monotone hw₁_inl).trans (emb₀.toRegularOpen_le_regularOpenHom w₁.fst)
-        have hc_wu : Compat w₁.fst u.1 := by
+        have hc_wu : Compat w₁.fst u.val := by
           by_contra hnc
-          have h0 : toRegularOpen w₁.fst ⊓ toRegularOpen u.1 = ⊥ :=
+          have h0 : toRegularOpen w₁.fst ⊓ toRegularOpen u.val = ⊥ :=
             disjoint_iff.mp (disjoint_toRegularOpen_iff.mpr hnc)
           have hle : toRegularOpen w₁ ≤
-              emb₀.regularOpenHom (toRegularOpen w₁.fst ⊓ toRegularOpen u.1) :=
+              emb₀.regularOpenHom (toRegularOpen w₁.fst ⊓ toRegularOpen u.val) :=
             (le_inf hw₁_fst_hom hw₁_hom).trans_eq (map_inf emb₀.regularOpenHom _ _).symm
           rw [h0, map_bot] at hle
           exact toRegularOpen_ne_bot w₁ (le_bot_iff.mp hle)
@@ -1189,11 +1194,11 @@ private theorem hasForcedChainCondition_crossCliqueFiber
         have hq_next_q : q_next ≤ q := hq_next_w₁.trans hw₁q
         have hq_next_w₀ : q_next ≤ w₀ := hq_next_w₁.trans hw₁w₀
         have hw₁_qStar : w₁ ≤ qStar := (hw₁q.trans hqr₅).trans hr₅_qStar
-        let qa : P₁ := ⟨u.1, F₀.res (hM_le n u.1 (hpM n u)) uStar⟩
+        let qa : P₁ := ⟨u.val, F₀.res (hM_le n u.val (hpM n u)) uStar⟩
         have hq_next_qa : q_next ≤ qa :=
           ⟨hp'u, ((F₀.res hp'w₁).monotone hw₁_qStar.2).trans_eq
             ((F₀.res_trans hp'w₁ hw₁_qStar.1 uStar).trans
-              (F₀.res_trans hp'u (hM_le n u.1 (hpM n u)) uStar).symm)⟩
+              (F₀.res_trans hp'u (hM_le n u.val (hpM n u)) uStar).symm)⟩
         have hq_next_b : toRegularOpen q_next ≤ b₁ (y_η jFin) m :=
           (toRegularOpen.monotone hq_next_w₀).trans
             (((hw₀.trans inf_le_left).trans inf_le_left).trans inf_le_right)
@@ -1201,7 +1206,7 @@ private theorem hasForcedChainCondition_crossCliqueFiber
           (toRegularOpen.monotone hq_next_w₀).trans ((hw₀.trans inf_le_left).trans inf_le_right)
         refine ⟨q_next, hq_next_q, n, u, hq_next_qa, fun i hi ↦ ?_, fun t hjt m' hm' ↦ ?_⟩
         · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi_lt | hi_eq
-          · let iSub : Fin jFin.1 := ⟨i.1, hi_lt⟩
+          · let iSub : Fin jFin.val := ⟨i.val, hi_lt⟩
             have hcw : toRegularOpen q_next ≤
                 crossWithVal a₁ b₁ (yWit n u i) (G ((dom_η \ R).orderEmbOfFin hcard_η i)) :=
               (hq_next_rest.trans (inf_le_left.trans inf_le_left)).trans (iInf_le _ iSub)
@@ -1217,9 +1222,9 @@ private theorem hasForcedChainCondition_crossCliqueFiber
             (iInf_le_of_le t (iInf_le_of_le (Nat.lt_of_succ_le hjt)
               (iInf_le_of_le m' (iInf_le _ hm'))))
     obtain ⟨qFinal, hqFinal_r₅, n, u, hqFinal_qa, hdiag, _⟩ :=
-      hInd k le_rfl r₅ le_rfl (fun _ ↦ ∅) (fun t ht ↦ False.elim (not_lt_of_ge ht t.2))
+      hInd k le_rfl r₅ le_rfl (fun _ ↦ ∅) (fun t ht ↦ False.elim (not_lt_of_ge ht t.isLt))
     obtain ⟨s_p, hs_p, γ, hγA, hRs⟩ := hAbnd n qFinal.fst ((hqFinal_r₅.trans hr₅r₄').1)
-    have hs_u : s_p ≤ u.1 := hs_p.trans hqFinal_qa.1
+    have hs_u : s_p ≤ u.val := hs_p.trans hqFinal_qa.1
     have hη_lt : ηWit n u < η := by
       rcases hRs with ⟨u', hsu', hlt_γ⟩ | hnc
       · have hu'_eq : u' = u := Subtype.ext <| by
@@ -1233,7 +1238,7 @@ private theorem hasForcedChainCondition_crossCliqueFiber
       (hqFinal_r₅.trans hr₅_qStar).trans (hqStar_r₂.trans (hr₂r₁.trans hr₁t₀))
     exact ⟨qFinal, hqFinal_t₀, eOrd (ηWit n u), eOrd η, eOrd.injective.ne hη_lt.ne,
       compat_of_matchesCrossBox (fun ξ ↦ (hG_spec ξ).1) hqFinal_t₀
-        ((hMatchWit n u).mono hqFinal_qa) (hm_η.mono hqFinal_r₅) (fun i ↦ hdiag i i.2)⟩
+        ((hMatchWit n u).mono hqFinal_qa) (hm_η.mono hqFinal_r₅) (fun i ↦ hdiag i i.isLt)⟩
 
 /-- **Todorčević's Cross-Intersecting Proper Two-Step Forcing Theorem** (S. Todorčević; I. Farah,
 *Analytic Quotients: Theory of Liftings for Quotients over Analytic Ideals on the Integers*, Mem.

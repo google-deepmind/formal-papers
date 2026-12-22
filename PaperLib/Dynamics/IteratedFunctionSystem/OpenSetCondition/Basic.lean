@@ -384,7 +384,7 @@ theorem continuous_simCodingMap [Finite ι] [Nonempty ι] [TopologicalSpace ι]
         ⋂ k : Fin (seqRestrict ω N).length,
           (fun y : ℕ → ι ↦ y k) ⁻¹' {(seqRestrict ω N)[k]} by
       ext y; simp [PiNat.mem_wordCylinder_iff, Fin.forall_iff]]
-    exact isOpen_iInter_of_finite fun k ↦ (isOpen_discrete _).preimage (continuous_apply k.1)
+    exact isOpen_iInter_of_finite fun k ↦ (isOpen_discrete _).preimage (continuous_apply k.val)
   have hω_mem : ω ∈ PiNat.wordCylinder (seqRestrict ω N) := PiNat.mem_wordCylinder_iff.mpr
     fun k hk ↦ (seqRestrict_getElem (by simpa [length_seqRestrict] using hk)).symm
   refine Filter.mem_of_superset (hcyl_open.mem_nhds hω_mem) fun τ hτ ↦ ?_
@@ -424,7 +424,7 @@ theorem measurable_simCodingMap [Finite ι] [Nonempty ι] [MeasurableSpace ι]
   rw [show PiNat.wordCylinder w =
       ⋂ k : Fin w.length, (fun y : ℕ → ι ↦ y k) ⁻¹' {w[k]} by
     ext y; simp [PiNat.mem_wordCylinder_iff, Fin.forall_iff]]
-  exact MeasurableSet.iInter fun k ↦ (measurable_pi_apply k.1) MeasurableSet.of_discrete
+  exact MeasurableSet.iInter fun k ↦ (measurable_pi_apply k.val) MeasurableSet.of_discrete
 
 /-- Agreement between `Dynamics.simCodingMap` and `Dynamics.affineSimCodingMap`. -/
 theorem simCodingMap_affineSimIFS [Finite ι] {r t : ι → ℝ}
@@ -588,7 +588,7 @@ private lemma bernoulliSymMeasure_eq_sum_map_seqPrepend [Fintype ι] [Measurable
       (fun _ _ ↦ rfl)
   rw [finset_sum_measure_apply]; simp only [smul_apply, smul_eq_mul]
   simp_rw [Measure.map_apply (measurable_seqPrepend' _)
-    (MeasurableSet.pi s.countable_toSet fun n _ ↦ hu n), hpre]
+    (MeasurableSet.pi s.countable_toSet fun n hn ↦ hu n hn), hpre]
   by_cases h0 : 0 ∈ s
   · simp only [h0, ↓reduceIte]
     have hterm : ∀ i : ι, ENNReal.ofReal (p i) * bernoulliSymMeasure p
@@ -596,18 +596,21 @@ private lemma bernoulliSymMeasure_eq_sum_map_seqPrepend [Fintype ι] [Measurable
         (ENNReal.ofReal (p i) * (if i ∈ u 0 then 1 else 0)) * ∏ k ∈ s', μ₀ (u (k + 1)) :=
       fun i ↦ by
         split_ifs
-        · rw [mul_one, bernoulliSymMeasure_def, Measure.infinitePi_pi _ fun k _ ↦ hu (k + 1)]
+        · rw [mul_one, bernoulliSymMeasure_def,
+            Measure.infinitePi_pi _ fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk)]
         · simp
     simp_rw [hterm, ← Finset.sum_mul, hprod_s']
     rw [show (∑ i : ι, ENNReal.ofReal (p i) * if i ∈ u 0 then (1 : ℝ≥0∞) else 0) =
           μ₀ (u 0) by
         change _ = (∑ i : ι, ENNReal.ofReal (p i) • Measure.dirac i) (u 0)
-        rw [finset_sum_measure_apply]; simp [Measure.dirac_apply' _ (hu 0), Set.indicator_apply],
+        rw [finset_sum_measure_apply]
+        simp [Measure.dirac_apply' _ (hu 0 h0), Set.indicator_apply],
       Finset.mul_prod_erase s (fun n ↦ μ₀ (u n)) h0]
   · simp only [h0, ↓reduceIte]
     rw [← Finset.sum_mul, show (∑ i : ι, ENNReal.ofReal (p i)) = 1 by
         rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp0 i), hp1, ENNReal.ofReal_one],
-      one_mul, bernoulliSymMeasure_def, Measure.infinitePi_pi _ (fun k _ ↦ hu (k + 1)), hprod_s',
+      one_mul, bernoulliSymMeasure_def,
+      Measure.infinitePi_pi _ (fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk)), hprod_s',
       Finset.erase_eq_of_notMem h0]
 
 /-- Iterated cylinder decomposition of `Dynamics.bernoulliSymMeasure` over length-$n$ words. -/

@@ -54,6 +54,11 @@ characteristic different from `2` (Slowik's theorem and general poset involution
   `Matrix.card_upperTriangularGroup_sq_eq_one`: parity-binomial grouping and Slowik's closed-form
   enumeration of involutions in `T_n(K)` and `B_n(K)`, together with concrete witnesses for `n = 2`
   and `n = 3` chains and the four-element diamond poset `Bool × Bool` over `ZMod 3`.
+
+## References
+
+* Ivan Gargate, Michael Gargate, *Involutions on Incidence Algebras of Finite Posets*,
+  arXiv:1907.06805 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +82,8 @@ def chainRingEquiv (n : ℕ) (R : Type*) [Ring R] :
     IncidenceAlgebra R (Fin n) ≃+* Matrix.upperTriangularSubring (Fin n) R where
   toFun f := ⟨Matrix.of f, Matrix.mem_upperTriangularSubring.mpr
     fun _ _ hji ↦ f.eq_zero_of_not_le' (not_le.mpr hji)⟩
-  invFun M := ⟨M.1, fun _ _ hab ↦ (Matrix.mem_upperTriangularSubring.mp M.2) (not_le.mp hab)⟩
+  invFun M := ⟨M.val, fun _ _ hab ↦ (Matrix.mem_upperTriangularSubring.mp M.property)
+      (not_le.mp hab)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' f g := by
@@ -113,25 +119,26 @@ upper-triangular general linear group `TauCeti.upperTriangularGroup (Fin n) R`. 
 def chainUnitsMulEquiv (n : ℕ) (R : Type*) [CommRing R] :
     (IncidenceAlgebra R (Fin n))ˣ ≃* TauCeti.upperTriangularGroup (Fin n) R where
   toFun u :=
-    ⟨{ val := (chainRingEquiv n R u.1 : Matrix (Fin n) (Fin n) R)
-       inv := (chainRingEquiv n R u⁻¹.1 : Matrix (Fin n) (Fin n) R)
+    ⟨{ val := (chainRingEquiv n R u.val : Matrix (Fin n) (Fin n) R)
+       inv := (chainRingEquiv n R u⁻¹.val : Matrix (Fin n) (Fin n) R)
        val_inv := by
-         have h := congrArg Subtype.val ((chainRingEquiv n R).map_mul u.1 u⁻¹.1)
+         have h := congrArg Subtype.val ((chainRingEquiv n R).map_mul u.val u⁻¹.val)
          simpa [u.mul_inv] using h.symm
        inv_val := by
-         have h := congrArg Subtype.val ((chainRingEquiv n R).map_mul u⁻¹.1 u.1)
+         have h := congrArg Subtype.val ((chainRingEquiv n R).map_mul u⁻¹.val u.val)
          simpa [u.inv_mul] using h.symm },
       TauCeti.UpperTriangularGroup.mem_iff.mpr
-        (Matrix.mem_upperTriangularSubring.mp (chainRingEquiv n R u.1).2)⟩
+        (Matrix.mem_upperTriangularSubring.mp (chainRingEquiv n R u.val).property)⟩
   invFun g :=
     { val := (chainRingEquiv n R).symm
         ⟨((g : GL (Fin n) R) : Matrix (Fin n) (Fin n) R),
-          Matrix.mem_upperTriangularSubring.mpr (TauCeti.UpperTriangularGroup.mem_iff.mp g.2)⟩
+          Matrix.mem_upperTriangularSubring.mpr
+              (TauCeti.UpperTriangularGroup.mem_iff.mp g.property)⟩
       inv := (chainRingEquiv n R).symm
         ⟨(((g⁻¹ : TauCeti.upperTriangularGroup (Fin n) R) : GL (Fin n) R) :
           Matrix (Fin n) (Fin n) R),
           Matrix.mem_upperTriangularSubring.mpr
-            (TauCeti.UpperTriangularGroup.mem_iff.mp (g⁻¹).2)⟩
+            (TauCeti.UpperTriangularGroup.mem_iff.mp (g⁻¹).property)⟩
       val_inv := by
         rw [← (chainRingEquiv n R).symm.map_mul]
         convert (chainRingEquiv n R).symm.map_one
@@ -147,7 +154,7 @@ def chainUnitsMulEquiv (n : ℕ) (R : Type*) [CommRing R] :
   map_mul' u v := by
     apply Subtype.ext
     apply Units.ext
-    exact congrArg Subtype.val ((chainRingEquiv n R).map_mul u.1 v.1)
+    exact congrArg Subtype.val ((chainRingEquiv n R).map_mul u.val v.val)
 
 /-- Definitional matrix form of `IncidenceAlgebra.chainUnitsMulEquiv`. -/
 theorem chainUnitsMulEquiv_def (n : ℕ) (R : Type*) [CommRing R]
@@ -709,14 +716,14 @@ noncomputable def involutionFiberFun (K α : Type*) [Field K] [Fintype α] [Part
       if hd : d x = d y then
         -(2 * signDiag K d x)⁻¹ *
           ∑ z ∈ (Finset.Ioo x y).attach,
-            let hz := Finset.mem_Ioo.1 z.2
-            have : #(Finset.Icc x z.1) < #(Finset.Icc x y) :=
+            let hz := Finset.mem_Ioo.1 z.property
+            have : #(Finset.Icc x z.val) < #(Finset.Icc x y) :=
               Finset.card_lt_card
                 (Finset.Icc_ssubset_Icc_right (hz.1.le.trans hz.2.le) le_rfl hz.2)
-            have : #(Finset.Icc z.1 y) < #(Finset.Icc x y) :=
+            have : #(Finset.Icc z.val y) < #(Finset.Icc x y) :=
               Finset.card_lt_card
                 (Finset.Icc_ssubset_Icc_left (hz.1.le.trans hz.2.le) hz.1 le_rfl)
-            involutionFiberFun K α d c x z.1 * involutionFiberFun K α d c z.1 y
+            involutionFiberFun K α d c x z.val * involutionFiberFun K α d c z.val y
       else
         c ⟨(x, y), mem_oppositeSignPairs.2 ⟨hxy, hd⟩⟩
     else 0
@@ -739,7 +746,7 @@ theorem involutionFiberFun_apply (K α : Type*) [Field K] [Fintype α] [PartialO
   rw [involutionFiberFun]
   have hsum :
       (∑ z ∈ (Finset.Ioo x y).attach,
-        involutionFiberFun K α d c x z.1 * involutionFiberFun K α d c z.1 y) =
+        involutionFiberFun K α d c x z.val * involutionFiberFun K α d c z.val y) =
       ∑ z ∈ Finset.Ioo x y,
         involutionFiberFun K α d c x z * involutionFiberFun K α d c z y :=
     Finset.sum_attach (Finset.Ioo x y)
@@ -800,16 +807,16 @@ noncomputable def involutionFiberEquiv (K α : Type*) [Field K] (h2 : (2 : K) �
     (d : α → Bool) :
     {g : IncidenceAlgebra K α // g ^ 2 = 1 ∧ ∀ x, g x x = signDiag K d x} ≃
       (oppositeSignPairs α d → K) where
-  toFun g p := g.1 p.1.1 p.1.2
+  toFun g p := g.val p.val.1 p.val.2
   invFun c :=
     ⟨involutionFiber K α d c,
       involutionFiber_sq_eq_one K α h2 d c,
       fun x ↦ by simp⟩
   left_inv g := by
     ext x y _
-    change involutionFiberFun K α d (fun p ↦ g.1 p.1.1 p.1.2) x y = g.1 x y
+    change involutionFiberFun K α d (fun p ↦ g.val p.val.1 p.val.2) x y = g.val x y
     suffices h : ∀ n : ℕ, ∀ u v : α, #(Icc u v) = n →
-        involutionFiberFun K α d (fun p ↦ g.1 p.1.1 p.1.2) u v = g.1 u v from
+        involutionFiberFun K α d (fun p ↦ g.val p.val.1 p.val.2) u v = g.val u v from
       h #(Icc x y) x y rfl
     intro n
     induction n using Nat.strong_induction_on with
@@ -818,10 +825,10 @@ noncomputable def involutionFiberEquiv (K α : Type*) [Field K] (h2 : (2 : K) �
       rw [involutionFiberFun_apply]
       split_ifs with huv hlt hd
       · subst huv
-        exact (g.2.2 u).symm
-      · have hdiag : g.1 u u = g.1 v v := by
-          simp only [g.2.2 u, g.2.2 v, signDiag_apply, hd]
-        rw [((sq_eq_one_iff h2 g.1).mp g.2.1).2 u v hlt hdiag, g.2.2 u]
+        exact (g.property.2 u).symm
+      · have hdiag : g.val u u = g.val v v := by
+          simp only [g.property.2 u, g.property.2 v, signDiag_apply, hd]
+        rw [((sq_eq_one_iff h2 g.val).mp g.property.1).2 u v hlt hdiag, g.property.2 u]
         congr 1
         refine sum_congr rfl fun z hz ↦ ?_
         have hz' := mem_Ioo.mp hz
@@ -832,7 +839,7 @@ noncomputable def involutionFiberEquiv (K α : Type*) [Field K] (h2 : (2 : K) �
         rw [ih #(Icc u z) hlt1 u z rfl, ih #(Icc z v) hlt2 z v rfl]
       · rfl
       · have hle : ¬ u ≤ v := fun h ↦ (eq_or_lt_of_le h).elim huv hlt
-        exact (apply_eq_zero_of_not_le hle g.1).symm
+        exact (apply_eq_zero_of_not_le hle g.val).symm
   right_inv c := by
     ext ⟨⟨x, y⟩, hp⟩
     obtain ⟨hxy, hd⟩ := mem_oppositeSignPairs.mp hp
@@ -845,7 +852,7 @@ theorem involutionFiberEquiv_def (K α : Type*) [Field K] (h2 : (2 : K) ≠ 0)
     (d : α → Bool)
     (g : {g : IncidenceAlgebra K α // g ^ 2 = 1 ∧ ∀ x, g x x = signDiag K d x}) :
     (involutionFiberEquiv K α h2 d g : oppositeSignPairs α d → K) =
-      fun p ↦ g.1 p.1.1 p.1.2 := rfl
+      fun p ↦ g.val p.val.1 p.val.2 := rfl
 
 /-- Entrywise evaluation of `IncidenceAlgebra.involutionFiberEquiv`. -/
 theorem involutionFiberEquiv_apply (K α : Type*) [Field K] (h2 : (2 : K) ≠ 0)
@@ -853,13 +860,13 @@ theorem involutionFiberEquiv_apply (K α : Type*) [Field K] (h2 : (2 : K) ≠ 0)
     (d : α → Bool)
     (g : {g : IncidenceAlgebra K α // g ^ 2 = 1 ∧ ∀ x, g x x = signDiag K d x})
     (p : oppositeSignPairs α d) :
-    involutionFiberEquiv K α h2 d g p = g.1 p.1.1 p.1.2 := rfl
+    involutionFiberEquiv K α h2 d g p = g.val p.val.1 p.val.2 := rfl
 
 /-- Entrywise evaluation of the inverse of `IncidenceAlgebra.involutionFiberEquiv`. -/
 theorem involutionFiberEquiv_symm_apply (K α : Type*) [Field K] (h2 : (2 : K) ≠ 0)
     [Fintype α] [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α] [DecidableLT α]
     (d : α → Bool) (c : oppositeSignPairs α d → K) (x y : α) :
-    ((involutionFiberEquiv K α h2 d).symm c).1 x y = involutionFiberFun K α d c x y := rfl
+    ((involutionFiberEquiv K α h2 d).symm c).val x y = involutionFiberFun K α d c x y := rfl
 
 /-- Decidable equality on `IncidenceAlgebra K α` when `α` is finite and `K` has decidable
 equality. -/
@@ -879,9 +886,9 @@ def instIncidenceInvolutionFintype (K α : Type*) [Zero K] [PartialOrder α] [Fi
     [DecidableEq α] [DecidableLT α] [Fintype K] [DecidableEq K] :
     Fintype (IncidenceAlgebra K α) :=
   Fintype.ofEquiv {f : α → α → K // ∀ a b, (a < b ∨ a = b) ∨ f a b = 0}
-    { toFun := fun f ↦ ⟨f.1, fun a b hab ↦
-        (f.2 a b).resolve_left (fun h ↦ hab (le_iff_lt_or_eq.mpr h))⟩
-      invFun := fun f ↦ ⟨f.1, fun a b ↦
+    { toFun := fun f ↦ ⟨f.val, fun a b hab ↦
+        (f.property a b).resolve_left (fun h ↦ hab (le_iff_lt_or_eq.mpr h))⟩
+      invFun := fun f ↦ ⟨f.toFun, fun a b ↦
         if h : a < b then Or.inl (Or.inl h)
         else if h' : a = b then Or.inl (Or.inr h')
         else Or.inr (f.eq_zero_of_not_le' (fun hab ↦ (le_iff_lt_or_eq.mp hab).elim h h'))⟩
@@ -915,21 +922,21 @@ theorem card_involution_eq_sum_bool (K α : Type*) [Field K] [Fintype K] [Decida
   let e : {g : IncidenceAlgebra K α // g ^ 2 = 1} ≃
       Σ d : α → Bool, {g : IncidenceAlgebra K α // g ^ 2 = 1 ∧ ∀ x, g x x = signDiag K d x} :=
     { toFun := fun g ↦
-        ⟨fun x ↦ decide (g.1 x x = 1),
-          ⟨g.1, g.2, fun x ↦ by
-            rcases ((sq_eq_one_iff h2 g.1).mp g.2).1 x with hx | hx
+        ⟨fun x ↦ decide (g.val x x = 1),
+          ⟨g.val, g.property, fun x ↦ by
+            rcases ((sq_eq_one_iff h2 g.val).mp g.property).1 x with hx | hx
             · simp [signDiag_apply, hx]
             · simp [signDiag_apply, hx, h1neq]⟩⟩
-      invFun := fun ⟨_, g⟩ ↦ ⟨g.1, g.2.1⟩
+      invFun := fun ⟨_, g⟩ ↦ ⟨g.val, g.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨d, g⟩ ↦ by
-        have hd : (fun x ↦ decide (g.1 x x = 1)) = d := by
+        have hd : (fun x ↦ decide (g.val x x = 1)) = d := by
           funext x
-          rw [g.2.2 x]
+          rw [g.property.2 x]
           cases h : d x <;> simp [signDiag_apply, h, h1neq]
         refine Sigma.ext hd ?_
         refine (Subtype.heq_iff_coe_eq (fun f ↦ ?_)).mpr rfl
-        change (f ^ 2 = 1 ∧ ∀ x, f x x = signDiag K (fun y ↦ decide (g.1 y y = 1)) x) ↔
+        change (f ^ 2 = 1 ∧ ∀ x, f x x = signDiag K (fun y ↦ decide (g.val y y = 1)) x) ↔
           (f ^ 2 = 1 ∧ ∀ x, f x x = signDiag K d x)
         rw [hd] }
   rw [Fintype.card_congr e, Fintype.card_sigma]
@@ -1215,13 +1222,13 @@ theorem card_upperTriangular_sq_eq_one (n : ℕ) (K : Type*) [Field K] [Fintype 
   let q := Fintype.card K
   let e : {g : IncidenceAlgebra K (Fin n) // g ^ 2 = 1} ≃
       {M : upperTriangularSubring (Fin n) K // M ^ 2 = 1} :=
-    { toFun := fun g ↦ ⟨IncidenceAlgebra.chainRingEquiv n K g.1, by
-        rw [← map_pow, g.2, map_one]⟩
-      invFun := fun M ↦ ⟨(IncidenceAlgebra.chainRingEquiv n K).symm M.1, by
-        rw [← map_pow, M.2, map_one]⟩
-      left_inv := fun g ↦ Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).symm_apply_apply g.1)
+    { toFun := fun g ↦ ⟨IncidenceAlgebra.chainRingEquiv n K g.val, by
+        rw [← map_pow, g.property, map_one]⟩
+      invFun := fun M ↦ ⟨(IncidenceAlgebra.chainRingEquiv n K).symm M.val, by
+        rw [← map_pow, M.property, map_one]⟩
+      left_inv := fun g ↦ Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).symm_apply_apply g.val)
       right_inv := fun M ↦
-        Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).apply_symm_apply M.1) }
+        Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).apply_symm_apply M.val) }
   rw [← Fintype.card_congr e, IncidenceAlgebra.card_involution_eq_sum_bool K (Fin n) h2]
   simp_rw [IncidenceAlgebra.card_oppositeSignPairs_fin]
   rw [Nat.sum_bool_weight_eq_parity_sum n (fun k ↦ q ^ (k * (n - k))), slowikInvolutionCount_def]
@@ -1261,23 +1268,23 @@ theorem card_upperTriangularGroup_sq_eq_one (n : ℕ) (K : Type*) [Field K] [Fin
       {g : TauCeti.upperTriangularGroup (Fin n) K // g ^ 2 = 1} :=
     { toFun := fun g ↦
         ⟨IncidenceAlgebra.chainUnitsMulEquiv n K
-          ⟨g.1, g.1, by rw [← sq, g.2], by rw [← sq, g.2]⟩,
+          ⟨g.val, g.val, by rw [← sq, g.property], by rw [← sq, g.property]⟩,
           by
             rw [← map_pow]
             apply (IncidenceAlgebra.chainUnitsMulEquiv n K).map_eq_one_iff.mpr
             ext1
-            exact g.2⟩
+            exact g.property⟩
       invFun := fun g ↦
-        ⟨((IncidenceAlgebra.chainUnitsMulEquiv n K).symm g.1 : IncidenceAlgebra K (Fin n)),
+        ⟨((IncidenceAlgebra.chainUnitsMulEquiv n K).symm g.val : IncidenceAlgebra K (Fin n)),
           by
             have h := congrArg Units.val
-              (congrArg (IncidenceAlgebra.chainUnitsMulEquiv n K).symm g.2)
+              (congrArg (IncidenceAlgebra.chainUnitsMulEquiv n K).symm g.property)
             simpa using h⟩
       left_inv := fun g ↦ by
         ext1
         exact congrArg Units.val
           ((IncidenceAlgebra.chainUnitsMulEquiv n K).symm_apply_apply
-            ⟨g.1, g.1, by rw [← sq, g.2], by rw [← sq, g.2]⟩)
+            ⟨g.val, g.val, by rw [← sq, g.property], by rw [← sq, g.property]⟩)
       right_inv := fun g ↦ by
         apply Subtype.ext
         apply Subtype.ext
@@ -1286,12 +1293,13 @@ theorem card_upperTriangularGroup_sq_eq_one (n : ℕ) (K : Type*) [Field K] [Fin
   rw [← Fintype.card_congr e]
   let e' : {g : IncidenceAlgebra K (Fin n) // g ^ 2 = 1} ≃
       {M : upperTriangularSubring (Fin n) K // M ^ 2 = 1} :=
-    { toFun := fun g ↦ ⟨IncidenceAlgebra.chainRingEquiv n K g.1, by rw [← map_pow, g.2, map_one]⟩
-      invFun := fun M ↦ ⟨(IncidenceAlgebra.chainRingEquiv n K).symm M.1, by
-        rw [← map_pow, M.2, map_one]⟩
-      left_inv := fun g ↦ Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).symm_apply_apply g.1)
+    { toFun := fun g ↦ ⟨IncidenceAlgebra.chainRingEquiv n K g.val, by rw [← map_pow, g.property,
+        map_one]⟩
+      invFun := fun M ↦ ⟨(IncidenceAlgebra.chainRingEquiv n K).symm M.val, by
+        rw [← map_pow, M.property, map_one]⟩
+      left_inv := fun g ↦ Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).symm_apply_apply g.val)
       right_inv := fun M ↦
-        Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).apply_symm_apply M.1) }
+        Subtype.ext ((IncidenceAlgebra.chainRingEquiv n K).apply_symm_apply M.val) }
   rw [Fintype.card_congr e']
   exact card_upperTriangular_sq_eq_one n K h2
 

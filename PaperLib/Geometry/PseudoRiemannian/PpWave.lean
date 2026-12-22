@@ -16,7 +16,10 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -42,6 +45,11 @@ standard Lean axioms:
 3. **Non-flat gravitational pp-wave witness (`PseudoRiemannian.ppWaveWitness4Metric`)**:
    explicit 4D Lorentzian pp-wave with `H(u, x) = x₀² - x₁²`, proving parallel null `b = du`,
    vanishing Ricci tensor everywhere, and everywhere nonzero Riemann curvature tensor.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +84,8 @@ private theorem isExtendTransChart_contMDiffOn [I.Boundaryless]
     (hc : c.IsExtendTransChart I ∞) :
     ContMDiffOn I 𝓘(ℝ, F) ∞ c c.source ∧ ContMDiffOn 𝓘(ℝ, F) I ∞ c.symm c.target := by
   obtain ⟨c₀, Ψ, hc₀, hΨ, hΨ', rfl⟩ := OpenPartialHomeomorph.isExtendTransChart_iff.mp hc
-  exact ⟨c₀.contMDiffOn_extendTrans hc₀ hΨ, c₀.contMDiffOn_extendTrans_symm hc₀ hΨ'⟩
+  exact ⟨c₀.contMDiffOn_extendTrans hc₀ hΨ.contDiffOn,
+    c₀.contMDiffOn_extendTrans_symm hc₀ hΨ'.contDiffOn⟩
 
 private theorem mfderiv_chart_symm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {c : OpenPartialHomeomorph M F} (hc_src : ContMDiffOn I 𝓘(ℝ, F) ∞ c c.source)

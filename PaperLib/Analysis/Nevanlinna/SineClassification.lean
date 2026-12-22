@@ -1,11 +1,19 @@
 module
 
-public import PaperLib.Analysis.Nevanlinna.ExponentialPolynomial
+public import PaperLib.Analysis.Nevanlinna.AttainedRamification
+public import TauCeti.Analysis.Complex.GrowthOrder
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import PaperLib.Analysis.MeromorphicDifference.GrowthOrder
+import PaperLib.Analysis.Nevanlinna.LogDeriv
+import PaperLib.Analysis.Nevanlinna.SecondMainTheorem
+import TauCeti.Analysis.Meromorphic.Order
 
 /-!
 # Sinusoidal Classification of Order-`≤ 1` Entire Functions with Two Attained Ramified Values
@@ -17,6 +25,11 @@ distinct attained totally ramified values `a ≠ b` has the sinusoidal form
 ## Main declarations
 
 * `Complex.exists_eq_sin_of_orderLE_one_of_two_attainedTotallyRamified`
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *A Picard little theorem for entire functions of matrices*,
+  arXiv:2412.08678 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,12 +54,12 @@ private lemma not_natDegree_pos_of_deriv_sq_eq_poly_mul {Q : ℂ[X]} (hQ : 1 ≤
   have hR_deg : R.natDegree ≤ d - 1 := by
     rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
     intro n hn
-    dsimp [R, q_d, d]
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    by_cases hnd : Q.natDegree = n
+    dsimp only [R, q_d, d]
+    rw [Polynomial.coeff_sub, Polynomial.coeff_monomial, Finsupp.single_apply]
+    by_cases hnd : n = Q.natDegree
     · subst hnd
       simp
-    · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnd, sub_zero]
+    · rw [ite_eq_right hnd, sub_zero]
       exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
   set C_R : ℝ := ∑ i ∈ R.support, ‖R.coeff i‖
   have hR_bound : ∀ z : ℂ, 1 ≤ ‖z‖ → ‖R.eval z‖ ≤ C_R * ‖z‖ ^ (d - 1) := fun z hz1 ↦ by
@@ -65,7 +78,7 @@ private lemma not_natDegree_pos_of_deriv_sq_eq_poly_mul {Q : ℂ[X]} (hQ : 1 ≤
   have hu_norm : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hu_pow : u ^ (d + 2) * (-q_d) = (‖q_d‖ : ℂ) := by
     dsimp only [u]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hd2_ne : ((d : ℂ) + 2) ≠ 0 := by exact_mod_cast (by omega : d + 2 ≠ 0)
     have hexp_eq : ((d + 2 : ℕ) : ℂ) *
         (((-(Complex.arg w₀ / ((d + 2 : ℕ) : ℝ)) : ℝ) : ℂ) * Complex.I) =
@@ -155,7 +168,7 @@ private lemma not_natDegree_pos_of_deriv_sq_eq_poly_mul {Q : ℂ[X]} (hQ : 1 ≤
   have hμ_sq : ∀ t ∈ Ioi T₁, μ t ^ 2 = W t := fun t ht ↦ by
     have hW0 : W t ≠ 0 := fun h0 ↦ by have := (hW_est t ht).2.1; simp [h0] at this
     dsimp only [μ]
-    rw [← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * Complex.log (W t)) =
+    rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * Complex.log (W t)) =
       Complex.log (W t) by norm_num; ring, Complex.exp_log hW0]
   have hμ_ne : ∀ t ∈ Ioi T₁, μ t ≠ 0 := fun _ _ ↦ Complex.exp_ne_zero _
   set c₀ : ℝ := (1 / 2) * Real.sqrt (3 * ‖q_d‖ / 4)
@@ -423,7 +436,7 @@ private lemma not_natDegree_pos_of_deriv_sq_eq_poly_mul {Q : ℂ[X]} (hQ : 1 ≤
       norm_num; ring
     linarith
   obtain ⟨C_ord, hCord_pos, hCord⟩ :=
-    (orderLE_iff_forall_norm_le_exp hg.continuous).mp hord (5 / 4) (by norm_num : (1 : ℝ) < 5 / 4)
+    hord.exists_norm_le_mul_exp_rpow hg.continuous (by norm_num : (1 : ℝ) < 5 / 4)
   have hcontra : ∀ᶠ t : ℝ in atTop, False := by
     have hlim_diff : Tendsto (fun t : ℝ ↦
         (2 * c₀ / 3) * (t ^ (3 / 2 : ℝ) - T₀ ^ (3 / 2 : ℝ)) - t ^ (5 / 4 : ℝ))
@@ -531,7 +544,9 @@ private lemma exists_eq_sin_of_deriv_sq_eq_const_mul {g : ℂ → ℂ} (hg : Dif
     have hdf_mer : MeromorphicOn (deriv g) univ := fun z _ ↦ (hg.deriv.analyticAt z).meromorphicAt
     have hdg_cod : ∀ᶠ z : ℂ in codiscrete ℂ, deriv g z ≠ 0 :=
       hdf_mer.codiscreteWithin_setOfPred_ne_zero fun z _ ↦
-        ValueDistribution.entire_meromorphicOrderAt_ne_top hg.deriv hdg_ne z
+        (hg.deriv.differentiableOn.analyticOnNhd
+          isOpen_univ).meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+          (let ⟨w, hw⟩ := hdg_ne; ⟨w, mem_univ w, hw⟩) (mem_univ z)
     intro z
     have hnhds : (fun w ↦ deriv (deriv g) w + c ^ 2 * g w) =ᶠ[𝓝[≠] z] fun _ ↦ (0 : ℂ) := by
       filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.mp hdg_cod z] with w hdw
@@ -660,6 +675,262 @@ private lemma exists_eq_sin_of_deriv_sq_eq_const_mul {g : ℂ → ℂ} (hg : Dif
     _ = (Complex.exp (-(c * z + d) * Complex.I) -
           Complex.exp ((c * z + d) * Complex.I)) * Complex.I / 2 := by ring
 
+private lemma meromorphicOrderAt_deriv_sq_div_nonneg_of_ramified {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f) {a b : ℂ} (hab : a ≠ b) (ha : IsAttainedTotallyRamified f a)
+    (z : ℂ) (hz : f z = a) (hfa_ne : meromorphicOrderAt (fun w ↦ f w - a) z ≠ ⊤) :
+    0 ≤ meromorphicOrderAt (fun w ↦ (deriv f w) ^ 2 / ((f w - a) * (f w - b))) z := by
+  let fa : ℂ → ℂ := fun w ↦ f w - a
+  let fb : ℂ → ℂ := fun w ↦ f w - b
+  have hfa_an : AnalyticAt ℂ fa z := (hf.sub_const a).analyticAt z
+  have hfb_an : AnalyticAt ℂ fb z := (hf.sub_const b).analyticAt z
+  have hdf_an : AnalyticAt ℂ (deriv f) z := hf.deriv.analyticAt z
+  have hfb_ne0 : fb z ≠ 0 := by change f z - b ≠ 0; rw [hz]; exact sub_ne_zero.mpr hab
+  have hord_fb : meromorphicOrderAt fb z = 0 := by
+    rw [hfb_an.meromorphicOrderAt_eq, hfb_an.analyticOrderAt_eq_zero.mpr hfb_ne0]; simp
+  have hfa_ord_ge : 2 ≤ analyticOrderAt fa z :=
+    ((isAttainedTotallyRamified_iff_analyticOrderAt hf a).mp ha).2 z hz
+  have hfa_ord_ne_top : analyticOrderAt fa z ≠ ⊤ := fun htop ↦ by
+    apply hfa_ne; rw [hfa_an.meromorphicOrderAt_eq, htop]; rfl
+  set m : ℕ := analyticOrderNatAt fa z
+  have hfa_ord_eq : analyticOrderAt fa z = m := (Nat.cast_analyticOrderNatAt hfa_ord_ne_top).symm
+  have hm_ge : 2 ≤ m := by rw [hfa_ord_eq] at hfa_ord_ge; exact_mod_cast hfa_ord_ge
+  have hderiv_fa : deriv fa = deriv f := funext fun _ ↦ deriv_sub_const a
+  have hdf_ord_eq : analyticOrderAt (deriv f) z = ↑(m - 1) := by
+    rw [← hderiv_fa]
+    exact analyticOrderAt_deriv_of_pos hfa_an (by
+      rw [hfa_ord_eq]
+      exact_mod_cast (Nat.sub_add_cancel (by omega : 1 ≤ m)).symm)
+  have hmer_fa : meromorphicOrderAt fa z = ((m : ℤ) : WithTop ℤ) := by
+    rw [hfa_an.meromorphicOrderAt_eq, hfa_ord_eq]; rfl
+  have hmer_df : meromorphicOrderAt (deriv f) z = (((m - 1 : ℕ) : ℤ) : WithTop ℤ) := by
+    rw [hdf_an.meromorphicOrderAt_eq, hdf_ord_eq]; rfl
+  change 0 ≤ meromorphicOrderAt (deriv f ^ 2 / (fa * fb)) z
+  rw [meromorphicOrderAt_div (hdf_an.meromorphicAt.pow 2)
+      (hfa_an.meromorphicAt.mul hfb_an.meromorphicAt),
+    meromorphicOrderAt_pow hdf_an.meromorphicAt,
+    meromorphicOrderAt_mul hfa_an.meromorphicAt hfb_an.meromorphicAt,
+    hmer_df, hmer_fa, hord_fb, add_zero]
+  change ((0 : ℤ) : WithTop ℤ) ≤
+    ((2 : ℤ) : WithTop ℤ) * (((m - 1 : ℕ) : ℤ) : WithTop ℤ) - ((m : ℤ) : WithTop ℤ)
+  rw [← WithTop.coe_mul]
+  exact WithTop.coe_le_coe.mpr (by omega)
+
+private lemma exists_entire_mul_sub_eq_deriv_sq {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {a b : ℂ} (hab : a ≠ b) (ha : IsAttainedTotallyRamified f a)
+    (hb : IsAttainedTotallyRamified f b) :
+    ∃ H : ℂ → ℂ, Differentiable ℂ H ∧ (∃ z : ℂ, H z ≠ 0) ∧
+      ∀ z : ℂ, H z * ((f z - a) * (f z - b)) = (deriv f z) ^ 2 := by
+  let fa : ℂ → ℂ := fun w ↦ f w - a
+  let fb : ℂ → ℂ := fun w ↦ f w - b
+  have hfa_diff : Differentiable ℂ fa := hf.sub_const a
+  have hfb_diff : Differentiable ℂ fb := hf.sub_const b
+  have hnc := nonconst_of_two_attainedTotallyRamified hab ha hb
+  have hfa_ne_top : ∀ z : ℂ, meromorphicOrderAt fa z ≠ ⊤ := fun z ↦ by
+    obtain ⟨w, hw⟩ := (isAttainedTotallyRamified_iff.mp hb).1
+    exact (hfa_diff.differentiableOn.analyticOnNhd
+      isOpen_univ).meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+      ⟨w, mem_univ w, by change f w - a ≠ 0; rw [hw]; exact sub_ne_zero.mpr hab.symm⟩ (mem_univ z)
+  have hfb_ne_top : ∀ z : ℂ, meromorphicOrderAt fb z ≠ ⊤ := fun z ↦ by
+    obtain ⟨w, hw⟩ := (isAttainedTotallyRamified_iff.mp ha).1
+    exact (hfb_diff.differentiableOn.analyticOnNhd
+      isOpen_univ).meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+      ⟨w, mem_univ w, by change f w - b ≠ 0; rw [hw]; exact sub_ne_zero.mpr hab⟩ (mem_univ z)
+  let Q₀ : ℂ → ℂ := fun w ↦ (deriv f w) ^ 2 / (fa w * fb w)
+  have hQ₀_mer : MeromorphicOn Q₀ univ := fun z _ ↦
+    ((hf.deriv.analyticAt z).meromorphicAt.pow 2).div
+      ((hfa_diff.analyticAt z).meromorphicAt.mul (hfb_diff.analyticAt z).meromorphicAt)
+  have hQ₀_nonneg : ∀ z : ℂ, 0 ≤ meromorphicOrderAt Q₀ z := by
+    intro z
+    by_cases hza : f z = a
+    · exact meromorphicOrderAt_deriv_sq_div_nonneg_of_ramified hf hab ha z hza (hfa_ne_top z)
+    · by_cases hzb : f z = b
+      · have hcomm : Q₀ = fun w ↦ (deriv f w) ^ 2 / ((f w - b) * (f w - a)) :=
+          funext fun w ↦ by dsimp only [Q₀, fa, fb]; rw [mul_comm]
+        rw [hcomm]
+        exact meromorphicOrderAt_deriv_sq_div_nonneg_of_ramified hf hab.symm hb z hzb (hfb_ne_top z)
+      · exact (((hf.deriv.analyticAt z).pow 2).div
+          ((hfa_diff.analyticAt z).mul (hfb_diff.analyticAt z))
+          (mul_ne_zero (sub_ne_zero.mpr hza) (sub_ne_zero.mpr hzb))).meromorphicOrderAt_nonneg
+  let H : ℂ → ℂ := toMeromorphicNFOn Q₀ univ
+  have hH_diff : Differentiable ℂ H := fun z ↦ by
+    have hnf : MeromorphicNFAt H z := meromorphicNFOn_toMeromorphicNFOn Q₀ univ (mem_univ z)
+    have hord : 0 ≤ meromorphicOrderAt H z := by
+      rw [meromorphicOrderAt_toMeromorphicNFOn hQ₀_mer (mem_univ z)]
+      exact hQ₀_nonneg z
+    exact (hnf.meromorphicOrderAt_nonneg_iff_analyticAt.mp hord).differentiableAt
+  have hfa_cod : ∀ᶠ z : ℂ in codiscrete ℂ, fa z ≠ 0 :=
+    MeromorphicOn.codiscreteWithin_setOfPred_ne_zero
+      (fun z _ ↦ (hfa_diff.analyticAt z).meromorphicAt) fun z _ ↦ hfa_ne_top z
+  have hfb_cod : ∀ᶠ z : ℂ in codiscrete ℂ, fb z ≠ 0 :=
+    MeromorphicOn.codiscreteWithin_setOfPred_ne_zero
+      (fun z _ ↦ (hfb_diff.analyticAt z).meromorphicAt) fun z _ ↦ hfb_ne_top z
+  have hHQ_cod : Q₀ =ᶠ[codiscrete ℂ] H := toMeromorphicNFOn_eqOn_codiscrete hQ₀_mer
+  have hH_eq : ∀ z : ℂ, H z * (fa z * fb z) = (deriv f z) ^ 2 := by
+    intro z
+    have hnhds : (fun w ↦ H w * (fa w * fb w)) =ᶠ[𝓝[≠] z] fun w ↦ (deriv f w) ^ 2 := by
+      filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.mp hHQ_cod z,
+        mem_codiscrete_iff_forall_mem_nhdsNE.mp hfa_cod z,
+        mem_codiscrete_iff_forall_mem_nhdsNE.mp hfb_cod z] with w hw ha0 hb0
+      rw [← hw]; exact div_mul_cancel₀ _ (mul_ne_zero ha0 hb0)
+    have hcont1 : ContinuousAt (fun w ↦ H w * (fa w * fb w)) z :=
+      (hH_diff.continuous.mul (hfa_diff.continuous.mul hfb_diff.continuous)).continuousAt
+    have hcont2 : ContinuousAt (fun w ↦ (deriv f w) ^ 2) z :=
+      (hf.deriv.continuous.pow 2).continuousAt
+    exact (hcont1.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hcont2).mp hnhds |>.eq_of_nhds
+  have hH_nz : ∃ z : ℂ, H z ≠ 0 := by
+    by_contra! hall
+    have hdg : ∀ z : ℂ, deriv f z = 0 := fun z ↦ by
+      have h1 := hH_eq z; rw [hall z, zero_mul] at h1
+      exact sq_eq_zero_iff.mp h1.symm
+    exact hnc ⟨f 0, fun z ↦ is_const_of_deriv_eq_zero hf hdg z 0⟩
+  exact ⟨H, hH_diff, hH_nz, hH_eq⟩
+
+private lemma proximity_deriv_sub_div_le_of_orderLE_one {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hord : TauCeti.OrderLE f 1) (c : ℂ) :
+    ∃ A : ℝ, ∀ r : ℝ, 1 ≤ r →
+      ValueDistribution.proximity (fun z ↦ deriv (fun w ↦ f w - c) z / (f z - c)) ⊤ r ≤
+        A + 4 * Real.log r := by
+  let g : ℂ → ℂ := fun w ↦ f w - c
+  have hg : Differentiable ℂ g := hf.sub_const c
+  have hg_mer : Meromorphic g := fun z ↦ (hg.analyticAt z).meromorphicAt
+  obtain ⟨C₀, _, hC₀⟩ := PaperLib.ValueDistribution.proximity_deriv_div_le hg_mer
+  obtain ⟨C_f, hCf_pos, hCf⟩ :=
+    hord.exists_norm_le_mul_exp_rpow hf.continuous (by norm_num : (1 : ℝ) < 2)
+  set K : ℝ := (C_f + ‖c‖).posLog + 4
+  have hK_pos : 0 < K := by linarith [Real.posLog_nonneg (x := C_f + ‖c‖)]
+  refine ⟨C₀ + 2 * (2 : ℝ).posLog + 2 * K.posLog, fun r hr ↦ ?_⟩
+  have hT_nonneg : 0 ≤ ValueDistribution.characteristic g ⊤ (2 * r) := by
+    rw [ValueDistribution.characteristic_top_eq_proximity_of_differentiable hg (2 * r),
+      ValueDistribution.proximity_top, ← Real.circleAverage_const (0 : ℝ) (0 : ℂ) (2 * r)]
+    exact Real.circleAverage_mono (circleIntegrable_const 0 0 (2 * r))
+      ((Real.continuous_posLog.comp hg.continuous.norm).continuousOn.circleIntegrable
+        (by linarith)) fun _ _ ↦ Real.posLog_nonneg
+  have hT_le : ValueDistribution.characteristic g ⊤ (2 * r) ≤ K * r ^ 2 := by
+    rw [ValueDistribution.characteristic_top_eq_proximity_of_differentiable hg (2 * r),
+      ValueDistribution.proximity_top]
+    have havg : Real.circleAverage (fun x ↦ ‖g x‖.posLog) 0 (2 * r) ≤
+        (C_f + ‖c‖).posLog + 4 * r ^ 2 := by
+      rw [← Real.circleAverage_const ((C_f + ‖c‖).posLog + 4 * r ^ 2) (0 : ℂ) (2 * r)]
+      refine Real.circleAverage_mono
+        ((Real.continuous_posLog.comp hg.continuous.norm).continuousOn.circleIntegrable
+          (by linarith))
+        (circleIntegrable_const _ 0 (2 * r)) fun x hx ↦ ?_
+      rw [Metric.mem_sphere, dist_zero_right, abs_of_nonneg (by linarith : (0 : ℝ) ≤ 2 * r)] at hx
+      have hsq : ‖x‖ ^ (2 : ℝ) = 4 * r ^ 2 := by
+        rw [hx, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; ring
+      have h1_le_exp : 1 ≤ Real.exp (4 * r ^ 2) := Real.one_le_exp (by positivity)
+      have hgx : ‖g x‖ ≤ (C_f + ‖c‖) * Real.exp (4 * r ^ 2) := by
+        calc ‖f x - c‖ ≤ ‖f x‖ + ‖c‖ := norm_sub_le _ _
+          _ ≤ C_f * Real.exp (‖x‖ ^ (2 : ℝ)) + ‖c‖ := add_le_add (hCf x) le_rfl
+          _ = C_f * Real.exp (4 * r ^ 2) + ‖c‖ := by rw [hsq]
+          _ ≤ C_f * Real.exp (4 * r ^ 2) + ‖c‖ * Real.exp (4 * r ^ 2) := by
+              gcongr; exact le_mul_of_one_le_right (norm_nonneg c) h1_le_exp
+          _ = (C_f + ‖c‖) * Real.exp (4 * r ^ 2) := by ring
+      have hexp_pl : (Real.exp (4 * r ^ 2)).posLog = 4 * r ^ 2 := by
+        rw [Real.posLog_eq_log (by rw [abs_of_pos (Real.exp_pos _)]; exact h1_le_exp),
+          Real.log_exp]
+      calc ‖g x‖.posLog ≤ ((C_f + ‖c‖) * Real.exp (4 * r ^ 2)).posLog :=
+            Real.posLog_le_posLog (by linarith [norm_nonneg (g x)]) hgx
+        _ ≤ (C_f + ‖c‖).posLog + (Real.exp (4 * r ^ 2)).posLog := Real.posLog_mul
+        _ = (C_f + ‖c‖).posLog + 4 * r ^ 2 := by rw [hexp_pl]
+    have hr2 : 1 ≤ r ^ 2 := one_le_pow₀ hr
+    calc Real.circleAverage (fun x ↦ ‖g x‖.posLog) 0 (2 * r)
+        ≤ (C_f + ‖c‖).posLog + 4 * r ^ 2 := havg
+      _ ≤ (C_f + ‖c‖).posLog * r ^ 2 + 4 * r ^ 2 := by
+          gcongr; exact le_mul_of_one_le_right Real.posLog_nonneg hr2
+      _ = K * r ^ 2 := by dsimp [K]; ring
+  have hlogT : (ValueDistribution.characteristic g ⊤ (2 * r)).posLog ≤
+      K.posLog + 2 * Real.log r := by
+    have hr_pl : r.posLog = Real.log r :=
+      Real.posLog_eq_log (by rw [abs_of_nonneg (by linarith)]; exact hr)
+    calc (ValueDistribution.characteristic g ⊤ (2 * r)).posLog
+        ≤ (K * r ^ 2).posLog := Real.posLog_le_posLog (by linarith) hT_le
+      _ ≤ K.posLog + (r ^ 2).posLog := Real.posLog_mul
+      _ = K.posLog + 2 * Real.log r := by rw [Real.posLog_pow, hr_pl]; norm_num
+  have hstep := hC₀ hr (by linarith : r < 2 * r)
+  have h2r : 2 * r / (2 * r - r) = 2 := by
+    have hr0 : r ≠ 0 := by linarith
+    field_simp [hr0]; ring
+  rw [h2r] at hstep
+  linarith
+
+private lemma exists_poly_mul_sub_eq_deriv_sq_of_orderLE_one {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hord : TauCeti.OrderLE f 1) {a b : ℂ} (hab : a ≠ b)
+    (ha : IsAttainedTotallyRamified f a) (hb : IsAttainedTotallyRamified f b) :
+    ∃ P : ℂ[X], P ≠ 0 ∧ ∀ z : ℂ, P.eval z * ((f z - a) * (f z - b)) = (deriv f z) ^ 2 := by
+  obtain ⟨H, hH_diff, hH_nz, hH_eq⟩ := exists_entire_mul_sub_eq_deriv_sq hf hab ha hb
+  obtain ⟨Aa, hAa⟩ := proximity_deriv_sub_div_le_of_orderLE_one hf hord a
+  obtain ⟨Ab, hAb⟩ := proximity_deriv_sub_div_le_of_orderLE_one hf hord b
+  let fa : ℂ → ℂ := fun w ↦ f w - a
+  let fb : ℂ → ℂ := fun w ↦ f w - b
+  have hfa_diff : Differentiable ℂ fa := hf.sub_const a
+  have hfb_diff : Differentiable ℂ fb := hf.sub_const b
+  have hfa_cod : ∀ᶠ z : ℂ in codiscrete ℂ, fa z ≠ 0 :=
+    MeromorphicOn.codiscreteWithin_setOfPred_ne_zero
+      (fun z _ ↦ (hfa_diff.analyticAt z).meromorphicAt) fun z _ ↦ by
+        obtain ⟨w, hw⟩ := (isAttainedTotallyRamified_iff.mp hb).1
+        exact (hfa_diff.differentiableOn.analyticOnNhd
+          isOpen_univ).meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+          ⟨w, mem_univ w, by change f w - a ≠ 0; rw [hw]; exact sub_ne_zero.mpr hab.symm⟩
+          (mem_univ z)
+  have hfb_cod : ∀ᶠ z : ℂ in codiscrete ℂ, fb z ≠ 0 :=
+    MeromorphicOn.codiscreteWithin_setOfPred_ne_zero
+      (fun z _ ↦ (hfb_diff.analyticAt z).meromorphicAt) fun z _ ↦ by
+        obtain ⟨w, hw⟩ := (isAttainedTotallyRamified_iff.mp ha).1
+        exact (hfb_diff.differentiableOn.analyticOnNhd
+          isOpen_univ).meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+          ⟨w, mem_univ w, by change f w - b ≠ 0; rw [hw]; exact sub_ne_zero.mpr hab⟩
+          (mem_univ z)
+  have hH_cod : H =ᶠ[codiscrete ℂ]
+      (fun z ↦ deriv fa z / fa z) * (fun z ↦ deriv fb z / fb z) := by
+    filter_upwards [hfa_cod, hfb_cod] with z ha0 hb0
+    have h1 := hH_eq z
+    have hda : deriv fa z = deriv f z := deriv_sub_const a
+    have hdb : deriv fb z = deriv f z := deriv_sub_const b
+    dsimp only [Pi.mul_apply]; rw [hda, hdb]
+    apply mul_right_cancel₀ (mul_ne_zero ha0 hb0)
+    calc H z * (fa z * fb z) = (deriv f z) ^ 2 := h1
+      _ = deriv f z / fa z * (deriv f z / fb z) * (fa z * fb z) := by field_simp [ha0, hb0]
+  have hT_le : ∀ r : ℝ, 1 ≤ r →
+      ValueDistribution.characteristic H ⊤ r ≤ (Aa + Ab) + 8 * Real.log r := fun r hr ↦ by
+    have hma : Meromorphic (fun z ↦ deriv fa z / fa z) := fun z ↦
+      (hfa_diff.deriv.analyticAt z).meromorphicAt.div (hfa_diff.analyticAt z).meromorphicAt
+    have hmb : Meromorphic (fun z ↦ deriv fb z / fb z) := fun z ↦
+      (hfb_diff.deriv.analyticAt z).meromorphicAt.div (hfb_diff.analyticAt z).meromorphicAt
+    rw [ValueDistribution.characteristic_top_eq_proximity_of_differentiable hH_diff r,
+      ValueDistribution.proximity_congr_codiscrete hH_cod (by linarith)]
+    calc ValueDistribution.proximity
+          ((fun z ↦ deriv fa z / fa z) * (fun z ↦ deriv fb z / fb z)) ⊤ r
+        ≤ ValueDistribution.proximity (fun z ↦ deriv fa z / fa z) ⊤ r +
+            ValueDistribution.proximity (fun z ↦ deriv fb z / fb z) ⊤ r :=
+          ValueDistribution.proximity_mul_top_le hma hmb r
+      _ ≤ (Aa + 4 * Real.log r) + (Ab + 4 * Real.log r) := add_le_add (hAa r hr) (hAb r hr)
+      _ = (Aa + Ab) + 8 * Real.log r := by ring
+  rcases ValueDistribution.exists_eq_polynomial_eval_or_isTranscendental hH_diff with ⟨P, hP⟩ | htr
+  · refine ⟨P, ?_, fun z ↦ by rw [← congr_fun hP z]; exact hH_eq z⟩
+    intro hP0
+    obtain ⟨z, hz⟩ := hH_nz
+    apply hz; rw [congr_fun hP z, hP0, Polynomial.eval_zero]
+  · exfalso
+    set M : ℝ := |Aa + Ab| + 9
+    have hM_pos : 0 < M := by positivity
+    have hev : ∀ᶠ r : ℝ in atTop, False := by
+      filter_upwards [eventually_ge_atTop (Real.exp 1), htr.2.1,
+        htr.2.2.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < 1 / M))]
+        with r hr hTpos hlt
+      have hr1 : 1 ≤ r := (Real.one_le_exp zero_le_one).trans hr
+      have hlog1 : 1 ≤ Real.log r := by
+        rw [← Real.log_exp 1]; exact Real.log_le_log (Real.exp_pos 1) hr
+      have hTr_le : ValueDistribution.characteristic H ⊤ r ≤ M * Real.log r := by
+        have h1 := hT_le r hr1
+        have hab_le : Aa + Ab ≤ |Aa + Ab| * Real.log r :=
+          (le_abs_self _).trans (le_mul_of_one_le_right (abs_nonneg _) hlog1)
+        dsimp [M]; linarith
+      have h1M : 1 / M ≤ Real.log r / ValueDistribution.characteristic H ⊤ r := by
+        rw [div_le_div_iff₀ hM_pos hTpos]; linarith
+      linarith
+    exact hev.exists.elim fun _ hfalse ↦ hfalse
+
 /-- **Order-`≤ 1` sinusoidal classification**: if `f : ℂ → ℂ` is entire of order at most `1`
 (`TauCeti.OrderLE f 1`) and admits two distinct attained totally ramified values `a ≠ b`, then there
 exist `c d : ℂ` with `c ≠ 0` such that
@@ -718,7 +989,7 @@ theorem exists_eq_sin_of_orderLE_one_of_two_attainedTotallyRamified {f : ℂ →
   have hc_ne : c ≠ 0 := Complex.exp_ne_zero _
   have hc_sq : c ^ 2 = c₀ := by
     dsimp only [c]
-    rw [← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * Complex.log c₀) =
+    rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * ((1 / 2 : ℂ) * Complex.log c₀) =
       Complex.log c₀ by norm_num; ring, Complex.exp_log hc₀_ne]
   obtain ⟨d, hd⟩ := exists_eq_sin_of_deriv_sq_eq_const_mul hg_diff hg_nc hc_ne fun z ↦ by
     have h1 := hg_ode z; rwa [hc₀_eq z, ← hc_sq] at h1

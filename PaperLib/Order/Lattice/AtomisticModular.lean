@@ -18,6 +18,11 @@ interval variants), synthetic projective geometries (`Order.ProjectiveGeometry`,
 `isIrreducible_ofLattice`), hypercube rank bounds and projective frames
 (`exists_frame_of_irreducible`), and concrete witnesses (`Submodule (ZMod 2) (Fin 3 → ZMod 2)`,
 `Fin 2 → Bool`, `Fin 3`).
+
+## References
+
+* Christian Herrmann, Dale R. Worley, *S-Glued sums of lattices*, arXiv:2409.10738 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,9 +142,10 @@ private lemma isLUB_atoms_Icc_iff {L : Type*} [Lattice L] {a b : L} [Fact (a ≤
     (hord.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ Set.Icc a b))).symm
   refine ⟨fun h ↦ ⟨by rintro c (rfl | ⟨_, hcb⟩); exacts [Fact.out, hcb], fun u hu ↦ ?_⟩,
     fun h ↦ ⟨fun _ _ ↦ le_top, fun u hu ↦ h.2 <| by
-      rintro c (rfl | ⟨hac, hcb⟩); exacts [u.2.1, hu ((hatom ⟨c, hac.le, hcb⟩).mpr hac)]⟩⟩
+      rintro c (rfl | ⟨hac, hcb⟩); exacts [u.property.1, hu ((hatom ⟨c, hac.le, hcb⟩).mpr hac)]⟩⟩
   have hle : (⊤ : Set.Icc a b) ≤ ⟨u ⊓ b, le_inf (hu (Set.mem_insert a _)) Fact.out, inf_le_right⟩ :=
-    h.2 fun x hx ↦ le_inf (hu (Set.mem_insert_of_mem a ⟨(hatom x).mp hx, x.2.2⟩)) x.2.2
+    h.2 fun x hx ↦ le_inf (hu
+        (Set.mem_insert_of_mem a ⟨(hatom x).mp hx, x.property.2⟩)) x.property.2
   exact (show b ≤ u ⊓ b from hle).trans inf_le_left
 
 /-- For `[a, b]` (`a ≤ b`) in a modular lattice with `WellFoundedLT` and `WellFoundedGT`,
@@ -147,8 +153,8 @@ private lemma isLUB_atoms_Icc_iff {L : Type*} [Lattice L] {a b : L} [Fact (a ≤
 theorem isAtomistic_Icc_iff_isLUB_insert_covBy {L : Type*} [Lattice L] [IsModularLattice L]
     [WellFoundedLT L] [WellFoundedGT L] {a b : L} [Fact (a ≤ b)] :
     IsAtomistic (Set.Icc a b) ↔ IsLUB (insert a {c : L | a ⋖ c ∧ c ≤ b}) b :=
-  let _ : WellFoundedLT (Set.Icc a b) := StrictMono.wellFoundedLT (Subtype.strictMono_coe _)
-  let _ : WellFoundedGT (Set.Icc a b) := StrictMono.wellFoundedGT (Subtype.strictMono_coe _)
+  let _ : WellFoundedLT (Set.Icc a b) := StrictMono.wellFoundedLT (Subtype.val_strictMono _)
+  let _ : WellFoundedGT (Set.Icc a b) := StrictMono.wellFoundedGT (Subtype.val_strictMono _)
   (isAtomistic_iff_isLUB_atoms_of_wellFounded (L := Set.Icc a b)).trans isLUB_atoms_Icc_iff
 
 /-- For `[a, b]` (`a < b`) in a modular lattice with `WellFoundedLT` and `WellFoundedGT`,
@@ -398,10 +404,10 @@ variable (G) in
 /-- Equivalence between `P` and atoms of `Subspace G`. -/
 noncomputable def atomEquiv : P ≃ {U : Subspace G // IsAtom U} where
   toFun p := ⟨atomOfPoint p, isAtom_atomOfPoint p⟩
-  invFun U := Classical.choose ((isAtom_iff U.1).mp U.2)
+  invFun U := Classical.choose ((isAtom_iff U.val).mp U.property)
   left_inv p := atomOfPoint_injective
     (Classical.choose_spec ((isAtom_iff (atomOfPoint (G := G) p)).mp (isAtom_atomOfPoint p))).symm
-  right_inv U := Subtype.ext (Classical.choose_spec ((isAtom_iff U.1).mp U.2)).symm
+  right_inv U := Subtype.ext (Classical.choose_spec ((isAtom_iff U.val).mp U.property)).symm
 
 /-- `atomEquiv G` maps `p` to `atomOfPoint p`. -/
 @[simp, grind =] theorem atomEquiv_apply (p : P) :
@@ -434,35 +440,37 @@ theorem coe_rank_top (G : ProjectiveGeometry P) [FiniteDimensionalOrder (Subspac
 end Subspace
 
 private lemma atom_covBy_sup {L : Type u} [Lattice L] [BoundedOrder L] [IsModularLattice L]
-    {x y : {a : L // IsAtom a}} (h : x.1 ≠ y.1) : x.1 ⋖ x.1 ⊔ y.1 :=
-  covBy_sup_of_inf_covBy_right (by rw [x.2.inf_eq_bot_of_ne y.2 h]; exact y.2.bot_covBy)
+    {x y : {a : L // IsAtom a}} (h : x.val ≠ y.val) : x.val ⋖ x.val ⊔ y.val :=
+  covBy_sup_of_inf_covBy_right
+      (by rw [x.property.inf_eq_bot_of_ne y.property h]; exact y.property.bot_covBy)
 
 private lemma atom_mem_line_of_modular {L : Type u} [Lattice L] [BoundedOrder L]
     [IsModularLattice L] [IsAtomistic L] {p q : {a : L // IsAtom a}} {u : L}
-    (hpq : p.1 ≠ q.1) (hpu : ¬ p.1 ≤ u) (hqu : q.1 ≤ p.1 ⊔ u) :
-    ∃ r : {a : L // IsAtom a}, r.1 ≤ p.1 ⊔ q.1 ∧ r.1 ≤ u ∧ r.1 ≠ p.1 := by
-  have hp_inf : p.1 ⊓ u = ⊥ :=
-    (p.2.le_iff.mp inf_le_left).resolve_right fun h ↦ hpu (h ▸ inf_le_right)
-  have hsup_eq : (p.1 ⊔ q.1) ⊔ u = p.1 ⊔ u := le_antisymm
+    (hpq : p.val ≠ q.val) (hpu : ¬ p.val ≤ u) (hqu : q.val ≤ p.val ⊔ u) :
+    ∃ r : {a : L // IsAtom a}, r.val ≤ p.val ⊔ q.val ∧ r.val ≤ u ∧ r.val ≠ p.val := by
+  have hp_inf : p.val ⊓ u = ⊥ :=
+    (p.property.le_iff.mp inf_le_left).resolve_right fun h ↦ hpu (h ▸ inf_le_right)
+  have hsup_eq : (p.val ⊔ q.val) ⊔ u = p.val ⊔ u := le_antisymm
     (sup_le (sup_le le_sup_left hqu) le_sup_right)
     (sup_le (le_sup_left.trans le_sup_left) le_sup_right)
-  have hcov_z : (p.1 ⊔ q.1) ⊓ u ⋖ p.1 ⊔ q.1 := inf_covBy_of_covBy_sup_right
-    (hsup_eq.symm ▸ covBy_sup_of_inf_covBy_left (by rw [hp_inf]; exact p.2.bot_covBy))
-  have hz_ne : (p.1 ⊔ q.1) ⊓ u ≠ ⊥ := fun hz ↦ by
+  have hcov_z : (p.val ⊔ q.val) ⊓ u ⋖ p.val ⊔ q.val := inf_covBy_of_covBy_sup_right
+    (hsup_eq.symm ▸ covBy_sup_of_inf_covBy_left (by rw [hp_inf]; exact p.property.bot_covBy))
+  have hz_ne : (p.val ⊔ q.val) ⊓ u ≠ ⊥ := fun hz ↦ by
     rw [hz, bot_covBy_iff] at hcov_z
-    exact (atom_covBy_sup hpq).lt.ne ((hcov_z.le_iff_eq p.2.1).mp le_sup_left)
-  obtain ⟨r0, hr0, hr0z⟩ := (eq_bot_or_exists_atom_le ((p.1 ⊔ q.1) ⊓ u)).resolve_left hz_ne
+    exact (atom_covBy_sup hpq).lt.ne ((hcov_z.le_iff_eq p.property.1).mp le_sup_left)
+  obtain ⟨r0, hr0, hr0z⟩ := (eq_bot_or_exists_atom_le ((p.val ⊔ q.val) ⊓ u)).resolve_left hz_ne
   exact ⟨⟨r0, hr0⟩, hr0z.trans inf_le_left, hr0z.trans inf_le_right,
     fun h ↦ hpu (h ▸ hr0z.trans inf_le_right)⟩
 
 /-- The synthetic projective geometry of atoms of an atomistic modular lattice `L`. -/
 def ofLattice (L : Type u) [Lattice L] [BoundedOrder L] [IsModularLattice L] [IsAtomistic L] :
     ProjectiveGeometry {a : L // IsAtom a} where
-  line p q := {r | r.1 ≤ p.1 ⊔ q.1}
+  line p q := {r | r.val ≤ p.val ⊔ q.val}
   mem_line_left _ _ := le_sup_left
   line_comm _ _ := by ext _; simp only [Set.mem_ofPred_eq, sup_comm]
   line_diag p := Set.ext fun r ↦
-    ⟨fun h ↦ Subtype.ext ((p.2.le_iff_eq r.2.1).mp (sup_idem p.1 ▸ h)), fun h ↦ h ▸ le_sup_left⟩
+    ⟨fun h ↦ Subtype.ext ((p.property.le_iff_eq r.property.1).mp
+        (sup_idem p.val ▸ h)), fun h ↦ h ▸ le_sup_left⟩
   line_eq_of_mem {p q r} hpq hr hrp := by
     have hpr := atom_covBy_sup (Ne.symm fun h ↦ hrp (Subtype.ext h))
     have heq := ((atom_covBy_sup (fun h ↦ hpq (Subtype.ext h))).eq_or_eq
@@ -470,7 +478,7 @@ def ofLattice (L : Type u) [Lattice L] [BoundedOrder L] [IsModularLattice L] [Is
     ext _; simp only [Set.mem_ofPred_eq, heq]
   veblen_join {a b c _ r} hx hr := by
     by_cases hrc : r = c; · subst hrc; exact ⟨a, le_sup_left, le_sup_right⟩
-    by_cases hc_ab : c.1 ≤ a.1 ⊔ b.1
+    by_cases hc_ab : c.val ≤ a.val ⊔ b.val
     · exact ⟨r, hr.trans (sup_le le_sup_left (hx.trans (sup_le le_sup_right hc_ab))), le_sup_left⟩
     obtain ⟨y, hy_cr, hy_ab, hyc⟩ := atom_mem_line_of_modular (fun h ↦ hrc (Subtype.ext h).symm)
       hc_ab (hr.trans (sup_le (le_sup_left.trans le_sup_right)
@@ -478,31 +486,33 @@ def ofLattice (L : Type u) [Lattice L] [BoundedOrder L] [IsModularLattice L] [Is
     have hcy_eq := ((atom_covBy_sup (fun h ↦ hrc (Subtype.ext h).symm)).eq_or_eq
       (atom_covBy_sup hyc.symm).lt.le (sup_le le_sup_left hy_cr)).resolve_left
         (atom_covBy_sup hyc.symm).lt.ne'
-    exact ⟨y, hy_ab, show r.1 ≤ y.1 ⊔ c.1 from sup_comm y.1 c.1 ▸ hcy_eq ▸ le_sup_right⟩
+    exact ⟨y, hy_ab, show r.val ≤ y.val ⊔ c.val from sup_comm y.val c.val ▸ hcy_eq ▸ le_sup_right⟩
 
 /-- Definitional formula for lines in `ProjectiveGeometry.ofLattice L`. -/
 lemma ofLattice_line_def {L : Type u} [Lattice L] [BoundedOrder L] [IsModularLattice L]
     [IsAtomistic L] (p q : {a : L // IsAtom a}) :
-    (ofLattice L).line p q = {r | r.1 ≤ p.1 ⊔ q.1} := by rfl
+    (ofLattice L).line p q = {r | r.val ≤ p.val ⊔ q.val} := by rfl
 
 /-- Membership characterization for lines in `ProjectiveGeometry.ofLattice L`. -/
 @[simp, grind =] theorem mem_ofLattice_line {L : Type u} [Lattice L] [BoundedOrder L]
     [IsModularLattice L] [IsAtomistic L] (p q r : {a : L // IsAtom a}) :
-    r ∈ (ofLattice L).line p q ↔ r.1 ≤ p.1 ⊔ q.1 := by rfl
+    r ∈ (ofLattice L).line p q ↔ r.val ≤ p.val ⊔ q.val := by rfl
 
 private lemma mem_subspace_of_le_finset_sup {L : Type u} [Lattice L] [BoundedOrder L]
     [IsModularLattice L] [IsAtomistic L] (U : Subspace (ofLattice L)) :
-    ∀ (t : Finset L), (∀ x ∈ t, ∃ q ∈ U, q.1 = x) →
-      ∀ (p : {a : L // IsAtom a}), p.1 ≤ t.sup id → p ∈ U := by
+    ∀ (t : Finset L), (∀ x ∈ t, ∃ q ∈ U, q.val = x) →
+      ∀ (p : {a : L // IsAtom a}), p.val ≤ t.sup id → p ∈ U := by
   classical
   intro t; induction t using Finset.induction with
-  | empty => intro _ p hp; simp only [Finset.sup_empty, le_bot_iff] at hp; exact (p.2.1 hp).elim
+  | empty => intro _ p hp; simp only [Finset.sup_empty, le_bot_iff] at hp; exact
+      (p.property.1 hp).elim
   | @insert x s _ ih =>
     intro ht p hp; obtain ⟨q, hqU, rfl⟩ := ht x (Finset.mem_insert_self x s)
-    have hs : ∀ y ∈ s, ∃ r ∈ U, r.1 = y := fun y hy ↦ ht y (Finset.mem_insert_of_mem hy)
+    have hs : ∀ y ∈ s, ∃ r ∈ U, r.val = y := fun y hy ↦ ht y (Finset.mem_insert_of_mem hy)
     rw [Finset.sup_insert, id_eq] at hp
-    by_cases hpb : p.1 ≤ s.sup id; · exact ih hs p hpb
-    by_cases hpq : p.1 ≤ q.1; · exact (Subtype.ext ((q.2.le_iff_eq p.2.1).mp hpq)) ▸ hqU
+    by_cases hpb : p.val ≤ s.sup id; · exact ih hs p hpb
+    by_cases hpq : p.val ≤
+        q.val; · exact (Subtype.ext ((q.property.le_iff_eq p.property.1).mp hpq)) ▸ hqU
     have hqp : q ≠ p := fun h ↦ hpq (Subtype.ext_iff.mp h).ge
     obtain ⟨r, hr_qp, hr_s, hrq⟩ := atom_mem_line_of_modular (fun h ↦ hqp (Subtype.ext h))
       (fun hqb ↦ hpb (hp.trans (sup_le hqb le_rfl))) hp
@@ -513,38 +523,38 @@ private lemma mem_subspace_of_le_finset_sup {L : Type u} [Lattice L] [BoundedOrd
 `WellFoundedLT` and `WellFoundedGT` is order-isomorphic to `Subspace (ofLattice L)`. -/
 noncomputable def subspaceOrderIso {L : Type u} [Lattice L] [BoundedOrder L] [IsModularLattice L]
     [IsAtomistic L] [WellFoundedLT L] [WellFoundedGT L] : L ≃o Subspace (ofLattice L) where
-  toFun x := { carrier := {p | p.1 ≤ x}, line_subset := fun _ _ hp hq _ hr ↦
+  toFun x := { carrier := {p | p.val ≤ x}, line_subset := fun _ _ hp hq _ hr ↦
     ((mem_ofLattice_line _ _ _).mp hr).trans (sup_le hp hq) }
-  invFun U := let _ := Order.completeLatticeOfWellFounded L; sSup {a : L | ∃ p ∈ U, p.1 = a}
+  invFun U := let _ := Order.completeLatticeOfWellFounded L; sSup {a : L | ∃ p ∈ U, p.val = a}
   left_inv x := by
     let _ := Order.completeLatticeOfWellFounded L
-    have hset : {a : L | ∃ p : {a : L // IsAtom a}, p.1 ≤ x ∧ p.1 = a} =
+    have hset : {a : L | ∃ p : {a : L // IsAtom a}, p.val ≤ x ∧ p.val = a} =
         {a : L | IsAtom a ∧ a ≤ x} := Set.ext fun _ ↦
       ⟨by rintro ⟨⟨_, _⟩, _, rfl⟩; exact ⟨‹_›, ‹_›⟩, fun ⟨h, _⟩ ↦ ⟨⟨_, h⟩, ‹_›, rfl⟩⟩
     exact (congrArg sSup hset).trans (sSup_atoms_le_eq x)
   right_inv U := by
     let _ := Order.completeLatticeOfWellFounded L
     ext p; refine ⟨fun hp ↦ ?_, fun hp ↦ le_sSup ⟨p, hp, rfl⟩⟩
-    obtain ⟨t, htS, hsup⟩ := WellFoundedGT.isSupFiniteCompact (α := L) {a : L | ∃ q ∈ U, q.1 = a}
+    obtain ⟨t, htS, hsup⟩ := WellFoundedGT.isSupFiniteCompact (α := L) {a : L | ∃ q ∈ U, q.val = a}
     exact mem_subspace_of_le_finset_sup U t (fun _ hx ↦ htS hx) p (hsup ▸ hp)
   map_rel_iff' {x y} := by
-    change (∀ p : {a : L // IsAtom a}, p.1 ≤ x → p.1 ≤ y) ↔ x ≤ y
+    change (∀ p : {a : L // IsAtom a}, p.val ≤ x → p.val ≤ y) ↔ x ≤ y
     exact ⟨fun h ↦ (_root_.le_iff_atom_le_imp (a := x) (b := y)).mpr fun c hc hcx ↦
       h ⟨c, hc⟩ hcx, fun hxy _ hpx ↦ hpx.trans hxy⟩
 
 /-- Membership characterization of `Order.ProjectiveGeometry.subspaceOrderIso`. -/
 @[simp, grind =] theorem mem_subspaceOrderIso {L : Type u} [Lattice L] [BoundedOrder L]
     [IsModularLattice L] [IsAtomistic L] [WellFoundedLT L] [WellFoundedGT L]
-    (x : L) (p : {a : L // IsAtom a}) : p ∈ subspaceOrderIso x ↔ p.1 ≤ x := by rfl
+    (x : L) (p : {a : L // IsAtom a}) : p ∈ subspaceOrderIso x ↔ p.val ≤ x := by rfl
 
 /-- `(subspaceOrderIso).symm` sends `atomOfPoint p` back to `p.1`. -/
 @[simp, grind =] theorem subspaceOrderIso_symm_atomOfPoint {L : Type u} [Lattice L]
     [BoundedOrder L] [IsModularLattice L] [IsAtomistic L] [WellFoundedLT L] [WellFoundedGT L]
     (p : {a : L // IsAtom a}) :
-    (subspaceOrderIso (L := L)).symm (Subspace.atomOfPoint p) = p.1 := by
+    (subspaceOrderIso (L := L)).symm (Subspace.atomOfPoint p) = p.val := by
   apply (subspaceOrderIso (L := L)).injective; rw [subspaceOrderIso.apply_symm_apply]; ext q
   simp only [mem_subspaceOrderIso, Subspace.mem_atomOfPoint]
-  exact ⟨fun h ↦ h ▸ le_rfl, fun h ↦ Subtype.ext ((p.2.le_iff_eq q.2.1).mp h)⟩
+  exact ⟨fun h ↦ h ▸ le_rfl, fun h ↦ Subtype.ext ((p.property.le_iff_eq q.property.1).mp h)⟩
 
 /-- When `L` is finite-dimensional, `Subspace (ofLattice L)` is also finite-dimensional. -/
 theorem finiteDimensionalOrder_subspace_ofLattice {L : Type u} [Lattice L] [BoundedOrder L]
@@ -625,8 +635,8 @@ theorem collinearRel_of_mem_line {p q r : P} (hr : r ∈ G.line p q) (hrp : r �
 /-- The projective geometry component for an equivalence class `c` of `collinearRel G`. -/
 def component (c : Quotient (G.collinearRel)) :
     ProjectiveGeometry {p : P // Quotient.mk (G.collinearRel) p = c} where
-  line p q := {r | r.1 ∈ G.line p.1 q.1}
-  mem_line_left p q := G.mem_line_left p.1 q.1
+  line p q := {r | r.val ∈ G.line p.val q.val}
+  mem_line_left p q := G.mem_line_left p.val q.val
   line_comm _ _ := by ext _; simp [G.line_comm]
   line_diag _ := by ext _; simp [Subtype.ext_iff]
   line_eq_of_mem {p q r} hpq hr hrp := by
@@ -634,23 +644,24 @@ def component (c : Quotient (G.collinearRel)) :
       G.line_eq_of_mem (fun h ↦ hpq (Subtype.ext h)) hr (fun h ↦ hrp (Subtype.ext h))]
   veblen_join {a b _ _ _} hx hr := by
     obtain ⟨y0, hy0, hry0⟩ := G.veblen_join hx hr
-    by_cases hya : y0 = a.1; · exact ⟨⟨y0, hya ▸ a.2⟩, hy0, hry0⟩
-    by_cases hyb : y0 = b.1; · exact ⟨⟨y0, hyb ▸ b.2⟩, hy0, hry0⟩
-    exact ⟨⟨y0, (Quotient.sound (G.collinearRel_of_mem_line hy0 hya hyb).2).symm.trans a.2⟩,
+    by_cases hya : y0 = a.val; · exact ⟨⟨y0, hya ▸ a.property⟩, hy0, hry0⟩
+    by_cases hyb : y0 = b.val; · exact ⟨⟨y0, hyb ▸ b.property⟩, hy0, hry0⟩
+    exact ⟨⟨y0, (Quotient.sound (G.collinearRel_of_mem_line hy0 hya hyb).2).symm.trans a.property⟩,
       hy0, hry0⟩
 
 /-- Membership characterization for lines in `ProjectiveGeometry.component G c`. -/
 @[simp, grind =] theorem mem_component_line (c : Quotient (G.collinearRel))
     (p q r : {p : P // Quotient.mk (G.collinearRel) p = c}) :
-    r ∈ (G.component c).line p q ↔ r.1 ∈ G.line p.1 q.1 := by rfl
+    r ∈ (G.component c).line p q ↔ r.val ∈ G.line p.val q.val := by rfl
 
 /-- Every component `G.component c` is irreducible. -/
 theorem isIrreducible_component (c : Quotient (G.collinearRel)) :
     (G.component c).IsIrreducible :=
   ⟨⟨⟨Quotient.out c, Quotient.out_eq c⟩⟩, fun p q hpq ↦
-    (Quotient.exact (p.2.trans q.2.symm)).elim (fun h ↦ (hpq (Subtype.ext h)).elim)
+    (Quotient.exact (p.property.trans q.property.symm)).elim (fun h ↦ (hpq (Subtype.ext h)).elim)
       fun ⟨r0, hr0, hrp, hrq⟩ ↦
-        ⟨⟨r0, (Quotient.sound (G.collinearRel_of_mem_line hr0 hrp hrq).2).symm.trans p.2⟩, hr0,
+        ⟨⟨r0, (Quotient.sound
+            (G.collinearRel_of_mem_line hr0 hrp hrq).2).symm.trans p.property⟩, hr0,
           fun h ↦ hrp (congrArg Subtype.val h), fun h ↦ hrq (congrArg Subtype.val h)⟩⟩
 
 private lemma subspace_prod_inv_line_subset
@@ -670,7 +681,7 @@ private lemma subspace_prod_inv_line_subset
 /-- Direct product decomposition of `Subspace G` over irreducible components `G.component c`. -/
 def subspaceProdOrderIso :
     Subspace G ≃o (∀ c : Quotient (G.collinearRel), Subspace (G.component c)) where
-  toFun U c := ⟨{p | p.1 ∈ U}, fun _ _ hp hq _ hr ↦
+  toFun U c := ⟨{p | p.val ∈ U}, fun _ _ hp hq _ hr ↦
     U.line_mem hp hq ((mem_component_line G c _ _ _).mp hr)⟩
   invFun F := ⟨{p | ⟨p, rfl⟩ ∈ F (Quotient.mk (G.collinearRel) p)},
     subspace_prod_inv_line_subset G F⟩
@@ -681,7 +692,7 @@ def subspaceProdOrderIso :
 /-- Membership characterization of `ProjectiveGeometry.subspaceProdOrderIso`. -/
 @[simp, grind =] theorem mem_subspaceProdOrderIso (U : Subspace G) (c : Quotient (G.collinearRel))
     (p : {p : P // Quotient.mk (G.collinearRel) p = c}) :
-    p ∈ subspaceProdOrderIso G U c ↔ p.1 ∈ U := by rfl
+    p ∈ subspaceProdOrderIso G U c ↔ p.val ∈ U := by rfl
 
 /-- Membership characterization of `(ProjectiveGeometry.subspaceProdOrderIso G).symm`. -/
 @[simp, grind =] theorem mem_subspaceProdOrderIso_symm
@@ -912,7 +923,7 @@ theorem rank_ge_of_orderEmbedding_bool {P : Type u} (G : ProjectiveGeometry P)
     [FiniteDimensionalOrder (Subspace G)] {k : ℕ} (e : (Fin k → Bool) ↪o Subspace G) :
     k ≤ PaperLib.Order.rank (⊤ : Subspace G) := by
   let s : LTSeries (Fin k → Bool) :=
-    { length := k, toFun := fun m i ↦ decide (i.1 < m.1), step := fun m ↦ Pi.lt_def.mpr
+    { length := k, toFun := fun m i ↦ decide (i.val < m.val), step := fun m ↦ Pi.lt_def.mpr
         ⟨fun i ↦ Bool.le_iff_imp.mpr
             fun hi ↦ decide_eq_true (Nat.lt_succ_of_lt (of_decide_eq_true hi)), ⟨m, by simp⟩⟩ }
   have hle : (k : WithBot ℕ∞) ≤ Order.krullDim (Subspace G) := by
@@ -1037,21 +1048,23 @@ theorem fano_submodule_isIrreducible :
   let _ := fano_submodule_isAtomistic; have _ := fano_submodule_nontrivial
   obtain ⟨A0, hA0⟩ := IsAtomic.exists_atom (α := Submodule (ZMod 2) (Fin 3 → ZMod 2))
   refine ⟨⟨⟨A0, hA0⟩⟩, fun p q hpq ↦ ?_⟩
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot p.2.1
-  obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot q.2.1
-  have hp_eq := zmod_two_span_eq p.2 hv hv0; have hq_eq := zmod_two_span_eq q.2 hw hw0
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot p.property.1
+  obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot q.property.1
+  have hp_eq := zmod_two_span_eq p.property hv hv0; have hq_eq := zmod_two_span_eq q.property hw hw0
   have hvw0 : v + w ≠ 0 := fun hsum ↦ hpq (Subtype.ext <| by
     rw [hp_eq, hq_eq, funext fun i ↦
       (eq_neg_of_add_eq_zero_left (congrFun hsum i)).trans (ZMod.neg_eq_self_mod_two (w i))])
   let r : {a : Submodule (ZMod 2) (Fin 3 → ZMod 2) // IsAtom a} :=
     ⟨Submodule.span (ZMod 2) {v + w}, zmod_two_span_isAtom hvw0⟩
-  refine ⟨r, (Submodule.span_singleton_le_iff_mem (v + w) (p.1 ⊔ q.1)).mpr
+  refine ⟨r, (Submodule.span_singleton_le_iff_mem (v + w) (p.val ⊔ q.val)).mpr
     (Submodule.mem_sup.mpr ⟨v, hv, w, hw, rfl⟩), fun hrp ↦ ?_, fun hrq ↦ ?_⟩
-  · have hm : v + w ∈ p.1 := congrArg Subtype.val hrp ▸ Submodule.mem_span_singleton_self (v + w)
-    exact hpq (Subtype.ext ((zmod_two_span_eq p.2 (by simpa using p.1.sub_mem hm hv) hw0).trans
+  · have hm : v + w ∈ p.val := congrArg Subtype.val hrp ▸ Submodule.mem_span_singleton_self (v + w)
+    exact hpq (Subtype.ext ((zmod_two_span_eq p.property
+        (by simpa using p.val.sub_mem hm hv) hw0).trans
       hq_eq.symm))
-  · have hm : v + w ∈ q.1 := congrArg Subtype.val hrq ▸ Submodule.mem_span_singleton_self (v + w)
-    exact hpq (Subtype.ext ((zmod_two_span_eq q.2 (by simpa using q.1.sub_mem hm hw) hv0).trans
+  · have hm : v + w ∈ q.val := congrArg Subtype.val hrq ▸ Submodule.mem_span_singleton_self (v + w)
+    exact hpq (Subtype.ext ((zmod_two_span_eq q.property
+        (by simpa using q.val.sub_mem hm hw) hv0).trans
       hp_eq.symm).symm)
 
 /-- `Submodule (ZMod 2) (Fin 3 → ZMod 2)` is a simple lattice. -/
@@ -1090,10 +1103,10 @@ theorem fin_two_bool_quotient_equiv :
     ⟨fun i ↦ decide (i = k), Pi.isAtom_iff.mpr ⟨k, by simp, fun j hj ↦ by simp [hj]⟩⟩
   have h01 : e 1 ≠ e 0 := fun h ↦ by simpa [e] using congrFun (congrArg Subtype.val h) 0
   have hchar : ∀ p : {a : Fin 2 → Bool // IsAtom a}, p = e 0 ∨ p = e 1 := fun p ↦ by
-    obtain ⟨i, hi_at, hi_ot⟩ := Pi.isAtom_iff.mp p.2
+    obtain ⟨i, hi_at, hi_ot⟩ := Pi.isAtom_iff.mp p.property
     have hp_eq : p = e i := Subtype.ext <| funext fun j ↦ by
       by_cases hj : j = i
-      · subst hj; cases h : p.1 j <;> [exact (hi_at.1 h).elim; simp [e]]
+      · subst hj; cases h : p.val j <;> [exact (hi_at.1 h).elim; simp [e]]
       · simp [e, hj, hi_ot j hj]
     fin_cases i <;> [exact Or.inl hp_eq; exact Or.inr hp_eq]
   have hneq : ¬ G.collinearRel (e 0) (e 1) := by

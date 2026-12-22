@@ -59,39 +59,39 @@ theorem transpose_symmMatrixOfUpper (N : ℕ) (x : UpperTri N → ℝ) :
 -/
 theorem symmMatrixOfUpper_update_eq (N : ℕ) (x : UpperTri N → ℝ) (p : UpperTri N) (s : ℝ) :
     symmMatrixOfUpper N (Function.update x p s) =
-      symmMatrixOfUpper N (Function.update x p 0) + s • Matrix.symmElementary p.1.1 p.1.2 := by
+      symmMatrixOfUpper N (Function.update x p 0) + s • Matrix.symmElementary p.val.1 p.val.2 := by
   ext u v
   simp only [symmMatrixOfUpper_def, Matrix.add_apply, Matrix.smul_apply, Complex.real_smul]
   by_cases hp : upperTriIdx u v = p
   · rw [hp, Function.update_self, Function.update_self, Complex.ofReal_zero, zero_add]
-    have hE : Matrix.symmElementary p.1.1 p.1.2 u v = 1 := by
-      by_cases hij : p.1.1 = p.1.2
+    have hE : Matrix.symmElementary p.val.1 p.val.2 u v = 1 := by
+      by_cases hij : p.val.1 = p.val.2
       · rw [Matrix.symmElementary_def, ite_eq_left hij]
-        have hu : u = p.1.1 ∧ v = p.1.1 := by
+        have hu : u = p.val.1 ∧ v = p.val.1 := by
           rw [upperTriIdx_def] at hp
           split_ifs at hp with huv
-          · have h1 := congrArg (fun q : UpperTri N ↦ q.1.1) hp
-            have h2 := congrArg (fun q : UpperTri N ↦ q.1.2) hp
+          · have h1 := congrArg (fun q : UpperTri N ↦ q.val.1) hp
+            have h2 := congrArg (fun q : UpperTri N ↦ q.val.2) hp
             exact ⟨h1, h2.trans hij.symm⟩
-          · have h1 := congrArg (fun q : UpperTri N ↦ q.1.1) hp
-            have h2 := congrArg (fun q : UpperTri N ↦ q.1.2) hp
+          · have h1 := congrArg (fun q : UpperTri N ↦ q.val.1) hp
+            have h2 := congrArg (fun q : UpperTri N ↦ q.val.2) hp
             exact ⟨h2.trans hij.symm, h1⟩
         simp [hu.1, hu.2]
       · rw [Matrix.symmElementary_of_ne hij, Matrix.add_apply]
         rw [upperTriIdx_def] at hp
         split_ifs at hp with huv
-        · have h1 : u = p.1.1 := congrArg (fun q : UpperTri N ↦ q.1.1) hp
-          have h2 : v = p.1.2 := congrArg (fun q : UpperTri N ↦ q.1.2) hp
+        · have h1 : u = p.val.1 := congrArg (fun q : UpperTri N ↦ q.val.1) hp
+          have h2 : v = p.val.2 := congrArg (fun q : UpperTri N ↦ q.val.2) hp
           subst h1 h2
           simp [hij]
-        · have h1 : v = p.1.1 := congrArg (fun q : UpperTri N ↦ q.1.1) hp
-          have h2 : u = p.1.2 := congrArg (fun q : UpperTri N ↦ q.1.2) hp
+        · have h1 : v = p.val.1 := congrArg (fun q : UpperTri N ↦ q.val.1) hp
+          have h2 : u = p.val.2 := congrArg (fun q : UpperTri N ↦ q.val.2) hp
           subst h1 h2
           simp [Ne.symm hij]
     rw [hE, mul_one]
   · rw [Function.update_of_ne hp, Function.update_of_ne hp]
-    have hE0 : Matrix.symmElementary p.1.1 p.1.2 u v = 0 := by
-      by_cases hij : p.1.1 = p.1.2
+    have hE0 : Matrix.symmElementary p.val.1 p.val.2 u v = 0 := by
+      by_cases hij : p.val.1 = p.val.2
       · rw [Matrix.symmElementary_def, ite_eq_left hij, Matrix.single_apply, ite_eq_right]
         intro hpair
         apply hp
@@ -100,9 +100,9 @@ theorem symmMatrixOfUpper_update_eq (N : ℕ) (x : UpperTri N → ℝ) (p : Uppe
         exact Subtype.ext (Prod.ext rfl hij)
       · rw [Matrix.symmElementary_of_ne hij, Matrix.add_apply, Matrix.single_apply,
           Matrix.single_apply]
-        have h1 : ¬(p.1.1 = u ∧ p.1.2 = v) := by
+        have h1 : ¬(p.val.1 = u ∧ p.val.2 = v) := by
           rintro ⟨rfl, rfl⟩; exact hp (upperTriIdx_self p)
-        have h2 : ¬(p.1.2 = u ∧ p.1.1 = v) := by
+        have h2 : ¬(p.val.2 = u ∧ p.val.1 = v) := by
           rintro ⟨rfl, rfl⟩
           exact hp (by rw [upperTriIdx_comm, upperTriIdx_self])
         simp [h1, h2]
@@ -111,7 +111,7 @@ theorem symmMatrixOfUpper_update_eq (N : ℕ) (x : UpperTri N → ℝ) (p : Uppe
 /-- Shifting coordinate `p` by `t` adds `t • Matrix.symmElementary p.1.1 p.1.2`. -/
 theorem symmMatrixOfUpper_update_add (N : ℕ) (x : UpperTri N → ℝ) (p : UpperTri N) (t : ℝ) :
     symmMatrixOfUpper N (Function.update x p (x p + t)) =
-      symmMatrixOfUpper N x + t • Matrix.symmElementary p.1.1 p.1.2 := by
+      symmMatrixOfUpper N x + t • Matrix.symmElementary p.val.1 p.val.2 := by
   have h0 := symmMatrixOfUpper_update_eq N x p (x p + t)
   have h1 := symmMatrixOfUpper_update_eq N x p (x p)
   rw [Function.update_eq_self] at h1
@@ -119,12 +119,12 @@ theorem symmMatrixOfUpper_update_add (N : ℕ) (x : UpperTri N → ℝ) (p : Upp
 
 /-- Linear expansion of `symmMatrixOfUpper N x` in the `Matrix.symmElementary` basis. -/
 theorem symmMatrixOfUpper_eq_sum (N : ℕ) (x : UpperTri N → ℝ) :
-    symmMatrixOfUpper N x = ∑ p : UpperTri N, x p • Matrix.symmElementary p.1.1 p.1.2 := by
+    symmMatrixOfUpper N x = ∑ p : UpperTri N, x p • Matrix.symmElementary p.val.1 p.val.2 := by
   ext u v
   rw [symmMatrixOfUpper_def, Matrix.sum_apply]
   rw [Finset.sum_eq_single (upperTriIdx u v)]
   · simp only [Matrix.smul_apply, Complex.real_smul]
-    have hE : Matrix.symmElementary (upperTriIdx u v).1.1 (upperTriIdx u v).1.2 u v = 1 := by
+    have hE : Matrix.symmElementary (upperTriIdx u v).val.1 (upperTriIdx u v).val.2 u v = 1 := by
       have hupd := symmMatrixOfUpper_update_eq N (fun _ ↦ 0) (upperTriIdx u v) 1
       have hEntry := congrFun (congrFun hupd u) v
       simp only [symmMatrixOfUpper_def, Function.update_self, Matrix.add_apply, Matrix.smul_apply,
@@ -713,25 +713,25 @@ theorem hasDerivAt_edgeCountSmooth_trig {N : ℕ} (x y : UpperTri N → ℝ)
   refine hcurve.congr_deriv ?_
   set Ra : Matrix (Fin N) (Fin N) ℂ := (M θ - ((a : ℂ) + (η : ℂ) * I) • 1)⁻¹
   set Rb : Matrix (Fin N) (Fin N) ℂ := (M θ - ((b : ℂ) + (η : ℂ) * I) • 1)⁻¹
-  have hM'sum : M' θ = ∑ p : UpperTri N, W p • Matrix.symmElementary p.1.1 p.1.2 :=
+  have hM'sum : M' θ = ∑ p : UpperTri N, W p • Matrix.symmElementary p.val.1 p.val.2 :=
     symmMatrixOfUpper_eq_sum N W
   have hcoord : ∀ p : UpperTri N,
       deriv (fun s : ℝ ↦ edgeCountSmooth
         (symmMatrixOfUpper N (Function.update (Z θ) p s)) a b η) (Z θ p) =
-      Real.pi⁻¹ * ((Matrix.symmElementary p.1.1 p.1.2 * Ra).trace -
-        (Matrix.symmElementary p.1.1 p.1.2 * Rb).trace).im := fun p ↦ by
+      Real.pi⁻¹ * ((Matrix.symmElementary p.val.1 p.val.2 * Ra).trace -
+        (Matrix.symmElementary p.val.1 p.val.2 * Rb).trace).im := fun p ↦ by
     have hfun : (fun s : ℝ ↦ edgeCountSmooth
         (symmMatrixOfUpper N (Function.update (Z θ) p s)) a b η) =
       fun s ↦ edgeCountSmooth (symmMatrixOfUpper N (Function.update (Z θ) p 0) +
-        s • Matrix.symmElementary p.1.1 p.1.2) a b η :=
+        s • Matrix.symmElementary p.val.1 p.val.2) a b η :=
       funext fun s ↦ by rw [symmMatrixOfUpper_update_eq]
     rw [hfun]
     have hd := (hasDerivAt_edgeCountSmooth_perturbed (a := a) (b := b)
       (isHermitian_symmMatrixOfUpper N (Function.update (Z θ) p 0))
-      (Matrix.isHermitian_symmElementary p.1.1 p.1.2) hη (Z θ p)).deriv
+      (Matrix.isHermitian_symmElementary p.val.1 p.val.2) hη (Z θ p)).deriv
     rw [hd]
     have hback : symmMatrixOfUpper N (Function.update (Z θ) p 0) +
-        (Z θ p) • Matrix.symmElementary p.1.1 p.1.2 = M θ := by
+        (Z θ p) • Matrix.symmElementary p.val.1 p.val.2 = M θ := by
       rw [← symmMatrixOfUpper_update_eq, Function.update_eq_self]
     simp [Matrix.perturbedResolvent_def, hback, Ra, Rb]
   simp_rw [hcoord]

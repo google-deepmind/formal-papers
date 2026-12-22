@@ -28,6 +28,12 @@ iteration and the integrated Goursat kernel identity.
   `SturmLiouville.cauchySol_eq_add_integral_cauchySolDeriv`.
 * `SturmLiouville.phiSol_eq_transmutation`, `SturmLiouville.sinSol_eq_transmutation`.
 * `SturmLiouville.phiDeriv_eq_transmutation`, `SturmLiouville.sinDeriv_eq_transmutation`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

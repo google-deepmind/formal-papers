@@ -47,6 +47,8 @@ incomparability characterization under standard Lean axioms.
   Its Applications, vol. 28, Oxford University Press, 2004, ISBN 978-0-19-852817-3.
 * J. Bulín, D. Delić, M. Jackson, and T. Niven, *A finer reduction of constraint problems to
   digraphs*, Logical Methods in Computer Science 11(4:18), 2015, doi:10.2168/LMCS-11(4:18)2015.
+* Alexey Barsukov, Mamadou Moustapha Kanté, *Generalisations of Matrix Partitions : Complexity
+  and Obstructions*, arXiv:2107.13809 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

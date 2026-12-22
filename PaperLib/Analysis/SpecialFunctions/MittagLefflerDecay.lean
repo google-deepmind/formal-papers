@@ -44,6 +44,12 @@ two-parameter Mittag-Leffler function $E_{\alpha, \beta}$:
 * `Real.mittagLeffler_one_one_neg_pos`, `Real.antitoneOn_mittagLeffler_one_one_neg`,
   `Real.not_antitoneOn_mittagLeffler_one_one_Ici`: concrete positive and sharpness witnesses at
   $\alpha = \beta = 1$.
+
+## References
+
+* Kishor D. Kucche, Sagar T. Sutar, *Analysis of Nonlinear Fractional Differential Equations
+  Involving Atangana-Baleanu-Caputo Derivative*, arXiv:2007.09132 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

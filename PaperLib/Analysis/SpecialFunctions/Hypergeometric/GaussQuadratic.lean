@@ -58,6 +58,8 @@ function `ordinaryHypergeometric` (`₂F₁`):
 
 * G. E. Andrews, R. Askey, and R. Roy, *Special Functions*, Encyclopedia of Mathematics and its
   Applications, Vol. 71, Cambridge University Press, 1999, Theorem 3.1.1.
+* Congwen Liu, Heng Xu, *Lipschitz continuity of the solutions to the Dirichlet problems for the
+  invariant Laplacians*, arXiv:2304.07760 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -778,7 +780,7 @@ private lemma quad_lhs_hasSum_of_abs_lt_inv_six (a b : ℝ) {r : ℝ} (hr : |r| 
       ring
     exact houter.tsum_eq
   let e : (Σ k : ℕ, Fin (k + 1)) ≃ ℕ × ℕ :=
-    { toFun := fun s ↦ (s.2.1, s.1 - s.2.1)
+    { toFun := fun s ↦ (s.2.val, s.1 - s.2.val)
       invFun := fun p ↦ ⟨p.1 + p.2, ⟨p.1, Nat.lt_succ_of_le (Nat.le_add_right p.1 p.2)⟩⟩
       left_inv := fun ⟨k, ⟨n, hn⟩⟩ ↦ by
         dsimp only
@@ -796,7 +798,7 @@ private lemma quad_lhs_hasSum_of_abs_lt_inv_six (a b : ℝ) {r : ℝ} (hr : |r| 
   refine hdiag.congr_fun fun k ↦ ?_
   rw [tsum_fintype, eval_quadLhsCoeffPoly, sum_mul]
   symm
-  change ∑ i : Fin (k + 1), g (i.1, k - i.1) = _
+  change ∑ i : Fin (k + 1), g (i.val, k - i.val) = _
   rw [Fin.sum_univ_eq_sum_range (fun n ↦ g (n, k - n))]
   refine sum_congr rfl fun n hn ↦ ?_
   have hnk : n ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)

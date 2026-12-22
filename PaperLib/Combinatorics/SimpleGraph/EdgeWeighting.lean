@@ -83,6 +83,11 @@ subgraphs), and exact $2$- and $3$-edge-weighting characterizations for cycle gr
   `SimpleGraph.hasNoIsolatedEdge_top_fin_three`,
   `SimpleGraph.not_hasVertexColoringWeighting_top_fin_three_two`,
   `SimpleGraph.hasVertexColoringWeighting_top_fin_three_three`.
+
+## References
+
+* Ralph Keusch, *Vertex-coloring graphs with 4-edge-weightings*, arXiv:2202.02788 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,12 +108,13 @@ variable {V M : Type*} {G : SimpleGraph V}
 additive commutative monoid `M`: the sum of the weights of all edges incident to `v`. -/
 def weightedDegree [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M]
     (ω : G.EdgeLabeling M) (v : V) : M :=
-  ∑ w ∈ (G.neighborFinset v).attach, ω.get v w.1 ((G.mem_neighborFinset v w.1).mp w.2)
+  ∑ w ∈ (G.neighborFinset v).attach, ω.get v w.val ((G.mem_neighborFinset v w.val).mp w.property)
 
 lemma weightedDegree_def [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M]
     (ω : G.EdgeLabeling M) (v : V) :
     ω.weightedDegree v =
-      ∑ w ∈ (G.neighborFinset v).attach, ω.get v w.1 ((G.mem_neighborFinset v w.1).mp w.2) :=
+      ∑ w ∈ (G.neighborFinset v).attach, ω.get v w.val
+          ((G.mem_neighborFinset v w.val).mp w.property) :=
   rfl
 
 /-- Expansion of `EdgeLabeling.weightedDegree` as a sum over all vertices of `V`. -/
@@ -119,7 +125,7 @@ theorem weightedDegree_eq_sum_univ [Fintype V] [DecidableRel G.Adj] [AddCommMono
       ∑ w ∈ G.neighborFinset v, if h : G.Adj v w then ω.get v w h else 0 := by
     rw [weightedDegree_def, ← Finset.sum_attach (G.neighborFinset v)]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    exact (dite_eq_left ((G.mem_neighborFinset v w.1).mp w.2)).symm
+    exact (dite_eq_left ((G.mem_neighborFinset v w.val).mp w.property)).symm
   rw [h1]
   refine Finset.sum_subset (Finset.subset_univ _) fun w _ hw ↦ ?_
   exact dite_eq_right (mt (G.mem_neighborFinset v w).mpr hw)
@@ -137,13 +143,13 @@ theorem weightedDegree_congr_of_get [Fintype V] [DecidableRel G.Adj] [AddCommMon
     (h : ∀ w, ∀ hadj : G.Adj v w, ω₁.get v w hadj = ω₂.get v w hadj) :
     ω₁.weightedDegree v = ω₂.weightedDegree v := by
   rw [weightedDegree_def, weightedDegree_def]
-  exact Finset.sum_congr rfl fun w _ ↦ h w.1 ((G.mem_neighborFinset v w.1).mp w.2)
+  exact Finset.sum_congr rfl fun w _ ↦ h w.val ((G.mem_neighborFinset v w.val).mp w.property)
 
 /-- Two edge labelings that agree on every edge `e : G.edgeSet` incident to `v` have the same
 weighted degree at `v`. -/
 theorem weightedDegree_congr_on_incident [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M]
     {ω₁ ω₂ : G.EdgeLabeling M} {v : V}
-    (h : ∀ e : G.edgeSet, v ∈ e.1 → ω₁ e = ω₂ e) :
+    (h : ∀ e : G.edgeSet, v ∈ e.val → ω₁ e = ω₂ e) :
     ω₁.weightedDegree v = ω₂.weightedDegree v :=
   weightedDegree_congr_of_get fun w hadj ↦ h ⟨s(v, w), hadj⟩ (Sym2.mem_mk_left v w)
 
@@ -164,7 +170,8 @@ theorem weightedDegree_bot [Fintype V] [DecidableRel (⊥ : SimpleGraph V).Adj] 
     (ω : (⊥ : SimpleGraph V).EdgeLabeling M) (v : V) :
     ω.weightedDegree v = 0 := by
   rw [weightedDegree_def]
-  refine Finset.sum_eq_zero fun w _ ↦ False.elim ((SimpleGraph.mem_neighborFinset _ _ _).mp w.2)
+  refine Finset.sum_eq_zero fun w _ ↦ False.elim
+      ((SimpleGraph.mem_neighborFinset _ _ _).mp w.property)
 
 @[simp]
 theorem weightedDegree_zero (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M]
@@ -245,7 +252,7 @@ lemma get_update_right [DecidableEq V] (ω : G.EdgeLabeling M) {u v : V} (h : G.
   exact get_update_left ω h val
 
 lemma get_update_of_ne [DecidableEq V] (ω : G.EdgeLabeling M) {e : G.edgeSet} {x y : V}
-    (h : G.Adj x y) (hne : s(x, y) ≠ e.1) (val : M) :
+    (h : G.Adj x y) (hne : s(x, y) ≠ e.val) (val : M) :
     (ω.update e val).get x y h = ω.get x y h :=
   update_of_ne ω (fun heq ↦ hne (congrArg Subtype.val heq)) val
 
@@ -254,19 +261,19 @@ private lemma weightedDegree_split_edge [Fintype V] [DecidableEq V] [DecidableRe
     ω.weightedDegree u =
       ω.get u v h +
         ∑ w ∈ (G.neighborFinset u).attach.erase ⟨v, (G.mem_neighborFinset u v).mpr h⟩,
-          ω.get u w.1 ((G.mem_neighborFinset u w.1).mp w.2) := by
+          ω.get u w.val ((G.mem_neighborFinset u w.val).mp w.property) := by
   rw [weightedDegree_def]
   exact (Finset.add_sum_erase _ _ (Finset.mem_attach _ ⟨v, (G.mem_neighborFinset u v).mpr h⟩)).symm
 
 private lemma sum_erase_update_eq [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     [AddCommMonoid M] (ω : G.EdgeLabeling M) {u v : V} (h : G.Adj u v) (val : M) :
     ∑ w ∈ (G.neighborFinset u).attach.erase ⟨v, (G.mem_neighborFinset u v).mpr h⟩,
-        (ω.update ⟨s(u, v), h⟩ val).get u w.1 ((G.mem_neighborFinset u w.1).mp w.2) =
+        (ω.update ⟨s(u, v), h⟩ val).get u w.val ((G.mem_neighborFinset u w.val).mp w.property) =
       ∑ w ∈ (G.neighborFinset u).attach.erase ⟨v, (G.mem_neighborFinset u v).mpr h⟩,
-        ω.get u w.1 ((G.mem_neighborFinset u w.1).mp w.2) := by
+        ω.get u w.val ((G.mem_neighborFinset u w.val).mp w.property) := by
   refine Finset.sum_congr rfl fun w hw ↦ ?_
-  have hwv : w.1 ≠ v := fun heq ↦ (Finset.ne_of_mem_erase hw) (Subtype.ext heq)
-  refine get_update_of_ne ω ((G.mem_neighborFinset u w.1).mp w.2) ?_ val
+  have hwv : w.val ≠ v := fun heq ↦ (Finset.ne_of_mem_erase hw) (Subtype.ext heq)
+  refine get_update_of_ne ω ((G.mem_neighborFinset u w.val).mp w.property) ?_ val
   intro hsym
   rw [Sym2.eq_iff] at hsym
   rcases hsym with ⟨_, rfl⟩ | ⟨huw, _⟩
@@ -426,8 +433,9 @@ theorem sum_weightedDegree_eq_two_nsmul_sum_edgeSet [Fintype V] [DecidableRel G.
   have hdart : ∑ v : V, ω.weightedDegree v = ∑ d : G.Dart, f ⟨d.edge, d.edge_mem⟩ := by
     simp_rw [weightedDegree_def]
     rw [Finset.sum_sigma' Finset.univ (fun v ↦ (G.neighborFinset v).attach)
-      (fun v w ↦ ω.get v w.1 ((G.mem_neighborFinset v w.1).mp w.2))]
-    refine Finset.sum_bij (fun p _ ↦ (⟨(p.1, p.2.1), (G.mem_neighborFinset p.1 p.2.1).mp p.2.2⟩ :
+      (fun v w ↦ ω.get v w.val ((G.mem_neighborFinset v w.val).mp w.property))]
+    refine Finset.sum_bij (fun p _ ↦ (⟨(p.1, p.2.val),
+        (G.mem_neighborFinset p.1 p.2.val).mp p.2.property⟩ :
         G.Dart)) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ (fun _ _ ↦ rfl)
     · rintro ⟨u₁, ⟨w₁, hw₁⟩⟩ _ ⟨u₂, ⟨w₂, hw₂⟩⟩ _ h
       have hfst : u₁ = u₂ := congrArg (fun d : G.Dart ↦ d.fst) h
@@ -442,25 +450,25 @@ theorem sum_weightedDegree_eq_two_nsmul_sum_edgeSet [Fintype V] [DecidableRel G.
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   have hconst : ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ (⟨d.edge, d.edge_mem⟩ : G.edgeSet) = e),
       f ⟨d.edge, d.edge_mem⟩ =
-      ∑ _d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.1), f e := by
+      ∑ _d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.val), f e := by
     refine Finset.sum_congr ?_ fun d hd ↦ ?_
     · ext d; simp [Subtype.ext_iff]
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hd
       exact congrArg f (Subtype.ext hd)
-  rw [hconst, Finset.sum_const, G.dart_edge_fiber_card e.1 e.2]
+  rw [hconst, Finset.sum_const, G.dart_edge_fiber_card e.val e.property]
 
 /-- **Weighted handshaking lemma (`G.edgeFinset` form).** The sum of weighted degrees over all
 vertices equals twice the sum of weights over all edges in `G.edgeFinset`. -/
 theorem sum_weightedDegree_eq_two_mul_sum_edges [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M]
     (ω : G.EdgeLabeling M) :
     ∑ v : V, ω.weightedDegree v =
-      2 • ∑ e ∈ G.edgeFinset.attach, ω ⟨e.1, (G.mem_edgeFinset).mp e.2⟩ := by
+      2 • ∑ e ∈ G.edgeFinset.attach, ω ⟨e.val, (G.mem_edgeFinset).mp e.property⟩ := by
   rw [sum_weightedDegree_eq_two_nsmul_sum_edgeSet]
   congr 1
-  refine Finset.sum_bij (fun e _ ↦ ⟨e.1, G.mem_edgeFinset.mpr e.2⟩)
+  refine Finset.sum_bij (fun e _ ↦ ⟨e.val, G.mem_edgeFinset.mpr e.property⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
-    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : G.edgeFinset ↦ x.1) h))
-    (fun e _ ↦ ⟨⟨e.1, G.mem_edgeFinset.mp e.2⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun x : G.edgeFinset ↦ x.val) h))
+    (fun e _ ↦ ⟨⟨e.val, G.mem_edgeFinset.mp e.property⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 end Handshaking
@@ -474,13 +482,13 @@ theorem Iso.weightedDegree_pullback {V W M : Type*} {G : SimpleGraph V} {H : Sim
     (ω.pullback e.toHom).weightedDegree v = ω.weightedDegree (e v) := by
   rw [EdgeLabeling.weightedDegree_def, EdgeLabeling.weightedDegree_def]
   refine Finset.sum_bij
-    (fun w _ ↦ ⟨e w.1, (H.mem_neighborFinset (e v) (e w.1)).mpr
-      (e.map_adj_iff.mpr ((G.mem_neighborFinset v w.1).mp w.2))⟩)
+    (fun w _ ↦ ⟨e w.val, (H.mem_neighborFinset (e v) (e w.val)).mpr
+      (e.map_adj_iff.mpr ((G.mem_neighborFinset v w.val).mp w.property))⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)))
-    (fun u _ ↦ ⟨⟨e.symm u.1, (G.mem_neighborFinset v (e.symm u.1)).mpr
-      (e.map_adj_iff.mp (by simpa using (H.mem_neighborFinset (e v) u.1).mp u.2))⟩,
-      Finset.mem_attach _ _, Subtype.ext (e.apply_symm_apply u.1)⟩)
+    (fun u _ ↦ ⟨⟨e.symm u.val, (G.mem_neighborFinset v (e.symm u.val)).mpr
+      (e.map_adj_iff.mp (by simpa using (H.mem_neighborFinset (e v) u.val).mp u.property))⟩,
+      Finset.mem_attach _ _, Subtype.ext (e.apply_symm_apply u.val)⟩)
     (fun _ _ ↦ rfl)
 
 /-! ### 2. Vertex-Coloring Edge-Weightings and $k$-Weightings -/
@@ -660,7 +668,7 @@ theorem hasVertexColoringWeighting_bot [Finite V] (k : ℕ) :
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableRel (⊥ : SimpleGraph V).Adj := Classical.decRel _
   refine hasVertexColoringWeighting_iff.mpr ⟨fun _ ↦ 1, fun e ↦ False.elim ?_, ?_⟩
-  · simpa using e.2
+  · simpa using e.property
   · exact EdgeLabeling.isVertexColoring_bot _
 
 end IsoAndExistence
@@ -722,8 +730,8 @@ theorem hasNoIsolatedEdge_iff_forall_component_natCard_ne_two (G : SimpleGraph V
     have hwb : w = b := f.injective (by
       have hfa := (f a).isLt; have hfb := (f b).isLt; have hfw := (f w).isLt
       exact Fin.ext (by
-        have h1 : (f w).1 ≠ (f a).1 := fun h ↦ hwa (Fin.ext h)
-        have h2 : (f b).1 ≠ (f a).1 := fun h ↦ hba (Fin.ext h)
+        have h1 : (f w).val ≠ (f a).val := fun h ↦ hwa (Fin.ext h)
+        have h2 : (f b).val ≠ (f a).val := fun h ↦ hba (Fin.ext h)
         omega))
     exact hwb ▸ haw
 
@@ -754,12 +762,12 @@ theorem hasNoIsolatedEdge_iff_forall_adj_exists_other_adj (G : SimpleGraph V) :
     let c : G.ConnectedComponent := G.connectedComponentMk u
     have huc : u ∈ c.supp := rfl
     have hvc : v ∈ c.supp := ConnectedComponent.sound huv.symm.reachable
-    have hpair : ∀ x : c.supp, x.1 = u ∨ x.1 = v := fun x ↦ by
-      obtain ⟨p⟩ := ConnectedComponent.exact x.2.symm
+    have hpair : ∀ x : c.supp, x.val = u ∨ x.val = v := fun x ↦ by
+      obtain ⟨p⟩ := ConnectedComponent.exact x.property.symm
       exact walk_mem_pair_of_unique_neighbors hu' hv' p (Or.inl rfl)
     classical
     let f : c.supp ≃ Fin 2 :=
-      { toFun := fun x ↦ if x.1 = u then 0 else 1
+      { toFun := fun x ↦ if x.val = u then 0 else 1
         invFun := fun i ↦ if i = 0 then ⟨u, huc⟩ else ⟨v, hvc⟩
         left_inv := fun x ↦ by
           rcases hpair x with hx | hx
@@ -779,29 +787,29 @@ theorem hasNoIsolatedEdge_iff_forall_adj_exists_other_adj (G : SimpleGraph V) :
   · intro hall c ⟨φ⟩
     let a : c.supp := φ.symm 0
     let b : c.supp := φ.symm 1
-    have hab : G.Adj a.1 b.1 := by
+    have hab : G.Adj a.val b.val := by
       have h01 : (⊤ : SimpleGraph (Fin 2)).Adj 0 1 := by decide
       simpa [a, b] using φ.symm.map_adj_iff.mpr h01
-    rcases hall a.1 b.1 hab with ⟨w, hwb, haw⟩ | ⟨w, hwa, hbw⟩
-    · let z : c.supp := ⟨w, c.mem_supp_of_adj_mem_supp a.2 haw⟩
+    rcases hall a.val b.val hab with ⟨w, hwb, haw⟩ | ⟨w, hwa, hbw⟩
+    · let z : c.supp := ⟨w, c.mem_supp_of_adj_mem_supp a.property haw⟩
       have hza : φ z ≠ 0 := fun h0 ↦
         G.ne_of_adj haw
           (congrArg Subtype.val (φ.injective (h0.trans (φ.apply_symm_apply 0).symm)).symm)
       have hzb : φ z ≠ 1 := fun h1 ↦
         hwb (congrArg Subtype.val (φ.injective (h1.trans (φ.apply_symm_apply 1).symm)))
       have hlt := (φ z).isLt
-      have h0 : (φ z).1 ≠ 0 := fun h ↦ hza (Fin.ext h)
-      have h1 : (φ z).1 ≠ 1 := fun h ↦ hzb (Fin.ext h)
+      have h0 : (φ z).val ≠ 0 := fun h ↦ hza (Fin.ext h)
+      have h1 : (φ z).val ≠ 1 := fun h ↦ hzb (Fin.ext h)
       omega
-    · let z : c.supp := ⟨w, c.mem_supp_of_adj_mem_supp b.2 hbw⟩
+    · let z : c.supp := ⟨w, c.mem_supp_of_adj_mem_supp b.property hbw⟩
       have hza : φ z ≠ 0 := fun h0 ↦
         hwa (congrArg Subtype.val (φ.injective (h0.trans (φ.apply_symm_apply 0).symm)))
       have hzb : φ z ≠ 1 := fun h1 ↦
         G.ne_of_adj hbw
           (congrArg Subtype.val (φ.injective (h1.trans (φ.apply_symm_apply 1).symm)).symm)
       have hlt := (φ z).isLt
-      have h0 : (φ z).1 ≠ 0 := fun h ↦ hza (Fin.ext h)
-      have h1 : (φ z).1 ≠ 1 := fun h ↦ hzb (Fin.ext h)
+      have h0 : (φ z).val ≠ 0 := fun h ↦ hza (Fin.ext h)
+      have h1 : (φ z).val ≠ 1 := fun h ↦ hzb (Fin.ext h)
       omega
 
 /-- If a finite graph `G` has an isolated edge, then no edge labeling `ω : G.EdgeLabeling M` into
@@ -836,21 +844,22 @@ theorem HasVertexColoringWeighting.hasNoIsolatedEdge {G : SimpleGraph V} [Finite
 private lemma connectedComponent_induce_weightedDegree {M : Type*} {G : SimpleGraph V}
     [Fintype V] [DecidableRel G.Adj] [AddCommMonoid M] (c : G.ConnectedComponent)
     [Fintype c.supp] (ω₁ : G.EdgeLabeling M) (ω₂ : (G.induce c.supp).EdgeLabeling M)
-    (hagree : ∀ x y : c.supp, ∀ h : G.Adj x.1 y.1, ω₂.get x y h = ω₁.get x.1 y.1 h)
+    (hagree : ∀ x y : c.supp, ∀ h : G.Adj x.val y.val, ω₂.get x y h = ω₁.get x.val y.val h)
     (x : c.supp) :
-    ω₂.weightedDegree x = ω₁.weightedDegree x.1 := by
+    ω₂.weightedDegree x = ω₁.weightedDegree x.val := by
   rw [EdgeLabeling.weightedDegree_def, EdgeLabeling.weightedDegree_def]
   refine Finset.sum_bij
-    (fun y _ ↦ ⟨y.1.1, (G.mem_neighborFinset x.1 y.1.1).mpr
-      (((G.induce c.supp).mem_neighborFinset x y.1).mp y.2)⟩)
+    (fun y _ ↦ ⟨y.val.val, (G.mem_neighborFinset x.val y.val.val).mpr
+      (((G.induce c.supp).mem_neighborFinset x y.val).mp y.property)⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
-    (fun y₁ _ y₂ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : G.neighborFinset x.1 ↦ z.1) h)))
+    (fun y₁ _ y₂ _ h ↦ Subtype.ext (Subtype.ext (congrArg
+        (fun z : G.neighborFinset x.val ↦ z.val) h)))
     (fun w _ ↦ by
-      have hadj : G.Adj x.1 w.1 := (G.mem_neighborFinset x.1 w.1).mp w.2
-      have hw : w.1 ∈ c.supp := c.mem_supp_of_adj_mem_supp x.2 hadj
-      exact ⟨⟨⟨w.1, hw⟩, ((G.induce c.supp).mem_neighborFinset x ⟨w.1, hw⟩).mpr hadj⟩,
+      have hadj : G.Adj x.val w.val := (G.mem_neighborFinset x.val w.val).mp w.property
+      have hw : w.val ∈ c.supp := c.mem_supp_of_adj_mem_supp x.property hadj
+      exact ⟨⟨⟨w.val, hw⟩, ((G.induce c.supp).mem_neighborFinset x ⟨w.val, hw⟩).mpr hadj⟩,
         Finset.mem_attach _ _, Subtype.ext rfl⟩)
-    (fun y _ ↦ hagree x y.1 (((G.induce c.supp).mem_neighborFinset x y.1).mp y.2))
+    (fun y _ ↦ hagree x y.val (((G.induce c.supp).mem_neighborFinset x y.val).mp y.property))
 
 /-- A finite simple graph admits a vertex-coloring `k`-weighting if and only if each of its
 connected components does. -/
@@ -907,12 +916,12 @@ theorem hasVertexColoringWeighting_iff_forall_connectedComponent (G : SimpleGrap
       set c := G.connectedComponentMk u
       have hv : v ∈ c.supp := c.mem_supp_of_adj_mem_supp (hmem_self u) huv
       let _ : Fintype c.supp := Fintype.ofFinite c.supp
-      have hagree : ∀ x y : c.supp, ∀ h : G.Adj x.1 y.1,
-          (ωc c).get x y h = ω.get x.1 y.1 h := fun x y h ↦ by
+      have hagree : ∀ x y : c.supp, ∀ h : G.Adj x.val y.val,
+          (ωc c).get x y h = ω.get x.val y.val h := fun x y h ↦ by
         simp only [ω, EdgeLabeling.get_mk]
-        exact (hcast x.2 (hmem_self x.1)
-          ((G.connectedComponentMk x.1).mem_supp_of_adj_mem_supp (hmem_self x.1) h)
-          x.2 y.2 h).symm
+        exact (hcast x.property (hmem_self x.val)
+          ((G.connectedComponentMk x.val).mem_supp_of_adj_mem_supp (hmem_self x.val) h)
+          x.property y.property h).symm
       rw [← connectedComponent_induce_weightedDegree c ω (ωc c) hagree ⟨u, hmem_self u⟩,
         ← connectedComponent_induce_weightedDegree c ω (ωc c) hagree ⟨v, hv⟩]
       exact hcc c (u := ⟨u, hmem_self u⟩) (v := ⟨v, hv⟩) huv
@@ -1101,12 +1110,12 @@ theorem hasVertexColoringWeighting_top_fin_three_three :
     (⊤ : SimpleGraph (Fin 3)).HasVertexColoringWeighting 3 := by
   refine hasVertexColoringWeighting_iff.mpr ?_
   let ω : (⊤ : SimpleGraph (Fin 3)).EdgeLabeling ℕ :=
-    EdgeLabeling.mk (fun u v _ ↦ u.1 + v.1) (fun u v _ ↦ add_comm v.1 u.1)
+    EdgeLabeling.mk (fun u v _ ↦ u.val + v.val) (fun u v _ ↦ add_comm v.val u.val)
   refine ⟨ω, ?_, ?_⟩
   · rintro ⟨e, he⟩
     induction e using Sym2.inductionOn with
     | _ u v =>
-      change 1 ≤ u.1 + v.1 ∧ u.1 + v.1 ≤ 3
+      change 1 ≤ u.val + v.val ∧ u.val + v.val ≤ 3
       fin_cases u <;> fin_cases v <;> simp_all
   · have hd0 : ω.weightedDegree 0 = 3 := by
       rw [EdgeLabeling.weightedDegree_eq_sum_univ, Fin.sum_univ_three]
@@ -1211,9 +1220,9 @@ private lemma isVertexColoring_cycleEdgeLabeling {n : ℕ} [NeZero n] (hn : 3 �
   · exact (hsucc v).symm
 
 private lemma val_add_one_add_one_cycle {n : ℕ} [NeZero n] (hn : 3 ≤ n) (j : Fin n) :
-    (j + 1 + 1).1 = if j.1 + 2 < n then j.1 + 2 else j.1 + 2 - n := by
-  have h1 : (1 : Fin n).1 = 1 := by rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
-  have hmod : (j + 1 + 1).1 = (j.1 + 2) % n := by
+    (j + 1 + 1).val = if j.val + 2 < n then j.val + 2 else j.val + 2 - n := by
+  have h1 : (1 : Fin n).val = 1 := by rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
+  have hmod : (j + 1 + 1).val = (j.val + 2) % n := by
     rw [Fin.val_add, Fin.val_add, h1, Nat.mod_add_mod, add_assoc]
   rw [hmod]
   split_ifs with hlt
@@ -1274,7 +1283,7 @@ theorem hasVertexColoringWeighting_cycleGraph_two_iff {n : ℕ} (hn : 3 ≤ n) :
     · rw [hr] at hm0; omega
     · rw [hr] at hm0 hm1; change f 4 = f 1 at hm1; omega
   · rintro ⟨q, hq⟩
-    let w : Fin n → ℕ := fun i ↦ if i.1 % 4 < 2 then 1 else 2
+    let w : Fin n → ℕ := fun i ↦ if i.val % 4 < 2 then 1 else 2
     refine hasVertexColoringWeighting_iff.mpr
       ⟨cycleEdgeLabeling hn w,
         isKWeighting_cycleEdgeLabeling hn fun i ↦ by dsimp only [w]; split_ifs <;> omega,
@@ -1313,10 +1322,10 @@ theorem hasVertexColoringWeighting_cycleGraph_three {n : ℕ} (hn : 3 ≤ n) :
     (cycleGraph n).HasVertexColoringWeighting 3 := by
   have _ : NeZero n := ⟨by omega⟩
   let w : Fin n → ℕ := fun i ↦
-    if n % 4 = 0 then (if i.1 % 4 < 2 then 1 else 2)
-    else if n % 4 = 1 then (if i.1 = n - 1 then 3 else if i.1 % 4 < 2 then 1 else 2)
-    else if n % 4 = 2 then (if n - 2 ≤ i.1 then 3 else if i.1 % 4 < 2 then 1 else 2)
-    else (if i.1 = n - 2 then 3 else if i.1 = n - 1 then 2 else if i.1 % 4 < 2 then 1 else 2)
+    if n % 4 = 0 then (if i.val % 4 < 2 then 1 else 2)
+    else if n % 4 = 1 then (if i.val = n - 1 then 3 else if i.val % 4 < 2 then 1 else 2)
+    else if n % 4 = 2 then (if n - 2 ≤ i.val then 3 else if i.val % 4 < 2 then 1 else 2)
+    else (if i.val = n - 2 then 3 else if i.val = n - 1 then 2 else if i.val % 4 < 2 then 1 else 2)
   refine hasVertexColoringWeighting_iff.mpr
     ⟨cycleEdgeLabeling hn w,
       isKWeighting_cycleEdgeLabeling hn fun i ↦ by dsimp only [w]; split_ifs <;> omega,

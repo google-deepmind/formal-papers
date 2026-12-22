@@ -144,7 +144,8 @@ def reynoldsRetraction {R : B →+ B} (hR : R.IsReynoldsProjection) :
   toFun b := ⟨R b, ⟨b, rfl⟩⟩
   map_add' x y := Subtype.ext (map_add R x y)
   map_smul' a x := Subtype.ext <| by
-    obtain ⟨y, hy⟩ := a.2; change R ((a : B) * x) = (a : B) * R x; rw [← hy, hR.map_apply_mul]
+    obtain ⟨y, hy⟩ :=
+        a.property; change R ((a : B) * x) = (a : B) * R x; rw [← hy, hR.map_apply_mul]
 
 /-- Explicit unfolding of `AddMonoidHom.IsReynoldsProjection.reynoldsRetraction`. -/
 theorem reynoldsRetraction_def {R : B →+ B} (hR : R.IsReynoldsProjection) (b : B) :
@@ -161,7 +162,7 @@ theorem coe_reynoldsRetraction {R : B →+ B} (hR : R.IsReynoldsProjection) (b :
 theorem reynoldsRetraction_algebraMap {R : B →+ B} (hR : R.IsReynoldsProjection)
     (a : R.reynoldsRangeSubsemiring hR) :
     hR.reynoldsRetraction (algebraMap (R.reynoldsRangeSubsemiring hR) B a) = a :=
-  Subtype.ext ((mem_reynoldsRangeSubsemiring_iff_apply_eq hR).mp a.2)
+  Subtype.ext ((mem_reynoldsRangeSubsemiring_iff_apply_eq hR).mp a.property)
 
 /-- `hR.reynoldsRetraction` preserves `1`. -/
 @[simp, grind =]
@@ -259,7 +260,7 @@ private lemma apply_ofInjective_codRestrict [CommSemiring A] [CommSemiring B] [A
       (((LinearEquiv.ofInjective (Algebra.linearMap A B)
         (FaithfulSMul.algebraMap_injective A B)).symm.toLinearMap.comp
           (R.codRestrict _ hmem)) b) = R b := by
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ← Algebra.linearMap_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Algebra.linearMap_apply,
     ← LinearEquiv.ofInjective_apply (h := FaithfulSMul.algebraMap_injective A B),
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply]
 
@@ -271,24 +272,24 @@ noncomputable def reynoldsRetractionEquiv [CommSemiring A] [CommSemiring B] [Alg
     {E : B →ₗ[A] A // E 1 = 1} ≃
       {R : B →ₗ[A] B // R.toAddMonoidHom.IsReynoldsProjection ∧
         Set.range R = Set.range (algebraMap A B)} where
-  toFun E := ⟨E.1.reynoldsProjection, isReynoldsProjection_reynoldsProjection E.1 E.2,
-    range_reynoldsProjection E.1 E.2⟩
+  toFun E := ⟨E.val.reynoldsProjection, isReynoldsProjection_reynoldsProjection E.val E.property,
+    range_reynoldsProjection E.val E.property⟩
   invFun R :=
     let e := LinearEquiv.ofInjective (Algebra.linearMap A B) (FaithfulSMul.algebraMap_injective A B)
-    ⟨e.symm.toLinearMap.comp (R.1.codRestrict (LinearMap.range (Algebra.linearMap A B)) fun b ↦
-       LinearMap.mem_range.mpr (R.2.2.le ⟨b, rfl⟩)),
+    ⟨e.symm.toLinearMap.comp (R.val.codRestrict (LinearMap.range (Algebra.linearMap A B)) fun b ↦
+       LinearMap.mem_range.mpr (R.property.2.le ⟨b, rfl⟩)),
      FaithfulSMul.algebraMap_injective A B <| by
-       rw [apply_ofInjective_codRestrict, map_one (algebraMap A B)]; exact R.2.1.map_one⟩
+       rw [apply_ofInjective_codRestrict, map_one (algebraMap A B)]; exact R.property.1.map_one⟩
   left_inv E := by
     ext b; apply FaithfulSMul.algebraMap_injective A B
-    exact apply_ofInjective_codRestrict E.1.reynoldsProjection _ b
-  right_inv R := by ext b; exact apply_ofInjective_codRestrict R.1 _ b
+    exact apply_ofInjective_codRestrict E.val.reynoldsProjection _ b
+  right_inv R := by ext b; exact apply_ofInjective_codRestrict R.val _ b
 
 /-- Evaluation of the forward map of `LinearMap.reynoldsRetractionEquiv`. -/
 @[simp, grind =]
 theorem coe_reynoldsRetractionEquiv_apply [CommSemiring A] [CommSemiring B] [Algebra A B]
     [FaithfulSMul A B] (E : {E : B →ₗ[A] A // E 1 = 1}) (b : B) :
-    (reynoldsRetractionEquiv E).1 b = algebraMap A B (E.1 b) := reynoldsProjection_apply E.1 b
+    (reynoldsRetractionEquiv E).val b = algebraMap A B (E.val b) := reynoldsProjection_apply E.val b
 
 /-- Evaluation of `algebraMap A B` composed with the inverse of `LinearMap.reynoldsRetractionEquiv`.
 -/
@@ -297,7 +298,7 @@ theorem algebraMap_reynoldsRetractionEquiv_symm_apply [CommSemiring A] [CommSemi
     [Algebra A B] [FaithfulSMul A B]
     (R : {R : B →ₗ[A] B // R.toAddMonoidHom.IsReynoldsProjection ∧
       Set.range R = Set.range (algebraMap A B)}) (b : B) :
-    algebraMap A B ((reynoldsRetractionEquiv.symm R).1 b) = R.1 b := by
+    algebraMap A B ((reynoldsRetractionEquiv.symm R).val b) = R.val b := by
   simpa only [coe_reynoldsRetractionEquiv_apply] using
     DFunLike.congr_fun (congrArg Subtype.val (reynoldsRetractionEquiv.apply_symm_apply R)) b
 
@@ -489,7 +490,7 @@ namespace FixedPoints
 /-- `G` commutes with scalar multiplication by `FixedPoints.subring B G` on `B`. -/
 instance instSMulCommClassSubring {B : Type u} {G : Type v} [CommRing B] [Group G]
     [MulSemiringAction G B] : SMulCommClass G (FixedPoints.subring B G) B where
-  smul_comm g a b := by change g • ((a : B) * b) = (a : B) * (g • b); rw [smul_mul', a.2 g]
+  smul_comm g a b := by change g • ((a : B) * b) = (a : B) * (g • b); rw [smul_mul', a.property g]
 
 /-- `G` commutes with scalar multiplication by `FixedPoints.subalgebra R B G` on `B`. -/
 instance instSMulCommClassSubalgebra {R : Type u} {B : Type v} {G : Type w} [CommSemiring R]
@@ -497,7 +498,7 @@ instance instSMulCommClassSubalgebra {R : Type u} {B : Type v} {G : Type w} [Com
     SMulCommClass G (FixedPoints.subalgebra R B G) B where
   smul_comm g a b := by
     change g • ((a : B) * b) = (a : B) * (g • b)
-    rw [smul_mul', FixedPoints.mem_subalgebra.mp a.2 g]
+    rw [smul_mul', FixedPoints.mem_subalgebra.mp a.property g]
 
 section Subring
 
@@ -658,8 +659,8 @@ theorem FixedPoints.isNoetherianRing_subalgebra (R : Type u) {B : Type v} (G : T
     IsNoetherianRing (FixedPoints.subalgebra R B G) := by
   have : IsNoetherianRing (FixedPoints.subring B G) := FixedPoints.isNoetherianRing_subring G hG
   exact isNoetherianRing_of_ringEquiv (FixedPoints.subring B G)
-    { toFun := fun x ↦ ⟨x.1, FixedPoints.mem_subalgebra.mpr x.2⟩
-      invFun := fun x ↦ ⟨x.1, FixedPoints.mem_subalgebra.mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val, FixedPoints.mem_subalgebra.mpr x.property⟩
+      invFun := fun x ↦ ⟨x.val, FixedPoints.mem_subalgebra.mp x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
 
@@ -694,7 +695,7 @@ theorem Subalgebra.fg_of_retraction_mem_grade {k : Type u} {S : Type v}
   · rw [Finset.sum_eq_single n] at hproj
     · rw [GradedAlgebra.proj_apply,
         decompose_of_mem_same 𝒜 (hE_homog n _ (SetLike.coe_mem _))] at hproj
-      rw [hproj]; exact (E _).2
+      rw [hproj]; exact (E _).property
     · intro j _ hjn; rw [GradedAlgebra.proj_apply]
       exact decompose_of_mem_ne 𝒜 (hE_homog j _ (SetLike.coe_mem _)) hjn
     · intro hn'; exact absurd hn hn'
@@ -755,13 +756,13 @@ theorem FixedPoints.fg_subalgebra_of_mem_grade {k : Type u} {S : Type v} (G : Ty
   let B := FixedPoints.subalgebra k S G
   let E0 := FixedPoints.reynoldsSubring G hG
   let E : S →ₗ[B] B :=
-    { toFun := fun s ↦ ⟨(E0 s : S), FixedPoints.mem_subalgebra.mpr (E0 s).2⟩
+    { toFun := fun s ↦ ⟨(E0 s : S), FixedPoints.mem_subalgebra.mpr (E0 s).property⟩
       map_add' := fun x y ↦ Subtype.ext (congrArg Subtype.val (map_add E0 x y))
       map_smul' := fun b s ↦ Subtype.ext <|
-        congrArg Subtype.val (E0.map_smul ⟨b.1, FixedPoints.mem_subalgebra.mp b.2⟩ s) }
+        congrArg Subtype.val (E0.map_smul ⟨b.val, FixedPoints.mem_subalgebra.mp b.property⟩ s) }
   refine Subalgebra.fg_of_retraction_mem_grade 𝒜 h𝒜 B E
     (fun b ↦ Subtype.ext (congrArg Subtype.val
-      (FixedPoints.reynoldsSubring_coe G hG ⟨b.1, FixedPoints.mem_subalgebra.mp b.2⟩))) ?_
+      (FixedPoints.reynoldsSubring_coe G hG ⟨b.val, FixedPoints.mem_subalgebra.mp b.property⟩))) ?_
   intro n s hs; let _ : Fintype G := Fintype.ofFinite G
   change (E0 s : S) ∈ 𝒜 n; rw [FixedPoints.coe_reynoldsSubring_of_fintype]
   have hu_mem0 : (hG.unit : S) ∈ 𝒜 0 := by

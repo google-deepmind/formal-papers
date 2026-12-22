@@ -90,7 +90,7 @@ private lemma one_add_div_four_pow_le_four_thirds (m : ℕ) :
             refine pow_le_pow_left₀ (by positivity) ?_ _
             linarith [Real.add_one_le_exp (1 / (4 * ((m + 1 : ℕ) : ℝ)))]
       _ = Real.exp (((m + 1 : ℕ) : ℝ) * (1 / (4 * ((m + 1 : ℕ) : ℝ)))) :=
-            (Real.exp_nat_mul _ _).symm
+            (Real.exp_natCast_mul _ _).symm
       _ = Real.exp (1 / 4) := by congr 1; field_simp [hn.ne']
   have h2 : Real.exp (1 / 4 : ℝ) ≤ 4 / 3 := by
     have he := Real.add_one_le_exp (-(1 / 4 : ℝ))

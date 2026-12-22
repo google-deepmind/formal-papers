@@ -56,6 +56,11 @@ Buldygin–Moskvichova variance-proxy formula for centered asymmetric binary dis
   `ProbabilityTheory.subgaussianParam_id_binaryCenteredMeasure`,
   `ProbabilityTheory.rsubgaussianParam_id_binaryCenteredMeasure`,
   `ProbabilityTheory.exists_nontrivial_subgaussianParam_witness`.
+
+## References
+
+* Lasse Leskelä, Matvei Zhukov, *Sharp constants relating the sub-Gaussian norm and the
+  sub-Gaussian parameter*, arXiv:2507.05928 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

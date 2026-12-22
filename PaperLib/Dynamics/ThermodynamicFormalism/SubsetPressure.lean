@@ -34,6 +34,12 @@ and invariant-subset restriction identities (`topologicalPressure_restrict`,
 - `Dynamics.topologicalPressure_id_bool_subset_lt`,
   `Dynamics.topologicalPressure_restrict_bool_false`: strict subset-pressure separation and
   invariant-subset restriction witnesses on `Bool`.
+
+## References
+
+* Farhod Haydarov, Shirali Kadyrov, Mirmukhsin Makhmudov, Khudoyor Mamayusupov, *Effective
+  Intrinsic Ergodicity for renewal-type potentials on S-gap shifts*, arXiv:2606.17031 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

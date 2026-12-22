@@ -78,6 +78,11 @@ All public declarations below live in `namespace PaperLib.Optimization.Comparati
   `monotoneOn_max_argminFinset_of_hasDecreasingDifferencesOn`,
   `antitoneOn_min_argminFinset_of_hasIncreasingDifferencesOn`,
   `antitoneOn_max_argminFinset_of_hasIncreasingDifferencesOn`.
+
+## References
+
+* Matthew Francis Dixon, *Adaptive AI Delegation under Uncertainty: A Bayesian Governance Policy
+  for Sequential Decision Authority*, arXiv:2606.29406 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

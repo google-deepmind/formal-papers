@@ -42,6 +42,11 @@ processes to customer averages without Markovian or distributional assumptions:
   `ProbabilityTheory.tendsto_discreteSystemCostRate_cesaro`,
   `ProbabilityTheory.tendsto_discreteQueueLength_cesaro`,
   `ProbabilityTheory.tendsto_discreteLeftQueueLength_cesaro`.
+
+## References
+
+* Muhammad El-Taha, *Classification of Discrete-Time Queues*, arXiv:2509.01696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

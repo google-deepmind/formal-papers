@@ -52,6 +52,11 @@ developed in `PaperLib.LinearAlgebra.FiniteDimensional.GrassmannScheme`:
   `Submodule.exists_hyperplane_extremal_non_star_zmod_two_fin_four`,
   `Submodule.exists_star_rigidity_witness_zmod_two_fin_five`: middle-dimension non-star sharpness
   and `[Nontrivial]` witnesses.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,7 +751,7 @@ private lemma exists_complement_containing_line {F' V' : Type*} [DivisionRing F'
           Submodule.mem_bot]
         refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
         have hxL : (x : V') ∈ L.submodule := hker ▸ LinearMap.mem_ker.mpr hx
-        have hx0 : (x : V') ∈ L.submodule ⊓ A := ⟨hxL, x.2⟩
+        have hx0 : (x : V') ∈ L.submodule ⊓ A := ⟨hxL, x.property⟩
         rw [disjoint_iff.mp hLA_disj] at hx0
         exact Subtype.ext ((Submodule.mem_bot F').mp hx0)
       rw [hrange, hkerA, finrank_bot, add_zero, hAk] at hrn; exact hrn
@@ -955,7 +960,7 @@ theorem GrassmannScheme.card_grassmannian_intersecting_le {F V : Type*} [Divisio
 $\mathbb{k}$ ($1 \le k$, $2k \le N$). -/
 theorem GrassmannScheme.card_finiteGrassmannian_intersecting_le {𝕜 : Type*} [Field 𝕜] [Fintype 𝕜]
     {k N : ℕ} (hk : 1 ≤ k) (h2k : 2 * k ≤ N) (𝒢 : Finset (TauCeti.finiteGrassmannian 𝕜 k N))
-    (hint : ∀ ⦃A⦄, A ∈ 𝒢 → ∀ ⦃B⦄, B ∈ 𝒢 → A.1 ⊓ B.1 ≠ ⊥) :
+    (hint : ∀ ⦃A⦄, A ∈ 𝒢 → ∀ ⦃B⦄, B ∈ 𝒢 → A.val ⊓ B.val ≠ ⊥) :
     #𝒢 ≤ qBinom (Fintype.card 𝕜) (N - 1) (k - 1) := by
   classical
   let e := (Grassmannian.equivFiniteGrassmannian 𝕜 k N).symm

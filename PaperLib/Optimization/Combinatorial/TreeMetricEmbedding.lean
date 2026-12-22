@@ -55,6 +55,8 @@ single-tree weighted-distortion corollary used in oblivious routing and robust n
 * A. Gupta (2004), *A note on the oblivious routing problem*; C. Chekuri, *Routing and network
   design with robustness to changing or uncertain traffic demands*, ACM SIGACT News 38(3) (2007),
   106–129.
+* Yacine Al-Najjar, Walid Ben-Ameur, Jérémie Leguay, *On the Approximability of Robust Network
+  Design*, arXiv:2009.12291 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +197,7 @@ theorem dist_le_treeDist [PseudoMetricSpace X] (T : HierarchicalTree X)
   have haux : ∀ k : ℕ, ∀ hk : k ≤ T.numLevels,
       dist (T.center ⟨0, Nat.succ_pos _⟩ x) (T.center ⟨0, Nat.succ_pos _⟩ y) ≤
         dist (T.center ⟨k, Nat.lt_succ_of_le hk⟩ x) (T.center ⟨k, Nat.lt_succ_of_le hk⟩ y) +
-        ∑ i : Fin T.numLevels with i.1 < k,
+        ∑ i : Fin T.numLevels with i.val < k,
           if T.label i.castSucc x = T.label i.castSucc y then 0 else 2 * T.edgeWeight i := by
     intro k
     induction k with
@@ -208,13 +210,13 @@ theorem dist_le_treeDist [PseudoMetricSpace X] (T : HierarchicalTree X)
         have hlt : k < T.numLevels := hk
         set idx : Fin T.numLevels := ⟨k, hlt⟩
         have hsplit :
-            (Finset.univ.filter fun i : Fin T.numLevels => i.1 < k + 1) =
-            insert idx (Finset.univ.filter fun i : Fin T.numLevels => i.1 < k) := by
+            (Finset.univ.filter fun i : Fin T.numLevels => i.val < k + 1) =
+            insert idx (Finset.univ.filter fun i : Fin T.numLevels => i.val < k) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff, idx]
           omega
-        have hnotmem : idx ∉ Finset.univ.filter fun i : Fin T.numLevels => i.1 < k := by
+        have hnotmem : idx ∉ Finset.univ.filter fun i : Fin T.numLevels => i.val < k := by
           simp [idx]
         rw [hsplit, Finset.sum_insert hnotmem]
         have hprev := ih hk'
@@ -260,7 +262,7 @@ theorem dist_le_treeDist [PseudoMetricSpace X] (T : HierarchicalTree X)
   rw [treeDist]
   refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  exact (hi i.2).elim
+  exact (hi i.isLt).elim
 
 end HierarchicalTree
 
@@ -268,7 +270,7 @@ end HierarchicalTree
 
 /-- Harmonic number bound: for `2 ≤ k`, `∑ s : Fin k, 1 / (s + 1) ≤ 3 * log k`. -/
 private theorem harmonic_le_three_log {k : ℕ} (hk : 2 ≤ k) :
-    (∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) ≤ 3 * Real.log (k : ℝ) := by
+    (∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) ≤ 3 * Real.log (k : ℝ) := by
   have hstep : ∀ n : ℕ, 1 ≤ n →
       (∑ s ∈ Finset.range n, (1 : ℝ) / ((s : ℝ) + 1)) ≤ 1 + Real.log (n : ℝ) := by
     intro n
@@ -295,7 +297,7 @@ private theorem harmonic_le_three_log {k : ℕ} (hk : 2 ≤ k) :
               push_cast; field_simp; ring
             linarith
           linarith
-  have hsum : (∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) =
+  have hsum : (∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) =
       ∑ s ∈ Finset.range k, (1 : ℝ) / ((s : ℝ) + 1) :=
     Fin.sum_univ_eq_sum_range (fun s => (1 : ℝ) / ((s : ℝ) + 1)) k
   rw [hsum]
@@ -311,28 +313,28 @@ private theorem harmonic_le_three_log {k : ℕ} (hk : 2 ≤ k) :
 strictly smaller `π`-image than all `t < s` is `1 / (s + 1)`. -/
 private theorem card_perm_min_prefix (k : ℕ) (s : Fin k) :
     ((Finset.univ.filter fun π : Equiv.Perm (Fin k) =>
-        ∀ t : Fin k, t.1 ≤ s.1 → π s ≤ π t).card : ℝ) * ((s.1 : ℝ) + 1) =
+        ∀ t : Fin k, t.val ≤ s.val → π s ≤ π t).card : ℝ) * ((s.val : ℝ) + 1) =
       (Fintype.card (Equiv.Perm (Fin k)) : ℝ) := by
   classical
-  let A (r : Fin (s.1 + 1)) : Finset (Equiv.Perm (Fin k)) :=
+  let A (r : Fin (s.val + 1)) : Finset (Equiv.Perm (Fin k)) :=
     Finset.univ.filter fun π : Equiv.Perm (Fin k) =>
-      ∀ t : Fin k, t.1 ≤ s.1 → π ⟨r.1, by omega⟩ ≤ π t
-  have hcard_eq : ∀ r : Fin (s.1 + 1), (A r).card = (A ⟨s.1, Nat.lt_succ_self _⟩).card := by
+      ∀ t : Fin k, t.val ≤ s.val → π ⟨r.val, by omega⟩ ≤ π t
+  have hcard_eq : ∀ r : Fin (s.val + 1), (A r).card = (A ⟨s.val, Nat.lt_succ_self _⟩).card := by
     intro r
-    let τ : Equiv.Perm (Fin k) := Equiv.swap ⟨r.1, by omega⟩ s
+    let τ : Equiv.Perm (Fin k) := Equiv.swap ⟨r.val, by omega⟩ s
     refine Finset.card_bij (fun π _ => π * τ) ?_ ?_ ?_
     · intro π hπ
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hπ ⊢
       intro t ht
-      have hτs : τ s = ⟨r.1, by omega⟩ := Equiv.swap_apply_right _ _
+      have hτs : τ s = ⟨r.val, by omega⟩ := Equiv.swap_apply_right _ _
       change π (τ s) ≤ π (τ t)
       rw [hτs]
-      have hτt_le : (τ t).1 ≤ s.1 := by
+      have hτt_le : (τ t).val ≤ s.val := by
         dsimp only [τ]
-        by_cases h1 : t = ⟨r.1, by omega⟩
+        by_cases h1 : t = ⟨r.val, by omega⟩
         · rw [h1, Equiv.swap_apply_left]
         · by_cases h2 : t = s
-          · rw [h2, Equiv.swap_apply_right]; exact Nat.le_of_lt_succ r.2
+          · rw [h2, Equiv.swap_apply_right]; exact Nat.le_of_lt_succ r.isLt
           · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]; exact ht
       exact hπ (τ t) hτt_le
     · intro π₁ _ π₂ _ h
@@ -341,47 +343,47 @@ private theorem card_perm_min_prefix (k : ℕ) (s : Fin k) :
       refine ⟨σ * τ, ?_, by simp [mul_assoc, τ]⟩
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
       intro t ht
-      change σ (τ ⟨r.1, by omega⟩) ≤ σ (τ t)
-      have hτr : τ ⟨r.1, by omega⟩ = s := Equiv.swap_apply_left _ _
+      change σ (τ ⟨r.val, by omega⟩) ≤ σ (τ t)
+      have hτr : τ ⟨r.val, by omega⟩ = s := Equiv.swap_apply_left _ _
       rw [hτr]
-      have hτt_le : (τ t).1 ≤ s.1 := by
+      have hτt_le : (τ t).val ≤ s.val := by
         dsimp only [τ]
-        by_cases h1 : t = ⟨r.1, by omega⟩
+        by_cases h1 : t = ⟨r.val, by omega⟩
         · rw [h1, Equiv.swap_apply_left]
         · by_cases h2 : t = s
-          · rw [h2, Equiv.swap_apply_right]; exact Nat.le_of_lt_succ r.2
+          · rw [h2, Equiv.swap_apply_right]; exact Nat.le_of_lt_succ r.isLt
           · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]; exact ht
       exact hσ (τ t) hτt_le
-  have hdisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin (s.1 + 1)))) A := by
+  have hdisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin (s.val + 1)))) A := by
     intro r₁ _ r₂ _ hne
     rw [Function.onFun, Finset.disjoint_left]
     intro π h1 h2
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-    have hle1 := h1 ⟨r₂.1, by omega⟩ (Nat.le_of_lt_succ r₂.2)
-    have hle2 := h2 ⟨r₁.1, by omega⟩ (Nat.le_of_lt_succ r₁.2)
+    have hle1 := h1 ⟨r₂.val, by omega⟩ (Nat.le_of_lt_succ r₂.isLt)
+    have hle2 := h2 ⟨r₁.val, by omega⟩ (Nat.le_of_lt_succ r₁.isLt)
     have heq := π.injective (le_antisymm hle1 hle2)
     exact hne (Fin.ext (congrArg (Fin.val : Fin k → ℕ) heq))
   have hunion : Finset.univ.biUnion A = (Finset.univ : Finset (Equiv.Perm (Fin k))) := by
     ext π
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, iff_true, A, Finset.mem_filter]
-    let pref : Finset (Fin (s.1 + 1)) := Finset.univ
+    let pref : Finset (Fin (s.val + 1)) := Finset.univ
     have hne : pref.Nonempty := ⟨⟨0, Nat.succ_pos _⟩, Finset.mem_univ _⟩
-    obtain ⟨r, _, hr⟩ := Finset.exists_min_image pref (fun r => π ⟨r.1, by omega⟩) hne
+    obtain ⟨r, _, hr⟩ := Finset.exists_min_image pref (fun r => π ⟨r.val, by omega⟩) hne
     refine ⟨r, fun t ht => ?_⟩
-    exact hr ⟨t.1, Nat.lt_succ_of_le ht⟩ (Finset.mem_univ _)
+    exact hr ⟨t.val, Nat.lt_succ_of_le ht⟩ (Finset.mem_univ _)
   have hsum : (Finset.univ : Finset (Equiv.Perm (Fin k))).card =
-      ∑ r : Fin (s.1 + 1), (A r).card := by
+      ∑ r : Fin (s.val + 1), (A r).card := by
     rw [← hunion, Finset.card_biUnion hdisj]
-  have hconst : ∑ r : Fin (s.1 + 1), (A r).card =
-      (s.1 + 1) * (A ⟨s.1, Nat.lt_succ_self _⟩).card := by
-    calc ∑ r : Fin (s.1 + 1), (A r).card
-        = ∑ _r : Fin (s.1 + 1), (A ⟨s.1, Nat.lt_succ_self _⟩).card :=
+  have hconst : ∑ r : Fin (s.val + 1), (A r).card =
+      (s.val + 1) * (A ⟨s.val, Nat.lt_succ_self _⟩).card := by
+    calc ∑ r : Fin (s.val + 1), (A r).card
+        = ∑ _r : Fin (s.val + 1), (A ⟨s.val, Nat.lt_succ_self _⟩).card :=
           Finset.sum_congr rfl fun r _ => hcard_eq r
-      _ = (s.1 + 1) * (A ⟨s.1, Nat.lt_succ_self _⟩).card := by simp
-  have hnat : (A ⟨s.1, Nat.lt_succ_self _⟩).card * (s.1 + 1) =
+      _ = (s.val + 1) * (A ⟨s.val, Nat.lt_succ_self _⟩).card := by simp
+  have hnat : (A ⟨s.val, Nat.lt_succ_self _⟩).card * (s.val + 1) =
       Fintype.card (Equiv.Perm (Fin k)) := by
     rw [mul_comm, ← hconst, ← hsum, Finset.card_univ]
-  have hcast : ((A ⟨s.1, Nat.lt_succ_self _⟩).card : ℝ) * ((s.1 : ℝ) + 1) =
+  have hcast : ((A ⟨s.val, Nat.lt_succ_self _⟩).card : ℝ) * ((s.val : ℝ) + 1) =
       (Fintype.card (Equiv.Perm (Fin k)) : ℝ) := by
     exact_mod_cast hnat
   simpa [A] using hcast
@@ -390,7 +392,7 @@ private theorem card_perm_min_prefix (k : ℕ) (s : Fin k) :
 the scaled count `((#{t ∈ Fin Q | a ≤ u_t < b}) : ℝ) * (2^q / Q)` is at most
 `max 0 (min b (2^(q+1)) - max a (2^q)) + 2^q / Q`. -/
 private theorem dyadic_grid_count_le (Q : ℕ) (hQ : 1 ≤ Q) (q : ℤ) (a b : ℝ) :
-    let u : Fin Q → ℝ := fun t => (1 + (t.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ q
+    let u : Fin Q → ℝ := fun t => (1 + (t.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ q
     ((Finset.univ.filter fun t : Fin Q => a ≤ u t ∧ u t < b).card : ℝ) *
         ((2 : ℝ) ^ q / (Q : ℝ)) ≤
       max 0 (min b ((2 : ℝ) ^ (q + 1)) - max a ((2 : ℝ) ^ q)) + (2 : ℝ) ^ q / (Q : ℝ) := by
@@ -405,8 +407,8 @@ private theorem dyadic_grid_count_le (Q : ℕ) (hQ : 1 ≤ Q) (q : ℤ) (a b : �
     have hmax_mem : tmax ∈ S := Finset.max'_mem S hSne
     have hmin_props := (Finset.mem_filter.mp hmin_mem).2
     have hmax_props := (Finset.mem_filter.mp hmax_mem).2
-    have hcard_le : S.card ≤ tmax.1 - tmin.1 + 1 := by
-      have hsub : S.image Fin.val ⊆ Finset.Icc tmin.1 tmax.1 := by
+    have hcard_le : S.card ≤ tmax.val - tmin.val + 1 := by
+      have hsub : S.image Fin.val ⊆ Finset.Icc tmin.val tmax.val := by
         intro v hv
         obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hv
         exact Finset.mem_Icc.mpr ⟨Finset.min'_le S t ht, Finset.le_max' S t ht⟩
@@ -415,22 +417,23 @@ private theorem dyadic_grid_count_le (Q : ℕ) (hQ : 1 ≤ Q) (q : ℤ) (a b : �
       have h2 := Finset.card_le_card hsub
       rw [Nat.card_Icc] at h2
       omega
-    have hle_t : tmin.1 ≤ tmax.1 := Finset.min'_le S tmax hmax_mem
-    have hcardR : (S.card : ℝ) - 1 ≤ (tmax.1 : ℝ) - (tmin.1 : ℝ) := by
-      have h1 : (S.card : ℝ) ≤ ((tmax.1 - tmin.1 + 1 : ℕ) : ℝ) := by exact_mod_cast hcard_le
-      have h2 : ((tmax.1 - tmin.1 : ℕ) : ℝ) = (tmax.1 : ℝ) - (tmin.1 : ℝ) := Nat.cast_sub hle_t
+    have hle_t : tmin.val ≤ tmax.val := Finset.min'_le S tmax hmax_mem
+    have hcardR : (S.card : ℝ) - 1 ≤ (tmax.val : ℝ) - (tmin.val : ℝ) := by
+      have h1 : (S.card : ℝ) ≤ ((tmax.val - tmin.val + 1 : ℕ) : ℝ) := by exact_mod_cast hcard_le
+      have h2 : ((tmax.val - tmin.val : ℕ) : ℝ) = (tmax.val : ℝ) - (tmin.val : ℝ) :=
+        Nat.cast_sub hle_t
       push_cast at h1; linarith
-    have hdiff : ((tmax.1 : ℝ) - (tmin.1 : ℝ)) * ((2 : ℝ) ^ q / (Q : ℝ)) = u tmax - u tmin := by
+    have hdiff : ((tmax.val : ℝ) - (tmin.val : ℝ)) * ((2 : ℝ) ^ q / (Q : ℝ)) = u tmax - u tmin := by
       dsimp only [u]; ring
     have humin_ge : max a ((2 : ℝ) ^ q) ≤ u tmin := by
       refine max_le hmin_props.1 ?_
-      have : (1 : ℝ) ≤ 1 + (tmin.1 : ℝ) / (Q : ℝ) := by
-        linarith [show (0 : ℝ) ≤ (tmin.1 : ℝ) / (Q : ℝ) by positivity]
+      have : (1 : ℝ) ≤ 1 + (tmin.val : ℝ) / (Q : ℝ) := by
+        linarith [show (0 : ℝ) ≤ (tmin.val : ℝ) / (Q : ℝ) by positivity]
       nlinarith
     have humax_le : u tmax ≤ min b ((2 : ℝ) ^ (q + 1)) := by
       refine le_min hmax_props.2.le ?_
-      have htQ : (tmax.1 : ℝ) / (Q : ℝ) ≤ 1 := by
-        rw [div_le_one (by positivity)]; exact_mod_cast tmax.2.le
+      have htQ : (tmax.val : ℝ) / (Q : ℝ) ≤ 1 := by
+        rw [div_le_one (by positivity)]; exact_mod_cast tmax.isLt.le
       have h2q1 : (2 : ℝ) ^ (q + 1) = 2 * (2 : ℝ) ^ q := by
         rw [zpow_add_one₀ two_ne_zero, mul_comm]
       rw [h2q1]; dsimp only [u]; nlinarith
@@ -542,10 +545,10 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
     exact (div_le_iff₀ (by positivity)).mpr (by linarith)
   -- Define the FRT hierarchical tree for each `(π, t) ∈ Perm (Fin k) × Fin Q`.
   let rad : Fin Q → Fin (M + 1) → ℝ := fun t i =>
-    (1 + (t.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin + (i.1 : ℤ) - 1)
+    (1 + (t.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin + (i.val : ℤ) - 1)
   have hrad_pos : ∀ t i, 0 < rad t i := fun t i =>
     mul_pos (by linarith [show (0 : ℝ) ≤
-      (t.1 : ℝ) / (Q : ℝ) by positivity]) (zpow_pos zero_lt_two _)
+      (t.val : ℝ) / (Q : ℝ) by positivity]) (zpow_pos zero_lt_two _)
   have hrad_succ : ∀ t (i : Fin M), rad t i.succ = 2 * rad t i.castSucc := fun t i => by
     dsimp only [rad]
     have hexp : Lmin + ((i.succ : ℕ) : ℤ) - 1 = (Lmin + ((i.castSucc : ℕ) : ℤ) - 1) + 1 := by
@@ -577,9 +580,9 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
         have hmem := hcenterIdx_mem ω.1 ω.2 0 x
         simp only [ballFin, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
         have hrad0 : rad ω.2 0 < δ := by
-          have htlt : 1 + (ω.2.1 : ℝ) / (Q : ℝ) < 2 := by
-            have : (ω.2.1 : ℝ) / (Q : ℝ) < 1 := (div_lt_one (by positivity)).mpr
-              (by exact_mod_cast ω.2.2)
+          have htlt : 1 + (ω.2.val : ℝ) / (Q : ℝ) < 2 := by
+            have : (ω.2.val : ℝ) / (Q : ℝ) < 1 := (div_lt_one (by positivity)).mpr
+              (by exact_mod_cast ω.2.isLt)
             linarith
           have h1 : rad ω.2 0 < 2 * (2 : ℝ) ^ (Lmin - 1) := by
             dsimp only [rad]; simp only [Fin.val_zero, Nat.cast_zero, add_zero]
@@ -594,14 +597,14 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
         have hall : ∀ z : X, ballFin ω.2 (Fin.last M) z = Finset.univ := fun z => by
           ext idx
           simp only [ballFin, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-          have hge1 : (1 : ℝ) ≤ 1 + (ω.2.1 : ℝ) / (Q : ℝ) := by
-            linarith [show (0 : ℝ) ≤ (ω.2.1 : ℝ) / (Q : ℝ) by positivity]
+          have hge1 : (1 : ℝ) ≤ 1 + (ω.2.val : ℝ) / (Q : ℝ) := by
+            linarith [show (0 : ℝ) ≤ (ω.2.val : ℝ) / (Q : ℝ) by positivity]
           have hradM : Δ ≤ rad ω.2 (Fin.last M) := by
             dsimp only [rad]
             have hexp : Lmin + ((Fin.last M : ℕ) : ℤ) - 1 = Lmax - 1 := by
               simp only [Fin.val_last]; omega
             rw [hexp]
-            have h1 : (2 : ℝ) ^ (Lmax - 1) ≤ (1 + (ω.2.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmax - 1) :=
+            have h1 : (2 : ℝ) ^ (Lmax - 1) ≤ (1 + (ω.2.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmax - 1) :=
               le_mul_of_one_le_left (zpow_nonneg zero_le_two _) hge1
             exact hLmax.trans h1
           exact (hΔ_ge z (eX idx)).trans hradM
@@ -646,70 +649,70 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
             intro i hi
             rw [HierarchicalTree.label_eq_iff]
             intro l hl
-            by_cases hlM : l.1 < M
-            · have hnot : (⟨l.1, hlM⟩ : Fin M) ∉ diffSet := fun hmem =>
-                not_lt.mpr (Finset.le_max' diffSet ⟨l.1, hlM⟩ hmem) (lt_of_lt_of_le hi hl)
+            by_cases hlM : l.val < M
+            · have hnot : (⟨l.val, hlM⟩ : Fin M) ∉ diffSet := fun hmem =>
+                not_lt.mpr (Finset.le_max' diffSet ⟨l.val, hlM⟩ hmem) (lt_of_lt_of_le hi hl)
               simp only [diffSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
               change eX (centerIdx ω.1 ω.2 l x) = eX (centerIdx ω.1 ω.2 l y)
               exact congrArg eX hnot
-            · have hl_lt : l.1 < M + 1 := l.2
+            · have hl_lt : l.val < M + 1 := l.isLt
               have hl_last : l = Fin.last M := Fin.ext (by simp [Fin.last]; omega)
               subst hl_last
               exact (T ω).center_top x y
           have hsum_le : (T ω).treeDist x y ≤
-              ∑ i : Fin M with i.1 ≤ jmax.1, 6 * rad ω.2 i.castSucc := by
+              ∑ i : Fin M with i.val ≤ jmax.val, 6 * rad ω.2 i.castSucc := by
             rw [HierarchicalTree.treeDist]
             calc ∑ i : Fin M,
                   (if (T ω).label i.castSucc x = (T ω).label i.castSucc y then 0
                     else 2 * (T ω).edgeWeight i)
-                ≤ ∑ i : Fin M with i.1 ≤ jmax.1,
+                ≤ ∑ i : Fin M with i.val ≤ jmax.val,
                     (if (T ω).label i.castSucc x = (T ω).label i.castSucc y then 0
                       else 2 * (T ω).edgeWeight i) := by
                   refine le_of_eq
                     (Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_).symm
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hi
                   simp only [hlab_eq i hi, ↓reduceIte]
-              _ ≤ ∑ i : Fin M with i.1 ≤ jmax.1, 6 * rad ω.2 i.castSucc := by
+              _ ≤ ∑ i : Fin M with i.val ≤ jmax.val, 6 * rad ω.2 i.castSucc := by
                   refine Finset.sum_le_sum fun i _ => ?_
                   split_ifs
                   · exact mul_nonneg (by norm_num) (hrad_pos ω.2 i.castSucc).le
                   · change 2 * (3 * rad ω.2 i.castSucc) ≤ 6 * rad ω.2 i.castSucc; linarith
-          have hgeom_sum : (∑ i : Fin M with i.1 ≤ jmax.1, rad ω.2 i.castSucc) ≤
+          have hgeom_sum : (∑ i : Fin M with i.val ≤ jmax.val, rad ω.2 i.castSucc) ≤
               2 * rad ω.2 jmax.castSucc := by
             have hpow : ∀ r : ℕ, (∑ t ∈ Finset.range (r + 1), (2 : ℝ) ^ t) ≤ 2 * (2 : ℝ) ^ r := by
               intro r
               induction r with
               | zero => simp
               | succ r ihr => rw [Finset.sum_range_succ, pow_succ]; linarith
-            have h1 : (∑ i : Fin M with i.1 ≤ jmax.1, rad ω.2 i.castSucc) =
-                (1 + (ω.2.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) *
-                  ∑ t ∈ Finset.range (jmax.1 + 1), (2 : ℝ) ^ t := by
+            have h1 : (∑ i : Fin M with i.val ≤ jmax.val, rad ω.2 i.castSucc) =
+                (1 + (ω.2.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) *
+                  ∑ t ∈ Finset.range (jmax.val + 1), (2 : ℝ) ^ t := by
               rw [Finset.mul_sum]
-              refine Finset.sum_bij (fun i _ => i.1) ?_ ?_ ?_ ?_
+              refine Finset.sum_bij (fun i _ => i.val) ?_ ?_ ?_ ?_
               · intro i hi
                 simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
                 exact Finset.mem_range.mpr (Nat.lt_succ_of_le hi)
               · intro i₁ _ i₂ _ h; exact Fin.ext h
               · intro t ht
-                have htlt : t < jmax.1 + 1 := Finset.mem_range.mp ht
-                have hjlt : jmax.1 < M := jmax.2
+                have htlt : t < jmax.val + 1 := Finset.mem_range.mp ht
+                have hjlt : jmax.val < M := jmax.isLt
                 exact ⟨⟨t, by omega⟩,
-                  Finset.mem_filter.mpr ⟨Finset.mem_univ _, by change t ≤ jmax.1; omega⟩, rfl⟩
+                  Finset.mem_filter.mpr ⟨Finset.mem_univ _, by change t ≤ jmax.val; omega⟩, rfl⟩
               · intro i _
                 dsimp only [rad, Fin.val_castSucc]
-                have hexp : Lmin + (i.1 : ℤ) - 1 = (Lmin - 1) + (i.1 : ℤ) := by omega
+                have hexp : Lmin + (i.val : ℤ) - 1 = (Lmin - 1) + (i.val : ℤ) := by omega
                 rw [hexp, zpow_add₀ two_ne_zero, zpow_natCast]; ring
             rw [h1]
             have hrad_jmax : rad ω.2 jmax.castSucc =
-                (1 + (ω.2.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) * (2 : ℝ) ^ jmax.1 := by
+                (1 + (ω.2.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) * (2 : ℝ) ^ jmax.val := by
               dsimp only [rad, Fin.val_castSucc]
-              have hexp : Lmin + (jmax.1 : ℤ) - 1 = (Lmin - 1) + (jmax.1 : ℤ) := by omega
+              have hexp : Lmin + (jmax.val : ℤ) - 1 = (Lmin - 1) + (jmax.val : ℤ) := by omega
               rw [hexp, zpow_add₀ two_ne_zero, zpow_natCast]; ring
             rw [hrad_jmax]
-            have hfac_nn : 0 ≤ (1 + (ω.2.1 : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) :=
-              mul_nonneg (by linarith [show (0 : ℝ) ≤ (ω.2.1 : ℝ) / (Q : ℝ) by positivity])
+            have hfac_nn : 0 ≤ (1 + (ω.2.val : ℝ) / (Q : ℝ)) * (2 : ℝ) ^ (Lmin - 1) :=
+              mul_nonneg (by linarith [show (0 : ℝ) ≤ (ω.2.val : ℝ) / (Q : ℝ) by positivity])
                 (zpow_nonneg zero_le_two _)
-            nlinarith [hpow jmax.1]
+            nlinarith [hpow jmax.val]
           have hsingle : rad ω.2 jmax.castSucc ≤
               ∑ j : Fin M,
                 if centerIdx ω.1 ω.2 j.castSucc x = centerIdx ω.1 ω.2 j.castSucc y then 0
@@ -740,12 +743,12 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
             have hlab : (T ω).label i.castSucc x = (T ω).label i.castSucc y := by
               rw [HierarchicalTree.label_eq_iff]
               intro l hl
-              by_cases hlM : l.1 < M
-              · have hnot : (⟨l.1, hlM⟩ : Fin M) ∉ diffSet := by
+              by_cases hlM : l.val < M
+              · have hnot : (⟨l.val, hlM⟩ : Fin M) ∉ diffSet := by
                   rw [Finset.not_nonempty_iff_eq_empty.mp hne]; simp
                 simp only [diffSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
                 exact congrArg eX hnot
-              · have hl_lt : l.1 < M + 1 := l.2
+              · have hl_lt : l.val < M + 1 := l.isLt
                 have hl_last : l = Fin.last M := Fin.ext (by simp [Fin.last]; omega)
                 subst hl_last; exact (T ω).center_top x y
             simp only [hlab, ↓reduceIte]
@@ -773,7 +776,7 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
           (if centerIdx π t j.castSucc x = centerIdx π t j.castSucc y then (0 : ℝ)
             else rad t j.castSucc) ≤
           ∑ s : Fin k,
-            (if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+            (if ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
             (if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
               then rad t j.castSucc else 0) := by
         intro π t j
@@ -807,7 +810,7 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
               exact hnotboth ⟨(le_max_left _ _).trans hle, (le_max_right _ _).trans hle⟩
           let s : Fin k := ordPerm.symm w
           have hs_eq : ordPerm s = w := ordPerm.apply_symm_apply w
-          have hmin_pref : ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) := by
+          have hmin_pref : ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) := by
             intro u hu
             have hau : aVal (ordPerm u) ≤ rad t j.castSucc := by
               have h1 : aVal (ordPerm u) ≤ aVal (ordPerm s) := hord_mono hu
@@ -825,22 +828,24 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
               rad t j.castSucc < bVal (ordPerm s) := by
             rw [hs_eq]; exact hshell
           have hterm : rad t j.castSucc =
-              (if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+              (if ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
               (if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                 then rad t j.castSucc else 0) := by
             split_ifs
             ring
           calc rad t j.castSucc
-              = (if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+              = (if ∀ u : Fin k, u.val ≤ s.val →
+                π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                 (if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                   then rad t j.castSucc else 0) := hterm
             _ ≤ ∑ r : Fin k,
-                  (if ∀ u : Fin k, u.1 ≤ r.1 → π (ordPerm r) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+                  (if ∀ u : Fin k, u.val ≤ r.val →
+                    π (ordPerm r) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                   (if aVal (ordPerm r) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm r)
                     then rad t j.castSucc else 0) :=
                 Finset.single_le_sum
                   (f := fun r : Fin k =>
-                    (if ∀ u : Fin k, u.1 ≤ r.1 → π (ordPerm r) ≤ π (ordPerm u)
+                    (if ∀ u : Fin k, u.val ≤ r.val → π (ordPerm r) ≤ π (ordPerm u)
                       then (1 : ℝ) else 0) *
                     (if aVal (ordPerm r) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm r)
                       then rad t j.castSucc else 0))
@@ -863,7 +868,7 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
           (∑ ω : Equiv.Perm (Fin k) × Fin Q, (T ω).treeDist x y) ≤
             12 * ∑ s : Fin k,
               (∑ π : Equiv.Perm (Fin k),
-                if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+                if ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
               (∑ t : Fin Q, ∑ j : Fin M,
                 if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                 then rad t j.castSucc else 0) := by
@@ -877,7 +882,8 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
                 else rad t j.castSucc := by
                 rw [← Finset.mul_sum, Fintype.sum_prod_type]
           _ ≤ 12 * ∑ π : Equiv.Perm (Fin k), ∑ t : Fin Q, ∑ j : Fin M, ∑ s : Fin k,
-                (if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+                (if ∀ u : Fin k, u.val ≤ s.val →
+                  π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                 (if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                   then rad t j.castSucc else 0) := by
                 refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun π _ =>
@@ -885,19 +891,21 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
                     hsep_bound π t j) (by norm_num)
           _ = 12 * ∑ s : Fin k,
                 (∑ π : Equiv.Perm (Fin k),
-                  if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+                  if ∀ u : Fin k, u.val ≤ s.val →
+                    π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                 (∑ t : Fin Q, ∑ j : Fin M,
                   if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                   then rad t j.castSucc else 0) := by
                 congr 1
                 trans ∑ π : Equiv.Perm (Fin k), ∑ s : Fin k,
-                  (if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
+                  (if ∀ u : Fin k, u.val ≤ s.val →
+                    π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                   (∑ t : Fin Q, ∑ j : Fin M,
                     if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                     then rad t j.castSucc else 0)
                 · refine Finset.sum_congr rfl fun π _ => ?_
                   trans ∑ t : Fin Q, ∑ s : Fin k, ∑ j : Fin M,
-                    (if ∀ u : Fin k, u.1 ≤ s.1 →
+                    (if ∀ u : Fin k, u.val ≤ s.val →
                       π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) *
                     (if aVal (ordPerm s) ≤ rad t j.castSucc ∧ rad t j.castSucc < bVal (ordPerm s)
                       then rad t j.castSucc else 0)
@@ -912,13 +920,13 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
       -- ordPerm`.
       have hperm_eq : ∀ s : Fin k,
           (∑ π : Equiv.Perm (Fin k),
-            if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) =
-          (Fintype.card (Equiv.Perm (Fin k)) : ℝ) / ((s.1 : ℝ) + 1) := by
+            if ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) =
+          (Fintype.card (Equiv.Perm (Fin k)) : ℝ) / ((s.val : ℝ) + 1) := by
         intro s
         have hbij : (∑ π : Equiv.Perm (Fin k),
-            if ∀ u : Fin k, u.1 ≤ s.1 → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) =
+            if ∀ u : Fin k, u.val ≤ s.val → π (ordPerm s) ≤ π (ordPerm u) then (1 : ℝ) else 0) =
           (∑ π : Equiv.Perm (Fin k),
-            if ∀ u : Fin k, u.1 ≤ s.1 → π s ≤ π u then (1 : ℝ) else 0) := by
+            if ∀ u : Fin k, u.val ≤ s.val → π s ≤ π u then (1 : ℝ) else 0) := by
           refine Fintype.sum_equiv (Equiv.mulRight ordPerm) _ _ fun π => ?_
           simp [Equiv.Perm.mul_apply]
         rw [hbij, Finset.sum_boole]
@@ -938,53 +946,53 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
             2 * (Q : ℝ) * ∑ j : Fin M,
               ((Finset.univ.filter fun t : Fin Q =>
                   a ≤ rad t j.castSucc ∧ rad t j.castSucc < b).card : ℝ) *
-                ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) / (Q : ℝ)) := by
+                ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) / (Q : ℝ)) := by
           rw [Finset.sum_comm, Finset.mul_sum]
           refine Finset.sum_le_sum fun j _ => ?_
-          have hrad_le2 : ∀ t : Fin Q, rad t j.castSucc ≤ 2 * (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) :=
+          have hrad_le2 : ∀ t : Fin Q, rad t j.castSucc ≤ 2 * (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) :=
             fun t => by
               dsimp only [rad]
-              have ht2 : 1 + (t.1 : ℝ) / (Q : ℝ) ≤ 2 := by
-                have : (t.1 : ℝ) / (Q : ℝ) ≤ 1 :=
-                  (div_le_one (by positivity)).mpr (by exact_mod_cast t.2.le)
+              have ht2 : 1 + (t.val : ℝ) / (Q : ℝ) ≤ 2 := by
+                have : (t.val : ℝ) / (Q : ℝ) ≤ 1 :=
+                  (div_le_one (by positivity)).mpr (by exact_mod_cast t.isLt.le)
                 linarith
               exact mul_le_mul_of_nonneg_right ht2 (zpow_nonneg zero_le_two _)
           calc ∑ t : Fin Q, (if a ≤ rad t j.castSucc ∧ rad t j.castSucc < b
                   then rad t j.castSucc else 0)
               ≤ ∑ t : Fin Q, (if a ≤ rad t j.castSucc ∧ rad t j.castSucc < b
-                  then 2 * (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) else 0) :=
+                  then 2 * (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) else 0) :=
                 Finset.sum_le_sum fun t _ => by
                   split_ifs
                   · exact hrad_le2 t
                   · exact le_rfl
             _ = ((Finset.univ.filter fun t : Fin Q =>
                     a ≤ rad t j.castSucc ∧ rad t j.castSucc < b).card : ℝ) *
-                  (2 * (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)) := by
+                  (2 * (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)) := by
                 rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
             _ = 2 * (Q : ℝ) * (((Finset.univ.filter fun t : Fin Q =>
                     a ≤ rad t j.castSucc ∧ rad t j.castSucc < b).card : ℝ) *
-                  ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) / (Q : ℝ))) := by
+                  ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) / (Q : ℝ))) := by
                 have hQne : (Q : ℝ) ≠ 0 := by positivity
                 field_simp [hQne]
         have hshell_sum :
             (∑ j : Fin M,
               ((Finset.univ.filter fun t : Fin Q =>
                   a ≤ rad t j.castSucc ∧ rad t j.castSucc < b).card : ℝ) *
-                ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) / (Q : ℝ))) ≤
+                ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) / (Q : ℝ))) ≤
             (b - a) + δ := by
           have h1 := Finset.sum_le_sum (s := Finset.univ) fun (j : Fin M) _ =>
-            dyadic_grid_count_le Q hQ_pos (Lmin + (j.1 : ℤ) - 1) a b
+            dyadic_grid_count_le Q hQ_pos (Lmin + (j.val : ℤ) - 1) a b
           rw [Finset.sum_add_distrib] at h1
           have hpart1 : (∑ j : Fin M,
-              max 0 (min b ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1 + 1)) -
-                max a ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)))) ≤ b - a := by
+              max 0 (min b ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1 + 1)) -
+                max a ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)))) ≤ b - a := by
             let c : ℕ → ℝ := fun r => (2 : ℝ) ^ (Lmin + (r : ℤ) - 1)
             have hcmono : ∀ r, c r ≤ c (r + 1) := fun r => by
               dsimp only [c]
               exact zpow_le_zpow_right₀ one_le_two (by omega)
             have heq : (∑ j : Fin M,
-                max 0 (min b ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1 + 1)) -
-                  max a ((2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)))) =
+                max 0 (min b ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1 + 1)) -
+                  max a ((2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)))) =
                 ∑ r ∈ Finset.range M, max 0 (min b (c (r + 1)) - max a (c r)) := by
               rw [Fin.sum_univ_eq_sum_range (fun r =>
                 max 0 (min b ((2 : ℝ) ^ (Lmin + (r : ℤ) - 1 + 1)) -
@@ -995,14 +1003,14 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
               dsimp only [c]; rw [hexp]
             rw [heq]
             exact sum_shell_overlap_le hcmono (hab_le (ordPerm s)).1
-          have hpart2 : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) / (Q : ℝ)) ≤ δ := by
-            have hgeom : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)) ≤ (2 : ℝ) ^ Lmax := by
+          have hpart2 : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) / (Q : ℝ)) ≤ δ := by
+            have hgeom : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)) ≤ (2 : ℝ) ^ Lmax := by
               have hsum_nat : ∀ r : ℕ, (∑ t ∈ Finset.range r, (2 : ℝ) ^ t) ≤ (2 : ℝ) ^ r := by
                 intro r
                 induction r with
                 | zero => simp
                 | succ r ihr => rw [Finset.sum_range_succ, pow_succ]; linarith
-              have heq : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)) =
+              have heq : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)) =
                   (2 : ℝ) ^ (Lmin - 1) * ∑ t ∈ Finset.range M, (2 : ℝ) ^ t := by
                 rw [Fin.sum_univ_eq_sum_range (fun t => (2 : ℝ) ^ (Lmin + (t : ℤ) - 1)) M,
                   Finset.mul_sum]
@@ -1016,8 +1024,8 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
                 _ = (2 : ℝ) ^ (Lmax - 1) := by
                     rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]; congr 1; omega
                 _ ≤ (2 : ℝ) ^ Lmax := zpow_le_zpow_right₀ one_le_two (by omega)
-            have hdiv_eq : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1) / (Q : ℝ)) =
-                (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.1 : ℤ) - 1)) / (Q : ℝ) := by
+            have hdiv_eq : (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1) / (Q : ℝ)) =
+                (∑ j : Fin M, (2 : ℝ) ^ (Lmin + (j.val : ℤ) - 1)) / (Q : ℝ) := by
               simp_rw [div_eq_mul_inv]; rw [← Finset.sum_mul]
             rw [hdiv_eq]
             exact (div_le_div_of_nonneg_right hgeom (by positivity)).trans hQ_bound
@@ -1029,17 +1037,17 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
       -- Combine everything!
       have htotal :
           (∑ ω : Equiv.Perm (Fin k) × Fin Q, (T ω).treeDist x y) ≤
-            (48 * ∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) * dist x y *
+            (48 * ∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) * dist x y *
               (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ) := by
         calc ∑ ω : Equiv.Perm (Fin k) × Fin Q, (T ω).treeDist x y
             ≤ 12 * ∑ s : Fin k,
-                ((Fintype.card (Equiv.Perm (Fin k)) : ℝ) / ((s.1 : ℝ) + 1)) *
+                ((Fintype.card (Equiv.Perm (Fin k)) : ℝ) / ((s.val : ℝ) + 1)) *
                 (4 * (Q : ℝ) * dist x y) := by
                 refine hsum_step1.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ => ?_)
                   (by norm_num))
                 rw [hperm_eq s]
                 exact mul_le_mul_of_nonneg_left (hgrid_le s) (by positivity)
-          _ = (48 * ∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) * dist x y *
+          _ = (48 * ∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) * dist x y *
                 (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ) := by
                 rw [hcard_prod]
                 simp_rw [Finset.mul_sum, Finset.sum_mul]
@@ -1048,9 +1056,9 @@ theorem exists_prob_hierarchicalTree_embedding {X : Type*} [Fintype X] [MetricSp
       have hmul_nn : 0 ≤ dist x y * (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ) :=
         mul_nonneg dist_nonneg hcard_pos.le
       calc ∑ ω : Equiv.Perm (Fin k) × Fin Q, (T ω).treeDist x y
-          ≤ (48 * ∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) * dist x y *
+          ≤ (48 * ∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) * dist x y *
               (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ) := htotal
-        _ = (48 * ∑ s : Fin k, (1 : ℝ) / ((s.1 : ℝ) + 1)) *
+        _ = (48 * ∑ s : Fin k, (1 : ℝ) / ((s.val : ℝ) + 1)) *
               (dist x y * (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ)) := by ring
         _ ≤ (48 * (3 * Real.log (k : ℝ))) *
               (dist x y * (Fintype.card (Equiv.Perm (Fin k) × Fin Q) : ℝ)) :=

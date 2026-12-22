@@ -25,6 +25,11 @@ $$\int_0^1 \sqrt{\mathrm{Re}\, H_\delta\bigl((1 - 4^{-(m+1)}) e^{2\pi i\varphi}\
 
 * `Complex.tendsto_integral_sqrt_re_weightHerglotz`: boundary $\sqrt{\mathrm{Re}\, H_\delta}$
   convergence to $0$ along $r_m = 1 - 4^{-(m+1)}$.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

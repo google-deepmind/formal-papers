@@ -33,6 +33,11 @@ Schur/Hadamard products and powers (Luo–Qi 2016), and infinite divisibility.
 * Witnesses: `not_isStronglyCompletelyPositive_const_one` (`2 ≤ m`, `2 ≤ n`) and
   `CubicTensor.posDefNotHadamardSqWitness`
   (`not_isPosSemidef_hadamardPow_two_posDefNotHadamardSqWitness`).
+
+## References
+
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

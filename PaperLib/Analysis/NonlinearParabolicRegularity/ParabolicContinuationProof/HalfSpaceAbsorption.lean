@@ -15,8 +15,10 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Holder.Algebra
 import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
+import TauCeti.Analysis.PDE.Parabolic.Holder.Smooth
 
 /-!
 # Frozen-Coefficient Half-Space Absorption and Uniqueness
@@ -153,7 +155,7 @@ private lemma halfSpace_parabolicC2_nonpos (hn : 0 < n) {α : ℝ≥0} {τ : ℝ
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) ≤ 0) :
     ∀ y, 0 ≤ y (lastIdx hn) → ∀ t : Icc (0 : ℝ) τ, w (slabMk y t) ≤ 0 := by
   intro y₀ hy₀ t₀
-  rcases eq_or_lt_of_le t₀.2.1 with ht0 | _
+  rcases eq_or_lt_of_le t₀.property.1 with ht0 | _
   · have htr : t₀ = ⟨0, left_mem_Icc.mpr hτ.le⟩ := Subtype.ext ht0.symm
     rw [htr, hw0 y₀ hy₀]
   let M : ℝ := ‖valueL w‖
@@ -177,10 +179,10 @@ private lemma halfSpace_parabolicC2_nonpos (hn : 0 < n) {α : ℝ≥0} {τ : ℝ
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hdiag i) (by norm_num)
       _ = K_bar := by simp [K_bar]; ring
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  let B_y : ℝ := ‖y₀‖ ^ 2 + K_bar * t₀.1 + 1
+  let B_y : ℝ := ‖y₀‖ ^ 2 + K_bar * t₀.val + 1
   have hBy_pos : 0 < B_y := by
     have h1 : 0 ≤ K_bar := by dsimp only [K_bar]; positivity
-    dsimp only [B_y]; linarith [sq_nonneg ‖y₀‖, mul_nonneg h1 t₀.2.1]
+    dsimp only [B_y]; linarith [sq_nonneg ‖y₀‖, mul_nonneg h1 t₀.property.1]
   let ε : ℝ := δ / B_y; have hε_pos : 0 < ε := div_pos hδ hBy_pos
   let R : ℝ := max (Real.sqrt (M / ε) + 1) (‖y₀‖ + 1)
   have hR_pos : 0 < R := lt_of_lt_of_le (by positivity) (le_max_right _ _)
@@ -358,13 +360,13 @@ private lemma halfSpace_parabolicC2_nonpos (hn : 0 < n) {α : ℝ≥0} {τ : ℝ
       have htr_le : ε * (2 * ∑ i : Fin n, A₀ i i) ≤ ε * K_bar :=
         mul_le_mul_of_nonneg_left hA_trace hε_pos.le
       linarith)
-  have hu_le := hmax y₀ hy₀_cl t₀.1 t₀.2
+  have hu_le := hmax y₀ hy₀_cl t₀.val t₀.property
   dsimp only [u] at hu_le
   rw [timeExtension_of_mem hτ.le w y₀ t₀] at hu_le
-  have hε_bd : ε * (‖y₀‖ ^ 2 + K_bar * t₀.1) ≤ δ := by
+  have hε_bd : ε * (‖y₀‖ ^ 2 + K_bar * t₀.val) ≤ δ := by
     have hK_nn : 0 ≤ K_bar := by dsimp only [K_bar]; positivity
-    have h1 : ‖y₀‖ ^ 2 + K_bar * t₀.1 ≤ B_y := by dsimp only [B_y]; linarith
-    calc ε * (‖y₀‖ ^ 2 + K_bar * t₀.1)
+    have h1 : ‖y₀‖ ^ 2 + K_bar * t₀.val ≤ B_y := by dsimp only [B_y]; linarith
+    calc ε * (‖y₀‖ ^ 2 + K_bar * t₀.val)
         ≤ (δ / B_y) * B_y := mul_le_mul_of_nonneg_left h1 hε_pos.le
       _ = δ := div_mul_cancel₀ δ hBy_pos.ne'
   linarith
@@ -419,19 +421,20 @@ public lemma hs_vanish_outside_closedBall
     {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ) {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (hw_supp : ∀ x ∉ closedBall x₀ R, ∀ t : Icc (0 : ℝ) τ, w (slabMk x t) = 0)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (hp : p.1.space ∉ closedBall x₀ R) :
+    (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) (hp : p.val.space ∉ closedBall x₀ R) :
     w p = 0 ∧ spatialFDerivL w p = 0 ∧
       spatialSecondFDerivL w p = 0 ∧ timeDerivL w p = 0 := by
   have hopen_out : IsOpen (closedBall x₀ R)ᶜ := isClosed_closedBall.isOpen_compl
-  have hev_x : (fun y ↦ w (slabMk y (slabTime p))) =ᶠ[𝓝 p.1.space] fun _ ↦ (0 : ℝ) :=
+  have hev_x : (fun y ↦ w (slabMk y (slabTime p))) =ᶠ[𝓝 p.val.space] fun _ ↦ (0 : ℝ) :=
     Filter.eventually_of_mem (hopen_out.mem_nhds hp) fun y hy ↦ hw_supp y hy (slabTime p)
-  have hval0 : w p = 0 := by simpa [slabMk_space_slabTime] using hw_supp p.1.space hp (slabTime p)
+  have hval0 : w p = 0 := by
+    simpa [slabMk_space_slabTime] using hw_supp p.val.space hp (slabTime p)
   have hdx0 : spatialFDerivL w p = 0 := by
-    have hfd := (w.hasSpatialFDerivAt (slabTime p) p.1.space).fderiv
-    have h0 : fderiv ℝ (fun y ↦ w (slabMk y (slabTime p))) p.1.space = 0 := by
+    have hfd := (w.hasSpatialFDerivAt (slabTime p) p.val.space).fderiv
+    have h0 : fderiv ℝ (fun y ↦ w (slabMk y (slabTime p))) p.val.space = 0 := by
       rw [hev_x.fderiv_eq, fderiv_const_apply]
     rw [← slabMk_space_slabTime p, ← hfd, h0]
-  have hev_dx : (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) =ᶠ[𝓝 p.1.space]
+  have hev_dx : (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) =ᶠ[𝓝 p.val.space]
       fun _ ↦ (0 : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
     Filter.eventually_of_mem (hopen_out.mem_nhds hp) fun y hy ↦ by
       have hev_y : (fun z ↦ w (slabMk z (slabTime p))) =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) :=
@@ -439,17 +442,18 @@ public lemma hs_vanish_outside_closedBall
       change (spatialFDerivL w) (slabMk y (slabTime p)) = 0
       rw [← (w.hasSpatialFDerivAt (slabTime p) y).fderiv, hev_y.fderiv_eq, fderiv_const_apply]
   have hdxx0 : spatialSecondFDerivL w p = 0 := by
-    have h0 : fderiv ℝ (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) p.1.space = 0 := by
+    have h0 : fderiv ℝ (fun y ↦ spatialFDerivL w (slabMk y (slabTime p))) p.val.space = 0 := by
       rw [hev_dx.fderiv_eq, fderiv_const_apply]
-    rw [← slabMk_space_slabTime p, ← (w.hasSpatialSecondFDerivAt (slabTime p) p.1.space).fderiv, h0]
+    rw [← slabMk_space_slabTime p, ← (w.hasSpatialSecondFDerivAt (slabTime p) p.val.space).fderiv,
+      h0]
   have hdt0 : timeDerivL w p = 0 := by
-    have hcongr : timeExtension hτ.le w p.1.space = fun _ ↦ (0 : ℝ) := funext fun s ↦ by
-      rw [timeExtension_def]; exact hw_supp p.1.space hp _
+    have hcongr : timeExtension hτ.le w p.val.space = fun _ ↦ (0 : ℝ) := funext fun s ↦ by
+      rw [timeExtension_def]; exact hw_supp p.val.space hp _
     have hd' : HasDerivWithinAt (fun _ : ℝ ↦ (0 : ℝ))
-        (timeDerivL w (slabMk p.1.space (slabTime p))) (Icc 0 τ) (slabTime p).1 := by
-      rw [← hcongr]; exact w.hasTimeDerivWithinAt p.1.space (slabTime p)
-    have heq := (hd'.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).2)).symm.trans
-      ((hasDerivWithinAt_const _ _ _).derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).2))
+        (timeDerivL w (slabMk p.val.space (slabTime p))) (Icc 0 τ) (slabTime p).val := by
+      rw [← hcongr]; exact w.hasTimeDerivWithinAt p.val.space (slabTime p)
+    have heq := (hd'.derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).property)).symm.trans
+      ((hasDerivWithinAt_const _ _ _).derivWithin (uniqueDiffOn_Icc hτ _ (slabTime p).property))
     simpa [slabMk_space_slabTime] using heq
   exact ⟨hval0, hdx0, hdxx0, hdt0⟩
 
@@ -659,14 +663,14 @@ private lemma halfSpace_frozen_rhs_construct {n : ℕ} (hn : 0 < n)
     {A₀ : Matrix (Fin n) (Fin n) ℝ} (hA₀ : IsUniformlyParabolicMatrix lam₁ Lam₁ A₀)
     {r_out : ℝ} {S₀ : Set (EuclideanSpace ℝ (Fin n))}
     (ζ₀ : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1) (hζ_supp : ∀ p, p.1.space ∉ S₀ → ζ₀ p = 0)
+    (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1) (hζ_supp : ∀ p, p.val.space ∉ S₀ → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out,
       ∀ t : Icc (0 : ℝ) τ, ζ₀ (slabMk x t) = 1)
     (a : Fin n → Fin n → HolderSpace α
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     {δ_fr M_a : ℝ} (hδ_nn : 0 ≤ δ_fr) (hMa_nn : 0 ≤ M_a) (ha_norm : ∀ i j, ‖a i j‖ ≤ M_a)
     (ha_osc : ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-      p.1.space ∈ S₀ → 0 ≤ p.1.space (lastIdx hn) → ‖a i j p - A₀ i j‖ ≤ δ_fr)
+      p.val.space ∈ S₀ → 0 ≤ p.val.space (lastIdx hn) → ‖a i j p - A₀ i j‖ ≤ δ_fr)
     (u_h w₀_h : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (g_rhs : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hu_bdy : ∀ y, y (lastIdx hn) = 0 → ∀ t : Icc (0 : ℝ) τ, u_h (slabMk y t) = 0)
@@ -711,15 +715,15 @@ private lemma halfSpace_frozen_rhs_construct {n : ℕ} (hn : 0 < n)
     rw [ParabolicC2HolderSpace.sub_apply, hu_bdy y hy t, hw0_eq y hy.symm.le t, hu_bdy y hy t0,
       sub_zero]
   have hw0_out := fun p (hp : p ∉ {p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ |
-      p.1.space ∈ closedBall 0 r_out}) ↦ hs_vanish_outside_closedBall hτ w₀_h hw0_supp p hp
+      p.val.space ∈ closedBall 0 r_out}) ↦ hs_vanish_outside_closedBall hτ w₀_h hw0_supp p hp
   have hu_out := fun p (hp : p ∉ {p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ |
-      p.1.space ∈ closedBall 0 r_out}) ↦ hs_vanish_outside_closedBall hτ u_h hu_supp p hp
+      p.val.space ∈ closedBall 0 r_out}) ↦ hs_vanish_outside_closedBall hτ u_h hu_supp p hp
   have hutilde_out : ∀ y ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out,
       ∀ t : Icc (0 : ℝ) τ,
         timeDerivL u_tilde (slabMk y t) = 0 ∧
         spatialSecondFDerivL u_tilde (slabMk y t) = 0 := fun y hy t ↦ by
     have hmem : slabMk y t ∉ {p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ |
-        p.1.space ∈ closedBall 0 r_out} := by simpa [space_slabMk] using hy
+        p.val.space ∈ closedBall 0 r_out} := by simpa [space_slabMk] using hy
     have h1 := hu_out (slabMk y t) hmem; have h2 := hw0_out (slabMk y t) hmem
     simp [u_tilde, map_sub, h1.2.2.2, h2.2.2.2, h1.2.2.1, h2.2.2.1]
   choose D2_ut hD2_ut_eq _ _ using spatialSecondFDerivL_entry_holder hτ u_tilde
@@ -827,9 +831,9 @@ private lemma halfSpace_frozen_rhs_construct {n : ℕ} (hn : 0 < n)
   have hD2_ev_eq : ∀ i j, D2_ut_ev i j = D2_vh_ev i j := fun i j ↦ by
     ext p
     rw [hD2_ut_ev_p i j p, hD2_vh_ev_p i j p]
-    have hy : 0 ≤ (slabSpaceMap (hsEvenAbs hn) p).1.space (lastIdx hn) := by
+    have hy : 0 ≤ (slabSpaceMap (hsEvenAbs hn) p).val.space (lastIdx hn) := by
       rw [← slabMk_space_slabTime p, slabSpaceMap_slabMk, space_slabMk]
-      exact hsEvenAbs_last_nonneg hn p.1.space
+      exact hsEvenAbs_last_nonneg hn p.val.space
     rw [← slabMk_space_slabTime (slabSpaceMap (hsEvenAbs hn) p),
       hD2_ut_eq i j (slabMk _ _), hD2_vh_eq i j (slabMk _ _), hutilde_d2_eq _ hy _]
   have hζ_ev_semi : (nnHolderNorm α (ζ_ev : _ → _) : ℝ) ≤
@@ -846,12 +850,12 @@ private lemma halfSpace_frozen_rhs_construct {n : ℕ} (hn : 0 < n)
         (ENNReal.rpow_le_rpow hed (NNReal.coe_nonneg α)) bot_le)
     exact_mod_cast hhold.nnholderNorm_le
   have hS_osc : ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-      (slabSpaceMap (hsEvenAbs hn) p).1.space ∈ S₀ →
+      (slabSpaceMap (hsEvenAbs hn) p).val.space ∈ S₀ →
       ‖a_ev i j p - A₀ i j‖ ≤ δ_fr := fun i j p hp ↦ by
     rw [ha_ev_p i j p]
     refine ha_osc i j (slabSpaceMap (hsEvenAbs hn) p) hp ?_
     rw [← slabMk_space_slabTime p, slabSpaceMap_slabMk, space_slabMk]
-    exact hsEvenAbs_last_nonneg hn p.1.space
+    exact hsEvenAbs_last_nonneg hn p.val.space
   have h_abs_term : ∀ i j,
       ‖(ContinuousLinearMap.mul ℝ ℝ).compHolder₂ (a_ev i j - HolderSpace.const (A₀ i j))
         ((ContinuousLinearMap.lsmul ℝ ℝ (E := ℝ)).compHolder₂ ζ_ev (D2_ut_ev i j))‖ ≤
@@ -863,7 +867,7 @@ private lemma halfSpace_frozen_rhs_construct {n : ℕ} (hn : 0 < n)
         rw [one_mul]; exact norm_mul_le x y
     have hnorm := norm_lsmul_cutoff_sub_const_compHolder₂_le (ContinuousLinearMap.mul ℝ ℝ)
       hKB (a_ev i j) (A₀ i j) ζ_ev (D2_vh_ev i j)
-      (S := {p | (slabSpaceMap (hsEvenAbs hn) p).1.space ∈ S₀}) hδ_nn
+      (S := {p | (slabSpaceMap (hsEvenAbs hn) p).val.space ∈ S₀}) hδ_nn
       (fun p ↦ by rw [hζ_ev_p p]; exact hζ_le _)
       (fun p hp ↦ by rw [hζ_ev_p p]; exact hζ_supp _ hp) (fun p hp ↦ hS_osc i j p hp)
     refine hnorm.trans ?_
@@ -920,14 +924,14 @@ public lemma halfSpace_frozen_absorption_estimate (hn : 0 < n)
             ‖v‖ ≤ C_hs * ‖f‖)
     {r_out : ℝ} {S₀ : Set (EuclideanSpace ℝ (Fin n))}
     (ζ₀ : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1) (hζ_supp : ∀ p, p.1.space ∉ S₀ → ζ₀ p = 0)
+    (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1) (hζ_supp : ∀ p, p.val.space ∉ S₀ → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out,
       ∀ t : Icc (0 : ℝ) τ, ζ₀ (slabMk x t) = 1)
     (a : Fin n → Fin n → HolderSpace α
       (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     {δ_fr M_a : ℝ} (hδ_nn : 0 ≤ δ_fr) (hMa_nn : 0 ≤ M_a) (ha_norm : ∀ i j, ‖a i j‖ ≤ M_a)
     (ha_osc : ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-      p.1.space ∈ S₀ → 0 ≤ p.1.space (lastIdx hn) → ‖a i j p - A₀ i j‖ ≤ δ_fr)
+      p.val.space ∈ S₀ → 0 ≤ p.val.space (lastIdx hn) → ‖a i j p - A₀ i j‖ ≤ δ_fr)
     (hsmall : C_hs * (n : ℝ) ^ 2 *
       (δ_fr * (1 + (nnHolderNorm α (ζ₀ : _ → _) : ℝ) * τ ^ ((α : ℝ) / 2)) +
         M_a * τ ^ ((α : ℝ) / 2)) ≤ 1 / 2)
@@ -1195,8 +1199,42 @@ public lemma uniform_constTimeSmoothParabolicC2_diffQuot_le
       by_cases hm0 : m = 0
       · subst hm0; simp [hCm_nn]
       · rw [iteratedFDeriv_const_of_ne hm0]; simp [hCm_nn]
-  let spec := constTimeSmoothParabolicC2 hα hα1 hτ (hg_cd.of_le (by simp)) hg_cs
-  let w₀_h := spec.1
+  obtain ⟨η, hη_cd, _, hη_one, hη_cs, _⟩ :=
+    (isCompact_Icc (a := (0 : ℝ)) (b := τ)).exists_contDiff_cutoff isOpen_univ (subset_univ _)
+  have hgη_cd : ContDiff ℝ 3 (fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦ g_fun z.1 * η z.2) :=
+    ((hg_cd.comp contDiff_fst).mul (hη_cd.comp contDiff_snd)).of_le (by simp)
+  obtain ⟨_, _, hw₀_ex⟩ := exists_norm_le_comp_coords (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
+    hα1 hgη_cd
+    (HasCompactSupport.of_support_subset_isCompact (hg_cs.isCompact.prod hη_cs.isCompact)
+      fun z hz ↦ by
+        rw [mem_support, ne_eq, mul_eq_zero, not_or] at hz
+        exact ⟨subset_tsupport g_fun hz.1, subset_tsupport η hz.2⟩)
+  obtain ⟨w₀_h, hw₀_eq'⟩ :
+      ∃ w₀_h : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ,
+        ∀ p, valueL w₀_h p = g_fun (p.val.space - 0) * η (p.val.time - 0) :=
+    let ⟨g, hg, _⟩ := hw₀_ex (0, 0) 0 τ hτ; ⟨g, hg⟩
+  have hw₀_val : ∀ p, w₀_h p = g_fun p.val.space := fun p ↦ by
+    rw [← valueL_apply, hw₀_eq' p]
+    simp only [sub_zero, ← coe_slabTime,
+      show η (slabTime p).val = 1 from interior_subset (hη_one (slabTime p).property), mul_one]
+  have hw₀_dx : ∀ p, spatialFDerivL w₀_h p = fderiv ℝ g_fun p.val.space := fun p ↦ by
+    have hfd := (w₀_h.hasSpatialFDerivAt (slabTime p) p.val.space).fderiv
+    rw [show (fun y ↦ w₀_h (slabMk y (slabTime p))) = g_fun from
+      funext fun y ↦ by rw [hw₀_val, space_slabMk], slabMk_space_slabTime] at hfd
+    exact hfd.symm
+  have hw₀_dxx : ∀ p, spatialSecondFDerivL w₀_h p = fderiv ℝ (fderiv ℝ g_fun) p.val.space :=
+    fun p ↦ by
+      have hfd := (w₀_h.hasSpatialSecondFDerivAt (slabTime p) p.val.space).fderiv
+      rw [show (fun y ↦ spatialFDerivL w₀_h (slabMk y (slabTime p))) = fderiv ℝ g_fun from
+        funext fun y ↦ by rw [hw₀_dx, space_slabMk], slabMk_space_slabTime] at hfd
+      exact hfd.symm
+  have hw₀_dt : timeDerivL w₀_h = 0 := by
+    ext p
+    have hd1 := w₀_h.hasTimeDerivWithinAt p.val.space (slabTime p)
+    rw [show timeExtension hτ.le (⇑(valueL w₀_h)) p.val.space = fun _ ↦ g_fun p.val.space from
+      funext fun t ↦ by simp [timeExtension_def, hw₀_val], slabMk_space_slabTime] at hd1
+    simpa using UniqueDiffWithinAt.eq_deriv _ (uniqueDiffOn_Icc hτ _ (slabTime p).property) hd1
+      (hasDerivWithinAt_const _ _ _)
   have h0_bd : ∀ y, |g_fun y| ≤ C_m 0 := fun y ↦ by
     simpa [iteratedFDeriv_zero_apply] using hg_bd 0 (by omega) y
   have h1_bd : ∀ y, ‖fderiv ℝ g_fun y‖ ≤ C_m 1 := fun y ↦ by
@@ -1227,13 +1265,9 @@ public lemma uniform_constTimeSmoothParabolicC2_diffQuot_le
       ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
     have hsub : (fderiv ℝ (fderiv ℝ g_fun) y₁ - fderiv ℝ (fderiv ℝ g_fun) y₂) v w =
         (iteratedFDeriv ℝ 2 g_fun y₁ - iteratedFDeriv ℝ 2 g_fun y₂) ![v, w] := by
-      have h1 : fderiv ℝ (fderiv ℝ g_fun) y₁ v w = iteratedFDeriv ℝ 2 g_fun y₁ ![v, w] :=
-        (_root_.iteratedFDeriv_two_apply g_fun y₁ ![v, w]).symm
-      have h2 : fderiv ℝ (fderiv ℝ g_fun) y₂ v w = iteratedFDeriv ℝ 2 g_fun y₂ ![v, w] :=
-        (_root_.iteratedFDeriv_two_apply g_fun y₂ ![v, w]).symm
       change fderiv ℝ (fderiv ℝ g_fun) y₁ v w - fderiv ℝ (fderiv ℝ g_fun) y₂ v w =
         iteratedFDeriv ℝ 2 g_fun y₁ ![v, w] - iteratedFDeriv ℝ 2 g_fun y₂ ![v, w]
-      rw [h1, h2]
+      simp [_root_.iteratedFDeriv_two_apply]
     rw [hsub]
     calc ‖(iteratedFDeriv ℝ 2 g_fun y₁ - iteratedFDeriv ℝ 2 g_fun y₂) ![v, w]‖
         ≤ ‖iteratedFDeriv ℝ 2 g_fun y₁ - iteratedFDeriv ℝ 2 g_fun y₂‖ *
@@ -1241,53 +1275,53 @@ public lemma uniform_constTimeSmoothParabolicC2_diffQuot_le
       _ ≤ (C_m 3 * ‖y₁ - y₂‖) * (‖v‖ * ‖w‖) :=
           mul_le_mul hifd2 (by simp [Fin.prod_univ_two]) (by positivity) (by positivity)
       _ = C_m 3 * ‖y₁ - y₂‖ * ‖v‖ * ‖w‖ := by ring
-  refine ⟨w₀_h, fun y t ↦ by simpa [w₀_h, g_fun, e_s] using spec.2.1 (slabMk y t),
-    fun x hx t ↦ by rw [spec.2.1 (slabMk x t), space_slabMk]; exact hg_supp x hx, spec.2.2.2.2, ?_⟩
-  · rw [ParabolicC2HolderSpace.norm_eq, spec.2.2.2.2, norm_zero, add_zero]
+  refine ⟨w₀_h, fun y t ↦ by simpa [g_fun, e_s] using hw₀_val (slabMk y t),
+    fun x hx t ↦ by rw [hw₀_val (slabMk x t), space_slabMk]; exact hg_supp x hx, hw₀_dt, ?_⟩
+  · rw [ParabolicC2HolderSpace.norm_eq, hw₀_dt, norm_zero, add_zero]
     have hv : ‖valueL w₀_h‖ ≤ C_m 0 := (BoundedContinuousFunction.norm_le (hCm_nn 0)).mpr fun p ↦ by
-      change |(valueL w₀_h) p| ≤ C_m 0; rw [valueL_apply, spec.2.1 p]; exact h0_bd p.1.space
+      change |(valueL w₀_h) p| ≤ C_m 0; rw [valueL_apply, hw₀_val p]; exact h0_bd p.val.space
     have hfx : ‖spatialFDerivL w₀_h‖ ≤ C_m 1 :=
       (BoundedContinuousFunction.norm_le (hCm_nn 1)).mpr fun p ↦ by
-        change ‖spatialFDerivL w₀_h p‖ ≤ C_m 1; rw [spec.2.2.1 p]; exact h1_bd p.1.space
+        change ‖spatialFDerivL w₀_h p‖ ≤ C_m 1; rw [hw₀_dx p]; exact h1_bd p.val.space
     have hxx : ‖spatialSecondFDerivL w₀_h‖ ≤ C_m 2 + max (2 * C_m 2) (C_m 3) := by
       let H₂ : ℝ≥0 := ⟨max (2 * C_m 2) (C_m 3), by positivity⟩
       rw [← show (H₂ : ℝ) = max (2 * C_m 2) (C_m 3) from rfl]
       refine HolderSpace.norm_le_of_norm_le_of_holderWith (hCm_nn 2) (fun p ↦ ?_) fun p₁ p₂ ↦ ?_
-      · change ‖spatialSecondFDerivL w₀_h p‖ ≤ C_m 2; rw [spec.2.2.2.1 p]; exact h2_bd p.1.space
+      · change ‖spatialSecondFDerivL w₀_h p‖ ≤ C_m 2; rw [hw₀_dxx p]; exact h2_bd p.val.space
       · rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
           ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α),
           ← ENNReal.ofReal_mul (by positivity)]
         refine ENNReal.ofReal_le_ofReal ?_; rw [dist_eq_norm]
         change ‖spatialSecondFDerivL w₀_h p₁ - spatialSecondFDerivL w₀_h p₂‖ ≤
           (H₂ : ℝ) * (dist p₁ p₂) ^ (α : ℝ)
-        rw [spec.2.2.2.1 p₁, spec.2.2.2.1 p₂, dist_slab_eq_parabolicDist, parabolicDist_def]
-        have hdist : ‖p₁.1.space - p₂.1.space‖ ≤
-            dist p₁.1.space p₂.1.space + Real.sqrt |p₁.1.time - p₂.1.time| := by
+        rw [hw₀_dxx p₁, hw₀_dxx p₂, dist_slab_eq_parabolicDist, parabolicDist_def]
+        have hdist : ‖p₁.val.space - p₂.val.space‖ ≤
+            dist p₁.val.space p₂.val.space + Real.sqrt |p₁.val.time - p₂.val.time| := by
           rw [dist_eq_norm]; exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
-        by_cases hle : ‖p₁.1.space - p₂.1.space‖ ≤ 1
-        · have hrpow : ‖p₁.1.space - p₂.1.space‖ ≤ ‖p₁.1.space - p₂.1.space‖ ^ (α : ℝ) := by
-            by_cases h0' : ‖p₁.1.space - p₂.1.space‖ = 0
+        by_cases hle : ‖p₁.val.space - p₂.val.space‖ ≤ 1
+        · have hrpow : ‖p₁.val.space - p₂.val.space‖ ≤ ‖p₁.val.space - p₂.val.space‖ ^ (α : ℝ) := by
+            by_cases h0' : ‖p₁.val.space - p₂.val.space‖ = 0
             · rw [h0', Real.zero_rpow (NNReal.coe_pos.mpr hα).ne']
             · exact (Real.rpow_one _).symm.trans_le (Real.rpow_le_rpow_of_exponent_ge
                 (lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0')) hle (NNReal.coe_le_coe.mpr hα1))
-          calc ‖fderiv ℝ (fderiv ℝ g_fun) p₁.1.space - fderiv ℝ (fderiv ℝ g_fun) p₂.1.space‖
-              ≤ C_m 3 * ‖p₁.1.space - p₂.1.space‖ := h3_lip p₁.1.space p₂.1.space
-            _ ≤ (H₂ : ℝ) * (dist p₁.1.space p₂.1.space + Real.sqrt |p₁.1.time - p₂.1.time|) ^
-                  (α : ℝ) := mul_le_mul (le_max_right (2 * C_m 2) (C_m 3))
+          calc ‖fderiv ℝ (fderiv ℝ g_fun) p₁.val.space - fderiv ℝ (fderiv ℝ g_fun) p₂.val.space‖
+              ≤ C_m 3 * ‖p₁.val.space - p₂.val.space‖ := h3_lip p₁.val.space p₂.val.space
+            _ ≤ (H₂ : ℝ) *
+                  (dist p₁.val.space p₂.val.space + Real.sqrt |p₁.val.time - p₂.val.time|) ^
+                    (α : ℝ) := mul_le_mul (le_max_right (2 * C_m 2) (C_m 3))
                 (hrpow.trans (Real.rpow_le_rpow (norm_nonneg _) hdist (NNReal.coe_nonneg α)))
-                (norm_nonneg _) H₂.2
+                (norm_nonneg _) H₂.val_nonneg
         · push Not at hle
-          have htri : ‖fderiv ℝ (fderiv ℝ g_fun) p₁.1.space -
-              fderiv ℝ (fderiv ℝ g_fun) p₂.1.space‖ ≤ 2 * C_m 2 :=
-            (norm_sub_le (fderiv ℝ (fderiv ℝ g_fun) p₁.1.space)
-              (fderiv ℝ (fderiv ℝ g_fun) p₂.1.space)).trans
-              ((add_le_add (h2_bd p₁.1.space) (h2_bd p₂.1.space)).trans_eq (two_mul _).symm)
-          have h1le : 1 ≤ (dist p₁.1.space p₂.1.space + Real.sqrt |p₁.1.time - p₂.1.time|) ^
+          have htri : ‖fderiv ℝ (fderiv ℝ g_fun) p₁.val.space -
+              fderiv ℝ (fderiv ℝ g_fun) p₂.val.space‖ ≤ 2 * C_m 2 :=
+            (norm_sub_le (fderiv ℝ (fderiv ℝ g_fun) p₁.val.space)
+              (fderiv ℝ (fderiv ℝ g_fun) p₂.val.space)).trans
+              ((add_le_add (h2_bd p₁.val.space) (h2_bd p₂.val.space)).trans_eq (two_mul _).symm)
+          have h1le : 1 ≤ (dist p₁.val.space p₂.val.space + Real.sqrt |p₁.val.time - p₂.val.time|) ^
               (α : ℝ) := Real.one_le_rpow (hle.le.trans hdist) (NNReal.coe_nonneg α)
           exact (htri.trans_eq (mul_one _).symm).trans (mul_le_mul
-            (le_max_left (2 * C_m 2) (C_m 3)) h1le zero_le_one H₂.2)
+            (le_max_left (2 * C_m 2) (C_m 3)) h1le zero_le_one H₂.val_nonneg)
     exact (add_le_add (add_le_add hv hfx) hxx).trans_eq (by ring)
-
 
 /-- Chooses uniform half-space frozen-absorption parameters `(r_bdy, τ_bdy, δ_fr, K_ζ, χ_ζ)`
 depending only on `(n, α, τ₀, r_max, C_hs, M_a)` (`0 < α ≤ 1`) so that for every `0 < τ ≤ τ_bdy`
@@ -1307,9 +1341,9 @@ public theorem exists_halfSpace_frozen_params
       (∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy, χ_ζ x = 1) ∧
       (∀ {τ : ℝ} (hτ : 0 < τ), τ ≤ τ_bdy →
         ∃ ζ₀ : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
-          (∀ p, ζ₀ p = χ_ζ p.1.space) ∧
+          (∀ p, ζ₀ p = χ_ζ p.val.space) ∧
           (∀ p, ‖ζ₀ p‖ ≤ 1) ∧
-          (∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0) ∧
+          (∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0) ∧
           (∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy, ∀ t : Icc (0 : ℝ) τ,
             ζ₀ (slabMk x t) = 1) ∧
           (nnHolderNorm α (ζ₀ : _ → _) : ℝ) ≤ K_ζ ∧
@@ -1320,7 +1354,7 @@ public theorem exists_halfSpace_frozen_params
               (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ),
             (∀ i j, ‖a i j‖ ≤ M_a) →
             ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-              p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+              p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
               ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ.le⟩)‖ ≤ δ_fr)) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα
   have hα_le1 : (α : ℝ) ≤ 1 := NNReal.coe_le_coe.mpr hα1
@@ -1382,38 +1416,39 @@ public theorem exists_halfSpace_frozen_params
       _ = 1 / 4 := by field_simp [hct_pos.ne']
   let K_ζ_nn : ℝ≥0 := ⟨K_ζ, by positivity⟩
   have hhold : HolderWith K_ζ_nn α
-      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ χ_ζ p.1.space) := fun p₁ p₂ ↦ by
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ χ_ζ p.val.space) := fun p₁ p₂ ↦ by
     rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
       ENNReal.ofReal_rpow_of_nonneg dist_nonneg hα_pos.le, ← ENNReal.ofReal_mul (by positivity)]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [show (K_ζ_nn : ℝ) = K_ζ from rfl, Real.dist_eq]
     by_cases h1 : dist p₁ p₂ ≤ 1
-    · have hdx : ‖p₁.1.space - p₂.1.space‖ ≤ dist p₁ p₂ := by
-        rw [dist_slab_eq_parabolicDist, parabolicDist_def, ← dist_eq_norm p₁.1.space p₂.1.space]
+    · have hdx : ‖p₁.val.space - p₂.val.space‖ ≤ dist p₁ p₂ := by
+        rw [dist_slab_eq_parabolicDist, parabolicDist_def,
+          ← dist_eq_norm p₁.val.space p₂.val.space]
         exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
       have hrpow : dist p₁ p₂ ≤ dist p₁ p₂ ^ (α : ℝ) :=
         (Real.rpow_one (dist p₁ p₂)).symm.trans_le
           (Real.rpow_le_rpow_of_exponent_ge' dist_nonneg h1 hα_pos.le hα_le1)
-      calc |χ_ζ p₁.1.space - χ_ζ p₂.1.space|
-          ≤ L_ζ * ‖p₁.1.space - p₂.1.space‖ := hχ_lip p₁.1.space p₂.1.space
+      calc |χ_ζ p₁.val.space - χ_ζ p₂.val.space|
+          ≤ L_ζ * ‖p₁.val.space - p₂.val.space‖ := hχ_lip p₁.val.space p₂.val.space
         _ ≤ K_ζ * dist p₁ p₂ := mul_le_mul (le_max_right _ _) hdx (norm_nonneg _) (by positivity)
         _ ≤ K_ζ * dist p₁ p₂ ^ (α : ℝ) := mul_le_mul_of_nonneg_left hrpow (by positivity)
     · push Not at h1
-      have htri : |χ_ζ p₁.1.space - χ_ζ p₂.1.space| ≤ 2 := by
-        have hp₁ := hχ_01 p₁.1.space; have hp₂ := hχ_01 p₂.1.space
+      have htri : |χ_ζ p₁.val.space - χ_ζ p₂.val.space| ≤ 2 := by
+        have hp₁ := hχ_01 p₁.val.space; have hp₂ := hχ_01 p₂.val.space
         rw [abs_le]; constructor <;> linarith [hp₁.1, hp₁.2, hp₂.1, hp₂.2]
       exact (htri.trans_eq (mul_one _).symm).trans
         (mul_le_mul (le_max_left _ _) (Real.one_le_rpow h1.le hα_pos.le)
           zero_le_one (by positivity))
   let bcf : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ ℝ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ χ_ζ p.1.space)
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ χ_ζ p.val.space)
       (hχ_cd.continuous.comp lipschitzWith_slabSpace.continuous) 1 fun p ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (hχ_01 _).1]; exact (hχ_01 _).2
   let ζ₀ := HolderSpace.ofBoundedContinuousFunction bcf hhold.memHolder
-  have hζ_val : ∀ p, ζ₀ p = χ_ζ p.1.space := fun p ↦
+  have hζ_val : ∀ p, ζ₀ p = χ_ζ p.val.space := fun p ↦
     (HolderSpace.ofBoundedContinuousFunction_apply bcf hhold.memHolder p).trans rfl
   have hζ_nn : (nnHolderNorm α (ζ₀ : _ → _) : ℝ) ≤ K_ζ := by
-    rw [show (ζ₀ : _ → _) = fun p ↦ χ_ζ p.1.space from funext hζ_val]
+    rw [show (ζ₀ : _ → _) = fun p ↦ χ_ζ p.val.space from funext hζ_val]
     exact_mod_cast hhold.nnholderNorm_le
   refine ⟨ζ₀, hζ_val, fun p ↦ ?_, fun p hp ↦ ?_, fun x hx t ↦ ?_, hζ_nn, ?_,
     fun a ha_norm i j p hp ↦ ?_⟩
@@ -1438,11 +1473,10 @@ public theorem exists_halfSpace_frozen_params
     have hdist : dist p p₀ ≤ 3 * r_bdy := by
       rw [dist_slab_eq_parabolicDist, parabolicDist_def]
       simp only [p₀, space_slabMk, time_slabMk, sub_zero]
-      have hx_le : ‖p.1.space‖ ≤ 2 * r_bdy := by simpa [mem_closedBall, dist_zero_right] using hp
-      have ht_le : Real.sqrt |p.1.time| ≤ r_bdy := by
-        rw [abs_of_nonneg (by rw [← coe_slabTime p]; exact (slabTime p).2.1)]
-        exact (Real.sqrt_le_sqrt
-          ((by rw [← coe_slabTime p]; exact (slabTime p).2.2 : p.1.time ≤ τ).trans hτ_r2)).trans_eq
+      have hx_le : ‖p.val.space‖ ≤ 2 * r_bdy := by simpa [mem_closedBall, dist_zero_right] using hp
+      have ht_le : Real.sqrt |p.val.time| ≤ r_bdy := by
+        rw [← coe_slabTime p, abs_of_nonneg (slabTime p).property.1]
+        exact (Real.sqrt_le_sqrt ((slabTime p).property.2.trans hτ_r2)).trans_eq
           (Real.sqrt_sq hr_pos.le)
       linarith
     have hrpow : dist p p₀ ^ (α : ℝ) ≤ δ_fr / (M_a + 1) := by

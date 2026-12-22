@@ -46,6 +46,11 @@ Synge's orthogonal-group fixed-point lemma and Euclidean sharpness witnesses.
   `TauCeti.exists_linearIsometryEquiv_fin_two_det_eq_neg_one_fixed`,
   `TauCeti.exists_linearIsometryEquiv_fin_two_det_eq_one_no_fixed`: Synge's orthogonal-group
   fixed-point infrastructure, orthogonal-complement determinant, orientation signs, and witnesses.
+
+## References
+
+* Taha Shafa, Melkior Ornik, *Guaranteed Reachability on Riemannian Manifolds for Unknown
+  Nonlinear Systems*, arXiv:2404.09850 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -79,7 +84,7 @@ private theorem alongCurveWithin_tangentSpaceCast_eq_zero
         TotalSpace.ext (heq hu) (TauCeti.heq_tangentSpaceCast (heq hu) (V₁ u)).symm
       rw [sectionCoord_apply, sectionCoord_apply]
       exact congrArg (fun z : TangentBundle I M ↦
-        (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.2) htot
+        (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.snd) htot
   have hinchart : alongCurveInChartWithin cov γ₁ V₁ s (γ₂ t) t =
       alongCurveInChartWithin cov γ₂ (fun u ↦ tangentSpaceCast I (γ₁ u) (γ₂ u) (V₁ u)) s
         (γ₂ t) t := by
@@ -148,7 +153,7 @@ private theorem exists_local_parallelLinearMap_Ioo
   let b := stdOrthonormalBasis ℝ (TangentSpace I (δ r))
   have hexp_eq : ∀ s ∈ Ioo c d, riemannianExp I M (δ r) ((s - r) • w) = δ s := fun s hs ↦ by
     rw [riemannianExp_smul]; have hfrom := hδ.isGeodesicCurveOnFrom_comp_add_const hr
-    exact (hfrom.eqOn_maximalGeodesic_of_subset isPreconnected_Ioo hfrom.subset_geodesicInterval
+    exact (hfrom.eqOn_maximalGeodesic_of_isPreconnected isPreconnected_Ioo
       ⟨sub_lt_sub_right hs.1 r, sub_lt_sub_right hs.2 r⟩).trans (by simp [Function.comp_apply])
   let P : ∀ s : ℝ, TangentSpace I (δ r) →ₗ[ℝ] TangentSpace I (δ s) := fun s ↦
     (tangentSpaceCast I (riemannianExp I M (δ r) ((s - r) • w)) (δ s)).toLinearMap.comp
@@ -531,7 +536,8 @@ def geodesicNormalParallelTransport {γ : ℝ → M} {a b : ℝ}
   have hmap : (ℝ ∙ curveVelocityWithin I γ (Icc a b) a)ᗮ.map (e.toLinearEquiv : _ →ₗ[ℝ] _) =
       (ℝ ∙ curveVelocityWithin I γ (Icc a b) b)ᗮ := by
     rw [Submodule.map_orthogonal_equiv, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv,
       e, geodesicParallelTransport_curveVelocityWithin]
   (LinearIsometryEquiv.submoduleMap _ e).trans (LinearIsometryEquiv.ofEq _ _ hmap)
 
@@ -757,7 +763,8 @@ def orthogonalComplementSingletonEquiv (L : V ≃ₗᵢ[ℝ] V) {u : V} (hLu : L
     (ℝ ∙ u)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ u)ᗮ :=
   have hmap : (ℝ ∙ u)ᗮ.map (L.toLinearEquiv : V →ₗ[ℝ] V) = (ℝ ∙ u)ᗮ := by
     rw [Submodule.map_orthogonal_equiv, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, hLu]
+    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, hLu]
   (LinearIsometryEquiv.submoduleMap (ℝ ∙ u)ᗮ L).trans (LinearIsometryEquiv.ofEq _ _ hmap)
 
 /-- Coercion formula for `orthogonalComplementSingletonEquiv`. -/

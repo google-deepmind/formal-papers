@@ -108,7 +108,8 @@ measurable subsets `E I ⊆ I` (`I ∈ 𝒮`) with `ENNReal.ofReal η * volume I
 def IsSparseBoundedIntervalFamily (η : ℝ) (𝒮 : Set (Set ℝ)) : Prop :=
   (∀ I ∈ 𝒮, IsBoundedInterval I) ∧
     ∃ E : 𝒮 → Set ℝ,
-      (∀ I : 𝒮, E I ⊆ I.1 ∧ MeasurableSet (E I) ∧ ENNReal.ofReal η * volume I.1 ≤ volume (E I)) ∧
+      (∀ I : 𝒮, E I ⊆ I.val ∧ MeasurableSet (E I) ∧
+          ENNReal.ofReal η * volume I.val ≤ volume (E I)) ∧
       Pairwise (Disjoint on E)
 
 /-- Definitional unfolding of `MeasureTheory.IsSparseBoundedIntervalFamily`. -/
@@ -116,8 +117,8 @@ theorem isSparseBoundedIntervalFamily_def (η : ℝ) (𝒮 : Set (Set ℝ)) :
     IsSparseBoundedIntervalFamily η 𝒮 =
       ((∀ I ∈ 𝒮, IsBoundedInterval I) ∧
         ∃ E : 𝒮 → Set ℝ,
-          (∀ I : 𝒮, E I ⊆ I.1 ∧ MeasurableSet (E I) ∧
-            ENNReal.ofReal η * volume I.1 ≤ volume (E I)) ∧
+          (∀ I : 𝒮, E I ⊆ I.val ∧ MeasurableSet (E I) ∧
+            ENNReal.ofReal η * volume I.val ≤ volume (E I)) ∧
           Pairwise (Disjoint on E)) := rfl
 
 @[simp, grind =]
@@ -125,23 +126,23 @@ theorem isSparseBoundedIntervalFamily_iff {η : ℝ} {𝒮 : Set (Set ℝ)} :
     IsSparseBoundedIntervalFamily η 𝒮 ↔
       (∀ I ∈ 𝒮, IsBoundedInterval I) ∧
         ∃ E : 𝒮 → Set ℝ,
-          (∀ I : 𝒮, E I ⊆ I.1 ∧ MeasurableSet (E I) ∧
-            ENNReal.ofReal η * volume I.1 ≤ volume (E I)) ∧
+          (∀ I : 𝒮, E I ⊆ I.val ∧ MeasurableSet (E I) ∧
+            ENNReal.ofReal η * volume I.val ≤ volume (E I)) ∧
           Pairwise (Disjoint on E) := Iff.rfl
 
 /-- The empty family of intervals is `η`-sparse for every `η : ℝ`. -/
 theorem isSparseBoundedIntervalFamily_empty (η : ℝ) :
     IsSparseBoundedIntervalFamily η (∅ : Set (Set ℝ)) :=
-  ⟨fun _ h ↦ h.elim, fun I ↦ I.2.elim, fun I ↦ I.2.elim, fun I ↦ I.2.elim⟩
+  ⟨fun _ h ↦ h.elim, fun I ↦ I.property.elim, fun I ↦ I.property.elim, fun I ↦ I.property.elim⟩
 
 /-- Every singleton `{I}` of a bounded interval is `η`-sparse whenever `η ≤ 1`. -/
 theorem isSparseBoundedIntervalFamily_singleton {η : ℝ} (hη : η ≤ 1) {I : Set ℝ}
     (hI : IsBoundedInterval I) : IsSparseBoundedIntervalFamily η {I} := by
   obtain ⟨c, ρ, _, hball_sub, _, hvol_eq, _, _⟩ := hI.exists_ball_ae_eq
   refine ⟨fun J hJ ↦ by rwa [mem_singleton_iff.mp hJ], fun _ ↦ ball c ρ, fun J ↦ ?_,
-    fun J₁ J₂ hne ↦ (hne (Subtype.ext ((mem_singleton_iff.mp J₁.2).trans
-      (mem_singleton_iff.mp J₂.2).symm))).elim⟩
-  have hJI : J.1 = I := mem_singleton_iff.mp J.2
+    fun J₁ J₂ hne ↦ (hne (Subtype.ext ((mem_singleton_iff.mp J₁.property).trans
+      (mem_singleton_iff.mp J₂.property).symm))).elim⟩
+  have hJI : J.val = I := mem_singleton_iff.mp J.property
   refine ⟨by rw [hJI]; exact hball_sub, measurableSet_ball, ?_⟩
   rw [hJI, hvol_eq]
   exact (mul_le_mul_left (ENNReal.ofReal_le_one.mpr hη) _).trans_eq (one_mul _)
@@ -163,12 +164,12 @@ theorem exists_isSparseBoundedIntervalFamily_infinite {η : ℝ} (hη : η ≤ 1
     omega
   refine ⟨range g, infinite_range_of_injective hg_inj, ?_, ?_⟩
   · rintro _ ⟨n, rfl⟩; exact isBoundedInterval_Ioo (by linarith)
-  · refine ⟨fun I ↦ I.1, fun I ↦ ?_, fun I₁ I₂ hne ↦ ?_⟩
-    · obtain ⟨n, hn⟩ := I.2
+  · refine ⟨fun I ↦ I.val, fun I ↦ ?_, fun I₁ I₂ hne ↦ ?_⟩
+    · obtain ⟨n, hn⟩ := I.property
       refine ⟨Subset.rfl, by dsimp only; rw [← hn]; exact measurableSet_Ioo,
         (mul_le_mul_left (ENNReal.ofReal_le_one.mpr hη) _).trans_eq (one_mul _)⟩
-    · obtain ⟨n₁, hn₁⟩ := I₁.2
-      obtain ⟨n₂, hn₂⟩ := I₂.2
+    · obtain ⟨n₁, hn₁⟩ := I₁.property
+      obtain ⟨n₂, hn₂⟩ := I₂.property
       have hne_n : n₁ ≠ n₂ := fun heq ↦ hne (Subtype.ext (by rw [← hn₁, ← hn₂, heq]))
       rw [Function.onFun, ← hn₁, ← hn₂, Set.disjoint_left]
       intro x hx₁ hx₂
@@ -199,21 +200,21 @@ theorem exists_not_isSparseBoundedIntervalFamily {η : ℝ} (hη : 0 < η) :
     have hη_pos : 0 < ENNReal.ofReal η := ENNReal.ofReal_pos.mpr hη
     obtain ⟨N, hN⟩ := exists_nat_gt (2 / η)
     let emb : Fin N ↪ range g :=
-      ⟨fun k ↦ ⟨g k.1, ⟨k.1, rfl⟩⟩, fun k₁ k₂ h ↦ Fin.ext (hg_inj (congrArg Subtype.val h))⟩
+      ⟨fun k ↦ ⟨g k.val, ⟨k.val, rfl⟩⟩, fun k₁ k₂ h ↦ Fin.ext (hg_inj (congrArg Subtype.val h))⟩
     let F : Finset (range g) := Finset.univ.map emb
     have hcard : F.card = N := by simp [F]
     have hsum_le : ∑ I ∈ F, volume (E I) ≤ volume (Ioo (0 : ℝ) 2) := by
       rw [← measure_biUnion_finset (fun I _ J _ hne ↦ hdisj hne) (fun I _ ↦ (hE I).2.1)]
       refine measure_mono (iUnion₂_subset fun I _ ↦ (hE I).1.trans ?_)
-      obtain ⟨n, hn⟩ := I.2
+      obtain ⟨n, hn⟩ := I.property
       rw [← hn]
       refine Ioo_subset_Ioo le_rfl ?_
       have h1 : 1 / ((n : ℝ) + 1) ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
       linarith
     have hsum_ge : (N : ℝ≥0∞) * ENNReal.ofReal η ≤ ∑ I ∈ F, volume (E I) := by
       have hterm : ∀ I ∈ F, ENNReal.ofReal η ≤ volume (E I) := fun I _ ↦ by
-        obtain ⟨n, hn⟩ := I.2
-        have hvol : (1 : ℝ≥0∞) ≤ volume I.1 := by
+        obtain ⟨n, hn⟩ := I.property
+        have hvol : (1 : ℝ≥0∞) ≤ volume I.val := by
           rw [← hn, Real.volume_Ioo, sub_zero, ← ENNReal.ofReal_one]
           have hpos_inv : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
           exact ENNReal.ofReal_le_ofReal (by linarith)
@@ -237,16 +238,16 @@ $\Lambda_{q, \mathcal{S}}(f_0, f_1, \dots, f_m) =
 noncomputable def multilinearSparseForm {m : ℕ} (q : ℝ) (𝒮 : Set (Set ℝ))
     (f₀ : ℝ → ℝ≥0∞) (f : Fin m → ℝ → ℝ≥0∞) : ℝ≥0∞ :=
   ∑' I : 𝒮,
-    volume I.1 * (⨍⁻ x in I.1, f₀ x ^ q ∂volume) ^ (1 / q) *
-      ∏ j : Fin m, (⨍⁻ x in I.1, f j x ^ q ∂volume) ^ (1 / q)
+    volume I.val * (⨍⁻ x in I.val, f₀ x ^ q ∂volume) ^ (1 / q) *
+      ∏ j : Fin m, (⨍⁻ x in I.val, f j x ^ q ∂volume) ^ (1 / q)
 
 /-- Definitional unfolding of `MeasureTheory.multilinearSparseForm`. -/
 theorem multilinearSparseForm_def {m : ℕ} (q : ℝ) (𝒮 : Set (Set ℝ))
     (f₀ : ℝ → ℝ≥0∞) (f : Fin m → ℝ → ℝ≥0∞) :
     multilinearSparseForm q 𝒮 f₀ f =
       ∑' I : 𝒮,
-        volume I.1 * (⨍⁻ x in I.1, f₀ x ^ q ∂volume) ^ (1 / q) *
-          ∏ j : Fin m, (⨍⁻ x in I.1, f j x ^ q ∂volume) ^ (1 / q) := rfl
+        volume I.val * (⨍⁻ x in I.val, f₀ x ^ q ∂volume) ^ (1 / q) *
+          ∏ j : Fin m, (⨍⁻ x in I.val, f j x ^ q ∂volume) ^ (1 / q) := rfl
 
 end Definitions
 
@@ -363,8 +364,8 @@ private lemma multilinearSparseForm_eq_zero_of_ae_zero {m : ℕ} {q : ℝ} (hq :
     multilinearSparseForm q 𝒮 f₀ f = 0 := by
   rw [multilinearSparseForm_def]
   refine tsum_eq_zero_iff.mpr fun I ↦ ?_
-  have havg0 : ⨍⁻ x in I.1, f j₀ x ^ q ∂volume = 0 := by
-    have hae : (fun x ↦ f j₀ x ^ q) =ᵐ[volume.restrict I.1] fun _ ↦ 0 :=
+  have havg0 : ⨍⁻ x in I.val, f j₀ x ^ q ∂volume = 0 := by
+    have hae : (fun x ↦ f j₀ x ^ q) =ᵐ[volume.restrict I.val] fun _ ↦ 0 :=
       (ae_restrict_of_ae hj₀).mono fun x hx ↦ by simp [hx, ENNReal.zero_rpow_of_pos hq]
     rw [laverage_congr hae, setLAverage_eq, lintegral_zero, ENNReal.zero_div]
   rw [Finset.prod_eq_zero (Finset.mem_univ j₀) (by
@@ -518,9 +519,9 @@ theorem multilinearSparseForm_le {m : ℕ} {p : Fin m → ℝ} {q η : ℝ}
     dsimp only [r₀, q']; field_simp [hq_pos.ne', hq1.ne', hr_pos.ne', hr1.ne']; ring
   obtain ⟨h𝒮_int, E, hE, hE_disj⟩ := h𝒮
   -- For each interval `I : 𝒮`, extract an a.e.-equal open ball `B I ⊆ I` and trimmed set `E' I`.
-  have hball_ex : ∀ I : 𝒮, ∃ c ρ : ℝ, 0 < ρ ∧ ball c ρ ⊆ I.1 ∧ I.1 =ᵐ[volume] ball c ρ ∧
-      volume I.1 = volume (ball c ρ) ∧ 0 < volume I.1 ∧ volume I.1 < ∞ :=
-    fun I ↦ (h𝒮_int I.1 I.2).exists_ball_ae_eq
+  have hball_ex : ∀ I : 𝒮, ∃ c ρ : ℝ, 0 < ρ ∧ ball c ρ ⊆ I.val ∧ I.val =ᵐ[volume] ball c ρ ∧
+      volume I.val = volume (ball c ρ) ∧ 0 < volume I.val ∧ volume I.val < ∞ :=
+    fun I ↦ (h𝒮_int I.val I.property).exists_ball_ae_eq
   choose cI ρI hρI hBI_sub hBI_ae hBI_vol hI_pos hI_top using hball_ex
   let B : 𝒮 → Set ℝ := fun I ↦ ball (cI I) (ρI I)
   let E' : 𝒮 → Set ℝ := fun I ↦ E I ∩ B I
@@ -538,8 +539,8 @@ theorem multilinearSparseForm_le {m : ℕ} {p : Fin m → ℝ} {q η : ℝ}
   let M : Option (Fin m) → ℝ → ℝ≥0∞ := fun k ↦ TauCeti.uncenteredMaximalFunction (ν k) (g k)
   -- Per-interval upper bound.
   have hterm : ∀ I : 𝒮,
-      volume I.1 * (⨍⁻ x in I.1, f₀ x ^ q ∂volume) ^ (1 / q) *
-          ∏ j : Fin m, (⨍⁻ x in I.1, f j x ^ q ∂volume) ^ (1 / q) ≤
+      volume I.val * (⨍⁻ x in I.val, f₀ x ^ q ∂volume) ^ (1 / q) *
+          ∏ j : Fin m, (⨍⁻ x in I.val, f j x ^ q ∂volume) ^ (1 / q) ≤
         (K * ∏ k : Option (Fin m),
           (((ENNReal.ofReal η)⁻¹ ^ (1 / α k) * K ^ (θ / α k)) ^ (1 / P k))) *
           ∏ k : Option (Fin m), (∫⁻ x in E' I, M k x ^ (P k / q) ∂ν k) ^ (1 / P k) := by
@@ -551,11 +552,11 @@ theorem multilinearSparseForm_le {m : ℕ} {p : Fin m → ℝ} {q η : ℝ}
       (hσ_wt k).withDensity_ball_lt_top (hα_gt_one k) (hρI I) hvolB_top
     -- Rewrite LHS over `B I` and unify `k : Option (Fin m)`.
     have hlhs_eq :
-        volume I.1 * (⨍⁻ x in I.1, f₀ x ^ q ∂volume) ^ (1 / q) *
-            ∏ j : Fin m, (⨍⁻ x in I.1, f j x ^ q ∂volume) ^ (1 / q) =
+        volume I.val * (⨍⁻ x in I.val, f₀ x ^ q ∂volume) ^ (1 / q) *
+            ∏ j : Fin m, (⨍⁻ x in I.val, f j x ^ q ∂volume) ^ (1 / q) =
           volume (B I) * ∏ k : Option (Fin m), (⨍⁻ x in B I, F_k k x ^ q ∂volume) ^ (1 / q) := by
       rw [hBI_vol I, mul_assoc, Fintype.prod_option]
-      have hrest : volume.restrict I.1 = volume.restrict (B I) :=
+      have hrest : volume.restrict I.val = volume.restrict (B I) :=
         Measure.restrict_congr_set (hBI_ae I)
       congr 1; congr 1
       · simp only [F_k, Option.elim'_none, setLAverage_eq, hrest]
@@ -717,7 +718,7 @@ theorem multilinearSparseForm_le {m : ℕ} {p : Fin m → ℝ} {q η : ℝ}
       refine mul_le_mul ?_ ?_ zero_le zero_le
       · rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
         exact le_of_eq (by congr 1; ring)
-      · exact (pow_le_pow_left' hκ_le 6).trans_eq (by
+      · exact (pow_le_pow_left hκ_le 6).trans_eq (by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; congr 1; push_cast; ring)
     have hrhs_int : ∫⁻ x, g k x ^ (P k / q) ∂ν k =
         ∫⁻ x, F_k k x ^ P k * σ k x ^ (1 - P k / q) ∂volume := by

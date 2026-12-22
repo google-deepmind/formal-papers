@@ -47,7 +47,7 @@ private theorem exists_strictMono_aux {κ δ : Cardinal.{u}} (hκ : ℵ₀ ≤ �
     ∃ g : κ.ord.ToType → δ.ord.ToType, StrictMono g ∧ ∀ x, P x (g x) := by
   classical
   have hub : ∀ (x : κ.ord.ToType) (r : ∀ x', x' < x → δ.ord.ToType),
-      ∃ y, ∀ z ∈ Set.range (fun x' : Set.Iio x ↦ r x'.1 x'.2), z < y := by
+      ∃ y, ∀ z ∈ Set.range (fun x' : Set.Iio x ↦ r x'.val x'.property), z < y := by
     intro x r
     apply bounded_of_mk_lt hδ
     exact lt_of_lt_of_le (lt_of_le_of_lt Cardinal.mk_range_le (mk_Iio_lt hκ x)) hκδ

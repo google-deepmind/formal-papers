@@ -176,11 +176,11 @@ theorem card_edges_iterBlowup_succ {m : ℕ} (B : UniformHypergraph 3 (Fin m)) (
       have hbij : Fintype.card (↥f → (Fin k → Fin m)) = #{e ∈ Ecross | e.image (· 0) = f} := by
         rw [← card_univ]
         refine card_bij (fun (g : ↥f → (Fin k → Fin m)) _ ↦
-            f.attach.image fun a ↦ consHead a.1 (g a)) ?_ ?_ ?_
+            f.attach.image fun a ↦ consHead a.val (g a)) ?_ ?_ ?_
         · intro g _
-          have hinj : Function.Injective (fun a : ↥f ↦ consHead a.1 (g a)) :=
+          have hinj : Function.Injective (fun a : ↥f ↦ consHead a.val (g a)) :=
             fun _ _ hEq ↦ Subtype.ext (consHead_inj hEq).1
-          have himg : (f.attach.image fun a ↦ consHead a.1 (g a)).image (· 0) = f := by
+          have himg : (f.attach.image fun a ↦ consHead a.val (g a)).image (· 0) = f := by
             ext a; simp only [mem_image, mem_attach, true_and, Subtype.exists]
             exact ⟨fun ⟨_, ⟨b, hb, rfl⟩, hba⟩ ↦ hba ▸ hb,
               fun ha ↦ ⟨consHead a (g ⟨a, ha⟩), ⟨a, ha, rfl⟩, rfl⟩⟩
@@ -197,11 +197,11 @@ theorem card_edges_iterBlowup_succ {m : ℕ} (B : UniformHypergraph 3 (Fin m)) (
           have hinj : Set.InjOn (fun x : Fin (k + 1) → Fin m ↦ x 0) e :=
             Finset.injOn_of_card_image_eq
               (by rw [himg, hf3, (iterBlowup B (k + 1)).edge_card e heE])
-          have hex : ∀ a : ↥f, ∃ x ∈ e, x 0 = a.1 := fun a ↦ mem_image.mp (himg.symm ▸ a.2)
+          have hex : ∀ a : ↥f, ∃ x ∈ e, x 0 = a.val := fun a ↦ mem_image.mp (himg.symm ▸ a.property)
           let g : ↥f → (Fin k → Fin m) := fun a j ↦ (hex a).choose j.succ
           refine ⟨g, mem_univ g, ?_⟩
           ext x; simp only [mem_image, mem_attach, true_and]
-          have hce : ∀ a : ↥f, consHead a.1 (g a) = (hex a).choose := fun a ↦ by
+          have hce : ∀ a : ↥f, consHead a.val (g a) = (hex a).choose := fun a ↦ by
             funext l; cases l using Fin.cases with
             | zero => exact (hex a).choose_spec.2.symm
             | succ j => rfl

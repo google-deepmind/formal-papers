@@ -71,6 +71,11 @@ theory (re-exporting `PaperLib.NumericalAnalysis.FiniteDifference.Weno5.Smoothne
   `contDiff_weno5NodalDiv1D`, `contDiff_weno5LFPeriodicDiv1D`, `contDiff_weno5NodalDiv2D`,
   `exists_lipschitzOnWith_weno5NodalDiv2D`, `exists_lipschitzOnWith_weno5NodalDiv2D_grid`,
   `exists_lipschitzOnWith_weno5LFPeriodicDiv1D`.
+
+## References
+
+* Samala Rathan, G. Naga Raju, Ashlesha A. Bhise, *Simple smoothness indicator WENO-Z scheme for
+  hyperbolic conservation laws*, arXiv:1909.13023 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

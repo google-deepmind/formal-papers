@@ -57,6 +57,12 @@ monotone maps `Fin m →o α`:
   `OrderHom.not_exists_isPrefixExtension_eqOn`, `OrderHom.fiberSet_snocSucc_eq_insert`,
   `OrderHom.fiberSet_snocSucc_ssubset`, `OrderHom.fiberFinset_snocSucc_ssubset`.
 - `OrderHom.card_fin_three_three`, `OrderHom.exists_preorder_closedTargets_not_lt_and_fiberSet_ne`.
+
+## References
+
+* Siqiao Li, Mahnam Saeednia, Patrick Stokkink, *Dominance-Based Feasibility Inference for
+  Packing-Constrained Pickup and Delivery Problems*, arXiv:2606.25970 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +113,8 @@ def finLinearEquivSym (m : ℕ) (α : Type*) [LinearOrder α] [DecidableLE α] :
   toFun f := ⟨(List.ofFn f : Multiset α), by rw [Multiset.coe_card, List.length_ofFn]⟩
   invFun s :=
     let l := (s : Multiset α).sort (· ≤ ·)
-    have hl : l.length = m := (Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.2
+    have hl : l.length = m := (Multiset.length_sort (s :=
+      (s : Multiset α)) (· ≤ ·)).trans s.property
     ⟨fun i ↦ l.get (i.cast hl.symm),
       (Multiset.pairwise_sort (s : Multiset α) (· ≤ ·)).sortedLE.monotone_get.comp
         (Fin.castOrderIso hl.symm).monotone⟩
@@ -123,7 +130,7 @@ def finLinearEquivSym (m : ℕ) (α : Type*) [LinearOrder α] [DecidableLE α] :
     apply Sym.ext
     change (List.ofFn (fun i : Fin m ↦ ((s : Multiset α).sort (· ≤ ·)).get (i.cast _)) :
       Multiset α) = (s : Multiset α)
-    rw [ofFn_sorted_get _ ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.2),
+    rw [ofFn_sorted_get _ ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.property),
       Multiset.sort_eq]
 
 /-- Definitional unfolding of the forward map of `OrderHom.finLinearEquivSym`. -/
@@ -153,14 +160,15 @@ lemma ofFn_finLinearEquivSym_symm (m : ℕ) (α : Type*) [LinearOrder α] [Decid
     (s : Sym α m) :
     List.ofFn ((finLinearEquivSym m α).symm s) = (s : Multiset α).sort (· ≤ ·) :=
   ofFn_sorted_get ((s : Multiset α).sort (· ≤ ·))
-    ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.2)
+    ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.property)
 
 /-- Pointwise evaluation of `(OrderHom.finLinearEquivSym m α).symm s` via `Multiset.sort`. -/
 lemma finLinearEquivSym_symm_apply (m : ℕ) (α : Type*) [LinearOrder α] [DecidableLE α]
     (s : Sym α m) (i : Fin m) :
     (finLinearEquivSym m α).symm s i =
       ((s : Multiset α).sort (· ≤ ·)).get
-        (i.cast ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.2).symm) := rfl
+        (i.cast ((Multiset.length_sort (s := (s : Multiset α)) (· ≤ ·)).trans s.property).symm) :=
+          rfl
 
 /-- Canonical bijection `(Fin m →o Fin n) ≃ Sym (Fin n) m` sending a monotone map to the multiset
 of its values and sorting a multiset back into a monotone map. -/
@@ -191,11 +199,12 @@ lemma ofFn_finEquivSym_symm (m n : ℕ) (s : Sym (Fin n) m) :
 lemma finEquivSym_symm_apply (m n : ℕ) (s : Sym (Fin n) m) (i : Fin m) :
     (finEquivSym m n).symm s i =
       ((s : Multiset (Fin n)).sort (· ≤ ·)).get
-        (i.cast ((Multiset.length_sort (s := (s : Multiset (Fin n))) (· ≤ ·)).trans s.2).symm) :=
+        (i.cast ((Multiset.length_sort (s :=
+          (s : Multiset (Fin n))) (· ≤ ·)).trans s.property).symm) :=
   rfl
 
 private lemma val_le_orderEmb_apply {m n : ℕ} (g : Fin m ↪o Fin n) (i : Fin m) :
-    i.1 ≤ (g i : ℕ) := by
+    i.val ≤ (g i : ℕ) := by
   cases m with
   | zero => exact i.elim0
   | succ m =>
@@ -203,12 +212,12 @@ private lemma val_le_orderEmb_apply {m n : ℕ} (g : Fin m ↪o Fin n) (i : Fin 
     | zero => exact Nat.zero_le _
     | succ j ih =>
       have hlt : (g j.castSucc : ℕ) < (g j.succ : ℕ) := g.strictMono j.castSucc_lt_succ
-      have ih' : j.1 ≤ (g j.castSucc : ℕ) := by simpa only [Fin.val_castSucc] using ih
-      change j.1 + 1 ≤ (g j.succ : ℕ)
+      have ih' : j.val ≤ (g j.castSucc : ℕ) := by simpa only [Fin.val_castSucc] using ih
+      change j.val + 1 ≤ (g j.succ : ℕ)
       omega
 
 private lemma orderEmb_apply_add_sub_le {m n : ℕ} (g : Fin m ↪o Fin n) :
-    ∀ ⦃i j : Fin m⦄, i ≤ j → (g i : ℕ) + (j.1 - i.1) ≤ (g j : ℕ) := by
+    ∀ ⦃i j : Fin m⦄, i ≤ j → (g i : ℕ) + (j.val - i.val) ≤ (g j : ℕ) := by
   intro ⟨i, hi⟩ ⟨j, hj⟩ hij
   rw [Fin.mk_le_mk] at hij
   induction j, hij using Nat.le_induction with
@@ -222,7 +231,7 @@ private lemma orderEmb_apply_add_sub_le {m n : ℕ} (g : Fin m ↪o Fin n) :
     omega
 
 private lemma orderEmb_apply_val_le_add {m k : ℕ} (g : Fin m ↪o Fin (k + m)) (i : Fin m) :
-    (g i : ℕ) ≤ k + i.1 := by
+    (g i : ℕ) ≤ k + i.val := by
   have hm : 0 < m := lt_of_le_of_lt (Nat.zero_le _) i.isLt
   have hlast : i ≤ ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩ :=
     Fin.mk_le_mk.mpr (Nat.le_pred_of_lt i.isLt)
@@ -238,44 +247,44 @@ def finEquivOrderEmbedding (m k : ℕ) :
     (Fin m →o Fin (k + 1)) ≃ (Fin m ↪o Fin (k + m)) where
   toFun f :=
     OrderEmbedding.ofStrictMono
-      (fun i ↦ ⟨(f i : ℕ) + i.1, by have hfi := (f i).isLt; have hi := i.isLt; omega⟩)
+      (fun i ↦ ⟨(f i : ℕ) + i.val, by have hfi := (f i).isLt; have hi := i.isLt; omega⟩)
       (fun i j hij ↦ by
         have hf : (f i : ℕ) ≤ (f j : ℕ) := f.monotone hij.le
-        have hij' : i.1 < j.1 := hij
-        change (f i : ℕ) + i.1 < (f j : ℕ) + j.1
+        have hij' : i.val < j.val := hij
+        change (f i : ℕ) + i.val < (f j : ℕ) + j.val
         omega)
   invFun g :=
-    ⟨fun i ↦ ⟨(g i : ℕ) - i.1, by have hle := orderEmb_apply_val_le_add g i; omega⟩,
+    ⟨fun i ↦ ⟨(g i : ℕ) - i.val, by have hle := orderEmb_apply_val_le_add g i; omega⟩,
       fun i j hij ↦ by
         have hdiff := orderEmb_apply_add_sub_le g hij
         have hgi := val_le_orderEmb_apply g i
-        have hij' : i.1 ≤ j.1 := hij
-        change (g i : ℕ) - i.1 ≤ (g j : ℕ) - j.1
+        have hij' : i.val ≤ j.val := hij
+        change (g i : ℕ) - i.val ≤ (g j : ℕ) - j.val
         omega⟩
   left_inv f := by
     ext i
-    change ((f i : ℕ) + i.1) - i.1 = (f i : ℕ)
+    change ((f i : ℕ) + i.val) - i.val = (f i : ℕ)
     omega
   right_inv g := by
     ext i
     have hgi := val_le_orderEmb_apply g i
-    change ((g i : ℕ) - i.1) + i.1 = (g i : ℕ)
+    change ((g i : ℕ) - i.val) + i.val = (g i : ℕ)
     omega
 
 /-- Definitional unfolding of `OrderHom.finEquivOrderEmbedding`. -/
 lemma finEquivOrderEmbedding_def (m k : ℕ) (f : Fin m →o Fin (k + 1)) (i : Fin m) :
     finEquivOrderEmbedding m k f i =
-      ⟨(f i : ℕ) + i.1, by have hfi := (f i).isLt; have hi := i.isLt; omega⟩ := rfl
+      ⟨(f i : ℕ) + i.val, by have hfi := (f i).isLt; have hi := i.isLt; omega⟩ := rfl
 
 /-- Underlying natural-number value of `OrderHom.finEquivOrderEmbedding m k f i`. -/
 @[simp, grind =]
 lemma finEquivOrderEmbedding_apply_val (m k : ℕ) (f : Fin m →o Fin (k + 1)) (i : Fin m) :
-    ((finEquivOrderEmbedding m k f i : Fin (k + m)) : ℕ) = (f i : ℕ) + i.1 := rfl
+    ((finEquivOrderEmbedding m k f i : Fin (k + m)) : ℕ) = (f i : ℕ) + i.val := rfl
 
 /-- Underlying natural-number value of `(OrderHom.finEquivOrderEmbedding m k).symm g i`. -/
 @[simp, grind =]
 lemma finEquivOrderEmbedding_symm_apply_val (m k : ℕ) (g : Fin m ↪o Fin (k + m)) (i : Fin m) :
-    (((finEquivOrderEmbedding m k).symm g i : Fin (k + 1)) : ℕ) = (g i : ℕ) - i.1 := rfl
+    (((finEquivOrderEmbedding m k).symm g i : Fin (k + 1)) : ℕ) = (g i : ℕ) - i.val := rfl
 
 /-- Order-preserving maps `Fin m →o Fin n` form a `Fintype`. -/
 instance instFintypeFin (m n : ℕ) : Fintype (Fin m →o Fin n) :=
@@ -611,7 +620,7 @@ by `g` satisfies `k.1 < ρ + 1`. -/
 theorem lt_of_apply_eq_of_mem_closedTargets {ρ m : ℕ} {hρ : ρ + 1 ≤ m}
     {f : Fin (ρ + 1) →o α} {g : Fin m →o α} (h : IsPrefixExtension hρ f g)
     {b : α} (hb : b ∈ f.closedTargets) {k : Fin m} (hk : g k = b) :
-    k.1 < ρ + 1 := by
+    k.val < ρ + 1 := by
   have hlt : b < f.openTarget := lt_openTarget_of_mem_closedTargets hb
   by_contra! hge
   have hle : Fin.castLE hρ (Fin.last ρ) ≤ k := by
@@ -635,8 +644,8 @@ theorem fiberSet_eq_image_of_mem_closedTargets {ρ m : ℕ} {hρ : ρ + 1 ≤ m}
   ext k
   refine ⟨fun hk ↦ ?_, ?_⟩
   · have hlt := lt_of_apply_eq_of_mem_closedTargets h hb hk
-    refine ⟨⟨k.1, hlt⟩, ?_, Fin.ext rfl⟩
-    rw [mem_fiberSet_iff, ← h.apply_castLE ⟨k.1, hlt⟩]
+    refine ⟨⟨k.val, hlt⟩, ?_, Fin.ext rfl⟩
+    rw [mem_fiberSet_iff, ← h.apply_castLE ⟨k.val, hlt⟩]
     exact hk
   · rintro ⟨i, hi, rfl⟩
     rw [mem_fiberSet_iff, h.apply_castLE i]
@@ -922,7 +931,7 @@ theorem exists_preorder_closedTargets_not_lt_and_fiberSet_ne :
         @IsPrefixExtension α inst 2 3 (by decide) f g ∧
           b ∈ @closedTargets α inst 1 f ∧
           ¬ (@LT.lt α inst.toLT b (@openTarget α inst 1 f)) ∧
-          (∃ k : Fin 3, g k = b ∧ 2 ≤ k.1) ∧
+          (∃ k : Fin 3, g k = b ∧ 2 ≤ k.val) ∧
           @fiberSet α inst 3 g b ≠ Fin.castLE (by decide : 2 ≤ 3) '' @fiberSet α inst 2 f b := by
   let inst : Preorder Bool := Preorder.lift fun _ : Bool ↦ ()
   let f : @OrderHom (Fin 2) Bool _ inst :=
@@ -942,7 +951,8 @@ theorem exists_preorder_closedTargets_not_lt_and_fiberSet_ne :
     have hmem : (2 : Fin 3) ∈ @fiberSet Bool inst 3 g false := rfl
     rw [heq] at hmem
     obtain ⟨i, -, hi⟩ := hmem
-    have hval : (Fin.castLE (by decide : 2 ≤ 3) i : Fin 3).1 = (2 : Fin 3).1 := congrArg Fin.val hi
+    have hval : (Fin.castLE (by decide : 2 ≤ 3) i : Fin 3).val = (2 : Fin 3).val :=
+      congrArg Fin.val hi
     have hi_lt := i.isLt
     simp only [Fin.val_castLE, Fin.val_two] at hval
     omega

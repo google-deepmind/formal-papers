@@ -40,6 +40,11 @@ with affine symmetry generators and dihedral group relations.
 * `FiniteElement.exists_isNodalDualPair_fin_two`,
   `FiniteElement.exists_not_isNodalDualPair_fin_two`,
   `FiniteElement.exists_covariantPiolaPushforward_ne_idPushforward_triangleRot`.
+
+## References
+
+* Matthias Rambausek, Joachim Schöberl, *Curing spurious magneto-mechanical coupling in soft
+  non-magnetic materials*, arXiv:2209.15349 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,8 @@ theorem IsNodalDualPair.isUnisolvent_span [Finite ι] {φ : ι → M} {L : ι �
     (h : IsNodalDualPair φ L) : (Submodule.span R (Set.range φ)).IsUnisolvent L := by
   let _ := Fintype.ofFinite ι
   rw [Submodule.isUnisolvent_iff]
-  refine ⟨fun p q hpq ↦ Subtype.ext (h.eq_of_forall_apply_eq p.2 q.2 (congrFun hpq)), fun y ↦ ?_⟩
+  refine ⟨fun p q hpq ↦ Subtype.ext (h.eq_of_forall_apply_eq p.property q.property
+      (congrFun hpq)), fun y ↦ ?_⟩
   refine ⟨⟨∑ j : ι, y j • φ j, Submodule.sum_mem _ fun j _ ↦
     Submodule.smul_mem _ (y j) (Submodule.subset_span ⟨j, rfl⟩)⟩, ?_⟩
   ext i
@@ -164,7 +170,7 @@ theorem isUnisolvent_iff_exists_isNodalDualPair_span [Finite ι] {P : Submodule 
   let _ := Fintype.ofFinite ι
   refine ⟨fun h ↦ ⟨fun i ↦ (h.nodalBasis i : M), isNodalDualPair_nodalBasis h,
     le_antisymm ?_ ?_⟩, fun ⟨φ, hφ, hspan⟩ ↦ hspan ▸ hφ.isUnisolvent_span⟩
-  · rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact (h.nodalBasis i).2
+  · rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; exact (h.nodalBasis i).property
   · intro x hx
     have hx' : x = ∑ i : ι, L i x • (h.nodalBasis i : M) := by
       simpa [Submodule.IsUnisolvent.nodalInterpolant_def] using (h.nodalInterpolant_of_mem hx).symm

@@ -35,12 +35,12 @@ variable {V : Type*}
 
 private lemma walk_of_induce_pc {G : SimpleGraph V} {S : Set V} {u v : S}
     (p : (G.induce S).Walk u v) :
-    ∃ q : G.Walk u.1 v.1, q.support = p.support.map Subtype.val := by
+    ∃ q : G.Walk u.val v.val, q.support = p.support.map Subtype.val := by
   induction p with
   | nil => exact ⟨Walk.nil, rfl⟩
   | @cons a b c h _ ih =>
     obtain ⟨q, hq⟩ := ih
-    have h' : G.Adj a.1 b.1 := h
+    have h' : G.Adj a.val b.val := h
     exact ⟨Walk.cons h' q, by rw [Walk.support_cons, Walk.support_cons, List.map_cons, hq]⟩
 
 private lemma exists_cross_edge_of_walk_pc {G : SimpleGraph V} {A : Set V} {u v : V}
@@ -87,18 +87,19 @@ private lemma exists_three_cut_of_not_isVertexConnected_contractEdge [Finite V]
     have hproj : ∀ {w₁ w₂ : ↥((contractProj e ⁻¹' S)ᶜ : Set V)},
         (G.induce ((contractProj e ⁻¹' S)ᶜ : Set V)).Walk w₁ w₂ →
         ((G.contractEdge e).induce Sᶜ).Reachable
-          ⟨contractProj e w₁.1, w₁.2⟩ ⟨contractProj e w₂.1, w₂.2⟩ := by
+          ⟨contractProj e w₁.val, w₁.property⟩ ⟨contractProj e w₂.val, w₂.property⟩ := by
       intro w₁ w₂ r
       induction r with
       | nil => exact Reachable.refl _
       | @cons a' b' c' hab' r' ih =>
-        by_cases heq : contractProj e a'.1 = contractProj e b'.1
-        · have : (⟨contractProj e a'.1, a'.2⟩ : ↥Sᶜ) = ⟨contractProj e b'.1, b'.2⟩ :=
+        by_cases heq : contractProj e a'.val = contractProj e b'.val
+        · have : (⟨contractProj e a'.val, a'.property⟩ : ↥Sᶜ) =
+            ⟨contractProj e b'.val, b'.property⟩ :=
             Subtype.ext heq
           exact this ▸ ih
         · have hadj : ((G.contractEdge e).induce Sᶜ).Adj
-              ⟨contractProj e a'.1, a'.2⟩ ⟨contractProj e b'.1, b'.2⟩ :=
-            ⟨heq, a'.1, b'.1, hab', rfl, rfl⟩
+              ⟨contractProj e a'.val, a'.property⟩ ⟨contractProj e b'.val, b'.property⟩ :=
+            ⟨heq, a'.val, b'.val, hab', rfl, rfl⟩
           exact hadj.reachable.trans ih
     exact hproj p
   -- First, c₀ MUST lie in S (otherwise contractProj e ⁻¹' S has size ≤ 2, contradicting h3!).
@@ -160,7 +161,7 @@ private lemma exists_three_cut_of_not_isVertexConnected_contractEdge [Finite V]
       have hle : ({x, y} : Set V).ncard ≤ 2 := (Set.ncard_insert_le x {y}).trans (by simp)
       exact_mod_cast (by omega : ({x, y} : Set V).ncard < 3)
     exact hpre_disc ((isVertexConnected_iff.mp h3).2 hlt3)
-  · obtain ⟨c₁, hc₁⟩ := Set.nonempty_iff_ne_empty.mpr hSonly
+  · obtain ⟨c₁, hc₁⟩ := Set.ne_empty_iff_nonempty.mp hSonly
     have hSdiff_eq : S \ {c₀} = {c₁} := by
       apply Set.eq_singleton_iff_unique_mem.mpr
       refine ⟨hc₁, fun c₂ hc₂ ↦ ?_⟩
@@ -337,7 +338,7 @@ theorem exists_contractible_edge_of_isVertexConnected_three [Finite V] {G : Simp
   obtain ⟨b₀, hb₀x, hb₀y⟩ := hex_b₀
   let B : Set V :=
     {v : V | ∃ hv : v ∈ ({z, w, u}ᶜ : Set V), (G.induce ({z, w, u}ᶜ : Set V)).Reachable b₀ ⟨v, hv⟩}
-  have hBne : B.Nonempty := ⟨b₀.1, b₀.2, Reachable.refl _⟩
+  have hBne : B.Nonempty := ⟨b₀.val, b₀.property, Reachable.refl _⟩
   have hBsub : B ⊆ ({z, w, u}ᶜ : Set V) := fun _ ⟨hv, _⟩ ↦ hv
   have hxB : x ∉ B := fun ⟨hx', hr⟩ ↦ hb₀x hx' hr
   have hyB : y ∉ B := fun ⟨hy', hr⟩ ↦ hb₀y hy' hr
@@ -347,7 +348,7 @@ theorem exists_contractible_edge_of_isVertexConnected_three [Finite V] {G : Simp
   -- Step 4: Show B ∩ D = ∅ (otherwise {z, u} separates B ∩ D from w!).
   have hBD_empty : B ∩ D = ∅ := by
     by_contra hne
-    obtain ⟨b, hbB, hbD⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨b, hbB, hbD⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hpre : (G.induce ({z, u}ᶜ : Set V)).Preconnected :=
       (isVertexConnected_iff.mp h3).2 (by
         rw [← (Set.toFinite _).cast_ncard_eq]

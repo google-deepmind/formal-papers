@@ -44,6 +44,8 @@ axioms.
   Göttingen Math.-Phys. Kl. II (1969), no. 10, 87–102.
 * J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften 322,
   Springer-Verlag, Berlin, 1999, Chapter VII, §9, Theorem 9.9. ISBN: 978-3-540-65399-8.
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +67,7 @@ private abbrev NonzeroPair (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :=
     p.2 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) ∧ p ≠ 0}
 
 private def pairSetoid (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : Setoid (NonzeroPair K I) where
-  r p q := ∃ u : (𝓞 K)ˣ, ((u : 𝓞 K) : K) * p.1.1 = q.1.1 ∧ ((u : 𝓞 K) : K) * p.1.2 = q.1.2
+  r p q := ∃ u : (𝓞 K)ˣ, ((u : 𝓞 K) : K) * p.val.1 = q.val.1 ∧ ((u : 𝓞 K) : K) * p.val.2 = q.val.2
   iseqv :=
     { refl := fun _ ↦ ⟨1, by simp, by simp⟩
       symm := fun ⟨u, h1, h2⟩ ↦ ⟨u⁻¹, by
@@ -181,10 +183,10 @@ private lemma eisensteinTerm_unit_mul (m : ℕ) (s : ℝ) (τ : ℍ) (u : (𝓞 
 
 private def eisensteinTermQuot (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (m : ℕ) (s : ℝ) (τ : ℍ) :
     PairOrbit K I → ℂ :=
-  Quotient.lift (fun p : NonzeroPair K I ↦ eisensteinTerm K m s τ p.1.1 p.1.2)
+  Quotient.lift (fun p : NonzeroPair K I ↦ eisensteinTerm K m s τ p.val.1 p.val.2)
     fun p q ⟨u, h1, h2⟩ ↦ by
       rw [← h1, ← h2]
-      exact (eisensteinTerm_unit_mul K m s τ u p.1.1 p.1.2).symm
+      exact (eisensteinTerm_unit_mul K m s τ u p.val.1 p.val.2).symm
 
 /-- **Hecke-regularized Hilbert Eisenstein series**: for a fractional ideal unit `I`, integer `m`,
 real parameter `s`, and `τ ∈ ℍ`,
@@ -207,33 +209,33 @@ private lemma int_mul_mem_fractionalIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
 private def slActionPair (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (γ : SL(2, ℤ)) :
     NonzeroPair K I → NonzeroPair K I :=
   fun p ↦
-    ⟨((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2, (γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2),
-      ⟨Submodule.add_mem _ (int_mul_mem_fractionalIdeal K I (γ 0 0) p.2.1)
-          (int_mul_mem_fractionalIdeal K I (γ 1 0) p.2.2.1),
-       Submodule.add_mem _ (int_mul_mem_fractionalIdeal K I (γ 0 1) p.2.1)
-          (int_mul_mem_fractionalIdeal K I (γ 1 1) p.2.2.1), by
+    ⟨((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2, (γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2),
+      ⟨Submodule.add_mem _ (int_mul_mem_fractionalIdeal K I (γ 0 0) p.property.1)
+          (int_mul_mem_fractionalIdeal K I (γ 1 0) p.property.2.1),
+       Submodule.add_mem _ (int_mul_mem_fractionalIdeal K I (γ 0 1) p.property.1)
+          (int_mul_mem_fractionalIdeal K I (γ 1 1) p.property.2.1), by
         intro h0
         have hdet : (γ 0 0 : K) * (γ 1 1 : K) - (γ 0 1 : K) * (γ 1 0 : K) = 1 := by
           have hd := γ.prop
           rw [Matrix.det_fin_two] at hd
           exact_mod_cast hd
-        have h1 : (γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2 = 0 := congr_arg Prod.fst h0
-        have h2 : (γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2 = 0 := congr_arg Prod.snd h0
-        have hp1 : p.1.1 = 0 := by
+        have h1 : (γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2 = 0 := congr_arg Prod.fst h0
+        have h2 : (γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2 = 0 := congr_arg Prod.snd h0
+        have hp1 : p.val.1 = 0 := by
           calc
-            p.1.1 = ((γ 0 0 : K) * (γ 1 1 : K) - (γ 0 1 : K) * (γ 1 0 : K)) * p.1.1 := by
+            p.val.1 = ((γ 0 0 : K) * (γ 1 1 : K) - (γ 0 1 : K) * (γ 1 0 : K)) * p.val.1 := by
               rw [hdet, one_mul]
-            _ = (γ 1 1 : K) * ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) -
-                  (γ 1 0 : K) * ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2) := by ring
+            _ = (γ 1 1 : K) * ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) -
+                  (γ 1 0 : K) * ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2) := by ring
             _ = 0 := by rw [h1, h2]; ring
-        have hp2 : p.1.2 = 0 := by
+        have hp2 : p.val.2 = 0 := by
           calc
-            p.1.2 = ((γ 0 0 : K) * (γ 1 1 : K) - (γ 0 1 : K) * (γ 1 0 : K)) * p.1.2 := by
+            p.val.2 = ((γ 0 0 : K) * (γ 1 1 : K) - (γ 0 1 : K) * (γ 1 0 : K)) * p.val.2 := by
               rw [hdet, one_mul]
-            _ = (γ 0 0 : K) * ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2) -
-                  (γ 0 1 : K) * ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) := by ring
+            _ = (γ 0 0 : K) * ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2) -
+                  (γ 0 1 : K) * ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) := by ring
             _ = 0 := by rw [h1, h2]; ring
-        exact p.2.2.2 (Prod.ext hp1 hp2)⟩⟩
+        exact p.property.2.2 (Prod.ext hp1 hp2)⟩⟩
 
 private def slActionOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (γ : SL(2, ℤ)) :
     PairOrbit K I ≃ PairOrbit K I where
@@ -252,7 +254,7 @@ private def slActionOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (γ : SL(
     refine Quotient.inductionOn q fun p ↦ ?_
     apply congrArg (Quotient.mk (pairSetoid K I))
     apply Subtype.ext
-    have hmul' : γ.1 * (γ⁻¹ : SL(2, ℤ)).1 = (1 : Matrix (Fin 2) (Fin 2) ℤ) :=
+    have hmul' : γ.val * (γ⁻¹ : SL(2, ℤ)).val = (1 : Matrix (Fin 2) (Fin 2) ℤ) :=
       congrArg Subtype.val (mul_inv_cancel γ)
     have k00 : γ 0 0 * γ⁻¹ 0 0 + γ 0 1 * γ⁻¹ 1 0 = 1 := by
       have := congr_fun (congr_fun hmul' 0) 0
@@ -281,23 +283,23 @@ private def slActionOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (γ : SL(
     dsimp only [slActionPair]
     apply Prod.ext
     · calc
-        (γ⁻¹ 0 0 : K) * ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) +
-            (γ⁻¹ 1 0 : K) * ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2)
-            = ((γ⁻¹ 0 0 : K) * γ 0 0 + (γ⁻¹ 1 0 : K) * γ 0 1) * p.1.1 +
-                ((γ⁻¹ 0 0 : K) * γ 1 0 + (γ⁻¹ 1 0 : K) * γ 1 1) * p.1.2 := by ring
-        _ = p.1.1 := by rw [k00K, k10K]; ring
+        (γ⁻¹ 0 0 : K) * ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) +
+            (γ⁻¹ 1 0 : K) * ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2)
+            = ((γ⁻¹ 0 0 : K) * γ 0 0 + (γ⁻¹ 1 0 : K) * γ 0 1) * p.val.1 +
+                ((γ⁻¹ 0 0 : K) * γ 1 0 + (γ⁻¹ 1 0 : K) * γ 1 1) * p.val.2 := by ring
+        _ = p.val.1 := by rw [k00K, k10K]; ring
     · calc
-        (γ⁻¹ 0 1 : K) * ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) +
-            (γ⁻¹ 1 1 : K) * ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2)
-            = ((γ⁻¹ 0 1 : K) * γ 0 0 + (γ⁻¹ 1 1 : K) * γ 0 1) * p.1.1 +
-                ((γ⁻¹ 0 1 : K) * γ 1 0 + (γ⁻¹ 1 1 : K) * γ 1 1) * p.1.2 := by ring
-        _ = p.1.2 := by rw [k01K, k11K]; ring
+        (γ⁻¹ 0 1 : K) * ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) +
+            (γ⁻¹ 1 1 : K) * ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2)
+            = ((γ⁻¹ 0 1 : K) * γ 0 0 + (γ⁻¹ 1 1 : K) * γ 0 1) * p.val.1 +
+                ((γ⁻¹ 0 1 : K) * γ 1 0 + (γ⁻¹ 1 1 : K) * γ 1 1) * p.val.2 := by ring
+        _ = p.val.2 := by rw [k01K, k11K]; ring
   right_inv := by
     intro q
     refine Quotient.inductionOn q fun p ↦ ?_
     apply congrArg (Quotient.mk (pairSetoid K I))
     apply Subtype.ext
-    have hmul : (γ⁻¹ : SL(2, ℤ)).1 * γ.1 = (1 : Matrix (Fin 2) (Fin 2) ℤ) :=
+    have hmul : (γ⁻¹ : SL(2, ℤ)).val * γ.val = (1 : Matrix (Fin 2) (Fin 2) ℤ) :=
       congrArg Subtype.val (inv_mul_cancel γ)
     have h00 : (γ 0 0 : K) * γ⁻¹ 0 0 + (γ 1 0 : K) * γ⁻¹ 0 1 = 1 := by
       have hz : γ⁻¹ 0 0 * γ 0 0 + γ⁻¹ 0 1 * γ 1 0 = 1 := by
@@ -326,17 +328,17 @@ private def slActionOrbitEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (γ : SL(
     dsimp only [slActionPair]
     apply Prod.ext
     · calc
-        (γ 0 0 : K) * ((γ⁻¹ 0 0 : K) * p.1.1 + (γ⁻¹ 1 0 : K) * p.1.2) +
-            (γ 1 0 : K) * ((γ⁻¹ 0 1 : K) * p.1.1 + (γ⁻¹ 1 1 : K) * p.1.2)
-            = ((γ 0 0 : K) * γ⁻¹ 0 0 + (γ 1 0 : K) * γ⁻¹ 0 1) * p.1.1 +
-                ((γ 0 0 : K) * γ⁻¹ 1 0 + (γ 1 0 : K) * γ⁻¹ 1 1) * p.1.2 := by ring
-        _ = p.1.1 := by rw [h00, h10]; ring
+        (γ 0 0 : K) * ((γ⁻¹ 0 0 : K) * p.val.1 + (γ⁻¹ 1 0 : K) * p.val.2) +
+            (γ 1 0 : K) * ((γ⁻¹ 0 1 : K) * p.val.1 + (γ⁻¹ 1 1 : K) * p.val.2)
+            = ((γ 0 0 : K) * γ⁻¹ 0 0 + (γ 1 0 : K) * γ⁻¹ 0 1) * p.val.1 +
+                ((γ 0 0 : K) * γ⁻¹ 1 0 + (γ 1 0 : K) * γ⁻¹ 1 1) * p.val.2 := by ring
+        _ = p.val.1 := by rw [h00, h10]; ring
     · calc
-        (γ 0 1 : K) * ((γ⁻¹ 0 0 : K) * p.1.1 + (γ⁻¹ 1 0 : K) * p.1.2) +
-            (γ 1 1 : K) * ((γ⁻¹ 0 1 : K) * p.1.1 + (γ⁻¹ 1 1 : K) * p.1.2)
-            = ((γ 0 1 : K) * γ⁻¹ 0 0 + (γ 1 1 : K) * γ⁻¹ 0 1) * p.1.1 +
-                ((γ 0 1 : K) * γ⁻¹ 1 0 + (γ 1 1 : K) * γ⁻¹ 1 1) * p.1.2 := by ring
-        _ = p.1.2 := by rw [h01, h11]; ring
+        (γ 0 1 : K) * ((γ⁻¹ 0 0 : K) * p.val.1 + (γ⁻¹ 1 0 : K) * p.val.2) +
+            (γ 1 1 : K) * ((γ⁻¹ 0 1 : K) * p.val.1 + (γ⁻¹ 1 1 : K) * p.val.2)
+            = ((γ 0 1 : K) * γ⁻¹ 0 0 + (γ 1 1 : K) * γ⁻¹ 0 1) * p.val.1 +
+                ((γ 0 1 : K) * γ⁻¹ 1 0 + (γ 1 1 : K) * γ⁻¹ 1 1) * p.val.2 := by ring
+        _ = p.val.2 := by rw [h01, h11]; ring
 
 /-- **Weight-`2md` `SL(2, ℤ)`-invariance of `heckeEisensteinSeries`**: for every nonzero fractional
 ideal `I`, `m : ℕ`, `s : ℝ`, and `γ ∈ SL(2, ℤ)`, `G_{m, I}(·, s) ∣[2md] γ = G_{m, I}(·, s)`. -/
@@ -370,15 +372,15 @@ theorem heckeEisensteinSeries_slash (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (m :
           eisensteinTermQuot K I m s τ (slActionOrbitEquiv K I γ p) := by
     intro q
     refine Quotient.inductionOn q fun p ↦ ?_
-    change eisensteinTerm K m s (γ • τ) p.1.1 p.1.2 =
+    change eisensteinTerm K m s (γ • τ) p.val.1 p.val.2 =
       δ ^ (2 * m * Module.finrank ℚ K) *
         ((‖δ‖ ^ (2 * s * (Module.finrank ℚ K : ℝ)) : ℝ) : ℂ) *
-        eisensteinTerm K m s τ (slActionPair K I γ p).1.1 (slActionPair K I γ p).1.2
+        eisensteinTerm K m s τ (slActionPair K I γ p).val.1 (slActionPair K I γ p).val.2
     dsimp only [eisensteinTerm, slActionPair]
     have hlin : ∀ w : InfinitePlace K,
-        (realPlaceHom K w p.1.1 : ℂ) * ((γ • τ : ℍ) : ℂ) + (realPlaceHom K w p.1.2 : ℂ) =
-        ((realPlaceHom K w ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) : ℂ) * (τ : ℂ) +
-          (realPlaceHom K w ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2) : ℂ)) / δ := fun w ↦ by
+        (realPlaceHom K w p.val.1 : ℂ) * ((γ • τ : ℍ) : ℂ) + (realPlaceHom K w p.val.2 : ℂ) =
+        ((realPlaceHom K w ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) : ℂ) * (τ : ℂ) +
+          (realPlaceHom K w ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2) : ℂ)) / δ := fun w ↦ by
       rw [hγτ]
       simp only [map_add, map_mul, map_intCast, Complex.ofReal_add, Complex.ofReal_mul,
         Complex.ofReal_intCast]
@@ -386,16 +388,16 @@ theorem heckeEisensteinSeries_slash (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (m :
       rw [hδ_eq]
       ring
     have hcoord : ∀ w : InfinitePlace K,
-        ((realPlaceHom K w p.1.1 : ℂ) * ((γ • τ : ℍ) : ℂ) + (realPlaceHom K w p.1.2 : ℂ)) ^
+        ((realPlaceHom K w p.val.1 : ℂ) * ((γ • τ : ℍ) : ℂ) + (realPlaceHom K w p.val.2 : ℂ)) ^
             (-(2 * (m : ℤ))) *
-          ((‖(realPlaceHom K w p.1.1 : ℂ) * ((γ • τ : ℍ) : ℂ) +
-            (realPlaceHom K w p.1.2 : ℂ)‖ ^ (-2 * s) : ℝ) : ℂ) =
+          ((‖(realPlaceHom K w p.val.1 : ℂ) * ((γ • τ : ℍ) : ℂ) +
+            (realPlaceHom K w p.val.2 : ℂ)‖ ^ (-2 * s) : ℝ) : ℂ) =
         (δ ^ (2 * m) * ((‖δ‖ ^ (2 * s) : ℝ) : ℂ)) *
-          (((realPlaceHom K w ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) : ℂ) * (τ : ℂ) +
-            (realPlaceHom K w ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2) : ℂ)) ^
+          (((realPlaceHom K w ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) : ℂ) * (τ : ℂ) +
+            (realPlaceHom K w ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2) : ℂ)) ^
               (-(2 * (m : ℤ))) *
-            ((‖(realPlaceHom K w ((γ 0 0 : K) * p.1.1 + (γ 1 0 : K) * p.1.2) : ℂ) * (τ : ℂ) +
-              (realPlaceHom K w ((γ 0 1 : K) * p.1.1 + (γ 1 1 : K) * p.1.2) : ℂ)‖ ^
+            ((‖(realPlaceHom K w ((γ 0 0 : K) * p.val.1 + (γ 1 0 : K) * p.val.2) : ℂ) * (τ : ℂ) +
+              (realPlaceHom K w ((γ 0 1 : K) * p.val.1 + (γ 1 1 : K) * p.val.2) : ℂ)‖ ^
                 (-2 * s) : ℝ) : ℂ)) := fun w ↦ by
       rw [hlin w, div_zpow, norm_div, Real.div_rpow (norm_nonneg _) hδ_norm_pos.le,
         Complex.ofReal_div]
@@ -451,7 +453,7 @@ private abbrev NonzeroElem (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :=
   {c : K // c ∈ (I : FractionalIdeal (𝓞 K)⁰ K) ∧ c ≠ 0}
 
 private def nonzeroSetoid (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : Setoid (NonzeroElem K I) where
-  r c₁ c₂ := ∃ u : (𝓞 K)ˣ, ((u : 𝓞 K) : K) * c₁.1 = c₂.1
+  r c₁ c₂ := ∃ u : (𝓞 K)ˣ, ((u : 𝓞 K) : K) * c₁.val = c₂.val
   iseqv :=
     { refl := fun _ ↦ ⟨1, by simp⟩
       symm := fun ⟨u, hu⟩ ↦ ⟨u⁻¹, by
@@ -474,7 +476,7 @@ omit [IsTotallyReal K] in
 private lemma exists_coeIdeal_eq_span_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {c : K} (hcI : c ∈ (I : FractionalIdeal (𝓞 K)⁰ K)) (hc0 : c ≠ 0) :
     ∃ 𝔟 : (Ideal (𝓞 K))⁰,
-      (𝔟.1 : FractionalIdeal (𝓞 K)⁰ K) =
+      (𝔟.val : FractionalIdeal (𝓞 K)⁰ K) =
         FractionalIdeal.spanSingleton (𝓞 K)⁰ c * ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
           FractionalIdeal (𝓞 K)⁰ K) := by
   have hle : FractionalIdeal.spanSingleton (𝓞 K)⁰ c *
@@ -500,7 +502,7 @@ private lemma exists_coeIdeal_eq_span_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ 
 omit [IsTotallyReal K] in
 private lemma classGroup_mk0_of_coeIdeal_eq (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {c : K} (hc0 : c ≠ 0) {𝔟 : (Ideal (𝓞 K))⁰}
-    (h𝔟 : (𝔟.1 : FractionalIdeal (𝓞 K)⁰ K) =
+    (h𝔟 : (𝔟.val : FractionalIdeal (𝓞 K)⁰ K) =
       FractionalIdeal.spanSingleton (𝓞 K)⁰ c * ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
         FractionalIdeal (𝓞 K)⁰ K)) :
     ClassGroup.mk0 𝔟 = (ClassGroup.mk K I)⁻¹ := by
@@ -566,18 +568,18 @@ private def orbitToIdealClassFun (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     NonzeroOrbit K I → IdealClassSet K (ClassGroup.mk K I)⁻¹ :=
   Quotient.lift
     (fun c : NonzeroElem K I ↦
-      ⟨Classical.choose (exists_coeIdeal_eq_span_mul_inv K I c.2.1 c.2.2),
-        classGroup_mk0_of_coeIdeal_eq K I c.2.2
-          (Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c.2.1 c.2.2))⟩)
+      ⟨Classical.choose (exists_coeIdeal_eq_span_mul_inv K I c.property.1 c.property.2),
+        classGroup_mk0_of_coeIdeal_eq K I c.property.2
+          (Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c.property.1 c.property.2))⟩)
     fun c₁ c₂ ⟨u, hu⟩ ↦ by
       apply Subtype.ext
       apply Subtype.ext
       apply FractionalIdeal.coeIdeal_injective (K := K)
       dsimp only
-      rw [Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₁.2.1 c₁.2.2),
-        Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₂.2.1 c₂.2.2)]
+      rw [Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₁.property.1 c₁.property.2),
+        Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₂.property.1 c₂.property.2)]
       congr 1
-      exact (spanSingleton_eq_iff_exists_unit K c₁.2.2 c₂.2.2).mpr ⟨u, hu⟩
+      exact (spanSingleton_eq_iff_exists_unit K c₁.property.2 c₂.property.2).mpr ⟨u, hu⟩
 
 omit [IsTotallyReal K] in
 private lemma orbitToIdealClassFun_bijective (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
@@ -586,30 +588,32 @@ private lemma orbitToIdealClassFun_bijective (I : (FractionalIdeal (𝓞 K)⁰ K
   · intro q₁ q₂ h
     refine Quotient.inductionOn₂ q₁ q₂ (fun c₁ c₂ h ↦ ?_) h
     apply Quotient.sound
-    have heq : (Classical.choose (exists_coeIdeal_eq_span_mul_inv K I c₁.2.1 c₁.2.2)).1 =
-        (Classical.choose (exists_coeIdeal_eq_span_mul_inv K I c₂.2.1 c₂.2.2)).1 :=
-      congr_arg (fun x : IdealClassSet K (ClassGroup.mk K I)⁻¹ ↦ x.1.1) h
-    have hfrac : FractionalIdeal.spanSingleton (𝓞 K)⁰ c₁.1 *
+    have heq : (Classical.choose
+        (exists_coeIdeal_eq_span_mul_inv K I c₁.property.1 c₁.property.2)).val =
+        (Classical.choose (exists_coeIdeal_eq_span_mul_inv K I c₂.property.1 c₂.property.2)).val :=
+      congr_arg (fun x : IdealClassSet K (ClassGroup.mk K I)⁻¹ ↦ x.val.val) h
+    have hfrac : FractionalIdeal.spanSingleton (𝓞 K)⁰ c₁.val *
           ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
-        FractionalIdeal.spanSingleton (𝓞 K)⁰ c₂.1 *
+        FractionalIdeal.spanSingleton (𝓞 K)⁰ c₂.val *
           ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) := by
-      rw [← Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₁.2.1 c₁.2.2),
-        ← Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₂.2.1 c₂.2.2), heq]
-    have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ c₁.1 =
-        FractionalIdeal.spanSingleton (𝓞 K)⁰ c₂.1 := by
+      rw [← Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c₁.property.1 c₁.property.2),
+        ← Classical.choose_spec
+            (exists_coeIdeal_eq_span_mul_inv K I c₂.property.1 c₂.property.2), heq]
+    have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ c₁.val =
+        FractionalIdeal.spanSingleton (𝓞 K)⁰ c₂.val := by
       have := congr_arg (· * (I : FractionalIdeal (𝓞 K)⁰ K)) hfrac
       simpa [mul_assoc, show ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
         (I : FractionalIdeal (𝓞 K)⁰ K) = 1 by exact_mod_cast Units.inv_mul I] using this
-    exact (spanSingleton_eq_iff_exists_unit K c₁.2.2 c₂.2.2).mp hsp
+    exact (spanSingleton_eq_iff_exists_unit K c₁.property.2 c₂.property.2).mp hsp
   · intro 𝔟
-    have hmk : ClassGroup.mk K (FractionalIdeal.mk0 K 𝔟.1 * I) = 1 := by
-      rw [map_mul, ClassGroup.mk_mk0, 𝔟.2, inv_mul_cancel]
-    have hprinc : FractionalIdeal.mk0 K 𝔟.1 * I ∈ (toPrincipalIdeal (𝓞 K) K).range := by
+    have hmk : ClassGroup.mk K (FractionalIdeal.mk0 K 𝔟.val * I) = 1 := by
+      rw [map_mul, ClassGroup.mk_mk0, 𝔟.property, inv_mul_cancel]
+    have hprinc : FractionalIdeal.mk0 K 𝔟.val * I ∈ (toPrincipalIdeal (𝓞 K) K).range := by
       have := congr_arg (ClassGroup.equiv (R := 𝓞 K) K) hmk
       rw [map_one, ClassGroup.equiv_mk, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at this
       simpa [FractionalIdeal.canonicalEquiv_self] using this
     rcases hprinc with ⟨c, hc⟩
-    have hc_eq : (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) * (I : FractionalIdeal (𝓞 K)⁰ K) =
+    have hc_eq : (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) * (I : FractionalIdeal (𝓞 K)⁰ K) =
         FractionalIdeal.spanSingleton (𝓞 K)⁰ (c : K) := by
       have := congr_arg Units.val hc
       simpa [coe_toPrincipalIdeal] using this.symm
@@ -618,19 +622,19 @@ private lemma orbitToIdealClassFun_bijective (I : (FractionalIdeal (𝓞 K)⁰ K
           (I : FractionalIdeal (𝓞 K)⁰ K) := by
         rw [← hc_eq]
         calc
-          (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) * (I : FractionalIdeal (𝓞 K)⁰ K)
+          (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) * (I : FractionalIdeal (𝓞 K)⁰ K)
               ≤ 1 * (I : FractionalIdeal (𝓞 K)⁰ K) := by
-                have h1 : (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 :=
+                have h1 : (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 :=
                   FractionalIdeal.coeIdeal_le_one
                 gcongr
           _ = (I : FractionalIdeal (𝓞 K)⁰ K) := one_mul _
       exact FractionalIdeal.spanSingleton_le_iff_mem.mp hle
-    refine ⟨Quotient.mk (nonzeroSetoid K I) ⟨c.1, hc_mem, c.ne_zero⟩, ?_⟩
+    refine ⟨Quotient.mk (nonzeroSetoid K I) ⟨c.val, hc_mem, c.ne_zero⟩, ?_⟩
     apply Subtype.ext
     apply Subtype.ext
     apply FractionalIdeal.coeIdeal_injective (K := K)
-    change (Classical.choose (exists_coeIdeal_eq_span_mul_inv K I hc_mem c.ne_zero)).1 =
-      (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K)
+    change (Classical.choose (exists_coeIdeal_eq_span_mul_inv K I hc_mem c.ne_zero)).val =
+      (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K)
     rw [Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I hc_mem c.ne_zero), ← hc_eq,
       mul_assoc, show (I : FractionalIdeal (𝓞 K)⁰ K) *
         ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = 1 by
@@ -643,11 +647,11 @@ private def orbitToIdealClass (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
 omit [IsTotallyReal K] in
 private lemma coeIdeal_orbitToIdealClass (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (c : NonzeroElem K I) :
-    ((orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).1.1 :
+    ((orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).val.val :
       FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ c.1 *
+      FractionalIdeal.spanSingleton (𝓞 K)⁰ c.val *
         ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) := by
-  exact Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c.2.1 c.2.2)
+  exact Classical.choose_spec (exists_coeIdeal_eq_span_mul_inv K I c.property.1 c.property.2)
 
 omit [IsTotallyReal K] in
 /-- The absolute norm of a fractional ideal unit is strictly positive. -/
@@ -662,9 +666,10 @@ theorem absNorm_fractionalIdeal_pos (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
 omit [IsTotallyReal K] in
 private lemma abs_norm_eq_absNorm_mul_orbitIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (c : NonzeroElem K I) :
-    |(Algebra.norm ℚ c.1 : ℝ)| =
+    |(Algebra.norm ℚ c.val : ℝ)| =
       (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
-        (Ideal.absNorm (orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).1.1 : ℝ) := by
+        (Ideal.absNorm (orbitToIdealClass K I (Quotient.mk
+            (nonzeroSetoid K I) c)).val.val : ℝ) := by
   have hcoe := coeIdeal_orbitToIdealClass K I c
   have hq := congr_arg (FractionalIdeal.absNorm (R := 𝓞 K) (K := K)) hcoe
   rw [FractionalIdeal.coeIdeal_absNorm, map_mul, FractionalIdeal.absNorm_span_singleton] at hq
@@ -675,31 +680,32 @@ private lemma abs_norm_eq_absNorm_mul_orbitIdeal (I : (FractionalIdeal (𝓞 K)�
       (I : FractionalIdeal (𝓞 K)⁰ K) = 1 by exact_mod_cast Units.inv_mul I,
       FractionalIdeal.absNorm_one]
   have hmul : (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℚ) *
-      (Ideal.absNorm (orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).1.1 : ℚ) =
-      |Algebra.norm ℚ c.1| := by
+      (Ideal.absNorm (orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).val.val : ℚ) =
+      |Algebra.norm ℚ c.val| := by
     rw [hq]
     calc
       FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) *
-          (|Algebra.norm ℚ c.1| *
+          (|Algebra.norm ℚ c.val| *
             FractionalIdeal.absNorm ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
               FractionalIdeal (𝓞 K)⁰ K))
-          = |Algebra.norm ℚ c.1| *
+          = |Algebra.norm ℚ c.val| *
               (FractionalIdeal.absNorm ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
                 FractionalIdeal (𝓞 K)⁰ K) *
               FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K)) := by ring
-      _ = |Algebra.norm ℚ c.1| := by rw [hinv, mul_one]
+      _ = |Algebra.norm ℚ c.val| := by rw [hinv, mul_one]
   have hreal : ((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ) *
-      ((Ideal.absNorm (orbitToIdealClass K I (Quotient.mk (nonzeroSetoid K I) c)).1.1 : ℚ) : ℝ) =
-      ((|Algebra.norm ℚ c.1| : ℚ) : ℝ) := by exact_mod_cast hmul
+      ((Ideal.absNorm (orbitToIdealClass K I (Quotient.mk
+          (nonzeroSetoid K I) c)).val.val : ℚ) : ℝ) =
+      ((|Algebra.norm ℚ c.val| : ℚ) : ℝ) := by exact_mod_cast hmul
   simpa [Rat.cast_abs] using hreal.symm
 
 omit [IsTotallyReal K] in
 /-- Every nonzero integral ideal has absolute norm at least `1`. -/
 theorem ideal_absNorm_ge_one (𝔟 : (Ideal (𝓞 K))⁰) :
-    (1 : ℝ) ≤ (Ideal.absNorm 𝔟.1 : ℝ) := by
-  have hne : Ideal.absNorm 𝔟.1 ≠ 0 :=
-    Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr 𝔟.2
-  have h1 : 1 ≤ Ideal.absNorm 𝔟.1 := Nat.one_le_iff_ne_zero.mpr hne
+    (1 : ℝ) ≤ (Ideal.absNorm 𝔟.val : ℝ) := by
+  have hne : Ideal.absNorm 𝔟.val ≠ 0 :=
+    Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr 𝔟.property
+  have h1 : 1 ≤ Ideal.absNorm 𝔟.val := Nat.one_le_iff_ne_zero.mpr hne
   exact_mod_cast h1
 
 private lemma summable_of_finite_real {α : Type*} [Finite α] (f : α → ℝ) : Summable f :=
@@ -713,8 +719,8 @@ omit [IsTotallyReal K] in
 /-- For real `σ > 1`, the sum of `N(𝔟)^(-σ)` over nonzero integral ideals converges and equals
 `NumberField.dedekindZeta K σ`. -/
 theorem summable_and_tsum_ideals_eq_dedekindZeta {σ : ℝ} (hσ : 1 < σ) :
-    Summable (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ)) ∧
-      ((∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ) : ℝ) : ℂ) =
+    Summable (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ)) ∧
+      ((∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ) : ℝ) : ℂ) =
         NumberField.dedekindZeta K (σ : ℂ) := by
   classical
   have hLs : LSeriesSummable (fun n ↦ (TauCeti.dedekindZetaCoeff K n : ℂ)) (σ : ℂ) :=
@@ -727,59 +733,59 @@ theorem summable_and_tsum_ideals_eq_dedekindZeta {σ : ℝ} (hσ : 1 < σ) :
     · simp only [LSeries.term, hn, ↓reduceIte, norm_div]
       rw [Complex.norm_natCast, Complex.norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn),
         Complex.ofReal_re, div_eq_mul_inv, Real.rpow_neg (Nat.cast_nonneg n)]
-  let e : (Ideal (𝓞 K))⁰ ≃ Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} :=
-    (Equiv.sigmaFiberEquiv (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm 𝔟.1)).symm
-  have hfin : ∀ n : ℕ, Finite {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} := fun n ↦ by
+  let e : (Ideal (𝓞 K))⁰ ≃ Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} :=
+    (Equiv.sigmaFiberEquiv (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm 𝔟.val)).symm
+  have hfin : ∀ n : ℕ, Finite {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} := fun n ↦ by
     by_cases hn : n = 0
     · subst hn
       refine @Finite.of_subsingleton _ ⟨fun a b ↦ False.elim ?_⟩
-      exact (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr a.1.2) a.2
+      exact (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr a.val.property) a.property
     · have hset : Finite {I : Ideal (𝓞 K) // Ideal.absNorm I = n} :=
         (Ring.HasFiniteQuotients.finite_absNorm_eq n).to_subtype
       exact @Finite.of_injective _ _ hset
-        (fun x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} ↦
-          (⟨x.1.1, x.2⟩ : {I : Ideal (𝓞 K) // Ideal.absNorm I = n}))
+        (fun x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} ↦
+          (⟨x.val.val, x.property⟩ : {I : Ideal (𝓞 K) // Ideal.absNorm I = n}))
         (fun a b h ↦ Subtype.ext (Subtype.ext (by simpa using congr_arg Subtype.val h)))
   have hfiber_sum : ∀ n : ℕ,
-      ∑' x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n}, (Ideal.absNorm x.1.1 : ℝ) ^ (-σ) =
+      ∑' x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n}, (Ideal.absNorm x.val.val : ℝ) ^ (-σ) =
         if n = 0 then 0 else (TauCeti.dedekindZetaCoeff K n : ℝ) * (n : ℝ) ^ (-σ) := fun n ↦ by
     by_cases hn : n = 0
     · subst hn
-      have hemp : IsEmpty {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = 0} :=
-        ⟨fun x ↦ (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr x.1.2) x.2⟩
+      have hemp : IsEmpty {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = 0} :=
+        ⟨fun x ↦ (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr x.val.property) x.property⟩
       simp
     · rw [ite_eq_right hn]
-      let ft : Fintype {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} :=
+      let ft : Fintype {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} :=
         @Fintype.ofFinite _ (hfin n)
       rw [@tsum_fintype_real _ ft]
-      have hconst : ∀ x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n},
-          (Ideal.absNorm x.1.1 : ℝ) ^ (-σ) = (n : ℝ) ^ (-σ) := fun x ↦ by rw [x.2]
+      have hconst : ∀ x : {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n},
+          (Ideal.absNorm x.val.val : ℝ) ^ (-σ) = (n : ℝ) ^ (-σ) := fun x ↦ by rw [x.property]
       simp_rw [hconst]
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       congr 1
       have hcard : @Fintype.card _ ft = TauCeti.dedekindZetaCoeff K n := by
-        rw [← @Nat.card_eq_fintype_card _ ft, ← TauCeti.card_normFiber_eq_dedekindZetaCoeff K hn,
-          ← Nat.card_eq_finsetCard]
+        rw [← @Nat.card_eq_fintype_card _ ft,
+          ← TauCeti.card_absNormFiber_eq_dedekindZetaCoeff K hn, ← Nat.card_eq_finsetCard]
         refine Nat.card_congr
-          { toFun := fun x ↦ ⟨x.1, (TauCeti.mem_normFiber K).mpr x.2⟩
-            invFun := fun x ↦ ⟨x.1, (TauCeti.mem_normFiber K).mp x.2⟩
+          { toFun := fun x ↦ ⟨x.val, Ideal.mem_absNormFiber.mpr x.property⟩
+            invFun := fun x ↦ ⟨x.val, Ideal.mem_absNormFiber.mp x.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       exact_mod_cast hcard
-  have hsigma : Summable (fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ)) := by
+  have hsigma : Summable (fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} ↦
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ)) := by
     rw [summable_sigma_of_nonneg (fun _ ↦ by positivity)]
     refine ⟨fun n ↦ @summable_of_finite_real _ (hfin n) _, ?_⟩
     simpa [hfiber_sum] using hnorm_sum
-  have hsum : Summable (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ)) :=
-    (e.summable_iff (f := fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ))).mpr hsigma
+  have hsum : Summable (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ)) :=
+    (e.summable_iff (f := fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} ↦
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ))).mpr hsigma
   refine ⟨hsum, ?_⟩
-  have htsum_e : ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ) =
-      ∑' p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n},
-        (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ) :=
-    e.tsum_eq (fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.1 = n} ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ))
+  have htsum_e : ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ) =
+      ∑' p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n},
+        (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ) :=
+    e.tsum_eq (fun p : Σ n : ℕ, {𝔟 : (Ideal (𝓞 K))⁰ // Ideal.absNorm 𝔟.val = n} ↦
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ))
   rw [TauCeti.dedekindZeta_eq_LSeries_dedekindZetaCoeff, LSeries, htsum_e,
     hsigma.tsum_sigma' (fun n ↦ @summable_of_finite_real _ (hfin n) _)]
   simp_rw [hfiber_sum]
@@ -794,7 +800,7 @@ theorem summable_and_tsum_ideals_eq_dedekindZeta {σ : ℝ} (hσ : 1 < σ) :
 omit [IsTotallyReal K] in
 /-- For real `σ > 1`, the partial zeta series over a single ideal class `g` is summable. -/
 theorem summable_idealClassSet {g : ClassGroup (𝓞 K)} {σ : ℝ} (hσ : 1 < σ) :
-    Summable (fun 𝔟 : IdealClassSet K g ↦ (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-σ)) :=
+    Summable (fun 𝔟 : IdealClassSet K g ↦ (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-σ)) :=
   (summable_and_tsum_ideals_eq_dedekindZeta K hσ).1.comp_injective Subtype.val_injective
 
 omit [IsTotallyReal K] in
@@ -802,20 +808,20 @@ omit [IsTotallyReal K] in
 Dirichlet series for `σ > 1`. -/
 theorem sum_classGroup_tsum_idealClassSet {σ : ℝ} (hσ : 1 < σ) :
     ∑ g : ClassGroup (𝓞 K),
-        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-σ) =
-      ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ) := by
+        ∑' 𝔟 : IdealClassSet K g, (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-σ) =
+      ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ) := by
   let e : (Ideal (𝓞 K))⁰ ≃ Σ g : ClassGroup (𝓞 K), IdealClassSet K g :=
     (Equiv.sigmaFiberEquiv (fun 𝔟 : (Ideal (𝓞 K))⁰ ↦ ClassGroup.mk0 𝔟)).symm
   have hsig : Summable (fun p : Σ g : ClassGroup (𝓞 K), IdealClassSet K g ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ)) :=
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ)) :=
     (e.summable_iff (f := fun p : Σ g : ClassGroup (𝓞 K), IdealClassSet K g ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ))).mp
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ))).mp
       (summable_and_tsum_ideals_eq_dedekindZeta K hσ).1
-  have htsum_e : ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ) =
+  have htsum_e : ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ) =
       ∑' p : Σ g : ClassGroup (𝓞 K), IdealClassSet K g,
-        (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ) :=
+        (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ) :=
     e.tsum_eq (fun p : Σ g : ClassGroup (𝓞 K), IdealClassSet K g ↦
-      (Ideal.absNorm p.2.1.1 : ℝ) ^ (-σ))
+      (Ideal.absNorm p.2.val.val : ℝ) ^ (-σ))
   rw [htsum_e, hsig.tsum_sigma' (fun _ ↦ summable_idealClassSet K hσ), tsum_fintype]
 
 omit [IsTotallyReal K] in
@@ -828,10 +834,10 @@ theorem dedekindZeta_real_pos {σ : ℝ} (hσ : 1 < σ) :
   refine ⟨?_, rfl⟩
   let b1 : (Ideal (𝓞 K))⁰ :=
     ⟨⊤, mem_nonZeroDivisors_of_ne_zero (by rw [← Ideal.one_eq_top]; exact one_ne_zero)⟩
-  have hle : (Ideal.absNorm b1.1 : ℝ) ^ (-σ) ≤
-      ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.1 : ℝ) ^ (-σ) :=
+  have hle : (Ideal.absNorm b1.val : ℝ) ^ (-σ) ≤
+      ∑' 𝔟 : (Ideal (𝓞 K))⁰, (Ideal.absNorm 𝔟.val : ℝ) ^ (-σ) :=
     hsum.le_tsum b1 (fun _ _ ↦ by positivity)
-  have h1 : (Ideal.absNorm b1.1 : ℝ) ^ (-σ) = 1 := by
+  have h1 : (Ideal.absNorm b1.val : ℝ) ^ (-σ) = 1 := by
     simp [b1]
   linarith
 
@@ -842,32 +848,32 @@ private lemma balancedRep (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       0 < c₀ ∧
       (∀ q : NonzeroOrbit K I, Quotient.mk (nonzeroSetoid K I) (rep q) = q) ∧
       ∀ (q : NonzeroOrbit K I) (w : InfinitePlace K),
-        c₀ * |(Algebra.norm ℚ (rep q).1 : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
-          |realPlaceHom K w (rep q).1| := by
+        c₀ * |(Algebra.norm ℚ (rep q).val : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
+          |realPlaceHom K w (rep q).val| := by
   classical
   obtain ⟨c₀, hc₀_pos, hbal⟩ := exists_pos_forall_ne_zero_exists_unit_mul_ge K
   have hpick : ∀ q : NonzeroOrbit K I, ∃ x : NonzeroElem K I,
       Quotient.mk (nonzeroSetoid K I) x = q ∧
       ∀ w : InfinitePlace K,
-        c₀ * |(Algebra.norm ℚ x.1 : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
-          |realPlaceHom K w x.1| := by
+        c₀ * |(Algebra.norm ℚ x.val : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
+          |realPlaceHom K w x.val| := by
     intro q
     refine Quotient.inductionOn q fun c ↦ ?_
-    obtain ⟨u, hu⟩ := hbal c.1 c.2.2
-    have hmem : ((u : 𝓞 K) : K) * c.1 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-      rw [show ((u : 𝓞 K) : K) * c.1 = (u : 𝓞 K) • c.1 from (Algebra.smul_def _ _).symm]
-      exact Submodule.smul_mem _ _ c.2.1
-    have hne : ((u : 𝓞 K) : K) * c.1 ≠ 0 := by
+    obtain ⟨u, hu⟩ := hbal c.val c.property.2
+    have hmem : ((u : 𝓞 K) : K) * c.val ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
+      rw [show ((u : 𝓞 K) : K) * c.val = (u : 𝓞 K) • c.val from (Algebra.smul_def _ _).symm]
+      exact Submodule.smul_mem _ _ c.property.1
+    have hne : ((u : 𝓞 K) : K) * c.val ≠ 0 := by
       have hu0 : ((u : 𝓞 K) : K) ≠ 0 :=
         (map_ne_zero_iff (algebraMap (𝓞 K) K) (FaithfulSMul.algebraMap_injective _ _)).mpr
           u.ne_zero
-      exact mul_ne_zero hu0 c.2.2
-    refine ⟨⟨((u : 𝓞 K) : K) * c.1, hmem, hne⟩, Quotient.sound ⟨u⁻¹, by
+      exact mul_ne_zero hu0 c.property.2
+    refine ⟨⟨((u : 𝓞 K) : K) * c.val, hmem, hne⟩, Quotient.sound ⟨u⁻¹, by
       have hinv : (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * (((u : (𝓞 K)ˣ) : 𝓞 K) : K) = 1 := by
         norm_cast; exact Units.inv_mul u
       rw [← mul_assoc, hinv, one_mul]⟩, fun w ↦ ?_⟩
-    have hnorm_eq : |(Algebra.norm ℚ (((u : 𝓞 K) : K) * c.1) : ℝ)| =
-        |(Algebra.norm ℚ c.1 : ℝ)| := by
+    have hnorm_eq : |(Algebra.norm ℚ (((u : 𝓞 K) : K) * c.val) : ℝ)| =
+        |(Algebra.norm ℚ c.val : ℝ)| := by
       rw [map_mul, Rat.cast_mul, abs_mul, abs_norm_unit_eq_one K u, one_mul]
     dsimp only
     rw [hnorm_eq]
@@ -881,12 +887,12 @@ private def pairOrbitSplitInv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
   Sum.elim
     (Quotient.lift
       (fun d : NonzeroElem K I ↦
-        Quotient.mk (pairSetoid K I) ⟨(0, d.1), Submodule.zero_mem _, d.2.1,
-          fun h ↦ d.2.2 (congr_arg Prod.snd h)⟩)
+        Quotient.mk (pairSetoid K I) ⟨(0, d.val), Submodule.zero_mem _, d.property.1,
+          fun h ↦ d.property.2 (congr_arg Prod.snd h)⟩)
       fun d₁ d₂ ⟨u, hu⟩ ↦ Quotient.sound ⟨u, by simp, hu⟩)
     (fun ⟨q, d⟩ ↦
-      Quotient.mk (pairSetoid K I) ⟨((rep q).1, d.1), (rep q).2.1, d.2,
-        fun h ↦ (rep q).2.2 (congr_arg Prod.fst h)⟩)
+      Quotient.mk (pairSetoid K I) ⟨((rep q).val, d.val), (rep q).property.1, d.property,
+        fun h ↦ (rep q).property.2 (congr_arg Prod.fst h)⟩)
 
 omit [NumberField K] [IsTotallyReal K] in
 private lemma pairOrbitSplitInv_bijective (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
@@ -905,14 +911,14 @@ private lemma pairOrbitSplitInv_bijective (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
       refine Quotient.inductionOn q₁ (fun c₁ h ↦ ?_) h
       rcases Quotient.exact h with ⟨u, h1, _⟩
       simp only [mul_zero] at h1
-      exact (rep q₂).2.2 h1.symm
+      exact (rep q₂).property.2 h1.symm
     · exfalso
       refine Quotient.inductionOn q₂ (fun c₂ h ↦ ?_) h
       rcases Quotient.exact h with ⟨u, h1, _⟩
       have hu0 : ((u : 𝓞 K) : K) ≠ 0 :=
         (map_ne_zero_iff (algebraMap (𝓞 K) K) (FaithfulSMul.algebraMap_injective _ _)).mpr
           u.ne_zero
-      exact mul_ne_zero hu0 (rep q₁).2.2 h1
+      exact mul_ne_zero hu0 (rep q₁).property.2 h1
     · refine congr_arg Sum.inr ?_
       rcases Quotient.exact h with ⟨u, h1, h2⟩
       have hq : q₁ = q₂ := by
@@ -920,25 +926,25 @@ private lemma pairOrbitSplitInv_bijective (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
         exact Quotient.sound ⟨u, h1⟩
       subst hq
       have hu1 : ((u : 𝓞 K) : K) = 1 :=
-        mul_right_cancel₀ (rep q₁).2.2 (by simpa using h1)
+        mul_right_cancel₀ (rep q₁).property.2 (by simpa using h1)
       have hd : d₁ = d₂ := Subtype.ext (by simpa [hu1] using h2)
       exact Prod.ext rfl hd
   · intro p
     refine Quotient.inductionOn p fun x ↦ ?_
-    by_cases hc : x.1.1 = 0
-    · have hd0 : x.1.2 ≠ 0 := fun hd ↦ x.2.2.2 (Prod.ext hc hd)
-      refine ⟨Sum.inl (Quotient.mk (nonzeroSetoid K I) ⟨x.1.2, x.2.2.1, hd0⟩), ?_⟩
+    by_cases hc : x.val.1 = 0
+    · have hd0 : x.val.2 ≠ 0 := fun hd ↦ x.property.2.2 (Prod.ext hc hd)
+      refine ⟨Sum.inl (Quotient.mk (nonzeroSetoid K I) ⟨x.val.2, x.property.2.1, hd0⟩), ?_⟩
       apply Quotient.sound
       exact ⟨1, by simp [hc], by simp⟩
-    · let q : NonzeroOrbit K I := Quotient.mk (nonzeroSetoid K I) ⟨x.1.1, x.2.1, hc⟩
+    · let q : NonzeroOrbit K I := Quotient.mk (nonzeroSetoid K I) ⟨x.val.1, x.property.1, hc⟩
       have hrel : Quotient.mk (nonzeroSetoid K I) (rep q) =
-          Quotient.mk (nonzeroSetoid K I) ⟨x.1.1, x.2.1, hc⟩ := hrep q
+          Quotient.mk (nonzeroSetoid K I) ⟨x.val.1, x.property.1, hc⟩ := hrep q
       rcases Quotient.exact hrel with ⟨u, hu⟩
-      have hmem : (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.1.2 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-        rw [show (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.1.2 = ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) • x.1.2 from
+      have hmem : (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.val.2 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := by
+        rw [show (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.val.2 = ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) • x.val.2 from
           (Algebra.smul_def _ _).symm]
-        exact Submodule.smul_mem _ _ x.2.2.1
-      refine ⟨Sum.inr (q, ⟨(((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.1.2, hmem⟩), ?_⟩
+        exact Submodule.smul_mem _ _ x.property.2.1
+      refine ⟨Sum.inr (q, ⟨(((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * x.val.2, hmem⟩), ?_⟩
       apply Quotient.sound
       refine ⟨u, hu, ?_⟩
       have hinv : (((u : (𝓞 K)ˣ) : 𝓞 K) : K) * (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) = 1 := by
@@ -999,21 +1005,21 @@ private lemma norm_eisensteinTerm_eq (m : ℕ) (s : ℝ) (τ : ℍ) {c d : K}
 /-- The subtype of nonzero elements of the inverse different `𝔡_K⁻¹`. -/
 abbrev NonzeroInvDifferent :=
   {ν : ↥(((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) //
-    ν.1 ≠ 0}
+    ν.val ≠ 0}
 
 omit [IsTotallyReal K] in
 private lemma exists_coeIdeal_eq_span_mul_different (ν : NonzeroInvDifferent K) :
     ∃ 𝔄 : (Ideal (𝓞 K))⁰,
-      (𝔄.1 : FractionalIdeal (𝓞 K)⁰ K) =
-        FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+      (𝔄.val : FractionalIdeal (𝓞 K)⁰ K) =
+        FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
           (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) := by
-  have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 ≤
+  have hsp : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val ≤
       ((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :=
-    FractionalIdeal.spanSingleton_le_iff_mem.mpr ν.1.2
-  have hle : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+    FractionalIdeal.spanSingleton_le_iff_mem.mpr ν.val.property
+  have hle : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
       (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 := by
     calc
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 * (differentUnit K : FractionalIdeal (𝓞 K)⁰ K)
+      FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val * (differentUnit K : FractionalIdeal (𝓞 K)⁰ K)
           ≤ (((differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) *
               (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) := by gcongr
       _ = 1 := by exact_mod_cast Units.inv_mul (differentUnit K)
@@ -1021,9 +1027,10 @@ private lemma exists_coeIdeal_eq_span_mul_different (ν : NonzeroInvDifferent K)
   have h𝔄_ne : 𝔄 ≠ 0 := by
     intro h0
     rw [h0, Ideal.zero_eq_bot, FractionalIdeal.coeIdeal_bot] at h𝔄
-    have hne : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+    have hne : FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
         (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) ≠ 0 :=
-      mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr ν.2) (differentUnit K).ne_zero
+      mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr ν.property)
+          (differentUnit K).ne_zero
     exact hne h𝔄.symm
   exact ⟨⟨𝔄, mem_nonZeroDivisors_of_ne_zero h𝔄_ne⟩, h𝔄⟩
 
@@ -1035,8 +1042,8 @@ omit [IsTotallyReal K] in
 /-- As a fractional ideal, `integralDifferentMul K ν` equals `(ν) * 𝔡_K`. -/
 @[simp]
 theorem coeIdeal_integralDifferentMul (ν : NonzeroInvDifferent K) :
-    ((integralDifferentMul K ν).1 : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.1.1 *
+    ((integralDifferentMul K ν).val : FractionalIdeal (𝓞 K)⁰ K) =
+      FractionalIdeal.spanSingleton (𝓞 K)⁰ ν.val.val *
         (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) :=
   Classical.choose_spec (exists_coeIdeal_eq_span_mul_different K ν)
 
@@ -1044,14 +1051,14 @@ omit [IsTotallyReal K] in
 /-- The absolute norm of `ν 𝔡_K` equals `|N(ν)| * N(𝔡_K)`. -/
 @[simp]
 theorem absNorm_integralDifferentMul (ν : NonzeroInvDifferent K) :
-    (Ideal.absNorm (integralDifferentMul K ν).1 : ℝ) =
-      |(Algebra.norm ℚ ν.1.1 : ℝ)| *
+    (Ideal.absNorm (integralDifferentMul K ν).val : ℝ) =
+      |(Algebra.norm ℚ ν.val.val : ℝ)| *
         (FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℝ) := by
   have hq := congr_arg (FractionalIdeal.absNorm (R := 𝓞 K) (K := K))
     (coeIdeal_integralDifferentMul K ν)
   rw [FractionalIdeal.coeIdeal_absNorm, map_mul, FractionalIdeal.absNorm_span_singleton] at hq
-  have hr : ((Ideal.absNorm (integralDifferentMul K ν).1 : ℚ) : ℝ) =
-      ((|Algebra.norm ℚ ν.1.1| *
+  have hr : ((Ideal.absNorm (integralDifferentMul K ν).val : ℚ) : ℝ) =
+      ((|Algebra.norm ℚ ν.val.val| *
         FractionalIdeal.absNorm (differentUnit K : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ) := by
     exact_mod_cast hq
   simpa [Rat.cast_abs] using hr
@@ -1093,10 +1100,10 @@ private lemma summable_eisensteinTerm_rep0 (I : (FractionalIdeal (𝓞 K)⁰ K)�
     (rep0 : NonzeroOrbit K I → NonzeroElem K I)
     (hrep_mk : ∀ q : NonzeroOrbit K I, Quotient.mk (nonzeroSetoid K I) (rep0 q) = q)
     (hrep_ge : ∀ (q : NonzeroOrbit K I) (w : InfinitePlace K),
-      c₀ * |(Algebra.norm ℚ (rep0 q).1 : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
-        |realPlaceHom K w (rep0 q).1|) :
+      c₀ * |(Algebra.norm ℚ (rep0 q).val : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
+        |realPlaceHom K w (rep0 q).val|) :
     Summable (fun x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦
-      eisensteinTerm K m s τ (rep0 x.1).1 x.2.1) := by
+      eisensteinTerm K m s τ (rep0 x.1).val x.2.val) := by
   let dK := Module.finrank ℚ K
   let NI : ℝ := (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
   have hNI_pos : 0 < NI := absNorm_fractionalIdeal_pos K I
@@ -1106,44 +1113,45 @@ private lemma summable_eisensteinTerm_rep0 (I : (FractionalIdeal (𝓞 K)⁰ K)�
   have hb₀ : 0 < b₀ := by positivity
   obtain ⟨C, _, hC⟩ := tsum_prod_quad_rpow_le_mul_norm K I hm hs0.le τ.re τ.im_pos hb₀
   have hbal_q : ∀ q : NonzeroOrbit K I, ∀ w : InfinitePlace K,
-      b₀ ≤ |realPlaceHom K w (rep0 q).1| * τ.im := fun q w ↦ by
-    have hnorm_ge : NI ≤ |(Algebra.norm ℚ (rep0 q).1 : ℝ)| := by
+      b₀ ≤ |realPlaceHom K w (rep0 q).val| * τ.im := fun q w ↦ by
+    have hnorm_ge : NI ≤ |(Algebra.norm ℚ (rep0 q).val : ℝ)| := by
       rw [abs_norm_eq_absNorm_mul_orbitIdeal K I (rep0 q)]
       calc NI = NI * 1 := (mul_one NI).symm
         _ ≤ NI * _ := mul_le_mul_of_nonneg_left (ideal_absNorm_ge_one K _) hNI_pos.le
     calc
       b₀ = c₀ * NI ^ ((dK : ℝ)⁻¹) * τ.im := rfl
-      _ ≤ c₀ * |(Algebra.norm ℚ (rep0 q).1 : ℝ)| ^ ((dK : ℝ)⁻¹) * τ.im := by gcongr
-      _ ≤ |realPlaceHom K w (rep0 q).1| * τ.im := by gcongr; exact hrep_ge q w
+      _ ≤ c₀ * |(Algebra.norm ℚ (rep0 q).val : ℝ)| ^ ((dK : ℝ)⁻¹) * τ.im := by gcongr
+      _ ≤ |realPlaceHom K w (rep0 q).val| * τ.im := by gcongr; exact hrep_ge q w
   have hnorm_prod : Summable (fun x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦
-      ‖eisensteinTerm K m s τ (rep0 x.1).1 x.2.1‖) := by
+      ‖eisensteinTerm K m s τ (rep0 x.1).val x.2.val‖) := by
     rw [summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)]
     refine ⟨fun q ↦ ?_, ?_⟩
     · exact (hC _ (hbal_q q)).1.congr fun d ↦
-        (norm_eisensteinTerm_eq K m s τ (Or.inl (rep0 q).2.2)).symm
+        (norm_eisensteinTerm_eq K m s τ (Or.inl (rep0 q).property.2)).symm
     · have hdom_q : Summable (fun q : NonzeroOrbit K I ↦
           C * NI ^ (1 - 2 * (m : ℝ) - 2 * s) *
-            (Ideal.absNorm (orbitToIdealClass K I q).1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) := by
+            (Ideal.absNorm (orbitToIdealClass K I q).val.val : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s)) := by
         have h1 : Summable (fun q : NonzeroOrbit K I ↦
-            (Ideal.absNorm (orbitToIdealClass K I q).1.1 : ℝ) ^ (-(2 * (m : ℝ) + 2 * s - 1))) :=
+            (Ideal.absNorm (orbitToIdealClass K I q).val.val : ℝ) ^ (-(2 * (m : ℝ) + 2 * s - 1))) :=
           (orbitToIdealClass K I).summable_iff.mpr
             (summable_idealClassSet K (g := (ClassGroup.mk K I)⁻¹) hσ)
         exact (h1.congr fun q ↦ by congr 1; ring).mul_left _
       refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
         (fun q ↦ ?_) hdom_q
       have hts_eq : ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-          ‖eisensteinTerm K m s τ (rep0 q).1 d.1‖ =
+          ‖eisensteinTerm K m s τ (rep0 q).val d.val‖ =
           ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), ∏ w : InfinitePlace K,
-            ((realPlaceHom K w (rep0 q).1 * τ.re + realPlaceHom K w d.1) ^ 2 +
-              (realPlaceHom K w (rep0 q).1 * τ.im) ^ 2) ^ (-(m : ℝ) - s) :=
-        tsum_congr fun d ↦ norm_eisensteinTerm_eq K m s τ (Or.inl (rep0 q).2.2)
+            ((realPlaceHom K w (rep0 q).val * τ.re + realPlaceHom K w d.val) ^ 2 +
+              (realPlaceHom K w (rep0 q).val * τ.im) ^ 2) ^ (-(m : ℝ) - s) :=
+        tsum_congr fun d ↦ norm_eisensteinTerm_eq K m s τ (Or.inl (rep0 q).property.2)
       calc
         ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-            ‖eisensteinTerm K m s τ (rep0 q).1 d.1‖
-            ≤ C * |(Algebra.norm ℚ (rep0 q).1 : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s) := by
+            ‖eisensteinTerm K m s τ (rep0 q).val d.val‖
+            ≤ C * |(Algebra.norm ℚ (rep0 q).val : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s) := by
               rw [hts_eq]; exact (hC _ (hbal_q q)).2
         _ = C * NI ^ (1 - 2 * (m : ℝ) - 2 * s) *
-              (Ideal.absNorm (orbitToIdealClass K I q).1.1 : ℝ) ^ (1 - 2 * (m : ℝ) - 2 * s) := by
+              (Ideal.absNorm (orbitToIdealClass K I q).val.val : ℝ) ^ (1 - 2 * (m : ℝ) -
+                  2 * s) := by
               rw [abs_norm_eq_absNorm_mul_orbitIdeal K I (rep0 q), hrep_mk q,
                 Real.mul_rpow hNI_pos.le (Nat.cast_nonneg _), mul_assoc]
   exact hnorm_prod.of_norm
@@ -1157,37 +1165,38 @@ theorem heckeEisensteinSeries_split_orbit (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
     ∃ rep : IdealClassSet K (ClassGroup.mk K I)⁻¹ → K,
       (∀ 𝔟, rep 𝔟 ∈ (I : FractionalIdeal (𝓞 K)⁰ K)) ∧
       (∀ 𝔟, rep 𝔟 ≠ 0) ∧
-      (∀ 𝔟, (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) =
+      (∀ 𝔟, (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) =
         FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
           ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K)) ∧
       (∀ 𝔟, |(Algebra.norm ℚ (rep 𝔟) : ℝ)| =
         (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
-          (Ideal.absNorm 𝔟.1.1 : ℝ)) ∧
+          (Ideal.absNorm 𝔟.val.val : ℝ)) ∧
       heckeEisensteinSeries K I m s τ =
         ((τ.im ^ (s * (Module.finrank ℚ K : ℝ)) : ℝ) : ℂ) *
           ((((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) ^
               (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
             ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-              (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) +
+              (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) +
           ∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
             ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-              eisensteinTerm K m s τ (rep 𝔟) d.1) := by
+              eisensteinTerm K m s τ (rep 𝔟) d.val) := by
   let NI : ℝ := (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ)
   have hNI_pos : 0 < NI := absNorm_fractionalIdeal_pos K I
   have hm1 : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm
   obtain ⟨c₀, rep0, hc₀_pos, hrep_mk, hrep_ge⟩ := balancedRep K I
   let eOrb := orbitToIdealClass K I
-  let rep : IdealClassSet K (ClassGroup.mk K I)⁻¹ → K := fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).1
-  have hrep_mem : ∀ 𝔟, rep 𝔟 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) := fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).2.1
-  have hrep_ne : ∀ 𝔟, rep 𝔟 ≠ 0 := fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).2.2
-  have hrep_coe : ∀ 𝔟, (𝔟.1.1 : FractionalIdeal (𝓞 K)⁰ K) =
+  let rep : IdealClassSet K (ClassGroup.mk K I)⁻¹ → K := fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).val
+  have hrep_mem : ∀ 𝔟, rep 𝔟 ∈ (I : FractionalIdeal (𝓞 K)⁰ K) :=
+      fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).property.1
+  have hrep_ne : ∀ 𝔟, rep 𝔟 ≠ 0 := fun 𝔟 ↦ (rep0 (eOrb.symm 𝔟)).property.2
+  have hrep_coe : ∀ 𝔟, (𝔟.val.val : FractionalIdeal (𝓞 K)⁰ K) =
       FractionalIdeal.spanSingleton (𝓞 K)⁰ (rep 𝔟) *
         ((I⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) := fun 𝔟 ↦ by
     have h1 := coeIdeal_orbitToIdealClass K I (rep0 (eOrb.symm 𝔟))
     rw [hrep_mk (eOrb.symm 𝔟), eOrb.apply_symm_apply 𝔟] at h1
     exact h1
   have hrep_norm : ∀ 𝔟,
-      |(Algebra.norm ℚ (rep 𝔟) : ℝ)| = NI * (Ideal.absNorm 𝔟.1.1 : ℝ) := fun 𝔟 ↦ by
+      |(Algebra.norm ℚ (rep 𝔟) : ℝ)| = NI * (Ideal.absNorm 𝔟.val.val : ℝ) := fun 𝔟 ↦ by
     have h1 := abs_norm_eq_absNorm_mul_orbitIdeal K I (rep0 (eOrb.symm 𝔟))
     rw [hrep_mk (eOrb.symm 𝔟), eOrb.apply_symm_apply 𝔟] at h1
     exact h1
@@ -1200,25 +1209,25 @@ theorem heckeEisensteinSeries_split_orbit (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
   have hinl_eq : ∀ q : NonzeroOrbit K I,
       eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inl q)) =
         ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
-          (((Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := fun q ↦ by
+          (((Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := fun q ↦ by
     refine Quotient.inductionOn q fun d ↦ ?_
-    change eisensteinTerm K m s τ 0 d.1 = _
-    rw [eisensteinTerm_zero_left K m s τ d.2.2, abs_norm_eq_absNorm_mul_orbitIdeal K I d,
+    change eisensteinTerm K m s τ 0 d.val = _
+    rw [eisensteinTerm_zero_left K m s τ d.property.2, abs_norm_eq_absNorm_mul_orbitIdeal K I d,
       Real.mul_rpow hNI_pos.le (Nat.cast_nonneg _), Complex.ofReal_mul]
   have hinl_sum : Summable (fun q : NonzeroOrbit K I ↦
       eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inl q))) := by
     simp_rw [hinl_eq]
     have hσ : 1 < 2 * (m : ℝ) + 2 * s := by linarith
     have hs_real : Summable (fun q : NonzeroOrbit K I ↦
-        (Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s)) := by
+        (Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s)) := by
       have h1 : Summable (fun q : NonzeroOrbit K I ↦
-          (Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ) + 2 * s))) :=
+          (Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ) + 2 * s))) :=
         eOrb.summable_iff.mpr (summable_idealClassSet K (g := (ClassGroup.mk K I)⁻¹) hσ)
       exact h1.congr fun q ↦ by congr 1; ring
     exact (Complex.summable_ofReal.mpr hs_real).mul_left _
   have hinr_eq : ∀ x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K),
       eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inr x)) =
-        eisensteinTerm K m s τ (rep0 x.1).1 x.2.1 := fun _ ↦ rfl
+        eisensteinTerm K m s τ (rep0 x.1).val x.2.val := fun _ ↦ rfl
   have hinr_direct_sum :=
     summable_eisensteinTerm_rep0 K I hm hs0 τ c₀ hc₀_pos rep0 hrep_mk hrep_ge
   have hinr_sum : Summable (fun x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦
@@ -1236,44 +1245,45 @@ theorem heckeEisensteinSeries_split_orbit (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ
         eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inl q))) =
       ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
         ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-          (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
+          (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
     calc
       ∑' q : NonzeroOrbit K I, eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inl q))
           = ∑' q : NonzeroOrbit K I, ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
-              (((Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) :=
+              (((Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) :=
             tsum_congr hinl_eq
       _ = ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
             ∑' q : NonzeroOrbit K I,
-              (((Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) :=
+              (((Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) :=
             tsum_mul_left
       _ = ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
             ((∑' q : NonzeroOrbit K I,
-              (Ideal.absNorm (eOrb q).1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
+              (Ideal.absNorm (eOrb q).val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
             rw [Complex.ofReal_tsum]
       _ = ((NI ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) *
             ((∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
-              (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
-            rw [eOrb.tsum_eq (fun 𝔟 ↦ (Ideal.absNorm 𝔟.1.1 : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s))]
+              (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s) : ℝ) : ℂ) := by
+            rw [eOrb.tsum_eq (fun 𝔟 ↦ (Ideal.absNorm 𝔟.val.val : ℝ) ^ (-(2 * (m : ℝ)) - 2 * s))]
   have hpart2 : (∑' x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K),
         eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inr x))) =
       ∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
         ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-          eisensteinTerm K m s τ (rep 𝔟) d.1 := by
+          eisensteinTerm K m s τ (rep 𝔟) d.val := by
     calc
       ∑' x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K),
           eisensteinTermQuot K I m s τ (eSplit.symm (Sum.inr x))
           = ∑' x : NonzeroOrbit K I × ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-              eisensteinTerm K m s τ (rep0 x.1).1 x.2.1 :=
+              eisensteinTerm K m s τ (rep0 x.1).val x.2.val :=
             tsum_congr hinr_eq
       _ = ∑' q : NonzeroOrbit K I, ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-            eisensteinTerm K m s τ (rep0 q).1 d.1 :=
+            eisensteinTerm K m s τ (rep0 q).val d.val :=
             hinr_direct_sum.tsum_prod'
               (fun q ↦ hinr_direct_sum.comp_injective (Prod.mk_right_injective q))
       _ = ∑' 𝔟 : IdealClassSet K (ClassGroup.mk K I)⁻¹,
             ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-              eisensteinTerm K m s τ (rep 𝔟) d.1 :=
+              eisensteinTerm K m s τ (rep 𝔟) d.val :=
             (eOrb.symm.tsum_eq (fun q ↦
-              ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ (rep0 q).1 d.1)).symm
+              ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), eisensteinTerm K m s τ
+                  (rep0 q).val d.val)).symm
   dsimp only [heckeEisensteinSeries]
   rw [htsum_split, hsum_split, hpart1, hpart2]
 

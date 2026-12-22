@@ -6,7 +6,10 @@ public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 
 import PaperLib.Combinatorics.SimpleGraph.BranchingNumber.TreeStructure
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Metric Dimension of Paths, Cycles, and Trees
@@ -64,6 +67,11 @@ and exterior-branch dichotomy for finite trees on `SimpleGraph` carriers:
   `SimpleGraph.ncard_exteriorBranchSet_starGraph_fin_four`,
   `SimpleGraph.metricDim_starGraph_fin_four`,
   `SimpleGraph.pathGraph_four_metricDim_ne_ncard_leafSet_sub_exteriorBranchSet`.
+
+## References
+
+* Michael A. Henning, Sandi Klavžar, Ismael G. Yero, *Resolvability and convexity properties in
+  the Sierpiński product of graphs*, arXiv:2309.15196 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -962,64 +970,66 @@ private lemma IsTree.ncard_leafSet_sub_exteriorBranchSet_le_metricDim [Finite V]
   classical
   have : Fintype V := Fintype.ofFinite V
   obtain ⟨S, hcard, hS⟩ := T.exists_finset_card_eq_metricDim; rw [← hcard]
-  let B : (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.1) → Finset V :=
-    fun q ↦ S ∩ (T.bridgeReachSet (hT.terminalStep q.2.2) q.1.1).toFinset
-  let U : Finset (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.1) := Finset.univ
-  have hdisj : (U : Set (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.1)).PairwiseDisjoint B :=
+  let B : (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.val) → Finset V :=
+    fun q ↦ S ∩ (T.bridgeReachSet (hT.terminalStep q.2.property) q.1.val).toFinset
+  let U : Finset (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.val) := Finset.univ
+  have hdisj : (U : Set (Σ v : T.exteriorBranchSet, T.terminalLeafSet v.val)).PairwiseDisjoint B :=
     fun q₁ _ q₂ _ hne ↦ by
-      have hpair : (q₁.1.1, q₁.2.1) ≠ (q₂.1.1, q₂.2.1) := fun hEq ↦ hne <| by
+      have hpair : (q₁.1.val, q₁.2.val) ≠ (q₂.1.val, q₂.2.val) := fun hEq ↦ hne <| by
         rcases q₁ with ⟨⟨v₁, hv₁⟩, ⟨u₁, hu₁⟩⟩; rcases q₂ with ⟨⟨v₂, hv₂⟩, ⟨u₂, hu₂⟩⟩
         obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hEq; rfl
-      have hd := hT.disjoint_terminal_bridgeReachSet_of_ne q₁.2.2 q₂.2.2
-        (hT.terminalStep_adj q₁.2.2) (hT.mem_bridgeReachSet_terminalStep q₁.2.2)
-        (hT.terminalStep_adj q₂.2.2) (hT.mem_bridgeReachSet_terminalStep q₂.2.2) hpair
+      have hd := hT.disjoint_terminal_bridgeReachSet_of_ne q₁.2.property q₂.2.property
+        (hT.terminalStep_adj q₁.2.property) (hT.mem_bridgeReachSet_terminalStep q₁.2.property)
+        (hT.terminalStep_adj q₂.2.property) (hT.mem_bridgeReachSet_terminalStep q₂.2.property) hpair
       exact Finset.disjoint_left.mpr fun x hx₁ hx₂ ↦ Set.disjoint_left.mp hd
         (Set.mem_toFinset.mp (Finset.mem_inter.mp hx₁).2)
         (Set.mem_toFinset.mp (Finset.mem_inter.mp hx₂).2)
-  have htot : ∑ v : T.exteriorBranchSet, ∑ u : T.terminalLeafSet v.1, (B ⟨v, u⟩).card ≤ S.card := by
+  have htot : ∑ v : T.exteriorBranchSet, ∑ u : T.terminalLeafSet v.val, (B ⟨v, u⟩).card ≤
+      S.card := by
     rw [← (Fintype.sum_sigma (f := fun q ↦ (B q).card))]
     change ∑ q ∈ U, (B q).card ≤ S.card; rw [← Finset.card_biUnion hdisj]
     refine Finset.card_le_card fun x hx ↦ ?_
     obtain ⟨_, -, hxq⟩ := Finset.mem_biUnion.mp hx
     exact (Finset.mem_inter.mp hxq).1
   have per_v : ∀ v : T.exteriorBranchSet,
-      T.terminalDegree v.1 - 1 ≤ ∑ u : T.terminalLeafSet v.1, (B ⟨v, u⟩).card := fun v ↦ by
-    have hcard_L : Fintype.card (T.terminalLeafSet v.1) = T.terminalDegree v.1 := by
+      T.terminalDegree v.val - 1 ≤ ∑ u : T.terminalLeafSet v.val, (B ⟨v, u⟩).card := fun v ↦ by
+    have hcard_L : Fintype.card (T.terminalLeafSet v.val) = T.terminalDegree v.val := by
       rw [terminalDegree_def, ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
     rw [← hcard_L]
-    by_cases hall : ∀ u : T.terminalLeafSet v.1, 1 ≤ (B ⟨v, u⟩).card
-    · calc Fintype.card (T.terminalLeafSet v.1) - 1
-          ≤ Fintype.card (T.terminalLeafSet v.1) := Nat.sub_le _ _
-        _ = ∑ _u : T.terminalLeafSet v.1, 1 := by simp
-        _ ≤ ∑ u : T.terminalLeafSet v.1, (B ⟨v, u⟩).card := Finset.sum_le_sum fun u _ ↦ hall u
+    by_cases hall : ∀ u : T.terminalLeafSet v.val, 1 ≤ (B ⟨v, u⟩).card
+    · calc Fintype.card (T.terminalLeafSet v.val) - 1
+          ≤ Fintype.card (T.terminalLeafSet v.val) := Nat.sub_le _ _
+        _ = ∑ _u : T.terminalLeafSet v.val, 1 := by simp
+        _ ≤ ∑ u : T.terminalLeafSet v.val, (B ⟨v, u⟩).card := Finset.sum_le_sum fun u _ ↦ hall u
     · push Not at hall; obtain ⟨u₀, hu₀_zero⟩ := hall
-      have hother : ∀ u ∈ (Finset.univ : Finset (T.terminalLeafSet v.1)).erase u₀,
+      have hother : ∀ u ∈ (Finset.univ : Finset (T.terminalLeafSet v.val)).erase u₀,
           1 ≤ (B ⟨v, u⟩).card := fun u hu ↦ by
-        have hne_u : u.1 ≠ u₀.1 := fun h ↦ (Finset.ne_of_mem_erase hu) (Subtype.ext h)
+        have hne_u : u.val ≠ u₀.val := fun h ↦ (Finset.ne_of_mem_erase hu) (Subtype.ext h)
         by_contra hlt
         have he0 : B ⟨v, u₀⟩ = ∅ := Finset.card_eq_zero.mp (by omega)
         have he1 : B ⟨v, u⟩ = ∅ := Finset.card_eq_zero.mp (by omega)
-        obtain ⟨hy_ne, hdist⟩ := hT.exists_dist_eq_of_disjoint_terminal_branch u₀.2 u.2 hne_u.symm
-          (hT.terminalStep_adj u₀.2) (hT.mem_bridgeReachSet_terminalStep u₀.2)
-          (hT.terminalStep_adj u.2) (hT.mem_bridgeReachSet_terminalStep u.2)
+        obtain ⟨hy_ne, hdist⟩ :=
+            hT.exists_dist_eq_of_disjoint_terminal_branch u₀.property u.property hne_u.symm
+          (hT.terminalStep_adj u₀.property) (hT.mem_bridgeReachSet_terminalStep u₀.property)
+          (hT.terminalStep_adj u.property) (hT.mem_bridgeReachSet_terminalStep u.property)
         obtain ⟨s, hsS, hdiff⟩ := (hT.connected.isMetricGenerator_iff_dist _).mp hS hy_ne
-        have hs_out : s ∉ T.bridgeReachSet (hT.terminalStep u₀.2) v.1 ∪
-            T.bridgeReachSet (hT.terminalStep u.2) v.1 := by
+        have hs_out : s ∉ T.bridgeReachSet (hT.terminalStep u₀.property) v.val ∪
+            T.bridgeReachSet (hT.terminalStep u.property) v.val := by
           rintro (hm | hm)
           · have : s ∈ B ⟨v, u₀⟩ := Finset.mem_inter.mpr ⟨hsS, Set.mem_toFinset.mpr hm⟩
             simp [he0] at this
           · have : s ∈ B ⟨v, u⟩ := Finset.mem_inter.mpr ⟨hsS, Set.mem_toFinset.mpr hm⟩
             simp [he1] at this
         obtain ⟨hd1, hd2⟩ := hdist s hs_out; exact hdiff (hd1.trans hd2.symm)
-      calc Fintype.card (T.terminalLeafSet v.1) - 1
+      calc Fintype.card (T.terminalLeafSet v.val) - 1
           = (Finset.univ.erase u₀).card := (Finset.card_erase_of_mem (Finset.mem_univ u₀)).symm
         _ = ∑ _u ∈ Finset.univ.erase u₀, 1 := by simp
         _ ≤ ∑ u ∈ Finset.univ.erase u₀, (B ⟨v, u⟩).card := Finset.sum_le_sum hother
-        _ ≤ ∑ u : T.terminalLeafSet v.1, (B ⟨v, u⟩).card :=
+        _ ≤ ∑ u : T.terminalLeafSet v.val, (B ⟨v, u⟩).card :=
             Finset.sum_le_sum_of_subset (Finset.erase_subset u₀ Finset.univ)
-  have hbij : ∑ v : T.exteriorBranchSet, (T.terminalDegree v.1 - 1) =
+  have hbij : ∑ v : T.exteriorBranchSet, (T.terminalDegree v.val - 1) =
       ∑ v ∈ (Set.toFinite T.exteriorBranchSet).toFinset, (T.terminalDegree v - 1) :=
-    Finset.sum_bij (fun v _ ↦ v.1) (fun v _ ↦ (Set.Finite.mem_toFinset _).mpr v.2)
+    Finset.sum_bij (fun v _ ↦ v.val) (fun v _ ↦ (Set.Finite.mem_toFinset _).mpr v.property)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ⟨⟨v, (Set.Finite.mem_toFinset _).mp hv⟩,
         Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   exact (hbij.trans (hT.sum_terminalDegree_sub_one_eq hb)) ▸
@@ -1027,11 +1037,11 @@ private lemma IsTree.ncard_leafSet_sub_exteriorBranchSet_le_metricDim [Finite V]
 
 private noncomputable def exteriorDrop [Finite V] (T : SimpleGraph V)
     (v : T.exteriorBranchSet) : V :=
-  Classical.choose (isExteriorBranchVertex_iff_nonempty_terminalLeafSet.mp v.2)
+  Classical.choose (isExteriorBranchVertex_iff_nonempty_terminalLeafSet.mp v.property)
 
 private lemma exteriorDrop_mem [Finite V] (T : SimpleGraph V) (v : T.exteriorBranchSet) :
-    exteriorDrop T v ∈ T.terminalLeafSet v.1 :=
-  Classical.choose_spec (isExteriorBranchVertex_iff_nonempty_terminalLeafSet.mp v.2)
+    exteriorDrop T v ∈ T.terminalLeafSet v.val :=
+  Classical.choose_spec (isExteriorBranchVertex_iff_nonempty_terminalLeafSet.mp v.property)
 
 private lemma exteriorDrop_injective [Finite V] (T : SimpleGraph V) :
     Function.Injective (exteriorDrop T) := fun v₁ v₂ hEq ↦ Subtype.ext <| by_contra fun hne ↦
@@ -1050,7 +1060,7 @@ private lemma IsTree.branch_miss_treeResolvingSet [Finite V] {T : SimpleGraph V}
   have drop_uniq : ∀ {b u : V}, u ∈ Set.range (exteriorDrop T) → u ∈ T.terminalLeafSet b →
       ∃ hb_e : b ∈ T.exteriorBranchSet, u = exteriorDrop T ⟨b, hb_e⟩ := by
     rintro b u ⟨w, rfl⟩ hut; have hwb := (exteriorDrop_mem T w).eq_of_isTerminalLeafOf hut
-    exact ⟨hwb ▸ w.2, congrArg (exteriorDrop T) (Subtype.ext hwb)⟩
+    exact ⟨hwb ▸ w.property, congrArg (exteriorDrop T) (Subtype.ext hwb)⟩
   have hno_br : ∀ z ∈ T.bridgeReachSet y v, ¬ T.IsBranchVertex z := fun z hz hzb ↦ by
     obtain ⟨b, hbF, hb_max⟩ := Finset.exists_max_image
       (T.bridgeReachSet y v ∩ T.branchVertexSet).toFinset (T.dist v)

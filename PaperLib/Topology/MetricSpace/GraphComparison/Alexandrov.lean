@@ -84,6 +84,11 @@ $\mathrm{CBB}(0)$, and Schoenberg Hilbert-space embeddings:
   `SimpleGraph.isPNegativeType_two_of_isCATZeroSpace_of_isCBBZeroSpace`,
   `SimpleGraph.isPNegativeType_two_of_meetsComparison_cycle_and_star`,
   `SimpleGraph.exists_closed_convex_hilbert_isometry_of_meetsComparison_cycle_and_star`.
+
+## References
+
+* Nina Lebedeva, Anton Petrunin, *Graph comparison meets Alexandrov*, arXiv:2212.08016 (2022)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -602,25 +607,25 @@ theorem isPNegativeType_two_of_forall_completeBipartiteGraph {X : Type*} [Pseudo
     have hyj : y j = y₀ t := rfl
     rw [hyi, hyj, ← hs, ← ht, ← dist_eq_norm]
     rcases s with a | a <;> rcases t with b | b
-    · have hprod : 0 ≤ c (φ (Sum.inl a)) * c (φ (Sum.inl b)) := mul_nonneg a.2 b.2
+    · have hprod : 0 ≤ c (φ (Sum.inl a)) * c (φ (Sum.inl b)) := mul_nonneg a.property b.property
       have hnadj : ¬ (completeBipartiteGraph Spos Sneg).Adj (Sum.inl a) (Sum.inl b) := by
         simp [completeBipartiteGraph_adj]
       exact mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ dist_nonneg (hy₀.dist_le_of_not_adj hnadj) 2) hprod
     · have hprod : c (φ (Sum.inl a)) * c (φ (Sum.inr b)) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos a.2 (not_le.mp b.2).le
+        mul_nonpos_of_nonneg_of_nonpos a.property (not_le.mp b.property).le
       have hadj : (completeBipartiteGraph Spos Sneg).Adj (Sum.inl a) (Sum.inr b) := by
         simp [completeBipartiteGraph_adj]
       exact mul_le_mul_of_nonpos_left
         (pow_le_pow_left₀ dist_nonneg (hy₀.dist_le_of_adj hadj) 2) hprod
     · have hprod : c (φ (Sum.inr a)) * c (φ (Sum.inl b)) ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg (not_le.mp a.2).le b.2
+        mul_nonpos_of_nonpos_of_nonneg (not_le.mp a.property).le b.property
       have hadj : (completeBipartiteGraph Spos Sneg).Adj (Sum.inr a) (Sum.inl b) := by
         simp [completeBipartiteGraph_adj]
       exact mul_le_mul_of_nonpos_left
         (pow_le_pow_left₀ dist_nonneg (hy₀.dist_le_of_adj hadj) 2) hprod
     · have hprod : 0 ≤ c (φ (Sum.inr a)) * c (φ (Sum.inr b)) :=
-        mul_nonneg_of_nonpos_of_nonpos (not_le.mp a.2).le (not_le.mp b.2).le
+        mul_nonneg_of_nonpos_of_nonpos (not_le.mp a.property).le (not_le.mp b.property).le
       have hnadj : ¬ (completeBipartiteGraph Spos Sneg).Adj (Sum.inr a) (Sum.inr b) := by
         simp [completeBipartiteGraph_adj]
       exact mul_le_mul_of_nonneg_left

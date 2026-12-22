@@ -26,6 +26,12 @@ Explicit geometric simplicial complex constructions on $\Delta^d$:
   `Geometry.vertices_stellarSubdivideComplex`,
   `Geometry.mem_faces_and_card_stellarSubdivideComplex_iff`,
   `Geometry.SimplexTriangulation.not_hasUniquePanchromatic_of_stellarSubdivideComplex`
+
+## References
+
+* Luis Ángel Calvo Pascual, Susana Merchán Rubira, Diego de Pereda Sebastián, Javier Rodrigo
+  Hitos, *Continuous Envy-Free Allocation via Reciprocal Preference Matrices: An Alternative to
+  Sperner-Based Discretization*, arXiv:2610.38880 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Geometry
@@ -35,15 +41,15 @@ section Helpers
 private lemma extend_sub_weights_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
     (U : Finset E) (t : Finset ↥U) (w : ↥U → ℝ) (hw1 : t.sum w = 0)
     (hw2 : ∑ e ∈ t, w e • (e : E) = 0) :
-    ∃ w₀ : E → ℝ, (∑ v ∈ U, w₀ v = 0) ∧ (∑ v ∈ U, w₀ v • v = 0) ∧ (∀ i ∈ t, w i = w₀ i.1) := by
+    ∃ w₀ : E → ℝ, (∑ v ∈ U, w₀ v = 0) ∧ (∑ v ∈ U, w₀ v • v = 0) ∧ (∀ i ∈ t, w i = w₀ i.val) := by
   classical
   let w₀ : E → ℝ := fun v ↦ if hv : v ∈ U then if (⟨v, hv⟩ : ↥U) ∈ t then w ⟨v, hv⟩ else 0 else 0
-  have heq : ∀ i ∈ t, w₀ i.1 = w i := fun i hi ↦ by simp [w₀, i.2, hi]
+  have heq : ∀ i ∈ t, w₀ i.val = w i := fun i hi ↦ by simp [w₀, i.property, hi]
   refine ⟨w₀, ?_, ?_, fun i hi ↦ (heq i hi).symm⟩
   · rw [← Finset.sum_coe_sort U, ← Finset.sum_subset (Finset.subset_univ t)
-      fun x _ hx ↦ by simp [w₀, x.2, hx]]; exact (Finset.sum_congr rfl heq).trans hw1
+      fun x _ hx ↦ by simp [w₀, x.property, hx]]; exact (Finset.sum_congr rfl heq).trans hw1
   · rw [← Finset.sum_coe_sort U (fun v ↦ w₀ v • v), ← Finset.sum_subset (Finset.subset_univ t)
-      fun x _ hx ↦ by simp [w₀, x.2, hx]]
+      fun x _ hx ↦ by simp [w₀, x.property, hx]]
     exact (Finset.sum_congr rfl fun i hi ↦ by rw [heq i hi]).trans hw2
 
 private lemma exists_weights_of_mem_convexHull {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -437,7 +443,8 @@ def coneComplex {d : ℕ} (K : Geometry.SimplicialComplex ℝ (Fin (d + 1) → �
     rw [Finset.sum_insert (apex_notMem_image_coordLift σ), hapex0, zero_smul, zero_add] at hw0_comb
     have hall0 := (affineIndependent_image_coordLift (c := c₀)
       (K.indep hσ)).eq_zero_of_sum_eq_zero_subtype hw0_sum hw0_comb
-    rw [hw0_eq i hi]; exact (Finset.mem_insert.mp i.2).elim (fun h ↦ by rwa [h]) (hall0 i.1)
+    rw [hw0_eq i hi]; exact (Finset.mem_insert.mp i.property).elim (fun h ↦ by rwa [h])
+        (hall0 i.val)
   isRelLowerSet_faces := fun {s} ⟨hsne, σ, hσ, hs⟩ ↦
     ⟨hsne, fun _ hts htne ↦ ⟨htne, σ, hσ, hts.trans hs⟩⟩
   inter_subset_convexHull := by
@@ -718,7 +725,7 @@ theorem hasUniquePanchromatic_of_coneComplex_iff {d : ℕ} {T : SimplexTriangula
   · rintro ⟨L', hL', huniq⟩
     let L : (Fin (d + 1) → ℝ) → Fin (d + 1) := fun y ↦
       let z := L' (coordLift d c₀ y)
-      if h : z = c₀ then 0 else ⟨z.1, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ z.isLt)
+      if h : z = c₀ then 0 else ⟨z.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ z.isLt)
         (Fin.val_ne_of_ne h)⟩
     have hL'_apex : L' apex = c₀ := by simpa [Equiv.Perm.one_apply] using hL'.1 c₀
     have hL_cast : ∀ {v : Fin (d + 1) → ℝ}, v ∈ T.vertices →
@@ -959,9 +966,9 @@ def stellarSubdivideComplex {E : Type*} [AddCommGroup E] [Module ℝ E] [Decidab
           have hu := hall u (hτσ huτ)
           simp only [huτ, ↓reduceIte, add_zero, mul_eq_zero, inv_eq_zero] at hu
           exact hu.resolve_right hnz
-        rw [hw0_eq i hi]; rcases Finset.mem_insert.mp i.2 with hib | him
+        rw [hw0_eq i hi]; rcases Finset.mem_insert.mp i.property with hib | him
         · rw [hib, hwb]
-        · simpa [hwb, (Finset.mem_erase.mp him).1] using hall i.1 (Finset.mem_of_mem_erase him)
+        · simpa [hwb, (Finset.mem_erase.mp him).1] using hall i.val (Finset.mem_of_mem_erase him)
       exact hind_all.mono fun v hv ↦ hs (Finset.mem_coe.mp hv)
   isRelLowerSet_faces := fun {s} ⟨hsne, hcase⟩ ↦ ⟨hsne, fun _ hts htne ↦ ⟨htne, hcase.elim
     (fun ⟨σ, hσ, hnot, hs⟩ ↦ Or.inl ⟨σ, hσ, hnot, hts.trans hs⟩)

@@ -36,6 +36,11 @@ instance and involutive $R$-algebra automorphism on `ShuffleTensorWords R M`.
   `TauCeti.ShuffleTensorWords.antipodeAlgEquiv`:
   commutative $R$-Hopf algebra instance on `ShuffleTensorWords R M` and its involutive
   $R$-algebra automorphism.
+
+## References
+
+* Pierre J. Clavier, Douglas Modesto, *Coalgebras, bialgebras and Rota-Baxter algebras from
+  shuffles of rooted forests*, arXiv:2501.02557 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,10 +237,10 @@ private noncomputable def shufflePrepend :
   toFun a := (toShuffle R M).toLinearMap ∘ₗ TensorWords.reducedInclusion R M ∘ₗ
     TensorWords.prepend R M a ∘ₗ (toShuffle R M).symm.toLinearMap
   map_add' _ _ := LinearMap.ext fun _ ↦ ext (by
-    simp only [map_add, LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [map_add, LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       toShuffle_symm_apply, ofShuffle_add, ofShuffle_toShuffle])
   map_smul' _ _ := LinearMap.ext fun _ ↦ ext (by
-    simp only [map_smul, LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [map_smul, LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       RingHom.id_apply, toShuffle_symm_apply, ofShuffle_smul, ofShuffle_toShuffle])
 
 private lemma shufflePrepend_mul_shufflePrepend (a b : M) (u v : ShuffleTensorWords R M) :
@@ -256,12 +261,15 @@ private lemma comul_shufflePrepend (a : M) (u : ShuffleTensorWords R M) :
         (TensorProduct.map (toShuffle R M).symm.symm.toLinearMap
           (toShuffle R M).symm.symm.toLinearMap
           (TensorWords.deconcatenation R M u.ofShuffle))
-  rw [TensorWords.deconcatenation_reducedInclusion_prepend, map_add, TensorProduct.map_tmul]
+  rw [← TensorWords.cons_apply, TensorWords.deconcatenation_cons, map_add, TensorProduct.map_tmul]
   congr 1
-  generalize TensorWords.deconcatenation R M u.ofShuffle = t
-  induction t using TensorProduct.inductionOn with
-  | tmul w₁ w₂ => rfl
-  | add s₁ s₂ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
+  · exact congrArg (1 ⊗ₜ[R] ·) (ext (TensorWords.cons_apply a u.ofShuffle))
+  · generalize TensorWords.deconcatenation R M u.ofShuffle = t
+    induction t using TensorProduct.inductionOn with
+    | tmul w₁ w₂ =>
+      simp only [LinearMap.rTensor_tmul, TensorProduct.map_tmul]
+      exact congrArg (· ⊗ₜ[R] _) (ext (TensorWords.cons_apply a w₁))
+    | add s₁ s₂ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
 
 private lemma rTensor_shufflePrepend_mul_one_tmul (a : M)
     (z : ShuffleTensorWords R M ⊗[R] ShuffleTensorWords R M) (y : ShuffleTensorWords R M) :
@@ -328,7 +336,7 @@ private lemma comul_mul_tprod :
             (toShuffle R M (TensorWords.of R M k (PiTensorProduct.tprod R (Fin.tail fk)))) := by
       apply ext
       simp only [shufflePrepend, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, toShuffle_symm_apply, ofShuffle_toShuffle,
+        LinearEquiv.coe_toLinearMap, toShuffle_symm_apply, ofShuffle_toShuffle,
         TensorWords.prepend_of_tprod, TensorWords.reducedInclusion_of R M ⟨k + 1, by omega⟩]
       exact TensorWords.of_tprod_congr R M fun i ↦ congrFun (Fin.cons_self_tail fk).symm i
     rcases p with _ | p
@@ -825,7 +833,7 @@ theorem comul_comp_antipode :
   apply LinearMap.ext; intro x
   have hΔ := LinearMap.congr_fun (TensorWords.deconcatenation_comp_antipode (R := R) (M := M))
     x.ofShuffle
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hΔ
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hΔ
   change TensorProduct.map (toShuffle R M).symm.symm.toLinearMap
       (toShuffle R M).symm.symm.toLinearMap
       (TensorWords.deconcatenation R M (TensorWords.antipode R M x.ofShuffle)) =

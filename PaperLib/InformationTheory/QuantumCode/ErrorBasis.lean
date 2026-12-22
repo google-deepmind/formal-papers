@@ -1,6 +1,14 @@
 module
 
-public import PaperLib.InformationTheory.QuantumEntropy.Multipartite
+public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Data.Matrix.Basis
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.FinCases
 
 /-!
 # Unitary Bases, Nice Error Bases, and Multi-Site Operator Products
@@ -31,6 +39,11 @@ standard Lean axioms.
 * **Witnesses**: `pauliFinTwoOp`, `pauliFinTwoCommPhase`, `isUnitaryBasis_pauliFinTwo`,
   `isErrorBasis_pauliFinTwo`, `exists_isErrorBasis_fin_two`,
   `exists_not_isUnitaryBasis_fin_two`, `exists_isUnitaryBasis_not_isErrorBasis`.
+
+## References
+
+* ChunJun Cao, Brad Lackey, *Quantum Weight Enumerators and Tensor Networks*, arXiv:2211.02756
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -645,7 +658,7 @@ theorem norm_conjScalar (hE : IsErrorBasis op idIdx commPhase rootOrder) (i : ι
             rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
               hE.op_mul_conjTranspose (hE.conjIdx i)]
   have hre := congrArg Complex.re (scalar_eq_one_of_smul_one hE.nonempty_site h.symm)
-  rw [RCLike.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_re,
+  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_re,
     Complex.one_re] at hre
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by positivity)).mp hre
 
@@ -743,17 +756,17 @@ section ProductsAndReindex
 section MultiOp
 variable {σ α ι : Type*} [Fintype σ]
 
-/-- Multi-site tensor-product operator family `⨂_{s : σ} op (v s)` via `Matrix.piKronecker`. -/
+/-- Multi-site tensor-product operator family `⨂_{s : σ} op (v s)` via `Matrix.kroneckerPi`. -/
 def multiOp (op : ι → Matrix α α ℂ) (v : σ → ι) : Matrix (σ → α) (σ → α) ℂ :=
-  Matrix.piKronecker fun s ↦ op (v s)
+  Matrix.kroneckerPi fun s ↦ op (v s)
 
 /-- Definitional expansion of `multiOp`. -/
 theorem multiOp_def (op : ι → Matrix α α ℂ) (v : σ → ι) :
-    multiOp op v = Matrix.piKronecker fun s ↦ op (v s) := rfl
+    multiOp op v = Matrix.kroneckerPi fun s ↦ op (v s) := rfl
 
 /-- Entrywise formula for `multiOp`. -/
 @[simp, grind =] theorem multiOp_apply (op : ι → Matrix α α ℂ) (v : σ → ι) (x y : σ → α) :
-    multiOp op v x y = ∏ s, op (v s) (x s) (y s) := by rw [multiOp_def, Matrix.piKronecker_apply]
+    multiOp op v x y = ∏ s, op (v s) (x s) (y s) := by rw [multiOp_def, Matrix.kroneckerPi_apply]
 
 /-- Multi-site commutation phase `∏ s, commPhase (u s) (v s)`. -/
 def multiCommPhase (commPhase : ι → ι → ℂ) (u v : σ → ι) : ℂ := ∏ s, commPhase (u s) (v s)
@@ -768,18 +781,18 @@ theorem multiCommPhase_def (commPhase : ι → ι → ℂ) (u v : σ → ι) :
 
 /-- Multiplication of multi-site operators acts sitewise. -/
 theorem multiOp_mul [DecidableEq σ] [Fintype α] (op : ι → Matrix α α ℂ) (u v : σ → ι) :
-    multiOp op u * multiOp op v = Matrix.piKronecker fun s ↦ op (u s) * op (v s) :=
-  Matrix.piKronecker_mul _ _
+    multiOp op u * multiOp op v = Matrix.kroneckerPi fun s ↦ op (u s) * op (v s) :=
+  (Matrix.kroneckerPi_mul _ _).symm
 
 /-- Conjugate transpose of a multi-site operator acts sitewise. -/
 theorem multiOp_conjTranspose (op : ι → Matrix α α ℂ) (v : σ → ι) :
-    (multiOp op v)ᴴ = Matrix.piKronecker fun s ↦ (op (v s))ᴴ :=
-  Matrix.piKronecker_conjTranspose _
+    (multiOp op v)ᴴ = Matrix.kroneckerPi fun s ↦ (op (v s))ᴴ :=
+  Matrix.conjTranspose_kroneckerPi _
 
 /-- Evaluating `multiOp` at the all-identity tuple yields `1` whenever `op idIdx = 1`. -/
 theorem multiOp_const_idIdx [DecidableEq α] {op : ι → Matrix α α ℂ} {idIdx : ι}
     (hid : op idIdx = 1) : multiOp op (fun _ : σ ↦ idIdx) = 1 := by
-  simp only [multiOp_def, hid]; exact Matrix.piKronecker_one
+  simp only [multiOp_def, hid]; exact Matrix.kroneckerPi_one
 
 end MultiOp
 
@@ -818,11 +831,11 @@ theorem isUnitaryBasis_multiOp {σ α ι : Type*} [Fintype σ] [DecidableEq σ]
   op_idIdx := multiOp_const_idIdx hB.op_idIdx
   mem_unitaryGroup v := by
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, multiOp_conjTranspose,
-      multiOp_def, Matrix.piKronecker_mul]
-    simp_rw [hB.op_mul_conjTranspose]; exact Matrix.piKronecker_one
+      multiOp_def, ← Matrix.kroneckerPi_mul]
+    simp_rw [hB.op_mul_conjTranspose]; exact Matrix.kroneckerPi_one
   trace_conjTranspose_mul_ne u v huv := by
     obtain ⟨s₀, hs₀⟩ := Function.ne_iff.mp huv
-    rw [multiOp_conjTranspose, multiOp_def, Matrix.piKronecker_mul, Matrix.trace_piKronecker]
+    rw [multiOp_conjTranspose, multiOp_def, ← Matrix.kroneckerPi_mul, Matrix.trace_kroneckerPi]
     exact Finset.prod_eq_zero (Finset.mem_univ s₀) (hB.trace_conjTranspose_mul_ne hs₀)
 
 /-- Multi-site tensor products of a nice error basis form a nice error basis with the same
@@ -836,7 +849,7 @@ theorem isErrorBasis_multiOp {σ α ι : Type*} [Fintype σ] [DecidableEq σ]
   rootOrder_pos := hE.rootOrder_pos
   comm_mul u v := by
     rw [multiOp_mul, multiOp_mul]; ext x y
-    simp only [Matrix.piKronecker_apply, Matrix.smul_apply, smul_eq_mul, multiCommPhase_apply]
+    simp only [Matrix.kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, multiCommPhase_apply]
     calc ∏ s, (op (u s) * op (v s)) (x s) (y s)
         = ∏ s, commPhase (u s) (v s) * (op (v s) * op (u s)) (x s) (y s) := by
             refine Finset.prod_congr rfl fun s _ ↦ ?_
@@ -1064,7 +1077,7 @@ private lemma twistUnitaryFinTwo_mem_unitaryGroup :
     twistUnitaryFinTwo ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
   ext i j; fin_cases i <;> fin_cases j <;>
-    (simp [twistUnitaryFinTwo, Matrix.mul_apply, Fin.sum_univ_two, map_ofNat]; norm_num)
+    (simp [twistUnitaryFinTwo, Matrix.mul_apply, Fin.sum_univ_two]; norm_num)
 
 private def twistedProdOp :
     ((Fin 2 × Fin 2) × (Fin 2 × Fin 2)) →

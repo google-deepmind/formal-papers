@@ -26,6 +26,12 @@ built on `Dynamics.forwardOrbit`), rotational periodic orbits (`Dynamics.IsRotat
   `Dynamics.isRotationalSet_iff_shift`, `Dynamics.isRotationalSet_of_strictMono_cyclic`:
   rotational sets, spatial group decomposition, orbit decomposition, and cyclic-order
   characterization.
+
+## References
+
+* John C. Mayer, Michael J. Moorman, Gabriel B. Quijano, Matthew C. Williams, *Counting
+  Rotational Sets for Laminations of the Unit Disk from First Principles*, arXiv:2309.11660
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +51,7 @@ private lemma mod_add_cancel {a N : ℕ} (ha : a < N) (c : ℕ) :
   rw [Nat.add_assoc, Nat.add_mod, hz, add_zero, Nat.mod_mod, Nat.mod_eq_of_lt ha]
 
 private lemma shift_fin_bijective {N : ℕ} (hN : 0 < N) (c : ℕ) :
-    Function.Bijective (fun j : Fin N ↦ (⟨(j.1 + c) % N, Nat.mod_lt _ hN⟩ : Fin N)) := by
+    Function.Bijective (fun j : Fin N ↦ (⟨(j.val + c) % N, Nat.mod_lt _ hN⟩ : Fin N)) := by
   refine Finite.injective_iff_bijective.mp fun a b hab ↦ Fin.ext ?_
   have heq := congrArg Fin.val hab; dsimp only at heq
   rw [← mod_add_cancel a.isLt c, ← mod_add_cancel b.isLt c]
@@ -175,18 +181,18 @@ private lemma card_filter_lt_coord_eq (P : Finset UnitAddCircle) (z : UnitAddCir
     · rintro ⟨j, hj, rfl⟩; exact ⟨spatialPoint_mem P j, hj⟩
   rw [himg, Finset.card_image_of_injective _ (spatialPoint_injective P)]
 
-/-- Evaluating `gapIndexOf P` at `spatialPoint P i` recovers `i.1`. -/
+/-- Evaluating `gapIndexOf P` at `spatialPoint P i` recovers `i.val`. -/
 @[simp, grind =] theorem gapIndexOf_spatialPoint (P : Finset UnitAddCircle) (i : Fin P.card) :
-    gapIndexOf P (spatialPoint P i) = i.1 := by
+    gapIndexOf P (spatialPoint P i) = i.val := by
   rw [gapIndexOf_def, card_filter_lt_coord_eq]
   have hfilt : Finset.univ.filter (fun j : Fin P.card ↦
       UnitAddCircle.coord (spatialPoint P j) < UnitAddCircle.coord (spatialPoint P i)) =
       Finset.Iio i := by ext j; simp [Finset.mem_Iio]
   rw [hfilt, Fin.card_Iio]
 
-/-- Strict lower bound `i.1 < gapIndexOf P z` iff `coord (spatialPoint P i) < coord z`. -/
+/-- Strict lower bound `i.val < gapIndexOf P z` iff `coord (spatialPoint P i) < coord z`. -/
 theorem lt_gapIndexOf_iff (P : Finset UnitAddCircle) (i : Fin P.card) (z : UnitAddCircle) :
-    i.1 < gapIndexOf P z ↔
+    i.val < gapIndexOf P z ↔
       UnitAddCircle.coord (spatialPoint P i) < UnitAddCircle.coord z := by
   let S := Finset.univ.filter (fun j : Fin P.card ↦
     UnitAddCircle.coord (spatialPoint P j) < UnitAddCircle.coord z)
@@ -204,9 +210,9 @@ theorem lt_gapIndexOf_iff (P : Finset UnitAddCircle) (i : Fin P.card) (z : UnitA
     have hle := (Fin.card_Iic i).symm.trans_le (Finset.card_le_card hsub)
     rw [← hcard] at hle; omega
 
-/-- `gapIndexOf P z ≤ i.1` iff `coord z ≤ coord (spatialPoint P i)`. -/
+/-- `gapIndexOf P z ≤ i.val` iff `coord z ≤ coord (spatialPoint P i)`. -/
 theorem gapIndexOf_le_iff (P : Finset UnitAddCircle) (i : Fin P.card) (z : UnitAddCircle) :
-    gapIndexOf P z ≤ i.1 ↔
+    gapIndexOf P z ≤ i.val ↔
       UnitAddCircle.coord z ≤ UnitAddCircle.coord (spatialPoint P i) := by
   rw [← not_lt, ← not_lt, lt_gapIndexOf_iff]
 
@@ -232,7 +238,7 @@ theorem eq_spatialPoint_of_strictMono_range {P : Finset UnitAddCircle}
     Finset.eq_of_subset_of_card_le
       (fun _ hx ↦ let ⟨j, _, hj⟩ := Finset.mem_image.mp hx; hj ▸ hmem j)
       (by rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin])
-  have hgap : gapIndexOf P (f i) = i.1 := by
+  have hgap : gapIndexOf P (f i) = i.val := by
     have hfilt_img : P.filter (fun x ↦ UnitAddCircle.coord x < UnitAddCircle.coord (f i)) =
         (Finset.univ.filter (fun j : Fin P.card ↦
           UnitAddCircle.coord (f j) < UnitAddCircle.coord (f i))).image f := by
@@ -256,7 +262,7 @@ theorem spatialPoint_zero_eq_zero_iff {P : Finset UnitAddCircle} (hP : P.Nonempt
   refine ⟨fun h0 ↦ ?_, fun h0 ↦ h0 ▸ spatialPoint_mem P ⟨0, hP.card_pos⟩⟩
   obtain ⟨i, hi⟩ := exists_spatialPoint_eq h0
   have hle := (coord_spatialPoint_le_iff P ⟨0, hP.card_pos⟩ i).mpr
-    (Fin.mk_le_mk.mpr (Nat.zero_le i.1))
+    (Fin.mk_le_mk.mpr (Nat.zero_le i.val))
   rw [hi, UnitAddCircle.coord_zero] at hle
   exact (UnitAddCircle.coord_eq_zero_iff _).mp (le_antisymm hle (UnitAddCircle.coord_nonneg _))
 
@@ -342,13 +348,13 @@ theorem IsPeriodicOrbit.iterate_card_eq_self {X : Type*} {f : X → X}
     induction t with
     | zero => simp
     | succ t ih => rw [Nat.succ_mul, add_comm, Function.iterate_add_apply, ih, hq_spec.2]
-  let g : Fin q → X := fun r ↦ f^[r.1] x
+  let g : Fin q → X := fun r ↦ f^[r.val] x
   have hg_lt : ∀ {a b : Fin q}, a ≤ b → g a = g b → a = b := fun {a b} hle hab ↦ by
     rcases eq_or_lt_of_le hle with rfl | hlt; · rfl
     exfalso
-    have h1 := congrArg (f^[q - a.1]) hab
-    have hsum1 : q - a.1 + a.1 = q := Nat.sub_add_cancel a.isLt.le
-    have hsum2 : q - a.1 + b.1 = (b.1 - a.1) + q := by omega
+    have h1 := congrArg (f^[q - a.val]) hab
+    have hsum1 : q - a.val + a.val = q := Nat.sub_add_cancel a.isLt.le
+    have hsum2 : q - a.val + b.val = (b.val - a.val) + q := by omega
     dsimp only [g] at h1
     rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, hsum1, hsum2,
       Function.iterate_add_apply, hq_spec.2] at h1
@@ -358,7 +364,8 @@ theorem IsPeriodicOrbit.iterate_card_eq_self {X : Type*} {f : X → X}
     (le_total a b).elim (fun h ↦ hg_lt h hab) (fun h ↦ (hg_lt h hab.symm).symm)
   have hg_img : Finset.univ.image g = O := by
     ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    refine ⟨fun ⟨r, hr⟩ ↦ by rw [← hr, ← Finset.mem_coe, hO.2 x hx]; exact ⟨r.1, rfl⟩, fun hy ↦ ?_⟩
+    refine ⟨fun ⟨r, hr⟩ ↦ by rw [← hr, ← Finset.mem_coe, hO.2 x hx]; exact ⟨r.val, rfl⟩,
+      fun hy ↦ ?_⟩
     have hy_mem : y ∈ forwardOrbit f x := by rw [← hO.2 x hx]; exact hy
     obtain ⟨n, rfl⟩ := mem_forwardOrbit_iff.mp hy_mem
     refine ⟨⟨n % q, Nat.mod_lt n hq_spec.1⟩, ?_⟩
@@ -369,9 +376,9 @@ theorem IsPeriodicOrbit.iterate_card_eq_self {X : Type*} {f : X → X}
 private lemma iterate_add_shift {f : UnitAddCircle → UnitAddCircle} {P : Finset UnitAddCircle}
     {c : ℕ} (hP : 0 < P.card)
     (hshift : ∀ i : Fin P.card, f (spatialPoint P i) =
-      spatialPoint P ⟨(i.1 + c) % P.card, Nat.mod_lt _ hP⟩)
+      spatialPoint P ⟨(i.val + c) % P.card, Nat.mod_lt _ hP⟩)
     (i : Fin P.card) (n : ℕ) :
-    f^[n] (spatialPoint P i) = spatialPoint P ⟨(i.1 + n * c) % P.card, Nat.mod_lt _ hP⟩ := by
+    f^[n] (spatialPoint P i) = spatialPoint P ⟨(i.val + n * c) % P.card, Nat.mod_lt _ hP⟩ := by
   induction n with
   | zero => exact congrArg (spatialPoint P) (Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt]))
   | succ n ih =>
@@ -383,7 +390,7 @@ private lemma isPeriodicOrbit_of_shift {f : UnitAddCircle → UnitAddCircle}
     {O : Finset UnitAddCircle} {p q : ℕ} (hq : 0 < q) (hcop : Nat.Coprime p q)
     (hcard : O.card = q)
     (hshift : ∀ i : Fin O.card, f (spatialPoint O i) =
-      spatialPoint O ⟨(i.1 + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) :
+      spatialPoint O ⟨(i.val + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) :
     IsPeriodicOrbit f O := by
   have hO_pos : 0 < O.card := hcard.symm ▸ hq
   refine ⟨Finset.card_pos.mp hO_pos, fun x hx ↦ ?_⟩
@@ -391,19 +398,20 @@ private lemma isPeriodicOrbit_of_shift {f : UnitAddCircle → UnitAddCircle}
   ext y; rw [mem_forwardOrbit_iff]
   constructor
   · intro hy; obtain ⟨j, rfl⟩ := exists_spatialPoint_eq hy
-    let g : Fin q → Fin q := fun t ↦ ⟨(i.1 + t.1 * p) % q, Nat.mod_lt _ hq⟩
+    let g : Fin q → Fin q := fun t ↦ ⟨(i.val + t.val * p) % q, Nat.mod_lt _ hq⟩
     have hg_lt : ∀ {a b : Fin q}, a ≤ b → g a = g b → a = b := fun {a b} hle hab ↦ by
       have heq := congrArg Fin.val hab; dsimp only [g] at heq
-      have hmod : (i.1 + a.1 * p) ≡ (i.1 + b.1 * p) [MOD q] := heq
-      rw [Nat.modEq_iff_dvd' (Nat.add_le_add_left (Nat.mul_le_mul_right p hle) i.1),
-        show i.1 + b.1 * p - (i.1 + a.1 * p) = (b.1 - a.1) * p by rw [Nat.sub_mul]; omega] at hmod
+      have hmod : (i.val + a.val * p) ≡ (i.val + b.val * p) [MOD q] := heq
+      rw [Nat.modEq_iff_dvd' (Nat.add_le_add_left (Nat.mul_le_mul_right p hle) i.val),
+        show i.val + b.val * p - (i.val + a.val * p) = (b.val - a.val) * p by
+          rw [Nat.sub_mul]; omega] at hmod
       have hdvd := (Nat.Coprime.symm hcop).dvd_of_dvd_mul_right hmod
       have h0 := Nat.eq_zero_of_dvd_of_lt hdvd (lt_of_le_of_lt (Nat.sub_le _ _) b.isLt)
       exact Fin.ext (by omega)
     have hg_inj : Function.Injective g := fun a b hab ↦
       (le_total a b).elim (fun h ↦ hg_lt h hab) (fun h ↦ (hg_lt h hab.symm).symm)
-    obtain ⟨t, ht⟩ := (Finite.injective_iff_surjective.mp hg_inj) ⟨j.1, hcard ▸ j.isLt⟩
-    refine ⟨t.1, ?_⟩; rw [iterate_add_shift hO_pos hshift i t.1]
+    obtain ⟨t, ht⟩ := (Finite.injective_iff_surjective.mp hg_inj) ⟨j.val, hcard ▸ j.isLt⟩
+    refine ⟨t.val, ?_⟩; rw [iterate_add_shift hO_pos hshift i t.val]
     exact congrArg (spatialPoint O) (Fin.ext (by simpa [g, hcard] using congrArg Fin.val ht))
   · rintro ⟨n, rfl⟩; rw [iterate_add_shift hO_pos hshift i n]; exact spatialPoint_mem O _
 
@@ -420,27 +428,27 @@ number `p / q` (`q > 0`, `Nat.Coprime p q`). -/
 def IsRotationalOrbit (d p q : ℕ) (O : Finset UnitAddCircle) : Prop :=
   1 < d ∧ 0 < q ∧ Nat.Coprime p q ∧ IsPeriodicOrbit (circleMulMap d) O ∧ O.card = q ∧
     ∀ i : Fin O.card, circleMulMap d (spatialPoint O i) =
-      spatialPoint O ⟨(i.1 + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩
+      spatialPoint O ⟨(i.val + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩
 
 /-- Definitional unfolding of `Dynamics.IsRotationalOrbit`. -/
 lemma isRotationalOrbit_def (d p q : ℕ) (O : Finset UnitAddCircle) :
     IsRotationalOrbit d p q O =
       (1 < d ∧ 0 < q ∧ Nat.Coprime p q ∧ IsPeriodicOrbit (circleMulMap d) O ∧ O.card = q ∧
         ∀ i : Fin O.card, circleMulMap d (spatialPoint O i) =
-          spatialPoint O ⟨(i.1 + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) := rfl
+          spatialPoint O ⟨(i.val + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) := rfl
 
 /-- Characterization of `Dynamics.IsRotationalOrbit`. -/
 @[simp, grind =] lemma isRotationalOrbit_iff (d p q : ℕ) (O : Finset UnitAddCircle) :
     IsRotationalOrbit d p q O ↔
       1 < d ∧ 0 < q ∧ Nat.Coprime p q ∧ IsPeriodicOrbit (circleMulMap d) O ∧ O.card = q ∧
         ∀ i : Fin O.card, circleMulMap d (spatialPoint O i) =
-          spatialPoint O ⟨(i.1 + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩ := Iff.rfl
+          spatialPoint O ⟨(i.val + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩ := Iff.rfl
 
 /-- Shift characterization of `IsRotationalOrbit`. -/
 theorem isRotationalOrbit_of_shift {d p q : ℕ} {O : Finset UnitAddCircle} (hd : 1 < d)
     (hq : 0 < q) (hcop : Nat.Coprime p q) (hcard : O.card = q)
     (hshift : ∀ i : Fin O.card, circleMulMap d (spatialPoint O i) =
-      spatialPoint O ⟨(i.1 + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) :
+      spatialPoint O ⟨(i.val + p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩) :
     IsRotationalOrbit d p q O :=
   ⟨hd, hq, hcop, isPeriodicOrbit_of_shift hq hcop hcard hshift, hcard, hshift⟩
 
@@ -459,7 +467,7 @@ theorem isRotationalOrbit_mod_iff {d p q : ℕ} {O : Finset UnitAddCircle} :
 theorem IsRotationalOrbit.iterate_eq {d p q : ℕ} {O : Finset UnitAddCircle}
     (hO : IsRotationalOrbit d p q O) (i : Fin O.card) (n : ℕ) :
     (circleMulMap d)^[n] (spatialPoint O i) =
-      spatialPoint O ⟨(i.1 + n * p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩ :=
+      spatialPoint O ⟨(i.val + n * p) % O.card, Nat.mod_lt _ (Fin.pos i)⟩ :=
   iterate_add_shift (Fin.pos i) hO.2.2.2.2.2 i n
 
 /-- When `1 < q`, a rotational periodic orbit of cardinality `q` cannot contain `0`. -/
@@ -479,33 +487,34 @@ each spatial index coincide. -/
 theorem eq_of_isRotationalOrbit_of_baseDigit_eq {d p q : ℕ} {O O' : Finset UnitAddCircle}
     (hO : IsRotationalOrbit d p q O) (hO' : IsRotationalOrbit d p q O')
     (hdig : ∀ i : Fin q,
-      baseDigit d (spatialPoint O ⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩) =
-        baseDigit d (spatialPoint O' ⟨i.1, hO'.2.2.2.2.1.symm ▸ i.isLt⟩)) :
+      baseDigit d (spatialPoint O ⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩) =
+        baseDigit d (spatialPoint O' ⟨i.val, hO'.2.2.2.2.1.symm ▸ i.isLt⟩)) :
     O = O' := by
   have hpt : ∀ i : Fin q,
-      spatialPoint O ⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩ =
-        spatialPoint O' ⟨i.1, hO'.2.2.2.2.1.symm ▸ i.isLt⟩ := fun i ↦ by
+      spatialPoint O ⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩ =
+        spatialPoint O' ⟨i.val, hO'.2.2.2.2.1.symm ▸ i.isLt⟩ := fun i ↦ by
     apply baseItinerary_injective hO.1; ext n
     rw [baseItinerary_def, baseItinerary_def]; dsimp only
-    rw [hO.iterate_eq ⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩ n,
-      hO'.iterate_eq ⟨i.1, hO'.2.2.2.2.1.symm ▸ i.isLt⟩ n]
-    have hlt : (i.1 + n * p) % q < q := Nat.mod_lt _ hO.2.1
-    have h1 : (⟨(i.1 + n * p) % O.card, Nat.mod_lt _ (hO.2.2.2.2.1.symm ▸ hO.2.1)⟩ : Fin O.card) =
-        ⟨(⟨(i.1 + n * p) % q, hlt⟩ : Fin q).1, hO.2.2.2.2.1.symm ▸ hlt⟩ :=
+    rw [hO.iterate_eq ⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩ n,
+      hO'.iterate_eq ⟨i.val, hO'.2.2.2.2.1.symm ▸ i.isLt⟩ n]
+    have hlt : (i.val + n * p) % q < q := Nat.mod_lt _ hO.2.1
+    have h1 : (⟨(i.val + n * p) % O.card, Nat.mod_lt _ (hO.2.2.2.2.1.symm ▸ hO.2.1)⟩ :
+        Fin O.card) = ⟨(⟨(i.val + n * p) % q, hlt⟩ : Fin q).val, hO.2.2.2.2.1.symm ▸ hlt⟩ :=
       Fin.ext (by simp [hO.2.2.2.2.1])
-    have h2 : (⟨(i.1 + n * p) % O'.card, Nat.mod_lt _ (hO'.2.2.2.2.1.symm ▸ hO'.2.1)⟩ :
-        Fin O'.card) = ⟨(⟨(i.1 + n * p) % q, hlt⟩ : Fin q).1, hO'.2.2.2.2.1.symm ▸ hlt⟩ :=
+    have h2 : (⟨(i.val + n * p) % O'.card, Nat.mod_lt _ (hO'.2.2.2.2.1.symm ▸ hO'.2.1)⟩ :
+        Fin O'.card) = ⟨(⟨(i.val + n * p) % q, hlt⟩ : Fin q).val, hO'.2.2.2.2.1.symm ▸ hlt⟩ :=
       Fin.ext (by simp [hO'.2.2.2.2.1])
-    rw [h1, h2]; exact hdig ⟨(i.1 + n * p) % q, hlt⟩
+    rw [h1, h2]; exact hdig ⟨(i.val + n * p) % q, hlt⟩
   rw [← image_spatialPoint O, ← image_spatialPoint O']
   ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.1, hO'.2.2.2.2.1.symm ▸ (hO.2.2.2.2.1 ▸ i.isLt)⟩,
-      hi ▸ (hpt ⟨i.1, hO.2.2.2.2.1 ▸ i.isLt⟩).symm⟩,
-    fun ⟨i, hi⟩ ↦ ⟨⟨i.1, hO.2.2.2.2.1.symm ▸ (hO'.2.2.2.2.1 ▸ i.isLt)⟩,
-      hi ▸ hpt ⟨i.1, hO'.2.2.2.2.1 ▸ i.isLt⟩⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i.val, hO'.2.2.2.2.1.symm ▸ (hO.2.2.2.2.1 ▸ i.isLt)⟩,
+      hi ▸ (hpt ⟨i.val, hO.2.2.2.2.1 ▸ i.isLt⟩).symm⟩,
+    fun ⟨i, hi⟩ ↦ ⟨⟨i.val, hO.2.2.2.2.1.symm ▸ (hO'.2.2.2.2.1 ▸ i.isLt)⟩,
+      hi ▸ hpt ⟨i.val, hO'.2.2.2.2.1 ▸ i.isLt⟩⟩⟩
 
 private lemma count_lt_baseDigit_eq {d : ℕ} {O : Finset UnitAddCircle} (i : Fin O.card) (m : ℕ) :
-    baseDigit d (spatialPoint O i) < m ↔ i.1 < (O.filter (fun z ↦ baseDigit d z < m)).card := by
+    baseDigit d (spatialPoint O i) < m ↔
+      i.val < (O.filter (fun z ↦ baseDigit d z < m)).card := by
   let S := Finset.univ.filter (fun j : Fin O.card ↦ baseDigit d (spatialPoint O j) < m)
   have hcard : (O.filter (fun z ↦ baseDigit d z < m)).card = S.card := by
     have himg : O.filter (fun z ↦ baseDigit d z < m) = S.image (spatialPoint O) := by
@@ -557,14 +566,15 @@ theorem eq_of_isRotationalOrbit_of_arc_card_eq {d p q : ℕ} {O O' : Finset Unit
   have hd_pos : 0 < d := zero_lt_one.trans hO.1
   refine eq_of_isRotationalOrbit_of_baseDigit_eq hO hO' fun i ↦ ?_
   have hlt_iff : ∀ m ≤ d,
-      baseDigit d (spatialPoint O ⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩) < m ↔
-        baseDigit d (spatialPoint O' ⟨i.1, hO'.2.2.2.2.1.symm ▸ i.isLt⟩) < m := fun m hm ↦ by
+      baseDigit d (spatialPoint O ⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩) < m ↔
+        baseDigit d (spatialPoint O' ⟨i.val, hO'.2.2.2.2.1.symm ▸ i.isLt⟩) < m := fun m hm ↦ by
     rw [count_lt_baseDigit_eq, count_lt_baseDigit_eq,
       card_filter_lt_eq_sum_ncard hd_pos O m hm, card_filter_lt_eq_sum_ncard hd_pos O' m hm]
-    exact iff_of_eq (congrArg (fun s ↦ (⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩ : Fin O.card).1 < s)
+    exact iff_of_eq (congrArg
+      (fun s ↦ (⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩ : Fin O.card).val < s)
       (Finset.sum_congr rfl fun j hj ↦ hcard j ((Finset.mem_range.mp hj).trans_le hm)))
-  let a := baseDigit d (spatialPoint O ⟨i.1, hO.2.2.2.2.1.symm ▸ i.isLt⟩)
-  let b := baseDigit d (spatialPoint O' ⟨i.1, hO'.2.2.2.2.1.symm ▸ i.isLt⟩)
+  let a := baseDigit d (spatialPoint O ⟨i.val, hO.2.2.2.2.1.symm ▸ i.isLt⟩)
+  let b := baseDigit d (spatialPoint O' ⟨i.val, hO'.2.2.2.2.1.symm ▸ i.isLt⟩)
   have hab : b < a + 1 := (hlt_iff (a + 1) (baseDigit_lt hd_pos _)).mp (Nat.lt_succ_self a)
   have hba : a < b + 1 := (hlt_iff (b + 1) (baseDigit_lt hd_pos _)).mpr (Nat.lt_succ_self b)
   omega
@@ -579,9 +589,9 @@ def IsRotationalSet (d p q k : ℕ) (P : Finset UnitAddCircle) : Prop :=
     P.image (circleMulMap d) = P ∧
     (∀ i : Fin P.card, Function.Injective (fun r : Fin k ↦
       forwardOrbit (circleMulMap d)
-        (spatialPoint P ⟨(i.1 + r.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
+        (spatialPoint P ⟨(i.val + r.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
     (∀ i : Fin P.card, circleMulMap d (spatialPoint P i) =
-      spatialPoint P ⟨(i.1 + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)
+      spatialPoint P ⟨(i.val + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)
 
 /-- Definitional unfolding of `Dynamics.IsRotationalSet`. -/
 lemma isRotationalSet_def (d p q k : ℕ) (P : Finset UnitAddCircle) :
@@ -590,9 +600,9 @@ lemma isRotationalSet_def (d p q k : ℕ) (P : Finset UnitAddCircle) :
         P.image (circleMulMap d) = P ∧
         (∀ i : Fin P.card, Function.Injective (fun r : Fin k ↦
           forwardOrbit (circleMulMap d)
-            (spatialPoint P ⟨(i.1 + r.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
+            (spatialPoint P ⟨(i.val + r.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
         (∀ i : Fin P.card, circleMulMap d (spatialPoint P i) =
-          spatialPoint P ⟨(i.1 + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)) := rfl
+          spatialPoint P ⟨(i.val + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)) := rfl
 
 /-- Characterization of `Dynamics.IsRotationalSet`. -/
 @[simp, grind =] lemma isRotationalSet_iff (d p q k : ℕ) (P : Finset UnitAddCircle) :
@@ -601,9 +611,9 @@ lemma isRotationalSet_def (d p q k : ℕ) (P : Finset UnitAddCircle) :
         P.image (circleMulMap d) = P ∧
         (∀ i : Fin P.card, Function.Injective (fun r : Fin k ↦
           forwardOrbit (circleMulMap d)
-            (spatialPoint P ⟨(i.1 + r.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
+            (spatialPoint P ⟨(i.val + r.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩))) ∧
         (∀ i : Fin P.card, circleMulMap d (spatialPoint P i) =
-          spatialPoint P ⟨(i.1 + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := Iff.rfl
+          spatialPoint P ⟨(i.val + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := Iff.rfl
 
 /-- Degree lower bound `1 < d` for a rotational set. -/
 lemma IsRotationalSet.one_lt_degree {d p q k : ℕ} {P : Finset UnitAddCircle}
@@ -632,7 +642,7 @@ lemma IsRotationalSet.image_eq {d p q k : ℕ} {P : Finset UnitAddCircle}
 /-- Spatial shift action of `circleMulMap d` on a rotational set. -/
 lemma IsRotationalSet.shift {d p q k : ℕ} {P : Finset UnitAddCircle}
     (hP : IsRotationalSet d p q k P) (i : Fin P.card) : circleMulMap d (spatialPoint P i) =
-      spatialPoint P ⟨(i.1 + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ := hP.2.2.2.2.2.2.2 i
+      spatialPoint P ⟨(i.val + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ := hP.2.2.2.2.2.2.2 i
 
 /-- Shift characterization of `IsRotationalSet`: under `1 < d`, `0 < q`, `0 < k`, `Nat.Coprime p q`,
 and `P.card = q * k`, the spatial shift implies both `P.image (circleMulMap d) = P` and distinct
@@ -641,7 +651,7 @@ theorem isRotationalSet_iff_shift {d p q k : ℕ} {P : Finset UnitAddCircle} :
     IsRotationalSet d p q k P ↔
       1 < d ∧ 0 < q ∧ 0 < k ∧ Nat.Coprime p q ∧ P.card = q * k ∧
         ∀ i : Fin P.card, circleMulMap d (spatialPoint P i) =
-          spatialPoint P ⟨(i.1 + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ := by
+          spatialPoint P ⟨(i.val + p * k) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ := by
   refine ⟨fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.2.2⟩, ?_⟩
   rintro ⟨hd, hq, hk, hcop, hcard, hshift⟩
   have hP_pos : 0 < P.card := by rw [hcard]; exact Nat.mul_pos hq hk
@@ -656,31 +666,32 @@ theorem isRotationalSet_iff_shift {d p q k : ℕ} {P : Finset UnitAddCircle} :
     (by rw [Finset.card_image_of_injOn hinj_map])
   have hinj : ∀ i : Fin P.card, Function.Injective (fun r : Fin k ↦
       forwardOrbit (circleMulMap d)
-        (spatialPoint P ⟨(i.1 + r.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)) := fun i r₁ r₂ hr ↦ by
-    have hmem : spatialPoint P ⟨(i.1 + r₁.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ ∈
+        (spatialPoint P ⟨(i.val + r.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩)) :=
+    fun i r₁ r₂ hr ↦ by
+    have hmem : spatialPoint P ⟨(i.val + r₁.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ ∈
         forwardOrbit (circleMulMap d)
-          (spatialPoint P ⟨(i.1 + r₂.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := by
+          (spatialPoint P ⟨(i.val + r₂.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := by
       have hr' : forwardOrbit (circleMulMap d)
-          (spatialPoint P ⟨(i.1 + r₁.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) =
+          (spatialPoint P ⟨(i.val + r₁.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) =
           forwardOrbit (circleMulMap d)
-            (spatialPoint P ⟨(i.1 + r₂.1) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := hr
+            (spatialPoint P ⟨(i.val + r₂.val) % P.card, Nat.mod_lt _ (Fin.pos i)⟩) := hr
       rw [← hr']; exact mem_forwardOrbit_self _ _
     obtain ⟨n, hn⟩ := mem_forwardOrbit_iff.mp hmem
     rw [iterate_add_shift hP_pos hshift, spatialPoint_eq_iff] at hn
     have hk_dvd : k ∣ P.card := ⟨q, by rw [hcard, mul_comm]⟩
     have hval := congrArg Fin.val hn
-    change ((i.1 + r₂.1) % P.card + n * (p * k)) % P.card = (i.1 + r₁.1) % P.card at hval
+    change ((i.val + r₂.val) % P.card + n * (p * k)) % P.card = (i.val + r₁.val) % P.card at hval
     have hmodk := congrArg (· % k) hval
-    change (((i.1 + r₂.1) % P.card + n * (p * k)) % P.card) % k =
-      ((i.1 + r₁.1) % P.card) % k at hmodk
+    change (((i.val + r₂.val) % P.card + n * (p * k)) % P.card) % k =
+      ((i.val + r₁.val) % P.card) % k at hmodk
     rw [Nat.mod_mod_of_dvd _ hk_dvd, Nat.mod_mod_of_dvd _ hk_dvd, Nat.add_mod,
       Nat.mod_mod_of_dvd _ hk_dvd, show n * (p * k) = (n * p) * k by ring,
       Nat.mul_mod_left, add_zero, Nat.mod_mod] at hmodk
-    have hlt_eq : ∀ {a b : Fin k}, a ≤ b → (i.1 + a.1) % k = (i.1 + b.1) % k → a = b :=
+    have hlt_eq : ∀ {a b : Fin k}, a ≤ b → (i.val + a.val) % k = (i.val + b.val) % k → a = b :=
       fun {a b} hle heq ↦ by
-        have hmeq : i.1 + a.1 ≡ i.1 + b.1 [MOD k] := heq
+        have hmeq : i.val + a.val ≡ i.val + b.val [MOD k] := heq
         rw [Nat.modEq_iff_dvd' (by omega),
-          show i.1 + b.1 - (i.1 + a.1) = b.1 - a.1 by omega] at hmeq
+          show i.val + b.val - (i.val + a.val) = b.val - a.val by omega] at hmeq
         have h0 := Nat.eq_zero_of_dvd_of_lt hmeq (lt_of_le_of_lt (Nat.sub_le _ _) b.isLt)
         exact Fin.ext (by omega)
     exact (le_total r₁ r₂).elim (fun h ↦ hlt_eq h hmodk.symm) (fun h ↦ (hlt_eq h hmodk).symm)
@@ -696,12 +707,12 @@ theorem isRotationalSet_mod_iff {d p q k : ℕ} {P : Finset UnitAddCircle} :
     refine ⟨hd, hq, hk, ?_, hcard, fun i ↦ ?_⟩
   · exact coprime_mod_left_iff.mp hcop
   · rw [hshift i]; refine congrArg (spatialPoint P) (Fin.ext ?_)
-    have hm : (i.1 + (p % q) * k) % (q * k) = (i.1 + p * k) % (q * k) := by
+    have hm : (i.val + (p % q) * k) % (q * k) = (i.val + p * k) % (q * k) := by
       rw [hdiv, ← Nat.add_assoc, Nat.add_mul_mod_self_left]
     simpa only [Fin.val_mk, hcard] using hm
   · exact coprime_mod_left_iff.mpr hcop
   · rw [hshift i]; refine congrArg (spatialPoint P) (Fin.ext ?_)
-    have hm : (i.1 + p * k) % (q * k) = (i.1 + (p % q) * k) % (q * k) := by
+    have hm : (i.val + p * k) % (q * k) = (i.val + (p % q) * k) % (q * k) := by
       rw [hdiv, ← Nat.add_assoc, Nat.add_mul_mod_self_left]
     simpa only [Fin.val_mk, hcard] using hm
 
@@ -709,7 +720,7 @@ theorem isRotationalSet_mod_iff {d p q k : ℕ} {P : Finset UnitAddCircle} :
 theorem IsRotationalSet.iterate_eq {d p q k : ℕ} {P : Finset UnitAddCircle}
     (hP : IsRotationalSet d p q k P) (i : Fin P.card) (n : ℕ) :
     (circleMulMap d)^[n] (spatialPoint P i) =
-      spatialPoint P ⟨(i.1 + n * (p * k)) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ :=
+      spatialPoint P ⟨(i.val + n * (p * k)) % P.card, Nat.mod_lt _ (Fin.pos i)⟩ :=
   iterate_add_shift (Fin.pos i) hP.2.2.2.2.2.2.2 i n
 
 /-- Every point of a rotational set of rotation number `p / q` has period dividing `q`. -/
@@ -718,7 +729,7 @@ theorem IsRotationalSet.iterate_period_eq_self {d p q k : ℕ} {P : Finset UnitA
     (circleMulMap d)^[q] x = x := by
   obtain ⟨i, rfl⟩ := exists_spatialPoint_eq hx; rw [hP.iterate_eq i q]
   refine congrArg (spatialPoint P) (Fin.ext ?_)
-  change (i.1 + q * (p * k)) % P.card = i.1
+  change (i.val + q * (p * k)) % P.card = i.val
   rw [show q * (p * k) = P.card * p by rw [hP.2.2.2.2.1]; ring, Nat.add_mul_mod_self_left,
     Nat.mod_eq_of_lt i.isLt]
 
@@ -748,17 +759,17 @@ theorem isRotationalSet_one_iff_isRotationalOrbit {d p q : ℕ} {P : Finset Unit
 
 /-- The `i`-th spatial group $G_i = \{x_{i k + m} : 0 \le m < k\}$ of `P`. -/
 noncomputable def rotationalGroup (P : Finset UnitAddCircle) (k i : ℕ) : Finset UnitAddCircle :=
-  (Finset.univ.filter fun j : Fin P.card ↦ j.1 / k = i).image (spatialPoint P)
+  (Finset.univ.filter fun j : Fin P.card ↦ j.val / k = i).image (spatialPoint P)
 
 /-- Definitional unfolding of `Dynamics.rotationalGroup`. -/
 lemma rotationalGroup_def (P : Finset UnitAddCircle) (k i : ℕ) :
     rotationalGroup P k i =
-      (Finset.univ.filter fun j : Fin P.card ↦ j.1 / k = i).image (spatialPoint P) := rfl
+      (Finset.univ.filter fun j : Fin P.card ↦ j.val / k = i).image (spatialPoint P) := rfl
 
 /-- Membership characterization for `Dynamics.rotationalGroup`. -/
 @[simp, grind =] lemma mem_rotationalGroup_iff (P : Finset UnitAddCircle) (k i : ℕ)
     (x : UnitAddCircle) :
-    x ∈ rotationalGroup P k i ↔ ∃ j : Fin P.card, j.1 / k = i ∧ spatialPoint P j = x := by
+    x ∈ rotationalGroup P k i ↔ ∃ j : Fin P.card, j.val / k = i ∧ spatialPoint P j = x := by
   simp [rotationalGroup_def]
 
 /-- Distinct groups `rotationalGroup P k i₁` and `rotationalGroup P k i₂` are pairwise disjoint. -/
@@ -775,7 +786,7 @@ theorem biUnion_rotationalGroup {P : Finset UnitAddCircle} {q k : ℕ} (hcard : 
   ext x; simp only [Finset.mem_biUnion, Finset.mem_range, mem_rotationalGroup_iff]
   refine ⟨fun ⟨_, _, j, _, hj⟩ ↦ hj ▸ spatialPoint_mem P j, fun hx ↦ ?_⟩
   obtain ⟨j, rfl⟩ := exists_spatialPoint_eq hx
-  exact ⟨j.1 / k, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← hcard]; exact j.isLt), j, rfl, rfl⟩
+  exact ⟨j.val / k, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← hcard]; exact j.isLt), j, rfl, rfl⟩
 
 /-- `circleMulMap d` maps group `i` onto group `(i + p) % q`. -/
 theorem rotationalGroup_image_circleMulMap {d p q k : ℕ} {P : Finset UnitAddCircle}
@@ -787,14 +798,14 @@ theorem rotationalGroup_image_circleMulMap {d p q k : ℕ} {P : Finset UnitAddCi
   constructor
   · rintro ⟨_, ⟨j, hj_div, rfl⟩, rfl⟩
     rw [hP.2.2.2.2.2.2.2 j]
-    refine ⟨⟨(j.1 + p * k) % P.card, Nat.mod_lt _ hP_pos⟩, ?_, rfl⟩
-    have hj_eq : j.1 = i * k + j.1 % k := by rw [← hj_div, mul_comm, Nat.div_add_mod]
-    have hmod_div : (j.1 + p * k) % (q * k) / k = (i + p) % q := by
-      rw [hj_eq, add_mul_mod_mul hP.2.1 (Nat.mod_lt j.1 hk), Nat.add_comm, mul_comm,
+    refine ⟨⟨(j.val + p * k) % P.card, Nat.mod_lt _ hP_pos⟩, ?_, rfl⟩
+    have hj_eq : j.val = i * k + j.val % k := by rw [← hj_div, mul_comm, Nat.div_add_mod]
+    have hmod_div : (j.val + p * k) % (q * k) / k = (i + p) % q := by
+      rw [hj_eq, add_mul_mod_mul hP.2.1 (Nat.mod_lt j.val hk), Nat.add_comm, mul_comm,
         Nat.add_mul_div_left _ _ hk, Nat.div_eq_of_lt (Nat.mod_lt _ hk), zero_add]
     simpa only [Fin.val_mk, hcard] using hmod_div
   · rintro ⟨j, hj_div, rfl⟩
-    let jv := j.1
+    let jv := j.val
     have hj_eq : jv = ((i + p) % q) * k + jv % k := by rw [← hj_div, mul_comm, Nat.div_add_mod]
     let r : ℕ := ((i + p) % q + (q - p % q)) % q
     have hr_eq : r = i := by
@@ -822,7 +833,7 @@ theorem coord_circleMulMap_lt_iff_of_mem_rotationalGroup {d p q k i : ℕ}
   obtain ⟨jy, hjy, rfl⟩ := (mem_rotationalGroup_iff P k i y).mp hy
   rw [hP.2.2.2.2.2.2.2 jx, hP.2.2.2.2.2.2.2 jy, coord_spatialPoint_lt_iff,
     coord_spatialPoint_lt_iff, Fin.lt_def, Fin.lt_def]; dsimp only
-  let ax := jx.1; let ay := jy.1
+  let ax := jx.val; let ay := jy.val
   have hx_eq : ax = i * k + ax % k := by rw [← hjx, mul_comm, Nat.div_add_mod]
   have hy_eq : ay = i * k + ay % k := by rw [← hjy, mul_comm, Nat.div_add_mod]
   have hm1 : (ax + p * k) % (q * k) = ((i + p) % q) * k + ax % k := by
@@ -835,33 +846,33 @@ theorem coord_circleMulMap_lt_iff_of_mem_rotationalGroup {d p q k i : ℕ}
 /-- The `m`-th orbit slice $\mathcal{O}_m = \{x_{i k + m} : 0 \le i < q\}$ of `P`. -/
 noncomputable def rotationalOrbitSlice (P : Finset UnitAddCircle) (q k m : ℕ) :
     Finset UnitAddCircle :=
-  (Finset.univ.filter fun j : Fin P.card ↦ j.1 < q * k ∧ j.1 % k = m).image (spatialPoint P)
+  (Finset.univ.filter fun j : Fin P.card ↦ j.val < q * k ∧ j.val % k = m).image (spatialPoint P)
 
 /-- Definitional unfolding of `Dynamics.rotationalOrbitSlice`. -/
 lemma rotationalOrbitSlice_def (P : Finset UnitAddCircle) (q k m : ℕ) :
     rotationalOrbitSlice P q k m =
-      (Finset.univ.filter fun j : Fin P.card ↦ j.1 < q * k ∧ j.1 % k = m).image
+      (Finset.univ.filter fun j : Fin P.card ↦ j.val < q * k ∧ j.val % k = m).image
         (spatialPoint P) := rfl
 
 /-- Membership characterization for `Dynamics.rotationalOrbitSlice`. -/
 @[simp, grind =] lemma mem_rotationalOrbitSlice_iff (P : Finset UnitAddCircle) (q k m : ℕ)
     (x : UnitAddCircle) :
     x ∈ rotationalOrbitSlice P q k m ↔
-      ∃ j : Fin P.card, j.1 < q * k ∧ j.1 % k = m ∧ spatialPoint P j = x := by
+      ∃ j : Fin P.card, j.val < q * k ∧ j.val % k = m ∧ spatialPoint P j = x := by
   simp [rotationalOrbitSlice_def, and_assoc]
 
 /-- Under `P.card = q * k` and `m < k`, each orbit slice has cardinality `q`. -/
 theorem card_rotationalOrbitSlice {P : Finset UnitAddCircle} {q k m : ℕ} (hm : m < k)
     (hcard : P.card = q * k) : (rotationalOrbitSlice P q k m).card = q := by
   rw [rotationalOrbitSlice_def, Finset.card_image_of_injective _ (spatialPoint_injective P)]
-  let f : Fin q → Fin P.card := fun i ↦ ⟨i.1 * k + m, by rw [hcard]; nlinarith [i.isLt]⟩
+  let f : Fin q → Fin P.card := fun i ↦ ⟨i.val * k + m, by rw [hcard]; nlinarith [i.isLt]⟩
   have hf_inj : Function.Injective f := fun a b hab ↦ Fin.ext (Nat.eq_of_mul_eq_mul_right
     (by omega : 0 < k) (by have := congrArg Fin.val hab; dsimp [f] at this; omega))
-  have himg : Finset.univ.filter (fun j : Fin P.card ↦ j.1 < q * k ∧ j.1 % k = m) =
+  have himg : Finset.univ.filter (fun j : Fin P.card ↦ j.val < q * k ∧ j.val % k = m) =
       Finset.univ.image f := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    refine ⟨fun ⟨hlt, hmod⟩ ↦ ⟨⟨j.1 / k, Nat.div_lt_of_lt_mul (mul_comm q k ▸ hlt)⟩,
-        Fin.ext (by dsimp [f]; rw [← hmod, mul_comm (j.1 / k) k, Nat.div_add_mod])⟩,
+    refine ⟨fun ⟨hlt, hmod⟩ ↦ ⟨⟨j.val / k, Nat.div_lt_of_lt_mul (mul_comm q k ▸ hlt)⟩,
+        Fin.ext (by dsimp [f]; rw [← hmod, mul_comm (j.val / k) k, Nat.div_add_mod])⟩,
       fun ⟨i, hi⟩ ↦ by subst hi; exact ⟨by dsimp [f]; nlinarith [i.isLt],
         by dsimp [f]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hm]⟩⟩
   rw [himg, Finset.card_image_of_injective _ hf_inj, Finset.card_fin]
@@ -873,26 +884,26 @@ theorem isRotationalOrbit_rotationalOrbitSlice {d p q k m : ℕ} {P : Finset Uni
     IsRotationalOrbit d p q (rotationalOrbitSlice P q k m) := by
   have hcard_O := card_rotationalOrbitSlice hm hP.2.2.2.2.1
   let f : Fin (rotationalOrbitSlice P q k m).card → UnitAddCircle := fun i ↦
-    spatialPoint P ⟨i.1 * k + m, by
-      have hi : i.1 < q := lt_of_lt_of_eq i.isLt hcard_O; rw [hP.2.2.2.2.1]; nlinarith⟩
+    spatialPoint P ⟨i.val * k + m, by
+      have hi : i.val < q := lt_of_lt_of_eq i.isLt hcard_O; rw [hP.2.2.2.2.1]; nlinarith⟩
   have hf_mono : StrictMono (fun i ↦ UnitAddCircle.coord (f i)) := fun a b hab ↦ by
     dsimp only [f]; rw [coord_spatialPoint_lt_iff, Fin.lt_def]
-    nlinarith [show a.1 < b.1 from hab, hP.2.2.1]
+    nlinarith [show a.val < b.val from hab, hP.2.2.1]
   have hf_range : Set.range f = (rotationalOrbitSlice P q k m : Set UnitAddCircle) := by
     ext x; simp only [Set.mem_range, Finset.mem_coe, mem_rotationalOrbitSlice_iff]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨j, hlt, hmod, hj⟩ ↦ ?_⟩
-    · have hi_q : i.1 < q := lt_of_lt_of_eq i.isLt hcard_O
-      exact ⟨⟨i.1 * k + m, by rw [hP.2.2.2.2.1]; nlinarith⟩,
+    · have hi_q : i.val < q := lt_of_lt_of_eq i.isLt hcard_O
+      exact ⟨⟨i.val * k + m, by rw [hP.2.2.2.2.1]; nlinarith⟩,
         by nlinarith, by rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hm], hi⟩
-    · refine ⟨⟨j.1 / k, hcard_O.symm ▸ Nat.div_lt_of_lt_mul (mul_comm q k ▸ hlt)⟩, ?_⟩
+    · refine ⟨⟨j.val / k, hcard_O.symm ▸ Nat.div_lt_of_lt_mul (mul_comm q k ▸ hlt)⟩, ?_⟩
       rw [← hj]; exact congrArg (spatialPoint P) (Fin.ext (by
-        dsimp only [f]; rw [← hmod, mul_comm (j.1 / k) k, Nat.div_add_mod]))
+        dsimp only [f]; rw [← hmod, mul_comm (j.val / k) k, Nat.div_add_mod]))
   have hf_eq := eq_spatialPoint_of_strictMono_range hf_mono hf_range
   refine isRotationalOrbit_of_shift hP.1 hP.2.1 hP.2.2.2.1 hcard_O fun i ↦ ?_
   rw [← hf_eq]; dsimp only [f]; rw [hP.2.2.2.2.2.2.2]
   exact congrArg (spatialPoint P) (Fin.ext (by
     simpa only [Fin.val_mk, hP.2.2.2.2.1, hcard_O] using
-      add_mul_mod_mul hP.2.1 hm (i := i.1) (p := p)))
+      add_mul_mod_mul hP.2.1 hm (i := i.val) (p := p)))
 
 /-- Distinct orbit slices `rotationalOrbitSlice P q k m₁` and `rotationalOrbitSlice P q k m₂` are
 pairwise disjoint. -/
@@ -908,9 +919,9 @@ theorem biUnion_rotationalOrbitSlice {P : Finset UnitAddCircle} {q k : ℕ}
     (hcard : P.card = q * k) : (Finset.range k).biUnion (rotationalOrbitSlice P q k) = P := by
   ext x; simp only [Finset.mem_biUnion, Finset.mem_range, mem_rotationalOrbitSlice_iff]
   refine ⟨fun ⟨_, _, j, _, _, hj⟩ ↦ hj ▸ spatialPoint_mem P j, fun hx ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := exists_spatialPoint_eq hx; have hj_lt : j.1 < q * k := hcard ▸ j.isLt
+  obtain ⟨j, rfl⟩ := exists_spatialPoint_eq hx; have hj_lt : j.val < q * k := hcard ▸ j.isLt
   have hk_pos : 0 < k := by by_contra hk0; rw [show k = 0 by omega, mul_zero] at hj_lt; omega
-  exact ⟨j.1 % k, Nat.mod_lt _ hk_pos, j, hj_lt, rfl, rfl⟩
+  exact ⟨j.val % k, Nat.mod_lt _ hk_pos, j, hj_lt, rfl, rfl⟩
 
 private lemma sbtw_spatialPoint_iff {P : Finset UnitAddCircle} {i j m : Fin P.card} :
     sbtw (spatialPoint P i) (spatialPoint P j) (spatialPoint P m) ↔
@@ -937,20 +948,20 @@ private lemma sbtw_spatialPoint_iff {P : Finset UnitAddCircle} {i j m : Fin P.ca
   exact sbtw_asymm hs (hcyc m j i (by tauto))
 
 private lemma fin_sbtw_succ {N : ℕ} (hN : 3 ≤ N) (i l : Fin N)
-    (hli : l ≠ i) (hli' : l.1 ≠ (i.1 + 1) % N) :
-    let i' : Fin N := ⟨(i.1 + 1) % N, Nat.mod_lt _ (by omega)⟩
+    (hli : l ≠ i) (hli' : l.val ≠ (i.val + 1) % N) :
+    let i' : Fin N := ⟨(i.val + 1) % N, Nat.mod_lt _ (by omega)⟩
     (i' < l ∧ l < i) ∨ (l < i ∧ i < i') ∨ (i < i' ∧ i' < l) := by
-  intro i'; have h1 : l.1 ≠ i.1 := fun h ↦ hli (Fin.ext h)
-  have h2 : l.1 ≠ (i.1 + 1) % N := hli'
-  by_cases htop : i.1 + 1 < N
+  intro i'; have h1 : l.val ≠ i.val := fun h ↦ hli (Fin.ext h)
+  have h2 : l.val ≠ (i.val + 1) % N := hli'
+  by_cases htop : i.val + 1 < N
   · have hmod := Nat.mod_eq_of_lt htop
     rw [hmod] at h2
     rcases lt_or_gt_of_ne h1 with hlt | hgt
     · right; left; exact ⟨Fin.mk_lt_mk.mpr hlt, Fin.mk_lt_mk.mpr (by rw [hmod]; omega)⟩
     · right; right
       exact ⟨Fin.mk_lt_mk.mpr (by rw [hmod]; omega), Fin.mk_lt_mk.mpr (by rw [hmod]; omega)⟩
-  · have hlast : i.1 = N - 1 := by omega
-    have h0 : (i.1 + 1) % N = 0 := by rw [hlast, Nat.sub_add_cancel (by omega), Nat.mod_self]
+  · have hlast : i.val = N - 1 := by omega
+    have h0 : (i.val + 1) % N = 0 := by rw [hlast, Nat.sub_add_cancel (by omega), Nat.mod_self]
     rw [hlast] at h1; rw [h0] at h2
     left; exact ⟨Fin.mk_lt_mk.mpr (by rw [h0]; omega), Fin.mk_lt_mk.mpr (by rw [hlast]; omega)⟩
 
@@ -970,17 +981,17 @@ theorem isRotationalSet_of_strictMono_cyclic {d : ℕ} (hd : 1 < d)
     hinj (spatialPoint_mem P a) (spatialPoint_mem P b) (by rw [hstep a, hstep b, hab])
   have hstep_surj : Function.Surjective step := Finite.injective_iff_surjective.mp hstep_inj
   have hsucc : ∀ i : Fin P.card,
-      step ⟨(i.1 + 1) % P.card, Nat.mod_lt _ (by omega)⟩ =
-        ⟨((step i).1 + 1) % P.card, Nat.mod_lt _ (by omega)⟩ := fun i ↦ by
-    let i' : Fin P.card := ⟨(i.1 + 1) % P.card, Nat.mod_lt _ (by omega)⟩
-    let m : Fin P.card := ⟨((step i).1 + 1) % P.card, Nat.mod_lt _ (by omega)⟩
+      step ⟨(i.val + 1) % P.card, Nat.mod_lt _ (by omega)⟩ =
+        ⟨((step i).val + 1) % P.card, Nat.mod_lt _ (by omega)⟩ := fun i ↦ by
+    let i' : Fin P.card := ⟨(i.val + 1) % P.card, Nat.mod_lt _ (by omega)⟩
+    let m : Fin P.card := ⟨((step i).val + 1) % P.card, Nat.mod_lt _ (by omega)⟩
     by_contra hne
     have hmod_ne : ∀ j : Fin P.card,
-        (⟨(j.1 + 1) % P.card, Nat.mod_lt _ (by omega)⟩ : Fin P.card) ≠ j := by
+        (⟨(j.val + 1) % P.card, Nat.mod_lt _ (by omega)⟩ : Fin P.card) ≠ j := by
       intro j h; have hv := congrArg Fin.val h; dsimp only at hv
-      by_cases hlt : j.1 + 1 < P.card
+      by_cases hlt : j.val + 1 < P.card
       · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-      · have hlast : j.1 = P.card - 1 := by omega
+      · have hlast : j.val = P.card - 1 := by omega
         rw [hlast, Nat.sub_add_cancel (by omega), Nat.mod_self] at hv; omega
     have h1 := fin_sbtw_succ hcard (step i) (step i')
       (fun h ↦ hmod_ne i (hstep_inj h)) (fun h ↦ hne (Fin.ext h))
@@ -994,16 +1005,16 @@ theorem isRotationalSet_of_strictMono_cyclic {d : ℕ} (hd : 1 < d)
           (fun h ↦ hne ((congrArg step (Fin.ext h : l = i')).symm.trans hl))))
     simp only [Fin.lt_def, i', m] at h1 h2
     rcases h1 with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ <;> rcases h2 with ⟨c, d⟩ | ⟨c, d⟩ | ⟨c, d⟩ <;> omega
-  let r := (step ⟨0, by omega⟩).1
-  have hshift_r : ∀ n (hn : n < P.card), (step ⟨n, hn⟩).1 = (n + r) % P.card := by
+  let r := (step ⟨0, by omega⟩).val
+  have hshift_r : ∀ n (hn : n < P.card), (step ⟨n, hn⟩).val = (n + r) % P.card := by
     intro n; induction n with
     | zero => intro _; simpa [r] using (Nat.mod_eq_of_lt (step ⟨0, by omega⟩).isLt).symm
     | succ n ih =>
       intro hn
       have heq : (⟨(n + 1) % P.card, Nat.mod_lt _ (by omega)⟩ : Fin P.card) = ⟨n + 1, hn⟩ :=
         Fin.ext (Nat.mod_eq_of_lt hn)
-      have hcongr : (step ⟨(n + 1) % P.card, Nat.mod_lt _ (by omega)⟩).1 =
-          ((step ⟨n, by omega⟩).1 + 1) % P.card := congrArg Fin.val (hsucc ⟨n, by omega⟩)
+      have hcongr : (step ⟨(n + 1) % P.card, Nat.mod_lt _ (by omega)⟩).val =
+          ((step ⟨n, by omega⟩).val + 1) % P.card := congrArg Fin.val (hsucc ⟨n, by omega⟩)
       rw [heq, ih (by omega), Nat.mod_add_mod] at hcongr
       rw [hcongr]; congr 1; ring
   let k := Nat.gcd r P.card; let q := P.card / k; let p := r / k
@@ -1014,7 +1025,7 @@ theorem isRotationalSet_of_strictMono_cyclic {d : ℕ} (hd : 1 < d)
   have hp_lt : p < q := by have := (step ⟨0, by omega⟩).isLt; nlinarith [hqk, hpk, hk_pos]
   refine ⟨p, q, k, hp_lt, isRotationalSet_iff_shift.mpr
     ⟨hd, hq_pos, hk_pos, Nat.coprime_div_gcd_div_gcd hk_pos, hqk.symm, fun i ↦ ?_⟩⟩
-  rw [hstep i]; exact congrArg (spatialPoint P) (Fin.ext (by rw [hshift_r i.1 i.isLt, hpk]))
+  rw [hstep i]; exact congrArg (spatialPoint P) (Fin.ext (by rw [hshift_r i.val i.isLt, hpk]))
 
 end RotationalSets
 

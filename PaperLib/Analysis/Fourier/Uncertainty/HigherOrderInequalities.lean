@@ -27,6 +27,12 @@ $\mathcal{S}(\mathbb{R}, \mathbb{C})$ built on
    $$\frac{1}{4\pi} \left(\int_{\mathbb{R}} \|f(t)\|^2 \,\mathrm{d}t\right)^{2/p} \le
    \left(\int_{\mathbb{R}} |t - t_m|^p \|f(t)\|^2 \,\mathrm{d}t\right)^{1/p}
    \left(\int_{\mathbb{R}} |\xi - \xi_m|^p \|(\mathcal{F}f)(\xi)\|^2 \,\mathrm{d}\xi\right)^{1/p}.$$
+
+## References
+
+* Jia-Yin Peng, Bing-Zhao Li, *The 2p order Heisenberg-Pauli-Weyl uncertainty principles related
+  to the offset linear canonical transform*, arXiv:2507.00010 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 namespace MeasureTheory
@@ -110,7 +116,7 @@ private lemma schwartz_integrable_iteratedDeriv_aux (f : 𝓢(ℝ, ℂ)) (k : �
 
 private lemma schwartz_memLp_iteratedDeriv_aux (f : 𝓢(ℝ, ℂ)) (k : ℕ) :
     MemLp (iteratedDeriv k f) 2 volume :=
-  ((SchwartzMap.derivCLM ℝ ℂ)^[k] f).memLp 2 |>.ae_eq
+  ((SchwartzMap.derivCLM ℝ ℂ)^[k] f).memLp 2 two_ne_zero |>.ae_eq
     (Eventually.of_forall fun t ↦ coe_iterate_derivCLM_aux f k t)
 
 private lemma schwartz_integrable_sub_pow_mul_norm_sq_aux (f : 𝓢(ℝ, ℂ)) (tₘ : ℝ) (m k : ℕ) :
@@ -119,7 +125,7 @@ private lemma schwartz_integrable_sub_pow_mul_norm_sq_aux (f : 𝓢(ℝ, ℂ)) (
     (Function.HasTemperateGrowth.id'.sub (Function.HasTemperateGrowth.const tₘ)).pow m
   let ψ : 𝓢(ℝ, ℂ) := SchwartzMap.smulLeftCLM ℂ (fun t : ℝ ↦ ((t - tₘ) ^ m : ℝ))
     ((SchwartzMap.derivCLM ℝ ℂ)^[k] f)
-  refine ((ψ.memLp 2 volume).integrable_norm_pow two_ne_zero).congr
+  refine ((ψ.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero).congr
     (Eventually.of_forall fun t ↦ ?_)
   dsimp only [ψ]
   rw [SchwartzMap.smulLeftCLM_apply_apply hpol, coe_iterate_derivCLM_aux, norm_smul,
@@ -680,7 +686,7 @@ theorem schwartz_weightedHpwFunctional_eq_two_mul_re_integral {p : ℕ} (hp : 1 
       rw [normSqSchwartz_apply, coe_iterate_derivCLM_aux, hmod]
   have hwt_int : Integrable (fun t : ℝ ↦ ω t ^ 2 * (t - tₘ) ^ (2 * p) * ‖f t‖ ^ 2) volume := by
     let ψ : 𝓢(ℝ, ℂ) := SchwartzMap.smulLeftCLM ℂ u f
-    refine ((ψ.memLp 2 volume).integrable_norm_pow two_ne_zero).congr
+    refine ((ψ.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero).congr
       (Eventually.of_forall fun t ↦ ?_)
     dsimp only [ψ]
     rw [SchwartzMap.smulLeftCLM_apply_apply hu_tg]
@@ -875,7 +881,7 @@ theorem schwartz_fourier_weighted_hpw_uncertainty_rpow {p : ℕ} (hp : 1 ≤ p)
       rw [normSqSchwartz_apply, coe_iterate_derivCLM_aux, hmod]
   have hwt_int : Integrable (fun t : ℝ ↦ ω t ^ 2 * (t - tₘ) ^ (2 * p) * ‖f t‖ ^ 2) volume := by
     let ψ : 𝓢(ℝ, ℂ) := SchwartzMap.smulLeftCLM ℂ u f
-    refine ((ψ.memLp 2 volume).integrable_norm_pow two_ne_zero).congr
+    refine ((ψ.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero).congr
       (Eventually.of_forall fun t ↦ ?_)
     dsimp only [ψ]
     rw [SchwartzMap.smulLeftCLM_apply_apply hu_tg]
@@ -1370,7 +1376,7 @@ theorem schwartz_fourier_hw_uncertainty {p : ℕ} (hp : 2 ≤ p) (tₘ ξₘ : �
     (4 * Real.pi)⁻¹ * (∫ t : ℝ, ‖f t‖ ^ 2) ^ ((2 : ℝ) / (p : ℝ)) ≤
       (∫ t : ℝ, |t - tₘ| ^ p * ‖f t‖ ^ 2) ^ ((1 : ℝ) / (p : ℝ)) *
         (∫ ξ : ℝ, |ξ - ξₘ| ^ p * ‖𝓕 (f : ℝ → ℂ) ξ‖ ^ 2) ^ ((1 : ℝ) / (p : ℝ)) := by
-  have hmem0 : MemLp (f : ℝ → ℂ) 2 volume := f.memLp 2 volume
+  have hmem0 : MemLp (f : ℝ → ℂ) 2 volume := f.memLp 2 two_ne_zero volume
   have hmom_t : Integrable (fun t : ℝ ↦ |t - tₘ| ^ p * ‖f t‖ ^ 2) volume := by
     have h1 : Integrable (fun t : ℝ ↦ (t - tₘ) ^ (2 * p) * ‖f t‖ ^ 2) volume := by
       simpa only [iteratedDeriv_zero] using schwartz_integrable_sub_pow_mul_norm_sq_aux f tₘ p 0

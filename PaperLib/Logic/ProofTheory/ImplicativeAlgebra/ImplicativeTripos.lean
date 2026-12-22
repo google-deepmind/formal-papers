@@ -43,6 +43,11 @@ order isomorphism with a concrete `Bool` nontriviality witness.
   `ImplicativeAlgebra.boolTriposFunctorCompForgetIso`,
   `ImplicativeAlgebra.instIsSetTriposBoolTriposFunctorCompForget`,
   `Order.Frame.fiberQuotOrderIso`, `Order.Frame.bool_nontrivial_fiberQuot_unit`.
+
+## References
+
+* Alexandre Miquel, *Implicative algebras II: completeness w.r.t. Set-based triposes*,
+  arXiv:2011.09085 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +179,7 @@ protected theorem ind₂ {S : Set A} [IsSeparator A S] {X : Type*}
 protected theorem ind₃ {S : Set A} [IsSeparator A S] {X : Type*}
     {P : FiberQuot S X → FiberQuot S X → FiberQuot S X → Prop}
     (h : ∀ a b c, P (mk S a) (mk S b) (mk S c)) (q₁ q₂ q₃ : FiberQuot S X) : P q₁ q₂ q₃ := by
-  exact Quotient.inductionOn₃' q₁ q₂ q₃ h
+  exact Quotient.inductionOn₃ q₁ q₂ q₃ h
 
 /-- Surjectivity of `FiberQuot.mk S`. -/
 theorem mk_surjective (S : Set A) [IsSeparator A S] {X : Type*} :

@@ -6,6 +6,7 @@ public import PaperLib.NumericalAnalysis.Approximation.Joukowsky
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -13,18 +14,15 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 # Symmetries, Bernstein Ellipses, and Two-Disc Logarithmic Capacity Bounds
 
 This module establishes complex-conjugation and Euclidean plane isometry invariance of logarithmic
-capacity `Complex.logCapacity` via the canonical isometric identification
-`Complex.euclideanFinTwoEquivComplex : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ`, computes the exact
-logarithmic capacity of closed Bernstein ellipses and arbitrary open or closed coordinate-aligned
-ellipses, and proves the Blaschke reflection capacity lower bound for two disjoint closed unit
-discs.
+capacity `Complex.logCapacity` via Mathlib's canonical isometric identification
+`Complex.orthonormalBasisOneI.repr.symm : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ`, computes the exact
+logarithmic capacity of closed Bernstein ellipses `bernsteinEllipse` and arbitrary open or
+closed coordinate-aligned ellipses, and proves the Blaschke reflection capacity lower bound for two
+disjoint closed unit discs.
 
 ## Main declarations
 
 * `Complex.logCapacity_image_conj`: invariance of `Complex.logCapacity` under complex conjugation.
-* `Complex.euclideanFinTwoEquivComplex`, `Complex.euclideanFinTwoEquivComplex_def`,
-  `Complex.euclideanFinTwoEquivComplex_apply`, `Complex.euclideanFinTwoEquivComplex_symm_apply`:
-  canonical real-linear isometric equivalence `EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ`.
 * `Complex.logCapacity_image_affineIsometryEquiv`: invariance of `Complex.logCapacity` under all
   affine isometries of `EuclideanSpace ℝ (Fin 2)`.
 * `Complex.logCapacity_closure_bernsteinEllipse`: exact formula `ρ / 2` for the logarithmic
@@ -35,6 +33,12 @@ discs.
 * `Complex.sqrt_norm_sub_div_two_le_logCapacity_closedBall_union`: lower bound
   `Real.sqrt (‖z₁ - z₂‖ / 2) ≤ logCapacity (Metric.closedBall z₁ 1 ∪ Metric.closedBall z₂ 1)` for
   `2 ≤ ‖z₁ - z₂‖`.
+
+## References
+
+* Michiel van den Berg, Andrea Malchiodi, *On some variational problems involving capacity,
+  torsional rigidity, perimeter and measure*, arXiv:2109.04915 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -303,39 +307,14 @@ theorem logCapacity_image_conj {A : Set ℂ} (hA : Bornology.IsBounded A) :
   simp only [hbdd_conj, hA, ↓reduceIte]
   simp_rw [chebyshevNumber_image_conj]
 
-/-- Canonical real-linear isometric equivalence `EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ` identifying
-`x` with `(x 0 : ℂ) + (x 1 : ℂ) * Complex.I`. -/
-noncomputable def euclideanFinTwoEquivComplex : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ :=
-  Complex.orthonormalBasisOneI.repr.symm
-
-/-- Definitional characterization of `Complex.euclideanFinTwoEquivComplex`. -/
-theorem euclideanFinTwoEquivComplex_def :
-    euclideanFinTwoEquivComplex = Complex.orthonormalBasisOneI.repr.symm := by
-  unfold euclideanFinTwoEquivComplex
-  rfl
-
-/-- Pointwise evaluation formula for `Complex.euclideanFinTwoEquivComplex`. -/
-@[simp, grind =]
-theorem euclideanFinTwoEquivComplex_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    euclideanFinTwoEquivComplex x = (x 0 : ℂ) + (x 1 : ℂ) * I := by
-  unfold euclideanFinTwoEquivComplex
-  rfl
-
-/-- Pointwise evaluation formula for `Complex.euclideanFinTwoEquivComplex.symm`. -/
-@[simp, grind =]
-theorem euclideanFinTwoEquivComplex_symm_apply (z : ℂ) :
-    euclideanFinTwoEquivComplex.symm z = WithLp.toLp 2 ![z.re, z.im] := by
-  unfold euclideanFinTwoEquivComplex
-  rfl
-
 /-- Logarithmic capacity is invariant under arbitrary affine isometries of
-`EuclideanSpace ℝ (Fin 2)` transported to `ℂ` via `Complex.euclideanFinTwoEquivComplex`. -/
+`EuclideanSpace ℝ (Fin 2)` transported to `ℂ` via `Complex.orthonormalBasisOneI.repr.symm`. -/
 theorem logCapacity_image_affineIsometryEquiv
     (g : EuclideanSpace ℝ (Fin 2) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin 2))
     {A : Set (EuclideanSpace ℝ (Fin 2))} (hA : Bornology.IsBounded A) :
-    logCapacity (euclideanFinTwoEquivComplex '' (g '' A)) =
-      logCapacity (euclideanFinTwoEquivComplex '' A) := by
-  let e := euclideanFinTwoEquivComplex
+    logCapacity (Complex.orthonormalBasisOneI.repr.symm '' (g '' A)) =
+      logCapacity (Complex.orthonormalBasisOneI.repr.symm '' A) := by
+  let e := Complex.orthonormalBasisOneI.repr.symm
   let T : ℂ ≃ₗᵢ[ℝ] ℂ := e.symm.trans (g.linearIsometryEquiv.trans e)
   let b : ℂ := e (g 0)
   have hg_eq : ∀ x : EuclideanSpace ℝ (Fin 2), e (g x) = b + T (e x) := fun x ↦ by

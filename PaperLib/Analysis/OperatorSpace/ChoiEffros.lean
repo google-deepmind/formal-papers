@@ -4,7 +4,10 @@ public import PaperLib.Analysis.OperatorSpace.OperatorSystem
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
 import Mathlib.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Choi–Effros C⋆-Algebras of UCP Idempotents and the Kadison–Choi Isomorphism Theorem
@@ -15,13 +18,12 @@ C⋆-algebra, its spectral and matrix order compatibility with the ambient C⋆-
 Kadison–Choi `⋆`-algebra isomorphism theorem for unital completely positive bijections with
 completely positive inverses:
 
-1. **Matrix amplification of completely positive maps and bundled UCP idempotents**
-   (`CompletelyPositiveMap.cstarMatrixMap`, `CompletelyPositiveMap.UCPIdempotent`,
-   `CompletelyPositiveMap.UCPIdempotent.cstarMatrixMap`): entrywise matrix amplification of any
-   completely positive map via `CStarMatrix.blockNonUnitalStarAlgEquiv`, bundled unital completely
+1. **Bundled UCP idempotents**
+   (`CompletelyPositiveMap.UCPIdempotent`,
+   `CompletelyPositiveMap.UCPIdempotent.cstarMatrixMap`): bundled unital completely
    positive idempotents $P \colon M \to_{\mathrm{CP}} M$ (`P 1 = 1`, `P (P x) = P x`),
-   contractivity `‖P x‖ ≤ ‖x‖`, Kadison–Schwarz inequality, and Choi–Effros kernel-product
-   vanishing.
+   entrywise matrix amplification via `CompletelyPositiveMap.mapCStarMatrix`, contractivity
+   `‖P x‖ ≤ ‖x‖`, Kadison–Schwarz inequality, and Choi–Effros kernel-product vanishing.
 2. **Choi–Effros C⋆-algebra of a UCP idempotent**
    (`CompletelyPositiveMap.UCPIdempotent.ChoiEffros`): the fixed-point space
    $\{x \in M \mid P(x) = x\}$ equipped with the ambient vector-space operations, involution, and
@@ -49,8 +51,6 @@ completely positive inverses:
 
 ## Main declarations
 
-- `CompletelyPositiveMap.cstarMatrixMap`: entrywise amplification of a completely positive map on
-  `CStarMatrix n n`.
 - `CompletelyPositiveMap.UCPIdempotent`: bundled unital completely positive idempotent on a unital
   C⋆-algebra, with `id` and `cstarMatrixMap`.
 - `CompletelyPositiveMap.UCPIdempotent.ChoiEffros`: the Choi–Effros C⋆-algebra of fixed points of
@@ -70,6 +70,11 @@ completely positive inverses:
   `CompletelyPositiveMap.stateGraphIdempotentChoiEffrosEquiv`: explicit noncommutative witness on
   `CStarMatrix (Fin 2) (Fin 2) ℂ × ℂ` separating the Choi–Effros product from ambient
   multiplication.
+
+## References
+
+* Vrej Zarikian, *A Generalization of Whyburn's Theorem, and Aperiodicity for Abelian
+  C*-Inclusions*, arXiv:2011.13460 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,43 +83,7 @@ open scoped CStarAlgebra ComplexOrder
 
 namespace CompletelyPositiveMap
 
-/-! ### Matrix Amplification of Completely Positive Maps and UCP Idempotents -/
-
-section MatrixMap
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-
-/-- Entrywise amplification of a completely positive map $\varphi \colon A \to_{\mathrm{CP}} B$ to
-square C⋆-matrices indexed by `n`. -/
-def cstarMatrixMap (φ : A →CP B) (n : Type*) [Fintype n] :
-    CStarMatrix n n A →CP CStarMatrix n n B where
-  toLinearMap := CStarMatrix.mapₗ (φ : A →ₗ[ℂ] B)
-  map_cstarMatrix_nonneg' _ X hX := by
-    rw [← CStarMatrix.blockNonUnitalStarAlgEquiv_nonneg_iff] at hX ⊢
-    have heq : CStarMatrix.blockNonUnitalStarAlgEquiv (X.map (CStarMatrix.mapₗ (φ : A →ₗ[ℂ] B))) =
-        (CStarMatrix.blockNonUnitalStarAlgEquiv X).map φ := by ext ⟨_, _⟩ ⟨_, _⟩; rfl
-    exact heq ▸ φ.map_cstarMatrix_nonneg _ hX
-
-theorem cstarMatrixMap_def (φ : A →CP B) (n : Type*) [Fintype n] :
-    (φ.cstarMatrixMap n).toLinearMap = CStarMatrix.mapₗ (φ : A →ₗ[ℂ] B) := by rfl
-
-@[simp, grind =] theorem cstarMatrixMap_apply (φ : A →CP B) {n : Type*} [Fintype n]
-    (X : CStarMatrix n n A) : φ.cstarMatrixMap n X = X.map φ := by rfl
-
-@[simp, grind =] theorem cstarMatrixMap_entry (φ : A →CP B) {n : Type*} [Fintype n]
-    (X : CStarMatrix n n A) (i j : n) : φ.cstarMatrixMap n X i j = φ (X i j) := by rfl
-end MatrixMap
-
-private lemma map_star_cp {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B] (φ : A →CP B) (a : A) :
-    φ (star a) = star (φ a) :=
-  LinearMap.map_star_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B)
-    (fun M hM ↦ φ.map_cstarMatrix_nonneg M hM) a
-
-private lemma norm_one_le_one_cstar (M : Type*) [CStarAlgebra M] : ‖(1 : M)‖ ≤ 1 := by
-  rcases subsingleton_or_nontrivial M with _ | _
-  · rw [Subsingleton.elim (1 : M) 0, norm_zero]; exact zero_le_one
-  · exact le_of_eq norm_one
+/-! ### UCP Idempotents -/
 
 /-- A bundled unital completely positive idempotent endomorphism $P \colon M \to_{\mathrm{CP}} M$
 on a unital C⋆-algebra $M$, satisfying $P(1) = 1$ and $P(P(x)) = P(x)$ for all $x \in M$. -/
@@ -150,7 +119,7 @@ instance instOneHomClass : OneHomClass (UCPIdempotent M) M M := ⟨fun P ↦ P.m
 
 /-- Adjoint preservation class instance for `UCPIdempotent`. -/
 instance instStarHomClass : StarHomClass (UCPIdempotent M) M M :=
-  ⟨fun P x ↦ map_star_cp P.toCompletelyPositiveMap x⟩
+  ⟨fun P x ↦ (P.toCompletelyPositiveMap.isNPositive 1).map_star Nat.one_pos x⟩
 
 /-- Complete positivity class instance for `UCPIdempotent`. -/
 instance instCompletelyPositiveMapClass : CompletelyPositiveMapClass (UCPIdempotent M) M M :=
@@ -162,15 +131,13 @@ instance instCompletelyPositiveMapClass : CompletelyPositiveMapClass (UCPIdempot
 theorem continuous (P : UCPIdempotent M) : Continuous P := P.toCompletelyPositiveMap.continuous
 
 /-- Every unital completely positive idempotent is norm-contractive: $\|P(x)\| \le \|x\|$. -/
-theorem norm_apply_le (P : UCPIdempotent M) (x : M) : ‖P x‖ ≤ ‖x‖ := by
-  have h := P.toCompletelyPositiveMap.norm_apply_le x
-  rw [toCompletelyPositiveMap_apply, toCompletelyPositiveMap_apply, map_one] at h
-  exact h.trans (mul_le_of_le_one_left (norm_nonneg x) (norm_one_le_one_cstar M))
+theorem norm_apply_le (P : UCPIdempotent M) (x : M) : ‖P x‖ ≤ ‖x‖ :=
+  CompletelyPositiveMapClass.norm_map_le_of_map_one P (map_one P) x
 
 /-- Kadison–Schwarz inequality $P(x)^* P(x) \le P(x^* x)$ for a `UCPIdempotent`. -/
 theorem star_map_mul_map_le (P : UCPIdempotent M) (x : M) :
     star (P x) * P x ≤ P (star x * x) :=
-  P.toCompletelyPositiveMap.star_map_mul_map_le (map_one P) x
+  CompletelyPositiveMapClass.star_map_mul_map_le_of_map_one P (map_one P) x
 
 /-- Choi–Effros kernel-product vanishing for a `UCPIdempotent`: if $P(a) = a$ and $P(x) = 0$, then
 $P(ax) = 0$ and $P(xa) = 0$. -/
@@ -181,31 +148,38 @@ theorem map_mul_eq_zero_of_eq_zero {P : UCPIdempotent M} {a x : M} (ha : P a = a
 variable (M) in
 /-- The identity map on a unital C⋆-algebra as a `UCPIdempotent`. -/
 def id : UCPIdempotent M where
-  toCompletelyPositiveMap :=
-    { toLinearMap := LinearMap.id
-      map_cstarMatrix_nonneg' := fun _ X hX ↦ by
-        have heq : X.map (LinearMap.id : M →ₗ[ℂ] M) = X := by ext; rfl
-        rwa [heq] }
-  map_one' := rfl
-  idem' _ := rfl
+  toCompletelyPositiveMap := CompletelyPositiveMap.ofIsNPositive LinearMap.id TauCeti.IsNPositive.id
+  map_one' := by simp [CompletelyPositiveMap.coe_ofIsNPositive]
+  idem' _ := by simp [CompletelyPositiveMap.coe_ofIsNPositive]
 
-@[simp, grind =] theorem id_apply (x : M) : UCPIdempotent.id M x = x := by rfl
+@[simp, grind =] theorem id_apply (x : M) : UCPIdempotent.id M x = x := by
+  rw [← toCompletelyPositiveMap_apply]
+  simp [UCPIdempotent.id, CompletelyPositiveMap.coe_ofIsNPositive]
 
 /-- Entrywise amplification of a `UCPIdempotent` to `CStarMatrix n n M`. -/
 def cstarMatrixMap (P : UCPIdempotent M) (n : Type*) [Fintype n] [DecidableEq n] :
     UCPIdempotent (CStarMatrix n n M) where
-  toCompletelyPositiveMap := P.toCompletelyPositiveMap.cstarMatrixMap n
+  toCompletelyPositiveMap := P.toCompletelyPositiveMap.mapCStarMatrix n
   map_one' := by
-    ext i j; change P ((1 : CStarMatrix n n M) i j) = (1 : CStarMatrix n n M) i j
+    ext i j
+    rw [CompletelyPositiveMap.mapCStarMatrix_apply, CStarMatrix.map_apply]
+    change P ((1 : CStarMatrix n n M) i j) = (1 : CStarMatrix n n M) i j
     simp only [CStarMatrix.one_apply]; split_ifs <;> simp
-  idem' X := by ext i j; exact P.idem (X i j)
+  idem' X := by
+    ext i j
+    simp only [CompletelyPositiveMap.mapCStarMatrix_apply, CStarMatrix.map_apply]
+    exact P.idem (X i j)
 
 @[simp, grind =] theorem cstarMatrixMap_apply (P : UCPIdempotent M) {n : Type*} [Fintype n]
-    [DecidableEq n] (X : CStarMatrix n n M) : P.cstarMatrixMap n X = X.map P := by rfl
+    [DecidableEq n] (X : CStarMatrix n n M) : P.cstarMatrixMap n X = X.map P := by
+  change (P.toCompletelyPositiveMap.mapCStarMatrix n) X = X.map P
+  rw [CompletelyPositiveMap.mapCStarMatrix_apply]
+  rfl
 
 @[simp, grind =] theorem cstarMatrixMap_entry (P : UCPIdempotent M) {n : Type*} [Fintype n]
     [DecidableEq n] (X : CStarMatrix n n M) (i j : n) :
-    P.cstarMatrixMap n X i j = P (X i j) := by rfl
+    P.cstarMatrixMap n X i j = P (X i j) := by
+  rw [cstarMatrixMap_apply, CStarMatrix.map_apply]
 
 /-! ### The Choi–Effros C⋆-Algebra on Fixed Points -/
 
@@ -412,7 +386,7 @@ instance instCompleteSpace : CompleteSpace P.ChoiEffros := by
   let e : P.ChoiEffros ≃ₗᵢ[ℂ] K :=
     { toLinearEquiv :=
         { toFun := fun x ↦ ⟨x.val, x.map_val⟩, map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl, invFun := fun x ↦ ⟨x.1, x.2⟩
+          map_smul' := fun _ _ ↦ rfl, invFun := fun x ↦ ⟨x.val, x.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       norm_map' := fun _ ↦ rfl }
   exact e.toIsometryEquiv.completeSpace
@@ -470,7 +444,7 @@ theorem partialOrder_eq_spectralOrder (P : UCPIdempotent M) :
             _ = ‖c‖ * ‖(1 : M)‖ := norm_smul c (1 : M)
             _ ≤ c * 1 := by
                 rw [Real.norm_of_nonneg hc_nonneg]
-                exact mul_le_mul_of_nonneg_left (norm_one_le_one_cstar M) hc_nonneg
+                exact mul_le_mul_of_nonneg_left CStarRing.norm_one_le hc_nonneg
             _ = c := mul_one c
         have hmem : c - r ∈ spectrum ℝ (algebraMap ℝ P.ChoiEffros c - z) := by
           rw [spectrum.mem_iff, map_sub,
@@ -535,9 +509,9 @@ def cstarMatrixChoiEffrosEquiv (P : UCPIdempotent M) (n : Type*) [Fintype n] [De
   right_inv _ := by ext; rfl
   map_mul' X Y := by
     ext i j
-    change P.choiEffrosSubtypeLinear ((X * Y) i j) =
-      P ((X.map P.choiEffrosSubtypeLinear * Y.map P.choiEffrosSubtypeLinear) i j)
-    rw [CStarMatrix.mul_apply, CStarMatrix.mul_apply, map_sum, map_sum]; rfl
+    simp only [ChoiEffros.val_mul, cstarMatrixMap_entry, CStarMatrix.map_apply,
+      CStarMatrix.mul_apply, map_sum]
+    rfl
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
   map_star' _ := by ext; rfl
@@ -713,7 +687,8 @@ theorem map_mul_of_ucp_left_right_inv (φ : A →CP B) (ψ : B →CP A) (hφ1 : 
         _ = 0 := by rw [h1, h3, sub_self, sub_self, add_zero]
     exact sub_eq_zero.mp ((smul_eq_zero.mp h2eq).resolve_left two_ne_zero)
   have h := hstar_mul (star a) b
-  rwa [star_star, map_star_cp, star_star] at h
+  have hstar : φ (star a) = star (φ a) := (φ.isNPositive 1).map_star Nat.one_pos a
+  rwa [star_star, hstar, star_star] at h
 
 /-- **Kadison–Choi UCP Order-Isomorphism Theorem**: if $\varphi \colon A \to_{\mathrm{CP}} B$ and
 $\psi \colon B \to_{\mathrm{CP}} A$ are mutually inverse unital completely positive maps between
@@ -727,7 +702,7 @@ def starAlgEquivOfUCPBijective (φ : A →CP B) (ψ : B →CP A) (hφ1 : φ 1 = 
   map_mul' := map_mul_of_ucp_left_right_inv φ ψ hφ1 hψ1 hleft hright
   map_add' := map_add φ
   map_smul' := map_smul φ
-  map_star' := map_star_cp φ
+  map_star' := (φ.isNPositive 1).map_star Nat.one_pos
 
 @[simp, grind =] theorem starAlgEquivOfUCPBijective_apply (φ : A →CP B) (ψ : B →CP A)
     (hφ1 : φ 1 = 1) (hψ1 : ψ 1 = 1) (hleft : ∀ a : A, ψ (φ a) = a)
@@ -754,7 +729,7 @@ private def entryZeroZeroCP : CStarMatrix (Fin 2) (Fin 2) ℂ →CP ℂ where
     refine (hblock w).trans_eq ?_
     rw [Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [w, Fin.sum_univ_two, Fintype.sum_prod_type]; rfl
+    simp [w, Fintype.sum_prod_type]
 
 /-- Unital completely positive idempotent $P(A, z) = (A, A_{00})$ on the product C⋆-algebra
 $M_2(\mathbb{C}) \times \mathbb{C}$, projecting onto the graph of the $(0, 0)$ vector state. -/
@@ -771,7 +746,7 @@ def stateGraphIdempotent : UCPIdempotent (CStarMatrix (Fin 2) (Fin 2) ℂ × ℂ
           entryZeroZeroCP.map_cstarMatrix_nonneg (X.map fstHom) hX1
         refine (add_nonneg (map_nonneg (CStarMatrix.mapₙₐ inlHom) hX1)
           (map_nonneg (CStarMatrix.mapₙₐ inrHom) hX00)).trans_eq ?_
-        ext i j <;> simp [fstHom, inlHom, inrHom, entryZeroZeroCP] <;> rfl }
+        ext i j <;> simp [fstHom, inlHom, inrHom, entryZeroZeroCP]; rfl }
   map_one' := Prod.ext rfl (by change (1 : CStarMatrix (Fin 2) (Fin 2) ℂ) 0 0 = 1; simp)
   idem' _ := rfl
 
@@ -812,10 +787,10 @@ the Kadison–Choi UCP order-isomorphism theorem. -/
 def stateGraphIdempotentChoiEffrosEquiv :
     stateGraphIdempotent.ChoiEffros ≃⋆ₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ :=
   let fstCP : CStarMatrix (Fin 2) (Fin 2) ℂ × ℂ →CP CStarMatrix (Fin 2) (Fin 2) ℂ :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+    CompletelyPositiveMap.ofClass
       (NonUnitalStarAlgHom.fst ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ) ℂ)
   let inlCP : CStarMatrix (Fin 2) (Fin 2) ℂ →CP CStarMatrix (Fin 2) (Fin 2) ℂ × ℂ :=
-    CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+    CompletelyPositiveMap.ofClass
       (NonUnitalStarAlgHom.inl ℂ (CStarMatrix (Fin 2) (Fin 2) ℂ) ℂ)
   let φ : stateGraphIdempotent.ChoiEffros →CP CStarMatrix (Fin 2) (Fin 2) ℂ :=
     { toLinearMap := fstCP.toLinearMap.comp stateGraphIdempotent.choiEffrosSubtypeLinear

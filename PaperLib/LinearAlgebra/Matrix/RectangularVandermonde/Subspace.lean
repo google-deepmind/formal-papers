@@ -40,6 +40,12 @@ spectral subspace decompositions, building on
 * `Matrix.smoothedGram_four_three_two_witness`, `Matrix.smoothedGram_short_snapshot_witness`,
   `Matrix.smoothedGram_zero_amplitude_witness`: concrete `L = 4, M = 3, K = 2` spatial-smoothing
   rank recovery vs rank-`1` sample outer product and sharpness counterexamples.
+
+## References
+
+* Juha Park, Ian P. Roberts, Wonjae Shin, *Beyond Beam Sweeping: One-Shot Satellite Acquisition
+  with Doppler-Aware Rainbow Beamforming*, arXiv:2512.22828 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -88,32 +94,32 @@ theorem mulVec_single_powerVandermonde {R : Type*} [CommRing R] (M : ℕ) {K : �
 whose `(m, i)` entry is `y (m + i)` whenever `m + i < L` (and `0` otherwise). -/
 def hankelTrajectory {R : Type*} [Zero R] (L M : ℕ) (y : Fin L → R) :
     Matrix (Fin M) (Fin (L - M + 1)) R :=
-  Matrix.of fun m i ↦ if h : m.1 + i.1 < L then y ⟨m.1 + i.1, h⟩ else 0
+  Matrix.of fun m i ↦ if h : m.val + i.val < L then y ⟨m.val + i.val, h⟩ else 0
 
 /-- Definitional equation for `Matrix.hankelTrajectory`. -/
 theorem hankelTrajectory_def {R : Type*} [Zero R] (L M : ℕ) (y : Fin L → R) :
     hankelTrajectory L M y =
-      Matrix.of fun m i ↦ if h : m.1 + i.1 < L then y ⟨m.1 + i.1, h⟩ else 0 :=
+      Matrix.of fun m i ↦ if h : m.val + i.val < L then y ⟨m.val + i.val, h⟩ else 0 :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.hankelTrajectory`. -/
 theorem hankelTrajectory_apply {R : Type*} [Zero R] (L M : ℕ) (y : Fin L → R)
     (m : Fin M) (i : Fin (L - M + 1)) :
-    hankelTrajectory L M y m i = if h : m.1 + i.1 < L then y ⟨m.1 + i.1, h⟩ else 0 :=
+    hankelTrajectory L M y m i = if h : m.val + i.val < L then y ⟨m.val + i.val, h⟩ else 0 :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.hankelTrajectory` when `m + i < L`. -/
 @[simp]
 theorem hankelTrajectory_apply_of_lt {R : Type*} [Zero R] {L M : ℕ} (y : Fin L → R)
-    {m : Fin M} {i : Fin (L - M + 1)} (h : m.1 + i.1 < L) :
-    hankelTrajectory L M y m i = y ⟨m.1 + i.1, h⟩ :=
+    {m : Fin M} {i : Fin (L - M + 1)} (h : m.val + i.val < L) :
+    hankelTrajectory L M y m i = y ⟨m.val + i.val, h⟩ :=
   dite_eq_left h
 
 /-- When `M ≤ L`, every index pair `(m, i) : Fin M × Fin (L - M + 1)` satisfies `m + i < L`, so
-`hankelTrajectory L M y m i = y ⟨m.1 + i.1, _⟩`. -/
+`hankelTrajectory L M y m i = y ⟨m.val + i.val, _⟩`. -/
 theorem hankelTrajectory_apply_of_le {R : Type*} [Zero R] {L M : ℕ} (hML : M ≤ L)
     (y : Fin L → R) (m : Fin M) (i : Fin (L - M + 1)) :
-    hankelTrajectory L M y m i = y ⟨m.1 + i.1, by omega⟩ :=
+    hankelTrajectory L M y m i = y ⟨m.val + i.val, by omega⟩ :=
   hankelTrajectory_apply_of_lt y (by omega)
 
 /-- The `M × M` spatial-smoothing Gram matrix `Y * Yᴴ` of a length-`L` signal `y` at window
@@ -153,10 +159,10 @@ theorem hankelTrajectory_mulVec_powerVandermonde {R : Type*} [CommRing R] {L M K
     hankelTrajectory L M ((powerVandermonde L z).mulVec s) =
       powerVandermonde M z * diagonal s * (powerVandermonde (L - M + 1) z)ᵀ := by
   ext m i
-  have hm : m.1 < M := m.isLt
-  have hi : i.1 < L - M + 1 := i.isLt
+  have hm : m.val < M := m.isLt
+  have hi : i.val < L - M + 1 := i.isLt
   have hM1 : M = (M - 1) + 1 := (Nat.sub_add_cancel hM).symm
-  have hlt : m.1 + i.1 < L := by omega
+  have hlt : m.val + i.val < L := by omega
   rw [hankelTrajectory_apply_of_lt _ hlt, Matrix.mul_apply]
   simp only [Matrix.mulVec, dotProduct, powerVandermonde_apply, Matrix.mul_diagonal,
     Matrix.transpose_apply]
@@ -254,8 +260,8 @@ theorem rank_smoothedGram_eq {𝕜 : Type*} [RCLike 𝕜] {L M K : ℕ}
     (hM : 1 ≤ M) (hML : M ≤ L) (hKM : K ≤ M) (hK_snap : K ≤ L - M + 1)
     {z : Fin K → 𝕜} (hz : Function.Injective z) {s : Fin K → 𝕜} (hs : ∀ k, s k ≠ 0) :
     (smoothedGram L M ((powerVandermonde L z).mulVec s)).rank = K := by
-  rw [Matrix.rank, range_smoothedGram_eq hM hML hKM hK_snap hz hs, ← Matrix.rank,
-    rank_powerVandermonde hKM hz]
+  rw [← Matrix.finrank_range_mulVecLin, range_smoothedGram_eq hM hML hKM hK_snap hz hs,
+    Matrix.finrank_range_mulVecLin, rank_powerVandermonde hKM hz]
 
 /-- Over an `RCLike` field `𝕜`, under the spatial-smoothing hypotheses `1 ≤ M ≤ L`, `K ≤ M`,
 `K ≤ L - M + 1`, `z` injective, and `∀ k, s k ≠ 0`, a vector `u` lies in the kernel of
@@ -318,8 +324,8 @@ theorem exists_subspace_eigendecomposition {M K : ℕ}
     rw [Fintype.card_subtype_compl, Fintype.card_fin, hs_card]
   let e_s : Fin K ≃ {i : Fin M // lam i ≠ 0} := (Fintype.equivFinOfCardEq hs_card).symm
   let e_n : Fin (M - K) ≃ {i : Fin M // ¬ lam i ≠ 0} := (Fintype.equivFinOfCardEq hn_card).symm
-  let σ_s : Fin K → Fin M := fun k ↦ (e_s k).1
-  let σ_n : Fin (M - K) → Fin M := fun j ↦ (e_n j).1
+  let σ_s : Fin K → Fin M := fun k ↦ (e_s k).val
+  let σ_n : Fin (M - K) → Fin M := fun j ↦ (e_n j).val
   have hσs_inj : Function.Injective σ_s := Subtype.val_injective.comp e_s.injective
   have hσn_inj : Function.Injective σ_n := Subtype.val_injective.comp e_n.injective
   let E_s : Matrix (Fin M) (Fin K) ℂ := U.submatrix id σ_s
@@ -336,7 +342,7 @@ theorem exists_subspace_eigendecomposition {M K : ℕ}
     simpa [E_n, Matrix.mul_apply, hσn_inj.eq_iff, Matrix.one_apply] using hUij
   have hEsn_orth : E_sᴴ * E_n = 0 := by
     ext k j
-    have hne : σ_s k ≠ σ_n j := fun heq ↦ (e_n j).2 (congrArg lam heq ▸ (e_s k).2)
+    have hne : σ_s k ≠ σ_n j := fun heq ↦ (e_n j).property (congrArg lam heq ▸ (e_s k).property)
     have hUij := congr_fun (congr_fun hU_left (σ_s k)) (σ_n j)
     simpa [E_s, E_n, Matrix.mul_apply, Matrix.one_apply, hne] using hUij
   have hdiag_zero : diagonal (Complex.ofReal ∘ Λ_n) = 0 := by
@@ -360,17 +366,17 @@ theorem exists_subspace_eigendecomposition {M K : ℕ}
       (fun i ↦ U a i * Complex.ofReal (lam i) * star (U b i))).symm
     have hn_zero :
         ∑ i : {i : Fin M // ¬ lam i ≠ 0},
-          U a i.1 * Complex.ofReal (lam i.1) * star (U b i.1) = 0 := by
+          U a i.val * Complex.ofReal (lam i.val) * star (U b i.val) = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hli : lam i.1 = 0 := not_not.mp i.2
+      have hli : lam i.val = 0 := not_not.mp i.property
       simp [hli]
     rw [hsplit, hn_zero, add_zero]
     exact (Equiv.sum_comp e_s (fun i : {i : Fin M // lam i ≠ 0} ↦
-      U a i.1 * Complex.ofReal (lam i.1) * star (U b i.1))).symm
+      U a i.val * Complex.ofReal (lam i.val) * star (U b i.val))).symm
   have hR_eq : R = E_s * diagonal (Complex.ofReal ∘ Λ_s) * E_sᴴ +
       E_n * diagonal (Complex.ofReal ∘ Λ_n) * E_nᴴ := by
     rw [hdiag_zero, Matrix.mul_zero, Matrix.zero_mul, add_zero, hR_simp]
-  have hΛs_ne : ∀ k, Λ_s k ≠ 0 := fun k ↦ (e_s k).2
+  have hΛs_ne : ∀ k, Λ_s k ≠ 0 := fun k ↦ (e_s k).property
   have hrange_Es : LinearMap.range E_s.mulVecLin = LinearMap.range R.mulVecLin := by
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩
@@ -429,12 +435,12 @@ theorem exists_subspace_eigendecomposition {M K : ℕ}
         (fun j ↦ U m j * ∑ i : Fin M, star (U i j) * u i)).symm
       have hs_zero :
           ∑ j : {i : Fin M // lam i ≠ 0},
-            U m j.1 * ∑ i : Fin M, star (U i j.1) * u i = 0 := by
+            U m j.val * ∑ i : Fin M, star (U i j.val) * u i = 0 := by
         refine Finset.sum_eq_zero fun j _ ↦ ?_
         let k : Fin K := e_s.symm j
-        have hjk : σ_s k = j.1 := congrArg Subtype.val (e_s.apply_symm_apply j)
+        have hjk : σ_s k = j.val := congrArg Subtype.val (e_s.apply_symm_apply j)
         have hk0 : (E_sᴴ *ᵥ u) k = 0 := congr_fun hEsu k
-        have hsum0 : ∑ i : Fin M, star (U i j.1) * u i = 0 := by
+        have hsum0 : ∑ i : Fin M, star (U i j.val) * u i = 0 := by
           simpa [E_s, Matrix.mulVec, dotProduct, Matrix.conjTranspose_apply, hjk] using hk0
         rw [hsum0, mul_zero]
       rw [hsplit, hs_zero, zero_add]
@@ -444,7 +450,7 @@ theorem exists_subspace_eigendecomposition {M K : ℕ}
         simp [E_n, Matrix.mulVec, dotProduct]
       rw [hrhs_en]
       exact Equiv.sum_comp e_n (fun j : {i : Fin M // ¬ lam i ≠ 0} ↦
-        U m j.1 * ∑ i : Fin M, star (U i j.1) * u i)
+        U m j.val * ∑ i : Fin M, star (U i j.val) * u i)
   exact ⟨E_s, Λ_s, E_n, Λ_n, hEs_orth, hEn_orth, hEsn_orth, hR_eq,
     hrange_Es, hrange_En, hΛs_ne, rfl⟩
 
@@ -489,6 +495,7 @@ theorem smoothedGram_four_three_two_witness :
     exact h1.trans h2
   have hsingle_nz : R_single.rank ≠ 0 := by
     intro hr0
+    rw [← Matrix.finrank_range_mulVecLin] at hr0
     have hbot : LinearMap.range R_single.mulVecLin = ⊥ :=
       Submodule.finrank_eq_zero.mp hr0
     have hmem : R_single *ᵥ Pi.single 0 1 ∈ (⊥ : Submodule ℂ (Fin 4 → ℂ)) :=

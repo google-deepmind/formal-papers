@@ -9,9 +9,6 @@ import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.LinearAlgebra.Dual.Annihilator
 import TauCeti.LinearAlgebra.Dual.Rank
 
--- Proof-only: expose `scheme` and `chartι` multicoequalizer bodies for glued descent.
-import all TauCeti.AlgebraicGeometry.Grassmannian.Basic
-
 /-!
 # Grassmannian Annihilator Duality and Hyperplane Projective Identification
 
@@ -21,10 +18,10 @@ Grassmannian annihilator duality `scheme R M k ≅ scheme R (Module.Dual R M) (n
 `Spec (.of R)`:
 
 1. **Pointwise annihilator duality**: for any commutative `R`-algebra `A` and
-   `N : G(k, A ⊗[R] M; A)`, `N.toSubmodule` has constant stalk rank `n - k`
-   (`rankAtStalk_toSubmodule`), restriction `dualRestriction N` is surjective, and its kernel
-   defines `dualPoint hn hk N` and the natural equivalence `dualPointEquiv hn hk`.
-2. **Glued scheme duality and hyperplane specialization**: gluing `dualPoint` across affine charts
+   `N : G(k, A ⊗[R] M; A)`, `N.toSubmodule` has constant stalk rank `n - k` (via upstream
+   `Module.Grassmannian.rankAtStalk_toSubmodule`), restriction `dualRestriction N` is surjective,
+   and its kernel defines `dualPoint hn hk N` and the natural equivalence `dualPointEquiv hn hk`.
+2. **Glued scheme duality and hyperplane specialization**: descending `dualPoint` via `homOfPoints`
    yields `dualityHom`, `dualityIso`, and the slice isomorphism `dualityOverIso` over
    `Spec (.of R)`. At `k = n - 1` (`1 ≤ n`), composing with `rankOneIsoProj` gives
    `hyperplaneIsoProjDual` and `hyperplaneOverIsoProjDual` identifying `scheme R M (n - 1)` with
@@ -35,11 +32,10 @@ Grassmannian annihilator duality `scheme R M k ≅ scheme R (Module.Dual R M) (n
 
 ## Main declarations
 
-* `Module.Grassmannian.rankAtStalk_toSubmodule`, `Module.Grassmannian.dualRestriction`,
-  `Module.Grassmannian.dualPoint`, `Module.Grassmannian.dualPointEquiv`,
-  `Module.Grassmannian.dualityHom`, `Module.Grassmannian.dualityIso`,
-  `Module.Grassmannian.dualityOverIso`, `Module.Grassmannian.hyperplaneIsoProjDual`,
-  `Module.Grassmannian.hyperplaneOverIsoProjDual`,
+* `Module.Grassmannian.dualRestriction`, `Module.Grassmannian.dualPoint`,
+  `Module.Grassmannian.dualPointEquiv`, `Module.Grassmannian.dualityHom`,
+  `Module.Grassmannian.dualityIso`, `Module.Grassmannian.dualityOverIso`,
+  `Module.Grassmannian.hyperplaneIsoProjDual`, `Module.Grassmannian.hyperplaneOverIsoProjDual`,
   `Module.Grassmannian.dualPoint_fin_three_int_witness`.
 -/
 
@@ -110,26 +106,6 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
   [Module.Finite R M] [Module.Projective R M] {n k : ℕ}
   {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- When `M` is finitely generated projective over `R` of constant stalk rank `n` and `k ≤ n`,
-`N.toSubmodule` has constant stalk rank `n - k` at every `q : PrimeSpectrum A`. -/
-theorem rankAtStalk_toSubmodule
-    (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n)
-    (N : G(k, A ⊗[R] M; A)) (q : PrimeSpectrum A) :
-    Module.rankAtStalk (R := A) N.toSubmodule q = n - k := by
-  obtain ⟨C, hC⟩ := exists_isCompl_toSubmodule N
-  let e := Submodule.prodEquivOfIsCompl _ _ hC
-  have hC_equiv : C ≃ₗ[A] (A ⊗[R] M) ⧸ N.toSubmodule :=
-    (N.toSubmodule.quotientEquivOfIsCompl C hC).symm
-  have : Module.Finite A C := .equiv hC_equiv.symm
-  have : Module.Projective A C := .of_equiv hC_equiv.symm
-  have hsum : Module.rankAtStalk (R := A) N.toSubmodule q + Module.rankAtStalk (R := A) C q =
-      Module.rankAtStalk (R := A) (A ⊗[R] M) q := by
-    have hp := congrFun (Module.rankAtStalk_prod (R := A) N.toSubmodule C) q
-    rw [Module.rankAtStalk_eq_of_equiv e] at hp; exact hp.symm
-  have hCq : Module.rankAtStalk (R := A) C q = k := by
-    rw [congrFun (Module.rankAtStalk_eq_of_equiv hC_equiv) q, N.rankAtStalk_eq q]
-  rw [hCq, Module.rankAtStalk_baseChange, hn] at hsum; omega
-
 /-- Restriction of scalar-extended `R`-linear functionals `A ⊗[R] Module.Dual R M` to
 `N.toSubmodule` for `N : G(k, A ⊗[R] M; A)`. -/
 noncomputable def dualRestriction (N : G(k, A ⊗[R] M; A)) :
@@ -147,7 +123,7 @@ theorem dualRestriction_def (N : G(k, A ⊗[R] M; A)) :
 @[simp]
 theorem dualRestriction_apply (N : G(k, A ⊗[R] M; A)) (z : A ⊗[R] Module.Dual R M)
     (x : N.toSubmodule) :
-    dualRestriction N z x = TauCeti.Module.Dual.baseChangeEvaluation z x.1 := by
+    dualRestriction N z x = TauCeti.Module.Dual.baseChangeEvaluation z x.val := by
   simp [dualRestriction_def]
 
 /-- Restriction `dualRestriction N : A ⊗[R] Module.Dual R M →ₗ[A] Module.Dual A N.toSubmodule` is
@@ -173,7 +149,8 @@ noncomputable def dualPoint (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M 
     (N : G(k, A ⊗[R] M; A)) : G(n - k, A ⊗[R] Module.Dual R M; A) :=
   ofSurjective (dualRestriction N) (dualRestriction_surjective N) fun q ↦ by
     rw [congrFun (TauCeti.Module.rankAtStalk_dual A N.toSubmodule) q]
-    exact rankAtStalk_toSubmodule hn hk N q
+    exact rankAtStalk_toSubmodule
+      (fun p ↦ by rw [Module.rankAtStalk_baseChange, hn, Nat.add_sub_of_le hk]) N q
 
 /-- `z ∈ (dualPoint hn hk N).toSubmodule` iff `z` annihilates every `x ∈ N.toSubmodule`. -/
 @[grind =]
@@ -326,83 +303,28 @@ private theorem toSchemeHom_schemeRankCongr_hom {P A : Type u} [AddCommGroup P] 
     toSchemeHom N ≫ (schemeRankCongr (R := R) (P := P) h).hom = toSchemeHom (rankCongr h N) := by
   subst h; simp [schemeRankCongr, rankCongr]
 
-private theorem overlap_duality_eq (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n)
-    (hk : k ≤ n) (x y : Fin k → M) :
-    Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x) (OverlapAlgebra R x y))) ≫
-        toSchemeHom (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1) =
-      (Spec.map (CommRingCat.ofHom (transitionAlgEquiv R x y : _ →+* OverlapAlgebra R x y)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y) (OverlapAlgebra R y x)))) ≫
-        toSchemeHom (dualPoint hn hk (chartHomEquiv R y _ (AlgHom.id R _)).1) := by
-  let f₁ : ChartAlgebra R x →ₐ[R] OverlapAlgebra R x y := IsScalarTower.toAlgHom R _ _
-  let f₂ : ChartAlgebra R y →ₐ[R] OverlapAlgebra R x y :=
-    (transitionAlgEquiv R x y : OverlapAlgebra R y x →ₐ[R] _).comp (IsScalarTower.toAlgHom R _ _)
-  have h1 : Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x) (OverlapAlgebra R x y))) ≫
-      toSchemeHom (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1) =
-      toSchemeHom (map f₁ (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1)) := by
-    rw [toSchemeHom_map]; rfl
-  have h2 : (Spec.map (CommRingCat.ofHom (transitionAlgEquiv R x y : _ →+* _)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y) (OverlapAlgebra R y x)))) ≫
-      toSchemeHom (dualPoint hn hk (chartHomEquiv R y _ (AlgHom.id R _)).1) =
-      toSchemeHom (map f₂ (dualPoint hn hk (chartHomEquiv R y _ (AlgHom.id R _)).1)) := by
-    rw [toSchemeHom_map, ← Spec.map_comp]; rfl
-  rw [h1, h2]; congr 1; rw [map_dualPoint, map_dualPoint]; congr 1
-  rw [← chartHomEquiv_comp, ← chartHomEquiv_comp, AlgHom.comp_id, AlgHom.comp_id]
-  have hf1 : (chartHomEquiv R x (OverlapAlgebra R x y) f₁).1 =
-      (overlapHomEquiv R x y (OverlapAlgebra R x y) (AlgHom.id R _)).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  have hf2 : (chartHomEquiv R y (OverlapAlgebra R x y) f₂).1 =
-      (overlapHomEquiv R y x (OverlapAlgebra R x y)
-        ((AlgHom.id R _).comp (transitionAlgEquiv R x y : OverlapAlgebra R y x →ₐ[R] _))).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  rw [hf1, hf2, overlapHomEquiv_comp_transitionAlgEquiv]
-
 /-- The Grassmannian annihilator duality morphism
 `scheme R M k ⟶ scheme R (Module.Dual R M) (n - k)` over `Spec (.of R)` for a finitely generated
 projective `R`-module `M` of constant stalk rank `n` and `k ≤ n`. -/
 noncomputable def dualityHom (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n)
     (hk : k ≤ n) : scheme R M k ⟶ scheme R (Module.Dual R M) (n - k) :=
-  Multicoequalizer.desc _ _
-    (fun x ↦ toSchemeHom (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1)) fun p ↦ by
-      obtain ⟨x, y⟩ := p; rw [GlueData.diagram_fst, GlueData.diagram_snd]
-      exact overlap_duality_eq hn hk x y
-
-/-- `dualityHom hn hk` commutes with the structure morphisms `toSpec` to `Spec (.of R)`. -/
-@[reassoc (attr := simp)]
-theorem dualityHom_toSpec (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n) :
-    dualityHom hn hk ≫ toSpec R (Module.Dual R M) (n - k) = toSpec R M k := by
-  refine scheme_hom_ext fun x ↦ ?_
-  have hx : chartι R x ≫ dualityHom hn hk =
-      toSchemeHom (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  rw [reassoc_of% hx, toSchemeHom_toSpec, chartι_toSpec]
+  homOfPoints (fun _ _ _ N ↦ toSchemeHom (dualPoint hn hk N)) fun _ _ _ _ _ _ f N ↦ by
+    rw [← map_dualPoint, toSchemeHom_map]
 
 /-- `dualityHom hn hk` intertwines classifying morphisms `toSchemeHom` with `dualPoint hn hk`. -/
 @[reassoc (attr := simp)]
 theorem toSchemeHom_dualityHom {A : Type u} [CommRing A] [Algebra R A]
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n)
     (N : G(k, A ⊗[R] M; A)) :
-    toSchemeHom N ≫ dualityHom hn hk = toSchemeHom (dualPoint hn hk N) := by
-  let s : Set A := {a | ∃ x : Fin k → M, a ∈ chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)}
-  have hs : Ideal.span s = ⊤ := eq_top_iff.mpr <| (iSup_chartLocus_tmul_eq_top N).ge.trans <|
-    iSup_le fun x _ ha ↦ Ideal.subset_span ⟨x, ha⟩
-  refine TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top s hs fun a ↦ ?_
-  obtain ⟨x, hx⟩ := a.2
-  have hmem : map (IsScalarTower.toAlgHom R A (Localization.Away a.1)) N ∈
-      chart (Localization.Away a.1) (fun i ↦ (1 : Localization.Away a.1) ⊗ₜ[R] x i) :=
-    (map_mem_chart_iff _ N _).2 <| Ideal.eq_top_of_isUnit_mem _
-      (Ideal.mem_map_of_mem _ hx) (IsLocalization.Away.algebraMap_isUnit a.1)
-  let g := (chartHomEquiv R x (Localization.Away a.1)).symm ⟨_, hmem⟩
-  have hg : Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away a.1))) ≫ toSchemeHom N =
-      Spec.map (CommRingCat.ofHom (g : _ →+* _)) ≫ chartι R x :=
-    (specMap_comp_toSchemeHom_eq_iff N (IsScalarTower.toAlgHom R A _) x g).2 (by simp [g])
-  have hchart : chartι R x ≫ dualityHom hn hk =
-      toSchemeHom (dualPoint hn hk (chartHomEquiv R x _ (AlgHom.id R _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  rw [reassoc_of% hg, hchart, ← toSchemeHom_map, map_dualPoint, ← chartHomEquiv_comp,
-    AlgHom.comp_id]
-  have hga : (chartHomEquiv R x (Localization.Away a.1) g).1 =
-      map (IsScalarTower.toAlgHom R A (Localization.Away a.1)) N := by simp [g]
-  rw [hga, ← map_dualPoint, toSchemeHom_map]; rfl
+    toSchemeHom N ≫ dualityHom hn hk = toSchemeHom (dualPoint hn hk N) :=
+  toSchemeHom_comp_homOfPoints _ _ N
+
+/-- `dualityHom hn hk` commutes with the structure morphisms `toSpec` to `Spec (.of R)`. -/
+@[reassoc (attr := simp)]
+theorem dualityHom_toSpec (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n) :
+    dualityHom hn hk ≫ toSpec R (Module.Dual R M) (n - k) = toSpec R M k := by
+  refine scheme_hom_ext fun _ _ _ N ↦ ?_
+  rw [toSchemeHom_dualityHom_assoc, toSchemeHom_toSpec, toSchemeHom_toSpec]
 
 private noncomputable def dualityInvHom
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n) :
@@ -415,20 +337,20 @@ private noncomputable def dualityInvHom
 private theorem dualityHom_dualityInvHom
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n) :
     dualityHom hn hk ≫ dualityInvHom hn hk = 𝟙 (scheme R M k) :=
-  scheme_hom_ext fun x ↦ by
-    rw [Category.comp_id, ← toSchemeHom_chartHomEquiv_id x, dualityInvHom,
-      toSchemeHom_dualityHom_assoc, toSchemeHom_dualityHom_assoc,
-      toSchemeHom_schemeCongrHom_assoc, toSchemeHom_schemeRankCongr_hom]
-    exact congrArg toSchemeHom ((dualPointEquiv hn hk).left_inv _)
+  scheme_hom_ext fun _ _ _ N ↦ by
+    rw [Category.comp_id, dualityInvHom, toSchemeHom_dualityHom_assoc,
+      toSchemeHom_dualityHom_assoc, toSchemeHom_schemeCongrHom_assoc,
+      toSchemeHom_schemeRankCongr_hom]
+    exact congrArg toSchemeHom ((dualPointEquiv hn hk).left_inv N)
 
 private theorem dualityInvHom_dualityHom
     (hn : ∀ p : PrimeSpectrum R, Module.rankAtStalk M p = n) (hk : k ≤ n) :
     dualityInvHom hn hk ≫ dualityHom hn hk = 𝟙 (scheme R (Module.Dual R M) (n - k)) :=
-  scheme_hom_ext fun x ↦ by
-    rw [Category.comp_id, ← toSchemeHom_chartHomEquiv_id x, dualityInvHom, Category.assoc,
-      Category.assoc, toSchemeHom_dualityHom_assoc, toSchemeHom_schemeCongrHom_assoc,
+  scheme_hom_ext fun _ _ _ N ↦ by
+    rw [Category.comp_id, dualityInvHom, Category.assoc, Category.assoc,
+      toSchemeHom_dualityHom_assoc, toSchemeHom_schemeCongrHom_assoc,
       reassoc_of% toSchemeHom_schemeRankCongr_hom, toSchemeHom_dualityHom]
-    exact congrArg toSchemeHom ((dualPointEquiv hn hk).right_inv _)
+    exact congrArg toSchemeHom ((dualPointEquiv hn hk).right_inv N)
 
 /-- Canonical Grassmannian annihilator duality isomorphism
 `scheme R M k ≅ scheme R (Module.Dual R M) (n - k)` for a finitely generated projective `R`-module
@@ -513,7 +435,7 @@ theorem dualPoint_fin_three_int_witness :
   let ψ : (Fin 3 → ℤ) →ₗ[ℤ] (Fin 1 → ℤ) := LinearMap.pi fun _ ↦ LinearMap.proj 0
   have hψ : ∀ i : Fin 1, ψ (x i) = Pi.single i 1 := fun i ↦ by
     fin_cases i; ext j; fin_cases j; simp [ψ, x]
-  let N : G(1, ℤ ⊗[ℤ] (Fin 3 → ℤ); ℤ) := ((chartBaseChangeEquiv ℤ ℤ x).symm ⟨ψ, hψ⟩).1
+  let N : G(1, ℤ ⊗[ℤ] (Fin 3 → ℤ); ℤ) := ((chartBaseChangeEquiv ℤ ℤ x).symm ⟨ψ, hψ⟩).val
   have hker : N.toSubmodule = LinearMap.ker (ψ.liftBaseChange ℤ) :=
     toSubmodule_chartBaseChangeEquiv_symm_apply x ⟨ψ, hψ⟩
   have heval (w : ℤ ⊗[ℤ] (Fin 3 → ℤ)) :
